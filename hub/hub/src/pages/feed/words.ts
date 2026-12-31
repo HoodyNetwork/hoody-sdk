@@ -1,11 +1,15 @@
 // Which words a value of the Feed has on the screen: string keys and times, no React.
 import { formatDateTime, formatTime, type StringKey, type Translate } from '@kit';
 import type strings from './strings.en.json';
-import type { Card, Made, Pays, PlaceState, Setup, Tone, Via } from './types';
+import type { Card, Feed, Made, Pays, PlaceState, Setup, Tone, Via } from './types';
 import type { Day } from './away';
 import type { Press } from './deck';
 
 export type Key = StringKey<typeof strings>;
+
+/** A Bot gets the answers and does the work itself, in the Feed's folder: then the Feed writes no drafts, and neither its limit nor its
+ *  "paid by" covers that work. Without a Bot, or with the answers kept here, the Feed writes drafts. An older agent does not say. */
+export const botWorks = (feed: Pick<Feed, 'bots' | 'settings'>): boolean => feed.bots.length > 0 && feed.settings.dispatch === 'auto';
 
 export const TONE: Record<Tone, Key> = { lively: 'tone.lively', plain: 'tone.plain', warm: 'tone.warm', expert: 'tone.expert' };
 export const VIA: Record<Via, Key> = { 'claude-code': 'via.claude', antigravity: 'via.antigravity', chatgpt: 'via.chatgpt', 'hoody-ai': 'via.hoody', key: 'via.key' };

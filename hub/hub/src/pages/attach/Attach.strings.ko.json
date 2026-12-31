@@ -1,7 +1,7 @@
 {
   "conv.add.attach": "첨부",
   "conv.add.computer.title": "컴퓨터에서 파일 첨부",
-  "conv.add.computer.note": "파일마다 한 번 읽어 이 메시지에 추가해요. 아직 전송되는 내용은 없어요. 최대 {{img}} 크기의 이미지와 파일당 최대 {{text}} 크기의 텍스트 파일 {{texts}}개까지 첨부할 수 있어요.",
+  "conv.add.computer.note": "아직 전송되는 내용은 없어요. 최대 {{img}} 크기의 이미지와 파일당 최대 {{text}} 크기의 텍스트 파일 {{texts}}개까지 가능해요.",
   "conv.add.computer.chatFolder": "이 채팅의 폴더",
   "conv.add.computer.why.folder": "{{name}} 항목은 이제 폴더예요. 폴더 안에서 파일을 선택하세요.",
   "conv.add.computer.why.missing": "{{name}} 항목이 더 이상 해당 폴더에 없어요.",
@@ -27,6 +27,7 @@
   "conv.add.notes.long": "첨부된 항목이 없어요. 텍스트가 {{max}}를 넘어 첨부할 수 없어요. 해당 메모는 {{names}}예요.",
   "conv.add.notes.over_other": "이 메시지에 텍스트 파일을 {{count}}개 더 첨부할 수 있어요.",
   "conv.add.notes.unread_other": "실행 중인 컴퓨터 {{count}}대에서 메모를 읽지 못했어요.",
+  "conv.add.notes.unreadOn": "{{computer}} 컴퓨터의 메모를 읽지 못했어요.",
   "conv.add.notes.retry": "다시 시도",
   "conv.add.notes.failed": "메모를 읽지 못해서 아무것도 첨부하지 않았어요.",
   "conv.add.url.title": "웹 페이지 첨부",

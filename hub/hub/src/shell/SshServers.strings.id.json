@@ -1,0 +1,16 @@
+{
+  "title": "Server lain lewat SSH",
+  "new": "Hubungkan server SSH",
+  "new.tip": "Mesin di luar Hoody yang dijangkau lewat salah satu komputer Anda",
+  "via": "lewat {{name}}",
+  "tip": "{{to}}, lewat {{name}}",
+  "open": "Buka",
+  "change": "Ubah",
+  "forget": "Lupakan",
+  "forgotten": "{{name}} tidak lagi ada di menu",
+  "undo": "Urungkan",
+  "failed": "{{name}} tidak diubah",
+  "failed.body": "Brankas Anda, tempat server tersimpan, tidak menjawab atau menolaknya.",
+  "unread": "Server tidak dimuat",
+  "unread.again": "Tekan untuk mencoba lagi"
+}

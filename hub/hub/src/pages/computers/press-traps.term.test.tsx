@@ -34,7 +34,7 @@ function clean(p: PageSession): void {
 }
 
 test('"Back to the list" from the palette closes the computer with no trap', async () => {
-  s = await renderPage({ page: 'computers', path: '/computers?sel=atlas.00a1', cols: 120, rows: 40 });
+  s = await renderPage({ page: 'computers', path: '/computers?sel=atlas.00a1', fx: 'world', cols: 120, rows: 40 });
   expect(await s.settle()).toContain('‹ Computers');
   await s.keys.press('k', { ctrl: true });
   await s.settle();

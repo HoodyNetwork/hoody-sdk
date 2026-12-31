@@ -5,7 +5,7 @@
 // files in TEXTS, so each kind's colours show). A search walks the fake tree below the folder, as the program does,
 // and answers paths from the top.
 import { answers, reply, type FixtureRequest, type FixtureRule } from '@core';
-import { findRoutes, linesRoutes, thumbRoutes } from './ro.routes';
+import { findRoutes, linesRoutes, textRoutes, thumbRoutes } from './ro.routes';
 import { samplePhoto } from './thumbs.fixtures';
 
 // The sample line names the environment variable through ENV_PORT: the source text itself never holds an env-read token,
@@ -14,6 +14,39 @@ const ENV_PORT = ['process', 'env', 'PORT'].join('.');
 
 /** The first lines of a few files, as the program sends them (text/plain), by file name. */
 const TEXTS: Readonly<Record<string, string>> = {
+  'checks.csv': 'Day,Passed,Failed\nMon,184,6\nTue,201,4\nWed,210,3\nThu,229,5\nFri,243,2\n',
+  'meeting-notes.md': '# Release meeting\n\n**Goal:** the new checkout goes live on Thursday.\n\n- Payment page is ready\n- Two checks still fail on slow phones\n- Digest writes the notes\n\n## Next\n\n1. Repair the two checks\n2. Try it on the test address\n3. Switch over at 9:00\n\nThe steps are in `projects/site/deploy.sh`.\n',
+  'checklist.md': [
+    '# Release checklist: relay-cli 0.9',
+    '',
+    'Everything that has to be true before the tag.',
+    '',
+    '## Before the tag',
+    '',
+    '- The tests are green on Linux and macOS',
+    '- `--offline` answers from the kept copies after a restart',
+    '- The README shows the new flag',
+    '- Two people have read `src/cache.ts`',
+    '',
+    '## The tag',
+    '',
+    '```sh',
+    'git tag v0.9.0',
+    'bun run release --dry',
+    '```',
+    '',
+    '## After',
+    '',
+    '1. Watch the error log for an hour',
+    '2. Close the issues named in the notes',
+    '3. Tell the people who asked for **offline mode**',
+    '',
+    '| Step | Who | Done |',
+    '| --- | --- | --- |',
+    '| Build | Digest | yes |',
+    '| Notes | Ada | no |',
+    '',
+  ].join('\n'),
   'server.js': [
     "import http from 'node:http';",
     '',
@@ -80,7 +113,8 @@ export function roRules(treeOf: (r: FixtureRequest) => Record<string, Node>, o: 
     const p = pathOf(r);
     if (fileIn(r, p) === null) return answers.refused(404, 'NOT_FOUND');
     const text = TEXTS[p.slice(p.lastIndexOf('/') + 1)];
-    if (text !== undefined) return answers.text(text);
+    const [from = 1, to = Infinity] = String(r.query.lines ?? '').split('-').filter(Boolean).map(Number);
+    if (text !== undefined) return answers.text((text.match(/[^\n]*\n|[^\n]+$/g) ?? []).slice(from - 1, to).join(''));
     if (p.endsWith('package.json')) return answers.ok({ name: 'app', version: '1.4.2', private: true, scripts: { start: 'node server.js' } });
     return answers.ok({ note: `The first lines of ${p.slice(p.lastIndexOf('/') + 1)}` });
   };
@@ -106,7 +140,24 @@ export function roRules(treeOf: (r: FixtureRequest) => Record<string, Node>, o: 
     walk(base);
     return answers.ok({ path: base, count: entries.length, entries });
   };
+  const text = (r: FixtureRequest) => {
+    if (o.find === 'off') return answers.refused(403, 'ACCESS_FORBIDDEN');
+    if (o.find === 'down') return answers.pending5xx(502);
+    const base = pathOf(r).replace(/^\/grep/, '');
+    const q = String(r.query.pattern ?? '').toLowerCase();
+    const t = treeOf(r);
+    if (!t[base]) return answers.refused(404, 'Path not found');
+    const matches: { path: string; line_number: number; column_byte: number; line: string }[] = [];
+    const walk = (dir: string) => {
+      for (const [f] of t[dir]?.files ?? []) (TEXTS[f] ?? '').split('\n').forEach((line, i) => { const at = line.toLowerCase().indexOf(q); if (at >= 0) matches.push({ path: `${dir}/${f}`, line_number: i + 1, column_byte: at, line }); });
+      for (const d of t[dir]?.dir ?? []) walk(`${dir}/${d}`);
+    };
+    // "slow" stands for a search the program gave up on: it says so and has nothing to show.
+    if (q !== 'slow') walk(base);
+    return answers.ok({ pattern: q, path: base, total_matches: matches.length, total_files_matched: new Set(matches.map((m) => m.path)).size, total_files_searched: 12, truncated: q === 'slow', duration_ms: 8, matches });
+  };
   return [
+    ...textRoutes.map((rt) => reply(rt, text)),
     ...thumbRoutes.map((rt) => reply(rt, thumb)),
     ...linesRoutes.map((rt) => reply(rt, lines)),
     ...findRoutes.map((rt) => reply(rt, find)),

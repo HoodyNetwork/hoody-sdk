@@ -63,7 +63,8 @@ export function renewalLine(t: T, d: Domain): string {
   // Past the expiry nothing renews automatically, whatever an earlier read said: "Expired", never "Auto-renews".
   const past = d.expiresAt !== null && Date.parse(d.expiresAt) <= Date.now();
   // Moved to another registrar: no automatic renewal here either.
-  if (d.status === 'active' && !past && !r?.movedAway && r?.autoRenew && r.willRenew && r.renewsAt && !d.holds.length) {
+  // The API says whether a paused domain renews (`willRenew`): the same day here as in "About this name".
+  if (d.status === 'active' && !past && !r?.movedAway && r?.autoRenew && r.willRenew && r.renewsAt) {
     return t('portfolio.renew', { date: formatDay(r.renewsAt) });
   }
   if (d.expiresAt && (d.status === 'active' || d.status === 'expired')) {

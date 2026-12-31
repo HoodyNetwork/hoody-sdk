@@ -30,7 +30,8 @@ const sel = scenarios('Select', Select, {
       name: 'closed: the button names the placeholder and the label; Enter opens the list',
       props: (s) => ({ label: 'Region', options: OPTS, value: undefined, onChange: s.fn('onChange') }),
       steps: [
-        { expect: { nodes: [{ target: TRIGGER, name: 'Choose… Region', states: { expanded: false } }] } },
+        // "Choose" on the web, "Choose…" in the terminal.
+        { expect: { nodes: [{ target: TRIGGER, name: /^Choose…? Region$/, states: { expanded: false } }] } },
         { press: TRIGGER },
       ],
       expect: { calls: { onChange: 0 }, nodes: [{ target: TRIGGER, states: { expanded: true } }, { target: { role: 'option', name: 'Bravo' }, states: { disabled: true } }] },

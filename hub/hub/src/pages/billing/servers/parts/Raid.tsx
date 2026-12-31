@@ -23,7 +23,7 @@ export function raidTicket(t: T, server: string, machine: string): { category: '
 
 export interface RaidValueProps {
   layout: listingRules.DiskLayout;
-  /** The server's name for the ticket ("Frankfurt L"; the hardware when it has none). */
+  /** The server's name for the ticket ("Falkenstein L";the hardware when it has none). */
   server: string;
   /** The machine in words for the ticket ("AMD Ryzen 9 5950X · 2 × 512 GB NVMe · Falkenstein, Germany"). */
   machine: string;

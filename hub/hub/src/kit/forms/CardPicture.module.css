@@ -1,0 +1,23 @@
+.picture {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 56px;
+  block-size: 52px;
+}
+
+.picture[data-two] > svg {
+  position: absolute;
+}
+
+.picture[data-two] > :first-child {
+  inset-block-start: 2px;
+  inset-inline-start: 2px;
+  opacity: .55;
+}
+
+.picture[data-two] > :last-child {
+  inset-block-end: 2px;
+  inset-inline-end: 2px;
+}

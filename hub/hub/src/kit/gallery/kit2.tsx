@@ -86,6 +86,7 @@ import { IconMark, NeedsMark, UnreadMark } from '../data/Marks';
 import { MessageLineFit, MessageRowBody } from '../data/MessageRows';
 import { CodeBlock } from '../data/Ids';
 import { ExamplePicker, SYSTEM_IDS, SystemSteps, systemOfAgent } from '../data/Steps';
+import { AreaFind, AreaFindAsk, AreaFindNotes, AreaFinds, type FindRow } from '../layouts/AreaFind';
 import { Panel, Widget } from '../layouts/Layouts';
 import { ActionMenu } from '../overlays/Menu';
 import { QrButton, QrImage, QrSecret } from '../qr/Qr';
@@ -93,6 +94,7 @@ import { matrixPath, qrTextMatrix } from '../qr/qr';
 import { SectionMenuItem, SectionMenuList } from '../layouts/SectionMenu';
 import { StateBody } from '../layouts/anatomy/StateBody';
 import { Row, Stack } from '../layouts/Stack';
+import { CanDo, type CanDoItem } from '../look/CanDo';
 import { Band, Notice } from '../states/Band';
 import { FreePlanAvailability } from '../states/FreePlanAvailability';
 import { HeldBand } from '../states/HeldBand';
@@ -137,7 +139,7 @@ const EMPTY_TAGS = ['emptyTags.a', 'emptyTags.b', 'emptyTags.c', 'emptyTags.d', 
 const FACT_ID = '64f1a2b3c4d5e6f7a8b9c0d1';
 const FLAG_SG = '🇸🇬';
 const STAR_HREF = 'https://github.com/HoodyNetwork/hoody-sdk';
-const STAR_COUNT = '256';
+const STAR_COUNT = '941';
 // Prop values, shown as their own names.
 const ICON_SIZES = ['sm', 'md', 'lg'] as const;
 const ICON_TONES: (IconTone | undefined)[] = [undefined, 'ink', 'muted', 'faint', 'ok', 'warn', 'danger'];
@@ -417,6 +419,12 @@ export function Kit2Text() {
 
 export function Kit2Feedback() {
   const t = useKit2Strings();
+  const canDo: CanDoItem[] = [
+    { id: 'computer', icon: 'computer', name: t('recipe.firstTitle'), line: t('recipe.firstBody') },
+    { id: 'cli', icon: 'terminal', name: t('code.title'), line: t('steps.step.linux') },
+    { id: 'more', icon: 'settings', name: t('disc.title'), line: t('disc.desc') },
+    { id: 'access', icon: 'lock', name: t('facts.access'), line: t('facts.accessValue') },
+  ];
   return (
     <Stack gap={5}>
       <Panel title={t('sec.bands')} description={t('sec.bandsDesc')}>
@@ -525,6 +533,9 @@ export function Kit2Feedback() {
         <Row gap={6} wrap align="end">
           {READY_BOTS.map((art, i) => <Drawing key={i} art={art} />)}
         </Row>
+        {/* What one can do with the things of a page: over its list with an x, and large where there is nothing yet. */}
+        <CanDo title={t('sec.firstUse')} items={canDo} hideLabel={t('text.disabled')} onHide={() => undefined} />
+        <CanDo title={t('sec.firstUse')} items={canDo} large />
         <div className={s.grid}>
           <EmptyState
             icon="computer"
@@ -777,9 +788,43 @@ export function Kit2Nav() {
               <CodeBlock label={t(`sideTabs.${way}`)} lang="shell" prompt lines={[{ caption: t('code.signIn'), code: 'hoody login' }]} />
             </div>
           </div>
+          <FindDemo t={t} />
         </div>
       </Panel>
     </Stack>
+  );
+}
+
+// Sample names are not translated.
+const FOUND: readonly FindRow[] = [
+  { id: 'api', title: [{ text: 'api', hit: true }], line: [{ text: '/srv/', hit: false }, { text: 'api', hit: true }, { text: '/server.ts', hit: false }], place: 'atlas' },
+  { id: 'ping', title: [{ text: 'ping-', hit: false }, { text: 'api', hit: true }], place: 'borealis' },
+];
+const FIND_ON = [{ id: 'atlas', name: 'atlas', color: 'blue' }, { id: 'borealis', name: 'borealis', color: 'orange' }];
+
+/** The search over an area (AreaFind): its field, the question to an agent or a Bot, the finds, and what was not searched. */
+function FindDemo({ t }: { t: T }) {
+  const [text, setText] = useState('api');
+  const [open, setOpen] = useState('api');
+  const [who, setWho] = useState('atlas');
+  return (
+    <AreaFind label={t('w.programs')} value={text} onChange={setText}>
+      <AreaFindAsk
+        title={t('keys.ask')}
+        question={text}
+        onAsk={() => undefined}
+        who={{
+          label: t('tabs.label'),
+          title: t('tabs.label'),
+          agents: { heading: t('seg.computers'), name: (computer) => computer, computers: FIND_ON },
+          bots: { heading: t('w.bots'), list: [{ id: 'support', name: t('w.support'), computer: 'atlas' }, { id: 'docs', name: t('w.docs'), off: t('seg.stopped') }] },
+          value: who,
+          onChange: setWho,
+        }}
+      />
+      <AreaFinds said={t('w.running')} rows={FOUND} current={open} onOpen={setOpen} />
+      <AreaFindNotes notes={[{ id: 'notes', text: t('notice.inline'), retry: { label: t('text.retry'), onPress: () => undefined } }]} />
+    </AreaFind>
   );
 }
 

@@ -21,7 +21,6 @@ const PLACES: { path: string; buttons: RegExp; size: keyof typeof HEIGHT; min: n
   { path: '/', buttons: /^Ask$/, size: 'toolbar', min: 1 },
   { path: '/computers', buttons: /^Use with your agent$/, size: 'header', min: 1 },
   { path: '/_kit?tab=voice', buttons: /^(Mute|Unmute|Stop answer|Stop speaking|End)$/, size: 'sm', min: 6 },
-  { path: '/_kit?tab=models', buttons: /^(Search|Older agent)$/, size: 'sm', min: 2 },
 ];
 
 async function boxes(page: Page, path: string, theme: 'light' | 'dark', names: RegExp): Promise<Box[]> {

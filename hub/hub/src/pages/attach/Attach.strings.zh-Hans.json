@@ -1,7 +1,7 @@
 {
   "conv.add.attach": "添加附件",
   "conv.add.computer.title": "附上电脑中的文件",
-  "conv.add.computer.note": "每个文件只读取一次并添加到此消息，暂不发送任何内容。可附上最大 {{img}} 的图片，以及最多 {{texts}} 个文本文件，每个最大 {{text}}。",
+  "conv.add.computer.note": "暂不发送任何内容。图片最大 {{img}}，文本文件最多 {{texts}} 个，每个最大 {{text}}。",
   "conv.add.computer.chatFolder": "此聊天的文件夹",
   "conv.add.computer.why.folder": "{{name}} 现在是文件夹。选择其中的文件。",
   "conv.add.computer.why.missing": "{{name}} 已不在该文件夹中。",
@@ -27,6 +27,7 @@
   "conv.add.notes.long": "未添加任何附件。以下笔记的文本超过 {{max}}，无法附上：{{names}}。",
   "conv.add.notes.over_other": "此消息还可附上 {{count}} 个文本文件。",
   "conv.add.notes.unread_other": "无法读取 {{count}} 台正在运行的电脑上的笔记。",
+  "conv.add.notes.unreadOn": "无法读取 {{computer}} 上的笔记。",
   "conv.add.notes.retry": "重试",
   "conv.add.notes.failed": "有一篇笔记无法读取，未添加任何附件。",
   "conv.add.url.title": "附上网页",

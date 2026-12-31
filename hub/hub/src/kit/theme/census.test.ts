@@ -1,5 +1,5 @@
 // Static pins for the made-theme modules of kit/theme. They are reached by tests only until the batch that applies a
-// theme: no source file outside kit/theme imports them, and inside kit/theme the token-check modules (colour,
+// theme: no source file outside kit/theme imports them (but the colour sliders, tune.ts), and inside kit/theme the token-check modules (colour,
 // geometry, rules) do not either. A made-theme module is every other non-test .ts or .json file in kit/theme, so a
 // new one is pinned the day it is added. Theme text is read only by scanBounded (json.ts): no source in kit/theme
 // calls JSON.parse, eval or Function, and the document kind strings are written in schema.ts alone. No file in
@@ -15,6 +15,12 @@ const THEME = join(SRC, 'kit', 'theme');
 const TOKEN_CHECK_MODULES = ['colour', 'geometry', 'rules'];
 /** Made-theme modules that must exist (a renamed one must be renamed here). */
 const PINNED_MADE = ['json', 'schema'];
+
+/** The one module here the Hub itself loads: the colours a person sets with the sliders of a look (kit/look/TuneSliders.tsx).
+ *  It reads no made theme: of this folder it imports the colour arithmetic alone (colour.ts, lab.ts and
+ *  the text of a colour, css-colour-text.ts), which a test
+ *  below holds it to. */
+const USED_BY_THE_HUB: readonly string[] = ['tune'];
 
 const isTest = (f: string) => /\.(test|spec)\.tsx?$/.test(f) || f.endsWith('.d.ts');
 const moduleName = (f: string) => f.replace(/\.ts$/, '');
@@ -82,8 +88,10 @@ describe('made-theme modules', () => {
       expect(inside.test(line) || outside.test(line), line).toBe(false);
   });
 
-  it('no source outside kit/theme imports one', () => {
-    const named = importOf('[^\'"]*\\btheme/');
+  it('no source outside kit/theme imports one, but the colour sliders (tune.ts), which the Hub draws its looks with', () => {
+    const made = MADE_MODULES.filter((m) => !USED_BY_THE_HUB.includes(m));
+    expect(MADE_MODULES.length - made.length, 'each named module exists').toBe(USED_BY_THE_HUB.length);
+    const named = importOf('[^\'"]*\\btheme/', made);
     const bad = sources(SRC)
       .filter((p) => !p.startsWith(THEME + sep))
       .filter((p) => named.test(readFileSync(p, 'utf8')))
@@ -91,10 +99,14 @@ describe('made-theme modules', () => {
     expect(bad).toEqual([]);
   });
 
-  it('inside kit/theme, the token-check modules import none', () => {
+  it('inside kit/theme, the token-check modules import none, and the colour sliders only the colour arithmetic', () => {
     const named = importOf('\\./');
     const bad = TOKEN_CHECK_MODULES.map((m) => `${m}.ts`).filter((f) => named.test(readFileSync(join(THEME, f), 'utf8')));
     expect(bad).toEqual([]);
+    const from = (m: string) => [...readFileSync(join(THEME, `${m}.ts`), 'utf8').matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*)['"](\.[^'"]*)['"]/g)].map((x) => x[1]!);
+    expect(USED_BY_THE_HUB.flatMap(from).sort()).toEqual(['./colour', './lab']);
+    expect([...new Set(from('lab'))].sort()).toEqual(['./colour', './css-colour-text']);
+    expect(['colour', 'css-colour-text'].flatMap(from).filter((x) => x !== './colour')).toEqual([]);
   });
 
   it('no source in kit/theme (sub-folders too, so v3) parses text another way', () => {
@@ -117,8 +129,16 @@ describe('made-theme modules', () => {
   it('no kit/theme file holds an invisible character, an odd space or a tab written raw (they are made from their code points)', () => {
     const files = everyFile(THEME);
     expect(files.map(rel)).toContain('kit/theme/corpus/documents.json');
-    const bad = files.filter((p) => INVISIBLE.test(readFileSync(p, 'utf8'))).map(rel);
-    expect(bad).toEqual([]);
+    // French puts a space that never breaks (the usual or the narrow one) before its high signs, inside its quotes and before a
+    // currency, and between the thousands of a number: there, and only in a French string file, it is the right character. Anywhere else in that file it is refused
+    // as in every other.
+    const NBSP = String.fromCodePoint(0xa0);
+    const fixed = `[${NBSP}${String.fromCodePoint(0x202f)}]`;
+    const french = (text: string) => text.replace(new RegExp(`(?<=\\S)${fixed}(?=[:;!?»$€%])|(?<=«)${fixed}(?=\\S)|(?<=\\d)${fixed}(?=\\d{3}(?!\\d))`, 'gu'), ' ');
+    const read = (p: string) => (/(?:^|\/)(?:panel\.)?strings\.fr\.json$/.test(rel(p)) ? french(readFileSync(p, 'utf8')) : readFileSync(p, 'utf8'));
+    expect(files.filter((p) => INVISIBLE.test(read(p))).map(rel)).toEqual([]);
+    expect(INVISIBLE.test(french(`Menu${NBSP}: «${NBSP}un${NBSP}», 1${NBSP}000${NBSP}$`))).toBe(false);
+    for (const wrong of [`un${NBSP}mot`, `Menu${NBSP}${NBSP}: un`, `Menu:${NBSP}un`, `1${NBSP}00`]) expect(INVISIBLE.test(french(wrong)), wrong).toBe(true);
   });
 
   it('the invisible-character pattern catches each kind', () => {

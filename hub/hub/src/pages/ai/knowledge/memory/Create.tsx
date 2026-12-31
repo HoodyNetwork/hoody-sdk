@@ -7,15 +7,17 @@
 // another writer's identical save, so the page says only that a memory with exactly these words is in the project. A save
 // that sets an expiry of N days is never shown as found (its date can be another writer's). The draft is never dropped
 // by the page on its own: only a finished save, or the person's Stop tracking of a save shown as found, clears it.
-import { Band, Button, Disclosure, Drawer, FormFooter, FormSection, Select, Stack, TextField, useStrings } from '@kit';
+import { Band, Button, Drawer, FormFooter, NumberTextField, Stack, TextField, useDrawerParam, useStrings } from '@kit';
+import { OnComputer } from '../../parts/OnComputer';
+import { Choose as Select } from '../../place/Choose';
 import { refusal, type SourceError } from '@core';
+import { Lead, SetRow, SetRows, Pair } from '../../../../kit/calm';
+import calmStrings from '../../calm.strings.en.json';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { type MemoryAt, useCreate, useCreateCandidates, useItems } from './data';
 import { Held } from './Detail';
 import { MAX_TTL_DAYS, MEMORY_TYPES, createProblem, createProvable, createShownBy, listOf, stopDropsDraft, type CreateFields } from './logic';
-import { FormBlock } from '../../parts/raw';
 import strings from './Memory.strings.en.json';
-import s from './Memory.module.css';
 
 type Expiry = 'never' | 'days';
 interface Draft { content: string; type: string; strength: string; concepts: string; files: string; expiry: Expiry; days: string }
@@ -35,7 +37,14 @@ export function useNewMemory(at: MemoryAt, project: string, on: boolean, onOpen:
   const candidates = useCreateCandidates(at, project, held);
   // Derived each render from the reads of this hold's own identity: nothing a late answer can write.
   const found = held ? candidates.records.map((r) => createShownBy(held, r.data)).find((x): x is string => x !== null) ?? null : null;
-  const [open, setOpen] = useState(false);
+  const [win, openDrawer, closeDrawer] = useDrawerParam('win');
+  const open = on && win === 'new-memory';
+  const [saved, setSaved] = useState<string | null>(null);
+  useEffect(() => {
+    if (open || !saved) return;
+    setSaved(null);
+    onOpen(saved);
+  }, [open, saved, onOpen]);
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const draftRef = useRef(draft);
   draftRef.current = draft;
@@ -53,27 +62,29 @@ export function useNewMemory(at: MemoryAt, project: string, on: boolean, onOpen:
     const before = draftRef.current;
     const ok = await runner.dismiss();
     if (stopDropsDraft(ok, wasFound, draftRef.current === before)) {
-      setOpen(false);
+      if (open) closeDrawer();
       setDraft(EMPTY);
     }
     return ok;
   };
-  const openFound = found === null ? undefined : () => { setOpen(false); onOpen(found); };
+  const openFound = found === null ? undefined : () => { if (!open || closeDrawer()) setSaved(found); };
   const send = async (fields: CreateFields) => {
     const before = (list.data?.items ?? []).map((r) => r.id);
     const r = await runner.run({ ...at, project, fields, before, sentAt: Date.now() });
     const id = (r.data as { id?: unknown } | undefined)?.id;
     if (r.outcome === 'done') {
-      setOpen(false);
+      if (!closeDrawer()) return r;
       setDraft(EMPTY);
-      if (typeof id === 'string') onOpen(id);
+      if (typeof id === 'string') setSaved(id);
     }
     return r;
   };
   const heldKey = runner.elsewhere ? 'create.heldElsewhere' : found !== null ? 'create.foundHeld' : createProvable(runner.held) ? 'create.held' : 'create.heldExpiry';
-  const notice = pending ? <Held text={t(heldKey)} readOnly={runner.elsewhere !== null} onCheck={check} onDismiss={dismiss} onOpen={openFound} dismissBody={t('create.dismissBody')} /> : null;
+  const notice = pending ? <Held action="create" text={t(heldKey)} readOnly={runner.elsewhere !== null} onCheck={check} onDismiss={dismiss} onOpen={openFound} dismissBody={t('create.dismissBody')} /> : null;
   const form = open ? (
     <CreateDrawer
+      // A project is a folder of the computer; one kept under another name is not shown as a path.
+      where={<OnComputer target={at.target} {...(project.startsWith('/') ? { path: project } : {})} />}
       draft={draft}
       onDraft={setDraft}
       runner={runner}
@@ -86,16 +97,16 @@ export function useNewMemory(at: MemoryAt, project: string, on: boolean, onOpen:
       onDismiss={dismiss}
       onSend={send}
       onCheck={check}
-      onClose={() => setOpen(false)}
+      onClose={closeDrawer}
     />
   ) : null;
-  return { start: () => setOpen(true), form, notice };
+  return { start: () => openDrawer('new-memory'), form, notice };
 }
 
 /** The button that opens the form, the same wherever it stands. */
 export function NewMemoryButton({ onPress }: { onPress: () => void }) {
   const t = useStrings(strings);
-  return <Button size="sm" variant="secondary" icon="plus" onPress={onPress}>{t('create.new')}</Button>;
+  return <Button size="sm" variant="primary" icon="plus" onPress={onPress}>{t('create.new')}</Button>;
 }
 
 type Runner = ReturnType<typeof useCreate>;
@@ -104,8 +115,9 @@ type HeldKey = 'create.heldElsewhere' | 'create.foundHeld' | 'create.held' | 'cr
 /** The form. Concepts and files are one entry per line. Forget: never, or N days after the save. Save waits for the
  *  project's list read (its ids go with the save). The draft lives with the page: while a save is held the form shows
  *  the held band in its place, and the draft is there again after Stop tracking unless the save was shown as found. */
-function CreateDrawer({ draft, onDraft, runner, listReady, listError, onRetryList, held, heldKey, onOpenFound, onDismiss, onSend, onCheck, onClose }: { draft: Draft; onDraft: (d: Draft) => void; runner: Runner; listReady: boolean; listError: SourceError | null; onRetryList: () => void; held: boolean; heldKey: HeldKey; onOpenFound: (() => void) | undefined; onDismiss: () => Promise<boolean>; onSend: (f: CreateFields) => Promise<{ outcome: string }>; onCheck: () => Promise<boolean>; onClose: () => void }) {
+function CreateDrawer({ where, draft, onDraft, runner, listReady, listError, onRetryList, held, heldKey, onOpenFound, onDismiss, onSend, onCheck, onClose }: { where: ReactNode; draft: Draft; onDraft: (d: Draft) => void; runner: Runner; listReady: boolean; listError: SourceError | null; onRetryList: () => void; held: boolean; heldKey: HeldKey; onOpenFound: (() => void) | undefined; onDismiss: () => Promise<boolean>; onSend: (f: CreateFields) => Promise<{ outcome: string }>; onCheck: () => Promise<boolean>; onClose: () => void }) {
   const t = useStrings(strings);
+  const tc = useStrings(calmStrings);
   const set = (k: keyof Draft, v: string) => onDraft({ ...draft, [k]: v });
   const dayCount = /^\d+$/.test(draft.days.trim()) ? Number(draft.days.trim()) : NaN;
   const fields: CreateFields = {
@@ -121,25 +133,20 @@ function CreateDrawer({ draft, onDraft, runner, listReady, listError, onRetryLis
   const blocked = problem !== null || !listReady;
   // What Save waits for when no field says it: no content yet, or "N days" chosen with the count still empty (a typed bad
   // count is named at its field). The list wait has its own band.
-  // Concepts, files and the forget choice fold under More options: open from the start when the draft holds one of
-  // them (it lives with the page), and held open while a forget date blocks Save, so its refusal is never hidden (it stays
-  // open once the refusal goes; a close is ignored while it shows).
-  const [more, setMore] = useState(() => draft.concepts.trim() !== '' || draft.files.trim() !== '' || draft.expiry !== 'never');
+  // A forget date that blocks Save opens its row by itself, so its refusal is never hidden.
   const mustShow = draft.expiry === 'days' && !(dayCount >= 1 && dayCount <= MAX_TTL_DAYS);
-  useEffect(() => {
-    if (mustShow) setMore(true);
-  }, [mustShow]);
+  const extra = fields.concepts.length + fields.files.length;
   return (
-    <Drawer
+    <Drawer sign="memory"
       resizeKey="ai-memory-create"
       overlayId="ai-memory-create"
       isOpen
       onOpenChange={(o) => !o && !runner.busy && onClose()}
       title={t('create.title')}
-      subtitle={t('create.lede')}
-      size="md"
+      why={t('create.lede')}
+      size="md" height="fit"
       dirty={dirty && !held && !runner.busy}
-      guardParams={['project', 'wide']}
+      guardParams={['project', 'wide', 'win']}
       footer={
         held ? undefined : (
           <FormFooter
@@ -166,31 +173,40 @@ function CreateDrawer({ draft, onDraft, runner, listReady, listError, onRetryLis
         <Held text={t(heldKey)} readOnly={runner.elsewhere !== null} onCheck={onCheck} onDismiss={onDismiss} onOpen={onOpenFound} dismissBody={t('create.dismissBody')} />
       ) : (
         <Stack gap={0}>
-          <FormSection>
-            {!listReady && (listError ? (
-              <Band tone="warn" size="table" error={listError} actions={<Button size="sm" onPress={onRetryList}>{t('retry')}</Button>}>{t('create.listFailed')}</Band>
-            ) : (
-              <Band tone="neutral" size="table" /* noDetails: still reading, nothing failed */>{t('create.needList')}</Band>
-            ))}
-            <TextField label={t('edit.content')} value={draft.content} onChange={(v) => set('content', v)} multiline rows={8} errorMessage={problem === 'empty' && dirty ? t('edit.empty') : undefined} />
-          </FormSection>
-          <FormSection title={t('create.sec.recall')}>
-            <Select label={t('edit.type')} value={draft.type} onChange={(v) => set('type', v)} options={MEMORY_TYPES.map((v) => ({ value: v, label: v }))} />
-            <Select
-              label={t('edit.strength')}
-              description={t('edit.strengthHelp')}
-              value={draft.strength}
-              onChange={(v) => set('strength', v)}
-              options={Array.from({ length: 10 }, (_, i) => ({ value: String(i + 1), label: String(i + 1) }))}
-            />
-          </FormSection>
-          <FormSection>
-            <Disclosure title={t('edit.more')} isExpanded={more || mustShow} onExpandedChange={(v) => setMore(v || mustShow)}>
-              <FormBlock className={s.form}>
+          {!listReady && (listError ? (
+            <Band tone="warn" size="table" error={listError} actions={<Button size="sm" onPress={onRetryList}>{t('retry')}</Button>}>{t('create.listFailed')}</Band>
+          ) : (
+            <Band tone="neutral" size="table" /* noDetails: still reading, nothing failed */>{t('create.needList')}</Band>
+          ))}
+          <Lead>{where}</Lead>
+          <Lead>
+            <TextField label={tc('memory.what')} value={draft.content} onChange={(v) => set('content', v)} multiline rows={5} errorMessage={problem === 'empty' && dirty ? t('edit.empty') : undefined}
+              // eslint-disable-next-line jsx-a11y/no-autofocus -- the window asks one thing
+              autoFocus />
+          </Lead>
+          <SetRows label={t('create.sec.recall')}>
+            <SetRow id="type" label={t('edit.type')} value={draft.type}>
+              <Select aria-label={t('edit.type')} value={draft.type} onChange={(v) => set('type', v)} options={MEMORY_TYPES.map((v) => ({ value: v, label: v }))} />
+            </SetRow>
+            <SetRow id="strength" label={t('edit.strength')} value={tc('memory.strength', { n: draft.strength })}>
+              <Select
+                aria-label={t('edit.strength')}
+                description={t('edit.strengthHelp')}
+                value={draft.strength}
+                onChange={(v) => set('strength', v)}
+                options={Array.from({ length: 10 }, (_, i) => ({ value: String(i + 1), label: String(i + 1) }))}
+              />
+            </SetRow>
+            <SetRow id="topics" label={tc('memory.topics')} value={extra > 0 ? tc('count', { count: extra }) : tc('none')}>
+              <Pair>
                 <TextField label={t('edit.concepts')} value={draft.concepts} onChange={(v) => set('concepts', v)} multiline rows={3} />
                 <TextField label={t('edit.files')} value={draft.files} onChange={(v) => set('files', v)} multiline rows={3} mono />
+              </Pair>
+            </SetRow>
+            <SetRow id="forget" label={t('edit.forget')} value={draft.expiry === 'days' && dayCount >= 1 ? tc('memory.days', { count: dayCount }) : tc('memory.never')} problem={mustShow}>
+              <Pair>
                 <Select<Expiry>
-                  label={t('edit.forget')}
+                  aria-label={t('edit.forget')}
                   value={draft.expiry}
                   onChange={(v) => set('expiry', v)}
                   options={[
@@ -199,11 +215,11 @@ function CreateDrawer({ draft, onDraft, runner, listReady, listError, onRetryLis
                   ]}
                 />
                 {draft.expiry === 'days' && (
-                  <TextField label={t('create.days')} value={draft.days} onChange={(v) => set('days', v)} inputMode="numeric" errorMessage={problem === 'ttl' && draft.days.trim() !== '' ? t('edit.daysBad', { max: String(MAX_TTL_DAYS) }) : undefined} />
+                  <NumberTextField width="full" measure="day" aria-label={t('create.days')} placeholder={t('create.days')} minValue={1} maxValue={MAX_TTL_DAYS} value={draft.days} onChange={(v) => set('days', v)} errorMessage={problem === 'ttl' && draft.days.trim() !== '' ? t('edit.daysBad', { max: String(MAX_TTL_DAYS) }) : undefined} />
                 )}
-              </FormBlock>
-            </Disclosure>
-          </FormSection>
+              </Pair>
+            </SetRow>
+          </SetRows>
         </Stack>
       )}
     </Drawer>

@@ -3,7 +3,8 @@
 import type { StringKey, StringVars } from '@kit';
 import { hubLocale } from '@kit/pure';
 import strings from '../strings.en.json';
-import { errKey, refusedKey } from '../logic';
+import { type accessLabel, errKey, refusedKey } from '../logic';
+import { shareStartOf } from '../share-logic';
 import type { Key, Realm } from '../types';
 
 export type Str = typeof strings;
@@ -30,9 +31,11 @@ export function tmplName(t: T, n: string): string {
   return maybe(t, `tmpl.${n}`) ?? n;
 }
 
-/** "12 of 40 rights", "Full", a template name or "Unknown". */
-export function accessText(t: T, k: Pick<Key, "access">): string {
+/** "12 of 40 rights", "Full", a template name or "Unknown"; a share by the words Shared access uses ("Start and stop"). */
+export function accessText(t: T, k: Parameters<typeof accessLabel>[0]): string {
   const a = k.access;
+  const start = shareStartOf(k);
+  if (start) return t(`share.start.${start}`);
   if (!a) return t("access.unknown");
   if (a.full) return a.beyond ? t("access.fullPlus", { count: a.beyond }) : t("access.full");
   if (a.withoutMail) return t("access.fullNoMail");
@@ -46,8 +49,8 @@ export function accessChoice(t: T, v: string): string {
   if (v === "full-nomail") return t("access.fullNoMail");
   if (v === "unknown") return t("access.unknown");
   if (v.startsWith("tmpl:")) return tmplName(t, v.slice(5));
-  const m = /^(\d+)\/(\d+)$/.exec(v);
-  return m ? t("access.some", { n: Number(m[1]), of: Number(m[2]) }) : v;
+  if (v === "custom") return t("share.start.custom");
+  return v.startsWith("share:") ? maybe(t, `share.start.${v.slice(6)}`) ?? v : v;
 }
 
 export function realmName(

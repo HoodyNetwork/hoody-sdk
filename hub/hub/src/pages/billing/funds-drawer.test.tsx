@@ -2,17 +2,35 @@
 // funds step a checkout opens when the wallet is short. The lede is the drawer's subtitle; the amount is one field with
 // its quick amounts; the summary (what is added, the wallet now, the balance after and, from a checkout, what the
 // purchase still needs) is one kit Ledger that follows the amount; "How adding funds works" is a kit Why; after a send
-// the form gives way to a receipt; and a payment page that is not confirmed leaves the footer with Cancel and Check
-// again only, its two recovery actions (the confirmed resend, Stop tracking) beside the receipt. The receipt
+// the form gives way to a receipt; and a payment page that is not confirmed leaves the footer with Cancel, the
+// confirmed resend and Check again, and Stop tracking in the menu of the shared bar (kit LostAnswer). The receipt
 // keeps the balance it projected at the press; a refused range is quoted as the refusal states it; a crypto amount is
 // never said to cover a purchase before it settles; a payment page address that holds an id is never put in the page;
 // and going back into a checkout's funds step after a hand-off gives a fresh form.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import type * as Data from './data';
 import { resetUnknownCheckouts } from './data';
+import { lineOf } from './order/order.testing';
+import order from './order/strings.en.json';
 import page from './page';
 import fundsStrings from './parts/Funds.strings.en.json';
+import lost from '@kit/states/lostAnswer.strings.en.json';
+import states from '@kit/states/strings.en.json';
 import strings from './strings.en.json';
+
+/** Every payment asked for, with what it asked. */
+const submits = vi.hoisted(() => vi.fn());
+vi.mock('./data', async (original) => {
+  const real = await original<typeof Data>();
+  return {
+    ...real,
+    useTopUp() {
+      const api = real.useTopUp();
+      return { ...api, submit: (...args: Parameters<typeof api.submit>) => { submits(...args); return api.submit(...args); } };
+    },
+  };
+});
 
 type Client = Awaited<ReturnType<typeof renderPage>>['queryClient'];
 
@@ -34,8 +52,8 @@ async function typeAmount(dialog: HTMLElement, text: string) {
   if (text) await userEvent.type(amountOf(dialog), text);
 }
 
-async function standalone(state?: string) {
-  const r = await renderPage(page, state ? { state, path: '/billing?sheet=funds' } : { path: '/billing?sheet=funds' });
+async function standalone(state?: string, path = '/billing?sheet=funds') {
+  const r = await renderPage(page, state ? { state, path } : { path });
   const dialog = await screen.findByRole('dialog');
   await within(dialog).findByRole('button', { name: strings['top.go'] });
   return { ...r, dialog };
@@ -46,7 +64,7 @@ async function fromCheckout(state = 'wallet-short') {
   const r = await renderPage(page, { state, path: '/billing?checkout=buy&plan=fam-plus' });
   const review = await screen.findByRole('dialog');
   const add = await within(review).findByRole('button', { name: strings.addFunds });
-  const short = review.querySelector('[data-ledger-tone="warn"] dd')?.textContent ?? '';
+  const short = /\$[\d,.]+(?= missing)/.exec(lineOf(review, order.wallet)?.textContent ?? '')?.[0] ?? '';
   expect(short).toMatch(/^\$\d/);
   const reviewText = review.textContent ?? '';
   await userEvent.click(add);
@@ -74,11 +92,54 @@ describe('Add funds: the drawer of ?sheet=funds', () => {
     expect(lede[0]!.closest('header')).not.toBeNull();
   });
 
-  it('shows the summary as one Ledger: what is added, the wallet now, the balance after; no "still needed" row', async () => {
+  it.each([
+    ['minimum', 'mouse'], ['minimum', 'Space'], ['minimum', 'Enter'], ['method', 'mouse'], ['method', 'Space'], ['method', 'Enter'], ['wallet', 'mouse'],
+  ] as const)('the %s changes while the button is held (%s): nothing is asked for, it is said, and the next press asks for what stands there', async (change, key) => {
+    submits.mockClear();
+    const { dialog, queryClient } = await standalone();
+    await waitFor(() => expect(rows(dialog).at(-1)?.[1]).toBe('$62.50'));
+    const target = goOf(dialog);
+    const user = userEvent.setup();
+    if (key === 'mouse') await user.pointer({ target, keys: '[MouseLeft>]' });
+    else {
+      act(() => target.focus());
+      await user.keyboard(`[${key}>]`);
+    }
+    if (change === 'wallet') await walletReadAgain(queryClient, '60.00');
+    else {
+      const methods = change === 'minimum' ? [{ key: 'card', min: 50, max: 10000 }] : [{ key: 'crypto', min: 10, max: 5000 }];
+      await act(async () => {
+        for (const q of queryClient.getQueryCache().getAll()) if (q.queryKey[0] === 'fx' && q.queryKey[2] === 'availability') queryClient.setQueryData(q.queryKey, { methods });
+      });
+    }
+    await waitFor(() => expect(rows(dialog).at(-1)).toEqual(change === 'method' ? [strings['top.sumAfterEst'], '$62.50'] : [strings['top.sumAfter'], change === 'minimum' ? '$92.50' : '$80.00']));
+    if (key === 'mouse') await user.pointer({ target, keys: '[/MouseLeft]' });
+    else await user.keyboard(`[/${key}]`);
+    expect(submits).not.toHaveBeenCalled();
+    const said = change === 'minimum' ? fundsStrings.amountChanged.replace('{{from}}', '$20.00').replace('{{to}}', '$50.00') : fundsStrings.paymentChanged;
+    expect(within(dialog).getByText(said).closest('footer [role="alert"]')).not.toBeNull();
+    if (key === 'mouse') await user.click(goOf(dialog));
+    else await user.keyboard(`[${key}]`);
+    expect(submits.mock.calls).toEqual([[change === 'method' ? 'crypto' : 'card', change === 'minimum' ? '50.00' : '20.00']]);
+  });
+
+  it('the line about a change under the press goes when the person picks another amount', async () => {
+    const { dialog, queryClient } = await standalone();
+    await waitFor(() => expect(rows(dialog).at(-1)?.[1]).toBe('$62.50'));
+    const user = userEvent.setup();
+    await user.pointer({ target: goOf(dialog), keys: '[MouseLeft>]' });
+    await walletReadAgain(queryClient, '60.00');
+    await waitFor(() => expect(rows(dialog).at(-1)?.[1]).toBe('$80.00'));
+    await user.pointer({ target: goOf(dialog), keys: '[/MouseLeft]' });
+    expect(within(dialog).getByText(fundsStrings.paymentChanged)).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: '$50' }));
+    expect(within(dialog).queryByText(fundsStrings.paymentChanged)).toBeNull();
+  });
+
+  it('shows the summary as one Ledger: the wallet now and the balance after; the amount stands in its field above and is not said again', async () => {
     const { dialog } = await standalone();
     await waitFor(() =>
       expect(rows(dialog)).toEqual([
-        [strings['top.sumAdd'], '$20.00'],
         [strings['top.sumNow'], '$42.50'],
         [strings['top.sumAfter'], '$62.50'],
       ]),
@@ -93,10 +154,10 @@ describe('Add funds: the drawer of ?sheet=funds', () => {
     expect(within(dialog).getByText(fill('top.bounds', { min: '$5.00', max: '$10,000.00' }))).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole('button', { name: '$50' }));
     expect(amountOf(dialog)).toHaveValue('50');
-    expect(rows(dialog).map((r) => r[1])).toEqual(['$50.00', '$42.50', '$92.50']);
+    expect(rows(dialog).map((r) => r[1])).toEqual(['$42.50', '$92.50']);
     expect(goOf(dialog)).toHaveTextContent(strings['top.go']);
     await typeAmount(dialog, '12.5');
-    expect(rows(dialog).map((r) => r[1])).toEqual(['$12.50', '$42.50', '$55.00']);
+    expect(rows(dialog).map((r) => r[1])).toEqual(['$42.50', '$55.00']);
     expect(within(dialog).getByRole('button', { name: '$50' })).toHaveAttribute('aria-pressed', 'false');
   });
 
@@ -106,7 +167,7 @@ describe('Add funds: the drawer of ?sheet=funds', () => {
     const why = fill('top.rangeError', { min: '$5.00', max: '$10,000.00' });
     expect(amountOf(dialog)).toHaveAttribute('aria-invalid', 'true');
     expect(within(dialog).getAllByText(why).length).toBeGreaterThan(0);
-    expect(rows(dialog).map((r) => r[1])).toEqual(['—', '$42.50', '—']);
+    expect(rows(dialog).map((r) => r[1])).toEqual(['$42.50', '—']);
     // Soft-disabled: it keeps its place and its focus, names the reason, and a press sends nothing.
     const go = goOf(dialog);
     expect(go).toHaveTextContent(strings['top.go']);
@@ -126,10 +187,12 @@ describe('Add funds: the drawer of ?sheet=funds', () => {
     await userEvent.click(within(dialog).getByRole('radio', { name: new RegExp('^' + strings['top.crypto']) }));
     expect(within(dialog).getByText(fill('top.bounds', { min: '$10.00', max: '$5,000.00' }))).toBeInTheDocument();
     expect(rows(dialog).at(-1)).toEqual([strings['top.sumAfterEst'], '$62.50']);
+    // What is added is a row here only, for what the network takes off.
+    expect(rows(dialog)[0]?.[0]).toBe(strings['top.sumAdd']);
     expect(within(dialog).getByText(strings['top.sumCryptoNote'])).toBeInTheDocument();
-    // The coin and its network are chosen on the provider's page: said once, with the coins; when it arrives, over the terms.
+    // The coin and its network are chosen on the provider's page: said once, with the coins; when it arrives, on its card.
     expect(within(dialog).getAllByText(fundsStrings.coinOptions)).toHaveLength(1);
-    expect(within(dialog).getByText(new RegExp('^' + fundsStrings.coinTime.replace(/[.]/g, '\\.')))).toBeInTheDocument();
+    expect(within(dialog).getAllByText(fundsStrings.coinWhen)).toHaveLength(1);
   });
 
   it('after Continue the form gives way to the receipt: what was asked for, and the payment page as the way on', async () => {
@@ -152,11 +215,11 @@ describe('Add funds: the drawer of ?sheet=funds', () => {
 
   it('a balance that cannot be read says Unknown with its sentence, never an amount, and Continue stays as it was', async () => {
     const { dialog } = await standalone('widget-balance-error');
-    await waitFor(() => expect(rows(dialog)[1]?.[0]).toBe(strings['top.sumNow']));
-    expect(rows(dialog)[1]?.[1]).toBe(strings['top.unknownAmount']);
-    // What is added is known; what the wallet will hold is not, so it is Unknown too.
-    expect(rows(dialog)[0]).toEqual([strings['top.sumAdd'], '$20.00']);
-    expect(rows(dialog)[2]).toEqual([strings['top.sumAfter'], strings['top.unknownAmount']]);
+    await waitFor(() => expect(rows(dialog)[0]?.[0]).toBe(strings['top.sumNow']));
+    expect(rows(dialog)[0]?.[1]).toBe(strings['top.unknownAmount']);
+    // What is added is known, in its field; what the wallet will hold is not, so it is Unknown too.
+    expect(amountOf(dialog)).toHaveValue('20');
+    expect(rows(dialog)[1]).toEqual([strings['top.sumAfter'], strings['top.unknownAmount']]);
     expect(within(dialog).getByText(strings['mkt.balanceUnavailable'])).toBeInTheDocument();
     expect(dialog.textContent).not.toMatch(/\$0\.00/);
     await waitFor(() => expect(within(dialog).getByRole('button', { name: strings['top.go'] })).toBeEnabled());
@@ -184,31 +247,29 @@ describe('Add funds: a payment page that is not confirmed', () => {
   async function unknown() {
     const r = await standalone('topup-unknown');
     await userEvent.click(within(r.dialog).getByRole('button', { name: strings['top.go'] }));
-    await within(r.dialog).findByText(strings['top.unknownTitle']);
+    await within(r.dialog).findByText(lost.title);
     const banner = r.dialog.querySelector('[data-outcome="pending"]') as HTMLElement;
     expect(banner).not.toBeNull();
     return { ...r, banner };
   }
+  /** Stop tracking, in the bar's own menu. */
+  const stopTracking = async (banner: HTMLElement) => {
+    await userEvent.click(within(banner).getByRole('button', { name: lost.more }));
+    return screen.findByRole('menuitem', { name: states['err.stopTracking'] });
+  };
 
-  it('Cancel and Check again share the footer. The two confirmed actions sit by the receipt', async () => {
+  it('the footer has Cancel, the confirmed resend and Check again; the bar says what was sent and never that sending again is free of a charge', async () => {
     const { dialog, banner } = await unknown();
-    for (const label of [strings['buy.checkAgain'], strings['co.resend'], strings['top.forget']]) {
-      expect(within(banner).queryByRole('button', { name: label })).toBeNull();
-    }
-    expect(names(footer(dialog))).toEqual([strings['action.cancel'], strings['buy.checkAgain']]);
-    for (const label of [strings['co.resend'], strings['top.forget']]) {
-      const action = within(dialog).getByRole('button', { name: label });
-      expect(action).toBeEnabled();
-      expect(footer(dialog)).not.toContainElement(action);
-    }
-    expect(within(dialog).getAllByRole('button', { name: strings['buy.checkAgain'] })).toHaveLength(1);
-    expect(within(banner).getByText(strings['top.unknown'])).toBeInTheDocument();
+    expect(names(footer(dialog))).toEqual([strings['action.close'], lost.resend, strings['buy.checkAgain']]);
+    expect(within(banner).queryByRole('button', { name: strings['buy.checkAgain'] })).toBeNull();
+    expect(banner).toHaveTextContent(fundsStrings.sent.replace('{{amount}}', '$20.00'));
+    expect(banner).toHaveTextContent(lost.only);
+    expect(dialog).not.toHaveTextContent(lost.once);
   });
 
   it('the form gives way to a read-only receipt of the held request: no field invites a second payment', async () => {
     const { dialog } = await unknown();
     expect(within(dialog).getByText(fill('top.leaveTitleCard', { amount: '$20.00' }))).toBeInTheDocument();
-    expect(within(dialog).getByText(strings['top.heldStatus'])).toBeInTheDocument();
     expect(within(dialog).getByText(strings['top.heldNote'])).toBeInTheDocument();
     expect(within(dialog).getByText(strings['top.ledeHeld'])).toBeInTheDocument();
     expect(within(dialog).queryByRole('textbox', { name: strings['top.amount'] })).toBeNull();
@@ -216,7 +277,7 @@ describe('Add funds: a payment page that is not confirmed', () => {
     expect(within(dialog).queryByRole('link', { name: strings['top.open'] })).toBeNull();
   });
 
-  it('the resend beside the receipt asks first and its press sends nothing', async () => {
+  it('the resend asks first and its press sends nothing', async () => {
     const { dialog, banner } = await unknown();
     await userEvent.click(within(dialog).getByRole('button', { name: strings['co.resend'] }));
     const ask = await screen.findByRole('alertdialog');
@@ -224,12 +285,12 @@ describe('Add funds: a payment page that is not confirmed', () => {
     // Declined: the hold is as it was.
     await userEvent.click(within(ask).getByRole('button', { name: /cancel/i }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
-    expect(within(banner).getByText(strings['top.unknown'])).toBeInTheDocument();
+    expect(banner).toHaveTextContent(fundsStrings.sent.replace('{{amount}}', '$20.00'));
   });
 
-  it('Stop tracking by the receipt asks first and only its confirm brings the form back', async () => {
-    const { dialog } = await unknown();
-    await userEvent.click(within(dialog).getByRole('button', { name: strings['top.forget'] }));
+  it('Stop tracking in the menu of the bar asks first and only its confirm brings the form back', async () => {
+    const { dialog, banner } = await unknown();
+    await userEvent.click(await stopTracking(banner));
     const ask = await screen.findByRole('alertdialog');
     expect(within(ask).getByText(strings['top.forgetBody'])).toBeInTheDocument();
     await userEvent.click(within(ask).getByRole('button', { name: strings['top.forgetConfirm'] }));
@@ -238,12 +299,12 @@ describe('Add funds: a payment page that is not confirmed', () => {
   });
 
   it('a suspended account gets no resend anywhere in the drawer; Check again and Stop tracking stay', async () => {
-    const { dialog, queryClient } = await unknown();
+    const { dialog, banner, queryClient } = await unknown();
     await ban(queryClient);
     await waitFor(() => expect(within(dialog).queryByRole('button', { name: strings['co.resend'] })).toBeNull());
     expect(within(dialog).getByRole('button', { name: strings['buy.checkAgain'] })).toBeEnabled();
-    expect(within(dialog).getByRole('button', { name: strings['top.forget'] })).toBeEnabled();
     expect(within(dialog).queryByRole('button', { name: strings['top.go'] })).toBeNull();
+    expect(await stopTracking(banner)).toBeInTheDocument();
   });
 });
 
@@ -252,8 +313,8 @@ describe("Add funds: a checkout's funds step", () => {
 
   it('shows the wallet balance and what the purchase still needs, the amount the review was short by', async () => {
     const { dialog, short, reviewText } = await fromCheckout();
-    await waitFor(() => expect(rows(dialog)).toHaveLength(4));
-    const [, balance, need] = rows(dialog);
+    await waitFor(() => expect(rows(dialog)).toHaveLength(3));
+    const [balance, need] = rows(dialog);
     expect(balance?.[0]).toBe(strings['top.sumNow']);
     // The row names the purchase the review was for, not "this purchase".
     const named = /^Still needed for (.+)$/.exec(need?.[0] ?? '')?.[1] ?? '';
@@ -305,14 +366,15 @@ async function walletReadAgain(qc: Client, general: string) {
     for (const q of qs) qc.setQueryData(q.queryKey, { ...(q.state.data as Record<string, string>), general });
   });
 }
-const plateValue = () => document.querySelector('[data-header-readout] [data-readout-value]')?.textContent ?? null;
+const plateValue = () => document.querySelector(`[role="group"][aria-label="${strings['balance.aria']}"] bdi`)?.textContent ?? null;
 
 describe('Add funds: the receipt after Continue', () => {
   beforeEach(() => resetUnknownCheckouts());
   afterEach(() => vi.restoreAllMocks());
 
   it('keeps the balance after as projected at the press: a wallet read again with the payment in it is not counted twice', async () => {
-    const { dialog, queryClient } = await standalone();
+    // Over the plans: their head shows the balance as an amount of its own.
+    const { dialog, queryClient } = await standalone(undefined, '/billing?view=plans&sheet=funds');
     await waitFor(() => expect(rows(dialog).at(-1)).toEqual([strings['top.sumAfter'], '$62.50']));
     await userEvent.click(goOf(dialog));
     await within(dialog).findByText(fill('top.leaveTitleCard', { amount: '$20.00' }));

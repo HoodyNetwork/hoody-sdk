@@ -1,0 +1,16 @@
+{
+  "title": "Pedidos",
+  "sub": "Todos los servidores que pediste y su estado actual.",
+  "refresh": "Actualizar",
+  "ordered.term": "Pedido el {{date}}, alquilado por {{term}}.",
+  "coming": "En preparación",
+  "takes": "Listo {{time}}, {{date}}.",
+  "takes.late": "{{time}}, estaba previsto para el {{date}}.",
+  "takes.unknown": "Esperando entrega.",
+  "ordered": "Pedido el {{date}}",
+  "open": "Abrir este servidor",
+  "again": "Reintentar",
+  "amount.why": "Hoody no envió ningún monto para este pedido. El acceso sin permisos de facturación no recibe ninguno.",
+  "read": "{{n}} de {{all}} pedidos cargados.",
+  "more": "Cargar más"
+}

@@ -1,4 +1,4 @@
- Reserve a server                                                     [× Close]
+ ▪ Reserve a server                                                   [× Close]
  1 Review │ 2 Confirm
  ──────────────────────────────────────────────────────────────────────────────
  Your purchase                                                                █
@@ -14,7 +14,7 @@
  Wallet balance                                                         $60.00█
  Referral credit (used first)                                           $40.00█
  ! Short by                                                             $10.00█
-   [Add funds]                                                                █
+   [+ Add funds]                                                              █
 
  This charges at most $110.00. If the price goes up, you are asked again.
  If a pre-order cannot be delivered, Hoody may return the payment as Hoody

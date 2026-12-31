@@ -7,7 +7,7 @@
 // that arrives while the form is open holds the first Send back, as in every message box (kit gateSend). While the open list's last
 // refresh failed, the task may have ended, and while the Bot's failed, such a request may not be shown: Send waits, said so, and
 // what is written stays.
-import { Band, Drawer, GATE_SEND, OutcomeBanner, TextField, useGateSend, useStrings } from '@kit';
+import { Band, Drawer, GATE_SEND, OutcomeBanner, TextField, useGateSend, useKeptWords, useStrings } from '@kit';
 import { useEffect, useRef, useState } from 'react';
 export { openTaskOf } from './MessageTask.pure';
 import { heldAttempt, useHeldMessageTasks, useMessageTask, type Change, type Delegate, type TaskMessageAnswer } from '../data';
@@ -124,12 +124,14 @@ export function MessageTaskDrawer({ task, onClose, send, declines = false, quest
   const waits = waitWhy ?? (botStale ? t('bot.stale') : stale ? t('bg.stale') : undefined);
   // Not while Send waits: "Send again" would name a button that is off.
   const held = gateId !== null && heldFor === gateId && waits === undefined;
-  const [text, setText] = useState('');
   const open = task !== undefined;
   const sessionId = task?.sessionId;
+  // Each task its own words, from the opening of its form to the end of it; a reload finds them again. One on its way is the Bot's pane's.
+  const [text, setText] = useKeptWords(open ? `bot:task:${sessionId ?? ''}` : null, {
+    form: true, sending: send.running || send.outcome === 'pending' || (send.outcome === 'done' && typeof send.data?.dropped !== 'string'),
+  });
   useEffect(() => {
     if (open) {
-      setText('');
       setHeldFor(null);
       send.reset();
     }

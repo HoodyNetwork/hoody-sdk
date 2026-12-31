@@ -31,11 +31,15 @@ export interface ServerFacts {
   threads: number | null;
   cpuModel: string;
   ramGb: number | null;
+  /** "DDR4 ECC"; '' when the row does not say. */
+  ramType: string;
+  ramMhz: number | null;
   diskGb: number | null;
   /** The disk groups (specs.disks.config), read the Market's way; the panel words them, never the API's summary sizes. */
   disks: ReturnType<typeof commerceRules.disksOf>;
   diskSummary: string;
   bandwidth: string;
+  bandwidthMbps: number | null;
   trafficTb: number | null;
   trafficUnlimited: boolean;
   /** How many IPv4 addresses the server has (the API names no address itself). */
@@ -94,10 +98,13 @@ export function factsOf(row: unknown): ServerFacts | null {
     threads: num(cpu?.threads),
     cpuModel: str(cpu?.model),
     ramGb: num(ram?.capacity_gb) ?? num(sp?.ram_gb),
+    ramType: str(ram?.type),
+    ramMhz: num(ram?.speed_mhz),
     diskGb: num(disks?.total_gb) ?? num(sp?.disk_gb),
     disks: commerceRules.disksOf(disks?.config),
     diskSummary: str(disks?.summary),
     bandwidth: str(net?.bandwidth_formatted),
+    bandwidthMbps: num(net?.bandwidth_mbps),
     trafficTb: num(net?.traffic_tb),
     trafficUnlimited: net?.traffic_unlimited === true,
     ipv4Count: num(add?.ipv4_count),

@@ -1,0 +1,10 @@
+/* Inside the kit's hover card: only what its rows have no form for. */
+.said {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.lines {
+  display: grid;
+  gap: var(--sp-1);
+}

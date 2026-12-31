@@ -30,6 +30,8 @@ export interface RowCtx {
   bad(id: string, e: FieldError | null): void;
   /** A field was left: its error may show. */
   touch(id: string): void;
+  /** A text option chosen from what the computer has (Chosen.tsx); null: it is typed. */
+  chosen?(id: string, label: string, describedBy: string | undefined): ReactNode;
 }
 
 const UNSET = '__default';
@@ -43,20 +45,32 @@ const errText = (c: RowCtx, id: string): string | undefined => {
 export type DescribedBy = string | undefined;
 
 /** The row frame: a field row of the panel's SettingGroup (label and help | control | reset to default). The help
- *  line describes the control (children get its id, and the row's name id for a control the label names). */
-export function FieldRow({ id, label, help, changed, onReset, children, c }: { id: string; label: string; help?: ReactNode; changed: boolean; onReset: () => void; children: ReactNode | ((describedBy: DescribedBy, nameId: string) => ReactNode); c: RowCtx }) {
+ *  line describes the control (children get its id, and the row's name id for a control the label names). A row whose
+ *  control shows the default as one of its choices has no reset of its own: Reset all stands in the foot. */
+export function FieldRow({ id, label, help, changed, onReset, children, c, below = false }: { /** The control takes the whole width under its name. */ below?: boolean; id: string; label: string; help?: ReactNode; changed: boolean; onReset?: (() => void) | undefined; children: ReactNode | ((describedBy: DescribedBy, nameId: string) => ReactNode); c: RowCtx }) {
   return (
-    <SettingRow data-opt={id} label={label} help={help} reset={{ shown: changed, label: c.t('panel.reset'), onPress: onReset }}>
+    <SettingRow data-opt={id} below={below} label={label} help={help} {...(onReset ? { reset: { shown: changed, label: c.t('panel.reset'), onPress: onReset } } : {})}>
       {(ids) => (typeof children === 'function' ? children(ids.helpId, ids.nameId) : children)}
     </SettingRow>
   );
 }
+
+/** A chooser with why its value can't stand under it (a text field says it itself). */
+export const withFault = (control: ReactNode, fault: string | undefined): ReactNode => (
+  <span className={s.faulted}>
+    {control}
+    {fault ? <span className={s.fault} role="alert">{fault}</span> : null}
+  </span>
+);
 
 function help(c: RowCtx, r: Row, disabled: boolean): string | undefined {
   if (disabled) return c.t('panel.pageHint');
   const k = r.key + '.help';
   return hasKey(k) ? c.t(k) : undefined;
 }
+
+/** The controls that need the whole width: swatches, a theme with its colours, cards, several checks. */
+const WHOLE: ReadonlySet<Row['kind']> = new Set(['colour', 'termTheme', 'quality', 'size', 'parts']);
 
 /** One designed row. */
 export function OptionRow({ r, c, disabled }: { r: Row; c: RowCtx; disabled: boolean }) {
@@ -71,8 +85,9 @@ export function OptionRow({ r, c, disabled }: { r: Row; c: RowCtx; disabled: boo
     for (const id of ids) c.bad(id, null);
     setGen((g) => g + 1);
   };
+  const showsDefault = r.kind === 'tri' || r.kind === 'switch' || r.kind === 'seg' || r.kind === 'select';
   const frame = (control: (db: DescribedBy, nameId: string) => ReactNode, o: { noHelp?: boolean } = {}) => (
-    <FieldRow id={r.id} label={label} help={o.noHelp ? undefined : help(c, r, disabled)} changed={changed} onReset={reset} c={c}>
+    <FieldRow id={r.id} below={WHOLE.has(r.kind)} label={label} help={o.noHelp ? undefined : help(c, r, disabled)} changed={changed} onReset={showsDefault ? undefined : reset} c={c}>
       {(db, nameId) => <Fragment key={gen}>{control(db, nameId)}</Fragment>}
     </FieldRow>
   );
@@ -96,7 +111,7 @@ export function OptionRow({ r, c, disabled }: { r: Row; c: RowCtx; disabled: boo
         />
       ), { noHelp: true });
     case 'text':
-      return frame((db) => (
+      return frame((db) => c.chosen?.(r.id, label, db) ?? (
         <TextField
           aria-label={label}
           aria-describedby={db}
@@ -325,7 +340,7 @@ function ThemeControl({ c, label, db }: { c: RowCtx; label: string; db: Describe
       {custom && <ThemeColours c={c} theme={obj} typed={badColours} locked={jsonBroken} onPick={pickColour} />}
       {custom && (
         <div className={s.editor}>
-          <CodeEditor label={c.t('ttheme.editor')} value={text} onChange={edit} rows={8} problems={problem && !heldOnly ? [{ line: null, message: problem }] : undefined} />
+          <CodeEditor label={c.t('ttheme.editor')} value={text} onChange={edit} rows={8} lang="json" problems={problem && !heldOnly ? [{ line: null, message: problem }] : undefined} />
         </div>
       )}
     </div>

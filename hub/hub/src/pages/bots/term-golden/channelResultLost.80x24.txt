@@ -20,5 +20,5 @@
    │ Let it read groups                                                    │
    │ In groups it sees only commands and replies.                          │
    │                                                                       │
-   │ IN THE CHAT APP ─────────────────────────────────── Open @BotFather ⇗ │
+   │ IN THE CHAT APP ─────────────────────── Open @BotFather ⇗ [Copy link] │
    │ 01  Send /setprivacy [copy] to @BotFather and choose Disable          │

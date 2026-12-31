@@ -20,14 +20,14 @@
 //      Space alone, never a click, and the card says so once it refused one.
 // Keys on the card's buttons: y = Allow once, n = Deny (bare keys only, each without Enter; held down, it answers once, after it is
 // let go), Enter / Space press the focused button. Nothing else (the card itself, the composer, the transcript) answers it.
-import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type ReactNode, type RefObject } from 'react';
+import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactElement, type ReactNode, type RefObject } from 'react';
 import { GateAsker, type GateAskerView } from './gateAsker';
 import { GateComputer } from './gateComputer';
 import type * as Web from './GateCard';
 import type { CardProps, GateChoice, DecidedView, GateView } from './GateCard';
 import { Box, Text, useBoxSize } from '@term/prim';
-import { Pressable, focusInk, mergeRefs, useFocusable, useFocusControl, useKeySeen, usePaneSize, usePasteText, useSem, type FocusId, type Key } from '@term/kit';
-import { addWaitingCard } from './waitingCard.pure';
+import { Pressable, focusInk, mergeRefs, useFocusable, useFocusControl, useGlobalKey, useKeyScope, useKeySeen, usePaneSize, usePasteText, useSem, type BoxRenderable, type FocusId, type Key } from '@term/kit';
+import { addWaitingCard, inEmptyBox, messageBox, messageBoxChanged, onMessageBox, type MessageBox } from './waitingCard.pure';
 import { onceTime } from '../onceTimer';
 import { Disclosure } from '../controls/Disclosure';
 import { TextButton } from '../controls/Link';
@@ -41,9 +41,11 @@ import { RadioGroup } from '../forms/more';
 import { ScrollRegion } from '../layouts/ScrollRegion';
 import { useStrings } from '../strings';
 import { asLine, clean, gateInput, isLong, lineCount, scrubSecrets, type InputPart, type WfName } from './code';
+import { liftWhy, programOf, whyOf } from './gateWhy';
 import { partRuns } from './fileRuns';
 import { FoldsContext, foldCounts, foldKey, useFoldReport, useFolds } from './folds';
 import { GATE_ARM, gateArmed } from './gateArm';
+import { GATE_SEND } from './gateSend';
 import { GateAskedContext } from './gateBring';
 import { typedAnswers } from './notUsed';
 import { NotUsedCard } from './NotUsedCard';
@@ -52,6 +54,8 @@ import { useDecline } from './useDecline';
 import { ELSE, questionChoices } from './questionChoices';
 import { choiceValue, useChoices } from './useChoices';
 import { FoldedCode, Prose } from './Reply';
+import { saysWhy } from './whyRow';
+import { gateRisk } from './gateRisk';
 import modeStrings from './ApprovalMode.strings.en.json';
 import strings from './Conversation.strings.en.json';
 
@@ -145,14 +149,14 @@ function Part({ p, file }: { p: InputPart; file: FileOpen }): ReactElement {
       const n = text === '' ? 0 : lineCount(text);
       return closes ? <FileLines lines={t('agent.file.lines', { n: formatNumber(n) })} text={text} chars={p.size ?? 0} left={n} runs={partRuns(p, file.mode)} show="agent.file.showAll" file={file}>{code}</FileLines> : code;
     }
-    case 'kv': return <Text><Text colour="muted">{p.name + ': '}</Text>{p.value}</Text>;
+    case 'kv': return <Text><Text colour="muted">{(saysWhy(p.name) ? t('agent.row.why') : p.name) + ': '}</Text>{p.value}</Text>;
     case 'rich': return <Prose text={p.text} />;
     case 'diff': {
       const text = p.parts.rows.map((r) => (r.t === '=' ? ' ' : r.t) + ' ' + r.s).join('\n');
-      if (p.key === 'edit' && !p.marked) return <FileLines lines={t('agent.file.changed', { added: formatNumber(p.parts.added), removed: formatNumber(p.parts.removed) })} text={text} chars={p.size ?? 0} left={p.parts.added + p.parts.removed} runs={partRuns(p, file.mode)} show="agent.file.show" file={file}><FoldedCode text={text} lang="diff" whole /></FileLines>;
+      if (p.key === 'edit' && !p.marked) return <FileLines lines={t('agent.file.changed', { added: formatNumber(p.parts.added), removed: formatNumber(p.parts.removed) })} text={text} chars={p.size ?? 0} left={p.parts.added + p.parts.removed} runs={partRuns(p, file.mode)} show="agent.file.show" file={file}><FoldedCode text={text} lang="diff" path={p.path} whole /></FileLines>;
       return (
         <Box dir="column" shrink={0}>
-          <FoldedCode text={text} lang="diff" whole={p.marked} />
+          <FoldedCode text={text} lang="diff" path={p.path} whole={p.marked} />
           {p.cut > 0 ? <Text colour="muted">{t('agent.cutMore', { n: p.cut })}</Text> : null}
         </Box>
       );
@@ -165,9 +169,9 @@ function Part({ p, file }: { p: InputPart; file: FileOpen }): ReactElement {
 type By = 'click' | 'key' | 'early';
 
 /** A card button: `[Label k]`, on the focus plate while focused (focusInk; bold and underlined in mono), `…` while busy or while
- *  its own letter waits, faint when it cannot act. */
-function CardButton({ label, keyHint, busy, waiting, disabled, primary, onPress, onKey, onLeave }: {
-  label: string; keyHint?: string; busy?: boolean; waiting?: boolean; disabled?: boolean; primary?: boolean; onPress: (by: By) => void; onKey?: (k: Key, early: boolean) => boolean; onLeave?: () => void;
+ *  its own letter waits, faint when it cannot act. `closed`: it takes no press yet and looks so; it keeps its place for Tab. */
+function CardButton({ label, keyHint, busy, waiting, disabled, closed, primary, onPress, onKey, onLeave }: {
+  label: string; keyHint?: string; busy?: boolean; waiting?: boolean; disabled?: boolean; closed?: boolean; primary?: boolean; onPress: (by: By) => void; onKey?: (k: Key, early: boolean) => boolean; onLeave?: () => void;
 }): ReactElement {
   const off = !!disabled || !!busy;
   const fc = useFocusControl();
@@ -184,7 +188,7 @@ function CardButton({ label, keyHint, busy, waiting, disabled, primary, onPress,
       sem={{ name: label, disabled: !!disabled, busy: !!busy }}
     >
       {({ focused }) => (
-        <Text bold={primary} colour={disabled ? 'faint' : primary ? 'acc' : 'ink'} {...focusInk(focused)}>
+        <Text bold={primary && !closed} colour={disabled || closed ? 'faint' : primary ? 'acc' : 'ink'} {...focusInk(focused)}>
           {'[' + (busy || waiting ? '… ' : '') + label + (keyHint ? ' ' + keyHint : '') + ']'}
         </Text>
       )}
@@ -227,18 +231,100 @@ function AskedBy({ helper, t }: { helper: CardProps['helper']; t: T }) {
   return <Text colour="muted">{name ? t('agent.helperAsked', { name }) : t('agent.helperAskedAnon')}</Text>;
 }
 
-interface Arm { armed: () => boolean; holding: boolean; text: () => void }
+/** A card that comes sooner than this after another one went follows it (the web's rule, useLatePress.ts). */
+const NEXT_MS = 10_000;
+/** The card that went last: when, and whose request it was. Only one that could be answered counts: the card of a conversation still
+ *  opening is none. */
+let went: { at: number; request: string | undefined } | null = null;
+/** When a card went that had the keyboard, and the control it was handed on to: from there, or from nowhere, the next card takes it. */
+let keysAt: number | null = null;
+let keysTo: FocusId | null = null;
+/** What stood in the message box when it went there; null: it went somewhere else. */
+let keysText: string | null = null;
+/** Asked once by a card that arrives. True: the card before it had the keyboard, and the person has not moved it since, so it goes on to
+ *  this one, also where the host says that they may be typing (a Bot's page says so of every card). */
+export function keysGoOn(fc: ReturnType<typeof useFocusControl>, hasKeys: () => boolean, chatBox: () => { text: () => string } | null): boolean {
+  const had = keysAt !== null && GATE_ARM.now() - keysAt < NEXT_MS && hasKeys() && (fc.current() === null || fc.handed() || fc.current() === keysTo);
+  // In the message box since that card went, with nothing typed there since: no text of theirs is cut off. Asked of the focus itself:
+  // the box may not have been drawn since it got it.
+  const idleBox = keysText !== null && keysTo !== null && fc.current() === keysTo && chatBox()?.text() === keysText;
+  keysAt = keysTo = keysText = null;
+  return had && (idleBox || !fc.fieldInUse()); // @guard:typing
+}
+/** The person went on to another waiting request by its arrows: that one follows nothing. */
+let turned = false;
+/** `follow`: its lock as a next request starts now (useArm). */
+interface Facts { request: string | undefined; open: boolean; answered: boolean; outsideAt: number; follow: () => void }
+
+/** True when the card that comes after it, or stands in the same chat already, follows it. */
+function noteWent(f: Facts, hadKeys: boolean): boolean {
+  const at = GATE_ARM.now(), byArrow = turned;
+  turned = false;
+  if (hadKeys) { keysAt = at; keysTo = keysText = null; }
+  // Not where a key pressed beside the card took it away (another Bot, another page), unless it was answered here.
+  if (!f.open || (!f.answered && (byArrow || at - f.outsideAt < 1000))) return false;
+  went = { at, request: f.request };
+  return true;
+}
+const followsOne = (request: string | undefined): boolean =>
+  went !== null && GATE_ARM.now() - went.at < NEXT_MS && (request === undefined || went.request !== request);
+
+/** The cards on the screen, in the order they came; those of one chat have the same message box. The last one that can be answered
+ *  stands nearest to it. */
+interface Standing { box: () => MessageBox | null; can: () => boolean; take: () => void; follow: () => void }
+const standing: Standing[] = [];
+const inChat = (box: MessageBox | null, but?: Standing): Standing[] => (box ? standing.filter((c) => c !== but && c.can() && c.box() === box) : []);
+/** The request that has the turn once `card` is gone: the one after it, else the one before it. */
+function heirOf(card: Standing, box: MessageBox | null): Standing | undefined {
+  const others = inChat(box, card), at = standing.indexOf(card);
+  return others.find((c) => standing.indexOf(c) > at) ?? others.at(-1);
+}
+
+/** The row under a card's answers. It is always there, so what it says never moves an answer under a click: why no key counts yet, else
+ *  the short way to the answers while that is true, else nothing. */
+function AnswerNote({ holding, reach, t }: { holding: boolean; reach: boolean; t: T }): ReactElement {
+  return holding ? <Text colour="faint">{t('agent.gateArming')}</Text> : <Text colour="muted" truncate>{reach ? t('agent.toAnswer') : ' '}</Text>;
+}
+
+interface Arm { armed: () => boolean; holding: boolean; next: boolean; text: () => void }
 /** When the card first drew, or could be decided again (`shut` ended), and whether it takes presses yet; re-renders once when the
- *  window ends. `text`: something was typed at the card, or a key it refused came, so the window starts again, GATE_ARM.textMs long. */
-function useArm(shut: boolean): Arm {
+ *  window ends. `text`: something was typed at the card, or a key it refused came, so the window starts again, GATE_ARM.textMs long.
+ *  `next`: the card has just taken the place of another request and its first window, GATE_ARM.nextMs long, still lasts: its answers
+ *  look closed, and a click does not count either. */
+function useArm(shut: boolean, facts?: RefObject<Facts>): Arm {
   const since = useRef(GATE_ARM.now());
   const [holding, setHolding] = useState(!gateArmed(since.current));
+  const [next, setNext] = useState(false);
+  /** It follows another request and has not been open yet. */
+  const following = useRef(false);
+  // Asked once the other card is out of the page, before anything is drawn. One that stood beside it already is told (OpenCard).
+  useLayoutEffect(() => {
+    if (!facts) return;
+    const follow = (): void => {
+      following.current = true;
+      if (GATE_ARM.nextMs <= GATE_ARM.ms) {
+        since.current = Math.max(since.current, GATE_ARM.now());
+        setHolding(!gateArmed(since.current));
+        return;
+      }
+      since.current = Math.max(since.current, GATE_ARM.now() + GATE_ARM.nextMs - GATE_ARM.ms);
+      setHolding(true);
+      setNext(true);
+    };
+    facts.current.follow = follow;
+    if (followsOne(facts.current.request)) follow();
+  }, [facts]);
+  useEffect(() => { if (!holding) setNext(false); }, [holding]);
   const was = useRef(shut);
   useLayoutEffect(() => {
     // Never earlier than text typed a moment before has it.
-    if (was.current && !shut) { since.current = Math.max(since.current, GATE_ARM.now()); setHolding(!gateArmed(since.current)); }
+    if (was.current && !shut) {
+      // A next request whose conversation was still opening: nobody could see its answers before, so its whole moment starts here.
+      if (following.current && facts) facts.current.follow();
+      else { since.current = Math.max(since.current, GATE_ARM.now()); setHolding(!gateArmed(since.current)); }
+    }
     was.current = shut;
-  }, [shut]);
+  }, [shut, facts]);
   useEffect(() => {
     if (!holding) return undefined;
     let id: ReturnType<typeof setTimeout> | undefined;
@@ -252,10 +338,13 @@ function useArm(shut: boolean): Arm {
     return () => clearTimeout(id);
   }, [holding]);
   const text = useCallback(() => {
-    since.current = GATE_ARM.now() + GATE_ARM.textMs - GATE_ARM.ms;
+    // Never sooner than the window that lasts already.
+    since.current = Math.max(since.current, GATE_ARM.now() + GATE_ARM.textMs - GATE_ARM.ms);
     setHolding(!gateArmed(since.current));
   }, []);
-  return { armed: () => gateArmed(since.current), holding, text };
+  // Could be answered at some time: a card that comes after it follows it.
+  useEffect(() => { if (facts && !holding && !shut) { facts.current.open = true; following.current = false; } }, [facts, holding, shut]);
+  return { armed: () => gateArmed(since.current), holding, next: next && holding, text };
 }
 
 const LETTER = { y: 'once', n: 'deny' } as const;
@@ -392,7 +481,18 @@ const OpenCard = (p: CardProps): ReactElement => {
   // Stop tracking is a warned question, bound to the attempt the card was drawn for (dismissAttempt), as on the web.
   const stop = useStopQuestion(p.dismissAttempt, !!p.onDismiss);
   const dismiss = p.onDismiss;
-  const asked = { ...p, onDismiss: dismiss ? () => stop.ask(dismiss) : undefined };
+  const facts = useRef<Facts>({ request: p.request, open: false, answered: false, outsideAt: Number.NEGATIVE_INFINITY, follow: () => {} });
+  // An answer goes from this card. The keyboard leaves the button for the card itself, where keys decide nothing: a second press of the
+  // same key reaches neither the page nor the control beside it.
+  const answered = (): void => { facts.current.answered = facts.current.open = true; if (fc.containsFocus(self.ref.current)) self.focus(); };
+  const decline = p.onDecline;
+  const asked = {
+    ...p,
+    onDismiss: dismiss ? () => stop.ask(dismiss) : undefined,
+    onDecide: (...said: Parameters<CardProps['onDecide']>) => { answered(); p.onDecide(...said); },
+    onAnswer: (v: Parameters<CardProps['onAnswer']>[0]) => { answered(); p.onAnswer(v); },
+    onDecline: decline ? (text: string) => { answered(); return decline(text); } : undefined,
+  };
   const q = p.addressing || p.held ? { ...asked, pending: true } : asked;
   const confirm = p.gate.kind === 'confirm';
   const place = useContext(GateAsker)?.place;
@@ -402,6 +502,9 @@ const OpenCard = (p: CardProps): ReactElement => {
   // The card itself: a place for the keyboard that is no Tab stop and decides nothing.
   const self = useFocusable({ tabStop: false, onKey: (k) => { if (!character(k) && !erases(k)) return false; typedAt.current?.(); return character(k); } });
   const fc = useFocusControl();
+  const { scope, hasKeys } = useKeyScope();
+  /** The message box of this card's chat. */
+  const chatBox = useCallback(() => messageBox(scope, self.ref.current), [scope, self.ref]);
   usePasteText(true, () => { if (fc.active() && !fc.inField() && fc.containsFocus(self.ref.current)) typedAt.current?.(); });
   // While the keyboard is in the card, a printed key is not the page's (its `n` for New), as on the web.
   useEffect(() => addWaitingCard(() => fc.active() && fc.containsFocus(self.ref.current)), [fc, self.ref]);
@@ -416,9 +519,66 @@ const OpenCard = (p: CardProps): ReactElement => {
     if (!first.current) return;
     first.current = false;
     // In a text field anywhere on the screen (a search beside the chat, a page's field beside the Ask pane): the keyboard stays there.
+    if (keysGoOn(fc, hasKeys, chatBox)) { self.focus(); return; } // @guard:typing
     if (p.typing || inField || fc.fieldInUse()) return; // @guard:typing
     self.focus();
-  }, [p.typing, inField, self, fc]);
+  }, [p.typing, inField, self, fc, hasKeys, chatBox]);
+  useKeySeen(() => { if (!fc.containsFocus(self.ref.current)) facts.current.outsideAt = GATE_ARM.now(); });
+  // The short way to the answers and back. On the card itself Tab goes to the message box and Shift+Tab to the first answer (Deny); from
+  // the empty box Shift+Tab goes there too. Only for the card that stands nearest to the box, where several wait.
+  const answers = useRef<BoxRenderable | null>(null);
+  const can = idle && !p.unavailable;
+  const canNow = useRef(can);
+  useLayoutEffect(() => { canNow.current = can; }, [can]);
+  const toCard = useRef(self.focus);
+  toCard.current = self.focus;
+  const mine = useMemo<Standing>(() => ({ box: chatBox, can: () => canNow.current, take: () => toCard.current(), follow: () => facts.current.follow() }), [chatBox]);
+  // One that can be answered now, or no more, may give another card of the chat the short way.
+  useEffect(messageBoxChanged, [can]);
+  const fromBox = (): boolean => { const box = chatBox(); return inEmptyBox(box) && inChat(box).at(-1) === mine; };
+  const inBox = useSyncExternalStore(onMessageBox, fromBox);
+  const reach = can && hasKeys() && (self.focused || inBox);
+  useGlobalKey((k) => {
+    if (k.name !== 'tab' || k.ctrl || k.meta || !hasKeys()) return false;
+    const here = self.focused && fc.containsFocus(self.ref.current);
+    if (!k.shift) {
+      // A card that cannot be answered now has other things to press (Take over, Check again): Tab goes to them as ever.
+      const box = here && can ? chatBox() : null;
+      if (!box) return false;
+      box.focus();
+      return true;
+    }
+    return can && (here || fromBox()) && fc.tabInto(answers.current);
+  });
+  // The card goes: what the one after it needs to know. Asked while its controls are still there, and before it leaves `standing`.
+  useLayoutEffect(() => () => {
+    const had = fc.containsFocus(self.ref.current), byArrow = turned;
+    const follows = noteWent(facts.current, had);
+    const box = byArrow ? null : chatBox();
+    // Requests that wait in the same chat already: one of them moves up to where this one stood.
+    if (follows) for (const c of inChat(box, mine)) c.follow();
+    if (!had) return;
+    // To the request that has the turn now, else to the message box: never to the control that happens to stand next (the turn's Stop).
+    // A card that comes later takes it from the box. An Enter still on its way does not send what is written there. Not where the keys
+    // are somewhere else (a dialog, the Ask pane beside the page): the focus of this place is handed on as ever.
+    const heir = hasKeys() ? heirOf(mine, box) : undefined;
+    if (heir) { keysAt = null; heir.take(); return; }
+    if (box && hasKeys()) {
+      box.focus();
+      fc.arrived(GATE_ARM.nextMs);
+      keysTo = fc.current();
+      keysText = box.text();
+      return;
+    }
+    // No box here. The store hands a lost focus on a few frames later.
+    setTimeout(() => { if (fc.handed()) keysTo = fc.current(); }, 100);
+  }, [fc, self.ref, hasKeys, chatBox, mine]);
+  // After the one above: a card that goes still has its place in the row there.
+  useLayoutEffect(() => {
+    standing.push(mine);
+    messageBoxChanged();
+    return () => { standing.splice(standing.indexOf(mine), 1); messageBoxChanged(); };
+  }, [mine]);
   // Asked for (Show): the same place, also while the person was typing elsewhere: they asked to go to it.
   useAsked(() => { if (!inField) self.focus(); });
   // Take over goes once the Hub holds the approvals: the keyboard it had stays on the card, never on a choice.
@@ -443,7 +603,8 @@ const OpenCard = (p: CardProps): ReactElement => {
       {/* In a row of its own: a frame too narrow for a longer title drops the whole title. */}
       {p.waits && idle ? <Text colour="muted">{p.waits}</Text> : null}
       {place ? <GatePlace place={place} /> : null}
-      {confirm ? <Approval {...q} blocked={blocked} typedAt={typedAt} t={t} /> : <Question {...q} blocked={blocked} typedAt={typedAt} toCard={self.focus} t={t} />}
+      {confirm ? <Approval {...q} blocked={blocked} typedAt={typedAt} facts={facts} reach={reach} answers={answers} t={t} />
+        : <Box dir="column" shrink={0} boxRef={answers}><Question {...q} blocked={blocked} typedAt={typedAt} toCard={self.focus} facts={facts} reach={reach} t={t} /></Box>}
       {p.addressing && !blocked ? <Text colour="muted">{t('agent.gateAddressing')}</Text> : null}
       {!p.addressing && p.held === 'full' && !blocked ? <Text colour="muted">{t('agent.gateHeldFull')}</Text> : null}
       {hold ? (
@@ -470,8 +631,8 @@ export function GatePlace({ place }: { place: NonNullable<GateAskerView['place']
   return (
     <Box dir="row" gapX={2} wrap>
       <Text colour="muted">{t('agent.asker.place', { n: formatNumber(place.n), of: formatNumber(place.of) })}</Text>
-      <TextButton onPress={place.onPrevious}>{t('agent.asker.previous')}</TextButton>
-      <TextButton onPress={place.onNext}>{t('agent.asker.next')}</TextButton>
+      <TextButton onPress={() => { turned = true; went = null; place.onPrevious(); }}>{t('agent.asker.previous')}</TextButton>
+      <TextButton onPress={() => { turned = true; went = null; place.onNext(); }}>{t('agent.asker.next')}</TextButton>
     </Box>
   );
 }
@@ -486,27 +647,30 @@ function AskedFor({ asker, t }: { asker: GateAskerView; t: T }): ReactElement | 
   return task ? <Text colour="muted">{t('agent.asker.task', { task })}</Text> : null;
 }
 
-function Approval({ gate, pending, unknown, gone, sent, helper, unavailable, part, onDecide, onCheck, checkUnavailable, onDismiss, canStop, blocked, typedAt, t }: CardProps & { blocked: boolean; typedAt: RefObject<(() => void) | null>; t: T }) {
+function Approval({ gate, pending, unknown, gone, sent, helper, unavailable, part, onDecide, onCheck, checkUnavailable, onDismiss, canStop, blocked, typedAt, facts, reach, answers, t }: CardProps & { blocked: boolean; typedAt: RefObject<(() => void) | null>; facts: RefObject<Facts>; reach: boolean; answers: RefObject<BoxRenderable | null>; t: T }) {
   const [reasonOpen, setReasonOpen] = useGateDraft('reasonOpen', false);
   const [reason, setReason] = useGateDraft('reason', '');
   const [fileOpen, setFileOpen] = useGateDraft('fileOpen', false);
   const file: FileOpen = { open: fileOpen, turn: setFileOpen, mode: gate.params?.mode };
   const [pressed, setPressed] = useState<GateChoice | null>(null);
-  const arm = useArm(!!unavailable || !!part);
+  const arm = useArm(!!unavailable || !!part, facts);
   const ts = useStrings(modeStrings);
+  const riskWords = gateRisk(gate.risk, ts);
   const on = useContext(GateComputer);
   const asker = useContext(GateAsker);
   const tool = gate.tool ?? '';
   const cwd = gate.params && typeof gate.params.cwd === 'string' && gate.params.cwd ? asLine(gate.params.cwd, 600) : null;
   // The folder shows once, as its own "in <folder>" line: its "cwd" row is left out (the web card shows both).
   // Its as-written mark is kept through `cwd` below.
-  const parts = gateInput({ tool, params: gate.params, detail: gate.detail, text: gate.text }).filter((x) => !(cwd && x.k === 'kv' && x.name === 'cwd'));
+  const { why, parts } = liftWhy(gateInput({ tool, params: gate.params, detail: gate.detail, text: gate.text }).filter((x) => !(cwd && x.k === 'kv' && x.name === 'cwd')), gate.params);
+  const command = !why && !parts.some((x) => x.k === 'rich') && tool === 'bash' && typeof gate.params?.command === 'string' && !whyOf(gate.params) ? gate.params.command : null;
+  const program = command === null ? '' : programOf(command);
   const dir = cwd ? cwd.text : '';
   const dirs = (gate.dirs ?? []).map((d) => ({ raw: d, ...asLine(d, 300) }));
   const asShown = [...parts.flatMap((x) => ((x.k === 'code' || x.k === 'path' || x.k === 'kv' || x.k === 'diff' || x.k === 'wfMore') && x.marked ? [x] : [])), ...(cwd?.marked ? [cwd] : []), ...dirs.filter((d) => d.marked)];
   const marked = asShown.length > 0, blind = asShown.some((x) => !!x.blind);
   const onlyLong = marked && asShown.every((x) => 'long' in x && !!x.long);
-  const sig = JSON.stringify([tool, gate.risk, !!gate.offerSession, !!helper, parts, dir, dirs.map((d) => d.text)]);
+  const sig = JSON.stringify([tool, gate.risk, !!gate.offerSession, !!helper, why, parts, dir, dirs.map((d) => d.text)]);
   const [seenSig, setSeenSig] = useState<string | null>(null);
   const allowShut = !!part || blind || (marked && seenSig !== sig);
   const busy = pending || unknown || !!unavailable;
@@ -541,11 +705,12 @@ function Approval({ gate, pending, unknown, gone, sent, helper, unavailable, par
       <Box dir="row" gapX={1} wrap>
         <Text bold inverse colour="warn">{' ' + (asker ? t(tool ? WANTS[actionKey(tool)] : 'agent.asker.any', { who: askerName(asker.name) }) : on ? t('agent.allowTitleOn', { computer: clean(on, 60).text }) : t('agent.allowTitle')) + ' '}</Text>
         {asker ? null : <Text bold>{t(actionKey(tool))}</Text>}
-        {gate.risk ? <Text colour="warn">{'(' + clean(scrubSecrets(gate.risk), 60).text + ')'}</Text> : null}
+        {riskWords ? <Text colour="warn">{'(' + riskWords + ')'}</Text> : null}
       </Box>
       {asker ? <AskedFor asker={asker} t={t} /> : null}
       <Box dir="column" shrink={0} pad={{ top: 1 }}>
         {marked ? <Text colour="warn">{'! ' + t(blind ? (onlyLong ? 'agent.longBlind' : 'agent.asWrittenBlind') : onlyLong ? 'agent.longShown' : 'agent.asWritten')}</Text> : null}
+        {why ? <Text>{t('agent.itsReason', { why })}</Text> : command !== null ? <Text>{program ? t('agent.noReasonRuns', { program }) : t('agent.noReason')}</Text> : null}
         {/* What is folded is counted at Allow once, a file's text is not (foldCounts). */}
         {parts.map((x, i) => <FoldsContext.Provider key={foldKey(x, i)} value={foldCounts(x) || partRuns(x, file.mode) ? folds.put : null}><Part p={x} file={file} /></FoldsContext.Provider>)}
         {dir ? <Text colour="muted">{t('agent.inFolder', { dir })}</Text> : null}
@@ -565,14 +730,14 @@ function Approval({ gate, pending, unknown, gone, sent, helper, unavailable, par
           {part?.ways?.length ? <Box dir="row" gapX={2} wrap>{part.ways.map((w) => <TextButton key={w.label} onPress={w.onPress}>{w.label}</TextButton>)}</Box> : null}
           {marked && !blind && !part ? <Checkbox label={t(onlyLong ? 'agent.longSeen' : 'agent.asWrittenSeen')} isSelected={seenSig === sig} onChange={(v) => setSeenSig(v ? sig : null)} isDisabled={busy} /> : null}
           {foldLine ? <Text colour="muted">{foldLine}</Text> : null}
-          <Box dir="row" gapX={2} wrap>
-            <CardButton label={t('agent.deny')} keyHint="n" busy={busyOn('deny')} waiting={waits === 'deny'} disabled={busy} onPress={(by) => press('deny', by)} onKey={keys} onLeave={drop} />
-            <CardButton label={t('agent.allowOnce')} keyHint="y" primary busy={busyOn('once')} waiting={waits === 'once' && !allowShut} disabled={busy || allowShut} onPress={(by) => press('once', by)} onKey={keys} onLeave={drop} />
-            {session ? <CardButton label={t('agent.allowSession')} busy={busyOn('session')} disabled={busy || allowShut} onPress={(by) => press('session', by)} onKey={keys} onLeave={drop} /> : null}
+          <Box dir="row" gapX={2} wrap boxRef={answers}>
+            <CardButton label={t('agent.deny')} keyHint="n" busy={busyOn('deny')} waiting={waits === 'deny'} disabled={busy} closed={arm.next} onPress={(by) => press('deny', by)} onKey={keys} onLeave={drop} />
+            <CardButton label={t('agent.allowOnce')} keyHint="y" primary busy={busyOn('once')} waiting={waits === 'once' && !allowShut} disabled={busy || allowShut} closed={arm.next} onPress={(by) => press('once', by)} onKey={keys} onLeave={drop} />
+            {session ? <CardButton label={t('agent.allowSession')} busy={busyOn('session')} disabled={busy || allowShut} closed={arm.next} onPress={(by) => press('session', by)} onKey={keys} onLeave={drop} /> : null}
             {!reasonOpen ? <TextButton isDisabled={busy} onPress={() => setReasonOpen(true)}>{t('agent.addReason')}</TextButton> : null}
           </Box>
           {alone && !busy && !(alone === 'y' && allowShut) ? <Text colour="warn">{t('agent.gateAlone', { key: alone })}</Text> : null}
-          {arm.holding && !busy ? <Text colour="faint">{t('agent.gateArming')}</Text> : null}
+          <AnswerNote holding={arm.holding && !busy} reach={reach} t={t} />
           {reasonOpen ? <TextField label={t('agent.reason')} multiline rows={2} maxLength={500} value={reason} onChange={setReason} isDisabled={busy} autoFocus /> : null}
           {asker ? (
             <Disclosure title={t('agent.asker.why')} heading={false}>
@@ -586,7 +751,7 @@ function Approval({ gate, pending, unknown, gone, sent, helper, unavailable, par
   );
 }
 
-function Question({ gate, pending, unknown, gone, helper, unavailable, typing, onAnswer, answerRefused, onDecline, declineRefused, onCheck, checkUnavailable, onDismiss, canStop, blocked, typedAt, toCard, t }: CardProps & { blocked: boolean; typedAt: RefObject<(() => void) | null>; toCard: () => void; t: T }) {
+function Question({ gate, pending, unknown, gone, helper, unavailable, typing, onAnswer, answerRefused, onDecline, declineRefused, onCheck, checkUnavailable, onDismiss, canStop, blocked, typedAt, toCard, facts, reach, t }: CardProps & { blocked: boolean; typedAt: RefObject<(() => void) | null>; toCard: () => void; facts: RefObject<Facts>; reach: boolean; t: T }) {
   const kt = useStrings(kitStrings);
   const asker = useContext(GateAsker);
   const attempt = useDecline(unknown);
@@ -604,23 +769,28 @@ function Question({ gate, pending, unknown, gone, helper, unavailable, typing, o
   const first = useRef(true);
   const fc = useFocusControl();
   const inField = startsInField(gate);
+  // A kept answer may stand in the field: the Enter that led here, held or pressed twice, must not send it.
+  const toField = (): void => { fieldRef.current?.focus(); fc.arrived(GATE_SEND.heldKeyMs); };
+  const intoField = useRef(toField);
+  intoField.current = toField;
   useEffect(() => {
     if (!first.current) return;
     first.current = false;
-    if (inField && !typing && !fc.fieldInUse()) fieldRef.current?.focus();
+    if (inField && !typing && !fc.fieldInUse() && fieldRef.current) intoField.current();
   }, [inField, typing, fc]);
   // Asked for while a decline is on its way: every field is off, so the card itself.
   useAsked(() => {
     if (!inField) return;
     if (attempt.outcome === 'sending') toCard();
-    else (fieldRef.current ?? commentRef.current)?.focus();
+    else if (fieldRef.current) toField();
+    else commentRef.current?.focus();
   });
   const groups = gate.questions && gate.questions.length
     ? gate.questions.map((q) => ({ id: q.id, text: q.question, options: q.options }))
     : [{ id: '', text: gate.question ?? '', options: gate.options ?? [] }];
   const [picked, setPicked] = useGateDraft<ReadonlyMap<string, string>>('picked', new Map());
   const [other, setOther] = useGateDraft<ReadonlyMap<string, string>>('other', new Map());
-  const arm = useArm(!!unavailable);
+  const arm = useArm(!!unavailable, facts);
   const put = (m: ReadonlyMap<string, string>, id: string, v: string): ReadonlyMap<string, string> => new Map(m).set(id, v);
   const value = (g: { id: string; options: string[] }): string => {
     const v = picked.get(g.id);
@@ -690,7 +860,7 @@ function Question({ gate, pending, unknown, gone, helper, unavailable, typing, o
               />
             ) : null}
             {!own && (g.options.length === 0 || picked.get(g.id) === ELSE) ? (
-              <TextField label={groups.length > 1 ? t('agent.somethingElseFieldN', { n: gi + 1 }) : t('agent.somethingElseField')} placeholder={gate.placeholder ? clean(scrubSecrets(gate.placeholder), 200).text : undefined} value={other.get(g.id) ?? ''} onChange={(v) => setOther((m) => put(m, g.id, v))} isDisabled={busy || blocked} {...(gi === 0 ? { inputRef: fieldRef } : {})} />
+              <TextField label={groups.length > 1 ? t('agent.somethingElseFieldN', { n: gi + 1 }) : t('agent.somethingElseField')} placeholder={gate.placeholder ? clean(scrubSecrets(gate.placeholder), 200).text : undefined} value={other.get(g.id) ?? ''} onChange={(v) => setOther((m) => put(m, g.id, v))} onEnter={send} isDisabled={busy || blocked} {...(gi === 0 ? { inputRef: fieldRef } : {})} />
             ) : null}
           </Box>
         ))}
@@ -702,10 +872,10 @@ function Question({ gate, pending, unknown, gone, helper, unavailable, typing, o
         <Box dir="column" shrink={0}>
           <Box dir="row" gap={1}>
             {onDecline ? <CardButton label={kt(declining ? 'action.back' : 'action.cancel')} disabled={busy} onPress={press(attempt.toggle)} onKey={keys} /> : null}
-            {declining ? <CardButton label={t('agent.decline')} primary busy={pending || attempt.outcome === 'sending'} disabled={busy} onPress={press(decline)} onKey={keys} />
-              : <CardButton label={t('agent.sendAnswer')} primary busy={pending} disabled={!ready || busy} onPress={press(send)} onKey={keys} />}
+            {declining ? <CardButton label={t('agent.decline')} primary busy={pending || attempt.outcome === 'sending'} disabled={busy} closed={arm.next} onPress={press(decline)} onKey={keys} />
+              : <CardButton label={t('agent.sendAnswer')} primary busy={pending} disabled={!ready || busy} closed={arm.next} onPress={press(send)} onKey={keys} />}
           </Box>
-          {refused && after.holding && !busy ? <Text colour="faint">{t('agent.gateArming')}</Text> : null}
+          <AnswerNote holding={!busy && (arm.next || (refused && after.holding))} reach={reach} t={t} />
         </Box>
       )}
     </Box>

@@ -8,7 +8,9 @@ import * as sem from '../../term/prim/semantics';
 import fixtures from './fixtures';
 import shots from './shots';
 import S from './strings.en.json';
+import M from './parts/link/asModel.strings.en.json';
 import W from './parts/link/Link.strings.en.json';
+import T from './parts/TabRow.strings.en.json';
 
 const CHIEF = 'c-atlas~a1b2c3d4e5f60718293a4b5c~chief';
 let s: PageSession | null = null;
@@ -82,7 +84,7 @@ for (const [cols, rows] of [[80, 24], [120, 40]] as const) {
     const keys = link.keys;
     putBack = () => { link.keys = keys; };
     const day = 24 * 3_600_000;
-    link.keys = keys.map((k) => (k.name === 'website widget' ? { ...k, allowlist: [], notes: '', expiresAt: new Date(Date.now() + 5.5 * day).toISOString() } : k));
+    link.keys = keys.map((k) => (k.name === 'my-app chat' ? { ...k, allowlist: [], notes: '', expiresAt: new Date(Date.now() + 5.5 * day).toISOString() } : k));
     s = await renderPage({ page: 'bots', fx: 'idle', cols, rows, path: `/bots?sel=${CHIEF}&tab=link` });
     await drawn('row', /old demo/);
     // The menu of the last key brings the keys into view; Escape closes it again.
@@ -91,7 +93,18 @@ for (const [cols, rows] of [[80, 24], [120, 40]] as const) {
     const lines = (await s.settle()).split('\n');
     const line = (name: string) => lines.find((l) => l.includes(name) && l.includes('⋯')) ?? lines.join('\n');
     expect(line('old demo')).toMatch(new RegExp(`${W['key.expired']} +\\d+ days ago`));
-    expect(line('website widget')).toMatch(new RegExp(`${W['key.expires']} +in \\d+ [a-z]+`));
+    expect(line('my-app chat')).toMatch(new RegExp(`${W['key.expires']} +in \\d+ [a-z]+`));
+  }, 240_000);
+
+  test(`${cols}x${rows}, as a model: second in the list, and its window has both addresses whole`, async () => {
+    s = await renderPage({ page: 'bots', fx: 'idle', cols, rows, path: `/bots?sel=${CHIEF}&tab=link` });
+    await drawn('row', new RegExp(S['addr.kind.skill']));
+    const names = sem.queryAllByRole(sem.semanticsOf(s.renderer as never), 'row', {}).map((r) => r.name ?? '');
+    const at = names.findIndex((n) => n.includes(M.name));
+    expect(names[at - 1]).toContain(S['addr.kind.chat']);
+    expect(names[at + 1]).toContain(S['addr.kind.openai']);
+    expect(await replay(s as never, shotSteps({ act: [{ click: `role=row[name=/${M.name}/] >> role=button[name="${T.howTo}"]` }] }), replayEnvOf(s, cols, rows, sem as never))).toBe(null);
+    await drawn('button', new RegExp(M['key.newFor']));
   }, 240_000);
 
   // The second name is about as long as a name in an address may be: at 80 columns the address does not fit on one line.

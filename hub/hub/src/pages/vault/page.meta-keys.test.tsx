@@ -31,7 +31,12 @@ const puts = () => requestLog.filter((r) => r.method === 'PUT');
 const lastPut = () => puts().at(-1)!.body as PutBody;
 const own = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k);
 const changeBox = () => screen.getByRole('checkbox', { name: new RegExp(strings['edit.changeMeta']) });
-const metaField = () => screen.getByLabelText(strings['edit.meta']) as HTMLTextAreaElement;
+// The details as JSON: rows are the first way (page.meta.test.tsx), JSON the second, one press away.
+const metaField = () => {
+  const toJson = screen.queryByRole('button', { name: strings['details.asJson'], hidden: true });
+  if (toJson) fireEvent.click(toJson);
+  return screen.getByLabelText(strings['details.json']) as HTMLTextAreaElement;
+};
 const setMeta = (text: string) => fireEvent.change(metaField(), { target: { value: text } });
 /** An array nested `n` deep (the 'leaf' at the bottom), as the metaRich deep.meta tree. */
 const deep = (n: number): unknown => {
@@ -107,8 +112,7 @@ describe('metadata unknown while the list loads', () => {
   it('is not offered as none: the box waits, then opens the stored metadata', async () => {
     await renderPage(page, { state: 'slowList', path: '/vault?edit=replace:deploy.notes' });
     await screen.findByLabelText(strings['edit.value']);
-    // Unknown metadata leaves the Advanced fold closed; the person opens it to find the box waiting.
-    await userEvent.click(screen.getByRole('button', { name: new RegExp(strings['edit.advanced']) }));
+    // Replace shows the box without a fold: it waits.
     expect(changeBox()).toBeDisabled();
     expect(screen.getByText(strings['edit.metaLoading'])).toBeInTheDocument();
     await waitFor(() => expect(changeBox()).not.toBeDisabled(), { timeout: 5000 });
@@ -296,8 +300,8 @@ describe('a held save with metadata', () => {
 });
 
 describe('the Advanced fold and a press blocked by the metadata', () => {
-  const advanced = () => screen.getByRole('button', { name: new RegExp(strings['edit.advanced']) });
-  const shownMeta = () => screen.queryByRole('textbox', { name: strings['edit.meta'] });
+  const advanced = () => screen.getByRole('button', { name: new RegExp(strings['edit.advancedDesc']) });
+  const shownMeta = () => screen.queryByRole('textbox', { name: strings['details.json'] });
 
   it('too large (New, typed then folded away): the refusal opens the fold with the field', async () => {
     await renderPage(page, { path: '/vault?edit=new' });
@@ -314,30 +318,26 @@ describe('the Advanced fold and a press blocked by the metadata', () => {
     expect(puts()).toHaveLength(0);
   });
 
-  it('kept metadata too deep to send (Replace, box off, fold closed): the refusal opens the fold with the box', async () => {
+  it('kept metadata too deep to send (Replace, box off): refused in words, with the box in view', async () => {
     await renderPage(page, { state: 'metaRich', path: '/vault?sel=deep.meta&edit=replace:deep.meta' });
     await userEvent.type(await screen.findByLabelText(strings['edit.value']), 'fixture-v2');
     await waitFor(() => expect(changeBox()).not.toBeDisabled());
-    await userEvent.click(advanced());
-    expect(advanced().getAttribute('aria-expanded')).toBe('false');
     refuseDeepTree();
     await save();
     expect(await screen.findByText(strings['notSent.unwritable'])).toBeInTheDocument();
-    expect(advanced().getAttribute('aria-expanded')).toBe('true');
     expect(changeBox()).toBeVisible();
     expect(puts()).toHaveLength(0);
   });
 
-  it('closed with Change metadata on, the fold says the save replaces the metadata, or removes it when the field is empty', async () => {
+  it('Change metadata says that the entry keeps its own; ticked, that the save replaces it, or removes it when the field is empty', async () => {
     await renderPage(page, { state: 'metaRich', path: '/vault?sel=plain.meta&edit=replace:plain.meta' });
     await screen.findByLabelText(strings['edit.value']);
     await waitFor(() => expect(changeBox()).not.toBeDisabled());
-    expect(within(advanced()).getByText(strings['edit.advancedDesc'])).toBeInTheDocument();
+    expect(screen.getByText(strings['edit.changeMetaDesc'])).toBeInTheDocument();
     await userEvent.click(changeBox());
-    await userEvent.click(advanced());
-    expect(within(advanced()).getByText(strings['edit.advancedReplaces'])).toBeInTheDocument();
+    expect(screen.getByText(strings['edit.advancedReplaces'])).toBeInTheDocument();
     setMeta('');
-    expect(within(advanced()).getByText(strings['edit.advancedRemoves'])).toBeInTheDocument();
+    expect(screen.getByText(strings['edit.advancedRemoves'])).toBeInTheDocument();
   });
 
   // Metadata stays plain text whatever the value is: said on the field where it is typed, so it is seen also while
@@ -345,16 +345,16 @@ describe('the Advanced fold and a press blocked by the metadata', () => {
   const notEncrypted = /not encrypted/i;
   it('a new entry: the metadata field says it is not encrypted', async () => {
     await renderPage(page, { path: '/vault?edit=new' });
-    await userEvent.click(await screen.findByRole('button', { name: new RegExp(strings['edit.advanced']) }));
+    await userEvent.click(await screen.findByRole('button', { name: new RegExp(strings['edit.advancedDesc']) }));
+    expect(screen.getAllByText(notEncrypted)).toHaveLength(1);
     expect(metaField()).toHaveAccessibleDescription(notEncrypted);
   });
-  it('Change metadata on: the fold line says what saving does, and the field still says it is not encrypted', async () => {
+  it('Change metadata on: its line says what saving does, and the field still says it is not encrypted', async () => {
     await renderPage(page, { state: 'metaRich', path: '/vault?sel=plain.meta&edit=replace:plain.meta' });
     await screen.findByLabelText(strings['edit.value']);
     await waitFor(() => expect(changeBox()).not.toBeDisabled());
     await userEvent.click(changeBox());
-    await userEvent.click(advanced());
-    expect(within(advanced()).getByText(strings['edit.advancedReplaces'])).toBeInTheDocument();
+    expect(screen.getByText(strings['edit.advancedReplaces'])).toBeInTheDocument();
     expect(metaField()).toHaveAccessibleDescription(notEncrypted);
   });
   it('metadata that cannot be shown: the empty replacing field says it is not encrypted', async () => {

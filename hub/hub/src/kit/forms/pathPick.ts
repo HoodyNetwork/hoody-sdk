@@ -20,6 +20,8 @@ export interface PathReads {
   dir?: string | null;
   /** The folder asked for is out of the root by a link (the host never reads it): said like a path out of the root. */
   outside?: boolean;
+  /** Reads the folder asked for once more after it failed. */
+  retry?: () => void;
   /** The folder to read ('' for the root, "a/b/" below it), or null when nothing is asked: the host reads only while it is a
    *  string. Must keep one identity (useCallback). A new function is taken as another host: the field tells the old one
    *  want(null) and asks the new one. want(null) followed by want(dir) must be safe. */

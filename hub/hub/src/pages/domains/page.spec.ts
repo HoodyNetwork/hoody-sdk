@@ -25,15 +25,16 @@ test('@filter a chip filters the domains and shows its value with ×', async ({ 
   // The list's toolbar keeps its chips behind one button, which names the required choice ("Filters · Current").
   await page.getByRole('button', { name: `Filters · ${strings['show.current']}`, exact: true }).click();
   const panel = page.getByRole('dialog', { name: 'Filters' });
-  await panel.getByRole('button', { name: strings['filter.status'] }).click();
-  await page.getByRole('menuitemradio', { name: strings['status.expired'], exact: true }).click();
+  const kind = panel.getByRole('tab', { name: strings['filter.status'] });
+  await kind.click();
+  await panel.getByRole('option', { name: strings['status.expired'], exact: true }).click();
   await expect(page).toHaveURL(/[?&]status=expired/);
-  await expect(panel.getByRole('button', { name: strings['filter.status'] }).first()).toContainText(strings['status.expired']); // reason: the chip; the second match is the chip's own Clear button, checked next
+  await expect(kind).toContainText(strings['status.expired']);
   await expect(panel.getByRole('button', { name: `Clear ${strings['filter.status']}` })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(panel).toHaveCount(0);
   await expect(dataRows(page)).toHaveCount(1);
-  await expect(dataRows(page).first()).toContainText('borealis.shop');
+  await expect(dataRows(page).first()).toContainText('borealis.dev');
 });
 
 test('@sort the Sort by menu sorts the domains both ways and keeps ?sort', async ({ page }) => {

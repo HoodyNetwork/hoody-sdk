@@ -8,10 +8,10 @@
    What's left Nothing to do · Addresses None yet · Catch-all Off
    mail.example.test                          ● Setup incomplete [Finish setup]
    What's left Mail records · Addresses None yet · Catch-all Off
+   my-app.example.test                ● Waiting for verification [Finish setup]
+   What's left Ownership record · Addresses None yet · Catch-all Off
    news.example.test                          ● Setup incomplete [Finish setup]
    What's left Signing records · Addresses None yet · Catch-all Off
-   shop.example.test                  ● Waiting for verification [Finish setup]
-   What's left Ownership record · Addresses None yet · Catch-all Off
  ── Provided by Hoody ─────────────────────────────────────────────────────────
  Hoody runs these domains: there are no records to add.
  hoody.email ✓ Ready                                              [New address]

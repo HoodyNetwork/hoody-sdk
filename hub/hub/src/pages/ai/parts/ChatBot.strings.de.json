@@ -1,8 +1,8 @@
 {
   "chat": "Chat von {{bot}}",
   "chatUnnamed": "Chat eines Bots",
-  "task": "Aufgabe von {{bot}}",
-  "taskUnnamed": "Aufgabe eines Bots",
+  "task": "Für {{bot}}",
+  "taskUnnamed": "Für einen Bot",
   "gone": "Der Bot dazu wurde gelöscht",
   "unread": "Der Bot dazu ist gerade nicht lesbar",
   "elsewhere": "Der Bot dazu liegt in einem anderen Realm"

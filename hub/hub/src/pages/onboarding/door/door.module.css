@@ -1,0 +1,199 @@
+/* The pages before the Hub: one card in the middle of the Hub's frame, nothing around it. */
+.page {
+  position: fixed;
+  z-index: 1000;
+  inset: 0 var(--hub-side);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-7);
+  padding: var(--sp-9) var(--sp-4) var(--sp-6);
+  overflow: auto;
+  background: var(--hx-bg);
+  color: var(--hx-ink);
+}
+
+.inner {
+  display: grid;
+  gap: var(--sp-6);
+  inline-size: min(100%, 420px);
+  margin-block: auto;
+}
+
+.inner[data-wide] {
+  inline-size: min(100%, 860px);
+}
+
+.logo {
+  display: flex;
+  justify-content: center;
+}
+
+.inner[data-wide] .logo {
+  justify-content: flex-start;
+}
+
+.two {
+  display: grid;
+  grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+  gap: var(--sp-6) var(--sp-10);
+  align-items: start;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+  padding: 28px;
+  border: 1px solid var(--hx-line);
+  border-radius: var(--r-2);
+  background: var(--hx-card);
+}
+
+.title {
+  margin: 0;
+  font: 600 24px/32px var(--font-text);
+  letter-spacing: -.035em;
+}
+
+.why {
+  margin: -14px 0 0;
+  color: var(--hx-muted-text);
+  font: 400 15px/22px var(--font-text);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.forgot {
+  align-self: flex-start;
+  margin-block-start: -6px;
+}
+
+.go {
+  inline-size: 100%;
+}
+
+.or {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  margin: 0;
+  color: var(--hx-muted-text);
+  font: 400 13px/18px var(--font-text);
+}
+
+.or::before,
+.or::after {
+  content: "";
+  flex: 1;
+  border-block-start: 1px solid var(--hx-line);
+}
+
+.others {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-2);
+}
+
+.small,
+.other {
+  margin: 0;
+  color: var(--hx-muted-text);
+  font: 400 13px/20px var(--font-text);
+}
+
+.other {
+  margin-block-start: 0;
+  font-size: 14px;
+  text-align: center;
+}
+
+.two .other {
+  margin-block-start: var(--sp-5);
+}
+
+/* What comes, numbered. */
+.steps {
+  padding-block-start: 28px;
+}
+
+.steps h2 {
+  margin: 0 0 var(--sp-5);
+  font: 600 16px/24px var(--font-text);
+}
+
+.steps ol {
+  display: grid;
+  gap: var(--sp-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps li {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: var(--sp-4);
+}
+
+.number {
+  display: grid;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
+  border: 1px solid var(--hx-line-strong);
+  border-radius: var(--r-1);
+  color: var(--hx-muted-text);
+  font: 600 14px/20px var(--font-text);
+}
+
+.steps li[aria-current] .number {
+  border-color: var(--hx-ink);
+  background: var(--hx-ink);
+  color: var(--hx-bg);
+}
+
+.steps strong,
+.steps strong + span {
+  display: block;
+  font: 600 15px/22px var(--font-text);
+}
+
+.steps strong + span {
+  color: var(--hx-muted-text);
+  font-weight: 400;
+  font-size: 14px;
+}
+
+.links {
+  display: flex;
+  gap: var(--sp-6);
+  font: 400 13px/18px var(--font-text);
+}
+
+@media (width < 760px) {
+  .page {
+    padding-block-start: var(--sp-6);
+  }
+
+  .inner {
+    margin-block: 0 auto;
+  }
+
+  .two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .card {
+    padding: var(--sp-5);
+  }
+
+  .others {
+    grid-template-columns: 1fr;
+  }
+}

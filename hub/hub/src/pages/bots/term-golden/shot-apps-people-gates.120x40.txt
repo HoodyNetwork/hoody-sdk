@@ -10,7 +10,7 @@
  Vault                 │      │ Let this person decide approvals?                  Esc × │                          ⋯
                        │      │ ──────────────────────────────────────────────────────── │ to the Bot, Stop and steer
 On atlas ▾             │      │ The Bot works for them as for you, with your sign-ins,   │
- Programs              │      │ files and memory. The setting "Who may approve" doesn't  │
+ Programs & apps       │      │ files and memory. The setting "Who may approve" doesn't  │
  Schedules             │      │ change that.                                             │                          ⋯
  Scripts               │      │                                                          │ work
  Logs                  │      │                              [Cancel]   Let them decide  │

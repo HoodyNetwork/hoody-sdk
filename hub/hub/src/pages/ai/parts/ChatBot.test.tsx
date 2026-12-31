@@ -19,6 +19,7 @@ import { RouterProvider as AriaRouterProvider } from 'react-aria-components';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import '@app/fixtures';
 import { links as bots } from '../../bots/links';
 import { chatLink } from '../links';
 import AiTab from '../tab';
@@ -45,7 +46,7 @@ const FACTS: CapFacts = {
 };
 const SNAP: ConvSnapshot = {
   facts: FACTS, turnConfirmed: true, title: 'Answer the support ticket', gates: [],
-  blocks: [{ k: 'user', key: 'u1', text: 'Answer the ticket, please.', at: 1000 }],
+  blocks: [{ k: 'user', key: 'u1', sender: 'bot', text: 'Answer the ticket, please.', at: 1000 }],
   meta: { computer: HANDLE, realm: PERSONAL, status: 'idle' },
 };
 const done = async () => ({ k: 'done' as const });
@@ -86,7 +87,7 @@ const chat = (sid: string) => chatLink({ computer: HANDLE, realm: PERSONAL, sid 
 const press = (name: string) => act(async () => { fireEvent.click(screen.getByRole('link', { name }), { button: 0 }); });
 const params = (link: HTMLElement) => parseSearch((link.getAttribute('href') ?? '').split('?')[1] ?? '');
 /** The open chat's header. */
-const head = () => screen.getByRole('heading', { level: 2 }).closest('header')!;
+const head = () => screen.getByRole('heading', { name: SNAP.title! }).closest('header')!;
 
 /** The header's line drawn alone, with nothing but what the chat's row says. Counts what is asked of the agent. */
 async function alone(origin: Partial<ChatOrigin>, o: { realm?: string; shown?: string; pages?: 'none'; botRealm?: string } = {}) {
@@ -95,7 +96,9 @@ async function alone(origin: Partial<ChatOrigin>, o: { realm?: string; shown?: s
   const own = { ...world, bots: world.bots.map((b) => ({ ...b, realm: o.botRealm ?? PERSONAL })) };
   // Notes the read, and leaves its answer to the world's own rule.
   const noted = reply(botsListRoute, () => answers.ok({ items: [] }), { when: () => { asked.push('list'); return false; } });
-  bootFixtureCore({ rules: [noted, ...chatRules({ world: own })] });
+  // The list of the realm shown leaves out a Bot of another one: that Bot is asked for by itself, in its own realm.
+  const single = reply(botGetRoute, (r) => (r.realm === o.botRealm ? answers.ok({ id: BOT, uid: UID, name: BOT, realm: o.botRealm }) : answers.refused(404, 'not_found')));
+  bootFixtureCore({ rules: [noted, ...(o.botRealm ? [single] : []), ...chatRules({ world: own })] });
   act(() => { chooseComputer(atlas); setRealm(o.shown ?? PERSONAL); });
   const Head = () => <><p>drawn</p><ChatBot at={AT} realm={o.realm ?? PERSONAL} origin={{ botId: BOT, uid: UID, realm: PERSONAL, ref: 'work-1', ...origin }} /></>;
   const router = createRouter({ routeTree: createRootRoute({ component: Head }), history: createMemoryHistory({ initialEntries: ['/'] }) });
@@ -119,14 +122,15 @@ afterEach(() => {
 });
 
 describe('a chat of a Bot (a fresh link, the chat list, a reload)', () => {
-  it('a task says whose it is and leads to that Bot\'s Tasks', async () => {
+  it('an agent a Bot started says for whom it works and leads to that Bot', async () => {
     const hub = await open(chat('s-delegate'));
     const link = await screen.findByRole('link', { name: said('task') });
-    expect(params(link)).toEqual({ sel: KEY, tab: 'work' });
+    expect(params(link)).toEqual({ sel: KEY });
+    expect(document.querySelector('[data-author="bot"]')).toHaveTextContent(BOT);
     await press(said('task'));
     await screen.findByText('The Bots page');
     // The router writes "~" as %7E.
-    expect(decodeURIComponent(hub.at())).toBe(bots.tab(KEY, 'work'));
+    expect(decodeURIComponent(hub.at())).toBe(bots.item(KEY));
   });
 
   it('the Bot\'s own chat says so and leads to the Bot', async () => {
@@ -141,8 +145,14 @@ describe('a chat of a Bot (a fresh link, the chat list, a reload)', () => {
 
   it('any other chat says nothing', async () => {
     await open(chat('s-today'));
-    await waitFor(() => expect(head()).toBeInTheDocument());
-    expect(head().textContent).not.toMatch(new RegExp(`${BOT}|Bot`));
+    // Its own title comes with its row, which is also what would name a Bot. The page may draw its header anew after that, so the
+    // header is looked up again once the reads have had time to land.
+    const title = { name: /Fix the failing sign-up tests/ };
+    await screen.findByRole('heading', title);
+    await act(async () => { await new Promise((r) => setTimeout(r, 200)); });
+    const own = screen.getByRole('heading', title).closest('header')!;
+    expect(own).toBeInTheDocument();
+    expect(own.textContent).not.toMatch(new RegExp(`${BOT}|Bot`));
   });
 
   // A computer can be in several realms: its chat opens while another one is shown, and the Bots page shows only that one's.
@@ -152,7 +162,7 @@ describe('a chat of a Bot (a fresh link, the chat list, a reload)', () => {
     ['All realms shown: it shows every Bot already', 'all', PERSONAL, undefined],
   ])('%s', async (_name, shown, botRealm, open_realm) => {
     await alone({ realm: botRealm }, { realm: botRealm, shown, botRealm });
-    expect(params(await screen.findByRole('link', { name: said('task') }))).toEqual({ sel: `${atlas.id}~${botRealm}~${BOT}`, tab: 'work', ...(open_realm ? { open_realm } : {}) });
+    expect(params(await screen.findByRole('link', { name: said('task') }))).toEqual({ sel: `${atlas.id}~${botRealm}~${BOT}`, ...(open_realm ? { open_realm } : {}) });
   });
 
   it('where this load has no Bots page nothing is offered, and nothing is asked for it', async () => {

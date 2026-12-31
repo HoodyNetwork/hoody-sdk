@@ -44,6 +44,9 @@ export interface ViewFilter<T> {
   /** false: the value only picks what to load (the server or the page reads it); rows are not
    * filtered on the client. Default true. */
   apply?: boolean;
+  /** Its sign in the filter window, and whether its choices' marks are drawings (FilterChip `sign`, `art`). */
+  sign?: FilterChip['sign'];
+  art?: boolean;
 }
 
 /** What a server-mode page tells the view about the current answer. */
@@ -68,6 +71,8 @@ export interface DataViewOptions<T> {
   /** Searched fields: column ids, or a function returning the texts. Default: every column
    * whose value is text or a number. false: no search box. */
   search?: readonly string[] | ((row: T) => readonly (string | number | null | undefined)[]) | false;
+  /** The rows a typed id or a pasted link names, beside those found by words (core whatText); null: it is words. Keep it stable. */
+  means?: (q: string) => ((row: T) => boolean) | null;
   filters?: readonly ViewFilter<T>[];
   /** Default sort: a column id, '-id' for descending. */
   sort?: string;
@@ -141,6 +146,8 @@ export interface DataView<T> {
   matchedRows: readonly T[];
   /** All rows before search and filters (client) or the server's total. */
   total: number;
+  /** Every row is here, so `matched` of `total` is what the filters leave. A server's answer knows only its own total. */
+  whole?: boolean;
   query: DataQuery;
   /** The search box text (updates at once; the applied search and server query follow). Never in the URL. */
   q: string;
@@ -156,6 +163,8 @@ export interface DataView<T> {
   /** Clears the search and every filter (the no-match state's "Clear filters"). */
   clearAll: () => void;
   sort: { id: string; desc: boolean } | undefined;
+  /** The page names an order to open in: a press on a column head then only ever turns the order round. */
+  opensSorted?: boolean;
   setSort: (sort: { id: string; desc: boolean } | undefined) => void;
   page: number;
   pages: number;
@@ -436,6 +445,8 @@ export function useDataView<T>(o: DataViewOptions<T>): DataView<T> {
   const [applied, setApplied] = useState(first);
   const [q, setQInput] = useState(first);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  /** Typed, and not applied yet. */
+  const due = useRef<string | null>(null);
   useEffect(() => () => clearTimeout(timer.current), []);
   // One effect for both moves, so a link that changes the context and brings a search in the same update is never
   // undone by the context rule:
@@ -449,11 +460,13 @@ export function useDataView<T>(o: DataViewOptions<T>): DataView<T> {
     qContext.current = contextKey;
     if (urlQ !== '') {
       clearTimeout(timer.current);
+      due.current = null;
       setQInput(urlQ);
       setApplied(urlQ);
       write({ [keys.q]: undefined });
     } else if (moved) {
       clearTimeout(timer.current);
+      due.current = null;
       setQInput(applied);
     }
   }, [urlQ, contextKey, applied, write, keys.q]);
@@ -484,6 +497,7 @@ export function useDataView<T>(o: DataViewOptions<T>): DataView<T> {
     } else if (moved) {
       const want = recall(entry, contextKey);
       clearTimeout(timer.current);
+      due.current = null;
       setQInput(want);
       remember(entry, contextKey, want);
       if (want !== applied) setApplied(want);
@@ -495,7 +509,9 @@ export function useDataView<T>(o: DataViewOptions<T>): DataView<T> {
     (next: string, opts?: { now?: boolean }) => {
       setQInput(next);
       clearTimeout(timer.current);
+      due.current = next;
       const commit = () => {
+        due.current = null;
         setApplied(next);
         // A new search starts at page 1 (the page is in the URL; the text is not).
         write({ [keys.page]: undefined });
@@ -505,6 +521,10 @@ export function useDataView<T>(o: DataViewOptions<T>): DataView<T> {
     },
     [write, keys.page, serverMode, o.server?.debounce],
   );
+  // The page was left before the typed text was applied, and is back as it stood: it is applied now.
+  const apply = useRef(setQ);
+  apply.current = setQ;
+  useEffect(() => { if (due.current !== null) apply.current(due.current, { now: true }); }, []);
 
   // ── filters, sort, page from the URL
   const filterValues = useMemo(() => {
@@ -538,6 +558,7 @@ export function useDataView<T>(o: DataViewOptions<T>): DataView<T> {
   );
   const clearAll = useCallback(() => {
     clearTimeout(timer.current);
+    due.current = null;
     setQInput('');
     setApplied('');
     const patch: Patch = { [keys.q]: undefined, [keys.page]: undefined };
@@ -637,14 +658,14 @@ export function useDataView<T>(o: DataViewOptions<T>): DataView<T> {
   const matchedRows = useMemo(() => {
     if (!source) return [];
     if (serverMode) return [...source];
-    const sorted = runPipeline(source, { search: searchFn, filters: appliedFilters, sortValue, sortCompare }, { q, filters: filterValues, sort });
+    const sorted = runPipeline(source, { search: searchFn, means: o.means, filters: appliedFilters, sortValue, sortCompare }, { q, filters: filterValues, sort });
     if (!groupOpt || !groupRank) return sorted;
     // A stable order by group: the sort holds inside each group.
     return sorted
       .map((r) => ({ r, g: groupRank.get(groupOpt.key(r)) ?? groupRank.size }))
       .sort((a, b) => a.g - b.g)
       .map((x) => x.r);
-  }, [source, serverMode, searchFn, appliedFilters, sortValue, sortCompare, q, filterValues, sort, groupOpt, groupRank]);
+  }, [source, serverMode, searchFn, o.means, appliedFilters, sortValue, sortCompare, q, filterValues, sort, groupOpt, groupRank]);
   const groups = useMemo<DataViewGroupInfo[] | undefined>(() => {
     if (!groupOpt || !groupRank) return groupOpt ? [] : undefined;
     const counts = new Map<string, number>();
@@ -690,7 +711,7 @@ export function useDataView<T>(o: DataViewOptions<T>): DataView<T> {
         const kind = f.kind ?? 'single';
         // Client mode counts each option against the search and the other filters; a count the page
         // gives wins, and a filter the rows don't decide (apply:false) or a server view gets none made up.
-        const facets = source && !serverMode && f.apply !== false ? facetCounts(source, { search: searchFn, filters: appliedFilters }, { q, filters: filterValues }, f.id) : undefined;
+        const facets = source && !serverMode && f.apply !== false ? facetCounts(source, { search: searchFn, means: o.means, filters: appliedFilters }, { q, filters: filterValues }, f.id) : undefined;
         const options = f.options
           ? facets
             ? f.options.map((x) => (x.count === undefined ? { ...x, count: facets.get(x.value) ?? 0 } : x))
@@ -708,13 +729,15 @@ export function useDataView<T>(o: DataViewOptions<T>): DataView<T> {
           anyDescription: f.anyDescription,
           required: f.required,
           range: f.range,
+          sign: f.sign,
+          art: f.art,
           filter: filterValues[f.id],
           value: formatFilter(filterValues[f.id]),
           // A required filter's default is the absence of its key.
           onChange: (raw: string | undefined) => setFilter(f.id, parseFilter(kind, f.required && raw === f.defaultValue ? undefined : raw)),
         };
       }),
-    [filters, source, serverMode, searchFn, appliedFilters, q, filterValues, setFilter],
+    [filters, source, serverMode, searchFn, o.means, appliedFilters, q, filterValues, setFilter],
   );
 
   // ── selection (in memory: picks are a task, not a place) and the open row (URL)
@@ -760,6 +783,7 @@ export function useDataView<T>(o: DataViewOptions<T>): DataView<T> {
     matchedRows,
     rowOffset,
     total: serverMode ? (serverTotal ?? matchedRows.length) : (source?.length ?? 0),
+    whole: !serverMode,
     query,
     q,
     setQ,
@@ -769,6 +793,7 @@ export function useDataView<T>(o: DataViewOptions<T>): DataView<T> {
     isFiltered: q.trim() !== '' || filters.some((f) => !f.required && filterParams[f.id] !== undefined),
     clearAll,
     sort,
+    opensSorted: Boolean(o.sort),
     setSort,
     page: shownPage,
     pages,

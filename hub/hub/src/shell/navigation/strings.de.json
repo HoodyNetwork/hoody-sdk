@@ -6,6 +6,11 @@
   "upgrade": "Upgrade",
   "rentSearch": "Server mieten physischer Server Bare Metal Marktplatz",
   "accountSearch": "Profil Konto Einstellungen",
+  "styleNamed": "Look: {{name}}",
+  "styleSearch": "Theme Design Stil Aussehen Farben style look colors Symbole Icons Look icons",
+  "darkSearch": "Dunkelmodus dunkler Modus dunkles Design Nachtmodus dark mode theme night",
+  "lightSearch": "Hellmodus heller Modus helles Design light mode theme",
+  "systemSearch": "Theme automatisch system automatic",
   "referralSearch": "Empfehlungen verdienen Partnerprogramm",
   "help": "Hilfe und Dienste"
 }

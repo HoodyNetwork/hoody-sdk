@@ -10,7 +10,7 @@
  Vault                 │
                        │     Get a server   Have an invite code?
 On this computer       │
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

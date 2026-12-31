@@ -11,6 +11,7 @@ import { CoreQueryProvider } from '@core';
 import { useState, type ReactNode } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { BotLink, BotView, Change, LinkOffer } from './data';
+import { openLinkRow } from './link.testkit';
 import page from './page';
 import { GiveLinkDrawer } from './parts/LinkDrawers';
 import strings from './strings.en.json';
@@ -75,7 +76,7 @@ async function stage(start: LinkOffer | undefined = offer): Promise<Stage> {
     render(<CoreQueryProvider><RouterProvider router={router} /></CoreQueryProvider>);
     await router.load();
   });
-  await screen.findByRole('dialog', { name: strings['giveLink.title'] });
+  await openLinkRow(await screen.findByRole('dialog', { name: strings['giveLink.title'] }), 'name');
   return s;
 }
 afterEach(cleanup);
@@ -238,7 +239,7 @@ describe('Give it a link: no other name while a create is on its way', () => {
 describe('on the page', () => {
   it('the Bot\'s own drawer asks for another name', async () => {
     await renderPage(page, { state: 'noLinkNames', path: `/bots?sel=${encodeURIComponent('c-atlas~a1b2c3d4e5f60718293a4b5c~chief')}&tab=link&drawer=link` });
-    await screen.findByRole('dialog', { name: strings['giveLink.title'] });
+    await openLinkRow(await screen.findByRole('dialog', { name: strings['giveLink.title'] }), 'name');
     await waitFor(() => expect(box().value).not.toBe(''));
     const was = box().value;
     await userEvent.click(other());

@@ -1,0 +1,9 @@
+{
+  "back": "{{name}} sayfasına dön",
+  "asks_one": "{{count}} grup katılmak istiyor",
+  "asks_other": "{{count}} grup katılmak istiyor",
+  "asksSay_one": "{{count}} grup katılmak istiyor.",
+  "asksSay_other": "{{count}} grup katılmak istiyor.",
+  "answer": "Yanıtla",
+  "rows": "Bu sohbet uygulaması hakkında daha fazlası"
+}

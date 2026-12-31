@@ -1,0 +1,8 @@
+{
+  "folder": "Ordner",
+  "unread": "Dieser Ordner kann gerade nicht gelesen werden, daher lässt sich nichts darin ablegen.",
+  "made": "{{name}} wurde in {{folder}} auf {{computer}} erstellt",
+  "going": "{{name}} geht nach {{folder}} auf {{computer}}",
+  "waits": "{{name}} wartet: Auf {{computer}} laufen zu viele Downloads. Dieser Tab sendet es von selbst noch einmal.",
+  "unsure": "{{name}} ist vielleicht schon unterwegs nach {{folder}} auf {{computer}}. Sieh dort nach, bevor du es noch einmal sendest."
+}

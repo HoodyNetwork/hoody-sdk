@@ -29,6 +29,8 @@ export function ReservationDetail({ reservation: r, now }: ReservationDetailProp
   );
   const specs = reservationSpecs(t, r);
   const terms: Fact[] = [
+    // Once it is over, the promised date is a term of the order, no step of its own.
+    ...(!pending && deadline ? [{ label: t('col.delivery'), value: deadline }] : []),
     { label: t('col.res.term'), value: r.days === null ? dash : t('res.days', { n: formatNumber(r.days) }) },
     ...(specs ? [{ label: t('col.res.specs'), value: specs }] : []),
     ...(q.deliveryHours !== null ? [{ label: t('res.fact.delivery'), value: deliveryText(t, delivery(q.deliveryHours)) }] : []),
@@ -58,14 +60,13 @@ export function ReservationDetail({ reservation: r, now }: ReservationDetailProp
             {r.paidCents !== null && <TrackStep id="paid" name={t('col.res.paid')} state="done" />}
             {pending ? (
               <TrackStep id="delivery" name={t(late ? 'res.late' : 'res.waiting')} state="wait" tone={late ? 'warn' : undefined} why={deadline} />
-            ) : deadline ? (
-              <TrackStep id="target" name={t('col.delivery')} state="done" result={deadline} />
             ) : null}
             {!pending && <TrackStep id="outcome" name={t(r.state === 'fulfilled' ? 'res.delivered' : 'res.returned')} state="done" />}
           </Track>
           {pending ? (
             <>
-              <RowNote>{t(late ? 'res.lateHint' : 'res.waitHint')}</RowNote>
+              {/* On time, the step above says it all. */}
+              {late && <RowNote>{t('res.lateHint')}</RowNote>}
               {late && <RowNote>{bt('mkt.preorderProtect')}</RowNote>}
               <NotifyHint kind="purchase" />
             </>
@@ -74,17 +75,17 @@ export function ReservationDetail({ reservation: r, now }: ReservationDetailProp
           ) : computers && !r.serverId && <RowNote>{t('res.doneHint')}</RowNote>}
           {r.state === 'fulfilled' && <Link href={billing.subscriptions} variant="nav">{bt('overview.manage')}</Link>}
         </Stack>
+        {delivered.length ? (
+          <SubSection title={t('res.detail.delivered')}>
+            <Facts layout="spec" columns={1} items={delivered} label={t('res.detail.delivered')} />
+          </SubSection>
+        ) : null}
         <SubSection title={t('res.detail.paid')}>
           {hasMoney
             ? <Ledger label={t('res.detail.paid')} rows={quoted} total={r.paidCents === null ? undefined : { label: t('col.res.paid'), amount: m.paid }} />
             // The API leaves every amount out for a caller who may not read financials: hidden here, as in the list.
             : <RowNote>{t('res.notShown')}</RowNote>}
         </SubSection>
-        {delivered.length ? (
-          <SubSection title={t('res.detail.delivered')}>
-            <Facts layout="spec" columns={1} items={delivered} label={t('res.detail.delivered')} />
-          </SubSection>
-        ) : null}
         <SubSection title={t('res.detail.terms')}>
           <Facts layout="spec" columns={1} items={terms} label={t('res.detail.terms')} />
         </SubSection>
@@ -102,7 +103,7 @@ export function ReservationFooter({ reservation: r }: { reservation: Reservation
   if (!serverId || !computersLink) return null;
   return (
     <DetailFooter>
-      <Button variant="secondary" onPress={() => (computersLink.kind === 'hub' ? go(`${computersLink.href}?server=${encodeURIComponent(serverId)}`) : followPageLink(computersLink, go))}>
+      <Button variant="primary" onPress={() => (computersLink.kind === 'hub' ? go(`${computersLink.href}?server=${encodeURIComponent(serverId)}`) : followPageLink(computersLink, go))}>
         {t('res.viewServer')}
       </Button>
     </DetailFooter>

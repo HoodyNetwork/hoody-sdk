@@ -108,7 +108,7 @@ async function typeAndCheck(names: string, user = userEvent.setup()) {
   await user.click(screen.getByRole('button', { name: strings['find.check'] }));
   return user;
 }
-const ready = () => screen.findByText(strings['find.subtitle'], undefined, { timeout: 20000 });
+const ready = () => screen.findByText(strings['find.lead'], undefined, { timeout: 20000 });
 const rowNames = () => [...document.querySelectorAll('tbody tr')].map((tr) => tr.querySelector('bdi')?.textContent?.trim() ?? tr.querySelector('td')?.textContent?.trim() ?? '').filter(Boolean);
 const open = async (rules: unknown[]) => {
   await renderPage(page, { path: '/domains/new', rules: rules as never });
@@ -726,7 +726,8 @@ describe('a name typed alone before the endings are read', () => {
     expect(c.sent).toHaveLength(0);
     up = true;
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: strings.tryAgain }));
+    // The price list under the field could not be read either and has its own; the first is the band's.
+    await user.click(screen.getAllByRole('button', { name: strings.tryAgain })[0]!);
     await waitFor(() => expect(c.sent.length).toBeGreaterThanOrEqual(1), { timeout: 10000 });
     expect(c.sent[0]).toEqual(under('ada', 0, 10));
     await waitFor(() => expect(screen.queryByText(strings['find.endingsFailed'])).toBeNull());
@@ -746,24 +747,47 @@ const PRICED = ok({ items: [
 /** Their order under Cheapest first year: the first year as charged, lowest first. */
 const CHEAP = ['xyz', 'shop', 'tech', 'page', 'cc', 'dev', 'org', 'com', 'net', 'me', 'blog', 'site', 'tv', 'ai'];
 const cheap = (label: string, from: number, to: number) => CHEAP.slice(from, to).map((e) => `${label}.${e}`);
-const radio = (key: 'find.endings.suggested' | 'find.endings.cheapest') => screen.getByRole('radio', { name: strings[key] });
+/** The choice stands behind the "Endings: …" button under the field: open it and give one of its two. */
+type Endings = 'find.endings.suggested' | 'find.endings.cheapest';
+const choice = async (key: Endings) => {
+  await userEvent.click(await screen.findByRole('button', { name: /^Endings/ }));
+  return screen.findByRole('menuitemradio', { name: new RegExp(`^${strings[key]}`) }, { timeout: 10000 });
+};
+const shut = async () => {
+  await userEvent.keyboard('{Escape}');
+  await waitFor(() => expect(screen.queryByRole('menuitemradio')).toBeNull());
+};
+const choose = async (key: Endings) => {
+  await userEvent.click(await choice(key));
+  await waitFor(() => expect(screen.queryByRole('menuitemradio')).toBeNull());
+};
+const expectChosen = async (key: Endings) => {
+  expect(await choice(key)).toHaveAttribute('aria-checked', 'true');
+  await shut();
+};
+const expectOff = async (key: Endings, off: boolean) => {
+  const row = await choice(key);
+  if (off) {
+    expect(row).toHaveAttribute('aria-disabled', 'true');
+    // Both entries are off for the same reason: the menu says it once above them, and each entry is described by it.
+    expect(row).toHaveAccessibleDescription(strings['find.endings.fullOnly']);
+  } else expect(row).not.toHaveAttribute('aria-disabled', 'true');
+  await shut();
+};
 
 describe('Endings to check: Suggested or Cheapest first year', () => {
   it('opens on Suggested; a change with an empty box sends nothing; Cheapest checks the ten lowest first years in one request, then the rest', async () => {
     const c = checks();
     await open([reply(routes.tlds, () => PRICED), c.rule]);
     const user = userEvent.setup();
-    expect(radio('find.endings.suggested')).toBeChecked();
-    expect(screen.getByText(strings['find.help'])).toBeTruthy();
-    await user.click(radio('find.endings.cheapest'));
-    expect(radio('find.endings.cheapest')).toBeChecked();
+    await expectChosen('find.endings.suggested');
+    await choose('find.endings.cheapest');
+    await expectChosen('find.endings.cheapest');
     await pause(700);
     expect(c.sent).toHaveLength(0);
     await typeAndCheck('ada', user);
     await screen.findByText(say('find.cheapMore_other', { count: 10, total: 14 }), undefined, { timeout: 10000 });
     expect(c.sent).toEqual([cheap('ada', 0, 10)]);
-    // The help under the choice says what a change does now.
-    expect(screen.getByText(strings['find.endings.change'])).toBeTruthy();
     await user.click(screen.getByRole('button', { name: LOAD_MORE }));
     await screen.findByText(say('find.allCheckedName', { name: 'ada' }), undefined, { timeout: 10000 });
     expect(c.sent).toEqual([cheap('ada', 0, 10), cheap('ada', 10, 14)]);
@@ -777,15 +801,15 @@ describe('Endings to check: Suggested or Cheapest first year', () => {
     await waitFor(() => expect(c.sent).toHaveLength(1), { timeout: 10000 });
     expect(c.sent[0]![0]).toBe('ada.com');
     await screen.findByText(say('find.more_other', { count: 10, total: 14 }), undefined, { timeout: 10000 });
-    await user.click(radio('find.endings.cheapest'));
+    await choose('find.endings.cheapest');
     await waitFor(() => expect(c.sent).toHaveLength(2), { timeout: 10000 });
     expect(c.sent[1]).toEqual(cheap('ada', 0, 10));
     await screen.findByText(say('find.cheapMore_other', { count: 10, total: 14 }), undefined, { timeout: 10000 });
-    await user.click(radio('find.endings.cheapest'));
+    await choose('find.endings.cheapest');
     await pause(800);
     expect(c.sent).toHaveLength(2);
     // Back to Suggested: one check again, in the suggested order.
-    await user.click(radio('find.endings.suggested'));
+    await choose('find.endings.suggested');
     await waitFor(() => expect(c.sent).toHaveLength(3), { timeout: 10000 });
     expect(c.sent[2]).toEqual(c.sent[0]);
     expect(live.most).toBe(1);
@@ -801,7 +825,7 @@ describe('Endings to check: Suggested or Cheapest first year', () => {
     await open([reply(routes.tlds, () => PRICED), c.rule]);
     const user = await typeAndCheck('ada');
     await waitFor(() => expect(c.sent).toHaveLength(1), { timeout: 10000 });
-    await user.click(radio('find.endings.cheapest'));
+    await choose('find.endings.cheapest');
     await waitFor(() => expect(c.sent).toHaveLength(2), { timeout: 10000 });
     expect(live.aborted).toBe(1);
     expect(c.sent[1]).toEqual(cheap('ada', 0, 10));
@@ -816,11 +840,9 @@ describe('Endings to check: Suggested or Cheapest first year', () => {
     const user = await typeAndCheck('ada.dev bo.page');
     await waitFor(() => expect(c.sent).toHaveLength(1), { timeout: 10000 });
     expect(c.sent[0]).toEqual(['ada.dev', 'bo.page']);
-    expect(radio('find.endings.cheapest')).toBeDisabled();
-    expect(screen.getByText(strings['find.endings.fullOnly'])).toBeTruthy();
+    await expectOff('find.endings.cheapest', true);
     await typeAndCheck('ada.dev bo', user);
-    await waitFor(() => expect(radio('find.endings.cheapest')).not.toBeDisabled());
-    expect(screen.getByText(strings['find.endings.change'])).toBeTruthy();
+    await expectOff('find.endings.cheapest', false);
   }, 60_000);
 
   it('while the check is out one line says how many names go together; Check pressed again (or Enter) sends nothing', async () => {
@@ -861,7 +883,7 @@ describe('Endings to check: Suggested or Cheapest first year', () => {
     const c = checks((names) => ok({ items: names.map((name) => ({ name, modes: ['own_name'], ...(answers[name] as object ?? { status: 'taken', price: null, modes: [] }) })) }));
     await open([reply(routes.tlds, () => PRICED), c.rule]);
     const user = userEvent.setup();
-    await user.click(radio('find.endings.cheapest'));
+    await choose('find.endings.cheapest');
     await typeAndCheck('ada', user);
     await screen.findByText(say('find.cheapMore_other', { count: 10, total: 14 }), undefined, { timeout: 10000 });
     const order = rowNames().map((n) => n.replace(/^.*?(ada\.\w+).*$/, '$1'));
@@ -877,7 +899,7 @@ describe('Endings to check: Suggested or Cheapest first year', () => {
     const names = () => rowNames().map((n) => n.replace(/^.*?(ada\.\w+).*$/, '$1'));
     // By name, as the address asks.
     expect(names()).toEqual([...names()].sort());
-    await user.click(radio('find.endings.cheapest'));
+    await choose('find.endings.cheapest');
     await screen.findByText(say('find.cheapMore_other', { count: 10, total: 14 }), undefined, { timeout: 10000 });
     // The lowest first year first (.page at $0.99), then the others in the order they were checked.
     expect(names()).toEqual(['ada.page', ...cheap('ada', 0, 10).filter((n) => n !== 'ada.page')]);
@@ -888,7 +910,7 @@ describe('Endings to check: Suggested or Cheapest first year', () => {
     await renderPage(page, { path: '/domains/new?sort=name', rules: [reply(routes.tlds, () => PRICED), c.rule] as never });
     await ready();
     const user = userEvent.setup();
-    await user.click(radio('find.endings.cheapest'));
+    await choose('find.endings.cheapest');
     await pause(500);
     expect(c.sent).toHaveLength(0);
     await typeAndCheck('ada', user);
@@ -957,7 +979,7 @@ describe('Endings to check: Suggested or Cheapest first year', () => {
     await pause(600);
     expect(c.sent).toHaveLength(0);
     up = true;
-    await user.click(screen.getByRole('button', { name: strings.tryAgain }));
+    await user.click(screen.getAllByRole('button', { name: strings.tryAgain })[0]!);
     await waitFor(() => expect(c.sent.length).toBeGreaterThanOrEqual(1), { timeout: 10000 });
     await pause(600);
     expect(c.sent).toEqual([under('byron', 0, 10)]);
@@ -976,7 +998,7 @@ describe('Endings to check: Suggested or Cheapest first year', () => {
     const c = checks();
     await open([reply(routes.tlds, () => PRICED), c.rule]);
     const user = userEvent.setup();
-    await user.click(radio('find.endings.cheapest'));
+    await choose('find.endings.cheapest');
     await user.type(screen.getByRole('textbox', { name: strings['find.names'] }), 'ada');
     await screen.findByText(say('find.cheapMore_other', { count: 10, total: 14 }), undefined, { timeout: 10000 });
     expect(c.sent).toHaveLength(1);
@@ -985,7 +1007,7 @@ describe('Endings to check: Suggested or Cheapest first year', () => {
     });
     await pause(900);
     expect(c.sent).toHaveLength(1);
-    expect(radio('find.endings.suggested')).toBeChecked();
+    await expectChosen('find.endings.suggested');
   }, 60_000);
 
   it('too many names: the choice stays on, and a change keeps the field\'s message and sends nothing', async () => {
@@ -994,13 +1016,13 @@ describe('Endings to check: Suggested or Cheapest first year', () => {
     const many = say('find.problem.many', { max: 10 });
     const user = await typeAndCheck(Array.from({ length: 11 }, (_, i) => `n${i}`).join(' '));
     expect(await screen.findByText(many, undefined, { timeout: 10000 })).toBeTruthy();
-    await user.click(radio('find.endings.cheapest'));
+    await choose('find.endings.cheapest');
     await pause(700);
     expect(screen.getByText(many)).toBeTruthy();
     expect(c.sent).toHaveLength(0);
     await typeAndCheck(Array.from({ length: 11 }, (_, i) => `n${i}.com`).join(' '), user);
     expect(await screen.findByText(many, undefined, { timeout: 10000 })).toBeTruthy();
-    expect(radio('find.endings.suggested')).not.toBeDisabled();
+    await expectOff('find.endings.suggested', false);
     expect(c.sent).toHaveLength(0);
   }, 60_000);
 
@@ -1077,14 +1099,14 @@ describe('Endings to check: Suggested or Cheapest first year', () => {
     return { rule, endsIn: () => Math.max(0, served + ms - Date.now()) };
   };
 
-  it('an offer that ends while the page is open: the cards drop it when it ends, and the next search ranks by the list price', async () => {
+  it('an offer that ends while the page is open: the next search ranks by the list price', async () => {
     const soon = endingSoon(8000);
     const c = checks();
     await open([soon.rule, c.rule]);
     const user = userEvent.setup();
-    await user.click(radio('find.endings.cheapest'));
-    expect(await screen.findByText('.zz', undefined, { timeout: 10000 })).toBeTruthy();
-    await waitFor(() => expect(screen.queryByText('.zz')).toBeNull(), { timeout: soon.endsIn() + 5000 });
+    await choose('find.endings.cheapest');
+    // Until then .zz is the cheapest first year (the next test); the price list keeps it, at its list price.
+    await pause(soon.endsIn() + 300);
     await typeAndCheck('ada', user);
     await waitFor(() => expect(c.sent).toHaveLength(1), { timeout: 10000 });
     expect(c.sent[0]).toEqual(cheap('ada', 0, 10));
@@ -1100,7 +1122,7 @@ describe('Endings to check: Suggested or Cheapest first year', () => {
     });
     await open([soon.rule, c.rule]);
     const user = userEvent.setup();
-    await user.click(radio('find.endings.cheapest'));
+    await choose('find.endings.cheapest');
     await typeAndCheck('ada', user);
     await waitFor(() => expect(c.sent).toHaveLength(1), { timeout: 10000 });
     expect(c.sent[0]![0]).toBe('ada.zz');
@@ -1146,18 +1168,16 @@ describe('Endings to check: Suggested or Cheapest first year', () => {
     await open([reply(routes.tlds, () => PRICED), c.rule]);
     const user = userEvent.setup();
     await user.type(screen.getByRole('textbox', { name: strings['find.names'] }), Array.from({ length: 11 }, (_, i) => `n${i}`).join(' '));
-    await user.click(radio('find.endings.cheapest'));
+    await choose('find.endings.cheapest');
     expect(await screen.findByText(say('find.problem.many', { max: 10 }), undefined, { timeout: 10000 })).toBeTruthy();
-    // The help under the choice promises no check either.
-    expect(screen.queryByText(strings['find.endings.change'])).toBeNull();
     await pause(700);
     expect(c.sent).toHaveLength(0);
     // Eleven full names, never sent: the same.
-    await user.click(radio('find.endings.suggested'));
+    await choose('find.endings.suggested');
     const box = screen.getByRole('textbox', { name: strings['find.names'] });
     await user.clear(box);
     await user.type(box, Array.from({ length: 11 }, (_, i) => `n${i}.com`).join(' '));
-    await user.click(radio('find.endings.cheapest'));
+    await choose('find.endings.cheapest');
     expect(await screen.findByText(say('find.problem.many', { max: 10 }), undefined, { timeout: 10000 })).toBeTruthy();
     expect(c.sent).toHaveLength(0);
   }, 60_000);
@@ -1338,17 +1358,15 @@ describe('Endings to check: Suggested or Cheapest first year', () => {
     expect(c.sent).toEqual([['byron.dev']]);
   }, 60_000);
 
-  it('a name half typed beside a name alone: the help under the choice promises no check until it is whole', async () => {
+  it('a name half typed beside a name alone: nothing is checked until it is whole', async () => {
     const c = checks();
     await open([reply(routes.tlds, () => PRICED), c.rule]);
     const user = userEvent.setup();
     await user.type(screen.getByRole('textbox', { name: strings['find.names'] }), 'ada my-');
-    expect(screen.getByText(strings['find.help'])).toBeTruthy();
-    await user.click(radio('find.endings.cheapest'));
+    await choose('find.endings.cheapest');
     await pause(700);
     expect(c.sent).toHaveLength(0);
     await user.type(screen.getByRole('textbox', { name: strings['find.names'] }), 'shop');
-    expect(screen.getByText(strings['find.endings.change'])).toBeTruthy();
     await waitFor(() => expect(c.sent).toHaveLength(1), { timeout: 10000 });
   }, 60_000);
 });

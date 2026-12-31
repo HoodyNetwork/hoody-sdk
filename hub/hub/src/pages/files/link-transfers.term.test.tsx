@@ -56,6 +56,10 @@ async function send(fx: string): Promise<PageSession> {
   expect(go()?.states.disabled ?? false).toBe(false);
   expect(p.frame).toContain(FILE);
   act(go()!, 'press');
+  // The window stays open and shows the download; its Cancel is a Close now.
+  const close = () => { const d = dialog(p); return d ? queryAllByRole(within(d), 'button', { name: lstrings.close }).at(-1) : undefined; };
+  await until(p, () => close() !== undefined && close()!.states.disabled !== true);
+  act(close()!, 'press');
   await until(p, () => dialog(p) === undefined);
   expect(dialog(p)).toBeUndefined();
   expect(linkSends.length).toBe(1);

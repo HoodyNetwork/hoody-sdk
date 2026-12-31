@@ -10,7 +10,7 @@
  Vault                 │  / Search domains           Filters (1) ▾     1 domain  [Sort by]  [↻ Refresh]  View options ▾
                        │
 On atlas ▾             │  ▌     borealis.shop                                                ● Expired [Review renewal]
- Programs              │        Expired Nov 5, 2026
+ Programs & apps       │        Expired Nov 5, 2026
  Schedules             │
  Scripts               │
  Logs                  │

@@ -5,8 +5,8 @@
 //     faster than AGAIN_MS belong together: none of them counts, up to MOST_MS. A person who sees what is there now and means it needs
 //     longer than that, so their tap counts.
 //   - A press that began on a card counts only on that card: when two taps arrive together, the card goes between the touch and its click.
-//   - The next card takes a press at once: what would send an answer there has its own guard (useGateArm, useStandingPress), and a field
-//     or a choice sends nothing.
+//   - The next card takes a press at once: what would send an answer there has its own guard (useNextCard, useGateArm, useStandingPress),
+//     and a field or a choice sends nothing. It learns here that a card went, and where that one stood.
 // A program or website in a frame hears its presses itself, so frames standing there take none in that time (base.css).
 // Not touched: keys and screen readers, scrolling, what lies over the page, other pages, and the page after a press that itself took the
 // card away from outside it (another tab, another Bot). No element is laid over anything. Judged by the time of the touch: a page that
@@ -20,7 +20,7 @@ const PRESS = ['pointerdown', 'mousedown', 'click', 'auxclick', 'dblclick'] as c
 /** What a card stands in: nothing outside it is ever held back. */
 const ROOT = '[data-hub-page], [data-hub-dock], [role="dialog"]';
 
-interface Box { left: number; right: number; top: number; bottom: number }
+export interface Box { left: number; right: number; top: number; bottom: number }
 /** Where a card stood when it went, and until when no press counts there. */
 interface Gone extends Box { root: Element; since: number; until: number }
 
@@ -33,11 +33,47 @@ let last: { at: number; root: Element; card: Element | undefined } | null = null
 let held = false;
 let listening = false;
 
+/** `NEXT_MS`: a card that comes sooner than this after one went, in the same page, follows it. */
+const NEXT_MS = 10_000;
+/** What the rule for the next card needs to know of a card. `request`: whose request it draws, the same however often its card is built
+ *  anew; absent: unknown. `open`: it could be answered at some time. One that never could (the conversation is still opening, or its own
+ *  lock never ended) is not a card that went: what comes after it still follows the one before. `answered`: an answer was given on it. */
+export interface CardFacts { request?: string | undefined; open: boolean; answered: boolean }
+
+/** The card that went last in a page: which, where it stood and when. */
+let wentLast = new WeakMap<Element, { el: Element; request: string | undefined; box: Box; at: number }>();
+const waiting = new Set<{ el: Element; tell: (place: Box) => void }>();
+/** The person goes from one waiting request to another by its arrows: the next one is what they asked for and follows nothing. */
+let turned = false;
+/** Tests: from here on the page is one just opened, whose first card follows none. */
+export function forgetCards(): void {
+  wentLast = new WeakMap();
+  turned = false;
+}
+export function turnedCard(from: Element | null): void {
+  turned = true;
+  if (from) wentLast.delete(rootOf(from));
+}
+
+/** Where the card stood that this one follows, or null: it is the first here, or the same request shown again. */
+export function cardWentAt(el: Element, request: string | undefined): Box | null {
+  const went = wentLast.get(rootOf(el));
+  if (!went || went.el === el || (request !== undefined && went.request === request)) return null;
+  return performance.now() - went.at < NEXT_MS ? went.box : null;
+}
+
+/** Tells a card that stays that another one in its page went, and where that one stood. */
+export function onCardWent(el: Element, tell: (place: Box) => void): () => void {
+  const entry = { el, tell };
+  waiting.add(entry);
+  return () => { waiting.delete(entry); };
+}
+
 const rootOf = (el: Element): Element => el.closest(ROOT) ?? document.body;
 const cardOf = (el: Element): Element | undefined => [...cards].find((c) => c.contains(el));
 
 /** The part of the card that could be seen: what a scrolling box around it cuts off was never under a finger. */
-function seenBox(el: Element, root: Element): Box {
+export function seenBox(el: Element, root: Element = rootOf(el)): Box {
   const { left, right, top, bottom } = el.getBoundingClientRect();
   const box = { left, right, top, bottom };
   for (let p = el.parentElement; p; p = p.parentElement) {
@@ -87,8 +123,20 @@ function holdFrames(): void {
   if (gone.length > 0) requestAnimationFrame(holdFrames);
 }
 
-/** For the card itself: `ref` is its element, there as long as the card is. */
-export function useLatePress(ref: RefObject<Element | null>): void {
+/** The next card follows this one. Not after the arrows, nor where a press beside the card took it away (another Bot, another tab): but a
+ *  card that was answered here went because of that answer, whatever else was pressed or scrolled since. */
+function noteWent(el: Element, root: Element, box: Box, at: number, beside: boolean, { current: facts }: RefObject<CardFacts>): void {
+  const byArrow = turned;
+  turned = false;
+  if (!facts.open || (!facts.answered && (byArrow || beside))) return;
+  // Nothing of it could be seen (scrolled away, or a page without a layout): it stood nowhere that a press could have been meant for.
+  if (box.bottom <= box.top || box.right <= box.left) { wentLast.delete(root); return; }
+  wentLast.set(root, { el, request: facts.request, box, at });
+  for (const w of waiting) if (w.el !== el && rootOf(w.el) === root) w.tell(box);
+}
+
+/** For the card itself: `ref` is its element, there as long as the card is. `facts`: for the card that comes after it (useNextCard). */
+export function useLatePress(ref: RefObject<Element | null>, facts?: RefObject<CardFacts>): void {
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return undefined;
@@ -101,10 +149,13 @@ export function useLatePress(ref: RefObject<Element | null>): void {
       cards.delete(el);
       const since = performance.now();
       if (since - came < SEEN_MS) return;
-      if (last?.root === root && last.card !== el && since >= last.at && since < last.at + BESIDE_MS) return;
-      if (gone.length === 0) requestAnimationFrame(holdFrames);
+      const beside = last?.root === root && last.card !== el && since >= last.at && since < last.at + BESIDE_MS;
       // Still in the page: its place is read before the page closes up.
-      gone.push({ ...seenBox(el, root), root, since, until: since + LATE_MS });
+      const box = seenBox(el, root);
+      if (facts) noteWent(el, root, box, since, beside, facts);
+      if (beside) return;
+      if (gone.length === 0) requestAnimationFrame(holdFrames);
+      gone.push({ ...box, root, since, until: since + LATE_MS });
     };
-  }, [ref]);
+  }, [ref, facts]);
 }

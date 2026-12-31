@@ -1,0 +1,55 @@
+/* The AI panel's own parts: the start of a new chat, and the line that says which page goes with a message. */
+.empty {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  box-sizing: border-box;
+  min-block-size: 100%;
+  padding: var(--sp-6) var(--sp-1) var(--sp-2);
+}
+
+.opening { padding: var(--sp-4); }
+
+/* The picture stands on the words, not in the middle of nowhere. */
+.empty > .picture { margin-block-end: var(--sp-5); }
+
+.ask { margin: 0; color: var(--hx-title); font: 600 22px/28px var(--font-text); letter-spacing: -.01em; }
+.line { margin: 6px 0 var(--sp-5); color: var(--hx-muted); font: 400 14px/20px var(--font-text); }
+
+.asks { display: flex; flex-direction: column; margin: 0 calc(-1 * var(--sp-3)); padding: 0; list-style: none; }
+.asks li + li { border-block-start: var(--bw) solid var(--hx-line); }
+
+.askRow {
+  inline-size: 100%;
+  min-block-size: 44px;
+  padding: 10px var(--sp-3);
+  border: 0;
+  border-radius: var(--r-btn-wide);
+  background: transparent;
+  color: var(--hx-ink);
+  font: 500 14px/20px var(--font-text);
+  text-align: start;
+  cursor: pointer;
+}
+
+.askRow:hover { background: var(--hx-hover); }
+.askRow:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+/* The realm of a new chat (PanelRealm.tsx): begins and ends with the message box below it. */
+.realm { margin-inline: var(--sp-4); padding-block-end: var(--sp-2); }
+
+/* The page that goes along: a quiet line standing on the message box. */
+.page {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+  margin-inline: var(--sp-3);
+  padding: var(--sp-half) var(--sp-half) var(--sp-half) var(--sp-3);
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+.page[data-on] { color: var(--hx-ink); }
+.ideas { display: inline-flex; margin-inline-start: auto; }
+.pageName { flex: 0 1 auto; overflow: hidden; min-inline-size: 0; text-overflow: ellipsis; white-space: nowrap; }

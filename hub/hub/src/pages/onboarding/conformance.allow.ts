@@ -14,11 +14,6 @@ export const allow: PageAllow = {
     'arrival.module.css': 1,
   },
   'layout.explainGap': {
-    // The plan cards' billed line (PlanCard price.note: "Paid monthly from your wallet", "$120 billed yearly") is drawn once
-    // per plan on sale, a list of unknown size, as on Billing's Plans view.
-    'planChooser.tsx': 1,
-    // The two paid offers' price and billed line (PlanCard price and actionNote), once per card: the same kit card.
-    'Offers.tsx': 4,
     // The same two cards, drawn by the card of an account with no server: once for Computers (with Servers and Projects)
     // and once for Bots, which the rule reads first inside the drawer that adds a ready-made Bot (the same 8 as before).
     'GetServer.tsx': 4,
@@ -34,11 +29,6 @@ export const allow: PageAllow = {
     // The rule reads them first inside the drawer that adds a ready-made Bot (the same 3 as before).
     'GetServer.tsx overlay:bots-ready-add': 3,
     'arrival.tsx': 15, // more text in one place than the rule allows
-  },
-  'layout.state': {
-    // The plans read's loading, failed and empty states take a card's place in the PlanGrid, as on Billing's Plans view
-    // (billing parts/PlansSection.tsx): the chooser sits in the tour's topics place, which holds no Section.
-    'planChooser.tsx': 3,
   },
   'ui.pageLook': {
     // The picture's two files (light, dark), as a background so that only the one in use is loaded; the thin line on both

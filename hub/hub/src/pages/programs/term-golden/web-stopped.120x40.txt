@@ -1,28 +1,28 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Programs                                               [Use with your agent]   + New program
- Computers             │  19 programs on atlas · 10 running · ✗ 4 need a look
- Files                 │   Running programs   Apps   Ports & aliases
- Bots                  │  ━━━━━━━━━━━━━━━━━━───────────────────────────────────────────────────────────────────────────
- Email               3 │
- Domains               │  / Search programs          (•) Any  ( ) Running 10  ( ) Stopped 5  ( ) Problems 4
- Board                 │  19 programs  [↻ Refresh]
- Demo                  │
- Vault                 │      Name                               State                      Ports
-                       │  ▌   ! nightly-sync                     ✗ Ended with an error      —                         ⋯
-On atlas ▾             │      ! worker                           ✗ Not working              —                         ⋯
-▌Programs              │      ! mystery                          ● Can't tell               —                         ⋯
- Schedules             │        api                              ● Running                  8000-8003 · 2/4 up        ⋯
- Scripts               │        backup                           ● Finished                 —                         ⋯
- Logs                  │        docs-preview                     ● Stopped                  —                         ⋯
- Tunnels               │        legacy-cron                      ● Turned off               —                         ⋯
- Notes                 │        report-builder                   ● Starts when used         —                         ⋯
- AI    Waiting for you │        web                              ● Stopped                  3000                      ⋯
- VMs                   │
+ Home                  │  Programs & apps               [Use with your agent]  [Open an app]  + Keep a program running
+ Computers             │  Apps open when you need them. Programs stay on in the background.
+ Files                 │  19 programs on atlas · 10 running · ✗ 4 need a look
+ Bots                  │   Background programs   Apps   Ports & aliases
+ Email               3 │  ━━━━━━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────────────────────
+ Domains               │
+ Board                 │  / Search programs          (•) Any  ( ) Running 10  ( ) Stopped 5  ( ) Problems 4
+ Demo                  │  19 programs  [↻ Refresh]
+ Vault                 │
+                       │      Name                                State                     Ports
+On atlas ▾             │  ▌   ! nightly-sync                      ✗ Ended with an error     —                         ⋯
+▌Programs & apps       │      ! worker                            ✗ Not working             —                         ⋯
+ Schedules             │      ! mystery                           ● Can't tell              —                         ⋯
+ Scripts               │        api                               ● Running                 8000-8003 · 2/4 up        ⋯
+ Logs                  │        backup                            ● Finished                —                         ⋯
+ Tunnels               │        docs-preview                      ● Stopped                 —                         ⋯
+ Notes                 │        legacy-cron                       ● Turned off              —                         ⋯
+ AI    Waiting for you │        report-builder                    ● Starts when used        —                         ⋯
+ VMs                   │        web                               ● Stopped                 3000                      ⋯
+                       │
                        │  ▾ Temporary programs · 1
-                       │        http-server                      ● Running · Ends 09:40 AM  —                         ⋯
+                       │        http-server                       ● Running · Ends 9:40 AM  —                         ⋯
                        │
                        │  ▸ System programs · 9 ✗ 1 problem
-                       │
                        │
 Account                │
  Plans & Billing       │

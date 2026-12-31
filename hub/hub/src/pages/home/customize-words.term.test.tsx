@@ -9,7 +9,7 @@ afterEach(() => { s?.close(); s = null; });
 
 for (const [cols, rows] of [[80, 24], [120, 40]] as const) {
   test(`${cols}x${rows}: terminal wording, no web-widget form`, async () => {
-    s = await renderPage({ page: 'home', path: '/home?customize=1', cols, rows });
+    s = await renderPage({ page: 'home', path: '/overview?customize=1', cols, rows });
     const frame = await s.settle();
     expect(s.failures).toEqual([]);
     const flat = frame.replace(/[│┃║]/g, ' ').replace(/\s+/g, ' ');

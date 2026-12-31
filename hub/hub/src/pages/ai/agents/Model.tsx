@@ -1,6 +1,6 @@
-// An agent's model on its page: the Overview's Model setting row, with Change model. Change opens the shared
-// model chooser in a drawer (the same chooser as Settings → Default model, purpose default, never Hoody Decide); a pick
-// is judged on the evidence the chooser showed, then sent once as PATCH /agents/<name>/model (flows-default setModel)
+// An agent's model on its page: the Overview's Model setting row, changed in place in the Hub's one model list (kit/pick ModelField,
+// the same rules as Settings → Default model, purpose default, never Hoody Decide); a pick
+// is judged on the evidence the list showed, then sent once as PATCH /agents/<name>/model (flows-default setModel)
 // and called saved only when the agents list, read back, shows it. The row keeps the old model until then: a lost
 // answer reads "may have gone through" with Check again (a read, never a second send, confirmModel); a refusal says so.
 // That unknown change is held by core (../modelHold.ts), keyed by the computer, the
@@ -8,12 +8,14 @@
 // model, which holds the same way), and Change model stays off while it is held; Stop tracking (a text button under the
 // row's outcome, after a warning) lets it go. The reasoning effort is its own row below (Effort.tsx), held the same way
 // under its own sender.
-import { Button, ConfirmDialog, Drawer, ModelChooser, Row, SettingRow, SpeedBars, useClaudePlan, useGo, useModelCatalogue, useShellData, useStrings } from '@kit';
+import { useActionLink } from '../auto/actionLink';
+import { ConfirmDialog, Row, SettingRow, SpeedBars, useGo, useModelCatalogue, useShellData, useWindow, useStrings } from '@kit';
+import { ModelField } from '../../../kit/pick';
 import { providers } from '@core';
 import { useMemo, useState } from 'react';
 import type { ModelApi } from '../flows-default';
 import { links } from '../links';
-import { DECIDE, idText } from '../logic';
+import { DECIDE, nameOfSpec } from '../logic';
 import { checkHeld, sendHeld, stopHeld, useHeldModel, type ModelAt } from '../modelHold';
 import { failedUi, pendingUi, type Ui } from '../parts/outcome';
 import { routes } from '../routes';
@@ -53,13 +55,11 @@ export function AgentModel({ agent, onSaved }: AgentModelProps) {
   const at = useToolsAt();
   const shell = useShellData();
   const go = useGo();
-  const [open, setOpen] = useState(false);
-  // Opened by "Use your own account" (the speed card): the chooser then starts at the account cards.
-  const [atAccounts, setAtAccounts] = useState(false);
-  const openChooser = (accounts: boolean) => {
-    setAtAccounts(accounts);
-    setOpen(true);
-  };
+  const [requested, setOpen] = useWindow('agent-model');
+  // "Use your own account" (the speed card) opens the providers.
+  const [begin, setBegin] = useState<{ readonly spec: string } | null>(null);
+  // The computer is asked for its models once the list was opened here.
+  const [read, setRead] = useState(requested);
   const [busy, setBusy] = useState(false);
   const [ui, setUi] = useState<RowUi | null>(null);
   // The held change of this agent here (any page's, any earlier mount's), and the one a Check again found not there yet.
@@ -72,26 +72,23 @@ export function AgentModel({ agent, onSaved }: AgentModelProps) {
   // One outcome object per held change (the row's pending toast keys on it).
   const heldId = shown?.id ?? null;
   const heldOut = useMemo(() => (heldId ? pendingUi() : undefined), [heldId]);
-  // Read only while the chooser is open: a closed chooser asks nothing.
   const wanted = useMemo(() => (agent.model ? [agent.model] : []), [agent.model]);
-  const cat = useModelCatalogue(open && at ? at.target : null, { wanted });
-  // Claude Code on this computer in the agents' realm, read with the chooser: Anthropic's setup then names the Claude plan too.
-  const accounts = useClaudePlan(open && at ? at.target : null, at ? at.realm : null, { accounts: true });
+  // The plans are read too: a role can't run on one, and the list says so instead of asking for a sign-in that is there.
+  const cat = useModelCatalogue(read && at ? at.target : null, { wanted, claude: true, ...(at ? { realm: at.realm } : {}) });
   const rules = useMemo(() => rulesOf(agent.model), [agent.model]);
   const computerName = at ? (shell.computers.find((c) => c.id === at.target.container.id)?.name ?? '') : '';
-  // The chooser's computer, built only while it is open (the chooser alone reads it).
   const chooserComputer = useMemo(() => {
-    if (!open || !at) return null;
+    if (!at) return null;
     const c = at.target.container;
     return { id: c.id, name: computerName, row: { id: c.id, project_id: at.target.project.id, ...(c.server_name !== undefined ? { server_name: c.server_name } : {}) } };
-  }, [open, at, computerName]);
+  }, [at, computerName]);
   // Product-owned agents keep their model editable (the daemon allows the pin); every agent may change it here, but never
   // over a held change (the row also takes its actions away while that change shows as pending).
   const canChange = at !== null && !busy && !held;
 
   // A pick whose readiness was unknown says so when saved, as Settings → Default model does (def.savedUnknown).
   const saved = (spec: string, unknown: boolean) => {
-    setUi({ spec, out: { kind: 'done' }, detail: unknown ? ta('def.savedUnknown', { computer: computerName || ta('name.computer') }) : t('model.saved', { name: agent.name, model: idText(spec) }) });
+    setUi({ spec, out: { kind: 'done' }, detail: unknown ? ta('def.savedUnknown', { computer: computerName || ta('name.computer') }) : t('model.saved', { name: agent.name, model: nameOfSpec(spec) }) });
     onSaved?.();
   };
 
@@ -102,7 +99,7 @@ export function AgentModel({ agent, onSaved }: AgentModelProps) {
     const v = providers.judge(c, spec, cat.evidence, cat.scope, rules);
     setOpen(false);
     if (!v.ok) {
-      setUi({ spec, out: { kind: 'not_sent' }, detail: v.why === 'unread' ? t('model.unread') : t('model.notSent', { model: idText(spec) }) });
+      setUi({ spec, out: { kind: 'not_sent' }, detail: v.why === 'unread' ? t('model.unread') : t('model.notSent', { model: nameOfSpec(spec) }) });
       return;
     }
     const unknown = v.readiness === 'unknown';
@@ -140,6 +137,9 @@ export function AgentModel({ agent, onSaved }: AgentModelProps) {
   // Stop tracking (on the row's outcome line, after Check again) is offered only once no request of the change may still be
   // out (core refuses it before); the page asks first.
   const onStop = shown && !shown.inFlight ? () => setAsked(true) : undefined;
+  useActionLink('model-', true, (what) => {
+    if (what === 'stop') onStop?.();
+  });
   const heldWords = shown ? (still === shown.id ? t('model.stillNot') : pendingUi().message) : null;
   return (
     <>
@@ -151,57 +151,20 @@ export function AgentModel({ agent, onSaved }: AgentModelProps) {
         detail={shown ? heldWords : (ui?.detail ?? ui?.out.message)}
         onCheck={shown ? check : undefined}
         onStop={onStop}
-        actions={
-          <Button size="sm" variant="secondary" isDisabled={!canChange} busy={busy} onPress={() => openChooser(false)}>
-            {t('model.change')}
-          </Button>
-        }
       >
-        {/* The spec is an id, shown in code type as the overview showed it (a data leaf, never explanation text). */}
-        {agent.model ? <Row gap={1}><code>{idText(agent.model)}</code><SpeedBars spec={agent.model} onOwn={canChange ? () => openChooser(true) : undefined} /></Row> : t('ov.modelInherits')}
-      </SettingRow>
-      <Drawer
-        resizeKey="ai-agent-model"
-        overlayId="ai.agent.model"
-        isOpen={open}
-        onOpenChange={setOpen}
-        title={t('model.pick', { name: agent.name })}
-        {...(computerName ? { subtitle: t('model.pickOn', { computer: computerName }) } : {})}
-        size="md"
-      >
-        {open && (
-          <ModelChooser
-            id="ai-agent-model"
-            header={{ valueLabel: agent.model ? idText(agent.model) : t('ov.modelInherits') }}
-            label={t('model.pick', { name: agent.name })}
-            catalogue={at ? cat : null}
-            computer={chooserComputer}
-            value={agent.model}
-            rules={rules}
-            purpose="default"
-            offer={{ endpoint: false, claude: false }}
-            startAt={atAccounts ? 'accounts' : undefined}
-            accounts={{
-              ...accounts,
-              // The agent pin accepts only { model }. Account-backed replies belong to a chat with this agent.
-              mode: 'chat',
-              onChoose: (id) => {
-                setOpen(false);
-                go(accounts[id] === 'signedIn' ? links.newChatWith(agent.name) + '&membership=' + id : links.section(id));
-              },
-              onSetup: (id) => { setOpen(false); go(links.section(id)); },
-            }}
-            // This drawer is on the AI page: a provider's setup (the Claude plan's too) is Models & keys, one tab away. The
-            // drawer closes and the page goes there (the connect drawer at that provider, or Claude Code's section); no trip.
-            away={(dest, provider) => {
-              setOpen(false);
-              go(dest === 'claude' ? links.section('claude') : links.connect(dest === 'connect' ? provider : undefined));
-            }}
-            onChoose={(c) => void choose(c)}
+        <Row gap={1} align="center" wrap>
+          <ModelField
+            label={t('model.pick', { name: agent.name })} name={agent.model ? nameOfSpec(agent.model) : undefined} value={agent.model} catalogue={at ? cat : null} computer={chooserComputer}
+            rules={rules} purpose="default" offer={{ endpoint: false, claude: false }} isDisabled={!canChange} isOpen={requested} onOpenChange={(on) => { if (on) setRead(true); setOpen(on); }} begin={begin}
+            {...(agent.model ? {} : { inherit: { label: t('ov.modelInherits') } })}
+            // A provider's setup beyond a key is Models & keys, one tab away on this same page.
+            away={(dest, provider) => go(dest === 'claude' ? links.section('claude') : links.connect(dest === 'connect' ? provider : undefined))}
+            onPick={(c) => void choose(c)}
           />
-        )}
-      </Drawer>
-      <ConfirmDialog
+          {agent.model ? <SpeedBars spec={agent.model} onOwn={canChange ? () => { setRead(true); setBegin({ spec: '' }); } : undefined} /> : null}
+        </Row>
+      </SettingRow>
+      <ConfirmDialog sign="ai"
         overlayId="ai-agent-model-stop"
         isOpen={asked}
         onOpenChange={setAsked}

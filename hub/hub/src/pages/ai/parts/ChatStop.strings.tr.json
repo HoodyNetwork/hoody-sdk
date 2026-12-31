@@ -1,0 +1,21 @@
+{
+  "failed.title": "Bu çalıştırma başarısız oldu",
+  "failed.text": "İş bitmeden durdu.",
+  "failed.step": "Son adım ({{step}}) başarısız oldu: {{why}}",
+  "failed.command": "Son adım olan komut başarısız oldu: {{why}}",
+  "failed.show": "Komutu göster",
+  "busy.title": "Model yanıt vermedi",
+  "limit.title": "Planınızın sınırı doldu",
+  "limit.until": "Yeniden açılma zamanı: {{at}}. Şimdi başka bir model devam edebilir.",
+  "limit.noTime": "Şimdi başka bir model devam edebilir.",
+  "hoody.out": "{{server}} üzerindeki Hoody AI kotası doldu.",
+  "hoody.until": "{{server}} üzerindeki Hoody AI kotası doldu, yenilenme: {{at}}.",
+  "hoody.more": "Yapay zeka kotasını artır",
+  "hoody.close": "Bu notu kapat",
+  "free.title": "Planınızın sınırı yeniden açıldı",
+  "free.text": "Son mesajınız yanıtlanmadı.",
+  "again": "Tekrar dene",
+  "fill": "Tekrar yaz",
+  "model": "Modeli değiştir",
+  "writing": "Önce yazdığınız mesajı gönderin veya temizleyin."
+}

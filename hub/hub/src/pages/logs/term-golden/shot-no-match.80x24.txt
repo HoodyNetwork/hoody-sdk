@@ -1,5 +1,6 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Logs                                                     [Use with your agent]
+ What happened on this computer, newest first.
  No matching events in the last hour.
  │ Everything ▾                                                        [More ▾]
  │ ● SG atlas · █ Personal ▾ Result ▾  When: 1 hour │ / zzzz                  ×
@@ -9,7 +10,6 @@
    Nothing matches in the last hour. Try a wider time range or fewer
    filters.
    [Clear filters]
-
 
 
 

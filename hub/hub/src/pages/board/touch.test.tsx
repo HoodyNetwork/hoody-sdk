@@ -6,7 +6,7 @@ import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { resetBoardsForTests } from './data';
 import page from './page';
 import { resetFixtureSessions } from './fixtures';
-import { findTile } from './parts/browse.testkit';
+import { findTile, onComputer } from './parts/browse.testkit';
 // The worded Add a tile (the empty slot's, or the strip's): the chips row's + carries the same name.
 const addWords = async () => (await screen.findAllByRole('button', { name: /Add a tile/ })).find((b) => b.textContent?.includes('Add a tile'))!;
 
@@ -26,7 +26,7 @@ beforeEach(() => {
 const tileGroup = (name: RegExp) => screen.getByRole('group', { name });
 const pick = async (user: ReturnType<typeof userEvent.setup>, program: RegExp, session?: RegExp) => {
   await user.click(await addWords());
-  await user.click(await screen.findByRole('row', { name: /atlas/ }));
+  await onComputer(user, 'atlas');
   await user.click(await findTile(program));
   // A program's sessions are tiles too.
   if (session) await user.click(await screen.findByRole('row', { name: session }));
@@ -60,7 +60,7 @@ describe('Board on a coarse pointer', () => {
   it('the empty Board offers the add without sending the person to keys', async () => {
     coarse = true;
     await renderPage(page);
-    expect(await screen.findByText('Put your computers side by side')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Start with a Board' })).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: /Add a tile/ }).length).toBeGreaterThan(0);
     expect(screen.queryByText(/Press \? for keys/)).not.toBeInTheDocument();
   });
@@ -68,7 +68,7 @@ describe('Board on a coarse pointer', () => {
   it('a fine pointer keeps the key hint on a program that has the keys', async () => {
     const user = userEvent.setup();
     await renderPage(page);
-    expect(await screen.findByText('Put your computers side by side')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Start with a Board' })).toBeInTheDocument();
     await pick(user, /Terminal/, /^terminal-1/);
     await screen.findByTitle('terminal-1 on atlas');
     const g = tileGroup(/terminal-1/);

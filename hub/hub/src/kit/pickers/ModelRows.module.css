@@ -1,7 +1,1 @@
-/* The level under the chosen model's small line, its dial at the edge of the words above: past the mark (--sp-6) and the gap beside it
-   (--sp-3, both ChoiceCards), less the space a button keeps before its icon. The button's plate is taller than its words, so it moves
-   into the row's own space above and below. */
-.level {
-  margin-block: calc(-1 * var(--sp-3));
-  margin-inline-start: calc(var(--sp-6) + var(--sp-3) - var(--sp-1));
-}
+/* No longer used. */

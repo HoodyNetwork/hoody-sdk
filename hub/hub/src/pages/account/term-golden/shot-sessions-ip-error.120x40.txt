@@ -10,7 +10,7 @@
  Vault                 │
                        │  This device's address ⓘ                      Couldn't read this device's     [Try again]
 On atlas ▾             │                                             ! address
- Programs              │  / Search by device or…    Filters ▾    12 sessions  [End all other sessions]  [↻ Refresh]
+ Programs & apps       │  / Search by device or…    Filters ▾    12 sessions  [End all other sessions]  [↻ Refresh]
  Schedules             │
  Scripts               │     Device               Signed in with    Last seen ↓ IP / country          Keys made
  Logs                  │   • Chrome on macOS      Password          19 days ago 203.0.113.24 · SG             2

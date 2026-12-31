@@ -3,6 +3,7 @@
 // it shows the stopped state. Nothing is mocked: the fixture computer has no server, so no address can be built.
 import { describe, expect, it } from 'vitest';
 import { renderPage, screen, within } from '@app/testing';
+import { openedPlace } from './opened.testing';
 import page from './page';
 import strings from './strings.en.json';
 
@@ -10,7 +11,7 @@ describe('computers: Desktop tab, server not known', () => {
   it('a running computer says there is no address, with no frame, no open and no Board, and reads no sessions', async () => {
     const r = await renderPage(page, { path: '/computers?sel=atlas.00a1&tab=desktop', state: 'noServer' });
     await screen.findByText(strings['desktop.noAddress'], undefined, { timeout: 8000 });
-    const panel = screen.getByRole('tabpanel');
+    const panel = openedPlace();
     expect(panel.querySelector('iframe')).toBeNull();
     expect(within(panel).queryByRole('link', { name: strings['desktop.open'] })).toBeNull();
     expect(within(panel).queryByRole('button', { name: 'Put on Board' })).toBeNull();
@@ -23,6 +24,6 @@ describe('computers: Desktop tab, server not known', () => {
   it('a stopped computer shows the stopped state', async () => {
     await renderPage(page, { path: '/computers?sel=cedar.00c3&tab=desktop', state: 'noServer' });
     await screen.findByText(strings['desktop.stopped'].replace('{{name}}', 'cedar'), undefined, { timeout: 8000 });
-    expect(screen.getByRole('tabpanel').querySelector('iframe')).toBeNull();
+    expect(openedPlace().querySelector('iframe')).toBeNull();
   }, 30000);
 });

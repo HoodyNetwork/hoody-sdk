@@ -10,7 +10,7 @@
 ▌Vault                 │  ▌ E entry-001                                      ✓ Encrypted                    Yours                            251 B                                       19 days ago  █
                        │    E entry-002                                      · Not marked                   Yours                             15 B                                       19 days ago  █
 On atlas ▾             │    E entry-003                                      · Not marked                   Yours                             15 B                                       19 days ago  █
- Programs              │    E entry-004                                      · Not marked                   Yours                             15 B                                       19 days ago  █
+ Programs & apps       │    E entry-004                                      · Not marked                   Yours                             15 B                                       19 days ago  █
  Schedules             │    E entry-005                                      ✓ Encrypted                    Yours                            251 B                                       19 days ago  █
  Scripts               │    E entry-006                                      · Not marked                   Yours                             15 B                                       19 days ago  █
  Logs                  │    E entry-007                                      · Not marked                   Yours                             15 B                                       19 days ago  █

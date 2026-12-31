@@ -12,7 +12,8 @@
      │ •••••••••••• (Hidden until you press Show) [Show] [Copy]
      ⚿ Type it on the page that opens. It is hidden when you leave this step.
 
-      Open the sign-in page ⇗  [Cancel sign-in]
+      Open the sign-in page  [Copy link] [Cancel sign-in]
+     auth.openai.com/codex/device
 
      Waiting for you to finish signing in · The code works for 15 minutes.
  ( ) Use an API key

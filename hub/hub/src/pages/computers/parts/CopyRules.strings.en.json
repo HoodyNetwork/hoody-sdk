@@ -2,7 +2,7 @@
   "group": "Also copy",
   "group.now": "Also copy (as set now, not as in the snapshot)",
   "firewall": "Firewall rules",
-  "firewall.on": "Blocked internet access stays blocked on the copy, or it fails.",
+  "firewall.on": "The copy blocks the same internet access. If the rules can't be copied, no copy is made.",
   "firewall.off": "What the firewall blocks is open on the copy, internet access too.",
   "firewall.cannot": "This sign-in can't copy firewall rules: what they block is open.",
   "network": "Network setting (proxy or block)",

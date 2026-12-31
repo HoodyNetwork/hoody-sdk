@@ -1,0 +1,114 @@
+/* The Connect window: the tools in two rows of four, then the steps. Only the steps scroll. */
+.quick {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  min-block-size: 0;
+  padding: var(--sp-3) var(--sp-4) var(--sp-4);
+}
+
+.tools {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sp-2) var(--sp-1);
+  margin-inline: calc(-1 * var(--sp-2));
+  padding-block-end: var(--sp-3);
+  border-block-end: var(--bw) solid var(--hx-line);
+}
+
+.tool {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start; /* a name of two lines on a phone: the signs of a row stay on one line */
+  gap: 6px;
+  min-block-size: 76px;
+  padding: var(--sp-2) var(--sp-1);
+  color: var(--hx-ink);
+  font: var(--t-small);
+  text-align: center;
+  cursor: pointer;
+}
+
+.tool > input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.tool:hover { background: var(--hx-hover); }
+
+.tool:has(:checked) {
+  background: var(--hx-hover);
+  box-shadow: inset 0 -2px 0 var(--hx-blue);
+  font-weight: 600;
+}
+
+.tool:has(:focus-visible) {
+  outline: 2px solid var(--hx-focus);
+  outline-offset: -2px;
+}
+
+.steps {
+  display: grid;
+  gap: var(--sp-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: var(--sp-3);
+}
+
+/* Not a step: one's own GitHub account, for the agents. */
+.own {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-3);
+  padding-block-start: var(--sp-3);
+  border-block-start: var(--bw) solid var(--hx-line);
+}
+
+.number {
+  color: var(--hx-muted);
+  font: var(--t-body-strong);
+  text-align: end;
+}
+
+.words {
+  display: grid;
+  justify-items: start;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+}
+
+.words > figure {
+  justify-self: stretch;
+  min-inline-size: 0;
+}
+
+.words h3 {
+  margin: 0;
+  color: var(--hx-title);
+  font: var(--t-body-strong);
+}
+
+.words p {
+  margin: -6px 0 0;
+  color: var(--hx-muted);
+  font: var(--t-small);
+  text-wrap: pretty;
+}
+
+/* What follows the button, not a line under the heading. */
+.words .then { margin: 0; }
+
+@media (forced-colors: active) {
+  .tool:has(:checked) { outline: 2px solid Highlight; }
+}

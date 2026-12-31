@@ -1,0 +1,59 @@
+/* The endings on offer: the price stands right beside its ending. A heading runs over the whole width. Where there is room its endings
+   stand in columns under it, on the same lines. */
+.block + .block { padding-block-start: var(--sp-6); }
+.head { margin: 0; padding-block-end: var(--sp-2); color: var(--hx-ink); font: var(--fw-semibold) 14px/20px var(--font-text); }
+/* The line stands over a row, so every column begins with one. */
+.list { display: grid; column-gap: var(--sp-8); margin: 0; padding: 0; list-style: none; }
+.list > li { display: grid; min-inline-size: 0; border-block-start: 1px solid var(--hx-line); }
+
+/* Two quiet cards under the list. */
+.ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: var(--sp-4); }
+.way { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 0 var(--sp-3); align-items: center; padding: var(--sp-4); color: var(--hx-ink); font: 400 14px/20px var(--font-text); }
+.way > b { font-weight: var(--fw-semibold); }
+.way > span { grid-column: 2; color: var(--hx-muted-text); text-wrap: pretty; }
+
+/* Every row as high as the next one: ending, price, what it means, a mark. */
+.ending {
+  position: relative; /* holds the words only a screen reader gets */
+  display: grid;
+  grid-template-columns: 84px 68px minmax(0, 1fr) auto;
+  gap: var(--sp-3);
+  align-items: center;
+  inline-size: 100%;
+  min-block-size: 44px;
+  padding: var(--sp-1) 0;
+  border: 0;
+  border-radius: var(--r-1);
+  background: transparent;
+  color: var(--hx-ink);
+  font: 400 14px/20px var(--font-text);
+  text-align: start;
+  cursor: pointer;
+}
+/* Its words begin where the heading and the line do; the ground of a row reaches a little further. */
+.ending:hover { --row: var(--hx-hover); }
+.ending[aria-pressed="true"] { --row: var(--hx-selected); }
+.ending:is(:hover, [aria-pressed="true"]) { background: var(--row); box-shadow: calc(-1 * var(--sp-2)) 0 0 var(--row), var(--sp-2) 0 0 var(--row); }
+.ending > b { overflow-wrap: anywhere; font: var(--fw-semibold) 16px/24px var(--font-text); }
+.price { font: var(--fw-semibold) 16px/24px var(--font-head); font-variant-numeric: tabular-nums; text-align: end; }
+.says { color: var(--hx-muted-text); font-size: 13px; }
+.dear { color: var(--hx-ink); font-weight: var(--fw-semibold); }
+
+@container content (width >= 860px) {
+  .list { grid-template-rows: repeat(var(--in-two), auto); grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: column; }
+}
+/* Two lists on a middle width: a row stays one line, so the chosen one says when the offer ends in place of its mark. */
+@container content (860px <= width < 1500px) {
+  .ending[aria-pressed="false"] .until { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* a screen reader still hears it */
+  .ending[aria-pressed="true"]:has(.until) .mark { display: none; }
+}
+@container content (width >= 1500px) {
+  .list { grid-template-rows: repeat(var(--in-three), auto); grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+/* A phone: every row says what its price means on a line of its own, so all prices end at the same edge. */
+@container content (width < 520px) {
+  .ending { grid-template-columns: minmax(0, 1fr) auto auto; gap: 0 var(--sp-2); }
+  .ending .says { grid-row: 2; grid-column: 1 / -1; }
+  .ending .price { grid-column: 3; }
+  .ending .mark { grid-row: 1; grid-column: 2; }
+}

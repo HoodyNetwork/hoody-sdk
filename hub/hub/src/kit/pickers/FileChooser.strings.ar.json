@@ -19,6 +19,7 @@
   "fc.topAt": "المجلد الأعلى ({{root}})",
   "fc.recentPlaces": "الأماكن الأخيرة",
   "fc.recentFiles": "الملفات الأخيرة",
+  "fc.recentGone": "لم يعد {{name}} موجودًا في هذا المجلد.",
   "fc.recentOn": "{{name}} على {{computer}}",
   "fc.where": "المجلدات",
   "fc.crumbsMore": "المجلدات الوسيطة",

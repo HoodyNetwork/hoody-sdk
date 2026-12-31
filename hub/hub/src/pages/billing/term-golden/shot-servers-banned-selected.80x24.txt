@@ -1,8 +1,8 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Plans & Billing                        ! Wallet $250.00  Low · 1 unpaid server
+ Billing                                ! Wallet $250.00  Low · 1 unpaid server
  Choose a machine by location, hardware and first payment.
-  Plans   Bare metal   Wallet & usage   Documents
- ────────━━━━━━━━━━━━──────────────────────────────────────────────────────────
+  Wallet & usage   Plans   Bare metal   Documents
+ ─────────────────────────━━━━━━━━━━━━─────────────────────────────────────────
  │ ✗ Your account is suspended.                                 [Check status]
  │   Purchases and payments are off until it is reinstated.
  (•) Rent a server  ( ) Your reservations  Manage servers and renewals

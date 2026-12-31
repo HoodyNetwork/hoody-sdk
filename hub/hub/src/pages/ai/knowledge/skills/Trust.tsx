@@ -7,7 +7,9 @@
 // Sent once; a lost answer is "may have gone through" with Check again until a fresh list shows it, never sent again on
 // its own. The state is one SettingRow: its pill and sentence, the action at the row's end, the outcome under it. The commands
 // it runs when it loads stand under it in plain view, before anyone presses Review and trust.
-import { Band, Button, Code, CodeBlock, ConfirmDialog, Facts, Outcome, RowNote, SettingGroup, SettingRow, Stack, StatusPill, SubSection, Why, useStrings, type Tone } from '@kit';
+import { useActionLink } from '../../auto/actionLink';
+import { Band, Button, Code, CodeBlock, ConfirmDialog, Facts, Outcome, RowNote, SettingGroup, SettingRow, Stack, StatusPill, Why, useStrings, type Tone } from '@kit';
+import { Part as SubSection } from '../../place/Place';
 import { refusal } from '@core';
 import { useState } from 'react';
 import type { SkillsAt } from './data';
@@ -16,9 +18,10 @@ import listStrings from './strings.en.json';
 import strings from './trust.strings.en.json';
 import { canTrust, relDirOf, useTrust } from './trust';
 import { pageFaq } from '../../faq';
+import { useComputerName } from '../../useComputerName';
 import aiStrings from '../../strings.en.json';
 
-const TRUST_TONE: Record<TrustState, Tone> = { local: 'neutral', trusted: 'ok', untrusted: 'warn', changed: 'danger' };
+const TRUST_TONE: Record<TrustState, Tone> = { local: 'neutral', trusted: 'ok', untrusted: 'accent', changed: 'danger' };
 
 /** What the confirm reviewed: the fields the effect sentence and the lists are made of. */
 type Reviewed = Pick<SkillRow, 'id' | 'name' | 'trust' | 'from' | 'files' | 'commands' | 'allowedTools' | 'model'>;
@@ -36,6 +39,7 @@ const samePlace = (a: SkillsAt, b: SkillsAt): boolean => a.realm === b.realm && 
 export function SkillTrust({ row, at }: { row: SkillRow; at: SkillsAt }) {
   const t = useStrings(strings);
   const tl = useStrings(listStrings);
+  const computer = useComputerName(at.target.container.id);
   const runner = useTrust(at, row.id);
   const [ask, setAsk] = useState<Ask | null>(null);
   const [stop, setStop] = useState(false);
@@ -46,6 +50,13 @@ export function SkillTrust({ row, at }: { row: SkillRow; at: SkillsAt }) {
   const settable = canTrust(row);
   const waits = row.trust === 'untrusted' || row.trust === 'changed';
   const { byId } = pageFaq(useStrings(aiStrings));
+
+  useActionLink('trust-', true, (kind) => {
+    if (kind === 'stop' && held && !runner.elsewhere) setStop(true);
+    if (!ask && !locked && (kind === 'grant' || kind === 'revoke') && fits(kind, row)) {
+      setAsk({ kind, seen: reviewedOf(row), moved: false, at });
+    }
+  });
 
   const confirm = () => {
     if (!ask) return;
@@ -76,7 +87,7 @@ export function SkillTrust({ row, at }: { row: SkillRow; at: SkillsAt }) {
         {row.from && <SettingRow fact label={tl('fact.from')}><Code>{row.from}</Code></SettingRow>}
         <SettingRow
           label={<StatusPill tone={TRUST_TONE[row.trust]} dot>{tl(`trust.${row.trust}`)}</StatusPill>}
-          help={tl(`trust.body.${row.trust}`)}
+          help={tl(`trust.body.${row.trust}`, { computer })}
           actions={
             !settable ? undefined : row.trust === 'trusted' ? (
               <Button variant="secondary" size="sm" isDisabled={locked} onPress={() => setAsk({ kind: 'revoke', seen: reviewedOf(row), moved: false, at })}>{t('revoke.open')}</Button>
@@ -106,7 +117,7 @@ export function SkillTrust({ row, at }: { row: SkillRow; at: SkillsAt }) {
         </Stack>
       )}
       {settable && <Why question={tl('trust.more')} faq={{ item: byId.skillTrust, label: tl('trust.moreLink') }}>{tl('trust.moreLine')}</Why>}
-      <ConfirmDialog
+      <ConfirmDialog sign="book"
         overlayId="ai-skill-trust"
         isOpen={ask !== null}
         onOpenChange={(open) => { if (!open) setAsk(null); }}
@@ -116,7 +127,7 @@ export function SkillTrust({ row, at }: { row: SkillRow; at: SkillsAt }) {
         confirmDisabled={locked}
         onConfirm={confirm}
       />
-      <ConfirmDialog
+      <ConfirmDialog sign="book"
         overlayId="ai-skill-trust-stop"
         isOpen={stop}
         onOpenChange={setStop}
@@ -133,6 +144,7 @@ type T = ReturnType<typeof useStrings<typeof strings>>;
 
 /** The confirm's body: what changed (when it moved), the effect, and what the skill brings. */
 function Review({ ask, t }: { ask: Ask; t: T }) {
+  const computer = useComputerName(ask.at.target.container.id);
   const s = ask.seen;
   const moved = ask.moved && <Band /* noDetails: the reviewed skill changed, nothing was sent. */ tone="warn" size="table">{t('grant.moved')}</Band>;
   if (ask.kind === 'revoke') return <>{moved}<p>{t('revoke.effect', { name: s.name })}</p></>;
@@ -141,7 +153,7 @@ function Review({ ask, t }: { ask: Ask; t: T }) {
     <Stack gap={3}>
       {moved}
       {s.trust === 'changed' && <Band /* noDetails: a fact about the files, not a rejection. */ tone="warn" size="table" live="off">{t('grant.changed')}</Band>}
-      <p>{t(s.commands.length ? 'grant.effectCommands' : 'grant.effect', { name: s.name })}</p>
+      <p>{t(s.commands.length ? 'grant.effectCommands' : 'grant.effect', { name: s.name, computer })}</p>
       {s.commands.length > 0 && <CodeBlock label={t('grant.commands')} code={s.commands.join('\n')} lang="shell" wrap />}
       <Facts
         label={t('grant.facts')}

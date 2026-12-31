@@ -77,8 +77,15 @@ describe('the drawing', () => {
     expect(nearest([0, 20, 200], 90)).toBe(1);
   });
   it('writes a day that came as UTC midnight as that day', () => {
-    const w = pointWords(chartData(line(1, 2), [Date.UTC(2026, 11, 23), Date.UTC(2026, 11, 24)]), String);
+    const w = pointWords(chartData(line(1, 2), [Date.UTC(2026, 11, 23), Date.UTC(2026, 11, 24)]), String, Date.UTC(2026, 11, 29, 12));
     expect(w.axis.map((x) => x.replace(/\D/g, ''))).toEqual(['23', '24']);
+  });
+  it('writes the year of a day in another year than today, under the axis and in the read-out', () => {
+    const now = new Date(2027, 0, 2, 12).getTime();
+    const days = pointWords(chartData(line(1, 2), [Date.UTC(2026, 11, 31), Date.UTC(2027, 0, 1)]), String, now);
+    expect(days).toEqual({ axis: ['Dec 31, 2026', 'Jan 1'], full: ['Thu, Dec 31, 2026', 'Fri, Jan 1'] });
+    const hours = pointWords(chartData(line(1, 2), [new Date(2026, 11, 30, 9, 5).getTime(), new Date(2027, 0, 1, 9, 5).getTime()]), String, now);
+    expect(hours.full.map((x) => x.replace(/\s/gu, ' '))).toEqual(['Dec 30, 2026, 9:05 AM', 'Jan 1, 9:05 AM']);
   });
 });
 

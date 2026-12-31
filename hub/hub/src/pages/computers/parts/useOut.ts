@@ -1,7 +1,8 @@
 // Leaving for another page: through that page's own links.ts and the shell's link. A page this load does not
 // serve has no link (no classic Hub to fall back to): its control checks `has` and is left out.
-import { isFramed, useCan } from '@core';
+import { hostEnv, isFramed, useCan } from '@core';
 import { followPageLink, useGo, usePageLink, type PageLink } from '@kit';
+import { PLANS_PATH } from '@kit/plansAddress';
 import { links as billing } from '../../billing/links';
 import { links as files } from '../../files/links';
 import { links as guide } from '../../guide/links';
@@ -26,7 +27,9 @@ export function useOut() {
     home: usePageLink('home'),
     keys: usePageLink('keys'),
     logs: usePageLink('logs'),
-    market: usePageLink('billing'),
+    // The machines for rent: under the plans in the browser, a view of Billing in the terminal.
+    market: usePageLink(hostEnv().browserPage === true ? 'plans' : 'billing'),
+    plans: usePageLink('plans'),
     support: usePageLink('support'),
   };
   // Buying, upgrading, paying and renewing need the purchase permission (a token may lack it; core/routePerms.ts
@@ -41,10 +44,12 @@ export function useOut() {
      *  served AND this session may purchase there (Upgrade, See plans, Pay now, Renew); `extend`: billing is served AND this
      *  session may extend a rental. */
     has: { market: l.market !== null, billing: l.billing !== null, buy: l.billing !== null && purchase, extend: l.billing !== null && extend, files: l.files !== null, guide: l.guide !== null, home: l.home !== null, keys: l.keys !== null, logs: l.logs !== null, support: l.support !== null },
-    market: () => followPagePath(l.market, billing.servers(), go),
+    // In the browser Billing's window "Get a server"; the terminal keeps the list of machines.
+    market: () => followPagePath(l.market, hostEnv().browserPage === true ? billing.getServer('room', { from: '/computers' }) : billing.servers(), go),
     guide: () => followPagePath(l.guide, guide.guide, go),
-    home: () => followPagePath(l.home, home.setup, go),
-    plans: () => followPagePath(l.billing, billing.plans, go),
+    // The free server's claim, code and check: on top of the plans in a browser, on the first page in a terminal.
+    home: () => (hostEnv().browserPage === true && l.plans ? followPagePath(l.plans, PLANS_PATH, go) : followPagePath(l.home, home.setup, go)),
+    plans: () => followPagePath(l.plans, billing.plans, go),
     billing: () => followPagePath(l.billing, billing.billing, go),
     support: () => followPagePath(l.support, support.list, go),
     /** Change billing term of one paid server (its subscription's whole id), closing back to `from` (a path on this Hub). */
@@ -54,6 +59,10 @@ export function useOut() {
     /** Pay now for one owed subscription (its whole id): Billing's own pay checkout over Wallet & usage, closing back to
      *  `from` (a path on this Hub). Billing reads the subscription again and asks before it charges. */
     pay: (sub: string, from?: string) => followPagePath(l.billing, billing.checkout('pay', { sub, view: 'wallet', from: from ?? null }), go),
+    /** The paid server in Wallet & usage, where its auto-renew switch is (its subscription's whole id). */
+    renewal: (sub: string) => followPagePath(l.billing, billing.walletOf(sub), go),
+    /** Add funds, back to `from` after the payment (a path on this Hub). */
+    funds: (from: string) => followPagePath(l.billing, billing.funds(from), go),
     /** The SSH key of this computer (core computerSel): the tab sets the key of the computer shown, so the link names it. */
     sshKeys: (sel: string) => followPagePath(l.keys, keys.sshOf(sel), go),
     /** The shared folders of this computer (Files, Storage tab): its core computerSel and whole id, so the link names it alone. */

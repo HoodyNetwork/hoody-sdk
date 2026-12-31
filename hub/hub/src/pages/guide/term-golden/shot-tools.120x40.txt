@@ -10,7 +10,7 @@
  Vault                 │  │ Build your own          Your AI next to your files. Watch it, steer it.
                        │  │ Every link              New conversation Docs
 On atlas ▾             │  │ Bots
- Programs              │  │▌Tools                   Terminal
+ Programs & apps       │  │▌Tools                   Terminal
  Schedules             │  │ Try this                A full shell in a tab, shared with your agent.
  Scripts               │  │ Realms                  Open Docs                                  [Put Terminal on Board]
  Logs                  │  │ Topics

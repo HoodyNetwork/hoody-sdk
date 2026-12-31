@@ -1,7 +1,8 @@
 // The Overview's Realms fact on one line: a few realm chips, then "+N more" (or "Show
 // ids") opening a searchable list of every realm with its id and a copy button, and Manage for the Realms drawer. A realm
 // with no alias is named by its short id, shown once (never as name and id chip both).
-import { Button, EmptyState, IdChip, cx, maskId, matchesSearch, Popover, SearchField, TextButton, useContainerNarrow, useIsPhone, useStrings } from '@kit';
+import { Button, EmptyState, IdChip, cx, maskId, matchesSearch, Popover, SearchField, TextButton, useContainerNarrow, useIsPhone, useWindow, useStrings } from '@kit';
+import { hostEnv } from '@core';
 import { useMemo, useState, type ReactElement } from 'react';
 import strings from '../strings.en.json';
 import type { Realm } from '../types';
@@ -34,11 +35,15 @@ export function realmEntries(ids: readonly string[], realms: readonly Realm[] | 
 export function RealmsLine({ ids, realms, shown, name, onManage }: { ids: readonly string[]; realms: readonly Realm[] | undefined; shown: string; name: string; onManage?: () => void }) {
   const t = useStrings(strings);
   const narrow = useContainerNarrow(600);
+  // Not "computer-realms": the opened computer takes every "computer-…" as a request, and opens the window that changes them.
+  const [showIds, setShowIds] = useWindow('realms-of-computer');
   const entries = useMemo(() => realmEntries(ids, realms, shown), [ids, realms, shown]);
   // Manage keeps its separator beside it, so a wrapped line never leaves a stray "·" behind.
+  // In the browser the gap parts them, so no dot stands alone.
+  const dot = hostEnv().browserPage === true ? null : <span aria-hidden="true">·</span>;
   const manage = onManage ? (
     <span className={s.realmManage}>
-      <span aria-hidden="true">·</span>
+      {dot}
       <TextButton className={s.touch} onPress={onManage}>
         {t('realm.manage')}
       </TextButton>
@@ -52,7 +57,7 @@ export function RealmsLine({ ids, realms, shown, name, onManage }: { ids: readon
         <span>{t('realm.noneHere')}</span>
         {onManage ? (
           <span className={s.realmManage}>
-            <span aria-hidden="true">·</span>
+            {dot}
             <TextButton className={s.touch} onPress={onManage}>{t('realm.add')}</TextButton>
           </span>
         ) : null}
@@ -89,7 +94,7 @@ export function RealmsLine({ ids, realms, shown, name, onManage }: { ids: readon
   // The "+N more" / "Show ids" button (and, where the realms may not be changed, each chip) opens the same list,
   // anchored to (and returning focus to) the button that opened it. Accessible names start with the visible words.
   const list = (key: string, trigger: ReactElement) => (
-    <Popover key={key} label={t('realm.listTitle', { name, count })} title={t('realm.listTitle', { name, count })} width="picker" phone="sheet" trigger={trigger}>
+    <Popover key={key} {...(key === 'more' ? { isOpen: showIds, onOpenChange: setShowIds } : {})} label={t('realm.listTitle', { name, count })} title={t('realm.listTitle', { name, count })} width="picker" phone="sheet" trigger={trigger}>
       {(close) => (
         <RealmList
           entries={entries}
@@ -114,7 +119,7 @@ export function RealmsLine({ ids, realms, shown, name, onManage }: { ids: readon
         if (onManage) return <RealmButton key={e.id} color={e.color} label={label} mono={e.alias === null} aria={t('realm.open', { realm: label, name })} onPress={onManage} />;
         return list(
           e.id,
-          <TextButton className={cx(s.realmItem, s.touch)} aria-label={t('realm.chipOpen', { realm: label, count, name })}>
+          <TextButton shrink className={cx(s.realmItem, s.touch)} aria-label={t('realm.chipOpen', { realm: label, count, name })}>
             <RealmDot color={e.color} />
             <span className={e.alias !== null ? s.realmItemName : s.realmItemId}>{label}</span>
           </TextButton>,

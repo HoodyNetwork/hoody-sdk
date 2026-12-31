@@ -47,12 +47,19 @@
 // | 20 | Billing: Add funds hands the payment to the web Hub (no Continue), as the live terminal | 'Billing: Add funds hands the payment to the web Hub' |
 import { afterEach, expect, setDefaultTimeout, test } from 'bun:test';
 import { queryClient } from '@core';
+import { interpolate } from '@kit';
+import scriptStrings from '../../pages/scripts/strings.en.json';
 import { DEMO_BOTS } from '../../../scripts/term/build/demo-answers';
 import { DEMO_CONTEXT, demoClient } from '../../../scripts/term/build/demo-client';
 import { currentTermSession } from '../env/session';
 import { mountDemoHub } from '../entry.demo';
 import type { HoodyClient } from '../host-types';
-import { UNSTYLED_FOR_TESTS } from './styles';
+import { bandTables } from '../../../scripts/term/style-table';
+import { stylesFromBands } from './styles';
+
+// Drawn with the Hub's own style sheets: without them a page is taller than the screen, and the opened row can stand above it.
+const BANDS = bandTables();
+const STYLED = stylesFromBands(BANDS.keyFor, BANDS.tableOf, 'stylesheets');
 
 setDefaultTimeout(300_000);
 afterEach(() => { currentTermSession()?.end(); });
@@ -90,7 +97,7 @@ async function drawn(page: string, path: string, shown: string, failed: string):
   let all = '';
   const ac = new AbortController();
   const done = mountDemoHub({
-    styles: UNSTYLED_FOR_TESTS, client: demoClient() as unknown as HoodyClient, route: { page, path }, onSetDefault: async () => {}, context: { ...DEMO_CONTEXT },
+    styles: STYLED, client: demoClient() as unknown as HoodyClient, route: { page, path }, onSetDefault: async () => {}, context: { ...DEMO_CONTEXT },
     io: { cells: { write: (s: string) => { all += s; } }, input: { onData: () => () => {} }, size: () => ({ cols: 140, rows: 50 }), colourTier: 'mono' },
     signal: ac.signal,
   } as never);
@@ -138,9 +145,10 @@ test('Files: the first folder opens', async () => {
 
 test('Programs: the first program\'s sandbox reads', async () => {
   // nightly-sync (daemon id 4), the row the list shows first: it ended with an error.
-  const s = await drawn('programs', `/programs?sel=${encodeURIComponent('prog:4')}`, 'Inbound firewall now', "Could not read this program's sandbox");
+  const s = await drawn('programs', `/programs?sel=${encodeURIComponent('prog:4')}`, 'It has no sandbox', "Could not read this program's sandbox");
   expect(s).not.toContain("Could not read this program's sandbox");
-  expect(s).toContain('Inbound firewall now');
+  // It has none in the demo, and the read says so.
+  expect(s).toContain('It has no sandbox, so nothing is limited.');
 });
 
 /** The kit's error state (kit strings.en.json state.errorTitle): what a tab whose read failed draws. */
@@ -201,9 +209,9 @@ test('Computers: one realm lists its own computers', async () => {
 });
 
 test('AI: another listed chat opens', async () => {
-  const s = await drawn('ai', `/ai/c/s-today?computer=atlas.00a1&realm=${DEMO_CONTEXT.realmId}`, 'All 14 checkout tests pass', 'This chat is gone or not reachable');
+  const s = await drawn('ai', `/ai/c/s-today?computer=atlas.00a1&realm=${DEMO_CONTEXT.realmId}`, 'All 14 sign-up tests pass', 'This chat is gone or not reachable');
   for (const failed of ['This chat is gone or not reachable', "Can't reach the agent", 'Connection lost', DIDNT_LOAD]) expect(s).not.toContain(failed);
-  expect(s).toContain('All 14 checkout tests pass');
+  expect(s).toContain('All 14 sign-up tests pass');
 });
 
 test('Logs: the default view shows the last hour\'s visits', async () => {
@@ -222,7 +230,7 @@ test('Logs: a script\'s runs open', async () => {
 
 test('Scripts: the first script\'s Overview shows its calls', async () => {
   const s = await drawn('scripts', `/scripts?sel=${SCRIPT}&tab=overview`, 'Typical time', 'Nobody has called it');
-  for (const failed of ['Nobody has called it', 'No numbers on this computer', NO_SCRIPTS, DIDNT_LOAD]) expect(s).not.toContain(failed);
+  for (const failed of ['Nobody has called it', interpolate(scriptStrings['overview.noUsage'], { computer: 'atlas' }), NO_SCRIPTS, DIDNT_LOAD]) expect(s).not.toContain(failed);
   expect(s).toContain('Typical time');
 });
 

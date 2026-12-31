@@ -10,7 +10,7 @@
  Vault                 │
                        │ Couldn't read My endpoint's settings. [Try again]
 On atlas ▾             │
- Programs              │ [Cancel]  Check and save
+ Programs & apps       │ [Cancel]  Check and save
  Schedules             │
  Scripts               │
  Logs                  │

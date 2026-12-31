@@ -50,5 +50,5 @@
   "more_few": "و{{count}} إضافية",
   "more_many": "و{{count}} إضافيًا",
   "more_other": "و{{count}} إضافي",
-  "peak": "{{lane}} · {{pct}}%"
+  "peak": "{{lane}} · {{pct}}% مستخدم"
 }

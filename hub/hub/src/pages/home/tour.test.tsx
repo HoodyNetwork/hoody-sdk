@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { beingMade, offersTour, opensTour, parsePrefs, type Prefs } from './logic';
 import './testWaits';
 import { tourOpened } from './view';
+import now from './now/strings.en.json';
 import page from './page';
 import startStrings from './parts/start.strings.en.json';
 import strings from './strings.en.json';
@@ -50,13 +51,13 @@ describe('logic', () => {
 });
 
 // Each renderPage starts with empty storage, so a later load is simulated: the reads answer late (slow fixtures), the
-// stored flags are written before Home has its list, then the test waits until Home has drawn the list (Start something)
+// stored flags are written before Home has its list, then the test waits until Home has drawn the list of the computers
 // and its effects ran.
 const homePrefs = () => accountPref('hub_home_v1', parsePrefs);
 async function loadWith(flags: Partial<Prefs>) {
   const view = await renderPage(page, { state: 'newAccount', realm: 'all', latency: 'slow' });
   expect(homePrefs().set({ ...homePrefs().get(), ...flags })).toBe(true);
-  await screen.findByText(strings['actions.title'], undefined, { timeout: 10000 });
+  await screen.findByRole('list', { name: now.computers }, { timeout: 10000 });
   await act(async () => {
     await new Promise((r) => setTimeout(r, 50));
   });
@@ -72,14 +73,14 @@ describe('rendered', () => {
     // Back on Home in the same page load (Skip), even if the stored flag did not hold: Home stays.
     const again = await renderPage(page, { state: 'firstMaking', realm: 'all' });
     await screen.findAllByText(/atlas/, undefined, { timeout: 10000 });
-    expect(again.router.state.location.pathname).toBe('/home');
+    expect(again.router.state.location.pathname).toBe(page.path);
   });
 
   it('one computer being made in a realm, viewed in that realm: Home stays (a realm view never hands over)', async () => {
     tourOpened.now = false;
     const { router } = await renderPage(page, { state: 'firstMaking' });
     await screen.findAllByText(/atlas/, undefined, { timeout: 10000 });
-    expect(router.state.location.pathname).toBe('/home');
+    expect(router.state.location.pathname).toBe(page.path);
     expect(tourOpened.now).toBe(false);
   });
 
@@ -95,7 +96,7 @@ describe('rendered', () => {
   it('a computer that runs: Home stays', async () => {
     const { router } = await renderPage(page, { state: 'newAccount' });
     await screen.findAllByText(/atlas/, undefined, { timeout: 10000 });
-    expect(router.state.location.pathname).toBe('/home');
+    expect(router.state.location.pathname).toBe(page.path);
   });
 
   it('Start here is open: the Welcome waits and nothing is stored, "What is Hoody?" still opens it', async () => {
@@ -103,7 +104,9 @@ describe('rendered', () => {
     expect(screen.getByRole('heading', { name: startStrings.title })).toBeInTheDocument();
     expect(document.querySelector('[aria-labelledby="home-welcome-lead"]')).toBeNull();
     expect(homePrefs().get().toured).not.toBe(true);
-    await userEvent.click(screen.getAllByRole('button', { name: strings['intro.reopen'] })[0]!);
+    // On the first page of the Hub it stands in the menu of its head.
+    await userEvent.click(document.querySelector<HTMLElement>('[data-head-menu] button')!);
+    await userEvent.click(await screen.findByRole('menuitem', { name: strings['intro.reopen'] }));
     expect(await screen.findByText(strings['intro.lead'])).toBeInTheDocument();
   });
 
@@ -111,7 +114,9 @@ describe('rendered', () => {
     await loadWith({ onboarding: true, checklistHidden: true });
     const panel = document.querySelector('[aria-labelledby="home-welcome-lead"]') as HTMLElement;
     expect(within(panel).getByText(strings['intro.arrived'].replace('{{name}}', 'atlas'))).toBeInTheDocument();
-    expect(panel.querySelector('[data-intro-picture] [data-drawing]')).not.toBeNull();
+    // Home's own picture of a computer, cut out; no drawn scene.
+    await waitFor(() => expect(panel.querySelectorAll('[data-intro-picture] img')).toHaveLength(1), { timeout: 5000 });
+    expect(panel.querySelector('[data-intro-picture] [data-drawing]')).toBeNull();
     expect(panel.querySelector('[data-intro-stage]')).toBeNull();
   });
 
@@ -119,7 +124,7 @@ describe('rendered', () => {
     const first = await loadWith({ checklistHidden: true });
     const link = await screen.findByRole('link', { name: strings['intro.tour'] }, { timeout: 10000 });
     expect(link.getAttribute('href')).toMatch(/onboarding/);
-    expect(first.router.state.location.pathname).toBe('/home');
+    expect(first.router.state.location.pathname).toBe(page.path);
     // Marked: the tour is a button of its own weight, not a text link.
     expect(link.getAttribute('data-variant')).toBe('secondary');
     // Stored when shown: a later load reads it (next test).
@@ -146,7 +151,7 @@ describe('rendered', () => {
     await screen.findByRole('link', { name: strings['intro.tour'] }, { timeout: 10000 });
     const panel = document.querySelector('[aria-labelledby="home-welcome-lead"]') as HTMLElement;
     expect(within(panel).getByText(strings['intro.lead'])).toBeTruthy();
-    expect(within(panel).getAllByRole('link').map((a) => a.textContent?.trim())).toEqual([strings['intro.openShort'], strings['intro.tour']]);
+    expect(within(panel).getAllByRole('link').map((a) => a.textContent?.trim())).toEqual([expect.stringMatching(/^Open \S/), strings['intro.tour']]);
     expect(within(panel).getAllByRole('button', { name: strings['intro.hideLabel'] }).length).toBeGreaterThan(0);
     expect(within(panel).queryByText(strings['intro.title'])).toBeNull();
     expect(within(panel).queryByRole('heading')).toBeNull();

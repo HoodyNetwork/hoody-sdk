@@ -41,7 +41,7 @@ const scrollDown = () => {
 };
 
 describe('Fab quiet', () => {
-  it('a page with one accent already (header.primaryQuiet) floats its action as the secondary button', async () => {
+  it('a page with one accent already (header.primaryQuiet) floats its action as a quiet button', async () => {
     await mount(<Fab quiet action={{ label: 'New note', onPress: () => undefined }} />);
     expect(document.querySelector('[data-hub-fab] button')?.getAttribute('data-variant')).toBe('secondary');
   });
@@ -108,9 +108,12 @@ describe('Fab collapse: only when the glyph names the action', () => {
     await mount(<Fab action={{ label: 'New key', icon: 'plus', onPress: () => undefined }} />);
     // The shell reads which of the two is drawn: the wide one keeps a band of its own, the shrunk one floats over the list.
     expect(document.querySelector('[data-hub-fab]')?.getAttribute('data-hub-fab')).toBe('');
+    expect(document.documentElement).toHaveAttribute('data-shell-fab');
+    expect(document.documentElement).not.toHaveAttribute('data-shell-fab-small');
     scrollDown();
     expect(isSmall()).toBe(true);
     expect(document.querySelector('[data-hub-fab]')?.getAttribute('data-hub-fab')).toBe('small');
+    expect(document.documentElement).toHaveAttribute('data-shell-fab-small');
   });
 
   it('stays shrunk when the page is moved back to its new end by the room the shrunk button gives up, and grows on a real scroll up', async () => {

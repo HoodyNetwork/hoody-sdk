@@ -4,7 +4,7 @@
 //   - a failed read of the offered domains says so with Try again, on the Mail screen and in the New mailbox drawer,
 //     instead of a Create mailbox that leads to a drawer with nothing to pick and nothing to press;
 //   - the account's first mailbox ends on its new address (to copy) and a way to the Inbox, not on a closed drawer;
-//   - Forwarding's rule cards say where the mail goes ("To"), as Addresses' "Delivers to" does.
+//   - Forwarding's rule cards say where the mail goes: from the address it comes to, on to the other one.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { act, cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { answers, reply } from '@core';
@@ -25,7 +25,7 @@ describe('the offered domains are part of the first read', () => {
     // The other reads have answered; the page is drawn and waits for the domains before it says anything.
     await waitFor(() => expect(asked).toBeGreaterThan(0), WAIT);
     await waitFor(() => expect(r.queryClient.isFetching()).toBe(1), WAIT);
-    expect(await screen.findByRole('button', { name: strings['compose'] }, WAIT)).toHaveAccessibleDescription(strings['mailboxes.reading']);
+    expect(screen.queryByText(strings['notYet.title'])).toBeNull();
     expect(screen.queryByText(strings['empty.mail.title'])).toBeNull();
     expect(screen.queryByRole('button', { name: strings['empty.mail.action'] })).toBeNull();
     await act(async () => { open(); await gate; });
@@ -96,9 +96,9 @@ describe('Forwarding rule cards', () => {
   });
   afterEach(() => { globalThis.ResizeObserver = Real; });
 
-  it('a rule as a list item labels where it forwards to', async () => {
+  it('a rule reads as the way an email takes: the address it comes to, then the one it goes on to', async () => {
     await renderPage(page, { path: '/mail/forwarding' });
-    await waitFor(() => expect(screen.getAllByText('ada@example.com').length).toBeGreaterThan(0), WAIT);
-    await waitFor(() => expect(Array.from(document.querySelectorAll('[class*="listLabel"]')).map((n) => n.textContent ?? '')).toContain(strings['fwd.to']), WAIT);
+    const rules = await screen.findByRole('list', { name: strings['fwd.rulesTitle'] }, WAIT);
+    await waitFor(() => expect(within(rules).getAllByRole('listitem')[0]!.textContent).toMatch(/ada@hoody\.email.*ada@example\.com/), WAIT);
   });
 });

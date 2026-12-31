@@ -2,19 +2,19 @@
    page that moves: each tap writes a line, the line written last stands marked until the next, and whoever asks waits with its
    mark at the line that comes. */
 
-/* A wide page: the card and the sheet, equally high through all steps and at Start, so nothing moves but the words. */
+/* A wide page keeps both frames equally high through the three questions. */
 .pair {
   --answer-h: 68px;
 
   display: flex;
   flex: 0 1 568px;
-  gap: var(--sp-4);
+  /* As between the two areas of a running Feed (Desk.module.css). */
+  gap: 28px;
   min-block-size: 0;
   margin-block-start: var(--sp-4);
 }
 
-/* On a phone with room whoever asks says with the first question what a Feed is, in two lines. That room is kept through all three, so
-   the first tap moves no answer. */
+/* Keep the second and third questions at the same height when a title wraps. */
 .flow:not([data-low] *) {
   --say-h: 132px;
 }
@@ -40,9 +40,6 @@
   min-block-size: 0;
   padding: var(--sp-6) var(--sp-8) var(--sp-8);
   overflow-y: auto;
-  border: var(--bw) solid var(--hx-line);
-  border-radius: var(--r-2);
-  background: var(--hx-card);
 }
 
 .top {
@@ -60,6 +57,7 @@
   display: flex;
   align-items: center;
   gap: var(--sp-2);
+  min-block-size: 20px; /* as high as the tag beside it, which comes with the first answer */
   color: var(--hx-muted);
   font: var(--t-small);
 }
@@ -108,12 +106,12 @@
   gap: var(--sp-3);
 }
 
-.ahead > span:last-child,
+.ahead [data-literal],
 .next[data-faint] {
   opacity: 0.4;
 }
 
-.title .ahead svg {
+.title .hoody svg {
   inline-size: 40px;
   block-size: 40px;
 }
@@ -168,6 +166,70 @@
   border-block-start: var(--bw) solid var(--hx-line);
 }
 
+.column .caption {
+  flex-wrap: wrap;
+  padding-inline: var(--edge);
+  color: var(--hx-muted);
+  font: var(--t-body);
+}
+
+/* The words keep their own width: what can be pressed beside them goes under them before it squeezes them. */
+.column .caption > span:first-child {
+  flex-basis: auto;
+}
+
+.empty {
+  color: var(--hx-muted);
+  font: var(--t-body);
+}
+
+.under .controls {
+  flex-wrap: wrap;
+  row-gap: var(--sp-1);
+}
+
+.lacks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-3);
+}
+
+.lacks > :first-child,
+.controls > :first-child {
+  flex-basis: calc(3 * var(--sp-10));
+}
+
+.under .lacks,
+.column .lacks > :first-child {
+  flex-basis: 100%;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+  max-inline-size: 100%;
+}
+
+.actions > button {
+  flex: none;
+}
+
+.push {
+  display: none;
+}
+
+/* On a phone: the way back at the start of the top row, Close at its end. */
+.caption .actions:only-child {
+  flex: 1;
+}
+
+.caption .push {
+  display: block;
+  flex: 1;
+}
+
 /* The line below the questions: what these names are and what it costs. It ends the card. */
 .under {
   margin-block-start: auto;
@@ -183,10 +245,22 @@
   }
 }
 
-/* What the Feed starts with, one framed list on the card that asks for Start. */
+/* What the Feed starts with. */
+[data-feed-start] .pair {
+  flex-basis: auto;
+}
+
+[data-feed-start] .next {
+  margin-block-start: 0;
+}
+
+[data-feed-start] .pair .words {
+  padding-block: var(--sp-7);
+}
+
 .ready {
   display: flex;
-  flex: 1;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: var(--sp-1);
   min-block-size: 0;
@@ -194,27 +268,23 @@
   overflow-y: auto;
 }
 
-.bot {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-1);
-}
-
+/* All values start after the longest label. The space the frame and its padding took goes to longer model names. */
 .rows {
-  display: flex;
+  display: grid;
   flex: none;
-  flex-direction: column;
-  margin: var(--sp-4) 0 0;
-  border: var(--bw) solid var(--hx-line);
-  border-radius: var(--r-1);
+  grid-template-columns: fit-content(calc(var(--sp-10) + var(--sp-9))) minmax(0, 1fr);
+  column-gap: var(--sp-3);
+  margin: 0;
+  padding-block-start: var(--sp-3);
 }
 
 .row {
-  display: flex;
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   align-items: center;
-  gap: var(--sp-3);
-  min-block-size: 44px;
-  padding: var(--sp-1) var(--sp-3);
+  min-block-size: var(--hit-narrow);
+  padding-block: var(--sp-1);
   font: var(--t-body);
 }
 
@@ -223,13 +293,13 @@
 }
 
 .row dt {
-  flex: 0 0 88px;
   color: var(--hx-muted);
+  font: var(--t-small);
+  overflow-wrap: anywhere;
 }
 
 .row dd {
   display: flex;
-  flex: 1;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-1) var(--sp-2);
@@ -249,12 +319,13 @@
   padding: var(--sp-3) var(--sp-4) 0;
 }
 
-.flow {
+.column .flow {
   flex: 1 0 auto;
 }
 
 .flow .ready {
   flex: 1 0 auto;
+  padding-block: var(--sp-2) var(--sp-3);
   overflow: visible;
 }
 
@@ -335,7 +406,7 @@
   gap: var(--sp-2);
 }
 
-.above .ahead svg {
+.above .hoody svg {
   inline-size: 20px;
   block-size: 20px;
 }
@@ -344,10 +415,42 @@
   display: none;
 }
 
-/* Beside a Bot on a laptop: the draft in less space, so the answers and their last row stand whole below it. */
+/* Keep the second model clear of the fixed footer even when the Bot names wrap. */
+[data-feed-start] .above,
+[data-feed-start] .flow .stays {
+  padding-block: var(--sp-2);
+}
+
+[data-feed-start] .above .sheet {
+  padding-block: var(--sp-1) var(--sp-2);
+}
+
+[data-feed-start] .above .top {
+  padding-block-end: var(--sp-1);
+}
+
+[data-feed-start] .above .words {
+  padding-block-start: var(--sp-1);
+  gap: 0;
+}
+
+.flow .rows {
+  padding-block-start: var(--sp-1);
+}
+
+.flow .row {
+  min-block-size: var(--sp-7);
+}
+
+/* Beside a Bot, on a laptop or a phone: the draft and the row above it in less space, so the answers and their last row stand whole
+   below them. */
 @container feedpage (height < 620px) {
+  .column .caption {
+    padding-block: 0;
+  }
+
   .above {
-    padding-block: var(--sp-2);
+    padding-block: var(--sp-1);
   }
 
   .above .sheet {

@@ -1,0 +1,17 @@
+{
+  "from": "発行元",
+  "to": "請求先",
+  "to.receipt": "支払元",
+  "to.credit": "クレジット付与先",
+  "number": "番号",
+  "number.copy": "番号をコピー",
+  "payment.copy": "支払いをコピー",
+  "issued": "{{date}}発行",
+  "period": "{{from}}〜{{to}}",
+  "way": "{{name}}を開く",
+  "way.server": "サーバーを開く",
+  "way.reservation": "予約を開く",
+  "print": "印刷",
+  "open": "未払い · {{date}}発行",
+  "pay": "今支払う"
+}

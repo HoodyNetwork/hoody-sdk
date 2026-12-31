@@ -1,31 +1,22 @@
-// ChatModelDrawer: the model list of a chat that is not started yet (New chat, the AI panel's new conversation). One list, as a
-// Bot's: Hoody Free, the models of the person's own Claude and Google plans and of ChatGPT by their own names (one plain row each
-// until it is connected), and "More models", which puts the one picker (ModelPickPanel) in this drawer's body with Back.
+// ChatModelDrawer: what connects the model of a chat that is not started yet (New chat, the AI panel's new conversation, a task for an
+// agent). The models themselves stand in the one list (kit/pick ModelField); this window has no list of its own.
 //
 // Contract:
-//   - A press on a row is the choice (onPick). The host closes the drawer when that model can answer; while a plan's cannot, its
-//     sign-in stands right under the row (kit PlanSignIn). It starts nothing by itself and leads to no other page: what was typed
-//     and the choice stay with the host.
-//   - A row that a key or the ChatGPT sign-in connects first is not the choice yet: what connects it stands under it (kit
-//     RowSetup), and its first ready model is the choice once it is connected. Closed before that, nothing has changed. The model
-//     in use has it under its row too when its provider is not connected any more; there nothing starts without a press.
-//   - It reads nothing: the rows come from the host's own catalogue and its read of the plans.
+//   - It opens at what is missing: the sign-in of the picked model's plan, the provider that was pressed (`at`), or, with neither, all
+//     providers. It leads to no other page: what was typed and the choice stay with the host.
+//   - A model pressed before its provider was connected is the choice once it is (onPick); a provider pressed by its name only closes the
+//     window, and the person picks. Closed before that, nothing has changed.
+//   - `blocked`: the picked model can't run in this place for a reason no sign-in changes; it is said, with what leads on (`after`).
 import { plan, providers, type Target } from '@core';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
+import { RowNote } from '../data/Display';
 import { Stack } from '../layouts/Stack';
 import { Drawer } from '../overlays/Drawer';
-import { ModelPickPanel } from '../pickers/ModelPick';
-import { ModelRows, planPick } from '../pickers/ModelRows';
-import type { PlanNaming } from '../pickers/usePlanNaming';
-import { usePlanSeen } from '../pickers/usePlanSeen';
+import { ModelChooser } from '../pickers/ModelChooser';
+import type { ThinkingLevel } from '../pickers/modelPickLogic';
 import type { PlanStep } from '../pickers/usePlanStep';
-import { formRows, type FormRow, type RowConnect } from '../pickers/planRows';
 import { PlanSignIn, type PlanScreen } from '../pickers/PlanSignIn';
-import { RowSetup } from '../pickers/RowSetup';
 import type { ModelCatalogue } from '../pickers/useModelCatalogue';
-import { useStrings } from '../strings';
-import type { ThinkLevelLineProps } from './ThinkLevel';
-import strings from './ChatModelDrawer.strings.en.json';
 
 /** What stands between a picked plan's model and its answer, by the computer's own report. `ready`: nothing. `off`: signed in (or
  *  the sign-in could not be told) and not switched on for this realm, which the Hub sees to when the person sends. `signedOut`:
@@ -40,10 +31,9 @@ export function planStands(cc: plan.ClaudeCode | null): PlanStands {
   return cc.state === 'signed_in' || cc.state === 'sign_in_unknown' ? 'off' : 'signedOut';
 }
 
-/** The rows: a Bot's own list (formRows), with Claude, Gemini and ChatGPT whatever they still need. */
-export function chatRows(o: { catalogue: ModelCatalogue; value: string; word: string; picking?: boolean }): FormRow[] {
-  return formRows(o.catalogue.evidence, { chosen: o.value, word: o.word, free: providers.FREE_NAME, saved: o.picking !== true });
-}
+/** What was pressed: a provider ('claude' | 'openai' | 'google', or its id), and the model where one was, with its level. */
+/** `key`: the provider's key alone, where its plan can't be used. */
+export interface ConnectAt { provider?: string | undefined; spec?: string | undefined; level?: ThinkingLevel | undefined; key?: boolean | undefined }
 
 export interface ChatModelDrawerProps {
   /** Remembered width key (Drawer.resizeKey: unique in the Hub). */
@@ -53,7 +43,7 @@ export interface ChatModelDrawerProps {
   onOpenChange: (open: boolean) => void;
   title: string;
   subtitle?: string;
-  /** Accessible name of the list. */
+  /** Accessible name of the providers. */
   label: string;
   /** Where the chat runs: the computer, its address, and the chat's one realm. */
   computer: { id: string; name: string; project: string; server: string | undefined };
@@ -62,136 +52,65 @@ export interface ChatModelDrawerProps {
   catalogue: ModelCatalogue;
   claude: plan.ClaudeCode | null;
   agy: plan.Antigravity | null;
-  /** The model in use: an ordinary spec, or a plan's (`claude-code/<id>`, `antigravity`). */
+  /** The model in use or just picked: an ordinary spec, or a plan's (`claude-code/<id>`, `antigravity/<id>`). */
   value: string;
-  /** `value` is a plan alone that was pressed here ("Claude"): once it is signed in the person picks one of its models. */
-  picking?: boolean;
-  /** With `picking`: whether its models are named (usePlanNaming). */
-  status?: PlanNaming | null;
-  /** With `picking`: the model chosen before, by its name, where this computer does not list it. */
-  missingName?: string | null;
+  at?: ConnectAt | null;
+  /** The pressed provider's plan could not be read, where the host knows more of that than the providers' own programs say (its read failed). */
+  unread?: boolean | undefined;
+  blocked?: string | undefined;
   stands: PlanStands;
   /** The sign-in of that model's plan is on, or stopped with a reason. */
   signing: boolean;
   /** What it waits for from the code sent until the models stand there (usePlanStep). */
   step?: PlanStep | null;
-  onPick: (spec: string) => void;
+  onPick: (spec: string, level: ThinkingLevel) => void;
   /** The plan answers now: the host reads the computer again. */
   onReady: () => void;
   /** Draws the sign-in's terminal (its details). */
   screen?: PlanScreen;
-  /** How hard the model in use thinks: a line in its row once it can answer. */
-  think?: ThinkLevelLineProps | null | undefined;
-  /** Under the list: a read that failed, with its retry. */
+  /** Under it: a read that failed, with its retry. */
   note?: ReactNode;
+  /** What the picked model needs that is done outside the window (a restart). */
+  after?: (value: string) => ReactNode;
 }
 
 export function ChatModelDrawer(p: ChatModelDrawerProps) {
-  const t = useStrings(strings);
-  const [more, setMore] = useState(false);
-  /** The row pressed here that is being connected; `locked`: its key is being saved, so the row stays. */
-  const [link, setLink] = useState<{ spec: string; connect: RowConnect } | null>(null);
-  const [locked, setLocked] = useState(false);
-  // Opened again, or for another computer, the drawer starts on its list.
-  /** Connected just now, while the models are read: the row needs nothing any more, and what says so stays until it is ready. */
-  const [settling, setSettling] = useState<{ spec: string; connect: RowConnect } | null>(null);
-  useEffect(() => { if (!p.isOpen) setMore(false); setLink(null); setSettling(null); setLocked(false); }, [p.isOpen, p.computer.id]);
   const rules = useMemo(() => providers.rulesFor('default', { plans: true }), []);
-  const { computer, catalogue: mc, stands } = p;
+  const { computer, catalogue: mc, stands, at } = p;
+  const { id, name, project, server } = computer;
+  const row = useMemo(() => ({ id, name, row: { id, project_id: project, ...(server ? { server_name: server } : {}) } }), [id, name, project, server]);
   const member = plan.planModelOf(p.value)?.member ?? null;
-  const value = link?.spec ?? p.value;
-  // A plan that was signed in to here a moment ago never reads "Sign in" beside another model either (usePlanSeen).
-  const seen = usePlanSeen(mc.evidence, p.isOpen ? p.target : null, p.realm);
-  const rows = chatRows({ catalogue: { ...mc, evidence: seen.ev }, value, word: t('any'), picking: p.picking === true || link !== null });
-  const press = (spec: string) => {
-    const connect = rows.find((r) => r.spec === spec)?.connect;
-    setSettling(null);
-    setLink(connect && p.target ? { spec, connect } : null);
-    if (!connect) p.onPick(spec);
-  };
-  const named = member === null ? '' : plan.planModelName(plan.planSpec(member, ''));
-  const step = link === null && member !== null ? p.step ?? null : null;
-  const pick = link !== null || p.picking !== true || member === null || step !== null ? undefined
-    : p.missingName && p.status === 'named' ? { name: named, say: 'gone' as const, missing: p.missingName }
-      : planPick(named, p.status ?? null);
-  const loading = !mc.evidence || mc.evidence.catalogue.state === 'loading';
   const cc = member === 'antigravity' ? p.agy : p.claude;
-  const needs = member !== null && (p.signing || step !== null || stands === 'off' || stands === 'signedOut' || stands === 'tooOld');
-  // The model in use whose provider is not connected here any more: a chosen row takes no press, so its sign-in stands there with
-  // its own button.
-  const held = link === null ? rows.find((r) => r.spec === p.value)?.connect : undefined;
-  const setup = link ?? settling ?? (held ? { spec: p.value, connect: held } : null);
-  const under = setup !== null && p.target ? (
-    <RowSetup
-      key={`${computer.id}|${setup.connect.provider}`}
-      connect={setup.connect}
-      spec={setup.spec}
-      catalogue={mc}
-      target={p.target}
-      computer={computer.name}
-      started={link !== null}
-      onConnected={() => setSettling(setup)}
-      onReady={(spec) => {
-        setLink(null);
-        setSettling(null);
-        // Another model than the one to connect is no pick: the person chooses from the models that work.
-        if (setup.connect.any || spec === setup.spec) p.onPick(spec);
-      }}
-      onLock={setLocked}
-    />
-  ) : needs ? (
-    <PlanSignIn
-      member={member}
-      target={p.target}
-      realm={p.realm}
-      computer={computer.name}
-      screen={p.screen}
-      tooOld={stands === 'tooOld'}
-      step={step}
-      onReady={p.onReady}
-      {...(cc?.state === 'signed_in' ? { signedIn: 'off' as const } : {})}
-    />
-  ) : undefined;
+  const signs = !at && member !== null && (p.signing || (p.step ?? null) !== null || stands === 'off' || stands === 'signedOut' || stands === 'tooOld');
+  // The model in use whose provider isn't connected any more: its own provider, not all of them.
+  const lost = !at && member === null && p.value !== '' && mc.evidence !== null && providers.readinessOf(mc.evidence, p.value) === 'needs_key';
+  const cat = mc.evidence?.catalogue.state === 'ok' ? mc.evidence.catalogue.value.cat : null;
+  const from = at ?? (lost ? { provider: cat?.byPrefix[providers.prefixOf(p.value)]?.id ?? providers.prefixOf(p.value), spec: p.value } : {});
+  // The pressed plan could not be read: its window stays, starts nothing by itself, and the host's note offers to look again.
+  const pressed = at?.provider === 'claude' ? p.claude : at?.provider === 'google' ? p.agy : null;
+  const unread = p.unread ?? (pressed !== null && plan.planAnswers(pressed) === null);
   return (
-    <Drawer
-      resizeKey={p.resizeKey}
-      overlayId={p.overlayId}
-      isOpen={p.isOpen}
-      onOpenChange={p.onOpenChange}
-      title={more ? t('all') : p.title}
-      subtitle={more ? undefined : p.subtitle}
-      size="md"
-      {...(more ? { onBack: () => setMore(false), backLabel: t('back') } : {})}
-    >
-      {p.isOpen && (more ? (
-        <ModelPickPanel
-          id={`${p.resizeKey}-pick`}
-          label={p.label}
-          catalogue={mc}
-          computer={{ id: computer.id, name: computer.name, row: { id: computer.id, project_id: computer.project, ...(computer.server ? { server_name: computer.server } : {}) } }}
-          value={{ spec: p.value, thinking: '' }}
-          draft={{ spec: p.value, thinking: '' }}
-          onDraft={() => undefined}
-          mode="live"
-          onCommit={(_d, c) => {
-            if (c?.kind === 'model') p.onPick(c.spec);
-            // Where the host keeps the drawer open, the list has what comes next.
-            setMore(false);
-            return { kind: 'done' };
-          }}
-          rules={rules}
-          purpose="default"
-          defaultSpec={providers.FREE}
-          offer={{ endpoint: true }}
-          planSignIn={{ realm: p.realm, screen: p.screen }}
-          onBackKey={() => setMore(false)}
-        />
-      ) : (
+    <Drawer sign="ai" resizeKey={p.resizeKey} overlayId={p.overlayId} isOpen={p.isOpen} onOpenChange={p.onOpenChange} title={p.title} subtitle={p.subtitle} size="md">
+      {p.isOpen && (
         <Stack gap={3}>
-          <ModelRows label={p.label} rows={rows} loading={loading} value={value} onPick={press} status={pick} step={step?.member} under={under} think={setup === null && !needs && pick === undefined ? p.think : null} setupOf={p.target ? setup?.connect.provider : undefined} onMore={() => { setLink(null); setSettling(null); setMore(true); }} onLook={mc.retry} looking={mc.reading} pressFor={`${computer.project}|${computer.id}|${p.realm}`} isDisabled={locked} />
-          {p.note}
+          {at?.key ? p.note : null}
+          {p.blocked && !at ? <RowNote>{p.blocked}</RowNote> : signs ? (
+            <PlanSignIn
+              member={member} target={p.target} realm={p.realm} computer={name} screen={p.screen} tooOld={stands === 'tooOld'} step={p.step ?? null} onReady={p.onReady}
+              {...(cc?.state === 'signed_in' ? { signedIn: 'off' as const } : {})}
+            />
+          ) : (
+            <ModelChooser
+              key={`${id}|${from.provider ?? ''}|${from.spec ?? ''}`} label={p.label} catalogue={mc} computer={row} value={p.value} rules={rules} purpose="default" offer={{ endpoint: true }}
+              {...(p.at?.key ? {} : { planSignIn: { realm: p.realm, screen: p.screen } })}
+              connect={{ ...from, ...(unread ? { ask: true, unread: true } : {}), onReady: p.onReady, onEnd: () => { p.onReady(); p.onOpenChange(false); } }}
+              onChoose={(c) => { if (c.kind === 'model') p.onPick(c.spec, (at?.spec === c.spec ? at.level : undefined) ?? ''); }}
+            />
+          )}
+          {p.after?.(p.value)}
+          {at?.key ? null : p.note}
         </Stack>
-      ))}
+      )}
     </Drawer>
   );
 }

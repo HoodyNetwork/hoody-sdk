@@ -11,6 +11,8 @@ import start from './parts/start.strings.en.json';
 import strings from './strings.en.json';
 import './testWaits';
 
+vi.mock('./door', () => ({ withoutServer: () => false })); // the setup itself, behind the closed door (door.ts)
+
 const mock = vi.hoisted(() => ({ on: true, kind: 'empty' as string, zeroRealms: false, paid: false }));
 vi.mock('@core', async (orig) => {
   const core = await orig<Record<string, unknown>>();
@@ -28,19 +30,22 @@ vi.mock('@core', async (orig) => {
 });
 
 describe('home: setup empty', () => {
-  it('an all-realms account whose setup read says empty sees the empty view, never "being set up"', async () => {
+  it('an all-realms account whose setup read says empty is led to its free server by Start here: never "being set up", no computer to make without a server', async () => {
     mock.on = true;
     mock.kind = 'empty';
     await renderPage(page, { state: 'capacity', realm: 'all' });
-    expect(await screen.findByText(strings['empty.titleAll'])).toBeInTheDocument();
+    const steps = within(await screen.findByRole('list', { name: start.title })).getAllByRole('listitem');
+    expect(steps.map((li) => li.getAttribute('data-state'))).toEqual(['now', 'later', 'later']);
     expect(screen.queryByText(strings['setup.provisioning.title'])).toBeNull();
+    expect(screen.queryByText(strings['empty.titleAll'])).toBeNull();
+    expect(screen.queryByRole('link', { name: strings['action.getComputer'] })).toBeNull();
   });
   it('a proven empty account routed to the empty view keeps its proven absence, with its free server to claim (Start here, step 1)', async () => {
     mock.on = true;
     mock.kind = 'empty';
     mock.zeroRealms = true;
     const r = await renderPage(page, { state: 'capacity', realm: 'all' });
-    await screen.findByText(strings['empty.titleAll']);
+    await screen.findByRole('list', { name: start.title });
     const h = renderHook(() => useOverview(), { wrapper: ({ children }: { children: ReactNode }) => createElement(QueryClientProvider, { client: r.queryClient }, children) });
     await waitFor(() => expect(h.result.current.data).toBeDefined());
     expect(h.result.current.data!.accountEmpty).toBe(false); // routed to the empty view, not the setup panel
@@ -57,15 +62,16 @@ describe('home: setup empty', () => {
     expect(steps.map((li) => li.getAttribute('data-state'))).toEqual(['done', 'now', 'later']);
     expect(steps[1]).toHaveTextContent(start['computer.none']);
     expect(within(steps[1]!).getByRole('link', { name: strings['action.getComputer'] })).toBeInTheDocument();
-    // The empty view under the card says that there is no computer and does not offer the same button again.
-    expect(screen.getByText(strings['empty.titleAll'])).toBeInTheDocument();
+    // The card says it once: no empty view under it that says the same and offers the same button.
+    expect(screen.queryByText(strings['empty.titleAll'])).toBeNull();
     expect(screen.getAllByRole('link', { name: strings['action.getComputer'] })).toHaveLength(1);
     mock.paid = false;
   });
-  it('no mock: an account whose free server is claimed but has no computer sees the empty view, never "being set up"', async () => {
+  it('no mock: an account whose free server is claimed but has no computer is led to its first one by Start here, never "being set up"', async () => {
     mock.on = false;
     await renderPage(page, { state: 'provisioning', realm: 'all' });
-    expect(await screen.findByText(strings['empty.titleAll'])).toBeInTheDocument();
+    const steps = within(await screen.findByRole('list', { name: start.title })).getAllByRole('listitem');
+    expect(within(steps[1]!).getByRole('link', { name: strings['action.getComputer'] })).toBeInTheDocument();
     expect(screen.queryByText(strings['setup.provisioning.title'])).toBeNull();
   });
   it('control: without the mock the same state shows its setup panel', async () => {

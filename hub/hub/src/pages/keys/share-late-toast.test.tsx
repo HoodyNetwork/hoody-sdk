@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { showToast } from "@kit";
 import { renderPage, screen, userEvent, waitFor, within } from "@app/testing";
 import { resetChanges } from "@core/changes";
+import { bump } from "@core/ctx";
+import { toastActionOf } from "@kit/states/Toast.store";
 import { resetAttempts } from "@core/attempts";
 import { ATTEMPT_PREFIX, readChanges, writeChanges } from "@core/change-store";
 import { resetLedgers } from "./share-logic";
@@ -65,5 +67,22 @@ describe("keys: a share that may have been made after its window closed", () => 
     expect(late[0]).toMatchObject({ tone: "unknown", action: { label: strings["share.checkShared"] } });
     late[0]!.action!.onAction();
     expect(went).toEqual([links.shared]);
+    // It belongs to the realm of the press: after a switch the words stay and the way there is gone.
+    expect(toastActionOf(late[0]!)).toBeDefined();
+    bump("switch");
+    expect(toastActionOf(late[0]!)).toBeUndefined();
+  });
+
+  it("has no way there when the realm was switched before the answer was lost", async () => {
+    const view = await renderPage(page, { state: "slowSharePending", path: "/keys/shared" });
+    await userEvent.click((await screen.findAllByRole("button", { name: strings["action.share"] }))[0] as HTMLElement);
+    await userEvent.click(await toReview(await screen.findByRole("dialog")));
+    await sleep(50);
+    view.unmount();
+    bump("switch");
+    await sleep(900);
+    const late = vi.mocked(showToast).mock.calls.map((c) => c[0]).filter((c) => c.title === strings["share.latePending"]);
+    expect(late).toHaveLength(1);
+    expect(toastActionOf(late[0]!)).toBeUndefined();
   });
 });

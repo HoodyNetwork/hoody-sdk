@@ -1,0 +1,34 @@
+.card { container: groups / inline-size; }
+/* The card's line lies outside it, so the title's shade (kit/pro/pro.css) reaches its edges. */
+.top { --title-inset: 0; display: flex; flex-direction: column; gap: var(--sp-half); padding: var(--sp-3) var(--sp-4); }
+.body { display: flex; flex: 1; flex-direction: column; gap: var(--sp-3); padding: var(--pro-title-room, 0) var(--sp-4) var(--sp-4); }
+
+.rows { --run-h: 36px; margin: 0; padding: 0 var(--sp-2) 0 var(--sp-3); }
+.rows > li { padding-block: var(--sp-px); }
+.rows > li + li { border-block-start: var(--bw) solid var(--hx-line); }
+
+/* Fingers get room between two buttons. */
+@media (pointer: coarse) {
+  .rows > li { padding-block: var(--sp-1); }
+}
+
+.why { margin: 0; color: var(--hx-muted-text); }
+.why strong { color: var(--hx-ink); font-weight: var(--fw-medium); }
+.foot { display: flex; flex-wrap: wrap; gap: var(--sp-1); align-items: center; padding: var(--sp-2); border-block-start: var(--bw) solid var(--hx-line); }
+.card:not([data-light='on']) .foot { padding-inline-start: var(--sp-4); }
+
+/* A wide card has what waits at the left and what runs at the right, both as high as the higher one. */
+@container groups (width >= 520px) {
+  .body { flex-flow: row wrap; align-content: flex-start; }
+  .body > * { flex: 1 1 100%; min-inline-size: 0; }
+  .body > section { flex: 1 1 200px; }
+}
+
+/* Two blocks in little room: beside Answer the name has it all, its sign says what kind it is. */
+@container groups (520px <= width < 640px) {
+  .rows [data-beside] { display: none; }
+}
+
+@container groups (width < 340px) {
+  .foot svg { display: none; }
+}

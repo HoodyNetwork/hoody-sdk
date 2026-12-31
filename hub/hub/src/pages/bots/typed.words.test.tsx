@@ -5,6 +5,7 @@
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { beforeAll, describe, expect, it } from 'vitest';
 import convStrings from '@kit/agent/Conversation.strings.en.json';
+import { openMoreChoices } from './gate.testkit';
 import page from './page';
 import strings from './strings.en.json';
 
@@ -57,9 +58,10 @@ const places: { name: string; extra: string; box: () => Promise<HTMLElement> }[]
 // itself (the same element all along, never drawn anew) is what is checked.
 describe('a task\'s approval card', () => {
   it.each(failures)('is never drawn anew when a background read fails (%s) and answers again', async (_name, failure) => {
-    const { queryClient } = await renderPage(page, { state: 'tasksLive', path: `/bots?sel=${encodeURIComponent(CHIEF)}&tab=work&wsel=s-wait` });
+    const { queryClient } = await renderPage(page, { state: 'tasksLive', path: `/bots?sel=${encodeURIComponent(CHIEF)}&tab=work&wview=list&wsel=s-wait` });
     const view = await screen.findByRole('dialog', { name: 'Deploy the staging site' }, { timeout: 15000 });
-    const add = await within(view).findByRole('button', { name: convStrings['agent.addReason'] }, { timeout: 15000 });
+    await openMoreChoices(view);
+    const add = await within(view).findByRole('button', { name: convStrings['agent.addReason'] });
     const answer = failReads(queryClient, failure());
     await waitFor(() => expect(saysStale()).toBe(true));
     expect(add.isConnected, 'the same card while the reads fail').toBe(true);

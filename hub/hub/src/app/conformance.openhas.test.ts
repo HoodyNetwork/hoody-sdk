@@ -5,8 +5,7 @@
 // everything under them again. One such rule in the Bots page's chat cost each hover in the command search 1886 elements in
 // place of about 60.
 // Named is an element with a class, an attribute or a tag that holds little (`tr`, `label`, `span`); html, body and the tags of
-// the boxes around everything (div, section, main, article) are not. The styled element itself may be asked freely (`:has(> .action) { … }`,
-// `:root:has(.x) { … }`): then only that one element is looked at again.
+// the boxes around everything (div, section, main, article) are not.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import postcss from 'postcss';
@@ -48,6 +47,11 @@ function asks(c: Compound): boolean {
   return c.some((n) => n.type === 'pseudo' && (n.value === ':has' || ((WRAPS.has(n.value) || n.value === ':not') && n.nodes.some((s) => asks(compounds(s).at(-1) ?? [])))));
 }
 
+function documentRoot(c: Compound): boolean {
+  return c.some((n) => (n.type === 'tag' && /^(html|body)$/i.test(n.value))
+    || (n.type === 'pseudo' && (n.value === ':root' || (WRAPS.has(n.value) && n.nodes.some((s) => documentRoot(compounds(s).at(-1) ?? []))))));
+}
+
 /** The elements of a selector that are asked :has() without a name, in front of another element. */
 function openIn(sel: parser.Selector, styled = true): string[] {
   const all = compounds(sel);
@@ -71,6 +75,20 @@ export function openHas(css: string): string[] {
 }
 
 describe('no :has() on an element without a name, in front of another element', () => {
+  // A descendant change under a document-wide :has() can force style recalculation for every message on each keystroke.
+  it('keeps :has() off html, body and :root, including the styled element itself', () => {
+    const bad: string[] = [];
+    for (const file of CSS) {
+      for (const { sel } of cssRules(readFileSync(join(SRC, file), 'utf8'))) {
+        if (!sel.includes(':has(')) continue;
+        parser((root) => root.walk((node) => {
+          if (node.type === 'selector' && compounds(node).some((c) => documentRoot(c) && asks(c))) bad.push(`${file}: ${sel}`);
+        })).processSync(sel);
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+
   it('no stylesheet of the Hub has one', () => {
     expect(CSS.length).toBeGreaterThan(100);
     // The rules are read by the shared scan; the count of :has() rules shows that it read them.

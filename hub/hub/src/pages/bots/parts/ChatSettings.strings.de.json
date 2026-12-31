@@ -1,0 +1,11 @@
+{
+  "settings_one": "{{count}} Einstellung",
+  "settings_other": "{{count}} Einstellungen",
+  "changed_one": "{{count}} geändert",
+  "changed_other": "{{count}} geändert",
+  "entries_one": "{{count}} Eintrag",
+  "entries_other": "{{count}} Einträge",
+  "look": "Sieh dir das an",
+  "push.tasks": "Zu Aufgaben",
+  "push.wrong": "Wenn etwas schiefgeht"
+}

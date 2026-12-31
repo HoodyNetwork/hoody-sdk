@@ -5,6 +5,8 @@
   "aa.on": "{{computer}} adlı bilgisayarda ajanla yeni bir konuşma başlatır. Yanıt Ajan panelinde görünür.",
   "aa.onShown": "Şu anda gösterilen bilgisayarda ajanla yeni bir konuşma başlatır. Yanıt Ajan panelinde görünür.",
   "aa.reads": "Ajanın okudukları",
+  "aa.readsAll_one": "{{count}} metni kelimesi kelimesine gör",
+  "aa.readsAll_other": "{{count}} metni kelimesi kelimesine gör",
   "aa.request": "İsteğiniz",
   "aa.requestExact": "İstekle birlikte gönderilen talimatların tam metni",
   "aa.copyText": "Metni kopyala",

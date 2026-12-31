@@ -1,0 +1,8 @@
+{
+  "settings_other": "設定{{count}}件",
+  "changed_other": "変更{{count}}件",
+  "entries_other": "{{count}}件",
+  "look": "確認事項",
+  "push.tasks": "タスクについて",
+  "push.wrong": "問題が起きたとき"
+}

@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EXTEND_LOCK, extendHolds } from './extend.data';
 import { EXT_N12, extendSent, landLastExtend, resetExtendFixture } from './fixtures';
 import page from './page';
+import lost from '@kit/states/lostAnswer.strings.en.json';
 import ext from './parts/ExtendDialog.strings.en.json';
 import extJa from './parts/ExtendDialog.strings.ja.json';
 
@@ -80,7 +81,8 @@ describe('Extend rental: a lost answer and a held send', { timeout: 90_000 }, ()
     await waitFor(() => expect(extendHolds(EXT_N12)).toHaveLength(1), T);
     // The lost send lands after the read that followed it.
     landLastExtend();
-    await userEvent.click(within(d).getByRole('button', { name: /Stop tracking/ }));
+    await userEvent.click(within(d).getByRole('button', { name: lost.more }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: /Stop tracking/ }));
     const warn = await screen.findByRole('alertdialog', undefined, T);
     await userEvent.click(within(warn).getByRole('button', { name: /Stop tracking it/ }));
     await waitFor(() => expect(extendedToasts()).toHaveLength(1), T);

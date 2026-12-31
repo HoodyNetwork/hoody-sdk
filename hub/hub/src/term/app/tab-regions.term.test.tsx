@@ -58,11 +58,12 @@ const f6 = async (shift = false) => { t!.mockInput.pressKey('F6', shift ? { shif
 
 /** The top bar's first stop (the realm switcher): every stop before it, from the sidebar's first row, is a sidebar row. */
 const TOP_BAR = /^◆ /;
+const FIRST_ROW = 'AI & Bots';
 /** Puts the focus on the sidebar's first row, whatever the page focused on arrival (F6 goes round the regions). */
 async function toSidebar(): Promise<void> {
   let w = await f6();
-  for (let i = 0; i < 3 && w.name !== 'Home'; i++) w = await f6();
-  expect(w.name).toBe('Home');
+  for (let i = 0; i < 3 && w.name !== FIRST_ROW; i++) w = await f6();
+  expect(w.name).toBe(FIRST_ROW);
 }
 /** Tabs until `stop` says so (at most `max` Tabs); the stops passed, the last one included. */
 async function tabUntil(stop: (w: { region: string; name: string }) => boolean, max: number): Promise<{ region: string; name: string }[]> {
@@ -87,7 +88,7 @@ test('Notes: Tab walks the whole sidebar, then the top bar, then the page; New n
   // Shift+Tab: the same stops backwards, back to the sidebar's first row.
   const back: string[] = [];
   for (let i = 0; i < names.length; i++) back.push((await tab(true)).name);
-  expect(back).toEqual([...names.slice(0, -1).reverse(), 'Home']);
+  expect(back).toEqual([...names.slice(0, -1).reverse(), FIRST_ROW]);
 });
 
 test('Notes: F6 jumps sidebar → top bar → page (the skip link); Shift+F6 goes back', async () => {
@@ -96,11 +97,11 @@ test('Notes: F6 jumps sidebar → top bar → page (the skip link); Shift+F6 goe
   expect((await f6()).name).toMatch(/^◆ /);
   const first = await f6();
   expect(TOP_BAR.test(first.name)).toBe(false);
-  expect(first.name).not.toBe('Home');
+  expect(first.name).not.toBe(FIRST_ROW);
   const seq = [first, ...(first.name === 'New note' ? [] : await tabUntil((w) => w.name === 'New note', 3))];
   expect(seq[seq.length - 1]!.name).toBe('New note');
   expect((await f6(true)).name).toMatch(/^◆ /);
-  expect((await f6(true)).name).toBe('Home');
+  expect((await f6(true)).name).toBe(FIRST_ROW);
 });
 
 test('AI: the chat list is reached from the page boundary (14 Tabs never got there)', async () => {
@@ -108,9 +109,11 @@ test('AI: the chat list is reached from the page boundary (14 Tabs never got the
   await toSidebar();
   expect((await f6()).name).toMatch(/^◆ /);
   const first = await f6();
-  expect(first.name).toBe('New chat');
-  // New chat, the five tabs, Search, Filters, the computer choice, Refresh, then the list's first row.
+  expect(first.name).toBe('atlas');
+  // The computer choice, the five tabs, the line that starts a new chat (it stands in the place of the button New chat), Search, Filters,
+  // Refresh, View options, then the list's first row.
   const seq = await tabUntil((w) => /(^|>)table$/.test(w.region) && w.name.startsWith('▌'), 12);
+  expect(seq.slice(0, 6).map((w) => w.name)).toEqual(['Chats', 'Agent roles', 'Automations', 'Knowledge', 'Settings', 'Ask anything, or describe a task… →']);
   const last = seq[seq.length - 1]!;
   expect(last.region).toMatch(/table$/);
   expect(last.name.startsWith('▌')).toBe(true);
@@ -129,7 +132,7 @@ test('a short terminal: Tab reaches every sidebar row, the ones below the fold i
       const column = t!.captureCharFrame().split('\n').slice(1).map((l) => l.split('│')[0]).join('\n');
       expect(all.map(label).filter((n) => !column.includes(n)).length).toBeGreaterThan(0);
     }
-    const names = ['Home'];
+    const names = [FIRST_ROW];
     for (let i = 0; i < 60; i++) {
       const w = await tab();
       if (TOP_BAR.test(w.name)) break;

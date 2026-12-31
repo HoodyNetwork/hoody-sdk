@@ -1,16 +1,16 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Schedules                                                          [Use with your agent]  [⋯]
- Computers             │
- Files                 │
- Bots                  │  · No schedules on atlas yet
- Email               3 │    Run a command or a web request on a timer, like a nightly backup.
- Domains               │
- Board                 │     + New schedule   How schedules work
+ Computers             │  Commands, web requests, scripts and agent tasks that run by themselves
+ Files                 │  at set times.
+ Bots                  │
+ Email               3 │
+ Domains               │  · No schedules on atlas yet
+ Board                 │    Run a command or a web request on a timer, like a nightly backup.
  Demo                  │
- Vault                 │
+ Vault                 │     + New schedule   How schedules work
                        │
 On atlas ▾             │
- Programs              │
+ Programs & apps       │
 ▌Schedules             │
  Scripts               │
  Logs                  │

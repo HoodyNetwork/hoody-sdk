@@ -2,16 +2,16 @@
 // problem needs its fix, then Default model, Accounts, Your own plans (Claude, Google, ChatGPT), the allowance,
 // Spending and Advanced on one scroll. Connecting an account is one drawer; every change is
 // read back before it is called saved.
-import { useFreePlanStatus, computerSel, handoff, providers, useCurrentComputer, type HandoffResult } from '@core';
-import { useShellData, Button, ComputerRequired, ErrorState, SettingsPage, Skeleton, scrollSettingsSection, useGo, useLiveRoute, usePageLink, usePathname, useSearch, useSearchParam, useStrings } from '@kit';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { links as computersLinks } from '../computers/links';
+import { useNewVersion, useFreePlanStatus, handoff, providers, useCurrentComputer, type HandoffResult } from '@core';
+import { usePageShown, NewVersionLine, useShellData, Button, ComputerLink, ComputerRequired, Disclosure, ErrorState, Faq, SettingsPage, Skeleton, scrollSettingsSection, useGo, useLiveRoute, usePathname, useSearch, useSearchParam, useStringParts, useStrings } from '@kit';
+import { Area, LookPage, PageLead } from '@kit/look';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { links } from './links';
 import { useAiApi, waitScale } from './data';
 import { pageFaq } from './faq';
 import { browserEnv } from './env';
 import strings from './strings.en.json';
-import { AllowanceSection } from './Allowance';
+import { AllowanceSection, LiveStatusSetting } from './Allowance';
 import { AdvancedSection } from './parts/Advanced';
 import { AccountsSection } from './parts/Accounts';
 import { ChatGptSection } from './parts/ChatGpt';
@@ -24,13 +24,22 @@ import { useReloadOnReturn } from './parts/useReloadOnReturn';
 import { useTrip } from './parts/useTrip';
 import { sectionEl } from './parts/sectionEl';
 import { SpendingSection } from './parts/Spending';
+import { useSettingsTabs } from './settings/SettingsTabs';
 import { Summary } from './parts/Summary';
 import { presentOnly, type Account } from './logic';
+import calmStrings from './calm.strings.en.json';
+import { isOwnAccount, type OwnAccount } from './models/OwnAccounts';
+import k from './crew/crew.module.css';
+
+/** Stands for the computer's name while the sentence is made; its link with the sign takes the place. */
+const NAME = '\u0001';
+
+/** One section of the page: what `?section=<id>` and goto() scroll to (parts/sectionEl.ts reads `data-section`). */
+const Sec = ({ id, children }: { id: string; children: ReactNode }) => <div className={k.section} data-section={id}>{children}</div>;
 
 export default function AiPage() {
   const t = useStrings(strings);
   const { items } = pageFaq(t);
-  const computersLink = usePageLink('computers');
   const api = useAiApi();
   const m = useAiModel();
   const shell = useShellData();
@@ -46,6 +55,13 @@ export default function AiPage() {
   const [connect, setConnect] = useState<ConnectTarget | null>(null);
   const [edit, setEdit] = useState<Account | null>(null);
   const [disc, setDisc] = useState<Account | null>(null);
+  const tp = useStringParts(strings);
+  const tc = useStrings(calmStrings);
+  const tabs = useSettingsTabs();
+  // The person's own account whose settings are open, and the section to bring into view once it is drawn.
+  const [own, setOwn] = useState<OwnAccount | null>(null);
+  const [jump, setJump] = useState<{ id: string; smooth: boolean } | null>(null);
+  useEffect(() => { if (jump) scrollSettingsSection(sectionEl(jump.id), jump.smooth); }, [jump]);
 
   // The context a flow began in: a flow ends quietly once the computer or realm changes or the page leaves.
   const ctxKey = `${m.computer?.id ?? ''}|${m.realm ?? ''}`;
@@ -114,13 +130,22 @@ export default function AiPage() {
   // effect opens the same step; both params go through dropParams, so a later drop in the same commit keeps that.
   useEffect(() => {
     if (!connectParam || m.firstLoad) return;
-    setConnect(connectParam === 'new' ? (stepParam === 'endpoint' ? { endpoint: true } : {}) : { providerId: connectParam });
+    setConnect(connectParam === 'new' ? (stepParam === 'endpoint' ? { endpoint: true } : stepParam === 'all' ? { all: true } : {}) : { providerId: connectParam });
     dropParams(['connect', 'step']);
   }, [connectParam, stepParam, m.firstLoad, dropParams]);
 
   // A trip from a model chooser (?handoff=<id>): parts/useTrip.ts. The shell's computer (core's)
   // is the one the trip names: the page's own read of it may lag a switch.
   const shown = useCurrentComputer()?.container.id ?? null;
+  const listed = shell.computers.find((c) => c.id === shown);
+  const running = listed?.lifecycle ? listed.lifecycle === 'running' : listed?.running === true;
+  const pageShown = usePageShown();
+  const canReadVersion = pageShown && running && shown === m.computer?.id && !m.firstLoad &&
+    m.loads.catalogue === 'ok' && m.loads.defaults === 'ok';
+  const { fact } = useNewVersion(m.computer?.id, canReadVersion);
+  const tooOld = m.claude?.state === 'agent_update' || m.antigravity?.state === 'agent_update';
+  const version = !tooOld && fact?.programs?.ready && !fact.later && m.computer
+    ? <NewVersionLine key={fact.programs.newest} computer={m.computer} target={m.target} fact={fact} /> : null;
   const trip = useTrip({ param: handoffParam, firstLoad: m.firstLoad, ctx: ctxKey, shown, drop: dropParams });
   const tripView = useMemo((): Trip | null => {
     // Only for the computer shown now: another one chosen here ends the trip on this page at once.
@@ -148,17 +173,19 @@ export default function AiPage() {
       return;
     }
     handled.current = sectionParam;
-    scrollSettingsSection(sectionEl(sectionParam), false);
+    if (isOwnAccount(sectionParam)) setOwn(sectionParam);
+    setJump({ id: sectionParam, smooth: false });
   }, [m.firstLoad, sectionParam]);
 
   const goto = useCallback(
     (id: string) => {
-      scrollSettingsSection(sectionEl(id), true);
+      if (isOwnAccount(id)) setOwn(id);
+      setJump({ id, smooth: true });
       setSection(id === 'default' ? undefined : id, { replace: true, keepScroll: true });
     },
     [setSection],
   );
-  const ctx = useMemo(() => ({ m, api, env, reload: m.reload, connect: (providerId?: string, o?: { endpoint?: boolean }) => setConnect(providerId ? { providerId } : o?.endpoint ? { endpoint: true } : {}), goto }), [m, api, env, goto]);
+  const ctx = useMemo(() => ({ m, api, env, reload: m.reload, connect: (providerId?: string, o?: { endpoint?: boolean; all?: boolean }) => setConnect(providerId ? { providerId } : o ?? {}), goto }), [m, api, env, goto]);
 
   if (!m.firstLoad && !m.computer) {
     // Only a settled answer from the new API changes the layout: while the read runs (and on the old API) the page
@@ -175,51 +202,53 @@ export default function AiPage() {
   const allFailed = !m.firstLoad && m.loads.catalogue === 'error' && m.loads.defaults === 'error';
   return (
     <AiProvider value={ctx}>
-      <SettingsPage
-        // On a phone the AI tabs and the Settings tabs stand above this page already.
-        noPhoneStrip
-        // As Rules & hooks, its neighbour under Settings.
-        headBands
-        header={{
-          title: t('models.title'),
-          subtitle: t('subtitle'),
-          // What the computer uses now ("atlas uses Hoody Free for everything"), in the row for facts.
-          ...(m.summary ? { context: m.summary } : {}),
-          // The computer crumb goes to that computer on the Computers page (plain text when the Hub does not serve that page).
-          breadcrumbs: m.computer ? [computersLink?.kind === 'hub' ? { label: m.computer.name, href: computersLinks.item(computerSel(m.computer)) } : { label: m.computer.name }, { label: t('models.title') }] : undefined,
-          // One accent per screen: while a problem shows, its fix in the summary is the primary; while nothing could be
-          // read the page error's retry is the only action.
-          ...(allFailed
-            ? {}
-            : m.problem
-            ? { actions: <Button variant="secondary" icon="plus" onPress={() => setConnect({})}>{t('connect.open')}</Button> }
-            : { primary: { label: t('connect.open'), icon: 'plus' as const, onPress: () => setConnect({}) } }),
-        }}
-        notice={
-          allFailed || tripView ? (
-            <>
-              {tripView && <TripBand trip={tripView} />}
-              {allFailed && <ErrorState size="sm" title={t('page.loadFailed')} body={t('page.loadFailedBody')} onRetry={m.reload} /* noDetails: two reads failed (catalogue and defaults); no one rejection stands for both, and Try again re-reads them */ />}
-            </>
-          ) : undefined
-        }
-        // Nothing read: the page error above stands alone, no section repeats it.
-        sections={allFailed ? [] : [
-          // The first section, on a phone too (a summary rail folds under the last one there), and only for problems not
-          // fixed inline on Default model: needs_key acts in the AI helper row, so it is here only when that row cannot
-          // draw (the defaults read failed).
-          ...(!m.firstLoad && m.problem && (m.problem.kind !== 'needs_key' || m.loads.defaults !== 'ok') ? [{ id: 'now', title: t('now.title'), content: <Summary /> }] : []),
-          { id: 'default', title: t('sec.default'), description: t('sec.defaultDesc'), content: m.firstLoad ? <Skeleton variant="rows" rows={2} /> : <DefaultSection key={ctxKey} /> },
-          { id: 'accounts', title: t('sec.accounts'), description: t('sec.accountsDesc'), content: <AccountsSection key={ctxKey} onEdit={setEdit} onDisconnect={setDisc} onReplace={(a) => setConnect({ replace: a })} /> },
-          // The person's own plans, one card, in the order of every model choice: Claude, Google (Antigravity, one line where the
-          // computer does not have it), ChatGPT. `?section=antigravity` and `?section=chatgpt` open this card at that part.
-          { id: 'claude', title: t('sec.plans'), description: t('sec.plansDesc'), content: <ClaudeSection />, more: [{ id: 'antigravity', content: <AntigravitySection /> }, { id: 'chatgpt', content: <ChatGptSection key={ctxKey} /> }] },
-          { id: 'allowance', title: t('sec.allowance'), description: t('sec.allowanceDescServer'), content: <AllowanceSection /> },
-          { id: 'spending', title: t('sec.spending'), description: t('sec.spendingDesc'), content: <SpendingSection /> },
-          { id: 'advanced', title: t('sec.advanced'), fold: true, content: <AdvancedSection key={ctxKey} /> },
-        ]}
-        faq={{ items, on: 'models', appearance: 'panel' }}
-      />
+      <LookPage>
+        <PageLead
+          title={t('models.title')}
+          sign="ai"
+          tabs={tabs}
+          why={tp('subtitle', { computer: m.computer?.name ? <ComputerLink name={m.computer.name} id={m.computer.id} /> : t('name.computer') })}
+          // One accent per screen: while a problem shows, its fix is the primary; while nothing could be read the page
+          // error's retry is the only action.
+          action={allFailed ? undefined : <Button variant={m.problem ? 'secondary' : 'primary'} icon="plus" onPress={() => setConnect({})}>{t('connect.open')}</Button>}
+        />
+        {tripView && <TripBand trip={tripView} />}
+        {allFailed && <ErrorState size="sm" title={t('page.loadFailed')} body={t('page.loadFailedBody')} onRetry={m.reload} /* noDetails: two reads failed (catalogue and defaults); no one rejection stands for both, and Try again re-reads them */ />}
+        {version}
+        {/* Nothing read: the page error above stands alone, no area repeats it. */}
+        {!allFailed && (
+          <>
+            {/* First, and only for problems not fixed inline on Default model: needs_key acts in the AI helper row, so it is here
+                only when that row cannot draw (the defaults read failed). */}
+            {!m.firstLoad && m.problem && (m.problem.kind !== 'needs_key' || m.loads.defaults !== 'ok') && (
+              <Sec id="now"><Area title={t('now.title')}><Summary /></Area></Sec>
+            )}
+            <Sec id="default">
+              {/* What the computer uses now in one sentence: "atlas uses Hoody Free for everything". */}
+              <Area title={tc('now.title')} {...(m.summary ? { note: <>{m.summary(NAME).split(NAME).flatMap((words, i) => (i === 0 ? [words] : [m.computer?.name ? <ComputerLink key={i} name={m.computer.name} id={m.computer.id} /> : t('name.computer'), words]))}</> } : {})}>{m.firstLoad ? <Skeleton variant="rows" rows={2} /> : <DefaultSection key={ctxKey} />}</Area>
+            </Sec>
+            {/* Hoody AI, then the person's own in the order of every model choice: Claude, Google (Antigravity), OpenAI, all three equal.
+                `?section=claude`, `antigravity` and `chatgpt` open that one's settings. */}
+            <Sec id="accounts">
+              <Area title={t('sec.accounts')}>
+                <AccountsSection
+                  key={ctxKey}
+                  onEdit={setEdit}
+                  onDisconnect={setDisc}
+                  onReplace={(a) => setConnect({ replace: a })}
+                  own={own}
+                  onOwn={setOwn}
+                  parts={{ claude: <ClaudeSection />, antigravity: <AntigravitySection />, chatgpt: <ChatGptSection key={ctxKey} /> }}
+                />
+              </Area>
+            </Sec>
+            <Sec id="spending"><SpendingSection /></Sec>
+            <Sec id="allowance"><AllowanceSection /></Sec>
+            <Sec id="advanced"><Disclosure title={t('sec.advanced')}><AdvancedSection key={ctxKey} /><LiveStatusSetting /></Disclosure></Sec>
+          </>
+        )}
+        <Faq faq={{ items, on: 'models', appearance: 'panel' }} titleLevel={2} />
+      </LookPage>
       <ConnectDrawer target={connect} onClose={() => setConnect(null)} trip={tripView} />
       <EditDrawer account={edit} onClose={() => setEdit(null)} />
       <DisconnectDialog account={disc} onClose={() => setDisc(null)} />

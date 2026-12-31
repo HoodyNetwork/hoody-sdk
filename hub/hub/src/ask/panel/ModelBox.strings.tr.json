@@ -1,0 +1,15 @@
+{
+  "box.model": "Model",
+  "box.default": "{{name}}, varsayılan model",
+  "box.busy": "Şu anda çalışıyor. Burada seçtiğiniz, bir sonraki mesajınızdan itibaren geçerli olur.",
+  "box.waits": "Yanıtınızı bekliyor. Burada seçtiğiniz, ondan sonra geçerli olur.",
+  "box.later": "Bu yanıt bitince değişir",
+  "box.comes": "Bu sohbet kendi ajanını korur: {{name}}. Konuşma yeni sohbete taşınır.",
+  "box.fresh": "Bu sohbet kendi ajanını korur: {{name}}. Yeni sohbet boş başlar.",
+  "box.goOn": "{{name}} ile yeni bir sohbette sürdür",
+  "box.saving": "Model değiştiriliyor…",
+  "box.failed": "Model değişmedi. Tekrar deneyin.",
+  "box.refused": "Hâlâ çalışıyor, bu yüzden model değişmedi. Bu yanıt bitince tekrar deneyin.",
+  "box.unproven": "Model değişmiş olabilir.",
+  "box.check": "Tekrar kontrol et"
+}

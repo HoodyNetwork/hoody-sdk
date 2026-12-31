@@ -10,9 +10,9 @@ import { fileFrom, type FileAt } from '../attach/links';
 import own from './add/Add.strings.en.json';
 import { forBox } from './add/forBox';
 import { outOfReach } from './add/reach';
-import { addOffOf, readCap } from './add/whyOff';
+import { addOffOf, noteOf, readCap } from './add/whyOff';
 import { registerTargets, useFileCap, useSaveSettings, viewOf } from './data';
-import type { FilePolicy } from './files.logic';
+import { messageFits, type FilePolicy } from './files.logic';
 import { Say } from './parts/Say';
 import strings from './strings.en.json';
 
@@ -78,10 +78,10 @@ describe('"+" is always there', () => {
 });
 
 describe('a file can be added from this device and from any computer', () => {
-  it('the menu: this device, a computer, notes, a web page; no screen where the browser can show none', () => {
+  it('the menu: this device, a computer, notes, a web page, a mention; no screen where the browser can show none', () => {
     mount();
     expect(within(openMenu()).getAllByRole('menuitem').map((x) => x.textContent)).toEqual([
-      expect.stringMatching(/^From this device/), expect.stringMatching(/^From a computer/), expect.stringMatching(/^Notes/), expect.stringMatching(/^From a URL/)]);
+      expect.stringMatching(/^From this device/), expect.stringMatching(/^From a computer/), expect.stringMatching(/^Notes/), expect.stringMatching(/^From a URL/), 'Mention something']);
     for (const name of FILE_ITEMS) expect(isOff(name)).toBe(false);
   });
 });
@@ -162,6 +162,26 @@ describe('the rules, as they are asked', () => {
     expect(readCap('a.txt', policy, 16 * 1024 * 1024)).toBe(1024 * 1024);
     expect(readCap('a.txt', { ...policy, any_type_owner: true }, 16 * 1024 * 1024)).toBe(10 * 1024 * 1024);
     expect(readCap('a.PNG', policy, 16 * 1024 * 1024)).toBe(16 * 1024 * 1024);
+    const pdf = { ...policy, allowed_kinds: ['pdf'], supported_kinds: ['pdf'], max_file_bytes: 3 * 1024 * 1024 };
+    expect(readCap('scan.PDF', pdf, 16 * 1024 * 1024)).toBe(pdf.max_file_bytes);
+    expect(readCap('scan.pdf', { ...pdf, allowed_kinds: [] }, 16 * 1024 * 1024)).toBe(pdf.max_file_bytes);
+    expect(readCap('scan.pdf', policy, 16 * 1024 * 1024)).toBe(1024 * 1024);
+    expect(readCap('a.txt', pdf, 16 * 1024 * 1024)).toBe(1024 * 1024);
+    // The Bot would take 10 MB; one message holds less.
+    const most = readCap('scan.pdf', { ...pdf, max_file_bytes: 10 * 1024 * 1024 }, 16 * 1024 * 1024);
+    const wire = (bytes: number) => [{ type: 'file' as const, media_type: 'application/pdf' as const, name: 'scan.pdf', data: 'A'.repeat(Math.ceil(bytes / 3) * 4) }];
+    expect(messageFits('', wire(most))).toBe(true);
+    expect(messageFits('', wire(most + 1024))).toBe(false);
+  });
+  it('PDFs are said to be allowed larger only where they are', () => {
+    const pdf = { ...policy, allowed_kinds: ['text', 'pdf'], supported_kinds: ['text', 'pdf'] };
+    expect(noteOf(pdf)).toBe('add.notePdf');
+    expect(noteOf({ ...pdf, max_file_bytes: 1024 * 1024 })).toBe('add.note');
+    expect(noteOf({ ...pdf, max_file_bytes: 512 * 1024 })).toBe('add.note');
+    expect(noteOf({ ...pdf, allowed_kinds: ['text'] })).toBe('add.note');
+    expect(noteOf({ ...pdf, any_type_owner: true })).toBe('add.note');
+    expect(noteOf(policy)).toBe('add.note');
+    expect(noteOf(undefined)).toBe('add.note');
   });
   const bot = { realm, allowed: null, own: 'c1' };
   it.each([

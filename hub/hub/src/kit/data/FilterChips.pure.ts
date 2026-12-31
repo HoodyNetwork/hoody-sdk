@@ -1,6 +1,7 @@
 // Filter chips, pure: the chip and option shapes, a chip's value text and the count of filters on (shared by the web
 // FilterChips and its terminal sibling; FilterChips.tsx re-exports them).
 import type { ReactElement } from 'react';
+import type { PixelSignName } from '../PixelSign';
 import type { useStrings } from '../strings';
 import type chipStrings from './FilterChips.strings.en.json';
 import { type FilterKind, type FilterValue, parseFilter } from './DataTableViewLogic';
@@ -18,7 +19,18 @@ export interface FilterOption {
   /** One short line under the label in the chip's menu that says what the option keeps (resolved string). With it, the
    *  option's accessible description is this line, then its count. A segmented display shows no line. */
   description?: string;
+  /** Its state sign, where the choice is a state: ok works, soon starts by itself, needs waits for the person, bad failed, off stands. */
+  tone?: FilterTone;
+  /** Its own colour (a project's `#RRGGBB`), drawn as a small square. */
+  color?: string;
+  /** Its country, as two letters: before the first fact, or before the name where there is none. */
+  flag?: string;
+  /** Short facts under the name (the city, the plan). They stand apart by room, never by dots. */
+  facts?: readonly string[];
 }
+
+/** The states a choice can carry a sign for. */
+export type FilterTone = 'ok' | 'soon' | 'wait' | 'needs' | 'bad' | 'off';
 
 /** One filter of a toolbar: its name, choices, current value in URL form and how to change it. */
 export interface FilterChip {
@@ -44,6 +56,10 @@ export interface FilterChip {
   range?: { min?: number; max?: number; step?: number; format?: (n: number) => string };
   /** Parsed value (useDataView passes it; derived from `value` otherwise). */
   filter?: FilterValue;
+  /** The sign of this kind in the filter window; without one it goes by the id (FilterFace.tsx). */
+  sign?: PixelSignName;
+  /** The marks of its choices are drawings (a server's machine): the window gives them more room. */
+  art?: boolean;
 }
 
 /** The chip strings' translate function. */

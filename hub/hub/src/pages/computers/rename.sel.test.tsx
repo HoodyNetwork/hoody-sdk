@@ -56,9 +56,10 @@ describe('computers: a link that holds the name from before a rename', () => {
     expect(computers.filter((x) => x.id.endsWith(tail))).toHaveLength(1);
     const r = await renderPage(page, { path: `/computers?sel=${encodeURIComponent(`before-rename.${tail}`)}&tab=ports` });
     const before = r.router.history.length;
-    await screen.findByRole('heading', { level: 2, name: 'atlas' }, { timeout: 20000 });
+    await screen.findByRole('heading', { name: /^atlas/ }, { timeout: 20000 });
     expect(screen.queryByText(strings['detail.gone'])).toBeNull();
-    await waitFor(() => expect(r.router.state.location.search).toMatchObject({ sel: selOf(atlas), tab: 'ports' }));
+    // An earlier name of a tab gives way to today's (parts/inside/places.ts).
+    await waitFor(() => expect(r.router.state.location.search).toMatchObject({ sel: selOf(atlas), tab: 'programs' }));
     expect(r.router.history.length).toBe(before);
   }, 40000);
 
@@ -66,7 +67,7 @@ describe('computers: a link that holds the name from before a rename', () => {
 
   it('an alias ask in such a link is dropped, never carried to the computer the tail found', async () => {
     const r = await renderPage(page, { path: `/computers?sel=${stale}&alias=8080` });
-    await screen.findByRole('heading', { level: 2, name: 'atlas' }, { timeout: 20000 });
+    await screen.findByRole('heading', { name: /^atlas/ }, { timeout: 20000 });
     await waitFor(() => expect(r.router.state.location.search).toEqual({ sel: selOf(atlas) }));
     await new Promise((res) => setTimeout(res, 500));
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -74,8 +75,8 @@ describe('computers: a link that holds the name from before a rename', () => {
 
   it('a take-a-snapshot ask in such a link is dropped the same way', async () => {
     const r = await renderPage(page, { path: `/computers?sel=${stale}&tab=backups&take=1` });
-    await screen.findByRole('heading', { level: 2, name: 'atlas' }, { timeout: 20000 });
-    await waitFor(() => expect(r.router.state.location.search).toEqual({ sel: selOf(atlas), tab: 'backups' }));
+    await screen.findByRole('heading', { name: /^atlas/ }, { timeout: 20000 });
+    await waitFor(() => expect(r.router.state.location.search).toEqual({ sel: selOf(atlas), tab: 'storage' }));
     await new Promise((res) => setTimeout(res, 1500));
     expect(screen.queryByRole('dialog')).toBeNull();
   }, 40000);

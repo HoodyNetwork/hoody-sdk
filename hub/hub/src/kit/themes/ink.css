@@ -1,0 +1,57 @@
+/* Ink · a skin of Studio (shell/looks.ts SKINS). Warm paper and ink, straight edges, one corner cut like the logo's. The
+   grounds of the night are kit/night.css's; a value not set here is Studio's. */
+:root[data-hx-skin="ink"] {
+  --hx-blue: #141413;
+  --hx-blue-hover: #3a3a37;
+  --hx-blue-text: #141413;
+  --hx-focus: #141413;
+  --hx-selected-bar: #141413;
+  --hx-code-purple: #2a5583; /* code in blue and brown beside the green */
+  --hx-code-pink: #83451a;
+  --nav-pick: #dedcd2;
+  --nav-pick-ink: #141413;
+  --me-bg: #e9e8e1;
+  --me-line: #d6d4ca;
+
+  /* The chosen place has a bar of ink in the strip; in a tree the tree's own line stands there. */
+  --strip-bg: #e9e8e1;
+  --here-bg: #dedcd2;
+  --here-ink: #141413;
+  --here-edge: inset 3px 0 0 #141413;
+  --tab-here: linear-gradient(var(--hx-selected-bar), var(--hx-selected-bar)) center top / 40px 3px no-repeat;
+
+  --shape-card: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
+  --shape-pop: inset(0 round 3px);
+  --shape-field: inset(0 round 3px);
+  --shape-tray: inset(0);
+  --r-0: 0px;
+  --r-1: 3px;
+  --r-2: 3px;
+  --r-chip: 2px;
+  --r-swatch: 2px;
+  --tog-radius: 3px;
+  --topbar-avatar-r: 2px;
+  --nav-switch-r: 0px;
+  --nav-group-r: 0px;
+  --list-tile-radius: 3px;
+  --list-nav-radius: 0px;
+
+  --fw-semibold: 560;
+  --hx-btn-icon: var(--hx-ink);
+  --link-line: underline 1px color-mix(in srgb, currentcolor 42%, transparent);
+  --term-line: underline color-mix(in srgb, currentcolor 38%, transparent);
+}
+
+:root[data-hx-skin="ink"][data-hx-theme="dark"] {
+  --night-blue: #e5e7ea;
+  --sign-edge: #70787f;
+  --hx-code-purple: #a9cbf0;
+  --hx-code-pink: #efbf95;
+  --hx-blue-hover: #fff;
+  --night-me: #4a525e; /* a step over the answer's bubble (--hx-raised) */
+  --night-me-line: #626c7a;
+  --night-here: #3a4048;
+  --night-pick: #3a4048;
+  --here-ink: #f2f3f5;
+  --here-edge: inset 3px 0 0 #e5e7ea;
+}

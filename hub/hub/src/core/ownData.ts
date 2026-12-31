@@ -1,7 +1,7 @@
 // ownData.ts: a dashboard's own data: what a person chose behind each entry of a theme document, and reading it.
 //
 // Contract, in plain words:
-//   - The document says what is needed ("orders of the shop"), never where it is. The person's choice is an OwnConnection,
+//   - The document says what is needed ("sign-ups for the app"), never where it is. The person's choice is an OwnConnection,
 //     kept beside the document and never part of it (kit/theme/v3/connections.ts, with its one strict reader).
 //   - A `values` entry is a script on the person's own computer that answers JSON. useOwnData reads it with kit-io run():
 //     GET only, 256 KiB (run's bound), OWN_TIMEOUT_MS, never retried at once, again after the entry's time (30 seconds at

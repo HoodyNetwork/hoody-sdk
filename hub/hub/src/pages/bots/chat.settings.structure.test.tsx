@@ -1,7 +1,6 @@
-// Vitest: the structure of a chat app's settings rows. Where a value comes from is plain help text under the setting's
-// name (no chip between the name and its control), and every row keeps the reset cell, shown only for a value set
-// here, so the controls of a group share one width.
-import { render, screen } from '@app/testing';
+// Vitest: the structure of a chat app's settings rows in a browser: closed rows with name and value; an opened one has the
+// control and, for a value set here, the way back to the default.
+import { render, screen, userEvent } from '@app/testing';
 import { useState } from 'react';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Change, Channel, ChannelChange, ChannelVars } from './data';
@@ -36,26 +35,24 @@ function Section() {
   return <ChannelSettingsSection channel={channel} change={change} draft={draft} onDraft={setDraft} />;
 }
 
-const rowOf = (name: string) => screen.getByText(name).closest('[data-sg-row]') as HTMLElement;
-/** The row's help line: the element that follows its name inside the label cell. */
-const helpOf = (row: HTMLElement) => row.querySelector('[id$="-help"], [class*="help"]') as HTMLElement | null;
+/** The closed rows, each as its name and its value. */
+const rows = () => screen.getAllByRole('button').filter((b) => b.hasAttribute('aria-expanded')).map((b) => [...b.querySelectorAll(':scope > span')].map((x) => x.textContent));
+const rowOf = (name: string) => screen.getAllByRole('button').find((b) => b.querySelector(':scope > span')?.textContent === name) as HTMLElement;
 
 describe('chat app settings: row structure', () => {
-  it('says where a value comes from as plain help words, never as a chip under the name', () => {
+  it('every setting is one closed row, its name and its value, with no line under it on where the value comes from', () => {
     render(<Section />);
-    const fromDefault = helpOf(rowOf(strings['set.n.dm_policy']));
-    expect(fromDefault?.textContent).toBe(strings['set.from.default']);
-    expect(fromDefault?.children).toHaveLength(0);
-    const setHere = helpOf(rowOf(strings['set.n.gate_deciders']));
-    expect(setHere?.textContent).toBe(strings['set.from.channel']);
-    expect(setHere?.children).toHaveLength(0);
+    expect(rows()).toContainEqual([strings['set.n.dm_policy'], strings['set.v.dm_policy.owner']]);
+    expect(rows()).toContainEqual([strings['set.n.gate_deciders'], strings['set.v.gate_deciders.named']]);
+    expect(screen.queryAllByRole('button', { expanded: true })).toHaveLength(0);
+    for (const from of ['set.from.default', 'set.from.channel'] as const) expect(screen.queryByText(strings[from])).toBeNull();
   });
 
-  it('keeps the reset cell on every row and shows it only for a value set here', () => {
+  it('the way back to the default stands in the opened row of a value set here, and in no other', async () => {
     render(<Section />);
-    expect(rowOf(strings['set.n.dm_policy']).querySelector('[data-sg-reset]')?.getAttribute('data-sg-reset')).toBe('hidden');
-    expect(rowOf(strings['set.n.group_mode']).querySelector('[data-sg-reset]')?.getAttribute('data-sg-reset')).toBe('hidden');
-    expect(rowOf(strings['set.n.gate_deciders']).querySelector('[data-sg-reset]')?.getAttribute('data-sg-reset')).toBe('shown');
+    await userEvent.click(rowOf(strings['set.n.dm_policy']));
+    expect(screen.queryByRole('button', { name: strings['set.reset'] })).toBeNull();
+    await userEvent.click(rowOf(strings['set.n.gate_deciders']));
     expect(screen.getAllByRole('button', { name: strings['set.reset'] })).toHaveLength(1);
   });
 });

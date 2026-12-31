@@ -1,9 +1,9 @@
- corner-bakery.link.example                                           [× Close]
+ release-notes.link.example                                           [× Close]
  ──────────────────────────────────────────────────────────────────────────────
- https://corner-bakery.link.example/  [copy]                                  █
+ https://release-notes.link.example/  [copy]                                  █
                                                                               █
  ─────────┌──────────────────────────────────────────────────────────┐────────█
-          │ ! Turn off corner-bakery.link.example?             Esc × │        █
+          │ ! Turn off release-notes.link.example?             Esc × │        █
  State    │ ──────────────────────────────────────────────────────── │rn off] █
           │ It stops opening, and with no changes left you can turn  │        █
           │ it on again on Nov 11, 2026, 2:00 PM at the earliest.    │        █

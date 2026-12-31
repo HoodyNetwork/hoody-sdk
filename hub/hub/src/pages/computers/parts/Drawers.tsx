@@ -2,29 +2,37 @@
 // make an alias.
 // Each keeps its form only while open (nothing is kept after close) and shows the change outcome in
 // its footer; a change whose answer was lost is read back, never sent again.
-import { Band, Beside, Button, CodeLine, ConfirmDialog, Drawer, DrawerCancel, errorSentence, Facts, Form, FormFooter, type FormFooterProps, Why, IconButton, Notice, PickerPanel, ProjectPicker, PropagatingNote, Select, Row, SettingRow, SshKeyFinish, Stack, StateBody, SuggestionActions, TextButton, TextField, useComputerStateWord, useComputerStateWords, useErrorInfo, useGo, useRenameRealms, useServedPageLink, useStrings, useWipeOn, type ListMore } from '@kit';
-import { computerShownState, useCan, useRealms } from '@core';
+import { Band, Beside, Button, CodeLine, ConfirmDialog, Drawer, DrawerCancel, Facts, Form, FormSection, FormFooter, type FormFooterProps, Why, IconButton, Notice, PickerPanel, ProjectPicker, PropagatingNote, RealmHelp, Select, Row, SettingRow, SshKeyFinish, Stack, StateBody, SuggestionActions, NumberTextField, TextButton, TextField, useComputerStateWord, useComputerStateWords, useGo, useRenameRealms, useServedPageLink, useStrings, useWipeOn, type ListMore } from '@kit';
+import { capture, computerShownState, hostEnv, sendProved, useCan, useComputersAll, useRealms } from '@core';
+import { useAliasRoomWords } from '../../domains/links';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { aliasesBefore, copyOriginUnsaid, keptBefore, pressBefore, pressRealm, readRealmIds, useAccountComputers, useAliases, useAllAccountComputers, useComputers, useCopy, useCreateAlias, useHostRealm, useRemoveAlias, useRuntime, useSetRealms, useSetSshKey, useShownRealm, type CopyVars } from '../data';
 import { holdWatch, sameSet, type ShownHold } from './holdWatch';
 import { aliasProblem, bucket, computerColor, hasSshKey, maskUrl, copyRoom, copyWait, sshHost, suggestAliasName, validName } from '../logic';
 import { pageFaq } from '../faq';
 import { serverOptions } from '../create-logic';
-import { SSH_KEY_TEXT_MAX, checkSshKey, keySummary, secretLike } from '../ssh-logic';
+import { keySummary } from '../ssh-logic';
 import strings from '../strings.en.json';
 import type { Computer, Project, Realm, Server } from '../types';
 import { portUrl } from '../urls';
+import { ProjectHelp } from '@kit/pick';
 import { RealmDot, StatePill } from './Bits';
 import { MachineMark } from './MachineMark';
-import { SshKeyHelp } from './SshKeyHelp';
+import { KeyField, useKeyField } from './ssh/KeyField';
+import { KeyNow } from './ssh/KeyNow';
+import { SshTip } from './ssh/SshTip';
+import tipStrings from './ssh/SshTip.strings.en.json';
 import { Held } from './Held';
 import { useNewProject } from '../beside';
+import { links as realmLinks } from '../../realms/links';
 import { madeIdOf } from './NewProject';
+import { afterCopy } from '../firstPick';
 import { KIT_PORTS } from './Firewall.logic';
 import { aliasSender } from './aliasHold';
+import { NotAllowed } from './NotAllowed';
 import { ProjectPick, realmProject, realmRefused } from './ProjectPick';
 import { refusal, useRunner } from './runner';
-import { paidWaitWords } from './create/Paid';
+import { CopyWays } from './create/CopyWays';
 import { PaidNotice } from './create/PaidNotice';
 import { copyReason } from './create/readiness';
 import { CopyRulesGroup, CopyRulesRow } from './CopyRules';
@@ -43,40 +51,42 @@ interface DrawerProps {
 
 const IN_USE = 'SSH_PUBLIC_KEY_IN_USE';
 
-/** Change the SSH public key and explain any conflicts. */
-export function SshDrawer({ c, onClose, onDone }: DrawerProps) {
+/** SSH of one computer: the command, the key it takes, and changing, adding or removing that key. The API keeps ONE key a
+ *  computer and one computer a key, and no list of saved keys, so a new key is pasted or made here, never picked. In the
+ *  browser the form opens behind Change key; with no key yet it stands open. `canChange` false: it only shows. */
+export function SshDrawer({ c, canChange = true, onClose, onDone }: Omit<DrawerProps, 'onDone'> & { canChange?: boolean; onDone: () => unknown }) {
   const t = useStrings(strings);
+  // While it closes, the window still says whose it was.
+  const [last, setLast] = useState(c);
+  if (c && c !== last) setLast(c);
+  const shown = c ?? last;
+  const web = hostEnv().browserPage === true;
+  const tipT = useStrings(tipStrings);
+  const [changing, setChanging] = useState(false);
+  // The change went through and the list is read again: the window stays until then, so the page behind it never shows
+  // the earlier key once more.
+  const [settling, setSettling] = useState(false);
+  const reread = async () => {
+    setSettling(true);
+    await Promise.race([Promise.resolve(onDone()).catch(() => undefined), new Promise((r) => setTimeout(r, 8000))]);
+    setSettling(false);
+  };
   const set = useRunner(useSetSshKey(), { lock: 'computer.ssh_key', change: 'sshKey', pick: (i) => i.computer === c?.id, vars: (i) => ({ id: String(i.computer ?? ''), key: null as string | null }) });
-  const [text, setText] = useState('');
-  const [error, setError] = useState<string | undefined>();
+  const field = useKeyField(c?.id);
   // Remove key… asks first (a ConfirmDialog); the removal then runs through the same runner as a save, so a held or
   // refused answer still shows in this drawer's footer.
   const [asking, setAsking] = useState(false);
-  // Counts the private keys (and pieces of one) the field refused since the drawer opened on this computer. Each
-  // refusal gives the field a new editor, so the refused text goes with its undo; after the first one the field is
-  // strict (secretLike).
-  const [refusals, setRefusals] = useState(0);
-  // A key made in the help: its public line and the file it was downloaded as. Once that key is saved, the drawer stays
-  // and shows how to put the file in place and connect (`finished`: the file's name), as Keys does.
-  const [made, setMade] = useState<{ line: string; file: string } | null>(null);
+  // Once a key made in the help is saved, the drawer stays and shows how to put its file in place and connect
+  // (`finished`: the file's name), as Keys does.
   const [finished, setFinished] = useState<string | null>(null);
   /** The file of the key last sent, when it was made here. */
   const sentFile = useRef<string | null>(null);
-  // A route change, page hide, the lock or the session ending drops what was typed: a private key pasted by mistake
-  // is never left in the box.
-  useWipeOn(() => {
-    setText('');
-    setError(undefined);
-    setAsking(false);
-    setMade(null);
-  }, c?.id);
+  // The field drops what was typed by itself (KeyField.tsx); the question goes with it.
+  useWipeOn(() => setAsking(false), c?.id);
   useEffect(() => {
-    setText('');
-    setError(undefined);
     setAsking(false);
-    setRefusals(0);
-    setMade(null);
     setFinished(null);
+    setChanging(false);
     sentFile.current = null;
     set.reset();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -85,72 +95,66 @@ export function SshDrawer({ c, onClose, onDone }: DrawerProps) {
   /** The change went through: the last steps of a key made here, else the drawer is done. */
   const finish = () => {
     if (sentFile.current === null) return onClose();
-    setText('');
+    field.clear();
     setFinished(sentFile.current);
   };
   const check = async () => {
     const ok = await set.check();
-    onDone();
+    await reread();
     if (ok) finish();
   };
 
-  async function save(key: string | null) {
+  async function save(what: 'typed' | 'remove') {
     if (!c) return;
     // What is sent: the checked key, its spaces made plain (a full-width or non-breaking space, a tab, a line
-    // end), shown in the box as sent.
-    let send: string | null = null;
-    if (key !== null) {
-      const r = checkSshKey(key);
-      if (!r.ok) {
-        // A refused text may be a private key pasted by mistake: it does not stay in the box.
-        setText('');
-        if (r.why === 'private') setRefusals((n) => n + 1);
-        setError(t(`ssh.error.${r.why}`));
-        return;
-      }
-      send = r.key;
-      setText(r.key);
-    }
-    setError(undefined);
-    // The same key: its key data (the comment after it may have been changed in the box).
-    sentFile.current = made && send?.split(' ')[1] === made.line.split(' ')[1] ? made.file : null;
+    // end), shown in the box as sent. A refused one never is.
+    const send = what === 'typed' ? field.check() : null;
+    if (what === 'typed' && send === null) return;
+    field.setError(undefined);
+    sentFile.current = field.fileOf(send);
     const r = await set.run({ id: c.id, key: send });
     if (r.outcome === 'done') {
-      onDone();
+      await reread();
       finish();
     } else if (r.outcome === 'failed' && r.code === IN_USE) {
       // The API keeps a key on one computer only: say so at the field, with what to do, not only in the footer.
-      setError(t('sshd.inUse'));
+      field.setError(t('sshd.inUse'));
     }
   }
+  const typed = field.text.trim() !== '';
   const inUse = set.outcome?.kind === 'failed' && set.outcome.code === IN_USE;
+  const busy = set.busy || settling;
+  // What a removal answers (refused, unknown) needs the form's footer too.
+  const form = !web || (canChange && (changing || !has || busy || !!set.outcome));
+  const plain = !set.held && (finished !== null || !form);
 
   return (
-    <Drawer overlayId="computers-ssh" resizeKey="computers-ssh" height="fit"
+    <Drawer sign="key" overlayId="computers-ssh" resizeKey="computers-ssh" height="fit"
       isOpen={c !== null}
       onOpenChange={(o) => !o && onClose()}
-      title={t('sshd.title', { name: c?.name ?? '' })}
-      subtitle={t('sshd.lede')}
+      title={t('sshd.title', { name: shown?.name ?? '' })}
+      // With a key it stands behind the "?" beside the key (KeyNow).
+      {...(web && shown && hasSshKey(shown) ? {} : { subtitle: web ? tipT('own') : t('sshd.lede') })}
       size="sm"
-      dirty={text.trim() !== '' && !set.held}
-      // The last steps have nothing to save: Done closes the drawer.
+      dirty={typed && !set.held}
+      // Nothing to save (the last steps, or only looking): Done closes the drawer.
       cancel={false}
-      primary={finished && !set.held ? <DrawerCancel variant="primary" label={t('sshd.done')} /> : undefined}
-      footer={finished && !set.held ? undefined : (
+      primary={plain ? <DrawerCancel variant="primary" label={t('sshd.done')} /> : undefined}
+      footer={plain ? undefined : (
         <FormFooter
-          dirty={text.trim() !== '' && !set.held}
+          dirty={typed && !set.held}
           submitDisabled={set.held !== null}
-          busy={set.busy}
+          busy={busy}
           outcome={set.held || inUse ? undefined : set.outcome}
           error={refusal(set.outcome)}
           onCheck={check}
           submitLabel={has ? t('sshd.replace') : t('sshd.save')}
-          onDiscard={() => { setText(''); setError(undefined); }}
-          onSubmit={() => void save(text)}
+          onDiscard={field.clear}
+          onSubmit={() => void save('typed')}
           // A held change has its own words in the body (Held), and a send in flight its busy button: neither says
-          // "No changes yet." or asks for a key.
-          explain={!set.held}
-          reason={!set.held && !set.busy && text.trim() === '' ? t('sshd.needKey') : undefined}
+          // "No changes yet." or asks for a key. In the browser the empty field right above says enough before anything is typed.
+          explain={!web && !set.held}
+          reason={!web && !set.held && !busy && !typed ? t('sshd.needKey') : undefined}
         />
       )}
     >
@@ -160,84 +164,61 @@ export function SshDrawer({ c, onClose, onDone }: DrawerProps) {
         <SshKeyFinish file={finished} savedOn={c?.name ?? ''} {...(c?.ssh_hostname && sshHost(c) ? { host: c.ssh_hostname } : {})} />
       ) : (
       <div className={s.stack}>
-        <Facts
-          layout="spec"
-          columns={1}
-          label={t('sshd.currentLabel')}
-          items={[
-            { label: t('sshd.currentLabel'), value: has && c?.ssh_public_key ? <span className={s.mono}>{keySummary(c.ssh_public_key)}</span> : t('sshd.currentNone') },
-            ...(c && sshHost(c) ? [{ label: t('sshd.address'), value: <span className={s.mono}>{sshHost(c)}</span>, copy: sshHost(c) }] : []),
-          ]}
-        />
-        <TextField
-          key={refusals}
-          label={t('sshd.field')}
-          multiline
-          rows={5}
-          mono
-          value={text}
-          // Locked while a save or a removal runs: a key typed then would be dropped when the drawer closes.
-          isDisabled={set.busy}
-          onChange={(v) => {
-            // Size first: no key is that long, so none of it is read or kept.
-            if (v.length > SSH_KEY_TEXT_MAX) {
-              setText('');
-              setError(t('ssh.error.notkey'));
-              return;
-            }
-            // A private key pasted by mistake is refused at once: it never stays on screen until Save. So is a piece
-            // of one with no armour words and, once a private key was refused here, anything that does not start as
-            // a public key line.
-            if (secretLike(v, refusals > 0)) {
-              setText('');
-              setError(t('ssh.error.private'));
-              setRefusals((n) => n + 1);
-              return;
-            }
-            setText(v);
-          }}
-          description={t('sshd.fieldHelp')}
-          errorMessage={error}
-          focusOnError
-          autoComplete="off"
-          spellCheck="false"
-          {...{ 'data-secret': 'masked' }}
-        />
-        <SshKeyHelp
-          {...(c && sshHost(c) ? { host: sshHost(c) } : {})}
+        <SshTip c={shown} hold={typed || busy} onLeave={onClose} />
+        {web ? (c ? (
+          <KeyNow c={c} tip={has} note={canChange ? null : t(has ? 'ssh.key.owner' : 'ssh.none.owner', { name: c.name })}>
+            {has && canChange && !form ? <Button size="sm" onPress={() => setChanging(true)}>{t('ssh.key.replace')}</Button> : null}
+          </KeyNow>
+        ) : null) : (
+          <Facts
+            layout="spec"
+            columns={1}
+            label={t('sshd.currentLabel')}
+            items={[
+              { label: t('sshd.currentLabel'), value: has && c?.ssh_public_key ? <span className={s.mono}>{keySummary(c.ssh_public_key)}</span> : t('sshd.currentNone') },
+              ...(c && sshHost(c) ? [{ label: t('sshd.address'), value: <span className={s.mono}>{sshHost(c)}</span>, copy: sshHost(c) }] : []),
+            ]}
+          />
+        )}
+        {form ? (
+        <>
+        {web && has ? <QuietNote>{t('sshd.whenChange', { name: c?.name ?? '' })}</QuietNote> : null}
+        <KeyField
+          field={field}
+          host={c ? sshHost(c) : undefined}
           computer={c?.name}
-          isDisabled={set.busy}
-          value={text}
+          // Locked while a save or a removal runs: a key typed then would be dropped when the drawer closes.
+          isDisabled={busy}
           saveLabel={has ? t('sshd.replace') : t('sshd.save')}
           finishesAfterSave
-          onKey={(line, file) => {
-            setText(line);
-            setError(undefined);
-            setMade(line ? { line, file } : null);
-          }}
         />
-        {has ? (
+        {web && !has ? <QuietNote>{t('sshd.whenNew', { name: c?.name ?? '' })}</QuietNote> : null}
+        </>
+        ) : null}
+        {has && canChange ? (
           <Stack gap={1}>
             <Row>
-              <Button size="sm" variant="ghost" tone="danger" icon="trash" isDisabled={set.busy} onPress={() => setAsking(true)}>{t('sshd.remove')}</Button>
+              {web
+                ? <TextButton tone="danger" aria-haspopup="dialog" isDisabled={busy} onPress={() => setAsking(true)}>{t('sshd.turnOff')}</TextButton>
+                : <Button size="sm" variant="ghost" tone="danger" icon="trash" isDisabled={busy} onPress={() => setAsking(true)}>{t('sshd.remove')}</Button>}
             </Row>
-            <QuietNote>{t('sshd.removeHelp')}</QuietNote>
+            {web ? null : <QuietNote>{t('sshd.removeHelp')}</QuietNote>}
           </Stack>
         ) : null}
       </div>
       )}
-      <ConfirmDialog
+      <ConfirmDialog sign="key"
         overlayId="computers-ssh-remove"
         isOpen={asking && c !== null}
         onOpenChange={(o) => { if (!o) setAsking(false); }}
         tone="danger"
         title={t('sshd.removeTitle')}
-        body={t('sshd.removeBody', { name: c?.name ?? '' })}
+        body={t(web ? 'sshd.turnOffBody' : 'sshd.removeBody', { name: c?.name ?? '' })}
         confirmIcon="trash"
         confirmLabel={t('sshd.removeGo')}
         onConfirm={() => {
           setAsking(false);
-          void save(null);
+          void save('remove');
         }}
       />
     </Drawer>
@@ -359,11 +340,10 @@ export function RealmsDrawer({ c, realms, add, onBack, onClose, onDone }: Drawer
   // A held or settling save withdraws an open Back question: nothing is left to drop.
   useEffect(() => { if (settling) setAskBack(false); }, [settling]);
   return (
-    <Drawer overlayId="computers-realms" resizeKey="computers-realms" height="fit"
+    <Drawer sign="office" overlayId="computers-realms" resizeKey="computers-realms" height="fit"
       isOpen={c !== null}
       onOpenChange={(o) => !o && onClose()}
-      title={t('realmsd.title', { name: c?.name ?? '' })}
-      subtitle={t('realmsd.lede')}
+      title={t('realmsd.title', { name: c?.name || t('computer.this') })}
       {...(back ? { onBack: back, backLabel: t('importd.back') } : {})}
       size="sm"
       dirty={closeAsks}
@@ -434,7 +414,8 @@ export function RealmsDrawer({ c, realms, add, onBack, onClose, onDone }: Drawer
           items={realms?.map((r) => ({
             id: r.id,
             label: r.name,
-            facts: [typeof r.computers === 'number' ? t('realmsd.count', { count: r.computers }) : null, r.id === now ? t('realmsd.now') : null].filter(Boolean).join(' · ') || undefined,
+            // The count only where every realm has one: a number at one of three reads as if the others were empty.
+            facts: [typeof r.computers === 'number' && realms.every((x) => typeof x.computers === 'number') ?t('realmsd.count', { count: r.computers }) : null, r.id === now ? t('realmsd.now') : null].filter(Boolean).join(' · ') || undefined,
             lead: <RealmDot color={r.color} />,
           }))}
           value={picked}
@@ -452,7 +433,7 @@ export function RealmsDrawer({ c, realms, add, onBack, onClose, onDone }: Drawer
             {t(pre === 'moved' ? 'realmsd.moved' : pre === 'unread' ? 'realmsd.unread' : 'realmsd.unreadable', { name: c?.name ?? '' })}
           </Band>
         ) : null}
-        <ConfirmDialog
+        <ConfirmDialog sign="projects"
           overlayId="computers-realms-repair"
           isOpen={repairing !== null && unreadable}
           onOpenChange={(o) => { if (!o) setRepairing(null); }}
@@ -472,17 +453,17 @@ export function RealmsDrawer({ c, realms, add, onBack, onClose, onDone }: Drawer
             });
           }}
         />
-        {picked.length > 0 ? <QuietNote>{t('realmsd.note')}</QuietNote> : null}
-        {rename || newRealm ? (
-          <Row gap={3} wrap>
-            {rename ? <Button size="sm" variant="ghost" onPress={() => rename()}>{t('realmsd.rename')}</Button> : null}
-            {newRealm ? <Button size="sm" variant="ghost" icon="plus" onPress={() => go(newRealm.href)}>{t('realmsd.newRealm')}</Button> : null}
-          </Row>
-        ) : null}
+        {/* What to do stands under the list; what a realm is, behind the "?" after the buttons, the same as everywhere. */}
+        <QuietNote>{t('realmsd.lede', { name: c?.name || t('computer.this') })}{picked.length > 0 ? ` ${t('realmsd.note')}` : ''}</QuietNote>
+        <Row gap={3} wrap>
+          {rename ? <Button size="sm" variant="ghost" onPress={() => rename()}>{t('realmsd.rename')}</Button> : null}
+          {newRealm ? <Button size="sm" variant="ghost" icon="plus" onPress={() => go(realmLinks.create)}>{t('realmsd.newRealm')}</Button> : null}
+          <RealmHelp about="computer" />
+        </Row>
       </div>
       )}
       {/* Outside the held switch: a Back question is never left mounted only in a form that went away. */}
-      <ConfirmDialog
+      <ConfirmDialog sign="projects"
         overlayId="computers-realms-back"
         isOpen={askBack && onBack !== undefined && !settling}
         onOpenChange={(o) => { if (!o) setAskBack(false); }}
@@ -539,7 +520,7 @@ export function ImportDrawer({ isOpen, realms, initial, onClose, onPick }: { isO
   const choice = ready ? rows.find((c) => c.id === picked[0]) : undefined;
   const canPick = ready && rows.length > 0;
   return (
-    <Drawer overlayId="computers-import" resizeKey="computers-import"
+    <Drawer sign="computer" overlayId="computers-import" resizeKey="computers-import"
       isOpen={isOpen}
       onOpenChange={(o) => !o && onClose()}
       title={t('importd.title')}
@@ -642,7 +623,7 @@ export function useCopyForm(c: Computer | null, o: CopyFormOpts) {
   // A paid server that takes no computer now (a payment due, on hold, being set up or changed) says that, in the words
   // Get a computer uses: it is not out of room.
   const wait = c ? copyWait(o.servers, c) : null;
-  const serverNote = o.servers === undefined ? t('state.loading') : room.length ? t('copyd.sameServer', { name: c?.name ?? '' }) : wait ? paidWaitWords(t, wait) : t('copyd.noServer', { name: c?.name ?? '' });
+  const serverNote = o.servers === undefined ? t('state.loading') : room.length ? t('copyd.sameServer', { name: c?.name ?? '' }) : t('copyd.noServer', { name: c?.name ?? '' });
   // The standalone Copy drawer keeps its own Select.
   const serverRows = useMemo(() => serverOptions(room, { t: t as unknown as (k: string, v?: Record<string, string | number>) => string, computers: undefined, inRealm: shownRealm !== 'all', market: false }), [room, t, shownRealm]);
   useEffect(() => {
@@ -687,32 +668,49 @@ export function useCopyForm(c: Computer | null, o: CopyFormOpts) {
     // there is none, and no read proves it. The realm it lands in goes with them (pressRealm: 'all' when the page
     // names no realm API domain, as core then sends it to the base host, where the copy takes its source's realms).
     const before = pressBefore(listed);
+    const { account } = capture();
+    const sent = { project: dest, name };
     void copy.run({ id: c.id, name, project: dest, server, rules: rules.value, realm: pressRealm(hostRealm), ...(before ? { before } : {}) }).then((r) => {
       if (r.outcome === 'done') {
         o.onDone();
         const made = madeIdOf(r.data);
         if (made !== null) o.onMade?.(made);
         o.onClose();
+        void afterCopy(sent, t, { account, id: made });
+        return;
       }
+      // A lost answer that core's own read-back then proves is said too; the band settles by itself.
+      const hold = (r as { hold?: string }).hold;
+      if (r.outcome === 'pending' && hold) void sendProved(hold).then((ok) => { if (ok) { o.onDone(); void afterCopy(sent, t, { account }); } });
     });
   };
+  // Check again, in the footer and on the band: only a copy the read proved closes the form, and it is said.
+  const recheck = async () => {
+    const sent = copy.held;
+    const { account } = capture();
+    const ok = await copy.check();
+    o.onDone();
+    if (!ok) return;
+    o.onClose();
+    if (sent) void afterCopy({ project: String(sent.project ?? ''), name: String(sent.name ?? '') }, t, { account });
+  };
   const copyErr = refusal(copy.outcome);
-  const copyInfo = useErrorInfo(copyErr);
-  const copyFailedDetail = inRealm && copyErr ? [copyInfo ? errorSentence(copyInfo) : null, t('copyd.realmRefused')].filter(Boolean).join(' ') : undefined;
+  // The realm's refusal has several possible reasons: said once above the fields, never beside the buttons.
+  const refused = inRealm && !copy.held && !copy.busy ? <NotAllowed error={copyErr}>{t('copyd.realmRefused')}</NotAllowed> : null;
   // Copy's own drawer shows what is missing at its fields; only the wait for the network setting has no field yet.
   const reason = copy.held || valid ? undefined : filled ? ruleWords('reading') : !o.onCancel ? undefined : copyReason(t, {
     source: c !== null, named: validName(name), unread, loading: o.servers === undefined, wait, hasServer: !!selectedServer, projectState,
   });
   const footer: FormFooterProps = {
     onCancel: o.onCancel,
-    dirty: o.onCancel ? edited : valid && !copy.held,
-    requireDirty: !o.onCancel,
+    // The suggested name may be sent as it stands: only a change of the person's own counts as unsaved.
+    dirty: edited,
+    requireDirty: false,
     submitDisabled: !valid || copy.held !== null,
     ...(reason ? { reason, explain: !!o.onCancel } : {}),
     busy: copy.busy,
-    outcome: copy.held ? undefined : copy.outcome,
-    failedDetail: copyFailedDetail,
-    onCheck: async () => { const ok = await copy.check(); o.onDone(); if (ok) o.onClose(); },
+    outcome: copy.held || inRealm ? undefined : copy.outcome,
+    onCheck: recheck,
     submitLabel: t('copyd.go'),
     onSubmit: submit,
   };
@@ -721,16 +719,19 @@ export function useCopyForm(c: Computer | null, o: CopyFormOpts) {
   const heldName = copy.held ? String(copy.held.name ?? '') : '';
   const unsaid = copyOriginUnsaid(copy.held, listed);
   const held = copy.held ? (
-    <Held kind="copy" name={heldName} {...(unsaid ? { text: t('held.copyUnsaid', { name: heldName }) } : {})} elsewhere={copy.elsewhere} onCheck={async () => { const ok = await copy.check(); o.onDone(); if (ok) o.onClose(); }} onDismiss={copy.dismiss} />
+    <Held kind="copy" name={heldName} {...(unsaid ? { text: t('held.copyUnsaid', { name: heldName }) } : {})} elsewhere={copy.elsewhere} onCheck={recheck} onDismiss={copy.dismiss} />
   ) : null;
   // Everything the copy sent is locked while it is in flight (the kit Form locks its fields while busy): a change
   // would show but never be sent. Enter sends the same guarded copy as the footer.
   const body = c ? (
     <Form busy={copy.busy} onSubmit={submit}>
+      {refused}
       <TextField label={t('field.name')} value={name} onChange={setName} description={t('field.nameRule')} errorMessage={name && !validName(name) ? t('field.nameRule') : undefined} />
-      <Select label={t('field.server')} value={server || undefined} onChange={setServer} options={serverRows} description={unread ? undefined : serverNote} />
-      {unread ? <ServerReadError error={o.serverError} retry={retryServers} /> : null}
-      <ProjectPick pick={pick} onChange={setProject} onRetry={o.onProjectsRetry} error={o.projectsError} outsideText={t('copyd.projectOutside')} noneText={t('copyd.noProject')} sameText={t('copyd.sameProject', { name: c.name })} onNewProject={toNewProject} inRealm={shownRealm !== 'all'} />
+      <FormSection title={t('create.where')}>
+        <Select label={t('field.server')} value={server || undefined} onChange={setServer} options={serverRows} description={unread || wait ? undefined : serverNote} />
+        {unread ? <ServerReadError error={o.serverError} retry={retryServers} /> : wait ? <PaidNotice wait={wait} onBack={o.onServersRetry} /> : room.length ? null : <CopyWays source={c} servers={o.servers} onBack={o.onServersRetry} />}
+        <ProjectPick pick={pick} onChange={setProject} onRetry={o.onProjectsRetry} error={o.projectsError} outsideText={t('copyd.projectOutside')} noneText={t('copyd.noProject')} sameText={t('copyd.sameProject', { name: c.name })} onNewProject={toNewProject} inRealm={shownRealm !== 'all'} />
+      </FormSection>
       <CopyRulesGroup form={rules} source={c.name} />
     </Form>
   ) : null;
@@ -745,13 +746,16 @@ export function useCopyForm(c: Computer | null, o: CopyFormOpts) {
         {(ids) => <TextField aria-label={t('field.name')} aria-describedby={ids.helpId} value={name} onChange={setName} errorMessage={!validName(name) ? t('field.nameRule') : undefined} />}
       </SettingRow>
       <SettingRow label={t('create.where')} data-create-row="server" align="start">
-        {unread ? <ServerReadError error={o.serverError} retry={retryServers} /> : wait ? <PaidNotice wait={wait} /> : o.servers !== undefined && !room.length ? (
-          <QuietNote>{t('create.copyFull', { name: c.name })}</QuietNote>
+        {unread ? <ServerReadError error={o.serverError} retry={retryServers} /> : wait ? <PaidNotice wait={wait} onBack={o.onServersRetry} /> : o.servers !== undefined && !room.length ? (
+          <Stack gap={2}>
+            <QuietNote>{t('create.copyFull', { name: c.name })}</QuietNote>
+            <CopyWays source={c} servers={o.servers} onBack={o.onServersRetry} />
+          </Stack>
         ) : (
           <ServerPicker servers={o.servers === undefined ? undefined : room} value={server} onChange={setServer} inRealm={shownRealm !== 'all'} />
         )}
       </SettingRow>
-      <SettingRow label={t(o.realmNote ? 'create.projectRealm' : 'field.project')} help={projectState === 'ok' ? t('create.accessHelp') : undefined} align="start" data-create-row="project">
+      <SettingRow label={t(o.realmNote ? 'create.projectRealm' : 'field.project')} help={projectState === 'ok' ? t('create.accessHelp') : undefined} info={<ProjectHelp />} align="start" data-create-row="project">
         <Stack gap={2}>
           {projectState === 'ok' && c ? (
             <>
@@ -772,7 +776,7 @@ export function useCopyForm(c: Computer | null, o: CopyFormOpts) {
       <CopyRulesRow form={rules} source={c.name} />
     </>
   ) : null;
-  return { held, body, rows, submit, name, server, selectedServer, valid, project: dest, footer, error: copyErr, panel: adding.panel, busy: copy.busy, isHeld: copy.held !== null, edited, dirty: name.trim() !== '' && !copy.held };
+  return { held, refused, body, rows, submit, name, server, selectedServer, valid, project: dest, footer, error: inRealm ? undefined : copyErr, panel: adding.panel, busy: copy.busy, isHeld: copy.held !== null, edited, dirty: name.trim() !== '' && !copy.held };
 }
 
 /** Configure a copy and verify that its project is available. */
@@ -781,13 +785,14 @@ export function CopyDrawer({ c, projects, projectsMore, projectsError, projectsB
   const form = useCopyForm(c, { projects, projectsMore, projectsError, projectsBusy, onProjectsRetry, servers, serversError, serverError, onServersRetry, onClose, onDone });
   return (
     <>
-    <Drawer overlayId="computers-copy" resizeKey="computers-copy"
+    <Drawer sign="computer" overlayId="computers-copy" resizeKey="computers-copy"
       isOpen={c !== null}
       onOpenChange={(o) => !o && onClose()}
       title={t('copyd.title', { name: c?.name ?? '' })}
       subtitle={t('copyd.lede', { name: c?.name ?? '' })}
       size="sm"
-      dirty={form.dirty}
+      // The suggested name is no edit: closing it untouched asks nothing.
+      dirty={form.edited}
       footer={<FormFooter {...form.footer} error={form.error} />}
     >
       {form.held ?? <div className={s.stack}>{form.body}</div>}
@@ -823,6 +828,9 @@ export function AliasDrawer({ c, port: preset, onClose, onDone }: DrawerProps & 
   // only a new alias proves it.
   const aliasRead = useAliases(c?.id);
   const create = useRunner(useCreateAlias(), { lock: 'proxy.alias', change: 'aliasCreate', pick: (i) => i.computer === c?.id && (ask ? typeof i.port === 'number' : i.port === preset), vars: (i) => ({ id: String(i.computer ?? ''), port: Number(i.port), name: String(i.name ?? ''), before: keptBefore(i.before) }) });
+  // How many such addresses its server still takes.
+  const every = useComputersAll({ enabled: !!c, ...(c && { throughId: c.id }) }).rows; // this window stays mounted while it is closed
+  const room = useAliasRoomWords(every?.find((x) => x.id === c?.id), c?.name || undefined);
   // A suggested name fills the field; only a name the person typed counts as a change to discard.
   const [suggested, setSuggested] = useState('');
   const [name, setName] = useState('');
@@ -862,13 +870,13 @@ export function AliasDrawer({ c, port: preset, onClose, onDone }: DrawerProps & 
     setName(next);
   }
   return (
-    <Drawer overlayId="computers-alias" resizeKey="computers-alias" height="fit"
+    <Drawer sign="web" overlayId="computers-alias" resizeKey="computers-alias" height="fit"
       isOpen={c !== null}
       onOpenChange={(o) => !o && onClose()}
       title={ask ? t('alias.make') : t('aliasd.title', { port: preset ?? 0 })}
       /* With no port given, the lede says the port can be any, with nothing running on it yet; the Port field has no help
          line of its own (its rule shows as its error). */
-      subtitle={ask ? t('aliasd.ledeAny') : t('aliasd.lede')}
+      subtitle={room.full ? room.what : ask ? t('aliasd.ledeAny') : t('aliasd.lede')}
       size="sm"
       dirty={typedSomething && !create.held}
       footer={
@@ -900,14 +908,16 @@ export function AliasDrawer({ c, port: preset, onClose, onDone }: DrawerProps & 
         <Notice>{t('aliasd.kit', { port: port ?? 0 })}</Notice>
       ) : (
       <div className={s.stack}>
+        {room.limit ? <QuietNote>{room.limit}</QuietNote> : null}
         {ask ? (
           <>
             {/* Any port: a typed Hoody port is refused here, in the field, so the person can type another. */}
-            <TextField
+            <NumberTextField
               label={t('aliasd.port')}
+              minValue={1}
+              maxValue={65535}
               value={typed}
-              onChange={(v) => setTyped(v.trim())}
-              inputMode="numeric"
+              onChange={setTyped}
               errorMessage={hoodyPort ? t('aliasd.kit', { port: port ?? 0 }) : typed !== '' && port === null ? t('aliasd.portRule') : undefined}
             />
             <SuggestionActions label={t('aliasd.listening')} actions={listening.map((l) => ({ id: `port-${l.port}`, label: String(l.port), literal: true, onPress: () => setTyped(String(l.port)) }))} />
@@ -927,7 +937,7 @@ export function AliasDrawer({ c, port: preset, onClose, onDone }: DrawerProps & 
                 ]}
               />
             ) : null}
-            <QuietNote>{t('aliasd.current')} {t('aliasd.reminder')}</QuietNote>
+            <QuietNote>{t('aliasd.current')} {t('aliasd.reminder', { name: c?.name || t('computer.this') })}</QuietNote>
           </Stack>
         ) : null}
         <TextField
@@ -964,7 +974,7 @@ export function RemoveAlias({ c, alias, onClose, onDone }: DrawerProps & { alias
   if (alias !== null && listedName !== undefined) known.current = { id: alias, name: listedName };
   const aliasName = listedName ?? (known.current && known.current.id === alias ? known.current.name : undefined);
   return (
-    <Drawer overlayId="computers-alias-remove" resizeKey="computers-alias-remove"
+    <Drawer sign="web" overlayId="computers-alias-remove" resizeKey="computers-alias-remove"
       isOpen={c !== null && alias !== null}
       onOpenChange={(o) => !o && onClose()}
       title={aliasName !== undefined ? t('aliasr.title', { name: aliasName }) : t('alias.remove')}

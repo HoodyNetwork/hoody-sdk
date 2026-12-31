@@ -59,10 +59,10 @@ test('@term/kit is an exact alias to src/term/prim/kit.ts, which exports no engi
   expect(names).toEqual([
     'CardFrame', 'CardNest', 'Compose', 'FRAME_MIN_COLS', 'GLYPH', 'Gutter', 'MEASURE', 'Mark', 'Measure', 'NoTabStops',
     'PAGE_STRIP_MIN', 'PaneSize', 'PickerFace', 'PressFace', 'Pressable', 'STATE_INSET', 'Scroll', 'StateBlock',
-    'StatusCell', 'TAB_FRAME_CELLS', 'TAB_LEAD_CELLS', 'TabFace', 'TabRule', 'buttonCells', 'colourTier', 'focusInk',
+    'StatusCell', 'TAB_FRAME_CELLS', 'TAB_LEAD_CELLS', 'TabFace', 'TabRule', 'TableHome', 'buttonCells', 'colourTier', 'focusInk',
     'gutterColour', 'gutterText', 'isPressKey', 'mergeRefs', 'registerInlineIdText', 'rowGround', 'safeText', 'stateColour', 'stateMark',
     'statusCells', 'statusMark', 'tabFaceCells', 'tabRuleText', 'tabUnder', 'useBodyKeys', 'useCardFramed', 'useFocusControl',
-    'useFocusable', 'useFocusedNode', 'useHoverFill', 'useInCard', 'useKeyHint', 'useKeySeen', 'useKeys', 'useMoreBelow', 'useOncePerRead',
+    'useFocusable', 'useFocusedNode', 'useGlobalKey', 'useHoverFill', 'useInCard', 'useKeyHint', 'useKeyScope', 'useKeySeen', 'useKeys', 'useMoreBelow', 'useOncePerRead',
     'usePaneRect', 'usePaneSize', 'usePasteText', 'useSem', 'wrapCells',
   ]);
   const page = Object.keys(await import('../../src/term/prim/page'));

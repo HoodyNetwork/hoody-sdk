@@ -7,18 +7,18 @@
  Room used 8 of 8 · [ Full: Get more room]                                    █
  / Search computers     Filters ▾                                             █
  8 computers  [ ] Show usage  [Ask the Agent]  [↻ Refresh]  View options ▾    █
- ▌ █ atlas · Home base  Current                                   ● Running  ⋯█
+ atlas can take a new version. Restart… Later                                 █
+ ▌ █ atlas · Home base  Current   New version                     ● Running  ⋯█
     █ Personal  · SG Swift Otter · Singapore · 4 dedicated cores · 8 GB RAM   █
-   █ borealis · Acme storefront                                   ● Running  ⋯█
+   █ borealis · Acme staging                                      ● Running  ⋯█
     █ Acme client  · DE Bright Lynx · Frankfurt · 2 vCPU · 4 GB RAM           █
    █ cedar · Home base                                            ● Stopped  ⋯█
     █ Personal  · SG Swift Otter · Singapore · 2 dedicated cores · 4 GB RAM   █
    █ dune · Experiments                                           ● Starting ⋯█
     █ Lab  · US Vivid Hawk · Ashburn · 1 vCPU · 2 GB RAM                      █
-   █ ember · Acme storefront                                      ✗ Failed   ⋯█
-    █ Acme client  · DE Bright Lynx · Frankfurt · 2 vCPU · 4 GB RAM           █
-   █ fjord · Home base                                            ● Paused   ⋯▀
+   █ ember · Acme staging                                         ✗ Failed   ⋯█
+    █ Acme client  · DE Bright Lynx · Frankfurt · 2 vCPU · 4 GB RAM
+   █ fjord · Home base                                            ● Paused   ⋯
     █ Personal  · US Vivid Hawk · Ashburn · 1 vCPU · 2 GB RAM
-   █ granite · Acme storefront                                    ● Running  ⋯
-    █ Acme client  · SG Swift Otter · Singapore · 4 dedicated cores · 16 GB R…
+   █ granite · Acme staging                                       ● Running  ⋯
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

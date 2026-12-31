@@ -1,7 +1,6 @@
-// Vitest: the Confirm of Link settings' delete sends only for the link the confirm was opened over. The confirm closes one
-// render after the read shows another link (link.delete.replaced.test.tsx); this pins the render in between, where the
-// dialog is still drawn over the new link: its Confirm sends nothing. The dialog is replaced by a recorder of what each
-// render gave it, so the Confirm of that one render can be pressed.
+// Vitest: the Confirm of Link settings' delete sends only for the link the confirm was opened over. Once the read shows another
+// link the confirm is closed (link.delete.replaced.test.tsx); this pins that no render in between still draws it open over the
+// new link. The dialog is replaced by a recorder of what each render gave it, so the Confirm of every render can be pressed.
 // eslint-disable-next-line no-restricted-imports -- a router harness for the drawer, not page code
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { act, cleanup, render, screen, userEvent, waitFor } from '@app/testing';
@@ -63,15 +62,14 @@ afterEach(() => {
   drawn.length = 0;
 });
 
-it('the Confirm of the render that still shows the dialog over another link sends nothing', async () => {
+it('is closed in the very render that shows another link, and no Confirm drawn since then sends', async () => {
   const sent = await openDelete();
   const before = drawn.length;
   await act(async () => { screen.getByText('made again', { ignore: false }).click(); });
-  await waitFor(() => expect(drawn.at(-1)?.isOpen).toBe(false));
-  // The render between the new link and the close: the dialog was drawn open once more, over the new link.
-  const between = lastOpen(before);
-  expect(between, 'a render with the dialog open over the new link').toBeDefined();
-  await act(async () => { between!.onConfirm(); });
+  const since = drawn.slice(before);
+  expect(since.length, 'the dialog was drawn with the new link').toBeGreaterThan(0);
+  expect(since.map((d) => d.isOpen)).toEqual(since.map(() => false));
+  await act(async () => { for (const d of since) d.onConfirm(); });
   expect(sent).not.toHaveBeenCalled();
 }, 30000);
 

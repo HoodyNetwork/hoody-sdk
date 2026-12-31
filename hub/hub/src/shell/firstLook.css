@@ -1,0 +1,169 @@
+/* The first look: the shell's frame as plain grounds, lines and quiet plates (index.html, inside #root), painted while the
+   program loads and replaced by the app's first render. Its colours are the shell's own tokens, so it follows the look and
+   light or dark, and its measures are the shell's, so nothing jumps when the real one takes its place. Nothing in it moves,
+   says anything or can be pressed.
+   Which frame: data-hub-first on <html> (public/auth/hub-first.js), 'home' the strip of signs alone, 'area' the strip
+   and the open menu. Without it (no script, a page that is leaving) the strip alone.
+   data-hub-first-band: the welcome band comes, its room is left above.
+   The parts, in their order in the page (a later one covers an earlier one): menu, top bar, strip, phone bar, the mark,
+   the page's title. */
+[data-first-look] {
+  --first-main: 96px; /* where the page starts: after the strip (areas.ts STRIP_W), or after the open menu */
+  --first-step: 68px; /* from one sign of the strip to the next: an entry and the space under it (AreasMenu.module.css .stripTop) */
+  --first-sign: 19px; /* from the top bar to the first sign */
+  --first-top: 60px;
+  --first-plate: var(--hx-fill);
+
+  position: fixed;
+  inset: var(--first-band, 0) var(--hub-side) 0;
+  overflow: hidden;
+  background: var(--hx-bg);
+}
+
+/* "Part of the Hub couldn't load" with its Reload (public/auth/hub-chunk-rescue.js, only while the app does not run): over the
+   whole window and, being later in the page, over the frame, which would hide it otherwise. */
+#hub-chunk-rescue {
+  position: fixed;
+  inset: 0;
+  color: var(--hx-ink);
+  background: var(--hx-bg);
+}
+
+/* The welcome band's row, one line of words. */
+:root[data-hub-first-band] [data-first-look] {
+  --first-band: 42px;
+}
+
+[data-first-look] > i {
+  position: absolute;
+  box-sizing: border-box;
+}
+
+[data-first-look] > i:nth-child(1) {
+  inset-block: 0;
+  inset-inline-start: 0;
+  display: none;
+  inline-size: 386px;
+  border-inline-end: var(--bw) solid var(--frame-line, var(--hx-line));
+  background: var(--hx-sidebar, var(--hx-bg));
+}
+
+[data-first-look] > i:nth-child(2) {
+  inset-block-start: 0;
+  inset-inline: 0;
+  block-size: var(--first-top);
+  border-block-end: var(--bw) solid var(--hx-panel-line);
+  background: var(--hx-topbar-bg, var(--hx-card));
+}
+
+[data-first-look] > i:nth-child(3) {
+  inset-block: var(--first-top) 0;
+  inset-inline-start: 0;
+  inline-size: 96px;
+  background: var(--strip-bg);
+}
+
+/* Where the strip's signs will stand: 24 px each. A lower window has them closer, as the strip itself. */
+@media (height <= 960px) {
+  [data-first-look] { --first-step: 64px; }
+}
+
+@media (height <= 860px) {
+  [data-first-look] { --first-step: 58px; --first-sign: 17px; }
+}
+
+@media (height <= 720px) {
+  [data-first-look] { --first-step: 46px; --first-sign: 12px; }
+}
+
+[data-first-look] > i:nth-child(3)::before {
+  position: absolute;
+  inset-block-start: var(--first-sign);
+  inset-inline: 36px;
+  block-size: min(8 * var(--first-step) + 24px, 100% - 180px);
+  background: linear-gradient(color-mix(in srgb, var(--hx-ink) 9%, transparent) 24px, transparent 24px) 0 0 / 24px var(--first-step);
+  content: "";
+}
+
+[data-first-look] > i:nth-child(4) {
+  display: none;
+}
+
+[data-first-look] > i:nth-child(5) {
+  inset-block-start: 18px;
+  inset-inline-start: 36px;
+  block-size: 24px;
+  inline-size: 24px;
+  border-radius: var(--r-1);
+  background: var(--first-plate);
+}
+
+[data-first-look] > i:nth-child(6) {
+  inset-block-start: calc(var(--first-top) + 26px);
+  inset-inline-start: calc(var(--first-main) + 24px);
+  block-size: 24px;
+  inline-size: 300px;
+  border-radius: var(--r-1);
+  background: var(--first-plate);
+}
+
+/* The open menu stands beside the strip from the width the shell opens it at (shell/areas.ts AREAS_WIDE). */
+@media (width >= 1001px) {
+  :root[data-hub-first="area"] [data-first-look] {
+    --first-main: 386px;
+  }
+
+  :root[data-hub-first="area"] [data-first-look] > i:nth-child(1) {
+    display: block;
+  }
+
+  /* The mark stands at the start of the open menu's head, beside the name, and in the middle of the strip without it. */
+  :root[data-hub-first="area"] [data-first-look] > i:nth-child(5) {
+    inset-inline-start: 26px;
+  }
+}
+
+@media (width < 768px) {
+  [data-first-look] {
+    --first-main: -6px;
+    --first-top: var(--topbar-phone, 56px);
+  }
+
+  /* Four lines on a phone. */
+  :root[data-hub-first-band] [data-first-look] {
+    --first-band: 80px;
+  }
+
+  [data-first-look] > i:nth-child(3) {
+    display: none;
+  }
+
+  [data-first-look] > i:nth-child(4) {
+    inset-block-end: 0;
+    inset-inline: 0;
+    display: block;
+    block-size: calc(var(--bottom-nav-h) + var(--safe-bottom));
+    border-block-start: var(--bw) solid var(--hx-panel-line);
+    background: var(--bottom-nav-bg);
+  }
+
+  /* Five places in the bar, a 20 px sign over the middle of each. */
+  [data-first-look] > i:nth-child(4)::before {
+    position: absolute;
+    inset-block-start: 10px;
+    inset-inline: 0;
+    block-size: 20px;
+    background: linear-gradient(90deg, transparent calc(50% - 10px), color-mix(in srgb, var(--hx-ink) 9%, transparent) 0 calc(50% + 10px), transparent 0) 0 0 / 20% 100%;
+    content: "";
+  }
+
+  [data-first-look] > i:nth-child(5) {
+    inset-block-start: 16px;
+    inset-inline-start: 18px;
+  }
+
+  [data-first-look] > i:nth-child(6) {
+    inset-block-start: calc(var(--first-top) + 15px);
+    inline-size: 220px;
+  }
+}

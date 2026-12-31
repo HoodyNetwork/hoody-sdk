@@ -34,8 +34,29 @@ type Span = { text: string; fg: { r: number; g: number; b: number } | number[] }
 const spansOf = (x: TestTerm): Span[] => (x as unknown as { captureSpans(): { lines: { spans: Span[] }[] } }).captureSpans().lines.flatMap((l) => l.spans);
 const ink = (x: TestTerm, word: string): string => JSON.stringify(spansOf(x).find((sp) => sp.text.includes(word))?.fg ?? null);
 
+/** A moment as the page writes a past run ("Today 08:54"), on the clock `east` seconds east of UTC. */
+const whenOn = (at: number, now: number, east: number): string => {
+  const [ran, today] = [at + east * 1000, now + east * 1000];
+  const days = Math.floor(today / 86_400_000) - Math.floor(ran / 86_400_000);
+  // Only for a run less than a day old.
+  expect([0, 1]).toContain(days);
+  return `${days === 0 ? 'Today' : 'Yesterday'} ${new Date(ran).toISOString().slice(11, 16)}`;
+};
+/** The times of one script in the sample, which follow the real day. Loaded only once the page is drawn: the page's own copy of it. */
+async function scriptTimes(fx: string, script: string): Promise<{ now: number; computer: number; next: number; newest: number }> {
+  const { default: fixtures } = await import('./fixtures');
+  const state = (fixtures.states as unknown as Record<string, Record<string, { data: unknown }>>)[fx]!;
+  const list = state.schedules!.data as { now: number; utcOffset: number; exec: { items: { scriptRel: string; nextFire: string }[] } };
+  const { runs } = state[`history:exec:${script}`]!.data as { runs: { at: number }[] };
+  return { now: list.now, computer: list.utcOffset, next: Date.parse(list.exec.items.find((e) => e.scriptRel === script)!.nextFire), newest: runs[0]!.at };
+}
+
 test('Last result leads with the result’s own mark', async () => {
-  const f = await frameOf('many', '/schedules');
+  await frameOf('many', '/schedules');
+  // The first page of a process also loads its modules: the list may come after frameOf's own wait.
+  const end = performance.now() + 20_000;
+  while (!lineWith(s!.frame, 'archive') && performance.now() < end) { await new Promise((r) => setTimeout(r, 250)); await s!.settle(); }
+  const f = s!.frame;
   expect(lineWith(f, 'ping-api')).toContain('✓ Worked');
   expect(lineWith(f, 'queue-drain')).toContain('✗ Failed');
   expect(lineWith(f, 'archive')).toContain('! Skipped');
@@ -60,15 +81,18 @@ test('a line that can never run is marked and says so', async () => {
 
 test('a script’s History is on the clock its Next run is on, and says so', async () => {
   const f = await frameOf('many', '/schedules?sel=exec%3Adefault%2F1%2Fqueue-drain.ts');
-  expect(f).toContain('in 4 minutes');
-  expect(f).toContain('09:04');
-  expect(f).toContain('Today 08:54');
-  expect(f).not.toContain('Today 16:54');
+  const at = await scriptTimes('many', 'default/1/queue-drain.ts');
+  const newest = whenOn(at.newest, at.now, 0);
+  expect(at.computer).not.toBe(0);
+  expect(f).toContain('in 10 minutes');
+  expect(f).toContain(`in 10 minutes · ${new Date(at.next).toISOString().slice(11, 16)}`);
+  expect(f).toContain(newest);
+  expect(f).not.toContain(whenOn(at.newest, at.now, at.computer));
   // One known run is one line, with no clock beside it: History says the clock for both, once, under its title and over its runs.
   expect(f.split('Times are in UTC.').length - 1).toBe(1);
   const history = f.slice(f.lastIndexOf('History'));
   expect(history.indexOf('Times are in UTC.')).toBeGreaterThan(0);
-  expect(history.indexOf('Times are in UTC.')).toBeLessThan(history.indexOf('Today 08:54'));
+  expect(history.indexOf('Times are in UTC.')).toBeLessThan(history.indexOf(newest));
 }, 120_000);
 
 test('a loop’s Last result is its last run, not its state twice', async () => {
@@ -159,7 +183,7 @@ test('agent timers are counted under Agent, and a schedule that runs at start sa
 
 test('the detail’s switch says its state once', async () => {
   const f = await frameOf('many', '/schedules?sel=cron%3Auser%2Fa3', 80, 24);
-  const row = lineWith(f, 'Status ');
+  const row = lineWith(f, `${strings['fact.enabled']} `);
   expect(row).toContain('[■ on ]');
   expect(row.slice(row.indexOf('[■ on ]') + 7).trim().replace(/[█▀▄ ]+$/, '')).toBe('');
 }, 120_000);

@@ -5,7 +5,7 @@
  Its questions                                                                █
                                                                               █
  Which website should I watch? * (required)                                   █
- │ https://shop.example                                                       █
+ │ https://my-app.example                                                     █
  For example: https://my-app.example                                          █
                                                                               ▀
  ─────────────────────────────────────────────────────────────────────────────

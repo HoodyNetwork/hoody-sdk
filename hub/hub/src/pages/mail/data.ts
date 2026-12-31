@@ -12,7 +12,7 @@
 //   - message edits (read, folder, trash, restore): the message read showing the asked state;
 //   - mailbox delete, subdomain change: the list or account read showing it;
 //   - other edits: no read can tell, so Check again keeps them unknown and Stop tracking is the way out.
-import { api, apiOrigin, capture, coreSource, defineWholeList, errorInfo, hostEnv, mailSummaryRoute, refreshFresh, useChangesVersion, type HeldRow, type SourceResult, type SourceTable } from '@core';
+import { api, apiOrigin, capture, coreSource, defineWholeList, errorInfo, hostEnv, mailSummaryRoute, refreshFresh, useChangesVersion, type Ctx, type HeldRow, type SourceResult, type SourceTable } from '@core';
 import { hash53 } from '@core/pure';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -52,6 +52,11 @@ export interface ListParams {
   readonly unread?: boolean;
   readonly att?: boolean;
   readonly status?: string;
+  /** A part of the sender's name, address or domain. */
+  readonly from?: string;
+  /** At or after, and before: Unix seconds. */
+  readonly since?: number;
+  readonly before?: number;
   readonly cursor?: string;
 }
 export interface MsgRef {
@@ -123,10 +128,10 @@ const shareProves = (identity: unknown, answers: readonly (readonly unknown[])[]
   // Only a read that carries the mailbox's project proves anything: one that leaves it out says nothing either way.
   return seen.some((m) => m?.projectId !== undefined && m.projectId === (project ?? null)) ? 'applied' : undefined;
 };
-/** Pause or resume: the address shows the state that was asked for. */
-const addressStateProves = (identity: unknown, answers: readonly (readonly unknown[])[]): ReadVerdict => {
-  const { id, state } = identity as { id?: string; state?: string };
-  return rowsOf<Address>(answers[0]).some((a) => a.id === id && a.state === state) ? 'applied' : undefined;
+/** Pause, resume or a new label: the address shows the state, or the label, that was asked for. */
+const addressSetProves = (identity: unknown, answers: readonly (readonly unknown[])[]): ReadVerdict => {
+  const want = identity as { id?: string; state?: string; note?: string | null };
+  return rowsOf<Address>(answers[0]).some((a) => a.id === want.id && ('note' in want ? a.note === want.note : a.state === want.state)) ? 'applied' : undefined;
 };
 /** Restore: the mailbox shows active again. */
 const restoreProves = (identity: unknown, answers: readonly (readonly unknown[])[]): ReadVerdict => {
@@ -315,12 +320,12 @@ export const mailTable: SourceTable = {
     receipt: { route: routes.receipt, input: (p: { route: ReceiptRoute; key: string }) => ({ query: { route: p.route, key: p.key } }), select: sel(parseReceipt, 'receipt') },
     messages: {
       route: routes.messages,
-      input: (p: ListParams) => ({ query: q({ mailbox_id: p.mailbox, folder: p.folder, q: p.q, tag: p.tag, unread: p.unread, has_attachments: p.att, status: p.status, cursor: p.cursor }) }),
+      input: (p: ListParams) => ({ query: q({ mailbox_id: p.mailbox, folder: p.folder, q: p.q, tag: p.tag, unread: p.unread, has_attachments: p.att, status: p.status, from: p.from, since: p.since, before: p.before, cursor: p.cursor }) }),
       select: paged(parseMessage, 'messages'),
     },
     threads: {
       route: routes.threads,
-      input: (p: ListParams) => ({ query: q({ mailbox_id: p.mailbox, folder: p.folder, q: p.q, tag: p.tag, unread: p.unread, has_attachments: p.att, status: p.status, cursor: p.cursor }) }),
+      input: (p: ListParams) => ({ query: q({ mailbox_id: p.mailbox, folder: p.folder, q: p.q, tag: p.tag, unread: p.unread, has_attachments: p.att, status: p.status, from: p.from, since: p.since, before: p.before, cursor: p.cursor }) }),
       select: paged(parseThread, 'threads'),
     },
     // One page of a conversation (oldest first); `next_cursor` asks for the rest. Read whole with useThread.
@@ -459,8 +464,10 @@ export const mailTable: SourceTable = {
       lock: 'mail-address-add', lockKey: receiptKey((v: { mailbox: string; kind: string; local?: string }) => ({ mailbox: v.mailbox, kind: v.kind, local: v.local ?? null })), proves: receiptProves,
     },
     addressSet: {
-      route: routes.addressSet, input: (v: { id: string; state?: 'active' | 'paused'; note?: string }) => ({ params: { id: v.id }, body: bodyOf({ state: v.state, note: v.note }) }), reads: ['addresses'],
-      lock: 'mail-address-set', lockKey: (v: { id: string }) => ({ id: v.id }), identity: (v: { id: string; state?: string }) => ({ id: v.id, state: v.state ?? null }), proves: addressStateProves,
+      // One thing at a time: the state, or the label (`note`; null clears it).
+      route: routes.addressSet, input: (v: { id: string; state?: 'active' | 'paused'; note?: string | null }) => ({ params: { id: v.id }, body: bodyOf({ state: v.state, note: v.note }) }), reads: ['addresses'],
+      lock: 'mail-address-set', lockKey: (v: { id: string }) => ({ id: v.id }), proves: addressSetProves,
+      identity: (v: { id: string; state?: string; note?: string | null }) => (v.note === undefined ? { id: v.id, state: v.state ?? null } : { id: v.id, note: v.note }),
     },
     addressBurn: {
       // Proved by the mailbox's retired addresses, read by proofOf with this identity; the live list never proves it.
@@ -492,7 +499,7 @@ export const mailTable: SourceTable = {
       lock: 'mail-message-report', lockKey: (v: ReportVars) => ({ mb: v.mb, mid: v.mid, folder: v.kind === 'not_spam' ? 'inbox' : 'spam', from: v.from ?? null }), proves: reportProves,
     },
     exportStart: {
-      route: routes.exportStart, input: (v: { mb: string; folder?: string }) => ({ params: { id: v.mb }, body: bodyOf({ folder: v.folder }) }), select: created, reads: ['receipt', 'exports'],
+      route: routes.exportStart, input: (v: { mb: string; folder?: string; since?: number; before?: number }) => ({ params: { id: v.mb }, body: bodyOf({ folder: v.folder, since: v.since, before: v.before }) }), select: created, reads: ['receipt', 'exports'],
       lock: 'mail-export', lockKey: receiptKey((v: { mb: string }) => ({ mb: v.mb })), proves: receiptProves,
     },
     /** Proved only by that mailbox's own export list (another mailbox's list never holds it). */
@@ -799,7 +806,12 @@ export const source = coreSource('mail', mailTable);
 export { mailSummaryRoute };
 
 /** What a write answered, as the page reads it. */
-export type WriteResult<T = unknown> = Pick<SourceResult<T>, 'outcome' | 'data' | 'status' | 'retryAfter' | 'traceId' | 'route' | 'idem' | 'cancelled' | 'refusalData'> & { readonly code?: string };
+export type WriteResult<T = unknown> = Pick<SourceResult<T>, 'outcome' | 'data' | 'status' | 'retryAfter' | 'traceId' | 'route' | 'idem' | 'cancelled' | 'refusalData'> & {
+  readonly code?: string;
+  /** The account and realm of the press: a message about it has a button only there. 'any': a change of the whole account
+   *  (its domains, webhooks, forwarding), which can be checked in every realm. */
+  readonly from?: Ctx | 'any';
+};
 
 export interface Write<V, T = unknown> {
   /** One press: core sends it once, or refuses it unsent while an earlier one of the same change may have gone through. */
@@ -1071,13 +1083,14 @@ export function useWrite<V, T = unknown>(key: string): Write<V, T> {
     setRunning(true);
     setLastCheck(null);
     setLastResource(null);
+    const from = mailTable.changes?.[key]?.route.baseOnly ? 'any' as const : capture();
     try {
       const r = await mref.current.mutateAsync(vars);
       const code = errorInfo(r).code ?? undefined;
-      return { ...r, ...(code !== undefined ? { code } : {}) };
+      return { ...r, ...(code !== undefined ? { code } : {}), from };
     } catch {
       // Core answered no outcome: it may have gone through, never "failed".
-      return { outcome: 'pending' };
+      return { outcome: 'pending', from };
     } finally {
       if (live.current) setRunning(false);
     }

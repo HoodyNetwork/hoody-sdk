@@ -36,7 +36,10 @@ describe('kit Tooltip lines', () => {
     expect(tip).toHaveAttribute('data-hub-computer-tip', '');
     const stack = tip.querySelector(`.${btn.tipStack}`);
     expect(stack).not.toBeNull();
-    expect([...(stack?.children ?? [])].map((c) => c.textContent)).toEqual(['atlas-01', 'Frankfurt', 'Running']);
+    // The name is the tip's head, the facts stand under it.
+    expect(tip.querySelector('[data-tp-title]')?.textContent).toBe('atlas-01');
+    expect([...(stack?.children ?? [])].map((c) => c.textContent)).toEqual(['Frankfurt', 'Running']);
+    expect(tip.textContent).toMatch(/^atlas-01 /);
   });
 
   it('with no lines it is the one-line tip, as before', async () => {
@@ -88,6 +91,6 @@ describe('kit Tooltip lines', () => {
     await userEvent.tab();
     expect(document.activeElement).toBe(screen.getByRole('link', { name: 'Computers' }));
     const tip = await waitFor(() => screen.getByRole('tooltip'));
-    expect(tip).toHaveTextContent('Computers3 running');
+    expect(tip).toHaveTextContent('Computers 3 running');
   });
 });

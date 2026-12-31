@@ -273,7 +273,7 @@ export class FakeKits {
     const out = (text: string, exit = 0, truncated = false): Answer => ({
       status: 200, body: { mode: 'raw', exit_code: exit, user: b.user, uid: 1000, stdout_b64: b64(text), stdout_truncated: truncated, stderr_b64: '' },
     });
-    const ps = /^docker ps -a --no-trunc --filter label=hoody\.run\.tag=([0-9a-f]{16}) --format '\{\{json \.\}\}'$/.exec(b.command);
+    const ps = /^docker ps -a --no-trunc --filter 'name=\^\/\?hoody-run-([0-9a-f]{16})\$' --format '\{\{json \.\}\}'$/.exec(b.command);
     if (ps) {
       if (this.dockerFault === 'exit1') return out('', 1);
       if (this.dockerFault === 'garbage') return out('not json\n');

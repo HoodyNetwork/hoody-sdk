@@ -42,6 +42,20 @@ beforeEach(() => { cache.read.mockReset(); cache.write.mockReset(); cache.write.
 afterEach(() => { vi.useRealTimers(); });
 
 describe('the saved copy while the computer is read', () => {
+  it('also cleans the closing line and sender in a browser-only copy', async () => {
+    cache.read.mockResolvedValue({ blocks: [
+      { ...SAVED[0], text: '[Message from your Bot, sent 2026-12-28T13:34:18Z]\nCheck again' },
+      { ...SAVED[1], text: 'So far\n[response failed: quota_wait_too_long]' },
+    ], at: 1234 });
+    const eng = engineOf(snap({ phase: 'checking' }));
+    const src = engineSource({ current: () => eng, release: () => {} }, REF, () => HOST);
+    await settle();
+    expect(src.snapshot().older).toMatchObject([
+      { k: 'user', sender: 'bot', text: 'Check again' }, { k: 'reply', text: 'So far' }, { k: 'line', tone: 'bad' },
+    ]);
+    src.release();
+  });
+
   it('keeps earlier browser-only material separate even before the computer answers', async () => {
     cache.read.mockResolvedValue({ blocks: SAVED, at: 1234 });
     const eng = engineOf(snap({ phase: 'checking' }));
@@ -69,6 +83,19 @@ describe('the saved copy while the computer is read', () => {
     expect(s.blocks.map((b) => b.k)).toEqual(['user', 'reply']);
     expect(s.facts.state).toBe('loading');
     expect(src.can('send').ok).toBe(false);
+  });
+
+  it('a failed answer in the copy has no turn to act on either', async () => {
+    cache.read.mockResolvedValue({ ...PREVIEW, transcript: { ...PREVIEW.transcript, messages: [PREVIEW.transcript.messages[0],
+      { role: 'assistant', blocks: [{ kind: 'text', text: '[response failed: network]' }] }] } });
+    const eng = engineOf(snap({ phase: 'checking' }));
+    const src = engineSource({ current: () => eng, release: () => {} }, REF, () => HOST);
+    src.subscribe(() => {});
+    await settle();
+    const s = src.snapshot();
+    expect(s.saved).toEqual({ at: 1234 });
+    expect(s.blocks.map((b) => b.k)).toEqual(['user', 'line']);
+    expect(s.blocks.filter((b) => 'turn' in b)).toEqual([]);
   });
 
   it('the computer\'s answer replaces it whole and for good, even an empty one; a late copy is never shown', async () => {

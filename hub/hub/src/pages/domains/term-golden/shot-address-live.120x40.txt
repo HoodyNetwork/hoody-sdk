@@ -1,8 +1,8 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
- Home                  │ corner-bakery.link.example                                                           [× Close]
+ Home                  │ release-notes.link.example                                                           [× Close]
  Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Files                 │
- Bots                  │ https://corner-bakery.link.example/  [copy]
+ Bots                  │ https://release-notes.link.example/  [copy]
  Email               3 │
 ▌Domains               │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Board                 │
@@ -10,7 +10,7 @@
  Vault                 │
                        │
 On atlas ▾             │
- Programs              │ Computer
+ Programs & apps       │ Computer
  Schedules             │ │ ● atlas ▾
  Scripts               │
  Logs                  │ What it opens

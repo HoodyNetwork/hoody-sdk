@@ -1,5 +1,5 @@
-// "Access by link" shows its steps while something is still to do. With visitors off no key works, so the next step says where to
-// turn them on. The card's head says that anyone with a key can use the Bot only where that is so.
+// "Access by link" shows its steps while something is still to do. With visitors off no key works, so the next step says so and
+// the button for it stands beside the address. The card's head says that anyone with a key can use the Bot only where that is so.
 import { act, renderPage, screen, within } from '@app/testing';
 import { beforeAll, describe, expect, it, onTestFinished } from 'vitest';
 import type { BotLink } from './data';
@@ -18,15 +18,45 @@ const open = async (state?: string) => {
   await act(async () => { await new Promise((done) => setTimeout(done, 300)); });
 };
 
-it('visitors are off: the next step says where to turn them on', async () => {
+it('visitors are off: the next step says so, and Turn visitors on stands beside the address', async () => {
   await open('linkPrivate');
   const steps = screen.getByRole('list', { name: words.steps });
   const next = within(steps).getAllByRole('listitem').filter((li) => li.dataset.step === 'next');
-  expect(next.map((li) => li.textContent)).toEqual([expect.stringContaining(words.private)]);
+  expect(next.map((li) => li.textContent)).toEqual([expect.stringContaining(words.visitorsFirst)]);
+  const card = screen.getByRole('heading', { name: strings['linkGlance.title'] }).closest('section') as HTMLElement;
+  expect(within(card).getByRole('button', { name: strings['addr.visitorsOn'] })).toBeEnabled();
 }, 60000);
 
-it('all done: no steps', async () => {
+it('the link is off: Turn link on stands beside the address, with one sentence of what it does; the state is said once', async () => {
+  await open('linkOff');
+  const card = within(screen.getByRole('heading', { name: strings['linkGlance.title'] }).closest('section') as HTMLElement);
+  expect(card.getByRole('button', { name: strings['addr.turnOn'] })).toBeEnabled();
+  expect(card.getByText(words.offNow)).toBeInTheDocument();
+  expect(card.getAllByText(words.off)).toHaveLength(1);
+  expect(card.queryByText(words.linkOff)).toBeNull();
+  // Nothing answers there yet: Open comes with the link.
+  expect(card.queryByRole('button', { name: strings['link.any.open.chat'] })).toBeNull();
+}, 60000);
+
+it('a link switched off for them (suspended): blocked, never told to turn it on, and no button for it', async () => {
+  const link = (fixtures.states as unknown as Record<string, { link: { data: Record<string, BotLink> } }>).linkOff!.link.data[CHIEF]!;
+  const before = { ownerEnabled: link.ownerEnabled, statusReason: link.statusReason };
+  onTestFinished(() => { Object.assign(link, before); });
+  Object.assign(link, { ownerEnabled: true, statusReason: 'suspended' });
+  await open('linkOff');
+  expect(screen.getByText(strings['link.off.suspended'])).toBeInTheDocument();
+  const card = within(screen.getByRole('heading', { name: strings['linkGlance.title'] }).closest('section') as HTMLElement);
+  expect(card.queryByText(words.offNow)).toBeNull();
+  expect(card.queryByRole('button', { name: strings['addr.turnOn'] })).toBeNull();
+  const steps = within(card.getByRole('list', { name: words.steps }));
+  expect(steps.getAllByRole('listitem')[0]).toHaveTextContent(words.blocked);
+}, 60000);
+
+it('all done: no steps, and no button for a step', async () => {
   await open();
+  const card = within(screen.getByRole('heading', { name: strings['linkGlance.title'] }).closest('section') as HTMLElement);
+  expect(card.queryByRole('button', { name: strings['addr.turnOn'] })).toBeNull();
+  expect(card.queryByRole('button', { name: strings['addr.visitorsOn'] })).toBeNull();
   expect(screen.queryByRole('list', { name: words.steps })).toBeNull();
 }, 60000);
 

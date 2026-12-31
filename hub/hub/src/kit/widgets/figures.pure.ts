@@ -13,6 +13,8 @@ export interface FigureForm {
   as: FigureKind;
   /** The word after a plain number ("orders"); for money the currency's three letters ("EUR"). "" for none. */
   unit: string;
+  /** A plain number that is this many or more: "99+", "99+ orders". */
+  atLeast?: true;
 }
 /** The form of a value nothing is said about. */
 export const PLAIN_FIGURE: FigureForm = { as: 'number', unit: '' };
@@ -85,7 +87,7 @@ function digitsOf(n: number, short: boolean): string {
   return size > 0 && size < 1 ? small().format(n) : plain().format(n);
 }
 
-function draw(n: number, { as, unit }: FigureForm, short: boolean): string {
+function draw(n: number, { as, unit, atLeast }: FigureForm, short: boolean): string {
   const size = Math.abs(n);
   switch (as) {
     case 'percent':
@@ -100,7 +102,7 @@ function draw(n: number, { as, unit }: FigureForm, short: boolean): string {
       return f ? shownInOrder(f.format(n)) : withUnit(digitsOf(n, short), unit);
     }
     default:
-      return withUnit(digitsOf(n, short), unit);
+      return withUnit(digitsOf(n, short) + (atLeast ? '+' : ''), unit);
   }
 }
 

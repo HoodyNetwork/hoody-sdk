@@ -256,7 +256,7 @@ export function useDashboardSources(tiles: readonly Tile[], own: readonly OwnEnt
           return mail.data === null && !mail.error ? { s: 'loading' } : { s: 'no', why: (mail.error && troubleOf(mail.error, false)) ?? { w: 'unreachable' } };
         }
         case 'notifications.unread':
-          return unread ? { s: 'ok', v: count(unread.unread_count) } : { s: 'loading' };
+          return unread ? { s: 'ok', v: { ...count(unread.unread_count), ...(unread.is_capped ? { atLeast: true as const } : {}) } } : { s: 'loading' };
         case 'account.balance': return mapReading(readingOf(balance), (v) => (v === null ? null : { v, form: { as: 'money', unit: 'USD' } }));
       }
     },

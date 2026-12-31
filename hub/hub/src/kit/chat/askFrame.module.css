@@ -1,0 +1,19 @@
+/* The box as wide as its card, as on Home (MessageBox `flush`), and what belongs to it under it. */
+.ask { display: grid; gap: var(--sp-2); min-inline-size: 0; }
+.box { min-inline-size: 0; }
+.above { min-inline-size: 0; margin-block-end: var(--sp-1); }
+.under { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--sp-4); min-block-size: 32px; min-inline-size: 0; }
+.tries { display: flex; flex: 0 1 auto; flex-wrap: wrap; gap: 0 var(--sp-1); min-inline-size: 0; max-inline-size: 100%; }
+/* Its words begin where the box begins. */
+.tries > :first-child { --words-start: 1; --words-pad: calc(var(--gap-dot) + var(--bw)); }
+.line, .live { margin: 0; color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); }
+.note { font-size: 13px; text-wrap: pretty; }
+/* There before its words are, and without a place of its own until then. */
+.live:empty { position: absolute; }
+.off { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-3); padding-block-end: var(--sp-2); }
+
+/* On a phone the requests are one line that is pushed sideways, not a list: it runs to the area's edge, so a cut one says there is more. */
+@container content (width < 600px) {
+  .tries { flex: 1 1 100%; flex-wrap: nowrap; max-inline-size: none; margin-inline-end: calc(-1 * var(--sp-4)); padding-inline-end: var(--sp-4); overflow-x: auto; scrollbar-width: none; }
+  .tries > * { flex: none; }
+}

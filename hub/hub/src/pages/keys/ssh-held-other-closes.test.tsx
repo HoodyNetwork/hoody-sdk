@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import page from './page';
 import strings from './strings.en.json';
+import { askSshRemove, SSH_PATH } from './testSsh';
 import type * as Data from './data';
 
 const reads = vi.hoisted(() => ({ n: 0 }));
@@ -24,10 +25,8 @@ vi.mock('./data', async (importOriginal) => {
 describe('keys: SSH remove checked into another page\'s hold', () => {
   it('closes the remove dialog', async () => {
     const data = await import('./data');
-    await renderPage(page, { state: 'pendingOps' });
-    await userEvent.click(await screen.findByRole('tab', { name: new RegExp(strings['tab.ssh']) }));
-    await userEvent.click(await screen.findByRole('button', { name: strings['ssh.remove'] }));
-    const ask = await screen.findByRole('alertdialog');
+    await renderPage(page, { state: 'pendingOps', path: SSH_PATH });
+    const ask = await askSshRemove();
     await userEvent.click(within(ask).getByRole('button', { name: strings['ssh.rmGo'] }));
     const check = await within(ask).findByRole('button', { name: /Check/ }, { timeout: 8000 });
     // Settling finds the computer held by another page's change.

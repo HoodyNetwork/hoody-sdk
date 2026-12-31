@@ -26,7 +26,7 @@ const LIVE_NOW = Date.UTC(2026, 10, 11, 9, 0, 0);
 /** The address row: the address itself and, under it, its one state. */
 async function caption(state?: string): Promise<HTMLElement> {
   await renderPage(page, { ...(state ? { state } : {}), path: `/bots?sel=${encodeURIComponent(CHIEF)}&tab=link` });
-  await screen.findAllByText(/shop-bot/);
+  await screen.findAllByText(/my-app-bot/);
   const head = await screen.findByRole('heading', { name: strings['linkGlance.title'] });
   const address = head.closest('section')?.querySelector('[data-bot-address]') as HTMLElement;
   return address.parentElement?.parentElement as HTMLElement;

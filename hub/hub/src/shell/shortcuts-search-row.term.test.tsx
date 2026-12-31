@@ -9,7 +9,7 @@ afterEach(() => { s?.close(); s = null; });
 const SEARCH = "Search this page's list";
 
 test('a page with no search field: the sheet has no / row', async () => {
-  s = await renderPage({ page: 'billing', cols: 140, rows: 60 });
+  s = await renderPage({ page: 'guide', cols: 140, rows: 60 });
   await s.settle();
   await s.keys.type('?');
   const frame = await s.settle();

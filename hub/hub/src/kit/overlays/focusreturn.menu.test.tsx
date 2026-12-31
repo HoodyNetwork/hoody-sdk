@@ -4,6 +4,7 @@
 // aria-controls names the open menu): focus comes back to it, as the menu's own close gives it.
 import { renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { menuAnchors } from './menuAnchor';
 import { useFocusReturn } from './shared';
 
 afterEach(() => {
@@ -62,6 +63,19 @@ describe('focus return for an overlay opened from a menu item', () => {
     m.trigger.focus();
     vi.advanceTimersByTime(1000);
     expect(document.activeElement).toBe(m.trigger);
+    hook.unmount();
+  });
+
+  it('a menu without a trigger of its own gives focus back to the element it stands at, not to its hidden button', () => {
+    vi.useFakeTimers();
+    const m = makeMenu();
+    m.trigger.hidden = true;
+    const dots = document.createElement('button');
+    document.body.append(dots);
+    menuAnchors.set(m.menu, { current: dots });
+    const hook = chooseThenClose(m);
+    vi.advanceTimersByTime(1000);
+    expect(document.activeElement).toBe(dots);
     hook.unmount();
   });
 

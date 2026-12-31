@@ -1,5 +1,5 @@
 // Shared words and small helpers of the logs page's parts.
-import { formatNumber, hubLocale, type Translate } from '@kit';
+import { formatDay, formatNumber, formatShortDateTime, hubLocale, type Translate } from '@kit';
 import type { Tx } from '../logic';
 import type strings from '../strings.en.json';
 
@@ -12,8 +12,13 @@ export function clockTime(ms: number): string {
   const d = new Date(ms);
   return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 }
-export function shortClock(ms: number): string {
-  try { return new Date(ms).toLocaleString(hubLocale(), { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch { return new Date(ms).toISOString(); }
+export const shortClock = (ms: number): string => formatShortDateTime(ms);
+/** A place on the time line: the clock for up to a day, the day and the clock past that. */
+export function axisClock(ms: number, spanMs: number): string {
+  // The same clock as the lines below it, so a time found here is found there.
+  const at = clockTime(ms).slice(0, 5);
+  if (spanMs <= 26 * 3600_000) return at;
+  try { return `${new Date(ms).toLocaleDateString(hubLocale(), { weekday: 'short' })} ${at}`; } catch { return at; }
 }
 /** Format a duration in milliseconds, switching to seconds at 1 s and above. */
 export function formatDuration(ms: number, t: T): string {
@@ -29,5 +34,5 @@ export function dayLabel(ms: number, t?: T, nowMs = Date.now()): string {
     const yest = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
     if (d.toDateString() === yest.toDateString()) return t('day.yesterday');
   }
-  try { return d.toLocaleDateString(hubLocale(), { weekday: 'long', month: 'long', day: 'numeric' }); } catch { return d.toDateString(); }
+  return formatDay(d, { weekday: 'long', month: 'long', day: 'numeric' }, { now: nowMs });
 }

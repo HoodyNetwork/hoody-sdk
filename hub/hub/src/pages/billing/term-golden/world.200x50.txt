@@ -1,0 +1,50 @@
+ ▐━┓ HOODY HUB                                                                                                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Billing                                                                                                                                       Wallet $42.50  [⋯]   Add funds
+ Computers             │  Manage your servers, check your balance and track AI usage.
+ Files                 │
+ Bots                2 │   Wallet & usage   Plans   Bare metal   Documents
+ Email               3 │  ━━━━━━━━━━━━━━━━─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ Addresses             │
+ Apps                  │                                                                                                                                                                              █
+ Board                 │    ▪ Available balance                                                                    ◷ Next renewals and end dates                         Manage servers and renewals  █
+ Browsers              │    $42.50                                                                                                                                                                    █
+ Demo                  │                                                                                           ▪ Swift Otter                                                                      █
+ Vault                 │    Pays for servers and domains. Bonus and Referral credit normally pay for servers       Renews Nov 28, 2026                                          $39.00 every 30 days  █
+                       │    only.                                                                                                                                                                     █
+On atlas ▾             │                                                                                           ▪ Calm Falcon                                                                      █
+ Programs              │    Review AI usage Your reservations                                                      Renews monthly on Dec 2, 2026 ($10.00)                                             █
+ Schedules             │                                                                                                                                                                              █
+ Scripts               │                                                                                                                                                                              █
+ Logs                  │                                                                                                                                                                              █
+ Tunnels               │  Your servers                                                                                                                                          How to cancel a server█
+ Notes                 │                                                                                                                                                                              █
+ AI    Waiting for you │  / Search                        State ▾                                                                                                               4 servers  [↻ Refresh]█
+ VMs                   │                                                                                                                                                                              █
+                       │    Server                          Plan          State               Dates                                                                  Price Auto-renew                 █
+                       │    DE Bright Lynx                  Plus plan     ● Unpaid            Not renewed. Its computers stop Nov 12, 2026, 03:00…               $10.00/mo [□ off] Off               ⋯█
+                       │    Frankfurt, Germany                                                                                                                                                        █
+                       │    FI Calm Falcon                  Plus plan     ● Active            Renews monthly on Dec 2, 2026 ($10.00)                             $10.00/mo [■ on ] On      [Upgrade] ⋯█
+                       │    Helsinki, Finland                                                                                                                                                         █
+                       │    Add $23.49 before this renewal.                                                                                                                                           █
+                       │    SG Swift Otter                  Bare metal    ● Active            Renews Nov 28, 2026                                     $39.00 every 30 days [■ on ] On                ⋯█
+                       │    Singapore                                                                                                                                                                 █
+                       │    Add $13.49 before this renewal.                                                                                                                                           ▀
+                       │    US Vivid Hawk                   Free plan     ● Free              No renewal needed                                                         $0 —
+                       │    Ashburn
+                       │
+                       │  Auto-renew is free to turn on. With it on, a plan renews from your wallet, never your card. If it is off or the balance is too low, a paid plan's server stops one day after
+                       │  the paid period ends.
+Account                │
+▌Billing               │
+ Referrals             │  AI usage & limits
+ Keys and tokens       │  Computers on the same server share its Hoody AI allowance. Where the allowance comes from
+ API                   │
+ Notifications      17 │  Bright Lynx has used up its allowance for chat.
+ Account               │  It drops back about 2:00 PM.
+                       │  Read Nov 11, 2026, 9:00 AM
+ + Rent servers        │  [Use your own AI plan]
+ Guide                 │
+ Support             2 │                                                                                                                                        4 servers  [↻ Refresh]  View options ▾
+                       │
+hub.example.test       │    S Swift Otter · Bare metal
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

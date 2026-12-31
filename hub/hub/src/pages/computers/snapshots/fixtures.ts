@@ -12,7 +12,7 @@ const GB = 1024 ** 3;
 
 export const snapshotRows = [
   { name: 'before-upgrade', alias: 'before-upgrade', created_at: '2026-10-20T09:12:00.000Z', last_used_at: null, expires_at: null, stateful: false, size: 3.2 * GB },
-  { name: 'snap-20261018-2140', alias: null, created_at: '2026-10-18T21:40:00.000Z', last_used_at: '2026-10-21T10:00:00.000Z', expires_at: '2026-11-17T21:40:00.000Z', stateful: true, size: 2.9 * GB },
+  { name: 'snap-20261018-2140', alias: null, created_at: '2026-10-18T21:40:00.000Z', last_used_at: '2026-10-21T10:00:00.000Z', expires_at: new Date(Date.now() + 19 * 86_400_000).toISOString(), stateful: true, size: 2.9 * GB },
 ];
 
 /** Tests: every take as it was sent (the body), whatever the answer. */
@@ -39,6 +39,8 @@ export interface SnapshotRuleOpts {
   listFails?: boolean;
   /** The list answers with a row the page cannot read (no name), so it is listed but not complete. */
   partial?: boolean;
+  /** Hours since the newest snapshot, by computer id: its list then starts with one that old. */
+  newest?: Readonly<Record<string, number>>;
 }
 
 export function snapshotRules(o: SnapshotRuleOpts = {}): FixtureRule[] {
@@ -48,7 +50,8 @@ export function snapshotRules(o: SnapshotRuleOpts = {}): FixtureRule[] {
   const kept = new Map<string, Array<Record<string, unknown>>>();
   const rowsOf = (id: string) => {
     let rows = kept.get(id);
-    if (!rows) kept.set(id, (rows = none.has(id) ? [] : snapshotRows.map((x) => ({ ...x }))));
+    const hours = o.newest?.[id];
+    if (!rows) kept.set(id, (rows = none.has(id) ? [] : snapshotRows.map((x, i) => ({ ...x, ...(hours !== undefined && i === 0 ? { created_at: new Date(Date.now() - hours * 3_600_000).toISOString() } : {}) }))));
     return rows;
   };
   const list = (r: FixtureRequest): FixtureAnswer => {

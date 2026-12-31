@@ -1,18 +1,25 @@
 // The computer menu has a way back to no computer ("All computers"): pages that list across
 // computers show them all, and a page that needs one asks for a pick in place ("Pick a computer" opens this menu).
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { type ReactNode, useState } from 'react';
 import userEvent from '@testing-library/user-event';
 import { RouterProvider } from 'react-aria-components';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PageManifest } from '@kit/page';
+import { ComputerPart } from './bar/ComputerPart';
 import { chromeHidden, useChromeHidden } from './chrome';
 import { ComputerRequired } from './ComputerRequired';
 import { ShellDataProvider, type ShellData } from './context';
 import { PagesProvider } from './pageLinks';
 import { ComputerSwitcher, PhoneContext } from './Switchers';
+import { render } from './testing/inHub';
 
-vi.mock('@core', () => ({ useSetupState: () => ({ data: { kind: 'empty' } }), useCan: () => true, computerColor: () => null }));
+vi.mock('@core', async (importOriginal) => ({ ...(await importOriginal<object>()), useSetupState: () => ({ data: { kind: 'empty' } }), useCan: () => true, computerColor: () => null }));
+// The bar's list goes to an address through the kit, a switcher's links through React Aria (`navigate` below).
+const go = vi.fn();
+vi.mock('@kit/nav', async (importOriginal) => ({ ...(await importOriginal<object>()), useGo: () => go }));
+// The readings beside the bar's open list are the Computers page's own.
+vi.mock('./bar/glance', () => ({ Glance: () => null }));
 
 const pg = (id: string) => ({ id, path: `/${id}`, title: id, strings: {}, status: 'ready' }) as unknown as PageManifest;
 const C1 = '6a00000000000000000000a1';
@@ -40,17 +47,52 @@ function mount(node: ReactNode, data: Partial<ShellData> = {}, pages: PageManife
 const press = async (el: Element) => act(async () => { fireEvent.click(el); });
 const openMenu = async () => press(screen.getByRole('button', { name: / Computer$/ }));
 const rows = () => Array.from(document.querySelectorAll('[role="menu"] [role^="menuitem"]'));
+/** The open list of the Hub's own bar: its window, each computer's row by its words, the rows marked as chosen, and the foot. */
+const list = () => {
+  const box = screen.getByRole('dialog', { name: 'Computer' });
+  const options = within(box).queryAllByRole('option');
+  const words = (o: Element) => Array.from(o.querySelectorAll('bdi')).map((b) => b.textContent);
+  return {
+    box,
+    rows: options.map(words),
+    chosen: options.filter((o) => o.getAttribute('aria-selected') === 'true').map(words),
+    foot: Array.from(box.querySelectorAll('footer button, footer a')).map((b) => b.textContent),
+  };
+};
+const listGone = () => waitFor(() => expect(screen.queryByRole('dialog', { name: 'Computer' })).toBeNull());
 
 afterEach(() => {
   navigate.mockReset();
+  go.mockReset();
 });
 
 describe('computer menu: All computers', () => {
+  it('in the Hub\'s bar "All computers" is what it says while none is shown, and a button at the list\'s foot that leads there', async () => {
+    const none = mount(<ComputerPart />, { computerId: undefined });
+    expect(screen.getByRole('button', { name: / Computer$/ })).toHaveAccessibleName('All computers Computer');
+    await openMenu();
+    expect(list().rows).toEqual([['alpha', 'Running'], ['beta', 'Stopped']]);
+    expect(list().chosen).toEqual([]);
+    expect(list().foot).toEqual(['New computer', 'All computers']);
+    // Shown already: the press only closes the list.
+    await press(within(list().box).getByRole('button', { name: 'All computers' }));
+    await listGone();
+    expect(none.clearComputer).not.toHaveBeenCalled();
+    cleanup();
+    const one = mount(<ComputerPart />, { computerId: C2 });
+    await openMenu();
+    expect(list().chosen).toEqual([['beta', 'Stopped']]);
+    await press(within(list().box).getByRole('button', { name: 'All computers' }));
+    await listGone();
+    expect(one.clearComputer).toHaveBeenCalledTimes(1);
+    expect(one.setComputer).not.toHaveBeenCalled();
+  });
+
   it('"All computers" comes first and is the one checked while no computer is shown; the trigger says so', async () => {
     mount(<ComputerSwitcher />, { computerId: undefined });
     expect(screen.getByRole('button', { name: / Computer$/ })).toHaveTextContent('All computers');
     await openMenu();
-    expect(rows().map((r) => r.textContent)).toEqual(['All computers', 'alphaRunning', 'betaStopped', 'Get a computer']);
+    expect(rows().map((r) => r.textContent)).toEqual(['All computers', 'alphaRunning', 'betaStopped', 'New computer']);
     expect(screen.getByRole('menuitemradio', { name: 'All computers' })).toHaveAttribute('aria-checked', 'true');
     expect(screen.getByRole('menuitemradio', { name: 'alpha' })).toHaveAttribute('aria-checked', 'false');
   });
@@ -68,7 +110,28 @@ describe('computer menu: All computers', () => {
     expect(clearComputer).toHaveBeenCalledTimes(1);
   });
 
-  it('opening it lands on the computer shown (not the first row); Get a computer stays a plain item', async () => {
+  it('the list of the Hub\'s bar opens on the computer shown, so Enter keeps it; New computer is an action of its own', async () => {
+    const user = userEvent.setup();
+    const { setComputer, clearComputer } = mount(<ComputerPart />, { computerId: C2 });
+    screen.getByRole('button', { name: / Computer$/ }).focus();
+    await user.keyboard('{Enter}');
+    const beta = await screen.findByRole('option', { selected: true });
+    expect(list().chosen).toEqual([['beta', 'Stopped']]);
+    // The keys are in the list or its search box: either names the row they are on.
+    await waitFor(() => expect(document.activeElement).toHaveAttribute('aria-activedescendant', beta.id));
+    await user.keyboard('{Enter}');
+    await listGone();
+    expect(setComputer).not.toHaveBeenCalled();
+    expect(clearComputer).not.toHaveBeenCalled();
+    await openMenu();
+    const get = within(list().box).getByRole('button', { name: 'New computer' });
+    expect(get.closest('[role="listbox"]')).toBeNull();
+    await press(get);
+    await waitFor(() => expect(go).toHaveBeenCalledWith('/computers?get=1'));
+    expect(setComputer).not.toHaveBeenCalled();
+  });
+
+  it('opening it lands on the computer shown (not the first row); New computer stays a plain item', async () => {
     const user = userEvent.setup();
     mount(<ComputerSwitcher />, { computerId: C2 });
     screen.getByRole('button', { name: / Computer$/ }).focus();
@@ -76,17 +139,27 @@ describe('computer menu: All computers', () => {
     const beta = screen.getByRole('menuitemradio', { name: 'beta' });
     await waitFor(() => expect(beta).toHaveAttribute('tabindex', '0'));
     expect(screen.getByRole('menuitemradio', { name: 'All computers' })).toHaveAttribute('tabindex', '-1');
-    const get = screen.getByRole('menuitem', { name: 'Get a computer' });
+    const get = screen.getByRole('menuitem', { name: 'New computer' });
     expect(get).not.toHaveAttribute('aria-checked');
     await press(get);
     expect(navigate).toHaveBeenCalledWith('/computers?get=1', undefined);
   });
 
   it('with no computers there is nothing to show all of: no "All computers", the trigger says none yet', async () => {
+    // The Hub's own bar.
+    mount(<ComputerPart />, { computers: [], computerId: undefined });
+    expect(screen.getByRole('button', { name: / Computer$/ })).toHaveAccessibleName('No computers yet Computer');
+    await openMenu();
+    expect(list().rows).toEqual([]);
+    expect(list().box).toHaveTextContent('No computers yet');
+    expect(list().box).not.toHaveTextContent('All computers');
+    expect(list().foot).toEqual(['New computer']);
+    cleanup();
+    // The switcher in a design's own bar.
     mount(<ComputerSwitcher />, { computers: [], computerId: undefined });
     expect(screen.getByRole('button', { name: / Computer$/ })).toHaveTextContent('No computers yet');
     await openMenu();
-    expect(rows().map((r) => r.textContent)).toEqual(['Get a computer']);
+    expect(rows().map((r) => r.textContent)).toEqual(['New computer']);
   });
 
   it('a shown computer missing from the list (another realm, deleted) is not "All computers": nothing is checked', async () => {
@@ -114,7 +187,7 @@ describe('computer menu: All computers', () => {
     await press(screen.getByRole('button', { name: / Realm and computer$/ }));
     const all = screen.getByRole('button', { name: 'All computers' });
     expect(all).not.toHaveAttribute('aria-current');
-    expect(within(screen.getByRole('dialog')).getByRole('button', { name: /alpha/ })).toHaveAttribute('aria-current', 'true');
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: /^alpha/ })).toHaveAttribute('aria-current', 'true');
     await press(all);
     expect(clearComputer).toHaveBeenCalledTimes(1);
     expect(setComputer).not.toHaveBeenCalled();
@@ -172,6 +245,17 @@ describe('a page that needs a computer, with none shown', () => {
     await press(screen.getByRole('button', { name: 'Pick a computer' }));
     expect(screen.getByRole('dialog', { name: 'Realm and computer' })).toBeInTheDocument();
     expect(screen.queryByRole('menu')).toBeNull();
+    cleanup();
+    // The Hub's own bar draws the chip alone on a phone.
+    mount(
+      <>
+        <PhoneContext alone />
+        <ComputerRequired state="none" header={{ title: 'Programs' }} />
+      </>,
+      { computerId: undefined },
+    );
+    await press(screen.getByRole('button', { name: 'Pick a computer' }));
+    expect(screen.getByRole('dialog', { name: 'Realm and computer' })).toBeInTheDocument();
   });
 
   it('a second switcher leaving does not take the first one\'s opener with it', async () => {

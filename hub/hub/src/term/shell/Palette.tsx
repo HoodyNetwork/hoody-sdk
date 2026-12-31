@@ -1,6 +1,7 @@
 // Ctrl+K in the terminal: the web palette's sources and matcher (shell/CommandPalette.tsx, shell/search/match.ts).
 // Empty field: Recent (what this session ran from here, newest first; a page's named thing is not kept), This page (its usePageShortcuts rows meant for
-// the palette), Pages (with their g-jump), Commands (Lock now while a passcode is set, Agent with its Alt+J, manifest commands). Typed text:
+// the palette), Pages (with their g-jump), Commands (Lock now while a passcode is set, Agent with its Alt+J, New computer,
+// Open terminal, manifest commands). Typed text:
 // one list, best match first: this page's keys, Lock now, pages, commands, the pages' own named things (Email's
 // mailboxes, a named Board: their navCount reader's items, read only while text is typed, as the web's) and, from two
 // letters, the deep index when this build carries it. Enter runs the active row (the first match after each change), a click runs a row.
@@ -24,7 +25,15 @@ import { SearchHideProbes } from '../../shell/search/hide';
 import { SearchFindProbes } from '../../shell/search/find';
 import { NavItemsProbes } from '../../shell/navCount';
 import type { DeepEntry } from '../../shell/search/types';
+import { computerHref, computerSel, portAddress, useCan, whatHere } from '@core';
+import { pastedOf } from '../../shell/bar/find/pasted';
+import barStrings from '../../shell/bar/strings.en.json';
+import { useShellData } from '../../shell/context';
+import accountStrings from '../../shell/account/strings.en.json';
+import { HUB_FILE_PATH, HUB_REPO } from '../../shell/publicLinks';
+import { openOnWeb, openOutside } from '@kit/states/openOutside';
 import shellStrings from '../../shell/strings.en.json';
+import { SEARCH_WORDS } from '../../pages/computers/page';
 import strings from './strings.en.json';
 import { Text, useTerminalSize } from '../prim';
 import { firstPickable, LineView, listMove, Modal, PickList, type PickItem, useLineEdit, MODAL_HEAD_ROWS } from './layer';
@@ -36,6 +45,8 @@ interface Entry {
   label: string;
   to: string;
   keywords: string;
+  /** A page's name in the menu, where its title is another (search/match.ts). */
+  also?: string;
   jump?: readonly string[];
   where?: string;
   under?: string;
@@ -46,8 +57,17 @@ interface Entry {
   deep?: { page: string; tail: string };
 }
 
+const OWN_SERVERS = '/computers/servers';
 const LOCK_NOW = 'lock:now';
 const ASK_TOGGLE = 'shell:ask';
+/** New computer, as the top bar's computer menu has it (Menus.tsx). */
+const GET_COMPUTER = 'do:get-computer';
+const GET_COMPUTER_TO = '/computers?get=1';
+/** The terminal of the computer in use. */
+const TERMINAL = 'do:terminal';
+/** The account menu's two for who builds: the Hub as one file, and the SDK's public repository. */
+const HUB_FILE = 'shell:hub-file';
+const SDK = 'shell:sdk';
 const RESULTS = 50;
 const DEEP_FROM = 2;
 const RECENT_MAX = 5;
@@ -60,6 +80,8 @@ const RECENT = 'recent:';
 const ITEM = 'item:';
 /** After ITEM: a page's finds for the typed words (its searchFind reader's), never kept in Recent either. */
 const FOUND = 'found:';
+/** The id prefix of what a typed id or a pasted link names, never kept in Recent. */
+const PASTED = 'pasted:';
 
 export interface PaletteProps {
   pages: readonly PageManifest[];
@@ -76,6 +98,9 @@ export function Palette({ pages, open, onClose, go, recents, onAsk }: PalettePro
   const t = useStrings(shellStrings);
   const { height } = useTerminalSize();
   const tt = useStrings(strings);
+  const b = useStrings(barStrings);
+  const g = useStrings(accountStrings);
+  const data = useShellData();
   const edit = useLineEdit();
   const [active, setActive] = useState(0);
   // Keys that wait for the list of the text typed last (onKey below), the text of the list drawn last, and whether a row has
@@ -131,7 +156,7 @@ export function Palette({ pages, open, onClose, go, recents, onAsk }: PalettePro
           servesPath(pages, it.to) ? [prepare<Entry>({ id: `${ITEM}${p.id}:${it.id}`, kind: 'command', label: it.label, to: it.to, keywords: '', under: makeT(p.strings)(p.title), where: makeT(p.strings)(p.title) })] : [],
         ),
         ...(navItems[FOUND + p.id] ?? []).flatMap((it) =>
-          servesPath(pages, it.to) ? [prepare<Entry>({ id: `${ITEM}${FOUND}${p.id}:${it.id}`, kind: 'command', label: it.label, to: it.to, keywords: '', ...(it.where ? { where: it.where } : {}) })] : [],
+          servesPath(pages, it.to) ? [prepare<Entry>({ id: `${ITEM}${FOUND}${p.id}:${it.id}`, kind: 'command', label: it.label, to: it.to, keywords: it.words ?? '', ...(it.where ? { where: it.where } : {}) })] : [],
         ),
       ]),
     [pages, navItems],
@@ -141,7 +166,7 @@ export function Palette({ pages, open, onClose, go, recents, onAsk }: PalettePro
     const pageEntries: Entry[] = pages.filter((p) => p.nav).map((p) => {
       const pt = makeT(p.strings);
       const key = Object.keys(JUMPS).find((k) => JUMPS[k] === p.id);
-      return { id: `page:${p.id}`, kind: 'page', label: pt(p.title), to: p.path, keywords: `${p.id} ${p.nav ? pt(p.nav.label) : ''}`, ...(key ? { jump: ['g', key] } : {}) };
+      return { id: `page:${p.id}`, kind: 'page', label: pt(p.title), to: p.path, keywords: `${p.id} ${p.nav ? pt(p.nav.label) : ''}`, ...(p.nav ? { also: pt(p.nav.label) } : {}), ...(key ? { jump: ['g', key] } : {}) };
     });
     const commandEntries: Entry[] = pages.flatMap((p) => {
       const pt = makeT(p.strings);
@@ -150,6 +175,8 @@ export function Palette({ pages, open, onClose, go, recents, onAsk }: PalettePro
         cmd: { page: p.id, id: c.id },
       }));
     });
+    // Servers is a view of Computers with a line of its own in the menu, as in the web's search.
+    if (servesPath(pages, OWN_SERVERS)) commandEntries.push({ id: 'do:servers', kind: 'command', label: t('nav.servers'), to: OWN_SERVERS, keywords: 'server bare metal machine' });
     const byId = new Map(pages.map((p) => [p.id, p]));
     const deepEntries: Entry[] = deep.flatMap((d, i) => {
       const p = byId.get(d.page);
@@ -160,7 +187,7 @@ export function Palette({ pages, open, onClose, go, recents, onAsk }: PalettePro
       return [{ id: `deep:${i}`, kind: d.kind, label: d.label, to, keywords: '', ...(d.under ? { under: d.under } : {}), body: d.words, where: d.under ? `${title} · ${d.under}` : title, deep: { page: d.page, tail: d.to } }];
     });
     return { pageEntries, commandEntries, prepared: [...pageEntries, ...commandEntries].map(prepare), deepPrepared: deepEntries.map(prepare) };
-  }, [pages, deep]);
+  }, [pages, deep, t]);
 
   const pageKeys = usePageShortcutGroups().flatMap((g) => g.rows.filter((r) => r.palette));
   const lockable = open && lockSettings() !== null;
@@ -168,11 +195,42 @@ export function Palette({ pages, open, onClose, go, recents, onAsk }: PalettePro
   const keyEntries: Entry[] = pageKeys.map((r) => ({ id: `key:${r.id}`, kind: 'command', label: r.label, to: '', keywords: '', jump: r.alts[0] }));
   const lockEntry: Entry = { id: LOCK_NOW, kind: 'command', label: t('lock.now'), to: '', keywords: 'passcode' };
   const askEntry: Entry | null = onAsk && askOn() ? { id: ASK_TOGGLE, kind: 'command', label: t('keys.ask'), to: '', keywords: 'agent ask chat open close', jump: [ASK_CHORD] } : null;
-  const shellCmds = [...(lockable ? [lockEntry] : []), ...(askEntry ? [askEntry] : [])];
+  // New computer, while this load serves the page. A sign-in with an access key cannot make one: the row says so and leads to
+  // Account, where one leaves for the own sign-in.
+  const mayGet = useCan('account');
+  const getTo = mayGet ? GET_COMPUTER_TO : '/account';
+  const getEntry: Entry | null = servesPath(pages, GET_COMPUTER_TO) && servesPath(pages, getTo)
+    ? { id: GET_COMPUTER, kind: 'command', label: t('top.getComputer'), to: getTo, keywords: 'new create add rent buy', ...(mayGet ? {} : { where: t('top.getComputerKey') }) } : null;
+  // Open terminal: the address of the computer in use, as its row's menu hands it on. While it does not run, its own page, which
+  // says so and starts it; with none in use, the list to pick one from.
+  const computersPage = pages.find((p) => p.id === 'computers');
+  const here = data.computers.find((c) => c.id === data.computerId);
+  const terminalAt = here?.target && here.running && here.lifecycle !== 'gone' ? portAddress(here.target.project, here.target.container, 1, 'terminal') : '';
+  const terminalEntry: Entry | null = computersPage
+    ? { id: TERMINAL, kind: 'command', label: makeT(computersPage.strings)(SEARCH_WORDS[0]), to: here ? computerHref(computerSel(here)) : computersPage.path, keywords: 'shell console command line', ...(here ? { where: here.name } : {}) } : null;
+  const buildEntries: Entry[] = [
+    { id: HUB_FILE, kind: 'command', label: g('file'), to: '', keywords: 'download hub html one single file offline save' },
+    { id: SDK, kind: 'command', label: t('social.github'), to: '', keywords: 'sdk github repository repo source code library npm' },
+  ];
+  const shellCmds = [...(lockable ? [lockEntry] : []), ...(askEntry ? [askEntry] : []), ...(getEntry ? [getEntry] : []), ...(terminalEntry ? [terminalEntry] : []), ...buildEntries];
   // Not left out by its page's searchHide now (a manifest command or a deep place; every other row always shows).
   const shown = (e: Entry): boolean =>
     !(e.cmd && hides[e.cmd.page]?.commands?.includes(e.cmd.id)) && !(e.deep && hidesTail(hides[e.deep.page], e.deep.tail));
-  const all = new Map<string, Entry>([...pageEntries, ...commandEntries, ...keyEntries, lockEntry, ...(askEntry ? [askEntry] : []), ...itemPrepared.map((p) => p.item), ...deepPrepared.map((p) => p.item)].map((e) => [e.id, e]));
+  const all = new Map<string, Entry>([...pageEntries, ...commandEntries, ...keyEntries, lockEntry, ...shellCmds, ...itemPrepared.map((p) => p.item), ...deepPrepared.map((p) => p.item)].map((e) => [e.id, e]));
+
+  // A link, an id, a server's or a project's name shows the thing itself first, as on the web (shell/bar/find/pasted.ts).
+  const pasted = open && typed !== '' ? pastedOf(whatHere(typed), {
+    // Only the computers are compared here, with their projects and servers: the sentence for nothing found says so.
+    computers: data.computers, realms: [], realmId: data.realmId, things: null, addresses: null, holders: null, loading: data.computersRead === 'loading', unread: data.computersRead === 'unknown', more: !!data.computersMore, mayAll: false,
+    serves: (to) => servesPath(pages, to),
+  }, b) : null;
+  const pastedEntries: Entry[] = (pasted?.found ?? []).flatMap((r) => {
+    const to = pasted?.to.get(r.id);
+    return to ? [{ id: PASTED + r.id, kind: 'command' as const, label: r.name, to, keywords: '', ...(r.line ? { where: r.line } : {}) }] : [];
+  });
+  for (const e of pastedEntries) all.set(e.id, e);
+  // A link or an id is no search: no page looks anything up with it.
+  const shut = !!pasted?.only;
 
   const items: PickItem[] = [];
   const add = (e: Entry, section?: string) => items.push({ id: e.id, label: e.label, ...(e.where ? { detail: e.where } : {}), ...(e.jump ? { keys: e.jump } : {}), ...(section ? { section } : {}) });
@@ -186,7 +244,7 @@ export function Palette({ pages, open, onClose, go, recents, onAsk }: PalettePro
     const cmds = [...shellCmds, ...commandEntries.filter(shown)];
     cmds.forEach((e, i) => add(e, i === 0 ? t('palette.commands') : undefined));
   } else {
-    const results = search(
+    const results = shut ? [] : search(
       [
         ...keyEntries.map((e) => prepare(e)),
         ...shellCmds.map((e) => prepare(e)),
@@ -198,7 +256,11 @@ export function Palette({ pages, open, onClose, go, recents, onAsk }: PalettePro
       typed,
       RESULTS,
     );
+    // A project's name may be a word of the search ("Notes"): then what the search finds itself stands first.
+    const below = !!pasted?.named && results.length > 0;
+    if (!below) pastedEntries.forEach((e, i) => add(e, i === 0 ? pasted?.title : undefined));
     results.forEach((e, i) => add(e, i === 0 ? t('palette.results') : undefined));
+    if (below) pastedEntries.forEach((e, i) => add(e, i === 0 ? pasted?.title : undefined));
   }
   // The active row: the first one after each text change (useEffect below), moved by the arrows.
   const at = active < items.length ? active : firstPickable(items);
@@ -215,10 +277,13 @@ export function Palette({ pages, open, onClose, go, recents, onAsk }: PalettePro
     redraw();
     // A page's named thing (an Email mailbox, a named Board) is never kept: its reader is read only while text is typed,
     // so on the empty field it could not be listed, yet it would hold one of Recent's slots.
-    if (!e.id.startsWith(ITEM)) recents.ids = [e.id, ...recents.ids.filter((x) => x !== e.id)].slice(0, RECENT_MAX);
+    if (!e.id.startsWith(ITEM) && !e.id.startsWith(PASTED)) recents.ids = [e.id, ...recents.ids.filter((x) => x !== e.id)].slice(0, RECENT_MAX);
     onClose();
     if (e.id === LOCK_NOW) { lockNow(); return; }
     if (e.id === ASK_TOGGLE) { onAsk?.(); return; }
+    if (e.id === TERMINAL && terminalAt) { openOutside(terminalAt); return; }
+    if (e.id === HUB_FILE) { openOnWeb(HUB_FILE_PATH); return; }
+    if (e.id === SDK) { openOutside(HUB_REPO); return; }
     // After the palette has closed, so the page's own overlay can open.
     if (e.id.startsWith('key:')) { setTimeout(() => runPageShortcut(e.id.slice(4)), 0); return; }
     go(e.to);
@@ -256,11 +321,11 @@ export function Palette({ pages, open, onClose, go, recents, onAsk }: PalettePro
     <>
       {/* Draw nothing: they read what each page's view leaves out now. */}
       <SearchHideProbes pages={pages} onHide={onHide} />
-      {typed !== '' && <NavItemsProbes pages={pages} onItems={onItems} />}
-      {typed !== '' && <SearchFindProbes pages={pages} query={typed} onFound={onFound} />}
+      {typed !== '' && !shut && <NavItemsProbes pages={pages} onItems={onItems} />}
+      {typed !== '' && !shut && <SearchFindProbes pages={pages} query={typed} onFound={onFound} />}
       <Modal onKey={onKey} title={t('palette.label')} width={76} onClose={onClose} footer={items.length > 0 ? tt('palette.hint') : undefined}>
         <LineView edit={edit} placeholder={t('palette.placeholder')} />
-        {items.length === 0 ? <Text colour="muted">{'  ' + t('palette.empty')}</Text> : <PickList items={items} active={at} onPick={runAt} onHover={setActive} rows={Math.max(3, Math.min(16, height - 8 - MODAL_HEAD_ROWS))} />}
+        {items.length === 0 ? <Text colour="muted">{'  ' + (shut && pasted ? pasted.title : t('palette.empty'))}</Text> : <PickList items={items} active={at} onPick={runAt} onHover={setActive} rows={Math.max(3, Math.min(16, height - 8 - MODAL_HEAD_ROWS))} />}
       </Modal>
     </>
   );

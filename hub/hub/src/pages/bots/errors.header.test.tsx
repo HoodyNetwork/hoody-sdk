@@ -1,9 +1,9 @@
-// Vitest: a read that failed on the Bots page keeps its rejection (the Details fold, "Copy details for support"), and an
-// open Bot's pane is the one region with a primary: the page header's New Bot stays while it is open, quiet (one accent
-// per screen), whether the list shows or not and with Details open. One New Bot either way; railNew.spec.ts checks it on
-// screen in a browser.
+// Vitest: a read that failed on the Bots page keeps its rejection (the Details fold, "Copy details for support"), and
+// there is one New Bot wherever it is offered: in the header of All Bots, beside the field of the first page, and with a Bot open
+// in the menu at the left alone.
 import { renderPage, screen, userEvent, within } from '@app/testing';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { ALL_BOTS } from './list.testkit';
 import page from './page';
 import strings from './strings.en.json';
 
@@ -27,28 +27,36 @@ describe('New Bot: one way to it, with or without a Bot open', () => {
     expect(all).toHaveLength(1);
     const button = all[0]!;
     expect(button.closest('header'), 'in the page header').not.toBeNull();
-    expect(button.closest('section'), 'not inside the list\'s or the Bot\'s pane').toBeNull();
+    expect(button.closest('table'), 'not in the list itself').toBeNull();
     return button;
   };
 
   // With no Bot open its accent follows the page's own rule (quiet while a Bot waits for the person, as here: the waiting
   // card's answer is the accent); only where it is matters to this file.
-  it('is the page header\'s, and the only one, with no Bot open', async () => {
-    await renderPage(page);
+  it('is the page header\'s, and the only one, on All Bots', async () => {
+    await renderPage(page, { path: ALL_BOTS });
     await theNewBot();
   });
 
+  it('is a link beside the field on the first page, the only one', async () => {
+    await renderPage(page);
+    const all = await screen.findAllByRole('link', { name: strings['action.new'] });
+    expect(all.map((a) => a.getAttribute('href'))).toEqual([expect.stringMatching(/\/bots\?(.*&)?drawer=new(&|$)/)]);
+    expect(screen.queryByRole('button', { name: strings['action.new'] })).toBeNull();
+  });
+
+  // An open Bot takes the whole page: the menu at the left has New Bot (pages/ai/menu/team.test.tsx), its page has none beside it.
   for (const [what, extra] of [['a Bot open', ''], ['the list hidden (?list=0)', '&list=0'], ['Details open', '&details=1']] as const) {
-    it(`stays in the page header, quiet, with ${what}: the Bot's pane owns the accent`, async () => {
+    it(`is not said again on the Bot's page with ${what}`, async () => {
       await renderPage(page, { path: `/bots?sel=${encodeURIComponent(CHIEF)}${extra}` });
       await screen.findByRole('tab', { name: new RegExp(`^${strings['tab.activity']}`) });
-      expect((await theNewBot()).getAttribute('data-variant')).not.toBe('primary');
+      expect(screen.queryByRole('button', { name: strings['action.new'] })).toBeNull();
+      expect(screen.queryByRole('link', { name: strings['action.new'] })).toBeNull();
     });
   }
 
-  it('is reached and pressed from the keyboard with a Bot open: it is in the tab order and Enter opens New Bot', async () => {
-    await renderPage(page, { path: `/bots?sel=${encodeURIComponent(CHIEF)}` });
-    await screen.findByRole('tab', { name: new RegExp(`^${strings['tab.activity']}`) });
+  it('is reached and pressed from the keyboard: it is in the tab order and Enter opens New Bot', async () => {
+    await renderPage(page, { path: ALL_BOTS });
     const button = await theNewBot();
     expect(button.tabIndex).toBeGreaterThanOrEqual(0);
     expect(button).not.toBeDisabled();
@@ -59,7 +67,7 @@ describe('New Bot: one way to it, with or without a Bot open', () => {
   });
 
   it('is the empty list\'s own while no Bot is listed: never a second one beside it', async () => {
-    await renderPage(page, { state: 'empty' });
+    await renderPage(page, { state: 'empty', path: ALL_BOTS });
     expect(await screen.findAllByRole('button', { name: strings['action.new'] })).toHaveLength(1);
   });
 });

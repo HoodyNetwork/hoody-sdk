@@ -28,7 +28,7 @@
 // hold is out and no sending save is pending.
 import * as A from '@ask/io';
 import type { AgentIO, StreamHandlers } from '@ask/io';
-import { computerState } from '@core';
+import { agent, computerState, edgeSays, plan, providers } from '@core';
 import type { ApproverHandle, ApproverManager, ApproverPhase, ApproverRef } from '@kit';
 import { INSTALLER_AGENT, INSTALLER_CAP, parseRepo, promptFor, repoLine, resultOf, type Repo, type Result } from '../github';
 
@@ -54,11 +54,12 @@ export type Phase =
   | 'idle' | 'checking' | 'blocked' | 'creating' | 'sending' | 'working' | 'waiting' | 'stopping' | 'finishing'
   | 'done' | 'unknown' | 'failed' | 'cancelled' | 'interrupted' | 'notSent';
 /** Why the run cannot go on, and what the card offers. act: retry = Try again; agent = open the Agent (sign in,
- *  update); programs = open Programs (start its agent) and offer a new computer with the Hoody kit; computers = open
+ *  update); programs = open Programs (start its agent), with a new computer when the agent is known not to run and Try again when it
+ *  only gave no answer; computers = open
  *  Computers (start the computer, or see what is wrong with it); none = nothing here can fix it. */
 export interface Block { key: BlockKey; act: 'retry' | 'agent' | 'programs' | 'computers' | 'none' }
 export type BlockKey =
-  | 'unreachable' | 'stopped' | 'starting' | 'computerFailed' | 'unsupported' | 'accessRefused' | 'signIn' | 'otherAccount' | 'identity'
+  | 'unreachable' | 'noAnswer' | 'stopped' | 'starting' | 'computerFailed' | 'unsupported' | 'accessRefused' | 'signIn' | 'otherAccount' | 'identity'
   | 'realm' | 'binding' | 'noModel' | 'busy' | 'refused' | 'held' | 'storage';
 /** What a computer's status says before anything is sent: not running (stopped, paused), on its way (starting or being
  *  made, in core's words), or broken; null: nothing against it (running, or a status not named here). The run's own check and
@@ -70,8 +71,21 @@ export function computerBlock(status: unknown): Block | null {
   if (st === 'failed' || st === 'error') return { key: 'computerFailed', act: 'computers' };
   return null;
 }
-/** No answer from the agent: not running, or this computer has no Hoody agent (Ask's mapping; the two look the same). */
+/** The computer's proxy says that nothing answers where the agent should be: it isn't running, or this computer has none. */
 const UNREACHABLE: Block = { key: 'unreachable', act: 'programs' };
+/** No answer in time, or one that proves nothing (a refusal the browser hides, an error the Hub does not know): why is not known, so
+ *  it is only said that the agent can't be reached, with Try again. */
+const NO_ANSWER: Block = { key: 'noAnswer', act: 'programs' };
+const nobodyThere = (x: Settled): boolean => !x.ok && A.isObj(x.e) && x.e.code === 'BACKEND_UNREACHABLE';
+/** What a read that failed says: the computer's own state where the proxy names it, else only that the agent can't be reached. One
+ *  answer never says that the agent isn't running (it may be waking or restarting): agentCheck asks twice for that. */
+function noAnswerBlock(e: unknown): Block {
+  const code = A.isObj(e) && typeof e.code === 'string' ? e.code : null;
+  const says = edgeSays(code);
+  if (says === 'stopped' || says === 'paused') return { key: 'stopped', act: 'computers' };
+  if (says === 'starting' || says === 'settingUp') return { key: 'starting', act: 'retry' };
+  return NO_ANSWER;
+}
 /** What may have gone through without an answer: Check repeats it under the same key ('running': a turn this page
  *  stopped following at a reload; Check reads it by its id). */
 export type Unknown = 'create' | 'turn' | 'stop' | 'running';
@@ -110,6 +124,7 @@ export interface RunMeta {
   realm: string;
   owner: string;
   model: string;
+  effort?: agent.Effort;
   /** The installer agent the session is created on (the agent listed github_installer when the run began); absent: today's
    *  session and full prompt. A Check after a reload repeats the stored path, whatever /version says by then. */
   agent?: typeof INSTALLER_AGENT;
@@ -125,8 +140,8 @@ export interface RunMeta {
   d?: RunDecision;
 }
 /** The create's options: the model, and the installer agent when the run is on it. */
-function createOpts(model: string, agent: typeof INSTALLER_AGENT | null): A.CreateOpts {
-  return agent ? { model, agent } : { model };
+function createOpts(model: string, installer: typeof INSTALLER_AGENT | null, effort?: agent.Effort): A.CreateOpts {
+  return { model, ...(installer ? { agent: installer } : {}), ...(effort ? { effort } : {}) };
 }
 /** The turn: the REPO line alone for the installer agent, today's full prompt otherwise. */
 function turnText(repo: Repo, agent: typeof INSTALLER_AGENT | null): string {
@@ -181,6 +196,12 @@ export function readMeta(x: unknown): RunMeta | null {
   if (x.step === 'turn' && !x.k2) return null;
   if (x.step === 'running' && !x.turnId) return null;
   const m: RunMeta = { v: 1, repo: p.repo, computer: x.computer, realm: x.realm, owner: x.owner, model: x.model, step: x.step };
+  if (plan.startBlock(INSTALLER_AGENT, x.model, false)) return null;
+  if (x.effort !== undefined) {
+    const effort = agent.EFFORTS.find((level) => level === x.effort);
+    if (!effort) return null;
+    m.effort = effort;
+  }
   if (x.agent === INSTALLER_AGENT) m.agent = INSTALLER_AGENT;
   for (const k of ['sid', 'k2', 'turnId', 'k4'] as const) if (typeof x[k] === 'string') m[k] = x[k];
   if (x.d !== undefined) {
@@ -210,6 +231,7 @@ export interface RunInput {
   /** core's realm selection ('all' or a realm id). */
   realm: string;
   model?: string;
+  effort?: agent.Effort;
   admit: Admit;
   /** The page's approver leases, for an approval the agent takes only with the chat's lease (someone set that chat to ask every
    *  time). Absent: such an approval cannot be decided here. */
@@ -285,13 +307,14 @@ export class GitHubRun {
   /** The cancel tokens of the requests admitted and not yet claimed: end() cancels them. */
   private toks = new Set<A.SendToken>();
   private model: string;
+  private effort: agent.Effort | undefined;
   /** The installer agent this run's session is on, or null for today's path (RunMeta.agent). */
   private agent: typeof INSTALLER_AGENT | null = null;
 
   constructor(io: AgentIO, input: RunInput, clock: Clock = realClock) {
     // The run's only io: a create, turn, stop or decision leaves only through the journal's held door.
     this.io = A.guardIO(io, { acct: input.account, container: input.computer });
-    this.input = input; this.clock = clock;
+    this.input = { ...input }; this.clock = clock;
     this.model = input.model ?? DEFAULT_MODEL;
     this.snap = this.build();
   }
@@ -300,14 +323,14 @@ export class GitHubRun {
    *  a run of this computer (the page offers only Dismiss). */
   static resume(io: AgentIO, input: RunInput, h: { hold: RunHold; meta: unknown }, clock: Clock = realClock): GitHubRun | null {
     const m = readMeta(h.meta);
-    const body = m ? A.createBody(m.realm, m.computer, createOpts(m.model, m.agent ?? null)) : null;
+    const body = m ? A.createBody(m.realm, m.computer, createOpts(m.model, m.agent ?? null, m.effort)) : null;
     if (!m || !body || m.computer !== input.computer) return null;
     const r = new GitHubRun(io, input, clock);
     r.agent = m.agent ?? null;
     r.hold = h.hold; r.repo = m.repo; r.prompt = turnText(m.repo, r.agent);
     r.realm = m.realm; r.owner = m.owner; r.k1 = h.hold.key; r.body = body;
     r.sent = true;
-    r.sid = m.sid ?? null; r.k2 = m.k2 ?? null; r.k4 = m.k4 ?? null; r.model = m.model;
+    r.sid = m.sid ?? null; r.k2 = m.k2 ?? null; r.k4 = m.k4 ?? null; r.model = m.model; r.effort = m.effort;
     // A decision the stored hold names may be out: the run reads the session back (Check) and sends nothing on its own.
     if (m.d) { r.d = m.d; r.reconciling = true; }
     if (m.turnId) r.st = A.reduce(A.initial({ turnId: m.turnId }), { type: 'turn', turnId: m.turnId });
@@ -470,7 +493,7 @@ export class GitHubRun {
 
   // ---- start: preflight, then the create ----
   start(repo: Repo): boolean {
-    if (this.phase !== 'idle') return false;
+    if (this.phase !== 'idle' || plan.startBlock(INSTALLER_AGENT, this.model, false)) return false;
     this.repo = repo;
     this.prompt = promptFor(repo);
     this.set('checking', { block: null });
@@ -497,7 +520,7 @@ export class GitHubRun {
   // why instead of "can't reach"; its realms decide the session's realm.
   private preflight(g: number): void {
     let timedOut = false;
-    const budget = this.later(() => { timedOut = true; this.set('blocked', { block: UNREACHABLE }); }, READ_MS);
+    const budget = this.later(() => { timedOut = true; this.set('blocked', { block: NO_ANSWER }); }, READ_MS);
     void settle(this.io.computer(this.input.computer)).then((r) => {
       if (!this.live(g) || timedOut) return;
       this.clock.clear(budget); this.timers.delete(budget);
@@ -510,20 +533,23 @@ export class GitHubRun {
   }
   private agentCheck(g: number, ids: readonly string[] | null): void {
     let timedOut = false;
-    const budget = this.later(() => { timedOut = true; this.set('blocked', { block: UNREACHABLE }); }, READ_MS);
+    const budget = this.later(() => { timedOut = true; this.set('blocked', { block: NO_ANSWER }); }, READ_MS);
     // Each chained read asks only while this machine is live (a late answer after end() schedules nothing).
+    let twice = false;
     const health = () => settle(this.io.health()).then((x) => {
       if (!this.live(g) || x.ok || !A.isObj(x.e) || (x.e.status !== 502 && x.e.status !== 503)) return x;
-      return new Promise<Settled>((res) => void this.later(() => void settle(this.io.health()).then(res), WAKE_MS));
+      return new Promise<Settled>((res) => void this.later(() => void settle(this.io.health()).then((y) => { twice = nobodyThere(x) && nobodyThere(y); res(y); }), WAKE_MS));
     });
     void health()
       .then((h): Promise<Settled[]> | Settled[] => (h.ok && this.live(g) ? Promise.all([h, settle(this.io.version()), settle(this.io.authStatus())]) : [h]))
       .then((r) => {
         if (!this.live(g) || timedOut) return;
         this.clock.clear(budget); this.timers.delete(budget);
+        if (twice) return this.set('blocked', { block: UNREACHABLE });
         for (const x of r) if (!x.ok) return this.readBlock(x.e);
         const [, ver, status] = r;
         this.version = ver?.b;
+        this.effort = A.capOn(ver?.b, providers.CAPS.sessionEffort) ? this.input.effort : undefined;
         this.agent = A.capOn(ver?.b, INSTALLER_CAP) ? INSTALLER_AGENT : null;
         if (this.repo) this.prompt = turnText(this.repo, this.agent);
         const rd = A.readiness(ver?.b, status?.b, this.input.account);
@@ -538,20 +564,20 @@ export class GitHubRun {
         this.canAct(g);
       });
   }
-  /** A preflight read's error (Ask's readView): no answer is "the agent isn't running here"; nothing on a stale IO. */
+  /** A preflight read's error (Ask's readView; what no answer means, noAnswerBlock); nothing on a stale IO. */
   private readBlock(e: unknown): void {
     const v = A.readView(e);
     if (v.drop) return;
     if (v.key === 'ask.accessRefused') return this.set('blocked', { block: { key: 'accessRefused', act: 'retry' } });
     if (v.key === 'ask.unsupported') return this.set('blocked', { block: { key: 'unsupported', act: 'agent' } });
-    this.set('blocked', { block: UNREACHABLE });
+    this.set('blocked', { block: noAnswerBlock(e) });
   }
   // A realm other than Global needs the agent to hold that realm's token: the realm read makes it resolve the
   // token, read-only; the status read after it says how that went (Ask's canAct, the same typed signals).
   private canAct(g: number): void {
     if (A.realmAuth(null, this.realm, null) === 'ok') return this.create(g);
     let timedOut = false;
-    const budget = this.later(() => { timedOut = true; this.set('blocked', { block: UNREACHABLE }); }, READ_MS);
+    const budget = this.later(() => { timedOut = true; this.set('blocked', { block: NO_ANSWER }); }, READ_MS);
     const readBlock = (e: unknown) => this.readBlock(e);
     // The status read asks only while this machine is live (a late probe answer after end() reads nothing more).
     void settle(this.io.probe(this.realm)).then((p) => (this.live(g) ? settle(this.io.authStatus()) : Promise.resolve<Settled>({ ok: false, e: null })).then((s) => [p, s] as const)).then(([p, s]) => {
@@ -573,7 +599,7 @@ export class GitHubRun {
 
   private metaBase(step: RunMeta['step']): RunMeta | null {
     if (!this.repo) return null;
-    return { v: 1, repo: this.repo, computer: this.input.computer, realm: this.realm, owner: this.owner, model: this.model, ...(this.agent ? { agent: this.agent } : {}), step };
+    return { v: 1, repo: this.repo, computer: this.input.computer, realm: this.realm, owner: this.owner, model: this.model, ...(this.effort ? { effort: this.effort } : {}), ...(this.agent ? { agent: this.agent } : {}), step };
   }
   /** Admits the run (its held change) with `meta`; then `go` with the hold. Refused: nothing is sent. */
   private admit(g: number, meta: RunMeta, go: (h: RunHold) => void): void {
@@ -587,7 +613,7 @@ export class GitHubRun {
     }, () => { if (this.live(g)) no('storage'); });
   }
   private create(g: number): void {
-    const body = A.createBody(this.realm, this.input.computer, createOpts(this.model, this.agent));
+    const body = A.createBody(this.realm, this.input.computer, createOpts(this.model, this.agent, this.effort));
     const meta = this.metaBase('create');
     if (!body || !meta) return this.set('blocked', { block: { key: 'refused', act: 'none' } });
     this.set('creating');

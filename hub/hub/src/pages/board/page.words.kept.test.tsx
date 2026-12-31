@@ -16,7 +16,7 @@ import { newConvTileUrl } from './links';
 import { addTile, createBoard, freshRealm, isRefusal, onActive, type Board, type RealmBoards, type Refusal, type Tile } from './model/boards';
 import { toStored } from './model/persist';
 import page from './page';
-import { findTile } from './parts/browse.testkit';
+import { findTile, onComputer, queryTile, tileNames } from './parts/browse.testkit';
 import strings from './strings.en.json';
 
 configure({ asyncUtilTimeout: 15_000 });
@@ -88,7 +88,8 @@ describe('the first message of a new conversation tile', () => {
 });
 
 describe('a form filled in inside Add a program', () => {
-  const asked = () => screen.queryByRole('alertdialog', { name: kitWords.discardAsk });
+  /** The question stands in the window's own foot, in place of its buttons. */
+  const asked = () => screen.queryAllByRole('alert').find((x) => x.textContent?.includes(kitWords.discardAsk)) ?? null;
   const host = () => screen.queryByRole<HTMLInputElement>('textbox', { name: S['ssh.host']! });
   async function ssh(typed: string) {
     const user = userEvent.setup();
@@ -133,9 +134,10 @@ describe('a form filled in inside Add a program', () => {
     const field = () => screen.queryByRole<HTMLInputElement>('textbox', { name: S['browser.f.sessionName']! });
     const open = async () => {
       await user.click((await screen.findAllByRole('button', { name: S['empty.add']! }))[0]!);
-      await user.click(await findTile(/^atlas/));
-      await user.click(await findTile(/^Browser/));
-      await user.click(await findTile(/^New browser with options/));
+      await onComputer(user, 'atlas');
+      await user.click(await findTile(/^Browser(?! farm)/)); // not the start card "Browser farm" on the Board behind
+      await waitFor(() => { if (!queryTile(/New browser with options/)) throw new Error('no New browser with options in: ' + tileNames().join(' | ')); }, { timeout: 4000 });
+      await user.click(queryTile(/New browser with options/)!);
       await waitFor(() => expect(field()).not.toBeNull());
     };
     await renderPage(page, { path: '/board' });
@@ -160,7 +162,7 @@ describe('the program view, one address after another', () => {
     await user.click(screen.getByRole('button', { name: S['tile.menu'] ?? 'Tile menu' }));
     await user.click(await screen.findByRole('menuitem', { name: /^Options/ }));
     const dialog = await screen.findByRole('dialog', { name: /Options for terminal-1/ });
-    await user.click(within(dialog).getByRole('button', { name: 'Text' }));
+    await user.click(within(dialog).getByRole('tab', { name: /^Text/ }));
     const size = within(dialog).getByRole('textbox', { name: 'Font size' });
     await user.clear(size);
     await user.type(size, '31');

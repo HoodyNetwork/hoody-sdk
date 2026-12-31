@@ -1,0 +1,9 @@
+{
+  "start": "Başlat",
+  "restart": "Yeniden başlat",
+  "update": "Güncelle",
+  "away.off_one": "{{count}} bilgisayar çalışmıyor",
+  "away.off_other": "{{count}} bilgisayar çalışmıyor",
+  "away.mixed_one": "{{count}} bilgisayar hazır değil",
+  "away.mixed_other": "{{count}} bilgisayar hazır değil"
+}

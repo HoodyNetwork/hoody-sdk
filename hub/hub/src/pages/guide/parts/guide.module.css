@@ -96,9 +96,6 @@
 }
 
 .addressName {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
   padding-inline-end: var(--sp-4);
   font-weight: var(--fw-medium);
   white-space: nowrap;
@@ -143,28 +140,7 @@
   list-style: none;
 }
 
-.point {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  column-gap: var(--sp-2);
-  align-items: start;
-}
-
-/* One text line high, so the mark stands on the middle of the text's first line. */
-.pointMark {
-  display: flex;
-  align-items: center;
-  block-size: 1lh;
-}
-
-/* A line that is a link: one line, its press taller than its words on a touch screen. */
-.pointLink {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-}
-
-/* Below 1100px the facts fold into one disclosure under the reading flow, so the sections start cleanly at the top. */
+/* Show the computer behind the examples before the first command when its facts fold. */
 @container guide (width < 1100px) {
   .grid {
     grid-template-columns: 192px minmax(0, 1fr);
@@ -176,13 +152,13 @@
 
   .content {
     grid-column: 2;
-    grid-row: 1;
+    grid-row: 2;
   }
 
   .rail {
     position: static;
     grid-column: 2;
-    grid-row: 2;
+    grid-row: 1;
   }
 
   .railFold {
@@ -209,6 +185,7 @@
      or bar, the current item underlined in the selected-bar colour, no fills. */
   .index {
     --section-menu-flow: row;
+    --section-menu-wrap: nowrap;
     --section-menu-gap: var(--sp-half);
     --section-menu-marks: 0;
     --section-menu-row: max(32px, var(--touch-min));
@@ -226,12 +203,12 @@
 
   .content {
     grid-column: 1;
-    grid-row: 2;
+    grid-row: 3;
   }
 
   .rail {
     grid-column: 1;
-    grid-row: 3;
+    grid-row: 2;
   }
 
   .hint {
@@ -364,7 +341,6 @@
 .topicPage {
   display: flex;
   align-items: center;
-  gap: var(--sp-2);
   min-inline-size: 0;
   min-block-size: calc(1lh + 2 * var(--sp-2));
 }

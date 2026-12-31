@@ -1,0 +1,17 @@
+{
+  "att.lines_other": "{{n}} baris · dimasukkan sebagai teks",
+  "att.resized": "Diperkecil agar muat ({{from}} → {{to}})",
+  "att.imgBig": "Ukuran {{name}} adalah {{size}}. Ukuran gambar maksimal 4 MB, dan gambar ini tidak dapat diperkecil agar muat.",
+  "att.imgMany": "{{name}} tidak ditambahkan. Satu pesan memuat maksimal 4 gambar.",
+  "att.bodyFull": "{{name}} tidak ditambahkan. Total ukuran pesan akan melebihi batas pengiriman (sekitar 7,5 MB).",
+  "att.textBig": "Ukuran {{name}} adalah {{size}}. Pesan dapat memuat file teks hingga 24 KB. Untuk file yang lebih besar, beri tahu agen lokasinya di komputer atau gunakan File untuk menaruhnya di sana.",
+  "att.notText": "{{name}} bukan gambar atau file teks.",
+  "att.empty": "{{name}} kosong.",
+  "att.textMany": "{{name}} tidak ditambahkan. Satu pesan memuat maksimal 3 file teks.",
+  "att.textFull": "{{name}} tidak ditambahkan. Ukuran pesan beserta file teksnya akan melebihi 28 KB.",
+  "att.readFail": "{{name}} tidak dapat dibaca.",
+  "att.skipped": "{{name}} tidak dibaca. Maksimal 10 file dapat dibaca sekaligus.",
+  "att.imgBroken": "{{name}} tampak seperti gambar, tetapi tidak dapat dibaca sebagai gambar, sehingga tidak ditambahkan.",
+  "att.tooLong": "Pesan beserta filenya terlalu besar untuk dikirim. Hapus satu file atau persingkat teks.",
+  "att.reading": "Membaca file Anda. Pengiriman menunggu hingga file ditambahkan."
+}

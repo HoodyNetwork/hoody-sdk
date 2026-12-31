@@ -10,9 +10,9 @@
  Vault                 │    experiment. Its computers    │  top. Keys limited to that   │  decide who can open
                        │    can run on different         │  realm see only what’s in    │  programs by address.
 On atlas ▾             │    servers.                     │  it.                         │
- Programs              │  / Search projects                                     3 projects  [↻ Refresh]  More actions ▾
+ Programs & apps       │  / Search projects                                     3 projects  [↻ Refresh]  More actions ▾
  Schedules             │
- Scripts               │  ▌ █ Acme storefront›                                                                        ⋯
+ Scripts               │  ▌ █ Acme staging›                                                                           ⋯
  Logs                  │    █   Acme client · 0 computers · Only you · No project rules
  Tunnels               │
  Notes                 │    █ Experiments›                                                                            ⋯

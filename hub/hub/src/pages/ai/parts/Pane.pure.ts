@@ -3,10 +3,11 @@
 // Pane.tsx re-exports the public names; RAIL, PAGE_MIN, PauseContext, SWITCH, GROUPS, screenOf, RE24, ChatsContext and
 // Group are for Pane.tsx.
 import { realmLabel } from '@core';
-import { useStrings, type IconName, type PaneRange, type PauseStore } from '@kit';
-import { createContext, useContext } from 'react';
+import { useGo, useStrings, type IconName, type PaneRange, type PauseStore } from '@kit';
+import { createContext, useCallback, useContext, type ReactNode } from 'react';
 import { links } from '../links';
 import type { ChatsAt, ChatsRead } from './data';
+import type { PageText } from './pageSource';
 import strings from './Pane.strings.en.json';
 
 /** Where the person is in the tab: the destination the switcher marks, and the open chat on a conversation route. */
@@ -98,6 +99,26 @@ export interface AiChats {
   computerName: string;
   /** The computer's handle (name.last4): the computer part of every chat link. */
   handle: string;
+}
+
+/** Where a chat drawn outside the AI page (the AI panel beside any page) opens another chat, and where its list is. null on the AI
+ *  page: there both are routes. `end`: what stands at the end of the chat's head line there (Open in full, Close). `line`: what the page
+ *  beside it shows, over the message box; `page` puts it into the message that goes. */
+export interface ChatPlace { open: (chat: { sid: string; computer: string; realm: string; id?: string }) => void; list: () => void; fresh: () => void; end: ReactNode; /** Open in full, in the chat's menu, where the head line has no room for it. */ full?: { label: string; onAction: () => void }; line?: (fill: (text: string) => void) => ReactNode; page?: PageText; /** The panel's just-started chat: the unsent words stand in the box; with its menu pressed, the menu opens. */ from?: { words: string; menu?: true } }
+export const ChatPlaceContext = createContext<ChatPlace | null>(null);
+
+/** Goes to an address, but keeps chats where they are drawn: in the AI panel a chat's own link opens in the panel. */
+export function useChatGo(): ReturnType<typeof useGo> {
+  const go = useGo();
+  const place = useContext(ChatPlaceContext);
+  return useCallback((to, opts) => {
+    if (place && to === links.tab) return place.list();
+    if (place && to === links.newChat) return place.fresh();
+    const m = place ? /^\/ai\/c\/([^?]+)\?(.*)$/.exec(to) : null;
+    const q = new URLSearchParams(m?.[2] ?? '');
+    if (!place || !m?.[1] || q.has('details')) return go(to, opts);
+    return place.open({ sid: decodeURIComponent(m[1]), computer: q.get('computer') ?? '', realm: q.get('realm') ?? '', ...(q.get('idend') ? { id: q.get('idend') ?? '' } : {}) });
+  }, [go, place]) as ReturnType<typeof useGo>;
 }
 
 export const ChatsContext = createContext<AiChats | null>(null);

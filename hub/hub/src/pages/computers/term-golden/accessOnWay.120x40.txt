@@ -10,7 +10,7 @@
  Vault                 │  ─────━━━━━━━━━━━━━───────────────────────────────────────────────────────────────────────────
                        │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
 On atlas ▾             │  │ ACCESS                                                                                   │█
- Programs              │  │ On its way: this takes effect in a few seconds.                                          │█
+ Programs & apps       │  │ On its way: this takes effect in a few seconds.                                          │█
  Schedules             │  │ Until then, the rules from before still apply.                                           │█
  Scripts               │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
  Logs                  │                                                                                              █
@@ -22,19 +22,19 @@ On atlas ▾             │  │ ACCESS                                        
                        │      Open to anyone                                                                          █
                        │  (•) Only my IP                                                                              █
                        │      Only connections from the address you are using now. That includes others on your       █
-                       │      internet connection. Everyone else is turned away, even with the link.                  █
+                       │      internet connection. Anyone else is turned away, even with the link.                    █
                        │      SG 203.0.113.7 · Singapore [copy] (i)                                                   █
-Account                │      IPv4 only. If your IP changes, you lose access to the programs.                         █
- Plans & Billing       │  ( ) Only these IPs                                                                          █
- Referrals             │      Only connections from the addresses you list. Anyone else with the link is turned away. ▀
- Keys and tokens       │  ( ) Only people or keys I pick
- API                   │      Each person signs in, or opens a link that carries a key. Everyone else is kept out.
- Notifications      26 │      Only you? Pick this and add yourself.
- Account               │  ( ) Private
-                       │      Nobody can open the programs through their addresses, you included. Shared links stop
- + Rent servers        │      working.
- Guide                 │
+Account                │      IPv4 only. If your IP changes, you lose access to the programs.
+ Plans & Billing       │      Reminders and watches of Bots on this computer don't run while only you can get in.
+ Referrals             │  ( ) Only these IPs
+ Keys and tokens       │      Only connections from the addresses you list. Anyone else with the link is turned away.
+ API                   │  ( ) Only people or keys I pick
+ Notifications      26 │      Each person signs in, or opens a link that carries a key. Anyone else is kept out. Only
+ Account               │      you? Pick this and add yourself.
+                       │  ( ) Private
+ + Rent servers        │      Nobody can open the programs through their addresses, you included. Shared links stop
+ Guide                 │      working.
  Support             2 │
-                       │  ── Firewall ────────────────────────────────────────────────────── [› Open firewall rules] ─
-hub.example.test       │  The firewall decides which network traffic reaches atlas at all, SSH and
+                       │  Also open to everyone                                                [Add a website or port]
+hub.example.test       │  Websites and ports that anyone can open without signing in. Everything else follows the
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

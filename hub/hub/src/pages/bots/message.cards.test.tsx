@@ -65,10 +65,10 @@ describe("the Bot's name at a message", () => {
     expect(lines()).toEqual(['chief', 'Looks after the web shop', 'Working on: Fix the menu', 'Computer', expect.stringMatching(/atlas.*Swift Otter/)]);
   });
 
-  it('says nothing of the model, of approvals or of how long an answer took, and holds nothing to press', () => {
+  it('says nothing of the model, of approvals or of how long an answer took; its computer alone is pressed, by the pointer', () => {
     draw(known());
     expect(card()!.textContent).not.toMatch(/model|sonnet|ask|approv|took/i);
-    expect(card()!.querySelector('a, button, [tabindex]')).toBeNull();
+    expect([...card()!.querySelectorAll<HTMLElement>('a, button, [tabindex]')].map((x) => [x.tagName, x.textContent, x.tabIndex])).toEqual([['A', expect.stringMatching(/atlas$/), -1]]);
   });
 
   it('once the Bot cannot be reached, its work is gone from the open card; its state stays as the page head has it', () => {
@@ -152,8 +152,8 @@ describe('on the page itself', () => {
   it('the name and the time of a message have their cards; opening one sends no request, and no message gains a Tab stop', async () => {
     await renderPage(page, { path: links.item(CHIEF) });
     const thread = await screen.findByRole('list', { name: 'Messages' }, { timeout: 12_000 });
-    const item = await waitFor(() => { const li = [...thread.querySelectorAll<HTMLElement>('li[data-seq]')].find((x) => x.querySelector('bdi') && x.querySelector('time')); expect(li).toBeDefined(); return li!; });
-    const time = item.querySelector('time')!;
+    const item = await waitFor(() => { const li = [...thread.querySelectorAll<HTMLElement>('li[data-seq]')].find((x) => x.dataset.chat === 'reply' && [...x.querySelectorAll('time')].some((y) => !y.closest('[data-message-copy]'))); expect(li).toBeDefined(); return li!; });
+    const time = [...item.querySelectorAll('time')].find((x) => !x.closest('[data-message-copy]'))!; // in its line, not the foot's
     const byline = time.parentElement!.parentElement!.parentElement!;
     expect(byline.querySelector('bdi button, bdi a, bdi [tabindex], time button, time[tabindex]')).toBeNull();
     const sent = vi.spyOn(globalThis, 'fetch');

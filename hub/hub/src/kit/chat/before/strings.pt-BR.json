@@ -1,0 +1,21 @@
+{
+  "open": "Mensagens que você enviou",
+  "search": "Buscar nas suas mensagens",
+  "take": "Pôr no campo: {{text}}",
+  "repeat": "Repetir",
+  "repeat.one": "Repetir: {{text}}",
+  "reading": "Lendo suas últimas mensagens…",
+  "failed": "Não foi possível ler suas últimas mensagens.",
+  "again": "Tentar de novo",
+  "none": "Você ainda não enviou nenhuma mensagem aqui.",
+  "nothing": "Nenhuma mensagem com estas palavras.",
+  "files": "A mensagem foi enviada com {{names}}. Repetir envia apenas as palavras.",
+  "foot": "Toque em uma mensagem para alterá-la antes.",
+  "here.line": "Repetir envia a mensagem de novo neste chat.",
+  "here.facts": "De novo neste chat",
+  "here.box": "Para repetir uma mensagem, primeiro envie ou limpe o que está na caixa.",
+  "here.wait": "Repetir volta a funcionar quando este chat puder receber uma nova mensagem.",
+  "here.command": "Comandos não são repetidos. Selecione o comando para colocá-lo na caixa.",
+  "walk": "Uma mensagem que você enviou. Up vai para uma mais antiga, Down volta, Escape limpa a caixa.",
+  "starters": "Começar com um exemplo"
+}

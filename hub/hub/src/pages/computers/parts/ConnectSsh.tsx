@@ -11,12 +11,12 @@ import type { Computer } from '../types';
 import { Half, Halves, Keep, Padded } from './TabA';
 import { FactRow, FactRows, Mark } from './TabRows';
 
-const GATEWAY = 'ssh hoody.com';
+export const GATEWAY = 'ssh hoody.com';
 // Written for hoody.com and pointed at the platform the Hub runs on (kit platformText); the sign-in names the platform
 // only when it is not the CLI's default (kit cliCommand).
-const INSTALL = 'curl -fsSL https://install.hoody.com | sh';
+export const INSTALL = 'curl -fsSL https://install.hoody.com | sh';
 
-interface ConnectSshProps {
+export interface ConnectSshProps {
   c: Computer;
   /** The session may set and replace the key: the account's own, never shared access or an access key. */
   canSshKey: boolean;
@@ -130,63 +130,79 @@ function Step({ words, children }: { words: string; children: ReactNode }) {
 /** The two ways in that need no key on this computer: the Hoody CLI on the person's device, and hoody.com's session. */
 function OtherWays({ c }: { c: Computer }) {
   const t = useStrings(strings);
+  return (
+    <Halves>
+      <Half>
+        <SubSection title={t('ssh.cli.title')}><CliWay c={c} /></SubSection>
+      </Half>
+      <Half>
+        <SubSection title={t('ssh.gateway.title')}><GatewayWay /></SubSection>
+      </Half>
+    </Halves>
+  );
+}
+
+/** With the command line: its steps, without a title (the place Access folds them under one). */
+export function CliWay({ c }: { c: Computer }) {
+  const t = useStrings(strings);
   const hosts = currentPlatformHosts();
   // `hoody shell` goes through the computer's own terminal program, which comes with the Hoody Kit: no step without it.
   const shell = featureValue(c, 'hoody_kit') === true;
   return (
-    <Halves>
-      <Half>
-        <SubSection title={t('ssh.cli.title')}>
-          {shell ? <RowNote>{t('ssh.cli.body', { name: c.name })}</RowNote> : null}
-          {/* Each command with its own Copy. The computer's id is masked here and copied whole. */}
-          <StepList
-            label={t('ssh.cli.title')}
-            groups={[
+    <>
+      {shell ? <RowNote>{t('ssh.cli.body', { name: c.name })}</RowNote> : null}
+      {/* Each command with its own Copy. The computer's id is masked here and copied whole. */}
+      <StepList
+        label={t('ssh.cli.title')}
+        groups={[
+          {
+            items: [
               {
-                items: [
-                  {
-                    id: 'install',
-                    text: <Step words={t('ssh.cli.install')}><CodeLine value={platformText(INSTALL, hosts)} copyLabel={t('ssh.cli.installCopy')} /></Step>,
-                    note: <Link href={`https://${hosts.install}`} variant="nav" iconEnd="external">{t('ssh.cli.from')}</Link>,
-                  },
-                  {
-                    id: 'login',
-                    text: <Step words={t('ssh.cli.login')}><CodeLine value={cliCommand('login', hosts)} copyLabel={t('ssh.cli.loginCopy')} /></Step>,
-                    note: <Link href={`https://${hosts.sdk}`} variant="nav" iconEnd="external">{t('ssh.cli.sdk')}</Link>,
-                  },
-                  ...(shell
-                    ? [
-                        {
-                          id: 'shell',
-                          text: <Step words={t('ssh.cli.shell', { name: c.name })}><CodeLine value={cliCommand(`shell ${maskId(c.id)}`, hosts)} copy={cliCommand(`shell ${c.id}`, hosts)} copyLabel={t('ssh.cli.shellCopy')} /></Step>,
-                        },
-                      ]
-                    : []),
-                ],
+                id: 'install',
+                text: <Step words={t('ssh.cli.install')}><CodeLine value={platformText(INSTALL, hosts)} copyLabel={t('ssh.cli.installCopy')} /></Step>,
+                note: <Link href={`https://${hosts.install}`} variant="nav" iconEnd="external">{t('ssh.cli.from')}</Link>,
               },
-            ]}
-          />
-        </SubSection>
-      </Half>
-      <Half>
-        <SubSection title={t('ssh.gateway.title')}>
-          <RowNote>{t('ssh.gateway.body')}</RowNote>
-          <StepList
-            label={t('ssh.gateway.title')}
-            groups={[
               {
-                items: [
-                  {
-                    id: 'gateway',
-                    text: <Step words={t('ssh.gateway.command')}><CodeLine value={GATEWAY} copyLabel={t('ssh.gateway.copy')} /></Step>,
-                    note: <Link href="https://ssh.hoody.com" variant="nav" iconEnd="external">{t('ssh.gateway.link')}</Link>,
-                  },
-                ],
+                id: 'login',
+                text: <Step words={t('ssh.cli.login')}><CodeLine value={cliCommand('login', hosts)} copyLabel={t('ssh.cli.loginCopy')} /></Step>,
+                note: <Link href={`https://${hosts.sdk}`} variant="nav" iconEnd="external">{t('ssh.cli.sdk')}</Link>,
               },
-            ]}
-          />
-        </SubSection>
-      </Half>
-    </Halves>
+              ...(shell
+                ? [
+                    {
+                      id: 'shell',
+                      text: <Step words={t('ssh.cli.shell', { name: c.name })}><CodeLine value={cliCommand(`shell ${maskId(c.id)}`, hosts)} copy={cliCommand(`shell ${c.id}`, hosts)} copyLabel={t('ssh.cli.shellCopy')} /></Step>,
+                    },
+                  ]
+                : []),
+            ],
+          },
+        ]}
+      />
+    </>
+  );
+}
+
+/** Through hoody.com: its one step, without a title. */
+export function GatewayWay() {
+  const t = useStrings(strings);
+  return (
+    <>
+      <RowNote>{t('ssh.gateway.body')}</RowNote>
+      <StepList
+        label={t('ssh.gateway.title')}
+        groups={[
+          {
+            items: [
+              {
+                id: 'gateway',
+                text: <Step words={t('ssh.gateway.command')}><CodeLine value={GATEWAY} copyLabel={t('ssh.gateway.copy')} /></Step>,
+                note: <Link href="https://ssh.hoody.com" variant="nav" iconEnd="external">{t('ssh.gateway.link')}</Link>,
+              },
+            ],
+          },
+        ]}
+      />
+    </>
   );
 }

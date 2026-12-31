@@ -21,6 +21,7 @@
   "cache.pct": "プロンプトのAIトークンの{{pct}}%",
   "cost.atLeast": "{{cost}}以上",
   "model.title": "モデル別",
+  "model.table": "モデルへのリクエスト、トークン、費用",
   "model.col.model": "モデル",
   "model.col.requests": "リクエスト",
   "model.col.tokens": "AIトークン（入力／出力）",
@@ -59,6 +60,5 @@
   "req.err.bad_tool_args": "ツールの引数が無効",
   "req.err.unknown": "不明なエラー",
   "speech_other": "音声：呼び出し{{count}}回、{{cost}}",
-  "side_other": "補足の質問：呼び出し{{count}}回、{{cost}}",
-  "model.table": "モデルへのリクエスト、トークン、費用"
+  "side_other": "補足の質問：呼び出し{{count}}回、{{cost}}"
 }

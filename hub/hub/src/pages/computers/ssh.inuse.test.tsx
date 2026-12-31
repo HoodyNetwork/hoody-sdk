@@ -3,9 +3,9 @@
 // "Didn't go through".
 import { within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { renderPage, screen, userEvent, waitFor } from '@app/testing';
-import { interpolate } from '@kit';
+import { renderPage, userEvent, waitFor } from '@app/testing';
 import page from './page';
+import { openKeyWindow } from './ssh.testing';
 import strings from './strings.en.json';
 
 const KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIH0fixturefixturefixturefixturefixturefixtur ada@laptop';
@@ -13,9 +13,8 @@ const KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIH0fixturefixturefixturefixture
 describe('computers: one SSH key per computer', () => {
   it('a key already on another computer gets a field error that says what to do', async () => {
     await renderPage(page, { path: '/computers?sel=borealis.00b2&tab=connect', state: 'failedOps' });
-    await userEvent.click(await screen.findByRole('button', { name: /^(Replace key|Add a key)$/ }, { timeout: 8000 }));
-    const d = await screen.findByRole('dialog', { name: interpolate(strings['sshd.title'], { name: 'borealis' }) });
-    expect(d).toHaveTextContent(strings['sshd.lede']);
+    const d = await openKeyWindow('borealis');
+    expect(d).toHaveTextContent(strings['sshd.fieldHelp']);
     await userEvent.type(within(d).getByRole('textbox', { name: strings['sshd.field'] }), KEY);
     await userEvent.click(within(d).getByRole('button', { name: /^(Replace key|Save key)$/ }));
     expect(await within(d).findByText(strings['sshd.inUse'], {}, { timeout: 4000 })).toBeInTheDocument();

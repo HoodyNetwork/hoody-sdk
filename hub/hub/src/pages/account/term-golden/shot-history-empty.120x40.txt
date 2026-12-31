@@ -10,7 +10,7 @@
  Vault                 │
                        │  · Nothing recorded yet.
 On atlas ▾             │
- Programs              │
+ Programs & apps       │
  Schedules             │  ── SSH keys ─────────────────────────────────────────────────────────────────────────────
  Scripts               │  Each computer takes one SSH key, set on that computer.
  Logs                  │  / Search                                                         5 computers  [↻ Refresh]

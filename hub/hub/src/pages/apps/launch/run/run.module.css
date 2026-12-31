@@ -1,0 +1,346 @@
+/* "Run a program": the four ways in, the tiles under a field and the pairs of fields. The window itself is the kit's. */
+.form {
+  display: grid;
+  gap: var(--sp-6);
+  min-inline-size: 0;
+  container: run / inline-size;
+}
+
+.field {
+  display: grid;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+}
+
+.two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-6) var(--sp-4);
+  align-items: start;
+}
+
+/* The distance kit/pick's PickField keeps under its label, so both fields start on one line. */
+.two > div {
+  gap: 6px;
+}
+
+.two > :only-child {
+  grid-column: 1 / -1;
+}
+
+.label {
+  display: flex;
+  gap: var(--sp-3);
+  align-items: center;
+  justify-content: space-between;
+  color: var(--hx-ink);
+  font-weight: var(--fw-semibold);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-box-small);
+}
+
+.ways {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sp-2);
+}
+
+.way {
+  position: relative;
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  min-inline-size: 0;
+  padding: var(--sp-3);
+  border: var(--bw) solid var(--hx-line-strong);
+  border-radius: var(--r-2);
+  background: var(--hx-raised);
+  cursor: pointer;
+}
+
+.way > input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  cursor: inherit;
+  opacity: 0;
+}
+
+.way:hover {
+  border-color: var(--hx-selected-bar);
+}
+
+.way[data-selected] {
+  border-color: var(--hx-selected-bar);
+  background: color-mix(in srgb, var(--hx-selected-bar) 6%, var(--hx-raised));
+  box-shadow: inset 0 0 0 var(--bw) var(--hx-selected-bar);
+}
+
+.way:has(> input:focus-visible) {
+  box-shadow: var(--focus-ring);
+}
+
+.wayPicture {
+  display: grid;
+  place-items: center start;
+  block-size: var(--sp-8);
+  margin-block-end: var(--sp-2);
+}
+
+.docker {
+  inline-size: var(--sp-8);
+  block-size: var(--sp-8);
+  color: #1d63ed;
+}
+
+.github svg {
+  inline-size: 28px;
+  block-size: 28px;
+}
+
+.wayName {
+  color: var(--hx-title);
+  font-weight: 600;
+  font-size: var(--fs-bubble);
+  line-height: var(--sp-5);
+}
+
+.wayLine {
+  color: var(--hx-muted);
+  font-size: var(--fs-md);
+}
+
+.tick {
+  position: absolute;
+  inset-block-start: var(--sp-3);
+  inset-inline-end: var(--sp-3);
+  display: grid;
+  place-items: center;
+  inline-size: var(--sp-5);
+  block-size: var(--sp-5);
+  border: var(--bw) solid var(--hx-line-strong);
+  border-radius: 50%;
+  color: transparent;
+}
+
+.way[data-selected] .tick {
+  border-color: var(--hx-selected-bar);
+  background: var(--hx-selected-bar);
+  color: var(--hx-on-ink);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sp-2);
+}
+
+.tile {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: center;
+  min-inline-size: 0;
+  block-size: 44px;
+  padding-inline: var(--sp-3);
+  border: var(--bw) solid var(--hx-line);
+  border-radius: var(--r-2);
+  background: var(--hx-table-head-bg);
+  color: var(--hx-ink);
+  font: inherit;
+  font-weight: 500;
+  font-size: var(--fs-bubble);
+  text-align: start;
+  cursor: pointer;
+}
+
+.tile[data-mono] {
+  font-family: var(--font-mono);
+  font-size: var(--fs-md);
+  letter-spacing: 0;
+}
+
+.tile:hover {
+  border-color: var(--hx-selected-bar);
+}
+
+.tile:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.tile[aria-pressed='true'] {
+  border-color: var(--hx-selected-bar);
+  background: color-mix(in srgb, var(--hx-selected-bar) 6%, var(--hx-raised));
+  box-shadow: inset 0 0 0 var(--bw) var(--hx-selected-bar);
+}
+
+.tileMark {
+  display: grid;
+  flex: none;
+}
+
+.tileName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rows {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: var(--bw) solid var(--hx-line);
+  border-radius: var(--r-2);
+  list-style: none;
+}
+
+.rows > li + li {
+  border-block-start: var(--bw) solid var(--hx-line);
+}
+
+.row {
+  display: grid;
+  gap: var(--sp-half);
+  inline-size: 100%;
+  min-block-size: 44px;
+  padding: var(--sp-2) var(--sp-3);
+  border: 0;
+  background: transparent;
+  color: var(--hx-ink);
+  font: inherit;
+  font-size: var(--fs-bubble);
+  text-align: start;
+  cursor: pointer;
+}
+
+.row:hover {
+  background: var(--hx-table-head-bg);
+}
+
+.row:focus-visible {
+  outline: var(--bw) solid var(--hx-selected-bar);
+  outline-offset: -2px;
+}
+
+.rowName {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowLine {
+  overflow: hidden;
+  color: var(--hx-muted);
+  font-size: var(--fs-md);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A control of the kit that has no frame of its own, drawn as the field beside it. */
+.framed {
+  display: flex;
+  align-items: stretch;
+  min-inline-size: 0;
+  block-size: 44px;
+  overflow: hidden;
+  border: var(--bw) solid var(--hx-line-strong);
+  border-radius: var(--r-1); /* as kit/pick's closed field, which stands beside it */
+  background: var(--hx-raised);
+}
+
+.framed:hover {
+  border-color: var(--hx-muted);
+}
+
+.framed:has(> .model:focus-visible) {
+  box-shadow: var(--focus-ring);
+}
+
+.model {
+  display: flex;
+  flex: 1 1 0;
+  gap: var(--sp-3);
+  align-items: center;
+  justify-content: space-between;
+  min-inline-size: 0;
+  padding-inline: var(--sp-4);
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--hx-ink);
+  font: inherit;
+  font-weight: 550;
+  font-size: var(--fs-bubble);
+  text-align: start;
+  cursor: pointer;
+}
+
+.modelName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.level {
+  display: grid;
+  flex: none;
+  align-items: center;
+  padding-inline: var(--sp-3);
+  border-inline-start: var(--bw) solid var(--hx-line);
+}
+
+.note {
+  margin: 0;
+  color: var(--hx-muted);
+  font-size: var(--fs-md);
+}
+
+.seen {
+  display: flex;
+  gap: var(--sp-3);
+  align-items: center;
+  padding: var(--sp-3) var(--sp-4);
+  border: var(--bw) solid var(--hx-line);
+  border-radius: var(--r-2);
+  background: var(--hx-table-head-bg);
+}
+
+.seen > span {
+  display: grid;
+  gap: var(--sp-half);
+}
+
+.seen b {
+  color: var(--hx-title);
+  font-weight: 600;
+  font-size: var(--fs-bubble);
+}
+
+.seen b + span {
+  color: var(--hx-muted);
+  font-size: var(--fs-md);
+}
+
+/* In a column of the wide window (kit/overlays/WindowColumns) half the width is left: names stay whole. */
+@container window (width >= 860px) {
+  [data-window-column] .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  [data-window-column] .two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container run (max-width: 520px) {
+  .ways,
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

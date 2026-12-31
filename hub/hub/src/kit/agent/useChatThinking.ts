@@ -4,10 +4,10 @@
 //     model's as its row lists them. None listed: no chip. Nor for a catalogue model on an agent that would forget the level (`kept`).
 //   - While an approval or a question waits the agent drops a changed level, so nothing is sent then and the menu says why.
 //   - A level the chat was started with for its whole life (an Antigravity chat's own) shows, and cannot be changed here.
-import { agent, plan, type providers, type Target } from '@core';
+import { agent, plan, providers, type Target } from '@core';
 import { useStrings } from '../strings';
 import { levelRefusal } from './levelRefusal';
-import type { ThinkLevelProps } from './ThinkLevel';
+import type { LevelsWhy, ThinkLevelProps } from './ThinkLevel';
 import { useAgentSettings, type AgentData } from './useAgentSettings';
 import strings from './ThinkLevel.strings.en.json';
 
@@ -40,8 +40,25 @@ export function modelLevels(ev: providers.Evidence | null | undefined, spec: str
   return member === 'claude' ? agent.claudeLevels(set, plan.planModelOf(spec)?.model ?? '') : [...(set?.google?.efforts ?? [])];
 }
 
+/** Why no level can be chosen where one is started (ThinkLevel `off`); undefined: it can. `takes`: the computer's agent has the setting
+ *  (undefined: not read). That a model takes none is said only where its own row says so, or of Hoody Free, which never takes one. */
+export function levelsWhy(ev: providers.Evidence | null | undefined, spec: string, levels: readonly string[], takes: boolean | undefined): LevelsWhy | undefined {
+  if (spec === providers.FREE) return 'none';
+  if (levels.length > 0) return takes ? undefined : takes === false ? 'old' : 'unread';
+  const of = plan.planModelOf(spec);
+  const set = ev?.claude?.state === 'ok' ? ev.claude.value : undefined;
+  const said = of === null ? saidLevels(ev?.catalogue.state === 'ok' ? ev.catalogue.value.cat : null, spec)
+    : of.member === 'claude' ? set?.models.find((m) => m.id.toLowerCase() === of.model.toLowerCase())?.efforts : undefined;
+  return said ? 'none' : takes === false ? 'old' : 'unread';
+}
+
 /** The level that goes with a newly picked model: the one that was chosen where the model takes it, else the model's own setting. */
 export const levelFor = <L extends string>(level: L, levels: readonly string[]): L | '' => (levels.includes(level) ? level : '');
+
+/** The same where the list of models handed over the level that was pressed with the model: a model that only its search or "All models"
+ *  read is not in `ev`, and the list offered none but the levels it takes, so the level stays. */
+export const levelPressed = <L extends string>(ev: providers.Evidence | null | undefined, spec: string, level: L): L | '' =>
+  (plan.planModelOf(spec) === null && ev?.catalogue.state === 'ok' && !ev.catalogue.value.cat.bySpec[spec] ? level : levelFor(level, modelLevels(ev, spec)));
 
 /** What the message box shows, as ThinkLevel takes it. */
 export type ChatThinkingShown = Pick<ThinkLevelProps, 'levels' | 'onPick' | 'why' | 'refused' | 'runs'> & { value: ThinkLevelProps['value']; busy: boolean; failed: boolean };

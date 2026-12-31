@@ -22,14 +22,21 @@ import { cryptIdleForTests, resetCryptForTests } from './cryptStore';
 import { resetCore } from './ctx';
 import { resetLeave } from './leave';
 import { resetLifecycle } from './lifecycle';
+import { resetVersions } from './newVersion';
 import { resetNotifications } from './notifications';
 import { resetMailSummary } from './mail-summary';
+import { resetReportsSeen } from './botReports';
 import { resetAnnouncements } from './announcements';
 import { resetOtp } from './otp';
 import { resetRealm, runAuthPurge } from './realm';
 import { resetPrefs } from './prefs';
 import { resetRestarts } from './restart';
+import { resetRoomCheck } from './room';
+import { resetServerFacts } from './serverFacts';
+import { resetSettling } from './settling';
 import { resetSetup } from './setup';
+import { resetShutOut } from './shut-out';
+import { resetSshServers } from './sshServers';
 import { resetClaimCheck } from './claim-check';
 import { resetStreamMux } from './stream-mux';
 import { resetTabLock } from './tab-lock';
@@ -60,13 +67,20 @@ export function resetCoreSteps(crypt: Vault | null = null): void {
     resetChanges,
     resetPrefs,
     resetComputerLogin,
+    resetShutOut,
+    resetSshServers,
     resetComputerOpened,
     resetLifecycle,
     resetRestarts,
+    resetSettling,
+    resetVersions,
+    resetRoomCheck,
+    resetServerFacts,
     resetLeave,
     resetNotifications,
     resetMailSummary,
     resetAnnouncements,
+    resetReportsSeen,
     resetChatAttention,
     resetTabLock,
     resetTickets,

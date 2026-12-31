@@ -1,0 +1,17 @@
+{
+  "title": "Notizen für dich und deine Agenten",
+  "why": "Schreib hier eine Notiz, und ein Agent auf deinem Computer kann sie lesen und ergänzen.",
+  "list": "Drei Notizen",
+  "one": "Plan für Version 2",
+  "one.line": "Ein Agent hat die offenen Punkte ergänzt",
+  "two": "So deployen wir",
+  "two.line": "Deine Agenten lesen sie, bevor sie anfangen",
+  "three": "Ideen",
+  "three.line": "Von dir geschrieben",
+  "point.search": "In allen Projekten suchen",
+  "point.import": "Aus GitHub importieren",
+  "point.docs": "Dokumentation schreiben",
+  "added": "Von einem Agenten ergänzt",
+  "point.large": "Import mit großen Dateien testen",
+  "point.errors": "Sagen, was bei einem fehlgeschlagenen Import zu tun ist"
+}

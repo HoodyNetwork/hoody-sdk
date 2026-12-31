@@ -13,7 +13,8 @@ import { FIND_MIN, FIND_SOURCES, type Candidate, type Find, type FindSource, typ
 const rec = (x: unknown): Record<string, unknown> => (x && typeof x === 'object' ? (x as Record<string, unknown>) : {});
 const str = (x: unknown, max: number): string => (typeof x === 'string' ? x.slice(0, max) : '');
 const CATALOG_ID = /^[a-z0-9][a-z0-9._-]{0,63}$/;
-const OPENS: Record<string, Opens> = { web: 'web', terminal: 'terminal', screen: 'screen', gui: 'screen', cli: 'terminal' };
+/** The run kit's word for where an app opens (its OpensIn: window, terminal, web), and older words. */
+const OPENS: Record<string, Opens> = { web: 'web', terminal: 'terminal', window: 'screen', screen: 'screen', gui: 'screen', cli: 'terminal' };
 const PROVIDERS = ['nix', 'pkgx', 'appimage', 'oci', 'registry', 'system'] as const;
 
 const routes = {
@@ -99,7 +100,9 @@ const source = coreSource(
         },
       },
       // The catalogue narrows on the server (GET /run/catalog?q=), never by a page-made filter.
-      catalog: { route: routes.catalog, input: (p: { q: string } & On) => ({ ...(p.q ? { query: { q: p.q } } : {}), ...targetInput(p) }), select: catalogRows },
+      // keepFailed: a failed list opens the pane that says so, which reads the same list; sent again by that, it would
+      // close and open the pane without end.
+      catalog: { route: routes.catalog, input: (p: { q: string } & On) => ({ ...(p.q ? { query: { q: p.q } } : {}), ...targetInput(p) }), select: catalogRows, keepFailed: true },
       'search.system': searchRead('system'),
       'search.registry': searchRead('registry'),
       'search.nix': searchRead('nix'),
@@ -147,7 +150,9 @@ const onFor = (given: Target | null | undefined, target: Target | null): On => (
 /** The launcher's computer (its name and colour for the subtitle): the given one, or the current one. null: none. */
 export function useLaunchComputer(given?: Target | null, o?: { refetchInterval?: number | false }) {
   const target = useLaunchTarget(given);
-  return source.useQuery<Computer | null, { cid: string }>('computer', { cid: target?.container.id ?? '' }, { enabled: !LIVE || !!target, ...(o?.refetchInterval !== undefined ? { refetchInterval: o.refetchInterval } : {}) });
+  const q = source.useQuery<Computer | null, { cid: string }>('computer', { cid: target?.container.id ?? '' }, { enabled: !LIVE || !!target, ...(o?.refetchInterval !== undefined ? { refetchInterval: o.refetchInterval } : {}) });
+  // No computer to ask: that is the answer (data null). The read itself is never sent and would wait for ever.
+  return LIVE && !target ? { ...q, data: null as Computer | null, isPending: false } : q;
 }
 
 /** The ready-to-open apps. */
@@ -234,6 +239,8 @@ export interface AgentAsk {
   dataUpdatedAt?: number;
   errorUpdatedAt?: number;
   refetch: () => Promise<{ data?: SourceRead | undefined; error: unknown }>;
+  /** Asks the shown answer anew ("Try again"): `refetch` is Open's own read and leaves `data` as it was. */
+  again: () => Promise<unknown>;
 }
 
 /** The coding agents' programs, each asked of the computer's system source by its name (GET search?app=<name>&
@@ -245,20 +252,21 @@ export interface AgentAsk {
 export function useAgentSearch(names: readonly string[], given?: Target | null, o: { enabled?: boolean } = {}): AgentAsk[] {
   const target = useLaunchTarget(given);
   // eslint-disable-next-line react-hooks/rules-of-hooks -- LIVE is fixed at build time: each build runs the same hooks
-  if (!LIVE) return useFixtureAgents(names);
+  if (!LIVE) return useFixtureAgents(names, given?.container.id);
   const { reads: rp, presses: pp } = agentParams(names, onFor(given, target));
   const reads = source.useQueries<SourceRead, AgentParams>('search.system', rp, { enabled: !!o.enabled && !!target });
   const presses = source.useQueries<SourceRead, AgentParams>('search.system', pp, { enabled: false });
-  return reads.map((r, i) => ({ data: r.data, error: r.error, isFetching: r.isFetching, dataUpdatedAt: r.dataUpdatedAt, errorUpdatedAt: r.errorUpdatedAt, refetch: presses[i]!.refetch }));
+  return reads.map((r, i) => ({ data: r.data, error: r.error, isFetching: r.isFetching, dataUpdatedAt: r.dataUpdatedAt, errorUpdatedAt: r.errorUpdatedAt, refetch: presses[i]!.refetch, again: r.refetch }));
 }
 
 type AgentAnswers = Readonly<Record<string, SourceRead>>;
 const notAsked = () => new Error('fixtures');
 const answerOf = (all: AgentAnswers | undefined, name: string): SourceRead | undefined => (all && Object.hasOwn(all, name) ? all[name] : undefined);
-function useFixtureAgents(names: readonly string[]): AgentAsk[] {
+/** `on`: another computer than the current one; the fixtures may answer for it by itself (`<computer id>:<name>`). */
+function useFixtureAgents(names: readonly string[], on?: string): AgentAsk[] {
   const r = source.useQuery<AgentAnswers>('agents');
   return names.map((n) => {
-    const data = answerOf(r.data, n);
+    const data = (on ? answerOf(r.data, `${on}:${n}`) : undefined) ?? answerOf(r.data, n);
     return {
       data,
       error: r.error ?? (r.data && !data ? notAsked() : null),
@@ -266,6 +274,7 @@ function useFixtureAgents(names: readonly string[]): AgentAsk[] {
       dataUpdatedAt: r.dataUpdatedAt,
       errorUpdatedAt: r.errorUpdatedAt,
       refetch: () => r.refetch().then((x) => ({ data: answerOf(x.data, n), error: x.error ?? (answerOf(x.data, n) ? null : notAsked()) })),
+      again: () => r.refetch(),
     };
   });
 }

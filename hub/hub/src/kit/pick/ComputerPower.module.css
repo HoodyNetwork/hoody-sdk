@@ -1,0 +1,5 @@
+/* The buttons under a computer's name in a list's detail. As tall with its state as with its buttons, so nothing below them moves. */
+.power { display: grid; gap: var(--sp-2); min-inline-size: 0; outline: none; }
+.acts { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.now { display: flex; align-items: center; gap: var(--sp-2); min-block-size: var(--ctl-h-compact); margin: 0; font: var(--t-body); }
+.failed { margin: 0; color: var(--hx-danger-text); font: var(--t-body); overflow-wrap: anywhere; }

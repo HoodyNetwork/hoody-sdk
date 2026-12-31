@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]
- Plans & Billing            ! Wallet $42.50  Low · 1 unpaid server   Add funds
+ Billing               ! Wallet $42.50  Low · 1 unpaid server  [⋯]  [Add funds]
  Manage your servers, check your balance and track AI usage.
-  Plans   Bare metal   Wallet & usage   Documents
- ────┌────────────────────────────────────────────────────────────────────┐────
- │ ✗ │ Extend Swift Otter                                           Esc × │ow]
- ┌───│ ────────────────────────────────────────────────────────────────── │──┐█
- │   │ ( ) 90 days                                                        │  │█
- │   │     $99.00 · until Feb 10, 2027                                    │  │█
- │   │                                                                    │  │▀
- │   │ New end date                                         Dec 12, 2026▄ │  │
- │   │ Charged now, at most                                     ⓘ $35.00█ │  │
- │   │ Wallet balance                                             $42.50█ │  │
- │   │                                                                  █ │  │
- │   │ ◷ This may have gone through                                     █ │  │
- │   │ We could not confirm the extension. Check again reads your       █ │  │
- │   │ rental; nothing is sent again, and it can't be charged twice.    █ │  │
- └───│                                                                  █ │──┘
-     │ [Check again]                                                    █ │
-     │ [Stop tracking]                                                  █ │
- Your│                                                                    │ver
- Auto│                                           [Close]  [Extend rental] │
- neve└────────────────────────────────────────────────────────────────────┘ver
+  Wallet & usage   Plans   Bare metal   Documents
+ ━━━━┌────────────────────────────────────────────────────────────────────┐────
+ │ ! │ ◷ Extend Swift Otter                                         Esc × │ow
+     │ ────────────────────────────────────────────────────────────────── │   █
+   ▪ │ │ ◷ This may have gone through                                   █ │   █
+   $4│ │   Your extension was sent, but no answer came back. It can't   █ │   █
+     │ │   be charged twice.                                            █ │   ▀
+   Pa│ │   “Check again” only looks and sends nothing.                  █ │
+   Bo│ │   [Stop tracking]                                              █ │
+   pa│                                                                  █ │
+     │ Rental ends: Nov 12, 2026                                        █ │
+   Re│                                                                  █ │o
+     │ (•) 30 days                                                      █ │
+     │     $35.00 · until Dec 12, 2026                                  ▀ │
+     │ ( ) 90 days                                                        │
+ Your│     $99.00 · until Feb 10, 2027                                    │ver
+     │                                                                    │
+ / Se│ ↓ PgDn                                                             │sh]
+   DE│                                             [Close]   Check again  │ow]
+   Pr└────────────────────────────────────────────────────────────────────┘
  Page shortcuts paused

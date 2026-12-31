@@ -1,0 +1,11 @@
+{
+  "title": "Hoody yeni temeliniz; tamamı yapay zeka veya insanlar tarafından yönetilebilir.",
+  "bots": "Günün her saati Bot’lar",
+  "bots.text": "Kendi sözlerinizle isteyin: Bot kod yazar ve komut çalıştırır, siz sekmeyi kapattıktan sonra da.",
+  "computers": "Bulutta bilgisayarlar",
+  "computers.text": "Terminali, masaüstü ve tarayıcıları olan, her cihazdan açılan Linux bilgisayarlar.",
+  "web": "Uygulamalarınız yayında",
+  "web.text": "Yaptıklarınızı ücretsiz bir hoody.link adresinde veya kendi alan adınızda yayına alın.",
+  "ai": "Kendi yapay zekâ planınızla",
+  "ai.text": "Bot’lar ve kodlama ajanları Claude veya ChatGPT planınızla ya da bir API anahtarıyla çalışır."
+}

@@ -1,14 +1,14 @@
-import { FreePlanAvailability } from '@kit';
+import { CHAT_GROUND, FreePlanAvailability } from '@kit';
 // The dock panel connects the header, conversation and composer to one engine per
 // account, project, computer and realm. Closing suspends its stream. Drafts stay
 // in memory per computer and clear on account changes and sign-out.
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode, type RefObject } from 'react';
 import {
   ActionMenu, Band, Button, Row, Toolbar, ComputerLetter, useComputerStateWord, CountBadge, ContextLine, CutFrame, EmptyState, ErrorState, Icon, IconButton, ItemList, Meter, Spinner, StatusPill, MenuFooter, Popover, ReasonButton, Skeleton, TextButton,
   ChatLinkHost, usePageLink, type LinkTarget, cx, formatRelative, menuFooterClass, type ItemProps, type IconName, useAskDock, useGo, useNow, usePathname, useShellData, useStrings, type RealmColor, type Tone,
 } from '@kit';
-import { setAskFocus, type AskStartOutcome } from '@kit/ask';
-import { computerHandle, computerSel, hostEnv, useCore, useCurrentComputer, type Target } from '@core';
+import { askOwnWords, chatTitle, dropThisDraft, setAskFocus, type AskDraft, type AskStartOutcome } from '@kit/ask';
+import { computerHandle, computerSel, hostEnv, realmLabel, useCore, useCurrentComputer, useRealms, type Target } from '@core';
 import { links as aiLinks } from '../pages/ai/links';
 import { links as computersLinks } from '../pages/computers/links';
 import { links as guideLinks } from '../pages/guide/links';
@@ -18,22 +18,34 @@ import { Column, NewConversation, duration } from './Column';
 import { DockSession, type DockSessionProps } from './DockSession';
 import { ForkBand } from './forkBand';
 import { useAskContinue, useAskTurnMenu } from './turnMenu';
-import { Composer, type ComposerProps } from './Composer';
+import { mentionsKept } from '@kit/mention/mention.kept';
+import { useMentionHost } from '../pages/mention/links';
+import { Composer, mentionFor, type ComposerProps } from './Composer';
 import { DockPictures } from './pictures';
 import * as C from './conv';
 import * as L from './logic';
 import { newAsk } from './logic';
 import { suggestionsFor, type SKey } from './suggest';
 import { claimDraft, draftFresh, draftGet, draftSet, draftWithTaken, dropUntouchedPrefill, dropUntouchedPrefills, markDraftFresh, notePrefill, oweFreshForDraft, purgeDrafts, startTellFor, subscribeDrafts } from './drafts';
-import { PanelModel, PanelModelDrawer, PanelThink } from './ModelChoice';
+import { PanelModel, PanelBrain, PanelModelDrawer, PanelThink } from './ModelChoice';
+import type { ConnectAt } from '@kit/agent/ChatModelDrawer';
 import { hideWelcome, useWelcomeHidden } from './welcome';
 import type { AskEngine, Snapshot } from './engine';
+import { startCarry } from './active';
 import type { ClearOutcome, ClearPlan } from './recentClear';
 import { activitySource, anyWaiting, engineFor, enginesVersion, pokeActivity, slotKey, subscribeAll, useOwedMoves, useSnapshot, type ConvRef } from './registry';
 import { orderRecent, recentState, shownPhase, type Activity } from './activity';
 import strings from './strings.en.json';
 import s from './Ask.module.css';
 import { termHead, useTermSheet } from './dockHead';
+import slim from '@kit/agent/slim/slim.module.css';
+import { PanelEmpty, PanelFace, PanelHead } from './PanelParts';
+import { REALM_BLOCKS } from './PanelRealm';
+import { useRealmWay, wordsArrive } from './realmWay';
+import { aboutTaken, useAboutWanted, useOpenAbout } from '@kit/askAbout';
+import { aboutOf, holdPage, holdsPage, releasePage, standsOn } from './pageContext';
+import { usePageSees } from './pageSees';
+import { setPanelView, usePanelView } from './panelView';
 import { activityLabel, focusAsk, holdAskComposer, holdAskPanel, useAskActivityWith, useAskPhasesWith, type AskRegistryReads } from './dockState';
 
 type T = ReturnType<typeof useStrings<typeof strings>>;
@@ -41,10 +53,13 @@ type T = ReturnType<typeof useStrings<typeof strings>>;
 // ---- module state: panels mounted now, a close being the last one going (drafts: ./drafts; the root and composer
 // focusAsk reads: ./dockState) ----
 let openPanels = 0;
+/** Starts that have waited in the dock for the one before them. */
+const waited = new WeakSet<object>();
 
 // The shell's reads of the dock (dot, running count, Ctrl/⌘J) live in dockState.ts, which the boot chunk loads without
 // this panel; re-exported here for the panel's own tests and parts.
 export { focusAsk, askHasFocus, useAskWaiting, activityLabel, useAskActivityLabel } from './dockState';
+export { freshFaces } from './PanelParts';
 
 // The panel's own reads go through its import of the registry (the module it draws engines from).
 const reads: AskRegistryReads = { anyWaiting, activitySource, slotKey, subscribeAll, version: enginesVersion };
@@ -95,7 +110,7 @@ export function AskPanel({ boardAdd: boardAddOf }: AskPanelProps = {}) {
   // tick later so a remount at once (StrictMode, a route change under an open dock) is not a close.
   useEffect(() => {
     openPanels++;
-    return () => { openPanels--; setTimeout(() => { if (!openPanels) dropUntouchedPrefills(); }, 0); };
+    return () => { openPanels--; setTimeout(() => { if (!openPanels) { dropUntouchedPrefills(); aboutTaken(); } }, 0); };
   }, []);
   const realm = shell.realms.find((r) => r.id === shell.realmId);
   const comp = shell.computers.find((c) => c.id === (target?.container.id ?? shell.computerId));
@@ -124,8 +139,51 @@ export function AskPanel({ boardAdd: boardAddOf }: AskPanelProps = {}) {
     const d = dock.takeDraft();
     d?.onStart?.('notSent');
   }, [eng, account, dock]);
+  // The list of chats and an open chat are the AI page's own parts, in the panel (the web, where that page is served).
+  const view = usePanelView();
+  const aiServed = usePageLink('ai')?.kind === 'hub';
+  // A page's own words or start belong to a new chat: the panel shows it.
+  const asked = dock.draft !== undefined;
+  useEffect(() => { if (asked && view.k !== 'new') setPanelView({ k: 'new' }); }, [asked, view.k]);
+  // Asked to open on the one thing open on the page (kit askAbout): a chat already about it stays, else the new chat comes (the
+  // conversation below then decides whether the one it holds may stay).
+  const wanted = useAboutWanted();
+  useEffect(() => {
+    if (wanted === null || view.k === 'new') return;
+    if (view.k !== 'chat' || standsOn() !== wanted) { setPanelView({ k: 'new' }); return; }
+    aboutTaken();
+    nextFrame(() => root.current?.querySelector('textarea')?.focus());
+  }, [wanted, view]);
+  // Opening a thing that lies on another computer makes that one the current one. The chat standing here keeps its place, drawn by the
+  // AI page's part, with the words not sent yet; one that still sends or decides is lent there by the registry (openRef). Ask AI is a
+  // press of its own and starts a new chat (above), and a computer chosen by hand brings that computer's own chat.
+  const open = useOpenAbout();
+  const before = useRef<{ eng: AskEngine; name: string } | null>(null);
+  useEffect(() => {
+    const old = before.current;
+    before.current = eng ? { eng, name } : null;
+    if (termHead || !aiServed || !old || !eng || !open || asked || wanted !== null || view.k !== 'new') return;
+    const was = old.eng.slot, is = eng.slot;
+    if (was.computer === is.computer || was.account !== is.account || was.realm !== is.realm || open.computer.id !== is.computer) return;
+    const chat = dockConvRef(old.eng, old.name);
+    if (!chat) return;
+    // What the words mention goes with them to the chat's own box.
+    const words = mentionsKept.leaving(slotKey(was), draftGet(slotKey(was)) ?? '');
+    setPanelView({ k: 'chat', chat: { ...chat, id: was.computer }, ...(words ? { from: { words } } : {}) });
+    if (words) draftSet(slotKey(was), '');
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a change of the engine alone moves the chat
+  }, [eng, name]);
+  // The card behind the title leads to pages (Terminal, Desktop, Files, the computer): on a phone the panel covers the page it opened.
+  const { follow } = useLeaveSheet();
+  const leave = (e: MouseEvent<HTMLDivElement>) => {
+    if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || !(e.target instanceof Element)) return;
+    const link = e.target.closest<HTMLAnchorElement>('[data-slim-card] a[href]');
+    const to = link && link.target !== '_blank' ? link.getAttribute('href')!.replace(/^#/, '') : '';
+    if (to.startsWith('/')) follow(to);
+  };
+  if (!termHead && aiServed && account && target && view.k !== 'new' && !asked) return <div ref={root} className={`${s.panel} ${slim.chat} ${CHAT_GROUND}`} onClickCapture={leave}><PanelFace view={view} onClose={dock.close} /></div>;
   return (
-    <div ref={root} className={s.panel}>
+    <div ref={root} data-file-zone="" className={termHead ? s.panel : `${s.panel} ${slim.chat} ${CHAT_GROUND}`} {...(termHead ? {} : { onClickCapture: leave })}>
       {eng ? (
         <ChatLinkHost value={{ chat: linkChat, realm: eng.slot.realm, openHub: go, boardAdd, ask }}>
           <Conversation key={`${key}|${eng.slot.server ?? ""}`} askRef={askRef} eng={eng} target={target as Target} computer={name} computerHref={comp ? computersLinks.item(computerSel(comp)) : ''} realmName={realm?.name ?? t('ask.thisRealm')} realmColor={realm?.color} server={comp?.location} serverEnded={comp?.lifecycle === 'expired'} phone={phone} onClose={dock.close} t={t} />
@@ -153,7 +211,7 @@ export function NoComputer({ realmName }: { realmName: string }) {
   const computersOn = usePageTarget('computers', computersLinks.list) !== null;
   // The panel stands beside a page with a main action of its own, so the way to a server is a quiet button here.
   const { follow } = useLeaveSheet();
-  if (shell.computers.length || shell.realmId === 'all') return <FreePlanAvailability size="sm" accent={false} onFollow={follow}><EmptyState icon="computer" size="sm" title={t('ask.noComputer')} action={<PickComputer />} /></FreePlanAvailability>;
+  if (shell.computers.length || (shell.realmId === 'all' && shell.computersRead !== 'loading')) return <FreePlanAvailability size="sm" accent={false} onFollow={follow}><EmptyState icon="computer" size="sm" title={t('ask.noComputer')} action={<PickComputer />} /></FreePlanAvailability>;
   const retry = shell.retryComputers;
   if (shell.computersRead === 'loading') return <Skeleton variant="text" rows={3} />;
   if (shell.computersRead === 'unknown') return <ErrorState size="sm" title={t('ask.computersNotLoaded', { realm: realmName })} body={t('ask.computersNotLoadedBody')} {...(retry ? { onRetry: () => void retry() } : {})} />;
@@ -194,12 +252,17 @@ function Conversation({ eng, target, computer, computerHref, realmName, realmCol
   // composer's (after what is typed there, on a new line). The text is the person's own.
   // Read from the draft store, never this render's `draft`: several rows restored in one pass (the effect below) each add to what
   // the one before left.
+  // It comes with the page it was sent with, or with none, as the line over the box; a draft that has words already keeps its own.
+  const takeBackText = (text: string) => {
+    const words = askOwnWords(text);
+    if (!draftGet(k)?.trim() && words.trim()) holdPage(k, text, sees);
+    claimDraft(k);
+    setDraft(draftWithTaken(k, mentionsKept.takenBack(k, text, words, draftGet(k) ?? '')));
+    input.current?.focus();
+  };
   const onEdit = (uid: string) => {
     const text = eng.takeBack(uid);
-    if (text === null) return;
-    claimDraft(k);
-    setDraft(draftWithTaken(k, text));
-    input.current?.focus();
+    if (text !== null) takeBackText(text);
   };
   // A handed-off first message (the chat was opened by another tab or a Check) is never sent by the page: its text comes
   // back to the composer as a draft, and the person presses Send.
@@ -207,11 +270,6 @@ function Conversation({ eng, target, computer, computerHref, realmName, realmCol
   // Once the dock's conversation has a session it is drawn by the kit's SessionView (DockSession), over this same engine; before, by the
   // column the dock always had. A Not sent message taken back there brings its text to the composer, as above.
   // Read from the store when the text arrives (Edit on a queued message answers after a wait): never this render's `draft`.
-  const takeBackText = (text: string) => {
-    claimDraft(k);
-    setDraft(draftWithTaken(k, text));
-    input.current?.focus();
-  };
   useEffect(() => {
     askRef.current = takeBackText;
     return () => { if (askRef.current === takeBackText) askRef.current = null; };
@@ -246,8 +304,17 @@ function Conversation({ eng, target, computer, computerHref, realmName, realmCol
   // appended to. The engine (it outlives the panel and a StrictMode replay) waits for the stored conversation and for
   // anything of it still in flight. A start (Home's quick ask) is then sent as the new conversation's first message,
   // and its page hears how it went; a prefill fills the composer (appended to any draft on a new line, caret at the
-  // end, a short flash, a note) and is never sent.
+  // beginning of the page's text, a short flash, a note) and is never sent.
+  const [startsTold, setStartsTold] = useState(0);
+  // First of all, the words that came along with a switch of realm made here: a page's text goes after them.
+  const canAsk = snap.phase === 'ready';
+  useEffect(() => { if (wordsArrive(k, canAsk)) nextFrame(() => input.current?.focus()); }, [k, canAsk]);
   useEffect(() => {
+    // One start at a time: the next one waits in the dock until the page of the one before has heard how it went.
+    const held = dock.draft?.start ? dock.draft : undefined;
+    // It waited, and then another computer was chosen: its page hears that it was not sent.
+    if (held && waited.has(held) && held.computer && held.computer !== target.container.id) { dropThisDraft(held); return; }
+    if (held && eng.startOut()) { if (held.computer === target.container.id) waited.add(held); return eng.afterStart(() => setStartsTold((n) => n + 1)); }
     const raw = dock.takeDraft(target.container.id) as unknown;
     if (raw === undefined || raw === null) return;
     const text = typeof raw === 'string' ? raw : typeof (raw as { text?: unknown }).text === 'string' ? (raw as { text: string }).text : '';
@@ -260,8 +327,13 @@ function Conversation({ eng, target, computer, computerHref, realmName, realmCol
       const tell = startTellFor(k, told);
       if (!text.trim()) { tell('notSent'); return; }
       // The AI chosen on the asking page, for this conversation only.
-      const { model, level } = raw as { model?: unknown; level?: unknown };
-      eng.queueStart(text, tell, undefined, undefined, typeof model === 'string' && model ? { spec: model, level: typeof level === 'string' ? level : '' } : undefined);
+      const { model, level, realm } = raw as { model?: unknown; level?: unknown; realm?: unknown };
+      // Its own files go with it, or nothing goes.
+      const { images, files } = raw as AskDraft;
+      const carry = images?.length || files?.length ? startCarry(text.trim(), { ...(images ? { images } : {}), ...(files ? { files } : {}) }) : undefined;
+      if (carry === null) { tell('notSent'); return; }
+      eng.queueStart(text, tell, undefined, undefined, typeof model === 'string' && model ? { spec: model, level: typeof level === 'string' ? level : '' } : undefined,
+        carry, typeof realm === 'string' && realm ? realm : undefined);
       return;
     }
     if (!text) return;
@@ -277,8 +349,24 @@ function Conversation({ eng, target, computer, computerHref, realmName, realmCol
     notePrefill(k, cur, next, owedBefore, engOwed ? null : () => eng.releaseFresh());
     setNote(source ? t('ask.prefillFrom', { source }) : t('ask.prefillPlain'));
     setFlash(true);
-    nextFrame(() => { const el = input.current; if (el) { el.focus(); el.setSelectionRange(next.length, next.length); } });
-  }, [dock.draft, k, dock, t, eng, target.container.id]);
+    // Read from its beginning: the request stands first, long lines (a log) after it. Own words typed before stay above.
+    // A terminal's box shows no bar for what is out of view: there the end is in sight, with the rules a page's text closes on.
+    const start = termHead ? next.length : next.length - text.length;
+    nextFrame(() => { const el = input.current; if (el) { el.setSelectionRange(start, start); el.focus(); if (!start) el.scrollTop = 0; } });
+  }, [dock.draft, k, dock, t, eng, target.container.id, startsTold]);
+  // The panel was opened on the one thing open on the page: a chat with messages that is not about it stays in Recent, and a new one takes
+  // its place, by the prefill's rule. Judged once the engine has picked up its stored conversation, and on the thing's own computer, where
+  // the shell lists it (one of another realm it does not: the agent here is told its id). Nothing is sent.
+  const openAbout = useOpenAbout();
+  const wanted = useAboutWanted();
+  const { computers: listed } = useShellData();
+  const comes = !!openAbout && openAbout.computer.id !== target.container.id && listed.some((c) => c.id === openAbout.computer.id);
+  useEffect(() => {
+    if (wanted === null || comes || snap.phase === 'checking') return;
+    if (eng.hasConversation() && aboutOf(snap.conv.users)?.id !== wanted) eng.wantFresh();
+    aboutTaken();
+    nextFrame(() => input.current?.focus());
+  }, [wanted, comes, snap.phase, snap.conv.users, eng]);
   // The flash ends on its own timer: taking the draft re-runs the effect above (dock is a new object each render), so a timer
   // there would be cleared before it fires.
   useEffect(() => {
@@ -288,6 +376,7 @@ function Conversation({ eng, target, computer, computerHref, realmName, realmCol
   }, [flash]);
   // A prefilled draft kept from an earlier engine of this slot (a realm switch and back) still goes to a new one.
   useEffect(() => { oweFreshForDraft(k, eng); }, [eng, k]);
+  useEffect(() => eng.showChat(), [eng]);
   // A switched computer whose task still runs: a note row for 10 s with the way back.
   // A suggestion goes after what is typed, on a new line; the next one pressed takes the place of the one before.
   const filled = useRef<{ before: string; whole: string } | null>(null);
@@ -296,11 +385,15 @@ function Conversation({ eng, target, computer, computerHref, realmName, realmCol
     const before = filled.current?.whole === cur ? filled.current.before : cur;
     const next = before.trim() ? before.replace(/\s+$/, '') + '\n' + text : text;
     filled.current = { before, whole: next };
+    // An idea is about what is open now. Only under the words of a message taken back with something of its own it goes with that.
+    if (!before.trim() || !holdsPage(k)) releasePage(k);
     setDraft(next);
     nextFrame(() => { const el = input.current; if (el) { el.focus(); el.setSelectionRange(next.length, next.length); } });
   };
   // What the composer's switch shows (Composer.tsx `auto`), so the greeting never says another thing than the switch below it.
-  const empty = <FirstUse computer={computer} path={path} allowsAll={snap.auto.cap ? eng.autoShown() : null} onPick={fill} t={t} />;
+  const sees = usePageSees(computer);
+  const allowsAll = snap.auto.cap ? eng.autoShown() : null;
+  const empty = termHead ? <FirstUse computer={computer} path={path} allowsAll={allowsAll} onPick={fill} t={t} /> : <PanelEmpty computer={computer} sees={sees} allowsAll={allowsAll} prepared={note !== null} onPick={fill} />;
   const band = snap.band;
   // The engine was made for a server the computer's latest row no longer names (withheld, or moved while this engine is busy):
   // core sends none of its requests until a row names it again, and this conversation, its draft and its outcomes stay.
@@ -317,21 +410,31 @@ function Conversation({ eng, target, computer, computerHref, realmName, realmCol
   const topAll = <>{top}<ForkBand eng={eng} /></>;
   const conv = dockConvRef(eng, computer);
   const openInAi = useOpenInAi(eng, conv, snap, onClose);
+  // Under All realms the chat standing here is in one of them, which is the one named.
+  const realms = useRealms().rows;
+  const at = eng.slot.realm === 'all' && snap.phase === 'ready' && eng.realmUsed && eng.realmUsed !== 'all' ? eng.realmUsed : null;
+  const inRealm = at === null ? realmName : realmWords(at, t);
+  const color = at === null ? realmColor : realms?.find((r) => r.id === at)?.tint || undefined;
+  // The realm is still to be chosen, or could not be read: the line above the message box says so (PanelRealm), and the box takes text.
+  const blocked = snap.phase === 'blocked' && !(!termHead && snap.blocked && REALM_BLOCKS.has(snap.blocked.key));
   return (
     <>
-      <Header t={t} phone={phone} onClose={onClose} realmName={realmName} realmColor={realmColor} computer={computer} computerHref={computerHref} server={server} eng={eng} snap={snap} openInAi={openInAi} />
-      {snap.phase === 'blocked' && snap.blocked ? (
+      <Header t={t} phone={phone} onClose={onClose} realmName={inRealm} realmColor={color} computer={computer} computerHref={computerHref} server={server} eng={eng} snap={snap} openInAi={openInAi} />
+      {blocked && snap.blocked ? (
         <div className={s.columnWrap}><div className={s.column}><Blocked b={snap.blocked} eng={eng} computer={computer} t={t} /></div></div>
       ) : snap.band?.k === 'provisioning' ? (
         <div className={s.columnWrap}><div className={s.column}><Provisioning computer={computer} t={t} /></div></div>
       ) : (
         <ConvBody
-          snap={snap} eng={eng} conv={conv} host={{ computer, realm: realmName }} typing={typing} empty={empty} top={topAll} turnMenu={turnMenu} {...(onLimit ? { onLimit } : {})} onTakeBack={takeBackText}
+          snap={snap} eng={eng} conv={conv} host={{ computer, realm: inRealm }} typing={typing} empty={empty} top={topAll} turnMenu={turnMenu} {...(onLimit ? { onLimit } : {})} onTakeBack={takeBackText}
           column={<Column eng={eng} snap={snap} typing={typing} empty={empty} top={topAll} onEdit={onEdit} turnMenu={turnMenu} />}
         />
       )}
-      {snap.phase !== 'blocked' && <StatusLine snap={snap} t={t} />}
+      {/* Once the talk is drawn over its session, its own bar says what goes on, with Stop. */}
+      {snap.phase !== 'blocked' && !conv && <StatusLine snap={snap} t={t} />}
       {snap.recentFull && <p className={s.recentNote} role="note">{t('ask.recentFull')}</p>}
+      {/* The head's own list of chats is the AI page's in a browser, so the way to empty this one stands with the notice. */}
+      {snap.recentFull && openInAi !== undefined && hostEnv().browserPage === true && <RecentClear eng={eng} snap={snap} computer={computer} t={t} />}
       {(band?.k === 'stopped' || band?.k === 'starting' || band?.k === 'busy') && (
         <Band
           className={s.band}
@@ -346,8 +449,8 @@ function Conversation({ eng, target, computer, computerHref, realmName, realmCol
           {band.k === 'stopped' ? t(startFailed ? 'ask.startFailed' : expired ? 'ask.expired' : 'ask.stopped', { computer }) : t(band.k === 'starting' ? 'ask.starting' : band.waits ? 'ask.busyWaits' : 'ask.busy')}
         </Band>
       )}
-      {snap.phase !== 'blocked' && (
-        <div className={s.dockComposer}><DraftComposer k={k} eng={eng} snap={snap} computer={computer} ended={expired} note={note} onDismissNote={() => setNote(null)} flash={flash} inputRef={input} onTyping={setTyping} think={<PanelThink eng={eng} snap={snap} />} /></div>
+      {!blocked && (
+        <div className={s.dockComposer}><DraftComposer k={k} eng={eng} snap={snap} computer={computer} ended={expired} note={note} onDismissNote={() => setNote(null)} flash={flash} inputRef={input} onTyping={setTyping} {...(termHead ? {} : { sees })} think={termHead ? <PanelThink eng={eng} snap={snap} /> : <PanelBrain eng={eng} snap={snap} />} /></div>
       )}
     </>
   );
@@ -426,7 +529,8 @@ export function Header({ t, phone, onClose, realmName, realmColor, computer, com
   // new page would stay hidden under it. A side pane stays open beside the page.
   const [targetOpen, setTargetOpen] = useState(false);
   // The model list, once it was asked for (null: not yet).
-  const [modelOpen, setModelOpen] = useState<boolean | null>(null);
+  const [modelOpen, setModelOpen] = useState<{ at: ConnectAt | null; open: boolean } | null>(null);
+  const showModel = (open: boolean) => setModelOpen((was) => (was ? { ...was, open } : null));
   const termSheet = useTermSheet();
   const away = { variant: 'nav' as const, onFollow: () => setTargetOpen(false), ...(phone || termSheet ? { onArrived: onClose } : {}) };
   const toPage = useToPage();
@@ -436,12 +540,25 @@ export function Header({ t, phone, onClose, realmName, realmColor, computer, com
   const unsure = !!eng && !!snap && typeof eng.holdsUnknownCreate === 'function' && eng.holdsUnknownCreate();
   // A first message that was not sent: no session keeps it, so its text stands only in this row (a later one's session stays in Recent).
   const unsent = !!snap && !snap.conv.sid && Object.values(snap.conv.users).some((u) => u.state === 'notSent' && !!u.text);
-  const newWords = newAsk(running, unsure, unsent);
+  // A chat that is gone or not reachable keeps nothing for later either: what was not sent there, or may not have arrived, is asked about too.
+  const lost = (snap?.band?.k === 'unreachable' && !!snap.band.chat) || snap?.blocked?.key === 'ask.goneOrUnreachable';
+  const left = (state: 'notSent' | 'unknown') => lost && Object.values(snap?.conv.users ?? {}).some((u) => u.state === state && !!u.text);
+  const newWords = newAsk(running, unsure || left('unknown'), unsent || left('notSent'));
   // A first message still on its way: New waits for it, saying why (a reset would drop it).
   const inFlight = !!snap && !!eng && eng.newWaits();
   // The words of a first message that may not have arrived, or was not sent, stand only here: a pick in Recent would drop them (New asks first).
   const lastWords = unsent || (unsure && Object.values(snap.conv.users).some((u) => u.state === 'unknown' && !!u.text));
   const onNew = () => { if (!eng) return; if (newWords) setConfirm(true); else eng.newConversation(); };
+  // New chat asked from the panel's list: the same press as the head's own. Before the question below, which returns early.
+  const view = usePanelView();
+  const fresh = view.k === 'new' ? view.fresh : undefined;
+  const press = useRef(onNew);
+  press.current = onNew;
+  useEffect(() => {
+    if (fresh === undefined) return;
+    setPanelView({ k: 'new' });
+    press.current();
+  }, [fresh]);
   const act = useAskActivity();
   const phases = useAskPhases();
   const actLabel = activityLabel(act, t);
@@ -485,7 +602,7 @@ export function Header({ t, phone, onClose, realmName, realmColor, computer, com
         <dt>{t('ask.tAgent')}</dt><dd>{t('ask.tAgentValue')}{toPage('ai', aiLinks.agents, t('ask.openAgents'), away)}</dd>
         <dt>{t('ask.tModel')}</dt>
         <dd>{eng
-          ? <><PanelModel eng={eng} onPress={() => { setTargetOpen(false); setModelOpen(true); }} />{snap?.conv.sid && <span className={s.muted}>{t('ask.modelNote')}</span>}</>
+          ? <><PanelModel eng={eng} snap={snap} onConnect={(at) => { setTargetOpen(false); setModelOpen({ at, open: true }); }} />{snap?.conv.sid && <span className={s.muted}>{t('ask.modelNote')}</span>}</>
           : <>{t('ask.tModelValue')}{toPage('ai', aiLinks.list, t('ask.openModels'), away)}</>}</dd>
         <dt>{t('ask.tOwn')}</dt><dd>{t('ask.tOwnValue')}{toPage('guide', guideLinks.section('connect'), t('ask.welcomeLink'), away)}</dd>
       </dl>
@@ -505,6 +622,7 @@ export function Header({ t, phone, onClose, realmName, realmColor, computer, com
           </span>
         )
       }>
+      {snap?.recentUnread && <RecentUnread realms={snap.recentUnread} onRetry={() => eng.loadRecent()} t={t} />}
       <Recent rows={snap?.recent ?? null} act={act} ph={phases} t={t} unsent={unsent && !inFlight && !unsure} onPick={inFlight || lastWords ? null : (k1) => { openRecent(false); markDraftFresh(slotKey(eng.slot), false); eng.openConversation(k1); }} />
       <RecentClear eng={eng} snap={snap} computer={computer} t={t} />
     </Popover>
@@ -522,11 +640,62 @@ export function Header({ t, phone, onClose, realmName, realmColor, computer, com
       <Row gap={0} className={s.dockActions}>{recent}{openAi}{newChat}{closeDock}</Row>
     </Row>,
   );
+  if (!H) {
+    const cur = snap?.recent?.find((r) => r.current);
+    const first = snap ? Object.values(snap.conv.users)[0]?.text ?? '' : '';
+    return (
+      <>
+        <PanelHead
+          title={cur?.title || chatTitle('', first)}
+          computer={computer && eng ? { id: eng.slot.computer, name: computer } : null}
+          realm={realmName}
+          state={state}
+          status={snap?.status === 'waiting' ? 'needs' : running ? 'running' : 'idle'}
+          {...(openInAi !== undefined ? { onChats: () => setPanelView({ k: 'list' }) } : { recent })}
+          // A first message is no turn yet: while it is on its way New chat waits and says why, and once it was refused or got no answer
+          // it is the way out. A chat that is gone or not reachable shows nothing of itself, and New chat is the way out of that one, too.
+          {...(eng && snap && (snap.conv.turns.length || snap.conv.loose.length || inFlight || lost) ? { onNew, newWait: inFlight ? t('ask.newWait') : undefined } : {})}
+          {...(eng && openInAi !== undefined ? { onFull: openInAi } : {})}
+          {...(eng && snap && openInAi && !inFlight && !snap.att.items.length ? { onMenu: () => { const chat = dockConvRef(eng, computer); if (chat) { const k = slotKey(eng.slot); setPanelView({ k: 'chat', chat: { ...chat, id: eng.slot.computer }, from: { words: mentionsKept.leaving(k, draftGet(k) ?? ''), menu: true } }); draftSet(k, ''); } } } : {})}
+          fullWhy={t(inFlight ? 'ask.newWait' : 'ask.openInAiNone')}
+          onClose={onClose}
+          card={(
+            <dl className={s.targetFacts}>
+              <dt>{t('ask.tModel')}</dt>
+              <dd>{eng
+                ? <><PanelModel eng={eng} snap={snap} onConnect={(at) => setModelOpen({ at, open: true })} />{snap?.conv.sid && <span className={s.muted}>{t('ask.modelNote')}</span>}</>
+                : <>{t('ask.tModelValue')}{toPage('ai', aiLinks.list, t('ask.openModels'), away)}</>}</dd>
+              <dt>{t('ask.tRealm')}</dt><dd>{realmName}</dd>
+              <dt>{t('ask.tAgent')}</dt><dd>{t('ask.tAgentValue')}{toPage('ai', aiLinks.agents, t('ask.openAgents'), away)}</dd>
+              {computer && <><dt>{t('ask.tComputer')}</dt><dd>{server && <span className={s.muted}>{server}</span>}{computerHref && toPage('computers', computerHref, t('ask.openComputer'), away)}</dd></>}
+              <dt>{t('ask.tOwn')}</dt><dd>{toPage('guide', guideLinks.section('connect'), t('ask.welcomeLink'), away)}</dd>
+            </dl>
+          )}
+        />
+        {eng && modelOpen !== null && <PanelModelDrawer eng={eng} snap={snap} at={modelOpen.at} open={modelOpen.open} onOpenChange={showModel} />}
+      </>
+    );
+  }
   // The list stays when the popover that named the model closes.
-  return <>{head}{eng && modelOpen !== null && <PanelModelDrawer eng={eng} snap={snap} open={modelOpen} onOpenChange={setModelOpen} />}</>;
+  return <>{head}{eng && modelOpen !== null && <PanelModelDrawer eng={eng} snap={snap} at={modelOpen.at} open={modelOpen.open} onOpenChange={showModel} />}</>;
 }
 
 const ROW_TONE: Record<string, Tone> = { Running: 'ok', Waiting: 'accent', Failed: 'danger', Unknown: 'warn' };
+
+/** A realm by its name, Global by its word. */
+function realmWords(id: string, t: T): string {
+  const n = realmLabel(id);
+  return 'text' in n ? n.text : t('ask.realmGlobal');
+}
+
+/** The realms whose chats could not be read, each with the read again: their rows stand below without a title. */
+export function RecentUnread({ realms, onRetry, t }: { realms: readonly string[]; onRetry: () => void; t: T }) {
+  return <>{realms.map((id) => (
+    <Band key={id} tone="warn" icon="warn" actions={<Button size="sm" variant="secondary" onPress={onRetry}>{t('ask.tryAgain')}</Button>}>
+      {t('ask.recentRealmUnread', { realm: realmWords(id, t) })}
+    </Band>
+  ))}</>;
+}
 
 /** Show recent conversations with their latest activity. `onPick` null: none can be opened now (a first message is on its way, nobody knows whether it arrived, or, with `unsent`, it was not sent). */
 export function Recent({ rows, act, ph, onPick, unsent, t }: { rows: Snapshot['recent']; act: Activity | null; ph: Readonly<Record<string, string>> | null; onPick: ((k1: string) => void) | null; unsent?: boolean; t: T }) {
@@ -546,6 +715,8 @@ export function Recent({ rows, act, ph, onPick, unsent, t }: { rows: Snapshot['r
       ...(onPick ? { onOpen: () => onPick(r.k1) } : {}),
       status: { tone: ROW_TONE[st] ?? 'neutral', label: t(`ask.row${st}`) },
       ...(meta.length ? { meta: meta as [string] | [string, string] } : {}),
+      // Only where the list holds chats of several realms (engine loadRecent).
+      ...(r.realm ? { tag: { label: realmWords(r.realm, t) } } : {}),
     };
   });
   return <>{note}<ItemList label={t('ask.recent')} items={items} /></>;
@@ -654,13 +825,15 @@ export function Blocked({ b, eng, computer, t }: { b: NonNullable<Snapshot['bloc
   const guide = guideOn ? <ToPageButton page="guide" path={guideLinks.section('ask')} label={t('ask.guideLink')} /> : undefined;
   const topicsOn = usePageTarget('guide', guideLinks.section('topics')) !== null;
   const other = b.other ? otherAccount(b.other, eng, computer, t) : null;
+  const way = useRealmWay(eng, b.key);
   // ErrorState's own body speaks of a network failure: each blocked view passes the body that fits its title.
   if (!other && b.key === 'ask.computerFailed') return <ErrorState size="sm" title={title} body={t('ask.blockedBody.failed')} secondary={computersOn ? <ToPageButton page="computers" path={computersLinks.list} label={t('ask.openComputers')} /> : undefined} />;
   if (!other && b.key === 'ask.gone') return <EmptyState icon="info" size="sm" title={title} action={<NewConversation eng={eng} t={t} />} />;
   if (!other && b.act === 'retry') return <ErrorState size="sm" title={title} body={t(b.key === 'ask.accessRefused' ? 'ask.blockedBody.refused' : 'ask.blockedBody.retry')} onRetry={() => eng.open()} secondary={guide} />;
   // Another account's sign-in: its own words and action, and the Guide's entry about it.
   const act = other ? other.act : null;
-  const action = act ? <Button busy={act.busy} onPress={act.press}>{act.kind === 'check' ? t('ask.other.check') : act.kind === 'replacing' ? t('ask.other.replacing') : act.kind === 'again' ? t('ask.other.again') : t('ask.other.replace')}</Button> : undefined;
+  const action = act ? <Button busy={act.busy} onPress={act.press}>{act.kind === 'check' ? t('ask.other.check') : act.kind === 'replacing' ? t('ask.other.replacing') : act.kind === 'again' ? t('ask.other.again') : t('ask.other.replace')}</Button>
+    : way ? <Button busy={way.busy} onPress={way.press}>{t(way.all ? 'ask.realmAll' : 'ask.realmSwitch')}</Button> : undefined;
   // Chats of the other account are still open: the way on is a restart, which the Computers page offers.
   const topics = other && b.other?.view === 'workRunning' && computersOn ? <ToPageButton page="computers" path={computersLinks.list} label={t('ask.openComputers')} />
     : topicsOn ? <ToPageButton page="guide" path={guideLinks.section('topics')} label={t('ask.guideLink')} /> : undefined;
@@ -698,7 +871,8 @@ function Provisioning({ computer, t }: { computer: string; t: T }) {
 function DraftComposer({ k, ...p }: Omit<ComposerProps, 'draft' | 'setDraft'> & { k: string }) {
   const read = () => draftGet(k) ?? '';
   const draft = useSyncExternalStore(subscribeDrafts, read, read);
-  return <Composer {...p} draft={draft} setDraft={(v) => draftSet(k, v)} />;
+  const mentions = useMentionHost(mentionFor(p.eng, p.snap, p.computer));
+  return <Composer {...p} draft={draft} setDraft={(v) => draftSet(k, v)} mentions={mentions} />;
 }
 
 export function StatusLine({ snap, t }: { snap: Snapshot; t: T }) {

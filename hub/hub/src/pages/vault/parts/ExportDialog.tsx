@@ -4,7 +4,7 @@
 // close. The read values live only in the run; a file with entries left out waits for an explicit Save file, held in a
 // ref that a close or a new run drops. Nothing here logs or toasts a value; the page says the download started (the
 // browser may still be asked where to save it, or refuse), never that the file was saved.
-import { Band, ChoiceCards, ConfirmDialog, SecretInput, Stack, useStrings } from '@kit';
+import { Band, ChoiceCards, ConfirmDialog, FormSection, SecretInput, Stack, useSearchParam, useStrings, useWindow } from '@kit';
 import { useEffect, useRef, useState } from 'react';
 import { canEncrypt } from '../crypto';
 import { exportFileName, runExport, saveExport, type ExportMode, type ExportProgress, type ExportRun } from '../exportVault';
@@ -38,7 +38,18 @@ export function ExportDialog({ isOpen, onOpenChange, partition, partitionName, o
   const [password, setPassword] = useState('');
   const [repeat, setRepeat] = useState('');
   const [pwRefused, setPwRefused] = useState<'required' | 'mismatch' | null>(null);
-  const [askReadable, setAskReadable] = useState(false);
+  const [warning, showWarning] = useWindow('vault-export-readable');
+  const [, setWindowName] = useSearchParam('win');
+  // A link alone cannot choose a readable export. Back returns to the file choices.
+  const [requested, setRequested] = useState(false);
+  const askReadable = warning && requested;
+  const backToFile = () => {
+    setRequested(false);
+    setWindowName('vault-export', { replace: true });
+  };
+  useEffect(() => {
+    if (!warning) setRequested(false);
+  }, [warning]);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<ExportProgress | null>(null);
   const [locking, setLocking] = useState(false);
@@ -56,7 +67,7 @@ export function ExportDialog({ isOpen, onOpenChange, partition, partitionName, o
     setPassword('');
     setRepeat('');
     setPwRefused(null);
-    setAskReadable(false);
+    setRequested(false);
     setBusy(false);
     setProgress(null);
     setLocking(false);
@@ -148,7 +159,8 @@ export function ExportDialog({ isOpen, onOpenChange, partition, partitionName, o
     setPassword('');
     setRepeat('');
     if (mode === 'readable') {
-      setAskReadable(true);
+      setRequested(true);
+      if (!warning) showWarning(true);
       return;
     }
     const why = !pw ? 'required' : pw !== again ? 'mismatch' : null;
@@ -171,12 +183,13 @@ export function ExportDialog({ isOpen, onOpenChange, partition, partitionName, o
     <>
       <ConfirmDialog
         overlayId="vault-export"
+        sign="lock"
         isOpen={isOpen && !askReadable}
         onOpenChange={(open) => {
           if (!open) onOpenChange(false);
         }}
-        title={t('export.title', { partition: partitionName })}
-        body={t('export.body', { partition: partitionName })}
+        title={t('export.titleAll')}
+        why={t('export.body', { partition: partitionName })}
         confirmIcon="download"
         confirmLabel={heldInfo ? t('export.save') : t('export.confirm')}
         // Not `busy`: the kit refuses to close a busy dialog (a write in flight), and an export only reads, so Cancel and
@@ -185,6 +198,7 @@ export function ExportDialog({ isOpen, onOpenChange, partition, partitionName, o
         onConfirm={press}
       >
         <Stack gap={3}>
+          <FormSection title={t('edit.protection')}>
           {/* One card under the other: side by side their sentences break into five short lines. */}
           <ChoiceCards<ExportMode>
             label={t('export.mode')}
@@ -197,8 +211,8 @@ export function ExportDialog({ isOpen, onOpenChange, partition, partitionName, o
               setPwRefused(null);
             }}
             options={[
-              { value: 'encrypted', name: t('export.encrypted'), line: cryptoOk ? t('export.encryptedDesc') : t('export.noCrypto') },
-              { value: 'readable', name: t('export.readable'), line: t('export.readableDesc') },
+              { value: 'encrypted', icon: 'lock', name: t('export.encrypted'), line: cryptoOk ? t('export.encryptedDesc') : t('export.noCrypto') },
+              { value: 'readable', icon: 'eye', name: t('export.readable'), line: t('export.readableDesc') },
             ]}
           />
           {mode === 'encrypted' && cryptoOk && !heldInfo && (
@@ -207,6 +221,7 @@ export function ExportDialog({ isOpen, onOpenChange, partition, partitionName, o
               <SecretInput label={t('export.repeat')} value={repeat} onChange={setRepeat} errorMessage={repeatErr} resetKey={partition} isDisabled={busy} />
             </>
           )}
+          </FormSection>
           {status && <Band tone="neutral">{status}</Band>}
           {heldInfo && (heldInfo.failed.length > 0 || heldInfo.gone > 0) && (
             <Band tone="warn" /* noDetails: the names and counts of entries left out, no rejection to show */>
@@ -224,9 +239,11 @@ export function ExportDialog({ isOpen, onOpenChange, partition, partitionName, o
       </ConfirmDialog>
       <ConfirmDialog
         overlayId="vault-export-readable"
+        sign="lock"
+        why={t('export.body', { partition: partitionName })}
         isOpen={isOpen && askReadable}
         onOpenChange={(open) => {
-          if (!open) setAskReadable(false);
+          if (!open) backToFile();
         }}
         tone="danger"
         title={t('export.readableTitle')}
@@ -234,7 +251,7 @@ export function ExportDialog({ isOpen, onOpenChange, partition, partitionName, o
         confirmIcon="download"
         confirmLabel={t('export.readableConfirm')}
         onConfirm={() => {
-          setAskReadable(false);
+          backToFile();
           void start('readable', '');
         }}
       />

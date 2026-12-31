@@ -1,5 +1,5 @@
 // Computer tab columns, launcher rows and access settings.
-import { Icon, Stack, type IconName } from '@kit';
+import { Icon, PixelSign, Stack, type IconName, type PixelSignName } from '@kit';
 import { useId, type ReactNode } from 'react';
 import { RowAddress } from './RowAddress';
 import s from './TabA.module.css';
@@ -40,8 +40,10 @@ export function Rows({ label, across = 1, children }: { label: string; across?: 
 
 /** One row: a lead mark, the name and one quiet line as a single press target, then frameless actions. The press target
  *  is a button; its accessible name is the name followed by the quiet line. */
-export function PressRow({ icon, name, meta, address, about, aboutShown, isDisabled, onPress, actions }: {
+export function PressRow({ icon, sign, name, meta, address, about, aboutShown, isDisabled, onPress, actions }: {
   icon: IconName;
+  /** The program's drawn sign, as the left menu has it, in place of `icon`. */
+  sign?: PixelSignName | undefined;
   name: string;
   meta: ReactNode;
   /** The address the row opens (kit AddressText, which masks it), after `meta` on the same line: it gives way first when
@@ -59,8 +61,8 @@ export function PressRow({ icon, name, meta, address, about, aboutShown, isDisab
   return (
     <li className={s.row} data-press="true" {...(isDisabled ? { 'data-disabled': 'true' } : {})}>
       <button type="button" className={s.rowMain} aria-describedby={about ? aboutId : undefined} disabled={isDisabled} onClick={onPress}>
-        <span className={s.mark} aria-hidden="true">
-          <Icon name={icon} />
+        <span className={s.mark} data-sign={sign ? '' : undefined} aria-hidden="true">
+          {sign ? <PixelSign name={sign} size={24} /> : <Icon name={icon} />}
         </span>
         <span className={s.rowText}>
           <strong className={s.rowName}>{name}</strong>

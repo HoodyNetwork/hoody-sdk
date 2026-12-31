@@ -1,7 +1,7 @@
 // Logs, Scripts and the SSH key tab show the computer their link names before they draw anything (Schedules: its own link.computer.test.tsx, with a
 // press on Delete). One match becomes the top bar's computer and the parameter leaves the address; two are both shown and nothing
 // of the page is drawn; a match on a list that goes on waits for the rest of it.
-import { answers, chooseComputer, computerSel, containersRoute, CoreQueryProvider, fixtureWorld, queryClient, reply, useCurrentComputer, type FixtureRule } from '@core';
+import { answers, chooseComputer, computerHandle, computerSel, containersRoute, CoreQueryProvider, fixtureWorld, queryClient, reply, useCurrentComputer, type FixtureRule } from '@core';
 import { onlineManager } from '@tanstack/react-query';
 import { act, renderHook, renderPage, screen, userEvent, waitFor } from '@app/testing';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -34,10 +34,13 @@ it.each([['Programs', programs, '/programs'], ['Tunnels', tunnels, '/tunnels'], 
 
 describe.each([['Logs', logs, '/logs'], ['Scripts', scripts, '/scripts'], ['SSH key', keys, '/keys/ssh']] as const)('%s: a link that names its computer', (_name, page, path) => {
   const open = (computer: string, rule: FixtureRule) => renderPage(page, { realm: 'all', rules: [rule], path: `${path}?computer=${encodeURIComponent(computer)}` });
+  // Scripts lists every computer: the link's one stays in the address as the list's own filter.
+  const took = (r: Awaited<ReturnType<typeof open>>, c: { id: string; name: string }) =>
+    waitFor(() => expect((r.router.state.location.search as { computer?: string }).computer).toBe(path === '/scripts' ? computerHandle(c) : undefined), { timeout: 12_000 });
 
   it('a link of now to B while the top bar shows A: B is shown', async () => {
     const r = await open(computerSel(B), list([A, B]));
-    await waitFor(() => expect(r.router.state.location.search).not.toHaveProperty('computer'), { timeout: 12_000 });
+    await took(r, B);
     expect(shown()).toBe(B.id);
   }, 40_000);
 
@@ -114,7 +117,7 @@ describe.each([['Logs', logs, '/logs'], ['Scripts', scripts, '/scripts'], ['SSH 
     let rows: readonly unknown[] = [A, B, OTHER];
     const rule = reply(containersRoute, () => answers.ok({ data: { computers: [...rows], pagination: { totalPages: 1 } } }), { when: (q) => q.query.include_expired !== 'true' });
     const r = await open(computerSel(B), rule);
-    await waitFor(() => expect(r.router.state.location.search).not.toHaveProperty('computer'), { timeout: 12_000 });
+    await took(r, B);
     expect(shown()).toBe(B.id);
     rows = [A, OTHER];
     await act(async () => { await queryClient.invalidateQueries({ refetchType: 'none' }); });
@@ -122,9 +125,9 @@ describe.each([['Logs', logs, '/logs'], ['Scripts', scripts, '/scripts'], ['SSH 
     expect(await screen.findByText(strings['lc.none.title'], undefined, { timeout: 12_000 })).toBeInTheDocument();
   }, 40_000);
 
-  it('a link to the computer already shown: the page opens and the parameter goes', async () => {
+  it('a link to the computer already shown: the page opens and the link is taken', async () => {
     const r = await open(computerSel(A), list([A, B]));
-    await waitFor(() => expect(r.router.state.location.search).not.toHaveProperty('computer'), { timeout: 12_000 });
+    await took(r, A);
     expect(shown()).toBe(A.id);
   }, 40_000);
 

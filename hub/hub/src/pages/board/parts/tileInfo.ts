@@ -45,10 +45,11 @@ export { PARENT_KEY_PROGRAMS, cutMiddle, groupLabel, realmOfTile, boardDefaults,
 export type { TileState, TileInfo, TileRealm, RealmCtx, InfoCtx } from './tileInfo.pure';
 import type { TileState, TileInfo, RealmCtx, InfoCtx } from './tileInfo.pure';
 import type { BoardComputer } from '../computers';
-import { buildPortUrl, computerColor, computerHandle, computerState, pairOnly } from '@core';
+import { buildPortUrl, computerColor, computerHandle, computerState, pairOnly, portAddress } from '@core';
 import { openOutside, type MenuEntry } from '@kit';
 import { tileUrl } from '../embed/options';
-import { tileConv, tileNewConv } from '../links';
+import { hubPageOf } from '../hubPage.pure';
+import { hubOrigin, tileConv, tileNewConv } from '../links';
 import type { Saved } from '../options';
 import { sessionMax } from '../sessionNumber';
 import { isBotTile, isPortTile, isProgramTile, isRetiredTile, isUrlTile, tileComputer, type Board, type ConvRef, type NewConvRef, type Tile } from '../model/boards';
@@ -80,6 +81,12 @@ export function browserViewMenu(i: TileInfo, t: T, set: (next: Saved) => void): 
   }];
 }
 
+/** Whether an address is one of this computer's files program. */
+function ofFiles(url: string, x: BoardComputer): boolean {
+  const root = portAddress({ id: x.project_id }, { id: x.id, server_name: x.server_name }, 1, 'files').replace(/\/+$/, '');
+  return root !== '' && url.startsWith(`${root}/`);
+}
+
 export function infoFor(slot: string, tile: Tile | null, c: InfoCtx, realm: RealmCtx): TileInfo {
   const base = { slot, tile, unchecked: c.failed, parentKeys: isProgramTile(tile) && PARENT_KEY_PROGRAMS.has(tile.program), color: null, realm: null };
   if (!tile) return { ...base, computer: null, state: 'empty', name: '', computerName: '', label: c.t('empty.chip'), title: c.t('empty.chip'), url: null, shareUrl: null, refused: false };
@@ -88,6 +95,12 @@ export function infoFor(slot: string, tile: Tile | null, c: InfoCtx, realm: Real
   if (conv) return convInfo(base, tile, conv, name, c, realm);
   const fresh = tileNewConv(tile);
   if (fresh) return { ...convInfo(base, tile, fresh, name, c, realm), shareUrl: null, newConv: fresh };
+  const hub = isUrlTile(tile) ? hubPageOf(tile.url, hubOrigin()) : null;
+  // Native, like a chat: the Board's own Ctrl+Alt+B leaves it.
+  if (hub !== null && isUrlTile(tile)) return { ...base, parentKeys: true, computer: null, state: 'live', name, computerName: '', label: name, title: name, url: null, shareUrl: tile.url, refused: false, hub };
+  // A file at its own address on a listed computer that is not running: that computer's card, never a frame of what answers for it.
+  const off = isUrlTile(tile) ? c.computers?.find((x) => computerState(x.status) !== 'running' && ofFiles(tile.url, x)) : undefined;
+  if (off && isUrlTile(tile)) return { ...base, computer: off, color: computerColor(off), realm: realmOfTile(off, realm, c.t), state: computerState(off.status) as TileState, name, computerName: off.name, label: c.t('tile.label', { name, computer: off.name }), title: c.t('tile.frameTitle', { name, computer: off.name }), url: null, shareUrl: tile.url, refused: false };
   if (isUrlTile(tile)) return { ...base, computer: null, state: 'live', name, computerName: '', label: name, title: name, url: tile.url, shareUrl: tile.url, refused: false };
   const on = tileComputer(tile) as { project: string; computer: string };
   let computer = c.computers?.find((x) => x.id === on.computer) ?? null;

@@ -10,7 +10,7 @@
  Vault                 │  ▌ S Swift Otter › · Large · Bare metal                                                     ██
                        │    SG Singapore                                                                             ██
 On atlas ▾             │    16 dedicated cores · 64 GB RAM · 1 TB disk                                               ██
- Programs              │    3 computers ›                                                                            ██
+ Programs & apps       │    3 computers ›                                                                            ██
  Schedules             │    ● Active                                                                                 ██
  Scripts               │    Renews Dec 10, 2026                                                                      ██
  Logs                  │    AI USE                                                                                   ██

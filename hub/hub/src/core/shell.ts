@@ -5,10 +5,12 @@ export type { HoldRef } from './change-store';
 export { tokenInfo, checkTokenSession, type TokenInfo, type TokenNotice } from './token';
 export {
   load as loadRealms, switchTo as switchRealm, beginSwitch, switchRevision, type SwitchOp, list as realmList, count as realmCount, displayName as realmName, tint as realmTint, setTint as setRealmTint,
-  setAlias as setRealmAlias, shortId as realmShortId, onRealmNotice, onTeardown, PALETTE as REALM_PALETTE, type RealmNotice, type RealmColor,
+  computerOutsideRealm, setAlias as setRealmAlias, shortId as realmShortId, onRealmNotice, onTeardown, PALETTE as REALM_PALETTE, type RealmNotice, type RealmColor,
 } from './realm';
 export { setTarget, setView, snapshot, subscribe, type Target, type CoreSnapshot } from './ctx';
 export { setOtpPrompt, onPending, type OtpPrompt, type PendingNotice } from './api';
+// Whether the change a lost answer's notice names is still open: the notice goes when it is settled.
+export { changeOwner, isKeyOpen, subscribeChanges } from './changes';
 export { useOtpPrompt, type OtpPromptState } from './otp';
 export { startFixtureMode, FIXTURE_REALM, FIXTURE_TARGET } from './transport';
 export { currentStage, type Stage, type StageClose } from './kit-io';
@@ -38,13 +40,15 @@ export { watchProgramLinks } from './login-door';
 export { closeLogin, loginPutOff, putOffLogin, signIn as signInToComputer, useLoginPrompt, type LoginPrompt, type LoginTry } from './computer-login';
 export { isOwnProjectNow, projectOwnerUnread } from './project-owner';
 // The Bots badge: how many Bots of the shown realm wait for a person.
-export { useBotsWaiting, useBotsWaitingRead, type BotsWaitingRead } from './bots';
+export { useBotsWaiting, useBotsWaitingRead, useBotsNeedingYou, useUnseenReports, type BotsWaitingRead } from './bots';
 // The Bot alert: what waits on each computer's Bots, read on (slowly) while the page is hidden.
 export { useBotWaits, AWAY_POLL_MS, type BotWaits } from './bots';
 // The AI chats nobody is looking at: the observer the shell mounts once (chat-attention.ts).
 export { useChatAttention } from './chat-attention';
 // Whether this tab is shown: the watch on a starting computer asks nothing while it is hidden (shell/startingWatch.ts).
 export { useVisible } from './chat-attention.web';
+// A start that a page follows by itself waits while the person is busy: only the shell can tell (shell/personBusy.ts).
+export { restartsWaitWhile } from './restart';
 // The Hoody API's maintenance: the panel's one source (the status read), and the boot's wiring (web only).
 export { checkMaintenance, maintenanceError, maintenanceSettled, maintenanceState, maintenanceTrigger, onMaintenance, setMaintenanceLift, useMaintenance, type MaintenanceState } from './maintenance';
 export { setMaintenanceHandler } from './api';

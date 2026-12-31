@@ -41,10 +41,12 @@ export function claudeMemberProblems(ev: Evidence, spec: string): string[] {
 /** A model of Google's plan (`antigravity`, `antigravity/<id>`): read with Claude's, never a catalogue row. */
 export const isGooglePlan = (spec: string): boolean => spec === AGY || spec.startsWith(`${AGY}/`);
 
-/** The readiness of one model of Google's plan. An answer that did not read Google's proves nothing. */
+/** The readiness of one model of Google's plan. An answer that did not read Google's proves nothing. Where only its program is missing it
+ *  needs the sign-in, which installs that program on the way. */
 function googleReadiness(ev: Evidence, spec: string): Ready | 'gone' {
   const set = ev.claude && ev.claude.state === 'ok' ? ev.claude.value.google : undefined;
-  if (!set || set.missing) return 'unknown';
+  if (!set) return 'unknown';
+  if (set.state === 'absent' && set.missing) return 'needs_key';
   const r = CLAUDE_STATE[set.state];
   // Models not read yet: an id is neither there nor gone.
   if (r === 'gone' || spec === AGY || set.models.length === 0) return r;

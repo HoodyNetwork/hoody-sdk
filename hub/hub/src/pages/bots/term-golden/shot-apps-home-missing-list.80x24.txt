@@ -2,8 +2,8 @@
  ‹ Bots  Esc
  Chief  ● Waiting for you                                          [■ Stop] [⋯]
  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off
-  Messages 2 waiting   Tasks · 2   Chat apps !!‖   Link and keys
- ─────────────────────────────────━━━━━━━━━━━━━━━──────────────────────────────
+  Messages 2 waiting   Tasks · 2   Files   Chat apps !!‖   Link and keys
+ ─────────────────────────────────────────━━━━━━━━━━━━━━━──────────────────────
  │ ◆ Chief waits for your OK: npm install && npm run build       1 more [Show]
 
  ── Chat apps ────────────────────────── [‖ Pause all]  + Add a chat app  [⋯] ─

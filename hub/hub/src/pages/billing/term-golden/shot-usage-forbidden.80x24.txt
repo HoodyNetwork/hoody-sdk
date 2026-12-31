@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Plans & Billing            ! Wallet $42.50  Low · 1 unpaid server   Add funds
+ Billing               ! Wallet $42.50  Low · 1 unpaid server  [⋯]  [Add funds]
  Manage your servers, check your balance and track AI usage.
-  Plans   Bare metal   Wallet & usage   Documents
- ─────────────────────━━━━━━━━━━━━━━━━─────────────────────────────────────────
- │ ✗ Bright Lynx: On hold — deleted in 6 days (Nov 17, 2026 UTC)     [Pay now]
-   SG Calm Falcon                           ● Active               [Upgrade] ⋯
-   Pro plan · Singapore · Paid until Dec 5, 2026, then stops a day later
-    · $25.00/mo · [□ off] Auto-renew off
-   JP Tokyo Workshop                        ● Manual renewal   [Extend rental]
+  Wallet & usage   Plans   Bare metal   Documents
+ ━━━━━━━━━━━━━━━━──────────────────────────────────────────────────────────────
+ │ ! Bright Lynx is on hold. Deleted after Nov 17, 2026 if not paid.  Pay now
    Bare metal · Tokyo · Rental ends Nov 14, 2026
     · Up to $35.00 for 30 more days
     · It ends on the date shown unless you extend the rental. Adding funds
       alone doesn't extend it.
    US Vivid Hawk                            ● Free
    Ashburn · No renewal needed · $0
-                                                                              █
+
+ Auto-renew is free to turn on. With it on, a plan renews from your wallet,
+ never your card. If it is off or the balance is too low, a paid plan's server
+ stops one day after the paid period ends.
+                                                                              ▄
                                                                               █
  AI usage & limits                                                            █
  Computers on the same server share its Hoody AI allowance.                   █
  Where the allowance comes from                                               █
                                                                               █
- │ i AI usage isn't shown for this sign-in.                           Details
+ │ i AI usage isn't shown for this sign-in.                           Details ▀
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -10,7 +10,7 @@
  Vault                 │    [Try again]
                        │    ▸ Details
 On this computer       │
- Programs              │                     We couldn’t check Free plan availability.  Get a server
+ Programs & apps       │                     We couldn’t check Free plan availability.  Get a server
  Schedules             │
  Scripts               │  ─────────────────────────────────────────────────────────────────────────────────────────────
  Logs                  │  HOW HOODY FITS TOGETHER

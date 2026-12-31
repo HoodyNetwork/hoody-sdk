@@ -4,10 +4,13 @@
 // drawn: which row has the button, and which folder its press shows in which pane, is only known to the page as it is drawn
 import { answers, computerHandle, containersRoute, CoreQueryProvider, fixtureSession, fixtureWorld, queryClient, reply, type FixtureRequest, type FixtureRule } from '@core';
 import { act, isOff, render, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import pickStrings from '@app/PickRealm.strings.en.json';
+import { RouterContextProvider } from '@tanstack/react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HeldBand } from '../changes';
 import { dropExtractResult, keepExtractResult } from '../data';
 import { addDir, addFile, exists, removeItem, resetFiles, seen, uploadFaults } from '../fixtures';
+import { FilePlaces } from '../menu';
 import page from '../page';
 import { fileLink } from '../ro.pure';
 import { realpathRoute } from '../routes';
@@ -19,6 +22,9 @@ import { storageRoutes } from '../storage/routes';
 import { mountFound, mountMade, ownLabel, rowTitles, shortPath, type Mount } from '../storage/logic';
 import { UploadDialog } from '../Upload';
 import { resetUploads } from '../uploadRun';
+// eslint-disable-next-line no-restricted-imports -- the shell's data provider, a test harness for the realm switch
+import { ShellDataProvider } from '@shell/context';
+import { ResultBand } from './reach';
 import { browseHref, computerWhy, folderAt, mountWhy, paneFor, pathWhy, showsFolder } from './reach.pure';
 
 const ATLAS = fixtureWorld.computers.find((c) => c.name === 'atlas')!;
@@ -166,7 +172,11 @@ describe('where its files can’t be opened stands why, and no button', () => {
   ])('%s', async (_, seed, why) => {
     const r = await show(withStorage(seed));
     // The one row there is.
-    const row = (await screen.findByRole('button', { name: /actions/i })).closest<HTMLElement>('tr, li')!;
+    const row = await waitFor(() => {
+      const rows = document.querySelectorAll<HTMLElement>('#storage [data-row-id]');
+      expect(rows).toHaveLength(1);
+      return rows[0]!;
+    });
     await waitFor(() => expect(says(row, why)).toBe(true));
     expect(browseIn(row)).toBeNull();
     expect(outsideIn(row)).toBeNull();
@@ -230,10 +240,13 @@ describe('after mounting', () => {
     const said = await screen.findByText(/is open as a folder/);
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(says(said, `${ADA} 2 is open as a folder.`)).toBe(true);
-    const rows = screen.getAllByRole('button', { name: /actions/i });
-    expect(says(rows[0]!.closest<HTMLElement>('tr, li')!, `${ADA} 2`)).toBe(true);
+    const row = await waitFor(() => {
+      const found = [...document.querySelectorAll<HTMLElement>('#storage [data-row-id]')].find((x) => says(x, `${ADA} 2`));
+      expect(found).toBeDefined();
+      return found!;
+    });
     // Closed from its row: the message goes with it, and nothing of its list is kept.
-    await userEvent.click(within(await openMenu(rows[0]!.closest<HTMLElement>('tr, li')!)).getByRole('menuitem', { name: /^Close folder/ }));
+    await userEvent.click(within(await openMenu(row)).getByRole('menuitem', { name: /^Close folder/ }));
     const ask = await screen.findByRole('alertdialog');
     await userEvent.click(within(ask).getAllByRole('button').at(-1)!);
     await waitFor(() => expect(screen.queryByText(/is open as a folder/)).toBeNull());
@@ -393,17 +406,39 @@ describe('a folder another computer shares', () => {
   const computers = (o: Partial<Record<'atlas' | 'cedar', string>> = {}) => reply(containersRoute, answers.ok({ data: { computers: fixtureWorld.computers.map((c) => ({ ...c, status: c.name === 'cedar' ? (o.cedar ?? 'running') : c.name === 'atlas' ? (o.atlas ?? c.status) : c.status, has_proxy_permissions: false, proxy_permissions_scope: 'none' })) } }));
   const received = async () => (await screen.findByText('/srv/site')).closest<HTMLElement>('li')!;
   beforeEach(() => { mkdirs(HERE); addFile(`${HERE}/index.html`, 640); });
+  afterEach(() => { vi.unstubAllGlobals(); });
 
   it('that works opens where it appears on this computer, both ways', async () => {
     const open = vi.spyOn(window, 'open').mockImplementation(() => null);
     const r = await show([computers(), resolves, ...shareRules({ shares: [share()] })]);
     const row = await received();
-    await userEvent.click(await within(row).findByRole('button', { name: /^Open in Hoody Files/ }));
+    await waitFor(() => expect(browseIn(row)).not.toBeNull());
+    expect(outsideIn(row)).toBeNull();
+    const menu = within(await openMenu(row));
+    // The press on the share opens it, so the menu does not offer that again.
+    expect(menu.queryByRole('menuitem', { name: /^(Browse files|Open folder)/ })).toBeNull();
+    await userEvent.click(menu.getByRole('menuitem', { name: /^Open in Hoody Files/ }));
     await waitFor(() => expect(open).toHaveBeenCalled());
     expect(new URL(String(open.mock.calls.at(-1)![0])).pathname).toBe(HERE);
     await userEvent.click(browseIn(row)!);
     await waitFor(() => expect(search(r)).toMatchObject({ a: HANDLE, acid: ATLAS.id, ap: HERE }));
     expect(await screen.findByText('index.html')).toBeInTheDocument();
+  }, LONG);
+
+  it('on a phone shows Browse files, with Stop sharing in the menu', async () => {
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: /width|coarse/.test(q), media: q, onchange: null, addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false }));
+    const r = await show([computers(), resolves, ...shareRules({ shares: [share()] })]);
+    const row = await received();
+    await waitFor(() => expect(browseIn(row)).not.toBeNull());
+    // The folder itself is the press, first in the row and only once.
+    const names = within(row).getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent ?? '');
+    expect(names[0]).toBe('Browse files: /srv/site');
+    expect(names.filter((n) => n.startsWith('Browse files'))).toHaveLength(1);
+    const menu = within(await openMenu(row));
+    expect(menu.getByRole('menuitem', { name: /^Stop sharing/ })).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(browseIn(row)!);
+    await waitFor(() => expect(search(r)).toMatchObject({ a: HANDLE, ap: HERE }));
   }, LONG);
 
   it('and couldn’t be checked is checked again by its "Check again"', async () => {
@@ -497,7 +532,8 @@ describe('what Files itself makes', () => {
   it('a download from a link that ended leads to its folder, while its computer can be looked at', async () => {
     let away = false;
     const without = reply(containersRoute, () => answers.ok({ data: { computers: fixtureWorld.computers.filter((c) => c.id !== ATLAS.id).map((c) => ({ ...c, has_proxy_permissions: false, proxy_permissions_scope: 'none' })) } }), { when: () => away });
-    const r = await show([without], { path: `/files?a=${HANDLE}&ap=%2Ftmp` });
+    const setRealm = vi.fn();
+    const r = await renderPage(page, { state: 'many', path: `/files?a=${HANDLE}&ap=%2Ftmp`, rules: [without], realm: ATLAS.realm_ids![0]!, shell: { realms: [], realmId: ATLAS.realm_ids![0]!, computers: [], setRealm } });
     await userEvent.click(await screen.findByRole('button', { name: 'More' }));
     await userEvent.click(await screen.findByRole('menuitem', { name: /^Download from link/ }));
     const dialog = await screen.findByRole('dialog');
@@ -505,27 +541,58 @@ describe('what Files itself makes', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Download' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), { timeout: 5_000 }).catch(() => userEvent.keyboard('{Escape}'));
     await act(async () => { r.router.history.push(`/files?a=${HANDLE}&ap=%2Fhome&tab=transfers`); await r.router.load(); });
-    const row = () => screen.getByText(/big\.iso/).closest<HTMLElement>('tr')!;
+    const row = () => screen.getByText(/big\.iso/).closest<HTMLElement>('tr, li')!;
     await waitFor(() => expect(browseIn(row())).not.toBeNull(), { timeout: 8_000 });
     away = true;
     await act(async () => { await r.queryClient.refetchQueries(); });
     await waitFor(() => expect(says(row(), 'atlas isn\'t in the realm shown now.')).toBe(true));
     expect(browseIn(row())).toBeNull();
+    // The page keeps its name while the address names a computer of another realm.
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Transfers');
+    // So does the mark in the menu; a folder of that computer marks nothing.
+    const marks = (search: Record<string, string>) => render(<CoreQueryProvider><RouterContextProvider router={r.router}><FilePlaces search={search} draw={(places) => <ul aria-label="menu">{places.map((p) => <li key={p.key} aria-current={p.current}>{p.name}</li>)}</ul>} /></RouterContextProvider></CoreQueryProvider>);
+    const marked = (el: HTMLElement) => [...el.querySelectorAll('[aria-current="true"]')].map((x) => x.textContent);
+    const menu = marks({ a: HANDLE, tab: 'transfers' });
+    await waitFor(() => expect(marked(menu.container)).toEqual(['Transfers']));
+    menu.unmount();
+    const folderMenu = marks({ a: HANDLE, ap: '/home' });
+    expect(await within(folderMenu.container).findByText('Transfers')).toBeInTheDocument();
+    expect(marked(folderMenu.container)).toEqual([]);
+    folderMenu.unmount();
+    // The band of a finished upload or extract says the same, with the same way out in place of Browse files.
+    const inBand = vi.fn();
+    const band = render(<CoreQueryProvider><RouterContextProvider router={r.router}><ShellDataProvider value={{ realms: [], realmId: 'r1', computers: [], setRealm: inBand }}><ResultBand computer={C} path="/tmp" tone="ok" words="1 file uploaded." onDismiss={() => {}} /></ShellDataProvider></RouterContextProvider></CoreQueryProvider>);
+    await waitFor(() => expect(says(band.container, '1 file uploaded. atlas isn\'t in the realm shown now.')).toBe(true));
+    expect(browseIn(band.container)).toBeNull();
+    await userEvent.click(within(band.container).getByRole('button', { name: pickStrings.all }));
+    expect(inBand).toHaveBeenCalledExactlyOnceWith('all');
+    band.unmount();
+    // The way out stands beside the reason: one press shows all realms, and with them this computer.
+    await userEvent.click(within(row()).getByRole('button', { name: pickStrings.all }));
+    expect(setRealm).toHaveBeenCalledExactlyOnceWith('all');
     away = false;
     await act(async () => { await r.queryClient.refetchQueries(); });
     await waitFor(() => expect(browseIn(row())).not.toBeNull());
+    expect(within(row()).queryByRole('button', { name: pickStrings.all })).toBeNull();
     await userEvent.click(browseIn(row())!);
     await waitFor(() => expect(search(r)).toMatchObject({ ap: '/tmp', asel: 'big.iso' }));
     expect(search(r).tab).toBeUndefined();
   }, 40_000);
 });
 
+/** An answer the test gives itself: what must happen before it has happened, on a slow computer too. */
+const ownAnswer = () => {
+  let tell = (): void => {};
+  const until = new Promise<void>((done) => { tell = done; });
+  return { until, tell: () => act(async () => { tell(); await until; }) };
+};
+
 describe('an upload', () => {
   /** Sends files to /tmp from a page that shows /home, as a drop on a folder's row does. */
   const send = async (names: readonly string[], onOpenFolder?: () => void) => {
     const r = await show([], { path: `/files?a=${HANDLE}&ap=%2Fhome` });
     await screen.findByText('ada');
-    const own = render(<CoreQueryProvider><UploadDialog c={C} folder="/tmp" files={names.map((n) => new File(['x'], n))} onOpenFolder={onOpenFolder} onClose={() => own.unmount()} /></CoreQueryProvider>);
+    const own = render(<RouterContextProvider router={r.router}><CoreQueryProvider><UploadDialog c={C} folder="/tmp" files={names.map((n) => new File(['x'], n))} onOpenFolder={onOpenFolder} onClose={() => own.unmount()} /></CoreQueryProvider></RouterContextProvider>);
     const dialog = await screen.findByRole('dialog');
     const go = within(dialog).getByRole('button', { name: /^Upload/ });
     await waitFor(() => expect(isOff(go)).toBe(false));
@@ -550,11 +617,13 @@ describe('an upload', () => {
   }, LONG);
 
   it('that ended after its dialog closed is said on the page, with its folder and its count', async () => {
-    uploadFaults.push({ match: 'two.txt', mode: 'slow', ms: 700 }, { match: 'three.txt', mode: 'refused' });
+    const two = ownAnswer();
+    uploadFaults.push({ match: 'two.txt', mode: 'slow', until: two.until }, { match: 'three.txt', mode: 'refused' });
     const { r } = await send(['one.txt', 'two.txt', 'three.txt']);
     await screen.findByText(/^Uploading:/);
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), { timeout: 5_000 });
+    await two.tell();
     const band = (await screen.findByText(/files uploaded\./, {}, { timeout: 8_000 })).closest<HTMLElement>('[role="status"]')!;
     expect(says(band, 'Upload to /tmp: 2 files uploaded.')).toBe(true);
     await userEvent.click(within(band).getByRole('button', { name: /^Browse files/ }));
@@ -577,7 +646,7 @@ describe('Transfers keeps a computer until its result was read', () => {
   const leaveUpload = async (names: readonly string[]) => {
     const r = await show([], { path: `/files?a=${HANDLE}&ap=%2Fhome` });
     await screen.findByText('ada');
-    const own = render(<CoreQueryProvider><UploadDialog c={C} folder="/tmp" files={names.map((n) => new File(['x'], n))} onClose={() => own.unmount()} /></CoreQueryProvider>);
+    const own = render(<RouterContextProvider router={r.router}><CoreQueryProvider><UploadDialog c={C} folder="/tmp" files={names.map((n) => new File(['x'], n))} onClose={() => own.unmount()} /></CoreQueryProvider></RouterContextProvider>);
     const go = within(await screen.findByRole('dialog')).getByRole('button', { name: /^Upload/ });
     await waitFor(() => expect(isOff(go)).toBe(false));
     await userEvent.click(go);
@@ -589,9 +658,11 @@ describe('Transfers keeps a computer until its result was read', () => {
   };
 
   it('of an upload that ended after the pane moved on', async () => {
-    uploadFaults.push({ match: 'one.txt', mode: 'slow', ms: 1500 });
+    const one = ownAnswer();
+    uploadFaults.push({ match: 'one.txt', mode: 'slow', until: one.until });
     await leaveUpload(['one.txt']);
     expect(await screen.findByText(/Uploading to /)).toBeInTheDocument();
+    await one.tell();
     const band = await bandOf(/1 file uploaded\./);
     expect(says(band, 'Upload to /tmp: 1 file uploaded.')).toBe(true);
     await quiet();
@@ -601,8 +672,10 @@ describe('Transfers keeps a computer until its result was read', () => {
   }, LONG);
 
   it('of an upload the computer refused', async () => {
-    uploadFaults.push({ match: 'one.txt', mode: 'slow', ms: 1500 }, { match: 'two.txt', mode: 'refused' });
+    const one = ownAnswer();
+    uploadFaults.push({ match: 'one.txt', mode: 'slow', until: one.until }, { match: 'two.txt', mode: 'refused' });
     await leaveUpload(['one.txt', 'two.txt']);
+    await one.tell();
     await close(await bandOf(/1 file uploaded\./));
     // One line is read, the other still keeps the computer.
     const refused = await bandOf(/the computer refused it/);
@@ -624,7 +697,7 @@ describe('Transfers keeps a computer until its result was read', () => {
     const r = await renderPage(page, { state: 'transferNone', path: `/files?a=${HANDLE}&ap=%2Fhome%2Fada&b=${HANDLE}&bp=%2Ftmp&panes=two` });
     const left = within(await screen.findByRole('region', { name: 'Left pane' }));
     await userEvent.click(within((await left.findByText('notes.txt')).closest<HTMLElement>('tr')!).getByRole('button', { name: /actions/i }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: /^Copy to the other side/ }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: /^Copy to .*tmp/ }));
     const dialog = await screen.findByRole('dialog');
     const go = await within(dialog).findByRole('button', { name: 'Copy' });
     await waitFor(() => expect(isOff(go)).toBe(false));

@@ -67,9 +67,11 @@ const domainRow = (o: { state: string; name?: string; catchAll?: boolean; target
 };
 const domainRule = (o: Parameters<typeof domainRow>[0]) => reply(routes.domain, () => answers.ok(domainRow(o)));
 
-async function rowAction(rowText: string, action: string): Promise<void> {
-  await waitFor(() => expect(screen.getAllByRole('row').some((r) => (r.textContent ?? '').includes(rowText))).toBe(true), WAIT);
-  const row = screen.getAllByRole('row').find((r) => (r.textContent ?? '').includes(rowText))!;
+/** An address begins its line: a mailbox in the list of its own, an alias or a throwaway in the table under it. */
+async function rowAction(address: string, action: string): Promise<void> {
+  const find = () => [...screen.queryAllByRole('listitem'), ...screen.queryAllByRole('row')].find((r) => (r.textContent ?? '').startsWith(address));
+  await waitFor(() => expect(find()).toBeTruthy(), WAIT);
+  const row = find()!;
   const inline = within(row).queryByRole('button', { name: action });
   if (inline) return void (await userEvent.click(inline));
   await userEvent.click(within(row).getAllByRole('button', { name: /more|actions|⋯/i })[0]!);
@@ -85,7 +87,7 @@ describe('retiring an address re-reads usage', () => {
       return answers.ok({ tier: 'paid', resets_at: NOW + 3600, items: usageItems({}), sending: { mode: 'full', state: 'ok', external_available: true }, forwarding: { available: 'on' }, hooks: { computer_targets_available: true }, image_proxy: true, mailboxes: [] });
     });
     await renderPage(page, { path: '/mail/addresses', rules: [counted] });
-    await rowAction(`shop@${USER}.${PD_MAIN.name}`, strings['addr.burn']);
+    await rowAction(`signups@${USER}.${PD_MAIN.name}`, strings['addr.burn']);
     await waitFor(() => expect(reads).toBeGreaterThan(0), WAIT);
     const before = reads;
     const dlg = await screen.findByRole('alertdialog', undefined, WAIT);
@@ -206,7 +208,7 @@ describe('Add domain', () => {
     const r = await renderPage(page, { path: '/mail/domains?new=1', realm: 'all', rules: [add, receipt, domainRule({ state: 'pending_proof' })] });
     const d = await screen.findByRole('dialog', { name: new RegExp(strings['domain.add']) }, WAIT);
     await userEvent.type(within(d).getByRole('textbox', { name: strings['domain.name'] }), 'lost.example.test');
-    await userEvent.click(within(d).getByRole('button', { name: strings['domain.addGo'] }));
+    await userEvent.click(within(d).getByRole('button', { name: strings['domain.add'] }));
     const check = await within(d).findByRole('button', { name: strings['held.check'] }, WAIT);
     expect(within(d).getByRole('textbox', { name: strings['domain.name'] })).toHaveAttribute('readonly');
     await userEvent.click(check);
@@ -220,7 +222,7 @@ describe('Add domain', () => {
     await renderPage(page, { path: '/mail/domains?new=1', realm: 'all', rules: [full] });
     const d = await screen.findByRole('dialog', { name: new RegExp(strings['domain.add']) }, WAIT);
     await userEvent.type(within(d).getByRole('textbox', { name: strings['domain.name'] }), 'more.example.test');
-    await waitFor(() => expect(isOff(within(d).getByRole('button', { name: strings['domain.addGo'] }))).toBe(true), WAIT);
+    await waitFor(() => expect(isOff(within(d).getByRole('button', { name: strings['domain.add'] }))).toBe(true), WAIT);
     cleanup();
   });
 });
@@ -242,8 +244,8 @@ describe('the Hoody-domain names full', () => {
     const full = usage((i) => (i.key === 'max_base_addresses' ? { ...i, used: 3 } : i));
     await renderPage(page, { path: '/mail/addresses?new=mailbox', realm: 'all', rules: [full] });
     const d = await screen.findByRole('dialog', { name: new RegExp(strings['addr.newMailbox']) }, WAIT);
-    const sub = await within(d).findByRole('radio', { name: new RegExp(`@${USER}\\.${PD_MAIN.name.replace('.', '\\.')}`) }, WAIT);
-    await waitFor(() => expect(sub).toBeChecked(), WAIT);
+    const domain = await within(d).findByRole('button', { name: new RegExp(`${strings['pdomain.label']}$`) }, WAIT);
+    await waitFor(() => expect(domain).toHaveTextContent(`@${USER}.${PD_MAIN.name}`), WAIT);
     cleanup();
   });
 });

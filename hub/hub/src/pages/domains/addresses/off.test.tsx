@@ -19,8 +19,8 @@ afterEach(() => {
 });
 
 const SLOW = { timeout: 20_000 };
-const HOST = 'corner-bakery.link.example';
-const say = (key: keyof typeof strings) => strings[key].replaceAll('{{host}}', HOST).replaceAll('{{domain}}', 'link.example');
+const HOST = 'release-notes.hoody.link';
+const say = (key: keyof typeof strings) => strings[key].replaceAll('{{host}}', HOST).replaceAll('{{domain}}', 'hoody.link');
 /** Notes every request to a route and leaves the answer to the state. */
 const noted = (route: (typeof routes)[keyof typeof routes], sent: FixtureRequest[]): FixtureRule => reply(route, answers.ok(null), { when: (req) => { sent.push(req); return false; } });
 const open = (state: string, path: string, rules: FixtureRule[] = []) => renderPage(page, { path, state, rules });
@@ -37,10 +37,15 @@ describe('switched off, for an account without addresses', () => {
   it.each(['/domains', '/domains/addresses', '/domains/addresses?new=1', `/domains/addresses?address=${HOST}`])('%s is the page as it was, and no address is asked for', async (path) => {
     const lists: FixtureRequest[] = [];
     await open('addressesOff', path, [noted(routes.list, lists)]);
-    expect(await screen.findByText(pageStrings['empty.body'], undefined, SLOW)).toBeTruthy();
+    expect(await screen.findByText(pageStrings['adr.empty'], undefined, SLOW)).toBeTruthy();
     nothingShows();
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(lists).toHaveLength(0);
+    // Nor is one offered where a new address is made.
+    await userEvent.click(screen.getByRole('button', { name: pageStrings['adr.new'] }));
+    const ways = await screen.findByRole('dialog', undefined, SLOW);
+    expect(within(ways).getByText(pageStrings['eg.buy'])).toBeTruthy();
+    expect(within(ways).queryByText(pageStrings['ways.free'])).toBeNull();
   });
 
   // Jump to lists the pages' commands and the places of its index, whatever the API has switched on.
@@ -59,10 +64,15 @@ describe('switched off, for an account with addresses', () => {
     await open('addressesOffHave', '/domains/addresses');
     const table = await screen.findByRole('table', { name: strings.yours }, SLOW);
     const row = (await within(table).findByText(HOST, undefined, SLOW)).closest('tr') as HTMLElement;
-    expect(row).toHaveTextContent(say('note.domainOff'));
-    expect(row).toHaveTextContent(strings['state.off']);
-    // Nothing answers there now, so the name is no link and nothing says it keeps working.
-    expect(within(row).queryByRole('link')).toBeNull();
+    // Why opens from the word; no button promises to turn it on.
+    await userEvent.click(within(row).getByRole('button', { name: strings['state.off'] }));
+    expect(await screen.findByText(say('note.domainOff'), undefined, SLOW)).toBeTruthy();
+    expect(within(row).queryByRole('button', { name: /^Turn on/ })).toBeNull();
+    await userEvent.keyboard('{Escape}');
+    // Nothing answers there now, so the name is no link and nothing says it keeps working. What it opens and its computer
+    // are still there: those two lead to them, and no link of the row leads to the address.
+    expect(within(row).getByText(HOST).closest('a')).toBeNull();
+    for (const link of within(row).getAllByRole('link')) expect(link.getAttribute('href')).toMatch(/^#?\/(computers|programs|scripts)\b/);
     // On the page itself, not only as the reason of the button that is off.
     expect(screen.getByText(strings['need.domainsFull'], { ignore: '[hidden]' })).toBeTruthy();
     expect(screen.queryByText(new RegExp(strings['need.yoursKeep']))).toBeNull();
@@ -73,8 +83,11 @@ describe('switched off, for an account with addresses', () => {
     await open('addressesOffHave', '/domains/addresses');
     const table = await screen.findByRole('table', { name: strings.yours }, SLOW);
     const rowOf = async (host: string) => (await within(table).findByText(host, undefined, SLOW)).closest('tr') as HTMLElement;
-    expect(await rowOf('summer-menu.link.example')).toHaveTextContent(`${say('note.domainOff')} ${strings['note.staysOff']}`);
-    expect(await rowOf(HOST)).not.toHaveTextContent(strings['note.staysOff']);
+    await userEvent.click(within(await rowOf('status-page.hoody.link')).getByRole('button', { name: strings['state.off'] }));
+    expect(await screen.findByText(`${say('note.domainOff')} ${strings['note.staysOff']}`, undefined, SLOW)).toBeTruthy();
+    await userEvent.click(within(await rowOf(HOST)).getByRole('button', { name: strings['state.off'] }));
+    expect(await screen.findByText(say('note.domainOff'), undefined, SLOW)).toBeTruthy();
+    expect(screen.queryByText(new RegExp(strings['note.staysOff']))).toBeNull();
   });
 
   it('a link to the form opens it with nothing to send', async () => {
@@ -93,7 +106,8 @@ describe('switched off, for an account with addresses', () => {
     const deletes: FixtureRequest[] = [];
     await open('addressesOffHave', `/domains/addresses?address=${HOST}`, [noted(routes.update, changes), noted(routes.remove, deletes)]);
     const user = userEvent.setup();
-    const edit = await screen.findByRole('dialog', { name: HOST }, SLOW);
+    const edit = await screen.findByRole('dialog', { name: strings['edit.title'] }, SLOW);
+    expect(edit).toHaveTextContent(`https://${HOST}/`);
     expect(edit).toHaveTextContent(say('note.domainOff'));
     expect(edit).not.toHaveTextContent(strings['note.staysOff']);
     expect(within(edit).queryByRole('button', { name: strings['act.on'] })).toBeNull();

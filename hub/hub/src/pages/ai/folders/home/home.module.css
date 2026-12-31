@@ -1,0 +1,46 @@
+/* A folder's first page: the chats in a column one can read, beside them what matters about the folder. On a very wide screen the side
+   stands in two columns, so no row is drawn out. */
+.room { container: folder / inline-size; min-inline-size: 0; }
+
+.desk { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: var(--sp-5); }
+
+.main,
+.side { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: var(--sp-5); min-inline-size: 0; }
+
+/* Two lists of the same weight, and one list alone. */
+.pair { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: var(--sp-5); max-inline-size: 1860px; }
+.alone { max-inline-size: 960px; }
+
+@container folder (width >= 860px) {
+  .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .desk { grid-template-columns: minmax(0, 960px) minmax(300px, 400px); }
+}
+
+@container folder (width >= 1700px) {
+  .desk { grid-template-columns: minmax(0, 960px) minmax(0, 880px); }
+  .side { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.sub { margin: 0; padding-block: var(--sp-2) var(--sp-1); color: var(--hx-muted-text); font: 600 13px/20px var(--font-text); }
+.sub[data-calls] { color: var(--hx-ink); }
+.clash { margin: 0; color: var(--hx-danger-text); font-weight: 600; }
+.quiet { margin: 0; color: var(--hx-muted-text); }
+
+/* Who and since when: apart by room, not by a dot. */
+.facts { display: flex; gap: var(--sp-3); min-inline-size: 0; }
+.facts > * { flex: none; }
+.facts > :first-child { overflow: hidden; flex: 0 1 auto; text-overflow: ellipsis; }
+
+.branch { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-1) var(--sp-3); margin: 0; }
+.branch > code { overflow-wrap: anywhere; font-family: var(--font-mono); font-weight: 600; }
+
+.files { display: grid; gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
+.files > li { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3); min-inline-size: 0; }
+.files bdi { overflow: hidden; font-family: var(--font-mono); font-size: var(--fs-sm); text-overflow: ellipsis; white-space: nowrap; }
+.lines { flex: none; font-family: var(--font-mono); font-size: var(--fs-sm); }
+.kind { flex: none; color: var(--hx-muted-text); font-size: var(--fs-sm); }
+.plus { color: var(--hx-ok); }
+.minus { color: var(--hx-danger-text); }
+
+.bots { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); margin: 0; padding: 0; list-style: none; }
+.bots > li { display: flex; align-items: center; gap: var(--sp-2); font-weight: 600; }

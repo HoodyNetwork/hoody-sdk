@@ -1,0 +1,65 @@
+/* A Bot as a model: two equal cards side by side, one under the other where there is no room, then the one key for both. */
+.model {
+  container: as-model / inline-size;
+  min-inline-size: 0;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-3);
+}
+
+.card {
+  min-inline-size: 0;
+  padding: var(--sp-4);
+  border: var(--bw) solid var(--hx-line);
+  border-radius: var(--r-1);
+}
+
+.card h4,
+.key h4 {
+  margin: 0;
+  color: var(--hx-title);
+  font: var(--t-group);
+}
+
+.card h4 {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2) var(--sp-4);
+}
+
+.key > div {
+  flex: 1 1 280px;
+}
+
+.key p,
+.lead {
+  margin: 0;
+  color: var(--hx-ink);
+  font: var(--t-body);
+}
+
+.facts {
+  display: grid;
+  gap: var(--sp-2);
+  margin: 0;
+  padding-inline-start: var(--sp-5);
+  color: var(--hx-ink);
+  font: var(--t-small);
+}
+
+@container as-model (width >= 640px) {
+  .pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

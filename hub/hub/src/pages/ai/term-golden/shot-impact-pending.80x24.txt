@@ -3,11 +3,13 @@
  ▌Models & keys   Connections & MCP   Rules & hooks
  atlas › Models & keys
  Models & keys                                            + Connect an account
+ Choose which AI answers on this computer, and connect your own accounts.
  atlas uses Hoody Free for everything.
+ New version ready. Restart atlas Later
   Default model   Accounts   Your own plans   Hoody AI allowance    3 ›
  ━━━━━━━━━━━━━━━───────────────────────────────────────────────────────────────
  ── Default model ────────────────────────────────────────────────────────────█
- The model your AI helper and your Bots use unless told otherwise.            █
+ The model your AI helper and your Bots use unless told otherwise.            ▀
  ─────────────────────────────────────────────────────────────────────────────
 
  AI helper and tasks                 Hoody Free ▂▄___  Included
@@ -19,6 +21,4 @@
 
  Bots                                Hoody Free ▂▄___  Included      [Change]
  Bots follow the default.
-
- ── Accounts ─────────────────────────────────────────────────────────────────
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

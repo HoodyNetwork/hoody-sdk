@@ -1,5 +1,13 @@
 {
   "tab": "컨트롤",
+  "frame.title": "컨트롤 크기",
+  "frame.meta": "행 전체의 크기를 변경하세요. 두 크기 모두 터치 영역이 유지돼요.",
+  "frame.regular": "보통",
+  "frame.compact": "작게",
+  "frame.reset": "예시 초기화",
+  "filter.label": "컨트롤",
+  "filter.all": "모든 컨트롤",
+  "filter.empty": "일치하는 컨트롤이 없어요. 다른 컨트롤을 선택하거나 검색을 지우세요.",
   "sec.soft": "비활성화 및 이유 표시",
   "sec.softDesc": "비활성화된 컨트롤도 포커스를 받을 수 있고 이유를 표시해요. 양식, 링크 또는 트리거에서 아무 동작도 실행하지 않아요.",
   "label.reason": "먼저 컴퓨터를 중지하세요.",
@@ -34,13 +42,5 @@
   "label.radio": "요금제",
   "label.tabs": "섹션",
   "sec.tabsRow": "도구 모음 컨트롤 행의 탭",
-  "sec.tabsRowDesc": "toolbarRow: 탭과 앞뒤 컨트롤은 높이가 같고 한 줄에 나란히 있어요.",
-  "frame.title": "컨트롤 크기",
-  "frame.meta": "행 전체의 크기를 변경하세요. 두 크기 모두 터치 영역이 유지돼요.",
-  "frame.regular": "보통",
-  "frame.compact": "작게",
-  "frame.reset": "예시 초기화",
-  "filter.label": "컨트롤",
-  "filter.all": "모든 컨트롤",
-  "filter.empty": "일치하는 컨트롤이 없어요. 다른 컨트롤을 선택하거나 검색을 지우세요."
+  "sec.tabsRowDesc": "toolbarRow: 탭과 앞뒤 컨트롤은 높이가 같고 한 줄에 나란히 있어요."
 }

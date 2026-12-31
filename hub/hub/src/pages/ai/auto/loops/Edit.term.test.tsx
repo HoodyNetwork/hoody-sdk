@@ -3,6 +3,7 @@
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../../../scripts/term/render';
 import { act, queryAllByRole, semanticsOf, type SemNode } from '../../../../term/prim/semantics';
+import calm from '../../calm.strings.en.json';
 import strings from './Edit.strings.en.json';
 
 let s: PageSession | null = null;
@@ -25,21 +26,23 @@ for (const [cols, rows] of [[80, 24], [120, 40]] as const)
     await press('button', strings.new.replace('…', ''));
     for (let i = 0; i < 30 && !words().includes(strings['new.askBot']); i++) await s.settle();
     expect(words(), s.frame).toContain(strings['new.askBot']);
-    await press('button', strings['new.chat']);
-    const offered = named('option', '').map((o) => o.name ?? '');
+    await press('button', strings['new.chatPick']);
+    const offered = named('radio', '').map((o) => o.name ?? '');
     expect(offered.length, s.frame).toBeGreaterThan(0);
     expect(offered.filter((name) => name.includes('bot work'))).toEqual([]);
     expect(s.failures).toEqual([]);
   }, 180_000);
 
-// What a loop may spend is said before it starts, not behind a closed fold (which builds nothing here).
-test('120x60: New loop shows the spending limit and what leaving it empty means, with the fold closed', async () => {
+// What a loop may spend is said before it starts, in the closed row's own words; opened, the field says what leaving it empty means.
+test('120x60: New loop shows the spending limit before it starts, and what leaving it empty means in its row', async () => {
   s = await renderPage({ page: 'ai', path: '/ai/auto/loops', cols: 120, rows: 60, settleMs: 3000 });
   await press('button', strings.new.replace('…', ''));
-  for (let i = 0; i < 30 && !words().includes(strings['f.limits']); i++) await s.settle();
-  expect(words(), s.frame).toContain(strings['f.maxCost']);
-  expect(words(), s.frame).toContain(strings['f.maxCostHelp']);
+  for (let i = 0; i < 30 && !words().includes(calm['loop.stops']); i++) await s.settle();
+  expect(words(), s.frame).toContain(calm['loop.noLimit']);
   expect(words(), s.frame).not.toContain(strings['f.maxWall']);
   expect(words(), s.frame).toContain(strings['new.confirm']);
+  await press('button', calm['loop.stops']);
+  expect(words(), s.frame).toContain(strings['f.maxCost']);
+  expect(words(), s.frame).toContain(strings['f.noLimit']);
   expect(s.failures).toEqual([]);
 }, 180_000);

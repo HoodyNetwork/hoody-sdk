@@ -11,14 +11,14 @@
  Which model answers you?                                                     █
                                                                               █
  Choose a computer first                                                      █
-                                                                              █
- Instructions (optional)                                                      █
+                                                                              ▀
+ Instructions (optional)
  │ For example: Keep answers short. Ask me before you spend money.
 
  You can change the model, instructions, helpers, voice and more later in the
  Bot's settings.
  ─────────────────────────────────────────────────────────────────────────────
  Permissions and access
-
  ──────────────────────────────────────────────────────────────────────────────
+ ! Allow everything is on
                                                           [Cancel]  Create Bot

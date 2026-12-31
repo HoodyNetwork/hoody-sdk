@@ -13,7 +13,7 @@ test('a page run from the palette shows under Recent and under Pages with no key
   s = await renderPage({ page: 'bots', fx: 'idle', path: '/bots', cols: 80, rows: 24 });
   await s.settle();
   await s.keys.press('k', { ctrl: true });
-  await s.keys.type('Home');
+  await s.keys.type('Billing');
   await s.settle();
   await s.keys.press('return');
   await s.settle();
@@ -24,8 +24,8 @@ test('a page run from the palette shows under Recent and under Pages with no key
   const recent = lines.findIndex((l) => /RECENT/.test(l));
   const pagesAt = lines.findIndex((l) => /PAGES/.test(l));
   expect(recent, f).toBeGreaterThan(0);
-  expect(lines[recent + 1], f).toContain('Home');
-  expect(lines.slice(pagesAt).some((l) => l.includes('Home')), f).toBe(true);
+  expect(lines[recent + 1], f).toContain('Billing');
+  expect(lines.slice(pagesAt).some((l) => l.includes('Billing')), f).toBe(true);
   expect(pagesAt, f).toBeGreaterThan(recent);
   expect(s.errors.filter((e) => /same key/.test(e)), f).toEqual([]);
   // The Recent row is the active one and Enter runs it: the palette closes on the page.

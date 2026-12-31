@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY  Computers  ! AI needs you   ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ‹ Computers  Esc
+ atlas  ● Running  Current computer                       [Open terminal ⇗] [⋯]
+ SG Swift Otter · Singapore · Home base · █  Personal · Created 2 months ago
+ ‹ 2   Permissions   Ports & addresses   Desktop   Network   Run    3 ›
+ ─────━━━━━━━━━━━━━────────────────────────────────────────────────────────────
+ ┌───────────────────────────────────────────────────────────────────────────┐█
+ │ ACCESS                                                                    │█
+ │ Now: rules set outside the Hub decide who can open the programs.          │█
+ │ Its rules were written with the Hoody API or another tool.                │█
+ └───────────────────────────────────────────────────────────────────────────┘█
+                                                                              █
+ ── Who can open its programs ──────────────────────────── [✦ Ask the Agent] ─█
+ This covers the computer's programs opened through their web addresses:      ▀
+ terminal, files, display and the others.
+ Everyone
+   Can open: caddy (port 8080)
+ Only you (your IP, 203.0.113.7)
+   Can open: everything
+ People with the password of partners
+   Can open: Files, my-app (port 3000), port 9000
+ Anything not listed here stays closed.
+ 1 hook is set up. It runs on the visits it matches.
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

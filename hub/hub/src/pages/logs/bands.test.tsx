@@ -4,9 +4,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, render, screen, userEvent } from '@app/testing';
 import type { Snapshot } from './controller';
 import { DEFAULT_VIEW } from './logic';
-import { Notes, ProblemStrip, STRIP_KINDS, StateBox } from './parts/Bands';
-import type { ProblemGroup } from './rules';
+import { Notes, StateBox } from './parts/Bands';
 import { shortClock } from './parts/words';
+import { interpolate } from '@kit';
 import strings from './strings.en.json';
 
 const table = strings as Record<string, string>;
@@ -50,9 +50,14 @@ describe('Notes: a failed read beside rows', () => {
     expect(screen.getByText(table['st.failedSome']!)).toBeTruthy();
   });
 
+  it('names the computer when the error key comes from the read', () => {
+    render(<Notes t={t} computer="atlas" snap={snapOf({ err: { code: 'noPrograms' }, items: [row] })} onRetry={() => {}} onResume={() => {}} onNewest={() => {}} onVisits={() => {}} />);
+    expect(screen.getByText(interpolate(strings['st.noPrograms'], { computer: 'atlas' }), { exact: false })).toBeTruthy();
+  });
+
   it('a read told to slow down, still loading: the band says the page is still reading', () => {
-    render(<Notes t={t} snap={snapOf({ waiting: true, items: [row] })} onRetry={() => {}} onResume={() => {}} onNewest={() => {}} onVisits={() => {}} />);
-    expect(screen.getByText(table['st.rateWait']!)).toBeTruthy();
+    render(<Notes t={t} computer="atlas" snap={snapOf({ waiting: true, items: [row] })} onRetry={() => {}} onResume={() => {}} onNewest={() => {}} onVisits={() => {}} />);
+    expect(screen.getByText(interpolate(strings['st.rateWait'], { computer: 'atlas' }))).toBeTruthy();
     expect(screen.queryByRole('button', { name: table['act.retry']! })).toBeNull();
   });
 
@@ -62,7 +67,7 @@ describe('Notes: a failed read beside rows', () => {
     render(<Notes t={t} snap={snapOf({ waiting: false, waitUntil: at, items: [row] })} onRetry={() => { retried++; }} onResume={() => {}} onNewest={() => {}} onVisits={() => {}} />);
     const said = table['st.rateUntil']!.replace('{{time}}', shortClock(at));
     expect(screen.getByText(`${said} ${table['st.changesOnly']!}`)).toBeTruthy();
-    expect(screen.queryByText(table['st.rateWait']!)).toBeNull();
+    expect(screen.queryByText(interpolate(strings['st.rateWait'], { computer: strings['explain.judge.thisComputer'] }))).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: table['act.retry']! }));
     expect(retried).toBe(1);
   });
@@ -121,37 +126,5 @@ describe('Notes: a failed read beside rows', () => {
   it('no row shown: the list area\'s own error state says it, so no band', () => {
     const { container } = render(<Notes t={t} snap={snapOf({ err: { code: 'failed' } })} onRetry={() => {}} onResume={() => {}} onNewest={() => {}} onVisits={() => {}} />);
     expect(container.textContent).toBe('');
-  });
-});
-
-describe('ProblemStrip: the open list shows 3 kinds plus "N more"', () => {
-  afterEach(cleanup);
-  const group = (i: number): ProblemGroup => ({ key: `k${i}`, program: `prog${i}`, method: 'GET', path: `/p${i}`, cls: '4xx', count: 10 - i, newest: {} as never });
-  const kinds = (n: number) => ({ groups: Array.from({ length: n }, (_, i) => group(i)), read: 50, total: 50, exact: true });
-  const draw = (n: number, spike = false) => render(
-    <ProblemStrip t={t} groups={kinds(n)} closed={false} onToggle={() => {}} onGroup={() => {}} onAround={() => {}} onExplain={() => {}} spike={spike ? { ms: Date.UTC(2026, 11, 1, 9, 46), count: 40 } : null} onSpikeAround={() => {}} />,
-  );
-  const rows = () => [...document.querySelectorAll('[data-hub-item]')].map((x) => x.getAttribute('data-hub-item'));
-
-  it('7 kinds and a burst: the burst, the first 3 kinds, then "4 more kinds"; pressing it shows every kind', async () => {
-    expect(STRIP_KINDS).toBe(3);
-    draw(7, true);
-    expect(rows()).toEqual(['spike', 'k0', 'k1', 'k2']);
-    const more = screen.getByRole('button', { name: '4 more kinds' });
-    await userEvent.setup().click(more);
-    expect(rows()).toEqual(['spike', 'k0', 'k1', 'k2', 'k3', 'k4', 'k5', 'k6']);
-    expect(screen.queryByRole('button', { name: /more kinds?$/ })).toBeNull();
-  });
-
-  it('one kind past the 3: "1 more kind"', () => {
-    draw(4);
-    expect(rows()).toEqual(['k0', 'k1', 'k2']);
-    expect(screen.getByRole('button', { name: '1 more kind' })).toBeTruthy();
-  });
-
-  it('3 kinds or fewer: every kind and no "more" control', () => {
-    draw(3);
-    expect(rows()).toEqual(['k0', 'k1', 'k2']);
-    expect(screen.queryByRole('button', { name: /more kinds?$/ })).toBeNull();
   });
 });

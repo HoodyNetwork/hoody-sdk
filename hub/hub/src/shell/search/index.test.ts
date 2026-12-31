@@ -19,7 +19,9 @@ describe('the deep index of the pages', () => {
       const places = all.map((e) => [e.page, e.kind, e.label, e.to].join(' | '));
       expect(places.filter((p, i) => places.indexOf(p) !== i)).toEqual([]);
     }
-    expect(index.filter((e) => e.label === 'Live status')).toEqual([expect.objectContaining({ page: 'ai', kind: 'setting', to: '/models?section=allowance' })]);
+    // Under the allowance only while there is no computer (the search then leaves the whole view out): one place, under Advanced.
+    expect(index.filter((e) => e.label === 'Live status')).toEqual([expect.objectContaining({ page: 'ai', kind: 'setting', to: '/models?section=advanced' })]);
+    expect(index.filter((e) => e.label === 'AI credit')).toEqual([expect.objectContaining({ page: 'ai', kind: 'setting', to: '/models?section=spending' })]);
   });
 
   it('finds the passcode lock and lands on its section', () => {
@@ -44,19 +46,39 @@ describe('the deep index of the pages', () => {
     expect(index.filter((e) => e.page === 'notifications' && e.kind === 'setting' && e.to === '/learn?section=kinds').length).toBe(17);
     at('notifications', 'Planned maintenance.', '/learn?section=kinds');
     // Each row counts once: a second place of one row never hides that another row is gone.
-    expect(new Set(index.filter((e) => e.kind === 'setting').map((e) => `${e.page} ${e.label}`)).size).toBeGreaterThanOrEqual(57);
+    const rows: Record<string, number> = {};
+    for (const row of new Set(index.filter((e) => e.kind === 'setting').map((e) => `${e.page} ${e.label}`))) rows[row.split(' ')[0]!] = (rows[row.split(' ')[0]!] ?? 0) + 1;
+    for (const [page, least] of [['account', 16], ['ai', 21], ['notifications', 17]] as const) expect(rows[page], page).toBeGreaterThanOrEqual(least);
   });
 
-  it('holds a part under a section (Your own plans: Google, ChatGPT) by its own name; each plan\'s rows open at that plan only', () => {
+  it('holds a part under a section (Accounts: Claude, Google, ChatGPT) by its own name; each account\'s rows open at that account only', () => {
     const to = (label: string) => index.filter((e) => e.page === 'ai' && e.label === label).map((e) => `${e.kind} ${e.to}`);
+    expect(to('Claude')).toEqual(['section /models?section=claude']);
     expect(to('Google')).toEqual(['section /models?section=antigravity']);
     expect(to('Use your Google plan')).toEqual(['setting /models?section=antigravity']);
     expect(to('ChatGPT on this computer')).toEqual(['section /models?section=chatgpt']);
-    expect(to('Your own plans')).toEqual(['section /models?section=claude']);
-    for (const label of ['Claude', 'Use Claude', 'Claude on this computer', 'Settings on other computers', 'Files this would copy']) expect(to(label), label).toEqual(['setting /models?section=claude']);
+    // The three stand under Accounts; the page has no "Your own plans" any more.
+    expect(to('Accounts')).toEqual(['section /models?section=accounts']);
+    expect(to('Your own plans')).toEqual([]);
+    for (const label of ['Use Claude', 'Claude on this computer', 'Settings on other computers', 'Files this would copy']) expect(to(label), label).toEqual(['setting /models?section=claude']);
     for (const label of ['Quota left', 'Your Google plan', 'Google on this computer']) expect(to(label), label).toEqual(['setting /models?section=antigravity']);
     // Both plans can copy their sign-in to another computer.
     expect(to('Sign-in on other computers')).toEqual(['setting /models?section=claude', 'setting /models?section=antigravity']);
+  });
+
+  it('holds every section a view draws itself (Sec) by the name it shows, and none that stands there only at times', () => {
+    const src = readSrc('pages/ai/view.tsx')!;
+    expect([...src.matchAll(/<Sec id="([a-z-]+)"/g)].map((m) => m[1])).toEqual(['now', 'default', 'accounts', 'spending', 'allowance', 'advanced']);
+    expect(index.filter((e) => e.page === 'ai' && e.kind === 'section').map((e) => `${e.label} ${e.to}`)).toEqual([
+      // Before a computer is chosen the same section is named Default model.
+      'Default model /models?section=default', 'Hoody AI allowance /models?section=allowance',
+      'Which AI answers /models?section=default', 'Accounts /models?section=accounts',
+      'Claude /models?section=claude', 'Google /models?section=antigravity', 'ChatGPT on this computer /models?section=chatgpt',
+      'Spending /models?section=spending', 'Advanced /models?section=advanced',
+    ]);
+    const prepared = index.map((e) => prepare({ kind: e.kind, label: e.label, under: e.under, body: e.words, to: e.page + e.to }));
+    for (const [typed, id] of [['Claude', 'claude'], ['ChatGPT', 'chatgpt'], ['Google', 'antigravity'], ['Spending', 'spending'], ['Accounts', 'accounts']] as const)
+      expect(search(prepared, typed)[0]?.to, typed).toBe(`ai/models?section=${id}`);
   });
 
   it('the matcher finds the real entries the way people type them (passcode, PIN, sign in, signin, login)', () => {
@@ -110,11 +132,15 @@ describe('the deep index of the pages', () => {
     expect(() => checkHosts(files.filter((f) => f !== 'pages/ai/parts/Claude.tsx'))).toThrow(/Claude\.tsx is named here but is gone/);
   });
 
-  it('lists every file with Tabs or searchable PageViews', () => {
+  it('lists every file with Tabs or searchable PageViews, and the one whose title names its screens', () => {
     const drawing = files.filter((f) => /<Tabs\b/.test(readSrc(f) ?? ''));
-    const views = ['pages/keys/parts/Frame.tsx', 'pages/notifications/parts/PageTabs.tsx', 'pages/programs/view.tsx'];
+    const views = ['pages/keys/parts/Frame.tsx', 'pages/notifications/parts/PageTabs.tsx'];
     for (const file of views) expect(readSrc(file)).toMatch(/\bPageViews\b/);
-    expect([...drawing, ...views].sort()).toEqual(Object.keys(TAB_HOSTS).sort());
+    // Programs has no tab bar: `?tab=` still opens its screens.
+    const titled = files.filter((f) => /\btitle=\{t\(\w+ === '[a-z]+' \? 'tab\./.test(readSrc(f) ?? ''));
+    expect(titled).toEqual(['pages/programs/view.tsx']);
+    // The keys frame draws both: a strip of Tabs, and the PageViews of its layout.
+    expect([...new Set([...drawing, ...views, ...titled])].sort()).toEqual(Object.keys(TAB_HOSTS).sort());
   });
 
   it('holds every question of every page FAQ, landing on its anchor', () => {
@@ -125,10 +151,11 @@ describe('the deep index of the pages', () => {
       // A question on 'link' stands on no page (a FaqLink shows it where it is asked): it is no place to jump to.
       for (const { id, link } of ids) expect(index.some((e) => e.page === page && e.kind === 'faq' && e.to.endsWith(`#faq-${id}`)), `${f} ${id}`).toBe(!link);
     }
-    // The AI tab's questions are drawn each on its own screen; Notifications' by Get notified.
+    // The AI tab's questions are drawn each on its own screen; Notifications' by Get notified, in the browser and the
+    // terminal (the Inbox draws them in the browser alone).
     const ai = (id: string) => index.find((e) => e.page === 'ai' && e.kind === 'faq' && e.to.endsWith(`#faq-${id}`))?.to;
     expect([ai('defaultModel'), ai('rulesHooks'), ai('connections'), ai('autoRun')]).toEqual(['/models#faq-defaultModel','/rules#faq-rulesHooks', '/connections#faq-connections', '/auto/todos#faq-autoRun']);
-    expect(index.find((e) => e.page === 'notifications' && e.kind === 'faq')?.to).toMatch(/^\/learn#faq-/);
+    expect(index.filter((e) => e.page === 'notifications' && e.kind === 'faq').map((e) => e.to)).toEqual(['kinds', 'bellInbox', 'timing', 'browser', 'email', 'iphone', 'android', 'ownAlerts', 'botTells'].map((id) => `/learn#faq-${id}`));
     // New realm draws its page FAQ in view.tsx at the page path.
     expect(index.find((e) => e.page === 'realms' && e.kind === 'faq')?.to).toBe('#faq-whatIs');
   });
@@ -145,10 +172,11 @@ describe('the deep index of the pages', () => {
     for (const [rel, tails] of Object.entries(TAB_HOSTS)) {
       if (!tails) continue;
       const page = rel.split('/')[1]!;
-      for (const to of Object.values(tails)) expect(index.some((e) => e.page === page && e.kind === 'tab' && e.to === to), `${rel} ${to}`).toBe(true);
+      for (const to of Object.values(tails)) if (to !== null) expect(index.some((e) => e.page === page && e.kind === 'tab' && e.to === to), `${rel} ${to}`).toBe(true);
     }
+    // Programs' one screen beside its list; its apps are the Apps page, which the palette lists as a page.
+    expect(index.filter((e) => e.page === 'programs' && e.kind === 'tab').map((e) => `${e.label} ${e.to}`)).toEqual(['All program links ?tab=ports']);
     // Keep both PageViews styles searchable alongside literal link tabs.
-    expect(index).toContainEqual(expect.objectContaining({ page: 'programs', kind: 'tab', label: 'Ports & aliases', to: '?tab=ports' }));
     expect(index).toContainEqual(expect.objectContaining({ page: 'keys', kind: 'tab', label: 'SSH keys', to: '/ssh' }));
     expect(index).toContainEqual(expect.objectContaining({ page: 'notifications', kind: 'tab', to: '/learn' }));
   });
@@ -161,8 +189,10 @@ describe('the deep index of the pages', () => {
     }
   });
 
-  it('stays small: the lazy chunk including translation references stays under 80 KB of text', () => {
-    expect(searchIndexModule(index).length).toBeLessThan(80 * 1024);
+  it('stays small: the lazy chunk including translation references stays under 96 KB of text', () => {
+    // 96, not 80: the pages have 329 questions, 148 more than before, and the words of their answers are searched too. The list is
+    // loaded when the search is first opened, never with the start (deep.ts).
+    expect(searchIndexModule(index).length).toBeLessThan(96 * 1024);
   });
 });
 
@@ -177,7 +207,8 @@ describe('the reader fails closed', () => {
   const page = "export default definePage({ id: 'x', path: '/x' });";
   const strings = JSON.stringify({ 's.a': 'Alpha', 'r.a': 'Row', 'r.h': 'Row help', 'n_one': 'One row', 'n_other': '{{count}} rows', 'faq.one.q': 'One?', 'faq.one.a': 'Yes.' });
   const head = "import strings from './strings.en.json';\nconst t = useStrings(strings);\n";
-  const listed = { hosts: { 'pages/x/view.tsx': '/sub' }, tabHosts: { 'pages/x/view.tsx': { a: '' } } };
+  const listed = { hosts: { 'pages/x/view.tsx': '/sub' }, tabHosts: {} };
+  const tabbed = { ...listed, tabHosts: { 'pages/x/view.tsx': { a: '' } } };
   const run = (extra: Record<string, string>, h: Parameters<typeof searchIndex>[2] = listed) => {
     const fake: Record<string, string> = { 'pages/x/page.ts': page, 'pages/x/strings.en.json': strings, ...extra };
     // Where each text comes from (refs) is checked on the real index in deep.test.ts; these cases read the places.
@@ -226,8 +257,66 @@ describe('the reader fails closed', () => {
     expect(run(view('others'))).toThrow(/the parts of a section this script cannot read/);
   });
 
+  it('reads the rows of a constant a section draws by name; a name it cannot follow, or a row no section draws, fails', () => {
+    const view = (consts: string, child: string) => ({ 'pages/x/view.tsx': `${head}${consts}\n<SettingsPage sections={[{ id: 'a', title: t('s.a'), content: <Stack>${child}</Stack> }]} />` });
+    const row = "<SettingRow label={t('r.a')} help={t('r.h')} />";
+    const places = [
+      { page: 'x', kind: 'section', label: 'Alpha', to: '/sub?section=a', words: '' },
+      { page: 'x', kind: 'setting', label: 'Row', to: '/sub?section=a', under: 'Alpha', words: 'row help' },
+    ];
+    expect(run(view(`const rows = ids.map((id) => ${row});`, '{rows}'))()).toEqual(places);
+    expect(run(view(`const rows = ${row};\nconst all = <Stack>{rows}</Stack>;`, '<b />{all}'))()).toEqual(places);
+    // A prop or a parameter is a text or a child; two constants of one name fail only when one of them draws a row.
+    expect(run(view(`const rows = ${row};`, '{given}{rows}'))()).toEqual(places);
+    expect(run(view(`const note = 'a';\nconst note = 'b';\nconst rows = ${row};`, '{note}{rows}'))()).toEqual(places);
+    expect(run(view(`const rows = ${row};\nconst rows = null;`, '{rows}'))).toThrow(/a section draws \{rows\}, which is not one constant of the file/);
+    expect(run(view(`// Each is a <SettingRow> of its own.\nconst rows = <SettingRow /* one */ label={t('r.a')} help={t('r.h')} />;`, '{rows}'))()).toEqual(places);
+    expect(run(view(`const rows = ${row};`, '{web && rows}'))).toThrow(/stands in no section this script reads/);
+  });
+
+  describe('a section a view draws itself (<Sec id>)', () => {
+    const own = (body: string, more: Record<string, string> = {}) => run({ 'pages/x/view.tsx': `${head}import { Part } from './Part';\n${body}`, ...more });
+    const part = (body: string) => ({ 'pages/x/Part.tsx': `${head}export function Part({ a }: { a: string }) {\n  return ${body};\n}\n` });
+
+    it('reads its title and rows, also where its component draws the title', () => {
+      const places = [
+        { page: 'x', kind: 'section', label: 'Alpha', to: '/sub?section=a', words: '' },
+        { page: 'x', kind: 'setting', label: 'Row', to: '/sub?section=a', under: 'Alpha', words: 'row help' },
+      ];
+      const row = "<SettingRow label={t('r.a')} help={t('r.h')} />";
+      expect(own(`<Sec id="a"><Area title={t('s.a')}>${row}</Area></Sec>`)()).toEqual(places);
+      expect(own(`<Sec id="a"><Disclosure title={t('s.a')}><Part /></Disclosure></Sec>`, part(row))()).toEqual(places);
+      expect(own('<Sec id="a"><Part /></Sec>', part(`<Area title={t('s.a')}>${row}</Area>`))()).toEqual(places);
+      expect(own('<Sec id="a"><Part /></Sec>', { 'pages/x/Part.tsx': `import { Reading } from '@kit/look';\n${head}export function Part() { return <Area title={t('s.a')}><Reading label={t('r.a')} means={t('r.h')} /></Area>; }` })()).toEqual(places);
+    });
+
+    it('leaves out one that is there only under a condition; a build flag or a choice there fails', () => {
+      const sure = `<Sec id="a"><Area title={t('s.a')} /></Sec>`;
+      expect(own(`{sick && (<Sec id="now"><Area title={t('r.a')} /></Sec>)}${sure}`)()).toEqual([{ page: 'x', kind: 'section', label: 'Alpha', to: '/sub?section=a', words: '' }]);
+      expect(own(`{__HUB_DESIGNER__ && ${sure}}`)).toThrow(/sits under a condition this script does not read/);
+      expect(own(`{sick ? ${sure} : null}`)).toThrow(/sits under a condition this script does not read/);
+      expect(own(`{sick && ${sure}}`)).toThrow(/draws no Sec that is always there/);
+    });
+
+    it('one it cannot read: its id, its title, a part without a name, a file with no host', () => {
+      expect(own(`<Sec id={id}><Area title={t('s.a')} /></Sec>`)).toThrow(/is a section this script cannot read/);
+      expect(own('<Sec id="a"><Area title={name} /></Sec>')).toThrow(/section "a" has a title that is not a literal string key/);
+      expect(own('<Sec id="a"><Part /></Sec>', part('<b />'))).toThrow(/section "a" has 0 titles this script can read/);
+      expect(own(`<Sec id="a"><Area title={t('s.a')}><Part parts={{ b: <Part /> }} /></Area></Sec>`, part('<b />'))).toThrow(/part "b" of a section has no name/);
+      expect(own(`<Sec id="a"><Area title={t('s.a')}><Part parts={{ b: made }} /></Area></Sec>`, part('<b />'))).toThrow(/the parts of section "a" this script cannot read/);
+      expect(run({ 'pages/x/other.tsx': `${head}<Sec id="a"><Area title={t('s.a')} /></Sec>` })).toThrow(/add where it is shown to HOSTS/);
+    });
+  });
+
   it('a row label that is neither a key nor a row list', () => {
     expect(run({ 'pages/x/view.tsx': settings('<SettingRow label={name} />') })).toThrow(/neither a literal string key/);
+  });
+
+  it('reads a row of a list that has no name in one state; any other choice of a label fails', () => {
+    const list = "{rows.map((r) => <SettingRow label={web === true ? r.label : ''} />)}";
+    const view = (row: string) => ({ 'pages/x/view.tsx': `${settings(row)}\nconst rows = [{ label: t('r.a'), hint: t('r.h') }];` });
+    expect(run(view(list))().map((e) => e.label)).toEqual(['Alpha', 'Row']);
+    expect(run(view(list.replace("''", 'name')))).toThrow(/neither a literal string key/);
   });
 
   it('a translator-like call it cannot resolve (help={tk(\'…\')})', () => {
@@ -243,13 +332,26 @@ describe('the reader fails closed', () => {
 
   it('rejects unreadable PageViews items in a listed host', () => {
     const view = `${head}const views: PageViews = { items: getItems() };`;
-    expect(run({ 'pages/x/view.tsx': view })).toThrow(/cannot read the PageViews tab labels/);
+    expect(run({ 'pages/x/view.tsx': view }, tabbed)).toThrow(/cannot read the PageViews tab labels/);
+  });
+
+  it('a file listed with tabs that draws none', () => {
+    expect(run({ 'pages/x/view.tsx': `${head}<Page />` }, tabbed)).toThrow(/is listed with tabs in TAB_HOSTS, but draws none/);
+  });
+
+  it('reads the screens a title names; one of another page (null) is no place; one it cannot read fails', () => {
+    const at = (title: string) => ({ 'pages/x/view.tsx': `${head}<Top title={${title}} />` });
+    const screens = { ...listed, tabHosts: { 'pages/x/view.tsx': { a: '?tab=a', b: null } } };
+    expect(run(at("t(place === 'a' ? 's.a' : place === 'b' ? 'r.a' : 'r.h')"), screens)()).toEqual([{ page: 'x', kind: 'tab', label: 'Alpha', to: '?tab=a', words: '' }]);
+    expect(run(at("t(place === 'a' ? 's.a' : 'r.h')"), screens)).toThrow(/TAB_HOSTS names tab "b"/);
+    expect(run(at("t(place === 'a' ? 's.a' : place === 'c' ? 'r.a' : 'r.h')"), screens)).toThrow(/tab "c" has no tail/);
+    expect(run(at("t(place === 'a' ? 's.a' : place === 'b' ? key : 'r.h')"), screens)).toThrow(/names screens this script cannot read/);
   });
 
   it('a tab item it cannot read, beside ones it can', () => {
-    expect(run({ 'pages/x/view.tsx': `${head}<Tabs param="tab" items={[{ id: 'a', label: t('s.a') }, { id: 'b', label: dynamic }]} />` })).toThrow(/a tab this script cannot read/);
-    expect(run({ 'pages/x/view.tsx': `${head}<Tabs items={[item('a', t('s.a')), item(nextId, t('s.a'))]} />` })).toThrow(/a tab this script cannot read/);
-    expect(run({ 'pages/x/view.tsx': `${head}<Tabs items={[item('a', t('s.a')), item (nextId, t('s.a'))]} />` })).toThrow(/a tab this script cannot read/);
+    expect(run({ 'pages/x/view.tsx': `${head}<Tabs param="tab" items={[{ id: 'a', label: t('s.a') }, { id: 'b', label: dynamic }]} />` }, tabbed)).toThrow(/a tab this script cannot read/);
+    expect(run({ 'pages/x/view.tsx': `${head}<Tabs items={[item('a', t('s.a')), item(nextId, t('s.a'))]} />` }, tabbed)).toThrow(/a tab this script cannot read/);
+    expect(run({ 'pages/x/view.tsx': `${head}<Tabs items={[item('a', t('s.a')), item (nextId, t('s.a'))]} />` }, tabbed)).toThrow(/a tab this script cannot read/);
   });
 
   it('a counted key is read as its plural form', () => {
@@ -261,7 +363,7 @@ describe('the reader fails closed', () => {
   });
 
   it('a listed tab the file no longer draws', () => {
-    expect(run({ 'pages/x/view.tsx': `${head}<Tabs param="tab" items={[{ id: 'b', label: t('s.a') }]} />` })).toThrow(/tab "b" has no tail/);
+    expect(run({ 'pages/x/view.tsx': `${head}<Tabs param="tab" items={[{ id: 'b', label: t('s.a') }]} />` }, tabbed)).toThrow(/tab "b" has no tail/);
   });
 
   it('a FAQ item the reader cannot read', () => {
@@ -284,6 +386,15 @@ describe('the reader fails closed', () => {
     expect(run({ ...views, ...faq('second') }, two)()).toMatchObject([{ to: '/b#faq-one' }]);
     expect(run({ ...views, ...faq('link') }, two)()).toEqual([]);
     expect(run({ ...views, ...faq('third') }, two)).toThrow(/question "one" is on "third", which no file of the page draws/);
+  });
+
+  it('a FAQ also drawn in a file of no place (host null) lands where its other file draws it; drawn only there it fails', () => {
+    const faq = { 'pages/x/faq.ts': `${head}const items = [{ id: 'one', q: t('faq.one.q'), a: t('faq.one.a') }];` };
+    const none = { ...listed, hosts: { ...listed.hosts, 'pages/x/b.tsx': null } };
+    const list = `${head}<Page faq={{ items }} />`;
+    expect(run({ ...faq, 'pages/x/view.tsx': list, 'pages/x/b.tsx': list }, none)()).toMatchObject([{ to: '/sub#faq-one' }]);
+    expect(run({ ...faq, 'pages/x/b.tsx': list }, none)).toThrow(/no file of the page draws its questions/);
+    expect(run({ ...faq, 'pages/x/view.tsx': list, 'pages/x/c.tsx': list }, none)).toThrow(/add where it is shown to HOSTS/);
   });
 
   it('a FAQ no file draws as a list', () => {

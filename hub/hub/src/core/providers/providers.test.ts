@@ -39,16 +39,16 @@ describe('core/providers', () => {
     });
     const by = Object.fromEntries(list(cat, 'worker', null, NAMES).map((m) => [m.spec, m]));
     expect(by['acme/auto']).toMatchObject({ providerLabel: 'Acme (Upstream)', label: 'Upstream: Auto' });
-    expect(by['acme/acme']?.label).toBe('acme/acme');
+    expect(by['acme/acme']?.label).toBe('Acme');
     expect(by['acme/hoody-free']?.label).toBe('Anything at all');
-    expect(by['acme/bare']?.label).toBe('acme/bare');
+    expect(by['acme/bare']?.label).toBe('Bare');
     expect(idText('acme', NAMES)).toBe('acme');
     expect(idText('acme/upstream/auto', NAMES)).toBe('acme/upstream/auto');
     expect(idText('', NAMES)).toBe('PROVIDER-WORD');
     expect(publicName('Upstream Auto', 'acme/a')).toBe('Upstream Auto');
     expect(publicName(undefined, 'acme/a')).toBe('');
     expect(publicId('acme/Any/Thing')).toBe('acme/Any/Thing');
-    expect(modelNameOf('acme/upstream/auto', null, 'WORD')).toBe('acme/upstream/auto');
+    expect(modelNameOf('acme/upstream/auto', null, 'WORD')).toBe('Auto');
   });
 
   it('Hoody AI\'s provider row reads as the Hub\'s own words, whatever name the agent sends for it', () => {

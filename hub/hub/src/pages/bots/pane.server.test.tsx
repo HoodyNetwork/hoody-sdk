@@ -1,12 +1,12 @@
 // Vitest: the Bot pane names the server its computer runs on (server names are public),
 // linked to the Servers list on Computers; where this Hub hides Computers it is a plain label.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { renderPage, screen, userEvent } from '@app/testing';
+import { renderPage, screen } from '@app/testing';
 import type * as Kit from '@kit';
 import type { PageLink } from '@kit';
 import { links as computersLinks } from '../computers/links';
+import { openAbout } from './about.testkit';
 import page from './page';
-import strings from './strings.en.json';
 
 const links = vi.hoisted(() => ({ computers: undefined as PageLink | null | undefined }));
 const pick = (id: string, orig: (id: string) => PageLink | null) => (id === 'computers' && links.computers !== undefined ? links.computers : orig(id));
@@ -22,8 +22,6 @@ vi.mock('../../shell/pageLinks', async (orig) => {
 
 const CHIEF = 'c-atlas~a1b2c3d4e5f60718293a4b5c~chief';
 const serverTag = async () => (await screen.findAllByText(/Swift Otter/)).find((e) => e.textContent?.trim() === 'Swift Otter');
-// The server sits behind the header meta's hosting info button, with the realm and where the Bot lives.
-const openMore = async () => userEvent.click(await screen.findByRole('button', { name: strings['bot.hostingTitle'] }));
 
 afterEach(() => {
   links.computers = undefined;
@@ -34,7 +32,7 @@ describe('bots: the Bot pane shows its server', () => {
   it('names the server, linked to the Servers list', async () => {
     links.computers = { kind: 'hub', href: '/computers' };
     await renderPage(page, { path: `/bots?sel=${encodeURIComponent(CHIEF)}` });
-    await openMore();
+    await openAbout();
     const a = (await screen.findAllByRole('link')).find((l) => l.textContent?.includes('Swift Otter'));
     expect(a?.getAttribute('href')).toMatch(new RegExp(`${computersLinks.servers}$`));
   });
@@ -42,7 +40,7 @@ describe('bots: the Bot pane shows its server', () => {
   it('is a plain label where this Hub hides Computers', async () => {
     links.computers = null;
     await renderPage(page, { path: `/bots?sel=${encodeURIComponent(CHIEF)}` });
-    await openMore();
+    await openAbout();
     const tag = await serverTag();
     expect(tag).toBeTruthy();
     expect(tag?.closest('a')).toBeNull();

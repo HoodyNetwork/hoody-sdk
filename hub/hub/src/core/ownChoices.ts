@@ -28,7 +28,7 @@ export interface OwnChoice {
 export interface ComputerChoice { id: string; name: string; running: boolean }
 
 const FILE = /^default\/([1-9]\d{0,3})\/(.+)\.(?:ts|js)$/;
-/** The address a script answers on, from its file ("default/1/shop/orders.ts" is "/shop/orders", an index file its folder);
+/** The address a script answers on, from its file ("default/1/my-app/signups.ts" is "/my-app/signups", an index file its folder);
  *  null for one with a changing part in its address, and for a file that is no script (a test, a hidden or shared one). */
 export function scriptAddress(file: unknown): { folder: number; path: string } | null {
   const m = typeof file === 'string' ? FILE.exec(file) : null;

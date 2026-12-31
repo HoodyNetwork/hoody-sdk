@@ -6,10 +6,10 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { fixtureWorld } from '@core';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { markUnreadable, moveBeforePut, realmSends, resetRealmsWorld } from './fixtures';
+import { create, named, pick, T, wentOn } from './new-realm.testkit';
 import page from './page';
 import strings from './strings.en.json';
 
-const T = 8000;
 const [ATLAS, BOREALIS] = fixtureWorld.computers;
 if (!ATLAS || !BOREALIS) throw new Error('fixture computers');
 const puts = (id: string) => realmSends.filter((s) => s.method === 'PUT' && s.path.includes(`/computers/${id}`)).map((s) => s.body as { realm_ids: string[]; expected_realm_ids?: string[] });
@@ -17,18 +17,9 @@ const say = (key: keyof typeof strings, v: Record<string, string>) => Object.ent
 const repair = () => screen.queryByRole('button', { name: strings['repair.action'] });
 
 async function made(name: string, computer: string) {
-  const field = await screen.findByLabelText(strings['name.label'], undefined, { timeout: T });
-  await waitFor(() => expect(screen.getByRole('button', { name: strings.next })).toBeEnabled(), { timeout: T });
-  await userEvent.type(field, name);
-  await userEvent.click(screen.getByRole('button', { name: strings.next }));
-  const row = await waitFor(() => {
-    const r = screen.getByText(computer).closest<HTMLElement>('[data-row-id]');
-    expect(r, computer).not.toBeNull();
-    return r as HTMLElement;
-  }, { timeout: T });
-  await userEvent.click(within(row).getByRole('checkbox'));
-  await userEvent.click(screen.getByRole('button', { name: strings.next }));
-  await userEvent.click(await screen.findByRole('button', { name: strings.create }));
+  await named(name);
+  await pick(computer);
+  await create();
 }
 
 beforeEach(() => resetRealmsWorld());
@@ -51,8 +42,8 @@ describe('realms: a computer whose stored realm list cannot be read', () => {
     const sent = puts(ATLAS.id)[1]!;
     expect(sent).not.toHaveProperty('expected_realm_ids');
     expect(sent.realm_ids).toEqual(puts(ATLAS.id)[0]!.realm_ids);
-    // The usual read-back proves it: the run is made in full and goes on to the new realm's Computers.
-    await waitFor(() => expect(router.state.location.pathname).toBe('/computers'), { timeout: T });
+    // The usual read-back proves it: the run is made in full and goes on to the new realm's page.
+    await wentOn(router);
     expect(puts(ATLAS.id)).toHaveLength(2);
   }, 40000);
 

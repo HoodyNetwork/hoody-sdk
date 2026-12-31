@@ -4,12 +4,16 @@
 // with what the balance says above the buy button. The title is the processor and the line under it the place and
 // the delivery (View.tsx, placeMeta); the listing's server name is not shown.
 // The buy button is a link to billing's checkout drawer; nothing is bought from here.
+import { type FormTile, FormTiles } from '../../parts/FormTiles';
 import { type SpecRow, deliveryLine, machineLine, specGroups, stockLeftFact, summaryStats } from './Detail.pure';
 import { RaidValue } from './Raid';
 import { OVERVIEW_FIRST } from './overviewOrder';
 import { DetailSections, ORDER_GAP } from './DetailSections';
-import { Button, ChoiceCards, DetailBody, DetailFooter, Facts, InfoTip, Ledger, Notice, RadioGroup, Row, RowNote, Stack, StatStrip, StatusPill, SubSection, followPageLink, useGo, usePageLink, useStrings, type ChoiceCard, type Fact } from '@kit';
+import { Button, DetailBody, DetailFooter, Facts, InfoTip, Ledger, Notice, RadioGroup, Row, RowNote, Stack, StatStrip, StatusPill, SubSection, followPageLink, useGo, usePageLink, useStrings, type Fact } from '@kit';
 import { links as billing } from '../../links';
+import lineupStrings from '../../lineup/strings.en.json';
+import { codeSaid } from '../../lineup/words';
+import billingStrings from '../../strings.en.json';
 import { type Listing, type Term, buyable, money, moneyIn, shortfall, splitTerm, termRates } from '../logic';
 import strings from '../strings.en.json';
 import type { T } from './words';
@@ -52,6 +56,8 @@ function specFact(r: SpecRow, l: Listing): Fact {
 
 export function Detail({ listing: l, term, onDays }: DetailProps) {
   const t = useStrings(strings);
+  const w = useStrings(lineupStrings);
+  const b = useStrings(billingStrings);
   const parts = term ? splitTerm(term) : { rental: null, setup: null };
   // The summary's lines add up: one has cents, all show cents.
   const sumLines = [parts.rental, parts.setup, term?.totalCents ?? null];
@@ -76,11 +82,12 @@ export function Detail({ listing: l, term, onDays }: DetailProps) {
       />
       {/* A "/mo" price means 30 days; only a rental of that length is billed so. Another length is paid whole. */}
       {term.days === 30 && <RowNote>{t('show.billed')}</RowNote>}
-      {term.sale ? <RowNote>{t('show.sale')}</RowNote> : term.days !== 30 && rates.size > 0 && <RowNote>{t('show.extension')}</RowNote>}
+      {term.code && <RowNote>{codeSaid(w, b('fit.usually'), term)}</RowNote>}
+      {term.sale ? !term.code && <RowNote>{t('show.sale')}</RowNote> : term.days !== 30 && rates.size > 0 && <RowNote>{t('show.extension')}</RowNote>}
       {!!parts.setup && <RowNote>{t('show.renewal')}</RowNote>}
     </>
   ) : null;
-  const termOptions: ChoiceCard<string>[] = sortedTerms.map((x) => {
+  const termOptions: FormTile<string>[] = sortedTerms.map((x) => {
     const rate = rates.get(x.days);
     const selected = term?.days === x.days;
     return {
@@ -88,6 +95,7 @@ export function Detail({ listing: l, term, onDays }: DetailProps) {
       name: t('term.perDays', { days: x.days, amount: money(x.totalCents) }),
       // 30 days without a setup fee are the month: its rate is the price above it, said once.
       line: rate && rate.perMonthCents !== x.totalCents ? t('term.perMonth', { amount: money(rate.perMonthCents) }) : undefined,
+      aside: rate && rate.savePercent !== null ? { text: t('term.saving', { percent: rate.savePercent }) } : undefined,
       cue:
         rate && rate.savePercent !== null ? (
           <StatusPill tone="ok" dot={false}>
@@ -107,7 +115,7 @@ export function Detail({ listing: l, term, onDays }: DetailProps) {
               {stats.map(({ label, value, detail }) => {
                 const hint = label === t('stat.cpu') ? t('show.coreHint')
                   : label === t('stat.memory') ? t('show.ramHint')
-                  : label === t('stat.storage') ? t('show.diskHint') : t('show.portHint');
+                  : t('show.diskHint');
                 return (
                   <div key={label} className={s.metric}>
                     <dt className={s.term}>
@@ -143,7 +151,7 @@ export function Detail({ listing: l, term, onDays }: DetailProps) {
               <SubSection title={t('buy.title')} state={{ kind: 'ready' }}>
                 <Stack gap={ORDER_GAP}>
                   {OVERVIEW_FIRST ? (
-                    <ChoiceCards<string>
+                    <FormTiles<string>
                       label={t('detail.terms')}
                       value={term ? String(term.days) : undefined}
                       onChange={onDays}
@@ -192,18 +200,18 @@ function GoodToKnow({ listing: l }: { listing: Listing }) {
     <SubSection title={t('detail.perks')} state={{ kind: 'ready' }}>
       <ul className={s.perks} aria-label={t('detail.perks')}>
         <li>
-          <RowNote>{t('perk.prepaid')}</RowNote>
+          <RowNote sign={OVERVIEW_FIRST ? { pixel: 'wallet' } : undefined}>{t('perk.prepaid')}</RowNote>
         </li>
         <li>
-          <RowNote>{t('perk.unlimited')}</RowNote>
+          <RowNote sign={OVERVIEW_FIRST ? { pixel: 'computer' } : undefined}>{t('perk.unlimited')}</RowNote>
         </li>
         {l.kind === 'offer' ? (
           <li>
-            <RowNote>{t('perk.offer')}</RowNote>
+            <RowNote sign={OVERVIEW_FIRST ? { pixel: 'clock' } : undefined}>{t('perk.offer')}</RowNote>
           </li>
         ) : null}
-        <li><RowNote>{t('show.protection')}</RowNote></li>
-        <li><RowNote>{t('show.encryption')}</RowNote></li>
+        <li><RowNote sign={OVERVIEW_FIRST ? { pixel: 'shield' } : undefined}>{t('show.protection')}</RowNote></li>
+        <li><RowNote sign={OVERVIEW_FIRST ? { pixel: 'lock' } : undefined}>{t('show.encryption')}</RowNote></li>
       </ul>
     </SubSection>
   );
@@ -248,7 +256,7 @@ export function OrderFooter({ listing: l, term, balance, referral = 0, general =
   if (billingLink.kind !== 'hub') {
     return (
       <DetailFooter notice={t('buy.classic')}>
-        <Button variant="secondary" onPress={() => toBilling(billing.funds(from))}>
+        <Button variant="secondary" icon="plus" onPress={() => toBilling(billing.funds(from))}>
           {t('buy.addFunds')}
         </Button>
       </DetailFooter>
@@ -287,7 +295,7 @@ export function OrderFooter({ listing: l, term, balance, referral = 0, general =
       </Row>
     }>
       {gap && !gap.ok ? (
-        <Button variant="secondary" onPress={() => toBilling(billing.funds(from))}>
+        <Button variant="secondary" icon="plus" onPress={() => toBilling(billing.funds(from))}>
           {t('buy.addFunds')}
         </Button>
       ) : null}

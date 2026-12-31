@@ -1,7 +1,11 @@
 // Step 1 of New script, "What it does": the description and its examples (the AI way, the
 // default), or an idea from the grid, or the choice to write the code. Pure presentation: the flow owns the draft.
-import { ActionMenu, AnatomySection, Band, Button, RadioGroup, SubSection, SuggestionActions, TextField, useStrings, type MenuGroup } from '@kit';
-import { useEffect, useRef, type KeyboardEvent } from 'react';
+import { WriterModel, type WriterChoice } from '../parts/WriterModel';
+import { ActionMenu, AnatomySection, Band, Button, RowNote, SubSection, SuggestionActions, TextButton, TextField, useStrings, type MenuGroup } from '@kit';
+import { PlainBox } from '@kit/chat';
+import { StartModelPick } from '@kit/agent/StartModel';
+import { ChooseTile } from '../parts/Choose';
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { TEMPLATES } from '../logic';
 import strings from '../strings.en.json';
 import f from './Flow.module.css';
@@ -10,6 +14,7 @@ import { focusDescriptionEnd } from '../describeFocus';
 import type { Way } from './draft';
 import { EXAMPLES } from './examples';
 import { WayTitle } from './WayTitle';
+import { WEB } from './look';
 
 export type { Way };
 export { EXAMPLES };
@@ -25,8 +30,10 @@ export const MORE_IDEAS = [
 export type MoreIdea = (typeof MORE_IDEAS)[number]['ids'][number];
 const MORE_COUNT = MORE_IDEAS.reduce((n, g) => n + g.ids.length, 0);
 const READY = { kind: 'ready' } as const;
-
+/** On the web so many examples stand under the field; the rest are in the menu beside them. */
+const SHOWN = 3;
 export interface StepWhatProps {
+  model?: WriterChoice;
   way: Way;
   onWay: (w: Way) => void;
   description: string;
@@ -35,6 +42,10 @@ export interface StepWhatProps {
   aiOff: string | null;
   /** Why ideas can't be used here (a strings key), or null. */
   ideasOff: string | null;
+  /** The realms to pick from, one button each, where that is what ideas (and the assistant) wait for. */
+  ideasRealm?: ReactNode;
+  /** Asks the computer and its agent again. */
+  onAgain?: (() => Promise<unknown>) | undefined;
   computer: string;
   idea: string | null;
   onIdea: (name: string) => void;
@@ -69,6 +80,7 @@ export function StepWhat(p: StepWhatProps) {
     p.onDescription(next);
     focusDescriptionEnd(field, { at: next.length, later: true });
   };
+  const takeExample = (id: (typeof EXAMPLES)[number]) => take(t(`new.ex.${id}.fill` as never));
   // A more idea is described, so it moves to the AI way (its box mounts with the change; the caret goes there next frame).
   const takeMore = (id: MoreIdea) => {
     p.onWay('ai');
@@ -77,7 +89,7 @@ export function StepWhat(p: StepWhatProps) {
   const more: MenuGroup[] = MORE_IDEAS.map((g) => ({
     id: g.group,
     label: t(`flow.what.${g.group}`),
-    items: g.ids.map((id) => ({ id, label: t(`more.${id}` as never), description: t(`more.${id}.body` as never), onAction: () => takeMore(id) })),
+    items: g.ids.map((id) => ({ id, icon: 'scripts' as const, label: t(`more.${id}` as never), description: t(`more.${id}.body` as never), onAction: () => takeMore(id) })),
   }));
   const keys = (e: KeyboardEvent) => {
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); p.onSubmit(); }
@@ -97,40 +109,101 @@ export function StepWhat(p: StepWhatProps) {
   // The way comes first: the three ways as one row, the chosen one pressed. With the assistant unavailable
   // its card comes last, disabled with its reason, and nothing focuses the dead box.
   const ways = p.aiOff ? [ideaCard, writeCard, aiCard] : [aiCard, ideaCard, writeCard];
+  // On the web writing comes first, and the other ways are one quiet line under it. The way that can't be used says why.
+  const others: { way: Way; label: string; off: string | null }[] = [
+    // Writing the code is what this step then shows, so the reason does not send the person there.
+    // Never closed: without the agent its box still takes the words, and says there why nothing is built yet.
+    { way: 'ai' as const, label: t('flow.what.aiCard'), off: null },
+    { way: 'idea' as const, label: t('flow.what.ideaCard'), off: p.ideasOff ? t(p.ideasOff as never) : null },
+    { way: 'write' as const, label: t('flow.what.writeCard'), off: null },
+  ].filter((w) => w.way !== p.way || w.off);
+  if (p.aiOff) others.push(...others.splice(0, 1));
+  // The agent can't build here now: the box stays with what was typed (the same field, so a caret in it stays too), one notice under
+  // it says why, and the step's own button goes on with the code. An idea is offered only while ideas can be set up.
+  const [asking, setAsking] = useState(false);
+  const again = p.onAgain;
+  const blocked = WEB && p.way === 'write' && p.aiOff !== null;
+  const silent = blocked && p.aiOff === 'new.noWriter';
+  const describing = blocked || (p.way === 'ai' && !p.aiOff);
+  const notice = blocked ? (
+    <>
+      <Band
+        tone="warn"
+        size="table" /* noDetails: what the page read of the agent; nothing was sent */
+        actions={silent && again ? <Button size="sm" busy={asking} onPress={() => { setAsking(true); void again().finally(() => setAsking(false)); }}>{t('flow.what.again')}</Button> : undefined}
+      >
+        {t((silent ? 'flow.what.agentSilent' : p.aiOff) as never, { computer: p.computer })}
+      </Band>
+      {p.ideasOff ? p.ideasRealm : <div className={f.otherLine}><span className={f.or}>{t('flow.what.or')}</span><TextButton onPress={() => p.onWay('idea')}>{t('flow.what.ideaCard')}</TextButton></div>}
+    </>
+  ) : null;
+  const otherWays = notice ?? (WEB ? (
+    <div className={f.others}>
+      <div className={f.otherLine}>
+        <span className={f.or}>{t('flow.what.or')}</span>
+        {others.map((w) => <TextButton key={w.way} isDisabled={!!w.off} onPress={() => p.onWay(w.way)}>{w.label}</TextButton>)}
+      </div>
+      {others.map((w) => (w.off ? <RowNote key={w.way}>{w.off}</RowNote> : null))}
+      {p.ideasRealm}
+    </div>
+  ) : null);
   return (
     <AnatomySection
       id="new-what"
       // The examples and the ideas are lists built into the page, never read: always ready.
       state={READY}
-      title={t(p.way === 'idea' ? 'flow.what.ideaTitle' : 'flow.what.title')}
-      description={t(p.way === 'idea' ? 'flow.what.ideaLead' : p.way === 'write' ? 'flow.what.writeLead' : 'flow.what.lead')}
+      title={t(p.way === 'idea' ? 'flow.what.ideaTitle' : p.way === 'write' && WEB && !blocked ? 'flow.what.writeTitle' : 'flow.what.title')}
+      description={t(p.way === 'idea' ? 'flow.what.ideaLead' : p.way === 'write' && !blocked ? 'flow.what.writeLead' : 'flow.what.lead')}
     >
-      <SubSection title={t('flow.what.how')}>
-        <div className={f.cards}>{ways}</div>
-      </SubSection>
-      {p.way === 'ai' && !p.aiOff ? (
+      {WEB ? null : (
+        <SubSection title={t('flow.what.how')}>
+          <div className={f.cards}>{ways}</div>
+        </SubSection>
+      )}
+      {describing ? (
         <>
-          <div>
+          {/* On the web it is the Hub's one message box: which model builds it stands in it, and Send goes on, as Continue does. */}
+          {WEB ? (
+            <PlainBox
+              flush draft={p.description} setDraft={p.onDescription} inputRef={input} placeholder={t('ask.hint')} label={t('flow.what.describe')} max={Infinity /* a script has no longest description */}
+              canSend={!blocked && p.description.trim() !== ''} onSend={p.onSubmit} sendWhy={blocked ? '' /* the note over the box says it */ : p.description.trim() === '' ? t('flow.what.missing') : ''} sendQuiet sendLabel={t('ai.send')}
+              lead={blocked || !p.model ? undefined : <StartModelPick field={p.model.controls.field} size="toolbar" levelBeside />}
+            />
+          ) : <div>
             <TextField
               inputRef={input}
               label={t('flow.what.describe')}
               value={p.description}
               onChange={p.onDescription}
-              onKeyDown={keys}
+              // Without the agent these words build nothing yet: the keys do not go on with an empty code step.
+              onKeyDown={blocked ? undefined : keys}
               multiline
               rows={3}
               errorMessage={p.missing && !p.description.trim() ? t('flow.what.missing') : undefined}
             />
+          </div>}
+          {WEB && p.missing && !p.description.trim() ? <RowNote><span role="alert">{t('flow.what.missing')}</span></RowNote> : null}
+          {blocked ? null : <WriterModel model={p.model} inBox={WEB} />}
+          {otherWays}
+          <div className={WEB ? f.examples : undefined}>
+            <SuggestionActions label={t('new.examples')} actions={(WEB ? EXAMPLES.slice(0, SHOWN) : EXAMPLES).map((id) => ({ id, label: t(`new.ex.${id}` as never), onPress: () => takeExample(id) }))} />
+            {WEB ? (
+              <ActionMenu
+                items={EXAMPLES.slice(SHOWN).map((id) => ({ id, label: t(`new.ex.${id}` as never), onAction: () => takeExample(id) }))}
+                label={t('flow.what.moreExamples')}
+                placement="bottom start"
+                trigger={<Button size="sm" variant="ghost" iconEnd="chevron-down">{t('flow.what.moreExamples')}</Button>}
+              />
+            ) : null}
           </div>
-          <SuggestionActions label={t('new.examples')} actions={EXAMPLES.map((id) => ({ id, label: t(`new.ex.${id}` as never), onPress: () => take(t(`new.ex.${id}.fill` as never)) }))} />
         </>
       ) : null}
       {p.way === 'idea' && !p.ideasOff ? (
         <SubSection title={t('flow.what.ideasHeading')}>
-          {/* The ready-made ideas: the kit's choice cards in one column (no orphan hole); arrow keys move the pick, Continue goes on. */}
-          <RadioGroup
-            variant="cards"
-            aria-label={t('new.pickIdea')}
+          {/* The ready-made ideas: tiles in one column (no orphan hole); arrow keys move the pick, Continue goes on. */}
+          <ChooseTile
+            stacked
+            label={t('new.pickIdea')}
             value={p.idea ?? undefined}
             onChange={p.onIdea}
             options={TEMPLATES.map((x) => ({ value: x.name, label: t(`idea.${x.name}` as never), description: t(`idea.${x.name}.body` as never) }))}
@@ -147,6 +220,7 @@ export function StepWhat(p: StepWhatProps) {
           {p.missing && !p.idea ? <Band tone="danger" size="table" /* noDetails: the page's own check, Continue needs an idea first; nothing was sent */>{t('flow.what.pickFirst')}</Band> : null}
         </SubSection>
       ) : null}
+      {describing ? null : otherWays}
     </AnatomySection>
   );
 }

@@ -4,11 +4,13 @@
 process.env.TZ = 'America/Los_Angeles';
 
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, renderPage, screen } from '@app/testing';
+import { cleanup, renderPage, screen, within } from '@app/testing';
 import { reply, type FixtureAnswer } from '@core';
+import { closeDetails, detailsOf } from './details.testing';
 import { resetFixtureServer } from './fixtures';
 import page from './page';
 import { routes } from './routes';
+import strings from './strings.en.json';
 
 afterEach(() => {
   cleanup();
@@ -52,9 +54,12 @@ describe('domain days west of UTC', () => {
     const d = viewOf({ verification: { status: 'suspended', deadline_at: DEADLINE, email_masked: 'a**@example.com' } });
     await renderPage(page, { path: '/domains/quiet-fern.dev', rules: [reply(routes.domain, () => ok(d))] });
     await screen.findAllByText(/quiet-fern\.dev/, undefined, { timeout: 20000 });
-    await screen.findAllByText('Jun 15, 2027', undefined, { timeout: 20000 });
+    const owner = within(await detailsOf(strings['ov.owner']));
+    expect(owner.getByText('Jun 15, 2027')).toBeTruthy();
     expect(has('Jun 14, 2027')).toBe(false);
-    expect(screen.getAllByText('Jan 10, 2026').length).toBeGreaterThan(0);
+    await closeDetails(strings['ov.owner']);
+    const registration = within(await detailsOf(strings['ov.registration']));
+    expect(registration.getByText('Jan 10, 2026')).toBeTruthy();
     expect(has('Jan 9, 2026')).toBe(false);
-  });
+  }, 60_000);
 });

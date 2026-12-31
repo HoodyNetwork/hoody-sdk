@@ -29,20 +29,21 @@
 //   - readTarget(keys?, {computer?}) (and sourceReads(pageId, ...) without the source object) is the query-key
 //     predicate of the source's reads, for a locked change's read-back: pages never spell the key layout.
 import {
-  hashKey, useMutation, useQueries, useQuery, type QueryKey, type UseMutationResult, type UseQueryResult,
+  hashKey, useMutation, useQueries, useQuery, type Query, type QueryKey, type QueryObserverOptions, type UseMutationResult, type UseQueryResult,
 } from '@tanstack/react-query';
 import { useCallback, useRef, useState, useSyncExternalStore } from 'react';
 import { api, keptDetails, outcomeOf, type HubError, type Outcome } from './api';
 import { alive, capture, snapshot, type CoreSnapshot, type Ctx, type Target } from './ctx';
-import { busyOf, changeContext, changeOwner, complete, declareAcrossRealms, declareExplicitRealm, type Compat, discard, foreignLock, guarded, heldByOther, heldInstance, heldOfBase, holdOfLock, identityOfLock, isBusy, isPending, lockBase, pendingMark, pendingOf, refusalOf, refusingHold, release, senderOfLock, type HeldByOther, type HeldChange, type HeldFrom, type HeldRow } from './changes';
+import { busyOf, changeContext, changeOwner, complete, declareAcrossRealms, declareExplicitRealm, type Compat, discard, foreignLock, guarded, heldByOther, heldInstance, heldOfBase, holdOfLock, identityOfLock, isBusy, isPending, letGoConfirmed, lockBase, pendingMark, pendingOf, refusalOf, refusingHold, release, senderOfLock, type HeldByOther, type HeldChange, type HeldFrom, type HeldRow } from './changes';
 import { newKey } from './kit';
 import { answersFor, changeRealm, changeScope, dropUnheld, explicitRealmRefusal, explicitRealmRoute, flight, freeByVerdict, invalidateAfterChange, keyReadsRealm, proveByVerdict, LOCKKEY_THREW, readBackHold, lockRealm, needsLockKey, prefix, queryClient, readBackStates, readsRealm, refreshFresh, subscribeScope, useCore, pressBytes, varsDigest, type FreshRead, type ReadVerdict } from './query';
 import { isChangeRoute, routeOf, type CallInput, type Route } from './routes';
 import { traceIdOf } from './trace-id';
 import { loginCauseOf, type LoginCause } from './loginCause';
+import { useOneSubscription } from './oneSubscription';
 import { fixtureModeActive } from './transport';
 
-type Input = Omit<CallInput, 'ctx' | 'signal' | 'scrub' | 'recovers'>;
+type Input = Omit<CallInput, 'ctx' | 'signal' | 'scrub' | 'recovers' | 'proven'>;
 
 export interface LiveRead<P = never> {
   readonly route: Route<unknown, unknown>;
@@ -56,6 +57,8 @@ export interface LiveRead<P = never> {
   readonly refetchMs?: number;
   /** Keep an automatic poll from racing a server's Retry-After on the same read. */
   readonly waitAfterRefusal?: true;
+  /** Asked ever more rarely while it fails (slowerAfter): one read per computer, where many computers may be silent for days. */
+  readonly restsWhenFailing?: true;
   /** A faster poll (`ms`, never slower than the read's own) while its last answer says so (`when`): a state a person is
    *  waiting on (a Bot's approval) that can end elsewhere. */
   readonly paceWhile?: { readonly ms: number; readonly when: (data: unknown) => boolean };
@@ -83,7 +86,8 @@ export interface LiveChange<V = never> {
   /** Whether a refused answer leaves the change's outcome unknown (default: none does). True reads it as pending
    *  like settles false: held, with the same persistent hold, freed only by a proving read or the warned Dismiss
    *  (e.g. an agent refusal whose details say a first step landed, or were dropped as too big). A throw counts
-   *  as true. It sees the answer's code, status and kept details (keepDetails routes). */
+   *  as true. It sees the answer's code, status and kept details (keepDetails routes). A 5xx answer with details is asked
+   *  too: it stays pending and held whatever this says, but false leaves out the notice that it may have gone through. */
   readonly holds?: (answer: { readonly code?: string; readonly status?: number; readonly details?: Record<string, unknown>; readonly detailsDropped?: true }, vars: V) => boolean;
   /** Read keys (of this source) that show the change's effect. */
   readonly reads?: readonly string[];
@@ -102,6 +106,10 @@ export interface LiveChange<V = never> {
    *  is read back and dismissed in every realm view, judged only by reads that name its realm (query.ts MutationOpts
    *  explicitRealm). Only an agent route that carries one realm, never with acrossRealms. */
   readonly explicitRealm?: boolean;
+  /** After a reload mid-send, this change may be let go as soon as the server confirms its own key (letGo), and not only
+   *  when its stamp is two minutes old. Only for a route that takes a key and has a read that answers for that one key,
+   *  and where the change done twice costs nothing. Never for money, a deletion, a key or a sign-in. */
+  readonly confirmable?: true;
   /** With a lockKey: what the held change shows (heldChanges, proves' `identity`) when the proof needs more than
    *  the lock identity, e.g. the name a create sent (default: the lockKey value). Never a secret. */
   readonly identity?: (vars: V) => unknown;
@@ -240,6 +248,11 @@ export interface ChangeControls<V> {
    *  live send and a hold that records no sender. */
   settleHeld(row: Pick<HeldRow, 'hold' | 'account'>): Promise<boolean>;
   dismissHeld(row: Pick<HeldRow, 'hold' | 'account'>): Promise<boolean>;
+  /** Lets go of a send of these variables that a page now gone left under way (sendingChanges, `here` false), once
+   *  `confirmed` answers true for its key: ask the server for exactly that key, of the same realm, computer and item.
+   *  False (nothing changes) for a change not declared `confirmable`, while the page that sent it still lives, without
+   *  a confirmation, or when anything moved meanwhile (changes.ts letGoConfirmed). */
+  letGo(vars: V, confirmed: (key: string, identity: unknown) => Promise<boolean>): Promise<boolean>;
 }
 export type SourceMutation<T, V> = UseMutationResult<SourceResult<T>, SourceError, V> & ChangeControls<V>;
 const FIXTURE_CONTROLS: ChangeControls<unknown> = Object.freeze({
@@ -254,6 +267,13 @@ const FIXTURE_CONTROLS: ChangeControls<unknown> = Object.freeze({
   held: () => [],
   settleHeld: () => Promise.resolve(false),
   dismissHeld: () => Promise.resolve(false),
+  letGo: () => Promise.resolve(false),
+});
+
+/** A sample read that a real page would have refused before sending it: no answer, and the kit's own code (kit.ts admit). */
+const refusedUnsent = (scope: Route['scope']) => ({
+  data: undefined, error: new SourceError('not_sent', scope === 'agent' ? 'NO_AGENT_URL' : 'NO_KIT_URL'), status: 'error', fetchStatus: 'idle',
+  isError: true, isLoadingError: true, isSuccess: false, isPending: false, isLoading: false, isFetching: false,
 });
 
 /** The fixture source shape (app/fixtures.ts fixtureSource) a page passes as its fallback. */
@@ -277,8 +297,9 @@ export interface CoreSource {
   /** One read of `key` per params item (each with its own target from the key's input), keyed as useQuery
    *  keys them, so invalidate() and a change's read-back see every one. Fixture mode: the fallback's answer
    *  for each item. `away`: this reader goes on while the page is hidden, at the read's whileAway pace (without
-   *  one it changes nothing). */
-  useQueries<T, P>(key: string, params: readonly P[], o?: { enabled?: boolean; refetchInterval?: number | false; away?: boolean }): UseQueryResult<T, SourceError>[];
+   *  one it changes nothing). `shared`: for reads of every computer that many places show: those that ask the same hang on one
+   *  subscription, and many answers are drawn together (oneSubscription.ts); `isFetching` is not followed then. */
+  useQueries<T, P>(key: string, params: readonly P[], o?: { enabled?: boolean; refetchInterval?: number | false; away?: boolean; shared?: boolean }): UseQueryResult<T, SourceError>[];
   useMutation<T, V = void>(key: string): SourceMutation<T, V>;
   /** The hash of the query key useQuery(key, params) reads now: account, realm, generation, the computer a kit or
    *  agent read asks, and the params. One read's identity, for state a page keeps per read (not per params). */
@@ -322,6 +343,46 @@ export function pollAfter(def: Pick<LiveRead<never>, 'waitAfterRefusal' | 'paceW
   const base = fast && def.paceWhile ? Math.min(interval, def.paceWhile.ms) : interval;
   return Math.max(base, refusalLeft(def, state, now));
 }
+/** The longest pause between two automatic polls of a read that goes on failing (restsWhenFailing). */
+export const FAILING_POLL_MS = 300_000;
+/** So many failures in a row keep the usual pace: a computer that is just starting answers within them. */
+const FAILURES_AT_PACE = 4;
+/** A failing read's pause: its interval at first (FAILURES_AT_PACE), then twice as long each time, FAILING_POLL_MS at most (never less than
+ *  the interval). */
+export function slowerAfter(interval: number, failures: number): number {
+  return Math.max(interval, Math.min(FAILING_POLL_MS, interval * 2 ** Math.min(Math.max(0, failures - FAILURES_AT_PACE), 10)));
+}
+/** A read as its poll looks at it, with the counts TanStack keeps. */
+interface CountedRead { readonly state: PollState & { readonly dataUpdatedAt: number; readonly errorUpdateCount: number } }
+const failedBefore = new WeakMap<object, number>();
+/** How often a read has failed since its last answer. TanStack counts all failures and forgets the error of a read that never answered while
+ *  it asks again, so the count at the last answer is kept here. */
+function failuresInRow(q: CountedRead): number {
+  const { dataUpdatedAt, errorUpdatedAt, errorUpdateCount } = q.state;
+  if (dataUpdatedAt > 0 && dataUpdatedAt >= errorUpdatedAt) failedBefore.set(q, errorUpdateCount);
+  return errorUpdateCount - (failedBefore.get(q) ?? 0);
+}
+/** The reads whose pause has grown: kept apart, so that looking for one of them (endRest) never goes through the whole cache. */
+const resting = new Set<Query>();
+/** The pause of a read that rests when it fails (restsWhenFailing). */
+function restingPace(interval: number, read: CountedRead): number {
+  const failures = failuresInRow(read), q = read as Query;
+  if (failures > FAILURES_AT_PACE) resting.add(q); else resting.delete(q);
+  return slowerAfter(interval, failures);
+}
+/** Among the reads `matches` names, those whose pause has grown (slowerAfter) are asked at once and at their usual pace again: something
+ *  says that their computer is back. */
+export function endRest(matches: (q: Query) => boolean): void {
+  const cache = queryClient.getQueryCache(), rested = new Set<Query>();
+  for (const q of resting) {
+    if (cache.get(q.queryHash) !== q || failuresInRow(q) <= FAILURES_AT_PACE) resting.delete(q);
+    else if (matches(q)) { resting.delete(q); rested.add(q); }
+  }
+  if (rested.size === 0) return;
+  for (const q of rested) failedBefore.set(q, q.state.errorUpdateCount);
+  void queryClient.refetchQueries({ type: 'active', predicate: (q) => rested.has(q) }, { cancelRefetch: false }).catch(() => undefined);
+}
+
 /** What is left of the server's Retry-After after a read's last refusal, in ms (waitAfterRefusal); 0 or less: nothing. */
 function refusalLeft(def: Pick<LiveRead<never>, 'waitAfterRefusal'>, state: PollState, now: number): number {
   const wait = def.waitAfterRefusal && state.error instanceof SourceError ? state.error.retryAfterMs : null;
@@ -464,8 +525,8 @@ export function coreSource(pageId: string, table: SourceTable, fallback?: Fallba
       enabled: o?.enabled ?? true,
       refetchInterval: def && away
         ? ({ state }: { state: PollState }) => awayPollAfter(def, away, state, Date.now())
-        : def && (def.waitAfterRefusal || def.paceWhile) && interval
-          ? ({ state }: { state: PollState }) => pollAfter(def, interval, state, Date.now())
+        : def && (def.waitAfterRefusal || def.paceWhile || def.restsWhenFailing) && interval
+          ? (q: CountedRead) => pollAfter(def, def.restsWhenFailing ? restingPace(interval, q) : interval, q.state, Date.now())
           : interval,
       ...(away ? { refetchIntervalInBackground: true } : {}),
       // A reader that starts to read while hidden asks nothing at once for a read that has an answer: its poll does, so a
@@ -501,9 +562,22 @@ export function coreSource(pageId: string, table: SourceTable, fallback?: Fallba
     const s = useCore();
     return useQuery<unknown, SourceError, T>({ ...optionsFor(s, key, params, o), ...(o?.quiet ? { notifyOnChangeProps: [...ANSWERED] } : {}) });
   }
-  function useLiveQueries<T, P>(key: string, params: readonly P[], o?: QueryOpts): UseQueryResult<T, SourceError>[] {
+  // The name of a shared set of reads (oneSubscription.ts): all their options are made of. The computer a read asks comes from its input, which may
+  // know it only later (bots.ts botTargetOf), so it is part of the name.
+  function sharedName<P>(s: CoreSnapshot, key: string, params: readonly P[], o?: QueryOpts): string {
+    const def = reads[key];
+    return JSON.stringify([...prefix(s), pageId, key, o?.enabled, o?.refetchInterval, o?.away, params.map((p) => {
+      const { target, realm } = def?.input ? def.input(p as never) : {};
+      const at = target || s.target;
+      return [p, at?.project.id, at?.container.id, at?.container.server_name, realm];
+    })]);
+  }
+  function useLiveQueries<T, P>(key: string, params: readonly P[], o?: QueryOpts & { shared?: boolean }): UseQueryResult<T, SourceError>[] {
     const s = useCore();
-    return useQueries({ queries: params.map((p) => optionsFor(s, key, p, o)) }) as UseQueryResult<T, SourceError>[];
+    // `shared` never changes at one place, but both hooks always run.
+    const shared = useOneSubscription(o?.shared ? sharedName(s, key, params, o) : null, () => params.map((p) => optionsFor(s, key, p, o)) as unknown as QueryObserverOptions[]);
+    const own = useQueries({ queries: o?.shared ? [] : params.map((p) => optionsFor(s, key, p, o)) });
+    return (o?.shared ? shared : own) as unknown as UseQueryResult<T, SourceError>[];
   }
 
 
@@ -689,7 +763,8 @@ export function coreSource(pageId: string, table: SourceTable, fallback?: Fallba
           // The replayed key wins; a key only where the route takes one.
           const idem = def.route.idem ? replayKey || input.idem || newKey() : undefined;
           try {
-            const raw = await api(def.route, { ...input, idem, ctx: p.ctx });
+            const holds = def.holds;
+            const raw = await api(def.route, { ...input, idem, ctx: p.ctx, ...(holds ? { proven: (a) => holds(a, vars) === false } : {}) });
             try { data = (def.select ? def.select(raw, vars) : raw) as T; } catch { data = undefined; }
             let ran = true;
             if (def.settles) { try { ran = def.settles(raw, vars) === true; } catch { ran = false; } }
@@ -712,7 +787,7 @@ export function coreSource(pageId: string, table: SourceTable, fallback?: Fallba
             }
             return { outcome, ...(idem ? { idem } : {}), ...(code ? { code } : {}), ...(status !== undefined ? { status } : {}), ...(ra !== undefined ? { retryAfter: Math.min(Math.ceil(ra), 86400) } : {}), ...(traceId ? { traceId } : {}), ...(route ? { route } : {}), ...kept, ...(outcome === 'failed' && refusalData ? { refusalData } : {}), ...(cancelled && outcome === 'failed' ? { cancelled: true as const } : {}) };
           }
-        }, { base: baseOf(), target: p.target, realm: p.realm, by: senderOf(), page: pageId, across: !!def.acrossRealms, ...(def.lockKey ? { identity: p.shown } : {}) }, p.bytes ? await p.bytes() : undefined, def.route.idem ? input.idem || newKey() : undefined, p.who, compatOf());
+        }, { base: baseOf(), target: p.target, realm: p.realm, by: senderOf(), page: pageId, across: !!def.acrossRealms, ...(def.lockKey ? { identity: p.shown } : {}) }, p.bytes ? await p.bytes() : undefined, def.route.idem ? input.idem || newKey() : undefined, p.who, compatOf(), def.confirmable === true && !!def.route.idem);
         const idem = (res as { idem?: string }).idem;
         // The hold this send left, as guarded stamped it when it settled: only a pending answer leaves one, and it is
         // recorded only while the account the press was made in is still shown. Never a lock lookup after the await:
@@ -852,6 +927,18 @@ export function coreSource(pageId: string, table: SourceTable, fallback?: Fallba
       return ask ? ask : false;
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [digestOf, senderOf]);
+    const letGo = useCallback(async (vars: V, confirmed: (key: string, identity: unknown) => Promise<boolean>): Promise<boolean> => {
+      const def = changes[key];
+      if (def?.confirmable !== true || !def.route.idem) return false;
+      const p = press(vars);
+      if (p.bad) return false;
+      const d = await varsDigest(p.ident);
+      if (changeOwner() !== p.who) return false;
+      const done = await letGoConfirmed(p.scope, d, senderOf(), confirmed);
+      if (done) { void invalidate(def.reads || []); invalidateCore(def); }
+      return done;
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [press, key, senderOf]);
     // This key's held sends (any mount's), read now; each with the account it was read under.
     const heldRows = useCallback((): readonly HeldRow[] => {
       let account: string;
@@ -935,13 +1022,26 @@ export function coreSource(pageId: string, table: SourceTable, fallback?: Fallba
     } : {};
     return {
       ...m, ...shown, mutate, mutateAsync, reset: resetIt, variables: m.variables?.vars,
-      isPending: m.isPending || busy, pending, readBack: readBackNow, settle, dismiss: dismissIt, discard: discardIt, complete: completeIt, holdOf: holdOfVars, heldByOther: heldByOtherOf, held: heldRows, settleHeld, dismissHeld,
+      isPending: m.isPending || busy, pending, readBack: readBackNow, settle, dismiss: dismissIt, discard: discardIt, complete: completeIt, holdOf: holdOfVars, heldByOther: heldByOtherOf, held: heldRows, settleHeld, dismissHeld, letGo,
     } as unknown as SourceMutation<T, V>;
   }
 
   // The mode is fixed at boot (a fixture transport or the real one), so each render runs the same hooks.
-  const fixtures = (): boolean => fallback !== undefined && fixtureModeActive();
-  const queryImpl = (): typeof useLiveQuery => (fixtures() ? (((key: string) => (fallback as FallbackSource).useQuery(key)) as unknown as typeof useLiveQuery) : useLiveQuery);
+  const fixtures = (): boolean => fallback !== undefined && fixtureModeActive(pageId);
+  // A page's own answers know no target, so a read of a named computer without its server is refused here as the real one is.
+  const unsent = <P,>(key: string, params: P | undefined): boolean => {
+    const def = reads[key];
+    if (!def?.input || (def.route.scope !== 'agent' && def.route.scope !== 'kit')) return false;
+    // A computer the page has no address for at all (no project) is left to the page's own sample.
+    const to = def.input(params as P).target, at = to?.container;
+    return !!to?.project.id && !!at?.id && !at.server_name;
+  };
+  const answer = <T, P>(r: UseQueryResult<T, SourceError>, key: string, params: P | undefined, o?: QueryOpts): UseQueryResult<T, SourceError> =>
+    (o?.enabled !== false && unsent(key, params) ? { ...r, ...refusedUnsent((reads[key] as LiveRead<P>).route.scope) } as unknown as UseQueryResult<T, SourceError> : r);
+  function useFixtureQuery<T, P>(key: string, params: P | undefined, o?: QueryOpts): UseQueryResult<T, SourceError> {
+    return answer((fallback as FallbackSource).useQuery<T>(key) as unknown as UseQueryResult<T, SourceError>, key, params, o);
+  }
+  const queryImpl = (): typeof useLiveQuery => (fixtures() ? useFixtureQuery : useLiveQuery);
   const fixtureMutation = (key: string): SourceMutation<unknown, unknown> => ({ ...(fallback as FallbackSource).useMutation(key), ...FIXTURE_CONTROLS } as unknown as SourceMutation<unknown, unknown>);
   const mutationImpl = (): typeof useLiveMutation => (fixtures() ? (fixtureMutation as unknown as typeof useLiveMutation) : useLiveMutation);
   return Object.freeze({
@@ -951,10 +1051,10 @@ export function coreSource(pageId: string, table: SourceTable, fallback?: Fallba
     useQuery<T, P = void>(key: string, params?: P, o?: { enabled?: boolean; refetchInterval?: number | false; quiet?: boolean }): UseQueryResult<T, SourceError> {
       return queryImpl()<T, P>(key, params, o);
     },
-    useQueries<T, P>(key: string, params: readonly P[], o?: { enabled?: boolean; refetchInterval?: number | false; away?: boolean }): UseQueryResult<T, SourceError>[] {
+    useQueries<T, P>(key: string, params: readonly P[], o?: { enabled?: boolean; refetchInterval?: number | false; away?: boolean; shared?: boolean }): UseQueryResult<T, SourceError>[] {
       if (fixtures()) {
         const r = (fallback as FallbackSource).useQuery<T>(key) as unknown as UseQueryResult<T, SourceError>;
-        return params.map(() => r);
+        return params.map((p) => answer(r, key, p, o));
       }
       // eslint-disable-next-line react-hooks/rules-of-hooks -- the mode is fixed at boot (see above)
       return useLiveQueries<T, P>(key, params, o);

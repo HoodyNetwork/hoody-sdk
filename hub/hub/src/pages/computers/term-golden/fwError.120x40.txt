@@ -10,7 +10,7 @@
  Vault                 │  ───────────────────────────────────━━━━━━━━━─────────────────────────────────────────────────
                        │  Internet access      Can't tell                                                             █
 On atlas ▾             │  Traffic leaves from  atlas's own address                                                    █
- Programs              │  Firewall             Can't tell                                                             █
+ Programs & apps       │  Firewall             Can't tell                                                             █
  Schedules             │                                                                                              █
  Scripts               │                                                                                              █
  Logs                  │  ── Internet access ⓘ ───────────────────────────────────────────── [Block internet access] ─█

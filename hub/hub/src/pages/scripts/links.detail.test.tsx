@@ -115,7 +115,7 @@ describe('the detail: Make a link asks for the name', () => {
   beforeEach(reset);
 
   async function openDetail() {
-    await renderPage(page, { state: 'many', path: '/scripts?sel=a.0000~probe.ts' });
+    await renderPage(page, { state: 'many', path: '/scripts?sel=a.0000~probe.ts&tab=overview' });
     const make = await screen.findAllByRole('button', { name: strings['share.make'] }, SLOW);
     await userEvent.click(make[0] as HTMLElement);
     return screen.findByRole('dialog');
@@ -184,7 +184,7 @@ describe('the detail: Make a link asks for the name', () => {
 describe('the detail: a link made a moment ago says it may not answer yet', () => {
   beforeEach(reset);
   const link = (created_at: string) => ({ id: 'al1', alias: 'weather-api-9', url: 'https://weather-api-9.cloud.example.test', target_path: '/probe', enabled: true, allow_path_override: false, program: 'exec', index: 1, created_at });
-  const open = () => renderPage(page, { state: 'many', path: '/scripts?sel=a.0000~probe.ts' });
+  const open = () => renderPage(page, { state: 'many', path: '/scripts?sel=a.0000~probe.ts&tab=overview' });
 
   it('a link under a minute old shows the note on its row', async () => {
     world.aliasRows = [link(new Date(Date.now() - 5_000).toISOString())];
@@ -211,7 +211,7 @@ describe('the detail dialog sends only while the link is still allowed', () => {
   beforeEach(reset);
 
   it('a create that went pending while the dialog was open turns Make link off and sends nothing', async () => {
-    await renderPage(page, { state: 'many', path: '/scripts?sel=a.0000~probe.ts' });
+    await renderPage(page, { state: 'many', path: '/scripts?sel=a.0000~probe.ts&tab=overview' });
     const make = await screen.findAllByRole('button', { name: strings['share.make'] }, SLOW);
     await userEvent.click(make[0] as HTMLElement);
     const d = await screen.findByRole('dialog');
@@ -223,7 +223,7 @@ describe('the detail dialog sends only while the link is still allowed', () => {
   });
 
   it('an emptied name cannot be sent', async () => {
-    await renderPage(page, { state: 'many', path: '/scripts?sel=a.0000~probe.ts' });
+    await renderPage(page, { state: 'many', path: '/scripts?sel=a.0000~probe.ts&tab=overview' });
     const make = await screen.findAllByRole('button', { name: strings['share.make'] }, SLOW);
     await userEvent.click(make[0] as HTMLElement);
     const d = await screen.findByRole('dialog');
@@ -234,7 +234,7 @@ describe('the detail dialog sends only while the link is still allowed', () => {
 
   it('a taken name from the dialog is explained on the Overview banner too', async () => {
     world.aliasAnswer = { outcome: 'failed', code: 'ALIAS_IN_USE' };
-    await renderPage(page, { state: 'many', path: '/scripts?sel=a.0000~probe.ts' });
+    await renderPage(page, { state: 'many', path: '/scripts?sel=a.0000~probe.ts&tab=overview' });
     const make = await screen.findAllByRole('button', { name: strings['share.make'] }, SLOW);
     await userEvent.click(make[0] as HTMLElement);
     const d = await screen.findByRole('dialog');

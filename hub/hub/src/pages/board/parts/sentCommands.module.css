@@ -1,0 +1,6 @@
+/* The commands that programs sent to a terminal (SentCommands.tsx). */
+.quiet { margin: 0; color: var(--hx-muted); }
+.end { white-space: nowrap; }
+/* Under its row, over all of the list's columns, at the row's own edge. */
+.open { display: grid; grid-column: 1 / -1; gap: var(--sp-3); min-inline-size: 0; padding: var(--sp-3) var(--sp-3) var(--sp-4); }
+.command { margin: 0; max-block-size: 7.5em; overflow: auto; overflow-wrap: anywhere; font-family: var(--font-mono); font-size: 14px; }

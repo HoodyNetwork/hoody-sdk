@@ -10,6 +10,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const toasts = vi.hoisted(() => [] as Array<{ title: string; body?: string; tone?: string; id?: string; action?: { label: string; onAction: () => unknown } }>);
 vi.mock('../states/Toast', async (orig) => ({ ...(await orig<Record<string, unknown>>()), showToast: (c: (typeof toasts)[number]) => { toasts.push(c); return 'k'; } }));
+import { bump } from '@core/ctx';
+import { boot } from '@core/test/env';
+import { toastActionOf } from '../states/Toast.store';
 import { can, type CapFacts } from './capability';
 import { ReplyBox, ReplyFooter } from './Reply';
 import { SessionView } from './SessionView';
@@ -46,7 +49,7 @@ const openFirst = async (n = 0) => { await userEvent.click(triggers()[n] as HTML
 const forkItem = () => screen.findByRole('menuitem', { name: new RegExp(strings['tm.fork']) });
 const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 5)); });
 
-beforeEach(() => { toasts.length = 0; vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} }); });
+beforeEach(() => { boot(); toasts.length = 0; vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} }); });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe('one menu per reply', () => {
@@ -144,6 +147,25 @@ describe('the new chat opens ONLY on an opened outcome', () => {
     await act(async () => { await toasts[0]!.action!.onAction(); });
     await waitFor(() => expect(h.fork).toHaveBeenCalledTimes(2));
     expect(h.fork).toHaveBeenLastCalledWith({ turn: 0 });
+  });
+  it('a switch of realm before the answer: a refusal keeps its words and has no Try again; a chat that was made is not opened', async () => {
+    const answers: ((o: ForkOutcome) => void)[] = [];
+    const h = hosted({ fork: () => new Promise<ForkOutcome>((res) => { answers.push(res); }) });
+    view(h);
+    await openFirst();
+    await userEvent.click(await forkItem());
+    act(() => { bump('switch'); });
+    await act(async () => { answers[0]!({ k: 'refused', words: 'The chat changed.', reason: 'changed' }); });
+    await waitFor(() => expect(toasts).toHaveLength(1));
+    expect(toasts[0]).toMatchObject({ body: 'The chat changed.', tone: 'error' });
+    expect(toastActionOf(toasts[0] as never)).toBeUndefined();
+    await openFirst();
+    await userEvent.click(await forkItem());
+    act(() => { bump('switch'); });
+    await act(async () => { answers[1]!({ k: 'opened', sid: 'fork-1' }); });
+    await settle();
+    expect(h.open).not.toHaveBeenCalled();
+    expect(toasts).toHaveLength(1);
   });
   it('unknown (pending): an unknown-tone toast with Check again; the press never forks twice', async () => {
     const h = hosted({ fork: async () => ({ k: 'unknown', words: 'It may have been made.', reason: 'pending', k1: 'hx-7' }), checkFork: async () => ({ k: 'opened', sid: 'fork-7' }) });
@@ -276,7 +298,7 @@ describe('the footer marks an open menu', () => {
     expect(foot.length).toBeGreaterThan(0);
     for (const [, selector, body] of foot) {
       expect(body).not.toMatch(/visibility:\s*hidden|display:\s*none/);
-      if (/opacity:\s*0/.test(body!)) expect(selector).toContain('.replyFoot:not([data-menu-open]) > button');
+      if (/opacity:\s*0/.test(body!)) expect(selector).toContain(':is(.replyFoot:not([data-menu-open]), .msgCopy_under) > *');
     }
   });
 });

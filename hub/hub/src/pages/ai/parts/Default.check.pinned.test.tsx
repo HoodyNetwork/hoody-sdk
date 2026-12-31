@@ -9,6 +9,7 @@ import { boot } from '@core/test/env';
 import type * as Nav from '@kit/nav';
 import kit from '@kit/strings.en.json';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type * as ToolsData from '../agents/toolsData';
 import type { Api } from '../api';
 import { defaults, rows } from '../logic';
 import { checkHeld, modelLock, sendHeld } from '../modelHold';
@@ -18,6 +19,8 @@ import { DefaultSection } from './Default';
 
 // No router here: the page's search param is empty and navigation is a no-op.
 vi.mock('@kit/nav', async (orig) => ({ ...(await orig<typeof Nav>()), useSearchParam: () => [undefined, () => undefined], useGo: () => () => undefined }));
+// No top bar here: where a thinking level would go is not known, and no test of this file sends one.
+vi.mock('../agents/toolsData', async (orig) => ({ ...(await orig<typeof ToolsData>()), useToolsAt: () => null }));
 // The real checkHeld, watched: the test reads what the row hands it.
 vi.mock('../modelHold', async (orig) => {
   const real = await orig<{ checkHeld: (...a: unknown[]) => unknown }>();

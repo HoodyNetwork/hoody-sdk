@@ -10,6 +10,7 @@ import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { followsBot, helpersElsewhere, helpersOnBot, registerTargets, workersOf, type BotView, type Change, type GuardrailsResult, type ModelRow, type SavedSettings, type SettingsPatch, type Workers } from './data';
 import { FOLLOW_BOT, helperFieldsOf, helpersSpec, isCombined, workersAfter, workersDirty, workersFormOf, workersPatch, type SettingsSection } from './logic';
+import { modelField, queryModelField } from './modelField.testing';
 import { BOT_PROOFS } from './parts/proofs';
 import { SettingsDrawer } from './parts/SettingsDrawer';
 import strings from './strings.en.json';
@@ -150,20 +151,30 @@ beforeEach(() => {
 });
 afterEach(() => cleanup());
 
-const box = () => screen.getByRole('checkbox', { name: new RegExp(`^${strings['helpers.follow'].replace('{{model}}', 'Model A')}`) });
+/** Whose model they use: the Bot's own, or another one. */
+const whose = () => screen.getByRole('button', { name: new RegExp(`${strings['helpers.whose']}$`) });
+const queryWhose = () => screen.queryByRole('button', { name: new RegExp(`${strings['helpers.whose']}$`) });
+const pickWhose = async (k: 'same' | 'own') => {
+  await userEvent.click(whose());
+  await userEvent.click(await screen.findByRole('option', { name: strings[`helpers.whose.${k}`] }));
+  await flush();
+};
+const SAME = strings['helpers.whose.same'];
 /** The model they run on, as their own list shows it. */
-const held = () => screen.getByRole('radio', { checked: true });
+const held = () => modelField(strings['helpers.which']);
 const pressSave = async () => {
   await userEvent.click(screen.getByRole('button', { name: /^Save/ }));
   await flush();
 };
 
 describe('Settings, Helpers', () => {
-  it('nothing chosen: the box names the model and is checked, there is nothing more to choose, and none of the old sentences', async () => {
+  it('nothing chosen: the same as the Bot, whose model is named; there is no list of models, and none of the old sentences', async () => {
     await show(botWith(onHoody));
-    expect(box()).toBeChecked();
-    expect(screen.getByText(strings['helpers.sameAccess'])).toBeInTheDocument();
-    expect(screen.queryByRole('radio')).toBeNull();
+    expect(whose()).toHaveTextContent(SAME);
+    expect(screen.getByText(strings['helpers.whose.sameHelp'].replace('{{model}}', 'Model A'))).toBeInTheDocument();
+    expect(screen.queryByText(strings['routing.mode'])).toBeNull();
+    expect(screen.queryByText(strings['helpers.second'])).toBeNull();
+    expect(queryModelField(strings['helpers.which'])).toBeNull();
     expect(document.body.textContent).not.toMatch(/their own models|Use the agent.s model/);
     expect(screen.queryByRole('button', { name: /^Save/ })).toBeNull();
   });
@@ -178,69 +189,69 @@ describe('Settings, Helpers', () => {
 
   it('how helpers inside a task run is changed: that alone is sent, and they still follow the Bot', async () => {
     await show(botWith({ ...onHoody, parallel: { mode: '', max: null } }));
-    await userEvent.click(screen.getByRole('button', { name: new RegExp(`^${strings['experts.title']}`) }));
-    const limit = screen.getByRole('textbox', { name: strings['workers.parallel.max'] });
-    await userEvent.type(limit, '3');
-    await userEvent.tab();
+    await userEvent.click(screen.getByRole('button', { name: new RegExp(strings['workers.parallel.max']) }));
+    await userEvent.click(await screen.findByRole('option', { name: '3' }));
     await flush();
-    expect(box()).toBeChecked();
+    expect(whose()).toHaveTextContent(SAME);
     await pressSave();
     expect(sent.map((s) => s.patch)).toEqual([{ max_parallel_helpers: 3 }]);
   });
 
-  it('unchecked: the choice opens on what they run on now, and is sent whole', async () => {
+  it('another one: the list opens on what they run on now, and is sent whole', async () => {
     await show(botWith(onHoody));
-    await userEvent.click(box());
+    await pickWhose('own');
     expect(held()).toBeInTheDocument();
     await pressSave();
     expect(sent.map((s) => s.patch)).toEqual([{ worker_backend: 'llm', allowed_worker_backends: ['llm'], worker_model: 'p/a', worker_thinking: '' }]);
   });
 
-  it('a model of their own: unchecked; checked again is the one write of nulls, routing off', async () => {
+  it('a model of their own: another one; the same as the Bot again is the one write of nulls, routing off', async () => {
     await show(botWith(chosen, { routing: 'auto', routingSet: { mode: 'auto', light: { model: 'p/a', thinking: '' }, heavy: { model: 'p/b', thinking: '' } } }));
-    expect(box()).not.toBeChecked();
-    await userEvent.click(box());
+    expect(whose()).toHaveTextContent(strings['helpers.whose.own']);
+    await pickWhose('same');
     await pressSave();
     expect(sent).toEqual([{ patch: FOLLOW_BOT, uid: 'u-chief', revision: 6 }]);
-    // Saved: nothing is left to save, and checking it was the last word on routing too.
-    expect(box()).toBeChecked();
+    // Saved: nothing is left to save, and that choice was the last word on routing too.
+    expect(whose()).toHaveTextContent(SAME);
     expect(screen.queryByRole('button', { name: /^Save/ })).toBeNull();
   });
 
-  it('a combined model: no checkbox, one line says why, and opening the section changes nothing', async () => {
+  it('a combined model: "Another one" is a value to read, one line says why, and opening the section changes nothing', async () => {
     await show(botWith({ ...onHoody, options }, { model: 'fusion/best-of-three', modelLabel: 'Best of three' }));
-    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(queryWhose()).toBeNull();
+    expect(screen.getByText(strings['helpers.whose']).closest('[data-sg-row]')).toHaveTextContent(strings['helpers.whose.own']);
     expect(screen.getByText(strings['helpers.combined'])).toBeInTheDocument();
     expect(held()).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Save/ })).toBeNull();
   });
 
-  it('an agent that does not say whether they follow: no checkbox, and the section as it was', async () => {
+  it('an agent that does not say whether they follow: that choice is not offered, and the list is there', async () => {
     await show(botWith({ known: true, backend: 'llm', allowed: ['llm'], agent: '', model: '', options }));
-    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(screen.queryByText(strings['helpers.whose'])).toBeNull();
     expect(held()).toHaveAccessibleName(new RegExp(strings['helpers.aiPage']));
     expect(screen.queryByRole('button', { name: /^Save/ })).toBeNull();
   });
 });
 
 describe('Settings, Model: what the helpers use is said there and changed in one place', () => {
+  const value = () => screen.getByText(strings['helpers.whose']).closest('[data-sg-row]');
   it('they follow: one line says so, its link leads to Helpers, and nothing is sent', async () => {
     await show(botWith(onHoody), 'model');
-    expect(screen.queryByRole('checkbox')).toBeNull();
-    expect(screen.getByText(strings['model.helpersSame'])).toBeInTheDocument();
+    expect(queryWhose()).toBeNull();
+    expect(value()).toHaveTextContent(SAME);
     await userEvent.click(screen.getByRole('button', { name: strings['model.helpersLink'] }));
     await flush();
     expect(screen.getByText(strings['workers.desc'])).toBeInTheDocument();
-    expect(box()).toBeChecked();
+    expect(whose()).toHaveTextContent(SAME);
     expect(sent).toEqual([]);
   });
 
   it('a model of their own is named; a setting that is no one model is said without a name', async () => {
     await show(botWith(chosen), 'model');
-    expect(screen.getByText(strings['model.helpersOwn'].replace('{{model}}', 'Model B'))).toBeInTheDocument();
+    expect(value()).toHaveTextContent('Model B');
     cleanup();
     await show(botWith(chosen, { routing: 'auto', routingSet: { mode: 'auto', light: { model: 'p/a', thinking: '' }, heavy: { model: 'p/b', thinking: '' } } }), 'model');
-    expect(screen.getByText(strings['model.helpersOther'])).toBeInTheDocument();
+    expect(value()).toHaveTextContent(strings['helpers.nowRouting']);
     expect(sent).toEqual([]);
   });
 });

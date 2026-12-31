@@ -10,7 +10,7 @@
  Vault                 │    They are set on the computer, under Permissions
                        │    in Computers. Whoever manages the computer can
 On atlas ▾             │    change them.
- Programs              │    Open in Computers
+ Programs & apps       │    Open in Computers
  Schedules             │
  Scripts               │
  Logs                  │

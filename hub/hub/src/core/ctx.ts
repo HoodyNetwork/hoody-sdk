@@ -17,6 +17,8 @@ import { createListeners } from './listeners';
 
 export interface Target {
   readonly project: { readonly id: string };
+  /** Without `server_name` no call to the computer is sent (kit.ts admit). hosts.ts targetOfRow makes a target from a row, and
+   *  AddressedTarget is the type for one that must have it. */
   readonly container: { readonly id: string; readonly server_name?: string };
 }
 
@@ -43,6 +45,10 @@ export interface Ctx {
 }
 
 export type BumpReason = 'switch' | 'fallback' | 'account' | 'signout' | 'logout' | 'suspended' | string;
+const SESSION_ENDS: ReadonlySet<BumpReason> = new Set(['term-quit', 'term-abort', 'term-error']);
+/** Whether this reason is the end of a terminal session (dispose.ts): the account goes with it, and the same process may open
+ *  another session. A store that waits for the end of the account by its reasons asks this too. */
+export const endsSession = (reason: BumpReason): boolean => SESSION_ENDS.has(reason);
 
 export interface CoreSnapshot {
   readonly account: string | null;

@@ -6,6 +6,11 @@
   "upgrade": "アップグレード",
   "rentSearch": "サーバー レンタル 専用 物理サーバー ベアメタル bare metal マーケット",
   "accountSearch": "プロフィール アカウント 設定",
+  "styleNamed": "外観：{{name}}",
+  "styleSearch": "テーマ スタイル 外観 見た目 色 配色 theme style look colors アイコン icons",
+  "darkSearch": "ダークモード ダーク モード ダークテーマ ナイトモード 夜間モード テーマ dark mode theme night",
+  "lightSearch": "ライトモード ライト モード ライトテーマ テーマ light mode theme",
+  "systemSearch": "テーマ 自動 system theme automatic",
   "referralSearch": "紹介 報酬 アフィリエイト",
   "help": "ヘルプとサービス"
 }

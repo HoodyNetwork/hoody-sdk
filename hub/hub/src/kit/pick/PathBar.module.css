@@ -1,0 +1,227 @@
+/* The path as one field over the whole width of its pane. Colours and measures are the dropdown's own (Pick.module.css .pick). */
+.whole {
+  min-inline-size: 0;
+}
+
+.bar {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  inline-size: 100%;
+  min-inline-size: 0;
+  block-size: 48px;
+  padding-inline: 6px;
+  border: 1px solid var(--pk-edge);
+  border-radius: var(--r-1);
+  background: var(--field-light, var(--pk-card));
+  font-size: 15px;
+}
+
+.bar:hover { border-color: var(--pk-muted); }
+.bar[data-typing] { border-color: var(--pk-blue); box-shadow: inset 0 0 0 var(--bw) var(--pk-blue); }
+
+.tool,
+.bar .arrow {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 36px;
+  block-size: max(36px, var(--touch-min));
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-btn-small);
+  background: none;
+  color: var(--pk-ink);
+  box-shadow: none;
+}
+
+.tool:hover:not(:disabled),
+.bar .arrow[data-hovered],
+.bar .arrow[aria-expanded="true"] { background: var(--pk-hover); }
+.tool:disabled { color: var(--pk-edge); cursor: default; }
+.tool[aria-pressed="true"] { color: var(--pk-blue); }
+
+/* Inside the control: the row of names cuts what stands out of it, as the kit link's own ring (a shadow) does. */
+.tool:focus-visible,
+.name:is(:focus-visible, [data-focus-visible]),
+.bar .arrow[data-focus-visible],
+.free:focus-visible { outline: 2px solid var(--pk-blue); outline-offset: -2px; }
+
+.pieces .name[data-focus-visible] { box-shadow: none; }
+
+/* The computer's own dropdown, without a box of its own; a line parts it from the folders. Its name gets shorter before a folder is hidden. */
+.computer {
+  flex: 0 1000 auto;
+  min-inline-size: 104px;
+  max-inline-size: max(176px, 36%); /* a long name stands whole where the line has the room */
+  margin-inline-end: 6px;
+  padding-inline-end: 6px;
+  border-inline-end: 1px solid var(--pk-line);
+}
+
+.computer > * { min-inline-size: 0; }
+
+.computer button {
+  inline-size: 100%;
+  min-inline-size: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.pieces {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+}
+
+.piece {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+
+/* A phone: the whole path in its row, slid to its end; what stands before fades out at the edge. */
+.pieces[data-slides] { overflow: auto hidden; overscroll-behavior-x: contain; scroll-padding-inline-start: var(--sp-7); scrollbar-width: none; }
+.pieces[data-slides] > .piece.piece { flex: none; max-inline-size: 100%; }
+.pieces[data-before] { mask-image: linear-gradient(to right, transparent, currentcolor 28px); }
+
+/* A name is cut only when everything that can fold is folded: then the open folder and the one above it share the room (the least of
+   each is said by PathBar.tsx, never more than its name needs). */
+.piece:not([data-top], [data-between]) { flex: 0 1 auto; min-inline-size: 0; }
+
+/* The path alone, in a window's own frame. */
+.bar.bare { flex: 1; min-inline-size: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+
+/* The pieces and the free room behind them. */
+.track { display: flex; flex: 1 1 0; align-items: center; align-self: stretch; min-inline-size: 0; }
+
+/* The names as they are drawn, to be measured. */
+.ruler { position: absolute; display: flex; inline-size: 0; block-size: 0; overflow: hidden; visibility: hidden; font-size: 15px; white-space: nowrap; }
+.ruler > span { flex: none; }
+.ruler > span::before { content: attr(data-name); }
+.ruler > [data-now] { font-weight: 650; }
+
+/* The widths around a name are known to PathBar.tsx (AROUND). */
+.piece > .name {
+  display: block;
+  min-inline-size: 0;
+  padding: calc((var(--ctl-h) - var(--lh-box-body)) / 2) 5px;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--r-btn-small);
+  background: none;
+  color: var(--pk-ink);
+  line-height: var(--lh-box-body);
+  text-decoration: none;
+  text-overflow: ellipsis;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+
+.name:is(a, button) { cursor: pointer; }
+.name:is(a, button):hover { text-decoration: underline; }
+.piece[data-now] .name { font-weight: 650; }
+
+.jump {
+  display: inline-flex;
+  flex: none;
+}
+
+.piece[data-now] > .jump { flex: 0 1 auto; min-inline-size: 0; }
+
+/* The open folder: its name and the one small arrow of the path. */
+.bar .arrow.here {
+  flex: 0 1 auto;
+  gap: var(--sp-1);
+  inline-size: auto;
+  min-inline-size: 0;
+  padding-inline: var(--sp-1);
+}
+
+.hereName { overflow: hidden; min-inline-size: 0; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+
+/* The first folders, folded: a button one sees as one. */
+.bar .arrow.fold { inline-size: var(--ctl-h-compact); block-size: var(--icon-hit); border: 1px solid var(--pk-edge); background: var(--pk-quiet); }
+.bar .arrow.fold[data-hovered] { border-color: var(--pk-muted); background: var(--pk-hover); }
+
+/* A button with three dots has no arrow beside them. */
+.bar .arrow:is(.fold, .more) > svg:last-child { display: none; }
+
+/* Behind a piece: its slash, and in the same place its dots while one points at the piece or its menu is open. Nothing moves. */
+.end { display: grid; flex: none; place-content: center; place-items: center; }
+.end > * { grid-area: 1 / 1; }
+.end > i { color: var(--pk-muted); font-style: normal; pointer-events: none; }
+.piece[data-asked] .name { text-decoration: underline; }
+.piece[data-asked] .end[data-dots] > i,
+.piece:focus-within .end[data-dots] > i { opacity: 0; }
+
+@media (hover: hover) {
+  .piece:hover .end[data-dots] > i { opacity: 0; }
+}
+
+@media (hover: none) {
+  .piece .end[data-dots] > i { opacity: 1; }
+}
+
+.bar .arrow > svg:last-child { margin: 0; }
+.bar .recent .arrow { gap: var(--sp-half); inline-size: 52px; }
+
+.free {
+  flex: 1 1 12px;
+  align-self: stretch;
+  min-inline-size: 12px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.bar .free { cursor: text; }
+.bar .free[data-still] { cursor: default; }
+
+.tools {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+}
+
+.bar .input {
+  flex: 1;
+  min-inline-size: 0;
+  block-size: 100%;
+  padding: 0 var(--sp-2);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 400 15px/20px var(--font-mono);
+  outline: none;
+}
+
+.bad {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-3);
+  padding: 10px var(--sp-4);
+  overflow-wrap: anywhere;
+}
+
+@media (width < 600px) {
+  .bar :is(.tool, .arrow) { block-size: var(--ctl-h); }
+
+  /* Every bit of the row is for the path; what is left of it still opens the field for a typed path. */
+  .bar { padding-inline: 0; }
+  .bar .free { min-inline-size: 0; flex-basis: 0; }
+}
+
+/* A narrow bar: the computer stands on a line of its own over the path, which has the whole width then. */
+.bar[data-two] { flex-wrap: wrap; block-size: auto; }
+.bar[data-two] > .computer { flex: 1 0 100%; max-inline-size: none; margin: 0; padding: var(--sp-1) 0; border: 0; border-block-end: 1px solid var(--pk-line); }
+.bar[data-two] > .track { align-self: auto; }
+.bar[data-two] > .input { block-size: 48px; }

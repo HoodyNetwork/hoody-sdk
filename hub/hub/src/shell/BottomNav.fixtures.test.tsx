@@ -1,18 +1,21 @@
-// The phone bar's count cases (app/conformance/protectedRoots.ts BAR_FIXTURES), rendered with BottomNav itself: each case
-// draws the mark it is there to judge, on the tab it names as current. The AI tab's running count hides its waiting dot,
-// so the dot's cases run with nothing running; a case that breaks that is caught here, not in a copy of the rule.
+// The phone bar's count cases (app/conformance/protectedRoots.ts BAR_FIXTURES), rendered with the bar itself: each case
+// draws the mark it is there to judge, on the tab it names as current. How many Bots wait stands on the bar of the menu
+// with areas (AreasBar), where AI and Bots are one tab with one sign: what waits takes it, else what works.
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { NavCount, PageManifest } from '@kit/page';
 import { BAR_FIXTURES, type BarFixture } from '../app/conformance/protectedRoots';
+import { AreasBar } from './AreasStrip';
 import { BottomNav } from './BottomNav';
 import { ShellDataProvider } from './context';
+import { render as renderInHub } from './menu.testkit';
+import { PagesProvider } from './pageLinks';
 
 const ask = vi.hoisted(() => ({ waiting: false, running: 0 }));
 vi.mock('../ask', () => ({
   useAskWaiting: () => ask.waiting,
-  useAskActivityLabel: () => (ask.running ? { activity: { running: ask.running, waiting: 0, by: {} }, label: `${ask.running} running` } : { activity: null, label: '' }),
+  useAskActivityLabel: () => (ask.running ? { activity: { running: ask.running, waiting: 0, by: {}, now: Array.from({ length: ask.running }, (_, i) => `global/s${i}`) }, label: `${ask.running} running` } : { activity: null, label: '' }),
 }));
 
 const page = (id: string) => ({ id, path: `/${id}`, title: id, strings: { [id]: id }, status: 'ready' }) as unknown as PageManifest;
@@ -57,6 +60,34 @@ async function drawn(f: BarFixture) {
   return { marks, current };
 }
 
+/** What the tab AI & Bots of the menu with areas draws for a case: its state signs with their numbers, and whether it is current. */
+async function drawnAreas(f: Omit<BarFixture, 'id' | 'expects'>) {
+  ask.waiting = f.askWaiting;
+  ask.running = f.aiRunning;
+  const pages = [page('home'), page('ai'), page('computers'), page('bots'), counted('mail', { total: f.moreUnread })];
+  const Component = () => (
+    <PagesProvider pages={pages}>
+      <ShellDataProvider value={{ realms: [], realmId: 'all', computers: [], botsWaiting: f.botsWaiting }}>
+        <AreasBar pages={pages} open={false} onOpen={() => undefined} />
+      </ShellDataProvider>
+    </PagesProvider>
+  );
+  const router = createRouter({ routeTree: createRootRoute({ component: Component }), history: createMemoryHistory({ initialEntries: [f.current === 'more' ? '/mail' : `/${f.current}`] }) });
+  let view!: ReturnType<typeof render>;
+  await act(async () => {
+    view = renderInHub(<RouterProvider router={router} />);
+    await router.load();
+  });
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 0));
+  });
+  const tab = view.container.querySelector<HTMLElement>('a[data-area="work"]')!;
+  return {
+    lamps: Array.from(tab.querySelectorAll('[data-state]'), (el) => [el.getAttribute('data-state'), el.textContent]),
+    current: tab.getAttribute('aria-current') === 'page',
+  };
+}
+
 afterEach(() => {
   cleanup();
   ask.waiting = false;
@@ -73,15 +104,20 @@ describe('the bottom bar count cases, rendered', () => {
   });
   for (const f of BAR_FIXTURES)
     it(`${f.id}: draws ${f.expects} with ${f.current} current`, async () => {
+      if (f.expects === 'bots-count') {
+        expect(await drawnAreas(f)).toEqual({ lamps: [['needs', String(f.botsWaiting)]], current: true });
+        return;
+      }
       const { marks, current } = await drawn(f);
       expect([...marks]).toContain(f.expects);
       expect(current).toBe(true);
       if (f.expects === 'ai-dot') expect(marks.has('ai-count')).toBe(false);
       if (f.expects === 'ai-count') expect(marks.has('ai-dot')).toBe(false);
     });
-  it('a waiting case with something running draws no dot: the case would judge nothing', async () => {
-    const { marks } = await drawn({ id: 'x', current: 'ai', botsWaiting: 0, aiRunning: 1, askWaiting: true, moreUnread: 0, expects: 'ai-dot' });
-    expect(marks.has('ai-dot')).toBe(false);
-    expect(marks.has('ai-count')).toBe(true);
+  it('something waits while something runs: one sign, for what waits; the running count stands there only while nothing waits', async () => {
+    const both = { current: 'ai', botsWaiting: 0, aiRunning: 1, askWaiting: true, moreUnread: 0 } as const;
+    expect((await drawnAreas(both)).lamps).toEqual([['needs', '']]);
+    cleanup();
+    expect((await drawnAreas({ ...both, askWaiting: false })).lamps).toEqual([['working', '1']]);
   });
 });

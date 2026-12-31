@@ -17,6 +17,7 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import kc from '@kit/agent/Conversation.strings.en.json';
 import fixtures from '../fixtures';
 import AiTab from '../tab';
+import calm from '../calm.strings.en.json';
 import conv from '../parts/Conversation.strings.en.json';
 import { skillRules, type SkillOpts } from '../knowledge/skills/fixtures';
 import made from '../knowledge/skills/new.strings.en.json';
@@ -57,9 +58,11 @@ async function type(v: string) {
 }
 const panel = (title: string) => screen.findByRole('dialog', { name: title });
 const field = (name: string) => screen.getByRole('textbox', { name: new RegExp('^' + name) });
+/** The instructions are the form's first question; the name and what it is for stand under them. */
+const instructions = () => screen.getByRole('textbox', { name: calm['skill.what'] });
 async function fillForm() {
   await userEvent.type(field(made.about), 'Check a release');
-  await userEvent.type(field(made.text), 'Run the tests.');
+  await userEvent.type(instructions(), 'Run the tests.');
 }
 const save = () => userEvent.click(screen.getByRole('button', { name: made.save }));
 
@@ -130,7 +133,7 @@ describe('New skill, from the "/" list', () => {
     expect(screen.queryByRole('button', { name: made.save })).toBeNull();
     expect(posts('/skills')).toHaveLength(1);
     expect(posts('/skills/source')).toHaveLength(0);
-    expect(field(made.text)).toHaveValue('Run the tests.');
+    expect(instructions()).toHaveValue('Run the tests.');
   });
 
   it('made without its text, the panel says so and the next press writes the text alone', async () => {

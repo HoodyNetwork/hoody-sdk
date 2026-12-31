@@ -1,6 +1,6 @@
 // A folder's Repository tab on real core (fixture transport). Every read goes to the folder's own computer, realm and
 // path (never the top bar's); the status is labelled as this computer's view with the time it was read; the changed files
-// group Not staged / Staged and show one file's diff; untracked, conflicts and a cut diff get notes; History and Branches;
+// stand there once each, with one file's change; new files are counted and a cut diff is said; History and Branches;
 // not a repository; an account failure in the agent's typed words with the way to Connections; any other failure retries.
 import { FIXTURE_REALM, FIXTURE_TARGET, bootFixtureCore, fixtureWorld, queryClient, type FixtureRequest } from '@core';
 import { pin } from '@core/realm';
@@ -17,6 +17,7 @@ import { folderOk, repoTable, useRepoStatus, type FolderAt } from './data';
 import { STAGED_DIFF, UNSTAGED_DIFF, agentError, repoRules, type RepoOpts } from './fixtures';
 import { ACCOUNT_FAILURES } from './logic';
 import Repository, { connectionsHref, GLOBAL_CONNECTIONS_TO, type FolderNames } from './Repository';
+import { interpolate } from '@kit';
 import strings from './strings.en.json';
 import readStrings from '@kit/data/GroupNotes.strings.en.json';
 import stateStrings from '@kit/states/strings.en.json';
@@ -48,6 +49,10 @@ function gate(): { p: Promise<void>; open: () => void } {
   const p = new Promise<void>((r) => { open = r; });
   return { p, open };
 }
+/** A changed file's row, by its whole path (its title); null while it is not listed. */
+const rowOf = (path: string) => screen.queryAllByTitle(path).find((e) => e.tagName === 'BUTTON') ?? null;
+const findRow = (path: string) => waitFor(() => { const e = rowOf(path); if (!e) throw new Error(`no row ${path}`); return e; });
+const branchShown = () => screen.findByText('main', { selector: 'strong' });
 const settle = async () => { await act(async () => { await new Promise((r) => setTimeout(r, 40)); }); };
 afterEach(() => {
   cleanup();
@@ -85,7 +90,7 @@ describe('where the reads go', () => {
   });
   it('the tab reads the folder computer on the wire; a folder that is not one reads nothing', async () => {
     await show();
-    await screen.findByText(fill(strings['repo.branchTag'], { branch: 'main', ahead: 1, behind: 2 }));
+    await branchShown();
     expect(sent.length).toBeGreaterThan(0);
     expect([FIXTURE_TARGET.container.id, FIXTURE_REALM]).not.toEqual([BOREALIS.id, REALM]);
     // The realm rides the URL core builds after the fixture's view of the request (core/kit.ts): the input test above proves it.
@@ -102,17 +107,16 @@ describe('the Repository tab', () => {
     for (const first of ['staged', 'unstaged'] as const) {
       const u = gate(), st = gate();
       await show({ unstagedGate: u.p, stagedGate: st.p });
-      await screen.findByText(/^Local view/);
+      await branchShown();
       await settle();
-      expect(screen.queryByText(strings['changes.empty'])).toBeNull();
-      expect(screen.queryByText(fill(strings['changes.count_other'], { count: 0 }))).toBeNull();
+      expect(screen.queryByText(strings['changes.none'])).toBeNull();
       await act(async () => { (first === 'staged' ? st : u).open(); });
       await settle();
-      expect(screen.queryByText(first === 'staged' ? 'src/helpers.ts' : 'src/app.ts')).toBeNull();
-      expect(screen.queryByText(strings['changes.empty'])).toBeNull();
+      expect(rowOf(first === 'staged' ? 'src/helpers.ts' : 'src/app.ts')).toBeNull();
+      expect(screen.queryByText(strings['changes.none'])).toBeNull();
       await act(async () => { (first === 'staged' ? u : st).open(); });
-      await screen.findByText('src/helpers.ts');
-      screen.getByText('src/app.ts');
+      await findRow('src/helpers.ts');
+      expect(rowOf('src/app.ts')).not.toBeNull();
       cleanup();
       queryClient.clear();
     }
@@ -128,42 +132,42 @@ describe('the Repository tab', () => {
       stagedGate: () => st.p,
       diffs: () => (after ? { unstaged: '', staged: UNSTAGED_DIFF } : { unstaged: UNSTAGED_DIFF, staged: '' }),
     });
-    await screen.findByText('src/app.ts');
+    await findRow('src/app.ts');
     after = true;
     u = gate(); st = gate();
     await user.click(screen.getByRole('button', { name: strings['repo.refresh'] }));
     await act(async () => { (first === 'staged' ? st : u).open(); });
     await settle();
-    expect(screen.queryByText(strings['changes.empty'])).toBeNull();
-    expect(screen.queryByText('src/app.ts')).toBeNull();
+    expect(screen.queryByText(strings['changes.none'])).toBeNull();
+    expect(rowOf('src/app.ts')).toBeNull();
     await act(async () => { (first === 'staged' ? u : st).open(); });
-    await screen.findByText('src/app.ts');
-    expect(screen.getByText(strings['changes.group.staged'])).toBeInTheDocument();
+    await findRow('src/app.ts');
+    within(rowOf('src/app.ts')!).getByText(strings['changes.group.staged']);
   });
   it('a picked file’s diff goes away when a later diff read fails', async () => {
     const user = userEvent.setup();
     let failing = false;
     await show({ diffs: () => { if (failing) throw new Error('down'); return { unstaged: UNSTAGED_DIFF, staged: STAGED_DIFF }; } });
-    await user.click(await screen.findByText('src/app.ts'));
-    await screen.findByRole('figure', { name: fill(strings['changes.diffOf'], { path: 'src/app.ts' }) });
+    await user.click(await findRow('src/app.ts'));
+    await screen.findByRole('region', { name: fill(strings['changes.diffOf'], { path: 'src/app.ts' }) });
     failing = true;
     await user.click(screen.getByRole('button', { name: strings['repo.refresh'] }));
-    await waitFor(() => expect(screen.queryByRole('figure', { name: fill(strings['changes.diffOf'], { path: 'src/app.ts' }) })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('region', { name: fill(strings['changes.diffOf'], { path: 'src/app.ts' }) })).toBeNull());
   });
   it('Read again reads the changes too: a file changed since shows', async () => {
     const user = userEvent.setup();
     let changed = false;
-    await show({ diffs: () => (changed ? { unstaged: UNSTAGED_DIFF, staged: '' } : { unstaged: '', staged: '' }) });
-    await screen.findByText(strings['changes.empty']);
+    await show({ clean: true, diffs: () => (changed ? { unstaged: UNSTAGED_DIFF, staged: '' } : { unstaged: '', staged: '' }) });
+    await screen.findByText(strings['changes.none']);
     changed = true;
     await user.click(screen.getByRole('button', { name: strings['repo.refresh'] }));
-    await screen.findByText('src/app.ts');
-    expect(screen.queryByText(strings['changes.empty'])).toBeNull();
+    await findRow('src/app.ts');
+    expect(screen.queryByText(strings['changes.none'])).toBeNull();
   });
   it('Read again on History reads the log again', async () => {
     const user = userEvent.setup();
     await show();
-    await screen.findByText(/^Local view/);
+    await branchShown();
     await user.click(screen.getByRole('radio', { name: new RegExp(strings['repo.history']) }));
     await screen.findByText('Read the port from the environment');
     const before = sent.filter((r) => r.path.endsWith('/github/log')).length;
@@ -172,19 +176,19 @@ describe('the Repository tab', () => {
   });
   it('a merge conflict section shows as its own file, kind Merge conflict', async () => {
     await show({ conflicts: 1, diffs: () => ({ unstaged: 'diff --cc src/app.ts\nindex 1,2..0\n--- a/src/app.ts\n+++ b/src/app.ts\n@@@ -1 -1 +1,3 @@@\n++<<<<<<< HEAD\n++=======\n++>>>>>>> theirs\n', staged: '' }) });
-    await screen.findByText('src/app.ts');
-    screen.getByLabelText(strings['changes.kind.U']);
-    expect(screen.queryByText(strings['changes.empty'])).toBeNull();
+    await findRow('src/app.ts');
+    within(rowOf('src/app.ts')!).getByText(strings['changes.kind.U']);
+    expect(screen.queryByText(strings['changes.none'])).toBeNull();
   });
   it('a file with spaces and no ---/+++ lines shows; the change is never read as none', async () => {
     await show({ diffs: () => ({ unstaged: 'diff --git a/assets/my logo.png b/assets/my logo.png\nBinary files a/assets/my logo.png and b/assets/my logo.png differ\n', staged: '' }) });
-    await screen.findByText('assets/my logo.png');
-    expect(screen.queryByText(strings['changes.empty'])).toBeNull();
+    await findRow('assets/my logo.png');
+    expect(screen.queryByText(strings['changes.none'])).toBeNull();
   });
   it.each(['changes', 'history', 'branches'] as const)('an account failure on the %s read after a good status keeps its typed words and way out', async (view) => {
     const user = userEvent.setup();
     await show({ readsAccount: 'token_invalid' });
-    await screen.findByText(/^Local view/);
+    await branchShown();
     if (view !== 'changes') await user.click(screen.getByRole('radio', { name: new RegExp(strings[view === 'history' ? 'repo.history' : 'repo.branches']) }));
     await screen.findByText(strings['account.title']);
     screen.getByText(strings['account.token_invalid']);
@@ -328,58 +332,58 @@ describe('the Repository tab', () => {
     expect(link.getAttribute('href')).toBe(`/ai/connections?open_realm=${REALM}`);
     place.unmount();
   });
-  it('labels the status as this computer’s own view with the time it was read, never a check with GitHub', async () => {
+  it('says where the branch stands and when it was read, and explains that it is this computer’s own view, never a check with GitHub', async () => {
     await show();
-    const label = await screen.findByText(/^Local view, not checked with GitHub · read at /);
-    expect(label.textContent).toMatch(/read at \d{1,2}[:.]\d{2}/);
-    expect(label.getAttribute('title')).toBe(strings['repo.localHelp']);
+    await branchShown();
+    screen.getByText(new RegExp(`^${fill(strings['repo.read'], { time: '' }).trim()} \\d{1,2}[:.]\\d{2}`));
+    await userEvent.click(screen.getByRole('button', { name: new RegExp(fill(strings['repo.both'], { behind: fill(strings['repo.toFetch'], { count: 2 }), ahead: fill(strings['repo.toSend'], { count: 1 }) })) }));
+    expect(await screen.findByText(strings['repo.localHelp'])).toBeInTheDocument();
   });
   it('a detached head is labelled so', async () => {
     await show({ detached: true });
-    await screen.findByText(fill(strings['repo.detachedTag'], { ahead: 1, behind: 2 }));
+    await screen.findByText(strings['repo.noBranch']);
   });
-  it('groups the changed files Not staged / Staged and shows a file’s diff when picked', async () => {
+  it('the first file with lines to read opens by itself', async () => {
+    await show();
+    await screen.findByRole('region', { name: fill(strings['changes.diffOf'], { path: 'src/app.ts' }) });
+  });
+  it('lists each changed file once with what happened to it, and shows the change of the pressed one', async () => {
     const user = userEvent.setup();
     await show();
-    const table = await screen.findByRole('grid', { name: strings['changes.table'] }).catch(() => screen.findByRole('table', { name: strings['changes.table'] }));
-    await within(table).findByText('src/app.ts');
-    for (const name of ['src/app.ts', 'docs/old.md', 'src/helpers.ts', 'assets/logo.png']) within(table).getByText(name);
-    within(table).getByText(strings['changes.group.unstaged']);
-    within(table).getByText(strings['changes.group.staged']);
-    within(table).getByText(fill(strings['changes.renamed'], { from: 'src/util.ts' }).trim());
-    within(table).getByText(strings['changes.binary']);
-    screen.getByText(fill(strings['changes.count_other'], { count: 4 }));
-    within(table).getByText(fill(strings['changes.lineCount'], { added: 2, removed: 1 }));
-    expect(screen.getByText(strings['changes.pick'])).toBeTruthy();
-    await user.click(within(table).getByText('src/app.ts'));
-    const block = await screen.findByRole('figure', { name: fill(strings['changes.diffOf'], { path: 'src/app.ts' }) });
-    expect(block.textContent).toContain('+start(port);');
+    await findRow('src/app.ts');
+    for (const path of ['src/app.ts', 'docs/old.md', 'src/helpers.ts', 'assets/logo.png']) expect(screen.queryAllByTitle(path).filter((e) => e.tagName === 'BUTTON')).toHaveLength(1);
+    within(rowOf('src/app.ts')!).getByText('+2');
+    within(rowOf('docs/old.md')!).getByText(strings['changes.kind.D']);
+    within(rowOf('src/helpers.ts')!).getByText(strings['changes.group.staged']);
+    await user.click(rowOf('src/helpers.ts')!);
+    await screen.findByText(fill(strings['changes.renamedFrom'], { from: 'src/util.ts' }));
+    await user.click(rowOf('assets/logo.png')!);
+    await screen.findByText(strings['changes.binaryWhy']);
+    await user.click(rowOf('src/app.ts')!);
+    const block = await screen.findByRole('region', { name: fill(strings['changes.diffOf'], { path: 'src/app.ts' }) });
+    expect(block.textContent).toContain('start(port);');
     expect(block.textContent).not.toContain('Old notes');
   });
-  it('notes untracked files (in no diff) and a diff cut at the agent’s cap', async () => {
+  it('counts the new files the computer does not name, and says when a diff is cut at the agent’s cap', async () => {
     await show({ truncated: true });
-    await screen.findByText(fill(strings['changes.untracked_one'], { count: 1 }));
+    await screen.findByText(fill(strings['changes.fresh_one'], { count: 1 }));
     await screen.findByText(strings['changes.truncated']);
-  });
-  it('notes merge conflicts, counted', async () => {
-    await show({ conflicts: 2 });
-    await screen.findByText(fill(strings['changes.conflicts_other'], { count: 2 }));
   });
   it('a clean checkout says no changes', async () => {
     await show({ clean: true });
-    await screen.findByText(strings['changes.empty']);
+    await screen.findByText(strings['changes.none']);
   });
   it('a failed diff read shows the table’s error with retry, never an empty list', async () => {
     await show({ diffFails: true });
     await screen.findByRole('button', { name: /try again|retry/i });
-    expect(screen.queryByText(strings['changes.empty'])).toBeNull();
+    expect(screen.queryByText(strings['changes.none'])).toBeNull();
     // Half a list would read as the whole change: the staged files that did load are not shown either.
-    expect(screen.queryByText('src/helpers.ts')).toBeNull();
+    expect(rowOf('src/helpers.ts')).toBeNull();
   });
   it('History and Branches', async () => {
     const user = userEvent.setup();
     await show();
-    await screen.findByText(fill(strings['repo.branchTag'], { branch: 'main', ahead: 1, behind: 2 }));
+    await branchShown();
     await user.click(screen.getByRole('radio', { name: new RegExp(strings['repo.history']) }));
     await screen.findByText('Read the port from the environment');
     screen.getByText('a1b2c3d');
@@ -393,14 +397,15 @@ describe('the Repository tab', () => {
   it('a repository with no commits yet says so', async () => {
     const user = userEvent.setup();
     await show({ noCommits: true });
-    await screen.findByText(fill(strings['repo.branchTag'], { branch: 'main', ahead: 1, behind: 2 }));
+    await branchShown();
     await user.click(screen.getByRole('radio', { name: new RegExp(strings['repo.history']) }));
     await screen.findByText(strings['history.empty']);
   });
   it('not a repository', async () => {
     await show({ none: true });
     await screen.findByText(strings['repo.none.title']);
-    expect(screen.queryByText(/^Local view/)).toBeNull();
+    expect(screen.getByText(interpolate(strings['repo.none.body'], { computer: 'borealis' }))).toBeInTheDocument();
+    expect(screen.queryByText('main', { selector: 'strong' })).toBeNull();
   });
   it.each(ACCOUNT_FAILURES)('the account failure %s shows its own words and the way out, never the agent text', async (kind) => {
     await show({ account: kind });
@@ -427,7 +432,7 @@ describe('the Repository tab', () => {
     await waitFor(() => expect(sent.filter((r) => r.path.endsWith('/github/status')).length).toBeGreaterThan(before));
   });
   it.each([
-    ['an access rule (403)', agentError(403, 'forbidden'), readStrings['read.locked']],
+    ['its agent\'s own no (403)', agentError(403, 'forbidden'), readStrings['read.refused']],
     ['the computer\'s own password (401)', agentError(401, 'AUTH_REQUIRED'), readStrings['read.password']],
   ])('the computer refuses the read, %s: says so, never that the Hub\'s sign-in ended', async (_what, statusFails, words) => {
     await show({ statusFails });
@@ -438,7 +443,7 @@ describe('the Repository tab', () => {
   it('Read again reads the status again', async () => {
     const user = userEvent.setup();
     await show();
-    await screen.findByText(/^Local view/);
+    await branchShown();
     const before = sent.filter((r) => r.path.endsWith('/github/status')).length;
     await user.click(screen.getByRole('button', { name: strings['repo.refresh'] }));
     await waitFor(() => expect(sent.filter((r) => r.path.endsWith('/github/status')).length).toBe(before + 1));

@@ -20,5 +20,5 @@
   "serversFailed": "サーバー一覧を読み込めませんでした",
   "items_other": "{{count}}件",
   "more_other": "ほか{{count}}件",
-  "peak": "{{lane}} · {{pct}}%"
+  "peak": "{{lane}} · {{pct}}%使用"
 }

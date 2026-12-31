@@ -23,8 +23,9 @@ import type * as Web from './Menu';
 import { useBoundCopyText } from '../data/termCopyText';
 import { Icon, type IconName } from '../icons';
 import { useStrings } from '../strings';
+import kitStrings from '../strings.en.json';
 import strings from './strings.en.json';
-import { COPIED_MS, footerSection, menuInitialKey, menuLabel, menuSections, type MenuAction, type MenuSectionModel } from './Menu.model';
+import { COPIED_MS, LIST_BACK, footerSection, listShown, menuInitialKey, menuLabel, menuSections, type MenuAction, type MenuSectionModel } from './Menu.model';
 import { useCloseOnContextEnd, useCloseOnLeave } from './shared';
 import { sideOf, withPress } from './trigger';
 import { Gutter, PressFace, rowGround } from '@term/kit';
@@ -33,8 +34,13 @@ import { mergeRefs, useSem } from '../../term/prim/semantics';
 import { Layer, useAnchor, useLayer } from '../../term/prim/Overlay';
 
 export { COPIED_MS, footerSection, menuInitialKey, menuLabel, menuSections, runMenuAction } from './Menu.model';
-export type { MenuAction, MenuEntry, MenuGroup, MenuList, MenuSectionModel } from './Menu.model';
+export type { MenuAbout, MenuAction, MenuEntry, MenuGroup, MenuList, MenuSectionModel, PlainAction } from './Menu.model';
 export type { ActionMenuProps } from './Menu';
+
+/** The web's drawn frame round a list: the terminal's popover has its own. */
+export const MenuFrame: typeof Web.MenuFrame = ({ children }) => <>{children}</>;
+/** Terminal menuPopoverClass — the web's class name of that popover; nothing reads it here. */
+export const menuPopoverClass: typeof Web.menuPopoverClass = '';
 
 /** A small picture's place: the terminal draws no thumbnail (a menu row keeps its label). */
 export const MenuThumb: typeof Web.MenuThumb = () => <></>;
@@ -91,7 +97,7 @@ function MenuRow({ row: { action: i, section: x, line }, lead, copied, words, bi
   const role = checkbox ? 'menuitemcheckbox' : x.select === 'one' ? 'menuitemradio' : 'menuitem';
   const current = x.select === 'one' && x.current === i.id;
   const semRef = useSem({
-    role, name: menuLabel(i),
+    role, name: copied === null ? (i.spoken ?? menuLabel(i)) : copied ? words.copied : words.failed,
     ...(i.isDisabled ? { disabled: true, ...(line ? { disabledReason: line } : {}) } : line ? { description: line } : {}),
     ...(checkbox ? { checked: i.checked === true } : x.select === 'one' ? { checked: current } : {}),
   }, { role, focus: f });
@@ -118,7 +124,7 @@ function MenuRow({ row: { action: i, section: x, line }, lead, copied, words, bi
       {/* The web's description slot: the reason (or description) under its own label, in the small muted type. Here it sits
           two cells further in than the label and in italics, so it reads as this item's line, never as a disabled item
           of its own ("No link yet" under Copy address read as a second grey item). */}
-      {line ? <Box pad={{ left: (lead ? (box ? 6 : 5) : 2) + LINE_INSET }}><Text colour="muted" italic>{line}</Text></Box> : null}
+      {line ? <Box pad={{ left: (lead ? (box ? 6 : 5) : 2) + LINE_INSET }}><Text colour="muted" italic truncate={i.oneLine === true}>{line}</Text></Box> : null}
     </Box>
   );
 }
@@ -132,8 +138,12 @@ function MenuBody({ children }: { children: ReactNode }) {
 /** Terminal ActionMenu — open a menu of commands from one labelled button. */
 export const ActionMenu: typeof Web.ActionMenu = ({ items, label, trigger, icon = 'dots', placement = 'bottom end', isOpen, onOpenChange, footer }) => {
   const t = useStrings(strings);
-  const sections = menuSections(items, 'menu');
-  const foot = footerSection(footer, sections, 'menu');
+  const tk = useStrings(kitStrings);
+  // An entry with a `list` was chosen: its few entries stand in the menu's place until Back or the menu closes.
+  const [listOf, setListOf] = useState<string | null>(null);
+  const inList = listShown(items, listOf, tk('action.back'));
+  const sections = menuSections(inList?.items ?? items, 'menu');
+  const foot = footerSection(inList ? undefined : footer, sections, 'menu');
   const all = [...sections, ...(foot ? [foot] : [])];
   const rows: Row[] = all.flatMap((x) => x.items.map((i) => ({ action: i.action, section: x, ...(i.line ? { line: i.line.text } : {}) })));
   // The web's state (React Aria's useMenuTrigger runs on react-stately's useMenuTriggerState): controlled by isOpen when
@@ -164,16 +174,44 @@ export const ActionMenu: typeof Web.ActionMenu = ({ items, label, trigger, icon 
     if (open) { moveTo(menuInitialKey(sections) ?? foot?.items[0]?.action.id); return; }
     copyGen.current++;
     setCopied(null);
+    setListOf(null);
     clearTimeout(timer.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
   useEffect(() => () => { copyGen.current++; clearTimeout(timer.current); }, []);
+  // The row the cursor is on may go while the menu stays open (More gives way to the rows behind it, a check's one row to the whole
+  // list): the row now in its place takes the cursor.
+  const wasDrawn = useRef<readonly string[]>([]);
+  const goTo = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    const before = wasDrawn.current, now = open ? rows.map((r) => r.action.id) : [];
+    wasDrawn.current = now;
+    // Into a `list`: its first entry; back: the row that led there.
+    const asked = goTo.current;
+    if (asked !== undefined && now.includes(asked)) { goTo.current = undefined; moveTo(asked); return; }
+    if (before.length === 0 || now.length === 0 || at.current === undefined || now.includes(at.current)) return;
+    moveTo(now[Math.min(Math.max(before.indexOf(at.current), 0), now.length - 1)]);
+  });
+  // A failed copy is said on its row for a moment, then the menu closes. When that row has gone, the rows now there stay open.
+  useEffect(() => {
+    if (!copied || copied.ok || rows.some((r) => r.action.id === copied.id)) return;
+    clearTimeout(timer.current);
+    setCopied(null);
+  });
 
   const choose = (i: MenuAction) => {
     if (i.isDisabled) return;
+    if (i.list || i.id === LIST_BACK) {
+      copyGen.current++;
+      setCopied(null);
+      clearTimeout(timer.current);
+      goTo.current = i.list ? i.list[0]?.id : (listOf ?? undefined);
+      setListOf(i.list ? i.id : null);
+      return;
+    }
     if (i.copy === undefined) {
       i.onAction();
-      setOpen(false);
+      if (!i.stays) setOpen(false);
       return;
     }
     const mine = copyGen.current;

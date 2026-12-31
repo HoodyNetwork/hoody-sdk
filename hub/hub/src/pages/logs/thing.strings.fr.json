@@ -1,0 +1,13 @@
+{
+  "logs": "Journaux",
+  "back": "Retour",
+  "backTo": "Retour à {{name}}",
+  "all": "Afficher tous les journaux",
+  "host.why": "Chaque appel à cette adresse.",
+  "port": "Port {{port}}",
+  "none.command": "La sortie n’est pas conservée, seulement le début, la fin et le code de sortie.",
+  "none.line": "La sortie n’est pas conservée.",
+  "none.call": "Ses réponses ne peuvent pas encore être reliées à cette planification.",
+  "none.bot": "Seuls les appels à une adresse web sont enregistrés, et ce Bot n’en a pas.",
+  "output": "Sortie de {{name}}"
+}

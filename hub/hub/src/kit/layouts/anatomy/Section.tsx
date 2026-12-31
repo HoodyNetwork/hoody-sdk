@@ -5,6 +5,7 @@
 // read whole.
 import { useId } from 'react';
 import { cx } from '../../controls/Button';
+import { pageRegionOf, partOf } from '../../pageRegion';
 import { useStrings } from '../../strings';
 import { InfoTip } from '../../overlays/InfoTip';
 import { CardEdge, CardScope, useCardCut, usePanelSection } from '../CardEdge';
@@ -59,11 +60,15 @@ function scrollerOf(el: HTMLElement, main: HTMLElement): HTMLElement {
  * the first third of the view under the bars.
  */
 export function focusSection(id: string): boolean {
-  const el = document.getElementById(id);
-  const heading = el?.querySelector<HTMLElement>('[data-hub-heading]');
+  // Asked from a page in a tile: that tile's section, before one of the same name elsewhere.
+  const tile = document.activeElement?.closest('[data-page-tile]') ?? null;
+  const el = (tile && partOf(tile, id)) ?? document.getElementById(id);
+  // The heading the section is named by (an Area of kit/look has a plain one), before any heading of a part inside it.
+  const named = document.getElementById(el?.getAttribute('aria-labelledby') ?? '');
+  const heading = named && el?.contains(named) && /^H[1-6]$/.test(named.tagName) ? named : el?.querySelector<HTMLElement>('[data-hub-heading]');
   if (!el || !heading) return false;
   heading.tabIndex = -1;
-  const main = document.getElementById('hub-main');
+  const main = pageRegionOf(el);
   if (!main || !main.contains(el)) {
     heading.focus();
     return true;
@@ -88,7 +93,7 @@ export function focusSection(id: string): boolean {
 }
 
 /** Group a heading, actions and content under a shared loading state. */
-export function AnatomySection({ id, title, count, description, promise, info, actions, notices, state, empty, note, tone = 'default', flush, headingStyle, headless, notePlacement, children }: SectionProps) {
+export function AnatomySection({ id, title, signed, count, description, promise, info, actions, notices, state, empty, note, tone = 'default', flush, headingStyle, headless, notePlacement, children }: SectionProps) {
   const ts = useStrings(strings);
   const cut = useCardCut();
   const inDrawer = usePanelSection();
@@ -129,6 +134,7 @@ export function AnatomySection({ id, title, count, description, promise, info, a
       data-acts=""
       data-hub-section=""
       data-hub-state={state?.kind ?? 'ready'}
+      data-list-home={flush && bareHead && !inDrawer ? '' : undefined}
     >
       <CardEdge />
       <CardScope>
@@ -142,9 +148,9 @@ export function AnatomySection({ id, title, count, description, promise, info, a
         <header className={cx(inDrawer ? lay.drawerHead : lay.panelHead, inDrawer && !headingStyle && s.partHead, headingStyle === 'feature' && s.featureHead, headingStyle === 'group' && s.groupBand, headless && s.headless)}>
           <div className={lay.panelTitles}>
             <div className={s.titleLine}>
-              <Heading id={titleId}>{title}</Heading>
+              <Heading id={titleId} signed={signed}>{title}</Heading>
               {showCount && <span className={s.count}>{count.total}</span>}
-              {info && <InfoTip text={info} subject={title} />}
+              {typeof info === 'string' ? info && <InfoTip text={info} subject={title} /> : info}
             </div>
             {(description || (note && notePlacement === 'header')) && (
               <p className={cx(lay.panelDesc, headingStyle === 'feature' && s.featureDesc)}>
@@ -184,7 +190,7 @@ export function AnatomySection({ id, title, count, description, promise, info, a
  *   state, action). A form's groups are named the same way (FormSection).
  * - A part with one line takes no title: it is one more line of the part before.
  */
-export function SubSection({ id, title, description, headingStyle, descriptionStyle, actions, state, empty, children }: SubSectionProps) {
+export function SubSection({ id, title, info, description, headingStyle, descriptionStyle, actions, state, empty, children }: SubSectionProps) {
   const titleId = useId();
   if (import.meta.env.DEV && state?.kind === 'empty' && !empty) throw new Error(`SubSection "${title}": state "empty" needs an \`empty\` spec`);
   // The part's band: title and description on one grey strip as wide as the surface, its lines below. The eyebrow look
@@ -198,6 +204,7 @@ export function SubSection({ id, title, description, headingStyle, descriptionSt
         <div className={cx(inBand && !!description && lay.panelTitles)}>
           <div className={s.titleLine}>
             <Heading id={titleId}>{title}</Heading>
+            {typeof info === 'string' ? info && <InfoTip text={info} subject={title} /> : info}
           </div>
           {description && inBand && <p className={lay.panelDesc}>{description}</p>}
         </div>

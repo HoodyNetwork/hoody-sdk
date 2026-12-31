@@ -10,7 +10,7 @@
 ▌Vault                 │  │ •••••••••••• (Not read yet) [Show value] [Copy value]
                        │  ▸ How is the value read, and what about encrypted values?
 On this computer       │
- Programs              │
+ Programs & apps       │
  Schedules             │  About this entry
  Scripts               │  Belongs to  Personal                            Updated     19 days ago
  Logs                  │  Size        44 B                                Created     22 days ago

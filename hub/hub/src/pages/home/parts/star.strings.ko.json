@@ -1,0 +1,6 @@
+{
+  "wait": "기다리는 동안 SDK에 GitHub 스타를 눌러 주세요",
+  "go": "스타 누르기",
+  "name": "스타 누르기(GitHub)",
+  "named_other": "스타 누르기(GitHub), 스타 {{n}}개"
+}

@@ -10,6 +10,7 @@
   "not_realm_member": "{{computer}} no pertenece al reino {{realm}}",
   "fleet_disabled": "La memoria compartida está desactivada en {{computer}}. La memoria es local",
   "realm_blocked": "La memoria del reino {{realm}} está bloqueada",
+  "rule": "Una regla de acceso en {{host}} pide a los visitantes que inicien sesión y por eso el agente tampoco llega a la memoria que hay allí. Lo que está guardado allí se conserva.",
   "cold": "La memoria del reino {{realm}} no está conectada ahora en {{computer}}. Se conecta mientras el reino está en uso en {{computer}}.",
   "unreachable": "Ahora no se puede acceder a la memoria",
   "on": "memoria activada",

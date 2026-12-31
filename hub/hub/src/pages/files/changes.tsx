@@ -1,17 +1,21 @@
 // The change surfaces other than delete: the name dialog (New folder, Rename) and the band of changes on a
 // computer that may have gone through. Every send goes through data.ts useFilesChange
 // (core's unknown-outcome lock): a lost answer is "This may have gone through" with Check again, which only reads.
+import { useHeldQuestion } from './questionAddress';
 import { shownOutcome, type ChangeWord } from './changes.pure';
 export { shownOutcome } from './changes.pure';
 import { Band, ConfirmDialog, Dialog, Outcome, TextButton, TextField, useStrings, type OutcomeLike } from '@kit';
 import { useShownRealm, type HeldRow } from '@core';
-import { useEffect, useRef, useState } from 'react';
-import { CHANGED, dropChangeNote, keepChangeNotes, matchOf, readBackShown, useCanChange, useChangeNotes, useCopyCheck, useExtractResults, useFileHash, useFilesChange, useFolder, useHeldOn, usePartial, usePlanReads, useUnnamedHeld, verdictOf, type ChangeIdentity, type FilesComputer } from './data';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { CHANGED, dropChangeNote, keepChangeNotes, matchOf, readBackShown, useCanChange, useChangeNotes, useCopyCheck, useExtractResults, useSentExtracts, useFileHash, useFilesChange, useFolder, useHeldOn, usePartial, usePlanReads, useUnnamedHeld, verdictOf, type ChangeIdentity, type FilesComputer } from './data';
 import { useDeleteCheck } from './DeletePlanner';
-import { ExtractResults, HeldExtract } from './Extract';
-import { partWords, useTransferCheck, verdictWords } from './Transfer';
+import { ExtractResults, HeldExtract, RunningExtracts } from './Extract';
+import { partWords, useTransferCheck, verdictWords, type TransferKind } from './Transfer';
 import { displayName, joinPath, parentOf, partsOf, type Entry } from './logic';
+import type { SayMade } from './made';
 import { nameProblem, renameTyped, storageIn } from './plan';
+import { PathNameField } from '../../kit/path/PlaceLine';
+import { Where } from './places/Where';
 import { HeldUploads } from './Upload';
 import s from './files.module.css';
 import again from './again.strings.en.json';
@@ -21,8 +25,11 @@ import transferStrings from './Transfer.strings.en.json';
 type Result = { outcome: OutcomeLike['kind']; code?: string } | null;
 const shown = (r: Result, t: (k: ChangeWord) => string): OutcomeLike | undefined => (r ? shownOutcome(r.outcome, r.code, t) : undefined);
 
-/** New folder (no entry) or Rename (an entry) in `parent`. `taken`: the names the folder shows now. */
-export function NameDialog({ c, parent, entry, taken, onClose }: { c: FilesComputer; parent: string; entry?: Entry; taken: readonly string[]; onClose: () => void }) {
+/** New folder (no entry) or Rename (an entry) in `parent`. `taken`: the names the folder shows now. `where`: the place as a choice of the
+ *  host's own (places/NewFolder.tsx), which then says with `isOff` that nothing can be made there now. */
+export function NameDialog({ c, parent, entry, taken, where, isOff = false, onDone, onClose }: { c: FilesComputer; parent: string; entry?: Entry; taken: readonly string[]; where?: (locked: boolean) => ReactNode; isOff?: boolean;
+  /** It went through, by its answer or by this window's own Check again: called with the new name, before `onClose`. */
+  onDone?: (name: string) => void; onClose: () => void }) {
   const t = useStrings(strings);
   const ta = useStrings(again);
   const kind = entry ? 'rename' : 'mkdir';
@@ -44,7 +51,8 @@ export function NameDialog({ c, parent, entry, taken, onClose }: { c: FilesCompu
   // Where it resolves could not be read (a failed read, or a path the Hub cannot address): Rename stays off, said so
   // with Check again, which only reads again. The storages unread is the same: said, and read again on Check again.
   const checkFailed = !!entry && plan.failed;
-  const refusal = checkFailed ? t('rename.checkFailed') : storage ? t('rename.holdsMount', { name: storage.label || t('delete.aStorage') }) : mountsUnknown ? t('rename.mountsUnknown') : null;
+  const computer = c.name || t('computer.this');
+  const refusal = checkFailed ? t('rename.checkFailed') : storage ? t('rename.holdsMount', { name: storage.label || t('delete.aStorage'), computer }) : mountsUnknown ? t('rename.mountsUnknown', { name: computer }) : null;
   const others = entry ? taken.filter((n) => n !== entry.name) : taken;
   const problem = name === '' && !result ? null : nameProblem(name, parent, others);
   const unchanged = !!entry && name === entry.name;
@@ -55,12 +63,13 @@ export function NameDialog({ c, parent, entry, taken, onClose }: { c: FilesCompu
   const sentPath = entry ? path : joinPath(parent, name);
   const heldRow = held.find((h) => h.identity.kind === kind && h.identity.path === sentPath);
   const heldHere = !!heldRow;
+  const sentName = entry && heldRow?.identity.to ? heldRow.identity.to : name;
   const locked = busy || result?.outcome === 'pending' || (!!entry && heldHere);
   // Read live: a token's capabilities can drop while the dialog is open (the send checks again).
   const canChange = useCanChange();
   // A held change of the path typed is kept off by its pending outcome below: the kit's Dialog takes no primary press
   // while its outcome is pending (changes.namecap.test.tsx).
-  const ready = canChange && !locked && !problem && name !== '' && !unchanged && !refusal
+  const ready = canChange && !isOff && !locked && !problem && name !== '' && !unchanged && !refusal
     && (!entry || (real !== undefined && mountsReady && (!mustType || typed === entry.name)));
 
   // An item that changed after it was chosen is not sent; the next press takes it as it stands, by its name and kind.
@@ -73,7 +82,17 @@ export function NameDialog({ c, parent, entry, taken, onClose }: { c: FilesCompu
     const r = await change.run(vars);
     setResult({ outcome: r.outcome, ...(r.code ? { code: r.code } : {}) });
   };
-  useEffect(() => { if (result?.outcome === 'done') onClose(); }, [result, onClose]);
+  const finish = useRef(onClose);
+  // The new name a Check again proved. It is the held change's own: the field of a window opened again on it holds the old one.
+  const proved = useRef<string | null>(null);
+  finish.current = () => {
+    const made = result?.outcome === 'done' ? name : proved.current;
+    if (made !== null) onDone?.(made);
+    onClose();
+  };
+  useEffect(() => { if (result?.outcome === 'done') finish.current(); }, [result]);
+  // What came of a send belongs to the place it went to.
+  useEffect(() => setResult(null), [c.id, parent]);
   // This dialog's own Check again, while it reads: what it answers decides (below). State, not a ref: when the read
   // ends without a proof of its own and the hold went meanwhile (another tab's proof, a Dismiss), the effect runs
   // again and the dialog closes as settled elsewhere.
@@ -81,7 +100,7 @@ export function NameDialog({ c, parent, entry, taken, onClose }: { c: FilesCompu
   // Settled, here or elsewhere: the dialog draws once with no outcome, then closes. Closing unmounts it, and the kit's
   // leave watch moves the last outcome it saw to a "may have gone through" toast: never one already settled.
   const [over, setOver] = useState(false);
-  useEffect(() => { if (over) onClose(); }, [over, onClose]);
+  useEffect(() => { if (over) finish.current(); }, [over]);
   // A pending send settled elsewhere (the held band's Check again): the dialog has nothing left to say.
   useEffect(() => { if (result?.outcome === 'pending' && !heldHere && !checking) setOver(true); }, [result, heldHere, checking]);
   // Settled by the read-back: proved made, it closes (the listing shows it); proved NOT made by this read (core's
@@ -89,42 +108,49 @@ export function NameDialog({ c, parent, entry, taken, onClose }: { c: FilesCompu
   // sent again.
   const check = async () => {
     const proof = { notApplied: false };
+    const asked = heldRow?.identity.to ?? name;
     setChecking(true);
     let ok = false;
     try { ok = await readBackShown(change.readBack, heldRow ? [heldRow.hold] : [], proof); } finally { setChecking(false); }
+    if (ok) proved.current = asked;
     if (ok) setOver(true);
     else if (proof.notApplied) setResult({ outcome: 'failed' });
     return ok;
   };
-  const outcome = over ? undefined : (shown(result, t) ?? (heldHere ? { kind: 'pending' as const } : undefined));
+  const outcome = over ? undefined : (shown(result, (key) => t(key, { name: computer })) ?? (heldHere ? { kind: 'pending' as const } : undefined));
 
   return (
-    <Dialog overlayId="files-name"
+    <Dialog sign="folder" overlayId="files-name"
       centered
       primaryIcon={entry ? 'pen' : 'plus'}
       isOpen
       onOpenChange={(open) => { if (!open) onClose(); }}
       title={t(entry ? 'rename.title' : 'mkdir.title', { name: entry ? displayName(entry.name) : '' })}
-      body={t(entry ? 'rename.body' : 'mkdir.body', { folder: parent === '/' ? c.name : displayName(partsOf(parent).at(-1) ?? '') })}
       size={mustType ? 'lg' : 'sm'}
       primaryLabel={changed ? ta('rename') : t(entry ? 'action.rename' : 'action.create')}
       onPrimary={() => void send()}
       primaryDisabled={!ready || busy || over}
       busy={busy}
+      guardParams={['win', 'asel', 'bsel', 'ap', 'bp', 'a', 'b', 'acid', 'bcid', 'place', 'tab']}
       dirty={!over && result?.outcome !== 'done' && (name !== (entry?.name ?? '') || typed !== '')}
       outcome={outcome}
       // Settled by the read-back (either way): the listing now shows what is there, so the dialog's job is over.
       onCheck={check}
     >
-      <TextField
+      {where ? where(locked) : <Where c={c} folder={parent} />}
+      {/* The window opens on the name: the place over it is chosen already. */}
+      <div data-dialog-first="">
+      <PathNameField
         label={t('name.label')}
-        value={name}
+        // A rename that may have gone through, from before this dialog opened: the name it was sent with, in the field and below.
+        folder={displayName(parent)}
+        shown={displayName(sentName)}
+        value={sentName}
         onChange={(v) => { setName(v); setResult(null); }}
         isDisabled={locked}
         errorMessage={problem ? t(`name.${problem}`) : undefined}
-        reserveError
-        mono
       />
+      </div>
       {refusal ? <p className={s.note}>{refusal}</p> : null}
       {checkFailed || mountsUnknown ? <TextButton onPress={plan.retry}>{t('action.checkAgain')}</TextButton> : null}
       {!canChange && !result ? <p className={s.note}>{t('changes.off')}</p> : null}
@@ -144,12 +170,13 @@ const leaf = (path: string) => displayName(partsOf(path).at(-1) ?? '');
  *  saying what the read found. */
 /** The held changes on one computer: its notes and what it showed are that computer's (a new computer starts empty). */
 /** `onRest`: opens Copy the rest for a held folder copy found part made, in a dialog the page owns
- *  (it outlives this band's row: the press lets the held copy go). */
-export function HeldBand({ c, onRest, only, showUploads = true }: { c: FilesComputer; onRest?: (id: ChangeIdentity) => void; only?: (id: ChangeIdentity) => boolean; showUploads?: boolean }) {
+ *  (it outlives this band's row: the press lets the held copy go). `onMade`: says a copy or move a read proved made; it
+ *  comes from the page, so the band itself needs no address. */
+export function HeldBand({ c, onMade, onRest, only, showUploads = true, showRunning = false }: { c: FilesComputer; onMade?: SayMade; onRest?: (id: ChangeIdentity) => void; only?: (id: ChangeIdentity) => boolean; showUploads?: boolean; /** The extracts that run (Transfers has rows of its own for them). */ showRunning?: boolean }) {
   // The computer's upload batch (running, held unknown files, files not sent) shows beside its changes.
   return (
     <>
-      <HeldOn key={c.id} c={c} showExtracts={showUploads} {...(onRest ? { onRest } : {})} {...(only ? { only } : {})} />
+      <HeldOn key={c.id} c={c} showExtracts={showUploads} showRunning={showRunning && showUploads} {...(onMade ? { onMade } : {})} {...(onRest ? { onRest } : {})} {...(only ? { only } : {})} />
       {showUploads ? <HeldUploads key={`up:${c.id}`} c={c} /> : null}
     </>
   );
@@ -164,6 +191,7 @@ export function HeldUnnamed() {
   const rows = useUnnamedHeld();
   const change = useFilesChange('mkdir');
   const [asked, setAsked] = useState<readonly HeldRow[] | null>(null);
+  useHeldQuestion('unnamed', asked !== null, () => setAsked(null));
   if (!rows.length && asked === null) return null;
   return (
     <>
@@ -172,7 +200,7 @@ export function HeldUnnamed() {
           {t('held.unnamed')}
         </Band>
       ) : null}
-      <ConfirmDialog confirmIcon="x"
+      <ConfirmDialog sign="folder" confirmIcon="x"
         overlayId="files-unnamed-stop"
         isOpen={asked !== null}
         onOpenChange={(open) => { if (!open) setAsked(null); }}
@@ -185,7 +213,7 @@ export function HeldUnnamed() {
   );
 }
 
-function HeldOn({ c, onRest, only, showExtracts = true }: { c: FilesComputer; onRest?: (id: ChangeIdentity) => void; only?: (id: ChangeIdentity) => boolean; showExtracts?: boolean }) {
+function HeldOn({ c, onMade, onRest, only, showExtracts = true, showRunning = false }: { c: FilesComputer; onMade?: SayMade; onRest?: (id: ChangeIdentity) => void; only?: (id: ChangeIdentity) => boolean; showExtracts?: boolean; showRunning?: boolean }) {
   const tt = useStrings(transferStrings);
   const allHeld = useHeldOn(c.id);
   const held = only ? allHeld.filter((h) => only(h.identity)) : allHeld;
@@ -199,20 +227,37 @@ function HeldOn({ c, onRest, only, showExtracts = true }: { c: FilesComputer; on
   // What each extract's answer said on this computer, until closed (kept outside this band, data.ts).
   const realm = useShownRealm();
   const results = useExtractResults(realm, c.id, showExtracts);
-  // Copies and moves this band showed that a read in this tab then proved were NOT made (Check again here or in the
-  // dialog, one or several at once, whatever else stays held): what it found, until dismissed (session only). Kept outside
-  // this band too (data.ts): Transfers lists a computer no pane shows for as long as it has one.
+  const sent = useSentExtracts(realm, c.id);
+  // Both panes see the whole check so copies and moves to the same folder can be counted together.
+  // Each note (a read in this tab proved it was NOT made: what it found, until dismissed, session only) is kept by the pane that
+  // owns its line, and outside this band (data.ts): Transfers lists a computer no pane shows for as long as it has one.
   const allNotes = useChangeNotes(c.id);
   const notes = only ? allNotes.filter((n) => only(n.id)) : allNotes;
   const shown = useRef(new Map<string, ChangeIdentity>());
   useEffect(() => {
-    const now = new Map(held.flatMap((h) => ((h.identity.kind === 'copy' || h.identity.kind === 'move') && h.identity.op ? [[h.identity.op, h.identity] as const] : [])));
+    const now = new Map(allHeld.flatMap((h) => ((h.identity.kind === 'copy' || h.identity.kind === 'move') && h.identity.op ? [[h.identity.op, h.identity] as const] : [])));
     const left = [...shown.current].filter(([op]) => !now.has(op));
     shown.current = now;
-    const add = left.flatMap(([, id]) => { const v = verdictOf(id); return v?.verdict === 'not_applied' ? [{ id, words: verdictWords(tt, id, v) }] : []; });
+    const made: { op: string; kind: TransferKind; folder: string; name: string }[] = [];
+    const add = [];
+    for (const [op, id] of left) {
+      const v = verdictOf(id);
+      if (v?.verdict === 'not_applied' && (!only || only(id))) add.push({ id, words: verdictWords(tt, id, v) });
+      if (v?.verdict === 'applied' && id.dest && (id.kind === 'copy' || id.kind === 'move')) {
+        made.push({ op, kind: id.kind, folder: parentOf(id.dest), name: partsOf(id.dest).at(-1)! });
+      }
+    }
     keepChangeNotes(c.id, add);
-  }, [held, tt, c.id]);
-  if (!held.length && !notes.length && !results.length) return null;
+    const groups = new Map<string, typeof made>();
+    for (const item of made) {
+      const key = made.length < 3 ? item.op : item.kind + item.folder;
+      const group = groups.get(key);
+      if (group) group.push(item);
+      else groups.set(key, [item]);
+    }
+    for (const group of groups.values()) onMade?.(group[0]!.kind, group, group[0]!.folder);
+  }, [allHeld, only, tt, c.id, onMade]);
+  if (!held.length && !notes.length && !results.length && !(showRunning && sent.length)) return null;
   return (
     <>
       {notes.map((n) => (
@@ -220,11 +265,12 @@ function HeldOn({ c, onRest, only, showExtracts = true }: { c: FilesComputer; on
           {n.words}
         </Band>
       ))}
+      {showRunning ? <RunningExtracts c={c} realm={realm} /> : null}
       {showExtracts ? <ExtractResults c={c} realm={realm} /> : null}
       {held.map((h) => {
         const id = h.identity;
         const hook = hooks[id.kind];
-        if (id.kind === 'extract') return <HeldExtract key={h.hold ?? `extract:${id.path}>${id.dest}`} id={id} onCheck={async () => { await readBackShown(hook.readBack, [h.hold]); }} {...(h.hold ? { onStop: () => { void extract.dismissOne(h.identity, { hold: h.hold! }); } } : {})} />;
+        if (id.kind === 'extract') return <HeldExtract key={h.hold ?? `extract:${id.path}>${id.dest}`} c={c} id={id} onCheck={async () => { await readBackShown(hook.readBack, [h.hold]); }} {...(h.hold ? { onStop: () => { void extract.dismissOne(h.identity, { hold: h.hold! }); } } : {})} />;
         if (id.kind === 'copy' || id.kind === 'move') {
           const stopHold = (hold: string) => () => {
             const transition = { own: false };
@@ -268,6 +314,7 @@ function HeldOn({ c, onRest, only, showExtracts = true }: { c: FilesComputer; on
 function HeldLine({ id, onCheck, onStop }: { id: ChangeIdentity; onCheck: () => Promise<void>; onStop?: () => void }) {
   const t = useStrings(strings);
   const [asking, setAsking] = useState(false);
+  useHeldQuestion(id.kind, asking, () => setAsking(false));
   const folder = displayName(parentOf(id.path));
   return (
     <>
@@ -281,7 +328,7 @@ function HeldLine({ id, onCheck, onStop }: { id: ChangeIdentity; onCheck: () => 
         {...(onStop ? { onStop: () => setAsking(true) } : {})}
       />
       {onStop ? (
-        <ConfirmDialog confirmIcon="x"
+        <ConfirmDialog sign="folder" confirmIcon="x"
           overlayId="files-change-stop"
           isOpen={asking}
           onOpenChange={setAsking}
@@ -332,6 +379,7 @@ function HeldTransfer({ c, id, onCheck, onStop, onRest }: { c: FilesComputer; id
   const before = useAnswerBeforeSeenRead(from.isFetching, from.dataUpdatedAt);
   const gone = id.kind === 'copy' && before !== null && !from.isFetching && from.dataUpdatedAt > before ? sourceGone(from, id.path, id.dir === true) : null;
   const [asking, setAsking] = useState(false);
+  useHeldQuestion(id.kind, asking, () => setAsking(false));
   const folder = displayName(parentOf(id.path));
   const detailParts = [
     ...(partial !== undefined ? [partWords(tt, dest, partial)] : []),
@@ -351,7 +399,7 @@ function HeldTransfer({ c, id, onCheck, onStop, onRest }: { c: FilesComputer; id
         {...(rest && onRest ? { actions: <TextButton onPress={() => onRest(id)}>{tt('rest.action')}</TextButton> } : {})}
       />
       {onStop ? (
-        <ConfirmDialog confirmIcon="x"
+        <ConfirmDialog sign="folder" confirmIcon="x"
           overlayId="files-copy-stop"
           isOpen={asking}
           onOpenChange={setAsking}

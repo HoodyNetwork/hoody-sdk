@@ -1,14 +1,16 @@
-// New key's footer summary and Edit's unsaved-change bar, in the page: what is shown before the press matches
+// New key's choices and Edit's unsaved-change bar, in the page: what is shown before the press matches
 // what the press sends (the body caught at the send), with literal values, never values worked out by the page's own
 // logic. A field that stops the press says so at the field, and a refusal clears as soon as a field changes.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { renderPage, screen, waitFor, within } from "@app/testing";
+import { isOff, renderPage, screen, waitFor, within } from "@app/testing";
 import userEvent from "@testing-library/user-event";
 import { resetChanges } from "@core/changes";
 import { createBodies, editBodies, keys, REALM_A, sent } from "./fixtures";
 import type { Body } from "./logic";
 import page from "./page";
 import strings from "./strings.en.json";
+import { findRight } from "./testForm";
+import { openKey } from "./testInsp";
 import type { RawToken, Tree } from "./types";
 
 const DAY = 86_400_000;
@@ -33,33 +35,20 @@ const make = async (d: HTMLElement): Promise<Body> => {
 };
 const openEdit = async (state = "default") => {
   await renderPage(page, { state });
-  await waitFor(async () => {
-    const row = screen.getByRole("row", { name: /ci-deploy/ });
-    if (row.getAttribute("aria-selected") !== "true") await userEvent.click(row);
-    expect(screen.getByRole("row", { name: /ci-deploy/ })).toHaveAttribute("aria-selected", "true");
-  }, { timeout: 10000, interval: 300 });
+  await openKey(/ci-deploy/);
   await userEvent.click(await screen.findByRole("button", { name: strings["act.editKey"] }));
   return screen.findByRole("dialog", { name: /^Edit / });
 };
 const save = (d: HTMLElement) => within(d).getByRole("button", { name: strings["ed.go"] });
-/** A right's box, its group opened when it is folded (skipping Select triggers with aria-haspopup). */
-const box = async (d: HTMLElement, label: string) => {
-  let b = within(d).queryByRole("checkbox", { name: label });
-  if (!b)
-    for (const btn of within(d).queryAllByRole("button", { expanded: false }).filter((x) => !x.hasAttribute("aria-haspopup"))) {
-      await userEvent.click(btn);
-      b = within(d).queryByRole("checkbox", { name: label });
-      if (b) break;
-    }
-  if (!b) throw new Error(`no checkbox ${label}`);
-  return b;
-};
+const box = findRight;
+/** A press on the fold of the limits. */
+const openLimits = (d: HTMLElement) => userEvent.click(within(d).getByRole("button", { name: new RegExp(`^${strings["nk.limitsTitle"]}`) }));
 const delegateSwitch = (d: HTMLElement) => within(d).getByRole("switch", { name: new RegExp(`^${strings["nk.delegate"]}`) });
 
 const ci = keys[0] as RawToken;
 const ciPerms = ci.permissions;
 
-describe("keys: New key's and Edit's footer summary matches the body the press sends", () => {
+describe("keys: what New key and Edit show matches the body the press sends", () => {
   beforeEach(() => {
     resetChanges();
     createBodies.length = 0;
@@ -71,20 +60,32 @@ describe("keys: New key's and Edit's footer summary matches the body the press s
     ci.permissions = ciPerms;
   });
 
-  it("a plain key: all realms, Full, never ends in footer meta; body sends the same", async () => {
+  it("a plain key: all realms and Full are picked, the folded limits say no end date, the foot repeats none of it; body sends the same", async () => {
     const d = await openNew();
     await userEvent.type(within(d).getByLabelText(strings["nk.name"]), "sum-plain");
-    expect(footer(d)).toContain("All realms · Full · Never");
+    expect(within(d).getByRole("radio", { name: new RegExp(`^${strings["nk.all"]}`) })).toBeChecked();
+    expect(within(d).getByRole("radio", { name: new RegExp(`^${strings["access.full"]}`) })).toBeChecked();
+    expect(within(d).getByText(strings["sh.endsNever"])).toBeInTheDocument();
+    expect(footer(d)).not.toContain(strings["nk.all"]);
     const body = await make(d);
     expect(body).toMatchObject({ alias: "sum-plain", allow_no_realm: true, permission_template: "full_access" });
     expect(body.expires_at).toBeUndefined();
     expect(body.ip_whitelist).toBeUndefined();
   }, 30000);
 
+  it("without a name the button waits, a press sends nothing, and the foot says what is missing", async () => {
+    const d = await openNew();
+    await openLimits(d);
+    await userEvent.click(within(d).getByRole("button", { name: strings["nk.go"] }));
+    expect(within(d).getByRole("button", { name: strings["nk.go"] })).toHaveAttribute("aria-disabled", "true");
+    expect(reason(d)).toContain(strings["e.name.required"]);
+    expect(createBodies.length).toBe(0);
+  }, 30000);
+
   it("a key made in a realm reads as limited to it (Only …), whatever the realm is named", async () => {
     const d = await openNew({});
     await userEvent.type(within(d).getByLabelText(strings["nk.name"]), "sum-realm");
-    expect(footer(d)).toContain("Only Personal");
+    expect(within(d).getByText("Only Personal")).toBeInTheDocument();
     const body = await make(d);
     expect(body.realm_ids).toEqual([REALM_A]);
     expect(body.allow_no_realm).toBe(false);
@@ -93,10 +94,13 @@ describe("keys: New key's and Edit's footer summary matches the body the press s
   it("limits and Can make keys: 90 days counted from the press, the addresses sent, the make-keys right sent", async () => {
     const d = await openNew();
     await userEvent.type(within(d).getByLabelText(strings["nk.name"]), "sum-limits");
+    await openLimits(d);
     await userEvent.click(within(d).getByRole("radio", { name: strings["nk.ends90"] }));
     await userEvent.type(within(d).getByLabelText(strings["nk.ips"]), "203.0.113.7, 198.51.100.0/24");
     await userEvent.click(delegateSwitch(d));
-    expect(footer(d)).toContain("All realms · Full · 90 days");
+    // Folded, the line of the limits says what is set.
+    await openLimits(d);
+    expect(within(d).getByText(`90 days · 203.0.113.7, 198.51.100.0/24 · ${strings["nk.delegate"]}`)).toBeInTheDocument();
     const before = Date.now();
     const body = await make(d);
     const at = Date.parse(body.expires_at as string);
@@ -106,7 +110,7 @@ describe("keys: New key's and Edit's footer summary matches the body the press s
     expect(leaves(body.permissions)).toContain("resources.create_tokens");
   }, 30000);
 
-  it("chosen rights: the three rights ticked are the three the body gives, and the footer says 3 of 42 rights", async () => {
+  it("chosen rights: the three rights ticked are the three the body gives, and the list says 3 of 45", async () => {
     const d = await openNew();
     await userEvent.type(within(d).getByLabelText(strings["nk.name"]), "sum-rights");
     await userEvent.click(within(d).getByRole("radio", { name: new RegExp(strings["nk.choose"]) }));
@@ -114,8 +118,8 @@ describe("keys: New key's and Edit's footer summary matches the body the press s
     await userEvent.click(await box(d, "See computers"));
     await userEvent.click(await box(d, "Read logs"));
     await userEvent.click(await box(d, "SSH keys"));
-    // 42: the server lists 44, two of them open nothing and are not offered (logic.ts NO_EFFECT)
-    expect(footer(d)).toContain("3 of 42 rights");
+    // 45: the server lists 47, two of them open nothing and are not offered (logic.ts NO_EFFECT)
+    expect(within(d).getByText("3 of 45 ticked")).toBeInTheDocument();
     const body = await make(d);
     expect(leaves(body.permissions)).toEqual(["computers.actions.logs", "computers.read", "resources.ssh_keys"]);
     expect(body).toMatchObject({ vault_access: false, event_access: false });
@@ -124,18 +128,21 @@ describe("keys: New key's and Edit's footer summary matches the body the press s
   it("a mistyped address marks the field and nothing is made", async () => {
     const d = await openNew();
     await userEvent.type(within(d).getByLabelText(strings["nk.name"]), "sum-ips");
+    await openLimits(d);
     await userEvent.type(within(d).getByLabelText(strings["nk.ips"]), "203.0.113.7, 198.51.100.999");
+    // Folded again: the field that stops the key opens it.
+    await openLimits(d);
     await userEvent.click(within(d).getByRole("button", { name: strings["nk.go"] }));
     expect(await within(d).findAllByText(strings["e.ips.bad"])).not.toHaveLength(0);
     expect(sent.create).toBe(0);
   }, 30000);
 
-  it("the footer names the missing name until a press marks the field; then only the field says it", async () => {
+  it("the footer names the missing name, also after a press marked the field, until there is one", async () => {
     const d = await openNew();
     expect(reason(d)).toBe(strings["e.name.required"]);
     await userEvent.click(within(d).getByRole("button", { name: strings["nk.go"] }));
-    expect(await within(d).findAllByText(strings["e.name.required"])).toHaveLength(1);
-    expect(reason(d)).toBeNull();
+    expect(await within(d).findAllByText(strings["e.name.required"])).toHaveLength(2);
+    expect(reason(d)).toBe(strings["e.name.required"]);
     expect(sent.create).toBe(0);
     await userEvent.type(within(d).getByLabelText(strings["nk.name"]), "x1");
     expect(reason(d)).toBeNull();
@@ -153,10 +160,10 @@ describe("keys: New key's and Edit's footer summary matches the body the press s
     expect(reason(d)).toBe(strings["e.name.required"]);
   }, 30000);
 
-  it("Edit: save bar stays hidden while clean; editing reveals unsaved count, Discard and Save, and Save sends only what changed", async () => {
+  it("Edit: Save is off while clean; a change shows the unsaved count and Discard, turns Save on, and Save sends only what changed", async () => {
     const d = await openEdit();
-    expect(within(d).queryByRole("button", { name: strings["ed.go"] })).toBeNull();
-    expect(within(d.querySelector("footer")!).getByRole("button", { name: strings["action.close"] })).toBeInTheDocument();
+    expect(isOff(save(d))).toBe(true);
+    expect(within(d.querySelector("footer")!).getByRole("button", { name: strings["action.cancel"] })).toBeInTheDocument();
     const f = within(d).getByLabelText(strings["nk.name"]);
     await userEvent.clear(f);
     expect(within(d).getByText("1 unsaved change")).toBeInTheDocument();
@@ -173,7 +180,8 @@ describe("keys: New key's and Edit's footer summary matches the body the press s
     const d = await openEdit();
     await userEvent.click(await box(d, "See computers"));
     await userEvent.click(await box(d, "Create computers"));
-    expect(within(d).getByText("1 unsaved change")).toBeInTheDocument();
+    // What the key can do changes: the foot says that a code may be asked for.
+    expect(reason(d)).toBe(strings["ed.guard"]);
     await userEvent.click(save(d));
     await waitFor(() => expect(sent.edit).toBe(1));
     const b = editBodies[0] as Body;
@@ -184,9 +192,10 @@ describe("keys: New key's and Edit's footer summary matches the body the press s
   it("Edit: taking away Can make other keys sends the tree without create_tokens", async () => {
     ci.permissions = { ...(ciPerms as Tree), resources: { ...((ciPerms as Tree).resources as Tree), create_tokens: true } } as RawToken["permissions"];
     const d = await openEdit();
+    await openLimits(d);
     expect(delegateSwitch(d)).toBeChecked();
     await userEvent.click(delegateSwitch(d));
-    expect(within(d).getByText("1 unsaved change")).toBeInTheDocument();
+    expect(reason(d)).toBe(strings["ed.guard"]);
     await userEvent.click(save(d));
     await waitFor(() => expect(sent.edit).toBe(1));
     expect(leaves((editBodies[0] as Body).permissions)).not.toContain("resources.create_tokens");
@@ -194,9 +203,10 @@ describe("keys: New key's and Edit's footer summary matches the body the press s
 
   it("Edit: giving Can make other keys marks the drawer dirty and sends create_tokens", async () => {
     const d = await openEdit();
+    await openLimits(d);
     expect(delegateSwitch(d)).not.toBeChecked();
     await userEvent.click(delegateSwitch(d));
-    expect(within(d).getByText("1 unsaved change")).toBeInTheDocument();
+    expect(reason(d)).toBe(strings["ed.guard"]);
     await userEvent.click(save(d));
     await waitFor(() => expect(sent.edit).toBe(1));
     expect(leaves((editBodies[0] as Body).permissions)).toContain("resources.create_tokens");
@@ -204,6 +214,7 @@ describe("keys: New key's and Edit's footer summary matches the body the press s
 
   it("Edit: a mistyped address marks the field and sends nothing; an emptied list sends *", async () => {
     const d = await openEdit();
+    await openLimits(d);
     const f = within(d).getByLabelText(strings["nk.ips"]);
     await userEvent.clear(f);
     await userEvent.type(f, "203.0.113.999");
@@ -216,7 +227,7 @@ describe("keys: New key's and Edit's footer summary matches the body the press s
     expect(editBodies[0]).toEqual({ ip_whitelist: ["*"] });
   }, 40000);
 
-  it("Edit: after a refusal, putting the name back clears the refusal and hides the save bar", async () => {
+  it("Edit: after a refusal, putting the name back clears the refusal and turns Save off", async () => {
     const d = await openEdit("editRefused");
     const f = within(d).getByLabelText(strings["nk.name"]);
     await userEvent.clear(f);
@@ -228,8 +239,8 @@ describe("keys: New key's and Edit's footer summary matches the body the press s
     const f2 = within(d).getByLabelText(strings["nk.name"]);
     await userEvent.clear(f2);
     await userEvent.type(f2, "ci-deploy");
-    await waitFor(() => expect(within(d).queryByRole("button", { name: strings["ed.go"] })).toBeNull());
+    await waitFor(() => expect(isOff(save(d))).toBe(true));
     expect(footer(d)).not.toContain(FAILED);
-    expect(within(d.querySelector("footer")!).getByRole("button", { name: strings["action.close"] })).toBeInTheDocument();
+    expect(within(d.querySelector("footer")!).getByRole("button", { name: strings["action.cancel"] })).toBeInTheDocument();
   }, 40000);
 });

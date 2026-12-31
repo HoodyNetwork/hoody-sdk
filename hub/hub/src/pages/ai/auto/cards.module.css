@@ -1,0 +1,128 @@
+/* What a workflow, a loop and a waiting TODO look like in their lists: each its own shape, on one ground and with one frame. */
+.list { --card-track-min: 100%; }
+.wide { composes: list; --card-track-min: 100%; }
+.tiles { composes: list; --card-track-min: 380px; }
+.two { composes: list; --card-track-min: 520px; }
+
+/* The cards stand on the page itself: the list has no frame and no room of its own around them. */
+.wide, .tiles, .two { --pad-surface: 0px; --cards-inset: 0px; }
+.wide.wide tbody, .tiles.tiles tbody, .two.two tbody { padding-inline: 0; }
+/* With search and filters above them (a long list) the cards still stand on the page: no frame around tools and cards. */
+.list.list.list.list.list.list[data-table-frame][data-table-cut] { --cards-group-fill: transparent; --list-group-fill: transparent; --hx-sec-bg: transparent; --cards-bleed: 0px; --list-frame-line: transparent; --list-frame-fill: transparent; --list-bar-line: transparent; --list-bar-inset: 0px; padding: 0; border-color: transparent; background: transparent; clip-path: none; }
+.list[data-table-frame] tbody { --list-paper: var(--hx-bg); }
+.list[data-table-frame] > svg[data-table-edge] { display: none; }
+.list.list.list.list[data-table-frame]::before, .list.list.list.list[data-table-frame]::after { display: none; }
+
+/* The stepped surface of the look (kit/look): the line, then the card one pixel inside it. Only these two layers are cut, never a focus ring. */
+.card {
+  --steps: var(--pro-card, var(--own-steps));
+  --own-steps: polygon(12px 0, calc(100% - 12px) 0, calc(100% - 12px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 12px, 100% 12px, 100% calc(100% - 12px), calc(100% - 4px) calc(100% - 12px), calc(100% - 4px) calc(100% - 4px), calc(100% - 12px) calc(100% - 4px), calc(100% - 12px) 100%, 12px 100%, 12px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 12px), 0 calc(100% - 12px), 0 12px, 4px 12px, 4px 4px, 12px 4px);
+
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  box-sizing: border-box;
+  min-inline-size: 0;
+  color: var(--hx-ink);
+  isolation: isolate;
+}
+.card::before, .card::after { position: absolute; z-index: -1; clip-path: var(--steps); content: ''; pointer-events: none; }
+.card::before { inset: 0; background: color-mix(in srgb, var(--hx-ink) 17%, var(--hx-bg)); }
+.card::after { inset: 1px; background: var(--hx-card); }
+.name { margin: 0; font: 600 18px/26px var(--font-text); letter-spacing: -.02em; overflow-wrap: anywhere; }
+.quiet { margin: 0; color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); }
+
+/* What it is for, in two lines; the whole text stands on its page. */
+.about { display: -webkit-box; overflow: hidden; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+
+/* ── A workflow: what it is, its steps as a line, how it went last ── */
+.flow { display: grid; grid-template-columns: minmax(200px, 5fr) minmax(280px, 11fr) auto; align-items: center; gap: var(--sp-4) var(--sp-7); padding: var(--sp-5) var(--sp-6); }
+.flowWords { display: flex; flex-direction: column; gap: var(--sp-1); min-inline-size: 0; }
+.tags { display: flex; flex-wrap: wrap; gap: var(--sp-1); }
+/* One form for every card: how it went on the first line, what can be done on the second. */
+.flowEnd { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--sp-3) var(--sp-2); box-sizing: border-box; inline-size: 240px; }
+.last { display: flex; flex: 1 0 100%; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: var(--sp-1) var(--sp-3); min-inline-size: 0; }
+
+.steps { display: flex; align-self: start; min-inline-size: 0; margin: 0; padding: 0; list-style: none; }
+.step { position: relative; display: flex; flex: 0 1 136px; flex-direction: column; gap: var(--sp-2); min-inline-size: 0; padding-inline-end: var(--sp-3); }
+.step:not(:last-child)::before { position: absolute; inset-block-start: 15px; inset-inline: 32px 0; block-size: 2px; background: var(--hx-line-strong); content: ''; }
+.node { position: relative; display: grid; box-sizing: border-box; inline-size: 32px; block-size: 32px; place-items: center; border: 1px solid var(--hx-line-strong); background: var(--hx-card); color: var(--hx-ink); }
+.step[data-now='on'] .node { border: 2px solid var(--hx-ok); color: var(--hx-ok); }
+.step[data-now='asks'] .node { border: 2px solid var(--hx-acc-ink); background: var(--hx-acc); color: var(--hx-acc-ink); }
+.step[data-now='bad'] .node { border: 2px solid var(--hx-danger); color: var(--hx-danger); }
+.stepName { overflow: hidden; font: 500 13px/18px var(--font-text); text-overflow: ellipsis; white-space: nowrap; }
+/* The step it failed at opens what it wrote. */
+.stepOut.stepOut { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-2); min-inline-size: 0; color: var(--hx-ink); text-decoration: none; }
+.stepOut .stepName { max-inline-size: 100%; color: var(--hx-danger); text-decoration: underline; text-underline-offset: 3px; }
+/* A finger has no hover to read a cut name with. */
+@media (pointer: coarse) { .stepName { white-space: normal; overflow-wrap: anywhere; } }
+.stepNote { color: var(--hx-muted-text); font: 400 13px/18px var(--font-text); overflow-wrap: anywhere; }
+.rest { flex: 0 1 auto; align-self: flex-start; padding-block-start: 6px; color: var(--hx-muted-text); font: 400 13px/20px var(--font-text); }
+
+/* ── A loop: the request, and its rounds as a field that fills ── */
+.loop { flex-direction: column; gap: var(--sp-4); padding: var(--sp-5) var(--sp-6); }
+.loopTop, .loopFoot { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); min-inline-size: 0; }
+.loopName { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.loopTop > :last-child { text-align: end; }
+/* Its count and squares stand at the foot, level with the card beside it, however long the name is. */
+.loopName + * { margin-block-start: auto; }
+.rounds { display: grid; grid-template-columns: repeat(25, minmax(0, 1fr)); gap: 3px; }
+.rounds > i { aspect-ratio: 1; background: var(--hx-line); }
+.rounds > i[data-done] { background: var(--hx-muted-fill); }
+.loop[data-on] .rounds > i[data-done] { background: var(--hx-ink); }
+.loop[data-on] .rounds > i[data-next] { background: var(--hx-ok); }
+.count { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+.count > strong { font: 600 24px/28px var(--font-text); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.loopFoot { padding-block-start: var(--sp-3); border-block-start: 1px solid var(--hx-line); }
+.chat { display: flex; align-items: center; gap: var(--sp-2); min-inline-size: 0; }
+.chat > :last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ── A TODO that waits: what it asks in large letters, the answer below it ── */
+.todo { flex-direction: column; gap: var(--sp-4); padding: var(--sp-5) var(--sp-6) var(--sp-6); }
+.todoTop { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-4); }
+.asked { margin: 0; font: 500 20px/28px var(--font-text); letter-spacing: -.02em; overflow-wrap: anywhere; white-space: pre-wrap; }
+.reply { display: flex; flex-direction: column; gap: var(--sp-3); }
+.replyFoot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-4); }
+
+/* ── A run: its time on one line through all runs, then what became of it ── */
+.run { display: grid; flex: 1 1 auto; grid-template-columns: 116px 12px minmax(0, 1fr); align-items: center; gap: 0 var(--sp-4); min-inline-size: 0; }
+.run::before { position: relative; z-index: 1; grid-row: 1; grid-column: 2; inline-size: 12px; block-size: 12px; background: var(--hx-muted-fill); content: ''; }
+.run::after { grid-row: 1; grid-column: 2; align-self: stretch; justify-self: center; inline-size: 2px; margin-block: -6px; background: var(--hx-line-strong); content: ''; }
+tr:first-child .run::after { align-self: end; block-size: 50%; margin-block-start: 0; }
+tr:last-child .run::after { align-self: start; block-size: 50%; margin-block-end: 0; }
+tr:only-child .run::after { display: none; }
+.run[data-state='running']::before { background: var(--hx-ok); }
+.run[data-state='failed']::before { background: var(--hx-danger); }
+/* What needs the person stands in its own group, not on the line. */
+.run[data-state='needs']::before { box-sizing: border-box; border: 1px solid var(--hx-acc-ink); background: var(--hx-acc); }
+.run[data-state='needs']::after { display: none; }
+.runWhen { grid-row: 1; grid-column: 1; color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); text-align: end; }
+.run > .runCard { display: grid; grid-row: 1; grid-column: 3; grid-template-columns: minmax(0, 1fr) 180px auto; align-items: center; gap: var(--sp-3) var(--sp-7); padding: 18px var(--sp-6); }
+.runState { display: flex; flex-direction: column; gap: var(--sp-half); min-inline-size: 0; }
+/* A run without a menu keeps the menu's room, so the chat links stand under one another. */
+.runEnd { display: grid; grid-template-columns: auto 36px; align-items: center; justify-content: end; gap: var(--sp-3); min-inline-size: 132px; }
+
+@container content (width < 980px) {
+  .flow { grid-template-columns: minmax(0, 1fr) auto; }
+  .flow > .steps { grid-row: 2; grid-column: 1 / -1; }
+  .flowEnd:not([data-look]) { inline-size: auto; min-inline-size: 0; }
+}
+
+@container content (width < 700px) {
+  .flow, .loop, .todo { padding: var(--sp-4); }
+  .run { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .run::before, .run::after { display: none; }
+  .runWhen { grid-row: 1; text-align: start; }
+  .run > .runCard { grid-row: 2; grid-column: 1; grid-template-columns: minmax(0, 1fr) auto; padding: var(--sp-4); }
+  .runEnd { grid-row: 1; grid-column: 2; min-inline-size: 0; }
+  .runState { grid-column: 1 / -1; }
+  .flow { gap: var(--sp-4) var(--sp-3); }
+  .last { display: none; }
+  /* One that failed or runs says so, and what can be done about it, on lines of their own. */
+  .flowEnd[data-look] { grid-row: 3; grid-column: 1 / -1; justify-content: flex-start; inline-size: auto; }
+  .flowEnd[data-look] > .last { display: flex; justify-content: flex-start; }
+  /* So does one that waits for the person. */
+  .flowEnd[data-needs] { grid-row: 3; grid-column: 1 / -1; }
+  .flowEnd[data-needs] > .last { display: flex; flex-direction: row; align-items: baseline; gap: var(--sp-3); }
+  .tiles, .two { --card-track-min: 100%; }
+}

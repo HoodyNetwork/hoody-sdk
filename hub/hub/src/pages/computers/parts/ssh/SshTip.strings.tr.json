@@ -1,0 +1,7 @@
+{
+  "tip": "İpucu: SSH isteğe bağlıdır. Terminali ve ajanı doğrudan burada, Hub’da da kullanabilirsiniz.",
+  "terminal": "Terminali aç",
+  "ask": "Ajana sor",
+  "own": "Kendi SSH istemcinizden bağlanın.",
+  "one": "{{name}} tek bir anahtar kabul eder ve bir anahtar yalnızca tek bir bilgisayarda çalışır."
+}

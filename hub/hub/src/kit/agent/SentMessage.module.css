@@ -1,9 +1,11 @@
+/* stylelint-disable selector-attribute-quotes -- Pure kit selectors use unquoted identifiers. */
+
 /* SentMessage: the author row over a block of the conversation, and a sent request with its folded context. Kit tokens only. */
 
-/* Agent mark at the start, sender at the end. Time stays on the name's baseline. */
+/* Agent mark at the start, sender at the end. Time stays on the name's baseline; a sign stands in the middle of the line. */
 .author {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   align-self: stretch;
   gap: var(--sp-2);
   margin: 0;
@@ -11,7 +13,12 @@
   font: var(--t-small);
 }
 
+.author > :is(svg, [aria-hidden=true]) { align-self: center; }
+
 .authorYou { justify-content: flex-end; }
+
+/* The person's own message says by its side and its ground whose it is; the name stays for a screen reader. */
+.authorSelf { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
 .authorMark {
   flex: none;
   box-sizing: content-box;
@@ -24,7 +31,7 @@
 .authorName {
   overflow: hidden;
   min-width: 0;
-  color: var(--hx-ink);
+  color: var(--hx-title);
   font: var(--t-body-strong);
   font-weight: var(--fw-semibold);
   text-overflow: ellipsis;
@@ -51,6 +58,23 @@
   white-space: normal;
 }
 
+/* Opened: the box has the same edge on both sides, and is low enough to stand under the words in a narrow log. */
+.context [data-disclosure-panel] { padding-inline-start: 0; }
+
+.context pre {
+  max-block-size: var(--viewer-h-sm);
+
+  /* The base bar (kit/base.css), which stays in sight also where the system hides its own until one scrolls. */
+  scrollbar-color: auto;
+}
+
+/* In a bubble of the person's own words the row takes the bubble's text colour, its arrow too. */
+.page button[slot=trigger],
+.page button[slot=trigger] > svg { color: inherit; }
+
 @media (forced-colors: active) {
   .context { border-block-start-color: CanvasText; }
 }
+
+/* The door a message came through (a chat app, a link): its mark and its name. */
+.authorDoor { display: inline-flex; flex: none; align-items: center; gap: var(--sp-1); }

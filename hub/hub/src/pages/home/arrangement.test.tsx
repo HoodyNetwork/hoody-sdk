@@ -12,6 +12,8 @@ import page from './page';
 import strings from './strings.en.json';
 import './testWaits';
 
+vi.mock('./door', () => ({ withoutServer: () => false })); // the setup itself, behind the closed door (door.ts)
+
 const fx = vi.hoisted(() => ({ theme: undefined as Arr.HomeTheme | undefined }));
 vi.mock('./parts/useHomeArrangement', async (orig) => {
   const mod = await orig<typeof Arr>();

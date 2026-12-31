@@ -1,0 +1,285 @@
+/* The "@" list and the chips. Grounds, corners and measures of the kit's menus (overlays/Menu.module.css, agent/SlashMenu.module.css). */
+.menu {
+  --pop-bg: var(--hx-card);
+  --pop-line: var(--menu-line);
+  --pop-hover: var(--menu-hover);
+  --pop-row-x: 16px;
+  --menu-steps: var(--shape-pop);
+
+  position: absolute;
+  z-index: var(--z-popover);
+  inset-block-end: calc(100% + var(--sp-2));
+  inset-inline: 0;
+  display: flex;
+  flex-direction: column;
+  max-inline-size: 640px;
+  max-block-size: min(416px, 60vh);
+  filter: var(--menu-depth);
+}
+
+.menu[data-below] { inset-block: calc(100% + var(--sp-2)) auto; }
+
+:root[data-hx-theme="dark"] .menu {
+  --pop-bg: var(--night-card);
+  --pop-line: var(--night-pop-line);
+  --pop-hover: var(--night-pop-hover);
+}
+
+/* A look with signs of its own (kit/pro) has its own outline and lines of a menu. */
+:root[data-hx-skin] .menu {
+  --pop-line: var(--menu-line);
+  --pop-hover: var(--menu-hover);
+  --menu-steps: var(--shape-pop);
+}
+
+/* In the browser's top layer (MentionMenu Frame): nothing the page draws after the box covers it. Its place is set beside the box. */
+.menu[popover] {
+  position: fixed;
+  inset: auto;
+  overflow: visible;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+
+/* A border can't follow the steps: the frame's ground is the line, one pixel around the inner ground. */
+.frame,
+.inside {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-block-size: 0;
+  clip-path: var(--menu-steps);
+}
+
+.frame { padding: var(--bw); background: var(--menu-rim, var(--pop-line)); }
+.inside { background: var(--pop-bg); }
+
+.trail {
+  display: flex;
+  flex: none;
+  align-items: center;
+  /* The path begins where the rows' names do. */
+  gap: calc(var(--pop-row-x) + 24px + var(--sp-3) - 40px);
+  min-block-size: 40px;
+  padding-inline: var(--sp-2) var(--pop-row-x);
+  border-block-end: var(--bw) solid var(--pop-line);
+}
+
+.back {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 32px;
+  block-size: 32px;
+  border: 0;
+  background: none;
+  color: var(--hx-ink);
+  cursor: pointer;
+}
+
+.back:hover { background: var(--pop-hover); }
+
+/* A deep path keeps its end in sight. */
+.path {
+  display: flex;
+  flex: 1 1 0;
+  justify-content: flex-end;
+  max-inline-size: max-content;
+  min-inline-size: 0;
+  overflow: hidden;
+  color: var(--hx-ink);
+  font: var(--t-body-strong);
+  white-space: nowrap;
+}
+
+.path > * { flex: none; }
+.slash { padding-inline: var(--sp-1); color: var(--hx-muted); }
+
+.list {
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin: 0;
+  padding: var(--sp-2) 0;
+  list-style: none;
+  /* A shade on the lower edge while more rows stand below it: the end of the list, which scrolls along, covers it. */
+  background:
+    linear-gradient(var(--pop-bg), var(--pop-bg)) bottom / 100% 20px no-repeat local,
+    linear-gradient(transparent, color-mix(in srgb, var(--hx-ink) 14%, transparent)) bottom / 100% 12px no-repeat scroll;
+}
+
+.rows { margin: 0; padding: 0; list-style: none; }
+.group + .group, .line + .group { margin-block-start: var(--sp-1); }
+
+.header {
+  display: block;
+  padding: var(--sp-2) var(--pop-row-x) var(--sp-1);
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+.line {
+  position: relative;
+  display: flex;
+  align-items: center;
+  color: var(--hx-ink);
+}
+
+.line[data-focused] { background: var(--pop-hover); }
+
+/* The yellow mark of the row one is on, as in every menu (overlays/Menu.module.css). */
+.line[data-focused]::before { position: absolute; inset-block: var(--sp-2); inset-inline-start: 0; inline-size: 3px; background: var(--hx-acc); content: ""; }
+
+.row {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--sp-3);
+  min-inline-size: 0;
+  min-block-size: 40px;
+  padding: var(--sp-1) var(--pop-row-x);
+  outline: none;
+  cursor: pointer;
+}
+
+.rowOff { color: var(--hx-muted); cursor: default; }
+.rowOff .sign { filter: grayscale(1); opacity: 0.6; }
+
+.sign {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 24px;
+}
+
+.words {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: baseline;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+}
+
+.name {
+  flex: 0 1 auto;
+  overflow: hidden;
+  font: var(--t-body-strong);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.where {
+  flex: 1 100 0;
+  overflow: hidden;
+  color: var(--hx-muted);
+  font: var(--t-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A long file name gives way first: which computer it is on stays readable. */
+.on {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  max-inline-size: min(40%, 200px);
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+.on > bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.why { flex: 0 1 auto; color: var(--hx-muted); font: var(--t-small); text-align: end; }
+.into { flex: none; color: var(--hx-muted); }
+
+.way {
+  flex: none;
+  min-block-size: 32px;
+  margin-inline-end: var(--sp-2);
+  padding-inline: var(--sp-2);
+  border: 0;
+  background: none;
+  color: var(--hx-link);
+  font: var(--t-body-strong);
+  cursor: pointer;
+}
+
+.way:hover { text-decoration: underline; }
+.way:disabled { color: var(--hx-muted); cursor: default; text-decoration: none; }
+
+.note { margin: 0; padding: var(--sp-3) var(--pop-row-x); color: var(--hx-muted); font: var(--t-small); }
+.list + .note { border-block-start: var(--bw) solid var(--pop-line); }
+
+.srOnly {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Forced colors drop the ground of the marked row. */
+@media (forced-colors: active) {
+  .line[data-focused] { outline: var(--bw-2) solid Highlight; outline-offset: calc(-1 * var(--bw-2)); }
+}
+
+@media (pointer: coarse) {
+  .row { min-block-size: 48px; }
+  .back, .way { min-block-size: 44px; min-inline-size: 44px; }
+  .trail { gap: calc(var(--pop-row-x) + 24px + var(--sp-3) - 44px); padding-inline-start: 0; }
+}
+
+/* On a phone the reason stands under the name, which keeps the whole width. */
+@media (max-width: 519px) {
+  .menu { --pop-row-x: 12px; }
+  .words { flex-direction: column; gap: 0; }
+  .where { flex: none; max-inline-size: 100%; }
+  .name { max-inline-size: 100%; }
+  .row:has(> .why) { display: grid; grid-template-columns: 24px minmax(0, 1fr); row-gap: 0; }
+  .row:has(> .why) > .sign { grid-row: 1 / span 2; }
+  .row > .why { grid-column: 2; text-align: start; }
+}
+
+/* ── The chips: in the box over the words, and in a sent message in the words themselves ── */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-inline-size: 100%;
+  min-block-size: 28px;
+  padding-inline: var(--sp-2);
+  border: var(--bw) solid var(--hx-line);
+  border-radius: var(--r-chip);
+  background: var(--hx-card);
+  color: var(--hx-ink);
+  font: var(--t-body);
+}
+
+.chip[data-end] { padding-inline-end: 0; }
+.chipName { overflow: hidden; font: var(--t-body-strong); text-overflow: ellipsis; white-space: nowrap; }
+.chipOn { flex: 0 1 auto; overflow: hidden; color: var(--hx-muted); font: var(--t-small); text-overflow: ellipsis; white-space: nowrap; }
+
+/* In a sentence it is as tall as the line it stands in. */
+.inline {
+  min-block-size: 0;
+  padding-block: 0;
+  padding-inline: 6px;
+  vertical-align: baseline;
+}
+
+a.chip { text-decoration: none; }
+a.chip:hover { border-color: var(--hx-ink); }

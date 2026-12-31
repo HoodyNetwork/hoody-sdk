@@ -3,6 +3,7 @@
 // is a DataTable. A row that opens something opens on click or Enter, through its title (a link or a button).
 import { Link as AriaLink, Button as AriaButton } from 'react-aria-components';
 import { cx } from '../../controls/Button';
+import display from '../../data/Display.module.css';
 import { Facts, StatusPill, Tag } from '../../data/Display';
 import { OwnDirection } from '../../data/OwnDirection';
 import { Icon } from '../../icons';
@@ -47,7 +48,7 @@ function Row({ id, title, name, onOpen, href, leading, mark, mono, meta, status,
     </span>
   );
   const pill = status && (
-    <StatusPill tone={status.tone}>
+    <StatusPill tone={status.tone} className={statusBelow ? undefined : cx(s.itemStatus, s.itemPart)}>
       {status.tip ? (
         <InfoTip text={status.tip} subject={status.label}>
           {status.label}
@@ -61,19 +62,17 @@ function Row({ id, title, name, onOpen, href, leading, mark, mono, meta, status,
   const menu = actions?.menu ?? [];
   return (
     <li ref={markElement} className={cx(s.item, nest.length > 0 && s.itemParent)} data-hub-item={id}>
-      {leading && <Icon name={leading} className={s.itemLead} />}
-      {mark !== undefined && (
-        <span className={s.itemMark} data-hub-item-mark="">
-          {mark}
-        </span>
-      )}
+      <span className={cx(s.itemLead, display.rowSign)}>
+        {leading && <Icon name={leading} />}
+        {mark !== undefined && <span className={s.itemMark} data-hub-item-mark="">{mark}</span>}
+      </span>
       <div className={s.itemMain}>
         <div className={cx(s.itemTitleLine, statusBelow && s.itemTitleAlone)}>
           {titleText}
-          {tag && <Tag tip={tag.tip}>{tag.label}</Tag>}
+          {tag && <Tag tip={tag.tip} className={s.itemPart}>{tag.label}</Tag>}
           {!statusBelow && pill}
         </div>
-        {statusBelow && pill && <div className={s.itemStatusLine}>{pill}</div>}
+        {statusBelow && pill && <div className={cx(s.itemStatusLine, s.itemPart)}>{pill}</div>}
         {meta && (
           <p className={s.itemMeta}>
             {meta.map((m, i) => (
@@ -81,7 +80,7 @@ function Row({ id, title, name, onOpen, href, leading, mark, mono, meta, status,
             ))}
           </p>
         )}
-        {details && details.length > 0 && <Facts items={details} columns={1} />}
+        {details && details.length > 0 && <Facts items={details} columns={1} className={s.itemPart} />}
       </div>
       {(inline.length > 0 || menu.length > 0) && (
         <div className={s.itemActions}>

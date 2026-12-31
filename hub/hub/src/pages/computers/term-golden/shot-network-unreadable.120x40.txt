@@ -10,7 +10,7 @@
  Vault                 │  ───────────────────────────────────━━━━━━━━━─────────────────────────────────────────────────
                        │  ✓ Internet access      Allowed                                                              █
 On atlas ▾             │    Traffic leaves from  Can't tell                                                           █
- Programs              │    Firewall             4 of 500 █░░░░░░░░░                                                  █
+ Programs & apps       │    Firewall             4 of 500 █░░░░░░░░░                                                  █
  Schedules             │                                                                                              █
  Scripts               │                                                                                              █
  Logs                  │  ── Internet access ⓘ ───────────────────────────────────────────── [Block internet access] ─█

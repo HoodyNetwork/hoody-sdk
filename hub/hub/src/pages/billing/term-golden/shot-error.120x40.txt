@@ -1,31 +1,31 @@
  ▐━┓ HOODY HUB                                      ◆ Personal ▾  Computers not loaded ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Plans & Billing                                                                    Add funds
+ Home                  │  Billing                                                                      [⋯]   Add funds
  Computers             │  Manage your servers, check your balance and track AI usage.
  Files                 │
- Bots                  │   Plans   Bare metal   Wallet & usage   Documents
- Email                 │  ─────────────────────━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────
- Domains               │
- Board                 │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
- Demo                  │  │                                                                                          │█
- Vault                 │  │    Available balance                                                                     │█
-                       │  │                                                                                          │█
-On this computer       │  │   ✗ Couldn't read your balances.                                                         │█
- Programs              │  │     No answer from the server. Check your connection, then try again.                    │█
- Schedules             │  │     [Try again]                                                                          │█
- Scripts               │  │     ▸ Details                                                                            │█
- Logs                  │  │   Review AI usage Your reservations                                                      │█
- Tunnels               │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
- Notes                 │                                                                                              █
+ Bots                  │   Wallet & usage   Plans   Bare metal   Documents
+ Email                 │  ━━━━━━━━━━━━━━━━─────────────────────────────────────────────────────────────────────────────
+ Addresses             │
+ Apps                  │                                                                                              █
+ Board                 │    ▪ Available balance                                                                       █
+ Browsers              │                                                                                              █
+ Demo                  │    ✗ Couldn't read your balances.                                                            █
+ Vault                 │      No answer from the server. Check your connection, then try again.                       █
+                       │      [Try again]                                                                             █
+On this computer       │      ▸ Details                                                                               █
+ Programs              │                                                                                              █
+ Schedules             │    Review AI usage Your reservations                                                         █
+ Scripts               │                                                                                              █
+ Logs                  │                                                                                              █
+ Tunnels               │                                                                                              █
+ Notes                 │  Your servers                                                                                █
  AI    Waiting for you │                                                                                              █
- VMs                   │  Your servers                                                                                █
-                       │                                                                                              █
-                       │  / Search                   Filters ▾                                             [↻ Refresh]█
+ VMs                   │  / Search                   Filters ▾                                             [↻ Refresh]█
                        │                                                                                              █
                        │                                                                                              █
                        │  ✗ Your servers                                                                              █
                        │    Couldn’t refresh paid plans.                                                              █
 Account                │    [Try again]                                                                               █
-▌Plans & Billing       │    ▸ Details                                                                                 █
+▌Billing               │    ▸ Details                                                                                 █
  Referrals             │                                                                                              █
  Keys and tokens       │                                                                                              █
  API                   │                                                                                              █

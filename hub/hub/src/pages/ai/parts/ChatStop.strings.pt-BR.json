@@ -1,0 +1,21 @@
+{
+  "failed.title": "Esta execução falhou",
+  "failed.text": "Ela parou antes de terminar.",
+  "failed.step": "A última etapa ({{step}}) falhou: {{why}}",
+  "failed.command": "A última etapa, um comando, falhou: {{why}}",
+  "failed.show": "Mostrar comando",
+  "busy.title": "O modelo não respondeu",
+  "limit.title": "O limite do seu plano se esgotou",
+  "limit.until": "Ele fica livre de novo às {{at}}. Outro modelo pode continuar agora.",
+  "limit.noTime": "Outro modelo pode continuar agora.",
+  "hoody.out": "A cota do Hoody AI em {{server}} está esgotada.",
+  "hoody.until": "A cota do Hoody AI em {{server}} está esgotada até {{at}}.",
+  "hoody.more": "Mais IA",
+  "hoody.close": "Fechar esta nota",
+  "free.title": "O limite do seu plano está livre de novo",
+  "free.text": "Sua última mensagem não foi respondida.",
+  "again": "Tentar de novo",
+  "fill": "Escrever de novo",
+  "model": "Alterar modelo",
+  "writing": "Envie ou limpe o que você está escrevendo primeiro."
+}

@@ -1,0 +1,10 @@
+{
+  "place.unnamed": "一台电脑",
+  "place.permissions": "打开 {{computer}} 的权限",
+  "place.ports": "打开 {{computer}} 的端口",
+  "place.network": "打开 {{computer}} 的网络",
+  "place.connect": "打开连接 {{computer}} 的方式",
+  "place.programs": "打开 {{computer}} 的程序",
+  "place.whole": "显示完整地址",
+  "place.less": "隐藏地址"
+}

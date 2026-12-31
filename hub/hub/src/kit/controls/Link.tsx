@@ -24,7 +24,7 @@ import { ButtonSpinner, ReasonTip, TOOLTIP_DELAY_MS, anchorProps, cx, softDisabl
 import btn from './Button.module.css';
 import strings from './Link.strings.en.json';
 import s from './Link.module.css';
-import { BIDI, BULLETS, autolinkPieces, decoded, devNote, hasId, holdsId, hostLabel, leaksAddress, maskedLabel, safeShown, secretHref, secretShape, seen, webAddress } from './Link.pure';
+import { BIDI, BULLETS, autolinkPieces, cutLabel, decoded, devNote, hasId, holdsId, hostLabel, leaksAddress, maskedLabel, safeShown, secretHref, secretShape, seen, webAddress } from './Link.pure';
 
 // The pure rules live in Link.pure.ts (shared with the terminal); their names stay importable from here.
 export { holdsId, resetExtLinkNotes, safeShown, secretShape, webAddress } from './Link.pure';
@@ -47,6 +47,8 @@ export interface LinkProps extends Omit<AriaLinkProps, 'className' | 'style' | '
   underlined?: boolean;
   /** An icon after the label; drawn only when given (an external link gets none by default). */
   iconEnd?: IconName;
+  /** No Tab stop: only in a part for the pointer alone (a hover card), whose links the keyboard has elsewhere. */
+  excludeFromTabOrder?: boolean;
   /** Extra class for the component root. */
   className?: string;
   /** Content supplied by the caller. */
@@ -246,6 +248,12 @@ export interface TextButtonProps extends Omit<AriaButtonProps, 'className' | 'st
    * tracking, so nothing resets here; the prop is what the std `literal` rule reads.
    */
   literal?: boolean;
+  /**
+   * The words are a name that may be cut or wrap (a realm, an address): under a finger too the button may get narrower than its
+   * words, down to the touch minimum (`data-shrink`). Without it a text button keeps the width of its words there. A `row`
+   * always gives way, and so does every text button of the terminal.
+   */
+  shrink?: boolean;
   /** Extra class for the component root. */
   className?: string;
   /** Content supplied by the caller. */
@@ -257,14 +265,14 @@ export interface TextButtonProps extends Omit<AriaButtonProps, 'className' | 'st
  * keyboard focus the underline takes the text colour. Actions are not blue; danger keeps its red. Use `Button`
  * instead for an action that stands on its own outside text.
  */
-export function TextButton({ icon, tone = 'default', look = 'text', literal, busy, disabledReason, ref, isDisabled, className, children, ...rest }: TextButtonProps) {
+export function TextButton({ icon, tone = 'default', look = 'text', literal, shrink, busy, disabledReason, ref, isDisabled, className, children, ...rest }: TextButtonProps) {
   const soft = softDisabled(disabledReason, isDisabled, busy);
   const { ref: elRef, el: elNode, open: reasonOpen, setOpen: setReasonOpen } = useReasonTip(soft, busy, isDisabled, useKeyshortcuts<HTMLButtonElement>(undefined, ref), { aria: rest['aria-disabled'] });
   const reasonId = useId();
   const el = (
     // data-text-button: a container that lets its children shrink (a stacked PageHeader) keeps a TextButton's touch
     // minimum by this mark, whatever its accessible name (an IconButton carries an aria-label too).
-    <AriaButton {...rest} isDisabled={isDisabled && !busy} isPending={busy} {...(soft ? { ...softDisabledProps(rest), 'aria-describedby': reasonId } : {})} ref={elRef} className={cx(s.link, s.textButton, tone === 'danger' ? s.danger : look !== 'row' && s.ink, look === 'name' && s.name, look === 'row' && s.row, look === 'sentence' && s.sentence, className)} data-text-button="" data-literal={literal ? '' : undefined}>
+    <AriaButton {...rest} isDisabled={isDisabled && !busy} isPending={busy} {...(soft ? { ...softDisabledProps(rest), 'aria-describedby': reasonId } : {})} ref={elRef} className={cx(s.link, s.textButton, tone === 'danger' ? s.danger : look !== 'row' && s.ink, look === 'name' && s.name, look === 'row' && s.row, look === 'sentence' && s.sentence, className)} data-text-button="" data-literal={literal ? '' : undefined} data-shrink={shrink ? '' : undefined}>
       {busy ? <ButtonSpinner /> : icon && <Icon name={icon} size="sm" className={s.icon} />}
       {children}
     </AriaButton>
@@ -313,6 +321,9 @@ export interface ExtLinkProps {
   /** A secret address whose host is not the secret part shows its host before the bullets (`https://shop.example/••••`),
    *  on screen and in its name, where the reader must see where a link goes (mail text, a copied link). */
   showHost?: boolean;
+  /** A secret address in words written to the person themselves (a reply): it shows scheme, host and path with each id cut to
+   *  its ends (`https://6a1b…09fe-…-http-3000.sg1.example/`), so they can read which program it is (Link.pure.ts cutLabel). */
+  cutIds?: boolean;
   /** Extra class for the component root. */
   className?: string;
 }
@@ -323,7 +334,7 @@ export interface ExtLinkProps {
  * secret by shape) shows its ids masked and opens through a keyboard-reachable button; Copy, Open and the QR code of
  * the caller take the whole address. Not a web address: plain text. Empty: a dash.
  */
-export function ExtLink({ url, children, secret, revealed = false, look = 'inline', truncate, name, icon = true, inText, showHost = false, className }: ExtLinkProps) {
+export function ExtLink({ url, children, secret, revealed = false, look = 'inline', truncate, name, icon = true, inText, showHost = false, cutIds = false, className }: ExtLinkProps) {
   const t = useStrings(strings);
   if (!url) return <span className={cx(s.extFaint, className)}>—</span>;
   const web = webAddress(url);
@@ -351,7 +362,7 @@ export function ExtLink({ url, children, secret, revealed = false, look = 'inlin
     devNote('name', 'the name of a secret address repeats part of the address; it is left out');
     extra = undefined;
   }
-  const shown = words ?? (hidden ? (revealed ? web.replace(BIDI, '') : showHost ? hostLabel(web) : maskedLabel(web)) : safeShown(web));
+  const shown = words ?? (hidden ? (revealed ? web.replace(BIDI, '') : cutIds ? cutLabel(web) : showHost ? hostLabel(web) : maskedLabel(web)) : safeShown(web));
   // The spoken name joins two shown strings: the join is judged again, so an id split between them never reads out. A
   // revealed address is read as it is shown (its words are the address the person asked to see).
   const said = extra ? `${shown}: ${extra}` : shown;
@@ -394,7 +405,7 @@ export function ExtLink({ url, children, secret, revealed = false, look = 'inlin
   return (
     <TooltipTrigger delay={TOOLTIP_DELAY_MS} closeDelay={0}>
       {node}
-      <AriaTooltip offset={6} className={btn.tooltip}>
+      <AriaTooltip offset={8} className={btn.tooltip}>
         {shown}
       </AriaTooltip>
     </TooltipTrigger>

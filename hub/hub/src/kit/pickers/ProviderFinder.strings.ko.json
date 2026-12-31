@@ -1,0 +1,23 @@
+{
+  "search": "제공업체 {{n}}개 검색",
+  "all": "모든 제공업체 {{n}}개",
+  "sort": "정렬 기준",
+  "byName": "이름",
+  "byModels": "모델 많은 순",
+  "found_other": "제공업체 {{count}}개 찾음",
+  "none": "이 이름의 제공업체나 모델이 없어요",
+  "noneNamed": "이 이름의 제공자가 없어요",
+  "noneSays": "OpenAI 호환 주소라면 무엇이든 내 엔드포인트로 쓸 수 있어요.",
+  "known": "잘 알려진 제공업체",
+  "connected": "연결됨",
+  "rest": "연결되지 않음",
+  "named": "제공업체",
+  "withModel": "이 이름의 모델이 있는 제공업체",
+  "hasMore": "{{model}} 외 {{n}}개",
+  "reading": "모델을 살펴보는 중…",
+  "readFailed": "모델은 검색하지 못하고 이름만 검색했어요.",
+  "more": "{{n}}개 더 보기",
+  "unread": "제공업체를 읽지 못했어요.",
+  "retry": "다시 시도",
+  "connect": "{{name}} 연결"
+}

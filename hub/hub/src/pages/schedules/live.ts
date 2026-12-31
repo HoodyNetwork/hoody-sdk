@@ -1,6 +1,5 @@
-// The live read of the schedules page: one load over the four sources (cron, exec, curl, agent loops),
-// in this order. The daemon overview comes first; exec is read whatever it says; curl and
-// the agent are read only when the overview says they run. A source that fails answers its own state, never
+// The timer and script reads start with the daemon overview. Only the overview can authorize
+// asking curl and the agent for their lists. A source that fails answers its own state, never
 // blocks the others. `call` and `version` are injected so the load is testable without a core session.
 import { agent, type Rec, recordOrEmpty } from '@core';
 import { agentLogin } from '@kit';
@@ -24,7 +23,7 @@ const priv = (e: unknown): boolean => recordOrEmpty(e).kind === 'forbidden' || s
 // 401 for an account session that ended, with or without kind 'stale'). None of them is the computer's answer.
 const stale = (e: unknown): boolean => {
   const r = recordOrEmpty(e);
-  return r.stale === true || r.notSent === true || r.kind === 'aborted' || r.superseded === true;
+  return r.stale === true || r.kind === 'stale' || r.notSent === true || r.kind === 'aborted' || r.superseded === true;
 };
 /** A stale, aborted or superseded call ends the whole load: its answer must not show. */
 function soft<T>(fallback: T) {
@@ -49,15 +48,15 @@ function progState(programs: Prog[] | null, name: string): ProgState {
 }
 
 /** `info`: the cron kit's info read, sent at most once per load (loadSchedules shares it for the computer's UTC offset). */
-async function cronSource(call: Call, info: () => Promise<unknown>, once: (items: RawCronEntry[]) => Promise<void>): Promise<Source<RawCronEntry> & { hand: RawHandLine[]; caps: Caps }> {
+async function cronSource(call: Call, health: Promise<unknown>, info: Promise<unknown>, once: (items: RawCronEntry[]) => Promise<void>): Promise<Source<RawCronEntry> & { hand: RawHandLine[]; caps: Caps }> {
   const out = { ...empty<RawCronEntry>('ok'), hand: [] as RawHandLine[], caps: {} as Caps };
   try {
-    await call('health');
+    await health;
   } catch (e) {
     if (stale(e)) throw e;
     return { ...out, state: priv(e) ? 'private' : status(e) === 404 ? 'old' : 'down' };
   }
-  const infoRec = recordOrEmpty(await info().catch(soft(null)));
+  const infoRec = recordOrEmpty(await info);
   const feat = flags(infoRec.features, 'entries_all next_runs history_persisted run_now entry_revision describe raw_parse');
   const caps: Caps = { runs: false, run_now: feat.run_now };
   const runsP = call('runs', { query: { limit: PAGE } }).then(
@@ -262,7 +261,7 @@ async function curlSource(call: Call, st: ProgState): Promise<Source<RawCurl>> {
   }
 }
 
-async function loopSource(call: Call, version: () => Promise<{ supported: readonly string[] }>, st: ProgState): Promise<Source<RawLoop> & { caps: Caps }> {
+async function loopSource(call: Call, version: () => Promise<{ supported: readonly string[] }>, st: ProgState, now: () => number): Promise<RawSchedules['loop']> {
   const caps: Caps = {};
   if (st === 'stopped' || st === 'absent') return { ...empty('stopped', true), caps };
   if (st !== 'running') return { ...empty('not_checked'), caps };
@@ -273,8 +272,9 @@ async function loopSource(call: Call, version: () => Promise<{ supported: readon
     // row without either is left out and the list is not complete, nor is one with no total (the agent always sends
     // meta.total), whose total disagrees with its rows or that is one page of more, so an absent key proves nothing.
     const l = agent.loopListOf(await call('loops'));
+    const at = now();
     if (!l) return { ...empty('failed'), caps };
-    return { state: 'ok', complete: l.whole, items: l.rows as unknown as RawLoop[], caps };
+    return { state: 'ok', complete: l.whole, items: l.rows as unknown as RawLoop[], caps, at };
   } catch (e) {
     if (stale(e)) throw e;
     const login = agentLogin(e);
@@ -285,32 +285,27 @@ async function loopSource(call: Call, version: () => Promise<{ supported: readon
 /** Reads every source of the selected computer. `utcOffset` comes from the cron kit's info when it names one. `once.known`: what the one-time
  *  timers' files said, kept from read to read; `once.late`: the list again, each time such a file answered after the list was given. */
 export async function loadSchedules(call: Call, version: () => Promise<{ supported: readonly string[] }>, now: () => number = Date.now, once: { known?: OnceKnown; late?: (raw: RawSchedules) => void } = {}): Promise<RawSchedules> {
-  let programs: Prog[] | null = null;
-  let running = 0;
-  try {
-    const o = recordOrEmpty(await call('overview'));
-    // An overview without its program list leaves every program's state unknown (never "absent": that would read a
-    // web-request list as complete and empty).
-    programs = Array.isArray(o.programs) ? (o.programs as Prog[]) : null;
-    running = (programs ?? []).filter((p) => p.status === 'running').length;
-  } catch (e) {
-    if (stale(e)) throw e;
-  }
-  // One info read per load: the cron source's (after its health read) also gives the offset; asked here only when the cron
-  // source never got that far.
-  let infoRead: Promise<unknown> | null = null;
-  const info = (): Promise<unknown> => (infoRead ??= call('info'));
+  const overview = call('overview').then((answer) => {
+    const programs = recordOrEmpty(answer).programs;
+    return Array.isArray(programs) ? programs as Prog[] : null;
+  }, soft(null));
+  const health = call('health');
+  // The offset belongs to the computer even when health rules out the timer list.
+  const info = call('info').catch(soft(null));
   // The time once per load: a timer that falls due while it runs is still to come in all of it, never due with its file not asked for.
   const at = now();
   let given: RawSchedules | null = null;
   const got = (): void => { if (given) once.late?.({ ...given, cron: { ...given.cron, items: given.cron.items.map((e) => ({ ...e })) } }); };
-  const [cron, exec, curl, loop] = await Promise.all([
-    cronSource(call, info, (items) => atMost(onceStates(call, items, at, once.known ?? new Map(), got), ONCE_WAIT_MS)),
+  const [cron, exec, curl, loop, programs, details] = await Promise.all([
+    cronSource(call, health, info, (items) => atMost(onceStates(call, items, at, once.known ?? new Map(), got), ONCE_WAIT_MS)),
     execSource(call),
-    curlSource(call, progState(programs, 'hoody-curl')),
-    loopSource(call, version, progState(programs, 'hoody-agent')),
+    overview.then((programs) => curlSource(call, progState(programs, 'hoody-curl'))),
+    overview.then((programs) => loopSource(call, version, progState(programs, 'hoody-agent'), now)),
+    overview,
+    info,
   ]);
-  const off = await info().then((i) => recordOrEmpty(i).utc_offset_seconds, soft(null));
+  const running = (programs ?? []).filter((p) => p.status === 'running').length;
+  const off = recordOrEmpty(details).utc_offset_seconds;
   given = { now: at, utcOffset: typeof off === 'number' ? off : null, cron, exec, curl, loop, programsRunning: running };
   return given;
 }

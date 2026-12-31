@@ -1,0 +1,88 @@
+/* The choice, one column: light or dark, the colors with their sliders folded, the styles as one line of small pieces, the other looks and
+   the way back. */
+.choice {
+  display: grid;
+  gap: var(--sp-4);
+}
+
+.part {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.title {
+  margin: 0;
+  color: var(--hx-ink);
+  font: var(--t-small);
+  font-weight: var(--fw-semibold);
+}
+
+.looks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: var(--sp-1);
+  margin-inline: calc(-1 * var(--sp-1));
+}
+
+.look {
+  display: grid;
+  gap: var(--sp-1);
+  justify-items: center;
+  min-inline-size: 0;
+  padding: var(--sp-1);
+  border: 0;
+  border-radius: var(--r-1);
+  background: none;
+  color: var(--hx-muted-text);
+  font: var(--t-small);
+  cursor: pointer;
+}
+
+.name {
+  max-inline-size: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.piece {
+  display: block;
+  inline-size: 100%;
+  border-radius: var(--r-swatch);
+}
+
+.look[data-hovered] {
+  background: var(--hx-hover);
+  color: var(--hx-ink);
+}
+
+.look[data-selected] {
+  color: var(--hx-ink);
+}
+
+.look[data-selected] .piece {
+  outline: var(--bw-2) solid var(--hx-selected-bar);
+  outline-offset: var(--bw);
+}
+
+.look[data-focus-visible] {
+  box-shadow: var(--focus-ring);
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.face {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.sign {
+  flex: none;
+}

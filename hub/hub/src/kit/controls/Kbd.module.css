@@ -8,7 +8,7 @@
   height: var(--kbd-h);
   padding: var(--label-pad) var(--sp-1);
   border: var(--bw) solid color-mix(in srgb, currentcolor 22%, transparent);
-  border-radius: var(--r-1);
+  border-radius: var(--r-chip);
   background: color-mix(in srgb, currentcolor 7%, transparent);
   color: inherit;
   font: var(--fw-regular) 11px/1 var(--font-mono);

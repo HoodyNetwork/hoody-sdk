@@ -20,7 +20,7 @@ const TALL = 40;
 
 /** The page drawn, once its plans are read. */
 async function open(o: { fx?: string; path?: string; cols?: number; rows?: number }): Promise<string> {
-  s = await renderPage({ page: 'billing', fx: o.fx ?? null, path: o.path ?? '/billing', cols: o.cols ?? 80, rows: o.rows ?? 24 });
+  s = await renderPage({ page: 'plans', fx: o.fx ?? null, path: o.path ?? '/plans', cols: o.cols ?? 80, rows: o.rows ?? 24 });
   for (let i = 0; i < 10 && !s.frame.includes(everything('Plus')) && !s.frame.includes(everything('Pro')); i++) await s.settle();
   expect(s.failures).toEqual([]);
   return s.frame;
@@ -44,10 +44,10 @@ async function tabTo(name: string): Promise<void> {
 for (const [what, fx, path, plus, pro, charged] of [
   ['a new customer', 'empty', undefined, '$10', '$25', []],
   ['a customer with the free server', 'plans-free-only', undefined, '$10.00', '$25.00', []],
-  ['yearly prices above the free server', 'plans-free-only', '/billing?term=12', '$8.33', '$20.83', ['$100.00', '$250.00']],
+  ['yearly prices above the free server', 'plans-free-only', '/plans?term=12', '$8.33', '$20.83', ['$100.00', '$250.00']],
   ['one plan owned', 'plans-one-server', undefined, '$10.00', '$25.00', []],
-  ['one plan owned, yearly', 'plans-one-server', '/billing?term=12', '$8.33', '$20.83', ['$100.00', '$250.00']],
-  ['yearly prices', 'plans-terms', '/billing?term=12', '$8.33', '$20.83', ['$100.00', '$250.00']],
+  ['one plan owned, yearly', 'plans-one-server', '/plans?term=12', '$8.33', '$20.83', ['$100.00', '$250.00']],
+  ['yearly prices', 'plans-terms', '/plans?term=12', '$8.33', '$20.83', ['$100.00', '$250.00']],
   ['no location has room', 'regions-all-full', undefined, '$10', '$25', []],
 ] as const) {
   test(`80x24, ${what}: both plans, both prices${charged.length ? ', what each is charged' : ''} and both buttons on the first screen`, async () => {
@@ -71,7 +71,7 @@ test('80x24, a new customer: how plans are paid is said once on the first screen
 
 // An amount is about its own plan: it never moves to the shared line under both.
 test('yearly: each plan says its own yearly amount and its own saving', async () => {
-  const frame = await open({ fx: 'plans-terms', path: '/billing?term=12', rows: TALL });
+  const frame = await open({ fx: 'plans-terms', path: '/plans?term=12', rows: TALL });
   for (const total of ['$100.00', '$250.00']) expect(count(frame, T['term.billedYearly']!.replace('{{total}}', total)), frame).toBe(1);
   expect(frame).toContain('Save $20.00');
   expect(frame).toContain('Save $50.00');
@@ -79,7 +79,7 @@ test('yearly: each plan says its own yearly amount and its own saving', async ()
 }, 120_000);
 
 test('quarterly: a plan sold by the quarter says its amount and saving, one that is not says it is paid monthly', async () => {
-  const frame = await open({ fx: 'plans-terms', path: '/billing?term=3', rows: TALL });
+  const frame = await open({ fx: 'plans-terms', path: '/plans?term=3', rows: TALL });
   expect(planLine(frame, 'Pro', '$23.75'), frame).toBeDefined();
   expect(count(frame, T['term.billedQuarterly']!.replace('{{total}}', '$71.25')), frame).toBe(1);
   expect(frame).toContain('Save $3.75');
@@ -101,16 +101,18 @@ for (const rows of [24, TALL]) test(`80x${rows}, a billing term picked with the 
   expect(said().filter((x) => x === T['term.announcedYearly'])).toHaveLength(1);
   // It takes no row: nobody sees it.
   expect(frame).not.toContain(T['term.announcedYearly']!);
-  // On a short screen the places line moves up a row with the yearly amounts: onto the blank one, never onto the terms.
+  // The places stand under the terms, never on their line; between them only the way to the renewals.
   const lines = frame.split('\n');
   const terms = lines.findIndex((l) => l.includes(`(•) ${T['term.yearly']}`));
   const places = lines.findIndex((l) => l.includes(T['fit.atCheckout']!));
   expect(terms, frame).toBeGreaterThan(-1);
-  expect(places - terms, frame).toBe(rows === 24 ? 1 : 2);
+  expect(places, frame).toBeGreaterThan(terms);
+  expect(lines.slice(terms + 1, places).map((l) => l.replace(/[█▀▄]/g, ' ').trim()).filter(Boolean), frame).toEqual([T['overview.manage']!]);
 }, 120_000);
 
 test('the fold holds the rest: nothing of it shows closed, all of it after Enter', async () => {
-  const frame = await open({ fx: 'empty', rows: TALL });
+  // Ten rows more: this account's free server card stands over the plans.
+  const frame = await open({ fx: 'empty', rows: TALL + 10 });
   const rest = [
     T['plans.emailOwnDomain']!,
     T['ai.included']!,
@@ -158,8 +160,10 @@ test('Tab goes button, fold, next plan, then Bare metal', async () => {
   await open({ fx: 'empty' });
   await tabTo(choose('Plus'));
   const order: string[] = [];
-  for (let i = 0; i < 5; i++) { await s!.keys.press('tab'); order.push(focused()); }
-  expect(order).toEqual([everything('Plus'), choose('Pro'), everything('Pro'), T['plans.browseMachines']!, `${T['bare.title']} ${T['bare.instant']}`]);
+  for (let i = 0; i < 12; i++) { await s!.keys.press('tab'); order.push(focused()); }
+  expect(order.slice(0, 3)).toEqual([everything('Plus'), choose('Pro'), everything('Pro')]);
+  // The Free plan's own links stand between the last plan and Bare metal.
+  expect(order.indexOf(T['plans.browseMachines']!), order.join(' | ')).toBeGreaterThan(2);
 }, 120_000);
 
 test('a warning is never folded: with no room anywhere each plan says so while closed', async () => {
@@ -169,7 +173,7 @@ test('a warning is never folded: with no room anywhere each plan says so while c
 }, 120_000);
 
 test('a missing action is never folded: the plan a server is on says "Current plan" where its button would be', async () => {
-  const frame = await open({ fx: 'plans-one-server', path: `/billing?sub=${SUB}`, rows: TALL });
+  const frame = await open({ fx: 'plans-one-server', path: `/plans?sub=${SUB}`, rows: TALL });
   expect(frame.split('\n').some((l) => /\bPlus .*\$10\.00 \/ month/.test(l) && l.includes(T['plans.currentPlan']!)), frame).toBe(true);
   // The other plan's own line holds its price and the upgrade.
   const upgrade = T['up.toPlanShort']!.replace('{{plan}}', 'Pro');
@@ -187,11 +191,11 @@ test('80x24, a suspended account: the page says so, both plans keep their prices
 }, 120_000);
 
 test('a button that is off says the way on without the focus: the server cannot be upgraded', async () => {
-  const frame = await open({ fx: 'plans-sub-held', path: `/billing?sub=${SUB}`, rows: TALL });
+  const frame = await open({ fx: 'plans-sub-held', path: `/plans?sub=${SUB}`, rows: TALL });
   expect(count(frame, T['plans.pickAbove']!), frame).toBe(2);
 }, 120_000);
 
-for (const [what, path] of [['monthly', undefined], ['quarterly', '/billing?term=3'], ['yearly', '/billing?term=12']] as const) {
+for (const [what, path] of [['monthly', undefined], ['quarterly', '/plans?term=3'], ['yearly', '/plans?term=12']] as const) {
   test(`120x40, ${what}: a thin line under the last plan parts it from Bare metal`, async () => {
     const frame = await open({ fx: 'plans-terms', path, cols: 120, rows: 40 });
     const lines = frame.split('\n').map((l) => l.replace(/[█▀▄]/g, ' ').split('│').pop()!.trim());
@@ -201,7 +205,11 @@ for (const [what, path] of [['monthly', undefined], ['quarterly', '/billing?term
     expect(bare, frame).toBeGreaterThan(fold);
     // How the plans are paid stands on their side of the line: under it, it would read as how Bare metal is paid.
     const between = lines.slice(fold + 1, bare).filter(Boolean).map((l) => (/^─+$/.test(l) ? 'line' : l));
-    expect(between, frame).toEqual(what === 'monthly' ? [T['term.billed_one']!, 'line'] : ['line']);
+    // Free stands under the line too, with its email and its details.
+    const line = between.indexOf('line');
+    expect(between.slice(0, line + 1), frame).toEqual(what === 'monthly' ? [T['term.billed_one']!, 'line'] : ['line']);
+    expect(between[line + 1], frame).toContain(T['free.name']!.replace('{{price}}', '$0'));
+    expect(between.slice(line + 1), frame).not.toContain('line');
   }, 120_000);
 }
 

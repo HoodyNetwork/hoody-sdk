@@ -10,7 +10,7 @@
  Vault                 │        127.0.0.1:5432
                        │
 On atlas ▾             │  ▾ Device at 192.0.2.x · 2 ● Connected
- Programs              │        :5432 · Inside this computer                                                          ⋯
+ Programs & apps       │        :5432 · Inside this computer                                                          ⋯
  Schedules             │        127.0.0.2:5432
  Scripts               │        :6379 · Inside this computer                                                          ⋯
  Logs                  │        127.0.0.1:6379

@@ -1,6 +1,7 @@
  ≡  ▐━┓ HOODY                     ◆ Personal ▾  No computers yet ▾  [A]  ^K · ?
  atlas › Models & keys
  Models & keys                                            + Connect an account
+ Choose which AI answers on this computer, and connect your own accounts.
  atlas uses Hoody Free for everything.
  ‹ 2   Your own plans   Hoody AI allowance   Spending   Advanced   Questions
  ──────────────────────━━━━━━━━━━━━━━━━━━━━────────────────────────────────────
@@ -14,11 +15,10 @@
    [See server plans]
  ─────────────────────────────────────────────────────────────────────────────
 
- AI credit                           Credit unavailable
+ AI credit                           Credit unavailable                       █
  Paid AI uses your AI credit.                                                 █
  Adding funds tops up your wallet                                             █
- separately.                                                                  █
+ separately.
 
  ─────────────────────────────────────────────────────────────────────────────
-
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

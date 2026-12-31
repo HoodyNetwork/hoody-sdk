@@ -577,8 +577,9 @@ describe('rename', () => {
     const field = await open('snap-20261018-2140');
     await user().type(field, 'a​b');
     expect(screen.getByRole('button', { name: strings['rename.go'] })).toBeDisabled();
-    // The rule is shown twice: as the help and as the error of the field.
-    expect(screen.getAllByText(strings['field.labelRule']).length).toBeGreaterThan(1);
+    // The help is the rule already: said once, now as the field's error.
+    expect(screen.getAllByText(strings['field.labelRule'])).toHaveLength(1);
+    expect(field).toHaveAccessibleDescription(strings['field.labelRule']);
     await settle();
     expect(w.renames).toEqual([]);
   });
@@ -845,14 +846,30 @@ describe('take with a keep-for number of days', () => {
     expect(drawer()).not.toHaveTextContent(why);
   });
 
-  it.each(['0', '3651', 'abc', '1.5', '-3', '12345'])('%s keeps Take off and sends nothing', async (days) => {
+  it.each(['0', '3651', '12345'])('%s stays as typed, its rule turns into the error, and Take is off and sends nothing', async (days) => {
     const w = world();
     bootFixtureCore({ rules: rules(w) });
     mount();
     await fill(days);
+    await user().tab();
+    const box = within(drawer()).getByRole('textbox', { name: strings['take.expiry'] });
+    expect(box).toHaveValue(days);
+    expect(box).toHaveAttribute('aria-invalid', 'true');
+    expect(within(drawer()).getAllByText(strings['take.expiryHelp'])).toHaveLength(1);
     expect(go()).toBeDisabled();
     await user().click(go());
     expect(w.takes).toEqual([]);
+  });
+
+  it('letters do not go in; the field then still means never, and the snapshot goes without days', async () => {
+    const w = world();
+    bootFixtureCore({ rules: rules(w) });
+    mount();
+    await fill('dsfdsfa');
+    expect(within(drawer()).getByRole('textbox', { name: strings['take.expiry'] })).toHaveValue('');
+    await user().click(go());
+    await within(tab()).findByText('pre-deploy');
+    expect(w.takes).toEqual([{ alias: 'pre-deploy' }]);
   });
 });
 
@@ -872,64 +889,46 @@ describe('the folder picker opens at the top of the computer', () => {
   }
   const zip = () => render(routed(<QueryClientProvider client={queryClient}><ZipBackup computer={C} /></QueryClientProvider>));
 
-  it('Browse folders reads and shows the top folder first, not a home folder', async () => {
+  /** Add a folder, with the list under its one field open. */
+  const openList = async () => {
+    zip();
+    await user().click(await screen.findByRole('button', { name: strings['zip.add'] }));
+    await user().click(await screen.findByRole('combobox', { name: strings['zip.field'] }));
+  };
+  const addOn = () => within(screen.getByRole('dialog')).getByRole('button', { name: strings['zip.add'] });
+
+  it('the list reads and shows the top folder first, not a home folder', async () => {
     const seen: string[] = [];
     bootFixtureCore({ rules: treeRules(seen) });
-    zip();
-    await user().click(await screen.findByRole('button', { name: strings['zip.add'] }));
-    await user().click(await screen.findByRole('button', { name: strings['pick.open'] }));
-    expect(await screen.findByRole('button', { name: 'Open home' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Open etc' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Open root' })).toBeInTheDocument();
+    await openList();
+    for (const name of ['home/', 'etc/', 'root/']) expect(await screen.findByRole('option', { name })).toBeInTheDocument();
     expect(seen[0]).toBe('/');
     expect(seen).not.toContain('/root');
-    expect(screen.getByText(strings['pick.top'])).toBeInTheDocument();
   });
 
-  it('the top itself cannot be added; a folder inside it can; Up from a top folder goes back to the top', async () => {
+  it('the top itself cannot be added; a folder inside it can', async () => {
     bootFixtureCore({ rules: treeRules([]) });
-    zip();
-    await user().click(await screen.findByRole('button', { name: strings['zip.add'] }));
-    await user().click(await screen.findByRole('button', { name: strings['pick.open'] }));
-    await screen.findByRole('button', { name: 'Open home' });
-    // Off with its reason (the kit's reason button stays focusable): the top cannot be added, a listed folder is in the list.
-    expect(screen.getByRole('button', { name: strings['pick.add'] })).toHaveAttribute('aria-disabled', 'true');
-    expect(screen.getByRole('button', { name: 'Add home to the list' })).toHaveAttribute('aria-disabled', 'true');
-    await user().click(screen.getByRole('button', { name: 'Open home' }));
-    expect(await screen.findByRole('button', { name: 'Open amy' })).toBeInTheDocument();
-    await user().click(screen.getByRole('button', { name: 'Add amy to the list' }));
+    await openList();
+    await screen.findByRole('option', { name: 'home/' });
+    await user().keyboard('{Escape}');
+    expect(addOn()).toBeDisabled();
+    await user().click(screen.getByRole('combobox', { name: strings['zip.field'] }));
+    await user().type(screen.getByRole('combobox', { name: strings['zip.field'] }), 'home/');
+    await user().click(await screen.findByRole('option', { name: 'amy/' }));
+    await user().keyboard('{Escape}');
+    await user().click(addOn());
     expect((await screen.findAllByText('\u2066/home/amy\u2069')).length).toBeGreaterThan(0);
-    await user().click(screen.getByRole('button', { name: strings['pick.up'] }));
-    expect(await screen.findByRole('button', { name: 'Open root' })).toBeInTheDocument();
   });
 
   // Core writes such a first part with its first letter as %XX, so the folder is listed like any other.
   it('a top folder the files program reads as a command (stat) opens like any other, and can be added', async () => {
     const seen: string[] = [];
     bootFixtureCore({ rules: treeRules(seen) });
-    zip();
-    await user().click(await screen.findByRole('button', { name: strings['zip.add'] }));
-    await user().click(await screen.findByRole('button', { name: strings['pick.open'] }));
-    await screen.findByRole('button', { name: 'Open home' });
-    expect(screen.getByRole('button', { name: 'Add stat to the list' })).toBeEnabled();
-    await user().click(screen.getByRole('button', { name: 'Open stat' }));
+    await openList();
+    await user().click(await screen.findByRole('option', { name: 'stat/' }));
     await waitFor(() => expect(seen).toContain('/stat'));
-    await user().click(await screen.findByRole('button', { name: strings['pick.add'] }));
+    await user().keyboard('{Escape}');
+    await user().click(addOn());
     expect((await screen.findAllByText('\u2066/stat\u2069')).length).toBeGreaterThan(0);
-  });
-
-  it('the quick buttons include the top and still reach the well-known folders', async () => {
-    const seen: string[] = [];
-    bootFixtureCore({ rules: treeRules(seen) });
-    zip();
-    await user().click(await screen.findByRole('button', { name: strings['zip.add'] }));
-    await user().click(await screen.findByRole('button', { name: strings['pick.open'] }));
-    await screen.findByRole('button', { name: 'Open home' });
-    // Three starts are drawn; the least used one is in the row's More menu.
-    await user().click(screen.getByRole('button', { name: kit['action.more'] }));
-    await user().click(await screen.findByRole('menuitem', { name: strings['pick.start.etc'] }));
-    await waitFor(() => expect(seen).toContain('/etc'));
-    await user().click(screen.getByRole('button', { name: strings['pick.start.top'] }));
-    expect(await screen.findByRole('button', { name: 'Open home' })).toBeInTheDocument();
   });
 });

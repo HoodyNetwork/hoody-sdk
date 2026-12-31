@@ -12,10 +12,10 @@
 //     the first such group that lists ports, and a range has a group of its own, since a rule holds a list or one range.
 //   - Two lists are the same when they open the same ports of the same programs, however they are written.
 
-import type { AccessRules, Grant } from './access.logic';
+import { type AccessRules, EVERYONE_RANGE, type RuleGrant as Grant } from '@core';
 
 /** Every IPv4 address, as a group's range: such a group is everyone. */
-export const EVERYONE_RANGE = '0.0.0.0/0';
+export { EVERYONE_RANGE };
 /** The name the Hub gives the group it adds for open websites. */
 export const OPEN_GROUP = 'hub-open';
 /** Group names the Hub never writes as a key: `__proto__` set on an object changes its prototype instead of adding

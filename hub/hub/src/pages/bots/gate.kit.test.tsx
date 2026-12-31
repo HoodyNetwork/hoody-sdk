@@ -7,6 +7,7 @@ import KS from '@kit/strings.en.json';
 import { render, screen, userEvent, within } from '@app/testing';
 import { describe, expect, it, vi } from 'vitest';
 import type { BotView, Change, Gate } from './data';
+import { openMoreChoices } from './gate.testkit';
 import { gateShowOf, gateViewOf } from './model-adapters';
 import { focusGate, GateCard } from './parts/GateCard';
 import S from './strings.en.json';
@@ -24,8 +25,10 @@ function change(over: Partial<Change<{ replayed: boolean }, Vars>> = {}) {
 }
 
 describe('the Bot gate card (kit GateCard)', () => {
-  it('an approval offers Allow once first, then Deny, with Add a reason and no session choice', () => {
+  it('an approval offers Allow once first, then Deny; Add a reason is behind "More choices", with no session choice there', async () => {
     render(<GateCard bot={bot(gate('confirm'))} change={change()} />);
+    expect(screen.queryByRole('button', { name: K['agent.addReason'] })).toBeNull();
+    await openMoreChoices();
     const buttons = screen.getAllByRole('button').map((b) => b.textContent ?? '');
     const once = buttons.findIndex((b) => b.includes(K['agent.allowOnce']));
     const deny = buttons.findIndex((b) => b.includes(K['agent.deny']));
@@ -73,6 +76,7 @@ describe('the Bot gate card (kit GateCard)', () => {
   it('Deny after Add a reason sends the reason with the denial', async () => {
     const c = change();
     render(<GateCard bot={bot(gate('confirm'))} change={c} />);
+    await openMoreChoices();
     await userEvent.click(screen.getByRole('button', { name: K['agent.addReason'] }));
     await userEvent.type(screen.getByRole('textbox', { name: K['agent.reason'] }), 'not on main');
     await userEvent.click(screen.getByRole('button', { name: new RegExp(`^${K['agent.deny']}`) }));

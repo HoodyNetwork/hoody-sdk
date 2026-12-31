@@ -10,6 +10,7 @@
   "not_realm_member": "{{computer}} bukan anggota ranah {{realm}}",
   "fleet_disabled": "Memori bersama nonaktif di {{computer}}, sehingga memori disimpan secara lokal",
   "realm_blocked": "Memori untuk ranah {{realm}} diblokir",
+  "rule": "Aturan akses di {{host}} meminta pengunjung untuk masuk, sehingga agen juga tidak dapat menjangkau memori di sana. Yang tersimpan di sana tetap ada.",
   "cold": "Memori ranah {{realm}} saat ini tidak terhubung di {{computer}}. Memori terhubung saat ranah itu digunakan di {{computer}}.",
   "unreachable": "Memori tidak dapat diakses saat ini",
   "on": "memori aktif",

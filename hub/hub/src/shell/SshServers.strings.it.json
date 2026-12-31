@@ -1,0 +1,16 @@
+{
+  "title": "Altri server via SSH",
+  "new": "Connetti server SSH",
+  "new.tip": "Una macchina fuori da Hoody, raggiunta tramite uno dei tuoi computer",
+  "via": "tramite {{name}}",
+  "tip": "{{to}}, tramite {{name}}",
+  "open": "Apri",
+  "change": "Cambia",
+  "forget": "Dimentica",
+  "forgotten": "{{name}} non è più nel menu",
+  "undo": "Annulla",
+  "failed": "{{name}} non è stato modificato",
+  "failed.body": "La tua cassaforte, dove si trovano i server salvati, non ha risposto o ha rifiutato.",
+  "unread": "Server non caricati",
+  "unread.again": "Premi per riprovare"
+}

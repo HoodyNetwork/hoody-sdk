@@ -1,0 +1,10 @@
+{
+  "new": "新报告",
+  "failed": "运行失败",
+  "title": "Bot 的新消息",
+  "one": "{{name}} 有一份新报告。",
+  "oneFailed": "{{name}} 的一次定时运行失败了。",
+  "many_other": "{{count}} 个 Bot 有新报告。",
+  "manyFailed_other": "{{count}} 次运行失败。",
+  "open": "打开 {{name}}"
+}

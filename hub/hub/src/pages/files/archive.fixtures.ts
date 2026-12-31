@@ -15,11 +15,12 @@
 //   otherDest    a success answer naming another folder.
 //   failedChanged  a folder made in between; the run fails part-way and answers 422 naming 1 file added and 1 replaced.
 //   contradicted   the run writes the folder, then the answer is a 422 that says success true beside an error.
+//   long         the run goes on until it is told to stop, then answers 409 with nothing kept.
 //   capped       a success answer with 1500 extracted, 1200 of them replaced, and 1500 skipped; 1000 of each named.
-import { answers, defineRoute, reply, type FixtureAnswer, type FixtureRequest, type FixtureRule } from '@core';
-import { archiveListRoute, extractHistoryRoute, extractRoute } from './routes';
+import { answers, reply, type FixtureAnswer, type FixtureRequest, type FixtureRule } from '@core';
+import { archiveListRoute, extractHistoryRoute, extractionsRoute, extractRoute, stopExtractionRoute } from './routes';
 
-export type ArchiveMode = 'ok' | 'replaced' | 'gated' | 'lost' | 'off' | 'big' | 'malformed' | 'otherDest' | 'failedChanged' | 'contradicted' | 'capped';
+export type ArchiveMode = 'ok' | 'replaced' | 'gated' | 'lost' | 'off' | 'big' | 'malformed' | 'otherDest' | 'failedChanged' | 'contradicted' | 'capped' | 'long' | 'elsewhere';
 
 /** What the rules need of the live tree. */
 export interface ArchiveTree {
@@ -29,8 +30,8 @@ export interface ArchiveTree {
   readonly addFile: (path: string, size: number) => void;
 }
 
-// The program's running list (listApiActiveExtractions), which the page does not call.
-const runningRoute = defineRoute({ method: 'GET', path: '/api/v1/extractions', scope: 'kit', kit: 'files', index: 1 });
+/** Runs told to stop (stopExtractionRoute): a waiting run then ends as the program's does, with nothing kept. */
+const cut = new Set<string>();
 type Row = { id: string; archive_path: string; dest_path: string; extracted_files: number; extracted_bytes: number; status: string; start_time: number; selective: boolean; selective_path: null };
 const history: Row[] = [];
 const running: Row[] = [];
@@ -42,7 +43,7 @@ let gate: Promise<void> = Promise.resolve();
 const shut = () => { gate = new Promise<void>((res) => { opened = res; }); };
 /** Tests only (mode gated): open() lets every waiting answer go; close() makes the next ones wait again. */
 export const extractGate = { open: () => opened(), close: shut };
-export function resetArchives(): void { ids = 0; extractsSent.length = 0; history.length = 0; running.length = 0; shut(); }
+export function resetArchives(): void { ids = 0; cut.clear(); extractsSent.length = 0; history.length = 0; running.length = 0; shut(); }
 
 const pathOf = (r: FixtureRequest): string => '/' + (r.path.split('?')[0] ?? '').split('/').slice(4).filter(Boolean).map(decodeURIComponent).join('/');
 const parentOf = (p: string) => p.slice(0, p.lastIndexOf('/')) || '/';
@@ -111,6 +112,11 @@ export function archiveRules(tree: ArchiveTree, mode: ArchiveMode = 'ok'): Fixtu
       return { status: 422, body: { success: true, error: 'Corrupted archive' } };
     }
     if (mode === 'gated') await gate;
+    if (mode === 'long') {
+      while (!cut.has(id)) { row.extracted_files += 7; await new Promise((ok) => { setTimeout(ok, 300); }); }
+      end('cancelled', 0);
+      return { status: 409, body: { success: false, error: 'Extraction cancelled', extraction_id: id, skipped: [], skipped_count: 0, replaced: [], replaced_count: 0, created: [], created_count: 0 } };
+    }
     const replaced = mode === 'replaced' || mode === 'gated' ? [`${dest}/index.html`, `${dest}/README.md`] : [];
     make(dest, 2);
     end('completed', 2);
@@ -125,11 +131,29 @@ export function archiveRules(tree: ArchiveTree, mode: ArchiveMode = 'ok'): Fixtu
     return { status: 201, body };
   };
   const hist = (): FixtureAnswer => (mode === 'off' ? answers.refused(403, 'ACCESS_FORBIDDEN') : answers.ok({ history: history.map((r) => ({ ...r })) }));
-  const runs = (): FixtureAnswer => (mode === 'off' ? answers.refused(403, 'ACCESS_FORBIDDEN') : answers.ok({ extractions: running.map((r) => ({ ...r })) }));
+  const stop = (r: FixtureRequest): FixtureAnswer => {
+    const id = decodeURIComponent((r.path.split('?')[0] ?? '').split('/').at(-1) ?? '');
+    if (!running.some((x) => x.id === id)) return answers.refused(404, 'NOT_FOUND');
+    cut.add(id);
+    return { status: 202, body: { success: true, message: 'Cancelling', id } };
+  };
+  // 'elsewhere': one that somebody else started. Told to stop, it says so once and is gone from the next read.
+  let begun = false;
+  const other = (): FixtureAnswer => {
+    if (!begun) { begun = true; running.push({ id: 'x-elsewhere', archive_path: '/home/ada/data/dataset.tar.gz', dest_path: '/home/ada/data/dataset', extracted_files: 1_180, extracted_bytes: 0, status: 'extracting', start_time: T0, selective: false, selective_path: null }); }
+    const at = running.findIndex((x) => x.id === 'x-elsewhere');
+    const row = running[at];
+    if (row?.status === 'cancelling') running.splice(at, 1);
+    else if (row && cut.has(row.id)) row.status = 'cancelling';
+    else if (row) row.extracted_files += 60;
+    return answers.ok({ extractions: running.map((r) => ({ ...r, ...(r.id === 'x-elsewhere' ? { percentage: 42 } : {}) })) });
+  };
+  const runs = (): FixtureAnswer => (mode === 'elsewhere' ? other() : mode === 'off' ?answers.refused(403, 'ACCESS_FORBIDDEN') : answers.ok({ extractions: running.map((r) => ({ ...r })) }));
   return [
     reply(archiveListRoute, list),
     reply(extractRoute, extract),
     reply(extractHistoryRoute, hist),
-    reply(runningRoute, runs),
+    reply(extractionsRoute, runs),
+    reply(stopExtractionRoute, stop),
   ];
 }

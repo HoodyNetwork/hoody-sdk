@@ -2,7 +2,7 @@
 // CodeBlock (a command or config to copy) and the inline CodeLine, plus the shell reading that colours a CodeBlock.
 // A full 24-hex id never shows on screen, only its masked form; copying still gives the person the whole value. A value
 // that is published anyway (a DNS record: CopyField `published`) is no secret and shows whole.
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, IconButton, cx } from '../controls/Button';
 import { ExtLink, holdsId, safeShown, secretShape, webAddress } from '../controls/Link';
 import { BIDI } from '../controls/Link.pure';
@@ -12,11 +12,12 @@ import { useStrings } from '../strings';
 import kitStrings from '../strings.en.json';
 import { valueDir } from './latinDir';
 import idStrings from './Ids.strings.en.json';
-import { SHELL_START, codeLineText, maskId, shellTokens, type CodeLang, type CodePart, type ShellToken } from './Ids.pure';
+import { SHELL_START, codeLineText, maskId, shellLineTokens, shellTokens, type CodeLang, type CodePart, type ShellToken } from './Ids.pure';
 export { SHELL_START, codeLineText, maskId, shellTokens } from './Ids.pure';
 export type { CodeLang, CodePart, CodePlaceholder, ShellState, ShellToken } from './Ids.pure';
 import s from './Ids.module.css';
-import { HL_LANGS, ansiLines, ansiTokens, highlight, highlightLines, stripAnsi, type AnsiToken, type HlLang, type HlToken } from './highlight';
+import { ansiLines, ansiTokens, highlight, highlightLines, stripAnsi, type AnsiToken, type HlLang, type HlToken } from './highlight';
+import { diffLines, isHlLang, tooLongForColours } from './codeLines';
 
 /** Copy text; resolves true when the clipboard took it. The isolates an RTL page drew its Latin runs with are for the eye
  *  only (kit/bidiCopy.ts): a copied command reaches the clipboard without them. `exact`: a raw value (a secret, anything
@@ -35,7 +36,8 @@ export async function copyText(text: string, exact = false): Promise<boolean> {
 export function useCopy(): [state: 'idle' | 'copied' | 'failed', copy: (text: string | null, onWritten?: () => void, exact?: boolean) => void] {
   const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
   const timer = useRef<number | undefined>(undefined);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  // Left while it said so: the page comes back without it.
+  useEffect(() => () => { window.clearTimeout(timer.current); setState('idle'); }, []);
   // Only the latest press shows its answer: an earlier, slower clipboard write cannot overwrite it.
   const seq = useRef(0);
   const copy = useCallback((text: string | null, onWritten?: () => void, exact = false) => {
@@ -117,7 +119,7 @@ export function CopyButton({ text, getValue, secret, exact, label, withLabel, va
   if (variant === 'primary')
     return (
       <>
-        <Button variant="primary" className={className} chipIcon={state === 'copied' ? 'check' : undefined} isDisabled={isDisabled} onPress={press}>
+        <Button variant="primary" className={className} chipIcon={state === 'copied' ? 'check' : 'copy'} isDisabled={isDisabled} onPress={press}>
           {label}
         </Button>
         <CopyStatus state={state} />
@@ -130,7 +132,7 @@ export function CopyButton({ text, getValue, secret, exact, label, withLabel, va
     <>
       {withLabel || variant === 'secondary' ? (
         // aria-label equals the shown label: a caller finds its copy by it (keys MintPanels' `c` key).
-        <Button variant={variant === 'secondary' ? 'secondary' : 'ghost'} size={size} icon={icon} className={className} isDisabled={isDisabled} onPress={press} aria-label={label}>
+        <Button {...(variant === 'secondary' ? { variant: 'secondary' as const, chip: false } : { variant: 'ghost' as const })} size={size} icon={icon} className={className} isDisabled={isDisabled} onPress={press} aria-label={label}>
           {label}
         </Button>
       ) : (
@@ -266,6 +268,9 @@ export interface CodeBlockProps {
   fullText?: string;
   /** Each step has a caption and Copy. Multiple complete steps also offer Copy all. */
   lines?: readonly CodeLine[];
+  /** With `lines`: Copy all gives one line, the commands joined with `&&`. For shell steps of which one asks something (a sign-in):
+   *  pasted as several lines, the next ones would be typed into its question. */
+  chained?: boolean;
   /** Accessible name ("Install command"); also shown in the header of a `lines` block. */
   label?: string;
   /** Visible heading for a single block, with Copy at the end. */
@@ -275,20 +280,25 @@ export interface CodeBlockProps {
   copyLabel?: string;
   /**
    * Long lines: wrap them, breaking anywhere, or keep each on one line in a scroll region
-   * (focusable, with a visible bar). A single block wraps on phones and scrolls on wider screens by default. Steps wrap. Copy
+   * (focusable, with a visible bar). A single block wraps on phones and scrolls on wider screens by default; a diff wraps everywhere. Steps wrap. Copy
    * always gives the exact text.
    */
   wrap?: boolean;
+  /** Plain text with commands in it, wrapped: a line never breaks inside an option ("--notebook-id" at its hyphens) unless that
+   *  word alone is wider than the line. The text and Copy stay exact. */
+  wholeWords?: boolean;
   /** A `$ ` prompt before each line (shell commands); not copied. */
   prompt?: boolean;
   /**
-   * 'shell' (or 'bash', 'sh') colours commands, flags and variables (sh and PowerShell); json, js, ts, yaml, http,
-   * python and diff colour keywords, strings, numbers, keys, comments and diff lines (highlight.ts). Colour only: the
+   * 'shell' (or 'bash', 'sh') colours commands, flags and variables; the highlighter's languages (highlight.ts HL_LANGS:
+   * js, html, css, python, go, diff…) colour keywords, strings, numbers, keys, comments and diff lines. Colour only: the
    * text, its reading order and Copy are the same. 'ansi' is terminal output: its SGR colours and bold show, every
    * escape and control character is removed, and Copy gives the text as shown. Required: 'plain' (no colour) is a
    * choice the caller states, with a // reason: comment (conformance.std std-codelang).
    */
   lang: CodeLang;
+  /** With lang 'diff': the changed file's own language, for a diff that names no file. One that does (`+++ b/x.ts`) is read by it. */
+  diffOf?: CodeLang;
   /** Why Copy is off on a line holding a placeholder ("Pick a computer first"). */
   placeholderReason?: string;
   /** A line under the block: a link to the full reference, or the one fix for the placeholders. */
@@ -311,7 +321,7 @@ export interface CodeBlockProps {
 }
 
 const isShell = (lang: CodeLang | undefined) => lang === 'shell' || lang === 'bash' || lang === 'sh';
-const hlLang = (lang: CodeLang | undefined): HlLang | null => ((HL_LANGS as readonly string[]).includes(lang ?? '') ? (lang as HlLang) : null);
+const hlLang = (lang: CodeLang | undefined): HlLang | null => (isHlLang(lang) ? lang : null);
 /** A command, code and a program's output read left to right in every language: on a right-to-left page a flag's dashes, a
  *  closing quote or an Arabic argument would move to the wrong end of the line. Plain text keeps the page's direction. */
 const codeDir = (lang: CodeLang | undefined): 'ltr' | undefined => (isShell(lang) || lang === 'ansi' || hlLang(lang) ? 'ltr' : undefined);
@@ -322,10 +332,17 @@ const codeDir = (lang: CodeLang | undefined): 'ltr' | undefined => (isShell(lang
 // person copying it. A misjudged colour here can only make text look like a command, flag or variable.
 const SH_COLOURED = new Set<ShellToken['kind']>(['cmd', 'flag', 'var']);
 
-/** One piece of a coloured shell line. */
-function Tok({ t }: { t: ShellToken }) {
-  return SH_COLOURED.has(t.kind) ? <span className={s[`sh_${t.kind}`]}>{t.text}</span> : <>{t.text}</>;
+/** A piece of a line as it is drawn: its text and its colour's class, none for plain text. React text in a span, never markup. */
+interface Piece { text: string; cls: string | undefined }
+function PieceOf({ p }: { p: Piece }) {
+  return p.cls === undefined ? <>{p.text}</> : <span className={p.cls}>{p.text}</span>;
 }
+const shPiece = (t: ShellToken): Piece => ({ text: t.text, cls: SH_COLOURED.has(t.kind) ? s[`sh_${t.kind}`] : undefined });
+const hlPiece = (t: HlToken): Piece => ({ text: t.text, cls: t.kind === 'text' || t.kind === 'punct' ? undefined : s[`hl_${t.kind}`] });
+const ansiPiece = (t: AnsiToken): Piece => ({ text: t.text, cls: t.fg || t.bold ? cx(t.fg && s[`ansi_${t.fg}`], t.bold && s.ansi_bold) : undefined });
+
+/** One piece of a coloured shell line. */
+const Tok = ({ t }: { t: ShellToken }) => <PieceOf p={shPiece(t)} />;
 
 /** A shell line's parts with colour; a placeholder stays a token and counts as a word (or as part of a value). */
 function shellParts(parts: readonly CodePart[]): ReactNode[] {
@@ -343,16 +360,11 @@ function shellParts(parts: readonly CodePart[]): ReactNode[] {
   });
 }
 
-/** One piece of a coloured line in another language: React text in a span, never markup. */
-function HlTok({ t }: { t: HlToken }) {
-  return t.kind === 'text' || t.kind === 'punct' ? <>{t.text}</> : <span className={s[`hl_${t.kind}`]}>{t.text}</span>;
-}
+/** One piece of a coloured line in another language. */
+const HlTok = ({ t }: { t: HlToken }) => <PieceOf p={hlPiece(t)} />;
 
-/** One piece of terminal output: React text in a span, never markup. */
-function AnsiTok({ t }: { t: AnsiToken }) {
-  if (!t.fg && !t.bold) return <>{t.text}</>;
-  return <span className={cx(t.fg && s[`ansi_${t.fg}`], t.bold && s.ansi_bold)}>{t.text}</span>;
-}
+/** One piece of terminal output. */
+const AnsiTok = ({ t }: { t: AnsiToken }) => <PieceOf p={ansiPiece(t)} />;
 
 /** A step line's parts with colour. The text is read as one, as Copy reads it, with one mark standing where each
  *  placeholder goes, then cut at those places: a placeholder inside a string has the string's colour on both sides. The
@@ -385,17 +397,6 @@ function hlParts(parts: readonly CodePart[], lang: HlLang): ReactNode[] {
   return out;
 }
 
-/** Lines of a shell script with colour: an open quote goes on into the next line; a line ending in a continuing `\`
- *  goes on as plain text (where the command stands is not sure); any other line starts a new command. */
-function shellLines(lines: readonly string[]): ReactNode[][] {
-  let st = SHELL_START;
-  return lines.map((line) => {
-    const r = shellTokens(line, st);
-    st = r.state.lost ? r.state : r.state.quote ? { ...r.state, comment: false, cont: false, plain: false } : r.state.cont ? { ...SHELL_START, atCmd: false, cont: false, plain: true } : SHELL_START;
-    return r.tokens.map((t, k) => <Tok key={k} t={t} />);
-  });
-}
-
 function partsOf(line: CodeLine): readonly CodePart[] {
   return typeof line.code === 'string' ? [line.code] : line.code;
 }
@@ -421,26 +422,45 @@ function Placeholder({ name }: { name: string }) {
   );
 }
 
+/** A plain line with its hyphened words each in one piece. Only words in Latin signs: a box of its own would put a word of a
+ *  right-to-left language in the wrong place. */
+const wholeWordsOf = (line: string): Piece[] =>
+  line.split(/(\s+)/).map((text) => ({ text, cls: /^[!-~]*-[!-~]*$/.test(text) ? s.codeWord : undefined }));
+
 /** One trailing newline ends the last line; it is not an empty line of its own (Copy keeps it). */
 const shownLines = (text: string): string[] => (text.endsWith('\n') ? text.slice(0, -1) : text).split('\n');
 
 /** A block's lines in colour, by its language: shell, terminal output, a highlighted language, or null (plain). `shown`
  *  is the block's shown lines (escapes stripped for terminal output), `code` the raw code the ANSI colours come from. */
-function colouredLines(code: string, shown: string[], lang: CodeBlockProps['lang']): ReactNode[][] | null {
+function colouredLines(code: string, shown: string[], lang: CodeLang): Piece[][] | null {
   const hl = hlLang(lang);
   return isShell(lang)
-    ? shellLines(shown)
+    ? shellLineTokens(shown).map((line) => line.map(shPiece))
     : lang === 'ansi'
-      ? ansiLines(code).map((line) => line.map((t, k) => <AnsiTok key={k} t={t} />))
+      ? ansiLines(code).map((line) => line.map(ansiPiece))
       : hl
-      ? highlightLines(shown.join('\n'), hl).map((line) => line.map((t, k) => <HlTok key={k} t={t} />))
+      ? highlightLines(shown.join('\n'), hl).map((line) => line.map(hlPiece))
       : null;
 }
+
+interface LineProps { text: string; pieces: readonly Piece[] | undefined; last: boolean; className: string }
+const samePieces = (a: LineProps['pieces'], b: LineProps['pieces']): boolean =>
+  a === b || (!!a && !!b && a.length === b.length && a.every((x, i) => x.text === b[i]!.text && x.cls === b[i]!.cls));
+/** One line of a block. A block that grows is read whole again, as a later line can change what an earlier one means, but
+ *  only the lines whose text or colours changed are drawn again. */
+const Line = memo(function Line({ text, pieces, last, className }: LineProps) {
+  return (
+    <span className={className}>
+      {pieces ? pieces.map((p, k) => <PieceOf key={k} p={p} />) : text}
+      {!last && '\n'}
+    </span>
+  );
+}, (a, b) => a.text === b.text && a.last === b.last && a.className === b.className && samePieces(a.pieces, b.pieces));
 
 /** A command, config or output on its own lines in a box, with Copy; `lines` makes it captioned steps, each with its
  * own Copy and one Copy all for multiple steps. Use CodeLine for one short typed value inside a sentence or StepList row,
  * CopyField for a single labelled value that is not code, IdChip for an id. */
-export function CodeBlock({ code, fullText, lines, label, header, copyLabel: copyName, wrap, prompt, lang, placeholderReason, footer, maxHeight, noCopy, exact, className }: CodeBlockProps) {
+export function CodeBlock({ code, fullText, lines, chained, label, header, copyLabel: copyName, wrap, wholeWords, prompt, lang, diffOf, placeholderReason, footer, maxHeight, noCopy, exact, className }: CodeBlockProps) {
   const t = useStrings(kitStrings);
   const ti = useStrings(idStrings);
   // The colouring is the costly part of a block: worked out again only when its code or language changes (a reply being
@@ -451,11 +471,18 @@ export function CodeBlock({ code, fullText, lines, label, header, copyLabel: cop
     if (lines) return null;
     const text = lang === 'ansi' ? stripAnsi(code ?? '') : (code ?? '');
     const shown = shownLines(text);
-    return { text, shown, coloured: colouredLines(code ?? '', shown, lang) };
-  }, [lines, code, lang]);
+    const tooLong = tooLongForColours(text, lang);
+    if (tooLong) return { text, shown, tooLong, ground: undefined, coloured: null };
+    const diff = lang === 'diff' ? diffLines(shown.join('\n'), diffOf) : null;
+    // An added or removed line stands on its own ground: the code in it keeps the colours of its language.
+    const ground = diff?.map((l) => (l.t === '+' ? s.lineIns : l.t === '-' ? s.lineDel : undefined));
+    return { text, shown, tooLong, ground, coloured: diff ? diff.map((l) => l.tokens.map(hlPiece)) : colouredLines(code ?? '', shown, lang) };
+  }, [lines, code, lang, diffOf]);
   if (!lines && prepared) {
-    const { text, shown, coloured } = prepared;
+    const { text, shown, tooLong, ground, coloured } = prepared;
     const copyText = fullText === undefined ? text : lang === 'ansi' ? stripAnsi(fullText) : fullText;
+    // A change is read whole, line against line: its long lines wrap at every width.
+    const wraps = wrap ?? (lang === 'diff' ? true : undefined);
     return (
       // data-raw: a hand copy of raw code is the browser's too, byte for byte (kit/bidiCopy.ts).
       <figure className={cx(s.code, header && s.withHeader, !header && !noCopy && s.withCopy, className)} aria-label={label} data-raw={exact ? '' : undefined}>
@@ -464,20 +491,17 @@ export function CodeBlock({ code, fullText, lines, label, header, copyLabel: cop
           {!noCopy && <CopyButton text={copyText} label={copyName ?? t('code.copy')} exact={exact} className={s.copyAll} />}
         </div>}
         <pre
-          className={cx(s.pre, wrap === undefined ? s.phoneWrap : wrap && s.wrap, maxHeight === 'md' && s.maxMd)}
+          className={cx(s.pre, wraps === undefined ? s.phoneWrap : wraps && s.wrap, wraps && lang === 'diff' && s.toEdge, maxHeight === 'md' && s.maxMd)}
           dir={header ? 'ltr' : codeDir(lang)}
           translate="no"
-          {...(wrap && !maxHeight ? {} : { tabIndex: 0, role: 'region', 'aria-label': label ?? header ?? ti('code.region') })}
+          {...(wraps && !maxHeight ? {} : { tabIndex: 0, role: 'region', 'aria-label': label ?? header ?? ti('code.region') })}
         >
           {shown.map((line, i) => (
-            <span key={i} className={cx(s.line, prompt && s.prompt)}>
-              {coloured ? coloured[i] : line}
-              {i < shown.length - 1 && '\n'}
-            </span>
+            <Line key={i} text={line} pieces={coloured ? (coloured[i] ?? []) : wholeWords ? wholeWordsOf(line) : undefined} last={i === shown.length - 1} className={cx(s.line, prompt && s.prompt, ground?.[i])} />
           ))}
         </pre>
         {!header && !noCopy && <CopyButton text={copyText} label={copyName ?? t('code.copy')} exact={exact} className={s.codeCopy} />}
-        {footer && <figcaption className={s.codeFooter}>{footer}</figcaption>}
+        {(footer || tooLong) && <figcaption className={s.codeFooter}>{tooLong && <div>{ti('code.tooLarge')}</div>}{footer}</figcaption>}
       </figure>
     );
   }
@@ -489,7 +513,7 @@ export function CodeBlock({ code, fullText, lines, label, header, copyLabel: cop
     const x = codeLineText(l);
     return (l.lang ?? lang) === 'ansi' && x !== undefined ? stripAnsi(x) : x;
   });
-  const all = texts.every((x) => x !== undefined) ? texts.join('\n') : undefined;
+  const all = texts.every((x) => x !== undefined) ? texts.join(chained ? ' && ' : '\n') : undefined;
   return (
     <figure className={cx(s.code, s.steps, className)} aria-label={label} data-raw={exact ? '' : undefined}>
       {(label || all === undefined || steps.length > 1) && (

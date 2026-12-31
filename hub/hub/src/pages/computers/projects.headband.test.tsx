@@ -1,26 +1,19 @@
-// Vitest: a Projects card shows its name and its row menu in one band at its top
-// (DataTable cardShape 'band'), the facts under it, and no bottom band holding only the menu.
-import { afterEach, describe, expect, it } from 'vitest';
-import { fixtureWorld, localSetting } from '@core';
+// Vitest: by project, a project's name and its "..." stand together in front of its computers, once.
+import { describe, expect, it } from 'vitest';
+import { fixtureWorld } from '@core';
 import { renderPage, screen, within } from '@app/testing';
 import page from './page';
-
-const present = () => localSetting('hub.v3.table.present.machines');
-afterEach(() => {
-  present().set(null);
-});
+import { menuButtonOf, plateOf } from './projects.testing';
 
 const HOME = fixtureWorld.projects[0]!;
 
-describe('projects: the header band', () => {
-  it("puts the project's name and its row menu in the card's top band, with no bottom band", async () => {
+describe('projects: the head of a project', () => {
+  it("holds the project's name and its menu, in front of its computers", async () => {
     await renderPage(page, { path: '/computers/projects' });
-    const name = await screen.findByText(HOME.name, { selector: 'strong' }, { timeout: 8000 });
-    const card = name.closest('[data-row-id]') as HTMLElement;
-    const head = card.querySelector('[class*="cardHeadBand"]') as HTMLElement | null;
-    expect(head).not.toBeNull();
-    expect(head!.contains(name)).toBe(true);
-    expect(head!.contains(within(card).getByRole('button', { name: /actions/i }))).toBe(true);
-    expect(card.querySelector('[class*="cardBottom"]')).toBeNull();
-  });
+    const head = await plateOf(HOME.name);
+    const name = within(head).getByRole('heading', { name: HOME.name });
+    const menu = menuButtonOf(head, HOME.name);
+    expect(name.compareDocumentPosition(menu) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: menu.getAttribute('aria-label')! })).toHaveLength(1);
+  }, 40000);
 });

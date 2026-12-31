@@ -1,5 +1,6 @@
 // Behaviour of the Logs list's state box for a private or blocked computer: it says so and offers no way out of the Hub;
 // nothing opens.
+import { interpolate } from '@kit';
 import strings from '../strings.en.json';
 import { scenarios } from '../../../kit/scenario-types';
 import { StateBox } from './Bands';
@@ -16,6 +17,13 @@ export default scenarios('StateBox', StateBox, {
     tooLong: 'wording only (the too-long notice)',
   },
   cases: [
+    {
+      name: 'an empty program list names its computer',
+      props: (s) => ({ t, computer: 'atlas', err: { code: 'noPrograms' }, onRetry: s.fn('onRetry') }),
+      covers: ['computer'],
+      steps: [],
+      expect: { nodes: [{ target: { text: interpolate(strings['st.noPrograms'], { computer: 'atlas' }) } }] },
+    },
     {
       name: 'a private computer: no Agent app button, nothing opens',
       props: (s) => ({ t, err: { code: 'private' }, onRetry: s.fn('onRetry') }),

@@ -3,9 +3,9 @@
 // result itself. A price or a limit is shown only from one of those reads: where the Hub has no live value the cell is
 // "Not listed", never a number copied from the website. The website's words are used only for what no read carries
 // (the kind of hardware, virtual machines). The Email row is GET /mail/plans' own answer for each kind of purchase.
-import { LEGAL, PLAN_REALMS, type commerceRules } from '@core';
+import { LEGAL, PLAN_REALMS, listingRules, type commerceRules } from '@core';
 import { formatMemory, formatNumber, formatStorage } from '@kit/pure';
-import { cardTerm, cardTermLines, isolate, priceShort, rowKeepsCents, termOffer, type CompareCell, type Comparison, type PlanCard } from './logic';
+import { cardTerm, cardTermLines, priceShort, rowKeepsCents, termOffer, type CompareCell, type Comparison, type PlanCard } from './logic';
 import { type MailPlanLimits, type MailPlans, type PurchaseKind, paidPlanLimits } from './mail-plans';
 import type { BareFacts, Span } from './plans-next';
 import type { PlanRegion, PlanRegions } from './plans-regions';
@@ -174,13 +174,10 @@ const fromCompare = (c: CompareCell | undefined): CmpCell => {
 /** The facts Bare metal's column reads from the market: only these draw a row the catalogue has no row for. */
 const BARE_MARKET: ReadonlySet<FactId> = new Set<FactId>(['cores', 'ram', 'disk', 'net']);
 
-/** A market span in words: a range as it is ("32 GB–512 GB", "500–1,000 Mbps" with `unit` once at the end); one value
- *  worded "From", as the column's price is, since one machine on sale is no fixed size (the next listing may be larger)
- *  and a bare "32 GB" reads as a plan's spec. A range with one unit is one piece in a right-to-left language (isolate). */
-const bareSpan = ([a, b]: Span, f: (n: number) => string, unit = ''): CmpCell => {
-  const one = (s: string) => (unit ? isolate(`${s}${unit}`) : s);
-  return a === b ? word('plans.cmp.bareFrom', { value: one(f(a)) }) : text(one(`${f(a)}–${f(b)}`));
-};
+/** A market span in words: a range as it is ("32 GB–512 GB"); one value worded "From", as the column's price is, since one
+ *  machine on sale is no fixed size (the next listing may be larger) and a bare "32 GB" reads as a plan's spec. */
+const bareSpan = ([a, b]: Span, f: (n: number) => string): CmpCell =>
+  (a === b ? word('plans.cmp.bareFrom', { value: f(a) }) : text(`${f(a)}–${f(b)}`));
 
 /** Bare metal's cell for a fact, when one whole market read gave it. Its cores are a machine's own physical cores, so
  *  the cell names them dedicated, as the plans' cells name theirs vCPU. */
@@ -198,8 +195,7 @@ function bareFact(id: FactId, bare: BareFacts | null): CmpCell {
     case 'disk':
       return bare?.diskGb ? bareSpan(bare.diskGb, (n) => formatStorage(n)) : NOT_LISTED;
     case 'net':
-      // In the plans' own unit (their cells read "500 Mbps").
-      return bare?.netMbps ? bareSpan(bare.netMbps, formatNumber, ' Mbps') : NOT_LISTED;
+      return bare?.netMbps ? bareSpan(bare.netMbps, listingRules.bandwidthLine) : NOT_LISTED;
     case 'ai':
       return { kind: 'ai', tier: 'bare_metal', mult: null };
     case 'snapshots':
@@ -354,6 +350,17 @@ export function compareTable({ cmp, bare, regions, term = null, mail = null }: C
   return { columns, rows: [price, ...rows] };
 }
 
+/** The same table with one column alone (`only`, by its id) and without the rows said elsewhere. An id that is no column
+ *  leaves no column: another plan's figures never stand in for it. */
+export function oneColumn(table: CmpTable, only?: string, skip: readonly CmpRowId[] = []): CmpTable {
+  if (only === undefined && !skip.length) return table;
+  const keep = table.columns.map((c) => only === undefined || c.id === only);
+  return {
+    columns: table.columns.filter((_, i) => keep[i]),
+    rows: table.rows.filter((r) => !skip.includes(r.id)).map((r) => ({ ...r, cells: r.cells.filter((_, i) => keep[i]) })),
+  };
+}
+
 /** The least width (px) at which the table keeps every column as a column; below it the page asks the kit for cards,
  *  which keep every plan's value on its own line. */
 export const CMP_LABEL_MIN = 190;
@@ -361,11 +368,17 @@ export const CMP_COLUMN_MIN = 132;
 /** Bare metal's column where the table has no plan heads (the terminal): its longest value, "Up to 5,000 per server", on
  *  one line. */
 export const CMP_BARE_MIN = 208;
+/** The same column on the web in a window without plan heads ("Get a server", 656 px inside): its values wrap, and the
+ *  column stays beside two plans. */
+export const CMP_BARE_WINDOW = 176;
+/** The room the table itself needs in that window; in less, every plan stands in the list instead. */
+export const compareWindowWidth = (columns: number): number => CMP_LABEL_MIN + (columns - 1) * CMP_COLUMN_MIN + CMP_BARE_WINDOW;
 /** A column whose head holds the plan's button (the web's table): the longest button whole, inside the column's inset. */
-export const CMP_HEAD_MIN = 184;
+export const CMP_HEAD_MIN = 168;
 /** The page gutters around the table (the measure is the page region, wider than the table by its padding), and the two
- *  cells (16 px) by which the terminal's table sets a group's rows in: without them its last plan could be dropped. */
-const CMP_GUTTER = 64 + 16;
+ *  cells (16 px) by which the terminal's table sets a group's rows in, and the fold it stands in there (48 px): without
+ *  them its last column, Bare metal, is dropped without a word. */
+const CMP_GUTTER = 64 + 16 + 48;
 /** The page's own padding on both sides of the web's table. */
 const CMP_PAGE_PAD = 48;
 /** `leads`: the heads hold name, price and button, and the label column is a third of the table, so the plans share two

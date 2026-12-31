@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Bots  Esc
+ Computers             │  Chief  ● Idle                                                                  [Settings] [⋯]
+ Files                 │  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off
+▌Bots                  │
+ Email               3 │   Messages   Tasks   Files   Chat apps !Telegram !Slack ‖Discord   Link and keys
+ Domains               │  ───────────────────━━━━━━━───────────────────────────────────────────────────────────────────
+ Board                 │
+ Demo                  │    ── Shared by Chief ──────────────────────────────────────────────────────────────────────
+ Vault                 │    · What Chief shares with you will stand here
+                       │      A picture, a table, a text: one press opens or
+On atlas ▾             │      downloads it.
+ Programs & apps       │       Ask for a first page
+ Schedules             │      This puts an example in the message box. You send it.
+ Scripts               │
+ Logs                  │
+ Tunnels               │    ── Where it works ───────────────────────────────────────────────────────────────────────
+ Notes                 │    /home/ada/projects                                                          [Hoody Files]
+ AI    Waiting for you │      Chief’s own folder · atlas
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

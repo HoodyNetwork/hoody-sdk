@@ -20,13 +20,13 @@ const details = () => screen.findByRole('region', { name: 'Details' });
 const encryptBox = (dlg: HTMLElement) => within(dlg).getByRole('radio', { name: new RegExp(strings['edit.encrypt']) });
 
 describe('the Encrypt action of an entry with no encryption recorded', () => {
-  it('sits inline in the Encryption fact, not as a notice above the entry', async () => {
+  it('sits in the Encryption row under the value, not as a notice above the entry', async () => {
     await renderPage(page, { path: '/vault?sel=github-token' });
     const pane = await details();
-    const facts = (await within(pane).findByRole('heading', { name: strings['detail.facts'] })).closest('section')!;
-    expect(within(facts).getByRole('button', { name: strings['action.encrypt'] })).toBeInTheDocument();
-    // The fact itself stays in the facts list, in the same words as before.
-    expect(within(facts).getByText(strings['lock.noLong'])).toBeInTheDocument();
+    const entry = (await within(pane).findByRole('heading', { name: 'github-token' })).closest('section')!;
+    expect(within(entry).getByRole('button', { name: strings['action.encrypt'] })).toBeInTheDocument();
+    // The row says in words that no encryption is recorded.
+    expect(within(entry).getByText(strings['lock.noLong'])).toBeInTheDocument();
   });
 
   it('an encrypted entry and a Hoody-owned entry have no Encrypt row', async () => {
@@ -51,7 +51,7 @@ describe('the Encrypt action of an entry with no encryption recorded', () => {
     const dlg = await screen.findByRole('dialog', { name: strings['edit.replaceTitle'] });
     await userEvent.type(within(dlg).getByLabelText(strings['edit.value']), 'fixture-value-new');
     await userEvent.click(within(dlg).getByRole('button', { name: strings['edit.save'] }));
-    expect(await within(dlg).findByText(strings['password.required'])).toBeInTheDocument();
+    expect((await within(dlg).findAllByText(strings['password.required'])).length).toBeGreaterThan(0);
     expect(requestLog.filter((r) => r.method === 'PUT')).toEqual([]);
   });
 

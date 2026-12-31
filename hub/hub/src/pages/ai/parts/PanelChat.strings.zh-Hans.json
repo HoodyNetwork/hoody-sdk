@@ -1,0 +1,16 @@
+{
+  "panel.chats": "Bot 和智能体",
+  "panel.opening": "正在打开……",
+  "panel.make": "新建",
+  "panel.new": "新建聊天",
+  "panel.newSays": "智能体在文件夹中处理一项任务",
+  "panel.newBot": "新建 Bot",
+  "panel.newBotSays": "始终在线，有名称和职责",
+  "panel.search": "搜索聊天和 Bot",
+  "panel.show": "显示内容",
+  "panel.show.all": "全部",
+  "panel.show.bots": "Bot",
+  "panel.show.agents": "智能体",
+  "panel.full": "完整打开",
+  "panel.close": "关闭"
+}

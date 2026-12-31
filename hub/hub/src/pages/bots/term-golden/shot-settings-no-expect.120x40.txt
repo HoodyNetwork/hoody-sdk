@@ -10,10 +10,10 @@
  Vault                 │ │ The helpers it starts     │     here. A restart brings the latest version.
                        │ │ Helpers                   │     Restart atlas
 On atlas ▾             │ │▌Guardrails and limits     │   ────────────────────────────────────────────────────────────
- Programs              │ │                           │
+ Programs & apps       │ │                           │
  Schedules             │ │                           │   Rules                           │ Never delete data without
  Scripts               │ │ Advanced                  │   One rule per line. Tasks          asking.
- Logs                  │                             │   already running keep the rules    Stay inside the shop
+ Logs                  │                             │   already running keep the rules    Stay inside the my-app
  Tunnels               │                             │   they started with.                repository.
  Notes                 │                             │
  AI    Waiting for you │                             │   How strictly to check

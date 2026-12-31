@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY    !            ◆ Personal ▾  Computers not loaded ▾  [A]  ^K · ?
- Plans & Billing                   ✗ Balance unavailable Try again  [Add funds]
+ Billing                      ✗ Balance unavailable Try again  [⋯]  [Add funds]
  Your computers run on a server. A larger plan lets you run more of them
  or give each one more power.
-  Plans   Bare metal   Wallet & usage   Documents
- ━━━━━━━───────────────────────────────────────────────────────────────────────
+  Wallet & usage   Plans   Bare metal   Documents
+ ─────────────────━━━━━━━──────────────────────────────────────────────────────
  (•) Buy a new server  ( ) Upgrade a server  Manage servers and renewals      █
                                                                               █
  ✗ Couldn't load the offer.                                                   █
    No answer from the server. Check your connection, then try again.          █
    [Try again]                                                                █
-   ▸ Details                                                                  ▀
+   ▸ Details                                                                  █
+                                                                              █
+ ▪ Free, $0 a month  @ 2 mailboxes @hoody.email · 5 emails a day    About Free
 
  Bare metal                               From $29.90/mo  [Browse machines →]
-   ▸ Your own physical server  Instant delivery
+   ▸ Your own physical server  Instant delivery when in stock
 
-  Free · $0/mo @ 3 mailboxes @hoody.email · 5 emails a day         About Free
+ ▸ Compare plans
+   Each server shares its memory, storage and processing power across its
+   computers.
 
  Without a server: 1 mailbox @hoody.email · receive only
-
- Included with every plan
-
-
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

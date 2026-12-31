@@ -10,7 +10,7 @@
  Vault                 │ Couldn't list this realm's computers. Try again                                              █
                        │ ─────────────────────────────────────────────────────────────────────────────────────────────█
 On atlas ▾             │ What they can do                                                                             █
- Programs              │                                                                                              █
+ Programs & apps       │                                                                                              █
  Schedules             │ ┌────────────────────────────┐ ┌────────────────────────────┐ ┌────────────────────────────┐ █
  Scripts               │ │ (•) See only               │ │ ( ) Start and stop         │ │ ( ) Work on computers      │ █
  Logs                  │ │     View computers and     │ │     Start, stop and        │ │     Run commands and       │ █

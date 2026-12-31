@@ -1,6 +1,6 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Addresses › orders@hoodymail.test
- orders@hoodymail.test
+ Addresses › alerts@hoodymail.test
+ alerts@hoodymail.test
  ‹ 2   Auto-reply   Sharing   Storage and data   PGP keys   Mail rules
  ──────────────────━━━━━━━━━───────────────────────────────────────────────────
  ── Sharing ──────────────────────────────────────────────────────────────────
@@ -18,7 +18,7 @@
 
 
  Project                                                 [› Manage people] [⋯]
- Shared with  Acme storefront
+ Shared with  Acme staging
 
 
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

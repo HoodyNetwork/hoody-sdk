@@ -12,11 +12,13 @@
 // way to its chat. Opened again, the panel takes up the last chat of the computer. A preview goes on when the person
 // leaves the page to look at it, and is the panel's again when it is back (PreviewBar.tsx).
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
-import { ThinkLevelField } from '../../agent/ThinkLevel';
+import { providers } from '@core';
+import type { ThinkingLevel } from '../../pickers/modelPickLogic';
+import thinkWords from '../../agent/ThinkLevel.strings.en.json';
 import { levelFor } from '../../agent/useChatThinking';
 import { Button } from '../../controls/Button';
 import { Link, TextButton } from '../../controls/Link';
-import { Select } from '../../forms/Select';
+import { ModelPick, type PickModel } from '../../pick';
 import { TextField } from '../../forms/fields';
 import { Spinner } from '../../states/Spinner';
 import { EmptyState } from '../../states/States';
@@ -55,6 +57,12 @@ export interface DesignerPanelProps {
   onClose: () => void;
 }
 
+/** A model the session offers, as the Hub's one model list takes it: only ones that are ready are offered. */
+const rowOf = (m: ModelChoice): PickModel => {
+  const providerId = providers.prefixOf(m.spec);
+  return { spec: m.spec, label: m.label, providerId, providerLabel: '', ready: 'ready', source: 'provider', priceIn: m.price?.in ?? null, priceOut: m.price?.out ?? null, ...(m.levels ? { levels: m.levels } : {}) };
+};
+
 /** 'idle': the computer is not running, so its catalogue is not read (it is read once it runs). */
 type Models = { k: 'idle' } | { k: 'loading' } | { k: 'failed' } | { k: 'ready'; list: readonly ModelChoice[] };
 /** `asked`: the wish that produced the outcome (the box may hold the next one by now). */
@@ -81,6 +89,7 @@ const LOOK_CODES = new Set(['contrast-text', 'contrast-muted', 'contrast-link', 
 export function DesignerPanel({ session, preview, keep, onAiSettings, chatHref, onClose }: DesignerPanelProps) {
   const t = useStrings(panelStrings);
   const tl = useStrings(LINE_TABLE);
+  const think = useStrings(thinkWords);
   const titleId = useId();
   // A line's vars: "#<key>" names a page, screen or value in the same table (layoutSummary.ts refOf); a numeric `count`
   // picks the plural form.
@@ -377,10 +386,10 @@ export function DesignerPanel({ session, preview, keep, onAiSettings, chatHref, 
   };
 
   // A model change moves the session's attempt on: a message still in flight for the old model is dropped.
-  const pick = (next: string) => {
+  const pick = (next: string, to: ThinkingLevel) => {
     touched.current += 1;
-    if (next !== spec) session.changed();
-    if (next !== picked) setLevel((was) => levelFor(was ?? '', list.find((m) => m.spec === next)?.levels ?? []));
+    if (next !== picked) session.changed();
+    setLevel(levelFor(to, list.find((m) => m.spec === next)?.levels ?? []) as Level);
     setSpec(next);
   };
 
@@ -429,7 +438,7 @@ export function DesignerPanel({ session, preview, keep, onAiSettings, chatHref, 
       ) : models.k === 'failed' || list.length === 0 ? (
         // The ways on stand below the sentence, not beside it: a phone's width holds one of them only.
         <>
-          <EmptyState size="compact" icon={models.k === 'failed' ? 'warn' : undefined} title={t(models.k === 'failed' ? 'model.failed' : 'model.none')} />
+          <EmptyState size="compact" icon={models.k === 'failed' ? 'warn' : undefined} title={t(models.k === 'failed' ? 'model.failed' : 'model.none', { name: computer?.name?.trim() || t('computer.this') })} />
           <div className={s.actions}>
             {models.k !== 'failed' && onAiSettings && <TextButton onPress={onAiSettings}>{t('model.connect')}</TextButton>}
             <TextButton onPress={() => { focusTo.current = 'panel'; readModels(); }}>{t('model.again')}</TextButton>
@@ -437,23 +446,18 @@ export function DesignerPanel({ session, preview, keep, onAiSettings, chatHref, 
         </>
       ) : (
         <>
-          <Select
+          <ModelPick
             label={t('model.label')}
             placeholder={t('model.placeholder')}
-            options={list.map((m) => ({ value: m.spec, label: m.label }))}
+            models={list.map(rowOf)}
             value={picked}
+            level={level ?? ''}
+            levelBeside={level === null}
             onChange={pick}
             isDisabled={busy}
-            width="lg"
           />
-          {levels.length > 0 && (
-            <ThinkLevelField
-              levels={levels}
-              value={level}
-              onPick={(to) => { touched.current += 1; setLevel(levelFor(to, levels) as Level); }}
-              isDisabled={busy}
-            />
-          )}
+          {/* The last chat did not say its level: the field leaves it out, and this line says so. */}
+          {level === null && levels.length > 0 && <p className={s.line}>{think('tl.line', { level: think('tl.unknown') })}</p>}
         </>
       )}
 
@@ -491,8 +495,8 @@ export function DesignerPanel({ session, preview, keep, onAiSettings, chatHref, 
       {/* Always here, so a screen reader hears it change. */}
       <p className={s.said} role="status" data-designer-said="">{said && t(said)}</p>
       {shown.k === 'cancelled' && <p className={s.line} role="status">{t('cancelled')}</p>}
-      {/* A dashboard shows on Home, not here: the preview and its bar go along. */}
-      {previewing && <p className={s.line} data-designer-look=""><Link href="/home">{t('preview.look')}</Link></p>}
+      {/* A dashboard shows on the first page, not here: the preview and its bar go along. */}
+      {previewing && <p className={s.line} data-designer-look=""><Link href="/overview">{t('preview.look')}</Link></p>}
       {noPreview && previewing === null && <p className={s.line} role="status" data-designer-no-preview="">{t('noPreview')}</p>}
       {shown.k === 'failed' && <p className={s.line} role="status">{tl('end.failed')}</p>}
       {shown.k === 'outcome' && shown.out.k === 'end' && (

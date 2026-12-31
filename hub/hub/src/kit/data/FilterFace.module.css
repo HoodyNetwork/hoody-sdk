@@ -1,0 +1,108 @@
+/* The signs of a filter's choices and the chips of what is chosen (FilterFace.tsx). */
+.mark {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  min-inline-size: var(--filter-mark, 20px);
+  inline-size: var(--filter-mark, auto);
+}
+
+/* A mark that draws nothing (a computer without a colour) takes no room. */
+.mark:empty { display: none; }
+
+.tone {
+  flex: none;
+  inline-size: 10px;
+  block-size: 10px;
+  background: var(--sign-off);
+}
+
+.tone[data-tone="ok"] { background: var(--sign-works); }
+.tone[data-tone="soon"] { background: var(--sign-soon); }
+.tone[data-tone="wait"] { background: var(--sign-unsure); }
+.tone[data-tone="needs"] { background: var(--sign-needs); }
+.tone[data-tone="bad"] { background: var(--sign-failed); }
+
+.color {
+  flex: none;
+  inline-size: 14px;
+  block-size: 14px;
+  border-radius: var(--r-swatch);
+  background: var(--hx-btn-line);
+}
+
+.flag {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 20px;
+  block-size: 14px;
+  overflow: hidden;
+  border-radius: var(--r-swatch);
+}
+
+.flag::after { position: absolute; inset: 0; border: var(--bw) solid color-mix(in srgb, var(--hx-ink) 20%, transparent); border-radius: var(--r-swatch); content: ""; }
+.flag > span { flex: none; font: var(--fs-2xl)/1 "Twemoji Country Flags", var(--font-text); }
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--sp-3);
+  min-inline-size: 0;
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+.fact { display: inline-flex; align-items: center; gap: var(--sp-1); min-inline-size: 0; }
+
+/* Beside the button where the page is wide, else in a line of their own under the tools, which stay where they are. */
+.picks {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  order: 1;
+  gap: var(--sp-1) var(--sp-2);
+  align-items: center;
+  min-inline-size: 0;
+}
+
+/* One row that is moved sideways: it runs to the screen's edge, so a cut one says there is more (as kit/chat askFrame). The room
+   around it keeps the focus ring whole. */
+.picks[data-one-row] { flex: 1 0 calc(100% + var(--sp-1) + var(--sp-4)); flex-wrap: nowrap; margin: calc(-1 * var(--sp-1)); margin-inline-end: calc(-1 * var(--sp-4)); padding: var(--sp-1); padding-inline-end: var(--sp-4); overflow-x: auto; scrollbar-width: none; }
+.picks[data-one-row] > * { flex: none; }
+.picks[data-empty] { display: none; }
+
+.pick {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  max-inline-size: 240px;
+  block-size: var(--icon-hit);
+  padding: 0 var(--sp-2);
+  border: var(--bw) solid var(--hx-btn-line-hover);
+  border-radius: var(--r-1);
+  background: var(--hx-card);
+  color: var(--hx-ink);
+  font: var(--t-body-strong);
+  cursor: pointer;
+  outline: none;
+}
+
+.pick .mark { --filter-mark: 20px; }
+.pick .mark > svg { inline-size: 16px; block-size: 16px; }
+.pick[data-hovered] { background: var(--hx-btn-plate-hover); }
+.pick[data-pressed] { background: var(--hx-btn-plate-press); }
+.pick[data-focus-visible] { box-shadow: var(--focus-ring); }
+.pickName { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pickX { flex: none; color: var(--hx-muted); }
+.clear { flex: none; }
+
+@media (width >= 1800px) {
+  .picks { flex: 1 1 0; order: 0; }
+}
+
+@media (pointer: coarse) {
+  .pick { block-size: var(--touch-min); }
+}

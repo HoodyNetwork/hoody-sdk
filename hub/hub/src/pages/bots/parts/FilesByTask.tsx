@@ -6,7 +6,7 @@ import { useState, type ReactNode } from 'react';
 import type { BotView, Computer } from '../data';
 import { hostOf } from '../made.data';
 import { KIND_ICON, canSave, newestFirst, placeWay, reachOf, type BotFile } from '../made.logic';
-import { FileFailure, FileName, OpenedPicture, taskHref, taskName, useFileActs, useWhyNot, wayOf, type FileActs } from './FileRow';
+import { FileFailure, FileName, OpenedPicture, taskHref, taskName, useFileWindow, useWhyNot, wayOf, type FileActs } from './FileRow';
 import { useFilePicture } from './filePicture';
 import strings from './Files.strings.en.json';
 
@@ -30,7 +30,7 @@ interface Props {
 
 export function FilesByTask({ bot, botKey, whole, made, computers, own, state, notices, description, note }: Props) {
   const t = useStrings(strings);
-  const { acts, error, dismiss, open, close } = useFileActs(botKey);
+  const { acts, error, dismiss, open, close } = useFileWindow(botKey, 'made', made, computers, own);
   const [many, setMany] = useState(FIRST);
   const [only, setOnly] = useSearchParam('ftask');
   const groups = new Map<string, BotFile[]>();

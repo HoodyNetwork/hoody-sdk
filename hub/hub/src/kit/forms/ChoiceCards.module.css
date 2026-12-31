@@ -110,7 +110,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-1) var(--sp-2);
-  color: var(--hx-ink);
+  color: var(--hx-title);
   font: var(--t-group);
 }
 
@@ -202,5 +202,68 @@
 
   .detail:not([data-wide]) {
     padding-inline-start: calc(var(--choice-pad-start) + var(--sp-8) + var(--sp-3));
+  }
+}
+
+/* The chosen card as in every window (more.module.css): a blue frame and a blue round tick; no bar and no black box. */
+.choices:not([data-joined]) .choice {
+  border-color: var(--hx-field-line);
+  background: var(--hx-card);
+}
+
+.choices:not([data-joined]) .choice:has(> .head:hover):not([data-selected], [data-disabled]) {
+  border-color: var(--hx-blue-text);
+}
+
+.choices:not([data-joined]) .choice[data-selected] {
+  --choice-pad-start: var(--sp-4);
+
+  border: var(--bw) solid var(--hx-blue-text);
+  background: color-mix(in srgb, var(--hx-blue) 6%, var(--hx-card));
+}
+
+.choices:not([data-joined]) .choice[data-selected] .mark {
+  border-color: var(--hx-blue-text);
+  background: var(--hx-card);
+  color: var(--hx-blue-text);
+}
+
+.choices .choice .mark[data-picture] {
+  align-self: center;
+  inline-size: auto;
+  block-size: auto;
+  border: 0;
+  background: none;
+}
+
+@media (forced-colors: none) {
+  .head > input {
+    position: relative;
+    box-sizing: border-box;
+    inline-size: 16px;
+    block-size: 16px;
+    border: var(--bw) solid var(--ctl-line-toggle);
+    border-radius: 50%;
+    background: var(--hx-card);
+    appearance: none;
+    outline: none;
+  }
+
+  .head > input:checked {
+    border-color: var(--hx-blue);
+    background: var(--hx-blue);
+  }
+
+  .head > input:checked::after {
+    position: absolute;
+    inset-block-start: 2px;
+    inset-inline-start: 5px;
+    box-sizing: border-box;
+    inline-size: 5px;
+    block-size: 8px;
+    border: solid var(--hx-card);
+    border-width: 0 2px 2px 0;
+    rotate: 45deg;
+    content: '';
   }
 }

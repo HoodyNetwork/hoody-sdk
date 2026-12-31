@@ -3,15 +3,15 @@
 // an info tip: part of the total is set aside for swap and the system, and support changes the sizes on request.
 import { describe, expect, it } from 'vitest';
 import { renderPage, screen, userEvent, within } from '@app/testing';
+import { MORE, PAY } from './order/order.testing';
 import page from './page';
-import strings from './strings.en.json';
 import serverStrings from './servers/strings.en.json';
 
 const open = async (item: string) => {
   await renderPage(page, { path: `/billing?checkout=rent&item=${item}&days=30` });
   const dialog = await screen.findByRole('dialog');
-  await within(dialog).findByRole('button', { name: strings['mkt.confirmCta'] }, { timeout: 20000 });
-  await userEvent.click(within(dialog).getByRole('button', { name: strings['story.hardwareDetails'] }));
+  await within(dialog).findByRole('button', { name: PAY.rent }, { timeout: 20000 });
+  await userEvent.click(within(dialog).getByRole('button', { name: MORE }));
   return dialog.querySelector<HTMLElement>('[data-disclosure-panel]')!;
 };
 

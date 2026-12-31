@@ -1,6 +1,6 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Domains › acme-storefront.com
- Computers             │  acme-storefront.com  ● Active
+ Home                  │  Domains › acme-staging.com
+ Computers             │  acme-staging.com  ● Active
  Files                 │  Auto-renews Dec 4, 2026
  Bots                  │
  Email               3 │  │ @ Confirm the owner email by Nov 20, 2026 (9 days left), or Send it again  Contact support
@@ -10,7 +10,7 @@
  Vault                 │   Overview   DNS   Point at a computer   Orders   Transfer
                        │  ─────────────────━━━━━━━━━━━━━━━━━━━━━───────────────────────────────────────────────────────
 On atlas ▾             │  ── Point at a computer ──────────────────────────────────────────────────────────────────────
- Programs              │  Connect www.acme-storefront.com to a program on one of your computers.
+ Programs & apps       │  Connect www.acme-staging.com to a program on one of your computers.
  Schedules             │  Computer
  Scripts               │  │ Choose a computer ▾
  Logs                  │
@@ -18,7 +18,7 @@ On atlas ▾             │  ── Point at a computer ───────�
  Notes                 │  │ [−] 80                   [+]
  AI    Waiting for you │  Usually 80 or 3000.
  VMs                   │
-                       │  [x] Also send acme-storefront.com to www.acme-storefront.com
+                       │  [x] Also send acme-staging.com to www.acme-staging.com
                        │
                        │  ( ) Replace the record
                        │      Delete the record in the way so pointing can take over.

@@ -1,5 +1,5 @@
-// A narrow terminal (no sidebar) lists the sidebar's entries in its page menu, the sidebar's "+ Rent servers" shortcut
-// included, in the same place: after the account entries, before the help ones (term/shell/Menus.tsx NavMenu).
+// A narrow terminal (no sidebar) lists the sidebar's lines in its page menu, its foot (Plans, "+ Rent servers") included, in the
+// same place: last (term/shell/Menus.tsx NavMenu).
 import { afterAll, beforeAll, expect, setDefaultTimeout, test } from 'bun:test';
 import type { PageManifest } from '@kit/page';
 import { queryClient } from '@core';
@@ -10,8 +10,6 @@ import type { TermBoot } from './lifecycle';
 import { createTermApp } from './App';
 import { drawTest, type TestTerm } from '../prim/testing';
 import { openMenu } from '../shell/menus-store';
-import { navEntries } from '../../shell/nav';
-import { navLabel } from '../shell/Sidebar';
 
 setDefaultTimeout(60_000);
 
@@ -32,7 +30,7 @@ afterAll(async () => {
   session?.end();
 });
 
-test('the narrow page menu offers Rent servers where the sidebar does, before the help entries', async () => {
+test('the narrow page menu ends as the sidebar does: Plans, then Rent servers, below every page', async () => {
   t = await drawTest(createTermApp({ pages, queryClient, path: '/home', onQuit: () => {} }).element, { width: 90, height: 40 });
   const end = performance.now() + 8000;
   for (let f = await t.settle(); (!f.includes('HOODY') || f.includes('Loading…')) && performance.now() < end; f = await t.settle()) await new Promise((r) => setTimeout(r, 30));
@@ -45,7 +43,8 @@ test('the narrow page menu offers Rent servers where the sidebar does, before th
   const rent = lines.findIndex((l) => l.includes('+ Rent servers'));
   expect(rent, f).toBeGreaterThanOrEqual(0);
   expect(lines.filter((l) => l.includes('+ Rent servers')).length).toBe(1);
-  const help = navEntries(pages).filter((e) => e.group === 'help').map((e) => navLabel(e.page));
-  const firstHelp = lines.findIndex((l) => help.some((h) => l.includes(h)));
-  if (firstHelp >= 0) expect(rent, f).toBeLessThan(firstHelp);
+  expect(lines[rent - 1], f).toContain(' Plans ');
+  const support = lines.findIndex((l) => /\bSupport\b/.test(l));
+  expect(support, f).toBeGreaterThanOrEqual(0);
+  expect(support, f).toBeLessThan(rent - 1);
 });

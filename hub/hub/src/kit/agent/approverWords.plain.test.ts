@@ -8,8 +8,9 @@ describe('approval hold words', () => {
   it('no Approver string names a lease', () => {
     for (const [k, v] of Object.entries(approver)) expect(v, k).not.toMatch(/lease/i);
   });
-  it('the missing-approver reason names the window\'s hold on the approvals', () => {
-    expect(session['sv.missing.approver']).not.toMatch(/lease/i);
-    expect(session['sv.missing.approver']).toContain('approvals');
+  it('a chat that waits for this window\'s hold on the approvals says so by the window and the approval', () => {
+    expect(session['sv.wait.approver']).not.toMatch(/lease/i);
+    expect(session['sv.wait.approver']).toContain('approval');
+    expect(session['sv.wait.approver']).toContain('this window');
   });
 });

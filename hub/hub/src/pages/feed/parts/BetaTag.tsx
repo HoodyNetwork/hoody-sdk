@@ -2,7 +2,7 @@
 import { Tag, useStrings } from '@kit';
 import strings from '../strings.en.json';
 
-export function BetaTag() {
+export function BetaTag({ about }: { about?: string | undefined }) {
   const t = useStrings(strings);
-  return <Tag tip={t('nav.tagTip')}>{t('nav.tag')}</Tag>;
+  return <Tag tip={about ? `${about} ${t('nav.betaNote')}` : t('nav.tagTip')}>{t('nav.tag')}</Tag>;
 }

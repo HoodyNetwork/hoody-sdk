@@ -153,7 +153,12 @@ const ENVELOPE = ['.message', '.statusCode'];
 const KNOWN_GAPS: Readonly<Record<string, readonly string[]>> = {
   '/auth/tokens': ENVELOPE,
   '/auth/tokens/templates': ['.data[].description'],
+  // The new-version hint reads only which program version runs and since when. Of the usage numbers the fixture holds only the disk's.
+  '/computers/c0a7150000000000000000a1/stats': ['.data.network', '.data.processes', '.data.processing_time', '.data.project_id', '.data.status', '.data.status_code'],
   '/projects': ['.data.projects[].created_at', '.data.projects[].updated_at', ...ENVELOPE],
+  '/projects/6a0000000000000000000001/stats': ['.data.summary'],
+  '/projects/6a0000000000000000000002/stats': ['.data.summary'],
+  '/projects/6a0000000000000000000003/stats': ['.data.summary'],
   '/proxy/aliases': ENVELOPE,
   '/realms': ['.data.total', ...ENVELOPE],
   '/servers': ['.data[].id'],
@@ -418,7 +423,8 @@ describe('what each computer runs (Programs, Tunnels and Schedules read the prog
       };
       const r = await loadSchedules(call, async () => ({ supported: [] }), () => NOW);
       expect([r.cron.state, r.exec.state, r.curl.state, r.loop.state], c.name).toEqual(['ok', 'ok', 'absent', 'ok']);
-      expect(r.curl.complete).toBe(true);
+      // A list that is not whole makes the page say "Some … could not be listed".
+      expect([r.cron.complete, r.exec.complete, r.curl.complete, r.loop.complete], c.name).toEqual([true, true, true, true]);
       expect(r.programsRunning).toBeGreaterThan(5);
       const mine = DEMO_SCHEDULES.filter((x) => x.computer === c.id);
       expect(r.cron.items.map((e) => e.id).sort()).toEqual(mine.map((x) => x.id).sort());
@@ -477,7 +483,7 @@ describe('the record of calls and visits (Scripts and Logs read the same calls)'
       // Overview's recent failures (status=failed, limit 5) and the Logs page's Scripts source (its own path builder, last 24 h).
       const fails = (kit(x.computer, 'exec', `/api/v1/exec/logs/executions?scriptPath=${encodeURIComponent(`default/1/${x.file}`)}&status=failed&limit=5`) as { executions: Run[] }).executions;
       expect(fails.length).toBe(Math.min(5, failed));
-      for (const f of fails) expect(f).toMatchObject({ outcome: 'failed', status: 500, error: 'Error: shop answered 503' });
+      for (const f of fails) expect(f).toMatchObject({ outcome: 'failed', status: 500, error: 'Error: my-app answered 503' });
       const P = LR.predicate({ source: 'scripts', window: '24h' }, NOW);
       if (!P.ok) throw new Error(P.code);
       const listed = kit(x.computer, 'exec', LR.scriptsPath(P.P, { script: x.file, limit: 100 })!) as { executions: Run[]; next: string | null };
@@ -534,7 +540,7 @@ describe('the record of calls and visits (Scripts and Logs read the same calls)'
     const views: LR.ViewInput[] = [];
     for (const source of ['everything', 'visits', 'bots', 'execVisits'] as const) for (const window of ['15m', '1h', '24h', '7d']) views.push({ source, window });
     for (const severity of ['problems', 'failed']) views.push({ source: 'everything', severity, window: '24h' }, { source: 'visits', severity, window: '7d' });
-    views.push({ source: 'everything', window: '24h', search: '/orders' }, { source: 'everything', window: '24h', search: '404' }, { source: 'everything', window: '24h', method: 'POST' });
+    views.push({ source: 'everything', window: '24h', search: '/builds' }, { source: 'everything', window: '24h', search: '404' }, { source: 'everything', window: '24h', method: 'POST' });
     for (const c of computers) {
       const rows = (kit(c.id, 'logs', '/_logs?limit=1000') as { entries: LogRow[] }).entries.slice().reverse();
       const db = fakeLogsDb(rows as never, RETENTION);
@@ -1066,6 +1072,21 @@ describe('what a person opens in a tab (each page\'s own readers take it whole)'
   const atlas = DEMO_CONTEXT.containerId;
   const schemaOf = (url: string) => apiGetOf(url)?.responses['200']?.content?.['application/json']?.schema;
   const P_HOME = DEMO_CONTEXT.projectId;
+
+  test('Apps: every computer answers the catalogue and what is installed, as the run program declares them', () => {
+    const declared = (p: string): Schema => spec.paths[p]!.get!.responses['200']!.content!['application/json']!.schema!;
+    for (const x of computers) {
+      const list = kit(x.id, 'run', '/api/v1/run/catalog') as { entries: Array<{ catalog_id: string }> };
+      expect(check(list, declared('/api/v1/run/catalog'), x.name)).toEqual([]);
+      expect(list.entries.length).toBeGreaterThan(5);
+      for (const source of ['system', 'nix']) expect(check(kit(x.id, 'run', `/api/v1/run/search?app=claude&limit=50&source=${source}`), declared('/api/v1/run/search'), x.name)).toEqual([]);
+    }
+    const names = (p: string, key: 'entries' | 'candidates', name: string): string[] => ((kit(atlas, 'run', p) as Record<string, Array<Record<string, string>>>)[key] ?? []).map((r) => r[name]!);
+    expect(names('/api/v1/run/catalog?q=browser', 'entries', 'name')).toEqual(['Firefox', 'JupyterLab']);
+    expect(names('/api/v1/run/search?app=claude&source=system', 'candidates', 'title')).toEqual(['claude']);
+    expect(names('/api/v1/run/search?app=claude&source=nix', 'candidates', 'title')).toEqual([]);
+    expect(kit(atlas, 'run', '/api/v1/run/other')).toBeUndefined();
+  });
 
   test('an item of a recorded list is that list\'s row, in the API\'s schema; an id the list lacks is a 404', async () => {
     const realms = [...new Set(computers.flatMap((x) => x.realm_ids))];

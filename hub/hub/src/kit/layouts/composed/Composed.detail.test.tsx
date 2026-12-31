@@ -6,6 +6,7 @@
 import { createColumnHelper } from '@tanstack/react-table';
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { act, cleanup, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DataTable } from '../../data/DataTable';
@@ -195,7 +196,9 @@ describe('the table screen', () => {
     const v = await show(() => table(null));
     expect(screen.getByRole('heading', { level: 1, name: 'Computers' })).toBeTruthy();
     expect(order(v.container)).toEqual(['computers.held', 'computers.stats', 'computers.table']);
-    expect(screen.getByText('Where are they?')).toBeTruthy();
+    // The questions stand behind the "?" of the head.
+    await userEvent.click(await screen.findByRole('button', { name: 'Questions' }));
+    expect(await screen.findByText('Where are they?')).toBeTruthy();
   });
   it('a theme leaves the stats out', async () => {
     const v = await show(() => table(theme('computers', 'computers', 'table', (arr) => void ((arr.slots as O).stats = []))));

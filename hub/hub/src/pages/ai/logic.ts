@@ -41,6 +41,10 @@ export function idText(x: unknown): string {
   return providers.idText(x, pageNames());
 }
 
+/** A model where only its spec is at hand, by the Hub's one rule for names (core modelNameOf); its id stands in Advanced. */
+export const nameOfSpec = (spec: string): string =>
+  spec === providers.FREE ? providers.FREE_NAME : plan.planModelName(spec) || providers.modelNameOf(spec, null, generic('model'));
+
 /**
  * The models in the picker's order: the effective default (when it qualifies), Hoody Free, then ready
  * rows by account and name, then unknown, then not connected, then ensembles (bots only). 'explain' keeps
@@ -372,12 +376,6 @@ export function withPlans(accounts: readonly Account[] | null, claude: ClaudeCod
   return [...accounts.filter((a) => a.id === HOODY), ...plans, ...accounts.filter((a) => a.id !== HOODY)];
 }
 
-const NO_PLAN: readonly ClaudeCode['state'][] = ['unavailable', 'not_installed', 'signed_out'];
-/** Nothing but Hoody AI is connected: said only when the computer answered for both plans too. */
-export function onlyHoody(rows: readonly Account[] | null, claude: ClaudeCode | null, agy: ClaudeCode | null | undefined): boolean {
-  return !!rows && rows.every((a) => a.id === HOODY) && [claude, agy].every((c) => !!c && NO_PLAN.includes(c.state));
-}
-
 const PAY_VIA: Record<string, string> = { included: 'included', own_key: 'stored_key', plan: 'signin' };
 
 /** How the account connects, in words (key of strings). */
@@ -480,10 +478,24 @@ export function problemOf(u: UsableResult, d: Defaults | null, models: readonly 
   return null;
 }
 
-/** The subtitle: one plain sentence about what everything on this computer uses. */
-/** `claudeUnready`: Claude Code is chosen for chats but is not in use (claudeHead): the headline says so and never that the
- *  computer chats with it, nor which agent answers meanwhile. */
-export function headline(d: Defaults, models: readonly Model[], computer: string, claudeUnready = false, agyUnready = false): string {
+/** How many Bots run on another model than the one Bots start with, or on a person's own plan; null: not known (the list was not read,
+ *  or another agent process serves one of them and none that can be read differs). */
+export function ownModelBots(d: Defaults, bots: readonly unknown[] | null): number | null {
+  if (!bots) return null;
+  const mine = bots.filter((b) => obj(b) && b.owned_elsewhere !== true) as Obj[];
+  const n = mine.filter((b) => b.backend === 'acp' || (str(b.model) && b.model !== d.bots.effective)).length;
+  return n === 0 && mine.length < bots.length ? null : n;
+}
+
+/** The subtitle: what this computer uses, in a plain sentence, and how many Bots differ (`own`, ownModelBots). "For everything" is said only
+ *  where it is known that none does. `claudeUnready`: Claude Code is chosen for chats but is not in use (claudeHead): the headline says
+ *  so and never that the computer chats with it, nor which agent answers meanwhile. */
+export function headline(d: Defaults, models: readonly Model[], computer: string, claudeUnready = false, agyUnready = false, own: number | null = 0): string {
+  const base = usualHead(d, models, computer, claudeUnready, agyUnready, own === 0);
+  return own ? `${base} ${t('page.headOwn', { count: own })}` : base;
+}
+
+function usualHead(d: Defaults, models: readonly Model[], computer: string, claudeUnready: boolean, agyUnready: boolean, all: boolean): string {
   const model = modelLabel(models, d.helper.effective);
   // The two Claude Code headlines name only the Bots model ("runs Bots on …"): chats are Claude Code's.
   const bots = modelLabel(models, d.bots.effective);
@@ -492,7 +504,7 @@ export function headline(d: Defaults, models: readonly Model[], computer: string
   // Antigravity as the realm's default: chats are Antigravity's, as with Claude Code.
   if (d.helperBackend === 'antigravity') return t('page.headAgy', { computer, model: bots });
   if (agyUnready) return t('page.headAgyUnready', { computer, model: bots });
-  if (d.helper.effective === d.bots.effective) return t(d.helper.effective === FREE ? 'page.headFree' : 'page.headModel', { computer, model });
+  if (d.helper.effective === d.bots.effective) return t(!all ? 'page.headUsual' : d.helper.effective === FREE ? 'page.headFree' : 'page.headModel', { computer, model });
   return t('page.headSplit', { computer, model, bots: modelLabel(models, d.bots.effective) });
 }
 

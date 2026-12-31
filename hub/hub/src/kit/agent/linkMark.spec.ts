@@ -1,7 +1,7 @@
 // Playwright: a reply's marked links in the conversation frame on fixtures
 // (`/_kit?layout=ai-conversation&links=1`: atlas running, gamma off, one computer not listed). At 1350 (sidebar open and as a
 // rail), 2400 and 390, light and dark: a bare address reads as its label and its Open button is inside the viewport and the
-// topmost element at its centre; a labelled link keeps the agent's words and gains the button after them; a script opens as a
+// topmost element at its centre; a labelled link's words are its button; a script opens as a
 // script; an off computer says so; a computer not listed reads "Another computer" with its host masked (its id never shown);
 // ⋯ opens inside the viewport with Copy address; nothing scrolls sideways. A local address reads as the port on
 // atlas, its Open naming what was written, and its card opens inside the viewport titled with the label.
@@ -45,8 +45,7 @@ for (const { width, rail } of CASES) {
       const port = page.getByRole('button', { name: 'Open atlas · port 3000', exact: true });
       await topmost(page, port, 'the port mark');
       await expect(port).toHaveText('atlas · port 3000');
-      await expect(page.getByText('the checkout notes', { exact: true })).toBeVisible();
-      await topmost(page, page.getByRole('button', { name: 'Open atlas · Notes 1', exact: true }), 'the labelled link mark');
+      await topmost(page, page.getByRole('button', { name: 'the timing notes (Open atlas · Notes 1)', exact: true }), 'the labelled link mark');
       await topmost(page, page.getByRole('button', { name: 'Open atlas · Terminal 3', exact: true }), 'the terminal mark');
       await topmost(page, page.getByRole('button', { name: 'Open the script atlas · /build/run', exact: true }), 'the script mark');
       await topmost(page, page.getByRole('button', { name: 'Open gamma · Terminal 1 (off)', exact: true }), 'the off computer mark');

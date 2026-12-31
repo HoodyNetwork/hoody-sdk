@@ -9,7 +9,6 @@ import { engineOf, resetFixtureServer } from './fixtures';
 import page from './page';
 import { routes } from './routes';
 import { moreButton } from './testRig';
-import type { Outcome } from './types';
 import { wentPast } from './work';
 
 beforeEach(() => { dropDecks(); resetFixtureServer(); });
@@ -41,12 +40,10 @@ test('an answer, then "Later" on the next card at once: Undo stands there still,
 }, 30_000);
 
 describe('what is said of a card one goes past', () => {
-  const made = (state: Outcome['state']): Outcome[] => [{ state } as Outcome];
-  test('a draft of the Feed is found under Made; what a Bot finished is not, so nothing is said; what is not done comes back', () => {
+  test('a draft of the Feed is found under Made; what a Bot finished is not, so nothing is said; only a question and a request come back', () => {
     expect(wentPast({ kind: 'result' })).toEqual({ is: 'next' });
-    expect(wentPast({ kind: 'outcome', outcomes: made('done') })).toBeNull();
-    expect(wentPast({ kind: 'outcome', outcomes: made('not_done') })).toEqual({ is: 'later' });
-    expect(wentPast({ kind: 'question' })).toEqual({ is: 'later' });
+    for (const kind of ['outcome', 'idea', 'take'] as const) expect(wentPast({ kind })).toBeNull();
+    for (const kind of ['question', 'approval'] as const) expect(wentPast({ kind })).toEqual({ is: 'later' });
   });
 });
 
@@ -100,7 +97,7 @@ test.each(['idea', 'question'])('an older agent, and a card one went past (%s): 
   expect(now().querySelector('[data-feed-card]')).toHaveAttribute('data-feed-card', kind);
   const before = title();
   expect(now().querySelector('[data-feed-answers]')).not.toBeNull();
-  await press('Later');
+  await press(kind === 'question' ? 'Later' : 'Next');
   await expect.poll(title, SOON).not.toBe(before);
   await userEvent.keyboard('{ArrowUp}');
   await expect.poll(title, SOON).toBe(before);

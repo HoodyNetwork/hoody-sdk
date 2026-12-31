@@ -1,5 +1,5 @@
 // ResultRow in the terminal, by the web's rules (ResultRow.tsx, ResultRow.test.tsx): under a finished reply, what the turn
-// made. A site only from the reply's own link to a running web port of yours: "Site atlas · port 3000", Open (handed outside
+// made. A site only from the reply's own link to a running web port of yours: "atlas · port 3000", Open (handed outside
 // the Hub: the host's browser) and ⋯ with Copy address and Put on Board; "N files changed" with Show edits only where the chat has
 // Details. Nothing is guessed. The address holds the computer's ids: it is never drawn. The terminal conversation draws
 // the site too, and "N files changed" with the right plural for one.
@@ -14,9 +14,11 @@ import { setProxyDomain } from '../../core/hosts';
 import { closeToast, toastQueue } from '../states/Toast.store';
 import { can, type CapFacts } from './capability';
 import { LinkHost, type HostComputer, type HostComputers, type LinkHostValue } from './linkHost';
+import { Prose } from './Reply';
 import { ResultRow } from './ResultRow';
 import { SessionView } from './SessionView';
-import type { ConvBlock, ConversationSource, ConvSnapshot } from './source';
+import type { ConvBlock, ConversationSource, ConvSnapshot, StepView } from './source';
+import { Things } from './things/Things';
 
 const PROXY = 'computers.cloud.test';
 const P = 'a'.repeat(24);
@@ -25,7 +27,8 @@ const atlas: HostComputer = { id: C, project: P, name: 'atlas' };
 const list = (status: string): HostComputers => ({ rows: [{ id: C, project_id: P, name: 'atlas', status, server_name: 'sg1' }], complete: true, failed: false });
 const hostOf = (status = 'running', more: Partial<LinkHostValue> = {}): LinkHostValue => ({ realm: 'global', lives: atlas, runs: atlas, computers: list(status), openHub: () => undefined, ...more });
 const port = (n: number) => `https://${P}-${C}-http-${n}.sg1.${PROXY}`;
-const SITE = 'Site atlas · port 3000';
+/** The kind is a sign before it, not a word. */
+const SITE = 'atlas · port 3000';
 
 let t: TestTerm | null = null;
 let s: TermSession | null = null;
@@ -42,6 +45,40 @@ const press = async (role: 'button' | 'menuitem', name: string): Promise<string>
   act(getByRole(sem(), role, { name }), 'press');
   return t!.settle();
 };
+
+/** A chat whose agent changed one note, which its Notes calls `name`: its things stand under the reply and in the row (things/ThingMark.term.tsx). */
+describe('names in an answer', () => {
+  const N = 'a1b2c3d4e5f6a7b8c9d0e1f1';
+  const rows: StepView[] = [{ id: 's1', state: 'ok', verb: 'Run', notes: [{ id: N, did: 'changed', added: ['First', 'Second'] }] }];
+  const show = async (name: string | null, opened: string[] = []) => {
+    s = beginTermSession({});
+    const host = hostOf('running', { openHub: (p) => { opened.push(p); }, noteName: async () => name });
+    await draw(<LinkHost value={host}><Things turns={[[{ k: 'steps', key: 'k', label: '', state: 'ok', rows }]]}><Prose text="I changed **Welcome** for you." marks /><ResultRow text="" steps={rows} /></Things></LinkHost>, 70);
+    return t!.settle();
+  };
+  test('listed under the reply; a press opens the Hub page by its ids', async () => {
+    const opened: string[] = [];
+    const f = await show('Welcome', opened);
+    expect(f).toContain('Named here:');
+    expect(f).toContain('+2');
+    expect(opened).toEqual([]);
+    act(queryAllByRole(sem(), 'button', { name: 'Open Welcome' })[0]!, 'press');
+    await t!.settle();
+    expect(opened).toEqual([`/notes?sel=${encodeURIComponent(`${C}~${N}`)}`]);
+  });
+  test('What changed shows the added lines', async () => {
+    await show('Welcome');
+    const f = await press('button', 'What changed');
+    expect(f).toContain('+ First');
+    expect(f).toContain('+ Second');
+  });
+  test('a note without a name from Notes: words only', async () => {
+    const f = await show(null);
+    expect(f).toContain('Welcome');
+    expect(f).not.toContain('Named here:');
+    expect(queryAllByRole(sem(), 'button', { name: 'Open Welcome' })).toEqual([]);
+  });
+});
 
 describe('ResultRow', () => {
   test('a reply linking a running web port of yours: Site, Open hands the whole address outside, ⋯ Copy and Put on Board', async () => {
@@ -85,7 +122,7 @@ describe('ResultRow', () => {
       [`It ran at ${port(3000)}.`, null],
     ] as const) {
       const f = await draw(<LinkHost value={host}><ResultRow text={text} /></LinkHost>);
-      expect(f).not.toContain('Site ');
+      expect(f).not.toContain(SITE);
       expect(queryAllByRole(sem(), 'button', { name: /^Open / })).toHaveLength(0);
       t!.renderer.destroy();
       t = null;

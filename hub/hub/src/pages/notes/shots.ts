@@ -27,14 +27,17 @@ export default [
   { name: 'only-stopped', state: 'onlyStopped', act: [{ waitFor: 'cedar' }] },
   { name: 'no-place', state: 'noPlace' },
   { name: 'note-open', act: [{ click: 'text=Weekly plan >> nth=0' }, { waitFor: 'role=button[name=/^Open (in a new tab|outside the Hub)$/]' }], extra: ['1024-light'] },
-  // The row menu leads with Open here (the row click), then the new-tab Open note.
-  { name: 'row-menu', act: [{ click: 'role=row[name=/Weekly plan/] >> role=button[name="Row actions"] >> nth=0' }, { waitFor: 'role=menuitem[name=/^(Open here|Show details)$/]' }] },
+  // The row menu offers the split view as well as opening a new tab.
+  { name: 'note-beside-list', act: [{ click: 'role=row[name=/Weekly plan/] >> role=button[name="Row actions"] >> nth=0' }, { click: 'role=menuitem[name="Open beside the list"]' }, { waitFor: 'role=button[name="Open in a new tab"]' }], extra: ['1024-light'] },
+  { name: 'row-menu', act: [{ click: 'role=row[name=/Weekly plan/] >> role=button[name="Row actions"] >> nth=0' }, { waitFor: 'role=menuitem[name=/^(Open beside the list|Show details)$/]' }] },
   // Copy link and Copy read-only link (its line says what read-only does not stop), in the open note's menu too.
   { name: 'note-open-menu', act: [{ click: 'text=Weekly plan >> nth=0' }, { waitFor: 'role=button[name=/^Open (in a new tab|outside the Hub)$/]' }, { click: 'role=button[name="More actions"] >> nth=-1' }, { waitFor: 'role=menuitem[name=/^Copy read-only link/]' }] },
-  // No web address for the computer's Notes: both copy items disabled, their one reason said once.
-  { name: 'row-menu-no-address', state: 'noAddress', act: [{ click: 'role=row[name=/Weekly plan/] >> role=button[name="Row actions"] >> nth=0' }, { waitFor: 'role=menuitem[name=/^Copy read-only link/]' }] },
+  // Without a web address the disabled tab action explains why.
+  { name: 'row-menu-no-address', state: 'noAddress', act: [{ click: 'role=row[name=/Weekly plan/] >> role=button[name="Row actions"] >> nth=0' }, { waitFor: 'role=menuitem[name=/^Open in a new tab/]' }] },
   { name: 'note-open-no-address', state: 'noAddress', act: [{ click: 'text=Weekly plan >> nth=0' }, { waitFor: 'role=button[name=/^Open (in a new tab|outside the Hub)$/]' }] },
   { name: 'note-open-missing', path: '?sel=nocomputer~0a1b2c3d4e5f6a7b8c9d0e1fff' },
+  { name: 'delete-note', act: [{ click: 'role=row[name=/Weekly plan/] >> role=button[name="Row actions"] >> nth=0' }, { click: 'role=menuitem[name=/^Delete note/]' }, { waitFor: 'role=alertdialog[name="Delete this note?"]' }] },
+  { name: 'delete-pending', state: 'deletePending', act: [{ click: 'role=row[name=/Weekly plan/] >> role=button[name="Row actions"] >> nth=0' }, { click: 'role=menuitem[name=/^Delete note/]' }, { click: 'role=alertdialog >> role=button[name="Delete note"]' }, { waitFor: 'role=button[name="Check again"]' }] },
   { name: 'new-note', act: [NEW] },
   { name: 'new-note-empty-title', act: [NEW, { click: 'role=button[name="Create"]' }] },
   { name: 'new-note-created', act: [...SEND] },

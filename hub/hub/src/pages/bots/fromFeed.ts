@@ -2,7 +2,7 @@
 // (/bots?sel=<key>&from=feed&feed=<id>). While they are there the Bot has a way back to that entry. They belong to that Bot:
 // another one chosen on the page leaves them behind.
 
-import { NEW, links as feedLinks } from '../feed/links';
+import { EXAMPLE, NEW, links as feedLinks } from '../feed/links';
 
 /** In the place of a Feed's id on the tab "Feed": the Feeds this Bot can be put into. No Feed has it, so the Feed's view shows
  *  them (pages/feed/beside.tsx NoFeed). */
@@ -12,7 +12,7 @@ export const PUT = 'put';
  *  as letters, digits, "_" and "-", 64 at most; with any other the way leads to the Feed itself. */
 export function backToFeed(from: string | undefined, feed: string | undefined): string | undefined {
   if (from !== 'feed') return undefined;
-  return feed !== undefined && feed !== NEW && feed !== PUT && /^[A-Za-z0-9_-]{1,64}$/.test(feed) ? feedLinks.item(feed) : feedLinks.list;
+  return feed !== undefined && feed !== NEW && feed !== PUT && feed !== EXAMPLE && /^[A-Za-z0-9_-]{1,64}$/.test(feed) ? feedLinks.item(feed) : feedLinks.list;
 }
 
 /** The page's address at that tab and that Feed ('' where none is meant), everything else as it is. */

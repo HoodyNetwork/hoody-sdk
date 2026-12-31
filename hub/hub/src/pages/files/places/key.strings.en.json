@@ -1,0 +1,23 @@
+{
+  "row": "Key",
+  "row.token": "Sign-in",
+  "menu": "Change key…",
+  "menu.password": "Change password…",
+  "menu.token": "Sign in again…",
+  "menu.done": "{{name}}: the new sign-in details are saved.",
+  "help": "When the password or key at the service is a new one.",
+  "help.token": "When the service asks you to sign in again.",
+  "go": "Change…",
+  "blocked": "Can change once its folder is closed: stop showing it first, then open it again.",
+  "title": "New key for {{name}}",
+  "row.password": "Password",
+  "title.password": "New password for {{name}}",
+  "title.token":"New sign-in for {{name}}",
+  "safe": "The old one stays until the service accepts the new one.",
+  "save": "Save",
+  "saving": "Checking it…",
+  "done": "Saved",
+  "unsure": "{{service}} didn't accept this, or didn't answer. Check it and save again. Saving twice does no harm.",
+  "held": "A new key for {{name}} was sent and no answer came. It may be saved.",
+  "held.dismiss": "Then you can send the key again. That does no harm if it is saved already."
+}

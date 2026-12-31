@@ -39,6 +39,7 @@ const tryOut = (page: Page, frame: object) =>
     bar.setAttribute('data-hx-bottom-bar', '');
     bar.innerHTML = `<span class="${s.barName}">Previewing A name as long as a design may have it here</span><span class="${s.barWide}">Esc discards it. The sidebar toggle and the light and dark theme pick are paused meanwhile.</span><span class="${s.barActions}"><button style="min-block-size: 44px">Keep</button><button style="min-block-size: 44px">Discard</button></span>`;
     document.body.append(bar);
+    document.documentElement.setAttribute('data-shell-bottom-bar', ''); // as PreviewBar does with its own bar
     bar.showPopover();
   }, frame);
 

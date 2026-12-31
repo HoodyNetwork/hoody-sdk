@@ -10,7 +10,7 @@
  Vault                 │  ◷ The new ports of win11 may have gone through. It is not      [Check again]  [Stop tracking]
                        │    confirmed yet.
 On atlas ▾             │  · No open ports
- Programs              │    The VM can reach out, and nothing can reach in.
+ Programs & apps       │    The VM can reach out, and nothing can reach in.
  Schedules             │    Open a port to let a service in.
  Scripts               │
  Logs                  │

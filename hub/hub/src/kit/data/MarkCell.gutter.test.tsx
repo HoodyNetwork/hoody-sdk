@@ -30,11 +30,14 @@ describe('MarkCell gutter', () => {
     expect(container.firstElementChild!.children[0]!.textContent).toBe('!');
   });
 
-  it('adds space after a large identity mark without changing a small icon or a trailing tag', () => {
+  it('every mark stands in one column of one width, a large one drawn down to it, so the names under each other start on one line', () => {
     const { container } = render(<MarkCell mark={<Monogram name="Build" size="lg" />}>Build</MarkCell>);
     expect(container.querySelector('[data-monogram="lg"][data-monogram-large]')?.parentElement).toBe(container.firstElementChild!.firstElementChild);
     const css = readFileSync(join(import.meta.dirname, 'cells.module.css'), 'utf8');
-    expect(css).toContain(".mark:has(> [data-monogram-large]) {\n  margin-inline-end: var(--sp-2);");
+    expect(css).toMatch(/\n\.marked \{[^}]*gap: var\(--sign-row-gap\);/);
+    expect(css).toMatch(/\n\.mark \{[^}]*flex: none;[^}]*inline-size: var\(--sign-row-size\);/);
+    expect(css).toMatch(/\n\.mark > \[data-monogram\],\n\.mark > svg \{\s*max-inline-size: var\(--sign-row-size\);\s*max-block-size: var\(--sign-row-size\);/);
+    expect(css).not.toMatch(/data-monogram-large/);
   });
 
   it('a figure with no gutter or trailing tag takes its alignment from the surrounding cell', () => {

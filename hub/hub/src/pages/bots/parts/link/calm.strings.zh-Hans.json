@@ -1,0 +1,20 @@
+{
+  "address": "它的地址",
+  "name": "地址中的名称",
+  "sites": "其他网站（CORS）",
+  "on": "可以调用",
+  "off": "不可调用",
+  "files.yes": "可以发送文件",
+  "files.no": "不能发送文件",
+  "where": "适用范围与有效期",
+  "anyIp": "任意 IP",
+  "ips_other": "{{count}} 个 IP",
+  "more": "更多",
+  "moreWhat": "文件、适用范围与有效期、备注",
+  "means": "能做什么和不能做什么",
+  "never": "永不过期",
+  "until": "直至 {{date}}",
+  "notes": "笔记",
+  "none": "无",
+  "written": "已写"
+}

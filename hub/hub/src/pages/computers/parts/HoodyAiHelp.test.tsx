@@ -6,7 +6,7 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import strings from '../strings.en.json';
-import { CreateAiHelp, HoodyAiExplainer, HoodyAiHelp } from './HoodyAiHelp';
+import { CreateAiHelp, HoodyAiExplainer, HoodyAiHelp, HoodyAiTip } from './HoodyAiHelp';
 import { hoodyAiBaseUrl, hoodyAiCurl, hoodyAiHost } from './HoodyAiHelp.pure';
 
 afterEach(cleanup);
@@ -72,6 +72,18 @@ describe('HoodyAiHelp', () => {
     render(<SettingSwitch label="Hoody AI" help="Programs on it can call Hoody AI." info={<HoodyAiHelp />} isSelected onChange={() => {}} />);
     expect(screen.getByRole('switch', { name: 'Hoody AI' })).toBeTruthy();
     expect(screen.getByRole('button', { name: HELP })).toBeTruthy();
+  });
+
+  it('in the Settings card: pointing at the ? says what it is, and its one step opens the explainer', async () => {
+    const user = userEvent.setup();
+    render(<HoodyAiTip about="Hoody AI" text={strings['feat.ai.help']} />);
+    await user.hover(screen.getByRole('button', { name: 'About Hoody AI' }));
+    expect(await screen.findByText(strings['feat.ai.help'])).toBeTruthy();
+    expect(screen.queryByText('https://ai.hoody.com/api/v1')).toBeNull();
+    await user.click(screen.getByRole('button', { name: strings['hoodyai.how'] }));
+    const pop = await screen.findByRole('dialog', { name: HELP });
+    expect(pop.textContent).toContain('https://ai.hoody.com/api/v1');
+    expect(pop.textContent).toContain(strings['hoodyai.where']);
   });
 
   it('the in-page form shows the same words', () => {

@@ -1,5 +1,5 @@
-// Structure of the Tunnels page: the empty page offers the act it waits for as its one primary (the header draws none
-// beside it), and the Setup drawer names its first choice once, in the step's heading.
+// Structure of the Tunnels page: the empty page offers its two ways (the header draws no
+// Connect a device beside them), and the Setup drawer names its first choice once, in the step's heading.
 import { describe, expect, it } from 'vitest';
 import { interpolate } from '@kit';
 import { renderPage, screen, userEvent, within } from '@app/testing';
@@ -7,19 +7,18 @@ import page from './page';
 import strings from './strings.en.json';
 
 describe('tunnels: nothing connected', () => {
-  it('the empty state holds Connect a device first, then Refresh; no second Connect a device in the header', async () => {
+  it('the page offers the two ways, each with its own button, then Refresh; no Connect a device beside them', async () => {
     await renderPage(page, { state: 'idle' });
-    const title = await screen.findByText(strings['st.title.idle']);
-    const state = title.closest('[data-empty-place]');
-    expect(state, 'the empty state is a framed card').not.toBeNull();
-    const names = within(state as HTMLElement).getAllByRole('button').map((b) => b.textContent);
-    expect(names.slice(0, 2)).toEqual([strings['setup.open'], strings.refresh]);
-    expect(screen.getAllByRole('button', { name: strings['setup.open'] })).toHaveLength(1);
+    const area = (await screen.findByRole('heading', { name: strings['ways.title'] })).closest('section') as HTMLElement;
+    expect(within(area).getByRole('button', { name: strings['way.expose.go'] })).toBeInTheDocument();
+    expect(within(area).getByRole('button', { name: strings['way.pull.go'] })).toBeInTheDocument();
+    expect(within(area).getByRole('button', { name: strings.refresh })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: strings['setup.open'] })).toBeNull();
   });
 
   it('with tunnels listed the header keeps Connect a device', async () => {
     await renderPage(page);
-    await screen.findByRole('table', { name: strings.title });
+    await screen.findByRole('group', { name: strings.title });
     expect(screen.getAllByRole('button', { name: strings['setup.open'] })).toHaveLength(1);
   });
 });

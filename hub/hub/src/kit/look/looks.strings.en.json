@@ -1,0 +1,8 @@
+{
+  "button": "Look",
+  "looks": "Look of the Hub",
+  "more": "More looks",
+  "fewer": "Fewer looks",
+  "mode": "Light or dark",
+  "back": "Back to {{name}}"
+}

@@ -5,10 +5,11 @@
 // The draft is bound to the computer the Hub shows when it is made. When the Hub shows another computer the flow
 // pauses (a band in place of the step body): Show <bound> or Use <shown> instead (a step-2 rebind). Nothing is sent to
 // a computer the person did not choose.
-import { minted, canTake, stepsOf } from './Flow.pure';
+import { ASKED_WORDS, begin, firstWords, minted, canTake, stepsOf } from './Flow.pure';
 export { DRAFT_ID, newDraftId, draftHref, mintDraft, NewScriptEntry, canTake, stepsOf } from './Flow.pure';
-import { AnatomySection, Beside, Button, ComputerRequired, ConfirmDialog, InlineActions, EmptyState, ErrorState, LeaveGuard, DetailPage, ReasonButton, Skeleton, WizardFooter, WizardPage, useComputerChoice, useSearchParam, useStrings, useWizardStep, type WizardStep } from '@kit';
-import { computerPresentation, computersMore, EXEC_DEFAULT, capture, chooseComputer, execRoot, keepsChanges, onBump, useComputersAll } from '@core';
+import { AnatomySection, Beside, Button, ComputerRequired, ConfirmDialog, InlineActions, EmptyState, ErrorState, LeaveGuard, DetailPage, PixelSign, ReasonButton, Skeleton, WizardFooter, WizardPage, useComputerChoice, useSearchParam, useStrings, useWizardStep, type WizardStep } from '@kit';
+import { computerPresentation, computersMore, EXEC_DEFAULT, capture, chooseComputer, execRoot, keepsChanges, onBump, useComputersAll, words as keptWords } from '@core';
+import { usePickRealm } from '@app/PickRealm';
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNewComputer } from '../../computers/links';
 import { bindingOfRecord, compIdOf, ExecFolderProvider, useCommentsParse, useCommentsPrint, useCommentsSchema, useFolder, useResolve, useScriptsTarget, type Binding } from '../data';
@@ -18,6 +19,7 @@ import { addressOk, createPreview, freeAddress, header, lifecycleOf, normSchedul
 import strings from '../strings.en.json';
 import type { CompScripts, ResolveAnswer } from '../types';
 import { AgentSignIn, IdeaSignIn, rereadAgentStatus, useAgentSignIn, useAgentSignInOnly, type SignInComp } from '../parts/AgentSignIn';
+import { WriterModel, useWriterModel } from '../parts/WriterModel';
 import { writerNote } from '../parts/useAsk';
 import { LinkNameField, useLinkName } from '../parts/LinkName';
 import { StepFill, emptyFields } from './StepFill';
@@ -37,6 +39,13 @@ import { readDraftRecord } from './records';
 import { guardBaseline, type Recover } from './recover';
 import { containersOf, useRecover } from './useRecover';
 import { draftLost, lossWords, useDraftSwitchGuard } from './leaveGuard';
+import { timeSaid, useTimeRead } from './useTimeRead';
+import f from './Flow.module.css';
+import { WEB } from './look';
+
+/** In the browser the step and its foot are one white card (Flow.module.css). */
+const onGround = (foot: ReactNode) => (WEB ? <div className={f.foot}>{foot}</div> : foot);
+const inCard = (step: ReactNode) => (WEB ? <div className={f.step}>{step}</div> : step);
 
 /**
  * The draft's final bytes on its computer and folder (snapshotOf; async, as it hashes them). null while they are being made,
@@ -115,6 +124,8 @@ export interface FlowProps {
   read?: { state: 'loading' } | { state: 'failed'; error: unknown; retry: () => void };
   /** Addresses already used on the shown computer. */
   taken: string[];
+  /** Reads the shown computer and its agent again. */
+  onAgain?: () => Promise<unknown>;
   onCancel: () => void;
   /** Make another script (from Done). */
   onAnother: () => void;
@@ -137,27 +148,31 @@ export function Flow(props: FlowProps) {
     if (mem) return { k: 'memory', d: mem };
     return minted.has(props.draftId) && readDraftRecord(props.draftId) === null ? { k: 'new' } : { k: 'stored' };
   });
+  const all = useComputersAll();
   if (start.k === 'stored') return <FlowRestore {...props} />;
   // Only a draft not made yet waits for a computer that can take it (the overview holds the shown computer only). A draft that
   // exists keeps its computer whatever the Hub shows now: it pauses with a band instead.
   const c0 = capture();
-  const made = start.k !== 'new' || !!getDraft(c0.account ?? '', c0.realm ?? '', props.draftId);
-  if (!computers.some(canTake) && !made) {
-    if (read) {
+  const kept = getDraft(c0.account ?? '', c0.realm ?? '', props.draftId);
+  const made = start.k !== 'new' || !!kept;
+  // No computer at all, by a list that came whole: a draft on no computer has no step to show, whatever was made of it here.
+  const nowhere = start.k === 'new' && !kept?.binding && all.complete && all.rows?.length === 0;
+  if (nowhere || (!computers.some(canTake) && !made)) {
+    if (read && !nowhere) {
       return (
-        <DetailPage header={{ title: t('new.title'), subtitle: t('flow.subtitle') }}>
+        <DetailPage header={{ title: t('new.title'), subtitle: t('subtitle'), must: true }}>
           {read.state === 'failed' ? <ErrorState error={read.error} onRetry={read.retry} /> : <Skeleton rows={4} />}
         </DetailPage>
       );
     }
-    const down = computers.find((c) => c.state !== 'on');
+    const down = nowhere ? undefined : computers.find((c) => c.state !== 'on');
     return (
       <ComputerRequired
         state={down ? 'stopped' : 'none'}
         lifecycle={down && lifecycleOf(down)}
         name={down?.name}
         {...(down ? { computerId: down.id } : {})}
-        header={{ title: t('new.title'), subtitle: t('flow.subtitle') }}
+        header={{ title: t('new.title'), subtitle: t('subtitle'), must: true }}
         title={t('new.noComputer')}
         body={t('new.noComputerBody')}
         action={<Button chip={false} onPress={onCancel}>{t('new.back')}</Button>}
@@ -218,7 +233,7 @@ function FlowPageState({ state }: { state: FlowState }) {
   );
 }
 
-function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, start, folderOff }: FlowProps & { start: Start; folderOff: boolean }) {
+function FlowIn({ draftId, computers, read, taken, onAgain, onCancel, onAnother, onOpen, start, folderOff }: FlowProps & { start: Start; folderOff: boolean }) {
   const t = useStrings(strings);
   const exec = useFolder();
   const shownTarget = useScriptsTarget();
@@ -247,10 +262,18 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
   const firstPick = (ready.find((c) => c.id === shownId) ?? ready[0])?.id ?? '';
   const initial = (): Draft => {
     if (start.k === 'memory') return start.d;
-    return { ...newDraft(draftId, template(ideaParam) ? 'idea' : 'ai'), idea: template(ideaParam)?.name ?? null, binding: bindTo(firstPick), code: STARTER };
+    return { ...newDraft(draftId, template(ideaParam) ? 'idea' : begin.way), description: firstWords(!!template(ideaParam), () => keptWords.wordsKept(scope.account, ASKED_WORDS)?.words), idea: template(ideaParam)?.name ?? null, binding: bindTo(firstPick), code: STARTER };
   };
   const [d, setD] = useState<Draft>(initial);
+  useEffect(() => { begin.words = ''; begin.way = 'ai'; }, []);
   useEffect(() => { putDraft(scope.account, scope.realm, d); }, [d, scope]);
+  // A reload has no draft any more: the words of one that was not built yet stand on the start page then. A build keeps its own.
+  const asked = d.way === 'ai' && d.attempt === 0 ? d.description : null;
+  const hadWords = useRef(false);
+  useEffect(() => {
+    if (asked?.trim()) { hadWords.current = true; keptWords.keepWords(scope.account, ASKED_WORDS, asked); }
+    else if (hadWords.current) { hadWords.current = false; keptWords.dropWords(scope.account, ASKED_WORDS); }
+  }, [asked, scope.account]);
   // A draft whose computer could not be bound yet (the containers list was still coming in) binds once it can, still to the
   // computer it was opened for: never to whichever one the Hub shows by then.
   const [wanted, setWanted] = useState(() => (d.binding ? '' : firstPick));
@@ -302,8 +325,19 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
     // A script the draft already has (the page looks again at a finished build when the person comes back) leaves the code as it is.
     onCode: (code, sum, n) => { if (d.scriptOf === n) setSummary(sum); else if (takesBuild(d)) takeScript(code, sum); else setAside({ code, summary: sum }); },
   });
+  // Build it signs the agent in first when it is ticked ("signs in, then builds"); the press then starts the build.
+  const startBuild = useRef<() => void>(() => undefined);
+  const login = useAgentSignIn(comp, () => startBuild.current());
+  const model = useWriterModel(d.way === 'ai' ? d.binding?.target ?? null : null, d.binding?.realm, comp?.name ?? '',
+    login.busy || attempts.build.k === 'starting' || attempts.build.k === 'running' || attempts.build.k === 'stopping' ||
+      (attempts.build.k === 'unknown' && !!attempts.build.reading));
   // Every press that asks for a build goes through here.
-  const buildApi = { ...attempts, run: (fix?: Fix) => { pressed.current = { code: d.code, way: d.way }; return attempts.run(fix); } };
+  const pressedModel = useRef(model.pick);
+  const runBuild = (fix?: Fix, pick = model.pick) => {
+    pressed.current = { code: d.code, way: d.way };
+    return attempts.run(fix, pick);
+  };
+  const buildApi = { ...attempts, run: async (fix?: Fix) => model.request((now) => runBuild(fix, now.pick)) };
   const [summary, setSummary] = useState('');
   // The first build over code the person wrote asks first: its script takes the place of that code.
   const [askOwn, setAskOwn] = useState(false);
@@ -336,11 +370,10 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
   // and recovery never depend on the address or the code still passing (a made script takes its own address).
   const check = useAddressCheck(d.route, exec, taken, !paused && !recLocked && !!comp && canTake(comp));
   const link = useLinkName();
-  // Build it signs the agent in first when it is ticked ("signs in, then builds"); the press then starts the build.
-  const startBuild = useRef<() => void>(() => undefined);
-  const signIn = useAgentSignIn(comp, () => startBuild.current());
+  const signIn = { ...login, press: async () => model.request((now) => { pressedModel.current = now.pick; void login.press(); }) };
   const aiOff = comp ? writerNote(comp.agent, { offered: signIn.offered, myself: true }) : 'new.noWriter';
   const ideasOff = !comp?.agent.templates ? 'new.ideasOffline' : comp.agentRealm === null ? 'new.ideasPickRealm' : null;
+  const pickRealm = usePickRealm(compId || undefined);
   // An idea is made by the agent (instantiate), which refuses while it is signed out: Where and Make it live offer the sign-in
   // (the shared box with its own button; nothing else is sent by it) and their press waits for it. Only a login the page's own
   // status read shows as out (writerWhy 'login'): an agent that does not report its login is sent to as before, and its
@@ -357,7 +390,10 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
   const ids = stepsOf(way, d.idea);
   const steps: WizardStep[] = ids.map((id) => ({ id, label: t(`flow.step.${id}` as never) }));
   const whatDone = way === 'ai' ? !!d.description.trim() : way === 'idea' ? !!template(d.idea) && !ideasOff : true;
-  const whereDone = !!comp && canTake(comp) && addressOk(d.route) && check.state !== 'taken' && (schedule === null || cronOk(schedule)) && (!d.link || link.valid);
+  // The time the description names (the AI way): until it is read, or the person has chosen, the step is not done.
+  const time = way === 'ai' ? timeSaid(d) : null;
+  const timeOpen = time?.k === 'reading' || time?.k === 'ask';
+  const whereDone = !timeOpen && !!comp && canTake(comp) && addressOk(d.route) && check.state !== 'taken' && (schedule === null || cronOk(schedule)) && (!d.link || link.valid);
   // The picked ready-made idea counts only on the idea way: another way keeps it in the draft (back on the grid it is still
   // picked) but never shows it beside a description or code (rail, Check).
   const idea = way === 'idea' ? template(d.idea) : null;
@@ -393,6 +429,7 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the restored flow can first judge its steps
   }, [waiting]);
   const id = ids[index] ?? 'what';
+  useTimeRead(d, id === 'where' && way === 'ai' && !paused && !recLocked, model.pick.model, patch);
   // Script settings of the write way: edits wait in their own draft until exec's print puts them in the code.
   const schemaQ = useCommentsSchema(way === 'write', exec);
   // One schema object per answer: StepSettings re-reads the header when it changes, so a new object every render (the parse
@@ -506,14 +543,14 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
   const toBuild = () => go(ids.indexOf('build'));
   startBuild.current = () => {
     if (buildApi.build.k === 'idle' && ownCode) { setAskOwn(true); return; }
-    if (buildApi.build.k === 'idle') void buildApi.run();
+    if (buildApi.build.k === 'idle') void runBuild(undefined, pressedModel.current);
     toBuild();
   };
   const passing = checker.holds && changed.length === 0;
   useEffect(() => { setPassed(passing); }, [passing]);
   // A discarded draft leaves the flow once the guard below is down (nothing is left to lose).
   const [discarded, setDiscarded] = useState(false);
-  useEffect(() => { if (discarded) onCancel(); }, [discarded, onCancel]);
+  useEffect(() => { if (discarded) { keptWords.dropWords(scope.account, ASKED_WORDS); onCancel(); } }, [discarded, onCancel, scope.account]);
   // The person confirmed leaving the flow (the leave dialog's Leave): the page may stay drawn while the next one loads, and
   // a send that answers meanwhile asks for no public link.
   const leftFlow = useRef(false);
@@ -531,6 +568,12 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
   const liveIndex = ids.length - 1;
   const at = liveDone ? 'live' : id;
   const atIndex = liveDone && liveIndex >= 0 ? liveIndex : index;
+  const [requested, consume] = useSearchParam('win');
+  useEffect(() => {
+    if (waiting || requested !== 'writer-model') return;
+    consume(undefined, { replace: true, keepScroll: true });
+    if (!paused && way === 'ai' && comp && ((at === 'what' && !aiOff) || at === 'where')) model.show();
+  }, [waiting, requested, consume, paused, way, comp, at, aiOff, model]);
   useEffect(() => {
     if (liveDone && liveIndex >= 0 && index !== liveIndex) setStep('live', { replace: true });
   }, [liveDone, liveIndex, index, setStep]);
@@ -551,16 +594,19 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
   let primary: ReactNode = null;
   // The footer's one line: what the primary does next, or why it is closed. The primary points at it (aria-describedby).
   const noteId = useId();
-  const cont = () => <Button variant="primary" aria-describedby={noteId} onPress={next}>{t('flow.continue')}</Button>;
+  const cont = () => <Button variant="primary" {...(at === 'what' && !paused ? {} : { 'aria-describedby': noteId })} onPress={next}>{t('flow.continue')}</Button>;
   if (at === 'what') {
     body = (
-      <StepWhat
+      <StepWhat model={model}
         way={way}
         onWay={(w) => { patch({ way: w }); setMissing(false); if (w === 'write' && index === 0) go(1); }}
         description={d.description}
-        onDescription={(v) => patch({ description: v })}
+        // Words in the box are a wish to have it built: once the agent is back, the step goes on with them.
+        onDescription={(v) => patch({ description: v, way: 'ai' })}
         aiOff={aiOff === 'new.writerShared' ? null : aiOff}
         ideasOff={ideasOff}
+        ideasRealm={ideasOff === 'new.ideasPickRealm' ? pickRealm?.way : undefined}
+        onAgain={onAgain}
         computer={compName}
         idea={d.idea}
         onIdea={(n) => patch({ idea: n })}
@@ -569,7 +615,9 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
         focusOnMount={firstMount.current}
       />
     );
-    primary = cont();
+    // On the web the button says the way that is left while the agent can't build: pressed, it stays the way, also once the agent is back.
+    primary = WEB && way === 'write' && aiOff && aiOff !== 'new.writerShared'
+      ? <Button variant="primary" onPress={() => { patch({ way: 'write' }); next(); }}>{t('flow.what.writeCard')}</Button> : cont();
   } else if (at === 'where') {
     body = (
       <StepWhere
@@ -587,18 +635,19 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
         check={check}
         onUseFree={(r) => patch({ route: r, routeTouched: true })}
         schedule={d.schedule}
-        onSchedule={(v) => patch({ schedule: v })}
+        onSchedule={(v) => patch({ schedule: v, timeSet: true })}
+        time={time}
         {...(way === 'idea' ? { ideaSchedule: idea?.schedulable ? ('own' as const) : ('called' as const) } : {})}
         link={d.link}
         onLink={(v) => patch({ link: v })}
         restored={d.restored && !confirmed}
         missing={missing}
         linkField={<LinkNameField link={link} missing={missing} />}
-        signIn={way === 'ai' ? <AgentSignIn comp={comp} state={signIn} button={t('flow.where.build')} myself blocked={!whereDone ? t('retryWhy.where') : buildApi.build.k !== 'idle' ? t('retryWhy.building') : ''} /> : ideaBox}
+        signIn={way === 'ai' ? <><WriterModel model={model} /><AgentSignIn comp={comp} state={signIn} button={t('flow.where.build')} myself blocked={!whereDone ? t('retryWhy.where') : buildApi.build.k !== 'idle' ? t('retryWhy.building') : ''} /></> : ideaBox}
         onSubmit={next}
       />
     );
-    primary = way === 'ai' ? <Button variant="primary" aria-describedby={noteId} onPress={next}>{t('flow.where.build')}</Button>
+    primary = way === 'ai' ? <Button variant="primary" aria-describedby={noteId} busy={time?.k === 'reading'} onPress={next}>{t('flow.where.build')}</Button>
       : ideaSignedOut ? <ReasonButton variant="primary" reason={t('flow.idea.signInFirst')}>{t('flow.continue')}</ReasonButton> : cont();
   } else if (at === 'fill' && idea) {
     body = <StepFill idea={idea} values={d.fields} onValue={(n, v) => patch({ fields: { ...d.fields, [n]: v } })} missing={missing} onSubmit={next} />;
@@ -630,7 +679,7 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
     primary = <Button variant="primary" aria-describedby={noteId} busy={putting} onPress={next}>{t('flow.continue')}</Button>;
   } else if (at === 'build') {
     body = (
-      <StepBuild
+      <StepBuild model={model}
         // The computer that builds it: the draft may have moved to another one since.
         b={d.builtOn ?? d.binding}
         draftId={draftId}
@@ -640,7 +689,7 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
         code={d.code}
         codeEdited={ownCode}
         aside={aside}
-        onStart={() => startBuild.current()}
+        onStart={() => model.request((now) => { pressedModel.current = now.pick; startBuild.current(); })}
         onUseBuilt={() => { if (aside) takeScript(aside.code, aside.summary); }}
         // By its name: `go` counts the steps of the way as it still is, where the third one is this step.
         onWriteMyself={() => { patch({ way: 'write' }); setStep('write'); }}
@@ -649,7 +698,7 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
     primary = <Button variant="primary" aria-describedby={noteId} isDisabled={!thirdDone} onPress={next}>{t('flow.built.checkIt')}</Button>;
   } else if (at === 'check') {
     body = (
-      <StepCheck
+      <StepCheck model={model}
         way={way}
         computer={compName}
         compId={compId}
@@ -668,8 +717,8 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
         changed={way === 'ai' ? changed : []}
         code={d.code}
         onCode={(v) => { setTyping(true); patch({ code: v, codeEdited: true, takes: null }); }}
-        onFix={(problems) => { void buildApi.run({ problems, code: d.code }); toBuild(); }}
-        onBuildAgain={() => { void buildApi.run(); toBuild(); }}
+        onFix={(problems) => model.request((now) => { void runBuild({ problems, code: d.code }, now.pick); toBuild(); })}
+        onBuildAgain={() => model.request((now) => { void runBuild(undefined, now.pick); toBuild(); })}
         onKeep={() => buildApi.keep({ description: d.description, route: d.route, schedule, compId })}
         codeEdited={d.codeEdited}
       />
@@ -729,11 +778,12 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
     <ScriptCard
       state={cardState}
       step={atIndex}
-      what={way === 'ai' ? (d.description.trim() || null) : idea ? t(`idea.${idea.name}` as never) : way === 'write' ? t('flow.what.writeCard') : null}
+      // By the person's own choice: a description stays there while the agent can't build it.
+      what={d.way === 'ai' ? (d.description.trim() || null) : idea ? t(`idea.${idea.name}` as never) : d.way === 'write' ? t('flow.what.ownCode') : null}
       route={d.route}
       routeOk={addressOk(d.route)}
       computer={compName}
-      runs={way === 'idea' ? t(idea?.schedulable ? 'flow.rail.ideaOwn' : 'flow.where.onlyCalled') : schedule === null ? t('flow.where.onlyCalled') : `${schedule} UTC`}
+      runs={way === 'idea' ? t(idea?.schedulable ? 'flow.rail.ideaOwn' : 'flow.where.onlyCalled') : timeOpen ? '–' : schedule === null ? t('flow.where.onlyCalled') : `${schedule} UTC`}
       link={d.link}
       lines={codeShown ? d.code.split('\n').length : null}
       idea={way === 'idea'}
@@ -744,8 +794,8 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
   const bNow = buildApi.build.k;
   const pauseTitle = shownTarget && shownName ? t('flow.pause.title', { bound: resvName, shown: shownName }) : t('flow.pause.none', { bound: resvName });
   const note = paused ? t('flow.note.paused', { name: resvName })
-    : at === 'what' ? t('flow.note.what')
-    : at === 'where' ? (way === 'ai' ? t('flow.note.whereAi') : t('flow.note.where'))
+    : at === 'what' ? null // the card beside it says what comes next
+    : at === 'where' ? (time?.k === 'ask' ? t('flow.note.whenFirst') : way === 'ai' ? t('flow.note.whereAi') : t('flow.note.where'))
     : at === 'fill' || at === 'write' ? t('flow.note.write')
     : at === 'build' ? (bNow === 'ready' ? t(aside ? 'flow.note.choose' : 'flow.note.write') : bNow === 'running' || bNow === 'starting' || bNow === 'stopping' || bNow === 'idle' || bNow === 'unknown' ? t('flow.note.building') : t('flow.note.buildEnded'))
     : at === 'check' ? (way !== 'idea' && (!checker.holds || changed.length > 0) ? t('flow.note.checkWait') : t('flow.note.checkOk'))
@@ -756,7 +806,8 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
     <>
       <WizardPage
         variant="flow"
-        header={{ title: t('new.title') }}
+        {...(WEB ? { className: atIndex === 0 ? `${f.flow} ${f.first}` : f.flow } : {})}
+        header={{ title: WEB ? <span className={f.title}><PixelSign name="scripts" size={24} />{t('new.title')}</span> : t('new.title'), subtitle: t('subtitle'), must: true }}
         steps={steps}
         current={atIndex}
         {...(liveDone ? {} : { onStep: go })}
@@ -764,7 +815,7 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
         asideTitle={t('flow.rail.title')}
         // The scripts page's questions, under every step.
         faq={pageFaq(t)}
-        footer={liveDone ? undefined : (
+        footer={liveDone ? undefined : onGround(
           <WizardFooter
             back={index > 0 ? { onPress: () => go(index - 1) } : undefined}
             // Cancel leaves the wizard from the footer row, beside the step's main action; the header holds the title only.
@@ -772,10 +823,10 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
             primary={paused ? <Button variant="primary" aria-describedby={noteId} isDisabled>{t('flow.continue')}</Button> : primary}
             note={note}
             noteId={noteId}
-          />
+          />,
         )}
       >
-        {paused ? (
+        {inCard(paused ? (
           // The pause in place of the step: a section like every step's, its two ways out inline under the title (Show the
           // bound computer, the primary, last; Use the shown one), never folded into a menu. Their labels name a computer.
           <AnatomySection id="new-paused" title={pauseTitle} state={{ kind: 'ready' }}>
@@ -786,10 +837,10 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
               {...(resvRow ? { primary: { id: 'pause-show', label: t('flow.pause.show', { name: resvName }), literal: true, onPress: showBound } } : {})}
             />
           </AnatomySection>
-        ) : body}
+        ) : body)}
       </WizardPage>
       <Beside panel={adding.panel} />
-      <ConfirmDialog confirmIcon="sparkle"
+      <ConfirmDialog sign="scripts" confirmIcon="sparkle"
         overlayId="scripts-new-own-code"
         isOpen={askOwn}
         onOpenChange={setAskOwn}
@@ -801,7 +852,7 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
       />
       {/* Made live, or discarded: nothing here is left to lose. */}
       <LeaveGuard active={lostWhat !== null} onBlock={(proceed, reset) => setLeaving({ proceed, reset })} />
-      <ConfirmDialog confirmIcon="x"
+      <ConfirmDialog sign="scripts" confirmIcon="x"
         overlayId="scripts-new-leave"
         isOpen={leaving !== null}
         onOpenChange={(o) => { if (!o && leaving) { leaving.reset(); setLeaving(null); } }}
@@ -809,7 +860,13 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
         body={t('flow.leave.body', { what: lossWords(t as never, lostWhat ?? []) })}
         confirmLabel={t('flow.leave.go')}
         cancelLabel={t('flow.leave.stay')}
-        onConfirm={() => { leftFlow.current = true; leaving?.proceed(); setLeaving(null); }}
+        onConfirm={() => {
+          leftFlow.current = true;
+          // Left on purpose: the next new script starts empty. This draft itself stays at its own address in this tab.
+          if (hadWords.current) keptWords.dropWords(scope.account, ASKED_WORDS);
+          leaving?.proceed();
+          setLeaving(null);
+        }}
       />
     </>
   );

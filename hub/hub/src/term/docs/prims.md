@@ -341,6 +341,7 @@ Every glyph has one meaning:
 | `useCoveredNow` | A function that says, at the moment it is called, whether a layer that takes the keys stands over the page. An entered surface does not count. |
 | `useLockOpen` | Whether the lock screen is open. What is drawn above every layer without being one (the notices) is not drawn then. |
 | `useGlobalKey` | A key handler that runs before every layer and the page. |
+| `useKeyScope` | `{ scope, hasKeys }`: the part of the screen the caller is drawn in (the page, a layer, an entered surface), and whether the keys go there now. |
 | `useKeySeen` | Told of every key press before anything takes it. It takes none. |
 | `OverlayHost` | Mounted once at the app root so the layer key gate is installed first. |
 | `useEnteredKeys` | Keys for a surface that is always drawn but takes keys only while entered (the toast stack). |
@@ -658,7 +659,10 @@ Importing `otui.ts` installs the host text filter. Without it the host refuses t
 | `searchFieldMounted` | `searchFieldMounted(node)`: a search field is on the page until the returned function runs (call it from an effect, return the result as its cleanup). `node()` gives its box: one in a hidden box does not count. The kit's search field and the data table's toolbar search call it. |
 | `registerSearchTarget` | `registerSearchTarget({ focus() })`: a search field `/` can reach, while it is drawn. `focus()` focuses the field and returns whether it now has the focus. Returns the undo. The kit `SearchField` and the data table's toolbar search register. |
 | `focusSearch` | `/`: focuses the newest registered search field that takes the focus. False when none does. |
-| `useSearchFieldPresent` | True while at least one search field is drawn. The `?` sheet and the key lists leave out the `/` row while it is false. |
+| `useSearchFieldPresent` | True while at least one search field is drawn. While it is false, `/` is the commands' of a message box; with no such box either, the `?` sheet and the key lists leave out the `/` row. |
+| `registerCommands` | `registerCommands({ open() })`: a message box whose commands `/` opens while no search field takes it. `open()` puts the keyboard in the box, opens its list and returns whether it did. Returns the undo. The kit `Composer` registers while it has commands. |
+| `openCommands` | `/` with no search field to go to: the newest registered box that opens its commands. False when none does. |
+| `useCommandsPresent` | True while a message box with commands is on the page. |
 
 ## List keys and body keys: `listPresence.ts`, `bodyKeys.ts`
 

@@ -1,0 +1,146 @@
+/* The sheet: a sentence in large type, then the next 60 days. */
+/* The sentence is the heading one sees; the area keeps its name for screen readers. */
+.sheet > :has(> h2) { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.flow { display: grid; gap: var(--sp-2); min-inline-size: 0; padding-block-start: var(--sp-3); }
+
+/* The deadline, and what the wallet pays for. */
+.facts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-half) var(--sp-5); }
+
+.wait { inline-size: min(100%, 460px); }
+
+/* A balance that cannot be read stands where the sentence stands: from the left edge, not in the middle of half a card. */
+.sheet .unread { align-items: flex-start; padding: 0; text-align: start; }
+.sheet .unread > :last-child { margin-inline: 0; }
+
+.words { display: grid; flex: 1 1 420px; justify-items: start; gap: var(--sp-2); min-inline-size: 0; }
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-3) var(--sp-6);
+
+  /* From edge to edge of the card (kit/look .areaBody), for the shade behind it. The words stand where they stood. */
+  --in: var(--sp-4);
+  margin: calc(-1 * (var(--sp-1) + var(--sp-3))) calc(-1 * var(--in)) 0;
+  padding: calc(var(--sp-1) + var(--sp-3)) var(--in) var(--pro-title-room, 0);
+}
+
+@container content (width >= 1100px) {
+  .top { --in: var(--sp-5); }
+}
+
+.wallet {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-half) var(--sp-4);
+  color: var(--hx-ink);
+  font: 400 15px/22px var(--font-text);
+}
+
+.hold { display: flex; align-items: center; gap: var(--sp-2); color: var(--hx-ink); font: 400 15px/22px var(--font-text); }
+.hold > svg { flex: none; }
+
+.sentence {
+  margin: 0;
+  color: var(--hx-title);
+  font: 600 28px/36px var(--font-text);
+  letter-spacing: -.035em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+/* What follows from it is text, not part of the heading: the size of the line below. */
+.then { display: block; margin-block-start: var(--sp-1); color: var(--hx-muted-text); font: 400 15px/22px var(--font-text); letter-spacing: normal; }
+.then[data-short] { color: var(--hx-danger-text); }
+
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-inline-size: 0;
+  margin-block-start: var(--sp-2);
+  gap: var(--sp-2);
+  font: 400 14px/20px var(--font-text);
+  font-variant-numeric: tabular-nums;
+  color: var(--hx-ink);
+}
+
+.need, .state[data-short] { color: var(--hx-danger-text); }
+.line time { white-space: nowrap; }
+.need { padding-block: var(--sp-1); text-wrap: pretty; }
+/* The words are written for the end of a line; here they are a sentence of their own. Not in Arabic, whose letters join. */
+.need:dir(ltr)::first-letter { text-transform: uppercase; }
+
+.list {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content max-content;
+  column-gap: var(--sp-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list:not(:has(.single)) { grid-auto-rows: 1fr; }
+.list > li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  padding-block: var(--sp-2);
+  border-block-start: 1px solid var(--hx-line-2);
+}
+
+.list time, .state, .more { color: var(--hx-muted-text); }
+.who, .single li > span { min-inline-size: 0; overflow-wrap: anywhere; }
+.who, .amount { font-weight: 600; }
+.amount, .state { justify-self: end; text-align: end; }
+.amount[data-price] { white-space: nowrap; }
+.state { display: flex; align-items: center; gap: var(--sp-1); }
+.state:empty { display: none; }
+.list:not(:has(.state:not(:empty))) { grid-template-columns: max-content minmax(0, 1fr) max-content; }
+
+.list.list[data-phone] { grid-template-columns: 1fr fit-content(52%); column-gap: var(--sp-2); }
+.list[data-phone] > li { grid-template-areas: "who amount" "date state"; row-gap: var(--sp-1); }
+.list[data-phone] .who { grid-area: who; }
+.list[data-phone] .amount { grid-area: amount; }
+.list[data-phone] time { grid-area: date; font-size: 13px; }
+.list[data-phone] .state { grid-area: state; font-size: 13px; }
+
+/* A domain's globe, in the height of its line. */
+.globe { display: inline-block; margin-inline-end: 5px; line-height: 0; vertical-align: -1px; }
+
+button.who { display: flex; align-items: center; gap: var(--sp-1); margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer; text-align: start; }
+button.who:hover { color: var(--hx-blue-text, var(--hx-blue)); }
+button.who:focus-visible { outline: 2px solid var(--hx-blue); outline-offset: 2px; }
+
+.single { grid-column: 1 / -1; padding-inline-start: var(--sp-3); }
+.single > ul { margin: 0; padding: 0; list-style: none; }
+.single li { display: flex; justify-content: space-between; gap: var(--sp-3); padding-block-start: var(--sp-2); }
+.single li > bdi { flex: none; white-space: nowrap; }
+
+@container content (width < 620px) {
+  .sentence { font-size: 22px; line-height: 30px; }
+  .flow { display: flex; flex-direction: column; align-items: stretch; gap: var(--sp-2); padding-block-start: var(--sp-1); }
+  /* The title stays one block, on its shade, as on a wide screen; the curve and the dates follow. */
+  .top {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    margin-block-start: calc(-2 * var(--sp-1));
+    padding-block-start: var(--sp-3);
+  }
+  .words { flex: none; }
+  .acts > * { flex: 1; }
+  .acts > p { flex-basis: 100%; }
+}

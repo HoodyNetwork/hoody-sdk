@@ -64,6 +64,30 @@ for (const theme of ['light', 'dark'] as const) {
     });
   });
 
+  test.describe(`panel steps at 360, coarse pointer, ${theme}`, () => {
+    test.use({ viewport: { width: 360, height: 800 }, hasTouch: true, isMobile: true });
+    test('the place, its link and the adjacent copy control fit the group heading', async ({ page }) => {
+      const steps = await open(page, theme);
+      const where = steps.getByText(strings['where.app'], { exact: true });
+      const link = steps.getByRole('link', { name: /Open @BotFather/ });
+      const copy = steps.getByRole('button', { name: 'Copy link', exact: true });
+      const bounds = (await steps.boundingBox())!;
+      for (const part of [where, link, copy]) {
+        await expect(part).toBeVisible();
+        const box = (await part.boundingBox())!;
+        expect(box.x).toBeGreaterThanOrEqual(bounds.x);
+        expect(box.x + box.width).toBeLessThanOrEqual(bounds.x + bounds.width + 0.5);
+        expect(await part.evaluate((el) => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(true);
+      }
+      const a = (await link.boundingBox())!;
+      const b = (await copy.boundingBox())!;
+      expect(b.x).toBeGreaterThanOrEqual(a.x + a.width);
+      expect(Math.abs(b.y + b.height / 2 - a.y - a.height / 2)).toBeLessThan(1);
+      expect(b.width).toBeGreaterThanOrEqual(44);
+      await noSideScroll(page);
+    });
+  });
+
   test.describe(`panel steps at 390, coarse pointer, ${theme}`, () => {
     test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
     test('a row control drops under its text, the copy cell is 44 x 44, the spec sheet is one column, nothing scrolls sideways', async ({ page }) => {
@@ -79,7 +103,7 @@ for (const theme of ['light', 'dark'] as const) {
       for (const x of f) expect(Math.abs(x.rowRight - x.valueRight), 'value ends at the row end').toBeLessThanOrEqual(1);
       await noSideScroll(page);
       // The long CNAME is cut with an ellipsis inside its line, whole in its title, and the line stays inside its row.
-      const long = await steps.locator('code', { hasText: 'shop-atlas-7f3c9a' }).evaluate((c) => {
+      const long = await steps.locator('code', { hasText: 'my-app-atlas-7f3c9a' }).evaluate((c) => {
         const line = c.parentElement!.getBoundingClientRect();
         const row = c.closest('li')!.getBoundingClientRect();
         return { cut: c.scrollWidth > c.clientWidth, ellipsis: getComputedStyle(c).textOverflow, title: c.getAttribute('title'), text: c.textContent, lineRight: line.right, rowRight: row.right, codeRight: c.getBoundingClientRect().right };

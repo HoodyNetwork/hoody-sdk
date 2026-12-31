@@ -2,11 +2,12 @@
 // Bots): one title, one sentence, one button and one quiet link.
 //   - a card by default (a page with nothing else to show); `size="sm"` in a drawer, a panel or a picker;
 //   - `compact`: a line under something that already has its own title (Home's setup card, Billing's own lists).
-// The button opens the list of paid servers. Only an account whose free server has its next step on Home (a claim, the
-// check) gets that step as the button, with the paid list beside it. The quiet link leads to Home: to the field of an
-// invite code where a code helps, or to where the free server stands. Nothing here buys, claims or sends.
+// The button opens the list of paid servers. Only an account whose free server has a next step of its own (a claim, the
+// check) gets that step as the button, with the paid list beside it. The quiet link leads to the same place, the top of
+// the plans (a terminal: the first page): to the field of an invite code where a code helps, or to where the free server
+// stands. Nothing here buys, claims or sends.
 import type { ReactNode } from 'react';
-import { isFramed, useCan, useSetupState } from '@core';
+import { hostEnv, isFramed, useCan, useSetupState } from '@core';
 import { usePageLink } from '../../shell/pageLinks';
 import { useInShell, useShellData } from '../../shell/context';
 import { LinkButton } from '../controls/Button';
@@ -15,7 +16,7 @@ import { RowNote } from '../data/Display';
 import type { IconName } from '../icons';
 import { Row } from '../layouts/Stack';
 import { useStrings } from '../strings';
-import { serverStep, type ServerStep } from './serverStep.pure';
+import { noServerYet, serverStep, type ServerStep } from './serverStep.pure';
 import { EmptyState, type EmptyPlaceKind } from './States';
 import strings from './strings.en.json';
 
@@ -42,9 +43,13 @@ interface Props {
    *  follows its own. */
   icon?: IconName;
   body?: string;
+  /** The place's own picture (EmptyState). */
+  picture?: ReactNode;
   /** The place's own buttons: they come first, and the link here is a quieter one after them. With `compact` the line
    *  stands over that row. */
   action?: ReactNode;
+  /** The place's own quiet way beside them, last. */
+  also?: ReactNode;
   onRefresh?: () => unknown;
   /** A link was pressed, before it leads there (a panel that covers the page closes itself). */
   onFollow?: (href: string) => void;
@@ -69,10 +74,13 @@ export function useServerStep(enabled = true): { mode: ServerStep; refresh: () =
   if (!empty) return null;
   const all = shell.realmId === 'all';
   // The answer decides first: a failed background read keeps the last answer. With no answer yet the page shows what
-  // it shows today (never a "Checking" block on first paint); only a failed read with no answer at all says so.
-  if (!q.data) return q.isError && all ? { mode: 'unknown', refresh: q.refetch } : null;
-  if (!all && q.data.accountComputers !== false) return null;
+  // it shows today (never a "Checking" block on first paint); only a failed read with no answer at all says so,
+  // also while it is read again: a block that mounts for it reads again itself, and would take itself away.
+  if (!q.data) return (q.isError || q.errorUpdateCount > 0) && all ? { mode: 'unknown', refresh: q.refetch } : null;
   const mode = serverStep(q.data);
+  // In one realm only what is true of the whole account: it has no computer anywhere, or no server to make one on (the
+  // older API says the second without the first).
+  if (!all && q.data.accountComputers !== false && (q.data.accountComputers === true || !noServerYet(mode ?? undefined))) return null;
   return mode && { mode, refresh: q.refetch };
 }
 
@@ -89,12 +97,14 @@ const COMING: readonly ServerStep[] = ['replacing', 'paidReserved', 'preparing',
 /** The other steps that have a sentence of their own. */
 const SAID: readonly ServerStep[] = ['unavailable', 'unknown', 'queue', 'full'];
 
-function Block({ mode, title: given, request, icon = 'server', body, action, size, compact, accent = true, place, destinations, here, onRefresh, onFollow }: Props & { mode: ServerStep }) {
+function Block({ mode, title: given, request, icon = 'server', body, picture, action, also, size, compact, accent = true, place, destinations, here, onRefresh, onFollow }: Props & { mode: ServerStep }) {
   const t = useStrings(strings);
   const there = THERE.includes(mode);
   const title = request && (there || mode === 'checking') ? undefined : given;
   const billing = usePageLink('billing')?.href;
   const home = usePageLink('home')?.href;
+  const plansPage = usePageLink('plans')?.href;
+  const onPlans = hostEnv().browserPage === true ? plansPage : undefined;
   const all = useShellData().realmId === 'all';
   const plans = useCan('financial.subscriptions.purchase');
   const metal = useCan('financial.server_rental.rent_servers');
@@ -107,17 +117,19 @@ function Block({ mode, title: given, request, icon = 'server', body, action, siz
   } : null;
   // The list this session may buy from: the shared plans, else the whole machines.
   const list = links && (plans ? links.plans : metal ? links.servers : null);
-  // The free server's panel on Home, where the code's field, a claim and the check are (in All realms only).
-  const setup = home && !isFramed() && owner ? `${home}?setup=1${all ? '' : '&open_realm=all'}` : null;
-  const homeFirst = mode === 'home' && setup !== null;
+  // Where the code's field, a claim and the check are (in All realms only): on top of the plans, in a terminal on the first page.
+  const top = onPlans ?? home;
+  const setup = top && !isFramed() && owner ? `${top}?setup=1${all ? '' : '&open_realm=all'}` : null;
+  const own = mode === 'claim' || mode === 'home';
+  const homeFirst = own && setup !== null;
   // Drawn in the account's own servers: "Open Your servers" would lead to where the person is.
   const atServers = here === 'subscriptions';
   const message = here === 'offers' || (atServers && mode === 'owned') ? undefined
-    : mode === 'home' && (homeFirst || !list) ? t('availability.home') : there || SAID.includes(mode) ? t(`availability.${mode}` as 'availability.unknown') : undefined;
+    : own && (homeFirst || !list) ? t(onPlans ? 'availability.plansNext' : 'availability.home') : there || SAID.includes(mode) ? t(`availability.${mode}` as 'availability.unknown') : undefined;
   const buy = list ? { href: list, label: t('availability.get') } : null;
   const main = there
     ? links && (mode === 'paidReserved' || mode === 'reservedMore' || mode === 'reservedUnread' ? { href: links.reservations, label: t('availability.reservations') } : atServers ? null : { href: links.subscriptions, label: t('availability.servers') })
-    : homeFirst ? { href: setup, label: t('availability.goHome') } : buy;
+    : homeFirst ? { href: setup, label: t(mode === 'claim' ? 'availability.claim' : onPlans ? 'availability.goPlans' : 'availability.goHome') } : buy;
   const quiet = homeFirst ? buy
     : mode === 'invite' ? setup && { href: setup, label: t('availability.code') }
     : mode === 'queue' || mode === 'status' ? setup && { href: setup, label: t('availability.status') }
@@ -148,14 +160,15 @@ function Block({ mode, title: given, request, icon = 'server', body, action, siz
   return (
     <EmptyState
       icon={icon}
+      picture={picture}
       size={size}
       place={place}
       title={title ?? (there && message ? message : t('availability.title'))}
       body={there && !title ? (message ? next : undefined) : body && line ? <><span>{body}</span><br /><span>{line}</span></> : body ?? line ?? (there ? undefined : t('availability.body'))}
       action={action ?? way}
-      secondary={(action && way) || quiet || again ? <>{action && way}{quiet && <Link variant="nav" href={quiet.href} {...follow(quiet.href)}>{quiet.label}</Link>}
+      secondary={(action && way) || quiet || again || also ? <>{action && way}{quiet && <Link variant="nav" href={quiet.href} {...follow(quiet.href)}>{quiet.label}</Link>}
         {/* One button in the block: the read again is words beside it (in a box of its own, so it takes no plate there). */}
-        {again && <span>{again}</span>}</> : undefined}
+        {again && <span>{again}</span>}{also}</> : undefined}
     />
   );
 }

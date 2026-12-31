@@ -39,7 +39,7 @@ const detailMenu = async () => {
 };
 // The address the open note's frame shows, without the frame's own sidebar option: the note's page in its computer's Notes.
 // The frame is drawn once its project's owner read answered (parts/NoteDetail.clipboard.test.tsx): found, not got.
-const frameNote = async (title: string) => (await screen.findByTitle(strings['note.frame'].replace('{{title}}', title))).getAttribute('src')!.replace('?sidebar=hidden', '');
+const frameNote = async (title: string) => (await screen.findByTitle(strings['note.frame'].replace('{{title}}', title))).getAttribute('src')!.replace('?sidebar=hidden&head=outside', '');
 
 describe('Notes: Copy link', () => {
   it('the row menu copies the note\'s own address in its computer\'s Notes (the notes- program address), never the Hub\'s', async () => {
@@ -105,7 +105,8 @@ describe('Notes: Copy link', () => {
     // One entry stays under its own name, off, with the reason under it: the reason is said once, never as an entry's name.
     const reasonItem = await screen.findByRole('menuitem', { name: new RegExp(`^${strings['action.openNote']}`) });
     expect(reasonItem).toHaveAttribute('aria-disabled', 'true');
-    expect(screen.getAllByText(strings['action.noAddress'])).toHaveLength(1);
+    // In the menu: the note open behind it says its own reason at its own button.
+    expect(within(await screen.findByRole('menu')).getAllByText(strings['action.noAddress'])).toHaveLength(1);
     for (const label of [strings['action.noAddress'], strings['action.copyLink'], strings['action.copyReadOnly']]) {
       expect(screen.queryByRole('menuitem', { name: new RegExp(`^${label}`) })).toBeNull();
     }

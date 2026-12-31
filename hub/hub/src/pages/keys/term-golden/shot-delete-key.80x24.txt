@@ -5,15 +5,15 @@
           ┌──────────────────────────────────────────────────────────┐        █
    About t│ ! Delete ci-deploy?                                Esc × │        █
    Access │ ──────────────────────────────────────────────────────── │        █
-   Ends   │ Anything that uses ci-deploy stops working at once.      │        █
-          │                                                          │        █
-   Made   │ • This cannot be undone.                                 │        █
+   Ends   │ ci-deploy stops signing in at once. A computer without   │        █
+          │ access rules still opens for anybody who knows its       │        █
+   Made   │ address.                                                 │        █
    Key    │                                                          │        █
-   Works i│                                   [Cancel]  [Delete key] │        █
-   In this└──────────────────────────────────────────────────────────┘        █
-   Allowed IPs    203.0.113.7/32                                              █
-                                                                              ▀
-
+   Works i│ • This cannot be undone.                                 │        █
+   In this│ Access rules                                             │        █
+   Allowed│                                                          │        █
+          │                                   [Cancel]  [Delete key] │        ▀
+          └──────────────────────────────────────────────────────────┘
    Rights
    ▾ Computers  7 of 15
      See computers         Read

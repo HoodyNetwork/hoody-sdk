@@ -1,0 +1,16 @@
+{
+  "panel.chats": "Bot'lar ve ajanlar",
+  "panel.opening": "Açılıyor…",
+  "panel.make": "Yeni",
+  "panel.new": "Yeni sohbet",
+  "panel.newSays": "Bir ajan, bir klasörde tek bir görev üzerinde çalışır",
+  "panel.newBot": "Yeni Bot",
+  "panel.newBotSays": "Her zaman açık, bir adı ve bir işi var",
+  "panel.search": "Sohbet ve Bot ara",
+  "panel.show": "Gösterilecekler",
+  "panel.show.all": "Tümü",
+  "panel.show.bots": "Bot'lar",
+  "panel.show.agents": "Ajanlar",
+  "panel.full": "Tam sayfada aç",
+  "panel.close": "Kapat"
+}

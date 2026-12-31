@@ -1,0 +1,19 @@
+{
+  "title": "Bir görev verin, sorulduğunda yanıtlayın",
+  "why": "Bir ajan adımlarını tek tek tamamlar ve size ihtiyaç duyduğunda geri döner.",
+  "list": "Üç yapılacak iş",
+  "one": "Uygulamayı React 19'a taşı",
+  "one.line": "İki form bozuluyor. Yeniden yazayım mı?",
+  "two": "GitHub ile oturum açmayı ekle",
+  "two.line": "Adım 3/5",
+  "three": "Ana sayfanın yüklenmesini hızlandır",
+  "three.line": "4,1 saniyeden 1,6 saniyeye",
+  "waits": "Sizi bekliyor",
+  "works": "Sürüyor",
+  "done": "Tamamlandı",
+  "step.list": "Yeni sürümün neleri bozduğunu bul",
+  "step.safe": "Geri kalan her şeyi güncelle",
+  "step.tests": "Testleri gerçek bir tarayıcıda çalıştır",
+  "answer.go": "Yeniden yaz",
+  "answer.leave": "Böyle bırak"
+}

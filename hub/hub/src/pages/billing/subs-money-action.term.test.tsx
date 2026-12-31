@@ -33,8 +33,9 @@ const SIZES = [[80, 24], [100, 40], [120, 40], [160, 50]] as const;
 
 for (const [cols, rows] of SIZES) {
   test(`${cols}x${rows}: Pay now and Upgrade are drawn in their rows, once each`, async () => {
-    s = await renderPage({ page: 'billing', path: '/billing?view=wallet', fx: null, cols, rows });
-    // The default fixture (fixtures.ts SUBS): fra-7 is on hold (pay), Singapore M and n12 can be upgraded.
+    // many (fixtures.ts SUBS): fra-7 is on hold (pay), Singapore M and n12 can be upgraded. The sample the Hub opens on has
+    // no server on hold.
+    s = await renderPage({ page: 'billing', path: '/billing?view=wallet', fx: 'many', cols, rows });
     const frame = await reach('✗ On hold');
     expect(lineWith(frame, '✗ On hold')).toContain('[Pay now]');
     expect(named('Pay now').length).toBe(1);
@@ -59,7 +60,7 @@ for (const [cols, rows] of SIZES) {
 }
 
 test('80x24: pressing Pay now opens the pay checkout of that server', async () => {
-  s = await renderPage({ page: 'billing', path: '/billing?view=wallet', fx: null, cols: 80, rows: 24 });
+  s = await renderPage({ page: 'billing', path: '/billing?view=wallet', fx: 'many', cols: 80, rows: 24 });
   const frame = await reach('✗ On hold');
   const y = frame.split('\n').findIndex((l) => l.includes('✗ On hold'));
   const x = lineWith(frame, '✗ On hold').indexOf('[Pay now]');

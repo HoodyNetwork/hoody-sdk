@@ -6,13 +6,13 @@
 // dialog) is a Handoff line to the web Hub. The host is asked for one folder at a time through `read.want`, and told want(null) on leaving, unmount or lock. Enter and leaving
 // the field tell `onCommit`, as the web's box does; so does the field going away while it has the focus.
 import { gutterText, rowGround } from '@term/kit';
-import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type * as Web from './PathField';
 import { Box, Text } from '../../term/prim';
 import { Handoff } from '../states/Handoff';
 import { useStrings } from '../strings';
 import { FieldInput } from '../../term/prim/FieldInput';
-import { ControlRow, FieldFrame, fieldSem, useTermForm } from './termField';
+import { BrowseNote, ControlRow, FieldFrame, fieldSem, useTermForm } from './termField';
 import { useFieldLock } from './lock';
 import { pathJoin, pathMatches, pathSplit, type PathEntry, type PathReads } from './pathPick';
 import strings from './PathField.strings.en.json';
@@ -32,6 +32,7 @@ export const PathField: typeof Web.PathField = ({ label, description, errorMessa
   const t = useStrings(strings);
   const tt = useStrings(termStrings);
   const isDisabled = useFieldLock(rest.isDisabled);
+  const browseNote = useContext(BrowseNote);
   const [focused, setFocused] = useState(false);
   const [hi, setHi] = useState(-1);
   // The field can be taken away while it has the focus (the place switched from outside it, the page left), and FieldInput
@@ -130,7 +131,7 @@ export const PathField: typeof Web.PathField = ({ label, description, errorMessa
           {shown.length > ROWS ? <Text colour="faint">{`${top + 1}–${Math.min(top + ROWS, shown.length)} of ${shown.length}`}</Text> : null}
         </Box>
       ) : null}
-      <Handoff size="line" reason={tt('path.browseReason')} what={tt('path.browseWhat')} />
+      {browseNote && <Handoff size="line" reason={tt('path.browseReason')} what={tt('path.browseWhat')} />}
     </Box>
   );
 };

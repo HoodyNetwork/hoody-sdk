@@ -2,7 +2,8 @@
 // other side is shown; one file open has its ways in one row, the text with all the room on a phone.
 // drawn: which buttons stand in the header, and what a press on them opens, is only known to the drawn page
 import { computerHandle, fixtureWorld } from '@core';
-import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { toastQueue } from '@kit/states/Toast.store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetFiles, sentChanges } from '../fixtures';
 import page from '../page';
@@ -43,20 +44,138 @@ describe('Copy to where no other side is shown', () => {
     await userEvent.click(within(await rowOf('server.js')).getByRole('button', { name: /actions|more/i }));
     await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${words['to.copy']}`) }));
     const ask = await screen.findByRole('dialog', { name: words['to.copyTitle'].replace('{{name}}', 'server.js') }, { timeout: 30_000 });
-    await userEvent.click(await within(ask).findByText('app'));
-    await waitFor(() => expect(within(ask).queryByText('media')).toBeNull());
-    await userEvent.click(within(ask).getByRole('button', { name: 'Use this folder' }));
-    expect(await within(ask).findByText(words['to.here'])).toBeInTheDocument();
+    // Its own folder is marked, not taken: the button is off and says why, before anything is pressed.
+    await userEvent.click(await within(ask).findByRole('option', { name: /^app/ }));
+    const own = within(ask).getByRole('button', { name: words['to.choose'].replace('{{name}}', 'app') });
+    expect(own).toHaveAccessibleDescription(words['to.here']);
+    await userEvent.click(own);
+    expect(screen.getByRole('dialog', { name: words['to.copyTitle'].replace('{{name}}', 'server.js') })).toBeInTheDocument();
     expect(sentChanges).toEqual([]);
-    await userEvent.click(within(ask).getByRole('button', { name: 'Up one folder' }));
-    await within(ask).findByText('media');
-    // The reason was about the folder before.
-    expect(within(ask).queryByText(words['to.here'])).toBeNull();
-    await userEvent.click(within(ask).getByRole('button', { name: 'Use this folder' }));
+    // Another one marked: the reason was about its own. Then the folder above, by its path.
+    await userEvent.click(within(ask).getByRole('option', { name: /^media/ }));
+    expect(within(ask).queryByRole('button', { name: words['to.choose'].replace('{{name}}', 'app') })).toBeNull();
+    await userEvent.type(within(ask).getByRole('combobox'), '/srv/');
+    await userEvent.click(await within(ask).findByRole('button', { name: words['to.choose'].replace('{{name}}', 'srv') }));
     const go = await screen.findByRole('dialog', { name: /server\.js/ });
     expect(plain(go.textContent)).toContain('/srv/server.js');
     await userEvent.click(within(go).getByRole('button', { name: transferWords['copy.primary'] }));
     await waitFor(() => expect(sentChanges).toEqual(['copy:/srv/app/server.js>/srv/server.js']), { timeout: 5_000 });
+  }, 90_000);
+});
+
+describe('a finished copy or move', () => {
+  const UNKNOWN = 'This may have gone through';
+  const said = () => toastQueue().visibleToasts.map((x) => x.content);
+  const titles = () => said().map((x) => plain(x.title));
+  const begin = async (row: string, act: 'to.copy' | 'to.move', go: 'copy.primary' | 'move.primary', above = 'media') => {
+    await userEvent.click(within(await rowOf(row)).getByRole('button', { name: /actions|more/i }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${words[act]}`) }));
+    const ask = await screen.findByRole('dialog', {}, { timeout: 30_000 });
+    await within(ask).findByText(above);
+    await userEvent.click(within(ask).getByRole('button', { name: new RegExp(`^${words['to.choose'].replace('{{name}}', '')}`) }));
+    await userEvent.click(await screen.findByRole('button', { name: transferWords[go] }));
+  };
+  const pendingCopy = async (state: 'transferLost' | 'transferNone', close = true) => {
+    const r = await renderPage(page, { state, path: at('/srv/app') });
+    await begin('server.js', 'to.copy', 'copy.primary');
+    const dialog = screen.getByRole('dialog');
+    await within(dialog).findByText(/may have gone through/i);
+    if (close) {
+      await userEvent.click(within(dialog).getByRole('button', { name: (n, el) => n === transferWords.close && !el.hasAttribute('data-dialog-close') }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      // The closed window says that the answer is still missing, never that it was made.
+      await waitFor(() => expect(titles()).toEqual([UNKNOWN]));
+    } else expect(said()).toEqual([]);
+    return r;
+  };
+  beforeEach(() => { for (const x of toastQueue().visibleToasts) toastQueue().close(x.key); });
+
+  it('is said with its name and its folder, which is not on screen, and the button opens that folder', async () => {
+    await renderPage(page, { path: at('/srv/app') });
+    await begin('server.js', 'to.copy', 'copy.primary');
+    await waitFor(() => expect(said()).toHaveLength(1), { timeout: 8_000 });
+    expect(plain(said()[0]!.title)).toBe('Copied server.js to /srv');
+    expect(said()[0]!.action!.label).toBe(words['made.open']);
+    act(() => { said()[0]!.action!.onAction(); });
+    await rowOf('media');
+  }, 90_000);
+
+  it('a move says that it moved', async () => {
+    await renderPage(page, { path: at('/home/ada/projects/site') });
+    await begin('deploy.sh', 'to.move', 'move.primary', 'site');
+    await waitFor(() => expect(said()).toHaveLength(1), { timeout: 8_000 });
+    expect(plain(said()[0]!.title)).toBe('Moved deploy.sh to /home/ada/projects');
+  }, 90_000);
+
+  for (const close of [true, false]) {
+    it(`Check again proves a lost copy once with its dialog ${close ? 'closed' : 'open'}`, async () => {
+      await pendingCopy('transferLost', close);
+      const controls = close ? screen : within(screen.getByRole('dialog'));
+      await userEvent.click(await controls.findByRole('button', { name: /check again/i }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), { timeout: 8_000 });
+      await waitFor(() => expect(titles().filter((x) => x !== UNKNOWN)).toEqual(['Copied server.js to /srv']), { timeout: 8_000 });
+      // A window that is open when the copy is proved closes without a word of doubt.
+      if (!close) expect(titles()).not.toContain(UNKNOWN);
+    }, 90_000);
+  }
+
+  it('Check again on Transfers says it too, and the button opens the folder', async () => {
+    const r = await pendingCopy('transferLost');
+    await act(async () => { r.router.history.push(`/files?a=${HANDLE}&ap=%2Fsrv&tab=transfers`); await r.router.load(); });
+    await userEvent.click(await screen.findByRole('button', { name: /check again/i }));
+    await waitFor(() => expect(titles().filter((x) => x !== UNKNOWN)).toEqual(['Copied server.js to /srv']), { timeout: 8_000 });
+    act(() => { said().find((x) => plain(x.title) !== UNKNOWN)!.action!.onAction(); });
+    await rowOf('media');
+  }, 90_000);
+
+  it('a check that finds nothing there proves nothing: the line stays and no notice comes', async () => {
+    await pendingCopy('transferNone');
+    const check = await screen.findByRole('button', { name: /check again/i });
+    await userEvent.click(check);
+    await waitFor(() => expect(screen.getByRole('button', { name: /check again/i })).toBeEnabled(), { timeout: 8_000 });
+    expect(screen.getByText(/may have gone through/i)).toBeInTheDocument();
+    expect(titles()).toEqual([UNKNOWN]);
+  }, 90_000);
+
+  it('stopping tracking leaves no success notice', async () => {
+    await pendingCopy('transferNone');
+    await userEvent.click(await screen.findByRole('button', { name: transferWords['held.stop'] }));
+    const confirm = await screen.findByRole('alertdialog', { name: transferWords['held.stopTitle'] });
+    await userEvent.click(within(confirm).getByRole('button', { name: transferWords['held.stop'] }));
+    await screen.findByText(/was not checked/i);
+    expect(titles()).toEqual([UNKNOWN]);
+  }, 90_000);
+
+  it('several are counted', async () => {
+    await renderPage(page, { path: at('/srv/app') });
+    await choose('server.js');
+    await choose('package.json');
+    await userEvent.click(await screen.findByRole('button', { name: words['to.copy'] }));
+    const ask = await screen.findByRole('dialog', {}, { timeout: 30_000 });
+    await within(ask).findByText('media');
+    await userEvent.click(within(ask).getByRole('button', { name: new RegExp(`^${words['to.choose'].replace('{{name}}', '')}`) }));
+    await userEvent.click(await screen.findByRole('button', { name: transferWords['copy.primary'] }));
+    await waitFor(() => expect(said()).toHaveLength(1), { timeout: 8_000 });
+    expect(plain(said()[0]!.title)).toBe('Copied 2 items to /srv');
+  }, 90_000);
+
+  it('on a phone the two sides take turns, so what went to the other one is said', async () => {
+    phone();
+    await renderPage(page, { path: `${at('/srv/app')}&b=${HANDLE}&bp=%2Ftmp&panes=two` });
+    await userEvent.click(within(await rowOf('server.js')).getByRole('button', { name: /actions|more/i }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: /^Copy to .*tmp/ }));
+    await userEvent.click(await screen.findByRole('button', { name: transferWords['copy.primary'] }));
+    await waitFor(() => expect(said().map((x) => plain(x.title))).toEqual(['Copied server.js to /tmp']), { timeout: 8_000 });
+  }, 90_000);
+
+  it('with the other folder beside this one nothing more is said: the file shows up there', async () => {
+    await renderPage(page, { path: `${at('/srv/app')}&b=${HANDLE}&bp=%2Ftmp` });
+    await userEvent.click(within(await rowOf('server.js')).getByRole('button', { name: /actions|more/i }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: /^Copy to .*tmp/ }));
+    await userEvent.click(await screen.findByRole('button', { name: transferWords['copy.primary'] }));
+    await waitFor(() => expect(sentChanges).toEqual(['copy:/srv/app/server.js>/tmp/server.js']), { timeout: 5_000 });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), { timeout: 8_000 });
+    expect(said()).toEqual([]);
   }, 90_000);
 });
 

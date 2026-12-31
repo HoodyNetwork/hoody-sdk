@@ -1,0 +1,14 @@
+{
+  "you": "Votre compte",
+  "balance": "Solde : {{amount}}",
+  "hub": "Ce Hub",
+  "looks": "Aspects",
+  "developers": "Développeurs",
+  "help": "Aide",
+  "docs": "Documentation",
+  "hoody": "Hoody",
+  "news": "Nouveautés",
+  "leave": "Quitter",
+  "sdk": "SDK",
+  "file": "Télécharger le Hub (.html)"
+}

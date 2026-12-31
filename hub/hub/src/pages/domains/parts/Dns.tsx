@@ -22,8 +22,12 @@ import {
 
 import strings from '../strings.en.json';
 import { RefusalBand, changedElsewhere, heldEntries, ofDomain, useRefusal, type HeldEntry, type Refused, type T } from './common';
+import { Card, signedTitle } from './Frame';
 
 const col = createColumnHelper<DnsRecord>();
+/** Records and a text as examples: the same in every language. */
+const RECORDS_EXAMPLE = 'www A 192.0.2.10\ndocs CNAME app.example.net';
+const TXT_EXAMPLE = 'v=spf1 include:_spf.example.com ~all';
 // Priority, weight and port are whole numbers written without grouping (5060, never 5,060).
 const WHOLE: Intl.NumberFormatOptions = { useGrouping: false, maximumFractionDigits: 0 };
 
@@ -292,9 +296,10 @@ export function Dns({ d }: { d: Domain }) {
           ) : null}
         </>
       ) : null}
-      <AnatomySection
+      <Card><AnatomySection
         id="domains-dns"
         title={t('dns.title')}
+        signed={signedTitle('list', t('dns.title'))}
         // Where the domain's DNS takes a cache time per record, the line says so (and its default), never "fixed". Where it
         // takes none, "fixed" only while the records share one cache time (or none is told); records that differ each keep
         // the one they have.
@@ -312,7 +317,7 @@ export function Dns({ d }: { d: Domain }) {
           ],
         }}
         state={{ kind: 'ready' }}
-        flush
+        flush={hostEnv().browserPage !== true}
       >
         <DataTable
           fill={false}
@@ -334,7 +339,7 @@ export function Dns({ d }: { d: Domain }) {
           storageKey="domains-dns"
           empty={<EmptyState size="compact" icon="dns" title={off === undefined ? t('dns.empty') : t('dns.emptyReadOnly')} />}
         />
-      </AnatomySection>
+      </AnatomySection></Card>
       {pinRec && (
         <RecordDrawer
           key={pinRec.handle}
@@ -608,7 +613,7 @@ function RecordDrawer({ domain, types, range, ttl, pin, now, gone, latestEtag, r
         <FormSection>
           <Select label={t('dns.f.type')} options={typeChoices} value={type} onChange={pickType} />
           <TextField label={t('dns.f.name')} description={sayName ? t('dns.f.nameCut', { name: rec.name, full: fullName }) : t('dns.f.nameHelp', { domain })} value={name} onChange={setName} errorMessage={err('name')} autoComplete="off" />
-          <TextField label={t(`dns.f.value.${type}`)} description={t(`dns.f.valueHelp.${type}`)} value={value} onChange={setValue} errorMessage={err('value')} autoComplete="off" />
+          <TextField label={t(`dns.f.value.${type}`)} description={t(`dns.f.valueHelp.${type}`)} placeholder={type === 'TXT' ? TXT_EXAMPLE : undefined} value={value} onChange={setValue} errorMessage={err('value')} autoComplete="off" />
           {needsPriority(type) && (
             <NumberField label={t('dns.f.priority')} description={t('dns.f.priorityHelp')} value={priority} onChange={setPriority} minValue={range.min} maxValue={range.max} step={1} formatOptions={WHOLE} errorMessage={err('priority')} />
           )}
@@ -821,6 +826,7 @@ function TextDrawer({ domain, types, range, ttl, pin, kept, latestEtag, reading,
           <TextField
             label={t('text.label')}
             description={ttl ? t('text.helpTtl', { domain }) : t('text.help', { domain })}
+            placeholder={RECORDS_EXAMPLE}
             value={text}
             onChange={setText}
             multiline

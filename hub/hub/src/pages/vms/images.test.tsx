@@ -11,6 +11,7 @@ import './fixtures';
 import { imageGate, imageLog, imageReadLog, resetImageFixtures } from './fixtures.images';
 import { IMAGES_LOCK } from './images';
 import page from './page';
+import { interpolate } from '@kit';
 import strings from './strings.en.json';
 
 // A test here opens a drawer or a dialog, sends, and reads again: several waits, each bounded by WAIT.
@@ -46,6 +47,7 @@ async function openAdd(url: string, sha = '') {
   await images();
   await userEvent.click(await screen.findByRole('button', { name: strings['images.add.open'] }, WAIT));
   const drawer = await dialog(strings['images.add.title']);
+  expect(drawer).toHaveTextContent(interpolate(strings['images.about'], { name: 'atlas' }));
   await put(within(drawer).getByRole('textbox', { name: strings['images.add.url'] }), url);
   if (sha) await put(within(drawer).getByRole('textbox', { name: strings['images.add.sha'] }), sha);
   return drawer;
@@ -62,17 +64,20 @@ describe('the lists', () => {
   it('images-many: every image by what it is, and one download in each state', async () => {
     await renderPage(page, { state: 'images-many', path });
     const t = await images();
-    for (const text of ['Debian 13', 'CCCOMA_X64FRE_EN-US_DV9', 'Ubuntu 24.04', strings['images.unnamed'], strings['images.state.otherArch'], strings['images.state.uploading']]) expect(within(t).getAllByText(text).length).toBeGreaterThan(0);
+    // An installer known only by Microsoft's label is called Windows; the label is not among its size and date.
+    expect(within(t).getByText('Windows').closest('li')).not.toHaveTextContent('CCCOMA_X64FRE_EN-US_DV9');
+    for (const text of ['Debian 13', 'Ubuntu 24.04', strings['images.unnamed'], strings['images.state.otherArch'], strings['images.state.uploading']]) expect(within(t).getAllByText(text).length).toBeGreaterThan(0);
     const d = await downloads();
     for (const key of ['running', 'verifying', 'ready', 'failed', 'interrupted'] as const) expect(within(d).getAllByText(strings[`images.dl.state.${key}`]).length).toBeGreaterThan(0);
-    expect(within(d).getByText('The site answered 404 for this link')).toBeInTheDocument();
-    expect(within(d).getByText(strings['images.dl.words.unchecked'])).toBeInTheDocument();
+    // Each row says its site and how it went in one line.
+    expect(within(d).getByText('The site answered 404 for this link', { exact: false })).toBeInTheDocument();
+    expect(within(d).getByText(strings['images.dl.words.unchecked'], { exact: false })).toBeInTheDocument();
     // Only the site of a link and its image file are shown, never the link (its folders, query or fragment): two
     // downloads from one site are told apart by their file.
     expect(within(d).getAllByText('ubuntu-24.04.1-live-server-amd64.iso').length).toBeGreaterThan(0);
     expect(within(d).getAllByText('debian-13.1.0-amd64-netinst.iso').length).toBeGreaterThan(0);
     expect(within(d).getAllByText('debian-13.1.0-amd64-DVD-1.iso').length).toBeGreaterThan(0);
-    expect(within(d).getAllByText('cdimage.debian.org').length).toBeGreaterThan(0);
+    expect(within(d).getAllByText('cdimage.debian.org', { exact: false }).length).toBeGreaterThan(0);
     expect(document.body.textContent).not.toContain('releases.ubuntu.com/24.04');
     expect(document.body.textContent).not.toContain('https://');
     expect(imageLog).toEqual([]);
@@ -81,13 +86,13 @@ describe('the lists', () => {
   it('images-empty: one compact empty state for the tab with footnote in body', async () => {
     await renderPage(page, { state: 'images-empty', path });
     expect(await screen.findByText(strings['images.empty.title'], undefined, WAIT)).toBeInTheDocument();
-    expect(screen.getByText(strings['images.note'], { exact: false })).toBeInTheDocument();
+    expect(screen.getByText(interpolate(strings['images.note'], { name: 'atlas' }), { exact: false })).toBeInTheDocument();
     expect(screen.queryByText(strings['images.dl.empty'])).toBeNull();
   });
 
   it('images-loading: skeletons, no rows', async () => {
     await renderPage(page, { state: 'images-loading', path });
-    await screen.findByRole('heading', { name: strings['images.title'] }, WAIT);
+    await screen.findAllByRole('heading', { name: strings['images.title'] }, WAIT);
     await pause();
     expect(screen.queryByText('Debian 13')).toBeNull();
     expect(document.querySelectorAll('[data-skeleton]')).toHaveLength(2);
@@ -120,6 +125,7 @@ describe('delete an image', () => {
     await pause();
     expect(imageLog).toEqual([]);
     d = await askDelete();
+    expect(d).toHaveTextContent(interpolate(strings['images.remove.body'], { computer: 'atlas' }));
     await userEvent.click(within(d).getByRole('button', { name: strings['images.remove.go'] }));
     await waitFor(() => expect(sent('remove')).toHaveLength(1), WAIT);
     expect(sent('remove')[0]!.path.endsWith(`/${A}`)).toBe(true);
@@ -258,6 +264,22 @@ describe('add from a link', () => {
     expect(heldChanges(IMAGES_LOCK)).toHaveLength(1);
   });
 
+  it('a system picked from the list in the field writes its link into the one field, and that link is sent', async () => {
+    await renderPage(page, { state: 'images-many', path });
+    await userEvent.click(await screen.findByRole('button', { name: strings['images.add.open'] }, WAIT));
+    const drawer = await dialog(strings['images.add.title']);
+    expect(within(drawer).queryByRole('combobox')).toBeNull();
+    await userEvent.click(await within(drawer).findByRole('button', { name: strings['images.add.system'] }, WAIT));
+    const row = (await screen.findAllByRole('menuitem', undefined, WAIT))[0]!;
+    const picked = row.textContent ?? '';
+    await userEvent.click(row);
+    const field = within(drawer).getByRole('textbox', { name: strings['images.add.url'] });
+    await waitFor(() => expect((field as HTMLInputElement).value).toMatch(/^https?:/), WAIT);
+    expect(within(drawer).getByText(picked)).toBeInTheDocument();
+    await submitAdd(drawer);
+    await waitFor(() => expect(sent('add')).toHaveLength(1), WAIT);
+  });
+
   it('images-no-catalogue-read: the link can still be typed and sent', async () => {
     await renderPage(page, { state: 'images-no-catalogue-read', path });
     const drawer = await openAdd(URL);
@@ -269,19 +291,20 @@ describe('add from a link', () => {
 
 describe('downloads', () => {
   const cancelName = say('images.dl.cancelName', { site: 'releases.ubuntu.com/…/ubuntu-24.04.1-live-server-amd64.iso' });
-  const pickDlMenu = async (file: string, itemName: string) => {
-    await openItemMenu(await downloads(), file);
-    await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${itemName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`) }, WAIT));
+  /** A row's one action stands in the row itself: Cancel or Clear, named with its download. */
+  const pressDl = async (file: string, name: string) => {
+    const row = within(await downloads()).getByText(file).closest('li') as HTMLElement;
+    await userEvent.click(within(row).getByRole('button', { name }));
   };
 
   it('cancel asks first; keep sends nothing; confirm sends once for that download', async () => {
     await renderPage(page, { state: 'images-many', path });
-    await pickDlMenu('ubuntu-24.04.1-live-server-amd64.iso', cancelName);
+    await pressDl('ubuntu-24.04.1-live-server-amd64.iso', cancelName);
     let d = await dialog(strings['images.stop.title']);
     await userEvent.click(within(d).getByRole('button', { name: strings['images.stop.keep'] }));
     await pause();
     expect(imageLog).toEqual([]);
-    await pickDlMenu('ubuntu-24.04.1-live-server-amd64.iso', cancelName);
+    await pressDl('ubuntu-24.04.1-live-server-amd64.iso', cancelName);
     d = await dialog(strings['images.stop.title']);
     await userEvent.click(within(d).getByRole('button', { name: strings['images.stop.go'] }));
     await waitFor(() => expect(sent('stop')).toHaveLength(1), WAIT);
@@ -292,11 +315,11 @@ describe('downloads', () => {
   it('a finished row is cleared without a question; a download being checked can be neither cancelled nor cleared', async () => {
     await renderPage(page, { state: 'images-many', path });
     const list = await downloads();
-    // Two rows from that site: the one being checked offers no menu at all; the finished one clears.
+    // Two rows from that site: the one being checked offers nothing to press; the finished one clears.
     const checking = within(list).getByText('debian-13.1.0-amd64-netinst.iso').closest('li') as HTMLElement;
-    expect(within(checking).queryByRole('button', { name: /more actions/i })).toBeNull();
+    expect(within(checking).queryByRole('button')).toBeNull();
     expect(imageLog).toEqual([]);
-    await pickDlMenu('debian-13.1.0-amd64-DVD-1.iso', say('images.dl.clearName', { site: 'cdimage.debian.org/…/debian-13.1.0-amd64-DVD-1.iso' }));
+    await pressDl('debian-13.1.0-amd64-DVD-1.iso', say('images.dl.clearName', { site: 'cdimage.debian.org/…/debian-13.1.0-amd64-DVD-1.iso' }));
     await waitFor(() => expect(sent('stop')).toHaveLength(1), WAIT);
     expect(sent('stop')[0]!.path.endsWith(`/${J('4')}`)).toBe(true);
     expect(await screen.findByText(strings['images.stop.done'], undefined, WAIT)).toBeInTheDocument();
@@ -304,7 +327,7 @@ describe('downloads', () => {
 
   it('images-stop-refused: the view\'s sentence, nothing held', async () => {
     await renderPage(page, { state: 'images-stop-refused', path });
-    await pickDlMenu('ubuntu-24.04.1-live-server-amd64.iso', cancelName);
+    await pressDl('ubuntu-24.04.1-live-server-amd64.iso', cancelName);
     await userEvent.click(within(await dialog(strings['images.stop.title'])).getByRole('button', { name: strings['images.stop.go'] }));
     expect(await screen.findByText(strings['images.err.stop.BadState'], undefined, WAIT)).toBeInTheDocument();
     expect(heldChanges(IMAGES_LOCK)).toEqual([]);
@@ -313,7 +336,7 @@ describe('downloads', () => {
 
   it('images-clear-lost-kept: a lost clear of an already cancelled row is not proved by that row still reading cancelled', async () => {
     await renderPage(page, { state: 'images-clear-lost-kept', path });
-    await pickDlMenu('rescue.iso', say('images.dl.clearName', { site: 'mirror.example.org/…/rescue.iso' }));
+    await pressDl('rescue.iso', say('images.dl.clearName', { site: 'mirror.example.org/…/rescue.iso' }));
     const text = say('images.held.stop', { site: 'mirror.example.org/…/rescue.iso' });
     expect(await screen.findByText(text, undefined, WAIT)).toBeInTheDocument();
     expect(heldChanges(IMAGES_LOCK).map((h) => h.identity)).toEqual([expect.objectContaining({ job: J('7'), how: 'clear' })]);
@@ -327,7 +350,7 @@ describe('downloads', () => {
 
   it('images-stop-lost: held, then proved by a fresh list', async () => {
     await renderPage(page, { state: 'images-stop-lost', path });
-    await pickDlMenu('ubuntu-24.04.1-live-server-amd64.iso', cancelName);
+    await pressDl('ubuntu-24.04.1-live-server-amd64.iso', cancelName);
     await userEvent.click(within(await dialog(strings['images.stop.title'])).getByRole('button', { name: strings['images.stop.go'] }));
     await waitFor(() => expect(heldChanges(IMAGES_LOCK)).toHaveLength(1), WAIT);
     expect(heldChanges(IMAGES_LOCK)[0]!.identity).toMatchObject({ job: J('1'), how: 'cancel' });
@@ -352,6 +375,7 @@ describe('another computer shown while a change is out', () => {
     await screen.findByRole('list', { name: say('images.label', { name: 'granite' }) }, WAIT);
     await userEvent.click(await screen.findByRole('button', { name: strings['images.add.open'] }, WAIT));
     const mine = await dialog(strings['images.add.title']);
+    expect(mine).toHaveTextContent(interpolate(strings['images.about'], { name: 'granite' }));
     await put(within(mine).getByRole('textbox', { name: strings['images.add.url'] }), 'https://mirror.example.org/x/granite.iso');
     // atlas's add lands now: granite's form, its section and its notices stay granite's.
     await act(async () => { open(); });

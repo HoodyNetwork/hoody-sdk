@@ -9,7 +9,10 @@ export const ProfileUsername: typeof Web.ProfileUsername = ({ me, none }) => {
   return <SettingRow label={t('p.username')}>{me.username ? <bdi>{me.username}</bdi> : none}</SettingRow>;
 };
 
-export const ProfileFacts: typeof Web.ProfileFacts = ({ me, none }) => {
+/** The terminal has these as rows (ProfileFacts). */
+export const ProfileIdentity: typeof Web.ProfileIdentity = () => null;
+
+export const ProfileFacts:typeof Web.ProfileFacts = ({ me, none }) => {
   const t = useStrings(strings);
   return (
     <>

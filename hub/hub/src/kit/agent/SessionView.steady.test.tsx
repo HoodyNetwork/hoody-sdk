@@ -1,14 +1,16 @@
 // The working bar is steady: one element for the whole run whose words change in place, never back to an earlier line within
 // a hold, that leaves once (after its leave) and never moves the log by surprise: no "Saved history updated above" for a turn
 // the person watched, and no second entrance of a message when its turn is drawn anew (the saved copy replaces the live one).
-import { act, render } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { can, type Action, type CapFacts } from './capability';
 import type { ConvBlock, ConvSnapshot, ConversationSource } from './source';
 import { SessionView } from './SessionView';
-import { HOLD_MS, LEAVE_MS, LINGER_MS, SHOW_MS } from './steadyPhase';
+import { HOLD_MS, LEAVE_MS, LINGER_MS, SETTLE_MS, SHOW_MS } from './steadyPhase';
+import { interpolate } from '../strings';
+import jump from './JumpToNewest.strings.en.json';
 import strings from './SessionView.strings.en.json';
 
 const facts: CapFacts = {
@@ -52,7 +54,8 @@ describe('SessionView: the working bar is one steady element', () => {
     expect(words()).toBe(strings['sv.work.thinking']);
     later(HOLD_MS);
     set({ blocks: [user, step] });
-    expect(words()).toBe(strings['sv.work.step']);
+    // The bar names the step that runs.
+    expect(words()).toBe('Run');
     later(HOLD_MS);
     set({ blocks: [user, { ...step, state: 'ok', rows: [{ id: 'b', state: 'ok', verb: 'Run', summary: 'npm test' }] }, reply('So', true)] });
     expect(words()).toBe(strings['sv.work.writing']);
@@ -61,17 +64,102 @@ describe('SessionView: the working bar is one steady element', () => {
     expect(bar()).toBe(first);
   });
 
-  it('a real catch-up during live work (frames missed) is said at once when the shown line stood its hold', () => {
+  it('a catch-up during live work that lasts is said in the bar that stands there: its room stays, the words change in place', () => {
     const { source, set } = live(snap({ work: 'thinking' }));
     render(<SessionView source={source} size="l" />);
     later(1_000);
+    const first = bar(), row = slot();
     set({ activity: { phase: 'catching_up' } }, { state: 'loading', turn: false });
+    later(SETTLE_MS - 100);
+    expect(words()).toBe(strings['sv.work.thinking']);
+    later(200);
     expect(words()).toBe(strings['sv.work.catchingUp']);
     expect(document.body.textContent).toContain(strings['sv.work.catchingUpWhy']);
+    expect(bar()).toBe(first);
+    expect(slot()).toBe(row);
+    expect(bar()!.hasAttribute('data-over')).toBe(false);
+  });
+
+  it('a chat that opens catching up: nothing is there, for the eye or a screen reader, until it has lasted; then a line that takes no room', () => {
+    const { source, set } = live(snap({ activity: { phase: 'catching_up' } }, { state: 'loading', turn: false }));
+    render(<SessionView source={source} size="l" />);
+    later(SETTLE_MS - 100);
+    expect(bar()).toBeNull();
+    expect(document.body.textContent).not.toContain(strings['sv.work.catchingUp']);
+    later(200);
+    expect(words()).toBe(strings['sv.work.catchingUp']);
+    expect(bar()!.hasAttribute('data-over')).toBe(true);
+    const css = readFileSync(join(__dirname, 'StatusSlot.module.css'), 'utf8');
+    expect(css).toMatch(/\.over \{[^}]*block-size: 0;/);
+    expect(css).toMatch(/\.over > \.clip \{[^}]*position: absolute;/);
+    // The turn runs on: now the bar has its room, and keeps it when the agent is asked once more.
+    later(HOLD_MS);
+    set({ activity: undefined, work: 'thinking' });
+    expect(words()).toBe(strings['sv.work.thinking']);
+    expect(bar()!.hasAttribute('data-over')).toBe(false);
+    later(1_000);
+    set({ activity: { phase: 'catching_up' } }, { state: 'loading', turn: false });
+    later(SETTLE_MS + 100);
+    expect(words()).toBe(strings['sv.work.catchingUp']);
+    expect(bar()!.hasAttribute('data-over')).toBe(false);
+  });
+
+  it('with the reader up the chat, it lies over the messages, never over the button that leads to the newest one', () => {
+    const { source, set } = live(snap({ activity: { phase: 'catching_up' } }, { state: 'loading', turn: false }));
+    render(<SessionView source={source} size="l" />);
+    const log = screen.getByRole('log');
+    Object.defineProperty(log, 'scrollHeight', { configurable: true, get: () => 2_000 });
+    Object.defineProperty(log, 'clientHeight', { configurable: true, get: () => 400 });
+    log.scrollTop = 1_600; fireEvent.scroll(log);
+    log.scrollTop = 300; fireEvent.scroll(log);
+    // What comes while the reader is up there brings the button.
+    set({ blocks: [user, reply('Half of it', false)] }, { state: 'loading', turn: false });
+    const newest = () => screen.getByRole('button', { name: jump['jump.label'] });
+    const before = (a: Element, b: Element) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+    later(SETTLE_MS + 100);
+    expect(bar()!.hasAttribute('data-over')).toBe(true);
+    // It has no height and hangs up from where it stands: between the log and the button, that is over the log.
+    expect([before(log, slot()!), before(slot()!, newest())]).toEqual([true, true]);
+    expect(document.querySelectorAll('[data-work-bar]')).toHaveLength(1);
+    // Once it is a row, it stands under the button, at the message box.
+    later(HOLD_MS);
+    set({ activity: undefined, work: 'thinking' });
+    expect(bar()!.hasAttribute('data-over')).toBe(false);
+    expect(before(newest(), slot()!)).toBe(true);
+    expect(document.querySelectorAll('[data-work-bar]')).toHaveLength(1);
+  });
+
+  it('a Stop that goes before "Catching up" is said leaves with its bar, not at once', () => {
+    const { source, set } = live(snap({ activity: { phase: 'catching_up' } }, { state: 'loading', turn: false }));
+    const { rerender } = render(<SessionView source={source} size="l" stop={{ busy: false, onPress: () => {} }} />);
+    const first = bar();
+    expect(words()).toBe(strings['sv.work.working']);
+    later(200);
+    // The turn had ended meanwhile.
+    rerender(<SessionView source={source} size="l" />);
+    set({ activity: undefined }, idle);
+    expect(bar()).toBe(first);
+    later(SHOW_MS - 100);
+    expect(slot()!.hasAttribute('data-leaving')).toBe(true);
+    later(LEAVE_MS + 1);
+    expect(bar()).toBeNull();
+  });
+
+  it('a turn that can be stopped keeps its bar and Stop all the while, also before "Catching up" is said', () => {
+    const { source } = live(snap({ activity: { phase: 'catching_up' } }, { state: 'loading', turn: false }));
+    render(<SessionView source={source} size="l" stop={{ busy: false, onPress: () => {} }} />);
+    const stop = () => bar()?.querySelector('button') ?? null;
+    const first = stop();
+    expect(first).toBeTruthy();
+    expect(words()).toBe(strings['sv.work.working']);
+    later(SETTLE_MS + 100);
+    expect(words()).toBe(strings['sv.work.catchingUp']);
+    expect(stop()).toBe(first);
+    expect(bar()!.hasAttribute('data-over')).toBe(false);
   });
 
   it('a short "Reconnecting" during live work is not said; one that lasts is', () => {
-    const { source, set } = live(snap({ work: 'thinking' }));
+    const { source, set } = live(snap({ work: 'thinking', meta: { computer: 'atlas', realm: 'Personal', status: 'running' } }));
     render(<SessionView source={source} size="l" />);
     later(1_000);
     set({ activity: { phase: 'reconnecting' } }, { state: 'loading', turn: false });
@@ -80,7 +168,7 @@ describe('SessionView: the working bar is one steady element', () => {
     set({ activity: undefined, work: 'thinking' });
     set({ activity: { phase: 'reconnecting' } }, { state: 'loading', turn: false });
     later(1_600);
-    expect(words()).toBe(strings['sv.work.reconnecting']);
+    expect(words()).toBe(interpolate(strings['sv.work.reconnecting'], { computer: 'atlas' }));
   });
 
   it('a line changes only once the shown one stood its hold: a step that comes and goes at once is not flashed', () => {

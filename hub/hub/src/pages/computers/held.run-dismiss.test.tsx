@@ -3,6 +3,7 @@
 import { chooseComputer, fixtureWorld } from '@core';
 import { describe, expect, it } from 'vitest';
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { cardOf } from './cards.testing';
 import page from './page';
 import strings from './strings.en.json';
 
@@ -46,7 +47,7 @@ describe('held changes: Run\'s Dismiss and a held create', () => {
 
   it('Create: while a create may have gone through, its submit is disabled', async () => {
     await renderPage(page, { state: 'pendingOps' });
-    await screen.findByRole('table', {}, { timeout: 8000 });
+    await cardOf('atlas');
     await userEvent.click(screen.getAllByRole('button', { name: strings['action.get'] })[0]!);
     const dlg = await screen.findByRole('dialog');
     await userEvent.click(within(dlg).getByRole('button', { name: strings['create.go'] }));
@@ -54,5 +55,5 @@ describe('held changes: Run\'s Dismiss and a held create', () => {
     // Held: the footer offers the ways on (Check again, a warned Dismiss), never Get computer again.
     expect(within(dlg).queryByRole('button', { name: strings['create.go'] })).toBeNull();
     expect(within(dlg).getByRole('button', { name: /check again/i })).toBeInTheDocument();
-  });
+  }, 40000);
 });

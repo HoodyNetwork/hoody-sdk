@@ -1,0 +1,61 @@
+.column {
+  --column-start: var(--rail-pad);
+  --column-end: var(--rail-pad);
+
+  flex-shrink: 0;
+  min-inline-size: 0;
+  container: columnhead / inline-size;
+}
+
+.column .row {
+  --head-gap: var(--sp-1);
+  --head-control: max(var(--btn-h-sm), var(--touch-min));
+
+  padding-block: var(--sp-1);
+  padding-inline: var(--column-start) var(--column-end);
+  border-block-end: var(--bw) solid var(--hx-line);
+}
+
+.row .title {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--hx-title);
+  font: var(--t-heading);
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.mark {
+  display: inline-grid;
+  place-items: center;
+  inline-size: var(--btn-h-sm);
+  block-size: var(--btn-h-sm);
+}
+
+.mark > * {
+  max-inline-size: 100%;
+  max-block-size: 100%;
+}
+
+.quiet,
+.column > :is(ol, a) {
+  padding-inline: var(--column-start) var(--column-end);
+  padding-block: var(--sp-2);
+  color: var(--hx-muted);
+  font: var(--t-small);
+  overflow-wrap: anywhere;
+}
+
+@media (forced-colors: active) {
+  .row {
+    border-color: CanvasText;
+  }
+}

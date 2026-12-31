@@ -1,0 +1,62 @@
+/* One grid for the names of the columns, every row and what opens under a row. */
+.box { container: own / inline-size; color: var(--hx-ink); font: 400 15px/22px var(--font-text); }
+.names, .list > li { display: grid; grid-template-columns: minmax(0, 31fr) minmax(0, 14fr) minmax(0, 24fr) minmax(0, 19fr) 176px; column-gap: var(--sp-6); }
+.names { padding-block-end: var(--sp-2); border-block-end: 1px solid var(--hx-line); color: var(--hx-muted-text); font: 400 13px/18px var(--font-text); }
+.list { margin: 0; padding: 0; list-style: none; }
+.row { align-items: center; padding-block: 14px; border-block-end: 1px solid var(--hx-line-2); }
+.row[data-open] { border-block-end: 0; }
+.list > li:last-child { border-block-end: 0; }
+
+.who { display: flex; align-items: center; gap: 14px; min-inline-size: 0; }
+.who > div { min-inline-size: 0; }
+.art { flex: none; inline-size: 52px; }
+.who h3 { margin: 0; font: 600 17px/24px var(--font-text); letter-spacing: -.01em; }
+.who button { display: flex; align-items: center; gap: 6px; max-inline-size: 100%; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-align: start; cursor: pointer; }
+/* A finger gets 44 px, and the head keeps its height. */
+@media (pointer: coarse) {
+  .who button { position: relative; }
+  .who button::after { position: absolute; inset: -10px 0; content: ""; }
+}
+.who button > bdi { overflow: hidden; text-overflow: ellipsis; }
+.who button:hover > bdi { text-decoration: underline; text-underline-offset: 4px; }
+.who button:focus-visible { outline: 2px solid var(--hx-blue); outline-offset: 3px; }
+.who p { margin: 0; color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); }
+
+.cell { display: grid; justify-items: start; min-inline-size: 0; font-variant-numeric: tabular-nums; }
+.cell strong { font-weight: 600; }
+.label { display: none; }
+.quiet { color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); }
+.lacks { color: var(--hx-danger-text); font: 400 14px/20px var(--font-text); }
+.mark { display: inline-block; margin-inline-end: 6px; inline-size: 14px; border-radius: var(--count-radius, 0); background: var(--hx-acc); color: var(--hx-acc-ink); font: 700 12px/14px var(--font-text); text-align: center; vertical-align: 1px; }
+.used { display: grid; grid-template-columns: minmax(0, 1fr) 64px; align-items: center; gap: var(--sp-3); inline-size: 100%; }
+.used > bdi, .lane > bdi { text-align: end; white-space: nowrap; }
+/* Used up: the yellow mark, as at the servers, not a red number. */
+.used > bdi[data-level="full"]::before, .lane > bdi[data-level="full"]::before { content: "!" / ""; display: inline-block; margin-inline-end: 6px; inline-size: 14px; border-radius: var(--count-radius, 0); background: var(--hx-acc); color: var(--hx-acc-ink); font: 700 12px/14px var(--font-text); text-align: center; vertical-align: 1px; }
+.do { display: grid; justify-items: end; }
+
+.more { padding-block: var(--sp-1) 22px; border-block-end: 1px solid var(--hx-line-2); }
+.more h4 { margin: 0; color: var(--hx-muted-text); font: 400 13px/18px var(--font-text); }
+.ways { display: grid; align-content: start; justify-items: start; gap: 6px; padding-inline-start: 66px; }
+.pay { grid-column: 2 / 4; }
+.lanes { grid-column: 4 / 6; }
+.pay, .lanes { display: grid; align-content: start; justify-items: start; gap: 6px; min-inline-size: 0; }
+.lane { display: grid; grid-template-columns: minmax(0, 11fr) minmax(48px, 9fr) 64px; align-items: center; gap: var(--sp-3); inline-size: 100%; font-variant-numeric: tabular-nums; }
+.acts { display: flex; flex-wrap: wrap; gap: var(--sp-2); padding-block-start: var(--sp-1); }
+.step:empty { display: none; }
+.step > span { padding: 0; font: inherit; }
+
+/* Narrow: the name over the full width, then each figure with its name in front. */
+@container own (width < 900px) {
+  .names, .list > li { grid-template-columns: minmax(0, 32fr) minmax(0, 16fr) minmax(0, 24fr) minmax(0, 16fr) 176px; column-gap: 14px; }
+}
+@container own (width < 840px) {
+  .names { display: none; }
+  .list > li { grid-template-columns: minmax(0, 1fr); row-gap: var(--sp-2); }
+  .cell { grid-template-columns: 118px minmax(0, 1fr); column-gap: var(--sp-3); }
+  .cell > :not(.label) { grid-column: 2; }
+  .label { display: block; grid-row: 1; color: var(--hx-muted-text); }
+  .do { justify-items: start; }
+  .do:empty { display: none; }
+  .ways { grid-auto-flow: column; justify-content: start; gap: var(--sp-5); padding-inline-start: 0; }
+  .pay, .lanes { grid-column: 1; }
+}

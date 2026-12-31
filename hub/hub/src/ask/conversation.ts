@@ -95,13 +95,17 @@ function lateText(r: L.AskState): Partial<L.AskState> {
 
 /** Who wrote a user_echo. `machine`: it says the review machinery wrote it (`provenance`): never the person's. `maybe`: a requested
  *  review's report just said its findings went to the agent (`fixNext`), and no client, loop, task or auto-reply sent this one: it may
- *  be those findings, or a person's message from a client that tags nothing, so it is kept and shown, with a note, never hidden. */
-function echoAuthor(d: Record<string, unknown>, fixNext: boolean, turnId?: unknown, fixTurn?: string | null): 'machine' | 'maybe' | 'person' {
+ *  be those findings, or a person's message from a client that tags nothing, so it is kept and shown, with a note, never hidden.
+ *  `restart`: the agent's own line after a restart (isRestartNote). */
+function echoAuthor(d: Record<string, unknown>, fixNext: boolean, turnId?: unknown, fixTurn?: string | null): 'machine' | 'restart' | 'maybe' | 'person' {
   // The fix turn the requested review's report named (`fix_turn_id`): its echo is the machinery's, exactly.
   if (fixTurn && turnId === fixTurn) return 'machine';
   // The agent's field (`provenance: "auto_review"`, a word as on a transcript message); omitted on a person's message.
   if (typeof d.provenance === 'string' && /^[a-z][a-z0-9_]{0,63}$/.test(d.provenance)) return 'machine';
-  return fixNext && d.echo_tag === undefined && d.loop_id === undefined && d.task_ids === undefined && d.auto_model === undefined ? 'maybe' : 'person';
+  const untagged = d.echo_tag === undefined && d.loop_id === undefined && d.task_ids === undefined && d.auto_model === undefined;
+  // The agent's own line after a restart: no client sent it, and its text is the agent's exact one.
+  if (untagged && C.isRestartNote(d.text)) return 'restart';
+  return fixNext && untagged ? 'maybe' : 'person';
 }
 
 export class ConversationStore {
@@ -117,6 +121,8 @@ export class ConversationStore {
   /** How many review reports this page has seen end in this session (a requested review's, a turn's own, one read back): a list of
    *  the session's reports reads again when it moves, whether or not the report is still drawn in the conversation. */
   reviewsDone = 0;
+  /** The reports of the saved turns' reviews were read, or are being read (the engine reads them once for each opened chat). */
+  reviewsRead = false;
   view: C.Conv;
   readonly identified = new Map<string, C.TurnBlock>();
   readonly commands = new Map<string, Command>();
@@ -439,6 +445,21 @@ export class ConversationStore {
     }
     return false;
   }
+  /** A waiting approval survived sleep. Its cancellation receipt may already be here or still on the way. */
+  noteSleep(): void {
+    const t = C.current(this.view);
+    if (!t || t.history || t.background || !t.s.turnId) return;
+    const end = t.s.terminal?.state ?? t.s.done?.outcome;
+    if (!end || end === 'cancelled') this.put({ ...t, slept: true }, t);
+  }
+  clearSleep(id: string): boolean {
+    const t = this.identified.get(id);
+    if (!t?.slept) return false;
+    const next = { ...t };
+    delete next.slept;
+    this.put(next, t);
+    return true;
+  }
   private addEcho(t: C.TurnBlock, text: string, follow: boolean, reason = ''): C.TurnBlock {
     const uid = 'echo-' + ++this.ids;
     const user: C.UserMsg = { id: uid, text, at: 0, key: '', via: 'turn', state: 'sent', reason, turnId: t.s.turnId, commandId: null };
@@ -501,7 +522,7 @@ export class ConversationStore {
         const name = e.event.type, data = e.event.data;
         const commit = C.commandFrame('command_committed', e);
         if (name === 'event.user_echo' && L.seg(e.turn_id) && L.isObj(data) && typeof data.text === 'string' &&
-            (!data.turn_id || data.turn_id === e.turn_id) && echoAuthor(data, this.reviewFixNext, e.turn_id, this.reviewFixTurn) !== 'machine') this.echo = { turn: e.turn_id, text: data.text, seq: this.sequence };
+            (!data.turn_id || data.turn_id === e.turn_id) && !['machine', 'restart'].includes(echoAuthor(data, this.reviewFixNext, e.turn_id, this.reviewFixTurn))) this.echo = { turn: e.turn_id, text: data.text, seq: this.sequence };
         if (commit?.how === 'new_turn') this.segment = commit.turnId;
         else if (/^event\.(agent_done|turn_discarded|user_echo|clear|replay)$/.test(name) ||
             (e.turn_id && e.turn_id !== this.segment)) this.segment = null;
@@ -631,10 +652,18 @@ export class ConversationStore {
             // says otherwise itself (provenance).
             if (who === 'machine' && t.reviewFix && !(typeof d.provenance === 'string' && d.provenance !== '')) who = 'person';
             // A message this page is sending with those very words is the person's (its own echo, untagged).
-            if (who === 'maybe' && Object.values(this.view.users).some((u) => C.unresolved(u) && u.text === d.text)) who = 'person';
+            if ((who === 'maybe' || who === 'restart') && Object.values(this.view.users).some((u) => C.unresolved(u) && u.text === d.text)) who = 'person';
             // The review's findings sent to the agent: the turn says what started it, and the findings are never the person's. The
             // turn has its opening message (the machinery's, kept out of `users`), so a person's message after it is a follow-up.
-            if (who === 'machine') { if (!t.reviewFix) { const next = { ...t, reviewFix: true as const }; this.put(next, t); t = next; } }
+            if (who === 'machine' || who === 'restart') {
+              if (!t.reviewFix) {
+                const next = { ...t, reviewFix: true as const, ...(who === 'restart' ? { restarted: true as const } : {}) };
+                this.put(next, t);
+                t = next;
+                // An answer the line carries is the person's (the question stands on its card, and with the answer in the record).
+                if (who === 'restart') for (const { answer } of C.restartAnswers(d.text)) if (answer) t = this.addEcho(t, answer, true);
+              }
+            }
             else if (t.noPrompt || t.s.replyLen || t.s.stepsTotal) t = this.addEcho(t, d.text, !t.noPrompt || !!t.reviewFix, who === 'maybe' ? 'ask.maybeReviewFix' : '');
             if (t.s.terminal) return true;
           }

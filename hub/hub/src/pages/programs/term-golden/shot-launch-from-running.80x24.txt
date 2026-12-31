@@ -1,0 +1,24 @@
+ Open an app                                                          [× Close]
+ On atlas. Choose an app and it opens.
+ ──────────────────────────────────────────────────────────────────────────────
+ A website, an API or a script of yours?              [Keep a program running]█
+                                                                              █
+ │ / Search apps, programs and coding agents     [All categories ▾]           █
+                                                                              █
+ ── Opened recently on atlas ─────────────────────────────────────────────────█
+   ( )  VS Code                                               · Starting     ⋯█
+        Web                                                                   █
+   ( )  Firefox                                               · Warming up   ⋯█
+        Display
+   ( )  sqlite-web                                            ● Check needed ⋯
+        Web
+   ( )  JupyterLab                                            · Ready        ⋯
+        Web
+   ( )  Open WebUI                                            ✗ Port in use  ⋯
+        Web
+ See all
+ ── Coding agents ⓘ ──────────────────────────────────────────────────────────
+   ( )  Claude Code                                         · Installed      ⋯
+        By Anthropic
+   ( )  Codex CLI                                           · Not installed  ⋯
+        By OpenAI

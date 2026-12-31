@@ -5,9 +5,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, renderPage, screen, userEvent, waitFor } from '@app/testing';
 import { answers, api, reply } from '@core';
-import tableStrings from '@kit/data/DataTable.strings.en.json';
 import { OLD_THREAD_MAX, ThreadIncomplete, mailTable, messagesBySource, threadPage } from './data';
 import { MB_MAIN } from './fixtures';
+import { boxes, inBar } from './list.testkit';
 import { dataOf, parseMessage, parsePaged, type MessageRow } from './logic';
 import page from './page';
 import { routes } from './routes';
@@ -95,11 +95,9 @@ describe('an older server\'s answer at its limit', () => {
     const batch = reply(routes.batch, (q) => { batches.push(q.body); return answers.ok({ items: [] }); });
     await renderPage(page, { path: '/mail', rules: [thread, batch] });
     base = parsePaged(dataOf(await api(routes.messages, { query: { folder: 'inbox' } })), (x) => x as Record<string, unknown>)!.items[0]!;
-    await user.click(await screen.findByRole('button', { name: tableStrings['select.start'] }, WAIT));
-    const rowBoxes = () => screen.queryAllByRole('checkbox').filter((c) => c.closest('tr[data-row-id]') !== null);
-    await waitFor(() => expect(rowBoxes().length).toBeGreaterThan(0), WAIT);
-    await user.click(rowBoxes()[0]!);
-    await user.click(await screen.findByRole('button', { name: strings['bulk.archive'] }, WAIT));
+    await waitFor(() => expect(boxes().length).toBeGreaterThan(0), WAIT);
+    await user.click(boxes()[0]!);
+    await user.click(await inBar(strings['bulk.archive']));
     await waitFor(() => expect(log.errors).toContain(strings['bulk.threadIncomplete']), WAIT);
     expect(batches).toEqual([]);
   }, 60_000);

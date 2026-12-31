@@ -1,7 +1,7 @@
 {
   "conv.add.attach": "Allega",
   "conv.add.computer.title": "Allega file da un computer",
-  "conv.add.computer.note": "Ogni file viene letto una volta e aggiunto al messaggio. Per ora non parte nulla. Puoi allegare immagini fino a {{img}} e fino a {{texts}} file di testo, ciascuno fino a {{text}}.",
+  "conv.add.computer.note": "Per ora non parte nulla. Immagini fino a {{img}} e fino a {{texts}} file di testo, ciascuno fino a {{text}}.",
   "conv.add.computer.chatFolder": "Cartella della chat",
   "conv.add.computer.why.folder": "Ora {{name}} è una cartella. Scegli un file al suo interno.",
   "conv.add.computer.why.missing": "{{name}} non è più in quella cartella.",
@@ -35,6 +35,7 @@
   "conv.add.notes.unread_one": "Impossibile leggere le note di {{count}} computer in esecuzione.",
   "conv.add.notes.unread_many": "Impossibile leggere le note di {{count}} di computer in esecuzione.",
   "conv.add.notes.unread_other": "Impossibile leggere le note di {{count}} computer in esecuzione.",
+  "conv.add.notes.unreadOn": "Non è stato possibile leggere le note su {{computer}}.",
   "conv.add.notes.retry": "Riprova",
   "conv.add.notes.failed": "Impossibile leggere una nota. Non è stato allegato nulla.",
   "conv.add.url.title": "Allega una pagina web",

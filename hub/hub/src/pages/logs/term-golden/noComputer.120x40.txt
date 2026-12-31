@@ -1,16 +1,16 @@
  ▐━┓ HOODY HUB                                          ◆ Personal ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Logs
- Computers             │
+ Computers             │  What your programs, Bots and scripts did, newest first.
  Files                 │
- Bots                  │  · No computers in this realm
- Email               3 │    Show all realms to see every computer on this account, or to get one.
- Domains               │
- Board                 │     Show all realms
- Demo                  │
+ Bots                  │
+ Email               3 │  · No computers in this realm
+ Domains               │    Show all realms to see every computer on this account, or to get one.
+ Board                 │
+ Demo                  │     Show all realms
  Vault                 │
                        │
 On this computer       │
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
 ▌Logs                  │

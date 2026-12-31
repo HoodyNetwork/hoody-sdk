@@ -7,11 +7,13 @@ const sel = '?sel=atlas.00a1';
 // step clicks the already-checked radio again, a no-op.
 const either = (a: string, b: string) => `${a} >> internal:or=${JSON.stringify(b)}`;
 const browserPick = (label: string) => [
-  { click: either(`role=dialog >> role=radio[name="${label}"]`, 'role=dialog >> role=button[name=/Browser$/]') },
-  { click: either(`role=option[name="${label}"]`, `role=dialog >> role=radio[name="${label}"]`) },
+  { click: 'role=dialog >> role=button[name=/Where do you use it/]' },
+  { click: either(`role=option[name="${label}"]`, `role=radio[name="${label}"]`) },
 ] as const;
 
-const get = { click: 'Get a computer' };
+const get = { click: 'New computer' };
+// A new computer from the newest snapshot of the one shown.
+const copySnapshot = { click: 'role=button[name=/^Copy .+ to a new computer$/] >> nth=0' };
 const copyMode = { click: 'role=dialog >> role=radiogroup[name="Start from"] >> text="A copy of one of yours"' };
 const submitCopy = [get, copyMode, { click: 'role=dialog >> role=radio[name=/^cedar/]' }, { click: 'role=dialog >> role=button[name="Make copy"]' }];
 const review = { hover: 'role=dialog >> role=group[name="You get"]' };
@@ -91,8 +93,8 @@ export default [
   { name: 'detail-programs', path: `${sel}&tab=programs` },
   { name: 'detail-advanced', path: `${sel}&tab=ports` },
   // Free addresses: named on Overview, listed between the ports and the aliases.
-  { name: 'detail-addresses', state: 'addresses', path: sel, waitForText: 'corner-bakery', extra: ['390-dark'] },
-  { name: 'detail-ports-addresses', state: 'addresses', path: `${sel}&tab=ports`, waitForText: 'corner-bakery', extra: ['390-dark'] },
+  { name: 'detail-addresses', state: 'addresses', path: sel, waitForText: 'release-notes', extra: ['390-dark'] },
+  { name: 'detail-ports-addresses', state: 'addresses', path: `${sel}&tab=ports`, waitForText: 'release-notes', extra: ['390-dark'] },
   { name: 'detail-ports-empty', state: 'portsEmpty', path: `${sel}&tab=ports` },
   { name: 'detail-ports-error', state: 'portsError', path: `${sel}&tab=ports` },
   { name: 'detail-no-realm', state: 'noRealm', realm: 'all', path: sel },
@@ -106,19 +108,19 @@ export default [
   { name: 'access-unchecked', state: 'scopeUnknown', path: sel, click: 'role=button[name=/^Access of atlas/]' },
   { name: 'detail-access-unchecked', state: 'scopeUnknown', path: sel, act: [{ hover: 'role=heading[name="Details"]' }] },
   // Get a computer in decision order. Scroll down to the review and each recovery on short screens.
-  { name: 'create-drawer', click: 'Get a computer', extra: ['1350-dark'] },
+  { name: 'create-drawer', click: 'New computer', extra: ['1350-dark'] },
   { name: 'create-ready-review', act: [get, review] },
   { name: 'create-included', act: [get, { click: 'role=dialog >> role=button[name="Comes with"]' }, review] },
-  { name: 'create-all-realms', realm: 'all', click: 'Get a computer' },
-  { name: 'create-more', act: [{ click: 'Get a computer' }, { click: 'role=button[name=/^More options/]' }, { hover: 'role=radiogroup[name="Colour"]' }] },
-  { name: 'create-more-access', act: [{ click: 'Get a computer' }, { click: 'role=button[name=/^More options/]' }, { click: 'role=button[name="Add variable"]' }, { hover: 'role=button[name="Add variable"]' }] },
-  { name: 'create-realms', act: [{ click: 'Get a computer' }, { click: 'role=button[name=/^More options/]' }, { click: 'role=checkbox[name=/^Lab/]' }] },
+  { name: 'create-all-realms', realm: 'all', click: 'New computer' },
+  { name: 'create-more', act: [{ click: 'New computer' }, { click: 'role=button[name=/^More options/]' }, { hover: 'role=radiogroup[name="Colour"]' }] },
+  { name: 'create-more-access', act: [{ click: 'New computer' }, { click: 'role=button[name=/^More options/]' }, { click: 'role=button[name="Add variable"]' }, { hover: 'role=button[name="Add variable"]' }] },
+  { name: 'create-realms', act: [{ click: 'New computer' }, { click: 'role=button[name=/^More options/]' }, { click: 'role=checkbox[name=/^Lab/]' }] },
   // A long realm list: about six rows show inside a frame, the rest scroll in it.
-  { name: 'create-many-realms', state: 'createManyRealms', act: [{ click: 'Get a computer' }, { click: 'role=button[name=/^More options/]' }, { hover: 'role=dialog >> role=group[name="Other realms"]' }] },
-  { name: 'create-realms-all', realm: 'all', act: [{ click: 'Get a computer' }, { click: 'role=button[name=/^More options/]' }, { click: 'role=checkbox[name=/^Personal/]' }] },
-  { name: 'create-kit-off', act: [{ click: 'Get a computer' }, { click: 'role=button[name=/^More options/]' }, { click: 'role=dialog >> [data-sg-row]:has(input[role="switch"]) >> span[aria-hidden="true"]' }, { waitFor: 'role=alertdialog' }] },
-  { name: 'create-copy-pick', act: [{ click: 'Get a computer' }, { click: 'role=dialog >> role=radiogroup[name="Start from"] >> text="A copy of one of yours"' }] },
-  { name: 'create-copy', act: [{ click: 'Get a computer' }, { click: 'role=dialog >> role=radiogroup[name="Start from"] >> text="A copy of one of yours"' }, { click: 'role=radio[name=/^cedar/] >> nth=-1' }, { waitFor: 'role=button[name="Make copy"]' }] },
+  { name: 'create-many-realms', state: 'createManyRealms', act: [{ click: 'New computer' }, { click: 'role=button[name=/^More options/]' }, { hover: 'role=dialog >> role=group[name="Other realms"]' }] },
+  { name: 'create-realms-all', realm: 'all', act: [{ click: 'New computer' }, { click: 'role=button[name=/^More options/]' }, { click: 'role=checkbox[name=/^Personal/]' }] },
+  { name: 'create-kit-off', act: [{ click: 'New computer' }, { click: 'role=button[name=/^More options/]' }, { click: 'role=dialog >> [data-sg-row]:has(input[role="switch"]) >> span[aria-hidden="true"]' }, { waitFor: 'role=alertdialog' }] },
+  { name: 'create-copy-pick', act: [{ click: 'New computer' }, { click: 'role=dialog >> role=radiogroup[name="Start from"] >> text="A copy of one of yours"' }] },
+  { name: 'create-copy', act: [{ click: 'New computer' }, { click: 'role=dialog >> role=radiogroup[name="Start from"] >> text="A copy of one of yours"' }, { click: 'role=radio[name=/^cedar/] >> nth=-1' }, { waitFor: 'role=button[name="Make copy"]' }] },
   { name: 'create-copy-sending', state: 'copySlow', act: submitCopy },
   { name: 'create-copy-refused', state: 'copyRealmRefused', act: submitCopy },
   { name: 'create-copy-held', state: 'pendingOps', act: submitCopy },
@@ -128,8 +130,8 @@ export default [
   { name: 'create-copy-no-room', state: 'createNoRoom', act: [get, copyMode, { click: 'role=dialog >> role=radio[name=/^cedar/]' }, serverRow] },
   { name: 'create-copy-paid', state: 'paidSlice', act: [get, copyMode, { click: 'role=dialog >> role=radio[name=/^borealis/]' }, serverRow] },
   { name: 'create-copy-no-project', state: 'projectOutsideOnly', act: [get, copyMode, { click: 'role=dialog >> role=radio[name=/^cedar/]' }, projectRow] },
-  { name: 'create-new-project', act: [{ click: 'Get a computer' }, { click: 'role=button[name="New project in this realm"]' }, { fill: 'role=textbox[name="New project\'s name"]', text: 'Night jobs' }, { hover: 'role=button[name="Make project"]' }] },
-  { name: 'create-no-project', state: 'projectOutsideOnly', click: 'Get a computer' },
+  { name: 'create-new-project', act: [{ click: 'New computer' }, { click: 'role=button[name="New project in this realm"]' }, { fill: 'role=textbox[name="New project\'s name"]', text: 'Night jobs' }, { hover: 'role=button[name="Make project"]' }] },
+  { name: 'create-no-project', state: 'projectOutsideOnly', click: 'New computer' },
   { name: 'create-project-fix', state: 'projectOutsideOnly', act: [get, { click: 'role=button[name="Project needed"]' }] },
   { name: 'create-projects-loading', state: 'createProjectsLoading', path: '?get=1', act: [projectRow] },
   { name: 'create-projects-error', state: 'createProjectsError', path: '?get=1', act: [projectRow] },
@@ -143,13 +145,13 @@ export default [
   { name: 'create-first', state: 'emptyCapacity', path: '?get=1' },
   { name: 'create-no-server', state: 'emptyReinstalled', path: '?get=1' },
   // One server full (the form picks another and offers more room), then every server full (nothing can be sent).
-  { name: 'create-server-full', state: 'slotsFull', click: 'Get a computer' },
-  { name: 'create-no-room', state: 'createNoRoom', click: 'Get a computer' },
+  { name: 'create-server-full', state: 'slotsFull', click: 'New computer' },
+  { name: 'create-no-room', state: 'createNoRoom', click: 'New computer' },
   { name: 'create-paused', state: 'createPaused', act: [get, serverRow] },
   { name: 'create-many-servers', state: 'serversMany', act: [get, serverRow] },
   { name: 'create-at-risk', state: 'slotsNear', realm: 'all', act: [get, serverRow] },
   { name: 'create-servers-loading', state: 'createServersLoading', path: '?get=1', act: [serverRow] },
-  { name: 'create-servers-error', state: 'serversError', click: 'Get a computer' },
+  { name: 'create-servers-error', state: 'serversError', click: 'New computer' },
   { name: 'create-paid-ready', state: 'paidAndFree', path: '?get=1', act: [serverRow] },
   { name: 'create-paid-size-unavailable', state: 'paidOnlyOneDown', path: '?get=1', act: [serverRow] },
   { name: 'create-paid-setup', state: 'paidOnlySettingUp', path: '?get=1', act: [serverRow] },
@@ -164,9 +166,9 @@ export default [
   { name: 'create-more-blocked', act: [get, { click: 'role=button[name=/^More options/]' }, { fill: 'role=dialog >> role=textbox[name="SSH key"]', text: 'incomplete' }, { click: 'role=button[name=/^More options/]' }] },
   { name: 'create-ssh-error', act: [get, { click: 'role=button[name=/^More options/]' }, { fill: 'role=dialog >> role=textbox[name="SSH key"]', text: 'incomplete' }] },
   { name: 'create-variable-error', act: [get, { click: 'role=button[name=/^More options/]' }, { click: 'role=button[name="Add variable"]' }, { fill: 'role=dialog >> role=textbox[name="Variable 1 name"]', text: 'a!' }] },
-  { name: 'create-name-error', act: [{ click: 'Get a computer' }, { fill: 'role=dialog >> role=textbox[name="Name"]', text: 'a!' }, { waitFor: 'Use 3 to 100 letters, numbers, dashes or underscores.' }] },
-  { name: 'create-failed', state: 'failedOps', act: [{ click: 'Get a computer' }, { click: 'role=button[name="Get computer"]' }, { waitFor: 'You already have a computer with that name. Pick another name.' }] },
-  { name: 'create-held', state: 'pendingOps', act: [{ click: 'Get a computer' }, { click: 'role=button[name="Get computer"]' }] },
+  { name: 'create-name-error', act: [{ click: 'New computer' }, { fill: 'role=dialog >> role=textbox[name="Name"]', text: 'a!' }, { waitFor: 'Use 3 to 100 letters, numbers, dashes or underscores.' }] },
+  { name: 'create-failed', state: 'failedOps', act: [{ click: 'New computer' }, { click: 'role=button[name="Create computer"]' }, { waitFor: 'You already have a computer with that name. Pick another name.' }] },
+  { name: 'create-held', state: 'pendingOps', act: [{ click: 'New computer' }, { click: 'role=button[name="Create computer"]' }] },
   { name: 'row-menu', path: sel, click: 'Actions for atlas' },
   // The SSH key, realms and delete flows open from the computer's menu.
   { name: 'ssh-drawer', path: sel, act: [{ click: 'Actions for atlas' }, { click: 'role=menuitem[name="SSH key…"]' }] },
@@ -225,12 +227,12 @@ export default [
   { name: 'fw-add-myip', state: 'netDirect', path: `${sel}&tab=network`, act: [{ click: 'role=button[name="Add a rule"]' }, { click: 'role=button[name="Add my IP"]' }, { waitFor: 'Added' }] },
   { name: 'fw-presets', state: 'netDirect', path: `${sel}&tab=network`, act: [{ click: 'role=group[name="Firewall"] >> role=button[name="More actions"]' }, { waitFor: 'role=menuitem[name="Block a port…"]' }] },
   { name: 'fw-agent', state: 'netDirect', path: `${sel}&tab=network`, act: [{ click: 'role=button[name=/^Ask the Agent about the firewall/]' }, { fill: 'role=textbox[name=/Tell the Agent/]', text: 'Block outbound mail except to my relay' }] },
-  { name: 'access-ask', path: `${sel}&tab=permissions`, act: [{ click: 'role=button[name=/^Ask the Agent about access/]' }, { waitFor: 'role=button[name="Ask the Agent"]' }] },
-  // Who can open (the Permissions tab): the verdict over the choice, the address under Only my IP, the new-person form,
+  { name: 'access-ask', path: `${sel}&tab=permissions`, act: [{ click: 'role=button[name=/^Ask the Agent/] >> nth=0' }, { waitFor: 'role=dialog' }] },
+  // Who can open (the Permissions tab): the verdict over the choice, the address under Only my internet address, the new-person form,
   // and rules that come from the project (the verdict, then where they come from).
-  { name: 'access-drawer', path: `${sel}&tab=permissions`, act: [{ waitFor: 'role=tabpanel >> role=radiogroup[name="Who can open the programs"]' }] },
-  { name: 'access-drawer-myip', path: `${sel}&tab=permissions`, act: [{ click: 'role=tabpanel >> role=radiogroup[name="Who can open the programs"] >> text="Only my IP"' }, { waitFor: 'text=IPv4 only.' }] },
-  { name: 'access-drawer-person', path: `${sel}&tab=permissions`, act: [{ click: 'role=tabpanel >> role=radiogroup[name="Who can open the programs"] >> text="Only people or keys I pick"' }, { click: 'role=button[name="Add a person"]' }, { waitFor: 'role=dialog[name="New person"]' }] },
+  { name: 'access-drawer', path: `${sel}&tab=permissions`, act: [{ waitFor: 'role=radiogroup[name="Who can open the programs"]' }] },
+  { name: 'access-drawer-myip', path: `${sel}&tab=permissions`, act: [{ click: 'role=radio[name=/^Only my internet address/]' }] },
+  { name: 'access-drawer-person', path: `${sel}&tab=permissions`, act: [{ click: 'role=radio[name=/^People or keys I pick/]' }, { click: 'role=button[name="Add a person"]' }, { waitFor: 'role=dialog[name="New person"]' }] },
   { name: 'access-drawer-project', state: 'useRulesApplied', path: `${sel}&tab=permissions`, act: [{ waitFor: 'role=heading[name="Where these rules come from"]' }] },
   // People and key links with the widest name the form takes (32 letters, no place to break): the name shows whole at
   // every width (it wraps in the column table and in list rows).
@@ -239,7 +241,7 @@ export default [
     path: '?sel=cedar.00c3&tab=permissions',
     extra: ['1350-light', '1350-dark', '768-dark', '390-dark'],
     act: [
-      { click: 'role=tabpanel >> role=radiogroup[name="Who can open the programs"] >> text="Only people or keys I pick"' },
+      { click: 'role=radio[name=/^People or keys I pick/]' },
       { click: 'role=button[name="Add a person"]' },
       { fill: 'role=dialog >> role=textbox[name="Name"]', text: 'm'.repeat(32) },
       { click: 'role=dialog >> text="All programs"' },
@@ -264,7 +266,7 @@ export default [
   { name: 'network-scripts', state: 'netDirect', path: `${sel}&tab=network`, click: 'For scripts' },
   { name: 'network-how-chrome', state: 'netDirect', path: `${sel}&tab=network`, act: [{ click: 'Use it in your browser' }, ...browserPick('Chrome and Edge')] },
   { name: 'network-how-system', state: 'netDirect', path: `${sel}&tab=network`, act: [{ click: 'Use it in your browser' }, ...browserPick('Whole computer')] },
-  { name: 'network-how-exit', state: 'netDirect', path: `${sel}&tab=network`, act: [{ click: 'Use it in your browser' }, { click: 'role=tab[name="Change the exit"]' }] },
+  { name: 'network-how-exit', state: 'netDirect', path: `${sel}&tab=network`, act: [{ click: 'Use it in your browser' }, { click: 'role=dialog >> role=button[name=/^Other ways to change the exit/]' }] },
   { name: 'network-change', state: 'netDirect', path: `${sel}&tab=network`, click: 'Use another exit…' },
   { name: 'network-change-proxy', state: 'netDirect', path: `${sel}&tab=network`, act: [{ click: 'Use another exit…' }, { click: 'role=dialog >> role=radiogroup[name="Leave from"] >> text="Your own proxy"' }] },
   { name: 'network-change-computer', state: 'netDirect', path: `${sel}&tab=network`, act: [{ click: 'Use another exit…' }, { click: 'role=dialog >> role=radiogroup[name="Leave from"] >> text="Another computer of yours"' }] },
@@ -291,20 +293,20 @@ export default [
   { name: 'import-down', state: 'emptyElsewhereDown', realm: 'f3f3f3f3f3f3f3f3f3f3f3f3', click: 'Add one you already have' },
   // This realm lists only Home base, but its computers belong to all three projects.
   { name: 'projects-outside', state: 'projectOutside', path: '/projects' },
-  // Project permissions > Access rules: the choice is one setting row; Only my IP shows its address under it.
-  { name: 'projects-rules-myip', state: 'rulesChangeOpen', path: '/projects', act: [{ click: 'role=button[name="Row actions"] >> nth=0' }, { click: 'role=menuitem[name=/^Permissions/]' }, { click: 'role=tab[name="Access rules"]' }, { click: 'role=dialog >> role=radiogroup[name="Change project rules"] >> text="Only my IP"' }, { waitFor: 'text=IPv4 only.' }] },
+  // Project permissions > Access rules: the choice is one setting row; Only my internet address shows it under the choice.
+  { name: 'projects-rules-myip', state: 'rulesChangeOpen', path: '/projects', act: [{ click: 'role=button[name="More for Home base"]' }, { click: 'role=menuitem[name=/^Permissions/]' }, { click: 'role=tab[name="Access rules"]' }, { click: 'role=dialog >> role=radiogroup[name="Change project rules"] >> text="Only my internet address"' }] },
   { name: 'detail-overview-outside', state: 'projectOutside', path: '?sel=borealis.00b2' },
   // A copy goes into a project of the shown realm; a source project outside it owes a pick, and a realm
   // refusal says what to change.
   { name: 'copy-pick-owed', state: 'projectOutside', path: '?sel=borealis.00b2', act: [{ click: 'Actions for borealis' }, { click: 'role=menuitem[name="Make a copy…"]' }] },
-  { name: 'from-pick-owed', state: 'projectOutside', path: '?sel=borealis.00b2&tab=backups', act: [{ click: 'role=table[name="Snapshots"] >> role=button[name="Row actions"] >> nth=0' }, { click: 'role=menuitem[name="New computer from this…"]' }] },
+  { name: 'from-pick-owed', state: 'projectOutside', path: '?sel=borealis.00b2&tab=backups', act: [copySnapshot] },
   { name: 'copy-realm-refused', state: 'copyRealmRefused', path: sel, act: [{ click: 'Actions for atlas' }, { click: 'role=menuitem[name="Make a copy…"]' }, { click: 'role=button[name="Make copy"]' }] },
   // The boxes, on a computer with a network setting: ticked they say what the copy keeps and what happens when that fails,
   // cleared what it goes without.
   { name: 'copy-rules', state: 'netSettingBlocks', path: sel, act: [{ click: 'Actions for atlas' }, { click: 'role=menuitem[name="Make a copy…"]' }, { waitFor: 'role=dialog >> text="Network setting (proxy or block)"' }] },
   { name: 'copy-rules-cleared', state: 'netSettingBlocks', path: sel, act: [{ click: 'Actions for atlas' }, { click: 'role=menuitem[name="Make a copy…"]' }, { click: 'role=dialog >> text="Firewall rules"' }, { click: 'role=dialog >> text="Network setting (proxy or block)"' }] },
-  { name: 'from-rules', state: 'netSettingBlocks', path: '?sel=atlas.00a1&tab=backups', act: [{ click: 'role=table[name="Snapshots"] >> role=button[name="Row actions"] >> nth=0' }, { click: 'role=menuitem[name="New computer from this…"]' }, { waitFor: 'role=dialog >> text="Network setting (proxy or block)"' }] },
-  { name: 'from-rules-cleared', state: 'netSettingBlocks', path: '?sel=atlas.00a1&tab=backups', act: [{ click: 'role=table[name="Snapshots"] >> role=button[name="Row actions"] >> nth=0' }, { click: 'role=menuitem[name="New computer from this…"]' }, { click: 'role=dialog >> text="Firewall rules"' }, { click: 'role=dialog >> text="Network setting (proxy or block)"' }] },
+  { name: 'from-rules', state: 'netSettingBlocks', path: '?sel=atlas.00a1&tab=backups', act: [copySnapshot, { waitFor: 'role=dialog >> text="Network setting (proxy or block)"' }] },
+  { name: 'from-rules-cleared', state: 'netSettingBlocks', path: '?sel=atlas.00a1&tab=backups', act: [copySnapshot, { click: 'role=dialog >> text="Firewall rules"' }, { click: 'role=dialog >> text="Network setting (proxy or block)"' }] },
   // No project of this realm for the copy: make one from the Copy drawer, then back to the same Copy.
   { name: 'copy-new-project', state: 'projectOutsideOnly', path: '?sel=borealis.00b2', act: [{ click: 'Actions for borealis' }, { click: 'role=menuitem[name="Make a copy…"]' }] },
   { name: 'copy-new-project-open', state: 'projectOutsideOnly', path: '?sel=borealis.00b2', act: [{ click: 'Actions for borealis' }, { click: 'role=menuitem[name="Make a copy…"]' }, { click: 'role=button[name="New project in this realm"]' }] },

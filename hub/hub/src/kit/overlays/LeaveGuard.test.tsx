@@ -1,7 +1,7 @@
 // LeaveGuard: while active, leaving the path is held and handed to onBlock (proceed leaves, reset stays); inactive
 // or without a router it holds nothing; a same-path search change and a same-path Back pass, and the Drawer's
 // deliberate-close token is left for the Drawer. Without onBlock the kit's own question asks.
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { useState, type ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -177,6 +177,59 @@ describe('LeaveGuard without onBlock: the kit asks "Discard changes?"', () => {
     await settle();
     expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(at(router)).toBe('/keys');
+  });
+
+  it.each([
+    ['another page', 'the kit', { to: '/keys', search: {} }],
+    ['the same page without its value', 'the kit', { to: '/board', search: {} }],
+    ['another page', 'the page', { to: '/keys', search: {} }],
+    ['the same page without its value', 'the page', { to: '/board', search: {} }],
+  ])('a form that empties itself and goes to %s in one press (%s would ask): it goes, with no question, and the next step works', async (_, who, target) => {
+    const onBlock = vi.fn();
+    let press: () => void = () => undefined;
+    const router = await inRouter(() => {
+      const [dirty, setDirty] = useState(true);
+      press = () => { setDirty(false); void router.navigate(target as never); };
+      return <LeaveGuard active={dirty} params={['details']} {...(who === 'the page' ? { onBlock } : {})} />;
+    }, '/board?details=1');
+    await act(async () => { press(); await new Promise((r) => setTimeout(r, 10)); });
+    await settle();
+    expect(router.state.location.pathname).toBe(target.to);
+    expect(router.state.location.search).toEqual({});
+    expect(onBlock).not.toHaveBeenCalled();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    await act(async () => { void router.navigate({ to: '/files' as never }); await new Promise((r) => setTimeout(r, 10)); });
+    expect(at(router)).toBe('/files');
+  });
+
+  it('one form empties itself and goes elsewhere in one press, another on the page still has text: that one asks', async () => {
+    let press: () => void = () => undefined;
+    const router = await inRouter(() => {
+      const [first, setFirst] = useState(true);
+      press = () => { setFirst(false); void router.navigate({ to: '/keys' as never }); };
+      return <><LeaveGuard active={first} /><LeaveGuard active /></>;
+    });
+    await act(async () => { press(); await new Promise((r) => setTimeout(r, 10)); });
+    await settle();
+    expect(at(router)).toBe('/board');
+    expect(screen.getAllByRole('alertdialog')).toHaveLength(1);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: words.discard })); await new Promise((r) => setTimeout(r, 10)); });
+    expect(at(router)).toBe('/keys');
+  });
+
+  it('a guard keeps its registration from draw to draw; once gone it holds no Back that began before', async () => {
+    const router = await inRouter(() => <Form />);
+    const asked = () => (router.history as unknown as { _getBlockers: () => { blockerFn: (a: object) => Promise<boolean> }[] })._getBlockers();
+    const [guard] = asked();
+    await act(async () => { form.set({ saving: true }); });
+    expect(asked()).toEqual([guard]);
+    expect(asked()[0]).toBe(guard);
+    await act(async () => { form.set({ active: false }); });
+    expect(asked()).toEqual([]);
+    const here = router.history.location;
+    let answer: boolean | 'no answer' = 'no answer';
+    void guard!.blockerFn({ currentLocation: here, nextLocation: { ...here, pathname: '/keys', href: '/keys' }, action: 'BACK' }).then((held) => { answer = held; });
+    await waitFor(() => expect(answer).toBe(false));
   });
 
   it('while the change is being saved the way out waits: refused, the question comes', async () => {

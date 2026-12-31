@@ -1,0 +1,16 @@
+{
+  "started": "Started",
+  "group.needs": "Needs you",
+  "group.works": "Working",
+  "group.done": "Done for now",
+  "finished_one": "{{count}} finished task",
+  "finished_other": "{{count}} finished tasks",
+  "below_one": "{{count}} task below",
+  "below_other": "{{count}} tasks below",
+  "all": "Show all {{count}}",
+  "fewer": "Show fewer",
+  "zoom": "{{pct}} %",
+  "zoomIn": "Zoom in",
+  "zoomOut": "Zoom out",
+  "fit": "Show everything"
+}

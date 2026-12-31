@@ -3,6 +3,7 @@
 // target is not a Hub page. A page link is always a Hub link (`PageLink` in shell/pageLinks has the one kind).
 import type { ReactNode } from 'react';
 import { usePageLink } from '../../shell/pageLinks';
+import { pageIdOf } from '../firstPage';
 import { Link } from './Link';
 
 export interface PageLinkToProps {
@@ -20,7 +21,7 @@ export interface PageLinkToProps {
 
 /** Link to a Hub page using its registered destination. */
 export function PageLinkTo({ page, href, children, variant = 'nav', plain = false }: PageLinkToProps) {
-  const link = usePageLink(page ?? href.split(/[/?#]/)[1] ?? '');
+  const link = usePageLink(page ?? pageIdOf(href));
   if (!link) return plain ? <>{children}</> : null;
   return <Link href={href} variant={variant}>{children}</Link>;
 }

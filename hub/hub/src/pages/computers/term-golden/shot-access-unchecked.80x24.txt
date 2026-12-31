@@ -11,11 +11,11 @@
 
  Autostart                                                            [■ on ]
 ┌─ Access ─────────────────────────────┐arts by itself whenever its
-│ Couldn't check                       │                                      ▄
+│ Couldn't check                       │
 │ We couldn't check who can reach      │                                      █
 │ atlas just now. Open the page again  │                              [□ off] █
 │ to try again.                        │machines. It changes only             █
-│ How access works                     │
+│ How access works                     │                                      ▀
 │ [View access rules]                  │
 │ [Learn more ⇗]                       │
 └──────────────────────────────────────┘──────────────────────────────────────

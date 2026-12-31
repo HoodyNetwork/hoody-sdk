@@ -1,6 +1,6 @@
 // A program that needs a look (core's attention states: could not start, keeps restarting, ended with an error,
-// can't tell) says what went wrong in one line under the inspector's actions, pointing at the header ⋯ menu's own Logs
-// (no Logs button of its own), and, for a state the computer did not report, offers Refresh (the list's own refresh). Nothing for any other state, and nothing
+// can't tell) says what went wrong in one line under the inspector's actions, pointing at the head's own Logs
+// (one button there and one in its ⋯ menu; none in the line), and, for a state the computer did not report, offers Refresh (the list's own refresh). Nothing for any other state, and nothing
 // while an action's own note is showing (it speaks for the program then).
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { bootFixtureCore, queryClient, type Target } from '@core';
@@ -95,7 +95,10 @@ describe('the needs-a-look note', () => {
     expect(band).toHaveTextContent(t('problem.why'));
     expect((band as HTMLElement).className).toMatch(/danger/);
     expect(within(band as HTMLElement).queryByRole('button')).toBeNull();
-    expect(screen.queryAllByRole('button', { name: t('action.logsName', { name: 'web' }) })).toEqual([]);
+    // The one the line points at stands in the head, a press away.
+    const head = screen.getAllByRole('button', { name: t('action.logsName', { name: 'web' }) });
+    expect(head).toHaveLength(1);
+    expect(band as HTMLElement).not.toContainElement(head[0] as HTMLElement);
     const logs = await logsItems();
     expect(logs).toHaveLength(1);
     await userEvent.click(logs[0] as HTMLElement);

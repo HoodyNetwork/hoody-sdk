@@ -12,6 +12,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import postcss, { type AtRule, type ChildNode, type Declaration, type Node, type Rule } from 'postcss';
+import { lookMarks } from '../../shell/looks';
 
 const KIT = join(import.meta.dirname, '..', '..', 'kit');
 const THEMES = join(KIT, 'themes');
@@ -19,8 +20,8 @@ const THEMES = join(KIT, 'themes');
 /** A stylesheet without its comments. */
 export const stripComments = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, '');
 
-/** kit/tokens.css, comments stripped. */
-export const TOKENS_CSS = stripComments(readFileSync(join(KIT, 'tokens.css'), 'utf8'));
+/** kit/tokens.css and the dark palettes after it (kit/night.css), as the app loads them, comments stripped. */
+export const TOKENS_CSS = stripComments(['tokens.css', 'night.css'].map((f) => readFileSync(join(KIT, f), 'utf8')).join('\n'));
 
 /** Each look's stylesheet (kit/themes/<name>.css), comments stripped, by look name, in name order. */
 export const THEME_FILES: ReadonlyMap<string, string> = new Map(
@@ -35,6 +36,15 @@ export const THEME_FILES: ReadonlyMap<string, string> = new Map(
 export const DEFAULT = 'hoody';
 /** The looks the colour tests run: the base look first, then one per stylesheet in kit/themes/. */
 export const LOOK_NAMES: readonly string[] = [DEFAULT, ...THEME_FILES.keys()];
+
+/** The stylesheet a skin stands on (shell/looks.ts SKINS), as it is loaded before the skin's own; '' for every other look. */
+function under(look: string): string {
+  const marks = lookMarks(look);
+  if (marks.skin === null || marks.look === null) return '';
+  const css = THEME_FILES.get(marks.look);
+  if (css === undefined) throw new Error(`no stylesheet kit/themes/${marks.look}.css`);
+  return css;
+}
 
 /** The highlights (accent sets) tokens.css defines, in its order. */
 export const HIGHLIGHTS: readonly string[] = [...new Set([...TOKENS_CSS.matchAll(/data-hx-hl="([\w-]+)"/g)].map((m) => m[1]!))];
@@ -167,18 +177,20 @@ export interface State {
   hl: string;
 }
 
-/** Whether one attribute test holds on <html> in a state. Only the theme, the highlight and the look are ever set. */
+/** Whether one attribute test holds on <html> in a state. Only the theme, the highlight, the look and a skin are ever set. */
 function attrHolds(name: string, value: string, s: State): boolean {
   if (name === 'data-hx-theme') return value === s.mode;
   if (name === 'data-hx-hl') return value === s.hl;
-  if (name === 'data-hx-look') return s.look !== DEFAULT && value === s.look;
+  if (name === 'data-hx-look') return value === lookMarks(s.look).look;
+  if (name === 'data-hx-skin') return value === lookMarks(s.look).skin;
   return false;
 }
 
 /**
  * The specificity (classes and attributes; `:root` counts one) with which a selector list applies to <html> in a state,
- * or -1. A branch applies only when it is `:root` followed by attribute tests and `:is()` lists of them, every one
- * holding; anything else (another element, a descendant, `:not()`, `:lang()`) does not count.
+ * or -1. A branch applies only when it is `:root` followed by attribute tests, `:is()` lists of them and `:not()` of one
+ * (kit/night.css: every look but Studio), every one holding; anything else (another element, a descendant, `:lang()`) does
+ * not count.
  */
 export function rootSpecificity(selector: string, s: State): number {
   let best = -1;
@@ -202,6 +214,13 @@ export function rootSpecificity(selector: string, s: State): number {
         rest = rest.slice(is[0].length);
         continue;
       }
+      const not = /^:not\(\[(data-hx-(?:theme|hl|look|skin))="([^"]*)"\]\)/.exec(rest);
+      if (not) {
+        ok = !attrHolds(not[1]!, not[2]!, s);
+        spec += 1;
+        rest = rest.slice(not[0].length);
+        continue;
+      }
       ok = false;
     }
     if (ok) best = Math.max(best, spec);
@@ -211,14 +230,14 @@ export function rootSpecificity(selector: string, s: State): number {
 
 /**
  * The tokens in force on <html> for a look, theme and highlight: every applying top-level rule of tokens.css and of the
- * look's stylesheet, by specificity, then source order (tokens.css before the look). `extraCss` stands in for the
+ * look's stylesheet, by specificity, then source order (tokens.css before the look, Studio before a skin). `extraCss` stands in for the
  * look's stylesheet (a test fixture), `tokensCss` for tokens.css (a judge given its own files).
  */
 export function tokenMap(look: string, mode: Mode, hl = '', extraCss?: string, tokensCss: string = TOKENS_CSS): Map<string, string> {
   const s: State = { look, mode, hl };
   const sheet = extraCss ?? (look === DEFAULT ? '' : THEME_FILES.get(look));
   if (sheet === undefined) throw new Error(`no stylesheet kit/themes/${look}.css`);
-  const rules = [...topRules(tokensCss), ...topRules(sheet)]
+  const rules = [...topRules(tokensCss), ...topRules(under(look)), ...topRules(sheet)]
     .map((r, order) => ({ r, order, spec: rootSpecificity(r.selector, s) }))
     .filter((x) => x.spec >= 0)
     .sort((a, b) => a.spec - b.spec || a.order - b.order);
@@ -263,7 +282,7 @@ export function tokenMapUnder(look: string, mode: Mode, hl: string, condition: s
     const own = rootSpecificity(b.selector, s);
     return { r: { selector: copySelector(b.selector), decls: b.decls }, spec: look === DEFAULT || own < 0 ? -1 : own + (b.selector === ':root' ? 2 : 1) };
   });
-  const ranked = [...[...base, ...inOrder(sheet).rules].map((r) => ({ r, spec: rootSpecificity(r.selector, s) })), ...copies];
+  const ranked = [...[...base, ...inOrder(under(look)).rules, ...inOrder(sheet).rules].map((r) => ({ r, spec: rootSpecificity(r.selector, s) })), ...copies];
   const rules = ranked
     .map((x, order) => ({ ...x, order }))
     .filter((x) => x.spec >= 0)

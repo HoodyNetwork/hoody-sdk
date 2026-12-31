@@ -1,10 +1,14 @@
 // The sample Billing catalogue in API wire form, shared by Home and onboarding.
 // Billing's page fixtures are pre-parsed. The arrival screens exercise the real catalogue parser.
-import { answers, commerce, reply, type FixtureRule } from '@core';
+import { answers, commerce, mailSummaryRoute, notificationListRoute, notificationSummaryRoute, reply, type FixtureRule } from '@core';
+import { supportRoutes } from '../support/fixtures.links';
 import { routes } from './routes';
 
 /** The step words, for Home's test that its card and the list below it say a thing once. */
 export { default as onboardingStrings } from './strings.en.json';
+
+/** The buttons of the servers on offer (Billing's own words), for the tests of every page that shows them. */
+export const OFFER = { plus: 'Get Plus', pro: 'Get Pro', metal: /^See \d+ machines?$/ } as const;
 
 const term = (price: number, months: number, free = 0) => ({
   term_months: months,
@@ -58,8 +62,13 @@ export const marketRules = (stock: readonly unknown[] = STOCK, preOrders: readon
 ];
 
 // What every screen of an account with no computer reads: the account's options, the plans and the market. Tests can put
-// a zero allowance, another catalogue or a failed read before them.
-export const optionRules = [
+// a zero allowance, another catalogue or a failed read before them. Such an account is a new one: nothing in the bell, in Email
+// or in Support, so the menu carries no number.
+export const optionRules: FixtureRule[] = [
+  reply(notificationSummaryRoute, answers.ok({ data: { unread_count: 0, is_capped: false, latest_id: null, latest_created_at: null, poll_interval_seconds: 300 } })),
+  reply(notificationListRoute, { status: 200, body: { data: [], pagination: { total: 0, totalPages: 0 } } }),
+  reply(mailSummaryRoute, answers.ok({ data: { mailboxes: [], unread_total: 0, sending_state: 'ok', forwarding_paused: false, domains_failing: 0, poll_seconds: 60 } })),
+  reply(supportRoutes.list, answers.ok({ data: { tickets: [], next_cursor: null } })),
   plansRule(),
   ...marketRules(),
   reply(routes.mail, answers.ok({ data: { items: [{ key: 'max_mailboxes', kind: 'count', used: 0, max: 2 }] } })),

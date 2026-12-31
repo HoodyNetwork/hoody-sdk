@@ -23,16 +23,24 @@ function hold(me: Holder, sentence: string): () => void {
   };
 }
 
+/** A page inside another page (a tile of the Board) tells the one around it while it holds unsaved changes: called when they
+ *  begin, its answer when they end. */
+export const UnsavedIn = createContext<(() => () => void) | null>(null);
+
 /** How long kept words go unnamed: the switch takes the page away at once, and a page still there after it was not switched. */
 const KEPT_MS = 3_000;
 
 /** While `active`, a realm switch, a sign-out and leaving the terminal ask first. The answer is for the parts of a form
- *  (WordsKept): called right before a switch that brings the words back, it names no loss for that one switch. */
-export function useUnsavedLoss(active: boolean): () => void {
+ *  (WordsKept): called right before a switch that brings the words back, it names no loss for that one switch.
+ *  `names` false: something else names the loss to those. `tells` false: the words outlive the page, so a page around it that
+ *  takes it away loses nothing. */
+export function useUnsavedLoss(active: boolean, { names = true, tells = true }: { names?: boolean; tells?: boolean } = {}): () => void {
   const sentence = useStrings(strings)('unsavedLoss');
   const me = useRef<Holder>({ kept: false });
   const over = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => (active ? hold(me.current, sentence) : undefined), [active, sentence]);
+  const tell = useContext(UnsavedIn);
+  useEffect(() => (active && names ? hold(me.current, sentence) : undefined), [active, names, sentence]);
+  useEffect(() => (active && tells && tell ? tell() : undefined), [active, tells, tell]);
   useEffect(() => () => clearTimeout(over.current), []);
   return useCallback(() => {
     clearTimeout(over.current);

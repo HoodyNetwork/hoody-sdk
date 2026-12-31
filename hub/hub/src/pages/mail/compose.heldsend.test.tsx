@@ -33,7 +33,7 @@ const isOn = (b: HTMLElement) => b.getAttribute('aria-disabled') !== 'true' && !
 const sentToast = () => log.toasts.some((x) => x.id === 'mail-sent');
 async function openNew(state?: string, rules?: readonly FixtureRule[]): Promise<HTMLElement> {
   await renderPage(page, { path: '/mail?new=1', ...(state ? { state } : {}), ...(rules ? { rules } : {}) });
-  return screen.findByRole('dialog', { name: strings['compose.title'] }, WAIT);
+  return screen.findByRole('region', { name: strings['compose.title'] }, WAIT);
 }
 async function fillAndSend(user: ReturnType<typeof userEvent.setup>, d: HTMLElement): Promise<void> {
   await user.type(within(d).getByRole('textbox', { name: strings['compose.to'] }), 'bob@example.test{Enter}');
@@ -77,7 +77,7 @@ describe('Check again finds the held send', () => {
     expect(keys[0]).not.toBe('');
     await pause(300);
     expect(sentToast()).toBe(false);
-    expect(screen.getByRole('dialog', { name: strings['compose.title'] })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: strings['compose.title'] })).toBeInTheDocument();
     expect(within(d).getByText(strings['compose.unsure'])).toBeInTheDocument();
     expect(isOn(sendBtn(d))).toBe(false);
     // It went on: the read by its key says so, and the drawer closes as after any accepted send.
@@ -207,7 +207,7 @@ describe('Turn off outgoing filter changes that switch alone', () => {
     // Stored, its answer lost, and the reads that would prove it fail too.
     const set = reply(routes.aiFilterSet, () => { s.puts++; s.on = false; s.fail = true; return answers.lost(); });
     const { router } = await renderPage(page, { path: '/mail?new=1', state: 'sendAiQuota', rules: [set, read] });
-    const compose = () => screen.findByRole('dialog', { name: strings['compose.title'] }, WAIT);
+    const compose = () => screen.findByRole('region', { name: strings['compose.title'] }, WAIT);
     const first = await compose();
     await fillAndSend(user, first);
     const off = await within(first).findByRole('button', { name: strings['compose.filterOff'] }, WAIT);
@@ -237,7 +237,7 @@ describe('Turn off outgoing filter changes that switch alone', () => {
 describe('a reply\'s fixed recipients', () => {
   it('the read-only To says the recipients are fixed', async () => {
     await renderPage(page, { path: `/mail?reply=${MB_MAIN}/m0001` });
-    const d = await screen.findByRole('dialog', { name: strings['compose.replyTitle'] }, WAIT);
+    const d = await screen.findByRole('region', { name: strings['compose.replyTitle'] }, WAIT);
     const to = await within(d).findByRole('group', { name: strings['compose.to'] }, WAIT);
     expect(strings['compose.replyFixed']).toBe('Recipients are fixed on a reply.');
     expect(to).toHaveAccessibleDescription(strings['compose.replyFixed']);

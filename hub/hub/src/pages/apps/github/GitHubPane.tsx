@@ -8,24 +8,28 @@
 // pure rules), never the Ask dock, so it works while ASK_ENABLED is off.
 // Error banners pass no error=: the agent's answers are Ask's shape, already worded by Ask's readView/errorView
 // (so noDetails is accepted).
-import { buildPortUrl, heldAttempts, useAttemptsVersion, useCore, type HeldAttempt, type Target } from '@core';
-import { Band, Button, CardBody, CardFrame, CardHead, CodeBlock, InlineActions, LinkButton, OutcomeBanner, RadioGroup, Stack, TextField, approvers, cleanAgentText, followPageLink, scrubSecrets, shownText, useContainerNarrow, useGateArm, useGo, useHoldWords, useServedPageLink, useShellData, usePageLink } from '@kit';
+import { type agent, plan, buildPortUrl, heldAttempts, useAttemptsVersion, useCore, type HeldAttempt, type Target } from '@core';
+import { StartModel, useStartModel, Band, Button, CardBody, CardFrame, CardHead, CodeBlock, InlineActions, LinkButton, OutcomeBanner, Stack, TextField, approvers, cleanAgentText, followPageLink, scrubSecrets, shownText, useContainerNarrow, useGateArm, useGo, useHoldWords, useServedPageLink, useShellData, usePageLink } from '@kit';
 import { liveIO } from '@ask/io';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { PickField, PickTiles } from '../../../kit/pick';
 import { boardAddPath } from '../../board/links';
 import type { Placement } from '../launch/placement';
 import { links as computerLinks } from '../../computers/links';
-import type { Repo, Result } from '../github';
+import { INSTALLER_AGENT, type Repo, type Result } from '../github';
 import { tileFits } from '../parts/board';
 import { AddressCard, LibraryView, START, categoryTint, useLibrary, type Browse } from './Library';
 import { readInput, type LibraryProgram } from './library';
 import { BlockActions, Ready } from './Ready';
 import { keyFor, readyOf } from './ready';
-import { OldAgentWords } from './readyParts';
+import { OldAgentWords, RealmWay } from './readyParts';
 import { useLaunchComputer } from '../data';
 import type { Apps } from '../launch/useApps';
 import { BY, admitOn, heldHandle, lockFor } from './held';
 import { GitHubRun, computerBlock, readMeta, type Block, type Freed, type RunHold, type Snapshot } from './run';
+import { GitHubForm, type GitHubFormHost } from '../launch/run/GitHubForm';
+import { Quiet } from '../launch/run/AppWay';
+import { ModelField } from '../launch/run/ModelField';
 import g from './github.module.css';
 
 type T = Apps['t'];
@@ -47,12 +51,16 @@ export interface GitHubPaneProps {
   onText?: ((text: string) => void) | undefined;
   /** How many programs the library holds, once it is read (the host's hint under its box). */
   onLibraryCount?: ((count: number) => void) | undefined;
+  /** "Run a program" draws the choice in its own form (launch/run/GitHubForm) and starts it from its foot. */
+  form?: GitHubFormHost | undefined;
+  /** The program's own page (the Apps page): its head names the program and leads back (Ready.tsx). */
+  onPage?: boolean | undefined;
 }
 
 /** How often a computer's status that holds Start back is read again. */
 export const NOT_READY_POLL_MS = 5000;
 
-export function GitHubPane({ a, target, ready: readyIn, onReady, compact, text: hostText, onText, onLibraryCount }: GitHubPaneProps) {
+export function GitHubPane({ a, target, ready: readyIn, onReady, compact, text: hostText, onText, onLibraryCount, onPage, form }: GitHubPaneProps) {
   const { t } = a;
   const core = useCore();
   const shell = useShellData();
@@ -171,9 +179,9 @@ export function GitHubPane({ a, target, ready: readyIn, onReady, compact, text: 
   }, [noneKey]);
   const shownRepo = shown.kind === 'ready' ? shown.repo : null;
 
-  function start() {
+  function start(pick: { model: string; effort?: agent.Effort }) {
     if (!shownRepo || !on || !core.account) return;
-    const r = new GitHubRun(liveIO(on), { computer: on.container.id, account: core.account, realm: core.realm, admit: admitOn(on), approvals: { manager: approvers(), target: on } });
+    const r = new GitHubRun(liveIO(on), { ...pick, computer: on.container.id, account: core.account, realm: core.realm, admit: admitOn(on), approvals: { manager: approvers(), target: on } });
     setRun({ r, repo: shownRepo, on, account: core.account, gen: core.gen });
     r.start(shownRepo);
   }
@@ -199,6 +207,13 @@ export function GitHubPane({ a, target, ready: readyIn, onReady, compact, text: 
   // A run of which nothing was sent (its checks out, or refused by them) stays on Ready: its reason in the
   // caution's place, Start to run the checks again. Anything sent (the create, a turn) is the run card.
   const preStart = !!run && !!snap && !snap.sent && !snap.held && (snap.phase === 'idle' || snap.phase === 'checking' || snap.phase === 'creating' || (snap.phase === 'blocked' && !!snap.block));
+  const model = useStartModel(on && shownRepo && (!run || preStart) ? {
+    computer: { name: computer, project: on.project.id, id: cid, server: on.container.server_name },
+    realm: core.realm === 'all' ? 'global' : core.realm,
+  } : null, {
+    place: 'github', busy: preStart && snap?.phase !== 'blocked',
+    block: (spec) => plan.startBlock(INSTALLER_AGENT, spec, false) ? t('gh.plan') : null,
+  });
   // Leaving Ready (Library, or another key) drops such a run, decided by the run itself at that moment: one that went on
   // to send since this render keeps its watch.
   const dropUnsent = () => {
@@ -209,7 +224,12 @@ export function GitHubPane({ a, target, ready: readyIn, onReady, compact, text: 
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the key is the trigger
   }, [readyKey]);
   const notReady = (b: Block) => t(b.key === 'stopped' ? 'gh.notReady.stopped' : b.key === 'starting' ? 'gh.notReady.starting' : 'gh.notReady.computerFailed', { computer });
-  const shownBlock = preStart && snap?.block ? { text: t(`gh.block.${snap.block.key}`, { computer }), notSent: true, act: snap.block, on: on ?? null } : known ? { text: notReady(known), act: known, on: on ?? null } : null;
+  // What the computer's own row says since (stopped, starting) is the reason behind "no answer": it is said in its place.
+  // While an earlier run may have started, "Nothing was sent" would be read as said of it, and a new check could not start anything:
+  // that run and its Check come first.
+  const owed = holds.some((h) => h.id !== ownId) || (!!back && (!bsnap || bsnap.held));
+  const said: Block | null = !preStart || !snap?.block || (known && snap.block.key === 'noAnswer') ? null : owed && snap.block.key === 'noAnswer' ? { key: 'held', act: 'none' } : snap.block;
+  const shownBlock = said ? { text: t(`gh.block.${said.key}`, { computer }), notSent: !owed, act: said, on: on ?? null } : known ? { text: notReady(known), act: known, on: on ?? null } : null;
   const backToLibrary = () => {
     dropUnsent();
     setFocusOn(null);
@@ -218,6 +238,34 @@ export function GitHubPane({ a, target, ready: readyIn, onReady, compact, text: 
   };
   // A pasted address is one card (Enter in the box, or a press on the card, opens Ready).
   const addressKey = repo ? keyFor(repo, lib) : '';
+  if (form) {
+    return (
+      <div ref={paneRef}>
+        {backCard}
+        {run && snap && !preStart ? (
+          <>
+            <RunCard t={t} r={run.r} repo={`${run.repo.owner}/${run.repo.name}`} computer={computer} on={run.on} shown={ownHeld} track={track} again onGone={() => setRun(null)} />
+            <Quiet onFoot={form.onFoot} foot={{}} />
+          </>
+        ) : (
+          <GitHubForm
+            host={form}
+            library={library}
+            shown={shown}
+            onKey={(key) => setReady(key, { replace: true })}
+            browse={browse}
+            onBrowse={setBrowse}
+            narrow={narrow}
+            block={shownBlock}
+            checking={preStart && snap?.phase !== 'blocked'}
+            canStart={!!on && !!core.account && !known}
+            model={<ModelField state={model.controls} label={form.modelLabel} />}
+            onStart={() => model.request((now) => start(now.pick))}
+          />
+        )}
+      </div>
+    );
+  }
   // One element at one place whatever the step (the box and the library, Ready, or the run), observed for its width.
   return (
     <div className={g.pane} ref={paneRef}>
@@ -236,10 +284,12 @@ export function GitHubPane({ a, target, ready: readyIn, onReady, compact, text: 
           checking={preStart && snap?.phase !== 'blocked'}
           block={shownBlock}
           noComputer={!on}
-          onStart={start}
+          model={<StartModel state={model.controls} />}
+          onStart={() => model.request((now) => start(now.pick))}
           onBack={backToLibrary}
           narrow={narrow}
           focus={focusOn}
+          onPage={onPage}
         />
       ) : (
         <>
@@ -510,7 +560,9 @@ function RunGate({ t, s, r, armed }: { t: T; s: Snapshot; r: GitHubRun; armed: (
           {shut ? null : x.options.length ? (
             // The agent's own options, as written (its words keep their case), a key in one hidden as the card hides it;
             // one is picked, then sent as the agent wrote it.
-            <RadioGroup label={batch ? gateText(x.text, 300) || t('gh.answer') : t('gh.answer')} options={optionsOf(x.options)} value={answers[x.id]} onChange={set(x.id)} isDisabled={s.deciding} />
+            <PickField label={batch ? gateText(x.text, 300) || t('gh.answer') : t('gh.answer')}>
+              {(field) => <PickTiles {...field} stacked options={optionsOf(x.options)} value={answers[x.id]} onChange={set(x.id)} isDisabled={s.deciding} />}
+            </PickField>
           ) : (
             <TextField label={batch ? gateText(x.text, 300) || t('gh.answer') : t('gh.answer')} value={answers[x.id] ?? ''} onChange={set(x.id)} isDisabled={s.deciding} />
           )}
@@ -545,7 +597,7 @@ function BlockView({ t, s, r, computer, on }: { t: T; s: Snapshot; r: GitHubRun;
         body={b.key === 'unsupported' && s.phase !== 'failed' ? <OldAgentWords on={on} onReady={() => r.retry()}>{t('gh.block.unsupported', { computer })}</OldAgentWords> : t(`gh.block.${b.key}`, { computer })}
       />
       <div className={g.row}>
-        {b.act === 'retry' ? (
+        {b.act === 'retry' || b.key === 'noAnswer' ? (
           <Button variant="primary" onPress={() => void r.retry()}>
             {t('gh.tryAgain')}
           </Button>
@@ -566,6 +618,7 @@ function BlockView({ t, s, r, computer, on }: { t: T; s: Snapshot; r: GitHubRun;
             {t('gh.newComputer')}
           </Button>
         ) : null}
+        <RealmWay b={b} />
       </div>
     </>
   );

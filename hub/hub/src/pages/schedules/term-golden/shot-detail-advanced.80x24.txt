@@ -13,7 +13,7 @@
  Advanced                                                                     █
  The saved command, with the secrets we recognise hidden.                     █
  Cron expression  0 2 * * * [copy]                                            █
-                  Every day at 02:00                                          █
+                  Every day at 02:00 UTC+8                                    █
                                                                        [copy] █
   restic backup /home --password-file /root/.pw --token=••••                  █
  We hide the secrets we recognise, but some may still show. Anyone who can see█

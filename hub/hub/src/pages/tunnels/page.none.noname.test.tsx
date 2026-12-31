@@ -2,6 +2,7 @@
 // never an empty name.
 import { describe, expect, it, vi } from 'vitest';
 import type * as Kit from '@kit';
+import { interpolate } from '@kit';
 import { renderPage, screen } from '@app/testing';
 import page from './page';
 import strings from './strings.en.json';
@@ -20,8 +21,8 @@ vi.mock('@kit', async (importOriginal) => {
 describe('tunnels: not installed, no name known', () => {
   it('says "this computer"', async () => {
     await renderPage(page, { state: 'not-installed' });
-    const want = strings['st.none.alt'].replace('{{name}}', strings['computer.this']);
+    const want = interpolate(strings['st.none'], { name: strings['computer.this'] });
     expect(await screen.findByText((_, el) => !!el && el.children.length === 0 && (el.textContent ?? '').includes(want), {}, { timeout: 10000 })).toBeInTheDocument();
-    expect(document.body.textContent).not.toContain(strings['st.none.alt'].replace('{{name}}', ''));
+    expect(document.body.textContent).not.toContain(interpolate(strings['st.none'], { name: '' }));
   });
 });

@@ -10,7 +10,7 @@
  Vault                 │                                               2 orders  [Sort by]  [↻ Refresh]  View options ▾
                        │
 On atlas ▾             │        Renewal, 1 year                                                                  ● Done
- Programs              │        Charged $16.99 · Placed Oct 12, 2026
+ Programs & apps       │        Charged $16.99 · Placed Oct 12, 2026
  Schedules             │
  Scripts               │        Registration, 1 year                                                             ● Done
  Logs                  │        Charged $16.99 · Placed Dec 30, 2025

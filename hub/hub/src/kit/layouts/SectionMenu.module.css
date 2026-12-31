@@ -2,9 +2,12 @@
    look only through these hooks, set on its own element (a phone strip sets them in its own query), never by a class on
    the list or an item. Each one is set by a caller (SectionMenu.tsx names them):
      --section-menu-flow          list direction (column)
+     --section-menu-wrap          white-space of an item (normal); a strip sets nowrap and scrolls sideways
      --section-menu-gap           gap between items (0: the rows touch)
      --section-menu-marks         1 draws the rail and the current bar; 0 drops both and evens the item padding
      --section-menu-row           item height (34 px, at least the touch minimum)
+     --section-menu-shift         start margin of the list (0), only in a look that draws no rail: a caller takes the item
+                                  padding back, so that the signs stand on the edge of the words above
      --section-menu-current-line  colour of a 2 px line under the current item (transparent), a strip's underline
    Hover sits under :where(). The current item is two classes, so it keeps its ink while hovered. */
 .list {
@@ -22,7 +25,7 @@
   align-items: center;
   position: relative;
   box-sizing: border-box;
-  height: var(--section-menu-row, max(var(--section-row-h), var(--touch-min)));
+  min-block-size: var(--section-menu-row, max(var(--section-row-h), var(--touch-min)));
   margin: 0;
   margin-inline-start: calc(-1 * var(--bw) * var(--section-menu-marks, 1));
   padding-block: 0;
@@ -30,6 +33,8 @@
   border: 0;
   border-inline-start: calc(var(--section-bar-w) * var(--section-menu-marks, 1)) solid transparent;
   border-radius: 0;
+  border-start-end-radius: var(--r-chip); /* the tint's free end; its start stands on the rail */
+  border-end-end-radius: var(--r-chip);
   background: transparent;
   color: var(--hx-section-text);
   text-align: start;
@@ -91,7 +96,7 @@
   block-size: auto;
   min-block-size: max(var(--ctl-h), var(--touch-min));
   padding: var(--sp-2) var(--sp-3);
-  gap: var(--sp-2);
+  gap: var(--sign-row-gap);
   font: var(--t-body-strong);
   font-weight: var(--fw-semibold);
   white-space: normal;
@@ -111,8 +116,8 @@
   opacity: 1;
 }
 
-.item.detailed:disabled:has(.detail) > svg,
-.item.detailed:disabled:has(.detail) .words > :first-child {
+.item.detailed:disabled:has(.detail) .lead,
+.item.detailed:disabled:has(.detail) .words > .said {
   opacity: var(--ctl-off-opacity);
 }
 
@@ -122,15 +127,36 @@
   flex-shrink: 0;
 }
 
-.words {
+.item > .menuBody {
   flex: 1;
+  min-inline-size: 0;
+  column-gap: var(--sign-row-gap);
+  overflow-wrap: anywhere;
+}
+
+.item:not(.detailed) > .menuBody {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.list:has(> .item .lead) > .item:not(.detailed) {
+  padding-inline-start: var(--sp-3);
+}
+
+.list:has(> .item .lead) > .item > .menuBody:not(:has(.lead)) {
+  padding-inline-start: calc(var(--sign-row-size) + var(--sign-row-gap));
+}
+
+.words {
   display: grid;
   min-inline-size: 0;
   gap: var(--sp-1);
   overflow-wrap: anywhere;
 }
 
+/* Its words run in their own direction, and stand on the side the label starts on. */
 .detail {
+  justify-self: start;
   unicode-bidi: plaintext;
   font: var(--t-small);
   color: var(--hx-muted);
@@ -144,7 +170,6 @@
 /* The mark at the row's end: a few quiet words give way before the label does. */
 .end {
   display: inline-flex;
-  flex: 0 1 auto;
   align-items: center;
   gap: var(--sp-1);
   min-inline-size: 0;
@@ -160,12 +185,29 @@
   padding-block: var(--sp-1);
 }
 
-.brief .words {
-  flex: 1 1 auto;
+.item.brief:has(> .end:not([data-sign]):last-child) {
+  gap: 0;
+}
+
+.brief .end:not([data-sign]):last-child .tail {
+  text-indent: var(--sign-row-gap);
+}
+
+.item.brief > .menuBody {
+  flex: 0 1 auto;
+  margin-inline-end: auto;
 }
 
 .brief .end {
-  flex-shrink: 100;
+  flex: 1 1 0;
+}
+
+.brief .end[data-sign] {
+  min-inline-size: calc(var(--icon-sm) + var(--sp-1));
+}
+
+.brief .end > :first-child {
+  margin-inline-start: auto;
 }
 
 .tail {
@@ -211,4 +253,31 @@
   .item:disabled {
     color: GrayText;
   }
+}
+
+/* stylelint-disable selector-attribute-quotes -- Pure kit selectors use unquoted identifiers. */
+:root[data-hx-look=studio] .list {
+  --section-menu-marks: 0;
+
+  margin-inline-start: var(--section-menu-shift, 0);
+}
+
+:root[data-hx-look=studio] .list .item {
+  block-size: auto;
+  min-block-size: max(var(--section-row-h), var(--touch-min));
+  padding-block: var(--sp-1);
+  border-radius: var(--list-nav-radius);
+  font: var(--t-side-item);
+  white-space: var(--section-menu-wrap, normal);
+  overflow-wrap: anywhere;
+}
+
+:root[data-hx-look=studio] .item:not(.current, :disabled) {
+  color: var(--hx-ink);
+}
+
+:root[data-hx-look=studio] .item.current {
+  color: var(--nav-pick-ink);
+  background: var(--nav-pick);
+  font-weight: var(--fw-semibold);
 }

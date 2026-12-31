@@ -90,6 +90,8 @@ export function dangerKinds(origin: Workflow['origin']): readonly ('delete' | 'r
  *  (WorkflowSource) share one. */
 export interface WorkflowSourceCtl {
   readonly w: Workflow;
+  /** The workflow and computer shown: what the editor asks belongs to them. */
+  readonly place: string;
   readonly stores: Kept;
   readonly view: SourceView;
   readonly dv: DangerView;
@@ -111,8 +113,8 @@ export interface WorkflowSourceCtl {
   edit(): void;
   /** The fold's own button. Closing with typed text asks first; while a save is out or unknown it stays open. */
   toggle(open: boolean): void;
-  ask(kind: 'delete' | 'reset'): void;
-  readonly asking: 'delete' | 'reset' | null;
+  ask(kind: 'delete' | 'reset' | 'who'): void;
+  readonly asking: 'delete' | 'reset' | 'who' | null;
   closeAsk(): void;
   readonly closeAsking: boolean;
   setCloseAsking(open: boolean): void;
@@ -125,8 +127,8 @@ export interface WorkflowSourceCtl {
 }
 
 /** The detail's actions for this workflow (one ActionBar): Edit source first; in "...", Make a copy… (with `onCopy`),
- *  Hide or Show, Reset to shipped (a changed shipped one) and Delete (yours). With the capability only the one of Hide and Show that changes
- *  something is offered; without it both are, each saying what hiding does. Nothing once the workflow is gone. */
+ *  Hide or Show, Reset to shipped (a changed shipped one) and Delete (yours). Only the one of Hide and Show that changes something
+ *  is offered; while the agent does not say which that is, one entry asks (Source.tsx). Nothing once the workflow is gone. */
 export function useSourceActions(c: WorkflowSourceCtl, onCopy?: (name: string) => void): SectionActions | undefined {
   const t = useStrings(strings);
   if (c.dv.gone) return undefined;
@@ -139,12 +141,8 @@ export function useSourceActions(c: WorkflowSourceCtl, onCopy?: (name: string) =
   if (c.kinds.includes('hide')) {
     const hide: MenuAction = { id: 'wf-hide', label: t('danger.hide'), disabledReason: saveHeld, isDisabled: saveHeld !== undefined, onAction: () => void c.stores.danger.run('hide') };
     const show: MenuAction = { id: 'wf-show', label: t('danger.show'), disabledReason: saveHeld, isDisabled: saveHeld !== undefined, onAction: () => void c.stores.danger.run('show') };
-    if (c.hidden !== null) menu.push(c.hidden ? show : hide);
-    else {
-      const hint = t('danger.hideHint');
-      if (c.dv.hidden !== true) menu.push({ ...hide, description: hint });
-      if (c.dv.hidden !== false) menu.push({ ...show, description: hint });
-    }
+    const hidden = c.hidden ?? c.dv.hidden;
+    menu.push(hidden === null ? { id: 'wf-who', label: t('danger.who'), opens: true, disabledReason: saveHeld, isDisabled: saveHeld !== undefined, onAction: () => c.ask('who') } : hidden ? show : hide);
   }
   const changeHeld = held ?? (c.saveBusy ? t('source.busyReason') : undefined);
   if (c.kinds.includes('reset'))

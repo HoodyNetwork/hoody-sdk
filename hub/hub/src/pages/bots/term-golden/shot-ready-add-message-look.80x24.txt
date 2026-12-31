@@ -11,7 +11,7 @@
  │   [Add another one instead]
 
  First message
-  Please watch my website https://shop.example.                         [copy]
+  Please watch my website https://my-app.example.                       [copy]
 
 
 

@@ -1,13 +1,5 @@
 /* The AI tab's Agents view. Tokens only, logical properties. The table and the detail are
-   ListDetailPage's panes; this file holds the detail's own layout and the second line of the table's name cell. */
-
-/* What an agent is good for, under its name in the table: it starts where the name starts, after the kit MarkCell's own
-   gutter and gap. */
-.goodFor {
-  display: block;
-  min-inline-size: 0;
-  padding-inline-start: calc(var(--icon-md) + var(--sp-1));
-}
+   ListDetailPage's panes; this file holds the detail's own layout. */
 
 /* The agent's file in the More settings fold: the changed-chat note's Reset to shipped moves focus here (it has no control
    of its own to land on). */
@@ -18,7 +10,7 @@
 .overview {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-5);
+  gap: 28px;
 }
 
 .note {

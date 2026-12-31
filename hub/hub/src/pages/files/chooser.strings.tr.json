@@ -1,4 +1,6 @@
 {
+  "chooser.make.failed": "Klasör oluşturulamadı. Tekrar deneyin.",
+  "chooser.make.unsure": "Klasör oluşturulmuş olabilir. Tekrar denemeden önce kontrol edin.",
   "chooser.off.stopped": "Durduruldu. Dosyalarını okumak için bilgisayarı başlatın.",
   "chooser.off.starting": "Bilgisayar hâlâ başlatılıyor. Çalışmaya başladığında dosyaları okunabilir.",
   "chooser.off.attention": "Bilgisayarın durumunu Bilgisayarlar sayfasında incelemek gerekiyor. Bu yüzden dosyaları okunamıyor.",

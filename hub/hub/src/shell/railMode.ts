@@ -11,3 +11,10 @@ export function railCollapsed(o: { own: boolean; onAi: boolean; xl: boolean; cho
   if (o.choice !== null) return o.choice;
   return o.own || !o.xl;
 }
+
+/** The widest window in which the open side chat folds the menu with areas to its strip. */
+export const CHAT_TIGHT = '(max-width: 1440px)';
+
+/** Whether the menu with areas is folded while the side chat is open in such a window: folded, unless the person opens it again there.
+ *  Nothing of it is saved: a menu the person folded themselves is still folded when the chat closes, any other is open again. */
+export const besideChat = (choice: boolean | null): boolean => choice ?? true;

@@ -1,0 +1,16 @@
+{
+  "title": "Otros servidores por SSH",
+  "new": "Conectar servidor SSH",
+  "new.tip": "Una máquina fuera de Hoody a la que se llega por una de tus computadoras",
+  "via": "por {{name}}",
+  "tip": "{{to}}, por {{name}}",
+  "open": "Abrir",
+  "change": "Cambiar",
+  "forget": "Olvidar",
+  "forgotten": "{{name}} ya no está en el menú",
+  "undo": "Deshacer",
+  "failed": "{{name}} no se cambió",
+  "failed.body": "Tu bóveda, donde se guardan los servidores, no respondió o lo rechazó.",
+  "unread": "Servidores no cargados",
+  "unread.again": "Pulsa para reintentar"
+}

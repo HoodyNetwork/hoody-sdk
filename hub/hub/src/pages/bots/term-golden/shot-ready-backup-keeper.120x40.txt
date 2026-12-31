@@ -10,7 +10,7 @@
  Vault                 │     The last good copy: 1,204 files, yesterday 03:17, opened again.                          █
                        │     I try again every hour, three times a day.                                               █
 On atlas ▾             │                                                                                              █
- Programs              │                                                                                              █
+ Programs & apps       │                                                                                              █
  Schedules             │                                                                                              █
  Scripts               │  What it costs                                                                               █
  Logs                  │   Two things can cost money: the AI, paid through the model you choose, and the computers it █

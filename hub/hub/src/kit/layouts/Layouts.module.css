@@ -6,7 +6,7 @@
   display: flex;
   flex-direction: column;
   min-height: 100%;
-  padding: var(--sp-4) var(--pad-page) var(--sp-9);
+  padding: var(--page-top, var(--sp-4)) var(--pad-page) var(--page-end, var(--sp-9)); /* a tile gives less of both (app/pageTile.module.css) */
 }
 
 /* Canvas (Board): edge to edge, the full content height, no page padding. */
@@ -76,11 +76,14 @@
 .settingsSection,
 .settingsSummaryCard,
 .wizardSummary {
+  --panel-surface: initial;
+  --panel-inset: initial;
+  --panel-rule: initial;
   --card-edge: var(--card-frame, var(--hx-panel-line)); /* --card-frame: an own look without frames (theme/look/made.ts) */
 
   border: var(--bw) solid var(--card-edge);
   border-radius: var(--r-card);
-  background: var(--card-body);
+  background: var(--panel-surface, var(--card-body));
 }
 
 /* A rounded card clips at its border: a square head band, a flush table or a nested card inside never paints past
@@ -118,9 +121,9 @@
 
   /* The head band: its own grey over a rule, the body below on --card-body. Half --pad-card-y above and below its
      titles and actions, as a card row's bottom band (DataTable .cardBottom). */
-  padding: calc(var(--pad-card-y) / 2) var(--pad-card);
-  border-block-end: var(--bw) solid var(--card-head-line);
-  background: var(--card-head);
+  padding: calc(var(--pad-card-y) / 2) var(--panel-inset, var(--pad-card));
+  border-block-end: var(--bw) solid var(--panel-rule, var(--card-head-line));
+  background: var(--panel-surface, var(--card-head));
 }
 
 /* Icons alone (ActionSpec compact, a narrow bar) leave the titles their room: one line at every width. */
@@ -137,7 +140,7 @@
 }
 
 .panelTitle {
-  color: var(--hx-ink);
+  color: var(--hx-title);
   font: var(--t-section);
 }
 
@@ -211,7 +214,7 @@
   --part-bleed: var(--pad-card); /* a SubSection's band runs to the card's edges (anatomy.module.css) */
 
   min-width: 0;
-  padding: var(--sp-4) var(--pad-card) var(--pad-card);
+  padding: var(--sp-4) var(--panel-inset, var(--pad-card)) var(--pad-card);
 }
 
 .flush {
@@ -340,7 +343,7 @@
 .sectionTitle {
   flex: 1 1 12rem;
   min-width: 0;
-  color: var(--hx-ink);
+  color: var(--hx-title);
   font: var(--t-section);
 }
 
@@ -355,34 +358,6 @@
   min-width: 0;
 }
 
-/* The page's questions (Faq), one closed row: the last thing on every page. A page shorter than the window keeps them at
-   its bottom edge (the free height goes above them); on a longer one they follow the content by the same gap. Such a page
-   ends one card gap under them, not in the room a page keeps under its content. While a question of theirs is open the
-   height above them stands still (--faq-free, Faq.tsx), so the row a person pressed stays under the pointer. */
-.faq {
-  min-width: 0;
-  margin-block-start: var(--faq-free, auto);
-}
-
-.page > :has(+ .faq) {
-  margin-block-end: var(--sp-6);
-}
-
-/* A page that is one form (AI's Instructions): the questions keep the form's width (Form, --form-max), as its field does. */
-.detailBody:has(> .detailGrid > .detailMain > form) ~ .faq {
-  max-inline-size: var(--form-max);
-}
-
-.page:has([data-faq-title]) {
-  flex: 1 0 auto;
-  padding-block-end: var(--sp-4);
-}
-
-/* The content area gives such a page the height that is left in it (shell/AppShell.module.css .main, by data-page-body). */
-[data-hub-content] > .page:has([data-faq-title]) {
-  min-height: 0;
-}
-
 /* The stats slot above a table (kit/data/Display StatStrip). */
 .statsWrap {
   padding-block-end: var(--sp-4);
@@ -390,26 +365,11 @@
 
 /* TablePage */
 .tableBody {
+  min-inline-size: 0;
   display: flex;
   flex: 1;
   flex-direction: column;
   min-height: 0;
-}
-
-/* A table page with questions scrolls as one document (as on a phone): the table grows with its rows and the questions
-   follow it, instead of the table scrolling inside a box cut at the viewport with the questions squeezing it. */
-.fillFaq {
-  height: auto;
-  min-height: 100%;
-}
-
-.fillFaq .tableBody {
-  flex: none;
-  min-height: auto;
-
-  /* The page scrolls, never the table: it keeps no room for a bar (DataTable.module.css). */
-  --table-gutter: auto;
-  --table-room: 0px;
 }
 
 .tabPanel {
@@ -527,8 +487,7 @@
    Limits: every box from the main column down to the part is a flex column (a Row or a plain block in between stops the
    fill), beside a facts rail (>= 1180) the main column keeps its own height so the part keeps its least height, and a
    part must never sit under a page nested in a main column (these rules would grow that page's boxes too). */
-.paneBody:has([data-detail-fill]),
-.paneBody:has(.faq) {
+.paneBody:has([data-detail-fill]) {
   display: flex;
   flex: 1 0 auto;
   flex-direction: column;
@@ -673,77 +632,70 @@
 .settingsBody {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-4); /* between two cards, as the dashboard grid's gap */
+  gap: var(--form-cards-gap); /* between two cards, as the dashboard grid's gap; wider where a look draws no card */
   min-width: 0;
 }
 
-/* A settings section is a card: the card frame (above), padded by --pad-card, without a head band. */
+/* A settings section is a card, padded by --form-pad, without a head band. A look may draw no card (--form-*): then it is
+   its heading and its rows on the page. A danger section is a card in every look (below). */
 .settingsSection {
+  --card-edge: var(--card-frame, var(--form-line));
   --here-base: var(--card-body);
   --sg-bw: 0px; /* a SettingGroup in the card is bare and inset by the card (SettingGroup.tsx) */
   --sg-fill: transparent;
   --sg-pad: 0px;
   --sg-pane: var(--pane-inset, 0px);
   --sg-ends: 0px;
-  --part-bleed: var(--pad-card);
+  --part-bleed: var(--form-pad);
 
   display: flex;
   flex-direction: column;
   gap: var(--sp-4);
-  padding: var(--pad-card);
+  padding: var(--form-pad);
+  background: var(--form-fill);
   scroll-margin-block-start: var(--sp-4);
 }
 
-/* The FAQ of a settings page: a section for the rail's jump and the scroll spy, around the Faq card. It stands under the
-   whole grid but keeps the form column's edges, so its card lines up with the section cards above it: past the rail's
-   column, before the summary's, never wider than the form. */
-.settingsFaq {
-  --faq-rail: 0px;
-  --faq-aside: 0px;
-
-  inline-size: calc(100% - var(--faq-rail) - var(--faq-aside));
-  max-inline-size: var(--form-max);
-  margin-inline-start: var(--faq-rail);
-  scroll-margin-block-start: var(--sp-4);
-}
-
-.withRail + .settingsFaq {
-  --faq-rail: calc(var(--section-rail-w) + var(--sp-8));
-}
-
-.withSummary + .settingsFaq {
-  --faq-aside: calc(var(--summary-w) + var(--sp-8));
+/* Without a card there is no corner to clip: a button at the end of the last row, and its focus ring, stay whole. */
+.settingsSection.settingsSection[data-card-cut][data-card-cut]:not(.settingsDanger, :has(table, [data-table-frame])) {
+  overflow: var(--form-overflow);
+  clip-path: var(--form-shape);
 }
 
 /* A framed DataTable in a settings card runs to the card's inline edges, as a flush Panel's table does: the card is its
    frame at the sides (never a frame inside a frame), and the table keeps the width the card padding would take from
    it. A final table meets the card’s bottom edge. */
 .settingsSection [data-table-frame] {
-  --dt-toolbar-inset: var(--pad-card);
-  --dt-toolbar-end: var(--pad-card);
-  --dt-first-inset: var(--pad-card);
-  --dt-actions-end: var(--pad-card);
+  --dt-toolbar-inset: var(--form-pad);
+  --dt-toolbar-end: var(--form-pad);
+  --dt-first-inset: var(--form-pad);
+  --dt-actions-end: var(--form-pad);
+  --hx-table-head-bg: var(--list-head-fill);
+  --hx-sec-bg: var(--list-group-fill);
 
-  margin-inline: calc(var(--pad-card) * -1);
+  margin-inline: calc(var(--form-pad) * -1);
   border-inline: 0;
   border-radius: 0;
+  background: var(--form-fill);
 }
 
 .settingsSectionBody:last-child > [data-table-frame]:last-child {
-  margin-block-end: calc(var(--pad-card) * -1);
+  margin-block-end: calc(var(--form-pad) * -1);
   border-block-end: 0;
 }
 
 /* The same where the table ends the card's last part or its last column of parts. */
 .settingsSectionBody:last-child > :last-child > [data-table-frame]:last-child,
 .settingsSectionBody:last-child > :last-child > :last-child > [data-table-frame]:last-child {
-  margin-block-end: calc(var(--pad-card) * -1);
+  margin-block-end: calc(var(--form-pad) * -1);
   border-block-end: 0;
 }
 
-/* A danger section is the same card with a danger frame. After the card frame rule, which it recolours. */
+/* A danger section is a card with a danger frame, in every look. After the card frame rule, which it recolours. */
 .settingsDanger {
   --card-edge: var(--hx-danger-fill);
+  --form-pad: var(--pad-card);
+  --form-fill: var(--card-body);
 
   border-color: var(--card-edge);
 }
@@ -771,7 +723,7 @@
 }
 
 .settingsTitle {
-  color: var(--hx-ink); /* ink, not the heading grey, so a section title reads as a title */
+  color: var(--hx-title); /* ink, not the heading grey, so a section title reads as a title */
   font: var(--t-heading);
 }
 
@@ -936,6 +888,7 @@
    the two in step). */
 .navStrip .settingsNav {
   --section-menu-flow: row;
+  --section-menu-wrap: nowrap;
   --section-menu-gap: var(--sp-half);
   --section-menu-marks: 0;
   --section-menu-row: max(32px, var(--touch-min));
@@ -1098,7 +1051,8 @@
 
 /* Widget: the card frame (.panel and its head, title and body) placed on the dashboard grid. These are modifiers, each
    after the panel rule it adjusts: they set no fill, frame, rule or padding of their own. The head stays on one line and
-   keeps a least height, so the heads of a row of cards end level; the title cuts to an ellipsis instead of wrapping. */
+   keeps a least height, so the heads of a row of cards end level; the title cuts to an ellipsis instead of wrapping. On a
+   phone, where no card stands beside another, it wraps instead (the narrow rules near the end of this file). */
 .widgetHead {
   flex-wrap: nowrap;
   align-items: center;
@@ -1160,6 +1114,25 @@
 
   .viewAll {
     position: relative;
+  }
+
+  /* On a phone the link may stand on a line of its own under the heading: there it is as tall as its target, so that the
+     target never lies over the heading. */
+  @container content (width < 600px) {
+    .viewAll {
+      min-block-size: var(--touch-min);
+    }
+
+    /* The heading stands in a line as high as the link's, whether the link is beside it or below: every card's heading
+       keeps the same distance from the card's edge. */
+    .widgetHead:has(> .viewAll) {
+      row-gap: 0;
+    }
+
+    .widgetHead:has(> .viewAll) > .panelTitles {
+      justify-content: center;
+      min-block-size: var(--touch-min);
+    }
   }
 
   .viewAll::before {
@@ -1378,13 +1351,6 @@
   align-items: start;
 }
 
-/* The questions under the whole wizard, after its footer: their own block at the wizard's width, one gap below the footer,
-   never stretched to fill the page height as the wizard's block is. */
-.wizardFaqBlock {
-  flex: none;
-  padding-block: var(--sp-6) var(--sp-4);
-}
-
 .wizardGrid.withSummary {
   grid-template-columns: var(--stepper-w) minmax(0, var(--wizard-body-max)) var(--summary-w);
 }
@@ -1483,14 +1449,17 @@ button.stepBtn:focus-visible {
 }
 
 .stepDone .stepNum {
-  border-color: var(--hx-ink);
-  background: var(--hx-ink);
-  color: var(--hx-on-ink);
+  --icon-line-sm: 3;
+
+  border-color: var(--hx-acc-edge);
+  background: var(--hx-acc);
+  color: var(--hx-acc-ink);
 }
 
 .stepCurrent .stepNum {
   border-color: var(--hx-ink);
-  color: var(--hx-ink);
+  background: var(--hx-ink);
+  color: var(--hx-on-ink);
 }
 
 .wizardBody {
@@ -1672,12 +1641,14 @@ button.stripBtn:focus-visible {
 }
 
 .stripDone .stripNum {
-  border-color: var(--hx-ink);
-  background: var(--hx-ink);
-  color: var(--hx-on-ink);
+  --icon-line-sm: 3;
+
+  border-color: var(--hx-acc-edge);
+  background: var(--hx-acc);
+  color: var(--hx-acc-ink);
 }
 
-/* The current step: the raised segment with the accent bar on top and the number in the accent. */
+/* The current step: the raised segment with the accent bar on top and the number on ink. */
 .stripCurrent {
   background: var(--hx-raised);
   color: var(--hx-ink);
@@ -1685,9 +1656,9 @@ button.stripBtn:focus-visible {
 }
 
 .stripCurrent .stripNum {
-  border-color: var(--hx-acc-edge);
-  background: var(--hx-acc);
-  color: var(--hx-acc-text-on);
+  border-color: var(--hx-ink);
+  background: var(--hx-ink);
+  color: var(--hx-on-ink);
 }
 
 .stripNow {
@@ -1792,14 +1763,9 @@ button.stripBtn:focus-visible {
   --flush-end-r: 0px;
 }
 
-/* The flow's questions, under the whole flow at its width. The flow's own end padding is the gap above them. */
-.flowFaq {
-  width: 100%;
-  max-width: var(--flow-block-max, 1180px);
-}
-
-/* Focus or a scroll brings a step's control into view above the stuck footer, not behind it (its height, measured). */
-.flowMain .wizardBody * {
+/* Focus or a scroll brings a step's control into view above the stuck footer, not behind it (its height, measured).
+   Left out are the typing fields useFieldAboveFoot follows (`fields` in fieldAboveFoot.ts): keep both lists the same. */
+.flowMain .wizardBody :not(:where(textarea, select, input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="file"], [type="range"]))) {
   scroll-margin-block-end: calc(var(--flow-foot-h) + var(--sp-2));
 }
 
@@ -1837,10 +1803,6 @@ button.stripBtn:focus-visible {
 
   .withSummary:not(.withRail) {
     grid-template-columns: minmax(0, var(--form-max));
-  }
-
-  .withSummary + .settingsFaq {
-    --faq-aside: 0px;
   }
 
   .withRail.withSummary .settingsNav {
@@ -1904,17 +1866,11 @@ button.stripBtn:focus-visible {
     gap: var(--sp-4);
   }
 
-  .withRail + .settingsFaq,
-  .withSummary + .settingsFaq {
-    --faq-rail: 0px;
-
-    max-inline-size: none;
-  }
-
   /* The strip keeps its own look through the section-menu hooks: no rail or bar, 32 px items (the
      touch minimum on a coarse pointer) with a 2 px gap, the current one underlined in the selected-bar colour. */
   .settingsNav {
     --section-menu-flow: row;
+    --section-menu-wrap: nowrap;
     --section-menu-gap: var(--sp-half);
     --section-menu-marks: 0;
     --section-menu-row: max(32px, var(--touch-min)); /* a strip item's height, pinned by kit/controls/kit-parts.swaps.test.tsx */
@@ -2042,14 +1998,50 @@ button.stripBtn:focus-visible {
     grid-column: 1 / -1;
   }
 
-  .levelRows {
-    height: auto;
-    min-height: 0;
-    max-height: var(--level-body);
+  .widgetHead:has(> .viewAll) {
+    flex-wrap: wrap;
   }
 
-  .levelFill {
-    min-height: 0;
+  .widgetHead > .panelTitles {
+    flex-basis: max-content;
+  }
+
+  .widgetTitle {
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .viewAll {
+    order: 1;
+    max-inline-size: 100%;
+    margin-inline-start: auto;
+    overflow-wrap: anywhere;
+  }
+
+  /* The menu and actions stay on the first line even when the title wraps. */
+  .widgetHead:has(> .widgetMenu, > .panelActions) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+  }
+
+  .widgetHead:has(> .widgetMenu):has(> .panelActions) {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+
+  .widgetHead:has(> .widgetMenu, > .panelActions) > .viewAll {
+    grid-column: 1 / -1;
+  }
+
+  /* A tall card's actions are buttons with words: beside them no room is left for the heading, so they go under it. */
+  .widgetHead:has(> .panelActions):has(+ .widgetTall) {
+    display: flex;
+  }
+
+  .levelRows {
+    scroll-snap-type: none;
   }
 
   .page {
@@ -2080,6 +2072,84 @@ button.stripBtn:focus-visible {
   }
 }
 
+/* The working surface spans the available column. Forms and reading text inside it retain their own measures. */
+[data-hx-look=studio] .page.capped {
+  max-inline-size: none;
+}
+
+[data-hx-look=studio] .panelHead:not(.widgetHead) {
+  padding-block-start: var(--pad-card);
+}
+
+[data-hx-look=studio] .panelBody:not(.flush, .widgetBody) {
+  padding-block-start: var(--pad-card);
+}
+
+[data-hx-look=studio] :is(.panelTitle, .sectionTitle, .settingsTitle),
+[data-hx-look=studio] .panelHead .panelTitles [data-hub-heading] {
+  letter-spacing: var(--tracking-title);
+  overflow-wrap: anywhere;
+}
+
+[data-hx-look=studio] .settingsTitle {
+  font: var(--t-section);
+}
+
+/* A section shares its parent's surface. CardScope omits the cut on nested panels.
+   Every new card resets the local overrides so explicit warning and danger frames still stand out. */
+[data-hx-look=studio] .panel:is([data-hub-section], :not([data-card-cut])):not(.panelDanger, .panelWarn),
+[data-hx-look=studio] .settingsSection:not(.settingsDanger) {
+  --panel-surface: var(--form-fill);
+  --panel-inset: var(--form-pad);
+  --panel-rule: var(--form-line);
+
+  overflow: visible;
+  clip-path: none;
+  border-width: 0;
+  border-radius: 0;
+}
+
+/* A top-level section has an SVG edge even with no CSS border. */
+[data-hx-look=studio] .panel[data-hub-section]:not(.panelDanger, .panelWarn) {
+  --card-edge: var(--form-line);
+}
+
+/* 6 px over and under a 44 px button is the head's own height; on two lines the title does not touch the card's edge. */
+[data-hx-look=studio] .panel:is([data-hub-section], :not([data-card-cut])):not(.panelDanger, .panelWarn) > .panelHead {
+  padding-block: 6px;
+}
+
+[data-hx-look=studio] .settingsSection:not(.settingsDanger) > .settingsSectionHead {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--form-fill);
+}
+
+[data-hx-look=studio] .settingsSection:not(.settingsDanger) .settingsFold {
+  inline-size: 100%;
+  margin: 0;
+  padding-inline: 0;
+}
+
+[data-hx-look=studio] .panel:is([data-hub-section], :not([data-card-cut])):not(.panelDanger, .panelWarn) > .panelBody:not(.flush) {
+  --part-bleed: 0px;
+
+  padding-block: 0;
+}
+
+[data-hx-look=studio] .panel:not(.panelDanger, .panelWarn):is([data-hub-section], :not([data-card-cut])) > .panelHead + .panelBody:not(.flush) {
+  padding-block-start: var(--gap-block);
+}
+
+[data-hx-look=studio] .panel[data-hub-section]:not(.panelDanger):has(+ [data-hub-section])::after,
+[data-hx-look=studio] .panelBody > .panel:not(.panelDanger, .panelWarn):has(+ .panel)::after,
+[data-hx-look=studio] .settingsSection:not(.settingsDanger):has(+ .settingsSection)::after {
+  content: '';
+  margin-block-start: var(--gap-block);
+  border-block-end: var(--bw) solid var(--hx-line);
+}
+
 /* Forced colours drop box-shadow, so the focus rings above would vanish: a solid outline in the system Highlight
    colour instead, as Button's. */
 @media (forced-colors: active) {
@@ -2106,11 +2176,15 @@ button.stripBtn:focus-visible {
     grid-column: 1 / -1;
   }
 
-  /* One track: no row to line up with, so a card is as high as its content, the footprint's height its cap (it scrolls
-     past it), as a card without a footprint. xs keeps its own cap. */
-  .widget[data-footprint]:not([data-footprint=xs]) > .widgetBody:not(.levelRows, .levelFill) {
-    height: auto;
-    max-height: var(--fp-body);
+  /* Match the footprint rule after the xs cap so the page scrolls for every card. */
+  .widgetBody,
+  .widget[data-footprint] > .widgetBody:not(.levelRows, .levelFill) {
+    flex: none;
+    block-size: auto;
+    min-block-size: 0;
+    max-block-size: none;
+    overflow: visible;
+    scrollbar-gutter: auto;
   }
 }
 

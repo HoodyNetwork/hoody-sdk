@@ -1,0 +1,179 @@
+/* The time line: every line has the same two columns, the names and the clock, so what stands above each other happened together. */
+.line {
+  --names: min(372px, 40%);
+  --menu: 36px;
+
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.lane {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--menu);
+  align-items: center;
+}
+
+.lane[data-all] {
+  grid-template-columns: var(--names) minmax(0, 1fr) var(--menu);
+  align-items: end;
+}
+
+.name {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  padding-inline-end: var(--sp-5);
+  color: var(--hx-ink);
+  font: 400 14px/20px var(--font-text);
+}
+
+.name b { font-weight: 600; }
+
+.said {
+  color: var(--hx-muted-text);
+  font: 400 14px/20px var(--font-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.said[data-bad] { color: var(--hx-danger-text); }
+
+/* ── Everything: a bar per slice of time ── */
+.plot {
+  position: relative;
+  block-size: 60px;
+  border-block-end: 1px solid var(--hx-line-strong);
+  outline: none;
+}
+
+.plot:focus-visible { box-shadow: 0 0 0 2px var(--hx-focus); }
+
+.slot {
+  position: absolute;
+  inset-block: 0;
+  display: flex;
+  align-items: flex-end;
+  padding-inline-end: var(--sp-half);
+  box-sizing: border-box;
+}
+
+.slot[data-press] { cursor: pointer; }
+.slot[data-on] { background: var(--hx-hover); }
+
+.bar {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  inline-size: 100%;
+  min-block-size: 3px;
+  background: color-mix(in srgb, var(--hx-ink) 24%, var(--hx-card));
+}
+
+.slot[data-on] .bar { background: color-mix(in srgb, var(--hx-ink) 42%, var(--hx-card)); }
+.odd { flex: none; min-block-size: 2px; background: var(--hx-warn-fill); }
+.bad { flex: none; min-block-size: 2px; background: var(--hx-danger-text); }
+
+/* A change to the computer: a pin on the clock. */
+.turn {
+  position: absolute;
+  inset-block: -6px 0;
+  inline-size: 13px;
+  margin-inline-start: -6px;
+  padding: 0;
+  border: 0;
+  background:
+    linear-gradient(var(--hx-blue), var(--hx-blue)) center top / 7px 7px no-repeat,
+    linear-gradient(var(--hx-blue), var(--hx-blue)) center top / 1px 100% no-repeat;
+  cursor: pointer;
+}
+
+/* ── One kind of problem ── */
+.open {
+  display: grid;
+  grid-template-columns: var(--names-in) minmax(0, 1fr);
+  align-items: center;
+  min-inline-size: 0;
+  min-block-size: 44px;
+  margin-inline-start: calc(-1 * var(--sp-3));
+  padding: 0 0 0 var(--sp-3);
+  border: 0;
+  border-radius: var(--r-1);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.kind { --names-in: var(--names); container-type: normal; }
+.kind { grid-template-columns: var(--names) minmax(0, 1fr) var(--menu); }
+.kind .open { grid-column: 1 / 3; grid-template-columns: subgrid; min-block-size: 38px; }
+.kind .name { flex-direction: row; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+.kind .count { flex: none; }
+.kind:hover::before,
+.kind[data-shown]::before { content: ""; position: absolute; inset: 2px -8px; border-radius: var(--r-1); background: var(--hx-hover); pointer-events: none; }
+.kind[data-shown]::before { background: color-mix(in srgb, var(--hx-blue) 9%, transparent); }
+.open:focus-visible { outline: 2px solid var(--hx-focus); outline-offset: -2px; }
+.kind + .kind::after { content: ""; position: absolute; inset: 0 0 auto; border-block-start: 1px solid var(--hx-line-2); pointer-events: none; }
+
+/* CSS's initial flex, written out: a terminal's box keeps its width unless told to shrink, and a long address then pushed the count out. */
+.words { display: flex; flex: 0 1 auto; align-items: baseline; gap: var(--sp-2); min-inline-size: 0; }
+.words b { flex: none; }
+.path { flex: 0 1 auto; min-inline-size: 0; overflow: hidden; color: var(--hx-muted-text); font: 400 14px/20px var(--font-mono); text-overflow: ellipsis; white-space: nowrap; }
+
+.count { display: flex; align-items: center; gap: 6px; color: var(--hx-warn-text); font: 400 14px/20px var(--font-text); font-variant-numeric: tabular-nums; }
+.count[data-bad] { color: var(--hx-danger-text); }
+.sign { inline-size: 8px; block-size: 8px; background: var(--sign-failed); }
+
+.ticks { position: relative; block-size: 20px; background: linear-gradient(var(--hx-line), var(--hx-line)) center / 100% 1px no-repeat; }
+.tick { position: absolute; inset-block: 4px; inline-size: 3px; background: var(--hx-warn-fill); }
+.tick[data-bad] { background: var(--hx-danger-text); }
+.tick[data-many] { inset-block: 0; }
+
+.more { display: flex; justify-content: flex-end; }
+
+/* ── The clock ── */
+.axis { display: grid; grid-template-columns: var(--names) minmax(0, 1fr) var(--menu); order: 0; }
+.hours { container: hours / inline-size; position: relative;block-size: 24px; color: var(--hx-muted-text); font: 400 14px/24px var(--font-text); font-variant-numeric: tabular-nums; }
+.hours > span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.hours > [data-start] { transform: none; }
+.hours > [data-end] { transform: translateX(-100%); }
+/* Right to left the places are counted from the right, so the shift is too: "Now" stood outside the card. */
+.hours:dir(rtl) > span:not([data-start]) { transform: translateX(50%); }
+.hours:dir(rtl) > [data-end]:not([data-start]) { transform: translateX(100%); }
+@container hours (width < 340px) { .hours > [data-between] { display: none; } }
+
+.foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-1) var(--sp-4); margin-block-start: var(--sp-1); }
+.cause { display: flex; align-items: center; gap: var(--sp-2); min-block-size: 36px; margin-inline-start: calc(-1 * var(--sp-2)); padding: var(--sp-1) var(--sp-2); border: 0; border-radius: var(--r-1); background: transparent; color: var(--hx-ink); font: 400 14px/20px var(--font-text); text-align: start; cursor: pointer; }
+.pin { inline-size: 7px; block-size: 7px; background: var(--hx-blue); }
+.cause > span:not(.pin) { min-inline-size: 0; overflow-wrap: anywhere; }
+.pin { flex: none; }
+.cause b { font-weight: 600; }
+.cause:hover { background: var(--hx-hover); }
+.cause:focus-visible { outline: 2px solid var(--hx-focus); }
+.sample { color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); }
+
+/* The menu's button is a full touch target there, so its column is as wide. */
+@media (pointer: coarse) { .line { --menu: 44px; } }
+
+/* ── Narrow: the name stands over its own line ── */
+@container lines (width < 640px) {
+  .lane[data-all],
+  .axis { grid-template-columns: minmax(0, 1fr); }
+  .axis > :first-child { display: none; }
+  .lane[data-all] { row-gap: var(--sp-2); }
+  .lane[data-all] .name { flex-direction: row; align-items: baseline; justify-content: space-between; gap: var(--sp-3); padding: 0; }
+  .kind { grid-template-columns: minmax(0, 1fr) var(--menu); }
+  .kind .open { grid-column: 1; grid-template-columns: minmax(0, 1fr); padding-block: var(--sp-2) var(--sp-1); row-gap: var(--sp-half); }
+  .kind .name { flex-direction: row; justify-content: space-between; gap: var(--sp-3); padding-inline-end: 0; }
+  .kind .name { flex-wrap: wrap; align-items: baseline; row-gap: 0; }
+  /* An address of a page breaks only where a whole line is too short for it; how often it failed goes under it first. */
+  .kind .words { flex: 0 1 auto; }
+  .kind .name > .count { margin-inline-start: auto; }
+  .path { overflow-wrap: anywhere; white-space: normal; }
+  .count { flex: none; }
+  .ticks { margin-inline-end: calc(-1 * var(--menu)); }
+  /* As high as the first line with its room, so the dots stand on the words' middle. */
+  .more { align-self: start; align-items: center; block-size: 36px; }
+}

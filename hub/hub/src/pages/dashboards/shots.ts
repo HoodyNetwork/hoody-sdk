@@ -3,12 +3,12 @@ import type { Shots } from '@app/shots.types';
 
 export default [
   { name: 'list' },
-  { name: 'shop', path: '/shop', waitForText: '1043' },
+  { name: 'app', path: '/app', waitForText: '1043' },
   { name: 'counter', path: '/counter', waitForText: '1043' },
   { name: 'developer', path: '/developer', waitForText: 'worker' },
-  { name: 'wall', path: '/pool', extra: ['3440-light'] },
+  { name: 'wall', path: '/room', extra: ['3440-light'] },
   { name: 'not-connected', path: '/received' },
-  { name: 'examples', path: '/examples', waitForText: 'A-12' },
-  { name: 'no-answer', state: 'error', path: '/shop' },
-  { name: 'loading', state: 'loading', path: '/shop' },
+  { name: 'examples', path: '/examples', waitForText: 'U-12' },
+  { name: 'no-answer', state: 'error', path: '/app' },
+  { name: 'loading', state: 'loading', path: '/app' },
 ] satisfies Shots;

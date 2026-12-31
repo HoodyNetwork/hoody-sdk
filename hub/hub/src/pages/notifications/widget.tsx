@@ -10,14 +10,12 @@ import {
   NotifyHint,
   OutcomeSlot,
   Skeleton,
-  TextButton,
   WidgetActions,
   WidgetList,
   WidgetRow,
   compactFootprint,
   formatRelative,
   useCardFootprint,
-  useGo,
   useStrings,
 } from '@kit';
 import { useEffect, useRef, useState } from 'react';
@@ -29,17 +27,17 @@ import { links } from './links';
 import strings from './strings.en.json';
 import s from './widget.module.css';
 
+/** A sign says a state. News and good news are none, as in the bell window: their row keeps the sign's place empty. */
 const TONE = {
-  INFO: 'info',
-  SUCCESS: 'ok',
+  INFO: undefined,
+  SUCCESS: undefined,
   WARNING: 'warn',
   ERROR: 'danger',
-} as const satisfies Record<Severity, string>;
+} as const satisfies Record<Severity, string | undefined>;
 const SHOWN = 4;
 
 export default function NotificationsWidget() {
   const t = useStrings(strings);
-  const go = useGo();
   const unread = useNotices('unread');
   // A theme's xs footprint draws the compact form: the latest unread notice and Mark all read (same read).
   const compact = compactFootprint(useCardFootprint());
@@ -112,7 +110,7 @@ export default function NotificationsWidget() {
         size="compact"
         icon="bell"
         title={t('widget.empty')}
-        action={<TextButton onPress={() => go(links.inbox)}>{t('widget.all')}</TextButton>}
+        // The card's own View all leads to the list.
       />
       <NotifyHint kind="bell" />
     </>
@@ -129,6 +127,7 @@ export default function NotificationsWidget() {
           {rows.slice(0, compact ? 1 : SHOWN).map((n) => (
             <WidgetRow
               key={n.id}
+              className={TONE[n.severity] ? undefined : s.quiet}
               label={
                 // The kit row's own link is 20 px high; this one is a 44 px target on a touch screen.
                 <Link href={links.item(n.id)} variant="plain" className={s.rowLink}>

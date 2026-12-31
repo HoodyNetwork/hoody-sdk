@@ -10,7 +10,7 @@
  Vault                 │     Use your OpenRouter account
                        │ ( ) Use an API key
 On atlas ▾             │     Pay as you go on your own key
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

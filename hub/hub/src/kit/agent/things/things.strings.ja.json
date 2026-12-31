@@ -1,0 +1,21 @@
+{
+  "thing.open": "{{name}}を開く",
+  "thing.kind.note": "ノート",
+  "thing.kind.file": "ファイル",
+  "thing.kind.computer": "コンピューター",
+  "thing.kind.program": "プログラム",
+  "thing.what": "種類",
+  "thing.on": "場所",
+  "thing.press": "押したとき",
+  "thing.pressBeside": "チャットの横に開く",
+  "thing.pressPage": "そのページを開く",
+  "thing.openWord": "開く",
+  "thing.what.show": "変更内容",
+  "thing.what.hide": "非表示",
+  "thing.added": "{{name}}に追加済み",
+  "thing.nameless": "ノートが変更されました",
+  "thing.more": "{{name}}のその他の操作",
+  "thing.page": "単独ページで開く",
+  "thing.copy": "リンクをコピー",
+  "thing.below": "ここで言及："
+}

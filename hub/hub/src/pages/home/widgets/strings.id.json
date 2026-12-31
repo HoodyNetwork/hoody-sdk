@@ -1,6 +1,6 @@
 {
   "add.title": "Tambah widget web",
-  "add.body": "Tampilkan halaman web di Beranda. Halaman di alamat komputer Hoody tampil di dalam kartu. Untuk situs lain, gunakan tombol untuk membuka halaman di tab baru.",
+  "add.body": "Tampilkan halaman web sebagai kartu di halaman ini. Halaman di alamat komputer Hoody tampil di dalam kartu. Untuk situs lain, gunakan tombol untuk membuka halaman di tab baru.",
   "add.url": "Alamat",
   "add.urlPlaceholder": "https://",
   "add.name": "Nama (opsional)",
@@ -18,7 +18,7 @@
   "toast.notKept": "Perubahan widget web Anda gagal disimpan di browser ini.",
   "card.frame": "Widget web: {{name}}",
   "card.blocked": "Situs ini tidak dapat ditampilkan di sini.",
-  "card.blockedBody": "Hanya halaman di alamat komputer Hoody yang tampil langsung di Beranda. Buka halaman ini di tab baru.",
+  "card.blockedBody": "Hanya halaman di alamat komputer Hoody yang tampil langsung di dalam kartu. Buka halaman ini di tab baru.",
   "card.slow": "Masih memuat. Beberapa situs tidak mengizinkan halamannya tampil di dalam halaman lain.",
   "card.open": "Buka di tab baru",
   "menu.open": "Buka {{name}} di tab baru",
@@ -34,7 +34,7 @@
   "rename.hint": "Kosongkan untuk menampilkan alamat situs.",
   "rename.save": "Ubah nama",
   "remove.title": "Hapus widget ini?",
-  "remove.body": "{{name}} beserta alamatnya akan dihapus dari Beranda di ranah ini.",
+  "remove.body": "{{name}} beserta alamatnya akan dihapus dari halaman ini di ranah ini.",
   "remove.confirm": "Hapus",
-  "order.list": "Kartu di Beranda"
+  "order.list": "Kartu di halaman ini"
 }

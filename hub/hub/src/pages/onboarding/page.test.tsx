@@ -11,8 +11,9 @@ import { links as ai } from '../ai/links';
 import { links as domains } from '../domains/links';
 import { links as mail } from '../mail/links';
 import { OPTIONS_WAIT_MS, inRealm, rereadAll, rowOf, staleRead } from './data';
-import { CARDS, CARD_BUDGET, FIRST_GOAL_NEXT, FIRST_GOAL_TOPICS, NEXT, NEXT_PAGE, hazardOf, nextActions, FAST_MS, FAST_POLLS, SLOW_MS, SLOW_POLLS, firstName, phaseOf, pickRow, playOf, pollDelay, programsExampleHost, promoted, shownSteps, stageOf, standingOf, headlineOf, stepsOf, waitNote, waits, workOf, type Block, type Reads, type Row, type Stage } from './logic';
+import { CARDS, CARD_BUDGET, FIRST_GOAL_NEXT, FIRST_GOAL_TOPICS, NEXT, NEXT_PAGE, stoppedStep, nextActions, FAST_MS, FAST_POLLS, SLOW_MS, SLOW_POLLS, firstName, phaseOf, pickRow, playOf, pollDelay, programsExampleHost, promoted, shownSteps, stageOf, standingOf, headlineOf, stepsOf, waitNote, waits, workOf, type Block, type Reads, type Row, type Stage } from './logic';
 import { resetFixtureServer } from './fixtures';
+import { OFFER } from './fixtures.links';
 import { useStepWords } from './options';
 import page from './page';
 import { routes } from './routes';
@@ -190,10 +191,10 @@ describe('logic: what a read proves', () => {
     expect(masked).not.toContain('5e0000000000000000000012');
   });
 
-  it('hazardOf: only a computer that did not start and a full free pool get hazard stripes', () => {
-    expect(hazardOf({ kind: 'failed', computer: row('failed') })).toBe('running');
-    expect(hazardOf({ kind: 'blocked', why: 'capacity' })).toBe('server');
-    for (const s of [{ kind: 'unread' }, { kind: 'blocked', why: 'invite' }, { kind: 'blocked', why: 'waiting' }, { kind: 'stopped', computer: row('stopped') }, { kind: 'making', computer: row('making') }, { kind: 'ready', computer: row('running') }] as Stage[]) expect(hazardOf(s)).toBeUndefined();
+  it('stoppedStep: a computer that did not start, and a free server that was refused or has no room; never a wait', () => {
+    expect(stoppedStep({ kind: 'failed', computer: row('failed') })).toBe('running');
+    for (const why of ['capacity', 'reviewDenied', 'checkRefused', 'mailbox'] as const) expect(stoppedStep({ kind: 'blocked', why }), why).toBe('server');
+    for (const s of [{ kind: 'loading' }, { kind: 'unread' }, { kind: 'blocked', why: 'invite' }, { kind: 'blocked', why: 'waiting' }, { kind: 'stopped', computer: row('stopped') }, { kind: 'making', computer: row('making') }, { kind: 'ready', computer: row('running') }] as Stage[]) expect(stoppedStep(s)).toBeUndefined();
   });
 
   it('playOf: nothing plays before the first read; setup plays; ready and a stop pause', () => {
@@ -362,6 +363,7 @@ describe('rendered', () => {
     within(screen.getByRole('list', { name: strings['steps.label'] }))
       .getAllByRole('listitem')
       .map((li) => li.getAttribute('data-state'));
+  const lastStep = () => within(screen.getByRole('list', { name: strings['steps.label'] })).getAllByRole('listitem').at(-1)!;
 
   it.each([
     [{ city: 'Denver' }, 'Paid · Denver · 6 vCPU · 16 GB'],
@@ -388,6 +390,8 @@ describe('rendered', () => {
     await renderPage(page);
     await find(strings['now.ready']);
     expect(stepStates()).toEqual(['done', 'done', 'done', 'done']);
+    expect(lastStep().getAttribute('aria-label')).toBe(strings['stage.done'].replace('{{label}}', strings['stage.running']));
+    expect(document.querySelector('[data-stopped]')).toBeNull();
     expect(inPlate(strings['action.open'])?.getAttribute('href')).toMatch(/computers\?sel=atlas/);
     expect(primaries().length).toBe(1);
     expect(primaries()[0]!.textContent).toContain(strings['action.open']);
@@ -405,7 +409,10 @@ describe('rendered', () => {
     expect(list.compareDocumentPosition(tourHeading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // One list: no second heading with links of its own beside it.
     expect(screen.queryByRole('heading', { name: strings['do.title'] })).toBeNull();
-    expect(document.querySelectorAll('[data-link-rows]')).toHaveLength(1);
+    expect(screen.getAllByRole('list', { name: strings['next.label'] })).toHaveLength(1);
+    // Six steps stand at first; one press shows the rest in the same list.
+    expect(within(list).getAllByRole('link')).toHaveLength(6);
+    fireEvent.click(screen.getByRole('button', { name: strings['next.more'].replace('{{n}}', '3') }));
     // The fixture's question 1 is "Run AI agents" and "Host an app or a website": Bot, chat and program come first.
     const links = within(list).getAllByRole('link');
     expect(links.map((a) => a.getAttribute('href'))).toEqual([
@@ -419,9 +426,9 @@ describe('rendered', () => {
       expect.stringContaining(domains.list),
       expect.stringMatching(/\/guide$/),
     ]);
-    // All three chat apps are named, with a neutral picture beside them, not one app's own.
-    // (The browser puts a space where a picture ends a word: "Telegram , Slack".)
-    expect(links[1]).toHaveAccessibleName(new RegExp(`^${strings['next.chat']} Telegram ?, Slack or Discord$`));
+    // All three chat apps are named beside the link, which has the task's own name.
+    expect(links[1]).toHaveAccessibleName(strings['next.chat']);
+    expect(links[1]!.closest('li')).toHaveTextContent(/Telegram ?, Slack or Discord$/);
     expect(primaries().length).toBe(1);
   });
 
@@ -487,9 +494,9 @@ describe('rendered', () => {
     await renderPage(page, { state: 'making' });
     await find(strings['now.making'].replace('{{name}}', 'atlas'));
     expect(screen.queryByRole('heading', { name: strings['next.title'] })).toBeNull();
-    // Only what works without a computer: the Guide's AI instructions, Hoody Email and domains.
+    // Only what can be finished without a computer: Hoody Email and domains.
     const list = await screen.findByRole('list', { name: strings['do.title'] }, { timeout: 10000 });
-    expect(within(list).getAllByRole('link').map((a) => a.textContent)).toEqual([strings['do.aiGuide'], strings['do.mail'], strings['do.domains']]);
+    expect(within(list).getAllByRole('link').map((a) => a.textContent)).toEqual([strings['do.mail'], strings['do.domains']]);
     expect(stepStates()).toEqual(['done', 'done', 'done', 'now']);
     expect(link(strings['action.skip'])).toBeTruthy();
     expect(link(strings['action.open'])).toBeNull();
@@ -504,35 +511,48 @@ describe('rendered', () => {
     expect(link(strings['action.skip'])).toBeTruthy();
   });
 
-  it('did not start: Computers is the one accent, Go to Home and Read the Guide, Start computer stuck', async () => {
+  it('did not start: a new computer is the one accent, Computers beside it, Go to Home and Read the Guide, Start computer stuck', async () => {
     await renderPage(page, { state: 'failed' });
-    await find(strings['now.failed'].replace('{{name}}', 'atlas'));
-    const primary = primaries();
-    expect(primary.length).toBe(1);
-    expect(primary[0]!.textContent).toContain(strings['action.computers']);
+    await find(strings['now.failedHere']);
+    expect([...primaries()].map((x) => x.textContent?.trim())).toEqual([strings['action.get']]);
+    expect(inPlate(strings['action.computers'])).toBeTruthy();
     expect(link(strings['action.home'])).toBeTruthy();
     expect(inPlate(strings['action.guide'])).toBeTruthy();
     expect(stepStates()).toEqual(['done', 'done', 'done', 'stuck']);
+    // The failure wins: the mark stands on the step that failed, on no other, and nothing on the card says the computer runs.
+    expect(lastStep().getAttribute('aria-label')).toBe(strings['stage.failed'].replace('{{label}}', strings['stage.start']));
+    expect([...document.querySelectorAll('[data-stopped]')]).toEqual([lastStep()]);
+    expect(screen.queryByText(strings['stage.running'])).toBeNull();
   });
 
-  it('servers full: Reserve server stuck, Check again, Go to Home and Read the Guide', async () => {
+  it.each(['making', 'adding', 'stopped', 'failed'])('%s: the last step is Start; "Running" is said only of a computer that runs', async (state) => {
+    await renderPage(page, { state });
+    await screen.findByRole('list', { name: strings['steps.label'] }, { timeout: 10000 });
+    await waitFor(() => expect(stepStates().slice(0, 2)).toEqual(['done', 'done']), { timeout: 10000 });
+    expect(lastStep().getAttribute('aria-label')).toContain(strings['stage.start']);
+    expect(lastStep().getAttribute('aria-label')).not.toContain(strings['stage.running']);
+    expect(screen.queryByText(strings['stage.running'])).toBeNull();
+  });
+
+  it('servers full: Reserve server stuck, Check again, Go to Plans and Read the Guide', async () => {
     await renderPage(page, { state: 'capacity', realm: 'all' });
     await find(strings['now.blocked.capacity']);
     expect(stepStates()).toEqual(['done', 'stuck', 'next', 'next']);
     expect(screen.getByText(strings['hero.capacity'])).toBeTruthy();
     expect(screen.getByRole('button', { name: strings['go.recheck'] })).toBeTruthy();
-    expect(link(strings['action.home'])).toBeTruthy();
+    expect(link(strings['plans.go'])).toBeTruthy();
     expect(inPlate(strings['action.guide'])).toBeTruthy();
     expect(primaries().length).toBeLessThanOrEqual(1);
   });
 
-  it('check waiting, no computer: waiting hero, invitation email line, waiting illustration', async () => {
+  it('check waiting, no computer: waiting hero, invitation email line, the step it stands at', async () => {
     await renderPage(page, { state: 'checkWaiting', realm: 'all' });
     await find(strings['now.blocked.checkWaiting']);
     expect(screen.getByText(strings['hero.checkWaiting'])).toBeTruthy();
     expect(screen.getByText(strings['wait.invitation'])).toBeTruthy();
     expect(screen.getByText(strings['wait.time'])).toBeTruthy();
-    expect(document.querySelector('[data-art="invite"] [data-drawing]')).toBeTruthy();
+    // The numbered steps stand where the picture was.
+    expect(document.querySelector('[data-step="server"]')?.getAttribute('aria-current')).toBe('step');
   });
 
   const answerBlock = async () =>
@@ -612,19 +632,21 @@ describe('rendered', () => {
     await renderPage(page, { state: 'invite' });
     await find(strings['offer.body']);
     expect(stepStates()).toEqual(['done', 'stuck', 'next', 'next']);
-    const goCode = inPlate(strings['go.code']);
-    expect(goCode?.getAttribute('href')).toContain('/home?setup=1');
+    const goCode = inPlate(strings['plans.code']);
+    expect(goCode?.getAttribute('href')).toBe('#/plans');
     expect(goCode?.getAttribute('data-variant')).toBe('secondary');
-    expect([...primaries()].map((a) => a.textContent)).toEqual([strings['offer.shared.go']]);
+    // The servers have the Servers page's own dark buttons: no accent here.
+    expect(await screen.findByRole('button', { name: OFFER.plus }, { timeout: 10000 })).toBeTruthy();
+    expect(primaries()).toHaveLength(0);
     expect(link(strings['action.open'])).toBeNull();
   });
 
   it.each([
-    ['stopped', 'now.stopped'],
-    ['failed', 'now.failed'],
+    ['stopped', 'now.stoppedHere'],
+    ['failed', 'now.failedHere'],
   ] as const)('%s: says so and offers Computers, never Open my computer', async (state, key) => {
     await renderPage(page, { state });
-    await find(strings[key].replace('{{name}}', 'atlas'));
+    await find(strings[key]);
     expect(link(strings['action.computers'])).toBeTruthy();
     expect(link(strings['action.open'])).toBeNull();
   });

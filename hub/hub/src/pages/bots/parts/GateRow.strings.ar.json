@@ -1,7 +1,7 @@
 {
   "gateRow.ok": "طلب موافقتك",
   "gateRow.question": "طرح عليك سؤالًا",
-  "gateRow.end.open": "بانتظارك",
+  "gateRow.end.open": "بحاجة إلى تدخلك",
   "gateRow.end.gone": "لم يعد في الانتظار",
   "gateRow.end.approved": "سُمح به مرة واحدة",
   "gateRow.end.allowed_session": "سُمح به لهذه الجلسة",

@@ -1,6 +1,6 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  [✎ Compose]            │ Usage
- Computers             │     Mail                │ Daily counts start again at Oct 24, 2026, 12:00 AM.
+ Computers             │     Email               │ Daily counts start again at Oct 24, 2026, 12:00 AM.
  Files                 │   @ Addresses           │
  Bots                  │     Domains             │ ── Sending today ──────────────────────────────────────────────────█
 ▌Email               3 │     Forwarding          │ Emails sent today  up to 500                                       █
@@ -9,9 +9,9 @@
  Demo                  │  ▌  Usage               │ Sent today per mailbox                                             █
  Vault                 │                         │ ada@hoody.email                                 4 of 250 █░░░░░░░░░█
                        │   Inboxes               │ work@ada.hoody.email                            4 of 250 █░░░░░░░░░█
-On atlas ▾             │   A ada@hoody.email  2  │ orders@hoodymail.test                           4 of 250 █░░░░░░░░░█
- Programs              │   A work@ada.hoody.… 1  │                                                                    █
- Schedules             │   O orders@hoodymail.…  │ ── Storage ────────────────────────────────────────────────────────█
+On atlas ▾             │   A ada@hoody.email  2  │ alerts@hoodymail.test                           4 of 250 █░░░░░░░░░█
+ Programs & apps       │   A work@ada.hoody.… 1  │                                                                    █
+ Schedules             │   A alerts@hoodymail.…  │ ── Storage ────────────────────────────────────────────────────────█
  Scripts               │                         │ Account storage     up to 10 GB                                    █
  Logs                  │                         │ Fast-reading space  up to 500 MB                                   █
  Tunnels               │                         │                                                                    █
@@ -19,7 +19,7 @@ On atlas ▾             │   A ada@hoody.email  2  │ orders@hoodymail.test  
  AI    Waiting for you │                         │ Storage per mailbox                                                █
  VMs                   │                         │ ada@hoody.email                           174 MB of 2 GB █░░░░░░░░░█
                        │                         │ work@ada.hoody.email                       61 MB of 2 GB █░░░░░░░░░█
-                       │                         │ orders@hoodymail.test                     174 MB of 2 GB █░░░░░░░░░█
+                       │                         │ alerts@hoodymail.test                     174 MB of 2 GB █░░░░░░░░░█
                        │                         │                                                                    █
                        │                         │ Recent mail kept ready to open. Being full is normal. The account  █
                        │                         │ total is shown in All realms.                                      ▀

@@ -15,6 +15,8 @@ import kitStrings from "@kit/strings.en.json";
 import { keys, sent, slowGate } from "./fixtures";
 import { NOT_SETTLED, useSettleChange } from "./data";
 import { forgetKept } from "./parts/SshTab";
+import { openKey, railLine } from "./testInsp";
+import { findSshReplace, openSshField, SSH_PATH } from "./testSsh";
 
 // The SSH tab keeps its results beside the page (a later visit still shows them): each case starts from none.
 afterEach(() => {
@@ -54,9 +56,8 @@ const reopen = async (state: string, stored: StoredChange[]): Promise<void> => {
 describe("keys: the warned Dismiss of an older build's held pause", () => {
   it("frees it: the row leaves its unconfirmed state and nothing says 'Nothing was cleared'", async () => {
     await renderPage(page, { state: "readSlow" });
-    const row = () => screen.getByRole("row", { name: /ci-deploy/ });
-    await screen.findByRole("row", { name: /ci-deploy/ }, { timeout: 8000 });
-    await userEvent.click(row());
+    const row = () => railLine(/ci-deploy/);
+    await openKey(/ci-deploy/);
     await userEvent.click(await screen.findByRole("button", { name: strings["act.pause"] }));
     await within(row()).findByText(strings["state.unknown"], {}, { timeout: 8000 });
     const held = raw().filter((r) => r.pending);
@@ -65,14 +66,16 @@ describe("keys: the warned Dismiss of an older build's held pause", () => {
     asOlderBuild();
     await reopen("readSlow", raw());
     expect(raw().filter((r) => r.pending)).toHaveLength(1);
+    // Opened again the page shows the list, with no key open: the table row.
+    const again = () => screen.getByRole("row", { name: /ci-deploy/ });
     await screen.findByRole("row", { name: /ci-deploy/ }, { timeout: 8000 });
-    await within(row()).findByText(strings["state.unknown"], {}, { timeout: 8000 });
-    await userEvent.click(within(row()).getByRole("button", { name: kitStrings["table.rowActions"] }));
+    await within(again()).findByText(strings["state.unknown"], {}, { timeout: 8000 });
+    await userEvent.click(within(again()).getByRole("button", { name: kitStrings["table.rowActions"] }));
     const menu = await screen.findByRole("menu");
     await userEvent.click(within(menu).getByRole("menuitem", { name: new RegExp(strings["dismiss.act"]) }));
     const ask = await screen.findByRole("alertdialog");
     await userEvent.click(within(ask).getByRole("button", { name: strings["dismiss.go"] }));
-    await waitFor(() => expect(within(row()).queryByText(strings["state.unknown"])).toBeNull(), { timeout: 8000 });
+    await waitFor(() => expect(within(again()).queryByText(strings["state.unknown"])).toBeNull(), { timeout: 8000 });
     expect(raw().filter((r) => r.pending)).toHaveLength(0);
     expect(screen.queryByText(strings["op.notSettledOf"].split("{{")[0]!, { exact: false })).toBeNull();
   }, 40000);
@@ -84,9 +87,8 @@ const ID = keys.find((k) => k.alias === "ci-deploy")!.id;
 describe("keys: a held change no key row can show (an older writer's, converted on load)", () => {
   it("shows on the page's band, and its warned Stop tracking frees exactly it", async () => {
     await renderPage(page, { state: "readSlow" });
-    const row = () => screen.getByRole("row", { name: /ci-deploy/ });
-    await screen.findByRole("row", { name: /ci-deploy/ }, { timeout: 8000 });
-    await userEvent.click(row());
+    const row = () => railLine(/ci-deploy/);
+    await openKey(/ci-deploy/);
     await userEvent.click(await screen.findByRole("button", { name: strings["act.pause"] }));
     await within(row()).findByText(strings["state.unknown"], {}, { timeout: 8000 });
     asOldestBuild();
@@ -136,9 +138,8 @@ describe("keys: a held pause that records no sender and names no key (an older w
     // Another page holds a pause of a key this list does not show: that page settles it, never this one.
     await act(async () => { await otherPagePause.run({ id: UNLISTED, on: false }); });
     expect(raw().filter((r) => r.pending)).toHaveLength(1);
-    const row = () => screen.getByRole("row", { name: /ci-deploy/ });
-    await screen.findByRole("row", { name: /ci-deploy/ }, { timeout: 8000 });
-    await userEvent.click(row());
+    const row = () => railLine(/ci-deploy/);
+    await openKey(/ci-deploy/);
     await userEvent.click(await screen.findByRole("button", { name: strings["act.pause"] }));
     await within(row()).findByText(strings["state.unknown"], {}, { timeout: 8000 });
     expect(raw().filter((r) => r.pending)).toHaveLength(2);
@@ -167,16 +168,14 @@ describe("keys: a held pause that records no sender and names no key (an older w
 
 const SSH_KEY = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFixtureKeyOnly0000000000000000000000000 a@b";
 const saveSsh = async () => {
-  await userEvent.click(await screen.findByRole("button", { name: strings["ssh.replace"] }, { timeout: 8000 }));
-  await userEvent.click(screen.getByLabelText(strings["ssh.field"]));
+  await userEvent.click(await openSshField("replace"));
   await userEvent.paste(SSH_KEY);
   await userEvent.click(screen.getByRole("button", { name: strings["ssh.saveReplace"] }));
 };
 
 describe("keys: an SSH key save held with no computer named (an older writer's, converted on load)", () => {
   it("a Save it refuses says so, a good read frees nothing, the band shows it and its warned Stop tracking frees it", async () => {
-    const { queryClient } = await renderPage(page, { state: "sshCheckReadFails" });
-    await userEvent.click(await screen.findByRole("tab", { name: new RegExp(strings["tab.ssh"]) }));
+    const { queryClient } = await renderPage(page, { state: "sshCheckReadFails", path: SSH_PATH });
     await saveSsh();
     await screen.findByText(strings["ssh.pendingTitle"], {}, { timeout: 8000 });
     expect(sshHolds()).toHaveLength(1);
@@ -194,22 +193,26 @@ describe("keys: an SSH key save held with no computer named (an older writer's, 
     expect(await screen.findByText(strings["ssh.read.server.title"], {}, { timeout: 8000 })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: strings["ssh.replace"] })).toBeNull();
     expect(screen.getByText(strings["held.unshown"], { exact: false })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: kitStrings["held.dismiss"] })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: kitStrings["held.dismiss"], hidden: true })).toBeInTheDocument();
     expect(sshHolds()).toEqual([held]);
+    // (The window with the read error stands over the page: the band's button is there once it closes, below.)
     // The computer answers again: a good read frees nothing (nothing proves an older writer's hold), the band stays.
     sent.setSsh = 0;
     await userEvent.click(screen.getByRole("button", { name: kitStrings["action.retry"] }));
-    await screen.findByRole("button", { name: strings["ssh.replace"] }, { timeout: 8000 });
+    await waitFor(() => expect(screen.queryByText(strings["ssh.read.server.title"])).toBeNull(), { timeout: 8000 });
     expect(screen.getByText(strings["held.unshown"], { exact: false })).toBeInTheDocument();
     expect(sshHolds()).toEqual([held]);
     // Save: refused under that hold (nothing sent, nothing freed), and the tab says why instead of showing nothing.
+    await userEvent.keyboard("{Escape}");
     await saveSsh();
-    const refused = strings["ssh.refused.READ_BACK_FIRST"].split("{{name}}")[0]!;
+    const refused =strings["ssh.refused.READ_BACK_FIRST"].split("{{name}}")[0]!;
     expect(await screen.findByText(refused, { exact: false }, { timeout: 8000 })).toBeInTheDocument();
     expect(sent.setSsh).toBe(0);
     expect(sshHolds()).toEqual([held]);
-    // The band's warned Stop tracking frees exactly it.
-    await userEvent.click(screen.getByRole("button", { name: kitStrings["held.dismiss"] }));
+    // The window closes (what was typed is let go), and the band's warned Stop tracking frees exactly it.
+    await userEvent.click(screen.getByRole("button", { name: strings["ssh.cancel"] }));
+    await userEvent.click(await screen.findByRole("button", { name: kitStrings["drawer.discard"] }));
+    await userEvent.click(await screen.findByRole("button", { name: kitStrings["held.dismiss"] }));
     const ask = await screen.findByRole("alertdialog");
     await userEvent.click(within(ask).getByRole("button", { name: kitStrings["held.dismissGo"] }));
     await waitFor(() => expect(screen.queryByText(strings["held.unshown"], { exact: false })).toBeNull(), { timeout: 8000 });

@@ -1,17 +1,4 @@
-// A computer that starts: three lights on its screen take turns.
+// A computer that starts: the H is there but not lit yet, a line under it fills.
 import type { Art } from '../shapes';
 
-export const artComputerStarting: Art = {
-  size: [45, 47],
-  parts: [
-    {
-      computer: [5, 0],
-      screen: [
-        { tone: 'lit', d: '4 8 3 3', move: 'turn1' },
-        { tone: 'lit', d: '10 8 3 3', move: 'turn2' },
-        { tone: 'lit', d: '16 8 3 3', move: 'turn3' },
-      ],
-      keys: true,
-    },
-  ],
-};
+export const artComputerStarting: Art = { size: [48, 48], parts: [], illus: 'computerstarting' };

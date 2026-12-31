@@ -21,6 +21,7 @@ import { routes } from '../routes';
 import { sourceRoutes } from './sourceApi';
 import { toolsRoutes } from './toolsApi';
 import { toolsRules, toolsSeed } from './toolsFixtures';
+import place from '../place/place.strings.en.json';
 import agentStrings from './strings.en.json';
 import src from './Source.strings.en.json';
 import strings from './Tools.strings.en.json';
@@ -146,12 +147,13 @@ const rerender = async (p: AgentsViewProps) => { await act(async () => { setProp
 // A row's name carries its description too, so the agent is chosen by its own name cell (exact text).
 const pick = async (name: string) => {
   const index = await screen.findByRole('table', { name: agentStrings['list.label'] });
-  // The agents Hoody starts itself stand in a group that is closed at first.
-  if (name === 'bot') await userEvent.click(await within(index).findByRole('button', { name: new RegExp(`^${agentStrings['group.owned']}`), expanded: false }));
   await userEvent.click(await within(index).findByText(name, { selector: 'bdi' }));
 };
+/** The arrow before an opened agent's name: back to the list. */
+const backButton = () => screen.getByRole('button', { name: fill(place.back, { page: agentStrings.title }) });
+const back = async () => { await userEvent.click(backButton()); };
 /** The words of an agent's row in the list. */
-const listRow = (name: string) => within(screen.getByRole('table', { name: agentStrings['list.label'] })).getByText(name, { selector: 'bdi' }).closest('tr')!.textContent ?? '';
+const listRow =(name: string) => within(screen.getByRole('table', { name: agentStrings['list.label'] })).getByText(name, { selector: 'bdi' }).closest('tr')!.textContent ?? '';
 /** Opens More settings (the agent's file, its settings, Reset and Delete). */
 const openMore = () => { for (const b of screen.queryAllByRole('button', { name: agentStrings['more.open'], expanded: false })) fireEvent.click(b); };
 // The list of ticks is a fold on the agent's page, and each tools group in it another; a box is reached by pressing every closed
@@ -177,7 +179,7 @@ afterEach(() => {
 });
 
 describe('the tools on the agent page', () => {
-  it('choosing an agent shows its tools (groups with counts) after its model and before the file', async () => {
+  it('choosing an agent shows its tools (groups with counts) first, then its model and last the file', async () => {
     await show();
     await pick('helper');
     const tools = await screen.findByRole('heading', { name: strings.title });
@@ -194,8 +196,8 @@ describe('the tools on the agent page', () => {
     await fileLoaded('helper');
     const model = screen.getByRole('heading', { name: agentStrings['ov.how'] });
     const file = editorOf('helper')!;
-    expect(model.compareDocumentPosition(tools) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(tools.compareDocumentPosition(file) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(tools.compareDocumentPosition(model) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(model.compareDocumentPosition(file) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('the list of ticks stays open while a tick is not saved, whatever is pressed, and can be closed again after Discard', async () => {
@@ -215,8 +217,8 @@ describe('the tools on the agent page', () => {
   it('a product-owned agent shows its tools read-only: the overview\'s owned note (the tools say it no second time), no Save', async () => {
     await show();
     await pick('bot');
+    // Exactly once: a second line with these words would fail the read.
     expect(await screen.findByText(agentStrings['ov.ownedBot'])).toBeTruthy();
-    expect(screen.queryByText('Hoody sets these tools.')).toBeNull();
     await ready('bash', true);
     expect(box('bash')).toBeDisabled();
     expect(screen.queryByRole('button', { name: w('save.list') })).toBeNull();
@@ -235,6 +237,8 @@ describe('the tools on the agent page', () => {
     expect(changes()[0]!.method).toBe('PATCH');
     expect(changes()[0]!.path).toBe('/agents/helper/tools');
     expect(changes()[0]!.body).toEqual({ tools: ['read_file'] });
+    await waitFor(() => expect(screen.queryByRole('button', { name: w('save.list') })).toBeNull());
+    await back();
     await waitFor(() => expect(listRow('helper')).toContain(fill(agentStrings['tools.count_one'], { count: 1 })));
   });
 
@@ -247,6 +251,8 @@ describe('the tools on the agent page', () => {
     await userEvent.click(screen.getByRole('button', { name: w('save.none') }));
     await waitFor(() => expect(changes()).toHaveLength(1));
     expect(changes()[0]!.body).toEqual({ tools: [], none: true });
+    await waitFor(() => expect(screen.queryByRole('button', { name: w('save.none') })).toBeNull());
+    await back();
     await waitFor(() => expect(listRow('helper')).toContain(agentStrings['tools.none']));
   });
 
@@ -265,7 +271,12 @@ describe('the tools on the agent page', () => {
     await fileLoaded('helper');
     openMore();
     await userEvent.click(screen.getByRole('button', { name: ws('danger.delete') }));
-    await userEvent.type(within(screen.getByRole('alertdialog')).getByRole('textbox'), 'helper');
+    // The ticks that were not saved go first, with a question of their own.
+    const leave = await screen.findByRole('alertdialog', { name: w('leave.title') });
+    expect(onDeleted).not.toHaveBeenCalled();
+    await userEvent.click(within(leave).getByRole('button', { name: w('leave.confirm') }));
+    const asked = await screen.findByRole('alertdialog', { name: ws('danger.delete.confirmTitle', { name: 'helper' }) });
+    await userEvent.type(within(asked).getByRole('textbox'), 'helper');
     await userEvent.click(screen.getByRole('button', { name: ws('danger.delete.confirm') }));
     await waitFor(() => expect(onDeleted).toHaveBeenCalledTimes(1));
     await ready('bash', true);
@@ -284,13 +295,10 @@ describe('the tools on the agent page', () => {
 });
 
 describe('closing the open agent asks exactly one leave question', () => {
-  const back = () => screen.getByRole('button', { name: agentStrings.title });
-  const hideList = async () => { await userEvent.click(screen.getByRole('button', { name: /hide list/i })); };
   const closeBy = {
-    'the phone Back button': async () => { await userEvent.click(back()); },
-    'Escape (list hidden)': async () => {
-      await hideList();
-      await act(async () => { fireEvent.keyDown(screen.getByRole('heading', { name: 'helper' }), { key: 'Escape' }); });
+    'the arrow back': back,
+    Escape: async () => {
+      await act(async () => { fireEvent.keyDown(screen.getByRole('heading', { level: 1, name: 'helper' }), { key: 'Escape' }); });
     },
   };
   for (const [how, close] of Object.entries(closeBy)) {
@@ -308,7 +316,7 @@ describe('closing the open agent asks exactly one leave question', () => {
       expect(dialogs()).toHaveLength(0);
       expect(box('bash')).not.toBeChecked();
       expect(screen.getByRole('article', { name: /helper/ })).toBeTruthy();
-      await userEvent.click(back());
+      await back();
       await settle();
       expect(dialogs()).toHaveLength(1);
       await userEvent.click(within(dialogs()[0]!).getByRole('button', { name: w('leave.confirm') }));
@@ -341,12 +349,12 @@ describe('closing the open agent asks exactly one leave question', () => {
     });
   }
 
-  it('a host-owned choice: the phone Back button moves the route and the route guard asks once', async () => {
+  it('a host-owned choice: the arrow back moves the route and the route guard asks once', async () => {
     await show({ selected: 'helper', onSelect: vi.fn() });
     await act(async () => { await navigate('/ai/agents/helper'); });
     await ready('bash', true);
     await userEvent.click(box('bash'));
-    await userEvent.click(back());
+    await back();
     await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
     expect(dialogs()).toHaveLength(1);
     expect(pathname()).toBe('/ai/agents/helper');
@@ -364,7 +372,7 @@ describe('changing the agent the view keeps itself', () => {
     await pick('helper');
     await ready('bash', true);
     await userEvent.click(box('bash'));
-    await pick('loose');
+    await back();
     expect(dialogs()).toHaveLength(1);
     expect(within(dialogs()[0]!).getByText(w('leave.body', { name: 'helper' }))).toBeTruthy();
     await userEvent.click(within(dialogs()[0]!).getByRole('button', { name: /cancel|stay/i }));
@@ -372,25 +380,26 @@ describe('changing the agent the view keeps itself', () => {
     expect(dialogs()).toHaveLength(0);
     expect(box('bash')).not.toBeChecked();
     expect(screen.getByRole('article', { name: /helper/ })).toBeTruthy();
-    await pick('loose');
+    await back();
     await userEvent.click(within(dialogs()[0]!).getByRole('button', { name: w('leave.confirm') }));
+    await pick('loose');
     await waitFor(() => expect(screen.getByRole('article', { name: /loose/ })).toBeTruthy());
     expect(changes()).toHaveLength(0);
   });
 
-  it('a catalogue read that fails after the ticks keeps the leave check: choosing another agent still asks', async () => {
+  it('a catalogue read that fails after the ticks keeps the leave check: the way back still asks', async () => {
     await show();
     await pick('helper');
     await ready('bash', true);
     await userEvent.click(box('bash'));
     // The page's sticky footer holds the save bar while the ticks are unsaved.
-    await waitFor(() => expect(document.querySelector('[class*="detailFooter"]')).not.toBeNull());
+    await waitFor(() => expect(document.querySelector('[data-hub-sticky-foot]')).not.toBeNull());
     catalogueFails = true;
     await act(async () => { await queryClient.refetchQueries(); });
     expect(await screen.findByText(w('catalogueFailed'))).toBeTruthy();
     // No bar shows over the error, so the page drops its footer (no empty sticky strip).
-    await waitFor(() => expect(document.querySelector('[class*="detailFooter"]')).toBeNull());
-    await pick('loose');
+    await waitFor(() => expect(document.querySelector('[data-hub-sticky-foot]')).toBeNull());
+    await back();
     expect(dialogs()).toHaveLength(1);
     expect(within(dialogs()[0]!).getByText(w('leave.body', { name: 'helper' }))).toBeTruthy();
     await userEvent.click(within(dialogs()[0]!).getByRole('button', { name: /cancel|stay/i }));
@@ -416,7 +425,7 @@ describe('changing the agent the view keeps itself', () => {
     expect(pathname()).toBe('/ai/agents');
   });
 
-  it('a failed agents-list read after edits keeps the editors: ticks and the file draft stay, and choosing another agent asks', async () => {
+  it('a failed agents-list read after edits keeps the editors: ticks and the file draft stay, and the way back asks', async () => {
     await show();
     await pick('helper');
     await ready('bash', true);
@@ -428,7 +437,7 @@ describe('changing the agent the view keeps itself', () => {
     expect(await screen.findByText(agentStrings['state.stale'])).toBeTruthy();
     expect(box('bash')).not.toBeChecked();
     expect(editorOf('helper')!.value).toBe('mine');
-    await pick('loose');
+    await back();
     await settle();
     expect(dialogs()).toHaveLength(1);
     await userEvent.click(within(dialogs()[0]!).getByRole('button', { name: ws('leave.stay') }));
@@ -465,7 +474,7 @@ describe('changing the agent the view keeps itself', () => {
     expect(await screen.findByText(agentStrings['state.stale'])).toBeTruthy();
     expect(screen.getByRole('article', { name: /helper/ })).toBeTruthy();
     expect(editorOf('helper')!.value).toBe('mine');
-    await pick('loose');
+    await back();
     await settle();
     expect(dialogs()).toHaveLength(1);
     await userEvent.click(within(dialogs()[0]!).getByRole('button', { name: ws('leave.stay') }));
@@ -484,7 +493,7 @@ describe('changing the agent the view keeps itself', () => {
     await fileLoaded('helper');
     await userEvent.click(box('bash'));
     await act(async () => { fireEvent.change(editorOf('helper')!, { target: { value: 'mine' } }); });
-    await pick('loose');
+    await back();
     await settle();
     expect(dialogs()).toHaveLength(1);
     expect(within(dialogs()[0]!).getByText(`${ws('leave.body', { name: 'helper' })} ${fill(agentStrings['leave.alsoTicks'], { name: 'helper' })}`)).toBeTruthy();
@@ -493,12 +502,13 @@ describe('changing the agent the view keeps itself', () => {
     expect(dialogs()).toHaveLength(0);
     expect(box('bash')).not.toBeChecked();
     expect(editorOf('helper')!.value).toBe('mine');
-    await pick('loose');
+    await back();
     await settle();
     expect(dialogs()).toHaveLength(1);
     await userEvent.click(within(dialogs()[0]!).getByRole('button', { name: ws('leave.leave') }));
     await settle();
     expect(dialogs()).toHaveLength(0);
+    await pick('loose');
     await waitFor(() => expect(screen.getByRole('article', { name: /loose/ })).toBeTruthy());
     expect(changes()).toHaveLength(0);
   });
@@ -515,11 +525,12 @@ describe('the chosen agent leaves the list', () => {
     expect(await screen.findByText(agentStrings['state.goneKept'])).toBeTruthy();
     expect(screen.getByRole('article', { name: /helper/ })).toBeTruthy();
     expect(editorOf('helper')!.value).toBe('mine');
-    await pick('loose');
+    await back();
     await settle();
     expect(dialogs()).toHaveLength(1);
     expect(within(dialogs()[0]!).getByText(ws('leave.body', { name: 'helper' }))).toBeTruthy();
     await userEvent.click(within(dialogs()[0]!).getByRole('button', { name: ws('leave.leave') }));
+    await pick('loose');
     await waitFor(() => expect(screen.getByRole('article', { name: /loose/ })).toBeTruthy());
     expect(screen.queryByText(agentStrings['state.goneKept'])).toBeNull();
   });
@@ -542,8 +553,6 @@ describe('the chosen agent leaves the list', () => {
     listChange = 'empty';
     await act(async () => { await queryClient.refetchQueries(); });
     expect(await screen.findByText(agentStrings['state.goneKept'])).toBeTruthy();
-    // The list itself is empty and says so beside the kept editors (the band names why the agent is still open).
-    expect(screen.getByText(agentStrings['state.empty'])).toBeTruthy();
     expect(editorOf('helper')!.value).toBe('mine');
     await act(async () => { void navigate('/ai/agents/loose'); await new Promise((r) => setTimeout(r, 10)); });
     expect(dialogs()).toHaveLength(1);
@@ -553,7 +562,7 @@ describe('the chosen agent leaves the list', () => {
     expect(editorOf('helper')!.value).toBe('mine');
   });
 
-  it('holding nothing, a missing agent says it is gone and an empty list says no agents (as before)', async () => {
+  it('holding nothing, a missing agent says it is gone, also once the list is empty, with the way back in sight', async () => {
     await show({ selected: 'helper', onSelect: vi.fn() });
     await fileLoaded('helper');
     listChange = 'drop';
@@ -562,7 +571,8 @@ describe('the chosen agent leaves the list', () => {
     expect(editorOf('helper')).toBeNull();
     listChange = 'empty';
     await act(async () => { await queryClient.refetchQueries(); });
-    expect(await screen.findByText(agentStrings['state.empty'])).toBeTruthy();
+    expect(screen.getByText(fill(agentStrings['state.gone'], { name: 'helper' }))).toBeTruthy();
+    expect(backButton()).toBeTruthy();
   });
 });
 
@@ -599,12 +609,13 @@ describe('what the view keeps belongs to one read (computer, realm, account, gen
       await toComputer('borealis');
       await screen.findByText(agentStrings['state.failed']);
       await toComputer('atlas');
-      await waitFor(() => expect(index()).toBeTruthy());
+      await waitFor(() => expect(screen.getByRole('article', { name: /helper/ })).toBeTruthy());
       // A cached failure is read again on the way in (TanStack shows it as loading first); a cached answer that is not a list
       // is shown at once. Either way the first computer's rows never show.
       await act(async () => { chooseComputer(computerOf('borealis')); });
       // Loading again, the table (if drawn) holds none of the first computer's rows.
       expect(screen.queryAllByRole('row', { name: /\bhelper\b/ })).toHaveLength(0);
+      expect(screen.queryByRole('article')).toBeNull();
       expect(await screen.findByText(agentStrings['state.failed'])).toBeTruthy();
       expect(index()).toBeNull();
       expect(screen.queryByText(agentStrings['state.stale'])).toBeNull();
@@ -654,7 +665,7 @@ describe('what the view keeps belongs to one read (computer, realm, account, gen
     try {
       await act(async () => { setIdentity(other); });
       await settle();
-      expect(index()).toBeTruthy();
+      expect(screen.getByRole('article', { name: /helper/ })).toBeTruthy();
       expect(screen.queryByDisplayValue('mine')).toBeNull();
       expect(editorOf('helper')?.value ?? '').not.toBe('mine');
       const save = screen.queryByRole('button', { name: w('save.list') });

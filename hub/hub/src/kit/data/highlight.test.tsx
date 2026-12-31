@@ -128,6 +128,8 @@ describe('highlight: hostile input below the cap stays quick', () => {
     cases.push([lang, ('9a ').repeat(n / 3)]);
     // A word list: the def/class look-back once re-read the whole merged text before every word.
     cases.push([lang, 'a '.repeat(n / 2)]);
+    // Digits in groups (C++): a run of them that ends in no number was read again from every group.
+    cases.push([lang, "1'".repeat(n / 2)]);
   }
   it.each(cases.map(([l, s]) => [l, s.slice(0, 12), s] as const))('%# %s %s…', (lang, _label, src) => {
     const t0 = performance.now();
@@ -255,8 +257,11 @@ describe('highlight: diff', () => {
   });
   it('CodeBlock lang="diff" draws added and removed lines in their colours, and Copy gives the plain text', async () => {
     const { container } = render(<CodeBlock lang="diff" code={src} label="patch" />);
-    expect(container.querySelector('[class*="hl_del"]')!.textContent).toBe('-const b = 2;');
-    expect(container.querySelector('[class*="hl_ins"]')!.textContent).toBe('+const b = 3;');
+    // The sign has the change's colour, the code its own: the headers name a .js file.
+    expect(container.querySelector('[class*="lineDel"]')!.textContent!.trimEnd()).toBe('-const b = 2;');
+    expect(container.querySelector('[class*="lineIns"]')!.textContent!.trimEnd()).toBe('+const b = 3;');
+    expect(container.querySelector('[class*="hl_del"]')!.textContent).toBe('-');
+    expect(container.querySelector('[class*="hl_ins"]')!.textContent).toBe('+');
     expect(container.querySelector('pre')!.textContent).toBe(src);
     cleanupRender();
     // Copy gives the text as given: CRLF and the ending newline kept.
@@ -270,7 +275,7 @@ describe('highlight: diff', () => {
 
 describe('colour tokens', () => {
   // Each colour is a kit token checked at 4.5:1 or more on --hx-fill in both themes.
-  const READABLE = new Set(['--hx-code-blue', '--hx-code-purple', '--hx-code-pink', '--hx-ok', '--hx-warn', '--hx-muted', '--hx-danger']);
+  const READABLE = new Set(['--hx-code-word', '--hx-code-key', '--hx-code-str', '--hx-code-num', '--hx-code-fn', '--hx-ok', '--hx-muted', '--hx-danger']);
   it('every hl_ class uses one of the readable kit colour tokens, nothing hard-coded', () => {
     const rules = [...css.matchAll(/\.hl_(\w+)\s*\{([^}]*)\}/g)];
     const kinds = rules.map((r) => r[1]);

@@ -2,7 +2,7 @@
 // (its own switch, so its rules apply); "Showing" marks the realm the shell reports as shown, never the one just
 // pressed. A count that is not known is left out (never 0). The top-bar realm menu stays the full control. A row is
 // named by the words it shows (no aria-label over them), so its name starts with its visible text.
-import { ActionMenu, Button, Icon, Widget, compactFootprint, useCardFootprint, useShellData, useStrings, type MenuEntry } from '@kit';
+import { ActionMenu, Button, SignText, Widget, compactFootprint, useCardFootprint, useShellData, useStrings, type MenuEntry } from '@kit';
 import { isRealmId, realmLabel, useRealms, type RealmName } from '@core';
 import strings from '../strings.en.json';
 import s from './home.module.css';
@@ -39,8 +39,8 @@ export function RealmsCard({ title }: { title: string }) {
           placement="bottom start"
           trigger={
             <Button variant="ghost" size="sm" iconEnd="chevron-down" literal>
-              {shown.id === 'all' ? <Icon name="realm" size="sm" /> : <RealmSwatch tint={shown.tint} />}
-              {shown.label}
+              {shown.id !== 'all' && <RealmSwatch tint={shown.tint} />}
+              <SignText sign={shown.id === 'all' ? { icon: 'realm' } : undefined}>{shown.label}</SignText>
             </Button>
           }
         />
@@ -61,8 +61,8 @@ export function RealmsCard({ title }: { title: string }) {
                 onClick={() => (showing ? undefined : setRealm(r.id))}
                 data-realm={r.id}
               >
-                {r.id === 'all' ? <Icon name="realm" size="sm" /> : <RealmSwatch tint={r.tint} />}
-                <span className={s.realmName}>{r.label}</span>
+                {r.id !== 'all' && <RealmSwatch tint={r.tint} />}
+                <span className={s.realmName}><SignText cut sign={r.id === 'all' ? { icon: 'realm' } : undefined}>{r.label}</SignText></span>
                 {typeof r.computers === 'number' && <span className={s.realmCount}>{t('realms.count', { count: r.computers })}</span>}
                 {showing && <span className={s.realmShowing}>{t('realms.showing')}</span>}
               </button>

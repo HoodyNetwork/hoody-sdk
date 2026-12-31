@@ -1,0 +1,136 @@
+/* Free on Plans: the card over the paid plans, the low card where it is closed, the line of who has it, and the quiet ways without a
+   server. Every width is measured in the page's own `billing` container (concept/Showroom.module.css). */
+
+/* Free, the plans, and what stands under them without a server. */
+.choice { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: var(--sp-5); min-inline-size: 0; }
+/* Under the Free card the machines are a little smaller, so that the prices stand on the first screen. */
+.choice:has(.free, .reading) { --stage-max: 196px; }
+/* One small line under the card, in the room between it and the plans; that room is the same without the line. */
+.under { margin: -12px 0 -8px; padding-inline: var(--sp-4); color: var(--hx-muted-text); font: 400 13px/18px var(--font-text); text-wrap: pretty; }
+.choice > [data-apart] { margin-block-start: 20px; }
+
+/* ── The card ── The words and the line on the countries stand in the middle of its height: what is left over is the same above and below. */
+.free {
+  display: grid; grid-template-columns: min(19cqi, 270px) minmax(0, 1fr) clamp(286px, 32cqi, 494px); grid-template-rows: 1fr auto auto 1fr; align-items: center;
+  min-block-size: 224px; color: var(--hx-ink); font: 400 15px/22px var(--font-text);
+}
+.free::before { position: absolute; inset: 0 0 auto; block-size: var(--sp-1); border-radius: var(--r-card, 10px) var(--r-card, 10px) 0 0; background: var(--hx-acc); content: ''; pointer-events: none; }
+.free p, .free h2, .not p, .not h2 { margin: 0; }
+.picture { grid-area: 1 / 1 / 5; align-self: stretch; min-inline-size: 0; padding: var(--sp-1) 0 0; }
+.message { grid-area: 2 / 2; min-inline-size: 0; padding: var(--sp-7) var(--sp-6) 0; }
+.free h2 { color: var(--hx-title); font: 600 24px/30px var(--font-text); letter-spacing: -.03em; text-wrap: balance; }
+.message > p { padding-block-start: var(--sp-2); text-wrap: pretty; }
+.message > .limit { padding-block-start: var(--sp-half); color: var(--hx-muted-text); }
+.whole { display: inline-block; }
+.do { padding-block-start: var(--sp-3); }
+.steps { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-4); }
+.said { padding-block-start: var(--sp-3); }
+.star { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-4); min-block-size: 32px; margin-block-start: var(--sp-3); }
+.star:empty { display: none; }
+@container billing (width >= 745px) {
+  /* On the list: the plate is low here, so that the card is as high as in every other state. */
+  .star { --group-control-h: 32px; }
+}
+.told { overflow-wrap: anywhere; white-space: pre-line; }
+.line { grid-area: 3 / 2; padding: var(--sp-2) var(--sp-6) var(--sp-5); }
+.line:empty { padding-block-start: 0; }
+.line[data-coming] { min-block-size: 60px; }
+.offer { grid-area: 1 / 3 / 5; margin-block: var(--sp-5); padding: var(--sp-2) var(--sp-4) var(--sp-2) clamp(18px, 3cqi, 52px); border-inline-start: 1px solid var(--hx-line); }
+.price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); }
+.price b { color: var(--hx-ink); font: 600 36px/42px var(--font-text); font-variant-numeric: tabular-nums; letter-spacing: -.05em; }
+.price > span { margin-inline-start: var(--sp-1); padding-inline-start: 10px; border-inline-start: 1px solid var(--hx-line-strong); line-height: 16px; }
+.facts { display: grid; gap: var(--sp-2) var(--sp-4); margin: 0; padding: 0; color: var(--hx-ink); font: 400 15px/22px var(--font-text); list-style: none; }
+.facts li { display: grid; grid-template-columns: 16px minmax(0, 1fr); align-items: center; gap: var(--sp-2); }
+.facts b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.offer .facts { grid-template-columns: auto minmax(0, 1fr); padding-block-start: var(--sp-3); }
+.offer .facts li:last-child { grid-column: 1 / -1; }
+/* As high as the card that follows, so that nothing under it moves. */
+.reading { min-block-size: 224px; padding: var(--sp-5) var(--sp-6); }
+
+/* ── Where it is offered ── */
+.places {
+  display: inline-flex; gap: var(--sp-2); max-inline-size: 100%; margin: 0; padding: 6px 0; border: 0; border-radius: var(--r-1); background: none;
+  color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); text-align: start; cursor: pointer;
+}
+.places > svg { flex: none; margin-block-start: var(--sp-half); }
+.places > span { text-wrap: pretty; }
+.places:focus-visible { outline: 2px solid var(--hx-focus); outline-offset: 2px; }
+.all { display: inline-flex; align-items: center; gap: var(--sp-1); margin-inline-start: var(--sp-1); color: var(--hx-link); font-weight: 500; white-space: nowrap; }
+.places:hover .all { text-decoration: underline; text-underline-offset: 3px; }
+.list { grid-column: 1 / -1; padding: 0 var(--sp-6) var(--sp-5); }
+.groups { display: grid; grid-template-columns: 1fr 5fr 1.18fr 1.1fr; gap: var(--sp-4); padding-block-start: 14px; border-block-start: 1px solid var(--hx-line); }
+.groups h3 { margin: 0; color: var(--hx-title); font: 600 15px/22px var(--font-text); letter-spacing: -.015em; }
+.groups section { min-inline-size: 0; }
+.groups section + section { padding-inline-start: var(--sp-4); border-inline-start: 1px solid var(--hx-line); }
+.groups ul { margin: 0; padding: var(--sp-1) 0 0; list-style: none; }
+.groups li { min-block-size: 24px; break-inside: avoid; font: 400 14px/20px var(--font-text); }
+.groups [data-group="eu"] ul { columns: 5; column-gap: var(--sp-3); }
+
+/* ── Closed to the account: low, so that the plans lead ── */
+.not { display: grid; justify-items: start; padding: var(--sp-4) var(--sp-6); color: var(--hx-muted-text); font: 400 15px/22px var(--font-text); }
+.not h2 { display: flex; align-items: center; gap: 10px; color: var(--hx-title); font: 600 18px/24px var(--font-text); letter-spacing: -.02em; }
+.not h2 > svg { flex: none; }
+.not > :not(h2) { margin-inline-start: 34px; }
+.not .late { block-size: 32px; }
+.not .groups { justify-self: stretch; margin-block: var(--sp-2) var(--sp-3); color: var(--hx-ink); }
+
+/* ── Who has a free server: one line over the plans ── */
+.keeps { display: grid; grid-template-columns: 60px minmax(0, 1fr); align-items: center; gap: var(--sp-3); padding-block-end: var(--sp-3); }
+.keeps p { margin: 0; color: var(--hx-ink); font: 400 15px/22px var(--font-text); text-wrap: pretty; }
+.keeps a { margin-inline-start: var(--sp-2); }
+
+/* ── Without a server ── */
+.today { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-6); padding-inline: var(--sp-4); color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); }
+.today h2 { margin: 0; font: inherit; }
+
+@container billing (width < 1180px) {
+  /* The line on the countries takes two lines here: every state is as high from the start. */
+  .free, .reading { min-block-size: 244px; }
+  /* The words, and the button under them: from the start too. */
+  .star { min-block-size: 62px; }
+  .groups { grid-template-columns: 1fr 3.1fr 1.15fr 1.1fr; gap: 10px; }
+  .groups section + section { padding-inline-start: var(--sp-3); }
+  .groups [data-group="eu"] ul { columns: 3; }
+}
+@container billing (width < 963px) {
+  .free { grid-template-columns: 17cqi minmax(0, 1fr) 276px; }
+  .free h2 { font-size: 20px; line-height: 26px; }
+  .message, .line, .list { padding-inline: var(--sp-4); }
+  .offer { padding-inline: var(--sp-4); }
+  .price b { font-size: 28px; line-height: 34px; }
+  .groups { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .groups section + section { padding: 0; border: 0; }
+  .groups ul, .groups [data-group="eu"] ul { columns: 4; }
+  .today h2 { flex-basis: 100%; }
+}
+@container billing (width < 745px) {
+  .free { grid-template-columns: minmax(0, 1fr) clamp(98px, 33cqi, 142px); grid-template-rows: none; min-block-size: 0; padding-block: var(--sp-6) var(--sp-3); font: 400 14px/20px var(--font-text); }
+  .reading { min-block-size: 344px; }
+  .under { min-block-size: 36px; }
+  .choice > [data-apart] { margin-block-start: 36px; }
+  .line[data-coming] { min-block-size: 72px; }
+  .message { display: contents; }
+  .free h2 { grid-area: 1 / 1; padding-inline: var(--sp-4); line-height: 25px; }
+  .picture { grid-area: 1 / 2; align-self: center; padding: 0; margin-inline-end: var(--sp-3); }
+  .message > :is(p, .do, .said, .star), .line, .offer, .list { grid-column: 1 / -1; padding-inline: var(--sp-4); }
+  .star { min-block-size: 72px; }
+  .line { grid-row: auto; order: 2; padding-block: var(--sp-2) 0; }
+  .offer { grid-row: auto; order: 1; margin: 14px var(--sp-4) 0; padding: 10px 0 0; border-inline: 0; border-block-start: 1px solid var(--hx-line); }
+  .list { order: 3; padding-block-end: var(--sp-2); }
+  .facts { font: 400 14px/20px var(--font-text); }
+  .offer .facts { gap: var(--sp-1) var(--sp-4); padding-block-start: var(--sp-2); }
+  .places { align-items: flex-start; min-block-size: 44px; padding-block: 12px; }
+  .not { padding-inline: var(--sp-4); font: 400 14px/20px var(--font-text); }
+  .not h2 { font-size: 16px; line-height: 22px; }
+  .not > :not(h2) { margin-inline-start: 0; }
+  .groups ul, .groups [data-group="eu"] ul { columns: 2; column-gap: var(--sp-2); }
+  .groups li { min-block-size: 28px; }
+  .today { display: grid; grid-template-columns: minmax(max-content, 42%) minmax(0, 1fr); gap: 0 var(--sp-2); padding-inline: var(--sp-1); }
+  .today h2 { grid-column: 1 / -1; }
+  .today > a { display: flex; align-items: center; min-block-size: 40px; }
+}
+
+@container billing (width < 420px) {
+  /* A phone: as high while it is read as "on the list" and "with an invite code" then stand, so that the plans under it stay where they are. */
+  .reading, .free:is([data-view='invite'], [data-view='list']) { min-block-size: 417px; }
+}

@@ -171,9 +171,19 @@ function word(status: string | undefined, lazy: boolean, known: boolean, lr: Raw
     case 'fatal': return 'fatal';
     case 'backoff': return 'restarting';
     case 'stopped': return lazy ? 'idle' : known ? 'stopped' : 'unknown';
-    case 'exited': return lr?.final ? (lr.exit_code === 0 ? 'finished' : 'ended') : 'unknown';
+    // One that starts with its first request and ended well rests until the next one (Hoody's Files does after some minutes).
+    case 'exited': return lr?.final ? (lr.exit_code === 0 ? (lazy ? 'idle' : 'finished') : 'ended') : 'unknown';
     default: return 'unknown';
   }
+}
+
+/** How a program ended. With ports, the daemon says it beside each port and not of the program: the one that ended badly speaks for
+ *  all; that all ended well is said only when each of them says so. */
+function endOf(p: RawProgram, ins: readonly RawInstance[], range: boolean): RawResult | null {
+  if (p.last_result || !range || p.status !== 'exited') return p.last_result ?? null;
+  const out = ins.map((i) => (i.status === 'exited' && i.last_result?.final ? i.last_result : null));
+  const last = (rs: (RawResult | null)[]) => rs.reduce<RawResult | null>((a, r) => (r && (!a || (r.ended_at ?? 0) > (a.ended_at ?? 0)) ? r : a), null);
+  return last(out.filter((r) => r && r.exit_code !== 0)) ?? (out.every((r) => r) ? last(out) : null);
 }
 
 function stopOf(lr: RawResult | null | undefined): StopInfo | null {
@@ -185,14 +195,14 @@ function stopOf(lr: RawResult | null | undefined): StopInfo | null {
   };
 }
 
-function part(i: RawInstance): Part {
+function part(i: RawInstance, lazy: boolean): Part {
   let state: StateKey =
     i.status === 'backoff' ? 'restarting'
     : typeof i.status === 'string' && Object.hasOwn(BUCKET, i.status) ? (i.status as StateKey)
     : i.status === 'exited' ? 'stopped'
     : 'unknown';
   const lr = i.last_result;
-  if (i.status === 'exited' && lr?.final) state = lr.exit_code === 0 ? 'finished' : 'ended';
+  if (i.status === 'exited' && lr?.final) state = lr.exit_code !== 0 ? 'ended' : lazy ? 'idle' : 'finished';
   const running = state === 'running' || state === 'starting';
   return {
     port: isInt(i.port) && i.port >= 1 && i.port <= 65535 ? i.port : 0,
@@ -209,16 +219,17 @@ function programRow(p: RawProgram, features: readonly string[]): Row {
   const enabled = p.enabled !== false;
   const lazy = p.lazy_load === true;
   const known = p.states_known === true;
-  let state = word(p.status, lazy, known, p.last_result);
+  const end = endOf(p, ins, range !== null);
+  let state = word(p.status, lazy, known, end);
   if (!enabled && !STOPPABLE.test(state) && state !== 'stopping') state = 'off';
   // A program the daemon has not loaded lists no instance: stopped, not unreadable.
   if (enabled && !range && known && p.status === 'unknown' && ins.length === 0) state = lazy ? 'idle' : 'stopped';
 
-  let parts: Part[] = range ? ins.map(part).filter((x) => x.port !== 0) : [];
+  let parts: Part[] = range ? ins.map((i) => part(i, lazy)).filter((x) => x.port !== 0) : [];
   // A small range offers each port as a stopped part so Start can name it; a large one guesses none.
   if (range && ins.length === 0 && range.end >= range.start && range.end - range.start < UNLOADED_PORTS) {
     parts = [];
-    for (let n = range.start; n <= range.end; n++) parts.push(part({ status: 'stopped', port: n }));
+    for (let n = range.start; n <= range.end; n++) parts.push(part({ status: 'stopped', port: n }, lazy));
   }
   const partsUp = parts.filter((x) => x.state === 'running' || x.state === 'starting').length;
   const first = ins[0];
@@ -247,10 +258,10 @@ function programRow(p: RawProgram, features: readonly string[]): Row {
   const name = cleanName(p.name);
   return {
     key: `prog:${p.id}`, id: String(p.id), scope: system ? 'system' : 'yours', name, fullName: str(p.name).trim(), kit: system ? kitOf(name) : null,
-    state, exitCode: state === 'ended' && p.last_result && isInt(p.last_result.exit_code) ? p.last_result.exit_code : null,
+    state, exitCode: state === 'ended' && end && isInt(end.exit_code) ? end.exit_code : null,
     enabled, lazy, boot: p.boot === true, policy: typeof p.autorestart === 'string' ? p.autorestart : null, up,
     port: !range && first && isInt(first.port) && first.port >= 1 && first.port <= 65535 ? first.port : null, range, parts, partsUp,
-    stop: stopOf(p.last_result), ends: null, known, attention: ATTENTION.has(state), bucket: bucketOf(state), can,
+    stop: stopOf(end), ends: null, known, attention: ATTENTION.has(state), bucket: bucketOf(state), can,
   };
 }
 
@@ -334,8 +345,8 @@ export function programProof(act: Action, after: Row | null, port: number | null
       // and a whole range needs every part stopped. A stopped lazy program reads 'idle' (it waits for its first
       // visitor), which is stopped too. An absent program is 'gone' above.
       if (!after.known) return false;
-      if (p) return p.state === 'stopped';
-      return (after.state === 'stopped' || (after.lazy && after.state === 'idle')) && after.partsUp === 0 && after.parts.every((x) => x.state === 'stopped');
+      if (p) return p.state === 'stopped' || (after.lazy && p.state === 'idle');
+      return (after.state === 'stopped' || (after.lazy && after.state === 'idle')) && after.partsUp === 0 && after.parts.every((x) => x.state === 'stopped' || (after.lazy && x.state === 'idle'));
     case 'boot':
       return want?.boot !== undefined && after.boot === want.boot;
     default:

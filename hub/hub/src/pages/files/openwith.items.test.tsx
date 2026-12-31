@@ -5,6 +5,7 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import type { ReactElement } from 'react';
+import { CoreQueryProvider } from '@core';
 import type { RowActionEntry } from '@kit';
 import type * as Links from '../apps/links';
 import { useReadActions } from './ReadActions';
@@ -30,7 +31,8 @@ const c: FilesComputer = { id: 'b'.repeat(24), name: 'box', project_id: 'a'.repe
 const entry = (o: Partial<Entry>): Entry => ({ name: 'a b.txt', dir: false, size: 1, modified: null, lossy: false, ...o });
 const ids = (rows: RowActionEntry[]) => rows.map((r) => (r === '-' ? '-' : r.id));
 const item = (rows: RowActionEntry[], id: string) => rows.find((r): r is Exclude<RowActionEntry, '-'> => r !== '-' && r.id === id)!;
-const actions = (comp: FilesComputer = c) => renderHook(() => useReadActions({ c: comp, path: '/home/user', canChange: true, onMove: () => undefined })).result.current;
+const hook = () => renderHook(() => useReadActions({ c, path: '/home/user', canChange: true, onMove: () => undefined }), { wrapper: CoreQueryProvider });
+const actions = () => hook().result.current;
 
 beforeEach(() => {
   S.running = true;
@@ -43,8 +45,8 @@ beforeEach(() => {
 describe("Files' Open with items", () => {
   it('a file: Open with… after a separator; Run only for a regular file with its execute bit', () => {
     const a = actions();
-    expect(ids(a.rowActions(entry({ type: 'file', exec: false })))).toEqual(['preview', 'download', 'view', 'edit', '-', 'ow-with']);
-    expect(ids(a.rowActions(entry({ type: 'file', exec: true })))).toEqual(['preview', 'download', 'view', 'edit', '-', 'ow-with', 'ow-run']);
+    expect(ids(a.rowActions(entry({ type: 'file', exec: false })))).toEqual(['preview', 'tab', 'link', '-', 'download', 'edit', '-', 'ow-with']);
+    expect(ids(a.rowActions(entry({ type: 'file', exec: true })))).toEqual(['preview', 'tab', 'link', '-', 'download', 'edit', '-', 'ow-with', 'ow-run']);
     expect(ids(a.rowActions(entry({ exec: true })))).not.toContain('ow-run');
     expect(ids(a.rowActions(entry({ type: 'symlink', exec: true })))).not.toContain('ow-run');
     expect(ids(a.rowActions(entry({ type: 'file', exec: null })))).not.toContain('ow-run');
@@ -58,13 +60,13 @@ describe("Files' Open with items", () => {
   });
 
   it('a folder: Open terminal here, Launch an app here, Open with…', () => {
-    expect(ids(actions().rowActions(entry({ name: 'src', dir: true, type: 'dir', size: null })))).toEqual(['zip', 'find-in', '-', 'ow-here', 'ow-apphere', 'ow-with']);
+    expect(ids(actions().rowActions(entry({ name: 'src', dir: true, type: 'dir', size: null })))).toEqual(['tab', 'link', '-', 'zip', 'find-in', '-', 'ow-here', 'ow-apphere', 'ow-with']);
   });
 
   it('nothing while the computer is not running', () => {
     S.running = false;
     const a = actions();
-    expect(ids(a.rowActions(entry({ type: 'file', exec: true })))).toEqual(['preview', 'download', 'view', 'edit']);
+    expect(ids(a.rowActions(entry({ type: 'file', exec: true })))).toEqual(['preview', 'tab', 'link', '-', 'download', 'edit']);
     expect(a.runHereItems()).toEqual([]);
   });
 
@@ -94,7 +96,7 @@ describe("Files' Open with items", () => {
     expect(ids(actions().runHereItems())).toEqual(['ow-here', 'ow-apphere']);
   });
   it('chooser_preview_handoff_closes_drawer: In this browser > Preview closes the drawer and opens the preview', () => {
-    const h = renderHook(() => useReadActions({ c, path: '/home/user', canChange: true, onMove: () => undefined }));
+    const h = hook();
     act(() => item(h.result.current.rowActions(entry({ type: 'file' })), 'ow-with').onAction!());
     const a = S.opened[0] as { browser: { id: string; onPress: () => void }[] };
     act(() => a.browser.find((b) => b.id === 'preview')!.onPress());
@@ -104,7 +106,7 @@ describe("Files' Open with items", () => {
 
   it('the Preview: Open with… while running; without exec it stays, off with the reason; not running, nothing', () => {
     const previewOf = () => {
-      const h = renderHook(() => useReadActions({ c, path: '/home/user', canChange: true, onMove: () => undefined }));
+      const h = hook();
       act(() => item(h.result.current.rowActions(entry({ type: 'file' })), 'preview').onAction!());
       return (h.result.current.overlay as ReactElement<{ openWith: (d: boolean) => { top: unknown; choose: unknown; off?: string } }>).props.openWith(false);
     };

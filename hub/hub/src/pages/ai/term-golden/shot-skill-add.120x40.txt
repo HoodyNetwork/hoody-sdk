@@ -3,24 +3,24 @@
  Computers             │  ▌Skills   Instructions   Memory
  Files                 │  Skills                                                                         + Add a skill
  Bots                  │  Know-how for a task, such as filling in a PDF┌──────────────────────────────────────────────┐
- Email               3 │  Bots’ helpers here, not by the Bot’s own conv│▌    Find one in the Skill Hub                │
- Domains               │                                               │       Skills other people published. You read│
- Board                 │  / Search                   State ▾  Where ▾  │       one before you install it.             │
- Demo                  │                                               │  ↓  Bring over from Claude or Codex          │
- Vault                 │      Name ↑                                   │       Copies the skills they already keep on │
-                       │  ▾ Needs you · 2                              │       this computer.                         │
-On atlas ▾             │        broken                                 │  ✎  Have one written                         │
- Programs              │        Its SKILL.md could not be read, so agen│       Starts a new chat with an agent that   │
- Schedules             │        deploy-check                           │       writes skills with you.                │
- Scripts               │        Check a deploy before it goes out.     └──────────────────────────────────────────────┘
- Logs                  │
- Tunnels               │  ▾ Other skills · 4
- Notes                 │        pdf-tools                                                  ● Off
-▌AI    Waiting for you │        Fill and read PDF forms.
- VMs                   │        release-notes                                              ● Another copy is used
-                       │        Write release notes from the merged changes.
+ Email               3 │  Bots’ helpers here, not by the Bot’s own conv│▌ +  Write it yourself                        │
+ Domains               │                                               │       A name, what it is for, and the        │
+ Board                 │  / Search                   State ▾  Where ▾  │       instructions.                          │
+ Demo                  │                                               │     Paste a link                             │
+ Vault                 │      Name ↑                                   │       To a skill on GitHub, skills.sh or a   │
+                       │  ▾ Needs you · 2                              │       website. You read it before you add it.│
+On atlas ▾             │        broken                                 │     Find one in the Skill Hub                │
+ Programs & apps       │        Its SKILL.md could not be read, so agen│       Skills other people published. You read│
+ Schedules             │        deploy-check                           │       one before you install it.             │
+ Scripts               │        Check a deploy before it goes out.     │  ↓  Bring over from Claude or Codex          │
+ Logs                  │                                               │       Copies the skills they already keep on │
+ Tunnels               │  ▾ Other skills · 4                           │       this computer.                         │
+ Notes                 │        pdf-tools                              │  ✎  Have one written                         │
+▌AI    Waiting for you │        Fill and read PDF forms.               │       Starts a new chat with an agent that   │
+ VMs                   │        release-notes                          │       writes skills with you.                │
+                       │        Write release notes from the merged cha└──────────────────────────────────────────────┘
                        │        release-notes                                              ● On
-                       │        The shop’s own release notes.
+                       │        The app’s own release notes.
                        │        sql-review                                                 ● On
                        │        Review SQL migrations.
                        │

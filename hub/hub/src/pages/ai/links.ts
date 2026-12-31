@@ -2,7 +2,11 @@
 // The models view is Settings → Models & keys at /ai/models; `list`, `section` and `connect` lead there, so the
 // "Open models" links of Ask and Home keep landing on it.
 import { isRealmId, isRealmOrGlobal } from '@core/pure';
+import { lazy } from 'react';
 import { folderKey, folderOfKey } from './folders/key';
+
+/** Pause or stop all agents: the menu's own button, for the first page, which lists who works in the menu's place. */
+export const AgentsControl = lazy(() => import('./menu/Foot').then((m) => ({ default: m.AgentsControl })));
 
 /** A conversation's canonical reference: its computer by handle (name.last4, never the full id), the realm ('global'
  *  or a 24-hex id) and the session id. The Board stores the same shape (pages/board/model/boards.ts ConvRef). */
@@ -13,6 +17,8 @@ export interface ChatRef {
   /** The computer's id where it is known. The link carries its last 12 characters (idTail), so it never opens on a second computer
    *  with the same handle; without it (a link or a Board tile from before) the one computer with the handle is taken. */
   readonly id?: string;
+  /** It is in another realm than the chosen one (that realm's name): the link takes the shell there (?open_realm=). */
+  readonly elsewhere?: string;
 }
 
 const TAIL = 12;
@@ -36,6 +42,10 @@ export const links = {
   tab: '/ai',
   /** New chat, at every size (on phones `/ai` is the chat list). */
   newChat: '/ai/new',
+  /** The same page for the menu's "New": an agent's chat or a Bot, whichever the person chose last. */
+  startLast: '/ai/new?make=last',
+  /** The same page with a Bot chosen, on a computer where one is known. */
+  startBot: (computer?: string) => `/ai/new?make=bot${computer ? `&initial=${encodeURIComponent(computer)}` : ''}`,
   /** New chat starting on one agent (the agent's page links here); New chat checks the name against the computer's list. */
   newChatWith: (agent: string) => `/ai/new?agent=${encodeURIComponent(agent)}`,
   /** Settings → Models & keys. */
@@ -66,6 +76,8 @@ export const links = {
   /** Opens the Connect drawer of Models & keys; a provider id (openai, anthropic, google, mimo…) goes straight to its
    *  key step. */
   connect: (provider?: string) => (provider ? `${MODELS}?connect=${encodeURIComponent(provider)}` : `${MODELS}?connect=new`),
+  /** The connect window at the list of all providers. */
+  allProviders: `${MODELS}?connect=new&step=all`,
   /**
    * A model chooser's trip (core/handoff.ts): the endpoint form, the Claude Code section, or Connect at
    * a provider, carrying the trip id so the page says who it is setting up for and offers Go back.
@@ -105,7 +117,18 @@ export function chatLink(r: ChatRef, details?: 'model'): string {
   const tail = idTail(r.id ?? '');
   if (tail) search.set('idend', tail);
   if (details) search.set('details', details);
+  if (r.elsewhere) search.set('open_realm', r.realm === 'global' ? 'all' : r.realm);
   return `/ai/c/${encodeURIComponent(r.sid)}?${search.toString()}`;
+}
+
+/** One loop, opened on its own computer: `/ai/auto/loops?sel=<computer>~<realm>/<sid>/<loop>`, the computer named for certain where its id
+ *  is known (core computerSel), by its handle where not. `chat` is the chat it runs in; '' as in chatLink. */
+export function loopLink(chat: ChatRef, loop: string): string {
+  if (chatLink(chat) === '' || !SID.test(loop) || chat.computer.includes('~')) return '';
+  const tail = idTail(chat.id ?? '');
+  const dot = chat.computer.lastIndexOf('.');
+  const computer = tail && dot > 0 ? `${chat.computer.slice(0, dot)}.${tail}` : chat.computer;
+  return `${links.loops}?${new URLSearchParams({ sel: `${computer}~${chat.realm}/${chat.sid}/${loop}` }).toString()}`;
 }
 
 /** Knowledge → Skills opened from a message: `from` is the message's own place (New chat, or an open chat's link), the way back the
@@ -142,3 +165,6 @@ export function folderLink(r: FolderRef): string {
   if (folderOfKey(key) !== r.path) return '';
   return `/ai/f/${key}?${new URLSearchParams({ computer: r.computer, realm: r.realm }).toString()}`;
 }
+
+/** Words written on another page for a new chat: New chat has them in its box when it opens. */
+export { putDraft } from './new/draftKeep';

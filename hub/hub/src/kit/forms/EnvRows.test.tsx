@@ -11,7 +11,7 @@ import css from './EnvRows.module.css';
 const labels = { key: (n: number) => `Name ${n}`, value: (n: number) => `Value ${n}`, remove: (n: number) => `Remove ${n}`, keyHint: 'NAME', valueHint: 'value', add: 'Add variable' };
 const rows: EnvRow[] = [{ id: 7, key: 'TOKEN', value: 'tok-SECRET-9' }];
 
-type Over = Partial<Pick<Parameters<typeof EnvRows>[0], 'rows' | 'helpBelow' | 'titled' | 'isDisabled' | 'labels'>> & { errorMessage?: string };
+type Over = Partial<Pick<Parameters<typeof EnvRows>[0], 'rows' | 'helpBelow' | 'titled' | 'isDisabled' | 'labels' | 'valuesShown'>> & { errorMessage?: string };
 
 function draw(over: Over = {}) {
   const cb = { onEdit: vi.fn(), onRemove: vi.fn(), onAdd: vi.fn() };
@@ -30,6 +30,14 @@ describe('EnvRows', () => {
     expect(cb.onRemove).toHaveBeenCalledWith(7);
     await userEvent.click(screen.getByRole('button', { name: 'Add variable' }));
     expect(cb.onAdd).toHaveBeenCalledTimes(1);
+  });
+
+  it('valuesShown: a value that is no secret stands readable in a plain field', async () => {
+    const { cb } = draw({ valuesShown: true });
+    const value = screen.getByRole('textbox', { name: 'Value 1' });
+    expect(value).toHaveValue('tok-SECRET-9');
+    await userEvent.type(value, '!');
+    expect(cb.onEdit).toHaveBeenLastCalledWith(7, { value: 'tok-SECRET-9!' });
   });
 
   it('as a field, the help and the error stand under the control (the rows and Add), help first, as under every kit field', () => {

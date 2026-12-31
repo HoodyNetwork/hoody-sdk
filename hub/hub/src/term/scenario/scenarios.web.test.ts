@@ -6,6 +6,8 @@ import { describe, expect, it } from 'vitest';
 import { writeFileSync } from 'node:fs';
 import { filesOf, runScenarioFile, type FileResult } from './run';
 import { webDriver } from './web-driver';
+// Loaded on the first press of Filters. A case settles for a moment only, so its code is here before the cases run.
+import '../../kit/data/FilterWindow';
 
 const mods = import.meta.glob<{ default?: unknown }>('/src/**/*.scenario.ts');
 const want = (process.env.HUB_SCENARIO ?? '').split(',').map((s) => s.trim()).filter(Boolean);

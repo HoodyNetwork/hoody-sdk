@@ -10,7 +10,7 @@
  Vault                 │ │ Another app, by port ▾
                        │
 On atlas ▾             │ Port the app listens on
- Programs              │ ┃ 8501
+ Programs & apps       │ ┃ 8501
  Schedules             │ ✗ A built-in program of the computer uses this port, so an address can't open it. Run your app
  Scripts               │   on another port, for example 3000.
  Logs                  │

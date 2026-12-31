@@ -1,0 +1,43 @@
+/* The edge of a message box that can be dragged (BoxEdge.tsx): 12 px to grab around the box's own line, clear of its words. */
+.edge {
+  position: absolute;
+  z-index: 1;
+  inset-inline: 0;
+  block-size: 12px;
+  outline: none;
+  cursor: row-resize;
+  touch-action: none;
+}
+
+/* The line is drawn one step (--notch) outside the box. */
+.edge[data-at=top] { inset-block-start: calc(-1 * var(--notch) - 7px); }
+.edge[data-at=foot] { inset-block-end: calc(-1 * var(--notch) - 7px); }
+
+/* The grip, on the middle of that line. */
+.edge::after {
+  position: absolute;
+  inset-block-start: 4px;
+  inset-inline-start: calc(50% - 18px);
+  inline-size: 36px;
+  block-size: 4px;
+  border-radius: var(--r-1);
+  background: var(--hx-muted-text);
+  content: "";
+  opacity: 0;
+  transition: opacity var(--dur-hover) linear;
+}
+
+:hover > .edge::after { opacity: 0.45; }
+.edge:hover::after,
+.edge[data-held]::after { opacity: 1; }
+
+.edge:focus-visible::after {
+  background: var(--hx-focus);
+  box-shadow: var(--focus-ring);
+  opacity: 1;
+}
+
+@media (forced-colors: active) {
+  .edge::after { background: CanvasText; }
+  .edge:focus-visible::after { outline: var(--bw-2) solid Highlight; outline-offset: 2px; }
+}

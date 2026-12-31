@@ -1,6 +1,7 @@
 // ContinueOnHoody.term: under a turn that met its model's limit the terminal offers the same way on, reached by keyboard; one Enter makes
 // one new chat, and nothing happens without it.
-import { expect, test } from 'bun:test';
+import { afterAll, beforeAll, expect, test } from 'bun:test';
+import { installShared } from '../../core/session';
 import { drawTest } from '../../term/prim/testing';
 import { Box, FocusRoot } from '../../term/prim';
 import { focusedNode, semanticsOf } from '../../term/prim/semantics';
@@ -18,6 +19,13 @@ const SNAP: ConvSnapshot = {
   facts, title: 'Fix it', gates: [], meta: { computer: 'atlas', realm: 'Work', status: 'idle' },
   blocks: [{ k: 'user', key: 'u1', text: 'Go on', at: 1000 }, { k: 'line', key: 'l1', text: 'The model is busy or at its limit.', tone: 'bad', limit: true }],
 };
+
+// The press remembers who is signed in, which core reads from the stored session: here nobody.
+beforeAll(() => {
+  const none = () => null;
+  installShared({ storedSession: none, readAccessToken: none, sessionTokenUid: none, sessionTokenSid: none } as unknown as Parameters<typeof installShared>[0]);
+});
+afterAll(() => installShared(null));
 
 test('Continue on Hoody stands under the limit line and one Enter continues once', async () => {
   let made = 0;

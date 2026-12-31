@@ -18,7 +18,7 @@ import { holdBack, type ToMeasure } from './measured';
 import { keepTyped } from './own';
 import { NOTICE_ANSWERS, type AnswerKind, type Card, type Feed, type FeedPage, type Item, type Led, type Made, type Place, type Problem, type Undone, type Working } from './types';
 import { currentOf } from './versions';
-import { goesOut } from './work';
+import { goesOut, stillWaits } from './work';
 
 /** How many waiting cards lie on the device (the agent never keeps more either). */
 export const AHEAD = 8;
@@ -28,6 +28,8 @@ export const ASK_AHEAD = 5;
 export const RETRY_MS: readonly number[] = [1000, 2000, 5000, 15_000, 30_000];
 /** How long a press the Bot does not hear of can be taken back; for the others the agent says when it goes out (`sends_at`). */
 export const NOTED_MS = 5000;
+/** Whether the agent takes this press back at all: of an answer to a notice it takes back nothing. */
+const isTakenBack = (card: Pick<Card, 'kind'>, { kind }: Pick<Press, 'kind'>): boolean => card.kind !== 'notice' && !NOTICE_ANSWERS.includes(kind);
 /** With so few cards behind the one on the screen the agent must hear what was gone past, to make new ones. */
 const SHORT = 1;
 /** How many seen cards one can go back to. */
@@ -44,7 +46,16 @@ export interface Press {
   value?: string;
   /** The other answer of the question was pressed on a finished thing: its id. `reason` then holds that answer, not one's own words. */
   instead?: string;
+  /** The photos and files that go with it, as they lie ready at the Bot. */
+  files?: readonly { id: string; name: string }[];
 }
+
+/** Why the files of an answer did not reach the Bot's folder: they were given up meanwhile, a file of that name lies there, or there is
+ *  no folder. Nothing of the answer was booked, so its card is open again. */
+export const FILE_TROUBLES = ['file_gone', 'file_exists', 'no_folder'] as const;
+export type FileTrouble = (typeof FILE_TROUBLES)[number];
+/** `files`: their names. */
+export interface Unfiled { key: string; card: Card; why: FileTrouble; files: readonly string[] }
 
 /** An answer given in the line of cards (post). `out`: on its way, or lost and going out again. `taken`: the agent has it. `late`:
  *  the same, and an Undo of it came too late. `refused`: the agent takes no answer to this card any more. A press of `skip` is no
@@ -155,6 +166,10 @@ export interface DeckState {
   forYou: Item[];
   /** What was given in the line of cards, by card. */
   given: Readonly<Record<string, Given>>;
+  /** The cards that are open again because of the files of their answer, until they are answered anew. By card. */
+  unfiled: Readonly<Record<string, Unfiled>>;
+  /** Cards of the line on which "Not sure" is on its way, or was not taken. Once it was, the card itself says how it stands. */
+  asks: Readonly<Record<string, 'asking' | 'offline' | 'failed'>>;
   /** The key of the last answer while it can be taken back without a trace: as long as the agent says that it waits (`work`), or
    *  for a moment where the Bot does not hear of it. */
   takeable: { key: string; untilSent: boolean } | null;
@@ -194,6 +209,8 @@ export interface Deck {
    *  at once: the agent keeps it for the seconds in which it can be taken back. Its key, or null when nothing happened (the card
    *  has an answer, or takes no such one). */
   post(card: Card, p: Press): string | null;
+  /** "Not sure" on a card of the line: asks for a suggested answer. It decides nothing, and the card stays open. */
+  ask(card: Card): void;
   /** Takes back the last answer of the line; its card is open again at once. false: it can no longer be taken back. */
   takeBack(key: string): boolean;
   /** Whoever looks away takes nothing back any more: what stands aside goes out now. */
@@ -253,7 +270,7 @@ export function verdictOf(status: number, code: string): Verdict {
   if (code === 'card_withdrawn') return 'withdrawn';
   if (code === 'card_not_found' || code === 'feed_not_found') return 'gone';
   if (code === 'nothing_to_undo') return 'nothing_to_undo';
-  if (code === 'answer_not_allowed' || status === 400 || status === 422) return 'bring_back';
+  if (code === 'answer_not_allowed' || FILE_TROUBLES.some((x) => x === code) || status === 400 || status === 422) return 'bring_back';
   // Signed out, switched off, too many at once: nothing was applied, and the answer is still the person's. It waits.
   return 'again';
 }
@@ -304,6 +321,18 @@ export function mapNow(places: readonly Place[], marks: readonly Mark[]): readon
 /** The card on the screen with how it stands with its suggested answer: `suggesting` while the agent still looks. */
 const advisedBy = (card: Card, now: Card | null): Card => ({ ...card, unsure: true, suggesting: now?.suggesting ?? false, suggested: now?.suggested ?? card.suggested });
 
+/** A card of the line with what became of "Not sure" on it; the same card where nothing did. */
+export const withAdvice = (card: Card, now: Card | undefined): Card =>
+  (now?.unsure && (!card.unsure || card.suggesting !== now.suggesting || (now.suggested !== null && (card.suggested?.choice !== now.suggested.choice || card.suggested.text !== now.suggested.text))) ? advisedBy(card, now) : card);
+
+/** Whether the files this card was answered with are wanted here no more: the answer is there and Undo is over, or the card was put away.
+ *  Not yet while it is on its way, while its files did not arrive, or once it was taken back, wherever its card stands then. */
+export function filesDone(s: DeckState, card: string): boolean {
+  const g = s.given[card];
+  // One that was ignored or left for later takes an answer still.
+  return g && isAnswered(g.card, g.press) ? g.stands !== 'out' && s.takeable?.key !== g.key : s.gone.includes(card);
+}
+
 /** Starts a deck, from what was saved when there is something. */
 export function createDeck(ports: DeckPorts, saved?: Saved | null): Deck {
   /** What was given before a reload and is not confirmed yet, with the keys it had. */
@@ -323,6 +352,8 @@ export function createDeck(ports: DeckPorts, saved?: Saved | null): Deck {
     connected: true,
     forYou: [],
     given: Object.fromEntries(waited.filter((g) => !isBack(g)).map((g) => [g.card.id, g])),
+    unfiled: {},
+    asks: {},
     takeable: null,
     gone: [],
     again: {},
@@ -343,6 +374,15 @@ export function createDeck(ports: DeckPorts, saved?: Saved | null): Deck {
       besideCards = { bot, cards: said.cards };
       const before = (raw?.cards ?? []).filter((c) => !said.withdrawn.includes(c.id));
       return { ...said, cards: [...before.flatMap((c) => (c.bot === bot ? said.cards.filter((x) => x.id === c.id) : [c])), ...said.cards.filter((c) => !before.some((x) => x.id === c.id))] };
+    }
+    // Older than this page: one that was put away is named once, and one that was answered on another device not at all, while the page
+    // names a card that stood behind it. Kept here, either would wait again. A list of the same revision knows as much as the page, and
+    // the agent can have changed the order: it stays as it is.
+    if (besideCards && (heard.get(besideCards.bot) ?? -1) < said.revision) {
+      const was = (raw?.cards ?? []).map((c) => c.id);
+      const last = Math.max(-1, ...said.cards.map((c) => was.indexOf(c.id)));
+      const isPast = (id: string): boolean => was.includes(id) && was.indexOf(id) < last && !said.cards.some((c) => c.id === id);
+      besideCards = { ...besideCards, cards: besideCards.cards.filter((c) => !said.withdrawn.includes(c.id) && !isPast(c.id)) };
     }
     // One that was dealt with here waits only when the agent says so itself.
     const more = besideCards?.cards.filter((c) => st.given[c.id] === undefined && !said.withdrawn.includes(c.id) && !said.cards.some((x) => x.id === c.id)) ?? [];
@@ -550,6 +590,17 @@ export function createDeck(ports: DeckPorts, saved?: Saved | null): Deck {
         backs.delete(out.key);
         set({ outbox: st.outbox.filter((x) => x.key !== out.key), marks: st.marks.filter((m) => m.key !== out.key) });
       } else resend(out, refused);
+    } else if (out.type === 'answer' && st.given[out.card.id]?.key === out.key && FILE_TROUBLES.some((x) => x === r.code)) {
+      // Its files are missing and nothing else is wrong with it, so the card takes an answer again and says why.
+      const { card } = out;
+      const why = r.code as FileTrouble;
+      const before = st.given[card.id]?.before;
+      const rest = st.stock.filter((c) => c.id !== card.id);
+      wordsBack(card, out.press);
+      set({
+        outbox: without(out), marks: st.marks.filter((m) => m.key !== out.key), takeable: notTakeable(out.key), stock: before ? rest : [card, ...rest],
+        given: before ? { ...st.given, [card.id]: before } : leftOut(st.given, card.id), unfiled: { ...st.unfiled, [card.id]: { key: out.key, card, why, files: (out.press.files ?? []).map((f) => f.name) } },
+      });
     } else if (st.given[out.card.id]?.key === out.key) {
       // Its card says so itself, wherever it stands in the line. Should it come back, one's own words are in its field.
       if (out.type === 'answer') wordsBack(out.card, out.press);
@@ -644,7 +695,7 @@ export function createDeck(ports: DeckPorts, saved?: Saved | null): Deck {
     for (const kept of [passed, told, openShown, backs, doubts, free, toldFaults, heard]) kept.clear();
     raw = null;
     besideCards = null;
-    st = { ...st, shown: null, stock: [], seen: [], back: 0, outbox: [], marks: [], line: null, note: null, feed: null, revision: 0, forYou: [], given: {}, takeable: null, gone: [], again: {}, order: [], botOf: {}, elsewhere: {}, toMeasure: [] };
+    st = { ...st, shown: null, stock: [], seen: [], back: 0, outbox: [], marks: [], line: null, note: null, feed: null, revision: 0, forYou: [], given: {}, unfiled: {}, asks: {}, takeable: null, gone: [], again: {}, order: [], botOf: {}, elsewhere: {}, toMeasure: [] };
   };
 
   /** What was left for later and waits again is asked anew: nothing is given for it any more. The same goes for an answer the agent
@@ -706,7 +757,7 @@ export function createDeck(ports: DeckPorts, saved?: Saved | null): Deck {
     if (back) st = { ...st, outbox: st.outbox.map((o) => ({ ...o, notBefore: 0 })) };
     // The Bot gets it now, or has it: from here on it can only be told that it was taken back.
     const { takeable } = st;
-    if (takeable?.untilSent && page.feed.work?.state !== 'waits' && !st.outbox.some((o) => o.key === takeable.key)) st = { ...st, takeable: null };
+    if (takeable?.untilSent && !stillWaits(page.feed.work, Object.values(st.given).find((g) => g.key === takeable.key)?.card) && !st.outbox.some((o) => o.key === takeable.key)) st = { ...st, takeable: null };
     // The very first question comes by itself, also over a card of the page's own. What was made stays.
     const waitsFor = st.shown?.type === 'own' && st.shown.own.kind !== 'exists' && untouched() && st.stock.length > 0;
     set(st.shown && !waitsFor ? {} : pick(st.stock));
@@ -750,7 +801,7 @@ export function createDeck(ports: DeckPorts, saved?: Saved | null): Deck {
     if (p.kind === 'unsure' || !here.card.can.includes(p.kind)) return false;
     const key = ports.newKey();
     const out: Outgoing = { type: 'answer', key, card: here.card, press: p, revision: st.revision, tries: 0, notBefore: 0 };
-    const canUndo = here.card.kind !== 'notice' && !NOTICE_ANSWERS.includes(p.kind);
+    const canUndo = isTakenBack(here.card, p);
     last = canUndo ? key : null;
     // Only what is still open is taken, and the card shows no more than that when somebody goes back to it.
     const items = p.kind === 'take_all' ? openItems(here.card.items, places, st.marks) : [];
@@ -874,6 +925,7 @@ export function createDeck(ports: DeckPorts, saved?: Saved | null): Deck {
     const before = was && isIgnored(card, was.press) ? { before: was } : {};
     const out: Outgoing = { type: 'answer', key, card, press: p, revision: st.revision, tries: 0, notBefore: 0, ...(isLater ? { held: true as const } : {}) };
     const untilSent = goesOut(card, p, st.feed?.work);
+    const canUndo = isTakenBack(card, p);
     // The skip it takes the place of need not go out any more, unless it is on its way. The others stood aside for the answer before
     // this one, which nobody takes back now: they go first, so the agent makes no new card of one that was gone past.
     const outbox = st.outbox.filter((o) => !(was?.press.kind === 'skip' && o.key === was.key && o.tries === 0)).map((o) => (isLater || o.type !== 'answer' ? o : { ...o, held: undefined }));
@@ -882,12 +934,33 @@ export function createDeck(ports: DeckPorts, saved?: Saved | null): Deck {
     st = {
       // The line about a wish ends with the next answer, for its Undo belongs to that one.
       ...st, line: isLater ? st.line : null, outbox: [...outbox, out], stock: st.stock.filter((c) => c.id !== card.id), marks: [...st.marks, ...marksOf(key, card, p)],
-      given: { ...st.given, [card.id]: { key, card, press: p, stands: 'out', ...before } }, takeable: isLater ? st.takeable : { key, untilSent },
+      given: { ...st.given, [card.id]: { key, card, press: p, stands: 'out', ...before } }, unfiled: Object.fromEntries(Object.entries(st.unfiled).filter(([id]) => id !== card.id)), 
+      // An answer to a notice has no Undo, and it ends the one of the answer before it: the agent takes back only the last.
+      takeable: isLater ? st.takeable : canUndo ? { key, untilSent } : null,
     };
     set(isShown ? pick(st.stock) : {});
-    if (!isLater && !untilSent) ports.later(NOTED_MS, () => { if (!stopped && st.takeable?.key === key) endUndo(); });
+    if (!isLater && canUndo && !untilSent) ports.later(NOTED_MS, () => { if (!stopped && st.takeable?.key === key) endUndo(); });
     pump();
     return key;
+  };
+
+  const ask = (card: Card): void => {
+    const { id } = card;
+    if (st.given[id] || st.gone.includes(id) || st.asks[id] === 'asking' || card.unsure || !card.can.includes('unsure')) return;
+    const say = (how: 'asking' | 'offline' | 'failed'): void => set({ asks: { ...st.asks, [id]: how } });
+    if (!online) return say('offline');
+    say('asking');
+    ports.ask(card, ports.newKey(), st.revision).then((r) => {
+      if (stopped) return;
+      if (!r.ok) return say(r.lost ? 'offline' : 'failed');
+      // For the agent this is the last press now, so the one before it can no longer be taken back.
+      last = null;
+      const asks = Object.fromEntries(Object.entries(st.asks).filter(([k]) => k !== id));
+      const told = (c: Card): Card => (c.id === id && !c.unsure ? advisedBy(c, r.card) : c);
+      set({ asks, stock: st.stock.map(told), ...(st.shown?.type === 'card' ? { shown: { ...st.shown, card: told(st.shown.card) } } : {}) });
+      if (r.page) receive(r.page);
+      if (st.takeable) endUndo();
+    }, () => { if (!stopped) say('offline'); });
   };
 
   /** What stood aside for the Undo goes out now. */
@@ -939,6 +1012,7 @@ export function createDeck(ports: DeckPorts, saved?: Saved | null): Deck {
     press,
     answerSkipped,
     post,
+    ask,
     takeBack,
     flush() { if (st.takeable) endUndo(); },
     hold(on) {
@@ -989,6 +1063,8 @@ export function createDeck(ports: DeckPorts, saved?: Saved | null): Deck {
       const marks = st.marks.filter((m) => m.place !== place);
       if (value !== undefined) marks.push(markFor(place, value));
       set({ marks, forYou: st.forYou.filter((i) => i.place !== place) });
+      // The agent takes back only the last thing that was decided, and that is this one now.
+      if (st.takeable) endUndo();
     },
     decidedHere(place, value) {
       last = null;

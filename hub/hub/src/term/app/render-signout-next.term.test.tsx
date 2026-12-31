@@ -1,6 +1,6 @@
 // A render that signs out does not leave the next render in the process signed out (scripts/term/render.ts close()
-// ends core's session, as a mount's teardown does): the second render does not draw "Good morning" with no name and
-// "Computers not loaded". The two tests are one sequence: bun runs a file's tests in order.
+// ends core's session, as a mount's teardown does): the second render draws the overview with the person's
+// account and computer, not "Computers not loaded". The two tests are one sequence: bun runs a file's tests in order.
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
 import { focusedNode, semanticsOf } from '../prim/semantics';
@@ -48,7 +48,8 @@ test('first: a render signs out ("Sign in again" after a password change)', asyn
 test('then: the next render starts signed in', async () => {
   s = await renderPage({ page: 'home', cols: 120, rows: 40 });
   const frame = await s.settle();
-  expect(frame).toContain('Good morning, Ada');
+  expect(frame).toContain('[A]'); // the account menu, with the initial of Ada
+  expect(frame).toContain('atlas (Running)');
   expect(frame).not.toContain('Computers not loaded');
   expect(s.failures).toEqual([]);
 }, 240_000);

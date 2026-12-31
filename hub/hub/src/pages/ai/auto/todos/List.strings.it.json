@@ -2,14 +2,14 @@
   "title": "Attività",
   "desc": "Un'attività da fare più avanti. La scrivi tu o un agente, e un agente la svolge quando lo dici tu.",
   "allRealms.title": "Scegli un'area per vedere le sue attività",
-  "allRealms.body": "Le attività appartengono a un'area. Scegli un'area dal menu in alto. Sul telefono, tocca il riquadro dell'area.",
+  "allRealms.body": "Le attività appartengono a una sola area. Scegli un'area dal menu delle aree in alto (sul telefono, tocca il riquadro dell'area).",
   "col.todo": "Attività",
   "col.priority": "Priorità",
   "col.state": "Stato",
   "col.activity": "Ultima attività",
   "tab": "Mostra",
   "tab.open": "Da fare",
-  "tab.waiting": "In attesa di te",
+  "tab.waiting": "Richiede il tuo intervento",
   "tab.running": "In corso",
   "tab.snoozed": "Rimandate",
   "tab.done": "Completate",
@@ -60,7 +60,7 @@
   "p.unknown": "Sconosciuta",
   "t.snoozed": "Rimandata fino a {{when}}",
   "t.error": "Impossibile leggere quest'attività",
-  "t.notFound": "L'attività non compare più nell'elenco.",
+  "t.notFound": "Quest'attività non compare più nell'elenco.",
   "t.empty": "Ancora nessuna attività.",
   "k.filed": "Annotata",
   "k.comment": "Commento",
@@ -78,5 +78,5 @@
   "a.agent": "un agente",
   "a.other": "qualcuno",
   "a.daemon": "Hoody",
-  "by": "{{what}} · {{who}}"
+  "by": "{{what}} da {{who}}"
 }

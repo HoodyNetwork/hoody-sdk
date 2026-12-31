@@ -4,6 +4,9 @@
 import type { ComputerRow } from '@core';
 // From strings.ts itself, not bidiCopy.ts: bidiCopy reads the DOM (its copy listener), which the terminal build may not
 // reach (graph R3); ask.pure is shared with the terminal.
+import { deliveries, replyBody } from './agent/messageText';
+import { timerTitle } from './agent/timerMessage';
+import { mentionsUnpacked } from './mention/mention.pure';
 import { unisolateShown } from './strings';
 
 /**
@@ -31,6 +34,11 @@ export interface AskDraft {
   /** A start's own AI (a picker spec) and how hard it thinks, chosen on the asking page: for this conversation only. */
   model?: string;
   level?: string;
+  /** The realm chosen on the asking page, for a computer in several. */
+  realm?: string;
+  /** The files that go with the message: pictures (base64) and text files, as a start of the chat page carries them. */
+  images?: readonly { name: string; mime: string; data: string }[];
+  files?: readonly { name: string; text: string }[];
 }
 
 /** How a start ended: the agent took it, nothing reached the agent, or it may have (never shown as either). */
@@ -114,14 +122,54 @@ export function parseAskMessage(sent: string): AskMessage {
   return { title, text: title === null ? head : head.slice(i + ASK_REQUEST_MARK.length), context, contextLabel: m?.[1] ?? null };
 }
 
+/** How the context of the one open thing starts (askAbout.pure), never translated. That context has no blank line inside. */
+export const ASK_ITEM_MARK = 'Open item ID: ';
+
+/** Every context in a sent text from its first line on, also behind one that cannot be told apart from what follows it. */
+export function askContexts(sent: string): string[] {
+  return [...sent.matchAll(new RegExp(CONTEXT_RE.source, 'gu'))].map((m) => sent.slice(m.index + m[0].length));
+}
+
+/** The messages in one sent text: Retry joins several with a blank line, and each may carry its own open thing. Any other context goes
+ *  to the end of the text, as before. */
+export function splitAskMessages(sent: string): string[] {
+  const parts: string[] = [];
+  for (;;) {
+    const mark = CONTEXT_RE.exec(sent);
+    const start = mark ? mark.index + mark[0].length : 0;
+    const blank = mark && sent.startsWith(ASK_ITEM_MARK, start) ? sent.indexOf('\n\n', start) : -1;
+    if (blank < 0) return [...parts, sent];
+    parts.push(sent.slice(0, blank));
+    sent = sent.slice(blank + 2);
+  }
+}
+
+/** A sent message as it returns to the message box: the person's own words. The page the panel sent along (a labelled context, without an
+ *  action's title) is not theirs to edit, and the panel adds the page anew when they send. Any other message comes back whole. */
+export function askOwnWords(sent: string): string {
+  const parts = splitAskMessages(sent);
+  if (parts.length > 1) return parts.map(askOwnWords).join('\n\n');
+  const m = parseAskMessage(sent);
+  // The list of what the words mention is made again when they are sent.
+  const own = mentionsUnpacked(m.contextLabel !== null && m.title === null && m.text.trim() !== '' ? m.text : sent);
+  return own.words + own.rest;
+}
+
 /** A chat's title, the one rule every list of chats uses (the AI page's chat list, the Board's chat picker, the dock's Recent):
  *  its name when it has one, else its first message's request title (an action's one-line title), else that message's first
  *  line that is not blank; spaces collapsed, never cut ('' when neither gives one). A list may shorten it to fit (Recent does). */
 export function chatTitle(name: string | null | undefined, firstMessage: string | null | undefined): string {
   const one = (s: string): string => s.replace(/\s+/g, ' ').trim();
-  const n = one(name ?? '');
+  const words = (s: string) => {
+    const part = deliveries(s)[0];
+    return timerTitle(replyBody(part?.text ?? s).text, part?.sender);
+  };
+  const n = one(words(name ?? ''));
   if (n) return n;
-  const m = parseAskMessage(firstMessage ?? '');
+  const first = words(firstMessage ?? '');
+  // The agent's own note at the end of a workflow run is no title: the workflow it names is, and a list that has only its first line has none.
+  if (/^\s*\[App-generated note, not typed by the user\. Workflow run /.test(first)) return one(/^Workflow: "(.+)"\s*$/m.exec(first)?.[1] ?? '');
+  const m = parseAskMessage(first);
   return one(m.title ?? m.text.split('\n').find((l) => l.trim()) ?? '');
 }
 
@@ -161,6 +209,11 @@ export interface AgentStart {
   /** The AI chosen on the asking page (a picker spec) and how hard it thinks; without it, what the panel uses. */
   model?: string;
   level?: string;
+  /** Under All realms: the realm chosen on the asking page. The conversation starts there, whatever the panel shows. */
+  realm?: string;
+  /** The files that go with the message: pictures (base64) and text files, as a start of the chat page carries them. */
+  images?: readonly { name: string; mime: string; data: string }[];
+  files?: readonly { name: string; text: string }[];
 }
 
 /** What a text says: its letters and digits alone, so spaces, dots and capitals make no difference in any script. */

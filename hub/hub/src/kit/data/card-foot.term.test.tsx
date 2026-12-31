@@ -27,9 +27,10 @@ for (const [cols, rows] of [[120, 40], [80, 24]] as const) {
   }, 240_000);
 }
 
-// 160 rows: the servers' lanes stand far down the page.
+// 160 rows: the servers' lanes stand far down the page. The state is named, because the readings
+// are its own: in `many` the first server's lane stands at 10%, a bar without a warning mark.
 test('120x160: Wallet & usage: each lane name is whole on its line ("Titles and quick checks" never wraps)', async () => {
-  s = await renderPage({ page: 'billing', path: '/billing?view=wallet', cols: 120, rows: 160 });
+  s = await renderPage({ page: 'billing', fx: 'many', path: '/billing?view=wallet', cols: 120, rows: 160 });
   const lines = (await s.settle()).split('\n');
   expect(laneLine(lines, 'Titles and quick checks')).toMatch(/Titles and quick checks\s+[█░]+\s+10%/);
   expect(lines.some((l) => l.replace(/^.*│/, '').trim() === 'checks')).toBe(false);

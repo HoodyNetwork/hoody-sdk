@@ -1,44 +1,51 @@
-// Vitest: the Market inspector's order footer counts Referral credit and shows the split.
-// The footer compares the term's total first payment, setup included (the API charges rental + setup and Referral
-// credit pays setup too), with general + Referral credit. When the account has
-// Referral credit, the footer says what each part holds: "Wallet $x" and "Referral credit $y (used first)".
+// Vitest: an opened machine on the Servers page counts Referral credit and names it. Today's sum, setup included, is
+// compared with the wallet and Referral credit together (Referral credit pays the setup too); each has its own row, so
+// the wallet's amount is the one the page's head shows, never the sum of both.
 import { describe, expect, it } from 'vitest';
-import { renderPage, screen } from '@app/testing';
+import { act, renderPage, screen, waitFor, within } from '@app/testing';
+import lineup from '../lineup/strings.en.json';
 import page from '../page';
-import billingStrings from '../strings.en.json';
-import strings from './strings.en.json';
 
-const footer = () => document.querySelector<HTMLElement>('[data-order-split]');
+const WAIT = { timeout: 15_000 };
+const SLOW = 30_000;
 
-describe('market order footer: Referral credit', () => {
-  it('referral_credit_covers_charge: the sum covers the total; both parts are named', async () => {
-    await renderPage(page, { path: '/billing?view=servers&sel=l03', state: 'servers-referral-covers' });
-    expect(await screen.findByText(strings['buy.enough'])).toBeInTheDocument();
-    expect(footer()).toHaveTextContent('Wallet $140');
-    expect(footer()).toHaveTextContent('Referral credit $100 (used first)');
+/** l03 opened ($179 and $49 setup, $228 today) with these amounts in the wallet. */
+async function opened(general: string, referral: string) {
+  const { queryClient } = await renderPage(page, { path: '/billing?view=plans&sel=l03' });
+  await screen.findByRole('list', { name: lineup.table }, WAIT);
+  const row = document.getElementById('row-machine:l03')!;
+  await within(row).findByText(lineup['open.wallet'], { selector: 'dt' }, WAIT);
+  await act(async () => {
+    const qs = queryClient.getQueryCache().getAll().filter((q) => q.queryKey[0] === 'fx' && q.queryKey[2] === 'balance');
+    expect(qs.length).toBeGreaterThan(0);
+    for (const q of qs) queryClient.setQueryData(q.queryKey, { ...(q.state.data as Record<string, string>), general, referral });
   });
+  const fact = (label: string) => within(row).queryByText(label, { selector: 'dt' })?.nextElementSibling?.textContent ?? null;
+  return { row, fact };
+}
 
-  it('rental 179.00 + setup 49.00 against 140.00 + 80.00 is $8.00 short', async () => {
-    await renderPage(page, { path: '/billing?view=servers&sel=l03', state: 'servers-referral-partial' });
-    expect(await screen.findByText(/\$8 short/)).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: strings['buy.addFunds'] }).length).toBeGreaterThan(0);
-    expect(footer()).toHaveTextContent('Referral credit $80 (used first)');
-  });
+describe('Referral credit in the opened machine', () => {
+  it('wallet and credit together cover it: both are named, and nothing is missing', async () => {
+    const { row, fact } = await opened('140.00', '100.00');
+    await waitFor(() => expect(fact(lineup['open.credit'])).toBe('$100'), WAIT);
+    expect(fact(lineup['open.wallet'])).toBe('$140');
+    expect(fact(lineup['open.missing'])).toBeNull();
+    expect(within(row).queryByRole('button', { name: lineup['open.fill'] })).toBeNull();
+    expect(row).not.toHaveTextContent('$240');
+  }, SLOW);
 
-  it('the page header shows the general wallet, not the sum ($140, while the footer counts $240)', async () => {
-    await renderPage(page, { path: '/billing?view=servers&sel=l03', state: 'servers-referral-covers' });
-    expect(await screen.findByText(strings['buy.enough'])).toBeInTheDocument();
-    // The header plate: the label and the general wallet with its cents, nothing else.
-    const plate = document.querySelector<HTMLElement>('[data-header-readout]')!;
-    expect(plate).toHaveAttribute('data-header-readout', 'value');
-    expect(plate.querySelector('[data-readout-value]')?.textContent).toBe('$140.00');
-    expect(plate).toHaveTextContent(billingStrings['balance.label']);
-    expect(plate).not.toHaveTextContent('$240');
-  });
+  it('$228 against $140 and $80 is $8 short, with Add funds', async () => {
+    const { row, fact } = await opened('140.00', '80.00');
+    await waitFor(() => expect(fact(lineup['open.credit'])).toBe('$80'), WAIT);
+    expect(fact(lineup['open.wallet'])).toBe('$140');
+    expect(fact(lineup['open.missing'])).toBe('$8');
+    expect(within(row).getByRole('button', { name: lineup['open.fill'] })).toBeEnabled();
+  }, SLOW);
 
-  it('no Referral credit: no split line', async () => {
-    await renderPage(page, { path: '/billing?view=servers&sel=l03' });
-    expect(await screen.findByText(strings['buy.enough'])).toBeInTheDocument();
-    expect(footer()).toBeNull();
-  });
+  it('without Referral credit there is no row for it', async () => {
+    const { fact } = await opened('300.00', '0.00');
+    await waitFor(() => expect(fact(lineup['open.wallet'])).toBe('$300'), WAIT);
+    expect(fact(lineup['open.credit'])).toBeNull();
+    expect(fact(lineup['open.missing'])).toBeNull();
+  }, SLOW);
 });

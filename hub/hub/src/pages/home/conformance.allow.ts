@@ -148,7 +148,7 @@ export const allow: PageAllow = {
   'ui.pageLook': {
     'away/away.module.css': 16,
     'stage/stage.module.css': 53,
-    'parts/home.module.css': 80,
+    'parts/home.module.css': 81, // 80 -> 81: the dot of a line that brings news (a Bot's report) has the info colour, beside the waiting line's own
     'parts/parts.module.css': 9, // 7 -> 9: a message on the page itself stands on the page's plate (--page-plate, --r-card), over the look's picture
     'widgets/widgets.module.css': 10,
   },

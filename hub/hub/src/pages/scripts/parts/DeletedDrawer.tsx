@@ -2,7 +2,7 @@
 // script back as a new file; it is off while the address is taken now, and the row says so beside its date (the button
 // keeps its verb and is described by the reason).
 import { useEffect, useRef } from 'react';
-import { Button, ComputerLink, Drawer, EmptyState, ErrorState, Row, RowNote, When, formatRelative, showToast, useStrings } from '@kit';
+import { Button, ComputerLink, Drawer, EmptyState, ErrorState, Row, RowNote, When, formatDate, showToast, useStrings } from '@kit';
 import { useRestore } from '../data';
 import { addressText, deletedUnread, friendlyName, newOpId, restoreBlock } from '../logic';
 import strings from '../strings.en.json';
@@ -46,7 +46,7 @@ export function DeletedDrawer({ isOpen, comps, onClose, onRestored }: { isOpen: 
   const taken = (c: CompScripts, path: string) => c.rows.some((r) => r.path === path);
 
   return (
-    <Drawer height="fit" resizeKey="scripts-deleted-drawer" overlayId="scripts-deleted" isOpen={isOpen} onOpenChange={(o) => !o && onClose()} title={t('deleted.title')} subtitle={t('deleted.body')} size="md">
+    <Drawer sign="scripts" height="fit" resizeKey="scripts-deleted-drawer" overlayId="scripts-deleted" isOpen={isOpen} onOpenChange={(o) => !o && onClose()} title={t('deleted.title')} subtitle={t('deleted.body')} size="md">
       <ChangeBanner out={change.out} what="restore" onDismiss={change.settle} onCheck={() => op.checkWith(scope, change.settle, () => readBackOf(change.settle, mine), () => { onRestored(); showToast({ title: t('code.restored'), tone: 'ok' }); })} onForce={change.force} />
       {unread ? <ErrorState size="sm" error={unread.deletedError} onRetry={() => void onRestored()} /> : null}
       {rows.length === 0 && unread ? null : rows.length === 0 ? (
@@ -63,7 +63,7 @@ export function DeletedDrawer({ isOpen, comps, onClose, onRestored }: { isOpen: 
                   <RowNote><code className={s.mono}>{addressText(d.path)}</code></RowNote>
                   <ComputerLink id={c.id} name={c.name} />
                   <RowNote>
-                    <When at={d.retainedUntil} text={t('deleted.until', { when: formatRelative(d.retainedUntil) })} />
+                    <When at={d.retainedUntil} text={t('deleted.until', { when: formatDate(d.retainedUntil) })} />
                     {taken(c, d.path) ? ` · ${t('deleted.exists')}` : null}
                   </RowNote>
                 </Row>

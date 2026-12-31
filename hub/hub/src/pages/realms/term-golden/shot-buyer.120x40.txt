@@ -10,7 +10,7 @@
  Vault                 │  Each computer you pick joins this realm and keeps its other realms and
                        │  its project. Skip this to start empty.
 On this computer       │  · Get a server to start your first computer
- Programs              │    The Free plan isn’t available for your account
+ Programs & apps       │    The Free plan isn’t available for your account
  Schedules             │    or region right now.
  Scripts               │    [Get a server]
  Logs                  │

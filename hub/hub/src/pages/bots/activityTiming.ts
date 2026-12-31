@@ -38,7 +38,7 @@ export interface LineState {
 
 export const LINE_NONE: LineState = { key: '', held: null, drawn: false, shownAt: 0, runAt: 0, goneAt: null, askedAt: null };
 
-const FIELDS = ['k', 'tone', 'count', 'queued', 'work'] as const satisfies readonly (keyof LineTarget)[];
+const FIELDS = ['k', 'tone', 'count', 'queued', 'work', 'reading'] as const satisfies readonly (keyof LineTarget)[];
 /** Two lines that say the same. */
 export const sameLine = (a: LineTarget, b: LineTarget): boolean => FIELDS.every((f) => a[f] === b[f]);
 
@@ -63,7 +63,8 @@ export function stepLine(s: LineState, target: LineTarget | null, now: number): 
   const key = lineKey(target);
   const urgent = lineUrgent(target);
   if (s.key === '') {
-    if (urgent) return { s: start(target, now), wake: null };
+    // (the person has just sent something and looks for a sign that it arrived)
+    if (urgent || target.reading) return { s: start(target, now), wake: null };
     const askedAt = s.askedAt ?? now;
     if (now >= askedAt + BUSY_DELAY_MS) return { s: start(target, now), wake: null };
     return { s: s.askedAt === askedAt ? s : { ...LINE_NONE, askedAt }, wake: askedAt + BUSY_DELAY_MS };
@@ -86,11 +87,11 @@ export function stepLine(s: LineState, target: LineTarget | null, now: number): 
 /** What a line's words are about: the Bot's work (its reply, its tasks), or one other thing each (the connection,
  *  a Stop, the queue). Words are held only within one subject: a change of subject shows at once, so "Writing the reply…"
  *  never stays after the connection went. */
-const subjectOf = (key: string): string => (key === 'working' || key === 'writing' || key === 'tasks' ? 'work' : key);
+const subjectOf = (key: string): string => (key === 'reading' || key === 'working' || key === 'writing' || key === 'tasks' ? 'work' : key);
 
 /** The words of a line (kind, mark, the count they name, whether work may still run), without what it says after them. */
 const wordsOf = (l: LineTarget): LineTarget => ({
-  k: l.k, tone: l.tone, ...(l.count !== undefined ? { count: l.count } : {}), ...(l.work !== undefined ? { work: l.work } : {}),
+  k: l.k, tone: l.tone, ...(l.count !== undefined ? { count: l.count } : {}), ...(l.work !== undefined ? { work: l.work } : {}), ...(l.reading ? { reading: true } : {}),
 });
 /** What a line says after its words: the current target's only. */
 const extrasOf = (l: LineTarget): Partial<LineTarget> => (l.queued !== undefined ? { queued: l.queued } : {});

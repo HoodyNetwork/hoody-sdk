@@ -1,6 +1,7 @@
 // The account's ready-made theme in the shell: "simple" draws SIMPLE's nav (its own list, the rest in More tools) and
 // its shell; "full", no value or a reset load draw FULL; an account ending forgets it, a realm switch keeps it; a shell
 // the caller gives and a preview come first.
+import '@app/fixtures';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import { act, cleanup, render, screen } from '@testing-library/react';
@@ -20,6 +21,7 @@ vi.mock('../ask', () => ({
   focusAsk: () => false,
   askHasFocus: () => false,
   useAskWaiting: () => false,
+  useOpenGates: () => new Set<string>(),
   useAskActivityLabel: () => ({ activity: null, label: '' }),
 }));
 

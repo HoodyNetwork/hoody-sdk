@@ -9,6 +9,7 @@ import { attemptFor, fixtureWorld } from '@core';
 import { blockingUploadsOn, refreshFolders, UPLOAD_BY, uploadsOn } from './data';
 import { resetUploads } from './uploadRun';
 import page from './page';
+import { interpolate } from '@kit';
 import strings from './strings.en.json';
 import us from './Upload.strings.en.json';
 
@@ -153,7 +154,8 @@ describe('Upload: files dropped on a folder row', () => {
     fireEvent.drop(r, { dataTransfer: dt([f]) });
     expect(r).not.toHaveAttribute('data-drop-over');
     const d = await dialog();
-    expect(within(d).getByRole('heading', { name: fill(us.title, { folder: '/home/ada' }) })).toBeInTheDocument();
+    expect(within(d).getByRole('heading', { name: fill(us.title, { folder: 'ada' }) })).toBeInTheDocument();
+    expect(within(d).getByTitle('/home/ada')).toBeInTheDocument();
     // /home/ada already holds notes.txt: Keep both, as name-1
     expect(await within(d).findByText(fill(us['row.as'], { name: 'notes-1.txt' }))).toBeInTheDocument();
     await press(d, 1);
@@ -174,7 +176,8 @@ describe('Upload: files dropped on a folder row', () => {
     expect(folderRow).not.toHaveAttribute('data-drop-over');
     fireEvent.drop(r, { dataTransfer: dt([f]) });
     const d = await dialog();
-    expect(within(d).getByRole('heading', { name: fill(us.title, { folder: '/home/ada' }) })).toBeInTheDocument();
+    expect(within(d).getByRole('heading', { name: fill(us.title, { folder: 'ada' }) })).toBeInTheDocument();
+    expect(within(d).getByTitle('/home/ada')).toBeInTheDocument();
     await press(d, 1);
     await waitFor(() => expect(uploads()).toEqual(['upload:/home/ada/x.txt']));
   });
@@ -273,7 +276,7 @@ describe('Upload: an unknown outcome', () => {
     const nd = await dialog();
     await userEvent.type(within(nd).getByRole('textbox', { name: strings['name.label'] }), 'fresh');
     await userEvent.click(within(nd).getByRole('button', { name: strings['action.create'] }));
-    expect(await within(nd).findByText(strings['changes.overlap'], { exact: false })).toBeInTheDocument();
+    expect(await within(nd).findByText(interpolate(strings['changes.overlap'], { name: 'atlas' }), { exact: false })).toBeInTheDocument();
     expect(sentChanges.some((x) => x.startsWith('mkdir:'))).toBe(false);
     expect(exists('/tmp/fresh')).toBe(false);
   });

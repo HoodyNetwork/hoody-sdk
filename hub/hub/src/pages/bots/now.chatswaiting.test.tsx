@@ -1,7 +1,8 @@
 // Vitest: a Bot card's "now" line. Groups asking a chat app to let them in wait on the person (Let in), so the line says
 // so even while the Bot is working, waiting or paused; only a locked Bot says it is locked first.
-import { renderPage, screen, within } from '@app/testing';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { screen, within } from '@app/testing';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { forgetCards, renderCards } from './list.testkit';
 import strings from './strings.en.json';
 import page from './page';
 
@@ -22,16 +23,18 @@ beforeAll(async () => {
   await import('./view');
 }, 30000);
 
+afterEach(forgetCards);
+
 const chief = async () => within(await screen.findByRole('table', { name: strings.title })).findByRole('row', { name: /Chief/ });
 
 describe('the card\'s now line, with groups waiting', () => {
   it.each(['waitWorking', 'waitWaiting', 'waitPaused'])('%s: says the groups wait', async (state) => {
-    await renderPage(page, { state });
+    await renderCards(page, { state });
     expect((await chief()).textContent).toContain('2 groups waiting');
   });
 
   it('a locked Bot says it is locked first', async () => {
-    await renderPage(page, { state: 'waitLocked' });
+    await renderCards(page, { state: 'waitLocked' });
     const row = await chief();
     expect(row.textContent).toContain(strings['now.locked']);
     expect(row.textContent).not.toContain('2 groups waiting');

@@ -5,26 +5,31 @@
 // - a disabled Confirm says why in the footer, as visible text, the first failing gate in confirmGate's order, unless
 //   a Band already says it (the footer never repeats a Band's fact); the reasoned Confirm is described by it either way;
 // - blocked and short at once keep both facts (the blocked Band, the shortfall with Add funds), each once.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { renderPage, screen, userEvent, within } from '@app/testing';
 import { type CheckoutQuote, type CheckoutState, confirmReason, initialCheckout, planInSubtitle } from './checkout-logic';
 import { resetUnknownCheckouts } from './data';
 import { cents } from './logic';
+import { MORE, PAY, lineOf, findPriced } from './order/order.testing';
+import order from './order/strings.en.json';
 import page from './page';
 import strings from './strings.en.json';
+
+// The first window of a file loads its parts: 8 s were measured on a test computer, later ones 1 to 2 s.
+vi.setConfig({ testTimeout: 60000 });
 
 const BUY = '/billing?checkout=buy&plan=fam-plus';
 
 async function openBuy(state?: string) {
   resetUnknownCheckouts();
   await renderPage(page, { state, path: BUY });
-  const dialog = await screen.findByRole('dialog');
-  const confirm = await within(dialog).findByRole('button', { name: /^Buy Plus/ }, { timeout: 20000 });
+  const dialog = await screen.findByRole('dialog', undefined, { timeout: 20000 });
+  const confirm = await findPriced(dialog, PAY.buy);
   return { dialog, confirm };
 }
 
 /** Confirm as drawn now: the reasoned one (aria-disabled, no action) and the real one are different elements. */
-const confirmNow = (dialog: HTMLElement) => within(dialog).getByRole('button', { name: /^Buy Plus/ });
+const confirmNow = (dialog: HTMLElement) => within(dialog).getByRole('button', { name: PAY.buy });
 /** The ids of the words a screen reader hears with Confirm. */
 const describedIds = (dialog: HTMLElement) => (confirmNow(dialog).getAttribute('aria-describedby') ?? '').split(' ').filter(Boolean);
 /** The words a screen reader hears with Confirm. */
@@ -86,17 +91,21 @@ describe('planInSubtitle: the plan and its price on every step that shows the re
 });
 
 describe('Buy a plan drawer', () => {
-  it('has no fake wizard: the subtitle names the plan and its price', async () => {
+  it('has no fake wizard: the head names the plan and what it is, the button its price', async () => {
     const { dialog } = await openBuy();
     expect(dialog.querySelector('[aria-current="step"]')).toBeNull();
     expect(within(dialog).queryByText(strings['co.steps.confirm'])).toBeNull();
-    const per = strings['buy.perMonth'].split('{{')[0] ?? '';
-    const sub = within(dialog).getByText((_, el) => el?.tagName === 'P' && (el.textContent ?? '').includes(' · ') && (el.textContent ?? '').includes(per.trim() || '$'));
-    expect(sub).toBeInTheDocument();
+    expect(within(dialog).getByRole('heading', { name: 'Get Plus' })).toBeInTheDocument();
+    // What kind of server it is; its figures stand in the list right below.
+    expect(dialog.querySelector('header')).toHaveTextContent(order['line.plan']);
+    const list = within(dialog).getByRole('list', { name: order.get });
+    for (const fact of [/12 computers/, /6 GB RAM/, /75 GB storage/, /Bot links/, /free subdomains/, /Hoody AI/]) expect(list).toHaveTextContent(fact);
+    expect(confirmNow(dialog)).toHaveAccessibleName('Get Plus for $10.00');
   });
 
   it('a disabled Confirm says why in the footer, and the reason follows the gate', async () => {
     const { dialog } = await openBuy();
+    await userEvent.click(within(dialog).getByRole('checkbox')); // it opens ticked
     expect(confirmNow(dialog)).toHaveAttribute('aria-disabled', 'true');
     expect(footLine(dialog)?.textContent).toBe(strings.consent);
     expect(shownText(dialog, strings.consent)).toEqual([footLine(dialog)]);
@@ -117,23 +126,24 @@ describe('Buy a plan drawer', () => {
     expect(footLine(dialog)).toBeNull();
     // Confirm still says it to a screen reader, with its name.
     expect(described(dialog)).toContain(strings['buy.noRoom']);
-    const facts = within(dialog).getByRole('button', { name: strings['co.whatYouGet'] });
+    const facts = within(dialog).getByRole('button', { name: MORE });
     expect(band!.compareDocumentPosition(facts) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('short: the row says by how much, beside Add funds; the footer says to add it first, and leads there too', async () => {
     const { dialog } = await openBuy('wallet-short');
     const first = strings['buy.addFirst'].replace('{{amount}}', cents(120));
-    // Said before the box is ticked as well: money comes first.
+    expect(within(dialog).getByRole('checkbox')).toBeChecked();
+    expect(footLine(dialog)?.textContent).toBe(first);
+    // Said while the box is unticked as well: money comes first.
+    await userEvent.click(within(dialog).getByRole('checkbox'));
     expect(footLine(dialog)?.textContent).toBe(first);
     await userEvent.click(within(dialog).getByRole('checkbox'));
     expect(confirmNow(dialog)).toHaveAttribute('aria-disabled', 'true');
-    const warn = dialog.querySelector<HTMLElement>('[data-ledger-tone="warn"]')!;
-    expect(warn).not.toBeNull();
-    expect(warn.closest('footer')).toBeNull();
-    expect(warn).toHaveTextContent('Short by');
-    expect(warn).toHaveTextContent(cents(120));
-    expect(within(dialog).getByRole('button', { name: strings.addFunds })).toBeInTheDocument();
+    const wallet = lineOf(dialog, order.wallet)!;
+    expect(wallet).toHaveTextContent(order['wallet.missing'].replace('{{amount}}', cents(120)));
+    expect(wallet.parentElement).toHaveAttribute('data-bad');
+    expect(within(wallet).getByRole('button', { name: strings.addFunds })).toBeInTheDocument();
     expect(footLine(dialog)?.textContent).toBe(first);
     expect(described(dialog)).toContain(first);
     // The line leads to Add funds, where the purchase waits.
@@ -147,10 +157,7 @@ describe('Buy a plan drawer', () => {
     expect(shownText(dialog, strings['buy.noRoom'])).toHaveLength(1);
     expect(shownText(dialog, strings['buy.noRoom'])[0]!.closest('footer')).toBeNull();
     expect(footText(dialog)).not.toContain(strings['buy.noRoom']);
-    const warn = dialog.querySelector<HTMLElement>('[data-ledger-tone="warn"]')!;
-    expect(warn).not.toBeNull();
-    expect(warn.closest('footer')).toBeNull();
-    expect(warn).toHaveTextContent(cents(120));
+    expect(lineOf(dialog, order.wallet)).toHaveTextContent(cents(120));
     expect(within(dialog).getAllByRole('button', { name: strings.addFunds }).length).toBeGreaterThan(0);
   });
 });

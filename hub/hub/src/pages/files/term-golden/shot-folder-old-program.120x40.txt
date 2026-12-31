@@ -10,7 +10,7 @@
  Vault                 │
                        │  ✗ Couldn't read this folder
 On atlas ▾             │    The files program sent an answer the Hub can't read.
- Programs              │    [Try again]
+ Programs & apps       │    [Try again]
  Schedules             │    ▸ Details
  Scripts               │
  Logs                  │

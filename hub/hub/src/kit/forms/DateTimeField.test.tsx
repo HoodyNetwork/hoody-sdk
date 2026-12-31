@@ -1,130 +1,161 @@
-// DateTimeField (logs "Around a time"): a date and a 24-hour time typed in the viewer's
-// time zone, no browser datetime-local (its look and parsing differ per browser and locale). The value is
-// epoch ms built from the parts (never parsed from a string), null while empty or invalid.
-import { act, fireEvent, render, screen } from '@testing-library/react';
+// DateTimeField (logs "Around a time"): a day and a 24-hour time in the viewer's time zone, set together. The value is epoch ms built
+// from the parts (never parsed from a string), null while empty. The page never gets half a value.
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
 import { DateTimeField, normalizeDate } from './DateTimeField';
 
 const at = (y: number, mo: number, d: number, h: number, mi: number) => new Date(y, mo - 1, d, h, mi, 0, 0).getTime();
 
-function Host({ start, seen }: { start: number | null; seen: Array<number | null> }) {
+function Host({ start, seen = [], minValue, maxValue }: { start: number | null; seen?: Array<number | null>; minValue?: number; maxValue?: number }) {
   const [v, setV] = useState<number | null>(start);
   return (
     <>
-      <DateTimeField
-        label="Around a time"
-        value={v}
-        onChange={(ms) => {
-          seen.push(ms);
-          setV(ms);
-        }}
-      />
-      <button type="button" onClick={() => setV(at(2026, 1, 2, 3, 4))}>
-        jump
-      </button>
+      <DateTimeField label="Around a time" value={v} minValue={minValue} maxValue={maxValue} onChange={(ms) => { seen.push(ms); setV(ms); }} />
+      <button type="button" onClick={() => setV(at(2026, 1, 2, 3, 4))}>jump</button>
     </>
   );
 }
 
-const date = () => screen.getByRole('textbox', { name: 'Date' });
-const time = () => screen.getByRole('textbox', { name: 'Time' });
-const type = (el: HTMLElement, text: string) => act(() => fireEvent.change(el, { target: { value: text } }));
+const field = () => screen.getByRole('button', { name: /Around a time/ });
+const time = () => screen.getByRole<HTMLInputElement>('textbox', { name: 'Time' });
+const set = () => screen.getByRole('button', { name: 'Set time' });
+const day = (n: number) => within(screen.getByRole('dialog')).getAllByRole('button', { name: new RegExp(`^(Today, )?\\w+, \\w+ ${n}, \\d{4}`) }).filter((b) => !b.hasAttribute('data-outside-month'))[0]!;
+const closed = () => waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+const opened = async () => {
+  const user = userEvent.setup();
+  await user.click(field());
+  await screen.findByRole('dialog', { name: 'Around a time' });
+  return user;
+};
+const write = async (user: ReturnType<typeof userEvent.setup>, text: string) => {
+  await user.clear(time());
+  await user.type(time(), text);
+};
 
 describe('DateTimeField', () => {
-  it('is one named group showing the value as a date and a 24-hour time', () => {
-    render(<Host start={at(2026, 10, 23, 9, 5)} seen={[]} />);
-    expect(screen.getByRole('group', { name: 'Around a time' })).toBeInTheDocument();
-    expect(date()).toHaveValue('2026-10-23');
-    expect(time()).toHaveValue('09:05');
+  it('is one named field showing the day and a 24-hour time', async () => {
+    render(<Host start={at(2026, 10, 23, 9, 5)} />);
+    expect(field()).toHaveTextContent('Fri, Oct 23, 2026');
+    expect(field()).toHaveTextContent('09:05');
+    await opened();
+    expect(day(23).closest('td')).toHaveAttribute('aria-selected', 'true');
+    expect(time().value).toBe('09:05');
   });
 
-  it('typed parts give the epoch ms of that local date and time', async () => {
+  it('a day and a typed time give the epoch ms of that local moment, once', async () => {
+    const seen: Array<number | null> = [];
+    render(<Host start={at(2026, 10, 1, 9, 0)} seen={seen} />);
+    const user = await opened();
+    await user.click(day(23));
+    await write(user, '14:30');
+    expect(seen).toEqual([]);
+    await user.click(set());
+    await closed();
+    expect(seen).toEqual([at(2026, 10, 23, 14, 30)]);
+  });
+
+  it('empty: nothing can be set before a day is chosen', async () => {
     const seen: Array<number | null> = [];
     render(<Host start={null} seen={seen} />);
-    await type(date(), '2026-10-23');
-    await type(time(), '14:30');
-    expect(seen.at(-1)).toBe(at(2026, 10, 23, 14, 30));
+    expect(field()).toHaveTextContent('Pick a day and a time');
+    const user = await opened();
+    expect(set()).toBeDisabled();
+    await user.click(day(15));
+    expect(set()).toBeEnabled();
+    await user.click(set());
+    await closed();
+    expect(seen).toHaveLength(1);
+    expect(new Date(seen[0]!).getDate()).toBe(15);
   });
 
-  it('a date that does not exist gives null and says how to write one', async () => {
-    const seen: Array<number | null> = [];
-    render(<Host start={at(2026, 2, 1, 10, 0)} seen={seen} />);
-    await type(date(), '2026-02-30');
-    expect(seen.at(-1)).toBeNull();
-    expect(screen.getByText('Use a date such as 2026-10-23.')).toBeInTheDocument();
-  });
-
-  it('arrow keys step the day and the time', async () => {
+  it('arrow keys step the time, and Enter sets it', async () => {
     const seen: Array<number | null> = [];
     render(<Host start={at(2026, 12, 31, 23, 50)} seen={seen} />);
-    await act(() => fireEvent.keyDown(date(), { key: 'ArrowUp' }));
-    expect(date()).toHaveValue('2027-01-01');
-    await act(() => fireEvent.keyDown(time(), { key: 'ArrowDown' }));
-    expect(time()).toHaveValue('23:45');
-    expect(seen.at(-1)).toBe(at(2027, 1, 1, 23, 45));
+    const user = await opened();
+    await user.click(time());
+    await user.keyboard('{ArrowDown}');
+    expect(time().value).toBe('23:45');
+    await user.keyboard('{Enter}');
+    await closed();
+    expect(seen).toEqual([at(2026, 12, 31, 23, 45)]);
   });
 
-  it('a short date is written out in full when the field is left', async () => {
-    render(<Host start={null} seen={[]} />);
-    await type(date(), '2026-3-5');
-    await act(() => fireEvent.blur(date()));
-    expect(date()).toHaveValue('2026-03-05');
+  it('a short time is written out in full when the box is left; the rules for dates stay', async () => {
+    render(<Host start={at(2026, 10, 23, 9, 5)} />);
+    const user = await opened();
+    await write(user, '7:05');
+    await user.tab();
+    expect(time().value).toBe('07:05');
     expect(normalizeDate('20260305')).toBe('2026-03-05');
     expect(normalizeDate('2026-13-01')).toBe('2026-13-01');
   });
 
-  it('follows a value set from outside (a click on a log line)', async () => {
-    render(<Host start={at(2026, 10, 23, 9, 5)} seen={[]} />);
-    await act(() => fireEvent.click(screen.getByRole('button', { name: 'jump' })));
-    expect(date()).toHaveValue('2026-01-02');
-    expect(time()).toHaveValue('03:04');
+  it('follows a value set from outside (a click on a log line), also inside when opened again', async () => {
+    render(<Host start={at(2026, 10, 23, 9, 5)} />);
+    act(() => { fireEvent.click(screen.getByRole('button', { name: 'jump' })); });
+    expect(field()).toHaveTextContent('Jan 2, 2026');
+    expect(field()).toHaveTextContent('03:04');
+    await opened();
+    expect(time().value).toBe('03:04');
+    expect(day(2).closest('td')).toHaveAttribute('aria-selected', 'true');
   });
 
-  it('a refusal of the whole value marks both parts invalid and is read with each', () => {
-    render(<DateTimeField label="When" value={null} onChange={() => undefined} errorMessage="Pick a time in the past." />);
-    const err = screen.getByText('Pick a time in the past.');
-    expect(err.id).not.toBe('');
-    for (const el of [date(), time()]) {
-      expect(el).toHaveAttribute('aria-invalid', 'true');
-      expect(el.getAttribute('aria-describedby')?.split(' ')).toContain(err.id);
-    }
+  it('a refusal of the whole value is read with the field, and is gone without one', () => {
+    const { rerender } = render(<DateTimeField label="Around a time" value={null} onChange={() => undefined} errorMessage="Pick a time in the past." />);
+    expect(field()).toHaveAccessibleDescription('Pick a time in the past.');
+    expect(field()).toHaveAttribute('data-invalid', 'true');
+    rerender(<DateTimeField label="Around a time" value={null} onChange={() => undefined} />);
+    expect(field()).not.toHaveAttribute('data-invalid');
+    expect(field()).not.toHaveAccessibleDescription();
   });
 
-  it('no refusal: the parts are not invalid and point at no error', () => {
-    render(<DateTimeField label="When" value={null} onChange={() => undefined} />);
-    for (const el of [date(), time()]) {
-      expect(el).not.toHaveAttribute('aria-invalid', 'true');
-    }
+  it('a time being typed says it is wrong only once it is left, and cannot be set', async () => {
+    const seen: Array<number | null> = [];
+    render(<Host start={at(2026, 10, 23, 9, 5)} seen={seen} />);
+    const user = await opened();
+    await write(user, '99');
+    expect(screen.queryByText(/Use a 24-hour time/)).toBeNull();
+    expect(set()).toBeDisabled();
+    await user.keyboard('{Enter}');
+    await user.tab();
+    expect(screen.getByText(/Use a 24-hour time/)).toBeInTheDocument();
+    expect(time()).toHaveAttribute('aria-invalid', 'true');
+    expect(seen).toEqual([]);
   });
 
-  it('while a part is being typed, a parent that ignores null never overwrites it', async () => {
-    function Keeps() {
-      const [v, setV] = useState<number | null>(at(2026, 10, 23, 9, 5));
-      return <DateTimeField label="When" value={v} onChange={(ms) => ms !== null && setV(ms)} />;
-    }
-    render(<Keeps />);
-    await act(() => time().focus());
-    await type(time(), '1');
-    expect(time()).toHaveValue('1');
-    await type(time(), '14:3');
-    expect(time()).toHaveValue('14:3');
+  it('a moment outside minValue..maxValue cannot be set, and it says why', async () => {
+    const seen: Array<number | null> = [];
+    render(<Host start={at(2026, 10, 23, 12, 0)} seen={seen} minValue={at(2026, 10, 23, 10, 0)} maxValue={at(2026, 10, 23, 14, 0)} />);
+    const user = await opened();
+    await write(user, '09:00');
+    expect(screen.getByText(/too early/)).toBeInTheDocument();
+    expect(set()).toBeDisabled();
+    await write(user, '15:00');
+    expect(screen.getByText(/too late/)).toBeInTheDocument();
+    expect(set()).toBeDisabled();
+    await user.click(document.body);
+    await closed();
+    expect(seen).toEqual([]);
   });
 
-  it('a part being typed says it is wrong only once it is left', async () => {
-    render(<Host start={null} seen={[]} />);
-    await act(() => date().focus());
-    await type(date(), '2026');
-    expect(screen.queryByText('Use a date such as 2026-10-23.')).toBeNull();
-    await act(() => date().blur());
-    expect(screen.getByText('Use a date such as 2026-10-23.')).toBeInTheDocument();
+  it('Clear gives null', async () => {
+    const seen: Array<number | null> = [];
+    render(<Host start={at(2026, 10, 23, 9, 5)} seen={seen} />);
+    const user = await opened();
+    await write(user, '14:30');
+    await user.click(screen.getByRole('button', { name: 'Clear' }));
+    await closed();
+    expect(seen).toEqual([null]);
   });
 
-  it('numeric keyboards on touch, and disabled disables both parts', () => {
-    render(<DateTimeField label="When" value={null} onChange={() => undefined} isDisabled />);
-    expect(date()).toHaveAttribute('inputmode', 'numeric');
+  it('numeric keyboard on touch, and disabled locks the field', async () => {
+    const { unmount } = render(<Host start={at(2026, 10, 23, 9, 5)} />);
+    await opened();
     expect(time()).toHaveAttribute('inputmode', 'numeric');
-    expect(date()).toBeDisabled();
-    expect(time()).toBeDisabled();
+    unmount();
+    render(<DateTimeField label="Around a time" value={null} onChange={() => undefined} isDisabled />);
+    expect(field()).toBeDisabled();
   });
 });

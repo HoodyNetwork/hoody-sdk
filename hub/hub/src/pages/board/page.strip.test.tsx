@@ -119,6 +119,23 @@ describe('dragging a tile onto the Board strip', () => {
     expect(boardOf(await stored(), tid)).toEqual([made.name]);
   });
 
+  it('with one Board: onto the + beside the title makes a Board of the tile, and opens no menu', async () => {
+    const both = realm();
+    const s0 = { ...both, boards: both.boards.slice(0, 1) };
+    await renderPage(page);
+    await screen.findByRole('group', { name: 'Board tiles' });
+    await store(s0);
+    await waitFor(() => expect(headOf('two')).toBeTruthy());
+    const tid = tidOf(s0, 'two');
+    dragOnto(headOf('two'), newDrop());
+    await waitFor(() => expect(newDrop().hasAttribute('data-drop-target')).toBe(true));
+    at('pointerup', 80, 5);
+    await waitFor(async () => expect((await stored()).boards).toHaveLength(2));
+    const made = (await stored()).boards[1]!;
+    expect(boardOf(await stored(), tid)).toEqual([made.name]);
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
+
   it('the open Board\'s own tab is no drop place: releasing there moves nothing', async () => {
     const s0 = realm();
     await open(s0);

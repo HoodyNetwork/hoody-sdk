@@ -1,7 +1,7 @@
 // Vitest: the inspector of a shared place whose device drops and comes back. The row's id changes both times; the place
-// is the same, so the inspector stays on it and says what it is doing now, and its row stays the marked one.
+// is the same, so the inspector stays on it and says what it is doing now.
 import { expect, it } from 'vitest';
-import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { act, renderPage, screen, userEvent, waitFor } from '@app/testing';
 import { answers, programRoutes, reply, type FixtureRule } from '@core';
 import page from './page';
 import { routes } from './routes';
@@ -22,53 +22,54 @@ const rules: FixtureRule[] = [
   reply(routes.sessions, () => answers.ok({ sessions: [...(world.up ? [{ sessionId: S, maxStreams: 64 }] : []), { sessionId: OTHER, maxStreams: 64 }] })),
   reply(routes.bindings, () => answers.ok({ bindings: [...(world.listed ? [listener(S, 3000)] : []), listener(OTHER, 4000)] })),
 ];
-const row = (held: boolean): Element | null => document.querySelector(`[data-row-id="${held ? 'r~' : ''}${S}~1"]`);
-const refresh = (): Promise<void> => userEvent.click(screen.getByRole('button', { name: strings.refresh }));
-const pane = (): HTMLElement => screen.getByRole('region', { name: 'Details' });
+type Client = Awaited<ReturnType<typeof renderPage>>['queryClient'];
+/** The opened port stands in the list's place, without the list's Refresh: the page's next read is asked for here. */
+const refresh = (qc: Client): Promise<void> => act(async () => { await qc.refetchQueries(); });
+/** The opened port, saying this of its device. */
+const says = (word: string): Promise<void> => waitFor(() => {
+  expect(screen.getByRole('heading', { name: 'Port 3000' })).toBeInTheDocument();
+  expect(screen.getAllByText(word).length).toBeGreaterThan(0);
+}, { timeout: 15_000 });
 
 it('stays open on the same place while its device drops and comes back, and says so only when the place is gone', async () => {
   Object.assign(world, { up: true, listed: true });
-  await renderPage(page, { rules, path: `/tunnels?sel=${encodeURIComponent(`${S}~1`)}` });
-  await waitFor(() => expect(row(false)).toHaveAttribute('aria-selected', 'true'), { timeout: 15_000 });
-  expect(await within(pane()).findByText(strings['status.connected'])).toBeInTheDocument();
+  const { queryClient } = await renderPage(page, { rules, path: `/tunnels?sel=${encodeURIComponent(`${S}~1`)}` });
+  await says(strings['status.connected']);
 
   world.up = false;
-  await refresh();
-  await waitFor(() => expect(row(true)).toHaveAttribute('aria-selected', 'true'), { timeout: 15_000 });
-  expect(within(pane()).getByText(strings['status.reconnecting'])).toBeInTheDocument();
+  await refresh(queryClient);
+  await says(strings['status.reconnecting']);
   expect(screen.queryByText(strings['detail.notFound'])).toBeNull();
 
   world.up = true;
-  await refresh();
-  await waitFor(() => expect(row(false)).toHaveAttribute('aria-selected', 'true'), { timeout: 15_000 });
-  expect(within(pane()).getByText(strings['status.connected'])).toBeInTheDocument();
+  await refresh(queryClient);
+  await says(strings['status.connected']);
 
   Object.assign(world, { up: false, listed: false });
-  await refresh();
+  await refresh(queryClient);
   expect(await screen.findByText(strings['detail.notFound'], {}, { timeout: 15_000 })).toBeInTheDocument();
 }, 90_000);
 
 it('Show is for the address it was pressed for: a device back from another network is masked again', async () => {
   Object.assign(world, { up: true, listed: true, peer: HOME });
-  await renderPage(page, { rules, path: `/tunnels?sel=${encodeURIComponent(`${S}~1`)}` });
-  await waitFor(() => expect(row(false)).toHaveAttribute('aria-selected', 'true'), { timeout: 15_000 });
-  await userEvent.click(await within(pane()).findByRole('button', { name: strings['from.showLabel'] }));
-  expect(pane().textContent).toContain('203.0.113.42');
+  const { queryClient } = await renderPage(page, { rules, path: `/tunnels?sel=${encodeURIComponent(`${S}~1`)}` });
+  await says(strings['status.connected']);
+  await userEvent.click(await screen.findByRole('button', { name: strings['from.showLabel'] }));
+  expect(document.body.textContent).toContain('203.0.113.42');
 
   world.up = false;
-  await refresh();
-  await waitFor(() => expect(row(true)).toHaveAttribute('aria-selected', 'true'), { timeout: 15_000 });
+  await refresh(queryClient);
+  await says(strings['status.reconnecting']);
   Object.assign(world, { up: true, peer: '198.51.100.7:40000' });
-  await refresh();
-  await waitFor(() => expect(row(false)).toHaveAttribute('aria-selected', 'true'), { timeout: 15_000 });
-  expect(await within(pane()).findByRole('button', { name: strings['from.showLabel'] })).toBeInTheDocument();
-  expect(pane().textContent).not.toContain('198.51.100.7');
+  await refresh(queryClient);
+  await says(strings['status.connected']);
+  expect(await screen.findByRole('button', { name: strings['from.showLabel'] })).toBeInTheDocument();
+  expect(document.body.textContent).not.toContain('198.51.100.7');
   world.peer = HOME;
 }, 90_000);
 
 it('an address kept from while the device was away opens the place once it is back', async () => {
   Object.assign(world, { up: true, listed: true });
   await renderPage(page, { rules, path: `/tunnels?sel=${encodeURIComponent(`r~${S}~1`)}` });
-  await waitFor(() => expect(row(false)).toHaveAttribute('aria-selected', 'true'), { timeout: 15_000 });
-  expect(within(pane()).getByText(strings['status.connected'])).toBeInTheDocument();
+  await says(strings['status.connected']);
 }, 60_000);

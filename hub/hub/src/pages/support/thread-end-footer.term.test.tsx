@@ -3,10 +3,12 @@
 // there, so New ticket ended where the notice's words ended (column 93 of 120, mid-row at 80) instead of at the row's
 // end (kit/layouts/ListDetailPage.term.tsx DetailFooter `grow`). An open ticket's reply box is the footer's `body`: its
 // lines keep their rows (no blank between the status line and the field).
-import { afterEach, expect, test } from 'bun:test';
+import { afterEach, expect, setDefaultTimeout, test } from 'bun:test';
 import { renderPage } from '../../../scripts/term/render';
 import { queryAllByRole, semanticsOf, type SemNode } from '../../term/prim/semantics';
 import strings from './strings.en.json';
+
+setDefaultTimeout(180_000); // the first case loads the whole page: longer than Bun's 5 s on a busy machine
 
 type S = Awaited<ReturnType<typeof renderPage>>;
 let s: S | null = null;

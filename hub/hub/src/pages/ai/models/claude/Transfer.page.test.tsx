@@ -56,7 +56,7 @@ type K = keyof typeof strings;
 const w = (k: K, v: Record<string, string | number> = {}) => strings[k].replace(/\{\{(\w+)\}\}/g, (_, n: string) => String(v[n] ?? ''));
 const byName = (n: string) => fixtureWorld.computers.find((c) => c.name === n)!;
 const SLOW = { timeout: 5000 };
-/** "Copy sign-in…" of Claude: the first of the person's own plans, Google's stands after it with the same words. */
+/** "Copy sign-in…" of Claude, whose settings `?section=claude` opens. */
 const claudeCopy = async () => (await screen.findAllByRole('button', { name: w('login.open') }, SLOW))[0]!;
 const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 20)); });
 
@@ -81,12 +81,12 @@ afterEach(() => { clearCopies(); });
 
 describe('an unknown copy outlives the Claude Code section reloading for another computer', () => {
   it('lost sign-in copy, another computer (the section reloads), back, a known read of the target: no toast left, the apply sent once', async () => {
-    const r = await renderPage(page, { path: links.list, state: 'claude' });
+    const r = await renderPage(page, { path: links.section('claude'), state: 'claude' });
     await act(async () => { chooseComputer(byName('atlas')); });
     await userEvent.click(await claudeCopy());
     const dlg = await screen.findByRole('dialog', { name: w('login.title') });
     await userEvent.click(within(dlg).getByRole('button', { name: new RegExp(`${w('to')}$`) }));
-    await userEvent.click(within(await screen.findByRole('dialog', { name: w('to') })).getByText('borealis'));
+    await userEvent.click(within(await screen.findByRole('dialog', { name: w('to') })).getByRole('option', { name: /borealis/ }));
     await userEvent.click(screen.getByRole('button', { name: w('preview') }));
     await screen.findByText(w('login.absent', { to: 'borealis' }));
     await userEvent.click(screen.getByRole('button', { name: w('login.copy') }));
@@ -109,7 +109,7 @@ describe('an unknown copy outlives the Claude Code section reloading for another
     await userEvent.click(await claudeCopy());
     const dlg2 = await screen.findByRole('dialog', { name: w('login.title') });
     await userEvent.click(within(dlg2).getByRole('button', { name: new RegExp(`${w('to')}$`) }));
-    await userEvent.click(within(await screen.findByRole('dialog', { name: w('to') })).getByText('borealis'));
+    await userEvent.click(within(await screen.findByRole('dialog', { name: w('to') })).getByRole('option', { name: /borealis/ }));
     await userEvent.click(screen.getByRole('button', { name: w('preview.again') }));
     await screen.findByText(w('login.present', { to: 'borealis' }), {}, { onTimeout: (e) => new Error(`${e.message.slice(0, 120)} | dialog: ${screen.queryByRole('dialog', { name: w('login.title') })?.textContent ?? 'none'}`) });
     expect(screen.queryByText(w('pending.body', { to: 'borealis' }))).toBeNull();
@@ -119,12 +119,12 @@ describe('an unknown copy outlives the Claude Code section reloading for another
     expect(T.sent.filter((x) => x.path.endsWith('/apply'))).toHaveLength(1);
   });
   it('the section reloads while the drawer holding the unknown copy is open: the page shows the copy while it loads', async () => {
-    await renderPage(page, { path: links.list, state: 'claude' });
+    await renderPage(page, { path: links.section('claude'), state: 'claude' });
     await act(async () => { chooseComputer(byName('atlas')); });
     await userEvent.click(await claudeCopy());
     const dlg = await screen.findByRole('dialog', { name: w('login.title') });
     await userEvent.click(within(dlg).getByRole('button', { name: new RegExp(`${w('to')}$`) }));
-    await userEvent.click(within(await screen.findByRole('dialog', { name: w('to') })).getByText('borealis'));
+    await userEvent.click(within(await screen.findByRole('dialog', { name: w('to') })).getByRole('option', { name: /borealis/ }));
     await userEvent.click(screen.getByRole('button', { name: w('preview') }));
     await screen.findByText(w('login.absent', { to: 'borealis' }));
     await userEvent.click(screen.getByRole('button', { name: w('login.copy') }));

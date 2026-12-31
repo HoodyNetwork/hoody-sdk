@@ -73,15 +73,14 @@ test('logs', async () => {
 
 for (const fx of ['system-range', 'receipt-done', 'press-proved', 'receipt-failed'] as const) {
   test(`fixtures: ${fx}`, async () => {
-    // Wide enough for the table's Sandbox column, which shows every program's sandbox state.
-    s = await renderPage({ page: 'programs', fx, cols: 200, rows: 50 });
-    const f = await s.settle();
+    s = await renderPage({ page: 'programs', fx, cols: 200, rows: 90 });
+    // Each program's sandbox is read on its own, after the list.
+    for (let i = 0; i < 4; i++) { await new Promise((r) => setTimeout(r, 60)); await s.settle(); }
+    const f = s.frame;
     expect(f).toContain('nightly-sync');
-    expect(f).toContain(sb['sb.col']);
-    expect(f).not.toContain(sb['sb.chip.unread']);
-    expect(f).not.toContain(sb['sb.chip.noAnswer']);
-    // Settled, with the answers the page's default world gives: not a column of "Checking…".
-    expect(f.split('\n').find((l) => /! worker\b/.test(l)), f).toContain(sb['sb.chip.problem']);
-    expect(f.split('\n').find((l) => /\bdocs-preview\b/.test(l)), f).toContain(sb['sb.chip.draining']);
+    expect(f).not.toContain(sb['sb.say.unread']);
+    // Settled, with the answers the page's default world gives.
+    const rows = f.split('\n');
+    expect(rows[rows.findIndex((l) => /\bdocs-preview\b/.test(l)) + 1], f).toContain(sb['sb.chip.draining']);
   }, 240_000);
 }

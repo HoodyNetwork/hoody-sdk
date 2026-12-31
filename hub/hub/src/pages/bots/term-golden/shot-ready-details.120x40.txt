@@ -10,7 +10,7 @@
  Vault                 │  YOU ────────────────────────────────────────────────────────────────────────────────────────
                        │  01  Press Add and answer 1 question
 On atlas ▾             │      Which website should I watch?                                                           █
- Programs              │      A model is proposed, and you choose the computer it lives on. You can delete the Bot at █
+ Programs & apps       │      A model is proposed, and you choose the computer it lives on. You can delete the Bot at █
  Schedules             │      any time.                                                                               █
  Scripts               │                                                                                              █
  Logs                  │  SITE GUARD ─────────────────────────────────────────────────────────────────────────────────█

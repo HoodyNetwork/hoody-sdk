@@ -1,0 +1,21 @@
+{
+  "address": "Adresi",
+  "name": "Adresteki ad",
+  "sites": "Diğer web siteleri (CORS)",
+  "on": "Çağırabilir",
+  "off": "Çağıramaz",
+  "files.yes": "Dosya gönderebilir",
+  "files.no": "Dosya gönderemez",
+  "where": "Nerede ve ne zamana kadar",
+  "anyIp": "herhangi bir IP",
+  "ips_one": "{{count}} IP",
+  "ips_other": "{{count}} IP",
+  "more": "Daha fazla",
+  "moreWhat": "Dosyalar, nerede ve ne zamana kadar çalıştığı, notlar",
+  "means": "Yapabilecekleri ve yapamayacakları",
+  "never": "hiç bitmez",
+  "until": "{{date}} tarihine kadar",
+  "notes": "Notlar",
+  "none": "Yok",
+  "written": "Yazıldı"
+}

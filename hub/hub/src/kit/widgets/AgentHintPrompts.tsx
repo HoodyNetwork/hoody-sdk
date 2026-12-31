@@ -7,9 +7,11 @@ import { focusAskDock } from '../ask';
 import { Button } from '../controls/Button';
 import { TextButton } from '../controls/Link';
 import { CopyStatus, useCopy } from '../data/Ids';
-import { Icon } from '../icons';
+import { Icon, type IconName } from '../icons';
 import { Heading } from '../layouts/anatomy/Heading';
 import { InfoTip } from '../overlays/InfoTip';
+import { MenuSign } from '../overlays/MenuSign';
+import { PixelSign } from '../PixelSign';
 import { useStrings } from '../strings';
 import kitStrings from '../strings.en.json';
 import strings from './AgentHint.strings.en.json';
@@ -28,7 +30,7 @@ function AgentCard({ to, choice, group }: { to: PromptFor; choice: Choice; group
       <label className={s.cardPick}>
         <input type="radio" className={s.radio} name={group} value={to} aria-label={name} aria-describedby={id} checked={choice.to === to} disabled={!!block} onChange={() => choice.setChoice(to)} />
         {to === 'hoody' ? (
-          <span className={s.hoody} aria-hidden="true"><Icon name="logo" /></span>
+          <span className={s.own} aria-hidden="true"><PixelSign name="bot" size={32} /></span>
         ) : (
           <span className={s.own} aria-hidden="true"><Icon name="claude" /><Icon name="openai" /></span>
         )}
@@ -36,7 +38,7 @@ function AgentCard({ to, choice, group }: { to: PromptFor; choice: Choice; group
           <span className={s.name}>{name}</span>
           <span id={id} className={s.quiet}>{to === 'hoody' ? choice.hoodyLine : t('hint.who.remote')}</span>
         </span>
-        {choice.to === to && <span className={s.tick} aria-hidden="true"><Icon name="check" size="sm" /></span>}
+        {!block && <span className={s.tick} aria-hidden="true">{choice.to === to && <Icon name="check" size="sm" />}</span>}
       </label>
       {block?.switchRealm && <div className={s.fix}><Button size="sm" chip={false} onPress={block.switchRealm}>{t('hint.who.switch')}</Button></div>}
     </div>
@@ -108,6 +110,10 @@ function PromptText({ task, to }: { task: Task; to: PromptFor }) {
   );
 }
 
+/** An icon the menu's signs do not know, as the one of the same thing that they do. */
+const SAME: Partial<Record<IconName, IconName>> = { scripts: 'terminal', 'kit-files': 'files', bell: 'warn' };
+const signed = (icon: IconName): IconName => SAME[icon] ?? icon;
+
 /** The tasks as one list. The picked one is open: its prompt, and the button. */
 function TaskList({ tasks, to, hand, page }: { tasks: readonly Task[]; to: PromptFor; hand: (text: string) => void; page: PromptProps['page'] }) {
   const t = useStrings(strings);
@@ -122,7 +128,7 @@ function TaskList({ tasks, to, hand, page }: { tasks: readonly Task[]; to: Promp
       {tasks.map((task) => (
         <li key={task.id} className={s.task} data-open={task.expanded ? '' : undefined} aria-label={task.title}>
           <button type="button" id={`${id}${task.id}`} className={s.taskPick} aria-expanded={task.expanded} onClick={(e) => press(task, e.currentTarget.closest('li'))}>
-            <span className={s.taskMark} aria-hidden="true"><Icon name={taskIcon(page, task.id)} /></span>
+            <span className={s.taskMark} aria-hidden="true"><MenuSign icon={signed(taskIcon(page, task.id))} /></span>
             <span className={s.words}>
               <span className={s.name}>{task.title}</span>
               <span className={s.quiet}>{task.summary}</span>

@@ -9,7 +9,7 @@ import billingStrings from '../strings.en.json';
 
 vi.mock('@core', async (orig) => {
   const real = await orig<typeof Core>();
-  const held = { server_id: 'l01', name: 'Frankfurt L', days: '30', at: 1, dismissed: false, sending: false, persisted: false };
+  const held = { server_id: 'l01', name: 'Falkenstein L', days: '30', at: 1, dismissed: false, sending: false, persisted: false };
   return { ...real, commerce: { ...real.commerce, rentPendingFor: () => [held] } };
 });
 vi.mock('../data', async (orig) => {
@@ -20,7 +20,7 @@ vi.mock('../data', async (orig) => {
 describe('a rent hold kept only in this tab', () => {
   it('says that only this tab remembers it', async () => {
     await renderPage(page, { path: '/billing?view=servers' });
-    expect(await screen.findByText(billingStrings['band.unknownTitle'].replace('{{title}}', 'Frankfurt L'))).toBeInTheDocument();
+    expect(await screen.findByText(billingStrings['band.unknownTitle'].replace('{{title}}', 'Falkenstein L'))).toBeInTheDocument();
     expect(screen.getByText(billingStrings['band.notSaved'], { exact: false })).toBeInTheDocument();
     expect(screen.getByText(billingStrings['band.unknownBody'])).toBeInTheDocument();
   });

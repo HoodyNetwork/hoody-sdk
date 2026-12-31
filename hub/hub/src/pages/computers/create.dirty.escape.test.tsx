@@ -3,6 +3,7 @@
 import { renderPage, screen, userEvent, within } from '@app/testing';
 import ov from '@kit/overlays/strings.en.json';
 import { expect, it } from 'vitest';
+import { nameField } from './create.testkit';
 import page from './page';
 import strings from './strings.en.json';
 
@@ -14,7 +15,7 @@ const openCreate = async () => {
 
 it('a typed computer name: Escape asks before discarding it, and the drawer stays open', async () => {
   const d = await openCreate();
-  const name = within(d).getByLabelText(strings['field.name']) as HTMLInputElement;
+  const name = nameField(d);
   await userEvent.clear(name);
   await userEvent.type(name, 'my-own-name');
   await userEvent.keyboard('{Escape}');

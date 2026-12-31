@@ -1,5 +1,13 @@
 {
   "tab": "Kontrol",
+  "frame.title": "Ukuran kontrol",
+  "frame.meta": "Ubah ukuran seluruh baris. Area sentuh tetap penuh untuk kedua ukuran.",
+  "frame.regular": "Normal",
+  "frame.compact": "Ringkas",
+  "frame.reset": "Atur ulang contoh",
+  "filter.label": "Kontrol",
+  "filter.all": "Semua kontrol",
+  "filter.empty": "Tidak ada kontrol yang cocok. Ubah kontrol atau hapus pencarian.",
   "sec.soft": "Nonaktif, dengan alasan",
   "sec.softDesc": "Kontrol nonaktif yang tetap dapat menerima fokus dan menampilkan alasannya. Kontrol ini tidak melakukan apa pun saat digunakan dalam formulir, sebagai link, atau sebagai pemicu.",
   "label.reason": "Matikan komputer dulu",
@@ -34,13 +42,5 @@
   "label.radio": "Paket",
   "label.tabs": "Bagian",
   "sec.tabsRow": "Tab sebaris dengan kontrol toolbar",
-  "sec.tabsRowDesc": "toolbarRow: tab serta kontrol sebelum dan sesudahnya sama tinggi dan sejajar.",
-  "frame.title": "Ukuran kontrol",
-  "frame.meta": "Ubah ukuran seluruh baris. Area sentuh tetap penuh untuk kedua ukuran.",
-  "frame.regular": "Normal",
-  "frame.compact": "Ringkas",
-  "frame.reset": "Atur ulang contoh",
-  "filter.label": "Kontrol",
-  "filter.all": "Semua kontrol",
-  "filter.empty": "Tidak ada kontrol yang cocok. Ubah kontrol atau hapus pencarian."
+  "sec.tabsRowDesc": "toolbarRow: tab serta kontrol sebelum dan sesudahnya sama tinggi dan sejajar."
 }

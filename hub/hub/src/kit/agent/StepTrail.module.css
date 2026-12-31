@@ -37,6 +37,28 @@
   text-decoration: none;
 }
 
+/* A stretch of work as one quiet line: words, how many steps, what went wrong, the arrow. The hover ground is wider than the words;
+   the words stay on the column's edge. */
+.trail > .trailRow {
+  display: flex;
+  inline-size: fit-content;
+  align-items: center;
+  gap: 5px;
+  box-sizing: border-box;
+  max-inline-size: calc(100% + 2 * var(--sp-2));
+  min-block-size: max(28px, var(--touch-min));
+  margin-inline: calc(-1 * var(--sp-2));
+  padding-inline: var(--sp-2);
+  border-radius: var(--r-btn-wide);
+  color: var(--hx-muted);
+  font: 400 14px/20px var(--font-text);
+  text-decoration: none;
+}
+
+.trail > .trailRow[data-hovered] { background: var(--hx-hover); color: var(--hx-ink); }
+.trail > .trailRow[data-focus-visible] { box-shadow: var(--focus-ring); }
+.trailCount { flex: none; font-variant-numeric: tabular-nums; }
+
 .trailRow > svg { margin-inline-start: 0; }
 .trailHead .trailRow[aria-expanded=true] { background: var(--hx-table-head-bg); }
 .trailHead .trailRow[data-hovered] { background: var(--hx-hover); }
@@ -63,89 +85,22 @@
 
 .dot {
   flex: none;
-  inline-size: 6px;
-  block-size: 6px;
-  border-radius: var(--r-round);
-  background: var(--hx-tag-warn-dot);
+  inline-size: 8px;
+  block-size: 8px;
+  background: var(--sign-unsure);
 }
 
-.dot[data-state=failed] { background: var(--hx-tag-bad-dot); }
+/* `waits`: an approval waits for the person. */
+.dot[data-state=waits] { background: var(--sign-needs); }
+.dot[data-state=notDone],
+.dot[data-state=notDecided] { background: var(--sign-off); }
+.dot[data-state=failed] { background: var(--sign-failed); }
 
-/* The preview, closed: the step's kind and what it worked on, muted, cut with an ellipsis (the open trail shows every row). */
-.trailPeek {
-  display: flex;
-  grid-area: 1 / 4;
-  pointer-events: none;
-  align-items: baseline;
-  gap: var(--sp-2);
-  overflow: hidden;
-  min-width: 0;
-  color: var(--hx-muted);
-  font: var(--t-small);
-  white-space: nowrap;
-}
+/* The lines themselves are kit/chat/run. Their hover ground is wider than their words, which stay on the column's edge. */
+.steps { display: grid; gap: var(--sp-half); margin: 0; margin-inline: calc(-1 * var(--sp-2)); padding: 0; list-style: none; }
 
-.peekTool { flex: none; font-weight: var(--fw-medium); }
-
-.peekSum {
-  flex: 0 1 auto;
-  overflow: hidden;
-  min-width: 0;
-  font-family: var(--font-mono);
-  text-overflow: ellipsis;
-}
-
-/* Mark, kind, input, time, chevron: one grid for every row, so kinds, inputs and times line up down the trail. The kind
-   column is as wide as the longest kind, up to a cap (a longer one ends in an ellipsis); the time column as wide as the
-   longest time, so times end on one edge. */
-.steps {
-  display: grid;
-  grid-template-columns: var(--sp-4) fit-content(calc(var(--sp-10) * 2)) minmax(0, 1fr) max-content var(--sp-4);
-  column-gap: var(--sp-3);
-  margin: 0;
-  padding: 0;
-  padding-inline: var(--sp-3);
-  background: var(--hx-card);
-  border: var(--bw) solid var(--hx-panel-line);
-  border-block-start: 0;
-  list-style: none;
-}
-
-.step {
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
-}
-
-.steps > li + li { border-block-start: var(--bw) solid var(--hx-line); }
-
-/* The agent's own words between steps, or what a run printed: prose in the text face under the input column, not a step row. Its lines stay lines. */
-.note {
-  grid-column: 2 / -1;
-  padding-block: var(--sp-2);
-  color: var(--hx-ink);
-  font: var(--t-small);
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
-}
-
-/* The row is one button over the whole width: flat at rest, the list hover fill under the pointer and on keyboard focus. */
-.stepRow {
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
-  align-items: start;
-  min-height: var(--option-row-h);
-  padding: var(--sp-2) var(--sp-2);
-  min-inline-size: 0;
-  border: 0;
-  border-radius: var(--r-0);
-  background: transparent;
-  color: inherit;
-  font: var(--t-small);
-  text-align: start;
-  cursor: pointer;
-}
+/* The agent's own words between steps, or what a run printed: prose, in line with the words of the steps. Its lines stay lines. */
+.note { padding: var(--sp-2); padding-inline-start: calc(var(--sp-2) + 20px + var(--sp-3)); color: var(--hx-ink); font: var(--t-body); overflow-wrap: anywhere; white-space: pre-wrap; }
 
 /* Without subgrid each row lays itself out on the same fixed columns, so rows still line up (the row stretches as its
    list item's one grid cell). */
@@ -153,82 +108,6 @@
   .trailHead { display: flex; }
   .trailHead .trailRow { display: flex; max-inline-size: 100%; margin-inline-end: 0; }
   .trailMark { flex: none; min-inline-size: var(--tag-h); }
-  .trailPeek { pointer-events: auto; }
-  .step { grid-template-columns: minmax(0, 1fr); }
-
-  .stepRow {
-    grid-column: 1;
-    grid-template-columns: var(--sp-4) calc(var(--sp-10) * 2) minmax(0, 1fr) var(--sp-10) var(--sp-4);
-    column-gap: var(--sp-2);
-  }
-
-  .step > .stepDetail { grid-column: 1; }
-}
-
-.stepRow[data-hovered],
-.stepRow:is(:focus-visible, [data-focus-visible]) { background: var(--hx-hover); }
-.stepRow[data-pressed] { background: var(--hx-press); }
-
-.stepRow:is(:focus-visible, [data-focus-visible]) {
-  outline: none;
-  box-shadow: var(--focus-ring-inset);
-}
-
-/* A row with nothing more to show than it shows is not a button: no pointer, no fill, no chevron. */
-.stepFlat { cursor: default; }
-
-.stepMark { display: inline-flex; align-items: center; block-size: var(--lh-box-small); }
-
-.stepTool {
-  overflow: hidden;
-  min-width: 0;
-  color: var(--hx-ink);
-  font-weight: var(--fw-medium);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.stepMain {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-half);
-  min-width: 0;
-}
-
-/* What the step worked on: two lines at most in the row; the open row shows all of it. */
-.stepSum {
-  display: -webkit-box;
-  overflow: hidden;
-  font-family: var(--font-mono);
-  overflow-wrap: anywhere;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-}
-
-/* A command in a right-to-left Hub: its own direction, still at the column's start edge. */
-:dir(rtl) > .stepSum:dir(ltr),
-:dir(ltr) > .stepSum:dir(rtl) { text-align: end; }
-
-/* Said under a command that was started in the background. */
-.stepHint { color: var(--hx-muted); }
-
-.stepErr { color: var(--hx-danger-text); overflow-wrap: anywhere; }
-
-/* A step whose result never came back (it may have run), or one a person refused: not shown as failed. */
-.stepErr.stepUnknown { color: var(--hx-ink); }
-
-.stepTime { font-variant-numeric: tabular-nums; text-align: end; white-space: nowrap; }
-.stepChevron { block-size: var(--lh-box-small); color: var(--hx-muted); }
-
-/* The open row's detail: under the input column, to the row's end. */
-.stepDetail {
-  display: flex;
-  grid-column: 1 / -1;
-  flex-direction: column;
-  gap: var(--sp-2);
-  min-width: 0;
-  padding-block: var(--sp-1) var(--sp-3);
 }
 
 .detailLine { margin: 0; color: var(--hx-muted); font: var(--t-small); overflow-wrap: anywhere; }
@@ -236,50 +115,17 @@
 .ok { color: var(--hx-ok); }
 .denied { color: var(--hx-muted-text); }
 
-/* Narrow rows keep the same column order as the fallback. */
-@container conv (width < 600px) {
-  .steps {
-    --step-columns: var(--sp-4) minmax(0, 1fr) max-content var(--sp-4);
-    grid-template-columns: var(--step-columns);
-    column-gap: var(--sp-2);
-  }
-
-  .stepMain { grid-column: 2 / -1; grid-row: 2; margin-block-start: var(--sp-1); }
-  .stepTime { grid-column: 3; grid-row: 1; }
-  .stepChevron { grid-column: 4; grid-row: 1; }
-  .stepTool { white-space: normal; overflow-wrap: anywhere; }
-}
-
-@supports not (grid-template-columns: subgrid) {
-  @container conv (width < 600px) {
-    .stepRow { grid-template-columns: var(--step-columns); column-gap: var(--sp-2); }
-  }
-}
-
 @media (prefers-reduced-motion: no-preference) {
   .trailHead .trailRow { transition: background-color var(--dur-hover) var(--ease-out); }
-  .steps,
-  .stepDetail { animation: reveal var(--dur-enter) var(--ease-out); }
+  .steps { animation: reveal var(--dur-enter) var(--ease-out); }
 }
 
 @keyframes reveal {
   from { opacity: 0; transform: translateY(calc(-1 * var(--sp-1))); }
 }
 
-@media (pointer: coarse) {
-  .stepRow { min-height: var(--touch-min); }
-}
-
 /* Forced colours drop box-shadow, so the ring above would vanish: an inset outline in the system Highlight colour. */
 @media (forced-colors: active) {
   .trailHead .trailRow { outline: var(--bw) solid ButtonText; }
   .trailHead .trailRow[data-focus-visible] { outline: var(--bw-2) solid Highlight; outline-offset: var(--bw-2); }
-  .step + .step { border-block-start-color: CanvasText; }
-
-  .steps { border-color: CanvasText; }
-
-  .stepRow:is(:focus-visible, [data-focus-visible]) {
-    outline: var(--bw-2) solid Highlight;
-    outline-offset: calc(var(--bw-2) * -1);
-  }
 }

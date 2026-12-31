@@ -1,6 +1,7 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Bots                                                     [Use with your agent]
- Answer requests, follow tasks and choose who can reach your Bots.
+ Bots control Agents. Write to a Bot, and its agents do the work on your
+ computer.
  !  ▾ 1 computer has its Hoody service paused. 1          Retry failed requests
       computer needs an update. 1 computer has an
       unavailable service. And 1 other computer.
@@ -17,7 +18,6 @@
    The Hub couldn’t check any of the running computers for Bots.
 
  ▸ Questions  10
-
 
 
 

@@ -46,7 +46,7 @@ export const PROTECTED_ROOTS: readonly ProtectedRoot[] = [
   { id: 'sidebar-computer-switch', group: 'identity', file: 'shell/Sidebar.tsx', root: '<AriaButton className={s.groupSwitch} onPress={openSwitcher}>', why: 'the computer the sidebar group belongs to' },
   { id: 'sidebar-computer-static', group: 'identity', file: 'shell/Sidebar.tsx', root: '<div className={s.groupSwitch}>{machine}</div>', why: 'the computer name when there is nothing to switch to' },
   { id: 'realm-switch-line', group: 'identity', file: 'shell/regions.tsx', root: 'data-hub-switch-line=""', why: 'the line that says a realm switch is happening' },
-  { id: 'account-avatar', group: 'identity', file: 'shell/Switchers.tsx', root: "<AriaButton className={s.avatarBtn} aria-label={t('top.account')}>", why: 'whose account is signed in' },
+  { id: 'account-avatar', group: 'identity', file: 'shell/Switchers.tsx', root: '<AriaButton ref={anchor} className={cx(s.avatarBtn', why: 'whose account is signed in' },
   { id: 'ask-header', group: 'identity', file: 'shell/AskDock.tsx', root: '<header className={s.head}>', why: 'where the Ask dock acts' },
   { id: 'realm-band', group: 'identity', file: 'kit/agent/RealmBand.tsx', root: 'export function RealmBand(', why: 'the realm and computer an agent works in, whatever its tone' },
   // Recovery.
@@ -66,7 +66,7 @@ export const PROTECTED_ROOTS: readonly ProtectedRoot[] = [
   // Payment.
   { id: 'header-readout', group: 'payment', file: 'kit/layouts/HeaderReadout.tsx', root: 'export function HeaderReadout(', why: 'the balance in warn, pending and error' },
   { id: 'ledger-strip', group: 'payment', file: 'kit/data/Ledger.tsx', root: 'data-ledger-strip=""', why: 'a shortfall under a money list' },
-  { id: 'billing-band', group: 'payment', file: 'pages/billing/parts/Bits.tsx', root: '<div data-band={dataAttr} data-outcome={outcome}>', why: 'every billing page band, whatever its tone: the held top-up, payment returns, a suspended account' },
+  { id: 'billing-band', group: 'payment', file: 'pages/billing/parts/Bits.tsx', root: '<div data-band={dataAttr} data-outcome={outcome} className={needs ? s.waits : undefined}>', why: 'every billing page band, whatever its tone: the held top-up, payment returns, a suspended account' },
 ];
 
 /** Today's raw page alerts and outcomes per hub/src file under pages/ (a JSX element carrying `role="alert"` or
@@ -74,12 +74,20 @@ export const PROTECTED_ROOTS: readonly ProtectedRoot[] = [
 export const RAW_ALERT_SITES: Readonly<Record<string, number>> = {
   'pages/ai/agents/Source.tsx': 2,
   'pages/ai/auto/workflows/Source.tsx': 2,
+  'pages/ai/menu.tsx': 1, // the chats could not be read, in place of the list; the kit's ErrorState is an alert too
+  'pages/billing/order/Order.tsx': 1, // a mark on the finished order, no alert: the text inside is a status
   'pages/billing/parts/Bits.tsx': 1,
   'pages/billing/parts/CheckoutDrawer.tsx': 2,
+  'pages/board/options/Rows.tsx': 1, // why a chooser's value can't stand, as the kit's field errors
   'pages/board/parts/TileCard.tsx': 1,
+  'pages/bots/parts/ActivityTab.tsx': 1, // the person's own message was not sent, with Try again and Edit
+  'pages/computers/parts/Held.tsx': 1, // a hidden mark for the shell, nothing is announced
   'pages/computers/parts/ProjectPeople.tsx': 1,
+  'pages/files/places/ChangeKey.tsx': 1, // a mark for the shell around a kit Band
+  'pages/keys/parts/KeyFields.tsx': 1, // a field error under the list, as the kit's field errors
   'pages/keys/parts/RightsPicker.tsx': 1,
   'pages/schedules/parts/OpNote.tsx': 3,
+  'pages/scripts/new/StepWhat.tsx': 1, // a field error under the message box, which has none of its own; as the kit's field errors
   'pages/scripts/parts/AiDrawer.tsx': 1,
   'pages/support/parts/Attempt.tsx': 1,
   'pages/vault/parts/Holds.tsx': 1,

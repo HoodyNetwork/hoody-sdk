@@ -125,7 +125,7 @@ function List() {
                     {t('use')}
                   </Button>
                 ) : null}
-                <ActionMenu items={menu(e)} label={t('more', { name: e.name })} size="sm" />
+                <ActionMenu items={menu(e)} label={t('more', { name: e.name })} about={{ name: e.name }} size="sm" />
               </>
             }
           >

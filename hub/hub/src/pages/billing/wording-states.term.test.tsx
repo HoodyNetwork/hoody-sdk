@@ -2,7 +2,7 @@
 //  - the payment-return band's button reads the payment's status again and sends nothing: "Check again", not "Try again";
 //  - a sign-in that may not see the AI usage is told so and is offered no "Try again" (reading again cannot change it),
 //    while a throttled read still is;
-//  - the auto-renew question names the server with its plan ("Swift Otter (Plus)"): the plan alone names two rows.
+//  - the auto-renew question names the server with its plan ("Calm Falcon (Plus)"): the plan alone names two rows.
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
 
@@ -43,13 +43,17 @@ for (const [cols, rows] of [[80, 24], [120, 40]] as const) {
 }
 
 test('160x50: turning auto-renew off asks about the server by plan and name', async () => {
-  s = await renderPage({ page: 'billing', path: '/billing?view=wallet', fx: null, cols: 160, rows: 50 });
-  const frame = await reach('SG Swift Otter');
-  const y = lineAt(frame, 'SG Swift Otter');
+  // The sample with a running Plus that has a name and renews by itself.
+  s = await renderPage({ page: 'billing', path: '/billing?view=wallet', fx: 'world', cols: 160, rows: 50 });
+  const frame = await reach('FI Calm Falcon');
+  // Its row is as tall as its longest cell: the switch stands on the name's line or on one of the next two.
+  const at = lineAt(frame, 'FI Calm Falcon');
+  const y = frame.split('\n').findIndex((l, i) => i >= at && i <= at + 2 && l.includes('[■ on ]'));
+  expect(y).toBeGreaterThan(0);
   const x = frame.split('\n')[y]!.indexOf('[■ on ]');
   expect(x).toBeGreaterThan(0);
   await s.click(x + 2, y);
   const asked = await s.settle();
   expect(asked).toContain('Turn off auto-renew?');
-  expect(asked).toContain('Swift Otter (Plus) keeps running until');
+  expect(asked).toContain('Calm Falcon (Plus) keeps running until');
 }, 180_000);

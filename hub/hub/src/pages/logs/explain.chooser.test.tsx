@@ -1,5 +1,5 @@
-// Vitest: the Explain drawer's model choice is the kit
-// ModelChooser over a real useModelCatalogue (reads the test answers) and the page's real flow (explain-flow.ts over a
+// Vitest: the Explain drawer's model choice is the Hub's one model list (kit/pick
+// ModelField) over a real useModelCatalogue (reads the test answers) and the page's real flow (explain-flow.ts over a
 // scripted call). Readiness comes from the evidence, never all "can't tell"; Ask judges against the newest evidence
 // with the Explain rules (output cap, no ensembles) and sends nothing when the judgement is not ok; the saved, default
 // and Hoody Free resolution and the price line are unchanged; no ensembles, no endpoint link; setup happens inline.
@@ -46,8 +46,8 @@ interface Agent {
 }
 function catalogueReads(a: Agent): () => CatalogueReads {
   const providersBody = { providers: [
-    { id: 'hoody-ai', prefix: 'hoody-ai/', display_name: 'Hoody AI', status: st('ready') },
-    { id: 'openai', prefix: 'openai/', display_name: 'OpenAI', status: st(a.openai ?? 'needs_key', !a.noCap) },
+    { id: 'hoody-ai', prefix: 'hoody-ai/', display_name: 'Hoody AI', model_count: 1, status: st('ready') },
+    { id: 'openai', prefix: 'openai/', display_name: 'OpenAI', model_count: 2, status: st(a.openai ?? 'needs_key', !a.noCap) },
   ] };
   const modelsBody = { models: [
     { spec: FREE, display_name: 'Hoody Free' },
@@ -55,12 +55,16 @@ function catalogueReads(a: Agent): () => CatalogueReads {
     { spec: 'openai/gpt-4o', display_name: 'GPT-4o' },
     { spec: 'fusion/team', display_name: 'Team', source: 'fusion', members: [FREE] },
   ] };
-  const readyBody = { models: (a.ready ?? [FREE]).map((spec) => ({ spec })) };
+  // As the agent answers: the ready list has the same rows as the whole one.
+  const rowOf = (spec: string) => modelsBody.models.find((m) => m.spec === spec) ?? { spec };
+  const readyBody = { models: (a.ready ?? [FREE]).map(rowOf) };
   const wait = <T,>(v: T): Promise<T> => (a.hold ? new Promise<T>(() => undefined) : Promise.resolve(v));
   return () => ({
     catalogue: {
-      providers: () => wait(ok(providersBody)),
-      models: (q: { ready?: boolean } = {}) => wait(q.ready ? (a.fail === 'ready' ? no : ok(readyBody)) : a.fail === 'models' ? no : ok(modelsBody)),
+      // `models` failing is the whole catalogue failing: only the ready models are read at first.
+      providers: () => wait(a.fail === 'models' ? no : ok(providersBody)),
+      models: (q: { ready?: boolean } = {}) => wait(a.fail === 'models' ? no : q.ready ? (a.fail === 'ready' ? no : ok(readyBody)) : ok(modelsBody)),
+      model: (spec: string) => wait(a.fail === 'models' ? no : ok({ model: rowOf(spec) })),
       auth: () => Promise.resolve(ok({ auth: { ready: true, api_key_stored: true } })),
     } as unknown as CatalogueReader,
   });
@@ -137,6 +141,9 @@ async function open(agent: Agent, o: Parameters<typeof page>[0] = {}) {
 }
 // The model is a setting row; its value names the model and its readiness.
 const modelLine = () => document.querySelector('[data-explain-model]') as HTMLElement;
+/** The model as the closed field names it. */
+const named = () => modelLine().querySelector('bdi')?.textContent;
+const openList = async () => { await userEvent.click(within(modelLine()).getByRole('button')); await flush(); return screen.findByRole('dialog', { name: strings['explain.model'] }); };
 const ask = async () => { await userEvent.click(screen.getByRole('button', { name: strings['explain.ask'] })); await flush(); };
 
 beforeEach(() => {
@@ -172,18 +179,19 @@ describe('Ask judges first, and sends nothing when the judgement is not ok', () 
     expect((p.asks()[0]!.body as { model: string }).model).toBe(GPT);
   });
 
-  it('how hard it thinks stands under the model, with only its levels, and is what Ask sends; a model that takes none has no such row', async () => {
+  it('how hard it thinks stands beside the model in the list, with only its levels, and is what Ask sends; a model that takes none has none', async () => {
     const p = await open({ openai: 'ready', ready: [FREE, GPT], efforts: ['low', 'high'] }, { saved: GPT });
-    const thinking = () => screen.queryByRole('button', { name: new RegExp(levels['tl.title']) });
-    await userEvent.click(thinking()!);
-    const names = screen.getAllByRole('option').map((o) => o.textContent ?? '');
-    expect(names).toHaveLength(3);
-    await userEvent.click(screen.getByRole('option', { name: levels['tl.high'] }));
+    const thinking = (list: HTMLElement) => within(list).queryByRole('group', { name: levels['tl.title'] });
+    const group = thinking(await openList())!;
+    expect(within(group).getAllByRole('button').map((b) => b.textContent)).toEqual([levels['tl.default'], levels['tl.low'], levels['tl.high']]);
+    await userEvent.click(within(group).getByRole('button', { name: levels['tl.high'] }));
+    expect(screen.getByRole('dialog', { name: strings['explain.model'] })).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
     await ask();
     expect(p.asks()[0]!.body).toMatchObject({ model: GPT, settings: { thinking: { type: 'enabled', effort: 'high' } } });
     cleanup();
     await open({ openai: 'ready', ready: [FREE, GPT] }, { saved: GPT });
-    expect(thinking()).toBeNull();
+    expect(thinking(await openList())).toBeNull();
   });
 
   it('Ask from a drawer scrolled down to the chooser: the body goes back to its top, where the outcome stands', async () => {
@@ -260,8 +268,7 @@ describe('Ask judges first, and sends nothing when the judgement is not ok', () 
 
   it('an explicit pick is sticky: a /models read that answers after the choice never replaces it', async () => {
     const p = await open({ openai: 'ready', ready: [FREE, GPT] }, { saved: GPT, hold: '/models' });
-    await userEvent.click(screen.getByRole('button', { name: strings['explain.model.change'] }));
-    await flush();
+    await openList();
     await userEvent.click(screen.getByRole('option', { name: /Hoody Free/ }));
     await flush();
     await p.release();
@@ -274,8 +281,7 @@ describe('Ask judges first, and sends nothing when the judgement is not ok', () 
 
   it('an explicit pick is sticky: a configured default read after the choice never replaces it', async () => {
     const p = await open({ openai: 'ready', ready: [FREE, GPT] }, { agentsModel: GPT, hold: '/agents' });
-    await userEvent.click(screen.getByRole('button', { name: strings['explain.model.change'] }));
-    await flush();
+    await openList();
     await userEvent.click(screen.getByRole('option', { name: /Hoody Free/ }));
     await flush();
     await p.release();
@@ -288,8 +294,8 @@ describe('Ask judges first, and sends nothing when the judgement is not ok', () 
   it('a refusal that opens the chooser moves focus into it (keyboard: the way out is next)', async () => {
     await open({ openai: 'needs_key', ready: [FREE] }, { saved: GPT });
     await ask();
-    const chooser = screen.getByRole('group', { name: strings['explain.pick.label'] });
-    expect(chooser).toContainElement(document.activeElement as HTMLElement);
+    const list = await screen.findByRole('dialog', { name: strings['explain.model'] });
+    await waitFor(() => expect(list).toContainElement(document.activeElement as HTMLElement));
   });
 
   it('every read failed and the configured default is an ensemble: nothing is sent, even after Use it anyway', async () => {
@@ -338,73 +344,60 @@ describe('resolution unchanged', () => {
   it('the list read failed and the configured model has no public name: the generic word', async () => {
     await open({ fail: 'models' }, { agentsModel: 'hoody-ai/upstream', modelsFail: true });
     expect(screen.getByText(strings['explain.model.failed'])).toBeInTheDocument();
-    expect(modelLine().querySelector('b')?.textContent).toBe(strings['explain.model.noName']);
+    expect(named()).toBe(strings['explain.model.noName']);
   });
   // The list read failed and nothing is configured, so the pick is Hoody Free with no row to name it:
   // the drawer says "Hoody Free", never its raw id.
   it('the list read failed and nothing is configured: Hoody Free by name, never its id', async () => {
     await open({ fail: 'models' }, { modelsFail: true });
     expect(screen.getByText(strings['explain.model.failed'])).toBeInTheDocument();
-    expect(modelLine().querySelector('b')?.textContent).toBe('Hoody Free');
+    expect(named()).toBe('Hoody Free');
     expect(modelLine().textContent).not.toContain(FREE);
   });
   // Another Hoody AI model with no row to name it: the generic word, never the raw hoody-ai id.
   it('the list read failed and the configured model is another unnamed Hoody AI model: the generic word, never its id', async () => {
     await open({ fail: 'models' }, { agentsModel: 'hoody-ai/hoody-other', modelsFail: true });
-    expect(modelLine().querySelector('b')?.textContent).toBe(strings['explain.model.noName']);
+    expect(named()).toBe(strings['explain.model.noName']);
     expect(modelLine().textContent).not.toContain('hoody-ai/');
   });
 });
 
 describe('the chooser', () => {
-  it('Change opens the kit chooser: no Select, no ensembles, no endpoint link', async () => {
+  it('a press on the model opens the one list: every model, no ensembles; its connect window has no endpoint link', async () => {
     await open({ openai: 'ready', ready: [FREE, GPT] });
-    await userEvent.click(screen.getByRole('button', { name: strings['explain.model.change'] }));
-    await flush();
-    expect(screen.queryByRole('combobox')).toBeNull();
-    expect(screen.getByRole('listbox')).toBeInTheDocument();
-    expect(screen.queryByText('Team')).toBeNull();
-    expect(screen.queryByText('Ensembles')).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: 'Set up a provider' }));
+    const list = await openList();
+    await userEvent.click(within(list).getByRole('button', { name: /^All models/ }));
+    expect(within(list).queryByText('Team')).toBeNull();
+    await userEvent.click(within(list).getByRole('button', { name: 'Connect a provider' }));
+    expect(await screen.findByRole('dialog', { name: /Connect/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Your own endpoint/ })).toBeNull();
   });
 
   it('choosing a ready model makes it the pick and saves it', async () => {
     const p = await open({ openai: 'ready', ready: [FREE, GPT] });
-    await userEvent.click(screen.getByRole('button', { name: strings['explain.model.change'] }));
+    const list = await openList();
+    await userEvent.click(within(list).getByRole('option', { name: /GPT-5/ }));
     await flush();
-    await userEvent.click(screen.getByRole('option', { name: /GPT-5/ }));
-    await flush();
-    expect(within(modelLine()).getByText('GPT-5')).toBeInTheDocument();
+    expect(named()).toBe('GPT-5');
     expect(p.savedNow).toBe(GPT);
-    expect(screen.queryByRole('listbox')).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: strings['explain.model'] })).toBeNull());
   });
 
-  it('the Explain list keeps only ready models that take an output cap (purpose explain): no "can\'t tell" rows', async () => {
-    await open({ openai: 'ready', ready: [FREE, GPT] });
-    await userEvent.click(screen.getByRole('button', { name: strings['explain.model.change'] }));
-    await flush();
-    const list = screen.getByRole('listbox');
-    expect(within(list).getByRole('option', { name: /GPT-5/ })).toBeInTheDocument();
-    expect(within(list).queryByRole('option', { name: /GPT-4o/ })).toBeNull();
+  it('no model that takes no output cap (purpose explain)', async () => {
+    await open({ openai: 'ready', noCap: true, ready: [FREE, GPT] });
+    const list = await openList();
+    await userEvent.click(within(list).getByRole('button', { name: /^All models/ }));
+    expect(within(list).getByRole('option', { name: /Hoody Free/ })).toBeInTheDocument();
+    expect(within(list).queryByRole('option', { name: /GPT/ })).toBeNull();
   });
 
-  it('Set up a provider lists no provider that takes no output cap (purpose explain)', async () => {
-    await open({ openai: 'needs_key', noCap: true, ready: [FREE] });
-    await userEvent.click(screen.getByRole('button', { name: strings['explain.model.change'] }));
-    await flush();
-    await userEvent.click(screen.getByRole('button', { name: 'Set up a provider' }));
-    await flush();
-    expect(screen.queryByRole('button', { name: 'Set up OpenAI' })).toBeNull();
-  });
-
-  it('a pick that needs setup sets up inline, inside the drawer', async () => {
-    await open({ openai: 'needs_key' }, { saved: GPT });
-    await userEvent.click(screen.getByRole('button', { name: strings['explain.model.change'] }));
-    await flush();
-    await userEvent.click(screen.getByRole('button', { name: 'Set up OpenAI' }));
-    await waitFor(() => expect(screen.getByRole('heading', { level: 4, name: /Set up OpenAI/ })).toBeInTheDocument());
-    expect(screen.getByRole('dialog')).toContainElement(screen.getByRole('heading', { level: 4, name: /Set up OpenAI/ }));
+  it('a model whose provider is not connected leads to that provider\'s sign-in, and nothing is saved before', async () => {
+    const p = await open({ openai: 'needs_key' });
+    const list = await openList();
+    await userEvent.type(within(list).getByRole('combobox'), 'gpt-5{Enter}');
+    expect(await screen.findByRole('heading', { name: 'Connect OpenAI' })).toBeInTheDocument();
+    expect(screen.getByText(/Set up OpenAI to use/)).toBeInTheDocument();
+    expect(p.savedNow).toBeNull();
   });
 });
 

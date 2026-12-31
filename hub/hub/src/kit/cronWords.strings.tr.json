@@ -1,0 +1,21 @@
+{
+  "reboot": "Bilgisayar açıldığında",
+  "every": "Her {{d}}",
+  "everyMinute": "Her dakika",
+  "everyHour": "Her saat",
+  "hourly": "Her saat, {{m}}. dakikada",
+  "minutes": "Her saat, şu dakikalarda: {{list}}",
+  "from": "Her {{d}}, {{at}} itibarıyla",
+  "span": "{{rule}}, {{from}} ile {{to}} arası",
+  "daily": "Her gün saat {{at}}",
+  "weekdays": "Hafta içi saat {{at}}",
+  "weekly": "Her hafta {{days}} saat {{at}}",
+  "monthly": "Her ayın {{d}}. günü saat {{at}}",
+  "dates": "ayın {{d}}. günü",
+  "more_one": "{{shown}} ve {{count}} tane daha",
+  "more_other": "{{shown}} ve {{count}} tane daha",
+  "min_one": "{{count}} dakika",
+  "min_other": "{{count}} dakika",
+  "h_one": "{{count}} saat",
+  "h_other": "{{count}} saat"
+}

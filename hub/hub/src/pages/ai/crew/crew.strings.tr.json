@@ -1,0 +1,18 @@
+{
+  "kit.model": "Model",
+  "kit.computer": "Bilgisayar",
+  "kit.agent": "Rol",
+  "kit.agentTip": "Rol, ajanın bu sohbette neyi iyi yaptığını ve hangi araçları kullanabileceğini belirler.",
+  "kit.folder": "Klasör",
+  "kit.approvals": "Onaylar",
+  "kit.all": "Tüm seçenekler",
+  "acc.left": "%{{pct}} kaldı",
+  "acc.week": "Bu hafta",
+  "acc.hours": "5 saat",
+  "acc.leftName": "{{pool}}: %{{pct}} kaldı, sıfırlanma: {{when}}",
+  "more.title": "Bir klasörde devam et",
+  "more.none": "Sohbet ettiğiniz klasörler burada listelenir.",
+  "shelf.label": "{{computer}} üzerinde",
+  "shelf.files": "Dosyalar",
+  "shelf.folder": "Değişiklikler"
+}

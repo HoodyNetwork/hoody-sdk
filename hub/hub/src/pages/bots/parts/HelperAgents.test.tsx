@@ -48,7 +48,7 @@ describe('the agents a helper may work as', () => {
     render(<Held any={any} />);
     await userEvent.click(screen.getByRole('button', { name: `About ${strings['agents.any']}` }));
     expect(screen.getByRole('dialog').textContent).toContain(words.model);
-    expect(words.model).toBe('A model chosen for the helpers wins over an agent\'s own.');
+    expect(words.model).toBe('A model chosen for the helpers wins over a role\'s own.');
   });
 
   it('where agents are picked, which one a helper works as by itself is one press away', async () => {
@@ -89,7 +89,6 @@ describe('the way to the Agents page out of the settings drawer', () => {
     const d = await screen.findByRole('dialog', {}, { timeout: 90_000 });
     // The link stands only while the top bar shows this Bot's own computer.
     act(() => setTarget({ project: { id: 'p-atlas' }, container: { id: 'c-atlas' } }));
-    fireEvent.click(await within(d).findByRole('button', { name: new RegExp(`^${strings['experts.title']}`) }));
     return { r, d, link: await within(d).findByRole('link', { name: words.see }) };
   };
 

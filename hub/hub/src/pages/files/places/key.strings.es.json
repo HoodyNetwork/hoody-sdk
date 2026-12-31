@@ -1,0 +1,23 @@
+{
+  "row": "Clave",
+  "row.token": "Inicio de sesión",
+  "menu": "Cambiar clave…",
+  "menu.password": "Cambiar contraseña…",
+  "menu.token": "Volver a iniciar sesión…",
+  "menu.done": "{{name}}: se guardaron los nuevos datos de inicio de sesión.",
+  "help": "Cuando la contraseña o la clave en el servicio es nueva.",
+  "help.token": "Cuando el servicio te pide que vuelvas a iniciar sesión.",
+  "go": "Cambiar…",
+  "blocked": "Se puede cambiar cuando se cierre su carpeta: deja de mostrarla primero y luego ábrela de nuevo.",
+  "title": "Nueva clave para {{name}}",
+  "row.password": "Contraseña",
+  "title.password": "Nueva contraseña para {{name}}",
+  "title.token": "Nuevo inicio de sesión para {{name}}",
+  "safe": "Se mantiene la anterior hasta que el servicio acepte la nueva.",
+  "save": "Guardar",
+  "saving": "Revisando…",
+  "done": "Guardado",
+  "unsure": "{{service}} no aceptó esto o no respondió. Revísalo y vuelve a guardar. Guardar dos veces no hace daño.",
+  "held": "Se envió una nueva clave para {{name}} y no llegó respuesta. Puede que se haya guardado.",
+  "held.dismiss": "Después puedes volver a enviar la clave. No hace daño si ya está guardada."
+}

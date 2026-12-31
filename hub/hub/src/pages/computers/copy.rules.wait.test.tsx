@@ -8,6 +8,7 @@ import { act, isOff, renderPage, screen, userEvent, waitFor, within } from '@app
 import { answers, reply } from '@core';
 import kitOverlay from '@kit/overlays/strings.en.json';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { pickOption } from './create.testkit';
 import { placeWait } from './data';
 import { networkSettingRoute } from './firewall.data';
 import { computers, copySends } from './fixtures';
@@ -43,13 +44,13 @@ async function openGetCopy() {
   await userEvent.click((await screen.findAllByRole('button', { name: strings['action.get'] }, { timeout: 30000 }))[0]!);
   const d = await screen.findByRole('dialog', { name: strings['create.title'] }, T);
   await userEvent.click(within(d).getByRole('radio', { name: new RegExp(`^${strings['create.fromCopy']}`) }));
-  await userEvent.click(within(within(d).getByRole('radiogroup', { name: strings['create.copyFrom'] })).getByRole('radio', { name: new RegExp(`^${c.name}`) }));
+  await pickOption(d, strings['create.copyFrom'], c.name);
   return d;
 }
 /** Closes Copy's own window (its suggested name counts as a draft, so it asks). */
+/** Nothing was changed in the form (the suggested name stands): it closes without asking. */
 async function closeCopy() {
   await userEvent.keyboard('{Escape}');
-  await userEvent.click(await screen.findByRole('button', { name: kitOverlay.discard }, T));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), T);
 }
 
@@ -92,7 +93,7 @@ describe('computers: a copy form and a network setting it does not know yet', ()
 
   it.each([
     ['Make a copy', openCopy],
-    ['Get a computer', openGetCopy],
+    ['New computer', openGetCopy],
   ])('%s can be sent only once the setting is read: the box is there by then', async (_, open) => {
     Object.assign(net, { set: true, ms: 2500 });
     const d = await open();

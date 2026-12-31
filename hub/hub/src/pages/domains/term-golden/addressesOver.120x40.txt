@@ -10,12 +10,12 @@
  Vault                 │  Addresses              Changes left             New names left
                        │  4 of 1                 21                       8
 On atlas ▾             │  Free with your plan    Of 25 in any 24 hours    Of 10 in any 30 days
- Programs              │
+ Programs & apps       │
  Schedules             │  ── Your free addresses ──────────────────────────────────────────────────────────────────────
  Scripts               │  / Search addresses         State ▾                   4 addresses  [↻ Refresh]  View options ▾
  Logs                  │
  Tunnels               │    Address                             Opens                             State
- Notes                 │  ▌ corner-bakery.link.example          App on port 3000, on atlas        ● Live              ⋯
+ Notes                 │  ▌ release-notes.link.example          App on port 3000, on atlas        ● Live              ⋯
  AI    Waiting for you │    still-river-falcon-42.link.example  App on port 8001, on atlas        ● Getting ready     ⋯
  VMs                   │                                        Usually 3 to 5 minutes. This
                        │                                        page shows it as soon as it's

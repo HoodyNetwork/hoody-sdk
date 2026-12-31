@@ -211,17 +211,18 @@ describe('PlanCard', () => {
     expect(at).toEqual([...at].sort((a, b) => a - b));
     const list = within(card()).getByRole('list', { name: '3 regions' });
     const tags = within(list).getAllByRole('listitem');
-    // What a screen reader says of each tag: its text without the aria-hidden flag.
+    // What a screen reader says of each tag: its text, a drawing by its name, nothing that is hidden from it.
     const spoken = (li: HTMLElement) => {
       const copy = li.cloneNode(true) as HTMLElement;
       for (const hidden of copy.querySelectorAll('[aria-hidden="true"]')) hidden.remove();
+      for (const drawn of copy.querySelectorAll('[role="img"]')) drawn.textContent = `${drawn.getAttribute('aria-label')} `;
       return copy.textContent;
     };
-    expect(tags.map(spoken)).toEqual(['Frankfurt', 'Amsterdam, full', 'New York']);
+    expect(tags.map(spoken)).toEqual(['Germany Frankfurt', 'Amsterdam, full', 'New York']);
     expect(tags[1]).toHaveAttribute('data-full');
     expect(tags[0]).not.toHaveAttribute('data-full');
-    // The flag is decoration: the region's name says it.
-    expect(within(tags[0]!).getByText('🇩🇪')).toHaveAttribute('aria-hidden', 'true');
+    // The flag says what the region's name leaves out: the country.
+    expect(within(tags[0]!).getByRole('img', { name: 'Germany' })).toHaveTextContent('🇩🇪');
     expect(card().querySelector('[data-plan-part="regions"]')).not.toBeNull();
   });
 

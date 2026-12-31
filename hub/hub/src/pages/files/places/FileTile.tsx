@@ -1,11 +1,12 @@
 // What a row of the list is, as a picture: a photo shows itself, everything else its kind's sign, both in a tile of one
 // size that stands there from the start, so nothing moves when a photo arrives.
 import { hostEnv } from '@core';
-import { Icon } from '@kit';
+import { PixelSign } from '@kit';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { displayKind, KIND_ICON, kindTone } from '../kind';
+import { displayKind } from '../kind';
 import type { Entry } from '../logic';
 import { previewKind } from '../ro';
+import { KindSign } from './KindSign';
 import type { Thumbs } from './thumbs';
 import s from './FileTile.module.css';
 
@@ -35,11 +36,14 @@ export function FileTile({ entry, label, path, thumbs, at }: { entry: Entry; lab
     return () => { eye.disconnect(); away(); };
   }, [photo, broken, key, thumbs, path, size, modified]);
   const url = !photo || broken === key ? null : got?.of === key ? got.url : thumbs.has({ path, size, modified }) ?? null;
+  // A folder is as large as the files beside it.
+  const px = at === 'art' ? 48 : at === 'large' ? 24 : 16;
   return (
     <span ref={box} className={at === 'large' ? s.tile : at === 'small' ? s.small : s.art} data-file-tile={at}>
       {url !== null
         ? <img className={s.photo} src={url} alt={label} draggable={false} decoding="async" onError={() => setBroken(key)} />
-        : <Icon name={KIND_ICON[kind]} tone={kindTone(kind)} label={label} />}
+        : kind === 'folder' ? <span role="img" aria-label={label}><PixelSign name="folder" size={px} /></span>
+        : <KindSign kind={kind} label={label} size={px} />}
     </span>
   );
 }

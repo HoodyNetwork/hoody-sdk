@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Keys and tokens                                            [Use with your agent]   + New key
+ Computers             │  A key lets your agent, the CLI or the SDK act for you. Give each one its
+ Files                 │  own key, with an end date.
+ Bots                  │
+ Email               3 │   API keys 7 keys   SSH keys   Shared access 0 shares
+ Domains               │  ━━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────────────────────────
+ Board                 │
+ Demo                  │  / Search                   Access ▾  State: Active · Doesn't work ×  Ends ▾
+ Vault                 │  5 keys  [↻ Refresh]  View options ▾
+                       │  Keys that work in Personal. Show all realms
+On atlas ▾             │
+ Programs & apps       │    Name ↑                          Works in           Ends             State
+ Schedules             │  ▌ B build-nightly                 Personal           Nov 16, 2026     ● Doesn't work        ⋯
+ Scripts               │      Full · Can make keys
+ Logs                  │    B build-nightly-logs            Personal           Nov 16, 2026     ● Doesn't work        ⋯
+ Tunnels               │      Full · Can make keys
+ Notes                 │    D deploy-preview                Personal           Nov 16, 2026     ● Doesn't work        ⋯
+ AI    Waiting for you │      Full · Can make keys
+ VMs                   │    R report-reader                 Personal           Nov 16, 2026     ● Active              ⋯
+                       │      Full · Can make keys
+                       │    W works-alone                   Personal           No end date      ● Active              ⋯
+                       │      Full · Can make keys
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+▌Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │  ▸ Questions  7
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

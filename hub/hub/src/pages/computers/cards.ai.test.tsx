@@ -1,121 +1,108 @@
-// Vitest: a Servers card's footer shows the server's AI use, five lanes by core's lane rule (as Billing).
-// What was not read is never a 0: a failed read, a server past the read's limit, one the answer could not read, and a
-// lane with no reading each say so. List view makes no AI read at all.
+// Vitest: a server's AI use, by core's lane rule (as Billing). Beside its computers stands one quiet line, the busiest of its
+// five allowances; its window holds all five. What was not read is never a 0: a failed read, a server past the read's limit,
+// one the answer could not read, and a lane with no reading each say so. The List makes no AI read until a window opens.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { localSetting } from '@core';
-import { act, render, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { act, cleanup, render, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { aiReads } from './fixtures';
-import { ServerAiFoot } from './parts/ServerAi';
+import { ServerAiFoot, ServerAiInside } from './parts/ServerAi';
 import page from './page';
+import wall from './parts/inside/all/strings.en.json';
 import strings from './strings.en.json';
 
-const present = () => localSetting('hub.v3.table.present.machines');
+const SLOW = { timeout: 20000 };
+const LIMIT = 60_000;
 beforeEach(() => {
   aiReads.length = 0;
 });
 afterEach(() => {
-  present().set(null);
+  // The page goes first: one still standing would turn to cards with the choice, and read.
+  cleanup();
+  localSetting('hub.v3.table.present.computers-wall').set(null);
+  localSetting('hub.v3.table.present.machines').set(null);
 });
 
-const card = (name: string) => screen.getByText(name, { selector: 'strong' }).closest('[data-row-id]') as HTMLElement;
-const footOf = (name: string) => card(name).querySelector('[class*="allowance"]') as HTMLElement;
-/** Expand the card's AI usage disclosure so its five lanes and meters are visible. */
-async function openLanes(name: string) {
-  const toggle = await waitFor(() => within(footOf(name)).getByRole('button', { name: new RegExp(strings['srv.col.ai']) }), { timeout: 8000 });
-  if (toggle.getAttribute('aria-expanded') !== 'true') await userEvent.click(toggle);
-  await waitFor(() => expect(within(footOf(name)).queryAllByRole('listitem')).toHaveLength(5), { timeout: 8000 });
+/** A server and its computers. */
+const group = (name: string) => screen.findByRole('region', { name }, SLOW);
+/** What the lines "AI" on a server's sheet say. */
+const aiLines = (at: HTMLElement) => [...at.querySelectorAll('dl > div')].filter((row) => row.querySelector('dt')?.textContent === wall['plate.ai']).map((row) => row.querySelector('dd')?.textContent);
+/** The server's window with its AI use unfolded. */
+async function openAi(name: string) {
+  const [link] = await screen.findAllByRole('link', { name: new RegExp(`(^| )${name}$`) }, SLOW);
+  await userEvent.click(link!);
+  const d = await screen.findByRole('dialog', { name }, SLOW);
+  const toggle = await within(d).findByRole('button', { name: new RegExp(`^${strings['srv.col.ai']}`) }, SLOW);
+  await userEvent.click(toggle);
+  return d.querySelector('#server-ai') as HTMLElement;
 }
-const lanesOf = (name: string) => within(footOf(name)).getAllByRole('listitem').map((li) => li.textContent);
+const lanes = (ai: HTMLElement) => within(ai).getAllByRole('listitem').map((li) => li.textContent);
 
-describe('computers: AI use on each Servers card', () => {
-  it('shows the five lanes in order: percent, not used, off and no reading in words', async () => {
+describe('computers: AI use of each server', () => {
+  it('beside its computers: the busiest allowance alone, in words; nothing where it can\'t be read', async () => {
     await renderPage(page, { path: '/computers/servers' });
-    await screen.findByText('Vivid Hawk', { selector: 'strong' }, { timeout: 8000 });
-    await openLanes('Vivid Hawk');
-    expect(lanesOf('Vivid Hawk')).toEqual(['Chat40%', 'Titles and quick checks0%', 'Web search90%', 'SpeechNot on this server', 'TranscriptionNo reading']);
-    // The bar carries the full sentence, drop-back time included.
-    const chat = within(footOf('Vivid Hawk')).getByRole('meter', { name: /^Chat: 40% used · drops back about / });
-    expect(chat.getAttribute('aria-valuenow')).toBe('40');
-    expect(within(footOf('Vivid Hawk')).getByRole('meter', { name: 'Web search: 90% used' })).toBeTruthy();
+    // On its sheet: the line "AI", one for all five, and how much of it is used.
+    await waitFor(async () => expect(aiLines(await group('Vivid Hawk'))).toEqual(['90% used']), SLOW);
     // fra-7 is at its limit on Chat.
-    await openLanes('Bright Lynx');
-    expect(within(footOf('Bright Lynx')).getByRole('meter', { name: /^Chat: Limit reached · back about / })).toBeTruthy();
-  });
+    expect(aiLines(await group('Bright Lynx'))).toEqual([expect.stringMatching(/^Used up/)]);
+    expect(aiLines(await group('Swift Otter'))).toEqual([]);
+  }, LIMIT);
 
-  it('a server the answer could not read says so, with no bar and no percent', async () => {
+  it('in its window: the five lanes in order, percent, not used, off and no reading in words', async () => {
     await renderPage(page, { path: '/computers/servers' });
-    await screen.findByText('Swift Otter', { selector: 'strong' }, { timeout: 8000 });
-    await within(card('Swift Otter')).findByText(strings['srv.ai.unavailable'], {}, { timeout: 8000 });
-    expect(within(footOf('Swift Otter')).queryByRole('meter')).toBeNull();
-    expect(footOf('Swift Otter').textContent).not.toMatch(/%/);
-  });
+    const ai = await openAi('Vivid Hawk');
+    await waitFor(() => expect(lanes(ai)).toEqual(['Chat40%', 'Titles and quick checks0%', 'Web search90%', 'SpeechNot on this server', 'TranscriptionNo reading']), SLOW);
+    // The bar carries the full sentence, drop-back time included.
+    const chat = within(ai).getByRole('meter', { name: /^Chat: 40% used · drops back about / });
+    expect(chat.getAttribute('aria-valuenow')).toBe('40');
+    expect(within(ai).getByRole('meter', { name: 'Web search: 90% used' })).toBeInTheDocument();
+  }, LIMIT);
 
-  it('a failed read says it could not be read on every card, never 0', async () => {
-    await renderPage(page, { path: '/computers/servers', state: 'serversAiDown' });
-    await screen.findByText('Vivid Hawk', { selector: 'strong' }, { timeout: 8000 });
-    for (const name of ['Vivid Hawk', 'Bright Lynx', 'Swift Otter']) {
-      await within(card(name)).findByText(strings['aiu.loadErr'], {}, { timeout: 8000 });
-      expect(within(footOf(name)).queryByRole('meter')).toBeNull();
-    }
-  });
+  it.each([
+    ['a server the answer could not read', undefined, 'Swift Otter', 'srv.ai.unavailable'],
+    ['a failed read', 'serversAiDown', 'Vivid Hawk', 'aiu.loadErr'],
+    ['a server past the read\'s limit', 'serversAiCapped', 'Bright Lynx', 'srv.ai.notReadMore'],
+    ['a server missing from a complete answer', 'serversKinds', 'Oslo Lab', 'srv.ai.notRead'],
+  ] as const)('%s: its window says why, with no bar and no percent', async (_what, state, name, why) => {
+    await renderPage(page, { path: '/computers/servers', state });
+    const ai = await openAi(name);
+    expect(await within(ai).findByText(strings[why], undefined, SLOW)).toBeInTheDocument();
+    expect(within(ai).queryByRole('meter')).toBeNull();
+    expect(ai.textContent).not.toMatch(/%/);
+  }, LIMIT);
 
-  it('servers past the read say they were not read; a server the answer leaves out says so too', async () => {
-    await renderPage(page, { path: '/computers/servers', state: 'serversAiCapped' });
-    await screen.findByText('Vivid Hawk', { selector: 'strong' }, { timeout: 8000 });
-    await openLanes('Vivid Hawk');
-    for (const name of ['Bright Lynx', 'Swift Otter']) expect(within(card(name)).getByText(strings['srv.ai.notReadMore'])).toBeTruthy();
-  });
-
-  it('a server missing from a complete answer was not read', async () => {
-    await renderPage(page, { path: '/computers/servers', state: 'serversKinds' });
-    await screen.findByText('Oslo Lab', { selector: 'strong' }, { timeout: 8000 });
-    await within(card('Oslo Lab')).findByText(strings['srv.ai.notRead'], {}, { timeout: 8000 });
-  });
-
-  it('list view reads no AI use and shows none; switching to cards reads it once', async () => {
-    // renderPage boots with clean storage: List is picked on Computers (which never reads AI use), then Servers opens.
-    const { router } = await renderPage(page, { path: '/computers' });
-    await userEvent.click(await screen.findByRole('radio', { name: 'List' }, { timeout: 8000 }));
-    expect(present().get()).toBe('list');
-    await act(async () => {
-      router.history.push('/computers/servers');
-    });
-    await screen.findByText('Swift Otter', { selector: 'strong' }, { timeout: 8000 });
+  it('the List reads no AI use until a server\'s window opens, and then once', async () => {
+    // The page keeps one choice for every order; the servers' cards read at once, so List is chosen by project first.
+    const { router } = await renderPage(page, { path: '/computers/projects' });
+    // The list has arrived, so the switch pressed is the one that stays.
+    await screen.findAllByText('atlas', undefined, SLOW);
+    await userEvent.click(await screen.findByRole('radio', { name: 'List' }, SLOW));
+    await waitFor(() => expect(localSetting('hub.v3.table.present.computers-wall').get()).toBe('list'), SLOW);
+    await act(async () => { await router.navigate({ href: '/computers/servers' } as never); });
+    await screen.findAllByRole('link', { name: /(^| )Vivid Hawk$/ }, SLOW);
     await new Promise((r) => setTimeout(r, 300));
     expect(aiReads).toHaveLength(0);
-    expect(screen.queryByText(strings['srv.col.ai'])).toBeNull();
-    await userEvent.click(screen.getByRole('radio', { name: 'Cards' }));
-    await openLanes('Vivid Hawk');
+    const ai = await openAi('Vivid Hawk');
+    await waitFor(() => expect(lanes(ai)).toHaveLength(5), SLOW);
     expect(aiReads).toHaveLength(1);
-  });
+  }, LIMIT);
 
-  for (const state of [undefined, 'serversAiDown'] as const) {
-    it(`reads once per visit: List and back to Cards never reads again (${state ? 'after a failed read' : 'after a good read'})`, async () => {
-      await renderPage(page, { path: '/computers/servers', state });
-      await screen.findByText('Vivid Hawk', { selector: 'strong' }, { timeout: 8000 });
-      await waitFor(() => expect(aiReads).toHaveLength(1), { timeout: 8000 });
-      for (let i = 0; i < 2; i += 1) {
-        await userEvent.click(screen.getByRole('radio', { name: 'List' }));
-        await userEvent.click(screen.getByRole('radio', { name: 'Cards' }));
-      }
-      await new Promise((r) => setTimeout(r, 300));
-      expect(aiReads).toHaveLength(1);
-      // The footer still shows the one read's outcome.
-      if (state) {
-        await within(card('Vivid Hawk')).findByText(strings['aiu.loadErr'], {}, { timeout: 8000 });
-      } else {
-        await openLanes('Vivid Hawk');
-        expect(within(footOf('Vivid Hawk')).getByText(strings['aiu.lane.chat'])).toBeTruthy();
-      }
-    });
-  }
+  it.each([undefined, 'serversAiDown'] as const)('reads once per visit: List and back to Cards never reads again (state %s)', async (state) => {
+    await renderPage(page, { path: '/computers/servers', state });
+    await waitFor(() => expect(aiReads).toHaveLength(1), SLOW);
+    for (let i = 0; i < 2; i += 1) {
+      await userEvent.click(screen.getByRole('radio', { name: 'List' }));
+      await userEvent.click(screen.getByRole('radio', { name: 'Cards' }));
+    }
+    await new Promise((r) => setTimeout(r, 300));
+    expect(aiReads).toHaveLength(1);
+  }, LIMIT);
 });
 
 describe('computers: a failed reread never keeps showing an older reading', () => {
-  it('a read that failed after an earlier answer says it failed, with no bar and no percent', async () => {
+  it.each([['the row of a terminal', ServerAiFoot], ['the window', ServerAiInside]] as const)('%s: a read that failed after an earlier answer says it failed, with no bar and no percent', (_where, Use) => {
     const old = { byId: { s1: { ok: true, lanes: [{ lane: 'chat' as const, off: false, pct: 0, resets: null }] } }, truncated: false };
-    render(<ServerAiFoot id="s1" read={{ data: old, error: { kind: 'forbidden' } }} />);
-    expect(screen.getByText(strings['aiu.noAccess'])).toBeTruthy();
+    render(<Use id="s1" read={{ data: old, error: { kind: 'forbidden' } }} />);
+    expect(screen.getByText(strings['aiu.noAccess'])).toBeInTheDocument();
     expect(screen.queryByRole('meter')).toBeNull();
     expect(screen.queryByText(/%/)).toBeNull();
   });

@@ -10,7 +10,7 @@
  Vault                 │  │   It changed in the meantime. Check the current state, then try again.
                        │  │   ▸ Details
 On atlas ▾             │  │   [Hide this note]
- Programs              │
+ Programs & apps       │
  Schedules             │   Overview   Connect   Permissions   Ports & addresses   Desktop   Network   Run    3 ›
  Scripts               │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
  Logs                  │  ── Open on cedar ───────────────────────────────────────────────────────────────────────────█

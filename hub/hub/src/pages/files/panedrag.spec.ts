@@ -113,8 +113,8 @@ test("dragged onto a folder row of the other pane: that row is outlined and name
   const d = page.getByRole('dialog');
   await expect(d.getByRole('heading', { name: fill(ts['copy.title'], { name: 'notes.txt' }) })).toBeVisible();
   // The dialog names the file's own folder and the folder row it was dropped on.
-  await expect(d.getByText(/ \/home\/ada\/notes\.txt$/)).toBeVisible();
-  await expect(d.getByText(/ \/home\/ada\/projects\/site\/notes\.txt$/)).toBeVisible();
+  await expect(d.getByTitle('/home/ada/notes.txt', { exact: true })).toBeVisible();
+  await expect(d.getByTitle('/home/ada/projects/site/notes.txt', { exact: true })).toBeVisible();
   await firstPressAfterDrag(d, browserName);
   await d.getByRole('button', { name: ts['copy.primary'], exact: true }).click();
   await expect(d).toHaveCount(0);

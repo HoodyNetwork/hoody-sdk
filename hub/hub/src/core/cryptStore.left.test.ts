@@ -123,10 +123,20 @@ describe('an older change never replaces a newer one', () => {
     vi.setSystemTime(first);
     home().set({ n: 2 });
     const a = only(go(), true);
+    // A page can leave a note once its envelopes are ready (crypt/ahead.ts), shortly after its opening. Slowed here, so that a
+    // test that does not wait for them fails every time, not now and then.
+    const encrypt = crypto.subtle.encrypt.bind(crypto.subtle);
+    const slow = vi.spyOn(crypto.subtle, 'encrypt').mockImplementation(async (alg, key, data) => {
+      if ((alg as { name: string }).name === 'AES-CTR') await new Promise((r) => { setTimeout(r, 30); });
+      return encrypt(alg, key, data);
+    });
     await next(was);
+    await cryptIdleForTests();
+    slow.mockRestore();
     vi.setSystemTime(second);
     home().set({ n: 3 });
     const b = only(go(), true);
+    expect(Object.keys(b), 'the second page left its note').toHaveLength(1);
     await next({ ...was, ...a, ...b });
     await cryptIdleForTests();
     expect(home().get()).toEqual({ n });

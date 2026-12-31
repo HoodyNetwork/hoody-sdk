@@ -11,12 +11,13 @@ const S = strings;
 const flipBanned = (): void => act(() => setIdentity({ ...(identity() as NonNullable<ReturnType<typeof identity>>), banned: true }));
 /** A line of the Security card (password, two-step sign-in, passcode): it has a place, no heading. */
 const place = (id: string) => document.querySelector(`[data-place="${id}"]`);
-const sessions = () => screen.findByRole('heading', { name: S['s.title'] }, { timeout: 8000 });
+/** The page is drawn: its sign-in card stands, whatever the reads say. */
+const drawn = () => waitFor(() => expect(document.querySelector('[data-section="security"]')).not.toBeNull(), { timeout: 8000 });
 
 describe('account eligibility from the core identity', () => {
   it('page read failed, core says suspended: no sheet from a link, sessions only', async () => {
     await renderPage(page, { state: 'identity-error', path: '/account?sheet=password' });
-    await sessions();
+    await drawn();
     flipBanned();
     expect(await screen.findByText(S['suspended.title'])).toBeInTheDocument();
     expect(document.querySelector('[role="dialog"]')).toBeNull();
@@ -26,7 +27,7 @@ describe('account eligibility from the core identity', () => {
 
   it('page read failed, core says suspended: no passcode sheet from a link', async () => {
     await renderPage(page, { state: 'identity-error', path: '/account?sheet=lock-set' });
-    await sessions();
+    await drawn();
     flipBanned();
     expect(await screen.findByText(S['suspended.title'])).toBeInTheDocument();
     expect(document.querySelector('[role="dialog"]')).toBeNull();
@@ -44,7 +45,7 @@ describe('account eligibility from the core identity', () => {
 
   it('page read failed and the core holds no identity: nothing is known, so no sheet opens', async () => {
     const r = await renderPage(page, { state: 'identity-error', path: '/account' });
-    await sessions();
+    await drawn();
     act(() => setIdentity(null));
     await act(async () => { await r.router.navigate({ to: page.path as never, search: { sheet: 'password' } as never }); });
     expect(r.router.state.location.search).toMatchObject({ sheet: 'password' });

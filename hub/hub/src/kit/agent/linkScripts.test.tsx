@@ -77,7 +77,7 @@ describe('script marks', () => {
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
     draw(`Status ${on('exec')}/status then [logs](${on('exec')}/wipe)`, hostOf(list('running'), { openHub }));
     fireEvent.click(screen.getByRole('button', { name: 'Open the script atlas · /status' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Open the script atlas · /wipe' }));
+    fireEvent.click(screen.getByRole('button', { name: 'logs (Open the script atlas · /wipe)' }));
     expect(openHub.mock.calls).toEqual([[SCRIPTS], [SCRIPTS]]);
     expect(open).not.toHaveBeenCalled();
   });

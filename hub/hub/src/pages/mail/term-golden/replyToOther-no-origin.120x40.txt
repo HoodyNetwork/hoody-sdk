@@ -10,7 +10,7 @@
  Vault                 │ To                                                                                           █
                        │ Recipients are fixed on a reply.                                                             █
 On atlas ▾             │ help@acme.example.test                                                                       █
- Programs              │                                                                                              █
+ Programs & apps       │                                                                                              █
  Schedules             │ Why this address?                                                                            █
  Scripts               │                                                                                              █
  Logs                  │ Subject (read only)                                                                          █

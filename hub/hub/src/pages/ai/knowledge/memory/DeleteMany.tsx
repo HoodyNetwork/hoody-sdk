@@ -10,6 +10,7 @@
 // refuses a second delete of the store from any tab while one is out or held; the page also waits, and says why,
 // while a delete of one record of the store is out or held (and while one an older build held under a key per record
 // is, which admission does not see).
+import { ActionLink } from '../../auto/actionLink';
 import { Band, Button, ConfirmDialog, Outcome, useStrings } from '@kit';
 import { refusal } from '@core';
 import { useState, type ReactNode } from 'react';
@@ -72,9 +73,14 @@ export function useDeleteSelected(at: MemoryAt, project: string, kind: Kind, on:
   const blocked = runner.busy || pending || oneOut;
   const bulkActions = on
     ? (rows: ItemRow[]) => (
-      <Button size="sm" icon="trash" busy={runner.busy} isDisabled={blocked || rows.length === 0} onPress={() => setAsking({ key, ids: rows.map((r) => r.id) })}>
-        {t('many.go')}
-      </Button>
+      <>
+        <ActionLink prefix="bulk-" review={(what) => {
+          if (what === 'delete' && !blocked && rows.length > 0) setAsking({ key, ids: rows.map((r) => r.id) });
+        }} />
+        <Button size="sm" icon="trash" busy={runner.busy} isDisabled={blocked || rows.length === 0} onPress={() => setAsking({ key, ids: rows.map((r) => r.id) })}>
+          {t('many.go')}
+        </Button>
+      </>
     )
     : undefined;
   const shownGone = gone !== null && gone.hold === runner.hold ? gone.n : null;
@@ -85,11 +91,11 @@ export function useDeleteSelected(at: MemoryAt, project: string, kind: Kind, on:
   const notice = (
     <>
       {/* Keyed by the hold it shows: a Stop tracking question opened for one hold closes when another is shown. */}
-      {pending && <Held key={runner.hold ?? key} text={heldText} readOnly={runner.elsewhere !== null} onCheck={check} onDismiss={runner.dismiss} dismissBody={t('many.dismissBody')} />}
+      {pending && <Held action="many" key={runner.hold ?? key} text={heldText} readOnly={runner.elsewhere !== null} onCheck={check} onDismiss={runner.dismiss} dismissBody={t('many.dismissBody')} />}
       {runner.outcome && !pending && sentIn === key && provedIn !== key && <Outcome outcome={runner.outcome} doneText={t('del.done')} error={refusal(runner.outcome)} />}
       {on && oneOut && !pending && !runner.busy && <Band tone="neutral" size="table" /* noDetails: waiting for another delete, nothing refused */>{t('many.waits')}</Band>}
       {provedIn === key && !pending && <Outcome outcome={{ kind: 'done' }} doneText={t('del.done')} /* noDetails: a proved delete, not a rejection */ />}
-      <ConfirmDialog
+      <ConfirmDialog sign="memory"
         overlayId="ai-memory-delete-many"
         isOpen={on && question !== null}
         onOpenChange={(o) => { if (!o) setAsking(null); }}

@@ -1,29 +1,32 @@
 import { FreePlanAvailability } from '@kit';
 // Onboarding: a new account's setup page ("Getting started"). Home shares the arrival card.
 // this view only says what the reads proved (logic.ts stageOf / stepsOf) and offers the way out. It never traps: Skip
-// is always there, and when the computer runs the one accent button opens it. Setup sends nothing; a state that needs
-// the person hands over to Home, which holds the action. The optional questions are the only writes (ask.ts). Without a
-// server the card offers the two ways to a paid one (Offers.tsx); in line for a free server, Compare paid plans swaps the
-// topics for every plan (planChooser.tsx), and each plan's Choose opens Billing's own checkout.
-import { proxyDomain } from '@core';
-import { Band, Button, CanvasPage, CHAT_SLOTS, ChatNames, CopyButton, CountryFlag, ErrorDetails, Heading, InfoTip, Link, LinkButton, Row, RowNote, Stack, errorSentence, formatDateTime, SegmentedControl, TextButton, useContainerNarrow, useErrorInfo, usePageLink, useStrings, type IconName, type ActionCard, type PageLink } from '@kit';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+// is always there, and when the computer runs the one accent button opens it. A state that needs the person hands over to
+// Home, which holds the action. Two things are sent from here: the optional questions (ask.ts), and Start or Resume for a
+// computer that does not run, which is Computers' own part (WakeUp). Without a server the card offers the paid ones
+// (Offers.tsx), the Servers page's own cards.
+import { hostEnv, proxyDomain, useCan } from '@core';
+import { Band, Button, CanvasPage, CHAT_SLOTS, ChatNames, CopyButton, CountryFlag, ErrorDetails, InfoTip, Link, LinkButton, matchScreen, useSubPath, Row, RowNote, errorSentence, formatDateTime, TextButton, useContainerNarrow, useErrorInfo, usePageLink, useStrings, WithSide, type IconName, type ActionCard, type PageLink } from '@kit';
+import { PLANS_PATH } from '@kit/plansAddress';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import { Arrival, WaitDetails, sceneFor } from './arrival';
 import { BuyServer, Offers, OrInvite, useOfferWays, useOnSale } from './Offers';
 import { Opportunities } from './options';
 import { Questions, Tour } from './Learning';
+import { StarBeside } from './StarBeside';
 import s from './arrival.module.css';
 import { useAsking } from './ask';
 import { useAskBlock } from './askCard';
-import { links as billing } from '../billing/links';
-import { links as computers } from '../computers/links';
+import { WakeUp, links as computers } from '../computers/links';
 import { links as guide } from '../guide/links';
 import { links as home } from '../home/links';
 import { links as support } from '../support/links';
-import { useOnboarding, usePlans } from './data';
+import { PageLead } from '@kit/look';
+import { Door, DOORS } from './door/Door';
+import { SCREENS } from './screens';
+import { useOnboarding } from './data';
 import { links as own } from './links';
-import { CARDS, FIRST_GOAL_TOPICS, headlineOf, planOffers, pollDelay, programsExampleHost, promoted, sellsYearly, skipShown, stageOf, waitNote, yearlyFreeMonths, type CardId, type Stage } from './logic';
-import { PlanChooser } from './planChooser';
+import { CARDS, FIRST_GOAL_TOPICS, pollDelay, programsExampleHost, promoted, stageOf, waitNote, type CardId, type Stage } from './logic';
 import strings from './strings.en.json';
 
 const CARD_ICON: Readonly<Record<CardId, IconName>> = {
@@ -36,8 +39,25 @@ const CARD_ICON: Readonly<Record<CardId, IconName>> = {
   realms: 'realm',
   keys: 'key',
 };
+/** The same drawn signs the menu and the pages' heads carry. */
+const CARD_SIGN: Readonly<Record<CardId, NonNullable<ActionCard['pixel']>>> = {
+  computers: 'computer',
+  programs: 'program',
+  files: 'folder',
+  agent: 'ai',
+  bots: 'bot',
+  scripts: 'scripts',
+  realms: 'office',
+  keys: 'key',
+};
 
 export default function OnboardingPage() {
+  const at = matchScreen(useSubPath(own.page), SCREENS)?.id;
+  const door = __HUB_FIXTURES__ ? DOORS.find((id) => id === at) : undefined;
+  return door ? <Door key={door} at={door} /> : <FirstVisit />;
+}
+
+function FirstVisit() {
   const t = useStrings(strings);
   const { reads, name, error, stale, staleError, reread } = useOnboarding();
   const stage = stageOf(reads);
@@ -63,6 +83,7 @@ export default function OnboardingPage() {
 
   const computersLink = usePageLink('computers');
   const homeLink = usePageLink('home');
+  const plansLink = usePageLink('plans');
   const guideLink = usePageLink('guide');
   const supportLink = usePageLink('support');
   // A page this load does not serve gets no button.
@@ -81,6 +102,7 @@ export default function OnboardingPage() {
       order.map((id) => ({
         id,
         icon: CARD_ICON[id],
+        pixel: CARD_SIGN[id],
         title: t(`card.${id}`),
         body: id === 'bots'
           ? <ChatNames text={t('card.bots.body', CHAT_SLOTS)} />
@@ -92,11 +114,8 @@ export default function OnboardingPage() {
   );
 
   const settled = stage.kind === 'ready';
-  // The two ways to a paid server (Offers.tsx) stand in every state without a server, where this session may buy here. In
-  // line for a free server, Compare paid plans opens the whole choice in the topics' place.
+  // The paid servers (Offers.tsx) stand in every state without a server, where this session may buy here.
   const ways = useOfferWays();
-  const headline = headlineOf(stage, (p) => !!(p === 'home' ? homeLink : computersLink));
-  const { opener, panel } = useSkipTour(!stale && skipShown(headline, ways.shared));
   const blocked = stage.kind === 'blocked' ? stage.why : undefined;
   const sells = !stale && ways.any && !!blocked && blocked !== 'expired' && blocked !== 'reinstalled';
   const setup = reads.setup;
@@ -108,7 +127,9 @@ export default function OnboardingPage() {
   const mayBuy = stage.kind === 'choose' && stage.mode === 'unavailable' && ways.any;
   const onSale = useOnSale(sells || mayBuy);
   const buyer = mayBuy && onSale;
-  const ask = useAskBlock(asking, { accent: !actionOnHome && !(toComputer && computersLink) && !panel && !sells && !buyer && stage.kind !== 'unread' });
+  // In line for a free server the star button (StarBeside.tsx) holds the page's one accent: nothing else here takes it.
+  const star = plansLink?.kind === 'hub' && hostEnv().browserPage === true && (blocked === 'waiting' || blocked === 'checkPassed');
+  const ask = useAskBlock(asking, { accent: !star && !actionOnHome &&!(toComputer && computersLink) && !sells && !buyer && stage.kind !== 'unread' });
   const note = waitNote(stage, polls);
   const helpHref = to(supportLink, support.list);
   const guideHref = to(guideLink, guide.guide);
@@ -141,6 +162,19 @@ export default function OnboardingPage() {
   const row = 'computer' in stage ? stage.computer : undefined;
   const place = row?.place;
   const computerHref = to(computersLink, row ? computers.item(row.handle) : computers.list);
+  // A stopped computer is started here, by whoever may and while its server's rental lasts. One that couldn't start can't be
+  // started again (the API refuses it) and takes up no room, so the way on is a new one: Computers' own form. Over an old
+  // answer neither is offered: it may run by now.
+  const mayStart = useCan('computers.actions.start');
+  const mayGet = useCan('account');
+  const current = !stale && row && !row.expired ? row : undefined;
+  const wakes = stage.kind === 'stopped' && mayStart ? current : undefined;
+  const getHref = stage.kind === 'failed' && mayGet && current ? to(computersLink, computers.create) : null;
+  // In a browser the free server's claim, code and check stand on top of the plans; a terminal has them on the first page. One that
+  // ended or was reinstalled is told on the first page, whose setup address leads on to the plans.
+  const web = plansLink?.kind === 'hub' && hostEnv().browserPage === true;
+  const ended = blocked === 'expired' || blocked === 'reinstalled';
+  const onPlans = web && !!blocked && !ended;
   const waiting = blocked === 'waiting' || blocked === 'checkWaiting' || blocked === 'checkPassed';
   const reason = claim ? 'heldClaim'
     : blocked === 'held' && setup?.ended ? 'heldEnded'
@@ -154,12 +188,15 @@ export default function OnboardingPage() {
   const hero = offered ? t('offer.title') : reason ? t(`hero.${reason}`)
     : stage.kind === 'reserved' ? t(stage.paid ? 'hero.plan' : 'hero.reserved')
     : stage.kind === 'making' ? t(stage.computer.work === 'add' ? 'hero.adding' : 'hero.making', { name: shownName })
+    : stage.kind === 'stopped' ? t(stage.computer.paused ? 'hero.paused' : 'hero.stopped', { name: shownName })
     : 'computer' in stage ? t(`hero.${stage.kind}`, { name: shownName })
     : stage.kind === 'blocked' ? t('started') : t(`hero.${stage.kind}`);
   const description = stage.kind === 'unread'
     ? (errorInfo ? errorSentence(errorInfo) : t('now.unread'))
-    : offered ? t('offer.body') : reason === 'invite' ? t(onSale ? 'now.inviteOptional' : 'offer.code') : reason ? t(`now.blocked.${reason}`)
+    : offered ? t('offer.body') : reason === 'invite' ? t(onSale ? 'now.inviteOptional' : 'offer.code')
+    : onPlans && (reason === 'mailbox' || reason === 'unclaimed') ? t(`plans.${reason}`) : reason ? t(`now.blocked.${reason}`)
     : stage.kind === 'loading' ? null
+    : wakes ? t(wakes.paused ? 'now.pausedHere' : 'now.stoppedHere') : getHref ? t('now.failedHere')
     : statusOf(stage, t, shownName);
   const release = reason === 'held' && setup?.releaseAt ? t('wait.release', { time: formatDateTime(setup.releaseAt) }) : undefined;
   const blockedWait = waiting || reason === 'held' || reason === 'review' || reason === 'checkReview';
@@ -171,76 +208,65 @@ export default function OnboardingPage() {
   }
   const metaText = metaParts.join(' · ');
   const checkHere = blocked === 'capacity' || blocked === 'held' || blocked === 'emailChange' || blocked === 'review';
-  const homeHref = blocked === 'invite' ? `${home.setup}&open_realm=all` : blocked ? home.setup : home.home;
-  const choiceRef = useRef<HTMLDivElement>(null);
-  const backRef = useRef<HTMLButtonElement>(null);
-  const previouslyOpen = useRef(false);
-  const open = !!panel;
-  useEffect(() => {
-    if (previouslyOpen.current === open) return;
-    previouslyOpen.current = open;
-    if (open) backRef.current?.focus();
-    else choiceRef.current?.querySelector('button')?.focus();
-  }, [open]);
+  const homeHref = onPlans ? PLANS_PATH : web && ended ? home.home : blocked === 'invite' ? `${home.setup}&open_realm=all` : blocked ? home.setup : home.home;
 
-  const guideAction = !guideHref || settled ? null : waiting && !panel && !ask.ask && !sells ? (
+  const guideAction = !guideHref || settled ? null : waiting && !star && !ask.ask && !sells ? (
     <LinkButton variant="primary" icon="guide" href={guideHref}>{t('action.guide')}</LinkButton>
   ) : (
     <Link variant="nav" iconEnd="arrow-right" href={guideHref}>{t('action.guide')}</Link>
   );
   // What the state itself asks for or offers. The invite code and the Guide stand under the paid servers.
   const actions = (
-    <Row wrap gap={3} align="center">
+    <>
       {stage.kind === 'unread' && <Button variant="primary" onPress={reread}>{t('note.retry')}</Button>}
       {stage.kind === 'unread' && <ErrorDetails error={error} mode="button" />}
       {actionOnHome && <LinkButton variant={sells && onSale && invite ? 'secondary' : 'primary'} iconEnd="arrow-right" href={homeHref}>
-        {t(check ? 'go.check' : invite ? 'go.code' : 'go.claim')}
+        {t(check ? 'go.check' : invite ? (onPlans ? 'plans.code' : 'go.code') : onPlans ? 'plans.claim' : 'go.claim')}
       </LinkButton>}
       {sells && invite && !onSale && blocked !== 'invite' && <RowNote>{t('offer.code')}</RowNote>}
-      {toComputer && computerHref && <LinkButton variant="primary" icon="computer" href={computerHref}>
+      {getHref && <LinkButton variant="primary" icon="plus" href={getHref}>{t('action.get')}</LinkButton>}
+      {toComputer && computerHref && <LinkButton variant={wakes || getHref ? 'secondary' : 'primary'} icon="computer" href={computerHref}>
         {settled ? t('action.open') : t('action.computers')}
       </LinkButton>}
       {checkHere && !stale && <Button variant={blocked === 'capacity' && !ask.ask && !sells ? 'primary' : 'secondary'} onPress={again}>{t('go.recheck')}</Button>}
       {(blocked === 'review' || blocked === 'checkRefused') && helpHref && <LinkButton variant="secondary" href={helpHref}>{t('go.support')}</LinkButton>}
-      {guideAction}
+      {star ? <Row gap={4} wrap align="center">{guideAction}<StarBeside /></Row> : guideAction}
       {invite && !sells && <FreePlanAvailability mode="choices" compact />}
       {statusActions}
-    </Row>
+    </>
   );
+
+  // A waiting state: its facts and its step stand beside the words where the card is wide. So the facts go through a prop of Arrival,
+  // where the page rule for explanations cannot follow them: they are the two short lines of WaitDetails, no further text.
+  const beside = blockedWait && !(sells && invite) && !waitShown;
 
   return (
     <CanvasPage title={t('title')}>
       <div className={s.scroll} data-tour-scroll="" data-load-screen={settled ? 'done' : stage.kind}>
         <div className={s.column}>
-        <Stack gap={narrow ? 3 : 4}>
-          <Row justify="between" wrap>
-            <Heading>{name ? t('head.named', { name }) : t('head')}</Heading>
-            {homeLink && !actionOnHome && <Link variant="nav" href={homeHref} iconEnd="arrow-right">
-              {stage.kind === 'choose' ? t('action.continueHome') : blocked || settled || toComputer || stage.kind === 'shared' ? t('action.home') : t('action.skip')}
-            </Link>}
-          </Row>
+        <div className={s.parts}>
+          <PageLead title={name ? t('head.named', { name }) : t('head')} scene="home" why={t('head.why')}
+            more={homeLink && !actionOnHome ? <LinkButton href={homeHref}>
+              {stage.kind === 'choose' ? t('action.continueHome') : onPlans ? t('plans.go') : blocked || settled || toComputer || stage.kind === 'shared' ? t('action.home') : t('action.skip')}
+            </LinkButton> : undefined} />
           {notice}
           {buyer ? <BuyServer /> : stage.kind === 'choose' ? <FreePlanAvailability mode={stage.mode} onRefresh={again} />
             : stage.kind === 'unread' && reads.rows?.length === 0 ? <FreePlanAvailability mode="unknown" onRefresh={again} />
-            : <Arrival stage={stage} polls={polls} scene={offered ? 'offers' : sceneFor(stage)} title={hero} description={description}>
+            : <Arrival stage={stage} polls={polls} scene={offered ? 'offers' : sceneFor(stage)} title={hero} description={description}
+              facts={blockedWait && <WaitDetails mail={waiting ? t(blocked === 'checkWaiting' ? 'wait.invitation' : 'wait.email') : undefined} time={release ?? t('wait.time')} />}
+              action={beside && actions}>
             {(place || longName || metaText) && (
-              <Row gap={2} wrap align="center">
+              // The gap keeps the facts apart: a dot between them began the second line wherever they wrap.
+              <Row gap={3} wrap align="center">
                 {place && <CountryFlag code={place.flag}>{[place.city, place.server].filter(Boolean).join(' · ')}</CountryFlag>}
                 {longName && (
                   <>
-                    {place && <RowNote>·</RowNote>}
                     <InfoTip text={longName} subject={shownName}>{t('hero.fullName')}</InfoTip>
                     <CopyButton text={longName} label={t('hero.copyName')} />
                   </>
                 )}
-                {metaText && <RowNote>{place || longName ? `· ${metaText}` : metaText}</RowNote>}
+                {metaText && <RowNote>{metaText}</RowNote>}
               </Row>
-            )}
-            {blockedWait && (
-              <WaitDetails
-                mail={waiting ? t(blocked === 'checkWaiting' ? 'wait.invitation' : 'wait.email') : undefined}
-                time={release ?? t('wait.time')}
-              />
             )}
             {blocked === 'reviewDenied' && setup?.deniedReason ? (
               <RowNote>{t('wait.reason', { reason: setup.deniedReason })}</RowNote>
@@ -249,115 +275,44 @@ export default function OnboardingPage() {
             ) : waitShown ? (
               <RowNote>{t(`note.${note}`)}</RowNote>
             ) : null}
-            {!(sells && invite) && actions}
+            {!beside && !(sells && invite) && (
+              <Row wrap gap={3} align="center">
+                {wakes && <Suspense fallback={null}><WakeUp key={wakes.id} id={wakes.id} name={shownName} paused={wakes.paused === true} size="md" /></Suspense>}
+                {actions}
+              </Row>
+            )}
             {/* A phone shows the offers under each other: the code's way stands over them as well. */}
             {offered && narrow && homeLink && <div><Link variant="nav" iconEnd="arrow-right" href={homeHref}>{t('offer.haveCode')}</Link></div>}
-            {sells && !panel && <Offers accent={!check && !claim}
+            {sells && <Offers accent={!check && !claim}
               intro={blocked === 'waiting' || blocked === 'checkPassed' ? 'queue' : invite || blocked === 'mailbox' ? undefined : 'other'} />}
             {sells && invite && onSale && actionOnHome && (reason === 'inviteFailed' ? <OrInvite title={t('hero.inviteFailed')} note={t('now.blocked.inviteFailed')} /> : <OrInvite />)}
-            {sells && invite && actions}
-            {opener && <div ref={choiceRef} data-tour-choice="">{opener}</div>}
+            {sells && invite && <Row wrap gap={3} align="center">{actions}</Row>}
           </Arrival>}
-          {panel ? (
-            <div data-tour-panel="" role="group" aria-label={panel.label}>
-              <Stack>
-                <Row wrap justify="between">
-                  <Button ref={backRef} literal chip={false} icon="arrow-left" onPress={panel.back.onPress}>{panel.back.label}</Button>
-                  {panel.end}
-                </Row>
-                <Heading>{panel.label}</Heading>
-                {panel.children}
-              </Stack>
-            </div>
-          ) : (
-            <>
+          <WithSide
+            sideLabel={ask.ask?.label ?? ask.answers?.label ?? t('ask.label')}
+            side={ask.ask || ask.answers ? <Questions inline ask={ask.ask} answers={ask.answers} /> : undefined}
+          >
+            <div className={s.parts}>
               {stage.kind !== 'loading' && stage.kind !== 'unread' && <Opportunities stage={stage} picks={picks} />}
               <Tour topics={topics} page={topicPage} onPage={setTopicPage} />
-            </>
-          )}
-          <Questions ask={ask.ask} answers={ask.answers} />
-        </Stack>
+            </div>
+          </WithSide>
+        </div>
         </div>
       </div>
     </CanvasPage>
   );
 }
 
-/** What stands in the topics' place once Compare paid plans is pressed. */
-interface PlansPanel {
-  /** The panel's caption; also its accessible name. */
-  label: string;
-  /** The way back to the topics. */
-  back: { label: string; onPress: () => void };
-  /** At the head row's end: Monthly | Yearly. */
-  end?: ReactNode;
-  children: ReactNode;
-}
-
-/** Compare paid plans: the button under the two offers while the person is in line, and once pressed every paid plan in
- *  the topics' place (the way back and the Monthly | Yearly switch in their head row). The plans are read only while the
- *  button shows. */
-function useSkipTour(skip: boolean): { opener?: ReactNode; panel?: PlansPanel } {
-  const t = useStrings(strings);
-  const [open, setOpen] = useState(false);
-  const [term, setTerm] = useState<'1' | '12'>('1');
-  // The wait is over (or Billing is gone): the plans close with the button, and a later wait starts on the topics.
-  if (!skip && open) setOpen(false);
-  const plans = usePlans(skip);
-  const read = useMemo(() => (plans.data ? planOffers(plans.data) : undefined), [plans.data]);
-  if (!skip) return {};
-  if (!open) return { opener: <Button variant="ghost" onPress={() => setOpen(true)}>{t('plans.hero')}</Button> };
-  // A read that failed counts as failed, also over plans an earlier read gave: no old prices or term switch to buy with.
-  const offers = plans.isError ? undefined : read;
-  const yearly = !!offers && sellsYearly(offers);
-  const shownTerm = yearly && term === '12' ? 12 : 1;
-  const free = offers ? yearlyFreeMonths(offers) : null;
-  return {
-    panel: {
-      label: t('plans.label'),
-      back: { label: t('plans.back'), onPress: () => setOpen(false) },
-      // Monthly | Yearly only when some plan really sells a yearly term.
-      ...(yearly
-        ? {
-            end: (
-              <SegmentedControl<'1' | '12'>
-                label={t('plans.term')}
-                variant="pricing"
-                fit="content"
-                items={[
-                  { id: '1', label: t('plans.monthly') },
-                  { id: '12', label: t('plans.yearly'), ...(free !== null ? { badge: t('plans.yearlyFree', { count: free }) } : {}) },
-                ]}
-                value={term}
-                onChange={setTerm}
-              />
-            ),
-          }
-        : {}),
-      children: (
-        <PlanChooser
-          offers={offers}
-          pending={plans.isPending}
-          error={plans.error}
-          onRetry={() => void plans.refetch()}
-          term={shownTerm}
-          // Billing's checkout for exactly this version; closing it comes back here.
-          checkoutHref={(plan, months) => billing.checkout('buy', { plan: plan.id, exact: true, family: plan.family, sale: plan.normalCents !== null, term: months, from: own.page })}
-          compareHref={billing.plans}
-        />
-      ),
-    },
-  };
-}
-
 function statusOf(stage: Stage, t: ReturnType<typeof useStrings<typeof strings>>, shownName: string): string {
   switch (stage.kind) {
     case 'making':
     case 'ready':
-    case 'stopped':
     case 'failed':
     case 'unknown':
       return t(`now.${stage.kind}`, { name: shownName });
+    case 'stopped':
+      return t(stage.computer.paused ? 'now.paused' : 'now.stopped', { name: shownName });
     case 'blocked':
       return stage.why === 'invite' ? t('now.inviteOptional') : t(`now.blocked.${stage.why}`);
     // A paid plan's server: never the free server's words.

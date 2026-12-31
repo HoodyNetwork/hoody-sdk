@@ -74,7 +74,7 @@
   "bots.noneRunning": "지금 실행 중인 컴퓨터에는 Bot이 없습니다",
   "bots.reading": "Bot을 찾는 중",
   "bots.failed": "{{names}}의 Bot을 읽지 못했습니다.",
-  "bots.waits": "응답 대기",
+  "bots.waits": "확인 필요",
   "bots.last": "마지막 활동 {{time}}",
   "bots.fresh": "아직 아무도 말을 걸지 않았습니다",
   "ask.next": "다음 질문",

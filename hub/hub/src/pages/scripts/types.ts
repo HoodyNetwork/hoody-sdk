@@ -97,8 +97,15 @@ export interface CompScripts {
   /** name.last4, never the full id. */
   handle: string;
   state: CompState;
+  /** Another computer than the one the shell shows: only its scripts are read (no owner, links or deleted scripts), and
+   *  opening one of them turns the shell to it first. */
+  brief?: true;
+  /** Its scripts are still being read: none is known, and none is missing. */
+  reading?: true;
   /** How it stands (core computerStanding), for the words of one that is not on. */
   lifecycle?: ComputerStanding;
+  /** With `serverName`, where a start of it is sent. */
+  projectId?: string;
   serverName: string;
   realmIds: string[];
   /** The computer's colour as the API keeps it: drawn only through the kit's ComputerMark, which normalises it. */

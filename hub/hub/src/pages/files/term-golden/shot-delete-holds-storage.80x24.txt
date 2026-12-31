@@ -5,10 +5,10 @@
  ━━━━━━━━─┌──────────────────────────────────────────────────────────┐─────────
  [Up one f│ Can't delete srv yet                               Esc × │load] [⋯]
           │ ──────────────────────────────────────────────────────── │
- / Search │ This holds the open storage Photos. Close it in Storage  │options ▾
-   [ ] Nam│ first.                                                   │
+ / Search │ This holds the storage Photos, which is open on this     │options ▾
+   [ ] Nam│ computer. Stop showing that storage here first.          │
    [ ] Fol│                                                          │AM      ⋯
-   [ ] Fol│                                  [Close]   Open Storage  │AM      ⋯
+   [ ] Fol│                                 [Close]   Go to storage  │AM      ⋯
    [ ] Fol└──────────────────────────────────────────────────────────┘AM      ⋯
    [ ] Folder home                                 Oct 20, 2025, 6:13 AM      ⋯
    [ ] Folder root                                 Oct 19, 2025, 6:13 AM      ⋯

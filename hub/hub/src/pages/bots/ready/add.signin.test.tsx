@@ -1,10 +1,10 @@
 // Signed out, or not readable, at a press: Add and Go on call nothing, what was typed stays, and after the sign-in it goes
 // on only when the person presses again. (What the reads themselves make of an agent's answers: agentNow.test.tsx.)
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { screen, userEvent, waitFor } from '@app/testing';
 import signInStrings from '@app/agentSignIn.strings.en.json';
 import type * as Core from '@core';
-import page from '../page';
+import { button, loadWindow, made, nameField, openForm, pickComputer, press, pressCreate, website } from './add.testkit';
 import type * as Now from './agentNow';
 import type { AgentNow } from './agentNow';
 import type * as Create from './create';
@@ -49,9 +49,7 @@ vi.mock('@core', async (original) => {
   };
 });
 
-beforeAll(async () => {
-  await Promise.all([import('../view'), import('./Ready'), import('./AddDrawer')]);
-}, 60_000);
+beforeAll(async () => { await loadWindow(); }, 60_000);
 beforeEach(() => {
   forgetLeft();
   sent.length = 0;
@@ -63,26 +61,16 @@ beforeEach(() => {
 
 const FIRST = 'Sign in to your agent first';
 const stopped: AddResult = { state: 'unfinished', botKey: null, checked: true, missing: ['bot'], programsMissing: [], firstMessage: { text: '', state: 'not_sent' } };
-const drawer = async () => within(await screen.findByRole('dialog'));
-const website = async () => (await drawer()).findByRole('textbox', { name: /^Which website should I watch\?/ });
-const button = async (name: string) => (await drawer()).findByRole('button', { name });
-const press = async (name: string) => {
-  const b = await button(name);
-  await waitFor(() => expect(b).not.toBeDisabled());
-  await waitFor(() => expect(b).not.toHaveAttribute('aria-disabled', 'true'));
-  await userEvent.click(b);
-};
 const add = async (state?: string) => {
-  await renderPage(page, { path: '/bots/ready/hoody/site-guard?drawer=add', ...(state ? { state } : {}) });
+  await openForm(state);
   await userEvent.type(await website(), 'shop.example');
-  const name = (await drawer()).getByRole('textbox', { name: 'Name' });
-  await userEvent.clear(name);
-  await userEvent.type(name, 'Shop Guard');
-  await press('Add');
+  await userEvent.clear(await nameField());
+  await userEvent.type(await nameField(), 'Shop Guard');
+  await pressCreate();
 };
 const typedIsThere = async () => {
   expect(await website()).toHaveValue('https://shop.example');
-  expect((await drawer()).getByRole('textbox', { name: 'Name' })).toHaveValue('Shop Guard');
+  expect(await nameField()).toHaveValue('Shop Guard');
 };
 
 describe('signed out at the press of Add', () => {
@@ -102,8 +90,8 @@ describe('signed out at the press of Add', () => {
     expect(sent).toHaveLength(0);
     await typedIsThere();
     const before = reads;
-    await press('Add');
-    expect(await screen.findByText('Shop Guard is ready')).toBeInTheDocument();
+    await pressCreate();
+    await made('shop-guard');
     expect(sent).toHaveLength(1);
     // Read again at that press too.
     expect(reads).toBe(before + 1);
@@ -113,7 +101,7 @@ describe('signed out at the press of Add', () => {
     agent = ['signedOut', 'signedOut'];
     await add();
     await screen.findByText(FIRST);
-    await press('Add');
+    await pressCreate();
     await waitFor(() => expect(reads).toBe(2));
     expect(await screen.findByText(FIRST)).toBeInTheDocument();
     expect(sent).toHaveLength(0);
@@ -121,10 +109,10 @@ describe('signed out at the press of Add', () => {
 
   it('in the sample state: said before the first press, and after it', async () => {
     agent = ['sample'];
-    await renderPage(page, { path: '/bots/ready/hoody/site-guard?drawer=add', state: 'readySignedOut' });
+    await openForm('readySignedOut');
     expect(await screen.findByText(FIRST)).toBeInTheDocument();
     await userEvent.type(await website(), 'shop.example');
-    await press('Add');
+    await pressCreate();
     await waitFor(() => expect(reads).toBe(1));
     expect(await screen.findByText(FIRST)).toBeInTheDocument();
     expect(sent).toHaveLength(0);
@@ -134,11 +122,10 @@ describe('signed out at the press of Add', () => {
 
 it('on a computer the Hub does not show: says that the sign-in shows it, and signs that one in', async () => {
   agent = ['signedOut'];
-  await renderPage(page, { path: '/bots/ready/hoody/site-guard?drawer=add' });
+  await openForm();
   await userEvent.type(await website(), 'shop.example');
-  await userEvent.click((await drawer()).getByRole('button', { name: /Computer/ }));
-  await userEvent.click(within(await screen.findByRole('dialog', { name: 'Computer' })).getByText('cinder'));
-  await press('Add');
+  await pickComputer('cinder');
+  await pressCreate();
   expect(await screen.findByText(FIRST)).toBeInTheDocument();
   expect(screen.getByText('The sign-in also shows cinder at the top of the Hub.')).toBeInTheDocument();
   await press(signInStrings['signin.press']);
@@ -146,7 +133,7 @@ it('on a computer the Hub does not show: says that the sign-in shows it, and sig
   expect(w.signIns).toEqual(['c-cinder']);
   expect(sent).toHaveLength(0);
   expect(await website()).toHaveValue('https://shop.example');
-  await press('Add');
+  await pressCreate();
   await waitFor(() => expect(sent).toHaveLength(1));
   expect(sent[0]).toMatchObject({ computerId: 'c-cinder' });
 });
@@ -167,7 +154,7 @@ describe('signed out between Add and Go on', () => {
     await screen.findByText('The agent on atlas is signed in to your account.');
     expect(sent).toHaveLength(1);
     await press('Go on');
-    expect(await screen.findByText('Shop Guard is ready')).toBeInTheDocument();
+    await made('shop-guard');
     // Everything typed is in it: the same call with the same id.
     expect(sent[1]).toEqual(sent[0]);
     expect(sent[1]).toMatchObject({ botId: 'shop-guard', name: 'Shop Guard', answers: { address: 'https://shop.example' } });
@@ -186,7 +173,7 @@ describe('the computer does not answer', () => {
     expect(await screen.findByText('atlas does not answer')).toBeInTheDocument();
     expect(sent).toHaveLength(0);
     await press('Try again');
-    expect(await screen.findByText('Shop Guard is ready')).toBeInTheDocument();
+    await made('shop-guard');
     expect(sent).toHaveLength(1);
   });
 
@@ -210,8 +197,8 @@ describe('the call itself says that a Bot of this name rests', () => {
     expect(screen.queryByText(FIRST)).toBeNull();
     await typedIsThere();
     await press('Use the name Site Guard');
-    await press('Add');
-    expect(await screen.findByText('Site Guard is ready')).toBeInTheDocument();
+    await pressCreate();
+    await made();
     expect(sent.map((i) => i.botId)).toEqual(['shop-guard', 'site-guard']);
   });
 
@@ -245,7 +232,7 @@ describe('the call itself says that a Bot of this name rests', () => {
     // The sign-in alone sends nothing; the next press sends the same again.
     expect(sent).toHaveLength(2);
     await press('Go on');
-    expect(await screen.findByText('Shop Guard is ready')).toBeInTheDocument();
+    await made('shop-guard');
     expect(sent[2]).toEqual(sent[0]);
   });
 });

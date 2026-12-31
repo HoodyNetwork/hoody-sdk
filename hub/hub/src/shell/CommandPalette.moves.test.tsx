@@ -47,7 +47,10 @@ async function open() {
     await router.load();
   });
   const field = screen.getByRole('searchbox');
+  // The pages and all their commands: the long list.
   await userEvent.click(field);
+  drawn.keys = [];
+  await userEvent.click(screen.getByText('Pages and settings'));
   return { field, onOpenChange, navigate: vi.spyOn(router, 'navigate') };
 }
 
@@ -60,7 +63,7 @@ describe('one step in the command search', () => {
   it('by an arrow key draws only the row left and the row reached', async () => {
     const { field } = await open();
     expect(rows().length).toBeGreaterThanOrEqual(ROWS);
-    expect(new Set(drawn.keys).size, 'every row is drawn by MenuRow').toBe(rows().length);
+    expect(rows().filter((r) => !drawn.keys.includes(r.dataset.key!)), 'every row is drawn by MenuRow').toEqual([]);
     await userEvent.keyboard('{ArrowDown}');
     for (let step = 1; step <= 5; step++) {
       const from = active()[0]!;

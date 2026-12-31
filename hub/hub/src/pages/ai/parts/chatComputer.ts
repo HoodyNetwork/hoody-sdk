@@ -43,7 +43,7 @@
 //     the last four characters of their ids is the only way a handle names two.
 //   - `at` and `target` are the same objects while the computer's project, id, routing server and name are: a hold or a
 //     store keyed on them is not made again by a re-render or a change of status.
-import { computerHandle, computersByHandle, routingNode, stringOrEmpty as str, useComputersAll, useCore, type ChatOrigin, type ComputerWire, type Target } from '@core';
+import { computerHandle, computersByHandle, hostEnv, isOffline, routingNode, stringOrEmpty as str, useComputersAll, useCore, type ChatOrigin, type ComputerWire, type Target } from '@core';
 import { idTail } from '../links';
 import type { ShownComputer } from '@kit';
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react';
@@ -198,6 +198,20 @@ export function useChatComputer(handle: string, c: AiChats | null, chat = '', on
 /** What the open chat's header takes from the chat's row. `origin`: the Bot it belongs to, null for a chat of no Bot, undefined
  *  where the row does not say (an older agent's). */
 export interface ChatOwnRow { readonly title: string; readonly folder: string; readonly agent: string; readonly origin: ChatOrigin | null | undefined }
+
+const onLine = (changed: () => void) => {
+  const offs = [hostEnv().onLifecycle('online', changed), hostEnv().onLifecycle('offline', changed)];
+  return () => { for (const off of offs) off(); };
+};
+/** Whether reads are held back because the browser is offline: what they would say is not on its way then. */
+export const useReadsHeld = (): boolean => useSyncExternalStore(onLine, isOffline, isOffline);
+
+/** Whether that row is still on its way: neither answered nor failed. It only looks at useChatSessionRow's read and starts none. */
+export function useChatRowUnread(target: Target | null, realm: string, sid: string): boolean {
+  const input = useMemo<OneIn>(() => ({ at: { target: target as Target, realm }, realm, id: sid }), [target, realm, sid]);
+  const q = source.useQuery<Session | null, OneIn>('chats.session', input, { enabled: false });
+  return target !== null && q.data === undefined && !q.isError;
+}
 
 /** The chat's own row read on its own computer, whatever the top bar shows. Null while unread, when the
  *  read fails, and for no target. Read again when this chat is renamed, closed or deleted (chatChanged). */

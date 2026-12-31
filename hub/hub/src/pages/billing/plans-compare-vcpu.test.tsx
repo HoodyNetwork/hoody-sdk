@@ -2,17 +2,17 @@
 // kind; each plan cell counts vCPUs ("3 vCPU") and Bare metal's cell names its own cores dedicated. A size the whole market
 // agrees on (one machine on sale: the live 6, 32 GB, 1 TB) says "From", as the column's price does, so it never reads
 // as one fixed machine beside "From $73.99 / month"; a range shows as the range.
-import { cleanup, render, renderPage, screen, within } from '@app/testing';
+import { renderPage, screen, within } from '@app/testing';
 import { formatStorage } from '@kit';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { askHref } from './getserver/offers.pure';
 import { comparison } from './logic';
 import page from './page';
-import type { T } from './parts/Bits';
-import { BareBand } from './parts/PlansExtras';
 import { compareTable, type CmpCell } from './plans-compare-logic';
 import { bareFacts, type BareFacts } from './plans-next';
 import type * as Market from './servers/data';
 import { listings as fixtureListings } from './servers/fixtures';
+import { money } from './servers/logic';
 import strings from './strings.en.json';
 import type { RawPlan } from './types';
 
@@ -23,7 +23,9 @@ vi.mock('./data', async (orig) => ({
 }));
 vi.mock('./servers/data', async (importOriginal) => {
   const actual = await importOriginal<typeof Market>();
-  return { ...actual, usePairedListings: () => ({ ...actual.usePairedListings(), data: { listings: fixtureListings, failed: [] }, paired: true }) };
+  // One object for every draw, as the real read keeps its answer.
+  const read = { listings: fixtureListings, failed: [] };
+  return { ...actual, usePairedListings: () => ({ ...actual.usePairedListings(), data: read, paired: true }) };
 });
 
 const res = { cpu_cores: 3, ram_gb: 6, disk_limit_gb: 75, network_limit_mbps: 50, max_computers: 12 };
@@ -65,19 +67,16 @@ describe('Compare plans: vCPU for the plans, dedicated cores for Bare metal', ()
   });
 
   it('a range on sale shows as the range, its cores dedicated', () => {
-    const b = bareOf({ cores: [4, 64], ramGb: [16, 512], diskGb: [480, 8000], netMbps: [1000, 10000] });
+    const b = bareOf({ cores: [4, 64], ramGb: [16, 512], diskGb: [480, 8000] });
     expect(say(lastOf(b, 'cores')?.cells.at(-1))).toBe('4–64 dedicated cores');
     expect(say(lastOf(b, 'ram')?.cells.at(-1))).toBe(`${formatStorage(16)}–${formatStorage(512)}`);
     expect(say(lastOf(b, 'disk')?.cells.at(-1))).toBe(`${formatStorage(480)}–${formatStorage(8000)}`);
-    expect(say(lastOf(b, 'net')?.cells.at(-1))).toBe('1,000–10,000 Mbps');
   });
 
-  it('one port speed on sale says From, in the plans\' unit', () => {
-    expect(say(lastOf(bareOf({ netMbps: one(1000) }), 'net')?.cells.at(-1))).toBe('From 1,000 Mbps');
-  });
-
-  it('no machine says its port speed: Network stays the one dash named Not listed (nothing is invented)', () => {
+  it('Bare metal says the network speed its listings carry, as its other sizes; Not listed only when none carries one', () => {
     expect(lastOf(bareOf(), 'net')?.cells.at(-1)).toEqual({ kind: 'none', why: 'notListed' });
+    expect(say(lastOf(bareOf({ netMbps: one(1000) }), 'net')?.cells.at(-1))).toBe('From 1\u00a0Gbit/s');
+    expect(say(lastOf(bareOf({ netMbps: [1000, 10000] }), 'net')?.cells.at(-1))).toBe('1\u00a0Gbit/s–10\u00a0Gbit/s');
   });
 
   it('a market fact still draws its row when the catalogue has none; no read draws none', () => {
@@ -115,9 +114,10 @@ describe('the Plans view as drawn: Compare and the Bare metal band', () => {
   });
 
   it('Compare: the Cores row (plans in vCPU, Bare metal in dedicated cores) and Bare metal\'s sizes over the market read', async () => {
-    await renderPage(page, { path: '/billing' });
-    const region = await screen.findByRole('region', { name: strings['plans.cmp.title'] }, { timeout: 15_000 });
-    const tb = await within(region).findByRole('table', {}, { timeout: 15_000 });
+    // The "Get a server" window's step with every detail holds this table.
+    await renderPage(page, { path: askHref({ need: 'servers', from: null, sub: null, step: 'details', pick: null, city: null, months: null, days: null }) });
+    const win = await screen.findByRole('dialog', {}, { timeout: 15_000 });
+    const tb = await within(win).findByRole('table', {}, { timeout: 15_000 });
     const rows = [...tb.querySelectorAll('tbody tr')].map((tr) => [...tr.querySelectorAll('th, td')].map((c) => (c.textContent ?? '').trim()));
     const row = (label: string) => rows.find((r) => r[0] === label) ?? [];
     const b = bareFacts({ listings: fixtureListings, failed: [] }) as BareFacts;
@@ -129,30 +129,11 @@ describe('the Plans view as drawn: Compare and the Bare metal band', () => {
     expect(row(strings['buy.resDisk']).at(-1)).toBe(spanOf(b.diskGb, formatStorage));
   });
 
-  it('the Bare metal band: dedicated hardware copy, starting price from the market read, never vCPU', async () => {
-    await renderPage(page, { path: '/billing' });
-    const band = await screen.findByRole('group', { name: strings['plans.bareMetal'] }, { timeout: 15_000 });
-    const text = band.textContent ?? '';
-    expect(text).toContain(strings['bare.ownBody']);
-    expect(text).toContain(strings['bare.from']);
-    expect(text).not.toMatch(/vCPU/);
-  });
-});
-
-describe('the Bare metal band over one machine on sale (the live case)', () => {
-  const t = ((k: string, v?: Record<string, unknown>) => say({ kind: 'word', word: { k, v } } as unknown as CmpCell)) as unknown as T;
-  const band = (b: BareFacts) => {
-    cleanup();
-    render(<BareBand t={t} open={() => undefined} facts={b} />);
-    return screen.getByRole('group', { name: strings['plans.bareMetal'] }).textContent ?? '';
-  };
-
-  it('shows starting price and never says vCPU', () => {
-    const one = band(bareOf());
-    expect(one).toContain('$73.99');
-    expect(one).not.toMatch(/vCPU/);
-    const range = band(bareOf({ cores: [4, 64], ramGb: [32, 512] }));
-    expect(range).toContain('$73.99');
-    expect(range).not.toMatch(/vCPU/);
+  it('the Bare metal card: its starting price is the market read\'s, and it never says vCPU', async () => {
+    await renderPage(page, { path: '/billing?view=plans' });
+    const card = await screen.findByRole('region', { name: strings['plans.bareMetal'] }, { timeout: 15_000 });
+    const b = bareFacts({ listings: fixtureListings, failed: [] }) as BareFacts;
+    expect(card).toHaveTextContent(money(b.fromCents));
+    expect(card).not.toHaveTextContent(/vCPU/);
   });
 });

@@ -10,7 +10,7 @@
  Vault                 │
                        │ │ ◷ Not certain yet
 On atlas ▾             │ │   It is not certain that its first message arrived. Go on checks it.
- Programs              │ │   [Open the Bot]  [Add another one instead]
+ Programs & apps       │ │   [Open the Bot]  [Add another one instead]
  Schedules             │
  Scripts               │
  Logs                  │

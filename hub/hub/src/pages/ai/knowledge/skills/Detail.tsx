@@ -2,6 +2,7 @@
 // whether it is trusted with the commands that would allow, its files, and the technical facts in a fold. One body for both places
 // that show a skill: the page (List.tsx) and beside a message (Beside.tsx), so neither knows less than the other.
 // On/off is sent once; a lost answer is "may have gone through" with Check again (a read) until a fresh list shows the value.
+import { useActionLink } from '../../auto/actionLink';
 import { Button, ConfirmDialog, Disclosure, Facts, Outcome, SettingGroup, SettingRow, SettingSwitch, Stack, StatusPill, useStrings, type Fact, type Tone } from '@kit';
 import { refusal } from '@core';
 import { useState } from 'react';
@@ -10,10 +11,11 @@ import { SkillFiles, type ShownComputer } from './Files';
 import { type SkillRow, type SkillStatus, canSwitch, statusOf } from './logic';
 import strings from './strings.en.json';
 import { SkillTrust } from './Trust';
+import { Cols, Part } from '../../place/Place';
 
 type T = ReturnType<typeof useStrings<typeof strings>>;
 
-const STATUS_TONE: Record<SkillStatus, Tone> = { on: 'ok', off: 'neutral', onUntrusted: 'warn', onChanged: 'danger', offChanged: 'danger', shadowed: 'neutral', broken: 'danger' };
+const STATUS_TONE: Record<SkillStatus, Tone> = { on: 'ok', off: 'neutral', onUntrusted: 'accent', onChanged: 'danger', offChanged: 'danger', shadowed: 'neutral', broken: 'danger' };
 
 export function SkillStatusPill({ row }: { row: SkillRow }) {
   const t = useStrings(strings);
@@ -24,14 +26,19 @@ export function SkillStatusPill({ row }: { row: SkillRow }) {
 export function SkillBody({ row, rows, at, computer }: { row: SkillRow; rows: readonly SkillRow[]; at: SkillsAt; computer: ShownComputer | undefined }) {
   const t = useStrings(strings);
   return (
-    <Stack gap={4}>
-      <Use row={row} rows={rows} at={at} t={t} />
-      <SkillTrust row={row} at={at} />
-      <SkillFiles row={row} at={at} computer={computer} />
-      <Disclosure title={t('facts.title')} description={t('facts.line')}>
-        <Facts items={factsOf(row, t)} layout="spec" columns={1} featured={0} />
-      </Disclosure>
-    </Stack>
+    <Cols
+      main={<SkillTrust row={row} at={at} />}
+      side={(
+        <>
+          <Part title={t('use.title')}><Use row={row} rows={rows} at={at} t={t} /></Part>
+          <SkillFiles row={row} at={at} computer={computer}>
+            <Disclosure title={t('facts.title')} description={t('facts.line')}>
+              <Facts items={factsOf(row, t)} layout="spec" columns={1} featured={0} />
+            </Disclosure>
+          </SkillFiles>
+        </>
+      )}
+    />
   );
 }
 
@@ -54,6 +61,9 @@ function Use({ row, rows, at, t }: { row: SkillRow; rows: readonly SkillRow[]; a
   // The value the last press sent: "Turned on/off" names it, whatever the list shows while it is re-read.
   const [last, setLast] = useState<boolean | null>(null);
   const held = runner.outcome?.kind === 'pending';
+  useActionLink('toggle-', true, (what) => {
+    if (what === 'stop' && held && !runner.elsewhere && canSwitch(row)) setAsked(true);
+  });
   if (!canSwitch(row)) {
     const used = rows.find((r) => r.name === row.name && canSwitch(r));
     const text = row.state === 'broken' ? t('use.broken') : t('use.shadowed', { where: used ? t(`where.${used.root}`) : t('where.other') });
@@ -84,7 +94,7 @@ function Use({ row, rows, at, t }: { row: SkillRow; rows: readonly SkillRow[]; a
       {held && !runner.elsewhere && (
         <Button size="sm" variant="ghost" onPress={() => setAsked(true)}>{t('use.dismiss')}</Button>
       )}
-      <ConfirmDialog
+      <ConfirmDialog sign="book"
         overlayId="ai-skill-toggle-stop"
         isOpen={asked}
         onOpenChange={setAsked}

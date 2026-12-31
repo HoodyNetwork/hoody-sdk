@@ -1,0 +1,8 @@
+{
+  "folder": "No se puede leer la carpeta {{folder}}, así que a las preguntas puede faltarles lo que hay en ella.",
+  "folder.do": "Revisar la carpeta",
+  "level": "“{{level}}” no cuenta: {{model}} no piensa en ese nivel.",
+  "level.do": "Elegir un nivel",
+  "level.model": "Elegir otro modelo",
+  "ok": "Aceptar"
+}

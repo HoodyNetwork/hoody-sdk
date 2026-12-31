@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                        ◆ All realms ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Plans & Billing                                                     Wallet $0.00   Add funds
+ Home                  │  Billing                                                        Wallet $0.00  [⋯]   Add funds
  Computers             │  Manage your servers, check your balance and track AI usage.
  Files                 │
- Bots                  │   Plans   Bare metal   Wallet & usage   Documents
- Email                 │  ─────────────────────━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────
- Domains               │
- Board                 │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
- Demo                  │  │                                                                                           │
- Vault                 │  │    Available balance                                                                      │
-                       │  │   $0.00                                                                                   │
-On this computer       │  │                                                                                           │
- Programs              │  │   Pays for servers and domains. Bonus and Referral credit normally pay for servers        │
- Schedules             │  │   only.                                                                                   │
- Scripts               │  │   Review AI usage Your reservations                                                       │
- Logs                  │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+ Bots                  │   Wallet & usage   Plans   Bare metal   Documents
+ Email                 │  ━━━━━━━━━━━━━━━━─────────────────────────────────────────────────────────────────────────────
+ Addresses             │
+ Apps                  │
+ Board                 │    ▪ Available balance
+ Browsers              │    $0.00
+ Demo                  │
+ Vault                 │    Pays for servers and domains. Bonus and Referral credit normally pay for servers only.
+                       │
+On this computer       │    Review AI usage Your reservations
+ Programs              │
+ Schedules             │
+ Scripts               │
+ Logs                  │  Your servers
  Tunnels               │
- Notes                 │
- AI                    │  Your servers
- VMs                   │
-                       │  · No servers to manage
-                       │    The Free plan isn’t available for your account
-                       │    or region right now.
+ Notes                 │  · No servers to manage
+ AI                    │    The Free plan isn’t available for your account
+ VMs                   │    or region right now.
                        │    [Get a server]
                        │  Your reservations
                        │
-Account                │
-▌Plans & Billing       │  AI usage & limits
- Referrals             │  Computers on the same server share its Hoody AI allowance. Where the allowance comes from
- Keys and tokens       │
- API                   │  · No server allowance to show yet.
- Notifications      26 │    AI allowance is shown for each server you own.
- Account               │    [↻ Refresh usage]
+                       │
+Account                │  AI usage & limits
+▌Billing               │  Computers on the same server share its Hoody AI allowance. Where the allowance comes from
+ Referrals             │
+ Keys and tokens       │  · No server allowance to show yet.
+ API                   │    AI allowance is shown for each server you own.
+ Notifications         │    [↻ Refresh usage]
+ Account               │
                        │
  + Rent servers        │
  Guide                 │
- Support             2 │
+ Support               │
                        │
 hub.example.test       │  ▸ Questions  8
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

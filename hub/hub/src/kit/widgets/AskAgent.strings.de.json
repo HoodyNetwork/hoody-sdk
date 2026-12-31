@@ -5,6 +5,8 @@
   "aa.on": "Startet eine neue Unterhaltung mit dem Agenten auf {{computer}}. Die Antwort erscheint im Agentenfenster.",
   "aa.onShown": "Startet eine neue Unterhaltung mit dem Agenten auf dem gerade angezeigten Computer. Die Antwort erscheint im Agentenfenster.",
   "aa.reads": "Was der Agent liest",
+  "aa.readsAll_one": "{{count}} Text Wort für Wort ansehen",
+  "aa.readsAll_other": "Die {{count}} Texte Wort für Wort ansehen",
   "aa.request": "Deine Anfrage",
   "aa.requestExact": "Genaue Anweisungen, die mitgesendet werden",
   "aa.copyText": "Text kopieren",

@@ -1,5 +1,6 @@
 {
   "state.running": "Berjalan",
+  "state.silent": "Tidak ada jawaban",
   "state.starting": "Memulai",
   "state.stopped": "Mati",
   "state.paused": "Dijeda",
@@ -7,5 +8,16 @@
   "state.unknown": "Status tidak diketahui",
   "state.expired": "Kedaluwarsa",
   "state.gone": "Sudah tidak ada",
-  "state.reinstalled": "Server diinstal ulang"
+  "state.reinstalled": "Server diinstal ulang",
+  "says.running": "Komputer berjalan",
+  "says.starting": "Komputer sedang dinyalakan",
+  "says.restarting": "Komputer sedang dimulai ulang",
+  "says.stopping": "Komputer sedang dimatikan",
+  "says.stopped": "Komputer mati",
+  "says.paused": "Komputer dijeda",
+  "says.failed": "Komputer gagal",
+  "says.unknown": "Status komputer tidak diketahui",
+  "says.expired": "Komputer kedaluwarsa",
+  "says.gone": "Komputer sudah tidak ada",
+  "says.reinstalled": "Server komputer ini diinstal ulang"
 }

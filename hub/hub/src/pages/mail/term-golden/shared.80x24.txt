@@ -1,11 +1,11 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Addresses › orders@hoodymail.test
- orders@hoodymail.test
+ Addresses › alerts@hoodymail.test
+ alerts@hoodymail.test
   Name and signature   AI filter   Auto-reply   Sharing    3 ›
  ━━━━━━━━━━━━━━━━━━━━──────────────────────────────────────────────────────────
  ── Name and signature ───────────────────────────────────────────────────────█
  Display name                                                                 █
- │ Orders                                                                     █
+ │ Alerts                                                                     █
  The name people see next to your address.                                    █
  Signature                                                                    ▀
  │ Ada

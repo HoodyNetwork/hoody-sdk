@@ -10,7 +10,7 @@
  Vault                 │    it's ready.
                        │    This page updates by itself.
 On this computer       │
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

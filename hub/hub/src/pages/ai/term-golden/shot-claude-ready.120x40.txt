@@ -3,38 +3,38 @@
  Computers             │  ▌Models & keys   Connections & MCP   Rules & hooks
  Files                 │  atlas › Models & keys
  Bots                  │  Models & keys                                                           + Connect an account
- Email               3 │  atlas chats with Claude and runs Bots on Hoody Free.
- Domains               │
- Board                 │  ‹ 1   Accounts   Your own plans   Hoody AI allowance   Spending   Advanced   Questions
- Demo                  │  ────────────────━━━━━━━━━━━━━━━━─────────────────────────────────────────────────────────────
- Vault                 │  ── Your own plans ───────────────────────────────────────────────────────────────────────
-                       │  Sign in with your own Claude, Google or ChatGPT account. Its models can
-On atlas ▾             │  then answer on your own plan, not on Hoody AI credit.
- Programs              │  ─────────────────────────────────────────────────────────────────────────────────────────
- Schedules             │
- Scripts               │  Claude on this computer
- Logs                  │  Signed in to Claude and verified                                                         █
- Tunnels               │                                                                                           █
- Notes                 │  Use Claude                                                        [Go back to my models] █
-▌AI    Waiting for you │  New chats use Claude                                                                     █
- VMs                   │                                                                                           █
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────█
+ Email               3 │  Choose which AI answers on this computer, and connect your own accounts.
+ Domains               │  atlas chats with Claude and runs Bots on Hoody Free.
+ Board                 │
+ Demo                  │  New version ready. Restart atlas Later
+ Vault                 │  ‹ 1   Accounts   Your own plans   Hoody AI allowance   Spending   Advanced   Questions
+                       │  ────────────────━━━━━━━━━━━━━━━━─────────────────────────────────────────────────────────────
+On atlas ▾             │  ── Your own plans ───────────────────────────────────────────────────────────────────────
+ Programs & apps       │  Sign in with your own Claude, Google or ChatGPT account. Its models can
+ Schedules             │  then answer on your own plan, not on Hoody AI credit.
+ Scripts               │  ─────────────────────────────────────────────────────────────────────────────────────────
+ Logs                  │
+ Tunnels               │  Claude on this computer                                                                  ▄
+ Notes                 │  Signed in to Claude and verified                                                         █
+▌AI    Waiting for you │                                                                                           █
+ VMs                   │  Use Claude                                                        [Go back to my models] █
+                       │  New chats use Claude                                                                     █
                        │                                                                                           █
-                       │  Sign-in on other computers                                               [Copy sign-in…] ▀
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────█
+                       │                                                                                           ▀
+                       │  Sign-in on other computers                                               [Copy sign-in…]
                        │  Copy Claude's sign-in from a computer where it works to another
-                       │  computer of this realm.
-                       │
-Account                │  Settings on other computers                                             [Copy settings…]
- Plans & Billing       │  Copy Claude's settings, agents, commands and skills to another
- Referrals             │  computer of this realm. Sign-ins and chats are never copied.
- Keys and tokens       │
- API                   │
- Notifications      26 │  ─────────────────────────────────────────────────────────────────────────────────────────
+Account                │  computer of this realm.
+ Plans & Billing       │
+ Referrals             │  Settings on other computers                                             [Copy settings…]
+ Keys and tokens       │  Copies Claude's settings, agents, commands and skills to another
+ API                   │  computer. Keys written in them go along; the sign-in and chats stay
+ Notifications      26 │  here.
  Account               │
-                       │  Google on this computer                    Install Antigravity on this computer, then
- + Rent servers        │  Antigravity is not installed               check again.
- Guide                 │
- Support             2 │  ─────────────────────────────────────────────────────────────────────────────────────────
                        │
-hub.example.test       │  Sign-in on other computers                                               [Copy sign-in…]
+ + Rent servers        │  ─────────────────────────────────────────────────────────────────────────────────────────
+ Guide                 │
+ Support             2 │  Google on this computer                    Install Antigravity on this computer, then
+                       │  Antigravity is not installed               check again.
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

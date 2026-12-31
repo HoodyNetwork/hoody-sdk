@@ -1,7 +1,7 @@
 // A raw row of the bare-metal market as the page's listing. Pure, so the first-run offers (pages/onboarding) read the
 // market through the same rule as the Bare metal view (billing/links.ts hands it on).
 import { commerceRules } from '@core';
-import { diskTypesOf, type Listing, type Term } from './logic';
+import { diskTypesOf, type Listing, type Term, type TermCode } from './logic';
 
 type Rec = Record<string, unknown>;
 const rec = (x: unknown): Rec => (x && typeof x === 'object' ? (x as Rec) : {});
@@ -44,12 +44,25 @@ function onSale(kind: 'stock' | 'offer', raw: unknown, day: string): boolean {
   return typeof tier.list_price === 'string' && tier.list_price !== '';
 }
 
+/** What the account's code does to one term of a stock row. The price is the code's already; where the listing's own offer is
+ *  cheaper today, the tier's `list_price` is the renewal, with the code taken off. null: no code, or it lowers nothing here. */
+function codeOf(sale: commerceRules.RentalSale | null, raw: unknown, day: string, priceCents: number | null): TermCode | null {
+  const listCents = sale?.listCents[day];
+  if (!sale || listCents === undefined || priceCents === null) return null;
+  const today = !onSale('stock', raw, day);
+  const renewCents = today ? priceCents : commerceRules.market.centsFromUsdString(rec(rec(rec(rec(raw).pricing).price_tiers)[day]).list_price);
+  return renewCents !== null && listCents > renewCents ? { percentOff: sale.percentOff, listCents, renewCents, today, name: sale.code } : null;
+}
+
 /** A normalised core row as the page's listing. Terms come from the row's own quotes. */
 function toListing(r: commerceRules.MarketRow, raw: unknown = null): Listing {
   const terms: Term[] = [];
+  const lowered = r.kind === 'stock' ? commerceRules.parseRentalSale(raw) : null;
   for (const day of r.days) {
     const q = commerceRules.quoteFor(r, day);
-    if (q && q.totalCents !== null) terms.push({ days: Number(day), priceCents: q.priceCents, feeCents: q.feeCents, totalCents: q.totalCents, holdDays: q.holdDays, ...(onSale(r.kind, raw, day) ? { sale: true } : {}) });
+    if (!q || q.totalCents === null) continue;
+    const code = codeOf(lowered, raw, day, q.priceCents);
+    terms.push({ days: Number(day), priceCents: q.priceCents, feeCents: q.feeCents, totalCents: q.totalCents, holdDays: q.holdDays, ...(onSale(r.kind, raw, day) ? { sale: true } : {}), ...(code ? { code } : {}) });
   }
   const alt = r.kind === 'stock' ? otherModel(raw, r.model ?? '') : undefined;
   return {

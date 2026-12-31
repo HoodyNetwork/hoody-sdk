@@ -4,7 +4,7 @@ import { usePrefUpdate } from '@core';
 import { useCallback } from 'react';
 import { parseModelPrefs, pickedRecently, type ModelPrefs } from './modelPickLogic';
 
-// Written out here (core/prefs.test reads each accountPref call's key from its file); equal to MODEL_PREFS_KEY.
+// Written out here (core/prefs.test reads each accountPref call's key from its file).
 export const MODEL_PREFS = 'hub_models_v1';
 
 export interface ModelPrefsHook {

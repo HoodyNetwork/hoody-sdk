@@ -11,7 +11,7 @@ async function openExport(page: Page) {
   await gotoHub(page, IN);
   await page.getByRole('button', { name: strings['action.more'] }).click();
   await page.getByRole('menuitem', { name: strings['action.export'] }).click();
-  return page.getByRole('alertdialog', { name: /Export Personal/ });
+  return page.getByRole('alertdialog', { name: /Export entries/ });
 }
 
 test('Encrypted export downloads vault-personal-<date>.json holding envelopes, never the plain values', async ({ page }) => {
@@ -38,7 +38,7 @@ test('Readable export by keyboard: the danger confirm first, then the values as 
   await page.keyboard.press('Enter');
   await page.getByRole('menuitem', { name: strings['action.export'] }).focus();
   await page.keyboard.press('Enter');
-  const dlg = page.getByRole('alertdialog', { name: /Export Personal/ });
+  const dlg = page.getByRole('alertdialog', { name: /Export entries/ });
   await dlg.getByRole('radio', { name: new RegExp('^' + strings['export.readable']) }).focus();
   await page.keyboard.press('Space');
   await dlg.getByRole('button', { name: strings['export.confirm'] }).focus();

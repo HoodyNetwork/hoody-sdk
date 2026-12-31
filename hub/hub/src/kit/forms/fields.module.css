@@ -46,7 +46,8 @@
 }
 
 .withAction > .control,
-.withAction > .slotBox {
+.withAction > .slotBox,
+.withAction > .numberBox {
   flex: 1 1 0;
 }
 
@@ -121,6 +122,7 @@
 }
 
 .slotBox:focus-within {
+  border-color: transparent; /* one line, not two (fieldBox.module.css) */
   box-shadow: var(--focus-ring);
 }
 
@@ -142,7 +144,7 @@
   border: 0;
   background: transparent;
   color: inherit;
-  font-size: var(--fs-md);
+  font-size: var(--field-size);
 }
 
 .boxInput:focus {
@@ -174,6 +176,11 @@
 
 .prefix + .boxInput {
   padding-inline-start: var(--sp-1);
+}
+
+/* A sign in front stands clear of the words; a text in front ("/") belongs to them. */
+.prefix:has(> svg) + .boxInput {
+  padding-inline-start: var(--sp-3);
 }
 
 .suffix {
@@ -348,7 +355,7 @@
   width: var(--switch-w);
   height: var(--switch-h);
   border: var(--bw) solid var(--hx-switch-line);
-  border-radius: var(--r-1);
+  border-radius: var(--switch-r, var(--r-1));
   background: var(--hx-switch-off);
   transition:
     background-color var(--dur-press) var(--ease-out),
@@ -358,12 +365,12 @@
 .thumb {
   position: absolute;
   box-sizing: border-box;
-  inset-block-start: 2px;
-  inset-inline-start: 2px;
+  inset-block-start: var(--switch-inset, 2px);
+  inset-inline-start: var(--switch-inset, 2px);
   width: var(--switch-thumb);
   height: var(--switch-thumb);
   border: var(--bw) solid var(--hx-switch-line);
-  border-radius: max(0px, var(--r-1) - (var(--switch-h) - var(--switch-thumb)) / 2); /* the track's corner less the inset: the two curves run together (tokens.css corner roles) */
+  border-radius: max(0px, var(--switch-r, var(--r-1)) - (var(--switch-h) - var(--switch-thumb)) / 2); /* the track's corner less the inset: the two curves run together (tokens.css corner roles) */
   background: var(--hx-switch-thumb);
   transition:
     transform var(--dur-press) var(--ease-out),
@@ -388,6 +395,15 @@
 
 .switch[data-focus-visible] .track {
   box-shadow: var(--focus-ring);
+}
+
+/* One ring: on the box of a select, on the track of a switch. react-aria marks the whole field too, and the Hub's
+   general outline (kit/base.css) would draw a second frame around label and field. */
+@media not (forced-colors: active) {
+  .field[data-focus-visible],
+  .switch[data-focus-visible] {
+    outline: none;
+  }
 }
 
 .switch[data-disabled] {
@@ -534,8 +550,8 @@
 
 .checkbox[data-selected] .box,
 .checkbox[data-indeterminate] .box {
-  border-color: var(--hx-ink);
-  background: var(--hx-ink);
+  border-color: var(--ctl-on, var(--hx-ink));
+  background: var(--ctl-on, var(--hx-ink));
 }
 
 .checkbox[data-focus-visible] .box {
@@ -575,20 +591,42 @@
   [data-sg-control] > .switchRow > .switch:not(:has(> .switchLabel)) {
     justify-content: flex-end;
   }
+}
 
-  .checkbox:not(:has(> .checkText)) {
-    align-items: center;
-  }
+.checkbox:not(:has(> .checkText)) {
+  align-items: center;
+}
 
-  .checkbox:not(:has(> .checkText)) > .box {
-    margin-block-start: 0;
-  }
+.checkbox:not(:has(> .checkText)) > .box {
+  margin-block-start: 0;
 }
 
 .checkText {
   display: flex;
   flex-direction: column;
   gap: var(--sp-half);
+}
+
+/* `named`: a thing's name and where it is, each on one line inside the row, cut at its end. */
+.checkNamed {
+  min-inline-size: 0;
+  align-items: stretch;
+}
+
+.checkNamed > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.checkNamed > :first-child {
+  font-weight: var(--fw-semibold);
+}
+
+/* A Latin name on a right-to-left page is cut at its end and still starts at the page's start. */
+/* stylelint-disable-next-line selector-attribute-quotes -- fields.tsx is a pure kit module: kitpure C0 takes attribute values unquoted */
+:dir(rtl) > .checkNamed > [dir=ltr] {
+  text-align: end;
 }
 
 /* Field width: TextField, SearchField and Select `width`. Kept last so a width wins over the search field's
@@ -676,7 +714,9 @@
     column-gap: var(--sp-5);
   }
 
-  .line:has(> .label):not(.withAction) > :not(.label, .control) {
+  /* Without a label there is no grid, and this says nothing. Not asked with :has() again: with a child of no name behind it, every
+     change on a page would work out the whole page anew. */
+  .line.line:not(.withAction) > :not(.label, .control) {
     grid-column: 2;
   }
 }

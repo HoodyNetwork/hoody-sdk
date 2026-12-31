@@ -12,7 +12,7 @@ import { computerSel, fixtureWorld } from '@core';
 import { holdAttempt } from '@core/attempts';
 import { CHANGE_STORE_KEY, writeChanges, type StoredChange } from '@core/change-store';
 import * as C from '@core/changes';
-import { render, renderPage, screen, within } from '@app/testing';
+import { fireEvent, render, renderPage, screen, within } from '@app/testing';
 import { links as scripts } from '../scripts/links';
 import { attemptPage } from './data';
 import { HELD_SHOWN, heldLine, needsItems, SCRIPT_QUESTION_BASES, unresolvedLines, type HeldLine, type UnresolvedInput } from './logic';
@@ -140,6 +140,8 @@ describe('needs you, held changes', () => {
     expect(got.map((i) => i.key)).toEqual(['held:r0', 'held:r1', 'held:r2', 'more']);
     expect(HELD_SHOWN).toBe(3);
     render(<NeedsYou items={got} realm={realm} />);
+    // The line for the rest stands behind Show all.
+    fireEvent.click(screen.getByRole('button', { name: strings['needs.all'].replace('{{n}}', '4') }));
     expect(screen.getByText('2 more changes were not confirmed', { selector: '[data-need] *' })).toBeInTheDocument();
     const checks = screen.getAllByRole('link', { name: strings['needs.held.action'] });
     expect(checks).toHaveLength(4);
@@ -217,11 +219,11 @@ describe('Home with the held script save stored', () => {
     await new Promise((r) => setTimeout(r, 300));
     expect(document.querySelectorAll('li[data-need^="held:"]')).toHaveLength(1);
     expect(screen.queryByText(/A change made on Scripts/)).toBeNull();
-    expect(screen.queryByText(/not settled yet|being sent|more/)).toBeNull();
+    expect(screen.queryByText(/not settled yet|being sent|more change/)).toBeNull();
   });
 
   it('leaves out the same save filed under another realm', async () => {
-    await renderPage(page);
+    await renderPage(page, { state: 'noVersion' });
     await seed({ realm: 'f'.repeat(24) });
     await screen.findByRole('heading', { level: 1 }, { timeout: 8000 });
     await new Promise((r) => setTimeout(r, 300));
@@ -258,7 +260,8 @@ describe('attemptPage: every attempt sender names its page', () => {
   it('every sender the source declares names a page Home can name (whole-src scan)', () => {
     const src = join(import.meta.dirname, '../..');
     const files = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((f) => /\.(ts|tsx)$/.test(f) && !/\.(test|spec)\.tsx?$/.test(f) && /^(pages|ask|shell)\//.test(f));
-    const senders = files.flatMap((f) => [...readFileSync(join(src, f), 'utf8').matchAll(/\b[A-Z_]*BY[A-Z_]*\s*=\s*['"]([a-z][a-z0-9.:-]*)['"]/g)].map((m) => m[1]!));
+    // Not 'by:folder' (pages/ai/menu.tsx): how the menu sorts its chats, nothing is sent under it.
+    const senders = files.flatMap((f) => [...readFileSync(join(src, f), 'utf8').matchAll(/\b[A-Z_]*BY[A-Z_]*\s*=\s*['"]([a-z][a-z0-9.:-]*)['"]/g)].map((m) => m[1]!)).filter((by) => by !== 'by:folder');
     expect(senders.length).toBeGreaterThanOrEqual(10);
     for (const by of senders) {
       const page = attemptPage(by);

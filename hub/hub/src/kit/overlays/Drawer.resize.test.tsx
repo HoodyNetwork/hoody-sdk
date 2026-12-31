@@ -1,7 +1,8 @@
-// Drawer resize: every kit Drawer has a separator on its inline-start edge. Drag and the keyboard
+// Drawer resize: a Drawer that is read at the side has a separator on its inline-start edge (a window in the middle has
+// none: windowPlace.test.tsx). Drag and the keyboard
 // change its width in pixels (clamped to the viewport), the width is remembered per panel on this browser, and a phone's
 // full-screen sheet has no separator. Storage that refuses or holds junk never breaks the drawer.
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { type ReactElement } from 'react';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -15,7 +16,7 @@ const setViewport = (w: number) => {
 
 function Host({ size = 'md', resizeKey = 'computers', onOpenChange = () => undefined, title = 'Edit' }: { size?: DrawerSize; resizeKey?: string; onOpenChange?: (o: boolean) => void; title?: string }): ReactElement {
   return (
-    <Drawer isOpen onOpenChange={onOpenChange} title={title} size={size} resizeKey={resizeKey}>
+    <Drawer isOpen onOpenChange={onOpenChange} title={title} size={size} place="side" resizeKey={resizeKey}>
       <p>body</p>
     </Drawer>
   );
@@ -221,18 +222,15 @@ describe('the footer in a narrow drawer', () => {
 });
 
 describe('very wide windows', () => {
-  it('a width the control saves can always be read back: End on a 5120 px window is kept, and nothing passes 8000', () => {
+  it('ends at the Hub\'s frame, 2560 less the rail, and a width the control saves can always be read back', () => {
     setViewport(5120);
     const a = render(<Host />);
     key('End');
-    expect(window.localStorage.getItem(KEY('computers.md'))).toBe('5064');
+    expect(window.localStorage.getItem(KEY('computers.md'))).toBe('2504');
     a.unmount();
     render(<Host />);
-    expect(handle()).toHaveAttribute('aria-valuenow', '5064');
-    cleanup();
-    setViewport(12000);
-    render(<Host />);
-    expect(handle()).toHaveAttribute('aria-valuemax', '8000');
+    expect(handle()).toHaveAttribute('aria-valuenow', '2504');
+    expect(handle()).toHaveAttribute('aria-valuemax', '2504');
   });
 });
 

@@ -26,12 +26,13 @@
 //   - The read's states are the kit's (SubSection state): opening, failed (with the read's error and Try again), not among the
 //     finished tasks read so far (with Search older tasks), and a task this Bot does not list (open or finished, all read).
 import {
-  Button, ChatLinkHost, Drawer, Facts, GateAllowAll, GateAsker, Link, LinkButton, Notice, SessionView, Spinner, StatusPill, SubSection, formatDateTime, useActiveConversationHold,
+  Button, ChatExport, ChatLinkHost, Drawer, Facts, GateAllowAll, GateAsker, Link, LinkButton, Notice, SessionView, Spinner, StatusPill, SubSection, formatDateTime, useActiveConversationHold,
   useEditing, useGo, useSizeClass, useStrings, type ActiveSource, type BotHome, type ConvRef, type Fact, type Translate,
 } from '@kit';
 import { runLine, runsElsewhere, type RunView } from '@ask/io';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import type { Delegate } from '../data';
+import { useBoardAdd } from '../../board/useBoardAdd';
+import { computerTarget, useTaskComputer, type Delegate } from '../data';
 import { conversationSaysState, stateWordOf, taskLineOf } from '../task.logic';
 import strings from '../strings.en.json';
 import fileStrings from './Files.strings.en.json';
@@ -95,7 +96,7 @@ const AllowAllProvider = GateAllowAll.Provider;
 const AskerProvider = GateAsker.Provider;
 
 
-const TONE = { working: 'info', waiting: 'warn', question: 'warn', needsYou: 'warn', idle: 'neutral', stopping: 'warn', closed: 'neutral' } as const;
+const TONE = { working: 'ok', waiting: 'accent', question: 'accent', needsYou: 'accent', idle: 'neutral', stopping: 'info', closed: 'neutral' } as const;
 
 export function TaskView(p: TaskViewProps) {
   const t = useStrings(strings);
@@ -118,7 +119,11 @@ export function TaskView(p: TaskViewProps) {
       onOpenChange={(o) => !o && p.onClose()}
       title={task ? taskTitle(task, t) : t('task.view.title')}
       subtitle={task ? t('task.view.subtitle', { bot: p.botName }) : undefined}
-      actions={task && p.aiHref ? <LinkButton size="sm" href={p.aiHref} iconEnd="arrow-right">{t('task.view.openAI')}</LinkButton> : undefined}
+      actions={task ? <>
+        {p.home?.at ? <ChatExport size="sm" chats={[{ target: computerTarget(p.home.at.id), realm: p.home.realm, id: task.sessionId,
+          kind: 'task', title: taskTitle(task, t), bot: p.botName }]} /> : null}
+        {p.aiHref ? <LinkButton size="sm" href={p.aiHref} iconEnd="arrow-right">{t('task.view.openAI')}</LinkButton> : null}
+      </> : undefined}
       cancel={false}
       {...(actions ? { secondary: actions } : {})}
     >
@@ -144,6 +149,8 @@ export function TaskView(p: TaskViewProps) {
 
 function Body({ task, t, stopNote, botName, runsOn, chatOn, home, aiHref, now, shown, allowAll, leaving = false, stale = false, readAt, onReopen }: TaskViewProps & { task: Delegate; t: T; onReopen: () => void }) {
   const go = useGo();
+  const runs = useTaskComputer(task.computerId, home?.at);
+  const boardAdd = useBoardAdd(runs);
   const tf = useStrings(fileStrings);
   const madeCount = useMadeOf(task.sessionId);
   const word = stateWordOf(task);
@@ -155,7 +162,7 @@ function Body({ task, t, stopNote, botName, runsOn, chatOn, home, aiHref, now, s
   // A kept, out-of-date or finished task's conversation is read only (Live, useReadOnlySource); the same conversation, held as before.
   const readOnly = leaving || stale || finished;
   const report = useMemo(() => (task.lastReport ? reportOf(task.lastReport, { title: task.title, short: true }) : null), [task.lastReport, task.title]);
-  const warn = TONE[word] === 'warn' && word !== 'stopping';
+  const warn = TONE[word] === 'accent';
   const live = Boolean(source && home?.at);
   // The conversation's word on the state, once it has authority (conversationSaysState): then it is newer than the list.
   const said = useSyncExternalStore(
@@ -185,11 +192,11 @@ function Body({ task, t, stopNote, botName, runsOn, chatOn, home, aiHref, now, s
       {leaving ? <Notice level="calm" inline>{t('task.view.leaving')}</Notice> : stale ? <Notice level="warn" inline>{t('bg.stale')}</Notice> : null}
       <Facts layout="line" label={t('task.view.title')} items={facts} />
       {source && live && home?.at ? (
-        <ChatLinkHost value={{ chat: home.at, realm: home.realm, openHub: go }}>
+        <ChatLinkHost value={{ chat: home.at, runs, realm: home.realm, openHub: go, boardAdd }}>
           <AllowAllProvider value={allowAll && !finished && !readOnly ? { label: t('allow.cardAll'), onPress: allowAll } : null}>
             {/* Its cards name the Bot that asks, as the same card among the Bot's messages does (TaskAskCard). */}
             <AskerProvider value={{ name: botName, why: t('allow.taskWhy') }}>
-              <Live source={source} readOnly={readOnly} />
+              <Live botName={botName} source={source} readOnly={readOnly} />
             </AskerProvider>
           </AllowAllProvider>
         </ChatLinkHost>
@@ -221,7 +228,7 @@ function LastRun({ run, home }: { run: RunView; home: BotHome | null }) {
 /** The live conversation: the kit's own view of it, watched at focused priority while shown; an arriving approval never takes
  *  focus from a field the person is typing in (a gate card's reason, a field elsewhere in the drawer). `readOnly`: the same
  *  conversation (never dropped and redrawn), its actions refused (useReadOnlySource). */
-function Live({ source, readOnly }: { source: ActiveSource; readOnly: boolean }) {
+function Live({ botName, source, readOnly }: { botName: string; source: ActiveSource; readOnly: boolean }) {
   const [sizeRef, size] = useSizeClass<HTMLDivElement>('m');
   useEffect(() => { source.watch('stream', 'focused'); }, [source]);
   const { source: shownSource } = useReadOnlySource(source, readOnly);
@@ -230,7 +237,7 @@ function Live({ source, readOnly }: { source: ActiveSource; readOnly: boolean })
   return (
     <div ref={wrapRef} className={s.live} onFocus={onFocus} onBlur={onBlur}>
       <div ref={sizeRef} className={s.conversation}>
-        <SessionView source={shownSource} size={size} typing={editing} />
+        <SessionView botName={botName} source={shownSource} size={size} typing={editing} />
       </div>
     </div>
   );

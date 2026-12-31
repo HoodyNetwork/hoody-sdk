@@ -1,0 +1,6 @@
+{
+  "open": "在 Telegram 中打开 {{at}}",
+  "copy": "复制它的 @名称",
+  "reading": "正在从 {{app}} 读取名称…",
+  "unread": "无法从 {{app}} 读取名称：{{why}}"
+}

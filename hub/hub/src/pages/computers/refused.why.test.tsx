@@ -9,6 +9,7 @@ import kitStates from '@kit/states/strings.en.json';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { resetFixtureServer } from './fixtures';
 import page from './page';
+import { openMenu } from './projects.testing';
 import { routes } from './routes';
 import strings from './strings.en.json';
 
@@ -52,9 +53,7 @@ describe('computers: a refused change says why in its dialog', () => {
 
   it('colour refused', async () => {
     await renderPage(page, { path: '/computers?sel=atlas.00a1', rules: [reply(routes.setColour, answers.refused(409, 'COMPUTER_OPERATION_IN_PROGRESS'))] });
-    const [open] = await screen.findAllByRole('button', { name: new RegExp(interpolate(strings['colour.change'], { name: 'atlas', colour: '#' })) }, { timeout: 20000 });
-    await userEvent.click(open!);
-    const d = await screen.findByRole('alertdialog');
+    const d = await menuOf(`${strings['colour.label']}…`);
     const other = within(d).getAllByRole('radio').find((r) => !(r as HTMLInputElement).checked)!;
     await userEvent.click(other);
     await userEvent.click(within(d).getByRole('button', { name: strings['colour.go'] }));
@@ -66,9 +65,7 @@ describe('computers: a refused change says why in its dialog', () => {
     // The fixture state's one project without computers (projects.test.tsx).
     const lab = fixtureWorld.projects[2]!;
     await renderPage(page, { path: '/computers/projects', state: 'projectEmpty', rules: [reply(routes.projectRemove, answers.refused(409, 'PROJECT_DELETION_IN_PROGRESS'))] });
-    const row = (await screen.findByText(lab.name, { selector: 'strong' }, { timeout: 8000 })).closest('[data-row-id]') as HTMLElement;
-    await userEvent.click(within(row).getByRole('button', { name: 'Row actions' }));
-    await userEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: new RegExp(strings['proj.delete']) }));
+    await userEvent.click(within(await openMenu(lab.name)).getByRole('menuitem', { name: new RegExp(strings['proj.delete']) }));
     const d = await screen.findByRole('alertdialog');
     const go = within(d).getByRole('button', { name: strings['projx.go'] });
     await waitFor(() => expect(go).toBeEnabled(), { timeout: 8000 });

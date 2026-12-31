@@ -3,11 +3,12 @@
 // (ifRevision, opId). Turning the script on or off, its schedule and its key are three of these fields, not separate editors.
 // A secret is never prefilled or shown: the page can set or remove it, and a key it makes is shown once, after the change is
 // known to have gone through.
-import { ActionMenu, Band, Button, Dialog, Disclosure, EmptyState, ErrorState, IconButton, ItemList, LeaveGuard, OutcomeBanner, ProblemList, RestartLine, Row, RowNote, ScheduleField, SecretField, SecretInput, Select, SettingGroup, SettingRow, Skeleton, Stack, StatusLine, StatusPill, SubSection, Switch, TextField, Why, showToast, useStrings, type FaqItem, type MenuEntry } from '@kit';
+import { ActionMenu, Band, Button, Dialog, EmptyState, ErrorState, IconButton, ItemList, LeaveGuard, MoreSettings, OutcomeBanner, ProblemList, RestartLine, Row, RowNote, ScheduleField, SecretField, SecretInput, SettingGroup, SettingRow, SettingSwitch, SettingsForm, Skeleton, Stack, StatusLine, StatusPill, SubSection, TextField, Why, showToast, useStrings, type FaqItem, type MenuEntry } from '@kit';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useCommentsCheck, useCommentsRead, useCommentsSchema, useSetComments } from '../data';
 import { folderOf, isRevisionClash, itemKey, newKey, newOpId } from '../logic';
 import { MAX_KEYS, changeLine, effectiveBool, helpOf, inShowOrder, isRetired, keepKeys, keyCount, parseSchema, patchOf, samePatch, secretIsSet, sendsMade, textOf, heldKeyPlaces, unseenPlaces, withEdit, type Draft, type Field, type Patch, type Problem, type Raw, type UnseenKind, type UnseenMark } from '../magic';
+import { ChooseOne } from './Choose';
 import strings from '../strings.en.json';
 import type { CommentsDry, CompScripts, ScriptItem } from '../types';
 import { categoryOf, labelOf } from '../new/StepSettings.pure';
@@ -22,6 +23,8 @@ const table = strings as Record<string, string>;
 const choiceOf = (key: string, value: string): string => table[`magic.e.${key}.${value}`] ?? value;
 /** The categories a person looks at first are open groups; the rest sit together under one More settings fold. */
 const OPEN = ['execution', 'auth'];
+/** Settings whose control needs the whole width: a sentence, a list, the schedule with its days and times. */
+const LONG = ['description', 'tags', 'cors-headers', 'log-exclude-headers', 'schedule'];
 /** The search values that take this panel away on the same page: another tab, another script. */
 const AWAY = ['tab', 'sel'] as const;
 
@@ -49,8 +52,6 @@ export function MagicPanel({ item, comp, editable, onChanged, faq, focusSchedule
   const [reviewed, setReviewed] = useState<Reviewed | null>(null);
   const [reviewing, setReviewing] = useState(false);
   const [note, setNote] = useState<'refused' | 'unavailable' | 'conflict' | null>(null);
-  // null follows default (expanded only when no open category exists); a press toggles explicitly at the same column level.
-  const [moreOpen, setMoreOpen] = useState<boolean | null>(null);
   // The secret whose actions were pressed last: its state is read out below the groups as it changes.
   const [said, setSaid] = useState<string | null>(null);
   // A new picker for each fresh draft, so a kind picked in the last one (custom) does not outlive it.
@@ -256,12 +257,10 @@ export function MagicPanel({ item, comp, editable, onChanged, faq, focusSchedule
     const raw = draft[f.key];
     const control = (helpId: string | undefined): React.ReactNode => {
       switch (f.kind) {
-        case 'bool':
-          return <Switch aria-label={label} aria-describedby={helpId} label={t(effectiveBool(f, stored, draft) ? 'magic.on' : 'magic.off')} isSelected={effectiveBool(f, stored, draft)} isDisabled={off} onChange={(v) => edit(f, v)} />;
         case 'enum':
           return (
-            <Select
-              aria-label={label}
+            <ChooseOne
+              label={label}
               aria-describedby={helpId}
               value={typeof raw === 'string' ? raw : raw === null ? '' : textOf(f, stored)}
               isDisabled={off}
@@ -289,8 +288,11 @@ export function MagicPanel({ item, comp, editable, onChanged, faq, focusSchedule
           );
       }
     };
+    if (f.kind === 'bool') {
+      return <SettingSwitch key={f.key} label={label} help={helpOf(f, table)} code={f.directive} isSelected={effectiveBool(f, stored, draft)} isDisabled={off} onChange={(v) => edit(f, v)} />;
+    }
     return (
-      <SettingRow key={f.key} label={label} help={helpOf(f, table)} code={f.directive} actions={f.kind === 'secret' ? secretActions(f, off) : undefined}>
+      <SettingRow key={f.key} label={label} help={helpOf(f, table)} code={f.directive} below={LONG.includes(f.key)} actions={f.kind === 'secret' ? secretActions(f, off) : undefined}>
         {(ids) => control(ids.helpId)}
       </SettingRow>
     );
@@ -433,7 +435,6 @@ export function MagicPanel({ item, comp, editable, onChanged, faq, focusSchedule
   const shown = schema.categories.filter((c) => fieldsOf(c).length > 0);
   const open = shown.filter((c) => OPEN.includes(c));
   const folded = shown.filter((c) => !OPEN.includes(c));
-  const showMore = moreOpen ?? (open.length === 0);
   const group = (c: string) => (
     <SettingGroup key={c} variant="field" title={categoryOf(c)}>
       {fieldsOf(c).map(row)}
@@ -442,9 +443,10 @@ export function MagicPanel({ item, comp, editable, onChanged, faq, focusSchedule
   const saidField = said === null ? undefined : schema.fields.find((f) => f.key === said && f.kind === 'secret');
   const retired = schema.fields.filter((f) => isRetired(f) && stored[f.key] !== undefined && stored[f.key] !== null);
 
+  const description = t('magic.body', { computer: comp.name?.trim() || t('computer.this') });
   // The section stands at the root in every state of the panel: a question opened while it loads stays open.
   return (
-    <SubSection title={t('magic.title')} description={t('magic.body')} state={{ kind: 'ready' }}>
+    <SubSection title={t('magic.title')} description={description} state={{ kind: 'ready' }}>
       <Stack gap={3}>
         {faqLink}
         {warnings.length > 0 ? (
@@ -455,23 +457,25 @@ export function MagicPanel({ item, comp, editable, onChanged, faq, focusSchedule
         <ChangeBanner out={setting.out} what="settings" onDismiss={setting.settle} onCheck={checkSetting} onForce={forceSetting} />
         {/* A made key is withheld while its save is held, or may be live unseen: a status that comes and goes. */}
         {unseen ? <Band size="table">{t(unseen === 'beside' ? 'key.unseenBeside' : 'key.unseen')}</Band> : null}
-        {open.map(group)}
-        {folded.length > 0 ? (
-          <Disclosure title={t('magic.more')} isExpanded={showMore} onExpandedChange={setMoreOpen}>
-            {showMore ? <Stack gap={4}>{folded.map(group)}</Stack> : null}
-          </Disclosure>
-        ) : null}
-        {retired.length > 0 ? (
-          <SettingGroup variant="field" title={t('magic.retired')}>
-            {retired.map((f) => (
-              <SettingRow key={f.key} label={labelOf(f.key)} help={t('magic.retiredHelp')} code={f.directive}>
-                <StatusPill plain dot tone="neutral">
-                  {t(stored[f.key] === true ? 'magic.on' : stored[f.key] === false ? 'magic.off' : 'magic.retiredSet')}
-                </StatusPill>
-              </SettingRow>
-            ))}
-          </SettingGroup>
-        ) : null}
+        <SettingsForm>
+          {open.map(group)}
+          {retired.length > 0 ? (
+            <SettingGroup variant="field" title={t('magic.retired')}>
+              {retired.map((f) => (
+                <SettingRow key={f.key} label={labelOf(f.key)} help={t('magic.retiredHelp')} code={f.directive}>
+                  <StatusPill plain dot tone="neutral">
+                    {t(stored[f.key] === true ? 'magic.on' : stored[f.key] === false ? 'magic.off' : 'magic.retiredSet')}
+                  </StatusPill>
+                </SettingRow>
+              ))}
+            </SettingGroup>
+          ) : null}
+          {folded.length > 0 ? (
+            <MoreSettings title={t('magic.more')} description={folded.map(categoryOf).join(', ')} startOpen={open.length === 0} mustSee={folded.some((c) => fieldsOf(c).some((f) => problems[f.key] !== undefined))}>
+              {folded.map(group)}
+            </MoreSettings>
+          ) : null}
+        </SettingsForm>
         {/* A secret's row states where it stands; this line reads the change out when one of the row's actions is pressed. */}
         <StatusLine>{saidField ? t('magic.secretSaid', { name: labelOf(saidField.key), state: secretState(saidField) }) : null}</StatusLine>
         {dirty || note !== null ? (
@@ -492,12 +496,13 @@ export function MagicPanel({ item, comp, editable, onChanged, faq, focusSchedule
           </Stack>
         ) : null}
       </Stack>
-      <Dialog
+      <Dialog sign="scripts"
         overlayId="scripts-magic-save"
         isOpen={reviewed !== null}
         onOpenChange={(o) => { if (!o && !setting.busy) setReviewed(null); }}
         title={t('magic.changes')}
-        body={noPreview ? t('magic.noPreview') : undefined}
+        // Without a preview nothing in this window comes from the computer, so it does not say so.
+        {...(noPreview ? { body: t('magic.noPreview') } : { why: description })}
         primaryLabel={t('magic.save', { count })}
         primaryDisabled={!free || !ready || locked || !scheduleOk}
         busy={setting.busy}
@@ -506,7 +511,11 @@ export function MagicPanel({ item, comp, editable, onChanged, faq, focusSchedule
         {reviewed ? (
           <ItemList
             label={t('magic.changes')}
-            items={noPreview ? Object.keys(reviewed.patch).map((key) => ({ id: key, title: labelOf(key) })) : [
+            items={noPreview ? Object.entries(reviewed.patch).map(([key, to]) => ({
+              id: key,
+              // A switch says what it becomes; any other value stays out (it can be a secret).
+              title: typeof to === 'boolean' ? `${labelOf(key)} → ${t(to ? 'magic.on' : 'magic.off')}` : labelOf(key),
+            })) : [
               ...lines.map((l) => ({
                 id: l.key,
                 title: l.before === null && l.after === null ? t('magic.line.hidden', { name: labelOf(l.key) }) : t('magic.line.change', { name: labelOf(l.key), before: l.before ?? t('magic.unset'), after: l.after ?? t('magic.unset') }),
@@ -516,7 +525,7 @@ export function MagicPanel({ item, comp, editable, onChanged, faq, focusSchedule
           />
         ) : null}
       </Dialog>
-      <Dialog
+      <Dialog sign="scripts"
         overlayId="scripts-key-shown"
         isOpen={shownKey !== null}
         onOpenChange={(o) => !o && setShownKey(null)}

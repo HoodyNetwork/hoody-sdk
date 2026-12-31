@@ -4,6 +4,8 @@
 import { describe, expect, it } from 'vitest';
 import { renderPage, screen, waitFor, within } from '@app/testing';
 import { type CheckoutQuote, type ListingPrices, quoteForListing } from './checkout-logic';
+import { PAY, lineOf } from './order/order.testing';
+import order from './order/strings.en.json';
 import page from './page';
 import strings from './strings.en.json';
 
@@ -60,15 +62,14 @@ describe('quoteForListing', () => {
 });
 
 const open = async (kind: 'rent' | 'reserve', item: string, days: number) => {
-  await renderPage(page, { path: `/billing?checkout=${kind}&item=${item}&days=${days}` });
+  await renderPage(page, { state: 'many', path: `/billing?checkout=${kind}&item=${item}&days=${days}` });
   return screen.findByRole('dialog');
 };
 
 describe('the fixture checkout quotes the opened item', () => {
-  it('Frankfurt L for 30 days is $69.00, not the one fixed price', async () => {
+  it('Falkenstein L for 30 days is $69.00, not the one fixed price', async () => {
     const dialog = await open('rent', 'l01', 30);
-    await within(dialog).findByText(strings['mkt.bdTotal']);
-    await waitFor(() => expect(within(dialog).getAllByText('$69.00').length).toBeGreaterThan(0));
+    await waitFor(() => expect(lineOf(dialog, order.today)).toHaveTextContent('$69.00'));
     expect(within(dialog).queryByText('$39.00')).toBeNull();
   });
 
@@ -92,8 +93,10 @@ describe('the fixture checkout quotes the opened item', () => {
   it('a term the listing does not offer is not priced with another term\'s total', async () => {
     const dialog = await open('rent', 'l01', 7);
     await within(dialog).findByText(strings['buy.quoteErr']);
-    expect(within(dialog).getByRole('button', { name: strings['mkt.confirmCta'] })).toBeDisabled();
-    expect(within(dialog).queryByText('$69.00')).toBeNull();
+    expect(within(dialog).getByRole('button', { name: PAY.rent })).toBeDisabled();
+    // The terms it does have keep their own prices; nothing is priced as this order.
+    expect(lineOf(dialog, order.today)).toBeNull();
+    expect(within(dialog).getByRole('button', { name: PAY.rent })).not.toHaveAccessibleName(/\$/);
     expect(within(dialog).queryByText('$39.00')).toBeNull();
   });
 });

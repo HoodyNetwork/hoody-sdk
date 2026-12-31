@@ -10,6 +10,7 @@
   "not_realm_member": "{{computer}} 不属于领域 {{realm}}",
   "fleet_disabled": "{{computer}} 已关闭共享记忆，记忆保存在本机",
   "realm_blocked": "领域 {{realm}} 的记忆已屏蔽",
+  "rule": "{{host}} 上的一条访问规则要求访客登录，因此智能体也无法访问那里的记忆。保存在那里的内容仍然保留。",
   "cold": "{{computer}} 目前未连接到领域 {{realm}} 的记忆。此领域在 {{computer}} 上使用时会自动连接。",
   "unreachable": "目前无法访问记忆",
   "on": "记忆已开启",

@@ -7,16 +7,6 @@ export const allow: PageAllow = {
     'parts/Detail.tsx': 1,
   },
   // layout:begin (page-anatomy allowances, one row per file and scope. Lower or delete rows as sites are fixed.)
-  // New.module.css: the New schedule window's own look, chosen by the owner: one box with its three answers, and the side on the Hoody grid
-  'layout.cssGap': {
-    'parts/New.module.css': 2,
-  },
-  'layout.cssReach': {
-    'parts/New.module.css': 1, // the side's title is a kit Heading, as large as the first step below it asks for
-  },
-  'layout.cssType': {
-    'parts/New.module.css': 3,
-  },
   'layout.explain': {
     'parts/Detail.tsx': 1,
     'view.tsx': 1, // more text in one place than the rule allows
@@ -49,9 +39,6 @@ export const allow: PageAllow = {
   // ui:begin (UI-standard allowances, one row per file and scope. Lower or delete rows as sites are fixed.)
   'ui.nativeTitle': {
     'parts/NameCell.tsx': 2,
-  },
-  'ui.pageLook': {
-    'parts/New.module.css': 25, // the box and the side's ground, road and first run: see layout.cssGap above
   },
   // ui:end
 };

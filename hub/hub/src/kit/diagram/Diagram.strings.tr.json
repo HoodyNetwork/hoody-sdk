@@ -1,0 +1,16 @@
+{
+  "started": "Başlatıldı",
+  "group.needs": "Size ihtiyacı var",
+  "group.works": "Çalışıyor",
+  "group.done": "Şimdilik bitti",
+  "finished_one": "{{count}} tamamlanan görev",
+  "finished_other": "{{count}} tamamlanan görev",
+  "below_one": "Altta {{count}} görev",
+  "below_other": "Altta {{count}} görev",
+  "all": "Tümünü göster ({{count}})",
+  "fewer": "Daha az göster",
+  "zoom": "%{{pct}}",
+  "zoomIn": "Yakınlaştır",
+  "zoomOut": "Uzaklaştır",
+  "fit": "Hepsini göster"
+}

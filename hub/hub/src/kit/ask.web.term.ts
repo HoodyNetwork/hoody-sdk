@@ -8,3 +8,5 @@ export const focusDockControl: typeof Web.focusDockControl = () => undefined;
 
 /** A terminal has no animation frame: the panel's own focus, when it is registered, takes it at once. */
 export const afterDockDrawn: typeof Web.afterDockDrawn = (fn) => fn();
+
+export const panelAsked: typeof Web.panelAsked = () => null;

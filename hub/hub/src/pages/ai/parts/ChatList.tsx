@@ -11,9 +11,9 @@
 // The Hub never claims a definite "No chats". No row shows one neutral line ("No chats shown")
 // and Refresh; with rows, one generic notice ("Some chats may not be shown") and Refresh whenever coverage.logic
 // coverage() does not prove the list complete. Load more stays on the list.
-import { computerSel } from '@core';
+import { computerSel, type Target } from '@core';
 import { links as computerLinks } from '../../computers/links';
-import { followPageLink, usePageLink, Band, Button, ComputerReads, DataTable, EmptyState, GroupNotes, Icon, Row, RowNote, SegmentedControl, Stack, Tag, TextButton, agentLogin, agentSignedOut, formatRelative, useDataView, useGo, useListPane, useServerTips, useStrings, type DataViewOptions, type ComputerReadFailure, type GroupNote, type TableGroup, type Translate, type ViewFilter } from '@kit';
+import { followPageLink, usePageLink, ChatExport, Band, Button, ComputerReads, DataTable, EmptyState, GroupNotes, maskId, Row, RowNote, ActionMenu, Stack, Tag, TextButton, agentLogin, agentSignedOut, formatRelative, useDataView, useListPane, useServerTips, useStrings, type DataViewOptions, type ComputerReadFailure, type GroupNote, type TableGroup, type Translate, type ViewFilter } from '@kit';
 import { AgentSignIn, useAgentSignIn, type AgentSignInState, type SignInComp } from '@app/AgentSignIn';
 // eslint-disable-next-line no-restricted-imports -- column definitions for the kit DataTable, as every list page does
 import { createColumnHelper } from '@tanstack/react-table';
@@ -28,11 +28,14 @@ import { coverage, settled } from './coverage.logic';
 import type { ChatsAt, ChatsRead } from './data';
 import { pageFaq } from '../faq';
 import aiStrings from '../strings.en.json';
+import selectStrings from './ChatSelect.strings.en.json';
+import { useChatGo } from './Pane.pure';
 import strings from './Pane.strings.en.json';
 import { listShows, useRowChat } from './RowChat';
 import { chatChanged, onChatChanged } from './chatChanged';
 import { useOpenChatComputer } from './chatComputer';
 import { ComputerNotice, type ComputerBandState } from './ComputerBand';
+import { ListMark } from './ListMark';
 import { useOpenRowKept } from './openRowKept';
 import { useStoppedHere } from './stoppedHere';
 import s from './Pane.module.css';
@@ -76,11 +79,15 @@ function useChatColumns(t: T) {
         enableSorting: false,
         cell: (x) => {
           const m = x.getValue();
+          if (rail && (m === 'needs' || m === 'running')) {
+            return <ListMark sign={signOf(x.row.original)} state={m} label={t(`mark.${m}`)} />;
+          }
           if (m === 'needs') return <span className={s.markNeeds} role="img" aria-label={t('mark.needs')} />;
           if (m === 'running') return <span className={s.markRunning} role="img" aria-label={t('mark.running')} />;
-          if (rail) return <Icon name="message" size="sm" />;
+          if (rail) return <ListMark sign={signOf(x.row.original)} state={null} />;
           // A chat let go while its turn ran (core chat-attention notes), until it is opened.
           if (m === 'ended') return <Tag>{t('mark.ended')}</Tag>;
+          if (m === 'notDecided') return <Tag>{t('mark.notDecided')}</Tag>;
           if (m === 'closed') return <Tag>{t('mark.closed')}</Tag>;
           return <span className={s.markNone} aria-hidden="true" />;
         },
@@ -105,11 +112,13 @@ function useChatColumns(t: T) {
         cell: (x) => {
           const r = x.row.original;
           // A state word belongs with the other badges, outside the fixed-width mark.
-          const state = rail && (r.mark === 'ended' || r.mark === 'closed') ? r.mark : null;
-          if (!state && !r.claude && !r.agy && r.bot === undefined) return null;
+          const state = rail && (r.mark === 'ended' || r.mark === 'closed' || r.mark === 'notDecided') ? r.mark : null;
+          const agent = r.bot === undefined && r.agent && r.agent !== 'chat' && r.agent !== 'general' ? r.agent : null;
+          if (!agent && !state && !r.claude && !r.agy && r.bot === undefined) return null;
           return (
             <span className={s.tags}>
               {state && <Tag>{t(`mark.${state}`)}</Tag>}
+              {agent && <Tag>{/^[0-9a-f]{24}$/i.test(agent) ? maskId(agent) : agent}</Tag>}
               {r.claude && <Tag>{t('tag.claude')}</Tag>}
               {r.agy && <Tag>{t('tag.agy')}</Tag>}
               {/* A delegate whose Bot this list cannot name (not among the Bots read) is still marked as a Bot's. */}
@@ -124,15 +133,26 @@ function useChatColumns(t: T) {
   );
 }
 
-/** This computer | All computers, in the list toolbar. */
-function ScopeControl({ t, scope, onChange }: { t: T; scope: ChatScope; onChange: (v: ChatScope) => void }) {
+/** Whose chat a row is, as a drawing: a Bot's, a named agent's, or a plain one. */
+const signOf = (r: ChatRow) => (r.bot !== undefined ? 'bot' as const : r.agent && r.agent !== 'chat' ? 'terminal' as const : 'chat' as const);
+
+/** This computer | All computers, one menu in the list's head (Pane.tsx). */
+export function ScopeControl({ computer }: { computer: string }) {
+  const t = useStrings(strings);
+  const here = t('scope.here', { computer: computer.trim() || t('computer.thisStart') });
+  const [scope, setScope] = useChatScope();
+  const label = scope === 'all' ? t('scope.all') : here;
   return (
-    <SegmentedControl<ChatScope>
+    <ActionMenu
       label={t('scope.label')}
-      items={[{ id: 'here', label: t('scope.here') }, { id: 'all', label: t('scope.all') }]}
-      value={scope}
-      onChange={onChange}
-      fullWidth
+      items={[{
+        id: 'scope', select: 'one', current: scope, label: t('scope.label'),
+        items: [
+          { id: 'here', label: here, onAction: () => setScope('here') },
+          { id: 'all', label: t('scope.all'), onAction: () => setScope('all') },
+        ],
+      }]}
+      trigger={<Button variant="ghost" size="sm" shrink wrap nameTooltip aria-label={label} iconEnd="chevron-down">{label}</Button>}
     />
   );
 }
@@ -307,10 +327,19 @@ function useOpenComputerId(openComputer: string | undefined): string | null | un
   return own.k === 'found' ? own.at.id : null;
 }
 
+function bulkExport(rows: ChatRow[], targetOf: (row: ChatRow) => Target | null) {
+  const chats = rows.flatMap(row => {
+    const target = targetOf(row);
+    return target ? [{ target, id: row.sid, realm: row.realm, title: row.title, bot: row.bot, kind: 'chat' as const }] : [];
+  });
+  return chats.length === rows.length ? <ChatExport bulk chats={chats} /> : null;
+}
+
 function HereList({ at, chats, handle, computerName, openKey, openComputer, folder, param = '', signInBeside = false, note: extra, scope, setScope, signIn, off }: ChatListProps & Scoped & SignInHeld & { off: ComputerBandState | null }) {
   const t = useStrings(strings);
+  const ts = useStrings(selectStrings);
   const openId = useOpenComputerId(openComputer);
-  const go = useGo();
+  const go = useChatGo();
   const columns = useChatColumns(t);
 
   const group = useMemo<NonNullable<DataViewOptions<ChatRow>['group']>>(
@@ -389,7 +418,11 @@ function HereList({ at, chats, handle, computerName, openKey, openComputer, fold
       presentation="list"
       actions={rowChat.actions}
       filters={view.chips}
-      noViewMenu
+      selectable
+      bulkAlone
+      selectLabel={ts('select')}
+      selectIcon="download"
+      bulkActions={picked => bulkExport(picked, () => at.target)}
       noMatch={t('list.noMatch')}
       countLabel={(n) => t('list.count', { count: n })}
       onRowAction={(r) => {
@@ -400,7 +433,6 @@ function HereList({ at, chats, handle, computerName, openKey, openComputer, fold
       onRetry={chats.refetch}
       onRefresh={chats.refetch}
       {...(extra ? { toolbarNote: extra } : {})}
-      {...(scope && setScope ? { toolbarEnd: <ScopeControl t={t} scope={scope} onChange={setScope} /> } : {})}
       // At the top of the list's place and as wide as it: the table centres whatever stands there.
       empty={off ? <div className={s.stopped}><ComputerNotice state={off} more={toAll} /></div> : signedOut ? <SignedOut comp={signIn.comp} state={signIn.state} beside={signInBeside} secondary={toAll} /> : rows && rows.length === 0 ? <NoneShown t={t} refresh={chats.refetch} more={chats.loadMore} secondary={toAll} /> : undefined}
       {...(total !== null ? { total } : {})}
@@ -414,9 +446,10 @@ function HereList({ at, chats, handle, computerName, openKey, openComputer, fold
   );
 }
 
-function AllList({ at, openKey, openComputer, param = '', note: extra, scope, setScope }: ChatListProps & Required<Scoped>) {
+function AllList({ at, computerName, openKey, openComputer, param = '', note: extra, scope, setScope }: ChatListProps & Required<Scoped>) {
   const t = useStrings(strings);
-  const go = useGo();
+  const ts = useStrings(selectStrings);
+  const go = useChatGo();
   const columns = useChatColumns(t);
   const all = useAllChats(at);
   const computerPage = usePageLink('computers');
@@ -498,7 +531,8 @@ function AllList({ at, openKey, openComputer, param = '', note: extra, scope, se
   const line = gap && !!all.rows && all.rows.length > 0;
   const activeId = openRow ? openRow.key : openKey && openComputer === undefined ? `${current}|${openKey}` : undefined;
   useOpenRowKept(activeId ?? '', line);
-  const here = <TextButton onPress={() => setScope('here')}>{t('scope.toHere')}</TextButton>;
+  const hereLabel = t('scope.toHere', { computer: computerName.trim() || tp('name.computer') });
+  const here = <Button variant="ghost" size="sm" shrink wrap nameTooltip aria-label={hereLabel} onPress={() => setScope('here')}>{hereLabel}</Button>;
   return (
     <>
       {all.readers}
@@ -509,7 +543,11 @@ function AllList({ at, openKey, openComputer, param = '', note: extra, scope, se
         view={view}
         presentation="list"
         actions={rowChat.actions}
-        noViewMenu
+        selectable
+        bulkAlone
+        selectLabel={ts('select')}
+        selectIcon="download"
+        bulkActions={picked => bulkExport(picked, row => row.computer ? all.targetOf(row.computer) : null)}
         noMatch={t('list.noMatch')}
         countLabel={(n) => t('list.count', { count: n })}
         groupBy={(r) => r.computer}
@@ -522,7 +560,6 @@ function AllList({ at, openKey, openComputer, param = '', note: extra, scope, se
         onRetry={all.refetch}
         onRefresh={all.refetch}
         {...(extra ? { toolbarNote: extra } : {})}
-        toolbarEnd={<ScopeControl t={t} scope={scope} onChange={setScope} />}
         empty={all.rows && all.rows.length === 0 ? <NoneShown t={t} refresh={all.refetch} more={all.loadMore} secondary={here} /> : undefined}
         {...(all.total !== null ? { total: all.total } : {})}
         {...(all.loadMore ? { onLoadMore: all.loadMore } : {})}

@@ -12,13 +12,15 @@
 import { expect, test } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { said } from '../../kit/layouts/faq.testing';
 import { TERM_WORDS, TERM_WORD_TABLES } from './termWords';
 
 const SRC = path.resolve(import.meta.dir, '../..');
 const ROOTS = ['ask', 'kit', 'pages', 'shell'];
 // kit/gallery: the kit's specimen page, fixtures mode on the web only.
 // pages/board: a terminal draws a hand-off in the Board's place; the last test holds what it can still draw of it.
-const LEFT_OUT = ['pages/bots/voice/', 'kit/gallery/', 'pages/board/'];
+// pages/browsers: a hand-off too, and "this browser" there is the one on the computer; a test below holds what a terminal draws of it.
+const LEFT_OUT = ['pages/bots/voice/', 'kit/gallery/', 'pages/board/', 'pages/browsers/'];
 // Also "another tab", "another window", "reload the page", "a reload": where another sender is, or how to start over.
 // And "page or tab" / "page and tab" (either order): every place the Hub is open, which in a terminal is its pages.
 // And "browser tab": where something opens. A terminal has no tab; the variant says what it is, a web page.
@@ -123,7 +125,6 @@ const NOT_DRAWN = new Set([
   'pages/notifications/strings.en.json h.test.ctor',
   'pages/notifications/strings.en.json h.test.denied',
   'pages/notifications/strings.en.json h.test.unsupported',
-  'pages/notifications/strings.en.json h.why.no_api',
   'pages/notifications/strings.en.json h.broken.text',
   'pages/notifications/strings.en.json h.blocked.text',
   'pages/notifications/strings.en.json h.reenable.chrome',
@@ -153,9 +154,27 @@ const NOT_DRAWN = new Set([
   'pages/referrals/strings.en.json share.browser',
   // the web's browser-alerts card (parts/BrowserCard.tsx `h.why.*`); a terminal draws BrowserCard.term.tsx
   'pages/notifications/strings.en.json h.why.ios_tab',
+  'pages/notifications/strings.en.json h.why.no_api',
   // the form for a computer's user name and password (shell/ComputerLogin.tsx): only the web shell mounts it
   // (shell/AppShell.tsx); a terminal says that the computer asks for them and has no form for it
   'shell/ComputerLogin.strings.en.json form.rememberHelp',
+  // why the web's live picture paused; a terminal draws LiveView.term.tsx, which has no picture and reads no `why.*`
+  'kit/live/LiveView.strings.en.json why.tab',
+  // the web page's own answer about alerts (parts/Reach.tsx `reach.<state>`): Learn.tsx draws Reach only on the web, a
+  // terminal keeps the four sections with BrowserCard.term.tsx
+  'pages/notifications/strings.en.json reach.on',
+  'pages/notifications/strings.en.json reach.off',
+  'pages/notifications/strings.en.json reach.ask',
+  'pages/notifications/strings.en.json reach.blocked',
+  'pages/notifications/strings.en.json reach.broken',
+  'pages/notifications/strings.en.json reach.unsupported',
+  // no source reads it
+  'pages/notifications/strings.en.json learn.lead',
+  // the steps beside the web's sign-in door (pages/onboarding/door/Door.tsx, mounted by view.tsx only)
+  'pages/onboarding/strings.en.json door.step.computer.why',
+  // a row menu that did not load offers it only where the page can be loaded again: a terminal's canReload is always
+  // false (kit/lazyPanel.reload.term.ts)
+  'shell/rowActions/strings.en.json lost.reload',
 ]);
 // Drawn in a terminal, and rightly about a browser: each says in its own words that it describes the Hub on the web.
 // (A test below checks that each still says "on the web" or "web Hub".)
@@ -165,6 +184,13 @@ const ABOUT_THE_WEB = new Set([
 ]);
 // Drawn in a terminal and true there as written: the browser named is not the Hub's place.
 const TRUE_HERE = new Set([
+  // what an agent does with the browser on its computer
+  'pages/ai/parts/browserSteps.strings.en.json start.o',
+  'pages/ai/parts/browserSteps.strings.en.json stop.o',
+  // a task for the agent, about the browser on the computer
+  'pages/guide/strings.en.json aim.browser.prompt',
+  // Notes itself is opened in a browser, from a terminal too: there everyone has one name
+  'pages/notes/strings.en.json faq.who.a',
   // "the Browser" is the name of an app on the computer
   'pages/guide/strings.en.json recipe.1.body',
   // the browser of the person who opens a referral link remembers it; that is never this Hub
@@ -300,10 +326,12 @@ test('the passcode answers say the lock is the web Hub\'s', () => {
   for (const [key, part] of [
     ['faq.lockProtects.a', 'only the lock screen'],
     ['faq.lockProtects.a', "doesn't encrypt your sign-in: someone who can read"],
-    ['faq.lockScope.a', 'Signing out keeps it. To remove it, choose Remove in the menu beside Lock now'],
-    ['faq.lockScope.a', '10 wrong passcodes also sign you out and clear other saved Hub data'],
+    ['faq.lockScope.a', 'Signing out keeps it'],
+    ['faq.lockScope.a', 'To remove it, choose Remove in the menu beside Lock now'],
+    ['faq.lockScope.a', '10 wrong passcodes'],
+    ['faq.lockScope.a', 'also sign you out and clear other saved Hub data'],
   ] as const) {
-    expect({ part, web: web[key]!.includes(part), term: term[key]!.includes(part) }).toEqual({ part, web: true, term: true });
+    expect({ part, web: said(web[key]!).includes(part), term: said(term[key]!).includes(part) }).toEqual({ part, web: true, term: true });
   }
 });
 
@@ -363,8 +391,8 @@ test('the browser-alert answer says the alerts are the web Hub\'s and names no "
   expect(/\bhere\b|\bthis (tab|page|device)\b/i.test(term)).toBe(false);
   expect(PLACE.test(term)).toBe(false);
   // what the web's answer says of an alert is still said
-  for (const said of ['Pop-ups about new notices', 'They come while the Hub is the open tab in its window and you are working elsewhere',"They never show the notice's message."]) {
-    expect({ said, web: web.includes(said), term: term.includes(said) }).toEqual({ said, web: true, term: true });
+  for (const part of ['Pop-ups about new notices', 'They come while the Hub is the open tab in its window and you are working elsewhere', "They never show the notice's message"]) {
+    expect({ part, web: said(web).includes(part), term: said(term).includes(part) }).toEqual({ part, web: true, term: true });
   }
 });
 
@@ -419,6 +447,16 @@ test('the Board is a hand-off in a terminal, and what a terminal still draws of 
     const drawn = TERM_WORDS[put]?.[key] ?? text;
     expect({ key, clean: typeof drawn === 'string' && !PLACE.test(drawn) }).toEqual({ key, clean: true });
   }
+});
+
+// Browsers. A terminal draws a hand-off and two sentences; its menu line and commands are read from the same table.
+test('Browsers is a hand-off in a terminal, and what a terminal draws of it names no browser as the Hub\'s place', () => {
+  const view = readFileSync(path.join(SRC, 'pages/browsers/view.term.tsx'), 'utf8');
+  expect(view).toContain('<Handoff ');
+  const read = [...view.matchAll(/\bt\('([^']+)'/g)].map((m) => m[1]!);
+  expect(read.sort()).toEqual(['terminalHelp', 'title']);
+  const table = JSON.parse(readFileSync(path.join(SRC, 'pages/browsers/strings.en.json'), 'utf8')) as Record<string, string>;
+  for (const key of [...read, 'open', 'start']) expect({ key, clean: typeof table[key] === 'string' && !PLACE.test(table[key]!) }).toEqual({ key, clean: true });
 });
 
 // Three sentences said "page or tab" / "page and tab" and the sweep did not look for it: stopping a tracked model

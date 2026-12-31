@@ -3,19 +3,19 @@
  atlas · Personal  /home/ada
  [Hoody Free ▂▄___]
 ────────────────────────────────────────────────────────────────────────────────
+ [Copy] [⋯]
+
+
+ │ You [Copy]
  │ Run it once now
 
- ✦ Agent on atlas
- ▸ 3 steps ✗ Failed
-
- This conversation got too long for the model. Start a new one, or pick a
- model that can hold more.
-                                                                               ▄
- Open AI models                                                                █
+ ✦ Agent on atlas                                                              ▄
+ ▸ 3 steps ✗ Failed                                                            █
                                                                                █
- ▸ Original message                                                            █
-                                                                               █
- [Copy] [⋯]                                                                    █
+ ✗ This conversation got too long for the model. Start a new one, or pick a    █
+ model that can hold more.                                                     █
+ [Open AI models]                                                              █
+ [⋯]                                                                           █
                                                                                █
  ┌────────────────────────────────────────────────────────────────────────────┐
  │ Message your agent on atlas…                                               │

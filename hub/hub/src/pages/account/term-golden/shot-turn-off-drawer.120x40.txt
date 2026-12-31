@@ -10,7 +10,7 @@
  Vault                 │ 6-digit code or backup code
                        │ │ ____________________________________________________________________________________________
 On atlas ▾             │
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

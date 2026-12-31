@@ -1,0 +1,7 @@
+.lost {
+  padding-block-start: 72px;
+}
+
+.find svg {
+  margin-inline-end: var(--sp-2);
+}

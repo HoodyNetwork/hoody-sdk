@@ -10,7 +10,7 @@
  Vault                 │   Paste a public key to connect from
                        │   your own SSH client.
 On atlas ▾             │                                          Optional: Hoody Terminal opens in your browser
- Programs              │                                          without a key.
+ Programs & apps       │                                          without a key.
  Schedules             │                                          ▸ How do I get a key?
  Scripts               │
  Logs                  │   Other realms                           0 selected
@@ -32,7 +32,7 @@ Account                │   Note                                   │ What thi
  Notifications      26 │                                                                                              █
  Account               │                                                                                              █
                        │   Environment variables                                                                      █
- + Rent servers        │   Values are kept secret and masked as you type.                                             █
+ + Rent servers        │   Masked as you type. Programs on the computer and access keys with that right can read them.█
  Guide                 │   ┃ a!                         = │ value          [Show what you typed]   [Remove variable 1]█
  Support             2 │   ✗ A variable name has letters, numbers and underscores only.                               ▀
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────

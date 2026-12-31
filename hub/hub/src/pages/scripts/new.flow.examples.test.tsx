@@ -43,6 +43,11 @@ async function open() {
   const field = await box();
   return { r, user, field, at: loc(r) };
 }
+/** The menu with the examples that do not stand under the field. */
+async function openMore(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('button', { name: strings['flow.what.moreExamples'] }));
+  return within(await screen.findByRole('menu', {}, SLOW));
+}
 /** Still on the first step, with nothing sent. */
 const stayed = (r: Parameters<typeof loc>[0], at: string) => {
   expect(loc(r)).toBe(at);
@@ -55,12 +60,12 @@ beforeEach(() => {
 });
 
 describe('New script flow: example prompts under the description', () => {
-  it('4 to 6 examples, each a button with its own words, none of them a ready-made idea', async () => {
-    await open();
+  it('three examples as buttons, every other one behind More ideas, none of them a ready-made idea', async () => {
+    const { user } = await open();
     const buttons = (await examples()).getAllByRole('button');
-    expect(buttons.length).toBeGreaterThanOrEqual(4);
-    expect(buttons.length).toBeLessThanOrEqual(6);
-    expect(buttons.map((b) => b.textContent)).toEqual(EXAMPLES.map(label));
+    expect(buttons).toHaveLength(3);
+    const more = await openMore(user);
+    expect([...buttons.map((b) => b.textContent), ...more.getAllByRole('menuitem').map((m) => m.textContent)]).toEqual(EXAMPLES.map(label));
     const ready = Object.entries(strings).filter(([k]) => /^idea\.[\w-]+$/.test(k)).map(([, v]) => v);
     for (const id of EXAMPLES) {
       expect(ready).not.toContain(label(id));
@@ -80,9 +85,9 @@ describe('New script flow: example prompts under the description', () => {
 
   it('words already typed are kept exactly, spaces and line breaks too: the example goes after them', async () => {
     const { r, user, field, at } = await open();
-    await user.type(field, 'Keep this{Enter}');
+    await user.type(field, 'Keep this{Shift>}{Enter}{/Shift}');
     const id = EXAMPLES[4];
-    await user.click((await examples()).getByRole('button', { name: label(id) }));
+    await user.click((await openMore(user)).getByRole('menuitem', { name: label(id) }));
     await waitFor(() => expect(field.value).toBe(`Keep this\n\n${fill(id)}`));
     stayed(r, at);
   });

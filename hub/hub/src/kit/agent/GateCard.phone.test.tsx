@@ -1,14 +1,16 @@
-// Vitest: an approval card on a narrow conversation (a phone). A long command shows its first lines and "Show all (24 lines)"
-// before the buttons (LineFold.tsx: eight, fewer on a low screen); a card that is not narrow, a short command and a text shown as written with its tick stay
-// whole. While it is folded, Allow once says how many lines are left and its first press opens them (folds.ts; in the terminal:
-// GateCard.fold.term.test.tsx). The buttons come in this order: Allow once, Deny, and after them what allows more than this call.
+// Vitest: an approval card, most of all on a narrow conversation (a phone). A long command shows its first three lines and "Show all (24
+// lines)" before the buttons (LineFold.tsx), on a wide card too; a short command and a text shown as written with its tick stay
+// whole. While it is folded, its own row alone says so, and the first press on
+// Allow once opens it (folds.ts; in the terminal: GateCard.fold.term.test.tsx). The buttons come in this order: Allow once, Deny, and after them what allows more than this call.
 // The sizes are given here (jsdom draws none); in a browser: pages/bots/approve.phone.spec.ts.
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GateAllowAll } from './gateAllowAll';
 import { GateCard, type CardProps, type GateView } from './GateCard';
+import kitStrings from '../strings.en.json';
 import modeStrings from './ApprovalMode.strings.en.json';
 import strings from './Conversation.strings.en.json';
+import slimStrings from './slim/slim.strings.en.json';
 
 const LINE = 20;
 const command = (n: number) => Array.from({ length: n }, (_, i) => `mkdir part-${i + 1}`).join('\n');
@@ -18,6 +20,7 @@ const props = (o: Partial<CardProps>): CardProps => ({
 });
 const more = (n: number) => strings['agent.showAllLines'].replace('{{n}}', String(n));
 const names = () => screen.getAllByRole('button').map((b) => b.textContent);
+const openMore = () => fireEvent.click(screen.getByRole('button', { name: slimStrings['gate.more'] }));
 
 let width = 358;
 beforeEach(() => {
@@ -53,6 +56,12 @@ describe('a long command on a narrow card', () => {
     fireEvent.click(less);
     expect(container.querySelector('[data-folded]')).not.toBeNull();
   });
+  it('keeps the command name and Copy without drawing the header', () => {
+    render(<GateCard {...props({})} />);
+    expect(screen.getByRole('figure', { name: 'Shell' })).toBeInTheDocument();
+    expect(screen.queryByText('Shell')).toBeNull();
+    expect(screen.getByRole('button', { name: kitStrings['code.copy'] })).toBeInTheDocument();
+  });
   it('a new command starts folded, also after the one before it was opened', () => {
     const { container, rerender } = render(<GateCard {...props({})} />);
     fireEvent.click(screen.getByRole('button', { name: more(24) }));
@@ -60,29 +69,23 @@ describe('a long command on a narrow card', () => {
     expect(container.querySelector('[data-folded]')).not.toBeNull();
     expect(screen.getByRole('button', { name: more(30) })).toBeTruthy();
   });
-  it('nine lines are shown whole: a fold never hides a single line', () => {
-    const { container } = render(<GateCard {...props({ gate: gate(9) })} />);
+  it('four lines are shown whole: a fold never hides a single line; five show three', () => {
+    const { container, rerender } = render(<GateCard {...props({ gate: gate(4) })} />);
     expect(container.querySelector('[data-folded]')).toBeNull();
-    expect(screen.queryByRole('button', { name: more(9) })).toBeNull();
+    expect(screen.queryByRole('button', { name: more(4) })).toBeNull();
+    rerender(<GateCard {...props({ gate: gate(5) })} />);
+    expect(container.querySelector<HTMLElement>('[data-folded]')?.style.getPropertyValue('--fold-lines')).toBe('3');
   });
-  it('a low screen shows fewer lines, never fewer than three, and folds a shorter command too; a phone that is turned is measured again', () => {
-    let height = 640;
-    vi.spyOn(document.documentElement, 'clientHeight', 'get').mockImplementation(() => height);
-    const { container } = render(<GateCard {...props({ gate: gate(7) })} />);
-    const fold = () => container.querySelector<HTMLElement>('[data-folded]')?.style.getPropertyValue('--fold-lines');
-    expect(fold()).toBe('5');
-    height = 300;
-    act(() => { window.dispatchEvent(new Event('resize')); });
-    expect(fold()).toBe('3');
-    height = 1000;
-    act(() => { window.dispatchEvent(new Event('resize')); });
-    expect(fold()).toBeUndefined();
-  });
-  it('a card that is not narrow stays as it was', () => {
+  it('a wide card folds it too, once, and its first press on Allow once opens it', () => {
     width = 720;
-    const { container } = render(<GateCard {...props({})} />);
+    const onDecide = vi.fn();
+    const { container } = render(<GateCard {...props({ onDecide })} />);
+    expect(container.querySelector('[data-folded] pre')?.textContent).toBe(command(24));
+    expect(screen.getAllByRole('button', { name: more(24) })).toHaveLength(1);
+    expect(screen.queryByText(/^\d+ more lines$/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${strings['agent.allowOnce']}`) }));
+    expect(onDecide).not.toHaveBeenCalled();
     expect(container.querySelector('[data-folded]')).toBeNull();
-    expect(screen.queryByRole('button', { name: more(24) })).toBeNull();
   });
   it('a text shown as written, which has its own tick, is never folded', () => {
     const { container } = render(<GateCard {...props({ gate: { ...gate(1), params: { command: `${command(24)}\necho \u202Eevil` } } })} />);
@@ -97,13 +100,13 @@ describe('a folded command is opened before it can be allowed', () => {
   let now = 10_000;
   beforeEach(() => { now = 10_000; vi.spyOn(performance, 'now').mockImplementation(() => now); });
 
-  it('says how many lines are left right before Allow once; no such line on a card that folds nothing', () => {
+  it('says once that there is more: Show all with the number of lines, right above the buttons, and nothing between them', () => {
     const { rerender } = render(<GateCard {...props({})} />);
-    const line = screen.getByText(left(16));
-    expect(line.compareDocumentPosition(button('agent.allowOnce')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(line.nextElementSibling?.contains(button('agent.allowOnce')), 'nothing between the two').toBe(true);
-    rerender(<GateCard {...props({ gate: gate(9) })} />);
+    const all = screen.getByRole('button', { name: more(24) });
+    expect(all.compareDocumentPosition(button('agent.allowOnce')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByText(/more lines/)).toBeNull();
+    rerender(<GateCard {...props({ gate: gate(4) })} />);
+    expect(screen.queryByText(/more lines|Show all/)).toBeNull();
   });
   for (const [what, press] of [
     ['a press', () => fireEvent.click(button('agent.allowOnce'))],
@@ -131,10 +134,10 @@ describe('a folded command is opened before it can be allowed', () => {
     const onDecide = vi.fn();
     const input = Object.fromEntries(Array.from({ length: 24 }, (_, i) => [`field_${i + 1}`, `value ${i + 1}`]));
     const { container, rerender } = render(<GateCard {...props({ onDecide, gate: { kind: 'confirm', risk: '', tool: 'send_report', params: input } })} />);
-    // 26 lines of JSON, 12 of them shown: said by the block's own row and again right above Allow once.
+    // 26 lines of JSON, 12 of them shown: said by the block's own row, and on a wide card again right above Allow once.
     const said = screen.getAllByText(left(14));
-    expect(said).toHaveLength(2);
-    expect(said[1]!.nextElementSibling?.contains(button('agent.allowOnce'))).toBe(true);
+    expect(said).toHaveLength(wide < 600 ? 1 : 2);
+    if (wide >= 600) expect(said[1]!.nextElementSibling?.contains(button('agent.allowOnce'))).toBe(true);
     expect(container.textContent).not.toContain('value 24');
     fireEvent.click(button('agent.allowOnce'));
     expect(onDecide).not.toHaveBeenCalled();
@@ -151,6 +154,7 @@ describe('a folded command is opened before it can be allowed', () => {
   it('Allow for this session and Allow everything open it first too; Deny answers at once', () => {
     const onDecide = vi.fn(), all = vi.fn();
     render(<GateAllowAll.Provider value={all}><GateCard {...props({ onDecide })} /></GateAllowAll.Provider>);
+    openMore();
     fireEvent.click(screen.getByRole('button', { name: modeStrings['am.card.all'] }));
     expect(all).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: strings['agent.showLess'] }));
@@ -177,8 +181,7 @@ describe('a folded command is opened before it can be allowed', () => {
     expect(onDecide).toHaveBeenCalledTimes(1);
     expect(screen.getByText(strings['agent.openedAll'])).toBeTruthy();
     cleanup();
-    width = 720;
-    render(<GateCard {...props({ onDecide })} />);
+    render(<GateCard {...props({ gate: gate(2), onDecide })} />);
     fireEvent.click(button('agent.allowOnce'));
     expect(onDecide).toHaveBeenCalledTimes(2);
   });
@@ -192,10 +195,14 @@ describe('the order of the buttons', () => {
   for (const [what, w] of [['narrow', 358], ['wide', 720]] as const) it(`Allow once, Deny, then Allow for this session, on a ${what} card`, () => {
     width = w;
     render(<GateCard {...props({ gate: gate(2) })} />);
+    // What allows more than this call is never beside the two answers: it stands behind More, with what it covers.
+    expect(screen.queryByRole('button', { name: strings['agent.allowSession'] })).toBeNull();
+    openMore();
     const all = names();
     const at = [strings['agent.allowOnce'], strings['agent.deny'], strings['agent.allowSession']].map((n) => all.findIndex((x) => x?.startsWith(n)));
     expect(at.every((i) => i >= 0)).toBe(true);
     expect(at).toEqual([...at].sort((a, b) => a - b));
+    expect(screen.getByRole('button', { name: strings['agent.allowSession'] }).nextElementSibling?.textContent).toBe(modeStrings['am.card.session.bash']);
   });
   it('the card never puts the keyboard on Allow once by itself', () => {
     render(<GateCard {...props({})} />);

@@ -11,7 +11,7 @@ export interface Laid { card?: Wire; over?: Wire; making?: Wire; ready?: readonl
 /** `card`: the one card that waits from then on; without one none does. */
 export interface Step extends Pick<Laid, 'card' | 'over' | 'making' | 'files'> { after: number | 'faulty' }
 
-const PAGE = pageHtml({ top: 'demo', line: 'One command. Your app is online.', install: ['npm install -g my-cli'], copy: true, price: '9 €', demo: 'dark', words: '', look: 0 });
+const PAGE = pageHtml({ top: 'demo', line: 'One command. Your app is online.', install: ['npm install -g my-cli'], copy: true, price: '$9', demo: 'dark', words: '', look: 0 });
 const BADGE = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 260"><rect width="640" height="260" fill="#fff"/><rect x="70" y="90" width="300" height="80" fill="#3a3f46"/><rect x="370" y="90" width="200" height="80" fill="#1f5fbf"/><g fill="#fff" font-family="ui-monospace,monospace" font-size="30"><text x="98" y="141">deployed with</text><text x="408" y="141">my-cli</text></g></svg>';
 const CHANGES = '1.5.0\n\n+ Login stays valid for 30 days\n+ deploy starts twice as fast\n- A crash when the folder has a space in its name';
 
@@ -64,8 +64,8 @@ export const laidOf: Record<string, () => Laid> = {
   outGone: () => ({ card: finished(demo), over: demoDone }),
   /** The page at its own address, in a frame: the one address of the web that is there for examples. */
   outFrame: () => at('https://example.com/', 'yes'),
-  outLink: () => at('https://example.computers.hoody.com/shop', 'not_checked'),
-  outNoAnswer: () => at('https://example.computers.hoody.com/shop', 'no'),
+  outLink: () => at('https://example.computers.hoody.com/demo', 'not_checked'),
+  outNoAnswer: () => at('https://example.computers.hoody.com/demo', 'no'),
   outAsks: () => ({
     card: ask('c52', 'Which address is yours?', ['my-cli.dev', 'mycli.dev'], { from: 'bot', body: 'I found two with this name.', can: ['choice', 'own', 'ignore', 'skip', 'unsure'], answers_point: 9, place: 'address' }),
     over: replied([item(9, 'question', ...PLACE, 'c52')]),
@@ -73,6 +73,12 @@ export const laidOf: Record<string, () => Laid> = {
   outWorks: () => ({ over: work(1, message('working', [item(7, 'done', ...TOP), item(8, 'working', ...OTHERS)])) }),
   outStill: () => ({ over: work(1, message('working', [item(7, 'working', ...TOP)], {}, 190)) }),
   outHelps: () => ({ over: work(1, message('working', [item(7, 'working', ...TOP)], { helps: true, reply: 214, text: 'A helper is on it.' })) }),
+  /** A helper of the Bot waits for the person's yes, while the Feed's own words still say what is being made. */
+  outPermit: () => ({
+    card: { id: 'c53', kind: 'approval', from: 'made', title: 'Your Bot needs your yes.', body: 'wants to change the file index.html', can: ['skip'], approval: { session_id: 'helper-1', gate_id: 'gate-9', question: false, helper: 'A new top for my-cli', tool: 'write_file', summary: 'Change the file index.html', cut: true, state: 'open', outcome: '' } },
+    making: { title: 'A new top for my-cli', what: 'a small page', point: 7, show: null, can: ['own'] },
+    over: work(1, message('working', [item(7, 'working', ...TOP)])),
+  }),
   outStopped: () => ({ over: work(0, message('over', lost)) }),
   outSignedOut: () => ({ over: work(0, message('over', lost, { why: 'signed_out' })), again: work(1, message('sent', [item(7, 'sent', ...TOP)], { began_at: null }, 0)) }),
   outLimit: () => ({ over: work(0, message('over', lost, { why: 'limit' })) }),

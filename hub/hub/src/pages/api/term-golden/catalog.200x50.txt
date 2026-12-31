@@ -10,7 +10,7 @@
  Vault                 │  │ Add the Hoody skill to your project │                                                                                                                                     █
                        │  └─────────────────────────────────────┘                                                                                                                                     █
 On atlas ▾             │  ┌─────────────────────────────────────┐                                                                                                                                     █
- Programs              │  │ AI chat                           ✦ │                                                                                                                                     █
+ Programs & apps       │  │ AI chat                           ✦ │                                                                                                                                     █
  Schedules             │  │ Use a chat that can open links      │                                                                                                                                     █
  Scripts               │  └─────────────────────────────────────┘                                                                                                                                     █
  Logs                  │  ┌─────────────────────────────────────┐                                                                                                                                     █

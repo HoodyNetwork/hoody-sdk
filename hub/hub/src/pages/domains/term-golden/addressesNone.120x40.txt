@@ -10,7 +10,7 @@
  Vault                 │
                        │  · No domains yet
 On atlas ▾             │    Get a free address for an app now, or find a domain name of your own.
- Programs              │
+ Programs & apps       │
  Schedules             │     + Get a free address   Find a domain
  Scripts               │
  Logs                  │

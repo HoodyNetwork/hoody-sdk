@@ -3,6 +3,7 @@
 // popped to the page before (the Add link's entry): the link the Board took for that entry must stay taken, or its
 // address drop (a replace to /board) lands on the page the person went back to. The same link pushed again is a new
 // entry and is taken again. Here beside the page host, whose hold it drives (as realmParam.keys.test does for Keys).
+import '@app/fixtures';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, type ParsedLocation, RouterProvider, useRouterState } from '@tanstack/react-router';
 import { act, cleanup, render, screen } from '@testing-library/react';
@@ -14,6 +15,7 @@ import { buildRouter } from '../app/router';
 import { useKeepPage } from './pageHost';
 import boardStrings from '../pages/board/strings.en.json';
 import { TAKEN_KEEP, useAddLinks } from '../pages/board/parts/BoardView';
+import { useAppLink, type AppRequest } from '../pages/board/parts/appLink';
 
 // A history that gives no entry key: useLocationEntry reads '' and the Board falls back to today's rule.
 const K = vi.hoisted(() => ({ none: false }));
@@ -23,6 +25,7 @@ vi.mock('@kit/nav', async (orig) => {
 });
 
 const taken: number[] = [];
+const apps: AppRequest[] = [];
 // The transition the browser showed: the route has popped to the folder, the host still draws the Board
 // as shown (hidden() false) and gives it its own last location, the Add link's entry. `stale` puts the Board there.
 const T = { stale: false, link: null as ParsedLocation | null, links: [] as ParsedLocation[], bump: () => undefined as void };
@@ -35,7 +38,8 @@ function Board() {
   T.bump = () => setDraw((n) => n + 1);
   const host = useContext(PageNavHoldContext);
   const live = useRouterState({ select: (x) => x.location });
-  if (live.search && (live.search as Record<string, string>).add && !T.stale) {
+  const search = live.search as Record<string, string> | undefined;
+  if ((search?.add || search?.app) && !T.stale) {
     T.link = live;
     if (!T.links.some((l) => keyOf(l) === keyOf(live))) T.links.push(live);
   }
@@ -46,6 +50,8 @@ function Adds() {
   const adds = useAddLinks();
   const last = adds.queue.at(-1)?.n;
   if (last !== undefined && !taken.includes(last)) taken.push(last);
+  const { waiting } = useAppLink();
+  if (waiting && !apps.includes(waiting)) apps.push(waiting);
   return <h1 data-hub-title tabIndex={-1}>Board</h1>;
 }
 function Files() {
@@ -84,6 +90,34 @@ afterEach(() => {
   cleanup();
   document.body.innerHTML = '';
   taken.length = 0;
+  apps.length = 0;
+});
+
+describe("an app's link on a kept Board is taken once per history entry", () => {
+  const APP = '/board?app=run%3Ae00001&cid=c0a7150000000000000000a1';
+
+  it('the Board drawn on the taken entry while the route popped away takes nothing and stays off the page gone back to', async () => {
+    const r = await open(FOLDER);
+    await r.go(APP);
+    expect(r.at()).toBe('/board');
+    expect(apps).toHaveLength(1);
+    await act(async () => { T.stale = true; router(r).history.back(); await tick(0); });
+    await act(async () => { await tick(200); });
+    expect(r.at()).toBe(FOLDER);
+    expect(apps).toHaveLength(1);
+  });
+
+  it('the same link pushed again is taken again, with an entry key and without', async () => {
+    for (const none of [false, true]) {
+      K.none = none;
+      apps.length = 0;
+      const r = await open(FOLDER);
+      await r.go(APP);
+      await r.go(APP);
+      expect(apps).toHaveLength(2);
+      cleanup();
+    }
+  });
 });
 
 describe('an Add link on a kept Board is taken once per history entry', () => {

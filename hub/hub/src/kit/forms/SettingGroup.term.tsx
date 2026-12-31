@@ -84,7 +84,7 @@ export const SettingGroup: typeof Web.SettingGroup = ({ variant = 'value', title
 };
 
 /** One row (group mode; SettingRow outside a group renders this too). */
-export const GroupRow: typeof Web.GroupRow = ({ label, help, code, info, children, outcome, error, detail, errorWords, onCheck, onStop, actions, tone = 'default', control, reveal, reset }) => {
+export const GroupRow: typeof Web.GroupRow = ({ label, help, code, info, children, outcome, error, detail, errorWords, onCheck, onStop, actions, tone = 'default', control, reveal, reset, below = false, dependent = false }) => {
   const parent = useFormState();
   const fieldGroup = useSettingGroup()?.variant === 'field';
   const o = useOutcome(outcome);
@@ -135,7 +135,7 @@ export const GroupRow: typeof Web.GroupRow = ({ label, help, code, info, childre
   const valueTooWide = fieldGroup && own !== null && size !== null && size.width < SETTING_LABEL_CELLS + ROW_GAP + own + beside;
   // Side by side needs the label column, the value's least room (none without a value) and the whole cluster: the
   // cluster never shrinks, so a row whose actions alone do not fit beside the label stacks too.
-  const stacked = size !== null && (valueTooWide || size.width < STACK_BELOW || (beside > 0 && size.width < SETTING_LABEL_CELLS + ROW_GAP + (hasValue ? VALUE_BESIDE_MIN : 0) + beside));
+  const stacked = size !== null && (below || valueTooWide || size.width < STACK_BELOW || (beside > 0 && size.width < SETTING_LABEL_CELLS + ROW_GAP + (hasValue ? VALUE_BESIDE_MIN : 0) + beside));
   // Stacked, a value shares its line with the actions (not with a switch: that row keeps its own form) while it keeps
   // VALUE_BESIDE_MIN cells there; narrower still, the actions go under it.
   const valueLine = stacked && hasValue && showActions && !control && size !== null && size.width >= VALUE_BESIDE_MIN + beside;
@@ -243,7 +243,7 @@ export const GroupRow: typeof Web.GroupRow = ({ label, help, code, info, childre
     </Box>
   );
   return (
-    <Box dir="column" shrink={0} pad={{ top: 1 }} onSize={onSize}>
+    <Box dir="column" shrink={0} pad={{ top: dependent ? 0 : 1 }} onSize={onSize}>
       {stacked ? (
         <Box dir="column" shrink={0} gap={0}>
           {switchRow && control ? (

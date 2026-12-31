@@ -12,6 +12,7 @@ import { addDir, failListingWhile, resetFiles, skipInListingWhile } from './fixt
 import { extractGate, extractsSent } from './archive.fixtures';
 import { clearExtractResultsForTest, keepExtractResult, useExtractResults } from './data';
 import page from './page';
+import { interpolate } from '@kit';
 import strings from './strings.en.json';
 import a from './Archive.strings.en.json';
 
@@ -157,7 +158,7 @@ describe('Extract here…', () => {
     await renderPage(page, { path: ADA, state: 'archiveOff' });
     await rowAction(/site\.zip/, `${a['action.extract']}…`);
     const d = await screen.findByRole('dialog', { name: fill(a['extract.title'], { name: 'site.zip' }) });
-    expect(await within(d).findByText(a['extract.off'])).toBeInTheDocument();
+    expect(await within(d).findByText(interpolate(a['extract.off'], { name: 'atlas' }))).toBeInTheDocument();
     expect(within(d).getByRole('button', { name: a['extract.primary'] })).toBeDisabled();
     expect(extractsSent).toHaveLength(0);
   });
@@ -237,6 +238,29 @@ describe('what each answer said is kept until the person closes it', () => {
     await waitFor(() => expect(screen.queryByText(first)).toBeNull());
     expect(screen.getByText(second)).toBeInTheDocument();
   }, 60_000);
+
+  it('Stop in the dialog ends a running extract: it says so, and that nothing was kept', async () => {
+    const { d } = await openExtract('archiveLong');
+    await press(d);
+    await userEvent.click(await within(d).findByRole('button', { name: a['extract.stop'] }, { timeout: 10_000 }));
+    expect(await screen.findByText(new RegExp(fill(a['extract.stopped'], { name: 'site.zip' }).replace(/\./g, '\\.')), {}, { timeout: 10_000 })).toBeInTheDocument();
+    expect(screen.queryByText(heldLine)).toBeNull();
+  }, 30_000);
+
+  it('left while it runs: on return the line on the page says that it runs, not that it may have, and can stop it', async () => {
+    const { d, r } = await openExtract('archiveLong');
+    await press(d);
+    await waitFor(() => expect(extractsSent).toHaveLength(1));
+    act(() => r.router.history.push(`${ADA}&tab=transfers`));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    act(() => r.router.history.push(ADA));
+    const line = await screen.findByText(new RegExp(fill(a['held.running'], { name: 'site.zip', dest: 'site' }).replace(/\./g, '\\.')), {}, { timeout: 10_000 });
+    expect(line).toBeInTheDocument();
+    expect(screen.queryByText(heldLine)).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: a['extract.stop'] }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: a['extract.stop'] })).toBeNull(), { timeout: 10_000 });
+    expect(await screen.findByText(new RegExp(fill(a['extract.stopped'], { name: 'site.zip' }).replace(/\./g, '\\.')), {}, { timeout: 10_000 })).toBeInTheDocument();
+  }, 30_000);
 
   it('a result shown in the dialog stays after leaving Browse without closing it: the band shows it on return', async () => {
     const { d, r } = await openExtract('archiveReplaced');

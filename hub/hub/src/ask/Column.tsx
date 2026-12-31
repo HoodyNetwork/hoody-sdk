@@ -6,22 +6,24 @@
 // DockSession.
 import { RetryDialog } from '@kit/agent/RetryDialog';
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { AttachChip, AttachList, Band, Button, CardBody, CardFrame, CardHead, DecidedLine, MessageCopy, Prose, ReasonButton, ReplyBox, ReplyFooter, TextButton, cx, formatNumber, levelRefused, useNow, useStrings } from '@kit';
+import { AttachChip, AttachList, Band, Button, CardBody, CardFrame, CardHead, DecidedLine, MessageCopy, Prose, ReasonButton, ReplyBox, ReplyFooter, TextButton, chatRows, cx, formatNumber, levelRefused, useNow, useShellData, useStrings } from '@kit';
+import { letWordsGo, selectsIn } from '@kit/agent/chatRows';
+import { useFootPress } from '@kit/chat/footPress';
 import { StoredPicture } from '@kit/agent/StepPictures';
-import { parseAskMessage } from '@kit/ask';
 import { Author, SentText } from '@kit/agent/SentMessage';
-import { sentCopy } from '@kit/agent/SentMessage.pure';
+import { incoming, sentCopy } from '@kit/agent/SentMessage.pure';
 import { StepTrail } from '@kit/agent/StepTrail';
 import { SummaryNote } from '@kit/agent/SummaryNote';
 import { links as aiLinks } from '../pages/ai/links';
 import { ToPageButton } from './links';
 import { clean } from './code';
 import * as C from './conv';
+import { displayBlocks, type DisplayBlock } from './display';
 import type { AskEngine, Snapshot } from './engine';
 import { failureKey } from './logic';
 import { hideSecrets } from './md';
 import { PlanRow, waitsForPlan } from './ModelChoice';
-import { canCheckRow, canEdit, canResend, canStopTracking, queuedWords, retryFor, retryOutcome, unknownWords, withoutWentAgain } from './rowActions';
+import { canCheckRow, canEdit, canResend, canStopTracking, queuedWords, retryFor, retryOutcome, unknownWords } from './rowActions';
 import { flowLine, runLine, runsElsewhere } from './runLine';
 import strings from './strings.en.json';
 import s from './Ask.module.css';
@@ -39,11 +41,10 @@ export { agentCutCommand, clock, duration, shownReply, toolVerb, trailSteps } fr
 // one-line request; its instructions and the page's context are one press away under "Context sent", whole and as sent.
 // 8000 UTF-16 units hold the agent's 4000 characters.
 /** `onEdit`: a Not sent message with files goes back to the composer to be fixed (its text through this). */
-export function UserBlock({ msg, eng, t, onEdit }: { msg: C.UserMsg; eng: AskEngine; t: T; onEdit?: (uid: string) => void }) {
+export function UserBlock({ msg, sender, eng, t, onEdit }: { sender?: DisplayBlock['sender']; msg: C.UserMsg; eng: AskEngine; t: T; onEdit?: (uid: string) => void }) {
   const [all, setAll] = useState(false);
   const sent = clean(msg.text, 8000).text;
-  const m = parseAskMessage(sent);
-  const words = m.title ?? m.text;
+  const words = sentCopy(sent, [], sender);
   const long = words.split('\n').length > 8 || words.length > 900;
   const names = [
     ...(msg.pics ?? []).map((p, i) => p.name || t('ask.attPicture', { n: i + 1 })),
@@ -51,11 +52,11 @@ export function UserBlock({ msg, eng, t, onEdit }: { msg: C.UserMsg; eng: AskEng
     ...(msg.files ?? []).map((f) => f.name),
   ];
   return (
-    <div className={s.userWrap} data-copy-host="">
-      <Author who="you" at={msg.at} />
+    <div className={s.userWrap} data-incoming={incoming(sender) || undefined} data-copy-host="">
+      <Author who={sender ?? "you"} />
       {(sent || names.length > 0) && <div className={s.userRow}>
         <div className={s.user}>
-          <SentText text={sent} fold={long && !all} />
+          <SentText text={sent} fold={long && !all} sender={sender} />
           {msg.pics?.length || msg.imgs?.length || msg.files?.length ? (
             <AttachList label={t('ask.attSent')} big>
               {msg.pics?.map((p, i) => {
@@ -73,10 +74,10 @@ export function UserBlock({ msg, eng, t, onEdit }: { msg: C.UserMsg; eng: AskEng
             </AttachList>
           ) : null}
         </div>
-        <MessageCopy text={sentCopy(sent, names)} at="beside" />
       </div>}
       {long && <TextButton onPress={() => setAll((v) => !v)}>{all ? t('ask.showLess') : t('ask.showAll')}</TextButton>}
       <UserState msg={msg} eng={eng} t={t} onEdit={onEdit} />
+      <MessageCopy text={sentCopy(sent, names, sender)} at="under" end={!incoming(sender)} time={msg.at} />
     </div>
   );
 }
@@ -171,12 +172,18 @@ export function FailureExtras({ kind, ended, eng, t }: { kind: string; ended: bo
     </>
   );
 }
+/** The question before a Retry. The engine keeps the name its computer had when it was made (none, while the list was still
+ *  loading), so the name is the list's own, as in the head of the dock. */
+export function DockRetry({ eng, confirm, close }: { eng: AskEngine; confirm: () => Promise<boolean>; close: () => void }) {
+  const listed = useShellData().computers.find((c) => c.id === eng.slot?.computer);
+  return <RetryDialog computer={listed?.name || eng.slot?.name} confirm={confirm} close={close} />;
+}
 function Failure({ code, retryAt, retry, ended, eng, t, checking }: { code: string; retryAt: string | null; retry: string | null; ended: boolean; eng: AskEngine; t: T; checking?: boolean }) {
   const key = failureKey(code);
   const words = key === 'ask.rateLimited' && retryAt && clock(retryAt) ? t('ask.rateLimitedAt', { time: clock(retryAt) }) : t(key === 'ask.failed' ? 'ask.o.failed' : (key as 'ask.noModel'));
   // `retry` names the failed message (rowActions.retryFor: the newest failed turn, never one Retry cannot help): Retry sends its own text and files, never the composer's.
-  const [confirm, setConfirm] = useState<{ uid: string; run: () => Promise<boolean> } | null>(null);
-  const onRetry = retry ? () => { void eng.retryMsg(retry, run => setConfirm({ uid: retry, run })); } : null;
+  const [confirm, setConfirm] = useState<{ uid: string; engine: AskEngine; run: () => Promise<boolean> } | null>(null);
+  const onRetry = retry ? () => { void eng.retryMsg(retry, run => setConfirm({ uid: retry, engine: eng, run })); } : null;
   return (
     <Band
       tone="danger"
@@ -189,7 +196,7 @@ function Failure({ code, retryAt, retry, ended, eng, t, checking }: { code: stri
       </>}
     >
       {words}
-      {confirm && confirm.uid === retry && <RetryDialog confirm={confirm.run} close={() => setConfirm(null)} />}
+      {confirm && confirm.engine === eng && confirm.uid === retry && <DockRetry eng={eng} confirm={confirm.run} close={() => setConfirm(null)} />}
     </Band>
   );
 }
@@ -204,6 +211,11 @@ type TurnReply = Extract<C.Block, { k: 'reply' }> & { turn?: number };
 /** The host's menu for one finished reply (the kit's TurnMenu shape). */
 type TurnMenu = (t: { key: string; turn: number }) => ReactNode;
 
+/** The turn's menu under a failure line that stands for the whole answer: no Copy, the answer has no words of its own. */
+function FailedMenu({ b, turnMenu, children }: { b: DisplayBlock; turnMenu?: TurnMenu; children: ReactNode }): ReactNode {
+  return <>{children}{turnMenu && b.turn !== undefined && <ReplyFooter text={null} cost={null} at={null} menu={turnMenu({ key: b.key, turn: b.turn })} />}</>;
+}
+
 /** When the Agent finished its answer in the turn that block `i` belongs to: the time of that turn's last finished reply. */
 function answeredAt(bs: readonly C.Block[], i: number): number | undefined {
   let at: number | undefined;
@@ -214,10 +226,10 @@ function answeredAt(bs: readonly C.Block[], i: number): number | undefined {
   return at;
 }
 
-function BlockView({ b, eng, t, last, live, onEdit, turnMenu, headAt, checking }: { b: C.Block; eng: AskEngine; t: T; last: boolean; live: boolean; onEdit?: (uid: string) => void; turnMenu?: TurnMenu; headAt?: number; checking?: string }): ReactNode {
+function BlockView({ b, eng, t, last, live, onEdit, turnMenu, checking }: { b: DisplayBlock; eng: AskEngine; t: T; last: boolean; live: boolean; onEdit?: (uid: string) => void; turnMenu?: TurnMenu; checking?: string }): ReactNode {
   switch (b.k) {
-    case 'user': return <UserBlock msg={b.msg} eng={eng} t={t} onEdit={onEdit} />;
-    case 'trail': return <StepTrail b={trailSteps(b, t)} />;
+    case 'user': return <UserBlock sender={b.sender} msg={b.msg} eng={eng} t={t} onEdit={onEdit} />;
+    case 'trail': return <StepTrail b={trailSteps(b, t)} ran={b.total > 0 && b.done && b.ms !== null && Number.isFinite(b.ms) && b.ms >= 1000 ? duration(b.ms) : undefined} />;
     case 'reply': {
       const text = shownReply(b.text);
       if (!text) return null;
@@ -225,7 +237,7 @@ function BlockView({ b, eng, t, last, live, onEdit, turnMenu, headAt, checking }
         <ReplyBox>
           <Prose text={text} caret={b.streaming && live} unfinished={b.streaming || b.unfinished} marks={!b.streaming} />
           {b.cut && <p className={s.muted}>{t('ask.replyCut')}</p>}
-          {b.final && !b.streaming && <ReplyFooter text={text} cost={b.cost} at={b.at !== headAt ? b.at : null} menu={turnMenu && (b as TurnReply).turn !== undefined ? turnMenu({ key: b.key, turn: (b as TurnReply).turn as number }) : undefined} />}
+          {b.final && !b.streaming && <ReplyFooter text={text} cost={b.cost} at={b.at} menu={turnMenu && (b as TurnReply).turn !== undefined ? turnMenu({ key: b.key, turn: (b as TurnReply).turn as number }) : undefined} />}
         </ReplyBox>
       );
     }
@@ -233,9 +245,9 @@ function BlockView({ b, eng, t, last, live, onEdit, turnMenu, headAt, checking }
     case 'decided': return <DecidedLine d={b.d} />;
     case 'outcome':
       if (b.state === 'completed') return null;
-      if (b.state === 'failed') return <Failure code={b.code} retryAt={b.retryAt} retry={retryFor(b, last)} checking={!!checking && checking === b.retry} ended eng={eng} t={t} />;
-      return <p className={s.outcome}>{t(b.state === 'cancelled' ? 'ask.o.cancelled' : b.unstarted ? 'ask.o.unstarted' : 'ask.o.interrupted')}</p>;
-    case 'error': return <Failure code={b.code} retryAt={b.retryAt} retry={null} ended={false} eng={eng} t={t} />;
+      if (b.state === 'failed') return <FailedMenu b={b} turnMenu={turnMenu}><Failure code={b.code} retryAt={b.retryAt} retry={retryFor(b, last)} checking={!!checking && checking === b.retry} ended eng={eng} t={t} /></FailedMenu>;
+      return <FailedMenu b={b} turnMenu={turnMenu}><p className={s.outcome}>{t(b.state === 'cancelled' ? 'ask.o.cancelled' : b.unstarted ? 'ask.o.unstarted' : 'ask.o.interrupted')}</p></FailedMenu>;
+    case 'error': return <FailedMenu b={b} turnMenu={turnMenu}><Failure code={b.code} retryAt={b.retryAt} retry={null} ended={false} eng={eng} t={t} /></FailedMenu>;
     case 'unsure':
       return (
         // An outcome that could not be read is pending, never a failure: the warn band, and only the read-back action.
@@ -291,8 +303,9 @@ export function Column({ eng, snap, empty, top, onEdit, turnMenu }: ColumnProps)
   const t = useStrings(strings);
   const live = snap.status !== null && snap.status !== 'waiting';
   const now = useNow(live);
-  const bs = withoutWentAgain(C.blocks(snap.conv, now));
-  const retry = retryOutcome(bs);
+  const bs = displayBlocks(C.blocks(snap.conv, now), snap.gates);
+  const candidate = retryOutcome(bs);
+  const retry = candidate && !bs.some(b => b.k === 'user' && b.msg.id === candidate.retry && incoming(b.sender)) ? candidate : undefined;
   if (snap.conv.memory && !snap.savedCuts) turnMenu = undefined;
   // Where the newest turn starts: its message (the whole log when there is none).
   const lastTurn = bs.reduce((at, b, i) => (b.k === 'user' ? i : at), 0);
@@ -303,23 +316,33 @@ export function Column({ eng, snap, empty, top, onEdit, turnMenu }: ColumnProps)
   // Follow the bottom while the person is there; otherwise offer the way back.
   // Scroll positions are DOM members: a terminal draws the log in its own scroll box, which follows the bottom itself.
   const dom = hostEnv().browserPage === true;
+  useLayoutEffect(() => dom ? chatRows(scroller.current) : undefined, [dom]);
+  useFootPress(scroller, dom);
   useLayoutEffect(() => {
     const el = scroller.current;
     if (!el || !dom) return;
-    if (atBottom.current) el.scrollTop = el.scrollHeight;
-    else setBehind(true);
+    // The greeting is read from its start; the first message then follows the bottom.
+    if (!bs.length) el.scrollTop = 0;
+    else if (atBottom.current && !selectsIn(el)) el.scrollTop = el.scrollHeight;
+    else if (el.scrollHeight - el.scrollTop - el.clientHeight > 1.5) { atBottom.current = false; setBehind(true); }
   }, [size, dom]);
+  // Any move up leaves the bottom, however short; a move down to its last line is back there.
+  const topSeen = useRef(0);
   const onScroll = () => {
     const el = scroller.current;
     if (!el || !dom) return;
-    atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24;
+    const left = el.scrollHeight - el.scrollTop - el.clientHeight, by = el.scrollTop - topSeen.current;
+    topSeen.current = el.scrollTop;
+    atBottom.current = !bs.length || left <= 1.5 || (left < 24 && (by > 0.5 || (atBottom.current && by > -0.5)));
     if (atBottom.current) setBehind(false);
   };
   useEffect(onScroll, [size, dom]);
   const toBottom = () => {
     const el = scroller.current;
     if (!el || !dom) return;
+    letWordsGo(el);
     el.scrollTop = el.scrollHeight;
+    topSeen.current = el.scrollTop;
     atBottom.current = true;
     el.focus({ preventScroll: true });
     setBehind(false);
@@ -335,13 +358,13 @@ export function Column({ eng, snap, empty, top, onEdit, turnMenu }: ColumnProps)
         {/* The newest turn's blocks (from its message on) are marked: its reply keeps its actions in sight (kit
             Conversation.module.css), as SessionView's newest turn. */}
         {nothing ? empty : bs.map((b, i) => {
-          // Who answers and when it was finished: once per turn, above the Agent's first block, as SessionView draws it.
+          // Who answers: once per turn, above the Agent's first block, as SessionView draws it, with the time it was finished.
+          const writing = b.k === 'reply' ? b.streaming || b.unfinished || b.underReview : b.k === 'trail' && !b.done;
           const head = b.k !== 'user' && b.k !== 'notice' && (i === 0 || bs[i - 1]?.k === 'user' || bs[i - 1]?.k === 'notice');
-          const headAt = b.k === 'user' ? undefined : answeredAt(bs, bs.slice(0, i + 1).reduce((at, x, j) => (x.k === 'user' ? j + 1 : at), 0));
           return (
             <Fragment key={b.key}>
-              {head && <div className={s.blk} data-k="author" {...(i >= lastTurn ? { 'data-latest': '' } : {})}><Author who="agent" at={headAt} /></div>}
-              <div className={cx(s.blk, b.k === 'user' && i > 0 && s.turnGap)} {...(i >= lastTurn ? { 'data-latest': '' } : {})}><BlockView b={b} eng={eng} t={t} last={b === retry} checking={snap.retryChecking} live={snap.status === 'working'} onEdit={onEdit} turnMenu={turnMenu} headAt={headAt} /></div>
+              {head && <div className={s.blk} data-k="author" {...(i >= lastTurn ? { 'data-latest': '' } : {})}><Author who="agent" at={answeredAt(bs, i)} /></div>}
+              <div data-chat-row="" data-writing={writing ? '' : undefined} className={cx(s.blk, b.k === 'user' && i > 0 && s.turnGap)} {...(i >= lastTurn ? { 'data-latest': '' } : {})}><BlockView b={b} eng={eng} t={t} last={b === retry} checking={snap.retryChecking} live={snap.status === 'working'} onEdit={onEdit} turnMenu={turnMenu} /></div>
             </Fragment>
           );
         })}

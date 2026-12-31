@@ -10,10 +10,10 @@
  Vault                 │     on atlas
                        │ (•) Use an API key
 On atlas ▾             │     Pay as you go on your own key
- Programs              │
+ Programs & apps       │
  Schedules             │ Anthropic API key * (required)
  Scripts               │ │ ______________
- Logs                  │ Enter your API key to continue. Stored on atlas only. It is never shown again.
+ Logs                  │ Required. Stored on atlas only. It is never shown again.
  Tunnels               │
  Notes                 │ [Cancel]  Check and save
 ▌AI    Waiting for you │

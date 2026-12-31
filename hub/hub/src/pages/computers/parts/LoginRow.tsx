@@ -1,13 +1,22 @@
-// The login the Hub uses for this computer's programs (core/computer-login.ts), as one row of Overview's Access: the one
-// place to change or forget it, and the way back to the form after "Not now". No row while the computer asks for none.
+// The login the Hub uses for this computer's programs (core/computer-login.ts), as one row of the place Access (in the
+// terminal of the Overview): the one place to change or forget it, and the way back to the form after "Not now". No row while the computer asks for none.
 import { changeLogin, forgetLogin, loginShown, loginWanted, openLogin, useLoginRev } from '@core';
 import { Icon, Row, TextButton, useStrings } from '@kit';
+import type { ReactNode } from 'react';
 import { subjectOf, targetOf } from '../data';
 import type { Computer } from '../types';
 import { FactRow, RowActions } from './TabRows';
 import strings from './LoginRow.strings.en.json';
 
-export function LoginRow({ computer }: { computer: Computer }) {
+/** Whether there is anything to say: a login is kept for this computer, or its programs ask for one. */
+export function useHasLogin(computer: Computer): boolean {
+  useLoginRev();
+  const subject = subjectOf(computer);
+  return !!subject.server && !!(loginWanted(computer.id) || loginShown(targetOf(subject)));
+}
+
+/** `lead`: another sign at the row's start, where the rows around it have drawn ones. */
+export function LoginRow({ computer, lead }: { computer: Computer; lead?: ReactNode }) {
   const t = useStrings(strings);
   useLoginRev();
   const subject = subjectOf(computer);
@@ -20,7 +29,7 @@ export function LoginRow({ computer }: { computer: Computer }) {
   // Both at once: the login opens some of its programs and another one asks for its own.
   return (
     <FactRow
-      lead={<Icon name="key" />}
+      lead={lead ?? <Icon name="key" />}
       name={t('login.name')}
       end={
         <RowActions label={t('login.name')}>

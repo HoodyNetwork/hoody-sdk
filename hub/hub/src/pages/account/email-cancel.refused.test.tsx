@@ -34,7 +34,7 @@ beforeEach(() => {
 describe('a cancel of the waiting email change that did not succeed', () => {
   it('a refused cancel is said as a refusal, not in a done banner, and Cancel can be pressed again', async () => {
     world.refuse = true;
-    await renderPage(page, { state: 'email-waiting' });
+    await renderPage(page, { state: 'email-waiting', path: '/account?section=profile' });
     await userEvent.click(await screen.findByRole('button', { name: strings['e.cancel'] }, { timeout: 8000 }));
     const said = await screen.findByText(strings['e.cancelFailed']);
     expect(said.closest('[data-outcome]')?.getAttribute('data-outcome')).toBe('failed');
@@ -43,7 +43,7 @@ describe('a cancel of the waiting email change that did not succeed', () => {
   });
 
   it('a check that proves nothing shows no done banner: the row says the outcome is unknown', async () => {
-    await renderPage(page, { state: 'email-cancel-pending' });
+    await renderPage(page, { state: 'email-cancel-pending', path: '/account?section=profile' });
     await userEvent.click(await screen.findByRole('button', { name: strings['e.cancel'] }, { timeout: 8000 }));
     await userEvent.click(await screen.findByRole('button', { name: strings['check.again'] }));
     expect(await screen.findByText(new RegExp(esc(strings['check.dismissWarn'].slice(0, 30))))).toBeInTheDocument();

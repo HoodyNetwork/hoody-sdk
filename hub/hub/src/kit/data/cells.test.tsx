@@ -60,7 +60,7 @@ describe('ProgressCell', () => {
 describe('outcome unknown as a row', () => {
   it('UnknownCell is the kit words in a pill', () => {
     render(<UnknownCell />);
-    expect(screen.getByText('Outcome unknown')).toBeInTheDocument();
+    expect(screen.getByText('May have gone through')).toBeInTheDocument();
   });
   it('checkAgainAction is an inline Check again, and Checking… and off while it runs', () => {
     const onCheck = vi.fn();
@@ -88,6 +88,6 @@ describe('outcome unknown as a row', () => {
     );
     screen.getByRole('button', { name: 'Check again' }).click();
     expect(onCheck).toHaveBeenCalledTimes(1);
-    expect(screen.getByText('Outcome unknown')).toBeInTheDocument();
+    expect(screen.getByText('May have gone through')).toBeInTheDocument();
   });
 });

@@ -100,7 +100,7 @@ test('running: the menu says Delete waits for a shut-down, and a press on it sen
   act(more[more.length - 1]!, 'click');
   await s!.settle();
   const items = queryAllByRole(tree(), 'menuitem');
-  expect(items.map((i) => i.name)).toEqual([strings['power.pause'], `${strings['power.reset']}…`, `${strings['power.forceStop']}…`, `${strings['power.delete']}…`]);
+  expect(items.map((i) => i.name)).toEqual([strings['power.pause'], `${strings['power.reset']}…`, 'Copy', `${strings['power.forceStop']}…`, `${strings['power.delete']}…`]);
   const del = items[items.length - 1]!;
   expect(isOff(del)).toBe(true);
   expect(says(strings['power.short.running'])).toBe(true);

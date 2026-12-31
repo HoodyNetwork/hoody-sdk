@@ -1,0 +1,17 @@
+{
+  "now": "{{name}}: {{price}} is taken from your wallet within about a minute.",
+  "nowUnread": "{{name}}: {{price}} is taken from your wallet within about a minute, if it holds enough.",
+  "nowDue": "{{name}} is due now and costs {{price}}, paid from your wallet.",
+  "nowShort": "Your wallet is {{amount}} short. The payment goes out as soon as the money is there.",
+  "nowMonth": "{{name}} costs {{price}} for its whole term, and your wallet holds less. So one month is paid now, {{month}}, and it renews monthly from then on.",
+  "keepTerm": "To keep the longer term, add {{amount}} first.",
+  "othersShort":"Your wallet is {{amount}} short for everything that is due now, so another payment may go out first.",
+  "later":"{{name}}: nothing is charged before {{date}}. From then on your wallet pays {{rate}}, until you turn it off.",
+  "laterNoDate": "{{name}}: your wallet pays {{rate}} each time the paid time ends, until you turn it off.",
+  "laterShort": "Your wallet is {{amount}} short for that payment. Add it before then.",
+  "after": "After that your wallet pays {{rate}}, until you turn it off.",
+  "neverCard": "We never charge your card.",
+  "noPrice": "We couldn't read what {{name}} costs, so auto-renew stays off for now. Nothing is charged.",
+  "payNow": "Turn on, pay {{price}} now",
+  "on": "Turn on"
+}

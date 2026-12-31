@@ -109,7 +109,7 @@
   "bots.noneRunning": "لا توجد Bots على الأجهزة التي تعمل الآن",
   "bots.reading": "يجري البحث عن الـ Bots لديك",
   "bots.failed": "تعذرت قراءة الـ Bots على {{names}}.",
-  "bots.waits": "بانتظارك",
+  "bots.waits": "يحتاج إليك",
   "bots.last": "آخر نشاط {{time}}",
   "bots.fresh": "لم يكتب له أحد بعد",
   "ask.next": "السؤال التالي",

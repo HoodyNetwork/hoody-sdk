@@ -1,0 +1,21 @@
+/* One server in short: picture, name, plan and place; its computers; price and what is next. */
+.who { display: flex; align-items: center; gap: var(--sp-4); min-inline-size: 0; }
+.who > div { min-inline-size: 0; }
+/* One place for every picture: each stands in the middle of it, whatever its height. */
+.art { display: grid; flex: none; place-items: center; inline-size: 56px; block-size: 56px; }
+.art:not([data-kind="none"]) > span { inline-size: 56px; }
+.art[data-kind="bare"] > span { inline-size: 46px; }
+.art[data-pale] { opacity: .45; }
+.who h3 { margin: 0; overflow: hidden; color: var(--hx-title); font: 600 16px/22px var(--font-text); letter-spacing: -.01em; text-overflow: ellipsis; white-space: nowrap; }
+.who p { margin: 0; overflow: hidden; color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); text-overflow: ellipsis; white-space: nowrap; }
+
+.use, .money { display: grid; align-content: center; justify-items: start; min-inline-size: 0; color: var(--hx-ink); font: 400 14px/20px var(--font-text); font-variant-numeric: tabular-nums; }
+.count { display: flex; align-items: center; gap: var(--sp-2); }
+/* Over the link that covers the whole line, or the pointer never reaches them. */
+.said[data-tip] { position: relative; z-index: 1; cursor: pointer; }
+.bar { display: block; margin-block: var(--sp-2); inline-size: 100%; max-inline-size: 160px; block-size: 4px; background: var(--hx-line); }
+.bar > i { display: block; block-size: 100%; background: var(--hx-blue); }
+.soon { flex: none; inline-size: 8px; block-size: 8px; background: var(--sign-soon); }
+.next { color: var(--hx-muted-text); }
+.why { display: flex; gap: var(--sp-2); font-weight: 500; text-wrap: balance; }
+.why > :first-child { flex: none; margin-block-start: var(--sp-1); }

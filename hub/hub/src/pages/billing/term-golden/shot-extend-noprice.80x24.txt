@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]
- Plans & Billing            ! Wallet $42.50  Low · 1 unpaid server   Add funds
+ Billing               ! Wallet $42.50  Low · 1 unpaid server  [⋯]  [Add funds]
  Manage your servers, check your balance and track AI usage.
-  Plans   Bare metal   Wallet & usage   Documents
- ────┌────────────────────────────────────────────────────────────────────┐────
- │ ✗ │ Extend Swift Otter                                           Esc × │ow]
- ┌───│ ────────────────────────────────────────────────────────────────── │──┐█
- │   │ · Extension price unavailable                                      │  │█
- │   │   The price of an extension for this server can't                  │  │█
- │   │   be shown here. Ask Support to extend it.                         │  │▀
- │   │   [Open Support]                                                   │  │
- │   │                                                                    │  │
- │   │                                                            [Close] │  │
- │   └────────────────────────────────────────────────────────────────────┘  │
- │   Review AI usage                  │  │                                   │
- │                                    │  │ Manage servers and renewals       │
- │   Your reservations                │  │                                   │
- └────────────────────────────────────┘  └───────────────────────────────────┘
+  Wallet & usage   Plans   Bare metal   Documents
+ ━━━━┌────────────────────────────────────────────────────────────────────┐────
+ │ ! │ ◷ Extend Swift Otter                                         Esc × │ow
+     │ ────────────────────────────────────────────────────────────────── │   █
+   ▪ │ · Extension price unavailable                                      │   █
+   $4│   The price of an extension for this server can't                  │   █
+     │   be shown here. Ask Support to extend it.                         │   ▀
+   Pa│   [Open Support]                                                   │
+   Bo│                                                                    │
+   pa│                                                            [Close] │
+     └────────────────────────────────────────────────────────────────────┘
+   Review AI usage Your reservations       Renews Nov 22, 2026     $10.00/mo
+
 
 
  Your servers                                           How to cancel a server
- Auto-renew is free to turn on. With it on, a plan renews from your wallet,
- never your card. If it is off or the balance is too low, a paid plan's server
+
+ / Search               Filters ▾                       6 servers  [↻ Refresh]
+   DE Bright Lynx                           ✗ On hold                [Pay now]
+   Pro plan · Frankfurt, Germany · Unpaid since Oct 20, 2026 · $25.00/mo
  Page shortcuts paused

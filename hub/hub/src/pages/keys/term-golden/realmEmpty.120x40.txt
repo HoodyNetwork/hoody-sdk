@@ -10,7 +10,7 @@
  Vault                 │  · No key works in Personal yet
                        │    Make a key for this realm, or show all realms to see keys that work
 On atlas ▾             │    everywhere.
- Programs              │
+ Programs & apps       │
  Schedules             │    [Show all realms]
  Scripts               │
  Logs                  │

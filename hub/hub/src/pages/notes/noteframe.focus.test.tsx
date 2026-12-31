@@ -37,6 +37,50 @@ describe('NoteFrame focus', () => {
     expect(document.activeElement).not.toBe(frame());
   });
 
+  it('Notes takes the focus by itself: only when the title heard no blur is it given to the frame anew, once', () => {
+    show(false);
+    const title = document.body.appendChild(document.createElement('h2'));
+    title.tabIndex = -1;
+    const calls: string[] = [];
+    const at = frame(), focus = at.focus.bind(at), blur = at.blur.bind(at);
+    at.focus = () => { calls.push('focus'); focus(); };
+    at.blur = () => { calls.push('blur'); blur(); };
+    title.focus();
+    fireEvent.focus(document);
+    expect(calls, 'the title has the focus').toEqual([]);
+    focus();
+    fireEvent.focus(document);
+    expect(calls, 'the frame took the focus whole: its cursor stays').toEqual([]);
+    // Half in: the title was focused and hears no blur, and the frame is the active element.
+    fireEvent.focus(title);
+    fireEvent.focus(document);
+    fireEvent.focus(document);
+    expect(calls).toEqual(['blur', 'focus']);
+    expect(document.activeElement).toBe(at);
+    title.remove();
+  });
+
+  it('the mouse over the frame: a title lets go of the focus, a button, a menu entry, a field and the frame itself keep it', () => {
+    show(false);
+    const add = (tag: string, role?: string) => {
+      const el = document.body.appendChild(document.createElement(tag));
+      el.tabIndex = -1;
+      if (role) el.setAttribute('role', role);
+      return el;
+    };
+    const title = add('h2'), kept = [screen.getByRole('button', { name: 'Elsewhere' }), add('div', 'menuitem'), add('input'), frame()];
+    title.focus();
+    expect(document.activeElement).toBe(title);
+    fireEvent.pointerEnter(frame());
+    expect(document.activeElement).toBe(document.body);
+    for (const el of kept) {
+      el.focus();
+      fireEvent.pointerEnter(frame());
+      expect(document.activeElement).toBe(el);
+    }
+    for (const el of [title, kept[1]!, kept[2]!]) el.remove();
+  });
+
   it('any other note: the frame never takes focus', () => {
     show(false);
     fireEvent.load(frame());

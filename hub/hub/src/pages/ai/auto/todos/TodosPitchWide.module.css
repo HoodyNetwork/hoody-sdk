@@ -1,0 +1,19 @@
+/* The agent's question with its answers, apart from the steps it has done. */
+.asks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  margin-block-start: var(--sp-2);
+  padding: var(--sp-4);
+  border: var(--bw) solid var(--hx-line);
+  border-radius: var(--r-2);
+  background: var(--hx-bg);
+}
+
+.asks p { margin: 0; }
+
+.answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}

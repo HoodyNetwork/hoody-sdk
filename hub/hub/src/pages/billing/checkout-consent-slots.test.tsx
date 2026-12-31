@@ -43,12 +43,15 @@ describe('checkout consent: Terms and Privacy said once, in the sentence', () =>
     expect((dialog.textContent ?? '').split(strings['market.legalPrivacy'])).toHaveLength(2);
   });
 
-  it('a press on the Terms link leaves the box unticked', async () => {
+  it('a press on the Terms link leaves the box as it was', async () => {
     document.documentElement.setAttribute('data-terms-url', TERMS);
     document.documentElement.setAttribute('data-privacy-url', PRIVACY);
     const { box, field } = await openConsent();
     const link = within(field).getByRole('link', { name: strings['market.legalTerms'] });
     link.addEventListener('click', (e) => e.preventDefault());
+    await userEvent.click(link);
+    expect(box).toBeChecked();
+    await userEvent.click(box);
     await userEvent.click(link);
     expect(box).not.toBeChecked();
   });

@@ -18,6 +18,7 @@ export default [
   },
   // The platform's own notices (state `feed`; the ids are fixtures.ts FEED): the feed, a notice that needs the person,
   // the fold of token notices opened on its newest one, and news from Hoody with its link.
+  { name: 'bot-reports', state: 'bot-reports', waitForText: 'New from your Bots', extra: ['1350-light', '390-dark'] },
   { name: 'feed', state: 'feed', waitForText: 'Computer failed', extra: ['390-dark'] },
   { name: 'feed-notice', state: 'feed', path: '?sel=5e0000000000000000000000', act: [{ waitFor: 'Computer failed' }] },
   { name: 'feed-security', state: 'feed', path: '?sel=5e0003000000000000000000', act: [{ waitFor: 'Newest of 3 alike' }] },

@@ -1,0 +1,12 @@
+{
+  "new": "Yeni rapor",
+  "failed": "Çalıştırma başarısız",
+  "title": "Botlarınızdan yeni haberler",
+  "one": "Yeni rapor var: {{name}}.",
+  "oneFailed": "Zamanlanmış bir çalıştırma başarısız oldu: {{name}}.",
+  "many_one": "{{count}} Botun yeni raporu var.",
+  "many_other": "{{count}} Botun yeni raporu var.",
+  "manyFailed_one": "{{count}} çalıştırma başarısız oldu.",
+  "manyFailed_other": "{{count}} çalıştırma başarısız oldu.",
+  "open": "Aç: {{name}}"
+}

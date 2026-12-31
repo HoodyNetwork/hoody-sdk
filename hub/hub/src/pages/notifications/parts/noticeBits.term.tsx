@@ -60,6 +60,14 @@ export const NoticeThread: typeof Web.NoticeThread = ({ label, messages }) => (
 // A terminal has too few lines to spend on cards above a feed: the feed starts at once. The unread count is on the
 // Inbox tab, and what waits is the feed's first group.
 export const cardsRow: typeof Web.cardsRow = () => null;
+export const listCard: typeof Web.listCard = (_title, list) => list;
+export const feedColumn: typeof Web.feedColumn = (parts) => <>{parts}</>;
+export const feedFrame: typeof Web.feedFrame = (page) => page;
+export const openCard: typeof Web.openCard = (notice) => notice;
+export const quietWhen: typeof Web.quietWhen = (when) => when;
+
+// The menu's number counts these too, so they are drawn: a number whose rows are nowhere on its page can't be followed.
+export const countedRow: typeof Web.countedRow = (rows) => <Box dir="column" shrink={0}>{rows}</Box>;
 
 // No mark before a row: its title starts the line, and the words after it say what it is.
 export const kindMark: typeof Web.kindMark = () => null;

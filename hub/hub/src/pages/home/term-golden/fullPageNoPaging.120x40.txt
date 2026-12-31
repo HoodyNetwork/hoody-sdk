@@ -10,7 +10,7 @@
  Vault                 │  ── Bots ───────────────────────── View all › ─ ── Billing ────────────────────── View all › ─
                        │    Chief · atlas     ◆ Waiting for you [Review] $42.50
 On this computer       │    Support · atlas                    ✓ Working Wallet balance
- Programs              │    Digest · atlas          i 2 messages waiting
+ Programs & apps       │    Digest · atlas          i 2 messages waiting
  Schedules             │    Ledger · cinder                     ! Paused Plan subscriptions
  Scripts               │    Scout · cinder                        · Idle   Bright Lynx                        ✗ On hold
  Logs                  │                                                 ✓ Swift Otter                Renews in 11 days

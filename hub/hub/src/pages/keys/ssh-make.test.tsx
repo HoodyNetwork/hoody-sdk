@@ -3,13 +3,13 @@
 // once it went through the tab says the computer uses it and keeps the steps to put the private key in place and connect
 // (ssh -i). Nothing is sent before that press.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
-import { setTarget } from '@core/shell';
+import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { interpolate } from '@kit';
 import kitSsh from '@kit/forms/SshKeyHelp.strings.en.json';
 import { sent, sshSetBodies } from './fixtures';
 import page from './page';
 import strings from './strings.en.json';
+import { findSshReplace, findSshSet, openSshField, SSH_PATH } from './testSsh';
 
 /** A key is pasted, as people do: one input event (typing ~100 characters one by one re-renders the page per key,
  *  which under host load alone outlasts the test timeout). */
@@ -18,10 +18,9 @@ const pasteInto = async (el: HTMLElement, text: string) => {
   await userEvent.paste(text);
 };
 
-const openMade = async (state: string) => {
-  await renderPage(page, { state });
-  await userEvent.click(await screen.findByRole('tab', { name: new RegExp(strings['tab.ssh']) }));
-  await userEvent.click(await screen.findByRole('button', { name: strings['ssh.set'] }));
+const openMade = async (state: string, realm?: string) => {
+  await renderPage(page, { state, path: SSH_PATH, ...(realm !== undefined && { realm }) });
+  await openSshField('set');
   await userEvent.click(screen.getByRole('button', { name: kitSsh['sshhelp.title'] }));
   await userEvent.click(screen.getByRole('button', { name: kitSsh['sshhelp.make.go'] }));
   await userEvent.click(await screen.findByRole('button', { name: kitSsh['sshhelp.made.download'] }));
@@ -70,26 +69,27 @@ describe('keys: a key made here ends in using it', () => {
     expect(screen.queryByRole('region', { name: interpolate(strings['ssh.made.title'], { name: 'atlas' }) })).toBeNull();
   }, 30000);
 
-  it('a later save of the computer takes the finished block away', async () => {
+  it('Done takes the finished block away; Replace is back in the row, and a later save does not bring the block again', async () => {
     await openMade('sshMakeUse');
     await userEvent.click(saveButton());
     const title = interpolate(strings['ssh.made.title'], { name: 'atlas' });
     expect(await screen.findByText(title)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: strings['ssh.replace'] }));
-    await pasteInto(screen.getByLabelText(strings['ssh.field']), 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFixtureKeyOnly0000000000000000000000002 a@b');
+    await userEvent.click(screen.getByRole('button', { name: strings['ssh.made.dismiss'] }));
+    await pasteInto(await openSshField('replace'),'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFixtureKeyOnly0000000000000000000000002 a@b');
     await userEvent.click(screen.getByRole('button', { name: strings['ssh.saveReplace'] }));
     await waitFor(() => expect(sshSetBodies).toHaveLength(2));
     await waitFor(() => expect(screen.queryByText(title)).toBeNull());
   }, 30000);
 
-  it('the finished block belongs to its computer: another computer on screen does not show it', async () => {
-    await openMade('sshMakeUse');
+  it('the finished block belongs to its computer: another computer opened in the list does not show it', async () => {
+    await openMade('sshMakeUse', 'all');
     await userEvent.click(saveButton());
     const title = interpolate(strings['ssh.made.title'], { name: 'atlas' });
     expect(await screen.findByText(title)).toBeInTheDocument();
-    act(() => setTarget({ project: { id: 'p1' }, container: { id: 'c0a7150000000000000000b2' } }));
-    expect(await screen.findByText('zephyr')).toBeInTheDocument();
-    expect(screen.queryByText(title)).toBeNull();
+    await userEvent.keyboard('{Escape}');
+    const [other] = await screen.findAllByRole('button', { name: /^(Add a key|Change the key): (?!atlas$)/ }, { timeout: 8000 });
+    await userEvent.click(other!);
+    await waitFor(() => expect(screen.queryByText(title)).toBeNull(), { timeout: 8000 });
   }, 30000);
 
   it('a save whose answer may have gone through shows the pending banner, never the finished block', async () => {
@@ -149,28 +149,27 @@ describe('keys: a key made here ends in using it', () => {
   }, 30000);
 
   it('a key pasted and saved by hand shows no finished block', async () => {
-    await renderPage(page, { state: 'sshMakeUse' });
-    await userEvent.click(await screen.findByRole('tab', { name: new RegExp(strings['tab.ssh']) }));
-    await userEvent.click(await screen.findByRole('button', { name: strings['ssh.set'] }));
-    await pasteInto(screen.getByLabelText(strings['ssh.field']), 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFixtureKeyOnly0000000000000000000000001 a@b');
+    await renderPage(page, { state: 'sshMakeUse', path: SSH_PATH });
+    await pasteInto(await openSshField('set'),'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFixtureKeyOnly0000000000000000000000001 a@b');
     await userEvent.click(screen.getByRole('button', { name: strings['ssh.save'] }));
     // Saved: the editor closes and the current key row shows the pasted key.
-    expect(await screen.findByRole('button', { name: strings['ssh.replace'] })).toBeInTheDocument();
+    expect(await findSshReplace()).toBeInTheDocument();
     expect(sshSetBodies).toHaveLength(1);
     expect(screen.queryByText(interpolate(strings['ssh.made.title'], { name: 'atlas' }))).toBeNull();
   }, 30000);
 
+  const inWindow = () => document.querySelector('[data-hub-overlay="keys-ssh"]')?.textContent ?? '';
   it('with no key set, no connect command is offered (it could not work)', async () => {
-    await renderPage(page, { state: 'sshNone' });
-    await userEvent.click(await screen.findByRole('tab', { name: new RegExp(strings['tab.ssh']) }));
-    expect(await screen.findByRole('button', { name: strings['ssh.set'] })).toBeInTheDocument();
-    expect(screen.queryByText(strings['ssh.connect'])).toBeNull();
+    await renderPage(page, { state: 'sshNone', path: SSH_PATH });
+    const row = (await findSshSet()).closest('li')!;
+    expect(within(row).getByText(strings['ssh.list.none'])).toBeInTheDocument();
+    await openSshField('set');
+    expect(inWindow()).not.toContain('ssh atlas.ssh.cloud.example');
   }, 30000);
 
   it('with a key set, the connect command is there', async () => {
-    await renderPage(page);
-    await userEvent.click(await screen.findByRole('tab', { name: new RegExp(strings['tab.ssh']) }));
-    expect(await screen.findByRole('button', { name: strings['ssh.replace'] })).toBeInTheDocument();
-    expect(screen.getByText(strings['ssh.connect'])).toBeInTheDocument();
+    await renderPage(page, { path: SSH_PATH });
+    await openSshField('replace');
+    expect(inWindow()).toContain('ssh atlas.ssh.cloud.example');
   }, 30000);
 });

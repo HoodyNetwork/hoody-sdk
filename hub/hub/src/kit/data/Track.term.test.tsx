@@ -4,7 +4,7 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import type { ReactNode } from 'react';
 import { drawTest } from '../../term/prim/testing';
-import { Box, FocusRoot } from '../../term/prim';
+import { Box, FocusRoot, Text } from '../../term/prim';
 import { OverlayHost } from '../../term/prim/Overlay';
 import { focusedNode, getByRole, queryByRole, semanticsOf } from '../../term/prim/semantics';
 import { setStyleTable } from '../../term/jsx/style';
@@ -12,7 +12,7 @@ import { installStyleTable } from '../../../scripts/term/style-table';
 import { Button } from '../controls/Button';
 import { Tag } from './Display';
 import { StepList } from './StepList';
-import { Track, TrackStep } from './Track';
+import { StepTick, Track, TrackStep } from './Track';
 
 // The class styles a page has, so the same test judges the compat drawing fairly when the sibling is taken away.
 beforeAll(() => installStyleTable(120), 60_000); // a cold start builds the whole table
@@ -50,6 +50,18 @@ test('80 columns: the open step is one framed card beside its mark, and its foot
   expect(footRows).toContain('Not now');
   expect(footRows).toContain('Check again');
   expect(f.filter((r) => r.includes('┌')).length).toBe(1); // exactly one frame
+  t.renderer.destroy();
+}, 30_000);
+
+test('a done step\'s tick has the accent\'s colour, in the track and in a list that draws its own tile', async () => {
+  const { t } = await draw(<><Text colour="acc">like this</Text><Text colour="ok">not this</Text>{track()}<StepTick /></>, 80);
+  await t.settle();
+  type Span = { text: string; fg: { buffer: ArrayLike<number> } };
+  const spans = (t.renderer as unknown as { currentRenderBuffer: { getSpanLines(): { spans: Span[] }[] } }).currentRenderBuffer.getSpanLines().flatMap((l) => l.spans);
+  const inkOf = (text: string) => spans.filter((x) => x.text.includes(text)).map((x) => Array.from(x.fg.buffer).join());
+  const [accent] = inkOf('like this');
+  expect(accent).not.toBe(inkOf('not this')[0]);
+  expect(inkOf('✓')).toEqual([accent!, accent!]);
   t.renderer.destroy();
 }, 30_000);
 

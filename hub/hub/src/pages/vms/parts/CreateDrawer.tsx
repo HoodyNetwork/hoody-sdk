@@ -11,14 +11,16 @@
 // Close, and Stop tracking for this form's own send.
 // A refusal about the name (taken, not valid) marks the Name field and moves the focus there, until the name changes;
 // the footer then does not say it again. In a Hub shown inside another page nothing is sent, and the form says so.
-import { refusal } from '@core';
+import { hostEnv, refusal } from '@core';
 import {
-  AnatomySection, Band, Beside, CardScope, ChoiceCards, ConfirmDialog, Disclosure, Drawer, DrawerCancel, Form, FormFooter, FormSection, ComputerReads, formatBinaryBytes, formatBytes,
-  Icon, MarkCell, NumberField, Row, RowNote, SegmentedControl, Select, SettingGroup, SettingRow, SettingSwitch, Stack, TextButton, TextField, useStrings,
-  type ChoiceCard, type IconName, type OutcomeLike,
+  AnatomySection, Band, Beside, CardScope, Checkbox, ChoiceCards, ConfirmDialog, PickerField, RadioGroup, Disclosure, Drawer, DrawerCancel, Form, FormFooter, FormSection, ComputerReads, formatBinaryBytes, formatBytes,
+  PixelSign, MarkCell, NumberField, Row, RowNote, SegmentedControl, Select, SettingGroup, SettingRow, SettingSwitch, Stack, TextButton, TextField, useStrings,
+  type ChoiceCard, type PixelSignName, type OutcomeLike,
 } from '@kit';
 import { useDownloads } from '../images';
 import type { Download } from '../images-logic';
+import s from './CreateForm.module.css';
+import { useVmWindow } from './VmWindows';
 import { useAddImage } from './AddImage';
 import { VmFilePath } from './VmFilePath';
 import { useEffect, useRef, useState } from 'react';
@@ -27,6 +29,8 @@ import { BOUNDS, check, copySources, createVerdict, DEFAULT_FORM, gates, memoryR
 
 type SystemKind = CreateForm['system'];
 type SourceKind = CreateForm['source'];
+/** "Start from" on the web: an image file is a choice of its own beside the computer's images. */
+type From = SourceKind | 'imagePath';
 import type { Host, VmListRead } from '../data';
 import { POLL_FAST_MS, vmCode, type VmCode } from '../logic';
 import strings from '../strings.en.json';
@@ -41,13 +45,17 @@ const ownCode = (c: VmCode | null): OwnCode | null => CODES.find((k) => k === c)
 const NAME_REFUSALS: Partial<Record<OwnCode, 'create.error.nameTaken' | 'create.refused.NameInvalid'>> = { AlreadyExists: 'create.error.nameTaken', NameInvalid: 'create.refused.NameInvalid' };
 /** How long after a send the form reads the VM list by itself (reads only); after it, the person's Check again does. */
 const AUTO_CHECK_MS = 60_000;
-/** The mark of each choice. The kit holds no Windows mark, so a Windows desktop shows a screen and a server a server. */
-const SYSTEM_ICON: Record<SystemKind, IconName> = { linux: 'linux', 'windows-11': 'display', 'windows-server': 'server', other: 'hoody-kit' };
-const SOURCE_ICON: Record<SourceKind, IconName> = { image: 'file-archive', template: 'apps', blank: 'database', copy: 'copy', file: 'file' };
+/** The drawn sign of each choice. */
+export const SYSTEM_SIGN: Record<SystemKind, PixelSignName> = { linux: 'terminal', 'windows-11': 'screen', 'windows-server': 'server', other: 'disk' };
+const SOURCE_SIGN: Record<SourceKind, PixelSignName> = { image: 'disk', template: 'projects', blank: 'drive', copy: 'vm', file: 'folder' };
 
 /** Drawer for creating a new virtual machine on the selected computer. */
-export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
+export function CreateDrawer({ isOpen, system, image, host, list, onClose, onMade }: {
   isOpen: boolean;
+  /** The system picked before the form opened (a tile on the page): the form starts with it. */
+  system?: SystemKind | undefined;
+  /** The image picked before the form opened (its tile under Images). */
+  image?: string | undefined;
   host: Host;
   list: VmListRead;
   onClose: () => void;
@@ -71,7 +79,8 @@ export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
   // What the last check said while the create stays held.
   const [checkNote, setCheckNote] = useState<string | undefined>(undefined);
   const [checking, setChecking] = useState(false);
-  const [askStop, setAskStop] = useState(false);
+  // The computer whose held create Stop tracking was asked about.
+  const [askedOn, setAskedOn] = useState<string | null>(null);
   // A held create that a read proved was not made: said once above the form, until the next send.
   const [notMade, setNotMade] = useState<string | null>(null);
   // The person changed a field since the form opened (plain flag: closing asks before it drops typed values).
@@ -100,7 +109,7 @@ export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
   // The Images view's own form opens over this one. What it started is followed until it is done, then it is picked here.
   const [coming, setComing] = useState<Download | null>(null);
   const downloads = useDownloads(reads && coming !== null);
-  const adder = useAddImage(host, setComing);
+  const adder = useAddImage(host, setComing, isOpen && !create.held ? 'installer' : null);
   const comes = coming === null ? null : (downloads.data?.find((d) => d.id === coming.id) ?? coming);
   const came = comes?.state === 'ready' ? comes.sha256 : null;
   const listed = came !== null && (images.data ?? []).some((i) => i.sha256 === came && i.ready && i.bootable !== false);
@@ -119,6 +128,12 @@ export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
     : t('create.imageComing', { site: comes.place || t('images.dl.site.unknown') });
 
   useEffect(() => {
+    if (isOpen && system) setForm((f) => ({ ...f, system }));
+  }, [isOpen, system]);
+  useEffect(() => {
+    if (isOpen && image) setForm((f) => ({ ...f, source: 'image', imageFrom: 'store', image }));
+  }, [isOpen, image]);
+  useEffect(() => {
     if (isOpen) return;
     setForm(DEFAULT_FORM);
     setTouched(false);
@@ -129,7 +144,7 @@ export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
     setSettling(null);
     setPreflight(null);
     setSentName(null);
-    setAskStop(false);
+    setAskedOn(null);
     setComing(null);
     create.reset();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -145,6 +160,7 @@ export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
   const computerId = host.target?.container.id ?? null;
   const computerRef = useRef(computerId);
   computerRef.current = computerId;
+  const askStop = askedOn !== null && askedOn === computerId;
   const openRef = useRef(isOpen);
   openRef.current = isOpen;
   // What the form said about one computer's create is not said about another's, and a VM made there opens nothing here.
@@ -152,7 +168,7 @@ export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
     setNotMade(null);
     setSettling(null);
     setPreflight(null);
-    setAskStop(false);
+    setAskedOn(null);
     setMade((m) => (m && m.computer !== computerId ? null : m));
   }, [computerId]);
   // Another id holds the picked VM's name (it was replaced): the pick is dropped and asked for again, never carried
@@ -173,12 +189,12 @@ export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
       // A newer create is held (this form's or another sender's): an earlier one still waiting on the list is not
       // judged over it, and the earlier one's "not created" is no longer the news; a Stop tracking question asked
       // about the earlier hold closes.
-      if (!same) { setSettling(null); setNotMade(null); setAskStop(false); }
+      if (!same) { setSettling(null); setNotMade(null); setAskedOn(null); }
       return;
     }
     was.current = null;
     setCheckNote(undefined);
-    setAskStop(false);
+    setAskedOn(null);
     // The hold is gone. A hold that was this computer's and not stopped by the person is judged by the VM list below;
     // a hold that left with the computer shown says nothing.
     if (!before || before.dismissed || before.sent.computer !== computerRef.current) return;
@@ -271,6 +287,8 @@ export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
   const r = caps ? resolve(form, caps) : null;
   const size = sizeOf(form.system);
   const computer = host.name;
+  const onHost = { name: computer || t('computer.this') };
+  const hostFirst = { name: computer || t('computer.thisStart') };
   const pathField = (k: 'imagePath' | 'filePath', label: string, help: string) => (
     <VmFilePath
       host={host}
@@ -297,12 +315,31 @@ export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
     t('list.spec.ram', { size: formatBinaryBytes(r.memoryMib * MIB) }),
     t('list.spec.cores', { count: r.vcpus, n: r.vcpus }),
     r.diskGib !== null ? t('list.spec.disk', { size: formatBinaryBytes(r.diskGib * GIB) }) : t(form.source === 'template' ? 'create.f.disk.template' : form.source === 'copy' ? 'create.f.disk.copy' : 'create.f.disk.file'),
-    t(r.biosFallback ? 'create.f.firmware.fallback' : `vm.firmware.${r.firmware}`),
+    t(r.biosFallback ? 'create.f.firmware.fallback' : `vm.firmware.${r.firmware}`, onHost),
     t(r.screen ? 'create.sum.screenOn' : 'create.sum.screenOff'),
     ...(r.tpm ? [t('create.sum.tpm')] : []),
     ...(r.driverDisc ? [t('create.f.discs.driver')] : []),
   ].join(' · ') : '';
 
+  const web = hostEnv().browserPage === true;
+  const imagesFailed = images.isError ? (
+    <ComputerReads failures={[{
+      id: computerId ?? 'images', context: t('create.imagesFail'), error: images.error,
+      retry: images.refetch, at: images.errorUpdatedAt, busy: images.isFetching,
+    }]} />
+  ) : null;
+  const imagePick = (
+    <Select
+      aria-label={t('create.image')}
+      placeholder={t('create.image.pick')}
+      value={form.image || undefined}
+      onChange={(v) => patch({ image: v })}
+      options={(images.data ?? []).map((i) => ({ value: i.sha256, label: i.label ?? t('create.image.unnamed', { id: i.sha256.slice(0, 12) }), description: !i.ready ? t('create.image.uploading') : i.bootable === false ? t('create.image.otherMachine') : formatBytes(i.bytes), isDisabled: !i.ready || i.bootable === false }))}
+      add={adder.off ? undefined : { label: t('images.add.open'), onPress: adder.open }}
+      description={comingWords ?? (images.isError ? undefined : images.data === undefined ? t('create.imagesLoading') : images.data.length === 0 ? t(web ? 'create.imagesNoneWeb' : 'create.imagesNone') : undefined)}
+      errorMessage={err('image')}
+    />
+  );
   const imageReveal = (
     <Stack gap={3}>
       <SegmentedControl<'store' | 'path'>
@@ -315,25 +352,9 @@ export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
           { id: 'path', label: t('create.imageFrom.path') },
         ]}
       />
-      {form.imageFrom === 'store' && images.isError && (
-        <ComputerReads failures={[{
-          id: computerId ?? 'images', context: t('create.imagesFail'), error: images.error,
-          retry: images.refetch, at: images.errorUpdatedAt, busy: images.isFetching,
-        }]} />
-      )}
-      {form.imageFrom === 'store' ? (
-        <Select
-          aria-label={t('create.image')}
-          placeholder={t('create.image.pick')}
-          value={form.image || undefined}
-          onChange={(v) => patch({ image: v })}
-          options={(images.data ?? []).map((i) => ({ value: i.sha256, label: i.label ?? t('create.image.unnamed', { id: i.sha256.slice(0, 12) }), description: !i.ready ? t('create.image.uploading') : i.bootable === false ? t('create.image.otherMachine') : formatBytes(i.bytes), isDisabled: !i.ready || i.bootable === false }))}
-          add={adder.off ? undefined : { label: t('images.add.open'), onPress: adder.open }}
-          description={comingWords ?? (images.isError ? undefined : images.data === undefined ? t('create.imagesLoading') : images.data.length === 0 ? t('create.imagesNone') : undefined)}
-          errorMessage={err('image')}
-        />
-      ) : (
-        pathField('imagePath', t('create.imagePath'), t('create.imagePath.help'))
+      {form.imageFrom === 'store' && imagesFailed}
+      {form.imageFrom === 'store' ? imagePick : (
+        pathField('imagePath', t('create.imagePath'), t('create.imagePath.help', onHost))
       )}
     </Stack>
   );
@@ -358,7 +379,7 @@ export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
       errorMessage={err('copyOf')}
     />
   );
-  const fileReveal = pathField('filePath', t('create.filePath'), t('create.filePath.help'));
+  const fileReveal = pathField('filePath', t('create.filePath'), t('create.filePath.help', onHost));
   // A template is offered only where the computer has some.
   const sources = SOURCES.filter((k) => k !== 'template' || (g?.templates === true && (templates.data ?? []).length > 0));
 
@@ -370,8 +391,8 @@ export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
     return {
       value: k,
       name: t(`create.system.${k}`),
-      icon: SYSTEM_ICON[k],
-      line: why ? t(`create.system.${why}`) : t('create.system.line', { ram: formatBinaryBytes(def.memoryGib * GIB), cpus: def.vcpus, disk: formatBinaryBytes(def.diskGib * GIB), firmware: fw }),
+      picture: SYSTEM_SIGN[k],
+      line: why ? t(`create.system.${why}`, onHost) : t('create.system.line', { ram: formatBinaryBytes(def.memoryGib * GIB), cpus: def.vcpus, disk: formatBinaryBytes(def.diskGib * GIB), firmware: fw }),
       ...(why ? { isDisabled: true } : {}),
     };
   });
@@ -379,11 +400,87 @@ export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
   const sourceCards: ChoiceCard<SourceKind>[] = sources.map((k) => ({
     value: k,
     name: t(`create.source.${k}`),
-    icon: SOURCE_ICON[k],
-    line: t(`create.source.${k}.line` as 'create.source.image.line'),
+    picture: SOURCE_SIGN[k],
+    line: t(`create.source.${k}.line` as 'create.source.image.line', onHost),
     detail: k === 'image' ? imageReveal : k === 'template' ? templateReveal : k === 'copy' ? copyReveal : k === 'file' ? fileReveal : undefined,
     detailWide: true,
   }));
+
+  // ── the web's form: every question once, short fields side by side ──
+  // Where the image is (the computer's images or a file) is part of the one "Start from", not a second switch.
+  const from: From = form.source === 'image' ? (form.imageFrom === 'path' ? 'imagePath' : 'image') : form.source;
+  const setFrom = (v: From) => patch(v === 'image' ? { source: 'image', imageFrom: 'store' } : v === 'imagePath' ? { source: 'image', imageFrom: 'path' } : { source: v });
+  const fromOptions = sources.flatMap((k): { value: From; label: string }[] => (k === 'image'
+    ? [{ value: 'image', label: t('create.from.store') }, { value: 'imagePath', label: t('create.from.path') }]
+    : [{ value: k, label: t(`create.source.${k}`) }]));
+  const what = from === 'image' ? <PickerField label={t('create.image')}>{imagePick}</PickerField>
+    : from === 'template' ? <PickerField label={t('create.template')}>{templateReveal}</PickerField>
+    : from === 'copy' ? <PickerField label={t('create.copyOf')}>{copyReveal}</PickerField>
+    : null;
+  const webFields = !web ? null : (
+    <>
+      <TextField label={t('create.name')} description={t('create.name.help')} mono value={form.name} onChange={(v) => patch({ name: v })} placeholder={t('create.name.placeholder')} errorMessage={err('name') ?? (nameKey ? t(nameKey) : undefined)} focusOnError={nameKey !== undefined} spellCheck="false" autoComplete="off" />
+      <RadioGroup<SystemKind>
+        variant="cards"
+        columns={2}
+        label={t('create.system')}
+        value={form.system}
+        onChange={(v) => patch({ system: v })}
+        options={SYSTEMS.map((k) => {
+          const no = g?.system[k];
+          return { value: k, label: t(`create.system.${k}`), picture: SYSTEM_SIGN[k], ...(no ? { isDisabled: true, description: t(`create.system.${no}`, onHost) } : {}) };
+        })}
+        errorMessage={err('system')}
+      />
+      <div className={what ? s.pair : undefined}>
+        <Select<From> label={t('create.source')} value={from} onChange={setFrom} options={fromOptions} {...(from === 'blank' ? { description: t('create.source.blank.line') } : {})} />
+        {what}
+      </div>
+      {from === 'imagePath' ? <PickerField label={t('create.imagePath')}>{pathField('imagePath', t('create.imagePath'), t('create.imagePath.help', onHost))}</PickerField> : null}
+      {from === 'file' ? <PickerField label={t('create.filePath')}>{fileReveal}</PickerField> : null}
+      {from === 'image' ? imagesFailed : null}
+      <Stack gap={2}>
+        <div className={s.sizes}>
+          <NumberField label={t('create.memory')} value={form.memoryGib ?? size.memoryGib} onChange={(v) => patch({ memoryGib: Number.isFinite(v) ? v : null })} minValue={BOUNDS.memoryGib.min} step={0.5} errorMessage={err('memory')} />
+          <NumberField label={t('create.vcpus')} value={form.vcpus ?? size.vcpus} onChange={(v) => patch({ vcpus: Number.isFinite(v) ? v : null })} minValue={BOUNDS.vcpus.min} step={1} errorMessage={err('vcpus')} />
+          {sized ? <NumberField label={t('create.disk')} value={form.diskGib ?? size.diskGib} onChange={(v) => patch({ diskGib: Number.isFinite(v) ? v : null })} minValue={BOUNDS.diskGib.min} step={1} errorMessage={err('disk')} /> : null}
+        </div>
+        {caps ? (
+          <RowNote>
+            {roomMib !== null
+              ? t('create.size.freeBoth', { memory: formatBinaryBytes(roomMib * MIB), disk: formatBinaryBytes(caps.freeDiskBytes) })
+              : t('create.size.freeDisk', { disk: formatBinaryBytes(caps.freeDiskBytes) })}
+          </RowNote>
+        ) : null}
+        {r?.driverDisc ? <RowNote>{t('create.driverDisc')}</RowNote> : null}
+      </Stack>
+      <div className={s.pair}>
+        <Checkbox label={t('create.screen')} description={t('create.screen.help')} isSelected={form.screen} onChange={(v) => patch({ screen: v })} />
+        <Checkbox label={t('create.autostart')} description={t('create.autostart.help')} isSelected={form.autostart} onChange={(v) => patch({ autostart: v })} />
+      </div>
+    </>
+  );
+
+  // "Advanced" on the web: the same fields, two on a line.
+  const webFixed = !web ? null : (
+    <div className={s.pair}>
+      <Select
+        label={t('create.firmware')}
+        value={r?.firmware === 'bios' ? 'bios' : 'uefi'}
+        onChange={(v) => patch({ firmware: v, ...(v === 'bios' ? { secureBoot: null } : {}) })}
+        options={[{ value: 'uefi', label: t('vm.firmware.uefi'), isDisabled: g?.uefi === false }, { value: 'bios', label: t('vm.firmware.bios') }]}
+        description={t('create.firmware.help')}
+        errorMessage={err('firmware')}
+      />
+      <Select label={t('create.bus')} description={t('create.bus.help')} value={r?.bus ?? 'virtio'} onChange={(v) => patch({ bus: v })} options={[{ value: 'virtio', label: t('create.bus.virtio') }, { value: 'sata', label: t('create.bus.sata') }]} />
+      <Checkbox label={t('create.secureBoot')} description={t(g?.secureBoot === false ? 'create.secureBoot.unavailable' : r?.firmware === 'bios' ? 'create.secureBoot.bios' : 'create.secureBoot.help', hostFirst)} isSelected={r?.firmware === 'uefi-secure-boot'} isDisabled={r?.firmware === 'bios' || g?.secureBoot === false} onChange={(v) => patch({ secureBoot: v })} />
+      <Checkbox label={t('create.tpm')} description={t(g?.tpm === false ? 'create.tpm.unavailable' : 'create.tpm.help', hostFirst)} isSelected={r?.tpm === true} isDisabled={g?.tpm === false} onChange={(v) => patch({ tpm: v })} />
+      <Checkbox label={t('create.hostCpu', onHost)} description={t('create.hostCpu.help')} isSelected={form.hostCpu} onChange={(v) => patch({ hostCpu: v })} />
+      <Checkbox label={t('create.agent')} description={t('create.agent.help')} isSelected={form.agent} onChange={(v) => patch({ agent: v })} />
+      <Checkbox label={t('create.console')} description={t('create.console.help')} isSelected={form.console} onChange={(v) => patch({ console: v })} />
+      {g?.share ? <Checkbox label={t('create.share')} description={t('create.share.help', onHost)} isSelected={form.share} onChange={(v) => patch({ share: v })} /> : null}
+    </div>
+  );
 
   const onCheckHeld = async () => {
     setChecking(true);
@@ -395,16 +492,20 @@ export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
     }
   };
   const onStopConfirmed = async () => {
-    setAskStop(false);
+    setAskedOn(null);
     if (was.current) was.current.dismissed = true;
     const freed = await create.stopTracking();
     if (!freed && was.current) was.current.dismissed = false;
   };
+  useVmWindow(askStop ? 'stop-tracking' : null, () => setAskedOn(null), (key) =>
+    key === 'stop-tracking' && isOpen && own ? () => setAskedOn(computerId) : undefined);
   const heldBody = `${t('create.held', { vm: heldName ?? '', name: computer })}${own ? '' : ` ${t('create.held.elsewhere')}`}${checkNote ? ` ${checkNote}` : ''}`;
 
   return (
     <>
     <Drawer
+      sign="vm"
+      why={held ? undefined : t(web ? 'create.whyWeb' : 'create.why', onHost)}
       overlayId="vms-create"
       resizeKey="vms-create"
       isOpen={isOpen}
@@ -417,7 +518,7 @@ export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
       footer={
         held ? (
           <Row gap={3} align="center" justify="end">
-            {own && <TextButton onPress={() => setAskStop(true)}>{t('create.held.stop')}</TextButton>}
+            {own && <TextButton onPress={() => setAskedOn(computerId)}>{t('create.held.stop')}</TextButton>}
             <DrawerCancel label={t('power.close')} />
           </Row>
         ) : (
@@ -450,9 +551,10 @@ export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
             }}
           />
           <ConfirmDialog
+            sign="clock"
             overlayId="vms-create-held"
             isOpen={askStop}
-            onOpenChange={(o) => !o && setAskStop(false)}
+            onOpenChange={(o) => !o && setAskedOn(null)}
             title={t('create.held.stopTitle')}
             body={t('create.held.stopBody')}
             confirmIcon="x"
@@ -465,12 +567,15 @@ export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
         <Form layout="bare" busy={create.busy || reading} onSubmit={() => void submit()}>
           <Stack gap={4}>
             {top ? <Band tone={top.tone} size="table" /* noDetails: form preflight or not-made state; no rejection to show */>{top.text}</Band> : null}
+            {web ? webFields : <>
             {/* The leading group: its one field names it, so no heading stands above the word Name. */}
-            <SettingGroup variant="field" label={t('create.g.vm')}>
-              <SettingRow label={t('create.name')} help={t('create.name.help')}>
-                {(ids) => <TextField aria-label={t('create.name')} aria-describedby={ids.helpId} mono value={form.name} onChange={(v) => patch({ name: v })} placeholder={t('create.name.placeholder')} errorMessage={err('name') ?? (nameKey ? t(nameKey) : undefined)} focusOnError={nameKey !== undefined} spellCheck="false" autoComplete="off" />}
-              </SettingRow>
-            </SettingGroup>
+            <FormSection label={t('create.g.vm')}>
+              <SettingGroup variant="field" label={t('create.g.vm')}>
+                <SettingRow label={t('create.name')} help={t('create.name.help')}>
+                  {(ids) => <TextField aria-label={t('create.name')} aria-describedby={ids.helpId} mono value={form.name} onChange={(v) => patch({ name: v })} placeholder={t('create.name.placeholder')} errorMessage={err('name') ?? (nameKey ? t(nameKey) : undefined)} focusOnError={nameKey !== undefined} spellCheck="false" autoComplete="off" />}
+                </SettingRow>
+              </SettingGroup>
+            </FormSection>
 
             <FormSection title={t('create.system')} description={t('create.system.help')}>
               <ChoiceCards<SystemKind>
@@ -501,16 +606,17 @@ export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
                 <NumberField aria-label={t('create.vcpus')} value={form.vcpus ?? size.vcpus} onChange={(v) => patch({ vcpus: Number.isFinite(v) ? v : null })} minValue={BOUNDS.vcpus.min} step={1} errorMessage={err('vcpus')} />
               </SettingRow>
               {sized ? (
-                <SettingRow label={t('create.disk')} help={caps ? t('create.disk.help', { free: formatBinaryBytes(caps.freeDiskBytes) }) : undefined}>
+                <SettingRow label={t('create.disk')} help={caps ? t('create.disk.help', { free: formatBinaryBytes(caps.freeDiskBytes), ...onHost }) : undefined}>
                   <NumberField aria-label={t('create.disk')} value={form.diskGib ?? size.diskGib} onChange={(v) => patch({ diskGib: Number.isFinite(v) ? v : null })} minValue={BOUNDS.diskGib.min} step={1} errorMessage={err('disk')} />
                 </SettingRow>
               ) : null}
               <SettingSwitch label={t('create.screen')} help={t('create.screen.help')} isSelected={form.screen} onChange={(v) => patch({ screen: v })} />
               <SettingSwitch label={t('create.autostart')} help={t('create.autostart.help')} isSelected={form.autostart} onChange={(v) => patch({ autostart: v })} />
             </SettingGroup>
+            </>}
 
             <Disclosure title={t('create.advanced')} description={t('create.advanced.what')} isExpanded={advanced} onExpandedChange={setAdvanced}>
-              <SettingGroup variant="field" title={t('create.g.fixed')}>
+              {web ? webFixed : <SettingGroup variant="field" title={t('create.g.fixed')}>
                 <SettingRow label={t('create.firmware')} help={t('create.firmware.help')}>
                   <Select
                     aria-label={t('create.firmware')}
@@ -520,25 +626,28 @@ export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
                     errorMessage={err('firmware')}
                   />
                 </SettingRow>
-                <SettingSwitch label={t('create.secureBoot')} help={t(g?.secureBoot === false ? 'create.secureBoot.unavailable' : r?.firmware === 'bios' ? 'create.secureBoot.bios' : 'create.secureBoot.help')} isSelected={r?.firmware === 'uefi-secure-boot'} isDisabled={r?.firmware === 'bios' || g?.secureBoot === false} onChange={(v) => patch({ secureBoot: v })} />
-                <SettingSwitch label={t('create.tpm')} help={t(g?.tpm === false ? 'create.tpm.unavailable' : 'create.tpm.help')} isSelected={r?.tpm === true} isDisabled={g?.tpm === false} onChange={(v) => patch({ tpm: v })} />
+                <SettingSwitch label={t('create.secureBoot')} help={t(g?.secureBoot === false ? 'create.secureBoot.unavailable' : r?.firmware === 'bios' ? 'create.secureBoot.bios' : 'create.secureBoot.help', hostFirst)} isSelected={r?.firmware === 'uefi-secure-boot'} isDisabled={r?.firmware === 'bios' || g?.secureBoot === false} onChange={(v) => patch({ secureBoot: v })} />
+                <SettingSwitch label={t('create.tpm')} help={t(g?.tpm === false ? 'create.tpm.unavailable' : 'create.tpm.help', hostFirst)} isSelected={r?.tpm === true} isDisabled={g?.tpm === false} onChange={(v) => patch({ tpm: v })} />
                 <SettingRow label={t('create.bus')} help={t('create.bus.help')}>
                   <Select aria-label={t('create.bus')} value={r?.bus ?? 'virtio'} onChange={(v) => patch({ bus: v })} options={[{ value: 'virtio', label: t('create.bus.virtio') }, { value: 'sata', label: t('create.bus.sata') }]} />
                 </SettingRow>
-                <SettingSwitch label={t('create.hostCpu')} help={t('create.hostCpu.help')} isSelected={form.hostCpu} onChange={(v) => patch({ hostCpu: v })} />
+                <SettingSwitch label={t('create.hostCpu', onHost)} help={t('create.hostCpu.help')} isSelected={form.hostCpu} onChange={(v) => patch({ hostCpu: v })} />
                 <SettingSwitch label={t('create.agent')} help={t('create.agent.help')} isSelected={form.agent} onChange={(v) => patch({ agent: v })} />
                 <SettingSwitch label={t('create.console')} help={t('create.console.help')} isSelected={form.console} onChange={(v) => patch({ console: v })} />
-                {g?.share ? <SettingSwitch label={t('create.share')} help={t('create.share.help')} isSelected={form.share} onChange={(v) => patch({ share: v })} /> : null}
-              </SettingGroup>
+                {g?.share ? <SettingSwitch label={t('create.share')} help={t('create.share.help', onHost)} isSelected={form.share} onChange={(v) => patch({ share: v })} /> : null}
+              </SettingGroup>}
             </Disclosure>
 
-            {/* The review of the whole choice closes the form (HUB-GUIDE "Side panels"): it never stands over the fields. */}
-            <FormSection title={t('create.sum.label')}>
-              <Stack gap={0}>
-                <MarkCell weight="strong" mark={<Icon name={SYSTEM_ICON[form.system]} />}>{t('create.sum', { system: t(`create.system.${form.system}`), name: computer })}</MarkCell>
-                {summaryMeta ? <RowNote>{summaryMeta}</RowNote> : null}
-              </Stack>
-            </FormSection>
+            {/* The review of the whole choice closes the form (HUB-GUIDE "Side panels"): it never stands over the fields. On the
+                web every choice is in sight already, so it is not said again. */}
+            {web ? null : (
+              <FormSection title={t('create.sum.label')}>
+                <Stack gap={0}>
+                  <MarkCell weight="strong" mark={<PixelSign name={SYSTEM_SIGN[form.system]} size={24} />}>{t('create.sum', { system: t(`create.system.${form.system}`), name: computer })}</MarkCell>
+                  {summaryMeta ? <RowNote>{summaryMeta}</RowNote> : null}
+                </Stack>
+              </FormSection>
+            )}
           </Stack>
         </Form>
       )}

@@ -10,7 +10,7 @@
 ▌Vault                 │  ▌ D deep.meta            · Not marked     Yours            21 B                19 days ago
                        │    E enc.meta             ✓ Encrypted      Yours           251 B                19 days ago
 On atlas ▾             │    M many.meta            · Not marked     Yours            21 B                19 days ago
- Programs              │    P plain.meta           · Not marked     Yours            22 B                19 days ago
+ Programs & apps       │    P plain.meta           · Not marked     Yours            22 B                19 days ago
  Schedules             │    P proto.meta           · Not marked     Yours            22 B                19 days ago
  Scripts               │
  Logs                  │

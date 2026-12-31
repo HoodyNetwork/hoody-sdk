@@ -10,28 +10,34 @@
 //     the row says it could not be checked and the API decides.
 // A value the computer's row does not give is "Not known", never Off. `ramdisk_scope` is not offered here.
 import {
-  AnatomySection, Band, Button, ConfirmDialog, Dialog, HeldBand, SettingGroup, SettingRow, SettingSwitch, StatusPill, followPageLink, useGo, usePageLink,
-  useStrings, type SectionState,
+  Band, Button, ConfirmDialog, Dialog, HeldBand, Icon, SettingGroup, SettingRow, SettingSwitch, StatusPill, followPageLink, useGo, usePageLink,
+  useStrings,
 } from '@kit';
-import { computersList, isFramed, useComputersAll, useCore } from '@core';
+import { computersList, hostEnv, isFramed, lookAgain, settlingOf, useComputersAll, useCore, useSettling } from '@core';
+import { useWindowRequest } from './DetailView.windows';
 import { useCallback, useRef, useState } from 'react';
 import { links as billingLinks } from '../../billing/links';
 import { KvmDialog, KvmOutcome, kvmAction, kvmFactsOfRow, kvmHeldKey, kvmStrings, useKvmFlow, type KvmAction, type KvmFlow, type KvmTarget } from '../../vms/links';
 import { useCaps, useComputers } from '../data';
 import { useFeatureFlow, type FeatureFlow } from '../features';
-import { expiredOf, featureValue, toggleBlock, type Toggle, type ToggleBlock } from '../features-logic';
+import { expiredOf, featureValue, needsConfirm, toggleBlock, type Toggle, type ToggleBlock } from '../features-logic';
 import strings from '../strings.en.json';
 import type { Computer, Project } from '../types';
-import { HoodyAiHelp } from './HoodyAiHelp';
+import { HoodyAiHelp, HoodyAiTip } from './HoodyAiHelp';
+import { Line, Lines, SwitchLine } from './inside/settings/Line';
+import settingsWords from './inside/settings/strings.en.json';
 import { sharedWithMe } from './projectPerms.logic';
+import { Part } from './wall/Part';
 
-const READY: SectionState = { kind: 'ready' };
 
 type T = ReturnType<typeof useStrings<typeof strings>>;
+
+const onWeb = () => hostEnv().browserPage === true;
 
 /** Show the available features and which ones the owner can change. */
 export function Features({ c, projects }: { c: Computer; projects?: readonly Project[] | undefined }) {
   const t = useStrings(strings);
+  const th = useStrings(settingsWords);
   const caps = useCaps();
   const account = useCore().account;
   const canWrite = caps === 'all' || caps.has('computers.update');
@@ -57,23 +63,47 @@ export function Features({ c, projects }: { c: Computer; projects?: readonly Pro
   const a = flow.ask;
   // KVM is the VMs page's change: its own refusals are the API's to give, so the owner rule is not applied to it here.
   const kvm = useKvm(c, reread);
+  // A link can ask about a change only when this switch requires confirmation.
+  useWindowRequest('ramdisk-off', projects === undefined, (suffix) => {
+    if (suffix || block !== null || kvm.rented || a || featureValue(c, 'ramdisk') !== true) return;
+    if (needsConfirm('ramdisk', false)) flow.press({ id: c.id, name: c.name }, 'ramdisk', false);
+  });
+  useWindowRequest('kvm-change', !kvm.view, (suffix) => {
+    const target = kvm.view?.target;
+    if (suffix || !target || kvmBlock !== null || kvm.flow.sending(target.id) || kvm.flow.held(target.id)) return;
+    const action = kvmAction(target.facts);
+    if (action.kind === 'turn' && action.step !== 'wait' && (action.step === 'stopFirst' || !action.want)) {
+      kvm.flow.press(target);
+    }
+  });
+  const software = (
+    <>
+      <MadeWith c={c} id="hoody_kit" t={t} />
+      <MadeWith c={c} id="dev_kit" t={t} />
+      <FeatureSwitch c={c} feature="ai" block={block} flow={flow} t={t} />
+    </>
+  );
+  const machine = (
+    <>
+      <FeatureSwitch c={c} feature="ramdisk" block={block} flow={flow} t={t} none={kvm.rented ? t('ramdisk.rented') : undefined} />
+      <FeatureSwitch c={c} feature="autostart" block={block} flow={flow} t={t} />
+      <KvmRow c={c} k={kvm} block={kvmBlock} t={t} />
+    </>
+  );
+  // In the browser the card is the frame: one list of lines, each explained behind its "?".
   return (
-    <AnatomySection headingStyle="group" id="features" title={t('feat.title')} description={t('feat.about')} state={READY}>
-      <SettingGroup title={t('create.g.software')}>
-        <MadeWith c={c} id="hoody_kit" t={t} />
-        <MadeWith c={c} id="dev_kit" t={t} />
-        <FeatureSwitch c={c} feature="ai" block={block} flow={flow} t={t} />
-      </SettingGroup>
-      <SettingGroup title={t('create.g.machine')}>
-        <FeatureSwitch c={c} feature="ramdisk" block={block} flow={flow} t={t} none={kvm.rented ? t('ramdisk.rented') : undefined} />
-        <FeatureSwitch c={c} feature="autostart" block={block} flow={flow} t={t} />
-        <KvmRow c={c} k={kvm} block={kvmBlock} t={t} />
-      </SettingGroup>
+    <Part id="features" title={onWeb() ? th('has') : t('feat.title')} note={onWeb() ? undefined : t('feat.about', { name: c.name || t('computer.this') })}>
+      {onWeb() ? <Lines>{software}{machine}</Lines> : (
+        <>
+          <SettingGroup title={t('create.g.software')}>{software}</SettingGroup>
+          <SettingGroup title={t('create.g.machine')}>{machine}</SettingGroup>
+        </>
+      )}
       <KvmAfter c={c} k={kvm} block={kvmBlock} t={t} />
       <FeatureHeld c={c} feature="ai" flow={flow} t={t} overlayId="computers-feature-held-dismiss-ai" />
       <FeatureHeld c={c} feature="ramdisk" flow={flow} t={t} overlayId="computers-feature-held-dismiss-ramdisk" />
       <FeatureHeld c={c} feature="autostart" flow={flow} t={t} overlayId="computers-feature-held-dismiss-autostart" />
-      <ConfirmDialog
+      <ConfirmDialog sign="disk"
         isOpen={a !== null}
         onOpenChange={(open) => { if (!open) flow.cancel(); }}
         overlayId="computers-feature-ask"
@@ -85,7 +115,7 @@ export function Features({ c, projects }: { c: Computer; projects?: readonly Pro
         onConfirm={flow.confirm}
         busy={flow.confirming}
       />
-    </AnatomySection>
+    </Part>
   );
 }
 
@@ -100,6 +130,10 @@ function StateValue({ value, t }: { value: boolean | null; t: T }) {
  *  a control, so it stands beside the name and never alone under the help. */
 function MadeWith({ c, id, t }: { c: Computer; id: 'hoody_kit' | 'dev_kit'; t: T }) {
   const value = featureValue(c, id);
+  const th = useStrings(settingsWords);
+  if (onWeb()) {
+    return <Line name={t(`feat.${id}`)} tip={`${t(`feat.${id}.help`)} ${th('made')}`}><StateValue value={value} t={t} /><Icon name="lock" size="sm" /></Line>;
+  }
   return (
     <SettingRow
       label={<>{t(`feat.${id}`)}{'\u2002'}<StatusPill plain dot tone={value ? 'ok' : 'neutral'}>{value === null ? t('feat.unknown') : value ? t('feat.on') : t('feat.off')}</StatusPill></>}
@@ -112,11 +146,27 @@ const helpWith = (help: string, block: ToggleBlock | null, t: T) => (block ? `${
 
 /** `none`: why this computer's server has no such feature. The switch is then off and takes no press. */
 function FeatureSwitch({ c, feature, block, flow, t, none }: { c: Computer; feature: Toggle; block: ToggleBlock | null; flow: FeatureFlow; t: T; none?: string | undefined }) {
-  const value = none === undefined ? featureValue(c, feature) : false;
+  useSettling();
+  const settling = settlingOf(c, feature), unsure = flow.held(c.id, feature);
+  // Where the person put it, until the computer's own row says it; a refused press goes back and says why.
+  const own = featureValue(c, feature);
+  const value = none !== undefined ? false : own === null ? null : settling ? settling.value === true : unsure ? unsure.on : own;
   const label = t(`feat.${feature}`);
-  const help = none ?? helpWith(t(`feat.${feature}.help`), block, t);
+  const help = none ? `${t(`feat.${feature}.help`)} ${none}` : helpWith(t(`feat.${feature}.help`), block, t);
   // Hoody AI: a `?` beside the label explains how programs use it (base URL, the computer- key, an example).
   const info = feature === 'ai' ? <HoodyAiHelp /> : undefined;
+  if (onWeb()) {
+    const ask = feature === 'ai' ? <HoodyAiTip about={label} text={help} /> : undefined;
+    if (value === null) return <Line name={label} tip={help} help={ask}><StateValue value={null} t={t} /></Line>;
+    const out = flow.held(c.id, feature);
+    const last = out ? null : flow.result(c.id, feature);
+    return (
+      <SwitchLine name={label} tip={help} help={ask} on={value}
+        isDisabled={none !== undefined || block !== null || out !== null || flow.sending(c.id, feature)}
+        reason={none ?? (block ? t(`feat.why.${block}`) : undefined)}
+        onChange={(on) => flow.press({ id: c.id, name: c.name }, feature, on)} outcome={last?.outcome} error={last?.error} />
+    );
+  }
   if (value === null) {
     return (
       <SettingRow label={label} help={help} info={info}>
@@ -143,7 +193,14 @@ function FeatureSwitch({ c, feature, block, flow, t, none }: { c: Computer; feat
 /** A switch's change whose outcome is not known yet: Check again or Stop tracking, under the group. Each feature names
  *  its own overlay (no two of the page share one). */
 function FeatureHeld({ c, feature, flow, t, overlayId }: { c: Computer; feature: Toggle; flow: FeatureFlow; t: T; overlayId: string }) {
+  useSettling();
   const held = flow.held(c.id, feature);
+  const settling = settlingOf(c, feature);
+  if (!held && settling?.late) return (
+    <Band size="table" actions={<Button size="sm" onPress={() => void lookAgain(c.id, feature)}>{t('held.check')}</Button>}>
+      {t(settling.value === true ? 'feat.late.on' : 'feat.late.off', { what: t(`feat.${feature}`), name: c.name })}
+    </Band>
+  );
   if (!held) return null;
   return (
     <HeldBand
@@ -192,6 +249,9 @@ function useKvm(c: Computer, reread: () => void): KvmParts {
     refused: action.kind === 'blocked' && action.reason !== 'shared' ? action.reason : null,
     waiting: action.kind === 'turn' && action.step === 'wait',
   };
+  useWindowRequest('machine-', !all.rows, (request) => {
+    if (request === 'virtual' && view?.shared) setWhy(c.id);
+  });
   return { flow, view, rented: facts?.kind === 'bare_metal', why, setWhy };
 }
 
@@ -200,6 +260,7 @@ function KvmRow({ c, k, block, t }: { c: Computer; k: KvmParts; block: ToggleBlo
   const v = k.view;
   if (!v) {
     // The list does not show this computer (or not whether KVM is on): its own row's value, read-only.
+    if (onWeb()) return <Line name={t('feat.kvm')} tip={t('feat.kvm.help')}><StateValue value={featureValue(c, 'kvm')} t={t} /></Line>;
     return (
       <SettingRow label={t('feat.kvm')} help={t('feat.kvm.help')}>
         <StateValue value={featureValue(c, 'kvm')} t={t} />
@@ -216,6 +277,14 @@ function KvmRow({ c, k, block, t }: { c: Computer; k: KvmParts; block: ToggleBlo
     : waiting ? `${base} ${t('feat.kvm.wait')}`
     : target.facts.kind === null && !target.facts.kvm ? `${base} ${t('feat.kvm.kindUnknown')}`
     : base;
+  if (onWeb()) {
+    return (
+      <SwitchLine name={t('feat.kvm')} tip={help} on={target.facts.kvm === true}
+        isDisabled={shared ? false : block !== null || busy || refused !== null || waiting}
+        reason={refused === 'notAllowed' ? t('feat.kvm.notAllowed') : refused === 'expired' ? t('feat.why.expired') : block ? t(`feat.why.${block}`) : waiting ? t('feat.kvm.wait') : undefined}
+        onChange={() => (shared ? k.setWhy(c.id) : k.flow.press(target))} />
+    );
+  }
   return (
     <SettingSwitch
       label={t('feat.kvm')}
@@ -264,7 +333,7 @@ function KvmAfter({ c, k, block, t }: { c: Computer; k: KvmParts; block: ToggleB
         </Band>
       )}
       <KvmDialog flow={flow} />
-      <Dialog
+      <Dialog sign="computer"
         isOpen={whyOpen}
         onOpenChange={(open) => { if (!open) k.setWhy(null); }}
         overlayId="computers-feature-kvm-why"

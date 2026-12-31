@@ -7,7 +7,7 @@ export default [
   scenarios('ComputerMark', ComputerMark, {
     ignored: {
       className: 'no CSS classes in a terminal',
-      size: 'pixel sizes (10/12 px); a terminal mark is always one cell',
+      size: 'pixel sizes (16/20 px); a terminal mark is always one cell',
     },
     unsupported: {},
     cases: [

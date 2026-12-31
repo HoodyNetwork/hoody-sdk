@@ -13,10 +13,10 @@
 //     (the shell's realm switch) and Open Board. Never a frame for a computer outside the selected realm.
 //   - A link is called missing ("doesn't match a computer here", "not in <realm>") only from a list that answered: a
 //     failed first read, or a failed read over the empty list an earlier read left, says the read failed (Try again).
-import { boardPairOn, useRealms, realmLabel } from '@core';
+import { boardPairOn, capture, useRealms, realmLabel } from '@core';
 import {
   ActionMenu, Button, CanvasPage, closeToast, Dialog, ErrorState, IconButton, LinkButton, Skeleton, showToast, Tooltip, useChromeHidden, useGateArm, useGo, useIsPhone, usePageShortcuts,
-  useShellData, usePageLink, useServedPageLink, followPageLink, lazyPanel, type MenuEntry,
+  useWindow, useShellData, usePageLink, openOutside, useServedPageLink, useStrings, followPageLink, lazyPanel, type MenuEntry,
 } from '@kit';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { computersAt, computersDomain, findByHandle, handleOf, useBoardComputers } from '../computers';
@@ -31,15 +31,26 @@ import { useBoardPower } from './lifecycle';
 import { useT } from './text';
 import s from './board.module.css';
 import type { FrameHandle, FrameState } from './Frame';
+import { HeadBack } from './HeadBack';
 import { Picker } from './Picker';
+import { Processes } from './Processes';
+import processStrings from './processes.strings.en.json';
 import { recentScope } from './recentUndo';
+import { SentCommands } from './SentCommands';
+import sentStrings from './sentCommands.strings.en.json';
 import { Tile } from './Tile';
+import { TerminalSearch } from './TerminalSearch';
+import searchStrings from './terminalSearch.strings.en.json';
+import { TerminalName, TerminalPick, hasChoice, useTerminalMenu, useTerminals } from './terminalPick';
 import { TileCard } from './TileCard';
 import { boardDefaults, browserTarget, browserViewMenu, infoFor, shellShown, shellTarget, terminalMenu } from './tileInfo';
 import { RestartDialog } from './RestartDialog';
 import { ShellDialog } from './ShellDialog';
+import { ShellFields } from './ShellFields';
+import { startIn, startOf, useShownTerminal } from '../shownTerminal';
 import { DevToolsDialog, type DevToolsTarget } from './DevToolsDialog';
 import { sameTerminal, type ShellAt, type ShellTarget } from './shellChange';
+import { useTargetWindow } from './useTargetWindow';
 import { useCatalog } from './useCatalog';
 import { CATALOG, startView } from '../embed/catalog';
 import { refusedParams } from '../embed/options';
@@ -77,10 +88,8 @@ export function ProgramView({ target }: { target: ViewRef }) {
   const [frameState, setFrameState] = useState<FrameState>('loading');
   const [reload, setReload] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [picking, setPicking] = useState(false);
-  const [shellFor, setShellFor] = useState<ShellTarget | null>(null);
-  const [restartFor, setRestartFor] = useState<ShellTarget | null>(null);
-  const [devtoolsFor, setDevtoolsFor] = useState<DevToolsTarget | null>(null);
+  const [picking, setPicking] = useWindow('board-pick-another');
+  const [nestedShell, setNestedShell] = useState<ShellTarget | null>(null);
   const [inside, setInside] = useState(false);
   const frame = useRef<FrameHandle | null>(null);
 
@@ -93,10 +102,18 @@ export function ProgramView({ target }: { target: ViewRef }) {
   if (computer) { seenIn.current = realms.selected; lastSeen = { handle: target.handle, realm: realms.selected }; }
   // Options set here last for this visit (memory only) and ride along with Add to Main; the view starts on the
   // program's start view, as a new tile.
-  const [opts, setOpts] = useState<Saved | null>(null);
-  const [optionsOpen, setOptionsOpen] = useState(false);
+  const [opts, setOpts] = useState<Saved | null>(() => {
+    // A terminal opened in a folder chosen in another one's head starts there.
+    const folder = 'program' in target && target.program === 'terminal' ? startOf(programViewPath(target)) : null;
+    const first = folder ? startView(CATALOG, 'terminal') : undefined;
+    return folder ? { ...(first !== undefined ? { view: first } : {}), params: { cwd: folder } } : null;
+  });
+  const [optionsFor, setOptionsFor] = useTargetWindow<boolean>('board-options', () => true);
+  const optionsOpen = !!optionsFor;
+  const setOptionsOpen = (open: boolean) => setOptionsFor(open || null);
   const [optionsSeen, setOptionsSeen] = useState(false);
   if (optionsOpen && !optionsSeen) setOptionsSeen(true);
+  if (!optionsOpen && nestedShell) setNestedShell(null);
   const prog = 'program' in target ? target : null;
   const view = !prog ? undefined : opts ? opts.view : startView(CATALOG, prog.program);
   const tile: TileKind | null = !computer ? null
@@ -112,6 +129,9 @@ export function ProgramView({ target }: { target: ViewRef }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [computer?.id, computer?.project_id, targetKey, opts, comps.rows, comps.failed, cat, scheme, t, realmCtx],
   );
+  const [shellFor, setShellFor] = useTargetWindow<ShellTarget>('board-shell', () => info && shellTarget(info));
+  const [restartFor, setRestartFor] = useTargetWindow<ShellTarget>('board-restart', () => info && shellTarget(info));
+  const [devtoolsFor, setDevtoolsFor] = useTargetWindow<DevToolsTarget>('board-devtools', () => info && browserTarget(info));
   const board = api.ready ? activeBoard(api.state) : null;
   const boardName = (b: Board) => b.name || t('board.main');
   const boardFull = (b: Board) => boardSlots(b).length >= MAX_SLOTS && !boardSlots(b).some((x) => !b.tiles[x]);
@@ -156,6 +176,7 @@ export function ProgramView({ target }: { target: ViewRef }) {
   const addTo = (id: string | 'new') => {
     if (!tile) return;
     let target: Board | null = null;
+    const from = capture();
     const op = (st: RealmBoards, r: () => number, held: ReadonlySet<string>): RealmBoards | Refusal => {
       let base = st;
       if (id === 'new') { const c = createBoard(st, r, t('board.numbered', { n: st.boards.length + 1 })); if (isRefusal(c)) return c; base = c; }
@@ -179,7 +200,7 @@ export function ProgramView({ target }: { target: ViewRef }) {
       // A kept Board that hid meanwhile closes its Added toasts (above): one that lands now would offer an Open Board a
       // hidden Board cannot follow, so it is not shown. Not kept, the page unloaded and Open Board still works.
       if (keptNow.current && !shownNow.current) return;
-      const toast = showToast({ title: t('view.added', { board: boardName(b) }), action: { label: t('tile.openBoard'), onAction: () => go(links.boardById(b.id)) } });
+      const toast = showToast({ title: t('view.added', { board: boardName(b) }), action: { from, label: t('tile.openBoard'), onAction: () => go(links.boardById(b.id)) } });
       openToasts.current.add(toast);
     };
     // A new Board is made under the cross-tab lock against the Boards as stored (data.ts applyLocked), as the Board
@@ -195,6 +216,43 @@ export function ProgramView({ target }: { target: ViewRef }) {
     { key: 'a', label: t('key.addToBoard'), enabled: !!tile && !!board, once: true, run: () => { if (board) addTo(board.id); } },
     { key: 'o', label: t('key.options'), enabled: isProgramTile(tile), run: () => setOptionsOpen(true) },
   ]);
+
+  // The computer's other terminals, and a new one: chosen here, it is shown in this view.
+  const showTerminal = (n: number) => { if (computer) go(programViewPath({ handle: handleOf(computer), program: 'terminal', session: n }), { replace: true }); };
+  const terminals = useTerminals(prog?.program === 'terminal' ? computer : null, prog?.session ?? 1, api.ready ? api.state : null);
+  const terminalRows = useTerminalMenu(terminals, showTerminal);
+  const now = useShownTerminal(prog?.program === 'terminal' && info?.state === 'live' ? computer : null, prog?.session ?? 1);
+  // The newest list counts too: a terminal made since the first read is never taken for a new one.
+  const inFolder = terminals && terminals.next !== null && computer ? (folder: string) => {
+    const n = terminals.nextAfter((now.rows ?? []).map((x) => x.n));
+    if (n === null) return;
+    startIn(programViewPath({ handle: handleOf(computer), program: 'terminal', session: n }), folder);
+    showTerminal(n);
+  } : null;
+  const canChange = info ? shellTarget(info) : null;
+  const shellFields = computer && now.session
+    ? <ShellFields computer={computer} session={now.session} onShell={canChange ? (to) => setShellFor({ ...canChange, to }) : null} onFolder={inFolder} narrow={phone} />
+    : null;
+  const terminalChanged = (at: ShellAt) => { if (sameTerminal(shownAt.current, at)) { setReload((n) => n + 1); now.again(); } };
+  const tp = useStrings(processStrings);
+  const [listing, setListing] = useState(false);
+  // A running program shown in a terminal of its own number (`?pid=`), in a new tab. Never in a tile: the number is another
+  // program's one day.
+  const given = useRef<number[]>([]);
+  const watchProgram = (pid: number) => {
+    const n = computer && terminals ? terminals.nextAfter(given.current) : null;
+    if (!computer || n === null) return;
+    const at = infoFor('solo', { project: computer.project_id, computer: computer.id, program: 'terminal', session: n }, { computers: comps.rows, failed: comps.failed, cat, domain: computersDomain(), origin: window.location.origin, scheme, t }, realmCtx).shareUrl;
+    if (!at) return;
+    given.current.push(n);
+    const url = new URL(at);
+    url.searchParams.set('pid', String(pid));
+    openOutside(url.href);
+  };
+  const ts = useStrings(searchStrings);
+  const [searching, setSearching] = useState(false);
+  const tc = useStrings(sentStrings);
+  const [sentOpen, setSentOpen] = useState(false);
 
   // ---- not here ----
   if (!api.ready || (comps.rows === null && !comps.failed) || (!computer && comps.rest === 'reading' && !comps.failed)) return <Skeleton variant="card" />;
@@ -222,7 +280,7 @@ export function ProgramView({ target }: { target: ViewRef }) {
       <CanvasPage title={t('title')}>
         <div className={s.viewNote}>
           <TileCard
-            icon="computer"
+            icon={twins ? 'computer' : 'not-found'}
             title={moved ? t('view.notInRealm', { computer: target.handle.slice(0, target.handle.lastIndexOf('.')), realm: realms.selected === 'all' ? t('view.allRealms') : realmName(realms.selected) }) : t(twins ? 'view.twins' : 'view.notFound')}
             body={moved ? t('view.notInRealmBody', { old: realmName(old as string) }) : undefined}
             actions={
@@ -244,6 +302,7 @@ export function ProgramView({ target }: { target: ViewRef }) {
   const otherMenu: MenuEntry[] = [
     ...api.state.boards.map((b): MenuEntry => ({
       id: 'b-' + b.id,
+      icon: 'board',
       label: boardName(b) + ' · ' + t('board.count', { n: boardSlots(b).length }),
       isDisabled: boardFull(b),
       disabledReason: boardFull(b) ? t('view.fullTag') : undefined,
@@ -254,6 +313,7 @@ export function ProgramView({ target }: { target: ViewRef }) {
   ];
   const full = !!board && boardFull(board);
   const addLabel = phone ? t(already ? 'view.addAgain' : 'view.addShort') : api.state.boards.length > 1 || board ? t('view.add', { board: board ? boardName(board) : '' }) : t('view.addShort');
+  const addWords = already ? t('view.addAgain') : board ? t('view.add', { board: boardName(board) }) : t('view.addShort');
   const addButton = (
     <Button variant={cardShows ? 'secondary' : 'primary'} size="sm" aria-keyshortcuts="A" isDisabled={full} aria-label={full && board ? t(phone ? 'view.fullPhone' : 'view.full', { board: boardName(board) }) : undefined} onPress={() => { if (board && addArmed()) addTo(board.id); }}>
       {addLabel}
@@ -268,6 +328,12 @@ export function ProgramView({ target }: { target: ViewRef }) {
     </span>
   );
   const menu: MenuEntry[] = [
+    // A phone's head has room for the way back, the name and "…" alone: what stands beside them elsewhere is in here.
+    ...(phone ? [
+      ...terminalRows,
+      { id: 'add', icon: 'plus' as const, label: addWords, isDisabled: full, disabledReason: full && board ? t('view.fullPhone', { board: boardName(board) }) : undefined, onAction: () => { if (board && addArmed()) addTo(board.id); } } as MenuEntry,
+      ...(info.shareUrl ? [{ id: 'new-tab', icon: 'external' as const, label: t('tile.openNew'), onAction: () => { openOutside(info.shareUrl!); } } as MenuEntry] : []),
+    ] : []),
     ...(isProgramTile(tile) ? [{ id: 'options', icon: 'sliders' as const, label: t('tile.options'), opens: true, onAction: () => setOptionsOpen(true) } as MenuEntry] : []),
     ...(info.shareUrl ? [{ id: 'copy', icon: 'link' as const, label: t('tile.copyLink'), copy: info.shareUrl, onAction: () => undefined } as MenuEntry] : []),
     ...browserViewMenu(info, t, (next) => { setOpts(next); setReload((n) => n + 1); }),
@@ -275,6 +341,9 @@ export function ProgramView({ target }: { target: ViewRef }) {
     ...(shellTarget(info) ? [{ id: 'shell', icon: 'terminal' as const, label: t('tile.shell'), opens: true, onAction: () => setShellFor(shellTarget(info)) } as MenuEntry] : []),
     ...(shellTarget(info) ? [{ id: 'restart', icon: 'reload' as const, label: t('tile.restart'), opens: true, onAction: () => setRestartFor(shellTarget(info)) } as MenuEntry] : []),
     ...(browserTarget(info) ? [{ id: 'devtools', icon: 'browser' as const, label: t('tile.devtools'), opens: true, onAction: () => setDevtoolsFor(browserTarget(info)) } as MenuEntry] : []),
+    ...(terminals && info.state === 'live' ? [{ id: 'search', icon: 'search' as const, label: ts('menu'), opens: true, onAction: () => setSearching(true) } as MenuEntry] : []),
+    ...(terminals && info.state === 'live' ? [{ id: 'sent', icon: 'history' as const, label: tc('menu'), opens: true, onAction: () => setSentOpen(true) } as MenuEntry] : []),
+    ...(terminals && info.state === 'live' ? [{ id: 'processes', icon: 'gauge' as const, label: tp('menu'), opens: true, onAction: () => setListing(true) } as MenuEntry] : []),
     ...computerLinks(info.computer, power(info.computer)),
     { id: 'reload', icon: 'reload' as const, label: t('tile.reload'), shortcut: 'R', isDisabled: !info.url, onAction: () => setReload((n) => n + 1) },
     { id: 'focus', icon: 'maximize' as const, label: t('focus.on'), shortcut: 'F', onAction: () => setFocus((f) => !f) },
@@ -311,7 +380,11 @@ export function ProgramView({ target }: { target: ViewRef }) {
           onOpenBilling={billingLink ? () => followPageLink(billingLink, go) : null}
           power={power(info.computer)}
           heldFrom={heldFromLink(power(info.computer), info.computer)}
-          headExtra={headExtra}
+          // A phone's line: the way back, the terminal, its shell and folder. The Hub's top bar names the computer there.
+          placeKnown={phone && !!shellFields}
+          headExtra={phone ? undefined : headExtra}
+          headName={terminals && phone ? <TerminalName n={terminals.shown}>{shellFields}</TerminalName> : terminals && (hasChoice(terminals) || shellFields) ? <><TerminalPick terminals={terminals} onShow={showTerminal} />{shellFields}</> : undefined}
+          headBack={phone ? <HeadBack name={info.computerName ?? ''} onComputer={computersLink ? () => followPageLink(computersAt(computersLink, info.computer), go) : null} /> : undefined}
           cardActions={
             <>
               {(info.state === 'gone' || info.maxNumber !== undefined) && (
@@ -324,10 +397,13 @@ export function ProgramView({ target }: { target: ViewRef }) {
           }
         />
       </div>
-      <ShellDialog target={shellFor} onClose={() => setShellFor(null)} onChanged={(at) => { if (sameTerminal(shownAt.current, at)) setReload((n) => n + 1); }} />
-      <RestartDialog target={restartFor} onClose={() => setRestartFor(null)} onChanged={(at) => { if (sameTerminal(shownAt.current, at)) setReload((n) => n + 1); }} />
+      <ShellDialog target={nestedShell ?? shellFor} onClose={() => nestedShell ? setNestedShell(null) : setShellFor(null)} onChanged={terminalChanged} />
+      <RestartDialog target={restartFor} onClose={() => setRestartFor(null)} onChanged={terminalChanged} />
       <DevToolsDialog target={devtoolsFor} onClose={() => setDevtoolsFor(null)} />
-      <Dialog overlayId="board-pick-another" isOpen={picking} onOpenChange={setPicking} title={t('tile.pickAnother')}>
+      <Processes computer={listing && terminals ? computer : null} onWatch={terminals?.next != null && info?.shareUrl ? watchProgram : null} onClose={() => setListing(false)} />
+      <TerminalSearch computer={searching && terminals ? computer : null} n={terminals?.shown ?? 1} onClose={() => setSearching(false)} />
+      <SentCommands computer={sentOpen && terminals ? computer : null} n={terminals?.shown ?? 1} onClose={() => setSentOpen(false)} />
+      <Dialog overlayId="board-pick-another" sign="board" isOpen={picking} onOpenChange={setPicking} title={t('tile.pickAnother')}>
         <Picker
           computers={comps.rows}
           failed={comps.failed}
@@ -360,7 +436,6 @@ export function ProgramView({ target }: { target: ViewRef }) {
           onComputers={computersLink ? () => followPageLink(computersLink, go) : null}
           programsOnly
           onPick={(x) => {
-            setPicking(false);
             if (!isProgramTile(x)) return;
             const c = comps.rows?.find((r) => r.id === x.computer);
             if (c) go(programViewPath({ handle: handleOf(c), program: x.program, session: x.session }), { replace: true });
@@ -380,7 +455,7 @@ export function ProgramView({ target }: { target: ViewRef }) {
           view={tile.view}
           params={tile.params}
           running={info.state === 'live' && !!info.url}
-          shell={(() => { const shown = shellShown(info); const target = shellTarget(info); return shown ? { target: shown, onChange: target ? () => setShellFor(target) : null } : null; })()}
+          shell={(() => { const shown = shellShown(info); const target = shellTarget(info); return shown ? { target: shown, onChange: target ? () => setNestedShell(target) : null } : null; })()}
           onSave={(next) => {
             setOptionsOpen(false);
             setOpts(next);

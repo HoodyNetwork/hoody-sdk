@@ -1,8 +1,10 @@
-import { ChoiceCards, RowNote, useStrings, type ChoiceCard } from '@kit';
+import { type FormTile, FormTiles } from './FormTiles';
+import { RowNote, useStrings } from '@kit';
 import type { TopUpMethod } from '../types';
 import type { T } from './Bits';
 import strings from './Funds.strings.en.json';
 import { payMethods } from './payMethods';
+import { PayPicture } from './PayPicture';
 import s from './Funds.module.css';
 
 type Method = TopUpMethod['key'];
@@ -86,6 +88,7 @@ export function PayWays({ t, methods, value, onChange, locked }: WaysProps) {
       <div className={s.ways}>
         <div className={s.singleCard}>
           <div className={s.singleHead}>
+            <PayPicture kind={only.key} />
             <bdi className={s.singleName}>{label}</bdi>
             <RowNote>{payPage}</RowNote>
           </div>
@@ -95,13 +98,14 @@ export function PayWays({ t, methods, value, onChange, locked }: WaysProps) {
       </div>
     );
   }
-  const options: ChoiceCard<Method>[] = methods.map(({ key }) => {
+  const options: FormTile<Method>[] = methods.map(({ key }) => {
     const label = key === 'card' ? f('cards') : t('top.crypto');
     return {
       value: key,
       name: label,
-      // The closed card names what it takes; the open one shows the marks of the same names.
-      ...(key === value ? {} : { line: f(key === 'card' ? 'cardHint' : 'coinHint') }),
+      // The closed card names what it takes; the open one shows those marks, and says when the money is there.
+      line: f(key === value ? (key === 'card' ? 'cardWhen' : 'coinWhen') : key === 'card' ? 'cardHint' : 'coinHint'),
+      drawn: <PayPicture kind={key} />,
       detailWide: true,
       detail: (
         <>
@@ -113,7 +117,7 @@ export function PayWays({ t, methods, value, onChange, locked }: WaysProps) {
   });
   return (
     <div className={s.ways}>
-      <ChoiceCards<Method>
+      <FormTiles<Method>
         label={t('top.method')}
         value={value}
         options={options}

@@ -9,6 +9,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react';
 import { RouterProvider } from 'react-aria-components';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type * as Core from '@core';
 import type { PageManifest } from '@kit/page';
 import { forgetReadyThemes, onReadyTheme, projectReadyTheme } from '@core/hubReadyTheme';
 import { rereadReadyTheme } from '@core/lifecycle';
@@ -28,7 +29,7 @@ vi.mock('./themeSwitch', () => ({
   switchAgain: vi.fn(async () => {}),
   choosePageOnly: vi.fn(),
 }));
-vi.mock('@core', () => ({ useCan: () => true }));
+vi.mock('@core', async (original) => ({ ...(await original<typeof Core>()), useCan: () => true }));
 
 const pg = (id: string) => ({ id, path: `/${id}`, title: id, strings: {}, status: 'ready' }) as unknown as PageManifest;
 function mount(node: ReactNode) {

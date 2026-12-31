@@ -58,7 +58,9 @@
   "stop.expired": "終了時刻を過ぎたため",
   "stop.circuit_breaker": "3回連続で実行に失敗したため",
   "stop.predicate_error": "停止条件を確認できなかったため",
-  "more": "ループ・TODO・ワークフロー",
+  "more": "ループ・ToDo・ワークフロー",
   "d.kept": "続く期間",
+  "d.said": "毎回伝える内容",
+  "d.runs": "実行タイミング",
   "d.pausedNext": "誰もチャットを開いていない場合、チャットが閉じられ、ループも一緒に終了することがあります。"
 }

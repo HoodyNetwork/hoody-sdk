@@ -9,7 +9,9 @@ import type * as ToastModule from '@kit/states/Toast';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EXT_N12, extendSent, resetExtendFixture } from './fixtures';
 import page from './page';
+import lost from '@kit/states/lostAnswer.strings.en.json';
 import ext from './parts/ExtendDialog.strings.en.json';
+import strings from './strings.en.json';
 
 const T = { timeout: 20000 };
 const path = (id = EXT_N12) => `/billing?view=wallet&extend=${id}`;
@@ -43,7 +45,7 @@ const body = (i = 0) => extendSent[i] as { additional_days: number; expected_ren
 
 describe('Extend rental', { timeout: 90_000 }, () => {
   it('opens on a month at its own price and sends the length, the end shown and that price, once', async () => {
-    const d = await open();
+    const d = await open('many');
     await within(d).findByRole('radiogroup', { name: ext['ext.lengthLabel'] }, T);
     expect(radio(d, 30).checked).toBe(true);
     expect(radio(d, 90).checked).toBe(false);
@@ -98,7 +100,7 @@ describe('Extend rental', { timeout: 90_000 }, () => {
     expect(extendSent).toHaveLength(1);
   });
 
-  it('a lost answer holds the send: Check again reads the rental only, and the confirm stays locked', async () => {
+  it('a lost answer holds the send: Check again reads the rental only, and no confirm is offered', async () => {
     const d = await open('extend-unknown');
     const send = await confirm(d);
     await waitFor(() => expect(send).not.toHaveAttribute('aria-disabled', 'true'));
@@ -106,11 +108,33 @@ describe('Extend rental', { timeout: 90_000 }, () => {
     expect(await within(d).findByText(ext['ext.unknown'], undefined, T)).toBeInTheDocument();
     const check = await within(d).findByRole('button', { name: /Check again/ }, T);
     await userEvent.click(check);
-    await within(d).findByText(ext['ext.unknown'], undefined, T);
-    expect(within(d).getByRole('button', { name: /Stop tracking/ })).toBeInTheDocument();
-    // The confirm is locked while the send is held: a press sends nothing.
-    await userEvent.click(within(d).getByRole('button', { name: ext['ext.confirm'] }));
+    // What the check found takes the sentence's place; Check again stays the main action, and nothing that sends is offered.
+    await within(d).findByText(strings['co.stillUnknown'], undefined, T);
+    expect(within(d).getByRole('button', { name: /Check again/ })).toHaveAttribute('data-variant', 'primary');
+    expect(within(d).queryByRole('button', { name: ext['ext.confirm'] })).toBeNull();
+    await userEvent.click(within(d).getByRole('button', { name: lost.more }));
+    expect(await screen.findByRole('menuitem', { name: /Stop tracking/ })).toBeInTheDocument();
     expect(extendSent).toHaveLength(1);
+  });
+
+  it('what a check found about one send is never said about the next one', async () => {
+    const d = await open('extend-unknown');
+    const send = await confirm(d);
+    await waitFor(() => expect(send).not.toHaveAttribute('aria-disabled', 'true'));
+    await userEvent.click(send);
+    await within(d).findByText(ext['ext.unknown'], undefined, T);
+    await userEvent.click(await within(d).findByRole('button', { name: /Check again/ }, T));
+    await within(d).findByText(strings['co.stillUnknown'], undefined, T);
+    // Stop tracking, then a second send that is lost too: nothing has looked for this one yet.
+    await userEvent.click(within(d).getByRole('button', { name: lost.more }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: /Stop tracking/ }));
+    await userEvent.click(await screen.findByRole('button', { name: strings['hold.dismissConfirm'] }));
+    const again = await confirm(d);
+    await waitFor(() => expect(again).not.toHaveAttribute('aria-disabled', 'true'), T);
+    await userEvent.click(again);
+    await waitFor(() => expect(extendSent).toHaveLength(2), T);
+    await within(d).findByText(ext['ext.unknown'], undefined, T);
+    expect(within(d).queryByText(strings['co.stillUnknown'])).toBeNull();
   });
 
   it('a lost answer that did go through: Check again reads the moved end and says it is extended', async () => {
@@ -148,6 +172,7 @@ describe('Extend rental', { timeout: 90_000 }, () => {
     await renderPage(page, { path: path('7e00000000000000000000ff') });
     const other = await screen.findByRole('dialog', { name: ext['ext.title'] }, T);
     expect(await within(other).findByText(ext['ext.gone'], undefined, T)).toBeInTheDocument();
+    expect(within(other).getByRole('button', { name: ext['ext.yourServers'] })).toBeInTheDocument();
     expect(within(other).queryByRole('button', { name: ext['ext.confirm'] })).toBeNull();
     expect(extendSent).toHaveLength(0);
   });

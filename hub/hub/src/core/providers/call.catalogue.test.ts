@@ -2,6 +2,7 @@
 // status never reads as ready without its ready list), and an Api bound to a computer sends every call there.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as ApiMod from '../api';
+import type * as CtxMod from '../ctx';
 import type { CallInput, Route } from '../routes';
 
 const W = vi.hoisted(() => ({ fail: '' as string, legacy: false, seen: [] as Array<{ path: string; ready: boolean; target: unknown; pid?: unknown }> }));
@@ -26,26 +27,38 @@ vi.mock('../api', async (orig) => {
   };
 });
 
+// The reads belong to a signed-in account; its session is not what is tested here.
+vi.mock('../ctx', async (orig) => ({
+  ...await orig<typeof CtxMod>(),
+  capture: (target: unknown) => ({ account: 'u1', realm: null, target: target ?? null, gen: 1, page: null, view: null, vgen: 0 }),
+  alive: () => true,
+}));
+
 // The test setup has loaded core already: load this Api again so it sends through the mock.
 vi.resetModules();
 const { providersApi } = await import('./call');
 
+const { clearModelLists } = await import('./shared');
+
 beforeEach(() => {
+  clearModelLists();
   W.fail = '';
   W.legacy = false;
   W.seen = [];
 });
 
 describe('providersApi().catalogue()', () => {
-  it.each(['/providers', '/models', 'ready'])('fails when the %s read fails', async (which) => {
+  it.each(['/providers', 'ready'])('fails when the %s read fails', async (which) => {
     W.fail = which;
     const r = await providersApi().catalogue();
     expect(r.ok).toBe(false);
   });
 
-  it('reads all three for an agent that reports provider status, and a model missing from the ready list is not ready', async () => {
+  it('a failed full list cannot hold up chat settings or the check after a saved key', async () => {
+    W.fail = '/models';
     const r = await providersApi().catalogue();
     expect(r.ok).toBe(true);
+    expect(W.seen.map((r) => r.ready ? 'ready' : r.path)).toEqual(['/providers', 'ready']);
     expect(r.ok && r.body.readySpecs).toEqual({});
   });
 
@@ -53,6 +66,7 @@ describe('providersApi().catalogue()', () => {
     W.legacy = true;
     const r = await providersApi().catalogue(['p00/m', 'p01/m']);
     expect(r.ok).toBe(true);
+    expect(W.seen.some((r) => r.path === '/models' && !r.ready)).toBe(true);
     const probed = W.seen.filter((s) => s.pid !== undefined).map((s) => s.pid);
     expect(probed).toContain('p00');
     expect(probed).toContain('p01');
@@ -63,7 +77,7 @@ describe('providersApi().catalogue()', () => {
     const target = { project: { id: 'p2' }, container: { id: 'c2', server_name: 's2' } };
     await providersApi(target).catalogue();
     await providersApi(target).auth('anthropic');
-    expect(W.seen.length).toBeGreaterThanOrEqual(4);
+    expect(W.seen.length).toBe(3);
     for (const s of W.seen) expect(s.target).toEqual(target);
   });
 });

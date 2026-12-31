@@ -1,0 +1,13 @@
+{
+  "chosen": "Filter yang dipilih",
+  "remove": "Hapus {{name}}: {{value}}",
+  "shows": "Menampilkan {{shown}} dari {{total}}",
+  "lead": "Pilih apa yang ingin Anda lihat",
+  "kinds": "Jenis filter",
+  "clearKind": "Kosongkan",
+  "find": "Cari di {{name}}",
+  "none": "Tidak ada yang bernama itu.",
+  "chosenCount": "{{count}} dipilih",
+  "done": "Selesai",
+  "showResults": "Tampilkan {{shown}} dari {{total}}"
+}

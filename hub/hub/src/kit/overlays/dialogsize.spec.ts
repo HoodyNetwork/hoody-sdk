@@ -1,5 +1,5 @@
 // Playwright: the xl dialog size: 800 wide with its top at 7.5vh and up to 85vh tall from 600 px
-// wide, and the same 100vw - 32 on a phone, where it keeps the 20vh top and 70vh limit of every dialog. The gallery's
+// wide. On a phone it spans the viewport and keeps its footer at the bottom. The gallery's
 // `open=code` is the xl sample and `open=rename` the lg one (unchanged). The box measured is the dialog's frame, the
 // parent of role=dialog.
 import { expect, test, type Page } from '@playwright/test';
@@ -14,7 +14,7 @@ async function frame(page: Page, open: 'code' | 'rename', name: RegExp) {
   return dlg.evaluate((d) => {
     const m = d.parentElement as HTMLElement;
     const r = m.getBoundingClientRect();
-    return { width: r.width, top: r.top, maxHeight: getComputedStyle(m).maxHeight, vh: window.innerHeight };
+    return { width: r.width, top: r.top, bottom: r.bottom, maxHeight: getComputedStyle(m).maxHeight, vh: window.innerHeight };
   });
 }
 
@@ -24,7 +24,7 @@ const LG = /^Rename /;
 for (const c of [
   { vw: 1440, vh: 900, xl: { width: 800, top: 67.5, max: 765 }, lg: { width: 560, top: 180, max: 630 } },
   { vw: 700, vh: 900, xl: { width: 668, top: 67.5, max: 765 }, lg: null },
-  { vw: 390, vh: 844, xl: { width: 358, top: 168.8, max: 590.8 }, lg: null },
+  { vw: 390, vh: 844, xl: { width: 390, top: 16, max: 828 }, lg: null },
 ]) {
   test.describe(`dialog size at ${c.vw}`, () => {
     test.use({ viewport: { width: c.vw, height: c.vh }, ...(c.vw < 600 ? { hasTouch: true, isMobile: true } : {}) });
@@ -32,6 +32,12 @@ for (const c of [
     test('xl: 800 wide (100vw - 32 when narrower), top and height as the viewport allows', async ({ page }) => {
       const f = await frame(page, 'code', XL);
       expect(Math.abs(f.width - c.xl.width), 'xl width').toBeLessThanOrEqual(1);
+      if (c.vw < 600) {
+        expect(f.top).toBeGreaterThanOrEqual(c.xl.top);
+        expect(f.bottom).toBeCloseTo(f.vh, 0);
+        expect(f.bottom - f.top).toBeLessThanOrEqual(c.xl.max);
+        return;
+      }
       expect(Math.abs(f.top - c.xl.top), 'xl top').toBeLessThanOrEqual(2);
       expect(Math.abs(parseFloat(f.maxHeight) - c.xl.max), 'xl max-height').toBeLessThanOrEqual(1);
     });

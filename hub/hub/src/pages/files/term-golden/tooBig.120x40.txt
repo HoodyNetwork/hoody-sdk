@@ -4,13 +4,13 @@
 ▌Files                 │   Browse   Storage   Transfers   Use from your PC
  Bots                  │  ━━━━━━━━─────────────────────────────────────────────────────────────────────────────────────
  Email               3 │
- Domains               │  [Up one folder] │ ● SG atlas · █ Personal ▾ /
+ Domains               │  [Up one folder] │ ● SG atlas · █ Personal ▾ / › home › user
  Board                 │
  Demo                  │  · Too many items to list here. Open it as a network drive from Use from
  Vault                 │    your PC instead.
                        │    Use from your PC
 On atlas ▾             │
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

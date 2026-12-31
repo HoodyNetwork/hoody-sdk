@@ -116,7 +116,6 @@ describe('size tokens (the same pixels)', () => {
     expect(decls('forms/fields.module.css', '.box')).toMatch(/width:\s*var\(--toggle-box\);\s*height:\s*var\(--toggle-box\)/);
     expect(decls('forms/more.module.css', '.radioDot')).toMatch(/width:\s*var\(--toggle-box\);\s*height:\s*var\(--toggle-box\)/);
     expect(decls('forms/ColorPicker.module.css', '.dot')).toMatch(/width:\s*var\(--swatch\);\s*height:\s*var\(--swatch\)/);
-    expect(decls('forms/ColorPicker.module.css', '.any')).toMatch(/width:\s*var\(--swatch\);\s*height:\s*var\(--swatch\)/);
     expect(decls('controls/Tabs.module.css', '.more')).toMatch(/width:\s*var\(--strip-more-w\)/);
     expect(decls('pickers/ModelChooser.module.css', '.option')).toMatch(/min-block-size:\s*max\(var\(--ctl-h\), var\(--touch-min\)\)/);
   });

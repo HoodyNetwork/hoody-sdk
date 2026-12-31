@@ -29,7 +29,7 @@ describe('offerFacts', () => {
     expect(figureWords(t, f.figures)).toEqual(['3 vCPU', '6 GB memory', '75 GB disk', 'Network up to 50 Mbps']);
     expect(f.computers).toBe('Up to 12 computers');
     expect(f.ai).toBe('Included Hoody AI');
-    expect(f.limits.map((l) => l.text)).toEqual(['25 Bot URLs to share your Bots', '50 custom URLs for sites and domains', '25 snapshots per computer']);
+    expect(f.limits.map((l) => l.text)).toEqual(['25 Bot links to share your Bots', '50 custom URLs for sites and domains', '25 snapshots per computer']);
   });
 
   it('a value the API left out is left out, never a zero or a guess', () => {
@@ -64,7 +64,7 @@ describe('the web card draws those facts', () => {
   // The card draws the number large and its unit small. Sizes come with invisible direction marks in Arabic.
   it('in Arabic each figure still has its unit apart, and "up to" stands outside the figure’s left-to-right run', () => {
     installLanguage('ar', {}, ['ar']);
-    const ta = makeT(ar);
+    const ta = makeT({ ...strings, ...ar }); // as the Hub does it: a line not translated yet stays English
     const plan = planCard(raw());
     expect(offerFacts(ta, plan, { owned: null }).figures.map((c) => [c.prefix, c.figure, c.unit])).toEqual([['', '3', ''], ['', '6', 'GB'], ['', '75', 'GB'], ['حتى', '50', 'Mbps']]);
     render(<PlanOffer t={ta} plan={plan} purpose="For apps." owned={null} price={{ amount: '$10', per: '/ month' }} layers={1} />);

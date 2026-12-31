@@ -34,7 +34,7 @@ async function stopTask(title: string) {
 
 describe('on the page', () => {
   const CHIEF = 'c-atlas~a1b2c3d4e5f60718293a4b5c~chief';
-  const open = (state: string) => renderPage(page, { path: `/bots?sel=${encodeURIComponent(CHIEF)}&tab=work`, state });
+  const open = (state: string) => renderPage(page, { path: `/bots?sel=${encodeURIComponent(CHIEF)}&tab=work&wview=list`, state });
 
   it('names the task and leads to its chat on the AI page, stays while another tab is looked at, and goes when it is closed', async () => {
     await open('stopLeft');

@@ -53,7 +53,7 @@ describe('billing widget', () => {
   });
 
   it('shows the balance and the servers that need money first', async () => {
-    await show();
+    await show('many');
     expect(await screen.findByText('$42.50')).toBeInTheDocument();
     expect(screen.getByText(strings['widget.balance'])).toBeInTheDocument();
     const list = await screen.findByRole('list', { name: strings['widget.servers'] });

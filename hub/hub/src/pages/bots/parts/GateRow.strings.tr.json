@@ -1,7 +1,7 @@
 {
   "gateRow.ok": "Onayınızı istedi",
   "gateRow.question": "Size bir soru sordu",
-  "gateRow.end.open": "Sizi bekliyor",
+  "gateRow.end.open": "Size ihtiyacı var",
   "gateRow.end.gone": "Artık beklemiyor",
   "gateRow.end.approved": "Bir kez izin verildi",
   "gateRow.end.allowed_session": "Bu oturum için izin verildi",

@@ -2,12 +2,13 @@
 // colour (text, background, cursor; the 16 terminal colours in a section of their own). A pick joins the theme and the
 // JSON shows it; keys the pickers do not cover stay; text that is not a colour is refused in its own field and never
 // reaches the theme; JSON that does not parse locks the pickers until fixed; emptying the last colour is the default.
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type { EmbedValue } from '../embed/build';
 import type { Catalog, TileProgram } from '../embed/catalog';
 import catalog from '../embed/catalog.ui.json';
+import { clearColour, colourField, pickColour, typeColour } from './colour.testkit';
 import { OptionsPanel, type Saved } from './index';
 
 const CAT = catalog as unknown as Catalog;
@@ -20,17 +21,15 @@ const press = async (el: Element) => { await act(async () => { fireEvent.click(e
 const dialog = () => screen.getByRole('dialog');
 const row = () => dialog().querySelector('[data-opt="theme"]') as HTMLElement;
 const openColours = async () => {
-  if (row()) return;
-  await press(within(dialog()).getByRole('button', { name: /^Colours/ }));
+  const tab = within(dialog()).getByRole('tab', { name: /^Colou?rs/ });
+  if (tab.getAttribute('aria-selected') !== 'true') await press(tab);
 };
 const colour = (name: string) => within(row()).getByRole('group', { name });
-const hexOf = (name: string) => within(colour(name)).getByRole('textbox', { name: 'Hex code' });
+const fieldOf = (name: string) => colourField(colour(name));
 const typeHex = async (name: string, value: string) => {
-  const hex = hexOf(name);
-  // As a person does it: the field holds the focus while it is typed in, then loses it to another control in the dialog.
-  const away = within(dialog()).getByRole('button', { name: /^Colours/ });
-  await act(async () => { hex.focus(); fireEvent.change(hex, { target: { value } }); away.focus(); });
-  expect(away).toHaveFocus();
+  await pickColour(colour(name), value);
+  // The chooser gives the focus back to its field.
+  await waitFor(() => expect(fieldOf(name)).toHaveFocus());
 };
 const editor = () => within(dialog()).getByRole('textbox', { name: 'Theme JSON' });
 const save = () => press(within(dialog()).getByRole('button', { name: 'Save' }));
@@ -41,10 +40,10 @@ describe('a custom terminal theme: one colour picker per theme colour', () => {
     render(<Host program="terminal" params={{ theme: CUSTOM }} onSave={vi.fn()} />);
     await openColours();
     for (const n of ['Terminal text', 'Terminal background', 'Cursor']) expect(colour(n)).toBeInTheDocument();
-    expect(hexOf('Terminal text')).toHaveValue('#AAAAAA');
-    const ansi = within(row()).getByRole('button', { name: /The 16 terminal colours/ });
+    expect(fieldOf('Terminal text')).toHaveTextContent('#AAAAAA');
+    const ansi = within(row()).getByRole('button', { name: /The 16 terminal colou?rs/ });
     if (ansi.getAttribute('aria-expanded') !== 'true') await press(ansi);
-    expect(hexOf('Bright magenta')).toBeInTheDocument();
+    expect(fieldOf('Bright magenta')).toBeInTheDocument();
   });
 
   it('a swatch picks the background: the theme keeps its other keys, and the JSON shows the pick', async () => {
@@ -53,7 +52,7 @@ describe('a custom terminal theme: one colour picker per theme colour', () => {
     await openColours();
     const swatch = within(within(colour('Terminal background')).getByRole('radiogroup')).getAllByRole('radio')[0]!;
     await press(swatch);
-    const picked = hexOf('Terminal background').getAttribute('value') ?? '';
+    const picked = (JSON.parse((editor() as HTMLTextAreaElement).value) as { background: string }).background;
     expect(picked).toMatch(/^#[0-9A-F]{6}$/);
     expect(picked).not.toBe('#111111');
     expect(JSON.parse((editor() as HTMLTextAreaElement).value)).toEqual({ ...CUSTOM, background: picked });
@@ -67,11 +66,13 @@ describe('a custom terminal theme: one colour picker per theme colour', () => {
     await openColours();
     await typeHex('Cursor', '#abc');
     expect(JSON.parse((editor() as HTMLTextAreaElement).value)).toEqual({ ...CUSTOM, cursor: '#AABBCC' });
-    await typeHex('Cursor', 'notacolour!');
-    expect(hexOf('Cursor')).toHaveAttribute('aria-invalid', 'true');
+    // Refused where it is typed: the chooser stays open and says so.
+    await typeColour(colour('Cursor'), 'notacolour!');
+    const box = screen.getByRole('textbox', { name: /hex code/i });
+    expect(box).toHaveAttribute('aria-invalid', 'true');
+    await act(async () => { fireEvent.keyDown(box, { key: 'Escape' }); });
+    await waitFor(() => expect(screen.queryByRole('textbox', { name: /hex code/i })).toBeNull());
     expect(JSON.parse((editor() as HTMLTextAreaElement).value)).toEqual({ ...CUSTOM, cursor: '#AABBCC' });
-    await save();
-    expect(onSave).not.toHaveBeenCalled();
     await typeHex('Cursor', '#123456');
     await save();
     expect(onSave).toHaveBeenCalledWith({ params: { theme: { ...CUSTOM, cursor: '#123456' } } });
@@ -81,11 +82,11 @@ describe('a custom terminal theme: one colour picker per theme colour', () => {
     render(<Host program="terminal" params={{ theme: CUSTOM }} onSave={vi.fn()} />);
     await openColours();
     await act(async () => { fireEvent.change(editor(), { target: { value: '{' } }); });
-    expect(hexOf('Terminal text')).toBeDisabled();
-    expect(within(row()).getByText('Fix the theme JSON below to pick colours again.')).toBeInTheDocument();
-    await act(async () => { fireEvent.change(editor(), { target: { value: '{"foreground":"#000000"}' } }); });
-    expect(hexOf('Terminal text')).not.toBeDisabled();
-    expect(hexOf('Terminal text')).toHaveValue('#000000');
+    expect(fieldOf('Terminal text')).toBeDisabled();
+    expect(within(row()).getByText(/Fix the theme JSON below to pick colou?rs again\./)).toBeInTheDocument();
+    await act(async () => { fireEvent.change(editor(), { target: { value: '{"foreground":"#123123"}' } }); });
+    expect(fieldOf('Terminal text')).not.toBeDisabled();
+    expect(fieldOf('Terminal text')).toHaveTextContent('#123123');
   });
 
   it('a theme colour in the JSON that is not a colour is refused on the editor, and a later pick does not save it', async () => {
@@ -94,7 +95,7 @@ describe('a custom terminal theme: one colour picker per theme colour', () => {
     await openColours();
     await act(async () => { fireEvent.change(editor(), { target: { value: '{"cursor":"notacolour!","selectionBackground":"#333333"}' } }); });
     expect(editor()).toHaveAttribute('aria-invalid', 'true');
-    expect(editor()).toHaveAccessibleDescription(/A theme colour is not a colour/);
+    expect(editor()).toHaveAccessibleDescription(/A theme colou?r is not a colou?r/);
     await typeHex('Terminal text', '#123456');
     await save();
     expect(onSave).not.toHaveBeenCalled();
@@ -112,12 +113,11 @@ describe('a custom terminal theme: one colour picker per theme colour', () => {
     expect(editor()).toHaveAccessibleDescription(/Too long to save/);
   });
 
-  it('spaces alone in a colour field empty that colour: no error, saved without it', async () => {
+  it('Clear empties one colour: saved without it', async () => {
     const onSave = vi.fn();
     render(<Host program="terminal" params={{ theme: CUSTOM }} onSave={onSave} />);
     await openColours();
-    await typeHex('Terminal text', '   ');
-    expect(hexOf('Terminal text')).not.toHaveAttribute('aria-invalid', 'true');
+    await clearColour(colour('Terminal text'));
     await save();
     expect(onSave).toHaveBeenCalledWith({ params: { theme: { background: '#111111', selectionBackground: '#333333' } } });
   });
@@ -126,7 +126,7 @@ describe('a custom terminal theme: one colour picker per theme colour', () => {
     const onSave = vi.fn();
     render(<Host program="terminal" params={{ theme: { foreground: '#AAAAAA' } }} onSave={onSave} />);
     await openColours();
-    await typeHex('Terminal text', '');
+    await clearColour(colour('Terminal text'));
     expect((editor() as HTMLTextAreaElement).value).toBe('');
     await save();
     expect(onSave).toHaveBeenCalledWith({ params: {} });

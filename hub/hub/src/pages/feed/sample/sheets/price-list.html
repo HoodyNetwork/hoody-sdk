@@ -2,89 +2,111 @@
 <html lang="en" data-sheet>
 <head>
 <meta charset="utf-8">
-<title>Bicycle workshop – Repair prices</title>
+<title>my-app plans</title>
 <style>
-  html { margin:0; padding:0; background:#888; }
+  * { box-sizing: border-box; }
   body {
-    margin:0; padding:48px 52px;
-    width:794px; height:1123px;
-    box-sizing:border-box; overflow:hidden;
-    background:#f6ecd6;
-    font-family: Arial, Helvetica, sans-serif;
-    color:#1d2a44;
-    position:relative;
-    display:flex; flex-direction:column;
+    margin: 0; width: 794px; height: 1123px; overflow: hidden;
+    display: flex; flex-direction: column;
+    background: #fffaf0; color: #132039; font-family: Arial, Helvetica, sans-serif;
+    --ink: #00604e;
   }
-  .top {
-    background:#d8402a; color:#f6ecd6;
-    margin:-48px -52px 0 -52px;
-    padding:44px 52px 0 52px;
-    height:510px;
-    box-sizing:border-box;
-    position:relative;
-    overflow:hidden;
-    flex:none;
+  header {
+    flex: none; height: 400px; padding: 0 52px;
+    display: flex; flex-direction: column; justify-content: center;
+    background: var(--ink); color: #fffaf0; position: relative;
   }
-  .kicker { font-size:24px; font-weight:bold; line-height:1.15; }
-  h1 {
-    margin:14px 0 0 0;
-    font-size:112px; line-height:0.88; font-weight:900;
-    text-transform:uppercase; letter-spacing:-2px;
-  }
-  svg.art { position:absolute; right:20px; bottom:16px; width:400px; height:250px; }
-  .prices { flex:1; display:flex; flex-direction:column; justify-content:center; padding-top:18px; }
-  .row {
-    display:flex; align-items:baseline; justify-content:space-between;
-    border-bottom:5px solid #1d2a44; padding:10px 0 8px;
-  }
-  .row:last-child { border-bottom:none; }
-  .name { font-size:42px; font-weight:bold; line-height:1.05; }
-  .name small { display:block; font-size:22px; font-weight:bold; margin-top:4px; }
-  .price { font-size:74px; font-weight:900; color:#d8402a; white-space:nowrap; line-height:1; }
-  .price small { font-size:28px; font-weight:bold; }
-  .hours {
-    flex:none; margin:0 -52px -48px -52px;
-    background:#1d2a44; color:#f6ecd6;
-    padding:20px 52px 26px;
-    box-sizing:border-box;
-  }
-  .hours h2 { margin:0; font-size:24px; font-weight:bold; color:#f2b632; }
-  .hours p { margin:8px 0 0; font-size:38px; font-weight:bold; line-height:1.05; }
+  h1 { margin: 0; font-size: 110px; line-height: 1; font-weight: 900; letter-spacing: -3px; text-transform: none; }
+  header p { margin: 16px 0; font-size: 28px; font-weight: bold; }
+  svg.art { position: absolute; right: 32px; top: 50%; transform: translateY(-50%); width: 280px; height: 240px; }
+  footer { margin: auto 52px 46px; padding-top: 22px; border-top: 5px solid; font-size: 26px; font-weight: bold; }
+  section { margin: 0 52px; }
+  div { display: grid; grid-template-columns: 1fr 1.5fr auto; height: 190px; align-items: center; font-size: 32px; }
+  div + div { border-top: 4px solid; }
+  b { font-size: 48px; }
+  strong { color: var(--ink); font-size: 70px; }
 </style>
 </head>
 <body>
-  <div class="top">
-    <div class="kicker">Bicycle workshop</div>
-    <h1>Repair<br><span>prices</span></h1>
-    <svg class="art" viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg">
-      <circle cx="80" cy="170" r="65" fill="none" stroke="#f6ecd6" stroke-width="14"/>
-      <circle cx="320" cy="170" r="65" fill="none" stroke="#f6ecd6" stroke-width="14"/>
-      <circle cx="80" cy="170" r="10" fill="#f2b632"/>
-      <circle cx="320" cy="170" r="10" fill="#f2b632"/>
-      <path d="M80 170 L160 170 L130 90 Z M160 170 L250 90 L130 90 M250 90 L320 170 M160 170 L250 90" fill="none" stroke="#1d2a44" stroke-width="14" stroke-linejoin="round" stroke-linecap="round"/>
-      <path d="M250 90 L240 55 M215 50 L265 50 M130 90 L122 65 M105 62 L145 62" fill="none" stroke="#1d2a44" stroke-width="14" stroke-linecap="round"/>
-      <circle cx="160" cy="170" r="20" fill="#f2b632" stroke="#1d2a44" stroke-width="8"/>
+  <header>
+    <p>my-app</p>
+    <h1>Plans</h1>
+    <p>Monthly prices</p>
+    <svg class="art" viewBox="0 0 14 12" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <rect x="4" y="0" width="3" height="3" fill="#ffcf51"/>
+      <rect x="7" y="0" width="2" height="2" fill="#ffcf51"/>
+      <rect x="9" y="0" width="1" height="1" fill="#ffcf51"/>
+      <rect x="2" y="1" width="2" height="2" fill="#ffcf51"/>
+      <rect x="9" y="1" width="3" height="3" fill="#ffcf51"/>
+      <rect x="1" y="2" width="1" height="1" fill="#ffcf51"/>
+      <rect x="7" y="2" width="1" height="1" fill="#132039"/>
+      <rect x="8" y="2" width="1" height="1" fill="#132039"/>
+      <rect x="12" y="2" width="1" height="1" fill="#ffcf51"/>
+      <rect x="1" y="3" width="2" height="2" fill="#ffcf51"/>
+      <rect x="3" y="3" width="1" height="1" fill="#ffcf51"/>
+      <rect x="4" y="3" width="1" height="1" fill="#ffcf51"/>
+      <rect x="5" y="3" width="1" height="1" fill="#132039"/>
+      <rect x="6" y="3" width="1" height="1" fill="#132039"/>
+      <rect x="7" y="3" width="2" height="2" fill="#ffcf51"/>
+      <rect x="12" y="3" width="1" height="1" fill="#ffcf51"/>
+      <rect x="0" y="4" width="1" height="1" fill="#ffcf51"/>
+      <rect x="3" y="4" width="1" height="1" fill="#ffcf51"/>
+      <rect x="4" y="4" width="1" height="1" fill="#132039"/>
+      <rect x="5" y="4" width="1" height="1" fill="#ffcf51"/>
+      <rect x="6" y="4" width="1" height="1" fill="#ffcf51"/>
+      <rect x="9" y="4" width="1" height="1" fill="#ffcf51"/>
+      <rect x="10" y="4" width="4" height="4" fill="#ffcf51"/>
+      <rect x="0" y="5" width="3" height="3" fill="#ffcf51"/>
+      <rect x="3" y="5" width="1" height="1" fill="#132039"/>
+      <rect x="4" y="5" width="1" height="1" fill="#132039"/>
+      <rect x="5" y="5" width="1" height="1" fill="#132039"/>
+      <rect x="6" y="5" width="1" height="1" fill="#132039"/>
+      <rect x="7" y="5" width="1" height="1" fill="#132039"/>
+      <rect x="8" y="5" width="1" height="1" fill="#132039"/>
+      <rect x="9" y="5" width="1" height="1" fill="#132039"/>
+      <rect x="3" y="6" width="1" height="1" fill="#ffcf51"/>
+      <rect x="4" y="6" width="1" height="1" fill="#132039"/>
+      <rect x="5" y="6" width="1" height="1" fill="#ffcf51"/>
+      <rect x="6" y="6" width="1" height="1" fill="#ffcf51"/>
+      <rect x="7" y="6" width="1" height="1" fill="#ffcf51"/>
+      <rect x="8" y="6" width="1" height="1" fill="#ffcf51"/>
+      <rect x="9" y="6" width="1" height="1" fill="#ffcf51"/>
+      <rect x="3" y="7" width="1" height="1" fill="#132039"/>
+      <rect x="4" y="7" width="1" height="1" fill="#132039"/>
+      <rect x="5" y="7" width="1" height="1" fill="#132039"/>
+      <rect x="6" y="7" width="1" height="1" fill="#132039"/>
+      <rect x="7" y="7" width="1" height="1" fill="#132039"/>
+      <rect x="8" y="7" width="1" height="1" fill="#132039"/>
+      <rect x="9" y="7" width="1" height="1" fill="#132039"/>
+      <rect x="1" y="8" width="2" height="2" fill="#ffcf51"/>
+      <rect x="3" y="8" width="2" height="2" fill="#ffcf51"/>
+      <rect x="5" y="8" width="1" height="1" fill="#132039"/>
+      <rect x="6" y="8" width="1" height="1" fill="#ffcf51"/>
+      <rect x="7" y="8" width="1" height="1" fill="#ffcf51"/>
+      <rect x="8" y="8" width="1" height="1" fill="#ffcf51"/>
+      <rect x="9" y="8" width="1" height="1" fill="#ffcf51"/>
+      <rect x="10" y="8" width="2" height="2" fill="#ffcf51"/>
+      <rect x="12" y="8" width="1" height="1" fill="#ffcf51"/>
+      <rect x="5" y="9" width="1" height="1" fill="#ffcf51"/>
+      <rect x="6" y="9" width="1" height="1" fill="#132039"/>
+      <rect x="7" y="9" width="1" height="1" fill="#132039"/>
+      <rect x="8" y="9" width="1" height="1" fill="#132039"/>
+      <rect x="9" y="9" width="1" height="1" fill="#132039"/>
+      <rect x="12" y="9" width="1" height="1" fill="#ffcf51"/>
+      <rect x="2" y="10" width="1" height="1" fill="#ffcf51"/>
+      <rect x="3" y="10" width="1" height="1" fill="#ffcf51"/>
+      <rect x="4" y="10" width="2" height="2" fill="#ffcf51"/>
+      <rect x="6" y="10" width="2" height="2" fill="#ffcf51"/>
+      <rect x="8" y="10" width="2" height="2" fill="#ffcf51"/>
+      <rect x="10" y="10" width="1" height="1" fill="#ffcf51"/>
+      <rect x="11" y="10" width="1" height="1" fill="#ffcf51"/>
     </svg>
-  </div>
-
-  <div class="prices">
-    <div class="row">
-      <div class="name">Tune-up</div>
-      <div class="price">45 <small>euro</small></div>
-    </div>
-    <div class="row">
-      <div class="name">New chain<br>and sprocket<small>plus parts</small></div>
-      <div class="price">38 <small>euro</small></div>
-    </div>
-    <div class="row">
-      <div class="name">A flat tyre</div>
-      <div class="price">12 <small>euro</small></div>
-    </div>
-  </div>
-
-  <div class="hours">
-    <h2>Opening hours</h2>
-    <p>Tuesday to Friday 14 to 18, Saturday 10 to 13</p>
-  </div>
+  </header>
+  <section>
+    <div><b>Free</b><span>3 lists</span><strong>$0</strong></div>
+    <div><b>Plus</b><span>50 lists</span><strong>$5</strong></div>
+    <div><b>Team</b><span>500 lists</span><strong>$9</strong></div>
+  </section>
+  <footer>https://my-app.example</footer>
 </body>
 </html>

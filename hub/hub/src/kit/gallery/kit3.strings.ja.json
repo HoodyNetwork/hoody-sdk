@@ -74,7 +74,7 @@
   "plan.fromAmount": "$70/月",
   "plan.rowCores": "専用コア",
   "plan.rowRegion": "リージョン",
-  "plan.rowRegionPick": "マシンに付属",
+  "plan.rowRegionPick": "マシンにより決定",
   "plan.browse": "マシンを見る",
   "tile.title": "タイル",
   "tile.fill": "破線の枠と背景色が付き、内容が縦に並ぶタイル",

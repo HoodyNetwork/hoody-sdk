@@ -1,0 +1,17 @@
+{
+  "from": "From",
+  "to": "Billed to",
+  "to.receipt": "Received from",
+  "to.credit": "Credited to",
+  "number": "Number",
+  "number.copy": "Copy number",
+  "payment.copy": "Copy payment",
+  "issued": "Issued {{date}}",
+  "period": "{{from}} to {{to}}",
+  "way": "Open {{name}}",
+  "way.server": "Open the server",
+  "way.reservation": "Open the reservations",
+  "print": "Print",
+  "open": "Not paid · issued {{date}}",
+  "pay": "Pay now"
+}

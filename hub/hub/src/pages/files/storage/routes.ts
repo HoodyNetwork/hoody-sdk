@@ -5,6 +5,7 @@
 // lost answer is read back through the lists, never sent again. Keys, passwords and tokens ride only the connect body, which
 // core treats as secret (scrubbed answers, never stored, never logged).
 import { computerStatsRoute, defineRoute } from '@core';
+import { KEY_FIELDS } from './key';
 import { BODY_KEYS, SECRET_KEYS } from './providers';
 
 const kit = { scope: 'kit', kit: 'files', index: 1 } as const;
@@ -12,6 +13,8 @@ const kit = { scope: 'kit', kit: 'files', index: 1 } as const;
 export const storageRoutes = {
   backends: defineRoute({ method: 'GET', path: '/api/v1/backends', ...kit }),
   connect: defineRoute({ method: 'POST', path: '/api/v1/backends/:type', ...kit, body: [...BODY_KEYS], secret: [...SECRET_KEYS], timeoutMs: 60_000 }),
+  // A new key for a storage that is there already. The program tries it on the service before it saves it.
+  changeKey: defineRoute({ method: 'PUT', path: '/api/v1/backends/:id', ...kit, body: [...KEY_FIELDS], secret: [...KEY_FIELDS], timeoutMs: 60_000 }),
   test: defineRoute({ method: 'GET', path: '/api/v1/backends/:id/test', ...kit, timeoutMs: 40_000 }),
   // Removing closes the storage's folders one by one; a folder opened elsewhere meanwhile can refuse after others were
   // closed (the files program's removal: the closed ones stay closed, the storage stays): a definite refusal of the
@@ -19,6 +22,10 @@ export const storageRoutes = {
   remove: defineRoute({ method: 'DELETE', path: '/api/v1/backends/:id', ...kit, query: ['uploads'] }),
   mounts: defineRoute({ method: 'GET', path: '/api/v1/mounts', ...kit }),
   mount: defineRoute({ method: 'POST', path: '/api/v1/mounts', ...kit, body: ['backend_id', 'mount_path', 'label'], timeoutMs: 60_000 }),
+  // One folder with its settings. A change waits for files on their way (up to 10 seconds) before it switches; the same change twice
+  // is "No changes".
+  folder: defineRoute({ method: 'GET', path: '/api/v1/mounts/:id', ...kit }),
+  changeSettings: defineRoute({ method: 'PATCH', path: '/api/v1/mounts/:id', ...kit, body: ['vfs_config'], timeoutMs: 60_000 }),
   unmount: defineRoute({ method: 'DELETE', path: '/api/v1/mounts/:id', ...kit, query: ['uploads'], timeoutMs: 60_000 }),
   // Files not yet in the storage ("pending uploads"): listed, their files paged and downloaded (reads), and
   // delivered, stopped or discarded (changes, each sent once and read back through the list).
@@ -34,6 +41,9 @@ export const storageRoutes = {
   // item pending, or gone (the band says so). Deliver and discard refuse with these codes before any effect, so only
   // this route lists them (core: a listed code is under way on a 404 or a 409).
   stopHeld: defineRoute({ method: 'POST', path: '/api/v1/pending-uploads/:id/stop', ...kit, unknownCodes: ['PENDING_UPLOAD_BUSY', 'PENDING_UPLOAD_NOT_FOUND'] }),
+  // Records of unsent files the program can't read: listed apart, each deleted with what it kept.
+  unreadable: defineRoute({ method: 'GET', path: '/api/v1/pending-uploads/unreadable', ...kit }),
+  clearUnreadable: defineRoute({ method: 'DELETE', path: '/api/v1/pending-uploads/unreadable/:id', ...kit }),
   discard: defineRoute({ method: 'DELETE', path: '/api/v1/pending-uploads/:id', ...kit }),
   // The computer's stats from the API (a read): Files reads only its root disk's use and size from it.
   stats: computerStatsRoute,

@@ -3,6 +3,7 @@
 // Hub (tab bar, card order and sizes), and resolve's pages that draw as FULL.
 import { describe, expect, it } from 'vitest';
 import { BOTTOM_TABS } from '../../../shell/BottomNav';
+import { TODAY_TABS } from '../../../shell/navDoc';
 import { DOCK_MAX } from '../../ask.pure';
 import { FRAME_FIXED, sidebarDrawn, sidebarRange } from '../../geometry/frame';
 import { blockIds, blockOf, CURRENT, LOCALES, SHIPPED } from './catalogue';
@@ -547,7 +548,11 @@ describe('cv 2 and 3 ship', () => {
 
 describe('FULL against the live Hub', () => {
   it('the phone tab bar is BottomNav\'s, and Bots\' mark is in its row', () => {
-    expect(FULL.nav.tabs).toEqual(BOTTOM_TABS.map((t) => t.id));
+    // The same four places. The document keeps the order a design inherits; the Hub's own bar has Bots second
+    // (shell/navDoc.ts TODAY_TABS, the one difference it owes).
+    expect(FULL.nav.tabs).toEqual(['home', 'ai', 'computers', 'bots']);
+    expect(BOTTOM_TABS.map((t) => t.id)).toEqual(TODAY_TABS);
+    expect([...TODAY_TABS].sort()).toEqual([...FULL.nav.tabs].sort());
     expect(FULL.nav.marks).toEqual({ bots: 'row', counts: 'number' });
   });
   it("a program's wait and problem lines open its detail body as today; a computer's lifecycle notice is the detail notice", () => {

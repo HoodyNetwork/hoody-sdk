@@ -4,25 +4,28 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fixtureWorld } from '@core';
 import { definePage } from '@kit';
+import kit from '@kit/strings.en.json';
 import { CopyDrawer } from './parts/Drawers';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { computers, copySends, projectSends } from './fixtures';
 import { handleOf, missingProjectIds, projectsInView } from './logic';
 import page from './page';
+import { menuButtonOf, openMenu, openPerms, plateOf as rowOf } from './projects.testing';
+import all from './parts/inside/all/strings.en.json';
 import strings from './strings.en.json';
 import type { Project } from './types';
 
 const [HOME, ACME, LAB] = fixtureWorld.projects;
 if (!HOME || !ACME || !LAB) throw new Error('fixture projects');
-const rowOf = async (name: string) => (await screen.findByText(name, { selector: 'strong' }, { timeout: 8000 })).closest('[data-row-id]') as HTMLElement;
-/** The row's action menu items (closed again after). */
-const actionsOf = async (row: HTMLElement) => {
-  await userEvent.click(within(row).getByRole('button', { name: 'Row actions' }));
-  const items = within(await screen.findByRole('menu')).getAllByRole('menuitem').map((m) => m.textContent ?? '');
+/** What a project's "..." offers (closed again after). */
+const actionsOf = async (name: string) => {
+  const items = within(await openMenu(name)).getAllByRole('menuitem').map((m) => m.textContent ?? '');
   await userEvent.keyboard('{Escape}');
   return items;
 };
-const wholeListReads = () => projectSends.filter((x) => x.method === 'GET' && x.path.endsWith('/projects'));
+/** All a project that is only read here offers: its permissions, and its id and name to copy. The whole list, so nothing that changes it. */
+const READS = [strings['pp.open'] + '…', kit['action.copy']];
+const wholeListReads =() => projectSends.filter((x) => x.method === 'GET' && x.path.endsWith('/projects'));
 const oneReads = () => projectSends.filter((x) => x.method === 'GET' && /\/projects\/[^/]+$/.test(x.path));
 
 beforeEach(() => {
@@ -55,25 +58,22 @@ describe('computers: projects outside the shown realm', () => {
     const home = await rowOf(HOME.name);
     expect(within(home).queryByText(strings['proj.outside'])).toBeNull();
     expect(screen.getByText(strings['proj.outsideNote'])).toBeInTheDocument();
-    // An outside row offers only Permissions (it reads), never Rename or Delete.
-    expect(await actionsOf(acme)).toEqual([strings['pp.open'] + '…']);
-    expect(within(home).getByRole('button', { name: 'Row actions' })).toBeInTheDocument();
+    // An outside row offers only what changes nothing, never Rename or Delete.
+    expect(await actionsOf(ACME.name)).toEqual(READS);
+    expect(menuButtonOf(home, HOME.name)).toBeInTheDocument();
     expect(screen.queryByText(strings['proj.empty'])).toBeNull();
     // Its Permissions drawer says it is outside this realm.
-    await userEvent.click(within(acme).getByRole('button', { name: 'Row actions' }));
-    await userEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: new RegExp(strings['pp.open']) }));
-    const d = await screen.findByRole('dialog', { name: strings['pp.title'].replace('{{name}}', ACME.name) }, { timeout: 8000 });
+    const d = await openPerms(ACME.name);
     expect(within(d).getByText(strings['proj.outside'])).toBeInTheDocument();
   });
 
-  it('a computer whose project is outside the realm shows the project\'s name in its Overview', async () => {
+  it('a computer whose project is outside the realm shows the project\'s name in its Settings', async () => {
     const c = computers.find((x) => x.project_id === ACME.id);
     if (!c) throw new Error('fixture computer in Acme');
-    await renderPage(page, { path: `/computers?sel=${encodeURIComponent(handleOf(c))}`, state: 'projectOutside' });
-    const dt = await screen.findByText(strings['fact.project'], { selector: 'dt' }, { timeout: 8000 });
-    const fact = dt.nextElementSibling as HTMLElement;
-    await waitFor(() => expect(within(fact).getByRole('link', { name: ACME.name })).toBeInTheDocument(), { timeout: 8000 });
-  });
+    await renderPage(page, { path: `/computers?sel=${encodeURIComponent(handleOf(c))}&tab=settings`, state: 'projectOutside' });
+    const link = await screen.findByRole('link', { name: ACME.name }, { timeout: 15000 });
+    expect(link.parentElement?.parentElement).toHaveTextContent(strings['fact.project']);
+  }, 30000);
 
   it('a missing project is read by id, only when a computer\'s project is missing from the realm\'s list', async () => {
     await renderPage(page, { path: '/computers/projects' });
@@ -90,7 +90,7 @@ describe('computers: projects outside the shown realm', () => {
     // like every project read by id (the realm's list, which lacks it, is what proves a rename or delete).
     const home = await rowOf(HOME.name);
     expect(home).not.toHaveTextContent(strings['proj.outside']);
-    expect(await actionsOf(home)).toEqual([strings['pp.open'] + '…']);
+    expect(await actionsOf(HOME.name)).toEqual(READS);
     expect(screen.queryByText(strings['proj.empty'])).toBeNull();
     expect(oneReads().map((x) => x.path.split('/').pop()).sort()).toEqual([HOME.id, ACME.id, LAB.id].sort());
     expect(wholeListReads()).toHaveLength(0);
@@ -101,7 +101,7 @@ describe('computers: projects outside the shown realm', () => {
     await waitFor(() => expect(oneReads().length).toBeGreaterThan(0), { timeout: 8000 });
     await new Promise((r) => setTimeout(r, 300));
     expect(screen.queryByText(strings['proj.empty'])).toBeNull();
-    expect(screen.queryByText(ACME.name, { selector: 'strong' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: ACME.name })).toBeNull();
   });
 
   it('a failed missing-project read is an error with a retry that reads it again, never "No projects"', async () => {
@@ -113,13 +113,14 @@ describe('computers: projects outside the shown realm', () => {
     await waitFor(() => expect(oneReads().length).toBeGreaterThan(before), { timeout: 8000 });
   });
 
-  it('a fresh by-id answer for the same project is shown: its realms moved, it is tagged outside after Refresh', async () => {
+  it('a fresh by-id answer for the same project is shown: its realms moved, it is tagged outside after Reload', async () => {
     await renderPage(page, { path: '/computers/projects', state: 'projectOutsideMoves' });
     expect(await rowOf(ACME.name)).not.toHaveTextContent(strings['proj.outside']);
-    await userEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+    await userEvent.click(screen.getByRole('button', { name: all.more }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: all.reload }));
     await waitFor(async () => expect(await rowOf(ACME.name)).toHaveTextContent(strings['proj.outside']), { timeout: 8000 });
-    expect(await actionsOf(await rowOf(ACME.name))).toEqual([strings['pp.open'] + '…']);
-  });
+    expect(await actionsOf(ACME.name)).toEqual(READS);
+  }, 30000);
 
   it('while an empty realm list is read again, Projects loads instead of saying "No projects"', async () => {
     await renderPage(page, { path: '/computers/projects', state: 'projectNoneRefreshing' });

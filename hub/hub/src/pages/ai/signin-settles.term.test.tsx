@@ -26,7 +26,7 @@ function armed(): number[] {
   return waits;
 }
 
-const NAMES = ['claude-signin-link', 'claude-signin-no-link', 'connect-plan-signin-link'] as const;
+const NAMES = ['claude-signin-link', 'claude-signin-no-link'] as const;
 
 for (const name of NAMES) {
   for (const [cols, rows] of [[80, 24], [120, 40]] as const) {

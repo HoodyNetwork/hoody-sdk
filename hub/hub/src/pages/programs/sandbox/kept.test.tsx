@@ -16,6 +16,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import type { Row as ProgramRow } from '../logic';
 import { SANDBOX_LOCK, save } from './data';
 import { sandboxRulesFor, statusFor, type SandboxWorld } from './fixtures';
+import { limitField } from './limitField.testkit';
 import { allNotesForTests } from './notes';
 import { SandboxPanel, resetSandboxNotesForTests } from './SandboxPanel';
 import { hostSamples } from './samples';
@@ -68,7 +69,7 @@ function expectNowhere() {
 async function saveMemory() {
   await userEvent.click(await screen.findByRole('button', { name: t('sb.add') }));
   const d = await screen.findByRole('dialog');
-  const f = within(d).getByRole('textbox', { name: t('sb.ed.maxMemory') });
+  const f = await limitField(d);
   await userEvent.type(f, '64M');
   await userEvent.click(within(d).getByRole('button', { name: t('sb.ed.save') }));
   return d;

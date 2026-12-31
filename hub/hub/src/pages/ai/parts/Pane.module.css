@@ -63,6 +63,13 @@
   overflow: auto;
 }
 
+/* The page's own edges, as around the open chat (bots/one/one.module.css); narrow, the head goes from edge to edge. */
+.chatLead { padding-inline: var(--sp-6); }
+
+@container content (width < 840px) {
+  .chatLead { padding-inline: 0; }
+}
+
 .chatHead {
   display: flex;
   flex-direction: column;
@@ -108,3 +115,10 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* A row's drawing with its state on the corner: a square waits for the person, a round one runs. */
+.lead { position: relative; display: block; inline-size: 22px; block-size: 22px; }
+.leadNeeds,
+.leadRuns { position: absolute; inset-block-start: -3px; inset-inline-end: -4px; box-sizing: border-box; inline-size: 8px; block-size: 8px; box-shadow: 0 0 0 2px var(--hx-card); }
+.leadNeeds { background: var(--sign-needs); }
+.leadRuns { background: var(--sign-works); }

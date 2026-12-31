@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
+ Home                  │ New schedule                                                                         [× Close]
+ Computers             │ On atlas
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │
+ Email               3 │ What should happen?
+ Domains               │ ┃ Every morning at 8, check my backups and tell me if one failed
+ Board                 │
+ Demo                  │
+ Vault                 │
+                       │ [AI task ▾] [Choose when ▾] [Hoody Free ▾]
+On atlas ▾             │ Or take one of these
+ Programs & apps       │ ┌────────────────────────────────────────────────────────────────────────────────────────────┐
+▌Schedules             │ │ Tell me if a backup failed                                              Every day at 08:00 │
+ Scripts               │ └────────────────────────────────────────────────────────────────────────────────────────────┘
+ Logs                  │ ┌────────────────────────────────────────────────────────────────────────────────────────────┐
+ Tunnels               │ │ Warn me of a full disk                                                   Every hour at :00 │
+ Notes                 │ └────────────────────────────────────────────────────────────────────────────────────────────┘
+ AI    Waiting for you │ ┌────────────────────────────────────────────────────────────────────────────────────────────┐
+ VMs                   │ │ Sum up the errors                                                    Every Monday at 09:00 │
+                       │ └────────────────────────────────────────────────────────────────────────────────────────────┘
+                       │ What will happen
+                       │ First run
+                       │ Say it with its time. The AI chosen here reads it while you write. The first run shows here.
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │ Say what should happen.                                             [Cancel]  Create schedule
+ Typing · page shortcuts paused

@@ -6,9 +6,12 @@ import {
   ConfirmDialog,
   createColumnHelper,
   DataTable,
+  formatRelative,
   EmptyState,
+  Faq,
   Link,
   MarkCell,
+  PixelSign,
   useGo,
   usePageLink,
   usePageShortcuts,
@@ -21,16 +24,16 @@ import {
   StatusPill,
   TextButton,
   When,
+  useContainerNarrow,
   useDataView,
   useSearch,
   useStrings,
   type OutcomeKind,
   type RowActionEntry,
   type ViewFilter,
-  Drawing,
-  artKey,
 } from "@kit";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { capture, hostEnv } from "@core";
 import { links } from "../links";
 import {
   anyChangePending,
@@ -57,7 +60,7 @@ import {
 } from "../data";
 import {
   accessChoices,
-  accessLabel,
+  accessValues,
   canEdit,
   copyableIn,
   catalogue,
@@ -65,11 +68,17 @@ import {
   editProven,
   enabledProven,
   endsBucket,
+  endsNear,
   findByHandle,
   handleOf,
   inRealmCount,
   keyMovedSince,
+  type KeySet,
+  keySetOf,
+  listedUnder,
   normToken,
+  shownState,
+  withMakers,
   RID,
   searchText,
   view,
@@ -82,9 +91,15 @@ import { CopyKeyDrawer } from "./CopyKeyDrawer";
 import { DismissDialog } from "./Dismiss";
 import { EditKeyDrawer } from "./EditKeyDrawer";
 import { hasBanner, KeysBanner, useKeysChrome } from "./Frame";
+import { EmptyScene } from "@kit/look";
+import { KeyRail, KeysLook, KeysSplit } from "./KeysLook";
+import web from "./SshWeb.module.css";
+import { shownName, storedName, webName } from "./webName";
 import { pageFaq } from "../faq";
-import { KeyFooter, KeyInspector, keyFooterShown, type Lineage, STATE_TONE } from "./KeyInspector";
+import { KeyActions, KeyInspector, type Lineage, STATE_TONE } from "./KeyInspector";
 import { keyMark } from "./KeyMark";
+import { madeUnder } from "./KeyInspector.pure";
+import { AccessRulesLink } from "./StillOpen";
 import { NewKeyDrawer } from "./NewKeyDrawer";
 import { PROOF_FIELD_CODES, ResumeProofDialog, grantsTransfer } from "./TransferProof";
 import {
@@ -117,7 +132,7 @@ type Op = {
 /** A Check again that proved nothing: `short` on the row (warn), `full` in the inspector and the Delete dialog. */
 type Said = { short: string; full: string };
 type Drawer =
-  | { kind: "new"; realm: string | undefined }
+  | { kind: "new"; realm: string | undefined; set?: KeySet | undefined }
   | { kind: "copy"; key: Key }
   | { kind: "edit"; key: Key }
   | null;
@@ -133,12 +148,13 @@ interface Del {
 }
 
 const col = createColumnHelper<KeyRow>();
-/** What the list's search reads of a row: one function for every render, so the view's search stays memoised. */
-const searchKeyRow = (r: KeyRow): string[] => [searchText(r.key)];
+/** As many keys are read at a glance on the web: one list without groups and search. */
+const FEW_KEYS = 10;
 
 const badgesOf = (t: ReturnType<typeof useStrings<typeof strings>>, k: Key) =>
   [
-    k.managed === "boot" && t("badge.boot"),
+    // On the web the key's name says it.
+    k.managed === "boot" && hostEnv().browserPage !== true && t("badge.boot"),
     k.managed === "realm" && t("badge.realm"),
     k.ips.length === 1 && t("badge.ips", { ips: k.ips[0] as string }),
     k.ips.length > 1 && t("badge.ipsMany", { count: k.ips.length }),
@@ -148,7 +164,7 @@ const badgesOf = (t: ReturnType<typeof useStrings<typeof strings>>, k: Key) =>
 export function KeysTab({ sharedCount }: { sharedCount?: number }) {
   const t = useStrings(strings);
   // The name the page says for a key: a key saved with no name is "Unnamed key" (its row, its title, its messages).
-  const nameOf = (k: Key) => k.name || t("unnamed");
+  const nameOf = (k: Key) => shownName(t, k, realms);
   const list = useKeyList();
   const freshList = useFreshList();
   const settleChange = useSettleChange();
@@ -160,6 +176,8 @@ export function KeysTab({ sharedCount }: { sharedCount?: number }) {
   const changes = useChangesVersion();
   const templates = useTemplates();
   const realms = useRealms();
+  // What the list's search reads of a row: the shown name and the stored one. Kept between renders, so the view's search stays memoised.
+  const searchKeyRow = useCallback((r: KeyRow): string[] => [searchText(r.key), shownName(t, r.key, realms).toLowerCase()], [t, realms]);
   const { realm: sel, showAll } = useRealm();
   const setEnabled = useSetEnabled();
   // A Resume of a key that can move domains asks for the account password first (the API asks for it; a Pause does not).
@@ -198,7 +216,7 @@ export function KeysTab({ sharedCount }: { sharedCount?: number }) {
   const keys = useMemo(
     () =>
       list.data
-        ? list.data.rows.map((r) => normToken(r, cat, listNow))
+        ? withMakers(list.data.rows.map((r) => normToken(r, cat, listNow)), list.data.truncated)
         : undefined,
     [list.data, cat, listNow],
   );
@@ -248,10 +266,11 @@ export function KeysTab({ sharedCount }: { sharedCount?: number }) {
   useEffect(() => {
     if (wantNew === undefined) return;
     const rest = new URLSearchParams(
-      Object.entries(search).filter(([k]) => k !== "new"),
+      Object.entries(search).filter(([k]) => k !== "new" && k !== "for"),
     ).toString();
     go(rest ? `${links.list}?${rest}` : links.list, { replace: true });
-    setDrawer((d) => d ?? { kind: "new", realm: sel });
+    // links.createFor: the rights of a set this page knows stand ticked; an unknown name opens the form as always.
+    setDrawer((d) => d ?? { kind: "new", realm: sel, set: keySetOf(search.for) });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- read once per link
   }, [wantNew]);
 
@@ -406,6 +425,8 @@ export function KeysTab({ sharedCount }: { sharedCount?: number }) {
     if (editFirst(k)) return;
     if (unmanagedNow.current.has(k.id)) return;
     setOp(k.id, { kind: want ? "resuming" : "pausing", want });
+    // Where it was pressed: Keys of another realm does not list this key, so after a switch the message has no way there.
+    const from = capture();
     const r = await setEnabled({ id: k.id, on: want, ...(pw ? { pw } : {}) });
     // The password refused: asked again in its dialog, said at its field (never as a failed request or a sign-in).
     if (pw !== undefined && r.code && PROOF_FIELD_CODES.has(r.code)) {
@@ -427,13 +448,13 @@ export function KeysTab({ sharedCount }: { sharedCount?: number }) {
         showToast({
           title: t("op.latePending", { name: nameOf(k) }),
           tone: "unknown",
-          action: { label: t("op.checkOnKeys"), onAction: () => go(links.list) },
+          action: { from, label: t("op.checkOnKeys"), onAction: () => go(links.list) },
         });
       else if (r.outcome === "failed")
         showToast({
           title: outcomeText(t, r, nameOf(k), false),
           tone: "error",
-          action: { label: t("op.openKeys"), onAction: () => go(links.list) },
+          action: { from, label: t("op.openKeys"), onAction: () => go(links.list) },
         });
       else if (r.outcome === "done") showToast({ title: t(want ? "op.lateResumed" : "op.latePaused", { name: nameOf(k) }), tone: "ok" });
       else showToast({ title: outcomeText(t, r, nameOf(k), false), tone: "info" });
@@ -843,38 +864,51 @@ export function KeysTab({ sharedCount }: { sharedCount?: number }) {
         </StatusPill>
       );
     return (
-      <StatusPill tone={STATE_TONE[k.state]} dot columnLabels={[t("state.active"), t("state.paused"), t("state.expired")]}>
-        {t(`state.${k.state}`)}
+      <StatusPill tone={STATE_TONE[shownState(k)]} dot columnLabels={[t("state.active"), t("state.paused"), t("state.expired"), t("state.off")]}>
+        {t(`state.${shownState(k)}`)}
       </StatusPill>
     );
   };
 
+  const browser = hostEnv().browserPage === true;
+  const narrow = useContainerNarrow(760);
   const columns = useMemo(
     () => [
-      col.accessor((r) => r.key.name, {
+      col.accessor((r) => (browser ? webName(t, r.key, realms) : r.key.name), {
         id: "name",
         header: t("col.name"),
         meta: { pinned: true, size: "fill", wraps: true, listWraps: true },
         cell: (c) => {
           const k = c.row.original.key;
-          const meta = [accessText(t, k), ...badgesOf(t, k)].join(" · ");
+          // A phone's row has access and last use; the rest stands in the opened key.
+          const meta = browser && narrow ? "" : [...(browser ? [] : [accessText(t, k)]), ...badgesOf(t, k)].join(" · ");
           return (
-            <MarkCell mark={keyMark(k.id, nameOf(k))}>
+            <MarkCell mark={browser ? <PixelSign name={k.managed ? "bot" : k.name.startsWith(PREFIX) ? "account" : "key"} size={28} /> : keyMark(k.id, nameOf(k))}>
               <CellLines>
-                {k.name ? <bdi className={s.nameLine}>{k.name}</bdi> : <RowNote cut>{t("unnamed")}</RowNote>}
-                <RowNote>{meta}</RowNote>
+                {k.name ? <bdi className={s.nameLine}>{browser ? webName(t, k, realms) : k.name}</bdi> : <RowNote cut>{t("unnamed")}</RowNote>}
+                {meta && <RowNote>{meta}</RowNote>}
+                {/* A phone's row: what it may do, then its last use, each on a line of its own. */}
+                {browser && narrow && <RowNote>{accessText(t, k)}</RowNote>}
+                {browser && narrow && <RowNote>{k.lastUsedAt ? <>{t("col.used")} <When at={k.lastUsedAt} /></> : t("used.none")}</RowNote>}
+                {browser && narrow && k.endsAt && endsNear(k, listNow) && <StatusPill tone="accent">{t("ends.on", { day: dayUtc(k.endsAt) })}</StatusPill>}
+                {browser && narrow && (ops[k.id] || shownState(k) !== "active") ? stateCell(k) : null}
               </CellLines>
             </MarkCell>
           );
         },
       }),
+      ...(browser ? [col.accessor((r) => accessText(t, r.key), {
+        id: "access",
+        header: t("col.access"),
+        meta: { size: "fit", fitText: (r: KeyRow) => accessText(t, r.key), wraps: true, list: narrow ? false : "meta", listWraps: true },
+      })] : []),
       col.accessor((r) => (r.key.allRealms ? "" : r.key.realms.join(",")), {
         id: "works",
         header: t("col.works"),
         meta: {
           width: "138px",
-          list: "meta",
-          priority: 2,
+          list: browser ? false : "meta",
+          priority: browser ? 3 : 2,
           size: "fit",
           fitText: (r: KeyRow) => (r.key.allRealms ? t("allRealms") : r.key.realms.map((x) => realmName(realms, x)).join(", ")),
         },
@@ -883,31 +917,49 @@ export function KeysTab({ sharedCount }: { sharedCount?: number }) {
           return k.allRealms ? <RowNote>{t("allRealms")}</RowNote> : k.realms.map((r) => realmName(realms, r)).join(", ");
         },
       }),
+      // A key read without a time can still be in daily use: the cell then says that nothing is recorded, never "not used".
+      ...(browser ? [col.accessor((r) => r.key.lastUsedAt ?? "", {
+        id: "used",
+        header: t("col.used"),
+        meta: {
+          width: "132px",
+          priority: 1,
+          size: "fit",
+          list: narrow ? false : "meta",
+          listLabel: (row: KeyRow) => Boolean(row.key.lastUsedAt),
+          fitText: (row: KeyRow) => (row.key.lastUsedAt ? formatRelative(row.key.lastUsedAt) : t("used.none")),
+        },
+        cell: (c) => {
+          const at = c.row.original.key.lastUsedAt;
+          return at ? <When at={at} /> : <RowNote>{t("used.none")}</RowNote>;
+        },
+      })] : []),
       col.accessor((r) => r.key.endsAt ?? "", {
         id: "ends",
         header: t("col.ends"),
         meta: {
           width: "120px",
-          priority: 2,
+          priority: browser ? 1 : 2,
           size: "fit",
-          list: "meta",
+          list: browser ? false : "meta",
           listLabel: (row: KeyRow) => Boolean(row.key.endsAt),
           fitText: (row: KeyRow) => (row.key.endsAt ? dayUtc(row.key.endsAt) : t("never")),
         },
         cell: (c) => {
           const k = c.row.original.key;
+          if (browser && k.endsAt && endsNear(k, listNow)) return <StatusPill tone="accent">{dayUtc(k.endsAt)}</StatusPill>;
           return k.endsAt ? <When at={k.endsAt} text={dayUtc(k.endsAt)} /> : <RowNote>{t("never")}</RowNote>;
         },
       }),
-      col.accessor((r) => r.key.state, {
+      col.accessor((r) => shownState(r.key), {
         id: "state",
         header: t("col.state"),
-        meta: { width: "140px", priority: 1, wraps: true, list: "meta", listWraps: true },
+        meta: { width: "140px", priority: 1, wraps: true, list: browser ? (narrow ? false : "status") : "meta", listWraps: true },
         cell: (c) => stateCell(c.row.original.key),
       }),
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [t, realms, ops, checkingIds],
+    [t, realms, ops, checkingIds, browser, narrow, listNow],
   );
 
   /** In a realm only a key of exactly that realm is copied (the copy keeps the source's realms). */
@@ -1014,7 +1066,7 @@ export function KeysTab({ sharedCount }: { sharedCount?: number }) {
       {
         id: "access",
         label: t("filter.access"),
-        value: (r) => accessLabel(r.key),
+        value: (r) => accessValues(r.key),
         options: accessChoices(keys ?? []).map((a) => ({
           value: a,
           label: accessChoice(t, a),
@@ -1028,13 +1080,15 @@ export function KeysTab({ sharedCount }: { sharedCount?: number }) {
         // held (sent, its outcome not known: Check again) is listed under every State, so the default Active never
         // hides a held pause, resume, edit or delete when the tab is opened again.
         value: (r) => {
-          if (ops[r.key.id]) return ["active", "paused", "expired"];
+          if (ops[r.key.id]) return ["active", "paused", "off", "expired"];
           const was = kept.current;
-          return was.state !== undefined && was.state !== r.key.state && was.ids.has(r.key.id) ? [r.key.state, was.state] : r.key.state;
+          const now: string[] = listedUnder(r.key);
+          return was.state !== undefined && !now.includes(was.state) && was.ids.has(r.key.id) ? [...now, was.state] : now;
         },
-        options: (["active", "paused", "expired"] as const).map((a) => ({
+        options: (["active", "paused", "off", "expired"] as const).map((a) => ({
           value: a,
-          label: t(`state.${a}`),
+          // Active lists the keys a key above them stops too, and says so when there are any.
+          label: a === "active" && (scoped?.rows ?? []).some((r) => shownState(r.key) === "off") ? `${t("state.active")} · ${t("state.off")}` : t(`state.${a}`),
         })),
       },
       {
@@ -1047,8 +1101,19 @@ export function KeysTab({ sharedCount }: { sharedCount?: number }) {
         })),
       },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- keptSeen says when the `kept` ref the State filter reads has changed
-    ], [t, keys, ops, listNow, keptSeen]);
+    ], [t, keys, scoped, ops, listNow, keptSeen]);
+  // By how much each can do, as on Account. A pause moves no row: only the rights decide.
+  const byReach = useMemo(
+    () => ({
+      key: ({ key: k }: KeyRow) => (!k.access ? "unknown" : k.access.full && k.allRealms ? "full" : "part"),
+      order: ["full", "part", "unknown"],
+      label: (g: string) => t(`reach.${g}` as K),
+    }),
+    [t],
+  );
   const dv = useDataView<KeyRow>({
+    // A handful of keys is one list; the Access column says how much each can do.
+    ...(browser && (scoped?.rows.length ?? 0) > FEW_KEYS ? { group: byReach } : {}),
     rows: scoped?.rows,
     columns,
     getRowId: (r) => handleOf(r.key),
@@ -1067,7 +1132,7 @@ export function KeysTab({ sharedCount }: { sharedCount?: number }) {
   const chosen = dv.filterValue("state");
   const stateChosen = chosen?.kind === "single" ? chosen.value : undefined;
   if (kept.current.state !== stateChosen) kept.current = { state: stateChosen, ids: new Set() };
-  if (stateChosen !== undefined) for (const r of scoped?.rows ?? []) if (r.key.state === stateChosen) kept.current.ids.add(r.key.id);
+  if (stateChosen !== undefined) for (const r of scoped?.rows ?? []) if ((listedUnder(r.key) as string[]).includes(stateChosen)) kept.current.ids.add(r.key.id);
   // The State filter above reads `kept`, which is settled only here, after the view has counted: when it changes (a State
   // chosen or cleared, a key kept under it), the filters are made again so the view counts its chips and rows anew.
   const keptNow = `${kept.current.state ?? ""}|${[...kept.current.ids].sort().join(",")}`;
@@ -1098,10 +1163,15 @@ export function KeysTab({ sharedCount }: { sharedCount?: number }) {
     const parent = k.madeBy
       ? (shown.find((x) => x.id === k.madeBy) ?? null)
       : null;
+    const maker = k.off && k.off.why !== "gone" ? k.off.by : undefined;
     return {
       parent,
       parentHidden: !!k.madeBy && !parent,
       children: shown.filter((x) => x.madeBy === k.id),
+      madeStop: list.data?.truncated === true || madeUnder(keys ?? [], k.id).some((x) => x.state !== "expired"),
+      ...(maker ? { toMaker: shown.some((x) => x.id === maker.id) ? { label: t("insp.off.open", { name: nameOf(maker) }), onPress: () => dv.open(handleOf(maker)) } : { label: t("band.showAll"), onPress: showAll } } : {}),
+      // Nothing brings this one back ("Make a new key"): the way on is the form for a new one.
+      ...(k.off?.why === "gone" ? { toMaker: { label: t("action.new"), onPress: createKey } } : {}),
     };
   };
 
@@ -1111,17 +1181,33 @@ export function KeysTab({ sharedCount }: { sharedCount?: number }) {
   const realmScope =
     bound && !!keys && total > 0 && !list.error ? (
       <Row gap={2} wrap align="center">
-        <RowNote>{t("band.realm", { realm: realmName(realms, sel as string) })}</RowNote>
+        {/* On the web the top bar names the realm. */}
+        {!browser && <RowNote>{t("band.realm", { realm: realmName(realms, sel as string) })}</RowNote>}
         <TextButton onPress={showAll}>{t("band.showAll")}</TextButton>
       </Row>
     ) : undefined;
 
   const emptyAll = list.data && list.data.rows.length === 0;
   const emptyRealm = !emptyAll && keys && bound && total === 0;
-  const emptyState = emptyAll ? (
+  const emptyState = browser && (emptyAll || emptyRealm) ? (
+    <div className={web.start}>
+      <EmptyScene
+        scene="api"
+        title={emptyAll ? t("st.empty.title") : t("st.emptyRealm.title", { realm: realmName(realms, sel as string) })}
+        why={t(emptyAll ? "st.first.body" : "st.emptyRealm.body")}
+        action={emptyAll ? (
+          <>
+            <Button variant="primary" icon="plus" onPress={createKey}>{t("action.new")}</Button>
+            {guideLink ? <Link href={guideLink.href}>{t("st.guide")}</Link> : null}
+          </>
+        ) : (
+          <Button variant="secondary" onPress={showAll}>{t("band.showAll")}</Button>
+        )}
+      />
+    </div>
+  ) : emptyAll ? (
     <EmptyState
       icon="key"
-      picture={<Drawing art={artKey} />}
       title={t("st.empty.title")}
       body={t("st.empty.body")}
       hint={t("st.empty.hint")}
@@ -1149,63 +1235,47 @@ export function KeysTab({ sharedCount }: { sharedCount?: number }) {
   const delName = del ? nameOf(del.key) : "";
   const delText = del
     ? del.key.managed === "boot"
-      ? t("del.boot", { name: delName })
+      ? browser ? t("del.bootWeb") : t("del.boot", { name: delName })
       : del.key.managed === "realm"
-        ? t("del.realm", { name: delName })
-        : t("del.plain", { name: delName })
+        ? browser ? t("del.realmWeb") : t("del.realm", { name: delName })
+        : browser && storedName(del.key) ? t("del.sharedWeb") : t("del.plain", { name: delName })
     : "";
+  // The keys it made stop with it, in every realm; those that have ended are left out (the agent's sign-in key says so in its own words). A cut list cannot count them.
+  const delMade = del && del.key.managed !== "boot" && !list.data?.truncated ? madeUnder(keys ?? [], del.key.id).filter((k) => k.state !== "expired") : [];
+  const delMadeText = del && del.key.managed !== "boot" && list.data?.truncated
+    ? t("del.madeCut")
+    : delMade.length > 0
+      ? t(delMade.length > 3 ? "del.madeMany" : "del.made", { names: delMade.slice(0, 3).map(nameOf).join(", "), count: delMade.length })
+      : undefined;
 
   // A filtered or failed read can replace the empty state. Keep New key available there and on a detail link.
   const firstKey = emptyAll && !list.error && !dv.isFiltered && handle === undefined;
   const chrome = useKeysChrome({
     tab: "keys",
     primary: firstKey ? undefined : { label: t("action.new"), icon: "plus", onPress: createKey },
-    // Edit or Check again takes the primary position on a detail that offers it.
+    // A pending change gives Check again the accent. The terminal keeps Edit in its footer.
     primaryQuiet:
       handle !== undefined &&
-      (!current || !!currentRow?.editable || (!!currentRow && ops[current.id]?.kind === "unknown" && !ops[current.id]?.away)),
+      (!current || (!browser && !!currentRow?.editable) || (!!currentRow && ops[current.id]?.kind === "unknown" && !ops[current.id]?.away)),
     counts: { keys: keys ? total : undefined, shared: sharedCount },
   });
 
-  return (
-    <>
-      <ListDetailPage
-        mode="side"
-        header={chrome.header}
-        views={chrome.views}
-        // On a phone with a key open, only "‹ Keys and tokens" leads back (as Programs and Computers): no tabs above it.
-        viewsBelongToList
-        banner={hasBanner(chrome.held) ? <KeysBanner held={chrome.held} /> : undefined}
-        storageKey="keys"
-        inspectorWidth={440}
-        detailFooter={
-          handle !== undefined &&
-          current &&
-          currentRow &&
-          keyFooterShown({
-            unconfirmed: ops[current.id]?.kind === "unknown",
-            elsewhere: ops[current.id]?.away,
-            onCheck: () => checkOp(current, ops[current.id]),
-            ...(!unmanaged(current) ? { onToggle: () => undefined } : {}),
-            ...(canEdit(current) ? { onEdit: () => undefined } : {}),
-          }) ? (
-            <KeyFooter
-              // One footer per open key: a Check again pressed for an earlier key (its focus handoff, its answer) ends with it.
-              key={current.id}
-              k={current}
-              editable={currentRow.editable}
-              busy={!!ops[current.id]}
-              unconfirmed={ops[current.id]?.kind === "unknown"}
-              checking={checkingIds.has(current.id)}
-              {...(ops[current.id]?.away ? { elsewhere: ops[current.id]?.away } : {})}
-              onCheck={() => checkOp(current, ops[current.id])}
-              {...(!unmanaged(current) ? { onToggle: () => void toggle(current) } : {})}
-              {...(canEdit(current) ? { onEdit: () => setDrawer({ kind: "edit", key: current }) } : {})}
-            />
-          ) : undefined
-        }
-        faq={{ items: pageFaq(t).items }}
-        list={
+  // An unconfirmed change has only its banner actions, even when the list is hidden.
+  const keyActions = current && currentRow && ops[current.id]?.kind !== "unknown" && (!unmanaged(current) || canEdit(current)) ? (
+    <KeyActions
+      key={current.id}
+      k={current}
+      realms={realms}
+      editable={currentRow.editable}
+      busy={!!ops[current.id]}
+      footer={!browser}
+      onToggle={unmanaged(current) ? undefined : () => void toggle(current)}
+      onEdit={canEdit(current) ? () => setDrawer({ kind: "edit", key: current }) : undefined}
+    />
+  ) : undefined;
+
+  const closeKey = () => dv.open(undefined);
+  const table = (
           <DataTable
             label={t("title")}
             columns={columns}
@@ -1213,20 +1283,26 @@ export function KeysTab({ sharedCount }: { sharedCount?: number }) {
             onRetry={refresh}
             bare={Boolean(list.error) && !list.data && !dv.isFiltered}
             onRefresh={refresh}
-            toolbarNote={realmScope}
+            {...(browser && (scoped?.rows.length ?? 0) <= FEW_KEYS && !dv.q ? { search: false } : {})}
+            toolbarNote={browser ? undefined : realmScope}
             empty={emptyState}
             noMatch={t("st.noMatch")}
             // Consistent count matching the filtered rows currently listed.
-            countLabel={(n) => (!keys ? "" : t("count", { count: n }))}
+            // A share stands in the list too; it is counted as one, as on Account.
+            countLabel={(n) => {
+              if (!keys) return "";
+              const shares = browser ? dv.matchedRows.filter((r) => r.key.name.startsWith(PREFIX)).length : 0;
+              return shares > 0 && shares < n ? t("countShares", { count: shares, keys: t("count", { count: n - shares }) }) : t("count", { count: n });
+            }}
             actions={actions}
             storageKey="keys"
-            fill
+            fill={!browser}
           />
-        }
-        detail={
+  );
+  const detail =
           handle === undefined ? null : current && currentRow ? (
             <KeyInspector
-              // One pane per open key, as its footer: a Check again pressed for an earlier key (its focus handoff, its
+              // One pane per open key: a Check again pressed for an earlier key (its focus handoff, its
               // answer) ends with it, never landing on the next key's pane.
               key={current.id}
               k={current}
@@ -1252,20 +1328,57 @@ export function KeysTab({ sharedCount }: { sharedCount?: number }) {
               {...(!unmanaged(current)
                 ? { onCopy: () => setDrawer({ kind: "copy", key: current }) }
                 : {})}
+              actions={browser ? keyActions : undefined}
               onDelete={() => void openDelete(current)}
               lineage={lineageOf(current)}
               onOpen={(x) => dv.open(handleOf(x))}
+              {...(browser ? { onClose: closeKey, named: narrow } : {})}
             />
           ) : keys ? (
-            <EmptyState icon="not-found" title={t("insp.notFound")} size="sm" />
-          ) : null
-        }
-      />
+            <EmptyState
+              icon="not-found"
+              title={t("insp.notFound")}
+              size="sm"
+              {...(browser ? { action: <Button onPress={closeKey}>{t("action.back")}</Button> } : {})}
+            />
+          ) : null;
+
+  return (
+    <>
+      {browser ? (
+        <KeysLook chrome={chrome} why={t("lead.keys")} opened={detail ? (current ? webName(t, current, realms) : t("tab.keys")) : undefined} onBack={closeKey}>
+          <KeysSplit
+            title={t("tab.keys")}
+            scope={detail ? undefined : realmScope}
+            // Beside an open key the list is short: the same keys, in the same order, by name and last use.
+            list={detail ? <KeyRail rows={dv.rows} openId={current?.id} onOpen={(k) => dv.open(handleOf(k))} changeOf={(k) => (ops[k.id] ? stateCell(k) : undefined)} /> : table}
+            detail={detail}
+            onClose={closeKey}
+          />
+          {!(current && currentRow) && <Faq faq={pageFaq(t)} />}
+        </KeysLook>
+      ) : (
+        <ListDetailPage
+          mode="side"
+          listWidth={320}
+          header={chrome.header}
+          views={chrome.views}
+          viewsBelongToList
+          banner={hasBanner(chrome.held) ? <KeysBanner held={chrome.held} /> : undefined}
+          storageKey="keys"
+          inspectorWidth={440}
+          detailFooter={keyActions}
+          faq={pageFaq(t)}
+          list={table}
+          detail={detail}
+        />
+      )}
       {drawer?.kind === "new" && (
         <NewKeyDrawer
           realms={realms}
           realm={bound ? (sel as string) : "all"}
           cat={cat}
+          set={drawer.set}
           onClose={() => setDrawer(null)}
           onChanged={refresh}
         />
@@ -1312,10 +1425,11 @@ export function KeysTab({ sharedCount }: { sharedCount?: number }) {
         overlayId="keys-delete-confirm"
         isOpen={!!del}
         onOpenChange={(o) => !o && setDel(null)}
-        title={t("del.title", { name: delName })}
+        // "Delete Agents in Personal?" would read as if the agents went: a name of ours is no name of a key.
+        title={browser && del && storedName(del.key) ? t("del.titleOurs") : t("del.title", { name: delName })}
         body={delText}
-        consequences={[t("del.once")]}
-        consequenceIcons={["warn"]}
+        consequences={delMadeText ? [delMadeText, t("del.once")] : [t("del.once")]}
+        consequenceIcons={delMadeText ? ["warn", "warn"] : ["warn"]}
         confirmIcon="trash"
         confirmLabel={t("del.go")}
         tone="danger"
@@ -1331,7 +1445,9 @@ export function KeysTab({ sharedCount }: { sharedCount?: number }) {
         outcomeAlert
         onCheck={() => checkDelete()}
         onConfirm={() => void doDelete()}
-      />
+      >
+        {del && !del.key.managed && <AccessRulesLink />}
+      </ConfirmDialog>
     </>
   );
 }

@@ -8,6 +8,7 @@
 // toast with Check again, and the reply's item becomes Check the fork until it is settled; tone and actions come from the outcome's `reason`, never its words.
 // A press never makes a second create over a pending record.
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
+import { alive, capture, type Ctx } from '@core';
 import { Button } from '../controls/Button';
 import type { FaqItem } from '../layouts/Faq';
 import { ActionMenu, type MenuAction } from '../overlays/Menu';
@@ -16,6 +17,7 @@ import { showToast } from '../states/Toast';
 import { useStrings } from '../strings';
 import { forkChanged, useForkChanges } from './forkList';
 import { forkNow } from './forkNow';
+import { Held } from './Held';
 import { rateLimitBlocked, rateLimitViewAt, type RateLimitReading } from './rateLimit';
 import { rateLimitResetText } from './RateLimitChip';
 import { useFooterMenuOpen } from './Reply';
@@ -41,15 +43,18 @@ function TurnMenuButton({ target, providers }: { target: TurnTarget; providers: 
   return (
     <>
       {items.length > 0 && (
-        <ActionMenu
-          items={items}
-          label={t('tm.more')}
-          size="sm"
-          // Frameless dots, as Copy beside it: a framed plate under every reply read as debris.
-          plain
-          isOpen={open}
-          onOpenChange={(o) => { setOpen(o); footerOpen(o); }}
-        />
+        // Closed it is only its dots: every reply has one, and what its items say now is drawn as it opens.
+        <Held shown={open} of={items.map((x) => x.id).join(' ')}>
+          <ActionMenu
+            items={items}
+            label={t('tm.more')}
+            size="sm"
+            // Frameless dots, as Copy beside it: a framed plate under every reply read as debris.
+            plain
+            isOpen={open}
+            onOpenChange={(o) => { setOpen(o); footerOpen(o); }}
+          />
+        </Held>
       )}
       {sets.map((x, i) => (x.aside ? <Fragment key={i}>{x.aside}</Fragment> : null))}
     </>
@@ -108,14 +113,17 @@ function useForkAction(host: ForkHost, scope: ForkScope): TurnItems {
     : undefined;
   const run = (go: () => Promise<ForkOutcome>) => {
     setBusy(true);
-    void go().then(settle, () => undefined).finally(() => { setBusy(false); forkChanged(); });
+    const from = capture();
+    void go().then((o) => settle(o, from), () => undefined).finally(() => { setBusy(false); forkChanged(); });
   };
   const press = () => run(() => (scope.whole ? fork() : fork({ turn: scope.turn })));
   const check = (k1: string) => run(() => src.checkFork!(k1));
-  /** Shows what a fork or a Check came to: tone and actions come from the reason alone. */
-  function settle(raw: ForkOutcome): void {
+  /** Shows what a fork or a Check came to: tone and actions come from the reason alone. `from`: where it was pressed. After a switch away
+   *  from there a chat that was made stays in its list, unopened, and what went wrong is told without a button. */
+  function settle(raw: ForkOutcome, from: Ctx): void {
     const o = forkNow(raw);
     if (o.k === 'opened') {
+      if (!alive(from)) return;
       if (!host.open(o.sid)) {
         if (whole) showToast({ title: t('tm.wholeMade'), tone: 'ok' });
         else showToast({ title: t('tm.forkMade', { n }), tone: 'ok' });
@@ -124,14 +132,14 @@ function useForkAction(host: ForkHost, scope: ForkScope): TurnItems {
     }
     if (o.k === 'unknown') {
       const k1 = o.k1;
-      const again = { label: t('tm.checkAgain'), onAction: () => { check(k1); return true; } };
+      const again = { from, label: t('tm.checkAgain'), onAction: () => { check(k1); return true; } };
       if (whole) showToast({ id: hoody ? 'fork:hoody' : 'fork:whole', title: t('tm.wholeUnknown'), body: o.words, tone: 'unknown', action: again });
       else showToast({ id: `fork:${n}`, title: t('tm.forkUnknown', { n }), body: o.words, tone: 'unknown', action: again });
       return;
     }
     if (o.reason === 'none') {
-      if (whole) showToast({ title: t('tm.wholeNone'), body: o.words, tone: 'info', action: { label: hoody ? t('tm.hoody') : t('tm.wholeFork'), onAction: () => { press(); return true; } } });
-      else showToast({ title: t('tm.forkNone', { n }), body: o.words, tone: 'info', action: { label: t('tm.fork'), onAction: () => { press(); return true; } } });
+      if (whole) showToast({ title: t('tm.wholeNone'), body: o.words, tone: 'info', action: { from, label: hoody ? t('tm.hoody') : t('tm.wholeFork'), onAction: () => { press(); return true; } } });
+      else showToast({ title: t('tm.forkNone', { n }), body: o.words, tone: 'info', action: { from, label: t('tm.fork'), onAction: () => { press(); return true; } } });
     } else if (o.reason === 'busy' || o.reason === 'untracked') {
       if (whole) showToast({ title: t('tm.wholeRefused'), body: o.words, tone: 'info' });
       else showToast({ title: t('tm.forkRefused', { n }), body: o.words, tone: 'info' });
@@ -141,11 +149,11 @@ function useForkAction(host: ForkHost, scope: ForkScope): TurnItems {
       else showToast({ title: t('tm.forkRefused', { n }), body: o.words, tone: 'warn', faq });
     } else if (o.reason === 'full' && host.showForks) {
       const show = host.showForks;
-      const showAction = { label: t('tm.showForks'), onAction: () => { show(); return true; } };
+      const showAction = { from, label: t('tm.showForks'), onAction: () => { show(); return true; } };
       if (whole) showToast({ title: t('tm.wholeRefused'), body: o.words, tone: 'error', action: showAction });
       else showToast({ title: t('tm.forkRefused', { n }), body: o.words, tone: 'error', action: showAction });
     } else {
-      const retry = { label: t('tm.retry'), onAction: () => { press(); return true; } };
+      const retry = { from, label: t('tm.retry'), onAction: () => { press(); return true; } };
       if (whole) showToast({ title: t('tm.wholeRefused'), body: o.words, tone: 'error', action: retry });
       else showToast({ title: t('tm.forkRefused', { n }), body: o.words, tone: 'error', action: retry });
     }

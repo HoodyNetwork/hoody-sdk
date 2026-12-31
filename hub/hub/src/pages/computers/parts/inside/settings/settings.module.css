@@ -1,0 +1,150 @@
+/* Settings of an opened computer: the card is the frame, thin lines part its rows, and every value ends at one edge. */
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  min-inline-size: 0;
+}
+
+/* ── The computer itself ── */
+.head > div:first-of-type { display: none; } /* its name is the field below, not a second title */
+
+.self {
+  display: grid;
+  grid-template-columns: 208px minmax(0, 1fr);
+  gap: var(--sp-5) 36px;
+  align-items: center;
+  padding-block-start: var(--sp-4);
+}
+
+.picture { inline-size: 208px; }
+
+.about { display: flex; flex-direction: column; gap: 14px; min-inline-size: 0; }
+
+.about > div,
+.pair > div {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: var(--sp-1) var(--sp-4);
+  align-items: center;
+  min-block-size: 32px;
+}
+
+.word { color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); }
+
+.nameField { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; min-inline-size: 0; }
+.nameField > :first-child { flex: 0 1 320px; min-inline-size: 0; }
+
+.about > .pair { display: flex; flex-wrap: wrap; gap: 6px var(--sp-9); }
+
+.below { grid-column: 1 / -1; }
+
+/* ── Its colour ── */
+.swatches { display: flex; flex-wrap: wrap; gap: var(--sp-1); margin-inline-start: calc(-1 * var(--sp-1)); }
+
+.swatch {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  inline-size: 32px;
+  block-size: 32px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--hx-ink);
+  cursor: pointer;
+}
+
+.swatch > span {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  inline-size: 22px;
+  block-size: 22px;
+  background: var(--dye, transparent);
+}
+
+.swatch[aria-pressed='false']:hover > span { box-shadow: 0 0 0 2px var(--hx-card), 0 0 0 3px var(--hx-line-strong); }
+.swatch[aria-pressed='true'] > span { box-shadow: 0 0 0 2px var(--hx-card), 0 0 0 4px var(--hx-ink); }
+.swatch:focus-visible { outline: 2px solid var(--hx-focus); }
+.swatch:disabled { cursor: default; }
+
+/* ── Rows ── */
+.lines { display: flex; flex-direction: column; margin-block-start: calc(-1 * var(--sp-1)); }
+
+.line {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--sp-4);
+  align-items: center;
+  box-sizing: border-box;
+  min-block-size: 48px;
+  border-block-start: 1px solid var(--hx-line);
+}
+
+.lines > .line:first-child { border-block-start: 0; }
+.lines + .lines { margin-block-start: 0; border-block-start: 1px solid var(--hx-line); }
+
+.name { display: inline-flex; gap: 6px; align-items: center; color: var(--hx-ink); font: 500 15px/22px var(--font-text); }
+.value { display: inline-flex; flex: none; gap: var(--sp-2); align-items: center; margin-inline-start: auto; color: var(--hx-ink); font: 400 14px/20px var(--font-text); }
+.value > svg { color: var(--hx-muted-text); }
+.after { flex: 1 0 100%; padding-block-end: var(--sp-2); }
+
+/* ── What can be done: the whole row is the button ── */
+.act { cursor: pointer; }
+.act:hover .name { text-decoration: underline; text-underline-offset: 3px; }
+.act[data-off] { cursor: default; }
+.act[data-off] .name { color: var(--hx-muted-text); text-decoration: none; }
+
+.press {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: inherit;
+}
+
+.press:focus-visible { outline: 2px solid var(--hx-focus); outline-offset: 2px; }
+.act .tip { position: relative; z-index: 2; display: inline-flex; }
+.does { flex: 1 1 0; min-inline-size: 0; color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); }
+.act[data-danger] .name,
+.act[data-danger] .value > svg { color: var(--hx-danger-text); }
+.act > .name > svg { flex: none; }
+
+/* What each one does starts at one line. */
+@container content (width >= 760px) {
+  .act .name { min-inline-size: 104px; }
+}
+
+/* "Running for 69 days" in the head reads as one. */
+.stateFor { display: inline-flex; gap: var(--sp-1); align-items: center; color: var(--hx-ink); font: var(--fw-medium) var(--fs-sm)/20px var(--font-text); white-space: nowrap; }
+.stateFor > * { font: inherit; color: inherit; }
+
+/* Deleting stands apart from the rest. */
+.apart { margin-block-start: var(--sp-4); }
+
+@container content (width < 760px) {
+  .column { gap: var(--sp-5); }
+  .self { grid-template-columns: minmax(0, 1fr); padding-block-start: var(--sp-3); }
+  .picture { inline-size: 132px; }
+  .act { padding-block: 10px; padding-inline-end: 28px; }
+  .act .does { flex: 1 0 100%; }
+  .act .value { position: absolute; inset-inline-end: 0; }
+  .about > .dyes { grid-template-columns: minmax(0, 1fr); }
+  .swatches { gap: 0; align-items: center; margin-inline-start: -10px; }
+  .swatch { inline-size: 44px; block-size: 44px; }
+  .swatch > span { inline-size: 24px; block-size: 24px; }
+}
+
+.node { display: inline-flex; gap: var(--sp-1); align-items: center; }
+
+/* Where it takes two lines, the time stands whole on the second. */
+.moment { display: inline-block; text-wrap: balance; }
+
+/* In the head the realms follow their word. */
+.pair > div > span:last-child { justify-content: flex-start; }

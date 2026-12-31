@@ -1,15 +1,15 @@
 // Vitest: the list sorts by port. It opens lowest first, ?sort=-port puts the highest first, and the toolbar's port
-// order turns it and writes ?sort. One session sharing 60 web addresses (ports 3000-3059, 50 to a page).
+// order turns it and writes ?sort. One session sharing 60 web addresses (ports 3000-3059).
 import { describe, expect, it } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import page from './page';
 import strings from './strings.en.json';
 
-/** The ports of the drawn rows, in order, read from each row's ":port · kind" title. */
+/** The ports of the drawn rows, in order, read from each row's "Port 3000" button. */
 async function ports(): Promise<number[]> {
-  const tb = await screen.findByRole('table', { name: strings.title });
-  await waitFor(() => expect(within(tb).getAllByText(/^:\d+ · /).length).toBeGreaterThan(3));
-  return within(tb).getAllByText(/^:\d+ · /).map((el) => Number(/^:(\d+)/.exec(el.textContent ?? '')![1]));
+  const tb = await screen.findByRole('group', { name: strings.title });
+  await waitFor(() => expect(within(tb).getAllByRole('button', { name: /^Port \d+/ }).length).toBeGreaterThan(3));
+  return within(tb).getAllByRole('button', { name: /^Port \d+/ }).map((el) => Number(/^Port (\d+)/.exec(el.textContent ?? '')![1]));
 }
 
 describe('tunnels: sort by port', () => {

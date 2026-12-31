@@ -16,6 +16,9 @@ vi.mock('@core', async (orig) => ({ ...(await orig<typeof Core>()), isStandalone
 const opened = vi.hoisted(() => ({ urls: [] as string[], answer: true }));
 vi.mock('../states/openOutside', () => ({ openOutside: (url: string) => { opened.urls.push(url); return opened.answer; } }));
 
+import { bump } from '@core/ctx';
+import { boot } from '@core/test/env';
+import { toastActionOf, toastQueue } from '../states/Toast.store';
 import { MailFrame } from './MailFrame';
 
 const minter = () => {
@@ -26,7 +29,7 @@ const flush = () => act(async () => { await Promise.resolve(); await Promise.res
 const frame = () => document.querySelector('iframe');
 
 // The test DOM loads no frame page; it logs a NotSupportedError for each frame, which is expected here.
-beforeEach(() => { standalone.on = false; opened.urls = []; opened.answer = true; });
+beforeEach(() => { boot(); standalone.on = false; opened.urls = []; opened.answer = true; });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 describe('MailFrame', () => {
@@ -146,6 +149,25 @@ describe('MailFrame', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Open it' }));
     await flush();
     expect(screen.getByRole('status')).toHaveTextContent('Allow pop-ups');
+  });
+
+  it('a link refused after a switch of realm says nothing; in the same realm it is told, with Try again', async () => {
+    const no: ((e: unknown) => void)[] = [];
+    const mint = vi.fn(() => mint.mock.calls.length === 1 ? Promise.resolve('https://api.example.test/mail/render/1') : new Promise<string>((_, rej) => { no.push(rej); }));
+    render(<MailFrame mint={mint} title="Your order" />);
+    await flush();
+    const shown = () => toastQueue().visibleToasts.map((x) => x.content);
+    fireEvent.click(screen.getByRole('button', { name: 'Open in a new tab' }));
+    act(() => { bump('switch'); });
+    no[0]!(new Error('left'));
+    await flush();
+    expect(shown()).toEqual([]);
+    fireEvent.click(screen.getByRole('button', { name: 'Open in a new tab' }));
+    no[1]!(new Error('no answer'));
+    await flush();
+    expect(shown()).toHaveLength(1);
+    expect(toastActionOf(shown()[0]!)?.label).toBe('Try again');
+    act(() => { for (const x of toastQueue().visibleToasts) toastQueue().close(x.key); });
   });
 
   it('one-file Hub: the text part and "Open formatted view in a new tab"; nothing is minted before the press', async () => {

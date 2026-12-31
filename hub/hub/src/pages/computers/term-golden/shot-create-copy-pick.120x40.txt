@@ -10,7 +10,7 @@
  Vault                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
                        │
 On atlas ▾             │ Copy from                                 │ / Search
- Programs              │                                            ( ) █ atlas    Swift Otter               ● Running
+ Programs & apps       │                                            ( ) █ atlas    Swift Otter               ● Running
  Schedules             │                                            ( ) █ borealis Bright Lynx               ● Running
  Scripts               │                                            ( ) █ cedar    Swift Otter               ● Stopped
  Logs                  │                                            ( ) █ dune     Vivid Hawk                ● Starting

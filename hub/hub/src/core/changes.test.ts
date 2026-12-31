@@ -1,6 +1,6 @@
 // The change registry itself (changes.ts), driven without React or routes.
 import { beforeEach, describe, expect, it } from 'vitest';
-import { complete, guarded, holdOfLock, isPending, pendingMark, release } from './changes';
+import { complete, guarded, holdOfLock, isKeyOpen, isPending,pendingMark, release } from './changes';
 import { boot, R1 } from './test/env';
 
 beforeEach(() => { boot({ realm: R1 }); });
@@ -29,6 +29,19 @@ describe('await complete() keeps its sequence fence on released changes that kee
     const seen: Array<string | undefined> = [];
     await guarded('s', 'd', async (k) => { seen.push(k); return { outcome: 'done' as const }; });
     expect(seen).toEqual([undefined]);
+  });
+});
+
+describe('isKeyOpen(key)', () => {
+  it('is true while the change with that key may have gone through, false once it is proved or dismissed, and changes nothing', async () => {
+    expect(isKeyOpen('K1')).toBe(false);
+    await guarded('s', 'd', pendingWith('K1'));
+    await guarded('s', 'e', pendingWith('K2'));
+    expect([isKeyOpen('K1'), isKeyOpen('K2'), isKeyOpen('K3')]).toEqual([true, true, false]);
+    expect([isPending('s', 'd'), isPending('s', 'e')]).toEqual([true, true]);
+    await complete('s', 'd', holdOfLock('s', 'd')!);
+    await release('s', 'e', holdOfLock('s', 'e')!);
+    expect([isKeyOpen('K1'), isKeyOpen('K2')]).toEqual([false, false]);
   });
 });
 

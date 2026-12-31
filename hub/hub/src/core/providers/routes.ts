@@ -18,6 +18,9 @@ export const providerRoutes = {
   // The one GET /models every page reads (AI, Bots, Logs' Explain): the union of their query keys, and Logs'
   // 4 MiB answer budget (a computer with many providers lists hundreds of models).
   models: defineRoute({ method: 'GET', path: '/models', scope: 'agent', realm: 'none', query: ['ready', 'provider', ...PAGE], maxBytes: 4 * MIB }),
+  // One model by its spec, whose parts are path segments of their own: "openai/gpt-5", or a gateway's "openrouter/openai/gpt-5".
+  modelOfTwo: defineRoute({ method: 'GET', path: '/models/:provider/:model', scope: 'agent', realm: 'none' }),
+  modelOfThree: defineRoute({ method: 'GET', path: '/models/:provider/:maker/:model', scope: 'agent', realm: 'none' }),
   keyPut: defineRoute({ method: 'PUT', path: `${P}/auth/api-key`, scope: 'agent', realm: 'none', body: ['api_key', 'check', 'if_definition_rev'], secret: ['api_key'] }),
   keyDelete: defineRoute({ method: 'DELETE', path: `${P}/auth/api-key`, scope: 'agent', realm: 'none' }),
   authTest: defineRoute({ method: 'POST', path: `${P}/auth/test`, scope: 'agent', realm: 'none' }),
@@ -36,3 +39,12 @@ export const providerRoutes = {
   pkceCode: defineRoute({ method: 'POST', path: `${PO}/:job/code`, scope: 'agent', realm: 'none', body: ['code'], secret: ['code'] }),
   pkceCancel: defineRoute({ method: 'DELETE', path: `${PO}/:job`, scope: 'agent', realm: 'none' }),
 } as const;
+
+// A gateway may nest more than one provider. Only the depth shapes the route,
+// so every name still goes through core's path parameter checks.
+export function nestedModel(parts: string[]) {
+  const names = parts.map((_, i) => 'part' + i);
+  const path = '/models/:' + names.join('/:');
+  const route = defineRoute({ method: 'GET', path, scope: 'agent', realm: 'none' });
+  return { route, params: Object.fromEntries(names.map((name, i) => [name, parts[i]!])) };
+}

@@ -1,0 +1,261 @@
+/* Tonal · a skin of Studio (shell/looks.ts SKINS) after the published guidance of Material Design 3: tones instead of lines,
+   its scales for corners, type, depth and motion, a state layer on what can be pressed. The colors are Hoody's own, set out
+   in tones: Hoody's blue for a link, the chosen place and focus, a gray of the same hue for every ground, and Hoody's yellow
+   for the one main action. A value not set here is Studio's; what no token can say is in kit/skins.css. */
+:root[data-hx-skin="tonal"] {
+  /* Surfaces, from the ground to what lies nearest. A card is told from the ground by its tone. */
+  --hx-bg: #f3f5fa;
+  --hx-card: #fff;
+  --hx-raised: #f9fafd;
+  --hx-fill: #e7ebf4;
+  --hx-sec-bg: #f3f5fa;
+  --hx-table-head-bg: #f8f9fd;
+  --hx-input-bg: #fff;
+  --hx-sidebar: #edf0f7;
+  --hx-topbar-bg: var(--strip-bg);
+  --strip-bg: #e8ebf2;
+  --hx-ink: #181c22;
+  --hx-dim: #43474e;
+  --hx-muted-text: #4c5058;
+  --hx-faint: #50545c;
+  --hx-muted-fill: #74777f;
+
+  /* State layers of the ink. A row held down stands apart from the chosen one, and red words on it stay readable. */
+  --hx-hover: rgb(24 28 34 / 4.5%);
+  --hx-selected: rgb(24 28 34 / 6.5%);
+  --hx-press: rgb(24 28 34 / 10%);
+  --hx-scrim: rgb(13 14 17 / 40%);
+
+  /* Lines: only between rows and around a field. */
+  --hx-line: rgb(24 28 34 / 12.5%);
+  --hx-panel-line: var(--hx-line);
+  --hx-line-2: rgb(24 28 34 / 7.5%);
+  --hx-line-strong: rgb(24 28 34 / 26%);
+  --hx-field-line: #74777f;
+  --hx-scroll-thumb: rgb(24 28 34 / 33%);
+  --hx-scroll-thumb-hover: rgb(24 28 34 / 66%);
+
+  /* One blue. */
+  --hx-blue: #235ab9;
+  --hx-blue-hover: #004299;
+  --hx-blue-text: #1a4fa8;
+  --hx-focus: #235ab9;
+  --hx-selected-bar: #235ab9;
+  --hx-code-purple: #2a5583; /* code in blue and brown beside the green */
+  --hx-code-pink: #83451a;
+  --nav-pick: #cddaff;
+  --nav-pick-ink: #001944;
+  --me-bg: #d9e2ff;
+  --me-line: transparent;
+
+  /* The menu: the chosen place lies in a pill of the blue's light tone. */
+  --here-bg: #cddaff;
+  --here-ink: #001944;
+  --bottom-nav-bg: var(--strip-bg);
+  --menu-line: #c4c8d2;
+  --menu-sep: #dfe3ec;
+  --menu-hover: #e3e8f3;
+  --menu-depth: drop-shadow(0 1px 2px #181c2233) drop-shadow(0 2px 6px #181c2226);
+
+  /* Buttons: a plate of a gray-blue tone, no line, no depth; words alone are blue. */
+  --hx-btn-plate: #dbe2f5;
+  --hx-btn-plate-hover: #ccd4e8;
+  --hx-btn-plate-press: #c3cbdf;
+  --hx-btn-line: var(--hx-btn-plate);
+  --hx-btn-line-hover: var(--hx-btn-plate-hover);
+  --hx-btn-text: #141c29;
+  --hx-btn-icon: var(--hx-dim);
+  --hx-btn-primary-line: transparent;
+  --r-action: 999px;
+  --btn-weight: 500;
+  --btn-pad: var(--sp-5);
+  --btn-pad-icon: var(--sp-5);
+  --sh-control: 0 0 #0000;
+
+  /* Switches, boxes to tick, a choice of views. */
+  --hx-switch-on: var(--hx-blue);
+  --hx-switch-on-line: var(--hx-blue);
+  --hx-switch-off: #e0e4ed;
+  --hx-switch-line: #74777f;
+  --hx-switch-thumb: #74777f;
+  --switch-w: 52px;
+  --switch-h: 32px;
+  --switch-thumb: 24px;
+  --toggle-box: 18px;
+  --hx-meter-track: #dbe2f5;
+  --hx-meter-fill: var(--hx-blue);
+  --hx-tog-track: #e7ebf4;
+  --hx-tog-line: transparent;
+  --hx-tog-thumb: #cddaff;
+  --hx-tog-on-line: transparent;
+  --hx-tog-text: #50545c;
+  --hx-tog-ink: #001944;
+  --tog-radius: 999px;
+
+  /* Corners: 4 a tip, 8 a chip and a field, 12 a menu, 16 a card, 28 a window, and round for what one presses. */
+  --shape-card: inset(0 round 16px);
+  --shape-pop: inset(0 round 12px);
+  --shape-field: inset(0 round 8px);
+  --shape-tray: inset(0 round 28px 28px 0 0);
+  --r-0: 16px;
+  --r-1: 8px;
+  --r-2: 12px;
+  --r-chip: 8px;
+  --r-swatch: 4px;
+  --list-tile-radius: 12px;
+  --list-nav-radius: 18px;
+  --count-radius: 999px;
+  --face-radius: 25%;
+  --face-ground: var(--hx-verdict-bg);
+
+  /* Type: the scale's sizes and line heights in Hoody's own typeface, weight 400 to read and 500 to lead. */
+  --fs-xs: 12px;
+  --fs-sm: 12px;
+  --fs-md: 14px;
+  --fs-bubble: 14px;
+  --fs-lg: 16px;
+  --fs-xl: 22px;
+  --fs-2xl: 24px;
+  --fw-medium: 500;
+  --fw-semibold: 500;
+  --fw-head: 500;
+  --fw-bold: 620;
+  --lh-box-body: 20px;
+  --lh-box-small: 16px;
+  --lh-box-heading: 32px;
+  --tracking-head: -0.01em;
+  --tracking-title: -0.01em;
+  --t-nav: 500 14px/20px var(--font-text);
+  --t-display: 500 clamp(28px, 2.6vw, 36px)/1.22 var(--font-head);
+  --t-title: 500 28px/36px var(--font-head);
+  --t-title-phone: 500 24px/32px var(--font-head);
+  --t-heading: 500 24px/32px var(--font-head);
+  --t-section: 500 22px/28px var(--font-head);
+  --t-group: 500 14px/20px var(--font-text);
+  --t-body: 400 14px/20px var(--font-text);
+  --t-body-strong: 500 14px/20px var(--font-text);
+  --t-small: 400 12px/16px var(--font-text);
+  --t-label: 500 12px/16px var(--font-text);
+  --t-mono: 450 12px/16px var(--font-mono);
+  --t-stat: 500 24px/32px var(--font-head);
+  --t-readout: 500 28px/36px var(--font-head);
+  --t-setup: 500 clamp(24px, 2vw + 12px, 28px)/1.286 var(--font-head);
+  --t-intro: 500 clamp(22px, 2vw + 10px, 24px)/1.333 var(--font-head);
+  --t-step-now: 500 16px/24px var(--font-head);
+  --t-list-name: 500 16px/24px var(--font-text);
+  --t-list-group: 500 14px/20px var(--font-text);
+  --t-list-counter: 500 14px/20px var(--font-text);
+  --t-side-item: 500 14px/20px var(--font-text);
+  --t-open-name: 500 24px/32px var(--font-head);
+  --field-size: 16px;
+
+  /* Room: steps of 4 and 8. Controls 40, rows of a list 44 (one step denser than the guidance's 48), of two lines 56. */
+  --ctl-h: 40px;
+  --head-row-h: 40px;
+  --topbar-h: 64px;
+  --tabs-h: 48px;
+  --th-h: 44px;
+  --section-row-h: 40px;
+  --row-h: 40px;
+  --row-h-dense: 36px;
+  --row-h-2line: 64px;
+  --row-h-2line-dense: 56px;
+  --list-row-h: 44px;
+  --widget-row-h: 48px;
+  --widget-row-ctl: max(32px, var(--touch-min));
+  --card-level-row: max(48px, calc(var(--touch-min) + var(--bw)));
+  --pad-page: var(--sp-6);
+  --content-gutter-small: var(--sp-4);
+  --pad-card: var(--sp-4);
+  --pad-card-y: var(--sp-4);
+  --pad-row-x: var(--sp-4);
+  --pad-row-y: var(--sp-2);
+  --gap-dot: var(--sp-2);
+  --gap-actions: var(--sp-2);
+  --gap-section: var(--sp-6);
+  --gap-between-sections: var(--sp-7);
+  --gap-category: var(--sp-8);
+  --gap-block: var(--sp-4);
+  --tabs-gap: var(--sp-7);
+  --list-part-gap: var(--sp-4);
+
+  /* Line icons as light as the signs beside them. */
+  --icon-line: 1.8;
+  --icon-line-sm: 1.8;
+  --icon-cap: round;
+  --icon-join: round;
+  --term-line: underline color-mix(in srgb, currentcolor 38%, transparent);
+
+  /* Depth: none for what lies on the page, the scale's second and third step for what floats. */
+  --sh-pop: 0 1px 2px #181c224d, 0 2px 6px 2px #181c2226;
+  --sh-2: 0 1px 2px #181c224d, 0 1px 3px 1px #181c2226;
+  --sh-drawer: 0 1px 3px #181c224d, 0 4px 8px 3px #181c2226;
+
+  /* Motion: quick in, a long soft end. */
+  --dur-press: 100ms;
+  --dur-hover: 150ms;
+  --dur-enter: 300ms;
+  --dur-exit: 200ms;
+  --ease-out: cubic-bezier(.05, .7, .1, 1);
+  --ease-in-out: cubic-bezier(.2, 0, 0, 1);
+}
+
+/* The night keeps the Hub's soft one: the same tones, ten steps lighter than the guidance's near black. */
+:root[data-hx-skin="tonal"][data-hx-theme="dark"] {
+  --night-strip: #1b1f26;
+  --hx-sidebar: #1f2329;
+  --hx-topbar-bg: var(--night-strip);
+  --night-ground: #22262d;
+  --night-fill: #282c34;
+  --night-card: #2d3139;
+  --night-raised: #353a43;
+  --night-plate: #384050;
+  --night-plate-hover: #41495a;
+  --night-plate-press: #475061;
+  --night-plate-line: #384050;
+  --night-tint: #3c424c;
+  --night-off: #3c424c;
+  --night-track: #4a505b;
+  --night-pop-line: #565c68;
+  --night-pop-sep: #40454f;
+  --night-pop-hover: #383d46;
+  --night-ink: #e3e5eb;
+  --night-dim: #ccd0d9;
+  --night-muted: #b9bdc7;
+  --night-muted-fill: #9fa4af;
+  --night-field: #8e939e;
+  --night-frame: #989da8;
+  --night-blue: #afc6ff;
+  --night-here: #334470; /* red and muted words on it keep 4.5:1 */
+  --night-pick: #334470;
+  --night-me: #34456e;
+  --night-me-line: #34456e;
+  --night-shade: #0b0e13;
+  --hx-card: var(--night-card);
+  --hx-raised: var(--night-raised);
+  --hx-input-bg: var(--night-fill);
+  --hx-blue-hover: #ccd9ff;
+  --hx-code-purple: #a9cbf0;
+  --hx-code-pink: #efbf95;
+  --here-ink: #d9e2ff;
+  --nav-pick-ink: #d9e2ff;
+  --sign-edge: #70787f;
+  --menu-depth: drop-shadow(0 1px 2px color-mix(in srgb, var(--night-shade) 50%, transparent)) drop-shadow(0 4px 8px color-mix(in srgb, var(--night-shade) 45%, transparent));
+  --hx-btn-text: #dbe2f5;
+  --hx-panel-line: color-mix(in srgb, var(--night-ink) 14%, transparent);
+  --hx-btn-primary-line: transparent;
+  --sh-control: 0 0 #0000;
+  --sh-2: 0 1px 2px color-mix(in srgb, var(--night-shade) 60%, transparent), 0 1px 3px 1px color-mix(in srgb, var(--night-shade) 35%, transparent);
+  --hx-btn-icon: #d2d6df;
+  --hx-btn-line: var(--hx-btn-plate);
+  --hx-btn-line-hover: var(--night-field); /* at night the plate's own step is small: the pointer draws its edge */
+  --hx-switch-line: #8e939e;
+  --hx-switch-thumb: #8e939e;
+  --hx-meter-track: var(--night-track);
+  --hx-tog-track: #3a3f49;
+  --hx-tog-thumb: #52638f;
+  --hx-tog-text: #b9bdc7;
+  --hx-tog-ink: #e3e9ff;
+  --sh-pop: 0 1px 2px color-mix(in srgb, var(--night-shade) 60%, transparent), 0 4px 8px 3px color-mix(in srgb, var(--night-shade) 35%, transparent);
+  --sh-drawer: 0 1px 3px color-mix(in srgb, var(--night-shade) 60%, transparent), 0 4px 8px 3px color-mix(in srgb, var(--night-shade) 40%, transparent);
+}

@@ -21,7 +21,10 @@ import { FieldRow, Row, Stack } from '../layouts/Stack';
 import { useSearchParam } from '../nav';
 import { ActionMenu, ConfirmDialog, DangerConfirm, Dialog, Drawer, InfoTip, MenuThumb, Popover, Tooltip, menuFooterSectionClass, menuSearchClass } from '../overlays/Overlays';
 import { PopoverBody, PopoverFooter } from '../overlays/PopoverParts';
+import { WindowColumn, WindowColumns } from '../overlays/WindowColumns';
 import { HoverCard, HoverCardBody } from '../overlays/HoverCard';
+import { SignLine } from '../look/SignLine';
+import { ThingHover } from '../thing/Thing';
 import { FormFooter } from '../forms/Form';
 import ms from '../overlays/Menu.module.css';
 import overlayStrings from '../overlays/strings.en.json';
@@ -30,6 +33,8 @@ import { StatusLine } from '../states/StatusLine';
 import { ActivityLinePieces, StatusLinePieces } from './statusLine';
 import { HUB_LANGUAGES, HUB_SOURCE_LANGUAGE, languageName } from '../lang';
 import { LanguageMenu } from '../pickers/LanguageMenu';
+import { PickField } from '../pick/PickField';
+import { RealmHelp } from '../pick/RealmHelp';
 import { PickerPanel } from '../pickers/PickerPanel';
 import { showToast } from '../states/Toast';
 import { useStrings } from '../strings';
@@ -44,6 +49,9 @@ export function useOverlaysStrings(): T {
 
 // A computer's colour is API data the gallery shows, not a Hub colour (a recorded exception, exceptions.ts).
 const COMPUTER_COLOR = '#4ECDC4';
+
+/** A maker's sign for the SignLine specimen: a picture with its own color, as a browser's is. */
+const SIGN_SAMPLE = `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="gray"/></svg>')}`;
 
 /** The long tray's plain rows. */
 const LONG = ['logs', 'files', 'terminal', 'ports', 'domains', 'backups', 'schedules', 'env', 'keys', 'usage', 'move', 'clone'] as const;
@@ -256,6 +264,13 @@ export function OverlaysTab() {
             <HoverCard card={() => <HoverCardBody title={t('infotip.realmValue')} about={t('infotip.realmText')} facts={[{ label: t('infotip.tools'), value: t('infotip.system') }]} />}>
               {t('infotip.realmValue')}
             </HoverCard>
+            {/* The same with a named thing's own card: its sign, its kind, its name and a fact. */}
+            <ThingHover thing={{ kind: 'realm', name: t('infotip.realmValue'), facts: [{ label: t('infotip.tools'), value: t('infotip.system') }] }}>
+              {t('infotip.realmValue')}
+            </ThingHover>
+            {/* Signs at the end of a title's line, with the same card on hover and on a press. */}
+            <SignLine title={t('infotip.realmValue')} label={t('infotip.tools')} valueLabel={t('infotip.system')} rows={() => [{ label: t('infotip.tools'), value: t('infotip.system') }]}
+              icon={SIGN_SAMPLE} hasKey wayLabel={t('infotip.system')} isWayKnown />
           </Row>
         </Stack>
       </Panel>
@@ -318,20 +333,20 @@ function RenameDialog({ isOpen, close, t }: { isOpen: boolean; close: (o: boolea
   );
 }
 
-/** The xl size: a dialog that holds code to read and copy (Files' Mount, a script's version diff). */
+/** The xl size: a dialog that holds code to read and copy (Files' Mount, a script's version diff), here in two columns. */
 const MOUNT_CMD = 'hoody mount https://atlas-files.fixture.invalid ./hoody';
 const UNMOUNT_CMD = 'hoody unmount ./hoody';
 function CodeDialog({ isOpen, close, t }: { isOpen: boolean; close: (o: boolean) => void; t: T }) {
   return (
     <Dialog overlayId="gallery-code" isOpen={isOpen} onOpenChange={close} size="xl" title={t('code.title')} body={t('code.body')} cancelLabel={t('code.close')}>
-      <CodeBlock
-        label={t('code.label')}
-        lang="shell"
-        lines={[
-          { caption: t('code.mount'), code: MOUNT_CMD },
-          { caption: t('code.unmount'), code: UNMOUNT_CMD },
-        ]}
-      />
+      <WindowColumns>
+        <WindowColumn>
+          <CodeBlock label={t('code.label')} lang="shell" lines={[{ caption: t('code.mount'), code: MOUNT_CMD }]} />
+        </WindowColumn>
+        <WindowColumn>
+          <CodeBlock label={t('code.unmount')} lang="shell" lines={[{ caption: t('code.unmount'), code: UNMOUNT_CMD }]} />
+        </WindowColumn>
+      </WindowColumns>
     </Dialog>
   );
 }
@@ -582,15 +597,18 @@ function SearchMenu({ t, isOpen, onOpenChange }: { t: T; isOpen: boolean; onOpen
 function CappedPicker({ t }: { t: T }) {
   const [v, setV] = useState<string[]>([]);
   return (
-    <PickerPanel
-      label={t('btn.cappedPicker')}
-      showLabel
-      items={REALMS20.map((n) => ({ id: `r${n}`, label: t('menu.realm', { n }) }))}
-      mode="multi"
-      value={v}
-      onChange={setV}
-      maxRows={6}
-    />
+    <PickField label={t('btn.cappedPicker')} help={<RealmHelp />}>
+      {({ label }) => (
+        <PickerPanel
+          label={label}
+          items={REALMS20.map((n) => ({ id: `r${n}`, label: t('menu.realm', { n }) }))}
+          mode="multi"
+          value={v}
+          onChange={setV}
+          maxRows={6}
+        />
+      )}
+    </PickField>
   );
 }
 

@@ -1,0 +1,13 @@
+{
+  "logs": "Log",
+  "back": "Kembali",
+  "backTo": "Kembali ke {{name}}",
+  "all": "Tampilkan semua log",
+  "host.why": "Setiap panggilan ke alamat ini.",
+  "port": "Port {{port}}",
+  "none.command": "Keluarannya tidak disimpan, hanya waktu mulai, waktu selesai, dan kode keluar.",
+  "none.line": "Keluarannya tidak disimpan.",
+  "none.call": "Jawabannya belum bisa dicocokkan dengan jadwal ini.",
+  "none.bot": "Hanya panggilan ke alamat web yang dicatat, dan Bot ini tidak punya alamat web.",
+  "output": "Keluaran {{name}}"
+}

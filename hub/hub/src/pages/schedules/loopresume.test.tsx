@@ -12,7 +12,7 @@ const KEY = 'loop%3Asess_02%2Floop_5e6f7a8b';
 
 describe('Run now on an errored loop that may have gone through', () => {
   it('shows on-or-off as not known in the row and the inspector', async () => {
-    await renderPage(page, { state: 'act-pending', path: `/schedules?sel=${KEY}` });
+    await renderPage(page, { state: 'act-pending', path: `/schedules?view=all&sel=${KEY}` });
     const row = () => document.querySelector<HTMLElement>('tbody tr[data-row-id="loop:sess_02/loop_5e6f7a8b"]')!;
     await waitFor(() => expect(row()).not.toBeNull());
     const inspector = await screen.findByRole('region', { name: 'Details' });

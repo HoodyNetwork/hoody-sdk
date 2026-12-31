@@ -1,7 +1,7 @@
 {
   "conv.add.attach": "Attach",
   "conv.add.computer.title": "Attach files from a computer",
-  "conv.add.computer.note": "Each file is read once and added to this message; nothing is sent yet. Images up to {{img}} and up to {{texts}} text files of {{text}} each can be attached.",
+  "conv.add.computer.note": "Nothing is sent yet. Images up to {{img}}, and up to {{texts}} text files of {{text}} each.",
   "conv.add.computer.chatFolder": "This chat's folder",
   "conv.add.computer.why.folder": "{{name}} is a folder now. Choose a file in it.",
   "conv.add.computer.why.missing": "{{name}} isn't in that folder any more.",
@@ -31,6 +31,7 @@
   "conv.add.notes.over_other": "This message has room for {{count}} more text files.",
   "conv.add.notes.unread_one": "The notes of {{count}} running computer couldn't be read.",
   "conv.add.notes.unread_other": "The notes of {{count}} running computers couldn't be read.",
+  "conv.add.notes.unreadOn": "The notes on {{computer}} couldn't be read.",
   "conv.add.notes.retry": "Try again",
   "conv.add.notes.failed": "A note couldn't be read, so nothing was attached.",
   "conv.add.url.title": "Attach a web page",

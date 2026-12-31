@@ -10,7 +10,7 @@
  Vault                 │  Free with your plan    Of 25 in any 24 hours    Of 10 in any 30 days
                        │
 On atlas ▾             │  ── Your free addresses ──────────────────────────────────────────────────────────────────────
- Programs              │  ✗ This didn't load
+ Programs & apps       │  ✗ This didn't load
  Schedules             │    The server had a problem. Try again in a moment.
  Scripts               │    [Try again]
  Logs                  │    ▸ Details

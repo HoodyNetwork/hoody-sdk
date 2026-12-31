@@ -1,5 +1,5 @@
 // "Suggest another name" of Give it a link in the terminal (parts/LinkDrawers.tsx): the suggested name stands in the field, and a
-// press of the button beside it shows another one in the field and in the address.
+// press of the button beside it shows another one in the field and in the address. The field is in the row "Name in the address".
 import { afterEach, beforeEach, expect, test } from 'bun:test';
 import '../../term/env/router-globals';
 import { CoreQueryProvider, bootFixtureCore } from '@core';
@@ -12,6 +12,7 @@ import { act, queryAllByRole, semanticsOf } from '../../term/prim/semantics';
 import { drawTest } from '../../term/prim/testing';
 import type { BotView, LinkOffer } from './data';
 import { GiveLinkDrawer } from './parts/LinkDrawers';
+import calm from './parts/link/calm.strings.en.json';
 import strings from './strings.en.json';
 
 let session: TermSession | null = null;
@@ -35,14 +36,21 @@ test.each([[80, 24], [120, 40]])('a press shows another name in the field and th
   const t = await drawTest(<CoreQueryProvider><FocusRoot><Box width={cols} height={rows}><Page /></Box></FocusRoot></CoreQueryProvider>, { width: cols, height: rows });
   const count = (frame: string, name: string) => frame.split(name).length - 1;
   const before = await t.settle();
-  // Once in the address, once in the field.
+  // Once in the address, once as the answer of the closed row "Name in the address".
   expect(count(before, FIRST)).toBe(2);
   const r = t.renderer as unknown as { root: never; stdin: never };
-  const button = queryAllByRole(semanticsOf({ root: r.root, stdin: r.stdin }), 'button', { name: strings['newBot.reroll'] })[0];
+  const buttons = () => queryAllByRole(semanticsOf({ root: r.root, stdin: r.stdin }), 'button');
+  // The field and its button stand in that row, which is named by its label and its answer.
+  const row = buttons().find((b) => b.name.startsWith(calm.name));
+  expect(row, 'the row of the name').toBeDefined();
+  act(row!, 'press');
+  // The open row keeps its answer: the address, the row and the field.
+  expect(count(await t.settle(), FIRST)).toBe(3);
+  const button = buttons().find((b) => b.name === strings['newBot.reroll']);
   expect(button).toBeDefined();
   act(button!, 'press');
   const after = await t.settle();
   expect(count(after, FIRST)).toBe(0);
-  expect(count(after, SECOND)).toBe(2);
+  expect(count(after, SECOND)).toBe(3);
   t.renderer.destroy();
 }, 60_000);

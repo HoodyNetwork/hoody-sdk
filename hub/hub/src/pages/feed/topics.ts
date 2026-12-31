@@ -1,18 +1,30 @@
-// What a new Feed could be about: names of things that are really there. A folder somebody chatted in, an address of this computer,
-// a Bot. Only what belongs to the realm shown is handed in (useTopics.ts); what is hidden or could be private is left out here.
-// Pure: no React, no request, and the clock is handed in.
-import { aliasAtPort, type AliasRow, type ChatSession } from '@core';
-import type { FeedBot } from './bots';
+// Suggestions for the Bot asking the first question. The caller supplies the clock, the realm's chats and Feeds, and the language.
+import type { ChatSession } from '@core';
+import type { Feed } from './types';
+
+const examples = {
+  'website-builder': ['tool', 'docs', 'launch'],
+  'project-remix': ['ship', 'issues'],
+  'site-guard': ['down'],
+  'page-watch': ['changelog'],
+  'backup-keeper': ['backup', 'restore'],
+  'server-caretaker': ['disk', 'updates'],
+  'morning-brief': ['releases'],
+  'daily-desk': ['today'],
+  'invoice-desk': ['invoices'],
+  'meeting-notes': ['tasks'],
+  'school-digest': ['dates'],
+  'second-brain': ['links'],
+} as const;
+type Example = (typeof examples)[keyof typeof examples][number];
 
 export type Topic =
   | { kind: 'folder'; name: string; path: string; at: number | null }
-  | { kind: 'address'; name: string }
-  | { kind: 'bot'; name: string; id: string };
+  | { kind: 'chat'; name: string; at: number }
+  | { kind: 'example'; name: string; id: Example };
 
-/** The first question has room for this many answers. */
 export const TOPICS_MOST = 3;
-/** So a computer with many folders still shows its address and its Bots. */
-const FOLDERS_FIRST = 2;
+const MONTH = 30 * 86_400_000;
 
 /** Folders of tools, and names that say something private lies there: the agent leaves the same ones out when it reads a folder. */
 const TOOLS = new Set(['node_modules', 'vendor', 'dist', 'target', 'build', 'tmp']);
@@ -31,35 +43,41 @@ export function folderOf(cwd: string): { name: string; path: string } | null {
   return { name, path };
 }
 
-/** The folders of these chats, the one used last first. The folder of a Bot's own chats is the Bot's, not a project. */
-function foldersOf(chats: readonly ChatSession[]): Topic[] {
-  const found = new Map<string, { name: string; path: string; at: number | null }>();
-  for (const chat of chats) {
-    const folder = chat.origin ? null : folderOf(chat.cwd);
-    if (!folder) continue;
+export interface Found {
+  chats: readonly ChatSession[];
+  feeds: readonly Pick<Feed, 'name' | 'goal' | 'folder'>[];
+  bot: string;
+  now: number;
+  t: (key: Example) => string;
+}
+
+const whole = (text: string): string => text.trim().toLowerCase();
+const pathOf = (path: string): string => whole(path).replace(/\/+$/u, '');
+
+export function topicsOf({ chats, feeds, bot, now, t }: Found): Topic[] {
+  const names = new Set(feeds.flatMap((f) => [whole(f.name), whole(f.goal.split('\n')[0] ?? '')]));
+  const paths = new Set(feeds.map((f) => pathOf(f.folder)));
+  const recent = chats.flatMap((chat) => {
     const at = chat.lastAt ?? chat.startedAt;
-    const was = found.get(folder.path);
-    if (!was || (at ?? 0) > (was.at ?? 0)) found.set(folder.path, { ...folder, at });
+    // The computer's clock can be ahead of this device: what was used a moment ago is not left out for that.
+    return at !== null && at >= now - MONTH ? [{ chat, at }] : [];
+  }).sort((a, b) => b.at - a.at);
+  const result: Topic[] = [];
+  const add = (topic: Topic): void => {
+    const name = whole(topic.name);
+    if (!name || names.has(name) || result.length >= TOPICS_MOST) return;
+    names.add(name);
+    result.push(topic);
+  };
+  for (const { chat, at } of recent) {
+    if (bot && chat.origin?.botId === bot && chat.name) add({ kind: 'chat', name: chat.name, at });
   }
-  return [...found.values()].sort((a, b) => (b.at ?? 0) - (a.at ?? 0)).map((f) => ({ kind: 'folder', ...f }));
-}
-
-/** The web addresses of the computer, as people type them. A program's own link (a terminal, a screen) is no topic. */
-function addressesOf(rows: readonly AliasRow[]): Topic[] {
-  return rows.filter(aliasAtPort).flatMap((a): Topic[] => {
-    try {
-      const { hostname } = new URL(a.url);
-      return PRIVATE.test(hostname) ? [] : [{ kind: 'address', name: hostname }];
-    } catch { return []; }
-  });
-}
-
-export interface Found { chats: readonly ChatSession[]; addresses: readonly AliasRow[]; bots: readonly FeedBot[] }
-
-/** At most three: up to two folders, then an address, then a Bot, and more of each while there is room. */
-export function topicsOf({ chats, addresses, bots }: Found): Topic[] {
-  const folders = foldersOf(chats), hosts = addressesOf(addresses);
-  const named = bots.map((b): Topic => ({ kind: 'bot', name: b.name, id: b.id }));
-  const first = [...folders.slice(0, FOLDERS_FIRST), ...hosts.slice(0, 1), ...named.slice(0, 1)];
-  return [...first, ...folders.slice(FOLDERS_FIRST), ...hosts.slice(1), ...named.slice(1)].slice(0, TOPICS_MOST);
+  const slug = bot.replace(/-(?:[2-9]|[1-9]\d+)$/u, '');
+  const ready = Object.entries(examples).find(([key]) => key === slug);
+  for (const id of ready?.[1] ?? []) add({ kind: 'example', id, name: t(id) });
+  for (const { chat, at } of recent) {
+    const folder = !chat.origin && folderOf(chat.cwd);
+    if (folder && !paths.has(pathOf(folder.path))) add({ kind: 'folder', ...folder, at });
+  }
+  return result;
 }

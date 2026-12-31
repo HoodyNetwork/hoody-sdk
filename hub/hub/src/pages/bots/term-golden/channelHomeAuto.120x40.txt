@@ -10,7 +10,7 @@
  Vault                 │                             │   │ Next: Add it to a group                                  │
                        │                             │   │ ━━━━━━━━━━━ ━━━━━━━━━━━ ┄┄┄┄┄┄┄┄┄┄ ┄┄┄┄┄┄┄┄┄┄ ━━━━━━━━━━ │
 On atlas ▾             │                             │   └──────────────────────────────────────────────────────────┘
- Programs              │                             │
+ Programs & apps       │                             │
  Schedules             │                             │    ✓  Connect the app                                  Running
  Scripts               │                             │    ✓  Become its owner                                     Ana
  Logs                  │                             │    ░  Let it read groups                   Can't tell Optional

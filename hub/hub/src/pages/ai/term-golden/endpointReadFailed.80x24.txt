@@ -1,4 +1,5 @@
  ≡  ▐━┓ HOODY  AI   ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Give an agent a task on this computer, or chat with a model.
   New chat
  ▌  Chats ●     Agents     Automations     Knowledge     Settings
  / Search               Filters ▾
@@ -7,7 +8,7 @@
        Deploy the staging site                                                ⋯
        last month
  ▾ Today · 2
-       Fix the failing checkout tests                                         ⋯
+       Fix the failing sign-up tests                                          ⋯
        2 minutes ago
       Review the release notes                                                ⋯
       3 hours ago ·  Claude
@@ -17,7 +18,6 @@
  ▾ Older · 1
       Plan the backup job                                                     ⋯
       last month
-
 ────────────────────────────────────────────────────────────────────────────────
  atlas · Personal                                                 [AI settings]
  1 needs you

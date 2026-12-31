@@ -9,8 +9,8 @@
  Demo                  │  ▾ atlas · 13  Open Notes ⇗                                                                  █
  Vault                 │  ▌   B Backup schedule                      Work                           10 minutes ago   ⋯█
                        │      R Release notes                        Personal                          3 hours ago   ⋯█
-On atlas ▾             │      C Customer feedback                    Projects                          6 hours ago   ⋯█
- Programs              │      L Launch timeline                      Work                             10 hours ago   ⋯█
+On atlas ▾             │      U User feedback                        Projects                          6 hours ago   ⋯█
+ Programs & apps       │      L Launch timeline                      Work                             10 hours ago   ⋯█
  Schedules             │      O Open questions                       Personal                         13 hours ago   ⋯█
  Scripts               │      S Schema changes                       Projects                         16 hours ago   ⋯█
  Logs                  │      I Index review                         Work                             19 hours ago   ⋯█
@@ -33,7 +33,7 @@ Account                │      S Schema changes                       Projects 
  Account               │      T Trip ideas                           Projects                            yesterday   ⋯░
                        │      B Backup schedule                      Work                                yesterday   ⋯░
  + Rent servers        │      R Release notes                        Personal                            yesterday   ⋯░
- Guide                 │      C Customer feedback                    Projects                            yesterday   ⋯░
+ Guide                 │      U User feedback                        Projects                            yesterday   ⋯░
  Support             2 │      L Launch timeline                      Work                               2 days ago   ⋯░
                        │                                                                                              ░
 hub.example.test       │  1–50 of 80 ‹ ›

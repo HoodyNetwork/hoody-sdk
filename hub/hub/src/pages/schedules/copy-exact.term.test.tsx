@@ -25,14 +25,11 @@ async function tabTo(p: PageSession, name: RegExp): Promise<void> {
 }
 const exactly = (x: string) => new RegExp(`^${x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
 
-/** The first schedule open, its command shown, "Copy exactly" pressed: what reached the clipboard. */
+/** A command's schedule open, by its address (the order of the list goes with the time), its command shown, "Copy exactly" pressed: what reached the clipboard. */
 async function copyExactly(screen: { reveal: boolean; copy: boolean }): Promise<{ copies: string[]; frame: string }> {
-  s = await renderPage({ page: 'schedules', cols: 120, rows: 40, secretScreen: () => screen });
+  s = await renderPage({ page: 'schedules', path: '/schedules?sel=cron%3Auser%2Fa1', cols: 120, rows: 40, secretScreen: () => screen });
   const copies = copiesOf(s.renderer);
-  await s.settle();
-  await s.keys.press('down');
-  await s.keys.press('enter');
-  await s.settle();
+  expect(await s.settle()).toContain('Nightly backup');
   await tabTo(s, new RegExp(`^(${strings['a.show']}|${strings['a.showPrompt']})$`));
   await s.keys.press('enter');
   await s.settle();

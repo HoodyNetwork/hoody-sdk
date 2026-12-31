@@ -64,7 +64,9 @@
   "stop.expired": "its end time passed",
   "stop.circuit_breaker": "three runs in a row failed",
   "stop.predicate_error": "its stop condition could not be checked",
-  "more": "Loops, TODOs and workflows",
+  "more": "Loops, to-dos and workflows",
   "d.kept": "How long it lasts",
+  "d.said": "What it is told each time",
+  "d.runs": "When it runs",
   "d.pausedNext": "If nobody has the chat open, the chat may be closed, and the loop ends with it."
 }

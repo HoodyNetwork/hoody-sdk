@@ -89,7 +89,7 @@ describe('framed Hub: a sensitive page is refused before anything of it loads', 
     expect(secret.load).not.toHaveBeenCalled();
   });
 
-  it('hover, focus and press intent and the idle loads never load a sensitive page in a frame; the others still load', () => {
+  it('hover, focus and press intent and the idle loads never load a sensitive page in a frame; other pages load only on intent', () => {
     boot({ framed: true });
     const plain = counted('plain', false, 10);
     const secret = counted('secret', true, 20);
@@ -100,6 +100,8 @@ describe('framed Hub: a sensitive page is refused before anything of it loads', 
     const warmDock = vi.fn();
     preloadOnIdle([secret.page, plain.page], idle, warmDock);
     while (runs.length > 0) runs.shift()!({ timeRemaining: () => 50 });
+    expect(plain.load).not.toHaveBeenCalled();
+    preloadPage(plain.page);
     expect(plain.load).toHaveBeenCalledTimes(1);
     expect(secret.load).not.toHaveBeenCalled();
     expect(warmDock).not.toHaveBeenCalled();
@@ -132,7 +134,7 @@ describe('unframed Hub: nothing changes', () => {
     expect(secret.load).toHaveBeenCalledTimes(1);
   });
 
-  it('intent and idle loads load sensitive pages as before', () => {
+  it('intent runs sensitive pages and idle never evaluates them', () => {
     boot();
     const secret = counted('secret', true);
     preloadPage(secret.page);
@@ -141,7 +143,7 @@ describe('unframed Hub: nothing changes', () => {
     const runs: ((d: { timeRemaining: () => number }) => void)[] = [];
     preloadOnIdle([later.page], { request: (r) => runs.push(r), cancel: vi.fn() });
     while (runs.length > 0) runs.shift()!({ timeRemaining: () => 50 });
-    expect(later.load).toHaveBeenCalledTimes(1);
+    expect(later.load).not.toHaveBeenCalled();
   });
 
   it('every sensitive page of the Hub draws its own content, never the refusal', async () => {

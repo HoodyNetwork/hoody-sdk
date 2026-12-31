@@ -6,13 +6,13 @@ import { Row, Stack } from '../layouts/Stack';
 import { Box } from '../../term/prim';
 import { Checkbox, TextField } from './fields';
 import { NumberField, Select, TimeField } from './more';
-import { DAYS, useScheduleField } from './ScheduleField.pure';
+import { DAYS, LIMITS, useScheduleField } from './ScheduleField.pure';
 
 export type { ScheduleFieldProps } from './ScheduleField.pure';
 
 /** Terminal ScheduleField — edit the timing of a scheduled action. */
 export const ScheduleField: typeof Web.ScheduleField = ({ label, 'aria-labelledby': labelledBy, 'aria-describedby': describedBy, value, onChange, isDisabled, errorMessage, now, kindRef, onValid }) => {
-  const { t, kind, fields, timeText, timeBad, needsTime, options, preview, set, pick, onTime, editCustom } = useScheduleField({ value, onChange, now, onValid });
+  const { t, kind, fields, timeText, timeBad, needsTime, options, preview, numbers, set, setNumber, pick, onTime, editCustom } = useScheduleField({ value, onChange, now, onValid });
 
   return (
     <Box dir="column" shrink={0} sem={{ role: 'group', name: labelledBy ? undefined : label, labelledBy, describedBy }}>
@@ -21,9 +21,9 @@ export const ScheduleField: typeof Web.ScheduleField = ({ label, 'aria-labelledb
         {kind === 'every' ? (
           <Select label={t('everyN')} value={String(fields.every)} options={EVERY.map((n) => ({ value: String(n), label: t('minutes', { n }) }))} isDisabled={isDisabled} onChange={(v) => set('every', { every: Number(v) })} />
         ) : null}
-        {kind === 'hourly' ? <NumberField label={t('minute')} minValue={0} maxValue={59} value={fields.minute} isDisabled={isDisabled} onChange={(v) => set('hourly', { minute: Number.isFinite(v) ? v : 0 })} /> : null}
+        {kind === 'hourly' ? <NumberField label={t('minute')} minValue={LIMITS.minute.min} maxValue={LIMITS.minute.max} value={numbers.minute} isDisabled={isDisabled} onChange={(v) => setNumber('minute', v)} /> : null}
         {needsTime ? <TimeField label={t('time')} value={timeText} onChange={onTime} isDisabled={isDisabled} errorMessage={timeBad ? t('timeErr') : undefined} /> : null}
-        {kind === 'monthly' ? <NumberField label={t('dom')} minValue={1} maxValue={31} value={fields.dom} isDisabled={isDisabled} onChange={(v) => set('monthly', { dom: Number.isFinite(v) ? v : 1 })} /> : null}
+        {kind === 'monthly' ? <NumberField label={t('dom')} minValue={LIMITS.dom.min} maxValue={LIMITS.dom.max} value={numbers.dom} isDisabled={isDisabled} onChange={(v) => setNumber('dom', v)} /> : null}
         {kind === 'weekly' ? (
           <Row gap={3} wrap>
             {DAYS.map((d) => (

@@ -10,7 +10,7 @@
  Vault                 │ State                                         ● Getting ready                      [Turn off]
                        │
 On atlas ▾             │
- Programs              │
+ Programs & apps       │
  Schedules             │ Computer
  Scripts               │ │ ● atlas ▾
  Logs                  │

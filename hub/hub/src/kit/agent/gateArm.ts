@@ -6,6 +6,8 @@
 export const GATE_ARM = {
   /** How long a new card ignores presses, and how long an answer by letter waits for a letter after it. */
   ms: 600,
+  /** How long a card ignores presses that has just taken the place of another request (the terminal's; the browser's: useNextCard). */
+  nextMs: 1200,
   /** How long the card ignores presses after text typed at it, and after an Enter or Space it refused. */
   textMs: 1000,
   /** One more turn when a letter's time is up, so that keys which arrived in a busy moment are read before it answers. */
@@ -19,11 +21,13 @@ export const GATE_ARM = {
 /** Whether a card that appeared at `since` takes a press now. */
 export const gateArmed = (since: number): boolean => GATE_ARM.now() - since >= GATE_ARM.ms;
 
-/** Tests: set the window (and optionally the clock), the one after typed text too; returns a function that puts all back. */
-export function withGateArm(ms: number, now?: () => number): () => void {
-  const was = { ms: GATE_ARM.ms, textMs: GATE_ARM.textMs, now: GATE_ARM.now };
+/** Tests: set the window (and optionally the clock), the one after typed text and that of a next request too (`nextMs`: else the same);
+ *  returns a function that puts all back. */
+export function withGateArm(ms: number, now?: () => number, nextMs = ms): () => void {
+  const was = { ms: GATE_ARM.ms, nextMs: GATE_ARM.nextMs, textMs: GATE_ARM.textMs, now: GATE_ARM.now };
   GATE_ARM.ms = ms;
+  GATE_ARM.nextMs = nextMs;
   GATE_ARM.textMs = ms;
   if (now) GATE_ARM.now = now;
-  return () => { GATE_ARM.ms = was.ms; GATE_ARM.textMs = was.textMs; GATE_ARM.now = was.now; };
+  return () => { Object.assign(GATE_ARM, was); };
 }

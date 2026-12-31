@@ -1,11 +1,12 @@
-// An agent's page under its header, as one article: which of the person's Bots may use it (Bots.tsx), or who starts it when
-// Hoody owns it, then its model (Model.tsx) and how much it thinks (Effort.tsx), then what the host adds (its tools, More
-// settings). Its name, what it is good for, its Default mark and New chat are the detail page's header (AgentsView).
+// An agent's page under its header, as one article: its tools (the host's) and which of the person's Bots may
+// use it (Bots.tsx), or who starts it when Hoody owns it; beside them its model (Model.tsx) and how much it thinks (Effort.tsx);
+// then what the host adds (More settings). Its name, what it is good for, its Default mark and New chat are the detail page's header (AgentsView).
 // AgentFacts is the rest of what the agent's file says (limits, how its tool list counts, skills, MCP tools, labels, the
 // file), read only: the page keeps it in its More settings fold. Product-owned agents are read-only except their model: their
 // effort stays a fact.
 import type { ReactNode } from 'react';
-import { Facts, RowNote, SettingGroup, Stack, SubSection, useStrings, type Fact } from '@kit';
+import { Facts, RowNote, SettingGroup, Stack, useStrings, type Fact } from '@kit';
+import { Cols, Part as SubSection } from '../place/Place';
 import type { Target } from '@core';
 import type { AgentRow, NameList } from './logic';
 import { AgentBots } from './Bots';
@@ -24,13 +25,15 @@ export interface AgentOverviewProps {
   onModelSaved?: () => void;
   /** An effort change was read back as saved: the host reads the agents list again. */
   onEffortSaved?: () => void;
-  /** The rest of the agent's page, after its settings: its tools and More settings. */
+  /** Its tools: the first block, over its Bots and beside its model. */
+  tools?: ReactNode;
+  /** The rest of the agent's page: More settings. */
   children?: ReactNode;
 }
 
 const join = (l: readonly string[]) => l.join(', ');
 
-export function AgentOverview({ agent, target, realm, onModelSaved, onEffortSaved, children }: AgentOverviewProps) {
+export function AgentOverview({ agent, target, realm, onModelSaved, onEffortSaved, tools, children }: AgentOverviewProps) {
   const t = useStrings(strings);
   const advisories = [
     ...(agent.unknownTools.length ? [t('ov.unknownTools', { list: join(agent.unknownTools) })] : []),
@@ -39,15 +42,25 @@ export function AgentOverview({ agent, target, realm, onModelSaved, onEffortSave
   ];
   return (
     <article className={s.overview} aria-label={agent.name}>
-      {agent.productOwned ? (
-        <RowNote>{t(agent.name === 'bot' ? 'ov.ownedBot' : 'ov.ownedOther')}</RowNote>
-      ) : target && realm ? (
-        <AgentBots agent={agent} target={target} realm={realm} />
-      ) : null}
-      <SettingGroup title={agent.productOwned ? undefined : t('ov.how')} label={agent.productOwned ? t('ov.model') : undefined}>
-        <AgentModel agent={agent} onSaved={onModelSaved} />
-        <AgentEffortRow agent={agent} onSaved={onEffortSaved ?? onModelSaved} />
-      </SettingGroup>
+      {agent.productOwned && <RowNote>{t(agent.name === 'bot' ? 'ov.ownedBot' : 'ov.ownedOther')}</RowNote>}
+      <Cols
+        split="1-1"
+        even
+        main={(
+          <>
+            {tools}
+            {!agent.productOwned && target && realm && <AgentBots agent={agent} target={target} realm={realm} />}
+          </>
+        )}
+        side={(
+          <SubSection title={t(agent.productOwned ? 'ov.model' : 'ov.how')}>
+            <SettingGroup label={t(agent.productOwned ? 'ov.model' : 'ov.how')}>
+              <AgentModel agent={agent} onSaved={onModelSaved} />
+              <AgentEffortRow agent={agent} onSaved={onEffortSaved ?? onModelSaved} />
+            </SettingGroup>
+          </SubSection>
+        )}
+      />
       {advisories.length > 0 && (
         <SubSection title={t('ov.advisory')} state={{ kind: 'ready' }}>
           <Stack gap={1}>

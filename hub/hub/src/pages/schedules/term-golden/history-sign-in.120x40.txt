@@ -7,10 +7,10 @@
  Domains               │    This command needs a sign-in. Run “hoody login” in this computer's terminal. After that,  █
  Board                 │    scheduled hoody commands must name their computer with “-c”.                              █
  Demo                  │                                                                                              █
- Vault                 │  Schedule  Every day at 02:00                                                                █
+ Vault                 │  Schedule  Every day at 02:00 UTC+8                                                          █
                        │                                                                                              █
 On atlas ▾             │  Status                                       [■ on ]                                        █
- Programs              │                                                                                              █
+ Programs & apps       │                                                                                              █
 ▌Schedules             │                                                                                              █
  Scripts               │  Next 5 runs                                                                                 █
  Logs                  │  Times are in the computer's time zone.                                                      █

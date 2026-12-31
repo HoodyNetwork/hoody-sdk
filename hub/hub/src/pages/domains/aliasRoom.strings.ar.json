@@ -1,0 +1,6 @@
+{
+  "room.serverOf": "{{used}} من {{max}} مستخدمة على {{server}}",
+  "room.serverMax": "حتى {{max}} على {{server}}",
+  "room.serverFull": "عنوان جهاز. لم يبقَ أي عنوان على {{server}}: أزل عنوانًا أو اختر خطة أكبر.",
+  "room.on": "عنوان جهاز. يفتح دائمًا برنامجًا على {{name}}."
+}

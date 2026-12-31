@@ -1,0 +1,702 @@
+/* The wall of screens. A picture here is a computer's real state: lit in its own colour, dark, or one red lamp. */
+
+/* ── Over the wall ── */
+.leadText {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0 var(--sp-3);
+  align-items: center;
+  color: var(--hx-ink);
+}
+
+/* What the page is for, then what needs the person: under it where the line has no room for both. */
+.says {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-6);
+  align-items: center;
+  min-inline-size: 0;
+}
+
+.sentence {
+  overflow: hidden;
+  min-inline-size: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The line over the list has nothing to say while something needs the person and nothing is counted. */
+.line[data-over-list]:empty {
+  display: none;
+}
+
+/* How the computers stand, over the list, or the pieces of one computer's head, in one line. */
+.line {
+  display: flex;
+  block-size: 20px;
+  gap: var(--sp-1) var(--sp-4);
+  align-items: center;
+}
+
+.line[data-over-list] {
+  column-gap: var(--sp-6);
+}
+
+/* Its state with what else it is ("In use"), as one thing. */
+.stands {
+  display: inline-flex;
+  gap: 0 var(--sp-3);
+  align-items: center;
+}
+
+/* Each piece stands whole or not at all. The SSH address stands last and takes what is left: where its words do not fit they wrap
+   out of sight, and its sign and Copy stay. Only where not even these have room does the whole piece go to a second row, which is
+   not drawn. */
+@media (width >= 768px) {
+  .line {
+    flex-wrap: wrap;
+    align-content: flex-start;
+    /* 12 px more above and below are drawn and can be pressed, for a finger's 44 px and the focus ring; the second row starts
+       below them. What lies under that room (the title) keeps its own presses. */
+    row-gap: var(--sp-7);
+    box-sizing: border-box;
+    block-size: calc(20px + 2 * var(--sp-3));
+    padding-block: var(--sp-3);
+    margin-block: calc(-1 * var(--sp-3)) var(--wall-below, calc(-1 * var(--sp-3)));
+    overflow: hidden;
+    pointer-events: none;
+    container: headline / inline-size;
+  }
+
+  /* It belongs to the list below it, so it stands nearer to that than to the head. */
+  .line[data-over-list] {
+    --wall-below: calc(-1 * var(--sp-6));
+  }
+
+  /* One height for all, so a button that is higher for a finger does not push the row down. */
+  .line > * {
+    flex: none;
+    block-size: 20px;
+    white-space: nowrap;
+    pointer-events: auto;
+  }
+
+  /* Its state, its disk, its key and its address: four things, each behind a thin line of its own. The line over the list has none. */
+  .line:not([data-over-list]) > * + * {
+    position: relative;
+    padding-inline-start: calc(var(--sp-4) + var(--bw));
+  }
+
+  /* Drawn apart from the piece itself, whose corners are the look's: a line stays straight. */
+  .line:not([data-over-list]) > * + *::before {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    border-inline-start: var(--bw) solid var(--hx-line);
+    content: "";
+  }
+
+  .line > [data-address] {
+    display: flex;
+    flex: 1 0 auto;
+    align-items: center;
+  }
+
+  .line > [data-address] > bdi {
+    display: flex;
+    flex: 1 1 0;
+    flex-wrap: wrap;
+    order: 1;
+    min-inline-size: 0;
+    block-size: 20px;
+    overflow: hidden;
+    white-space: nowrap;
+    contain: inline-size;
+  }
+
+  /* The address is written left to right everywhere, but stands right beside its word. */
+  .line:dir(rtl) > [data-address] > bdi {
+    justify-content: flex-end;
+  }
+
+  /* A very long key name ends in dots, or it would push its own button and the address off the line. */
+  .line [data-key-words]:has(+ button) {
+    max-inline-size: 48ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Holds the first row, so words that do not fit beside it take the second. */
+  .line > [data-address] > bdi::before {
+    inline-size: 1px;
+    block-size: 20px;
+    content: "";
+  }
+
+  @container (width < 1200px) {
+    .line:not([data-over-list]) > * + * {
+      padding-inline-start: calc(var(--sp-3) + var(--bw));
+    }
+
+    .line [data-key-words]:has(+ button) {
+      max-inline-size: 28ch;
+    }
+  }
+
+  /* Without a key the button beside it says enough, and the thin lines give their room to the address. */
+  @container (width < 1000px) {
+    .line:not([data-over-list]) > * + * {
+      padding-inline-start: var(--sp-2);
+    }
+
+    .line:not([data-over-list]) > * + *::before {
+      display: none;
+    }
+
+    .line [data-key-words="none"]:has(+ button) {
+      display: none;
+    }
+  }
+}
+
+/* On a phone the kit's head is one row, so the line of an opened computer stands under it. */
+.phoneLine {
+  display: none;
+}
+
+@media (width < 768px) {
+  .phoneLine {
+    display: block;
+  }
+}
+
+.counts {
+  display: inline-flex;
+  gap: 0 var(--sp-5);
+  align-items: center;
+}
+
+.count {
+  color: var(--hx-muted);
+  font: var(--t-body);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+/* A finger gets the full height around the words. */
+a.count {
+  position: relative;
+}
+
+a.count::after {
+  position: absolute;
+  inset-block: calc((1lh - max(1lh, var(--touch-min))) / 2);
+  inset-inline: -4px;
+  content: "";
+}
+
+a.count:hover {
+  color: var(--hx-ink);
+  text-decoration: underline;
+}
+
+.count strong {
+  color: var(--hx-ink);
+  font-weight: var(--fw-semibold);
+}
+
+/* ── The shelf's own line ── */
+.shelf {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-4);
+  align-items: center;
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+.shelfEnd {
+  display: inline-flex;
+  gap: var(--sp-2);
+  align-items: center;
+  font: var(--t-small);
+}
+
+.places {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.places i {
+  inline-size: 10px;
+  block-size: 10px;
+  border: var(--bw) solid var(--hx-line-strong);
+}
+
+.places i[data-taken] {
+  background: var(--hx-muted-fill);
+  border-color: var(--hx-muted-fill);
+}
+
+/* ── One computer: never more than three beside each other, so a group fills its line ── */
+.wall {
+  --card-track-min: max(320px, calc((100% - 2 * var(--sp-3)) / 3));
+}
+
+.card {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-inline-size: 0;
+  position: relative;
+  isolation: isolate;
+}
+
+/* The Hub's stepped corner, as on its areas: the line, then the card one pixel inside it. */
+.card::before,
+.card::after {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: color-mix(in srgb, var(--hx-ink) 17%, var(--hx-bg));
+  clip-path: var(--pro-card, var(--own-steps));
+  --own-steps: polygon(8px 0, calc(100% - 8px) 0, calc(100% - 8px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 8px, 100% 8px, 100% calc(100% - 8px), calc(100% - 4px) calc(100% - 8px), calc(100% - 4px) calc(100% - 4px), calc(100% - 8px) calc(100% - 4px), calc(100% - 8px) 100%, 8px 100%, 8px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 8px), 0 calc(100% - 8px), 0 8px, 4px 8px, 4px 4px, 8px 4px);
+  content: '';
+}
+
+.card::after {
+  inset: 1px;
+  z-index: -1;
+  background: var(--hx-card);
+}
+
+.card:hover::before {
+  background: var(--hx-line-strong);
+}
+
+.monitor {
+  --lit: color-mix(in srgb, var(--own, var(--mon-own)) var(--card-share), var(--card-base));
+
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  inline-size: 92px;
+  block-size: 72px;
+  padding: 5px 5px 12px;
+  background: var(--card-case);
+  clip-path: var(--pro-screen, var(--own-steps));
+  --own-steps: polygon(4px 0, calc(100% - 4px) 0, calc(100% - 4px) 4px, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 4px calc(100% - 4px), 0 calc(100% - 4px), 0 4px, 4px 4px);
+}
+
+/* Light falls from the upper left; the lower part lies in shadow. */
+.glass {
+  position: relative;
+  display: flex;
+  gap: 4px;
+  align-items: flex-end;
+  box-sizing: border-box;
+  block-size: 100%;
+  padding: 6px;
+  background: linear-gradient(155deg, color-mix(in srgb, var(--mon-shine) 20%, transparent) 0 34%, transparent 34% 62%, color-mix(in srgb, var(--mon-shade) 16%, transparent) 62%), var(--lit);
+}
+
+.monitor[data-light='off'] .glass,
+.monitor[data-light='bad'] .glass {
+  background: linear-gradient(155deg, color-mix(in srgb, var(--mon-shine) 7%, transparent) 0 34%, transparent 34%), var(--card-dark);
+}
+
+.monitor[data-light='wait'] .glass {
+  background: linear-gradient(155deg, color-mix(in srgb, var(--mon-shine) 10%, transparent) 0 34%, transparent 34%), color-mix(in srgb, var(--lit) 40%, var(--card-dark));
+}
+
+/* A program that runs, on the small screen. */
+.pane {
+  inline-size: 18px;
+  block-size: 14px;
+  background: color-mix(in srgb, var(--mon-shine) 78%, transparent);
+  border-block-start: 4px solid var(--mon-dark);
+}
+
+/* The lamp of the case: green and red of the state signs on dark (kit/pro/screens.css). Off and starting are grey. */
+.lamp {
+  position: absolute;
+  inset-block-end: 4px;
+  inset-inline-end: 12px;
+  inline-size: 8px;
+  block-size: 4px;
+  background: var(--mon-lamp);
+}
+
+.monitor[data-light='off'] .lamp,
+.monitor[data-light='wait'] .lamp {
+  background: var(--card-idle);
+}
+
+.monitor[data-light='bad'] .lamp {
+  background: var(--mon-lamp-bad);
+}
+
+.who {
+  display: flex;
+  gap: var(--sp-3);
+  align-items: center;
+  padding: var(--sp-3) var(--sp-3) var(--sp-2);
+}
+
+.whoText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--sp-half);
+  min-inline-size: 0;
+}
+
+.nameLine,
+.stateLine,
+.facts,
+.belongs {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: center;
+  min-inline-size: 0;
+}
+
+.stateLine > * {
+  flex: none;
+}
+
+.stateLine > .quiet {
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stateLine {
+  min-block-size: 24px;
+  white-space: nowrap;
+}
+
+.name {
+  margin: 0;
+  overflow: hidden;
+  color: var(--hx-title);
+  font: var(--t-group);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.corner {
+  display: inline-flex;
+  gap: var(--sp-1);
+  align-items: center;
+  margin-block: calc(-1 * var(--sp-1));
+  margin-inline: auto -6px;
+}
+
+.lineEnd {
+  display: inline-flex;
+  margin-block: -6px;
+  margin-inline-start: auto;
+}
+
+.facts,
+.belongs,
+.quiet {
+  color: var(--hx-muted);
+  font: var(--t-small);
+  white-space: nowrap;
+}
+
+.facts {
+  gap: var(--sp-3);
+}
+
+.belongs {
+  gap: var(--sp-4);
+  padding: 0 var(--sp-3) var(--sp-2);
+}
+
+.quietName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.use {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-4);
+  align-items: center;
+  padding: 0 var(--sp-3) var(--sp-3);
+}
+
+.useOne {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+.useOne strong {
+  color: var(--hx-ink);
+}
+
+/* ── The dock ── */
+.dock {
+  display: flex;
+  align-items: stretch;
+  margin-block-start: auto;
+  padding: var(--sp-1);
+  border-block-start: var(--bw) solid var(--hx-line);
+}
+
+.dock .door {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--sp-1);
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 0;
+  min-block-size: 48px;
+  padding: var(--sp-1) 0;
+  color: var(--hx-ink);
+  font: var(--t-small);
+  text-decoration: none;
+  border-radius: var(--r-1);
+}
+
+.dock .door:hover {
+  background: var(--hx-hover);
+}
+
+.dock .door:disabled,
+.dock .door[aria-disabled='true'] {
+  filter: grayscale(1);
+  opacity: 0.75;
+}
+
+.dockEnd {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: stretch;
+}
+
+/* A computer that is down: its way back at the start of the dock, Settings where it always is. */
+.dockDown {
+  display: flex;
+  flex: 5 1 0;
+  align-items: center;
+  padding-inline: var(--sp-2);
+}
+
+.dockEnd[data-down] {
+  flex: 1 1 0;
+}
+
+/* A line icon in the height of the signs beside it. */
+.dockEnd svg {
+  inline-size: 20px;
+  block-size: 20px;
+}
+
+/* ── The opened computer ── */
+/* No box of its own, so the row still sticks to the page's top. */
+.placeTabs {
+  display: contents;
+}
+
+.tabBody {
+  container: detailbody / inline-size;
+}
+
+.stage {
+  display: grid;
+  grid-template-columns: clamp(208px, 34%, 300px) minmax(0, 1fr);
+  gap: var(--sp-4);
+  align-items: stretch;
+}
+
+.monitor[data-large] {
+  inline-size: 100%;
+  max-inline-size: 300px;
+  block-size: auto;
+  aspect-ratio: 4 / 3;
+  padding: 8px 8px 18px;
+}
+
+.monitor[data-large] .glass {
+  gap: 8px;
+  padding: var(--sp-3);
+}
+
+.monitor[data-large] .lamp {
+  inset-block-end: 7px;
+  inset-inline-end: 20px;
+  inline-size: 12px;
+}
+
+.monitor[data-large] .pane {
+  inline-size: 34px;
+  block-size: 26px;
+}
+
+.seat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  align-items: stretch;
+}
+
+/* Cores, memory and disk in one line. */
+div.three > * {
+  grid-template-columns: repeat(3, auto);
+}
+
+/* The four programs two by two, then the Agent, the website and SSH in one line of three. */
+.doors {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  align-content: start;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tile {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-inline-size: 0;
+  min-block-size: 64px;
+  border: var(--bw) solid var(--hx-line);
+  border-radius: var(--r-1);
+}
+
+.tile:hover {
+  background: var(--hx-hover);
+  border-color: var(--hx-line-strong);
+}
+
+.tile .tilePress {
+  display: flex;
+  flex: 1;
+  gap: var(--sp-3);
+  align-items: center;
+  align-self: stretch;
+  min-inline-size: 0;
+  padding: var(--sp-2) var(--sp-3);
+  color: var(--hx-ink);
+  text-align: start;
+  text-decoration: none;
+}
+
+.tileText {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  font: var(--t-body-strong);
+}
+
+.tileWord {
+  display: inline-flex;
+  gap: var(--sp-1);
+  align-items: center;
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+/* A program has its address: the actions stand in the tile's upper corner, over the free half beside its sign. */
+.tileEnd {
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-end: 0;
+  display: inline-flex;
+}
+
+.tile {
+  grid-column: span 2;
+}
+
+.tile[data-program] {
+  grid-column: span 3;
+}
+
+.tile[data-program] .tilePress {
+  padding-inline-end: 84px;
+}
+
+.part {
+  --part-band: none;
+}
+
+/* Rows start at the area's own edge, under its title. */
+.part dl > div {
+  padding-inline: 0;
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+@container content (width < 760px) {
+  /* The head beside it has one row of fixed height: there the line never wraps. */
+  .phoneLine .line,
+  .line[data-over-list] {
+    flex-wrap: wrap;
+    block-size: auto;
+  }
+
+  .counts {
+    flex-wrap: wrap;
+    gap: 0 var(--sp-3);
+  }
+
+  .count {
+    font: var(--t-small);
+  }
+
+  /* Beside a server's name its place; what it is made of stands on the server's page. */
+  .shelf > :not(:first-child) {
+    display: none;
+  }
+
+  .seat {
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1fr);
+    column-gap: var(--sp-3);
+    align-content: center;
+  }
+
+  .seat > :first-child {
+    grid-row: 1 / span 3;
+  }
+
+  /* A dark screen with nothing to say beside it is left out: the head has the state. */
+  .seat[data-dark] {
+    display: none;
+  }
+
+  .stage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tile .tilePress {
+    flex-direction: column;
+    gap: var(--sp-2);
+    align-items: flex-start;
+    justify-content: center;
+  }
+
+  .tile[data-program] .tilePress {
+    padding-inline-end: var(--sp-3);
+  }
+
+  /* A server's place and size stand on a line of their own under its name, so its row grows with them. */
+  .wall td:has(.shelf) {
+    block-size: auto;
+  }
+}

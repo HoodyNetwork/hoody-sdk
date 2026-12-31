@@ -463,6 +463,7 @@ export function QrButton({ url, name, secret = true, keyed = secret, reach, rese
         />
       )}
       <AriaPopover
+        data-window-frame="popup"
         triggerRef={triggerRef}
         isOpen={mode === 'popover' && live !== undefined}
         onOpenChange={(o) => !o && close()}
@@ -476,7 +477,7 @@ export function QrButton({ url, name, secret = true, keyed = secret, reach, rese
         </Dialog>
       </AriaPopover>
       <ModalOverlay isOpen={mode === 'large' && live !== undefined} onOpenChange={(o) => !o && close()} isDismissable className={s.scrim}>
-        <Modal className={cx(s.modal, phone && s.sheetModal)}>
+        <Modal {...(phone ? {} : { 'data-window-frame': 'dialog' })} className={cx(s.modal, phone && s.sheetModal)}>
           <Dialog className={s.dialog} aria-label={t('qr.title', { name })}>
             {anchor ? <GiveBack to={anchor} /> : null}
             {panel(phone ? 'sheet' : 'large')}

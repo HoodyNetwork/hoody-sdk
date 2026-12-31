@@ -1,0 +1,23 @@
+{
+  "full": "{{server}} a épuisé son quota {{lane}}.",
+  "fullMany": "{{count}} quotas sont épuisés, le premier est {{lane}} sur {{server}}.",
+  "high": "{{server}} a utilisé {{pct}} % de son quota {{lane}}.",
+  "room": "Il reste du quota d’IA sur tous vos serveurs.",
+  "roomOne": "Il reste du quota d’IA sur {{server}}.",
+  "roomRead": "Il reste du quota d’IA sur chaque serveur dont la lecture a été possible.",
+  "unread": "Impossible de lire vos serveurs pour le moment.",
+  "back": "L’utilisation baisse vers {{time}}.",
+  "backFirst": "Son utilisation baisse en premier, vers {{time}}.",
+  "own": "Utiliser votre propre offre IA",
+  "lane.chat": "chat",
+  "lane.decisions": "titres et vérifications rapides",
+  "lane.search": "recherche web",
+  "lane.speech": "parole",
+  "lane.transcription": "transcription",
+  "empty": "Chaque serveur est fourni avec son propre quota d’IA.",
+  "emptyWhy": "Dès que vous avez un serveur, vous voyez ici ce que ses Bots et ses agents de code ont utilisé, par exemple 40 % du quota chat, et quand l’utilisation baisse.",
+  "servers": "Utilisation de chaque serveur",
+  "until": "Jusqu’à {{time}}",
+  "notHere": "Pas ici",
+  "readAt": "Relevé : {{time}}"
+}

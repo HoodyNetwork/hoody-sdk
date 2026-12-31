@@ -1,0 +1,14 @@
+{
+  "new": "Nuovo resoconto",
+  "failed": "Esecuzione non riuscita",
+  "title": "Novità dai tuoi Bot",
+  "one": "{{name}} ha un nuovo resoconto.",
+  "oneFailed": "Un'esecuzione pianificata di {{name}} non è riuscita.",
+  "many_one": "{{count}} Bot ha un nuovo resoconto.",
+  "many_many": "{{count}} Bot hanno nuovi resoconti.",
+  "many_other": "{{count}} Bot hanno nuovi resoconti.",
+  "manyFailed_one": "{{count}} esecuzione non è riuscita.",
+  "manyFailed_many": "{{count}} esecuzioni non sono riuscite.",
+  "manyFailed_other": "{{count}} esecuzioni non sono riuscite.",
+  "open": "Apri {{name}}"
+}

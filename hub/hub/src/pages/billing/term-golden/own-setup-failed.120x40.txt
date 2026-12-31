@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Billing                                                       Wallet $42.50  [⋯]   Add funds
+ Computers             │  Manage your servers, check your balance and track AI usage.
+ Files                 │
+ Bots                2 │   Wallet & usage   Plans   Bare metal   Documents
+ Email               3 │  ━━━━━━━━━━━━━━━━─────────────────────────────────────────────────────────────────────────────
+ Addresses             │
+ Apps                  │                                                                                              █
+ Board                 │    ▪ Available balance                            ◷ Next renewals and end dates              █
+ Browsers              │    $42.50                                         Manage servers and renewals                █
+ Demo                  │                                                                                              █
+ Vault                 │    Pays for servers and domains. Bonus and        ▪ Tokyo Workshop                           █
+                       │    Referral credit normally pay for servers       Rental ends Nov 14, 2026                   █
+On atlas ▾             │    only.                                                                                     █
+ Programs              │                                                   ▪ Swift Otter                              █
+ Schedules             │    Review AI usage Your reservations              Renews Nov 22, 2026             $10.00/mo  █
+ Scripts               │                                                                                              █
+ Logs                  │                                                                                              █
+ Tunnels               │                                                                                              █
+ Notes                 │  Your servers                                                          How to cancel a server
+ AI    Waiting for you │
+ VMs                   │  / Search                   Filters ▾                                  6 servers  [↻ Refresh]
+                       │
+                       │    Plus · 3 vCPU · 6 GB                                    ● Setup failed
+                       │    Plus plan · $10.00/mo
+                       │
+Account                │    SG Swift Otter                                          ● Active               [Upgrade] ⋯
+▌Billing               │    Plus plan · Singapore · Renews Nov 22, 2026 · $10.00/mo · [■ on ] Auto-renew on
+ Referrals             │
+ Keys and tokens       │    JP Tokyo Workshop                                       ● Manual renewal   [Extend rental]
+ API                   │    Bare metal · Tokyo · Rental ends Nov 14, 2026 · Up to $35.00 for 30 more days
+ Notifications      16 │     · It ends on the date shown unless you extend the rental. Adding funds alone doesn't
+ Account               │       extend it.
+                       │
+ + Rent servers        │    US Vivid Hawk                                           ● Free
+ Guide                 │    Ashburn · No renewal needed · $0
+ Support             2 │
+                       │    Calm Falcon                                ● Billing details unavailable
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

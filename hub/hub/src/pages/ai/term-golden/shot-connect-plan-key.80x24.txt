@@ -11,6 +11,6 @@
 
  Anthropic API key * (required)
  │ ______________
- Enter your API key to continue. Stored on atlas only. It is never shown again.
+ Required. Stored on atlas only. It is never shown again.
 
  [Cancel]  Check and save

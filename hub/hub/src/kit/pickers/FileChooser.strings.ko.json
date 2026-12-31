@@ -19,6 +19,7 @@
   "fc.topAt": "최상위 폴더({{root}})",
   "fc.recentPlaces": "최근 위치",
   "fc.recentFiles": "최근 파일",
+  "fc.recentGone": "{{name}} 항목이 더 이상 이 폴더에 없어요.",
   "fc.recentOn": "{{computer}}의 {{name}}",
   "fc.where": "폴더",
   "fc.crumbsMore": "중간 경로의 폴더",

@@ -12,12 +12,14 @@ import { chatRoutes } from '../parts/data';
 import { routes } from '../routes';
 import type { Antigravity, ClaudeCode, Settled } from '../types';
 
-const realmInput = (realm: string) => ({ realm });
+/** A realm on the shown computer, or on the one that is named. */
+type Where = string | { target: Target; realm: string };
+const realmInput = (p: Where) => (typeof p === 'string' ? { realm: p } : { target: p.target, realm: p.realm });
 type Cwds = { folders: string[]; home: string | null };
 
 const source = coreSource('ai-new', {
   reads: {
-    version: { route: routes.version },
+    version: { route: routes.version, input: (p?: { target: Target }) => p ?? {} },
     acp: { route: routes.acp, input: realmInput },
     acpDefault: { route: routes.acpDefault, input: realmInput },
     cwds: {
@@ -40,12 +42,14 @@ export interface ClaudeRead {
   preferClaude: boolean | null;
   /** The Claude model chosen as the realm's default (its spec), or '' when none is stored or the agent does not say it. */
   claudeStart?: string;
+  /** The same of Google's plan. */
+  agyStart?: string;
   /** Antigravity on the computer, read from the same answers (agyOf); null until both reads settled. */
   agy?: Antigravity | null;
   /** The realm's default backend is Antigravity; null when not known. */
   preferAgy?: boolean | null;
-  /** The computer's agent takes a thinking level with a new chat on Claude or a Hoody model (capability session_effort); absent or false:
-   *  too old, or not read. An Antigravity chat's level needs none. */
+  /** The computer's agent takes a thinking level with a new chat on Claude or a Hoody model (capability session_effort); false:
+   *  too old; absent: not read. An Antigravity chat's level needs none. */
   takesLevel?: boolean;
   failed: boolean;
   /** When the plans were last read (epoch ms); absent before the first answer. A sign-in finished after it is newer. */
@@ -61,15 +65,16 @@ function errOf(e: unknown): providers.Outcome {
   return { kind: 'failed', code: typeof x.code === 'string' ? x.code : '', status: typeof x.status === 'number' ? x.status : 0, retryAfter: null, details: {} };
 }
 
-/** Claude Code's state on the shown computer in `realm` (one realm; '' reads nothing). */
-export function useClaude(realm: string): ClaudeRead {
+/** Claude Code's state in `realm` (one realm; '' reads nothing), on the shown computer or on `target`. */
+export function useClaude(realm: string, target?: Target): ClaudeRead {
   const on = realm !== '';
-  const version = source.useQuery<unknown, undefined>('version', undefined, { enabled: on });
+  const where: Where = target ? { target, realm } : realm;
+  const version = source.useQuery<unknown, { target: Target } | undefined>('version', target ? { target } : undefined, { enabled: on });
   const caps = providers.parseVersion(version.data);
   const defOn = on && version.isSuccess && providers.cap(caps, providers.CAPS.acpDefault);
-  const takesLevel = on && version.isSuccess && providers.cap(caps, providers.CAPS.sessionEffort);
-  const acp = source.useQuery<unknown, string>('acp', realm, { enabled: on });
-  const def = source.useQuery<unknown, string>('acpDefault', realm, { enabled: defOn });
+  const takesLevel = !on || !version.isSuccess ? undefined : providers.cap(caps, providers.CAPS.sessionEffort);
+  const acp = source.useQuery<unknown, Where>('acp', where, { enabled: on });
+  const def = source.useQuery<unknown, Where>('acpDefault', where, { enabled: defOn });
   return useMemo(() => {
     // An answer the Hub cannot read says nothing about Claude Code: unknown (failed), never "not set up".
     // Parsed once at the boundary; claudeOf is handed only the body rebuilt from the parsed value, never the raw answer.
@@ -83,13 +88,15 @@ export function useClaude(realm: string): ClaudeRead {
     const raw = acp.isSuccess ? ({ ok: true as const, body: acp.data }) : settled(acp);
     const stored = claude?.selected ? planDefaultOf(d ?? null, null)?.model ?? '' : '';
     const agy = raw && d !== undefined && !(defOn && d === null) ? agyOf(raw, d) : null;
+    const agyStored = agy?.selected ? planDefaultOf(d ?? null, null)?.model ?? '' : '';
     return {
       claude,
       preferClaude: claude ? claude.selected : null,
       claudeStart: stored ? plan.planSpec('claude', stored) : '',
+      agyStart: agyStored ? plan.planSpec(plan.AGY, agyStored) : '',
       agy,
       preferAgy: agy ? agy.selected : null,
-      takesLevel,
+      ...(takesLevel === undefined ? {} : { takesLevel }),
       failed: acp.isError || version.isError || malformed,
       ...(acp.dataUpdatedAt > 0 ? { at: acp.dataUpdatedAt } : {}),
       retry: () => {

@@ -82,6 +82,20 @@ describe('DataTable cardRender', () => {
     expect(open).not.toHaveBeenCalled();
   });
 
+  it('a click into a field on the card stays in the field; one beside it opens the row', () => {
+    const open = vi.fn();
+    render(
+      <DataTable
+        label="Things" data={ROWS} columns={COLUMNS} getRowId={(r) => r.id} presentation="cards" onRowAction={open}
+        cardRender={(r) => <div><strong>{r.name}</strong><textarea aria-label={`words ${r.name}`} /><select aria-label={`pick ${r.name}`} /><input aria-label={`line ${r.name}`} /></div>}
+      />,
+    );
+    for (const field of ['words alpha', 'pick alpha', 'line alpha']) fireEvent.click(screen.getByLabelText(field));
+    expect(open).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText('alpha'));
+    expect(open).toHaveBeenCalledExactlyOnceWith(ROWS[0]);
+  });
+
   it('a row without actions gets no menu slot content', () => {
     render(<DataTable label="Things" data={ROWS} columns={COLUMNS} getRowId={(r) => r.id} presentation="cards" cardRender={draw} actions={() => []} />);
     expect((rows()[0]!.querySelector('[data-menu-slot]') as HTMLElement).childElementCount).toBe(0);

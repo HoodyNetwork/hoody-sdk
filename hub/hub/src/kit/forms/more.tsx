@@ -3,6 +3,8 @@
 // kit code can import any of them from one place.
 export { NumberField } from './NumberField';
 export type { NumberFieldProps } from './NumberField';
+export { NumberTextField } from './NumberTextField';
+export type { NumberTextFieldProps } from './NumberTextField';
 export { Select, Combobox, EntityPicker, selectSections, SELECT_SEARCH_ABOVE, SELECT_MAX_ROWS } from './Select';
 export type { Option, SelectProps, ComboboxProps, EntityPickerProps } from './Select';
 export { RadioGroup } from './RadioGroup';

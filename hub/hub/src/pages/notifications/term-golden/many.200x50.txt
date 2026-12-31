@@ -10,7 +10,7 @@
  Vault                 │  ▌•   Computer atlas stopped                                                                                                                   19 days ago [Open Computers] ⋯█
                        │       ✗ Error  atlas stopped after running out of memory. Start it again from Computers, or open the logs to see what happened.                                              █
 On atlas ▾             │                                                                                                                                                                              █
- Programs              │   •   Server cedar rental ends in 3 days                                                                                                       19 days ago   [Open Billing] ⋯█
+ Programs & apps       │   •   Server cedar rental ends in 3 days                                                                                                       19 days ago   [Open Billing] ⋯█
  Schedules             │       ! Warning  Your rental of cedar ends on Oct 26. Extend it from Market to keep your computers running.                                                                  █
  Scripts               │                                                                                                                                                                              █
  Logs                  │   •   Storage share granite expires tomorrow                                                                                                   19 days ago [Open Computers] ⋯█

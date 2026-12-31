@@ -1,4 +1,4 @@
-// A computer that is starting, paused, failed, being deleted or on a reinstalled server is never said to be stopped, on any
+// A computer that is starting, paused, failed, being deleted or on a reinstalled server is never said to be stopped or off, on any
 // page that needs it running: Programs, Tunnels, Logs, Schedules, Scripts (a computer's Storage tab: files/storage/tab.test).
 // The words come from one place (shell ComputerRequired), so each page is asked for the same ones. renderPage mounts no
 // shell, so the shell's data is replaced, as in pages/programs/computers.read.test.tsx.
@@ -23,7 +23,7 @@ vi.mock('../shell/context', async (orig) => {
 afterEach(() => { held.shell = null; });
 
 const STATES = [
-  ['starting', shell['cr.starting.title']],
+  ['starting', shell['cr.on.title']],
   ['paused', shell['cr.paused.title']],
   ['failed', shell['cr.failed.title']],
   ['attention', shell['cr.attention.title']],
@@ -42,7 +42,7 @@ const SHELL_PAGES: readonly (readonly [string, PageManifest, { state?: string }]
 const says = async (title: string) => {
   expect(await screen.findByText(title.replace('{{name}}', 'atlas'))).toBeInTheDocument();
   // Neither the title nor the advice of a stopped computer.
-  expect(screen.queryByText(/ is stopped/i)).toBeNull();
+  expect(screen.queryByText(/ is (stopped|off)\b/i)).toBeNull();
   expect(screen.queryByText(/\bStart (it|atlas)\b/)).toBeNull();
 };
 
@@ -56,15 +56,16 @@ describe('a computer that is not running is said to be what it is', () => {
     }
   });
 
-  it.each(SHELL_PAGES)('%s: a stopped one still says stopped', async (_, page, at) => {
+  it.each(SHELL_PAGES)('%s: a stopped one says that it is off, with the way to start it', async (_, page, at) => {
     held.shell = { computers: [{ id: FIXTURE_TARGET.container.id, name: 'atlas', running: false, lifecycle: 'stopped' }] };
     await renderPage(page, at);
-    expect(await screen.findByText(/ is stopped/i)).toBeInTheDocument();
+    expect(await screen.findByText(shell['cr.off.title'].replace('{{name}}', 'atlas'))).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^(Start|Open Computers)/ })).toBeEnabled();
   });
 
   it('Schedules: a computer being made is starting, a failed one failed', async () => {
     await renderPage(schedules, { state: 'computer-starting' });
-    await says(shell['cr.starting.title']);
+    await says(shell['cr.on.title']);
     cleanup();
     await renderPage(schedules, { state: 'computer-failed' });
     await says(shell['cr.failed.title']);
@@ -72,9 +73,9 @@ describe('a computer that is not running is said to be what it is', () => {
 
   it('Scripts: a computer being made is starting, on the list and on a new script', async () => {
     await renderPage(scripts, { state: 'computerStarting' });
-    await says(shell['cr.starting.title']);
+    await says(shell['cr.on.title']);
     cleanup();
     await renderPage(scripts, { state: 'computerStarting', path: '/scripts/new' });
-    await says(shell['cr.starting.title']);
+    await says(shell['cr.on.title']);
   });
 });

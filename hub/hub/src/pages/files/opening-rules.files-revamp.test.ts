@@ -90,7 +90,7 @@ describe('the home folder a computer names', () => {
 });
 
 describe('finding the folder to open', () => {
-  type World = Partial<Pick<Known, 'last' | 'named' | 'told' | 'old' | 'soon' | 'late'>> & { says: (path: string) => Listed; now?: string | null };
+  type World = Partial<Pick<Known, 'last' | 'named' | 'told' | 'old' | 'late'>> & { says: (path: string) => Listed; now?: string | null };
   /** One opening from start to end: the folders it asks for, in order, whether it asks the agent again, and where it goes. */
   const open = (w: World): { reads: string[]; asks: number; to: Opening | { wait: string | null } } => {
     const reads: string[] = [];
@@ -99,7 +99,7 @@ describe('finding the folder to open', () => {
       const told = w.told ?? true;
       const step = nextStep({
         last: w.last ?? null, named: !told ? null : asks ? (w.now ?? null) : (w.named ?? null), told, old: asks === 0 && (w.old ?? false), again: asks ? 'done' : 'no',
-        soon: w.soon ?? false, late: w.late ?? false, at: (path) => (reads.includes(path) ? w.says(path) : undefined),
+        late: w.late ?? false, at: (path) => (reads.includes(path) ? w.says(path) : undefined),
       });
       if ('wait' in step) return { reads, asks, to: step };
       if ('go' in step) return { reads, asks, to: step.go };
@@ -120,10 +120,10 @@ describe('finding the folder to open', () => {
     ['the home folder itself when the computer can\'t say', { named: '/home/ada', says: () => 'down' }, go('/home/ada', null, { failed: 'down' }), ['/home/ada']],
     ['the missing home folder when the one above can\'t be told', { named: '/home/ada', says: (p) => (p === '/home/ada' ? 'gone' : 'down') }, go('/home/ada', null, { failed: 'none' }), ['/home/ada', '/home']],
     ['the top folder when none is named and there is no standard one', { says: only('/') }, go('/'), [STANDARD_HOME, '/']],
-    ['nowhere while the agent may still answer', { told: false, says: only(STANDARD_HOME) }, { wait: null }, []],
-    ['nowhere either after its head start, but asks for the standard one', { told: false, soon: true, says: only(STANDARD_HOME) }, { wait: null }, [STANDARD_HOME]],
-    ['the standard home when the agent took too long', { told: false, soon: true, late: true, says: only(STANDARD_HOME) }, go(STANDARD_HOME, { kind: 'silent' }), [STANDARD_HOME]],
-    ['nowhere while the home folder is being read, however long', { named: '/home/ada', soon: true, late: true, says: () => 'wait' }, { wait: '/home/ada' }, ['/home/ada']],
+    ['nowhere while the agent may still answer', { told: false, says: only(STANDARD_HOME) }, { wait: null }, [STANDARD_HOME]],
+    ['nowhere when the standard folder refuses before the agent answers', { told: false, says: () => 'refused' }, { wait: null }, [STANDARD_HOME]],
+    ['the standard home when the agent took too long', { told: false, late: true, says: only(STANDARD_HOME) }, go(STANDARD_HOME, { kind: 'silent' }), [STANDARD_HOME]],
+    ['nowhere while the home folder is being read, however long', { named: '/home/ada', late: true, says: () => 'wait' }, { wait: '/home/ada' }, ['/home/ada']],
   ])('goes to %s', (_, world, to, reads) => {
     const out = open(world);
     expect(out.to).toEqual(to);

@@ -1,5 +1,5 @@
-// A computer's colour is changed from its page, by the header swatch or the Colour row in Details. Both
-// open one dialog (the kit ColorPicker); Save sends only the colour, once, for the computer it opened on; a lost
+// A computer's colour is changed from its page, by "Color" in its menu (its name and mark open that) or "Another color" on the Color
+// line of its Settings. Both open one dialog (the kit ColorPicker); Save sends only the colour, once, for the computer it opened on; a lost
 // answer is held, never sent again. Where the colour can't be changed, both stay plain. "Not in
 // this realm" on a project says why it shows, on hover, focus and a press.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -9,6 +9,7 @@ import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import type * as dataModule from './data';
 import { colourLanded, colourSends, computers } from './fixtures';
 import page from './page';
+import settings from './parts/inside/settings/strings.en.json';
 import strings from './strings.en.json';
 
 // noUpdate: the key lacks computers.update (the Rename and colour permission).
@@ -30,11 +31,15 @@ const atlas = computers.find((c) => c.name === 'atlas');
 if (!atlas) throw new Error('fixture atlas');
 const COLOUR = computerColor(atlas);
 if (!COLOUR) throw new Error('fixture atlas colour');
-const SEL = '/computers?sel=atlas.00a1';
-const changeName = interpolate(strings['colour.change'], { name: 'atlas', colour: COLOUR });
+const SEL = '/computers?sel=atlas.00a1&tab=settings';
+/** The menu's entry: it opens a window, so it ends in the dots. */
+const COLOR_ENTRY = `${strings['colour.label']}…`;
+/** The Color line of Settings: every ready colour, then "Another color". */
+const line = () => screen.findByRole('group', { name: interpolate(strings['colour.title'], { name: 'atlas' }) }, { timeout: 20000 });
+/** The two ways to the dialog: the name, whose menu has "Color", and "Another color". */
 const triggers = async () => {
-  await screen.findByRole('heading', { name: strings['facts.title'] }, { timeout: 20000 });
-  return screen.findAllByRole('button', { name: changeName });
+  const other = within(await line()).getByRole('button', { name: settings['colour.other'] });
+  return [within(await screen.findByRole('heading', { level: 1, name: 'atlas' })).getByRole('button', { name: 'atlas' }), other] as const;
 };
 /** A preset other than the computer's own colour, picked in the dialog: its value as the API keeps it. */
 const pickOther = async (d: HTMLElement) => {
@@ -53,19 +58,23 @@ beforeEach(() => {
 });
 
 describe('computers: change a computer\'s colour from its page', () => {
-  it('the header swatch and the Colour row are both buttons that say the colour, with the tooltip on hover', async () => {
+  it('the mark before the name opens the menu of the "...", with Color in it; "Another color" says what it does on hover', async () => {
     await renderPage(page, { path: SEL });
-    const both = await triggers();
-    expect(both).toHaveLength(2);
+    const [name, other] = await triggers();
     // React Aria opens a tooltip on hover once the pointer is the input in use (as after any mouse move in a browser).
     await userEvent.click(document.body);
-    for (const [i, b] of both.entries()) {
-      await userEvent.hover(b);
-      const tip = await screen.findByRole('tooltip', {}, { timeout: 3000 }).catch(() => { throw new Error(`no tooltip on trigger ${i}`); });
-      expect(tip).toHaveTextContent(strings['colour.tip']);
-      await userEvent.unhover(b);
-      await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull());
-    }
+    await userEvent.hover(other);
+    expect(await screen.findByRole('tooltip', {}, { timeout: 3000 })).toHaveTextContent(settings['colour.other']);
+    await userEvent.unhover(other);
+    await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull());
+    await userEvent.click(name.closest('h1')!.previousElementSibling!.querySelector('[data-computer-color]')!);
+    const byMark = (await screen.findAllByRole('menuitem')).map((x) => x.textContent);
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+    await userEvent.click(screen.getByRole('button', { name: interpolate(strings['menu.actions'], { name: 'atlas' }) }));
+    expect((await screen.findAllByRole('menuitem')).map((x) => x.textContent)).toEqual(byMark);
+    await userEvent.click(screen.getByRole('menuitem', { name: COLOR_ENTRY }));
+    expect(await screen.findByRole('alertdialog', { name: interpolate(strings['colour.title'], { name: 'atlas' }) })).toBeInTheDocument();
   });
 
   it('Save sends only the picked colour, once, for this computer; the dialog closes', async () => {
@@ -84,10 +93,14 @@ describe('computers: change a computer\'s colour from its page', () => {
     expect(colourSends).toHaveLength(1);
   });
 
-  it('by keyboard: Enter on the header swatch opens it, Escape closes it and focus returns to the swatch', async () => {
+  it('by keyboard: Enter on the name opens the menu, Color the dialog; Escape closes it and focus returns to the name', async () => {
     await renderPage(page, { path: SEL });
     const head = (await triggers())[0]!;
     head.focus();
+    await userEvent.keyboard('{Enter}');
+    const colour = await screen.findByRole('menuitem', { name: COLOR_ENTRY });
+    for (let i = 0; i < 30 && document.activeElement !== colour; i += 1) await userEvent.keyboard('{ArrowDown}');
+    expect(colour).toHaveFocus();
     await userEvent.keyboard('{Enter}');
     expect(await screen.findByRole('alertdialog', { name: interpolate(strings['colour.title'], { name: 'atlas' }) })).toBeInTheDocument();
     await userEvent.keyboard('{Escape}');
@@ -96,12 +109,12 @@ describe('computers: change a computer\'s colour from its page', () => {
     expect(colourSends).toHaveLength(0);
   });
 
-  it('keyboard focus on the Colour row shows the same tooltip', async () => {
+  it('keyboard focus on "Another color" shows its tooltip', async () => {
     await renderPage(page, { path: SEL });
     const row = (await triggers())[1]!;
     for (let i = 0; i < 200 && document.activeElement !== row; i += 1) await userEvent.tab();
     expect(row).toHaveFocus();
-    await waitFor(() => expect(screen.getByRole('tooltip')).toHaveTextContent(strings['colour.tip']));
+    await waitFor(() => expect(screen.getByRole('tooltip')).toHaveTextContent(settings['colour.other']));
   });
 
   it('a lost answer is held: the band says so and Save stays off (never sent twice)', async () => {
@@ -190,18 +203,22 @@ describe('computers: change a computer\'s colour from its page', () => {
     await userEvent.click(within(d).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(screen.queryByRole('alertdialog', { name: TITLE })).toBeNull());
     await userEvent.click((await triggers())[0]!);
+    await userEvent.click(await screen.findByRole('menuitem', { name: COLOR_ENTRY }));
     const again = await screen.findByRole('alertdialog', { name: TITLE });
     expect(await within(again).findByText(HELD, {}, { timeout: 8000 })).toBeInTheDocument();
     expect(within(again).getByRole('button', { name: strings['colour.go'] })).toBeDisabled();
     expect(colourSends).toHaveLength(1);
   }, 40000);
 
-  it('without computers.update both stay plain: the colour shows, nothing to press', async () => {
+  it('without computers.update the Color line stays plain and the menu has no Color', async () => {
     noUpdate = true;
     await renderPage(page, { path: SEL });
-    await screen.findByRole('heading', { name: strings['facts.title'] }, { timeout: 20000 });
-    expect(screen.queryByRole('button', { name: changeName })).toBeNull();
-    expect(screen.getByText(COLOUR)).toBeInTheDocument();
+    const plain = within(await line());
+    expect(plain.queryAllByRole('button')).toEqual([]);
+    expect(plain.getAllByRole('img')).toHaveLength(1);
+    await userEvent.click(within(await screen.findByRole('heading', { level: 1, name: 'atlas' })).getByRole('button', { name: 'atlas' }));
+    expect((await screen.findAllByRole('menuitem')).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('menuitem', { name: COLOR_ENTRY })).toBeNull();
   });
 });
 

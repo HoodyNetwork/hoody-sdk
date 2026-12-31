@@ -56,9 +56,9 @@ export function computerMenu(
   current: boolean,
   tt: T,
   onAction: (c: Computer, a: ComputerAction) => void,
-  opts: { terminal: boolean; logs: boolean; lifecycleOff?: string; defaults?: DefaultMenu } = { terminal: true, logs: true },
+  opts: { terminal: boolean; logs: boolean; lifecycleOff?: string; /** Why nothing on it opens right now (a restart goes on). */ down?: string; defaults?: DefaultMenu; /** Outside the realm chosen at the top (elsewhere.ts): it can't be switched to there. */ elsewhere?: boolean; /** The one row "Copy" (copies.ts, the kit's useCopyEntry) in place of "Copy terminal URL", which its list holds. */ copies?: readonly MenuEntry[] } = { terminal: true, logs: true },
 ): MenuEntry[] {
-  const item = (id: ComputerAction, label: string, extra: { icon?: 'play' | 'stop' | 'reload' | 'pen' | 'realm' | 'key' | 'copy' | 'trash' | 'terminal' | 'arrow-right' | 'logs' | 'camera' | 'link'; tone?: 'danger'; description?: string } = {}): MenuEntry => ({
+  const item = (id: ComputerAction, label: string, extra: { icon?: 'play' | 'stop' | 'reload' | 'pen' | 'realm' | 'key' | 'computer-copy' | 'trash' | 'terminal' | 'arrow-right' | 'logs' | 'camera' | 'link'; tone?: 'danger'; description?: string } = {}): MenuEntry => ({
     id,
     label,
     onAction: () => onAction(c, id),
@@ -72,31 +72,36 @@ export function computerMenu(
   });
   const out: MenuEntry[] = [];
   // The line under the label says what it does, in short (the head button's tooltip has the whole sentence).
-  if (!current) out.push(item('makeCurrent', tt('menu.makeCurrent'), { icon: 'arrow-right', description: tt('menu.makeCurrent.note') }));
+  if (!current) {
+    const e = item('makeCurrent', tt('menu.makeCurrent', { name: c.name || tt('computer.this') }), { icon: 'arrow-right', ...(opts.elsewhere ? {} : { description: tt('menu.makeCurrent.note') }) }) as Exclude<MenuEntry, '-'>;
+    out.push(opts.elsewhere ? { ...e, isDisabled: true, disabledReason: tt('goto.elsewhere', { name: c.name }) } : e);
+  }
   const terminalUrl = programUrl(c, 'terminal');
   const noTerminal = terminalUrl ? {} : { isDisabled: true, disabledReason: tt('menu.noTerminal') };
-  if (opts.terminal) out.push({ ...(item('openTerminal', tt('menu.openTerminal'), { icon: 'terminal' }) as Exclude<MenuEntry, '-'>), ...noTerminal });
+  if (opts.terminal) out.push({ ...(item('openTerminal', tt('menu.openTerminal'), { icon: 'terminal' }) as Exclude<MenuEntry, '-'>), ...(opts.down ? { isDisabled: true, disabledReason: opts.down } : noTerminal) });
   out.push(...lifecycle);
   // See logs only where this load serves Logs (opts.logs: useOut().has.logs); else the entry would do nothing.
   if (opts.logs && c.status && /fail|error/i.test(c.status)) out.push(item('logs', tt('menu.logs'), { icon: 'logs' }));
   out.push('-');
-  // The account's default (DefaultSwitch.tsx useDefaultMenu): "Make default…" (off with why when it can't be), or in a
-  // key session or a realm view a static note in its place.
-  if (opts.defaults?.entry) out.push(opts.defaults.entry);
   if (allows(caps, 'rename')) out.push(item('rename', tt('menu.rename'), { icon: 'pen' }));
   if (allows(caps, 'realms')) out.push(item('realms', tt('menu.realms'), { icon: 'realm' }));
   if (allows(caps, 'sshKey')) out.push(item('ssh', tt('menu.ssh'), { icon: 'key' }));
-  if (allows(caps, 'copy')) out.push(item('copy', tt('menu.copy'), { icon: 'copy' }));
+  // A second computer, not the two sheets: those stand for "Copy", in the same menu.
+  if (allows(caps, 'copy')) out.push(item('copy', tt('menu.copy'), { icon: 'computer-copy' }));
   // Left out for a key without the snapshot rights (taking one also needs the update right); off with its reason for a
   // computer neither running nor stopped.
   if (allows(caps, 'snapshot') && allows(caps, 'rename')) {
     const e = item('snapshot', tt('menu.snapshot'), { icon: 'camera' }) as Exclude<MenuEntry, '-'>;
     out.push(canTakeNow(c.status) ? e : { ...e, isDisabled: true, disabledReason: tt('menu.snapshotState') });
   }
-  out.push('-');
+  // Copy stands with the rest of what is done with the computer: one row alone between two lines read as loose.
   // The terminal's address only: a conversation with the computer's agent is the Hub's own (AI), never a link.
   const term = item('copyTerminal', tt('menu.copyTerminal'), { icon: 'link' }) as Exclude<MenuEntry, '-'>;
-  out.push(terminalUrl ? { ...term, copy: terminalUrl } : { ...term, ...noTerminal });
+  out.push(...(opts.copies ?? [terminalUrl ? { ...term, copy: terminalUrl } : { ...term, ...noTerminal }]));
+  // The account's default (DefaultSwitch.tsx useDefaultMenu): "Make default…" (off with why when it can't be), or in a key
+  // session or a realm view a static note in its place. Always the last of its group: it is off until the check has answered,
+  // so a place of its own for the one that is off would move it while the menu is open.
+  if (opts.defaults?.entry) out.push(opts.defaults.entry);
   if (allows(caps, 'delete')) {
     out.push('-');
     const del = item('delete', tt('menu.delete'), { icon: 'trash', tone: 'danger' }) as Exclude<MenuEntry, '-'>;

@@ -4,11 +4,13 @@
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { renderPage, screen, waitFor, within } from '@app/testing';
+import { nameField, pickOption, toPlace } from './create.testkit';
 import { computers } from './fixtures';
 import { handleOf } from './logic';
 import page from './page';
 import strings from './strings.en.json';
 import proxy from './parts/ConnectProxy.strings.en.json';
+import access from './parts/inside/access/strings.en.json';
 import kitSsh from '@kit/forms/SshKeyHelp.strings.en.json';
 
 const openCreate = async () => {
@@ -22,10 +24,8 @@ describe('computers: create form and Network tab wiring', () => {
     await renderPage(page);
     const d = await openCreate();
     await userEvent.click(within(within(d).getByRole('radiogroup', { name: strings['create.from'] })).getByRole('radio', { name: new RegExp(`^${strings['create.fromCopy']}`) }));
-    const copyList = within(d).getByRole('radiogroup', { name: strings['create.copyFrom'] });
-    const first = within(copyList).getByRole('radio', { name: new RegExp(`^${computers[0]!.name}`) });
-    await userEvent.click(first);
-    await waitFor(() => expect((within(d).getByLabelText(strings['field.name']) as HTMLInputElement).value).toBe(`${computers[0]!.name}-copy`));
+    await pickOption(d, strings['create.copyFrom'], computers[0]!.name);
+    await waitFor(() => expect(nameField(d).value).toBe(`${computers[0]!.name}-copy`));
     expect(screen.getByRole('dialog', { name: strings['create.title'] })).toBe(d);
     expect(screen.queryByRole('dialog', { name: strings['copyd.title'].replace('{{name}}', computers[0]!.name) })).toBeNull();
     expect(within(d).getByRole('button', { name: strings['copyd.go'] })).toBeInTheDocument();
@@ -36,14 +36,20 @@ describe('computers: create form and Network tab wiring', () => {
     try {
       await renderPage(page);
       const d = await openCreate();
-      const name = within(d).getByLabelText(strings['field.name']);
+      const name = nameField(d);
       await userEvent.clear(name);
       await userEvent.type(name, 'orbit');
-      await userEvent.click(within(d).getByRole('button', { name: new RegExp(strings['create.more'] ?? 'More') }));
-      await userEvent.click(within(d).getByRole('button', { name: kitSsh['sshhelp.title'] }));
+      await userEvent.click(within(d).getByRole('button', { name: strings['create.changeAll'] }));
+      await toPlace(d, strings['create.ssh']);
       await userEvent.click(within(d).getByRole('button', { name: kitSsh['sshhelp.make.go'] }));
+      // The key made here is kept through a look at another place and at the first step.
+      await within(d).findByRole('button', { name: kitSsh['sshhelp.made.download'] });
+      await toPlace(d, strings['create.two.words']);
+      await userEvent.click(within(d).getByRole('button', { name: strings['create.backToFirst'] }));
+      await userEvent.click(within(d).getByRole('button', { name: strings['create.changeAll'] }));
+      await toPlace(d, strings['create.ssh']);
       await userEvent.click(await within(d).findByRole('button', { name: kitSsh['sshhelp.made.download'] }));
-      expect((within(d).getByLabelText(strings['create.ssh']) as HTMLTextAreaElement).value).toMatch(/^ssh-ed25519 AAAAC3NzaC1lZDI1NTE5\S+ hoody-orbit-[a-z0-9]{4}$/);
+      expect((within(d).getByRole('textbox', { name: strings['create.ssh'] }) as HTMLTextAreaElement).value).toMatch(/^ssh-ed25519 AAAAC3NzaC1lZDI1NTE5\S+ hoody-orbit-[a-z0-9]{4}$/);
     } finally {
       vi.unstubAllGlobals();
     }
@@ -52,7 +58,10 @@ describe('computers: create form and Network tab wiring', () => {
   it('the Network tab shows the proxy section', async () => {
     const c = computers.find((x) => x.status === 'running') ?? computers[0];
     await renderPage(page, { path: `/computers?sel=${encodeURIComponent(handleOf(c!))}&tab=network` });
-    expect(await screen.findByRole('heading', { name: proxy['proxy.title'].replace('{{name}}', c!.name) }, { timeout: 8000 })).toBeInTheDocument();
+    // Old links to the Network tab land on Access, where the proxy stands inside the Internet row.
+    await userEvent.click(await screen.findByRole('button', { name: /^Internet/ }, { timeout: 8000 }));
+    await userEvent.click(await screen.findByRole('radio', { name: access['out.proxy'] }, { timeout: 8000 }));
+    expect(await screen.findByRole('heading', { name: new RegExp(`^${proxy['proxy.title'].replace('{{name}}', c!.name)}`) }, { timeout: 8000 })).toBeVisible();
   }, 40000);
 
   // A delete frees a slot on its server (computer_capacity): the servers list is read again, so a server shown

@@ -3,6 +3,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { queryClient } from '@core';
+import { interpolate } from '@kit';
+import pathWords from '@kit/path/path.strings.en.json';
 import page from './page';
 import strings from './strings.en.json';
 import { findAsked } from './ro.fixtures';
@@ -50,9 +52,9 @@ describe('download and open', () => {
   it('opens a file in the computer\'s viewer and editor', async () => {
     await renderPage(page, { path: at('/srv/app') });
     await openMenu(/server\.js/);
-    await userEvent.click(await item(strings['action.view']));
+    await userEvent.click(await item(pathWords.tab));
     await openMenu(/server\.js/);
-    await userEvent.click(await item(strings['action.edit']));
+    await userEvent.click(await item(pathWords.edit));
     expect(opened[0]).toMatch(/\/srv\/app\/server\.js\?view _blank noopener,noreferrer$/);
     expect(opened[1]).toMatch(/\/srv\/app\/server\.js\?edit _blank noopener,noreferrer$/);
     expect(opened.join(' ')).not.toMatch(/\/api\/v1\/files\/srv\/app\/server\.js\?(view|edit)/);
@@ -61,17 +63,26 @@ describe('download and open', () => {
   it('opens a PDF in the viewer as the file itself, from the row menu and from the preview', async () => {
     await renderPage(page, { path: at('/home/ada') });
     await openMenu(/report\.pdf/);
-    await userEvent.click(await item(strings['action.view']));
+    await userEvent.click(await item(pathWords.tab));
     await openMenu(/report\.pdf/);
-    await userEvent.click(await item(strings['action.preview']));
+    await userEvent.click(await screen.findByRole('menuitem', { name: pathWords.open }));
     const d = await screen.findByRole('dialog', { name: 'report.pdf' });
     await userEvent.click(within(d).getByRole('button', { name: strings['action.view'] }));
     expect(opened).toHaveLength(2);
     for (const o of opened) expect(o).toMatch(/^https:\/\/[^/]+\/home\/ada\/report\.pdf _blank noopener,noreferrer$/);
   });
 
+  it('Copy link gives the address of exactly this file and says who can open it; the words and order are the path menu\'s', async () => {
+    await renderPage(page, { path: at('/srv/app') });
+    await openMenu(/server\.js/);
+    const link = await item(pathWords.link);
+    expect([interpolate(pathWords['link.open'], { name: 'atlas' }), pathWords['link.rules'], pathWords['link.unknown']].some((x) => link.textContent!.includes(x))).toBe(true);
+    const names = screen.getAllByRole('menuitem').map((x) => x.querySelector('[slot="label"]')?.textContent);
+    expect(names.filter((x) => x !== pathWords.board).slice(0, 6)).toEqual([pathWords.open, pathWords.tab, pathWords.link, pathWords.path, pathWords.download, pathWords.edit]);
+  });
+
   it('turns actions off on a name the Hub cannot pass back exactly, and says why', async () => {
-    await renderPage(page, { path: at('/home/ada') });
+    await renderPage(page, { path: at('/home/ada'), state: 'many' });
     await openMenu(/caf/);
     const zip = await item(strings['action.downloadZip']);
     expect(zip).toHaveAttribute('aria-disabled', 'true');
@@ -94,9 +105,9 @@ describe('preview', () => {
   });
 
   it('says pictures are off when the computer refuses thumbnails, and offers Download', async () => {
-    await renderPage(page, { path: at('/srv/media') });
+    await renderPage(page, { path: at('/srv/media'), state: 'many' });
     await openMenu(/photo-001\.jpg/);
-    await userEvent.click(await item(strings['action.preview']));
+    await userEvent.click(await screen.findByRole('menuitem', { name: pathWords.open }));
     const d = await screen.findByRole('dialog', { name: /photo-001\.jpg/ });
     expect(await within(d).findByText(strings['preview.off'])).toBeInTheDocument();
     expect(within(d).getByRole('button', { name: strings['action.download'] })).toBeEnabled();
@@ -114,7 +125,7 @@ describe('preview', () => {
   it('says once beside the preview why the viewer and editor are off for a path the program keeps for itself', async () => {
     await renderPage(page, { path: at('/api/v1'), state: 'apiFolder' });
     await openMenu(/readme\.txt/);
-    await userEvent.click(await item(strings['action.preview']));
+    await userEvent.click(await screen.findByRole('menuitem', { name: pathWords.open }));
     const d = await screen.findByRole('dialog', { name: /readme\.txt/ });
     const why = fill(strings['preview.viewEditOff'], { view: strings['action.view'], edit: strings['action.edit'], why: strings['ro.api'] });
     expect(within(d).getByText(why)).toBeInTheDocument();
@@ -301,6 +312,12 @@ describe('find by name', () => {
     const d = await screen.findByRole('dialog');
     await userEvent.type(within(d).getByRole('searchbox', { name: strings['find.field'] }), 'app{Enter}');
     expect(await within(d).findByText(strings['find.off'])).toBeInTheDocument();
+    // No field and no Find for what this computer refuses; Check again has the focus, the other kind of search stays.
+    expect(within(d).queryByRole('searchbox')).toBeNull();
+    expect(within(d).queryByRole('button', { name: strings['action.find'] })).toBeNull();
+    expect(within(d).queryByText(strings['find.hint'])).toBeNull();
+    await waitFor(() => expect(within(d).getByRole('button', { name: strings['action.checkAgain'] })).toHaveFocus());
+    expect(within(d).getByText(strings['find.text'])).toBeInTheDocument();
   });
 
   it('keeps Find off for a query the program would refuse', async () => {

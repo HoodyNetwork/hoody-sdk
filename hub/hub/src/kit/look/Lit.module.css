@@ -1,0 +1,41 @@
+/* The two tones of a head that stands out (Lit, and Area with a `tone`). The yellow is that of Home's "Needs you" (pages/home/now). */
+.tone {
+  --lit: light-dark(color-mix(in srgb, var(--hx-acc) 26%, var(--hx-card)), color-mix(in oklab, var(--hx-acc) 9%, var(--hx-card)));
+  --lit-edge: light-dark(color-mix(in srgb, var(--hx-acc-edge) 55%, var(--hx-card)), color-mix(in oklab, var(--hx-acc) 34%, var(--hx-card)));
+  --lit-count: var(--hx-acc);
+  --lit-count-ink: var(--hx-acc-ink);
+}
+
+/* What runs: the green of its state, as soft as the yellow. */
+.tone[data-lit='runs'] {
+  --lit: light-dark(var(--hx-ok-t), color-mix(in oklab, var(--hx-ok) 9%, var(--hx-card)));
+  --lit-edge: light-dark(color-mix(in srgb, var(--hx-ok) 40%, var(--hx-card)), color-mix(in oklab, var(--hx-ok) 34%, var(--hx-card)));
+  --lit-count: var(--hx-ok);
+  --lit-count-ink: var(--hx-on-ink);
+}
+
+.lit {
+  min-inline-size: 0;
+  overflow: hidden;
+  background: var(--hx-card);
+  border: var(--bw) solid var(--lit-edge);
+  border-radius: var(--r-1);
+}
+
+.head { display: flex; gap: var(--sp-2); align-items: center; min-block-size: 34px; padding-inline: var(--sp-3); background: var(--lit); }
+.head h3 { margin: 0; color: var(--hx-ink); font: var(--t-group); }
+
+/* The number is 12 px in a badge 20 px high: no type token is small, bold and as high as its badge, so this one is counted in
+   app/conformance/themecoverage.allow.json (css.font-size). */
+.count {
+  box-sizing: border-box;
+  min-inline-size: var(--count-size);
+  padding-inline: var(--sp-1);
+  color: var(--lit-count-ink);
+  font: var(--count-font);
+  text-align: center;
+  background: var(--lit-count);
+  border-radius: var(--r-pill);
+}
+
+.end { margin-inline-start: auto; }

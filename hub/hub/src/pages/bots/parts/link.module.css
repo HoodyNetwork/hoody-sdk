@@ -5,8 +5,10 @@
    Each class by its name, not in an `:is()`: the terminal's translator files a rule under the class it ends in. */
 .rows:first-child,
 .setup:first-child,
+.card:first-child,
 :empty:first-child + .rows,
 :empty:first-child + .setup,
+:empty:first-child + .card,
 .keyBlock:has(.bands:empty) .rows:nth-child(2) {
   margin-block-start: calc(-1 * var(--sp-3));
 }
@@ -60,6 +62,17 @@
   padding: var(--sp-3) var(--pad-card) var(--sp-1);
 }
 
+/* The one question of the card, over the address its answer picks. */
+.choice {
+  padding: var(--sp-2) var(--pad-card);
+}
+
+/* The step to use the address, and what else can be done with it. */
+.use {
+  display: grid;
+  gap: var(--sp-2);
+}
+
 .url {
   text-align: start;
   overflow-wrap: anywhere;
@@ -73,7 +86,7 @@
   flex-direction: column;
   gap: var(--sp-1);
   padding-block-end: var(--sp-3);
-  padding-inline: calc(var(--pad-card) + var(--icon-lg) + var(--sp-3)) var(--pad-card);
+  padding-inline: calc(var(--pad-card) + var(--icon-lg) + var(--sp-3) + var(--sp-half)) var(--pad-card);
   overflow-wrap: anywhere;
 }
 
@@ -96,6 +109,197 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: var(--sp-1) var(--sp-3);
+}
+
+/* The web's card: every part on the card's own margins, a line between two. */
+.card {
+  container: link-card / inline-size;
+  min-inline-size: 0;
+}
+
+.card p {
+  margin: 0;
+}
+
+/* The address in its own field, then what one does with it, all of one height. */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--pad-card);
+}
+
+.field {
+  display: flex;
+  flex: 1 1 360px;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-3);
+  min-inline-size: 0;
+  min-block-size: var(--ctl-h);
+  padding: var(--sp-1) var(--sp-3);
+  border: var(--bw) solid var(--hx-field-line);
+  border-radius: var(--r-1);
+  background: var(--hx-field-bg);
+}
+
+.field .url,
+.noUrl {
+  flex: 1;
+  min-inline-size: 0;
+  font: var(--t-section);
+  font-weight: var(--fw-medium);
+}
+
+.noUrl {
+  color: var(--hx-muted);
+}
+
+.fieldState {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+/* What is to be said about the address: one voice, one sentence a line. */
+.says {
+  display: grid;
+  gap: var(--sp-1);
+  padding: 0 var(--pad-card) var(--pad-card);
+  color: var(--hx-muted);
+  font: var(--t-body);
+}
+
+.says:empty {
+  padding-block-end: var(--sp-1);
+}
+
+.part {
+  display: grid;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--pad-card) var(--pad-card);
+  border-block-start: var(--bw) solid var(--hx-line);
+}
+
+.useRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2) var(--sp-4);
+}
+
+.useSays {
+  flex: 1 1 280px;
+  color: var(--hx-ink);
+  font: var(--t-body);
+}
+
+.useDo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+/* What is still to do: three stops side by side over the whole width, under each other where that is too narrow. */
+.track {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-3) var(--sp-4);
+  margin: 0;
+  padding: var(--sp-3) var(--pad-card);
+  border-block-start: var(--bw) solid var(--hx-line);
+  list-style: none;
+}
+
+.stop {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--sp-3);
+  align-items: start;
+}
+
+.stopMark {
+  display: grid;
+  place-items: center;
+  inline-size: 24px;
+  block-size: 24px;
+  border: var(--bw) solid var(--hx-line-2);
+  border-radius: var(--r-1);
+  color: var(--hx-muted);
+  font: var(--t-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.stopTitle {
+  color: var(--hx-muted);
+  font: var(--t-group);
+}
+
+.stopState {
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+.stop[data-step='done'] > .stopMark {
+  --icon-line-sm: 3;
+
+  border-color: var(--hx-acc-edge);
+  background: var(--hx-acc);
+  color: var(--hx-acc-ink);
+}
+
+.stop[data-step='next'] > .stopMark {
+  border-color: var(--hx-ink);
+  background: var(--hx-ink);
+  color: var(--hx-on-ink);
+}
+
+.stop[data-step='next'] .stopTitle {
+  color: var(--hx-title);
+}
+
+@container link-card (width < 640px) {
+  .field {
+    flex-basis: 100%;
+    flex-wrap: wrap;
+    padding-block: var(--sp-2);
+  }
+
+  /* The state on a line of its own, where the address begins; the buttons share the width. */
+  .field .url,
+  .noUrl {
+    flex-basis: calc(100% - var(--sp-6) - var(--sp-3));
+  }
+
+  .fieldState {
+    margin-inline-start: calc(var(--sp-6) + var(--sp-3));
+  }
+
+  .head > button {
+    flex: 1 1 auto;
+  }
+
+  .track {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* A Bot's fingerprint is compared by eye: its field is wide enough for one line and ends where the switch above it ends;
+   on a phone it breaks between two groups, never inside one. */
+.peerRows {
+  --setting-value-w: 380px;
+}
+
+.printRow [translate='no'] {
+  word-break: normal;
+}
+
+@container (width >= 600px) {
+  .peerRows:not([data-stack]) .printRow > :last-child {
+    grid-column: 2 / -1;
+  }
 }
 
 /* What is left to do: done steps step back, the next one has the weight, the later ones wait. */
@@ -124,7 +328,16 @@
 }
 
 .step[data-step='done'] > .stepMark {
-  color: var(--hx-ok);
+  --icon-line-sm: 3;
+
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  block-size: var(--icon-lg);
+  border: var(--bw) solid var(--hx-acc-edge);
+  border-radius: var(--r-1);
+  background: var(--hx-acc);
+  color: var(--hx-acc-ink);
 }
 
 .step[data-step='next'] {
@@ -149,41 +362,6 @@
   padding: 0 var(--pad-card) var(--sp-4);
 }
 
-/* A phone's addresses: one line each (name, what it is for, copy), the address and its hint under it once pressed. */
-.door {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0 var(--sp-2);
-  align-items: start;
-  padding: var(--sp-1) var(--pad-card);
-  border-block-end: var(--bw) solid var(--hx-line);
-}
-
-/* The arrow stands in the icons' column, and the words start where the words of every other row start. */
-.door button[aria-expanded] {
-  gap: var(--sp-5);
-}
-
-/* What a line opens reaches under the copy button, so an address keeps to one line where it can. */
-.doorOpen {
-  display: grid;
-  gap: var(--sp-1);
-  margin-inline: var(--sp-3) calc(-1 * (var(--touch-min) + var(--sp-2)));
-}
-
-.doorDo {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--sp-3);
-  margin-block: calc(-1 * var(--sp-1)) calc(-1 * var(--sp-2));
-  font: var(--t-small);
-}
-
-/* A short word in a finger's width starts at the column's edge. */
-.doorDo > button {
-  justify-content: flex-start;
-}
-
 .doorRow {
   display: flex;
   flex-direction: column;
@@ -199,7 +377,7 @@
 }
 
 .name.name {
-  color: var(--hx-ink);
+  color: var(--hx-title);
   font: var(--t-group);
 }
 

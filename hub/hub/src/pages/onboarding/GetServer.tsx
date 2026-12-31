@@ -7,10 +7,12 @@
 // The page decides when it shows (computers/parts/NoServer.tsx, bots/parts/NeedServer.tsx).
 import { hostEnv } from '@core';
 import { LinkButton, Row, RowNote, Stack, Widget, usePageLink, useShellData, useStrings } from '@kit';
+import { PLANS_PATH } from '@kit/plansAddress';
 import type { ReactNode } from 'react';
 import { links as home } from '../home/links';
 import { Arrival } from './arrival';
 import { Offers, OrInvite, useOfferWays, useOnSale, type OffersProps } from './Offers';
+import { WaitPicture } from './WaitPicture';
 import css from './GetServer.module.css';
 import strings from './strings.en.json';
 
@@ -46,22 +48,27 @@ export function GetServer({ title, body, closed = false, children, accent = true
   const t = useStrings(strings);
   const sells = useSells(true);
   const homeLink = usePageLink('home');
-  // The code's field is Home's in All realms: from one realm the link leads there (as the kit's FreePlanAvailability).
+  // The code's field stands on top of the plans, in every realm. A terminal has it on the first page, in All realms: from one realm the
+  // link leads there (as the kit's FreePlanAvailability).
   const all = useShellData().realmId === 'all';
-  const homeHref = homeLink?.kind === 'hub' ? `${home.setup}${all ? '' : '&open_realm=all'}` : homeLink?.href;
+  const onPlans = usePageLink('plans')?.kind === 'hub' && hostEnv().browserPage === true;
+  const homeHref = onPlans ? PLANS_PATH : homeLink?.kind === 'hub' ? `${home.setup}${all ? '' : '&open_realm=all'}` : homeLink?.href;
   const code = invite === 'home'
-    ? homeHref && <Row><LinkButton variant={sells ? 'secondary' : 'primary'} iconEnd="arrow-right" href={homeHref}>{t('go.code')}</LinkButton></Row>
+    ? homeHref && <Row><LinkButton variant={sells ? 'secondary' : 'primary'} iconEnd="arrow-right" href={homeHref}>{t(onPlans ? 'plans.code' : 'go.code')}</LinkButton></Row>
     : invite;
   const line = body ?? t(closed ? 'offer.unavailable' : sells ? 'offer.body' : 'offer.code');
+  // On the list for a free server: a picture at the end of the words and their buttons, over the paid servers.
+  const waits = intro === 'queue' && hostEnv().browserPage === true;
   const content = (
     <>
-      {children}
+      {!waits && children}
       {sells && <Offers accent={accent} intro={intro} />}
       {sells && code && <OrInvite note={inviteRefused ? t('now.blocked.inviteFailed') : undefined} />}
       {code}
     </>
   );
   if (hostEnv().browserPage !== true) return <Widget size="l" fit title={title}><Stack gap={3}><RowNote>{line}</RowNote>{content}</Stack></Widget>;
-  const card = <Arrival milestones={false} title={title} description={line} stage={{ kind: 'choose', mode: 'unavailable' }} scene={sells ? 'offers' : undefined}>{content}</Arrival>;
+  const card = <Arrival milestones={false} title={title} description={line} stage={{ kind: 'choose', mode: 'unavailable' }} scene={sells ? 'offers' : undefined}
+    {...(waits ? { picture: <WaitPicture />, under: children } : {})}>{content}</Arrival>;
   return inList ? <div className={css.whole}>{card}</div> : card;
 }

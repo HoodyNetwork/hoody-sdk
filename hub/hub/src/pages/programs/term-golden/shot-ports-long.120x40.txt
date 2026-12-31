@@ -1,8 +1,8 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Programs                                                                [Use with your agent]
+ Home                  │  Programs & apps                                                         [Use with your agent]
  Computers             │  Open ports and aliases on atlas
- Files                 │   Running programs   Apps   Ports & aliases
- Bots                  │  ──────────────────────────━━━━━━━━━━━━━━━━━──────────────────────────────────────────────────
+ Files                 │   Background programs   Apps   Ports & aliases
+ Bots                  │  ─────────────────────────────━━━━━━━━━━━━━━━━━───────────────────────────────────────────────
  Email               3 │
  Domains               │  ── Open ports ───────────────────────────────────────────────────────────────────────────────
  Board                 │  Every port a program listens on. Web ports get an address you can open
@@ -10,9 +10,9 @@
  Vault                 │    Port             Program         Kind         Address              Aliases
                        │  ▌ 3000             node             Web         Open port 3000       humble-robin-h4fg2p…   ⋯
 On atlas ▾             │    4100             hoody-notes      Web         Open port 4100       —                      ⋯
-▌Programs              │                      Hoody Kit
+▌Programs & apps       │                      Hoody Kit
  Schedules             │    5432             postgres         Other       No web address       —
- Scripts               │    8001             node             Web         Open port 8001       customer-portal-sta…   ⋯
+ Scripts               │    8001             node             Web         Open port 8001       my-app-frontend-sta…   ⋯
  Logs                  │    9229             node             Local only  Only inside atlas    —
  Tunnels               │  2 ports Hoody uses itself are not shown.
  Notes                 │
@@ -22,7 +22,7 @@ On atlas ▾             │    4100             hoody-notes      Web         Op
                        │    Alias                  Goes to                 Address
                        │    lively-harbor-aik27w…  Script · Probe ai (/p…  lively-harbor-aik27wtzxcjd0vw3.atlas.c…    ⋯
                        │    humble-robin-h4fg2pf…  Port 3000               humble-robin-h4fg2pflcajyi9md.atlas.co…    ⋯
-                       │    customer-portal-stag…  Port 8001               customer-portal-staging-environment-fo…    ⋯
+                       │    my-app-frontend-stag…  Port 8001               my-app-frontend-staging-environment-fo…    ⋯
                        │    quiet-otter-p2k9d7fh…  Script no longer        quiet-otter-p2k9d7fh1smq0x.atlas.compu…    ⋯
 Account                │                           exists (/old-report)
  Plans & Billing       │    brave-falcon-7tq2m     Terminal 2              brave-falcon-7tq2m.atlas.computers.exa…    ⋯

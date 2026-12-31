@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { formatDateTime } from '../format';
 import { When } from './When';
@@ -20,9 +20,50 @@ describe('When', () => {
       const el = container.querySelector('time');
       expect(el?.textContent).toBe('3 minutes ago');
       expect(el?.getAttribute('datetime')).toBe('2026-11-12T15:57:00.000Z');
-      expect(el?.getAttribute('title')).toBe(formatDateTime('2026-11-12T15:57:00Z'));
+      expect(el?.getAttribute('aria-description')).toBe(formatDateTime('2026-11-12T15:57:00Z'));
+      expect(el?.hasAttribute('title'), 'the browser draws no tip of its own').toBe(false);
       unmount();
     }
+  });
+
+  it('a mouse that rests on it sees the full date in the tip of the kit; a finger and a passing mouse see none', () => {
+    const { container } = render(<When at="2026-11-12T15:57:00Z" />);
+    const el = container.querySelector('time')!;
+    const full = formatDateTime('2026-11-12T15:57:00Z');
+    const wait = (ms: number) => act(() => { vi.advanceTimersByTime(ms); });
+    fireEvent.pointerEnter(el, { pointerType: 'touch' });
+    wait(1_000);
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    fireEvent.pointerEnter(el, { pointerType: 'mouse' });
+    wait(200);
+    fireEvent.pointerLeave(el, { pointerType: 'mouse' });
+    wait(1_000);
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    fireEvent.pointerEnter(el, { pointerType: 'mouse' });
+    wait(500);
+    expect(screen.getByRole('tooltip').textContent).toBe(full);
+    fireEvent.pointerLeave(el, { pointerType: 'mouse' });
+    wait(1_000);
+    expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+
+  it('a tap shows the full date until the next tap; inside a button it only presses the button', () => {
+    const tap = (el: Element) => {
+      for (const send of [fireEvent.pointerDown, fireEvent.pointerUp, fireEvent.pointerLeave]) send(el, { pointerType: 'touch' });
+      fireEvent.click(el);
+    };
+    const full = formatDateTime('2026-11-12T15:57:00Z');
+    const plain = render(<When at="2026-11-12T15:57:00Z" />);
+    tap(plain.container.querySelector('time')!);
+    expect(screen.getByRole('tooltip').textContent).toBe(full);
+    fireEvent.pointerDown(document.body, { pointerType: 'touch' });
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    plain.unmount();
+    const pressed = vi.fn();
+    const inside = render(<button type="button" onClick={pressed}><When at="2026-11-12T15:57:00Z" /></button>);
+    tap(inside.container.querySelector('time')!);
+    expect(pressed).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('tooltip')).toBeNull();
   });
 
   it("shows the page's own words when it gives them, on the same exact moment", () => {

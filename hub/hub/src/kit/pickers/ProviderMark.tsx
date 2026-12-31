@@ -24,7 +24,7 @@ export function ProviderMark({ id, name, size = 'sm' }: ProviderMarkProps) {
   if (id === providers.HOODY || id === 'claude')
     return (
       <span className={size === 'md' ? s.markMd : s.mark} aria-hidden="true">
-        <Icon name={id === 'claude' ? 'claude' : 'hoody-ai'} size="sm" />
+        <Icon name={id === 'claude' ? 'claude' : 'free-model'} size="sm" />
       </span>
     );
   const logo = providerLogo(id);

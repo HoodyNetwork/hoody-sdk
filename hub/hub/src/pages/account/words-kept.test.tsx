@@ -21,7 +21,7 @@ const sheet = (what: string, value: string, title: string, field: string, state?
 keepsWords(page, [
   sheet('the display name', 'name', strings['p.renameTitle'], strings['p.alias']),
   sheet('another email', 'email', strings['e.title'], strings['e.new']),
-  sheet('the password', 'password', strings['pw.title'], strings['pw.current']),
+  sheet('the password', 'password', strings['pw.change'], strings['pw.current']),
   sheet('two-step sign-in turned on', 'setup', strings['2fa.setupTitle'], strings['pw.current'], 'twofa-off'),
   sheet('two-step sign-in turned off', 'off', strings['2fa.offTitle'], strings['pw.current']),
   sheet('new backup codes', 'codes', strings['2fa.newCodes'], strings['pw.current']),

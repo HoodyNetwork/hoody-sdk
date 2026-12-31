@@ -13,7 +13,7 @@
  │ ◷ This may have gone through
  │   Your message may have been sent. We couldn't confirm it.
  │   Check again looks through your tickets. It never sends anything.
- │   Not found (checked at 09:00 AM). It may still have gone through.
+ │   Not found (checked at 9:00 AM). It may still have gone through.
  │   Stop tracking this message: the draft unlocks. If it did go through,
  │   sending it again can post it twice.
  │   [Check again]  [Stop tracking]

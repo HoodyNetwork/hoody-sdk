@@ -22,8 +22,9 @@ export default definePage({
   sensitive: true,
   strings,
   commands: [
-    { id: 'open', label: 'cmd.open', keywords: ['domain', 'dns', 'website address'] },
-    { id: 'find', label: 'cmd.find', to: '/domains/new', keywords: ['buy domain', 'register', 'available', 'whois'] },
+    { id: 'open', label: 'cmd.open', keywords: ['domain', 'dns', 'website address', 'web addresses', 'connect', 'own domain', 'status'] },
+    { id: 'find', label: 'cmd.find', to: '/domains/new', keywords: ['new', 'buy domain', 'register', 'available', 'whois'] },
+    { id: 'newAddress', label: 'adr.new', to: '/domains?add=1', icon: 'plus' },
     { id: 'prices', label: 'cmd.prices', to: '/domains/tlds', keywords: ['tld', 'price', 'ending'] },
     { id: 'contacts', label: 'cmd.contacts', to: '/domains/contacts', keywords: ['registrant', 'owner details'] },
   ],

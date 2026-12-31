@@ -1,0 +1,23 @@
+{
+  "terminal.name": "ターミナル {{n}}",
+  "terminal.new": "新しいターミナル",
+  "terminal.running": "{{computer}}で実行中",
+  "terminal.none": "ほかに実行中のターミナルはありません",
+  "terminal.reading": "実行中のターミナルを探しています…",
+  "terminal.failed": "実行中のターミナルを今は読み込めません",
+  "terminal.closed": "{{name}}をここでは閉じました。{{computer}}では実行が続きます。",
+  "terminal.noNew": "新しいターミナルを開けませんでした。先に{{computer}}のターミナルを1つ終了してください。",
+  "terminal.end": "{{name}}を終了…",
+  "terminal.endTitle": "{{name}}を終了しますか？",
+  "terminal.endBody": "中でまだ実行中のものはすべて停止し、表示されている文字も消えます。元に戻せません。",
+  "terminal.endGo": "ターミナルを終了",
+  "terminal.endFailed": "{{name}}を終了できませんでした。{{computer}}でまだ実行中の可能性があります。",
+  "add": "もう1つ開く",
+  "close": "{{name}}を閉じる（実行は続きます）",
+  "rename": "{{name}}の名前を変更",
+  "more": "ほか{{n}}件",
+  "moreName": "ほか{{n}}件、この列には表示されていません",
+  "undo": "元に戻す",
+  "in": "{{folder}}の{{shell}}",
+  "ssh": "{{host}}に接続中"
+}

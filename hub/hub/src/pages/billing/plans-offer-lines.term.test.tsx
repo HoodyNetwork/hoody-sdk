@@ -28,7 +28,7 @@ test('yearly: the old price says it is the usual one, and the offer and the savi
 }, 240_000);
 
 test('Bare metal: its advantages open under one fold', async () => {
-  s = await renderPage({ page: 'billing', cols: 120, rows: 60 });
+  s = await renderPage({ page: 'billing', path: '/billing?view=plans', cols: 120, rows: 60 });
   for (let i = 0; i < 10 && !s.frame.includes(web['plans.browseMachines']!); i++) await s.settle();
   const heads = ['bare.privacy', 'bare.security', 'bare.own', 'bare.where'].map((k) => web[k]!);
   for (const h of heads) expect(s.frame, h).not.toContain(h);

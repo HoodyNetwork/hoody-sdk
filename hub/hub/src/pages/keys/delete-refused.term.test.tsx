@@ -50,6 +50,8 @@ async function drawShot(name: string, fx: string): Promise<void> {
 test('a refused delete: the reason is its own line under the question, not a column beside it', async () => {
   await drawShot('delete-key', 'deleteRefused');
   const title = t('del.title', { name: KEY });
+  // The way to the guide is a row of its own: beside the sentence both were squeezed into columns and the link was cut.
+  expect((await s!.settle()).split('\n').some((r) => r.includes(`│ ${t('insp.accessRules')} `)), s!.frame).toBe(true);
   const dialog = () => nodes(s!).find((n) => (n.role === 'dialog' || n.role === 'alertdialog') && norm(n.name).includes(title));
   const go = under(dialog()!).find((n) => n.role === 'button' && norm(n.name) === t('del.go') && !n.states.disabled);
   expect(go).toBeDefined();

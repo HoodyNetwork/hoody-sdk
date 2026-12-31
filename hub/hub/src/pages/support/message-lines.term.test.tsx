@@ -56,5 +56,5 @@ test('beside a long title the status stays on one line', async () => {
     { width: 60, height: 8 },
   );
   const frame = await t.settle();
-  expect(frame, frame).toContain('◷ Waiting for support');
+  expect(frame, frame).toContain('◷ With support');
 });

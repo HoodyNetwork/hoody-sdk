@@ -1,7 +1,6 @@
 // The rows of the new page show what the files are: a photo itself, everything else its sign in a tile; one short grey
 // line; and what can't be opened last, under a title of its own. Small pictures are asked for sparingly.
 // drawn: what a row says in place of its size and date, and its button, only shows in the drawn row
-import { readFileSync } from 'node:fs';
 import { answers, computerHandle, fixtureWorld, reply, type FixtureRequest } from '@core';
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -252,16 +251,11 @@ describe('on a phone', () => {
 });
 
 describe('the path', () => {
-  it('has a sign after the computer’s name', async () => {
+  it('starts with "/" after the computer’s name, every folder a piece of its own', async () => {
     await renderPage(page, { state: 'placesFive', path: at(MEDIA) });
     await rowOf('photo-001.jpg');
-    const parts = within(screen.getByRole('region', { name: 'Left pane' })).getAllByRole('listitem');
-    expect(parts.map((x) => plain(x.textContent)).slice(-2)).toEqual(['srv', 'media']);
-    expect(parts[0]!.querySelector('svg')).not.toBeNull();
-    // Nothing hides it: a rule that hides the first sign is only for a path whose first part is "/".
-    const hides = readFileSync('hub/src/pages/files/files.module.css', 'utf8').match(/^.*li:first-child > svg \{/gm) ?? [];
-    expect(hides.filter((x) => !x.startsWith('.crumbs:not([data-named-root])'))).toEqual([]);
-    expect(parts[0]!.closest('[data-named-root]')).not.toBeNull();
+    const path = within(screen.getByRole('region', { name: 'Left pane' })).getByRole('list', { name: 'Path' });
+    expect([...path.querySelectorAll('[data-path-piece]')].map((x) => plain(x.textContent))).toEqual(['/', 'srv', 'media']);
   }, 90_000);
 
   it('the page before: "/" is its own sign', async () => {

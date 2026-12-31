@@ -11,7 +11,7 @@
  ── Your free addresses ────────────────────────────────────────────────────── █
  / Search addresses     Filters ▾     5 addresses  [↻ Refresh]  View options ▾ █
    Address                            Opens                        State       █
- ▌ corner-bakery.link.example         App on port 3000, on atlas   ● Off     ⋯
+ ▌ release-notes.link.example         App on port 3000, on atlas   ● Off     ⋯
                                       Addresses on link.example
                                       are switched off by Hoody
                                       for now.

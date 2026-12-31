@@ -55,26 +55,6 @@ export function primaryOf(v: Pick<BotView, 'gate'>, attention: boolean, canLink:
 
 // ── names ───────────────────────────────────────────────────────────────────────────
 
-const ADJECTIVES = ['quiet', 'brisk', 'sunny', 'steady', 'clever', 'gentle', 'bold', 'nimble', 'bright', 'calm', 'swift', 'keen'];
-const COLORS = ['amber', 'indigo', 'coral', 'teal', 'violet', 'olive', 'crimson', 'cobalt', 'ivory', 'jade', 'slate', 'rose'];
-const ANIMALS = ['otter', 'heron', 'lynx', 'badger', 'falcon', 'gecko', 'marten', 'ibis', 'wren', 'bison', 'koala', 'panda'];
-
-/** A suggested Bot name: adjective-color-animal. `rng` returns [0, 1) (Math.random in the UI). `taken`: the Bot ids the
- *  name must not be (the Bots of the computer and realm the new one goes in): a suggestion the form would refuse at once
- *  is never offered while another is free. A few draws first; then the first free combination in list order. */
-export function suggestName(rng: () => number, taken: readonly string[] = []): string {
-  const pick = (list: readonly string[]): string => list[Math.min(list.length - 1, Math.floor(rng() * list.length))] ?? list[0] ?? '';
-  const draw = (): string => `${pick(ADJECTIVES)}-${pick(COLORS)}-${pick(ANIMALS)}`;
-  const first = draw();
-  if (taken.length === 0) return first;
-  const used = new Set(taken);
-  let name = first;
-  for (let i = 0; i < 8 && used.has(name); i++) name = draw();
-  if (!used.has(name)) return name;
-  for (const a of ADJECTIVES) for (const c of COLORS) for (const n of ANIMALS) if (!used.has(`${a}-${c}-${n}`)) return `${a}-${c}-${n}`;
-  return first;
-}
-
 const BOT_ID = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 
 /** Turns a typed name into the Bot id the agent accepts: lower-case, hyphens, at most 64 characters. */
@@ -444,7 +424,8 @@ export function activityBotName(bot: { name: string }): string {
   return plainLine(scrubSecrets(bot.name), 80);
 }
 
-const HIDDEN = '[hidden]';
+/** What stands in the place of a secret in a message as it is shown. */
+export const HIDDEN = '[hidden]';
 
 /** A user's or the Bot's message for the kit Prose: control characters, escape sequences and bidi overrides dropped, newlines
  *  kept, secrets hidden. A message is whole, however long; only a caller that names `max` (an approval's summary) gets a bounded
@@ -568,6 +549,7 @@ export function tabOf(raw: string | undefined): BotTab {
   return (BOT_TABS as readonly string[]).includes(raw ?? '') ? (raw as BotTab) : 'activity';
 }
 
+/** `runs` is an old address: it opens Model. `advanced` is the page Your own programs. */
 export const SETTINGS_SECTIONS = ['model', 'runs', 'behaviour', 'workers', 'guardrails', 'voice', 'files', 'advanced'] as const;
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
 
@@ -756,7 +738,6 @@ export function senderWho(who: string): { key: boolean; name: string } {
   return { key: false, name: clean(who) };
 }
 
-type Translate = (key: string, params?: Record<string, string>) => string;
 type Sender = { via: string; who: string } | null;
 
 /** Whether the owner wrote or spoke a message here: no sender, or one without a name from the terminal app or by voice (the agent
@@ -769,42 +750,13 @@ export function isOwnerSender(sender: Sender): boolean {
  *  by voice without a name too, and so may a door this Hub does not know: another sender's. */
 const OWNER_VOICE: readonly VoiceOrigin[] = ['ws', 'realtime', 'rest'];
 /** isOwnerSender for a row of the thread, which also says where a spoken message came in. */
-function isOwnerRow(r: { sender?: Sender; voice?: LogVoice | null }): boolean {
+export function isOwnerRow(r: { sender?: Sender; voice?: LogVoice | null }): boolean {
   return isOwnerSender(r.sender ?? null) && (!r.voice || OWNER_VOICE.includes(r.voice.origin));
 }
 
-function senderText(t: Translate, sender: Sender, doorText?: string): string {
-  const door = doorOf(sender?.via ?? '');
-  const w = senderWho(sender?.who ?? '');
-  const named = w.name === '' ? '' : w.key ? t('sender.key', { name: w.name }) : w.name;
-  if (door === 'direct') return named === '' ? t('sender.direct') : named;
-  const doorLabel = doorText ?? (door === 'other' ? t('sender.other') : t(`sender.via.${door}`));
-  return named === '' ? doorLabel : t('sender.line', { who: named, door: doorLabel });
-}
-
-/** The line under a message: who sent it and the door, from what the agent recorded. `t` is the page's translator. */
-export function senderLabel(t: Translate, sender: Sender): string {
-  return senderText(t, sender);
-}
-
-/** The doors that are chat apps: the line shows the app's own logo (kit icon of the same name) before its name. */
+/** The doors that are chat apps (each has the kit icon of its name). */
 export const CHAT_DOORS = ['telegram', 'slack', 'discord'] as const satisfies readonly Door[];
 export type ChatDoor = (typeof CHAT_DOORS)[number];
-
-// Stands in for the door's name while the line is built; cleaning drops control characters from names, so none holds it.
-const DOOR_SLOT = '\u0000';
-
-/**
- * The same line split around a chat app's name, so its logo sits right before it: `before` + logo + `door` + `after`.
- * Any other door gives the whole line in `before`, no logo and no `door`.
- */
-export function senderLine(t: Translate, sender: Sender): { before: string; mark: ChatDoor | null; door: string; after: string } {
-  const door = doorOf(sender?.via ?? '');
-  const mark = (CHAT_DOORS as readonly string[]).includes(door) ? (door as ChatDoor) : null;
-  if (mark === null) return { before: senderText(t, sender), mark: null, door: '', after: '' };
-  const [before = '', after = ''] = senderText(t, sender, DOOR_SLOT).split(DOOR_SLOT);
-  return { before, mark, door: t(`sender.via.${mark}`), after };
-}
 
 /** The longest message about a task the form takes (the agent takes 64 KiB; a task note is short). */
 export const TASK_MESSAGE_MAX = 4000;

@@ -69,7 +69,7 @@ describe('wizard_focus_moves_on_transition_only', () => {
     const el = document.activeElement as HTMLElement;
     expect(el.tagName).not.toBe('SELECT');
     expect(el.closest('[aria-hidden="true"]')).toBeNull();
-    expect(el.getAttribute('aria-haspopup')).toBe('listbox');
+    expect(el).toHaveAttribute('data-pick-field');
   });
   it('a field inside an aria-hidden, inert or hidden box is skipped for the next reachable one', () => {
     const Hid = ({ current }: { current: number }) => (

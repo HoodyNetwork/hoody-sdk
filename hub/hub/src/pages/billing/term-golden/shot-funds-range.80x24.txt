@@ -1,4 +1,4 @@
- Add funds                                                            [× Close]
+ ▪ Add funds                                                          [× Close]
  You’ll finish payment on the provider’s site.
  ──────────────────────────────────────────────────────────────────────────────
  Pay with                                                                     █
@@ -12,13 +12,13 @@
  └────────────────────────────────────┘ └────────────────────────────────────┘█
                                                                               █
  Amount                                                                       █
- ┃ $ 20                                                                    USD█
+ ┃ $ 20                                                                    USD
  ✗ Outside this method's range ($25.00 to $500.00). Nothing was charged.
 
  [$50] [$100]
 
  Payment method                                                  Balance after
  Card                                                            —
- You add                                                                     —
+ Nothing is charged until you pay on the next page.
  ──────────────────────────────────────────────────────────────────────────────
                                               [Cancel]  [Continue to payment ⇗]

@@ -1,4 +1,4 @@
-// An agent's model changes on its page. Change model opens the shared model chooser; a pick is sent once as
+// An agent's model changes on its page. A press on it opens the Hub's one model list; a pick is sent once as
 // PATCH /agents/<name>/model {model} and called saved only when the agents list, read back, shows it (flows-default.ts
 // setModel); then the page reads its list again. An answer the list does not show yet stays "may have gone through"
 // with Check again (a read, never a second send); a refusal says so and the old model stays. On real core (fixture
@@ -14,7 +14,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { routes } from '../routes';
 import aiStrings from '../strings.en.json';
 import forms from '@kit/forms/forms.strings.en.json';
-import chooser from '@kit/pickers/ModelChooser.strings.en.json';
 import speed from '@kit/widgets/SpeedBars.strings.en.json';
 import { agentsOf } from './logic';
 import { AgentOverview } from './Overview';
@@ -32,7 +31,7 @@ const catalogueRules = [
     { id: 'openai', prefix: 'openai/', display_name: 'OpenAI', status: st('ready') },
   ] })),
   reply(providers.providerRoutes.models, (req: FixtureRequest) => req.query.ready === 'true' && readyFails ? answers.refused(500, 'INTERNAL') : answers.ok({
-    models: req.query.ready === 'true' ? [{ spec: FREE }, { spec: GPT }] : [{ spec: FREE, display_name: 'Hoody Free' }, { spec: GPT, display_name: 'GPT-5' }],
+    models: [{ spec: FREE, display_name: 'Hoody Free' }, { spec: GPT, display_name: 'GPT-5' }],
   })),
 ];
 
@@ -82,15 +81,18 @@ async function remount(onModelSaved: () => void) {
   await renderPage(onModelSaved);
 }
 
-/** Change model, then GPT-5 in the chooser (ready on this computer). */
+/** The model's field on the page: named by its label, with the model in it. */
+const LABEL = strings['model.pick'].replace('{{name}}', 'helper');
+const field = () => screen.getByRole('button', { name: new RegExp(LABEL) });
+/** A press on the model, then GPT-5 in the list (ready on this computer). */
 async function pickGpt() {
-  const change = screen.queryByRole('button', { name: strings['model.change'] });
-  expect(change).not.toBeNull();
-  await userEvent.click(change!);
-  const drawer = await screen.findByRole('dialog');
+  await userEvent.click(field());
+  const drawer = await screen.findByRole('dialog', { name: LABEL });
   await userEvent.click(await within(drawer).findByRole('option', { name: /GPT-5/ }));
 }
 const patches = () => sent.filter((r) => r.method === 'PATCH');
+/** What the page says of a plain save: the model by its readable name, never its id. */
+const SAVED = strings['model.saved'].replace('{{name}}', 'helper').replace('{{model}}', 'GPT-5');
 
 afterEach(() => {
   cleanup();
@@ -100,19 +102,17 @@ afterEach(() => {
 // As Settings → Default model (def.savedUnknown): a pick whose readiness on this computer is unknown is saved with that caveat.
 const caveat = new RegExp(aiStrings['def.savedUnknown'].split('{{computer}}')[0]!.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
 const pickUnknownGpt = async () => {
-  await userEvent.click(screen.getByRole('button', { name: strings['model.change'] }));
-  const drawer = await screen.findByRole('dialog');
-  // Narrowed to GPT-5 first (as default.chooser.test does): every unknown row offers its own Use it anyway.
-  await userEvent.type(within(drawer).getByRole('searchbox'), 'gpt-5');
-  await userEvent.click(await within(drawer).findByRole('option', { name: /GPT-5/ }));
-  await userEvent.click(within(drawer).getByRole('button', { name: chooser['unk.use'] }));
+  await userEvent.click(field());
+  const drawer = await screen.findByRole('dialog', { name: LABEL });
+  // The search goes over all models: one that isn't checked yet is not in the short list. Its row says so, and a press takes it.
+  await userEvent.type(within(drawer).getByRole('combobox'), 'gpt-5');
+  await userEvent.click(await within(drawer).findByRole('option', { name: /GPT-5.*Not checked yet/ }));
 };
 
 describe('the model on the agent page', () => {
   it('a pick is one PATCH /agents/<name>/model {model}; it is saved only once the list read back shows it', async () => {
     const saved = await show('applies');
-    // The spec is an id: it shows in code type, as the read-only overview showed it.
-    expect(screen.getByText(FREE).tagName).toBe('CODE');
+    expect(field()).toHaveTextContent('Hoody Free');
     await pickGpt();
     await waitFor(() => expect(saved).toHaveBeenCalledTimes(1));
     expect(patches()).toHaveLength(1);
@@ -131,20 +131,20 @@ describe('the model on the agent page', () => {
     expect(alert).toHaveTextContent(forms['outcome.pendingShort']);
     expect(saved).not.toHaveBeenCalled();
     // The old model stays shown: the change is not applied on the page before the read-back confirms it.
-    expect(screen.getByText(FREE)).toBeInTheDocument();
+    expect(field()).toHaveTextContent('Hoody Free');
     stored = GPT;
     await userEvent.click(within(alert).getByRole('button', { name: forms['outcome.check'] }));
     await waitFor(() => expect(saved).toHaveBeenCalledTimes(1));
     expect(patches()).toHaveLength(1);
   });
 
-  it('"Use your own account" on the speed card opens the chooser at the account cards', async () => {
+  it('"Use your own account" on the speed card opens the window that connects a provider', async () => {
     await show('applies');
     await userEvent.click(screen.getByRole('button', { name: speed['speed.name'] }));
     await userEvent.click(screen.getByRole('button', { name: speed['speed.own'] }));
-    const drawer = await screen.findByRole('dialog');
-    const group = await within(drawer).findByRole('radiogroup', { name: chooser['mc.accounts'] });
-    await waitFor(() => expect(group).toContainElement(document.activeElement as HTMLElement));
+    const drawer = await screen.findByRole('dialog', { name: 'Connect a provider' });
+    await waitFor(() => expect(drawer).toContainElement(document.activeElement as HTMLElement));
+    expect(patches()).toHaveLength(0);
   });
 
   it('an unknown-readiness pick is saved with the caveat, not as a plain save', async () => {
@@ -152,7 +152,7 @@ describe('the model on the agent page', () => {
     await pickUnknownGpt();
     await waitFor(() => expect(saved).toHaveBeenCalledTimes(1));
     expect(await screen.findByText(caveat)).toBeInTheDocument();
-    expect(screen.queryByText(strings['model.saved'].replace('{{name}}', 'helper').replace('{{model}}', GPT))).toBeNull();
+    expect(screen.queryByText(SAVED)).toBeNull();
   });
   it('an unknown-readiness pick confirmed later by Check again keeps the caveat', async () => {
     const saved = await show('notYet', vi.fn(), { readyFails: true });
@@ -170,7 +170,7 @@ describe('the model on the agent page', () => {
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent(forms['outcome.failedShort']);
     expect(alert).toHaveTextContent(aiStrings['use.unsupported']);
-    expect(screen.getByText(FREE)).toBeInTheDocument();
+    expect(field()).toHaveTextContent('Hoody Free');
     expect(saved).not.toHaveBeenCalled();
     expect(patches()).toHaveLength(1);
   });
@@ -179,11 +179,9 @@ describe('the model on the agent page', () => {
 // A change whose outcome is unknown is held by core (attempts), keyed by the computer, the
 // realm and the agent, so leaving the page and coming back shows it again: never an editable row a second change could go over.
 describe('agent-model-held-write: an unknown change outlives the page', () => {
-  const changeButton = () => screen.getByRole('button', { name: strings['model.change'] });
-  // While the change is held the row offers no way to change the model: the kit row takes its actions away while the outcome
-  // is pending, and the button itself is off too. No Change model button that could be pressed.
-  const expectNoChange = () =>
-    expect(screen.queryAllByRole('button', { name: strings['model.change'] }).filter((b) => !b.hasAttribute('disabled') && b.getAttribute('aria-disabled') !== 'true')).toEqual([]);
+  const changeButton = field;
+  // While the change is held the model stands there and can't be pressed.
+  const expectNoChange = () => expect(field()).toBeDisabled();
 
   it('a pending change shows again after leaving and coming back: Check again, Change disabled, nothing sent again', async () => {
     const saved = await show('notYet');
@@ -213,7 +211,7 @@ describe('agent-model-held-write: an unknown change outlives the page', () => {
     stored = GPT;
     await userEvent.click(within(screen.getByRole('alert')).getByRole('button', { name: forms['outcome.check'] }));
     await waitFor(() => expect(saved).toHaveBeenCalledTimes(1));
-    expect(await screen.findByText(strings['model.saved'].replace('{{name}}', 'helper').replace('{{model}}', GPT))).toBeInTheDocument();
+    expect(await screen.findByText(SAVED)).toBeInTheDocument();
     expect(screen.queryByRole('alert')).toBeNull();
     expect(changeButton()).not.toBeDisabled();
     // Check again read the list and sent nothing.

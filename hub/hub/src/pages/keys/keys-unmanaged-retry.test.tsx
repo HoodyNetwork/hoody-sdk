@@ -12,6 +12,7 @@ import { REALM_A, managedShare, sharedServer } from "./fixtures";
 import { resetLedgers } from "./share-logic";
 import page from "./page";
 import strings from "./strings.en.json";
+import { openKey } from "./testInsp";
 
 vi.mock("@kit", async (orig) => ({ ...(await orig<Record<string, unknown>>()), showToast: vi.fn(), closeToast: vi.fn() }));
 
@@ -40,7 +41,7 @@ function freshStart(): void {
   answer.sent = [];
 }
 
-const SAM = /ghijklmnopqr/;
+const SAM = /Shared with Sam/;
 const tryAgain = () =>
   vi.mocked(showToast).mock.calls.map((c) => c[0]).find((x) => x.action?.label === strings["action.tryAgain"]);
 
@@ -49,14 +50,7 @@ const tryAgain = () =>
 async function failedPress(label: string) {
   const view = await renderPage(page, { state: "sharedServer", ...(label === strings["act.resume"] ? { path: "/keys?state=paused" } : {}) });
   act(() => setRealm(REALM_A));
-  await waitFor(
-    async () => {
-      const row = screen.getByRole("row", { name: SAM });
-      if (row.getAttribute("aria-selected") !== "true") await userEvent.click(row);
-      expect(screen.getByRole("row", { name: SAM })).toHaveAttribute("aria-selected", "true");
-    },
-    { timeout: 10000, interval: 300 },
-  );
+  await openKey(SAM);
   await userEvent.click(await screen.findByRole("button", { name: label }));
   await waitFor(() => expect(tryAgain()).toBeDefined(), { timeout: 10000 });
   expect(answer.sent).toHaveLength(1);

@@ -2,11 +2,21 @@
 // before the link was read, to the first link it sees, tells an unread key list from a gone key, and says a mint
 // proved made by any read-back lost its secret.
 import { CoreQueryProvider, bootFixtureCore } from '@core';
-import { render, screen, userEvent, waitFor } from '@app/testing';
+import { fireEvent, render, screen, userEvent, waitFor } from '@app/testing';
 import { describe, expect, it, vi } from 'vitest';
 import { editKeyBody, type Change, type LinkKey } from './data';
 import { KeyDrawer } from './parts/LinkDrawers';
+import calm from './parts/link/calm.strings.en.json';
 import strings from './strings.en.json';
+
+/** Addresses and notes each stand in a closed row, one open at a time: open the one, then take its field. */
+const inRow = (row: 'where' | 'notes', label: string): HTMLTextAreaElement => {
+  const head = screen.getByRole('button', { name: new RegExp(`^${calm[row]}`) });
+  if (head.getAttribute('aria-expanded') !== 'true') fireEvent.click(head);
+  return screen.getByLabelText(label) as HTMLTextAreaElement;
+};
+const ipsField = () => inRow('where', strings['ip.label']);
+const notesField = () => inRow('notes', strings['keyForm.notes']);
 
 const key: LinkKey = { id: 'k1', name: 'ci', prefix: 'hk_k1', enabled: true, allowlist: ['203.0.113.7'], expiresAt: null, notes: 'old', holderNote: '', createdAt: '2026-10-01T00:00:00Z', rotatedAt: null };
 const change = (run: Change<unknown, never>['run']) =>
@@ -26,7 +36,7 @@ describe('an edit sends only what changed', () => {
   it('a notes-only save leaves the allowlist (restricted elsewhere since) and the name out of the PATCH', async () => {
     const { edit, ui } = setup();
     render(ui({ editing: key, editId: 'k1', linkId: 'L1' }), { wrapper: CoreQueryProvider });
-    const notes = screen.getByLabelText(strings['keyForm.notes']);
+    const notes = notesField();
     await userEvent.clear(notes);
     await userEvent.type(notes, 'new note');
     await userEvent.click(screen.getByRole('button', { name: strings['ui.save'] }));
@@ -67,9 +77,9 @@ describe('a deep link opened before the link was read', () => {
     const view = render(ui({ editing: null, editId: 'k1', known: false }), { wrapper: CoreQueryProvider });
     expect(screen.getByText(strings['keyForm.unread'])).toBeInTheDocument();
     view.rerender(ui({ editing: key, editId: 'k1', known: true, linkId: 'L1' }));
-    await waitFor(() => expect(screen.getByLabelText(strings['keyForm.notes'])).toBeInTheDocument());
+    await waitFor(() => expect(notesField()).toBeInTheDocument());
     expect(screen.queryByText(strings['keyForm.replaced'])).toBeNull();
-    const notes = screen.getByLabelText(strings['keyForm.notes']);
+    const notes = notesField();
     await userEvent.clear(notes);
     await userEvent.type(notes, 'n2');
     await userEvent.click(screen.getByRole('button', { name: strings['ui.save'] }));
@@ -118,13 +128,13 @@ describe('a key refreshed while it is edited', () => {
   it('keeps the typed addresses, follows the untouched note, and Save sends only the edit', async () => {
     const { edit, ui } = setup();
     const view = render(ui({ editing: key, editId: 'k1', linkId: 'L1' }), { wrapper: CoreQueryProvider });
-    const ips = screen.getByLabelText(strings['ip.label']);
+    const ips = ipsField();
     await userEvent.clear(ips);
     await userEvent.type(ips, '198.51.100.9');
     // A refetch: the same key, a new object; someone else changed its note meanwhile.
     view.rerender(ui({ editing: { ...key, notes: 'theirs' }, editId: 'k1', linkId: 'L1' }));
-    await waitFor(() => expect((screen.getByLabelText(strings['keyForm.notes']) as HTMLTextAreaElement).value).toBe('theirs'));
-    expect((screen.getByLabelText(strings['ip.label']) as HTMLTextAreaElement).value).toBe('198.51.100.9');
+    await waitFor(() => expect(notesField().value).toBe('theirs'));
+    expect(ipsField().value).toBe('198.51.100.9');
     await userEvent.click(screen.getByRole('button', { name: strings['ui.save'] }));
     await waitFor(() => expect(edit).toHaveBeenCalledTimes(1));
     expect((edit.mock.calls[0] as unknown as [{ fields: Record<string, unknown> }])[0].fields).toEqual({ allowlist: ['198.51.100.9'] });
@@ -132,46 +142,46 @@ describe('a key refreshed while it is edited', () => {
   it('a half-typed address stays when a read changed another field of the key', async () => {
     const { ui } = setup();
     const view = render(ui({ editing: key, editId: 'k1', linkId: 'L1' }), { wrapper: CoreQueryProvider });
-    const ips = screen.getByLabelText(strings['ip.label']) as HTMLTextAreaElement;
+    const ips = ipsField();
     // The addresses shown, then one more being typed: it does not read as an address yet.
     const typed = `${ips.value}${ips.value === '' ? '' : '\n'}192.168.1`;
     await userEvent.type(ips, `${ips.value === '' ? '' : '{enter}'}192.168.1`);
     expect(ips.value).toBe(typed);
     view.rerender(ui({ editing: { ...key, notes: 'theirs' }, editId: 'k1', linkId: 'L1' }));
-    await waitFor(() => expect((screen.getByLabelText(strings['keyForm.notes']) as HTMLTextAreaElement).value).toBe('theirs'));
-    expect((screen.getByLabelText(strings['ip.label']) as HTMLTextAreaElement).value).toBe(typed);
+    await waitFor(() => expect(notesField().value).toBe('theirs'));
+    expect(ipsField().value).toBe(typed);
   });
   it('a half-typed address and a read that changed the list: the typed text stays and the change is shown as a conflict', async () => {
     const { ui } = setup();
     const view = render(ui({ editing: key, editId: 'k1', linkId: 'L1' }), { wrapper: CoreQueryProvider });
-    const ips = screen.getByLabelText(strings['ip.label']) as HTMLTextAreaElement;
+    const ips = ipsField();
     const typed = `${ips.value}${ips.value === '' ? '' : '\n'}192.168.1`;
     await userEvent.type(ips, `${ips.value === '' ? '' : '{enter}'}192.168.1`);
     view.rerender(ui({ editing: { ...key, allowlist: ['192.0.2.1'] }, editId: 'k1', linkId: 'L1' }));
     expect(await screen.findByText(conflict(strings['ip.label']))).toBeInTheDocument();
-    expect((screen.getByLabelText(strings['ip.label']) as HTMLTextAreaElement).value).toBe(typed);
+    expect(ipsField().value).toBe(typed);
   });
   it('an edited address list that a read restricted too: Save is held until the person picks; the new value sends nothing', async () => {
     const { edit, ui } = setup();
     const view = render(ui({ editing: key, editId: 'k1', linkId: 'L1' }), { wrapper: CoreQueryProvider });
-    const ips = screen.getByLabelText(strings['ip.label']);
+    const ips = ipsField();
     await userEvent.clear(ips);
     await userEvent.type(ips, '198.51.100.9');
     view.rerender(ui({ editing: { ...key, allowlist: ['192.0.2.1'] }, editId: 'k1', linkId: 'L1' }));
     expect(await screen.findByText(conflict(strings['ip.label']))).toBeInTheDocument();
-    expect((screen.getByLabelText(strings['ip.label']) as HTMLTextAreaElement).value).toBe('198.51.100.9');
+    expect(ipsField().value).toBe('198.51.100.9');
     const save = screen.getByRole('button', { name: strings['ui.save'] }) as HTMLButtonElement;
     expect(save).toBeDisabled();
     await userEvent.click(save).catch(() => undefined);
     expect(edit).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole('button', { name: strings['keyForm.conflictTheirs'] }));
-    await waitFor(() => expect((screen.getByLabelText(strings['ip.label']) as HTMLTextAreaElement).value).toBe('192.0.2.1'));
+    await waitFor(() => expect(ipsField().value).toBe('192.0.2.1'));
     expect(screen.queryByText(conflict(strings['ip.label']))).toBeNull();
   });
   it('keeping the typed value sends it as an edit of the value that was shown', async () => {
     const { edit, ui } = setup();
     const view = render(ui({ editing: key, editId: 'k1', linkId: 'L1' }), { wrapper: CoreQueryProvider });
-    const notes = screen.getByLabelText(strings['keyForm.notes']);
+    const notes = notesField();
     await userEvent.clear(notes);
     await userEvent.type(notes, 'mine');
     view.rerender(ui({ editing: { ...key, notes: 'theirs' }, editId: 'k1', linkId: 'L1' }));

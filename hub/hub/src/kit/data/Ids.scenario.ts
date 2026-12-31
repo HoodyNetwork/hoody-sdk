@@ -105,6 +105,7 @@ const block = scenarios('CodeBlock', CodeBlock, {
   ignored: {
     className: 'no CSS classes in a terminal',
     wrap: 'the terminal always wraps code lines (it has no sideways scroll); Copy gives the exact text either way',
+    wholeWords: 'where a line breaks is the terminal\'s own: between words, and inside one only when it is wider than the line',
     maxHeight: 'the terminal block is as tall as its lines; the page body scrolls',
   },
   unsupported: {},

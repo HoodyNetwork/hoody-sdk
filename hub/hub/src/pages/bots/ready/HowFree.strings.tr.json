@@ -1,0 +1,14 @@
+{
+  "title": "Ne kadar serbest?",
+  "tools": "Yalnızca kendi araçları",
+  "tools.line": "Yalnızca birlikte geldiği araçları kullanır. Yeni bir şey yapmadan önce sorar.",
+  "build": "Her şeyi yapabilir",
+  "build.line": "Kod ve zamanlama ekleyebilir. İstemediğiniz bir şeyi yayımlamadan önce sorar.",
+  "all": "Sınırsız",
+  "all.line": "Kendi başına karar verir ve yayımlar. Yalnızca bir şey satın almadan veya daha fazla kişiye erişim vermeden önce ve bir adımı yalnızca siz yapabildiğinizde sorar.",
+  "note": "Bir şey satın almadan veya daha fazla kişiye erişim vermeden önce her zaman sorar. Siz istemedikçe anahtarlar ve parolalar gizli kalır.",
+  "confirm.title": "{{name}} sınırsız çalışsın mı?",
+  "confirm.body": "Kendi başına karar verebilir ve yayımlayabilir. Yalnızca bir şey satın almadan veya daha fazla kişiye erişim vermeden önce ve bir adımı yalnızca siz yapabildiğinizde sorar.",
+  "confirm.yes": "“Sınırsız” seçeneğini kullan",
+  "cancel": "İptal"
+}

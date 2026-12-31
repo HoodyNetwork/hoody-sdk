@@ -10,10 +10,10 @@
 // and the fence's revision; on return they seed the form (same Bot and uid only), so a Bot changed meanwhile shows the
 // stale band. A model is never an unsaved edit: it is saved, or it is not chosen.
 import { type Handoff, hostEnv, plan, providers, useCore } from '@core';
-import { AnatomySection, Band, Button, ComputerLetter, ComputerStatePill, useComputerChoice, useComputerStateWord, useComputerStateWords, ConfirmDialog, Disclosure, FormFooter, Outcome, OutcomeBanner, PickerPanel, type PickerItem, Row, SegmentedControl, SettingGroup, SettingRow, Spinner, SettingSwitch, TextButton, TextField, flagged, levelFor, levelRefusal, modelLevels, modelName as nameOfModel, useGo, usePageLink, useStrings, Why, type ThinkingLevel } from '@kit';
+import { AnatomySection, Band, Button, choseModel, ComputerLetter, ComputerStatePill, useComputerChoice, useComputerStateWord, useComputerStateWords, ConfirmDialog, FormFooter, Outcome, OutcomeBanner, PickerPanel, type PickerItem, SignText, SegmentedControl, SettingGroup, SettingRow, SettingsForm, Spinner, SettingSwitch, TextButton, TextField, flagged, levelPressed, levelRefusal, modelLevels, modelName as nameOfModel, useGo, usePageLink, useStrings, useWindow, Why, type ThinkingLevel } from '@kit';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { links as aiLinks } from '../../ai/links';
-import { heldAttempt, routingSetOf, useBotEffortCap, useBotModelSpec, useClaudeSet, useHelperAgents, useHelperLevelCap, useLeadCap, WORKER_EFFORTS, type BotView, type WorkerEffort, type Lead, type Change, type Computer, type GuardrailsResult, type ModelRow, type SavedSettings, type SettingsPatch, type Workers } from '../data';
+import { heldAttempt, routingSetOf, useBotEffortCap, useBotModelSpec, useClaudeSet, useHelperAgents, useHelperLevelCap, useKeepsDayLimit, useLeadCap, WORKER_EFFORTS, type BotView, type WorkerEffort, type Lead, type Change, type Computer, type GuardrailsResult, type ModelRow, type SavedSettings, type SettingsPatch, type Workers } from '../data';
 import { agentsDirty, formAgentOf, helpersOf, helpersSpec, isCombined, leadAfter, leadDiffersFromNow, leadDirty, leadAgentWaiting, leadFormOf, leadModelWaiting, leadNow, leadPatch, leadRefusalKey, leadWaiting, maskId, parseBotKey, routingBody, routingDirty, routingFormOf, routingProblem, routingRefusal, SETTINGS_SECTIONS, speechPatch, voiceDirty, voiceFormOf, voiceProblem, voiceRefusalKey, workersAfter, workersDirty, workersFormOf, type HelpersBase, workersPatch, workersProblem, workersRefusalKey, type LeadForm, type SettingsSection, type VoiceForm, type WorkersForm } from '../logic';
 import { links } from '../links';
 import { labelOf, specOf, useBotChooser, useReturnTrip, whyText } from '../model-adapters';
@@ -27,10 +27,13 @@ import { allowConfirmLines, autoStateOf } from './AutoApprove';
 import { RailDrawer } from './RailDrawer';
 import { ModelSettings } from './ModelSettings';
 import { TooOldAnswer, TooOldLine } from './AgentTooOld';
+import { limitProblem, shortDollars } from '../spend';
+import { SpendLimit } from './SpendLimit';
+import { ProgramSettings,programFormOf, programPatch, programProblem } from './ProgramSettings';
 import { RunsOnCapFailed } from './RunsOn';
 import { VoiceSettings } from './VoiceSettings';
 import { FilesSettings, FileUsageFacts } from './FilesSettings';
-import { filePolicyOf, filePolicyPatch } from '../files.logic';
+import { fileLimitsFit, filePolicyOf, filePolicyPatch } from '../files.logic';
 import { WorkersSettings } from './WorkersSettings';
 import s from './pane.module.css';
 import { useSettingsLastSaves, type SettingsLastSave, type SettingsLastSaves } from './settingsLastSave';
@@ -42,17 +45,19 @@ export { useSettingsLastSaves, withLastSave, type SettingsLastSave, type Setting
 /** The save a Settings change went through: `save` (Model, Behaviour, Helpers, Voice) or `rules` (Guardrails). */
 type LastSave = SettingsLastSave['hook'];
 
-const active0 = (section: SettingsSection | undefined): SettingsSection => section === 'runs' ? 'model' : section ?? 'model';
+/** A section with a page of its own; `runs` is an old address (logic.ts SETTINGS_SECTIONS). `advanced` is the page Your own programs. */
+type Page = Exclude<SettingsSection, 'runs'>;
+const PAGES = SETTINGS_SECTIONS.filter((id): id is Page => id !== 'runs');
+const active0 = (section: SettingsSection | undefined): Page => section === 'runs' || section === undefined ? 'model' : section;
 
-const LABEL: Record<SettingsSection, 'model.title' | 'runs.title' | 'behaviour.title' | 'workers.title' | 'guard.title' | 'voice.title' | 'files.title' | 'advanced.title'> = {
+const LABEL: Record<Page, 'model.title' | 'behaviour.title' | 'workers.title' | 'guard.title' | 'voice.title' | 'files.title' | 'program.page'> = {
+  advanced: 'program.page',
   model: 'model.title',
-  runs: 'runs.title',
   behaviour: 'behaviour.title',
   workers: 'workers.title',
   guardrails: 'guard.title',
   voice: 'voice.title',
   files: 'files.title',
-  advanced: 'advanced.title',
 };
 
 interface Props {
@@ -110,17 +115,19 @@ export function SettingsDrawer({ section, onSection, onClose, bot, models, compu
   // The form mounts when the drawer opens, so it always starts from what the Bot holds now.
   if (section === undefined) return null;
   return (
-    <SettingsForm key={`${botId}:${rev}:${restore?.id ?? ''}`} section={section} onSection={onSection} onClose={onClose} bot={bot} models={models} computers={computers} save={save} saveRules={saveRules} restore={rev === 0 ? restore : null} onReload={() => { save.reset(); saveRules.reset(); reloaded(); }} title={t('settings.title', { name: bot.name })} onRestart={onRestart}
+    <BotForm key={`${botId}:${rev}:${restore?.id ?? ''}`} section={section} onSection={onSection} onClose={onClose} bot={bot} models={models} computers={computers} save={save} saveRules={saveRules} restore={rev === 0 ? restore : null} onReload={() => { save.reset(); saveRules.reset(); reloaded(); }} title={t('settings.title', { name: bot.name })} onRestart={onRestart}
       focus={focus} onFocused={onFocused}
-      lastSave={held?.hook ?? null} savedSection={held?.section} onSaveStart={(hook, from) => started({ bot: botId, hook, section: from })} />
+      lastSave={held?.hook ?? null} savedSection={held?.section} onSaveStart={(hook, from, allow) => started({ bot: botId, hook, section: from, ...(allow === undefined ? {} : { allow }) })} />
   );
 }
 
-function SettingsForm({ section, onSection, onClose, bot, models, computers, save, saveRules, restore, onReload, title, lastSave, savedSection, onSaveStart, onRestart, focus, onFocused }: Omit<Props, 'lastSave' | 'onSaveStart'> & { restore: Handoff | null; onReload: () => void; title: string; lastSave: LastSave | null; savedSection: SettingsSection | undefined; onSaveStart: (hook: LastSave, from: SettingsSection) => void }) {
+function BotForm({ section, onSection, onClose, bot, models, computers, save, saveRules, restore, onReload, title, lastSave, savedSection, onSaveStart, onRestart, focus, onFocused }: Omit<Props, 'lastSave' | 'onSaveStart'> & { restore: Handoff | null; onReload: () => void; title: string; lastSave: LastSave | null; savedSection: SettingsSection | undefined; onSaveStart: (hook: LastSave, from: SettingsSection, allow?: boolean) => void }) {
   const t = useStrings(strings);
   const { byId } = pageFaq(t);
   // A trip back seeds the text fields only for this same Bot (key and uid); its revision becomes the fence below.
   const [seed] = useState(() => (restore?.draft?.kind === 'settings' && restore.draft.botKey === bot.key && restore.draft.uid === bot.uid ? restore.draft : null));
+  // Its connect window opens once: not again when the Model section is shown a second time.
+  const [tripTaken, setTripTaken] = useState(false);
   const [name, setName] = useState(seed ? seed.name : bot.name);
   const [role, setRole] = useState(seed ? seed.role : bot.role);
   const [instructions, setInstructions] = useState(seed ? seed.instructions : bot.instructions);
@@ -129,23 +136,27 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
   const [level, setLevel] = useState<WorkerEffort>(bot.effort ?? '');
   // How the last saved pick read, and why the last pick did not save (shown under the list).
   const [savedAs, setSavedAs] = useState<'ready' | 'unknown' | 'inherited'>('ready');
-  const [why, setWhy] = useState<{ why: Why; spec: string; c: Choice } | null>(null);
+  const [why, setWhy] = useState<{ why: Why; spec: string; c: Choice; level: string } | null>(null);
   // A pick made before the Bot's computer's models were read: it waits for a read that settles at `seq` or later, and is
   // sent on the fence it was made on (`fence`): a Bot changed meanwhile refuses it as stale, never overwritten unseen.
-  const [pickWait, setPickWait] = useState<{ c: Choice; seq: number; fence: { uid: string; revision: number }; scope: string } | null>(null);
+  const [pickWait, setPickWait] = useState<{ c: Choice; level: string; seq: number; fence: { uid: string; revision: number }; scope: string } | null>(null);
   // Set at the close press, before the close commits: a waiting pick never sends after it.
   const closing = useRef(false);
   const [yolo, setYolo] = useState(bot.yolo);
-  // MCP hints: only for an agent whose read carries the setting (null: no switch, never sent).
-  const [mcpHints, setMcpHints] = useState(bot.mcpHints ?? true);
-  const mcpHintsEdited = typeof bot.mcpHints === 'boolean' && mcpHints !== bot.mcpHints;
+  // The settings for programs that call the Bot.
+  const [program, setProgram] = useState(() => programFormOf(bot));
+  const programEdited = Object.keys(programPatch(program, bot)).length > 0;
+  // What a save of them sent, until the Bot is read at the revision that save answered; and whether that read holds something else.
+  const [programSent, setProgramSent] = useState<{ form: typeof program; revision: number } | null>(null);
+  const [programDiffers, setProgramDiffers] = useState(false);
   const [rules, setRules] = useState(seed ? seed.rules : bot.guardrails.join('\n'));
   const [check, setCheck] = useState<Check>(bot.guardrailCheck);
   const [anyComputer, setAnyComputer] = useState(bot.allowedComputers === null);
   const [allowed, setAllowed] = useState<string[]>(bot.allowedComputers ?? []);
-  const [confirmOff, setConfirmOff] = useState(false);
+  const [dayLimit, setDayLimit] = useState<number | null>(bot.dayLimit ?? null);
+  const [confirmOff, setConfirmOff] = useWindow('bot-guard-off');
   // Auto-approve Off to On names its effect first; Off is one press. Cancel leaves the form as it was.
-  const [askYolo, setAskYolo] = useState(false);
+  const [askYolo, setAskYolo] = useWindow('bot-allow');
   // Allow everything's switch: the header's button and a task's approval card open Behaviour with it focused (once, never changed), and its state
   // across the open tasks (a task that has not applied the saved setting) is said under it.
   const autoState = autoStateOf(bot);
@@ -193,7 +204,7 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
   // then what this form's own save left, and a newer read of the Bot while no pick is on its way). `runsSaved`: this form saved one, so its change waits for the next conversation.
   const [leadForm, setLeadForm] = useState<LeadForm>(() => leadFormOf(bot.lead));
   // The pick the agent refused because Claude Code there is too old for a Bot.
-  const [refusedOld, setRefusedOld] = useState<{ spec: string } | null>(null);
+  const [refusedOld, setRefusedOld] = useState<{ spec: string; level: WorkerEffort } | null>(null);
   const [leadBase, setLeadBase] = useState<Lead | undefined>(bot.lead);
   const [runsSaved, setRunsSaved] = useState(false);
   // This form's own save cleared Claude Code's model back to the default: no reported model says whether that differs, so the save says it applies at the restart.
@@ -211,7 +222,7 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
   };
 
   const editable = bot.caps.botExpect;
-  const active: SettingsSection = active0(section);
+  const active = active0(section);
   // Opened at Allow everything (the header's button, a task's card): the switch scrolls into view and takes focus once the drawer drew it,
   // after the drawer's own first focus. The switch's input is the kit Switch's own focusable element. A browser page only: the
   // terminal has no animation frame and no DOM focus (its drawer opens at the section, the switch in its list).
@@ -241,7 +252,7 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
     const c = computers.find((x) => x.id === id);
     if (!c) return { id, label: maskId(id) };
     const { place, shown } = botComputerChoice(asChoice, c);
-    return { id, label: c.name, lead: <ComputerLetter name={c.name} color={c.color} />, ...(place ? { note: flagged(c.flag, place) } : {}), ...(shown ? { aside: <ComputerStatePill state={shown} columnLabels={stateWords} />, keywords: [stateWord(shown)] } : {}) };
+    return { id, label: c.name, lead: <ComputerLetter name={c.name} color={c.color} />, ...(place ? { note: flagged(c.flag, place) } : {}), ...(shown ? { aside: <ComputerStatePill state={shown} id={c.id} columnLabels={stateWords} />, keywords: [stateWord(shown)] } : {}) };
   };
   const runningNow = computers.filter((c) => c.state === 'running' && !openAllowed.includes(c.id));
   const computerItems: PickerItem[] = [
@@ -272,19 +283,25 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
   const rulesList = linesOf(rules.split('\n'));
   // Each section's edits: what that section's Save sends (submit). The drawer's close guard counts every section's (`dirty`);
   // a section's Save is offered only for its own, so an edit elsewhere never makes an untouched section's Save send.
-  const filesPatch = filePolicyPatch(fileForm, fileBase);
-  const editedIn: Record<'behaviour' | 'guardrails' | 'voice' | 'workers' | 'files', boolean> = {
-    behaviour: name !== bot.name || role !== bot.role || instructions !== bot.instructions || yolo !== bot.yolo || mcpHintsEdited,
+  // An agent update can change what it accepts while this draft is open.
+  const savedFiles = fileBase && bot.files ? { ...fileBase, supported_kinds: bot.files.supported_kinds } : fileBase;
+  const filesPatch = filePolicyPatch(fileForm, savedFiles);
+  const keepsLimit = useKeepsDayLimit(bot);
+  const limitEdited = keepsLimit && !Object.is(dayLimit, bot.dayLimit ?? null);
+  const editedIn: Record<Exclude<Page, 'model'>, boolean> = {
+    behaviour: name !== bot.name || role !== bot.role || instructions !== bot.instructions || yolo !== bot.yolo,
+    advanced: programEdited,
     guardrails:
       rulesList.join('\n') !== linesOf(bot.guardrails).join('\n') ||
       check !== bot.guardrailCheck ||
+      limitEdited ||
       anyComputer !== (bot.allowedComputers === null) ||
       (!anyComputer && allowed.join(',') !== (bot.allowedComputers ?? []).join(',')),
     files: filesPatch !== undefined,
     voice: voiceDirty(voiceForm, bot.speech.config),
     workers: workersDirty(workersForm, workersBase) || helpersDirty,
   };
-  const dirty = editedIn.behaviour || editedIn.guardrails || editedIn.voice || editedIn.files || editedIn.workers;
+  const dirty = editedIn.behaviour || editedIn.guardrails || editedIn.voice || editedIn.files || editedIn.workers || editedIn.advanced;
   // A returned draft (a trip to the AI page and back) stands at the revision it left at, even where its text matches the Bot now: until this form's own save
   // answers, or Reload, the fence keeps that revision and a newer Bot shows Changed elsewhere, so nothing done meanwhile is overwritten unseen.
   const [draftHeld, setDraftHeld] = useState(seed !== null);
@@ -349,6 +366,15 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
     setFence((f) => (revision > f.revision ? { ...f, revision } : f));
     setDraftHeld(false);
   };
+  // The settings for programs after a save: what the Bot is read to hold counts, not what was sent. Where the two differ, the read
+  // values are shown and the group says so; a field changed again meanwhile stays.
+  useEffect(() => {
+    if (!programSent || bot.guardrailRevision < programSent.revision) return;
+    setProgramSent(null);
+    if (Object.keys(programPatch(programSent.form, bot)).length === 0) return;
+    setProgramDiffers(true);
+    setProgram((now) => (now === programSent.form ? programFormOf(bot) : now));
+  }, [programSent, bot]);
   // A Runs on save whose answer was lost and that a read-back then proved (Check again): the Bot holds the draft at the proving read's
   // revision. The draft becomes the baseline and the fence follows that revision, so it is neither an unsaved edit nor Changed elsewhere,
   // and the next save is fenced by the Bot's revision now. Only a draft the view holds exactly is reconciled.
@@ -374,15 +400,17 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
     }
   }, [bot.files, bot.guardrailRevision, fileBase, fileForm, fileRevision, editedIn.files, save.proved, savedFrom]);
   // Model saves on the pick: it has no footer.
-  const multi = active === 'behaviour' || active === 'workers' || active === 'guardrails' || active === 'voice' || active === 'files';
-  const sectionDirty = active !== 'model' && active !== 'advanced' && active !== 'runs' && editedIn[active];
-  const filesBlocked = active === 'files' && (!editable || !fence.uid || !Number.isSafeInteger(fence.revision) || fence.revision < 0 || !bot.files || !filePolicyOf(fileForm));
+  const multi = active !== 'model';
+  const sectionDirty = active !== 'model' && editedIn[active];
+  const filesBlocked = active === 'files' && (!editable || !fence.uid || !Number.isSafeInteger(fence.revision) || fence.revision < 0 || !bot.files || !filePolicyOf(fileForm) || !fileForm || !fileLimitsFit(fileForm));
+  const limitBlocked = active === 'guardrails' && limitEdited && limitProblem(dayLimit);
   const voiceBlocked = active === 'voice' && voiceProblem(voiceForm) !== undefined;
   // Behaviour sends the role and the instructions with every save: what the Bot's agent would refuse in them (too long, a
   // control or invisible character) is said at its field, and Save waits on it.
   const roleLong = active === 'behaviour' && roleTooLong(role);
   const instrProblem = active === 'behaviour' ? instructionsProblem(instructions) : null;
   const behaviourBlocked = roleLong || instrProblem !== null;
+  const programBlocked = active === 'advanced' && programProblem(program, bot) !== undefined;
   // A plan's model is sent only to an agent that lists bot_backend (an older one would drop it), from a view this Hub could read.
   const { cap: leadCap, retry: leadCapRetry } = useLeadCap(parseBotKey(bot.key)?.computerId);
   // So are the levels: the Bot's own, and one for helpers that follow it.
@@ -418,12 +446,17 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
   // Behaviour saves its fields; Guardrails saves the mode and computers, then the rules (two routes). A save whose PATCH went through but whose rules did not leaves the Bot at
   // the revision that PATCH answered, which the fence follows: the retry (the same PATCH again, then the rules) is based on it, so another writer's change since is a refusal.
   const submit = () => {
-    if (gone || computersBlocked || voiceBlocked || filesBlocked || workersBlocked || behaviourBlocked || !sectionDirty) return;
+    if (gone || computersBlocked || limitBlocked || voiceBlocked || filesBlocked || workersBlocked || behaviourBlocked || programBlocked || !sectionDirty) return;
     setSavedFrom(active);
-    onSaveStart(active === 'guardrails' ? 'rules' : 'save', active);
-    if (active === 'behaviour')
-      own(save.run({ patch: { name, role, instructions, ...(bot.yoloUnknown && !yolo ? {} : { yolo }), ...(typeof bot.mcpHints === 'boolean' ? { mcp_hints: mcpHints } : {}) }, uid: fence.uid, revision: fence.revision }).then((r) => follow(r.data?.revision)));
-    else if (active === 'workers')
+    onSaveStart(active === 'guardrails' ? 'rules' : 'save', active, active === 'behaviour' ? yolo !== bot.yolo : undefined);
+    if (active === 'behaviour') {
+      own(save.run({ patch: { name, role, instructions, ...(bot.yoloUnknown && !yolo ? {} : { yolo }) }, uid: fence.uid, revision: fence.revision }).then((r) => follow(r.data?.revision)));
+    } else if (active === 'advanced') {
+      own(save.run({ patch: programPatch(program, bot), uid: fence.uid, revision: fence.revision }).then((r) => {
+        follow(r.data?.revision);
+        if (r.data?.revision !== undefined) setProgramSent({ form: program, revision: r.data.revision });
+      }));
+    } else if (active === 'workers')
       own(save.run({ patch: { ...workersPatch(workersForm, workersBase), ...(routingEdited ? { routing: routingBody(routingForm) } : {}), ...(agentsEdited ? { allowed_agents: anyAgent ? [] : agents } : {}) }, uid: fence.uid, revision: fence.revision }).then((r) => {
         follow(r.data?.revision);
         // A level their model does not have: the choice goes back to the one that worked with that model, else to the model's own setting.
@@ -457,7 +490,7 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
     else
       own(
         saveRules
-          .run({ patch: { guardrail_check: check, allowed_computers: anyComputer ? [] : allowed }, rules: rulesList, uid: fence.uid, revision: fence.revision })
+          .run({ patch: { guardrail_check: check, allowed_computers: anyComputer ? [] : allowed, ...(limitEdited ? { day_limit_usd: dayLimit } : {}) }, rules: rulesList, uid: fence.uid, revision: fence.revision })
           .then((r) => follow(r.data?.revision)),
       );
   };
@@ -479,12 +512,15 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
       setRole(bot.role);
       setInstructions(bot.instructions);
       setYolo(bot.yolo);
-      setMcpHints(bot.mcpHints ?? true);
+    } else if (active === 'advanced') {
+      setProgram(programFormOf(bot));
+      setProgramDiffers(false);
     } else if (active === 'guardrails') {
       setRules(bot.guardrails.join('\n'));
       setCheck(bot.guardrailCheck);
       setAnyComputer(bot.allowedComputers === null);
       setAllowed(bot.allowedComputers ?? []);
+      setDayLimit(bot.dayLimit ?? null);
     } else if (active === 'voice') setVoiceForm(voiceFormOf(bot.speech.config));
     else if (active === 'files') setFileForm(fileBase);
     else if (active === 'workers') {
@@ -499,6 +535,9 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
   };
   // A Behaviour save the agent refused for its instructions (400 bad_request, details.field: a tag it does not take) names them.
   const behaviourRefusal = active === 'behaviour' && savedFrom === 'behaviour' && save.outcome === 'failed' && !saveRefusal && save.code === 'bad_request' && save.details?.field === 'instructions' ? t('behaviour.refusedInstructions') : undefined;
+  // One refused for a number of the settings for programs names that field, in their group.
+  const programRefused = savedFrom === 'advanced' && save.outcome === 'failed' && !saveRefusal && (save.details?.field === 'wait_seconds' || save.details?.field === 'realtime_max_items') ? save.details.field : undefined;
+  const limitRefused = saveRules.outcome === 'failed' && !rulesRefusal && saveRules.details?.field === 'day_limit_usd';
   // A refused voice save says which setting the agent did not take (from its code and details, never its text).
   const refusalKey = active === 'voice' && savedFrom === 'voice' && save.outcome === 'failed' && !saveRefusal ? voiceRefusalKey(save.code, save.details) : undefined;
   const voiceRefusal = active === 'voice' && savedFrom === 'voice' && save.outcome === 'failed' && !saveRefusal ? (refusalKey ? t(refusalKey as 'voice.refused.generic') : t('voice.refused.generic')) : undefined;
@@ -532,22 +571,26 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
   // A restart while a save is running or may have gone through could start the conversation before the choice lands: it waits for that save.
   const restartHeld = save.running || save.outcome === 'pending' || ownSaves > 0;
   const rulesState = active === 'guardrails' && saveRules.outcome === 'done' ? saveRules.data?.rules : undefined;
+  /** "Check the rules" after a save that may have gone through: the rules the Bot holds are shown by Discard's own way, so what is edited
+   *  in another section stays. Not before the Bot was read again since that save: it would still show the rules from before it. */
+  const canCheckRules = rulesState === 'unknown' && bot.guardrailRevision >= fence.revision;
 
   const botAt = parseBotKey(bot.key);
   const botComputer = botAt?.computerId;
   const modelNames = { free: providers.FREE_NAME, any: t('model.anyName') };
   // The plans are read in the realm the Bot lives in, with the models.
-  const mc = useBotChooser(botComputer, computers, models, model, modelNames, null, botAt?.realm ?? null);
+  const helperHeld = [workersForm.hModel, routingForm.light.model, routingForm.heavy.model];
+  const mc = useBotChooser(botComputer, computers, models, model, modelNames, null, botAt?.realm ?? null, helperHeld);
   // The helper and tier lists offer what the Bot's computer can run now (its catalogue and readiness, as the Model section
   // judges), never the unscoped models read: a model that needs a key is not offered; a held one stays.
-  const helperHeld = [workersForm.hModel, routingForm.light.model, routingForm.heavy.model];
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the held specs are the deps
   const helperModels = useMemo(() => helperOptions(mc.catalogue.evidence, helperHeld, modelNames), [mc.catalogue.evidence, helperHeld.join('\n'), modelNames.any]);
   const aiPage = usePageLink('ai');
   const saveBusy = save.running || save.outcome === 'pending';
   // The trip to the AI page carries the text fields and the fence's revision; the other sections are asked about.
   const unsaved = (): string[] => [
-    ...(yolo !== bot.yolo || mcpHintsEdited ? [t('behaviour.title')] : []),
+    ...(yolo !== bot.yolo ? [t('behaviour.title')] : []),
+    ...(programEdited ? [t('program.page')] : []),
     ...(voiceDirty(voiceForm, bot.speech.config) ? [t('voice.title')] : []),
     ...(workersDirty(workersForm, workersBase) || helpersDirty ? [t('workers.title')] : []),
     ...(check !== bot.guardrailCheck || anyComputer !== (bot.allowedComputers === null) || (!anyComputer && allowed.join(',') !== (bot.allowedComputers ?? []).join(',')) ? [t('guard.title')] : []),
@@ -569,7 +612,7 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
   // The read's scope (account, realm, the computer's address, generation): a waiting pick belongs to the one it was made in.
   const sc = mc.catalogue.scope;
   const scopeNow = sc ? `${sc.account}|${sc.realm}|${sc.computer}|${sc.gen}|${sc.boot}` : '';
-  const waitPick = (c: Choice, again: boolean) => {
+  const waitPick = (c: Choice, again: boolean, withLevel: string) => {
     setWhy(null);
     const floor = (mc.catalogue.settledSeq ?? 0) + 1;
     let seq = floor;
@@ -578,11 +621,11 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
       const f = mc.catalogue.pressRetry();
       seq = typeof f === 'number' ? Math.max(f, floor) : floor;
     } else if (!mc.catalogue.reading) mc.catalogue.retry();
-    setPickWait({ c, seq, fence: { uid: fence.uid, revision: fence.revision }, scope: scopeNow });
+    setPickWait({ c, level: withLevel, seq, fence: { uid: fence.uid, revision: fence.revision }, scope: scopeNow });
   };
   /** A pick: judged against the newest evidence for the Bot's computer, then saved at once; not ok saves nothing. Not read
    *  yet (and the computer has an address): the pick waits for the read; `settled`: the call the wait makes, never waits. */
-  const pickModel = (c: Choice, settled = false, on: { uid: string; revision: number } = fence) => {
+  const pickModel = (c: Choice, settled = false, on: { uid: string; revision: number } = fence, withLevel: string = level) => {
     const spec = specOf(c);
     setPickWait(null);
     if (gone || save.outcome === 'pending' || closing.current) return;
@@ -591,8 +634,8 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
     const onPlan = to.backend === 'acp';
     const v = onPlan ? { ok: true as const, readiness: c.kind === 'model' ? c.readiness : ('unknown' as const) } : mc.judge(c, spec);
     if (!v.ok) {
-      if (v.why === 'unread' && mc.computer && !settled) return waitPick(c, false);
-      return setWhy({ why: v.why === 'unread' && mc.computer ? 'lost' : v.why, spec, c });
+      if (v.why === 'unread' && mc.computer && !settled) return waitPick(c, false, withLevel);
+      return setWhy({ why: v.why === 'unread' && mc.computer ? 'lost' : v.why, spec, c, level: withLevel });
     }
     setWhy(null);
     // Who answers, and with what: only the keys that change are sent, in the one fenced PATCH. An ordinary model that is the one kept
@@ -604,8 +647,9 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
     if ((switches || onPlan) && (leadCap !== true || !editable || !bot.lead)) return;
     if (!switches && (onPlan || spec === model)) return;
     const was = { model, leadForm, level };
-    // The level goes on where the new model takes it, else to the model's own setting.
-    const nextLevel = levelOwn ? levelFor(level, modelLevels(mc.catalogue.evidence, spec)) : level;
+    const called = nameOfModel(mc.catalogue.evidence, spec, '');
+    // The level pressed with it, else the one in use, where the new model takes it; else the model's own setting.
+    const nextLevel = levelOwn ? levelPressed(mc.catalogue.evidence, spec, WORKER_EFFORTS.find((e) => e === withLevel) ?? '') : level;
     setLeadForm(next);
     setLevel(nextLevel);
     if (!onPlan) setModel(spec);
@@ -622,6 +666,8 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
       save.run({ patch: { ...(onPlan || spec === model ? {} : { model: spec }), ...lead, ...(nextLevel === level ? {} : { effort: nextLevel }) }, uid: on.uid, revision: on.revision }).then((r) => {
         const kept = r.outcome === 'done' && !r.data?.leadIgnored;
         setModelSaved(kept);
+        // Another model for a Bot, once it is saved, is a choice: the next new thing starts with it (kit lastModel).
+        if (kept) choseModel(spec, nextLevel, called);
         if (switches && base && kept) {
           // Saved: the Bot holds the choice (from its next conversation). Every PATCH moves the revision up, so a read older than the
           // answered one is a refresh sent before it landed and never rolls the form back.
@@ -633,7 +679,7 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
           setRunsCleared(after.backend === 'acp' && after.delegatedModel === '' && base.delegatedModel.trim() !== '');
         }
         follow(r.data?.revision);
-        if (r.outcome === 'failed' && r.code === 'delegated_version_unsupported') setRefusedOld({ spec });
+        if (r.outcome === 'failed' && r.code === 'delegated_version_unsupported') setRefusedOld({ spec, level: nextLevel });
         // A definite refusal, nothing sent, or an answer that kept nothing of it: the list shows the model the Bot still holds again, so
         // picking the refused one sends it again. One that may have gone through (pending) keeps the pick: it is not known to have failed.
         if (r.outcome === 'failed' || r.outcome === 'not_sent' || (r.outcome === 'done' && !kept)) {
@@ -645,9 +691,9 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
     );
   };
   /** Use it anyway: the person's word for a model nobody could check, on the evidence shown now. */
-  const takeAnyway = (spec: string) => {
+  const takeAnyway = (spec: string, withLevel: string) => {
     const e = mc.catalogue.evidence;
-    if (e) pickModel({ kind: 'model', spec, readiness: 'unknown', consent: true, scope: e.scope, seq: e.seq });
+    if (e) pickModel({ kind: 'model', spec, readiness: 'unknown', consent: true, scope: e.scope, seq: e.seq }, false, fence, withLevel);
   };
   /** One thing beside the model that answers: its own save at the pick, which touches nothing else. `show` draws it, `back` undoes that
    *  when the save did not go through. */
@@ -696,10 +742,10 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
     if (settledSeq < pickWait.seq) {
       if (mc.catalogue.reading && mc.computer) return;
       setPickWait(null);
-      setWhy({ why: mc.computer ? 'lost' : 'unread', spec: specOf(c), c });
+      setWhy({ why: mc.computer ? 'lost' : 'unread', spec: specOf(c), c, level: pickWait.level });
       return;
     }
-    pickModel(c, true, pickWait.fence);
+    pickModel(c, true, pickWait.fence, pickWait.level);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the wait or the read moves
   }, [pickWait, active, gone, settledSeq, mc.catalogue.reading, mc.computer, save.outcome, scopeNow]);
   // "Not ready" lasts only while the computer has no address.
@@ -727,32 +773,32 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
   const following = workersBase.follows === true && !combined;
   const perTask = !following && helpersBase.routingSet.mode === 'auto' && workersBase.backend === 'llm';
   const helpersOwn = following || perTask || helpersSpec(workersBase) === '' ? '' : nameFor(helpersSpec(workersBase));
-  const helpersLine = following ? t('model.helpersSame') : helpersOwn === '' ? t('model.helpersOther') : t('model.helpersOwn', { model: helpersOwn });
+  const helpersValue = following ? t('helpers.whose.same') : perTask ? t('helpers.nowRouting') : helpersOwn === '' ? t('helpers.aiPage') : helpersOwn;
   const ruleCount = bot.guardrails.length;
   // The model kept for titles and quick checks: what the computer can run now, and the one it holds.
   const smallModels = useMemo(() => helperOptions(mc.catalogue.evidence, model, modelNames), [mc.catalogue.evidence, model, modelNames.any]); // eslint-disable-line react-hooks/exhaustive-deps -- the names are the page's own words
-  const summaries: Record<SettingsSection, string> = {
+  const ruleWords = ruleCount === 0 ? t('guard.rail.none') : bot.guardrailCheck === 'off' ? t('guard.rail.off') : t('guard.rail.rules', { count: ruleCount });
+  const summaries: Record<Page, string> = {
     model: modelLabel,
-    runs: modelLabel,
     // Whether it asks first, as saved and across its open tasks.
     behaviour: t(autoState === 'on' ? 'behaviour.rail.on' : autoState === 'off' ? 'bot.autoApproveOff' : autoState === 'unknown' ? 'behaviour.rail.unknown' : 'behaviour.rail.mixed'),
+    advanced: t('program.rail'),
     voice: t(bot.speech.config ? 'voice.rail.custom' : 'voice.rail.default'),
     files: !bot.files ? t('about.runs.unknown') : t(bot.files.accept_owner ? 'files.rail.on' : 'files.rail.off'),
     workers: !workersBase.known ? t('about.workers.unknown') : following ? t('helpers.same') : perTask ? t('helpers.nowRouting') : helpersOwn === '' ? t('helpers.aiPage') : helpersOwn,
-    guardrails: ruleCount === 0 ? t('guard.rail.none') : bot.guardrailCheck === 'off' ? t('guard.rail.off') : t('guard.rail.rules', { count: ruleCount }),
-    advanced: t('advanced.rail'),
+    guardrails: bot.dayLimit == null ? ruleWords : t('guard.rail.limit', { rules: ruleWords, amount: shortDollars(bot.dayLimit) }),
   };
-  const icons = { model: 'ai', runs: 'server', behaviour: 'message', voice: 'play', files: 'paperclip', workers: 'bot', guardrails: 'lock', advanced: 'sliders' } as const;
-  const sectionState = (id: SettingsSection) => {
+  const icons = { model: 'ai', behaviour: 'message', voice: 'play', files: 'paperclip', workers: 'bot', guardrails: 'lock', advanced: 'link' } as const;
+  const sectionState = (id: Page) => {
     const write = id === 'guardrails' && (saveRules.running || saveRules.outcome === 'pending') ? saveRules : savedFrom === id || (id === 'model' && savedFrom === 'runs') ? save : null;
     if (write?.running) return t('ui.saving');
     if (write?.outcome === 'pending') return t('settings.unconfirmed');
-    if (id !== 'model' && id !== 'runs' && id !== 'advanced' && editedIn[id]) return t('settings.unsaved');
+    if (id !== 'model' && editedIn[id]) return t('settings.unsaved');
     return undefined;
   };
 
   return (
-    <RailDrawer overlayId="bots-settings-drawer" resizeKey="bots-settings"
+    <RailDrawer sign="bot" overlayId="bots-settings-drawer" resizeKey="bots-settings"
       isOpen
       onOpenChange={(o) => {
         if (o) return;
@@ -761,16 +807,13 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
         onClose();
       }}
       title={title}
-      subtitle={t('settings.desc')}
+      // An em space: a plain one is no clear distance before the sign, and this one is left out where the line wraps.
+      subtitle={<>{t('settings.desc')}{mc.name ? <>{'\u2003'}<SignText sign={{ pixel: 'computer' }}>{mc.name}</SignText></> : null}</>}
       dirty={dirty}
       {...(save.running || saveRules.running ? {} : { guardParams: ['settings'] })}
-      sections={SETTINGS_SECTIONS.filter((id) => id !== 'runs' && (id !== 'files' || bot.files !== undefined || active === 'files')).map((id) => ({
+      sections={PAGES.filter((id) => id !== 'files' || bot.files !== undefined || active === 'files').map((id) => ({
         id, label: t(LABEL[id]), icon: icons[id], summary: stale || gone ? undefined : summaries[id], state: sectionState(id),
       }))}
-      groups={[
-        { label: t('settings.group.bot'), ids: ['model', 'behaviour', 'voice', 'files'] },
-        { label: t('settings.group.helpers'), ids: ['workers', 'guardrails'] },
-      ]}
       active={active}
       onSelect={onSection}
       railLabel={t('settings.rail')}
@@ -778,7 +821,7 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
         multi && (sectionDirty || footerOutcome !== undefined || save.running || saveRules.running) ? (
           <FormFooter
             dirty={sectionDirty}
-            submitDisabled={gone || computersBlocked || voiceBlocked || filesBlocked || workersBlocked || behaviourBlocked}
+            submitDisabled={gone || computersBlocked || limitBlocked || voiceBlocked || filesBlocked || workersBlocked || behaviourBlocked || programBlocked}
             reason={behaviourBlocked ? t('behaviour.fix') : filesBlocked ? t('files.fix') : undefined}
             failedDetail={behaviourRefusal}
             busy={save.running || saveRules.running}
@@ -792,7 +835,7 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
       }
     >
       <div className={s.settingsBody}>
-        {(rulesState === 'failed' || rulesState === 'too_long' || rulesState === 'unknown') && <OutcomeBanner kind={rulesState === 'unknown' ? 'pending' : 'failed'} title={t(`settings.rules.${rulesState}.title`)} body={t(`settings.rules.${rulesState}.body`)} />}
+        {(rulesState === 'failed' || rulesState === 'too_long' || rulesState === 'unknown') && <OutcomeBanner kind={rulesState === 'unknown' ? 'pending' : 'failed'} title={t(`settings.rules.${rulesState}.title`)} body={canCheckRules ? <>{t('settings.rules.unknown.body')} <TextButton onPress={discard}>{t('settings.reload')}</TextButton></> : t(`settings.rules.${rulesState}.body`)} />}
         {(stale || gone) && (
           <OutcomeBanner
             /* noDetails: the agent's 412 bot_changed carries no details; its code is the whole fact */
@@ -837,15 +880,18 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
               // A Bot this Hub cannot read, or may not change, is offered no plan: its choice could not be saved.
               cap={bot.lead && editable ? leadCap : false}
               fixed={!bot.lead || !editable}
-              onPick={pickModel}
+              onPick={(c, l) => pickModel(c, false, fence, l)}
               refusedOld={refusedOld}
               isDisabled={saveBusy || gone}
               leave={leave}
-              restore={seed ? (restore ?? null) : null}
+              restore={seed && !tripTaken ? (restore ?? null) : null}
+              onWindow={(on) => { if (!on) setTripTaken(true); }}
               small={{ value: model, options: smallModels, onPick: pickSmall }}
               think={levelOwn ? { levels, value: level, onPick: pickLevel, isDisabled: !editable || saveBusy || gone } : null}
               // What the helpers use is said here and changed in one place, on Helpers.
-              follow={workersBase.known && <Row gap={2} wrap align="center"><span>{helpersLine}</span><TextButton onPress={() => onSection('workers')}>{t('model.helpersLink')}</TextButton></Row>}
+              follow={workersBase.known && (
+                <SettingRow label={t('helpers.whose')} actions={<TextButton onPress={() => onSection('workers')}>{t('model.helpersLink')}</TextButton>}>{helpersValue}</SettingRow>
+              )}
             />
             {pickWait ? (
               <Band tone="neutral" size="table" /* noDetails: nothing failed; the pick waits on the computer's model read */>
@@ -859,11 +905,11 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
                   /* noDetails: the pick was judged here and not sent, so there is no rejection; the person must choose again (a read that ended with no answer has none either: Try again reads again) */
                   actions={
                     why.why === 'lost' ? (
-                      <Button variant="secondary" size="sm" busy={mc.catalogue.retrying} onPress={() => waitPick(why.c, true)}>
+                      <Button variant="secondary" size="sm" busy={mc.catalogue.retrying} onPress={() => waitPick(why.c, true, why.level)}>
                         {t('action.tryAgain')}
                       </Button>
                     ) : why.why === 'needs_consent' && mc.catalogue.evidence ? (
-                      <Button variant="secondary" size="sm" onPress={() => takeAnyway(why.spec)}>
+                      <Button variant="secondary" size="sm" onPress={() => takeAnyway(why.spec, why.level)}>
                         {t('model.useAnyway')}
                       </Button>
                     ) : undefined
@@ -900,33 +946,38 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
 
         {active === 'behaviour' && (
           <AnatomySection id="bot-set-behaviour" title={t('behaviour.title')} description={t('behaviour.desc')}>
-            {/* Who it is first, as everybody writes that; then when it asks. The header's button and a task's card land on Allow everything. */}
-            <SettingGroup variant="field" label={t('behaviour.identity')}>
-              <SettingRow label={t('behaviour.name')} help={t('behaviour.name.help')}>
-                {(ids) => <TextField aria-describedby={ids.helpId} aria-label={t('behaviour.name')} value={name} onChange={setName} />}
-              </SettingRow>
-              <SettingRow label={t('behaviour.role')} help={t('behaviour.roleHelp')}>
-                {(ids) => <TextField aria-label={t('behaviour.role')} aria-describedby={ids.helpId} value={role} onChange={setRole} errorMessage={roleLong ? t('behaviour.roleLong') : undefined} />}
-              </SettingRow>
-              <SettingRow label={t('behaviour.instructions')} help={t('behaviour.instructionsHelp')}>
-                {(ids) => <TextField aria-label={t('behaviour.instructions')} aria-describedby={ids.helpId} multiline rows={4} placeholder={t('behaviour.instructionsEx')} value={instructions} onChange={setInstructions} errorMessage={instrProblem ? t(`behaviour.instr.${instrProblem}`) : undefined} />}
-              </SettingRow>
-            </SettingGroup>
-            <SettingGroup variant="field" title={t('behaviour.access')}>
-              {/* In full view, never behind a tip: what the choice does now, and what neither choice changes. */}
-              {/* The row itself carries the name it is found by: a box around it would take the row out of the group's columns. */}
-              <SettingSwitch data-setting="allow-everything" label={t('behaviour.yolo')} help={`${yolo ? t('allow.settingOn') : bot.yoloUnknown ? t('allow.unread') : t('allow.settingOff')} ${t('allow.scope')}`}
-                isSelected={yolo} onChange={(on) => (on ? setAskYolo(true) : setYolo(false))}
-                {...(yoloNote ? { detail: yoloNote } : {})} />
-            </SettingGroup>
-            {typeof bot.mcpHints === 'boolean' && (
-              <Disclosure title={t('experts.title')} description={t('experts.none')}>
-                <SettingGroup variant="field" label={t('experts.title')}>
-                  <SettingSwitch label={t('behaviour.mcpHints')} help={mcpHints ? t('behaviour.mcpHintsOn') : t('behaviour.mcpHintsOff')}
-                    isSelected={mcpHints} onChange={setMcpHints} isDisabled={!editable} />
-                </SettingGroup>
-              </Disclosure>
-            )}
+            <SettingsForm>
+              {/* Who it is first, as everybody writes that; then when it asks. The header's button and a task's card land on Allow everything. */}
+              <SettingGroup variant="field" title={t('behaviour.identity')}>
+                <SettingRow below label={t('behaviour.name')} help={t('behaviour.name.help')}>
+                  {(ids) => <TextField aria-describedby={ids.helpId} aria-label={t('behaviour.name')} value={name} onChange={setName} />}
+                </SettingRow>
+                <SettingRow below label={t('behaviour.role')} help={t('behaviour.roleHelp')}>
+                  {(ids) => <TextField aria-label={t('behaviour.role')} aria-describedby={ids.helpId} value={role} onChange={setRole} errorMessage={roleLong ? t('behaviour.roleLong') : undefined} />}
+                </SettingRow>
+                <SettingRow below label={t('behaviour.instructions')} help={t('behaviour.instructionsHelp')}>
+                  {(ids) => <TextField aria-label={t('behaviour.instructions')} aria-describedby={ids.helpId} multiline rows={4} placeholder={t('behaviour.instructionsEx')} value={instructions} onChange={setInstructions} errorMessage={instrProblem ? t(`behaviour.instr.${instrProblem}`) : undefined} />}
+                </SettingRow>
+              </SettingGroup>
+              <SettingGroup variant="field" title={t('behaviour.access')}>
+                {/* In full view, never behind the tip: what the choice does now, with what runs unasked either way. The tip has what
+                    neither choice changes. */}
+                {/* The row itself carries the name it is found by. */}
+                <SettingSwitch data-setting="allow-everything" label={t('behaviour.yolo')} help={yolo ? t('allow.settingOn') : bot.yoloUnknown ? t('allow.unread') : t('allow.settingOff')}
+                  info={t('allow.scope')} isSelected={yolo} onChange={(on) => (on ? setAskYolo(true) : setYolo(false))}
+                  {...(yoloNote ? { detail: yoloNote } : {})} />
+                {/* A rule forbids, for one kind of step, what the switch above cannot single out. */}
+                <SettingRow label={t('behaviour.never')} help={t('behaviour.neverHelp')} actions={<Button size="sm" variant="secondary" chip={false} onPress={() => onSection('guardrails')}>{t('behaviour.neverOpen')}</Button>} />
+              </SettingGroup>
+            </SettingsForm>
+          </AnatomySection>
+        )}
+
+        {active === 'advanced' && (
+          <AnatomySection id="bot-set-programs" title={t('program.page')} description={t('program.pageDesc')}>
+            <SettingsForm>
+              <ProgramSettings bot={bot} form={program} onChange={(f) => { setProgramDiffers(false); setProgram(f); }} isDisabled={!editable} refused={programRefused} differs={programDiffers} />
+            </SettingsForm>
           </AnatomySection>
         )}
 
@@ -970,34 +1021,37 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
             description={t('guard.desc')}
             notices={!editable ? <Band size="table"><TooOldLine computerId={botComputer ?? ''} name={mc.name}>{t('guard.needsUpdate')}</TooOldLine></Band> : undefined}
           >
-            <SettingGroup variant="field" label={t('guard.bounds')}>
-              <SettingRow label={t('guard.rules')} help={t('guard.rulesHelp')}>
-                {(ids) => <TextField aria-label={t('guard.rules')} aria-describedby={ids.helpId} multiline rows={4} placeholder={t('guard.rulesEx')} value={rules} onChange={setRules} isDisabled={!editable} {...(rulesState === 'too_long' ? { errorMessage: t('guard.rulesTooLong') } : {})} />}
-              </SettingRow>
-              {/* The three checks side by side (they fit a terminal row too); the help says what the chosen one does, and Off asks to confirm first. */}
-              <SettingRow label={t('guard.mode')} help={t(`guard.mode.${check}.help`)}>
-                {(ids) => (
-                  <SegmentedControl<Check>
-                    label={t('guard.mode')}
-                    aria-describedby={ids.helpId}
-                    isDisabled={!editable}
-                    value={check}
-                    onChange={(c) => (c === 'off' ? setConfirmOff(true) : setCheck(c))}
-                    items={(['strict', 'lenient', 'off'] as const).map((c) => ({ id: c, label: t(`guard.mode.${c}`) }))}
-                  />
-                )}
-              </SettingRow>
-            </SettingGroup>
-            <SettingGroup variant="field" title={t('guard.devices')}>
-              <SettingSwitch label={t('guard.anyComputer')} help={t('guard.computersHelp')} isSelected={anyComputer} onChange={setAnyComputer} />
-              {!anyComputer && (
-                <SettingRow label={t('guard.computersLabel')}>
-                  <Band tone="warn" /* noDetails: nothing was sent; the list needs one pick before Save can send it */ attach={<PickerPanel label={t('guard.computersLabel')} mode="multi" items={computerItems} value={allowed} onChange={setAllowed} emptyText={t('guard.noComputers')} />}>
-                    {allowed.length === 0 ? t('guard.pickOne') : undefined}
-                  </Band>
+            <SettingsForm>
+              <SettingGroup variant="field" title={t('guard.bounds')}>
+                <SettingRow below label={t('guard.rules')} help={t('guard.rulesHelp')}>
+                  {(ids) => <TextField aria-label={t('guard.rules')} aria-describedby={ids.helpId} multiline rows={4} placeholder={t('guard.rulesEx')} value={rules} onChange={setRules} isDisabled={!editable} {...(rulesState === 'too_long' ? { errorMessage: t('guard.rulesTooLong') } : {})} />}
                 </SettingRow>
-              )}
-            </SettingGroup>
+                {/* The three checks side by side (they fit a terminal row too); the help says what the chosen one does, and Off asks to confirm first. */}
+                <SettingRow label={t('guard.mode')} help={t(`guard.mode.${check}.help`)}>
+                  {(ids) => (
+                    <SegmentedControl<Check>
+                      label={t('guard.mode')}
+                      aria-describedby={ids.helpId}
+                      isDisabled={!editable}
+                      value={check}
+                      onChange={(c) => (c === 'off' ? setConfirmOff(true) : setCheck(c))}
+                      items={(['strict', 'lenient', 'off'] as const).map((c) => ({ id: c, label: t(`guard.mode.${c}`) }))}
+                    />
+                  )}
+                </SettingRow>
+              </SettingGroup>
+              {keepsLimit && <SpendLimit bot={bot} limit={dayLimit} onChange={setDayLimit} isDisabled={!editable} refused={limitRefused} />}
+              <SettingGroup variant="field" title={t('guard.devices')}>
+                <SettingSwitch label={t('guard.anyComputer')} help={t('guard.computersHelp')} isSelected={anyComputer} onChange={setAnyComputer} />
+                {!anyComputer && (
+                  <SettingRow below dependent label={t('guard.computersLabel')}>
+                    <Band tone="warn" /* noDetails: nothing was sent; the list needs one pick before Save can send it */ attach={<PickerPanel label={t('guard.computersLabel')} mode="multi" items={computerItems} value={allowed} onChange={setAllowed} emptyText={t('guard.noComputers')} />}>
+                      {allowed.length === 0 ? t('guard.pickOne') : undefined}
+                    </Band>
+                  </SettingRow>
+                )}
+              </SettingGroup>
+            </SettingsForm>
           </AnatomySection>
         )}
 
@@ -1008,38 +1062,28 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
             description={t('voice.desc')}
             notices={!editable ? <Band size="table"><TooOldLine computerId={botComputer ?? ''} name={mc.name}>{t('voice.needsUpdate')}</TooOldLine></Band> : undefined}
           >
-            <VoiceSettings bot={bot} form={voiceForm} onChange={setVoiceForm} disabled={!editable} refusal={voiceRefusal} />
+            <SettingsForm>
+              <VoiceSettings bot={bot} form={voiceForm} onChange={setVoiceForm} disabled={!editable} refusal={voiceRefusal} />
+            </SettingsForm>
           </AnatomySection>
         )}
 
         {active === 'files' && (
           <AnatomySection id="bot-set-files" title={t('files.title')} description={t('files.settingsHelp')}>
-            {fileForm && bot.files
-              ? <FilesSettings policy={fileForm} onChange={setFileForm} disabled={!editable || save.running || save.outcome === 'pending'} />
-              : <Band size="table">{t('files.settingsUnavailable')}</Band>}
-            {bot.fileUsage && <FileUsageFacts usage={bot.fileUsage} />}
+            <SettingsForm>
+              {bot.fileUsage && <FileUsageFacts usage={bot.fileUsage} />}
+              {fileForm && bot.files
+                ? <FilesSettings policy={fileForm} saved={savedFiles} onChange={setFileForm} disabled={!editable || save.running || save.outcome === 'pending'} />
+                : <Band size="table">{t('files.settingsUnavailable')}</Band>}
+            </SettingsForm>
           </AnatomySection>
         )}
 
-        {active === 'advanced' && (
-          <AnatomySection
-            id="bot-set-advanced"
-            title={t('advanced.title')}
-            description={t('advanced.desc')}
-          >
-            {/* The agent's own values for programs that call the Bot: this page only shows them. */}
-            <SettingGroup label={t('advanced.title')}>
-              <SettingRow label={t('advanced.async')} help={t('advanced.async.help')}>{bot.async ? t('ui.on') : t('ui.off')}</SettingRow>
-              <SettingRow label={t('advanced.wait')} help={t('advanced.wait.help')}>{t('advanced.seconds', { count: bot.waitSeconds })}</SettingRow>
-              <SettingRow label={t('advanced.items')} help={t('advanced.items.help')}>{String(bot.realtimeMaxItems)}</SettingRow>
-            </SettingGroup>
-          </AnatomySection>
-        )}
       </div>
 
-      <ConfirmDialog
+      <ConfirmDialog sign="shield"
         overlayId="bots-settings-autoapprove"
-        isOpen={askYolo}
+        isOpen={askYolo && active === 'behaviour' && !gone && !yolo}
         onOpenChange={setAskYolo}
         title={t('allow.confirmTitle')}
         body={t('allow.confirmBody')}
@@ -1051,9 +1095,9 @@ function SettingsForm({ section, onSection, onClose, bot, models, computers, sav
           setAskYolo(false);
         }}
       />
-      <ConfirmDialog
+      <ConfirmDialog sign="shield"
         overlayId="bots-settings-guard-off"
-        isOpen={confirmOff}
+        isOpen={confirmOff && active === 'guardrails' && editable && !gone && check !== 'off'}
         onOpenChange={setConfirmOff}
         title={t('guard.offTitle')}
         body={t('guard.offBody')}

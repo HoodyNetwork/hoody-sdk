@@ -22,7 +22,7 @@ async function openShot(name: string, cols: number, rows: number): Promise<strin
 
 test('a reserved address: one sentence, its time inside it, apart from the link', async () => {
   const lines = (await openShot('reconnecting-detail', 120, 40)).split('\n').map((l) => l.split('│')[1] ?? '');
-  const at = lines.findIndex((l) => l.includes('This address is reserved'));
+  const at = lines.findIndex((l) => l.includes('This address is held'));
   expect(at, s!.frame).toBeGreaterThan(0);
   // The link is there once, at the end of its line, with a gap before it where words stand beside it.
   const linked = lines.slice(at, at + 3).filter((l) => l.includes(strings['held.more']));
@@ -31,7 +31,7 @@ test('a reserved address: one sentence, its time inside it, apart from the link'
   expect(linked[0]!.slice(0, linked[0]!.indexOf(strings['held.more'])), s!.frame).toMatch(/ $/);
   // The note's words read down, without its mark and the link at its end: they are the sentence.
   const said = lines.slice(at, at + 3).map((l) => l.replace(strings['held.more'], '').trim().replace(/^i /, '')).join(' ').trim();
-  expect(said, s!.frame).toMatch(/^This address is reserved while a device reconnects or the session closes\. First seen (now|.+ ago)\.$/);
+  expect(said, s!.frame).toMatch(/^This address is held, as a rule for 60 seconds, while a device reconnects or the session closes\. First seen (now|.+ ago)\.$/);
 }, 240_000);
 
 test('a snapshot\'s state says when it was read', async () => {

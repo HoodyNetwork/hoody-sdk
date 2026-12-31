@@ -3,14 +3,14 @@
  Computers             │  ▌Models & keys   Connections & MCP   Rules & hooks
  Files                 │  atlas › Models & keys
  Bots                  │  Models & keys
- Email                 │  Which AI this computer uses, and what it costs.
+ Email                 │  Choose which AI answers on this computer, and connect your own accounts.
  Domains               │
  Board                 │  ✗ Could not load the AI settings
  Demo                  │    Check that the computer is running, then try again.
  Vault                 │    [Try again]
                        │
 On this computer       │
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

@@ -9,8 +9,10 @@ import { boot, calls, onFetch } from '@core/test/env';
 import { api } from '@core';
 import { linkOf, ROUTES } from './data';
 import fixtures from './fixtures';
+import { openUsageOf, pickUse } from './linkUse.testing';
 import page from './page';
 import strings from './strings.en.json';
+import linkWords from './parts/link/Link.strings.en.json';
 import openWords from './parts/link/OpenApps.strings.en.json';
 import peerStrings from './parts/Peers.strings.en.json';
 
@@ -60,7 +62,7 @@ const CHIEF = 'c-atlas~a1b2c3d4e5f60718293a4b5c~chief';
 const linkTab = (state: string) => renderPage(page, { state, path: `/bots?sel=${encodeURIComponent(CHIEF)}&tab=link` });
 const openMenu = async (state: string) => {
   await linkTab(state);
-  const head = (await screen.findByRole('heading', { name: strings['addr.title'] })).closest('header') as HTMLElement;
+  const head = (await screen.findByRole('heading', { name: strings['linkGlance.title'] })).closest('header') as HTMLElement;
   await userEvent.click(within(head).getByRole('button', { name: 'More actions' }));
 };
 const glanceFact = async (key: keyof typeof strings) => {
@@ -72,7 +74,7 @@ const glanceFact = async (key: keyof typeof strings) => {
 describe('the Visitors switch on the Link tab', () => {
   it('a working link: Turn visitors off sends visitors_enabled: false at once, with no confirmation', async () => {
     await linkTab('idle');
-    const head = (await screen.findByRole('heading', { name: strings['addr.title'] })).closest('header') as HTMLElement;
+    const head = (await screen.findByRole('heading', { name: strings['linkGlance.title'] })).closest('header') as HTMLElement;
     await userEvent.click(within(head).getByRole('button', { name: 'More actions' }));
     await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['addr.visitorsOff']}`) }));
     await waitFor(() => expect(W.sent).toEqual([{ visitors_enabled: false }]));
@@ -82,7 +84,7 @@ describe('the Visitors switch on the Link tab', () => {
   it('visitors off: the glance says only the owner\'s Bots can ask and the keys stay saved; Turn visitors on sends visitors_enabled: true', async () => {
     await linkTab('linkPrivate');
     expect(await glanceFact('linkGlance.visitors')).toBe(strings['link.visitors.off']);
-    const head = (await screen.findByRole('heading', { name: strings['addr.title'] })).closest('header') as HTMLElement;
+    const head = (await screen.findByRole('heading', { name: strings['linkGlance.title'] })).closest('header') as HTMLElement;
     await userEvent.click(within(head).getByRole('button', { name: 'More actions' }));
     expect(screen.queryByRole('menuitem', { name: new RegExp(`^${strings['addr.visitorsOff']}`) })).toBeNull();
     await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['addr.visitorsOn']}`) }));
@@ -91,11 +93,15 @@ describe('the Visitors switch on the Link tab', () => {
 
   it('visitors on while the link is off or frozen, or without a key that works: says when they can come in, never that they are "On"', async () => {
     // A frozen link counts as on (its menu offers "Turn link off"), and only Hoody can unfreeze it: "active" is true of both.
-    for (const state of ['linkOff', 'linkFrozen']) {
-      const { unmount } = await linkTab(state);
-      expect(await glanceFact('linkGlance.visitors')).toBe('Can come in with a key once the link is active');
-      unmount();
-    }
+    const frozen = await linkTab('linkFrozen');
+    expect(await glanceFact('linkGlance.visitors')).toBe('Can come in with a key once the link is active');
+    frozen.unmount();
+    // Off by the owner's own switch, one sentence under the address says it, with what to do; no second line repeats it.
+    const off = await linkTab('linkOff');
+    expect(await screen.findByText(linkWords.offNow)).toHaveTextContent('Turn the link on, and people and programs with a key can use this Bot');
+    const card = (await screen.findByRole('heading', { name: strings['linkGlance.title'] })).closest('section') as HTMLElement;
+    expect(within(card).queryByText(strings['linkGlance.visitors'], { exact: true })).toBeNull();
+    off.unmount();
     await linkTab('noKeys');
     expect(await glanceFact('linkGlance.visitors')).toBe('Can come in once there is an active key');
   });
@@ -128,7 +134,7 @@ describe('the Visitors switch on the Link tab', () => {
     expect(screen.queryByText(openWords.unread)).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: openWords.goFor.replace('{{app}}', app) }));
     // The drawer stands on Settings: the setting that says who can write is there.
-    expect(await screen.findByText(strings['set.n.dm_policy'], {}, { timeout: 20000 })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: new RegExp(strings['set.n.dm_policy']) }, { timeout: 20000 })).toBeInTheDocument();
   });
 
   it('no chat app is named when none is open, or while visitors are on', async () => {
@@ -150,9 +156,7 @@ describe('the Visitors switch on the Link tab', () => {
 describe('what else says visitors are off', () => {
   const section = async (key: keyof typeof strings) => within((await screen.findByRole('heading', { name: strings[key] })).closest('section') as HTMLElement);
   const rowMenu = async (kind: 'chat' | 'mcp') => {
-    const sec = await section('addr.title');
-    await userEvent.click(within(sec.getByRole('row', { name: new RegExp(strings[`addr.kind.${kind}`]) })).getByRole('button', { name: 'Row actions' }));
-    await screen.findAllByRole('menuitem');
+    return pickUse(kind);
   };
 
   it('the Keys section says the saved keys are paused until visitors are on, and only then', async () => {
@@ -165,21 +169,18 @@ describe('what else says visitors are off', () => {
     expect((await section('keys.heading')).queryByText(strings['keys.visitorsOff'])).toBeNull();
   });
 
-  it('Open the chat page and Save as HTML say they work once visitors are on', async () => {
+  it('over Open and Save as HTML it says they work once visitors are on; an address a program calls has neither, nor the line', async () => {
     await linkTab('linkPrivate');
-    await rowMenu('chat');
-    const open = screen.getAllByRole('menuitem').find((i) => (i.textContent ?? '').startsWith(strings['link.any.open.chat']));
-    expect(open).toHaveTextContent(strings['addr.worksOnceVisitors']);
-    const save = screen.getAllByRole('menuitem').find((i) => (i.textContent ?? '').startsWith(strings['link.any.save.chat']));
-    if (save) expect(save).toHaveTextContent(strings['addr.worksOnceVisitors']);
+    const card = await rowMenu('chat');
+    expect(card.getByText(strings['addr.worksOnceVisitors'])).toBeInTheDocument();
+    expect(card.getByRole('button', { name: strings['link.any.open.chat'] })).toBeInTheDocument();
+    await rowMenu('mcp');
+    expect(card.queryByText(strings['addr.worksOnceVisitors'])).toBeNull();
   });
 
   it('the how-to drawer with the test commands says they work once visitors are on', async () => {
     await linkTab('linkPrivate');
-    await rowMenu('mcp');
-    const kind = strings['addr.kind.mcp'];
-    await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['addr.howName'].replace('{{kind}}', kind)}`) }));
-    const drawer = await screen.findByRole('dialog', { name: `${kind} address` });
+    const drawer = await openUsageOf('mcp');
     expect(within(drawer).getByText(strings['keys.visitorsOff'])).toBeInTheDocument();
   });
 
@@ -194,7 +195,7 @@ describe('what else says visitors are off', () => {
 
   it('Panic says the permissions for other Bots to ask this Bot go too', async () => {
     await linkTab('idle');
-    const head = within((await screen.findByRole('heading', { name: strings['addr.title'] })).closest('header') as HTMLElement);
+    const head = within((await screen.findByRole('heading', { name: strings['linkGlance.title'] })).closest('header') as HTMLElement);
     await userEvent.click(head.getByRole('button', { name: 'More actions' }));
     await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['panic.button']}`) }));
     const dialog = await screen.findByRole('alertdialog', { name: strings['panic.confirmTitle'] });
@@ -221,7 +222,7 @@ describe('the private state outside the Link tab', () => {
   });
 
   it('the list\'s Link column says "Your Bots only" for that Bot', async () => {
-    await renderPage(page, { state: 'linkPrivate' });
+    await renderPage(page, { state: 'linkPrivate', path: '/bots?view=all' });
     await userEvent.click(await screen.findByRole('radio', { name: /^List$/i }));
     await screen.findByRole('columnheader', { name: strings['col.link'] });
     const row = (await screen.findAllByRole('row')).find((r) => within(r).queryByText('Chief'));
@@ -274,17 +275,19 @@ describe('the switches say exactly what they do', () => {
   });
 
   it('the Cards view says "Your Bots only" with the lock for a private link, never "Public link"', async () => {
-    await renderPage(page, { state: 'linkPrivate' });
+    await renderPage(page, { state: 'linkPrivate', path: '/bots?view=all' });
+    await userEvent.click(await screen.findByRole('radio', { name: /^Cards$/i }));
     const chief = await within(await screen.findByRole('table', { name: strings.title })).findByRole('row', { name: /Chief/ });
     expect(within(chief).getByText(strings['link.private'])).toBeInTheDocument();
     expect(within(chief).queryByText(strings['reach.link'])).toBeNull();
-    // The lock glyph beside the words (kit icons: lock), not the globe of a public link.
-    const mark = within(chief).getByText(strings['link.private']).querySelector('svg path');
-    expect(mark?.getAttribute('d')).toBe('M5 11h14v10H5zM8 11V6l2-2h4l2 2v5M12 15v2');
+    // The lock beside the words (the kit draws `lock` with the sign "vault"), not the globe ("web") of a public link.
+    const mark = within(chief).getByText(strings['link.private']).parentElement?.querySelector('svg');
+    expect(mark).toHaveAttribute('data-sign', 'vault');
   });
 
   it('the Cards view still says "Public link" for a link with visitors on', async () => {
-    await renderPage(page, { state: 'idle' });
+    await renderPage(page, { state: 'idle', path: '/bots?view=all' });
+    await userEvent.click(await screen.findByRole('radio', { name: /^Cards$/i }));
     const chief = await within(await screen.findByRole('table', { name: strings.title })).findByRole('row', { name: /Chief/ });
     expect(within(chief).getByText(strings['reach.link'])).toBeInTheDocument();
     expect(within(chief).queryByText(strings['link.private'])).toBeNull();

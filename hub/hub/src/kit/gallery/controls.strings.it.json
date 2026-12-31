@@ -1,5 +1,13 @@
 {
   "tab": "Controlli",
+  "frame.title": "Dimensioni dei controlli",
+  "frame.meta": "Cambia le dimensioni di tutta la riga. L’area di tocco resta invariata per entrambe le dimensioni.",
+  "frame.regular": "Normale",
+  "frame.compact": "Compatto",
+  "frame.reset": "Ripristina esempio",
+  "filter.label": "Controllo",
+  "filter.all": "Tutti i controlli",
+  "filter.empty": "Nessun controllo corrisponde. Cambia controllo o cancella la ricerca.",
   "sec.soft": "Disattivato, con il motivo",
   "sec.softDesc": "Un controllo disattivato che può ancora ricevere il focus e mostra il motivo. Non esegue azioni come campo di un modulo, link o comando.",
   "label.reason": "Ferma prima il computer",
@@ -34,13 +42,5 @@
   "label.radio": "Piano",
   "label.tabs": "Sezioni",
   "sec.tabsRow": "Schede su una riga di controlli della barra",
-  "sec.tabsRowDesc": "In toolbarRow le schede e i controlli ai lati hanno la stessa altezza e sono allineati.",
-  "frame.title": "Dimensioni dei controlli",
-  "frame.meta": "Cambia le dimensioni di tutta la riga. L’area di tocco resta invariata per entrambe le dimensioni.",
-  "frame.regular": "Normale",
-  "frame.compact": "Compatto",
-  "frame.reset": "Ripristina esempio",
-  "filter.label": "Controllo",
-  "filter.all": "Tutti i controlli",
-  "filter.empty": "Nessun controllo corrisponde. Cambia controllo o cancella la ricerca."
+  "sec.tabsRowDesc": "In toolbarRow le schede e i controlli ai lati hanno la stessa altezza e sono allineati."
 }

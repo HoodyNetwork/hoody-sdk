@@ -10,31 +10,31 @@
  Vault                 │   [Open] [⋯]                                                                                 █
                        │   Every Monday at 9:00, count last week… ● Building Running a code check atlas 3 minutes ago █
 On atlas ▾             │   [Open] [⋯]                                                                                 █
- Programs              │                                                                                              █
+ Programs & apps       │                                                                                              █
  Schedules             │  / Search                   Status ▾  Computer ▾                                             █
 ▌Scripts               │  10 scripts  [Recently deleted · 2]  [↻ Refresh]  View options ▾                             █
  Logs                  │                                                                                              █
  Tunnels               │      Script ↑                                 Status               Address                   █
  Notes                 │  ▾ atlas · 7                                                                                 █
- AI    Waiting for you │  ▌   Daily digest  Idea                       ● Working            /daily-digest            ⋯█
- VMs                   │      Writes a summary of the day.             Last run succeeded                             █
+ AI    Waiting for you │  ▌   Build status                             ✗ Failing            /builds/:id              ⋯█
+ VMs                   │      Look up one build by its id.             Last run failed                                █
+                       │      Daily digest  Idea                       ● Working            /daily-digest            ⋯█
+                       │      Writes a summary of the day.             Last run succeeded                             █
                        │      Health check                             ● Working            /health                  ⋯█
                        │      Answers ok.                              Last run succeeded                             █
                        │      Notify me  Idea                          ● Working            /notify                  ⋯█
                        │      Sends a push notification.               Last run succeeded                             █
-                       │      Old report                               ● Turned off         /old-report              ⋯█
-                       │      Turned off while we move to the digest.                                                 █
-Account                │      Order status                             ✗ Failing            /orders/:id              ⋯█
- Plans & Billing       │      Look up one order by its id.             Last run failed                                █
+Account                │      Old report                               ● Turned off         /old-report              ⋯█
+ Plans & Billing       │      Turned off while we move to the digest.                                                 █
  Referrals             │      Stripe webhook                           ● Working            /webhooks/stripe         ⋯█
  Keys and tokens       │      Receives payment events.                 Last run succeeded                             █
  API                   │      Weather lookup                           ● Working            /weather                 ⋯█
  Notifications      26 │      Current weather for a city.              Last run succeeded
  Account               │
                        │  ▾ borealis · 3 Runs an older Scripts program. You can read and test its scripts. To change…
- + Rent servers        │      Daily digest  Read-only                  —                    /daily-digest            ⋯
- Guide                 │      Writes a summary of the day.
- Support             2 │      Order status  Read-only                  —                    /orders/:id              ⋯
-                       │      Look up one order by its id.
+ + Rent servers        │      Build status  Read-only                  —                    /builds/:id              ⋯
+ Guide                 │      Look up one build by its id.
+ Support             2 │      Daily digest  Read-only                  —                    /daily-digest            ⋯
+                       │      Writes a summary of the day.
 hub.example.test       │      Weather lookup  Read-only                —                    /weather                 ⋯
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

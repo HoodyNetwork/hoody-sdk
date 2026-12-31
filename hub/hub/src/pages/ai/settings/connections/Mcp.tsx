@@ -7,12 +7,17 @@
 // from every layer: any of them changing closes the confirm, and nothing is sent. A lost answer is "may have gone through" with Check again (reads only) and
 // Stop tracking, never a resend. env and header VALUES are never shown: the agent sends names only. An import
 // (McpImport.tsx) is previewed first and sent as previewed, checked like any change.
-import { onBump, useCurrentComputer, type Target } from '@core';
+import { hostEnv, onBump, useCurrentComputer, type Target } from '@core';
 import {
-  ActionBar, artPlug, Band, Button, CellLines, Checkbox, CodeBlock, ConfirmEffect, createColumnHelper, DataTable, Dialog, Disclosure, Drawing, EmptyState, ErrorState, Facts, Icon, LeaveGuard, MarkCell, OutcomeBanner,
-  RadioGroup, Row, RowNote, SegmentedControl, Select, SettingGroup, SettingRow, Skeleton, Stack, StatusPill, TextField, useDataView, useStopQuestion, useStrings, useWipeOn, Widget, type IconName, type RowActionEntry,
+  ActionBar, artPlug, Band, Button, CellLines, Checkbox, CodeBlock, ConfirmEffect, createColumnHelper, DataTable, Dialog, Disclosure, Drawing, EmptyState, ErrorState, Facts, FormSection, Icon, IconButton, InfoTip, MoreSettings, LeaveGuard, MarkCell, OutcomeBanner,
+  RadioGroup, Row, RowNote, SegmentedControl, Select, Skeleton, Stack, StatusPill, TextField, useDataView, useStopQuestion, useStrings, useWipeOn, Switch, Widget, type Fact, type IconName, type RowActionEntry,
 } from '@kit';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Area } from '@kit/look';
+import { FEW, Letter, Thing, Things } from '../Things';
+import { useSearched } from '../searched';
+import { useRowWindows, useSettingsWindow } from '../useSettingsWindow';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { AppLogo } from '../../../apps/links'; // one set of makers' logos for the Hub, kept with the apps
 import { LEAD, LIST_NAME, TABLE_NAME } from '../../auto/nameColumns';
 import { useSettingsHold } from '../rules/data';
 import { PlaceFolder, usePlaceFolder } from '../rules/Place';
@@ -24,9 +29,13 @@ import {
   holdsValues, setsValues, shapeAfter, shapeOf, stillReviewed, withoutValues, type Cleared, type Seen, type CredRow, type Draft, type Effect, type Layers, type McpList, type McpOp, type McpScope, type McpServer, type Transport,
 } from './mcp.logic';
 import { ImportDialog, importEffects, type ImportReview, type ImportStart } from './McpImport';
+import { RealmAbove } from '@app/PickRealm';
+import aiStrings from '../../strings.en.json';
 import strings from './Mcp.strings.en.json';
 
 type T = ReturnType<typeof useStrings<typeof strings>>;
+/** The name of a value as an example, of a program and of a web address: the same in every language. */
+const VALUE_NAME_EXAMPLE = { stdio: 'API_TOKEN', http: 'Authorization' } as const;
 const ONE_REALM = /^(?:global|[0-9a-f]{24})$/;
 const col = createColumnHelper<McpServer>();
 const word = (t: T, k: string, v?: Record<string, string | number>): string => t(k as never, v as never);
@@ -42,8 +51,10 @@ export interface McpSectionProps {
 }
 
 /** The MCP servers of the shown computer and one realm, with their own place choice (Realm or one folder). */
-export function McpSection({ computer, target, realm }: McpSectionProps) {
+export function McpSection({ computer: name, target, realm }: McpSectionProps) {
   const t = useStrings(strings);
+  const ai = useStrings(aiStrings);
+  const computer = name || ai('name.computer');
   // The section is a Widget, as GitHub accounts beside it: its states (opening, loading, error, unreadable) come from the kit's
   // state renderer inside it.
   return ONE_REALM.test(realm)
@@ -52,7 +63,7 @@ export function McpSection({ computer, target, realm }: McpSectionProps) {
 }
 
 /** What the header's actions do, set by the shown Listing (null while no list is shown: the actions are off). */
-interface Presses { add: () => void; import: () => void; reconnect: () => void }
+interface Presses { add: () => void; import: () => void; reconnect: () => void; reload: () => void }
 /** Why each header action waits (a strings key), or null when it can be pressed. */
 type OffWhy = 'actions.wait' | 'actions.busy' | 'actions.noScope' | null;
 interface Offs { readonly add: OffWhy; readonly reconnect: OffWhy }
@@ -92,6 +103,7 @@ function McpBody({ computer, target, realm }: McpSectionProps) {
   useEffect(() => { if (nextListed !== listedKey) setListedKey(nextListed); }, [nextListed, listedKey]);
 
   // The visible list supplies the actions. While its session opens or a read fails, each button explains the wait.
+  const placeHelp = useId();
   const press = useRef<Presses | null>(null);
   const [offs, setOffs] = useState<Offs>(ALL_OFF);
   const setPress = useCallback((p: Presses | null) => { press.current = p; }, []);
@@ -102,34 +114,33 @@ function McpBody({ computer, target, realm }: McpSectionProps) {
       label={t('more')}
       // No accent here: the page has one at most, and it is GitHub's while no account is there yet (Accounts.tsx).
       secondary={[
-        { id: 'import', label: t('import'), icon: 'upload', opens: 'dialog', disabledReason: addReason, onPress: () => press.current?.import() },
         { id: 'add', label: t('add'), icon: 'plus', opens: 'dialog', leads: true, disabledReason: addReason, onPress: () => press.current?.add() },
       ]}
-      menu={[{ id: 'reconnect', label: t('reconnect'), icon: 'reload', onAction: () => press.current?.reconnect(), ...(offs.reconnect === null ? {} : { isDisabled: true, disabledReason: t(offs.reconnect) }) }]}
+      menu={[{ id: 'import', label: t('import'), icon: 'upload', onAction: () => press.current?.import(), ...(addReason === undefined ? {} : { isDisabled: true, disabledReason: addReason }) }, { id: 'reconnect', label: t('reconnect'), icon: 'reload', onAction: () => press.current?.reconnect(), ...(offs.reconnect === null ? {} : { isDisabled: true, disabledReason: t(offs.reconnect) }) }]}
     />
   );
 
   return (
-    <Widget size="l" tall title={t('title')} description={t('description', { computer })} actions={head}>
+    <Area
+      title={t('title')}
+      tools={(
+        <>
+          <SegmentedControl
+            label={t('place')}
+            aria-describedby={placeHelp}
+            items={[{ id: 'realm', label: t('place.realm') }, { id: 'folder', label: t('place.folder') }]}
+            value={place}
+            onChange={setPlace}
+          />
+          <InfoTip subject={t('place')} text={t(place === 'folder' ? 'place.folderHelp' : 'place.realmHelp')} />
+          <span id={placeHelp} hidden>{t(place === 'folder' ? 'place.folderHelp' : 'place.realmHelp')}</span>
+          <IconButton icon="reload" label={t('again')} isDisabled={shown === null || list.isFetching} onPress={() => press.current?.reload()} />
+        </>
+      )}
+      action={head}
+    >
       <Stack gap={4}>
-        <SettingGroup label={t('place')}>
-          <SettingRow label={t('place')} help={t(place === 'folder' ? 'place.folderHelp' : 'place.realmHelp')}>
-            {({ helpId }) => (
-              <SegmentedControl
-                label={t('place')}
-                aria-describedby={helpId}
-                items={[{ id: 'realm', label: t('place.realm') }, { id: 'folder', label: t('place.folder') }]}
-                value={place}
-                onChange={setPlace}
-              />
-            )}
-          </SettingRow>
-          {place === 'folder' && (
-            <SettingRow label={t('place.folder')} wide>
-              <PlaceFolder computer={computer} folder={folder} gen={gen} pickAt={pickAt} folders={folders} noFolders={t('place.noFolders')} />
-            </SettingRow>
-          )}
-        </SettingGroup>
+        {place === 'folder' && <PlaceFolder computer={computer} folder={folder} gen={gen} pickAt={pickAt} folders={folders} noFolders={t('place.noFolders')} />}
         <HeldNotice write={write} t={t} />
         <HeldElsewhere write={write} t={t} go={(cwd) => { if (cwd === '') setPlace('realm'); else { goTo(cwd); setPlace('folder'); } }} />
         {at === null ? (
@@ -155,18 +166,8 @@ function McpBody({ computer, target, realm }: McpSectionProps) {
         ) : (
           <Listing key={placeKey ?? ''} computer={computer} at={at} list={shown} hold={hold} write={write} t={t} reload={() => void list.refetch()} bind={bind} />
         )}
-        {/* How the page reads the list: nothing a person needs for a decision, so it is folded, under the list. */}
-        <Disclosure title={t('facts.label')}>
-          <Facts
-            label={t('facts.label')}
-            items={[
-              { label: t('facts.from'), value: place === 'folder' ? t('facts.from.folder', { computer }) : t('facts.from.realm', { computer }) },
-              { label: t('facts.open'), value: t('facts.open.value') },
-            ]}
-          />
-        </Disclosure>
       </Stack>
-    </Widget>
+    </Area>
   );
 }
 
@@ -194,7 +195,7 @@ export function HeldNotice({ write, t }: { write: McpWrite; t: T }) {
         onDismiss={() => stop.ask(() => write.stopWaiting(held))}
         dismissWarned
       />
-      <ConfirmEffect
+      <ConfirmEffect sign="plug"
         isOpen={stop.open}
         onOpenChange={(o) => { if (!o) stop.close(); }}
         title={t('held.stopTitle')}
@@ -466,7 +467,7 @@ function Listing({ computer, at, list, hold, write, t, reload, bind }: ListingPr
     const layers = layersOf(list);
     return [
       // Reading the entry needs no permission and no hash: it is offered whatever the layer or a held change.
-      { id: 'details', label: t('details'), icon: 'info', opens: true, onAction: () => setDlg({ kind: 'details', row }) },
+      { id: 'details', onPoint: true, label: t('details'), icon: 'info', opens: true, onAction: () => setDlg({ kind: 'details', row }) },
       row.enabled
         ? { id: 'off', label: t('turnOff'), icon: 'pause', isDisabled: off, ...(why ? { disabledReason: why } : {}), onAction: () => toggle(row, false, layers) }
         : { id: 'on', label: t('turnOn'), icon: 'play', isDisabled: off, ...(why ? { disabledReason: why } : {}), onAction: open({ kind: 'on', row, layers }) },
@@ -474,7 +475,11 @@ function Listing({ computer, at, list, hold, write, t, reload, bind }: ListingPr
       { id: 'remove', label: t('remove'), icon: 'trash', tone: 'danger', isDisabled: off, ...(why ? { disabledReason: why } : {}), onAction: open({ kind: 'remove', row, layers }) },
     ];
   };
+  const windowActions = useRowWindows('mcp', ['details', 'edit', 'on', 'remove'], list?.servers ?? [],
+    (row) => !folderPlace && row.scope ? `${row.scope}.${row.name}` : null, actions,
+    !!dlg && ('row' in dlg || (dlg.kind === 'confirm' && !!dlg.orig)), () => setDlg(null));
   const view = useDataView({ rows: list?.servers ?? [], columns, getRowId: (r: McpServer) => r.name, search: searchOf, param: 'mcp', pageSize: 6, more: true });
+  const searched = useSearched(view.q);
   const nowOf = (name: string) => list?.servers.find((s) => s.name === name) ?? null;
   // Compare never edits on its own: an add reopens its kept draft (checked against the hashes seen at that reopen); an edit
   // reopens only when the entry now is readable AND still comes from the layer the edit was for, so its scope never changes.
@@ -495,8 +500,15 @@ function Listing({ computer, at, list, hold, write, t, reload, bind }: ListingPr
   // before describe the old session, so nothing opens or sends on them.
   const unread = list === null;
   const addOff = addScopes.length === 0 || waiting || !hold || unread;
-  const addPress = () => { if (!list || addOff) return; setRes(null); setDlg({ kind: 'add', layers: layersOf(list), start: null }); };
-  const importPress = () => { if (!list || addOff) return; setRes(null); setDlg({ kind: 'import', start: null }); };
+  const addPress = useSettingsWindow('mcp-add', dlg?.kind === 'add' || (dlg?.kind === 'confirm' && !dlg.orig), !addOff && !dlg, () => {
+    if (!list) return;
+    setRes(null);
+    setDlg({ kind: 'add', layers: layersOf(list), start: null });
+  }, () => setDlg(null));
+  const importPress = useSettingsWindow('mcp-import', dlg?.kind === 'import' || dlg?.kind === 'importConfirm', !addOff && !dlg, () => {
+    setRes(null);
+    setDlg({ kind: 'import', start: null });
+  }, () => setDlg(null));
   const reconnectOff = busyReconnect || !hold || unread;
   const reconnectPress = () => {
     if (!hold || reconnectOff) return;
@@ -506,7 +518,7 @@ function Listing({ computer, at, list, hold, write, t, reload, bind }: ListingPr
   };
   // The header's actions run this Listing's presses (the latest render's) and are off as its own state says; unmounted, off.
   const { setOffs, setPress } = bind;
-  useEffect(() => { setPress({ add: addPress, import: importPress, reconnect: reconnectPress }); });
+  useEffect(() => { setPress({ add: addPress, import: importPress, reconnect: reconnectPress, reload }); });
   const addWhy: OffWhy = !addOff ? null : waiting ? 'actions.busy' : !hold || unread ? 'actions.wait' : 'actions.noScope';
   const reconnectWhy: OffWhy = !reconnectOff ? null : busyReconnect ? 'actions.busy' : 'actions.wait';
   useEffect(() => { setOffs({ add: addWhy, reconnect: reconnectWhy }); }, [setOffs, addWhy, reconnectWhy]);
@@ -536,13 +548,36 @@ function Listing({ computer, at, list, hold, write, t, reload, bind }: ListingPr
       {list === null ? (
         // the replaced session's list is not read yet: no rows of either session
         <Band tone="neutral" size="table">{t('opening', { computer })}</Band>
+      ) : list.servers.length > 0 && list.servers.length <= FEW && !searched ? (
+        <Things label={t('title')}>
+          {list.servers.map((s) => {
+            const acts = windowActions(s);
+            // The switch runs the row's own Turn on (which asks first) or Turn off.
+            const turn = acts.find((a) => a !== '-' && (a.id === 'on' || a.id === 'off'));
+            const wrong = s.revoked || (s.enabled && !s.connected);
+            return (
+              <Thing
+                key={s.name}
+                mark={BRANDS.has(s.name) ? <Icon name={s.name as IconName} /> : hostEnv().browserPage === true ? <AppLogo names={[s.name]} size={20} /> : <Letter of={s.name} />}
+                name={s.name}
+                text={s.name}
+                says={mayText(s, t)}
+                where={[effectText(effectOf(s), computer, t), folderPlace ? scopeText(s.scope, t, false) : ''].filter(Boolean).join(' · ')}
+                state={wrong ? <StatusPill tone={s.revoked ? 'danger' : 'warn'}>{stateText(s, t)}</StatusPill> : t(s.enabled ? 'switch.on' : 'state.off')}
+                opens="details"
+                actions={acts}
+                {...(turn && turn !== '-' ? { control: { ids: ['on', 'off'], node: <Switch label={`${turn.label} ${s.name}`} labelHidden isSelected={s.enabled} isDisabled={turn.isDisabled} {...(turn.disabledReason ? { disabledReason: turn.disabledReason } : {})} onChange={() => turn.onAction()} /> } } : {})}
+              />
+            );
+          })}
+        </Things>
       ) : (
         <DataTable<McpServer>
           fill={false}
           label={t('title')}
           columns={columns}
           view={view}
-          actions={actions}
+          actions={windowActions}
           onRefresh={reload}
           noViewMenu
           presentation="auto"
@@ -576,13 +611,14 @@ function Listing({ computer, at, list, hold, write, t, reload, bind }: ListingPr
       {/* Back, or a link, over a confirm that stands on something typed goes back to the form (or the paste) as its Cancel
           does, never past it: the form then asks. */}
       <LeaveGuard
+        params={['win']}
         active={dlg?.kind === 'importConfirm' || (dlg?.kind === 'confirm' && typedIn(dlg.draft) !== typedIn(startOf(dlg.start?.draft, dlg.orig)))}
         unsaved
         onBlock={(_leave, stay) => { stay(); setDlg(backFrom); }}
       />
       {/* A confirm is not shown while a replaced session's list is read: it stays open in state and the new list judges it. */}
       {dlg?.kind === 'confirm' && list && (
-        <ConfirmEffect
+        <ConfirmEffect sign="plug"
           isOpen
           // Cancel goes back to the form with everything typed, never past it.
           onOpenChange={(o) => { if (!o) setDlg(backFrom); }}
@@ -594,7 +630,7 @@ function Listing({ computer, at, list, hold, write, t, reload, bind }: ListingPr
         />
       )}
       {dlg?.kind === 'on' && list && (
-        <ConfirmEffect
+        <ConfirmEffect sign="plug"
           isOpen
           onOpenChange={(o) => { if (!o) setDlg(null); }}
           title={t('on.title', { name: dlg.row.name })}
@@ -605,7 +641,7 @@ function Listing({ computer, at, list, hold, write, t, reload, bind }: ListingPr
         />
       )}
       {dlg?.kind === 'remove' && list && (
-        <ConfirmEffect
+        <ConfirmEffect sign="plug"
           isOpen
           onOpenChange={(o) => { if (!o) setDlg(null); }}
           title={t('rm.title', { name: dlg.row.name })}
@@ -631,7 +667,7 @@ function Listing({ computer, at, list, hold, write, t, reload, bind }: ListingPr
         />
       )}
       {dlg?.kind === 'importConfirm' && list && (
-        <ConfirmEffect
+        <ConfirmEffect sign="plug"
           isOpen
           onOpenChange={(o) => { if (!o) setDlg(backFrom); }}
           title={t('imp.confirm.title', { count: dlg.r.preview.servers.length })}
@@ -641,7 +677,7 @@ function Listing({ computer, at, list, hold, write, t, reload, bind }: ListingPr
         />
       )}
       {dlg?.kind === 'compare' && list && (
-        <Dialog isOpen overlayId="ai.mcp.compare" onOpenChange={(o) => { if (!o) setDlg(null); }} title={t('conflict.compare')} primaryLabel={t('conflict.reload')} onPrimary={() => { setDlg(null); setRes(null); setKept(null); reload(); }}>
+        <Dialog sign="plug" isOpen overlayId="ai.mcp.compare" onOpenChange={(o) => { if (!o) setDlg(null); }} title={t('conflict.compare')} primaryLabel={t('conflict.reload')} onPrimary={() => { setDlg(null); setRes(null); setKept(null); reload(); }}>
           <Stack gap={3}>
             {dlg.kept.row && <ServerFacts computer={computer} t={t} label={t('conflict.reviewed')} s={dlg.kept.row} />}
             <CompareNow computer={computer} t={t} kept={dlg.kept} list={list} folderPlace={folderPlace} />
@@ -687,6 +723,19 @@ function toolsLine(d: Draft, orig: McpServer | null, t: T): string | null {
   const sent = toolsBody(d, orig);
   if (!sent) return null;
   return sent.length === 0 ? t('save.toolsNone') : t('save.toolsOnly', { names: sent.join(', ') });
+}
+
+/** Servers named exactly as a program whose own mark the kit has. */
+const BRANDS: ReadonlySet<string> = new Set(['github', 'slack', 'telegram', 'discord', 'google']);
+/** What agents may do with it, in one sentence: which tools, and whether each call asks first. */
+function mayText(s: McpServer, t: T): string {
+  if (!s.enabled) return t('may.off');
+  const asks = s.requireConfirmation;
+  if (s.allowedTools === null) return s.enabled && s.connected && s.toolCount !== null
+    ? t(asks ? 'may.countAsk' : 'may.count', { count: s.toolCount })
+    : t(asks ? 'may.allAsk' : 'may.all');
+  if (s.allowedTools.length === 0) return t('may.none');
+  return t(asks ? 'may.onlyAsk' : 'may.only', { names: s.allowedTools.join(', ') });
 }
 
 /** The tools an entry offers agents, in words: every one, none, or the names. */
@@ -801,6 +850,8 @@ function ServerDialog({ computer, t, orig, start, startScope, back, now, taken, 
   // A name or value still in its field, not added: Next waits for it (it would be left out of the change without a word).
   const unadded = newName.trim() !== '' || newValue !== '';
   const [asked, setAsked] = useState(false);
+  // Which tools and whether it asks: folded with what is set in its title line, open for a server that differs from a new one.
+  const [more, setMore] = useState(() => d.tools !== 'all' || d.requireConfirmation || toolsLocked(orig));
   // A wipe (page hide, lock, the context ending) drops every typed value: the one being typed and those already staged.
   useWipeOn(() => {
     setNewValue('');
@@ -813,12 +864,13 @@ function ServerDialog({ computer, t, orig, start, startScope, back, now, taken, 
   const problem = draftProblem(d, taken, orig !== null);
   const toolsP = toolsProblem(d, orig);
   const locked = toolsLocked(orig);
+  const allowed = d.tools === 'none' ? t('tools.none') : d.tools === 'all' ? t('tools.all') : d.toolNames.trim() === '' ? t('dlg.tools.only') : t('tools.only', { names: d.toolNames.split('\n').map((n) => n.trim()).filter(Boolean).join(', ') });
   const nameP = orig === null ? nameProblem(d.name, taken) : null;
   const showP = touched && problem !== null;
   const credInText = looksLikeCredential({ url: stdio ? null : d.url.trim(), args: stdio ? draftArgs(d) : [] });
   const cleared = clearedBy(orig, d);
   const kinds: { value: Transport; label: string }[] = [
-    { value: 'stdio', label: t('dlg.kind.stdio') }, { value: 'http', label: t('dlg.kind.http') }, { value: 'sse', label: t('dlg.kind.sse') },
+    { value: 'stdio', label: t('dlg.kind.stdio', { computer }) }, { value: 'http', label: t('dlg.kind.http') }, { value: 'sse', label: t('dlg.kind.sse') },
   ];
   const addCred = () => {
     if (newName.trim() === '') return;
@@ -828,13 +880,15 @@ function ServerDialog({ computer, t, orig, start, startScope, back, now, taken, 
     setNewValue('');
   };
   return (
-    <Dialog
+    <Dialog sign="plug" why={orig ? t('dlg.editWhy') : t('dlg.why', { computer })}
       isOpen
-      overlayId="ai.mcp.server"
+      guardParams={['win']} overlayId="ai.mcp.server"
       onOpenChange={(o) => { if (!o) onClose(); }}
       title={orig ? t('dlg.editTitle', { name: orig.name }) : t('dlg.addTitle')}
       size="lg"
       primaryLabel={t('dlg.next')}
+      // Quiet until the needed fields are filled; a press before that says at the field what is missing.
+      primaryVariant={problem !== null || toolsP !== null ? 'secondary' : 'primary'}
       dirty={typedIn(d) !== opened || newName !== '' || newValue !== ''}
       primaryDisabled={(touched && (problem !== null || toolsP !== null)) || paused}
       onPrimary={() => {
@@ -845,11 +899,11 @@ function ServerDialog({ computer, t, orig, start, startScope, back, now, taken, 
         onNext(d, scope);
       }}
     >
-      <Stack gap={3}>
+      <FormSection label={t('dlg.kind')}>
         {now && start && <ServerFacts computer={computer} t={t} label={t('conflict.now', { computer })} s={now} />}
         {orig === null && (
           <TextField
-            label={t('dlg.name')} description={t('dlg.nameHint')} value={d.name} mono
+            label={t('dlg.name')} description={t('dlg.nameRule')} value={d.name} mono
             onChange={(v) => set({ name: v })}
             errorMessage={showP && nameP ? word(t, `problem.name.${nameP}`) : undefined}
           />
@@ -857,15 +911,19 @@ function ServerDialog({ computer, t, orig, start, startScope, back, now, taken, 
         <Select label={t('dlg.kind')} options={kinds} value={d.transport} onChange={(v) => set({ transport: v })} />
         {stdio ? (
           <>
-            <TextField label={t('dlg.command')} description={t('dlg.commandHint')} value={d.command} mono onChange={(v) => set({ command: v })}
+            <TextField label={t('dlg.command')} placeholder="npx" value={d.command} mono onChange={(v) => set({ command: v })}
               errorMessage={showP && problem === 'command' ? t('problem.command') : undefined} />
-            <TextField label={t('dlg.args')} description={t('dlg.argsHint')} value={d.args} mono multiline rows={3} onChange={(v) => set({ args: v, argsEdited: true })} />
+            <TextField label={t('dlg.args')} description={t('dlg.argsHint')} placeholder={'-y\n@modelcontextprotocol/server-filesystem\n/home/user/projects'} value={d.args} mono multiline rows={3} onChange={(v) => set({ args: v, argsEdited: true })} />
           </>
         ) : (
-          <TextField label={t('dlg.url')} description={t('dlg.urlHint')} value={d.url} mono onChange={(v) => set({ url: v })}
+          <TextField label={t('dlg.url')} description={t('dlg.urlHint')} placeholder="https://mcp.example.com/mcp" value={d.url} mono onChange={(v) => set({ url: v })}
             errorMessage={showP && problem === 'url' ? t('problem.url') : undefined} />
         )}
         {credInText && <Band tone="warn" size="table" /* noDetails: a check made on this page before anything is sent */>{t('dlg.credInText')}</Band>}
+      </FormSection>
+      <FormSection label={t('dlg.may')}>
+        <Disclosure title={t('dlg.may')} aside={d.requireConfirmation ? `${allowed} · ${t('dlg.mayAsks')}` : allowed} isExpanded={more || (touched && toolsP !== null)} onExpandedChange={setMore}>
+        <Stack>
         <Checkbox isSelected={d.requireConfirmation} onChange={(v) => set({ requireConfirmation: v })} label={t('dlg.confirmCalls')} />
         {/* Which tools agents get: no list (all), the names typed, or an empty list (none). A saved list cannot be lifted from
             here yet, so All tools is off on a restricted server, with the reason on the option itself. */}
@@ -880,14 +938,18 @@ function ServerDialog({ computer, t, orig, start, startScope, back, now, taken, 
           ]}
         />
         {d.tools === 'only' && (
-          <TextField label={t('dlg.toolNames')} description={t('dlg.toolNamesHint')} value={d.toolNames} mono multiline rows={3}
+          <TextField label={t('dlg.toolNames')} description={t('dlg.toolNamesHint')} placeholder={'read_file\nlist_directory'} value={d.toolNames} mono multiline rows={3}
             onChange={(v) => set({ toolNames: v, toolsEdited: true })}
             errorMessage={touched && (toolsP === 'tools_empty' || toolsP === 'tool_name') ? word(t, `problem.${toolsP}`) : undefined} />
         )}
-        <Stack gap={2}>
-          <Band tone="neutral" size="table">{t(stdio ? 'dlg.envHint' : 'dlg.headersHint', { computer })}</Band>
+        </Stack>
+        </Disclosure>
+      </FormSection>
+      <FormSection label={t(stdio ? 'dlg.env' : 'dlg.headers')}>
+        <MoreSettings title={t(stdio ? 'dlg.env' : 'dlg.headers')}>
+          <FormSection description={t('dlg.valuesKept', { computer })}>
           {creds.map((c) => (
-            <Row key={c.name} gap={2}>
+            <Row key={c.name} wrap>
               <span>{c.name}</span>
               <StatusPill tone="neutral">{c.kind === 'removed' ? t('dlg.removing') : c.kind === 'kept' ? t('dlg.kept') : t('dlg.newValue')}</StatusPill>
               {c.kind === 'kept' && <Button size="sm" variant="ghost" onPress={() => setCreds(creds.map((x) => (x.name === c.name ? { name: c.name, kind: 'removed' } : x)))}>{t('dlg.removeValue')}</Button>}
@@ -895,46 +957,51 @@ function ServerDialog({ computer, t, orig, start, startScope, back, now, taken, 
               {c.kind === 'set' && <Button size="sm" variant="ghost" onPress={() => setCreds(creds.filter((x) => x.name !== c.name))}>{t('dlg.removeValue')}</Button>}
             </Row>
           ))}
-          <Row gap={2} align="end">
-            <TextField label={t('dlg.newName')} value={newName} mono onChange={setNewName} />
+          <Row wrap align="end">
+            <TextField label={t('dlg.newName')} placeholder={VALUE_NAME_EXAMPLE[stdio ? 'stdio' : 'http']} value={newName} mono onChange={setNewName} />
             <TextField label={t('dlg.newValue')} value={newValue} type="password" autoComplete="off" onChange={setNewValue} />
             <Button size="sm" variant="secondary" onPress={addCred} isDisabled={newName.trim() === ''}>{t('dlg.addValue')}</Button>
           </Row>
-          {asked && unadded && <Band tone="warn" size="table" /* noDetails: a check made on this page before anything is sent */>{t('problem.unadded')}</Band>}
-          {clearsAny(cleared) && (
-            <Band tone="warn" size="table" /* noDetails: a check made on this page before anything is sent */>{[t('dlg.repoint'), ...clearedLines(cleared, t)].join(' ')}</Band>
-          )}
-          {showP && (problem === 'env_key' || problem === 'header_key' || problem === 'header_reserved' || problem === 'duplicate_key') && (
-            <Band tone="warn" size="table" /* noDetails: a check made on this page before anything is sent */>{word(t, `problem.${problem}`)}</Band>
-          )}
-        </Stack>
-        {folderPlace && orig === null && addScopes.length > 1 && (
-          <Select label={t('dlg.savedIn')} options={addScopes.map((s) => ({ value: s, label: word(t, `scope.${s}`) }))} value={scope} onChange={setScope} />
+          </FormSection>
+        </MoreSettings>
+        {asked && unadded && <Band tone="warn" size="table" /* noDetails: a check made on this page before anything is sent */>{t('problem.unadded')}</Band>}
+        {clearsAny(cleared) && (
+          <Band tone="warn" size="table" /* noDetails: a check made on this page before anything is sent */>{[t('dlg.repoint'), ...clearedLines(cleared, t)].join(' ')}</Band>
         )}
-      </Stack>
+        {showP && (problem === 'env_key' || problem === 'header_key' || problem === 'header_reserved' || problem === 'duplicate_key') && (
+          <Band tone="warn" size="table" /* noDetails: a check made on this page before anything is sent */>{word(t, `problem.${problem}`)}</Band>
+        )}
+      </FormSection>
+      {folderPlace && orig === null && addScopes.length > 1 && (
+        <FormSection kind="summary" label={t('dlg.savedIn')}>
+          <Select label={t('dlg.savedIn')} options={addScopes.map((s) => ({ value: s, label: word(t, `scope.${s}`) }))} value={scope} onChange={setScope} />
+        </FormSection>
+      )}
     </Dialog>
   );
 }
 
 /** One entry as facts (Compare): what it is, what it does, its saved NAMES (never a value), its confirmation and state. */
-function ServerFacts({ computer, t, label, s: e }: { computer: string; t: T; label: string; s: McpServer }) {
+function ServerFacts({ computer, t, label, s: e, live }: { computer: string; t: T; label: string; s: McpServer; /** Its state and tools now, in place of the saved on or off. */ live?: readonly Fact[] }) {
+  // Two entries side by side say "None", so a removed value is seen; one alone leaves an empty line out.
+  const names = (label: 'dlg.env' | 'dlg.headers', keys: readonly string[]): Fact[] => (keys.length || !live ? [{ label: t(label), value: keys.join(', ') || t('facts.none') }] : []);
   return (
-    <Stack gap={2}>
-      <Band tone="neutral" size="table">{label}</Band>
+    <FormSection {...(live ? { label } : { title: label })}>
       <Facts
+        layout="plain"
         columns={1}
         label={label}
         items={[
+          { label: t('col.effect'), value: effectText(effectOf(e), computer, t) },
+          ...(live ?? [{ label: t('col.state'), value: e.enabled ? t('state.on') : t('state.off') }]),
+          { label: t('dlg.tools'), value: toolsText(e, t) },
+          { label: t('facts.asks'), value: t(e.requireConfirmation ? 'facts.yes' : 'facts.no') },
+          ...names('dlg.env', e.envKeys),
+          ...names('dlg.headers', e.headerKeys),
           { label: t('dlg.kind'), value: word(t, `kind.${e.transport}`) },
-          { label: t('col.effect'), value: effectText(effectOf(e), computer, t), wide: true },
-          { label: t('dlg.env'), value: e.envKeys.join(', ') || '—' },
-          { label: t('dlg.headers'), value: e.headerKeys.join(', ') || '—' },
-          { label: t('dlg.confirmCalls'), value: e.requireConfirmation ? '✓' : '—' },
-          { label: t('dlg.tools'), value: toolsText(e, t), wide: true },
-          { label: t('col.state'), value: e.enabled ? t('state.on') : t('state.off') },
         ]}
       />
-    </Stack>
+    </FormSection>
   );
 }
 
@@ -950,19 +1017,17 @@ function offersText(s: McpServer, t: T): string {
  *  lines it wrote to its error output (the agent's own tail, secrets redacted by the agent). Reads only. */
 function DetailsDialog({ computer, t, s, gone, onClose }: { computer: string; t: T; s: McpServer; gone: boolean; onClose: () => void }) {
   return (
-    <Dialog isOpen overlayId="ai.mcp.details" onOpenChange={(o) => { if (!o) onClose(); }} title={t('details.title', { name: s.name })} size="xl" cancelLabel={t('details.close')}>
+    <Dialog sign="plug" isOpen overlayId="ai.mcp.details" onOpenChange={(o) => { if (!o) onClose(); }} title={t('details.title', { name: s.name })} why={t('details.saved', { computer })} size="lg" cancelLabel={t('details.close')}>
       <Stack gap={3}>
         {gone && <Band tone="warn" size="table" /* noDetails: the latest list no longer has this entry, not a rejection */>{t('details.gone')}</Band>}
-        <ServerFacts computer={computer} t={t} label={t('details.saved', { computer })} s={s} />
-        <Facts
-          columns={1}
-          label={t('details.now')}
-          items={[
+        <ServerFacts computer={computer} t={t} label={t('details.saved', { computer })} s={s}
+          live={[
             { label: t('col.state'), value: stateText(s, t) },
             { label: t('details.offers'), value: offersText(s, t) },
+            ...(s.stderrTail ? [] : [{ label: t('details.errors'), value: t('details.noStderr') }]),
           ]}
         />
-        {s.stderrTail ? <CodeBlock code={s.stderrTail} lang="ansi" label={t('details.stderr')} /> : <Band tone="neutral" size="table">{t('details.noStderr')}</Band>}
+        {s.stderrTail ? <CodeBlock code={s.stderrTail} lang="ansi" label={t('details.stderr')} /> : null}
       </Stack>
     </Dialog>
   );
@@ -976,7 +1041,8 @@ export default function McpServers({ computer }: { computer: string }) {
   if (at) return <McpSection computer={computer} target={at.target} realm={at.realm} />;
   return (
     <Widget size="l" title={t('title')}>
-      <EmptyState icon="realm" title={t('title')} body={t(shown ? 'allRealms' : 'noComputer')} size="sm" />
+      {/* No one realm: GitHub accounts, above, has none either and asks for it (the same useGitHubAt). */}
+      {shown ? <RealmAbove body={t('allRealms')} /> : <EmptyState icon="realm" title={t('title')} body={t('noComputer')} size="sm" />}
     </Widget>
   );
 }

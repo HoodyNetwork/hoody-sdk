@@ -26,15 +26,14 @@ function snap(): Snapshot {
 afterEach(cleanup);
 
 describe('the dock chat: one meta scheme', () => {
-  it('the Agent has a header row with the time its answer was finished; the foot holds no time', () => {
+  it('the Agent has a header row with the time its answer was finished; it stands again only in the foot, which is seen when one points at the answer', () => {
     const { container } = render(<Column eng={{} as unknown as AskEngine} snap={snap()} typing empty={null} />);
     const rows = [...container.querySelectorAll('[data-author]')];
     expect(rows.map((el) => el.getAttribute('data-author'))).toEqual(['you', 'agent']);
     expect(rows[1]?.querySelector('time')?.getAttribute('datetime')).toBe(new Date(ANSWERED).toISOString());
     expect(rows[1]?.querySelector('time')?.getAttribute('title')).toMatch(/^Answered /);
-    const shown = new Date(ANSWERED).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const shown = new Date(ANSWERED).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
     const times = [...container.querySelectorAll('*')].filter((el) => el.children.length === 0 && el.textContent === shown);
-    expect(times).toHaveLength(1);
-    expect(times[0]?.closest('[data-author]')).not.toBeNull();
+    expect(times.map((el) => (el.closest('[data-author]') ? 'head' : el.closest('[data-reply-foot]') ? 'foot' : 'elsewhere'))).toEqual(['head', 'foot']);
   });
 });

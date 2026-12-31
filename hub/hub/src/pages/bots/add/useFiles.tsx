@@ -3,12 +3,12 @@
 // it hands over the send's id (the held change's) and is told nothing of where files are kept. The words are only measured here (one
 // message holds both), never kept.
 import { TextButton, formatBytes, useStrings, type ComposerAttachment, type ComposerNote, type ComposerProps } from '@kit';
-import { attach } from '@ask/io';
+import { attach, picture } from '@ask/io';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { fileAtOf } from '../../attach/links';
 import type { BotView } from '../data';
 import { allowedFile, attachmentBytes, kindCap, messageFits, messageFitsBytes, type FileManifest, type InlineFile, type LeadFiles } from '../files.logic';
-import { prepareFile, type DraftFile } from '../files.read';
+import { goingOf, prepareFile, type DraftFile } from '../files.read';
 import { useDraftKey } from '../sayDrafts';
 import strings from '../strings.en.json';
 import { placeKey, useKeptFiles, type BoxFiles } from './boxFiles';
@@ -33,12 +33,14 @@ export interface FilesInput {
   words: string;
   /** Which box of the Bot this is: '' its chat, else a name of its own (a task's form). Each has its own files. */
   place?: string;
+  /** Each file goes up by itself (data.ts uploadBotFile) and not inside one message: what a message holds is no bound here. */
+  apart?: boolean;
 }
 
 /** What goes with a message, at the moment of the press. */
 export interface Going { files: BoxFiles; wires: readonly InlineFile[]; manifest: readonly FileManifest[]; /** The same files, also when one was taken away and chosen again. */ key: string }
 
-export function useFiles({ bot, botKey, cap, lead, held, page, words, place = '' }: FilesInput) {
+export function useFiles({ bot, botKey, cap, lead, held, page, words, place = '', apart = false }: FilesInput) {
   const t = useStrings(strings);
   const key = placeKey(useDraftKey(botKey, bot.uid), place);
   const box = useKeptFiles(key);
@@ -87,12 +89,12 @@ export function useFiles({ bot, botKey, cap, lead, held, page, words, place = ''
         ended.push({ file, name: attach.safeName(file.name, t('files.unnamed')), reason: 'count' });
         continue;
       }
-      const result = await prepareFile(file, policy, t('files.unnamed'));
+      const result = await prepareFile(file, policy, t('files.unnamed'), undefined, apart);
       if ('reason' in result) ended.push({ ...result, file });
-      else if (!messageFits('', [...added.map((f) => f.wire), result.file.wire])) ended.push({ file, name: result.file.manifest.name, reason: 'body' });
+      else if (!apart && !messageFits('', [...added.map((f) => f.wire), result.file.wire])) ended.push({ file, name: nameOf(result.file), reason: 'body' });
       else {
         added.push({ ...result.file, at: fileAtOf(file) });
-        ended.push({ file, name: result.file.manifest.name });
+        ended.push({ file, name: nameOf(result.file) });
       }
     }
     if (run !== readId.current) return;
@@ -108,7 +110,17 @@ export function useFiles({ bot, botKey, cap, lead, held, page, words, place = ''
 
   // The files' part of the body is megabytes of base64: measured once per set of files, only the words on each keystroke.
   const bytes = useMemo(() => attachmentBytes(files.map((f) => f.wire)), [files]);
-  const metaOf = (f: DraftFile): string => adding.metaOf(f, f.resized ? t('files.resized', { size: formatBytes(f.manifest.size) }) : formatBytes(f.manifest.size));
+  const nameOf = (f: DraftFile): string => f.drawn?.name ?? f.manifest.name;
+  // Which files behind drawn pictures go along, with these words: the chip says it where only the picture does.
+  const goes = useMemo(() => (policy && files.some((f) => f.drawn) ? new Set(goingOf(files, words, apart ? 0 : messageRoom(policy)).manifest.map((m) => m.sha256)) : null),
+    [files, words, policy, apart]);
+  const metaOf = (f: DraftFile): string => {
+    const size = formatBytes(f.drawn?.size ?? f.manifest.size);
+    if (f.unread) return adding.metaOf(f, t(`files.unread.${f.unread}`, { size }));
+    if (f.unseen) return adding.metaOf(f, t('files.unseen', { size }));
+    if (f.drawn && !(f.drawn.whole && goes?.has(f.drawn.whole.manifest.sha256))) return adding.metaOf(f, t('files.drawn', { size, kind: f.wire.media_type === 'image/png' ? 'PNG' : 'JPEG' }));
+    return adding.metaOf(f, f.resized ? t('files.resized', { size }) : size);
+  };
   // Not offered where the owner's settings take no pictures from them: a pasted one is refused there too.
   const show: ComposerProps['show'] = policy !== undefined && allowedFile('image', policy)
     ? { chat: adding.conversation, room: messageRoom(policy) - files.length, busy: reading, refused: adding.addOff?.why, after: 'notes' } : false;
@@ -122,13 +134,13 @@ export function useFiles({ bot, botKey, cap, lead, held, page, words, place = ''
     if (!canAttach) return { why: t('files.whyDisabled'), way };
     if (files.length > policy.max_files_per_message) return { why: t('files.whyCount'), way };
     if (files.some((f) => !allowedFile(f.kind, policy) || f.manifest.size > kindCap(f.kind, policy))) return { why: t('files.whyPolicy'), way };
-    return messageFitsBytes(words, bytes) ? chosen : { why: t('files.whyBody') };
+    return apart || messageFitsBytes(words, bytes) ? chosen : { why: t('files.whyBody') };
   };
   const { why, way } = stopOf();
-  const wayOut = way && ('start' in way ? <StartHere key={way.start} computerId={way.start} /> : <TextButton literal onPress={way.run}>{way.label}</TextButton>);
+  const wayOut = way && ('start' in way ? <StartHere key={way.start} computerId={way.start} name={page?.computers?.find((c) => c.id === way.start)?.name} /> : <TextButton literal onPress={way.run}>{way.label}</TextButton>);
   return {
     /** For the composer, each under the name of its own. Files that can't be taken now are named with the reason, so the add path is always there. */
-    chips: files.map((f): ComposerAttachment => ({ id: f.id, name: f.manifest.name, kind: f.kind === 'image' ? 'image' : 'text', meta: metaOf(f) })),
+    chips: files.map((f): ComposerAttachment => ({ id: f.id, name: nameOf(f), kind: f.kind === 'image' ? 'image' : 'text', meta: metaOf(f) })),
     pathRefused: adding.pathRefused, pathMax: adding.pathMax,
     take: adding.take, addOff: adding.addOff, addMenu: adding.addMenu, uploadLabel: adding.uploadLabel, attachLabel: t('files.attach'),
     show,
@@ -137,12 +149,16 @@ export function useFiles({ bot, botKey, cap, lead, held, page, words, place = ''
     bands: adding, shown: adding.shown,
 
     count: files.length,
+    /** Pictures stand among them, for a Bot to look at. */
+    pictures: files.some((f) => f.kind === 'image'),
     /** The conversation takes no files until it is restarted, and nothing in the box says so. */
     leadOff,
     /** A file chosen for this box is being read; `reads` also for one that is still in a window. */
     reading, reads: reading || adding.reading,
     /** The same, at this moment. */
     readsNow: (): boolean => readingNow.current,
+    /** `reads`, at this moment. */
+    waitsNow: (): boolean => readingNow.current || adding.readsNow(),
     /** Why Send waits for the files, with `words` beside them; undefined when it does not. */
     why,
     /** The way out of that, as a button for the same line; undefined where there is none. */
@@ -152,8 +168,11 @@ export function useFiles({ bot, botKey, cap, lead, held, page, words, place = ''
       ...(reading ? [{ key: 'reading', text: t('files.reading'), busy: true }] : []),
       ...(why === undefined ? [] : [{ key: 'file-policy', text: why, warn: true, describes: true, end: wayOut }]),
     ] satisfies ComposerNote[],
-    /** What the message takes with it now. */
-    going: (): Going => ({ files, wires: files.map((f) => f.wire), manifest: files.map((f) => f.manifest), key: files.map((f) => `${f.manifest.sha256} ${f.manifest.name}`).join('\n') }),
+    /** What the message takes with it now. `apart`: asked for between two draws as well, so the box as it is at this moment. */
+    going: (): Going => {
+      const all = apart ? filesNow() : files;
+      return { files: all, ...goingOf(all, words, apart || !policy ? 0 : messageRoom(policy)) };
+    },
     /** The message went, with these and no others: a file added since is the next one's. `send`: its id, while nobody knows whether it
      *  arrived. */
     went: (gone: Going, send?: string): void => went(gone.files, send),
@@ -164,8 +183,8 @@ export function useFiles({ bot, botKey, cap, lead, held, page, words, place = ''
      *  added since stays. */
     back: (send: string | undefined, beside: boolean, names: readonly string[]): void => {
       const had = send === undefined ? null : takeBack(send);
-      if (had === null) adding.missing(names, 'reload');
-      else if (!beside) adding.missing(had.map((f) => f.manifest.name), 'words');
+      if (had === null) adding.missing(names.filter((n) => { const of = picture.drawnFrom(n); return of === null || !names.includes(of); }), 'reload');
+      else if (!beside) adding.missing(had.map(nameOf), 'words');
       else setFiles((cur) => [...had, ...cur]);
     },
     /** The box is over (a form that closes): nothing of it is kept. */

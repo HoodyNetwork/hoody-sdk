@@ -62,14 +62,14 @@ function SkillLook({ at, id, name, onDone }: { at: SkillsIn; id: string | undefi
   const why = !row ? '' : row.state === 'broken' ? t('look.broken') : row.state !== 'on' ? t('look.off') : '';
   const says = why || (row && (row.trust === 'untrusted' || row.trust === 'changed') ? tl('use.untrustedOn') : '');
   return (
-    <Drawer
+    <Drawer sign="book"
       overlayId="ai-skill-look"
       resizeKey="ai-skill-look"
       isOpen
       onOpenChange={(open) => { if (!open) onDone(); }}
       title={row?.name ?? name ?? tl('title')}
       size="md"
-      subtitle={gone ? tl('detail.notFound') : undefined}
+      why={gone ? tl('detail.notFound') : undefined}
       reason={says || undefined}
       primary={row ? <Button variant="primary" isDisabled={why !== ''} disabledReason={why || undefined} onPress={() => onDone(row.name)}>{t('look.put')}</Button> : undefined}
     >

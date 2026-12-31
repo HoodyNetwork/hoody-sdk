@@ -10,7 +10,7 @@
  Vault                 │    1 item here can't be shown.
                        │
 On atlas ▾             │
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

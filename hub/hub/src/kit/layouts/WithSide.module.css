@@ -1,0 +1,49 @@
+.room {
+  container: with-side / inline-size;
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--sp-6);
+  overflow-wrap: anywhere;
+}
+
+.side {
+  box-sizing: border-box;
+  padding: var(--sp-5);
+  border: var(--bw) solid var(--hx-line);
+  border-radius: var(--r-2);
+  background: var(--hx-card);
+}
+
+.room[data-fill] {
+  flex: 1;
+  block-size: 100%;
+}
+
+.room[data-fill] > .grid {
+  block-size: 100%;
+  grid-auto-rows: minmax(0, 1fr);
+  align-items: stretch;
+}
+
+.room[data-fill] > .grid > :is(.main, .side) {
+  min-block-size: 0;
+  overflow: auto;
+}
+
+@container with-side (width >= 1000px) {
+  .grid[data-side] {
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
+
+  .room[data-fits] > .grid > .side {
+    align-self: start;
+    max-block-size: 100%;
+  }
+}

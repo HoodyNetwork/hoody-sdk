@@ -10,7 +10,7 @@
  Vault                 │  Next run  in 4 minutes · 09:04
                        │
 On atlas ▾             │
- Programs              │  History
+ Programs & apps       │  History
 ▌Schedules             │  Times are in UTC.
  Scripts               │
  Logs                  │      Started                  Result                                                   Took

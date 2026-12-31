@@ -1,14 +1,14 @@
 // The Listings Location cell: the kit's flag beside its text (CountryFlag: the Hub's one flag size and gap), then the
-// city (the country's name when the row gives no city). The flag is decorative there; when the text is a city, the
-// country's name follows it for a screen reader only. The city carries an InfoTip with the city and the country
-// ("Beauharnois, Canada") in the Hub's language. The terminal draws PlaceCell.term.tsx.
-import { CountryFlag, InfoTip, SR_ONLY, countryFlag } from '@kit';
+// city (the country's name when the row gives no city). Beside a city the flag says the rest ("Canada", "US East"), on
+// hover and to a screen reader. The city carries an InfoTip with the city and the country ("Beauharnois, Canada") in the
+// Hub's language. The terminal draws PlaceCell.term.tsx.
+import { CountryFlag, InfoTip, countryFlag } from '@kit';
 import type { ReactNode } from 'react';
 
 export interface PlaceCellProps {
   /** The row's ISO 3166 alpha-2 country code, or '' when the row has no country. */
   code: string;
-  /** The country's name in the Hub's language: said after a city, for a screen reader. */
+  /** The country's name in the Hub's language: the terminal's flag is named by it. */
   country: string;
   /** What the cell says: the city, else the country's name. */
   text: string;
@@ -25,7 +25,7 @@ const FLAG_GAP_PX = 6;
  *  PlaceCell.term.tsx, where the measure is the cell's own characters (0). */
 export const placeFitPad = (size: number): number => Math.max(0, Math.ceil(FLAG_GAP_PX - 0.35 * size));
 
-export function placeCell({ code, country, text, tip }: PlaceCellProps): ReactNode {
+export function placeCell({ code, text, tip }: PlaceCellProps): ReactNode {
   const flag = countryFlag(code);
   // Nothing to say: no element, so a card's empty field hides with its separator.
   if (!flag && !text) return null;
@@ -36,11 +36,5 @@ export function placeCell({ code, country, text, tip }: PlaceCellProps): ReactNo
   ) : (
     text
   );
-  const spoken = flag && country && country !== text ? `, ${country}` : '';
-  return (
-    <CountryFlag code={code}>
-      {words}
-      {spoken ? <span className={SR_ONLY}>{spoken}</span> : null}
-    </CountryFlag>
-  );
+  return <CountryFlag code={code}>{words}</CountryFlag>;
 }

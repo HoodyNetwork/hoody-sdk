@@ -1,5 +1,5 @@
-// The frame in the shell (frame.ts through the controller): FULL sets nothing on the root and draws its 240 px sidebar;
-// a theme's layout tokens draw its sidebar width (unless the person dragged one), its rail width and its top bar
+// The frame in the shell (frame.ts through the controller): the Hub's own menu sets its strip's 80 px on the root and
+// nothing else, and draws 386 px wide; a theme's layout tokens draw its sidebar width (unless the person dragged one), its rail width and its top bar
 // height (not on a phone), and go again with the theme; a preview's tokens draw and end with it; Enter on the edge
 // handle goes back to the theme's width.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -8,6 +8,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { previewTheme } from '@core/themeApply';
+import '../app/fixtures'; // the shell reads the sample data
 import { definePage, type PageManifest } from '@kit/page';
 import { buildSimple, FULL_TOKENS } from '@kit/theme/v3/documents';
 import { canonicalText, readReadyMade, type Normalized } from '@kit/theme/v3/read';
@@ -23,6 +24,7 @@ vi.mock('../ask', () => ({
   focusAsk: () => false,
   askHasFocus: () => false,
   useAskWaiting: () => false,
+  useOpenGates: () => new Set<string>(),
   useAskActivityLabel: () => ({ activity: null, label: '' }),
 }));
 
@@ -35,21 +37,25 @@ function docWith(tokens: Record<string, number>): Normalized {
   return r.value;
 }
 
+/** Whether a width query holds at `w`: (width < N), (width >= N), (min-width: N) or (max-width: N). */
+function holds(q: string, w: number): boolean {
+  const range = /\(width\s*(<|>=)\s*(\d+)px\)/.exec(q);
+  if (range) return range[1] === '<' ? w < Number(range[2]) : w >= Number(range[2]);
+  const limit = /\((min|max)-width:\s*(\d+)px\)/.exec(q);
+  return !!limit && (limit[1] === 'min' ? w >= Number(limit[2]) : w <= Number(limit[2]));
+}
 function setViewport(w: number) {
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: w });
-  vi.stubGlobal('matchMedia', (q: string) => {
-    const m = /\(width\s*(<|>=)\s*(\d+)px\)/.exec(q);
-    return {
-      matches: m ? (m[1] === '<' ? w < Number(m[2]) : w >= Number(m[2])) : false,
-      media: q,
-      addEventListener: () => {},
-      removeEventListener: () => {},
-      addListener: () => {},
-      removeListener: () => {},
-      onchange: null,
-      dispatchEvent: () => false,
-    };
-  });
+  vi.stubGlobal('matchMedia', (q: string) => ({
+    matches: holds(q, w),
+    media: q,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    onchange: null,
+    dispatchEvent: () => false,
+  }));
 }
 const titled = (name: string) =>
   function Page(): ReactElement {
@@ -62,12 +68,13 @@ const titled = (name: string) =>
 const page = (id: string, name: string): PageManifest =>
   definePage({ id, path: `/${id}`, title: 'title', layout: 'settings', load: async () => ({ default: titled(name) }), status: 'ready', sensitive: false, strings: { title: name } });
 
-async function shellAt(width: number, themed?: { doc: Normalized }) {
+/** The shell on Home, or on Account: the Hub's own menu has a list to size there, and only its strip beside Home. */
+async function shellAt(width: number, themed?: { doc: Normalized }, at: 'home' | 'account' = 'home') {
   setViewport(width);
-  const history = createMemoryHistory({ initialEntries: ['/home'] });
+  const history = createMemoryHistory({ initialEntries: [`/${at}`] });
   const shell = themed ? shellOf(themed.doc) : undefined;
   const frame: FrameTokens | undefined = themed ? frameOf(tokensOf(themed.doc)) : undefined;
-  const router = buildPageRouter([page('home', 'Home')], { queryClient: new QueryClient(), history }, (pages, routed) => (
+  const router = buildPageRouter([page('home', 'Home'), page('account', 'Account')], { queryClient: new QueryClient(), history }, (pages, routed) => (
     <AppShell pages={pages} dock={null} shell={shell} frame={frame}>
       {routed}
     </AppShell>
@@ -81,7 +88,7 @@ async function shellAt(width: number, themed?: { doc: Normalized }) {
     await router.load();
     return v;
   });
-  await screen.findByRole('heading', { level: 1, name: 'Home' });
+  await screen.findByRole('heading', { level: 1, name: at === 'home' ? 'Home' : 'Account' });
   return view;
 }
 const shellEl = () => document.querySelector<HTMLElement>('[data-hub-shell]')!;
@@ -106,13 +113,14 @@ afterEach(() => {
 });
 
 describe('FULL\'s frame', () => {
-  it('sets nothing on the root and draws the 240 px sidebar; the handle runs from the 56 px rail to 360', async () => {
+  it('sets only the strip\'s 96 px on the root and draws the 386 px menu; the handle runs from the strip to 516', async () => {
     localStorage.setItem('hub.v3.shell', JSON.stringify({ collapsed: false }));
-    await shellAt(1440);
-    expect(rootFrame()).toEqual([]);
-    expect(shellEl().style.getPropertyValue('--sidebar-w')).toBe('240px');
-    expect(handle().getAttribute('aria-valuemin')).toBe('56');
-    expect(handle().getAttribute('aria-valuemax')).toBe('360');
+    await shellAt(1440, undefined, 'account');
+    expect(rootFrame()).toEqual(['--sidebar-w-collapsed']);
+    expect(rootProp('--sidebar-w-collapsed')).toBe('96px');
+    expect(shellEl().style.getPropertyValue('--sidebar-w')).toBe('386px');
+    expect(handle().getAttribute('aria-valuemin')).toBe('96');
+    expect(handle().getAttribute('aria-valuemax')).toBe('516');
   });
 });
 
@@ -165,8 +173,8 @@ describe('a preview\'s frame', () => {
   it('draws with the preview and goes with its end, the shell staying mounted; FULL\'s draws again', async () => {
     offs.push(installThemeApply());
     localStorage.setItem('hub.v3.shell', JSON.stringify({ collapsed: false }));
-    await shellAt(1440);
-    const heading = screen.getByRole('heading', { level: 1, name: 'Home' });
+    await shellAt(1440, undefined, 'account');
+    const heading = screen.getByRole('heading', { level: 1, name: 'Account' });
     let h!: ReturnType<typeof previewTheme>;
     act(() => {
       h = previewTheme(docWith({ 'sidebar-w': 320, 'topbar-h': 60 }), {});
@@ -174,9 +182,10 @@ describe('a preview\'s frame', () => {
     expect(shellEl().style.getPropertyValue('--sidebar-w')).toBe('320px');
     expect(rootProp('--topbar-h')).toBe('60px');
     act(() => h.end());
-    expect(shellEl().style.getPropertyValue('--sidebar-w')).toBe('240px');
-    expect(rootFrame()).toEqual([]);
-    expect(screen.getByRole('heading', { level: 1, name: 'Home' })).toBe(heading);
-    expect(localStorage.getItem('hub.v3.pane.sidebar.w')).toBeNull();
+    expect(shellEl().style.getPropertyValue('--sidebar-w')).toBe('386px');
+    expect(rootFrame()).toEqual(['--sidebar-w-collapsed']);
+    expect(rootProp('--sidebar-w-collapsed')).toBe('96px');
+    expect(screen.getByRole('heading', { level: 1, name: 'Account' })).toBe(heading);
+    for (const pane of ['sidebar', 'sidebar-areas']) expect(localStorage.getItem(`hub.v3.pane.${pane}.w`), pane).toBeNull();
   });
 });

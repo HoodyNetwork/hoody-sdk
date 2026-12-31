@@ -10,7 +10,7 @@
  Vault                 │  · Let the Hub in to see the VMs inside atlas.
                        │    Access rules are set on the computer, under
 On atlas ▾             │    Permissions in Computers. Whoever manages the
- Programs              │    computer can change them. Then check again.
+ Programs & apps       │    computer can change them. Then check again.
  Schedules             │     Check again
  Scripts               │
  Logs                  │  ── This computer ────────────────────────────────────────────────────────────────────────────

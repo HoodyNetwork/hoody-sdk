@@ -1,24 +1,24 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Logs                                                 [Use with your agent]   See what failed
- Computers             │  1 Bot call failed in the last hour; 2 had a problem. 2 kinds of problem.
- Files                 │
- Bots                  │  ( ) Everything  ( ) Visits  (•) Bots  ( ) Changes  ( ) Scripts  ( ) Programs [More ▾]
- Email               3 │  │ ● SG atlas · █ Personal ▾ Result ▾  When: 1 hour │ / Search
- Domains               │                                                                     [□ off] Live [Refresh] [⋯]
- Board                 │  [▾ What keeps going wrong]
- Demo                  │  Bots: 1 problem ! Problem                                                                 [⋯]
- Vault                 │  Bots failed once ✗ Failed                                                                 [⋯]
-                       │
-On atlas ▾             │    Time     Result    From What happened                            Visitor              Took
- Programs              │  ▌ 08:38:00 ● OK      Bots Bot call: release-notes                                       1.2 s
- Schedules             │    08:34:00 ● OK      Bots Bot call: support-desk                                        1.1 s
- Scripts               │    08:30:00 ● OK      Bots Bot call: release-notes                                       1.1 s
-▌Logs                  │    08:26:00 ● Problem Bots Bot call: support-desk                                        1.0 s
- Tunnels               │    08:22:00 ● OK      Bots Bot call: release-notes                                      959 ms
- Notes                 │    08:18:00 ✗ Failed  Bots Bot call: support-desk                                       906 ms
- AI    Waiting for you │    08:14:00 ● OK      Bots Bot call: release-notes                                      853 ms
- VMs                   │    08:10:00 ● OK      Bots Bot call: support-desk                                       800 ms
-                       │
+ Computers             │  What happened on this computer, newest first.
+ Files                 │  1 Bot call failed in the last hour; 2 had a problem. 2 kinds of problem.
+ Bots                  │
+ Email               3 │  ( ) Everything  ( ) Visits  (•) Bots  ( ) Changes  ( ) Scripts  ( ) Programs [More ▾]
+ Domains               │  │ ● SG atlas · █ Personal ▾ Result ▾  When: 1 hour │ / Search
+ Board                 │                                                                     [□ off] Live [Refresh] [⋯]
+ Demo                  │  [▾ What keeps going wrong]
+ Vault                 │  Bots: 1 problem ! Problem                                                                 [⋯]
+                       │  Bots failed once ✗ Failed                                                                 [⋯]
+On atlas ▾             │
+ Programs & apps       │    Time     Result    From What happened                            Visitor              Took
+ Schedules             │  ▌ 08:38:00 ● OK      Bots Bot call: release-notes                                       1.2 s
+ Scripts               │    08:34:00 ● OK      Bots Bot call: support-desk                                        1.1 s
+▌Logs                  │    08:30:00 ● OK      Bots Bot call: release-notes                                       1.1 s
+ Tunnels               │    08:26:00 ● Problem Bots Bot call: support-desk                                        1.0 s
+ Notes                 │    08:22:00 ● OK      Bots Bot call: release-notes                                      959 ms
+ AI    Waiting for you │    08:18:00 ✗ Failed  Bots Bot call: support-desk                                       906 ms
+ VMs                   │    08:14:00 ● OK      Bots Bot call: release-notes                                      853 ms
+                       │    08:10:00 ● OK      Bots Bot call: support-desk                                       800 ms
                        │
                        │
                        │

@@ -1,0 +1,13 @@
+/* The instructions as one sheet: on or off at its top, the text in large letters, and what a change does at its foot. */
+.sheet { flex-direction: column; gap: var(--sp-5); padding: var(--sp-6) var(--sp-7); --sg-bw: 0px; --sg-fill: transparent; --sg-pad: 0px; --sg-ends: 0px; }
+.sheet > form { inline-size: 100%; max-inline-size: none; }
+.text.text { inline-size: 100%; max-inline-size: none; }
+.text.text textarea { font: 400 18px/30px var(--font-text); letter-spacing: -.01em; }
+.start { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-2); }
+.start > p { margin: 0; font: 600 14px/20px var(--font-text); }
+.when { margin: 0; color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); }
+
+@container content (width < 700px) {
+  .sheet { padding: var(--sp-4); }
+  .text.text textarea { font-size: 16px; line-height: 26px; }
+}

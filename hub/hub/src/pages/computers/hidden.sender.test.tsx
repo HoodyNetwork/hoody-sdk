@@ -8,7 +8,9 @@ import type * as kitModule from '@kit';
 import { act, renderPage, screen, userEvent, within } from '@app/testing';
 import { subjectOf, targetOf } from './data';
 import page from './page';
+import { PLACE, placeRow, unfoldedRow } from './place.testing';
 import { routes } from './routes';
+import { pressKey } from './ssh.testing';
 import strings from './strings.en.json';
 
 // The pages this load hides (the real shell answers from its served list; a page test has none, so every page
@@ -37,7 +39,7 @@ async function scriptsSentSsh() {
     page: 'scripts',
   });
   await act(async () => { expect((await scripts.run({ id: atlas.id })).outcome).toBe('pending'); });
-  await userEvent.click(await screen.findByRole('button', { name: new RegExp(`^(${strings['ssh.key.replace']}|${strings['ssh.key.set']})$`) }, { timeout: 8000 }));
+  await pressKey('atlas');
   return screen.findByRole('dialog');
 }
 
@@ -71,10 +73,10 @@ describe('a held change from a hidden sender page', () => {
     expect(await screen.findByRole('link', { name: open(strings['held.from.board']) }, { timeout: 8000 })).toBeInTheDocument();
   });
 
-  const PATH = '/computers?sel=atlas.00a1&tab=programs';
-  const web = async () => within(await screen.findByRole('table', { name: strings['prog.title'] }, { timeout: 8000 })).findByRole('row', { name: /^web/ });
+  const web = () => placeRow('web');
+  const check = `${strings['op.checkOnPrograms']}: web`;
   async function programsSentStop() {
-    await renderPage(page, { state: 'pendingPrograms', path: PATH });
+    await renderPage(page, { state: 'pendingPrograms', path: PLACE });
     await web();
     const op = programOp({ id: '1', act: 'stop', port: null, range: false });
     const programs = defineMutation<{ id: string }>(programRoutes.stop, {
@@ -90,22 +92,18 @@ describe('a held change from a hidden sender page', () => {
     expect(word).toHaveAccessibleDescription(strings['op.pendingElsewhere']);
     await userEvent.keyboard('{Escape}');
   }
-  const menu = async () => {
-    await userEvent.click(within(await web()).getByRole('button', { name: /actions/i }));
-    return screen.findByRole('menu');
-  };
 
-  it('Programs tab: a hidden Programs page gets no Check on Programs, inline or in the row menu', async () => {
+  it('Programs & addresses: a hidden Programs page gets no Check on Programs, in the row or unfolded', async () => {
     hidden.add('programs');
     await programsSentStop();
-    expect(within(await web()).queryByRole('button', { name: strings['op.checkOnPrograms'] })).toBeNull();
-    expect(within(await menu()).queryByRole('menuitem', { name: strings['op.checkOnPrograms'] })).toBeNull();
+    expect(within(await web()).queryByRole('button', { name: check })).toBeNull();
+    expect(within(await unfoldedRow('web')).queryByRole('button', { name: check })).toBeNull();
   });
 
-  it("Programs tab: a served Programs page keeps Check on Programs as the row's inline action, shown once", async () => {
+  it('Programs & addresses: a served Programs page keeps Check on Programs in the row, shown once', async () => {
     await programsSentStop();
-    expect(within(await web()).getByRole('button', { name: strings['op.checkOnPrograms'] })).toBeInTheDocument();
-    // A kit row action is declared once and drawn once: inline, so not again in the row menu.
-    expect(within(await menu()).queryByRole('menuitem', { name: strings['op.checkOnPrograms'] })).toBeNull();
+    expect(within(await web()).getByRole('button', { name: check })).toBeInTheDocument();
+    // In the row, so not again under it.
+    expect(within(await unfoldedRow('web')).getAllByRole('button', { name: check })).toHaveLength(1);
   });
 });

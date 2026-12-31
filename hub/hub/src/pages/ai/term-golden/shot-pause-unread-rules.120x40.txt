@@ -10,7 +10,7 @@
  Vault                 │  Showing ⓘ                                    │ This realm ▾        [↓ Go to Pause and Stop] █
                        │                                                                                              █
 On atlas ▾             │                                                                                              █
- Programs              │  ── Rules ───────────────────────────────────────────────────────────────────────────────────█
+ Programs & apps       │  ── Rules ───────────────────────────────────────────────────────────────────────────────────█
  Schedules             │  What agents may not do, must ask you about, or should keep to. Chats and                    █
  Scripts               │  your Bots' helpers follow them, a Bot's own conversation does not.                          █
  Logs                  │  How rules and hooks work                                                                    █

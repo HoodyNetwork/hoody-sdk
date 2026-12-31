@@ -10,7 +10,7 @@
  Vault                 │       now.
                        │       granite: The service is unavailable right      Try again  Details
 On atlas ▾             │       now.
- Programs              │       harbor: The service is unavailable right now.  Try again  Details
+ Programs & apps       │       harbor: The service is unavailable right now.  Try again  Details
  Schedules             │  / Search                   Computer ▾                             [↻ Refresh]  View options ▾
  Scripts               │
  Logs                  │

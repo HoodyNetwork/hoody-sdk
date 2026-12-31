@@ -73,7 +73,7 @@ test('a file dropped in the room below the other pane\'s short listing: the whol
   await nothingLeft(page);
   const d = page.getByRole('dialog');
   await expect(d.getByRole('heading', { name: fill(ts['copy.title'], { name: 'notes.txt' }) })).toBeVisible();
-  await expect(d.getByText(/ \/home\/ada\/projects\/notes\.txt$/)).toBeVisible();
+  await expect(d.getByTitle('/home/ada/projects/notes.txt', { exact: true })).toBeVisible();
   await firstPressAfterDrag(d, browserName);
   await d.getByRole('button', { name: ts['copy.primary'], exact: true }).click();
   await expect(d).toHaveCount(0);
@@ -99,7 +99,7 @@ test('a file dropped on the other pane\'s folder bar goes into the folder it sho
   await nothingLeft(page);
   const d = page.getByRole('dialog');
   await expect(d.getByRole('heading', { name: fill(ts['copy.title'], { name: 'notes.txt' }) })).toBeVisible();
-  await expect(d.getByText(/ \/home\/ada\/projects\/notes\.txt$/)).toBeVisible();
+  await expect(d.getByTitle('/home/ada/projects/notes.txt', { exact: true })).toBeVisible();
 });
 
 test('over a file row of the other pane\'s table: the same whole-pane outline (the folder it shows), the row not marked', async ({ page }) => {

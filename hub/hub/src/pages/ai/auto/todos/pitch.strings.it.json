@@ -1,0 +1,19 @@
+{
+  "title": "Affida un compito e rispondi quando serve",
+  "why": "Un agente procede passo dopo passo e torna da te quando ha bisogno.",
+  "list": "Tre attività",
+  "one": "Passare l'app a React 19",
+  "one.line": "Due moduli si rompono. Li riscrivo?",
+  "two": "Aggiungere l'accesso con GitHub",
+  "two.line": "Passaggio 3 di 5",
+  "three": "Velocizzare il caricamento della home",
+  "three.line": "Da 4,1 a 1,6 secondi",
+  "waits": "Ti aspetta",
+  "works": "In corso",
+  "done": "Fatto",
+  "step.list": "Trovare cosa rompe la nuova versione",
+  "step.safe": "Aggiornare tutto il resto",
+  "step.tests": "Eseguire i test in un browser vero",
+  "answer.go": "Riscrivili",
+  "answer.leave": "Lasciali così"
+}

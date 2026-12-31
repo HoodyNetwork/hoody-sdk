@@ -1,0 +1,14 @@
+{
+  "find": "没有服务器，现在也能查找并购买域名。看看哪些名称可用，以及每年的价格。",
+  "title": "用专属名称打开你的项目",
+  "why": "有了服务器，一个网址就能打开你电脑上的一个程序。谁能打开由你决定。",
+  "list": "三个网址",
+  "leads": "{{computer}}，端口 {{port}}",
+  "online": "在线",
+  "stopped": "已停止",
+  "row.computer": "电脑",
+  "row.program": "程序",
+  "row.port": "端口 {{port}}",
+  "row.who": "谁能打开它",
+  "row.everybody": "所有人"
+}

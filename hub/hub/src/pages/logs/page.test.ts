@@ -10,9 +10,9 @@ describe('logs page', () => {
     expect(await screen.findByRole('region', { name: strings.list }, { timeout: 6000 })).toBeTruthy();
   });
 
-  it('says the computer is stopped', async () => {
+  it('says the computer is off', async () => {
     renderPage(page, { state: 'stopped' });
-    expect(await screen.findByText(/is stopped/i)).toBeTruthy();
+    expect(await screen.findByText(/is off$/i, undefined, { timeout: 6000 })).toBeTruthy();
   });
 
   it('offers "Use with your agent" in the header (AgentHint)', async () => {

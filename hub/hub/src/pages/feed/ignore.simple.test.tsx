@@ -25,9 +25,9 @@ const press = async (name: string): Promise<void> => { await userEvent.click(wit
 const part = (req: FixtureRequest, n: number): string => decodeURIComponent(req.path.split('/')[n] ?? '');
 type Body = Record<string, unknown>;
 
-async function open(state = 'chief', without: readonly string[] = []) {
+async function open(state = 'chief', without: readonly string[] = [], cardsOf?: string) {
   const sent: string[] = [];
-  const less = (raw: Body): Body => ({ ...raw, cards: (raw.cards as Body[]).map((c) => ({ ...c, can: [...(c.can as string[]).filter((k) => !without.includes(k)), ...(without.length > 0 && c.kind === 'idea' ? ['not_for_me'] : [])] })) });
+  const less = (raw: Body): Body => ({ ...raw, cards: (raw.cards as Body[]).map((c) => ({ ...c, ...(cardsOf === undefined ? {} : { bot: cardsOf }), can: [...(c.can as string[]).filter((k) => !without.includes(k)), ...(without.length > 0 && c.kind === 'idea' ? ['not_for_me'] : [])] })) });
   await renderPage(page, {
     state, path: '/feed', rules: [
       reply(routes.cards, (req) => { const e = engineOf(state)!; return answers.ok(less(e.cards(e.feeds[0]!.wire.id, 5, Number(req.query.since ?? 0)))); }),
@@ -51,7 +51,7 @@ test('one press: the next card is there at once, the line says "Ignored.", and t
   await press('Ignore');
   // At once, and not after a moment as with an answer.
   expect(title()).toBe(NEXT);
-  expect(line()).toBe('Ignored. Chief won\'t ask this again.Undo');
+  expect(line()).toBe('Ignored. It does not come back in this Feed.Undo');
   await expect.poll(() => sent, SOON).toEqual(['ignore']);
   await expect.poll(line, SOON).toBe('Chief is waiting for your answer.');
   expect(work()).toMatchObject({ waiting: [], sent: [{ id: 'd0' }] });
@@ -71,7 +71,7 @@ test('an idea has "Good idea" and "Ignore", and no third word for the same', asy
   await press('Later');
   await press('Later');
   expect(title()).toMatch(/^17 people asked/);
-  expect(names()).toEqual(['Look at it', 'Good idea, do it', 'In my words', 'Ignore', 'Later']);
+  expect(names()).toEqual(['Look at it', 'Good idea, do it', 'In my words', 'Ignore', 'Next']);
 }, 30_000);
 
 test.each([['outPage', false], ['outNotDone', false], ['outSaid', false], ['outAsks', true], ['goesOn', true]])('%s: it can be ignored, %s', async (state, can) => {
@@ -85,7 +85,7 @@ test('one key does the same, once for each press, and never while somebody write
   await open();
   await userEvent.keyboard('i');
   expect(title()).toBe(NEXT);
-  expect(line()).toBe('Ignored. Chief won\'t ask this again.Undo');
+  expect(line()).toBe('Ignored. It does not come back in this Feed.Undo');
   await press('In my words');
   await userEvent.type(within(now()).getByRole('textbox', { name: 'In your words' }), 'fifi');
   expect(within(now()).getByRole('textbox', { name: 'In your words' })).toHaveValue('fifi');
@@ -135,7 +135,7 @@ test('five in a row: no question why, no message, only the line', async () => {
     expect(now().querySelector('[data-feed-card="question"], [data-feed-card="idea"]')).not.toBeNull();
     expect(screen.queryByRole('alert')).toBeNull();
   }
-  expect(new Set(words)).toEqual(new Set(['Ignored. Chief won\'t ask this again.Undo']));
+  expect(new Set(words)).toEqual(new Set(['Ignored. It does not come back in this Feed.Undo']));
 }, 30_000);
 
 test('an agent that does not know it yet: an idea is ignored by its "not for me", and a question shows no button', async () => {
@@ -145,9 +145,9 @@ test('an agent that does not know it yet: an idea is ignored by its "not for me"
   expect(title()).toBe(PAGE);
   await press('Later');
   await press('Later');
-  expect(names()).toEqual(['Look at it', 'Good idea, do it', 'In my words', 'Ignore', 'Later']);
+  expect(names()).toEqual(['Look at it', 'Good idea, do it', 'In my words', 'Ignore', 'Next']);
   await press('Ignore');
-  expect(line()).toBe('Ignored. Chief won\'t ask this again.Undo');
+  expect(line()).toBe('Ignored. It does not come back in this Feed.Undo');
   await expect.poll(() => sent.at(-1), SOON).toBe('not_for_me');
 }, 30_000);
 

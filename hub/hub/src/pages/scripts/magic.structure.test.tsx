@@ -72,7 +72,8 @@ describe('Magic comments: groups', () => {
     mount();
     const g = await group(S['magic.cat.execution']!);
     expect(within(g).queryByText(S['magic.cat.execution']!, { selector: '[data-sg-row] *' })).toBeNull();
-    expect(within(g).getByText(S['magic.f.mode']!)).toBeTruthy();
+    // The row's own label (the closed field carries its name for a screen reader too).
+    expect(within(g).getAllByText(S['magic.f.mode']!).length).toBeGreaterThan(0);
     const picker = within(g).getByRole('button', { name: new RegExp(S['magic.f.mode']!) });
     expect(picker.textContent).toContain(S['magic.defaultIs']!.replace('{{value}}', S['magic.e.mode.serverless']!));
   }, 40000);

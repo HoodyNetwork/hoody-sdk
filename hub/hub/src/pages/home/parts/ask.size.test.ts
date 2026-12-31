@@ -27,7 +27,7 @@ describe('Home Ask field height', () => {
     expect(strip, 'Ask is a kit Button at the toolbar size').toMatch(/<Button type="submit" variant=\{up && !quiet \? 'primary' : 'secondary'\} size="toolbar" className=\{s\.askBtn\} isDisabled=\{unfinished\} disabledReason=\{t\('ask\.unfinished'\)\}>/);
     expect(css, 'Home sets no height on the Ask button').not.toMatch(/\.askBtn[^{]*\{[^}]*(?:block-size|height|--btn-|--plate)/);
     expect(rule(button, '.button.toolbar')).toMatch(/--plate-h: var\((?:--group-control-h, var\()?--tb-ctl-h\)\)?;/);
-    expect(rule(button, '.button')).toMatch(/block-size: var\(--plate-h\);/);
+    expect(button).toMatch(/:where\(\.button:not\(\.iconOnly, \.bubble\)\) \{[^}]*min-block-size: var\(--plate-h\);/);
     const ctl = token(tokens, '--ctl-h');
     const tbRaw = token(tokens, '--tb-ctl-h-default');
     const tb = tbRaw === 'var(--ctl-h)' ? ctl : tbRaw;

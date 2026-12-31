@@ -6,6 +6,9 @@
 import {
   AnatomySection,
   Band,
+  Code,
+  CopyField,
+  Drawing,
   ConfirmDialog,
   DataTable,
   EmptyState,
@@ -15,13 +18,14 @@ import {
   SettingSwitch,
   Stack,
   StatusPill,
-  Facts,
   TextButton,
   createColumnHelper,
   useStrings,
+  useDrawerParam,
   type ActionSpec,
   type RowActionEntry,
   type SectionState,
+  artBotHello,
 } from '@kit';
 import { useSignInWords } from '@app/AgentSignIn';
 import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
@@ -58,13 +62,15 @@ import {
   type PeerAttemptKind,
   type PeerEnd,
 } from '../peers.data';
-import { PEER_TONE, SIGNED_OUT_REASON, pausedReason, peerChoices, peerRows, rowsWithLinkWaits, unavailableReason, type LinkWait, type PeerDirection, type PeerFailure, type PeerRow } from '../peers.logic';
+import { PEER_TONE, SIGNED_OUT_REASON, pausedReason, peerChoices, peerRows, rowsWithLinkWaits, rowsWithWork, unavailableReason, type LinkWait, type PeerDirection, type PeerFailure, type PeerRow, type PeerStep } from '../peers.logic';
 import { formatBotFingerprint } from '../peers.sdk';
 import type { SignInStop } from '../peers.signin';
 import { plainLine, scrubSecrets } from '../logic';
 import { TooOldLine } from './AgentTooOld';
 import { PeerAllowDrawer } from './PeersAllow';
 import strings from './Peers.strings.en.json';
+import { FACTS_IN_CELL } from './RowFacts';
+import l from './link.module.css';
 
 type T = ReturnType<typeof useStrings<typeof strings>>;
 
@@ -209,6 +215,7 @@ const whoOf = (t: T, r: PeerRow): string => t(r.direction === 'out' ? 'peers.dir
 
 /** A row's second line: where a half-finished permission stopped, or the reason that goes with its state. */
 function noteOf(t: T, r: PeerRow, botName: string): string {
+  if (r.state === 'working') return r.step ? t('peers.working', { step: t(`peers.step.${r.step}`) }) : '';
   if (r.state === 'half_finished' && r.step) return t('peers.stoppedAt', { step: t(`peers.step.${r.step}`) });
   if (r.state === 'waiting_hosts' && !r.link) return t('peers.waitingHosts');
   if (r.reason === 'otherGone' || r.reason === 'otherOff') return t(`peers.reason.${r.reason}`, { name: shownName(r.otherName) });
@@ -486,7 +493,8 @@ function AttemptNotices({ attempts, ...rest }: NoticeProps & { attempts: readonl
  *  choice of the other side. */
 export function BotPeers({ bot, botKey, computers }: Omit<Props, 'bots'>) {
   const botsQ = useBots();
-  return <PeersSection bot={bot} botKey={botKey} bots={botsQ.data ?? NO_BOTS} computers={computers} />;
+  // Per Bot: a window opened for one never stays open on another's page.
+  return <PeersSection key={botKey} bot={bot} botKey={botKey} bots={botsQ.data ?? NO_BOTS} computers={computers} />;
 }
 
 const NO_BOTS: readonly BotRow[] = [];
@@ -505,6 +513,19 @@ function messagingConfirmStale(c: Confirm, m: { botUid: string; enabled: boolean
   return !needsRestart;
 }
 
+/** The pairs being set up now, with the step under way: by an Allow or a Finish that runs, or one that went through while the
+ *  list on screen is still the one from before it (`unread`). The newest change of a pair counts. */
+function workOf(attempts: readonly PeerAttempt[], rows: readonly PeerRow[], unread: (pairId: string) => boolean): Map<string, PeerStep | null> {
+  const out = new Map<string, PeerStep | null>();
+  for (const r of rows) {
+    const a = attempts.findLast((x) => x.pairId === r.id || (x.kind === 'allow' && x.lock === allowLock(r.asker.key, r.answerer.key)));
+    if (!a || (a.kind !== 'allow' && a.kind !== 'finish')) continue;
+    if (a.running) out.set(r.id, a.current);
+    else if ((a.end === 'done' || a.end === 'waiting' || a.end === 'linking') && unread(r.id)) out.set(r.id, null);
+  }
+  return out;
+}
+
 export function PeersSection({ bot, botKey, bots, computers }: Props) {
   const t = useStrings(strings);
   const signInWords = useSignInWords();
@@ -514,16 +535,25 @@ export function PeersSection({ bot, botKey, bots, computers }: Props) {
   const featureOff = useFeatureOff();
   // This Bot's link with visitors off (a link pairing made for it starts that way): only the owner's Bots can ask it.
   const linkPrivate = useBotLink(botKey).link?.visitors === false;
-  const [confirm, setConfirm] = useState<Confirm>(null);
-  const [allow, setAllow] = useState<PeerDirection | null>(null);
+  const [pairWindow, openPair, closePair] = useDrawerParam('win');
+  const [question, freeze] = useState<{ address: string; value: NonNullable<Confirm> } | null>(null);
+  const confirm = question && question.address === pairWindow ? question.value : null;
+  if (question && question.address !== pairWindow) freeze(null);
+  const setConfirm = (value: Confirm) => {
+    if (!value) closePair();
+    else openPair(value.kind === 'remove' ? `bot-peer-remove:${value.row.id}` : `bot-peer-${value.kind}`);
+  };
+  const direction: PeerDirection | null = pairWindow === 'bot-ask-in' ? 'in' : pairWindow === 'bot-ask-out' ? 'out' : null;
 
   const names = useMemo(() => new Map(bots.filter((b) => b.uid !== '').map((b) => [b.uid, b.name])), [bots]);
   const m = read.messaging;
   const uid = m?.botUid || bot.uid;
   const idMismatch = !!(bot.uid && m?.botUid && bot.uid !== m.botUid);
-  // The waits as text, so the rows stay the same objects while nothing about them changed.
+  // The waits and the work under way as text, so the rows stay the same objects while nothing about them changed.
   const linkWaits = JSON.stringify([...linkWaitsOf(attempts)]);
-  const rows = useMemo(() => rowsWithLinkWaits(peerRows(read.views ?? [], uid, names, halfEnds), new Map(JSON.parse(linkWaits) as [string, LinkWait][])), [read.views, uid, names, halfEnds, linkWaits]);
+  const pairs = useMemo(() => rowsWithLinkWaits(peerRows(read.views ?? [], uid, names, halfEnds), new Map(JSON.parse(linkWaits) as [string, LinkWait][])), [read.views, uid, names, halfEnds, linkWaits]);
+  const work = JSON.stringify([...workOf(attempts, pairs, (id) => peerRowReadPending(botKey, id))]);
+  const rows = useMemo(() => rowsWithWork(pairs, new Map(JSON.parse(work) as [string, PeerStep | null][])), [pairs, work]);
   const holds = usePeerHolds(botKey, confirm?.kind === 'remove' ? confirm.row.id : null, read.views === null ? null : rows);
   const botBusy = holds.bot;
   const mErr = read.messagingError;
@@ -540,22 +570,31 @@ export function PeersSection({ bot, botKey, bots, computers }: Props) {
     : gate === 'shared' ? `${signInWords('notSignedIn', computer)} ${signInWords('shared', computer)}`
     : gate === 'account' ? signInWords('otherAccount', computer)
     : t(`peers.msg.unavailable.${unavailableReason(unavailableWhy)}`);
-  const turningOn = attempts.some((a) => a.running && a.signIn !== null);
-  const gateHelp = turningOn || !canTurnOn ? null : t(gate === 'signIn' ? 'peers.msg.signedOut' : 'peers.msg.gettingReady', { computer });
+  const turningOn = attempts.some((a) => a.running && a.kind === 'messagingOn');
+  // What the newest change of the switch has done already, while the read on screen is still the one from before it: what that
+  // read says about the sign-in and the switch is over, and never comes back for a moment.
+  const last = attempts.findLast((a) => a.origin === botKey && (a.kind === 'messagingOn' || a.kind === 'messagingOff'));
+  const unread = last !== undefined && (last.running || peerRestartReadPending(botKey));
+  const justOn = unread && last.kind === 'messagingOn' && last.messaging?.setting === 'done';
+  const justOff = unread && last.kind === 'messagingOff' && last.end === 'done';
+  const justSignedIn = unread && last.signedIn;
+  const gateHelp = turningOn || justOn || justSignedIn || !canTurnOn ? null : t(gate === 'signIn' ? 'peers.msg.signedOut' : 'peers.msg.gettingReady', { computer });
   useQuickReads(gate === 'getting' && !botBusy, () => void refreshPeers(botKey));
-  const on = m?.enabled === true;
+  // What needs messaging on (Allow, the list, Restart now) waits for the read that says so; the switch says it at once.
+  const on = m?.enabled === true && !justOff;
   const needsRestart = on && m?.active === false && bot.sessionId !== null;
+  const startsLater = justOn ? last.messaging?.restart !== 'done' && last.messaging?.restart !== 'none' : needsRestart;
 
   // A confirmation is bound to what it was opened for: a Remove to its permission (gone from a fresh read: it closes and
   // sends nothing), a messaging or restart question to the Bot uid it was shown for and the setting it would change.
   const removeGone = holds.pairGone;
   const msgStale = messagingConfirmStale(confirm, m, (unavailableWhy !== null && !canTurnOn) || idMismatch, needsRestart);
   useEffect(() => {
-    if (removeGone || msgStale) setConfirm(null);
-  }, [removeGone, msgStale]);
+    if (removeGone || msgStale) closePair();
+  }, [removeGone, msgStale, closePair]);
   useEffect(() => {
-    if (idMismatch) setAllow(null);
-  }, [idMismatch]);
+    if (idMismatch && direction) closePair();
+  }, [idMismatch, direction, closePair]);
 
   // Keep reading a change that is still reaching the servers, a Resume still waiting for its key, or a permission whose
   // answering link does not work yet.
@@ -581,11 +620,14 @@ export function PeersSection({ bot, botKey, bots, computers }: Props) {
 
   // ── Allow, both ways ──
   const changedWhy = idMismatch ? t('peers.msg.botChanged') : undefined;
-  const offWhy = off ? t('peers.act.notYet')
-    : changedWhy ?? unavailable ?? (mErr?.code === 'MESSAGING_OFF' || m?.enabled === false ? t('peers.thisOff')
-      : messagingReadFailed || lErr ? t('peers.readFailed') : !on ? t('peers.thisOff') : undefined);
-  const allowIn: ActionSpec = { id: 'peers-allow-in', label: t('peers.allowIn'), icon: 'plus', opens: 'dialog', onPress: () => setAllow('in'), ...(offWhy ? { disabledReason: offWhy } : {}) };
-  const allowOut: ActionSpec = { id: 'peers-allow-out', label: t('peers.allowOut'), icon: 'plus', opens: 'dialog', onPress: () => setAllow('out'), ...(offWhy ? { disabledReason: offWhy } : {}) };
+  // Off by the person's own switch: that switch is the way, so nothing that needs it is drawn. Any other reason is said on them.
+  // A server that only answers "off" (MESSAGING_OFF, no setting read) leaves the switch without a use, so they stay, with why.
+  const blocked = off ? t('peers.act.notYet')
+    : changedWhy ?? unavailable ?? (mErr?.code === 'MESSAGING_OFF' ? t('peers.thisOff') : m?.enabled !== false && !justOff && (messagingReadFailed || lErr) ? t('peers.readFailed') : undefined);
+  const canAllow = ready && (on || blocked !== undefined);
+  const allow = canAllow && !blocked ? direction : null;
+  const allowIn: ActionSpec = { id: 'peers-allow-in', label: t('peers.allowIn'), icon: 'plus', opens: 'dialog', onPress: () => openPair('bot-ask-in'), ...(blocked ? { disabledReason: blocked } : {}) };
+  const allowOut: ActionSpec = { id: 'peers-allow-out', label: t('peers.allowOut'), icon: 'plus', opens: 'dialog', onPress: () => openPair('bot-ask-out'), ...(blocked ? { disabledReason: blocked } : {}) };
 
   /** Names as the row shows them, asker first. */
   const pairNames = (r: PeerRow) => (r.direction === 'out' ? { askerName: botName, answererName: shownName(r.otherName) } : { askerName: shownName(r.otherName), answererName: botName });
@@ -606,8 +648,9 @@ export function PeersSection({ bot, botKey, bots, computers }: Props) {
   const pressMessaging = (kind: 'messagingOn' | 'messagingOff' | 'restart', expectUid: string, signIn?: boolean) =>
     void runPeerAttempt({ kind, origin: botKey, expectUid, askerName: botName, answererName: botName, ...(signIn === undefined ? {} : { signIn }) });
   /** The question before messaging is turned on, with what this press does about the agent's sign-in. */
-  const askOn = (forUid: string) =>
-    setConfirm({ kind: 'on', uid: forUid, ...(canTurnOn ? { signIn: gate === 'signIn', shows: gate === 'signIn' && !hubShows(self?.computerId ?? '') } : {}) });
+  const turnOnQuestion = (forUid: string): NonNullable<Confirm> =>
+    ({ kind: 'on', uid: forUid, ...(canTurnOn ? { signIn: gate === 'signIn', shows: gate === 'signIn' && !hubShows(self?.computerId ?? '') } : {}) });
+  const askOn = (forUid: string) => setConfirm(turnOnQuestion(forUid));
 
   const entries = (r: PeerRow): RowActionEntry[] => {
     const changing = peerLocked(pairLock(r.id)) || peerLocked(allowLock(r.asker.key, r.answerer.key));
@@ -625,7 +668,8 @@ export function PeersSection({ bot, botKey, bots, computers }: Props) {
     const pausedSetup = !!finishTarget && 'blocked' in finishTarget && finishTarget.blocked === 'paused';
     const finishAfterMessaging = r.state === 'messaging_off' && attempts.some((a) => a.pairId === r.id && a.end === 'half'
       && (a.kind === 'allow' || a.kind === 'finish') && a.failure?.code === 'MESSAGING_OFF' && a.next.includes('finish'));
-    const canFinish = resumeSetup || (!retryResume && resume?.end !== 'waiting' && (r.actions.includes('finish') || finishAfterMessaging));
+    // While it is being set up there is nothing to finish.
+    const canFinish = r.state !== 'working' && (resumeSetup || (!retryResume && resume?.end !== 'waiting' && (r.actions.includes('finish') || finishAfterMessaging)));
     if (canFinish) out.push({ id: 'finish', label: t('peers.act.finish'), icon: 'reload', inline: true, ...notYet, onAction: () => press('finish', r) });
     if (retryResume || ((!resume || pausedSetup) && r.actions.includes('resume'))) {
       out.push({
@@ -668,6 +712,22 @@ export function PeersSection({ bot, botKey, bots, computers }: Props) {
   // Restart now: offered while messaging is on and not working yet, unless a messaging notice of this Bot offers it.
   const restartWhy = changedWhy ?? unavailable ?? (botBusy ? t('peers.act.wait') : peerRestartReadPending(botKey) ? t('peers.act.reading') : undefined);
   const askRestart = () => needsRestart && m && !restartWhy && setConfirm({ kind: 'restart', uid: m.botUid });
+  // Resolve a direct opening against the same availability as the switch or the row.
+  // Later reads can invalidate the question but never change the uid it captured.
+  // Remove needs the listed permission only: it stays possible where messaging itself cannot be used (an agent too old).
+  if (!question && pairWindow?.startsWith('bot-peer-') && (ready || (state.kind === 'ready' && pairWindow.startsWith('bot-peer-remove:'))) && !idMismatch) {
+    const hold = (value: NonNullable<Confirm>) => freeze({ address: pairWindow, value });
+    if (pairWindow.startsWith('bot-peer-remove:')) {
+      const row = rows.find((r) => pairWindow === `bot-peer-remove:${r.id}`);
+      if (row?.actions.includes('remove') && !peerLocked(pairLock(row.id)) && !peerLocked(allowLock(row.asker.key, row.answerer.key)) && !peerRowReadPending(botKey, row.id)) hold({ kind: 'remove', row });
+    } else if (m && !unavailable && !botBusy) {
+      if (pairWindow === 'bot-peer-restart' && needsRestart && !restartWhy) hold({ kind: 'restart', uid: m.botUid });
+      if (!justOn && !justOff) {
+        if (pairWindow === 'bot-peer-on' && !on) hold(turnOnQuestion(m.botUid));
+        if (pairWindow === 'bot-peer-off' && on) hold({ kind: 'off', uid: m.botUid });
+      }
+    }
+  }
   const msgNotice = attempts.some((a) => a.origin === botKey && (a.kind === 'messagingOn' || a.kind === 'restart'));
   const restartBand = ready && needsRestart && !msgNotice;
   const offWithList = off && (read.views?.length ?? 0) > 0;
@@ -695,51 +755,55 @@ export function PeersSection({ bot, botKey, bots, computers }: Props) {
         </Band>
       ) : null}
       <AttemptNotices t={t} attempts={shown} botKey={botKey} botName={botName} computer={computer} featureOff={off} restart={needsRestart ? { onPress: askRestart, blocked: restartWhy } : null}
-        turnOn={ready && m && !on && gate !== 'signIn' ? { onPress: () => askOn(m.botUid), blocked: changedWhy ?? unavailable ?? (botBusy ? t('peers.act.wait') : undefined) } : null} />
+        turnOn={ready && m && !m.enabled && !justOn && gate !== 'signIn' ? { onPress: () => askOn(m.botUid), blocked: changedWhy ?? unavailable ?? (botBusy ? t('peers.act.wait') : undefined) } : null} />
     </>
   );
 
   const confirmUid = confirm && confirm.kind !== 'remove' ? confirm.uid : '';
+  // Permissions made before stay in sight in every state (messaging off, signed out, an agent too old): they can still be removed.
+  const listed = read.views !== null && rows.length > 0;
+  const noteLine = mErr?.code === 'AGENT_UPDATE_NEEDED' ? <TooOldLine computerId={self?.computerId ?? ''} name={computer} onReady={read.refetch}>{unavailableNote}</TooOldLine> : unavailableNote;
   return (
     <>
-      <AnatomySection id="bot-peers" title={t('peers.title')} description={unavailableNote === null ? t('peers.desc') : undefined} actions={ready ? { secondary: [allowIn, allowOut] } : undefined} notices={notices} state={state} flush={unavailableNote === null}>
+      <AnatomySection id="bot-peers" title={t('peers.title')} description={unavailableNote === null ? t('peers.desc') : undefined} actions={canAllow ? { secondary: [allowIn, allowOut] } : undefined} notices={notices} state={state} flush={unavailableNote === null || listed}>
         {unavailableNote !== null ? (
-          <p>{mErr?.code === 'AGENT_UPDATE_NEEDED' ? <TooOldLine computerId={self?.computerId ?? ''} name={computer} onReady={read.refetch}>{unavailableNote}</TooOldLine> : unavailableNote}</p>
+          listed ? <Band size="table" /* noDetails: why nothing can be set up here, said in words */>{noteLine}</Band> : <p>{noteLine}</p>
         ) : (
-          <>
-            <SettingGroup label={t('peers.title')}>
-              <SettingSwitch
-                label={t('peers.msg.label')}
-                help={unavailable ?? gateHelp ?? (messagingReadFailed ? t('peers.readFailed') : on ? (needsRestart ? t('peers.msg.helpRestart') : t('peers.msg.helpOn')) : t('peers.msg.helpOff'))}
-                isSelected={on}
-                // The messaging read names another Bot than the page (replaced at the same id): no change until both agree.
-                isDisabled={!m || unavailable !== null || botBusy || idMismatch}
-                onChange={(next) => m && (next ? askOn(m.botUid) : setConfirm({ kind: 'off', uid: m.botUid }))}
-              />
-              <SettingRow label={t('peers.fp.label')} help={t('peers.fp.help')}>
-                <Facts label={t('peers.fp.label')} columns={1} layout="spec" items={[{ label: t('peers.fp.label'), value: messagingReadFailed ? '' : fp || t('peers.fp.none'), mono: fp !== '' }]} />
-              </SettingRow>
-            </SettingGroup>
-            {read.views !== null && (
-              <DataTable
-                bare
-                fill={false}
-                label={t('peers.list.label')}
-                data={rows}
-                columns={columns}
-                getRowId={(r) => r.id}
-                noViewMenu
-                sortParam={false}
-                onRowAction={false}
-                empty={<EmptyState size="sm" icon="link" title={t('peers.empty')} body={t('peers.emptyBody')} />}
-                actions={entries}
-              />
-            )}
-          </>
+          <SettingGroup label={t('peers.title')} className={l.peerRows}>
+            <SettingSwitch
+              label={t('peers.msg.label')}
+              help={unavailable ?? gateHelp ?? (messagingReadFailed ? t('peers.readFailed') : on || justOn ? (startsLater ? t('peers.msg.helpRestart') : t('peers.msg.helpOn')) : t('peers.msg.helpOff'))}
+              isSelected={on || justOn}
+              // The messaging read names another Bot than the page (replaced at the same id): no change until both agree.
+              // A change that just went through: the next one waits for the read of it.
+              isDisabled={!m || unavailable !== null || botBusy || idMismatch || justOn || justOff}
+              onChange={(next) => m && (next ? askOn(m.botUid) : setConfirm({ kind: 'off', uid: m.botUid }))}
+            />
+            {(on || fp !== '') && (FACTS_IN_CELL && fp ? (
+              <SettingRow className={l.printRow} label={t('peers.fp.label')} help={t('peers.fp.help')}><CopyField published value={fp} copyName={t('peers.fp.copy')} /></SettingRow>
+            ) : (
+              <SettingRow fact label={t('peers.fp.label')} help={t('peers.fp.help')}>{fp ? <Code>{fp}</Code> : t('peers.fp.none')}</SettingRow>
+            ))}
+          </SettingGroup>
+        )}
+        {(listed || (on && read.views !== null)) && (
+          <DataTable
+            bare
+            fill={false}
+            label={t('peers.list.label')}
+            data={rows}
+            columns={columns}
+            getRowId={(r) => r.id}
+            noViewMenu
+            sortParam={false}
+            onRowAction={false}
+            empty={<EmptyState size="sm" icon="bot" picture={<Drawing art={artBotHello} />} title={t('peers.empty')} body={t('peers.emptyBody')} />}
+            actions={entries}
+          />
         )}
       </AnatomySection>
 
-      <ConfirmDialog
+      <ConfirmDialog sign="bot"
         overlayId="bots-peers-messaging-on"
         isOpen={confirm?.kind === 'on'}
         onOpenChange={(o) => !o && setConfirm(null)}
@@ -760,7 +824,7 @@ export function PeersSection({ bot, botKey, bots, computers }: Props) {
           pressMessaging('messagingOn', confirmUid, confirm.signIn);
         }}
       />
-      <ConfirmDialog
+      <ConfirmDialog sign="bot"
         overlayId="bots-peers-messaging-off"
         isOpen={confirm?.kind === 'off'}
         onOpenChange={(o) => !o && setConfirm(null)}
@@ -774,7 +838,7 @@ export function PeersSection({ bot, botKey, bots, computers }: Props) {
           pressMessaging('messagingOff', confirmUid);
         }}
       />
-      <ConfirmDialog
+      <ConfirmDialog sign="bot"
         overlayId="bots-peers-restart"
         isOpen={confirm?.kind === 'restart'}
         onOpenChange={(o) => !o && setConfirm(null)}
@@ -788,7 +852,7 @@ export function PeersSection({ bot, botKey, bots, computers }: Props) {
           pressMessaging('restart', confirmUid);
         }}
       />
-      <ConfirmDialog
+      <ConfirmDialog sign="shield"
         overlayId="bots-peers-remove"
         isOpen={confirm?.kind === 'remove'}
         onOpenChange={(o) => !o && setConfirm(null)}
@@ -807,7 +871,7 @@ export function PeersSection({ bot, botKey, bots, computers }: Props) {
       <PeerAllowDrawer
         open={allow !== null && !idMismatch}
         direction={allow ?? 'in'}
-        onClose={() => setAllow(null)}
+        onClose={closePair}
         self={{ key: botKey, name: botName, computerId: self?.computerId ?? '', realm: self?.realm ?? 'global', botId: self?.botId ?? '', uid, fingerprint: fp, fullFingerprint: fullFp }}
         choices={allow === null ? [] : peerChoices({ key: botKey, computerId: self?.computerId ?? '', uid }, bots, rows, allow, (other) => (allow === 'out' ? peerLocked(allowLock(botKey, other)) : peerLocked(allowLock(other, botKey))))}
         computers={computers}

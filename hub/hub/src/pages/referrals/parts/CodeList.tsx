@@ -1,10 +1,12 @@
 // Row list of referral codes: each row shows the code with its dot-word status,
 // the complete signup address (or blocked note / code kind) in quiet meta, and
-// frameless Copy icon + ⋯ menu for active earning codes.
+// Copy and the menu for active earning codes.
 import {
-  ActionMenu, CopyButton, ExtLink, Row, SettingGroup, SettingRow, StatusPill, webAddress, type MenuEntry,
+  ActionMenu, CopyButton, ExtLink,
+  useGo, usePathname, useSearch, useWindow, webAddress, type MenuEntry,
 } from '@kit';
-import { useState, type ReactNode } from 'react';
+import { Rows, ThingRow } from '@kit/look';
+import type { ReactNode } from 'react';
 import type { Code } from '../logic';
 import type { T } from './types';
 
@@ -15,58 +17,67 @@ type Props = {
   release?: (code: string, close: () => void) => ReactNode;
 };
 
-/** Keep the complete link with its code and all available controls on the action edge. */
-export function CodeList({ t, codes, copy, release }: Props) {
-  const [retiring, setRetiring] = useState<string | null>(null);
+export function CodeList(props: Props) {
+  return props.copy && props.release ? <EditableCodes {...props} /> : <CodeRows {...props} />;
+}
+
+function EditableCodes({ release, ...props }: Props) {
+  const [open] = useWindow('retire');
+  const search = useSearch();
+  const path = usePathname();
+  const go = useGo();
+  // Publish the selection and its window together, preserving the Monthly sort.
+  const select = (code?: string) => {
+    const params = new URLSearchParams(search);
+    if (code) {
+      params.set('win', 'retire');
+      params.set('sel', code);
+    } else {
+      params.delete('win');
+      params.delete('sel');
+    }
+    go(params.size ? `${path}?${params}` : path, { keepScroll: true });
+  };
+  const selected = open && props.codes.find((c) => c.kind === 'vanity' && c.state === 'active' && c.code === search.sel);
   return (
     <>
-      <SettingGroup>
-        {codes.map((c) => {
-          const blocked = c.state === 'blocked';
-          const active = copy && c.state === 'active';
-          const link = active && c.link && webAddress(c.link) ? c.link : null;
-          const menu: MenuEntry[] = active
-            ? [
-                { id: 'code', icon: 'copy', label: t('code.copyOnly'), description: t('code.typed'), copy: c.code, onAction: () => undefined },
-                ...(release
-                  ? [{ id: 'retire', icon: 'trash' as const, label: t('release.action'), description: t('tip.release'), tone: 'danger' as const, opens: true, onAction: () => setRetiring(c.code) }]
-                  : []),
-              ]
-            : [];
-          const help = blocked
-            ? t('code.blockedNote')
-            : link
-              ? <ExtLink url={link} icon={false} />
-              : !copy
-                ? t(c.kind === 'vanity' ? 'code.custom' : 'code.main')
-                : undefined;
-          return (
-            <SettingRow
-              key={c.code}
-              data-code={c.code}
-              label={
-                <Row gap={2} align="center" wrap>
-                  <code dir="ltr" translate="no">{c.code}</code>
-                  {blocked ? (
-                    <StatusPill plain dot tone="warn">{t('code.blocked')}</StatusPill>
-                  ) : copy ? (
-                    <StatusPill plain dot tone="ok">{t('code.active')}</StatusPill>
-                  ) : null}
-                </Row>
-              }
-              help={help}
-              actions={active ? (
-                <>
-                  {link ? <CopyButton variant="icon" text={link} label={t('link.copyCode', { code: c.code })} /> : null}
-                  {menu.length > 0 && <ActionMenu plain size="sm" label={t('code.actions', { code: c.code })} items={menu} />}
-                </>
-              ) : null}
-            />
-          );
-        })}
-      </SettingGroup>
-      {retiring && codes.some((c) => c.code === retiring && c.state === 'active') &&
-        release?.(retiring, () => setRetiring(null))}
+      <CodeRows {...props} retire={select} />
+      {selected && release?.(selected.code, () => select())}
     </>
+  );
+}
+
+function CodeRows({ t, codes, copy, retire }: Props & { retire?: (code: string) => void }) {
+  return (
+    <Rows>
+      {codes.map((c) => {
+        const blocked = c.state === 'blocked';
+        const active = copy && c.state === 'active';
+        const link = active && c.link && webAddress(c.link) ? c.link : null;
+        const menu: MenuEntry[] = active
+          ? [
+              { id: 'code', icon: 'copy', label: t('code.copyOnly'), description: t('code.typed'), copy: c.code, onAction: () => undefined },
+              ...(retire
+                ? [{ id: 'retire', icon: 'trash' as const, label: t('release.action'), description: t('tip.release'), tone: 'danger' as const, opens: true, onAction: () => retire(c.code) }]
+                : []),
+            ]
+          : [];
+        return (
+          <ThingRow
+            key={c.code}
+            sign={blocked ? 'lock' : 'web'}
+            name={c.code}
+            line={blocked ? t('code.blockedNote') : link ? <ExtLink url={link} icon={false} /> : t(c.kind === 'vanity' ? 'code.custom' : 'code.main')}
+            state={blocked ? { tone: 'wait', label: t('code.blocked') } : copy ? { tone: 'on', label: t('code.active') } : undefined}
+            actions={menu.length > 0 && (
+              <>
+                {link && <CopyButton variant="icon" text={link} label={t('link.copyCode', { code: c.code })} />}
+                <ActionMenu label={t('code.actions', { code: c.code })} items={menu} />
+              </>
+            )}
+          />
+        );
+      })}
+    </Rows>
   );
 }

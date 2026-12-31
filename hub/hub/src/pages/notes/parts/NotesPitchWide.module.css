@@ -1,0 +1,19 @@
+/* What the agent wrote stands together, under its name. */
+.added {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  margin-block-start: var(--sp-2);
+  padding: var(--sp-4);
+  border: var(--bw) solid var(--hx-line);
+  border-radius: var(--r-2);
+  background: var(--hx-bg);
+}
+
+.by {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--hx-muted-text);
+  font: var(--t-small);
+}

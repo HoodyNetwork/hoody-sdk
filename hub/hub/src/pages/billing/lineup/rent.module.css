@@ -1,0 +1,187 @@
+/* Bare metal for rent: one machine a row, all rows of one height, one straight edge at the right. */
+/* The head: the machine at the left, what it is, one even row of facts to the right edge, and under all of it the way to the rest. */
+.same { display: grid; grid-template-columns: 148px minmax(0, 1fr); gap: var(--sp-5) var(--sp-6); }
+.object { grid-row: 1 / 3; align-self: center; inline-size: 148px; }
+.said h3 { margin: 0; color: var(--hx-title); font: 600 22px/30px var(--font-text); letter-spacing: -.02em; }
+.said p { margin: var(--sp-half) 0 0; color: var(--hx-muted-text); font: 400 15px/22px var(--font-text); }
+.all { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: var(--sp-5); margin: 0; padding: 0; list-style: none; }
+.all li { display: flex; align-items: flex-start; gap: var(--sp-3); min-inline-size: 0; }
+.all svg { flex: none; }
+.all b { display: block; color: var(--hx-title); font: 600 15px/20px var(--font-text); }
+.all p { margin: 0; color: var(--hx-muted-text); font: 400 13px/18px var(--font-text); }
+.fold { grid-column: 1 / -1; min-inline-size: 0; margin-block-start: calc(-1 * var(--sp-3)); }
+.both { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: var(--sp-5) var(--sp-8); }
+.both dl { margin: 0; color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); }
+.both dt { padding-block-end: var(--sp-2); color: var(--hx-ink); font: 600 14px/20px var(--font-text); }
+.both dd { margin: 0; padding-block: var(--sp-2); border-block-start: 1px solid var(--hx-line-2); }
+.both dd b { color: var(--hx-ink); font-weight: 500; }
+.both dd[data-sign] { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: var(--sp-3); }
+
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); padding-block-end: var(--sp-3); }
+.find { flex: 1 1 220px; }
+.order { flex: none; inline-size: 190px; margin-inline-start: auto; }
+
+.others { padding: var(--sp-5) 0 var(--sp-2); border-block-end: 1px solid var(--hx-line); color: var(--hx-ink); font: 600 15px/22px var(--font-text); }
+.box { min-inline-size: 0; container: rent / inline-size; }
+.rent { margin: 0; padding: 0; border-block-start: 1px solid var(--hx-line-strong); list-style: none; }
+.machine { position: relative; border-block-end: 1px solid var(--hx-line); scroll-margin-block-start: 72px; }
+/* Each column's share follows what stands in it, so the space after every fact is about the same. */
+.line {
+  position: relative; display: grid; align-items: center; block-size: 96px; column-gap: 22px;
+  grid-template-columns: 72px minmax(204px, 1.45fr) minmax(88px, .94fr) minmax(104px, 1fr) minmax(124px, 1.08fr) minmax(124px, 1.08fr) minmax(124px, 1fr) var(--cost, 176px) 128px;
+}
+.machine:not([data-ask]) > .line:hover { background: var(--hx-hover); }
+.line p, .line h3 { overflow: hidden; margin: 0; text-overflow: ellipsis; white-space: nowrap; }
+.line p { color: var(--hx-muted-text); font: 400 13px/18px var(--font-text); }
+.art { display: grid; place-items: center; }
+
+.who h3 { display: flex; align-items: center; gap: var(--sp-2); color: var(--hx-title); font: 600 18px/26px var(--font-text); letter-spacing: -.02em; }
+.who p b { color: var(--hx-ink); font-weight: 600; }
+.maker { flex: none; fill: currentColor; }
+.maker[data-maker="AMD"] { inline-size: 40px; }
+/* In a place as wide as the other mark, so every name begins on one line. */
+.maker[data-maker="Intel"] { inline-size: 34px; margin-inline-end: calc(3 * var(--sp-half)); }
+.opener { overflow: hidden; padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-align: start; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.opener::after { content: ""; position: absolute; inset: 0; }
+.opener:focus-visible { outline: none; }
+.opener:focus-visible::after { outline: 2px solid var(--hx-focus); outline-offset: -2px; }
+
+/* Number, bar, one short line: always three places high, so the numbers of all columns stand on one line. */
+.figure { display: grid; grid-template-rows: 26px 10px 20px; align-items: center; min-inline-size: 0; }
+.figure p b { color: var(--hx-ink); font: 600 18px/26px var(--font-text); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.figure > p:last-child:not(:first-child) { align-self: end; }
+
+/* The traffic is never cut: a long one takes a second line. */
+.figure[data-of="net"] { grid-template-rows: 26px 10px minmax(20px, auto); }
+.figure[data-of="net"] > p:last-child:not(:first-child) { align-self: start; padding-block-start: var(--sp-half); line-height: 17px; white-space: normal; }
+.bar { display: flex; gap: var(--sp-half); }
+.bar i { inline-size: 7px; block-size: 7px; background: var(--hx-line); }
+.bar i[data-on] { background: var(--hx-blue); }
+
+.spot p { display: flex; align-items: center; gap: var(--sp-2); }
+.spot p:first-child { color: var(--hx-ink); font-size: 14px; }
+/* A place is never cut: a long one takes a second line. */
+.spot p > span { white-space: normal; overflow-wrap: anywhere; }
+.spot .when { display: block; line-height: 18px; white-space: normal; }
+.spot .now { gap: var(--sp-1); line-height: 18px; }
+/* "Featured" and "2 left" follow on the second line; only where it is full they take a third, which every row keeps free. */
+.who, .spot { display: flex; flex-wrap: wrap; column-gap: var(--sp-2); min-inline-size: 0; }
+.who h3, .spot p:first-child { flex: 0 0 100%; }
+.line > .who, .line > .spot, .line > .cost, .line > .figure { align-content: start; block-size: 62px; }
+.spot p:first-child { min-block-size: 26px; }
+.spot p:first-child > span:first-child { display: inline-flex; }
+.cost { text-align: end; }
+/* As high as the first line of the other columns: the price stands on their line. */
+.cost p:first-child { block-size: 26px; line-height: 22px; }
+.cost b { color: var(--hx-ink); font: 600 24px/22px var(--font-text); font-variant-numeric: tabular-nums; letter-spacing: -.035em; }
+.cost em { color: var(--hx-ok); font-style: normal; font-weight: 600; }
+
+/* With a code the normal price and the code's words stand there too: the column takes the room they need, and a long price
+   takes a second line. */
+.rent:has([data-code]) { --cost: 186px; }
+.cost[data-code] p:first-child { block-size: auto; min-block-size: 26px; white-space: normal; }
+
+@container rent (width >= 1104px) {
+  .line > .cost[data-code] { block-size: auto; min-block-size: 62px; }
+  .line:has(> .cost[data-code]) { block-size: auto; min-block-size: 96px; padding-block: var(--sp-3); }
+}
+.go { position: relative; z-index: 1; display: flex; justify-content: flex-end; }
+.go:empty { pointer-events: none; }
+.go button { white-space: nowrap; }
+.rent + * { margin-block-start: 14px; }
+/* The kit's fold pulls itself up by 8px. */
+.gone { display: grid; padding-block-start: var(--sp-2); }
+
+.machine[data-off] .line > :not(.go) { opacity: .6; }
+.machine[data-ask] > .line { grid-template-columns: 72px minmax(0, 1fr) auto; }
+
+/* The opened one is a card of its own among the rows, with room around it. It reaches as far past them as its own edge is
+   wide, so its figures stay in their columns; the row under it gets the line it lost. */
+.machine[data-open] { overflow: clip; margin: var(--sp-5) calc(-1 * var(--sp-3)); border: var(--bw) solid var(--hx-ink); border-radius: var(--r-2); background: var(--hx-card); }
+.machine[data-open] > .line { padding-inline: calc(var(--sp-3) - var(--bw)); }
+.machine[data-open] + li { border-block-start: 1px solid var(--hx-line); }
+
+/* The drives in the small rack. */
+.bay { position: absolute; left: 11.6%; top: 41.5%; inline-size: 54.6%; overflow: visible; transform: skewY(10.72deg); transform-origin: 0 0; }
+.bay rect { fill: #0c0d0e; stroke: #3b3e44; stroke-width: .5; }
+.bay g[data-full] > rect:first-child { fill: #5a5e66; stroke: #8b909a; }
+.bay rect[data-grip] { fill: #26282c; stroke: none; }
+.bay rect[data-light] { fill: #ef2; stroke: none; }
+
+/* An amount is never cut: a long one takes the third line. */
+.cost p + p { white-space: normal; }
+
+@container rent (width < 1330px) {
+  .line { column-gap: 10px; grid-template-columns: 58px minmax(166px, 1fr) 78px 96px 108px 132px 116px var(--cost, 154px) 114px; }
+  .who h3 { font-size: 16px; }
+  .figure p b { font-size: 16px; }
+  .bar i { inline-size: 6px; }
+}
+
+/* Beside an open chat: place and time go under the name's line, the figures stay. */
+@container rent (width < 1104px) {
+  .line > .who, .line > .spot, .line > .cost { block-size: auto; min-block-size: 44px; }
+  .line > .figure { block-size: auto; }
+  .line { block-size: auto; padding-block: 14px; row-gap: var(--sp-3); grid-template-columns: 64px minmax(0, .7fr) minmax(0, .85fr) minmax(0, 1.1fr) minmax(0, 1.1fr) var(--cost, 156px); }
+  .art { grid-row: 1 / 3; }
+  .who { grid-column: 2 / 4; }
+  .spot { grid-area: 1 / 4 / 2 / 6; }
+  .cost { grid-area: 1 / 6; }
+  .go { grid-area: 2 / 6; }
+  .machine[data-ask] .art, .machine[data-ask] .who, .machine[data-ask] .go { grid-area: auto; }
+}
+
+@container rent (width < 680px) {
+  .line { grid-template-columns: minmax(0, .85fr) minmax(0, 1fr) minmax(0, 1.2fr); gap: 10px 10px; padding-block: var(--sp-4); }
+  /* Name and price share the first line; the picture, alike for most rows, gives its place to them. */
+  .art { display: none; }
+  .who { grid-area: 1 / 1 / 2 / 3; align-self: start; }
+  /* As wide as what is paid today, on one line: beside the name there is room for it. */
+  .cost { grid-area: 1 / 3; align-self: start; justify-self: end; inline-size: max-content; max-inline-size: 172px; }
+  .line[data-two-prices] > .who p { flex: 0 0 100%; }
+  .cost b { font-size: 20px; }
+  .figure { grid-row: 2; }
+  .figure[data-of="net"] { grid-area: 3 / 1 / 4 / 3; }
+  .go { grid-area: 3 / 3; align-self: center; }
+  /* Place and time share the last line. */
+  .line > .spot { grid-area: 4 / 1 / 5 / 4; align-items: center; min-block-size: 0; }
+  .spot p:first-child { flex: 0 1 auto; }
+  .machine[data-ask] > .line { grid-template-columns: minmax(0, 1fr); }
+  .machine[data-ask] .art { display: none; }
+  .machine[data-ask] .go { justify-content: flex-start; }
+  .machine[data-ask] p { white-space: normal; }
+}
+
+/* The machine's name takes most of the room that is added: its facts stay together, price and button stand at the edge. */
+@container rent (width >= 1640px) {
+  .line { column-gap: 28px; grid-template-columns: 84px minmax(300px, 1.5fr) repeat(4, minmax(138px, 1fr)) minmax(150px, 1fr) 190px 128px; }
+  .bar i { inline-size: 9px; }
+}
+
+/* Search and order share a line, the filters stand under them; no field is left alone on a line. */
+@container content (640px <= width < 1000px) {
+  /* Tab goes as one reads: search, order, filters (a browser that does not know it keeps the order of the page). */
+  .tools { reading-flow: flex-visual; }
+  .find { flex: 1 1 calc(100% - 202px); order: -2; }
+  .order { order: -1; }
+}
+
+/* Two rows of three where six do not fit with each name on one line. */
+@container content (width < 1900px) {
+  .all { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* On a phone the title stands beside the machine, its line under both, and the facts in two columns: the first machine comes soon. */
+@media (width < 768px) {
+  .same { grid-template-columns: 76px minmax(0, 1fr); gap: var(--sp-3) var(--sp-4); }
+  .said { display: contents; }
+  .said h3 { align-self: center; font-size: 20px; line-height: 26px; }
+  .said p { grid-column: 1 / -1; margin: 0; }
+  .object { grid-row: 1; inline-size: 76px; }
+  .all { grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2) var(--sp-3); }
+  .all li { gap: var(--sp-2); }
+  .all svg { inline-size: 28px; block-size: 28px; }
+  .fold { margin-block-start: 0; }
+  .find { flex: 1 1 100%; }
+  .order { flex: 1 1 190px; margin-inline-start: 0; }
+}

@@ -13,7 +13,7 @@
 // nothing is resent, Check again only reads, and only a read that proves it (logic.ts saveProves, generateProves,
 // reissueProves) or the person's warned Stop tracking frees it.
 import { coreSource, defineRoute, downloadApi, useChangesVersion, type HeldRow, type SourceTable } from '@core';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   type DocDetail, type DocPage, type Generated, type ProfileBody, type ProfileView, type Purchase, type PurchasePage, type Reissued,
   LIST_MAX, generateProves, isPdf, parseDocDetail, parseDocPage, parseGenerated, parseProfileView, parsePurchase, parsePurchasePage, parseReissued, pdfName,
@@ -178,6 +178,14 @@ const movedListeners = new Set<(version: number) => void>();
 export function onProfileMoved(cb: (version: number) => void): () => void {
   movedListeners.add(cb);
   return () => void movedListeners.delete(cb);
+}
+/** Whether the shown revision moved past the one a change was refused against: off (false) until a fresh, newer read. */
+export function useMovedGate(profile: ReturnType<typeof useProfile>): boolean {
+  const [refused, setRefused] = useState<number | null>(null);
+  useEffect(() => onProfileMoved((v) => setRefused((r) => (r === null ? v : Math.max(r, v)))), []);
+  const fresh = refused !== null && !!profile.data && !profile.isError && !profile.isFetching && profile.data.version > refused;
+  if (fresh) setRefused(null);
+  return refused !== null && !fresh;
 }
 /** The billing details revision a change was sent against. */
 const versionOf = (vars: unknown): number | null => {

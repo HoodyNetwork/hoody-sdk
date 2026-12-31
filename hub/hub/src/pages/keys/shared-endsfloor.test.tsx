@@ -103,7 +103,8 @@ describe('Shared: Ends fits wide zero digits without clipping', () => {
   }, 45000);
 
   it('hiding optional columns via View options keeps Ends at its full measured width until the switch', async () => {
-    sharedServer.reset([shareWithZeros()]);
+    // From six shares on: a shorter list has no bar above it, and so no View options.
+    sharedServer.reset(Array.from({ length: 6 }, (_, i) => ({ ...shareWithZeros(), id: `${i}`.padStart(24, 'c'), alias: `hoody share ${'abcdefghijk'}${'abcdef'[i]}` })));
     type Seen = (e: { contentRect: { width: number } }[]) => void;
     let room = 1200;
     const seen = new Set<Seen>();

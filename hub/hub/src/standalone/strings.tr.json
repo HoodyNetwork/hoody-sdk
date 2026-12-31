@@ -211,7 +211,7 @@
   "up.resent": "E-postanın yeniden gönderilmesi istendi. E-postanın gelmesi birkaç dakika sürebilir.",
   "up.err.passwordRule": "Parola en az 12 karakter, en fazla 72 UTF-8 bayt olmalı ve 4 karakter sınıfından 3'ünü içermelidir.",
   "up.err.invalid": "Hoody bu bilgileri kabul etmedi. Adresi ve parolayı kontrol edin, sonra tekrar deneyin.",
-  "up.err.domain": "Hoody bu e-posta sağlayıcısının adreslerini kabul etmiyor. Başka bir adres kullanın.",
+  "up.err.domain": "Kalıcı bir e-posta adresiyle kaydolun. Geçici e-posta, yönlendirme ve otomatik gelen kutusu hizmetleri kabul edilmez.",
   "up.err.paused": "Hoody yeni hesap açmayı şimdilik durdurdu. Daha sonra tekrar deneyin veya access@hoody.com adresinden erişim isteyin.",
   "up.err.challenge": "Doğrulama süresi doldu. Tekrar deneyin.",
   "up.err.unavailable": "Hoody şu anda hesabı oluşturamadı. Birazdan tekrar deneyin."

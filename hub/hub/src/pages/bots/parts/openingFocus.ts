@@ -1,7 +1,7 @@
 // Opening a Bot puts the keyboard in its message box, once: not while an approval of the Bot waits (BotPane puts it on the card),
 // not on a touch screen (it would open the on-screen keyboard), and not when the person holds the keyboard elsewhere or already
 // went on to a control of the Bot while it loaded. The terminal's twin: openingFocus.term.ts.
-import { useMedia } from '@kit';
+import { useMedia, usePageFocus } from '@kit';
 import { useEffect, useLayoutEffect, useRef, type MutableRefObject, type RefObject } from 'react';
 import { hiddenByPage, keyboardHeld } from './paneFocus';
 
@@ -37,9 +37,12 @@ function holdLateEnter(el: HTMLElement): void {
   el.addEventListener('blur', end);
 }
 
-/** `over` holds the key of the Bot whose opening is over (kept by the pane, which outlives the box). */
-export function useOpeningFocus(box: RefObject<HTMLTextAreaElement | null>, botKey: string, over: MutableRefObject<string> | undefined, gateWaits: boolean): void {
+/** `over` holds the key of the Bot whose opening is over (kept by the pane, which outlives the box). The terminal's twin also takes
+ *  what puts the keyboard on the card that waits; here BotPane does that itself. */
+export function useOpeningFocus(box: RefObject<HTMLTextAreaElement | null>, botKey: string, over: MutableRefObject<string> | undefined, gateWaits: boolean, _askCard?: () => void): void {
   const touch = useMedia('(pointer: coarse)');
+  // In a tile the box takes the keyboard only from within the tile: a tile that starts beside others opens no Bot.
+  const keyboard = usePageFocus();
   const no = useRef(false);
   // With the card's own draw, never after the timer below.
   useLayoutEffect(() => { no.current = touch || gateWaits; });
@@ -49,10 +52,11 @@ export function useOpeningFocus(box: RefObject<HTMLTextAreaElement | null>, botK
       over.current = botKey;
       const el = box.current;
       if (!el || no.current || hiddenByPage(el) || keyboardHeld(el)) return;
-      if (!fromOpening(document.activeElement, el)) return;
+      const where = keyboard();
+      if (where === 'elsewhere' || (where !== 'tile' && !fromOpening(document.activeElement, el))) return;
       el.focus({ preventScroll: true });
       if (document.activeElement === el) holdLateEnter(el);
     }, AFTER_HANDOFF_MS);
     return () => clearTimeout(id);
-  }, [box, botKey, over]);
+  }, [box, botKey, over, keyboard]);
 }

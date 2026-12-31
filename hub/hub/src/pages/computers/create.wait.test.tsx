@@ -4,6 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { answers, reply, setupFixtures, type FixtureRule } from '@core';
+import { openList } from './create.testkit';
 import { placeWait } from './data';
 import page from './page';
 import { routes } from './routes';
@@ -19,7 +20,12 @@ async function open(rules: FixtureRule[]) {
   await renderPage(page, { path: '/computers?get=1', state: 'eligible', rules: [...rules, project], realm: 'all', computer: false, shell: { realms: [], realmId: 'all', computers: [] } });
   return screen.findByRole('dialog', { name: strings['create.title'] }, { timeout: 30000 });
 }
-const chosen = (d: HTMLElement) => waitFor(() => expect(within(within(d).getByRole('radiogroup', { name: strings['field.server'] })).getByRole('radio')).toBeChecked(), WAIT);
+/** The one server there is stands in the field as the choice. */
+const chosen = async (d: HTMLElement) => {
+  const list = await openList(d, strings['field.server']);
+  await waitFor(() => expect(within(list).getByRole('option')).toHaveAttribute('aria-selected', 'true'), WAIT);
+  await userEvent.keyboard('{Escape}');
+};
 const failed = (d: HTMLElement) => within(d).findByText(strings['create.serversFail'], {}, WAIT);
 const none = (d: HTMLElement) => [strings['create.noServers'], strings['create.needServer']].some((w) => d.textContent?.includes(w));
 

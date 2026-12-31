@@ -1,0 +1,16 @@
+{
+  "title": "SSH ile diğer sunucular",
+  "new": "SSH sunucusuna bağlan",
+  "new.tip": "Hoody dışında, bilgisayarlarınızdan biri üzerinden ulaşılan bir makine",
+  "via": "{{name}} üzerinden",
+  "tip": "{{to}}, {{name}} üzerinden",
+  "open": "Aç",
+  "change": "Değiştir",
+  "forget": "Unut",
+  "forgotten": "{{name}} artık menüde değil",
+  "undo": "Geri al",
+  "failed": "{{name}} değiştirilmedi",
+  "failed.body": "Kayıtlı sunucuların saklandığı kasanız yanıt vermedi veya isteği reddetti.",
+  "unread": "Sunucular yüklenmedi",
+  "unread.again": "Tekrar denemek için basın"
+}

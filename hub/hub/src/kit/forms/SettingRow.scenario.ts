@@ -15,6 +15,8 @@ export default scenarios('SettingRow', SettingRow, {
     detail: 'Outcome line wording: Outcome scenarios',
     errorWords: 'Outcome line wording: Outcome scenarios',
     help: 'drawn under the label',
+    below: 'layout only: the control under its name (SettingsForm tests)',
+    dependent: 'layout only: no gap to the row above (SettingsForm tests)',
   },
   unsupported: {
     reveal: 'reveal rows: SettingGroup.scenario.ts GroupRow cases (a SettingRow with reveal is a one-row group)',

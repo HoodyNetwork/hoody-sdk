@@ -26,6 +26,6 @@
   "qr.reach.browser": "Abre el navegador web de esta computadora y todo lo que esté abierto en él. La misma clave también permite abrir los demás programas de la computadora, incluida la terminal.",
   "qr.reach.agent": "Abre el agente de IA de esta computadora, que ejecuta comandos en ella. La misma clave también permite abrir los demás programas de la computadora, incluida la terminal.",
   "qr.reach.port": "Abre la aplicación que responde en este puerto. La misma clave también permite abrir los demás programas de la computadora, incluida la terminal.",
-  "qr.reach.alias": "Quien tenga esta dirección puede abrir este programa.",
+  "qr.reach.alias": "Quien tenga esta dirección puede abrir este programa, salvo que las reglas de acceso lo impidan.",
   "qr.reach.program": "Abre este programa en tu computadora. La misma clave también permite abrir los demás programas de la computadora, incluida la terminal."
 }

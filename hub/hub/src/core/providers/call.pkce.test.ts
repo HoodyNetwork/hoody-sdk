@@ -3,6 +3,7 @@
 // caller's object after the send, and the agent's 409 on a secret start keeps its code (oauth_in_progress).
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as ApiMod from '../api';
+import type * as CtxMod from '../ctx';
 import type { CallInput, Route } from '../routes';
 
 const W = vi.hoisted(() => ({ seen: [] as Array<{ method: string; path: string; input: CallInput; secret: boolean; secretKeys: readonly string[]; idem?: string }>, reject: null as unknown }));
@@ -17,6 +18,13 @@ vi.mock('../api', async (orig) => {
     },
   };
 });
+
+// A change drops the kept model lists of the signed-in account's computer: here one that is signed in.
+vi.mock('../ctx', async (orig) => ({
+  ...(await orig<typeof CtxMod>()),
+  capture: () => ({ account: 'u1', realm: 'global', gen: 1 }),
+  alive: () => true,
+}));
 
 vi.resetModules();
 const { providersApi } = await import('./call');

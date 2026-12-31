@@ -2,9 +2,15 @@
 // over the routes data.ts declares. The computer is the fixture world's current one (atlas).
 import { aliasRoutes, answers, computerRuntimeRoute, containersRoute, defineFixtures, fixtureWorld, reply, type FixtureAnswer, type FixtureRule } from '@core';
 import { addressStates, resetAddressFixtures } from '../domains/fixtures.links';
+import { noProjectRules, openToAll } from '../computers/fixtures.links';
+import { routes as computerRoutes } from '../computers/routes';
 import { routes, scriptListRoute } from './data';
+import { asLeft, pressRules, programAnswers, resetPressed } from './fixtures.links';
 import type { RawInstance, RawOverview, RawProgram } from './logic';
-import { resetSandboxWorld, sandboxRules } from './sandbox/fixtures';
+import { phaseOnceRoute, phaseRoute } from './parts/phase';
+import { portAnswerRoute } from './run/answer';
+import { dockerRules, dockerWorld, keptRules, resetDockerWorld } from './runwin/docker/fixtures';
+import { addedId, defaultAdds, resetSandboxWorld, sandboxRules } from './sandbox/fixtures';
 import { sandboxRoutes } from './sandbox/routes';
 
 const NOW = Date.now();
@@ -76,7 +82,7 @@ const receiptUnknown = answers.ok({ success: false, code: 'INDETERMINATE', error
 // index is 3000 too (a program alias: an instance number, not a port); api's port 8001 (https) and its unstarted 8003 (no
 // program: an older API); hoody-agent's port 15000 (a system program, which shows no aliases).
 export const aliasRows = [
-  { id: 'al-web', alias: 'shop-front', url: 'https://shop-front.custom-domain.example.test/', index: 3000, program: 'http', created_at: '2026-10-20T10:00:00Z' },
+  { id: 'al-web', alias: 'my-app-web', url: 'https://my-app-web.custom-domain.example.test/', index: 3000, program: 'http', created_at: '2026-10-20T10:00:00Z' },
   { id: 'al-term', alias: 'term-desk', url: 'https://term-desk.custom-domain.example.test/', index: 3000, program: 'terminal', created_at: '2026-10-20T10:00:00Z' },
   { id: 'al-api', alias: 'api-two', url: 'https://api-two.custom-domain.example.test/v1', index: 8001, program: 'https', created_at: '2026-10-20T10:00:00Z' },
   { id: 'al-old', alias: 'api-four', url: 'https://api-four.custom-domain.example.test/', index: 8003, created_at: '2026-10-20T10:00:00Z' },
@@ -89,7 +95,7 @@ const aliasRule = reply(aliasRoutes.list, answers.ok({ data: { aliases: aliasRow
 export const longAliasRows = [
   { id: 'al-long-1', alias: 'lively-harbor-aik27wtzxcjd0vw3', url: 'https://lively-harbor-aik27wtzxcjd0vw3.atlas.computers.example.test/', index: 1, program: 'exec', target_path: '/probe-ai', allow_path_override: false, created_at: '2026-10-20T10:00:00Z' },
   { id: 'al-long-2', alias: 'humble-robin-h4fg2pflcajyi9md', url: 'https://humble-robin-h4fg2pflcajyi9md.atlas.computers.example.test/', index: 3000, program: 'http', created_at: '2026-10-20T10:00:00Z' },
-  { id: 'al-long-3', alias: 'customer-portal-staging-environment-for-the-spring-release-v2', url: 'https://customer-portal-staging-environment-for-the-spring-release-v2.atlas.computers.example.test/', index: 8001, program: 'https', created_at: '2026-10-20T10:00:00Z' },
+  { id: 'al-long-3', alias: 'my-app-frontend-staging-environment-for-the-next-release-v2-rc1', url: 'https://my-app-frontend-staging-environment-for-the-next-release-v2-rc1.atlas.computers.example.test/', index: 8001, program: 'https', created_at: '2026-10-20T10:00:00Z' },
   { id: 'al-long-4', alias: 'quiet-otter-p2k9d7fh1smq0x', url: 'https://quiet-otter-p2k9d7fh1smq0x.atlas.computers.example.test/', index: 1, program: 'exec', target_path: '/old-report', allow_path_override: false, created_at: '2026-10-20T10:00:00Z' },
   { id: 'al-long-5', alias: 'brave-falcon-7tq2m', url: 'https://brave-falcon-7tq2m.atlas.computers.example.test/', index: 2, program: 'terminal', created_at: '2026-10-20T10:00:00Z' },
   { id: 'al-long-6', alias: 'calm-meadow-z8r1v', url: 'https://calm-meadow-z8r1v.atlas.computers.example.test/', index: 1, program: 'display', created_at: '2026-10-20T10:00:00Z' },
@@ -118,11 +124,33 @@ export const listeners = [
   { port: 22, program: 'sshd', protocol: 'tcp', ip: '0.0.0.0', path: '/usr/sbin/sshd' },
   { port: 7681, program: 'ttyd', protocol: 'tcp', ip: '0.0.0.0', path: '/usr/bin/ttyd' },
 ];
-const runtimeOf = (services: readonly object[]) => answers.ok({ data: { runtime_info: { network_services: services, terminals: [], displays: [] } } });
-const runtimeRule = reply(computerRuntimeRoute, runtimeOf(listeners));
-const done = [...presses(answers.ok({ ok: true })), reply(routes.restartReceipt, receiptDone), ...sandboxRules, aliasRule, runtimeRule];
-const list = (ov: RawOverview): FixtureRule[] => [reply(routes.overview, answers.ok(ov)), ...done];
+const runtimeOf = (services: readonly object[]) => answers.ok({ data: { proxy_permissions_scope: 'computer', runtime_info: { network_services: services, terminals: [], displays: [] } } });
+// Only the read that asks for what runs: the plain read of a computer is other pages' (SSH keys) and needs its name.
+const runtimeRule = reply(computerRuntimeRoute, runtimeOf(listeners), { when: (r) => r.query.runtime !== undefined });
+// Who can open the computer's programs, as its Permissions tab keeps it: people with a key link, and port 3000 (web) open
+// to everyone beside them.
+const accessRule = reply(computerRoutes.accessRules, answers.ok({ data: {
+  groups: { 'hub-key-team': { type: 'token', param: 'hub_key', value: 'fixture-key-not-shown' }, 'hub-open': { type: 'ip', range: '0.0.0.0/0' } },
+  permissions: { 'hub-key-team': { '*': true, logs: true }, 'hub-open': { http: [3000] } },
+  default: 'deny', enable_proxy: true, file_version: 5,
+} }));
+// What the computer's curl program answers for a port's own address: a database gives the proxy no web page.
+const portAnswerRule = reply(portAnswerRoute, (req) => answers.ok(/-6379\./u.test(req.query.url ?? '')
+  ? { status_code: 502, headers: { 'x-hoody-error-code': 'BACKEND_GATEWAY_ERROR' }, body: '', is_binary: false }
+  : { status_code: 200, headers: { 'content-type': 'text/html' }, body: '', is_binary: false }));
+/** What each program's error output ends with, by its id; a test or a state sets it. */
+export const errorLogs = new Map<string, string>();
+/** Tests only: how often the 'docker-downloading' state's log was read, and whether that read fails. */
+export const logReads = { n: 0, fail: false };
+const phaseRule =reply(phaseRoute, (req) => answers.ok({ success: true, type: 'stderr', logs: errorLogs.get(/\/programs\/(\d+)\/logs/.exec(req.path)?.[1] ?? '') ?? '' }));
+const phaseOnceRule = reply(phaseOnceRoute, (req) => answers.ok({ success: true, type: 'stderr', logs: errorLogs.get(/\/quick-start\/(\w+)\/logs/.exec(req.path)?.[1] ?? '') ?? '' }));
+const done = [...dockerRules(), portAnswerRule, phaseRule, phaseOnceRule, ...pressRules, reply(routes.restartReceipt, receiptDone), ...sandboxRules, aliasRule, runtimeRule, noProjectRules, accessRule];
+// What was added, started or stopped in this visit is so from then on, as the real computer lists it (fixtures.links.ts).
+const list = (ov: RawOverview): FixtureRule[] => [...programAnswers((on) => asLeft(ov, on)), ...done];
 const failing = (a: Parameters<typeof reply>[1]): FixtureRule[] => [reply(routes.overview, a), ...done];
+const withPostgres = (up = 7200): RawOverview => ({ ...many, programs: [{ id: 50, name: dockerWorld.program.name, status: 'running', states_known: true, boot: dockerWorld.program.boot, autorestart: 'unexpected', hoody_kit: false, instances: [run(0, up)] }, ...(many.programs ?? [])] });
+/** postgres while its image downloads, as Docker writes it. */
+export const DOWNLOADING = "Docker starts postgres.\nUnable to find image 'postgres:17' locally\n17: Pulling from library/postgres\n698d49b613c7: Pulling fs layer\n698d49b613c7: Download complete\n";
 /** Tests only: how many overview reads the 'unreachable' state left unanswered. */
 export const lostReads = { overview: 0 };
 /** Tests only: the alias list reads of the 'aliases-fail-once' state; its first one is refused, the rest answer. */
@@ -139,7 +167,8 @@ export const aliasHold = {
 const aliasHeld = reply(aliasRoutes.list, () => new Promise<FixtureAnswer>((done) => { aliasWaiting.push(done); }));
 
 /** The computer list with atlas (the one shown) in this state, as the API names it. */
-const atlasIs = (status: string): FixtureRule => reply(containersRoute, answers.ok({ data: { computers: fixtureWorld.computers.map((c) => (c.name === 'atlas' ? { ...c, status } : c)) } }));
+const isNow = (name: string, status: string): FixtureRule => reply(containersRoute, answers.ok({ data: { computers: fixtureWorld.computers.map((c) => (c.name === name ? { ...c, status } : c)) } }));
+const atlasIs = (status: string): FixtureRule => isNow('atlas', status);
 
 export default defineFixtures({
   default: 'many',
@@ -150,8 +179,25 @@ export default defineFixtures({
     'computer-paused': [atlasIs('paused'), ...list(many)],
     'computer-failed': [atlasIs('failed'), ...list(many)],
     small: list(small),
+    // Made without the Developer kit: no Docker. cedar runs, and has it.
+    'no-docker': [isNow('cedar', 'running'), ...dockerRules({ docker: 'none' }), ...list(many)],
+    // Docker is installed, but its service is stopped, or refuses the account.
+    'docker-down': [...dockerRules({ docker: 'down' }), ...list(many)],
+    'docker-denied': [...dockerRules({ docker: 'denied' }), ...list(many)],
+    // postgres, kept by Run a program.
+    'docker-kept': [reply(routes.overview, (req) => answers.ok(asLeft(dockerWorld.removed ? many : withPostgres(), req.target?.container.id))), ...keptRules, ...done],
+    // The same, started a moment ago: its image still downloads (or what errorLogs says of it).
+    'docker-downloading': [
+      reply(phaseRoute, () => {
+        logReads.n += 1;
+        return logReads.fail ? answers.refused(500, 'INTERNAL') : answers.ok({ success: true, type: 'stderr', logs: errorLogs.get('50') ?? DOWNLOADING });
+      }, { when: (req) => /\/programs\/50\/logs/.test(req.path) }),
+      reply(routes.overview, (req) => answers.ok(asLeft(withPostgres(20), req.target?.container.id))), ...keptRules, ...done,
+    ],
     // web stopped with its port 3000 (the inspector still gives the port's address).
     'web-stopped': list(webStopped),
+    // web, which has a port, could not start.
+    'web-failed': list({ ...many, programs: (many.programs ?? []).map((p) => (p.id === 1 ? { ...p, status: 'fatal', instances: [{ port: 3000, status: 'fatal' }], last_result: { final: true, exit_code: 1, ended_at: ago(900), failure: 'launch_failed' } } : p)) }),
     // The alias list read fails once (the overview answers): a failed read shows its own line, Try again reads it again.
     'aliases-fail-once': [reply(routes.overview, answers.ok(many)), aliasFailOnce, ...done],
     // The alias list read is out and has not answered (aliasHold): each port's address says its aliases are being read
@@ -178,11 +224,11 @@ export default defineFixtures({
     'ports-odd-urls': [reply(routes.overview, answers.ok(many)), reply(aliasRoutes.list, answers.ok({ data: { aliases: oddAliasRows } })), ...done],
     // Free addresses on (Domains' fake API): atlas's own beside its aliases, and none yet. One more app runs on 8501, a port
     // a built-in program uses, so it can't have an address.
-    'ports-addresses': [reply(computerRuntimeRoute, runtimeOf([...listeners, { port: 8501, program: 'streamlit', protocol: 'tcp', ip: '0.0.0.0' }])), reply(scriptListRoute, answers.ok(folderScripts)), ...addressStates.every, ...list(many)],
-    'ports-addresses-none': [reply(scriptListRoute, answers.ok(folderScripts)), ...addressStates.none, ...list(many)],
+    'ports-addresses': [reply(computerRuntimeRoute, runtimeOf([...listeners, { port: 8501, program: 'streamlit', protocol: 'tcp', ip: '0.0.0.0' }])), reply(scriptListRoute, answers.ok(folderScripts)), ...openToAll, ...addressStates.every, ...list(many)],
+    'ports-addresses-none': [reply(scriptListRoute, answers.ok(folderScripts)), ...openToAll, ...addressStates.none, ...list(many)],
     // Switched off as a whole: atlas's own show as off; with none the tab is as before them.
-    'ports-addresses-off': [reply(scriptListRoute, answers.ok(folderScripts)), ...addressStates.offHave, ...list(many)],
-    'ports-addresses-off-none': [reply(scriptListRoute, answers.ok(folderScripts)), ...addressStates.off, ...list(many)],
+    'ports-addresses-off': [reply(scriptListRoute, answers.ok(folderScripts)), ...openToAll, ...addressStates.offHave, ...list(many)],
+    'ports-addresses-off-none': [reply(scriptListRoute, answers.ok(folderScripts)), ...openToAll, ...addressStates.off, ...list(many)],
     attention: list(attentionOnly),
     empty: list({ programs: [], features }),
     loading: failing(never),
@@ -217,6 +263,9 @@ export default defineFixtures({
     'receipt-failed': [reply(routes.overview, answers.ok(many)), ...presses(answers.pending5xx()), reply(routes.restartReceipt, receiptFailed), ...sandboxRules, aliasRule],
     'press-failed': [reply(routes.overview, answers.ok(many)), ...presses(answers.refused(409, 'START_FAILED')), reply(routes.restartReceipt, receiptDone), ...sandboxRules, aliasRule],
     'press-slow': [reply(routes.overview, answers.ok(many)), ...presses(answers.ok({ ok: true }, 4000)), reply(routes.restartReceipt, receiptDone), ...sandboxRules, aliasRule],
+    // The computer says no to New program's send; and it saved the program, then could not apply it (both the daemon's words).
+    'add-refused': [reply(routes.overview, answers.ok(many)), reply(sandboxRoutes.add, () => answers.refused(400, 'User nobody2 does not exist')), ...done],
+    'add-not-applied': [reply(sandboxRoutes.add, (req) => { defaultAdds.push({ route: 'add', body: { ...(req.body as object), boot: false } }); return answers.refused(400, `program ${addedId(defaultAdds.filter((a) => a.route === 'add').length)} saved but NOT applied: supervisor refused the reload`); }), ...list(many)],
     // New program's send has no answer (502): the drawer holds it, and Check again reads the list (never there).
     'add-unknown': [reply(routes.overview, answers.ok(many)), reply(sandboxRoutes.add, answers.pending5xx()), ...done],
     // The Apps tab's own states (pages/apps/fixtures.ts, by the same names): this page's list answers as usual under them.
@@ -242,6 +291,10 @@ export function resetFixtureServer(): void {
   stopSent = false;
   lostReads.overview = 0;
   aliasReads.n = 0;
+  resetPressed();
   resetSandboxWorld();
+  resetDockerWorld();
+  errorLogs.clear();
+  Object.assign(logReads, { n: 0, fail: false });
   resetAddressFixtures();
 }

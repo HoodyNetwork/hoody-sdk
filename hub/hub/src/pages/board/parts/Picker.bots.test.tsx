@@ -11,7 +11,7 @@ import type { BoardComputer } from '../computers';
 import type { Tile } from '../model/boards';
 import { Picker, type PickerProps } from './Picker';
 import strings from '../strings.en.json';
-import { kindNames, toKind } from './browse.testkit';
+import { groupNames } from './browse.testkit';
 
 // A running computer's step also draws the apps launcher, which reads the page's router. These tests render the
 // Picker alone and are about its own rows: the launcher never loads here (its place shows the loading rows).
@@ -47,18 +47,18 @@ const picker = (p: Partial<PickerProps>) => (
     <Picker computers={[pc('c1', 'atlas'), pc('c2', 'cedar', 'stopped'), pc('c3', 'birch')]} failed={false} onRetry={() => {}} recents={[]} known={[]} onBoard={[]} realmName="Personal" onComputers={null} onPick={() => {}} {...p} />
   </CoreQueryProvider>
 );
-/** The Bots card's tiles (its grid is named after the card), drawn while the Bots kind is open. */
+/** The Bots group's tiles (its grid is named after the group), drawn once the Bots are read. */
 const botsGrid = () => screen.queryByRole('grid', { name: S['picker.bots'] });
-/** Once the Bots are read, the Bots kind is open: its tile of that name. (The kind is waited for with a read-only check:
- * a findTile poll clicks the kinds while it waits, and a wait that changes the page feeds its own observer.) */
+/** The Bots are a part of their own in the list beside the cards. */
+const toBots = async () => userEvent.setup().click(await screen.findByRole('button', { name: new RegExp('^' + S['picker.bots']!) }));
 async function botTile(name: RegExp) {
-  await waitFor(() => expect(kindNames()).toContain(S['browse.tab.bots']));
-  toKind(S['browse.tab.bots']!);
+  await toBots();
+  await waitFor(() => expect(groupNames()).toContain(S['picker.bots']));
   return within(botsGrid()!).getByRole('row', { name });
 }
-/** No Bots kind and no Bot tile anywhere. */
+/** No Bots group and no Bot tile anywhere. */
 const noBots = () => {
-  expect(kindNames()).not.toContain(S['browse.tab.bots']);
+  expect(groupNames()).not.toContain(S['picker.bots']);
   expect(botsGrid()).toBeNull();
   expect(screen.queryByRole('row', { name: /^(Chief|Scout)\b/ })).toBeNull();
   expect(screen.queryByRole('option', { name: /^(Chief|Scout)\b/ })).toBeNull();
@@ -72,11 +72,40 @@ describe('Bots in the add menu', () => {
     const user = userEvent.setup();
     render(picker({}));
     await user.click(screen.getByRole('row', { name: /atlas/ }));
-    await waitFor(() => expect(kindNames()).toContain(S['browse.tab.bots']));
-    toKind(S['browse.tab.bots']!);
-    expect(screen.getByRole('heading', { name: S['picker.bots'] + ' · 2' })).toBeInTheDocument();
+    await toBots();
+    await waitFor(() => expect(groupNames()).toContain(S['picker.bots']));
     expect(within(botsGrid()!).getAllByRole('row').map((o) => o.getAttribute('aria-label'))).toEqual(['Chief, ' + S['picker.botDesc'], 'Scout, ' + S['picker.botDesc']]);
     expect(new Set(asked)).toEqual(new Set(['c1']));
+  });
+
+  it('before a computer is chosen, Bots says that one is needed', async () => {
+    boot();
+    render(picker({}));
+    expect(screen.getByText(S['picker.botsWhere']!)).toBeInTheDocument();
+  });
+
+  it('another computer without Bots, chosen while the Bots are read: the first part is the one being read', async () => {
+    boot();
+    const user = userEvent.setup();
+    render(picker({ start: { step: 'program', computer: 'c1' } }));
+    await toBots();
+    const current = () => screen.getAllByRole('button').filter((b) => b.getAttribute('aria-current') === 'true').map((b) => b.textContent);
+    await waitFor(() => expect(current()).toEqual([S['picker.bots'] + '2']));
+    await user.click(screen.getByRole('button', { name: new RegExp(S['picker.on']!) }));
+    await user.click(await screen.findByRole('option', { name: /cedar/ }));
+    await waitFor(() => expect(current()).toHaveLength(1));
+    expect(current()[0]).toMatch(new RegExp('^' + S['picker.kit']));
+  });
+
+  it('a failed read is never counted as a Bot, also when the words find its row', async () => {
+    boot(500);
+    const user = userEvent.setup();
+    render(picker({ start: { step: 'program', computer: 'c1' } }));
+    await botTile(new RegExp('^' + S['picker.botsFailed']));
+    expect(screen.getByRole('button', { name: S['picker.bots']! })).toHaveTextContent(new RegExp('^' + S['picker.bots'] + '$'));
+    await user.type(screen.getByRole('searchbox'), 'bots');
+    await waitFor(() => expect(botsGrid()).toBeInTheDocument());
+    expect(screen.queryByRole('button', { name: new RegExp('^' + S['picker.bots'] + ' ?\\d') })).toBeNull();
   });
 
   it('picking a Bot adds a Bot tile for that computer, realm and Bot', async () => {
@@ -104,7 +133,7 @@ describe('Bots in the add menu', () => {
     const user = userEvent.setup();
     render(picker({}));
     await user.click(screen.getByRole('row', { name: /cedar/ }));
-    await screen.findByRole('heading', { name: new RegExp('^' + S['picker.kit'] + ' · \\d+$') });
+    await screen.findByRole('heading', { name: S['picker.kit'] });
     noBots();
     cleanup();
     render(picker({ programsOnly: true }));
@@ -121,7 +150,7 @@ describe('Bots in the add menu', () => {
     const user = userEvent.setup();
     render(picker({}));
     await user.click(screen.getByRole('row', { name: /atlas/ }));
-    await screen.findByRole('heading', { name: new RegExp('^' + S['picker.kit'] + ' · \\d+$') });
+    await screen.findByRole('heading', { name: S['picker.kit'] });
     noBots();
     expect(asked).toEqual([]);
   });

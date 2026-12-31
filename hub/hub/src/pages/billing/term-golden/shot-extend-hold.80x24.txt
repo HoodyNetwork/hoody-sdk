@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]
- Plans & Billing            ! Wallet $42.50  Low · 1 unpaid server   Add funds
+ Billing               ! Wallet $42.50  Low · 1 unpaid server  [⋯]  [Add funds]
  Manage your servers, check your balance and track AI usage.
-  Plans   Bare metal   Wallet & usage   Documents
- ────┌────────────────────────────────────────────────────────────────────┐────
- │ ✗ │ Extend Swift Otter                                           Esc × │ow]
- ┌───│ ────────────────────────────────────────────────────────────────── │──┐█
- │   │ Rental ended: Nov 9, 2026                                          │  │█
- │   │ This server is on hold. Once the extension goes through, it is     │  │█
- │   │ yours again and your computers and data stay.                      │  │▀
- │   │                                                                    │  │
- │   │ (•) 30 days                                                        │  │
- │   │     $35.00 · until Dec 9, 2026                                     │  │
- │   │ ( ) 90 days                                                        │  │
- │   │     $99.00 · until Feb 7, 2027                                     │  │
- │   │                                                                    │  │
- │   │ New end date                                           Dec 9, 2026 │  │
- └───│ Charged now, at most                                      ⓘ $35.00 │──┘
-     │ Wallet balance                                              $42.50 │
+  Wallet & usage   Plans   Bare metal   Documents
+ ━━━━┌────────────────────────────────────────────────────────────────────┐────
+ │ ! │ ◷ Extend Swift Otter                                         Esc × │ow
+     │ ────────────────────────────────────────────────────────────────── │   █
+   ▪ │ This server is on hold. Once the extension goes through, it is     │   █
+   $4│ yours again and your computers and data stay.                      │   █
+     │ Rental ended: Nov 9, 2026                                          │   ▀
+   Pa│                                                                    │
+   Bo│ (•) 30 days                                                        │
+   pa│     $35.00 · until Dec 9, 2026                                     │
+     │ ( ) 90 days                                                        │
+   Re│     $99.00 · until Feb 7, 2027                                     │o
      │                                                                    │
- Your│                                           [Close]   Extend rental  │ver
- Auto└────────────────────────────────────────────────────────────────────┘
- never your card. If it is off or the balance is too low, a paid plan's server
+     │ ────────────────────────────────────────────────────────────────── │
+     │ New end date                                           Dec 9, 2026 │
+ Your│ Charged now, at most                                      ⓘ $35.00 │ver
+     │ In your wallet                                              $42.50 │
+ / Se│                                                                    │sh]
+   DE│                                          [Cancel]   Extend rental  │ow]
+   Pr└────────────────────────────────────────────────────────────────────┘
  Page shortcuts paused

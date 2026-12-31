@@ -84,13 +84,13 @@ describe('the column clock', () => {
     c = C.onTurn(c, frame(env('event.tool_call', { tool_id: 'a', name: 'bash', summary: '$ ls' }), T0 + 100));
     c = C.onTurn(c, frame(env('event.tool_result', { tool_id: 'a' }), T0 + 200));
     const view = render(column(snapOf(c, 'working')));
-    const runningName = `1 step ${strings['ask.mark.running']}`;
+    const runningName = 'So far 1 step';
     expect(screen.getByRole('button', { expanded: false, name: runningName })).toBeTruthy();
     await tick(7000);
     expect(screen.getByRole('button', { expanded: false, name: runningName })).toBeTruthy();
     const finished = C.onTurn(c, { type: 'receipt', body: { turn_id: 'T1', state: 'completed' } }, T0 + 7000);
     view.rerender(column(snapOf(finished, null)));
-    expect(screen.getByRole('button', { expanded: false, name: (name) => name.includes(`· ${duration(7000)}`) })).toBeTruthy();
+    expect(screen.getByRole('button', { expanded: false, name: `Worked for ${duration(7000)} 1 step` })).toBeTruthy();
   });
 
   it('a rate-limited turn counts down to its retry time, then offers Try again', async () => {

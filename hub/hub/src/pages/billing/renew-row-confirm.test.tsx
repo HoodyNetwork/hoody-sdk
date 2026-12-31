@@ -5,9 +5,10 @@
 //   a second press; a suspension that arrives closes it; nothing is sent from stale terms.
 import { useEffect, useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, isOff, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import page from './page';
 import strings from './strings.en.json';
+import { pressRenew, renewable, renewOf } from './yourServers.testing';
 
 const fake = vi.hoisted(() => ({
   run: vi.fn(),
@@ -18,7 +19,8 @@ const fake = vi.hoisted(() => ({
   banned: false,
   /** The latest subscriptions read failed: the earlier rows stay cached beside the error. */
   subsFailed: false,
-  bump: () => undefined as void,
+  readers: new Set<() => void>(),
+  bump(): void { for (const hear of [...this.readers]) hear(); },
   /** The rows carry no plan terms of their own: title, price and hold period come from the plan catalogue. */
   catalogueOnly: false,
   /** The latest plans read failed: the earlier catalogue stays cached beside the error. */
@@ -34,8 +36,11 @@ vi.mock('./data', async (orig) => {
   const a: Record<string, any> = await orig();
   const useTick = () => {
     const [n, setN] = useState(0);
+    // Every reader hears a change, as with the real reads: an opened server reads them beside the list.
     useEffect(() => {
-      fake.bump = () => setN((x) => x + 1);
+      const hear = () => setN((x) => x + 1);
+      fake.readers.add(hear);
+      return () => { fake.readers.delete(hear); };
     }, []);
     return n;
   };
@@ -114,25 +119,20 @@ beforeEach(() => {
   fake.plansFailed = false;
 });
 
-/** Renewable subscription rows in the list: every row carrying a ⋯ menu button (held/ended rows have none). */
-async function actionRows() {
-  const table = await screen.findByRole('table', { name: strings['subs.heading'] });
-  return within(table).getAllByRole('row').filter((r) => within(r).queryByRole('button', { name: /row actions/i }) !== null);
+/** The servers in the list with an auto-renew switch, by name (a held or ended one has none). */
+const actionRows = renewable;
+/** Presses the switch of an opened server; `on`: what the press turns it to. */
+async function clickRenew(name: string, on: boolean) {
+  expect((await renewOf(name)).isOn).toBe(!on);
+  await pressRenew(name);
+  // Turning on says what is charged and asks.
+  if (on) await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: /^Turn on/ }));
 }
-async function clickRenew(row: HTMLElement, on: boolean) {
-  await userEvent.click(within(row).getByRole('button', { name: /row actions/i }));
-  const menu = await screen.findByRole('menu');
-  const item = within(menu).getByRole('menuitem', { name: new RegExp(on ? strings['subs.renewOn'] : strings['subs.offConfirm'], 'i') });
-  await userEvent.click(item);
-}
-async function renewDisabled(row: HTMLElement, on: boolean) {
-  await userEvent.click(within(row).getByRole('button', { name: /row actions/i }));
-  const menu = await screen.findByRole('menu');
-  const item = within(menu).getByRole('menuitem', { name: new RegExp(on ? strings['subs.renewOn'] : strings['subs.offConfirm'], 'i') });
-  const off = item.getAttribute('aria-disabled') === 'true' || isOff(item);
-  await userEvent.keyboard('{Escape}');
-  await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
-  return off;
+async function renewDisabled(name: string, on: boolean) {
+  const x = await renewOf(name);
+  // One whose change is unknown has words in place of the switch: nothing to press.
+  if (x.isOn !== null) expect(x.isOn).toBe(!on);
+  return x.locked;
 }
 const unknownBands = () => [...document.querySelectorAll<HTMLElement>('[data-band="renew-unknown"]')];
 
@@ -141,10 +141,10 @@ describe("one row's Check again", () => {
     // Both sent before either answered (the lock is busy, not held, while a send is out), then both answers lost.
     const answers: Array<(r: unknown) => void> = [];
     fake.run.mockImplementation(() => new Promise((res) => answers.push(res)));
-    await renderPage(page, { path: '/billing?view=wallet' });
+    await renderPage(page, { state: 'many', path: '/billing?view=wallet' });
     const [a, b] = await actionRows();
-    await clickRenew(a as HTMLElement, true);
-    await clickRenew(b as HTMLElement, true);
+    await clickRenew(a as string, true);
+    await clickRenew(b as string, true);
     await waitFor(() => expect(answers).toHaveLength(2));
     await act(async () => {
       for (const res of answers) res({ outcome: 'pending' });
@@ -158,17 +158,17 @@ describe("one row's Check again", () => {
     expect(fake.readBackRow).not.toHaveBeenCalledWith(ids[1]);
     // A's renew action is usable again while B's change keeps B locked: a row is locked by its own holds only.
     const [a2, b2] = await actionRows();
-    expect(await renewDisabled(a2 as HTMLElement, true)).toBe(false);
-    expect(await renewDisabled(b2 as HTMLElement, true)).toBe(true);
+    expect(await renewDisabled(a2 as string, true)).toBe(false);
+    expect(await renewDisabled(b2 as string, true)).toBe(true);
   });
 });
 
 describe('a restored hold keeps its recovery beside a new unknown on another row', () => {
   it('B held from an earlier visit, then A unknown: both A and B have a Check again, and B\'s reads back B', async () => {
     fake.run.mockResolvedValue({ outcome: 'pending' });
-    const { router } = await renderPage(page, { path: '/billing?view=wallet' });
+    const { router } = await renderPage(page, { state: 'many', path: '/billing?view=wallet' });
     const [, b] = await actionRows();
-    await clickRenew(b as HTMLElement, true);
+    await clickRenew(b as string, true);
     await waitFor(() => expect(unknownBands()).toHaveLength(1));
     const idB = (fake.run.mock.calls[0]?.[0] as { id: string }).id;
     // Leave the Wallet and come back: this visit's bands are gone, core still holds B.
@@ -181,7 +181,7 @@ describe('a restored hold keeps its recovery beside a new unknown on another row
     });
     await waitFor(() => expect(unknownBands()).toHaveLength(1));
     const [a] = await actionRows();
-    await clickRenew(a as HTMLElement, true);
+    await clickRenew(a as string, true);
     await waitFor(() => expect(fake.run).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(unknownBands()).toHaveLength(2));
     fake.readBackRow.mockResolvedValue(false);
@@ -199,9 +199,9 @@ describe('the turn-off dialog is bound to the row as it is now', () => {
   it('terms that moved while it was open are shown again; only a second press sends', async () => {
     fake.autoRenew = true;
     fake.run.mockResolvedValue({ outcome: 'done' });
-    await renderPage(page, { path: '/billing?view=wallet' });
+    await renderPage(page, { state: 'many', path: '/billing?view=wallet' });
     const [first] = await actionRows();
-    await clickRenew(first as HTMLElement, false);
+    await clickRenew(first as string, false);
     const dialog = await screen.findByRole('alertdialog').catch(() => screen.findByRole('dialog'));
     const before = dialog.textContent;
     act(() => {
@@ -220,9 +220,9 @@ describe('the turn-off dialog is bound to the row as it is now', () => {
     fake.autoRenew = true;
     fake.catalogueOnly = true;
     fake.run.mockResolvedValue({ outcome: 'done' });
-    await renderPage(page, { path: '/billing?view=wallet' });
+    await renderPage(page, { state: 'many', path: '/billing?view=wallet' });
     const [first] = await actionRows();
-    await clickRenew(first as HTMLElement, false);
+    await clickRenew(first as string, false);
     const dialog = await screen.findByRole('alertdialog').catch(() => screen.findByRole('dialog'));
     act(() => {
       fake.plansFailed = true;
@@ -245,14 +245,13 @@ describe('the turn-off dialog is bound to the row as it is now', () => {
     fake.catalogueOnly = true;
     fake.plansFailed = true;
     fake.run.mockResolvedValue({ outcome: 'done' });
-    await renderPage(page, { path: '/billing?view=wallet' });
-    const table = await screen.findByRole('table', { name: strings['subs.heading'] });
-    let box: HTMLElement | null = table;
-    while (box && !within(box).queryByRole('button', { name: 'Refresh' })) box = box.parentElement;
-    await userEvent.click(within(box as HTMLElement).getByRole('button', { name: 'Refresh' }));
+    await renderPage(page, { state: 'many', path: '/billing?view=wallet' });
+    const list = await screen.findByRole('region', { name: strings['subs.heading'] });
+    await renewable();
+    await userEvent.click(within(list).getByRole('button', { name: strings['servers.readAgain'] }));
     expect(fake.plansReads).toBe(1);
     const [first] = await actionRows();
-    await clickRenew(first as HTMLElement, false);
+    await clickRenew(first as string, false);
     const dialog = await screen.findByRole('alertdialog').catch(() => screen.findByRole('dialog'));
     expect(dialog.textContent).not.toContain(strings['subs.offUnread']);
     await userEvent.click(within(dialog).getByRole('button', { name: strings['subs.offConfirm'] }));
@@ -263,9 +262,9 @@ describe('the turn-off dialog is bound to the row as it is now', () => {
     fake.autoRenew = true;
     fake.plansFailed = true;
     fake.run.mockResolvedValue({ outcome: 'done' });
-    await renderPage(page, { path: '/billing?view=wallet' });
+    await renderPage(page, { state: 'many', path: '/billing?view=wallet' });
     const [first] = await actionRows();
-    await clickRenew(first as HTMLElement, false);
+    await clickRenew(first as string, false);
     const dialog = await screen.findByRole('alertdialog').catch(() => screen.findByRole('dialog'));
     expect(dialog.textContent).not.toContain(strings['subs.offUnread']);
     await userEvent.click(within(dialog).getByRole('button', { name: strings['subs.offConfirm'] }));
@@ -275,9 +274,9 @@ describe('the turn-off dialog is bound to the row as it is now', () => {
   it('a refresh that failed while it was open (the cached rows still shown): Confirm sends nothing until a read succeeds', async () => {
     fake.autoRenew = true;
     fake.run.mockResolvedValue({ outcome: 'done' });
-    await renderPage(page, { path: '/billing?view=wallet' });
+    await renderPage(page, { state: 'many', path: '/billing?view=wallet' });
     const [first] = await actionRows();
-    await clickRenew(first as HTMLElement, false);
+    await clickRenew(first as string, false);
     const dialog = await screen.findByRole('alertdialog').catch(() => screen.findByRole('dialog'));
     act(() => {
       fake.subsFailed = true;
@@ -297,9 +296,9 @@ describe('the turn-off dialog is bound to the row as it is now', () => {
 
   it('a suspension that arrives closes it and sends nothing', async () => {
     fake.autoRenew = true;
-    await renderPage(page, { path: '/billing?view=wallet' });
+    await renderPage(page, { state: 'many', path: '/billing?view=wallet' });
     const [first] = await actionRows();
-    await clickRenew(first as HTMLElement, false);
+    await clickRenew(first as string, false);
     await screen.findByText(strings['subs.offTitle']);
     act(() => {
       fake.banned = true;

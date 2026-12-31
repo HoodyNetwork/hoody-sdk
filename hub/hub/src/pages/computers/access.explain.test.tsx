@@ -9,6 +9,7 @@ import { computers } from './fixtures';
 import { EXPLAIN_QUESTION } from './parts/access.logic';
 import { resetAccessAsks } from './parts/AccessDrawer';
 import ask from '@kit/widgets/AskAgent.strings.en.json';
+import { findOpenedPlace, openedPlace } from './opened.testing';
 import { permissionsTesting } from './permissions.testing';
 import strings from './parts/AccessDrawer.strings.en.json';
 
@@ -22,10 +23,10 @@ async function openDrawer(c: (typeof computers)[number]) {
   await openPermissions(c);
   return openAsk();
 }
-/** Ask the Agent from the tab's "Who can open its programs" head (its own drawer, Explain first). */
+/** Ask the Agent from the page's head, there once the rules are read (its own drawer, Explain first). */
 async function openAsk() {
-  const panel = await screen.findByRole('tabpanel', undefined, { timeout: 30000 });
-  await userEvent.click(await within(panel).findByRole('button', { name: /^Ask the Agent/ }, SLOW));
+  await findOpenedPlace({ timeout: 30000 });
+  await userEvent.click(await screen.findByRole('button', { name: /^Ask the Agent/ }, SLOW));
   const d = await screen.findByRole('dialog', undefined, SLOW);
   await within(d).findByRole('button', { name: ask['aa.explain'] }, SLOW);
   return d;
@@ -55,7 +56,7 @@ describe('computers: explain who can open with the Agent', () => {
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), SLOW);
     // Back on the rules (the Agent drawer closed); the ask still holds the question.
-    expect(screen.getByRole('tabpanel', { hidden: true })).not.toHaveTextContent(ask['aa.unknown']);
+    expect(openedPlace({ hidden: true })).not.toHaveTextContent(ask['aa.unknown']);
     const d2 = await openAsk();
     await within(d2).findByText(ask['aa.unknown'], undefined, SLOW);
     expect(within(d2).getByRole('button', { name: ask['aa.explain'] })).toBeDisabled();

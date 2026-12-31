@@ -10,6 +10,7 @@ type Key = StringKey<typeof strings>;
 const FAIL_CODES = ['PROGRAM_DISABLED', 'NOTHING_RUNNING', 'START_FAILED', 'NOT_APPLIED', 'READ_FAILED'] as const;
 
 export interface OpNoteProps {
+  askDismiss?: boolean;
   op: Op;
   name: string;
   compact?: boolean;
@@ -25,11 +26,11 @@ export interface OpNoteProps {
 // The pages that send program changes, by id, for the note's words; another sender reads "another page".
 const SENDER_NAMES: Readonly<Record<string, Key>> = { computers: 'page.computers' };
 
-export function OpNote({ op, name, compact, onCheck, onDismiss, senderPath }: OpNoteProps) {
+export function OpNote({ op, name, askDismiss, compact, onCheck, onDismiss, senderPath }: OpNoteProps) {
   const t = useStrings(strings);
   // Dismissing "may have gone through" frees the held change, so the next press sends again: ask first.
   // The ask belongs to the op it was raised on: another op (a new press, another program) never inherits it.
-  const [askedFor, setAskedFor] = useState<Op | null>(null);
+  const [askedFor, setAskedFor] = useState<Op | null>(askDismiss && op.status === 'unknown' && op.from !== 'other' ? op : null);
   // A confirmed Dismiss that freed nothing: its send was settled or sent again meanwhile, so the row stays and says so.
   const [moved, setMoved] = useState(false);
   const v = { name: name || t('unnamed') };
@@ -109,7 +110,7 @@ export function OpNote({ op, name, compact, onCheck, onDismiss, senderPath }: Op
           }}
           dismissWarned
         />
-        <ConfirmDialog overlayId="programs-op-dismiss" confirmIcon="x"
+        <ConfirmDialog sign="program" overlayId="programs-op-dismiss" confirmIcon="x"
           isOpen={askedFor === op}
           onOpenChange={(o) => !o && setAskedFor(null)}
           title={t('op.dismissTitle')}

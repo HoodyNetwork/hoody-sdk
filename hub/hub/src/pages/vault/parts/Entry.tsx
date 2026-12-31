@@ -16,8 +16,8 @@ import {
   Button,
   copyWhenRead,
   ConfirmDialog,
-  CopyButton,
-  DetailPage,
+  ActionMenu,
+  IconButton,
   Disclosure,
   FaqLink,
   Facts,
@@ -25,6 +25,7 @@ import {
   SettingRow,
   Tag,
   Row,
+  RowNote,
   SecretField,
   SecretInput,
   Stack,
@@ -34,10 +35,15 @@ import {
   Why,
   formatBinaryBytes,
   showToast,
+  useLiveLocation,
+  useMedia,
   useStrings,
+  useWindow,
   type CopyAttempt,
   type Fact,
 } from '@kit';
+import { Area } from '@kit/look';
+import { useContentNarrow } from '@kit/media';
 import { alive, capture, holdSecret, hostEnv, type Ctx, type HeldSecret } from '@core';
 import { useEffect, useRef, useState } from 'react';
 import { decrypt, VaultCryptoError } from '../crypto';
@@ -45,15 +51,17 @@ import { pageFaq } from '../faq';
 import { deleteEntry, readValue, type Change, type Problem, type VaultHold } from '../data';
 import { ALIAS_KEY, isHoodyKey, looksEncrypted, metadataValueText, userMetadata, type Partition, type SeenEncrypted, type VaultRow } from '../logic';
 import strings from '../strings.en.json';
-import { EntryMark } from './EntryMark';
+import { Readers } from './Readers';
+import { UseIt } from './UseIt';
 import { Holds } from './Holds';
-import { changeText, problemText, rateUntil, useCountdown } from './words';
+import { changeText, entryName, problemText, rateUntil, useCountdown } from './words';
 
 /** The context still lives and its view is still the one shown (core/secret.ts keeps a held value by the same rule). */
 const inView = (ctx: Ctx): boolean => alive(ctx) && capture().vgen === ctx.vgen;
 
 export interface EntryProps {
   row: VaultRow;
+  deleteOpen?: boolean;
   partition: Partition;
   partitionName: string;
   seen: SeenEncrypted;
@@ -66,6 +74,9 @@ export interface EntryProps {
   /** Replace value, opened with "Encrypt with a password" already selected (nothing is sent by opening it). */
   onEncrypt: () => void;
   onDeleted: () => void;
+  onClose: () => void;
+  /** The page's title already is the entry's name (a phone): the card doesn't say it again. */
+  named?: boolean;
 }
 
 /** A metadata value longer than this shows cut, with an ellipsis (the API allows 256 KB). */
@@ -73,91 +84,92 @@ const META_SHOWN = 500;
 const cut = (s: string | null, deep: string): string => (s === null ? deep : s.length > META_SHOWN ? `${s.slice(0, META_SHOWN)}…` : s);
 
 /** Detail pane for a single vault entry. */
-export function Entry({ row, partition, partitionName, seen, holds, nameOf, onValueRead, onReplace, onEncrypt, onDeleted }: EntryProps) {
+export function Entry({ row, deleteOpen = false, partition, partitionName, seen, holds, nameOf, onValueRead, onReplace, onEncrypt, onDeleted, onClose, named = false }: EntryProps) {
+  const [narrowRef, narrow] = useContentNarrow(560);
+  // A phone's head has the arrow back to the list.
+  const phone = useMedia('(width < 768px)');
   const t = useStrings(strings);
   const hoody = isHoodyKey(row.key);
   const encrypted = looksEncrypted(row, seen);
   const own = userMetadata(row.metadata);
   const others = Object.keys(own);
-  const del = useDelete(row, partition, onDeleted);
+  const del = useDelete(row, partition, onDeleted, deleteOpen);
   const delText = del.result ? changeText(t, del.result, del.left) : null;
   const rateOver = del.result?.outcome === 'failed' && del.result.problem.kind === 'rate' && del.left === 0;
   // Only include facts the vault supplies.
   const facts: Fact[] = [
+    // A tool reads it by its stored name: said here where the title is another one.
+    ...(entryName(t, row.key) !== row.key ? [{ label: t('fact.stored'), value: row.key }] : []),
     { label: t('fact.partition'), value: partitionName },
     { label: t('fact.size'), value: formatBinaryBytes(row.size_bytes) },
     ...(row.updated_at ? [{ label: t('fact.updated'), value: <When at={row.updated_at} /> }] : []),
     ...(row.created_at ? [{ label: t('fact.created'), value: <When at={row.created_at} /> }] : []),
   ];
   return (
-    <DetailPage
-      // The partition is named once, in Facts (Belongs to); Delete is in the menu, not the header.
-      header={{
-        title: row.key,
-        ...(hoody ? { leading: <EntryMark name={row.key} /> } : {}),
-        ...(hoody
-          ? {
-              meta: <Tag tip={t('detail.hoodyNote')}>{t('detail.hoodyMeta')}</Tag>,
-            }
-          : {}),
-        actions: (
-          <Row gap={2}>
-            <CopyButton size="md" text={row.key} label={t('action.copyName')} />
-            {!hoody && (
-              <Button icon="pen" onPress={onReplace}>
-                {t('action.replace')}
-              </Button>
-            )}
+    <>
+      <Area
+        sign="lock"
+        title={named ? t('detail.pane') : entryName(t, row.key)}
+        {...(hoody ? { count: <Tag tip={t('detail.hoodyNote')}>{t('detail.hoodyMeta')}</Tag> } : {})}
+        action={
+          <Row gap={1} align="center">
+            <span ref={narrowRef} hidden />
+            {!hoody && (narrow ? <IconButton icon="pen" label={t('action.replace')} onPress={onReplace} /> : <Button icon="pen" onPress={onReplace}>{t('action.replace')}</Button>)}
+            <ActionMenu
+              label={t('action.entryMore')}
+              items={[
+                // Here, with its words: beside the value's own copy sign a second one could be either.
+                { id: 'copy', label: t('action.copyName'), icon: 'copy', copy: row.key, onAction: () => undefined },
+                ...(!hoody && !encrypted ? [{ id: 'encrypt', label: t('action.encrypt'), icon: 'lock' as const, opens: true, onAction: onEncrypt }, '-' as const] : []),
+                {
+                  id: 'delete',
+                  label: t('action.delete'),
+                  icon: 'trash',
+                  tone: 'danger',
+                  opens: true,
+                  isDisabled: del.busy || del.left > 0,
+                  disabledReason: del.left > 0 ? t('problem.rateButton', { seconds: del.left }) : t('notSent.busy'),
+                  onAction: () => del.setOpen(true),
+                },
+              ]}
+            />
+            {!(named && phone) && <IconButton icon="x" label={t('detail.back')} onPress={onClose} />}
           </Row>
-        ),
-      }}
-      menu={[
-        {
-          id: 'delete',
-          label: t('action.delete'),
-          icon: 'trash',
-          tone: 'danger',
-          opens: true,
-          isDisabled: del.busy || del.left > 0,
-          disabledReason: del.left > 0 ? t('problem.rateButton', { seconds: del.left }) : t('notSent.busy'),
-          onAction: () => del.setStep('confirm'),
-        },
-      ]}
-      {...(delText && !rateOver
-        ? {
-            notice: (
-              <Band tone="warn" error={del.result?.outcome === 'failed' ? del.result.error : undefined} /* noDetails: only a failed delete carries a rejection; held and stale have none */>
-                {delText}
-              </Band>
-            ),
-          }
-        : {})}
-    >
-      <Stack gap={3}>
-        {holds.length > 0 && <Holds compact holds={holds} nameOf={nameOf} />}
-        {/* The value first: it is what the entry is opened for, and its field names itself. */}
-        <ValuePanel key={`${partition}\u0000${row.key}\u0000${row.updated_at ?? ''}`} partition={partition} entryKey={row.key} onValueRead={onValueRead} />
-        <SubSection title={t('detail.facts')}>
-          <Stack gap={1}>
-            <Facts layout="spec" columns={2} items={facts} label={t('detail.facts')} />
-            <SettingRow
-              fact
-              label={t('fact.lock')}
-              actions={!hoody && !encrypted ? <TextButton onPress={onEncrypt}>{t('action.encrypt')}</TextButton> : undefined}
-            >
-              {encrypted ? t('lock.yes') : t('lock.noLong')}
-            </SettingRow>
-          </Stack>
-        </SubSection>
-        {others.length > 0 && (
-          <SubSection title={t('detail.metadata')} {...(others.length > 1 ? { description: t('fact.metaCount', { count: others.length }) } : {})}>
-            {/* The person's own details, as stored: not secret (never encrypted), shown in full up to a long cut. */}
-            <Facts layout="spec" columns={1} items={others.map((k) => ({ label: k, value: cut(metadataValueText(own[k]), t('fact.metaTooDeep')), mono: true }))} label={t('detail.metadata')} />
-          </SubSection>
-        )}
-      </Stack>
+        }
+      >
+        <Stack gap={3}>
+          {delText && !rateOver && (
+            <Band tone="warn" error={del.result?.outcome === 'failed' ? del.result.error : undefined} /* noDetails: only a failed delete carries a rejection; held and stale have none */>
+              {delText}
+            </Band>
+          )}
+          {holds.length > 0 && <Holds compact holds={holds} nameOf={nameOf} />}
+          {/* The value first: it is what the entry is opened for, and its field names itself. */}
+          <ValuePanel key={`${partition}\u0000${row.key}\u0000${row.updated_at ?? ''}`} partition={partition} entryKey={row.key} onValueRead={onValueRead} />
+          <SettingRow
+            fact
+            label={t('fact.lock')}
+            actions={!hoody && !encrypted ? <TextButton onPress={onEncrypt}>{t('action.encrypt')}</TextButton> : undefined}
+          >
+            {encrypted ? t('lock.yes') : t('lock.noLong')}
+          </SettingRow>
+        </Stack>
+      </Area>
+      <Readers partition={partition} name={partitionName} sealed={encrypted} />
+      <UseIt name={row.key} partition={partition} />
+      <Area sign="list" title={t('detail.facts')}>
+        <Stack gap={3}>
+          <Facts layout="spec" columns={2} items={facts} label={t('detail.facts')} />
+          {others.length > 0 && (
+            <SubSection title={t('detail.metadata')} {...(others.length > 1 ? { description: t('fact.metaCount', { count: others.length }) } : {})}>
+              {/* The person's own details, as stored: not secret (never encrypted), shown in full up to a long cut. */}
+              <Facts layout="spec" columns={1} items={others.map((k) => ({ label: k, value: cut(metadataValueText(own[k]), t('fact.metaTooDeep')), mono: true }))} label={t('detail.metadata')} />
+            </SubSection>
+          )}
+        </Stack>
+      </Area>
       <DeleteConfirms row={row} partitionName={partitionName} del={del} />
-    </DetailPage>
+    </>
   );
 }
 
@@ -455,6 +467,7 @@ function ValuePanel({ partition, entryKey, onValueRead }: { partition: Partition
           />
         </Disclosure>
       )}
+      {!shown && hostEnv().browserPage === true && <RowNote sign={{ pixel: 'shield' }}>{t('value.desc')}</RowNote>}
       <Why question={t('value.why.q')} faq={{ item: byId.showValue, label: t('value.more') }}>
         {t('value.why.a')}
         <FaqLink item={byId.encrypt}>{t('value.encryptedMore')}</FaqLink>
@@ -464,20 +477,35 @@ function ValuePanel({ partition, entryKey, onValueRead }: { partition: Partition
 }
 
 /** Delete…: one confirm naming the entry and its partition; a hoody.* entry asks a second time, saying what breaks. */
-function useDelete(row: VaultRow, partition: Partition, onDeleted: () => void) {
+function useDelete(row: VaultRow, partition: Partition, onDeleted: () => void, open: boolean) {
   const t = useStrings(strings);
-  const [step, setStep] = useState<'none' | 'confirm' | 'hoody'>('none');
+  const location = useLiveLocation();
+  const [, setOpen] = useWindow('vault-delete');
+  const [warning, setWarning] = useWindow('vault-delete-hoody');
+  // The second question requires a fresh first confirmation for this exact entry.
+  const [confirmed, setConfirmed] = useState(false);
+  useEffect(() => {
+    if (!warning) setConfirmed(false);
+  }, [warning]);
+  const warn = () => {
+    setConfirmed(true);
+    if (!warning) setWarning(true);
+  };
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Change | null>(null);
   const [until, setUntil] = useState<number | null>(null);
   const left = useCountdown(until);
   const run = async () => {
+    const opened = location();
     setBusy(true);
     try {
       const c = await deleteEntry(partition, row.key);
-      setStep('none');
       setResult(c);
       setUntil(rateUntil(c));
+      // Back can leave this confirmation while the answer is out. Keep the new address intact.
+      const here = location();
+      if (opened.pathname !== here.pathname || opened.searchStr !== here.searchStr) return;
+      setOpen(false);
       if (c.outcome === 'done') {
         showToast({ tone: 'ok', title: t('done.deleted') });
         onDeleted();
@@ -486,33 +514,33 @@ function useDelete(row: VaultRow, partition: Partition, onDeleted: () => void) {
       setBusy(false);
     }
   };
-  return { step, setStep, busy, result, left, run };
+  return { open: open && left === 0, setOpen, confirmed: warning && confirmed, warn, busy, result, left, run };
 }
 
 function DeleteConfirms({ row, partitionName, del }: { row: VaultRow; partitionName: string; del: ReturnType<typeof useDelete> }) {
   const t = useStrings(strings);
   const hoody = isHoodyKey(row.key);
-  const close = (o: boolean) => {
-    if (!o) del.setStep('none');
-  };
   return (
     <>
       <ConfirmDialog
         overlayId="vault-delete"
-        isOpen={del.step === 'confirm'}
-        onOpenChange={close}
+        sign="lock"
+        isOpen={del.open && !del.confirmed}
+        onOpenChange={del.setOpen}
         tone="danger"
         title={t('delete.title', { key: row.key })}
         body={t('delete.body', { key: row.key, partition: partitionName })}
         confirmIcon="trash"
         confirmLabel={t('delete.confirm')}
         busy={del.busy}
-        onConfirm={() => (hoody ? del.setStep('hoody') : void del.run())}
+        onConfirm={() => (hoody ? del.warn() : void del.run())}
       />
       <ConfirmDialog
         overlayId="vault-delete-hoody"
-        isOpen={del.step === 'hoody'}
-        onOpenChange={close}
+        sign="lock"
+        why={t('delete.title', { key: row.key })}
+        isOpen={del.open && del.confirmed}
+        onOpenChange={del.setOpen}
         tone="danger"
         title={t('delete.hoodyTitle')}
         body={row.key === ALIAS_KEY ? t('delete.aliasBody') : t('delete.hoodyBody', { key: row.key })}

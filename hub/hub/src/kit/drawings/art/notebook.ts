@@ -1,14 +1,4 @@
-// Notes: a notebook and a pen.
+// Notes.
 import type { Art } from '../shapes';
 
-export const artNotebook: Art = {
-  size: [32, 32],
-  parts: [
-    { tone: 'line', d: '10 7 12 9' },
-    { tone: 'pale', d: '6 2 4 28 10 2 16 5 22 7 4 23 10 8 12 3 10 12 12 3 18 15 4 15 10 16 8 14' },
-    { tone: 'top', d: '0 3 5 2 0 8 5 2 0 13 5 2 0 18 5 2 0 23 5 2 0 28 5 2' },
-    { tone: 'case', d: '3 0 24 2 2 1 4 2 27 1 1 30 26 2 1 30 5 3 1 29 2 5 3 3 29 8 2 5 31 8 1 3 28 9 2 5 2 10 3 3 2 15 3 3 2 20 3 3 2 25 3 3 2 30 24 1 3 31 23 1' },
-    { tone: 'screen', d: '18 24 2 2' },
-    { tone: 'lit', d: '26 12 1 6 25 13 1 7 27 14 1 3 28 14 1 1 24 15 1 6 23 16 1 6 22 18 1 6 21 19 1 6 20 20 1 5 19 22 1 2' },
-  ],
-};
+export const artNotebook: Art = { size: [48, 48], parts: [], illus: 'notes' };

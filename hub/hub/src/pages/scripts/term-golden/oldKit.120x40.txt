@@ -9,10 +9,10 @@
  Demo                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
  Vault                 │
                        │    Script ↑                                    Status               Address
-On atlas ▾             │  ▌ Daily digest  Read-only                     —                    /daily-digest            ⋯
- Programs              │    Writes a summary of the day.
- Schedules             │    Order status  Read-only                     —                    /orders/:id              ⋯
-▌Scripts               │    Look up one order by its id.
+On atlas ▾             │  ▌ Build status  Read-only                     —                    /builds/:id              ⋯
+ Programs & apps       │    Look up one build by its id.
+ Schedules             │    Daily digest  Read-only                     —                    /daily-digest            ⋯
+▌Scripts               │    Writes a summary of the day.
  Logs                  │    Weather lookup  Read-only                   —                    /weather                 ⋯
  Tunnels               │    Current weather for a city.
  Notes                 │

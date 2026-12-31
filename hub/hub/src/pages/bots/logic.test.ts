@@ -1,5 +1,6 @@
 // Vitest: the bots page's pure rules.
 import { describe, expect, it } from 'vitest';
+import { BOT_NAMES } from '@core/botNames';
 import { chatAppsOf, rowOf } from './data';
 import {
   botIdFromName,
@@ -19,7 +20,6 @@ import {
   SNIPPET_LANG,
   SNIPPET_KINDS,
   statusOf,
-  suggestName,
   zoneOfLinks,
   zoneOfUrl,
   dialogOwnOutcome,
@@ -67,17 +67,12 @@ describe('identity', () => {
 });
 
 describe('names', () => {
-  it('suggests adjective-color-animal from the random source', () => {
-    expect(suggestName(() => 0)).toBe('quiet-amber-otter');
-    expect(suggestName(() => 0.999)).toMatch(/^[a-z]+-[a-z]+-[a-z]+$/);
-    // A name the computer and realm already hold is never suggested while another is free.
-    expect(suggestName(() => 0, ['quiet-amber-otter'])).not.toBe('quiet-amber-otter');
-    expect(suggestName(() => 0, ['quiet-amber-otter'])).toMatch(/^[a-z]+-[a-z]+-[a-z]+$/);
-    expect(suggestName(() => 0, ['other'])).toBe('quiet-amber-otter');
-    const seq = [0, 0, 0, 0.5, 0.5, 0.5];
-    let i = 0;
-    const second = suggestName(() => seq[i++ % seq.length] ?? 0, ['quiet-amber-otter']);
-    expect(second).not.toBe('quiet-amber-otter');
+  it('every name the form can suggest is accepted as a Bot name, and is its own identifier in small letters', () => {
+    for (const n of BOT_NAMES) {
+      expect(nameProblem(n, []), n).toBeNull();
+      expect(botIdFromName(n)).toBe(n.toLowerCase());
+    }
+    expect(botIdFromName('Dylan Two')).toBe('dylan-two');
   });
 
   it('turns a name into the identifier the agent accepts', () => {

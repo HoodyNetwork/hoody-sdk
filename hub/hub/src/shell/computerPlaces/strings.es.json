@@ -1,0 +1,12 @@
+{
+  "work": "IA y Bots",
+  "schedules": "Horarios",
+  "browsers": "Navegadores",
+  "programs": "Programas",
+  "vms": "VM",
+  "scripts": "Scripts",
+  "moreSchedules": "Puede que haya más. No se pudieron leer algunos horarios.",
+  "morePrograms": "Puede que haya más. Abre la computadora para ver todo lo que está en marcha.",
+  "manage": "Configuración y acceso",
+  "manageTip": "Configuración, acceso, almacenamiento e instantáneas"
+}

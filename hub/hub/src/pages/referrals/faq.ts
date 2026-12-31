@@ -7,7 +7,7 @@ import type strings from './strings.en.json';
 
 type T = Translate<typeof strings>;
 
-export function pageFaq(t: T): { items: FaqItem[]; byId: Record<'rate' | 'window' | 'notCounted' | 'eligible' | 'creator' | 'privacy' | 'hold' | 'spend' | 'withdraw', FaqItem> } {
+export function pageFaq(t: T): { items: FaqItem[]; byId: Record<'rate' | 'window' | 'notCounted' | 'eligible' | 'creator' | 'privacy' | 'hold' | 'spend' | 'withdraw' | 'expires' | 'ownCode' | 'whoCounts', FaqItem> } {
   const items = [
     { id: 'rate', q: t('faq.rate.q'), a: t('faq.rate.a'), group: t('faq.group.earn') },
     { id: 'window', q: t('faq.window.q'), a: t('faq.window.a'), group: t('faq.group.earn') },
@@ -18,6 +18,9 @@ export function pageFaq(t: T): { items: FaqItem[]; byId: Record<'rate' | 'window
     { id: 'hold', q: t('faq.hold.q'), a: t('faq.hold.a'), group: t('faq.group.credit') },
     { id: 'spend', q: t('faq.spend.q'), a: t('faq.spend.a'), group: t('faq.group.credit') },
     { id: 'withdraw', q: t('faq.withdraw.q'), a: t('faq.withdraw.a'), group: t('faq.group.credit') },
+    { id: 'expires', q: t('faq.expires.q'), a: t('faq.expires.a'), group: t('faq.group.credit') },
+    { id: 'ownCode', q: t('faq.ownCode.q'), a: t('faq.ownCode.a'), group: t('faq.group.link') },
+    { id: 'whoCounts', q: t('faq.whoCounts.q'), a: t('faq.whoCounts.a'), group: t('faq.group.link') },
   ];
-  return { items, byId: { rate: items[0]!, window: items[1]!, notCounted: items[2]!, eligible: items[3]!, creator: items[4]!, privacy: items[5]!, hold: items[6]!, spend: items[7]!, withdraw: items[8]! } };
+  return { items, byId: { rate: items[0]!, window: items[1]!, notCounted: items[2]!, eligible: items[3]!, creator: items[4]!, privacy: items[5]!, hold: items[6]!, spend: items[7]!, withdraw: items[8]!, expires: items[9]!, ownCode: items[10]!, whoCounts: items[11]! } };
 }

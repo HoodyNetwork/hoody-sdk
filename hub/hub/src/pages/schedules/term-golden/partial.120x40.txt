@@ -1,25 +1,25 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Schedules                                        [Use with your agent]   + New schedule   [⋯]
- Computers             │  On atlas · next: sync-photos in 8 minutes · 1 failed today
- Files                 │
- Bots                  │  Not listed: Scripts, Web requests, Agent loops
- Email               3 │  ▸ Why
- Domains               │
- Board                 │  / Search schedules
- Demo                  │  (•) Any  ( ) Commands 7  ( ) Scripts 0  ( ) Web requests 0  ( ) Agent 1  Status ▾
- Vault                 │  At least 8 schedules  [↻ Refresh]  View options ▾
-                       │
-On atlas ▾             │    Next run ↑            Name                            Last result                   On
- Programs              │  ▌ in 8 minutes          ! sync-photos   Command         ✗ Failed                [■ on ]     ⋯
-▌Schedules             │    in 9 hours              Nightly backup   Command      ✓ Worked                [■ on ]     ⋯
- Scripts               │    in 15 hours             morning-check   Agent timer   · Ran                   [■ on ]     ⋯
- Logs                  │    in 3 days               rotate-logs   Command         ✓ Worked                [■ on ]     ⋯
- Tunnels               │    in 9 days               cleanup-tmp   Command         · Not run yet           [■ on ]     ⋯
- Notes                 │    Paused                  old-report   Command          ✓ Worked                [□ off]     ⋯
- AI    Waiting for you │    Can't tell              poll.sh   Hand-written        · No results                   −
- VMs                   │    At start                warm-cache   Command          · Not run yet           [■ on ]     ⋯
-                       │
-                       │
+ Computers             │  Commands, web requests, scripts and agent tasks that run by themselves
+ Files                 │  at set times.
+ Bots                  │  On atlas · next: sync-assets in 8 minutes · 1 failed today
+ Email               3 │
+ Domains               │  Not listed: Scripts, Web requests, Agent loops
+ Board                 │  ▸ Why
+ Demo                  │
+ Vault                 │  / Search schedules
+                       │  (•) Any  ( ) Commands 7  ( ) Scripts 0  ( ) Web requests 0  ( ) Agent 1  Status ▾
+On atlas ▾             │  At least 8 schedules  [↻ Refresh]  View options ▾
+ Programs & apps       │
+▌Schedules             │    Next run ↑            Name                            Last result                   On
+ Scripts               │  ▌ in 8 minutes          ! sync-assets   Command         ✗ Failed                [■ on ]     ⋯
+ Logs                  │    in 9 hours              Nightly backup   Command      ✓ Worked                [■ on ]     ⋯
+ Tunnels               │    in 15 hours             morning-check   Agent timer   · Ran                   [■ on ]     ⋯
+ Notes                 │    in 3 days               rotate-logs   Command         ✓ Worked                [■ on ]     ⋯
+ AI    Waiting for you │    in 9 days               cleanup-tmp   Command         · Not run yet           [■ on ]     ⋯
+ VMs                   │    Paused                  old-report   Command          ✓ Worked                [□ off]     ⋯
+                       │    Can't tell              poll.sh   Hand-written        · No results                   −
+                       │    At start                warm-cache   Command          · Not run yet           [■ on ]     ⋯
                        │
                        │
                        │

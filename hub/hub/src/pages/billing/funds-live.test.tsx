@@ -15,7 +15,9 @@ import { queryClient } from '@core/query';
 import { heldLocks } from '@core/test/commerce-env';
 import { boot, calls, onFetch, settle } from '@core/test/env';
 import { useFunds } from './parts/Funds';
+import funds from './parts/Funds.strings.en.json';
 import strings from './strings.en.json';
+import lost from '@kit/states/lostAnswer.strings.en.json';
 
 const leave = vi.hoisted(() => vi.fn());
 vi.mock('./data', async (orig) => {
@@ -111,7 +113,7 @@ describe('Add funds on a live page', () => {
       await waitFor(() => expect(go).toBeEnabled());
       await userEvent.click(go);
       await screen.findByText(strings.notSent, {}, { timeout: 5000 });
-      expect(document.body.textContent).not.toContain(strings['top.unknownTitle']);
+      expect(document.body.textContent).not.toContain(lost.title);
       expect(calls.filter((c) => c.method !== 'GET')).toEqual([]);
       expect(leave).not.toHaveBeenCalled();
       // Released later, the lock lets nothing out by itself: the attempt that gave up stays given up.
@@ -122,6 +124,41 @@ describe('Add funds on a live page', () => {
       commerce.bounds.read = was;
       locks.release();
     }
+  });
+
+  it('what a check found about an earlier payment is never said about a new one', async () => {
+    boot();
+    queryClient.clear();
+    // Every payment request is lost: whether its page was made is not known.
+    onFetch((c) =>
+      c.method === 'GET'
+        ? { status: 200, body: { data: { card: { enabled: true, min_usd: 5, max_usd: 1000 }, crypto: { enabled: false } } } }
+        : { status: 500, body: {} },
+    );
+    render(
+      <QueryClientProvider client={queryClient}>
+        <Form />
+      </QueryClientProvider>,
+    );
+    await act(flush);
+    const send = async () => {
+      const go = await screen.findByRole('button', { name: strings['top.go'] });
+      await waitFor(() => expect(go).toBeEnabled());
+      await userEvent.click(go);
+      await screen.findByText(lost.title);
+      await act(flush);
+    };
+    await send();
+    await userEvent.click(await screen.findByRole('button', { name: lost.check }));
+    await screen.findByText(funds.notFound);
+    // Stop tracking, then a new payment that is lost too: nothing has looked for this one yet.
+    await userEvent.click(await screen.findByRole('button', { name: lost.more }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: /Stop tracking/ }));
+    await userEvent.click(await screen.findByRole('button', { name: strings['top.forgetConfirm'] }));
+    await act(flush);
+    await send();
+    expect(screen.queryByText(funds.notFound)).toBeNull();
+    expect(calls.filter((c) => c.method === 'POST')).toHaveLength(2);
   });
 
   it('a refusal for good shows the failed banner with Details: the status, never the response body or an unlisted code', async () => {

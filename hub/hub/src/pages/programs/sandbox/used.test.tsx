@@ -1,5 +1,5 @@
-// A preset's Use says it did something where the person tapped (at 390 px too): the fields it
-// changes sit below the fold on a phone, so a silent Use reads as a press that did nothing.
+// A ready-made limit answers where it is pressed (at 390 px too): its card is marked while the form holds what it sets, and
+// the folded row below says the new value. Several can hold at once; one taken away leaves the others.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { bootFixtureCore, queryClient } from '@core';
 import { resetChanges } from '@core/changes';
@@ -9,6 +9,7 @@ import { makeT } from '@kit';
 import { QueryClientProvider } from '@tanstack/react-query';
 import type { Row as ProgramRow } from '../logic';
 import { sandboxRulesFor, type SandboxWorld } from './fixtures';
+import { limitField, openRow } from './limitField.testkit';
 import { statusSamples } from './samples';
 import { SandboxPanel, resetSandboxNotesForTests } from './SandboxPanel';
 import strings from './strings.en.json';
@@ -24,41 +25,49 @@ const panel = (w: SandboxWorld) => {
     </QueryClientProvider>,
   );
 };
-const use = (d: HTMLElement, preset: 'limits' | 'readOnly') =>
-  userEvent.click(within(d).getByRole('button', { name: t('sb.ed.applyPreset', { preset: t(`sb.ed.preset.${preset}`) }) }));
-const presetOf = (el: HTMLElement) => el.closest('[data-sb-preset]')?.getAttribute('data-sb-preset');
+const open = async () => {
+  panel({ status: { '7': statusSamples.none }, sent: [] });
+  await userEvent.click(await screen.findByRole('button', { name: t('sb.add') }));
+  return screen.findByRole('dialog');
+};
+const card = (d: HTMLElement, preset: 'limits' | 'readOnly') => within(d).getByRole('checkbox', { name: new RegExp(`^${t(`sb.card.${preset}`)}`) });
+const line = (d: HTMLElement, row: 'files' | 'network' | 'resources') => within(d).getByRole('button', { name: new RegExp(`^${t(`sb.ed.${row}`)} `) });
 
 beforeEach(() => {
   resetChanges();
   resetSandboxNotesForTests();
 });
 
-describe('a preset’s Use answers where it was pressed', () => {
-  it('says the preset was used, beside that preset, announced, and only for the last one used', async () => {
-    panel({ status: { '7': statusSamples.none }, sent: [] });
-    await userEvent.click(await screen.findByRole('button', { name: t('sb.add') }));
-    const d = await screen.findByRole('dialog');
-    expect(within(d).queryByText(t('sb.ed.used'))).toBeNull();
-    // The live region is there, empty, before the Use (ARIA22): the message goes into that same element.
-    const region = within(d).getAllByRole('status').find((el) => presetOf(el) === 'limits');
-    expect(region).toBeDefined();
-    expect(region?.textContent).toBe('');
-    await use(d, 'limits');
-    const note = within(d).getByText(t('sb.ed.used'));
-    expect(presetOf(note)).toBe('limits');
-    expect(note.closest('[role="status"]')).toBe(region);
-    await use(d, 'readOnly');
-    expect(within(d).getAllByText(t('sb.ed.used'))).toHaveLength(1);
-    expect(presetOf(within(d).getByText(t('sb.ed.used')))).toBe('readOnly');
+describe('a ready-made limit answers where it was pressed', () => {
+  it('marks its card and says the new value on the folded row; two hold at once, one taken away leaves the other', async () => {
+    const d = await open();
+    for (const row of ['files', 'network', 'resources'] as const) {
+      expect(line(d, row)).toHaveAttribute('aria-expanded', 'false');
+      expect(line(d, row)).toHaveTextContent(t('sb.ed.noLimit'));
+    }
+    await userEvent.click(card(d, 'limits'));
+    await userEvent.click(card(d, 'readOnly'));
+    expect(card(d, 'limits')).toBeChecked();
+    expect(card(d, 'readOnly')).toBeChecked();
+    expect(line(d, 'resources')).toHaveTextContent(t('sb.w.memory', { v: '512 MB' }));
+    expect(line(d, 'files')).toHaveTextContent(t('sb.w.roAll'));
+    await userEvent.click(card(d, 'readOnly'));
+    expect(card(d, 'readOnly')).not.toBeChecked();
+    expect(line(d, 'files')).toHaveTextContent(t('sb.ed.noLimit'));
+    expect(card(d, 'limits')).toBeChecked();
   });
 
-  it('a field edited after the preset clears the note (the form no longer just holds the preset)', async () => {
-    panel({ status: { '7': statusSamples.none }, sent: [] });
-    await userEvent.click(await screen.findByRole('button', { name: t('sb.add') }));
-    const d = await screen.findByRole('dialog');
-    await use(d, 'limits');
-    expect(within(d).getByText(t('sb.ed.used'))).toBeInTheDocument();
-    await userEvent.type(within(d).getByRole('textbox', { name: t('sb.ed.hidden') }), '/srv');
-    expect(within(d).queryByText(t('sb.ed.used'))).toBeNull();
+  it('follows the fields: the card is marked by what the form holds, not by the press', async () => {
+    const d = await open();
+    await userEvent.click(card(d, 'limits'));
+    // Any limit left keeps the card marked: without the mark it would say that nothing is limited.
+    await userEvent.clear(await limitField(d));
+    expect(card(d, 'limits')).toBeChecked();
+    await userEvent.clear(await limitField(d, 'maxPids'));
+    await userEvent.click(within(d).getByRole('checkbox', { name: t('sb.ed.privateTmp') }));
+    expect(card(d, 'limits')).not.toBeChecked();
+    await openRow(d, 'files');
+    await userEvent.click(within(d).getByRole('checkbox', { name: t('sb.ed.readOnlyRoot') }));
+    expect(card(d, 'readOnly')).toBeChecked();
   });
 });

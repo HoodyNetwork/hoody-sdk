@@ -1,23 +1,24 @@
-// ColorPicker: one kit colour field. A row of preset swatches (a radio group, so the
-// arrow keys move between them), a hex field for an exact colour, and the browser's own picker for any
-// other. The value is what the API accepts for a colour, normalised to '#RRGGBB'; '' is no colour.
-import { act, fireEvent, render, screen } from '@testing-library/react';
+// ColorPicker: one kit color field. A row of preset swatches (a radio group, so the arrow keys move between them), and beside it the
+// field for any other color: its window has the same swatches, a field with a hue, and the code. The value is what the API accepts,
+// normalized to '#RRGGBB'; '' is no color. Text that is no color never goes out.
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
 import { ColorPicker, normalizeHexColor, PRESET_COLORS, randomPresetColor } from './ColorPicker';
 
-// The API's curated palette (its predefined colours), in its order.
+// The API's curated palette (its predefined colors), in its order.
 const API_PALETTE = ['#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', '#FFEAA7', '#DDA0DD', '#98D8C8', '#F7DC6F', '#BB8FCE', '#85C1E9', '#82E0AA', '#F8C471', '#F1948A', '#AED6F1', '#A9DFBF'];
 
-function Host({ start, seen, isDisabled }: { start: string; seen: string[]; isDisabled?: boolean }) {
+function Host({ start, seen = [], isDisabled, accepts }: { start: string; seen?: string[]; isDisabled?: boolean; accepts?: (text: string) => boolean }) {
   const [v, setV] = useState(start);
   return (
     <>
       <ColorPicker
-        label="Colour"
+        label="Ink"
         value={v}
         isDisabled={isDisabled}
+        accepts={accepts}
         onChange={(c) => {
           seen.push(c);
           setV(c);
@@ -30,9 +31,16 @@ function Host({ start, seen, isDisabled }: { start: string; seen: string[]; isDi
   );
 }
 
-const hex = () => screen.getByRole('textbox', { name: 'Hex code' });
-const any = () => screen.getByLabelText('Any colour');
-const checked = () => screen.getAllByRole('radio').filter((r) => (r as HTMLInputElement).checked);
+const any = () => screen.getByRole('button', { name: /Any color/ });
+const code = () => screen.getByRole<HTMLInputElement>('textbox', { name: 'Hex code' });
+const checked = () => screen.getAllByRole<HTMLInputElement>('radio').filter((r) => r.checked);
+const closed = () => waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+const opened = async () => {
+  const user = userEvent.setup();
+  await user.click(any());
+  await screen.findByRole('dialog', { name: 'Any color' });
+  return user;
+};
 
 describe('normalizeHexColor', () => {
   it('takes the forms the API takes and gives #RRGGBB in capitals', () => {
@@ -59,24 +67,24 @@ describe('presets', () => {
   });
 });
 
-describe('ColorPicker', () => {
-  it('is one named radio group of named swatches with the value checked', () => {
-    render(<Host start="#4ECDC4" seen={[]} />);
-    expect(screen.getByRole('radiogroup', { name: 'Colour' })).toBeInTheDocument();
+describe('ColorPicker: the swatches', () => {
+  it('is one named radio group of named swatches with the value checked, and the field says it too', () => {
+    render(<Host start="#4ECDC4" />);
+    expect(screen.getByRole('radiogroup', { name: 'Ink' })).toBeInTheDocument();
     expect(screen.getAllByRole('radio')).toHaveLength(15);
     expect(checked()).toHaveLength(1);
     expect(checked()[0]).toHaveAccessibleName('Turquoise');
-    expect(hex()).toHaveValue('#4ECDC4');
-    expect(any()).toHaveValue('#4ecdc4');
+    expect(any()).toHaveTextContent('Turquoise');
+    expect(any()).toHaveTextContent('#4ECDC4');
   });
 
-  it('a click on a swatch picks its colour', async () => {
+  it('a click on a swatch picks its color', async () => {
     const seen: string[] = [];
     render(<Host start="#4ECDC4" seen={seen} />);
     await userEvent.click(screen.getByRole('radio', { name: 'Plum' }));
     expect(seen).toEqual(['#DDA0DD']);
     expect(checked()[0]).toHaveAccessibleName('Plum');
-    expect(hex()).toHaveValue('#DDA0DD');
+    expect(any()).toHaveTextContent('#DDA0DD');
   });
 
   it('arrow keys move the pick between swatches', async () => {
@@ -89,131 +97,129 @@ describe('ColorPicker', () => {
     expect(checked()[0]).toHaveAccessibleName('Sky blue');
   });
 
-  it('with a custom colour Tab still reaches the swatches', async () => {
-    render(<Host start="#123456" seen={[]} />);
+  it('with a custom color Tab still reaches the swatches', async () => {
+    render(<Host start="#123456" />);
     await userEvent.tab();
     expect(screen.getByRole('radio', { name: 'Coral' })).toHaveFocus();
   });
 
-  it('a typed hex code is normalised and checks its swatch when it is a preset', async () => {
-    const seen: string[] = [];
-    render(<Host start="#4ECDC4" seen={seen} />);
-    await userEvent.clear(hex());
-    await userEvent.type(hex(), 'ff6b6b');
-    expect(seen.at(-1)).toBe('#FF6B6B');
-    expect(checked()[0]).toHaveAccessibleName('Coral');
-  });
-
-  it('a custom colour checks no swatch and keeps its code', async () => {
-    const seen: string[] = [];
-    render(<Host start="#4ECDC4" seen={seen} />);
-    await userEvent.clear(hex());
-    await userEvent.type(hex(), '#123');
-    expect(seen.at(-1)).toBe('#112233');
-    expect(checked()).toHaveLength(0);
-    expect(any()).toHaveValue('#112233');
-  });
-
-  it('a code that is not a colour is passed on as typed, and says so once left', async () => {
-    const seen: string[] = [];
-    render(<Host start="#4ECDC4" seen={seen} />);
-    await userEvent.clear(hex());
-    await userEvent.type(hex(), 'zz');
-    expect(seen.at(-1)).toBe('zz');
-    expect(screen.queryByText(/hex code such as/i)).toBeNull();
-    await userEvent.tab();
-    expect(screen.getByText(/hex code such as/i)).toBeInTheDocument();
-    expect(checked()).toHaveLength(0);
-  });
-
-  it('the browser picker sets any colour', () => {
-    const seen: string[] = [];
-    render(<Host start="#4ECDC4" seen={seen} />);
-    act(() => fireEvent.change(any(), { target: { value: '#123456' } }));
-    expect(seen.at(-1)).toBe('#123456');
-    expect(hex()).toHaveValue('#123456');
-    expect(checked()).toHaveLength(0);
-  });
-
-  it('a value set from outside replaces the shown code', async () => {
-    render(<Host start="#4ECDC4" seen={[]} />);
-    await userEvent.click(screen.getByRole('button', { name: 'jump' }));
-    expect(hex()).toHaveValue('#45B7D1');
+  it('a value set from outside shows in both', () => {
+    render(<Host start="#4ECDC4" />);
+    act(() => { fireEvent.click(screen.getByRole('button', { name: 'jump' })); });
+    expect(any()).toHaveTextContent('#45B7D1');
     expect(checked()[0]).toHaveAccessibleName('Sky blue');
   });
 
-  it('a value set from outside while the code is typed in shows once the field is left', async () => {
-    render(<Host start="#4ECDC4" seen={[]} />);
-    await userEvent.click(hex());
-    act(() => fireEvent.click(screen.getByRole('button', { name: 'jump' })));
-    expect(hex()).toHaveValue('#4ECDC4');
-    act(() => fireEvent.blur(hex()));
-    expect(hex()).toHaveValue('#45B7D1');
-    expect(checked()[0]).toHaveAccessibleName('Sky blue');
-  });
-
-  it('text that is not a colour is passed on exactly, spaces included', async () => {
-    const seen: string[] = [];
-    render(<Host start="#4ECDC4" seen={seen} />);
-    await userEvent.clear(hex());
-    await userEvent.type(hex(), ' zz ');
-    expect(seen.at(-1)).toBe(' zz ');
-  });
-
-  it('no colour checks nothing and leaves the code empty', () => {
-    render(<Host start="" seen={[]} />);
+  it('no color checks nothing, and the field says what to do', () => {
+    render(<Host start="" />);
     expect(checked()).toHaveLength(0);
-    expect(hex()).toHaveValue('');
-  });
-
-  it('disabled locks every part', () => {
-    render(<Host start="#4ECDC4" seen={[]} isDisabled />);
-    for (const r of screen.getAllByRole('radio')) expect(r).toBeDisabled();
-    expect(hex()).toBeDisabled();
-    expect(any()).toBeDisabled();
-  });
-
-  it('accepts: text the caller takes (a CSS colour name, #RRGGBBAA) is kept as typed and not flagged; other text still is', async () => {
-    const seen: string[] = [];
-    const Accepting = () => {
-      const [v, setV] = useState('');
-      return <ColorPicker label="Colour" value={v} accepts={(t) => t === 'black'} onChange={(c) => { seen.push(c); setV(c); }} />;
-    };
-    render(<Accepting />);
-    await act(async () => { fireEvent.focus(hex()); fireEvent.change(hex(), { target: { value: 'black' } }); fireEvent.blur(hex()); });
-    expect(seen.at(-1)).toBe('black');
-    expect(screen.queryByText(/hex code such as/i)).toBeNull();
-    await act(async () => { fireEvent.focus(hex()); fireEvent.change(hex(), { target: { value: 'blak' } }); fireEvent.blur(hex()); });
-    expect(screen.getByText(/hex code such as/i)).toBeInTheDocument();
-  });
-
-  it('accepts never hides an error the caller set', () => {
-    render(<ColorPicker label="Colour" value="black" accepts={() => true} errorMessage="Not allowed here" onChange={() => {}} />);
-    expect(screen.getByText('Not allowed here')).toBeInTheDocument();
+    expect(any()).toHaveTextContent('Pick a color');
   });
 });
 
-// One line, one hex control. The picker square sits inside the hex field's own box (its start), and the
-// swatches and that control share one line under the label; the description describes the swatches.
-describe('ColorPicker: one line', () => {
-  it('the picker square is inside the hex field, before the code: one control', () => {
-    render(<Host start="#4ECDC4" seen={[]} />);
-    const box = hex().parentElement!;
-    expect(box.contains(any())).toBe(true);
-    expect(any().compareDocumentPosition(hex()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+describe('ColorPicker: any other color', () => {
+  it('six typed digits count at once, are normalized and check their swatch when it is a preset', async () => {
+    const seen: string[] = [];
+    render(<Host start="#4ECDC4" seen={seen} />);
+    const user = await opened();
+    expect(code().value).toBe('#4ECDC4');
+    await user.clear(code());
+    await user.type(code(), 'ff6b6b');
+    expect(seen).toEqual(['#FF6B6B']);
+    await user.keyboard('{Enter}');
+    await closed();
+    expect(checked()[0]).toHaveAccessibleName('Coral');
+    expect(any()).toHaveFocus();
   });
 
-  it('the swatches and the hex control share one line, the label above both', () => {
-    render(<Host start="#4ECDC4" seen={[]} />);
-    const group = screen.getByRole('radiogroup', { name: 'Colour' });
+  it('three digits count with Enter; a custom color checks no swatch and keeps its code', async () => {
+    const seen: string[] = [];
+    render(<Host start="#4ECDC4" seen={seen} />);
+    const user = await opened();
+    await user.clear(code());
+    await user.type(code(), '#123');
+    expect(seen).toEqual([]);
+    await user.keyboard('{Enter}');
+    await closed();
+    expect(seen).toEqual(['#112233']);
+    expect(checked()).toHaveLength(0);
+    expect(any()).toHaveTextContent('#112233');
+  });
+
+  it('text that is no color never goes out, and Enter says so', async () => {
+    const seen: string[] = [];
+    render(<Host start="#4ECDC4" seen={seen} />);
+    const user = await opened();
+    await user.clear(code());
+    await user.type(code(), 'zz');
+    expect(screen.queryByText(/hex code such as/i)).toBeNull();
+    await user.keyboard('{Enter}');
+    expect(screen.getByText(/hex code such as/i)).toBeInTheDocument();
+    expect(code()).toHaveAttribute('aria-invalid', 'true');
+    expect(seen).toEqual([]);
+  });
+
+  it('a swatch in the window and the hue count at once', async () => {
+    const seen: string[] = [];
+    render(<Host start="#4ECDC4" seen={seen} />);
+    const user = await opened();
+    await user.click(within(screen.getByRole('dialog')).getByRole('radio', { name: 'Plum' }));
+    expect(seen).toEqual(['#DDA0DD']);
+    expect(code().value).toBe('#DDA0DD');
+    act(() => { fireEvent.change(screen.getByRole('slider', { name: 'Hue' }), { target: { value: '120' } }); });
+    expect(seen).toHaveLength(2);
+    expect(seen[1]).toMatch(/^#[0-9A-F]{6}$/);
+    expect(seen[1]).not.toBe('#DDA0DD');
+  });
+
+  it('Clear gives no color', async () => {
+    const seen: string[] = [];
+    render(<Host start="#4ECDC4" seen={seen} />);
+    const user = await opened();
+    await user.click(screen.getByRole('button', { name: 'Clear' }));
+    await closed();
+    expect(seen).toEqual(['']);
+    expect(checked()).toHaveLength(0);
+  });
+
+  it('disabled locks every part', () => {
+    render(<Host start="#4ECDC4" isDisabled />);
+    for (const r of screen.getAllByRole('radio')) expect(r).toBeDisabled();
+    expect(any()).toBeDisabled();
+  });
+
+  it('accepts: text the caller takes (a CSS color name) is kept as typed and not flagged; other text still is', async () => {
+    const seen: string[] = [];
+    render(<Host start="" seen={seen} accepts={(t) => t === 'black'} />);
+    const user = await opened();
+    await user.type(code(), 'blak{Enter}');
+    expect(screen.getByText(/hex code such as/i)).toBeInTheDocument();
+    await user.clear(code());
+    await user.type(code(), 'black{Enter}');
+    await closed();
+    expect(seen).toEqual(['black']);
+    expect(any()).toHaveTextContent('black');
+  });
+
+  it('accepts never hides an error the caller set', () => {
+    render(<ColorPicker label="Ink" value="black" accepts={() => true} errorMessage="Not allowed here" onChange={() => {}} />);
+    expect(screen.getByText('Not allowed here')).toBeInTheDocument();
+    expect(any()).toHaveAccessibleDescription('Not allowed here');
+  });
+});
+
+describe('ColorPicker: one line', () => {
+  it('the swatches and the field share one line, the label above both', () => {
+    render(<Host start="#4ECDC4" />);
+    const group = screen.getByRole('radiogroup', { name: 'Ink' });
     const line = group.parentElement!;
-    expect(line.contains(hex())).toBe(true);
-    expect(line.contains(screen.getByText('Colour'))).toBe(false);
-    expect(group.contains(hex())).toBe(false);
+    expect(line.contains(any())).toBe(true);
+    expect(line.contains(screen.getByText('Ink'))).toBe(false);
+    expect(group.contains(any())).toBe(false);
   });
 
   it('the description describes the swatches', () => {
-    render(<ColorPicker label="Colour" value="" description="Shown on the Board" onChange={() => {}} />);
-    expect(screen.getByRole('radiogroup', { name: 'Colour' })).toHaveAccessibleDescription('Shown on the Board');
+    render(<ColorPicker label="Ink" value="" description="Shown on the Board" onChange={() => {}} />);
+    expect(screen.getByRole('radiogroup', { name: 'Ink' })).toHaveAccessibleDescription('Shown on the Board');
   });
 });

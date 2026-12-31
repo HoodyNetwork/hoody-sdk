@@ -10,7 +10,7 @@
  Vault                 │
                        │ My endpoint changed since this step opened. Read it again, then enter the key again.
 On atlas ▾             │ [Read again]
- Programs              │
+ Programs & apps       │
  Schedules             │ [Cancel]  Check and save
  Scripts               │
  Logs                  │

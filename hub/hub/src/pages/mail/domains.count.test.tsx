@@ -55,9 +55,12 @@ describe('the addresses on a domain, on its own page', () => {
     await renderPage(page, { path: '/mail/domains', rules: [endless] });
     await screen.findByRole('link', { name: 'ada.example.test' }, WAIT);
     await waitFor(() => expect(asked).toBeGreaterThanOrEqual(ALL_PAGES_MAX), WAIT);
-    const said = screen.getAllByRole('row').map((r) => r.textContent ?? '').join('\n');
+    // A handful of domains stands as rows of a list.
+    const said = screen.getByRole('link', { name: 'ada.example.test' }).closest('li')!.textContent ?? '';
+    expect(said).toContain('ada.example.test');
     expect(said).not.toMatch(COUNT);
     expect(said).not.toContain(strings['addr.none']);
+    expect(said).not.toContain(strings['row.noAddress']);
     cleanup();
   });
 });

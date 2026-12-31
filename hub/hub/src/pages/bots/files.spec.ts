@@ -85,16 +85,16 @@ for (const width of [1440, 390]) {
       await expect(activity(page).getByRole('button', { name: 'Open chart.png larger', exact: true })).toBeVisible();
       await shot(page, 'activity-file-cards', width);
       const received = page.waitForEvent('download');
-      await activity(page).getByRole('button', { name: 'Download orders.csv', exact: true }).click();
-      expect((await received).suggestedFilename()).toBe('orders.csv');
-      await activity(page).getByRole('button', { name: 'Actions for orders.csv', exact: true }).click();
+      await activity(page).getByRole('button', { name: 'Download errors.csv', exact: true }).click();
+      expect((await received).suggestedFilename()).toBe('errors.csv');
+      await activity(page).getByRole('button', { name: 'Actions for errors.csv', exact: true }).click();
       await page.getByRole('menuitem', { name: strings['files.deleteAction'], exact: true }).click();
-      const confirm = page.getByRole('alertdialog', { name: 'Delete orders.csv?', exact: true });
+      const confirm = page.getByRole('alertdialog', { name: 'Delete errors.csv?', exact: true });
       await confirm.getByRole('button', { name: strings['files.delete'], exact: true }).click();
       await activity(page).getByRole('button', { name: 'Check again', exact: true }).click();
       await expect(activity(page).getByText(strings['files.state.deleted'], { exact: true })).toBeVisible();
       await activity(page).getByRole('button', { name: strings['archive.open'], exact: true }).click();
-      await expect(page.getByRole('dialog', { name: /archive/i }).getByText('orders.csv', { exact: true })).toBeVisible();
+      await expect(page.getByRole('dialog', { name: /archive/i }).getByText('errors.csv', { exact: true })).toBeVisible();
     });
 
     test('takes no attachments in a conversation started before file tools, says a restart turns them on, and offers it in "+"', async ({ hubPage: page }) => {
@@ -193,16 +193,16 @@ for (const [width, height] of [[1440, 900], [390, 844]] as const) {
     await attach(page).click();
     await page.getByRole('menuitem', { name: own['conv.add.computer'] }).click();
     const window = page.getByRole('dialog', { name: conv['conv.add.computer.title'], exact: true });
-    await window.getByRole('option', { name: /^customers\.sqlite/ }).click();
+    await window.getByRole('option', { name: /^users\.sqlite/ }).click();
     const preview = window.getByRole('group', { name: 'Preview', exact: true });
-    await expect(preview.getByText('customers.sqlite', { exact: true })).toBeInViewport({ ratio: 1 });
+    await expect(preview.getByText('users.sqlite', { exact: true })).toBeInViewport({ ratio: 1 });
     await expect(preview.getByText(/^48\sMB/)).toBeInViewport({ ratio: 1 });
     await expect(window.getByText(/^Files up to 1\sMB\./)).toBeInViewport({ ratio: 1 });
     await shot(page, 'computer-window', width);
-    await window.getByRole('option', { name: /^customers\.sqlite/ }).click();
-    await window.getByRole('option', { name: /^orders\.csv/ }).click();
+    await window.getByRole('option', { name: /^users\.sqlite/ }).click();
+    await window.getByRole('option', { name: /^errors\.csv/ }).click();
     await window.getByRole('button', { name: conv['conv.add.attach'], exact: true }).click();
     await expect(window).toHaveCount(0);
-    await expect(activity(page).getByRole('list', { name: kit['agent.attList'] })).toContainText(/orders\.csv.*from atlas/);
+    await expect(activity(page).getByRole('list', { name: kit['agent.attList'] })).toContainText(/errors\.csv.*from atlas/);
   });
 }

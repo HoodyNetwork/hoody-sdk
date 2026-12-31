@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { act, cleanup, renderPage, screen, userEvent, waitFor } from '@app/testing';
 import { answers, api, reply } from '@core';
 import { MB_MAIN, world } from './fixtures';
+import { arrived, replyButton } from './list.testkit';
 import { dataOf, parseMessage } from './logic';
 import page from './page';
 import { routes } from './routes';
@@ -53,15 +54,14 @@ describe('what the sender wrote reads as theirs', () => {
 
   it("in the Inbox the AI filter's words are not shown", async () => {
     await open('inbox');
-    await screen.findByRole('button', { name: strings['reader.reply'] }, WAIT);
+    await replyButton();
     expect(screen.queryByText(strings['reader.aiNote'])).toBeNull();
     expect(document.body.textContent ?? '').not.toContain('Your bank');
   });
 
   it('softfail, permerror and none each read in their own words, the first two as a warning', async () => {
-    const user = userEvent.setup();
     await open('spam');
-    await user.click(await screen.findByRole('button', { name: new RegExp(strings['reader.details']) }, WAIT));
+    await arrived();
     const spf = await screen.findByText(strings['verdict.spf'].replace('{{result}}', strings['verdict.result.softfail']), undefined, WAIT);
     const dkim = screen.getByText(strings['verdict.dkim'].replace('{{result}}', strings['verdict.result.permerror']));
     const dmarc = screen.getByText(strings['verdict.dmarc'].replace('{{result}}', strings['verdict.result.none']));
@@ -97,7 +97,7 @@ describe('read once while open', () => {
       path: `/mail?group=0&sel=${MB_MAIN}/m0002`,
       rules: [reply(routes.messageSet, answers.ok({}), { when: (q) => { sets.push(q.body); return false; } })],
     });
-    await screen.findByRole('button', { name: strings['reader.reply'] }, WAIT);
+    await replyButton();
     await pause(300);
     await api(routes.batch, { body: { items: [{ mailbox_id: MB_MAIN, message_id: 'm0002' }], action: 'unread' } as never });
     await act(async () => { await r.queryClient.invalidateQueries(); });

@@ -13,6 +13,7 @@
 //   settleView  outcome-unknown handling: pending is never cancelled.
 import { EXEC_DEFAULT, aliasListWhole, execIndex, execRoot, stringOrEmpty as str, type ComputerStanding } from '@core';
 import { cleanAgentText, scrubSecrets } from '@kit';
+import { EXCLUDED, excluded, execOf, inFolder, isRootRel, isScript, itemId, normRel } from '@kit/path/pages.pure';
 import { logsLinkFor } from '../logs/links';
 import { describeFile, fileMatcher, type RouteInfo, type Seg } from './routePattern';
 import strings from './strings.en.json';
@@ -22,7 +23,6 @@ import type { Alias, Caps, CompScripts, Instance, ResolveAnswer, ScriptItem, Scr
 /** The default folder's tree (fixtures, tests and the folder-1 hand-offs); page logic takes the folder from the path or the page. */
 export const ROOT = execRoot(EXEC_DEFAULT);
 const HEADER_LINES = 30;
-const MAX_PATH = 512;
 export const CAPS = ['revisions', 'history', 'env', 'executions', 'tests', 'publishable'] as const;
 type CapName = (typeof CAPS)[number];
 
@@ -43,7 +43,6 @@ const NEEDS: Record<string, readonly CapName[]> = {
 };
 
 const SEG = /^[A-Za-z0-9_.-]+$/;
-const EXCLUDED = ['_hoody', '_sdk', 'node_modules', '.git', '.hoody-cache'];
 /** hoody-exec's reserved middleware basenames, case-sensitive as there. */
 const RESERVED_MIDDLEWARE = ['pre', 'post'];
 /** Paths hoody-exec serves itself before script routing (compared to the request URL exactly). */
@@ -87,36 +86,12 @@ export function missing(c: Caps | null, action: string): string | null {
 
 // ── paths and routes ─────────────────────────────────────────────────────────────────────────────
 
-/** The kit's own normalisation: forward slashes, no leading `/`, no `./`, no empty, `.` or `..` segment. */
-export function normRel(p: unknown): string | null {
-  if (typeof p !== 'string' || !p || p.length > MAX_PATH || /[\u0000-\u001f\u007f\\]/.test(p)) return null;
-  let s = p.replace(/^\/+/, '');
-  while (s.startsWith('./')) s = s.slice(2).replace(/^\/+/, '');
-  for (const part of s.split('/')) if (!part || part === '.' || part === '..') return null;
-  return s;
-}
-
-/** The Exec folder a root-relative path is in (`default/<n>/…`, n 1..9999 without a leading zero), or null. */
-export function execOf(p: unknown): number | null {
-  const m = /^default\/([1-9][0-9]{0,3})\//.exec(str(p));
-  const n = m ? Number(m[1]) : NaN;
-  return execIndex(n) ? n : null;
-}
-
-/** A file inside one Exec folder: normalised, under `default/<n>/`, and not the folder itself. */
-export function isRootRel(p: unknown): p is string {
-  const n = execOf(p);
-  return typeof p === 'string' && n !== null && normRel(p) === p && p.length > execRoot(n).length;
-}
+// The path itself (normRel, execOf, isRootRel, inFolder, isScript, excluded) and the selection id: the kit's light file, which the
+// links to this page need too.
+export { excluded, execOf, inFolder, isRootRel, isScript, itemId, normRel } from '@kit/path/pages.pure';
 
 /** The folder a script's own calls go to: its path's. A path in no folder counts as folder 1 here, but no change sends it (data.ts `at`). */
 export const folderOf = (rootRel: string): number => execOf(rootRel) ?? EXEC_DEFAULT;
-
-/** The path inside its folder (`default/3/a/b.ts` → `a/b.ts`), or null. */
-export const inFolder = (rootRel: string): string | null => {
-  const n = execOf(rootRel);
-  return n !== null && isRootRel(rootRel) ? rootRel.slice(execRoot(n).length) : null;
-};
 
 /** The hand-off form other pages (Logs, Schedules) use: folder 1 only, scope-relative. A file of another folder has none. */
 export const toHandoff = (rootRel: string): string | null => (execOf(rootRel) === EXEC_DEFAULT ? inFolder(rootRel) : null);
@@ -125,14 +100,6 @@ export const toHandoff = (rootRel: string): string | null => (execOf(rootRel) ==
 export function fromHandoff(scopeRel: unknown, exec: number = EXEC_DEFAULT): string | null {
   const n = normRel(scopeRel);
   return n && n === scopeRel && execIndex(exec) ? execRoot(exec) + n : null;
-}
-
-export const isScript = (p: unknown): boolean => /\.(?:ts|js)$/.test(str(p));
-
-export function excluded(rel: string): boolean {
-  return str(rel)
-    .split('/')
-    .some((part) => EXCLUDED.includes(part));
 }
 
 /** The served rule, the one place it is written: hoody-exec serves the file at an address. A middleware file (`pre.ts`,
@@ -155,7 +122,8 @@ export function routeOf(rootRel: string): string | null {
 export const isDynamic = (rootRel: unknown): boolean => /\[/.test(str(rootRel));
 export const isCatchAll = (rootRel: unknown): boolean => /\[\[?\.\.\./.test(str(rootRel));
 
-const PROBE = 'hub-probe';
+// It stands in the Address field until a person types their own, so it reads as an example.
+const PROBE = 'sample-id';
 /** A concrete address the file answers, for route/resolve and expectRoute: each dynamic segment becomes one plain probe segment. */
 export function probeRoute(rootRel: string): string | null {
   const r = routeOf(rootRel);
@@ -393,9 +361,6 @@ export const hasKey = (mc: { tokens?: unknown[]; token?: string | null } | undef
   !!mc && ((Array.isArray(mc.tokens) && mc.tokens.length > 0) || (mc.token != null && mc.token !== ''));
 
 // ── handles: a computer and a script are addressed without a full id ─────────────────────────────
-
-/** The selection value in the URL: `<computer handle>~<script path inside its folder>`; the folder is the page's (?exec=). */
-export const itemId = (handle: string, rootRel: string): string => `${handle}~${inFolder(rootRel) ?? rootRel}`;
 
 /** One script's identity across folders: its computer and full root-relative path. The URL id leaves the folder out (the
  *  page names it), so state bound to one script (a mounted detail, an editor's loaded text) is keyed by this, never by the id. */

@@ -41,8 +41,10 @@ describe('ComputerLink', () => {
   it('cut: the link itself is the one-line box that cuts (no wrapper to clip its focus ring); the text form cuts the same way', () => {
     const { container } = served(<ComputerLink name="atlas" handle="atlas.4b5c" cut />);
     const a = screen.getByRole('link', { name: 'atlas' });
-    expect(a.parentElement).toBe(container);
-    const plainCut = served(<ComputerLink name="atlas" cut />).container.firstElementChild as HTMLElement;
+    // Around it stand only holders without a box (`display: contents`): nothing clips its ring.
+    for (let at = a.parentElement; at && at !== container; at = at.parentElement) expect(at.className).toMatch(/hold|words/);
+    // Without its sign the text form has the cut class alone.
+    const plainCut = served(<ComputerLink name="atlas" cut sign={false} />).container.firstElementChild as HTMLElement;
     expect(plainCut.tagName).toBe('SPAN');
     expect(plainCut.textContent).toBe('atlas');
     // The same cut class on both: the link carries it alongside the link's own classes.

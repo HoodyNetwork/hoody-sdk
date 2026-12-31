@@ -1,0 +1,23 @@
+{
+  "full": "{{server}} 的{{lane}}额度已用完。",
+  "fullMany": "{{count}} 项额度已用完，第一项是 {{server}} 的{{lane}}额度。",
+  "high": "{{server}} 已使用其{{lane}}额度的 {{pct}}%。",
+  "room": "你的所有服务器都还有 AI 额度。",
+  "roomOne": "{{server}} 还有 AI 额度。",
+  "roomRead": "所有能读取到的服务器都还有 AI 额度。",
+  "unread": "暂时无法读取你的任何服务器。",
+  "back": "预计 {{time}} 左右回落。",
+  "backFirst": "它最先回落，预计在 {{time}} 左右。",
+  "own": "使用你自己的 AI 方案",
+  "lane.chat": "聊天",
+  "lane.decisions": "标题和快速检查",
+  "lane.search": "网页搜索",
+  "lane.speech": "语音",
+  "lane.transcription": "转写",
+  "empty": "每台服务器都自带 AI 额度。",
+  "emptyWhy": "有了服务器后，你可以在这里查看其 Bot 和编程智能体的用量（例如聊天额度的 40%），以及用量何时回落。",
+  "servers": "每台服务器的用量",
+  "until": "直到 {{time}}",
+  "notHere": "此处没有",
+  "readAt": "读取于 {{time}}"
+}

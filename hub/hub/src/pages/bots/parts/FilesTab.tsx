@@ -16,8 +16,8 @@
 //   - More than GLANCE_MAX files get a search, a filter by task and "Show more". On a phone a row's other ways are in its menu.
 //   - "By task" shows the same files as tiles under their tasks. The choice is remembered on this device, for every Bot.
 import {
-  AnatomySection, Band, Button, DataTable, Drawing, EmptyState, ItemList, LinkButton, MarkCell, Switch, When, artFolder, createColumnHelper, openOutside,
-  useContainerNarrow, useDataView, useGo, usePageLink, usePresentation, useSearchParam, useStrings, type ItemProps, type RowActionEntry, type SectionState,
+  AnatomySection, Band, Button, DataTable, Drawing, EmptyState, ItemList, LinkButton, MarkCell, Row, RowNote, Switch, TextButton, When, formatBinaryBytes, artFolder, createColumnHelper, openOutside,
+  useContainerNarrow, useDataView, useGo, usePageLink, usePresentation, useSearchParam, useStrings, type ItemProps, type RowActionEntry, type SectionActions, type SectionState,
 } from '@kit';
 import { computerHref, computerSel } from '@core';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -26,10 +26,11 @@ import { hostOf, type FilesHere } from '../made.data';
 import { canSave, folderWay, hoodyFilesWay, isOff, placeWay, reachOf, type BotFile, type BotFiles } from '../made.logic';
 import { useJoinDraft } from '../sayDrafts';
 import { AgentTooOld } from './AgentTooOld';
-import { FileFailure, FileName, FileRow, OpenedPicture, taskHref, taskName, useFileActs, wayOf } from './FileRow';
+import { FileFailure, FileName, FileRow, OpenedPicture, taskHref, taskName, useFileWindow, wayOf } from './FileRow';
 import { FilesByTask } from './FilesByTask';
 import { FACTS_IN_CELL } from './RowFacts';
 import strings from './Files.strings.en.json';
+import botStrings from '../strings.en.json';
 import s from './files.module.css';
 import l from './link.module.css';
 
@@ -53,10 +54,12 @@ interface Props {
   computer: Computer | undefined;
   /** To the Messages tab, where the example stands in the box. */
   onWrite: () => void;
+  onSettings?: () => void;
 }
 
-export function FilesTab({ bot, botKey, here, computers, computer, onWrite }: Props) {
+export function FilesTab({ bot, botKey, here, computers, computer, onSettings, onWrite }: Props) {
   const t = useStrings(strings);
+  const b = useStrings(botStrings);
   const filesPage = usePageLink('files');
   // Tiles by task or rows: one choice for every Bot, kept on this device as every list's form is.
   const [form, setForm] = usePresentation('bot-files', 'list');
@@ -94,16 +97,34 @@ export function FilesTab({ bot, botKey, here, computers, computer, onWrite }: Pr
   const older = here.more ? t('older') : undefined;
   // A computer that does not run cannot be asked again.
   const again = off ? undefined : retry;
+  const usage = bot.fileUsage && b('files.usageDiskValue', { used: formatBinaryBytes(bot.fileUsage.diskBytes), total: formatBinaryBytes(bot.fileUsage.diskMaxBytes) });
+  // Without the switch there is no bar over the card: what the bar would say (the space used, who may send files) stands in the card's head.
+  const headed = FACTS_IN_CELL && bot.files && onSettings && (made.length === 0 || (made.length === 1 && form !== 'cards'));
+  const head = headed ? {
+    actions: { secondary: [{ id: 'files-accept', label: b(bot.files!.accept_owner ? 'files.rail.on' : 'files.rail.off'), icon: 'sliders' as const, onPress: onSettings! }] as const },
+    // Without a file the card's own words say what will stand here.
+    description: [made.length > 0 && say, usage && `${b('files.usageDisk')}: ${usage}`].filter(Boolean).join(' · ') || undefined,
+  } : undefined;
   return (
     <div className={s.tab}>
       <div className={rest && made.length > 0 ? s.parts : s.one}>
         <div className={s.lead}>
-          {made.length > 1 && (
-            <div><Switch label={t('byTask')} isSelected={form === 'cards'} onChange={(on) => setForm(on ? 'cards' : 'list')} /></div>
+          {!head && (made.length > 1 || (bot.files && onSettings)) && (
+            <Row wrap align="center" justify="between">
+              {made.length > 1 && <Switch label={t('byTask')} isSelected={form === 'cards'} onChange={(on) => setForm(on ? 'cards' : 'list')} />}
+              {bot.files && onSettings && (
+                <Row wrap align="center" gap={2}>
+                  {usage && <RowNote sign={{ pixel: 'disk' }}>{usage}</RowNote>}
+                  <TextButton icon="sliders" onPress={onSettings}>
+                    {b(bot.files.accept_owner ? 'files.rail.on' : 'files.rail.off')}
+                  </TextButton>
+                </Row>
+              )}
+            </Row>
           )}
-          {made.length === 0 ? <FirstVisit bot={bot} botKey={botKey} whole={here.whole} state={state} notices={notices} onWrite={onWrite} />
+          {made.length === 0 ? <FirstVisit bot={bot} botKey={botKey} whole={here.whole} state={state} notices={notices} onWrite={onWrite} head={head} />
             : form === 'cards' ? <FilesByTask bot={bot} botKey={botKey} whole={here.whole} made={made} computers={computers} own={computer} state={state} notices={notices} description={say} note={older} />
-            : <Made list={here.whole ? 'made' : 'shared'} bot={bot} files={made} botKey={botKey} computers={computers} state={state} notices={notices} description={say} note={older} own={computer} onRefresh={again} />}
+            : <Made list={here.whole ? 'made' : 'shared'} bot={bot} files={made} botKey={botKey} computers={computers} state={state} notices={notices} description={say} note={older} own={computer} onRefresh={again} {...head} />}
         </div>
         {rest && (
           <div className={s.rest}>
@@ -117,14 +138,18 @@ export function FilesTab({ bot, botKey, here, computers, computer, onWrite }: Pr
   );
 }
 
-function FirstVisit({ bot, botKey, whole, state, notices, onWrite }: { bot: BotView; botKey: string; whole: boolean; state: SectionState; notices: ReactNode; onWrite: () => void }) {
+/** What a card's head says in the place of the bar over it. */
+interface CardHead { actions: SectionActions; description: string | undefined }
+const headOf = (head: CardHead | undefined) => (head ? { actions: head.actions, ...(head.description ? { description: head.description } : {}) } : {});
+
+function FirstVisit({ bot, botKey, whole, state, notices, onWrite, head }: { bot: BotView; botKey: string; whole: boolean; state: SectionState; notices: ReactNode; onWrite: () => void; head: CardHead | undefined }) {
   const t = useStrings(strings);
   const join = useJoinDraft(botKey, bot.uid);
   const title = t(whole ? 'made.title' : 'made.shared', { bot: bot.name });
   // A list that could not be read whole, or not again, is no proof that there is none.
-  if (notices || state.kind !== 'ready') return <AnatomySection id="bot-files" title={title} state={state} notices={notices || undefined} />;
+  if (notices || state.kind !== 'ready') return <AnatomySection id="bot-files" title={title} state={state} notices={notices || undefined} {...headOf(head)} />;
   return (
-    <AnatomySection id="bot-files" title={title} state={state} headless>
+    <AnatomySection id="bot-files" title={title} state={state} {...(head ? headOf(head) : { headless: true })}>
       <EmptyState
         size="sm"
         icon="files"
@@ -139,7 +164,8 @@ function FirstVisit({ bot, botKey, whole, state, notices, onWrite }: { bot: BotV
 }
 
 /** Files as a list, newest first. `list`: what the Bot made, what it shared, or what the person sent (no task and no filter). */
-function Made({ list, bot, files, botKey, computers, own, state, notices, description, note, onRefresh }: {
+function Made({ list, bot, files, botKey, computers, own, state, notices, description, note, onRefresh, actions }: {
+  actions?: SectionActions;
   list: 'made' | 'shared' | 'sent'; bot: BotView; files: readonly BotFile[]; botKey: string; computers: readonly Computer[]; own: Computer | undefined;
   state: SectionState; notices?: ReactNode; description?: string | undefined; note?: string | undefined; onRefresh?: (() => void) | undefined;
 }) {
@@ -147,7 +173,7 @@ function Made({ list, bot, files, botKey, computers, own, state, notices, descri
   const plain = list === 'sent';
   const title = plain ? t('sent.title') : t(list === 'made' ? 'made.title' : 'made.shared', { bot: bot.name });
   const go = useGo();
-  const { acts, error, dismiss, open: picture, close } = useFileActs(botKey);
+  const { acts, error, dismiss, open: picture, close } = useFileWindow(botKey, plain ? 'sent' : 'made', files, computers, own);
   const nameOf = useMemo(() => new Map(computers.map((c) => [c.id, c.name])), [computers]);
   const columns = useMemo(() => [
     ...(FACTS_IN_CELL ? [col.display({
@@ -200,7 +226,7 @@ function Made({ list, bot, files, botKey, computers, own, state, notices, descri
     ];
   };
   return (
-    <AnatomySection id={plain ? 'bot-files-sent' : 'bot-files'} title={title} state={state} flush notices={notices || error ? <>{notices}<FileFailure error={error} dismiss={dismiss} /></> : undefined} {...(description ? { description } : {})} {...(note ? { note } : {})}>
+    <AnatomySection id={plain ? 'bot-files-sent' : 'bot-files'} title={title} state={state} flush notices={notices || error ? <>{notices}<FileFailure error={error} dismiss={dismiss} /></> : undefined} {...(description ? { description } : {})} {...(note ? { note } : {})} {...(actions ? { actions } : {})}>
       <div className={barHere ? undefined : l.rows}>
         <DataTable
           bare={!barHere}

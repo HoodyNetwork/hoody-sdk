@@ -147,7 +147,7 @@ describe('one page', () => {
     expect(frame).toHaveLength(4);
     for (const { tokens } of frame)
       for (const [n, v] of tokens) {
-        expect(n).toMatch(/^(--(hx|nav|page|flag|auth-meter|dt-mark|ctl-line|field|card|bar|col|pop|ring|focus|skeleton|rc|bottom-nav-bg|sh-feature)|color-scheme$)/);
+        expect(n).toMatch(/^(--(hx|nav|page|flag|auth-meter|dt-mark|ctl-line|field|card|bar|col|pop|window-list-bg$|ring|focus|skeleton|rc|bottom-nav-bg|sh-feature|list-(?:frame-fill|frame-line|head-fill|group-fill|ring-gap|bar-line)$|cards-(?:ground|group-fill|foot-fill|foot-line|frame-fill|frame-line|ring-gap|bar-line)$|form-(?:line|fill)$)|color-scheme$)/);
         expect(v, n).not.toMatch(/^-?[\d.]+(px|rem|em|ms|s|%)?$/);
       }
   });

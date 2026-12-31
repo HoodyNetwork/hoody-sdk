@@ -1,0 +1,14 @@
+{
+  "new": "Nouveau rapport",
+  "failed": "Échec de l’exécution",
+  "title": "Du nouveau chez vos Bots",
+  "one": "{{name}} a un nouveau rapport.",
+  "oneFailed": "Une exécution planifiée de {{name}} a échoué.",
+  "many_one": "{{count}} Bot a un nouveau rapport.",
+  "many_many": "{{count}} Bots ont de nouveaux rapports.",
+  "many_other": "{{count}} Bots ont de nouveaux rapports.",
+  "manyFailed_one": "{{count}} exécution a échoué.",
+  "manyFailed_many": "{{count}} exécutions ont échoué.",
+  "manyFailed_other": "{{count}} exécutions ont échoué.",
+  "open": "Ouvrir {{name}}"
+}

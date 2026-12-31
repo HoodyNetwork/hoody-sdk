@@ -47,7 +47,7 @@
   "attention": "{{computer}}は確認が必要です",
   "starting.band": "{{computer}}は起動中です。動き始めると、ここでファイルを開けます。",
   "attention.band": "ファイルを開くには、先に{{computer}}の確認が必要です。",
-  "first.title": "{{bot}}が共有したものがここに並びます",
+  "first.title": "{{bot}}が共有したものがここに表示されます",
   "first.body": "画像、表、テキスト。1回押すだけで開くかダウンロードできます。",
   "first.go": "最初のページを頼む",
   "first.hint": "メッセージ欄に例を入れます。送信するのはあなたです。",

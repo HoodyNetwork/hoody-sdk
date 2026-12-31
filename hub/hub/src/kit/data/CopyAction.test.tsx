@@ -33,6 +33,8 @@ describe('CopyButton variant="primary" (Referrals main link)', () => {
       const btn = screen.getByRole('button', { name: 'Copy link' });
       const glyph = () => [...btn.querySelectorAll('svg path')].map((x) => x.getAttribute('d')).join('|');
       const before = glyph();
+      // It leads nowhere: the copy sign, not the arrow of a button that opens something.
+      expect(btn.querySelector('svg')).toHaveAttribute('data-px', 'copy');
       await press('Copy link');
       expect(written).toEqual(['https://hoody.com/r/abc']);
       expect(btn).toHaveTextContent(/^Copy link$/);

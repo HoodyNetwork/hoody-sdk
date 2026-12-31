@@ -41,6 +41,20 @@ describe('what the list shows', () => {
     // The one rule (kit chatTitle) the Board's picker and the dock's Recent use: an action's message by its one-line title.
     expect(titleOf({ firstMessage: 'Check who can open these computers' + ASK_REQUEST_MARK + 'List every rule.' })).toBe('Check who can open these computers');
     expect(titleOf({ firstMessage: '\n  a \t b \nc' })).toBe(chatTitle(null, '\n  a \t b \nc'));
+    // The agent's own note at the end of a workflow run is no title: the list gives only its first line, the whole message names the workflow.
+    const note = '[App-generated note, not typed by the user. Workflow run r-1 completed in 42s.]';
+    expect(titleOf({ firstMessage: note })).toBe('');
+    expect(titleOf({ firstMessage: note + '\nWorkflow: "nightly check"\nResult: ok' })).toBe('nightly check');
+    expect(titleOf({ name: 'deploy, 5:07', firstMessage: note })).toBe('deploy, 5:07');
+  });
+
+  it('a chat that is open here and asks something stands in "Needs you" before its list has heard of it', () => {
+    const s = [sess('a'), sess('b')];
+    const [quiet, plain] = rows(s);
+    const [asking, other] = rows(s, { asks: (key) => key === 'global/a' });
+    expect(asking).not.toEqual(quiet);
+    expect(asking).toEqual(rows(s, { gates: [{ sid: 'a', realm: 'global', agent: '' }] as never })[0]);
+    expect(other).toEqual(plain);
   });
 
   it('one row per chat and realm: the same sid in two realms is two rows; a repeat is dropped', () => {
@@ -235,4 +249,11 @@ describe('rows with state, pending gate and origin', () => {
     const s = [sess('new', { state: 'idle', last_request_at: iso(NOW - MIN) }), sess('old', { last_request_at: iso(NOW - MIN) })];
     expect(stateReads(rows(s), NOW).map((x) => x.sid)).toEqual(['old']);
   });
+});
+
+it('a chat read on its own has the same mark, and a fresh list drops the old mark', () => {
+  const one = sessionAnswerOf({ session: raw('a', { card_status: 'waiting' }) });
+  expect(rows([one!])[0]?.mark).toBe('needs');
+  expect(rows([sess('a', { card_status: 'not_decided' })])[0]?.mark).toBe('notDecided');
+  expect(rows([sess('a')])[0]?.mark).toBeNull();
 });

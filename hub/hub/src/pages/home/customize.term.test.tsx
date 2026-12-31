@@ -22,7 +22,7 @@ const down = (title: string): string => strings['customize.down'].replace('{{tit
 /** The cards in the list's order (each row's switch is named by its card). */
 const order = (): string[] => { const d = drawer(); return d ? flat([d]).filter((n) => n.role === 'switch').map((n) => n.name) : []; };
 async function open(): Promise<void> {
-  s = await renderPage({ page: 'home', path: '/home?customize=1', cols: 120, rows: 40 });
+  s = await renderPage({ page: 'home', path: '/overview?customize=1', cols: 120, rows: 40 });
   await s.settle();
   expect(s.failures).toEqual([]);
   expect(s.trapsAt).toEqual([]);

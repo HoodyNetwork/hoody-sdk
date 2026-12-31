@@ -17,6 +17,8 @@ export interface World {
    *  all of them (total_capped false); absent: as an older API, no such field. */
   accountCap?: number | null;
   helper?: Record<string, unknown>[];
+  /** The daemon's programs overview (how each program stands), in its wire shape. */
+  programsOverview?: unknown;
   programs?: { id: string | number; name: string; port_range?: { start: number; end: number }; hoody_kit?: boolean }[];
   /** Program output by `<id>:<stdout|stderr>`. */
   programLogs?: Record<string, string>;
@@ -85,6 +87,8 @@ export function fixtureApi(world: World): LogsApi {
     if (k === 'logs') return read(pathname === '/_logs/stats' ? 'stats' : 'logs', o, () => (pathname === '/_logs/stats' ? (world.oldKit ? { total: db.rows.length } : db.stats(path)) : db.answer(path)));
     if (k === 'daemon') {
       if (pathname === '/api/v1/daemon/programs') return read('programs', o, () => ({ programs: world.programs || [] }));
+      // Not counted as a read of `programs`: a state that fails the inventory or the output fails those.
+      if (pathname === '/api/v1/daemon/programs/overview') return world.programsOverview ? Promise.resolve(world.programsOverview) : Promise.reject({ status: 404, code: 'not_found' });
       const m = PROGRAM_LOGS.exec(pathname);
       return read('programs', o, () => {
         const id = decodeURIComponent((m && m[1]) || '');
@@ -136,6 +140,8 @@ export function fixtureApi(world: World): LogsApi {
   };
   return {
     kit,
+    // Another computer of the sample holds every seventh line of this one.
+    elsewhere: (_c, path, o) => read('elsewhere', o, () => fakeLogsDb(world.kit.filter((r) => r.id % 7 === 0)).stats(path)),
     side,
     helper: (path, o) => {
       const { query: q } = split(path);

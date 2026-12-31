@@ -53,22 +53,26 @@ const picker = (p: Partial<PickerProps> = {}) => (
 /** The Agent tile (first of the computer's Kit), or null. */
 const chats = () => queryTile(new RegExp('^' + S['program.agent']));
 const AGENT = () => new RegExp('^' + S['program.agent']!);
+/** Another computer, chosen in the head's field. */
+const another = async (user: ReturnType<typeof userEvent.setup>, name: RegExp) => {
+  await user.click(screen.getByRole('button', { name: new RegExp(S['picker.on']!) }));
+  await user.click(await screen.findByRole('option', { name }));
+};
 const optionNames = () => screen.getAllByRole('option').map((o) => o.querySelector('[class*="optionName"]')?.textContent);
 
 afterEach(() => { cleanup(); provideConversations(null); });
 
 describe('Agent in the add menu', () => {
-  it('is the first Kit tile of any computer, with a full picker and a provider that lists; More has no Conversation row', async () => {
+  it('is one of the programs of any computer, with a full picker and a provider that lists; More has no Conversation row', async () => {
     bootFixtureCore();
     const user = userEvent.setup();
     provider();
     const r = render(picker());
     await user.click(screen.getByRole('row', { name: /atlas/ }));
     expect(chats()).toHaveAccessibleName(S['program.agent']! + ', ' + S['program.agent.desc']!);
-    expect(within(screen.getByRole('grid', { name: S['picker.kit'] })).getAllByRole('row')[0]).toBe(chats());
+    expect(screen.getByRole('grid', { name: S['picker.kit'] })).toContainElement(chats());
     expect(within(screen.getByRole('grid', { name: S['picker.more'] })).queryAllByRole('row').map((x) => x.getAttribute('aria-label') ?? '')).not.toContain(expect.stringMatching(/Conversation|chat/));
-    await user.click(screen.getByRole('button', { name: 'Back to All computers' }));
-    await user.click(screen.getByRole('row', { name: /cedar/ }));
+    await another(user, /cedar/);
     // A stopped computer has its Agent too: a new conversation tile shows Start until the computer runs.
     expect(chats()).not.toBeNull();
     r.unmount();
@@ -181,8 +185,8 @@ describe('Agent in the add menu', () => {
     await user.click(screen.getByRole('row', { name: /atlas/ }));
     await user.click(tile(AGENT()));
     await waitFor(() => expect(asks).toHaveLength(1));
-    await user.click(screen.getByRole('button', { name: 'Back to All computers' }));
-    await user.click(screen.getByRole('row', { name: /birch/ }));
+    await user.click(screen.getByRole('button', { name: /^Back to atlas/ }));
+    await another(user, /birch/);
     await user.click(tile(AGENT()));
     await waitFor(() => expect(asks).toHaveLength(2));
     expect(asks[1]!.at.name).toBe('birch');
@@ -259,17 +263,15 @@ describe('Agent in the add menu', () => {
 // the focus as the step opens, before the chats' read answers.
 describe('Agent in the add menu, by keyboard', () => {
   const stepTitle = () => document.querySelector<HTMLElement>('[aria-current="step"]');
-  /** From the computer's step: Agent is the Kit's first tile; Enter opens it. */
+  /** From the computer's step: Agent is one of the programs; Enter opens it. */
   async function toConvTile(user: ReturnType<typeof userEvent.setup>) {
-    const kit = within(screen.getByRole('grid', { name: S['picker.kit'] })).getAllByRole('row');
-    expect(kit[0]).toHaveAccessibleName(S['program.agent']! + ', ' + S['program.agent.desc']!);
-    kit[0]!.focus();
+    tile(AGENT()).focus();
     await user.keyboard('{Enter}');
   }
   async function toConvByKeys(user: ReturnType<typeof userEvent.setup>) {
     await user.click(screen.getByRole('row', { name: /atlas/ }));
-    // The computer's step: its first tile takes the focus.
-    await waitFor(() => expect(screen.getAllByRole('row')[0]).toHaveFocus());
+    // The computer's step: its search field takes the focus.
+    await waitFor(() => expect(screen.getByRole('searchbox')).toHaveFocus());
     await toConvTile(user);
   }
 
@@ -296,7 +298,7 @@ describe('Agent in the add menu, by keyboard', () => {
     expect(open).not.toHaveBeenCalled();
   });
 
-  it('Backspace goes back to the program step, whose first tile takes the focus; a read answering after it draws nothing', async () => {
+  it('Backspace goes back to the program step, whose search field takes the focus; a read answering after it draws nothing', async () => {
     bootFixtureCore();
     act(() => setRealm(R));
     const user = userEvent.setup();
@@ -310,7 +312,7 @@ describe('Agent in the add menu, by keyboard', () => {
     expect(stepTitle()?.textContent).not.toBe(S['program.agent']);
     expect(tile(AGENT())).toBeTruthy();
     expect(screen.queryByRole('option', { name: /Build the dashboard/ })).toBeNull();
-    await waitFor(() => expect(screen.getAllByRole('row')[0]).toHaveFocus());
+    await waitFor(() => expect(screen.getByRole('searchbox')).toHaveFocus());
     // Back again to the chats, then Backspace while that read is out: its late answer is never drawn on the program step.
     await toConvTile(user);
     await waitFor(() => expect(asks.length).toBeGreaterThanOrEqual(2));

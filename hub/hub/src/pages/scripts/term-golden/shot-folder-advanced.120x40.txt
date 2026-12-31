@@ -8,26 +8,26 @@
  Board                 │                                                                                              █
  Demo                  │      Script ↑                                 Status               Address                   █
  Vault                 │  ▾ atlas · 7                                                                                 █
-                       │      Daily digest  Idea                       ● Working            /daily-digest            ⋯█
-On atlas ▾             │      Writes a summary of the day.             Last run succeeded                             █
- Programs              │      Health check                             ● Working            /health                  ⋯█
- Schedules             │      Answers ok.                              Last run succeeded                             █
-▌Scripts               │      Notify me  Idea                          ● Working            /notify                  ⋯█
- Logs                  │      Sends a push notification.               Last run succeeded                             █
- Tunnels               │      Old report                               ● Turned off         /old-report              ⋯█
- Notes                 │      Turned off while we move to the digest.                                                 █
- AI    Waiting for you │      Order status                             ✗ Failing            /orders/:id              ⋯█
- VMs                   │      Look up one order by its id.             Last run failed                                █
+                       │      Build status                             ✗ Failing            /builds/:id              ⋯█
+On atlas ▾             │      Look up one build by its id.             Last run failed                                █
+ Programs & apps       │      Daily digest  Idea                       ● Working            /daily-digest            ⋯█
+ Schedules             │      Writes a summary of the day.             Last run succeeded                             █
+▌Scripts               │      Health check                             ● Working            /health                  ⋯█
+ Logs                  │      Answers ok.                              Last run succeeded                             █
+ Tunnels               │      Notify me  Idea                          ● Working            /notify                  ⋯█
+ Notes                 │      Sends a push notification.               Last run succeeded                             █
+ AI    Waiting for you │      Old report                               ● Turned off         /old-report              ⋯█
+ VMs                   │      Turned off while we move to the digest.                                                 █
                        │      Stripe webhook                           ● Working            /webhooks/stripe         ⋯█
                        │      Receives payment events.                 Last run succeeded                             █
                        │      Weather lookup                           ● Working            /weather                 ⋯█
                        │      Current weather for a city.              Last run succeeded                             █
                        │                                                                                              █
                        │  ▾ borealis · 3 Runs an older Scripts program. You can read and test its scripts. To change… █
-Account                │      Daily digest  Read-only                  —                    /daily-digest            ⋯█
- Plans & Billing       │      Writes a summary of the day.                                                            █
- Referrals             │      Order status  Read-only                  —                    /orders/:id              ⋯█
- Keys and tokens       │      Look up one order by its id.                                                            █
+Account                │      Build status  Read-only                  —                    /builds/:id              ⋯█
+ Plans & Billing       │      Look up one build by its id.                                                            █
+ Referrals             │      Daily digest  Read-only                  —                    /daily-digest            ⋯█
+ Keys and tokens       │      Writes a summary of the day.                                                            █
  API                   │      Weather lookup  Read-only                —                    /weather                 ⋯█
  Notifications      26 │      Current weather for a city.                                                             █
  Account               │                                                                                              █

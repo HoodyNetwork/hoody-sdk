@@ -33,6 +33,8 @@ test('an answer that was not used: said once, the typed words stay until Close',
   expect(f).toContain(WORDS);
   expect(f).not.toContain(K['agent.d.elsewhere']);
   expect(queryAllByRole(tree(), 'button', { name: K['agent.sendAnswer'] })).toHaveLength(0);
+  // The keyboard is on the card that says so, not in the message box: Close is a few steps of Tab away.
+  expect(focusedNode(tree())?.name).toBe(K['agent.d.notUsed']);
   await tabTo(KS['action.close']);
   await s.keys.press('enter');
   f = await s.settle();

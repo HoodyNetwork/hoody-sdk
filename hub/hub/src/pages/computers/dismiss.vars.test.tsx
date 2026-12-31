@@ -9,6 +9,7 @@ import type * as dataModule from './data';
 import { useSetSshKey } from './data';
 import page from './page';
 import { useRunner } from './parts/runner';
+import { pressKey } from './ssh.testing';
 import strings from './strings.en.json';
 
 // Every redeem answer is lost: the invite card's band is core's held redeem.
@@ -48,7 +49,7 @@ describe('a held band Dismiss names the send it showed', () => {
     const before = sshHolds();
     expect(before.map((h) => h.computer).sort()).toEqual([atlas.id, cedar.id].sort());
     const cedarHold = before.find((h) => h.computer === cedar.id)!.hold;
-    await userEvent.click(await screen.findByRole('button', { name: new RegExp(`^(${strings['ssh.key.replace']}|${strings['ssh.key.set']})$`) }, { timeout: 8000 }));
+    await pressKey('atlas');
     const dlg = await screen.findByRole('dialog');
     await userEvent.click(await within(dlg).findByRole('button', { name: strings['held.dismiss'] }, { timeout: 8000 }));
     await userEvent.click(await screen.findByRole('button', { name: strings['held.dismissGo'] }));

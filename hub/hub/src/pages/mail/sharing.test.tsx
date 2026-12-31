@@ -23,6 +23,8 @@ vi.mock('@core', async (orig) => {
 const PATH = `/mail/addresses/${MB_SHARED}?section=sharing`;
 const [GAZELLE, RAVEN, KOALA] = MEMBER_NAMES as [string, string, string];
 const PROJECT = fixtureWorld.projects[1]!.name;
+/** Its row in the list of projects: its name, then what stands beside it. */
+const PICK = new RegExp(`^${PROJECT}`);
 const WAIT = { timeout: 15000 };
 
 /** The people's list. On the mailbox's screen its part is named by the same words (its heading): the list is the dl. */
@@ -42,7 +44,7 @@ const rowOf = async (name: string, root?: HTMLElement) => {
 const stopItem = async () => {
   const section = await screen.findByRole('region', { name: strings['share.title'] }, WAIT);
   await userEvent.click(await within(section).findByRole('button', { name: /More actions/ }, WAIT));
-  return screen.findByRole('menuitem', { name: strings['share.stop'] }, WAIT);
+  return screen.findByRole('menuitem', { name: new RegExp(strings['share.stop']) }, WAIT);
 };
 
 /** True when the Sharing section has no menu: Stop sharing is its only item, so no menu means it is not offered. */
@@ -121,10 +123,11 @@ describe('mail: sharing a mailbox', () => {
     await renderPage(page, { path: PATH });
     expect(await screen.findByText(strings['share.otp'], undefined, WAIT)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: new RegExp(strings['share.pick']) }));
-    await userEvent.click(await screen.findByRole('radio', { name: PROJECT }));
+    await userEvent.click(await screen.findByRole('option', { name: PICK }, WAIT));
     await userEvent.click(screen.getByRole('button', { name: strings['share.go'] }));
     const d = await screen.findByRole('alertdialog', { name: strings['share.confirmTitle'].replace('{{project}}', PROJECT) }, WAIT);
     expect(within(d).getByText(strings['share.confirmBody'].replace('{{project}}', PROJECT))).toBeInTheDocument();
+    // Everybody it will be shared with, by name.
     for (const n of [GAZELLE, RAVEN, KOALA]) expect(within(await list(d)).getByText(n)).toBeInTheDocument();
     expect(within(await rowOf(RAVEN, d)).getByText(strings['share.level.edit'])).toBeInTheDocument();
     await userEvent.click(within(d).getByRole('button', { name: strings['share.go'] }));
@@ -140,7 +143,7 @@ describe('mail: sharing a mailbox', () => {
     await renderPage(page, { path: PATH, rules: [counted] });
     await screen.findByText(strings['share.otp'], undefined, WAIT);
     await userEvent.click(screen.getByRole('button', { name: new RegExp(strings['share.pick']) }));
-    await userEvent.click(await screen.findByRole('radio', { name: PROJECT }));
+    await userEvent.click(await screen.findByRole('option', { name: PICK }, WAIT));
     await userEvent.click(screen.getByRole('button', { name: strings['share.go'] }));
     const d = await screen.findByRole('alertdialog', undefined, WAIT);
     await userEvent.click(within(d).getByRole('button', { name: /Cancel/ }));
@@ -165,8 +168,8 @@ describe('mail: sharing a mailbox', () => {
       await renderPage(page, { path: PATH, rules: [paged] });
       await screen.findByText(strings['share.otp'], undefined, WAIT);
       await userEvent.click(screen.getByRole('button', { name: new RegExp(strings['share.pick']) }));
-      await userEvent.type(await screen.findByRole('searchbox', undefined, WAIT), PROJECT);
-      await userEvent.click(await screen.findByRole('radio', { name: PROJECT }, WAIT));
+      await userEvent.type(await screen.findByRole('combobox', { name: new RegExp(strings['share.pick']) }, WAIT), PROJECT);
+      await userEvent.click(await screen.findByRole('option', { name: PICK }, WAIT));
       await userEvent.click(screen.getByRole('button', { name: strings['share.go'] }));
       expect(await screen.findByRole('alertdialog', { name: strings['share.confirmTitle'].replace('{{project}}', PROJECT) }, WAIT)).toBeInTheDocument();
     });

@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { render } from '@testing-library/react';
 import { renderPage, screen, waitFor } from '@app/testing';
+import { cardOf } from './cards.testing';
 import { ComputerDot } from './parts/Bits';
 import { computerColor } from './logic';
 import { computers } from './fixtures';
@@ -15,8 +16,7 @@ describe('computers: each computer shows its own colour', () => {
   it('the list draws each computer’s colour beside its name', async () => {
     await renderPage(page, { path: '/computers' });
     for (const name of ['atlas', 'borealis', 'cedar']) {
-      const cell = (await screen.findByText(name, { selector: 'h3, strong' }, { timeout: 8000 })).closest('td, [role="gridcell"], [role="cell"]') as HTMLElement | null;
-      if (!cell) throw new Error(`no cell for ${name}`);
+      const cell = await cardOf(name);
       expect(colorOf(name)).toBeTruthy();
       expect(dotIn(cell)?.getAttribute('data-computer-color')).toBe(colorOf(name));
       // The colour drawn is the one the dot sets, not only its data attribute.
@@ -55,10 +55,10 @@ describe('computers: each computer shows its own colour', () => {
 
   it('no row draws a dot without a colour', async () => {
     await renderPage(page, { path: '/computers' });
-    const name = await screen.findByText('atlas', { selector: 'h3, strong' }, { timeout: 8000 });
-    const table = name.closest('table, [role="grid"]') as HTMLElement;
-    const dots = [...table.querySelectorAll('[data-computer-color]')];
-    expect(dots.length).toBeGreaterThan(0);
+    await cardOf('atlas');
+    const cards = [...document.querySelectorAll('[data-row-id]')];
+    const dots = cards.flatMap((card) => [...card.querySelectorAll('[data-computer-color]')]);
+    expect(dots.length).toBeGreaterThanOrEqual(cards.length);
     for (const dot of dots) expect(dot.getAttribute('data-computer-color')).toMatch(/^#[0-9A-F]{6}$/);
   });
 });

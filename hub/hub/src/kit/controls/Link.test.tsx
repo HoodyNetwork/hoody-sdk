@@ -130,4 +130,19 @@ describe('TextButton', () => {
     const coarse = css.slice(css.indexOf('@media (pointer: coarse) {'), css.indexOf(' } }', css.indexOf('@media (pointer: coarse) {')));
     expect(coarse).toContain('.textButton.sentence { margin-block: calc((1lh - var(--touch-min)) / 2); }');
   });
+
+  // The widths themselves: Link.touch.spec.ts, and pages/computers/realmname.phone.spec.ts for a real name.
+  it('under a finger a text button keeps the width of its words, but a row and a name marked `shrink` give way', () => {
+    render(
+      <>
+        <TextButton>Text</TextButton>
+        <TextButton shrink>Name</TextButton>
+      </>,
+    );
+    expect(screen.getByRole('button', { name: 'Text' })).not.toHaveAttribute('data-shrink');
+    expect(screen.getByRole('button', { name: 'Name' })).toHaveAttribute('data-shrink');
+    const css = linkCss.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ');
+    const coarse = css.slice(css.indexOf('@media (pointer: coarse) {'), css.indexOf(' } }', css.indexOf('@media (pointer: coarse) {')));
+    expect(coarse).toContain(':where(.textButton:not(.row, [data-shrink])) { flex-shrink: 0; }');
+  });
 });

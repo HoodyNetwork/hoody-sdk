@@ -10,7 +10,7 @@
  Vault                 │ │ The helpers it starts     │   answer for you.
                        │ │▌Helpers                   │
 On atlas ▾             │ │ Guardrails and limits     │   Which model do they use?
- Programs              │ │                           │   A combined model can’t run helpers, so choose a model for
+ Programs & apps       │ │                           │   A combined model can’t run helpers, so choose a model for
  Schedules             │ │                           │   them.
  Scripts               │ │ Advanced                  │
  Logs                  │                             │   (•) Hoody Free
@@ -26,8 +26,8 @@ On atlas ▾             │ │ Guardrails and limits     │   Which model do 
                        │                             │   Only the helpers use this model. A small, fast one often
 Account                │                             │   costs less.
  Plans & Billing       │                             │
- Referrals             │                             │   For new helpers after you save. Helpers at work keep theirs.
- Keys and tokens       │                             │   The Bot learns of the change in its next message.
+ Referrals             │                             │   Once saved, a change applies to new helpers, not to those at
+ Keys and tokens       │                             │   work. The Bot learns of it in its next message.
  API                   │                             │   ▸ More for experts  You can leave this closed.
  Notifications      26 │                             │   ▸ When does my Bot use helpers?
  Account               │                             │

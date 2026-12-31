@@ -18,7 +18,7 @@ export { BlockActions } from './readyParts';
 const WHAT = 'gh-ready-what';
 const HOW = 'gh-ready-how';
 
-export const Ready: typeof Web.Ready = ({ repo, program, tint, computer, computerColor, canStart, checking, block, noComputer, onStart, onBack, focus }) => {
+export const Ready: typeof Web.Ready = ({ repo, program, tint, computer, computerColor, canStart, checking, block, noComputer, model, onStart, onBack, focus }) => {
   const t = useStrings(strings);
   // Once, when Ready opens (the pane keys it by what it shows). Start takes the focus through its own autoFocus.
   useEffect(() => {
@@ -59,7 +59,7 @@ export const Ready: typeof Web.Ready = ({ repo, program, tint, computer, compute
           ) : (
             <>
               {block ? (
-                <Band tone="warn" actions={<BlockActions b={block.act} />} /* noDetails: the reason the pane knows (the computer's status, or the run's check), mapped to its sentence; nothing was sent */>
+                <Band tone="warn" actions={<BlockActions b={block.act} onRetry={canStart ? onStart : undefined} />} /* noDetails: the reason the pane knows (the computer's status, or the run's check), mapped to its sentence; nothing was sent */>
                   <BlockWords key={block.act.key} b={block.act} on={block.on}>{block.notSent ? t('gh.blockNotSent', { reason: block.text }) : block.text}</BlockWords>
                 </Band>
               ) : (
@@ -68,6 +68,7 @@ export const Ready: typeof Web.Ready = ({ repo, program, tint, computer, compute
                   {program ? t('gh.ready.caution', { repo: shownRepo, computer }) : t('gh.warning', { repo: shownRepo, computer })}
                 </Band>
               )}
+              {model}
               <Row>
                 <Button variant="primary" onPress={onStart} isDisabled={!canStart || !!checking} busy={!!checking} fullWidth autoFocus={focus === 'start'} onKeyDown={escape}>
                   {t('gh.start')}

@@ -1,0 +1,10 @@
+{
+  "place.unnamed": "einem Computer",
+  "place.permissions": "Berechtigungen von {{computer}} öffnen",
+  "place.ports": "Ports von {{computer}} öffnen",
+  "place.network": "Netzwerk von {{computer}} öffnen",
+  "place.connect": "Verbindungswege zu {{computer}} öffnen",
+  "place.programs": "Programme von {{computer}} öffnen",
+  "place.whole": "Ganze Adresse zeigen",
+  "place.less": "Adresse verbergen"
+}

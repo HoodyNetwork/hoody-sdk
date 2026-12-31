@@ -1,6 +1,6 @@
- ≡  ▐━┓ HOODY  Plans & Billing  !          ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- │ ✗ Bright Lynx: On hold — deleted in 6 days (Nov 17, 2026 UTC)     [Pay now]
- ‹ Plans & Billing  Esc
+ ≡  ▐━┓ HOODY  Billing  ! AI needs you     ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ │ ! Bright Lynx is on hold. Deleted after Nov 17, 2026 if not paid.  Pay now
+ ‹ Billing  Esc
  AMD EPYC 7443P  ● Pre-order                                                  █
  Newcastle upon Tyne, United Kingdom · delivered in about 3 days              █
                                                                               █
@@ -16,8 +16,8 @@
  The setup fee is paid once. Renewals cost the rental only.
  Delivery        Delivered within about 3 days of payment. Then about 30
                  minutes of setup.
- After the term  Held 14 days after the term. After the hold the server is
-                 released and its data is deleted.
+ After the term  Held 14 days after the term. Its computers run for the first
+                 24 hours, then they are stopped until you extend the rental.
  ──────────────────────────────────────────────────────────────────────────────
  $178 for 30 days                                        Your balance covers it
                                                         Reserve this pre-order

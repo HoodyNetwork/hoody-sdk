@@ -7,10 +7,11 @@
 // - a footprinted body holds the height of the footprint asked for (s 240, m 320, l 360; xs as high as its content up
 //   to 152), and the compact forms (xs; Your computer, Start something and Email at s too) never scroll;
 // - no card stretches to a taller neighbour (align-self: start);
-// - the touch pass (390, touch, mobile): xs and s draw one column with no side scroll, nothing scrolls inside a compact
+// - the touch pass (390, touch, mobile): xs and s draw one column with no side scroll, nothing scrolls inside a
 //   card, and every control in a compact card is a 44 px touch target.
 import { expect, type Page } from '@playwright/test';
 import { hubUrl, noSideScroll, test } from '@app/e2e';
+import strings from './strings.en.json';
 
 /** The Hub address with the footprint seam (`?fxfp=<class>` or `<key>=<class>,…`) next to the fixture's own. */
 const withFootprints = (fxfp: string, theme: 'light' | 'dark' = 'light') => hubUrl('/home', { theme }).replace('/?', `/?fxfp=${encodeURIComponent(fxfp)}&`);
@@ -133,6 +134,9 @@ test.describe('Home in footprint mode (?fxfp)', () => {
       test(`${width}, fxfp=${fxfp}: each card at the size asked, the default order, rows whole, no stretch`, async ({ hubPage: page }) => {
         // The default Home's card order first: footprints never move a card.
         await open(page, width);
+        const more = page.getByRole('button', { name: strings['cards.show'] });
+        if (await more.isVisible()) await more.click();
+        await expect(page.getByRole('heading', { name: strings['keys.title'] })).toBeVisible();
         const order = (await read(page)).cards.map((c) => c.title);
         await open(page, width, fxfp);
         await expect.poll(async () => (await read(page)).cards.filter((c) => c.fp).length).toBeGreaterThan(2);
@@ -181,7 +185,7 @@ test.describe('Home in footprint mode (?fxfp)', () => {
 
 test.describe('Home in footprint mode: the touch pass (390, touch, mobile)', () => {
   for (const fxfp of ['xs', 's']) {
-    test(`fxfp=${fxfp}: one column, no side scroll, compact cards never scroll, 44 px targets`, async ({ hubPageCoarse: page }) => {
+    test(`fxfp=${fxfp}: one column, no side scroll, no card scrolls, 44 px compact targets`, async ({ hubPageCoarse: page }) => {
       await page.goto(withFootprints(fxfp));
       await page.locator('#hub-main').waitFor();
       await expect(page.locator('#hub-main section[data-footprint]').first()).toBeVisible();
@@ -191,13 +195,11 @@ test.describe('Home in footprint mode: the touch pass (390, touch, mobile)', () 
       expect(grid.tracks, 'one track on a phone').toBe(1);
       for (const c of grid.cards.filter((c) => c.fp)) {
         expect(Math.abs(c.x - grid.left) + Math.abs(c.x + c.w - grid.right), `${c.title} spans the column`).toBeLessThanOrEqual(2);
-        // One track: the body is as high as its content (it scrolls only past the footprint's cap): no empty band under
-        // the content (16 px for a last margin or border). xs is content-sized by its own rule (its tiles' padding is
-        // below the lowest leaf), so the fixed-height footprints only.
+        // Allow 16 px for a last margin or border. The xs tiles have extra padding below the lowest leaf.
+        if (c.body) expect(c.body.scrollH, `${c.title} scrolls`).toBeLessThanOrEqual(c.body.h + 1);
         if (c.body && !c.level && c.fp !== 'xs') expect(c.body.h, `${c.title} body has no empty space`).toBeLessThanOrEqual(c.body.drawn + 16);
         // Every xs card (each draws its compact form) and every compact form at s.
         if (!(c.compact || c.fp === 'xs') || c.level || !c.body) continue;
-        expect(c.body.scrollH, `${c.title} compact scrolls`).toBeLessThanOrEqual(c.body.h + 1);
         for (const k of c.controls) expect(Math.min(k.w, k.h), `${c.title}: "${k.name}" ${Math.round(k.w)}x${Math.round(k.h)}`).toBeGreaterThanOrEqual(44);
       }
     });

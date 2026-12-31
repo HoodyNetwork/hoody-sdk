@@ -1,0 +1,14 @@
+{
+  "title": "Lavoro che parte da solo",
+  "why": "Comandi, richieste web e attività degli agenti vengono eseguiti sul tuo computer all’ora che imposti.",
+  "list": "Cosa parte dopo",
+  "one": "Fare il backup del database e provare la copia",
+  "one.line": "Ogni notte alle 2",
+  "one.next": "tra 5 ore",
+  "two": "Accedere al sito online in un browser vero",
+  "two.line": "Ogni ora. Ti scrive se non riesce",
+  "two.next": "tra 12 minuti",
+  "three": "Risolvere un'issue e inviare una pull request",
+  "three.line": "Ogni mattina alle 6",
+  "three.next": "tra 9 ore"
+}

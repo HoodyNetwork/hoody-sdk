@@ -1,16 +1,16 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Logs                                                                    [Use with your agent]
- Computers             │
- Files                 │  ( ) Everything  ( ) Visits  ( ) Bots  ( ) Changes  (•) Scripts  ( ) Programs [More ▾]
- Bots                  │  │ ● SG atlas · █ Personal ▾ Result ▾  When: 1 hour                              [Refresh] [⋯]
- Email               3 │
+ Computers             │  What happened on this computer, newest first.
+ Files                 │
+ Bots                  │  ( ) Everything  ( ) Visits  ( ) Bots  ( ) Changes  (•) Scripts  ( ) Programs [More ▾]
+ Email               3 │  │ ● SG atlas · █ Personal ▾ Result ▾  When: 1 hour                              [Refresh] [⋯]
  Domains               │
- Board                 │  · No script chosen
- Demo                  │    Pick a script in Scripts to see its runs here.
- Vault                 │
-                       │     Open Scripts
-On atlas ▾             │
- Programs              │
+ Board                 │
+ Demo                  │  · No script chosen
+ Vault                 │    Pick a script in Scripts to see its runs here.
+                       │
+On atlas ▾             │     Open Scripts
+ Programs & apps       │
  Schedules             │
  Scripts               │
 ▌Logs                  │

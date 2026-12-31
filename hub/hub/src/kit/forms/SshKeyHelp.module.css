@@ -97,14 +97,21 @@
   color: var(--hx-muted);
 }
 
-/* On a phone the fold's press is taller than its line: the room of the press counts as part of the gaps around it. */
-@media (pointer: coarse) {
-  .small {
-    margin-block: calc(-1 * var(--sp-2));
-  }
+/* The line over what only some people need, and over the whole help where it stands in another fold. */
+.small {
+  font: var(--t-small);
+  font-weight: var(--fw-semibold);
 }
 
-/* A closed fold inside the open help shows the closed arrow: the kit turns the arrow of every fold inside an open one. */
-.fold:not([data-expanded]) [slot] > svg {
-  transform: none;
+/* The other way to get a key, or the button that shows it. */
+.other {
+  margin-block-start: var(--sp-3);
+}
+
+.other:focus {
+  outline: none;
+}
+
+.other:focus-visible {
+  box-shadow: var(--focus-ring);
 }

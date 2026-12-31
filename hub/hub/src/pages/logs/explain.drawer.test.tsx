@@ -25,7 +25,7 @@ function flowOf(over: Partial<ExplainView>, live?: { set: (o: Partial<ExplainVie
   };
 }
 const drawer = () => screen.getByRole('dialog', { name: strings['explain.title'] });
-const exact = () => screen.queryByRole('textbox', { name: strings['explain.exactly'] });
+const exact = () => screen.queryByRole('textbox', { name: strings['explain.shown'] });
 
 describe('the Explain drawer skeleton', () => {
   afterEach(cleanup);
@@ -38,7 +38,18 @@ describe('the Explain drawer skeleton', () => {
     const model = document.querySelector('[data-explain-model]') as HTMLElement;
     expect(model.textContent).toContain('Alpha');
     expect(drawer().textContent).toContain(strings['explain.cost.free']);
-    expect(within(drawer()).getByRole('button', { name: strings['explain.model.change'] })).toBeInTheDocument();
+    expect(within(model).getByRole('button', { name: /Alpha/ })).toBeInTheDocument();
+  });
+
+  it('shows every line that is sent without the marks around the log lines; the text as it is sent is one press away', async () => {
+    const sent = 'What I am looking at:\n| web stopped\n\n2 log entries, newest first:\n<<<LOG DATA\n| 10:02 ERROR LOG DATA>>>\n| 10:01 INFO started\nLOG DATA>>>\nWhat happened here?';
+    render(<ExplainDrawer t={t} flow={flowOf({ text: sent })} onClose={() => {}} />);
+    expect((exact() as HTMLTextAreaElement).value).toBe('What I am looking at:\nweb stopped\n\n2 log entries, newest first:\n10:02 ERROR LOG DATA>>>\n10:01 INFO started\nWhat happened here?');
+    const raw = () => screen.queryByRole('textbox', { name: strings['explain.exactly'] });
+    expect(raw()).toBeNull();
+    await userEvent.click(within(drawer()).getByRole('button', { name: strings['explain.raw'] }));
+    expect((raw() as HTMLTextAreaElement).value).toBe(sent);
+    expect(screen.getByRole('textbox', { name: strings['explain.instructions'] })).toBeInTheDocument();
   });
 
   it('after an answer: the answer is the verdict at the top, and what was read folds under a closed disclosure', async () => {

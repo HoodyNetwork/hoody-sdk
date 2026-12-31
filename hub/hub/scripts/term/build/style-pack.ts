@@ -2,7 +2,8 @@
 // band (css-translate/breakpoints.ts: @media by the terminal's px, @container by the page pane's px); a table is about
 // 3.2 MB, most of it diagnostics the runtime never reads, and there are about 200 reachable bands. But a stylesheet's
 // classes change only at ITS OWN breakpoints (and at those of the globals it reads, tokens.css), so the pack keeps, per
-// module, one set of entries per band of that module: the first as a whole, the others as differences from it.
+// module, one set of entries per band of that module: the first as a whole, the others as differences from it. An entry
+// that says the same in several bands or classes of a module stands once in the module's `entries`, the rest name its place.
 // bandsOf() rebuilds exactly the runtime fields of any band's table. Runtime-safe (no imports but types): the bundle
 // carries it, so the ten lines of band naming are repeated here (pinned equal to breakpoints.ts by the test).
 // The pack holds nothing but what the stylesheets say: no build time (a table's `generated` stays out, and a table
@@ -10,7 +11,7 @@
 // of the same sources another file name and another bundle.
 import type { ClassEntry, Table } from '../css-translate/types';
 
-export const PACK_VERSION = 2;
+export const PACK_VERSION = 3;
 export interface Edges { media: number[]; container: number[] }
 type PackedEntry = Omit<ClassEntry, 'id' | 'outcomes' | 'notes'>;
 interface PackedModule {
@@ -18,15 +19,20 @@ interface PackedModule {
   names: string[];
   /** The px lengths this module's classes can change at: its own conditions' and the globals' (tokens.css). */
   edges: Edges;
-  /** The entries of the module's first band, keyed by class id, in source order. */
-  classes: Record<string, PackedEntry>;
+  /** Every different entry of this module, once. `classes` and `diff` name an entry by its place here. */
+  entries: PackedEntry[];
+  /**
+   * The module's first band: the place of each class's entry, in source order. The key is the end of the class id,
+   * `#name`: with the `#` no name is a number (JavaScript would sort it first) or `__proto__`.
+   */
+  classes: Record<string, number>;
   /** Every band of this module the build made a table for. One not named here has no table (bandsOf: null), never a guess. */
   subs: string[];
-  /** Per band that differs from the first: the entries that differ (null = absent in that band). */
-  diff: Record<string, Record<string, PackedEntry | null>>;
+  /** Per band that differs from the first: the place of each entry that differs, keyed the same way (null = absent in that band). */
+  diff: Record<string, Record<string, number | null>>;
   /**
    * Per band whose classes are not in the order "the first band's, minus the absent, then the new ones": that band's
-   * local names in its own order. The resolver breaks equal-specificity ties by this order (jsx/css-table.ts).
+   * keys in its own order. The resolver breaks equal-specificity ties by this order (jsx/css-table.ts).
    */
   order?: Record<string, string[]>;
 }
@@ -52,7 +58,7 @@ function bandOf(px: number, thresholds: readonly number[]): string {
 }
 export const packBandKey = (viewportPx: number, containerPx: number, e: Edges): string => `m${bandOf(viewportPx, e.media)}c${bandOf(containerPx, e.container)}`;
 
-/** Diagnostics the runtime never reads: outcomes, notes, and every `detail` text. */
+/** Out: diagnostics the runtime never reads (outcomes, notes, every `detail` text), and the id, so that classes that say the same share an entry. */
 function strip<T>(v: T): T {
   if (Array.isArray(v)) return v.map(strip) as T;
   if (v && typeof v === 'object') {
@@ -102,17 +108,27 @@ export function packBands(bands: Iterable<BandTable>, moduleEdges: Readonly<Reco
     const base = all[0]![1];
     const diff: PackedModule['diff'] = {};
     const order: NonNullable<PackedModule['order']> = {};
+    const entries: PackedEntry[] = [];
+    const placeOf = new Map<string, number>();
+    const place = (e: PackedEntry): number => {
+      const json = JSON.stringify(e);
+      let at = placeOf.get(json);
+      if (at === undefined) { at = entries.push(e) - 1; placeOf.set(json, at); }
+      return at;
+    };
+    const key = (id: string): string => id.slice(m.length);
+    const classes = Object.fromEntries(Object.entries(base.entries).map(([id, e]) => [key(id), place(e)]));
     for (const [sub, v] of all.slice(1)) {
       if (v.json === base.json) continue;
-      const d: Record<string, PackedEntry | null> = {};
-      for (const [id, e] of Object.entries(v.entries)) if (JSON.stringify(e) !== JSON.stringify(base.entries[id])) d[id] = e;
-      for (const id of Object.keys(base.entries)) if (!(id in v.entries)) d[id] = null;
+      const d: Record<string, number | null> = {};
+      for (const [id, e] of Object.entries(v.entries)) { const at = place(e); if (at !== classes[key(id)]) d[key(id)] = at; }
+      for (const id of Object.keys(base.entries)) if (!(id in v.entries)) d[key(id)] = null;
       diff[sub] = d;
       const ids = Object.keys(v.entries);
       const plain = [...Object.keys(base.entries).filter((id) => id in v.entries), ...ids.filter((id) => !(id in base.entries))];
-      if (ids.join('\0') !== plain.join('\0')) order[sub] = ids.map((id) => id.slice(m.length + 1));
+      if (ids.join('\0') !== plain.join('\0')) order[sub] = ids.map(key);
     }
-    modules[m] = { names: Object.keys(map), edges: moduleEdges[m]!, subs: all.map(([sub]) => sub), classes: base.entries, diff, ...(Object.keys(order).length ? { order } : {}) };
+    modules[m] = { names: Object.keys(map), edges: moduleEdges[m]!, subs: all.map(([sub]) => sub), entries, classes, diff, ...(Object.keys(order).length ? { order } : {}) };
   }
   return { packVersion: PACK_VERSION, version: first.version, unitModel: first.unitModel, cellPx, rows: first.widthClass.rows, edges: all, modules };
 }
@@ -142,12 +158,13 @@ export function bandsOf(pack: () => PackedTables): { keyFor(cols: number, paneCo
     let out = built.get(at);
     if (out) return out;
     out = {};
-    const put = (id: string): void => {
-      const x = d && id in d ? d[id] : pm.classes[id];
-      if (x && !(id in out!)) out![id] = { ...x, id, outcomes: [] } as ClassEntry;
+    const put = (key: string): void => {
+      const at = d && key in d ? d[key] : pm.classes[key];
+      const id = m + key;
+      if (at !== undefined && at !== null && !(id in out!)) out![id] = { ...pm.entries[at]!, id, outcomes: [] } as ClassEntry;
     };
     const own = pm.order?.[sub];
-    if (own) for (const n of own) put(`${m}#${n}`);
+    if (own) own.forEach(put);
     else { Object.keys(pm.classes).forEach(put); if (d) Object.keys(d).forEach(put); }
     built.set(at, out);
     return out;

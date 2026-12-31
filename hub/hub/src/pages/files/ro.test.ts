@@ -1,7 +1,7 @@
 // The read-only actions' pure rules (ro.ts) and requests (ro.routes.ts).
 import { describe, expect, it } from 'vitest';
 import { fixtureWorld } from '@core';
-import { FIND_CAP, TEXT_ASK, TEXT_LINES, fileLink, findQuery, foundOf, imageDataUrl, previewKind, textOf, textPreview } from './ro';
+import { around, FIND_CAP, TEXT_ASK, TEXT_LINES, fileLink, findQuery, foundOf, imageDataUrl, previewKind, textHitsOf, textOf, textPreview } from './ro';
 import * as roRoutes from './ro.routes';
 import { previewProblem } from './ro.data';
 
@@ -142,12 +142,12 @@ describe('find', () => {
 describe('read-only routes', () => {
   type R = { method: string; path: string; query: readonly string[]; maxBytes?: number };
   const all = Object.values(roRoutes).flatMap((v): unknown[] => (Array.isArray(v) ? v : [v])).filter((v): v is R => typeof v === 'object' && v !== null && 'path' in v);
-  it('declares only documented reads of getFile, one part deep or more', () => {
-    expect(all.length).toBe(3 * 8);
+  it('declares only documented reads of getFile and grepFiles, one part deep or more', () => {
+    expect(all.length).toBe(4 * 8);
     for (const r of all) {
       expect(r.method).toBe('GET');
-      expect(r.path).toMatch(/^\/api\/v1\/files(\/:p\d+)+$/);
-      expect([['thumbnail', 'size'], ['lines'], ['q']]).toContainEqual([...r.query]);
+      expect(r.path).toMatch(/^\/api\/v1\/files(\/grep)?(\/:p\d+)+$/);
+      expect(r.path.includes('/files/grep/') ? [['pattern', 'fixed_string', 'ignore_case', 'max_count', 'max_matches']] : [['thumbnail', 'size'], ['lines'], ['q']]).toContainEqual([...r.query]);
     }
   });
   it('bounds a search answer', () => {
@@ -170,5 +170,25 @@ describe('textPreview', () => {
   });
   it('an empty file has no lines', () => {
     expect(textPreview('')).toEqual({ text: '', lines: 0, more: false });
+  });
+});
+
+describe('a search inside files (textHitsOf, around)', () => {
+  const answer = (over: object = {}) => ({ path: '/srv', truncated: false, matches: [{ path: '/srv/app/a.txt', line_number: 3, column_byte: 0, line: 'port 8080' }], ...over });
+  it('reads each line with its file below the folder', () => {
+    expect(textHitsOf(answer(), '/srv')).toMatchObject({ cut: false, items: [{ path: '/srv/app/a.txt', name: 'app/a.txt', line: 3, text: 'port 8080' }] });
+  });
+  it('an answer about another folder, or a file outside this one, is no answer', () => {
+    expect(textHitsOf(answer({ path: '/home' }), '/srv')).toBeNull();
+    expect(textHitsOf(answer({ matches: [{ path: '/srv2/a.txt', line_number: 1, column_byte: 0, line: 'x' }] }), '/srv')).toBeNull();
+  });
+  it('a search that ran out of time says so also with nothing found', () => {
+    expect(textHitsOf(answer({ matches: [], truncated: true }), '/srv')).toEqual({ items: [], cut: true });
+  });
+  it('a long line shows the part around the text', () => {
+    const shown = around(`${'a'.repeat(300)} Needle ${'b'.repeat(300)}`, 'needle');
+    expect(shown).toContain('Needle');
+    expect(shown.length).toBeLessThan(100);
+    expect(around('  short needle', 'needle')).toBe('short needle');
   });
 });

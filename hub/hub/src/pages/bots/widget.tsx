@@ -1,7 +1,7 @@
 // Home widget "Bots": the Bots that need you first, then the busiest, in 32 px rows with a status
 // pill, and Review on a Bot that waits. Empty and failing bodies are one line with one action. A row names its
 // computer (and realm) when the name alone would not say which Bot it is (botDisplayName).
-import { Button, EmptyState, ErrorState, ComputerReads, Skeleton, TextButton, WidgetList, WidgetRow, compactFootprint, useCardFootprint, useGo, useStrings } from '@kit';
+import { Button, EmptyState, ErrorState, ComputerReads, ShutOutOr, Skeleton, TextButton, WidgetList, WidgetRow, compactFootprint, useCardFootprint, useGo, useStrings } from '@kit';
 import { useBots, useComputers } from './data';
 import { botDisplayName, widgetRows } from './logic';
 import { links } from './links';
@@ -30,7 +30,7 @@ export default function BotsWidget() {
     retry: computers.retryBots(c.id) ?? computers.refetch,
   }));
   const notice = <ComputerReads failures={failures} />;
-  if (!rows.length && failures.length) return notice;
+  if (!rows.length && failures.length) return <ShutOutOr failures={failures} size="sm">{notice}</ShutOutOr>;
   if (!rows.length && bots.isError) return <ComputerReads failures={[{
     id: 'inventory', inventory: true, context: t('widget.error'), error: bots.error, retry: computers.refetch,
   }]} />;

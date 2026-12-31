@@ -75,7 +75,7 @@ test('below 1024 the search shows its icon only and keeps its words as its name'
   await expect(search).toBeVisible();
   await expect(search.locator('[class*="searchText"]')).toBeHidden();
   await expect(search.locator('kbd')).toBeHidden();
-  await expect(search).toHaveAccessibleName(/^Search or jump to… (Ctrl K|⌘K)$/);
+  await expect(search).toHaveAccessibleName(/^Search or ask everything (Ctrl K|⌘K)$/);
   await noMismatch(page, ['header']);
 });
 

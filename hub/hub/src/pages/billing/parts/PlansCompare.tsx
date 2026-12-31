@@ -8,11 +8,11 @@
 // one list, each plan's value on its own named line and the price as its first row, so no plan is ever dropped and nothing
 // scrolls sideways.
 import { CellLines, RowNote, createColumnHelper, DataTable, Icon, flagged, formatNumber, hubDir, keepUnits, useContainerNarrow } from '@kit';
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import { useMailPlans, usePlans } from '../data';
 import { atListPrice, comparison, refusedHere } from '../logic';
 import { type MailPlanLimits, emailTip, emailValue, ownDomainsIncluded } from '../mail-plans';
-import { aiMultiple, CMP_BARE_MIN, CMP_COLUMN_MIN, CMP_GROUPS, CMP_LABEL_MIN, compareMinWidth, compareTable, groupOfRow, sharedSpan, type CmpCell, type CmpColumn, type CmpRow, type CmpTip } from '../plans-compare-logic';
+import { aiMultiple, CMP_BARE_MIN, CMP_BARE_WINDOW, CMP_COLUMN_MIN, CMP_GROUPS, CMP_LABEL_MIN, compareMinWidth, compareTable, compareWindowWidth, groupOfRow, oneColumn, sharedSpan, type CmpCell, type CmpColumn, type CmpRow, type CmpTip } from '../plans-compare-logic';
 import type { BareFacts } from '../plans-next';
 import type { PlanRegion, PlanRegions } from '../plans-regions';
 import type { Key } from '../types';
@@ -33,6 +33,10 @@ export interface PlansCompareProps {
   /** What each plan's card above offers, by column id (`plan:<plan id>`, `bare`): the same action, words and
    *  recommendation. */
   choices?: Readonly<Record<string, CompareChoice>>;
+  /** One column alone, by its id: everything one plan (or Bare metal) includes, and what it does not. */
+  only?: string;
+  /** Rows said elsewhere in the same place. */
+  skip?: readonly CmpRow['id'][];
 }
 
 const NO_CHOICES: Readonly<Record<string, CompareChoice>> = {};
@@ -81,19 +85,30 @@ const HINT: Partial<Record<CmpRow['id'], Key>> = {
   aliases: 'plans.hint.aliases',
 };
 
-export function PlansCompare({ t, bare, regions, term = null, listPrices = false, choices = NO_CHOICES }: PlansCompareProps) {
+export function PlansCompare({ t, bare, regions, term = null, listPrices = false, choices = NO_CHOICES, only, skip }: PlansCompareProps) {
   const plans = usePlans();
   // The email read as the cards above read it: its answer when there is one, "Not listed" in each cell while it is on its
   // way or when it failed (it raises nothing: the table is drawn as ever).
   const mail = useMailPlans().data ?? null;
   // A failed read shows no plan, even one an earlier read had (as the cards above).
   const failed = plans.isError || (!plans.isPending && !plans.data);
-  const table = useMemo(
+  const whole = useMemo(
     () => compareTable({ cmp: plans.data && !failed ? comparison(listPrices ? plans.data.map(atListPrice) : plans.data) : null, bare, regions, term, mail }),
     [plans.data, failed, listPrices, bare, regions, term, mail],
   );
-  const narrow = useContainerNarrow(compareMinWidth(table.columns.length, HEAD_LEADS));
-  const leads = HEAD_LEADS && !narrow;
+  const table = useMemo(() => oneColumn(whole, only, skip), [whole, only, skip]);
+  // Without buttons in the heads ("Get a server") the columns need only the room of their values, and the room is the
+  // window's own, not the page's behind it: the kit's table would drop a column that does not fit without a word.
+  const inWindow = HEAD_LEADS && choices === NO_CHOICES;
+  const room = useRef<HTMLDivElement>(null);
+  const columnCount = table.columns.length;
+  const narrow = useContainerNarrow(
+    inWindow ? compareWindowWidth(columnCount) : compareMinWidth(columnCount, HEAD_LEADS),
+    inWindow ? room : undefined,
+  );
+  const bareMin = inWindow ? CMP_BARE_WINDOW : CMP_BARE_MIN;
+  // One column stands in a place that has said its name and its price: no head with both.
+  const leads = HEAD_LEADS && !narrow && !only;
   const price = table.rows.find((r) => r.id === 'price');
   const rows = useMemo(() => (leads ? table.rows.filter((r) => r.id !== 'price') : table.rows), [leads, table]);
   const planCount = table.columns.filter((c) => c.kind === 'plan').length;
@@ -172,14 +187,14 @@ export function PlansCompare({ t, bare, regions, term = null, listPrices = false
         header: leads ? () => compareHead(plan) : title,
         // wraps: a value (hardware, IO rates, regions, the AI allowance) takes the lines it needs in the table, never cut
         // with an ellipsis (fit.spec 'no text on the Plans view is cut' at 1350: plan cells 162 wide, the AI line 237).
-        meta: { priority: 1, minWidth: column.kind === 'bare' ? CMP_BARE_MIN : CMP_COLUMN_MIN, label: title, listLabel: true, listWraps: true, wraps: true },
+        meta: { priority: 1, minWidth: column.kind === 'bare' ? bareMin : CMP_COLUMN_MIN, label: title, listLabel: true, listWraps: true, wraps: true },
         cell: (c) => (c.row.original.id === 'price' ? comparePrice(plan) : cell(c.row.original.cells[i], t(c.row.original.label))),
       });
     }),
   ];
   const firstPlan = table.columns[0]?.id;
 
-  return (
+  const shown = (
     <DataTable<CmpRow>
       bare
       fill={false}
@@ -199,4 +214,5 @@ export function PlansCompare({ t, bare, regions, term = null, listPrices = false
       noViewMenu
     />
   );
+  return inWindow ? <div ref={room}>{shown}</div> : shown;
 }

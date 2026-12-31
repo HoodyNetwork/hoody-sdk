@@ -32,13 +32,13 @@ describe('Link tab: a new link may still be propagating', () => {
   it('the same link a minute later shows no note', async () => {
     vi.useFakeTimers({ now: Date.parse(FRESH_AT) + 61_000, toFake: ['Date'] });
     await linkTab('linkFresh');
-    await screen.findAllByText(/shop-bot/);
+    await screen.findAllByText(/my-app-bot/);
     expect(screen.queryByText(NOTE)).toBeNull();
   });
 
   it('an older link shows no note', async () => {
     await linkTab();
-    await screen.findAllByText(/shop-bot/);
+    await screen.findAllByText(/my-app-bot/);
     expect(screen.queryByText(NOTE)).toBeNull();
   });
 });

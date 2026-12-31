@@ -44,20 +44,24 @@ describe('what a connect opens', () => {
     ];
   };
   const renew = async () => {
-    await userEvent.click(await screen.findByRole('button', { name: 'MEGA' }));
+    await userEvent.click(await screen.findByRole('button', { name: /^MEGA/ }));
     const form = await screen.findByRole('dialog');
     await userEvent.type(await within(form).findByLabelText(/^User name/), ADA);
     await userEvent.type(within(form).getByLabelText(/^Password/), 'not-a-real-one');
-    const go = within(form).getByRole('button', { name: 'Connect' });
+    await userEvent.click(within(form).getByRole('button', { name: 'Next' }));
+    const go = await within(form).findByRole('button', { name: 'Connect' });
     await waitFor(() => expect(isOff(go)).toBe(false));
     await userEvent.click(go);
   };
+  /** The window's end: it says that the service is in the Files, and leads to its folder. */
+  const showFiles = async () => userEvent.click(await screen.findByRole('button', { name: 'Show files' }, { timeout: 10_000 }));
 
   it('is the connection it answered with, not another one that is new in the list', async () => {
     const { out, onSend } = sends();
     const r = await renderPage(page, { state: 'megaClosed', path: at('place=add'), rules: elsewhere({ id: MEGA }, megaClosed, onSend as never) });
     await renew();
-    await waitFor(() => expect(search(r).ap).toMatch(/on-mega-/), { timeout: 10_000 });
+    await showFiles();
+    await waitFor(() => expect(search(r).ap).toMatch(/^\/mnt\/hoody\/.*mega/i), { timeout: 10_000 });
     expect(out.filter((x) => x.what === 'POST /api/v1/mounts').map((x) => (x.body as { backend_id: string }).backend_id)).toEqual([MEGA]);
   }, 30_000);
 
@@ -65,6 +69,7 @@ describe('what a connect opens', () => {
     const { out, onSend } = sends();
     const r = await renderPage(page, { state: 'megaOpen', path: at('place=add'), rules: elsewhere({ id: MEGA }, megaOpen, onSend as never) });
     await renew();
+    await showFiles();
     await waitFor(() => expect(search(r).ap).toBe(MEGA_FIRST), { timeout: 10_000 });
     expect(out.filter((x) => x.what === 'POST /api/v1/mounts')).toEqual([]);
   }, 30_000);
@@ -105,6 +110,29 @@ describe('a removal', () => {
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Remove' }));
   };
   const removed = (out: readonly { what: string }[]) => out.filter((x) => x.what.startsWith('DELETE /api/v1/backends/'));
+
+  it.each(['Remove…', 'Stop showing…'])('asked on one computer (%s), the question never opens for another one with the same storage', async (name) => {
+    const { out, onSend } = sends();
+    const all: FixtureRule = reply(containersRoute, answers.ok({ data: { computers: fixtureWorld.computers.map((c) => ({ ...c, ...([ATLAS.id, CEDAR.id].includes(c.id) ? { status: 'running' } : {}), has_proxy_permissions: false, proxy_permissions_scope: 'none' })) } }));
+    const closed = name === 'Remove…';
+    const r = await renderPage(page, { state: closed ? 'megaClosed' : 'megaOpen', path: OF_MEGA, rules: [all, ...storageRules({ seed: closed ? megaClosed : megaOpen, onSend: onSend as never })] });
+    const ready = async () => { const b = await screen.findByRole('button', { name }); await waitFor(() => expect(isOff(b)).toBe(false)); return b; };
+    await userEvent.click(await ready());
+    await screen.findByRole('alertdialog');
+    // The same address, the question in it too, now showing the other computer.
+    const { win, place } = search(r);
+    expect(win).toBeTruthy();
+    await act(async () => { r.router.history.push(`/files?${new URLSearchParams({ a: computerHandle(CEDAR), place: place!, win: win! })}`); });
+    await waitFor(() => expect(search(r).a).toBe(computerHandle(CEDAR)));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    await ready();
+    await later(300);
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    // Back on the first one the question stands again.
+    await act(async () => { r.router.history.back(); });
+    expect(await screen.findByRole('alertdialog')).toBeInTheDocument();
+    expect(out.filter((x) => /^DELETE /.test(x.what))).toEqual([]);
+  }, 30_000);
 
   it('goes through where nothing came between', async () => {
     const o = { slow: false }, { out, onSend } = sends();
@@ -190,10 +218,26 @@ describe('files that wait', () => {
     expect(within(menu).getByRole('menuitem', { name: /^Discard/ })).toBeInTheDocument();
   });
 
-  it('that page is always there: Transfers leads to it, and with nothing waiting it says so', async () => {
-    const r = await renderPage(page, { state: 'placesFive', path: at('tab=transfers') });
-    await userEvent.click(await screen.findByRole('link', { name: 'Files waiting to upload on atlas' }));
+  it('Transfers leads to that page while something waits', async () => {
+    const r = await renderPage(page, { state: 'placesWaiting', path: at('tab=transfers') });
+    const way = await screen.findByRole('link', { name: 'Show files on atlas' }, { timeout: 8_000 });
+    // Said once, and nothing beside it says that there is nothing.
+    expect(screen.getAllByText('3 files could not be uploaded').filter((x) => x.closest('nav') === null)).toHaveLength(1);
+    expect(screen.queryByText('Nothing is moving')).toBeNull();
+    await userEvent.click(way);
     await waitFor(() => expect(search(r).place).toBe('waiting'));
+    expect(await waiting()).toBeInTheDocument();
+  });
+
+  it('with nothing waiting Transfers says one thing, and the page itself is still there', async () => {
+    await renderPage(page, { state: 'placesFive', path: at('tab=transfers') });
+    expect(await screen.findByText('Nothing is moving')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Uploads' })).toBeNull();
+    expect(screen.queryByText('Nothing waiting to upload')).toBeNull();
+  });
+
+  it('that page says so when nothing waits', async () => {
+    await renderPage(page, { state: 'placesFive', path: at('place=waiting') });
     expect(await screen.findByText('Nothing is waiting to upload.')).toBeInTheDocument();
   });
 

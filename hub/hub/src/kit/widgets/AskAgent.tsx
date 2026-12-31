@@ -1,10 +1,10 @@
 // "Ask the Agent": the one way a section asks the in-Hub Agent about what it shows (AgentHint is for a remote agent
 // instead). A section-head action opens a drawer, or with `mode: 'step'` a step of the drawer the page already shows
-// (one drawer at a time): where it asks, the request in plain words, what the Agent reads (shown open, part by part, each
-// part's exact text one press away), an optional "Tell the Agent what you want", one primary (Explain while that box is
+// (one drawer at a time): where it asks, the request in plain words, what the Agent reads (part by part, each part's exact
+// text one press away; more than a few parts stand behind one line), an optional "Tell the Agent what you want", one primary (Explain while that box is
 // empty, Send to the Agent once words are typed), and one outcome line. Each question starts a new Ask dock conversation and is sent once per key; the page builds it and masks its own ids and secrets.
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import type { ComputerRow } from '@core';
+import { capture, words as stored, type ComputerRow } from '@core';
 import { hostEnv } from '../../core/host-env';
 import { openAskDock, startAgentConversation, type AskStartOutcome } from '../ask';
 import { Button } from '../controls/Button';
@@ -193,6 +193,9 @@ function ReadFold({ title, note, text, kind, tall }: { title: string; note?: str
   );
 }
 
+/** So many parts of what the Agent reads are listed at once; more stand behind one line. */
+const PARTS_OPEN = 3;
+
 /** The own drawer (mode 'drawer'), rendered once by the page. */
 export function AskAgentDrawer({ ask }: { ask: AskAgent }) {
   return <>{ask.drawer}</>;
@@ -212,20 +215,32 @@ export function AskAgentButton({ ask }: { ask: AskAgent }) {
 export function useAskAgent(o: UseAskAgentOptions): AskAgent {
   const t = useStrings(strings);
   const [isOpen, setOpen] = useState(false);
-  // The words typed, per key, while the hook is mounted: another key (another computer) shows its own, and coming back
-  // shows these again.
-  const [drafts, setDrafts] = useState<ReadonlyMap<string, string>>(() => new Map());
-  const request = drafts.get(o.askKey) ?? '';
-  const setRequestOf = (key: string, f: (now: string) => string) =>
-    setDrafts((m) => {
-      const v = f(m.get(key) ?? '');
-      if (v === (m.get(key) ?? '')) return m;
-      const n = new Map(m);
-      if (v) n.set(key, v);
-      else n.delete(key);
-      return n;
-    });
-  const setRequest = (v: string) => setRequestOf(o.askKey, () => v);
+  // The words typed, per key: another key (another computer) shows its own, and coming back shows these again, also after
+  // another page or a reload of the tab (core/words.ts).
+  // The row holds only words the page's check would send: what it refuses may be a pasted key. While a question is on its way, or may
+  // have arrived, there is no row: a reload never offers it a second time.
+  const who = capture().account ?? '';
+  const typed = useRef(new Map<string, string>());
+  const [, redraw] = useState(0);
+  const wordsOf = (account: string, key: string): string => {
+    const id = `${account}|${key}`, here = typed.current.get(id);
+    if (here !== undefined) return here;
+    const back = stored.wordsKept(account, `ask:${key}`)?.words ?? '';
+    typed.current.set(id, back);
+    return back;
+  };
+  const request = o.tell ? wordsOf(who, o.askKey) : '';
+  const check = o.tell?.check;
+  const keepRow = (account: string, key: string) => {
+    if (capture().account !== account) return;
+    const v = wordsOf(account, key), told = v.trim() === '' ? null : check?.(v);
+    if (told && 'q' in told && !starts.get(key)?.held) stored.keepWords(account, `ask:${key}`, v); else stored.dropWords(account, `ask:${key}`);
+  };
+  const setRequest = (v: string) => {
+    typed.current.set(`${who}|${o.askKey}`, v);
+    keepRow(who, o.askKey);
+    redraw((n) => n + 1);
+  };
   const [releasing, setReleasing] = useState(false);
   const primaryRef = useRef<HTMLButtonElement | null>(null);
   // Another key (the same section showing another computer): its own words, closed. The hold is the key's own.
@@ -270,6 +285,7 @@ export function useAskAgent(o: UseAskAgentOptions): AskAgent {
       return;
     }
     setStart(key, { id, said: null, held: true });
+    keepRow(who, key);
     startAgentConversation({
       text: q.text,
       ...(q.context ? { context: q.context } : {}),
@@ -284,7 +300,8 @@ export function useAskAgent(o: UseAskAgentOptions): AskAgent {
         setStart(key, { id, said: out, held: out === 'unknown' });
         o.onOutcome?.(out, kind);
         // Sent: the words asked are done with, on their own key only (newer words typed since stay).
-        if (out === 'sent' && kind === 'tell') setRequestOf(key, (now) => (now === asked ? '' : now));
+        if (out === 'sent' && kind === 'tell' && wordsOf(who, key) === asked) { typed.current.set(`${who}|${key}`, ''); redraw((n) => n + 1); }
+        keepRow(who, key);
         if (out === 'sent' && shownKey.current === key) {
           // The Agent panel holds the conversation now: the drawer (or the step, back to the host) has done its job. A
           // late "sent" after "may have reached it" closes nothing: the person may be reading or typing here since.
@@ -376,8 +393,24 @@ export function useAskAgent(o: UseAskAgentOptions): AskAgent {
         : {})}
     />
   ) : undefined;
+  // More than a few parts (one per computer, say): the note first, then all of them behind one line.
+  const many = typeof o.reads === 'object' && o.reads.length > PARTS_OPEN;
+  const partList = typeof o.reads === 'object' ? (
+    <ul className={st.parts} aria-label={t('aa.reads')}>
+      {o.reads.map((part) => (
+        <li key={part.id} className={st.part}>
+          {part.text !== undefined ? (
+            <ReadFold title={part.title} note={part.note} kind={part.kind} text={part.text} tall />
+          ) : (
+            <p className={st.partPlain}><span>{part.title}</span>{part.note ? <span className={st.summary}>{part.note}</span> : null}</p>
+          )}
+        </li>
+      ))}
+    </ul>
+  ) : null;
   const readsBlock = o.reads ? (
     <SubSection title={t('aa.reads')}>
+      {many && o.readsNote ? <p className={st.summary}>{o.readsNote}</p> : null}
       {typeof o.reads === 'string' ? (
         <CodeBlock
           label={t('aa.reads')}
@@ -387,20 +420,10 @@ export function useAskAgent(o: UseAskAgentOptions): AskAgent {
           // Words typed: the context Send sends with them (the page builds its own for that question).
           code={yours && sendQ?.context !== undefined ? sendQ.context : o.reads}
         />
-      ) : (
-        <ul className={st.parts} aria-label={t('aa.reads')}>
-          {o.reads.map((part) => (
-            <li key={part.id} className={st.part}>
-              {part.text !== undefined ? (
-                <ReadFold title={part.title} note={part.note} kind={part.kind} text={part.text} tall />
-              ) : (
-                <p className={st.partPlain}><span>{part.title}</span>{part.note ? <span className={st.summary}>{part.note}</span> : null}</p>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-      {o.readsNote ? <p className={st.summary}>{o.readsNote}</p> : null}
+      ) : many ? (
+        <Disclosure heading={false} title={t('aa.readsAll', { count: o.reads.length })}>{partList}</Disclosure>
+      ) : partList}
+      {o.readsNote && !many ?<p className={st.summary}>{o.readsNote}</p> : null}
     </SubSection>
   ) : null;
   // In the terminal, a text that changes with the words (Send's context once words are typed) sits below the words box:

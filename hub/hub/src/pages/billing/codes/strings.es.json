@@ -1,0 +1,20 @@
+{
+  "title": "Códigos",
+  "line": "Códigos que bajan el precio de un servidor",
+  "off": "Tu código {{code}} aplica un {{pct}} % de descuento en {{plans}}.",
+  "ready": "Tu código {{code}} está listo para usar.",
+  "keeps": "Se aplica solo cuando compras un servidor, y el precio mensual más bajo se mantiene mientras conserves el plan.",
+  "none": "No tienes ningún código para usar ahora mismo.",
+  "noneWhy": "Cuando te enviemos uno por correo, por ejemplo para tu próximo servidor, aparecerá aquí y bajará el precio solo.",
+  "plans": "Ver planes",
+  "list": "Tus códigos",
+  "col.code": "Código",
+  "col.state": "Qué pasó con él",
+  "state.usable": "Listo para usar",
+  "state.used": "Usado",
+  "state.usedOn": "Usado el {{date}}",
+  "state.ended": "Terminado",
+  "state.unavailable": "No se puede usar ahora mismo",
+  "usable": "Tu código {{code}} está en esta cuenta. Los planes ya muestran su precio.",
+  "failed": "No se pudieron leer tus códigos."
+}

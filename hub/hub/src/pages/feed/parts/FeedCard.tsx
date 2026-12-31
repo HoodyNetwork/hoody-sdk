@@ -5,18 +5,18 @@
 // line on nearly every card, and the last row stands on one line too (the measures: feed.module.css, --say-h). A longer text
 // takes the room below the last row first; what is still too long scrolls inside the text part, never the answers and never the
 // last row.
-import { ActionMenu, Button, Heading, IconButton, LeaveGuard, StatusPill, TextButton, TextField, isComposing, useStrings, type MenuEntry } from '@kit';
+import { SignText, ActionMenu, Button, Heading, IconButton, LeaveGuard, StatusPill, TextButton, TextField, isComposing, useStrings, type MenuEntry } from '@kit';
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from 'react';
 import type { Press } from '../deck';
 import { modelName } from '../models';
 import { keepTyped, typedFor } from '../own';
 import { useRoom, useTight } from '../room';
 import type { AnswerKind, Card, Choice, Item, PlaceState } from '../types';
+import { useReaders } from './readers';
 import strings from '../strings.en.json';
 import s from '../feed.module.css';
 import { saysWhere, tied } from '../words';
 import { Said } from './Said';
-import { Mark } from './Mark';
 
 /** The agent takes this many characters of one's own words. */
 const WORDS_MOST = 2000;
@@ -38,8 +38,12 @@ export interface FeedCardProps {
   /** The field for one's own words, where it is not that of a question: its name, how much it takes, and whether its button says
    *  Next. */
   words?: { label?: string | undefined; most: number; next: boolean };
+  /** The opening question keeps the field and the suggestions visible together. */
+  first?: { text: string; or: string; takesFocus: boolean } | undefined;
   /** What the page itself adds below the agent's words. It never stands in their place. */
   added?: string | undefined;
+  /** What the next answer changes beyond this card. It stands above the answers, so it is read before one is pressed. */
+  tells?: ReactNode;
   /** The card takes no answer any more: it is no longer needed, another device answered it, what it speaks of was put in, or its
    *  Undo was refused. */
   settled?: 'withdrawn' | 'decided' | 'put_in' | 'undo_late' | 'undo_put_in' | null;
@@ -73,10 +77,11 @@ export function FeedCard(props: FeedCardProps) {
   const { card, botName, progress, settled = null, refused = null, advice = null, before, leaving } = props;
   const t = useStrings(strings);
   const id = useId();
-  const [words, setWords] = useState<string | null>(() => (before || leaving ? null : typedFor(card.id)));
+  const [kept, setWords] = useState<string | null>(() => (before || leaving ? null : typedFor(card.id)));
+  const words = props.first?.text ?? kept;
   const write = (v: string | null): void => {
     keepTyped(card.id, v);
-    setWords(v);
+    if (!props.first) setWords(v);
   };
   /** The words of a withdrawn question go to its place on the Map. While that is not known to be there they stay here. */
   const stuck = settled === 'withdrawn' && props.stateOf?.(card.place) === undefined;
@@ -111,11 +116,11 @@ export function FeedCard(props: FeedCardProps) {
     <div className={s.card} {...(leaving ? {} : { role: 'group', 'aria-labelledby': id, 'data-feed-card': card.kind })}>
       {/* A reload asks first: what is being written lies only in this tab's memory. Inside the Hub it is kept, so nothing asks there. */}
       <LeaveGuard active={!leaving && !!words?.trim()} within="" />
-      <div className={s.body}>
+      <div className={s.body} data-opening={props.first ? '' : undefined}>
         <div {...text} className={s.say} data-bar-beside="" data-long={list ? '' : undefined} data-whole={card.kind === 'result' ? '' : undefined}>
           <div className={s.who} data-feed-who={leaving ? undefined : ''}>
-            {props.mark ?? (!props.noMark && <Mark name={botName} />)}
-            <span className={s.whoName} data-literal="">{botName}</span>
+            {props.mark}
+            <span className={s.whoName} data-literal=""><SignText cut sign={props.mark == null && !props.noMark ? { bot: botName } : undefined}>{botName}</SignText></span>
             {progress && <span className={s.whoArea} data-literal="">{progress}</span>}
             {props.tag}
           </div>
@@ -123,6 +128,7 @@ export function FeedCard(props: FeedCardProps) {
           {sentence && <span className={s.sentence} data-literal=""><Said>{tied(sentence)}</Said></span>}
           {why && <span className={s.why} data-literal="">{saysWhere(why) ? <Said>{why}</Said> : t('card.from', { source: why })}</span>}
           {props.added && <span className={s.why}>{props.added}</span>}
+          {props.tells && <div className={s.told}>{props.tells}</div>}
           <div className={s.told} role={leaving ? undefined : 'status'}>
             {note}
             {suggestion}
@@ -130,16 +136,25 @@ export function FeedCard(props: FeedCardProps) {
           {card.items.length > 0 && <Items card={card} {...(before ? {} : { onUndoItem: props.onUndoItem, stateOf: props.stateOf })} />}
           {card.kind === 'notice' && !before && can('repair') && <Repair card={card} />}
         </div>
-        {words === null || leaving
-          ? <Answers card={card} can={can} still={leaving !== undefined || before !== undefined} picked={picked} chosen={props.chosen} onAnswer={props.onAnswer} onPeek={props.onPeek} />
-          : <OwnWords label={props.words?.label} most={props.words?.most ?? WORDS_MOST} text={words} onText={write} onUse={() => use(words)} />}
-        {before
+        {words !== null && !leaving && (
+          <OwnWords label={props.words?.label} most={props.words?.most ?? WORDS_MOST} text={words} onText={write} onUse={() => submitWords(words)} takesFocus={props.first?.takesFocus ?? true} />
+        )}
+        {props.first && (
+          <div className={s.proceed}>
+            <Button variant="primary" isDisabled={!props.first.text.trim()} onPress={() => submitWords(words ?? '')}>{t('card.next')}</Button>
+          </div>
+        )}
+        {props.first && card.choices.length > 0 && <div className={s.or}>{props.first.or}</div>}
+        {(props.first || words === null || leaving) && (
+          <Answers card={card} can={can} still={leaving !== undefined || before !== undefined} picked={picked} chosen={props.chosen} onAnswer={props.onAnswer} onPeek={props.onPeek} />
+        )}
+        {props.first ? null : before
           ? <div className={s.last} data-feed-last=""><span className={s.on}><Button chip={false} onPress={before.onReturn}>{t('back.return')}</Button></span></div>
           : words !== null && !leaving
             ? (
               <div className={s.last} data-feed-last="">
                 <Button chip={false} onPress={() => write(null)}>{t('card.ownCancel')}</Button>
-                <span className={s.on}><Button chip={false} isDisabled={stuck || words.trim() === ''} {...(stuck ? { disabledReason: t('card.withdrawn') } : {})} onPress={() => use(words)}>{t(props.words?.next ? 'card.next' : 'card.ownUse')}</Button></span>
+                <span className={s.on}><Button chip={false} isDisabled={stuck || words.trim() === ''} {...(stuck ? { disabledReason: t('card.withdrawn') } : {})} onPress={() => submitWords(words)}>{t(props.words?.next ? 'card.next' : 'card.ownUse')}</Button></span>
               </div>
             )
             : <Last {...props} can={can} onWords={() => write('')} next={settled !== null || !can('skip') || card.kind === 'result' || card.kind === 'for_you'} />}
@@ -147,9 +162,9 @@ export function FeedCard(props: FeedCardProps) {
     </div>
   );
 
-  function use(said: string): void {
+  function submitWords(said: string): void {
     if (stuck || said.trim() === '') return;
-    keepTyped(card.id, null);
+    if (!props.first) keepTyped(card.id, null);
     // Exactly what was typed, and always as one's own words: never the answer that reads the same.
     props.onAnswer({ kind: 'own', text: said, value: said.trim() });
   }
@@ -286,24 +301,26 @@ function Items({ card, onUndoItem, stateOf }: { card: Card } & Pick<FeedCardProp
   );
 }
 
-function OwnWords({ label, most, text, onText, onUse }: { label: string | undefined; most: number; text: string; onText: (v: string) => void; onUse: () => void }) {
+function OwnWords({ label, most, text, onText, onUse, takesFocus }: { takesFocus: boolean; label: string | undefined; most: number; text: string; onText: (v: string) => void; onUse: () => void }) {
   const t = useStrings(strings);
+  const readers = useReaders();
   const field = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
+    if (!takesFocus) return;
     const el = field.current;
     // Words from before open by themselves, also beside a Bot: the keyboard stays with whoever writes in another field, or the
     // next words to the Bot would go out as an answer.
     if (document.activeElement?.matches('input, textarea, [contenteditable="true"]')) return;
     el?.focus({ preventScroll: true });
     el?.setSelectionRange(el.value.length, el.value.length);
-  }, []);
+  }, [takesFocus]);
   // Enter uses the words, Shift and Enter begins a new line. Never the Enter an input method takes for itself.
   const onKeyDown = (e: KeyboardEvent): void => {
     if (e.key !== 'Enter' || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey || isComposing(e.nativeEvent)) return;
     e.preventDefault();
     onUse();
   };
-  return <div className={s.answers}><TextField label={label ?? t('card.ownLabel')} value={text} onChange={onText} onKeyDown={onKeyDown} maxLength={most} multiline rows={2} inputRef={field} /></div>;
+  return <div className={s.answers}><TextField label={label ?? t('card.ownLabel')} value={text} onChange={onText} onKeyDown={onKeyDown} maxLength={most} multiline rows={2} inputRef={field} {...readers} /></div>;
 }
 
 function Last({ card, can, onWords, next, onUnsure, onNext, onAnswer, onOpen, advice, noNext, more, leaving }: FeedCardProps & { can: Can; onWords: () => void; next: boolean }) {
@@ -323,7 +340,7 @@ function Last({ card, can, onWords, next, onUnsure, onNext, onAnswer, onOpen, ad
     <div ref={row} className={s.last} data-feed-last={leaving ? undefined : ''} data-tight={tight ? '' : undefined}>
       {asked ? <Button chip={false} {...small} pressed className={s.asked} onPress={() => undefined}>{t('card.unsure')}</Button>
         : can('unsure') && onUnsure && <Button chip={false} {...small} onPress={onUnsure}>{t('card.unsure')}</Button>}
-      {can('own') && <Button chip={false} {...small} icon="pen"{...(noNext ? {} : { className: s.pen })} aria-label={t('card.own')} onPress={onWords}>{t('card.own')}</Button>}
+      {can('own') && <Button variant="ghost" {...small} icon="pen"{...(noNext ? {} : { className: s.pen })} aria-label={t('card.own')} onPress={onWords}>{t('card.own')}</Button>}
       {card.made && onOpen && <Button chip={false} {...small} onPress={() => onOpen(card.made)}>{t('card.open')}</Button>}
       {more && more.length > 0 && <ActionMenu label={t('card.more')} placement="top start" items={[...more]} trigger={<IconButton icon="dots" variant="secondary" {...small} label={t('card.more')} />} />}
       {!noNext &&<span className={s.on} data-feed-next=""><Button chip={false} {...small} {...(less ? {} : { iconEnd: 'arrow-down' as const })} onPress={() => (next ? onNext() : onAnswer({ kind: 'skip' }))}>{t(next ? 'card.next' : 'card.skip')}</Button></span>}

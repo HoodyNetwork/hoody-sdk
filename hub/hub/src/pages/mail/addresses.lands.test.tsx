@@ -27,22 +27,22 @@ describe('addresses: where the mail ends up', () => {
   it('a mailbox shows its own storage and how full it is; an alias shows its mailbox', async () => {
     await renderPage(page, { path: '/mail/addresses' });
     await screen.findByRole('link', { name: 'ada@hoody.email' }, WAIT);
-    const own = rows().find((r) => r.address === 'ada@hoody.email')!.lands;
-    expect(own.startsWith(strings['col.ownStorage'])).toBe(true);
+    // The mailboxes have a list of their own, each with the space it uses.
+    const own = screen.getByRole('link', { name: 'ada@hoody.email' }).closest('li')!.textContent ?? '';
     // Each amount is one piece: no plain space between its number and its unit, so no line break there.
-    expect(own).toMatch(/[\d.,]+\u00a0[KMG]?B of [\d.,]+\u00a0[KMG]?B$/);
+    expect(own).toMatch(/[\d.,]+\u00a0[KMG]?B of [\d.,]+\u00a0[KMG]?B/);
     expect(rows().find((r) => r.address === 'invoices@ada.hoody.email')!.lands).toBe('work@ada.hoody.email');
     cleanup();
   });
 
-  it('sorted by it, a mailbox stands first and the addresses that deliver to it follow', async () => {
+  it('sorted by it, the addresses that deliver to one mailbox stand together', async () => {
     await renderPage(page, { path: '/mail/addresses' });
     await screen.findByRole('link', { name: 'ada@hoody.email' }, WAIT);
     await userEvent.click(head().querySelector('button') ?? head());
-    await waitFor(() => expect(rows()[1]!.lands).toBe('ada@hoody.email'), WAIT);
-    const [first, ...rest] = rows();
-    expect(first!.address).toBe('ada@hoody.email');
-    expect(rest.every((r) => r.lands === 'ada@hoody.email')).toBe(true);
+    // The order is one for all addresses: each mailbox stands first, then what delivers to it.
+    await waitFor(() => expect(rows()[0]!.address).toBe('ada@hoody.email'), WAIT);
+    expect(rows().length).toBeGreaterThan(1);
+    expect(rows().slice(1).every((r) => r.lands === 'ada@hoody.email')).toBe(true);
     cleanup();
   });
 });

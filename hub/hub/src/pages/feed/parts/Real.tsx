@@ -1,22 +1,23 @@
-// The real thing on a card, small: a sheet of paper, a page as it looks, a picture, the lines of a terminal, or a text. Only to look
-// at: nothing in it can be pressed, scrolled or read aloud, for the words of the card say what it is. A press on it opens the thing
-// itself, as "Look at it" does.
-import { useStrings } from '@kit';
+// The card shows a small preview of the real thing. A single preview shares the header's "Look at it" action.
+// When choosing between versions each preview opens separately and the words below it answer.
+import { SrOnly, TextButton, useDocumentTheme, useStrings } from '@kit';
+import { keyWithin } from '@kit/keyWithin';
 import { hostEnv } from '@core';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useContent, useFile, useMakingText, type FileAt, type FileRead } from '../data';
+import { canMeasure } from '../measured';
 import { LOOK_RIGHTS, pictureOf, thingAt } from '../outcome';
 import { halfOf, keepHalf } from '../own';
 import { useBox } from '../room';
 import type { Card, Made, Making, OutcomeFile, Ready, Show } from '../types';
-import { canDraw, hasGap, isSheet, pictureOfPage, type Written } from './paper';
+import { MeasureFrame } from './DraftFrame';
+import { canDraw, hasDarkForm, hasGap, isSheet, pictureOfPage, type Written } from './paper';
 import strings from './Run.strings.en.json';
 import s from './Run.module.css';
 import { Sheet } from './Sheet';
 
-/** A page is laid out as wide as a window and then made smaller, so that it looks as it does in one. In a narrow frame that is the window
- *  of a phone: a wide one made so small could not be read. */
-const windowOf = (w: number): number => (w < 480 ? 480 : 960);
+/** Show at least one screen of each version, including what comes after a shared header. */
+const SCREEN = { w: 960, h: 640 };
 
 /** `text`: the words or the page itself, for a picture its data, for `web` the address. '': it is still being read. What the page
  *  writes on a sheet stands beside it. */
@@ -28,25 +29,30 @@ export interface Thing extends Pick<Written, 'answer' | 'isGrowing'> {
   hasChanged?: boolean;
 }
 
-function Small({ children }: { children: (size: { inlineSize: number; blockSize: number; scale: string }) => ReactNode }) {
+/** Measure the same viewport the picture uses. A remote site never reports its height to the Hub. */
+function Small({ kind, text, version }: { kind: 'page' | 'web'; text: string; version: boolean }) {
+  const t = useStrings(strings);
   const box = useRef<HTMLDivElement>(null);
   const { w, h } = useBox(box);
-  const wide = windowOf(w);
+  const wide = version && h > 0 ? Math.max(SCREEN.w, Math.ceil(w * SCREEN.h / h)) : SCREEN.w;
   const scale = w / wide;
-  return <div ref={box} className={s.window}>{w > 0 && h > 0 && children({ inlineSize: wide, blockSize: Math.ceil(h / scale), scale: String(scale) })}</div>;
-}
-
-/** A page somebody or a model wrote, its upper part: a picture of itself, as when it is opened (DraftFrame.tsx says why). */
-const SmallPage = ({ html }: { html: string }): ReactNode => <Small>{(size) => <PagePicture html={html} style={size} />}</Small>;
-function PagePicture({ html, style }: { html: string; style: { inlineSize: number; blockSize: number; scale: string } }) {
-  const { inlineSize: w, blockSize: h } = style;
-  const src = useMemo(() => pictureOfPage(html, { w, h, wide: w, window: h }), [html, w, h]);
-  return <img src={src} alt="" decoding="sync" style={style} data-feed-page="" />;
-}
-/** The page itself, at its own address, which is never one of the Hub (outcome.ts mayFrame). */
-function SmallWeb({ url }: { url: string }) {
-  const t = useStrings(strings);
-  return <Small>{(size) => <iframe title={t('card.picture')} tabIndex={-1} aria-hidden="true" sandbox={LOOK_RIGHTS} referrerPolicy="no-referrer" allow="" src={url} style={size} />}</Small>;
+  const high = scale > 0 ? Math.ceil(h / scale) : 0;
+  const style = { inlineSize: wide, blockSize: high, scale: String(scale) };
+  const isDark = useDocumentTheme() === 'dark';
+  const src = useMemo(() => kind === 'page' && high > 0 ? pictureOfPage(text, { w: wide, h: high, wide, window: high, isDark }) : '', [text, kind, wide, high, isDark]);
+  const [measured, setMeasured] = useState<{ text: string; wide: number; high: number; cut: boolean }>();
+  const known = measured && measured.text === text && measured.wide === wide && measured.high === high ? measured : null;
+  return (
+    <div ref={box} className={s.window} data-cut={known?.cut ? 'below' : undefined}>
+      {high > 0 && (kind === 'web'
+        ? <iframe title={t('card.picture')} tabIndex={-1} aria-hidden="true" sandbox={LOOK_RIGHTS} referrerPolicy="no-referrer" allow="" src={text} style={style} />
+        : <img src={src} alt="" decoding="sync" style={style} data-feed-page="" />)}
+      {src && !known && canMeasure() && (
+        <MeasureFrame key={`${wide} ${high} ${text}`} html={text} page={{ w: wide, h: high }}
+          onSaid={(found) => setMeasured({ text, wide, high, cut: (found?.size?.h ?? 0) > high })} />
+      )}
+    </div>
+  );
 }
 
 /** Whether this is a sheet of paper; any other page keeps its own way. */
@@ -84,16 +90,18 @@ export interface RealProps {
   ahead?: readonly string[] | undefined;
   /** One of the small ones in a row. */
   isTile?: boolean | undefined;
+  /** The words under this picture are a separate button that chooses the version. */
+  version?: { describedBy: string; open: (trigger: HTMLElement) => void };
   onOpen?: (() => void) | undefined;
 }
-export function Real({ show, card, isHere, ahead, isTile = false, onOpen }: RealProps) {
+export function Real({ show, card, isHere, ahead, isTile = false, version, onOpen }: RealProps) {
   const t = useStrings(strings);
   const { kind, text } = show;
   const isPaper = useIsSheet(show);
   /** It stays whole on its table: nothing on it is to come closer to. */
   const isWhole = useMemo(() => isPaper && show.gap === undefined && !hasGap(text), [isPaper, show.gap, text]);
   const box = useRef<HTMLDivElement>(null);
-  // For a finger or a mouse alone: the keyboard and a screen reader have the button "Look at it" on the same card.
+  // A single picture has a separate "Look at it" button in the card header.
   const opens = useRef(onOpen);
   useEffect(() => { opens.current = onOpen; });
   /** A picture the browser cannot draw is none, and leaves no frame behind. */
@@ -105,13 +113,23 @@ export function Real({ show, card, isHere, ahead, isTile = false, onOpen }: Real
     el?.addEventListener('click', press);
     return () => el?.removeEventListener('click', press);
   }, [isGone]);
+  /** In the dark a page keeps its own colours; one without a dark form lies in a dark frame, a little dimmed (Run.module.css). */
+  const isBright = useDocumentTheme() === 'dark' && !isPaper && (kind === 'web' || (kind === 'page' && !hasDarkForm(text)));
   if (isGone) return null;
-  return (
-    <div ref={box} className={s.real} data-real={kind} data-tile={isTile ? '' : undefined} data-sheet={isWhole ? '' : undefined} data-opens={onOpen ? '' : undefined} aria-hidden="true">
-      {text === '' ? null : isPaper ? <Sheet html={text} title={t('card.picture')} fit={isTile ? 'tile' : 'table'} gap={show.gap} answer={show.answer} isGrowing={show.isGrowing} card={card} isHere={isHere} ahead={ahead} />
-        : kind === 'page' ? <SmallPage html={text} /> : kind === 'web' ? <SmallWeb url={text} /> : kind === 'picture' ? <img className={s.picture} src={text} alt="" onError={() => setBroken(text)} /> : <Text text={text} opens={onOpen !== undefined} />}
+  const picture = text === '' ? null
+    : isPaper ? <Sheet html={text} title={t('card.picture')} fit={isTile ? 'tile' : 'table'} gap={show.gap} answer={show.answer} isGrowing={show.isGrowing} card={card} isHere={isHere} ahead={ahead} />
+    : kind === 'page' || kind === 'web' ? <Small kind={kind} text={text} version={!!version} />
+    : kind === 'picture' ? <img className={s.picture} src={text} alt="" onError={() => setBroken(text)} />
+    : <Text text={text} opens={onOpen !== undefined} />;
+  if (version) return (
+    <div className={s.real} data-real={kind} data-opens="" data-bright={isBright ? '' : undefined} {...keyWithin}>
+      {picture}
+      <TextButton className={s.over!} aria-describedby={version.describedBy} onPress={(event) => version.open(event.target as HTMLElement)}>
+        <SrOnly>{t('card.look')}</SrOnly>
+      </TextButton>
     </div>
   );
+  return <div ref={box} className={s.real} data-real={kind} data-tile={isTile ? '' : undefined} data-sheet={isWhole ? '' : undefined} data-opens={onOpen ? '' : undefined} data-bright={isBright ? '' : undefined} aria-hidden="true">{picture}</div>;
 }
 
 /** A file, as it was read. null: it is gone, or there is nothing to show after all: then no picture, and never an empty frame. */

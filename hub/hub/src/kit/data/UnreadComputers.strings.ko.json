@@ -1,0 +1,20 @@
+{
+  "row.fault_other": "컴퓨터 {{count}}대를 읽지 못했어요",
+  "row.off_other": "컴퓨터 {{count}}대가 꺼져 있어요",
+  "row.rest_other": "읽지 않은 컴퓨터 {{count}}대",
+  "title": "읽지 않은 컴퓨터",
+  "lede": "이 컴퓨터에 있는 항목은 이 목록에 없어요.",
+  "group.signedOut": "에이전트가 로그아웃됨",
+  "group.unsure": "로그인 상태 확인 안 됨",
+  "group.noAnswer": "읽지 못했거나 일부만 읽음",
+  "group.attention": "확인 필요",
+  "group.starting": "시작하는 중",
+  "group.limit": "켜져 있지만 한 번에 읽기에는 너무 많아요",
+  "group.off": "꺼짐",
+  "refresh": "새로고침",
+  "signIn": "로그인",
+  "open": "열기",
+  "on": "{{action}}: {{name}}",
+  "all": "{{count}}대 모두 표시",
+  "less": "간단히 보기"
+}

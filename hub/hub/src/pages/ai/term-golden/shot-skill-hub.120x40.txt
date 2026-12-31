@@ -10,7 +10,7 @@
  Vault                 │   Skill                                Published at ⓘ                     Installs ⓘ
                        │   changelog                            atlas/skills                   1,200 installs    [Read]
 On atlas ▾             │
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

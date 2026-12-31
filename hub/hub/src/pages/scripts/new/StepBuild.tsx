@@ -3,6 +3,7 @@
 // (replay, then the stream from the replay's cursor) and is display only: the answer decides. Only a readable, usable
 // answer is "written"; a lost or unreadable end is "can't tell yet" with Check again. A late answer of an older
 // attempt never replaces newer code, and the last usable code stays the draft's until a newer one is usable.
+import { WriterModel, type WriterChoice } from '../parts/WriterModel';
 import { AnatomySection, Band, ConfirmDialog, Disclosure, CodeEditor, InlineActions, ItemList, Meter, Verdict, VerdictMark, useNow, useStrings } from '@kit';
 import { useBuildProgress } from './StepBuild.hooks';
 export { useBuild, useBuildProgress } from './StepBuild.hooks';
@@ -14,12 +15,13 @@ export { SLOW_MS, refusedOf, buildOf, forgetRepairs } from './StepBuild.pure';
 export type { Build, RefusedWhy } from './StepBuild.pure';
 import type { Binding } from '../data';
 import strings from '../strings.en.json';
-import { askNoteKey, askNoteVars } from '../parts/useAsk';
+import { modelFailure, askNoteKey, askNoteVars } from '../parts/useAsk';
 import { useBuildRun } from './record';
 import { elapsed, words } from './progress';
 import f from './Flow.module.css';
 
 export interface StepBuildProps {
+  model?: WriterChoice;
   b: Binding | null;
   draftId: string;
   computer: string;
@@ -78,7 +80,7 @@ export function StepBuild(p: StepBuildProps) {
       </>
     );
   } else if (build.k === 'no_script') verdict = <Verdict framed={false} label={label} {...(build.why !== 'none' ? { next: t(`ai.err.${build.why}` as never) } : {})}><VerdictMark tone="danger">{t('flow.built.noScript')}</VerdictMark></Verdict>;
-  else if (build.k === 'failed') verdict = <Verdict framed={false} label={label} next={t(askNoteKey(build.code) as never, askNoteVars(build.code) as never)}><VerdictMark tone="danger">{t('flow.built.failed')}</VerdictMark></Verdict>;
+  else if (build.k === 'failed' || (build.k === 'not_sent' && modelFailure(build.code))) verdict = <Verdict framed={false} label={label} next={t(askNoteKey(build.code) as never, askNoteVars(build.code) as never)}><VerdictMark tone="danger">{t('flow.built.failed')}</VerdictMark></Verdict>;
   else if (build.k === 'stopped') verdict = <Verdict framed={false} label={label}>{t('flow.built.stopped')}</Verdict>;
   else if (build.k === 'unknown' && build.reading) verdict = <Verdict framed={false} label={label}>{t('flow.built.reading')}</Verdict>;
   else if (build.k === 'unknown') verdict = <Verdict framed={false} label={label}>{t(build.stop ? 'flow.built.stopUnknown' : 'flow.built.unknown', { computer: p.computer })}</Verdict>;
@@ -115,6 +117,7 @@ export function StepBuild(p: StepBuildProps) {
         </div>
       ) : null}
       {askEdited ? <Band tone="warn" size="table" /* noDetails: building again replaces edited code; asked once, nothing was sent */>{t('flow.check.replaceEdited')}</Band> : null}
+      {!choose && !running && <WriterModel model={p.model} code={build.k === 'failed' || build.k === 'not_sent' ? build.code : undefined} />}
       {/* The build's one control row follows its state and never folds: Stop while it runs, Check again
           when its outcome is unknown, Build (again) and Write it myself after it ends. */}
       <InlineActions
@@ -131,7 +134,7 @@ export function StepBuild(p: StepBuildProps) {
           ...(build.k === 'no_script' || build.k === 'failed' ? [{ id: 'write-myself', label: t('flow.built.writeMyself'), onPress: p.onWriteMyself }] : []),
         ]}
       />
-      <ConfirmDialog confirmIcon="reload"
+      <ConfirmDialog sign="scripts" confirmIcon="reload"
         overlayId="scripts-new-build-replace"
         isOpen={p.api.askReplace}
         onOpenChange={(o) => { if (!o) p.api.cancelReplace(); }}

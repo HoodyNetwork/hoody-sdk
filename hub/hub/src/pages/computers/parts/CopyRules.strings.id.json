@@ -2,7 +2,7 @@
   "group": "Salin juga",
   "group.now": "Salin juga (keadaan sekarang, bukan saat snapshot)",
   "firewall": "Aturan firewall",
-  "firewall.on": "Akses internet yang diblokir tetap diblokir di salinan; jika tidak, penyalinan gagal.",
+  "firewall.on": "Salinan memblokir akses internet yang sama. Jika aturannya tidak dapat disalin, salinan tidak dibuat.",
   "firewall.off": "Yang diblokir firewall terbuka di salinan, termasuk akses internet.",
   "firewall.cannot": "Login ini tidak dapat menyalin aturan firewall: yang diblokir aturan itu terbuka di salinan.",
   "network": "Pengaturan jaringan (proxy atau blokir)",

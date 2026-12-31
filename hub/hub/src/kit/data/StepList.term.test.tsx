@@ -45,7 +45,7 @@ test('80 columns: a row\'s control is whole, at the end of its own row', async (
 
 test('a place is caps, a rule runs from it to its link, and places are a blank row apart', async () => {
   const { t, rows } = await draw(<StepList label="How to turn privacy off" groups={groups()} />, 80);
-  expect(rows[0]).toMatch(/^IN TELEGRAM ─{20,} Open @BotFather/);
+  expect(rows[0]).toMatch(/^IN TELEGRAM ─{20,} Open @BotFather ⇗ \[Copy link\]$/);
   const back = rows.findIndex((r) => r.startsWith('BACK HERE '));
   expect(rows[back]).toMatch(/^BACK HERE ─{60,}$/);
   expect(rows[back - 1]).toBe('');
@@ -65,7 +65,7 @@ test('under 75 columns the control drops under its text, in the text\'s column, 
   t.renderer.destroy();
 }, 30_000);
 
-test('Tab order is the drawn order (the code line, then the control) and Enter presses the control', async () => {
+test('Tab follows Copy link, the code line and the control, and Enter presses the control', async () => {
   let pressed = 0;
   const { t } = await draw(<StepList label="How to turn privacy off" groups={groups(() => { pressed += 1; })} />, 80);
   const seen: string[] = [];
@@ -77,8 +77,8 @@ test('Tab order is the drawn order (the code line, then the control) and Enter p
     seen.push(`${f.role}:${f.name ?? ''}`);
     if (f.role === 'button' && f.name === 'Check now') break;
   }
-  expect(seen[0]).toBe('button:Copy this line'); // the place's link is a terminal hyperlink (kit ExtLink), not a Tab stop
-  expect(seen[seen.length - 1]).toBe('button:Check now');
+  // The terminal hyperlink itself takes no Tab stop.
+  expect(seen).toEqual(['button:Copy link', 'button:Copy this line', 'button:Check now']);
   t.mockInput.pressEnter();
   await t.settle();
   expect(pressed).toBe(1);

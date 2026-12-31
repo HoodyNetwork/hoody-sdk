@@ -4,7 +4,8 @@
 // Sharing is set on the base host only: a key limited to one realm sees why the section is off. Each write is proved
 // by reading again, and a write whose outcome is unknown shows its band.
 import { useCan, useCore } from '@core';
-import { Beside, Button, ConfirmDialog, Facts, InlineActions, Notice, ProjectPicker, Row, Stack, StatusPill, SubSection, followPageLink, useGo, usePageLink, useShellData, useStrings, type ActionSpec, type SectionActions, type SectionState } from '@kit';
+import { Beside, Button, ConfirmDialog, Facts, InlineActions, Notice, Row, Stack, StatusPill, SubSection, followPageLink, useGo, useDrawerParam, useWindow, usePageLink, useShellData, useStrings, type ActionSpec, type SectionActions, type SectionState } from '@kit';
+import { ProjectChoice } from './Choose';
 import { useState } from 'react';
 import { links as computers, useNewProject } from '../../computers/links';
 import { MEMBERS_MAX, source, useAllProjects, useWrite, type ShareVars } from '../data';
@@ -56,20 +57,24 @@ export function useSharing(m: Mailbox, onSaved: (m: Mailbox) => void) {
   // Setting a project hands the mailbox to its people, so the API asks for mail.send too (a paused account says so first).
   const sendWhy = sendOff(t, ctx);
   const pid = m.projectId ?? null;
-  const [picked, setPicked] = useState<string | undefined>(undefined);
-  const [confirming, setConfirming] = useState(false);
-  const [stopping, setStopping] = useState(false);
+  const [selection, setPicked] = useState<string | undefined>(undefined);
+  const [shareId, openShare, closeShare] = useDrawerParam('share');
+  const [stopping, setStopping] = useWindow(`mail-stop-sharing-${pid}`);
   // The people shown: those of the project the mailbox is shared with, or, before Share, those of the picked project.
-  const shown = pid ?? picked ?? null;
   // The owner reads them to pick one; a member reads them to name the project the mailbox is shared with.
   const projects = source.useQuery<readonly Project[]>('projects', undefined, { enabled: (owner || pid !== null) && !off && projectsRead });
-  const members = source.useQuery<Members, string>('members', shown ?? '', { enabled: shown !== null && !off && membersRead });
   // The later pages of the projects: to pick from, or when the project the mailbox is shared with is not in the first.
   const every = useAllProjects(projects.data, pid === null ? owner && allowed && !off && projectsRead : !projects.data?.some((p) => p.id === pid));
   // Only the account's own projects can take its mailbox (the list also holds projects others shared with it).
   const ownProjects = every.rows?.filter((p) => p.userId === account);
+  // A mailbox being deleted takes no new project: Share says so, and an address that asks for it picks nothing.
+  const deleting = m.state === 'deleting';
+  const requested = pid === null && !deleting && owner && allowed && !off && projectsRead && shareId && ownProjects?.some((p) => p.id === shareId) ? shareId : undefined;
+  const picked = requested ?? selection;
+  const shown = pid ?? picked ?? null;
+  const members = source.useQuery<Members, string>('members', shown ?? '', { enabled: shown !== null && !off && membersRead });
   // A project made here is picked; Share still asks before anybody gets the mailbox.
-  const adding = useNewProject((made) => { setPicked(made); void projects.refetch(); }, owner && allowed && !off && projectsRead && writeOff === undefined);
+  const adding = useNewProject((made) => { setPicked(made); void projects.refetch(); }, owner && allowed && !off && projectsRead && writeOff === undefined && !deleting);
   // None of its own among those read so far says nothing about the rest.
   const noneYet = ownProjects?.length === 0 && every.more?.state === 'loading';
   const share = useWrite<ShareVars, Mailbox | null>('mailboxShare');
@@ -79,14 +84,19 @@ export function useSharing(m: Mailbox, onSaved: (m: Mailbox) => void) {
     if (r.outcome === 'done' && r.data) onSaved(r.data);
     return tell(t, t('share.failed'), r, () => share.check());
   };
-  const shareOff = writeOff ?? sendWhy ?? (!allowed ? t('ent.sharing_allowed.off') : !picked ? t('share.pickFirst') : undefined);
+  const shareOff = writeOff ?? (deleting ? t('box.deleting') : undefined) ?? sendWhy ?? (!allowed ? t('ent.sharing_allowed.off') : !picked ? t('share.pickFirst') : undefined);
+  const confirming = requested !== undefined && shareOff === undefined;
+  const setConfirming = (open: boolean) => {
+    if (!open) closeShare();
+    else if (picked) openShare(picked);
+  };
   // Stopping hands the mailbox back: in the section's menu, confirmed, like the other removals (never a button beside Manage).
-  const stop = { id: 'share-stop', label: t('share.stop'), icon: 'x', tone: 'danger', onAction: () => setStopping(true), isDisabled: writeOff !== undefined, disabledReason: writeOff } as const;
+  const stop = { id: 'share-stop', label: t('share.stop'), icon: 'x', tone: 'danger', opens: true, onAction: () => setStopping(true), isDisabled: writeOff !== undefined, disabledReason: writeOff } as const;
   // While the mailbox is being deleted the project's people can't use it, and a restore gives it back to them: Stop
   // sharing is offered in view then, not only in the menu (the API takes a change of the project alone meanwhile).
-  const deleting = m.state === 'deleting';
   const stopInView: ActionSpec = { id: 'share-stop-deleting', label: t('share.stop'), busy: share.running, onPress: () => setStopping(true), disabledReason: writeOff };
   const stopNow = async () => {
+    if (!stopping || pid === null || writeOff !== undefined) return;
     setStopping(false);
     await run({ id: m.id, project: null });
   };
@@ -105,12 +115,16 @@ export function useSharing(m: Mailbox, onSaved: (m: Mailbox) => void) {
     ? undefined
     : pid !== null ? undefined : owner && allowed && projectsRead ? (noneYet ? { kind: 'loading', rows: 3 } : stateOf(projects)) : undefined;
   const confirm = async () => {
-    const p = picked;
+    if (!confirming) return;
+    const p = requested;
     setConfirming(false);
     if (p && (await run({ id: m.id, project: p }))) setPicked(undefined);
   };
+  // What sharing does is said where it is true and of use: shared, or free to share; never while the mailbox is being
+  // deleted (nobody can use it then) or beside the words why it cannot be shared.
+  const explained = !off && !deleting && (pid !== null || (owner && allowed && projectsRead));
   return {
-    owner, allowed, off, writeOff, pid, deleting, stopInView, picked, setPicked, confirming, setConfirming, confirm, stopping, setStopping, stopNow, share, shareGo, state, actions,
+    explained, owner, allowed, off, writeOff, pid, deleting, stopInView, picked, setPicked, confirming, setConfirming, confirm, stopping: stopping && pid !== null && writeOff === undefined, setStopping, stopNow, share, shareGo, state, actions,
     adding, projects: ownProjects, projectsMore: every.more, allProjects: every.rows, members, projectsRead, membersRead,
   };
 }
@@ -169,11 +183,11 @@ export function SharingBody({ v }: { v: Sharing }) {
     const name = v.projects?.find((p) => p.id === v.picked)?.name ?? '';
     return (
       <>
-        <ProjectPicker label={t('share.pick')} placeholder={t('share.pickFirst')} projects={v.projects} more={v.projectsMore} value={v.picked} onChange={v.setPicked} isDisabled={v.writeOff !== undefined} add={v.adding.add} />
+        <ProjectChoice label={t('share.pick')} placeholder={t('share.pickFirst')} projects={v.projects} more={v.projectsMore} value={v.picked} onChange={v.setPicked} isDisabled={v.writeOff !== undefined || v.deleting} add={v.adding.add} />
         <Beside panel={v.adding.panel} />
         <InlineActions actions={[]} primary={v.shareGo} />
         <Notice level="calm">{t('share.otp')}</Notice>
-        <ConfirmDialog overlayId="mail-share-confirm" confirmIcon="realm"
+        <ConfirmDialog sign="mail" overlayId="mail-share-confirm" confirmIcon="realm"
           isOpen={v.confirming && v.picked !== undefined}
           onOpenChange={(o) => (o ? undefined : v.setConfirming(false))}
           title={t('share.confirmTitle', { project: name })}
@@ -209,7 +223,7 @@ export function SharingBody({ v }: { v: Sharing }) {
           <People v={v} />
         </SubSection>
       )}
-      <ConfirmDialog overlayId="mail-share-stop" confirmIcon="x" tone="danger" isOpen={v.stopping} onOpenChange={(o) => (o ? undefined : v.setStopping(false))}
+      <ConfirmDialog sign="mail" overlayId="mail-share-stop" confirmIcon="x" tone="danger" isOpen={v.stopping} onOpenChange={(o) => (o ? undefined : v.setStopping(false))}
         title={project !== undefined ? t('share.stopTitle', { project }) : t('share.stopTitleUnnamed')} body={t('share.stopBody')} confirmLabel={t('share.stop')} busy={v.share.running} onConfirm={() => void v.stopNow()} />
     </Stack>
   );

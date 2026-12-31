@@ -1,5 +1,6 @@
 {
   "action.cancel": "Cancelar",
+  "mark.unread": "Não lido",
   "action.close": "Fechar",
   "action.back": "Voltar",
   "action.next": "Próximo",
@@ -61,7 +62,7 @@
   "breadcrumbs": "Caminho da página",
   "page.notFound.title": "Página não encontrada",
   "page.notFound.body": "Este endereço não corresponde a nenhuma página do Hub.",
-  "page.notFound.home": "Ir para Início",
+  "page.notFound.home": "Ir para IA e Bots",
   "page.loadError": "Não foi possível carregar esta página. Tente de novo em instantes.",
   "page.framed.title": "Abra esta página em uma guia separada",
   "page.framed.body": "O Hub não exibe esta página dentro de outra.",
@@ -125,6 +126,10 @@
   "select.more_many": "Mais {{count}} resultados. Digite para refinar a lista.",
   "select.more_other": "Mais {{count}} resultados. Digite para refinar a lista.",
   "faq.title": "Perguntas",
+  "faq.search": "Buscar nas respostas",
+  "faq.none": "Nenhuma resposta contém essas palavras.",
+  "faq.noneAsk": "Nenhuma resposta contém essas palavras. Seu agente pode responder.",
+  "faq.ask": "Pergunte ao seu agente",
   "faq.peek": "Resposta",
   "upgrade.near": "Perto do limite: {{label}}",
   "upgrade.full": "No limite: {{label}}",
@@ -135,6 +140,5 @@
   "held.elsewhere": "O envio partiu de outra guia ou página. Você só pode parar de acompanhar por lá.",
   "held.inFlight": "Ainda aguardando a resposta.",
   "rule.met": "Feito",
-  "rule.unmet": "Ainda não",
-  "mark.unread": "Não lido"
+  "rule.unmet": "Ainda não"
 }

@@ -31,7 +31,9 @@ const picker = (p: Partial<PickerProps>) => (
 const OFFERED = TILE_PROGRAMS.filter((p) => startView(CATALOG, p) !== undefined);
 const row = (name: string) => screen.getByRole('row', { name: new RegExp('^' + name) });
 /** The chosen computer's step: its Hoody Kit card. */
-const kitCard = () => screen.findByRole('heading', { name: new RegExp('^' + S['picker.kit'] + ' · \\d+$') });
+const kitCard = () => screen.findByRole('heading', { name: S['picker.kit'] });
+/** The head's own field: the computer this step is about, and the way to another one. */
+const computerField = () => screen.getByRole('button', { name: new RegExp(S['picker.on']!) });
 const crumbs = () => screen.getByRole('navigation', { name: S['picker.title'] });
 
 beforeEach(() => { bootFixtureCore({ rules: [] }); });
@@ -61,7 +63,7 @@ describe('Add a program: each computer row shows its Hoody programs', () => {
     await user.click(within(row('borealis')).getByText(new RegExp(S['program.terminal']!)));
     expect(await kitCard()).toBeInTheDocument();
     expect(onPick).not.toHaveBeenCalled();
-    expect(within(crumbs()).getAllByRole('button').map((b) => b.textContent)).toEqual([S['picker.allComputers']]);
+    expect(computerField()).toHaveTextContent('borealis');
   });
 
   it('the tile itself still opens the computer\'s step 2; Enter in the search field picks the first tile found the same way', async () => {
@@ -70,7 +72,8 @@ describe('Add a program: each computer row shows its Hoody programs', () => {
     await user.click(row('atlas'));
     expect(await kitCard()).toBeInTheDocument();
     expect(screen.getByText('atlas', { selector: '[aria-current="step"]' })).toBeInTheDocument();
-    await user.click(within(crumbs()).getByRole('button', { name: 'Back to All computers' }));
+    cleanup();
+    render(picker({}));
     await user.type(screen.getByRole('searchbox', { name: S['picker.search'] }), 'bor{Enter}');
     expect(await screen.findByText('borealis', { selector: '[aria-current="step"]' })).toBeInTheDocument();
   });
@@ -128,24 +131,27 @@ describe('Add a program: the count and the way back to all the computers', () =>
     render(picker({}));
     await user.click(row('atlas'));
     await user.click(await findTile(new RegExp('^' + S['program.terminal'])));
-    await user.click(await screen.findByRole('button', { name: 'Back to All computers' }));
-    await user.click(row('borealis'));
+    await user.click(await screen.findByRole('button', { name: /^Back to atlas/ }));
+    await user.click(computerField());
+    await user.click(await screen.findByRole('option', { name: /borealis/ }));
+    await waitFor(() => expect(computerField()).toHaveTextContent('borealis'));
     await user.click(await findTile(new RegExp('^' + S['picker.extension'])));
     expect(await within(crumbs()).findByRole('button', { name: 'Back to borealis' })).toBeInTheDocument();
     expect(crumbs()).not.toHaveTextContent(S['program.terminal']!);
   });
 
-  it('past the first step the first crumb is All computers, and it goes back to the whole list', async () => {
+  it('past a computer\'s step the way back goes to that computer, whose field has all the computers', async () => {
     const user = userEvent.setup();
     render(picker({}));
-    await user.type(screen.getByRole('searchbox', { name: S['picker.search'] }), 'bor');
-    await user.click(row('borealis'));
-    await user.click(await findTile(new RegExp('^' + S['program.terminal'])));
-    await user.click(await screen.findByRole('button', { name: 'Back to All computers' }));
-    expect(screen.getByRole('searchbox', { name: S['picker.search'] })).toHaveValue('');
-    expect(screen.getAllByRole('row', { name: /^(atlas|borealis|cedar)/ })).toHaveLength(3);
     // On the first step itself the crumb is the step's own name, not a button.
     expect(within(crumbs()).queryAllByRole('button')).toHaveLength(0);
     expect(crumbs()).toHaveTextContent(S['picker.computer']!);
+    await user.type(screen.getByRole('searchbox', { name: S['picker.search'] }), 'bor');
+    await user.click(row('borealis'));
+    await user.click(await findTile(new RegExp('^' + S['program.terminal'])));
+    await user.click(await screen.findByRole('button', { name: /^Back to borealis/ }));
+    expect(await kitCard()).toBeInTheDocument();
+    await user.click(computerField());
+    for (const name of ['atlas', 'borealis', 'cedar']) expect(await screen.findByRole('option', { name: new RegExp(name) })).toBeInTheDocument();
   });
 });

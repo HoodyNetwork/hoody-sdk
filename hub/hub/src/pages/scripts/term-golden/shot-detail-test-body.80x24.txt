@@ -1,11 +1,11 @@
  ≡  ▐━┓ HOODY  Scripts  ! AI needs you     ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Scripts  Esc
- Order status  ✗ Failing                                                    [⋯]
- /orders/:id  ·  atlas
+ Build status  ✗ Failing                                                    [⋯]
+ /builds/:id  ·  atlas
   Overview   Code   Test   Settings
  ──────────────────━━━━━━──────────────────────────────────────────────────────
  Method  Address
- │ GET ▾ │ /orders/hub-probe
+ │ GET ▾ │ /builds/hub-probe
                                                                               █
   ▷ Send  ● Passed · 200 41 ms                                                █
                                                                               █

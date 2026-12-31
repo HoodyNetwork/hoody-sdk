@@ -1,0 +1,16 @@
+{
+  "back": "Torna a {{name}}",
+  "forward": "Avanti: {{name}}",
+  "hint": "Torna a {{name}}. Tieni premuto per vedere le ultime pagine visitate.",
+  "list": "Dove eri",
+  "open": "Mostra gli ultimi luoghi visitati",
+  "program.terminal": "Terminale di {{computer}}",
+  "program.display": "Desktop di {{computer}}",
+  "program.other": "Un programma di {{computer}}",
+  "said.computer": "Di nuovo su {{computer}}.",
+  "said.realm": "Di nuovo in {{realm}}.",
+  "said.both": "Di nuovo su {{computer}}, in {{realm}}.",
+  "realm.all": "tutte le aree",
+  "realm.every": "Tutte le aree",
+  "computer.every": "Tutti i computer"
+}

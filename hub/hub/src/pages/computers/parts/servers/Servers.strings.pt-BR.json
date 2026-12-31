@@ -32,5 +32,5 @@
   "more_one": "e mais {{count}}",
   "more_many": "e mais {{count}}",
   "more_other": "e mais {{count}}",
-  "peak": "{{lane}} · {{pct}}%"
+  "peak": "{{lane}} · {{pct}}% em uso"
 }

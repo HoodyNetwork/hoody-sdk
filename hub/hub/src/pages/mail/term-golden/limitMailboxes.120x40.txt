@@ -11,7 +11,7 @@
                        │   Inboxes               │                                                                     █
 On atlas ▾             │   A ada@hoody.email  2  │ ── Your subdomain ───────────────────────── [Show all realms] [⋯] ─ █
  Programs & apps       │   A work@ada.hoody.… 1  │ Change your subdomain from the All realms view: its mailboxes can   █
- Schedules             │   O orders@hoodymail.…  │ be in any realm.                                                    █
+ Schedules             │   A alerts@hoodymail.…  │ be in any realm.                                                    █
  Scripts               │                         │ Any name at your subdomain                                          █
  Logs                  │                         │ anything@ada.hoody.email                                     [copy] █
  Tunnels               │                         │ Any name before @ reaches your mailbox.                             █
@@ -29,8 +29,8 @@ Account                │                         │ 66 addresses  [↻ Refres
  Referrals             │                         │ ▌ ada@hoody.email                                        ● Active ⋯
  Keys and tokens       │                         │    Mailbox  · Ada
  API                   │                         │
- Notifications      26 │                         │   orders@hoodymail.test                                  ● Active ⋯
- Account               │                         │    Mailbox  · Orders
+ Notifications      26 │                         │   alerts@hoodymail.test                                  ● Active ⋯
+ Account               │                         │    Mailbox  · Alerts
                        │                         │
  + Rent servers        │                         │   work@ada.hoody.email                                   ● Active ⋯
  Guide                 │                         │    Mailbox  · Ada at work

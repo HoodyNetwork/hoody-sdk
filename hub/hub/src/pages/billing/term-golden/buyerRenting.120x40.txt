@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                          ◆ Personal ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Plans & Billing                                                     Wallet $0.00  [Add funds]
- Computers             │  Your computers run on a server. A larger plan lets you run more of them
- Files                 │  or give each one more power.
- Bots                  │
- Email               3 │   Plans   Bare metal   Wallet & usage   Documents
- Domains               │  ━━━━━━━──────────────────────────────────────────────────────────────────────────────────────
- Board                 │
- Demo                  │  (•) Buy a new server  ( ) Upgrade a server  Manage servers and renewals                     █
- Vault                 │                                                                                              █
-                       │  Available in Germany, Finland, Singapore · Choose in checkout                               █
-On this computer       │  Plus  ✦ Recommended                                            $10 / month   Choose Plus →  █
- Programs              │    3 vCPU · 6 GB memory · 75 GB disk · Network up to 50 Mbps                                 █
- Schedules             │    Up to 12 computers · 10 mailboxes @hoody.email · 50 emails a day                          █
- Scripts               │    Host a site or keep a bot running.                                                        █
- Logs                  │    The lowest monthly rate for a new paid server.                                            █
- Tunnels               │    ▸ Everything in Plus                                                                      █
- Notes                 │                                                                                              █
- AI                    │  ─────────────────────────────────────────────────────────────────────────────────────────── █
- VMs                   │  Pro  Shared server                                              $25 / month  [Choose Pro →] ▀
-                       │    6 vCPU · 16 GB memory · 200 GB disk · Network up to 200 Mbps
-                       │    Up to 30 computers · 10 mailboxes @hoody.email · 250 emails a day
-                       │    Build larger projects in parallel.
-                       │    ▸ Everything in Pro
-                       │
-                       │  Paid monthly from your wallet
-Account                │
-▌Plans & Billing       │  ───────────────────────────────────────────────────────────────────────────────────────────
- Referrals             │
- Keys and tokens       │  Bare metal                                              From $29.90/mo  [Browse machines →]
- API                   │    ▸ Your own physical server  Instant delivery
- Notifications      26 │
- Account               │  Without a server: 1 mailbox @hoody.email · receive only
-                       │
- + Rent servers        │  Included with every plan
- Guide                 │
- Support             2 │
-                       │    Full Linux computers           The Hoody Kit                 Bots you can share
-hub.example.test       │    Each with its own files        Built-in tools for you and    One link per Bot: people
+ Home                  │  Billing                                                        Wallet $0.00  [⋯]   Add funds
+ Computers             │  Manage your servers, check your balance and track AI usage.
+ Files                 │
+ Bots                  │   Wallet & usage   Plans   Bare metal   Documents
+ Email               3 │  ━━━━━━━━━━━━━━━━─────────────────────────────────────────────────────────────────────────────
+ Addresses             │
+ Apps                  │                                                                                              █
+ Board                 │    ▪ Available balance                            ◷ Next renewals and end dates              █
+ Browsers              │    $0.00                                          Manage servers and renewals                █
+ Demo                  │                                                                                              █
+ Vault                 │    Pays for servers and domains. Bonus and        ▪ Tokyo Workshop                           █
+                       │    Referral credit normally pay for servers       Rental ends Nov 14, 2026                   █
+On this computer       │    only.                                                                                     █
+ Programs              │                                                                                              █
+ Schedules             │    Review AI usage Your reservations                                                         █
+ Scripts               │                                                                                              █
+ Logs                  │                                                                                              █
+ Tunnels               │                                                                                              █
+ Notes                 │  Your servers                                                                                █
+ AI                    │                                                                                              █
+ VMs                   │  / Search                   Filters ▾                                   1 server  [↻ Refresh]█
+                       │                                                                                              █
+                       │    JP Tokyo Workshop                                         ● Manual renewal [Extend rental]█
+                       │    Bare metal · Tokyo · Rental ends Nov 14, 2026 · Up to $35.00 for 30 more days             █
+                       │     · Add $35.00 to cover the full extension price. It ends on the date shown unless you     █
+Account                │       extend the rental. Adding funds alone doesn't extend it.                               █
+▌Billing               │                                                                                              █
+ Referrals             │                                                                                              █
+ Keys and tokens       │  Bare-metal servers end on the date shown unless you choose Extend rental. Adding funds alone█
+ API                   │  doesn't extend them.                                                                        █
+ Notifications      12 │                                                                                              █
+ Account               │                                                                                              █
+                       │  AI usage & limits                                                                           █
+ + Rent servers        │  Computers on the same server share its Hoody AI allowance. Where the allowance comes from   █
+ Guide                 │                                                                                              █
+ Support             2 │  · No server allowance to show yet.
+                       │    AI allowance is shown for each server you own.
+hub.example.test       │    [↻ Refresh usage]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

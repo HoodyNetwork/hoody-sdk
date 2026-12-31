@@ -16,7 +16,6 @@ export const FORM_SECTION_DEBT: Readonly<Record<'form.flat' | 'form.handGroup', 
     'pages/computers/parts/AccessPeople.tsx overlay:computers-access-people-add': 1,
     'pages/computers/parts/ExitIp.tsx overlay:computers-exit-ip': 1,
     'pages/keys/parts/KeyFields.tsx main': 1,
-    'pages/programs/sandbox/NewProgram.tsx overlay:programs-new-program': 1,
     'pages/programs/sandbox/SandboxFields.tsx main': 1,
   },
   'form.handGroup': {

@@ -10,7 +10,7 @@
  Vault                 │
                        │   const hoody = new HoodyClient({ baseURL: 'https://api.hoody.com' });
 On atlas ▾             │   const box = await hoody.withComputer({ id: '<computer-id>', project_id: '<project-id>',
- Programs              │   server_name: '<server>' });
+ Programs & apps       │   server_name: '<server>' });
  Schedules             │   console.log(await box.browser.instances.start());
  Scripts               │
  Logs                  │  ── About this endpoint ──────────────────────────────────────────────────────────────────────

@@ -3,6 +3,7 @@
 // the Bot made after the send answered that shows the message's turn over, or a thread row that names the message as answered
 // (message_ids: the Bot's answer, an error, a provider failure or the step limit of its turn). One that waits goes as its turn
 // begins. A message that may have been sent keeps its banner. What was not sent says so, with Try again.
+import { CoreQueryProvider } from '@core';
 import K from '@kit/forms/forms.strings.en.json';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -52,7 +53,7 @@ interface At {
 let told: SentNow | null = null;
 const stands = (state: SentNow['state'] = 'posted') => expect(told?.state).toBe(state);
 const gone = () => expect(told).toBeNull();
-const el = (bot: BotView, at: At) => <Say bot={bot} botKey={KEY} rows={at.rows} viewAt={at.viewAt} onSent={(x) => { told = x; }} />;
+const el = (bot: BotView, at: At) => <CoreQueryProvider><Say bot={bot} botKey={KEY} rows={at.rows} viewAt={at.viewAt} onSent={(x) => { told = x; }} /></CoreQueryProvider>;
 const type = async (text: string) => {
   await userEvent.type(screen.getByRole('textbox', { name: S['say.label'] }), text);
   await userEvent.click(screen.getByRole('button', { name: S['say.send'] }));

@@ -10,7 +10,7 @@
  Vault                 │
                        │  Computer                                     atlas
 On atlas ▾             │
- Programs              │  Current key                                  ana@laptop · ed25519 ⓘ                [Replace]
+ Programs & apps       │  Current key                                  ana@laptop · ed25519 ⓘ                [Replace]
  Schedules             │
  Scripts               │  Connect                                      ssh atlas.ssh.cloud.example  [copy]
  Logs                  │

@@ -1,8 +1,9 @@
 // The deliberate resend of a held money request. Check again only reads; this is the one way
 // to send the kept request again. It is never automatic and never the default button: the place that draws it says what it
 // may charge (resendSentence), the ConfirmDialog says it again, and only that dialog's confirm sends.
-import { Button, ConfirmDialog, RowNote, useStrings } from '@kit';
-import { useState } from 'react';
+import { ConfirmDialog, RowNote, useStrings } from '@kit';
+import { LostAnswerResend } from '@kit/states/LostAnswerFoot';
+import { useQuestion } from './Questions';
 import { cents, usd } from '../logic';
 import strings from '../strings.en.json';
 import type { T } from './Bits';
@@ -46,7 +47,6 @@ export function Resend<C>({
   busy = false,
   countdown = 0,
   countdownInLabel = true,
-  size,
 }: {
   /** Names the dialog's overlay: one literal per place the control is drawn. */
   overlayId: string;
@@ -61,29 +61,18 @@ export function Resend<C>({
   /** false: the label never ticks (the button sits in a role="alert" banner, which would be read again each second);
    *  the caller shows the seconds outside the alert. */
   countdownInLabel?: boolean;
-  size?: 'sm';
 }) {
   const t = useStrings(strings);
-  const [open, setOpen] = useState(false);
-  const [shown, setShown] = useState<{ v: C } | null>(null);
+  const { open, setOpen, shown } = useQuestion(overlayId, !busy && countdown <= 0, prepare);
   const charge = shown && chargeOf(shown.v);
   const button = (
-    <Button
-      variant="secondary"
-      size={size}
-      isDisabled={busy || countdown > 0}
-      onPress={() => {
-        setShown({ v: prepare() });
-        setOpen(true);
-      }}
-    >
-      {countdown > 0 && countdownInLabel ? t('mkt.retryIn', { s: countdown }) : t('co.resend')}
-    </Button>
+    <LostAnswerResend isDisabled={busy || countdown > 0} wait={countdownInLabel ? countdown : 0} onResend={() => setOpen(true)} />
   );
   return (
     <>
       {button}
       <ConfirmDialog
+        sign="wallet"
         overlayId={overlayId}
         isOpen={open}
         onOpenChange={setOpen}

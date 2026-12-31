@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { act, cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { memberReads } from './fixtures';
 import page from './page';
+import { allInSight, openPerms, plateOf as rowOf } from './projects.testing';
 import strings from './strings.en.json';
 
 const first = fixtureWorld.projects[0]!;
@@ -13,16 +14,10 @@ const openList = (state: string) => renderPage(page, { path: '/computers/project
 // The People section's table and its body rows (one per person; the header row carries no row id).
 const peopleTable = (d: HTMLElement) => within(d).findByRole('table', { name: strings['pp.tab.people'] }, { timeout: 8000 });
 const bodyRows = (table: HTMLElement) => within(table).getAllByRole('row').filter((r) => r.hasAttribute('data-row-id'));
-const rowOf = async (name: string) => (await screen.findByText(name, { selector: 'strong' }, { timeout: 8000 })).closest('[data-row-id]') as HTMLElement;
-const openPerms = async (name: string) => {
-  const row = await rowOf(name);
-  await userEvent.click(within(row).getByRole('button', { name: 'Row actions' }));
-  await userEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: new RegExp(strings['pp.open']) }));
-  return screen.findByRole('dialog', { name: strings['pp.title'].replace('{{name}}', name) }, { timeout: 8000 });
-};
 
 beforeEach(() => {
   memberReads.length = 0;
+  return allInSight();
 });
 
 describe('Projects: permissions', () => {
@@ -73,6 +68,11 @@ describe('Projects: permissions', () => {
     expect(within(d).getByRole('heading', { name: strings['pp.ov.glance'] })).toBeInTheDocument();
     expect(await within(d).findByText('2 people: 1 Work on, 1 See', {}, { timeout: 8000 })).toBeInTheDocument();
     expect(within(d).getByText(strings['pp.ov.realms.value'])).toBeInTheDocument();
+    // Who is in, in one sentence, with one button: it opens the form to add a person, not only the tab.
+    expect(within(d).getByRole('group', { name: strings['pp.ov.who'] })).toHaveTextContent(strings['pp.ov.who.you_other'].replace('{{count}}', '2').replace('{{name}}', first.name));
+    await userEvent.click(within(d).getByRole('button', { name: strings['pp.add'] }));
+    expect(await within(d).findByLabelText(new RegExp(strings['pp.add.who']))).toBeInTheDocument();
+    await userEvent.click(within(d).getByRole('tab', { name: strings['pp.tab.overview'] }));
     // The tabs are the way to People and Access rules; no button repeats them.
     expect(within(d).queryByRole('button', { name: /^See /i })).toBeNull();
     await userEvent.click(within(d).getByRole('tab', { name: strings['pp.tab.people'] }));

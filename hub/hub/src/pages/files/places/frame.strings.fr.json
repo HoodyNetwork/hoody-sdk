@@ -1,4 +1,5 @@
 {
+  "show.columns": "Colonnes",
   "to.copy": "Copier vers…",
   "to.move": "Déplacer vers…",
   "to.copyTitle": "Copier {{name}} vers quel dossier ?",
@@ -9,6 +10,8 @@
   "to.moveMany_one": "Déplacer {{count}} élément vers quel dossier ?",
   "to.moveMany_many": "Déplacer {{count}} éléments vers quel dossier ?",
   "to.moveMany_other": "Déplacer {{count}} éléments vers quel dossier ?",
+  "to.choose": "Choisir {{name}}",
+  "to.chooseNone": "Choisir",
   "to.here": "C’est le dossier où il se trouve déjà. Ouvrez-en un autre.",
   "to.inside": "Un dossier ne peut pas aller dans lui-même. Ouvrez-en un autre.",
   "to.deep": "Ce dossier est trop profond pour y placer quelque chose. Ouvrez-en un autre.",
@@ -20,9 +23,19 @@
   "odd.lossy": "Son nom contient un caractère abîmé.",
   "odd.title": "Impossible à ouvrir ici",
   "odd.name": "Le Hub ne peut pas ouvrir les noms avec {{sign}}.",
-  "odd.alias": "Le programme de fichiers interprète son nom comme une commande.",
+  "odd.alias": "Le Hub ne peut pas ouvrir un dossier portant ce nom.",
   "odd.deep": "Il est à plus de 8 dossiers de profondeur, trop pour s’ouvrir ici.",
   "odd.long": "Son chemin est trop long pour s’ouvrir ici.",
   "odd.rename": "Renommer dans un terminal",
-  "odd.outside": "Ouvrir dans un onglet à part"
+  "odd.outside": "Ouvrir dans un onglet à part",
+  "odd.tab": "Nouvel onglet",
+  "made.copied": "{{name}} copié vers {{folder}}",
+  "made.moved": "{{name}} déplacé vers {{folder}}",
+  "made.copiedMany_one": "{{count}} élément copié vers {{folder}}",
+  "made.copiedMany_many": "{{count}} éléments copiés vers {{folder}}",
+  "made.copiedMany_other": "{{count}} éléments copiés vers {{folder}}",
+  "made.movedMany_one": "{{count}} élément déplacé vers {{folder}}",
+  "made.movedMany_many": "{{count}} éléments déplacés vers {{folder}}",
+  "made.movedMany_other": "{{count}} éléments déplacés vers {{folder}}",
+  "made.open": "Ouvrir le dossier"
 }

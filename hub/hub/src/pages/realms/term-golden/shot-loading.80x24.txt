@@ -8,7 +8,7 @@
  ── Add computers (optional) ──────────────────────────────────────────────────
  Each computer you pick joins this realm and keeps its other realms and
  its project. Skip this to start empty.
- / Search computers                                                 [↻ Refresh]
+ / Search computers                               [+ New computer]  [↻ Refresh]
  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░

@@ -10,7 +10,7 @@
  Vault                 │
                        │    Name                    State ↑                     Memory        CPUs            Disk
 On atlas ▾             │    win11                   ● Stopped                     4 GB           2           64 GB    ⋯
- Programs              │    files-1                 ● Stopped                     2 GB           2           20 GB    ⋯
+ Programs & apps       │    files-1                 ● Stopped                     2 GB           2           20 GB    ⋯
  Schedules             │    lab-01                  ● Stopped                     1 GB           1           10 GB    ⋯
  Scripts               │    lab-02                  ● Stopped                     1 GB           1           10 GB    ⋯
  Logs                  │    lab-03                  ● Stopped                     1 GB           1           10 GB    ⋯

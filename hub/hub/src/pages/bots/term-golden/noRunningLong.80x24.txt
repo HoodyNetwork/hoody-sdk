@@ -1,13 +1,13 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Bots                                  [Use with your agent]  [Ready-made Bots]
+ Bots control Agents. Write to a Bot, and its agents do the work on your
+ computer.
  Start a computer to bring its Bots online.
  · None of your computers is running
    Choose a computer to see its Bots or create a new one.
    SG production-worker-eu-central-01                 Start
    DE boreal                                         [Start]
    US cinder                                         [Start]
-
-
 
 
 

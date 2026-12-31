@@ -1,0 +1,188 @@
+/* The folder panel beside the list: under the list's own search line and level with its rows, as the columns are. */
+.whole {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-inline-size: 0;
+}
+
+.alone,
+.alone > .open {
+  display: contents;
+}
+
+.panel,
+.open {
+  grid-area: 1 / 1;
+  min-inline-size: 0;
+}
+
+/* It stays in sight while a long list scrolls. */
+.panel {
+  position: sticky;
+  z-index: 1;
+  inset-block-start: 0;
+  display: flex;
+  flex-direction: column;
+  align-self: start;
+  justify-self: start;
+  box-sizing: border-box;
+  inline-size: var(--tree);
+  block-size: var(--high);
+  margin-block-start: var(--from);
+  border-inline-end: var(--bw) solid var(--hx-line);
+}
+
+/* The list's search keeps the whole width; only its rows and what stands under them make room. */
+.whole > .open[data-with-table] :global([data-scroll-box]),
+.whole > .open[data-with-table] :global([data-scroll-box]) ~ :global(*),
+.whole > .open:not([data-with-table]) {
+  margin-inline-start: var(--tree);
+}
+
+/* The table's own margin is the stronger one in the studio look: it adds this room itself (DataTable.module.css). */
+.whole > .open[data-with-table] :global([data-scroll-box]) {
+  --dt-beside-room: var(--tree);
+}
+
+.head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+  block-size: 44px;
+  padding-inline: var(--sp-3) var(--sp-2);
+}
+
+.head h2 {
+  margin: 0;
+  font: var(--t-group);
+}
+
+.scroll {
+  flex: 1;
+  min-block-size: 0;
+}
+
+.rows {
+  position: relative;
+  box-sizing: border-box;
+  block-size: 100%;
+  margin: 0;
+  padding: 0 var(--sp-2) var(--sp-4) 0;
+  overflow: hidden auto;
+  list-style: none;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.row,
+.note {
+  box-sizing: border-box;
+  min-block-size: var(--row-h);
+  padding-inline-start: calc(var(--level) * var(--sp-4));
+}
+
+.row {
+  display: grid;
+  grid-template-columns: var(--sp-6) minmax(0, 1fr);
+  align-items: stretch;
+  border-radius: var(--r-1);
+  color: var(--hx-ink);
+  font: var(--t-body);
+  cursor: default;
+}
+
+.row:is(:hover, [data-asked]) {
+  background: var(--hx-hover);
+}
+
+.row[aria-selected='true'] {
+  background: color-mix(in srgb, var(--hx-ink) 9%, var(--hx-card));
+  font: var(--t-body-strong);
+}
+
+.row:focus-visible {
+  outline: var(--bw-2) solid var(--hx-focus);
+  outline-offset: calc(var(--bw-2) * -1);
+}
+
+.row[data-drop-over] {
+  outline: var(--bw-2) solid var(--hx-focus);
+  outline-offset: calc(var(--bw-2) * -1);
+}
+
+.row[aria-disabled] {
+  opacity: 0.55;
+}
+
+.arrow {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--hx-muted);
+  cursor: pointer;
+}
+
+.arrow:hover {
+  color: var(--hx-ink);
+}
+
+.name {
+  display: grid;
+  align-items: center;
+  grid-template-columns: var(--sp-6) minmax(0, 1fr);
+  gap: var(--sp-1);
+  color: inherit;
+  text-decoration: none;
+}
+
+.name > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.note {
+  display: flex;
+  align-items: center;
+  margin-inline-start: var(--sp-6);
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+.note button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.note button:hover {
+  color: var(--hx-ink);
+  text-decoration: underline;
+}
+
+/* The line at its end is what one draws. */
+.edge.edge {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: calc(var(--sp-1) * -1);
+  inline-size: var(--sp-2);
+}
+
+@media (pointer: coarse) {
+  .row,
+  .note {
+    min-block-size: 48px;
+  }
+
+  .row {
+    grid-template-columns: 44px minmax(0, 1fr);
+  }
+}

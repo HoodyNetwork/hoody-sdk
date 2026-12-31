@@ -1,0 +1,16 @@
+{
+  "title": "Andere Server über SSH",
+  "new": "Mit SSH-Server verbinden",
+  "new.tip": "Ein Rechner außerhalb von Hoody, erreichbar über einen deiner Computer",
+  "via": "über {{name}}",
+  "tip": "{{to}}, über {{name}}",
+  "open": "Öffnen",
+  "change": "Ändern",
+  "forget": "Vergessen",
+  "forgotten": "{{name}} steht nicht mehr im Menü",
+  "undo": "Rückgängig machen",
+  "failed": "{{name}} wurde nicht geändert",
+  "failed.body": "Dein Tresor, in dem gemerkte Server gespeichert sind, hat nicht geantwortet oder es abgelehnt.",
+  "unread": "Server nicht geladen",
+  "unread.again": "Drücken, um es erneut zu versuchen"
+}

@@ -306,7 +306,7 @@ function OwnerScroll({ keep, keys = true, onScroll, children, standDown = false,
     <OwnerCtx.Provider value={standDown ? null : owner}>
       {/* A compat page root drawn straight in a scrolling owner lays out as in the web's block scroll container
           (jsx/dom.ts: no shrinking to the viewport); a stood-down outlet scrolls nothing, so it says false. */}
-      <Scroll dir="column" grow={1} minHeight={0} followFocus {...scrollRest} onSize={onSize} scrollRef={ref}>
+      <Scroll dir="column" grow={1} minHeight={0} followFocus showing={keep ?? ''} {...scrollRest} onSize={onSize} scrollRef={ref}>
         <RegionRowsCtx.Provider value={regionRows}><PageFlowRoot.Provider value={!standDown}>{children}</PageFlowRoot.Provider></RegionRowsCtx.Provider>
       </Scroll>
     </OwnerCtx.Provider>

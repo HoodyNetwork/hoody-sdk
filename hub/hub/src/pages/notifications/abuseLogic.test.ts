@@ -23,6 +23,7 @@ describe('parseNotice', () => {
     expect(parseNotice(row)).toEqual({
       id: ID,
       title: row.title,
+      about: 'server',
       serverLabel: 'atlas',
       status: 'open',
       restriction: 'active',
@@ -33,6 +34,8 @@ describe('parseNotice', () => {
     expect(parseNotice({ ...row, status: 'resolved', restriction: null, resolved_at: '2026-11-11T04:00:00.000Z' })?.status).toBe('resolved');
     expect(parseNotice({ ...row, restriction: 'lifted' })?.restriction).toBe('lifted');
     expect(parseNotice({ ...row, server_label: null })?.serverLabel).toBeNull();
+    // A notice about the account's email has no server, and says what it is about.
+    expect(parseNotice({ ...row, subject_kind: 'mail', server_label: null })).toMatchObject({ about: 'mail', serverLabel: null });
     // The API declares the times nullable: null is read as not recorded, never as a time.
     expect(parseNotice({ ...row, created_at: null, updated_at: null })).toMatchObject({ createdAt: null, updatedAt: null });
     expect(parseNotice({ ...row, updated_at: '2026-11-11T03:00:00+08:00' })?.updatedAt).toBe('2026-11-11T03:00:00+08:00');
@@ -70,7 +73,7 @@ describe('parseNotice', () => {
 
   it('never carries a field the owner answer must not have, even if a server sent one', () => {
     const p = parseNotice({ ...row, reason: 'internal', resolution_note: 'x', server_id: 's', suspension_id: 'y' });
-    expect(Object.keys(p ?? {}).sort()).toEqual(['createdAt', 'id', 'resolvedAt', 'restriction', 'serverLabel', 'status', 'title', 'updatedAt']);
+    expect(Object.keys(p ?? {}).sort()).toEqual(['about', 'createdAt', 'id', 'resolvedAt', 'restriction', 'serverLabel', 'status', 'title', 'updatedAt']);
   });
 });
 

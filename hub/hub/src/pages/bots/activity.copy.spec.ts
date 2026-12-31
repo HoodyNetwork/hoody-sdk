@@ -76,7 +76,8 @@ for (const [name, url, sel, state] of PLACES) {
       const left = (el: Element) => el.getBoundingClientRect().left;
       const off = [...document.querySelectorAll(q)].flatMap((el) => {
         const icon = el.querySelector('[data-message-copy="under"] svg path');
-        return icon ? [left(icon) - left(el)] : [];
+        // (Under the person's own words, which stand at the end, on that edge.)
+        return icon ? [el.matches('[data-mine]') ? icon.getBoundingClientRect().right - el.getBoundingClientRect().right : left(icon) - left(el)] : [];
       });
       const feet = [...document.querySelectorAll('#hub-main button[aria-label="Copy"]:first-child')].filter((b) => !b.closest('[data-message-copy], figure, pre'));
       return { off: [...off, ...feet.map((b) => left(b.querySelector('svg path')!) - left(b.parentElement!))], under: off.length };
@@ -116,11 +117,12 @@ for (const [name, url, sel, state] of PLACES) {
     }), sel);
     if (state) expect(gaps.length).toBeGreaterThan(0);
     for (const gap of gaps) expect(gap).toBeGreaterThanOrEqual(8);
-    // One left edge: the icon's lines start where the message does.
+    // One edge: the icon's lines start where the message does (under the person's own words they end where those do).
     const off = await page.evaluate((q) => [...document.querySelectorAll<HTMLElement>(q)].flatMap((el) => {
       const copy = el.querySelector('[data-message-copy="under"]');
       if (!copy) return [];
-      return [Math.abs(copy.querySelector('svg path')!.getBoundingClientRect().left - el.getBoundingClientRect().left)];
+      const [icon, box] = [copy.querySelector('svg path')!.getBoundingClientRect(), el.getBoundingClientRect()];
+      return [Math.abs(el.matches('[data-mine]') ? icon.right - box.right : icon.left - box.left)];
     }), sel);
     // Under an answer in an AI chat Copy is the first control of the answer's foot.
     if (!state) off.push(...await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('#hub-main button[aria-label="Copy"]:first-child')]

@@ -1,12 +1,12 @@
- Pay for a server                                                     [× Close]
+ ▪ Pay for a server                                                   [× Close]
  1 Review │ 2 Confirm
  ──────────────────────────────────────────────────────────────────────────────
  Server
  Bright Lynx
- Pro
+ Plus
 
  ──────────────────────────────────────────────────────────────────────────────
- Charged now                                                             $25.00
+ Charged now                                                             $10.00
 
  Wallet balance                                                          $42.50
 

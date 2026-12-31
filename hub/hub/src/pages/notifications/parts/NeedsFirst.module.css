@@ -1,0 +1,198 @@
+/* The page's edge is the one every page has (24 px), whatever theme is on. */
+.frame {
+  display: contents;
+}
+
+@media (width >= 768px) {
+  .frame {
+    --pad-page: 24px;
+  }
+}
+
+/* The ground under the page's tabs goes to the page's edges: the list's scrolling box, which cuts it, does too. */
+.frame :has(> .feed) {
+  --past-end: var(--pad-page);
+
+  margin-inline: calc(-1 * var(--pad-page)) calc(-1 * var(--past-end));
+  margin-block-end: calc(-1 * var(--sp-4));
+  padding-inline: var(--pad-page) var(--past-end);
+}
+
+/* Beside an open notice the list ends where its own column ends. */
+.frame section:not(:last-child) > :has(> .feed) { --past-end: var(--sp-2); }
+
+/* The feed's column: the page head, what needs the person, then the list, 28 px between them. */
+.feed {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  min-inline-size: 0;
+}
+
+/* A notice's title takes another line rather than lose its end (the list's own rule cuts it at one). */
+.feed.feed.feed [data-message-title] {
+  flex: 0 0 100%;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+/* Its labels have one place in every row: a line of their own under the title, from the title's edge on. */
+.feed [data-message-title] + span {
+  display: none;
+}
+
+.feed:empty {
+  display: none;
+}
+
+.needs {
+  min-inline-size: 0;
+  container: needs / inline-size;
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A sign, the words in full, what to do about it. */
+.row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--sp-3);
+  padding-block: var(--sp-3);
+}
+
+.row + .row {
+  border-block-start: 1px solid var(--hx-line-2);
+}
+
+.words {
+  min-inline-size: 0;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--sp-4);
+}
+
+.head > .name {
+  min-block-size: 24px;
+  padding: 0;
+  color: var(--hx-title);
+  font: 600 15px/24px var(--font-text);
+  letter-spacing: -.01em;
+  text-align: start;
+}
+
+.head > .name:hover {
+  text-decoration: underline;
+}
+
+.when {
+  color: var(--hx-muted-text);
+  font: 400 13px/18px var(--font-text);
+}
+
+.line {
+  margin: 0;
+  padding-block-start: var(--sp-half);
+  color: var(--hx-muted-text);
+  font: 400 14px/20px var(--font-text);
+  overflow-wrap: anywhere;
+}
+
+/* What a Bot asks for: a command as a rule. */
+.asked {
+  color: var(--hx-ink);
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.acts {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+.row[data-read] .name {
+  font-weight: 400;
+}
+
+/* A Bot's own face is 32 px: it stands around the middle of the 24 px every other sign has. */
+.face {
+  display: flex;
+  margin: calc(-1 * var(--sp-1));
+}
+
+/* The opened notice: the same stepped card as every part of a page (kit/look Area), its title never larger than the page's. */
+.open {
+  --steps: var(--pro-card, var(--own-steps));
+  --own-steps: polygon(12px 0, calc(100% - 12px) 0, calc(100% - 12px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 12px, 100% 12px, 100% calc(100% - 12px), calc(100% - 4px) calc(100% - 12px), calc(100% - 4px) calc(100% - 4px), calc(100% - 12px) calc(100% - 4px), calc(100% - 12px) 100%, 12px 100%, 12px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 12px), 0 calc(100% - 12px), 0 12px, 4px 12px, 4px 4px, 12px 4px);
+
+  --ring-gap: var(--hx-card);
+
+  position: relative;
+  isolation: isolate;
+  margin: var(--open-top, 16px) var(--sp-6) var(--sp-6) 0;
+}
+
+.open::before,
+.openGround {
+  position: absolute;
+  z-index: -1;
+  clip-path: var(--steps);
+}
+
+.open::before {
+  content: "";
+  inset: 0;
+  background: color-mix(in srgb, var(--hx-ink) 17%, var(--hx-bg));
+}
+
+.openGround {
+  inset: 1px;
+  background: var(--hx-card);
+}
+
+:root[data-hx-look] .open header {
+  position: static;
+  min-block-size: 52px;
+  border-block-end: 0;
+  background: none;
+}
+
+:root[data-hx-look] .open header h2 {
+  overflow: visible;
+  font: 600 20px/28px var(--font-text);
+  letter-spacing: -.02em;
+  white-space: normal;
+}
+
+@media (width < 768px) {
+  .open {
+    --pane-inset: 16px;
+
+    margin-inline: 0;
+  }
+}
+
+@container needs (width < 520px) {
+  .row {
+    grid-template-columns: 24px minmax(0, 1fr);
+    align-items: start;
+  }
+
+  /* Under the words the button starts where they do, the check mark after it. */
+  .acts {
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+    grid-column: 2;
+    padding-block-start: var(--sp-2);
+  }
+}

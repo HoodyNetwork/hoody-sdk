@@ -3,12 +3,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { formatDateTime, formatTime } from '@kit';
 import { act, renderPage, screen, userEvent, within } from '@app/testing';
-import { answers, reply } from '@core';
+import { answers, fixtureWorld, reply } from '@core';
+import { links as fileLinks } from '../files/links';
 import { dropDecks, refreshFeeds, refreshMade } from './data';
 import { engineOf, resetFixtureServer } from './fixtures';
 import page from './page';
 import { routes } from './routes';
 import first from './parts/First.strings.en.json';
+import strings from './strings.en.json';
 import { cardStands, lineOffers, lineSays, moreButton, onScreen } from './testRig';
 import { saidShort, saysWhere, untilWhen } from './words';
 
@@ -29,7 +31,7 @@ const SOON = { timeout: 8000 };
 const now = (): HTMLElement => document.querySelector<HTMLElement>('[data-now]')!;
 const title = (): string => document.querySelector('[data-now]')?.getAttribute('aria-label') ?? '';
 const onCard = async (): Promise<void> => { await expect.poll(onScreen, SOON).not.toBeNull(); };
-/** Presses something on the card that is on the screen; the next one stands beside it already. */
+/** Presses something on the card that is on the screen. */
 const press = (name: string | RegExp) => userEvent.click(within(now()).getByRole('button', { name }));
 const own = () => within(now()).findByRole('textbox', { name: 'In your words' }, SOON);
 /** Opens one of the views from the menu. */
@@ -349,7 +351,13 @@ describe('answers the agent refuses for a while',() => {
     await onCard();
     await press(/^Landing page/);
     await expect.poll(title, SOON).toBe('Which install command goes first?');
-    await expect.poll(lineSays, { timeout: 15_000 }).toBe('1 answer waits. It is sent again by itself.');
+    // Said while it can still be taken back too: it is never "Noted" or "Sent" before the agent has it.
+    await expect.poll(lineSays, { timeout: 15_000 }).toContain('1 answer waits. It is sent again by itself.');
+    const undo = await button(/^Undo/);
+    expect(undo.closest('[data-feed-line]')).not.toBeNull();
+    await userEvent.click(undo);
+    await expect.poll(title, SOON).toBe(FIRST);
+    await expect.poll(lineSays, SOON).not.toContain('answer waits');
   });
 });
 
@@ -365,10 +373,8 @@ describe('the first question of a new Feed', () => {
   const field = () => screen.findByRole('textbox', { name: 'Say it in a few words' });
   it('in my words: whole into the goal, and short into the name', async () => {
     await open('none');
-    await text(first.about);
-    await userEvent.click(await button('In my words'));
-    // The field stands in the place of the answers.
-    expect(screen.queryByRole('button', { name: /^my-cli/ })).toBeNull();
+    await text('What should Support desk work on?');
+    expect(await button(/^my-cli/)).toBeVisible();
     const words = 'The summer party of our rowing club, with a hundred guests and a band on the lawn';
     await userEvent.type(await field(), words);
     await userEvent.click(await button('Next'));
@@ -376,23 +382,21 @@ describe('the first question of a new Feed', () => {
     // "…" says that the name is only the beginning.
     expect(made()).toEqual({ name: 'The summer party of our rowing club, with a hundred guests…', goal: `${words}\nA plan for the week\nNo hurry` });
   });
-  it('an empty field does not go on; Cancel brings the answers back', async () => {
+  it('an empty field does not go on and the suggestions stay available', async () => {
     await open('none');
-    await userEvent.click(await button('In my words'));
     expect(await button('Next')).toBeDisabled();
     await userEvent.type(await field(), '{Enter}');
     expect(screen.getByText('Question 1 of 3')).toBeVisible();
-    await userEvent.click(await button('Cancel'));
     expect(await button(/^my-cli/)).toBeVisible();
   });
   it('Back brings the question with what was written to it', async () => {
     await open('none');
-    await userEvent.click(await button('In my words'));
+    await button('Next');
     await userEvent.type(await field(), 'Our garden, before sumer');
     await userEvent.click(await button('Next'));
     await text(first.needOwn);
     await userEvent.click(await button('Back'));
-    await text(first.about);
+    await text('What should Support desk work on?');
     expect(await field()).toHaveValue('Our garden, before sumer');
     await userEvent.type(await field(), '{Backspace}{Backspace}mer');
     await userEvent.click(await button('Next'));
@@ -479,12 +483,15 @@ describe('Settings save at once', () => {
     await expect.poll(() => feedOf('running').wire.goal, { timeout: 5000 }).toBe('A calm spring');
   });
   it('a folder the agent does not take: says so at the field with what was written, and the old one is back', async () => {
-    const field = within(await sheet()).getByRole('combobox', { name: 'Folder' });
-    await userEvent.clear(field);
-    await userEvent.type(field, '/home/user');
-    await userEvent.tab();
+    const field = () => screen.getByRole('button', { name: /Folder/ });
+    await sheet();
+    await userEvent.click(field());
+    await userEvent.type(await screen.findByRole('combobox', { name: /^Folder/ }, SOON), '/home/user');
+    await userEvent.click(await screen.findByRole('button', { name: 'Choose /home/user' }, SOON));
+    // The folder window says first that it cannot open it; the person may still insist, and then the agent decides.
+    await userEvent.click(await screen.findByRole('button', { name: 'Use it anyway' }, SOON));
     expect(await screen.findByText(/^“\/home\/user” was not taken\. This folder cannot be used\./, undefined, { timeout: 5000 })).toBeVisible();
-    expect(field).toHaveValue('/home/user/my-cli');
+    expect(field()).toHaveTextContent('/home/user/my-cli');
     expect(feedOf('running').wire.folder).toBe('/home/user/my-cli');
   });
   // The page shows no suggested answer any more, so there is nothing to choose about them.
@@ -526,13 +533,15 @@ describe('Settings save at once', () => {
   });
   it('a model picked for the small one leaves the other row and who pays it as they were', async () => {
     await sheet();
-    const free = within(within(await menu('Small model')).getByRole('group', { name: 'Hoody AI' })).getAllByRole('option').at(-1)!;
-    await userEvent.click(free);
+    await menu('Small model');
+    // The short list has only Automatic of Hoody; its models stand under its name.
+    await userEvent.click(screen.getByRole('button', { name: /^Hoody Included$/ }));
+    await userEvent.click(await screen.findByRole('option', { name: /^Hoody Free Hoody$/ }, SOON));
     await expect.poll(() => models().setup, { timeout: 5000 }).toBe('own');
     expect([models().questions.via, models().work.via, models().repair, models().checks]).toEqual(['hoody-ai', 'claude-code', null, true]);
-    expect(await screen.findByText('Small model: Free, by Hoody AI.', undefined, { timeout: 5000 })).toBeVisible();
-    expect(screen.getByText('Model: Your Claude plan pays it.')).toBeVisible();
-    expect(screen.getByText('Your notes go to Hoody AI and Claude.')).toBeVisible();
+    expect(await screen.findByText('Small model: Hoody AI, free for you', undefined, { timeout: 5000 })).toBeVisible();
+    expect(screen.getByText('Model: Your Claude plan')).toBeVisible();
+    expect(screen.getByText('Hoody AI and Claude')).toBeVisible();
   });
   // Who really gets them, as the agent sends them: each step its model, and while the checks are on Hoody AI the goal, the facts, what
   // is decided and the draft.
@@ -546,7 +555,8 @@ describe('Settings save at once', () => {
     const dialog = await sheet();
     engineOf('running')!.patch(String(feedOf('running').wire.id), { models: { setup: 'own', questions, work, repair: null, checks: true } });
     act(() => { refreshFeeds(); });
-    const said = () => within(dialog).queryByText(/^Your notes go to /)?.textContent ?? null;
+    // The table gives the names beside their label; the line beside the checks is the whole sentence.
+    const said = () => { const names = within(dialog).queryByText('Your notes go to')?.nextElementSibling?.textContent; return names ? `Your notes go to ${names}.` : null; };
     await expect.poll(said, { timeout: 5000 }).toBe(on);
     await userEvent.click(within(dialog).getByRole('button', { name: /^More/ }));
     const beside = () => within(dialog).getByText(/^Free\. It takes away waiting cards/).textContent;
@@ -558,37 +568,42 @@ describe('Settings save at once', () => {
   it('Automatic of another sign-in moves both rows, and one that is not signed in says so', async () => {
     await sheet();
     const list = await menu('Model');
-    expect(within(within(list).getByRole('group', { name: 'ChatGPT' })).getByRole('option', { name: 'Sign in to choose its models' })).toHaveAttribute('aria-disabled', 'true');
-    await userEvent.click(within(within(list).getByRole('group', { name: 'Hoody AI' })).getByRole('option', { name: /^Automatic: / }));
+    expect(screen.getByRole('button', { name: /^OpenAI Sign in$/ })).toBeVisible();
+    await userEvent.click(within(list).getByRole('option', { name: /^Automatic: .* Hoody$/ }));
     await expect.poll(() => [models().setup, models().questions.via, models().work.via], { timeout: 5000 }).toEqual(['auto', 'hoody-ai', 'hoody-ai']);
   });
 });
 
 describe('questions a day', () => {
-  const row = async (bot: string) => screen.findByRole('radiogroup', { name: `Questions a day from ${bot}` }, { timeout: 5000 });
+  const field = (bot: string) => ({ name: new RegExp(`Questions a day from ${bot}$`) });
+  const row = async (bot: string) => screen.findByRole('button', field(bot), { timeout: 5000 });
+  const choices = async (bot: string) => {
+    await userEvent.click(await row(bot));
+    return within(await screen.findByRole('listbox', undefined, { timeout: 5000 }));
+  };
   it('0, another number and no limit are shown as they are', async () => {
     await open('days', '/feed?sheet=settings');
-    expect(within(await row('Support desk')).getByRole('radio', { name: 'Off' })).toBeChecked();
+    expect(await row('Support desk')).toHaveTextContent('Off');
     // The Feed signs its own questions with its first Bot, also when that one asks none.
     expect(screen.getByText('It adds no questions of its own. The Feed\'s questions can still carry its name. It can still read this Feed.')).toBeVisible();
-    expect(within(await row('Release notes')).getAllByRole('radio').map((x) => x.textContent)).toEqual(['Off', '3', '5', '10', 'No limit']);
-    expect(within(await row('Release notes')).getByRole('radio', { name: '5' })).toBeChecked();
+    expect(await row('Release notes')).toHaveTextContent('5 a day');
     expect(screen.getByText('1 of 5 today.')).toBeVisible();
-    expect(within(await row('Scout')).getByRole('radio', { name: 'No limit' })).toBeChecked();
+    expect(await row('Scout')).toHaveTextContent('No limit');
     // A problem a Bot notices is no card of the Feed: the line sends the reader to that Bot's conversation.
     expect(screen.getByText('Approvals always come. Problems a Bot notices are in its own conversation.')).toBeVisible();
+    expect((await choices('Release notes')).getAllByRole('option').map((x) => x.textContent)).toEqual(['Off', '3 a day', '5 a day', '10 a day', 'No limit']);
   });
   it('No limit is sent as null', async () => {
     await open('days', '/feed?sheet=settings');
-    await userEvent.click(within(await row('Support desk')).getByRole('radio', { name: 'No limit' }));
+    await userEvent.click((await choices('Support desk')).getByRole('option', { name: 'No limit' }));
     await expect.poll(() => feedOf('days').days.get('support-desk')).toBeNull();
   });
   it('a Bot that was taken out elsewhere: says so, and the old choice is back', async () => {
     await open('days', '/feed?sheet=settings');
-    const scout = await row('Scout');
+    const scout = await choices('Scout');
     feedOf('days').wire.bots = ['support-desk', 'release-notes'];
-    await userEvent.click(within(scout).getByRole('radio', { name: '3' }));
-    await expect.poll(() => screen.queryByText('Scout is no longer in this Feed.') !== null || screen.queryByRole('radiogroup', { name: 'Questions a day from Scout' }) === null).toBe(true);
+    await userEvent.click(scout.getByRole('option', { name: '3 a day' }));
+    await expect.poll(() => screen.queryByText('Scout is no longer in this Feed.') !== null || screen.queryByRole('button', field('Scout')) === null).toBe(true);
     expect(feedOf('days').days.get('scout')).toBeNull();
   });
 });
@@ -621,8 +636,18 @@ describe('a refusal says what is so', () => {
     expect(screen.getByText('This draft')).toBeVisible();
     expect(screen.getByText(/Written by hand in September/)).toBeVisible();
     expect(feedOf('clash').made.every((m) => m.put_in === null)).toBe(true);
+    // The list of computers is not here, so there is no address, and no way is shown that leads nowhere.
+    expect(screen.queryByRole('link', { name: strings['made.toFiles'] })).toBeNull();
   });
-  it('something was decided after the draft was ordered: one calm line, two equal buttons, and only what was listed is agreed to', async () => {
+  it('another file lies there: a link leads to its folder in Files, with that file marked', async () => {
+    const { id } = fixtureWorld.computers[0]!;
+    await renderPage(page, { state: 'clash', path: '/feed?sheet=made', shell: { realms: [], realmId: 'r1', computers: [{ id, name: 'atlas', running: true }] } });
+    await userEvent.click(await button('Open Your landing page'));
+    await userEvent.click(await button('Put in'));
+    const way = await screen.findByRole('link', { name: strings['made.toFiles'] }, SOON);
+    expect(way).toHaveAttribute('href', `#${fileLinks.file(`atlas.${id.slice(-4)}`, '/home/user/my-cli/landing.html', id)}`);
+  });
+  it('something was decided after the draft was ordered: one calm line, Make it again is the main button, and only what was listed is agreed to', async () => {
     await open('since', '/feed?sheet=made');
     const draft = () => feedOf('since').made.find((m) => m.file === 'landing.html')!;
     await userEvent.click(await button('Open Your landing page'));
@@ -631,9 +656,10 @@ describe('a refusal says what is so', () => {
     expect(line).toHaveAttribute('aria-expanded', 'false');
     const sheet = within(screen.getByRole('dialog', { name: 'Your landing page' }));
     expect(sheet.queryByRole('alert')).toBeNull();
-    // Put in and Make it again look the same: neither is the main one.
     expect(sheet.getByRole('button', { name: 'Make it again' })).toBeEnabled();
-    expect(sheet.getByRole('button', { name: 'Put in' }).className).toBe(sheet.getByRole('button', { name: 'Make it again' }).className);
+    // It is older than what was decided: making it again is the main button, putting it in the other.
+    expect(sheet.getByRole('button', { name: 'Make it again' })).toHaveAttribute('data-variant', 'primary');
+    expect(sheet.getByRole('button', { name: 'Put in' })).toHaveAttribute('data-variant', 'secondary');
     // All of them, whole and in the agent's order.
     await userEvent.click(line);
     const named =['Monday and Thursday', 'Leave the config file out of the page for now', 'Yes, beside the name', 'Only for the paid plan'].map((x) => sheet.getByText(x));
@@ -669,13 +695,23 @@ describe('a refusal says what is so', () => {
 });
 
 describe('a question of the Feed', () => {
-  // "Not sure" is gone with the old card: whoever does not know goes past, and the question stays open and comes back.
+  // Whoever does not know goes past, and the question stays open and comes back; or asks for a suggested answer, which decides nothing.
   it.each(['suggesting', 'noSuggestion', 'proposed', 'suggested'])('%s: every answer can be pressed, and to go past decides nothing', async (state) => {
     await open(state);
     await onCard();
     const { place, choices } = cardsOf(state).find((c) => c.title === title())!;
     for (const c of choices) expect(within(now()).getByRole('button', { name: new RegExp(`^${c.text}`) })).toBeEnabled();
+    const card = title();
+    await press('Not sure');
+    const advice = (): string => now().querySelector('[data-feed-advice]')?.textContent ?? '';
+    const marked = (): string => now().querySelector('[data-feed-takes]')?.textContent ?? '';
+    if (state === 'noSuggestion') await expect.poll(advice, SOON).toBe('No suggestion right now.');
+    else await expect.poll(marked, SOON).toBe('Suggested');
+    if (state === 'proposed') expect(advice()).toMatch(/^Nothing you wrote points to one\. You could start with/);
+    expect(title()).toBe(card);
     expect(within(now()).queryByRole('button', { name: 'Not sure' })).toBeNull();
+    for (const c of choices) expect(within(now()).getByRole('button', { name: new RegExp(`^${c.text}`) })).toBeEnabled();
+    expect(feedOf(state).places.find((p) => p.id === place)?.state).toBe('open');
     await press('Later');
     await expect.poll(() => cardsOf(state).find((c) => c.place === place)?.answer?.kind, SOON).toBe('skip');
     expect(feedOf(state).places.find((p) => p.id === place)?.state).toBe('open');
@@ -726,28 +762,41 @@ describe('no question came back', () => {
     // Until the cards were read, and while it asks again, "The next card is coming." stands there.
     await expect.poll(() => now().textContent, SOON).toContain('The next card comes here by itself');
   });
-  it('ask_failed: Start stands in the line, and asks again', async () => {
+  it('ask_failed: Try again stands in the line, and asks again', async () => {
     await open('askFailed');
-    await expect.poll(lineSays, SOON).toMatch(/^No new question came back\./);
+    await expect.poll(lineSays, SOON).toMatch(/^Asking for new questions failed\./);
     expect(lineSays()).not.toMatch(stay);
-    // The end of the cards does not promise what nobody writes.
+    // The end of the cards does not promise what nobody writes, nor that all is well.
     expect(now()).toHaveTextContent('New cards wait too, until this goes on.');
-    await userEvent.click(screen.getByRole('button', { name: 'Start' }));
+    expect(now()).not.toHaveTextContent('Nothing new right now.');
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
     await expect.poll(() => feedOf('askFailed').wire.problem).toBeNull();
-    await expect.poll(lineSays, SOON).not.toContain('No new question came back.');
+    await expect.poll(lineSays, SOON).not.toContain('Asking for new questions failed.');
   });
   it('nothing_new is no failure: its own words, how many are still open, and the way to look again', async () => {
     await open('nothingNew');
     await expect.poll(lineSays, SOON).not.toBe('');
     const count = feedOf('nothingNew').places.filter((p) => p.state === 'open').length;
-    await expect.poll(lineSays, SOON).toBe(`Nothing new to ask right now. ${count} questions are still open on the Map.`);
-    await userEvent.click(screen.getByRole('button', { name: 'Look for new questions' }));
+    await expect.poll(lineSays, SOON).toBe(`${count}\u00a0questions are still open on the Map.`);
+    const search = await within(now()).findByRole('button', { name: 'Look for new questions' });
+    expect(document.querySelector('[data-feed-run]')!.textContent?.match(/Nothing new/g)).toHaveLength(1);
+    expect(now()).toHaveTextContent(/Nothing new right now\..*Look for new questions/);
+    await userEvent.click(search);
     await expect.poll(() => feedOf('nothingNew').wire.problem).toBeNull();
-    await expect.poll(lineSays, SOON).not.toContain('Nothing new to ask right now');
+    await expect.poll(() => search.isConnected, SOON).toBe(false);
+  });
+  it('nothing new gets a quiet ring and the Map in the sentence opens the questions still on it', async () => {
+    await open('nothingNew');
+    const map = await screen.findByRole('link', { name: 'Map' }, SOON);
+    expect(map.closest('[data-feed-line]')).toHaveAttribute('data-feed-line', 'nothing');
+    expect(map.closest('[data-literal]')?.textContent).toMatch(/\d+\u00a0questions are still open on the Map\.$/);
+    await userEvent.click(map);
+    const sheet = await screen.findByRole('dialog', { name: 'Map' }, SOON);
+    expect((await within(sheet).findAllByRole('button', { name: /^Answer / }, SOON)).length).toBeGreaterThan(0);
   });
   it('a card that waits again takes the line away', async () => {
     await open('askFailed');
-    await expect.poll(lineSays, SOON).toContain('No new question came back.');
+    await expect.poll(lineSays, SOON).toContain('Asking for new questions failed.');
     const f = feedOf('askFailed');
     f.cards.find((c) => c.kind === 'question')!.state = 'waiting';
     engineOf('askFailed')!.bump(f);
@@ -755,6 +804,15 @@ describe('no question came back', () => {
     await onCard();
   });
 });
+  it('nothing new with an empty Map keeps search and drops the entire line', async () => {
+    await open('nothingNew');
+    await screen.findByRole('link', { name: 'Map' }, SOON);
+    const feed = feedOf('nothingNew');
+    feed.places = feed.places.filter((p) => p.state !== 'open');
+    engineOf('nothingNew')!.bump(feed);
+    await expect.poll(() => document.querySelector('[data-feed-line]'), SOON).toBeNull();
+    expect(within(now()).getByRole('button', { name: 'Look for new questions' })).toBeEnabled();
+  });
 
 describe('a draft that failed', () => {
   it('says why as it comes, and can be made again whatever the sentence says', async () => {
@@ -774,8 +832,7 @@ describe('while no card is left', () => {
     await open('nothingNew');
     await expect.poll(lineSays, SOON).not.toBe('');
     const f = feedOf('nothingNew');
-    await view('Earlier cards');
-    await userEvent.click(await button('Map'));
+    await userEvent.click(within(await view('Earlier cards')).getByRole('button', { name: 'Map' }));
     const map = within(await screen.findByRole('dialog', { name: 'Map' }, SOON));
     const stillOpen = f.places.filter((p) => p.state === 'open');
     expect(stillOpen.length).toBeGreaterThan(0);
@@ -815,8 +872,7 @@ describe('while new questions are being written', () => {
     await lastCard();
     await answer();
     await expect.poll(() => now().textContent, SOON).toContain(COMING);
-    await view('Earlier cards');
-    await userEvent.click(await button('Map'));
+    await userEvent.click(within(await view('Earlier cards')).getByRole('button', { name: 'Map' }));
     expect(await screen.findByRole('dialog', { name: 'Map' }, SOON)).toBeVisible();
   });
   /** The state `writing` with these jobs alone, and no question left to come. */
@@ -914,7 +970,7 @@ describe('the card of a finished draft', () => {
     thing().unchecked = false;
     refreshMade();
     await expect.poll(() => rest?.textContent, SOON).not.toContain('Not checked');
-    for (const name of ['Look at it', 'Looks good', 'Change it', 'Next']) expect(within(now()).getByRole('button', { name })).toBeEnabled();
+    for (const name of ['Look at it', 'Looks good', 'Change it', 'Next, leave it as it is']) expect(within(now()).getByRole('button', { name })).toBeEnabled();
   });
   it('a card made before 28 December, with "Ready to look at:" in its title, shows the title of the draft all the same', async () => {
     await renderPage(page, {
@@ -932,6 +988,7 @@ describe('the card of a finished draft', () => {
   });
   const PATH = '/home/user/my-cli/landing.html';
   const thing = () => feedOf('draftCard').made.find((m) => m.id === result().made)!;
+  const OUT = 'The file is out of the folder. You find the draft under Made.Open the draft';
   /** What the card says about the folder. */
   const folder = (): string => now().querySelector('[data-feed-put]')?.textContent ?? '';
   it('put in, under Made: Take out stands beside Close, and its card says where it is and asks nothing any more', async () => {
@@ -939,6 +996,7 @@ describe('the card of a finished draft', () => {
     await userEvent.click(await within(await view(/^Made/)).findByRole('button', { name: 'Open Your landing page' }, SOON));
     await userEvent.click(await button('Put in'));
     expect(await button('Take out')).toBeVisible();
+    expect(screen.getByRole('dialog')).toHaveTextContent('Take out removes the file from the folder. The draft stays here.');
     await expect.poll(() => result().state).toBe('withdrawn');
     await userEvent.keyboard('{Escape}');
     await expect.poll(() => screen.queryByRole('dialog'), SOON).toBeNull();
@@ -960,9 +1018,36 @@ describe('the card of a finished draft', () => {
     expect(now().contains(document.activeElement)).toBe(true);
     await press('Undo: Put into the folder');
     await expect.poll(() => thing().put_in, SOON).toBeNull();
-    await expect.poll(folder, SOON).toBe(`Put into the folderGoes to ${PATH}`);
+    // The agent does not bring its card back, so it takes no answer: it says where the draft is, and nothing else.
+    await expect.poll(folder, SOON).toBe(OUT);
+    expect(result().state).toBe('withdrawn');
+    expect(now().querySelector('[data-feed-answers]')).toBeNull();
+    expect(within(now()).queryByRole('button', { name: 'Put into the folder' })).toBeNull();
+    expect(now()).not.toHaveTextContent('It needs no answer now.');
+    // It waits for the person, longer than a card that was settled elsewhere.
+    await new Promise((done) => { setTimeout(done, 2500); });
+    expect(title()).toBe(READY);
+    expect(folder()).toBe(OUT);
+    await press('Open the draft');
+    expect(await screen.findByRole('dialog', { name: READY }, SOON)).toBeVisible();
+    await userEvent.keyboard('{Escape}');
+    await expect.poll(() => screen.queryByRole('dialog'), SOON).toBeNull();
     await press('Next');
     await expect.poll(title, SOON).not.toBe(READY);
+  });
+  it('taken out under Made: its card says the same', async () => {
+    await ready();
+    await press('Put into the folder');
+    await expect.poll(folder, SOON).toBe(`Is in ${PATH}Undo`);
+    await userEvent.click(await within(await view(/^Made/)).findByRole('button', { name: 'Open Your landing page' }, SOON));
+    await userEvent.click(await button('Take out'));
+    await expect.poll(() => thing().put_in, SOON).toBeNull();
+    // The button under the keyboard becomes "Put in": Esc closes the window once the keyboard is on that one.
+    await expect.poll(() => document.activeElement?.textContent, SOON).toBe('Put in');
+    await userEvent.keyboard('{Escape}');
+    await expect.poll(() => screen.queryByRole('dialog'), SOON).toBeNull();
+    await expect.poll(folder, SOON).toBe(OUT);
+    expect(now().querySelector('[data-feed-answers]')).toBeNull();
   });
   it('still there after "Looks good": what one thinks of it and where it lies are two things', async () => {
     await ready();
@@ -1013,7 +1098,7 @@ describe('the card of a finished draft', () => {
   };
   it('gone past: it stays a draft, until somebody says what they think of it', async () => {
     await ready();
-    await press('Next');
+    await press('Next, leave it as it is');
     await expect.poll(title, SOON).not.toBe(READY);
     await expect.poll(() => inTheList(), SOON).toMatch(/draft, (waits for your answer|not looked at yet)/);
     expect(result().state).not.toBe('answered');
@@ -1046,8 +1131,7 @@ describe('what is decided', () => {
     await expect.poll(title, SOON).toBe('Which install command goes first?');
     await press(/^Homebrew/);
     await expect.poll(title, SOON).not.toBe('Which install command goes first?');
-    await view('Earlier cards');
-    await userEvent.click(await button('Map'));
+    await userEvent.click(within(await view('Earlier cards')).getByRole('button', { name: 'Map' }));
     const map = await screen.findByRole('dialog', { name: 'Map' }, SOON);
     const places = feedOf('running').places.filter((p) => p.state === 'decided');
     expect(places.map((p) => p.value)).toEqual(expect.arrayContaining(['Landing page', 'Homebrew']));
@@ -1095,7 +1179,7 @@ describe('a stopped Feed on a wide page', () => {
       expect(await screen.findByRole('menuitem', { name: 'Pause' })).toBeVisible();
     });
   });
-  it.each([['paused', 'Go on'], ['strange', 'Go on'], ['dailyLimit', 'Go on today']])('%s: the line itself lets it go on, so that stands there once', async (state, way) => {
+  it.each([['paused', 'Go on'], ['strange', 'Go on'], ['dailyLimit', 'Go on, up to 50 cents more']])('%s: the line itself lets it go on, so that stands there once', async (state, way) => {
     await onWide(async () => {
       await open(state);
       expect(await button(way)).toBeEnabled();
@@ -1111,7 +1195,9 @@ describe('on a wide page', () => {
       await open('played');
       await onCard();
       const newest = [...feedOf('played').made].filter((m) => m.state === 'draft').sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0]!;
-      await userEvent.click(await within(await view(/^Made/)).findByRole('button', { name: `Open ${newest.title}` }, SOON));
+      await userEvent.click(await screen.findByRole('button', { name: /^See all \d+$/ }, SOON));
+      const made = await screen.findByRole('dialog', { name: 'Made' }, SOON);
+      await userEvent.click(await within(made).findByRole('button', { name: `Open ${newest.title}` }, SOON));
       const draft = within(await screen.findByRole('dialog', { name: newest.title }, SOON));
       expect(await draft.findByText(/This is a short plan/, undefined, SOON)).toBeVisible();
       await expect.poll(() => newest.seen).toBe(true);
@@ -1134,12 +1220,13 @@ describe('where a question comes from', () => {
     expect(['In orders.csv: "Lavender,7"', 'On Tuesday Ana asked', 'Über die Bestellungen'].map(saysWhere)).toEqual([true, true, true]);
     expect(['orders.csv, 140 orders', 'Orders.csv, 140 orders', '订单.csv', ''].map(saysWhere)).toEqual([false, false, false, false]);
   });
-  it('on the card: never two words for one', async () => {
+  it('the short explanation stands under the question without a tip or a second From before a phrase', async () => {
     await open('running');
     await text(FIRST);
-    const card = document.querySelector('[data-feed-card]')!;
-    expect(card).toHaveTextContent(/On Tuesday/);
-    expect(card).not.toHaveTextContent('From: On');
+    expect(now().querySelector('[data-feed-question] + [data-feed-reason]')).toHaveTextContent('Three people asked for one in December.');
+    expect(within(now()).queryByRole('button', { name: `About ${FIRST}` })).toBeNull();
+    expect(now()).toHaveTextContent('On Tuesday');
+    expect(now()).not.toHaveTextContent('From: On');
   });
 });
 
@@ -1198,13 +1285,28 @@ describe('the line above the card says nothing that is not so', () => {
     await expect.poll(() => notice().answer, SOON).toMatchObject({ kind: 'repair' });
     await expect.poll(lineSays, SOON).not.toContain('No connection.');
   });
+  it.each([['Repair it', 'repair'], ['Already done', 'already'], ['Never tell me this', 'never']])('"%s" on a notice: noted for a moment, and no Undo, for the agent takes nothing back there', async (name, kind) => {
+    await open('notice');
+    await onCard();
+    await cardStands();
+    // Whatever stands in the line from the press on, also for a moment.
+    const said: string[] = [];
+    const watch = new MutationObserver(() => { said.push(document.querySelector('[data-feed-line]')?.textContent ?? ''); });
+    watch.observe(document.body, { subtree: true, childList: true, characterData: true });
+    await press(new RegExp(`^${name}`));
+    await expect.poll(() => said, SOON).toContain('Noted.');
+    await expect.poll(() => cardsOf('notice').find((c) => c.kind === 'notice')!.answer, SOON).toMatchObject({ kind });
+    await expect.poll(lineSays, SOON).not.toBe('Noted.');
+    watch.disconnect();
+    expect(said.filter((x) => x.includes('Undo'))).toEqual([]);
+    expect(screen.queryByRole('button', { name: /^Undo/ })).toBeNull();
+  });
   it('to go past "Five answers for you" leaves them on the Map, each with "Take back"', async () => {
     await open('forYou');
     await expect.poll(title, SOON).toBe('Five answers for you.');
-    await press('Later');
+    await press('Next');
     await expect.poll(title, SOON).not.toBe('Five answers for you.');
-    await view('Earlier cards');
-    await userEvent.click(await button('Map'));
+    await userEvent.click(within(await view('Earlier cards')).getByRole('button', { name: 'Map' }));
     const map = within(await screen.findByRole('dialog', { name: 'Map' }, SOON));
     expect((await map.findAllByRole('button', { name: /^Take back / }, SOON)).length).toBeGreaterThan(1);
   });

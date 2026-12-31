@@ -13,6 +13,7 @@ import { discoverPages, visiblePages } from '../app/pages';
 import { beginTermSession, type TermSession } from '../term/env/session';
 import { createTermApp } from '../term/app/App';
 import { drawTest, type TestTerm } from '../term/prim/testing';
+import helpStrings from './realmHelp.strings.en.json';
 
 setDefaultTimeout(30_000);
 
@@ -79,9 +80,14 @@ test('no realm, realms page served: the trigger shows and its menu offers New re
   // Below the top bar (whose trigger names the realm shown): the menu lists no realm row and nothing to share or rename.
   const menu = f.split('\n').slice(1).join('\n');
   for (const absent of ['All realms', 'Share this realm', 'Share a realm', 'Rename realms…']) expect([absent, menu.includes(absent)]).toEqual([absent, false]);
-  // The row is not only drawn: activating it (the menu's only row, so the one in focus) reaches the realms page's
-  // New realm screen (a row that is drawn but whose handler is broken fails here).
+  // Two rows: what a realm is (in focus as the menu opens), then New realm.
+  expect(menu).toContain(helpStrings.title);
+  expect(menu.indexOf(helpStrings.title)).toBeLessThan(menu.indexOf('+ New realm…'));
+  // The row is not only drawn: one arrow down and Enter reach the realms page's New realm screen (a row that is drawn but
+  // whose handler is broken fails here).
   expect(app!.router.state.location.pathname).toBe('/schedules');
+  t!.mockInput.pressArrow('down');
+  await t!.settle();
   t!.mockInput.pressEnter();
   const until = performance.now() + 4000;
   while (app!.router.state.location.pathname !== '/realms/new' && performance.now() < until) {

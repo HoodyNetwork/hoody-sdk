@@ -3,38 +3,38 @@
  Computers             │  Chief  ● Waiting for you                                                        [■ Stop] [⋯]█
  Files                 │  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off                  █
 ▌Bots                  │                                                                                              █
- Email               3 │   Messages 2 waiting   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys       █
- Domains               │  ───────────────────────────────────────────────────────────────────────━━━━━━━━━━━━━━━──────█
+ Email               3 │   Messages 2 waiting   Tasks · 2   Files   Chat apps !!‖   Link and keys                     █
+ Domains               │  ─────────────────────────────────────────────────────────━━━━━━━━━━━━━━━────────────────────█
  Board                 │    │ ◆ Chief waits for your OK: npm install && npm run build                 1 more [Show]   █
  Demo                  │                                                                                              █
  Vault                 │    ── Access by link ──────────────────────────────────────────────────────────────────────  █
                        │    Anyone with a key can use this Bot.                                                       █
 On atlas ▾             │                                                                                              █
- Programs              │      https://chief-shop-bot.hoody.bot ● Link on                            [Copy address]    █
+ Programs & apps       │      https://chief-my-app-bot.hoody.bot ● Link on                          [Copy address]    █
  Schedules             │                                                                                              █
  Scripts               │                                                                                              █
  Logs                  │    ── Keys ──────────────────────────────────────────────────────────────  + New key  [⋯] ─  █
  Tunnels               │    1 of 20 keys                                                                              █
- Notes                 │      website widget ● Active Only chat Can send files Any IP Never expires                ⋯  █
+ Notes                 │      my-app chat ● Active Only chat Can send files Any IP Never expires                   ⋯  █
  AI    Waiting for you │                                                                                              █
  VMs                   │                                                                                              █
                        │                                                                                              █
                        │    ── Addresses ─────────────────────────────────────────────── [Limits and websites] [⋯] ─  █
                        │    Send the address and key separately.                                                      █
                        │      Chat page                                                                     [Copy] ⋯  █
-                       │      https://chief-shop-bot.hoody.bot/                                                       █
+                       │      https://chief-my-app-bot.hoody.bot/                                                     █
                        │       · Browser · Open in a browser and paste the key to chat.                               █
 Account                │                                                                                              █
  Plans & Billing       │      OpenAI-compatible                                                             [Copy] ⋯  █
- Referrals             │      https://chief-shop-bot.hoody.bot/v1
+ Referrals             │      https://chief-my-app-bot.hoody.bot/v1
  Keys and tokens       │       · OpenAI SDK · Keep /v1 in the base URL. Paste the key in the API key field.
  API                   │
  Notifications      26 │      Anthropic-compatible                                                          [Copy] ⋯
- Account               │      https://chief-shop-bot.hoody.bot
+ Account               │      https://chief-my-app-bot.hoody.bot
                        │       · Claude tools · Use this base URL as is. Paste the key in the API key field.
  + Rent servers        │
  Guide                 │      MCP                                                                           [Copy] ⋯
- Support             2 │      https://chief-shop-bot.hoody.bot/mcp
+ Support             2 │      https://chief-my-app-bot.hoody.bot/mcp
                        │       · MCP clients · Use this server URL. Paste the key in the API key field.
 hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

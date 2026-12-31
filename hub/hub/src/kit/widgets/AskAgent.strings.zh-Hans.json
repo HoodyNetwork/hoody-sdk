@@ -5,6 +5,7 @@
   "aa.on": "在 {{computer}} 上与智能体开始一段新对话。回答会显示在智能体面板中。",
   "aa.onShown": "在当前显示的电脑上与智能体开始一段新对话。回答会显示在智能体面板中。",
   "aa.reads": "智能体将读取的内容",
+  "aa.readsAll_other": "逐字查看这 {{count}} 段文本",
   "aa.request": "你的请求",
   "aa.requestExact": "随请求发送的完整指令",
   "aa.copyText": "复制文本",

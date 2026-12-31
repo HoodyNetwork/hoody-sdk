@@ -1,0 +1,139 @@
+/* The computers as cells (ComputersRow.tsx), each made as a line of the lists above: its sign, its name, a grey line, and what one can press
+   at the end. Four rows of cells at most: the others are out of sight and out of reach, behind the way to all of them. */
+.row {
+  display: grid;
+  overflow: hidden;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr));
+  grid-auto-rows: 0;
+  column-gap: var(--sp-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.piece {
+  position: relative;
+  display: flex;
+  overflow: hidden;
+  align-items: center;
+  gap: var(--sp-1);
+  min-inline-size: 0;
+}
+
+.piece[data-out] {
+  visibility: hidden;
+}
+
+.link {
+  display: grid;
+  flex: 1 1 0;
+  grid-template-columns: 20px minmax(0, 1fr);
+  column-gap: var(--sp-3);
+  align-items: center;
+  min-inline-size: 0;
+  min-block-size: 44px;
+  border-radius: var(--r-1);
+  color: var(--hx-title);
+}
+
+/* The row cuts what stands outside it, a ring too: here it lies inside. */
+.link:focus-visible {
+  outline: 2px solid var(--hx-focus);
+  outline-offset: -2px;
+  box-shadow: none;
+}
+
+.link > :first-child:not(.state) {
+  grid-area: 1 / 1 / span 2 / 1;
+  justify-self: center;
+}
+
+.name {
+  overflow: hidden;
+  align-self: end;
+  font: var(--t-body-strong);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.link:hover > .name {
+  color: var(--hx-link);
+}
+
+.state {
+  display: flex;
+  grid-column: 2;
+  align-items: center;
+  align-self: start;
+  gap: var(--gap-dot);
+  min-inline-size: 0;
+}
+
+/* All failed ones in one piece: its sentence is its name. */
+.link > .state:only-child {
+  grid-area: 1 / 1 / auto / -1;
+  align-self: center;
+}
+
+.word {
+  overflow: hidden;
+  color: var(--hx-muted);
+  font: var(--t-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dot {
+  flex: none;
+  box-sizing: border-box;
+  inline-size: 8px;
+  block-size: 8px;
+  border: 2px solid var(--hx-muted);
+  border-radius: 50%;
+}
+
+.piece[data-light="on"] .dot {
+  border-color: light-dark(#1b8a5a, #3ecf8e);
+  background: light-dark(#1b8a5a, #3ecf8e);
+}
+
+.piece[data-light="soon"] .dot {
+  border-color: var(--hx-acc-edge);
+  background: var(--hx-acc);
+}
+
+.piece[data-light="bad"] .dot {
+  border-color: var(--hx-danger);
+  background: var(--hx-danger);
+}
+
+/* It runs, and nobody there answers: the Hub's one sign for that. */
+.piece[data-light="silent"] .dot {
+  border: 0;
+  border-radius: 0;
+  background: var(--sign-unsure);
+}
+
+.piece[data-light="bad"] .word {
+  color: var(--hx-danger);
+}
+
+.all {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-block-size: 28px;
+  color: var(--hx-link);
+  font: var(--t-small);
+  font-weight: var(--fw-medium);
+}
+
+.all:hover {
+  text-decoration: underline;
+}
+
+@media (hover: none) {
+  .all {
+    min-block-size: 44px;
+  }
+}

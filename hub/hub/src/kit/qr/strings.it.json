@@ -26,6 +26,6 @@
   "qr.reach.browser": "Apre il browser web del computer e tutto ciò che vi è aperto. La stessa chiave può aprire anche gli altri programmi del computer, incluso il terminale.",
   "qr.reach.agent": "Apre l'agente AI del computer, che esegue comandi sul computer. La stessa chiave può aprire anche gli altri programmi del computer, incluso il terminale.",
   "qr.reach.port": "Apre l'app che risponde su questa porta. La stessa chiave può aprire anche gli altri programmi del computer, incluso il terminale.",
-  "qr.reach.alias": "Chiunque abbia questo indirizzo può aprire il programma.",
+  "qr.reach.alias": "Chiunque abbia questo indirizzo può aprire il programma, salvo che le regole di accesso lo impediscano.",
   "qr.reach.program": "Apre questo programma sul tuo computer. La stessa chiave può aprire anche gli altri programmi del computer, incluso il terminale."
 }

@@ -1,0 +1,8 @@
+{
+  "folder": "Pasta",
+  "unread": "Não é possível ler esta pasta no momento, então nada pode ser colocado nela.",
+  "made": "{{name}}: item criado em {{folder}} em {{computer}}",
+  "going": "{{name}} vai para {{folder}} em {{computer}}",
+  "waits": "{{name}} está aguardando: há downloads demais em andamento em {{computer}}. Esta guia envia de novo sozinha.",
+  "unsure": "{{name}} pode já estar a caminho de {{folder}} em {{computer}}. Verifique lá antes de enviar de novo."
+}

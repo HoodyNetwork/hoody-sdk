@@ -1,4 +1,4 @@
-// "Use another exit" › Block internet access: a fourth choice that is no exit at all. It blocks outgoing
+// "Use another exit" › Block internet access: under the choices, as it is no exit at all. It blocks outgoing
 // connections only, by asking Internet access on the same tab (the Firewall's own Block question and rules, never a
 // copy), and it sends nothing to the exit: the exit chosen is kept, says so, and is still the exit after internet
 // access is blocked and allowed again. Rendered as the Network tab composes it (Network.tsx).
@@ -97,7 +97,10 @@ const drawer = async () => {
   await userEvent.click(change);
   return screen.findByRole('dialog', { name: strings['exit.form.title'] });
 };
-const offChoice = (d: HTMLElement) => within(d).getByRole('radio', { name: new RegExp(`^${strings['exit.pick.off']}`) });
+/** Its place under the choices, and its button there (none while internet access is blocked already). */
+const offPlace = (d: HTMLElement) => within(d).getByRole('group', { name: strings['exit.pick.off'] });
+const offButton = (d: HTMLElement) => within(offPlace(d)).queryByRole('button', { name: strings['exit.pick.off'] });
+const offReady = (d: HTMLElement) => waitFor(() => { expect(offButton(d)).not.toBeNull(); expect(offButton(d)).toBeEnabled(); });
 /** Internet access's head action while blocked: Allow internet access. */
 const allowGo = () => screen.getByRole('button', { name: new RegExp(`^${fw['ni.allowGo']}`) });
 const exitNamed = () => within(exitSection()).getByRole('list', { name: strings['exit.title'] });
@@ -114,16 +117,16 @@ describe('Use another exit: Block internet access', () => {
     boot(EXIT);
     mount();
     const d = await drawer();
-    const off = offChoice(d);
-    await waitFor(() => expect(off).toBeEnabled());
-    // The choice says it in one sentence; the full account is the answer of the Why under the choices.
-    expect(d).toHaveTextContent(strings['exit.pick.off.desc']);
-    expect(strings['exit.pick.off.desc']).toMatch(/stays reachable and the exit chosen here is kept/);
+    await offReady(d);
+    // It is no exit, so it is not one of the choices: picking it would seem to drop the exit it keeps.
+    expect(within(d).queryByRole('radio', { name: new RegExp(strings['exit.pick.off']) })).toBeNull();
+    // It says what it does in one line; the full account is the answer of the Why under it.
+    expect(offPlace(d)).toHaveTextContent(strings['exit.pick.off.desc']);
+    expect(strings['exit.pick.off.desc']).toMatch(/stays reachable and its exit is kept/);
     await userEvent.click(within(d).getByRole('button', { name: strings['exit.pick.off.whyQ'] }));
     expect(d).toHaveTextContent(strings['exit.pick.off.why']);
-    // The choice and its button carry the name of Internet access's own control.
+    // Its button carries the name of Internet access's own control.
     expect(strings['exit.pick.off']).toBe(fw['ni.blockGo']);
-    expect(strings['exit.off.go']).toBe(fw['ni.blockGo']);
     expect(strings['exit.pick.off.why']).toMatch(/^Blocks new outgoing TCP and UDP connections and IPv4 ping; DNS and DHCP with its host stay open\. These rules do not block incoming connections or their replies/);
     expect(strings['exit.pick.off.why']).toMatch(/ports stay reachable; other firewall rules still apply, and a program that needs new outgoing connections can stop working once its open connections end/);
     // That the exit comes back with internet access is the blocked state's own line (and the choice's description says it is kept).
@@ -135,18 +138,16 @@ describe('Use another exit: Block internet access', () => {
     mount();
     await screen.findByText(fw['ni.setting'].replaceAll('{{name}}', C.name));
     const d = await drawer();
-    expect(offChoice(d)).toBeDisabled();
-    expect(offChoice(d).closest('[data-choice]')).toHaveTextContent(strings['net.exit.now']);
+    await waitFor(() => expect(offPlace(d)).toHaveTextContent(T('exit.pick.off.on')));
+    expect(offButton(d)).toBeNull();
   }, 20000);
 
   it("asks Internet access's own Block question, adds its three rules, and sends nothing to the exit", async () => {
     const h = boot(EXIT);
     mount();
     const d = await drawer();
-    await waitFor(() => expect(offChoice(d)).toBeEnabled());
-    await userEvent.click(offChoice(d));
-    expect(d).toHaveTextContent(T('exit.off.body'));
-    await userEvent.click(within(d).getByRole('button', { name: strings['exit.off.go'] }));
+    await offReady(d);
+    await userEvent.click(offButton(d)!);
     const ask = await screen.findByRole('alertdialog', { name: fw['ni.ask.title'].replace('{{name}}', C.name) });
     expect(screen.queryByRole('dialog', { name: strings['exit.form.title'] })).toBeNull();
     await userEvent.click(within(ask).getByRole('button', { name: fw['ni.ask.go'] }));
@@ -173,18 +174,16 @@ describe('Use another exit: Block internet access', () => {
     mount();
     await waitFor(() => expect(exitNamed()).toHaveTextContent(EXIT.host));
     const d = await drawer();
-    await waitFor(() => expect(offChoice(d)).toBeEnabled());
-    await userEvent.click(offChoice(d));
-    await userEvent.click(within(d).getByRole('button', { name: strings['exit.off.go'] }));
+    await offReady(d);
+    await userEvent.click(offButton(d)!);
     const ask = await screen.findByRole('alertdialog', { name: fw['ni.ask.title'].replace('{{name}}', C.name) });
     await userEvent.click(within(ask).getByRole('button', { name: fw['ni.ask.go'] }));
     await waitFor(() => expect(allowGo()).toBeInTheDocument());
     // Blocked: the exit is still the one chosen, and the drawer says Block internet access is in force, keeping it.
     expect(exitNamed()).toHaveTextContent(EXIT.host);
     const again = await drawer();
-    await waitFor(() => expect(offChoice(again).closest('[data-choice]')).toHaveTextContent(strings['net.exit.now']));
-    expect(offChoice(again)).toBeDisabled();
-    expect(again).toHaveTextContent(T('exit.pick.off.on'));
+    await waitFor(() => expect(offPlace(again)).toHaveTextContent(T('exit.pick.off.on')));
+    expect(offButton(again)).toBeNull();
     await userEvent.click(within(again).getByRole('button', { name: /cancel/i }));
     // Allowed again (Internet access's own action, no confirm): the rules go, the same exit applies.
     await waitFor(() => expect(allowGo()).not.toHaveAttribute('aria-disabled', 'true'));
@@ -196,12 +195,12 @@ describe('Use another exit: Block internet access', () => {
     expect(h.fwWrites.map((r) => r.method)).toEqual(['POST', 'POST', 'POST', 'DELETE', 'DELETE', 'DELETE']);
   }, 40000);
 
-  it('not offered as a choice to pick while Internet access cannot change (the rules are still being read, or partly set)', async () => {
+  it('cannot be pressed while Internet access cannot change (the rules are still being read, or partly set)', async () => {
     const h = boot(null);
     h.egress.push({ action: 'drop', protocol: 'tcp', description: NO_INTERNET_MARK, destination_port: '1-65535', state: 'enabled' });
     mount();
     const d = await drawer();
     await within(screen.getByRole('heading', { name: fw['ni.title'] }).closest('section') as HTMLElement).findByRole('button', { name: fw['ni.finish'] });
-    expect(offChoice(d)).toBeDisabled();
+    expect(offButton(d)).toBeDisabled();
   }, 20000);
 });

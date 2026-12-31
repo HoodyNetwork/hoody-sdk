@@ -1,6 +1,6 @@
-// The Agents view reads the computer's agents once, shows them grouped (Yours first, the ones Hoody starts last and closed)
-// with what each is good for under its name, opens an overview that says what each agent gets in words, and keeps "couldn't
-// read" apart from "no agents".
+// The Agents view reads the computer's agents once and lists them with what each is good for under its name, in groups once there are
+// more than eight (Yours first, the ones Hoody starts last and closed). It opens an agent over the whole page, says there in words what
+// the agent gets, and keeps "couldn't read" apart from "no agents".
 import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -15,6 +15,7 @@ import { agentsOf } from './logic';
 import type { AgentsRead } from './data';
 import { AgentsView } from './AgentsView';
 import { mount } from './routed';
+import place from '../place/place.strings.en.json';
 import strings from './strings.en.json';
 
 const W = vi.hoisted(() => ({ read: null as unknown as AgentsRead, enabled: [] as boolean[], computer: true, src: [] as AgentSourceProps[], tools: [] as AgentToolsProps[], mounts: 0, toolMounts: 0, key: "list:a", models: [] as string[] }));
@@ -90,6 +91,14 @@ const BODY = {
     { name: 'skilled', labels: ['coding'], provenance: 'user', tools: ['read_file', 'skill'], skills: [] },
   ],
 };
+/** More than eight: only then the list has groups. */
+const MANY = {
+  items: [
+    ...BODY.items,
+    { name: 'planner', labels: ['core'], provenance: 'shipped default (embedded)', description: 'Plans before it writes', tools: ['read_file'] },
+    { name: 'tester', labels: ['coding'], provenance: 'shipped default (embedded)', description: 'Runs the tests', tools: ['read_file', 'bash'] },
+  ],
+};
 const ok = (over: Partial<AgentsRead> = {}): AgentsRead => ({ rows: agentsOf(BODY) ?? [], pending: false, failed: false, retrying: false, error: null, retry: vi.fn(), ...over });
 
 beforeEach(() => {
@@ -105,7 +114,8 @@ beforeEach(() => {
 });
 
 const index = () => screen.getByRole('table', { name: strings['list.label'] });
-const rowOf = (name: RegExp) => within(index()).getByRole('row', { name });
+/** A long name may break after its "-" (place/Name); the test's reader hears a space there. */
+const rowOf = (name: RegExp) => within(index()).getByRole('row', { name: (n) => name.test(n.replace(/- /g, '-')) });
 // The table's body in order: a group head's name, then each agent's name (the first cell's text).
 const order = () =>
   Array.from(index().querySelectorAll('tbody tr')).map((tr) => {
@@ -117,49 +127,53 @@ const head = (id: 'core' | 'coding' | 'yours' | 'owned') => `# ${strings[`group.
 const ownedHead = () => within(index()).getByRole('button', { name: new RegExp(`^${strings['group.owned']}`) });
 /** The file editor of an agent: mounted in the More settings fold, which is closed at first. */
 const sourceOf = (name: string) => screen.queryByRole('region', { name: `source ${name}`, hidden: true });
-/** The pane of the chosen agent, its header included. */
-const detail = () => screen.getByRole('article').closest('section')!;
-/** Opens the group of the agents Hoody starts by itself (closed at first). */
-const openOwned = async () => { if (ownedHead().getAttribute('aria-expanded') === 'false') await userEvent.click(ownedHead()); };
+/** The page of the opened agent, its head included. */
+const detail = () => document.querySelector<HTMLElement>('[data-ai-page="opened"]')!;
+/** The arrow before an opened agent's name: back to the list. */
+const back = () => userEvent.click(screen.getByRole('button', { name: place.back.replace('{{page}}', strings.title) }));
 
 describe('AgentsView', () => {
-  it('groups the index Yours first, then the ready ones; your own file sits under Yours, not under its label', async () => {
+  it('up to eight agents stand in one list by name, without groups', async () => {
     await mount(<AgentsView />);
-    expect(order()).toEqual([head('yours'), 'narrow', 'shop-support', 'skilled', 'strict-skills', head('core'), 'general', head('coding'), 'reviewer', head('owned')]);
+    expect(order()).toEqual(['bot', 'general', 'narrow', 'reviewer', 'shop-support', 'skilled', 'strict-skills']);
   });
 
-  it('the agents Hoody starts stand last in a group of their own, closed until a press opens it', async () => {
+  it('more of them are grouped, Yours first, then the ready ones; your own file sits under Yours, not under its label', async () => {
+    W.read = ok({ rows: agentsOf(MANY) ?? [] });
+    await mount(<AgentsView />);
+    expect(order()).toEqual([head('yours'), 'narrow', 'shop-support', 'skilled', 'strict-skills', head('core'), 'general', 'planner', head('coding'), 'reviewer', 'tester', head('owned')]);
+  });
+
+  it('the agents Hoody starts then stand last in a group of their own, closed until a press opens it', async () => {
+    W.read = ok({ rows: agentsOf(MANY) ?? [] });
     await mount(<AgentsView />);
     expect(ownedHead()).toHaveAttribute('aria-expanded', 'false');
     expect(order()).not.toContain('bot');
-    await openOwned();
+    await userEvent.click(ownedHead());
     expect(order().slice(-2)).toEqual([head('owned'), 'bot']);
   });
 
-  it('a link straight to one of them opens their group: its row is never out of sight', async () => {
-    await mount(<AgentsView selected="bot" />);
-    expect(ownedHead()).toHaveAttribute('aria-expanded', 'true');
-    expect(rowOf(/bot/).getAttribute('aria-selected')).toBe('true');
+  it('an opened agent has the page to itself, and the arrow before its name leads back to the list', async () => {
+    await mount(<AgentsView />);
+    await userEvent.click(rowOf(/bot/));
+    // One head, the agent's.
+    expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual(['bot']);
+    expect(screen.queryByRole('table', { name: strings['list.label'] })).toBeNull();
+    await back();
+    expect(screen.queryByRole('article')).toBeNull();
+    expect(rowOf(/bot/)).toBeTruthy();
   });
 
   it('under its name each agent says what it is good for: its own words, who starts it, or quietly that it has none', async () => {
     await mount(<AgentsView />);
-    await openOwned();
     expect(rowOf(/general/).textContent).toContain('The everyday working agent');
     expect(rowOf(/shop-support/).textContent).toContain('Answers shop questions');
     expect(rowOf(/reviewer/).textContent).toContain(strings['ov.noDescription']);
     expect(rowOf(/bot/).textContent).toContain(strings['owned.bot']);
   });
 
-  it('the narrow list beside an agent says it too', async () => {
-    await mount(<AgentsView selected="reviewer" />);
-    expect(rowOf(/general/).textContent).toContain('The everyday working agent');
-    expect(rowOf(/general/).textContent).toContain('4 tools');
-  });
-
-  it('tools read as words; where an agent comes from is a tag only where its group does not say it', async () => {
+  it('tools read as words; where an agent comes from is a tag only where it is not the ordinary case', async () => {
     await mount(<AgentsView />);
-    await openOwned();
     expect(rowOf(/bot/).textContent).toContain(strings['tools.cell.default']);
     expect(rowOf(/general/).textContent).toContain('4 tools');
     expect(rowOf(/shop-support/).textContent).toContain(strings['tools.none']);
@@ -177,7 +191,7 @@ describe('AgentsView', () => {
     W.read = ok({ rows: agentsOf({ items: [...BODY.items, { name: 'notes', provenance: 'user', model: 'openai/gpt-5-mini' }] }) ?? [] });
     await mount(<AgentsView />);
     expect(within(index()).getByRole('columnheader', { name: new RegExp(strings['col.model']) })).toBeTruthy();
-    expect(within(rowOf(/notes/)).getByText('openai/gpt-5-mini')).toBeTruthy();
+    expect(within(rowOf(/notes/)).getByText('GPT-5 mini')).toBeTruthy();
     expect(rowOf(/general/).textContent).not.toMatch(/openai|provider/i);
   });
 
@@ -191,6 +205,7 @@ describe('AgentsView', () => {
   });
 
   it('search finds an agent by name or by what it does; the Kind filter lists all five', async () => {
+    W.read = ok({ rows: agentsOf(MANY) ?? [] });
     await mount(<AgentsView />);
     await userEvent.type(screen.getByPlaceholderText(strings['list.search']), 'shop');
     expect(order()).toEqual([head('yours'), 'shop-support']);
@@ -218,8 +233,8 @@ describe('AgentsView', () => {
     await mount(<AgentsView />);
     await userEvent.click(rowOf(/reviewer/));
     const ov = screen.getByRole('article', { name: /reviewer/ });
-    // The place is the row's tag and the detail header's (the overview holds the facts below them).
-    expect(screen.getAllByText('Copy of a built-in')).toHaveLength(2);
+    // Where it comes from stands in the head (the overview holds the facts below it).
+    expect(within(detail()).getAllByText('Copy of a built-in')).toHaveLength(1);
     expect(within(ov).getByText(strings['ov.modelInherits'])).toBeTruthy();
     // The rare facts are the More settings fold's: there, and out of sight until it is opened.
     expect(within(ov).getByText(strings['ov.turnsUnset'])).not.toBeVisible();
@@ -228,13 +243,13 @@ describe('AgentsView', () => {
     expect(within(ov).getByText(strings['ov.skillsDepend'])).toBeTruthy(); // skills: [] but no reported tool list
     expect(within(ov).getByText('/home/ada/.hoody/agents/reviewer.md')).toBeTruthy();
     expect(within(ov).getByText(/Tools the built-in reviewer has and this file does not: web_fetch/)).toBeTruthy();
-    expect(rowOf(/reviewer/).getAttribute('aria-selected')).toBe('true');
   });
 
   it('another agent gets its own model editor (keyed like tools and source): nothing of the last one carries over', async () => {
     await mount(<AgentsView />);
     await userEvent.click(rowOf(/reviewer/));
     expect([...new Set(W.models)]).toEqual(['reviewer']);
+    await back();
     await userEvent.click(rowOf(/narrow/));
     screen.getByRole('article', { name: /narrow/ });
     // A new mount for narrow (the reviewer's editor, its chooser, send and outcome, is gone).
@@ -247,11 +262,13 @@ describe('AgentsView', () => {
     await userEvent.click(rowOf(/general/));
     expect(screen.getAllByRole('article').map((a) => a.getAttribute('aria-label'))).toEqual(['general']);
     expect(tools()).toEqual(['tools general']);
+    await back();
     await userEvent.click(rowOf(/narrow/));
     expect(screen.getAllByRole('article').map((a) => a.getAttribute('aria-label'))).toEqual(['narrow']);
     expect(tools()).toEqual(['tools narrow']);
-    // Its mark as the default agent; the list of thinking levels has a Default of its own.
-    expect(within(detail()).queryByText(strings['list.default'], { ignore: 'script, style, .optionLabel' })).toBeNull();
+    // The mark of the default agent went with it (the level of thinking may read Default too, but is no button of that name).
+    expect(within(detail()).queryByRole('button', { name: strings['list.default'] })).toBeNull();
+    await back();
     await userEvent.click(rowOf(/reviewer/));
     expect(screen.getAllByRole('article').map((a) => a.getAttribute('aria-label'))).toEqual(['reviewer']);
     expect(tools()).toEqual(['tools reviewer']);
@@ -259,14 +276,13 @@ describe('AgentsView', () => {
 
   it('a product-owned overview says it is read-only except its model; strict without lists = default tools, no MCP', async () => {
     await mount(<AgentsView />);
-    await openOwned();
     await userEvent.click(rowOf(/bot/));
     const ov = screen.getByRole('article', { name: /bot/ });
     expect(within(ov).getByText(strings['ov.ownedBot'])).toBeTruthy();
     expect(within(ov).getByText(strings['model.ownedHelp'])).toBeTruthy();
     expect(within(ov).getByText(strings['tools.strict'])).toBeTruthy();
     expect(within(ov).getByText(strings['ov.mcpNone'])).toBeTruthy();
-    expect(within(ov).getByText('hoody-ai/hoody-free')).toBeTruthy();
+    expect(within(ov).getByText('Hoody Free')).toBeTruthy();
   });
 
   it('another agent Hoody owns says that Hoody starts it, never that every Bot runs on it', async () => {
@@ -298,8 +314,10 @@ describe('AgentsView', () => {
     expect(ov.queryByText('deploy')).toBeNull();
   });
 
-  it('a chosen agent no longer in the list says so instead of showing another', async () => {
+  it('a chosen agent no longer in the list says so instead of showing another, with the way back to the list', async () => {
     await mount(<AgentsView selected="gone-agent" />);
+    expect(within(detail()).getByRole('heading', { level: 1 }).textContent).toBe(strings.title);
+    expect(within(detail()).getByRole('button', { name: place.back.replace('{{page}}', strings.title) })).toBeTruthy();
     expect(screen.getByText(/gone-agent/).textContent).toContain('is no longer in the list');
     expect(screen.queryByRole('article')).toBeNull();
   });
@@ -335,7 +353,6 @@ describe('AgentsView', () => {
     await mount(<AgentsView selected="general" />);
     expect(screen.getByRole('alert').textContent).toContain(strings['state.stale']);
     expect(screen.queryByText(strings['state.failed'])).toBeNull();
-    expect(index()).toBeTruthy();
     expect(screen.getByRole('article', { name: /general/ })).toBeTruthy();
     // The editors stay mounted (their drafts and leave checks with them); the tools editor is told the page shows the band.
     expect(screen.getByRole('region', { name: 'tools general' })).toBeTruthy();
@@ -353,11 +370,12 @@ describe('AgentsView', () => {
 
   it('rows of another read (another computer, realm or account) never show under this read\'s failure: the error state', async () => {
     const { rerender } = await mount(<AgentsView selected="general" />);
-    expect(index()).toBeTruthy();
+    expect(screen.getByRole('article', { name: /general/ })).toBeTruthy();
     W.key = 'list:b';
     W.read = ok({ rows: undefined, failed: true });
     await rerender(<AgentsView selected="general" />);
     expect(screen.getByText(strings['state.failed'])).toBeTruthy();
+    expect(screen.queryByRole('article')).toBeNull();
     expect(screen.queryByRole('table', { name: strings['list.label'] })).toBeNull();
     expect(screen.queryByText(strings['state.stale'])).toBeNull();
   });
@@ -460,6 +478,7 @@ describe('the file of the agent, below its overview', () => {
     await mount(<AgentsView />);
     await pick(/reviewer/);
     const before = W.mounts;
+    await back();
     await pick(/general/);
     expect(sourceOf('general')).toBeTruthy();
     expect(W.mounts).toBe(before + 1);
@@ -544,7 +563,6 @@ describe('Agents list: every word of a row opens the agent', () => {
       const words = within(row).getByText(word);
       expect(words.closest('button')).toBeNull();
       await userEvent.click(words);
-      expect(rowOf(name).getAttribute('aria-selected')).toBe('true');
       expect(screen.getByRole('article', { name })).toBeTruthy();
       expect(tip()).toBeNull();
       view.unmount();
@@ -553,7 +571,6 @@ describe('Agents list: every word of a row opens the agent', () => {
 
   it('no row holds a button; the Tools column says once what its words mean', async () => {
     await mount(<AgentsView />);
-    await openOwned();
     for (const name of [/reviewer/, /general/, /shop-support/, /bot/]) expect(within(rowOf(name)).queryAllByRole('button'), String(name)).toEqual([]);
     const header = within(index()).getByRole('columnheader', { name: new RegExp(strings['col.tools']) });
     await userEvent.click(within(header).getByRole('button', { name: /^About / }));
@@ -563,16 +580,15 @@ describe('Agents list: every word of a row opens the agent', () => {
 
 describe('one main button at a time', () => {
   const accents = () => [...document.querySelectorAll('[data-variant="primary"]')].map((b) => b.textContent);
-  it('the list alone: New agent; beside an agent a chat can start with: New chat with this agent; beside one Hoody owns: New agent again', async () => {
+  it('the list: New agent; an agent a chat can start with: New chat with this agent; one Hoody owns: none', async () => {
     const list = await mount(<AgentsView />);
     expect(accents()).toEqual([strings['create.open']]);
     list.unmount();
     const agent = await mount(<AgentsView selected="reviewer" />);
     expect(accents()).toEqual([strings['detail.newChat']]);
-    expect(screen.getByRole('button', { name: strings['create.open'] })).toBeTruthy();
     agent.unmount();
     await mount(<AgentsView selected="bot" />);
-    expect(accents()).toEqual([strings['create.open']]);
+    expect(accents()).toEqual([]);
   });
 });
 

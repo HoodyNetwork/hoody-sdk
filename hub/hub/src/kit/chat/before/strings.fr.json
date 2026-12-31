@@ -1,0 +1,21 @@
+{
+  "open": "Messages envoyés",
+  "search": "Rechercher dans vos messages",
+  "take": "Mettre dans le champ : {{text}}",
+  "repeat": "Répéter",
+  "repeat.one": "Répéter : {{text}}",
+  "reading": "Lecture de vos derniers messages…",
+  "failed": "Impossible de lire vos derniers messages.",
+  "again": "Réessayer",
+  "none": "Vous n’avez pas encore envoyé de message ici.",
+  "nothing": "Aucun message avec ces mots.",
+  "files": "Il a été envoyé avec {{names}}. « Répéter » envoie uniquement le texte.",
+  "foot": "Appuyez sur un message pour le modifier d’abord.",
+  "here.line": "« Répéter » le renvoie dans ce chat.",
+  "here.facts": "À nouveau dans ce chat",
+  "here.box": "Pour répéter un message, envoyez ou effacez d’abord ce qui est dans le champ.",
+  "here.wait": "« Répéter » fonctionne à nouveau quand ce chat peut recevoir un nouveau message.",
+  "here.command": "Les commandes ne sont pas répétées. Appuyez dessus pour l’insérer dans le champ.",
+  "walk": "Un message que vous avez envoyé. Flèche haut passe à un message plus ancien, Flèche bas revient, Échap efface le champ.",
+  "starters": "Partir d’un exemple"
+}

@@ -10,12 +10,12 @@ afterEach(() => { s?.close(); s = null; });
 
 for (const [cols, rows] of [[80, 24], [120, 40]] as const) {
   test(`${cols}x${rows}: one line per card; ↓ moves the card down`, async () => {
-    s = await renderPage({ page: 'home', path: '/home?customize=1', cols, rows });
+    s = await renderPage({ page: 'home', path: '/overview?customize=1', cols, rows });
     let frame = await s.settle();
     expect(s.failures).toEqual([]);
     const lines = frame.split('\n');
     const row = (title: string) => lines.find((l) => l.includes(`] ${title}`)) ?? '';
-    for (const title of ['Start something', 'Your realms']) expect(row(title)).toMatch(/\[■ on ?\] \S.*\[↑\] \[↓\]/);
+    for (const title of ['Start something', 'Your realms']) expect(row(title)).toMatch(/\[. (on|off) ?\] \S.*\[↑\] \[↓\]/);
     const tree = () => semanticsOf({ root: (s!.renderer as never as { root: unknown }).root, stdin: (s!.renderer as never as { stdin: unknown }).stdin } as never);
     const flat = (ns: SemNode[], out: SemNode[] = []): SemNode[] => { for (const n of ns) { out.push(n); flat(n.children, out); } return out; };
     // The cards in their order, from their "Move … down" buttons; the card right under Start something changes places

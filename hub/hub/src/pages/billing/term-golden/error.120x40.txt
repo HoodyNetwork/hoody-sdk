@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                      ◆ Personal ▾  Computers not loaded ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Plans & Billing                                  ✗ Balance unavailable Try again  [Add funds]
+ Home                  │  Billing                                     ✗ Balance unavailable Try again  [⋯]  [Add funds]
  Computers             │  Your computers run on a server. A larger plan lets you run more of them
  Files                 │  or give each one more power.
  Bots                  │
- Email                 │   Plans   Bare metal   Wallet & usage   Documents
- Domains               │  ━━━━━━━──────────────────────────────────────────────────────────────────────────────────────
- Board                 │
- Demo                  │  (•) Buy a new server  ( ) Upgrade a server  Manage servers and renewals                     █
- Vault                 │                                                                                              █
-                       │  ✗ Couldn't load the offer.                                                                  █
-On this computer       │    No answer from the server. Check your connection, then try again.                         █
- Programs              │    [Try again]                                                                               █
- Schedules             │    ▸ Details                                                                                 █
+ Email                 │   Wallet & usage   Plans   Bare metal   Documents
+ Addresses             │  ─────────────────━━━━━━━─────────────────────────────────────────────────────────────────────
+ Apps                  │
+ Board                 │  (•) Buy a new server  ( ) Upgrade a server  Manage servers and renewals                     █
+ Browsers              │                                                                                              █
+ Demo                  │  ✗ Couldn't load the offer.                                                                  █
+ Vault                 │    No answer from the server. Check your connection, then try again.                         █
+                       │    [Try again]                                                                               █
+On this computer       │    ▸ Details                                                                                 █
+ Programs              │                                                                                              █
+ Schedules             │  ▪ Free, $0 a month  @ 2 mailboxes @hoody.email · 5 emails a day                   About Free█
  Scripts               │                                                                                              █
  Logs                  │  Bare metal                                              From $29.90/mo  [Browse machines →] █
- Tunnels               │    ▸ Your own physical server  Instant delivery                                              █
+ Tunnels               │    ▸ Your own physical server  Instant delivery when in stock                                █
  Notes                 │                                                                                              █
- AI    Waiting for you │   Free · $0/mo @ 3 mailboxes @hoody.email · 5 emails a day                        About Free █
- VMs                   │                                                                                              █
+ AI    Waiting for you │  ▸ Compare plans                                                                             █
+ VMs                   │    Each server shares its memory, storage and processing power across its computers.         █
+                       │                                                                                              █
                        │  Without a server: 1 mailbox @hoody.email · receive only                                     █
                        │                                                                                              █
-                       │  Included with every plan                                                                    █
                        │                                                                                              █
-                       │                                                                                              █
-                       │    Full Linux computers           The Hoody Kit                 Bots you can share           █
-Account                │    Each with its own files        Built-in tools for you and    One link per Bot: people     █
-▌Plans & Billing       │    and network, running even      your AI, each at its own      chat on the web, agents      █
- Referrals             │    when you quit the Hub.         URL.                          call it by API or MCP.       ▀
- Keys and tokens       │
- API                   │
- Notifications       2 │    Full SSH access                Sites & domains               Encryption on every host
- Account               │    SSH with your key, a           Host sites on your            Full-disk encryption is
-                       │    terminal on the web, or        computers. Connect your       always on, with keys held
- + Rent servers        │    the Hoody CLI.                 own domains, HTTPS            off the machine.
- Guide                 │                                   included.
- Support               │
+Account                │  Included with every plan                                                                    █
+▌Billing               │                                                                                              █
+ Referrals             │  ▪ Full Linux computers          ▪ The Hoody Kit                ▪ Bots you can share         █
+ Keys and tokens       │  Each with its own files and     Built-in tools for you and     One link per Bot: people     █
+ API                   │  network, running even when      your AI, each at its own       chat on the web, agents call █
+ Notifications       2 │  you quit the Hub.               URL.                           it by API or MCP.            █
+ Account               │                                                                                              █
+                       │  ▪ Full SSH access               ▪ Sites & domains              ▪ Encryption on every host   ▀
+ + Rent servers        │  SSH with your key, a            Host sites on your             Always on. It helps against
+ Guide                 │  terminal on the web, or the     computers. Connect your own    a stolen disk, not while the
+ Support               │  Hoody CLI.                      domains, HTTPS included.       server runs.
                        │
-hub.example.test       │  Compare plans
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

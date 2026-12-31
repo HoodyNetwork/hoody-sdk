@@ -38,7 +38,7 @@ afterEach(() => {
 
 const WAIT = { timeout: 15_000 };
 const ACTIVE = '/mail/domains/d00000000000000000000001'; // ada.example.test (suspended in the domainSuspended world)
-const PENDING = '/mail/domains/d00000000000000000000002'; // shop.example.test, waiting for verification
+const PENDING = '/mail/domains/d00000000000000000000002'; // my-app.example.test, waiting for verification
 const VERIFIED = '/mail/domains/d00000000000000000000003'; // mail.example.test, setup incomplete
 const shell = (o: { signOut?: () => void; setRealm?: (id: string) => void }) => ({ realms: fixtureWorld.realms, realmId: REALM, computers: [], ...o });
 const signOutButton = { name: kitStates['recipe.noAccess.signOut'] };
@@ -50,7 +50,7 @@ describe('a domain on a key pinned to one realm', { timeout: 30_000 }, () => {
     const signOut = vi.fn();
     await renderPage(page, { rules: world({ realmLimited: true, reducedDomains: true }), path: PENDING, shell: shell({ signOut, setRealm: vi.fn() }) });
     expect(await screen.findByText(local['reduced.proveTitle'], {}, WAIT)).toBeInTheDocument();
-    expect(screen.getByText(local['reduced.prove'].replace('{{domain}}', 'shop.example.test'))).toBeInTheDocument();
+    expect(screen.getByText(local['reduced.prove'].replace('{{domain}}', 'my-app.example.test'))).toBeInTheDocument();
     // No setup steps or catch-all switch: the API sent none of what they need.
     expect(screen.queryByText(strings['domain.step.prove'])).toBeNull();
     expect(screen.queryByRole('switch')).toBeNull();
@@ -82,8 +82,8 @@ describe('a domain in one realm picked by a whole-account session', { timeout: 3
     const setRealm = vi.fn();
     await renderPage(page, { rules: world({ reducedDomains: true }), path: PENDING, shell: shell({ signOut: vi.fn(), setRealm }) });
     expect(await screen.findByText(local['reduced.proveTitle'], {}, WAIT)).toBeInTheDocument();
-    expect(screen.getByText(local['reduced.proveAll'].replace('{{domain}}', 'shop.example.test'))).toBeInTheDocument();
-    expect(screen.queryByText(local['reduced.prove'].replace('{{domain}}', 'shop.example.test'))).toBeNull();
+    expect(screen.getByText(local['reduced.proveAll'].replace('{{domain}}', 'my-app.example.test'))).toBeInTheDocument();
+    expect(screen.queryByText(local['reduced.prove'].replace('{{domain}}', 'my-app.example.test'))).toBeNull();
     expect(screen.queryByRole('button', signOutButton)).toBeNull();
     await userEvent.click(screen.getByRole('button', allRealmsButton));
     expect(setRealm).toHaveBeenCalledWith('all');

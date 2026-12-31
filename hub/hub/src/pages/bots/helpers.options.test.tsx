@@ -3,19 +3,19 @@
 // Each saves with the section's one PATCH; an agent that does not report them gets the old words and sends none of them.
 // eslint-disable-next-line no-restricted-imports -- a router harness for the drawer's URL state, not page code
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
-import { act, cleanup, render, screen, userEvent, within } from '@app/testing';
+import { act, cleanup, render, screen, userEvent, waitFor, within } from '@app/testing';
 import { renderHook } from '@testing-library/react';
 import { CoreQueryProvider, queryClient } from '@core';
 import { boot, onFetch, settle, type Call, type Reply } from '@core/test/env';
 import levels from '@kit/agent/ThinkLevel.strings.en.json';
-import chooserStrings from '@kit/pickers/ModelChooser.strings.en.json';
-import pickStrings from '@kit/pickers/ModelPick.strings.en.json';
+import listStrings from '../../kit/pick/strings.en.json';
 import { useState, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BotView, Change, GuardrailsResult, ModelRow, RoutingSet, SavedSettings, SettingsPatch, Workers } from './data';
 import { registerTargets, useBotModelLabel, useBotModelLabels, workersOf } from './data';
 import { workersPatch, workersFormOf, workersRefusalKey } from './logic';
 import type { SettingsSection } from './logic';
+import { closeModels, modelField, openModels, pickModel, queryModelField } from './modelField.testing';
 import { SettingsDrawer } from './parts/SettingsDrawer';
 import strings from './strings.en.json';
 
@@ -65,9 +65,9 @@ const ACP = { report: { agents: [{ name: 'claude', installed: true, install_stat
 // The Bot computer's catalogue: the helper lists offer what it can run now. nokey/big-1 needs a key, so it is never offered.
 const ST = (state: string) => ({ state, via: state === 'ready' ? 'stored_key' : null, methods: ['api_key'], alternatives: {}, output_cap: true, shares_with: [] });
 const CAT_PROVIDERS = { providers: [
-  { id: 'hoody-ai', prefix: 'hoody-ai/', display_name: 'Hoody AI', status: ST('ready') },
-  { id: 'acme', prefix: 'acme/', display_name: 'Acme', status: ST('ready') },
-  { id: 'nokey', prefix: 'nokey/', display_name: 'NoKey', status: ST('needs_key') },
+  { id: 'hoody-ai', prefix: 'hoody-ai/', display_name: 'Hoody AI', model_count: 1, status: ST('ready') },
+  { id: 'acme', prefix: 'acme/', display_name: 'Acme', model_count: 2, status: ST('ready') },
+  { id: 'nokey', prefix: 'nokey/', display_name: 'NoKey', model_count: 1, status: ST('needs_key') },
 ] };
 const CAT_MODELS = { models: [
   { spec: 'hoody-ai/hoody-free', display_name: 'Hoody Free' },
@@ -76,7 +76,7 @@ const CAT_MODELS = { models: [
   { spec: 'nokey/big-1', display_name: 'Big 1' },
   { spec: 'fusion/council', display_name: 'Council', source: 'fusion', members: ['acme/swift-1'] },
 ] };
-const CAT_READY = { models: ['hoody-ai/hoody-free', 'acme/swift-1', 'acme/deep-9', 'fusion/council'].map((spec) => ({ spec })) };
+const CAT_READY = { models: CAT_MODELS.models.filter((m) => m.spec !== 'nokey/big-1') };
 let catalogueFails = false;
 let answer: (c: Call) => Reply | undefined = () => undefined;
 const serve = (c: Call): Reply => {
@@ -86,6 +86,8 @@ const serve = (c: Call): Reply => {
   if (/\/agents(\?|$)/.test(c.url)) return { status: 200, body: AGENTS };
   if (/\/providers(\?|$)/.test(c.url)) return catalogueFails ? { status: 500, body: {} } : { status: 200, body: CAT_PROVIDERS };
   if (/\/models(\?|$)/.test(c.url)) return catalogueFails ? { status: 500, body: {} } : { status: 200, body: /[?&]ready=true/.test(c.url) ? CAT_READY : CAT_MODELS };
+  const one = CAT_MODELS.models.find((m) => c.url.includes(`/models/${m.spec}`));
+  if (one) return { status: 200, body: { model: one } };
   return { status: 200, body: { data: {} } };
 };
 
@@ -133,21 +135,24 @@ afterEach(() => {
 
 const save = () => screen.getByRole('button', { name: /^Save/ });
 const querySave = () => screen.queryByRole('button', { name: /^Save/ });
-/** The whole list of models, behind the short one. */
+/** The whole list of the helpers' models, open. */
 const openHelperChooser = async () => {
-  await userEvent.click(screen.getByRole('button', { name: pickStrings['row.more'] }));
+  const list = await openModels(strings['helpers.which']);
+  await userEvent.click(within(list).getByRole('button', { name: new RegExp(`^${listStrings['model.all']}`) }));
   await flush();
 };
-/** The model they run on, as the short list shows it. */
-const main = () => screen.getByRole('radio', { checked: true });
-const openFold = () => userEvent.click(screen.getByRole('button', { name: new RegExp(`^${strings['experts.title']}`) }));
+/** The closed field with the model they run on, or on Settings > Model the one that answers. */
+const main = () => queryModelField(strings['helpers.which']) ?? modelField(strings['model.title']);
 const field = (label: string) => screen.getByRole('button', { name: new RegExp(`${label}$`) });
 const queryField = (label: string) => screen.queryByRole('button', { name: new RegExp(`${label}$`) });
-/** How hard they think: the line in the row of the model they run on, and nowhere else. */
-const level = () => within(screen.getByRole('radiogroup')).getByRole('button', { name: /^Thinking: / });
+/** How hard it thinks: a word of the closed field, set in the open list, which stays open for it. */
 const pickLevel = async (to: string) => {
-  await userEvent.click(level());
-  await userEvent.click(screen.getByRole('menuitemradio', { name: new RegExp(`^${to}`) }));
+  const label = queryModelField(strings['helpers.which']) ? strings['helpers.which'] : strings['model.title'];
+  const list = await openModels(label);
+  await waitFor(() => expect(list.textContent).toContain(to));
+  await userEvent.click(within(list).getAllByRole('button', { name: to })[0]!);
+  await flush();
+  await closeModels(label);
 };
 
 describe('an agent that does not report the options', () => {
@@ -155,8 +160,7 @@ describe('an agent that does not report the options', () => {
     await show(botWith(both));
     // Behind these words the line says that a restart helps.
     expect(screen.getByText(strings['model.helperLegacy'], { exact: false })).toBeInTheDocument();
-    expect(screen.queryByRole('radio')).toBeNull();
-    await openFold();
+    expect(queryModelField(strings['helpers.which'])).toBeNull();
     expect(queryField(strings['helpers.second'])).toBeNull();
     expect(queryField(strings['helpers.think'])).toBeNull();
     expect(querySave()).toBeNull();
@@ -164,30 +168,24 @@ describe('an agent that does not report the options', () => {
 });
 
 describe('the Hoody-model helper model', () => {
-  it('offers what the Bot computer can run now: never a model that needs a key, never an ensemble', async () => {
+  it('offers what the Bot computer can run now: a model that needs a key can\'t be chosen before it has one, an ensemble never stands there', async () => {
     await show(botWith(opts(llmOnly)));
     await openHelperChooser();
-    expect(await screen.findByRole('option', { name: /Swift 1/ })).toBeInTheDocument();
-    expect(screen.queryByRole('option', { name: /Big 1/ })).toBeNull();
+    expect(await screen.findByRole('option', { name: /Swift 1/ })).not.toHaveAttribute('aria-disabled');
+    // The models that can't answer now are read once the whole list is open.
+    expect(await screen.findByRole('option', { name: /Big 1/ }, { timeout: 8000 })).toHaveAttribute('aria-disabled', 'true');
     expect(screen.queryByRole('option', { name: /Council/ })).toBeNull();
   });
 
-  it('a catalogue that cannot be read: a model says "Can\'t tell", and is picked only after a question', async () => {
+  it('a catalogue that cannot be read: the held model is kept and named, and the open list says it could not be read', async () => {
     catalogueFails = true;
     await show(botWith(opts(llmOnly, 'acme/deep-9')));
-    expect(main()).toHaveAccessibleName(/deep-9/);
-    await openHelperChooser();
-    expect(await screen.findByRole('option', { name: /Hoody Free/ })).toBeInTheDocument();
+    expect(main()).toHaveAccessibleName(/deep.9/i);
+    await openModels(strings['helpers.which']);
+    expect(screen.getByText(listStrings.failed)).toBeInTheDocument();
     expect(screen.queryByRole('option', { name: /Council/ })).toBeNull();
-    const swift = screen.getByRole('option', { name: /Swift 1/ });
-    expect(swift).toHaveTextContent(pickStrings['mp.cantTell']);
-    await userEvent.click(swift);
-    expect(screen.getByRole('button', { name: chooserStrings['unk.use'] })).toBeInTheDocument();
+    await closeModels(strings['helpers.which']);
     expect(querySave()).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: chooserStrings['unk.use'] }));
-    await flush();
-    expect(main()).toHaveAccessibleName(/swift-1|Swift 1/);
-    expect(save()).toBeInTheDocument();
   });
 
   it('picking a model sends worker_model alone and the list shows it as theirs', async () => {
@@ -196,7 +194,7 @@ describe('the Hoody-model helper model', () => {
     await userEvent.click(await screen.findByRole('option', { name: /Swift 1/ }));
     await flush();
     expect(main()).toHaveAccessibleName(/Swift 1/);
-    expect(screen.queryByRole('button', { name: /^Thinking: / })).toBeNull(); // Swift 1 does not think
+    expect(main()).not.toHaveTextContent(/Thinking/); // Swift 1 does not think
     await userEvent.click(save());
     await flush();
     expect(sent).toEqual([{ patch: { worker_model: 'acme/swift-1' }, uid: 'u-chief', revision: 6 }]);
@@ -207,8 +205,8 @@ describe('the Hoody-model helper model', () => {
     await openHelperChooser();
     await userEvent.click(await screen.findByRole('option', { name: /Deep 9/ }));
     await flush();
-    // There at once, in the row of the model that was picked.
-    expect(level().closest('[data-choice]')).toHaveAttribute('data-choice', 'acme/deep-9');
+    // There at once, beside the model that was picked.
+    expect(main()).toHaveTextContent(/Deep 9.*Thinking/);
     await pickLevel(levels['tl.high']);
     await userEvent.click(save());
     await flush();
@@ -218,34 +216,31 @@ describe('the Hoody-model helper model', () => {
   it('another model than the held one starts on its own thinking: the held level goes', async () => {
     await show(botWith(opts(llmOnly, 'acme/deep-9', 'high')));
     expect(main()).toHaveAccessibleName(/Deep 9/);
-    await userEvent.click(screen.getByRole('radio', { name: /Hoody Free/ }));
-    await flush();
+    await pickModel(strings['helpers.which'], /Hoody Free/);
     await userEvent.click(save());
     await flush();
     expect(sent[0]?.patch).toEqual({ worker_model: 'hoody-ai/hoody-free', worker_thinking: '' });
   });
 
   // Suggest: the models of both tasks are drawn (under Off none).
-  const tier = (t: 'light' | 'heavy') => screen.getByRole('combobox', { name: new RegExp(`^${strings[`routing.${t}`]}`) });
-  const offers = async (box: HTMLElement, typed: string, name: string): Promise<boolean> => {
-    await userEvent.clear(box);
-    await userEvent.type(box, typed);
-    const shown = screen.queryByRole('option', { name }) !== null;
-    await userEvent.keyboard('{Escape}'); // close the list so the other fields are reachable again
+  const tier = (t: 'light' | 'heavy') => strings[`routing.${t}`];
+  const offers = async (label: string, typed: string, name: string): Promise<boolean> => {
+    const list = await openModels(label, typed);
+    const shown = screen.queryByRole('option', { name: new RegExp(name) }) !== null;
+    await userEvent.clear(within(list).getByRole('combobox'));
+    await closeModels(label); // so the other fields are reachable again
     return shown;
   };
   it('a model only one tier holds (it needs a key) stays in that tier, never offered newly in the other', async () => {
     const r: RoutingSet = { mode: 'suggest', light: { model: 'nokey/big-1', thinking: '' }, heavy: { model: 'acme/deep-9', thinking: '' } };
     await show(botWith(opts(llmOnly), { routing: 'suggest', routingSet: r }));
-    await openFold();
-    expect(tier('light')).toHaveValue('Big 1'); // the field holding it keeps it
+    expect(modelField(tier('light'))).toHaveTextContent('Big 1'); // the field holding it keeps it
     expect(await offers(tier('heavy'), 'Swi', 'Swift 1')).toBe(true); // the list itself is there
     expect(await offers(tier('heavy'), 'Big', 'Big 1')).toBe(false);
   });
   it('a model the helper pick holds (it needs a key) is never offered in the tiers', async () => {
     const r: RoutingSet = { mode: 'suggest', light: { model: 'acme/swift-1', thinking: '' }, heavy: { model: 'acme/deep-9', thinking: '' } };
     await show(botWith(opts(llmOnly, 'nokey/big-1'), { routing: 'suggest', routingSet: r }));
-    await openFold();
     expect(await offers(tier('light'), 'Dee', 'Deep 9')).toBe(true);
     expect(await offers(tier('light'), 'Big', 'Big 1')).toBe(false);
     expect(await offers(tier('heavy'), 'Big', 'Big 1')).toBe(false);
@@ -253,7 +248,7 @@ describe('the Hoody-model helper model', () => {
 
   it('a held model the computer no longer lists is kept as it is, and nothing is sent untouched', async () => {
     await show(botWith(opts(llmOnly, 'gone/old-1')));
-    expect(main()).toHaveAccessibleName(/old-1/);
+    expect(main()).toHaveAccessibleName(/Old 1/);
     expect(querySave()).toBeNull();
   });
 });
@@ -291,8 +286,7 @@ describe('Settings > Model: how hard the Bot itself thinks', () => {
   };
   it('stands in the chosen model\'s row, is saved alone at once, and the page says that it counts sooner than a model', async () => {
     await thinks(true);
-    expect(level()).toHaveTextContent('Thinking: Low');
-    expect(level().closest('[data-choice]')).toHaveAttribute('data-choice', 'acme/deep-9');
+    expect(main()).toHaveTextContent(/Deep 9.*Thinking: Low/);
     expect(screen.getByText(strings['model.explainerLevel'])).toBeInTheDocument();
     await pickLevel(levels['tl.high']);
     await flush();
@@ -301,7 +295,7 @@ describe('Settings > Model: how hard the Bot itself thinks', () => {
   it('an agent without it: no level there, not the helpers\' either, and nothing said of one', async () => {
     await thinks(false);
     expect(main()).toHaveAccessibleName(/Deep 9/);
-    expect(screen.queryByRole('button', { name: /^Thinking: / })).toBeNull();
+    expect(main()).not.toHaveTextContent(/Thinking/);
     expect(screen.getByText(strings['model.explainer'])).toBeInTheDocument();
   });
 });
@@ -317,10 +311,7 @@ describe('the Claude Code effort', () => {
 
   it('taking Claude Code away leaves its effort alone', async () => {
     await show(botWith(opts(both, '', '', 'high')));
-    await openFold();
-    await userEvent.click(field(strings['helpers.second']));
-    await userEvent.click(screen.getByRole('option', { name: strings['helpers.second.none'] }));
-    await flush();
+    await pickModel(strings['helpers.second'], new RegExp(strings['helpers.second.none']));
     await userEvent.click(save());
     await flush();
     expect(sent[0]?.patch).toEqual({ allowed_worker_backends: ['llm'] });
@@ -335,19 +326,12 @@ describe('a Bot on a combined model whose helpers have nothing set', () => {
     await userEvent.click(screen.getByRole('option', { name: to }));
     await flush();
   };
-  const setTier = async (label: string, typed: string, model: string) => {
-    await userEvent.type(screen.getByRole('combobox', { name: new RegExp(`^${label}`) }), typed);
-    await userEvent.click(await screen.findByRole('option', { name: new RegExp(model) }));
-    await flush();
-  };
+  const setTier = (label: string, typed: string, model: string) => pickModel(label, new RegExp(model), typed);
 
-  it('a second model picked under "More for experts" can be saved, and is sent', async () => {
+  it('a second model can be saved, and is sent', async () => {
     await show(combined());
     expect(querySave()).toBeNull();
-    await openFold();
-    await userEvent.click(field(strings['helpers.second']));
-    await userEvent.click(screen.getByRole('option', { name: /Opus 5\.5/ }));
-    await flush();
+    await pickModel(strings['helpers.second'], /Opus 5\.5/);
     await userEvent.click(save());
     await flush();
     expect(sent[0]?.patch).toMatchObject({ worker_backend: 'llm', worker_delegated_agent: 'claude', worker_delegated_model: 'claude-opus-5-5' });
@@ -356,7 +340,6 @@ describe('a Bot on a combined model whose helpers have nothing set', () => {
 
   it('a model for easy and one for hard tasks can be saved, and are sent', async () => {
     await show(combined());
-    await openFold();
     await setMode(strings['routing.mode.auto']);
     await setTier(strings['routing.light'], 'Swi', 'Swift 1');
     await setTier(strings['routing.heavy'], 'Dee', 'Deep 9');
@@ -367,7 +350,6 @@ describe('a Bot on a combined model whose helpers have nothing set', () => {
 
   it('one per task and back again never gives the helpers the combined model', async () => {
     await show(combined());
-    await openFold();
     await setMode(strings['routing.mode.auto']);
     await setMode(strings['routing.mode.off']);
     expect(main()).toHaveAccessibleName(new RegExp(strings['helpers.aiPage']));

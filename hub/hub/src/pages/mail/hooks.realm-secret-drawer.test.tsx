@@ -48,14 +48,15 @@ describe('webhooks in one realm\'s view', () => {
   it('the mailboxes pick says only this realm\'s are listed, with Show all realms', async () => {
     await renderPage(page, { path: '/mail/hooks?new=1', shell: REALM_VIEW });
     const d = await drawer();
-    expect(within(d).getByText(strings['hook.realmOnly'])).toBeInTheDocument();
+    // On the web the button beside it says the second half ("Show all realms").
+    expect(within(d).getByText(strings['hook.realmHere'])).toBeInTheDocument();
     expect(within(d).getByRole('button', { name: strings['realm.showAll'] })).toBeInTheDocument();
   });
 
   it('All realms: every mailbox is listed, so nothing is said', async () => {
     await renderPage(page, { path: '/mail/hooks?new=1', shell: ALL_VIEW });
     const d = await drawer();
-    expect(within(d).queryByText(strings['hook.realmOnly'])).toBeNull();
+    for (const words of [strings['hook.realmHere'], strings['hook.realmOnly']]) expect(within(d).queryByText(words)).toBeNull();
   });
 
   it('a webhook on a mailbox in another realm says so on its page, with Show all realms', async () => {

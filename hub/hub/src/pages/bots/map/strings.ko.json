@@ -1,0 +1,17 @@
+{
+  "switch": "작업 표시 방식",
+  "list": "목록",
+  "map": "지도",
+  "label": "{{bot}} 및 작업",
+  "last": "마지막 메시지",
+  "failed": "마지막 워크플로 실패",
+  "step": "{{of}}단계 중 {{at}}단계",
+  "nothingSaid": "아직 메시지 없음",
+  "answer": "응답",
+  "openOf": "{{name}} 채팅 열기",
+  "write": "답장",
+  "more_other": "요청 {{count}}개 더",
+  "empty": "아직 작업 없음",
+  "emptyBody": "{{bot}}에게 메시지를 보내세요. 시작한 작업이 여기에 선으로 연결되어 표시돼요.",
+  "writeBot": "{{bot}}에게 메시지 보내기"
+}

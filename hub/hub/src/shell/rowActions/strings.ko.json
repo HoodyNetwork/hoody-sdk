@@ -1,0 +1,19 @@
+{
+  "choose": "여러 개 선택",
+  "choose.not": "선택 해제",
+  "choose.range": "범위를 선택하려면 Shift를 누르고 있으세요",
+  "choose.named": "{{name}} 선택",
+  "bar": "선택한 컴퓨터",
+  "chosen": "{{count}}대 선택",
+  "snapshot": "각각 스냅샷 만들기",
+  "restart": "{{count}}대 다시 시작",
+  "start": "{{count}}대 시작",
+  "stop": "{{count}}대 중지",
+  "none.run": "실행 중인 컴퓨터가 없어요",
+  "lost": "이 메뉴를 불러오지 못했어요",
+  "lost.body": "연결을 확인한 뒤 다시 누르세요.",
+  "lost.reload": "페이지 다시 불러오기",
+  "realm": "렐름에 추가",
+  "more": "선택한 컴퓨터에 대한 추가 작업",
+  "clear": "모두 선택 해제"
+}

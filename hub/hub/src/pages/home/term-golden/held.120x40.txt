@@ -10,7 +10,7 @@
  Vault                 │                                                                                              █
                        │  ── Your free server is on hold ─────────────────────────────────────────────────────────────█
 On this computer       │  When the hold ends, check back to see if you can claim a server.                            █
- Programs              │                                                                                              █
+ Programs & apps       │                                                                                              █
  Schedules             │  │ i The hold ends on Jan 2, 2030, 3:04 PM.                                                  █
  Scripts               │                                                                                              █
  Logs                  │  [Check again]                                                                               █

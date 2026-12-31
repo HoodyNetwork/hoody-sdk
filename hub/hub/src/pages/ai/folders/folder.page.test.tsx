@@ -15,6 +15,7 @@ import { chatRules, chatWorld } from '../parts/fixtures.chats';
 import FolderPage from './FolderPage';
 import { ACCOUNT_PAGE, accountComputersOf, computerOf, folderAtOf, folderLinkOf, keyOfPath, useFolderComputer } from './folder';
 import { folderRules, repoRules, type FolderOpts, type RepoOpts } from './fixtures';
+import home from './home/home.strings.en.json';
 import { folderKey } from './key';
 import strings from './strings.en.json';
 
@@ -22,7 +23,7 @@ const atlas = fixtureWorld.computers.find((c) => c.name === 'atlas')!;
 const borealis = fixtureWorld.computers.find((c) => c.name === 'borealis')!;
 const ACME = borealis.realm_ids[0]!;
 const HANDLE = computerHandle(borealis);
-const SHOP = '/home/ada/projects/shop';
+const SHOP = '/home/ada/projects/my-app';
 const fill = (s: string, v: Record<string, string>) => s.replace(/\{\{(\w+)\}\}/g, (_, k: string) => v[k] ?? '');
 const url = (key: string, q: Record<string, string> = { computer: HANDLE, realm: ACME }) => `/ai/f/${key}${Object.keys(q).length ? `?${new URLSearchParams(q).toString()}` : ''}`;
 
@@ -112,9 +113,9 @@ describe('the page', () => {
     await open(url(folderKey(SHOP)));
     // The region is drawn first while the computer is found, then again with the tabs: read it once they are there.
     await screen.findByRole('tablist', { name: strings['folder.tabs'] });
-    const page = screen.getByRole('region', { name: fill(strings['folder.label'], { name: 'shop' }) });
-    expect(within(page).getByRole('heading', { level: 1, name: 'shop' })).toBeTruthy();
-    await within(page).findByText(fill(strings['folder.line'], { path: SHOP, computer: 'borealis' }));
+    const page = screen.getByRole('region', { name: fill(strings['folder.label'], { name: 'my-app' }) });
+    expect(within(page).getByRole('heading', { level: 1, name: 'my-app' })).toBeTruthy();
+    await within(page).findByText(fill(home['head.why'], { path: SHOP, computer: 'borealis' }));
     const tabs = within(page).getByRole('tablist', { name: strings['folder.tabs'] });
     expect(within(tabs).getAllByRole('tab').map((t) => [t.textContent, t.getAttribute('aria-selected')])).toEqual([
       [strings['folder.tab.chats'], 'true'], [strings['folder.tab.repository'], 'false'], [strings['folder.tab.memory'], 'false'], [strings['folder.tab.automations'], 'false'],
@@ -126,11 +127,14 @@ describe('the page', () => {
     const account = sent.filter((r) => r.target === null && r.path === '/computers');
     expect(account.map((r) => r.query)).toEqual([{ page: '1', limit: String(ACCOUNT_PAGE) }]);
   });
-  it('the repository tag shows in the header once the status read says it is a repository', async () => {
+  it('beside the chats the Repository card names the branch once the status read says it is a repository, and says so where it is none', async () => {
     await open(url(folderKey(SHOP)));
-    await screen.findByRole('tablist', { name: strings['folder.tabs'] });
-    const head = screen.getByRole('heading', { level: 1 }).closest('header')!;
-    await within(head).findByText(/main/);
+    const card = await screen.findByRole('region', { name: home['repo'] });
+    await within(card).findByText('main');
+    within(card).getByText(fill(home['repo.both'], { behind: '2', ahead: '1' }));
+    cleanup(); queryClient.clear();
+    await open(url(folderKey(SHOP)), {}, { none: true });
+    await within(await screen.findByRole('region', { name: home['repo'] })).findByText(home['repo.noneWhy']);
   });
   it('Chats lists this folder only (the chat list, its folder filter not offered)', async () => {
     await open(url(folderKey(SHOP)));
@@ -147,7 +151,7 @@ describe('the page', () => {
   it('a colon in the path is kept as written', async () => {
     await open(url(folderKey('/srv/a:b/c')));
     expect(await screen.findByRole('heading', { level: 1, name: 'c' })).toBeTruthy();
-    await screen.findByText(fill(strings['folder.line'], { path: '/srv/a:b/c', computer: 'borealis' }));
+    await screen.findByText(fill(home['head.why'], { path: '/srv/a:b/c', computer: 'borealis' }));
   });
   it('the root folder is headed "/"', async () => {
     await open(url(folderKey('/')));
@@ -183,8 +187,8 @@ describe('the page', () => {
     await screen.findByRole('tablist', { name: strings['folder.tabs'] });
     await act(async () => { await router.navigate({ to: '.', search: (p: Record<string, string>) => ({ ...p, q: 'deploy' }) } as never); });
     expect(router.state.location.pathname).toBe(`/ai/f/${folderKey(SHOP)}`);
-    expect(await screen.findByRole('heading', { level: 1, name: 'shop' })).toBeTruthy();
-    await screen.findByText(fill(strings['folder.line'], { path: SHOP, computer: 'borealis' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'my-app' })).toBeTruthy();
+    await screen.findByText(fill(home['head.why'], { path: SHOP, computer: 'borealis' }));
     expect(screen.queryByText(strings['folder.incomplete.title'])).toBeNull();
   });
   it('the Repository tab names the realm by its name in an account failure', async () => {
@@ -230,7 +234,7 @@ describe('a computer that cannot be found', () => {
     await open(url(folderKey(SHOP), { computer: 'gone.0000', realm: ACME }));
     await screen.findByText(strings['folder.missing.title']);
     expect(screen.getByText(fill(strings['folder.missing.body'], { handle: 'gone.0000' }))).toBeTruthy();
-    expect(screen.getByRole('heading', { level: 1, name: 'shop' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: 'my-app' })).toBeTruthy();
     await settle();
     expect(sent.filter((r) => r.target !== null)).toEqual([]);
   });

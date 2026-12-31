@@ -50,8 +50,8 @@
   "f.clear": "Filtreleri temizle",
   "none.title": "Eşleşen model yok.",
   "none.all": "Tüm sağlayıcılarda ara",
-  "star.add": "Favorilere ekle: {{model}}",
-  "star.remove": "Favorilerden kaldır: {{model}}",
+  "star.add": "{{model}} modelini favorilere ekle",
+  "star.remove": "{{model}} modelini favorilerden kaldır",
   "star.addShort": "Favorilere ekle",
   "star.removeShort": "Favorilerden kaldır",
   "stale_one": "{{count}} favori model bu bilgisayarda yok.",
@@ -79,6 +79,7 @@
   "row.claude": "Claude planınız",
   "row.signClaude": "Claude'da oturum aç",
   "row.antigravity": "Google planınız",
+  "row.signGoogle": "Google ile oturum aç",
   "row.chatgpt": "ChatGPT planınız",
   "row.key": "Anahtarınız",
   "row.more": "Daha fazla model",
@@ -96,5 +97,5 @@
   "row.look": "Tekrar bak",
   "row.why.unread": "Bu bilgisayar {{name}} kullanıp kullanamayacağını bildirmedi. Yeniden bakmak için basın.",
   "row.why.missing": "{{name}} için gereken program bu bilgisayarda henüz yüklü değil.",
-  "row.why.none":"Bu bilgisayardaki ajan henüz {{name}} sunmuyor."
+  "row.why.none": "Bu bilgisayardaki ajan henüz {{name}} sunmuyor."
 }

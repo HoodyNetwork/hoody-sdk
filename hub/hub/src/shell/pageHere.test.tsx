@@ -1,6 +1,7 @@
 // A section marked "here" (kit scrollSettingsSection) never outlives its page. The shell ends the mark when
 // the page's slot hides or unloads, for every page, Guide's own sections included: no attribute stays on the section and
 // its timer is cancelled. jsdom has no layout: every box is 0 high, so a jump moves nothing and marks.
+import '@app/fixtures';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import { act, render, screen } from '@testing-library/react';

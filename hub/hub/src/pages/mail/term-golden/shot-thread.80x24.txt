@@ -1,5 +1,5 @@
  ≡  ▐━┓ HOODY  Email  ! AI needs you       ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- ‹ Mail  Esc
+ ‹ Email  Esc
  Welcome to Hoody Email                                                     [⋯]
  Personal, Ada │ 2 emails
  P Personal Hello Ada, here is the update you asked for. Everything is ready …█
@@ -12,7 +12,7 @@
                                                                               █
        Here is the update you asked for. Your code is 482913.                 █
                                                                               █
-       See https://acme.example.test/orders/1042 for the details.             █
+       See https://acme.example.test/invoices/1042 for the details.           █
                                                                               █
        Thanks,                                                                █
        Ada

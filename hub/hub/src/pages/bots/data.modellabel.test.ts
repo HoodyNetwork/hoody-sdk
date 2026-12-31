@@ -17,9 +17,11 @@ describe('the Bot row\'s model label', () => {
     expect(viewOf({ id: 'chief', name: 'Chief', model: '' }, 'c1|global|chief').modelLabel).toBe('Bots default (AI page)');
   });
   it('another provider\'s model keeps its name, a bare spec too', () => {
-    expect(chip('openai/gpt-5')).toBe('gpt-5');
-    expect(chip('acme/auto')).toBe('auto');
-    expect(chip('bare')).toBe('bare');
+    expect(chip('openai/gpt-5')).toBe('GPT-5');
+    expect(chip('google/gemini-3-pro')).toBe('Gemini 3 Pro');
+    expect(chip('openrouter/anthropic/claude-sonnet-5-6')).toBe('Claude Sonnet 5.6');
+    expect(chip('acme/auto')).toBe('Auto');
+    expect(chip('bare')).toBe('Bare');
   });
 });
 

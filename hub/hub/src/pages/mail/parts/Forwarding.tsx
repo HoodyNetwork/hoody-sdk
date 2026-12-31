@@ -1,13 +1,23 @@
 // Forwarding: destinations (each confirmed by its owner before anything is forwarded; paused after a bounce or a
 // complaint) and rules (a source, confirmed destinations, keep a copy or forward only, and filters). Shown only once
 // forwarding is released and included, and only on a key that may read account settings.
+import { useSectionSlot } from './SectionStrip';
 import {
-  AnatomySection, artForward, Band, Beside, Button, Checkbox, CheckboxGroup, ConfirmDialog, DataTable, Drawer, Drawing, EmptyState, FormSection, NoAccessState, Notice, RadioGroup, Select, StatusPill, SettingGroup, SettingSwitch, TablePage, TextField,
+  IconButton, AnatomySection, artForward, Band, Beside, Button, CardScope, Checkbox, CheckboxGroup, ConfirmDialog, DataTable, Drawer, Drawing, EmptyState, FormSection, NoAccessState, Notice, RowNote, Skeleton, StatusPill, SettingGroup, SettingSwitch, TextField,
   createColumnHelper, formatDate, formatNumber, isMailAddress, maskId, showToast, statusPillMetrics, useDataView, useDrawerParam, useGo, useSearchParam, useStrings, type RowActionEntry,
 } from '@kit';
-import { useEffect, useMemo, useState } from 'react';
+import { RadioGroup, Select } from './Choose';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { source, useAllPages, useWrite, type RuleVars } from '../data';
 import { DEST_STATES, FWD_MODES, ROUTING_DOMAIN_STATES, allows, destPaused, destRestart, destSuppressed, receiveOnly, ruleEditWidens, type Address, type Destination, type Domain, type FwdMode, type FwdRule, type Paged } from '../logic';
+import { LeadPage } from './MailLead';
+import { hostEnv } from '@core';
+import { Way } from './Trail';
+import { ActionMenu, useIsPhone } from '@kit';
+import { Area, Rows, ThingRow, type ThingState } from '@kit/look';
+import { LANES_MAX, Lane, Lanes } from './Lanes';
+import lane from './Lanes.module.css';
+import lanes from './Lanes.strings.en.json';
 import strings from '../strings.en.json';
 import { manageOff, sendOff } from './access.pure';
 import { useNewMailbox } from './beside';
@@ -15,17 +25,33 @@ import { HeldWrites, LimitBand, NEW_PARAM, NotIncluded, ReceiveOnlyBand, STATE_R
 
 const dcol = createColumnHelper<Destination>();
 const rcol = createColumnHelper<FwdRule>();
+/** On the web up to this many addresses are plain rows; more are a table that is searched, filtered and sorted. */
+const FEW_DESTS = 5;
+/** What a rule forwards from, as a picture on its card. */
+const SOURCE_SIGN = { mailbox: 'mail', tag: 'sign', address: 'account', domain: 'web' } as const;
 /** A rule left on that is paused only because its address paused (a bounce, a complaint): forwarding waits on the address. */
 const byAddress = (r: FwdRule): boolean => r.state === 'active' && r.effectiveState === 'paused';
 const ruleStateKey = (r: FwdRule) => (byAddress(r) ? 'fwd.rule.waiting' : `fwd.rule.${r.effectiveState}` as const);
+const ruleTone = (r: FwdRule): ThingState['tone'] => (byAddress(r) ? 'wait' : r.effectiveState === 'active' ? 'on' : r.effectiveState === 'paused' ? 'off' : 'unsure');
+const destTone = (d: Destination): ThingState['tone'] => (d.state === 'confirmed' ? 'on' : d.state === 'pending' ? 'wait' : destPaused(d.state) ? 'bad' : 'off');
 
 export function Forwarding() {
+  const context = useSectionSlot();
   const t = useStrings(strings);
   const purpose = usePurpose(t('fwd.subtitle'));
   const go = useGo();
   const ctx = useMailCtx();
-  const [tabP, setTab] = useSearchParam('tab');
-  const tab = tabP === 'destinations' ? 'destinations' : 'rules';
+  const tl = useStrings(lanes);
+  const web = hostEnv().browserPage === true;
+  const [tabP, setTabP] = useSearchParam('tab');
+  // On the web both lists stand on one page, the rules first; a terminal shows one at a time.
+  const tab = !web && tabP === 'destinations' ? 'destinations' : 'rules';
+  const setTab = useCallback((v: string | undefined, o?: { replace?: boolean }) => {
+    if (!web) return setTabP(v, o);
+    if (v === 'destinations') document.getElementById('mail-fwd-dests')?.scrollIntoView({ block: 'start' });
+    return undefined;
+  }, [web, setTabP]);
+  const phone = useIsPhone();
   const [adding, openAdd, closeAdd] = useDrawerParam('new');
   // A destination was just added: once its drawer has closed (the close may step back in history), the list it went
   // to is shown, where it waits for its confirmation.
@@ -37,19 +63,28 @@ export function Forwarding() {
   }, [toDests, adding, setTab]);
   const dests = source.useQuery<Paged<Destination>>('destinations');
   const rules = source.useQuery<Paged<FwdRule>>('fwdRules');
+  // An address with ?tab=destinations leads to the addresses: once, when both lists stand there.
+  const led = useRef(false);
+  const bothRead = dests.data !== undefined && !rules.isPending;
+  useEffect(() => {
+    if (!web || led.current || !bothRead) return;
+    led.current = true;
+    if (tabP === 'destinations') setTab('destinations');
+  }, [web, bothRead, tabP, setTab]);
   const resend = useWrite<{ id: string; last: number | null }>('destinationResend');
   const resume = useWrite<{ id: string; state: 'confirmed' | 'pending' }>('destinationResume');
   const removeD = useWrite<string>('destinationRemove');
   const setRule = useWrite<{ id: string; state: 'active' | 'paused' }>('fwdRuleSet');
   const removeR = useWrite<string>('fwdRuleRemove');
-  const [editing, setEditing] = useState<FwdRule | null>(null);
+  const [editId, openEdit, closeEdit] = useDrawerParam('edit');
+  const editing = tab === 'rules' && editId ? rules.data?.items.find((r) => r.id === editId) : undefined;
   // Names for rule sources that are an address or a custom domain (an id never shows in full).
   const kinds = new Set((rules.data?.items ?? []).map((r) => r.sourceKind));
   const addrs = source.useQuery<Paged<Address>, undefined>('addresses', undefined, { enabled: kinds.has('address') });
   const doms = source.useQuery<Paged<Domain>, undefined>('domains', undefined, { enabled: kinds.has('domain') });
   // What the confirm asks: removing a destination or a rule, or resuming forwarding that is forward-only (each email
   // forwarded there then goes to Trash here), so a rule paused long ago is not turned back on unknowingly.
-  const [confirm, setConfirm] = useState<{ kind: 'dest' | 'rule' | 'resumeDest' | 'resumeRule'; id: string; label: string; state?: 'confirmed' | 'pending'; unread?: boolean } | null>(null);
+  const [question, ask, closeQuestion] = useDrawerParam('win');
   const destName = (id: string) => dests.data?.items.find((d) => d.id === id)?.address ?? maskId(id);
   const sourceName = (r: FwdRule): string => {
     if (r.sourceKind === 'mailbox') return ctx.mailboxes?.find((m) => m.id === r.sourceId)?.address ?? maskId(r.sourceId);
@@ -68,32 +103,41 @@ export function Forwarding() {
   );
   const rcols = useMemo(
     () => [
-      rcol.accessor((r) => sourceName(r), { id: 'source', header: t('fwd.colFrom'), meta: { pinned: true } }),
+      rcol.accessor((r) => sourceName(r), { id: 'source', header: t(web ? 'way.forward' : 'fwd.colFrom'), meta: { pinned: true }, ...(web ? { cell: (c: { row: { original: FwdRule } }) => <Way from={sourceName(c.row.original)} to={<bdi>{c.row.original.destinationIds.map(destName).join(', ')}</bdi>} sign="plug" /> } : {}) }),
       // As a list item (a phone) labelled "To", so the two addresses of a rule read as from and to.
-      rcol.accessor((r) => r.destinationIds.map(destName).join(', '), { id: 'to', header: t('fwd.to'), meta: { width: '30%', priority: 1, listLabel: true } }),
+      ...(web ? [] : [rcol.accessor((r) => r.destinationIds.map(destName).join(', '), { id: 'to', header: t('fwd.to'), meta: { width: '30%', priority: 1, listLabel: true } })]),
       rcol.accessor('mode', { header: t('fwd.mode'), meta: { width: '120px', priority: 3 }, cell: (c) => t(`fwd.modes.${c.getValue()}`) }),
       // A rule left on whose address paused is paused by that address: the pill says so, so its own Pause is not mistaken for the fix.
       rcol.accessor('effectiveState', { header: t('col.state'), meta: { size: 'fit', priority: 2, list: 'status', fitMetrics: statusPillMetrics(true), fitPad: STATE_ROOM, fitText: (r) => t(ruleStateKey(r)) }, cell: (c) => <StatusPill tone={c.getValue() === 'active' ? 'ok' : 'neutral'} dot>{t(ruleStateKey(c.row.original))}</StatusPill> }),
     ],
     [t, dests.data, ctx.mailboxes, addrs.data, doms.data], // eslint-disable-line react-hooks/exhaustive-deps -- names come from these reads
   );
-  const dview = useDataView<Destination>({ rows: dests.data?.items, columns: dcols, getRowId: (r) => r.id, search: ['address'], sort: 'address', pageSize: 50, isLoading: dests.isPending, error: dests.error ?? undefined,
-    filters: [{ id: 'state', label: t('filter.state'), value: (r) => r.state, options: DEST_STATES.map((s) => ({ value: s, label: t(`fwd.state.${s}`) })) }] });
-  const rview = useDataView<FwdRule>({ rows: rules.data?.items, columns: rcols, getRowId: (r) => r.id, search: (r) => [sourceName(r), ...r.destinationIds.map(destName)], sort: 'source', pageSize: 50, isLoading: rules.isPending, error: rules.error ?? undefined });
+  // A link with ?tab=destinations means the addresses by its state, order and words: they get the table, which answers it, as long as
+  // the page is open.
+  const [stateP] = useSearchParam('state');
+  const [sortP] = useSearchParam('sort');
+  const [wordsP] = useSearchParam('q');
+  const [forDests] = useState(web && tabP === 'destinations');
+  const [asked] = useState(forDests && !!(stateP || sortP || wordsP));
+  const fewDests = web && !asked && (dests.data?.items.length ?? 0) <= FEW_DESTS;
+  // On the web both tables can stand on one page: each keeps its own place in the address.
+  const dview = useDataView<Destination>({ rows: dests.data?.items, columns: dcols, getRowId: (r) => r.id, ...(web && !forDests ? { param: 'd' } : {}), search: fewDests ? false : ['address'], sort: 'address', pageSize: 50, isLoading: dests.isPending, error: dests.error ?? undefined,
+    filters: fewDests ? [] : [{ id: 'state', label: t('filter.state'), value: (r) => r.state, options: DEST_STATES.map((s) => ({ value: s, label: t(`fwd.state.${s}`) })) }] });
+  const rview = useDataView<FwdRule>({ rows: rules.data?.items, columns: rcols, getRowId: (r) => r.id, ...(forDests ? { param: 'r' } : {}), search: web && (rules.data?.items.length ?? 0) < 9 ? false : (r) => [sourceName(r), ...r.destinationIds.map(destName)], sort: 'source', pageSize: 50, isLoading: rules.isPending, error: rules.error ?? undefined });
   const freeGo = useFreeServerWay();
   if (ctx.realmLimited)
     return (
-      <TablePage header={{ title: t('tab.forwarding') }}>
+      <LeadPage header={{ context, sign: 'plug', title: t('tab.forwarding') }}>
         {/* Not this key's to change: the same "not for you here" state as a plan that lacks forwarding. */}
         <NoAccessState title={t('fwd.realmTitle')} body={t('tok.realm')} />
-      </TablePage>
+      </LeadPage>
     );
   if (ctx.usage && ctx.usage.forwarding === 'off')
     return (
-      <TablePage header={{ title: t('tab.forwarding') }}>
+      <LeadPage header={{ context, sign: 'plug', title: t('tab.forwarding') }}>
         {/* The section nav has no Forwarding entry while it is not released: the card carries the way back itself. */}
         <NoAccessState icon="forward" title={t('fwd.soonTitle')} body={t('rollout.forwarding')} action={<Button onPress={() => go('/mail')}>{t('empty.openInbox')}</Button>} />
-      </TablePage>
+      </LeadPage>
     );
   // Receive only (the person's sending mode is none) stops forwarding too, whatever the forwarding setting says (the API
   // refuses it): what was set up stays visible and can be narrowed, paused or removed, never started again or widened.
@@ -102,9 +146,9 @@ export function Forwarding() {
   const featureOff = !!ctx.usage && !allows(ctx.usage, 'forwarding_allowed');
   const noSending = !!ctx.usage && receiveOnly(ctx.usage);
   if (featureOff && dests.data?.items.length === 0 && rules.data?.items.length === 0) return (
-      <TablePage header={{ title: t('tab.forwarding') }}>
+      <LeadPage header={{ context, sign: 'plug', title: t('tab.forwarding') }}>
         <NotIncluded feature="forwarding_allowed" />
-      </TablePage>
+      </LeadPage>
     );
   // Pausing and removing need manage; adding, confirming, resuming and (re)activating also need send, and a plan that
   // still includes forwarding (what was set up before stays visible and can be paused or removed). A paused account
@@ -131,8 +175,8 @@ export function Forwarding() {
     // Until the rules are read it is not known whether a forward-only rule uses this destination: Resume waits for them,
     // and if they could not be read it asks anyway.
     const resumeOff = sendWhy ?? (rules.data === undefined && rules.isPending ? t('fwd.rulesReading') : undefined);
-    if (restart) out.push({ id: 'resume', label: t(restart.label), icon: 'play', isDisabled: resumeOff !== undefined, disabledReason: resumeOff, onAction: () => (onlyHere || rules.data === undefined ? setConfirm({ kind: 'resumeDest', id: d.id, label: d.address, state: restart.state, ...(onlyHere ? {} : { unread: true }) }) : void resumeD(restart.state)) });
-    out.push({ id: 'remove', label: t('fwd.remove'), icon: 'trash', tone: 'danger', isDisabled: manageWhy !== undefined, disabledReason: manageWhy, onAction: () => setConfirm({ kind: 'dest', id: d.id, label: d.address }) });
+    if (restart) out.push({ id: 'resume', label: t(restart.label), icon: 'play', isDisabled: resumeOff !== undefined, disabledReason: resumeOff, onAction: () => (onlyHere || rules.data === undefined ? ask(`resume-destination-${d.id}`) : void resumeD(restart.state)) });
+    out.push({ id: 'remove', label: t('fwd.remove'), icon: 'trash', tone: 'danger', opens: true, isDisabled: manageWhy !== undefined, disabledReason: manageWhy, onAction: () => ask(`remove-destination-${d.id}`) });
     return out;
   };
   const setRuleState = async (id: string, state: 'active' | 'paused') => void tell(t, t('fwd.failed'), await setRule.run({ id, state }), () => setRule.check());
@@ -141,17 +185,38 @@ export function Forwarding() {
     return [
       // Paused by its address: the fix is there (resume or confirm the address again), one press away from the rule too.
       ...(byAddress(r) ? [{ id: 'addresses', label: t('fwd.openAddresses'), icon: 'forward', onAction: () => setTab('destinations', { replace: true }) } as const] : []),
-      { id: 'edit', label: t('fwd.editRule'), icon: 'pen', opens: true, isDisabled: manageWhy !== undefined, disabledReason: manageWhy, onAction: () => setEditing(r) },
+      { id: 'edit', label: t('fwd.editRule'), icon: 'pen', opens: true, isDisabled: manageWhy !== undefined, disabledReason: manageWhy, onAction: () => openEdit(r.id) },
       {
         id: 'toggle', label: t(r.state === 'active' ? 'fwd.pause' : 'fwd.resumeRule'), icon: r.state === 'active' ? 'pause' : 'play', isDisabled: toggleOff !== undefined, disabledReason: toggleOff,
         // Resuming a forward-only rule asks first (naming where it forwards); pausing, and resuming a keep-a-copy rule, act at once.
         onAction: () => (r.state !== 'active' && r.mode === 'forward_only'
-          ? setConfirm({ kind: 'resumeRule', id: r.id, label: r.destinationIds.map(destName).join(', ') })
+          ? ask(`resume-rule-${r.id}`)
           : void setRuleState(r.id, r.state === 'active' ? 'paused' : 'active')),
       },
-      { id: 'remove', label: t('fwd.removeRule'), icon: 'trash', tone: 'danger', isDisabled: manageWhy !== undefined, disabledReason: manageWhy, onAction: () => setConfirm({ kind: 'rule', id: r.id, label: sourceName(r) }) },
+      { id: 'remove', label: t('fwd.removeRule'), icon: 'trash', tone: 'danger', opens: true, isDisabled: manageWhy !== undefined, disabledReason: manageWhy, onAction: () => ask(`remove-rule-${r.id}`) },
     ];
   };
+  // Resolve only a row in the active tab, with the same rights as its menu action.
+  const confirmation = () => {
+    if (!question || adding || editId || manageWhy !== undefined) return null;
+    if (tab === 'rules') {
+      for (const r of rules.data?.items ?? []) {
+        if (question === `remove-rule-${r.id}`) return { kind: 'rule', id: r.id, label: sourceName(r) } as const;
+        if (question === `resume-rule-${r.id}` && !sendWhy && r.state !== 'active' && r.mode === 'forward_only')
+          return { kind: 'resumeRule', id: r.id, label: r.destinationIds.map(destName).join(', ') } as const;
+      }
+    }
+    if (web || tab === 'destinations') {
+      for (const d of dests.data?.items ?? []) {
+        if (question === `remove-destination-${d.id}`) return { kind: 'dest', id: d.id, label: d.address } as const;
+        const restart = destRestart(d);
+        if (question === `resume-destination-${d.id}` && !sendWhy && restart && !(rules.data === undefined && rules.isPending))
+          return { kind: 'resumeDest', id: d.id, label: d.address, state: restart.state, unread: rules.data === undefined } as const;
+      }
+    }
+    return null;
+  };
+  const confirm = confirmation();
   const resuming = confirm?.kind === 'resumeRule' || confirm?.kind === 'resumeDest';
   const confirmTitle = resuming ? 'fwd.resumeOnlyTitle' : confirm?.kind === 'dest' ? 'fwd.removeTitle' : 'fwd.removeRuleTitle';
   const destOff = sendWhy ?? limitReason(t, ctx.usage, 'max_forward_destinations');
@@ -159,19 +224,22 @@ export function Forwarding() {
   const ruleOff = sendWhy ?? (!confirmedOne ? t('fwd.needConfirmed') : undefined);
   // The first step, offered where the empty list is: a forwarding address until one is confirmed, then a rule.
   const tabEmpty = tab === 'rules' ? rules.data?.items.length === 0 : dests.data?.items.length === 0;
-  const addDestButton = <Button variant="primary" icon="plus" isDisabled={destOff !== undefined} disabledReason={destOff} onPress={() => openAdd('destination')}>{t('fwd.addDest')}</Button>;
+  // A handful of rules is drawn as the way an email takes; loading, a failure, none and many stay the table's.
+  const asLanes = web && rules.data && rules.data.items.length > 0 && rules.data.items.length <= LANES_MAX ? [...rules.data.items].sort((a, b) => Number(b.effectiveState !== 'active') - Number(a.effectiveState !== 'active')) : null;
+  const addDestButton =<Button variant="primary" icon="plus" isDisabled={destOff !== undefined} disabledReason={destOff} onPress={() => openAdd('destination')}>{t('fwd.addDest')}</Button>;
   return (
     <>
-      <TablePage
+      <LeadPage
         header={{
-          title: t('tab.forwarding'),
+          context, sign: 'plug', title: t('tab.forwarding'),
           ...purpose,
+          menu: web && (!tabEmpty || !!dests.data?.items.length) ?<IconButton icon="reload" label={t('list.again')} onPress={() => { void rules.refetch(); void dests.refetch(); }} /> : undefined,
           // The creates stay in the header (a phone's floating button would cover the rows' ⋯ menus).
           primaryAsFab: false,
           // An empty list offers its first step in its own empty state: the header has no second accent then.
           primary: tabEmpty ? undefined : tab === 'rules' ? { label: t('fwd.newRule'), icon: 'plus', onPress: () => openAdd('rule'), isDisabled: ruleOff !== undefined, disabledReason: ruleOff } : { label: t('fwd.addDest'), icon: 'plus', glyph: 'plus', onPress: () => openAdd('destination'), isDisabled: destOff !== undefined, disabledReason: destOff },
         }}
-        views={{ label: t('tab.forwarding'), value: tab, onChange: (v) => setTab(v === 'rules' ? undefined : v, { replace: true }), items: [{ id: 'rules', label: t('fwd.tab.rules') }, { id: 'destinations', label: t('fwd.tab.destinations') }] }}
+        views={web ? undefined : { label: t('tab.forwarding'), value: tab, onChange: (v) => setTab(v === 'rules' ? undefined : v, { replace: true }), items: [{ id: 'rules', label: t('fwd.tab.rules') }, { id: 'destinations', label: t('fwd.tab.destinations') }] }}
         notice={
           <>
             <HeldWrites write={setRule} text={t('held.setting')} overlay="mail-fwdrule-held" />
@@ -185,45 +253,99 @@ export function Forwarding() {
             {!featureOff && noSending ? <ReceiveOnlyBand /> : null}
             {/* The rules' first step needs the forwarding addresses: when they did not load, say so with Try again (the
                 empty list then has nothing to offer, and the header's button waits for them). */}
-            {tab === 'rules' && dests.error && dests.data === undefined ? (
-              <Band tone="danger" error={dests.error} actions={<Button size="sm" icon="reload" onPress={() => void dests.refetch()}>{t('list.moreAgain')}</Button>}>{t('fwd.destsFailed')}</Band>
+            {tab === 'rules' && dests.error && (dests.data === undefined || (web && fewDests)) ? (
+              <Band tone={dests.data ? 'warn' : 'danger'} error={dests.error} actions={<Button size="sm" icon="reload" onPress={() => void dests.refetch()}>{t('list.moreAgain')}</Button>}>{dests.data ? tl('fwd.oldDests') : t('fwd.destsFailed')}</Band>
+            ) : null}
+            {/* A table says it itself; the few rules drawn as ways have no place of their own for it. */}
+            {asLanes && rules.error ? (
+              <Band tone="warn" error={rules.error} actions={<Button size="sm" icon="reload" onPress={() => void rules.refetch()}>{t('list.moreAgain')}</Button>}>{tl('fwd.oldRules')}</Band>
             ) : null}
             {ctx.usage?.forwarding === 'pilot' ? <Band tone="neutral" icon="info">{t('rollout.forwardingPilot')}</Band> : null}
             {Array.from(dests.data?.items ?? [])
               .filter((d) => destPaused(d.state))
-              .map((d) => <PausedBand key={d.id} d={d} onOpen={tab === 'rules' ? () => setTab('destinations', { replace: true }) : undefined} />)}
+              .map((d) => <PausedBand key={d.id} d={d} onOpen={!web && tab === 'rules' ? () => setTab('destinations', { replace: true }) : undefined} />)}
             <LimitBand usage={ctx.usage} k="max_forward_destinations" />
           </>
         }
       >
         {/* Each list sits in a section, its state home; the title says what the list is for, never the tab's name again. */}
-        {tab === 'rules' ? (
+        {asLanes ? (
+          <Area id="mail-fwd-rules" title={t('fwd.rulesTitle')}>
+          <Lanes label={t('fwd.rulesTitle')} inside>
+            {asLanes.map((r) => {
+              const from = sourceName(r), first = dests.data?.items.find((d) => d.id === r.destinationIds[0]);
+              const to = r.destinationIds.length ? destName(r.destinationIds[0]!) : t('fwd.state.removed');
+              // Every address by name: who may only read has no Edit rule to look into.
+              const others = r.destinationIds.slice(1).map(destName);
+              return (
+                <Lane key={r.id} label={tl('fwd.lane', { from, to })} menuLabel={tl('fwd.more', { from })}
+                  from={{ sign: r.sourceKind === 'domain' ? 'web' : 'mail', name: from, line: tl(r.filter === 'allowlist_only' ? 'fwd.allowed' : 'fwd.checked') }}
+                  via={r.mode === 'keep_copy' ? { sign: 'folder', name: tl('fwd.keep'), line: tl('fwd.keepLine') } : r.mode === 'forward_only' ? { sign: 'folder', name: tl('fwd.only'), line: tl('fwd.onlyLine'), faint: true } : { sign: 'folder', name: t('fwd.modes.other'), faint: true }}
+                  to={{ sign: 'mail', name: to, line: others.length ? others.map((name) => <span key={name} className={lane.each}><bdi>{name}</bdi></span>) : first ? t(`fwd.state.${first.state}`) : undefined }}
+                  state={{ tone: ruleTone(r), label: t(ruleStateKey(r)) }}
+                  onPress={manageWhy === undefined ? () => openEdit(r.id) : undefined}
+                  actions={ruleActions(r)} />
+              );
+            })}
+          </Lanes>
+          </Area>
+        ) : tab === 'rules' ? (
           <AnatomySection id="mail-fwd-rules" title={t('fwd.rulesTitle')} headless state={{ kind: 'ready' }} flush>
-          <DataTable label={t('fwd.tab.rules')} countLabel={(n) => t('fwd.ruleCount', { count: n })} columns={rcols} view={rview} actions={ruleActions} onRetry={() => void rules.refetch()} onRefresh={() => void rules.refetch()} noMatch={t('fwd.noMatchRules')} storageKey="mail-fwd-rules"
+          <DataTable bare={web && (rules.data?.items.length ?? 0) < 9} label={t('fwd.tab.rules')} countLabel={(n) => t('fwd.ruleCount', { count: n })} columns={rcols} view={rview} actions={ruleActions} onRetry={() => void rules.refetch()} onRefresh={() => void rules.refetch()} noMatch={t('fwd.noMatchRules')} storageKey="mail-fwd-rules"
             empty={<EmptyState icon="forward" picture={<Drawing art={artForward} />} title={t('empty.rules.title')} body={t(confirmedOne || dests.data === undefined ? 'empty.rules.bodyReady' : 'empty.rules.body')} size="sm"
-              action={dests.data === undefined ? undefined : confirmedOne ? <Button variant="primary" icon="plus" isDisabled={ruleOff !== undefined} disabledReason={ruleOff} onPress={() => openAdd('rule')}>{t('fwd.newRule')}</Button> : addDestButton} />} />
+              action={dests.data === undefined ? undefined : confirmedOne ? <Button variant="primary" icon="plus" isDisabled={ruleOff !== undefined} disabledReason={ruleOff} onPress={() => openAdd('rule')}>{t('fwd.newRule')}</Button> : web && dests.data.items.length > 0 ? undefined /* the list of addresses below has it */ : addDestButton} />} />
           </AnatomySection>
         ) : (
           <AnatomySection id="mail-fwd-dests" title={t('fwd.destsTitle')} headless state={{ kind: 'ready' }} flush>
-          <DataTable label={t('fwd.tab.destinations')} countLabel={(n) => t('fwd.destCount', { count: n })} columns={dcols} view={dview} actions={destActions} onRetry={() => void dests.refetch()} onRefresh={() => void dests.refetch()} noMatch={t('fwd.noMatchDests')} storageKey="mail-fwd-dests"
+          <DataTable bare={web && (dests.data?.items.length ?? 0) < 9} label={t('fwd.tab.destinations')} countLabel={(n) => t('fwd.destCount', { count: n })} columns={dcols} view={dview} actions={destActions} onRetry={() => void dests.refetch()} onRefresh={() => void dests.refetch()} noMatch={t('fwd.noMatchDests')} storageKey="mail-fwd-dests"
             empty={<EmptyState icon="forward" title={t('empty.destinations.title')} body={t('fwd.confirmNote')} size="sm" action={addDestButton} />} />
           </AnatomySection>
         )}
-      </TablePage>
+        {/* None yet: the empty list of rules above offers the first one. With a rule there, or where one of the two lists did not load,
+            it is offered here. */}
+        {web && (!!dests.data?.items.length || ((dests.data !== undefined || !!dests.error) && !rules.isPending && (rules.data?.items.length !== 0 || !!rules.error || dests.data === undefined))) && (
+          <Area id="mail-fwd-dests" title={t('fwd.tab.destinations')} flush={!fewDests} className={lane.led}
+            action={<Button size="sm" variant="secondary" chip={false} icon="plus" isDisabled={destOff !== undefined} disabledReason={destOff} onPress={() => openAdd('destination')} {...(phone ? { 'aria-label': t('fwd.addDest') } : {})}>{phone ? tl('dest.add') : t('fwd.addDest')}</Button>}>
+            {dests.data === undefined ? null : dests.data.items.length === 0 ? <EmptyState size="sm" icon="forward" title={t('empty.destinations.title')} body={t('fwd.confirmNote')} /> : !fewDests ? (
+              <CardScope>
+                <DataTable label={t('fwd.tab.destinations')} countLabel={(n) => t('fwd.destCount', { count: n })} columns={dcols} view={dview} actions={destActions} onRetry={() => void dests.refetch()} onRefresh={() => void dests.refetch()} noMatch={t('fwd.noMatchDests')} storageKey="mail-fwd-dests" />
+              </CardScope>
+            ) : <Rows label={t('fwd.tab.destinations')}>
+              {/* What waits for its owner, or stopped, comes first. */}
+              {[...dests.data.items].sort((a, b) => Number(a.state === 'confirmed') - Number(b.state === 'confirmed')).map((d) => {
+                const all = destActions(d).filter((a) => a !== '-');
+                // A phone keeps the width for the address: there it stands in ⋯.
+                const again = phone ? undefined : all.find((a) => a.id === 'resend');
+                return (
+                  <ThingRow key={d.id} sign="mail" name={d.address}
+                    line={d.state === 'confirmed' ? (d.lastConfirmAt ? tl('dest.readySent', { when: formatDate(d.lastConfirmAt) }) : tl('dest.ready')) : d.state === 'pending' ? (d.lastConfirmAt ? tl('dest.sent', { when: formatDate(d.lastConfirmAt) }) : tl('dest.waiting')) : tl('dest.stopped')}
+                    state={{ tone: destTone(d), label: t(`fwd.state.${d.state}`) }}
+                    actions={
+                      <>
+                        {again && <Button size="sm" variant="secondary" chip={false} isDisabled={again.isDisabled} disabledReason={again.disabledReason} onPress={() => again.onAction()}>{again.label}</Button>}
+                        <ActionMenu size="sm" label={tl('dest.more', { address: d.address })} about={{ name: d.address, sign: 'mail' }} items={all.filter((a) => a !== again)} />
+                      </>
+                    } />
+                );
+              })}
+            </Rows>}
+          </Area>
+        )}
+      </LeadPage>
       {adding === 'destination' && <AddDestination onClose={closeAdd} onAdded={() => { if (closeAdd()) setToDests(true); }} off={sendWhy} />}
-      {adding === 'rule' && <AddRule destinations={(dests.data?.items ?? []).filter((d) => d.state === 'confirmed')} onClose={closeAdd} off={sendWhy} />}
-      {editing && <EditRule rule={editing} destinations={dests.data?.items ?? []} widenOff={sendWhy} onClose={() => setEditing(null)} />}
-      <ConfirmDialog overlayId="mail-forwarding-confirm-1"
+      {adding === 'rule' && <AddRule destinations={(dests.data?.items ?? []).filter((d) => d.state === 'confirmed')} waiting={dests.data === undefined && !dests.error} onClose={closeAdd} off={sendWhy} />}
+      {editing && !adding && manageWhy === undefined && <EditRule key={editing.id} rule={editing} destinations={dests.data?.items ?? []} widenOff={sendWhy} onClose={closeEdit} />}
+      <ConfirmDialog sign="plug" overlayId="mail-forwarding-confirm-1"
         confirmIcon={resuming ? "play" : "trash"}
         tone={resuming ? 'default' : 'danger'}
         isOpen={confirm !== null}
-        onOpenChange={(o) => (o ? undefined : setConfirm(null))}
+        onOpenChange={(o) => (o ? undefined : closeQuestion())}
         title={t(confirmTitle, { name: confirm?.label ?? '' })}
-        body={resuming ? t(confirm?.unread ? 'fwd.resumeUnreadBody' : 'fwd.resumeOnlyBody') : confirm?.kind === 'dest' ? t('fwd.removeBody') : undefined}
-        confirmLabel={t(resuming ? 'fwd.resume' : 'fwd.remove')}
+        body={resuming ? t(confirm?.kind === 'resumeDest' && confirm.unread ? 'fwd.resumeUnreadBody' : 'fwd.resumeOnlyBody') : confirm?.kind === 'dest' ? t('fwd.removeBody') : undefined}
+        confirmLabel={t(resuming ? 'fwd.resume' : confirm?.kind === 'dest' ? 'fwd.remove' : 'fwd.removeRule')}
         onConfirm={() => {
           const c = confirm;
-          setConfirm(null);
+          closeQuestion();
           if (!c) return;
           if (c.kind === 'resumeRule') void setRuleState(c.id, 'active');
           else if (c.kind === 'resumeDest') void resume.run({ id: c.id, state: c.state ?? 'confirmed' }).then((r) => resumed(r, c.state ?? 'confirmed', c.label));
@@ -266,7 +388,7 @@ function AddDestination({ onClose, onAdded, off }: { onClose: () => void; onAdde
     onAdded();
   };
   return (
-    <Drawer resizeKey="mail-fwd-dest" overlayId="mail-fwd-dest" size="sm" height="fit" isOpen onOpenChange={(o) => (o ? undefined : onClose())} title={t('fwd.addDest')} subtitle={t('fwd.confirmNote')} dirty={address !== ''} busy={add.running}
+    <Drawer sign="plug" resizeKey="mail-fwd-dest" overlayId="mail-fwd-dest" size="sm" height="fit" isOpen onOpenChange={(o) => (o ? undefined : onClose())} title={t('fwd.addDest')} subtitle={t('fwd.confirmNote')} dirty={address !== ''} busy={add.running}
       {...(add.running ? {} : { guardParams: NEW_PARAM })}
       reasonIcon="info" reason={add.held.length > 0 ? undefined : (off ?? (ok ? undefined : (bad ?? t('need.address'))))}
       primary={<Button variant="primary" busy={add.running} isDisabled={!ok || add.held.length > 0 || off !== undefined} disabledReason={add.held.length > 0 ? t('held.create') : (off ?? (ok ? undefined : (bad ?? t('need.address'))))} onPress={() => void submit()}>{t('fwd.addGo')}</Button>}
@@ -280,12 +402,13 @@ function AddDestination({ onClose, onAdded, off }: { onClose: () => void; onAdde
 }
 
 /** `off`: why no rule may start (as AddDestination's). */
-function AddRule({ destinations, onClose, off }: { destinations: readonly Destination[]; onClose: () => void; off?: string }) {
+/** `mailbox`: opened from an address, that one is picked already. */
+export function AddRule({ destinations, waiting, onClose, off, mailbox }: { mailbox?: string; destinations: readonly Destination[]; waiting: boolean; onClose: () => void; off?: string }) {
   const t = useStrings(strings);
   const ctx = useMailCtx();
   const owned = (ctx.mailboxes ?? []).filter((m) => m.role === 'owner' && m.state === 'active');
   const [kind, setKindRaw] = useState<RuleVars['sourceKind']>('mailbox');
-  const [picked, setSrc] = useState<string | undefined>(owned[0]?.id);
+  const [picked, setSrc] = useState<string | undefined>(mailbox ?? owned[0]?.id);
   // An address of one of your mailboxes, or a custom domain you proved: every page of each.
   const addrs = useAllPages<Address, { state: string }>('addresses', { state: 'active' });
   const doms = useAllPages<Domain, undefined>('domains', undefined);
@@ -324,7 +447,7 @@ function AddRule({ destinations, onClose, off }: { destinations: readonly Destin
   };
   return (
     <>
-    <Drawer resizeKey="mail-fwd-rule" overlayId="mail-fwd-rule" size="md" isOpen onOpenChange={(o) => (o ? undefined : onClose())} title={t('fwd.newRule')} dirty={!sameSet(to, onlyTo) || kind !== 'mailbox' || picked !== owned[0]?.id || tag !== '' || mode !== 'keep_copy' || allowOnly} busy={add.running}
+    <Drawer sign="plug" why={t('fwd.newWhy')} resizeKey="mail-fwd-rule" overlayId="mail-fwd-rule" size="md" isOpen onOpenChange={(o) => (o ? undefined : onClose())} title={t('fwd.newRule')} dirty={!sameSet(to, onlyTo) || kind !== 'mailbox' || picked !== (mailbox ?? owned[0]?.id) || tag !== '' || mode !== 'keep_copy' || allowOnly} busy={add.running}
       {...(add.running ? {} : { guardParams: NEW_PARAM })}
       subtitle={t('fwd.today', { used: fpd?.used === undefined ? '-' : formatNumber(fpd.used), max: formatNumber(fpd?.max ?? 0) })}
       reasonIcon="info" reason={add.held.length > 0 ? undefined : why}
@@ -332,31 +455,54 @@ function AddRule({ destinations, onClose, off }: { destinations: readonly Destin
     >
       <HeldWrites write={add} text={t('held.create')} overlay="mail-fwdnew-held" />
       <FormSection>
-        <RadioGroup label={t('fwd.source')} value={kind} onChange={setKind} orientation="horizontal" options={(['mailbox', 'tag', 'address', 'domain'] as const).map((k) => ({ value: k, label: t(`fwd.sources.${k}`) }))} />
+        <RadioGroup variant="cards" columns={2} label={t('fwd.source')} value={kind} onChange={setKind} options={(['mailbox', 'tag', 'address', 'domain'] as const).map((k) => ({ value: k, picture: SOURCE_SIGN[k], label: t(`fwd.sources.${k}`) }))} />
         <Select label={t(kind === 'address' ? 'fwd.sources.address' : kind === 'domain' ? 'fwd.sources.domain' : 'filter.mailbox')} value={src} onChange={(v: string) => setSrc(v)} options={sources} add={kind === 'mailbox' || kind === 'tag' ? adding.add : undefined}
           description={capped ? t('list.cappedPick', { count: sources.length }) : noDomains ? t('fwd.noDomains') : undefined} />
         {kind === 'tag' && <TextField label={t('filter.tag')} value={tag} onChange={(v) => setTag(v.replace(/^\+/, '').trim())} prefix="+" />}
         <CheckboxGroup label={t('fwd.to')} value={to} onChange={setTo}>
+          {waiting ? <Skeleton variant="text" rows={1} /> : null}
           {destinations.map((d) => <Checkbox key={d.id} value={d.id} label={d.address} />)}
         </CheckboxGroup>
       </FormSection>
-      <FormSection title={t('fwd.delivery')}>
-        <RadioGroup variant="cards" columns={2} label={t('fwd.mode')} value={mode} onChange={setMode} options={FWD_MODES.map((m) => ({ value: m, label: t(`fwd.modes.${m}`), description: t(`fwd.modeHelp.${m}`) }))} />
-        <SettingGroup variant="field" title={t('fwd.match')}>
-          <SettingSwitch label={t('fwd.filterChecks')} isSelected isDisabled onChange={() => undefined} help={t('fwd.filterChecksLocked')} />
-          <SettingSwitch label={t('fwd.filterAllow')} help={t('fwd.allowHelp')} isSelected={allowOnly} onChange={setAllowOnly} />
-        </SettingGroup>
+      <EachEmail mode={mode} onMode={setMode} allowOnly={allowOnly} onAllowOnly={setAllowOnly}>
         <Notice level="calm">{t('fwd.cantForward')}</Notice>
-      </FormSection>
+      </EachEmail>
     </Drawer>
     <Beside panel={adding.panel} />
     </>
   );
 }
 
-/** Edit a rule's destinations, mode and filter (its source stays): only what changed is sent, and the list proves it. */
-function EditRule({ rule, destinations, widenOff, onClose }: { rule: FwdRule; destinations: readonly Destination[]; widenOff: string | undefined; onClose: () => void }) {
+/** What a rule does with each email, the same in a new rule and in Edit rule. `children`: what stands below it off the web. */
+function EachEmail({ mode, onMode, allowOnly, onAllowOnly, children }: { mode: FwdMode | 'other'; onMode: (m: FwdMode) => void; allowOnly: boolean; onAllowOnly: (on: boolean) => void; children?: ReactNode }) {
   const t = useStrings(strings);
+  const web = hostEnv().browserPage === true;
+  // On the web the choice's own label is the heading, and what always holds is one line, not a switch nobody can press.
+  return (
+    <FormSection {...(web ? { label: t('fwd.delivery') } : { title: t('fwd.delivery') })}>
+      <RadioGroup variant="cards" columns={2} label={t(web ? 'fwd.delivery' : 'fwd.mode')} value={mode === 'other' ? undefined : mode} onChange={onMode} options={FWD_MODES.map((m) => ({ value: m, picture: m === 'keep_copy' ? ['mail', 'mail'] as const : 'plug' as const, label: t(`fwd.modes.${m}`), description: t(`fwd.modeHelp.${m}`) }))} />
+      {web ? (
+        <>
+          <Checkbox label={t('fwd.filterAllow')} description={t('fwd.allowHelp')} isSelected={allowOnly} onChange={onAllowOnly} />
+          <RowNote>{t('fwd.always')}</RowNote>
+        </>
+      ) : (
+        <>
+          <SettingGroup variant="field" title={t('fwd.match')}>
+            <SettingSwitch label={t('fwd.filterChecks')} isSelected isDisabled onChange={() => undefined} help={t('fwd.filterChecksLocked')} />
+            <SettingSwitch label={t('fwd.filterAllow')} help={t('fwd.allowHelp')} isSelected={allowOnly} onChange={onAllowOnly} />
+          </SettingGroup>
+          {children}
+        </>
+      )}
+    </FormSection>
+  );
+}
+
+/** Edit a rule's destinations, mode and filter (its source stays): only what changed is sent, and the list proves it. */
+function EditRule({ rule: initial, destinations, widenOff, onClose }: { rule: FwdRule; destinations: readonly Destination[]; widenOff: string | undefined; onClose: () => void }) {
+  const t = useStrings(strings);
+  const [rule] = useState(initial);
   const [to, setTo] = useState<string[]>([...rule.destinationIds]);
   const [mode, setMode] = useState<FwdMode | 'other'>(rule.mode);
   const [allowOnly, setAllowOnly] = useState(rule.filter === 'allowlist_only');
@@ -377,7 +523,7 @@ function EditRule({ rule, destinations, widenOff, onClose }: { rule: FwdRule; de
     if (tell(t, t('fwd.failed'), await edit.run({ id: rule.id, patch }), () => edit.check())) onClose();
   };
   return (
-    <Drawer resizeKey="mail-fwd-rule-edit" overlayId="mail-fwd-rule-edit" size="md" isOpen onOpenChange={(o) => (o ? undefined : onClose())} title={t('fwd.editRule')} dirty={!unchanged} busy={edit.running}
+    <Drawer sign="plug" why={t('fwd.subtitle')} {...(edit.running ? {} : { guardParams: ['edit', 'tab', 'new'] })} resizeKey="mail-fwd-rule-edit" overlayId="mail-fwd-rule-edit" size="md" isOpen onOpenChange={(o) => (o ? undefined : onClose())} title={t('fwd.editRule')} dirty={!unchanged} busy={edit.running}
       reasonIcon="info" reason={edit.held.length > 0 ? undefined : unchanged ? t('box.unchanged') : to.length === 0 ? t('need.destination') : why}
       primary={<Button variant="primary" busy={edit.running} isDisabled={unchanged || to.length === 0 || why !== undefined || edit.held.length > 0} disabledReason={edit.held.length > 0 ? t('held.setting') : (why ?? (unchanged ? t('box.unchanged') : to.length === 0 ? t('need.destination') : undefined))} onPress={() => void save()}>{t('hook.save')}</Button>}
     >
@@ -387,13 +533,7 @@ function EditRule({ rule, destinations, widenOff, onClose }: { rule: FwdRule; de
           {shown.map((d) => <Checkbox key={d.id} value={d.id} label={d.address} />)}
         </CheckboxGroup>
       </FormSection>
-      <FormSection title={t('fwd.delivery')}>
-        <RadioGroup variant="cards" columns={2} label={t('fwd.mode')} value={mode} onChange={setMode} options={FWD_MODES.map((m) => ({ value: m, label: t(`fwd.modes.${m}`), description: t(`fwd.modeHelp.${m}`) }))} />
-        <SettingGroup variant="field" title={t('fwd.match')}>
-          <SettingSwitch label={t('fwd.filterChecks')} isSelected isDisabled onChange={() => undefined} help={t('fwd.filterChecksLocked')} />
-          <SettingSwitch label={t('fwd.filterAllow')} help={t('fwd.allowHelp')} isSelected={allowOnly} onChange={setAllowOnly} />
-        </SettingGroup>
-      </FormSection>
+      <EachEmail mode={mode} onMode={setMode} allowOnly={allowOnly} onAllowOnly={setAllowOnly} />
     </Drawer>
   );
 }

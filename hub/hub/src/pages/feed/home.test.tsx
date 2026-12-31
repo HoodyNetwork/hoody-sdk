@@ -21,8 +21,10 @@ afterEach(() => { dropDecks(); resetFixtureServer(); });
 describe("the Feed's rows for Home", () => {
   it('a question: whose it is, the question, and what the press opens; the whole row is the press', async () => {
     const r = await renderPage(home, { state: 'running', path: '/feed' });
-    const link = await row(/^Your Feed CLI launch has a question/);
-    expect(link).toHaveTextContent('Your Feed CLI launch has a question Installs are flat. Start with a landing page? Answer');
+    const link = await row(/^CLI launch asks/);
+    expect(link).toHaveTextContent('CLI launch asks Installs are flat. Start with a landing page? Answer');
+    // The question keeps its own direction, so its question mark stays at its end in a page that reads from right to left.
+    expect(screen.getByText('Installs are flat. Start with a landing page?').tagName).toBe('BDI');
     // No second control beside it, and no line of "a: b: c", as it was.
     expect(screen.queryByRole('button')).toBeNull();
     expect(link.textContent).not.toContain(':');
@@ -31,11 +33,11 @@ describe("the Feed's rows for Home", () => {
   });
   it('a draft: named by its own title, once', async () => {
     await renderPage(home, { state: 'draftCard', path: '/feed' });
-    expect(await row(/^Your Feed CLI launch has a draft ready/)).toHaveTextContent('Your Feed CLI launch has a draft ready Your landing page Look at the draft');
+    expect(await row(/^CLI launch has a draft ready/)).toHaveTextContent('CLI launch has a draft ready Your landing page Look at the draft');
   });
   it('several Feeds: a row each, in one list', async () => {
     await renderPage(home, { state: 'two', path: '/feed' });
-    await row(/^Your Feed API docs/);
+    await row(/^API docs/);
     expect(screen.getByRole('list', { name: 'Feed' })).toBeVisible();
     expect(rows()).toHaveLength(2);
   });
@@ -52,7 +54,7 @@ describe("the Feed's rows for Home", () => {
   });
   it('with All realms shown its row is there too, and leads to the same Feed', async () => {
     const r = await renderPage(home, { state: 'running', path: '/feed', realm: 'all' });
-    await userEvent.click(await row(/^Your Feed CLI launch/));
+    await userEvent.click(await row(/^CLI launch/));
     await expect.poll(() => r.router.state.location.href).toContain(links.item(idOf('running')));
   });
   it.each(['off', 'old', 'none', 'new', 'failed'])('%s: nothing is there', async (state) => {

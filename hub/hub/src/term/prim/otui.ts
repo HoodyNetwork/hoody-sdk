@@ -14,6 +14,11 @@ import { plainInk, setPaint } from './tokens';
 // 38;5;n), 'fg' / 'bg' are the terminal's own colours (39 / 49). `ref` is the slot's reference value (tests, blends).
 setPaint((s, ref) => (s === 'fg' ? RGBA.defaultForeground(ref) : s === 'bg' ? RGBA.defaultBackground(ref) : RGBA.fromIndex(s, ref)));
 
+/** Nothing but spaces: the gap between two parts of a row. It keeps its cells when the row is tight and the words beside it
+ *  are cut. Without that, a name and its state would run together ("shoe-green.jpg● No lon…").
+ *  Kept by a least width, not by refusing to shrink: in a column a gap may still give up its line. */
+export const isGap = (s: string): boolean => /^ +$/.test(s);
+
 // Loose text: a string React draws outside any text (a component that returns a bare string into a box: Logs' program
 // output, Programs' port rows, AI's Claude status) becomes an engine text of its own (fork patch 0002), whose colour
 // was the engine's fixed white: white on the light page, SGR 97 on a light 16-colour terminal. It takes the colour of
@@ -21,13 +26,17 @@ setPaint((s, ref) => (s === 'fg' ? RGBA.defaultForeground(ref) : s === 'bg' ? RG
 // loose text only (an element text gets its words as child nodes, never `content`); it acts once, on the first words,
 // and only while the colour is still the engine's own white. otui.looseInk.term.test.tsx fails if the hook stops
 // taking. The same rule belongs in the fork's loose-text branch at its next rebuild (src/term/docs/fork.md).
+// The hook also keeps the gap between two parts (`{name}{' '}<StatusPill/>` returned by a component): see isGap.
 const contentProp = Object.getOwnPropertyDescriptor(TextRenderable.prototype, 'content');
 if (contentProp?.set && contentProp.get) {
   const setContent = contentProp.set;
   Object.defineProperty(TextRenderable.prototype, 'content', {
     ...contentProp,
-    set(this: TextRenderable & { __inked?: boolean }, v: unknown) {
+    set(this: TextRenderable & { __inked?: boolean; __gap?: boolean }, v: unknown) {
       setContent.call(this, v);
+      const gap = typeof v === 'string' && isGap(v);
+      if (gap || this.__gap) this.minWidth = gap ? v.length : 0;
+      this.__gap = gap;
       if (this.__inked || typeof v !== 'string' || v === '') return;
       this.__inked = true;
       const ink = plainInk();

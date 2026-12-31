@@ -7,10 +7,10 @@ import { gotoHub } from '@app/e2e';
 
 async function openOptions(page: Page): Promise<Locator> {
   await gotoHub(page, '/board/open/atlas.00a1/display-1');
-  await expect(page.getByRole('group', { name: /^display-1 · atlas/ })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole('group', { name: /^desktop-1 · atlas/ })).toBeVisible({ timeout: 60_000 });
   await page.getByRole('button', { name: 'Tile menu' }).click();
   await page.getByRole('menuitem', { name: 'Options…' }).click();
-  const drawer = page.getByRole('dialog', { name: 'Options for display-1' });
+  const drawer = page.getByRole('dialog', { name: 'Options for desktop-1' });
   await expect(drawer).toBeVisible();
   return drawer;
 }

@@ -10,7 +10,7 @@
 ▌Vault                 │  About this entry
                        │  Belongs to  Personal                            Updated     19 days ago
 On atlas ▾             │  Size        44 B                                Created     22 days ago
- Programs              │
+ Programs & apps       │
  Schedules             │  Encryption                                   Not marked as encrypted                Encrypt…
  Scripts               │
  Logs                  │

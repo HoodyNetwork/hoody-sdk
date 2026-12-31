@@ -1,0 +1,44 @@
+/* The opened browser with the agent at its side: the page large, the chat in a column as tall as the page. */
+.pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; min-inline-size: 0; }
+.pair > * { min-inline-size: 0; }
+
+/* The kit's stepped Surface draws its ground and line. */
+.side {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+  block-size: min(76vh, 640px);
+  padding: 1px;
+  overflow: hidden;
+}
+
+.side:has(.off) { block-size: auto; }
+
+@container content (width >= 980px) {
+  .pair { grid-template-columns: minmax(0, 1fr) clamp(340px, 30cqi, 440px); }
+  /* The page gives the height; the chat scrolls inside it. */
+  .side { block-size: auto; }
+  .side > .fill { position: absolute; inset: 1px; }
+}
+
+/* Cut like the Surface's own ground, so the chat's head doesn't cover the steps at the top. */
+.fill { display: flex; flex: 1; flex-direction: column; min-block-size: 0; clip-path: var(--steps); }
+
+/* One block in the middle: the question, the box, the examples. Too little room: it scrolls as a whole. */
+.ask { display: flex; flex: 1; flex-direction: column; justify-content: safe center; gap: var(--sp-2); min-block-size: 0; padding: var(--sp-5); overflow-y: auto; }
+.ask > [data-empty-chat] { flex: none; margin-block: 0; padding-block: 0 var(--sp-2); }
+.ask > button { align-self: center; }
+.off { display: grid; justify-items: center; gap: var(--sp-3); }
+.examples { display: flex; flex-direction: column; align-items: stretch; gap: var(--sp-2); }
+/* The message box ends on the same edges as everything above it. */
+.foot { display: grid; grid-template-columns: minmax(0, 1fr); flex: none; gap: 10px; }
+.foot > [data-message-box] { inline-size: auto; max-inline-size: none; margin-inline: calc(-1 * var(--sp-3)); padding-inline: 0; }
+.tools { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2) var(--sp-4); min-inline-size: 0; }
+.toolsWords { display: flex; flex: 1 1 260px; flex-wrap: wrap; gap: 0 var(--sp-3); min-inline-size: 0; font: 400 14px/20px var(--font-text); }
+.toolsWords strong { color: var(--hx-title); font-weight: 600; }
+/* Four ways, two and two. */
+.ways.ways { --pk-tile: 260px; }
+.about { display: grid; gap: var(--sp-1); margin: 0; padding: 0; list-style: none; color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); }
+.about li { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); min-block-size: 28px; }
+.about strong { overflow: hidden; color: var(--hx-title); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.quiet { margin: 0; color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); }

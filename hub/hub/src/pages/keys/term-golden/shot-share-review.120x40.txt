@@ -10,7 +10,7 @@
  Vault                 │ Realm        Personal                                                                        █
                        │ Permissions  See only                                                                        █
 On atlas ▾             │ Ends         Nov 18, 2026, 9:00 AM your time (UTC)                                           █
- Programs              │              2026-11-18 09:00 UTC                                                            █
+ Programs & apps       │              2026-11-18 09:00 UTC                                                            █
  Schedules             │ Addresses    Any address                                                                     █
  Scripts               │ For          Anyone with the link                                                            █
  Logs                  │                                                                                              █

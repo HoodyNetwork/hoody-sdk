@@ -10,3 +10,34 @@
   vertical-align: bottom;
   white-space: nowrap;
 }
+
+.quiet {
+  color: inherit;
+  text-decoration: none;
+}
+
+.quiet:hover {
+  color: var(--hx-ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* The sign stands in the name's own padding: it never parts from the first word, never takes a line of its own and leaves the
+   height of the line as it was. */
+.signed {
+  position: relative;
+  padding-inline-start: 21px;
+  unicode-bidi: isolate;
+}
+
+.sign {
+  position: absolute;
+  inset-block-start: calc(0.62em - 8px);
+  inset-inline-start: 0;
+}
+
+/* A box of one line: the sign takes its middle. */
+.cut > .sign,
+.alone > .sign {
+  inset-block-start: calc(50% - 8px);
+}

@@ -10,14 +10,14 @@
  Vault                 │
                        │   Autostart                                                                          [■ on ]
 On atlas ▾             │   A new computer starts right away. With this on, it also starts again after its
- Programs              │   server restarts.
+ Programs & apps       │   server restarts.
  Schedules             │
  Scripts               │   RAM disk                                                                           [□ off]
  Logs                  │   Not on a rented server.
  Tunnels               │
  Notes                 │   Virtual machine                                                                    [□ off] █
- AI    Waiting for you │   Gives the computer /dev/kvm, so you can run VMs inside it. Only on servers                 █
- VMs                   │   allowed to run VMs: rented bare-metal servers.                                             █
+ AI    Waiting for you │   Gives the computer /dev/kvm, so you can run VMs inside it. Only on rented bare-            █
+ VMs                   │   metal servers.                                                                             █
                        │                                                                                              █
                        │                                                                                              █
                        │                                                                                              █

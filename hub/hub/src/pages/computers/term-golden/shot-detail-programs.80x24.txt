@@ -8,7 +8,7 @@
  ✗ Needs a look     1 · worker                                                █
    Stopped          1 · cron-sync                                             █
    System programs  3 · All running                                           █
- ── Programs ──────────────────────────── [+ New program…]  + Launch an app  ─█
+ ── Programs ──────────────────── [+ Keep a program running]  + Open an app  ─█
  What keeps running in the background on atlas. Start, stop or restart a      █
  program, or read its logs.                                                   █
  / Search programs                                     6 programs  [↻ Refresh]█

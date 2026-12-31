@@ -1,6 +1,6 @@
  ▐━┓ HOODY HUB            Email                                  ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  │ Mail ▾
- Computers             │  ‹ Mail  Esc
+ Home                  │  │ Email ▾
+ Computers             │  ‹ Email  Esc
  Files                 │  Your invoice for October                                                                  [⋯]
  Bots                  │  Hoody, Acme client │ 2 emails
 ▌Email               3 │
@@ -10,9 +10,9 @@
  Vault                 │         billing@acme.example.test
                        │        Hello Ada,
 On atlas ▾             │
- Programs              │        Here is the update you asked for. Your code is 482913.
+ Programs & apps       │        Here is the update you asked for. Your code is 482913.
  Schedules             │
- Scripts               │        See https://acme.example.test/orders/1042 for the details.
+ Scripts               │        See https://acme.example.test/invoices/1042 for the details.
  Logs                  │
  Tunnels               │        Thanks,
  Notes                 │        Acme client
@@ -21,7 +21,7 @@ On atlas ▾             │
                        │        https://hub.example.test/auth/home?realm=f1f1…f1f1&computer=c0a7…00a1#/mail?
                        │        sel=7b00…0001%2Ft0001
                        │
-                       │        https://acme.example.test/orders/1042 ⇗  [copy]
+                       │        https://acme.example.test/invoices/1042 ⇗  [copy]
                        │
                        │        ▸ Details
 Account                │

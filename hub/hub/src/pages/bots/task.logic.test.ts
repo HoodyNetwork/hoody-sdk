@@ -60,8 +60,8 @@ describe('the row\'s second line', () => {
   it('a waiting task says its first request and how many more', () => {
     const d = task({ state: 'waiting', waitingOn: 'bash: rm', asks: [{ id: 'a', kind: 'approval', summary: 'bash: rm' }, { id: 'b', kind: 'question', summary: 'Which?' }] });
     expect(taskLineOf(d)).toEqual({ kind: 'asks', summary: 'bash: rm', more: 1 });
-    expect(taskLineWords(taskLineOf(d), t, NOW)).toBe('bash: rm · 1 more');
-    expect(taskLineWords(taskLineOf(task({ state: 'waiting', waitingOn: 'bash: ls', asks: [{ id: 'a', kind: 'approval', summary: 'bash: ls' }] })), t, NOW)).toBe('bash: ls');
+    expect(taskLineWords(taskLineOf(d), t, NOW)).toBe('Wants to run a command · 1 more');
+    expect(taskLineWords(taskLineOf(task({ state: 'waiting', waitingOn: 'bash: ls', asks: [{ id: 'a', kind: 'approval', summary: 'bash: ls' }] })), t, NOW)).toBe('Wants to run a command');
   });
   it('an older agent\'s waiting task without requests says what it waits on, and nothing when that is not reported', () => {
     expect(taskLineOf(task({ state: 'waiting', waitingOn: 'Run a command' }))).toEqual({ kind: 'asks', summary: 'Run a command', more: 0 });

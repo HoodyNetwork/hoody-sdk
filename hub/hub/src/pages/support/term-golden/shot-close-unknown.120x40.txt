@@ -4,13 +4,13 @@
  Files                 │  Billing ◷ Waiting for support
  Bots                  │
  Email               3 │  │ ◷ This ticket may have closed
- Domains               │  │   Still open when checked at 09:00 AM: the close may still land, or a reply opened it
+ Domains               │  │   Still open when checked at 9:00 AM: the close may still land, or a reply opened it
  Board                 │  │   again.
  Demo                  │  │   Check again only reads the ticket.
  Vault                 │  │   ▸ Details
                        │  │   [Check again]  [Stop tracking]
 On atlas ▾             │  You · Nov 2, 2026, 12:00 PM
- Programs              │  The invoice for October lists Germany, but my billing address is in Austria.
+ Programs & apps       │  The invoice for October lists Germany, but my billing address is in Austria.
  Schedules             │
  Scripts               │
  Logs                  │

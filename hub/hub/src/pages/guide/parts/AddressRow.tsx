@@ -1,7 +1,7 @@
 // One address of a program: its icon and name, the address on one line with every id masked (ids are never shown whole),
 // Copy (the full address) and Open (only a program with a page to open). On the web Copy and Open are two columns of the
 // whole list, so a row without Open keeps its Copy under the others.
-import { CopyButton, Icon, IconButton, Row, useStrings, openOutside, type IconName } from '@kit';
+import { CopyButton, SignText, IconButton, Row, useStrings, openOutside, type IconName } from '@kit';
 import { hostEnv } from '@core';
 import strings from '../strings.en.json';
 import { addressParts, maskAddress } from '../logic';
@@ -39,8 +39,7 @@ export function AddressRow({ program, url, ids, icon, open = true }: Props) {
     <li className={s.address}>
       <div className={s.addressText}>
         <span className={s.addressName}>
-          {icon && <Icon name={icon} />}
-          {program}
+          <SignText sign={icon ? { icon } : undefined}>{program}</SignText>
         </span>
         <bdi className={s.addressValue} dir="ltr" translate="no">
           <span className={s.addressIds}>{whole}</span>

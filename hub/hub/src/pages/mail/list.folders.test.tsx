@@ -2,17 +2,16 @@
 // open folder, and finding nothing names it; Sent rows carry their delivery; a paused account says
 // so with a way to support, and reply-only sending says the rail's words.
 import { afterEach, describe, expect, it } from 'vitest';
-import { act, cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { answers, api, reply } from '@core';
-import tableStrings from '@kit/data/DataTable.strings.en.json';
 import { MB_MAIN, usageItems } from './fixtures';
+import { WAIT, boxes, go, inBar, lines, listed, noPane, phone } from './list.testkit';
 import { dataOf, parseMessage } from './logic';
 import page from './page';
 import { routes } from './routes';
 import strings from './strings.en.json';
 
-const WAIT = { timeout: 8000 };
-afterEach(() => cleanup());
+afterEach(() => { cleanup(); noPane(); });
 const msg = async (mb: string, mid: string) => parseMessage(dataOf(await api(routes.message, { params: { id: mb, mid } })));
 const NOW = Math.floor(Date.now() / 1000);
 const usageRule = (mode: string) => reply(routes.usage, () => answers.ok({
@@ -24,14 +23,12 @@ describe('Archive leads back to the Inbox', () => {
   it('the bulk bar in Archive moves the picked email to the Inbox', async () => {
     const user = userEvent.setup();
     const r = await renderPage(page, { path: '/mail' });
-    await screen.findAllByRole('row', undefined, WAIT);
+    await listed();
     await api(routes.messageSet, { params: { id: MB_MAIN, mid: 'm0001' }, body: { folder: 'archive' } as never });
-    await act(async () => { await r.router.navigate({ href: '/mail?group=0&box=archive' } as never); });
-    await user.click(await screen.findByRole('button', { name: tableStrings['select.start'] }, WAIT));
-    const rowBoxes = () => screen.queryAllByRole('checkbox').filter((c) => c.closest('tr[data-row-id]') !== null);
-    await waitFor(() => expect(rowBoxes().length).toBeGreaterThan(0), WAIT);
-    await user.click(rowBoxes()[0]!);
-    await user.click(await screen.findByRole('button', { name: strings['bulk.inbox'] }, WAIT));
+    await go(r, '/mail?group=0&box=archive');
+    await waitFor(() => expect(boxes().length).toBeGreaterThan(0), WAIT);
+    await user.click(boxes()[0]!);
+    await user.click(await inBar(strings['bulk.inbox']));
     await waitFor(async () => expect((await msg(MB_MAIN, 'm0001'))?.folder).toBe('inbox'), WAIT);
   });
 });
@@ -43,7 +40,7 @@ describe('search in the open folder', () => {
     expect(await screen.findByPlaceholderText(strings['search.inFolder'].replace('{{folder}}', strings['box.spam']), undefined, WAIT)).toBeInTheDocument();
     cleanup();
     await renderPage(page, { path: '/mail' });
-    const box = await screen.findByPlaceholderText(strings['search.inFolder'].replace('{{folder}}', strings['box.inbox']), undefined, WAIT);
+    const box = await screen.findByPlaceholderText(strings['search.allInboxes'], undefined, WAIT);
     await user.type(box, 'zzzz-nothing');
     expect(await screen.findByText(strings['list.noMatchIn'].replace('{{folder}}', strings['box.inbox']), undefined, WAIT)).toBeInTheDocument();
   });
@@ -54,7 +51,7 @@ describe('Sent shows each email\'s delivery', () => {
     // sendAiQuota: the first Sent email's send (m0012) was blocked.
     await renderPage(page, { state: 'sendAiQuota', path: '/mail?box=sent' });
     const row = await waitFor(() => {
-      const found = screen.getAllByRole('row').find((r) => within(r).queryByText(strings['send.state.blocked']) !== null);
+      const found = lines().find((r) => within(r).queryByText(strings['send.state.blocked']) !== null);
       expect(found).toBeDefined();
       return found!;
     }, WAIT);
@@ -67,13 +64,15 @@ describe('a paused account', () => {
     await renderPage(page, { state: 'accountFrozen', path: '/mail' });
     expect((await screen.findAllByText(strings['account.stopped.frozen'], undefined, WAIT)).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('link', { name: strings['sus.ask'] }).length).toBeGreaterThan(0);
-    await screen.findAllByRole('row', undefined, WAIT);
-    expect(screen.queryByRole('checkbox', { name: /select all rows/i })).toBeNull();
+    await listed();
+    expect(screen.queryAllByRole('checkbox')).toEqual([]);
   });
 
   it('reply-only sending: every Compose says "reply to email you received"', async () => {
+    // Beside the page the Hub's menu carries Compose; on a phone the list's head does.
+    phone();
     await renderPage(page, { path: '/mail', rules: [usageRule('reply_only')] });
-    await screen.findAllByRole('row', undefined, WAIT);
+    await listed();
     const composes = await screen.findAllByRole('button', { name: strings['compose'] }, WAIT);
     await waitFor(() => expect(composes.every((b) => b.getAttribute('aria-disabled') === 'true' || b.hasAttribute('disabled'))).toBe(true), WAIT);
     // Each Compose in sight says the rail's words (the narrow page's header Compose: list.phone.test.tsx).

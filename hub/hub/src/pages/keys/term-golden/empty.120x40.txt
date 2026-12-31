@@ -10,7 +10,7 @@
  Vault                 │  · Make your first key
                        │    Press New key to make one. Its secret is shown once, so copy it right
 On this computer       │    away.
- Programs              │
+ Programs & apps       │
  Schedules             │     + New key   How to use keys
  Scripts               │    Use it as HOODY_TOKEN in the SDK and HTTP examples.
  Logs                  │

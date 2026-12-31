@@ -12,7 +12,7 @@
  ── Your free addresses ───────────────────────────────────────────────────────
  / Search addresses     Filters ▾        1 address  [↻ Refresh]  View options ▾
    Address                             Opens                        State
- ▌ corner-bakery.link.example          App on port 3000, on atlas   ● Live    ⋯
+ ▌ release-notes.link.example          App on port 3000, on atlas   ● Live    ⋯
  ── Good to know ──────────────────────────────────────────────────────────────
  ▸ Who can open it?
  ▸ What counts as a change?

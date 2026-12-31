@@ -67,9 +67,22 @@ describe('steady working bar', () => {
     expect(seen.map((x) => x.line)).toEqual(['sv.work.step']);
   });
 
-  it('a real catch-up during live work is said with the normal hold only (the engine says it only for a real one)', () => {
-    const seen = play([[0, sending], [800, thinking], [1100, catching], [3000, writing]], 5000);
-    expect(seen.map((x) => [x.t, x.line])).toEqual([[0, 'sv.work.sending'], [800, 'sv.work.thinking'], [800 + HOLD_MS, 'sv.work.catchingUp'], [3000, 'sv.work.writing']]);
+  it('a bar that has to stand says something else until the catch-up has lasted, and leaves like any other', () => {
+    const none = STEADY_NONE as SteadyState, at = (s: SteadyState, target: BarPhase | null, t: number) => stepSteady(s, target, t, workWord, false, thinking);
+    const first = at(none, catching, 0);
+    expect([first.s.line, first.wake]).toEqual(['sv.work.thinking', SETTLE_MS]);
+    expect(at(first.s, catching, SETTLE_MS - 10).s).toBe(first.s);
+    expect(at(first.s, catching, SETTLE_MS).s.line).toBe('sv.work.catchingUp');
+    const gone = at(first.s, null, 100);
+    expect([gone.s.line, gone.wake]).toEqual(['sv.work.thinking', SHOW_MS]);
+    expect(at(gone.s, null, SHOW_MS).s.leavingAt).toBe(SHOW_MS);
+  });
+
+  it('a catch-up during live work is said once it has lasted SETTLE_MS, counted from when it began', () => {
+    const seen = play([[0, sending], [800, thinking], [1100, catching], [4000, writing]], 6000);
+    expect(seen.map((x) => [x.t, x.line])).toEqual([[0, 'sv.work.sending'], [800, 'sv.work.thinking'], [1100 + SETTLE_MS, 'sv.work.catchingUp'], [4000, 'sv.work.writing']]);
+    // A line that waited for its hold just before it gives it no head start.
+    expect(play([[0, thinking], [100, step], [500, catching]], 3000).at(-1)).toMatchObject({ t: 500 + SETTLE_MS, line: 'sv.work.catchingUp' });
   });
 
   it('a short "Reconnecting" during live work is not said', () => {
@@ -83,10 +96,14 @@ describe('steady working bar', () => {
     expect(seen[1]!.t).toBe(1000 + SETTLE_MS);
   });
 
-  it('a chat that opens catching up says so at once (nothing live was shown)', () => {
-    const seen = play([[0, catching], [2000, thinking]], 4000);
-    expect(seen.map((x) => x.line)).toEqual(['sv.work.catchingUp', 'sv.work.thinking']);
-    expect(seen[0]!.t).toBe(0);
+  it('a chat that opens catching up says so only where it lasts: a quick answer shows no line at all', () => {
+    expect(play([[0, catching], [SETTLE_MS - 10, null]], 4000)).toEqual([{ t: 0, line: null, leaving: false }]);
+    const seen = play([[0, catching], [2500, thinking]], 4000);
+    expect(seen.map((x) => [x.t, x.line])).toEqual([[0, null], [SETTLE_MS, 'sv.work.catchingUp'], [2500, 'sv.work.thinking']]);
+    // Asked again later: the time counts from there.
+    expect(play([[0, catching], [1000, null], [1200, catching]], 4000).at(-1)).toMatchObject({ t: 1200 + SETTLE_MS, line: 'sv.work.catchingUp' });
+    // Work that begins meanwhile is said at once.
+    expect(play([[0, catching], [400, thinking]], 1000)).toEqual([{ t: 0, line: null, leaving: false }, { t: 400, line: 'sv.work.thinking', leaving: false }]);
   });
 
   it('a Stop pressed is said at once, whatever the hold', () => {

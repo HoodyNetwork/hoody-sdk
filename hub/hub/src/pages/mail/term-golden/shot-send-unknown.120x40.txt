@@ -10,7 +10,7 @@
  Vault                 │ │ ada@hoody.email ▾                                                                          █
                        │                                                                                              █
 On atlas ▾             │ To (unavailable)                                                                             █
- Programs              │ │ ___________________________________________________________________________________________█
+ Programs & apps       │ │ ___________________________________________________________________________________________█
  Schedules             │ billing@acme.example.test x                                                                  █
  Scripts               │                                                                                              █
  Logs                  │ [+ Add Cc] [+ Add Bcc]                                                                       █

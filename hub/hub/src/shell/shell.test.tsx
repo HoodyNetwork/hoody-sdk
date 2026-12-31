@@ -13,25 +13,25 @@ describe('navEntries', () => {
     const got = navEntries([page('logs', 'main', 100), page('scripts', 'main', 40), page('home', 'main', 0), page('keys', 'main', 100)]);
     expect(got.map((e) => [e.page.id, e.group, e.order])).toEqual([
       ['home', 'main', 10],
-      ['keys', 'account', 30],
-      ['scripts', 'build', 30],
-      ['logs', 'build', 40],
+      ['scripts', 'build', 10],
+      ['keys', 'account', 20],
+      ['logs', 'build', 20],
     ]);
   });
-  it('Files sits in the main group between Computers and Bots', () => {
+  it('Files sits in the main group between Bots and Computers', () => {
     const got = navEntries([page('bots', 'main', 1), page('files', 'build', 99), page('computers', 'main', 2)]);
     expect(got.map((e) => [e.page.id, e.group, e.order])).toEqual([
-      ['computers', 'main', 20],
-      ['files', 'main', 25],
-      ['bots', 'main', 30],
+      ['bots', 'main', 40],
+      ['files', 'main', 70],
+      ['computers', 'main', 110],
     ]);
   });
   it('keeps the manifest place for a page the table does not know; skips pages without nav', () => {
     const noNav = { ...page('hidden', 'main', 1), nav: undefined } as PageManifest;
     const got = navEntries([page('demo', 'main', 100), noNav, page('computers', 'main', 99)]);
     expect(got.map((e) => [e.page.id, e.group, e.order])).toEqual([
-      ['computers', 'main', 20],
       ['demo', 'main', 100],
+      ['computers', 'main', 110],
     ]);
   });
   it("the Feed stands right after Bots on the web, and the terminal's menu leaves it out", () => {

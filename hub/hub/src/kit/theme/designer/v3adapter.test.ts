@@ -190,12 +190,12 @@ describe('sizes of the real contract (the prompt cap)', () => {
     // MESSAGES_MAX_SCHEMA_BYTES, so it keeps $defs/$ref: whether Messages takes $ref has not been checked live
     // (until then a Messages model gets plain text: client.ts MESSAGES_SCHEMA_LIVE_CHECKED). Exact, so a contract change
     // shows up here (then update the numbers).
-    expect({ prompt: byteLength(prompt), schema: byteLength(schema), messages: byteLength(wire) }).toEqual({ prompt: 49216, schema: 37336, messages: 22123 });
+    expect({ prompt: byteLength(prompt), schema: byteLength(schema), messages: byteLength(wire) }).toEqual({ prompt: 49140, schema: 37344, messages: 22123 });
   });
   it('asks for example numbers wherever a tile shows the person’s own data, and shows them in its worked dashboard', () => {
     expect(prompt).toContain('- "example" of values and computer: always small made-up values, with every field or word the tiles read');
     expect(prompt).toContain('The Hub marks them as an example until the person connects.');
-    const shop = JSON.parse(prompt.split('\n').find((l) => l.startsWith('{') && l.includes('"name":"My shop"'))!) as O;
+    const shop = JSON.parse(prompt.split('\n').find((l) => l.startsWith('{') && l.includes('"name":"My app"'))!) as O;
     expect(shop.own.map((e: O) => typeof e.example)).toEqual(['object', 'object']);
   });
   it('the rendered prompt fits the 48 KiB cap', () => {

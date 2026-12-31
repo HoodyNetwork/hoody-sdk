@@ -10,7 +10,7 @@
  Vault                 │    through. Check the state before trying again.
                        │
 On atlas ▾             │   Overview   Connect   Permissions   Ports & addresses   Desktop   Network   Run    3 ›
- Programs              │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
+ Programs & apps       │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
  Schedules             │  ── Open on cedar ───────────────────────────────────────────────────────────────────────────█
  Scripts               │    Terminal   Desktop   Files   Browser                                                      █
  Logs                  │    Agent   Website   SSH: Connect ›                                                          █

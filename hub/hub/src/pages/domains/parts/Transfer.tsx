@@ -12,7 +12,7 @@
 // the code itself. The request's state comes from the domain read, so it shows again after a reload or an answer that
 // never came; it can be withdrawn while the API says so (can_cancel).
 import {
-  Band, Button, CellLines, ConfirmDialog, Drawer, Facts, Form, HeldBand, RowNote, SecretField, SecretInput, SettingGroup, SettingRow, Stack, StatusPill, SubSection, Track, TrackStep,
+  Band, Button, CellLines, ConfirmDialog, Drawer, Facts, Form, HeldBand, RowNote, SecretField, SecretInput, Stack, StatusPill, Track, TrackStep,
   formatDate, useDrawerParam, useGo, useStrings, useWipeOn,
 } from '@kit';
 import type { HeldSecret, Ctx } from '@core';
@@ -23,6 +23,7 @@ import { abuseHeld, codeByRequest, requestPending, type Domain, type LockAnswer,
 import strings from '../strings.en.json';
 import { RefusalBand, heldFor, ofDomain, useRefusal, type Refused, type T } from './common';
 import { LockElsewhere, lockHere } from './money';
+import { InnerPart, Parts, SettingPart } from './Part';
 
 export function TransferTab({ d }: { d: Domain }) {
   const t = useStrings(strings);
@@ -60,7 +61,7 @@ export function TransferTab({ d }: { d: Domain }) {
   const hoodyDns = d.nameservers?.mode === 'hoody';
   const unlockOff = off ?? (prohibitedReason ? t('transfer.prohibitedReason') : undefined);
   return (
-    <>
+    <Parts>
       {/* One line, first on the card: its name is its title. */}
       <Stack gap={3}>
         {!here ? <LockElsewhere path={`${links.domain(d.name)}?tab=transfer`} /> : null}
@@ -77,31 +78,33 @@ export function TransferTab({ d }: { d: Domain }) {
           />
         ))}
         <RefusalBand refused={refusal.shown} onDismiss={refusal.clear} />
-        <SettingGroup label={t('transfer.lockTitle')}>
-          <SettingRow
-            label={t('ov.lock')}
-            help={(dayShown ? undefined : prohibitedReason) ?? t('transfer.lockNote')}
-            actions={
-              locked === null || !here ? undefined : locked ? (
-                <Button variant="secondary" size="sm" icon="lock" busy={lock.running} isDisabled={Boolean(unlockOff)} disabledReason={unlockOff} onPress={() => setAsking(true)}>
-                  {t('transfer.unlock')}
-                </Button>
-              ) : (
-                <Button variant="secondary" size="sm" icon="lock" busy={lock.running} isDisabled={Boolean(off)} disabledReason={off} onPress={() => void setLock(true)}>
-                  {t('transfer.lock')}
-                </Button>
-              )
-            }
-          >
-            {locked === null ? t('notYet') : <StatusPill plain dot tone={locked ? 'ok' : 'warn'}>{locked ? t('lock.on') : t('transfer.lockOff')}</StatusPill>}
-          </SettingRow>
-        </SettingGroup>
+        <SettingPart
+          id="domains-transfer-lock"
+          title={t('transfer.lockTitle')}
+          sign="lock"
+          label={t('ov.lock')}
+          help={(dayShown ? undefined : prohibitedReason) ?? t('transfer.lockNote')}
+          action={
+            locked === null || !here ? undefined : locked ? (
+              <Button variant="secondary" size="sm" icon="lock" busy={lock.running} isDisabled={Boolean(unlockOff)} disabledReason={unlockOff} onPress={() => setAsking(true)}>
+                {t('transfer.unlock')}
+              </Button>
+            ) : (
+              <Button variant="secondary" size="sm" icon="lock" busy={lock.running} isDisabled={Boolean(off)} disabledReason={off} onPress={() => void setLock(true)}>
+                {t('transfer.lock')}
+              </Button>
+            )
+          }
+        >
+          {locked === null ? t('notYet') : <StatusPill plain dot tone={locked ? 'ok' : 'warn'}>{locked ? t('lock.on') : t('transfer.lockOff')}</StatusPill>}
+        </SettingPart>
       </Stack>
       {/* A domain no longer the account's (moved away, ended) has nothing to move: no steps, no DNS warning. */}
       {live ? (
-      <SubSection
+      <InnerPart
+        id="domains-transfer-move"
         title={t('transfer.moveTitle')}
-        state={{ kind: 'ready' }}
+        sign="sign"
         description={t('transfer.moveNote')}
         actions={{ secondary: [{ id: 'code', label: t('transfer.getCode'), icon: 'key', opens: 'dialog', ...(abuseHeld(d) ? { disabledReason: t('transfer.off.paused') } : {}), onPress: () => openCode('1') }] }}
       >
@@ -127,7 +130,7 @@ export function TransferTab({ d }: { d: Domain }) {
             why={t('transfer.step3Text')}
           />
         </Track>
-      </SubSection>
+      </InnerPart>
       ) : null}
       <ConfirmDialog
         overlayId="domains-unlock"
@@ -140,7 +143,7 @@ export function TransferTab({ d }: { d: Domain }) {
         onConfirm={() => void setLock(false)}
       />
       {codeOpen && live ? <AuthCodeDrawer d={d} onClose={closeCode} /> : null}
-    </>
+    </Parts>
   );
 }
 
@@ -204,7 +207,7 @@ function AuthCodeDrawer({ d, onClose }: { d: Domain; onClose: () => void }) {
       cancel={shown ? false : undefined}
       primary={
         shown ? (
-          <Button variant="primary" onPress={onClose}>{t('code.done')}</Button>
+          <Button variant="primary" chip={false} onPress={onClose}>{t('code.done')}</Button>
         ) : (
           <Button variant="primary" busy={busy} icon="key" onPress={() => void press()}>{t('code.show')}</Button>
         )
@@ -213,6 +216,8 @@ function AuthCodeDrawer({ d, onClose }: { d: Domain; onClose: () => void }) {
       <Form layout="bare" busy={busy} onSubmit={() => void press()}>
         <Stack gap={4}>
           <RefusalBand refused={refused} onDismiss={() => setRefused(null)} />
+          {/* The code can be asked for before the unlock; it works only after it. */}
+          {d.transferLock === true ? <Band tone="neutral" icon="lock">{t('code.locked', { name: d.name })}</Band> : null}
           {lost ? (
             <Band tone="warn" icon="warn" onDismiss={() => setLost(false)} /* noDetails: an answer that never came */>{t('code.lost')}</Band>
           ) : null}
@@ -308,13 +313,11 @@ function ByRequestTab({ d, live }: { d: Domain; live: boolean }) {
         : undefined;
   const hoodyDns = d.nameservers?.mode === 'hoody';
   return (
-    <>
-      <SettingGroup label={t('transfer.lockTitle')}>
-        <SettingRow label={t('ov.lock')} help={unlocked ? t('transfer.lockNoteUnlocked') : t('transfer.lockNoteManaged')}>
-          {live ? <StatusPill plain dot tone={unlocked ? 'warn' : 'ok'}>{managedLockWords(t, d)}</StatusPill> : t('notYet')}
-        </SettingRow>
-      </SettingGroup>
-      <SubSection title={t('transfer.moveTitle')} state={{ kind: 'ready' }} description={t('transfer.moveNote')} actions={action}>
+    <Parts>
+      <SettingPart id="domains-transfer-lock" title={t('transfer.lockTitle')} sign="lock" label={t('ov.lock')} help={unlocked ? t('transfer.lockNoteUnlocked') : t('transfer.lockNoteManaged')}>
+        {live ? <StatusPill plain dot tone={unlocked ? 'warn' : 'ok'}>{managedLockWords(t, d)}</StatusPill> : t('notYet')}
+      </SettingPart>
+      <InnerPart id="domains-transfer-move" title={t('transfer.moveTitle')} sign="sign" description={t('transfer.moveNote')} actions={action}>
         {!here && live ? <LockElsewhere what="code" path={`${links.domain(d.name)}?tab=transfer`} /> : null}
         {heldAsk.map((h) => (
           <HeldBand
@@ -393,9 +396,9 @@ function ByRequestTab({ d, live }: { d: Domain; live: boolean }) {
             />
           </Track>
         ) : null}
-      </SubSection>
+      </InnerPart>
       {codeOpen === 'request' && live && here && !pending ? <RequestCodeDrawer d={d} prior={last?.id ?? null} write={ask} onClose={closeCode} /> : null}
-    </>
+    </Parts>
   );
 }
 

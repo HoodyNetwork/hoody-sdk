@@ -26,6 +26,6 @@
   "qr.reach.browser": "It opens the web browser on this computer and whatever is open in it. The same key can open the computer's other programs too, its terminal included.",
   "qr.reach.agent": "It opens this computer's AI agent, which runs commands on the computer. The same key can open the computer's other programs too, its terminal included.",
   "qr.reach.port": "It opens the app that answers on this port. The same key can open the computer's other programs too, its terminal included.",
-  "qr.reach.alias": "Anyone with this address can open this program.",
+  "qr.reach.alias": "Anyone with this address can open this program, unless access rules say no.",
   "qr.reach.program": "It opens this program on your computer. The same key can open the computer's other programs too, its terminal included."
 }

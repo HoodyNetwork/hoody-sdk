@@ -2,6 +2,7 @@
 // words "simple", "icons" and "no-menu"): each is a row of the account menu. The realm and the computer are changed there: the
 // row opens the sheet a phone has for them, and so do a page's Pick a computer and Alt+R and Alt+C. No words send the person
 // to the top bar then. The usual bar has no such rows.
+import '@app/fixtures'; // the usual bar reads the computers and Bots of the account
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -9,10 +10,12 @@ import type * as Core from '@core';
 import { CoreQueryProvider } from '@core';
 import { useAskDock, type AskDock } from '@kit/ask';
 import type { PageManifest } from '@kit/page';
+import barStrings from './bar/strings.en.json';
 import { ComputerRequired } from './ComputerRequired';
 import { ShellDataProvider, type ShellData } from './context';
 import { useGlobalKeys } from './keys';
 import { PagesProvider } from './pageLinks';
+import { Sidebar } from './Sidebar';
 import strings from './strings.en.json';
 import { TopBar } from './TopBar';
 
@@ -46,6 +49,9 @@ vi.stubGlobal('matchMedia', (q: string) => {
 const QUIET = ['account'] as const;
 const openPalette = vi.fn();
 const pages = ['home', 'notifications', 'computers'].map((id) => ({ id, path: `/${id}`, title: id, strings: {}, status: 'ready' }) as unknown as PageManifest);
+// The left menu's own pages: with Account & help open its account button stands, which the usual bar leaves to it from 768 px.
+const menuPages = ([['home', 'main'], ['notifications', 'account'], ['computers', 'main'], ['account', 'account']] as const).map(([id, group]) =>
+  ({ id, path: `/${id}`, title: id, strings: { [id]: id }, status: 'ready', load: async () => ({ default: () => null }), nav: { group, order: 0, icon: 'apps', label: id } }) as unknown as PageManifest);
 const setRealm = vi.fn();
 const setComputer = vi.fn();
 const base = {
@@ -57,14 +63,18 @@ const base = {
   signOut: () => {},
 } as unknown as ShellData;
 
+/** Whether the account menu stands in the left menu: beside the usual bar, but not on a phone. */
+const menuBeside = (zones?: readonly string[]) => zones === undefined && vw >= 768;
 /** AI's panel as the page has it. */
 let dock: AskDock;
 function Page({ zones, stopped }: { zones?: readonly string[]; stopped?: boolean }) {
   dock = useAskDock();
   useGlobalKeys(pages, { palette: openPalette, shortcuts: () => {}, toggleSidebar: () => {}, toggleAsk: () => {}, go: () => {} });
+  const beside = menuBeside(zones);
   return (
-    <PagesProvider pages={pages}>
+    <PagesProvider pages={beside ? menuPages : pages}>
       <TopBar zones={zones} onOpenPalette={openPalette} onOpenShortcuts={() => {}} />
+      {beside && <Sidebar pages={menuPages} collapsed={false} onToggleCollapsed={() => {}} onNavigate={() => {}} />}
       {stopped ? <ComputerRequired state="stopped" lifecycle="expired" name="box-one" header={{ title: 'Programs' }} /> : <ComputerRequired state="none" header={{ title: 'Programs' }} body="Pick a computer in the top bar to see its programs." />}
     </PagesProvider>
   );
@@ -74,7 +84,7 @@ async function show(width: number, zones?: readonly string[], data: Partial<Shel
   vw = width;
   const router = createRouter({
     routeTree: createRootRoute({ component: () => <Page zones={zones} stopped={stopped} /> }),
-    history: createMemoryHistory({ initialEntries: ['/home'] }),
+    history: createMemoryHistory({ initialEntries: [menuBeside(zones) ? '/account' : '/home'] }),
   });
   await act(async () => {
     render(
@@ -88,7 +98,8 @@ async function show(width: number, zones?: readonly string[], data: Partial<Shel
     await router.load();
   });
 }
-const openAccount = () => act(() => screen.getByRole('button', { name: strings['top.account'] }).click());
+/** The bar's account menu, or with `left` the left menu's, whose button's name begins with the person's. */
+const openAccount = (left = false) => act(() => screen.getByRole('button', { name: (name) => (left ? name.endsWith(`, ${strings['top.account']}`) : name === strings['top.account']) }).click());
 const row = () => screen.queryByRole('menuitem', { name: strings['top.context'] });
 const sheet = () => screen.queryByRole('dialog', { name: strings['top.context'] });
 
@@ -126,11 +137,11 @@ describe('the realm and the computer in the account menu', () => {
   });
 
   it.each([1440, 375])('the usual bar has no such row, and its pages keep their words (%i)', async (width) => {
-    for (const zones of [undefined, ['context', 'palette']]) {
+    for (const [zones, left] of [[undefined, false], ...(width >= 768 ? [[undefined, true] as const] : []), [['context', 'palette'], false]] as const) {
       await show(width, zones);
       expect(document.querySelector('[data-hub-switch="menu"]')).toBeNull();
       expect(screen.getByText('Pick a computer in the top bar to see its programs.')).toBeInTheDocument();
-      openAccount();
+      openAccount(left);
       expect(row(), String(zones)).toBeNull();
       cleanup();
     }
@@ -166,8 +177,8 @@ describe('the realm and the computer in the account menu', () => {
 describe('the search and AI in the account menu', () => {
   const item = (name: string) => screen.queryByRole('menuitem', { name });
   const inBar = (name: string) => within(document.querySelector('header')!).queryByRole('button', { name });
-  /** The search's button in the bar. Its name can go on with its key. */
-  const searchInBar = () => within(document.querySelector('header')!).queryByRole('button', { name: (name) => name.startsWith(strings['top.search']) });
+  /** The search's button in the bar, in the usual bar's words or a design's. Its name can go on with its key. */
+  const searchInBar = () => within(document.querySelector('header')!).queryByRole('button', { name: (name) => name.startsWith(barStrings['field.search']) || name.startsWith(strings['top.search']) });
 
   it.each([1440, 375])('the quiet bar holds the bell and the account menu alone; the search and AI are the first rows of the menu (%i)', async (width) => {
     await show(width, QUIET, { computerId: 'c1' });
@@ -224,9 +235,9 @@ describe('the search and AI in the account menu', () => {
   });
 
   it('a bar that keeps one of the two has a row for the other only, and the usual bar for neither', async () => {
-    for (const [zones, search, ask] of [[['palette', 'account'], false, true], [['actions', 'account'], true, false], [undefined, false, false]] as const) {
+    for (const [zones, search, ask, left] of [[['palette', 'account'], false, true], [['actions', 'account'], true, false], [undefined, false, false], [undefined, false, false, true]] as const) {
       await show(1440, zones);
-      openAccount();
+      openAccount(left);
       expect([item(strings['top.search']) !== null, item(strings['top.ask']) !== null], String(zones)).toEqual([search, ask]);
       cleanup();
     }

@@ -1,5 +1,6 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Logs                                                     [Use with your agent]
+ What happened on this computer, newest first.
  6 changes.
  │ Everything ▾                                                        [More ▾]
  │ ● SG atlas · █ Personal ▾ Result ▾  When: 1 hour │ / Search
@@ -15,7 +16,6 @@
    ── Yesterday ──
    23:55:00          Changes Computer stopped
    21:45:00          Changes Program started
-
 
 
 

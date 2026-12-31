@@ -1,11 +1,10 @@
 // The API can say it couldn't check a computer's proxy rules: proxy_permissions_scope 'unknown' and
-// has_proxy_permissions null (the API's computer reads). The page shows "Couldn't check", never Open (as if
-// 'none' or false) and never Locked, in the list's padlock, its popover and the Overview's Access fact.
+// has_proxy_permissions null (the API's computer reads). That is "Couldn't check", never open (as if 'none' or false) and
+// never locked, and where Access can only repeat the list's word it says so.
 import { describe, expect, it } from 'vitest';
-import { renderPage, screen, userEvent, within } from '@app/testing';
-import { interpolate } from '@kit';
 import { access } from './logic';
-import page from './page';
+import { listedWord } from './parts/AccessDrawer';
+import acc from './parts/AccessDrawer.strings.en.json';
 import strings from './strings.en.json';
 
 describe("computers: proxy access the API couldn't check", () => {
@@ -34,28 +33,10 @@ describe("computers: proxy access the API couldn't check", () => {
     expect(access({ has_proxy_permissions: null })).toEqual({ state: 'unchecked' });
   });
 
-  it("the list's padlock and its popover say Couldn't check", async () => {
-    await renderPage(page, { path: '/computers', state: 'scopeUnknown' });
-    const lock = await screen.findByRole('button', { name: interpolate(strings['access.aria'], { name: 'atlas', state: strings['access.unchecked'] }) }, { timeout: 8000 });
-    await userEvent.click(lock);
-    const pop = await screen.findByRole('dialog', { name: strings['access.title'] });
-    expect(pop).toHaveTextContent(strings['access.unchecked']);
-    expect(pop).toHaveTextContent(interpolate(strings['access.unchecked.body'], { name: 'atlas' }));
-    // The next step is to try again, never to reload the whole page.
-    expect(strings['access.unchecked.body']).not.toMatch(/reload/i);
-    expect(strings['access.unchecked.body']).toMatch(/Try again in a moment\.$/);
-    expect(pop).not.toHaveTextContent(strings['access.open']);
-    // The Access cell's own word, beside the padlock.
-    const row = lock.closest('[data-row-id]') as HTMLElement;
-    expect(within(row).getByText(strings['access.short.unchecked'])).toBeInTheDocument();
-  }, 40000);
-
-  it("the Overview's Access fact says Couldn't check, not Shared by link", async () => {
-    await renderPage(page, { path: '/computers?sel=atlas.00a1', state: 'scopeUnknown' });
-    // The Access section's one line (who can open its programs); changing it is on the Permissions tab.
-    const term = await screen.findByText(strings['ov.who'], { selector: 'dt' }, { timeout: 8000 });
-    const fact = term.nextElementSibling as HTMLElement;
-    expect(within(fact).getByText(strings['access.word.unchecked'])).toBeInTheDocument();
-    expect(fact).not.toHaveTextContent(strings['access.word.open']);
-  }, 40000);
+  it("Access, where the rules can't be read, says Couldn't check, not Shared by link", () => {
+    const say = (words: Record<string, string>) => (k: string, v?: Record<string, string>) => Object.entries(v ?? {}).reduce((x, [n, w]) => x.replace(`{{${n}}}`, w), words[k] ?? k);
+    const word = listedWord(access({ proxy_permissions_scope: 'unknown', has_proxy_permissions: null }).state, say(strings) as never, say(acc) as never);
+    expect(word).toContain(strings['access.word.unchecked']);
+    expect(word).not.toContain(strings['access.word.open']);
+  });
 });

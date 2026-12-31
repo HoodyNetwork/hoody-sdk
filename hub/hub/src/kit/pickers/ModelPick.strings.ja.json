@@ -49,9 +49,9 @@
   "none.title": "一致するモデルがありません。",
   "none.all": "すべてのプロバイダーを検索",
   "star.add": "{{model}}をお気に入りに追加",
-  "star.remove": "{{model}}をお気に入りから削除",
+  "star.remove": "{{model}}をお気に入りから取り除く",
   "star.addShort": "お気に入りに追加",
-  "star.removeShort": "お気に入りから削除",
+  "star.removeShort": "お気に入りから取り除く",
   "stale_other": "お気に入りのうち{{count}}件は、このコンピューターにありません。",
   "stale.remove": "お気に入りから削除",
   "th.label": "推論",
@@ -76,6 +76,7 @@
   "row.claude": "自分のClaudeプラン",
   "row.signClaude": "Claude でログイン",
   "row.antigravity": "自分のGoogleプラン",
+  "row.signGoogle": "Google でログイン",
   "row.chatgpt": "自分のChatGPTプラン",
   "row.key": "自分のキー",
   "row.more": "その他のモデル",
@@ -93,5 +94,5 @@
   "row.look": "もう一度確認",
   "row.why.unread": "このコンピューターで{{name}}を使えるか確認できませんでした。押すと再確認します。",
   "row.why.missing": "このコンピューターには、{{name}}用のプログラムがまだインストールされていません。",
-  "row.why.none":"このコンピューターのエージェントは、まだ{{name}}に対応していません。"
+  "row.why.none": "このコンピューターのエージェントは、まだ{{name}}に対応していません。"
 }

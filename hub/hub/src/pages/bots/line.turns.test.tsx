@@ -10,6 +10,7 @@ import type * as Fixtures from '@app/fixtures';
 import { provideConversations, type ConversationProvider, type ConversationSource, type ConvBlock, type ConvSnapshot } from '@kit';
 import { registerTargets, TASKS_SENT, type BotView, type Delegate, type LogPage } from './data';
 import page from './page';
+import stop from './parts/BotStop.strings.en.json';
 import S from './strings.en.json';
 
 const CHIEF = 'c-atlas~a1b2c3d4e5f60718293a4b5c~chief';
@@ -384,7 +385,12 @@ describe('the Bot cannot be read', () => {
     W.kind = kind;
     W.fail.add('view');
     await poll(r, 'view');
-    await waitFor(() => expect(staleNotice()).not.toBeNull());
+    // No answer at all is said at the message box; a refusal has the notice, with its own reason.
+    if (kind === 'server') {
+      const note = await screen.findByText(stop['away.title'].replace('{{computer}}', 'atlas'));
+      expect(within(note.closest<HTMLElement>('[role="status"]')!).getByRole('button', { name: stop.again })).toBeEnabled();
+      expect(staleNotice(), 'said once').toBeNull();
+    } else await waitFor(() => expect(staleNotice()).not.toBeNull());
     expect(screen.queryByText(S['bot.loadError'])).toBeNull();
     // Send waits and says why; offline, which would cause it, is said first.
     const send = () => screen.getByRole('button', { name: S['say.send'] });
@@ -411,6 +417,7 @@ describe('the Bot cannot be read', () => {
     W.fail.clear();
     await poll(r, 'view');
     await waitFor(() => expect(screen.queryAllByText(S['bot.stale'])).toHaveLength(0));
+    await waitFor(() => expect(screen.queryByText(stop['away.title'].replace('{{computer}}', 'atlas'))).toBeNull());
     await waitFor(() => expect(said()).toBe(''));
     expect(box().value).toBe('Please check the orders');
     expect(send()).not.toHaveAttribute('aria-disabled', 'true');
@@ -419,8 +426,27 @@ describe('the Bot cannot be read', () => {
   // The line at the message box gives the same reason, without the advice: on a phone the notice is out of view there, and a longer
   // line is cut. A computer that is stopped or paused runs nothing, so the line never says that work may still run on it.
   it.each([
-    ['stopped', 'COMPUTER_STOPPED', S['line.stopped'], 'This computer is stopped. Start it, then try again.', QUIET],
-    ['stopped while the Bot worked', 'COMPUTER_STOPPED', S['line.stopped'], 'This computer is stopped. Start it, then try again.', RUNS],
+    ['stopped', QUIET],
+    ['stopped while the Bot worked', RUNS],
+  ] as const)('a computer that was %s while the page is open: the message box says so and starts it, the line too, until the Bot answers', async (_what, bot) => {
+    view(bot);
+    const r = await open();
+    W.proxy = { status: 503, code: 'COMPUTER_STOPPED', computer: 'a1b2c3d4e5f60718293a4b5c' };
+    W.fail.add('view');
+    await poll(r, 'view');
+    await waitFor(() => expect(said()).toBe(S['line.stopped']));
+    const words = stop['off.title'].replace('{{computer}}', 'atlas');
+    const note = screen.getByText(words).closest<HTMLElement>('[role="status"]')!;
+    expect(within(note).getByRole('button', { name: stop['off.start'].replace('{{computer}}', 'atlas') })).toBeEnabled();
+    expect(within(note).getByText(stop['off.text'])).toBeInTheDocument();
+    expect(staleNotice(), 'said once').toBeNull();
+    W.fail.clear();
+    await poll(r, 'view');
+    await waitFor(() => expect(screen.queryByText(words)).toBeNull());
+    await waitFor(() => expect(said()).not.toBe(S['line.stopped']));
+  });
+
+  it.each([
     ['paused', 'COMPUTER_PAUSED', S['line.paused'], 'This computer is paused. Resume it, then try again.', QUIET],
   ] as const)('a computer that was %s while the page is open: the notice and the line say so, until the Bot answers', async (_what, code, line, words, bot) => {
     view(bot);

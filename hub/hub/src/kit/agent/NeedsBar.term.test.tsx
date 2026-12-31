@@ -1,4 +1,4 @@
-// NeedsBar.term: the "Waiting for you" row says WHAT waits. The web markup drawn by the compat runtime lost those words
+// NeedsBar.term: the "Needs you" row says WHAT waits. The web markup drawn by the compat runtime lost those words
 // (its flex: 1 / min-width: 0 span got no cells: the row read "WAITING FOR YOU [Show]" and nothing else), so each test
 // here that looks for the command fails on that drawing.
 import { afterEach, expect, test } from 'bun:test';
@@ -23,7 +23,7 @@ test('one row at 80 cells: mark, label, the command that waits, Show at the end'
   const t = await draw([bash('npm run build')], 80);
   const rows = lines(await t.settle());
   expect(rows).toHaveLength(1);
-  expect(rows[0]).toMatch(/^│ ◆ Waiting for you Allow npm run build\? +\[Show\]$/);
+  expect(rows[0]).toMatch(/^│ ◆ Needs you Allow npm run build\? +\[Show\]$/);
 }, 60_000);
 
 test('a long command is cut with one ellipsis; the count and Show are never cut (80 and 120 cells)', async () => {
@@ -42,7 +42,7 @@ test('a long command is cut with one ellipsis; the count and Show are never cut 
 test('a narrow pane stacks: the label row keeps Show, the whole command wraps under it', async () => {
   const t = await draw([bash(LONG), bash('git push', 'g2')], 80, () => {}, 50);
   const rows = lines(await t.settle());
-  expect(rows[0]).toMatch(/^│ ◆ Waiting for you 1 more +\[Show\]$/);
+  expect(rows[0]).toMatch(/^│ ◆ Needs you 1 more +\[Show\]$/);
   expect(rows.length).toBeGreaterThan(2);
   for (const r of rows) expect(r.startsWith('│')).toBe(true);
   // Nothing of the command is lost: its characters, joined again, are the bar's words (the engine may break inside a word).
@@ -73,7 +73,7 @@ test('mono: the mark and the words still say it', async () => {
   setColourTier('mono');
   const t = await draw([bash('npm run build')], 80);
   const f = await t.settle();
-  expect(f).toContain('◆ Waiting for you Allow npm run build?');
+  expect(f).toContain('◆ Needs you Allow npm run build?');
   expect(f).toContain('[Show]');
 }, 60_000);
 
@@ -85,7 +85,7 @@ test('no gate draws nothing', async () => {
 test('on a very wide column the bar keeps the web reading width (760 px = 95 cells), centred', async () => {
   for (const width of [200, 240, 320]) {
     const t = await draw([bash('npm run build')], width);
-    const raw = (await t.settle()).split('\n').find((l) => l.includes('Waiting for you'))!;
+    const raw = (await t.settle()).split('\n').find((l) => l.includes('Needs you'))!;
     const row = raw.trimEnd();
     const at = row.indexOf('│');
     expect(row.length - at).toBe(94);

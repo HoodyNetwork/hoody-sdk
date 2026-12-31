@@ -24,6 +24,7 @@ import { boot, calls, deferred, onFetch, settle, UID, type Reply } from '@core/t
 import { useFunds } from './parts/Funds';
 import { HeldTopUpSlot } from './parts/HeldTopUp';
 import strings from './strings.en.json';
+import lost from '@kit/states/lostAnswer.strings.en.json';
 
 /** True when the page would ask before unloading. */
 function asks(): boolean {
@@ -197,7 +198,7 @@ describe('Add funds: the browser is not asked when the Hub leaves for the paymen
     expect(within(band()!).getByText(CALM)).toBeInTheDocument();
     expect(within(band()!).queryByRole('alert')).toBeNull();
     expect(document.body.textContent).not.toMatch(/may have gone through/);
-    expect(screen.queryByText(strings['top.unknownTitle'])).toBeNull();
+    expect(screen.queryByText(lost.title)).toBeNull();
     await act(async () => {
       answer.res(PAID);
       await flush();
@@ -512,11 +513,29 @@ describe('inventory: where the billing page navigates the document', () => {
     return files;
   };
 
+  const navigates = /\blocation\s*\.\s*(assign|replace)\s*\(|\blocation(\s*\.\s*href)?\s*=[^=]/;
+  // What reads like a departure and is none: only these exact words, only in these files. Everything else there is still checked.
+  const NO_DEPARTURE: Readonly<Record<string, { words: string; why: string }>> = {
+    'frame.tsx': { words: 'const location = useLiveLocation();', why: "a name for the Hub's own address, which it only reads" },
+    'lineup/ServersPage.tsx': { words: 'const location = useLiveLocation();', why: "a name for the Hub's own address, which it only reads" },
+    'parts/CheckoutDrawer.tsx': { words: 'location={order.location}', why: 'the city a server stands in, handed to the order form' },
+  };
+  const checked = (f: string, src = code(f)): string => {
+    const none = NO_DEPARTURE[f.split(path.sep).join('/')];
+    return none ? src.replaceAll(none.words, '') : src;
+  };
+
+  it('a named exception hides nothing else in its file', () => {
+    for (const [f, { words }] of Object.entries(NO_DEPARTURE)) {
+      expect(navigates.test(checked(f, words))).toBe(false);
+      for (const leaves of ['window.location.assign(url)', 'location.replace(url)', 'location.href = url', 'window.location = url']) expect(navigates.test(checked(f, `${words}\n${leaves}`))).toBe(true);
+    }
+  });
+
   it('a direct location call or assignment is written in data.web.ts, and nowhere else', () => {
-    const navigates = /\blocation\s*\.\s*(assign|replace)\s*\(|\blocation(\s*\.\s*href)?\s*=[^=]/;
     const files = sources();
     expect(files.length).toBeGreaterThan(20);
-    expect(files.filter((f) => navigates.test(code(f)))).toEqual(['data.web.ts']);
+    expect(files.filter((f) => navigates.test(checked(f)))).toEqual(['data.web.ts']);
   });
 
   it('leaveTo is called from the panel and from the held top-up band only', () => {

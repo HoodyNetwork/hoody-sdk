@@ -4,8 +4,10 @@
 // that layer. Review now sends {report_only} once under a key of its own (review and fix by default); a lost answer is "may have
 // gone through": no read proves it and it is never sent again, so the warned Stop tracking is the one way out; a refusal is
 // said in plain words. Every read of the chat is a read of that chat in its realm; Save sends only while its press still holds.
-import { boot } from '@core/test/env';
-import { can, type Capability, type CapFacts, type ConversationSource, type ConvSnapshot } from '@kit';
+import { boot, TARGET } from '@core/test/env';
+import { can, interpolate, type Capability, type CapFacts, type ConversationSource, type ConvSnapshot } from '@kit';
+// eslint-disable-next-line no-restricted-imports -- provide the computer list in the test
+import { ShellDataProvider } from '@shell/context';
 import type { Settled } from '@core/providers/types';
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -13,12 +15,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const toasts = vi.hoisted(() => [] as Array<{ title: string }>);
 vi.mock('@kit/states/Toast', async (orig) => ({ ...(await orig<Record<string, unknown>>()), showToast: (c: { title: string }) => { toasts.push(c); return 'k'; } }));
+// The model field as it is, its props kept so that a test can pick a model without the computer's list.
+const field = vi.hoisted(() => ({ now: null as unknown }));
+vi.mock('../agents/ReviewModel', async (orig) => {
+  const real = await orig<{ ReviewModel: (p: ReviewModelProps) => ReactNode }>();
+  return { ...real, ReviewModel: (p: ReviewModelProps) => { field.now = p; return real.ReviewModel(p); } };
+});
 import sv from '@kit/agent/SessionView.strings.en.json';
 import strings from './ConvMenu.strings.en.json';
 import { ConvMenu } from './ConvMenu';
 import { createAutoReviewAttempts, createReviewNowAttempts, type AutoReviewAttempts, type ReviewNowAttempts } from './reviewAttempts';
 import { createRenameAttempts } from './renameAttempts';
 import type { agent } from '@core';
+import type { ReactNode } from 'react';
+import type { ReviewModelProps } from '../agents/ReviewModel';
 import { isOff } from '@app/testing';
 
 const FACTS: CapFacts = {
@@ -63,7 +73,9 @@ const flush = () => act(async () => { await new Promise((r) => setTimeout(r, 5))
 // The review's reads of the chat are the test's chat reads (`api.read`), so each test drives them in one place.
 function menu(src: ConversationSource, api: agent.SessionApi, r: agent.AutoReviewApi) {
   (r as ReviewFake).read = (api as unknown as { read: ReviewFake['read'] }).read;
-  return render(<ConvMenu attempts={createRenameAttempts()} source={src} target={null} api={api} reviewApi={r} autoReviewAttempts={sw} reviewNowAttempts={rn} />);
+  return render(<ConvMenu attempts={createRenameAttempts()} source={src} target={TARGET} api={api} reviewApi={r} autoReviewAttempts={sw} reviewNowAttempts={rn} />, {
+    wrapper: ({ children }) => <ShellDataProvider value={{ realms: [], realmId: 'global', computers: [{ id: TARGET.container.id, name: 'atlas' }] }}>{children}</ShellDataProvider>,
+  });
 }
 const openAuto = async () => { await openMenu(); await userEvent.click(await item(strings['menu.autoReview'])); return screen.findByRole('alertdialog'); };
 const openReview = async () => { await openMenu(); await userEvent.click(await item(strings['menu.reviewNow'])); return screen.findByRole('alertdialog'); };
@@ -111,6 +123,41 @@ describe('Automatic review: the switch', () => {
     await flush();
     expect(r.set).toHaveBeenCalledTimes(1);
     expect(r.set).toHaveBeenCalledWith('s-1', { max_rounds: 3, reviewer_model: 'openai/gpt-5', enabled: true }, 'global', null);
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+  });
+  it('opened to review with another model, its Save leads on to Review now once one was chosen; opened as the setting, it only closes', async () => {
+    const chat = () => sessions(() => Promise.resolve(chatRead(EFFECTIVE)));
+    const asked = (what: 'otherReviewer' | 'autoReview', n: number) => {
+      const r = reviews(), api = chat();
+      (r as ReviewFake).read = (api as unknown as { read: ReviewFake['read'] }).read;
+      render(<ConvMenu ask={{ what, n }} attempts={createRenameAttempts()} source={source()} target={TARGET} api={api} reviewApi={r} autoReviewAttempts={createAutoReviewAttempts()} reviewNowAttempts={rn} />, {
+        wrapper: ({ children }) => <ShellDataProvider value={{ realms: [], realmId: 'global', computers: [{ id: TARGET.container.id, name: 'atlas' }] }}>{children}</ShellDataProvider>,
+      });
+      return r;
+    };
+    const saveIt = async (what: 'model' | 'switch') => {
+      const d = await screen.findByRole('alertdialog');
+      await flush();
+      if (what === 'switch') await userEvent.click(within(d).getByRole('switch'));
+      else act(() => { (field.now as ReviewModelProps).onPick('reviewer_model', 'openai/gpt-5', false); });
+      await userEvent.click(save(d));
+      await flush();
+    };
+    const r = asked('otherReviewer', 1);
+    await saveIt('model');
+    expect(r.set).toHaveBeenCalledExactlyOnceWith('s-1', { reviewer_model: 'openai/gpt-5' }, 'global', null);
+    await waitFor(() => expect(screen.getByRole('alertdialog', { name: strings['reviewNow.title'] })).toBeInTheDocument());
+    // Nothing is reviewed before the person says so there.
+    expect(r.review).not.toHaveBeenCalled();
+    cleanup();
+    // Only the switch was saved: the same model would review again, so nothing opens by itself.
+    const same = asked('otherReviewer', 2);
+    await saveIt('switch');
+    expect(same.set).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    cleanup();
+    asked('autoReview', 3);
+    await saveIt('model');
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
   });
   it("Save reads the chat again: a member another client set while the dialog was open is kept", async () => {
@@ -161,7 +208,7 @@ describe('Automatic review: the switch', () => {
     api.read.mockImplementationOnce(() => new Promise((res) => { answer = res; }));
     await userEvent.click(save(d));
     const other = { ...source(), ref: { ...REF, sid: 's-2' } } as ConversationSource;
-    view.rerender(<ConvMenu attempts={createRenameAttempts()} source={other} target={null} api={api} reviewApi={r} autoReviewAttempts={sw} reviewNowAttempts={rn} />);
+    view.rerender(<ConvMenu attempts={createRenameAttempts()} source={other} target={TARGET} api={api} reviewApi={r} autoReviewAttempts={sw} reviewNowAttempts={rn} />);
     await act(async () => { answer(chatRead(EFFECTIVE)); await new Promise((x) => setTimeout(x, 5)); });
     expect(r.set).not.toHaveBeenCalled();
   });
@@ -184,7 +231,7 @@ describe('Automatic review: the switch', () => {
     await userEvent.click(save(d));
     await flush();
     expect(r.set).not.toHaveBeenCalled();
-    expect(within(d).getByText(strings['autoReview.src.settings'])).toBeInTheDocument();
+    expect(within(d).getByText(interpolate(strings['autoReview.src.settings'], { computer: 'atlas' }))).toBeInTheDocument();
     expect(within(d).getByRole('switch')).not.toBeChecked();
   });
   it("while this computer turns review off, the switch still clears the chat's own On", async () => {
@@ -193,7 +240,7 @@ describe('Automatic review: the switch', () => {
     menu(source(), sessions(() => Promise.resolve(chatRead(off))), r);
     const d = await openAuto();
     await flush();
-    expect(within(d).getByText(strings['autoReview.src.settings.chatOn'])).toBeInTheDocument();
+    expect(within(d).getByText(interpolate(strings['autoReview.src.settings.chatOn'], { computer: 'atlas' }))).toBeInTheDocument();
     expect(within(d).getByRole('switch')).toBeChecked();
     await userEvent.click(within(d).getByRole('switch'));
     await userEvent.click(save(d));
@@ -218,9 +265,9 @@ describe('Automatic review: the switch', () => {
     expect(within(d).getByRole('switch')).toBeChecked();
     await userEvent.click(within(d).getByRole('switch'));
     expect(isOff(save(d))).toBe(false);
-    // Changing it again clears the earlier outcome: the line says what decides it again.
+    // Changing it again clears the earlier outcome: the line says what Save will do.
     expect(within(d).queryByText(strings['review.appliesUnconfirmed'])).toBeNull();
-    expect(within(d).getByText(strings['autoReview.src.session.on'])).toBeInTheDocument();
+    expect(within(d).getByText(strings['autoReview.will.off'])).toBeInTheDocument();
   });
   it('"applies now" is said only while the latest read still shows the change', async () => {
     const r = reviews({ set: () => Promise.resolve(err('pending', 503, 'admission_unconfirmed')) });
@@ -256,7 +303,7 @@ describe('Automatic review: the switch', () => {
     menu(source(), sessions(() => Promise.resolve(chatRead({ ...EFFECTIVE, source: 'settings', allowed: false }))), reviews());
     const d = await openAuto();
     await flush();
-    expect(within(d).getByText(strings['autoReview.src.settings'])).toBeInTheDocument();
+    expect(within(d).getByText(interpolate(strings['autoReview.src.settings'], { computer: 'atlas' }))).toBeInTheDocument();
     expect(isOff(within(d).getByRole('switch'))).toBe(true);
   });
   it('an enabled review that will not run says why in plain words', async () => {

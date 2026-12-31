@@ -50,7 +50,7 @@ export const usePerf: typeof Web.usePerf = () => {
   const t = useStrings(strings);
   const on = useSyncExternalStore(subscribe, perfOn, () => false);
   const set = (next: boolean) => {
-    const undo = { label: t('perf.undo'), onAction: () => set(!next) };
+    const undo = { from: 'any' as const, label: t('perf.undo'), onAction: () => set(!next) };
     if (setPerf(next)) showToast({ title: t(next ? 'perf.on' : 'perf.off'), tone: 'ok', action: undo });
     else showToast({ title: t(next ? 'perf.on' : 'perf.off'), body: t('perf.notKept'), tone: 'warn', action: undo });
   };

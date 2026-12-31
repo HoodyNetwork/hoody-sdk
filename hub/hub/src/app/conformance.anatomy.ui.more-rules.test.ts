@@ -23,7 +23,7 @@ const fn = (name: string, body = '<div>{p.children}</div>') => `export function 
 const KIT: Files = {
   'kit/index.ts': ["export * from './parts';", "export { useStrings, makeT, countText, createColumnHelper, useDataView } from './hooks';"].join('\n'),
   'kit/parts.tsx': [
-    ...['Button', 'TextButton', 'IconButton', 'LinkButton', 'Link', 'ExtLink', 'AddressField', 'AddressText', 'CodeBlock', 'Facts', 'Tabs', 'Tag', 'DataTable', 'TextField', 'Select', 'ComputerMark', 'PickerPanel', 'ContainerTable', 'ComputerPicker', 'FilterChips', 'ActionMenu', 'Stack'].map((n) => fn(n)),
+    ...['Button', 'TextButton', 'IconButton', 'LinkButton', 'OutLink', 'Link', 'ExtLink', 'AddressField', 'AddressText', 'CodeBlock', 'Facts', 'Tabs', 'Tag', 'DataTable', 'TextField', 'Select', 'ComputerMark', 'PickerPanel', 'ContainerTable', 'ComputerPicker', 'FilterChips', 'ActionMenu', 'Stack'].map((n) => fn(n)),
     fn('Inner', '<span title="kit internal">{p.children}</span>'),
   ].join('\n'),
   'kit/hooks.ts': [
@@ -37,7 +37,7 @@ const KIT: Files = {
 const PAGE = 'pages/x/view.tsx';
 const STRINGS = 'pages/x/strings.en.json';
 const IMPORTS = [
-  "import { Button, TextButton, IconButton, LinkButton, Link, ExtLink, AddressField, AddressText, CodeBlock, Facts, Tabs, Tag, DataTable, TextField, Select, ComputerMark, PickerPanel, ContainerTable, ComputerPicker, FilterChips, ActionMenu, Stack, useStrings, countText, createColumnHelper, useDataView } from '@kit';",
+  "import { Button, TextButton, IconButton, LinkButton, OutLink, Link, ExtLink, AddressField, AddressText, CodeBlock, Facts, Tabs, Tag, DataTable, TextField, Select, ComputerMark, PickerPanel, ContainerTable, ComputerPicker, FilterChips, ActionMenu, Stack, useStrings, countText, createColumnHelper, useDataView } from '@kit';",
   "import { MenuItem } from 'react-aria-components';",
   "import strings from './strings.en.json';",
 ].join('\n');
@@ -147,6 +147,7 @@ export function Preview({ p }: any) {
   return <div><ExtLink href={url}>{url}</ExtLink><Link href={href}>{href}</Link><LinkButton href={href}>{href}</LinkButton><AddressField>{url}</AddressField><CodeBlock>{endpoint}</CodeBlock><CodeBlock>{'curl https://x.dev'}</CodeBlock></div>;
 }`));
   clean(R, 'an address as an attribute value', page(`export function V({ url }: any) { return <Button data-url={url}>Go</Button>; }`));
+  clean(R, 'OutLink takes the whole address as a prop', page(`export function V({ url }: any) { return <OutLink url={url}>Open page</OutLink>; }`));
   clean(R, 'a Facts item that says url:', page(`type Fact = { label: string; url?: string };
 export function V({ p }: any) { const facts: Fact[] = [{ label: 'Origin', url: p.origin }]; return <Facts items={facts} />; }`));
   clean(R, 'a label/value object that is not a Facts item (Select options)', page(`export function V({ rows }: any) { const options = rows.map((r: any) => ({ label: r.name, value: r.url })); return <Select options={options} />; }`));

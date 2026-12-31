@@ -265,9 +265,17 @@ test('an unsized field in a wrapping row keeps room for its value (never its lab
 test('tunnels Setup: Port shows its whole value at 120x40 and 200x50', async () => {
   for (const [cols, rows] of [[120, 40], [200, 50]] as const) {
     const s = await renderPage({ page: 'tunnels', path: '/tunnels?setup=new', cols, rows });
-    await s.settle();
-    expect(s.frame, s.frame).toMatch(/[│┃] 3000/);
-    s.close();
+    try {
+      await s.settle();
+      // The port is asked for on the second step: Next leaves the first one, whose choice is made already.
+      const sem = await import('../../term/prim/semantics');
+      const r = s.renderer as unknown as { root: never; stdin: never };
+      sem.act(sem.getByRole(sem.semanticsOf({ root: r.root, stdin: r.stdin }), 'button', { name: 'Next' }), 'press');
+      const frame = await s.settle();
+      expect(frame, frame).toMatch(/[│┃] \[−\] 3000 /);
+    } finally {
+      s.close();
+    }
   }
 }, 240_000);
 

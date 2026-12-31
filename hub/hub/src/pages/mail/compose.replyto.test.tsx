@@ -46,7 +46,7 @@ async function openReply(replyTo: string | null, o: { all?: boolean; rules?: unk
     path: `/mail?reply=${MB_MAIN}/m0001${o.all ? '/all' : ''}`,
     rules: [...((o.rules ?? []) as never[]), ...world({ firstDetail: { reply_to: replyTo } })],
   });
-  const d = await screen.findByRole('dialog', { name: strings[o.all ? 'compose.replyAllTitle' : 'compose.replyTitle'] }, WAIT);
+  const d = await screen.findByRole('region', { name: strings[o.all ? 'compose.replyAllTitle' : 'compose.replyTitle'] }, WAIT);
   await within(d).findByText(o.to ?? (o.all || replyTo === null ? SENDER : replyTo), undefined, WAIT).catch(() => undefined);
   await pause(300);
   return d;
@@ -94,7 +94,7 @@ describe('Why this address? under a reply To', () => {
 
   it('is not there for a Reply-To of only spaces', async () => {
     const r = await renderPage(page, { path: `/mail?reply=${MB_MAIN}/m0001`, rules: world({ firstDetail: { reply_to: '   ' } }) });
-    const d = await screen.findByRole('dialog', { name: strings['compose.replyTitle'] }, WAIT);
+    const d = await screen.findByRole('region', { name: strings['compose.replyTitle'] }, WAIT);
     // Loaded: the email was read (no read left on its way) and the reply's fixed To is drawn.
     await waitFor(() => expect(r.queryClient.isFetching()).toBe(0), WAIT);
     expect(within(d).getByText(strings['compose.replyFixed'])).toBeInTheDocument();

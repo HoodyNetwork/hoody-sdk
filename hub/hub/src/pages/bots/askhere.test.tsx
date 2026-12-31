@@ -13,6 +13,7 @@ import { useSyncExternalStore } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as Data from './data';
 import type { BotView, Gate } from './data';
+import { openMoreChoices } from './gate.testkit';
 import { BotAsk, type BotAskRef } from './parts/BotAsk';
 
 /** What each Bot's own read says it waits for (none here: as the sample has it), and every decision sent. `lost`: a decision's answer never
@@ -256,6 +257,7 @@ describe('where the keyboard goes when its button goes with the card', () => {
     ['allow', async () => { act(() => screen.getByRole('button', { name: allow }).focus()); }],
     ['deny', async () => { act(() => deny().focus()); }],
     ['deny with a reason', async () => {
+      await openMoreChoices();
       await userEvent.click(screen.getByRole('button', { name: K['agent.addReason'] }));
       await userEvent.type(screen.getByRole('textbox', { name: K['agent.reason'] }), 'not today');
       act(() => deny().focus());

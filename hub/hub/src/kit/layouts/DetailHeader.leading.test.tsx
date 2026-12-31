@@ -24,6 +24,6 @@ describe('DetailHeader leading', () => {
   it('CSS: the slot does not shrink and centres its mark; a stacked name wraps beside it', () => {
     expect(rule('.detailLeading')).toMatch(/flex: none;/);
     expect(rule('.detailLeading')).toMatch(/align-items: center;/);
-    expect(rule('.detailStacked .detailLeading + .detailTitle')).toMatch(/min-inline-size: 0;/);
+    expect(rule('.detailStacked .detailLeading + .detailTitle,\n.detailNarrow .detailLeading + .detailTitle')).toMatch(/min-inline-size: 0;/);
   });
 });

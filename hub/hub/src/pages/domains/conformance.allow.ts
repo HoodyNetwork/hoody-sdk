@@ -20,10 +20,15 @@ export const allow: PageAllow = {
   },
   'ui.pageLook': {
     'parts/Domains.module.css': 14, // own font, colour or fill set by the page
+    'parts/PointLine.module.css': 17, // the path, the steps and the figures of one domain; they move into the kit next
   },
   // layout:begin (page-anatomy allowances, one row per file and scope. Lower or delete rows as sites are fixed.)
   'layout.cssGap': {
     'parts/Domains.module.css': 2, // own distances
+    'parts/PointLine.module.css': 7, // own distances
+  },
+  'layout.cssMargin': {
+    'parts/PointLine.module.css': 1, // the line of the path runs on to the next sign
   },
   'layout.explain': {
     'parts/Checkout.tsx overlay:domains-checkout': 5, // more text in one place than the rule allows

@@ -1,0 +1,13 @@
+{
+  "answer.photo": "Elegir fotos",
+  "answer.file": "Elegir archivos",
+  "answer.sending": "Enviando {{n}} de {{of}}: {{name}}",
+  "answer.failed": "{{name}} no se envió. Tu respuesta espera aquí.",
+  "answer.failedWhy": "{{name}} no se envió. {{why}}",
+  "answer.halted": "Tu respuesta aún no se ha enviado: el envío se detuvo cuando saliste de esta tarjeta. Envíala otra vez.",
+  "answer.notYet": "Tu respuesta aún no se ha enviado. Revísala y envíala otra vez.",
+  "answer.onlyPhotos": "{{name}} no es una foto, y esta pregunta pide una. Quítalo para enviar tu respuesta.",
+  "answer.empty": "Añade una foto o escribe una respuesta.",
+  "answer.emptyFile": "Añade un archivo o escribe una respuesta.",
+  "answer.away": "Ahora no se pueden añadir archivos, porque no se puede contactar con el Bot. Aun así puedes responder con palabras."
+}

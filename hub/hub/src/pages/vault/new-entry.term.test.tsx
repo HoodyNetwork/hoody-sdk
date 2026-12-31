@@ -124,6 +124,43 @@ test('Encrypt, two different passwords: refused, nothing sent; both password fie
   expect(s.failures).toEqual([]);
 }, 240_000);
 
+test('Details: closing the fold keeps the rows as typed, also those that cannot be saved yet, and the way they are written', async () => {
+  s = await renderPage({ page: 'vault', cols: 120, rows: 60, path: '/vault' });
+  const p = s;
+  const nameN = (n: number): string => t('details.nameN', { n });
+  const textN = (n: number): string => t('details.valueN', { n });
+  const fold = async (open: boolean): Promise<void> => {
+    const head = nodes(p).find((n) => norm(n.name).startsWith(t('edit.advanced')) && n.states.expanded === !open);
+    if (!head) throw new Error(`no fold to ${open ? 'open' : 'close'}`);
+    press(head);
+    await p.settle();
+  };
+  await p.settle();
+  await pressNamed(p, ['button'], t('action.new'));
+  await fold(true);
+  // Two rows of one name, and a text without a name: none of them could come back from the JSON that is saved.
+  await typeInto(p, nameN(1), 'renew');
+  await typeInto(p, textN(1), 'first');
+  await pressNamed(p, ['button'], t('details.add'));
+  await typeInto(p, nameN(2), 'renew');
+  await typeInto(p, textN(2), 'second');
+  await pressNamed(p, ['button'], t('details.add'));
+  await typeInto(p, textN(3), 'no name');
+  await fold(false);
+  expect(nodes(p).some((n) => n.role === 'textbox' && norm(n.name) === textN(1))).toBe(false);
+  await fold(true);
+  expect([1, 2, 3].map((n) => [field(p, nameN(n)).value, field(p, textN(n)).value])).toEqual([['renew', 'first'], ['renew', 'second'], ['', 'no name']]);
+  // Written as JSON, it is still JSON after the fold was closed.
+  await pressNamed(p, ['button'], t('details.removeN', { n: 3 }));
+  await pressNamed(p, ['button'], t('details.removeN', { n: 2 }));
+  await pressNamed(p, ['button', 'link'], t('details.asJson'));
+  await fold(false);
+  await fold(true);
+  expect(JSON.parse(field(p, t('details.json')).value ?? '')).toEqual({ renew: 'first' });
+  expect(p.trapsAt).toEqual([]);
+  expect(p.failures).toEqual([]);
+}, 240_000);
+
 test('Import: Read empties the paste box, the preview shows names and the mask only, nothing is sent', async () => {
   s = await renderPage({ page: 'vault', cols: 120, rows: 40, path: '/vault' });
   await s.settle();

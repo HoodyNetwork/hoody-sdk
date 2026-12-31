@@ -21,7 +21,7 @@ describe('notification hints', () => {
   });
 
   it('the list with nothing selected shows no hint', async () => {
-    await renderPage(page);
+    await renderPage(page, { path: '/schedules?view=all' });
     expect(await screen.findAllByRole('table')).not.toHaveLength(0);
     expect(hints()).toEqual([]);
   });

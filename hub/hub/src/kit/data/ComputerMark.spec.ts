@@ -33,7 +33,7 @@ for (const theme of ['light', 'dark'] as const) {
       for (const color of ['#3B82F6', '#FFFFFF', '#111111', '#EDEAEA']) {
         const d = await drawn(page, color);
         expect(d.marks).toHaveLength(2);
-        expect(d.marks.map((m) => [m.w, m.h])).toEqual([[10, 10], [12, 12]]);
+        expect(d.marks.map((m) => [m.w, m.h])).toEqual([[16, 16], [20, 20]]);
         for (const m of d.marks) {
           expect(m.bg).toBe(rgb(color));
           expect(m.radius).toBe('3px');

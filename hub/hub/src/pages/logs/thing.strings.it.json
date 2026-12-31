@@ -1,0 +1,13 @@
+{
+  "logs": "Log",
+  "back": "Indietro",
+  "backTo": "Torna a {{name}}",
+  "all": "Mostra tutti i log",
+  "host.why": "Ogni chiamata a questo indirizzo.",
+  "port": "Porta {{port}}",
+  "none.command": "L'output non viene conservato, solo inizio, fine e codice di uscita.",
+  "none.line": "L'output non viene conservato.",
+  "none.call": "Le risposte non si possono ancora associare a questa pianificazione.",
+  "none.bot": "Si registrano solo le chiamate a un indirizzo web, e questo Bot non ne ha uno.",
+  "output": "Output di {{name}}"
+}

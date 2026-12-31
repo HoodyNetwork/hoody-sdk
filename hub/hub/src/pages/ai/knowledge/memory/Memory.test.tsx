@@ -16,6 +16,7 @@ import MemoryView, { realmWord } from './Memory';
 import { CHOOSING_MS, SEARCH_PAUSE_MS, searchErrorOf } from './data';
 import strings from './Memory.strings.en.json';
 import adminStrings from './Admin.strings.en.json';
+import calmStrings from '../../calm.strings.en.json';
 import { pin } from '@core/realm';
 import { bump, setRealm, setTarget } from '@core/ctx';
 import { guarded, heldChanges, holdOfLock, lockBase, pendingOf, release, reloadChangesForTests } from '@core/changes';
@@ -146,11 +147,17 @@ async function show(at = '/ai/knowledge/memory') {
   await flush();
   return router;
 }
-/** The way back above the title. The link's own press is the kit's (its router stands in the page's frame, not here). */
-const goBack = async (router: Awaited<ReturnType<typeof show>>) => {
-  const href = screen.getAllByRole('link', { name: strings.allProjects })[0]!.getAttribute('href') ?? '';
-  await act(async () => { router.history.push(href.replace(/^#/, '')); });
+/** The arrow before a project's title: back to the list of projects. */
+const goBack = async () => {
+  await user.click(screen.getByRole('button', { name: `Back to ${strings.title}` }));
 };
+/** The arrow before an open record's or entity's name: it has the page alone, and its project's list comes back. */
+const toList = async () => {
+  await user.click(screen.getByRole('button', { name: /^Back to Memory/ }));
+  await flush();
+};
+/** A name in the list of projects: the cards over it say project names as well. */
+const inTable = async (name: string) => within(await screen.findByRole('table')).findByText(name);
 const inProject = () => show(`/ai/knowledge/memory?project=${P}`);
 const bandText = () => document.querySelector('[data-band-text]')?.textContent ?? '';
 const word = realmWord(R1);
@@ -389,7 +396,7 @@ describe('the library never reads as empty when memory cannot be read', () => {
     await user.click(screen.getAllByRole('button', { name: /try again/i })[0]!);
     await flush();
     expect(of('GET', '/memory/status').length).toBeGreaterThan(before);
-    expect(await screen.findByText('shop')).toBeInTheDocument();
+    expect(await inTable('shop')).toBeInTheDocument();
   });
 
   // One message at a time: why there is no memory to read stands in the band; the list adds no second one.
@@ -401,7 +408,7 @@ describe('the library never reads as empty when memory cannot be read', () => {
     expect(screen.queryByText(interpolate(strings['st.cold.title'], { realm: word, computer: 'atlas' }))).toBeNull();
     // While one is being chosen nothing is wrong: a quiet line and a quiet button.
     expect(screen.queryAllByRole('alert')).toHaveLength(alerts);
-    expect(screen.getByRole('button', { name: adminStrings['host.action'] })).toHaveAttribute('data-variant', state === 'electing' ? 'ghost' : 'primary');
+    expect(screen.getByRole('button', { name: interpolate(adminStrings['host.action'], { computer: 'atlas' }) })).toHaveAttribute('data-variant', state === 'electing' ? 'ghost' : 'primary');
     for (const n of nothing()) expect(screen.queryByText(n)).toBeNull();
   });
 
@@ -410,12 +417,26 @@ describe('the library never reads as empty when memory cannot be read', () => {
     over.status = () => ({ status: 503, body: { error: 'memory unavailable', code: 'service_unavailable' } });
     await show();
     expect(bandText()).toContain(band.stuck);
-    expect(screen.queryByRole('button', { name: adminStrings['host.action'] })).toBeNull();
+    expect(screen.queryByRole('button', { name: interpolate(adminStrings['host.action'], { computer: 'atlas' }) })).toBeNull();
     host = { status: 'ok', datahost: { realm: R1, state: 'leader', host: 'c1', self_id: 'c1', hosts: [{ id: 'c1', name: 'atlas', is_self: true, is_current: true }] } };
     delete over.status;
     await user.click(screen.getByRole('button', { name: /try again/i }));
     await flush();
-    expect(await screen.findByText('shop')).toBeInTheDocument();
+    expect(await inTable('shop')).toBeInTheDocument();
+  });
+
+  it('an access rule keeps the agent out: the page names the rule and its computer, and leads to it', async () => {
+    host = { status: 'ok', datahost: { realm: R1, state: 'unavailable', host: 'c1', reason: 'an access rule on atlas …', reason_code: 'access_rule', reason_computer: 'c1', self_id: 'c1', can_use_self: false, hosts: [{ id: 'c1', name: 'atlas', is_self: true, is_current: true }] } };
+    over.status = () => ({ status: 503, body: { error: 'memory unavailable', code: 'service_unavailable' } });
+    await show();
+    expect(bandText()).toContain('An access rule on atlas asks visitors for a login');
+    expect(bandText()).not.toContain(band.unavailable);
+    expect(screen.getByRole('link', { name: strings['rule.look'] })).toHaveAttribute('href', '/computers?sel=atlas.c1&tab=permissions');
+    expect(screen.getByRole('button', { name: /try again/i })).toBeInTheDocument();
+    for (const n of nothing()) expect(screen.queryByText(n)).toBeNull();
+    await user.click(screen.getByRole('button', { name: strings['det.title'] }));
+    expect(await screen.findByText(strings['det.state.rule'])).toBeInTheDocument();
+    expect(screen.queryByText('an access rule on atlas …')).toBeNull();
   });
 
   it.each(['realm_blocked', 'not_realm_member', 'fleet_disabled'] as const)('%s while the memory can’t be read: the reason stands at the top', async (state) => {
@@ -436,7 +457,7 @@ describe('the library never reads as empty when memory cannot be read', () => {
       host = { status: 'ok', datahost: { ...choosing.datahost, state: 'leader', host: 'c1', can_use_self: false, hosts: [{ id: 'c1', name: 'atlas', is_self: true, is_current: true }] } };
       delete over.status;
       await act(async () => { await vi.advanceTimersByTimeAsync(CHOOSING_MS + 500); });
-      expect(await screen.findByText('shop')).toBeInTheDocument();
+      expect(await inTable('shop')).toBeInTheDocument();
       expect(document.querySelector('[data-realm-band]')).toBeNull();
     } finally { vi.useRealTimers(); }
   });
@@ -507,7 +528,7 @@ describe('the library never reads as empty when memory cannot be read', () => {
 const after = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
 
 describe('what a person who has never seen the page reads', () => {
-  const rowOf = async (name: string) => (await screen.findByText(name)).closest('tr') as HTMLElement;
+  const rowOf = async (name: string) => (await inTable(name)).closest('tr') as HTMLElement;
   const projectWith = (n: { memories: number; lessons: number; slots: number; observations: number }) => {
     over.projects = () => ({ status: 200, body: { items: [{ key: P, root: '/home/ada/projects/shop', sessions: 0, updated_at: '2026-10-27T08:00:00Z', ...n }], meta: { total: 1 } } });
   };
@@ -520,6 +541,33 @@ describe('what a person who has never seen the page reads', () => {
     expect(within(row).getByText(interpolate(strings['p.kept_other'], { n: '3' }))).toBeInTheDocument();
     expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual([strings['p.col.name'], strings['p.col.kept'], strings['p.col.updated']]);
     expect(within(await rowOf(strings['p.wide'])).getByText(strings['p.wideRoot'])).toBeInTheDocument();
+  });
+
+  it('what is remembered stands as cards over the projects: each opens its record in its project, and the words choose one project', async () => {
+    const router = await show();
+    const cards = await screen.findByRole('region', { name: strings['cards.title'] });
+    // The stand-in server answers the same records for each project: the card taken is the one of this project.
+    const card = within(cards).getAllByText('Deploys go through staging first').map((x) => x.closest('a')!).find((a) => a.getAttribute('href')?.includes(`project=${P}`))!;
+    expect(card.textContent).toContain(strings['type.decision']);
+    const href = card.getAttribute('href') ?? '';
+    expect(href).toContain(`project=${P}`);
+    expect(href).toContain('sel=m1');
+    expect(after(cards, screen.getByRole('table'))).toBe(true);
+    const words = within(cards).queryByRole('group', { name: strings['cards.which'] });
+    if (words) {
+      await user.click(within(words).getByRole('button', { name: /^shop/ }));
+      await flush();
+      expect(String((router.state.location.search as { of?: unknown }).of)).toBe(P);
+    }
+    // Read only, and nothing of the raw material.
+    expect(changes()).toHaveLength(0);
+    expect(of('GET', '/memory/items').some((c) => u(c.url).searchParams.get('kind') === 'observation')).toBe(false);
+  });
+
+  it('memory that is off shows no cards', async () => {
+    status = { enabled: false, available: false, degraded: false, recoverable: false };
+    await show();
+    expect(screen.queryByRole('region', { name: strings['cards.title'] })).toBeNull();
   });
 
   it.each([
@@ -593,7 +641,7 @@ describe('what a person who has never seen the page reads', () => {
     over.projects = () => ({ status: 200, body: { items: [], meta: { total: 0 } } });
     await show();
     expect(await screen.findByText(strings['st.empty.title'])).toBeInTheDocument();
-    expect(screen.getByText(strings['st.empty.body'])).toBeInTheDocument();
+    expect(screen.getByText(interpolate(strings['st.empty.body'], { computer: 'atlas' }))).toBeInTheDocument();
     expect(screen.getByRole('link', { name: strings['st.empty.go'] })).toBeInTheDocument();
   });
 
@@ -602,10 +650,10 @@ describe('what a person who has never seen the page reads', () => {
     projectWith({ memories: 0, lessons: 0, slots: 0, observations: 0 });
     await inProject();
     expect(await screen.findByText(strings['empty.memory'])).toBeInTheDocument();
-    expect(screen.getByText(strings['empty.how'])).toBeInTheDocument();
+    expect(screen.getByText(interpolate(strings['empty.how'], { computer: 'atlas' }))).toBeInTheDocument();
     const add = screen.getAllByRole('button', { name: strings['create.new'] });
     expect(add).toHaveLength(1);
-    expect(after(screen.getByText(strings['empty.how']), add[0]!)).toBe(true);
+    expect(after(screen.getByText(interpolate(strings['empty.how'], { computer: 'atlas' })), add[0]!)).toBe(true);
     await user.click(add[0]!);
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
   });
@@ -615,7 +663,7 @@ describe('what a person who has never seen the page reads', () => {
     status = { ...status, enabled: false };
     await inProject();
     expect(await screen.findByText(strings['empty.memory'])).toBeInTheDocument();
-    expect(screen.queryByText(strings['empty.how'])).toBeNull();
+    expect(screen.queryByText(interpolate(strings['empty.how'], { computer: 'atlas' }))).toBeNull();
     expect(screen.getAllByText(strings['empty.off'], { exact: false }).length).toBeGreaterThan(0);
   });
 
@@ -639,10 +687,10 @@ describe('what a person who has never seen the page reads', () => {
 describe('browse and search', () => {
   it('lists the named projects and the realm-wide row, and opens one', async () => {
     const router = await show();
-    expect(await screen.findByText('shop')).toBeInTheDocument();
+    expect(await inTable('shop')).toBeInTheDocument();
     expect(screen.getAllByRole('row').filter((r) => r.closest('tbody')).length).toBe(2);
-    expect(screen.getByText(strings['p.wide'])).toBeInTheDocument();
-    await user.click(screen.getByText('shop'));
+    expect(await inTable(strings['p.wide'])).toBeInTheDocument();
+    await user.click(await inTable('shop'));
     await flush();
     expect(router.state.location.search).toMatchObject({ project: P });
     expect(await screen.findByText('Deploys go through staging first')).toBeInTheDocument();
@@ -666,16 +714,18 @@ describe('browse and search', () => {
   });
 
   it('the projects search matches the folder the name cell shows, not only the name', async () => {
+    // A short list has no search of its own: seven projects do.
+    const others = Array.from({ length: 6 }, (_, i) => ({ key: `proj_o${i}`, root: `/srv/other-${i}`, memories: 1, observations: 0, sessions: 0, lessons: 0, slots: 0 }));
+    over.projects = () => ({ status: 200, body: { items: [{ key: P, root: '/home/ada/projects/shop', memories: 3, observations: 0, sessions: 0, lessons: 0, slots: 0 }, ...others], meta: { total: 7 } } });
     await show();
-    expect(await screen.findByText('shop')).toBeInTheDocument();
+    expect(await inTable('shop')).toBeInTheDocument();
     const bodyRows = () => screen.getAllByRole('row').filter((r) => r.closest('tbody'));
-    expect(bodyRows()).toHaveLength(2);
+    expect(bodyRows()).toHaveLength(7);
     // "ada/projects" is only in the shop project's folder, never in a name.
     await user.type(screen.getByRole('searchbox'), 'ada/projects');
     await flush();
     await waitFor(() => expect(bodyRows()).toHaveLength(1));
-    expect(screen.getByText('shop')).toBeInTheDocument();
-    expect(screen.queryByText(strings['p.wide'])).toBeNull();
+    expect(await inTable('shop')).toBeInTheDocument();
   });
 
   it('a lesson confidence (kept 0..1) reads as a percent, only in the record, behind its fold', async () => {
@@ -1062,7 +1112,8 @@ describe('delete (sent once)', () => {
     await del();
     await act(async () => { await queryClient.refetchQueries(); });
     await flush();
-    expect(screen.getByText(interpolate(strings['p.unknown.band'], { name: P }))).toBeInTheDocument();
+    // The opened record has the page to itself: it says that it is gone, and still offers the check.
+    expect(screen.getByText(interpolate(strings['d.missing'], { realm: word }))).toBeInTheDocument();
     expect(screen.getByText(strings['del.held'])).toBeInTheDocument();
     await user.click(screen.getAllByRole('button', { name: strings['held.check'] })[0]!);
     await flush();
@@ -1171,7 +1222,7 @@ describe('Global and the realm-wide scope are reachable', () => {
     await user.click(screen.getByRole('button', { name: strings['scope.showGlobal'] }));
     await flush();
     expect(router.state.location.search).toMatchObject({ realm: 'global' });
-    expect(await screen.findByText('shop')).toBeInTheDocument();
+    expect(await inTable('shop')).toBeInTheDocument();
     // In Global the choice names it; the realm choice stays off while the top bar shows All realms.
     const group = screen.getByRole('radiogroup', { name: strings['scope.label'] });
     expect(within(group).getByRole('radio', { name: strings['scope.global'] })).toBeChecked();
@@ -1190,7 +1241,7 @@ describe('Global and the realm-wide scope are reachable', () => {
     // Inside a project the list comes first: the choice is on the list of projects, one press away, and that list is
     // still Global's.
     expect(screen.queryByRole('radiogroup', { name: strings['scope.label'] })).toBeNull();
-    await goBack(router);
+    await goBack();
     await flush();
     expect(router.state.location.search).toEqual({ realm: 'global' });
     const edits = mem().length;
@@ -1200,16 +1251,17 @@ describe('Global and the realm-wide scope are reachable', () => {
     await flush();
     // A store change opens the chosen store's project list: nothing of Global is carried over.
     expect(router.state.location.search).toEqual({});
-    expect(await screen.findByText('shop')).toBeInTheDocument();
+    expect(await inTable('shop')).toBeInTheDocument();
     for (const c of mem().slice(edits)) expect(realmOf(c)).toBe(R1);
   });
 
   it('Global offers edit, delete and the switch, never Manage memory (tidy, erase, write pending, use this computer)', async () => {
     await show(`/ai/knowledge/memory?realm=global&project=${P}&sel=m1`);
     await screen.findByRole('heading', { name: 'Deploys go through staging first' });
-    expect(screen.getByText(strings['scope.noManage'])).toBeInTheDocument();
     expect(screen.getByRole('button', { name: strings.edit })).toBeEnabled();
     expect(screen.getByRole('button', { name: strings.del })).toBeEnabled();
+    await toList();
+    expect(screen.getByText(strings['scope.noManage'])).toBeInTheDocument();
     // Tidy and erase live in the Manage memory menu: in Global its trigger is not there at all.
     expect(screen.queryByRole('button', { name: adminStrings.manage })).toBeNull();
     expect(screen.queryByRole('menuitem', { name: new RegExp(adminStrings.tidy) })).toBeNull();
@@ -1221,9 +1273,10 @@ describe('Global and the realm-wide scope are reachable', () => {
 
   it('a realm keeps its changes: edit, delete, tidy and the switch are offered there', async () => {
     await openM1();
-    expect(screen.queryByText(strings['scope.noManage'])).toBeNull();
     expect(screen.getByRole('button', { name: strings.edit })).toBeEnabled();
     expect(screen.getByRole('button', { name: strings.del })).toBeEnabled();
+    await toList();
+    expect(screen.queryByText(strings['scope.noManage'])).toBeNull();
     await user.click(screen.getByRole('button', { name: adminStrings.manage }));
     for (const n of [adminStrings.tidy, adminStrings.erase]) expect(await screen.findByRole('menuitem', { name: new RegExp(n) })).toBeInTheDocument();
     await user.keyboard('{Escape}');
@@ -1239,7 +1292,7 @@ describe('Global and the realm-wide scope are reachable', () => {
     await user.click(screen.getByRole('button', { name: strings['scope.showRealm'] }));
     await flush();
     expect(router.state.location.search).toEqual({});
-    expect(await screen.findByText('shop')).toBeInTheDocument();
+    expect(await inTable('shop')).toBeInTheDocument();
     for (const c of mem()) expect(realmOf(c)).toBe(R1);
     const group = screen.getByRole('radiogroup', { name: strings['scope.label'] });
     expect(within(group).getByRole('radio', { name: strings['scope.global'] })).toBeDisabled();
@@ -1247,12 +1300,14 @@ describe('Global and the realm-wide scope are reachable', () => {
 
   it('the realm-wide row opens its lessons and slots (project "" on every read), never memories or observations', async () => {
     const router = await show();
-    await user.click(await screen.findByText(strings['p.wide']));
+    // The cards over the list of projects read the other projects; what counts here is what this one reads.
+    const before = of('GET', '/memory/items').length;
+    await user.click(await inTable(strings['p.wide']));
     await flush();
     expect(router.state.location.search).toMatchObject({ wide: '1' });
     expect(router.state.location.search).not.toHaveProperty('project');
     expect(await screen.findByText('Ask before rotating keys')).toBeInTheDocument();
-    const reads = of('GET', '/memory/items');
+    const reads = of('GET', '/memory/items').slice(before);
     expect(reads.length).toBeGreaterThan(0);
     for (const c of reads) {
       expect(u(c.url).searchParams.get('project') ?? '').toBe('');
@@ -1261,11 +1316,11 @@ describe('Global and the realm-wide scope are reachable', () => {
     expect(screen.getAllByRole('radio', { name: strings['kind.slot'] }).length).toBeGreaterThan(0);
     expect(screen.queryByRole('radio', { name: strings['kind.memory'] })).toBeNull();
     expect(screen.queryByRole('radio', { name: strings['kind.observation'] })).toBeNull();
-    expect(screen.getByRole('heading', { level: 1, name: interpolate(strings.titleProject, { name: strings['p.wide'] }) })).toBeInTheDocument();
-    await goBack(router);
+    expect(screen.getByRole('heading', { level: 1, name: strings.titleWide })).toBeInTheDocument();
+    await goBack();
     await flush();
     expect(router.state.location.search).not.toHaveProperty('wide');
-    expect(await screen.findByText('shop')).toBeInTheDocument();
+    expect(await inTable('shop')).toBeInTheDocument();
   });
 });
 
@@ -1478,13 +1533,13 @@ describe('Global takes edits, deletes and on/off, each held under Global across 
   it('Use this computer stays realm-only: offered in the realm with no host serving, never in Global', async () => {
     host = { status: 'ok', datahost: { ...(host.datahost as Record<string, unknown>), state: 'unavailable', can_use_self: true } };
     await show(`/ai/knowledge/memory?project=${P}`);
-    expect(await screen.findByRole('button', { name: adminStrings['host.action'] })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: interpolate(adminStrings['host.action'], { computer: 'atlas' }) })).toBeInTheDocument();
     cleanup();
     await show(`/ai/knowledge/memory?realm=global&project=${P}`);
     await flush();
     expect(screen.getByText(strings['scope.noManage'])).toBeInTheDocument();
     expect(bandText(), 'no computer serves it: said at the top, not only in Details').toContain(band.unavailable);
-    expect(screen.queryByRole('button', { name: adminStrings['host.action'] })).toBeNull();
+    expect(screen.queryByRole('button', { name: interpolate(adminStrings['host.action'], { computer: 'atlas' }) })).toBeNull();
     expect(changes()).toHaveLength(0);
   });
 
@@ -1760,7 +1815,7 @@ describe('the whole record can be edited, and a lost answer is read back on ever
     expect(store.get('m1')!.ForgetAfter).toBeNull();
   });
 
-  it('More options opens with a record that has concepts, files or a forget date, closed without; a bad day count holds it open', async () => {
+  it('More options opens with a record that has concepts, files or a forget date, closed without; a missing day count holds it open', async () => {
     let { d } = await openEditOf(M1, 'Deploys go through staging first');
     expect(d.getByRole('button', { name: strings['edit.more'] }), 'M1 has a concept').toHaveAttribute('aria-expanded', 'true');
     cleanup();
@@ -1772,10 +1827,11 @@ describe('the whole record can be edited, and a lost answer is read back on ever
     expect(d.getByRole('textbox', { name: strings['edit.content'] })).toBeInTheDocument();
     await user.click(toggle);
     await pick(d, strings['edit.forget'], strings['edit.forget.days']);
+    // Letters do not go in: the count is still missing.
     await user.type(d.getByRole('textbox', { name: strings['edit.days'] }), 'ten');
+    expect(d.getByRole('textbox', { name: strings['edit.days'] })).toHaveValue('');
     await user.click(toggle);
-    expect(toggle, 'a bad day count keeps it open').toHaveAttribute('aria-expanded', 'true');
-    expect(d.getByText(interpolate(strings['edit.daysBad'], { max: '106751' }))).toBeInTheDocument();
+    expect(toggle, 'a missing day count keeps it open').toHaveAttribute('aria-expanded', 'true');
     expect(changes()).toHaveLength(0);
   });
 
@@ -1812,7 +1868,13 @@ describe('the whole record can be edited, and a lost answer is read back on ever
     expect(screen.getByRole('button', { name: strings['edit.go'] })).toBeDisabled();
     // forms-required: with the count still empty no field error shows, so the footer says what Save waits for.
     expect(screen.getByText(strings['edit.needDays'])).toBeInTheDocument();
-    for (const bad of ['0', '2.5', '-3', '106752', 'ten']) {
+    // Letters, a point and a minus do not go in at all.
+    for (const [typed, stands] of [['ten', ''], ['2.5', '25'], ['-3', '3']] as const) {
+      await user.clear(days);
+      await user.type(days, typed);
+      expect(days).toHaveValue(stands);
+    }
+    for (const bad of ['0', '106752']) {
       await user.clear(days);
       await user.type(days, bad);
       expect(screen.getByRole('button', { name: strings['edit.go'] }), bad).toBeDisabled();
@@ -2028,16 +2090,19 @@ describe('New memory (sent once, the unknown-outcome rule; no idempotency key, s
     await user.click(await screen.findByRole('button', { name: strings['create.new'] }));
     return { router, d: await drawer() };
   };
+  /** A line of the form: its name and its answer. A press unfolds it, one line at a time. */
+  const line = (d: Awaited<ReturnType<typeof drawer>>, label: string) => d.getAllByRole('button', { name: new RegExp(label) })[0]!;
+  const unfold = async (d: Awaited<ReturnType<typeof drawer>>, label: string) => {
+    if (line(d, label).getAttribute('aria-expanded') !== 'true') await user.click(line(d, label));
+  };
   const pick = async (d: Awaited<ReturnType<typeof drawer>>, label: string, option: string) => {
-    await user.click(d.getByRole('button', { name: new RegExp(label) }));
+    await unfold(d, label);
+    // Under the line stands its list, which carries the same name.
+    await user.click(d.getAllByRole('button', { name: new RegExp(label) })[1]!);
     await user.click(await screen.findByRole('option', { name: option }));
   };
-  /** Opens More options (concepts, files and the forget choice fold there; a new draft starts with it closed). */
-  const more = async (d: Awaited<ReturnType<typeof drawer>>) => {
-    await user.click(d.getByRole('button', { name: strings['edit.more'] }));
-  };
   const write = async (d: Awaited<ReturnType<typeof drawer>>, text: string) => {
-    await user.type(d.getByRole('textbox', { name: strings['edit.content'] }), text);
+    await user.type(d.getByRole('textbox', { name: calmStrings['memory.what'] }), text);
   };
   const save = async () => {
     await user.click(screen.getByRole('button', { name: strings['edit.go'] }));
@@ -2054,7 +2119,7 @@ describe('New memory (sent once, the unknown-outcome rule; no idempotency key, s
   };
   const posts = () => of('POST', '/memory/items');
   const held = (k: 'create.held' | 'create.heldExpiry' | 'create.foundHeld' = 'create.held') => screen.queryAllByText(strings[k]).length > 0;
-  const content = async () => ((await drawer()).getByRole('textbox', { name: strings['edit.content'] }) as HTMLTextAreaElement).value;
+  const content = async () => ((await drawer()).getByRole('textbox', { name: calmStrings['memory.what'] }) as HTMLTextAreaElement).value;
   const stopTracking = async () => {
     await user.click((await drawer()).getByRole('button', { name: strings['held.dismiss'] }));
     const dlg = await screen.findByRole('alertdialog');
@@ -2069,7 +2134,7 @@ describe('New memory (sent once, the unknown-outcome rule; no idempotency key, s
     await write(d, '  Releases are tagged on Fridays.  ');
     await pick(d, strings['edit.type'], 'workflow');
     await pick(d, strings['edit.strength'], '9');
-    await more(d);
+    await unfold(d, calmStrings['memory.topics']);
     await user.type(d.getByRole('textbox', { name: strings['edit.concepts'] }), 'release{enter}tags');
     await save();
     expect(posts()).toHaveLength(1);
@@ -2080,21 +2145,21 @@ describe('New memory (sent once, the unknown-outcome rule; no idempotency key, s
     expect(changes()).toHaveLength(1);
   });
 
-  it('a md drawer; concepts, files and the forget choice fold under More options, held open while a day count blocks Save', async () => {
+  it('asks one thing; topics, files and the forget choice are lines that unfold, the forget line held open while a day count blocks Save', async () => {
     const { d } = await openNew();
-    const toggle = d.getByRole('button', { name: strings['edit.more'] });
-    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(line(d, calmStrings['memory.topics'])).toHaveAttribute('aria-expanded', 'false');
     expect(d.queryByRole('textbox', { name: strings['edit.concepts'] })).toBeNull();
-    expect(d.getByRole('textbox', { name: strings['edit.content'] })).toBeInTheDocument();
-    await user.click(toggle);
+    expect(d.getByRole('textbox', { name: calmStrings['memory.what'] })).toBeInTheDocument();
+    await unfold(d, calmStrings['memory.topics']);
     expect(d.getByRole('textbox', { name: strings['edit.concepts'] })).toBeInTheDocument();
+    expect(d.getByRole('textbox', { name: strings['edit.files'] })).toBeInTheDocument();
     await write(d, 'x');
     await pick(d, strings['edit.forget'], strings['create.forget.days']);
-    await user.type(d.getByRole('textbox', { name: strings['create.days'] }), '0');
+    await user.type(d.getByRole('textbox', { name: strings['create.days'] }), 'ten');
+    expect(d.getByRole('textbox', { name: strings['create.days'] })).toHaveValue('');
+    const toggle = line(d, strings['edit.forget']);
     await user.click(toggle);
-    expect(toggle, 'a bad day count keeps it open').toHaveAttribute('aria-expanded', 'true');
-    expect(d.getByText(interpolate(strings['edit.daysBad'], { max: '106751' }))).toBeInTheDocument();
-    await user.clear(d.getByRole('textbox', { name: strings['create.days'] }));
+    expect(toggle, 'a missing day count keeps it open').toHaveAttribute('aria-expanded', 'true');
     await user.type(d.getByRole('textbox', { name: strings['create.days'] }), '3');
     await user.click(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
@@ -2104,7 +2169,6 @@ describe('New memory (sent once, the unknown-outcome rule; no idempotency key, s
   it('a forget-after choice sends ttl_days; Never sends none', async () => {
     const { d } = await openNew();
     await write(d, 'Rotate the CI key');
-    await more(d);
     await pick(d, strings['edit.forget'], strings['create.forget.days']);
     await user.type(d.getByRole('textbox', { name: strings['create.days'] }), '30');
     await save();
@@ -2121,7 +2185,6 @@ describe('New memory (sent once, the unknown-outcome rule; no idempotency key, s
     expect(screen.getByText(strings['create.needContent'])).toBeInTheDocument();
     await write(d, 'x');
     expect(screen.queryByText(strings['create.needContent'])).toBeNull();
-    await more(d);
     await pick(d, strings['edit.forget'], strings['create.forget.days']);
     expect(screen.getByRole('button', { name: strings['edit.go'] })).toBeDisabled();
     expect(screen.getByText(strings['edit.needDays'])).toBeInTheDocument();
@@ -2134,7 +2197,7 @@ describe('New memory (sent once, the unknown-outcome rule; no idempotency key, s
   it('the realm-wide scope (no memories kept there) offers no New memory; a project does', async () => {
     await show();
     expect(screen.queryByRole('button', { name: strings['create.new'] })).toBeNull();
-    await user.click(await screen.findByText(strings['p.wide']));
+    await user.click(await inTable(strings['p.wide']));
     await flush();
     expect(screen.queryByRole('button', { name: strings['create.new'] })).toBeNull();
     cleanup();
@@ -2166,6 +2229,7 @@ describe('New memory (sent once, the unknown-outcome rule; no idempotency key, s
     await user.click((await drawer()).getByRole('button', { name: strings['held.open'] }));
     await flush();
     await waitFor(() => expect(sel(router)).toBe('n1'));
+    await toList();
     expect(held('create.foundHeld')).toBe(true);
     await user.click(screen.getByRole('button', { name: strings['create.new'] }));
     // The hold stays until the person ends it; then the found save's draft is dropped.
@@ -2319,7 +2383,7 @@ describe('New memory (sent once, the unknown-outcome rule; no idempotency key, s
     const [h] = pendingOf(lockBase('agent.memory_create'));
     await act(async () => { await release(h!.scope, h!.digest, holdOfLock(h!.scope, h!.digest)!); });
     await flush();
-    await user.type((await drawer()).getByRole('textbox', { name: strings['edit.content'] }), ' and more');
+    await user.type((await drawer()).getByRole('textbox', { name: calmStrings['memory.what'] }), ' and more');
     await act(async () => { go(); });
     await flush();
     expect(await content()).toBe('Original words and more');
@@ -2345,7 +2409,6 @@ describe('New memory (sent once, the unknown-outcome rule; no idempotency key, s
     };
     const { router, d } = await openNew();
     await write(d, 'Rotate the CI key');
-    await more(d);
     await pick(d, strings['edit.forget'], strings['create.forget.days']);
     await user.type(d.getByRole('textbox', { name: strings['create.days'] }), '30');
     await save();
@@ -2640,10 +2703,11 @@ describe('delete selected: a question, an answer and a hold stay in their own st
     await show(`${LIST('memory')}&sel=m1`);
     await screen.findByRole('heading', { name: 'Deploys go through staging first' });
     expect(screen.getByRole('button', { name: strings.del })).toHaveAttribute('data-variant', 'secondary');
+    await toList();
     await pickAll();
     expect(screen.getByRole('button', { name: strings['many.go'] })).toHaveAttribute('data-variant', 'secondary');
     const dlg = await ask();
-    expect(within(dlg).getByRole('button', { name: strings['del.go'] })).toHaveAttribute('data-variant', 'danger');
+    expect(within(dlg).getByRole('button', { name: strings['del.go'] })).toHaveAttribute('data-variant', 'dangerSolid');
   });
 
   it('a question asked in one store closes when another store is shown, and nothing is sent', async () => {
@@ -2678,6 +2742,7 @@ describe('delete selected: a question, an answer and a hold stay in their own st
     await user.click(within(dlg).getByRole('button', { name: strings['del.go'] }));
     await flush();
     expect(screen.getByText(strings['del.held'])).toBeInTheDocument();
+    await toList();
     await pickAll();
     expect(screen.getByRole('button', { name: strings['many.go'] })).toBeDisabled();
     expect(of('DELETE', '/memory/items')).toHaveLength(1);
@@ -2778,6 +2843,7 @@ describe('delete selected: a delete still out holds back the other, and an earli
     const dlg = await screen.findByRole('alertdialog').catch(() => screen.getByRole('dialog'));
     await user.click(within(dlg).getByRole('button', { name: strings['del.go'] }));
     await flush();
+    await toList();
     await user.click(within(rowOf(document.body, 'The test DB resets nightly')).getByRole('checkbox'));
     expect(screen.getByRole('button', { name: strings['many.go'] })).toBeDisabled();
     expect(of('DELETE', '/memory/items')).toHaveLength(1);
@@ -2859,6 +2925,7 @@ describe('delete selected: one lock, one key per store: core refuses a second de
     await user.click(within(await dialog()).getByRole('button', { name: strings['held.dismiss'] }));
     await flush();
     expect(pendingOf(lockBase(LOCK))).toHaveLength(0);
+    await toList();
     await user.click(rowBox('The test DB resets nightly'));
     await deleteSelected();
     const [many] = pendingOf(lockBase(LOCK));
@@ -2870,6 +2937,7 @@ describe('delete selected: one lock, one key per store: core refuses a second de
     await openM1();
     await inStaleTab(deleteOne);
     expect(screen.queryByText(strings['del.held'])).toBeNull();
+    await toList();
     await user.click(rowBox('The test DB resets nightly'));
     expect(screen.getByRole('button', { name: strings['many.go'] })).toBeEnabled();
     await deleteSelected();
@@ -2943,6 +3011,7 @@ describe('delete selected: one lock, one key per store: core refuses a second de
     await screen.findByRole('heading', { name: 'The test DB resets nightly' });
     expect(screen.getByRole('button', { name: strings.del })).toBeDisabled();
     expect(screen.getByText(strings['del.waits'])).toBeInTheDocument();
+    await toList();
     await user.click(rowBox('The test DB resets nightly'));
     expect(screen.getByRole('button', { name: strings['many.go'] })).toBeDisabled();
     expect(screen.getByText(strings['many.waits'])).toBeInTheDocument();
@@ -3128,22 +3197,25 @@ describe('the store search is the agent\'s ranked search', () => {
     let gone = false;
     over.remove = () => { gone = true; return { status: 200, body: { status: 'ok', deleted: 1 } }; };
     over.search = () => (gone ? { status: 200, body: { status: 'ok', hits: [] } } : undefined);
-    await show(`/ai/knowledge/memory?project=${P}&sel=m1`);
-    await screen.findByRole('heading', { name: 'Deploys go through staging first' });
+    await show(`/ai/knowledge/memory?project=${P}`);
+    await screen.findByText('Deploys go through staging first');
     await search('staging');
     await waitFor(() => expect(screen.queryByText('The test DB resets nightly')).toBeNull());
+    await user.click(screen.getByText('Deploys go through staging first'));
+    await flush();
     const before = sent().length;
     await user.click(screen.getByRole('button', { name: strings.del }));
     const dlg = await screen.findByRole('alertdialog').catch(() => screen.getByRole('dialog'));
     await user.click(within(dlg).getByRole('button', { name: strings['del.go'] }));
     await flush();
     expect(sent().length).toBeGreaterThan(before);
+    await toList();
     expect(await screen.findByText(strings.noMatch)).toBeInTheDocument();
   });
 
   it('the realm-wide scope (lessons and slots) has no search box', async () => {
     await show();
-    await user.click(await screen.findByText(strings['p.wide']));
+    await user.click(await inTable(strings['p.wide']));
     await flush();
     expect(await screen.findByText('Ask before rotating keys')).toBeInTheDocument();
     await user.click(screen.getAllByRole('radio', { name: strings['kind.slot'] })[0]!);
@@ -3424,9 +3496,10 @@ describe('a remembered search comes back with its own store (Back, Forward, remo
     await user.type(memBox(), 'staging');
     await waitFor(() => expect(lastBody()).toMatchObject({ query: 'staging', kinds: ['memory'] }));
     await waitFor(() => expect(screen.queryByText('The test DB resets nightly')).toBeNull());
-    // Opening a record makes another history entry; that entry then moves to Observations and searches there.
+    // Opening a record makes another history entry; back on its list, that entry then moves to Observations and searches there.
     await user.click(screen.getByText('Deploys go through staging first'));
     await flush();
+    await toList();
     // The kit keeps the applied search across a store change in the same entry; a new search there replaces it.
     await toObservations();
     await user.clear(obsBox());
@@ -3458,7 +3531,7 @@ describe('the relation graph of a project', () => {
     expect(of('GET', '/memory/graph').length).toBeGreaterThan(0);
     cleanup();
     await show();
-    await user.click(await screen.findByText(strings['p.wide']));
+    await user.click(await inTable(strings['p.wide']));
     await flush();
     expect(await screen.findByText('Ask before rotating keys')).toBeInTheDocument();
     expect(screen.getAllByRole('radio', { name: strings['kind.slot'] }).length).toBeGreaterThan(0);
@@ -3504,9 +3577,12 @@ describe('the relation graph of a project', () => {
     expect(within(screen.getByRole('list', { name: strings['rel.title'] })).getByText('ent-059')).toBeInTheDocument();
     expect(within(screen.getByRole('list', { name: strings['rel.title'] })).queryByText('ent-600')).toBeNull();
     // Every table page is the same read: no new request.
-    await act(async () => { router.history.push(`/ai/knowledge/memory?project=${P}&kind=relation&page=10&sel=m0`); });
+    await act(async () => { router.history.push(`/ai/knowledge/memory?project=${P}&kind=relation&page=10`); });
     await flush();
     expect(await screen.findByText('ent-450')).toBeInTheDocument();
+    await act(async () => { router.history.push(`/ai/knowledge/memory?project=${P}&kind=relation&page=10&sel=m0`); });
+    await flush();
+    expect(await screen.findByRole('heading', { name: 'ent-000' })).toBeInTheDocument();
     expect(of('GET', '/memory/graph')).toHaveLength(1);
     // Read more: one wider read from the top, the page and the open entity kept, and its new relation shows.
     await user.click(readMore()!);
@@ -3514,8 +3590,9 @@ describe('the relation graph of a project', () => {
     const last = u(of('GET', '/memory/graph').at(-1)!.url).searchParams;
     expect(last.get('limit')).toBe('1000');
     expect(last.has('offset')).toBe(false);
-    expect(await screen.findByText('ent-450')).toBeInTheDocument();
     expect(within(await screen.findByRole('list', { name: strings['rel.title'] })).getByText('ent-600')).toBeInTheDocument();
+    await toList();
+    expect(await screen.findByText('ent-450')).toBeInTheDocument();
     // The whole graph is read now: no band, no Read more, and the last page holds the rest.
     expect(screen.queryByText(/Relations are listed only/)).toBeNull();
     expect(readMore()).toBeNull();
@@ -3566,14 +3643,14 @@ describe('the relation graph of a project', () => {
     over.graph = ({ url }) => (url.searchParams.get('limit') === '1000' ? { status: 500, body: { error: 'boom', code: 'internal' } } : undefined);
     const before = of('GET', '/memory/graph').filter((c) => u(c.url).searchParams.get('limit') === '1000').length;
     await user.click(readMore()!);
-    expect(bodyRows()[0]).toHaveTextContent('ent-000');
     expect(screen.queryByText(/Relations are listed only/)).toBeNull();
     await waitFor(() => expect(of('GET', '/memory/graph').filter((c) => u(c.url).searchParams.get('limit') === '1000').length).toBeGreaterThan(before));
-    // The kit's warning over the same answer: its rows, its count and the open entity all stay.
+    // The open entity stays; its list has the kit's warning over the same answer, with its rows and its count.
+    expect(screen.getByRole('heading', { name: 'ent-000' })).toBeInTheDocument();
+    await toList();
     expect(await screen.findByText(/last answer we got/i)).toBeInTheDocument();
     expect(bodyRows()[0]).toHaveTextContent('ent-000');
     expect(screen.getByText(interpolate(strings['count.entities_other'], { n: '620' }))).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'ent-000' })).toBeInTheDocument();
     expect(screen.queryByText(/no relations/i)).toBeNull();
   });
 
@@ -3629,7 +3706,9 @@ describe('the relation graph of a project', () => {
     expect(await screen.findByText(interpolate(strings['count.entities_other'], { n: '1,200' }))).toBeInTheDocument();
     const count = screen.getByText(interpolate(strings['count.relations_other'], { n: '1,860' }));
     expect(count.closest('p')).toBeNull();
-    expect(screen.getByRole('heading', { level: 1 }).parentElement!.contains(count)).toBe(true);
+    // In the page's head: before the list of entities, never in it.
+    expect(count.compareDocumentPosition(screen.getByRole('table')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1 }).compareDocumentPosition(count) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('one relation and one entity read in the singular', async () => {
@@ -3861,7 +3940,7 @@ describe('the relation graph of a project', () => {
     await act(async () => { router.history.push(`/ai/knowledge/memory?project=${P}&kind=relation&etype=tool&sel=n4`); });
     expect(await screen.findByRole('heading', { name: 'docker' })).toBeInTheDocument();
     graphNodes = gNodes.filter((n) => n.ID !== 'n4');
-    await user.click(screen.getByRole('button', { name: /refresh/i }));
+    await act(async () => { await queryClient.invalidateQueries(); });
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'docker' })).toBeNull());
     expect(screen.getByText('bun')).toBeInTheDocument();
   });
@@ -3896,6 +3975,7 @@ describe('the relation graph of a project', () => {
     await act(async () => { router.history.forward(); });
     await flush();
     expect(await screen.findByRole('heading', { name: 'bun' })).toBeInTheDocument();
+    await toList();
     await user.click(screen.getAllByRole('radio', { name: strings['kind.memory'] })[0]!);
     await flush();
     expect(box().value).toBe('staging');
@@ -3909,9 +3989,10 @@ describe('the relation graph of a project', () => {
     await screen.findByText('Deploys go through staging first');
     const box = () => screen.getByPlaceholderText(strings.search) as HTMLInputElement;
     const searches = () => of('POST', '/memory/search');
-    // Entry A: no search. Opening a record makes entry B.
+    // Entry A: no search. Opening a record makes entry B, which its Back turns into the list again.
     await user.click(screen.getByText('Deploys go through staging first'));
     await flush();
+    await toList();
     await user.type(box(), 'staging');
     await waitFor(() => expect(searches().at(-1)?.body).toMatchObject({ query: 'staging' }));
     await user.click(screen.getAllByRole('radio', { name: strings['kind.relation'] })[0]!);

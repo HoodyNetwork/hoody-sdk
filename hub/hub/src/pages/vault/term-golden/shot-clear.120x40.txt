@@ -10,7 +10,7 @@
 ▌Vault                 │ │ ! Clear Personal?                                            Esc × │          19 days ago
                        │ │ ────────────────────────────────────────────────────────────────── │          19 days ago
 On atlas ▾             │ │ Every entry of Personal is removed. Entries of other realms and of │          19 days ago
- Programs              │ │ Global stay.                                                       │
+ Programs & apps       │ │ Global stay.                                                       │
  Schedules             │ │                                                                    │
  Scripts               │ │ • 3 entries are removed.                                           │
  Logs                  │ │                                                                    │

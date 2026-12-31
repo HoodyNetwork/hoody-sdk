@@ -1,0 +1,17 @@
+/* The bar's height, for all that hangs from it or stands beside it (the menu's logo row, the AI panel's head). */
+:root[data-hub-bar] {
+  --topbar-h: 60px;
+  --topbar-phone: 52px;
+}
+
+@media (width < 768px) {
+  :root[data-hub-bar] { --topbar-h: 52px; }
+}
+
+/* The page's inset is 24 px down to 840, as every page head has it (AppShell.module.css says 20 there). It stands here because
+   this file goes to every copy with the bar and that one does not. */
+@container content (840px <= width < 1180px) {
+  :root[data-hub-bar] [data-hub-content] > * {
+    --pad-page: 24px;
+  }
+}

@@ -10,7 +10,7 @@
  Vault                 │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
                        │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
 On this computer       │
- Programs              │  ▸ Advanced
+ Programs & apps       │  ▸ Advanced
  Schedules             │
 ▌Scripts               │
  Logs                  │

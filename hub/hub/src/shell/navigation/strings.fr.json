@@ -6,6 +6,11 @@
   "upgrade": "Changer d’offre",
   "rentSearch": "location serveurs dédiés serveur physique bare metal marché",
   "accountSearch": "profil compte paramètres",
+  "styleNamed": "Aspect : {{name}}",
+  "styleSearch": "thème style apparence aspect couleurs theme look colors icônes icons",
+  "darkSearch": "mode sombre thème sombre mode nuit dark mode theme night",
+  "lightSearch": "mode clair thème clair light mode theme",
+  "systemSearch": "thème automatique system theme automatic",
   "referralSearch": "parrainage gains affiliation",
   "help": "Aide et services"
 }

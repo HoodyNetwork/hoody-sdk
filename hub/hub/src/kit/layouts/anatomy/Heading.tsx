@@ -1,6 +1,7 @@
 // Headings by context: a strict section's title is one level below the region or section it
 // sits in, so nesting never needs a level written by hand. The page root is level 1 (its PageHeader h1).
 import { createContext, useContext, type ReactNode } from 'react';
+import { SignText, type RowSign } from '../../data/SignText';
 import { markElement } from './provenance';
 
 const LevelContext = createContext(1);
@@ -30,19 +31,22 @@ export function StrictScope({ children }: { children: ReactNode }) {
 }
 
 export interface HeadingProps {
+  sign?: RowSign;
   /** Content supplied by the caller. */
   children: string;
+  /** The same words with the sign before a computer's name in them. */
+  signed?: ReactNode;
   /** Stable identifier for references from other controls. */
   id?: string;
 }
 
 /** A heading one level below its context, clamped to h6; it stamps data-hub-h with that level. */
-export function Heading({ children, id }: HeadingProps) {
+export function Heading({ children, id, sign, signed }: HeadingProps) {
   const n = Math.min(6, useHeadingLevel() + 1);
   const Tag = `h${n}` as 'h2';
   return (
     <Tag ref={markElement} id={id} data-hub-h={n} data-hub-heading="">
-      {children}
+      {sign ? <SignText sign={sign}>{children}</SignText> : signed ? <span>{signed}</span> : children}
     </Tag>
   );
 }

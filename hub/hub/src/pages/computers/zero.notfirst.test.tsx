@@ -10,17 +10,17 @@ const T = 20000;
 
 describe('computers zero state: no "first computer"', () => {
   it('the words', () => {
-    expect(strings['zero.empty.create']).toBe('Get a computer');
-    expect(strings['zero.empty.body']).toBe('Get a computer to begin.');
+    expect(strings['zero.empty.create']).toBe('New computer');
+    expect(strings['zero.empty.body']).toBe('Create a computer to begin.');
     expect(strings['zero.empty.create']).toBe(strings['action.get']);
   });
 
-  it('an account back with a live paid plan and no computer is offered "Get a computer"', async () => {
+  it('an account back with a live paid plan and no computer is offered "New computer"', async () => {
     await renderPage(page, { path: '/computers', state: 'paidOnlyExpired' });
     // The page header shows a button with the same words while the list loads: wait for the zero state itself.
     expect(await screen.findByText('No computers here yet', undefined, { timeout: T })).toBeInTheDocument();
-    expect(screen.getByText('Get a computer to begin.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Get a computer' })).toBeInTheDocument();
+    expect(screen.getByText('Create a computer to begin.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'New computer' })).toBeInTheDocument();
     expect(screen.queryByText(/first computer/i)).toBeNull();
   }, 60000);
 });

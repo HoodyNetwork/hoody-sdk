@@ -6,7 +6,7 @@
 // A trim that may have gone through is owned by its chat (trimAttempts.ts), not by this menu: while a record exists for the chat the
 // item stays available whatever the table says now, because its only job then is Check again (after a real trim the table says "nothing
 // follows" on the very reply the record is for, which would otherwise hide the way to settle it).
-import { useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { startTransition, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { agent } from '@core';
 import { showToast, turnMenuOf, useStrings, useWhy, type ConversationSource, type FaqItem, type MenuAction, type TurnItemsHook } from '@kit';
 import type { AttemptBlocker } from './attemptBlockers';
@@ -54,8 +54,18 @@ export function trimItems({ faqItem, faqLabel, ...host }: TrimHost): TurnItemsHo
     useSyncExternalStore(attempts.subscribe, attempts.version, attempts.version);
     const [open, setOpen] = useState(false);
     const { source, chat, calls } = host.now();
-    // The capability facts (turn running, waiting approval, finished turns) move with the source.
-    useSyncExternalStore(source.subscribe, source.snapshot, source.snapshot);
+    // The capability facts (turn running, waiting approval, finished turns) move with the source. Only what the item shows is
+    // followed: every reply has this menu, and all of them would be drawn again with each piece of an answer.
+    // A change waits until what was just sent is on the screen; the dialog asks the table again before it sends anything.
+    const facts = () => { const now = host.now(); return `${now.chat?.key ?? ''}|${now.calls ? 1 : 0}|${JSON.stringify(trimCap(source, target.turn))}`; };
+    const [, setFacts] = useState(facts);
+    const factsNow = useRef(facts);
+    factsNow.current = facts;
+    useEffect(() => {
+      const read = () => { const is = factsNow.current(); startTransition(() => setFacts(is)); };
+      read();
+      return source.subscribe(read);
+    }, [source]);
     const held = chat ? attempts.get(chat.key) : undefined;
     const cap = trimCap(source, target.turn);
     const reason = !chat ? t('trim.noChat') : !calls ? t('trim.noComputer') : !cap.ok ? why(cap) : '';

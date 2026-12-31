@@ -11,9 +11,12 @@ import type * as Core from '@core';
 import type { RunHandle, RunOpen, Target } from '@core';
 import type { LiveCtx } from './parts/live';
 import { useCurrentComputer } from '@core';
-import { useSyncExternalStore, type ReactNode } from 'react';
+import { cleanup } from '@testing-library/react';
+import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { PageManifest } from '@kit';
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { clearToasts } from '@app/testing.left';
+import { toastQueue } from '@kit/states/Toast.store';
 import type * as Data from './data';
 
 type Opts = { expectTag?: string };
@@ -25,6 +28,14 @@ const S = vi.hoisted(() => ({
   /** Every read: its handle and options. */
   reads: [] as { h: { launch_tag: string }; o: unknown }[],
   status: (_h: { launch_tag: string }, _o?: unknown): Promise<unknown> => Promise.resolve({ ok: false, code: 'unreachable', message: '', state: 'unknown', transient: true }),
+  /** Every close follow-up of a launch (the machine's watch). */
+  watches: [] as { h: { launch_tag: string }; o: { signal: AbortSignal; timeoutMs?: number }; by: number }[],
+  /** The machines made, one per mount, as core's hook does: each open and watch says which one sent it (`by`). */
+  machines: 0,
+  openedBy: [] as number[],
+  /** Opens a machine refused because its view went, and the holds not released yet. */
+  refused: 0,
+  holds: 0,
   closes: [] as { h: { launch_tag: string }; o: unknown }[],
   close: (): Promise<unknown> => Promise.resolve({ ok: true, code: 'stopped', message: '', state: 'stopped' }),
   /** Every discard (a leftover terminal's Remove): the leftover it was given. */
@@ -42,12 +53,27 @@ vi.mock('@core', async (orig) => {
   const real = await orig<typeof Core>();
   const { useEffect, useState } = await import('react');
   const t = { project: { id: 'a'.repeat(24) }, container: { id: 'b'.repeat(24), server_name: 'n1' } };
-  const machine = {
-    open: (req: unknown, o?: { onProgress?: (e: unknown) => void }) => {
+  type OpenArgs = [req: unknown, o?: { onProgress?: (e: unknown) => void }];
+  // As core's hook: once its view went, an Open is refused unsent, save one through a hold taken before that.
+  const machineOf = (by: number, went: () => boolean) => {
+    const open = (...[req, o]: OpenArgs) => {
       S.opens++;
+      S.openedBy.push(by);
       S.reqs.push(req);
       return S.open(o);
-    },
+    };
+    const refused = () => {
+      S.refused++;
+      return Promise.resolve({ ok: false, code: 'unreachable', message: '', notSent: true });
+    };
+    const keep = (): unknown => {
+      let held = true;
+      S.holds++;
+      return { open: (...a: OpenArgs) => (held || !went() ? open(...a) : refused()), keep: () => (held ? keep() : null), release: () => { if (held) { held = false; S.holds--; } } };
+    };
+    return ({
+    keep: () => (went() ? null : keep()),
+    open: (...a: OpenArgs) => (went() ? refused() : open(...a)),
     discard: (lo: unknown) => {
       S.discards.push(lo);
       return S.discard();
@@ -60,8 +86,12 @@ vi.mock('@core', async (orig) => {
       S.closes.push({ h, o });
       return S.close();
     },
-    watch: (_h: unknown, o: { signal: AbortSignal }) => new Promise((resolve) => o.signal.addEventListener('abort', () => resolve({ ok: false, code: 'aborted', message: '', state: 'unknown' }))),
-  } as unknown as RunOpen;
+    watch: (h: { launch_tag: string }, o: { signal: AbortSignal; timeoutMs?: number }) => {
+      S.watches.push({ h, o, by });
+      return new Promise((resolve) => o.signal.addEventListener('abort', () => resolve({ ok: false, code: 'aborted', message: '', state: 'unknown' })));
+    },
+    }) as unknown as RunOpen;
+  };
   return {
     ...real,
     can: (cap: string) => (cap === 'computers.actions.exec' ? S.can : real.can(cap)),
@@ -72,7 +102,11 @@ vi.mock('@core', async (orig) => {
     useCurrentComputer: () => t,
     useRunOpen: () => {
       const [m, setM] = useState<RunOpen | null>(null);
-      useEffect(() => setM(machine), []);
+      useEffect(() => {
+        let gone = false;
+        setM(machineOf(++S.machines, () => gone));
+        return () => { gone = true; };
+      }, []);
       return m;
     },
   };
@@ -154,6 +188,11 @@ beforeEach(() => {
   S.opens = 0;
   S.reqs.length = 0;
   S.reads.length = 0;
+  S.watches.length = 0;
+  S.machines = 0;
+  S.openedBy.length = 0;
+  S.refused = 0;
+  S.holds = 0;
   S.closes.length = 0;
   S.discards.length = 0;
   S.acct = undefined;
@@ -757,6 +796,319 @@ describe('untagged reads and pending frees', () => {
   });
 });
 
+// ── a press whose page closes before its Open could leave ──
+
+describe('an Open counts from the press, not from the moment it leaves', () => {
+  const said = () => toastQueue().visibleToasts.map((x) => x.content.title);
+  const fx = { ...item, app: 'firefox', name: 'Firefox', id: 'fx', opensIn: 'screen' as const };
+  const started = () => Promise.resolve({ ok: true, code: 'started', message: '', state: 'started', handle: H('f8'.repeat(8), 8004, 'window') });
+  /** Another tab holds the lock every Open waits for; the answer lets it go. */
+  const lockHeld = async () => {
+    let free!: () => void;
+    const got = new Promise<void>((granted) => {
+      void navigator.locks.request('hub-apps-launch-admit', { mode: 'exclusive' }, () => new Promise<void>((r) => { free = r; granted(); }));
+    });
+    await got;
+    return () => free();
+  };
+  /** Firefox pressed on page 1 while the lock is held: nothing has left. */
+  const pressedBehindLock = async () => {
+    S.open = started;
+    await mountHook();
+    const free = await lockHeld();
+    let sent!: Promise<unknown>;
+    await act(async () => void (sent = A.launch(fx, { opensIn: 'screen' })));
+    // Firefox first asks which copies run; then it is listed, and from there on only the lock holds it.
+    await waitFor(() => expect(ops.get().launches.some((l) => l.name === 'Firefox')).toBe(true));
+    expect(S.opens).toBe(0);
+    const key = ops.get().launches.find((l) => l.name === 'Firefox')!.key;
+    return { key, let: () => act(async () => void (free(), await sent)) };
+  };
+
+  it('the page closes on the press, while the lock is held: one Open leaves, by the machine of that page', async () => {
+    const p = await pressedBehindLock();
+    cleanup();
+    await p.let();
+    expect(S.openedBy).toEqual([1]);
+    expect(S.refused).toBe(0);
+    expect(patched(p.key).state).toBe('started');
+    expect(S.holds).toBe(0);
+  });
+
+  it('an account or realm switch while the lock is held: nothing leaves', async () => {
+    const p = await pressedBehindLock();
+    cleanup();
+    S.acct = 'someone-else';
+    await p.let();
+    expect(S.opens).toBe(0);
+    expect(S.refused).toBe(0);
+    expect(S.holds).toBe(0);
+  });
+
+  it('a Restart whose page is left while the app stops: the new copy starts, by the machine of that page', async () => {
+    S.status = never;
+    S.open = started;
+    let stopped!: (v: unknown) => void;
+    S.close = () => new Promise((r) => { stopped = r; });
+    listed('r1', 'ready');
+    await mountHook();
+    let done!: Promise<unknown>;
+    await act(async () => void (done = A.restart(A.rows.find((x) => x.key === 'r1')!)));
+    await waitFor(() => expect(S.closes).toHaveLength(1));
+    cleanup();
+    await act(async () => void (stopped({ ok: true, code: 'stopped', message: '', state: 'stopped' }), await done));
+    await waitFor(() => expect(S.openedBy).toEqual([1]));
+    expect(S.refused).toBe(0);
+    await waitFor(() => expect(S.holds).toBe(0));
+  });
+
+  it('a Restart whose Stop fails starts nothing and holds nothing', async () => {
+    S.status = never;
+    S.close = () => Promise.resolve({ ok: false, code: 'still_running', message: '', state: 'running' });
+    listed('r2', 'ready');
+    await mountHook();
+    await act(async () => void (await A.restart(A.rows.find((x) => x.key === 'r2')!)));
+    expect(S.opens).toBe(0);
+    expect(S.holds).toBe(0);
+  });
+
+  it.each([['no_candidates', true], ['source_warming', false]] as const)('a Restart whose page is left and whose new copy does not start (%s): the row keeps it, and it is said unless it goes on by itself', async (code, told) => {
+    clearToasts();
+    S.status = never;
+    S.open = () => Promise.resolve({ ok: false, code, message: '', notSent: true });
+    let stopped!: (v: unknown) => void;
+    S.close = () => new Promise((r) => { stopped = r; });
+    listed('r3', 'running');
+    await mountHook();
+    let done!: Promise<unknown>;
+    await act(async () => void (done = A.restart(A.rows.find((x) => x.key === 'r3')!)));
+    await waitFor(() => expect(S.closes).toHaveLength(1));
+    cleanup();
+    await act(async () => void (stopped({ ok: true, code: 'stopped', message: '', state: 'stopped' }), await done, await new Promise((r) => setTimeout(r, 20))));
+    expect(patched(ops.get().launches.find((l) => l.key.startsWith('local-'))!.key)).toMatchObject({ state: 'not_started', code });
+    expect(said()).toEqual(told ? [strings['st.notStarted'].replace('{{name}}', 'htop')] : []);
+    // And where to go on: the app was stopped, and its page is not in sight.
+    expect(toastQueue().visibleToasts.map((x) => x.content.body)).toEqual(told ? [strings['st.notStartedNext']] : []);
+  });
+
+  it.each(['couldnt_start', 'no_candidates', 'open_full'])('a Restart whose new copy did not start (%s) is started again from its row, by the name it ran under', async (code) => {
+    S.status = never;
+    S.close = () => Promise.resolve({ ok: true, code: 'stopped', message: '', state: 'stopped' });
+    S.open = () => Promise.resolve({ ok: false, code, message: '', notSent: true });
+    listed('r4', 'running');
+    await mountHook();
+    clearToasts();
+    await act(async () => void (await A.restart(A.rows.find((x) => x.key === 'r4')!), await new Promise((r) => setTimeout(r, 20))));
+    // Its row is in sight: nothing is said beside it.
+    expect(said()).toEqual([]);
+    const row = A.rows.find((x) => x.key.startsWith('local-'))!;
+    expect(row.state).toBe('not_started');
+    expect(rowView(row).primary).toBe('retry');
+    await act(async () => void (A.act(row, 'openAgain'), await new Promise((r) => setTimeout(r, 20))));
+    expect(S.reqs).toHaveLength(2);
+    expect(S.reqs[1]).toEqual(S.reqs[0]);
+    // It fails a second time: the newest row can still be started again.
+    const second = A.rows.filter((x) => x.key.startsWith('local-')).find((x) => x.key !== row.key)!;
+    expect(second.state).toBe('not_started');
+    expect(rowView(second).primary).toBe('retry');
+    await act(async () => void (A.act(second, 'openAgain'), await new Promise((r) => setTimeout(r, 20))));
+    expect(S.reqs).toHaveLength(3);
+  });
+
+  it('a Restart whose page is left and opened again before the app stopped: its row is in sight, so nothing is said beside it', async () => {
+    S.status = never;
+    S.open = () => Promise.resolve({ ok: false, code: 'no_candidates', message: '', notSent: true });
+    let stopped!: (v: unknown) => void;
+    S.close = () => new Promise((r) => { stopped = r; });
+    listed('r5', 'running');
+    await mountHook();
+    clearToasts();
+    let done!: Promise<unknown>;
+    await act(async () => void (done = A.restart(A.rows.find((x) => x.key === 'r5')!)));
+    await waitFor(() => expect(S.closes).toHaveLength(1));
+    cleanup();
+    await mountHook();
+    await act(async () => void (stopped({ ok: true, code: 'stopped', message: '', state: 'stopped' }), await done, await new Promise((r) => setTimeout(r, 20))));
+    expect(A.rows.find((x) => x.key.startsWith('local-'))!.state).toBe('not_started');
+    expect(said()).toEqual([]);
+  });
+
+  it('a Restart whose source stays slow, with its page left: said once, when the last try by itself has ended', async () => {
+    S.status = never;
+    S.open = () => Promise.resolve({ ok: false, code: 'source_warming', message: '', notSent: true });
+    let stopped!: (v: unknown) => void;
+    S.close = () => new Promise((r) => { stopped = r; });
+    listed('r6', 'running');
+    await mountHook();
+    clearToasts();
+    let done!: Promise<unknown>;
+    await act(async () => void (done = A.restart(A.rows.find((x) => x.key === 'r6')!)));
+    await waitFor(() => expect(S.closes).toHaveLength(1));
+    cleanup();
+    vi.useFakeTimers();
+    try {
+      await act(async () => void (stopped({ ok: true, code: 'stopped', message: '', state: 'stopped' }), await done));
+      expect(said()).toEqual([]);
+      const key = ops.get().launches.find((l) => l.key.startsWith('local-'))!.key;
+      // Its page is gone, so no machine is left to try with, or the tries run out: either way it ends as not started.
+      for (let i = 0; i < 8; i++) await act(async () => void (await vi.advanceTimersByTimeAsync(11_000)));
+      expect(patched(key).state).toBe('not_started');
+      expect(patched(key).code).not.toBe('source_warming');
+      expect(said()).toEqual([strings['st.notStarted'].replace('{{name}}', 'htop')]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('a source still getting ready when the page is left: the same Open leaves again after the wait', async () => {
+    S.open = () => Promise.resolve({ ok: false, code: 'source_warming', message: '', notSent: true });
+    await mountHook();
+    vi.useFakeTimers();
+    ops.addLaunch({ ...patched0('w3'), state: 'starting' });
+    await live.liveOpen(A.live, 'w3', { ...item }, {});
+    expect(S.openedBy).toEqual([1]);
+    cleanup();
+    S.open = started;
+    await vi.advanceTimersByTimeAsync(11_000);
+    expect(S.openedBy).toEqual([1, 1]);
+    expect(S.refused).toBe(0);
+    expect(S.holds).toBe(0);
+  });
+});
+
+// ── an app that runs but shows no window yet, on a page that did not open it ──
+
+describe('an app still waiting for its window is followed closely on the page shown now', () => {
+  const T = 'e7'.repeat(8);
+  const running = (h: unknown) => Promise.resolve({ ok: true, code: 'running', message: '', state: 'running', handle: h });
+  /** An earlier start, stored and listed on the page shown (`by`): only a page that shows an account has a list to store it in. */
+  const stored = (startedAt: number, opens: 'terminal' | 'window' = 'window', by: Apps = A) => act(async () => {
+    saveRecent(addRecent(readRecent(null), fromHandle(H(T, 8004, opens), { name: 'Firefox', app: 'firefox' }, startedAt)!));
+    live.relistStored(by.live);
+  });
+
+  it('a read that says running without its window starts one follow-up, for what is left of ten minutes; it ends with the page', async () => {
+    S.status = running;
+    await mountHook();
+    await stored(Date.now() - 60000);
+    await waitFor(() => expect(S.watches).toHaveLength(1));
+    expect(S.watches[0]!.h.launch_tag).toBe(T);
+    expect(S.watches[0]!.o.timeoutMs).toBeGreaterThan(530000);
+    expect(S.watches[0]!.o.timeoutMs).toBeLessThanOrEqual(540000);
+    // The next refresh leaves a followed launch alone.
+    await act(async () => live.refresh(A.live, true));
+    expect(S.watches).toHaveLength(1);
+    expect(S.watches[0]!.o.signal.aborted).toBe(false);
+    cleanup();
+    expect(S.watches[0]!.o.signal.aborted).toBe(true);
+  });
+
+  it('a start whose page was left meanwhile is followed by the page shown now, through that page\'s own machine', async () => {
+    let answer!: (v: unknown) => void;
+    S.open = () => new Promise((r) => { answer = r; });
+    await mountHook();
+    let sent!: Promise<unknown>;
+    await act(async () => void (sent = A.launch({ ...item, app: 'firefox', name: 'Firefox', id: 'fx', opensIn: 'screen' }, { opensIn: 'screen' })));
+    await waitFor(() => expect(S.opens).toBe(1));
+    cleanup();
+    await mountHook();
+    S.status = never;
+    await act(async () => void (answer({ ok: true, code: 'running', message: '', state: 'running', handle: H(T, 8004, 'window') }), await sent));
+    expect(S.watches).toHaveLength(1);
+    expect(S.watches[0]!.by).toBe(2);
+    expect(S.watches[0]!.o.signal.aborted).toBe(false);
+    cleanup();
+    expect(S.watches[0]!.o.signal.aborted).toBe(true);
+  });
+
+  it('a read that answers after its page went is followed through the page shown now, never through the one that went', async () => {
+    let answer!: (v: unknown) => void;
+    S.status = never;
+    await mountHook();
+    await stored(Date.now() - 60000);
+    await waitFor(() => expect(S.reads.length).toBeGreaterThan(0));
+    const old = A.live;
+    cleanup();
+    await mountHook();
+    const key = A.rows.find((r) => r.name === 'Firefox')!.key;
+    // The newest read of the row is one the page that went had asked for.
+    S.status = () => new Promise((r) => { answer = r; });
+    const n = S.reads.length;
+    const checked = live.liveCheck(old, key);
+    await waitFor(() => expect(S.reads).toHaveLength(n + 1));
+    await act(async () => void (answer({ ok: true, code: 'running', message: '', state: 'running', handle: H(T, 8004, 'window') }), await checked));
+    expect(S.watches.map((w) => w.by)).toEqual([2]);
+  });
+
+  it('two places show the computer: when the one that follows goes, the other takes the app up at once', async () => {
+    S.status = running;
+    let both = true;
+    let B!: Apps;
+    const Other = () => { B = useApps({ target: useCurrentComputer() as Target, nav: { select: () => undefined } }); return null; };
+    let redraw!: () => void;
+    const Two = () => {
+      const [, force] = useState(0);
+      redraw = () => force((n) => n + 1);
+      return <>{both ? <Other /> : null}<Hook /></>;
+    };
+    View = () => <Two />;
+    await renderPage(page, { path: '/apps' });
+    await screen.findByText('hook');
+    await waitFor(() => expect(B.live.m && A.live.m).toBeTruthy());
+    await stored(Date.now() - 60000, 'window', B);
+    await waitFor(() => expect(S.watches).toHaveLength(1));
+    const goes = S.watches[0]!;
+    expect(goes.by).toBe(1);
+    await act(async () => { both = false; redraw(); });
+    expect(goes.o.signal.aborted).toBe(true);
+    await waitFor(() => expect(S.watches).toHaveLength(2));
+    expect(S.watches[1]!.by).toBe(2);
+    expect(S.watches[1]!.o.signal.aborted).toBe(false);
+  });
+
+  it('an Open asked for by a page that went is sent by the page shown now', async () => {
+    await mountHook();
+    const old = A;
+    cleanup();
+    await mountHook();
+    ops.addLaunch({ key: 'late', name: 'Firefox', app: 'firefox', opensIn: 'screen', state: 'starting', code: '', terminal: null, handle: '', source: '', command: '', settings: [], urls: {}, startedAt: Date.now(), computer: CID });
+    await act(async () => void (await live.liveOpen(old.live, 'late', { ...item, app: 'firefox', name: 'Firefox', id: 'fx', opensIn: 'screen' }, { opensIn: 'screen' })));
+    expect(S.openedBy).toEqual([2]);
+  });
+
+  it('a start whose page was left with no other page shown is not followed by anyone, and read when a page shows it again', async () => {
+    let answer!: (v: unknown) => void;
+    S.open = () => new Promise((r) => { answer = r; });
+    await mountHook();
+    let sent!: Promise<unknown>;
+    await act(async () => void (sent = A.launch({ ...item, app: 'firefox', name: 'Firefox', id: 'fx', opensIn: 'screen' }, { opensIn: 'screen' })));
+    await waitFor(() => expect(S.opens).toBe(1));
+    cleanup();
+    await act(async () => void (answer({ ok: true, code: 'running', message: '', state: 'running', handle: H(T, 8004, 'window') }), await sent));
+    expect(S.watches).toHaveLength(0);
+    S.status = running;
+    await mountHook();
+    await waitFor(() => expect(S.watches).toHaveLength(1));
+  });
+
+  it('none for an app in a terminal, one that is ready, or one started more than ten minutes ago', async () => {
+    const seen = async () => { await waitFor(() => expect(S.reads.length).toBeGreaterThan(0)); await act(async () => void (await new Promise((r) => setTimeout(r, 20)))); };
+    const fresh = async () => { await act(async () => saveRecent(readRecent(null))); cleanup(); ops.reset(); await mountHook(); S.reads.length = 0; };
+    S.status = running;
+    await mountHook();
+    await stored(Date.now(), 'terminal');
+    await seen();
+    await fresh();
+    await stored(Date.now() - 11 * 60000);
+    await seen();
+    await fresh();
+    S.status = (h) => Promise.resolve({ ok: true, code: 'ready', message: '', state: 'ready', handle: h });
+    await stored(Date.now());
+    await seen();
+    expect(S.watches).toHaveLength(0);
+  });
+});
+
 // ── an untagged read that answers after the marker ──
 
 describe('untagged reads answering after the hold', () => {
@@ -825,7 +1177,8 @@ describe('a Files launch on a tile and in a folder', () => {
     const row = await within(table).findByRole('row', { name: /Nano/ });
     await userEvent.click(within(row).getByRole('button', { name: 'Row actions' }));
     await screen.findByRole('menuitem', { name: strings['act.details'] });
-    expect(screen.queryByRole('menuitem', { name: strings['menu.stop'] })).toBeNull();
+    // "Stop" or "Stop…", never "Stop tracking…", which this row may offer.
+    expect(screen.queryByRole('menuitem', { name: new RegExp(`^${strings['menu.stop']}…?$`) })).toBeNull();
     expect(S.closes).toHaveLength(0);
   });
 
@@ -888,6 +1241,28 @@ describe('a Files launch on a tile and in a folder', () => {
     await act(async () => void (await Hr.launch(sent[0] as typeof app, { opensIn: 'terminal' })));
     await waitFor(() => expect(S.opens).toBe(2));
     expect(S.reqs[1]).toMatchObject({ app: 'htop', cwd: CWD });
+  });
+
+  it.each([['openAgain', false], ['restart', true]] as const)('%s through its plan, its page left and its start failed: only a Restart says that the app was stopped', async (press, stopped) => {
+    const T = 'a7'.repeat(8);
+    clearToasts();
+    S.status = never;
+    S.close = () => Promise.resolve({ ok: true, code: 'stopped', message: '', state: 'stopped' });
+    S.open = () => Promise.resolve({ ok: true, code: 'running', message: '', state: 'running', handle: H(T) });
+    await mountHere();
+    await act(async () => void (await Hr.open(app, { opensIn: 'terminal' })));
+    const r = Hr.rows.find((x) => x.p === 'apphere')!;
+    let answer!: (v: unknown) => void;
+    S.open = () => new Promise((done) => { answer = done; });
+    await act(async () => { if (press === 'restart') void Hr.restart(r); else Hr.act(r, 'openAgain'); });
+    await waitFor(() => expect(S.opens).toBe(2));
+    expect(S.closes).toHaveLength(stopped ? 1 : 0);
+    cleanup();
+    await act(async () => { answer({ ok: false, code: 'no_candidates', message: '', notSent: true }); await new Promise((done) => setTimeout(done, 20)); });
+    const said = toastQueue().visibleToasts.map((x) => x.content);
+    expect(said.map((x) => x.title)).toEqual([strings['st.notStarted'].replace('{{name}}', 'htop')]);
+    expect(said[0]?.body).toBe(stopped ? strings['st.notStartedNext'] : undefined);
+    clearToasts();
   });
 
   it('a refused recovery (made for another computer) stops nothing and sends nothing: Restart and Open again say so, the row keeps its own state', async () => {

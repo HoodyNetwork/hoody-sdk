@@ -1,19 +1,24 @@
 // The Test tab: two panes at wide widths, the request on the start side and the answer on the other. Saved tests stay
 // with the script on its computer; a request can be saved as one, and a saved one run again or removed.
 import { computerSel, hostEnv } from '@core';
-import { Button, CodeBlock, ConfirmDialog, Disclosure, EmptyState, Facts, FieldRow, ItemList, NotifyHint, Row, RowNote, Select, Spinner, Stack, StatusPill, SubSection, TextField, formatBytes, notifyAlert, showToast, useStrings } from '@kit';
-import { useEffect, useId, useRef, useState } from 'react';
+import { Button, CodeBlock, ConfirmDialog, Disclosure, EmptyState, Facts, FieldRow, ItemList, NotifyHint, Row, RowNote, Spinner, Stack, StatusPill, SubSection, TextField, codeLangOfText, formatBytes, notifyAlert, showToast, useStrings, type ColouredLang } from '@kit';
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useRunTest, useTests, useTestsDelete, useTestsPut, type RunHeld } from '../data';
 import { links } from '../links';
 import { folderOf, itemKey, looksJson, methodSuggest, newOpId, probeRoute, savedBody, savedBodyKind, typedBodyKind, type BodyKind } from '../logic';
 import { scrubDisplay } from '../secrets';
+import { windowMember, type WindowRoute } from './windowRoute';
+import { ChooseOne } from './Choose';
 import strings from '../strings.en.json';
 import type { CompScripts, ScriptItem, TestCase } from '../types';
 import { ChangeBanner, InlineOutcome } from './Bits';
+import { Into } from './Into';
 import { forScript, ofPath, readBackOf, useChange } from './ops';
 import { sentOf, useOpCheck } from './opcheck';
 import s from './parts.module.css';
 
+/** Data to send as an example: the same in every language. */
+const BODY_EXAMPLE = '{"name": "Ada"}';
 const rand = (n: number): Uint8Array => crypto.getRandomValues(new Uint8Array(n));
 
 /**
@@ -50,8 +55,13 @@ export function formIn(forms: TestForms, key: string): { current: TestForm | nul
   return at;
 }
 
+/** A titled part of the request and its answer; `bare`: the bench's own head already names it. */
+function Part({ title, description, bare, children }: { title: string; description?: string; bare: boolean; children: ReactNode }) {
+  return bare ? <>{children}</> : <SubSection title={title} {...(description ? { description } : {})}>{children}</SubSection>;
+}
+
 /** Send a test request, inspect the answer or save the request for reuse. */
-export function TestTab({ item, comp, focusSend = 0, onSendFocused, form }: { item: ScriptItem; comp: CompScripts; focusSend?: number; onSendFocused?: () => void; form?: { current: TestForm | null } }) {
+export function TestTab({ windowRoute, item, comp, focusSend = 0, onSendFocused, form, bench = false, quiet = false, answerAt }: { /** The bench's place for the answer and the saved tests; the request stands where this is drawn. */ answerAt?: HTMLElement | null;  /** On the bench: one narrow column beside the code. */ bench?: boolean; /** Another button leads now (Save, while the code is changed). */ quiet?: boolean; windowRoute?: WindowRoute; item: ScriptItem; comp: CompScripts; focusSend?: number; onSendFocused?: () => void; form?: { current: TestForm | null } }) {
   const t = useStrings(strings);
   const grid = useRef<HTMLDivElement>(null);
   const consumed = useRef(onSendFocused);
@@ -94,6 +104,7 @@ export function TestTab({ item, comp, focusSend = 0, onSendFocused, form }: { it
   // How the body field's text is sent: a saved test's kind while its body is shown unedited; undefined once typed (typedBodyKind).
   const [bodyAs, setBodyAs] = useState<BodyKind | undefined>(was?.bodyAs);
   const [name, setName] = useState(was?.name ?? '');
+  const [naming, setNaming] = useState(!!was?.name);
   const [typed, setTyped] = useState(was?.typed ?? false);
   // The request the form shows now, also for a send that waited since an earlier render, and for a saved test put into it just now.
   const formNow = useRef({ method, route, body, bodyAs });
@@ -110,6 +121,13 @@ export function TestTab({ item, comp, focusSend = 0, onSendFocused, form }: { it
   const [askAgain, setAskAgain] = useState<{ hold: RunHeld | null; q: Shown } | null>(null);
   // Remove asks first, bound to the one saved test it names: closes if that test leaves the saved set before the press.
   const [removeId, setRemoveId] = useState<string | null>(null);
+  const [requested, consume] = windowRoute ?? [];
+  useEffect(() => {
+    if (!requested?.startsWith('remove-test-') || !consume || tests.isPending) return;
+    const target = windowMember(tests.data?.cases ?? [], (c) => c.id, requested.slice('remove-test-'.length));
+    consume(undefined, { replace: true, keepScroll: true });
+    if (target && comp.caps?.tests && comp.instances !== null && !item.managed && !tests.isError && !saving.locked) setRemoveId(target.id);
+  }, [requested, consume, tests.data, tests.isPending, tests.isError, saving.locked, comp.caps?.tests, comp.instances, item.managed]);
   const removeAsk = removeId === null ? undefined : tests.data?.cases.find((x) => x.id === removeId);
   useEffect(() => { if (removeId !== null && !removeAsk) setRemoveId(null); }, [removeId, removeAsk]);
   // The request the banner shows. b is null for a held request found after a remount: core keeps neither its body nor its
@@ -212,11 +230,19 @@ export function TestTab({ item, comp, focusSend = 0, onSendFocused, form }: { it
   };
   // Opened only for the hold the banner shows now: a request bound to another token (or to none while one is held) waits
   // for the banner to show the hold first.
-  const onSendAgain = () => {
+  const onSendAgain = useCallback(() => {
     const q = last.current;
-    if (!q || (q.hold ?? null) !== (run.held?.hold ?? null)) return;
-    setAskAgain({ hold: run.held, q });
-  };
+    if (!q || (q.hold ?? null) !== (held?.hold ?? null)) return;
+    setAskAgain({ hold: held, q });
+  }, [held]);
+  // A link can open only the warning for this request. A remount has no body to resend.
+  useEffect(() => {
+    if (!consume || (requested !== 'repeat-test' && requested !== 'stop-test')) return;
+    consume(undefined, { replace: true, keepScroll: true });
+    const q = last.current;
+    if (!q || send.busy || (!held && send.out?.kind !== 'pending')) return;
+    if ((q.b === null) === (requested === 'stop-test')) onSendAgain();
+  }, [requested, consume, send.busy, send.out?.kind, held, onSendAgain]);
   // The warning is bound to the hold it was opened for: once that hold is gone or replaced, it closes.
   const askedHold = askAgain?.hold?.hold ?? null;
   useEffect(() => { if (askedHold !== null && run.held?.hold !== askedHold) setAskAgain(null); }, [askedHold, run.held?.hold]);
@@ -255,102 +281,22 @@ export function TestTab({ item, comp, focusSend = 0, onSendFocused, form }: { it
     if (form?.current?.of === of && form.current.name === name) form.current = { ...form.current, name: '' };
   };
 
-  // The answer as shown (already scrubbed when stored), coloured as JSON when it is JSON, plain otherwise (the text never changes).
+  // The answer as shown (already scrubbed when stored), in the colours of its language when that is certain, plain otherwise (the text never changes).
   const shownBody = answer && bodyShown ? answer.body : '';
+  const shownLang: ColouredLang | 'plain' = looksJson(shownBody) ? 'json' : (codeLangOfText(shownBody) ?? 'plain');
   // A withheld answer's content type and headers draw only with its body; any other answer shows them at once.
   const factsShown = !!answer && (!answer.withheld || bodyShown);
   const saveNoteId = useId();
   const saveReason = saving.locked ? t('test.saveWait') : !tests.data ? t('test.saveNeedsList') : !name.trim() ? t('test.saveNeedName') : undefined;
 
-  return (
-    <Stack gap={4}>
-      <div className={s.testGrid} ref={grid}>
-        {/* Each pane in its own cell: two sections side by side are not a run of sections (no rule between them). */}
-        <div className={s.testCell}>
-        <SubSection title={t('test.request')} description={t('test.body')}>
-          <Stack gap={3}>
-            <FieldRow>
-              <Select
-                label={t('test.method')}
-                options={[
-                  { value: 'GET', label: 'GET' },
-                  { value: 'POST', label: 'POST' },
-                ]}
-                value={method}
-                onChange={(v) => { setMethod(v as 'GET' | 'POST'); setTyped(true); }}
-              />
-              <div className={s.grow}>
-                <TextField label={t('test.address')} value={route} onChange={(v) => { setRoute(v); setTyped(true); }} mono />
-              </div>
-            </FieldRow>
-            {method === 'POST' ? <TextField label={t('test.requestBody')} value={body} onChange={(v) => { setBody(v); setBodyAs(undefined); setTyped(true); }} multiline rows={6} mono /> : null}
-            <Row wrap>
-              <Button variant="primary" icon="play" busy={send.busy} isDisabled={send.locked} onPress={() => void go()} data-send="">
+  const sendButton = (
+              <Button variant={quiet ? 'secondary' : 'primary'} icon="play" busy={send.busy} isDisabled={send.locked} onPress={() => void go()} data-send="">
                 {t('test.send')}
               </Button>
-              <InlineOutcome out={send.out} what="tests" onDismiss={send.settle} />
-              {/* The terminal stacks the Answer under the request and the save form, out of view on a short screen: the
-                  answer's verdict also shows by Send, so a pass and a failure never look alike there. The web shows the
-                  Answer beside the request (or right under it), so it is not repeated. An unknown outcome says itself above.
-                  Only for the request the form still holds, and never while a send is held: a changed address, method,
-                  body or body encoding, or a held request the form now shows, is not what that verdict answered. */}
-              {answer && !answer.unknown && !send.busy && !run.held && send.out?.kind !== 'pending' && answer.sent.m === method && answer.sent.r === route && (method === 'GET' || (answer.sent.b === body && answer.sent.as === bodyAs)) && hostEnv().browserPage !== true ? (
-                <>
-                  <StatusPill tone={answer.status < 400 ? 'ok' : 'danger'} dot>
-                    {answer.status < 400 ? t('test.ok') : t('test.failed')} · {answer.status}
-                  </StatusPill>
-                  <RowNote>{t('test.took', { ms: answer.ms })}</RowNote>
-                </>
-              ) : null}
-              {send.out?.kind === 'pending' ? <Button size="sm" icon="reload" onPress={onSendAgain}>{t(again.button)}</Button> : null}
-            </Row>
-            <ConfirmDialog
-              overlayId="script-test-remove" confirmIcon="trash"
-              isOpen={!!removeAsk}
-              onOpenChange={(o) => { if (!o) setRemoveId(null); }}
-              title={t('test.removeTitle', { name: removeAsk?.name ?? '' })}
-              body={t('test.removeBody')}
-              tone="danger"
-              confirmLabel={t('test.remove')}
-              // A change to the saved tests that began while the confirm is open leaves it open with Remove off, saying why.
-              {...(saving.locked ? { confirmDisabled: true, confirmDisabledReason: t('test.removeWait') } : {})}
-              onConfirm={() => {
-                const c = removeAsk;
-                if (c && saving.locked) return;
-                setRemoveId(null);
-                if (!c) return;
-                void writeCases(tests.data?.cases.filter((x) => x.id !== c.id) ?? [], t('test.removedToast'));
-              }}
-            />
-            <ConfirmDialog
-              overlayId="scripts-test-send-again"
-              confirmIcon="reload"
-              isOpen={askAgain !== null}
-              onOpenChange={(open) => { if (!open) setAskAgain(null); }}
-              title={t(again.title)}
-              body={t(again.body)}
-              confirmLabel={t(again.confirm)}
-              onConfirm={() => void sendAgain()}
-            />
-            {/* A request can be saved as a test before it is run, or when the script does not answer. */}
-            {canSave ? (
-              <Stack gap={1}>
-                <FieldRow>
-                  <div className={s.grow}>
-                    <TextField label={t('test.saveName')} value={name} onChange={setName} />
-                  </div>
-                  <Button isDisabled={saveReason !== undefined} aria-describedby={saveReason ? saveNoteId : undefined} busy={saving.busy} onPress={() => void saveAsTest()}>
-                    {t('test.saveAs')}
-                  </Button>
-                </FieldRow>
-                {saveReason ? <RowNote><span id={saveNoteId}>{saveReason}</span></RowNote> : null}
-              </Stack>
-            ) : null}
-          </Stack>
-        </SubSection>
-        </div>
+  );
+  const answerPart = (
         <div className={s.testCell}>
-        <SubSection title={t('test.answer')}>
+        <Part title={t('test.answer')} bare={bench && !send.busy && !answer}>
           {send.busy ? (
             <>
               <Spinner label={t('outcome.busy')} />
@@ -391,16 +337,19 @@ export function TestTab({ item, comp, focusSend = 0, onSendFocused, form }: { it
                   {answer.withheld ? (bodyShown ? t('test.hideAnswer') : t('test.showAnswer')) : bodyShown ? t('test.hideBody') : t('test.showBody')}
                 </Button>
               </span>
-              {bodyShown ? <div className={s.answerCode}><CodeBlock label={t('test.answer')} code={shownBody} lang={looksJson(shownBody) ? 'json' : 'plain'} wrap // reason: a response body that is not JSON shows as the server sent it
+              {bodyShown ? <div className={s.answerCode}><CodeBlock label={t('test.answer')} code={shownBody} lang={shownLang} wrap // reason: a response body of no certain language shows as the server sent it
               /></div> : null}
             </div>
+          ) : bench ? (
+            <div className={s.noAnswer}>{item.lastRun ? <b data-bad={item.lastRun === 'failed' ? '' : undefined}>{t(`lastRun.${item.lastRun}`)}</b> : null}<span>{t('test.noAnswerBody')}</span></div>
           ) : (
             <EmptyState size="sm" icon="play" title={t('test.noAnswer')} body={t('test.noAnswerBody')} />
           )}
-        </SubSection>
+        </Part>
         </div>
-      </div>
-      <SubSection title={t('test.saved')} state={{ kind: 'ready' }}>
+  );
+  /* On the bench a script without saved tests says nothing about them: Save as test stands by Send. */
+  const savedPart = bench && comp.caps?.tests && !saving.out && !tests.data?.cases?.length ? null : <SubSection title={t('test.saved')} state={{ kind: 'ready' }}>
         <ChangeBanner out={saving.out} what="tests" onDismiss={saving.settle} onCheck={() => opSaved.checkWith(place, saving.settle, () => readBackOf(saving.settle, putH, delH), () => { void tests.refetch(); })} onForce={saving.force} />
         {!comp.caps?.tests ? (
           <EmptyState size="sm" icon="info" title={t('test.oldKit')} body={t('test.oldKitBody')} />
@@ -410,7 +359,7 @@ export function TestTab({ item, comp, focusSend = 0, onSendFocused, form }: { it
             items={tests.data.cases.map((c) => {
               const runIt = {
                 id: 'run',
-                label: t('test.run'),
+                label: t(bench ? 'bench.run' : 'test.run'),
                 icon: 'play' as const,
                 ...(send.locked ? { disabledReason: t('test.runWait') } : savedBody(c.body) === null ? { disabledReason: t('test.runBodyUnreadable') } : {}),
                 onPress: () => {
@@ -449,7 +398,99 @@ export function TestTab({ item, comp, focusSend = 0, onSendFocused, form }: { it
         ) : (
           <EmptyState size="sm" title={t('test.noSaved')} body={t('test.noSavedBody')} />
         )}
-      </SubSection>
+      </SubSection>;
+
+  return (
+    <Stack gap={4}>
+      <div className={bench ? s.testBench : s.testGrid} ref={grid}>
+        {/* Each pane in its own cell: two sections side by side are not a run of sections (no rule between them). */}
+        <div className={s.testCell}>
+        <Part title={t('test.request')} description={t('test.body')} bare={bench}>
+          <Stack gap={3}>
+            <FieldRow>
+              <ChooseOne
+                drawn
+                label={t('test.method')}
+                options={[
+                  { value: 'GET', label: 'GET' },
+                  { value: 'POST', label: 'POST' },
+                ]}
+                value={method}
+                onChange={(v) => { setMethod(v as 'GET' | 'POST'); setTyped(true); }}
+              />
+              <div className={s.grow}>
+                <TextField label={t('test.address')} value={route} onChange={(v) => { setRoute(v); setTyped(true); }} mono />
+              </div>
+              {bench ? sendButton : null}
+              {canSave && bench && !naming ? <Button size="sm" variant="ghost" icon="plus" onPress={() => setNaming(true)}>{t('test.saveAs')}</Button> : null}
+            </FieldRow>
+            {method === 'POST' ? <TextField label={t('test.requestBody')} placeholder={BODY_EXAMPLE} value={body} onChange={(v) => { setBody(v); setBodyAs(undefined); setTyped(true); }} multiline rows={6} mono /> : null}
+            <Row wrap>
+              {bench ? null : sendButton}
+              <InlineOutcome out={send.out} what="tests" onDismiss={send.settle} />
+              {/* The terminal stacks the Answer under the request and the save form, out of view on a short screen: the
+                  answer's verdict also shows by Send, so a pass and a failure never look alike there. The web shows the
+                  Answer beside the request (or right under it), so it is not repeated. An unknown outcome says itself above.
+                  Only for the request the form still holds, and never while a send is held: a changed address, method,
+                  body or body encoding, or a held request the form now shows, is not what that verdict answered. */}
+              {answer && !answer.unknown && !send.busy && !run.held && send.out?.kind !== 'pending' && answer.sent.m === method && answer.sent.r === route && (method === 'GET' || (answer.sent.b === body && answer.sent.as === bodyAs)) && hostEnv().browserPage !== true ? (
+                <>
+                  <StatusPill tone={answer.status < 400 ? 'ok' : 'danger'} dot>
+                    {answer.status < 400 ? t('test.ok') : t('test.failed')} · {answer.status}
+                  </StatusPill>
+                  <RowNote>{t('test.took', { ms: answer.ms })}</RowNote>
+                </>
+              ) : null}
+              {send.out?.kind === 'pending' ? <Button size="sm" icon="reload" onPress={onSendAgain}>{t(again.button)}</Button> : null}
+            </Row>
+            <ConfirmDialog sign="scripts"
+              overlayId="script-test-remove" confirmIcon="trash"
+              isOpen={!!removeAsk}
+              onOpenChange={(o) => { if (!o) setRemoveId(null); }}
+              title={t('test.removeTitle', { name: removeAsk?.name ?? '' })}
+              body={t('test.removeBody')}
+              tone="danger"
+              confirmLabel={t('test.remove')}
+              // A change to the saved tests that began while the confirm is open leaves it open with Remove off, saying why.
+              {...(saving.locked ? { confirmDisabled: true, confirmDisabledReason: t('test.removeWait') } : {})}
+              onConfirm={() => {
+                const c = removeAsk;
+                if (c && saving.locked) return;
+                setRemoveId(null);
+                if (!c) return;
+                void writeCases(tests.data?.cases.filter((x) => x.id !== c.id) ?? [], t('test.removedToast'));
+              }}
+            />
+            <ConfirmDialog sign="scripts"
+              overlayId="scripts-test-send-again"
+              confirmIcon="reload"
+              isOpen={askAgain !== null}
+              onOpenChange={(open) => { if (!open) setAskAgain(null); }}
+              title={t(again.title)}
+              body={t(again.body)}
+              confirmLabel={t(again.confirm)}
+              onConfirm={() => void sendAgain()}
+            />
+            {/* A request can be saved as a test before it is run, or when the script does not answer. */}
+            {canSave && (!bench || naming) ? (
+              <Stack gap={1}>
+                <FieldRow>
+                  <div className={s.grow}>
+                    <TextField label={t('test.saveName')} value={name} onChange={setName} />
+                  </div>
+                  <Button isDisabled={saveReason !== undefined} aria-describedby={saveReason ? saveNoteId : undefined} busy={saving.busy} onPress={() => void saveAsTest()}>
+                    {t('test.saveAs')}
+                  </Button>
+                </FieldRow>
+                {saveReason ? <RowNote><span id={saveNoteId}>{saveReason}</span></RowNote> : null}
+              </Stack>
+            ) : null}
+          </Stack>
+        </Part>
+        </div>
+        {bench ? null : answerPart}
+      </div>
+      {bench ? (answerAt ? <Into place={answerAt}>{answerPart}{savedPart}</Into> : null) : savedPart}
     </Stack>
   );
 }

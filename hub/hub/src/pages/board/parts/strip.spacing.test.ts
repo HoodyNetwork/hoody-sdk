@@ -43,9 +43,9 @@ describe('the Board strip\'s room', () => {
   });
 
   it('where the shell is a phone\'s and the top bar keeps no such room, neither do strip and tiles', () => {
-    // The shell says it (shell/AppShell.gutter.test.ts has the two values); the Board asks for no window width of its own.
+    // The shell says it (shell/AppShell.gutter.test.ts has the two values); the Board has no value of its own by window width.
     expect(css.match(/scrollbar-gutter:/g)).toHaveLength(2);
-    expect(css).not.toMatch(/@media \(width/);
+    expect(css.slice(css.search(/@media \(width/))).not.toMatch(/scrollbar-gutter:/);
   });
 
   it('the short note is as high as the controls beside it, with a mouse too', () => {
@@ -63,8 +63,10 @@ describe('the Board strip\'s room', () => {
     expect(strip).not.toMatch(/size="sm"/);
     expect(strip.match(/variant="primary" chip=\{false\} size="toolbar"/g)).toHaveLength(2);
     const icons = strip.match(/<IconButton [^>]*size="toolbar"/g) ?? [];
-    expect(icons).toHaveLength(6); // Focus stands in it twice: with its key, and without it on Home (FocusPlain)
-    for (const x of icons) expect(x).toContain('variant="secondary"');
+    // Focus stands in it twice: with its key, and without it on Home (FocusPlain). The + three times: a menu, a press, off.
+    expect(icons).toHaveLength(7);
+    // "..." beside the Board's name has no frame, as every such menu.
+    for (const x of icons) if (!x.includes('icon="dots"')) expect(x).toContain('variant="secondary"');
   });
 
   it('the inset comes and goes with the strip, and the tile area keeps its one place in the tree', () => {

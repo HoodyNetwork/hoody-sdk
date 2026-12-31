@@ -1,0 +1,9 @@
+{
+  "low": "Disk hampir penuh di {{server}}",
+  "low.body": "Tersisa sekitar {{free}} untuk semua komputernya.",
+  "low.body.exact": "Tersisa {{free}} untuk semua komputernya.",
+  "full": "Disk penuh di {{server}}",
+  "full.body": "Program di komputernya mungkin tidak dapat menyimpan lagi.",
+  "unnamed": "salah satu server Anda",
+  "open": "Lihat yang dapat membantu"
+}

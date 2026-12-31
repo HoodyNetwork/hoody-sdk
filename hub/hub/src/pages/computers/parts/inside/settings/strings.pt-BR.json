@@ -1,0 +1,11 @@
+{
+  "has": "O que ele tem",
+  "made": "Escolhido quando foi criado.",
+  "colour.pick": "Deixar {{name}} {{colour}}",
+  "colour.other": "Outra cor",
+  "name.save": "Salvar",
+  "name.cancel": "Cancelar",
+  "up.tip": "Ligado desde",
+  "up.for": "há {{duration}}",
+  "up.about": "Há quanto tempo está ligado"
+}

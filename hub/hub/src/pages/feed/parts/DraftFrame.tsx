@@ -10,7 +10,7 @@
 // Every frame of the Feed that is filled with a text stands in this file. One of them is never shown and has a script: MeasureFrame.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { hostEnv, newKey } from '@core';
-import { Disclosure, ExtLink, Skeleton, Stack, useStrings } from '@kit';
+import { Disclosure, ExtLink, Skeleton, Stack, useDocumentTheme, useStrings } from '@kit';
 import { measuredOf, noteBare, type Measured } from '../measured';
 import { useBox, type Box } from '../room';
 import strings from '../strings.en.json';
@@ -62,7 +62,8 @@ export function DraftFrame({ title, html, className }: { title: string; html: st
   const [size, setSize] = useState({ of: '', wide: 0, w: 0, h: 0 });
   const isKnown = size.of === html && size.wide === w;
   // While its place becomes wider or narrower, the last picture stays.
-  const src = useMemo(() => (size.of === html && size.w > 0 ? pictureOfPage(html, { ...size, window: WINDOW }) : ''), [html, size]);
+  const isDark = useDocumentTheme() === 'dark';
+  const src = useMemo(() => (size.of === html && size.w > 0 ? pictureOfPage(html, { ...size, window: WINDOW, isDark }) : ''), [html, size, isDark]);
   return (
     <Stack gap={2}>
       <div ref={box} className={className} data-feed-page="">

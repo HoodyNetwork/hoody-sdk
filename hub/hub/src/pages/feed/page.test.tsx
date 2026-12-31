@@ -8,6 +8,7 @@ import { dropDecks, refreshFeeds } from './data';
 import { engineOf, resetFixtureServer } from './fixtures';
 import { links } from './links';
 import page from './page';
+import { isNewVersion } from './parts/Desk';
 import tips from './parts/Tips.strings.en.json';
 import first from './parts/First.strings.en.json';
 import run from './parts/Run.strings.en.json';
@@ -15,6 +16,7 @@ import { routes } from './routes';
 import { EngineError, SAMPLE_CHOICES, SAMPLE_MODELS } from './sampleEngine';
 import strings from './strings.en.json';
 import { cardStands, lineOffers, lineSays, moreButton, onScreen } from './testRig';
+import type { Made, Working } from './types';
 
 const open = (state: string, path = '/feed') => renderPage(page, { state, path });
 /** There, and the card takes a press by now. Looked up once more then: what the agent said meanwhile may have drawn it anew. */
@@ -81,7 +83,7 @@ describe('where there is no Feed', () => {
     expect(await text('The Feed is switched off on this computer.')).toBeVisible();
     expect(screen.getByText(/^Say what should get better\. .* a page, a message, a plan\.$/)).toBeVisible();
     await userEvent.click(await button('Switch it on'));
-    expect(await text(first.about)).toBeVisible();
+    expect(await screen.findByRole('textbox', { name: strings['begin.words'] }, SOON)).toBeVisible();
   });
   it('the agent cannot read its settings: says that, and does not offer the switch', async () => {
     await open('unread');
@@ -116,7 +118,7 @@ describe('where there is no Feed', () => {
     expect(screen.queryByRole('button', { name: 'Check again' })).toBeNull();
     expect(await screen.findByRole('button', { name: /Starting/ }, { timeout: 8000 })).toBeVisible();
     agent = 'new';
-    expect(await screen.findByText(first.about, undefined, { timeout: 15_000 })).toBeVisible();
+    expect(await screen.findByText(strings['begin.words'], undefined, { timeout: 15_000 })).toBeVisible();
     expect(sent).toEqual(['restart']);
   }, 40_000);
   it('an agent too old, then restarted: "Check again" asks it anew', async () => {
@@ -127,7 +129,7 @@ describe('where there is no Feed', () => {
     expect(await text("This computer's agent is too old for the Feed.")).toBeVisible();
     feeds = true;
     await userEvent.click(await button('Check again'));
-    expect(await text(first.about)).toBeVisible();
+    expect(await screen.findByRole('textbox', { name: strings['begin.words'] }, SOON)).toBeVisible();
   });
   it('an agent too old: "Check again" shows that it asks, and can be pressed again after the same answer', async () => {
     let asked = 0;
@@ -171,7 +173,7 @@ describe('where there is no Feed', () => {
   it('stopped: the computer list is read again every few seconds, for it may be started elsewhere', async () => {
     const retryComputers = vi.fn();
     await renderPage(page, { state: 'running', path: '/feed', shell: { ...shell, computers: [{ ...shell.computers[0]!, running: false }], retryComputers } });
-    expect(await text('atlas is stopped')).toBeVisible();
+    expect(await text('atlas is off')).toBeVisible();
     await expect.poll(() => retryComputers.mock.calls.length, { timeout: 12_000 }).toBeGreaterThan(1);
   });
   it('a Feed that is gone: leads to those there are', async () => {
@@ -186,7 +188,7 @@ describe('where there is no Feed', () => {
 describe('a start', () => {
   it('three questions, then the start page; only Start starts it', async () => {
     const { router } = await open('none');
-    await text(first.about);
+    await text('What should Support desk work on?');
     await userEvent.click(await button(/^my-cli/));
     await text('What do you need for my-cli?');
     // The keyboard goes on to the next question, and that is the name it says.
@@ -204,7 +206,9 @@ describe('a start', () => {
     // Back does not lead to the three questions again: they would make a second Feed.
     expect(router.history.canGoBack()).toBe(false);
     // Who pays is said beside Start, and what a Feed changes for the Bots above it, the rest on request.
-    expect(await text('Costs nothing until you press. Your Claude plan pays it. The Feed has its own model, separate from Support desk’s.')).toBeVisible();
+    expect(await text('Costs nothing until you press. Your Claude plan pays it.')).toBeVisible();
+    expect(screen.getByText(first.readyBody)).toBeVisible();
+    expect(screen.queryByRole('button', { name: `About ${first.ready}` })).toBeNull();
     // What it starts with stands there to be read. To change it is one press away, in Settings.
     expect(rows()).toEqual({ Bots: 'Support desk', Folder: '/home/user/my-cli', Tone: 'Lively', Model: 'Automatic, Claude' });
     expect(screen.queryByRole('textbox')).toBeNull();
@@ -217,6 +221,19 @@ describe('a start', () => {
     await userEvent.click(await button('Start'));
     expect(await text('Installs are flat. Start with a landing page?')).toBeVisible();
     expect(engineOf('none')?.feeds.map((f) => f.wire.state)).toEqual(['running']);
+  });
+  it('a made Feed has its menu before Start on a phone', async () => {
+    await open('new');
+    await text(first.ready);
+    await userEvent.click(await button(strings['set.more']));
+    const menu = within(await screen.findByRole('menu', undefined, SOON));
+    for (const key of ['set.rename', 'set.restart', 'set.deleteDo'] as const) {
+      // One that asks first ends in three dots.
+      expect(menu.getByRole('menuitem', { name: new RegExp(`^${strings[key]}`) })).toBeVisible();
+    }
+    await userEvent.click(menu.getByRole('menuitem', { name: strings['set.rename'] }));
+    const rename = within(await screen.findByRole('alertdialog', undefined, SOON));
+    expect(rename.getByRole('textbox')).toHaveValue('CLI launch');
   });
   it('Change beside Start leads to everything it starts with, and what is saved there is what Start starts', async () => {
     await open('new');
@@ -296,11 +313,13 @@ describe('a start', () => {
       await text(/^Costs nothing until you press\. Your Claude plan pays it\./);
       expect(says()).not.toContain('Limit a day');
     });
-    // Beside a Bot on Hoody Free, "Your Claude plan pays it" read like that Bot's: the line says whose model it is, whatever pays.
-    it.each([['hoody-ai', 'Free, by Hoody AI.'], ['claude-code', 'Your Claude plan pays it.'], ['antigravity', 'Your Antigravity plan pays it.'], ['chatgpt', 'Your ChatGPT plan pays it.']])('%s pays: said of the Feed, and that its model is not the Bot’s', async (via, words) => {
+    // The payer stays in sight. The small i explains whose model it is, whatever pays.
+    it.each([['hoody-ai', 'Free, by Hoody AI.'], ['claude-code', 'Your Claude plan pays it.'], ['antigravity', 'Your Antigravity plan pays it.'], ['chatgpt', 'Your ChatGPT plan pays it.']])('%s pays: the price is visible and the model is explained in one press', async (via, words) => {
       await by(via, via);
       await expect.poll(says, { timeout: 5000 }).toContain(words);
-      expect(says()).toMatch(/The Feed has its own model, separate from .+’s\./);
+      expect(says()).not.toContain('The Feed has its own model');
+      await userEvent.click(await button('About Model'));
+      expect(await text(/The Feed has its own model, separate from .+’s\./)).toBeVisible();
     });
     it('free: only when every model is, and then nothing speaks of a cost', async () => {
       await by('hoody-ai', 'hoody-ai');
@@ -317,6 +336,21 @@ describe('a start', () => {
       await by('key', 'key');
       await expect.poll(rows, { timeout: 5000 }).toMatchObject({ Model: 'Automatic, Your own key' });
       expect(rows()).not.toHaveProperty('Small model');
+    });
+    // "Choose myself, Claude" named everything but what was chosen.
+    it.each([
+      ['one model for all', ['claude-haiku-5-5', 'claude-code'], ['claude-haiku-5-5', 'claude-code'], null, { Model: 'Claude Haiku 5.5' }],
+      ['two', ['claude-haiku-5-5', 'claude-code'], ['claude-sonnet-5-5', 'claude-code'], null, { Model: 'Claude Sonnet 5.5', 'Small model': 'Claude Haiku 5.5' }],
+      ['two, each with its own sign-in', ['claude-haiku-5-5', 'claude-code'], ['claude-sonnet-5-5', 'key'], null, { Model: 'Claude Sonnet 5.5, Your own key', 'Small model': 'Claude Haiku 5.5, Claude' }],
+      ['a third one that only repairs', ['claude-haiku-5-5', 'claude-code'], ['claude-sonnet-5-5', 'claude-code'], ['claude-opus-5-6', 'claude-code'], { Model: 'Claude Sonnet 5.5', 'Small model': 'Claude Haiku 5.5', 'Claude Opus 5.6': 'Repairs what a check finds.' }],
+    ])('chosen by hand, %s: the models stand there by name', async (_, questions, work, repair, words) => {
+      await by('claude-code', 'claude-code');
+      const refOf = ([model, via]: readonly string[]) => ({ model: `claude-code/${model}`, via });
+      const { settings } = engineOf('new')!.feeds[0]!.wire;
+      settings.models = { ...(settings.models as object), setup: 'own', questions: refOf(questions), work: refOf(work), repair: repair && refOf(repair) };
+      act(() => { refreshFeeds(); });
+      await expect.poll(() => Object.fromEntries(Object.entries(rows()).filter(([k]) => /model|Claude/i.test(k))), { timeout: 5000 }).toEqual(words);
+      expect(says()).not.toContain('Choose myself');
     });
     it('who pays for the drafts is not known: the plan is named for its own model only, not for all', async () => {
       await by('claude-code', 'key', '');
@@ -343,7 +377,8 @@ describe('a start', () => {
     const asked = first.when;
     const shops = () => engineOf('two')!.feeds.filter((f) => f.wire.name === 'my-cli').length;
     const answerAll = async (): Promise<void> => {
-      await userEvent.click(await button(/^my-cli/));
+      await button(strings['card.next']);
+      await userEvent.type(screen.getByRole('textbox', { name: strings['begin.words'] }), 'my-cli{Enter}');
       await userEvent.click(await button(first['need.page']));
       await text(asked);
       // With a Feed there already, who may give Bots work does not change by this answer: nothing is said about it.
@@ -419,11 +454,12 @@ describe('a start', () => {
     await text(first.ready);
     const id = String(engineOf('none')!.feeds[0]!.wire.id);
     await act(() => router.navigate({ href: `/feed?feed=${id}&sheet=settings` }));
-    await userEvent.click(await button(/^More/));
+    const settings = within(await screen.findByRole('dialog', { name: strings['set.title'] }, SOON));
+    await userEvent.click(settings.getByRole('button', { name: /^More/ }));
     await userEvent.click(await button('Delete…'));
-    await userEvent.type(await screen.findByRole('textbox', { name: /^Type .* to confirm$/ }), String(engineOf('none')!.feeds[0]!.wire.name));
+    expect(within(await screen.findByRole('alertdialog')).queryByRole('textbox')).toBeNull();
     await userEvent.click(await button('Delete this Feed'));
-    expect(await text(first.about)).toBeVisible();
+    expect(await screen.findByRole('textbox', { name: strings['begin.words'] }, SOON)).toBeVisible();
     expect(engineOf('none')?.feeds).toEqual([]);
   });
   it('an address starts nothing and changes nothing, also opened twice', async () => {
@@ -441,22 +477,28 @@ describe('a start', () => {
 
 describe('what stands still is said in one line, and the cards stay', () => {
   it.each([
-    ['usedUp', /^Your AI service is used up until .+\. 5 cards are still here\.$/, 'Choose a model'],
-    ['signedOut', /^Your AI service is not connected\. 5 cards are still here\.$/, 'Sign in'],
-    ['modelMissing', /^The model of this Feed is missing\. 5 cards are still here\.$/, 'Choose a model'],
+    ['usedUp', /^Your AI service is used up until .+\. 5\u00a0cards are still here\.$/, 'Choose a model'],
+    // Every model of this Feed runs on Claude, and the agent's list says that it is not signed in. Used up: no list says which one it is.
+    ['signedOut', /^Claude is not connected\. 5\u00a0cards are still here\.$/, 'Sign in'],
+    ['modelMissing', /^The model of this Feed is missing\. 5\u00a0cards are still here\.$/, 'Choose a model'],
     ['noPrice', /^Stopped: no price\. A limit a day needs a known price\. Choose another model, or switch the limit off\.$/, 'Choose a model'],
-    ['paused', /^Paused\. 5 cards are still here\.$/, 'Go on'],
-    ['dailyLimit', /^The next step may cost more than what is left of today's 50 cents\. 5 cards are still here\.$/, 'Go on today'],
-    ['strange', /^The agent stopped writing\. 5 cards are still here\.$/, 'Go on'],
-    ['tooMany', /^The Map is full\. No new questions are written\. Your answers still count\.$/, null],
-  ])('%s: one line, and at most one button', async (state, words, way) => {
+    ['paused', /^Paused\. 5\u00a0cards are still here\.$/, 'Go on'],
+    ['dailyLimit', /^The next step may cost more than what is left of today's 50 cents\. 5\u00a0cards are still here\.$/, 'Go on, up to 50 cents more'],
+    ['strange', /^The agent stopped writing\. 5\u00a0cards are still here\.$/, 'Go on'],
+    ['tooMany', /^The Map is full\. No new questions are written\. Your answers still count\. A new Feed has an empty Map\.$/, 'New Feed'],
+  ])('%s: one line and at most one button, a ring for a pause and a warning for a missing sign-in or other trouble', async (state, words, way) => {
     await open(state);
     await expect.poll(lineSays, SOON).toMatch(words);
     const line = document.querySelector('[data-feed-line]')!;
     expect(line).toBeVisible();
-    expect(line).toHaveAttribute('data-feed-line', 'stopped');
+    expect(line).toHaveAttribute('data-feed-line', state === 'paused' ? 'nothing' : 'stopped');
     // "Go on" is not among them while the cause is still there.
     expect(lineOffers()).toEqual(way === null ? [] : [way]);
+    // Wrong once: five were said to be here, and nothing told of the two behind the open one and its two rows.
+    if (lineSays().includes('5\u00a0cards')) {
+      expect(document.querySelectorAll('[data-feed-preview]')).toHaveLength(2);
+      expect(document.querySelector('[data-feed-further]')).toHaveTextContent('2 more');
+    }
     // A card can still be answered.
     await expect.poll(onScreen, SOON).not.toBeNull();
     const answers = [...document.querySelectorAll('[data-now] [data-feed-answers] button')];
@@ -465,23 +507,24 @@ describe('what stands still is said in one line, and the cards stay', () => {
   });
   it('the sign-in is there again: says so, and Go on starts it', async () => {
     await open('signedIn');
-    await expect.poll(lineSays, SOON).toMatch(/^Your AI service is connected again\./);
+    await expect.poll(lineSays, SOON).toMatch(/^Claude is connected again\./);
     expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull();
     await userEvent.click(await button('Go on'));
     await expect.poll(() => engineOf('signedIn')?.feeds[0]?.wire.problem ?? null).toBeNull();
   });
   it.each([
-    ['signed_out', 'Your AI service is connected again.', 'Your AI service is not connected.', 'Sign in'],
+    ['signed_out', 'Claude is connected again.', 'Claude is not connected.', 'Sign in'],
     ['feed_model_missing', 'The Feed can go on now.', 'The model of this Feed is missing.', 'Choose a model'],
   ])('%s: a Go on that did not help is not offered again, but what is missing', async (code, again, missing, way) => {
     // The sign-in is there and offers the model, as with a key the service refuses: the agent knows only that one is stored.
     await open('signedIn');
-    await expect.poll(lineSays, SOON).toContain('Your AI service is connected again.');
+    await expect.poll(lineSays, SOON).toContain('Claude is connected again.');
     const engine = engineOf('signedIn')!;
     const f = engine.feeds[0]!;
     const later = () => new Promise((r) => { setTimeout(r, 5); });
     await later();
-    engine.problem(f, code);
+    // This Feed stands still for its sign-in since before the page was opened; one that begins now is never "again" (signInList.test.tsx).
+    if (code !== 'signed_out') engine.problem(f, code);
     await expect.poll(lineSays, SOON).toContain(again);
     await userEvent.click(await button('Go on'));
     await expect.poll(() => f.wire.problem).toBeNull();
@@ -493,9 +536,33 @@ describe('what stands still is said in one line, and the cards stay', () => {
     expect(lineSays()).not.toContain(again);
     expect(lineOffers()).toEqual([way]);
   });
+  it('used up while the page is open: names the service, for the Feed was seen running on it; with models of two services it names none', async () => {
+    await open('running');
+    await expect.poll(onScreen, SOON).not.toBeNull();
+    const engine = engineOf('running')!;
+    const f = engine.feeds[0]!;
+    engine.problem(f, 'used_up', Date.now() + 3_600_000);
+    await expect.poll(lineSays, SOON).toMatch(/^Claude is used up until /);
+    const { models } = f.wire.settings as { models: { questions: object } };
+    engine.patch(f.wire.id, { models: { ...models, questions: { ...models.questions, via: 'hoody-ai' } } });
+    await expect.poll(lineSays, SOON).not.toContain('Claude');
+  });
+  it('a draft that is made anew is called a new version, beside the one that is ready', async () => {
+    await open('writing');
+    await expect.poll(() => document.querySelector('[data-feed-run]')?.textContent, SOON).toMatch(/Your landing page.*New version, started /);
+    const made = (over: Partial<Made>): Made => ({ id: 'm1', state: 'draft', before: '', ...over }) as Made;
+    const job: Working = { kind: 'draft', title: 'Your landing page', made: 'm1', since: 0 };
+    expect(isNewVersion(job, [made({})])).toBe(true);
+    // The first one of its kind, one of which nothing was finished before, and new questions.
+    expect(isNewVersion(job, [])).toBe(false);
+    expect(isNewVersion(job, [made({ state: 'writing' })])).toBe(false);
+    expect(isNewVersion({ ...job, kind: 'cards' }, [made({})])).toBe(false);
+    // The agent may name the new one: it says what it takes the place of.
+    expect(isNewVersion({ ...job, made: 'm2' }, [made({ id: 'm2', state: 'writing', before: 'm1' }), made({})])).toBe(true);
+  });
   it('no question came back: the reason the agent gives stands there', async () => {
     await open('askFailed');
-    await expect.poll(lineSays, SOON).toContain('No new question came back.');
+    await expect.poll(lineSays, SOON).toContain('Asking for new questions failed.');
     const f = engineOf('askFailed')!.feeds[0]!;
     const message = 'The sign-in for ChatGPT cannot be used right now; if that goes on, sign in again. Press Start to try again.';
     f.wire.problem = { ...(f.wire.problem as object), message };
@@ -523,7 +590,7 @@ describe('what stands still is said in one line, and the cards stay', () => {
     await userEvent.click(await button('Choose a model'));
     await userEvent.click(await screen.findByRole('button', { name: /Model$/ }, { timeout: 5000 }));
     const list = await screen.findByRole('listbox', undefined, { timeout: 5000 });
-    await userEvent.click(within(within(list).getByRole('group', { name: 'Hoody AI' })).getByRole('option', { name: /^Automatic/ }));
+    await userEvent.click(within(list).getByRole('option', { name: /^Automatic.* Hoody$/ }));
     await expect.poll(() => settingsOf(state).models.setup).toBe('auto');
     await userEvent.keyboard('{Escape}');
     await expect.poll(lineSays, SOON).toContain('The Feed can go on now.');
@@ -565,9 +632,9 @@ describe('what stands still is said in one line, and the cards stay', () => {
     await userEvent.click(goOn);
     await expect.poll(() => engineOf(state)?.feeds[0]?.wire.problem ?? null).toBeNull();
   });
-  it('Go on today starts it again', async () => {
+  it('Go on at the limit names the amount and starts it again', async () => {
     await open('dailyLimit');
-    await userEvent.click(await button('Go on today'));
+    await userEvent.click(await button('Go on, up to 50 cents more'));
     await expect.poll(() => engineOf('dailyLimit')?.feeds[0]?.wire.problem ?? null).toBeNull();
   });
   it('the stock is empty: a new card is coming, and what is being written stands under Made, one press away', async () => {
@@ -584,14 +651,14 @@ describe('what stands still is said in one line, and the cards stay', () => {
 describe('what today cost', () => {
   it('what the key paid and what the sign-in covered are two lines, never one sum', async () => {
     await open('keyAndPlan', '/feed?sheet=settings');
-    expect(await text('Paid with your own key today: 24 cents.')).toBeVisible();
-    expect(screen.getByText('Covered by your sign-in today: 42 cents at list price.')).toBeVisible();
+    expect(await text('24 cents with your own key')).toBeVisible();
+    expect(screen.getByText('42 cents at list price, covered by your sign-in')).toBeVisible();
     expect(screen.queryByText(/66 cents/)).toBeNull();
   });
   it('an unknown price is said in words, and no amount stands there', async () => {
     await open('noPrice', '/feed?sheet=settings');
-    expect(await text("Price not known for a part of today's work.")).toBeVisible();
-    expect(screen.queryByText(/^This Feed today/)).toBeNull();
+    expect(await text('Price not known for a part of the work')).toBeVisible();
+    expect(screen.queryByText(/cents|\$\d/)).toBeNull();
   });
 });
 
@@ -609,9 +676,12 @@ describe('the cards', () => {
     const items = engineOf('forYou')!.feeds[0]!.cards.find((c) => c.kind === 'for_you')!.items;
     expect(items.length).toBeGreaterThan(1);
     for (const i of items) expect(onScreen()).toHaveTextContent(`${i.question}${i.value}`);
+    // They count before the press: the Map has them already.
+    for (const i of items) expect(engineOf('forYou')!.feeds[0]!.places.find((p) => p.id === i.place)?.state).toBe('for_you');
+    await expect.poll(onScreen, SOON).toHaveTextContent(run['card.forYou']);
     await userEvent.click(moreButton()!);
     await userEvent.click(await screen.findByRole('menuitem', { name: run['more.earlier'] }));
-    await userEvent.click(await button(strings['map.title']));
+    await userEvent.click(within(await screen.findByRole('dialog', undefined, SOON)).getByRole('button', { name: strings['map.title'] }));
     const map = within(await screen.findByRole('dialog', { name: strings['map.title'] }, SOON));
     const backs = await map.findAllByRole('button', { name: /^Take back / }, SOON);
     expect(backs.length).toBeGreaterThan(1);
@@ -797,7 +867,9 @@ describe('the sheets', () => {
     await userEvent.click(older);
     expect(await text('There is a newer version of this.')).toBeVisible();
     await userEvent.click(await button('Back to Made'));
-    await userEvent.click(await button('Open Your landing page'));
+    // The page behind the window shows the newest one too.
+    await there(() => screen.findByText('put in, an older version', undefined, { timeout: 5000 }));
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Open Your landing page' }));
     expect((await screen.findAllByText(strings['made.olderIn'], undefined, { timeout: 5000 }))[0]).toBeVisible();
     expect(await button('Put in')).toHaveAttribute('aria-disabled', 'true');
     await userEvent.click(await button('Take it out'));
@@ -829,7 +901,8 @@ describe('the sheets', () => {
     await open('tenWishes');
     await improve();
     expect((await screen.findAllByText('There are ten wishes already. Remove one first.', undefined, { timeout: 5000 }))[0]).toBeVisible();
-    expect(await button('Bigger questions')).toBeDisabled();
+    // No suggestion is offered while there is no room for one.
+    expect(screen.queryByRole('button', { name: 'Bigger questions' })).toBeNull();
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Learned' }));
     expect(await text('Ask me more about issue 10')).toBeVisible();
   });
@@ -860,7 +933,7 @@ describe('the sheets', () => {
   });
   it('Settings: who pays is said, and no answer without the person is offered', async () => {
     await open('running', '/feed?sheet=settings');
-    expect(await text('Your Claude plan pays it.')).toBeVisible();
+    expect(await text('Your Claude plan')).toBeVisible();
     expect(screen.getByRole('dialog')).not.toHaveTextContent(/Answer by itself|Suggested answers/);
     // Looking at Settings changes nothing.
     expect(settingsOf('running').models.setup).toBe('auto');
@@ -885,7 +958,10 @@ describe('the sheets', () => {
     await open('two');
     await expect.poll(moreButton, { timeout: 5000 }).not.toBeNull();
     await userEvent.click(moreButton()!);
-    expect(await screen.findByRole('menuitem', { name: 'API docs' })).toBeVisible();
+    const other = await screen.findByRole('menuitem', { name: /^API docs/ });
+    expect(other).toBeVisible();
+    // With how many cards wait there, as its agent counts them.
+    expect(other).toHaveTextContent(/API docs\s*\d+ cards? waits?$/);
   });
 });
 

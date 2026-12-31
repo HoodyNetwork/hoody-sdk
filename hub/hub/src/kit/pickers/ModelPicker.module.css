@@ -1,17 +1,1 @@
-/* ModelPicker: the one line under the list (more models come with a provider) and its action, which runs on in the line. */
-.more {
-  margin: 0;
-  color: var(--hx-muted);
-  font-size: var(--fs-sm);
-}
-
-.more > button {
-  margin-inline-start: var(--sp-2);
-}
-
-/* On touch the action's box is --touch-min high: it reaches over the line's own words, so the line stays as low as its text. */
-@media (pointer: coarse) {
-  .more > button {
-    margin-block: calc((1lh - var(--touch-min)) / 2);
-  }
-}
+/* No longer used. */

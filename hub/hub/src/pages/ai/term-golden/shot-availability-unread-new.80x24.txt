@@ -2,12 +2,12 @@
 
 
  What should we do?
+ Give an agent a task, or just chat with a model.
 
 
  · AI chats run on a computer.
    We couldn’t check Free plan availability.
     Get a server   Try again
-
 
 
 

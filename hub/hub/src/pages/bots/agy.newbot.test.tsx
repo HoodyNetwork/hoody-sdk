@@ -3,13 +3,13 @@
 // made up. Before it is signed in, Gemini is one row: plan.walk.live.test.tsx and kit/pickers/planRows.test.ts.
 // eslint-disable-next-line no-restricted-imports -- a router harness for the drawer's URL state, not page code
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
-import { act, render, screen, userEvent, waitFor } from '@app/testing';
+import { act, render, waitFor } from '@app/testing';
 import { CoreQueryProvider, plan, queryClient } from '@core';
 import { boot, calls, onFetch, type Reply } from '@core/test/env';
 import { describe, expect, it } from 'vitest';
 import { registerTargets, type Computer } from './data';
-import { NewBotDrawer } from './parts/NewBotDrawer';
-import strings from './strings.en.json';
+import { createAnyway, pickModel } from './newbot.testkit';
+import { NewBotWindow } from './parts/newbot2/NewBotWindow';
 
 const R1 = 'aaaaaaaaaaaaaaaaaaaaaaa1';
 const SLOW = { timeout: 15_000 };
@@ -32,7 +32,7 @@ function computer(on: { google: boolean }) {
     }
     if (a === '/providers') return ok({ providers: [{ id: 'hoody-ai', prefix: 'hoody-ai/', status: { state: 'ready', via: 'included', methods: [] } }] });
     if (a === '/models') return ok({ models: [{ spec: 'hoody-ai/hoody-free', display_name: 'Hoody Free' }] });
-    if (a === '/bots' && c.method === 'POST') return ok({ id: c.body.id, uid: 'u-1', name: c.body.name, realm: R1, model: c.body.model, backend: 'acp', delegated_agent: 'antigravity', delegated_model: c.body.delegated_model, revision: 1 });
+    if (a === '/bots' && c.method === 'POST') return ok({ id: c.body.id, uid: 'u-1', name: c.body.name, realm: R1, model: c.body.model, backend: 'acp', delegated_agent: 'antigravity', delegated_model: c.body.delegated_model, workers_follow_bot: true, revision: 1 });
     return { status: 404, body: { code: 'not_found', message: 'x' } };
   });
 }
@@ -45,16 +45,16 @@ describe('New Bot: Google\'s models', () => {
     computer({ google });
     registerTargets([{ id: 'c1', project_id: 'p-1', server_name: 'srv-c1' }]);
     const opened: string[] = [];
-    const ui = <NewBotDrawer open onClose={() => undefined} computers={[atlas]} realms={[]} bots={[]} models={[]} offer={undefined} initialComputer="c1" onOpenBot={(k) => opened.push(k)} />;
+    const ui = <NewBotWindow open onClose={() => undefined} computers={[atlas]} realms={[]} bots={[]} models={[]} offer={undefined} initialComputer="c1" onOpenBot={(k) => opened.push(k)} />;
     const router = createRouter({ routeTree: createRootRoute({ component: () => ui }), history: createMemoryHistory({ initialEntries: ['/bots'] }) });
     await act(async () => {
       render(<CoreQueryProvider><RouterProvider router={router} /></CoreQueryProvider>);
       await router.load();
     });
-    await userEvent.click(await screen.findByRole('radio', { name: 'Gemini Made Up' }, SLOW));
+    await pickModel(/Gemini Made Up/);
     const puts = () => calls.filter((c) => c.method === 'PUT' && c.url.includes('/acp/agents/antigravity/enabled'));
     await waitFor(() => expect(puts()).toHaveLength(presses), SLOW);
-    await userEvent.click(screen.getByRole('button', { name: strings['newBot.create'] }));
+    await createAnyway();
     await waitFor(() => expect(opened).toHaveLength(1), SLOW);
     const made = calls.filter((c) => c.method === 'POST' && c.url.includes('/bots'));
     expect(made.map((c) => c.body)).toEqual([expect.objectContaining({ backend: 'acp', delegated_agent: 'antigravity', delegated_model: 'gemini-made-up', model: 'hoody-ai/hoody-free' })]);

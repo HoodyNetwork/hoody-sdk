@@ -55,7 +55,7 @@
   "attention": "{{computer}} requiere atención",
   "starting.band": "{{computer}} se está iniciando. Sus archivos se podrán abrir aquí cuando funcione.",
   "attention.band": "{{computer}} requiere atención antes de que se puedan abrir sus archivos.",
-  "first.title": "Lo que {{bot}} comparta contigo estará aquí",
+  "first.title": "Lo que {{bot}} comparta contigo aparecerá aquí",
   "first.body": "Una imagen, una tabla, un texto: con un clic se abre o se descarga.",
   "first.go": "Pedir una primera página",
   "first.hint": "Esto pone un ejemplo en el cuadro de mensaje. Tú lo envías.",

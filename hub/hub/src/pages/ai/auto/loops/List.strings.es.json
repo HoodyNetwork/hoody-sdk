@@ -29,7 +29,7 @@
   "runs.only_other": "{{count}} ejecuciones",
   "spent.free": "Nada",
   "spent.none": "Aún nada",
-  "spent.small": "Menos de 0,01\u00a0US$",
+  "spent.small": "Menos de 0,01 US$",
   "chat.untitled": "Chat sin título",
   "chat.unread": "Chat {{id}}",
   "st.running": "Activo",
@@ -70,7 +70,9 @@
   "stop.expired": "pasó su hora de fin",
   "stop.circuit_breaker": "fallaron tres ejecuciones seguidas",
   "stop.predicate_error": "no se pudo comprobar su condición de parada",
-  "more": "Bucles, pendientes y flujos de trabajo",
+  "more": "Bucles, tareas y flujos de trabajo",
   "d.kept": "Cuánto dura",
+  "d.said": "Qué se le indica cada vez",
+  "d.runs": "Cuándo se ejecuta",
   "d.pausedNext": "Si nadie tiene abierto el chat, es posible que se cierre y el bucle termine con él."
 }

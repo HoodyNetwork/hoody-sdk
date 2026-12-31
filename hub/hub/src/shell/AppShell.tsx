@@ -1,11 +1,11 @@
-// The app shell: sidebar (240 / 56 rail / phone drawer), 48 px top bar, the content
+// The app shell: sidebar (expanded, rail or phone drawer), top bar, the content
 // area `main` (the named `content` container and the one scroll container), the Ask dock, and on
 // phones the bottom tab bar. Nav items, commands and titles come from page manifests; the shell
 // never imports a page.
 // The behaviour is the shared shell controller's (controller.ts), the parts are
 // the region components (regions.tsx), and the grid is the ShellGrid renderer's (grid/shellGrid.ts) from a normalized
 // v3 shell (FULL's by default), drawn inside the shell boundaries (shellBoundary.tsx).
-import { memo, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { memo, type ReactNode, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { askOn, dropAskDraft, focusAskDock, useAskDock } from '@kit/ask';
 import { cx } from '@kit/controls/Button';
@@ -13,15 +13,23 @@ import { FULL_LAYOUT, ThemeLayoutContext, type ThemeLayout } from '@kit/layouts/
 import { useGo, usePathname } from '@kit/nav';
 import type { PageManifest } from '@kit/page';
 import { Toaster } from '@kit/states/Toast';
+import { useRootFlag } from '@kit/useRootFlag';
 import { useStrings } from '@kit/strings';
+import './pageTitle.css';
 import { focusPage } from './AskDock';
 import { warmAsk } from './askWarm';
-import { preloadOnIdle } from './preload';
+import { FindHost, toggleFind } from './FindHost';
+import { warmFind } from './findWarm';
+import { usePanel } from './usePanel';
+import { preloadOnIdle, type IdleScheduler } from './preload';
+import { useReadyWords } from './readyWords';
 import { NavTotalsProvider } from './navCount';
 import { ChromeRestore } from './chrome';
 import { ContributionsProvider } from './contributions';
 import { useGlobalKeys } from './keys';
-import { setView } from '@core/shell';
+import { queryClient, useCore } from '@core';
+import { isLocked, setView, snapshot, useLocked } from '@core/shell';
+import { pageOfHash } from '@app/pageOfHash';
 import { askHasFocus } from '../ask';
 import { switchTarget, useShellData } from './context';
 import { LiveShellData, SWITCH_SHOW_MS } from './live';
@@ -31,28 +39,44 @@ import { QuestionsAsideProvider } from './QuestionsAside';
 import { ShellView, ShownPageWait } from './pageHost';
 import { CoreNotices } from './notices';
 import { RealmWait, useRealmParam } from './realmParam';
+import { ChatWait } from './ChatWait';
+import { TalkWaits } from './arriving/TalkWait';
+import { useLandOnChat, useToChat } from './lastChat';
 import { BotHintPlacement } from './notify/NotifyHint';
 import { AlertRunner } from './notify/AlertRunner';
+import { RowActions } from './rowActions/RowActions';
 import { ComputerLoginDialog } from './ComputerLogin';
+import { OneFileSlot } from './OneFileSlot';
 import { OtpDialog } from './OtpDialog';
 import { SignOutConfirm } from './signOut';
 import { LeaveConfirm } from './LeaveConfirm';
-import { chunkLoadFailed } from './staleChunk';
-import { setPaletteOpener, setShortcutsOpener } from './shortcutsOpen';
+import { openCommandPalette, setShortcutsOpener } from './shortcutsOpen';
 import { useUpgradeOffer } from './navigation/serverOffer';
 import { ContextOutlet, useOnContextSwitch } from './switch';
 import { cancelSwitch } from './switchOp';
 import { useShellController } from './controller';
+import { useWindow } from '@kit/overlays/useWindow';
+import { AreaFrame } from './AreaFrame';
+import { MenuBesideContext } from '@kit/look/places';
+import { useMedia } from '@kit/media';
+import { WayPhone } from './way/WayPhone';
+import { LatestChatKey } from './areaHere';
+import { FIRST_PAGE } from '@kit/firstPage';
+import { AREAS, standsAlone } from './areas';
+import { useHereArea } from './AreasStrip';
 import { DockRegion, LineRegion, MainRegion, NoticeRegion, ScrimPart, SideRegion, SkipRegion, TabbarPart, TopRegion } from './regions';
-import { ResetPart, ShellBoundaries } from './shellBoundary';
+import { PartNet, ResetPart, ShellBoundaries } from './shellBoundary';
 import type { ShellTheme } from './shellTheme';
 import { endThemePreview, usePreviewTheme } from './themePreview';
-import { FULL_FRAME, type FrameTokens } from './frame';
+import { FULL_FRAME, MENU_FRAME, type FrameTokens } from './frame';
 import { fullShellNav, type ShellNav } from './navDoc';
 import { useOwnLook } from './ownLook';
 import { routeChanged, useReadyShellTheme } from './readyTheme';
 import { useResetLoad } from './resetLoad';
 import { fullShell, gridStyle, type ShellDoc } from './grid/shellGrid';
+import { useGoLastLeft } from './way/way';
+import { LinkAhead } from './ahead';
+import { followKeyboard } from './writeRoom';
 import strings from './strings.en.json';
 import s from './AppShell.module.css';
 
@@ -64,40 +88,25 @@ const StillComputerLogin = memo(ComputerLoginDialog);
 const StillSignOutConfirm = memo(SignOutConfirm);
 const StillLeaveConfirm = memo(LeaveConfirm);
 const StillAlertRunner = memo(AlertRunner);
+const StillRowActions = memo(RowActions);
+const StillOneFile = memo(OneFileSlot);
 const StillToaster = memo(Toaster);
 
 // Keep the shell interactive while a first open loads. Retain the component for focus
 // restoration, exit transitions and subsequent opens with a warm search index.
-const loadPalette = () => import('./CommandPalette').then(({ CommandPalette }) => memo(CommandPalette));
+/** The window in which the first page and the list of AI & Bots both have room. */
+const OVERVIEW_BESIDE = '(min-width: 1440px)';
+/** Once the page has come to rest: the search first (its key is pressed blind), then the Ask panel. A failure leaves the open free to try again. */
+const warmPanels = () => {
+  warmFind();
+  if (askOn()) warmAsk();
+};
 const loadShortcuts = () => import('./ShortcutsSheet').then(({ ShortcutsSheet }) => memo(ShortcutsSheet));
-
-function usePanel<C>(open: boolean, setOpen: (open: boolean) => void, load: () => Promise<C>) {
-  const [Panel, setPanel] = useState<C | null>(null);
-  useEffect(() => {
-    if (!open || Panel) return;
-    let live = true;
-    const cancel = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
-    };
-    window.addEventListener('keydown', cancel);
-    void load().then(
-      (component) => { if (live) setPanel(() => component); },
-      (error: unknown) => {
-        if (!live) return;
-        setOpen(false);
-        void chunkLoadFailed(error);
-      },
-    );
-    return () => {
-      live = false;
-      window.removeEventListener('keydown', cancel);
-    };
-  }, [Panel, open, setOpen, load]);
-  return Panel;
-}
 
 // Realm switch progress takes priority over a setup hint in the same row.
 const hideHint = () => null;
+/** The pages the left menu lists itself: their area draws no second column. */
+const IN_MENU: readonly string[] = AREAS.flatMap((a) => a.groups.flatMap((g) => g.ids));
 
 export interface AppShellProps {
   pages: readonly PageManifest[];
@@ -129,12 +138,28 @@ function useShownAfter(on: boolean, ms: number): boolean {
   return on && shown;
 }
 
+export function usePageWarmup(pages: readonly PageManifest[], idle?: IdleScheduler) {
+  const core = useCore();
+  const locked = useLocked();
+  const active = !!core.account && !core.loggingOut && !locked;
+  const current = useCallback(() => pageOfHash(pages, window.location.hash)?.id, [pages]);
+  const busy = useCallback(() => {
+    const session = snapshot();
+    if (!session.account || session.loggingOut || isLocked() || queryClient.isFetching({ predicate: (q) => q.state.data === undefined }) > 0) return true;
+    // The previous page stays visible while its successor's view loads.
+    const shown = document.querySelector('[data-hub-page]:not([data-hub-page-hidden])');
+    return !shown || shown.getAttribute('data-hub-page') !== current();
+  }, [current]);
+  useEffect(() => {
+    if (!active || (!idle && import.meta.env.MODE === 'test')) return;
+    return preloadOnIdle(pages, idle, warmPanels, current, busy);
+  }, [pages, active, current, busy, idle]);
+}
+
 /** The shell over the shown session's live data (realms, computers, account, bell). */
 export function AppShell(props: AppShellProps) {
-  useEffect(() => {
-    if (import.meta.env.MODE === 'test') return;
-    return preloadOnIdle(props.pages, undefined, askOn() ? warmAsk : undefined);
-  }, [props.pages]);
+  usePageWarmup(props.pages);
+  useReadyWords();
   const page = props.children;
   // A theme preview (themePreview.ts) draws over the account's or the page's shell, a reset load's included; its end
   // returns to that shell in the same frame.
@@ -164,12 +189,13 @@ export function AppShell(props: AppShellProps) {
   );
   return (
     <LiveShellData>
+      <LinkAhead pages={props.pages} />
       <RenameRealmsProvider>
         <QuestionsAsideProvider pages={props.pages}>
           <ShellBoundaries
             themed={themed ? () => <ShellFrame {...props} shell={themed.shell} frame={themed.frame} nav={themed.nav} layout={themed.layout} look={themed.look ?? null} previewing={preview !== null} themed /> : null}
             themedKey={themed}
-            full={() => <ShellFrame {...props} shell={fullShell()} frame={FULL_FRAME} nav={fullShellNav()} layout={FULL_LAYOUT} look={null} previewing={false} themed={false} />}
+            full={() => <ShellFrame {...props} shell={fullShell()} frame={MENU_FRAME} nav={fullShellNav()} layout={FULL_LAYOUT} look={null} previewing={false} themed={false} />}
             // The bare page's page (drawn only after FULL itself failed): the same providers MainRegion gives it, with no
             // theme input: no realm wait, the view setter, and a new page instance on an account or realm switch.
             page={
@@ -207,21 +233,26 @@ function ShellFrame({ pages, dock, onNewConversation, shell, frame, nav, layout:
   const go = useGo();
   const path = usePathname();
   const offerUpgrade = useUpgradeOffer(pages.some((p) => p.id === 'billing'));
-  const ctl = useShellController({ shell, frame, path });
+  // With the page, not with the address: until the new page is drawn, the one shown keeps its width.
+  // The first page needs its width for its own lists: in a smaller window the list of AI & Bots comes only where one points at its sign.
+  const overview = pages.find((p) => p.id === FIRST_PAGE)?.path;
+  const area = useHereArea(pages);
+  const roomBeside = useMedia(OVERVIEW_BESIDE);
+  const alone = useDeferredValue(standsAlone(area) || (path === overview && !roomBeside)) && nav === fullShellNav() && !themed;
+  const ctl = useShellController({ shell, frame, path, alone });
+  useRootFlag('data-shell-preview', previewing);
+  useRootFlag('data-shell-focus', ctl.focus);
   // Without a theme the layout is handed on as it is (the same value, so no page draws again for it).
   const quiet = themed && !ctl.grid.def.topbar.includes('context');
   const pageLayout = useMemo(() => (quiet ? { ...themeLayout, quiet } : themeLayout), [quiet, themeLayout]);
   const [hintRow, setHintRow] = useState<HTMLDivElement | null>(null);
   const placeBotHint = useCallback((hint: ReactNode) => hintRow && createPortal(hint, hintRow), [hintRow]);
-  const [palette, setPalette] = useState(false);
-  const [shortcuts, setShortcuts] = useState(false);
-  const Palette = usePanel(palette, setPalette, loadPalette);
+  const [shortcuts, setShortcuts] = useWindow('shortcuts');
   const Shortcuts = usePanel(shortcuts, setShortcuts, loadShortcuts);
-  useEffect(() => setShortcutsOpener(() => setShortcuts(true)), []);
+  useEffect(() => setShortcutsOpener(() => setShortcuts(true)), [setShortcuts]);
 
-  // An account or realm switch: nothing of the old context stays in the palette or the Ask draft.
+  // An account or realm switch: nothing of the old context stays in the Ask draft (nor in the search: FindHost.tsx).
   useOnContextSwitch(() => {
-    setPalette(false);
     dropAskDraft();
   });
 
@@ -236,6 +267,10 @@ function ShellFrame({ pages, dock, onNewConversation, shell, frame, nav, layout:
   // waits until the shell has switched to it; pages kept loaded stay as they are.
   const keysPage = pages.find((p) => p.id === 'keys');
   const realmWait = useRealmParam(keysPage ? `${keysPage.path}/shared` : undefined);
+  // The menu with areas has one entry AI & Bots, which opens the latest chat; so do the jump key of the Bots and bare /ai.
+  const areas = nav === fullShellNav() && !themed;
+  const chatWait = useLandOnChat(pages, areas && !realmWait);
+  const toChat = useToChat(pages, areas);
   // The switch line, in a row of its own under the top bar (it never covers the page). It is one announcement for
   // both kinds of switch:
   // - a realm the person picked: where the Hub is going, and the realm the page still shows (the page stays usable,
@@ -263,8 +298,9 @@ function ShellFrame({ pages, dock, onNewConversation, shell, frame, nav, layout:
     return true;
   };
 
+  const goLastLeft = useGoLastLeft();
   useGlobalKeys(pages, {
-    palette: () => setPalette((v) => !v),
+    palette: toggleFind,
     shortcuts: () => setShortcuts(true),
     toggleSidebar: ctl.toggleCollapsed,
     // The Ask dock: closed → open (the panel focuses its composer); open → move focus between dock and page.
@@ -278,16 +314,18 @@ function ShellFrame({ pages, dock, onNewConversation, shell, frame, nav, layout:
       if (askHasFocus() || document.querySelector('[data-hub-dock]')?.contains(document.activeElement)) return focusPage();
       focusAskDock();
     },
-    go,
+    go: (to) => go(toChat(areas && to === '/bots' ? '/ai' : to)),
+    lastPlace: goLastLeft,
     cancelSwitch: going ? cancelShown : undefined,
   });
 
-  const openPalette = useCallback(() => setPalette(true), []);
-  useEffect(() => setPaletteOpener(openPalette), [openPalette]);
-  const openShortcuts = useCallback(() => setShortcuts(true), []);
+  const { shellRef } = ctl;
+  useEffect(() => (shellRef.current ? followKeyboard(shellRef.current) : undefined), [shellRef]);
+  const openShortcuts = useCallback(() => setShortcuts(true), [setShortcuts]);
   const line = { text: lineText, still: lineStill, cancellable: !!going, cancel: () => void cancelShown(), hintRow: setHintRow };
 
   return (
+    <LatestChatKey value={areas}>
     <PagesProvider pages={pages}>
     <ContributionsProvider pages={pages}>
     {/* The pages' own counts, read once for the sidebar and the phone bar (both show them). */}
@@ -302,7 +340,8 @@ function ShellFrame({ pages, dock, onNewConversation, shell, frame, nav, layout:
         data-hub-preview={previewing ? '' : undefined}
         style={{
           ['--dock-cur' as string]: `${ctl.dockWidth}px`,
-          ['--sidebar-w' as string]: `${ctl.sidebarDrawn}px`,
+          ['--sidebar-w' as string]: ctl.sidebarOverride ? `${ctl.sidebarDrawn}px` : undefined,
+          ['--topbar-h' as string]: ctl.phone && frame === MENU_FRAME ? 'var(--topbar-phone, 56px)' : undefined,
           // The grid: the ShellGrid renderer's, from the shell document at the controller's tier and state.
           ...gridStyle(ctl.grid),
         }}
@@ -317,34 +356,38 @@ function ShellFrame({ pages, dock, onNewConversation, shell, frame, nav, layout:
           </div>
         )}
         <NoticeRegion ctl={ctl} />
-        <SideRegion ctl={ctl} pages={pages} nav={nav} offerUpgrade={offerUpgrade} />
+        <PartNet><SideRegion ctl={ctl} pages={pages} nav={nav} offerUpgrade={offerUpgrade} /></PartNet>
         <ScrimPart ctl={ctl} />
-        <TopRegion ctl={ctl} pages={pages} nav={nav} onOpenPalette={openPalette} onOpenShortcuts={openShortcuts} />
+        <PartNet><TopRegion ctl={ctl} pages={pages} nav={nav} onOpenPalette={openCommandPalette} onOpenShortcuts={openShortcuts} /></PartNet>
         <LineRegion ctl={ctl} line={line} />
+        <MenuBesideContext value={!ctl.phone && !ctl.collapsed}><WayPhone phone={ctl.phone}><AreaFrame pages={pages} id={nav === fullShellNav() && !ctl.focus && !themed ? page?.id : undefined} inMenu={IN_MENU} phone={ctl.phone} inert={ctl.inert}>
         <MainRegion ctl={ctl} mode={canvas ? 'canvas' : wizard ? 'wizard' : null} wallpaper={page?.wallpaper}>
-          <ShownPageWait value={realmWait ? <RealmWait /> : null}>
+          <ShownPageWait value={realmWait ? <RealmWait /> : chatWait ? <ChatWait /> : null}>
             <ShellView value={setView}>
               <BotHintPlacement value={lineText === null ? placeBotHint : hideHint}>
                 {/* The theme's page arrangements and table density (the default Hub's without a theme). Always here, so a
                     theme switch redraws the page in place. */}
                 <ThemeLayoutContext.Provider value={pageLayout}>
-                  <ContextOutlet>{children}</ContextOutlet>
+                  <TalkWaits><ContextOutlet>{children}</ContextOutlet></TalkWaits>
                 </ThemeLayoutContext.Provider>
               </BotHintPlacement>
             </ShellView>
           </ShownPageWait>
         </MainRegion>
+        </AreaFrame></WayPhone></MenuBesideContext>
         <DockRegion ctl={ctl} open={ask.isOpen} onNew={onNewConversation}>
-          {dock}
+          <PartNet>{dock}</PartNet>
         </DockRegion>
-        <TabbarPart ctl={ctl} pages={pages} nav={nav} />
+        <PartNet><TabbarPart ctl={ctl} pages={pages} nav={nav} /></PartNet>
         <StillChromeRestore />
-        {Palette && <Palette pages={pages} isOpen={palette} onOpenChange={setPalette} themed={themed} />}
-        {Shortcuts && <Shortcuts isOpen={shortcuts} onOpenChange={setShortcuts} />}
+        <PartNet><FindHost pages={pages} catalogue={nav === fullShellNav()} themed={themed} toChat={toChat} /></PartNet>
+        <PartNet>{Shortcuts && <Shortcuts isOpen={shortcuts} onOpenChange={setShortcuts} />}</PartNet>
         <StillOtpDialog />
         <StillComputerLogin />
         <StillSignOutConfirm />
         <StillLeaveConfirm />
+        <PartNet><StillRowActions /></PartNet>
+        <PartNet><StillOneFile /></PartNet>
         <StillAlertRunner />
         <CoreNotices path={path} />
         <StillToaster />
@@ -352,5 +395,6 @@ function ShellFrame({ pages, dock, onNewConversation, shell, frame, nav, layout:
     </NavTotalsProvider>
     </ContributionsProvider>
     </PagesProvider>
+    </LatestChatKey>
   );
 }

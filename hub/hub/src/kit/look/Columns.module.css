@@ -1,0 +1,107 @@
+.plot {
+  --plot-h: 120px;
+  --plot-foot: 24px;
+
+  position: relative;
+  padding-inline-start: var(--sp-9);
+}
+
+.scale {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: calc(var(--plot-foot) + var(--at) * var(--plot-h));
+  block-size: 0;
+  border-block-start: var(--bw) solid var(--hx-line-2);
+  font: var(--t-small);
+  font-variant-numeric: tabular-nums;
+  color: var(--hx-muted-text);
+}
+
+.columns {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  align-items: end;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.column {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: end;
+  justify-items: center;
+  box-sizing: border-box;
+  min-inline-size: 0;
+  block-size: calc(var(--plot-h) + var(--plot-foot) + var(--sp-5));
+  border-radius: var(--r-1);
+  font: var(--t-small);
+  font-variant-numeric: tabular-nums;
+  color: var(--hx-muted-text);
+}
+
+.column:hover {
+  background: var(--hx-hover);
+  color: var(--hx-ink);
+}
+
+/* The name and its gap are the scale's foot. */
+.name {
+  box-sizing: border-box;
+  block-size: var(--plot-foot);
+  padding-block-start: var(--sp-1);
+}
+
+.amount {
+  margin-block-end: var(--sp-half);
+  padding-inline: var(--sp-half);
+  background: var(--hx-card); /* a line of the scale never runs through the figure */
+  color: var(--hx-ink);
+  white-space: nowrap;
+}
+
+/* A column without an amount says so only under the pointer. */
+.amount[data-none] {
+  opacity: 0;
+}
+
+.column:hover > .amount {
+  background: none;
+  opacity: 1;
+}
+
+.bar {
+  inline-size: 100%;
+  max-inline-size: 40px;
+  min-block-size: var(--sp-half);
+  block-size: calc(var(--part) * var(--plot-h));
+  background: var(--hx-blue);
+}
+
+.bar[data-none] {
+  background: var(--hx-line-strong);
+}
+
+/* No room over a column: its amount is read elsewhere (a table, the words for a screen reader). */
+@container content (width < 700px) {
+  .columns {
+    gap: var(--sp-1);
+  }
+
+  .amount {
+    display: none;
+  }
+}
+
+/* A year of months on a phone: the names ran into each other. Every second one stands, the newest always. */
+@container content (width < 600px) {
+  .columns:has(> :nth-child(9)) .name {
+    white-space: nowrap;
+  }
+
+  .columns:has(> :nth-child(9)) > :nth-last-child(even) > .name {
+    visibility: hidden;
+  }
+}

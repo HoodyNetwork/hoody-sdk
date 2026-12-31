@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { answers, fixtureWorld, reply } from '@core';
 import { MB_MAIN } from './fixtures';
+import { mailMenu, replyButton } from './list.testkit';
 import page from './page';
 import { routes } from './routes';
 import strings from './strings.en.json';
@@ -17,17 +18,13 @@ afterEach(() => cleanup());
 
 const pause = (ms: number) => new Promise((res) => setTimeout(res, ms));
 const midOf = (path: string) => path.split('/').at(-1)!;
-async function readerMenu(user: ReturnType<typeof userEvent.setup>): Promise<void> {
-  await screen.findByRole('button', { name: strings['reader.reply'] }, WAIT);
-  // The pane's own header: the nearest one outside the conversation (each email has its own inside it).
-  const list = await screen.findByRole('list', { name: strings['reader.thread'] }, WAIT);
-  let head: Element | undefined;
-  for (let p = list.parentElement; p && !head; p = p.parentElement) head = [...p.querySelectorAll('header')].find((h) => !list.contains(h));
-  await user.click(within(head as HTMLElement).getAllByRole('button', { name: /more|actions|⋯/i })[0]!);
+async function readerMenu(): Promise<void> {
+  await replyButton();
+  await mailMenu();
   await screen.findByRole('menuitem', { name: strings['reader.eml'] }, WAIT);
 }
 async function reportDialog(user: ReturnType<typeof userEvent.setup>): Promise<HTMLElement> {
-  await readerMenu(user);
+  await readerMenu();
   await user.click(await screen.findByRole('menuitem', { name: strings['reader.report'] }, WAIT));
   return (await screen.findByText(strings['report.body'], undefined, WAIT)).closest('[role="alertdialog"], [role="dialog"]') as HTMLElement;
 }
@@ -56,7 +53,7 @@ describe('Block waits for a whole read of the account\'s own addresses', () => {
   it('All realms, the read answered: Block is offered (and the dialog\'s box is on)', async () => {
     const user = userEvent.setup();
     await renderPage(page, { path: `/mail?group=0&sel=${MB_MAIN}/m0001` });
-    await readerMenu(user);
+    await readerMenu();
     expect(await screen.findByRole('menuitem', { name: strings['reader.blockSender'] }, WAIT)).toBeInTheDocument();
   });
 
@@ -64,10 +61,10 @@ describe('Block waits for a whole read of the account\'s own addresses', () => {
     const user = userEvent.setup();
     let reads = 0;
     await renderPage(page, { path: `/mail?group=0&sel=${MB_MAIN}/m0001`, rules: [reply(routes.addresses, () => { reads++; return answers.refused(500, 'SERVER_ERROR'); })] });
-    await screen.findByRole('button', { name: strings['reader.reply'] }, WAIT);
+    await replyButton();
     await waitFor(() => expect(reads).toBeGreaterThanOrEqual(1), WAIT);
     await pause(400);
-    await readerMenu(user);
+    await readerMenu();
     expect(screen.getByRole('menuitem', { name: strings['reader.report'] })).toBeInTheDocument();
     const block = screen.getByRole('menuitem', { name: new RegExp(strings['reader.blockSender']) });
     expect(block).toHaveAttribute('aria-disabled', 'true');
@@ -83,9 +80,9 @@ describe('Block waits for a whole read of the account\'s own addresses', () => {
       path: `/mail?group=0&sel=${MB_MAIN}/m0001`,
       shell: { realms: [], realmId: fixtureWorld.realms[0]!.id, computers: [] },
     });
-    await screen.findByRole('button', { name: strings['reader.reply'] }, WAIT);
+    await replyButton();
     await pause(400);
-    await readerMenu(user);
+    await readerMenu();
     expect(screen.getByRole('menuitem', { name: strings['reader.report'] })).toBeInTheDocument();
     // Block shows there, off, with the reason (never gone without a word).
     const block = screen.getByRole('menuitem', { name: new RegExp(strings['reader.blockSender']) });

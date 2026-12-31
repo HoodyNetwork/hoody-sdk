@@ -30,7 +30,7 @@ describe('Drawer footer reason row', () => {
     );
     const foot = document.querySelector('footer') as HTMLElement;
     const reason = within(foot).getByText('Tick the box first.');
-    const slot = reason.parentElement as HTMLElement;
+    const slot = reason.closest('[data-drawer-reason]')!.parentElement as HTMLElement;
     expect(slot.className).toContain('outcome');
     expect(foot.firstElementChild).toBe(slot);
     // Cancel and the primary are siblings of the slot (one row of buttons under it on a phone).

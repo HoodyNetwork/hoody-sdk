@@ -2,7 +2,7 @@
 // finds are worse than misses: every negative here is text people write.
 import { describe, expect, it } from 'vitest';
 import { inline, parseMd, plain, type Inline } from './md';
-import { pathAt, wholePath } from './paths';
+import { codePath, pathAt, wholePath } from './paths';
 
 /** The targets inline() finds in one line of prose. */
 const found = (s: string): string[] => {
@@ -123,6 +123,17 @@ describe('inline code', () => {
     const c = inline('open `/etc/hosts` now');
     expect(c.find((x) => x.k === 'path')).toMatchObject({ k: 'path', target: '/etc/hosts', code: true });
     expect(wholePath('/etc/hosts:3')?.line).toBe(3);
+  });
+  it.each([
+    '/home/ada/My Documents/Größe #1.txt', '/home/ada/文書/計画.md', '/a/b#frag', '~/notes (old).txt', '/srv/50% off.txt', '/srv/-rf.txt', '/home/ada/My Documents/',
+  ])('%s, written as code, is one path whatever its name holds', (path) => {
+    expect(inline(`see \`${path}\` now`).find((x) => x.k === 'path')).toMatchObject({ target: path, code: true });
+    expect(codePath(`${path}:12`)).toMatchObject({ path, line: 12 });
+  });
+  it.each([
+    '/usr/bin/ls -la /tmp/a.txt', '/usr/local/bin/node server.js', '/etc/init.d/nginx restart', '/srv/run.sh notes.txt', '/srv/app/run build', '/help me', '/a/b | grep c.txt', '/a/b > c.txt', '/a//b c.txt', '/a/../b c.txt',
+  ])('%s stays code: it reads as a command', (code) => {
+    expect(inline(`\`${code}\``).map((x) => x.k)).toEqual(['code']);
   });
   it('a code span that holds more than a path stays code (v1)', () => {
     expect(inline('`cat /etc/hosts`').map((x) => x.k)).toEqual(['code']);

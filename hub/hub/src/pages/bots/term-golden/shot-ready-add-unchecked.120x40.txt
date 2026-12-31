@@ -10,7 +10,7 @@
  Vault                 │
                        │ │ ◷ Not certain yet
 On atlas ▾             │ │   The computer did not answer at the end, so it is not certain what is there. Go on checks
- Programs              │ │   it and finishes the rest.
+ Programs & apps       │ │   it and finishes the rest.
  Schedules             │ │   [Add another one instead]
  Scripts               │
  Logs                  │

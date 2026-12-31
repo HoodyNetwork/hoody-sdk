@@ -13,7 +13,7 @@
 //     Escape) the same actions.
 //   - Every state has words; nothing is shown by colour or motion alone. The level is a kit Meter named "Microphone
 //     level" (static when motion is reduced: the kit's durations drop to 0).
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactElement } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactElement, type ReactNode } from 'react';
 import { mergeProps, useFocusRing, useHover } from 'react-aria';
 import { isVirtualClick, isVirtualPointerEvent } from 'react-aria/private/utils/isVirtualEvent';
 import { Button, ButtonFace, buttonClass, chipFor, cx } from '../controls/Button';
@@ -21,6 +21,7 @@ import { ActionMenu } from '../overlays/Overlays';
 import type { MenuList } from '../overlays/Menu';
 import { usePageShortcuts } from '../../shell/pageShortcuts';
 import { Band } from '../states/Band';
+import { RestartLine, type RestartLineProps } from '../states/RestartComputer';
 import { useStrings } from '../strings';
 import { Meter } from '../widgets/Widgets';
 import type { EndReason, Mic, Mode, Phase } from './machine';
@@ -80,6 +81,8 @@ export interface TalkBarProps extends TalkBarHandlers {
   ended?: EndReason;
   /** Speech was stopped because playback fell behind: `lead` with play lead, `old` for an older agent. */
   overflow?: 'lead' | 'old';
+  /** For `old`: the computer whose restart brings a newer agent; the restart stands behind the words. */
+  restart?: Omit<RestartLineProps, 'children' | 'only' | 'named'>;
   /** Available input devices. */
   inputs: readonly TalkDevice[];
   /** Selected input device. */
@@ -93,6 +96,13 @@ export interface TalkBarProps extends TalkBarHandlers {
 }
 
 const LIVE: readonly Phase[] = ['live', 'muting', 'muted'];
+
+/** Why the voice stopped, with the restart that repairs it where the agent is too old. */
+function Overflow({ overflow, restart }: { overflow: 'lead' | 'old'; restart?: TalkBarProps['restart'] }) {
+  const t = useStrings(strings);
+  const words = t(`overflow.${overflow}`);
+  return overflow === 'old' && restart ? <RestartLine {...restart}>{words}</RestartLine> : words;
+}
 
 /** Expose the available controls during voice input. */
 export function TalkBar(p: TalkBarProps) {
@@ -108,7 +118,7 @@ export function TalkBar(p: TalkBarProps) {
   return (
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Escape from any control in the bar stops speech or the answer; the controls keep their own keys
     <div className={s.bar} role="group" aria-label={t('bar.label')} onKeyDown={onKeyDown}>
-      {p.overflow && <p className={s.note}>{t(`overflow.${p.overflow}`)}</p>}
+      {p.overflow && <p className={s.note}><Overflow {...p} overflow={p.overflow} /></p>}
       <div className={s.row}>
         <TalkControl {...p} />
         <ModeMenu {...p} />
@@ -438,7 +448,7 @@ function PhaseBand(p: TalkBarProps) {
       {t(label)}
     </Button>
   );
-  const band = (tone: 'neutral' | 'warn' | 'danger', text: string, actions?: ReactElement) => (
+  const band = (tone: 'neutral' | 'warn' | 'danger', text: ReactNode, actions?: ReactElement) => (
     <Band tone={tone} size="table" actions={actions}>
       {text}
     </Band>
@@ -469,7 +479,7 @@ function PhaseBand(p: TalkBarProps) {
     case 'connectFailed':
       return band('danger', t('phase.connectFailed'), act('phase.tryAgain', p.onRetry, true));
     case 'ended':
-      return band(p.ended === 'user' ? 'neutral' : 'warn', p.overflow ? t(`overflow.${p.overflow}`) : t(`ended.${p.ended ?? 'closed'}`), act('ended.again', p.onRetry));
+      return band(p.ended === 'user' ? 'neutral' : 'warn', p.overflow ? <Overflow {...p} overflow={p.overflow} /> : t(`ended.${p.ended ?? 'closed'}`), act('ended.again', p.onRetry));
     default:
       return null;
   }

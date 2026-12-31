@@ -1,25 +1,34 @@
-// Vitest: the Programs summary ("19 programs on atlas · 11 running · 4 need a look", the name a link) is
-// live status, so it is the header's context row, never its subtitle: the subtitle is a two-line clamp (kit PageHeader)
-// that cut "4 need a look" off beside the header's three buttons at 768 px. The context row is never clamped.
+// Vitest: the line at the head of the list ("11 running on atlas. 4 need a look.") is live status: it stands there
+// whole (the page's own head says what the page is for: app/pageSays), and it counts every program that needs a look, one whose sandbox is not as it was set included.
 import { expect, it } from 'vitest';
-import { renderPage, screen } from '@app/testing';
+import { renderPage, screen, waitFor, within } from '@app/testing';
 import page from './page';
+import { sandboxRulesFor } from './sandbox/fixtures';
+import { hostSamples, statusSamples } from './sandbox/samples';
+import sb from './sandbox/strings.en.json';
 
-it('the summary sits in the header context row, outside its clamped subtitle', async () => {
+const LINE = /(\d+) running on atlas\. (\d+) needs? a look/;
+const head = () => [...document.querySelectorAll('section > p')].map((p) => p.textContent ?? '').find((text) => LINE.test(text)) ?? '';
+const looks = () => Number(LINE.exec(head())?.[2] ?? NaN);
+const world = (status: NonNullable<Parameters<typeof sandboxRulesFor>[0]>['status']) => sandboxRulesFor({ status: status ?? {}, host: hostSamples.ok });
+
+it('the line stands whole at the head of the list: how many run, and how many need a look', async () => {
   await renderPage(page, { state: 'attention' });
-  const a = await screen.findByRole('link', { name: 'atlas' });
-  const h1 = a.closest('header')?.querySelector('h1[data-hub-title]');
-  expect(h1).toBeTruthy();
-  // PageHeader: the title box holds the title line, the subtitle <p> (the clamp) and the context row <div>.
-  const titles = h1!.parentElement!.parentElement!;
-  const row = [...titles.children].find((c) => c.contains(a));
-  expect(row?.tagName).toBe('DIV');
-  expect(row).not.toBe(h1!.parentElement);
-  expect(row?.textContent).toMatch(/^\d+ programs? on atlas · \d+ running · \d+ needs? a look$/);
+  await waitFor(() => expect(head()).toMatch(LINE));
 });
 
-it('the computer name in the summary is underlined at rest: a link in muted text, not set apart by its colour alone', async () => {
-  await renderPage(page, { state: 'attention' });
-  const a = await screen.findByRole('link', { name: 'atlas' });
-  expect(a).toHaveAttribute('data-underlined');
+it('a running program whose sandbox is not as it was set says so in a sentence and counts; once it is, neither', async () => {
+  const clean = await renderPage(page, { rules: world({ '1': statusSamples.set }) });
+  await screen.findByText('web', { selector: 'article bdi' });
+  await waitFor(() => expect(head()).toMatch(LINE));
+  const before = looks();
+  expect(screen.queryByText(sb['sb.say.problem'])).toBeNull();
+  clean.unmount();
+
+  await renderPage(page, { rules: world({ '1': statusSamples.tableMismatch }) });
+  const said = await screen.findByText(sb['sb.say.problem']);
+  expect(within(said.closest('article') as HTMLElement).getByText('web', { selector: 'bdi' })).toBeInTheDocument();
+  await waitFor(() => expect(looks()).toBe(before + 1));
+  // One word says nothing outside a Sandbox column.
+  expect(screen.queryByText(sb['sb.chip.problem'])).toBeNull();
 });

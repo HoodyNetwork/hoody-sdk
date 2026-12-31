@@ -1,6 +1,6 @@
-// The list of the ready-made Bots: what the real catalogue's data makes of each Bot, its order, and how its panel is drawn.
+// The list of the ready-made Bots: what the real catalogue's data makes of each Bot, its order, and how its window is drawn.
 import { beforeAll, describe, expect, it } from 'vitest';
-import { renderPage, screen, waitFor, within } from '@app/testing';
+import { renderPage, screen, within } from '@app/testing';
 import { botShape } from '@kit/pure';
 import page from '../page';
 import raw from './catalogue.gen.json';
@@ -82,28 +82,14 @@ describe('the example message', () => {
   });
 });
 
-describe('the panel', () => {
+describe('the window of one', () => {
   // The page's code loads once before the first drawing: on a busy computer that alone takes 13 seconds.
   beforeAll(async () => { await Promise.all([import('../view'), import('./Ready')]); }, 60_000);
-  const open = async (slug: string) => {
-    await renderPage(page, { path: `/bots/ready?bot=hoody%2F${slug}` });
-    return screen.findByRole('region', { name: 'Details' }, { timeout: 5000 });
-  };
-  it('shows the Bot at work beside one message of its own; the others’ messages lie hidden, for its height', async () => {
-    const panel = await open('site-guard');
-    await waitFor(() => expect(panel.querySelectorAll('[data-drawing-bright]')).toHaveLength(1));
-    expect(within(panel).getAllByRole('listitem')).toHaveLength(1);
-    expect(within(panel).getByRole('listitem')).toHaveTextContent(/is down since/);
-    expect(panel.querySelectorAll('ol[aria-hidden="true"]').length).toBeGreaterThan(1);
-  });
-  it('says which one is good to begin with', async () => {
-    expect(within(await open('site-guard')).getByText('Good first Bot')).toBeVisible();
-  });
-  it('says nothing of the kind on another', async () => {
-    expect(within(await open('page-watch')).queryByText('Good first Bot')).toBeNull();
-  });
-  it('who made them is said once, above the list', async () => {
-    await open('site-guard');
-    expect(screen.getAllByText(/\bby Hoody\b/)).toHaveLength(1);
+  it('has the Bot’s figure and one message of its own', async () => {
+    await renderPage(page, { path: '/bots/ready?bot=hoody%2Fsite-guard' });
+    const one = await screen.findByRole('dialog', { name: 'Site Guard' }, { timeout: 5000 });
+    expect(one.querySelectorAll('[data-bot-figure="site-guard"]')).toHaveLength(1);
+    expect(within(one).getAllByRole('listitem')).toHaveLength(1);
+    expect(within(one).getByRole('listitem')).toHaveTextContent(/is down since/);
   });
 });

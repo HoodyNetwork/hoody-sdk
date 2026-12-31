@@ -55,7 +55,7 @@ describe('the look, in the shared Button CSS (no page override)', () => {
     expect(r?.get('padding-inline')).toBe('var(--sp-3)');
     expect([...r!.keys()].sort()).toEqual(['--plate-cut', '--plate-h', 'font-size', 'padding-inline']);
     // Shared corners follow the family radius. Only the inside edges become square.
-    expect(rule(BTN, '.button')?.get('border-radius')).toBe('var(--r-1)');
+    expect(rule(BTN, '.button')?.get('border-radius')).toBe('var(--press-r, var(--r-1))');
     expect(stripRules.some(([, d]) => d.has('border-radius'))).toBe(false);
   });
   it('only the strip\'s last button carries the cut', () => {

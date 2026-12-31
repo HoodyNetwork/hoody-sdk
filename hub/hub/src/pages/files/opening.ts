@@ -6,7 +6,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'reac
 import { chosenAt, keepChosen, onFolderRead, type Chosen } from './chosen';
 import { stateOf, useFolder, type FilesComputer } from './data';
 import { useOpeningFolder, type Opening } from './homeFolder';
-import { HOME_PATH, paneHref, panesOf, problemOf, type PaneKey, type PaneUrl } from './logic';
+import { HOME_PATH, keepWindow, paneHref, panesOf, problemOf, type PaneKey, type PaneUrl } from './logic';
 
 /** The address's search as it is now, for a pane that writes its own part of it in an effect: the other pane may have written
  *  its part since this one was drawn. null once the browser shows another page. */
@@ -107,8 +107,8 @@ export function useOpening({ c, opening, pane, url, handle, exact, topId, choice
     const next: Made = { ...to, id, account };
     setMade((was) => (was && sameMade(was, next) ? was : next));
     // The folder is this one computer's: its address names no other that may get the same short name one day. Every computer has
-    // a top folder.
-    go(paneHref(search, pane, { handle, path: to.path, id: exact ? null : url.idBad || to.path === '/' ? topId : id }), { replace: true });
+    // a top folder. The person goes nowhere by it, so no question about unsaved words of an open form holds it.
+    go(keepWindow(search, paneHref(search, pane, { handle, path: to.path, id: exact ? null : url.idBad || to.path === '/' ? topId : id })), { replace: true, gone: true });
   }, [to, liveSearch, go, pane, id, account, url.home, url.handle, url.id, url.idBad, handle, exact, topId]);
 
   // The pane went on to another folder: coming here again is the person's own doing. A computer that stopped meanwhile is read

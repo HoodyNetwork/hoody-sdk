@@ -1,0 +1,129 @@
+/* The frame of every live view: a card in the computer's own colour, the picture in it, and one bar at its foot. */
+
+/* What a place around it may set for itself, whatever the order of the style sheets. */
+:where(.live) { position: relative; padding: 1px; clip-path: var(--shape-card); }
+
+.live {
+  --own-ground: color-mix(in srgb, var(--own, var(--hx-muted-fill)) 16%, var(--hx-card));
+  --rim: color-mix(in srgb, var(--hx-ink) 17%, var(--hx-bg));
+
+  container: live / inline-size;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-inline-size: 0;
+  margin: 0;
+  color: var(--hx-ink);
+  background: var(--rim);
+}
+
+.glass {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 0;
+
+  /* A monitor's shape, but never so high that the page under it goes out of sight on a very wide window. */
+  block-size: var(--live-high, clamp(260px, 62.5cqi, 66dvh));
+  overflow: hidden;
+  background: var(--own-ground);
+}
+
+.live[data-live="on"] .glass { background: var(--mon-glass); }
+.live[data-live="off"] .glass { block-size: auto; min-block-size: 300px; }
+.live[data-live="on"] .glass:not([data-over]) > * { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
+
+/* A list in the picture's place keeps the height and scrolls inside. */
+.glass[data-over] { align-items: stretch; justify-content: stretch; background: var(--hx-card); }
+
+/* The Hub's planet, in ink dots, on the lower edge. */
+.land {
+  position: absolute;
+  inset-block-end: -64px;
+  inset-inline-end: -96px;
+  inline-size: 600px;
+  block-size: 224px;
+  background: url("../overlays/ink/planet-light.webp") right bottom / 600px 224px no-repeat;
+  opacity: .35;
+  image-rendering: pixelated;
+}
+
+:global(:root[data-hx-theme="dark"]) .land { background-image: url("../overlays/ink/planet-dark.webp"); }
+.land:dir(rtl) { scale: -1 1; }
+
+.scaled { position: relative; overflow: hidden; inline-size: 100%; block-size: 100%; }
+.scaled > div { position: absolute; inset-block-start: 0; inset-inline-start: 0; transform-origin: 0 0; }
+.scaled:dir(rtl) > div { transform-origin: 100% 0; }
+
+/* The last picture stays recognisable, and clearly is not live. */
+.last { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; object-position: left top; filter: grayscale(.7) opacity(.55); }
+.last[data-dim] { filter: grayscale(1) opacity(.3); }
+
+.face {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  align-items: center;
+  box-sizing: border-box;
+  max-inline-size: min(100%, 440px);
+  padding: var(--sp-5) var(--sp-6);
+  font: 400 14px/20px var(--font-text);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.face strong { font: 600 20px/28px var(--font-text); }
+.face :is(button, a) { margin-block-start: var(--sp-3); }
+.face[data-plate] { background: var(--hx-card); clip-path: var(--shape-card); }
+.sign { margin-block-end: var(--sp-2); }
+
+.bar {
+  display: flex;
+  flex: none;
+  gap: var(--sp-3);
+  align-items: center;
+  box-sizing: border-box;
+  min-block-size: 44px;
+  padding-inline: var(--sp-4) var(--sp-2);
+  border-block-start: var(--bw) solid var(--hx-line);
+  background: var(--hx-card);
+  font: 400 14px/20px var(--font-text);
+}
+
+.state { display: inline-flex; flex: none; gap: var(--sp-2); align-items: center; }
+.state i { inline-size: 8px; block-size: 8px; border-radius: 50%; background: var(--hx-muted-fill); }
+.state[data-state="running"] i { background: var(--mon-lamp); }
+.state:is([data-state="unreachable"], [data-state="failed"]) i { background: var(--mon-lamp-bad); }
+.seen { overflow: hidden; min-inline-size: 0; color: var(--hx-muted-text); text-overflow: ellipsis; white-space: nowrap; }
+.leave { margin-inline-start: auto; }
+.tools { display: inline-flex; gap: var(--sp-1); align-items: center; margin-inline-start: auto; }
+.leave + .tools { margin-inline-start: 0; }
+
+.tools .way { inline-size: var(--icon-hit, 32px); min-inline-size: 0; padding-inline: 0; justify-content: center; color: var(--hx-muted-text); }
+
+/* Over the whole Hub: the same element in the browser's top layer. */
+.live[data-full] {
+  position: fixed;
+  inset: 0;
+  inline-size: 100%;
+  max-inline-size: none;
+  block-size: 100%;
+  max-block-size: none;
+  padding: 0;
+  border: 0;
+  clip-path: none;
+}
+
+.live[data-full] .glass { block-size: auto; }
+.live[data-full] .tools { flex-wrap: wrap; justify-content: flex-end; }
+
+@container live (width < 480px) {
+  .land { inline-size: 300px; block-size: 112px; background-size: 300px 112px; }
+  .face { padding-inline: var(--sp-4); }
+  .bar { flex-wrap: wrap; row-gap: 0; padding-inline-start: var(--sp-3); }
+  /* Two rows where the way out of the frame stands too: the state with it, then the signs. */
+  .leave + .tools { flex: 1 0 100%; justify-content: flex-end; }
+}

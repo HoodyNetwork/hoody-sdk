@@ -33,6 +33,12 @@ function readerOf({ model, via }: ModelRef): string {
 export const readersOf = ({ setup, questions, work, repair, checks }: Models): string[] =>
   [...new Set([questions, work, ...(setup === 'auto' && repair ? [repair] : [])].map(readerOf).concat(checks ? [PLAN['hoody-ai']] : []))];
 
+/** The one plan that every model of a Feed runs on. null: there are several, or a key, which is no service with a name of its own. */
+export function onlyVia({ questions, work, repair }: Models): Exclude<Via, 'key'> | null {
+  const { via } = questions;
+  return via !== 'key' && work.via === via && (repair === null || repair.via === via) ? via : null;
+}
+
 /** Whether a sign-in that can be used now has this model. */
 export const offers = (choices: readonly ModelChoice[], ref: ModelRef): boolean => readyOf(choices).some((c) => refsOf(c).some((r) => same(r, ref)));
 

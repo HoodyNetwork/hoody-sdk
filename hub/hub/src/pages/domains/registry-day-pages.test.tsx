@@ -6,6 +6,7 @@ process.env.TZ = 'America/Los_Angeles';
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, renderPage, screen, userEvent, within } from '@app/testing';
 import { reply, type FixtureAnswer } from '@core';
+import { detailsOf } from './details.testing';
 import { resetFixtureServer } from './fixtures';
 import page from './page';
 import { routes } from './routes';
@@ -74,8 +75,9 @@ describe('registry days west of UTC', () => {
 
   it('the Overview says the registration day as its UTC day', async () => {
     await renderPage(page, { path: '/domains/brook-lane.dev', rules: [reply(routes.domain, () => ok(viewOf()))] });
-    expect(await screen.findByText(strings['ov.registeredAt'], undefined, { timeout: 20000 })).toBeTruthy();
+    const facts = within(await detailsOf(strings['ov.registration']));
+    expect(facts.getByText(strings['ov.registeredAt'])).toBeTruthy();
     expect(screen.queryByText('Feb 28, 2025')).toBeNull();
-    expect(screen.getByText('Mar 1, 2025')).toBeTruthy();
+    expect(facts.getByText('Mar 1, 2025')).toBeTruthy();
   });
 });

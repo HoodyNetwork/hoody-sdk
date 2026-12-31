@@ -198,8 +198,6 @@ export interface Domain {
   readonly registeredAt: string | null;
   readonly expiresAt: string | null;
   readonly transferLock: boolean | null;
-  /** Browsers open the domain over HTTPS only (newer APIs say it on the domain; else null and the catalogue tells). */
-  readonly httpsOnly: boolean | null;
   readonly nameservers: { readonly mode: 'hoody' | 'custom' | 'other' | null; readonly hosts: readonly string[]; readonly maxHosts?: number | null } | null;
   readonly verification: Verification | null;
   readonly renewal: Renewal | null;
@@ -287,7 +285,6 @@ function domainOf(v: unknown): Domain {
     registeredAt: opt(v, 'registered_at', time),
     expiresAt: opt(v, 'expires_at', time),
     transferLock: opt(v, 'transfer_lock', bool),
-    httpsOnly: opt(v, 'https_only', bool),
     nameservers: ns,
     verification: ver,
     renewal: ren,
@@ -377,7 +374,6 @@ export interface Tld {
   readonly maxYears: number | null;
   /** The registry's ceiling for a renewal: how far past today an expiry may reach, in years (null: not said). */
   readonly ceilingYears?: number | null;
-  readonly httpsOnly: boolean | null;
   /** WHOIS privacy for this ending: true = included (free), false = not available (the contact details may be shown in
    *  public WHOIS); null = not said. */
   readonly whoisPrivacy: boolean | null;
@@ -421,7 +417,6 @@ function tldOf(v: unknown): Tld {
     minYears: opt(v, 'min_years', count),
     maxYears: opt(v, 'max_years', count),
     ceilingYears: opt(v, 'term_ceiling_years', count),
-    httpsOnly: opt(v, 'https_only', bool),
     whoisPrivacy: opt(v, 'whois_privacy', bool),
     contactRules: opt(v, 'contact_rules', contactRulesOf),
     // An older API sends no rank; a rank that isn't a whole number from 1 is read as none (the row stays readable).
@@ -487,7 +482,6 @@ export interface Quote {
   /** A renewal's quote: the expiry it was priced from (the domain's own at the time; null: not said). */
   readonly baseExpiresAt?: string | null;
   readonly grace: boolean | null;
-  readonly httpsOnly: boolean | null;
   readonly discount: Discount | null;
   readonly coverage: Coverage | 'other' | null;
   /** Where the registration agreement the buyer accepts can be read (null: the quote names no address). */
@@ -519,7 +513,6 @@ export function parseQuote(raw: unknown): Quote | null {
       newExpiresAt: opt(raw, 'new_expires_at', time),
       baseExpiresAt: opt(raw, 'base_expires_at', time),
       grace: opt(raw, 'grace', bool),
-      httpsOnly: opt(raw, 'https_only', bool),
       discount: opt(raw, 'first_year_discount', discountOf),
       coverage: opt(raw, 'wallet_coverage', word(COVERAGES)),
       agreementUrl: agreementUrlOf(raw),
@@ -1398,7 +1391,6 @@ export interface PointAnswer {
   readonly point: Point | null;
   readonly manualRecords: readonly RecordInput[];
   readonly publishStatus: PublishStatus | 'other' | null;
-  readonly httpsOnly: boolean | null;
   /** The route this point replaced keeps serving until then (a re-point to another computer). */
   readonly previousRouteUntil: string | null;
 }
@@ -1421,7 +1413,7 @@ export function parsePointAnswer(raw: unknown): PointAnswer | null {
       }),
     );
     return {
-      point: opt(raw, 'point', pointOf), manualRecords: manual ?? [], publishStatus: opt(raw, 'publish_status', word(PUBLISH_STATUSES)), httpsOnly: opt(raw, 'https_only', bool),
+      point: opt(raw, 'point', pointOf), manualRecords: manual ?? [], publishStatus: opt(raw, 'publish_status', word(PUBLISH_STATUSES)),
       previousRouteUntil: opt(raw, 'previous_route_until', time),
     };
   });
@@ -2047,7 +2039,7 @@ export function byHandle<T>(items: readonly T[] | undefined, handle: string | un
  *  restricts owner changes (the domain keeps working), so it never reads as "paused". */
 export function pillOf(d: Pick<Domain, 'status' | 'holds'>): { tone: 'ok' | 'warn' | 'danger' | 'info' | 'neutral'; key: 'status' | 'paused' | 'restricted' } {
   const kinds = d.holds.map((h) => h.kind);
-  if (kinds.some((k) => k !== 'payment_dispute')) return { tone: 'danger', key: 'paused' };
+  if (kinds.some((k) => k !== 'payment_dispute')) return { tone: 'warn', key: 'paused' };
   if (kinds.includes('payment_dispute')) return { tone: 'warn', key: 'restricted' };
   return { tone: 'neutral', key: 'status' };
 }

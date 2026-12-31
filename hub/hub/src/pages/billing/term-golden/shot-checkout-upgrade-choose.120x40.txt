@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
- Home                  │ Upgrade Swift Otter                                                                  [× Close]
- Computers             │ Choose plan
- Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Bots                  │
- Email               3 │ ↑ New plan                                                                      Price
- Domains               │ Pro                                                                             $25.00 / month
- Board                 │ Swift Otter is on Plus. Pick a bigger plan for it.
- Demo                  │ Included Hoody AI
+ Home                  │ ▪ Upgrade a server                                                                   [× Close]
+ Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │
+ Bots                2 │ · This server isn't in your account anymore.
+ Email               3 │   [Your servers]
+ Addresses             │
+ Apps                  │
+ Board                 │
+ Browsers              │
+ Demo                  │
  Vault                 │
-                       │ Computers               30
-On atlas ▾             │ vCPU cores              6
- Programs              │ Memory                  16 GB
- Schedules             │ Disk                    200 GB
- Scripts               │ Disk speed              800 MiB/s
- Logs                  │ Network                 200 Mbps
- Tunnels               │ Snapshots per computer  100
- Notes                 │ Custom computer URLs    250
- AI    Waiting for you │ Bot URLs                250
- VMs                   │ Included Hoody AI       5× the standard AI allowance
                        │
-                       │ Upgrades can't be undone: Swift Otter can't move back to a smaller plan later.
-                       │ What an upgrade does
+On atlas ▾             │
+ Programs              │
+ Schedules             │
+ Scripts               │
+ Logs                  │
+ Tunnels               │
+ Notes                 │
+ AI    Waiting for you │
+ VMs                   │
+                       │
                        │
                        │
                        │
 Account                │
-▌Plans & Billing       │
+▌Billing               │
  Referrals             │
  Keys and tokens       │
  API                   │
- Notifications      26 │
+ Notifications      17 │
  Account               │
                        │
  + Rent servers        │
  Guide                 │
  Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-hub.example.test       │                                                                               [Cancel]   Next
+hub.example.test       │                                                                                        [Close]
  Page shortcuts paused

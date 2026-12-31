@@ -11,7 +11,9 @@
 // After a sign-in the page reloads into the Hub; a page that keeps everything in memory (opened as a file) opens it in
 // place instead, since a reload would drop the sign-in it just made.
 import '@kit/tokens.css';
+import '@kit/night.css';
 import '@kit/base.css';
+import '@kit/pro/screens.css';
 // The looks (shell/looks.ts), as app/main.tsx loads them: the sign-in card paints in the stored look too.
 import '@kit/themes/console.css';
 import '@kit/themes/paper.css';
@@ -19,7 +21,13 @@ import '@kit/themes/aurora.css';
 import '@kit/themes/swiss.css';
 import '@kit/themes/studio.css';
 import '@kit/themes/fresh.css';
+import '@kit/themes/objects.css';
+import '@kit/themes/precise.css';
+import '@kit/themes/ink.css';
+import '@kit/themes/tonal.css';
 import '@kit/looks.after.css';
+import '@kit/skins.css';
+import '@kit/pro/pro.css';
 import { offerHubFile, readHubConfig } from '@core/origin';
 import { startApp } from './appStart';
 import { decideStart, type Start } from './boot';

@@ -20,7 +20,7 @@
 // from where things then are.
 // A jump scrolls only the page's own scroller (#hub-main): a document-level scrollIntoView also
 // scrolled the shell's overflow-hidden frame and pushed the top bar out of view.
-import { scrollSettingsSection } from '@kit';
+import { scrollSettingsSection, usePagePart } from '@kit';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MutableRefObject } from 'react';
 import { currentSection, type SectionId } from '../logic';
 
@@ -40,6 +40,7 @@ function scroller(from: Element | null): HTMLElement | null {
 
 export function useScrollSpy(order: readonly SectionId[]): [SectionId | undefined, (id: SectionId, smooth?: boolean) => void] {
   const [current, setCurrent] = useState<SectionId | undefined>(order[0]);
+  const part = usePagePart();
   const lockUntil = useRef(0);
   // The section the last jump went to (see the header): `until` ends a hold whose scroll never got to the end, `at` is
   // the scroll position and where the section showed when that scroll came to rest at the end; `far` is the furthest
@@ -58,7 +59,7 @@ export function useScrollSpy(order: readonly SectionId[]): [SectionId | undefine
     if (locked && !held.current) return;
     const els: [SectionId, HTMLElement][] = [];
     for (const id of order) {
-      const el = document.getElementById(`guide-${id}`);
+      const el = part(`guide-${id}`);
       if (el) els.push([id, el]);
     }
     const box = scroller(els[0]?.[1] ?? null);
@@ -107,7 +108,7 @@ export function useScrollSpy(order: readonly SectionId[]): [SectionId | undefine
     // None found (no section on the page yet): the list as it is, as before.
     const shown = order.filter((id) => tops.has(id));
     setCurrent(currentSection(tops, shown.length > 0 ? shown : order, line, atEnd, atStart, held.current?.id));
-  }, [order]);
+  }, [order, part]);
   // Set before any timer can run after a commit (a passive effect may still be pending when the re-read fires).
   useLayoutEffect(() => {
     readNow.current = read;
@@ -145,7 +146,7 @@ export function useScrollSpy(order: readonly SectionId[]): [SectionId | undefine
 
   const jump = useCallback(
     (id: SectionId, smooth = true) => {
-      const el = document.getElementById(`guide-${id}`);
+      const el = part(`guide-${id}`);
       if (!el) return;
       lockUntil.current = Date.now() + JUMP_LOCK_MS;
       // Where the section shows before the jump's scroll starts.
@@ -166,7 +167,7 @@ export function useScrollSpy(order: readonly SectionId[]): [SectionId | undefine
       clearTimeout(reread.current);
       reread.current = setTimeout(() => readNow.current(), JUMP_LOCK_MS + 50);
     },
-    [],
+    [part],
   );
 
   return [current, jump];
@@ -184,18 +185,19 @@ export function useFollowSection(
   jump: (id: SectionId, smooth?: boolean) => void,
   visible: readonly SectionId[],
 ): void {
+  const part = usePagePart();
   useEffect(() => {
     if (id === followed.current) return;
     // The URL names another section (or none): the one jumped to before no longer counts, even while the data loads,
     // so a later return to it jumps again.
     followed.current = null;
     // Not yet: the data still loads, or the section is not drawn (Topics before it loads); retried when that changes.
-    if (!id || !ready || !document.getElementById(`guide-${id}`)) return;
+    if (!id || !ready || !part(`guide-${id}`)) return;
     // Followed once the jump runs: a change before the frame (a pick, another hash) cancels it and decides afresh.
     const frame = requestAnimationFrame(() => {
       followed.current = id;
       jump(id, false);
     });
     return () => cancelAnimationFrame(frame);
-  }, [id, ready, followed, jump, visible]);
+  }, [id, ready, followed, jump, visible, part]);
 }

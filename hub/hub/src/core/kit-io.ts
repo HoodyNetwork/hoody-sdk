@@ -18,6 +18,10 @@
 //   - uploadApi(route, input): one POST/PUT through a declared Hoody API rawBody route: input.body (a Blob, an ArrayBuffer
 //     or a typed array, at most the route's maxBytes, else TOO_LARGE unsent) sent as application/octet-stream, the JSON
 //     answer resolved as api() resolves it. A change: a lost answer is pending (api.ts). Never through the kit's pipe.
+//   - uploadAgent(route, input): one POST through a declared agent rawBody route: input.body as uploadApi's, input.idem the file's
+//     own key, the JSON answer resolved. Never retried here: a rejection after the request went out (unreachable, aborted, a 5xx)
+//     means it may have been kept, and the caller sends the same bytes with the same key again, which never makes a second file.
+//     Aborted and stale as postBytes.
 //   - save(name, parts, {maxBytes, type}): a download through an object URL; the name is sanitised, `type` is the file's
 //     media type (a plain `type/subtype` only; anything else is left out). Only on a web page
 //     (hostEnv().browserPage): elsewhere (a terminal) it refuses NO_FILES before it reads any browser global.
@@ -38,7 +42,8 @@
 //   - stream(route, input): one fetch-based SSE connection that never reconnects. Frames over the route's
 //     byte bound are skipped (state 'gap'); the whole stream stops at its budget; it ends when the context
 //     dies before an event is handed over, when the page stays hidden 60 s, on the caller's signal or close(),
-//     or when the open takes longer than the route's timeout. A computer that asks for a login the Hub can ask the person
+//     when the open takes longer than the route's timeout, or, with input.idleMs, when the open connection stays silent for
+//     that long. A computer that asks for a login the Hub can ask the person
 //     for (computer-login.ts) is no end: the stream waits without a state and opens once the login was given. States: open, gap, error {status, code,
 //     retryAfterMs}, closed {reason: server | network | budget | hidden | aborted | denied}.
 //   - version(target): GET /version fresh on every call, never cached: {api_version, supported, available,
@@ -237,6 +242,54 @@ export function uploadApi<R>(route: Route<R, unknown>, input: UploadApiInput): P
   return hoodyLeg(r, { ...input, body: undefined }, { kind: 'raw', body: body as Blob | ArrayBuffer | ArrayBufferView }) as Promise<R>;
 }
 
+// ---- uploadAgent ----
+
+export interface UploadAgentInput extends Omit<CallInput<never>, 'body' | 'maxBytes' | 'idem'> {
+  /** The file's bytes, sent as they are (application/octet-stream). */
+  body: Blob | ArrayBuffer | ArrayBufferView<ArrayBuffer>;
+  /** The file's own key: the same one for every try of the same file. */
+  idem: string;
+}
+
+/** One file's bytes through a declared agent rawBody route, with its JSON answer (see the contract). */
+export function uploadAgent<R>(route: Route<R, unknown>, input: UploadAgentInput): Promise<R> {
+  const r = route as Route;
+  if (!isDeclared(r) || !r.rawBody || r.scope !== 'agent' || typeof r.maxBytes !== 'number') return refused('ROUTE_NOT_ALLOWED');
+  // Read once: the bytes checked are the bytes sent.
+  const raw: unknown = input.body;
+  const n = byteSize(raw);
+  if (n === null) return refused('BODY_INVALID');
+  if (n > r.maxBytes) return refused('TOO_LARGE');
+  const ctx = input.ctx || capture(input.target), alive_ = aliveFn(ctx), live = () => alive_() && !accountGoing();
+  const built = buildRequest(r, { ...input, body: undefined });
+  if ('refused' in built) return refused(built.refused);
+  const plan = admit(r, built, { target: input.target || ctx.target, realm: agentRealm(r, input.realm, ctx), idem: input.idem, guardCtx: input.guardCtx, raw: raw as UploadAgentInput['body'] });
+  if ('refused' in plan) return refused(plan.refused);
+  return whileLive(live, input.signal, (signal) => send(plan, { signal, alive: live })) as Promise<R>;
+}
+
+/** Sends with a signal of its own: the caller's, and a context that dies without a generation move (sign-out started, the session
+ *  gone, the account ending), abort at once; send() itself aborts only on a bump. An answer after that is stale. */
+function whileLive<T>(live: () => boolean, signal: AbortSignal | undefined, go: (signal: AbortSignal) => Promise<T>): Promise<T> {
+  if (signal?.aborted) return refused('aborted');
+  if (!live()) return Promise.reject(notSentRejection('stale', { stale: true }));
+  const ac = new AbortController();
+  const abort = () => { try { ac.abort(); } catch { /* done */ } };
+  const entry = { alive: live, abort };
+  bytesCalls.add(entry);
+  signal?.addEventListener('abort', abort);
+  const done = () => { bytesCalls.delete(entry); signal?.removeEventListener('abort', abort); };
+  return go(ac.signal).then((v) => {
+    done();
+    if (!live()) throw stale();
+    return v;
+  }, (e: KitRejection) => {
+    done();
+    if (!e.notSent && !live()) throw stale();
+    throw e;
+  });
+}
+
 // ---- postBytes ----
 
 const ACCEPT_TYPE = /^audio\/[a-z0-9][a-z0-9.+-]{0,63}$/;
@@ -273,31 +326,14 @@ export function postBytes<B>(route: Route<unknown, B>, input: PostBytesInput<B>)
   if ('refused' in built) return refused(built.refused);
   const plan = admit(route, built, { target: input.target || ctx.target, realm: agentRealm(route, input.realm, ctx), maxBytes: input.maxBytes, guardCtx: input.guardCtx });
   if ('refused' in plan) return refused(plan.refused);
-  const signal = input.signal;
-  if (signal?.aborted) return refused('aborted');
-  if (!live()) return Promise.reject(notSentRejection('stale', { stale: true }));
-  // Our own controller: the caller's signal, and a context that dies without a generation move (sign-out started, the
-  // session gone, the account ending), abort the read at once; send() itself aborts only on a bump.
-  const ac = new AbortController();
-  const abort = () => { try { ac.abort(); } catch { /* done */ } };
-  const entry = { alive: live, abort };
-  bytesCalls.add(entry);
-  signal?.addEventListener('abort', abort);
-  const done = () => { bytesCalls.delete(entry); signal?.removeEventListener('abort', abort); };
-  return send(plan, { signal: ac.signal, alive: live, raw: 'ok' }).then((v) => {
-    done();
+  return whileLive(live, input.signal, (signal) => send(plan, { signal, alive: live, raw: 'ok' })).then((v) => {
     const r = v as RawAnswer, b = r.bytes;
-    if (!live()) throw stale();
     const type = (r.res.headers.get('content-type') || '').split(';')[0]!.trim().toLowerCase();
     if (!accept.includes(type) || !b.length) {
       const tid = traceIdOf(r.res.headers.get('x-trace-id'));
       throw rejection('unavailable', r.res.status, 'NOT_AUDIO', tid ? { traceId: tid } : undefined);
     }
     return { bytes: b, type };
-  }, (e: KitRejection) => {
-    done();
-    if (!e.notSent && !live()) throw stale();
-    throw e;
   });
 }
 
@@ -417,6 +453,9 @@ export type StreamState =
 export interface StreamInput extends CallInput<never> {
   onEvent: (name: string, data: string, id: string | undefined) => void;
   onState?: (s: StreamState) => void;
+  /** The open connection ends (network) once not one byte came for this long; a server that sends comments to keep it alive
+   *  never lets it run out. Absent: a silent connection stays. */
+  idleMs?: number;
 }
 
 const streams = new Set<{ alive: () => boolean; abort: () => void }>();
@@ -444,11 +483,18 @@ export function stream(route: Route, input: StreamInput): { refused?: string; cl
   let ended = false, hideTimer: ReturnType<typeof setTimeout> | null = null, offVis: (() => void) | null = null;
   const entry = { alive: live, abort: () => end('aborted') };
   let openTimer = setTimeout(() => end('network'), p.timeoutMs), offLogin: (() => void) | null = null;
+  let idleTimer: ReturnType<typeof setTimeout> | undefined;
+  function heard() {
+    if (!input.idleMs) return;
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => end('network'), input.idleMs);
+  }
   function state(s: StreamState) { if (typeof input.onState === 'function') { try { input.onState(s); } catch { /* the caller's */ } } }
   function end(reason: 'server' | 'network' | 'budget' | 'hidden' | 'aborted' | 'denied') {
     if (ended) return;
     ended = true;
     clearTimeout(openTimer);
+    clearTimeout(idleTimer);
     if (hideTimer) clearTimeout(hideTimer);
     streams.delete(entry);
     offVis?.();
@@ -521,6 +567,7 @@ export function stream(route: Route, input: StreamInput): { refused?: string; cl
     reader.read().then((r) => {
       if (ended) return;
       if (r.done) { end('server'); return; }
+      heard();
       total += r.value.length;
       if (total > budget) { end('budget'); return; }
       feed(r.value);
@@ -569,6 +616,7 @@ export function stream(route: Route, input: StreamInput): { refused?: string; cl
     if (!live()) { end('aborted'); return; }
     clearTimeout(openTimer);
     state({ state: 'open', status: s });
+    if (!ended) heard();
     pump(res.body.getReader());
   }, () => end('network'));
   open();

@@ -21,7 +21,7 @@ test('the vault Questions keep Export, and its answer says Export is in the web 
   expect(row).toBeDefined();
   act(row!, 'press');
   let frame = await s.settle();
-  expect(frame).toContain('What is metadata?');
+  expect(frame).toContain(strings['faq.metadata.q']);
   expect(frame).toContain(strings['faq.export.q']);
   const q = flat(semanticsOf({ root: r.root, stdin: r.stdin })).find((n) => n.name.includes(strings['faq.export.q']) && n.actions.length > 0);
   expect(q).toBeDefined();

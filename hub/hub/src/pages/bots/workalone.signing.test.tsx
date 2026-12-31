@@ -53,7 +53,7 @@ vi.mock('./data', async (original) => {
 });
 
 beforeAll(async () => {
-  await Promise.all([import('./view'), import('./parts/NewBotDrawer')]);
+  await Promise.all([import('./view'), import('./parts/newbot2/NewBotWindow')]);
 }, 60_000);
 beforeEach(() => {
   Object.assign(w, { answer: 'signedIn', release: null, readsReady: true, leaves: false, left: false, signed: false });

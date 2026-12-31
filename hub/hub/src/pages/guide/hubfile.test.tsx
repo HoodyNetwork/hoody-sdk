@@ -1,4 +1,4 @@
-// Vitest: the Guide's "Build your own" section ends with "The Hub as one file" where the served page says its Hoody has
+// Vitest: the Guide's "Build your own" part ends with "The Hub as one file" where the served page says its Hoody has
 // the file (<html data-hub-file="1">, core hubFileUrl): one sentence saying what the file is, and a Download action
 // that saves /auth/hoody-hub.html through a link with `download`. Without the mark the part is not drawn, so the Guide
 // never offers a download that would not be found.
@@ -9,7 +9,7 @@ import strings from './strings.en.json';
 
 const text = strings as Record<string, string>;
 // The first render of a file loads the page cold: up to 30 s for it to appear (the cold load can be slow on a busy machine).
-const drawn = () => screen.findByRole('heading', { level: 2, name: strings['look.title'] }, { timeout: 30_000 });
+const drawn = () => screen.findByRole('region', { name: strings['build.title'] }, { timeout: 30_000 });
 const subTitles = () =>
   [...(document.getElementById('guide-build') as HTMLElement).querySelectorAll('[data-hub-section="sub"]')].map((s) => s.querySelector('[data-hub-heading]')?.textContent);
 
@@ -26,11 +26,10 @@ describe('Guide: the Hub as one file', () => {
       saved.push([this.getAttribute('href'), this.download]);
     });
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
-    await renderPage(page);
-    await drawn();
+    await renderPage(page, { path: '/guide#build' });
+    const build = await drawn();
     expect(text['build.file']).toBe('The Hub as one file');
     expect(subTitles()).toEqual([strings['build.see'], strings['build.same'], strings['build.dashboard'], text['build.file']]);
-    const build = screen.getByRole('region', { name: strings['build.title'] });
     expect(build.textContent).toContain(text['build.fileBody']);
     await userEvent.setup().click(within(build).getByRole('button', { name: text['build.fileGetName'] as string }));
     expect(saved).toEqual([['/auth/hoody-hub.html', 'hoody-hub.html']]);
@@ -38,7 +37,7 @@ describe('Guide: the Hub as one file', () => {
   }, 45_000);
 
   it('without the page mark: Build keeps its three parts and offers no download', async () => {
-    await renderPage(page);
+    await renderPage(page, { path: '/guide#build' });
     await drawn();
     expect(subTitles()).toEqual([strings['build.see'], strings['build.same'], strings['build.dashboard']]);
     expect(screen.queryByRole('button', { name: /Download the Hub/ })).toBeNull();

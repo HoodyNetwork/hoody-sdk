@@ -1,8 +1,9 @@
 // FileChooser's controller, shared by the web dialog (FileChooser.tsx) and its terminal sibling (FileChooser.term.tsx):
 // the computer, the folder open on each one, the box, the selection, the chosen files, the search, the recents and what
 // the primary takes. Each platform draws it and keeps only its own focus, keys and preview.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { pathCrumbs, pathUp } from '../forms/pathPick';
+import { shortHelp } from '../overlays/Menu.model';
 import { useStrings } from '../strings';
 import type { FileChooserProps } from './FileChooser';
 import {
@@ -29,6 +30,21 @@ export interface ChooserSideLink extends ChooserPlaceLink {
 
 export type ChooserT = ReturnType<typeof useStrings<typeof strings>>;
 
+/** A path as the one line under a menu entry: when it is too long its start goes, for its end tells two files of one name apart.
+ *  `computer`: the name that stands before the path ("atlas: /srv"); it stays, a long one with its start only. */
+export function pathLine(full: string, computer = ''): string {
+  if (!shortHelp(full).more) return full;
+  const head = computer && full.startsWith(`${computer}: `) ? `${computer}: ` : '';
+  const name = [...computer];
+  const lead = head && name.length > 14 ? `${name.slice(0, 13).join('')}…: ` : head;
+  const path = [...full.slice(head.length)];
+  for (let n = 1; n < path.length; n++) {
+    const line = `${lead}…${path.slice(n).join('')}`;
+    if (!shortHelp(line).more) return line;
+  }
+  return full;
+}
+
 const keyOf = (computer: string | null) => computer ?? '';
 /** The place a selection belongs to: a selected name is a file of that folder on that computer only. */
 const placeKey = (computer: string | null, dir: string) => `${keyOf(computer)}\n${dir}`;
@@ -50,7 +66,7 @@ export function acceptedChoice(answer: unknown, list: readonly ChooserResult[]):
   return list.filter((x) => took.includes(x));
 }
 
-export function useFileChooserCore({ mode, reads, computers, current, rootLabel, start: startNow = '', home, places, accept, limits, recents, onChoose, busy }: FileChooserProps) {
+export function useFileChooserCore({ mode, reads, computers, current, rootLabel, start: startNow, elsewhere, home, places, accept, limits, recents, onChoose, busy }: FileChooserProps) {
   const t = useStrings(strings);
   const many = computers !== undefined;
   // Where this opening started: a host that follows the folder asked for (PathField) never moves it.
@@ -71,13 +87,23 @@ export function useFileChooserCore({ mode, reads, computers, current, rootLabel,
   // The folder open on each computer, and the folders gone through there (Back).
   const [dirs, setDirs] = useState<Readonly<Record<string, string>>>({});
   const [trail, setTrail] = useState<Readonly<Record<string, readonly string[]>>>({});
-  const dir = dirs[keyOf(computer)] ?? (!many || computer === current ? start : '');
   const [text, setText] = useState('');
   // The selected file, by name, with the place it was selected in: typing or opening another folder never carries it.
   const [cursorAt, setCursorAt] = useState<{ at: string; key: string } | null>(null);
+  const [pendingRecent, setPendingRecent] = useState(false);
+  // The recent file last pressed, until the person does something else: the window says when its folder no longer has it.
+  const [recentAt, setRecentAt] = useState<{ at: string; name: string } | null>(null);
   const [tray, setTray] = useState<readonly ChooserResult[]>([]);
   const [full, setFull] = useState(false);
   const [memory, setMemory] = useState<ChooserMemory>(() => readChooserMemory(recents));
+  // The folders of earlier openings: a choice made in this one never moves the folder shown.
+  const [earlier] = useState(memory.places);
+  const own = !many || computer === current ? start : undefined;
+  // The computers whose folder of an earlier opening is not there any more: they open at `elsewhere`.
+  const [lost, setLost] = useState<readonly string[]>([]);
+  const last = elsewhere === undefined || computer === null || lost.includes(computer) ? undefined : earlier.find((x) => x.computer?.id === computer)?.path;
+  const first = own ?? last ?? (computer === null ? '' : elsewhere ?? '');
+  const dir = dirs[keyOf(computer)] ?? first;
   // The latest memory, beside the state. Every write (the view, each accepted choice) builds on the memory of this
   // chooser name at the time of writing (updateChooserMemory), also after the dialog closed (a host's promise settles
   // once it is gone), so it never starts from an older list, this opening's or another's; another opening's write
@@ -105,7 +131,11 @@ export function useFileChooserCore({ mode, reads, computers, current, rootLabel,
   const place = useMemo<ChooserPlace | null>(() => (many && computer === null ? null : { computer, dir: shown }), [many, computer, shown]);
   const cursor = cursorAt !== null && cursorAt.at === placeKey(computer, shown) ? cursorAt.key : null;
   /** Selects `key` in folder `inDir` of computer `on` (the folder shown, by default); null clears the selection. */
-  const setCursor = (key: string | null, inDir: string = shown, on: string | null = computer) => setCursorAt(key === null ? null : { at: placeKey(on, inDir), key });
+  const setCursor = (key: string | null, inDir: string = shown, on: string | null = computer) => {
+    setPendingRecent(false);
+    setRecentAt(null);
+    setCursorAt(key === null ? null : { at: placeKey(on, inDir), key });
+  };
 
   const writeMemory = (change: (m: ChooserMemory) => ChooserMemory) => {
     const out = updateChooserMemory(recents, memoryNow.current, change);
@@ -124,6 +154,10 @@ export function useFileChooserCore({ mode, reads, computers, current, rootLabel,
 
   const folder = reads.folder;
   const here = !outside && samePlace(folder.place, place) ? folder : null;
+  // Before the next paint: nobody asked for that folder now, so its error is never shown.
+  const lostNow = own === undefined && last !== undefined && last !== elsewhere && computer !== null && dirs[keyOf(computer)] === undefined
+    && samePlace(folder.gone ?? null, { computer, dir: last });
+  useLayoutEffect(() => { if (lostNow && computer !== null) setLost((l) => [...l, computer]); }, [lostNow, computer]);
   const finding = ask !== null && reads.find !== undefined;
   const found = finding && reads.find!.of !== null && reads.find!.of.round === ask.round && reads.find!.of.query === ask.query ? reads.find! : null;
 
@@ -154,7 +188,13 @@ export function useFileChooserCore({ mode, reads, computers, current, rootLabel,
   };
   const sameResult = (a: ChooserResult, b: ChooserResult) => a.path === b.path && (a.computer?.id ?? null) === (b.computer?.id ?? null);
   const inTray = (r: ChooserRow) => tray.some((x) => sameResult(x, resultOf(r)));
-  const untray = (x: ChooserResult) => { setTray(tray.filter((y) => !sameResult(x, y))); setFull(false); };
+  const untray = (x: ChooserResult) => {
+    setTray(tray.filter((y) => !sameResult(x, y)));
+    setFull(false);
+    // Pressed again under "Recent files" and taken out while its folder loads: it stays out. Another file's press goes on.
+    const cut = x.path.lastIndexOf('/') + 1;
+    if (recentAt?.name === x.path.slice(cut) && recentAt.at === placeKey(many ? x.computer?.id ?? null : null, x.path.slice(0, cut))) setPendingRecent(false);
+  };
 
   /** Opens a folder on the computer shown: the box empties, the list starts at its top, a search ends. */
   const go = (to: string, select: string | null = null) => {
@@ -220,7 +260,7 @@ export function useFileChooserCore({ mode, reads, computers, current, rootLabel,
 
   const act = (key: string) => {
     const r = rows.find((x) => x.key === key);
-    if (!r || r.off) return;
+    if (!r || r.off) { setPendingRecent(false); return; }
     if (r.e.dir) { go(r.dirIn + r.e.name + '/'); return; }
     // A match of a search opens its folder with the file selected: it is chosen there, among its neighbours.
     if (finding) { go(r.dirIn, r.e.name); return; }
@@ -230,9 +270,16 @@ export function useFileChooserCore({ mode, reads, computers, current, rootLabel,
       return;
     }
     if (mode !== 'files') return;
-    const picked1 = resultOf(r);
     setCursor(key);
-    if (tray.some((x) => sameResult(x, picked1))) { untray(picked1); return; }
+    updateTray(r, 'toggle');
+  };
+
+  const updateTray = (r: ChooserRow, action: 'add' | 'toggle') => {
+    const picked1 = resultOf(r);
+    if (tray.some((x) => sameResult(x, picked1))) {
+      if (action === 'toggle') untray(picked1);
+      return;
+    }
     if (limits?.maxFiles !== undefined && tray.length >= limits.maxFiles) { setFull(true); return; }
     setTray([...tray, picked1]);
   };
@@ -256,7 +303,7 @@ export function useFileChooserCore({ mode, reads, computers, current, rootLabel,
     if (typedDir !== null && rows.length === 0 && here !== null) go(`${typedDir}${filter}/`);
   };
 
-  const typeText = (v: string) => { setText(v); setAsk(null); setFull(false); };
+  const typeText = (v: string) => { setText(v); setAsk(null); setFull(false); setPendingRecent(false); setRecentAt(null); };
 
   const findOff = reads.find && place ? (reads.find.off?.(place) ?? null) : null;
   const startFind = () => {
@@ -270,14 +317,18 @@ export function useFileChooserCore({ mode, reads, computers, current, rootLabel,
   const openRecent = (item: RecentItem, file: boolean) => {
     const id = item.computer?.id ?? null;
     if (many && id !== computer) {
-      if (usable(id ?? undefined) === null) return;
+      if (usable(id ?? undefined) === null) { setPendingRecent(false); return; }
       setPicked(id);
     }
     const cut = item.path.lastIndexOf('/') + 1;
     const to = file ? item.path.slice(0, cut) : item.path;
+    const name = file ? item.path.slice(cut) : null;
     setDirs((d) => ({ ...d, [keyOf(many ? id : null)]: to }));
-    setText('');
-    setCursor(file ? item.path.slice(cut) : null, to, many ? id : null);
+    // A hidden file is listed by its name in the box while hidden files are off (as in submitBox).
+    setText(name !== null && name.startsWith('.') && !view.hidden ? name : '');
+    setCursor(name, to, many ? id : null);
+    setPendingRecent(file && mode === 'files');
+    if (name !== null) setRecentAt({ at: placeKey(many ? id : null, to), name });
     setAsk(null);
   };
   const side = sideLinks({ t, places: places?.(computer) ?? [], memory, computer, rootLabel, home, many });
@@ -290,6 +341,19 @@ export function useFileChooserCore({ mode, reads, computers, current, rootLabel,
   // The open folder is what the primary takes: always in `folder`, and in `any` while no file is selected.
   const takesFolder = mode === 'folder' || (mode === 'any' && !fileReady);
   const canFolder = folderTakeable(place, folder, outside, finding);
+  useEffect(() => {
+    if (!pendingRecent) return;
+    // Keep the request through a failed read so Try again can finish it.
+    if (mode === 'files' && cursor !== null && !canFolder) return;
+    setPendingRecent(false);
+    if (mode === 'files' && fileReady) updateTray(cursorRow, 'add');
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- Only a new request or its listing can trigger a tray update.
+  }, [pendingRecent, mode, cursor, canFolder, cursorRow, fileReady]);
+
+  // Said only of a list that is there and whole.
+  const missing = recentAt !== null && canFolder && recentAt.at === placeKey(computer, shown) && !folder.hidden
+    && !folder.entries.some((e) => e.name === recentAt.name) ? recentAt.name : null;
+
   const primaryOff = takesFolder ? !canFolder : mode === 'files' ? tray.length === 0 : !fileReady;
   const onPrimary = () => {
     if (primaryOff) return;
@@ -301,7 +365,7 @@ export function useFileChooserCore({ mode, reads, computers, current, rootLabel,
 
   return {
     t, many, computer, choice, text, typeText, outside, filter, shown, place, folder, here, finding, found, ask, rows,
-    cursor, cursorRow, tray, untray, inTray, full, view, setView, sortBy, failure, working, takesFolder, primaryOff, onPrimary,
+    cursor, cursorRow, tray, untray, inTray, full, missing, view, setView, sortBy, failure, working, takesFolder, primaryOff, onPrimary,
     go, back, canBack, switchTo, act, submitBox, findOff, startFind, endFind, side, openSide, setCursor,
     up: () => go(pathUp(shown)),
   };

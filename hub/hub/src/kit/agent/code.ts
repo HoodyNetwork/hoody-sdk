@@ -10,7 +10,7 @@
 //   - Token classes name a kind (k keyword, s string…).
 // The models at the end (gateInput, stepModel, inlineParts) decide what the React parts draw.
 // The kit file itself, not the @kit barrel: this module stays free of React and the rest of the kit.
-import { type ColouredLang, codeLangOfPath, codeLangOfWord } from '@kit/data/codeLang';
+import { type ColouredLang, codeLangName, codeLangOfFence, codeLangOfPath, codeLangOfText, codeLangOfWord } from '@kit/data/codeLang';
 import { stripAnsi } from '@kit/data/highlight';
 import { onceCall } from '../onceTimer';
 
@@ -155,11 +155,22 @@ const TOKEN_FAMILIES: ReadonlyArray<TokenFamily> = [
 ];
 // The webhook families (`keep`) run first: their secret may hold `_hf_` or `-ak-`, and a family run before them would hide that
 // piece alone, leaving too little for the webhook to match and the rest of its secret showing.
-const TOKEN_PATTERNS = [...TOKEN_FAMILIES.filter((f) => f.keep), ...TOKEN_FAMILIES.filter((f) => !f.keep)].map((f) => ({
+const familyPattern = (f: TokenFamily) => ({
   find: new RegExp(`(?=${f.first})${f.keep ? '' : `(?:${START}|(?<=_))`}${f.head}`, 'gu'),
   more: f.more === undefined ? null : new RegExp(f.more, 'uy'),
   steps: (f.steps ?? []).map((st) => ({ ...st, re: new RegExp(st.cls, 'uy') })),
-}));
+});
+// Built with the first text that is read, not when this file loads: they take 150 ms of a laptop's processor and 600 ms of a
+// phone's, and this file loads before the Hub's first drawing. The shell builds them ahead, one at a time (readyScrub).
+const builtPatterns: ReturnType<typeof familyPattern>[] = [];
+/** The first `count` patterns in the order they run, all of them if not said. */
+function tokenPatterns(count = TOKEN_FAMILIES.length): typeof builtPatterns {
+  if (builtPatterns.length < count) {
+    const order = [...TOKEN_FAMILIES.filter((f) => f.keep), ...TOKEN_FAMILIES.filter((f) => !f.keep)];
+    for (const f of order.slice(builtPatterns.length, count)) builtPatterns.push(familyPattern(f));
+  }
+  return builtPatterns;
+}
 const INVISIBLE_AT = new RegExp(INVISIBLE, 'uy');
 /** The first character a reader shows at or after i: what it cannot see is passed over, one unit at a time. */
 function shownAt(s: string, from: number): number {
@@ -219,7 +230,7 @@ function hideSpans(s: string, spans: ReadonlyArray<readonly [number, number]>): 
 }
 function hideFamilies(text: string): string {
   let s = text;
-  for (const { find, more, steps } of TOKEN_PATTERNS) {
+  for (const { find, more, steps } of tokenPatterns()) {
     const spans: Array<[number, number]> = [];
     find.lastIndex = 0;
     for (let m = find.exec(s); m; m = find.exec(s)) {
@@ -549,6 +560,19 @@ export function scrubSecrets(s: string): string {
   }
 }
 
+/** Makes the next of scrubSecrets' patterns ready ahead of the first text, a few ms of work at a time; false once there is nothing left
+ *  to do. The first conversation opened paid for all of them at once, before a word of it showed. A browser prepares a pattern at its
+ *  first uses, and once for plain letters and once for all others: so each is asked twice about both. */
+export function readyScrub(): boolean {
+  const next = builtPatterns.length;
+  const more = next < TOKEN_FAMILIES.length;
+  for (const text of ['a', '\u2026', 'a', '\u2026']) {
+    if (more) tokenPatterns(next + 1)[next]!.find.test(text);
+    else scrubSecrets(text);
+  }
+  return more;
+}
+
 /** A private key block a reader shows in the text as given (an escape inside its first or last line, which the raw scan cannot
  *  read) comes back as that reading, scrubbed, before hideLongRuns can take a long label out of the line and leave the key body
  *  showing. Undefined when no reader shows such a block. */
@@ -790,16 +814,17 @@ export function langOf(tag: unknown, path?: unknown): { fam: Family; label: stri
   const m = /\.([A-Za-z0-9]{1,8})$/.exec(String(path || '').slice(-40));
   const e = m ? (m[1] as string).toLowerCase() : '';
   if (e && ALIAS[e]) return { fam: ALIAS[e] as Family, label: LABEL[e] as string };
-  const shown = /^[a-z0-9+#._-]{1,24}$/.test(t) ? t : e && /^[a-z0-9]{1,8}$/.test(e) ? e : '';
+  const shown = codeLangName(t) || (/^[a-z0-9+#._-]{1,24}$/.test(t) ? t : codeLangName(e) || (e && /^[a-z0-9]{1,8}$/.test(e) ? e : ''));
   return { fam: 'text', label: shown };
 }
 
 /** The languages the kit CodeBlock colours (its `lang`); any other block shows plain. The table is the kit's
  *  (kit/data/codeLang.ts), shared with Files' previews. */
 export type KitLang = ColouredLang;
-/** The kit CodeBlock language for a block: the fence tag's, else the file extension's (as langOf); 'plain' when neither names one. */
-export function kitLang(tag: unknown, path?: unknown): KitLang | 'plain' {
-  return codeLangOfWord(tag) ?? codeLangOfPath(path) ?? 'plain';
+/** The kit CodeBlock language for a block: the fence tag's, else the file extension's (as langOf). A tag that names a language the kit
+ *  does not know is 'generic'. With no tag and no file, `text` decides where it leaves no doubt (codeLangOfText); else 'plain'. */
+export function kitLang(tag: unknown, path?: unknown, text?: string): KitLang | 'plain' {
+  return codeLangOfWord(tag) ?? codeLangOfPath(path) ?? codeLangOfFence(tag) ?? (text && !tag && !path ? codeLangOfText(text) : undefined) ?? 'plain';
 }
 
 // ── tokenizers ─────────────────────────────────────────────────────────────
@@ -1175,7 +1200,7 @@ export function tokenize(fam: unknown, text: unknown): Token[] {
 export type Segment = { k: 'text'; s: string } | { k: 'code'; s: string; lang: string; open: boolean };
 // segments(text): fenced code blocks (``` or ~~~, up to three leading spaces) and the text between them. A fence
 // that never closes runs to the end (open: true, as a reply is while it streams).
-function fenceOf(line: string): { ch: string; len: number; tag: string; rest: string } | null {
+export function fenceOf(line: string): { ch: string; len: number; tag: string; rest: string } | null {
   let i = 0;
   while (i < 3 && line.charCodeAt(i) === 32) i++;
   const c = line.charAt(i);

@@ -30,7 +30,7 @@ export const BAND = [8001, 9999] as const;
 /** Where launches made before the 9999 ceiling live: still read, signalled and deleted, never created. */
 export const LEGACY_BAND = [15001, 19999] as const;
 
-const RESOLVE_BODY = ['app', 'launch_tag', 'launch_env', 'kind', 'os', 'source', 'tags', 'pick', 'candidate_id', 'set_id', 'args', 'pass_env'];
+const RESOLVE_BODY = ['app', 'launch_tag', 'launch_env', 'kind', 'os', 'source', 'source_id', 'tags', 'pick', 'candidate_id', 'set_id', 'args', 'pass_env'];
 
 type Row = readonly [kit: RunKit, index: number | 'band' | 'held', method: RouteMethod, pattern: RegExp, query: readonly string[], body: readonly string[] | null];
 
@@ -113,8 +113,12 @@ export function qs(query: RouteQuery | undefined): string {
 //   - A row is [kit, index rule, method, path pattern, allowed query keys, allowed top-level body keys], as above.
 //     index rule: 1, or 'board' (BOARD_IDS, 1-8000: the Board's own terminal sessions, below the run-open band).
 //   - terminal create: body.terminal_id is the host's N (a query terminal_id too), shell is one of BOARD_SHELLS,
-//     ssh_host and ssh_user come together or not at all, ssh_port (1-65535) only with them. No password, key,
-//     socks5, user, command, env, cwd or display key ever: ssh asks for a password inside the tile.
+//     ssh_host and ssh_user come together or not at all, ssh_port (1-65535) only with them, and `user` too:
+//     'user', the computer's own, whose keys ssh then uses (capabilities say whether the terminal can). Only beside that
+//     `user`, so never to an older terminal: ssh_password or ssh_key (one of them, never both) and ssh_host_key, the one
+//     public key the server must show (always with one of the two before it). All three in the body only, never in the address; board.ts declares the first two
+//     secret. `cwd`, the folder the shell starts in, only without ssh and only as a full path of at most 1024 characters.
+//     No socks5, command, env or display key ever.
 //   - terminal DELETE: only the host's own N, always ?incarnation=<32 lowercase hex> (the shell it ends), no body.
 //   - terminal restart: execute on the host's own N with ?terminal_id=N&reset=true, optionally &shell= one of
 //     BOARD_SHELLS, and exactly the body {command: 'true', incarnation: <32 lowercase hex>}. The terminal checks the
@@ -125,7 +129,7 @@ export function qs(query: RouteQuery | undefined): string {
 //     only on a plain local shell. The command is the fixed no-op the new shell runs; no other key (env, cwd, user,
 //     ssh, track, ...) ever. A 409 SHELL_REPLACED comes after the reset (the new shell ended during its display wait):
 //     board.ts reads it as unknown.
-//   - notes (index 1): read-only GETs of the notebooks and one notebook's nodes.
+//   - notes (index 1): read-only GETs of capabilities, the notebooks and one notebook's nodes.
 //   - browser, index 'browser' (BOARD_BROWSER_IDS, 1-7500: browser N shows on display 500 + N, so N stays
 //     below the launch band's displays): start a new browser-N with the person's options (a closed query: no instance
 //     selector, debugging port or address, display, frame option or launch arguments (they could carry any of
@@ -154,6 +158,28 @@ const NOTES_ID = /^[0-9a-z]{24,28}$/;
 // No leading '-' (never read as an ssh option), no space or control character.
 const SSH_HOST = /^[A-Za-z0-9._:[\]][A-Za-z0-9._:[\]-]{0,252}$/;
 const SSH_USER = /^[A-Za-z0-9._][A-Za-z0-9._-]{0,63}$/;
+/** What the terminal takes as a password for ssh: at most so many bytes, and none of these signs. */
+export const SSH_PASSWORD_MAX = 128;
+export const SSH_PASSWORD_REFUSED = '\'"`;|&\\<>$(){}[]';
+/** A private key's text, at most (a long RSA key has about 13,000 letters). */
+export const SSH_KEY_MAX = 32_768;
+const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
+const utf8Length = (s: string): number => new TextEncoder().encode(s).length;
+const passwordOk = (v: unknown): boolean =>
+  typeof v === 'string' && v !== '' && utf8Length(v) <= SSH_PASSWORD_MAX && !/[\u0000-\u001f\u007f]/.test(v) && ![...v].some((c) => SSH_PASSWORD_REFUSED.includes(c));
+/** Base64 of a text that begins like a private key ("-----BEGIN "). */
+const keyOk = (v: unknown): boolean => typeof v === 'string' && v.length <= Math.ceil(SSH_KEY_MAX / 3) * 4 && BASE64.test(v) && v.startsWith('LS0tLS1CRUdJTi');
+const hostKeyOk = (v: unknown): boolean => {
+  if (typeof v !== 'string' || v.length > 8192 || !BASE64.test(v)) return false;
+  try { return /^(?:ssh-ed25519|ecdsa-sha2-nistp256|ssh-rsa) [A-Za-z0-9+/]+={0,2}$/.test(atob(v)); } catch { return false; }
+};
+/** What a refused create says that the Board acts on or shows (it may carry a password: nothing else of the answer survives). */
+export const CREATE_CODES: readonly string[] = [
+  'SESSION_EXISTS', 'SHELL_REPLACED', 'MISSING_TERMINAL_ID', 'INVALID_TERMINAL_ID', 'TERMINAL_ID_MISMATCH', 'FORBIDDEN', 'USER_NOT_FOUND', 'SPAWN_FAILED',
+  'DAEMON_TERMINAL', 'SSH_SESSION_STORED', 'USER_SWITCH_UNAVAILABLE', 'EPHEMERAL_SESSION', 'VALIDATION_ERROR', 'BAD_REQUEST', 'INVALID_JSON',
+  'PAYLOAD_TOO_LARGE', 'INTERNAL_ERROR', 'TERMINAL_ID_ZERO', 'INVALID_CWD', 'CWD_PERMISSION_DENIED', 'INVALID_DISPLAY', 'DISPLAY_NOT_FOUND', 'DISPLAY_BUSY', 'SHELL_UNSUPPORTED',
+  'CWD_PREPARE_FAILED', 'NOT_FOUND', 'CONFLICT', 'SERVICE_UNAVAILABLE', 'AGENT_MODE_GONE',
+];
 
 /** Hosts that name this network or this machine, never the open web. */
 const LOCAL_SUFFIXES: readonly string[] = ['.localhost', '.local', '.internal', '.lan', '.home.arpa', '.intranet', '.corp', '.private', '.test', '.invalid'];
@@ -187,9 +213,11 @@ type BoardRow = readonly [kit: BoardKit, index: 1 | 'board' | 'browser', method:
 
 export const BOARD_KIT_ROUTES: readonly BoardRow[] = [
   ['terminal', 'board', 'GET', /^\/api\/v1\/terminal\/sessions$/, [], null],
-  ['terminal', 'board', 'POST', /^\/api\/v1\/terminal\/create$/, ['terminal_id'], ['terminal_id', 'shell', 'ssh_host', 'ssh_user', 'ssh_port', 'exclusive']],
+  ['terminal', 'board', 'GET', /^\/api\/v1\/terminal\/capabilities$/, [], null],
+  ['terminal', 'board', 'POST', /^\/api\/v1\/terminal\/create$/, ['terminal_id'], ['terminal_id', 'shell', 'cwd', 'ssh_host', 'ssh_user', 'ssh_port', 'user', 'exclusive', 'ssh_password', 'ssh_key', 'ssh_host_key']],
   ['terminal', 'board', 'DELETE', /^\/api\/v1\/terminal\/([0-9]{1,5})$/, ['incarnation'], null],
   ['terminal', 'board', 'POST', /^\/api\/v1\/terminal\/execute$/, ['terminal_id', 'reset', 'shell'], ['command', 'incarnation']],
+  ['notes', 1, 'GET', /^\/api\/v1\/notes\/capabilities$/, [], null],
   ['notes', 1, 'GET', /^\/api\/v1\/notes\/notebooks$/, [], null],
   ['notes', 1, 'GET', /^\/api\/v1\/notes\/notebooks\/([0-9a-z]{24,28})\/nodes$/, ['type', 'parentId', 'rootId', 'limit', 'offset'], null],
   ['browser', 'browser', 'GET', /^\/api\/v1\/browser\/start$/, BROWSER_START_QUERY, null],
@@ -253,6 +281,13 @@ export function boardRoute(kit: unknown, index: unknown, method: unknown, path: 
       if (host !== has(body, 'ssh_user')) return 'ROUTE_REFUSED';
       if (host && !(typeof body.ssh_host === 'string' && SSH_HOST.test(body.ssh_host) && typeof body.ssh_user === 'string' && SSH_USER.test(body.ssh_user))) return 'ROUTE_REFUSED';
       if (has(body, 'ssh_port') && !(host && int(body.ssh_port, 1, 65535))) return 'ROUTE_REFUSED';
+      if (has(body, 'user') && !(host && body.user === 'user')) return 'ROUTE_REFUSED';
+      if (has(body, 'cwd') && !(!host && typeof body.cwd === 'string' && body.cwd.length <= 1024 && /^\/[^\u0000-\u001f\u007f]*$/.test(body.cwd))) return 'ROUTE_REFUSED';
+      // Only beside `user`: a terminal that knows it asks for the server's key first and starts ssh as that user.
+      for (const [k, fine] of [['ssh_password', passwordOk], ['ssh_key', keyOk], ['ssh_host_key', hostKeyOk]] as const) if (own(body, k) && !(body.user === 'user' && fine(body[k]))) return 'ROUTE_REFUSED';
+      if (own(body, 'ssh_password') && own(body, 'ssh_key')) return 'ROUTE_REFUSED';
+      // Never to a server nobody has checked: without the key to hold it to, ssh would take any it has not seen before.
+      if ((own(body, 'ssh_password') || own(body, 'ssh_key')) && !own(body, 'ssh_host_key')) return 'ROUTE_REFUSED';
       // exclusive:true makes a create on a held number answer SESSION_EXISTS and change nothing, so a retry after
       // an unknown outcome never resets that session's config. A boolean only.
       if (has(body, 'exclusive') && typeof body.exclusive !== 'boolean') return 'ROUTE_REFUSED';

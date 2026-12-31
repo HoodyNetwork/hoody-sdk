@@ -22,9 +22,51 @@ export async function findInspPane(timeout = 8000): Promise<HTMLElement> {
   return waitFor(() => inspPane(), { timeout });
 }
 
-/** The pane's sticky footer (Pause or Resume, Edit key…, or Check again), or null when it shows nothing. */
+/** Opens a key from the list, or from the short list beside another open key (there the keys are lines, no table rows), and
+ *  waits until its pane shows it. */
+export async function openKey(name: RegExp, timeout = 10000): Promise<HTMLElement> {
+  return waitFor(
+    async () => {
+      const isOpen = () => screen.queryAllByRole('region', { name: PANE }).some((r) => name.test(r.querySelector('h2')?.textContent ?? ''));
+      if (!isOpen()) {
+        const row = screen.queryByRole('row', { name }) ?? screen.getAllByRole('button', { name }).find((b) => b.closest('li'));
+        if (!row) throw new Error(`no key ${name}`);
+        await userEvent.click(row);
+      }
+      if (!isOpen()) throw new Error(`the pane does not show ${name}`);
+      return inspPane();
+    },
+    { timeout, interval: 300 },
+  );
+}
+
+/** Closes the open key: the whole list is back, with a menu on every row. */
+export async function closeKey(): Promise<void> {
+  await userEvent.click(within(inspPane()).getByRole('button', { name: strings['action.back'] }));
+  await waitFor(() => expect(screen.queryByRole('region', { name: PANE })).toBeNull());
+}
+
+/** The line of a key in the short list beside the open one. */
+export function railLine(name: RegExp): HTMLElement {
+  const line = screen.getAllByRole('button', { name }).map((b) => b.closest('li')).find(Boolean);
+  if (!line) throw new Error(`no line for ${name}`);
+  return line;
+}
+
+/** A key where the list shows it now: its table row, or its line beside an open key. */
+export const lineOf = (name: RegExp): HTMLElement => screen.queryByRole('row', { name }) ?? railLine(name);
+export const findLine = (name: RegExp, timeout = 10000): Promise<HTMLElement> => waitFor(() => lineOf(name), { timeout });
+
+const ACTIONS: readonly string[] = [strings['act.pause'], strings['act.resume'], strings['act.editKey']];
+
+/** Where the pane keeps Pause or Resume and Edit key…: its sticky footer in the terminal, its head on the web. Null while
+ *  it offers neither (a change is not confirmed). */
 export function inspFooter(): HTMLElement | null {
-  return inspPane().querySelector('footer');
+  const pane = inspPane();
+  const foot = pane.querySelector('footer');
+  if (foot) return foot;
+  const first = within(pane).queryAllByRole('button').find((b) => ACTIONS.includes(b.textContent ?? ''));
+  return first?.parentElement ?? null;
 }
 
 /** The ⋯ of the open pane's header, named "More for <name>". */

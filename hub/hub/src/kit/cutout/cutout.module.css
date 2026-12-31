@@ -1,0 +1,11 @@
+/* A cut-out picture (Cutout.tsx). `--cut` is its size, said by the place it stands in; it covers the same area whatever its shape is. The shift
+   sets what one sees of it on the middle of that place. It is of the picture, not of the reading direction. */
+.cutout {
+  display: block;
+  flex: none;
+  max-inline-size: none;
+  inline-size: calc(var(--cut, 48px) * var(--cut-w));
+  block-size: calc(var(--cut, 48px) * var(--cut-h));
+  translate: var(--cut-x) var(--cut-y);
+  pointer-events: none;
+}

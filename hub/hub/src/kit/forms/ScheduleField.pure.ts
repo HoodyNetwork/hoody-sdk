@@ -5,12 +5,14 @@ import { type Ref, useEffect, useRef, useState } from 'react';
 import { nextRuns, recognise, toExpr, type Preset } from '../cron';
 import { useStrings } from '../strings';
 import { type Option, normalizeTime } from './more.pure';
+import { numberFits } from './numberWords';
 import strings from './ScheduleField.strings.en.json';
 
 export type Kind = 'off' | Exclude<Preset['k'], 'reboot'>;
 const KINDS: readonly Kind[] = ['off', 'every', 'hourly', 'daily', 'weekdays', 'weekly', 'monthly', 'custom'];
 export const DAYS = [1, 2, 3, 4, 5, 6, 0] as const;
 const TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
+export const LIMITS = { minute: { min: 0, max: 59 }, dom: { min: 1, max: 31 } } as const;
 const pad = (n: number): string => String(n).padStart(2, '0');
 /** The expression as the preview reads it: trimmed, single spaces. */
 const folded = (v: string): string => v.trim().replace(/\s+/g, ' ');
@@ -75,8 +77,8 @@ export interface ScheduleFieldProps {
   now?: number;
   /** The kind select's trigger, so a page can move focus to it. */
   kindRef?: Ref<HTMLButtonElement>;
-  /** Whether what the fields show is what the value holds: false while the time box holds text that is not a time (the
-   *  value still holds the last good one), so the caller must not review or save it. */
+  /** Whether what the fields show is what the value holds: false while the time box holds text that is not a time, or
+   *  the minute or the day a number that none is (the value still holds the last good one), so the caller must not review or save it. */
   onValid?: (ok: boolean) => void;
 }
 
@@ -101,9 +103,12 @@ export function useScheduleField({ value, onChange, now = Date.now(), onValid }:
   // The value this field last sent (undefined: none yet): a value that differs from it came from outside (a reset
   // draft, another record).
   const [sent, setSent] = useState<string | null | undefined>(undefined);
+  // A minute or a day of the month that no schedule has (75), kept as it was typed: the value still holds the last good one.
+  const [outside, setOutside] = useState<{ field: 'minute' | 'dom'; n: number } | null>(null);
   if (seen !== value) {
     setSeen(value);
     if (normalizeTime(timeText) !== shownTime) setTimeText(shownTime);
+    if (outside) setOutside(null);
     // An outside change ends a picked Custom: the selector shows what the new value reads as (Never, a preset). The
     // field's own custom edits keep it (their text may spell a preset while typed).
     if (custom && sent !== value) setCustom(false);
@@ -117,7 +122,17 @@ export function useScheduleField({ value, onChange, now = Date.now(), onValid }:
     const e = exprOf(k, { ...fields, ...patch });
     if (e !== null) emit(e);
   };
+  /** The minute's or the day's edit; an emptied field is the first one again. */
+  const setNumber = (field: 'minute' | 'dom', typed: number) => {
+    const { min, max } = LIMITS[field];
+    const n = Number.isFinite(typed) ? typed : min;
+    if (!numberFits(n, min, max)) { setOutside({ field, n }); return; }
+    setOutside(null);
+    if (field === 'minute') set('hourly', { minute: n });
+    else set('monthly', { dom: n });
+  };
   const pick = (k: Kind) => {
+    setOutside(null);
     setCustom(k === 'custom');
     if (k === 'off') emit(null);
     else if (k === 'custom') emit(value ?? '');
@@ -131,7 +146,9 @@ export function useScheduleField({ value, onChange, now = Date.now(), onValid }:
     if (m && kind !== 'off' && kind !== 'custom' && kind !== 'every' && kind !== 'hourly') set(kind, { hour: Number(m[1]), minute: Number(m[2]) });
   };
   const needsTime = kind === 'daily' || kind === 'weekdays' || kind === 'weekly' || kind === 'monthly';
-  const valid = !(needsTime && timeBad);
+  const valid = !(needsTime && timeBad) && outside === null;
+  /** The minute and the day as the fields show them. */
+  const numbers = { minute: outside?.field === 'minute' ? outside.n : fields.minute, dom: outside?.field === 'dom' ? outside.n : fields.dom };
   useEffect(() => {
     onValid?.(valid);
   }, [valid, onValid]);
@@ -146,5 +163,5 @@ export function useScheduleField({ value, onChange, now = Date.now(), onValid }:
   const pv = expr ? nextRuns(expr, now, 0, 3) : null;
   const preview = pv === null ? null : pv.ok ? (pv.never ? t('never') : t('next', { runs: pv.runs.map(utcText).join(' · ') })) : pv.field === null ? t('noCalc') : t('fieldErr', { field: t(`f.${pv.field}`), min: pv.min, max: pv.max });
 
-  return { t, kind, fields, timeText, timeBad, needsTime, options, preview, set, pick, onTime, editCustom };
+  return { t, kind, fields, timeText, timeBad, needsTime, options, preview, numbers, set, setNumber, pick, onTime, editCustom };
 }

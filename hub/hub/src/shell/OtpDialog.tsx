@@ -55,6 +55,7 @@ export function OtpDialog() {
 
   return (
     <ConfirmDialog
+      sign="key"
       overlayId="otp"
       isOpen={prompt.open}
       onOpenChange={(open) => !open && cancel()}

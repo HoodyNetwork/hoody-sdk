@@ -26,10 +26,10 @@
   "extract.taken": "同じ名前のフォルダーがすでにあります。次に使える名前を入力欄に設定しました。",
   "extract.unread": "フォルダーを確認できませんでした。再試行してください。",
   "extract.noName": "使用可能なフォルダー名が見つかりません。名前を入力してください。",
-  "extract.off": "このコンピューターでは展開がオフです",
+  "extract.off": "{{name}}では展開がオフです",
   "extract.checking": "展開がオンか確認中",
   "extract.offTop": "最上位フォルダーではアーカイブを展開できません。先に別のフォルダーへ移動してください。",
-  "extract.changesOff":"このHubセッションではファイルを変更できません。",
+  "extract.changesOff": "このHubセッションではファイルを変更できません。",
   "extract.done_other": "{{count}}件のファイルを{{dest}}に展開しました。",
   "extract.skipped_other": "{{count}}件の項目は展開されませんでした。",
   "extract.replaced_other": "{{dest}}はすでに存在していたため、中のファイル{{count}}件が置き換わりました。",
@@ -40,5 +40,12 @@
   "held.extract": "{{name}}が{{dest}}に展開されたかどうか不明です。フォルダー内を確認してください。",
   "held.stop": "追跡を停止",
   "held.stopTitle": "この展開の追跡を停止しますか？",
-  "held.stopBody": "Hubはこの展開の確認を停止します。展開が実行された可能性があるため、{{dest}}内を確認してください。"
+  "held.stopBody": "Hubはこの展開の確認を停止します。展開が実行された可能性があるため、{{dest}}内を確認してください。",
+  "extract.running_other": "これまでに {{count}} 個のファイル。",
+  "extract.stop": "停止",
+  "extract.stopping": "停止しています…",
+  "extract.stopFailed": "停止できませんでした。もう一度お試しください。",
+  "extract.stopped": "{{name}} の展開を停止しました。",
+  "extract.stoppedClean": "展開したものは残っていません。",
+  "held.running": "{{name}} を {{dest}} に展開しています。"
 }

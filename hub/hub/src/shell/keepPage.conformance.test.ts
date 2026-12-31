@@ -28,9 +28,11 @@ function sources(dir: string): string[] {
   });
 }
 
-/** What a page's files use of what a kept page must not use, as `file: name`; nothing when no file calls useKeepPage. */
+/** What a page's files use of what a kept page must not use, as `file: name`; nothing when no file calls useKeepPage. A page
+ *  that stays only as a recent one (`useKeepPage('recent')`) may use it all: with a place for a secret, an open window or unsaved work
+ *  in it, it unloads as it is left (shell/recentPages.test.tsx). */
 function problems(files: readonly { f: string; src: string }[]): string[] {
-  if (!files.some(({ src }) => /\buseKeepPage\(/.test(src))) return [];
+  if (!files.some(({ src }) => /\buseKeepPage\((?!'recent'\))/.test(src))) return [];
   return files.flatMap(({ f, src }) => [
     ...NOT_FOR_KEPT.filter((n) => src.includes(n) && !KEPT_EXCEPTIONS[f.split(path.sep).join('/')]?.includes(n)).map((n) => `${f}: ${n}`),
     ...(SECRET_QR.test(src) ? [`${f}: QrButton`] : []),
@@ -48,6 +50,7 @@ describe('pages kept loaded use nothing that needs their effects on a route chan
     const form = { f: 'x/parts/Form.tsx', src: '<SecretInput label="Token" /> <TextField type="password" />' };
     expect(problems([view, form])).toEqual(['x/parts/Form.tsx: SecretInput', 'x/parts/Form.tsx: type="password"']);
     expect(problems([form])).toEqual([]);
+    expect(problems([{ f: 'x/view.tsx', src: "useKeepPage('recent');" }, form])).toEqual([]);
     // A QR of a secret (the default) is not for a kept page; one of a link meant to be shared is.
     expect(problems([view, { f: 'x/parts/Share.tsx', src: '<QrButton url={u} name="Box" />' }])).toEqual(['x/parts/Share.tsx: QrButton']);
     expect(problems([view, { f: 'x/parts/Share.tsx', src: '<QrButton url={u} name="Box" secret />' }])).toEqual(['x/parts/Share.tsx: QrButton']);

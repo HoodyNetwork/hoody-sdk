@@ -1,12 +1,14 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { boot } from '@core/test/env';
-import { Combobox, type Option, SELECT_MAX_ROWS, SELECT_SEARCH_ABOVE, Select, selectSections } from './more';
+import { PICK_DRAWN, PICK_SEARCH_FROM } from '../pick/pick.pure';
+import { Combobox, type Option, SELECT_MAX_ROWS, Select, selectSections } from './more';
 
-// The kit Select: a button that opens a picker. Search above SELECT_SEARCH_ABOVE rows, groups with headings, a no-match line,
-// a render cap, and the keyboard (arrows, Home/End, Enter, Escape, typing anywhere starts the search).
+// The kit Select: a button that opens kit/pick's list. A search box from PICK_SEARCH_FROM rows on, groups with headings, a no-match
+// line, a render cap, and the keyboard (arrows, Home/End, Enter, Escape, typing anywhere starts the search). The focus stays in the
+// search box or on the list; the row the keys stand on is its aria-activedescendant.
 beforeEach(() => {
   boot();
 });
@@ -33,6 +35,12 @@ const open = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(screen.getByRole('button', { name: /Pick/ }));
   return screen.findByRole('listbox');
 };
+const search = () => screen.getByRole<HTMLInputElement>('combobox', { name: 'Search: Pick' });
+const noSearch = () => expect(screen.queryByRole('combobox', { name: 'Search: Pick' })).toBeNull();
+const names = () => screen.queryAllByRole('option').map((x) => x.textContent);
+/** The row the keys stand on, as a screen reader hears it from the element that has the focus. */
+const active = () => document.getElementById(document.activeElement?.getAttribute('aria-activedescendant') ?? '')?.textContent;
+const closed = () => waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 
 it('refreshes an open group after a single option edit, including its disabled state', async () => {
   const user = userEvent.setup();
@@ -81,36 +89,35 @@ describe('selectSections', () => {
 });
 
 describe('Select search', () => {
-  it('shows no search box up to the limit and one above it', async () => {
+  it('shows no search box in a short list and one from the limit on', async () => {
     const user = userEvent.setup();
-    const { unmount } = render(<Host options={many(SELECT_SEARCH_ABOVE)} />);
+    const { unmount } = render(<Host options={many(PICK_SEARCH_FROM - 1)} />);
     await open(user);
-    expect(screen.queryByRole('textbox', { name: 'Search…' })).toBeNull();
+    noSearch();
     unmount();
-    render(<Host options={many(SELECT_SEARCH_ABOVE + 1)} />);
+    render(<Host options={many(PICK_SEARCH_FROM)} />);
     await open(user);
-    expect(screen.getByRole('textbox', { name: 'Search…' })).toBeInTheDocument();
+    expect(search()).toBeInTheDocument();
   });
 
   it('typing narrows the list; every word must match; no match says so; closing clears the query', async () => {
     const user = userEvent.setup();
     render(<Host options={many(12)} />);
     await open(user);
-    const box = screen.getByRole('textbox', { name: 'Search…' });
-    await user.type(box, 'item 1');
-    const names = screen.getAllByRole('option').map((x) => x.textContent);
-    expect(names).toEqual(['Item 1', 'Item 10', 'Item 11']);
-    await user.clear(box);
-    await user.type(box, 'zzz');
-    expect(screen.queryAllByRole('option').map((x) => x.textContent)).toEqual(['No matches']);
+    await user.type(search(), 'item 1');
+    expect(names()).toEqual(['Item 1', 'Item 10', 'Item 11']);
+    await user.clear(search());
+    await user.type(search(), 'zzz');
+    expect(names()).toEqual([]);
+    expect(screen.getByText('Nothing matches "zzz".')).toBeInTheDocument();
     await user.keyboard('{Escape}');
     // Escape clears the query first, the next one closes
-    expect(screen.getByRole('listbox')).toBeInTheDocument();
-    expect(screen.getAllByRole('option')).toHaveLength(12);
+    expect(names()).toHaveLength(12);
     await user.keyboard('{Escape}');
-    expect(screen.queryByRole('listbox')).toBeNull();
+    await closed();
     await open(user);
-    expect((screen.getByRole('textbox', { name: 'Search…' }) as HTMLInputElement).value).toBe('');
+    expect(search().value).toBe('');
+    expect(names()).toHaveLength(12);
   });
 
   it('keeps the chosen label on the button while the search hides it', async () => {
@@ -119,20 +126,22 @@ describe('Select search', () => {
     const btn = screen.getByRole('button', { name: /Pick/ });
     expect(btn).toHaveTextContent('Item 3');
     await open(user);
-    await user.type(screen.getByRole('textbox', { name: 'Search…' }), 'Item 9');
+    await user.type(search(), 'Item 9');
     expect(btn).toHaveTextContent('Item 3');
-    expect(screen.queryByRole('option', { name: /Item 3/ })).toBeNull();
+    expect(names()).toEqual(['Item 9']);
   });
 
-  it('draws at most the cap and says how many more match, with the picked row always there', async () => {
+  it('draws at most the cap and says so, with the picked row always there', async () => {
     const user = userEvent.setup();
-    const n = SELECT_MAX_ROWS + 25;
+    const n = PICK_DRAWN + 25;
     render(<Host options={many(n)} initial={`v${n - 1}`} />);
     await open(user);
-    expect(screen.getAllByRole('option')).toHaveLength(SELECT_MAX_ROWS);
-    expect(screen.getByRole('status')).toHaveTextContent('25 more match');
-    await user.type(screen.getByRole('textbox', { name: 'Search…' }), 'Item 7');
-    expect(screen.queryByRole('status')).toBeNull();
+    expect(names()).toHaveLength(PICK_DRAWN + 1);
+    expect(screen.getByRole('option', { name: `Item ${n - 1}` })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByText(/are shown\. Search to find the others/)).toBeInTheDocument();
+    await user.type(search(), 'Item 210');
+    expect(names()).toEqual(['Item 210']);
+    expect(screen.queryByText(/are shown\. Search to find the others/)).toBeNull();
   });
 });
 
@@ -143,7 +152,6 @@ describe('Select groups', () => {
     await open(user);
     const groups = screen.getAllByRole('group');
     expect(groups).toHaveLength(2);
-    expect(groups.map((g) => g.getAttribute('aria-labelledby') !== null)).toEqual([true, true]);
     expect(screen.getByRole('group', { name: 'Europe' })).toBe(groups[0]);
     expect(screen.getByRole('group', { name: 'Asia' })).toBe(groups[1]);
     expect(within(groups[0] as HTMLElement).getByText('Europe')).toBeInTheDocument();
@@ -155,9 +163,8 @@ describe('Select groups', () => {
     const user = userEvent.setup();
     render(<Host options={many(9, (i) => (i < 4 ? 'Europe' : 'Asia'))} />);
     await open(user);
-    await user.type(screen.getByRole('textbox', { name: 'Search…' }), 'europe');
-    expect(screen.getAllByRole('option')).toHaveLength(4);
-    expect(screen.getAllByRole('group')).toHaveLength(1);
+    await user.type(search(), 'europe');
+    expect(names()).toEqual(['Item 0', 'Item 1', 'Item 2', 'Item 3']);
   });
 
   it('a blank group name draws no heading', async () => {
@@ -165,59 +172,60 @@ describe('Select groups', () => {
     render(<Host options={many(9, () => '')} />);
     await open(user);
     expect(screen.queryAllByRole('group')).toHaveLength(0);
-    expect(screen.getAllByRole('option')).toHaveLength(9);
+    expect(names()).toHaveLength(9);
   });
 
-  it('a search that empties one group drops its heading', async () => {
+  it('a search shows one plain run without headings', async () => {
     const user = userEvent.setup();
     render(<Host options={many(9, (i) => (i < 4 ? 'Europe' : 'Asia'))} />);
     await open(user);
-    await user.type(screen.getByRole('textbox', { name: 'Search…' }), 'Item 7');
-    expect(screen.getAllByRole('group')).toHaveLength(1);
+    await user.type(search(), 'Item 7');
+    expect(names()).toEqual(['Item 7']);
+    expect(screen.queryAllByRole('group')).toHaveLength(0);
     expect(screen.queryByText('Europe')).toBeNull();
   });
 });
 
 describe('Select keyboard and pointer', () => {
-  it('ArrowDown from the search enters the list, arrows move, Enter picks and closes', async () => {
+  it('arrows walk from the search through the list, Enter picks and closes', async () => {
     const user = userEvent.setup();
     const onPick = vi.fn();
     render(<Host options={many(12)} onPick={onPick} />);
     await open(user);
-    await user.type(screen.getByRole('textbox', { name: 'Search…' }), 'item 1');
+    await user.type(search(), 'item 1');
+    expect(active()).toBe('Item 1');
     await user.keyboard('{ArrowDown}');
-    expect(document.activeElement).toHaveAttribute('data-key', 'v1');
-    await user.keyboard('{ArrowDown}{Enter}');
+    expect(active()).toBe('Item 10');
+    await user.keyboard('{Enter}');
     expect(onPick).toHaveBeenCalledWith('v10');
-    expect(screen.queryByRole('listbox')).toBeNull();
+    await closed();
     expect(screen.getByRole('button', { name: /Pick/ })).toHaveTextContent('Item 10');
   });
 
   it('typing in the list moves to the search; Home and End reach the first and last row', async () => {
     const user = userEvent.setup();
     render(<Host options={many(12)} />);
-    await open(user);
-    const box = screen.getByRole('textbox', { name: 'Search…' });
-    // (jsdom leaves focus on the popover after a pointer open; a browser puts it on the list)
-    screen.getByRole('listbox').focus();
-    await user.keyboard('{ArrowDown}');
+    (await open(user)).focus();
     await user.keyboard('{End}');
-    expect(document.activeElement).toHaveAttribute('data-key', 'v11');
+    expect(active()).toBe('Item 11');
     await user.keyboard('{Home}');
-    expect(document.activeElement).toHaveAttribute('data-key', 'v0');
+    expect(active()).toBe('Item 0');
     await user.keyboard('9');
-    expect(box).toHaveFocus();
-    expect((box as HTMLInputElement).value).toBe('9');
+    expect(search()).toHaveFocus();
+    expect(search().value).toBe('9');
   });
 
-  it('a click picks; a disabled row cannot be picked', async () => {
+  it('a click picks; a disabled row cannot be picked, by Enter neither', async () => {
     const user = userEvent.setup();
     const onPick = vi.fn();
     const o = many(10);
     o[2] = { ...o[2]!, isDisabled: true };
     render(<Host options={o} onPick={onPick} />);
-    await open(user);
+    (await open(user)).focus();
     await user.click(screen.getByRole('option', { name: 'Item 2' }));
+    await user.keyboard('{Home}{ArrowDown}{ArrowDown}');
+    expect(active()).toBe('Item 2');
+    await user.keyboard('{Enter}');
     expect(onPick).not.toHaveBeenCalled();
     await user.click(screen.getByRole('option', { name: 'Item 4' }));
     expect(onPick).toHaveBeenCalledWith('v4');
@@ -227,83 +235,98 @@ describe('Select keyboard and pointer', () => {
     const user = userEvent.setup();
     const onPick = vi.fn();
     render(<Host options={many(3)} onPick={onPick} />);
-    const btn = screen.getByRole('button', { name: /Pick/ });
-    await user.click(btn);
-    (await screen.findByRole('listbox')).focus();
-    expect(screen.queryByRole('textbox', { name: 'Search…' })).toBeNull();
+    (await open(user)).focus();
+    noSearch();
     await user.keyboard('{ArrowDown}{Enter}');
     expect(onPick).toHaveBeenCalledTimes(1);
+    expect(onPick).toHaveBeenCalledWith('v1');
+  });
+
+  it('the closed field opens with the arrow keys', async () => {
+    const user = userEvent.setup();
+    render(<Host options={many(3)} />);
+    screen.getByRole('button', { name: /Pick/ }).focus();
+    await user.keyboard('{ArrowDown}');
+    expect(await screen.findByRole('listbox')).toBeInTheDocument();
   });
 });
 
 describe('Select search edge cases', () => {
-  it('an input method keeps its keys: Enter, ArrowDown and Escape while composing do not move focus, clear or close', async () => {
-    const user = userEvent.setup();
-    render(<Host options={many(12)} />);
-    await open(user);
-    const box = screen.getByRole('textbox', { name: 'Search…' });
-    await user.type(box, 'It');
-    for (const key of ['Enter', 'ArrowDown', 'Escape']) fireEvent.keyDown(box, { key, keyCode: 229, isComposing: true });
-    expect(box).toHaveFocus();
-    expect((box as HTMLInputElement).value).toBe('It');
-    expect(screen.getByRole('listbox')).toBeInTheDocument();
-  });
+  // Browsers say it in two ways: isComposing, or Safari's key code 229 for the last key.
+  for (const [how, sig] of [['isComposing', { isComposing: true }], ['key code 229', { keyCode: 229 }]] as const) {
+    it(`an input method keeps its keys in the search (${how})`, async () => {
+      const user = userEvent.setup();
+      const onPick = vi.fn();
+      render(<Host options={many(12)} onPick={onPick} />);
+      await open(user);
+      const box = search();
+      await user.type(box, 'It');
+      const row = active();
+      for (const key of ['Enter', 'ArrowDown', 'Escape']) fireEvent.keyDown(box, { key, ...sig });
+      expect(box).toHaveFocus();
+      expect(box.value).toBe('It');
+      expect(active()).toBe(row);
+      expect(onPick).not.toHaveBeenCalled();
+      expect(screen.getByRole('listbox')).toBeInTheDocument();
+    });
+
+    it(`and in the list (${how})`, async () => {
+      const user = userEvent.setup();
+      const onPick = vi.fn();
+      render(<Host options={many(12)} onPick={onPick} />);
+      const list = await open(user);
+      list.focus();
+      await user.keyboard('{Home}');
+      for (const key of ['ArrowDown', 'Enter', 'Escape']) fireEvent.keyDown(list, { key, ...sig });
+      expect(active()).toBe('Item 0');
+      expect(onPick).not.toHaveBeenCalled();
+      expect(screen.getByRole('listbox')).toBeInTheDocument();
+    });
+  }
 
   it('the first Escape clears the search from the list too; the second closes', async () => {
     const user = userEvent.setup();
     render(<Host options={many(12)} />);
-    await open(user);
-    await user.type(screen.getByRole('textbox', { name: 'Search…' }), 'item 1');
-    await user.keyboard('{ArrowDown}');
-    expect(document.activeElement).toHaveAttribute('role', 'option');
+    const list = await open(user);
+    await user.type(search(), 'item 1');
+    list.focus();
     await user.keyboard('{Escape}');
-    expect(screen.getByRole('listbox')).toBeInTheDocument();
-    expect(screen.getAllByRole('option')).toHaveLength(12);
-    expect((screen.getByRole('textbox', { name: 'Search…' }) as HTMLInputElement).value).toBe('');
-    expect(screen.getByRole('textbox', { name: 'Search…' })).toHaveFocus();
+    expect(names()).toHaveLength(12);
+    expect(search().value).toBe('');
+    expect(search()).toHaveFocus();
     await user.keyboard('{Escape}');
-    expect(screen.queryByRole('listbox')).toBeNull();
+    await closed();
   });
 
-  it('options that drop to the plain list mid-search take the filter with them', async () => {
+  it('options that get short mid-search keep the search box and its focus', async () => {
     const user = userEvent.setup();
     const view = render(<Host options={many(12)} />);
     await open(user);
-    await user.type(screen.getByRole('textbox', { name: 'Search…' }), 'item 11');
-    expect(screen.getAllByRole('option')).toHaveLength(1);
+    await user.type(search(), 'item 11');
+    expect(names()).toEqual(['Item 11']);
     view.rerender(<Host options={many(5)} />);
-    expect(screen.queryByRole('textbox', { name: 'Search…' })).toBeNull();
-    expect(screen.getAllByRole('option')).toHaveLength(5);
-    // The search box that had focus is gone: the keys must still reach the list, not <body>.
-    await vi.waitFor(() => expect(screen.getByRole('listbox').contains(document.activeElement) || screen.getByRole('listbox') === document.activeElement).toBe(true));
+    // No row of an open list moves (stillGroups in kit/pick/pick.pure.ts): the one that has gone stays in its place, off.
+    expect(names()).toEqual(['Item 11']);
+    expect(screen.getByRole('option', { name: 'Item 11' })).toHaveAttribute('aria-disabled', 'true');
+    await user.clear(search());
+    expect(search()).toHaveFocus();
+    expect(names()).toHaveLength(5);
     await user.keyboard('{ArrowDown}');
-    expect(document.activeElement).toHaveAttribute('role', 'option');
+    expect(active()).toBe('Item 1');
   });
 
-  it('an input method keeps its keys in the list too, whichever signal says it is composing', async () => {
+  it('an option that has gone mid-search is chosen neither by a press nor by Enter', async () => {
     const user = userEvent.setup();
-    render(<Host options={many(12)} />);
+    const onPick = vi.fn();
+    const view = render(<Host options={many(12)} onPick={onPick} />);
     await open(user);
-    await user.type(screen.getByRole('textbox', { name: 'Search…' }), 'item');
-    await user.keyboard('{ArrowDown}');
-    const row = document.activeElement as HTMLElement;
-    expect(row).toHaveAttribute('role', 'option');
-    for (const sig of [{ keyCode: 229 }, { isComposing: true }]) {
-      fireEvent.keyDown(row, { key: 'ArrowDown', ...sig });
-      expect(document.activeElement).toBe(row);
-      fireEvent.keyDown(row, { key: 'Escape', ...sig });
-      expect(screen.getByRole('listbox')).toBeInTheDocument();
-    }
-  });
-
-  it('the picked value keeps its ink while the search filters it out', async () => {
-    const user = userEvent.setup();
-    render(<Host options={many(12)} initial="v3" />);
-    const btn = screen.getByRole('button', { name: /Pick/ });
-    await user.click(btn);
-    await user.type(screen.getByRole('textbox', { name: 'Search…' }), 'item 9');
-    expect(btn).toHaveTextContent('Item 3');
-    expect(btn.querySelector('[class*="pickedVal"]')).not.toBeNull();
+    await user.type(search(), 'item 11');
+    view.rerender(<Host options={many(5)} onPick={onPick} />);
+    await user.keyboard('{Enter}');
+    expect(onPick).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('option', { name: 'Item 11' }));
+    expect(onPick).not.toHaveBeenCalled();
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
   });
 });
 

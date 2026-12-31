@@ -1,0 +1,7 @@
+{
+  "lede": "Guardado aquí, aún no en el servicio.",
+  "none": "No hay archivos pendientes de subir.",
+  "files": "Ver y descargar los archivos",
+  "since": "{{size}}, desde {{date}}",
+  "more": "Más opciones para {{name}}"
+}

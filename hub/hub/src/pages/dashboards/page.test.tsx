@@ -12,9 +12,9 @@ import page from './page';
 
 const calls = { read: [] as FixtureRequest[], run: [] as FixtureRequest[], power: [] as FixtureRequest[] };
 const orders = {
-  orders_today: 42, orders_yesterday: 37, sales_today: 1893.4, orders_week: [31, 28, 40], week_days: ['Mon', 'Tue', 'Wed'],
-  last_orders: [{ no: '1043', total: 59.9, at: '2026-12-24T09:00:00Z', state: 'ok' }],
-  wait_minutes: 25, next: [{ pet: 'Luna', kind: 'cat' }, { pet: 'Bruno', kind: 'dog' }, { pet: 'Pip', kind: 'budgie' }, { pet: 'Hazel', kind: 'rabbit' }],
+  signups_today: 42, signups_yesterday: 37, revenue_today: 1893.4, signups_week: [31, 28, 40], days: ['Mon', 'Tue', 'Wed'], week_days: ['Mon', 'Tue', 'Wed'],
+  signups: [{ id: '1043', fee: 59.9, at: '2026-12-24T09:00:00Z', state: 'ok' }],
+  wait_minutes: 25, next: [{ job: 'Web', kind: 'build' }, { job: 'API', kind: 'test' }, { job: 'Docs', kind: 'deploy' }, { job: 'Data', kind: 'backup' }],
 };
 /** What the script behind the button answers in this test. */
 let ran: () => FixtureAnswer | Promise<FixtureAnswer>;
@@ -27,7 +27,7 @@ const rules = [
   reply(computerLifecycleRoute, (req) => { calls.power.push(req); return power(); }),
 ];
 const open = (path: string) => renderPage(page, { path, rules, latency: 'instant' });
-const restock = () => screen.findByRole('button', { name: /restock/ });
+const restock = () => screen.findByRole('button', { name: /backup/ });
 const refresh = () => act(async () => { await queryClient.refetchQueries(); });
 const counter = samples.find((d) => d.id === 'counter')!;
 beforeEach(() => {
@@ -42,13 +42,13 @@ describe('a dashboard on its page', () => {
     await open('/dashboards/counter');
     expect((await screen.findAllByText('42')).length).toBeGreaterThan(0);
     expect(await screen.findByText('1043')).toBeInTheDocument();
-    await waitFor(() => expect(document.title).toBe('Shop counter · Hub'));
+    await waitFor(() => expect(document.title).toBe('App counter · Hub'));
     // Four tiles read this one script: one call.
-    expect(calls.read.map((r) => r.path)).toEqual(['/shop/orders']);
+    expect(calls.read.map((r) => r.path)).toEqual(['/my-app/signups']);
   });
 
   it('draws each worked example whole: every tile has its value, none a trouble', async () => {
-    for (const [id, words] of [['shop', ['My shop', '1043', 'support-desk']], ['developer', ['Machines', 'worker', 'package-cache']], ['beginner', ['Easy Hub', 'Chat', 'Help']]] as const) {
+    for (const [id, words] of [['app', ['My app', '1043', 'support-desk']], ['developer', ['Machines', 'worker', 'package-cache']], ['beginner', ['Easy Hub', 'Chat', 'Help']]] as const) {
       const drawn = await open(`/dashboards/${id}`);
       for (const word of words) expect((await screen.findAllByText(word)).length, `${id}: ${word}`).toBeGreaterThan(0);
       await waitFor(() => expect(document.querySelectorAll('[data-kit="tile"]:not([data-kind])')).toHaveLength(0));
@@ -73,8 +73,8 @@ describe('a dashboard on its page', () => {
     expect(screen.getByRole('heading', { name: 'Bots waiting for you' })).toBeInTheDocument();
     expect([...document.querySelectorAll('[data-shape]')].map((x) => x.getAttribute('data-shape'))).toEqual(['strip', 'lead', 'beside', 'beside', 'strip', 'strip', 'strip']);
     // What the Hub counts and what one computer tells has a page to open; the buttons of a strip stay buttons.
-    await screen.findByRole('link', { name: 'Open: Shop server' });
-    expect(screen.getAllByRole('link', { name: /^Open:/ }).map((x) => x.getAttribute('aria-label'))).toEqual(['Open: Bots waiting for you', 'Open: Shop server']);
+    await screen.findByRole('link', { name: 'Open: App server' });
+    expect(screen.getAllByRole('link', { name: /^Open:/ }).map((x) => x.getAttribute('aria-label'))).toEqual(['Open: Bots waiting for you', 'Open: App server']);
     expect(await restock()).toBeInTheDocument();
   });
 
@@ -84,7 +84,7 @@ describe('a dashboard on its page', () => {
       count('tile-1', 'Unread email', { hub: 'mail.unread' }), count('tile-2', 'Bots waiting', { hub: 'bots.waiting' }),
       count('tile-3', 'News', { hub: 'notifications.unread' }), count('tile-4', 'Machines', { hub: 'computers.all' }), count('tile-5', 'Money left', { hub: 'account.balance' }),
       { id: 'tile-6', title: 'All well', state: { reads: { hub: 'computers' }, says: 'none' } },
-      count('tile-7', 'Orders', { from: 'own-1', field: 'orders_today' }), count('tile-8', 'Shop programs', { computer: 'own-2', reads: 'programs.running' }),
+      count('tile-7', 'Orders', { from: 'own-1', field: 'signups_today' }), count('tile-8', 'Shop programs', { computer: 'own-2', reads: 'programs.running' }),
     ];
     sampleDashboards([{ ...counter, tiles: tiles.map((tile) => ({ size: 's' as const, tile })) }]);
     await open('/dashboards/counter');
@@ -112,8 +112,8 @@ describe('a dashboard on its page', () => {
 
   it('shows every tile with its title and a quiet place for its value while its script has not answered', async () => {
     const never = reply(dashboardReadRoute, () => new Promise<FixtureAnswer>(() => {}));
-    await renderPage(page, { path: '/dashboards/shop', rules: [never, ...rules], latency: 'instant' });
-    for (const name of ['Orders today', 'Sales today', 'Last orders']) {
+    await renderPage(page, { path: '/dashboards/app', rules: [never, ...rules], latency: 'instant' });
+    for (const name of ['Sign-ups today', 'Revenue today', 'Last sign-ups']) {
       const card = (await screen.findByRole('heading', { name })).closest<HTMLElement>('[data-footprint]')!;
       expect(card.querySelector('[data-skeleton]'), name).not.toBeNull();
       expect(card.textContent).not.toMatch(/\d/);
@@ -132,10 +132,10 @@ describe('a dashboard on its page', () => {
   it('reads nothing for a dashboard nobody has connected, and offers the choice', async () => {
     await open('/dashboards/received');
     expect(await screen.findByRole('button', { name: 'Connect' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /restock/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /backup/ })).toBeNull();
     // What the Hub knows by itself stands there all the same.
     expect(await screen.findByText('Your Bots')).toBeInTheDocument();
-    expect(screen.queryByText('Orders today')).toBeNull();
+    expect(screen.queryByText('Sign-ups today')).toBeNull();
     expect([calls.read, calls.run]).toEqual([[], []]);
   });
 
@@ -149,11 +149,11 @@ describe('a dashboard on its page', () => {
   it('asks in one line while nothing is connected, then in one line for each computer, and one choice fills every box that waits for it', async () => {
     await open('/dashboards/sites');
     // Eight tiles read four computers: one line in place of all of them.
-    expect(await screen.findByText(/^Nothing is connected yet\. .*the shop.*the blog.*the forum.*the wiki/)).toBeInTheDocument();
+    expect(await screen.findByText(/^Nothing is connected yet\. .*the app.*the blog.*the forum.*the wiki/)).toBeInTheDocument();
     expect(document.querySelectorAll('[data-kit="tile"]')).toHaveLength(0);
     expect(screen.queryByRole('button', { name: 'Choose a computer' })).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Connect' }));
-    expect(await screen.findByText('For: The computer the shop runs on (1 of 4)')).toBeInTheDocument();
+    expect(await screen.findByText('For: The computer the app runs on (1 of 4)')).toBeInTheDocument();
     await pick();
     // The next one is asked for at once; who has enough for now closes it.
     expect(await screen.findByText('For: The computer the blog runs on (2 of 4)')).toBeInTheDocument();
@@ -171,8 +171,8 @@ describe('a dashboard on its page', () => {
     await open('/dashboards/websites');
     const row = async (name: string) => (await screen.findByRole('rowheader', { name })).closest('tr')!;
     await waitFor(async () => expect((await row('Blog')).textContent).toMatch(/Running.*Needs a look.*worker.*48%/));
-    expect((await row('Shop')).textContent).toMatch(/Running.*0.*76%/);
-    expect(within(await row('Shop')).getByRole('link', { name: 'Shop' }).getAttribute('href')).toMatch(/^#\/computers\?sel=atlas\./);
+    expect((await row('App')).textContent).toMatch(/Running.*0.*76%/);
+    expect(within(await row('App')).getByRole('link', { name: 'App' }).getAttribute('href')).toMatch(/^#\/computers\?sel=atlas\./);
     expect((await row('Forum')).textContent).toContain('The computer the forum runs on');
     expect((await row('Wiki')).textContent).toContain('Shown once “Forum” is connected');
     await userEvent.click(screen.getByRole('button', { name: 'Choose a computer' }));
@@ -189,20 +189,20 @@ describe('a dashboard on its page', () => {
     await open('/dashboards/received');
     await userEvent.click(await screen.findByRole('button', { name: 'Connect' }));
     await pick();
-    expect(await screen.findByText(/^For: the restock script \(2 of 3\)/)).toBeInTheDocument();
+    expect(await screen.findByText(/^For: the backup script \(2 of 3\)/)).toBeInTheDocument();
     await waitFor(() => expect(within(screen.getByRole('dialog')).getByRole('button', { name: /Computer/ })).toHaveTextContent('atlas'));
   });
 
   it('tells a wall how many lines a list and a table have, and how wide they are', async () => {
     const says = (name: string) => Number(document.querySelector<HTMLElement>('[data-lines]')!.style.getPropertyValue(name));
     const first = await open('/dashboards/waiting');
-    await screen.findByText('Bruno');
+    await screen.findByText('API');
     expect(says('--down')).toBe(4);
     expect(says('--across')).toBeGreaterThan(5);
     first.unmount();
     await open('/dashboards/ten');
     await screen.findByText('1043');
-    // One order and the table's head.
+    // One sign-up and the table's head.
     expect(says('--down')).toBe(2);
     expect(says('--across')).toBeGreaterThan(8);
   });
@@ -229,7 +229,7 @@ describe('a button', () => {
     expect(calls.read).toHaveLength(1);
     await userEvent.click(await restock());
     expect(await screen.findByText('Done')).toBeInTheDocument();
-    expect(calls.run.map((r) => [r.method, r.path])).toEqual([['POST', '/shop/restock']]);
+    expect(calls.run.map((r) => [r.method, r.path])).toEqual([['POST', '/my-app/backup']]);
     await waitFor(() => expect(calls.read.map((r) => r.method)).toEqual(['GET', 'GET']));
   });
 
@@ -333,7 +333,7 @@ describe('a button', () => {
     await open('/dashboards/counter');
     // One tile of the values and the button of the script ask for a choice; neither address is called.
     await waitFor(() => expect(screen.getAllByRole('button', { name: 'Choose a script' })).toHaveLength(2));
-    expect(screen.queryByRole('button', { name: /restock|orders/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /backup|signups/ })).toBeNull();
     await refresh();
     expect([calls.read, calls.run]).toEqual([[], []]);
   });
@@ -342,7 +342,7 @@ describe('a button', () => {
 describe('the list', () => {
   it('names every dashboard and links to its page', async () => {
     await open('/dashboards');
-    expect((await screen.findByRole('link', { name: /My shop/ })).getAttribute('href')).toContain('/dashboards/shop');
+    expect((await screen.findByRole('link', { name: /My app/ })).getAttribute('href')).toContain('/dashboards/app');
   });
   it('says so when there is none, and when one is not there', async () => {
     sampleDashboards([]);
@@ -353,7 +353,7 @@ describe('the list', () => {
     await open('/dashboards/nothing');
     expect(await screen.findByText('This dashboard is not here')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: 'Dashboards' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'All dashboards' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'All dashboards' })).toBeInTheDocument();
   });
   it('says under its name that a dashboard has no tile yet', async () => {
     sampleDashboards([{ ...counter, tiles: [] }]);

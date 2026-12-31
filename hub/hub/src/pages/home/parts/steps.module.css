@@ -1,0 +1,118 @@
+/* The first steps (StartHere.tsx): each a thing and its words side by side; the step to do now has the ground, the others only their place. */
+.steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+  gap: var(--sp-4);
+  margin: 0;
+  padding: var(--sp-1) var(--sp-5) var(--sp-5);
+  list-style: none;
+}
+
+.step {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  min-inline-size: 0;
+  padding: var(--sp-3);
+  border-radius: var(--r-card);
+}
+
+.step[aria-current] {
+  background: var(--hx-fill);
+}
+
+.stand {
+  --k: 1;
+  --grow: 1;
+
+  flex: none;
+}
+
+.step[data-state='later'] .stand > * {
+  opacity: .45;
+}
+
+.words {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: var(--sp-half);
+  min-inline-size: 0;
+}
+
+.stepName {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.stepNo {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 24px;
+  block-size: 24px;
+  border-radius: var(--r-1);
+  background: var(--hx-fill);
+  font: var(--t-group);
+}
+
+.step[aria-current] .stepNo {
+  background: var(--hx-blue-text);
+  color: var(--hx-card);
+}
+
+.step[data-state='done'] .stepNo {
+  --icon-line-sm: 3;
+
+  box-shadow: inset 0 0 0 1px var(--hx-acc-edge);
+  background: var(--hx-acc);
+  color: var(--hx-acc-ink);
+}
+
+.name,
+.name [data-hub-heading] {
+  margin: 0;
+  font: var(--t-group);
+}
+
+.body {
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+.stepFoot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  padding-block-start: var(--sp-3);
+}
+
+/* No room for three beside each other: they stand under each other, never two and one. */
+@container content (width < 1000px) {
+  .steps {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-2);
+  }
+}
+
+/* The same in the column of the overview (now/Now.tsx), by the width of the column. */
+@container steps (width < 760px) {
+  .steps {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-2);
+  }
+}
+
+/* On a phone the picture is small. */
+@container content (width < 600px) {
+  .steps {
+    gap: var(--sp-2);
+    padding: 0 var(--sp-3) var(--sp-3);
+  }
+
+  .stand {
+    --k: .8;
+  }
+}

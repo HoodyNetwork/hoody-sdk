@@ -22,7 +22,10 @@ describe('wizard flow: the footer band is padded as the step card', () => {
   });
 
   it('the card it matches is padded by the same token behind a line of the same width', () => {
-    expect(rule('.panelHead')).toMatch(/padding: [^;]*var\(--pad-card\);/);
+    expect(rule('.panelHead')).toMatch(/padding: [^;]*var\(--panel-inset, var\(--pad-card\)\);/);
+    expect(rule('.panelBody')).toMatch(/padding: var\(--sp-4\) var\(--panel-inset, var\(--pad-card\)\) var\(--pad-card\);/);
+    // No card has an inset of its own unless a look gives it one.
+    expect(css).toMatch(/\n\.panel,\n[^{]*\{[^}]*--panel-inset: initial;/);
   });
 
   // The step's card and the footer are one frame in a look that rounds its cards: the card is square where the footer

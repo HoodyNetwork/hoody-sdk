@@ -106,7 +106,7 @@ describe('the plus-addressing switch follows the plan', () => {
   const plusSwitch = async () => screen.findByRole('switch', { name: strings['box.plus'] }, WAIT);
 
   it('off on a plan without it: the switch is off with the plan sentence', async () => {
-    await renderPage(page, { path: `/mail/addresses/${MB_MAIN}`, rules: [usageOff('plus_addressing_allowed'), box(false)] });
+    await renderPage(page, { path: `/mail/addresses/${MB_MAIN}?section=identity`, rules: [usageOff('plus_addressing_allowed'), box(false)] });
     const sw = await plusSwitch();
     await waitFor(() => expect(sw).toBeDisabled(), WAIT);
     expect(sw).toHaveAccessibleDescription(strings['ent.plus_addressing_allowed.off']);
@@ -115,7 +115,7 @@ describe('the plus-addressing switch follows the plan', () => {
   });
 
   it('on, on a plan without it: it can still be turned off', async () => {
-    await renderPage(page, { path: `/mail/addresses/${MB_MAIN}`, rules: [usageOff('plus_addressing_allowed'), box(true)] });
+    await renderPage(page, { path: `/mail/addresses/${MB_MAIN}?section=identity`, rules: [usageOff('plus_addressing_allowed'), box(true)] });
     const sw = await plusSwitch();
     await waitFor(() => expect(sw).toBeChecked(), WAIT);
     expect(sw).not.toBeDisabled();

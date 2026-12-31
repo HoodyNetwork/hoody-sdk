@@ -1,6 +1,6 @@
-// Vitest: "Download the Hub" in the top-bar Skills / SDK menu. The row shows only where the served page says its Hoody
+// Vitest: "Download the Hub" in the top-bar Connect menu. The row shows only where the served page says its Hoody
 // has the one-file Hub (<html data-hub-file="1">, core hubFileUrl); choosing it saves /auth/hoody-hub.html through a
-// link with `download`, so the Hub neither navigates nor opens a tab. Without the mark the menu is the five rows it was.
+// link with `download`, so the Hub neither navigates nor opens a tab. Without the mark the menu has its six rows.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, userEvent, waitFor } from '@app/testing';
 import strings from '../strings.en.json';
@@ -18,7 +18,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const trigger = () => screen.getByRole('button', { name: 'Skills / SDK' });
+const trigger = () => screen.getByRole('button', { name: 'Connect' });
 /** Every link click the page made, as [href attribute, download name]. */
 function watchSaves(): [string | null, string][] {
   const saved: [string | null, string][] = [];
@@ -28,21 +28,21 @@ function watchSaves(): [string | null, string][] {
   return saved;
 }
 
-describe('top-bar Skills / SDK menu: Download the Hub', () => {
-  it('with the file on this Hoody: a sixth row after Install Hoody, above the rule', async () => {
+describe('top-bar Connect menu: Download the Hub', () => {
+  it('with the file on this Hoody: one more row after Install Hoody, above the rule', async () => {
     document.documentElement.setAttribute('data-hub-file', '1');
     const user = userEvent.setup();
     render(<TopBarLinks />);
     await user.click(trigger());
     await screen.findByRole('menu');
     const rows = screen.getAllByRole('menuitem');
-    expect(rows).toHaveLength(6);
-    expect(rows[3]).toHaveAccessibleName('Install Hoody');
-    expect(rows[4]).toHaveAccessibleName(strings['top.file']);
-    expect(rows[4]).toHaveAccessibleDescription(strings['top.file.desc']);
-    expect(rows[5]).toHaveAccessibleName('Documentation');
+    expect(rows).toHaveLength(7);
+    expect(rows[4]).toHaveAccessibleName('Install Hoody');
+    expect(rows[5]).toHaveAccessibleName(strings['top.file']);
+    expect(rows[5]).toHaveAccessibleDescription(strings['top.file.desc']);
+    expect(rows[6]).toHaveAccessibleName('Documentation');
     const flow = [...document.querySelectorAll('[role="menuitem"], [role="separator"]')].map((e) => e.getAttribute('role'));
-    expect(flow).toEqual(['menuitem', 'menuitem', 'menuitem', 'menuitem', 'menuitem', 'separator', 'menuitem']);
+    expect(flow).toEqual(['menuitem', 'menuitem', 'menuitem', 'menuitem', 'menuitem', 'menuitem', 'separator', 'menuitem']);
   });
 
   it('choosing it saves /auth/hoody-hub.html as hoody-hub.html: no tab, no route change, the link is gone again', async () => {
@@ -60,13 +60,13 @@ describe('top-bar Skills / SDK menu: Download the Hub', () => {
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
   });
 
-  it.each([[null], [''], ['{{HUB_FILE}}']])('page mark %j: no such row, the menu keeps its five', async (mark) => {
+  it.each([[null], [''], ['{{HUB_FILE}}']])('page mark %j: no such row, the menu keeps its six', async (mark) => {
     if (mark !== null) document.documentElement.setAttribute('data-hub-file', mark);
     const user = userEvent.setup();
     render(<TopBarLinks />);
     await user.click(trigger());
     await screen.findByRole('menu');
-    expect(screen.getAllByRole('menuitem')).toHaveLength(5);
+    expect(screen.getAllByRole('menuitem')).toHaveLength(6);
     expect(screen.queryByRole('menuitem', { name: 'Download the Hub' })).toBeNull();
   });
 

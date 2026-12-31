@@ -17,8 +17,21 @@ describe('the scripts list, Calls, 24 h', () => {
     const table = await screen.findByRole('table', { name: strings.title }, { timeout: 8000 });
     const failed = await within(table).findByText('61 failed', undefined, { timeout: 8000 });
     const cell = failed.closest('td') as HTMLElement;
-    expect(cell.textContent).toBe('1290 calls today · 61 failed');
+    // A web page: the column's head says what is counted, the cell the numbers alone.
+    expect(cell.textContent).toBe('1,290 · 61 failed');
     expect(cell).toHaveAttribute('data-cell-wraps');
+  });
+
+  it('over the list three boxes with a button each: the calls lead to the logs of all scripts', async () => {
+    await renderPage(page);
+    const now = await screen.findByRole('list', { name: strings['now.title'] }, { timeout: 8000 });
+    expect(within(now).getAllByRole('listitem')).toHaveLength(3);
+    const logs = within(now).getByRole('link', { name: strings['now.openLogs'] });
+    expect(logs.getAttribute('href')).toMatch(/\/logs\?(?=.*src=scripts)(?=.*win=24h)/);
+    // The whole box leads where its button does.
+    expect(logs.closest('li')!.querySelector('a')!.getAttribute('href')).toBe(logs.getAttribute('href'));
+    expect(within(now).getByRole('button', { name: strings['bench.fix'] })).toBeInTheDocument();
+    expect(within(now).getByRole('button', { name: strings['overview.openSchedules'] })).toBeInTheDocument();
   });
 
   it('in that cell the failed calls take their own line and the dot goes', () => {

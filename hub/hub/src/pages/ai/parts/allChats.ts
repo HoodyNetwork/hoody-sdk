@@ -38,8 +38,8 @@ export function useChatScope(): [ChatScope, (v: ChatScope) => void] {
 /** Tests only. */
 export function resetChatScopeForTests(): void { setChatScope('here'); }
 
-/** The budget entry's key for the chat list's feed (one per computer). */
-export const FEED_KEY = 'ai-chats';
+/** The budget entry's key for the chat list's feed (one per computer, node and realm). */
+const FEED_KEY = 'ai-chats';
 /** Reconnect waits after a dropped stream: 1, 2, 5, then 10 s. */
 export const FEED_BACKOFF_MS: readonly number[] = [1000, 2000, 5000, 10000];
 
@@ -82,24 +82,25 @@ export function setFeedConnectForTests(c: FeedConnect | null): void { connectFor
 
 interface FeedView { tokens: Tokens | null; live: boolean; why?: FeedWhy }
 
-export function useChangeFeed(at: ChatsAt, o: { budget?: StreamBudget; connect?: FeedConnect } = {}): ChatFeed {
-  const one = at.realm !== 'all';
-  const [view, setView] = useState<FeedView>(() => ({ tokens: null, live: false, why: one ? 'pending' : 'allRealms' }));
-  const watch = useRef<Watch | null>(null);
-  const atRef = useRef(at);
-  atRef.current = at;
-  // The routing node is part of the feed's identity: a computer moved to another node closes the old stream (and its
-  // tokens, which could otherwise keep the lists from their slow re-read) and opens one on the new node.
-  const pid = at.target.project.id, cid = at.target.container.id, node = at.target.container.server_name ?? '';
-  useEffect(() => {
-    if (!one) { setView({ tokens: null, live: false, why: 'allRealms' }); return; }
-    setView({ tokens: null, live: false, why: 'pending' });
-    let gone = false;
-    let tokens: Tokens | null = null;
-    const budget = o.budget ?? streamBudget();
-    const connect = o.connect ?? connectForTests ?? connectChanges;
-    const w = budget.watch({
-      computer: streamComputer(atRef.current.target), key: FEED_KEY, kind: 'changes', level: 'stream', rank: 'changes',
+/** One feed and everybody who reads it: the menu, a page's list and the phone's list can follow the same computer at the same time. */
+interface SharedFeed { at: ChatsAt; view: FeedView; readers: Set<(v: FeedView) => void>; watch: Watch; end(): void }
+const feeds = new WeakMap<StreamBudget, Map<string, SharedFeed>>();
+
+/** The feed that runs under this key, or a new one. It ends when its last reader leaves, whoever began it. */
+function feedOf(budget: StreamBudget, key: string, at: ChatsAt, connect: FeedConnect): SharedFeed {
+  let all = feeds.get(budget);
+  if (!all) feeds.set(budget, all = new Map());
+  const running = all.get(key);
+  if (running) return running;
+  const here = all;
+  let gone = false;
+  let tokens: Tokens | null = null;
+  const feed = { at, view: { tokens: null, live: false, why: 'pending' }, readers: new Set() } as unknown as SharedFeed;
+  const setView = (f: (v: FeedView) => FeedView) => { feed.view = f(feed.view); for (const hear of [...feed.readers]) hear(feed.view); };
+  feed.end = () => { gone = true; here.delete(key); feed.watch.release(); };
+  here.set(key, feed);
+  feed.watch = budget.watch({
+      computer: streamComputer(at.target), key: `${FEED_KEY}|${key}`, kind: 'changes', level: 'stream', rank: 'changes',
       open(g) {
         let conn: { close(): void } | null = null;
         let wait: (() => void) | null = null;
@@ -111,7 +112,7 @@ export function useChangeFeed(at: ChatsAt, o: { budget?: StreamBudget; connect?:
           let mine = true;
           // Not live until the stream says it is open (the budget counts an opened stream as live).
           g.live(false);
-          conn = connect(atRef.current, {
+          conn = connect(feed.at, {
             frame(name, data) {
               if (!mine || over || gone) return;
               const t = applyFrame(tokens, name, data);
@@ -137,10 +138,27 @@ export function useChangeFeed(at: ChatsAt, o: { budget?: StreamBudget; connect?:
         if (gone) return;
         setView((v) => (m.mode === 'stream' ? { tokens: v.tokens, live: true } : { tokens: v.tokens, live: false, why: m.why ?? 'pending' }));
       },
-    });
-    watch.current = w;
-    return () => { gone = true; watch.current = null; w.release(); };
+  });
+  return feed;
+}
+
+export function useChangeFeed(at: ChatsAt, o: { budget?: StreamBudget; connect?: FeedConnect } = {}): ChatFeed {
+  const one = at.realm !== 'all';
+  const [view, setView] = useState<FeedView>(() => ({ tokens: null, live: false, why: one ? 'pending' : 'allRealms' }));
+  const feed = useRef<SharedFeed | null>(null);
+  // The routing node is part of the feed's identity: a computer moved to another node closes the old stream (and its
+  // tokens, which could otherwise keep the lists from their slow re-read) and opens one on the new node.
+  const pid = at.target.project.id, cid = at.target.container.id, node = at.target.container.server_name ?? '';
+  useEffect(() => {
+    if (!one) { setView({ tokens: null, live: false, why: 'allRealms' }); return undefined; }
+    const f = feedOf(o.budget ?? streamBudget(), [pid, cid, node, at.realm].join('|'), at, o.connect ?? connectForTests ?? connectChanges);
+    feed.current = f;
+    f.readers.add(setView);
+    setView(f.view);
+    return () => { feed.current = null; f.readers.delete(setView); if (!f.readers.size) f.end(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- one feed per computer, node and realm (the target object may be rebuilt)
   }, [one, pid, cid, node, at.realm]);
-  return { ...view, retry: () => watch.current?.retry() };
+  // A stream that begins again goes to the target as it is now.
+  useEffect(() => { if (feed.current) feed.current.at = at; }, [at]);
+  return { ...view, retry: () => feed.current?.watch.retry() };
 }

@@ -12,7 +12,7 @@ import { BOARD_IDS, type Target } from '@core';
 import { Button, IconButton, useGo, usePageLink, useStrings } from '@kit';
 import type { ComponentProps } from 'react';
 import { isTileProgram, type TileProgram } from './embed/catalog';
-import { boardAddPath, tileHostFits, type BoardOpen } from './links';
+import { boardAddPath, holdPresses, tileHostFits, type BoardOpen } from './links';
 import strings from './boardAdd.strings.en.json';
 
 /** The computer as the pages hold it: its id, project id and server name (unknown: ''). */
@@ -40,6 +40,8 @@ export interface BoardAddButtonProps {
   /** The text form naming what it puts ("Put Code on Board"), where several sit side by side (Guide's More programs). */
   readonly named?: boolean;
   readonly isDisabled?: boolean;
+  /** Why it is off, as its tooltip and description. */
+  readonly disabledReason?: string;
   readonly size?: ComponentProps<typeof IconButton>['size'];
 }
 
@@ -70,19 +72,22 @@ function addLink(computer: BoardAddComputer | Target, program: string | undefine
   return boardAddPath(target, { kind, session, ...(open ? { open } : {}) });
 }
 
-export function BoardAddButton({ computer, program, session = 1, port, open, what, labelled = false, named = false, isDisabled = false, size = 'sm' }: BoardAddButtonProps) {
+export function BoardAddButton({ computer, program, session = 1, port, open, what, labelled = false, named = false, isDisabled = false, disabledReason, size = 'sm' }: BoardAddButtonProps) {
+  const off = { isDisabled, ...(disabledReason ? { disabledReason } : {}) };
   const t = useStrings(strings);
   const go = useGo();
   const boardLink = usePageLink('board');
   if (!servesBoard(boardLink) || !computer) return null;
   const to = addLink(computer, program, session, port, open);
   if (!to) return null;
+  // A second click belongs to this one: it neither adds a second tile nor reaches what the Board draws here.
+  const add = () => { holdPresses(); go(to); };
   return labelled || named ? (
-    <Button size={size} variant="secondary" icon="board" isDisabled={isDisabled} onPress={() => go(to)}>
+    <Button size={size} variant="secondary" icon="board" {...off} onPress={add}>
       {named ? t('put.what', { what }) : t('put')}
     </Button>
   ) : (
-    <IconButton icon="board" variant="ghost" size={size} label={t('put.what', { what })} isDisabled={isDisabled} onPress={() => go(to)} />
+    <IconButton icon="board" variant="ghost" size={size} label={t('put.what', { what })} {...off} onPress={add} />
   );
 }
 
@@ -96,6 +101,6 @@ export function useBoardAddEntry() {
   return (computer: BoardAddComputer | Target | null | undefined, at: { readonly program?: string; readonly session?: number | 'new'; readonly port?: number; readonly open?: BoardOpen }) => {
     if (!servesBoard(boardLink) || !computer) return [];
     const to = addLink(computer, at.program, at.session ?? 1, at.port, at.open);
-    return to ? [{ id: 'board', label: t('put'), icon: 'board' as const, onAction: () => go(to) }] : [];
+    return to ? [{ id: 'board', label: t('put'), icon: 'board' as const, onAction: () => { holdPresses(); go(to); } }] : [];
   };
 }

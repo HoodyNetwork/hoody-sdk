@@ -1,5 +1,7 @@
 // One lane's reading in the allowance table: the percent in words beside its bar on one line (matching LaneReading.term.tsx).
-import { Meter, Row, useStrings } from '@kit';
+import { Row, useStrings } from '@kit';
+import { Bar } from '@kit/look';
+import s from './LaneReading.module.css';
 import strings from './Allowance.strings.en.json';
 
 export interface LaneReadingProps {
@@ -10,12 +12,12 @@ export interface LaneReadingProps {
   tone: 'neutral' | 'warn' | 'danger';
 }
 
-export function LaneReading({ pct, label, tone }: LaneReadingProps) {
+export function LaneReading({ pct, label }: LaneReadingProps) {
   const t = useStrings(strings);
   return (
     <Row gap={1}>
-      <span>{t('aiu.pct', { pct })}</span>
-      <Meter value={pct} size="sm" label={label} tone={tone} />
+      <span className={s.pct}>{t('aiu.pct', { pct })}</span>
+      <span className={s.track}><Bar share={pct} says={label} /></span>
     </Row>
   );
 }

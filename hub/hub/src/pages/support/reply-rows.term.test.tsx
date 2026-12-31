@@ -8,11 +8,13 @@
 // At 120x40 the shell's sidebar leaves the page under the width for two panes (kit/layouts/termBreaks.ts
 // BOTH_PANES_COLS), so an open thread is the only pane and the list is hidden behind it. Esc closes the detail in either
 // layout (kit/layouts/ListDetailPage.term.tsx), so leaving does not depend on which one is drawn.
-import { afterEach, beforeEach, expect, test } from 'bun:test';
+import { afterEach, beforeEach, expect, setDefaultTimeout, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
 import { act, queryAllByRole, semanticsOf, type Role, type SemNode } from '../../term/prim/semantics';
 import { requestLog } from './fixtures';
 import strings from './strings.en.json';
+
+setDefaultTimeout(180_000); // the first case loads the whole page: longer than Bun's 5 s on a busy machine
 
 let s: PageSession | null = null;
 beforeEach(() => { requestLog.length = 0; });

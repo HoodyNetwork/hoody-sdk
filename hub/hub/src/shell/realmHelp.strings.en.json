@@ -1,0 +1,11 @@
+{
+  "title": "What is a realm?",
+  "own": "A separate view",
+  "ownNote": "You see only its computers, Bots and secrets.",
+  "one": "One for staging",
+  "oneNote": "Apart from production.",
+  "share": "Share one realm",
+  "shareNote": "People get every computer in it, not your other realms, vault or wallet.",
+  "more": "Learn more",
+  "uncounted": "Computers not counted yet"
+}

@@ -32,7 +32,7 @@ describe('Reply all and an address the email arrived at on another domain', () =
     const user = userEvent.setup();
     served.reply = null;
     await renderPage(page, { rules: arrivedAtGone({ ccFirst: true }, (to) => to), path: `/mail?reply=${MB_MAIN}/m0001/all` });
-    const d = await screen.findByRole('dialog', { name: strings['compose.replyAllTitle'] }, WAIT);
+    const d = await screen.findByRole('region', { name: strings['compose.replyAllTitle'] }, WAIT);
     await within(d).findByText(GONE, undefined, WAIT);
     await user.type(within(d).getByRole('textbox', { name: strings['compose.body'] }), 'Thanks');
     const send = within(d).getByRole('button', { name: strings['compose.send'] });
@@ -44,7 +44,7 @@ describe('Reply all and an address the email arrived at on another domain', () =
 
   it('the reader offers Reply all when that address is the only other one', async () => {
     await renderPage(page, { rules: arrivedAtGone({}, () => []), path: `/mail?group=0&sel=${MB_MAIN}/m0001` });
-    await screen.findByRole('button', { name: strings['reader.reply'] }, WAIT);
+    await screen.findByRole('button', { name: /^Reply to / }, WAIT);
     expect(await screen.findByRole('button', { name: strings['reader.replyAll'] }, WAIT)).toBeInTheDocument();
   });
 });

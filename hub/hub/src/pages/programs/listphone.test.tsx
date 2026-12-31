@@ -1,14 +1,11 @@
-// The Programs list on a phone (list presentation, 390 px) has three line-2
-// fields: Kind, Up, and the row's last change while one is in flight, else its ports. A table (1440 px) does the same in
-// its Ports column: the note while one is in flight, else the ports, so no column stands empty waiting for a change.
-// The in-flight note keeps its Check again in both.
-// The other notes of that place, the working one
-// and a failure with its Dismiss, and the row's ports back once the note is gone.
-// A table's note and port are checked in the
-// Ports cell, not anywhere in the row; the working note offers no Check again and no Dismiss.
+// A program of the list is a card with its name, its address and its state, the same on a phone (390 px) and at 1440 px. While a
+// change of it is out, or its answer is lost, or it was refused, the state says so and the address stays. Its buttons go for that
+// time; Check again and Dismiss are in its "..." menu, and once the change is over the card is as before.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { interpolate } from '@kit';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import page from './page';
+import run from './run/strings.en.json';
 import strings from './strings.en.json';
 
 // Every observer here reports this width for what it observes, like a real layout at that width.
@@ -38,84 +35,56 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** The list row of a program now, by its name as the Name cell shows it (looked up afresh: a row may be drawn anew). */
-function rowNow(name: string): HTMLElement {
-  const r = screen.getAllByRole('row').find((x) => within(x).queryByText(name, { exact: true }) !== null && x.closest('[role="table"], table') !== null);
-  if (!r) throw new Error(`no list row for ${name}`);
-  return r;
+const RESTART = interpolate(strings['action.restartName'], { name: 'web' });
+
+/** The card of web now (looked up afresh: it may be drawn anew). */
+function card(): HTMLElement {
+  const c = screen.getAllByRole('article').find((x) => within(x).queryByText('web', { exact: true }) !== null);
+  if (!c) throw new Error('no card for web');
+  return c;
+}
+const restart = () => within(card()).queryByRole('button', { name: RESTART });
+const addressStands = () => expect(within(card()).getByRole('button', { name: interpolate(run['addr.copy'], { name: 'web' }) })).toBeInTheDocument();
+
+/** Restart web, then its card says `note`, keeps its address and has no button that would send a second change. */
+async function pressed(note: string) {
+  await waitFor(() => expect(restart()).not.toBeNull());
+  addressStands();
+  expect(within(card()).queryByText(note)).toBeNull();
+  await userEvent.click(restart()!);
+  await waitFor(() => expect(within(card()).getByText(note)).toBeInTheDocument());
+  addressStands();
+  expect(restart()).toBeNull();
+}
+async function menu() {
+  await userEvent.click(within(card()).getByRole('button', { name: 'Row actions' }));
+  return screen.findByRole('menu');
 }
 
-/** A table row's cell under the column header named `name`: the header's place in its own row picks the cell. */
-function cellUnder(row: HTMLElement, name: string): HTMLElement {
-  const table = row.closest('[role="table"], table') as HTMLElement;
-  const head = within(table).getByRole('columnheader', { name });
-  const at = Array.from(head.parentElement?.children ?? []).indexOf(head);
-  const cell = row.children[at];
-  if (at < 0 || !(cell instanceof HTMLElement)) throw new Error(`no cell under ${name}`);
-  return cell;
-}
-
-/** Active change state shows in the State column (dot + word), keeping Ports visible cleanly. */
-function stateShows(note: string | RegExp, list: boolean) {
-  const row = rowNow('web');
-  expect(within(row).getByText(note)).toBeInTheDocument();
-  if (list) return;
-  expect(within(cellUnder(row, strings['col.state'])).getByText(note)).toBeInTheDocument();
-  expect(cellUnder(row, strings['col.ports'])).toHaveTextContent('3000');
-}
-
-/** Trigger an action on web via its inline hover button when present, else its row ⋯ menu. */
-async function rowMenuClick(name: string | RegExp) {
-  const inline = within(rowNow('web')).queryByRole('button', { name });
-  if (inline) {
-    await userEvent.click(inline);
-    return;
-  }
-  await userEvent.click(within(rowNow('web')).getByRole('button', { name: 'Row actions' }));
-  const menu = await screen.findByRole('menu');
-  await userEvent.click(within(menu).getByRole('menuitem', { name }));
-}
-
-describe.each([
-  ['phone', 390, true],
-  ['desktop', 1440, false],
-] as const)('Programs list, %s: active change status in State and Check again in ⋯', (_, width, list) => {
+describe.each([['phone', 390], ['desktop', 1440]] as const)('a program of the list, %s: what a change does to its card', (_, width) => {
   beforeEach(() => {
     layout.width = width;
   });
 
-  it('a press in flight shows Unsure in State and offers Check again in the row ⋯ menu', async () => {
+  it('an answer that got lost: the state says so, Check again is in the menu', async () => {
     await renderPage(page, { state: 'press-pending', path: '/programs' });
-    const web = await waitFor(() => rowNow('web'));
-    expect(screen.queryAllByRole('columnheader', { name: strings['col.ports'] }).length > 0).toBe(!list);
-    expect(web).toHaveTextContent('3000');
-    expect(within(web).queryByText(strings['op.pendingRow'])).toBeNull();
-    await rowMenuClick('Restart web');
-    await waitFor(() => expect(within(rowNow('web')).getByText(strings['op.pendingRow'])).toBeInTheDocument());
-    stateShows(strings['op.pendingRow'], list);
-    await userEvent.click(within(rowNow('web')).getByRole('button', { name: 'Row actions' }));
-    expect(await screen.findByRole('menuitem', { name: /Check again/ })).toBeInTheDocument();
-    await userEvent.keyboard('{Escape}');
+    await pressed(strings['op.pendingRow']);
+    expect(within(await menu()).getByRole('menuitem', { name: new RegExp(strings['op.checkAgain']) })).toBeInTheDocument();
   });
 
-  it('a press in flight shows Working in State, and once it lands the row returns to Running', async () => {
+  it('a change that is out says what it does; once it lands the card is as before', async () => {
     await renderPage(page, { state: 'press-slow', path: '/programs' });
-    await waitFor(() => rowNow('web'));
-    await rowMenuClick('Restart web');
-    await waitFor(() => expect(within(rowNow('web')).getByText(strings['op.working'])).toBeInTheDocument());
-    stateShows(strings['op.working'], list);
-    await waitFor(() => expect(within(rowNow('web')).queryByText(strings['op.working'])).toBeNull(), { timeout: 8000 });
-    expect(rowNow('web')).toHaveTextContent('3000');
-  }, 15000);
+    await pressed(strings['op.s.restart']);
+    await waitFor(() => expect(within(card()).queryByText(strings['op.s.restart'])).toBeNull(), { timeout: 8000 });
+    addressStands();
+    await waitFor(() => expect(restart()).not.toBeNull());
+  }, 20000);
 
-  it('a refused press shows the failure in State with Dismiss in ⋯; Dismiss clears it', async () => {
+  it('a refused change: the state says so, Dismiss in the menu clears it', async () => {
     await renderPage(page, { state: 'press-failed', path: '/programs' });
-    await waitFor(() => rowNow('web'));
-    await rowMenuClick('Restart web');
-    await waitFor(() => expect(within(rowNow('web')).getByText(strings['op.failedShort'])).toBeInTheDocument());
-    stateShows(strings['op.failedShort'], list);
-    await rowMenuClick('Dismiss');
-    await waitFor(() => expect(within(rowNow('web')).queryByText(strings['op.failedShort'])).toBeNull());
-    expect(rowNow('web')).toHaveTextContent('3000');
+    await pressed(strings['op.failedShort']);
+    await userEvent.click(within(await menu()).getByRole('menuitem', { name: new RegExp(`^${strings['op.dismissName']}`) }));
+    await waitFor(() => expect(within(card()).queryByText(strings['op.failedShort'])).toBeNull());
+    addressStands();
   });
 });

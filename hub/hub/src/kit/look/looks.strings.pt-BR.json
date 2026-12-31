@@ -1,0 +1,8 @@
+{
+  "button": "Visual",
+  "looks": "Visual do Hub",
+  "more": "Mais visuais",
+  "fewer": "Menos visuais",
+  "mode": "Claro ou escuro",
+  "back": "Voltar para {{name}}"
+}

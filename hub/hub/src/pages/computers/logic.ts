@@ -8,7 +8,7 @@ import type { Computer, Project, Server, Subscription, Usage } from './types';
 /** The state words of the API folded into the few the page draws: core's display states, which Home's cards share. */
 export type Bucket = ComputerDisplayState;
 export const bucket: (status: unknown) => Bucket = computerDisplayState;
-export type Op = 'start' | 'stop' | 'restart' | 'resume';
+export type Op = 'start' | 'stop' | 'restart' | 'resume' | 'force-stop';
 
 const OPS: Partial<Record<Bucket, readonly Op[]>> = { running: ['restart', 'stop'], stopped: ['start'], paused: ['resume'], failed: ['restart'] };
 
@@ -16,11 +16,18 @@ export function opsFor(status: string | undefined): readonly Op[] {
   return OPS[bucket(status)] ?? [];
 }
 
+/** The API's reasons of a computer that failed; each has its sentence (`ov.failed.<code>`). */
+const FAILURES = ['CREATE_NOT_STARTED', 'CREATE_FAILED', 'COPY_FAILED', 'SERVER_NETWORK_LIMITS_PENDING'] as const;
+/** Why it failed, where the server said it in a word the Hub has a sentence for; never guessed. */
+export const failureOf = (c: Pick<Computer, 'status' | 'failure_reason'>): (typeof FAILURES)[number] | undefined =>
+  bucket(c.status) === 'failed' ? FAILURES.find((code) => code === c.failure_reason?.code) : undefined;
+
 /** The capability each action needs; Resume is a start. */
 export const CAPS = {
   start: 'computers.actions.start',
   resume: 'computers.actions.start',
   stop: 'computers.actions.stop',
+  'force-stop': 'computers.actions.stop',
   restart: 'computers.actions.restart',
   rename: 'computers.update',
   colour: 'computers.update',
@@ -38,6 +45,12 @@ export type Caps = ReadonlySet<string> | 'all';
 
 export function allows(caps: Caps, action: Action): boolean {
   return caps === 'all' || caps.has(CAPS[action]);
+}
+
+/** A forced stop is no everyday action: it is offered only beside a Stop or Restart that failed or takes too long (`tried`),
+ *  while the computer is not off yet. */
+export function canForceStop(c: { status?: string; server_expired?: boolean }, caps: Caps, tried: Op | undefined): boolean {
+  return (tried === 'stop' || tried === 'restart' || tried === 'force-stop') && c.server_expired !== true && bucket(c.status) !== 'stopped' && allows(caps, 'stop');
 }
 
 /** The lifecycle ops the caller may press on a row. An expired row (server_expired: its server's rental ended) has none:
@@ -106,6 +119,10 @@ export function cleanRename(v: string): string | null {
 export function handleOf(c: Pick<Computer, 'id' | 'name'>): string {
   return `${c.name}.${c.id.slice(-4)}`;
 }
+
+/** A project in the list's Project filter and in the links that set it. Several are written with commas between them, and a
+ *  project's name may hold one. */
+export const projectKey = (p: Pick<Project, 'id' | 'name'>): string => handleOf(p).trim().replaceAll(',', '%2C');
 
 /** A computer's address on this page and its row's id in the list: core computerSel, so two computers with one name and
  *  the same last four stay two rows with a page each. */
@@ -424,7 +441,7 @@ export function copyWait(servers: readonly Server[] | undefined, source: Pick<Co
 }
 /** The id of the server a computer runs on, as its row gives it: `server_id`, or the nested server's id on a row that
  *  carries only that (the Overview reads it the same way). */
-function ownServerId(source: Pick<Computer, 'server_id' | 'server'>): string | undefined {
+export function ownServerId(source: Pick<Computer, 'server_id' | 'server'>): string | undefined {
   return source.server_id ?? source.server?.id ?? undefined;
 }
 

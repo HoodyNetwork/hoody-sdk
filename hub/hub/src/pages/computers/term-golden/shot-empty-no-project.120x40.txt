@@ -10,7 +10,7 @@
  Vault                 │  Linux desktop · Terminal · Files · Bots · AI · Web addresses
                        │
 On this computer       │  ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  ┌───────────────────────────────────────────┐
- Programs              │  ┃ Shared plan                         · Plus ┃  │ Bare metal             · Instant delivery │
+ Programs & apps       │  ┃ Shared plan                         · Plus ┃  │ Bare metal             · Instant delivery │
  Schedules             │  ┃ Your own Computers+Bots on a shared        ┃  │ A whole machine for you alone.            │
  Scripts               │  ┃ machine.                                   ┃  │ From $29.90 / month                       │
  Logs                  │  ┃ From $10 / month                           ┃  │ For 30 days, paid from your wallet        │

@@ -1,0 +1,14 @@
+{
+  "title": "Quanto è libero?",
+  "tools": "Solo i suoi strumenti",
+  "tools.line": "Usa solo gli strumenti inclusi. Chiede prima di creare qualcosa di nuovo.",
+  "build": "Creare di tutto",
+  "build.line": "Può aggiungere codice e pianificazioni. Chiede prima di pubblicare qualcosa che non hai richiesto.",
+  "all": "Senza limiti",
+  "all.line": "Decide e pubblica in autonomia. Chiede solo prima di acquistare qualcosa o far entrare altre persone, e quando un passaggio puoi farlo solo tu.",
+  "note": "Chiede sempre prima di acquistare qualcosa o far entrare altre persone. Chiavi e password restano nascoste, a meno che tu non le chieda.",
+  "confirm.title": "Vuoi far lavorare {{name}} senza limiti?",
+  "confirm.body": "Può decidere e pubblicare in autonomia. Chiede solo prima di acquistare qualcosa o far entrare altre persone, e quando un passaggio puoi farlo solo tu.",
+  "confirm.yes": "Usa “Senza limiti”",
+  "cancel": "Annulla"
+}

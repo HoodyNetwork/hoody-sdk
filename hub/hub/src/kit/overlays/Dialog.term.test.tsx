@@ -78,7 +78,8 @@ test('draws title, body, consequences and buttons; danger reads without colour',
   expect(f).toMatch(/• The next run at 02:00 does not happen\.\s/);
   expect(f.indexOf('The next run')).toBeLessThan(f.indexOf('Runs in progress'));
   expect(f).toContain('[Cancel]');
-  expect(f).toContain('[Delete]');
+  // The window's one main action is the fill: no brackets, a pad on each side (reverse video in mono).
+  expect(f).toMatch(/\[Cancel\]\s+Delete\s+│/);
   expect(f).toMatch(/│\s*! Delete schedule/);
   expect(f).toContain('Esc ×');
   t.renderer.destroy();

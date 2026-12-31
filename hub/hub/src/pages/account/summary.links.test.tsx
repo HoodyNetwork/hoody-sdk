@@ -4,7 +4,7 @@
 //  - A read that failed on a later try is unknown in the summary, as it is in its section: the summary never keeps
 //    saying the earlier answer ("Email verified", a session count) beside a section that says it did not load.
 import { bootFixtureCore } from '@core';
-import { renderPage, screen, within } from '@app/testing';
+import { renderPage, screen, waitFor, within } from '@app/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const world = vi.hoisted(() => ({ failed: false }));
@@ -40,29 +40,28 @@ describe('account: the sessions link', () => {
     const id = new URLSearchParams(query).get('section');
     expect(id).not.toBeNull();
     await renderPage(page, { path: links.sessions });
-    await screen.findByRole('button', { name: strings['sum.review'] }, SLOW);
-    expect(document.querySelector(`[data-section="${id}"]`)).not.toBeNull();
+    await waitFor(() => expect(document.querySelector(`[data-section="${id}"]`)).not.toBeNull(), SLOW);
   });
 
   it('a link to a section that is now a line of the Security card opens that card', async () => {
     for (const id of ['password', 'two-step', 'passcode']) {
       const { unmount } = await renderPage(page, { path: `/account?section=${id}` });
-      await screen.findByRole('button', { name: strings['sum.review'] }, SLOW);
-      expect(document.querySelector(`[data-section="security"] [data-place="${id}"]`), id).not.toBeNull();
-      expect(document.querySelector('[data-nav="security"]'), id).toHaveAttribute('aria-current', 'true');
+      await waitFor(() => expect(document.querySelector(`[data-section="security"] [data-place="${id}"]`), id).not.toBeNull(), SLOW);
       unmount();
     }
   });
 });
 
 describe('account: the Security summary after a read that failed on a later try', () => {
-  it('the email and sessions rows say unknown with Try again, never the earlier answer', async () => {
+  it('the email row says unknown with Try again, and the answer above says that not all was read', async () => {
     world.failed = true;
     await renderPage(page);
     const list = await screen.findByRole('list', { name: strings['sum.railTitle'] }, SLOW);
     const email = within(list).getByText(strings['sum.emailUnknown']).closest('li') as HTMLElement;
-    const signIns = screen.getByText(strings['sum.sessionsUnknown']).closest('[data-sg-row]') as HTMLElement;
-    for (const row of [email, signIns]) expect(within(row).getByRole('button', { name: strings['sum.tryAgain'] })).toBeInTheDocument();
-    expect(signIns).not.toHaveTextContent(/\d/);
+    expect(within(email).getByRole('button', { name: strings['sum.tryAgain'] })).toBeInTheDocument();
+    // No number of devices from the earlier answer: the line says some of it could not be read, with a way to read again.
+    const unread = screen.getByText(strings['safe.unread']);
+    expect(within(unread).getByRole('button', { name: strings['safe.again'] })).toBeInTheDocument();
+    expect(screen.queryByText(/devices? signed in/)).toBeNull();
   });
 });

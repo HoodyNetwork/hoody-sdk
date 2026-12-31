@@ -1,0 +1,10 @@
+{
+  "title": "Möglicherweise ausgeführt",
+  "sent": "Deine Anfrage wurde gesendet, aber es kam keine Antwort zurück.",
+  "only": "„Erneut prüfen“ sieht nur nach und sendet nichts.",
+  "check": "Erneut prüfen",
+  "resend": "Dieselbe Anfrage erneut senden",
+  "resendIn": "Erneut senden in {{s}} s",
+  "once": "Auch wenn du erneut sendest, kann dir nicht doppelt abgebucht werden.",
+  "more": "Mehr zu dieser Anfrage"
+}

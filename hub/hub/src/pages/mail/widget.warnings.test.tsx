@@ -233,7 +233,7 @@ describe('Write an email is left out where Compose could not send', () => {
 describe('Compose opened with no mailbox says what to do', () => {
   it('Send is off with "Create a mailbox first.", not "Pick a mailbox to send from."', async () => {
     await renderPage(page, { state: 'empty', path: '/mail?new=1' });
-    const dialog = await screen.findByRole('dialog', undefined, WAIT);
+    const dialog = await screen.findByRole('region', { name: strings['compose.title'] }, WAIT);
     await waitFor(() => expect(dialog).toHaveTextContent(strings['compose.noBoxYet']), WAIT);
     expect(dialog).not.toHaveTextContent(strings['compose.noMailbox']);
     cleanup();

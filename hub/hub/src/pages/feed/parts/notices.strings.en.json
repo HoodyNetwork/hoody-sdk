@@ -1,0 +1,8 @@
+{
+  "folder": "The folder {{folder}} can’t be read, so questions may miss what is in it.",
+  "folder.do": "Check the folder",
+  "level": "“{{level}}” does not count: {{model}} does not think at that level.",
+  "level.do": "Choose a level",
+  "level.model": "Choose another model",
+  "ok": "OK"
+}

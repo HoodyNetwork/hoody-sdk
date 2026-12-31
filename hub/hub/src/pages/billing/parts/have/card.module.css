@@ -1,0 +1,6 @@
+/* The card of a server in the menu: the lines of "Your servers", one under the other, and its ways on in the last one. */
+.card { display: grid; gap: var(--sp-2); inline-size: 260px; max-inline-size: 100%; }
+.card p { margin: 0; }
+.needs { display: flex; align-items: baseline; gap: var(--sp-2); font-weight: 500; }
+.needs > :first-child { flex: none; align-self: center; }
+.money { color: var(--hx-muted-text); }

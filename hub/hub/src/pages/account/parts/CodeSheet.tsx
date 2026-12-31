@@ -248,7 +248,7 @@ export function CodeSheet<T, H extends ShownHold = ShownHold>({ resizeKey, open,
           ) : (
             <>
               <DrawerCancel />
-              <Button variant={danger ? 'secondary' : 'primary'} tone={danger ? 'danger' : 'default'} type="submit" form={FORM} busy={running}>
+              <Button variant="primary" tone={danger ? 'danger' : 'default'} type="submit" form={FORM} busy={running}>
                 {confirm}
               </Button>
             </>

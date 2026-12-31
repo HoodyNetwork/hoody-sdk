@@ -176,7 +176,6 @@ export function createExplainFlow(o: E.SessionOptions & { name?: string | null; 
       const unlisted = !!pick && r.listed === false;
       if (unlisted) pick = null;
       note = r.failed ? 'model.failed' : unlisted ? 'unlisted' : null;
-      if (!pick && rows.length) picker = true;
       if (choice && choice.kind === 'model' && choice.spec !== pick) choice = null;
       syncRules();
       loading = false;

@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { usePathname } from '../nav';
 import { useDrawerParam } from './Overlays';
 import { takeAllowedNavigation } from './shared';
+import { placeOnly } from '../windowParams';
 
 type Api = ReturnType<typeof useDrawerParam>;
 
@@ -106,6 +107,16 @@ describe('a late close', () => {
     });
     await settle();
     expect(router.state.location.search).toEqual({ new: 'alias' });
+  });
+});
+
+describe('a window a page opens under a name of its own', () => {
+  it('is left out of the place a Board tile keeps', async () => {
+    const href = '/window-param-page?keep=1&own=x';
+    expect(placeOnly(href)).toBe(href);
+    await inRouter(() => <p>{useDrawerParam('own')[0]}</p>, href);
+    await settle();
+    expect(placeOnly(href)).toBe('/window-param-page?keep=1');
   });
 });
 

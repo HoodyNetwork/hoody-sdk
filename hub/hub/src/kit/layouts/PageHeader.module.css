@@ -3,24 +3,12 @@
 .header {
   --crumb-row-h: 20px; /* the breadcrumb row and its folded back link: one line of the eyebrow type */
 
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
+  flex: none;
+  min-inline-size: 0;
   margin-block-end: var(--sp-3);
   padding-block-end: var(--sp-1);
   border-block-end: 0;
   container: pagehead / inline-size;
-}
-
-/* Compact (a ListDetail detail is open): the title row alone; the subtitle and the context line step aside so the list
-   and the detail get the height. */
-.sm {
-  gap: 0;
-}
-
-.sm .subtitle,
-.sm .context {
-  display: none;
 }
 
 /* A tab strip follows directly: its line closes the header, 8 px under the header's last line. */
@@ -30,16 +18,202 @@
   border-block-end: 0;
 }
 
-/* The title row is at least --head-row-h: a header with a button and one without are the same height. */
+
 .row {
-  --art: 50px; /* the page's drawn object, below */
-  --art-gap: var(--sp-3);
+  --head-gap: var(--sp-2);
+  --head-search-w: clamp(280px, 100vw - 1440px, 480px); /* longer where the screen is wide, beside the title and its buttons */
+  --head-control: max(var(--ctl-h), var(--touch-min));
+  --art: var(--head-art); /* the page's drawn object, below; a look with 0 shows none, and its place is gone too */
+  --art-gap: min(var(--sp-3), var(--art));
 
   display: flex;
   align-items: center;
-  gap: var(--sp-4);
-  min-width: 0;
-  min-height: var(--head-row-h);
+  gap: var(--head-gap);
+  flex-wrap: wrap;
+  reading-flow: flex-visual;
+  min-inline-size: 0;
+  min-block-size: max(var(--column-head-h), var(--head-control));
+  align-content: center;
+}
+
+.home,
+.host {
+  display: contents;
+}
+
+.gap {
+  position: absolute;
+  inline-size: var(--head-gap);
+  block-size: 0;
+  overflow: hidden;
+}
+
+.row > :not(.gap) {
+  flex-shrink: 0;
+}
+
+/* The sign for the page's sentence stands right behind the title and its count, not among the buttons. */
+.row > :has(~ .tabs):not(.meta) {
+  order: -2;
+}
+
+.row > .hint {
+  display: flex;
+  order: -1;
+}
+
+.row[data-overflow] > [data-head-entry],
+.row:not([data-overflow]) > [data-head-extra] {
+  display: none;
+}
+
+.row[data-crowded] > :is(.actions, .meta) {
+  order: 1;
+}
+
+/* Where the buttons take a line of their own, the questions stand on it: they never cost the title's line. */
+.row[data-crowded]:has(> .actions:not(:empty, [data-head-entry])) > .questions:not(:empty) {
+  order: 1;
+  margin-inline-start: 0;
+}
+
+.row[data-crowded]:has(> .actions:not(:empty, [data-head-entry])) > .questions:not(:empty) ~ .menuEnd {
+  margin-inline-start: auto;
+}
+
+.row[data-crowded] > .actions {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  flex-wrap: wrap;
+}
+
+.row > .titles {
+  max-inline-size: var(--title-room, none);
+}
+
+/* A title as wide as the row leaves the sign its place, so that the sign never stands alone on the next line. */
+.row[data-crowded]:has(> .hint:not([data-head-entry])) > .titles,
+.row[data-crowded]:not([data-overflow]):has(> .hint) > .titles {
+  max-inline-size: calc(var(--title-room, 100%) - var(--head-gap) - max(var(--sp-6), var(--touch-min)));
+}
+
+.searchSize {
+  display: block;
+  inline-size: var(--head-search-w);
+}
+
+.signSize {
+  display: block;
+  inline-size: var(--head-control);
+}
+
+.row:not([data-sign]) .primary .foldable.withMarks > :is(svg, [data-glyph-mark]),
+.row[data-plain] .marks {
+  display: none;
+}
+
+.row[data-sign] .primary .foldable {
+  inline-size: max(var(--group-control-h), var(--touch-min));
+  gap: 0;
+  padding-inline: 0;
+
+  & > [data-btn-label] {
+    display: none;
+  }
+
+  & > [data-glyph-mark] {
+    margin-inline-start: 0;
+  }
+}
+
+.meta:has(> [data-head-home]:only-child:empty),
+.tools:empty,
+.meta:empty,
+.tabs:empty,
+.actions:empty {
+  display: none;
+}
+
+.tabs {
+  inline-size: max-content;
+}
+
+.tools {
+  inline-size: min(100%, var(--head-search-w));
+}
+
+.tools [data-field-control] {
+  flex: none;
+  max-inline-size: var(--head-search-w);
+  min-inline-size: 0;
+  inline-size: 100%;
+}
+
+/* Keep the field mounted through every fit, including during composition. */
+.row[data-search-below] > .tools:not(:empty) {
+  order: 2;
+  margin-inline-start: auto;
+  flex-basis: 100%;
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* A crowded head with the search on a line of its own: the questions stand at the end of that line. */
+.row[data-crowded][data-search-below]:has(> .questions:not(:empty)) > .tools:not(:empty) {
+  flex: 1 1 calc(50% - var(--sp-3));
+  margin-inline-start: 0;
+}
+
+.row[data-crowded][data-search-below]:has(> .tools:not(:empty)) > .questions:not(:empty) {
+  order: 2;
+  margin-inline-start: 0;
+}
+
+.row[data-crowded][data-search-below]:has(> .tools:not(:empty)) > .questions:not(:empty) ~ .menuEnd {
+  margin-inline-start: auto;
+}
+
+.tabs > .host > div {
+  --pane-inset: 0px;
+
+  padding-block-end: 0;
+}
+
+.tabs [role='tablist'] {
+  inline-size: max-content;
+}
+
+.row > :is(.tools:not(:empty), .actions, .questions, .menuEnd, .primary) {
+  margin-inline-start: auto;
+}
+
+.row > .questions:not(:empty) ~ :is(.menuEnd, .primary),
+.row:not([data-crowded], [data-search-below]) > .tools:not(:empty) ~ :is(.actions, .questions, .menuEnd, .primary),
+.row:not([data-crowded]) > :is(.actions:not(:empty, [data-head-entry]), .menuEnd:not([data-head-extra])) ~ :is(.actions, .questions, .menuEnd, .primary),
+.row:not([data-crowded], [data-overflow]) > .actions:not(:empty) ~ :is(.actions, .questions, .menuEnd, .primary),
+.row[data-overflow] > .menuEnd + .primary {
+  margin-inline-start: 0;
+}
+
+.row[data-crowded] > :is(.questions, .menuEnd, .primary) {
+  margin-inline-start: auto;
+}
+
+.row[data-crowded] > .menuEnd:not([data-head-extra]) + .primary,
+.row[data-crowded][data-overflow] > .menuEnd + .primary {
+  margin-inline-start: 0;
+}
+
+.count {
+  flex: none;
+  color: var(--hx-muted);
+  font: var(--t-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.primary {
+  flex: none;
+  inline-size: max-content;
 }
 
 /* One rule for the mark before a page's title: one square box, as high as the title row (32 px on a phone), whose
@@ -93,8 +267,8 @@
   block-size: 100%;
 }
 
-@media (width < 600px) {
-  .header:not(.sm) .leading {
+@container pagehead (width < 600px) {
+  .row .leading {
     --head-mark: var(--sp-7);
   }
 }
@@ -105,8 +279,8 @@
    without height: the head is as high as without it, and nothing in it or below it moves. The title block keeps its place free
    at the start (--art-room). .row above gives the size on a page. */
 .sm .row {
-  --art: 24px;
-  --art-gap: var(--sp-2);
+  --art: min(24px, var(--head-art));
+  --art-gap: min(var(--sp-2), var(--art));
 }
 
 .titles:has(> .art) {
@@ -152,10 +326,16 @@
 
 .titles {
   display: flex;
-  flex: 1;
+  flex: none;
   flex-direction: column;
   gap: var(--sp-half);
-  min-width: 0;
+  min-inline-size: 0;
+  inline-size: max-content;
+}
+
+.header .titles {
+  justify-content: center;
+  min-block-size: var(--head-control);
 }
 
 .titleLine {
@@ -171,7 +351,7 @@
   overflow: hidden;
   margin-block-end: calc(-1 * (var(--sp-1) + var(--sp-half)));
   padding-block-end: calc(var(--sp-1) + var(--sp-half));
-  color: var(--hx-ink);
+  color: var(--hx-title);
   font: var(--t-title);
   letter-spacing: var(--tracking-head);
   text-overflow: ellipsis;
@@ -210,27 +390,30 @@
   font: var(--t-display);
 }
 
-.meta {
-  display: flex;
-  flex: none;
-  gap: var(--sp-2);
-  align-items: center;
+/* Home supplies its sentence through context. Keep it close to the greeting. */
+.lg.display:has(+ .context) {
+  margin-block-end: 0;
 }
 
-/* 2 px more between the title line and the lines under it. */
-.titles > .subtitle,
-.titles > .context {
-  margin-block-start: var(--sp-half);
+.meta {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: center;
+  min-inline-size: 0;
+  flex-wrap: wrap;
 }
 
 .subtitle {
-  display: -webkit-box;
-  overflow: hidden;
+  max-inline-size: var(--content-subtitle-max);
   color: var(--hx-muted);
-  font-size: var(--fs-md);
-  line-height: var(--lh-box-body);
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  font: var(--t-body);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+.header + .subtitle,
+.context {
+  margin-block-end: var(--sp-3);
 }
 
 /* The context row is never clamped and never clips: a link's tap target that grows past its line box is hit where it
@@ -252,13 +435,14 @@
 }
 
 /* An action row (--gap-actions), at every width. */
-:is(.actions, .menuEnd) {
-  --group-control-h: var(--ctl-h);
+:is(.actions, .questions, .menuEnd, .primary) {
+  --group-control-h: var(--head-control);
 }
 
 .actions {
   display: flex;
-  flex: none;
+  inline-size: max-content;
+  min-inline-size: min-content;
   gap: var(--gap-actions);
   align-items: center;
 }
@@ -268,10 +452,10 @@
 .marks {
   display: flex;
   align-items: center;
-  gap: var(--btn-gap);
 }
 
 .marks {
+  padding-inline-start: var(--btn-gap);
   flex: none;
   gap: var(--sp-1);
 }
@@ -284,7 +468,7 @@
 /* Buttons side by side share one height: a small worded button among a header's actions (Use with your agent beside
    the primary) is drawn at the header height with the header cut. Through the plate's own properties, so the touch
    floor and the focus ring stay the Button's. */
-.actions > :is(button, a)[data-variant][data-words] {
+.header .actions > :is(button, a)[data-variant][data-words] {
   --plate-h: var(--group-control-h, var(--btn-h));
   --plate-cut: var(--btn-cut);
   font-size: var(--fs-md);
@@ -293,7 +477,7 @@
 /* The page's ⋯ beside its actions is drawn at their height and cut (the three-dot button is a small plate whatever size
    it was asked for, which left it 4 px shorter than the buttons next to it). Through the plate's own properties, so the touch
    floor and the focus ring stay the Button's. The class chain outweighs the Button's `.iconOnly.more` rule. */
-.row .menuEnd button[data-rac] {
+.row :is(.menuEnd, .questions) button[data-rac] {
   --plate-h: var(--group-control-h, var(--btn-h));
   --plate-cut: var(--btn-cut);
 }
@@ -304,120 +488,33 @@
   align-items: flex-start;
 }
 
-/* Actions align with the title: on the one-line row the actions sit at the top, level with the title line, not centred
-   on the title block (a subtitle under the title would push them down). Only where a line is drawn under the title: a
-   title alone is centred in the row, and the actions beside it are centred too, so both read on one line. Only from
-   600 px: a narrower header wraps its row (below), so the actions may take a line of their own, which keeps the row gap
-   whole; the stacked row keeps its own line too. */
-@container pagehead (width >= 600px) {
-  .header:not(.sm) .row:not(.stacked):has(> .titles > :is(.subtitle, .context)) > .actions {
-    align-self: flex-start;
-    margin-block-start: 0;
-  }
-}
-
-/* appearance="display": a feature page's head: the title at the page title's size, the subtitle at 15 px a step further
-   down; on one line (from 600 px) the actions and the ⋯ sit level with the end of the title block instead of its first line. */
-.display:not(.sm) .title {
-  font: var(--t-title);
-  letter-spacing: var(--tracking-head);
-}
-
-/* Its subtitle is never clamped: at 15 px the longer translations need a third line, and a cut sentence loses words. */
-.display:not(.sm) .subtitle {
-  display: block;
-  overflow: visible;
-  font-size: var(--fs-lg);
-  -webkit-line-clamp: unset;
-}
-
-.display:not(.sm) .titles > .subtitle {
-  margin-block-start: calc(var(--sp-2) - var(--sp-half));
-}
-
-@container pagehead (width >= 600px) {
-  .display .row:not(.stacked) {
-    align-items: flex-end;
-  }
-
-  .display .row:not(.stacked) > :is(.actions, .menuEnd) {
-    align-self: flex-end;
-    margin-block-start: 0;
-  }
-}
-
-/* Stacked (PageHeader measured its row too narrow for one line): the title (with its meta) keeps the first line and
-   wraps rather than being cut; the actions take the line below, on the end side (from the start side under 600 px,
-   below). */
-.stacked {
-  flex-wrap: wrap;
-  row-gap: var(--sp-2);
-}
-
-.stacked .titles {
-  flex-basis: 0;
-}
-
-.stacked .titleLine {
-  flex-wrap: wrap;
-  row-gap: var(--sp-1);
-}
-
-.stacked .title {
-  overflow-wrap: anywhere;
-  text-overflow: clip;
-  white-space: normal;
-}
-
-.stacked .actions {
-  flex: 1 1 100%;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  min-width: 0;
-}
-
-/* On their own line the actions may shrink to it: an outcome line among them (OutcomeSlot with wrap) wraps instead of
-   pushing past the header's edge. */
-.stacked .actions > * {
-  min-width: 0;
-  max-width: 100%;
-}
-
-/* The page's ⋯ (PageHeader `menu`): after the actions on a one-line row; on a wrapped row PageHeader draws it before
-   them, so it keeps the title row's end (the title gives way, it wraps) and the actions take the line below. */
 .menuEnd {
   display: flex;
   flex: none;
   align-items: center;
 }
 
-.stacked > .menuEnd {
-  align-self: flex-start;
-}
-
-/* On the one-line row the ⋯ sits on the actions' line (they keep to the top, above): same top, centred in a button's
-   height, not centred on the title and subtitle. */
-@container pagehead (width >= 600px) {
-  .header:not(.sm) .row:not(.stacked):has(> .titles > :is(.subtitle, .context)) > .menuEnd {
-    align-self: flex-start;
-    min-block-size: var(--btn-h);
-    margin-block-start: 0;
-  }
-}
-
-/* Coarse pointer: a button with words among them (Button and LinkButton carry data-variant, TextButton
-   data-text-button; IconButton carries neither) keeps the 44 px touch minimum the rule above would drop, never wider
-   than the line. A fine pointer keeps min-width 0. */
-@media (pointer: coarse) {
-  .stacked .actions > :is([data-variant], [data-text-button]) {
-    min-width: min(var(--touch-min), 100%);
-  }
-}
-
 /* Breadcrumb row: every crumb a link, the last one is the page. */
+.row .crumbs {
+  flex-wrap: nowrap;
+  min-inline-size: 0;
+  max-inline-size: 24%;
+  overflow-x: auto;
+  white-space: nowrap;
+  padding-block: var(--sp-1);
+}
+
+.row .crumb {
+  flex: none;
+}
+
+[data-tb-size] .crumbs {
+  padding-inline: var(--sp-1);
+}
+
 .crumbs {
-  display: flex;
   flex-wrap: wrap;
+  display: flex;
   align-items: center;
   min-height: var(--crumb-row-h);
   margin: 0;
@@ -501,6 +598,11 @@
     inset-inline: 0;
     content: '';
   }
+
+  /* A narrow row lets its actions shrink (below); a finger still gets its width on one with a short word. */
+  .actions > :is([data-variant], [data-text-button]) {
+    min-inline-size: min(var(--touch-min), 100%);
+  }
 }
 
 /* The shell reserves a footer above phone navigation. Only the button takes taps.
@@ -525,6 +627,8 @@
   pointer-events: auto;
   max-inline-size: 100%;
 
+  /* One line at every step of the fold: words that wrapped while the label narrows would make the plate taller. */
+  white-space: nowrap;
   padding-inline: var(--sp-5);
   transition:
     box-shadow var(--dur-press) var(--ease-out),
@@ -535,7 +639,7 @@
 
 /* The primary one is cut at its bottom end, where the slant replaces the curve (Button.module.css .primary). */
 .fab > button[data-variant='primary'] {
-  border-end-end-radius: 0;
+  border-end-end-radius: var(--r-action-end);
 }
 
 .fab > button > [data-btn-label] {
@@ -574,6 +678,11 @@
   min-height: var(--toolbar-h);
 }
 
+.toolbar:has(input[type='search']),
+.row:has(input[type='search']) {
+  padding-block-end: var(--toolbar-pad-y);
+}
+
 /* The start side grows into the free room but starts from its own width (flex-basis auto), so when start and end do
    not fit on one line the end side wraps under it instead of squeezing the start's controls (a segmented period
    would cut its labels). Alone on a line narrower than its controls, it still shrinks (a search box gives way). */
@@ -606,9 +715,26 @@
   align-items: flex-start;
 }
 
-.toolbar:has([data-field-note]):has([data-field-label]) > :is(.toolbarStart, .toolbarEnd) > :not(:has(> [data-field-label])),
-.actions:has(> [data-field-control] > [data-field-note]):has(> [data-field-control] > [data-field-label]) > :not(:has(> [data-field-label])) {
-  margin-block-start: calc(var(--lh-box-small) + var(--gap-dot));
+/* Beside a field with a label and a note, what has no label starts one label line lower. The group says how far (--tools-drop; a Row
+   among the parts has a --field-drop of its own), its parts read it. Never `:has(...) > :not(...)` for it: a `:has()` with a child of
+   no name behind it makes the browser work out the whole page anew at every change. */
+:is(.toolbarStart, .toolbarEnd, .actions) {
+  --tools-drop: 0px;
+}
+
+.toolbar:has([data-field-note]):has([data-field-label]) > :is(.toolbarStart, .toolbarEnd),
+.actions:has(> [data-field-control] > [data-field-note]):has(> [data-field-control] > [data-field-label]) {
+  --tools-drop: calc(var(--lh-box-small) + var(--gap-dot));
+}
+
+:is(.toolbarStart, .toolbarEnd, .actions) > [data-field-control]:has(> [data-field-label]) {
+  --tools-drop: 0px;
+}
+
+/* Weighs as little as a plain element: a part's own margin goes first. An icon keeps the one that sets it on whole pixels, which has
+   no weight at all (icons.module.css). */
+html :where(.toolbarStart, .toolbarEnd, .actions) > :where(:not(svg)) {
+  margin-block-start: var(--tools-drop);
 }
 
 .toolbarWithNotice {
@@ -625,20 +751,12 @@
   overflow-wrap: anywhere;
 }
 
-/* Below 600: the title steps down a size and wraps (a long name or greeting is never cut off with an ellipsis; a single
-   word longer than the line breaks), meta pills drop under the title when they do not fit, breadcrumbs fold to
-   "‹ Parent". Wider headers keep the one-line title above. */
 @container pagehead (width < 600px) {
-  .title {
-    font: var(--t-title);
-    overflow-wrap: break-word;
-    text-overflow: clip;
-    white-space: normal;
-  }
+  .row {
+    --art: var(--head-art-phone);
+    --art-gap: min(var(--sp-2), var(--art));
 
-  .titleLine {
-    flex-wrap: wrap;
-    row-gap: var(--sp-1);
+    --head-gap: var(--sp-1);
   }
 
   .crumbs {
@@ -647,107 +765,17 @@
 
   .crumbBack {
     display: inline-flex;
-  }
-
-  .row {
-    flex-wrap: wrap;
-    row-gap: var(--sp-2);
-  }
-
-  /* A title keeps 240 px (PAGE_TITLE_FLOOR in PageHeader.tsx) beside its actions, so the line under it stays readable. With
-     no line under it the title keeps about its own width instead: a short one ("Mail") keeps its action on its line, and one
-     the actions would squeeze sends them to the line below, so no action pair cuts a word ("Addr / esses"). PageHeader sets
-     --title-chars (the title's length; a title that is not text keeps the 240 px), 0.7 em a character at a title's size. */
-  .titles {
-    min-width: min(100%, 240px);
-  }
-
-  .row:not(:has(> .titles > :is(.subtitle, .context))) > .titles {
-    min-width: min(100%, 240px, calc(var(--title-chars, 99) * 0.7 * var(--fs-xl)));
-  }
-
-  /* A wrapping row with a ⋯: the title and the ⋯ share the first line (the title keeps all but the ⋯'s width), the
-     actions take the line below, from the start side (under the title they read with). */
-  .header:not(.sm) .subtitle {
-    display: block;
-    overflow: visible;
+    max-inline-size: 45%; /* a common address stays on one line; the title takes the next line when both do not fit */
     overflow-wrap: anywhere;
-    -webkit-line-clamp: unset;
   }
 
-  .row:has(> .menuEnd) > .titles {
-    flex-basis: 0;
-    min-width: 0;
+  .actions > * {
+    min-inline-size: 0;
+    max-inline-size: 100%;
   }
 
-  .row > .menuEnd {
-    align-self: flex-start;
-  }
-
-  .row:has(> .menuEnd) > .actions {
-    flex: 1 1 100%;
-    flex-wrap: wrap;
-    justify-content: flex-start;
-    min-width: 0;
-  }
-
-  /* Stacked on a phone, the actions' own line starts under the title, as every other wrapped row does. */
-  .stacked .actions {
-    justify-content: flex-start;
-  }
-
-  /* A borderless one that starts the actions' line starts with its words, in line with the title and the text above it
-     (Button.module.css --words-start). */
   .row > .actions > [data-variant='ghost'][data-words]:first-child {
     --words-start: 1;
-  }
-
-  /* With a HeaderReadout the actions take their own whole line, from the start side, and keep one row: the plate shares
-     it with the primary (it takes the room the button leaves), and its note spans the header's width under them. */
-  .row > .actions:has(> [data-header-readout]) {
-    flex: 1 1 100%;
-    flex-wrap: nowrap;
-    justify-content: flex-start;
-    min-width: 0;
-  }
-
-  /* A readout whose read failed takes the line alone (HeaderReadout.module.css): the primary wraps under it. */
-  .row > .actions:has(> [data-header-readout='error']) {
-    flex-wrap: wrap;
-  }
-}
-
-/* On a phone the page's drawn object (.art, 8 px to the title) stands beside the title alone: the lines under the title keep the
-   whole width and start under it. */
-@media (width < 600px) {
-  .header:not(.sm) .row {
-    --art: 30px;
-    --art-gap: var(--sp-2);
-  }
-
-  .header:not(.sm) .titles:has(> .art) {
-    padding-inline-start: 0;
-  }
-
-  .header:not(.sm) .art {
-    margin-inline-start: 0;
-  }
-
-  .header:not(.sm) .art + .titleLine {
-    padding-inline-start: calc(var(--art) * var(--art-w) + var(--art-gap));
-  }
-
-  /* A title without a line under it may share its row with buttons, and then its block is about as wide as its word: the object
-     takes what the word leaves (0.6 em a letter; a title of many words may wrap), and under 20 px it is not drawn. So the
-     buttons stay on the line they have without it. */
-  .header:not(.sm) .titles:has(> .art):not(:has(> :is(.subtitle, .context))) {
-    container-type: inline-size;
-  }
-
-  .header:not(.sm) .titles:not(:has(> :is(.subtitle, .context))) > :is(.art, .art + .titleLine) {
-    --art-left: min(30px, (100cqi - min(var(--title-chars, 14), 14) * 0.6 * var(--fs-xl) - var(--sp-2)) / var(--art-w));
-    --art: max(0px, min(var(--art-left), (var(--art-left) - 20px) * 99));
-    --art-gap: min(var(--sp-2), var(--art));
   }
 }
 

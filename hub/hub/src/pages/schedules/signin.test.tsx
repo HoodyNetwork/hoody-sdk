@@ -162,7 +162,7 @@ describe('schedules: a signed-out agent signs in here', () => {
   });
 
   it('a computer whose loops answer shows no sign-in at all, and no empty notice row above the list', async () => {
-    await renderPage(page, { state: 'many' });
+    await renderPage(page, { state: 'many', path: '/schedules?view=all' });
     await screen.findAllByRole('row');
     expect(screen.queryByTestId('agent-signin')).toBeNull();
     expect(document.querySelector('.listToolbar')).toBeNull();

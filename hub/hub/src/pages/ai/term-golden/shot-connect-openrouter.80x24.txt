@@ -16,9 +16,9 @@
            below.                                                             █
                                                                               █
                                                                               █
-     [Open OpenRouter ⇗]                                                      █
+     [Open OpenRouter] [Copy link]                                            ▀
+     openrouter.ai
 
      Address of the page that did not load
      │ ______________
      It starts with localhost and holds a sign-in code. It is sent once and
-     never shown here.

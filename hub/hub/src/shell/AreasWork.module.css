@@ -1,0 +1,115 @@
+/* A page draws its own list here. */
+/* The page's own list has the place to itself. */
+.slot:not(:empty) + .last {
+  display: none;
+}
+
+.last {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-3);
+}
+
+.slot:empty {
+  display: none;
+}
+
+/* Beside the area's title: the search as a sign, and New with its word. */
+.sign,
+.main {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-inline-size: 32px;
+  block-size: 32px;
+  border: var(--bw) solid transparent;
+  border-radius: var(--list-nav-radius);
+  color: var(--hx-ink);
+  font: 560 14px/20px var(--font-text);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.main {
+  padding-inline: var(--sp-2) var(--sp-3);
+  border-color: var(--make-line, var(--hx-line-strong));
+  background: var(--make-plate, var(--hx-card));
+}
+
+.sign[data-hovered] {
+  background: var(--nav-hover, var(--hx-hover));
+}
+
+.main[data-hovered] {
+  border-color: var(--hx-ink);
+}
+
+.main.yellow {
+  border-color: transparent;
+  background: var(--hx-acc);
+  color: var(--hx-acc-ink);
+}
+
+.main[aria-current='page'] {
+  border-color: transparent;
+  background: var(--here);
+  color: var(--here-ink);
+}
+
+/* The search field, in place of the title. */
+.finding {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+/* Which kind to show: three quiet words, the chosen one on a plate. In a language with long words they still fit the panel. */
+.shows {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--sp-half);
+  margin-block-start: var(--sp-1);
+}
+
+.shows > * {
+  display: grid;
+  place-items: center;
+  block-size: 28px;
+  padding-inline: var(--sp-2);
+  border-radius: var(--r-btn-small);
+  color: var(--hx-muted);
+  font: 500 13px/20px var(--font-text);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.shows a {
+  margin-inline-start: auto;
+}
+
+.shows a[aria-current='page'] {
+  background: var(--here);
+  color: var(--here-ink);
+}
+
+.shows > [data-hovered]:not([aria-current]) {
+  color: var(--hx-ink);
+}
+
+.shows button[aria-pressed='true'] {
+  background: var(--nav-hover, var(--hx-hover));
+  color: var(--hx-ink);
+}
+
+@media (pointer: coarse) {
+  .shows > *,
+  .main {
+    block-size: 44px;
+  }
+
+  .sign {
+    min-inline-size: 44px;
+    block-size: 44px;
+  }
+}

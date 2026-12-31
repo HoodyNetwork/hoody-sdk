@@ -1,0 +1,9 @@
+{
+  "add": "Zu deiner Nachricht hinzufügen",
+  "fits": "Bilder bis 4 MB, höchstens 4. Textdateien bis 24 KB, höchstens 3.",
+  "images_one": "{{count}} Bild",
+  "images_other": "{{count}} Bilder",
+  "files_one": "{{count}} Datei",
+  "files_other": "{{count}} Dateien",
+  "none": "Hier können keine Dateien hinzugefügt werden"
+}

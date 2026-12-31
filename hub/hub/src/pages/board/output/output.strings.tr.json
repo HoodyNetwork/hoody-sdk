@@ -1,0 +1,11 @@
+{
+  "row": "Uygulama çıktısı",
+  "whole": "Tam terminal",
+  "dismiss": "Uygulama çıktısını gizle",
+  "title": "{{name}} çıktısı",
+  "again": "Tekrar dene",
+  "say.loading": "Terminal açılıyor…",
+  "say.slow": "Terminalin açılması uzun sürüyor.",
+  "say.failed": "Terminale şu anda ulaşılamıyor.",
+  "say.ended": "Bu terminal kapandı. Çıktısı artık yok."
+}

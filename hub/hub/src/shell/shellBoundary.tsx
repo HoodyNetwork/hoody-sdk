@@ -8,6 +8,7 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { useStrings } from '@kit/strings';
 import { resetHref } from './resetLoad';
+import { chunkLoadFailed, isChunkLoadError } from './staleChunk';
 import { endThemePreview } from './themePreview';
 import strings from './strings.en.json';
 import s from './AppShell.module.css';
@@ -38,6 +39,30 @@ export class FallbackBoundary extends Component<Props, { failed: boolean; key: u
   }
   override render(): ReactNode {
     return this.state.failed ? this.props.fallback : this.props.children;
+  }
+}
+
+/**
+ * The last net around one part of the frame (the menu, the bar, the side panel, a window of the shell): code of it that did
+ * not arrive leaves only this part out and says so in the shell's own notice, with Reload (staleChunk.ts). The page, what
+ * was typed in it, and the other parts stay. Parts that load late have a catch of their own (kit/lazyPanel), with Try again;
+ * this one is for the part somebody forgot. Any other error goes on to the shell's boundaries as before.
+ */
+export class PartNet extends Component<{ children: ReactNode }, { error: unknown }> {
+  override state: { error: unknown } = { error: undefined };
+  static getDerivedStateFromError(error: unknown): { error: unknown } {
+    return { error };
+  }
+  override componentDidCatch(error: unknown): void {
+    if (!isChunkLoadError(error)) return;
+    if (import.meta.env.MODE !== 'test') console.error('hub: a part of the frame did not load', error);
+    void chunkLoadFailed(error);
+  }
+  override render(): ReactNode {
+    const { error } = this.state;
+    if (error === undefined) return this.props.children;
+    if (!isChunkLoadError(error)) throw error;
+    return null;
   }
 }
 

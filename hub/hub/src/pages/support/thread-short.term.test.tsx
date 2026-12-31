@@ -3,10 +3,12 @@
 // the head, body and footer drew over each other. DetailPage now scrolls the head with the body when pinning both
 // leaves the body under 4 rows, and caps the footer (it scrolls inside itself). The footer is the same Scroll at every
 // size, so a reply being written survives a resize. Checked at 80x24, the smallest frame the shell draws (TooSmall.tsx).
-import { afterEach, expect, test } from 'bun:test';
+import { afterEach, expect, setDefaultTimeout, test } from 'bun:test';
 import { renderPage } from '../../../scripts/term/render';
 import { layoutFaults } from '../../term/prim/layoutcheck';
 import { focusedNode, semanticsOf } from '../../term/prim/semantics';
+
+setDefaultTimeout(180_000); // the first case loads the whole page: longer than Bun's 5 s on a busy machine
 
 type S = Awaited<ReturnType<typeof renderPage>>;
 let s: S | null = null;

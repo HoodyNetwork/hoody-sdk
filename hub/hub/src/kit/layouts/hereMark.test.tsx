@@ -1,9 +1,9 @@
 // One "here" mark on the page, whichever kind of landing made it: a settings section jump (Layouts' scrollSettingsSection)
-// and a FAQ question landing (Faq's markHere) share it, so a later one ends the earlier at once, and an unmount ends only
-// a mark inside what unmounts. The last part drives both on one mounted SettingsPage: a #faq- landing, a press in the
-// section nav, then another landing.
+// and any other landing share it, so a later one ends the earlier at once, and an unmount ends only a mark inside what
+// unmounts. The last part drives a mounted SettingsPage: a #faq- landing opens its question in the panel and marks nothing on
+// the page, a press in the section nav marks its section.
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
-import { act, render, screen } from '@testing-library/react';
+import { act, render, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FaqItem } from './Faq';
 import { clearHere, HERE_MS, markHere } from './hereMark';
@@ -87,7 +87,7 @@ describe('one mounted settings page with its FAQ', () => {
     vi.unstubAllGlobals();
   });
 
-  it('a FAQ landing, then a section jump, then another landing: only the latest destination is marked', async () => {
+  it('a FAQ landing opens its question and marks nothing; a section jump marks its section, the one mark on the page', async () => {
     vi.stubGlobal('matchMedia', (q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} }));
     const sections = [{ id: 'one', title: 'One', content: <p>one</p> }, { id: 'two', title: 'Two', content: <p>two</p> }];
     const router = createRouter({
@@ -101,21 +101,23 @@ describe('one mounted settings page with its FAQ', () => {
     const main = document.getElementById('hub-main')!;
     main.scrollTo = vi.fn() as unknown as typeof main.scrollTo;
     await settle();
-    // The landing marks the question it opened.
-    expect(marked()).toEqual([document.getElementById('faq-hold')]);
+    const isOpen = (id: string) => document.getElementById(id)?.hasAttribute('data-open') ?? false;
+    await waitFor(() => expect(isOpen('faq-hold')).toBe(true));
+    expect(isOpen('faq-rate')).toBe(false);
+    expect(marked()).toEqual([]);
 
-    // A press in the section nav, on a section already in place: the section says "here" and the question's mark ends.
+    // A press in the section nav, on a section already in place: the section says "here".
     const one = main.querySelector<HTMLElement>('[data-section="one"]')!;
     one.getBoundingClientRect = () => ({ top: 0, bottom: 200, height: 200 }) as DOMRect;
     main.getBoundingClientRect = () => ({ top: 0, bottom: 600, height: 600 }) as DOMRect;
     Object.defineProperty(main, 'scrollHeight', { configurable: true, value: 600 });
     Object.defineProperty(main, 'clientHeight', { configurable: true, value: 600 });
-    act(() => screen.getByRole('button', { name: 'One' }).click());
+    act(() => main.querySelector<HTMLElement>('[data-nav="one"]')!.click());
     expect(marked()).toEqual([one]);
 
-    // Another FAQ landing on the same page: the question is marked, the section no longer.
+    // Another FAQ landing on the same page opens that question; no second mark comes.
     await act(async () => { await router.navigate({ href: '/p#faq-rate' } as never); });
-    await settle();
-    expect(marked()).toEqual([document.getElementById('faq-rate')]);
+    await waitFor(() => expect(isOpen('faq-rate')).toBe(true));
+    expect(marked().filter((el) => el !== one)).toEqual([]);
   });
 });

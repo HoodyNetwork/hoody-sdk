@@ -47,7 +47,7 @@ const KNOWN: Readonly<Record<string, number>> = {
   // Its focus effect returns in a terminal first; the other two return on OVERVIEW_FIRST (overviewOrder.term: false).
   'billing/servers/View.tsx': 8,
   // The wallet landing's effect returns in a terminal first.
-  'billing/view.tsx': 6,
+  'billing/frame.tsx': 6,
   'billing/widget.tsx': 1,
   'board/broadcast/Broadcast.tsx': 17,
   'board/broadcast/useBroadcast.ts': 1,
@@ -61,14 +61,11 @@ const KNOWN: Readonly<Record<string, number>> = {
   'board/parts/NotesNew.tsx': 2,
   'board/parts/Picker.tsx': 7,
   'board/parts/Strip.tsx': 17,
-  'board/parts/formFocus.ts': 3,
   // Web board only (imported by BoardView.tsx and Chips.tsx; the terminal draws BoardView.term).
   'board/parts/layoutWatch.ts': 9,
   'board/parts/outOfView.ts': 17,
   // revealControl returns in a terminal first, and so does the effect that gives the chat box the keyboard back (`web`).
   'bots/parts/ActivityTab.tsx': 3,
-  // Web Home only: home/stage/Stage.tsx alone draws it, and a terminal never loads that (home/view.tsx `web`).
-  'bots/parts/BotAsk.tsx': 2,
   'bots/parts/BotPane.tsx': 1,
   // Its focus effect returns in a terminal first.
   'bots/parts/SettingsDrawer.tsx': 2,
@@ -79,16 +76,20 @@ const KNOWN: Readonly<Record<string, number>> = {
   'computers/parts/ConnectProxy.tsx': 1,
   // Web Feed only: a terminal is handed to the browser and loads view.term.tsx, and beside a Bot beside.term.tsx, which
   // import none of these (nor does the Home widget).
+  'feed/parts/DraftFrame.tsx': 2,
   'feed/parts/FeedCard.tsx': 4,
-  'feed/parts/Run.tsx': 4,
-  'feed/parts/Stage.tsx': 1,
+  'feed/parts/OneCard.tsx': 1,
+  'feed/parts/Run.tsx': 7,
   'feed/room.ts': 8,
   'feed/still.ts': 1,
   // Imported by the Feed's own tests only.
-  'feed/testRig.ts': 1,
+  'feed/testRig.ts': 4,
   'feed/useGestures.ts': 2,
   'feed/useHeld.ts': 4,
+  'feed/useStops.ts': 8,
   'feed/useTheme.ts': 1,
+  // Web Files only: places/work.ts alone imports it, for PlacesPage.tsx, and a terminal loads PlacesPage.term.tsx.
+  'files/places/removal.ts': 3,
   'files/rowdrag.ts': 5,
   // The app-install events: the whole block runs on a browser page only.
   'home/page.ts': 2,

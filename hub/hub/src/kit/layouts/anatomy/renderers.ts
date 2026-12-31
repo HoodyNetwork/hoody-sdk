@@ -7,7 +7,7 @@ export const RENDERERS = [
   { path: 'kit/states/', landmarks: [] },
   { path: 'kit/overlays/', landmarks: '*' },
   { path: 'kit/data/DataTable.tsx', landmarks: ['nav'] },
-  { path: 'kit/pickers/ModelListbox.tsx', landmarks: ['nav'] },
+  { path: 'kit/pickers/ModelPager.tsx', landmarks: ['nav'] },
   { path: 'kit/agent/', landmarks: '*' },
   { path: 'kit/forms/CodeEditor.tsx', landmarks: '*' },
   { path: 'shell/TopBar.tsx', landmarks: '*', text: true },

@@ -55,6 +55,8 @@ export interface ShellTarget {
   readonly computer: BoardComputer;
   readonly session: number;
   readonly name: string;
+  /** The shell it was opened for (chosen in the terminal's head): it stands chosen in the dialog, which still asks. */
+  readonly to?: string;
 }
 
 export function endSession(computer: BoardComputer, n: number, incarnation: string): Promise<unknown> {
@@ -75,8 +77,17 @@ export async function createSession(computer: BoardComputer, n: number, fields: 
   }
 }
 
-export function startShell(computer: BoardComputer, n: number, shell: string): Promise<unknown> {
-  return createSession(computer, n, { shell });
+/** `folder`: where the shell before was, so the new one starts there. A folder that is gone or closed is refused before anything is made
+ *  (INVALID_CWD, CWD_PERMISSION_DENIED): then it starts in the home folder, since the old shell has ended already. */
+export async function startShell(computer: BoardComputer, n: number, shell: string, folder?: string | null): Promise<unknown> {
+  if (!folder) return createSession(computer, n, { shell });
+  try {
+    return await createSession(computer, n, { shell, cwd: folder });
+  } catch (e) {
+    const code = e && typeof e === 'object' ? (e as { code?: unknown }).code : undefined;
+    if (code !== 'INVALID_CWD' && code !== 'CWD_PERMISSION_DENIED') throw e;
+    return createSession(computer, n, { shell });
+  }
 }
 
 export function started(answer: unknown): boolean {

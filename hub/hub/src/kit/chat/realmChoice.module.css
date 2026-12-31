@@ -1,0 +1,27 @@
+/* The realm of a new chat (RealmChoice.tsx): one line above the message box, as wide as the box. In a narrow place the field goes under
+   the question. */
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+  max-inline-size: var(--conversation-width);
+  margin-inline: auto;
+}
+
+.ask { min-inline-size: 0; color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); overflow-wrap: anywhere; }
+.field { max-inline-size: min(280px, calc(100% - 40px)); }
+.missing { color: var(--hx-ink); font: 600 14px/20px var(--font-text); }
+.missing:empty { display: none; }
+/* What a realm does, over the open list of a choice that stands in the message box. */
+.about { margin: 0; padding: var(--sp-1) var(--sp-3) var(--sp-2); color: var(--hx-muted-text); font: var(--t-small); text-wrap: pretty; }
+
+/* On a phone the question has its own line, so the field and its "i" stay together. */
+@media (width < 480px) {
+  .ask { flex: 1 0 100%; }
+  /* There the list is a sheet, and its names begin further in. */
+  .about { padding-inline: var(--sp-4); }
+}

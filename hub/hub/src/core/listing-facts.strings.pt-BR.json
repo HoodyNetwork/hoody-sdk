@@ -63,7 +63,7 @@
   "value.stockLeft.none": "Esgotado",
   "promise.label": "Entrega imediata*",
   "promise.short": "Imediata*",
-  "promise.body": "Geralmente fica pronto entre 5 segundos e 60 minutos. Se levar mais de 60 minutos, você recebe um vale.",
+  "promise.body": "Geralmente fica pronto em menos de 15 segundos. Se levar mais de 60 minutos, você recebe um vale.",
   "promise.footnote": "*{{promise}}",
   "promise.review": "Entrega imediata*: {{promise}}"
 }

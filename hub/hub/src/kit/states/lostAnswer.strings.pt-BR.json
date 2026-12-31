@@ -1,0 +1,10 @@
+{
+  "title": "A ação pode ter sido concluída",
+  "sent": "Sua requisição foi enviada, mas não houve resposta.",
+  "only": "“Verificar de novo” só consulta, sem enviar nada.",
+  "check": "Verificar de novo",
+  "resend": "Reenviar a mesma requisição",
+  "resendIn": "Enviar de novo em {{s}} s",
+  "once": "Enviar de novo não pode cobrar você duas vezes.",
+  "more": "Mais sobre esta requisição"
+}

@@ -12,26 +12,27 @@ import { useKeyshortcuts } from '@kit/keyshortcuts';
 import { type RowNeed, useMedia, useRowFit } from '@kit/media';
 import { chooseLanguage } from '@kit/chooseLanguage';
 import { hubLanguage } from '@kit/lang';
-import { useGo, usePathname } from '@kit/nav';
+import { useGo, usePathname, useSearch } from '@kit/nav';
 import { Tooltip } from '@kit/overlays/Popover';
 import words from './navigation/strings.en.json';
 import { LanguageMenu } from '@kit/pickers/LanguageMenu';
 import { makeT, useStrings } from '@kit/strings';
 import { askButtonName } from './askName';
 import { warmAsk } from './askWarm';
-import { countText, useShellData } from './context';
+import { bellCount, countText, useShellData } from './context';
 import { CountMark } from './CountMark';
 import { labelText, type DrawnTab } from './navDoc';
-import { followPageLink, usePageLink } from './pageLinks';
+import { followPageLink, segment, usePageLink, useServedPages } from './pageLinks';
+import { Bar } from './bar/Bar';
+import { useKeepTrail } from './way/way';
 import { SocialLinks, useSocialRoom } from './SocialLinks';
 import { AccountMenu, type AskRow, ComputerSwitcher, PhoneContext, RealmSwitcher } from './Switchers';
 import strings from './strings.en.json';
 import s from './TopBar.module.css';
-import { TopBarParts } from './TopBarParts';
 
 /** The field's short word: the first word of its own words in the page's language ("Search…", "Suchen…"); none for a
  *  language that writes no space between words, whose field goes from its words to the icon and the key. */
-function shortSearch(words: string): string | null {
+export function shortSearch(words: string): string | null {
   const parts = words.trim().split(/\s+/);
   if (parts.length < 2) return null;
   const first = (parts[0] ?? '').replace(/[.…:]+$/u, '');
@@ -54,8 +55,8 @@ export interface TopBarProps {
   className?: string;
   /** Under a phone's full-screen Ask sheet: out of the tab order and the accessibility tree. */
   inert?: boolean;
-  /** The parts a design wants in the bar: "context" the pickers, "palette" the search field, "actions" AI, the pages'
-   *  own parts and the language, "brand" Hoody's own links (Skills / SDK, X, GitHub). What it leaves out is a row of the
+  /** The parts a design wants in the bar: "context" the pickers, "palette" the search field, "actions" AI and the
+   *  language, "brand" Hoody's own links. The matching page contributions live in the account menu. What it leaves out is a row of the
    *  account menu: the realm and the computer, the search, AI, X and GitHub (the language: Account). None given: all. Two are always there, whatever is named: the bell, and the account menu, the way back
    *  out of a design. */
   zones?: readonly string[];
@@ -80,8 +81,19 @@ function HomeButton({ home, narrow, phone }: { home: DrawnTab; narrow: boolean; 
   );
 }
 
-/** Show the active context, search, AI and account controls. */
-export function TopBar({ onOpenPalette, onOpenShortcuts, className, inert = false, zones, home }: TopBarProps) {
+export function TopBar(props: TopBarProps) {
+  return props.zones || props.home ? <ThemedBar {...props} /> : <FullBar {...props} />;
+}
+
+/** The Hub's own bar: one field for everything (shell/bar). */
+function FullBar({ className, inert, onOpenPalette, onOpenShortcuts }: TopBarProps) {
+  return <Bar className={className} inert={inert} onOpenPalette={onOpenPalette} onOpenShortcuts={onOpenShortcuts} />;
+}
+
+/** A design's own bar still honours the zones of its active tier. */
+function ThemedBar({ onOpenPalette, onOpenShortcuts, className, inert = false, zones, home }: TopBarProps) {
+  // The Hub's own bar keeps it in shell/bar: Back's scroll places and the last place (g g) need it under a design's bar too.
+  useKeepTrail();
   const has = (zone: string) => !zones || zones.includes(zone);
   const context = has('context');
   const search = has('palette');
@@ -107,7 +119,7 @@ export function TopBar({ onOpenPalette, onOpenShortcuts, className, inert = fals
     note: waiting ? t('nav.waiting') : running > 0 ? act.label : undefined,
   };
 
-  const unread = data.unread ?? 0;
+  const unread = bellCount(data) ?? 0;
   // The visual mark stops at 99+. Announce the exact total when the server knows it.
   const unreadLabel = data.unreadCapped ? countText(unread, true) : String(unread);
   const inbox = usePageLink('notifications');
@@ -183,7 +195,7 @@ export function TopBar({ onOpenPalette, onOpenShortcuts, className, inert = fals
             )}
             {ai && (
               <Tooltip placement="bottom" content={aiName}>
-                <AriaLink href={ai.href} className={s.fullAI} aria-label={aiName} onHoverStart={warmAsk} onFocus={warmAsk}>
+                <AriaLink href={ai.href} data-topbar-arrow="" className={s.fullAI} aria-label={aiName} onHoverStart={warmAsk} onFocus={warmAsk}>
                   <Icon name={askOn() ? 'maximize' : 'hoody-ai'} size="sm" />
                 </AriaLink>
               </Tooltip>
@@ -198,13 +210,11 @@ export function TopBar({ onOpenPalette, onOpenShortcuts, className, inert = fals
             {unread > 0 && <CountMark n={unread} capped={!!data.unreadCapped} tone="accent" className={s.bellCount} />}
           </span>
         )}
-        {/* None on a phone, where the room is the computer's name's: Skills / SDK is a row of the account menu there. */}
-        {(actions || brand) && !phone && <TopBarParts actions={actions} brand={brand} />}
         {social && <SocialLinks />}
         {/* The language: its flag and short code. Not on a phone, where the bar has no room: Account has the row. */}
         {actions && !phone && <LanguageMenu compact onChange={chooseLanguage} placement="bottom end" />}
         <span className={s.account}>
-          <AccountMenu compact={narrow} social={!social} skills={phone && brand} context={!context} onSearch={search ? undefined : onOpenPalette} ask={askRow} onOpenShortcuts={onOpenShortcuts} />
+          <AccountMenu compact={narrow} social={!social} parts={{ actions, brand }} context={!context} onSearch={search ? undefined : onOpenPalette} ask={askRow} onOpenShortcuts={onOpenShortcuts} />
           {askRow && waiting && !ask.isOpen && <span className={s.askDot}><span className={SR_ONLY}>{t('top.askWaiting')}</span></span>}
         </span>
       </div>

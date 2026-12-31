@@ -5,9 +5,11 @@
 // with Check again (reads only) and Stop tracking, never a resend.
 import { errorInfo, isRealmOrGlobal, type Target } from '@core';
 import {
-  AnatomySection, artRules, Band, Button, CellLines, cleanAgentText, ConfirmEffect, createColumnHelper, DataTable, Dialog, Disclosure, Drawing, EmptyState, errorSentence, Facts, FaqLink, Icon, MarkCell, OutcomeBanner,
-  FormSection, RestartLine, RowNote, Select, Stack, TextField, useDataView, useStopQuestion, useStrings, type IconName, type OutcomeLike, type RowActionEntry, type SectionState,
+  AnatomySection, artRules, Band, Button, CellLines, cleanAgentText, ConfirmEffect, createColumnHelper, DataTable, Dialog, Disclosure, Drawing, EmptyState, errorSentence, Facts, Icon, IconButton, MarkCell, OutcomeBanner,
+  FormSection, RestartLine, RowNote, Select, Stack, TextButton, TextField, useDataView, useStopQuestion, useStrings, type IconName, type OutcomeLike, type RowActionEntry, type SectionState,
+  WindowColumn, WindowColumns,
 } from '@kit';
+import { useRowWindows, useSettingsWindow } from '../useSettingsWindow';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   KINDS, canEdit, capsOf, nearCap, newRuleId, placed, ruleProblem, scopeRules,
@@ -15,14 +17,17 @@ import {
 } from './logic';
 import { confirmRead, useRules, useSaveRules, useSettingsHold, type SaveChange, type SettingsAt } from './data';
 import { usePlace } from './Place';
-import strings from './Rules.strings.en.json';
-import { pageFaq } from '../../faq';
+import { useTargetName } from '../../useTargetName';
 import aiStrings from '../../strings.en.json';
+import strings from './Rules.strings.en.json';
 import { useAgents } from '../../agents/data';
-import { useCatalogue } from '../../agents/toolsData';
-import toolNames from '../../agents/toolNames.strings.en.json';
 import { LEAD, LIST_NAME, TABLE_NAME } from '../../auto/nameColumns';
+import k from '../../crew/crew.module.css';
 import { NamesPicker } from './NamesPicker';
+import { FEW_LINES, RuleSentence, Sentences } from './Sentence';
+import { useSearched } from '../searched';
+import sc from './Sentence.module.css';
+import { NOT_A_LIST, toolWords, useToolList } from './toolList';
 
 type T = ReturnType<typeof useStrings<typeof strings>>;
 const col = createColumnHelper<Row>();
@@ -67,12 +72,16 @@ export function RulesSection({ target, realm }: RulesSectionProps) {
   return <RulesBody key={`${target.container.id}\u0000${realm}`} target={target} realm={realm} />;
 }
 
+function ReadAgain({ onPress }: { onPress: () => void }) {
+  const t = useStrings(aiStrings);
+  return <TextButton onPress={onPress}>{t('gpt.again')}</TextButton>;
+}
+
 /** The Rules card: what rules are in one line, the list, the realm's counts as a note, and loading, failure, an unreadable answer
  *  and "choose a folder" as the card's own states. How the settings chat is used is the card's FAQ answer (faq.rulesHooks.a): the
  *  card's one explanation region (layout.explain, 150 characters) holds the description and the note, not an About as well. */
 function RulesBody({ target, realm }: { target: Target; realm: string }) {
   const t = useStrings(strings);
-  const { byId } = pageFaq(useStrings(aiStrings));
   const { at } = usePlace();
   const rules = useRules(at ?? { target, realm }, at !== null);
   const hold = useSettingsHold(at);
@@ -94,7 +103,7 @@ function RulesBody({ target, realm }: { target: Target; realm: string }) {
 
   const state: SectionState = at === null
     ? { kind: 'notHere', icon: 'files', title: t('place.noFolder.title'), body: t('place.noFolder') }
-    : rules.isError
+    : rules.isError && block === null
       ? { kind: 'failed', error: rules.error, onRetry: reload }
       : rules.isLoading
         ? { kind: 'loading', variant: 'table', rows: 4 }
@@ -111,17 +120,18 @@ function RulesBody({ target, realm }: { target: Target; realm: string }) {
       <AnatomySection
         id="ai-rules"
         title={t('title')}
-        description={t('description')}
+        info={t('description')}
         notices={
           <>
             <HeldNotice change={change} t={t} onStop={() => { const shown = change.held; if (shown) stop.ask(() => change.stopWaiting(shown)); }} />
             {capsNote !== undefined && <Band tone="neutral" size="table" /* noDetails: this page's own count, nothing failed */>{capsNote}</Band>}
+            {/* A read after a good one that fails (the agent is only coming up after a restart): it stands above the rules read last. They
+                stay, and with them a rule that is being written over them; a write names the version it was read at. */}
+            {rules.isError && block !== null ? <Band tone="warn" size="table" error={rules.error} actions={<ReadAgain onPress={reload} />} /> : null}
           </>
         }
         state={state}
       >
-        {/* How the settings chat is used is the card's FAQ answer, linked here rather than said on the card. */}
-        <p><FaqLink item={byId.rulesHooks}>{t('more')}</FaqLink></p>
         {at !== null && block !== null && (
           <Listing
             key={placeKey}
@@ -139,7 +149,7 @@ function RulesBody({ target, realm }: { target: Target; realm: string }) {
           />
         )}
       </AnatomySection>
-      <ConfirmEffect
+      <ConfirmEffect sign="shield"
         isOpen={stop.open}
         onOpenChange={(o) => { if (!o) stop.close(); }}
         title={t('stop.title')}
@@ -192,6 +202,7 @@ interface ListingProps {
 type Dlg = { kind: 'add' } | { kind: 'edit'; row: Row } | { kind: 'remove'; row: Row } | null;
 
 function Listing({ at, block, hold, change, waiting, t, res, setRes, saved, setSaved, reload }: ListingProps) {
+  const computer = useTargetName(at.target);
   const folderPlace = at.cwd !== undefined;
   const place = `${at.realm}\u0000${at.cwd ?? ''}`;
   const scopes: readonly RuleScope[] = folderPlace ? ['user', 'project', 'local'] : ['user'];
@@ -226,6 +237,8 @@ function Listing({ at, block, hold, change, waiting, t, res, setRes, saved, setS
     return [...seen];
   }, [edit]);
   const addScopes = scopes.filter((s) => edit.get(s)?.ok === true);
+  const openAdd = useSettingsWindow('rule-add', dlg?.kind === 'add', !dlg && addScopes.length > 0 && !waiting && !!hold,
+    () => setDlg({ kind: 'add' }), () => setDlg(null));
   // An editor stays open only while the place it edits can still be shown whole.
   const dlgScope = dlg && dlg.kind !== 'add' ? dlg.row.scope : null;
   useEffect(() => {
@@ -320,11 +333,25 @@ function Listing({ at, block, hold, change, waiting, t, res, setRes, saved, setS
     const why = waiting ? t('waiting') : row.why ? word(t, `readonly.reasonShort.${row.why}`) : undefined;
     const off = waiting || !row.editable;
     return [
-      { id: 'edit', label: t('edit'), icon: 'pen', isDisabled: off, ...(why ? { disabledReason: why } : {}), onAction: () => { setDlg({ kind: 'edit', row }); } },
+      { id: 'edit', onPoint: true, label: t('edit'), icon: 'pen', isDisabled: off, ...(why ? { disabledReason: why } : {}), onAction: () => { setDlg({ kind: 'edit', row }); } },
       { id: 'remove', label: t('remove'), icon: 'trash', tone: 'danger', isDisabled: off, ...(why ? { disabledReason: why } : {}), onAction: () => { setDlg({ kind: 'remove', row }); } },
     ];
   };
+  const windowActions = useRowWindows('rule', ['edit', 'remove'], rows,
+    (row) => !folderPlace && row.scope ? `${row.scope}.${row.rule.id}` : null, actions,
+    dlg !== null && dlg.kind !== 'add', () => setDlg(null));
   const view = useDataView({ rows, columns, getRowId: (r: Row) => r.id, search: searchOf, param: 'rules', pageSize: 6, more: true });
+  const searched = useSearched(view.q);
+  /** The kind picked at the rule's right edge. One that cannot take the rule as it is (named tools, a condition) opens the whole rule
+   *  with that kind chosen: nothing of it is dropped without a word. */
+  const pickKind = (row: Row, kind: RuleKind) => {
+    if (row.scope === null) return;
+    const scope = row.scope;
+    const next: Rule = { ...row.rule, kind };
+    const others = scopeRules(block, scope).filter((x) => x.id !== row.rule.id);
+    if (ruleProblem(others, next) !== null) { setDlg({ kind: 'edit', row: { ...row, rule: next } }); return; }
+    void save(scope, (list) => list.map((x) => (x.id === row.rule.id ? { ...x, kind } : x)));
+  };
   const addReason = waiting ? t('waiting') : addScopes.length === 0 && reasons[0] ? word(t, `readonly.reasonShort.${reasons[0]}`) : undefined;
   const confirmed = saved !== null && saved.place === place && block.complete && block.revisions[saved.scope] === saved.revision;
 
@@ -334,22 +361,48 @@ function Listing({ at, block, hold, change, waiting, t, res, setRes, saved, setS
       {block.warnings.slice(0, 3).map((w) => <Band key={w} tone="warn" size="table" /* noDetails: the agent's own warning about a file, not a rejection */>{t('warnings', { text: w })}</Band>)}
       {confirmed && <OutcomeBanner kind="done" /* noDetails: a success, nothing was rejected */ title={t('saved')} onDismiss={() => setSaved(null)} />}
       {res && dlg === null && <ResBanner res={res} t={t} onDismiss={() => setRes(null)} />}
-      <DataTable<Row>
+      {rows.length > 0 && rows.length <= FEW_LINES && !searched ? (
+        <div className={sc.inset}>
+          <Sentences label={t('title')}>
+            {rows.map((row) => (
+              <RuleSentence<RuleKind>
+                key={row.id}
+                text={row.rule.text}
+                about={[appliesText(row.rule, t), row.whenBad ? t('when.unreadable') : row.rule.when.length > 0 ? t('when.line', { atoms: whenShown(row.rule.when) }) : '', folderPlace ? scopeText(row.scope, t) : ''].filter(Boolean).join(' · ')}
+                kind={row.rule.kind}
+                kinds={KINDS.map((x) => ({ value: x, label: word(t, `kind.${x}`) }))}
+                words={{ change: t('line.change'), save: t('dlg.save'), cancel: t('line.cancel'), kind: t('dlg.kind'), changed: (now) => t('line.changed', { text: now }) }}
+                keep={['rule', at.target.container.id, place, row.id].join('|')}
+                why={waiting ? t('waiting') : row.why ? word(t, `readonly.reasonShort.${row.why}`) : hold ? '' : t('waiting')}
+                actions={windowActions(row)}
+                onKind={(kind) => pickKind(row, kind)}
+                problem={(text) => {
+                  if (row.scope === null) return null;
+                  const p = ruleProblem(scopeRules(block, row.scope).filter((x) => x.id !== row.rule.id), { ...row.rule, text });
+                  return p === null ? null : word(t, `problem.${p}`);
+                }}
+                onText={async (text) => row.scope !== null && (await save(row.scope, (list) => list.map((x) => (x.id === row.rule.id ? { ...x, text } : x)))) !== 'refused'}
+              />
+            ))}
+          </Sentences>
+          <div className={sc.acts}><Button variant="secondary" icon="plus" isDisabled={addScopes.length === 0 || waiting || !hold} {...(addReason ? { disabledReason: addReason } : {})} onPress={openAdd}>{t('add')}</Button><IconButton icon="reload" label={t('again')} onPress={reload} /></div>
+        </div>
+      ) : <DataTable<Row>
         fill={false}
         label={t('title')}
         columns={columns}
         view={view}
-        actions={actions}
+        actions={windowActions}
         onRefresh={reload}
         noViewMenu
         presentation="auto"
         // A partial list says what it received, never a total, and never that there are no rules.
         countLabel={(n) => t(block.complete ? 'count' : 'count.partial', { count: n })}
-        toolbarActions={[{ id: 'add', label: t('add'), icon: 'plus', isDisabled: addScopes.length === 0 || waiting || !hold, onPress: () => { setDlg({ kind: 'add' }); } }]}
+        toolbarActions={[{ id: 'add', label: t('add'), icon: 'plus', isDisabled: addScopes.length === 0 || waiting || !hold, onPress: openAdd }]}
         toolbarNote={addReason}
         // With no rule the table draws no toolbar, so the empty state carries Add a rule itself, off when the toolbar's is.
-        empty={<EmptyState size="sm" icon={block.complete ? 'lock' : 'warn'} picture={block.complete ? <Drawing art={artRules} /> : undefined} title={t(block.complete ? 'empty.title' : 'empty.partial.title')} body={t(block.complete ? 'empty.body' : 'empty.partial.body')} action={<Button icon="plus" isDisabled={addScopes.length === 0 || waiting || !hold} onPress={() => { setDlg({ kind: 'add' }); }}>{t('add')}</Button>} />}
-      />
+        empty={<EmptyState size="sm" icon={block.complete ? 'lock' : 'warn'} picture={block.complete ? <Drawing art={artRules} /> : undefined} title={t(block.complete ? 'empty.title' : 'empty.partial.title')} body={t(block.complete ? 'empty.body' : 'empty.partial.body')} action={<Button icon="plus" isDisabled={addScopes.length === 0 || waiting || !hold} onPress={openAdd}>{t('add')}</Button>} />}
+      />}
       {placeCounts && (
         <Disclosure title={t('caps.label')} defaultExpanded={placesNear > 0}>
           <Facts columns={1} label={t('caps.label')} items={scopes.map((s) => ({ label: scopeText(s, t), value: capsText(scopeRules(block, s, at.cwd), t) }))} />
@@ -360,6 +413,7 @@ function Listing({ at, block, hold, change, waiting, t, res, setRes, saved, setS
       )}
       {(dlg?.kind === 'add' || dlg?.kind === 'edit') && (
         <RuleDialog
+          computer={computer}
           key={dlg.kind === 'edit' ? dlg.row.id : 'add'}
           t={t}
           block={block}
@@ -381,7 +435,7 @@ function Listing({ at, block, hold, change, waiting, t, res, setRes, saved, setS
         />
       )}
       {dlg?.kind === 'remove' && (
-        <ConfirmEffect
+        <ConfirmEffect sign="shield"
           isOpen
           onOpenChange={(o) => { if (!o) setDlg(null); }}
           title={t('rm.title')}
@@ -409,7 +463,7 @@ function appliesText(r: Rule, t: T): string {
   const checkedKind = r.kind === 'limit' || r.kind === 'check_in';
   // A checked rule with no tools named covers the tool calls the checker judges (read-only tools are left out unless named);
   // guidance and playbooks are read as advice and are not tied to tools at all.
-  const tools = r.tools.length ? t('applies.tools', { names: listText(r.tools) }) : checkedKind ? t('applies.judged') : '';
+  const tools = r.tools.length ? t('applies.tools', { names: listText(r.tools.map(toolWords)) }) : checkedKind ? t('applies.judged') : '';
   const agents = r.agents.length ? t('applies.agents', { names: listText(r.agents) }) : t('applies.anyAgent');
   return [agents, tools].filter(Boolean).join(' · ');
 }
@@ -445,6 +499,7 @@ function ResBanner({ res, t, onDismiss }: { res: Res; t: T; onDismiss: () => voi
 }
 
 interface DialogProps {
+  computer: string;
   t: T;
   block: NonNullable<Read['block']>;
   /** The realm whose agents the Agents list offers. */
@@ -463,10 +518,8 @@ interface DialogProps {
 // The shapes the rule's own check accepts for one name (ruleProblem: tool_name, agent_name).
 const TOOL_NAME = /^[A-Za-z0-9_]{1,128}$/;
 const AGENT_NAME = /^[a-z0-9][a-z0-9_-]{0,127}$/;
-/** An answer that is not the whole list: the picker says it could not read the names (never "none here"). */
-const NOT_A_LIST: object = Object.freeze({});
 
-function RuleDialog({ t, block, realm, mode, addScopes, folderPlace, busy, onClose, onSubmit, problemOf, res, clearRes }: DialogProps) {
+function RuleDialog({ computer, t, block, realm, mode, addScopes, folderPlace, busy, onClose, onSubmit, problemOf, res, clearRes }: DialogProps) {
   const editing = mode.kind === 'edit' ? mode.row : null;
   const [text, setText] = useState(editing?.rule.text ?? '');
   const [kind, setKind] = useState<RuleKind>(editing?.rule.kind ?? 'check_in');
@@ -508,25 +561,21 @@ function RuleDialog({ t, block, realm, mode, addScopes, folderPlace, busy, onClo
   const outcome: OutcomeLike | null = res ? { kind: res.outcome === 'done' ? 'done' : res.outcome, ...(res.code ? { code: res.code } : {}), ...(said ? { message: said } : {}) } : null;
   const kindOptions = KINDS.map((k) => ({ value: k, label: word(t, `kind.${k}`), description: word(t, `kind.${k}.hint`) }));
   const isChecked = kind === 'limit' || kind === 'check_in';
+  // The names the rule is for, on the fold's own line.
+  const forSome = [...(isChecked ? tools : []), ...agents].join(', ');
   // What this computer reports, to pick from (read only): the realm's agents, and the agent's tool catalogue while the kind
   // takes tools. A name neither lists can still be typed.
   const agentsRead = useAgents(true, realm);
-  const catalogue = useCatalogue(isChecked);
-  const tn = useStrings(toolNames);
+  const toolList = useToolList(isChecked);
   const agentOptions = agentsRead.rows?.map((a) => ({ value: a.name, label: a.name }));
-  const toolOptions = catalogue.data ? catalogue.data.map((x) => {
-    const key = `name.${x.name}`;
-    return { value: x.name, label: x.name, ...(key in toolNames ? { description: tn(key as keyof typeof toolNames) } : {}) };
-  }) : undefined;
-  const toolsFailed = !!catalogue.error || catalogue.data === null;
   // What a close would lose is what was typed: the rule's text, a name typed and added, or text still in a name field. A pick
   // from a list (a name, the kind, the place) or a name taken off is one press to do again: no question for it.
   const typed = (list: readonly string[], names: readonly string[]) => names.some((n) => list.includes(n));
   const dirty = text !== (editing?.rule.text ?? '') || (isChecked && toolsWaiting) || agentsWaiting || typed(tools, toolsTyped) || typed(agents, agentsTyped);
   return (
-    <Dialog
+    <Dialog sign="shield" why={t('dlg.why')}
       isOpen
-      overlayId="ai-rule-edit"
+      guardParams={['win']} overlayId="ai-rule-edit"
       onOpenChange={(o) => { if (!o) { clearRes(); onClose(); } }}
       title={editing ? t('dlg.editTitle') : t('dlg.addTitle')}
       size="lg"
@@ -542,7 +591,8 @@ function RuleDialog({ t, block, realm, mode, addScopes, folderPlace, busy, onClo
         void onSubmit(scope, rule, replaceId);
       }}
     >
-      <>
+      <WindowColumns>
+      <WindowColumn>
         <FormSection label={t('dlg.secRule')}>
         <TextField
           label={t('dlg.text')}
@@ -555,8 +605,10 @@ function RuleDialog({ t, block, realm, mode, addScopes, folderPlace, busy, onClo
         />
         <Select label={t('dlg.kind')} options={kindOptions} value={kind} onChange={(v) => { setKind(v); setTouched(true); }} descriptionSlots />
         </FormSection>
+      </WindowColumn>
+      <WindowColumn>
         <FormSection label={t('dlg.some')}>
-        <Disclosure title={t('dlg.some')} isExpanded={some || someWrong} onExpandedChange={setSome}>
+        <Disclosure title={t('dlg.some')} {...(forSome ? { aside: forSome } : {})} description={t('dlg.namesHint')} isExpanded={some || someWrong} onExpandedChange={setSome}>
         <Stack gap={0}>
         {isChecked && (
           <FormSection title={t('dlg.tools')} description={t('dlg.toolsHint')}>
@@ -564,13 +616,8 @@ function RuleDialog({ t, block, realm, mode, addScopes, folderPlace, busy, onClo
             label={t('dlg.toolsPick')}
             names={tools}
             onChange={(v) => { setTools(v); setTouched(true); }}
-            noneText={t('dlg.toolsNone')}
-            known={toolOptions}
-            loading={catalogue.isPending}
-            error={toolsFailed ? (catalogue.error ?? NOT_A_LIST) : undefined}
-            onRetry={() => void catalogue.refetch()}
-            hint={t('dlg.namesHint')}
-            notFound={t('dlg.notFound')}
+            {...toolList}
+            notFound={t('dlg.notFound', { computer })}
             valid={(n) => TOOL_NAME.test(n)}
             onRefusedChange={setToolsRefused}
             onWaitingChange={setToolsWaiting}
@@ -585,13 +632,11 @@ function RuleDialog({ t, block, realm, mode, addScopes, folderPlace, busy, onClo
           label={t('dlg.agentsPick')}
           names={agents}
           onChange={(v) => { setAgents(v); setTouched(true); }}
-          noneText={t('dlg.agentsNone')}
           known={agentOptions}
           loading={agentsRead.pending}
           error={agentsRead.failed ? (agentsRead.error ?? NOT_A_LIST) : undefined}
           onRetry={agentsRead.retry}
-          hint={t('dlg.namesHint')}
-          notFound={t('dlg.notFound')}
+          notFound={t('dlg.notFound', { computer })}
           valid={(n) => AGENT_NAME.test(n)}
           onRefusedChange={setAgentsRefused}
           onWaitingChange={setAgentsWaiting}
@@ -621,7 +666,8 @@ function RuleDialog({ t, block, realm, mode, addScopes, folderPlace, busy, onClo
           ]}
         />
         </FormSection>
-      </>
+      </WindowColumn>
+      </WindowColumns>
     </Dialog>
   );
 }

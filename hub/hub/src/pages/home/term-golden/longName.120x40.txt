@@ -5,12 +5,12 @@
  Bots                  │
  Email               3 │  ────────────────────────────────────────────────────────────────────────────────────────────█
  Domains               │  │ Ask production-build-runner-singapore-01 to…                                          Ask █
- Board                 │  [Install or update coding agents] [↻ Start my apps after every restart]                     █
+ Board                 │  [Install or update coding agents] [↻ Start my programs after every restart]                 █
  Demo                  │  [What is running on production-build-…?] [◷ Copy my home folder every night]                █
  Vault                 │  [Create a Bot that…]                                                                        █
                        │                                                                                              █
 On production-build-ru…│  ── Your computer ────────────────────────────────────────────────────────────── View all › ─█
- Programs              │  production-build-runner-singapore-01 ● Running · SG Swift Otter · Up 5d 0h                  █
+ Programs & apps       │  production-build-runner-singapore-01 ● Running · SG Swift Otter · Up 5d 0h                  █
  Schedules             │                                                                                              █
  Scripts               │  Terminal ⇗  [copy] [QR] [Put Terminal on Board]                                             █
  Logs                  │  Desktop ⇗   [copy] [QR] [Put Desktop on Board]                                              █

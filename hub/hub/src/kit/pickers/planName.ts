@@ -17,6 +17,13 @@ export function planRead(ev: Evidence | null, member: plan.PlanMember): PlanRead
   return member === 'claude' ? ev.claude.value : (ev.claude.value.google ?? { state: 'absent', models: [] });
 }
 
+/** This computer's agent has no such plan at all, so only a key connects its provider. A plan whose program is missing is there: its
+ *  sign-in installs it. */
+export const planLacks = (ev: Evidence | null, member: plan.PlanMember): boolean => {
+  const read = planRead(ev, member);
+  return read?.state === 'absent' && read.missing !== true;
+};
+
 /** The plan answers here, or the person is signed in to it and only its switch is off (the Hub switches it on by itself). */
 export const planConnected = (read: PlanRead | null): boolean => read !== null && (read.state === 'ready' || read.login === 'in');
 

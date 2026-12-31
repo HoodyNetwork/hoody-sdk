@@ -10,7 +10,7 @@
  Vault                 │
                        │ Ends
 On atlas ▾             │ (•) Same  ( ) Never  ( ) 90 days  ( ) 1 year  ( ) On a date
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

@@ -17,10 +17,11 @@ export function newDraftId(bytes: (n: number) => Uint8Array = (n) => crypto.getR
 }
 
 /** The URL of a new draft: /scripts/new/<id>, keeping ?exec= and ?idea=. */
-export function draftHref(id: string, search: { exec?: string; idea?: string }): string {
+export function draftHref(id: string, search: { exec?: string; idea?: string; win?: string }): string {
   const q = new URLSearchParams();
   if (search.exec) q.set('exec', search.exec);
   if (search.idea) q.set('idea', search.idea);
+  if (search.win === 'writer-model') q.set('win', search.win);
   const qs = q.toString();
   return `/scripts/new/${id}${qs ? `?${qs}` : ''}`;
 }
@@ -31,19 +32,32 @@ export const minted = new Set<string>();
 /** Marks `id` as minted by this tab (NewScriptEntry; tests that open a draft URL directly). */
 export function mintDraft(id: string): void { minted.add(id); }
 
+/** What the start page's own field holds when it opens New script: words to describe with, or the way that begins with the code. The
+ *  next new draft takes it once; it is never in the address (words may be private). */
+export const begin: { words: string; way: 'ai' | 'write' } = { words: '', way: 'ai' };
+
+/** Where a reload of the tab finds what the next script should do (core words): the start page's field and New script's first step show the
+ *  same words, until the script is live. */
+export const ASKED_WORDS = 'scripts:ask';
+
+/** What a new draft is described with: the words the start page hands over, else those a reload left. A ready-made idea and an own code
+ *  show no description, so none that was only begun on the start page goes into them. */
+export const firstWords = (idea: boolean, kept: () => string | undefined): string => begin.words || (idea || begin.way !== 'ai' ? '' : kept() ?? '');
+
 /** /scripts/new: mints the draft and replaces the URL with its own, so every history entry names it. */
 export function NewScriptEntry() {
   const go = useGo();
   const [exec] = useSearchParam('exec');
   const [idea] = useSearchParam('idea');
+  const [win] = useSearchParam('win');
   const done = useRef(false);
   useEffect(() => {
     if (done.current) return;
     done.current = true;
     const id = newDraftId();
     mintDraft(id);
-    go(draftHref(id, { exec, idea }), { replace: true });
-  }, [go, exec, idea]);
+    go(draftHref(id, { exec, idea, ...(win ? { win } : {}) }), { replace: true });
+  }, [go, exec, idea, win]);
   return null;
 }
 

@@ -1,0 +1,16 @@
+{
+  "title": "Commandes",
+  "sub": "Tous les serveurs que vous avez commandés et où en est chacun.",
+  "refresh": "Actualiser",
+  "ordered.term": "Commandé le {{date}}, loué pour {{term}}.",
+  "coming": "En cours de préparation",
+  "takes": "Prêt {{time}}, le {{date}}.",
+  "takes.late": "{{time}}, c’était prévu le {{date}}.",
+  "takes.unknown": "En attente de livraison.",
+  "ordered": "Commandé le {{date}}",
+  "open": "Ouvrir ce serveur",
+  "again": "Réessayer",
+  "amount.why": "Hoody n’a envoyé aucun montant pour cette commande. Les accès sans droits de facturation n’en reçoivent pas.",
+  "read": "{{n}} commandes chargées sur {{all}}.",
+  "more": "Charger plus"
+}

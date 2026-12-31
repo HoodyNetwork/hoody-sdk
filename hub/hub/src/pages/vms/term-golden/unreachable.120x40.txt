@@ -10,7 +10,7 @@
  Vault                 │  ── VMs ──────────────────────────────────────────────────────────────────────────────────────
                        │  · The VMs inside atlas cannot be shown yet.
 On atlas ▾             │    Check that atlas is running and that its VM
- Programs              │    program is running inside it. Then check again.
+ Programs & apps       │    program is running inside it. Then check again.
  Schedules             │     Check again
  Scripts               │
  Logs                  │  ── This computer ────────────────────────────────────────────────────────────────────────────

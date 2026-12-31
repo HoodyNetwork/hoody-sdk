@@ -13,7 +13,7 @@
      B Bac│ The Hub could not confirm whether the note was created.█ │ ago   ⋯█
  ▾ boreali│ Check again before adding it a second time. Keep the   █ │        █
      S Sta│ Hub open until it is confirmed. Once the Hub is closed █ │ ago   ⋯█
-     C Cus│ it can no longer check this note, so it could be       █ │ ago   ⋯█
+     U Use│ it can no longer check this note, so it could be       █ │ ago   ⋯█
      L Lau│ created twice.                                         █ │ ago   ⋯█
      O Ope│                                                        █ │       ⋯█
    cedar T│ [Check again]                                          █ │        █

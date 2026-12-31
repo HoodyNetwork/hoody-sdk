@@ -5,6 +5,7 @@
 //     built Hub offers (LOOKS but the held ones, HELD_LOOKS);
 //   - a look's stylesheet holds only `:root[data-hx-look="<name>"]` rules (light), with `[data-hx-theme="dark"]` (dark)
 //     and optionally `[data-hx-hl="<highlight>"]` after it; no at-rule, no other selector, no !important, no url();
+//     a skin (SKINS, a look that stands on Studio) holds the same rules on `data-hx-skin`;
 //   - it sets only custom properties tokens.css defines, never a control size below the default, never a font a Hub
 //     page cannot load, never a dashed line outside the five kit line tokens, and every var() it reads is a token;
 //   - the conditions: a look rule outranks tokens.css's :root under a coarse pointer, a phone window, reduced motion and
@@ -140,7 +141,8 @@ export function themeProblems(name: string, css: string): string[] {
   });
   const rules = topRules(css);
   const esc = name.replace(/[^\w-]/g, '');
-  const light = `:root[data-hx-look="${esc}"]`;
+  const { look: stands, skin } = Looks.lookMarks(name);
+  const light = `:root[${skin === null ? 'data-hx-look' : 'data-hx-skin'}="${esc}"]`;
   const dark = `${light}[data-hx-theme="dark"]`;
   const shapes = new Set([light, dark, ...HIGHLIGHTS.flatMap((h) => [`${light}[data-hx-hl="${h}"]`, `${dark}[data-hx-hl="${h}"]`])]);
   const seen = new Set<string>();
@@ -176,7 +178,9 @@ export function themeProblems(name: string, css: string): string[] {
   // value made only of other tokens, such as var(--hx-sec-bg), may stand for both: it resolves against the dark values.)
   const darkDefaults = new Set(topRules(TOKENS_CSS).filter((r) => r.selector === ':root[data-hx-theme="dark"]').flatMap((r) => r.decls.map(([k]) => k)));
   const lightSet = rules.filter((r) => r.selector === light).flatMap((r) => r.decls);
-  const darkSet = new Set(rules.filter((r) => r.selector === dark).flatMap((r) => r.decls.map(([k]) => k)));
+  // Under a skin the dark rule of the look it stands on outranks the skin's light one, so what that rule sets is set.
+  const beneath = skin === null ? [] : topRules(THEME_FILES.get(stands!)!).filter((r) => r.selector === `:root[data-hx-look="${stands}"][data-hx-theme="dark"]`);
+  const darkSet = new Set([...beneath, ...rules.filter((r) => r.selector === dark)].flatMap((r) => r.decls.map(([k]) => k)));
   for (const [k, v] of lightSet)
     if (darkDefaults.has(k) && !darkSet.has(k) && RAW_COLOUR.test(v)) bad.push(`${k}: a colour set in light, not in dark (its light value would win over the default dark one)`);
   // Sizes only go up, in both themes and under every highlight.
@@ -204,8 +208,21 @@ export function themeProblems(name: string, css: string): string[] {
 describe('the looks are named the same everywhere', () => {
   const offered = LOOKS.filter((l) => l !== DEFAULT);
 
-  it('the default (Studio) is the first look, offered and named, with its stylesheet', () => {
-    expect(DEFAULT_LOOK).toBe('studio');
+  it('a skin stands on a shipped look and is drawn with both names; every other look with its own', () => {
+    expect(THEME_FILES.has(Looks.SKIN_BASE)).toBe(true);
+    for (const l of LOOKS) {
+      const skin = (Looks.SKINS as readonly string[]).includes(l);
+      expect(Looks.lookMarks(l), l).toEqual(skin ? { look: 'studio', skin: l } : { look: l === DEFAULT ? null : l, skin: null });
+    }
+    // Loaded after the look it stands on, whose values it changes.
+    for (const file of ['app/main.tsx', 'standalone/entry.tsx']) {
+      const src = read(file);
+      for (const skin of Looks.SKINS) expect(src.indexOf(`themes/${skin}.css`), `${file} ${skin}`).toBeGreaterThan(src.indexOf(`themes/${Looks.SKIN_BASE}.css`));
+    }
+  });
+
+  it('the default (Objects) is the first look, offered and named, with its stylesheet', () => {
+    expect(DEFAULT_LOOK).toBe('objects');
     expect(LOOKS[0]).toBe(DEFAULT_LOOK);
     expect(NAMED[0]).toBe(DEFAULT_LOOK);
     expect(THEME_FILES.has(DEFAULT_LOOK)).toBe(true);
@@ -257,7 +274,12 @@ describe('the looks are named the same everywhere', () => {
     expect(drawn).toEqual(offered.filter((l) => !HELD_LOOKS.includes(l)));
     // The first of the list is what nothing saved, or anything it cannot draw, gives; only a saved base look draws none.
     expect(drawn[0]).toBe(DEFAULT_LOOK);
-    expect(fouc).toContain(`  if (lk !== '${DEFAULT}') d.setAttribute('data-hx-look', lk && looks.indexOf(lk) >= 0 ? lk : looks[0]);`);
+    expect(fouc).toContain(`  if (lk !== '${DEFAULT}') {\n    if (!lk || looks.indexOf(lk) < 0) lk = looks[0];\n`);
+    // A skin is drawn with the name of the look it stands on and its own.
+    const skins = /^ {2}var skins = (\[[^\]\n]*\]);$/m.exec(fouc);
+    expect(skins, 'the list of skins in fouc.js').not.toBeNull();
+    expect(JSON.parse(skins![1]!.replace(/'/g, '"'))).toEqual([...Looks.SKINS]);
+    expect(fouc).toContain(`    d.setAttribute('data-hx-look', skins.indexOf(lk) >= 0 ? '${Looks.SKIN_BASE}' : lk);\n    if (skins.indexOf(lk) >= 0) d.setAttribute('data-hx-skin', lk);\n`);
     expect(fouc).toContain("lk = localStorage.getItem('hub_look_v1')");
     for (const l of offered) expect(NAMED, l).toContain(l);
   });
@@ -329,8 +351,18 @@ describe('lookTokens reads the default as the colour tests do', () => {
     const body = TOKENS_CSS.slice(TOKENS_CSS.indexOf('{', at) + 1, TOKENS_CSS.indexOf('}', at));
     return new Map([...body.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1]!, m[2]!.trim()] as const));
   };
-  const light = block(':root');
+  // The night palettes (kit/night.css, read after tokens.css): the names of the one in use, and what every look but Studio
+  // gives them. Both hold by day and by night, under no name of tokens.css.
+  const night = new Map([...block(':root,\n:root[data-hx-night="slate"]'), ...block(':root:not([data-hx-look="studio"])')]);
+  const own = block(':root');
+  const light = new Map([...own, ...night]);
   const dark = new Map([...light, ...block(':root[data-hx-theme="dark"]')]);
+  it('the night palettes are read, and set no name of tokens.css', () => {
+    expect(night.size).toBeGreaterThan(30);
+    expect([...night.keys()].filter((k) => own.has(k) || !k.startsWith('--night-'))).toEqual([]);
+    // In every look but Studio and its skins a night name gives that look's own color.
+    for (const look of LOOK_NAMES) expect(tokenMap(look, 'dark').get('--night-card') === 'var(--hx-card)', look).toBe(Looks.lookMarks(look).look !== Looks.SKIN_BASE);
+  });
   it('light and dark', () => {
     expect(tokenMap(DEFAULT, 'light')).toEqual(light);
     expect(tokenMap(DEFAULT, 'dark')).toEqual(dark);

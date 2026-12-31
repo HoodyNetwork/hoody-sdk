@@ -10,7 +10,7 @@
  Vault                 │  │ Build your own          ▌AI apps    Anthropic-compatible apps use the base without it.
                        │  │ Every link               MCP
 On atlas ▾             │  │▌Bots                     Chat apps  AI apps                        Get the address in Bots
- Programs              │  │ Tools                               1. OpenAI-compatible base
+ Programs & apps       │  │ Tools                               1. OpenAI-compatible base
  Schedules             │  │ Try this                             https://‹bot›.hoody.bot/v1
  Scripts               │  │ Realms                               copy (Get the address in Bots)
  Logs                  │  │ Topics                              2. Anthropic-compatible base

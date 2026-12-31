@@ -1,0 +1,19 @@
+{
+  "switch": "Come vengono mostrate le attività",
+  "list": "Elenco",
+  "map": "Mappa",
+  "label": "{{bot}} e le sue attività",
+  "last": "Ultimo messaggio",
+  "failed": "Ultimo workflow non riuscito",
+  "step": "Passaggio {{at}} di {{of}}",
+  "nothingSaid": "Ancora nessun messaggio",
+  "answer": "Rispondi",
+  "openOf": "Apri la chat di {{name}}",
+  "write": "Scrivi",
+  "more_one": "{{count}} altra richiesta",
+  "more_many": "Altre {{count}} richieste",
+  "more_other": "Altre {{count}} richieste",
+  "empty": "Ancora nessuna attività",
+  "emptyBody": "Scrivi a {{bot}}. Ogni attività avviata compare qui, collegata da una linea.",
+  "writeBot": "Scrivi a {{bot}}"
+}

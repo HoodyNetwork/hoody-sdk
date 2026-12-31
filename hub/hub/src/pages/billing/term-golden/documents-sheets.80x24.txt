@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Billing                    ! Wallet $42.50  Low · 1 unpaid server   Add funds
+ Your billing details, invoices and receipts.
+  Wallet & usage   Plans   Bare metal   Documents
+ ──────────────────────────────────────━━━━━━━━━━━─────────────────────────────
+ │ ! Bright Lynx is on hold. Deleted after Nov 17, 2026 if not paid.  Pay now
+ ⇗ Billing details, document details and PDFs, new invoices and replacements  █
+ are in the web Hub: open Billing there and select Documents.                 █
+ [c Copy link] [r QR code]                                                    █
+ https://hub.example.test/auth/home#/billing                                  █
+                                                                              █
+                                                                              █
+ Documents                                                                    █
+ Invoices for purchases, receipts for top-ups and credit notes.               █
+                                                                              █
+ / Search by number     Filters ▾                    32 documents  [↻ Refresh]
+   Number               Kind          Issued ↓       State            Amount
+   CN-20261217-000001   Credit note   Dec 17, 2026   i Issued          $5.00
+   INV-20261217-000001  Invoice       Dec 17, 2026   ✓ Paid           $34.90
+   INV-20261217-000060  Invoice       Dec 17, 2026   ✓ Paid           $10.00
+   INV-20261217-000061  Invoice       Dec 17, 2026   ◆ Not paid       $25.00
+   INV-20261217-000062  Invoice       Dec 17, 2026   ✓ Paid           $10.00
+   RCPT-20261216-000001 Receipt       Dec 16, 2026   ✓ Paid           $50.00
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

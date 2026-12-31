@@ -10,7 +10,7 @@
  Vault                 │ █ atlas                                      SG Singapore · Swift Otter · Home base ● Running█
                        │ C cedar                                      SG Singapore · Swift Otter · Home base ● Stopped█
 On atlas ▾             │ █ fjord                                      US Ashburn · Vivid Hawk · Home base    ● Paused █
- Programs              │                                                                                              █
+ Programs & apps       │                                                                                              █
  Schedules             │ Any computer added to this realm later is included too.                                      █
  Scripts               │ ─────────────────────────────────────────────────────────────────────────────────────────────█
  Logs                  │ What they can do                                                                             █

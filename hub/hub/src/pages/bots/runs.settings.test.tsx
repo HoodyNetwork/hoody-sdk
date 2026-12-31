@@ -8,6 +8,7 @@ import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } fr
 import { act, cleanup, render, screen, userEvent, waitFor, within } from '@app/testing';
 import { CoreQueryProvider, plan, queryClient } from '@core';
 import { boot, onFetch, settle, type Call, type Reply } from '@core/test/env';
+import listStrings from '../../kit/pick/strings.en.json';
 import pickStrings from '@kit/pickers/ModelPick.strings.en.json';
 import signStrings from '@kit/pickers/PlanSignIn.strings.en.json';
 import { useState } from 'react';
@@ -16,6 +17,7 @@ import type * as Data from './data';
 import type { BotView, Change, GuardrailsResult, Lead, SavedSettings, SettingsPatch } from './data';
 import { registerTargets } from './data';
 import type { SettingsSection } from './logic';
+import { closeModels, modelField, openModels } from './modelField.testing';
 import { SettingsDrawer } from './parts/SettingsDrawer';
 import strings from './strings.en.json';
 
@@ -130,13 +132,28 @@ beforeEach(() => {
 afterEach(() => cleanup());
 
 const SLOW = { timeout: 8000 };
-const row = (name: string) => screen.findByRole('radio', { name }, SLOW);
-const press = async (name: string) => { await userEvent.click(await row(name)); await flush(); };
+/** The list leaves the provider's name out of a model's: its mark stands beside it. */
+const inList = (name: string) => new RegExp(name.replace(/^Claude (?=\S)/, ''));
+/** The closed field of the model that answers, once the computer's models are read. */
+const field = () => waitFor(() => modelField(strings['model.title']), SLOW);
+const isChosen = (name: string) => waitFor(() => expect(modelField(strings['model.title'])).toHaveTextContent(inList(name)), SLOW);
+/** Opens the list, waits until it names `name`, and leaves it open. */
+const offered = async (name: string) => { await field(); await openModels(strings['model.title']); return screen.findByRole('option', { name: inList(name) }, SLOW); };
+const press = async (name: string) => { await userEvent.click(await offered(name)); await flush(); };
+/** Claude, one of the providers on top of the list: not signed in, a press on it opens the sign-in; else it shows Claude's models. */
+const pressClaude = async () => {
+  await field();
+  await openModels(strings['model.title']);
+  await userEvent.click(within(await screen.findByRole('group', { name: listStrings['model.makers'] })).getByRole('button', { name: /Claude/ }));
+  await flush();
+};
+/** Signed in: the window of the sign-in closes by itself, and the list is there again. */
+const signInEnds = () => waitFor(() => expect(screen.queryByRole('dialog', { name: 'Connect Claude' })).toBeNull(), SLOW);
 const patches = () => sent.map((x) => x.patch);
 const next = (model: string) => strings['model.next'].replace('{{model}}', model);
 const small = async () => {
   await userEvent.click(await screen.findByRole('button', { name: strings['model.smallMore'] }, SLOW));
-  const b = (await screen.findAllByRole('button', { name: new RegExp(strings['model.small']) }, SLOW)).find((x) => x.getAttribute('aria-haspopup') === 'listbox');
+  const b = (await screen.findAllByRole('button', { name: new RegExp(strings['model.small']) }, SLOW)).find((x) => x.hasAttribute('data-pick-field'));
   if (!b) throw new Error('no list for the titles model');
   return b;
 };
@@ -151,9 +168,10 @@ describe('Settings > Model: one list, one way of saving', () => {
 
   it('a Bot on an ordinary model: it is the row chosen, Claude\'s models stand beside it, there is no Save, no card and no titles model', async () => {
     await show(botWith(LLM));
-    expect(await row('Model A')).toBeChecked();
-    expect(await row(OPUS)).toHaveAccessibleDescription(pickStrings['row.claude']);
-    expect(await row(HAIKU)).not.toBeChecked();
+    await isChosen('Model A');
+    expect(await offered(OPUS)).toHaveAttribute('aria-selected', 'false');
+    expect(screen.getByRole('option', { name: inList(HAIKU) })).toHaveAttribute('aria-selected', 'false');
+    await closeModels(strings['model.title']);
     expect(screen.queryByRole('button', { name: /^Save/ })).toBeNull();
     expect(screen.queryByText(strings['runs.model'])).toBeNull();
     expect(screen.queryByRole('button', { name: strings['model.smallMore'] })).toBeNull();
@@ -166,7 +184,7 @@ describe('Settings > Model: one list, one way of saving', () => {
     expect(patches()).toEqual([{ backend: 'acp', delegated_model: 'claude-opus-5-6' }]);
     expect(sent[0]!.uid).toBe('u-chief');
     expect(did).toEqual(['save']);
-    expect(await row(OPUS)).toBeChecked();
+    await isChosen(OPUS);
     expect(screen.getByText(strings['model.saved'])).toBeInTheDocument();
     // From one Claude model to another: its id alone.
     await press(HAIKU);
@@ -176,8 +194,9 @@ describe('Settings > Model: one list, one way of saving', () => {
   it('signed in, never switched on: opening switches nothing; the press switches it on for the Bot\'s realm, once, and then saves', async () => {
     claude.on = false;
     await show(botWith(LLM));
-    expect(await row(OPUS)).toBeInTheDocument();
+    expect(await offered(OPUS)).toBeInTheDocument();
     expect(did).toEqual([]);
+    await closeModels(strings['model.title']);
     await press(OPUS);
     await waitFor(() => expect(patches()).toEqual([{ backend: 'acp', delegated_model: 'claude-opus-5-6' }]), SLOW);
     expect(did).toEqual([`on:${R1}`, 'save']);
@@ -198,42 +217,40 @@ describe('Settings > Model: one list, one way of saving', () => {
   it('signed out: the sign-in stands under the row, nothing is saved, and leaving asks nothing', async () => {
     claude = { login: 'out', on: false, refuse: false };
     await show(botWith(LLM));
-    await press('Claude');
-    expect((await row('Claude')).closest('[data-choice]')).toContainElement(await screen.findByText(signStrings['runs.claude'].replace('{{computer}}', 'c1'), undefined, SLOW));
+    await pressClaude();
+    expect(await screen.findByText(signStrings['runs.claude'].replace('{{computer}}', 'c1'), undefined, SLOW)).toBeInTheDocument();
     expect(sent).toEqual([]);
-    await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+    // The window of the sign-in closes, then Settings.
+    await userEvent.click(within(screen.getByRole('dialog', { name: 'Connect Claude' })).getByRole('button', { name: 'Close' }));
+    await flush();
+    await userEvent.click(await screen.findByRole('button', { name: 'Close' }));
     expect(h.closed).toBe(1);
   });
 
   it('signed in after "Claude" was pressed: its models stand there, the Bot keeps its model, and only the person\'s pick is saved', async () => {
     claude = { login: 'out', on: false, refuse: false };
     await show(botWith(LLM));
-    await row('Claude');
+    await field();
     claude = { login: 'in', on: false, refuse: false };
-    await press('Claude');
-    expect(await screen.findByText(pickStrings['row.pick'].replace('{{name}}', 'Claude'), undefined, SLOW)).toBeInTheDocument();
-    expect(await row('Model A')).toBeChecked();
-    expect(await row(OPUS)).not.toBeChecked();
-    expect(screen.queryByRole('radio', { name: 'Claude' })).toBeNull();
+    await pressClaude();
+    await signInEnds();
+    await isChosen('Model A');
     expect(sent).toEqual([]);
     await press(HAIKU);
     await waitFor(() => expect(patches()).toEqual([{ backend: 'acp', delegated_model: 'claude-haiku-5-5' }]), SLOW);
-    expect(screen.queryByText(pickStrings['row.pick'].replace('{{name}}', 'Claude'))).toBeNull();
   });
 
   it('the plan names its models only in a later read: nothing is saved before, then the person\'s pick is', async () => {
     claude = { login: 'out', on: false, refuse: false };
     unnamed = true;
     await show(botWith(LLM));
-    await row('Claude');
+    await field();
     claude = { login: 'in', on: false, refuse: false };
-    await press('Claude');
-    // Said once, by the line of the sign-in itself.
-    expect(await screen.findByText(signStrings['models.claude'], undefined, SLOW)).toBeInTheDocument();
-    expect(screen.queryByText(pickStrings['row.reading'])).toBeNull();
+    await pressClaude();
+    await flush();
     expect(sent).toEqual([]);
     unnamed = false;
-    expect(await screen.findByText(pickStrings['row.pick'].replace('{{name}}', 'Claude'), undefined, SLOW)).toBeInTheDocument();
+    await signInEnds();
     expect(sent).toEqual([]);
     await press(OPUS);
     await waitFor(() => expect(patches()).toEqual([{ backend: 'acp', delegated_model: 'claude-opus-5-6' }]), SLOW);
@@ -242,17 +259,14 @@ describe('Settings > Model: one list, one way of saving', () => {
   it('a Bot on Claude that is signed out has the way back under its row; nothing starts by itself', async () => {
     claude = { login: 'out', on: true, refuse: false };
     await show(botWith(onClaude('claude-opus-5-6')));
-    expect(await row(OPUS)).toBeChecked();
+    await isChosen(OPUS);
     expect(await screen.findByRole('button', { name: signStrings['sign.claude'] }, SLOW)).toBeInTheDocument();
     expect(did).toEqual([]);
   });
 
   it('back to an ordinary model sends only the backend and offers the restart', async () => {
     await show(botWith(onClaude('claude-haiku-5-5')));
-    expect(await row(HAIKU)).toBeChecked();
-    await userEvent.click(await screen.findByRole('button', { name: pickStrings['row.more'] }, SLOW));
-    expect(await screen.findByRole('button', { name: strings['ui.back'] }, SLOW)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: strings['ui.back'] }));
+    await isChosen(HAIKU);
     await press('Hoody Free');
     expect(patches()).toEqual([{ model: 'hoody-ai/hoody-free', backend: 'llm' }]);
     // The view has not caught up yet; the notice is judged on the saved choice.
@@ -266,11 +280,21 @@ describe('Settings > Model: the model for titles and quick checks', () => {
   it('stands under "More" beside a plan\'s model, lists only what the computer can run now and no Claude, and saves itself alone', async () => {
     await show(botWith(onClaude('claude-opus-5-6')));
     await userEvent.click(await small());
-    expect((await screen.findAllByRole('option')).map((o) => o.textContent)).toEqual(['Hoody Free', 'Model A', 'Model B']);
-    await userEvent.click(screen.getByRole('option', { name: 'Model B' }));
+    expect(await screen.findByRole('option', { name: /Hoody Free/ })).toBeInTheDocument();
+    const search = screen.getByRole('combobox');
+    // Claude's models stand under Claude alone, and a model without its key is not there at all.
+    for (const none of ['Opus', 'Model X']) {
+      await userEvent.clear(search);
+      await userEvent.type(search, none);
+      expect(screen.queryByRole('option')).toBeNull();
+    }
+    await userEvent.clear(search);
+    await userEvent.type(search, 'Model');
+    expect(screen.getByRole('option', { name: /Model A/ })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('option', { name: /Model B/ }));
     await flush();
     expect(patches()).toEqual([{ model: 'p/b' }]);
-    expect(await row(OPUS)).toBeChecked();
+    await isChosen(OPUS);
   });
 
   it('gone from the computer, it holds nothing: another Claude model saves, and so does a change of the name', async () => {
@@ -295,10 +319,11 @@ describe('Settings > Model: the model for titles and quick checks', () => {
   it('refused, it says so with its own way on, and the model that answers is untouched', async () => {
     await show(botWith(onClaude('claude-opus-5-6')), () => ({ outcome: 'failed', code: 'model_unavailable', details: { field: 'model' } }));
     await userEvent.click(await small());
-    await userEvent.click(await screen.findByRole('option', { name: 'Model B' }));
+    await userEvent.type(await screen.findByRole('combobox'), 'Model B');
+    await userEvent.click(await screen.findByRole('option', { name: /Model B/ }));
     await flush();
     expect(screen.getByText(strings['newBot.model.refusedSmall'])).toBeInTheDocument();
-    expect(await row(OPUS)).toBeChecked();
+    await isChosen(OPUS);
   });
 });
 
@@ -308,7 +333,7 @@ describe('Settings > Model: refusals', () => {
     await press(OPUS);
     expect(patches()).toEqual([{ delegated_model: 'claude-opus-5-6' }]);
     expect(await screen.findByText(strings['runs.refused.model'])).toBeInTheDocument();
-    expect(await row(HAIKU)).toBeChecked();
+    await isChosen(HAIKU);
   });
 
   it('Claude Code there turned out too old (409): said, the update is offered in the list, nothing is saved again before it', async () => {
@@ -336,7 +361,7 @@ describe('Settings > Model: refusals', () => {
     expect(await screen.findByText(strings['runs.refused.tooOld'])).toBeInTheDocument();
     await flush();
     expect(patches()).toHaveLength(1);
-    expect(await row('Model A')).toBeChecked();
+    await isChosen('Model A');
   });
 
   it('an ordinary model it refuses names the list above', async () => {
@@ -344,7 +369,7 @@ describe('Settings > Model: refusals', () => {
     await press('Hoody Free');
     expect(patches()).toEqual([{ model: 'hoody-ai/hoody-free' }]);
     expect(screen.getByText(strings['model.refused'])).toBeInTheDocument();
-    expect(await row('Model A')).toBeChecked();
+    await isChosen('Model A');
   });
 
   it('a refused backend (400 bad_request, backend) is said in words', async () => {
@@ -359,15 +384,15 @@ describe('Settings > Model: refusals', () => {
     expect(await screen.findByText(strings['model.ignored'])).toBeInTheDocument();
     expect(screen.queryByText(strings['model.saved'])).toBeNull();
     expect(screen.queryByText(next(OPUS))).toBeNull();
-    expect(await row('Model A')).toBeChecked();
+    await isChosen('Model A');
   });
 
   it('an agent that does not list bot_backend is offered no plan, and it is said', async () => {
     h.cap = false;
     await show(botWith(LLM));
     // Its row always stands there; a press on it chooses nothing.
-    await press('Claude');
-    expect(await row('Model A')).toBeChecked();
+    await pressClaude();
+    await isChosen('Model A');
     expect(patches()).toEqual([]);
     expect(screen.getByText(strings['model.membersOld'].replace('{{computer}}', 'c1'), { exact: false })).toBeInTheDocument();
   });
@@ -375,7 +400,7 @@ describe('Settings > Model: refusals', () => {
   it('a Bot on Claude that may not be changed here: its agent is not called too old, and no restart is offered', async () => {
     claude = { login: 'out', on: true, refuse: false };
     await show(botWith(onClaude('claude-opus-5-6'), { caps: { botExpect: false, botGateHttp: true, botTurnCancel: true } as BotView['caps'] }));
-    expect(await row('Hoody Free')).toBeInTheDocument();
+    expect(await field()).toBeInTheDocument();
     await act(() => settle());
     expect(screen.queryByText(/too old/)).toBeNull();
     expect(screen.queryByRole('button', { name: /^Restart / })).toBeNull();
@@ -384,8 +409,8 @@ describe('Settings > Model: refusals', () => {
   it('a view whose backend the Hub cannot read says so and offers no plan', async () => {
     await show(botWith(undefined));
     expect(screen.getByText(strings['runs.unread'])).toBeInTheDocument();
-    await press('Claude');
-    expect(await row('Model A')).toBeChecked();
+    await pressClaude();
+    await isChosen('Model A');
     expect(patches()).toEqual([]);
   });
 
@@ -421,11 +446,11 @@ describe('Settings > Model: what waits for the next conversation', () => {
     // A refresh sent before the PATCH landed answers now: revision 6, still on Claude.
     await act(async () => h.setBot!(botWith(acp, { guardrailRevision: 6 })));
     await flush();
-    expect(await row('Hoody Free')).toBeChecked();
+    await isChosen('Hoody Free');
     // The read at the save's revision is taken (another writer's later value would be too).
     await act(async () => h.setBot!(botWith({ ...acp, backend: 'llm' }, { guardrailRevision: 7, model: 'hoody-ai/hoody-free' })));
     await flush();
-    expect(await row('Hoody Free')).toBeChecked();
+    await isChosen('Hoody Free');
   });
 
   it('another model of the same plan waits too', async () => {
@@ -499,14 +524,14 @@ describe('Settings > Model: what waits for the next conversation', () => {
     expect(sent.map((x) => [x.patch, x.revision])).toEqual([[{ backend: 'acp', delegated_model: 'claude-opus-5-6' }, 6]]);
     expect(screen.getByText(strings['settings.maybe'])).toBeInTheDocument();
     // While it is not known, nothing else is sent.
-    expect(await row('Hoody Free')).toBeDisabled();
+    expect(await field()).toBeDisabled();
     // The proving read: the Bot holds Claude at revision 7; the hold is freed as proved.
     await act(async () => {
       h.setBot!(botWith(onClaude('claude-opus-5-6', null), { guardrailRevision: 7 }));
       h.prove!();
     });
     await flush();
-    expect(await row(OPUS)).toBeChecked();
+    await isChosen(OPUS);
     expect(screen.queryByText(strings['settings.stale'])).toBeNull();
     await press(HAIKU);
     expect(sent.at(-1)!.revision).toBe(7);

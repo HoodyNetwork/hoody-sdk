@@ -2,7 +2,7 @@
 // computer can be made or the page has its own words; the owner's own read says the same.
 import { describe, expect, it } from 'vitest';
 import type { FreePlanStatus, SetupKind, SetupState } from '@core';
-import { ownerStep, serverStep, type ServerStep } from './serverStep.pure';
+import { noServerYet, ownerStep, serverStep, type ServerStep } from './serverStep.pure';
 
 const state = (kind: SetupKind, over: Partial<SetupState> = {}): SetupState => ({ kind, ...over });
 
@@ -21,11 +21,18 @@ describe('the step of a setup state', () => {
     expect(serverStep(state(kind))).toBe(step);
   });
 
-  it('a code helps a declined review, and a hold that takes one; a claim is made on Home', () => {
+  it('a free server that nobody has claimed yet: the claim, in both answers of the API; one that is claimed is a server', () => {
+    expect(serverStep(state('held', { claim: true }))).toBe('claim');
+    expect(serverStep(state('empty', { freeSetup: true }))).toBe('claim');
+    expect(serverStep(state('empty', { freeSetup: false, accountComputers: false, noServer: true }))).toBe('claim');
+    expect(serverStep(state('empty', { freeSetup: false, claimed: true }))).toBeNull();
+  });
+
+  it('a code helps a declined review, and a hold that takes one; a claim comes before a code', () => {
     expect(serverStep(state('review', { denied: true }))).toBe('invite');
     expect(serverStep(state('review', { inviteAllowed: true }))).toBe('invite');
     expect(serverStep(state('held', { inviteAllowed: true }))).toBe('invite');
-    expect(serverStep(state('held', { claim: true, inviteAllowed: true }))).toBe('home');
+    expect(serverStep(state('held', { claim: true, inviteAllowed: true }))).toBe('claim');
   });
 
   it('a server that is there: full with no room left, being prepared while it is set up', () => {
@@ -43,6 +50,12 @@ describe('the step of a setup state', () => {
     expect(serverStep(state('expired', { reservedUnread: true }))).toBe('reservedUnread');
     for (const room of ['none', null] as const) expect(serverStep(state('reinstalled', { room, reservedUnread: true }))).toBe('reservedUnread');
     for (const room of ['room', 'maybe'] as const) expect(serverStep(state('reinstalled', { room, reservedUnread: true }))).toBeNull();
+  });
+
+  it('no server yet: never for one that is there, full or on its way, nor for a read that failed', () => {
+    for (const step of ['choices', 'invite', 'unavailable', 'queue', 'status', 'claim', 'home'] as const) expect(noServerYet(step), step).toBe(true);
+    for (const step of ['owned', 'full', 'preparing', 'paidSetup', 'paidReserved', 'reservedMore', 'reservedUnread', 'replacing', 'unknown', 'checking'] as const) expect(noServerYet(step), step).toBe(false);
+    expect(noServerYet(undefined)).toBe(false);
   });
 
   it('no answer is no step', () => {

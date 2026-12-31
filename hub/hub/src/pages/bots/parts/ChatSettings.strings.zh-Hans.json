@@ -1,0 +1,8 @@
+{
+  "settings_other": "{{count}} 项设置",
+  "changed_other": "已更改 {{count}} 项",
+  "entries_other": "{{count}} 个条目",
+  "look": "看看这个",
+  "push.tasks": "关于任务",
+  "push.wrong": "出了问题时"
+}

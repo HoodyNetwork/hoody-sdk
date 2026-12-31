@@ -11,14 +11,14 @@
 // and frees core's hold of the send). Stop and Discard's cancel go to the
 // row's own computer, realm and turn; Discard ends the draft (discardDraft; under such a deploy, after the warning that it
 // may already be live), or the stored asks of a row without one.
-import { Button, ConfirmDialog, Disclosure, ErrorState, Icon, InlineActions, ItemList, Row as KitRow, RowNote, Stack, StatusPill, When, formatRelative, showToast, useNow, useStrings, type MenuEntry, type Tone } from '@kit';
+import { Button, ConfirmDialog, Disclosure, ErrorState, InlineActions, ItemList, RowNote, Stack, StatusPill, When, formatRelative, showToast, useNow, useStrings, type MenuEntry, type Tone } from '@kit';
 export { useBuildSource } from './Building.hooks';
 import { buildTiming, handleOf, heldDeploy, factsKey, turnAskOf, isObj } from './Building.pure';
 import type { TurnHandle, Got } from './Building.pure';
 export { liveBuildIO, buildTiming, heldDeploy, fixtureBuildIO, openBuild, openChange } from './Building.pure';
 export type { BuildIO, BuildLine, FxBuilds } from './Building.pure';
 import type { BuildIO, BuildLine } from './Building.pure';
-import { DRAFTS_MAX, SCRIPT_ASKS_MAX, hostEnv, subscribeScriptAsksVersion, type ScriptAsk } from '@core';
+import { DRAFTS_MAX, SCRIPT_ASKS_MAX, capture, hostEnv, subscribeScriptAsksVersion, type ScriptAsk } from '@core';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { bindingOfRecord, type Binding, type StoredBuildReads } from '../data';
 import { computerNameOf, labelOf, listOf, mayRun, readsState, rowOf, stepOf, unsettled, type BuildPill } from '../building';
@@ -26,6 +26,7 @@ import { friendlyName, inFolder, routeOf } from '../logic';
 import { confirmDeployed, type DeployAnswer } from '../new/deploy';
 import { bindingOfDraft } from '../new/record';
 import type { RecordRead } from '../new/records';
+import { windowMember, type WindowRoute } from './windowRoute';
 import strings from '../strings.en.json';
 import s from './Building.module.css';
 export interface BuildsView {
@@ -228,10 +229,11 @@ export function useBuilds(io: BuildIO, computers: unknown, enabled: boolean, ref
       const h = handleOf(l);
       // Stop is offered only on a Building row, which has its turn and computer; nothing else is sent.
       if (!h) return;
+      const from = capture();
       const r = await cancel(l);
       // Only a cancelled receipt says Stopped: the read below decides. A cancel the agent refused or whose answer was lost
       // proves nothing; the toast's Check again reads the turn's receipt (and the row is read again with it).
-      if (r !== true) showToast({ title: l.name ? t('build.stopUnknownOn', { computer: l.name }) : t('build.stopUnknown'), tone: 'unknown', action: { label: t('build.check'), onAction: () => { void readOne(l, true); return turnEnded(h); } } /* noDetails: a cancel refused or unanswered has no rejection to show */ });
+      if (r !== true) showToast({ title: l.name ? t('build.stopUnknownOn', { computer: l.name }) : t('build.stopUnknown'), tone: 'unknown', action: { from, label: t('build.check'), onAction: () => { void readOne(l, true); return turnEnded(h); } } /* noDetails: a cancel refused or unanswered has no rejection to show */ });
       await readOne(l, true);
     } finally {
       setStop(l.entry.key, false);
@@ -240,6 +242,7 @@ export function useBuilds(io: BuildIO, computers: unknown, enabled: boolean, ref
 
   const discard = useCallback(async (l: BuildLine): Promise<void> => {
     // A build that may still run is stopped first; Discard goes on whatever the cancel answers (the confirm said so).
+    const from = capture();
     let stopped: boolean | 'unknown' | null = null;
     if (mayRun(l.row)) stopped = await cancel(l);
     let clean = true, done = true;
@@ -257,7 +260,7 @@ export function useBuilds(io: BuildIO, computers: unknown, enabled: boolean, ref
     // "never recorded"); only a build with no turn stored has nothing to read, and the confirm warned before Discard.
     // The identity is the ask as the discard removed it (a turn another tab stored while the confirm was open), else the row's.
     const recordedAsk = turnAskOf(removed, l.entry.ask);
-    if (stopped !== null && stopped !== true && recordedAsk) showToast({ title: l.name ? t('build.discardedRunningOn', { computer: l.name }) : t('build.discardedRunning'), tone: 'unknown', action: { label: t('build.check'), onAction: async () => { const h = await handleNow(recordedAsk); return h ? turnEnded(h) : false; } } /* noDetails: the cancel was refused or unanswered; the build may finish on its computer */ });
+    if (stopped !== null && stopped !== true && recordedAsk) showToast({ title: l.name ? t('build.discardedRunningOn', { computer: l.name }) : t('build.discardedRunning'), tone: 'unknown', action: { from, label: t('build.check'), onAction: async () => { const h = await handleNow(recordedAsk); return h ? turnEnded(h) : false; } } /* noDetails: the cancel was refused or unanswered; the build may finish on its computer */ });
     else if (stopped !== null && stopped !== true) showToast({ title: l.name ? t('build.discardedLostOn', { computer: l.name }) : t('build.discardedLost'), body: t('build.discardedLostBody'), tone: 'unknown' /* noDetails: no request of it can be addressed */ });
     else if (!clean) showToast({ title: t('build.discardedKept'), tone: 'warn' /* noDetails: an ask's close could not be proven; the leftover stays listed with Discard */ });
   }, [cancel, handleNow, io, t, turnEnded]);
@@ -302,6 +305,7 @@ const TONES: Record<BuildPill, Tone> = {
 };
 
 export interface BuildingProps {
+  windowRoute?: WindowRoute;
   view: BuildsView;
   /** Open a build: its computer shown if needed, then its New script page (a legacy ask: a fresh New script). */
   onOpen: (l: BuildLine) => void;
@@ -313,7 +317,7 @@ const CHANGES_SHOWN = 5;
 
 /** The section. Shown only while this browser holds New script builds, when the shared store is full, or when it cannot be
  *  read. */
-export function Building({ view, onOpen, onOpenChange }: BuildingProps) {
+export function Building({ windowRoute, view, onOpen, onOpenChange }: BuildingProps) {
   const t = useStrings(strings);
   const [open, setOpen] = useState(true);
   const [changesOpen, setChangesOpen] = useState(false);
@@ -321,6 +325,23 @@ export function Building({ view, onOpen, onOpenChange }: BuildingProps) {
   const [confirm, setConfirm] = useState<BuildLine | null>(null);
   const [confirmChange, setConfirmChange] = useState<ScriptAsk | null>(null);
   const [discarding, setDiscarding] = useState(false);
+  const [requested, consume] = windowRoute ?? [];
+  useEffect(() => {
+    if (!consume || !requested || view.status !== 'ok') return;
+    if (requested.startsWith('discard-build-')) {
+      const line = windowMember(view.lines, (l) => l.entry.key, requested.slice('discard-build-'.length));
+      if (line?.row.pill === 'checking') return;
+      consume(undefined, { replace: true, keepScroll: true });
+      if (line?.row.actions.includes('discard')) setConfirm(line);
+    } else if (requested.startsWith('discard-change-')) {
+      const change = windowMember(view.changes, (a) => a.askId, requested.slice('discard-change-'.length));
+      consume(undefined, { replace: true, keepScroll: true });
+      if (view.full && change) {
+        setChangesOpen(true);
+        setConfirmChange(change);
+      }
+    }
+  }, [requested, consume, view.status, view.lines, view.changes, view.full]);
   if (view.status === 'ok' && view.lines.length === 0 && !view.full && !view.draftsFull) return null;
 
   if (view.status === 'unreadable') {
@@ -349,10 +370,7 @@ export function Building({ view, onOpen, onOpenChange }: BuildingProps) {
           {(view.full || view.draftsFull) && (
             <Stack gap={2}>
               <div role="note">
-                <KitRow gap={2} align="center">
-                  <Icon name="warn" size="sm" tone="warn" />
-                  <RowNote>{view.full ? t('build.full', { max: SCRIPT_ASKS_MAX, n: view.full.n, m: view.full.m }) : t('build.draftsFull', { max: DRAFTS_MAX })}</RowNote>
-                </KitRow>
+                <RowNote sign={{ icon: 'warn', tone: 'warn' }}>{view.full ? t('build.full', { max: SCRIPT_ASKS_MAX, n: view.full.n, m: view.full.m }) : t('build.draftsFull', { max: DRAFTS_MAX })}</RowNote>
               </div>
               {view.full && view.changes.length > 0 && (
                 <Disclosure title={t('build.showChanges')} isExpanded={changesOpen} onExpandedChange={setChangesOpen}>
@@ -372,7 +390,7 @@ export function Building({ view, onOpen, onOpenChange }: BuildingProps) {
                             actions: {
                               menu: [
                                 { id: 'open', label: t('build.open'), icon: 'arrow-right' as const, onAction: () => onOpenChange(c) },
-                                { id: 'discard', label: t('build.discard'), icon: 'trash' as const, tone: 'danger' as const, onAction: () => setConfirmChange(c) },
+                                { id: 'discard', label: t('build.discard'), icon: 'trash' as const, tone: 'danger' as const, opens: true, onAction: () => setConfirmChange(c) },
                               ],
                             },
                           };
@@ -394,7 +412,7 @@ export function Building({ view, onOpen, onOpenChange }: BuildingProps) {
           )}
         </>
       )}
-      <ConfirmDialog confirmIcon="trash" overlayId="scripts-build-discard"
+      <ConfirmDialog sign="scripts" confirmIcon="trash" overlayId="scripts-build-discard"
         isOpen={confirm !== null}
         onOpenChange={(o) => { if (!o && !discarding) setConfirm(null); }}
         title={live ? t('flow.live.discardWarn.title') : t('build.discardTitle')}
@@ -411,7 +429,7 @@ export function Building({ view, onOpen, onOpenChange }: BuildingProps) {
           });
         }}
       />
-      <ConfirmDialog confirmIcon="trash" overlayId="scripts-build-discard-change"
+      <ConfirmDialog sign="scripts" confirmIcon="trash" overlayId="scripts-build-discard-change"
         isOpen={confirmChange !== null}
         onOpenChange={(o) => { if (!o && !discarding) setConfirmChange(null); }}
         title={t('build.discardChangeTitle')}
@@ -440,7 +458,7 @@ function Row({ line, view, onOpen, onDiscard }: { line: BuildLine; view: BuildsV
   const has = (a: string): boolean => (row.actions as readonly string[]).includes(a);
   const menuItems: MenuEntry[] = [
     ...(has('stop') ? [{ id: 'stop', label: name ? t('build.stopOn', { computer: name }) : t('build.stop'), icon: 'stop' as const, isDisabled: stopping, ...(stopping ? { disabledReason: t('build.stopping') } : {}), onAction: () => void view.stop(line) }] : []),
-    ...(has('discard') ? [{ id: 'discard', label: t('build.discard'), icon: 'trash' as const, tone: 'danger' as const, onAction: () => onDiscard(line) }] : []),
+    ...(has('discard') ? [{ id: 'discard', label: t('build.discard'), icon: 'trash' as const, tone: 'danger' as const, opens: true, onAction: () => onDiscard(line) }] : []),
   ];
   return (
     <li className={s.row} data-pill={row.pill}>

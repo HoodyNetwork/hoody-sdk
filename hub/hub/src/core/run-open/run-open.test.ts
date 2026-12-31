@@ -82,6 +82,24 @@ describe('open, observe, close through the facade, all inside the allowlist', ()
     expect(parseRunTarget(formatRunHandle(r.handle!))).toMatchObject({ handle: { terminal_id: 8001 } });
   });
 
+  it('an app of the ready list asks that list alone; unknown there, every source is asked once', async () => {
+    const all = FakeKits.resolveAnswer({ title: 'JupyterLab', starter: { catalog_id: 'jupyterlab', opens_in: 'terminal' } });
+    const asked = async (knows: boolean) => {
+      const k = new FakeKits();
+      const g = guarded(k);
+      const send: RunSend = (target, method, path, query, body) => {
+        if (path === '/api/v1/run/resolve') k.resolve = knows || !(body as { source_id?: unknown }).source_id ? all : { status: 400, body: { error: 'x', code: 'NO_CANDIDATES' } };
+        return g.send(target, method, path, query, body);
+      };
+      const r = await createRunOpen({ send, now: k.now, sleep: k.sleep, random: k.random, computer: COMPUTER }).open({ app: 'jupyterlab', catalog: true });
+      expect(r.ok).toBe(true);
+      expect(g.refused).toEqual([]);
+      return k.of('/api/v1/run/resolve').map((s) => (s.body as { source_id?: unknown }).source_id);
+    };
+    expect(await asked(true)).toEqual([['starter']]);
+    expect(await asked(false)).toEqual([['starter'], undefined]);
+  });
+
   it('a lost execute reply is replayed identically (same command id and body), never under a new id', async () => {
     const k = new FakeKits();
     k.faults.push((s) => (s.path === '/api/v1/terminal/execute' ? 'drop-reply' : undefined));

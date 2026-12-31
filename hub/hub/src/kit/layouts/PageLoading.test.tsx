@@ -1,6 +1,6 @@
 // The loading page keeps its header: the title is the page's h1, the subtitle and the tab strip stay when given, and
 // the loading lines stand in the content's place.
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { PageLoading } from './Layouts';
 
@@ -17,9 +17,10 @@ describe('PageLoading: the header stays while the page loads', () => {
     expect(container.querySelector('header [data-page-loading]')).toBeNull();
   });
 
-  it('keeps a subtitle and a tab strip that are known before the page is', () => {
+  it('keeps a subtitle, behind the sign beside the actions, and a tab strip that are known before the page is', async () => {
     const { container } = render(<PageLoading title="Files" subtitle="The folders on your computers." tabs={<div data-testid="strip" />} />);
-    expect(screen.getByText('The folders on your computers.')).toBeTruthy();
+    fireEvent.click(container.querySelector('header button')!);
+    expect((await screen.findAllByText('The folders on your computers.')).length).toBeGreaterThan(0);
     const strip = screen.getByTestId('strip');
     const header = container.querySelector('header')!;
     const lines = container.querySelector('[data-page-loading]')!;
@@ -30,6 +31,7 @@ describe('PageLoading: the header stays while the page loads', () => {
   it('draws no subtitle and no strip when none is given', () => {
     const { container } = render(<PageLoading title="Logs" />);
     expect(container.querySelector('header p')).toBeNull();
+    expect(container.querySelector('header button')).toBeNull();
     expect(container.querySelectorAll('h1').length).toBe(1);
   });
 });

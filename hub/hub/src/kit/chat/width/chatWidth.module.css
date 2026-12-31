@@ -1,0 +1,25 @@
+/* The edges of a chat's column (ChatWidth.tsx). The box is as wide as the room the column may take; the page places it. */
+.edges {
+  position: absolute;
+  z-index: var(--z-sticky); /* over the message box's strip and the log's head, which reach past the column */
+  inset: 0;
+  container-type: inline-size;
+  pointer-events: none;
+}
+
+/* 16 px to grab, just outside the text, on both sides of the middle. */
+.edges > .start,
+.edges > .end {
+  --half: calc(min(var(--column), 100cqi) / 2);
+
+  position: absolute;
+  inset-block: 0;
+  pointer-events: auto;
+}
+
+/* `--chat-edge-reach`: how far past the room the end one may go, where a scroll bar stands close beside it. */
+.edges > .start { inset-inline: calc(50% - var(--half) - 18px) calc(50% + var(--half) + 2px); }
+.edges > .end { inset-inline: calc(50% + var(--half) + 2px) max(50% - var(--half) - 18px, -1 * var(--chat-edge-reach, 18px)); }
+
+.button { display: inline-flex; flex: none; }
+.button:empty { display: none; }

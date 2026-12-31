@@ -8,6 +8,7 @@ import {
   Button,
   DataTable,
   DetailPage,
+  Faq,
   FirstUseState,
   LeaveGuard,
   ListDetailPage,
@@ -20,7 +21,6 @@ import {
   TextButton,
   UnreadMark,
   createColumnHelper,
-  followPageLink,
   formatRelative,
   lazyPanel,
   messageColumns,
@@ -39,12 +39,16 @@ import {
   artSupport,
 } from '@kit';
 import { capture, hostEnv } from '@core';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { links as guide } from '../guide/links';
 import { useUnreadIds } from './count';
 import { pageFaq } from './faq';
 import { useMarkTicketsRead, useTickets } from './data';
 import { categoryKey, noAccessOf, statusWord, type Ticket, type TicketStatus } from './logic';
 import { CategoryMark } from './parts/CategoryMark';
+import { Desk } from './parts/Desk';
+import desk from './parts/desk.module.css';
+import { Known, hasLooked, type KnownThing } from './parts/Known';
 import { CategoryWord, TicketStatus as StatusOf } from './parts/Status';
 import { Thread } from './parts/Thread';
 import strings from './strings.en.json';
@@ -55,6 +59,7 @@ const NewTicket = lazyPanel(() => import('./parts/NewTicket'), 'NewTicket');
 type Filter = 'all' | TicketStatus;
 const FILTERS: readonly Filter[] = ['all', 'waiting_user', 'open', 'closed'];
 const FILTER_KEY = { all: 'filter.all', waiting_user: 'filter.waitingYou', open: 'filter.waitingSupport', closed: 'filter.closed' } as const;
+const NO_TICKETS: readonly Ticket[] = [];
 const col = createColumnHelper<Ticket>();
 /** The search value that opens another ticket on the same page (as in parts/ReplyBox). */
 const TICKET = ['sel'] as const;
@@ -75,6 +80,11 @@ export default function SupportPage() {
   const [followUp, setFollowUp] = useState<Ticket | undefined>(undefined);
   // The text of a reply its ticket refused for good: the new ticket started from there begins with it.
   const [unsent, setUnsent] = useState<string | undefined>(undefined);
+  // The words typed into "What is wrong?": the new ticket's subject.
+  const [words, setWords] = useState('');
+  const [known, setKnown] = useState<readonly KnownThing[]>([]);
+  const [looked, setLooked] = useState(hasLooked);
+  const lookedNow = useCallback(() => setLooked(true), []);
   // That text still stands in the open thread only: another ticket or another page asks first.
   const [unsentThere, setUnsentThere] = useState(false);
   // A created ticket to open once the drawer has closed: the close may step back in history, which lands later, so
@@ -103,26 +113,32 @@ export default function SupportPage() {
   }, [refused, restartedFor, filter, restart]);
 
   const asList = web && !table;
-  const split = web && selectedId !== undefined;
+  // The short row: beside an open ticket, and on a phone, where the subject needs the whole width.
+  const split = web && (selectedId !== undefined || narrow);
   const columns = useMemo(
     () => [
       // The list: the kit's message row. The subject with its status, then what it is about and what happens next.
       // Beside an open ticket: the subject alone, then the status and the time on one line; the icon says what it is about.
       ...messageColumns<Ticket>({
         listOnly: true,
-        beside: split,
+        // On a phone the subject has two lines (`split` keeps the status and the time on one).
+        beside: split && !narrow,
         whenMiddle: true,
         labels: { mark: t('col.category'), title: t('col.subject'), line: t('col.category'), when: t('col.last') },
         unread: (r) => r.unread,
         unreadLabel: t('unread'),
         open: (r) => r.id === selectedId,
-        mark: (r) => <CategoryMark category={r.category} label={split ? t(categoryKey(r.category)) : undefined} />,
+        mark: (r) => <CategoryMark category={r.category} label={web ? t(categoryKey(r.category)) : undefined} />,
         title: (r) => r.subject,
-        marks: (r) => (split ? [] : [<StatusOf key="status" ticket={r} />]),
+        marks: (r) => (web ? [] : [<StatusOf key="status" ticket={r} />]),
         line: (r) => split
           ? <MessageLineFit keeps={<StatusOf ticket={r} />} ends={formatRelative(r.lastMessageAt)} />
-          : `${t(categoryKey(r.category))} · ${t(`next.${statusWord(r)}`)}`,
-        when: (r) => (split ? null : <When at={r.lastMessageAt} text={formatRelative(r.lastMessageAt)} />),
+          : web ? t(`next.${statusWord(r)}`) : `${t(categoryKey(r.category))} · ${t(`next.${statusWord(r)}`)}`,
+        when: (r) => {
+          if (split) return null;
+          const when = <When at={r.lastMessageAt} text={formatRelative(r.lastMessageAt)} />;
+          return web ? <span className={desk.turn}><StatusOf ticket={r} /><span>{when}</span></span> : when;
+        },
         whenValue: (r) => r.lastMessageAt,
       }),
       // The table view, and the terminal: one line per ticket.
@@ -148,7 +164,7 @@ export default function SupportPage() {
         cell: (c) => <StatusOf ticket={c.row.original} />,
       }),
     ],
-    [t, web, split, selectedId],
+    [t, web, split, narrow, selectedId],
   );
 
   // The status filter is the table's own segmented filter (it folds into Filters when the list pane is narrow, as on
@@ -199,6 +215,7 @@ export default function SupportPage() {
     if (newOpen !== undefined) return;
     setFollowUp(undefined);
     setUnsent(undefined);
+    setWords('');
   }, [newOpen]);
 
   const created = (ticket: Ticket | undefined) => {
@@ -237,134 +254,152 @@ export default function SupportPage() {
     // of them under another account.
     const pressed = capture().account;
     const r = await markRead.run(ids);
-    if (r) showErrorToast(t('markAll.failed'), r.error, { retry: { label: t('action.retry'), onAction: () => { if (capture().account === pressed) void markAllRead(r.left); } }, change: false });
+    if (r) showErrorToast(t('markAll.failed'), r.error, { retry: { from: 'any', label: t('action.retry'), onAction: () => { if (capture().account === pressed) void markAllRead(r.left); } }, change: false });
   };
   // Some unread ticket is not in this list (a status, a search, not loaded yet): the button then says it means every one.
   const listed = new Set(view.matchedRows.map((r) => r.id));
   const hidesUnread = Boolean(unread?.some((id) => !listed.has(id)));
   const isEmpty = filter === 'all' && list.rows?.length === 0 && !list.nextCursor;
   const badgeUnchecked = unread === null && Boolean(list.rows);
+  const banner =
+    list.dropped > 0 || badgeUnchecked || list.partial ? (
+      <>
+        {list.dropped > 0 && (
+          <Band
+            tone="warn"
+            // noDetails: the list answered; a ticket it could not read comes without a rejection, so the count says how many.
+            actions={
+              <Button size="sm" icon="reload" onPress={() => void list.refetch()}>
+                {t('action.refresh')}
+              </Button>
+            }
+          >
+            {t('list.dropped', { count: list.dropped })}
+          </Band>
+        )}
+        {list.partial ? (
+          <Band
+            tone="warn"
+            error={list.partialError}
+            actions={
+              <Button size="sm" onPress={list.retryPartial}>
+                {t('action.retry')}
+              </Button>
+            }
+          >
+            {badgeUnchecked ? t('list.partialBoth') : t('list.partial')}
+          </Band>
+        ) : badgeUnchecked ? (
+          <Band tone="neutral" /* noDetails: the unread-count check failed in the background; no rejection object is kept and the list itself stays usable */>
+            {t('list.badgePartial')}
+          </Band>
+        ) : null}
+      </>
+    ) : undefined;
+  // With a next cursor the API sends no total: what is loaded, and that more can be loaded (said once). A
+  // search counts its matches; the foot says which loaded tickets it searched.
+  const countLabel = (n: number) => (list.nextCursor && !view.query.q ? t('countMore', { count: n }) : t('count', { count: n }));
+  const tickets = (
+    <>
+      <DataTable
+        label={t('title')}
+        columns={columns}
+        presentation={asList ? 'list' : 'auto'}
+        fill={!web || Boolean(selectedId)}
+        toolbarActions={web && !narrow && !view.activeId ? [{ id: 'table', label: t('list.table'), selected: table, onSelectedChange: setTable }] : undefined}
+        rowMark={(r) => messageRowMark(r.unread)}
+        view={statusChip ? { ...view, chips: view.chips.filter((chip) => chip !== statusChip) } : view}
+        toolbarEnd={statusChip ? (
+          <SegmentedControl
+            label={statusChip.label}
+            variant="folder"
+            value={filter}
+            onChange={(id) => statusChip.onChange(id)}
+            items={statusChip.options.map((option) => ({ id: option.value, label: option.label }))}
+          />
+        ) : undefined}
+        // Every unread ticket, whatever the filter shows: the number says how many.
+        markAll={unread?.length ? { count: unread.length, label: hidesUnread ? t('markAll.every') : undefined, busy: markRead.running, onPress: () => void markAllRead(unread) } : undefined}
+        onRetry={list.refetch}
+        onRefresh={web && list.error && !list.rows?.length ? undefined : list.refetch}
+        noMatch={t('noMatch')}
+        countLabel={countLabel}
+        onRowAction={(r) => view.open(r.id)}
+        storageKey="support"
+        search={t('search')}
+        empty={
+          <FirstUseState
+            icon="message"
+            picture={filter === 'all' ? <Drawing art={artSupport} /> : undefined}
+            title={filter === 'all' ? t('empty.title') : t(`empty.${filter}`)}
+            body={filter === 'all' ? t('empty.body') : t('empty.filteredBody')}
+            action={
+              // No ticket at all: the first step. An empty status only: the way back to every ticket (New ticket
+              // stays the header's one filled button).
+              filter === 'all' ? (
+                <Button variant="primary" icon="plus" onPress={() => startNew()}>
+                  {t('action.new')}
+                </Button>
+              ) : (
+                <Button onPress={() => setRaw(undefined)}>{t('empty.showAll')}</Button>
+              )
+            }
+            {...(guideLink && filter === 'all'
+              ? {
+                  learn: <TextButton onPress={() => go(guide.supportTopic)}>{t('empty.learn')}</TextButton>,
+                }
+              : {})}
+          />
+        }
+      />
+      {/* The count is the toolbar's; the foot says only what a search covers, and holds Load more. */}
+      {list.rows && list.rows.length > 0 && (Boolean(view.query.q) || Boolean(list.nextCursor)) ? (
+        <Row gap={2} wrap justify="between">
+          <RowNote>{view.query.q ? t('search.note', { count: list.rows.length }) : ''}</RowNote>
+          {list.nextCursor ? (
+            <Button size="sm" onPress={list.loadMore} busy={list.loadingMore}>
+              {t('action.loadMore')}
+            </Button>
+          ) : null}
+        </Row>
+      ) : null}
+    </>
+  );
   return (
     <>
       <LeaveGuard active={unsentThere} params={TICKET} />
-      <ListDetailPage
+      <Known onKnown={setKnown} onLooked={lookedNow} />
+      {web && view.activeId === undefined ? (
+        <Desk empty={isEmpty} tickets={list.rows ?? NO_TICKETS} known={known} looking={!looked} unread={unread?.length ?? 0} banner={banner} questions={<Faq faq={{ items: pageFaq(t).items }} />} onNew={(typed) => { setWords(typed); startNew(); }}>{tickets}</Desk>
+      ) : <ListDetailPage
         mode="fill"
+        className={web ? desk.open : undefined}
+        // The menu lists the tickets: an open one has the page to itself, with the way back to all.
+        detailAt={web ? 'replace' : undefined}
         emptyAsFrame
         storageKey="support"
         faq={{ items: pageFaq(t).items }}
         header={{
           title: t('title'),
           subtitle: t('subtitle'),
+          actions: web ? (
+            <>
+              {!narrow && !view.activeId && !!unread?.length && (
+                <RowNote sign={{ pixel: 'headset' }}>{t('nav.countTip', { count: unread.length })}</RowNote>
+              )}
+              {guideLink && !isEmpty && !view.activeId && (
+                <Button variant="ghost" onPress={() => go(guide.supportTopic)}>{t('empty.learn')}</Button>
+              )}
+            </>
+          ) : undefined,
           primary: isEmpty ? undefined : { label: t('action.new'), icon: 'plus', onPress: () => startNew() },
           // An open ticket's reply box owns the one filled button (Send); New ticket stays, quiet.
           primaryQuiet: view.activeId !== undefined,
         }}
-        banner={
-          list.dropped > 0 || badgeUnchecked || list.partial ? (
-            <>
-              {list.dropped > 0 && (
-                <Band
-                  tone="warn"
-                  // noDetails: the list answered; a ticket it could not read comes without a rejection, so the count says how many.
-                  actions={
-                    <Button size="sm" icon="reload" onPress={() => void list.refetch()}>
-                      {t('action.refresh')}
-                    </Button>
-                  }
-                >
-                  {t('list.dropped', { count: list.dropped })}
-                </Band>
-              )}
-              {list.partial ? (
-                <Band
-                  tone="warn"
-                  error={list.partialError}
-                  actions={
-                    <Button size="sm" onPress={list.retryPartial}>
-                      {t('action.retry')}
-                    </Button>
-                  }
-                >
-                  {badgeUnchecked ? t('list.partialBoth') : t('list.partial')}
-                </Band>
-              ) : badgeUnchecked ? (
-                <Band tone="neutral" /* noDetails: the unread-count check failed in the background; no rejection object is kept and the list itself stays usable */>
-                  {t('list.badgePartial')}
-                </Band>
-              ) : null}
-            </>
-          ) : undefined
-        }
-        list={
-          <>
-            <DataTable
-              label={t('title')}
-              columns={columns}
-              presentation={asList ? 'list' : 'auto'}
-              fill={!web || Boolean(selectedId)}
-              toolbarActions={web && !narrow && !view.activeId ? [{ id: 'table', label: t('list.table'), selected: table, onSelectedChange: setTable }] : undefined}
-              rowMark={(r) => messageRowMark(r.unread)}
-              view={statusChip ? { ...view, chips: view.chips.filter((chip) => chip !== statusChip) } : view}
-              toolbarEnd={statusChip ? (
-                <SegmentedControl
-                  label={statusChip.label}
-                  variant="folder"
-                  value={filter}
-                  onChange={(id) => statusChip.onChange(id)}
-                  items={statusChip.options.map((option) => ({ id: option.value, label: option.label }))}
-                />
-              ) : undefined}
-              // Every unread ticket, whatever the filter shows: the number says how many.
-              markAll={unread?.length ? { count: unread.length, label: hidesUnread ? t('markAll.every') : undefined, busy: markRead.running, onPress: () => void markAllRead(unread) } : undefined}
-              onRetry={list.refetch}
-              onRefresh={web && list.error && !list.rows?.length ? undefined : list.refetch}
-              noMatch={t('noMatch')}
-              // With a next cursor the API sends no total: what is loaded, and that more can be loaded (said once). A
-              // search counts its matches; the foot says which loaded tickets it searched.
-              countLabel={(n) => (list.nextCursor && !view.query.q ? t('countMore', { count: n }) : t('count', { count: n }))}
-              onRowAction={(r) => view.open(r.id)}
-              storageKey="support"
-              search={t('search')}
-              empty={
-                <FirstUseState
-                  icon="message"
-                  picture={filter === 'all' ? <Drawing art={artSupport} /> : undefined}
-                  title={filter === 'all' ? t('empty.title') : t(`empty.${filter}`)}
-                  body={filter === 'all' ? t('empty.body') : t('empty.filteredBody')}
-                  action={
-                    // No ticket at all: the first step. An empty status only: the way back to every ticket (New ticket
-                    // stays the header's one filled button).
-                    filter === 'all' ? (
-                      <Button variant="primary" icon="plus" onPress={() => startNew()}>
-                        {t('action.new')}
-                      </Button>
-                    ) : (
-                      <Button onPress={() => setRaw(undefined)}>{t('empty.showAll')}</Button>
-                    )
-                  }
-                  {...(guideLink && filter === 'all'
-                    ? {
-                        learn: <TextButton onPress={() => followPageLink(guideLink, go)}>{t('empty.learn')}</TextButton>,
-                      }
-                    : {})}
-                />
-              }
-            />
-            {/* The count is the toolbar's; the foot says only what a search covers, and holds Load more. */}
-            {list.rows && list.rows.length > 0 && (Boolean(view.query.q) || Boolean(list.nextCursor)) ? (
-              <Row gap={2} wrap justify="between">
-                <RowNote>{view.query.q ? t('search.note', { count: list.rows.length }) : ''}</RowNote>
-                {list.nextCursor ? (
-                  <Button size="sm" onPress={list.loadMore} busy={list.loadingMore}>
-                    {t('action.loadMore')}
-                  </Button>
-                ) : null}
-              </Row>
-            ) : null}
-          </>
-        }
+        banner={banner}
+        list={tickets}
         detail={view.activeId === undefined ? null : <Thread key={view.activeId} id={view.activeId} onBack={() => view.open(undefined)} onNewTicket={startNew} onUnsent={setUnsentThere} covered={newOpen !== undefined} />}
-      />
+      />}
       {newOpen !== undefined && (
         <NewTicket
           key={followUp?.id ?? 'new'}
@@ -374,6 +409,8 @@ export default function SupportPage() {
             setUnsent(undefined);
           }}
           onCreated={created}
+          known={known}
+          words={words}
           {...(followUp ? { followUp } : {})}
           {...(unsent !== undefined ? { unsent } : {})}
         />

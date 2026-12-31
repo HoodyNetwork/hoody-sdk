@@ -1,0 +1,166 @@
+/* The Diagram's ground, its lines and frames. The boxes are DiagramBox.module.css. */
+.map {
+  /* The board is a clear step darker than the page, so the boxes stand out from it. */
+  --ground: color-mix(in srgb, #000 7%, var(--hx-bg));
+
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-block-size: 26rem;
+}
+
+:global(:root[data-hx-theme='dark']) .map { --ground: color-mix(in srgb, #000 38%, var(--hx-bg)); }
+
+.view {
+  position: relative;
+  flex: 1 1 0;
+  min-block-size: 0;
+  display: grid;
+  place-items: safe center;
+  overflow: auto;
+  /* The plan is measured from the left in every language, and so is its scrolling; what stands on it reads as the page does. */
+  direction: ltr;
+  border: var(--bw) solid var(--hx-line);
+  border-radius: var(--r-card);
+  background: radial-gradient(circle, var(--hx-line-strong) 1px, transparent 1.5px) 0 0 / 24px 24px var(--ground);
+  cursor: grab;
+}
+
+.view[data-dragging] {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.sizer { position: relative; }
+
+.plan {
+  position: absolute;
+  inset-block-start: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+
+.node, .frame, .wires {
+  position: absolute;
+  inset-block-start: 0;
+  left: 0;
+}
+
+:global(:root[dir='rtl']) :is(.node, .frame, .chip, .empty) { direction: rtl; }
+
+.node { cursor: auto; }
+
+.frame {
+  box-sizing: border-box;
+  border: var(--bw) solid var(--hx-line-strong);
+  border-radius: var(--r-card);
+  background: color-mix(in srgb, var(--hx-card) 35%, var(--ground));
+}
+
+.frame > button {
+  position: absolute;
+  inset-block-start: var(--sp-1);
+  inset-inline-end: var(--sp-2);
+}
+
+.title {
+  display: flex;
+  gap: var(--sp-1);
+  padding: var(--sp-3) var(--sp-4);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+}
+
+.map[data-diagram-close] .title { padding: var(--sp-2) var(--sp-3); }
+.map[data-diagram-close] .frame > button { inset-block-start: 0; }
+
+.title [data-hub-heading] {
+  margin: 0;
+  font: inherit;
+}
+
+.count {
+  color: var(--hx-muted);
+  font-weight: var(--fw-regular);
+}
+
+.wires {
+  overflow: visible;
+  pointer-events: none;
+}
+
+.wires path {
+  fill: none;
+  stroke: var(--hx-muted);
+  stroke-width: var(--bw-2);
+}
+
+.wires circle {
+  fill: var(--ground);
+  stroke: var(--hx-muted);
+  stroke-width: var(--bw-2);
+}
+
+/* The heavier line: half as wide again, also where a look makes its edge bars thin. */
+.wires [data-group='needs'] path { stroke: var(--hx-warn-fill); stroke-width: calc(var(--bw-2) * 1.5); }
+.wires [data-group='needs'] circle { stroke: var(--hx-warn-fill); }
+.wires [data-group='works'] circle { stroke: var(--hx-ok); }
+
+/* When the task was started, on its line. */
+.chip {
+  position: absolute;
+  inset-block-start: 0;
+  left: 0;
+  display: inline-flex;
+  gap: var(--sp-1);
+  align-items: center;
+  padding: var(--sp-half) calc(var(--sp-1) + var(--sp-half));
+  border: var(--bw) solid var(--hx-line-strong);
+  border-radius: var(--r-pill);
+  background: var(--ground);
+  color: var(--hx-dim);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+  cursor: inherit;
+}
+
+.chip[data-group='needs'] { border-color: var(--hx-warn-fill); }
+
+.wires [data-group='works'] path {
+  stroke: var(--hx-ok);
+  stroke-dasharray: 8 6;
+  animation: run 1.2s linear infinite;
+}
+
+@keyframes run { to { stroke-dashoffset: -28; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .wires [data-group='works'] path { animation: none; }
+}
+
+/* Under the ground, never over a box. */
+.tools {
+  display: flex;
+  flex: none;
+  gap: var(--sp-1);
+  align-items: center;
+}
+
+.finished { margin-inline-start: auto; }
+
+.percent {
+  min-inline-size: 3.2rem;
+  font-size: var(--fs-sm);
+  text-align: center;
+}
+
+/* On the ground without its dots: they would run through the words. */
+.empty {
+  grid-area: 1 / 1;
+  align-self: end;
+  margin-block-end: var(--sp-6);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-card);
+  background: var(--ground);
+}

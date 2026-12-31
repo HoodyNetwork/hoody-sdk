@@ -6,13 +6,15 @@
 // deep link.
 import {
   AgentHint,
+  Tabs,
   useGo,
   useStrings,
+  useWindow,
   type PageHeaderProps,
   type PageViews,
   type PrimaryAction,
 } from "@kit";
-import { useAgentScopeFacts } from "@core";
+import { hostEnv, useAgentScopeFacts } from "@core";
 import { useMemo, type ReactNode } from "react";
 import { useKeyList, useUnshownHolds } from "../data";
 import type { TabId } from "../screens";
@@ -29,10 +31,9 @@ const HREF: Record<TabId, string> = {
 
 export interface ChromeProps {
   tab: TabId;
-  /** The primary action of the current tab: last in the header, the floating button on phone width. */
+  /** The primary action of the current tab: in the header, floating on phone width. */
   primary?: PrimaryAction;
-  /** One accent per screen: an open detail's own primary (or an empty list's own) is the accent, so the tab's turns
-   * secondary and does not float. */
+  /** When the detail has the accent, the tab action turns secondary and does not float. */
   primaryQuiet?: boolean;
   counts?: Partial<Record<TabId, number | undefined>>;
 }
@@ -58,9 +59,10 @@ export function KeysBanner({ held, notice }: { held: Held; notice?: ReactNode })
 }
 
 export interface Chrome {
-  /** No context line and no page menu: the same header fits ListDetailPage and DetailPage. */
   header: Omit<PageHeaderProps, "context" | "menu">;
   views: PageViews<TabId>;
+  /** The same views as the web's strip in the page's lead. */
+  tabs?: ReactNode;
   /** The page-level notices for the layout's `banner` (KeysBanner): held key changes no row can show. */
   held: Held;
 }
@@ -68,6 +70,8 @@ export interface Chrome {
 export function useKeysChrome({ tab, primary, primaryQuiet = false, counts }: ChromeProps): Chrome {
   const t = useStrings(strings);
   const go = useGo();
+  const [agentOpen, setAgentOpen] = useWindow("keys-agent");
+  const browser = hostEnv().browserPage === true;
   const agentFacts = useAgentScopeFacts(null);
   // Held key changes no row can show: on every tab, above the tab's own notice.
   const list = useKeyList();
@@ -76,8 +80,7 @@ export function useKeysChrome({ tab, primary, primaryQuiet = false, counts }: Ch
   const header: Chrome["header"] = {
     title: t("title"),
     subtitle: t("subtitle"),
-    // Straight in the header's own actions, as on every page: the header lines its words up with the title on a phone.
-    actions: <AgentHint page="keys" facts={agentFacts} />,
+    actions: <AgentHint page="keys" facts={agentFacts} {...(agentOpen ? { isOpen: true, onOpenChange: setAgentOpen } : {})} />,
     primary,
     primaryQuiet,
     primaryAsFab: !primaryQuiet,
@@ -101,5 +104,22 @@ export function useKeysChrome({ tab, primary, primaryQuiet = false, counts }: Ch
     }),
     [t, tab, go, keysCount, sharedCount],
   );
-  return { header, views, held };
+  // The web's own strip of the same views, in the page's lead (KeysLook). The search index reads its labels here.
+  const tabs = browser ? (
+    <Tabs
+      label={t("tabs.label")}
+      items={[
+        // Without a count: the list opens on the active keys, so all of them would read as a wrong number.
+        { id: "keys", label: t("tab.keys") },
+        { id: "ssh", label: t("tab.ssh") },
+        { id: "shared", label: t("tab.shared"), badge: sharedCount, badgeUnit: (n: number) => t("tab.sharedUnit", { count: n }) },
+      ]}
+      value={tab}
+      onChange={(id: TabId) => {
+        if (id !== tab) go(HREF[id]);
+      }}
+      shown={3}
+    />
+  ) : undefined;
+  return { header, views, tabs, held };
 }

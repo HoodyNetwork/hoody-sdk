@@ -1,0 +1,18 @@
+{
+  "back": "رجوع إلى {{name}}",
+  "pick": "الطرفية",
+  "n": "الطرفية {{n}}",
+  "new": "طرفية جديدة",
+  "shell": "مفسر الأوامر",
+  "elsewhere": "طرفية جديدة في مجلد آخر",
+  "ssh": "ssh {{to}}",
+  "in": "{{what}} في {{folder}}",
+  "used": "آخر استخدام: {{when}}",
+  "ended": "انتهى مفسر الأوامر",
+  "viewers_zero": "لا مشاهدين",
+  "viewers_one": "مشاهد واحد",
+  "viewers_two": "مشاهدان",
+  "viewers_few": "{{count}} مشاهدين",
+  "viewers_many": "{{count}} مشاهدًا",
+  "viewers_other": "{{count}} مشاهد"
+}

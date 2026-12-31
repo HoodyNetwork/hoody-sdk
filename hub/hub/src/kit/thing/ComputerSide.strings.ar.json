@@ -1,0 +1,20 @@
+{
+  "server": "الخادم",
+  "disk": "القرص",
+  "disk.of": "قرص {{name}}",
+  "disk.server": "قرص خادم {{name}}",
+  "disk.reading": "جارٍ القراءة",
+  "free": "{{free}} متاحة",
+  "free.most": "حتى {{free}} متاحة",
+  "most.why": "قد تستخدم أجهزة أخرى على هذا الخادم جزءًا منها.",
+  "low": "ممتلئ تقريبًا",
+  "full": "ممتلئ",
+  "fact.this": "على {{name}}",
+  "fact.others": "أجهزة أخرى هناك",
+  "fact.used": "المستخدم",
+  "fact.free": "المتاح",
+  "fact.total": "الحجم",
+  "clean": "توفير مساحة",
+  "ways": "فتح على {{name}}",
+  "programs": "البرامج"
+}

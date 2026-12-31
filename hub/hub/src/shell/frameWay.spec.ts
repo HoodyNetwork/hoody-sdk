@@ -10,7 +10,7 @@ const WORDS = ['simple', 'icons', 'no-menu', 'menu-right'] as const;
 /** The words whose bar holds the bell and the account menu alone (short.ts QUIET_BAR): the search, AI and the choice of realm
  *  and computer are rows of that menu, and none of Hoody's own links is there. */
 const QUIET = ['simple', 'icons', 'no-menu'] as const;
-const SEARCH = /^Search or jump to/;
+const SEARCH = /^Search or (ask everything|jump to)/;
 /** Opens the search: from its field in the bar, or from the account menu of a design that leaves the field out. */
 async function openSearch(page: Page) {
   const field = page.locator('header').first().getByRole('button', { name: SEARCH });
@@ -134,7 +134,7 @@ for (const width of [1440, 375])
       await expect(page).toHaveURL(/#\/computers/);
       const detail = page.locator('#hub-main');
       if (width < 768) await detail.getByRole('button', { name: 'Actions for cedar' }).click();
-      await (width < 768 ? page.getByRole('menuitem', { name: 'Switch to this computer' }) : detail.getByRole('button', { name: 'Switch to this computer' })).click();
+      await (width < 768 ? page.getByRole('menuitem', { name: 'Switch to cedar' }) : detail.getByRole('button', { name: 'Switch to it' })).click();
       await page.evaluate(() => { location.hash = '#/home'; });
       await expect(shown).toContainText('cedar');
       await page.locator(ACCOUNT).click();

@@ -25,23 +25,22 @@ describe('quiet actions on a reply', () => {
     expect(within(foot).getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual([strings['agent.copy'], 'More']);
     expect(copy.compareDocumentPosition(within(foot).getByText(/\$0\.0042/)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
-  it('hides only idle fine-pointer buttons and lets the footer wrap', () => {
+  it('shows the foot of the message one points at, presses or has the focus in, and lets it wrap', () => {
     const hidden = rules(conv, '.replyFoot').filter(r => /opacity:\s*0|visibility:\s*hidden|display:\s*none/.test(r.body));
-    expect(hidden.map(r => r.sel)).toEqual(['.reply:not(:hover, :focus-within) .replyFoot:not([data-menu-open]) > button']);
-    expect(conv).toMatch(/@media \(hover: hover\) and \(pointer: fine\) \{\s*\.reply:not\(:hover, :focus-within\) \.replyFoot/);
+    expect(hidden.map(r => r.sel)).toEqual([':where([data-copy-host]:not(:focus-within, [data-foot-shown])) :is(.replyFoot:not([data-menu-open]), .msgCopy_under) > *']);
+    // A pointer shows it by resting on the message; a finger by a press (data-foot-shown, kit/chat/footPress.ts).
+    expect(conv).toMatch(/@media \(hover: hover\) and \(pointer: fine\) \{\s*\[data-copy-host\]:hover :is\(\.replyFoot, \.msgCopy_under\) > \* \{\s*opacity: 1/);
     expect(rules(conv, '.replyFoot').find(r => r.sel === '.replyFoot')?.body).toMatch(/flex-wrap:\s*wrap/);
     expect(conv).not.toMatch(/\.replyGap\b/);
   });
 });
 
 describe('space between turns', () => {
-  it('each turn after the first starts under a solid hairline, with spacing from the conversation tokens', () => {
+  it('space alone sets two turns apart: no line, and the name of a section stands closer', () => {
     const r = rules(session, '.turn + .turn').find((x) => x.sel === '.turn + .turn');
-    expect(r?.body).toMatch(/margin-block-start:\s*var\(--conv-gap-turn\)/);
-    expect(r?.body).toMatch(/padding-block-start:\s*var\(--conv-gap-group\)/);
-    expect(r?.body).toMatch(/border-block-start:\s*var\(--bw\) solid var\(--hx-line\)/);
-    expect(session).toMatch(/--conv-gap-turn:\s*var\(--sp-\d\)/);
-    expect(rules(session, '.turn[data-section] + .turn')[0]?.body).toMatch(/border-block-start:\s*0/);
+    expect(r?.body).toMatch(/margin-block-start:\s*var\(--sp-5\)/);
+    expect(r?.body).not.toMatch(/border/);
+    expect(rules(session, '.turn[data-section] + .turn')[0]?.body).toMatch(/margin-block-start:\s*var\(--conv-gap-group\)/);
     expect(session).not.toMatch(/dashed|dotted|data-foot/);
   });
 });

@@ -31,5 +31,7 @@
   "tl.max.line": "Le plus soigné, le plus lent, le plus cher.",
   "tl.why.waits": "Répondez d'abord à la demande en attente. Un changement fait maintenant serait perdu.",
   "tl.why.fixed": "Défini au démarrage de ce chat, il reste tel quel pour ce chat.",
+  "tl.why.old": "L'agent Hoody sur cet ordinateur est trop ancien pour cela. Mettez-le d'abord à jour.",
+  "tl.why.unread": "On ne sait pas encore quels niveaux de réflexion ce modèle propose.",
   "tl.why.unproven": "La dernière modification a peut-être été appliquée. Vérifiez-la dans Détails, sous « Session »."
 }

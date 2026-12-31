@@ -35,6 +35,7 @@ export const routes = {
       name?: string;
       ssh_hostname?: string;
       ssh_public_key?: string | null;
+      ssh_key_installed_at?: string | null;
     };
   }>,
   myIp: myIpRoute,

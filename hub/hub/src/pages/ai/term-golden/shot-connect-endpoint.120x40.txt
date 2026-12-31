@@ -10,7 +10,7 @@
  Vault                 │ Address * (required)
                        │ │ https://
 On atlas ▾             │ A public https address, for example https://api.example.com/v1.
- Programs              │
+ Programs & apps       │
  Schedules             │ Models * (required)
  Scripts               │ │
  Logs                  │

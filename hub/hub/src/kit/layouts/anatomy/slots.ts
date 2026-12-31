@@ -51,8 +51,9 @@ export const SLOTS = {
   // Its second line in the narrow list: the part that is never cut (a sender's address, a ticket's status).
   MessageLineFit: { keeps: 'text' },
   // actions: what stands at the row's end, a state with no control here included.
-  SettingRow: { label: 'text', help: 'text', actions: 'row-end', children: 'field' },
-  SettingSwitch: { label: 'text', help: 'text', actions: 'actions' },
+  // info: words behind the "?" after the label, or a help with a small window of its own.
+  SettingRow: { label: 'text', help: 'text', info: 'row-help', actions: 'row-end', children: 'field' },
+  SettingSwitch: { label: 'text', help: 'text', info: 'row-help', actions: 'actions' },
   // lead: a label pill in the icon's place; end: controls before the close (the shell's announcement bars).
   Band: { children: 'text', actions: 'actions', attach: 'attached', lead: 'text', end: 'actions' },
   // end: the controls at the end of a chat's activity line (Stop, Open Tasks).
@@ -119,14 +120,20 @@ export const SLOTS = {
   /** A confirm that names its effects (kit/agent/ConfirmEffect.tsx): the line under them, a sentence or a command as written. */
   ConfirmEffect: { note: 'inline-text' },
   Drawer: { subtitle: 'inline-text', actions: 'actions', primary: 'actions', secondary: 'actions', outcome: 'outcome', footer: 'footer', reason: 'foot-reason', primaryOnPhone: 'actions' },
-  AnatomySection: { notices: 'notices' },
+  /** A section's `info`: a sentence behind the title's "?", or the one shared help with its own window. */
+  AnatomySection: { notices: 'notices', info: 'title-help' },
+  SubSection: { info: 'title-help' },
+  /** A picker's `help` beside its label: a help with its own "?", no words (they would stand there open); its child is the picker. */
+  PickField: { help: 'field-help', children: 'picked' },
+  /** What a list ends with when a new one can be made from it. */
+  PickerPanel: { renderCreate: 'list-create' },
   DetailHeader: { title: 'header-text', status: 'header-text', meta: 'header-text', actions: 'header-actions', tools: 'header-actions' },
   Composer: { mic: 'voice-mic', talk: 'voice-bar', captions: 'voice-captions' },
   ActionMenu: { trigger: 'menu-trigger' },
+  /** The actions after "Copy link" (Start again, Cancel sign-in). */
+  OutLink: { more: 'actions' },
   /** A CodeEditor's own toolbar (kit/forms/CodeEditor.tsx): the page's controls after Find and the caret line. */
   CodeEditor: { tools: 'actions' },
-  /** A form's list of models (kit/pickers/ModelRows.tsx): what connects the chosen row, right under it. */
-  ModelRows: { under: 'row-setup' },
   Tabs: { before: 'tabs-control', after: 'tabs-control', end: 'tabs-end' },
   /** A cell's stacked lines (kit/data/cells). Its children slot type is the slot it stands in, so in a
    *  DataTable cell the detector checks each child as cell content (anatomy.cjs slotProblems: a part passes its slot on). */
@@ -148,9 +155,9 @@ export const SLOTS = {
   Widget: { actions: 'actions' },
   PickCard: { mark: 'card-mark', end: 'card-tag', line: 'card-text', note: 'card-text', meta: 'card-text' },
   CardGrid: { renderCard: 'pick-card', empty: 'empty' },
-  /** A HoverCard's card, and in it the thing's state (kit/overlays/HoverCard.tsx). */
+  /** A HoverCard's card, and in it the thing's own picture and its state (kit/overlays/HoverCard.tsx). */
   HoverCard: { card: 'hover-card' },
-  HoverCardBody: { status: 'card-tag' },
+  HoverCardBody: { status: 'card-tag', sign: 'hover-card-sign' },
   /** What sits inside a TextField's border, before and after the typed text. */
   TextField: { prefix: 'field-affix', suffix: 'field-affix' },
 };
@@ -230,6 +237,7 @@ export const SLOT_TYPES = {
     'Sparkline',
     'FaqLink',
     'ChatNames',
+    'SignText',
     'ComputerLink',
     'RestartLine',
     'ReasonLine',
@@ -239,8 +247,8 @@ export const SLOT_TYPES = {
   /** A chat's way on when its model's limit is reached: the kit's one offer (kit/agent/ForkMenu.tsx), which SessionView draws
    *  under the turn and ConversationView hands to it. */
   'limit-offer': ['ContinueOnHoody'],
-  /** A plan's sign-in, or a provider's own sign-in or key. */
-  'row-setup': ['PlanSignIn', 'RowSetup'],
+  /** A plan's sign-in, or a provider's own sign-in or key: in a page, the button that opens its window. */
+  'row-setup': ['PlanSignIn', 'PlanWindow', 'RowSetup', 'RowWindow'],
   /** `text` without the pieces that render block markup: AddressRow (an <li>), ErrorDetails (a disclosure), IpInfo (a <dl>). */
   'inline-text': [
     'IdChip',
@@ -264,6 +272,7 @@ export const SLOT_TYPES = {
     'Sparkline',
     'FaqLink',
     'ChatNames',
+    'SignText',
     'ComputerLink',
     'RestartLine',
   ],
@@ -293,6 +302,7 @@ export const SLOT_TYPES = {
     'ErrorDetails',
     'FaqLink',
     'ChatNames',
+    'SignText',
     'ComputerLink',
     'RestartLine',
   ],
@@ -312,7 +322,10 @@ export const SLOT_TYPES = {
     'FileButton',
     // The kit's "Use with your agent" button with its drawer: the action of the line on Domains and Email.
     'AgentHint',
+    // The kit's Export button with its window: a chat's, a Bot's, a task's, and the picked rows of the chat list.
+    'ChatExport',
     'ActionBar',
+    'OutLink',
   ],
   /** The end of a settings row (SettingRow `actions`): the actions, the kit's Pause and Stop everything controls, or a state
    *  that has no control here ("Set per realm", "On"). Its own type, so the other `actions` slots never take a state. */
@@ -331,7 +344,9 @@ export const SLOT_TYPES = {
     'PageLinkTo',
     'FileButton',
     'AgentHint',
+    'ChatExport',
     'ActionBar',
+    'OutLink',
     'StatusPill',
     'PauseControl',
     'StopAllButton',
@@ -441,11 +456,11 @@ export const SLOT_TYPES = {
   ],
   /** DataTable's toolbar end (toolbarEnd): the actions list plus SegmentedControl, the table's own view switch
    *  (composites pass where the kit declares them, narrow types, not the shared lists). */
-  toolbar: ['FaqLink', 'Button', 'IconButton', 'LinkButton', 'TextButton', 'ActionMenu', 'ReasonButton', 'ItemActions', 'CopyButton', 'Fab', 'QrButton', 'PageLinkTo', 'FileButton', 'AgentHint', 'ActionBar', 'SegmentedControl'],
+  toolbar: ['FaqLink', 'Button', 'IconButton', 'LinkButton', 'TextButton', 'ActionMenu', 'ReasonButton', 'ItemActions', 'CopyButton', 'Fab', 'QrButton', 'PageLinkTo', 'FileButton', 'AgentHint', 'ChatExport', 'ActionBar', 'OutLink', 'SegmentedControl'],
   /** DataTable's `markAll`: the one button of a message list with unread rows. */
   'mark-all': ['MarkAllRead'],
   /** One sentence of context under the toolbar, with an optional inline action. */
-  'toolbar-note': ['IdChip', 'Ids', 'Code', 'CodeLine', 'StatusPill', 'Tag', 'Monogram', 'ComputerMark', 'Icon', 'Link', 'Kbd', 'Shortcut', 'AddressText', 'AddressRow', 'IpInfo', 'Spinner', 'When', 'Meter', 'ProgressCell', 'UnknownCell', 'Sparkline', 'ErrorDetails', 'FaqLink', 'ChatNames', 'ComputerLink', 'RestartLine', 'Row', 'RowNote', 'TextButton'],
+  'toolbar-note': ['IdChip', 'Ids', 'Code', 'CodeLine', 'StatusPill', 'Tag', 'Monogram', 'ComputerMark', 'Icon', 'Link', 'Kbd', 'Shortcut', 'AddressText', 'AddressRow', 'IpInfo', 'Spinner', 'When', 'Meter', 'ProgressCell', 'UnknownCell', 'Sparkline', 'ErrorDetails', 'FaqLink', 'ChatNames', 'SignText', 'ComputerLink', 'RestartLine', 'Row', 'RowNote', 'TextButton'],
   /** DataTable's card renderer (cardRender): body parts plus CutFrame, the card's own cut-to-fit frame. */
   card: ['SubSection', 'ItemList', 'ComputerRows', 'ProblemList', 'TileGrid', 'ChoiceCards', 'DataTable', 'SettingGroup', 'Facts', 'StaticTable', 'ActionCards', 'StatStrip', 'Form', 'CodeBlock', 'StepList', 'Why', 'Track', 'Verdict', 'Disclosure', 'Visual', 'Surface', 'FilterChips', 'Band', 'OutcomeBanner', 'Outcome', 'CutFrame'],
   /** DataTable's expanded row (renderExpanded): body parts plus AddressField, the row's full address. */
@@ -453,8 +468,9 @@ export const SLOT_TYPES = {
   /** A DataTable column cell: text parts plus RowNote, the kit's muted sentence in a row's cell (Display.tsx), CellLines,
    *  the cell's parts stacked as lines (kit/data/cells), MarkCell, a leading mark before the cell's words (kit/data/cells), ProviderMark, a provider's mark before its name (an AI account's
    *  row), and ScaleBar, a plan's place beside the others (a plans table's AI row), and a computer's letter and state (kit/data/ComputerRow), and SpeedBars, the
-   *  speed marks right after a model's name (kit/widgets/SpeedBars), and StateRow, a whole row of a list (kit/data/StateRow). */
-  cell: ['IdChip', 'Ids', 'Code', 'CodeLine', 'StatusPill', 'Tag', 'Monogram', 'ComputerMark', 'Icon', 'Link', 'Kbd', 'Shortcut', 'AddressText', 'AddressRow', 'IpInfo', 'Spinner', 'When', 'Meter', 'ProgressCell', 'UnknownCell', 'Sparkline', 'ErrorDetails', 'FaqLink', 'ChatNames', 'ComputerLink', 'RestartLine', 'RowNote', 'CellLines', 'MarkCell', 'StateRow', 'IconMark', 'ProviderMark', 'ScaleBar', 'SrOnly', 'ComputerLetter', 'ComputerStatePill', 'UnreadMark', 'SpeedBars'],
+   *  speed marks right after a model's name (kit/widgets/SpeedBars), and StateRow, a whole row of a list (kit/data/StateRow),
+   *  and FoldCommand, a command on one line that opens in place (kit/chat/run/FoldCommand). */
+  cell: ['IdChip', 'Ids', 'Code', 'CodeLine', 'StatusPill', 'Tag', 'Monogram', 'ComputerMark', 'Icon', 'Link', 'Kbd', 'Shortcut', 'AddressText', 'AddressRow', 'IpInfo', 'Spinner', 'When', 'Meter', 'ProgressCell', 'UnknownCell', 'Sparkline', 'ErrorDetails', 'FaqLink', 'ChatNames', 'SignText', 'ComputerLink', 'RestartLine', 'RowNote', 'CellLines', 'MarkCell', 'StateRow', 'IconMark', 'ProviderMark', 'ScaleBar', 'SrOnly', 'ComputerLetter', 'ComputerStatePill', 'UnreadMark', 'SpeedBars', 'FoldCommand'],
   /** ConversationView's usage and session panes: the conversation's own panels, nowhere else. */
   'conv-usage': ['UsageTab'],
   'conv-session': ['SessionView', 'SessionTab'],
@@ -529,8 +545,9 @@ export const SLOT_TYPES = {
     'Outcome',
     'AnatomySection',
   ],
-  /** FreePlanAvailability draws an EmptyState itself: the one block of an account with no server. */
-  empty: ['EmptyState', 'FirstUseState', 'NoAccessState', 'FreePlanAvailability'],
+  /** FreePlanAvailability draws an EmptyState itself: the one block of an account with no server. So does ShutOutState, for a place
+   *  that the computers' access rules leave empty. */
+  empty: ['EmptyState', 'FirstUseState', 'NoAccessState', 'FreePlanAvailability', 'ShutOutState'],
   /** `text` without AddressRow (it renders an <li>). */
   'header-text': [
     'IdChip',
@@ -556,6 +573,7 @@ export const SLOT_TYPES = {
     'ErrorDetails',
     'FaqLink',
     'ChatNames',
+    'SignText',
     'ComputerLink',
     'RestartLine',
   ] as const,
@@ -574,7 +592,9 @@ export const SLOT_TYPES = {
     'PageLinkTo',
     'FileButton',
     'AgentHint',
+    'ChatExport',
     'ActionBar',
+    'OutLink',
   ] as const,
   /** A page header's actions: `actions` plus the HeaderReadout figure plate before the primary. */
   'page-actions': [
@@ -592,7 +612,9 @@ export const SLOT_TYPES = {
     'PageLinkTo',
     'FileButton',
     'AgentHint',
+    'ChatExport',
     'ActionBar',
+    'OutLink',
     'HeaderReadout',
   ] as const,
   /** The Composer's Talk entry beside Send. */
@@ -613,10 +635,25 @@ export const SLOT_TYPES = {
   /** A PickCard's line, note and mono line: plain text plus the text pieces that can draw no control (no Tag, Link,
    *  AddressText, IdChip or anything with a button, tip or link). */
   'card-text': ['StatusPill', 'Monogram', 'ComputerMark', 'Icon', 'Kbd', 'Spinner'] as const,
+  /** Beside a section's title: words (they open behind the "?"; anatomy.cjs TEXT_SLOT_TYPES), or the realm help. */
+  'title-help': ['RealmHelp'] as const,
+  /** After a settings row's label: words behind the "?" as above, a help of the kit, or the page's own in a Popover (Hoody AI's). */
+  'row-help': ['RealmHelp', 'ProjectHelp', 'Popover'] as const,
+  /** Beside a picker's label: a help of the kit. */
+  'field-help': ['RealmHelp', 'ProjectHelp'] as const,
+  /** What a PickField names: one picker of the kit. */
+  picked: ['Pick', 'PickerPanel', 'PickTiles', 'PlainPick', 'ComputerPick', 'ComputersPick', 'RealmPick', 'ServerPick', 'FolderPick', 'BotPick', 'DomainPick', 'MailboxPick', 'PlacePick', 'ProgramPick', 'ProjectPick',
+    'ModelPick', 'DatePick', 'DateTimePick', 'TimePick', 'ColorPick', 'FilterChips', 'SegmentedControl'] as const,
+  /** A list's last line: the way to a new one, and the realm help. */
+  'list-create': ['Row', 'Button', 'RealmHelp'] as const,
+  /** What that Row holds (anatomy.cjs ROW_SLOT). */
+  'list-create-row': ['Button', 'RealmHelp'] as const,
   /** A CardGrid's card: one PickCard. */
   'pick-card': ['PickCard'] as const,
   /** What a HoverCard opens: its one body. */
   'hover-card': ['HoverCardBody'] as const,
+  /** The picture in its head: a Bot's face, a computer's mark or a plain icon (the title names the thing). */
+  'hover-card-sign': ['Face', 'ComputerMark', 'Icon'] as const,
   /** Inside a field's border: words ("https://", a unit; plain text is allowed, anatomy.cjs TEXT_SLOT_TYPES), a small mark
    *  or status, or a compact control (an IconButton such as "Suggest another", a History menu). A button with words is the
    *  field's `action`, drawn after the box, never an affix. */

@@ -10,14 +10,17 @@
 // (folderReads.ts), rooted at its top folder. Read and write is offered through ChoiceCards with its warning inside the
 // selected card: the other computer can change and delete the files.
 import { refusal, type useRunner } from '@core';
-import { Band, Beside, Button, ChoiceCards, ComputerPicker, Drawer, HeldBand, Outcome, PathField, ReasonButton, RowNote, SettingGroup, SettingRow, SubSection, useComputerChoice, useStrings, type ChoiceCard, type ComputerChoice } from '@kit';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Band, Beside, Button, Drawer, HeldBand, Outcome, ReasonButton, RowNote, SettingGroup, SettingRow, useComputerChoice, useStrings, type ComputerChoice } from '@kit';
+import { ComputerPick, FolderPick, PickTiles, type PickTile } from '../../../kit/pick';
+import { chooserFolderOf, type ChooserPlace } from '../../../kit/pickers/fileChooser';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useKnownMounts, type FilesComputer } from '../data';
 import { beforeOf, refusalOf, type CreateVars } from './changes';
 import { useFolderReads } from './folderReads';
 import { sharePathOf, sharePathProblem } from './pathProblem';
 import type { ShareComputer } from './section';
 import { useNewComputer } from '../../computers/links';
+import deskStrings from '../places/desk.strings.en.json';
 import strings from './strings.en.json';
 import type { ShareList, ShareMode, ShareRow } from './wire';
 
@@ -47,6 +50,7 @@ export interface ShareDialogProps {
 /** Drawer for sharing a folder from one computer with another of the person's computers. */
 export function ShareDialog({ isOpen, onClose, source, path: given0, computers, given, readGiven, create, wait, own, onShared }: ShareDialogProps) {
   const t = useStrings(strings);
+  const td = useStrings(deskStrings);
   // The field's value: the path below the top folder, without its leading "/".
   const rel = (p: string) => p.replace(/^\/+/, '');
   const [path, setPath] = useState(rel(given0));
@@ -99,7 +103,8 @@ export function ShareDialog({ isOpen, onClose, source, path: given0, computers, 
   // Another sharing change out or held stops this one (the dialog's own send is its busy state, its hold the band).
   const gate = held || working ? null : wait;
   // The first thing in the way: the gate, then the form's order.
-  const reason = gate ?? (problem ? t(`why.${problem}`) : !to ? t('why.target') : exists ? t('why.exists', { to: to.name }) : null);
+  const problemText = problem ? t(`why.${problem}`, { name: source.name || t('computer.this') }) : null;
+  const reason = gate ?? problemText ?? (!to ? t('why.target') : exists ? t('why.exists', { to: to.name }) : null);
   const mine = refusalOf(create.outcome);
 
   const send = async () => {
@@ -122,28 +127,28 @@ export function ShareDialog({ isOpen, onClose, source, path: given0, computers, 
   };
   const check = async () => { if (await create.check()) { onShared(); return true; } return false; };
 
-  const accessOptions = useMemo((): readonly ChoiceCard<ShareMode>[] => [
-    {
-      value: 'readonly',
-      name: t('access.readonly'),
-      line: t('new.readHelp'),
-    },
-    {
-      value: 'readwrite',
-      name: t('access.readwrite'),
-      detail: (
-        <RowNote>
-          {to ? t('new.rwWarn', { to: to.name, from: source.name }) : t('new.rwWarnNoTarget', { from: source.name })}
-        </RowNote>
-      ),
-    },
+  // A closed field reads nothing. The kit's field would then say Loading, so it is told the place it last asked for, empty.
+  const [asked, setAsked] = useState<ChooserPlace>({ computer: null, dir: '' });
+  const wantDir = reads.want;
+  const want = useCallback((place: ChooserPlace | null) => {
+    if (place) setAsked(place);
+    wantDir(place === null ? null : place.dir);
+  }, [wantDir]);
+  const chooser = useMemo(() => {
+    const folder = chooserFolderOf(reads);
+    return { folder: folder.place || folder.reading || folder.failed ? folder : { ...folder, place: asked }, want };
+  }, [reads, asked, want]);
+  // The words of the list (ShareTiles.tsx): what the other computer may do, said before anything is sent.
+  const accessOptions = useMemo((): readonly PickTile<ShareMode>[] => [
+    { value: 'readonly', label: t('access.readonly'), description: t('new.readHelp') },
+    { value: 'readwrite', label: t('access.readwrite'), description: to ? t('new.rwWarn', { to: to.name, from: source.name }) : t('new.rwWarnNoTarget', { from: source.name }) },
   ], [t, to, source.name]);
 
   const pick = (id: string) => { setTouched(true); setTarget(id); };
   const adding = useNewComputer(pick);
   return (
     <>
-    <Drawer
+    <Drawer sign="share"
       overlayId="files-shares-new"
       resizeKey="files-shares-new"
       isOpen={isOpen}
@@ -153,7 +158,7 @@ export function ShareDialog({ isOpen, onClose, source, path: given0, computers, 
       size="md"
       dirty={touched && !held && !working}
       // The tab and its computer too: opened by the section's own button, no `share` stands in the address.
-      {...(working ? {} : { guardParams: ['share', 'tab', 'place', 'a', 'acid'] })}
+      {...(working ? {} : { guardParams: ['win', 'share', 'tab', 'place', 'a', 'acid'] })}
       busy={working}
       outcome={held || !create.outcome ? undefined : (
         <Outcome
@@ -187,32 +192,34 @@ export function ShareDialog({ isOpen, onClose, source, path: given0, computers, 
           ) : null}
           <SettingGroup variant="field" label={t('new.group')}>
             <SettingRow label={t('new.folder')} help={t('new.folderHelp', { name: source.name })}>
-              <PathField
-                aria-label={t('new.folder')}
-                value={path}
+              <FolderPick
+                label={t('new.folder')}
+                placeholder={t('new.folderPick')}
+                value={path === '' ? undefined : path.endsWith('/') ? path : `${path}/`}
                 onChange={(v) => { setTouched(true); setPath(v); }}
-                read={reads}
+                reads={chooser}
                 mode="folder"
                 rootLabel="/"
                 computerName={source.name}
                 isDisabled={working}
-                {...(touched && problem ? { errorMessage: t(`why.${problem}`) } : {})}
+                isInvalid={touched && problem !== null}
+              />
+              {touched && problem ? <RowNote>{problemText}</RowNote> : null}
+            </SettingRow>
+            <SettingRow label={t('new.with')} help={exists && to ? t('why.exists', { to: to.name }) : td('share.where')}>
+              <ComputerPick label={t('new.with')} placeholder={t('new.withPick')} computers={choices} value={target} onChange={pick} isDisabled={working} add={adding.add} />
+            </SettingRow>
+            <SettingRow label={t('new.access')}>
+              {/* Held still while the read before the send is out: the access sent is the one captured at the press. */}
+              <PickTiles<ShareMode>
+                label={t('new.access')}
+                value={mode}
+                onChange={(m) => { setTouched(true); setMode(m); }}
+                isDisabled={working}
+                options={accessOptions}
               />
             </SettingRow>
-            <SettingRow label={t('new.with')} help={exists && to ? t('why.exists', { to: to.name }) : t('new.at')}>
-              <ComputerPicker label={t('new.with')} placeholder={t('new.withPick')} computers={choices} value={target} onChange={pick} isDisabled={working} add={adding.add} />
-            </SettingRow>
           </SettingGroup>
-          <SubSection title={t('new.access')}>
-            {/* Held still while the read before the send is out: the access sent is the one captured at the press. */}
-            <ChoiceCards<ShareMode>
-              label={t('new.access')}
-              value={mode}
-              onChange={(m) => { setTouched(true); setMode(m); }}
-              isDisabled={working}
-              options={accessOptions}
-            />
-          </SubSection>
         </>
       )}
     </Drawer>

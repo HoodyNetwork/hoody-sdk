@@ -553,7 +553,7 @@ const SAMPLES: Record<string, readonly unknown[]> = {
   mailboxRemove: [{ id: MB_MAIN }],
   mailboxRestore: [{ id: MB_MAIN }],
   addressAdd: [{ mailbox: MB_MAIN, kind: 'alias', local: 'shop', domain: 'subdomain', note: 'Shop' }, { mailbox: MB_MAIN, kind: 'throwaway', expires: T + 86400 }],
-  addressSet: [{ id: ADDR_ID, state: 'paused' }, { id: ADDR_ID, note: 'Shop' }],
+  addressSet: [{ id: ADDR_ID, state: 'paused' }, { id: ADDR_ID, note: 'Shop' }, { id: ADDR_ID, note: null }],
   addressBurn: [{ id: ADDR_ID, mailbox: MB_MAIN }],
   messageSet: [{ ...MID, read: true }, { ...MID, folder: 'archive' }, { ...MID, flagged: true }],
   batch: ['read', 'unread', 'archive', 'spam', 'not_spam', 'trash', 'restore', 'delete_forever'].map((action) => ({ items: [MID], action })),

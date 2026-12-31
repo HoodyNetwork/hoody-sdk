@@ -38,7 +38,7 @@ import { Icon } from '../icons';
 import { labelInNameProps } from '../labelInName';
 import { useMedia } from '../media';
 import { Popover, type PopoverWidth } from '../overlays/Popover';
-import { useShellData } from '../../shell/context';
+import { useComputerLight, useShellData } from '../../shell/context';
 import { useStrings } from '../strings';
 import { AddRow, type PickerAdd } from './AddRow';
 import { PickerPanel, type ListMore, type PickerItem } from './PickerPanel';
@@ -54,8 +54,13 @@ import { flagged } from '../format';
 export interface ComputerChoice {
   /** The value that goes in and out (a computer id or the caller's handle for it). */
   id: string;
+  /** The computer's own id, where `id` is a handle: by it the row says when the computer gives no answer. */
+  computer?: string;
   name: string;
-  realm?: { name: string; color?: RealmColor };
+  /** `id`: for the way to its page, where two realms may have one name. */
+  realm?: { id?: string; name: string; color?: RealmColor };
+  /** Its server's id, for the way to that server's page. Never shown. */
+  serverId?: string;
   /** The computer's colour as the API keeps it: drawn only through ComputerMark, which normalises it, so an
    *  invalid value draws no mark. */
   color?: string;
@@ -91,7 +96,7 @@ export interface ComputerPickerProps {
   /** The trigger's text with no computer picked. */
   placeholder?: string;
   /** The list could not be read: the panel shows it with Try again; rows already read stay. */
-  status?: { error?: unknown; onRetry?: () => void };
+  status?: { error: unknown; onRetry?: () => void };
   /** What `computers` leaves out of the caller's list. */
   more?: ListMore | undefined;
   /** The panel's last line "New computer" (AddRow; pages/computers/links.ts useNewComputer gives it). */
@@ -209,7 +214,7 @@ function Lead({ c, toolbar }: { c: ComputerChoice; toolbar: boolean }) {
   return (
     <span className={s.lead} aria-hidden="true">
       <ComputerLetter name={c.name} color={c.color} />
-      {c.flag && !toolbar ? <CountryFlag code={c.flag} className={s.flag} /> : null}
+      {c.flag && !toolbar ? <CountryFlag code={c.flag} computer={c.id} className={s.flag} /> : null}
     </span>
   );
 }
@@ -221,7 +226,7 @@ function Aside({ c, underRealm, states }: { c: ComputerChoice; underRealm?: bool
     <>
       {c.realm ? <>{underRealm ? <span className={s.srOnly}>{c.realm.name}</span> : <RealmChip realm={c.realm} />}</> : null}
       {' '}
-      {c.shown ? <ComputerStatePill state={c.shown} columnLabels={states} /> :
+      {c.shown ? <ComputerStatePill state={c.shown} id={c.computer ?? c.id} columnLabels={states} /> :
         c.state ? <StatusPill tone={kindOf(c) === 'running' ? 'ok' : 'neutral'} dot columnLabels={states}>{c.state}</StatusPill> : null}
     </>
   );
@@ -245,7 +250,8 @@ export function ComputerPicker({ label, computers, value, onChange, placeholder,
   const repeats = size === 'toolbar' && topBarNames && realm !== undefined && realm.name === current && realm.color === shownRealm?.color;
   const words = { notRunning: t('notRunning'), noRealm: t('noRealm') };
   const word = useComputerStateWord();
-  const wordOf = (c: ComputerChoice) => (c.shown ? word(c.shown) : c.state);
+  const lightOf = useComputerLight();
+  const wordOf = (c: ComputerChoice) => (c.shown ? word(lightOf(c.shown, c.computer ?? c.id)) : c.state);
   // The widest word of this list keeps its room in every row, so the places before it end in one line.
   const states = [...new Set((computers ?? []).map(wordOf).filter((w): w is string => !!w))];
   const items: PickerItem[] | undefined = computers && arrangeComputers(computers, current, words).map(({ c, group, groupLabel, underRealm }) => ({

@@ -7,7 +7,7 @@
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { bootFixtureCore, chooseComputer, fixtureWorld } from '@core';
+import { bootFixtureCore, chooseComputer, CoreQueryProvider, fixtureWorld } from '@core';
 import { resetApproversForTests } from '@kit/agent/approver-live';
 import { ShellDataProvider, type ShellData } from '../shell/context';
 import { AskPanel } from './AskPanel';
@@ -28,7 +28,7 @@ async function mount(): Promise<AskEngine> {
   act(() => { chooseComputer(atlas); });
   const router = createRouter({ routeTree: createRootRoute({ component: AskPanel }), history: createMemoryHistory({ initialEntries: ['/home'] }) });
   await act(async () => {
-    render(<ShellDataProvider value={shell}><main id="hub-main"><RouterProvider router={router} /></main></ShellDataProvider>);
+    render(<ShellDataProvider value={shell}><main id="hub-main"><CoreQueryProvider><RouterProvider router={router} /></CoreQueryProvider></main></ShellDataProvider>);
     await router.load();
   });
   return allEngines().find((e) => e.slot.computer === atlas.id)!;
@@ -78,6 +78,20 @@ describe('typing while the chat is gone or not reachable', () => {
     expect(screen.queryByText(strings['ask.goneOrUnreachable'])).toBeNull();
     expect(box().value).toBe(WORDS);
     expect(sent).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['was not sent', 'notSent', 'ask.newConfirmUnsent'],
+    ['may not have arrived', 'unknown', 'ask.newConfirmUnsure'],
+  ] as const)('a message of that chat that %s: New conversation asks before its words go', async (_, state, question) => {
+    const eng = await mount();
+    const made = vi.spyOn(eng, 'newConversation');
+    const at = (eng as any).conv;
+    act(() => { (eng as any).conv = { ...at, sid: 'gone-1', users: { u1: { id: 'u1', text: WORDS, at: 1, key: 'k1', state, turnId: null, commandId: null, reason: '', afterTurn: null } }, loose: ['u1'] }; });
+    say(eng, { k: 'unreachable', chat: true });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: strings['ask.new'] })); await Promise.resolve(); });
+    expect(screen.getByText(strings[question])).toBeInTheDocument();
+    expect(made).not.toHaveBeenCalled();
   });
 
   it('New conversation: the line goes with the old chat, the words stay and are not sent', async () => {

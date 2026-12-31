@@ -1,4 +1,6 @@
 {
+  "chooser.make.failed": "Folder tidak dapat dibuat. Coba lagi.",
+  "chooser.make.unsure": "Folder mungkin sudah dibuat. Cari dulu sebelum mencoba lagi.",
   "chooser.off.stopped": "Mati. Nyalakan komputer untuk membaca filenya.",
   "chooser.off.starting": "Komputer sedang dinyalakan. File dapat dibaca setelah komputer berjalan.",
   "chooser.off.attention": "Statusnya perlu diperiksa di Komputer, sehingga file belum dapat dibaca.",

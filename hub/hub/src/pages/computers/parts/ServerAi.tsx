@@ -97,6 +97,37 @@ function Lane({ l }: { l: LaneReading }) {
   );
 }
 
+export interface AiRead { data: ServersAi | undefined; error: unknown }
+
+/** The server's window, AI use in a few words: the busiest of its allowances, never an average or a guessed total. */
+export function useAiBrief(id: string, read: AiRead | undefined): string | null {
+  const t = useStrings(strings);
+  const local = useStrings(copy);
+  if (!read || (!read.data && !read.error)) return null;
+  const row = read.error ? undefined : read.data?.byId[id];
+  const peak = row?.ok ? row.lanes.reduce<LaneReading | null>((high, l) => (!l.off && l.pct !== null && l.pct > (high?.pct ?? -1) ? l : high), null) : null;
+  return peak && peak.pct !== null ? local('peak', { lane: t(`aiu.lane.${peak.lane}`), pct: peak.pct }) : t('aiu.unknown');
+}
+
+/** The server's window, AI use: its five allowances, why one or all of them have no reading, and more AI once one is nearly used up. */
+export function ServerAiInside({ id, read }: { id: string; read: AiRead }) {
+  const t = useStrings(strings);
+  // A failed read wins over an older answer the query still holds: never an old reading shown as current.
+  const row = read.error ? undefined : read.data?.byId[id];
+  if (!row?.ok) {
+    const why = read.error ? usageRefusal((read.error as { kind?: string } | null)?.kind)
+      : !read.data ? 'srv.ai.loading' : row ? 'srv.ai.unavailable' : read.data.truncated ? 'srv.ai.notReadMore' : 'srv.ai.notRead';
+    return <p className={s.help}>{t(why)}</p>;
+  }
+  const up = aiUpgrade(row.lanes);
+  return (
+    <>
+      <ul className={s.aiLanes}>{LANES.map((l) => <Lane key={l} l={row.lanes.find((x) => x.lane === l) ?? NONE(l)} />)}</ul>
+      {up && up.available !== 'none' ? <div><UpgradeLink available={up.available} prominence={up.prominence} href={billingLinks.plans} label={t('srv.upgradeAi')} /></div> : null}
+    </>
+  );
+}
+
 /** The card footer: `read` is the servers' AI usage read (only made while cards show). `room`: the card's room upgrade
  *  (Get more room), drawn in the footer's last cell; while it shows, no AI one is added (one per card). */
 export function ServerAiFoot({ id, read, room }: { id: string; read: { data: ServersAi | undefined; error: unknown }; room?: Upgrade }) {

@@ -87,7 +87,11 @@ describe('the one-file build minifies everything it inlines', () => {
     expect(single).toContain("command: 'build', mode: 'production'");
     expect(base).toContain('sourcemap: false');
     expect(base).toContain('comments: false');
-    for (const cfg of [single, base]) expect(cfg).not.toMatch(/\b(?:minify|cssMinify)\s*:/);
+    // The one setting there is: all the minifier does by default, minus the names it must not give out (bundle.single.names.test.ts).
+    expect(single).toContain('export const SINGLE_MINIFY = { compress: true, mangle: { reserved: [...KEPT_NAME_FORMS] }, codegen: true };');
+    const own = 'codeSplitting: false, minify: SINGLE_MINIFY }';
+    expect(single.split(own)).toHaveLength(2);
+    for (const cfg of [single.replace(own, ''), base]) expect(cfg).not.toMatch(/\b(?:minify|cssMinify)\s*:/);
     expect(read('scripts/build-single.ts')).toContain("NODE_ENV: 'production'");
   });
 });

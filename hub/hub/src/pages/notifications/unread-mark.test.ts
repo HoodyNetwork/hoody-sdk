@@ -1,6 +1,6 @@
 // Vitest: how the Inbox tells unread from read, as every message list does (kit MessageRows): an unread row has a dot
 // that says "Unread" and a bold title; a read row has neither. A row's icon says what the notice is about; on a notice
-// the platform marked a warning or an error it takes that level's tone, quiet once read.
+// the platform marked a warning or an error the level stands beside the title, in its tone while unread, quiet once read.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { bootFixtureCore } from '@core';
 import { renderPage, screen, waitFor, within } from '@app/testing';
@@ -46,19 +46,19 @@ describe('Inbox unread mark', () => {
     await waitFor(() => expect(dataRows(table).map(look)).toEqual(expect.arrayContaining(['unread', 'read'])));
   });
 
-  // The kind icons of the rows that show their level (the word beside the title: Error, Warning).
+  // The level beside the title (Error, Warning): the pill that holds the word.
   const levelWords = [strings['sev.ERROR'], strings['sev.WARNING']];
-  const kindNames = Object.entries(strings).filter(([k]) => k.startsWith('kind.')).map(([, v]) => v);
   const sevMarks = (table: HTMLElement) =>
     dataRows(table)
-      .filter((row) => levelWords.some((w) => within(row).queryAllByText(w).length > 0))
-      .flatMap((row) => within(row).queryAllByRole('img').filter((i) => kindNames.includes(i.getAttribute('aria-label') ?? '')));
+      .flatMap((row) => levelWords.flatMap((w) => within(row).queryAllByText(w)))
+      .map((word) => word.closest('[class*="pill"]'))
+      .filter((pill) => pill !== null);
 
   it('a read row\'s error or warning mark takes the quiet tone', async () => {
     await renderPage(page, { path: '/notifications?box=archive' });
     const read = await screen.findByRole('table', {}, { timeout: 8000 });
     await waitFor(() => expect(sevMarks(read).length).toBeGreaterThan(0));
-    for (const m of sevMarks(read)) expect(m.getAttribute('class') ?? '').toMatch(/Quiet/);
+    for (const m of sevMarks(read)) expect(m.getAttribute('class') ?? '').toMatch(/neutral/);
   });
 
   it('an unread row\'s error or warning mark keeps the full tone', async () => {
@@ -66,7 +66,7 @@ describe('Inbox unread mark', () => {
     const table = await screen.findByRole('table', {}, { timeout: 8000 });
     const marks = () => sevMarks(table);
     await waitFor(() => expect(marks().length).toBeGreaterThan(0));
-    for (const m of marks()) expect(m.getAttribute('class') ?? '').not.toMatch(/Quiet/);
+    for (const m of marks()) expect(m.getAttribute('class') ?? '').toMatch(/danger|accent/);
   });
 
   it('a row with no level shows none: its icon is plain ink while unread, and no level word stands beside its title', async () => {

@@ -1,11 +1,8 @@
 {
   "none": "{{bot}} Bot은 아직 어느 피드에도 없어요",
-  "noneBody": "피드가 있으면, 여기서 대화하는 동안 Bot이 작은 질문을 해요. 답을 누르면 그 답이 초안이 돼요.",
+  "noneBody": "피드에서는 여기서 대화하는 동안 Bot이 작은 질문을 해요. 답을 누르면 Bot이 그 답을 바탕으로 작업해요.",
   "start": "{{bot}} Bot으로 피드 시작하기",
   "startNew": "{{bot}} Bot으로 새 피드 시작하기",
-  "begin": "시작",
-  "newFeed": "새 피드",
-  "newHelp": "{{bot}} Bot이 질문해요",
   "putTitle": "{{bot}} Bot을 피드에 넣기",
   "put": "넣기",
   "putName": "{{bot}} Bot을 {{feed}} 피드에 넣기",

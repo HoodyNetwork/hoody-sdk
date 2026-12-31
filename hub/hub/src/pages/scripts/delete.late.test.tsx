@@ -32,10 +32,10 @@ vi.mock('./data', async (orig) => {
     holdOf: async () => undefined,
     mutateAsync: async (v: { opId: string }) => { wire.asked += 1; return { outcome: 'done', data: { opId: v.opId, state: 'committed', revision: null, at: '2026-11-23T00:00:00.000Z' } }; },
   });
-  // Folder 3 of the fixture holds inventory.ts; here that script has the deleted one's file name, so both have one id.
+  // Folder 3 of the fixture holds open-bugs.ts; here that script has the deleted one's file name, so both have one id.
   const twins = new WeakMap<object, readonly ScriptItem[]>();
   const twinned = (items: readonly ScriptItem[]) => {
-    if (!twins.has(items)) twins.set(items, items.map((i) => (i.path === 'default/3/inventory.ts' ? { ...i, id: i.id.replace('inventory.ts', 'health.ts'), path: 'default/3/health.ts' } : i)));
+    if (!twins.has(items)) twins.set(items, items.map((i) => (i.path === 'default/3/open-bugs.ts' ? { ...i, id: i.id.replace('open-bugs.ts', 'health.ts'), path: 'default/3/health.ts' } : i)));
     return twins.get(items) as ScriptItem[];
   };
   return {
@@ -90,7 +90,7 @@ describe('a script delete that ends late', () => {
     const { sel, exec, go, answer } = await deleting();
     await go(`/scripts?sel=${A}&tab=settings&exec=3`);
     await waitFor(() => expect(exec()).toBe('3'), WAIT);
-    await screen.findByRole('heading', { name: 'Inventory count' }, WAIT);
+    await screen.findByRole('heading', { name: 'Open bug count' }, WAIT);
     await userEvent.type(await limit(), '45s');
     const typed = ((await limit()) as HTMLInputElement).value;
     await answer();

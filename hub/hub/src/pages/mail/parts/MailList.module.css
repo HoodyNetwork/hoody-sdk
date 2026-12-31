@@ -1,78 +1,209 @@
-/* The end of an email's row (how many emails, the time) and the mailboxes of the page rail. The row itself is the kit's
+/* The end of an email's row (how many emails, the time). The row itself is the kit's
    message row. */
-.thread, .time {
+.time {
   display: flex;
   flex: none;
   align-items: center;
-  min-inline-size: 0;
+  min-inline-size: max-content;
   gap: var(--sp-2);
-  font: var(--t-small);
-  color: var(--hx-muted);
-}
-
-.thread {
-  gap: var(--sp-1);
-  font-weight: var(--fw-semibold);
-  font-variant-numeric: tabular-nums;
-}
-
-.mailboxes {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-1);
-  padding: var(--sp-4) var(--rail-pad);
-  border-block-start: var(--bw) solid var(--hx-line);
-  overflow-y: auto;
-}
-
-.caption {
-  padding-block-end: var(--sp-1);
-  color: var(--hx-muted);
-  font: var(--t-label);
-}
-
-/* The row holds the look (its words' size, the hover, the bar of the open one), the link in it the layout. */
-.mailboxRow {
-  font: var(--t-small);
-}
-
-.mailboxRow:hover {
-  background: var(--hx-hover);
-}
-
-.mailboxRow[data-current] {
-  background: var(--hx-selected);
-  border-inline-start: var(--bw-notice) solid var(--hx-selected-bar);
-}
-
-.mailbox {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  padding-inline: var(--sp-1);
-  min-block-size: max(var(--touch-min), var(--sp-8));
-}
-
-.mailboxMark {
-  display: flex;
-  flex: none;
-}
-
-/* One line, whatever its length: the rest is in the tooltip and in the link's name. */
-.mailboxName {
-  flex: 1;
-  min-inline-size: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.number {
-  font-weight: var(--fw-semibold);
-  font-variant-numeric: tabular-nums;
+/* A date reads as one word: the name beside it gives way. */
+.time * {
+  white-space: nowrap;
+}
+
+/* The row's end keeps its whole width on a phone too: the name beside it is what gives way. */
+:has(> span > .time) {
+  flex: none;
+  min-inline-size: max-content;
 }
 
 .narrowNav {
   padding-inline: var(--sp-3);
   padding-block-start: var(--sp-2);
+}
+
+/* The list beside the open email. */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  min-block-size: 56px;
+}
+
+/* The folder's field says the title in sight. */
+.title {
+  position: absolute;
+  overflow: hidden;
+  inline-size: 1px;
+  block-size: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.heading {
+  margin-inline-end: auto;
+  color: var(--hx-title);
+  font: 600 20px/28px var(--font-head);
+}
+
+.folder {
+  flex: none;
+  inline-size: auto;
+  margin-inline-end: auto;
+}
+
+/* Held mail: one slim line on the selection's blue. */
+.held {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  inline-size: 100%;
+  min-block-size: 40px;
+  padding-inline: var(--sp-3);
+  border: 0;
+  border-radius: var(--r-1);
+  background: color-mix(in srgb, var(--hx-blue) 9%, var(--hx-card));
+  color: var(--hx-link);
+  font: var(--t-body-strong);
+  text-align: start;
+  cursor: pointer;
+}
+
+.held[data-focus-visible] {
+  outline: 2px solid var(--hx-focus);
+  outline-offset: -2px;
+}
+
+.held > span {
+  flex: 1;
+  text-wrap: balance;
+}
+
+/* One line per email: who, what it is about and its first words, then the time. */
+.line {
+  display: block;
+  min-inline-size: 0;
+  container: mail-line / inline-size;
+  color: var(--hx-muted);
+  font: 400 14px/20px var(--font-text);
+}
+
+.lineIn {
+  display: flex;
+  align-items: center;
+  gap: 0 var(--sp-2);
+  min-inline-size: 0;
+}
+
+.who {
+  flex: 0 0 112px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.what {
+  flex: 1 1 0;
+  overflow: hidden;
+  min-inline-size: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.first {
+  margin-inline-start: var(--sp-2);
+  color: var(--hx-muted);
+  font-weight: 400;
+}
+
+.line[data-unread] .who,
+.line[data-unread] .what {
+  color: var(--hx-title);
+  font-weight: 600;
+}
+
+.line[data-open] .who,
+.line[data-open] .what {
+  color: var(--hx-ink);
+}
+
+.line[data-unread] .first {
+  color: var(--hx-muted);
+  font-weight: 400;
+}
+
+td :has(> .line),
+td :has(> * > .line) {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  margin-inline-end: 0;
+}
+
+/* The unread dot keeps its place on every row, so the names stand on one edge. */
+.dot {
+  flex: none;
+  inline-size: 8px;
+}
+
+.dot > span {
+  display: block;
+  block-size: 8px;
+  border-radius: 50%;
+  background: var(--hx-blue);
+}
+
+.reader {
+  display: contents;
+}
+
+/* The time keeps its own width: the kit gives a quiet state half the row, and here the subject needs it. */
+td [data-line-below][data-line-below][data-line-below] > :last-child:not(:first-child) {
+  flex: none;
+  align-self: flex-start;
+  padding-block-start: var(--sp-1);
+}
+
+/* The email shown at the right. */
+td:has(.line[data-open]) {
+  background: color-mix(in srgb, var(--hx-blue) 9%, var(--hx-card));
+  box-shadow: inset 3px 0 var(--hx-blue);
+}
+
+/* The letter needs less than a settings page: the list keeps room for a subject. */
+.mail {
+  --detail-min: 480px;
+  --t-title: 600 20px/28px var(--font-head);
+  --t-open-name: 600 20px/28px var(--font-head);
+}
+
+/* A narrow list: who writes on the first line, the subject on the second. */
+@container mail-line (width < 420px) {
+  .lineIn {
+    flex-wrap: wrap;
+    padding-block: var(--sp-1);
+  }
+
+  .who {
+    flex: 1 0 calc(100% - 20px);
+  }
+
+  .what {
+    margin-inline-start: var(--sp-4);
+  }
+}
+
+/* On a phone: whose folder it is, when one mailbox is open. */
+.whose {
+  display: block;
+  color: var(--hx-muted-text);
+  font: 400 13px/18px var(--font-text);
+}
+
+/* Only a name for the list: its height is fitted to whole rows (MailList.tsx). */
+.whole {
+  min-inline-size: 0;
 }

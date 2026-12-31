@@ -1,0 +1,36 @@
+/* The folds stand in one block, a line between them: the name at the left, what is inside at the right, the arrow last. */
+.folds .fold { margin-block-start: 0; border-block-start: 1px solid color-mix(in srgb, var(--hx-ink) 14%, transparent); }
+
+.fold > :first-child > button {
+  align-items: center;
+  gap: var(--sp-3);
+  min-block-size: 56px;
+  padding: var(--sp-2) 0;
+}
+
+.fold > :first-child > button > svg { order: 2; margin: 0; }
+
+.fold > :first-child > button > span {
+  display: flex;
+  flex: 1;
+  flex-flow: row wrap;
+  gap: 0 var(--sp-6);
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.fold > :first-child > button > span > :first-child { font: 600 16px/24px var(--font-text); }
+
+/* It can say that the server is unpaid: with too little room beside the name it stands whole under it, never cut. */
+.fold > :first-child > button > span > :nth-child(2) { font: 400 14px/20px var(--font-text); }
+
+.fold > :nth-child(2) { padding-inline-start: 0; }
+
+/* A meter's blocks need a width of whole tens. Rounded down it ends short of the percent above it; so it is rounded up here, with
+   the gap after its last block, and what is too much is cut at the edge. */
+.edge :has(> [role='meter']) { overflow: clip; }
+.edge :has(> [role='meter']) > [role='meter'] { inline-size: round(up, calc(100% + 2px), 10px); }
+
+@media (width < 768px) {
+  .fold > :first-child > button > span { gap: 0 var(--sp-3); }
+}

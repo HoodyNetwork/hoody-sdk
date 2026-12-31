@@ -6,7 +6,7 @@ import { scenarios } from '../scenario-types';
 import { SshKeyFinish, SshKeyHelp } from './SshKeyHelp';
 
 const fold = { role: 'button', name: 'How do I get a key?' };
-const terminalFold = { role: 'button', name: "I'd rather use the terminal" };
+const terminalWay = { role: 'button', name: "I'd rather use the terminal" };
 const radio = (name: string) => ({ role: 'radio', name });
 const MAKE_HERE = 'the terminal never makes a key (it would be written where the Hub runs, not on the machine the person connects from): Make one here is a hand-off to the web Hub';
 
@@ -27,17 +27,17 @@ export default [
       },
       {
         name: 'defaultExpanded opens it on the given system',
-        only: { platform: 'term', why: 'the terminal shows its steps at once: they are the only way there. The web keeps them behind their own fold (the case below)' },
+        only: { platform: 'term', why: 'the terminal shows its steps at once: they are the only way there. The web keeps them behind a button of their own (the case below)' },
         props: { computer: 'web1', os: 'windows', defaultExpanded: true },
         steps: [],
         expect: { nodes: [{ target: fold, states: { expanded: true } }, { target: radio('Windows'), states: { checked: true } }, { target: { role: 'region', name: 'Make the key' } }] },
       },
       {
-        name: 'defaultExpanded opens it with the terminal way folded; opened, it is on the given system',
-        only: { platform: 'web', why: 'on the web making a key in the browser is the one way that is open: the terminal steps wait behind their own fold' },
+        name: 'defaultExpanded opens it with one way at a time: the terminal steps take the place of Make one here, on the given system',
+        only: { platform: 'web', why: 'on the web making a key in the browser is the way that is open: the terminal steps wait behind their own button' },
         props: { computer: 'web1', os: 'windows', defaultExpanded: true },
-        steps: [{ click: terminalFold }],
-        expect: { nodes: [{ target: fold, states: { expanded: true } }, { target: terminalFold, states: { expanded: true } }, { target: radio('Windows'), states: { checked: true } }] },
+        steps: [{ expect: { nodes: [{ target: fold, states: { expanded: true } }, { target: radio('Windows'), absent: true }] } }, { click: terminalWay }],
+        expect: { nodes: [{ target: terminalWay, absent: true }, { target: { role: 'region', name: 'Or use a terminal' } }, { target: radio('Windows'), states: { checked: true } }] },
       },
     ],
   }),

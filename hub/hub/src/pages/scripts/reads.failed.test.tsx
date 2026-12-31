@@ -149,7 +149,7 @@ describe('a script whose own reads fail', () => {
 
   it('Settings does not say that there are no secret values, and offers to read them again', async () => {
     await open('settings', /\/api\/v1\/exec\/env\/keys/);
-    await screen.findByText(strings['secrets.title'], undefined, SLOW);
+    await screen.findByRole('heading', { name: strings['secrets.title'] }, SLOW);
     const again = await screen.findByRole('button', { name: /try again/i }, SLOW);
     expect(screen.queryByText(strings['secrets.none'])).toBeNull();
     const before = calls.filter((c) => c.url.includes('/exec/env/keys')).length;

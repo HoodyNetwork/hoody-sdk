@@ -14,7 +14,7 @@ export interface MentionDialogProps {
 
 export function MentionDialog({ at, onInsert, onClose }: MentionDialogProps) {
   const t = useStrings(strings);
-  const { current, reads, computers, computersStatus, places, start, recents } = useAttachComputers(at, undefined);
+  const { current, reads, computers, computersStatus, places, start, elsewhere, recents } = useAttachComputers(at, undefined);
   const choose = ([one]: readonly ChooserResult[]) => {
     if (one) onInsert(fileReferenceText(one, current ?? null));
     onClose();
@@ -27,6 +27,7 @@ export function MentionDialog({ at, onInsert, onClose }: MentionDialogProps) {
       current={current}
       rootLabel="/"
       start={start}
+      elsewhere={elsewhere}
       places={places}
       recents={recents}
       isOpen

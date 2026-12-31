@@ -3,7 +3,7 @@
   "progress.some": "現在{{done}}件",
   "progress.start": "開始中",
   "progress.meter": "{{name}}：{{words}}",
-  "unknown": "結果不明",
+  "unknown": "処理済みの可能性あり",
   "check.again": "再確認",
   "check.busy": "確認中…",
   "check.busyWhy": "応答をもう一度読み取ります。再送信はしません。"

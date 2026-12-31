@@ -90,9 +90,17 @@ async function paste(text: string) {
 describe('the kit OpenRouter sign-in (OpenRouterSetup)', () => {
   it('starts one job with a fresh key and shows the steps, the OpenRouter link and a masked field', async () => {
     const f = setup({ pkceStart: [ok({ job_id: 'j1', verification_uri: AUTH })], pkcePoll: [pending()] });
-    await screen.findByText(strings['or.step3']);
+    await screen.findByText(strings['or.step3'], { exact: false });
     expect(f.argsOf('pkceStart')).toEqual([['openrouter', 'idem-1']]);
-    expect(screen.getByRole('button', { name: strings['or.open'] })).toBeInTheDocument();
+    const link = screen.getByRole('link', { name: strings['or.open'] });
+    expect(link).toHaveAttribute('href', AUTH);
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(link).toHaveAttribute('data-variant', 'secondary');
+    expect(screen.getByText('openrouter.ai')).toBeVisible();
+    expect(document.body.textContent).not.toContain('code_challenge');
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Copy link' }));
+    expect(await navigator.clipboard.readText()).toBe(AUTH);
     expect(field().type).toBe('password');
     // No Show toggle: what was pasted is never shown back.
     expect(screen.queryByRole('button', { name: /show/i })).toBeNull();
@@ -100,7 +108,7 @@ describe('the kit OpenRouter sign-in (OpenRouterSetup)', () => {
 
   it('sends the pasted code once, clears the field, never shows the code, and is signed in only when the job ends complete', async () => {
     const f = setup({ pkceStart: [ok({ job_id: 'j1', verification_uri: AUTH })], pkcePoll: [pending(), ok({ state: 'complete' })], pkceCode: [ok({ submitted: true })] });
-    await screen.findByText(strings['or.step3']);
+    await screen.findByText(strings['or.step3'], { exact: false });
     await paste(PASTE);
     expect(document.body.textContent).not.toContain(CODE);
     await userEvent.click(finishBtn());
@@ -118,7 +126,7 @@ describe('the kit OpenRouter sign-in (OpenRouterSetup)', () => {
 
   it('a double press sends the code once', async () => {
     const f = setup({ pkceStart: [ok({ job_id: 'j1' })], pkcePoll: [pending()], pkceCode: [ok({ submitted: true })] });
-    await screen.findByText(strings['or.step3']);
+    await screen.findByText(strings['or.step3'], { exact: false });
     await paste(PASTE);
     await userEvent.dblClick(finishBtn());
     expect(await screen.findByText(strings['or.finishing'])).toBeInTheDocument();
@@ -128,7 +136,7 @@ describe('the kit OpenRouter sign-in (OpenRouterSetup)', () => {
   it('Enter in the field sends the code as Finish does: once, and nothing from an empty field', async () => {
     const code = held();
     const f = setup({ pkceStart: [ok({ job_id: 'j1' })], pkcePoll: [pending()], pkceCode: [code.answer, ok({ submitted: true })] });
-    await screen.findByText(strings['or.step3']);
+    await screen.findByText(strings['or.step3'], { exact: false });
     await userEvent.click(field());
     await userEvent.keyboard('{Enter}');
     expect(await screen.findByText(strings['or.empty'])).toBeInTheDocument();
@@ -151,7 +159,7 @@ describe('the kit OpenRouter sign-in (OpenRouterSetup)', () => {
   it('two presses in the same instant (before the step redraws) send the code once', async () => {
     const code = held();
     const f = setup({ pkceStart: [ok({ job_id: 'j1' })], pkcePoll: [pending()], pkceCode: [code.answer] });
-    await screen.findByText(strings['or.step3']);
+    await screen.findByText(strings['or.step3'], { exact: false });
     await paste(PASTE);
     const b = finishBtn();
     act(() => {
@@ -166,7 +174,7 @@ describe('the kit OpenRouter sign-in (OpenRouterSetup)', () => {
 
   it('a lost answer to the code is never sent again: the job decides', async () => {
     const f = setup({ pkceStart: [ok({ job_id: 'j1' })], pkcePoll: [pending(), ok({ state: 'complete' })], pkceCode: [lost()] });
-    await screen.findByText(strings['or.step3']);
+    await screen.findByText(strings['or.step3'], { exact: false });
     await paste(PASTE);
     await userEvent.click(finishBtn());
     expect(await screen.findByText(strings['or.finishing'])).toBeInTheDocument();
@@ -177,7 +185,7 @@ describe('the kit OpenRouter sign-in (OpenRouterSetup)', () => {
 
   it('an "already fed" answer waits for the job too, and a job gone (404) is "may have gone through", never failed', async () => {
     const a = setup({ pkceStart: [ok({ job_id: 'j1' })], pkcePoll: [pending()], pkceCode: [ok({ submitted: false })] });
-    await screen.findByText(strings['or.step3']);
+    await screen.findByText(strings['or.step3'], { exact: false });
     await paste(PASTE);
     await userEvent.click(finishBtn());
     expect(await screen.findByText(strings['or.finishing'])).toBeInTheDocument();
@@ -185,7 +193,7 @@ describe('the kit OpenRouter sign-in (OpenRouterSetup)', () => {
     a.view.unmount();
 
     const b = setup({ pkceStart: [ok({ job_id: 'j2' })], pkcePoll: [pending()], pkceCode: [out('failed', 'job_not_found', 404)] });
-    await screen.findByText(strings['or.step3']);
+    await screen.findByText(strings['or.step3'], { exact: false });
     await paste(PASTE);
     await userEvent.click(finishBtn());
     expect(await screen.findByText(strings['gpt.unconfirmedTitle'])).toBeInTheDocument();
@@ -195,7 +203,7 @@ describe('the kit OpenRouter sign-in (OpenRouterSetup)', () => {
 
   it('refuses what holds no code, or an API key, without sending anything, and keeps it to be fixed', async () => {
     const f = setup({ pkceStart: [ok({ job_id: 'j1' })], pkcePoll: [pending()] });
-    await screen.findByText(strings['or.step3']);
+    await screen.findByText(strings['or.step3'], { exact: false });
     await userEvent.click(finishBtn());
     expect(await screen.findByText(strings['or.empty'])).toBeInTheDocument();
     await paste('sk-or-v1-0000000000000000');
@@ -211,7 +219,7 @@ describe('the kit OpenRouter sign-in (OpenRouterSetup)', () => {
 
   it('a definite refusal of the code lets the person paste again; the code is gone from the field', async () => {
     const f = setup({ pkceStart: [ok({ job_id: 'j1' })], pkcePoll: [pending()], pkceCode: [out('failed', 'bad_request', 400), ok({ submitted: true })] });
-    await screen.findByText(strings['or.step3']);
+    await screen.findByText(strings['or.step3'], { exact: false });
     await paste(PASTE);
     await userEvent.click(finishBtn());
     await waitFor(() => expect(f.count('pkceCode')).toBe(1));
@@ -226,21 +234,23 @@ describe('the kit OpenRouter sign-in (OpenRouterSetup)', () => {
 
   it('shows no link that is not https on openrouter.ai', async () => {
     setup({ pkceStart: [ok({ job_id: 'j1', verification_uri: 'https://openrouter.ai.example.com/auth' })], pkcePoll: [pending('https://openrouter.ai.example.com/auth')] });
-    await screen.findByText(strings['or.step3']);
+    await screen.findByText(strings['or.step3'], { exact: false });
     expect(screen.queryByRole('button', { name: strings['or.open'] })).toBeNull();
+    expect(screen.queryByRole('link', { name: strings['or.open'] })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Copy link' })).toBeNull();
     expect(screen.getByText(strings['or.noLink'])).toBeInTheDocument();
   });
 
   it('a job already in progress is followed, never a second start', async () => {
     const f = setup({ pkceStart: [out('failed', 'oauth_in_progress', 409, { details: { job_id: 'j9' } })], pkcePoll: [pending()] });
-    await screen.findByText(strings['or.step3']);
+    await screen.findByText(strings['or.step3'], { exact: false });
     expect(f.count('pkceStart')).toBe(1);
     await waitFor(() => expect(f.argsOf('pkcePoll')[0]).toEqual(['openrouter', 'j9']));
   });
 
   it('a job already in progress can be cancelled and started again under a new key; leaving never cancels it', async () => {
     const f = setup({ pkceStart: [out('failed', 'oauth_in_progress', 409, { details: { job_id: 'j9' } }), ok({ job_id: 'j1', verification_uri: AUTH })], pkcePoll: [pending()], pkceCancel: [ok({ state: 'cancelled' })] });
-    await screen.findByText(strings['or.step3']);
+    await screen.findByText(strings['or.step3'], { exact: false });
     await userEvent.click(screen.getByRole('button', { name: strings['gpt.restart'] }));
     await waitFor(() => expect(f.argsOf('pkcePoll').at(-1)).toEqual(['openrouter', 'j1']));
     expect(f.argsOf('pkceCancel')).toEqual([['openrouter', 'j9']]);
@@ -256,21 +266,21 @@ describe('the kit OpenRouter sign-in (OpenRouterSetup)', () => {
   it('a lost cancel answer on restart reads the job: a completed sign-in is kept, a cancelled job starts anew, an open one is not confirmed', async () => {
     const busy = out('failed', 'oauth_in_progress', 409, { details: { job_id: 'j9' } });
     const done = setup({ pkceStart: [busy], pkcePoll: [pending(), ok({ state: 'complete' })], pkceCancel: [lost()] });
-    await screen.findByText(strings['or.step3']);
+    await screen.findByText(strings['or.step3'], { exact: false });
     await userEvent.click(screen.getByRole('button', { name: strings['gpt.restart'] }));
     await waitFor(() => expect(done.onSigned).toHaveBeenCalledTimes(1));
     expect(done.count('pkceStart')).toBe(1);
     done.view.unmount();
 
     const ended = setup({ pkceStart: [busy, ok({ job_id: 'j1', verification_uri: AUTH })], pkcePoll: [pending(), ok({ state: 'cancelled' }), pending()], pkceCancel: [lost()] });
-    await screen.findByText(strings['or.step3']);
+    await screen.findByText(strings['or.step3'], { exact: false });
     await userEvent.click(screen.getByRole('button', { name: strings['gpt.restart'] }));
     await waitFor(() => expect(ended.argsOf('pkcePoll').at(-1)).toEqual(['openrouter', 'j1']));
     expect(ended.argsOf('pkceStart')).toEqual([['openrouter', 'idem-1'], ['openrouter', 'idem-2']]);
     ended.view.unmount();
 
     const open = setup({ pkceStart: [busy], pkcePoll: [pending()], pkceCancel: [lost()] });
-    await screen.findByText(strings['or.step3']);
+    await screen.findByText(strings['or.step3'], { exact: false });
     await userEvent.click(screen.getByRole('button', { name: strings['gpt.restart'] }));
     expect(await screen.findByText(strings['gpt.unconfirmedTitle'])).toBeInTheDocument();
     expect(open.count('pkceStart')).toBe(1);
@@ -321,7 +331,7 @@ describe('the kit OpenRouter sign-in (OpenRouterSetup)', () => {
 
   it('cancel ends the job and goes back; a cancel that races a finished sign-in says signed in', async () => {
     const a = setup({ pkceStart: [ok({ job_id: 'j1' })], pkcePoll: [pending()], pkceCancel: [ok({ state: 'cancelled' })] });
-    await screen.findByText(strings['or.step3']);
+    await screen.findByText(strings['or.step3'], { exact: false });
     await userEvent.click(screen.getByRole('button', { name: strings['gpt.cancel'] }));
     await waitFor(() => expect(a.onBack).toHaveBeenCalledTimes(1));
     expect(a.argsOf('pkceCancel')).toEqual([['openrouter', 'j1']]);
@@ -329,7 +339,7 @@ describe('the kit OpenRouter sign-in (OpenRouterSetup)', () => {
     expect(a.count('pkceCancel')).toBe(1);
 
     const b = setup({ pkceStart: [ok({ job_id: 'j2' })], pkcePoll: [pending()], pkceCancel: [ok({ state: 'complete' })] });
-    await screen.findByText(strings['or.step3']);
+    await screen.findByText(strings['or.step3'], { exact: false });
     await userEvent.click(screen.getByRole('button', { name: strings['gpt.cancel'] }));
     await waitFor(() => expect(b.onSigned).toHaveBeenCalledTimes(1));
     expect(b.onBack).not.toHaveBeenCalled();
@@ -337,13 +347,13 @@ describe('the kit OpenRouter sign-in (OpenRouterSetup)', () => {
 
   it('a lost cancel reads the job: complete is signed in, still pending is not confirmed', async () => {
     const a = setup({ pkceStart: [ok({ job_id: 'j1' })], pkcePoll: [pending(), ok({ state: 'complete' })], pkceCancel: [lost()] });
-    await screen.findByText(strings['or.step3']);
+    await screen.findByText(strings['or.step3'], { exact: false });
     await userEvent.click(screen.getByRole('button', { name: strings['gpt.cancel'] }));
     await waitFor(() => expect(a.onSigned).toHaveBeenCalledTimes(1));
     a.view.unmount();
 
     const b = setup({ pkceStart: [ok({ job_id: 'j2' })], pkcePoll: [pending()], pkceCancel: [lost()] });
-    await screen.findByText(strings['or.step3']);
+    await screen.findByText(strings['or.step3'], { exact: false });
     await userEvent.click(screen.getByRole('button', { name: strings['gpt.cancel'] }));
     expect(await screen.findByText(strings['gpt.unconfirmedTitle'])).toBeInTheDocument();
     expect(b.onSigned).not.toHaveBeenCalled();
@@ -352,7 +362,7 @@ describe('the kit OpenRouter sign-in (OpenRouterSetup)', () => {
 
   it('leaving the step cancels its job once', async () => {
     const f = setup({ pkceStart: [ok({ job_id: 'j1' })], pkcePoll: [pending()] });
-    await screen.findByText(strings['or.step3']);
+    await screen.findByText(strings['or.step3'], { exact: false });
     f.view.unmount();
     expect(f.argsOf('pkceCancel')).toEqual([['openrouter', 'j1']]);
   });
@@ -368,7 +378,7 @@ describe('the kit OpenRouter sign-in (OpenRouterSetup)', () => {
     expect(await screen.findByText(strings['or.error'])).toBeInTheDocument();
     expect(document.body.textContent).not.toContain('sk-or-secret');
     await userEvent.click(screen.getByRole('button', { name: strings['gpt.again'] }));
-    await screen.findByText(strings['or.step3']);
+    await screen.findByText(strings['or.step3'], { exact: false });
     expect(f.argsOf('pkceStart')).toEqual([['openrouter', 'idem-1'], ['openrouter', 'idem-2']]);
     expect(f.onSigned).not.toHaveBeenCalled();
   });
@@ -376,7 +386,7 @@ describe('the kit OpenRouter sign-in (OpenRouterSetup)', () => {
   it('the field and its state drop the pasted text the moment it is sent, before the answer comes back', async () => {
     const code = held();
     setup({ pkceStart: [ok({ job_id: 'j1' })], pkcePoll: [pending()], pkceCode: [code.answer] });
-    await screen.findByText(strings['or.step3']);
+    await screen.findByText(strings['or.step3'], { exact: false });
     await paste(PASTE);
     await userEvent.click(finishBtn());
     expect(field().value).toBe('');
@@ -405,7 +415,7 @@ describe('the kit OpenRouter sign-in (OpenRouterSetup)', () => {
   it('a code answer that comes back after the job ended changes nothing', async () => {
     const code = held();
     const f = setup({ pkceStart: [ok({ job_id: 'j1' })], pkcePoll: [pending(), ok({ state: 'error' })], pkceCode: [code.answer] });
-    await screen.findByText(strings['or.step3']);
+    await screen.findByText(strings['or.step3'], { exact: false });
     await paste(PASTE);
     await userEvent.click(finishBtn());
     await f.tick();
@@ -417,21 +427,21 @@ describe('the kit OpenRouter sign-in (OpenRouterSetup)', () => {
 
   it('a poll that runs out of time is "may have gone through"; Check reads the job and follows it again while it waits', async () => {
     const f = setup({ pkceStart: [ok({ job_id: 'j1' })], pkcePoll: [pending()] });
-    await screen.findByText(strings['or.step3']);
+    await screen.findByText(strings['or.step3'], { exact: false });
     f.jump(providers.LIFE);
     await f.tick();
     expect(await screen.findByText(strings['gpt.unconfirmedTitle'])).toBeInTheDocument();
     expect(screen.queryByText(strings['gpt.failedTitle'])).toBeNull();
     expect(f.count('pkceCancel')).toBe(0);
     await userEvent.click(screen.getByRole('button', { name: /check/i }));
-    expect(await screen.findByText(strings['or.step3'])).toBeInTheDocument();
+    expect(await screen.findByText(strings['or.step3'], { exact: false })).toBeInTheDocument();
     expect(f.onSigned).not.toHaveBeenCalled();
   });
 
   it('the poll runs out of time while the code is on its way, then its answer is lost: Check never reopens the field, nothing is sent twice', async () => {
     const code = held();
     const f = setup({ pkceStart: [ok({ job_id: 'j1' })], pkcePoll: [pending()], pkceCode: [code.answer] });
-    await screen.findByText(strings['or.step3']);
+    await screen.findByText(strings['or.step3'], { exact: false });
     await paste(PASTE);
     await userEvent.click(finishBtn());
     expect(f.count('pkceCode')).toBe(1);

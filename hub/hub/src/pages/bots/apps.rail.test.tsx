@@ -1,6 +1,5 @@
-// Vitest: the list's Chat apps column. In a rail each row draws each app's mark alone (named by its
-// label), on the row's meta line; a Bot with no chat app draws nothing there. The wide List table keeps the column, and a
-// Bot with no chat app shows a dash in its cell, never a blank one.
+// Vitest: the Chat apps column of All Bots in a browser. A Bot with no chat app shows a dash in its cell, never a blank one. An
+// open Bot replaces the list (the menu names the other Bots), so there is no rail to draw the apps in.
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { act, renderPage as renderPageRaw, screen } from '@app/testing';
 import { localSetting } from '@core';
@@ -21,18 +20,14 @@ beforeAll(async () => {
 const CHIEF = 'c-atlas~a1b2c3d4e5f60718293a4b5c~chief';
 
 describe('the Chat apps column', () => {
-  it('in a rail a row with chat apps draws each app as its mark, named by its label', async () => {
+  it('an open Bot has the page to itself: no list stands beside it as a rail', async () => {
     await renderPage(page, { path: `/bots?sel=${encodeURIComponent(CHIEF)}` });
     await screen.findByRole('heading', { level: 2, name: 'Chief' });
-    const rail = document.querySelector('[data-rail]') as HTMLElement;
-    expect(rail, 'the list is a rail').not.toBeNull();
-    const marks = [...rail.querySelectorAll('[data-chat-app]')];
-    expect(marks.length, 'marks in the rail').toBeGreaterThan(1);
-    for (const m of marks) expect(m.getAttribute('aria-label') ?? '').toMatch(/^(Telegram|Slack|Discord)$/);
+    expect(document.querySelector('[data-rail]')).toBeNull();
   });
 
-  it('in the table a Bot with no chat app shows a dash in its cell, not a blank one', async () => {
-    await renderPage(page, { path: '/bots' });
+  it('a Bot with no chat app shows a dash in its cell, not a blank one', async () => {
+    await renderPage(page, { path: '/bots?view=all' });
     const head = await screen.findByRole('columnheader', { name: strings['col.apps'] });
     const table = head.closest('table') as HTMLElement;
     const at = [...(head.parentElement as HTMLElement).children].indexOf(head);

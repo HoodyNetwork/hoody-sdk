@@ -48,45 +48,35 @@ describe('turns', () => {
   });
 });
 
-describe('the closed step trail previews one step', () => {
+describe('the closed step trail is one line: how many steps, and what did not go well', () => {
   const view = (b: Steps) => {
     vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
     return render(<SessionView source={source(snap([user('u1', 'Go'), b, reply('r1', 'Done')]))} size="l" />);
   };
-  it('all fine: the newest step, beside the button and outside its name; open, the preview goes and the rows show', () => {
+  it('all fine: the number of steps alone; open, the rows show', () => {
     view(steps([
       { id: 'a', state: 'ok', verb: 'Read file', summary: '/a/one.ts' },
       { id: 'b', state: 'ok', verb: 'Write file', summary: '/a/two.ts' },
     ]));
-    const button = screen.getByRole('button', { name: '2 steps Done' });
-    const peek = document.querySelector('[data-trail-peek]') as HTMLElement;
-    expect(peek.textContent).toBe('Write file/a/two.ts');
-    expect(button.contains(peek)).toBe(false);
+    const button = screen.getByRole('button', { name: 'Worked in 2 steps' });
+    expect(screen.queryByText('/two.ts')).toBeNull();
     fireEvent.click(button);
-    expect(document.querySelector('[data-trail-peek]')).toBeNull();
-    expect(screen.getByText('/a/one.ts')).toBeTruthy();
-    expect(screen.getByText('/a/two.ts')).toBeTruthy();
+    expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['DoneRead file/a/one.ts', 'DoneWrite file/a/two.ts']);
   });
-  it('a failed step is previewed before the newest', () => {
+  it('a failed step is named on the closed line', () => {
     view(steps([
       { id: 'a', state: 'ok', verb: 'Read file', summary: '/a/one.ts' },
       { id: 'b', state: 'failed', verb: 'Run', summary: 'npm test', note: 'exit 1' },
       { id: 'c', state: 'ok', verb: 'Write file', summary: '/a/two.ts' },
     ], { state: 'failed' }));
-    expect((document.querySelector('[data-trail-peek]') as HTMLElement).textContent).toBe('Runnpm test');
+    expect(screen.getByRole('button', { name: 'Worked in 3 steps, 1 failed' })).toBeTruthy();
   });
-  it('a step whose result never came back is previewed before the newest', () => {
+  it('a step whose result never came back is named on the closed line', () => {
     view(steps([
       { id: 'a', state: 'unknown', verb: 'Edit file', summary: '/a/b.ts', note: 'This step may have run.' },
       { id: 'b', state: 'ok', verb: 'Write file', summary: '/a/two.ts' },
     ]));
-    expect((document.querySelector('[data-trail-peek]') as HTMLElement).textContent).toBe('Edit file/a/b.ts');
-  });
-  it('an open trail wraps each step\'s summary (two lines at most; the open row shows it whole: StepTrail.test.tsx), the closed preview stays one line', () => {
-    const trail = css('StepTrail.module.css');
-    expect(body(trail, '.stepSum')).toMatch(/overflow-wrap:\s*anywhere/);
-    expect(body(trail, '.stepSum')).not.toMatch(/white-space:\s*nowrap/);
-    expect(body(trail, '.trailPeek')).toMatch(/white-space:\s*nowrap/);
+    expect(screen.getByRole('button', { name: 'Worked in 2 steps May have gone through' })).toBeTruthy();
   });
 });
 
@@ -163,7 +153,7 @@ describe('the Needs-you bar keeps one row', () => {
     const what = within(bar).getByText('Allow git push?');
     const group = what.parentElement as HTMLElement;
     expect(group.parentElement).toBe(bar);
-    expect(within(group).getByText('Waiting for you')).toBeTruthy();
+    expect(within(group).getByText('Needs you')).toBeTruthy();
     expect(within(group).getByText('1 more')).toBeTruthy();
     expect(within(group).queryByRole('button')).toBeNull();
     expect(group.compareDocumentPosition(within(bar).getByRole('button', { name: 'Show' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

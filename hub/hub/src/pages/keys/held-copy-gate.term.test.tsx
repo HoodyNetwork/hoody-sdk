@@ -50,7 +50,7 @@ test('made key: Copy the command asks the screen', async () => {
   if (!name.states.focused && name.actions.includes('focus')) { act(name, 'focus'); await s.settle(); }
   act(getByRef(semanticsOf(rootOf(s)), name.ref), 'type', 'gate-key');
   await s.settle();
-  await press(s, named('Make key'), 'Make key');
+  await press(s, named('Create key'), 'Create key');
   for (let i = 0; i < 3; i++) { await new Promise((q) => setTimeout(q, 50)); await s.settle(); }
   expect(s.frame).toContain('gate-key is ready');
   expect(s.frame).toContain('Copy it now.');

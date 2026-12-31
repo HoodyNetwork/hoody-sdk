@@ -1,10 +1,10 @@
 // Vitest: the thinking level in the message box (ThinkLevel.tsx, useChatThinking.ts). It offers only the levels the model takes, says
 // whose thinking it is, sends one press once, and says why it cannot be changed now.
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { providers } from '@core';
-import { catalogueLevels, chatLevels, saidLevels } from './useChatThinking';
+import { catalogueLevels, chatLevels, levelsWhy, saidLevels } from './useChatThinking';
 import { levelRefusal, levelRefusalOf } from './levelRefusal';
 import { lacksLevel, ThinkLevel, ThinkLevelLine, ThinkLevelRow, type ThinkLevelLineProps, type ThinkLevelProps } from './ThinkLevel';
 import outcomes from '../forms/forms.strings.en.json';
@@ -22,6 +22,38 @@ describe('the control', () => {
   it('is not there for a model that takes no level', () => {
     show({ levels: [] });
     expect(screen.queryByRole('button')).toBeNull();
+  });
+  it('where one is started it stands there all the same, off: it says why, opens nothing and sends nothing', async () => {
+    for (const [off, why] of [['none', 'tl.refusedNone'], ['old', 'tl.why.old'], ['unread', 'tl.why.unread']] as const) {
+      const onPick = show({ levels: [], off });
+      const it = screen.getByRole('button', { name: 'Thinking' });
+      expect(it).toHaveAttribute('aria-disabled', 'true');
+      expect(it).toHaveAccessibleDescription(strings[why]);
+      await userEvent.click(it);
+      expect(screen.queryByRole('menu')).toBeNull();
+      expect(onPick).not.toHaveBeenCalled();
+      cleanup();
+    }
+    // A level that goes along while the model's levels are not read is named.
+    show({ levels: [], off: 'unread', value: 'high' });
+    expect(screen.getByRole('button', { name: 'How hard it thinks: High' })).toHaveTextContent('High');
+  });
+  it('why there is none to choose: never "none" while nobody said so', () => {
+    const ev = (row?: object) => ({ catalogue: { state: 'ok', value: { cat: { bySpec: row ? { 'x/one': row } : {} } } } }) as unknown as providers.Evidence;
+    const claude = (models: object[]) => ({ catalogue: { state: 'loading' }, claude: { state: 'ok', value: { models, efforts: [] } } }) as unknown as providers.Evidence;
+    expect(levelsWhy(null, 'hoody-ai/hoody-free', [], undefined)).toBe('none');
+    expect(levelsWhy(null, 'x/one', [], true)).toBe('unread');
+    expect(levelsWhy(ev(), 'x/one', [], true)).toBe('unread');
+    expect(levelsWhy(ev({}), 'x/one', [], true)).toBe('unread');
+    expect(levelsWhy(ev({ efforts: [] }), 'x/one', [], true)).toBe('none');
+    expect(levelsWhy(claude([{ id: 'small', efforts: [] }]), 'claude-code/small', [], true)).toBe('none');
+    expect(levelsWhy(claude([{ id: 'small' }]), 'claude-code/small', [], true)).toBe('unread');
+    expect([true, false, undefined].map((takes) => levelsWhy(ev({ efforts: ['low'] }), 'x/one', ['low'], takes))).toEqual([undefined, 'old', 'unread']);
+  });
+  it('in the message box it is its sign alone while the level is not told, never a word that is no level', () => {
+    show({ always: true, value: null });
+    expect(screen.getByRole('button').textContent).toBe('');
+    expect(screen.getByRole('button')).toHaveAccessibleName('Thinking');
   });
   it('names the level in use and offers the model\'s own setting and its levels, no other', () => {
     show({ value: 'medium' });
@@ -79,8 +111,8 @@ describe('the control', () => {
     expect(list).toHaveTextContent('Default');
     expect(screen.getByText(/^Maximum is set, but this model/)).toBeInTheDocument();
     await userEvent.click(list);
-    expect(screen.queryByRole('option', { name: 'Maximum' })).toBeNull();
-    await userEvent.click(await screen.findByRole('option', { name: 'Default' }));
+    expect(screen.queryByRole('option', { name: /^Maximum/ })).toBeNull();
+    await userEvent.click(await screen.findByRole('option', { name: /^Default/ }));
     expect(onPick.mock.calls).toEqual([['']]);
   });
   it('locked: the menu says why and nothing is sent', () => {

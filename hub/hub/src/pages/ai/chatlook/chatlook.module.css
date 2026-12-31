@@ -1,0 +1,60 @@
+/* The one look of a chat, for AI and Bots: put `chat` on an element around the chat. It hangs only on attributes the chat
+   engines draw already (README.md lists them), never on their class names, and changes no engine file. */
+.chat {
+  --chat-me: var(--me-bg);
+  --chat-me-line: var(--me-line);
+}
+
+/* ── The person's message: a quiet blue plate at the end edge ── */
+.chat [data-k='user'] > [data-copy-host]:not([data-incoming]) > div > div:first-child {
+  padding: 10px 14px;
+  border-color: var(--chat-me-line);
+  background: var(--chat-me);
+  color: var(--hx-ink);
+}
+
+.chat [data-reading] > [data-mine] {
+  --hx-fill: var(--chat-me);
+  --field-off-bg: var(--hx-fill);
+  --hx-panel-line: var(--chat-me-line);
+
+  align-items: flex-end;
+}
+
+.chat [data-reading] > [data-mine] > :first-child { justify-content: flex-end; }
+.chat [data-reading] > [data-mine] > * > * { margin-inline-start: auto; }
+.chat [data-reading] > [data-mine] > :first-child > * { margin-inline-start: 0; }
+
+/* ── The reply: open text, name and time above it ── */
+.chat [data-k='reply'],
+.chat [data-chat='reply'] { font: 400 16px/26px var(--font-text); }
+
+/* ── Steps and reports: a card with one line ── */
+.chat [data-chat='card'] {
+  box-sizing: border-box;
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--hx-panel-line);
+}
+
+.chat [data-chat='card'],
+.chat [data-chat='question'] {
+  border-radius: var(--r-card);
+  background: var(--hx-card);
+}
+
+/* ── The question: even edges, room inside, its Allow is the only yellow. The kit draws the frame of `data-ask-gate` ── */
+.chat [data-ask-gate],
+.chat [data-chat='question'] { padding: var(--sp-4) var(--sp-5) var(--sp-5); }
+
+.chat [data-chat='question'] { border: 1px solid var(--hx-line-strong); }
+
+/* ── One activity line above the message box: no second frame ── */
+.chat [data-work-bar],
+.chat [data-chat='activity'] {
+  border-color: transparent;
+  background: transparent;
+}
+
+@media (forced-colors: active) {
+  .chat [data-work-bar], .chat [data-chat='activity'] { border-color: CanvasText; }
+}

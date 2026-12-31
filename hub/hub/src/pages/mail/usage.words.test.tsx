@@ -21,7 +21,7 @@ const usage = (sendsMax: number) => reply(routes.usage, () => answers.ok({
 
 describe('usage: plain words', () => {
   it('the ramp note names the limit it grows to, formatted, under the sent count', async () => {
-    await renderPage(page, { path: '/mail/usage', rules: [usage(10000)] });
+    await renderPage(page, { path: '/mail/usage?all=1', rules: [usage(10000)] });
     const want = strings['usage.ramp'].replace('{{max}}', formatNumber(10000));
     const note = await screen.findByText(want, undefined, WAIT);
     expect(note.textContent).not.toContain('10000');
@@ -33,21 +33,21 @@ describe('usage: plain words', () => {
   });
 
   it('the fast-reading space says a full one is normal, in a calm line of its own (no tip to open)', async () => {
-    await renderPage(page, { path: '/mail/usage' });
+    await renderPage(page, { path: '/mail/usage?all=1' });
     expect(await screen.findByText(strings['usage.cacheHelp'], undefined, WAIT)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: new RegExp(strings['usage.label.mail_cache_mb']) })).toBeNull();
     cleanup();
   });
 
   it('the Automation card, which counts hooks too, says that it is the AI filter that uses AI credit', async () => {
-    await renderPage(page, { path: '/mail/usage' });
+    await renderPage(page, { path: '/mail/usage?all=1' });
     expect(await screen.findByText(strings['usage.aiCredit'], undefined, WAIT)).toBeInTheDocument();
     expect(screen.queryByText(strings['aifilter.credit'])).toBeNull();
     cleanup();
   });
 
   it('each mailbox under Storage per mailbox opens its Storage and data settings', async () => {
-    await renderPage(page, { path: '/mail/usage', rules: [usage(500)] });
+    await renderPage(page, { path: '/mail/usage?all=1', rules: [usage(500)] });
     await screen.findByText(strings['usage.perBoxStorage'], undefined, WAIT);
     await waitFor(() => {
       const links = screen.getAllByRole('link').map((a) => a.getAttribute('href') ?? '');

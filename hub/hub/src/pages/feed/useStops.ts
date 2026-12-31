@@ -8,6 +8,7 @@
 //
 // It never moves the page while a finger is on it, and never once somebody has begun to scroll by themselves.
 import { motionOff } from '@kit';
+import { hostEnv } from '@core';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import type { Line } from './line';
 import { createSwipes, dirOf, isNotch, type Dir } from './swipe';
@@ -44,8 +45,10 @@ export interface Stops {
   /** For each place of the area: a change of its height moves nothing on the screen. */
   watch: (slot: HTMLElement | null) => (() => void) | undefined;
   /** How high the card with this key was when it was drawn last. */
-  heightOf: (key: string) => number | undefined;
+  heightOf: (key: string) => CardHeight | undefined;
 }
+/** In px, or as high as the room. */
+type CardHeight = number | '100%';
 
 // ── where the places stand ────────────────────────────────────────────────────────
 const slotOf = (el: HTMLElement, place: number): HTMLElement => el.children[Math.max(0, Math.min(place, el.children.length - 1))] as HTMLElement;
@@ -70,13 +73,15 @@ function seenTo(el: HTMLElement, near: number): number {
   while (at + 1 < el.children.length && endOf(el, at) < el.scrollTop - NEAR_PX) at++;
   return at;
 }
-/** Whether this field can be scrolled further that way. */
-const hasMore = (field: HTMLTextAreaElement, dir: Dir): boolean => (dir > 0 ? field.scrollTop + field.clientHeight < field.scrollHeight - 1 : field.scrollTop > 0);
+/** What scrolls in itself on a card: the field somebody writes in, and a long question on a phone (useQuestionRoom.ts). */
+const scrollerOf = (at: EventTarget | null): HTMLElement | null => (at instanceof HTMLTextAreaElement ? at : at instanceof Element ? at.closest<HTMLElement>('[data-scrolls]') : null);
+/** Whether it can be scrolled further that way. */
+const hasMore = (field: HTMLElement, dir: Dir): boolean => (dir > 0 ? field.scrollTop + field.clientHeight < field.scrollHeight - 1 : field.scrollTop > 0);
 /** Somebody writes on it: the field and the button that sends the words stand at its end. */
 const isWritten = (slot: HTMLElement): boolean => slot.querySelector('[data-writing]') !== null;
 
 /** The heights of the cards, by their key. They are there again after a look at another page. */
-const known = new WeakMap<Line, Map<string, number>>();
+const known = new WeakMap<Line, Map<string, CardHeight>>();
 
 /** `address`: what stands in the page's address and changes while the page stays (the open sheet). */
 export function useStops(box: RefObject<HTMLDivElement | null>, line: Line, count: number, address: string): Stops {
@@ -94,6 +99,44 @@ export function useStops(box: RefObject<HTMLDivElement | null>, line: Line, coun
     box.current?.toggleAttribute('data-moving', place !== null);
   }, [box]);
 
+  const heights = useMemo(() => {
+    const all = known.get(line) ?? new Map<string, CardHeight>();
+    known.set(line, all);
+    return all;
+  }, [line]);
+  /** Before the place changes: some of the cards that are drawn now are not any more then. One that is just as high as the room stays
+   *  so when the room gets another height for the card on the screen (useCardRoom.ts). */
+  const remember = useCallback((el: HTMLElement): void => {
+    for (const slot of el.querySelectorAll<HTMLElement>(':scope > [data-feed-drawn]')) {
+      const { height } = slot.getBoundingClientRect();
+      heights.set(slot.dataset.feedKey ?? '', Math.abs(height - el.clientHeight) <= 1 ? '100%' : height);
+    }
+  }, [heights]);
+  const heightOf = useCallback((key: string) => heights.get(key), [heights]);
+
+  const arrive = useCallback((place: number): void => {
+    const el = box.current;
+    now.current.near = place;
+    now.current.since = Date.now();
+    if (el && el.children.length > 0) {
+      // A focused button disappears when its card becomes a row. Move focus to the persistent article before that happens.
+      const focused = hostEnv().browserPage === true ? document.activeElement : null;
+      const next = slotOf(el, place);
+      if (focused && focused !== el && el.contains(focused) && !next.contains(focused)) next.focus({ preventScroll: true });
+      if (isLaidOut(el)) remember(el);
+    }
+    setNear(place);
+  }, [box, remember]);
+
+  // Jumping over a row turns it into a full card above the destination. Read the destination's top only after that render.
+  const jump = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    if (jump.current !== near) return;
+    jump.current = null;
+    const el = box.current;
+    if (isLaidOut(el) && now.current.aim === near) el.scrollTo({ top: topOf(el, near), behavior: 'instant' });
+  }, [box, near]);
+
   const go = useCallback((to: number): void => {
     // Whoever goes somewhere, back to an answer they took back for one, is not brought on after it.
     clearTimeout(timer.current);
@@ -102,16 +145,24 @@ export function useStops(box: RefObject<HTMLDivElement | null>, line: Line, coun
     const place = Math.max(0, Math.min(to, now.current.count));
     if (!isLaidOut(el)) {
       // It is there at once.
-      now.current.near = place;
-      setNear(place);
+      arrive(place);
       line.sees(place);
       line.rests(place);
       return;
     }
+    if (place > now.current.near + 1) {
+      aimAt(place);
+      jump.current = place;
+      line.sees(place);
+      arrive(place);
+      return;
+    }
     const top = topOf(el, place);
     if (Math.abs(el.scrollTop - top) < 1) {
-      // It stands there already, so nothing scrolls and nothing says that it has come to rest.
+      // It stands there already, so nothing scrolls and nothing says that it has come to rest. A movement that has only just begun ends here.
+      if (now.current.aim !== null) el.scrollTo({ top, behavior: 'instant' });
       aimAt(null);
+      if (place !== now.current.near) arrive(place);
       line.rests(place);
       return;
     }
@@ -119,7 +170,7 @@ export function useStops(box: RefObject<HTMLDivElement | null>, line: Line, coun
     // Far away it is there at once: nobody wants to see twenty cards rush by.
     const isFar = Math.abs(place - now.current.near) > 3;
     el.scrollTo({ top, behavior: isFar || motionOff() ? 'instant' : 'smooth' });
-  }, [box, line, aimAt]);
+  }, [box, line, aimAt, arrive]);
 
   const by = useCallback((dir: 1 | -1, isRepeat = false): void => {
     const { aim, near: at } = now.current;
@@ -127,6 +178,12 @@ export function useStops(box: RefObject<HTMLDivElement | null>, line: Line, coun
     if (isRepeat && aim !== null) return;
     const el = box.current;
     if (aim === null && isLaidOut(el)) {
+      // Through a question that scrolls in itself, before anything else moves.
+      const words = slotOf(el, at).querySelector<HTMLElement>('[data-scrolls]');
+      if (words && hasMore(words, dir)) {
+        words.scrollBy({ top: dir * words.clientHeight * STEP, behavior: motionOff() ? 'instant' : 'smooth' });
+        return;
+      }
       // Through a card that is higher than the room, before it goes on.
       const to = dir > 0 ? Math.min(endOf(el, at), el.scrollTop + el.clientHeight * STEP) : Math.max(topOf(el, at), el.scrollTop - el.clientHeight * STEP);
       if ((to - el.scrollTop) * dir > NEAR_PX) {
@@ -160,11 +217,6 @@ export function useStops(box: RefObject<HTMLDivElement | null>, line: Line, coun
     if (Math.abs(el.scrollTop - to) > 0.5) el.scrollTo({ top: to, behavior: 'instant' });
   }, [box]);
 
-  const heights = useMemo(() => {
-    const all = known.get(line) ?? new Map<string, number>();
-    known.set(line, all);
-    return all;
-  }, [line]);
   const sizes = useRef<ResizeObserver | null>(null);
   const watch = useCallback((slot: HTMLElement | null) => {
     if (!slot || typeof ResizeObserver === 'undefined') return undefined;
@@ -173,12 +225,6 @@ export function useStops(box: RefObject<HTMLDivElement | null>, line: Line, coun
     watching.observe(slot);
     return () => watching.unobserve(slot);
   }, [settle]);
-  /** Before the place changes: some of the cards that are drawn now are not any more then. */
-  const remember = useCallback((el: HTMLElement): void => {
-    for (const slot of el.querySelectorAll<HTMLElement>(':scope > [data-feed-drawn]')) heights.set(slot.dataset.feedKey ?? '', slot.offsetHeight);
-  }, [heights]);
-  const heightOf = useCallback((key: string) => heights.get(key), [heights]);
-
   useLayoutEffect(() => { now.current.ours = Date.now() + OURS_MS; }, [address]);
   // It opens where one left it, before anything is drawn.
   useLayoutEffect(() => {
@@ -238,10 +284,7 @@ export function useStops(box: RefObject<HTMLDivElement | null>, line: Line, coun
       const place = nearest(el, here);
       line.sees(seenTo(el, place));
       if (place !== now.current.near) {
-        now.current.near = place;
-        now.current.since = Date.now();
-        remember(el);
-        setNear(place);
+        arrive(place);
         // The agent hears of what was gone past while the scroll still goes on, so new cards are there in time.
         line.passes(place - 1);
       }
@@ -254,7 +297,7 @@ export function useStops(box: RefObject<HTMLDivElement | null>, line: Line, coun
       aimAt(null);
     };
     const onUp = (): void => { now.current.held = false; };
-    /** What is seen of the next card is a way to it, and so is Tab into it. */
+    /** A press on a row or a screen reader moving focus to its article brings it to the top. */
     const onCome = (e: Event): void => {
       const at = e.target instanceof Element ? [...el.children].findIndex((x) => x.contains(e.target as Element)) : -1;
       // Another press on the card with a fresh answer: go on at once. The second half of a double click says nothing.
@@ -276,8 +319,9 @@ export function useStops(box: RefObject<HTMLDivElement | null>, line: Line, coun
     const swipes = createSwipes();
     const onWheel = (e: WheelEvent): void => {
       if (e.ctrlKey || e.shiftKey || e.defaultPrevented || (e.deltaX === 0 && e.deltaY === 0)) return;
-      // Long words in their field: the wheel goes through them, and what glides on at their end moves no card.
-      if (e.deltaY !== 0 && e.target instanceof HTMLTextAreaElement && hasMore(e.target, dirOf(e))) {
+      // Long words in their field or in the question: the wheel goes through them, and what glides on at their end moves no card.
+      const words = scrollerOf(e.target);
+      if (e.deltaY !== 0 && words && hasMore(words, dirOf(e))) {
         swipes.spends(e);
         return;
       }
@@ -320,7 +364,7 @@ export function useStops(box: RefObject<HTMLDivElement | null>, line: Line, coun
       for (const up of ['touchend', 'touchcancel'] as const) el.removeEventListener(up, onUp);
       window.removeEventListener('pointerup', onUp);
     };
-  }, [box, line, settle, remember, go, by, aimAt]);
+  }, [box, line, settle, remember, go, by, aimAt, arrive]);
 
   const stands = useCallback((place: number): boolean => !isLaidOut(box.current) || (place === now.current.near && Date.now() - now.current.since >= STANDS_MS), [box]);
   return { near, go, by, answered, stands, watch, heightOf };

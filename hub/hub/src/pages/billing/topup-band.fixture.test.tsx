@@ -7,6 +7,8 @@ import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testin
 import { resetUnknownCheckouts } from './data';
 import page from './page';
 import strings from './strings.en.json';
+import lost from '@kit/states/lostAnswer.strings.en.json';
+import states from '@kit/states/strings.en.json';
 
 const band = () => document.querySelector('[data-band="topup-unknown"]') as HTMLElement | null;
 
@@ -14,8 +16,9 @@ async function leaveUnknown() {
   const r = await renderPage(page, { state: 'topup-unknown', path: '/billing?sheet=funds' });
   const dialog = await screen.findByRole('dialog');
   await userEvent.click(await within(dialog).findByRole('button', { name: strings['top.go'] }));
-  await within(dialog).findByText(strings['top.unknownTitle']);
-  await userEvent.click(within(dialog).getByRole('button', { name: strings['action.cancel'] }));
+  await within(dialog).findByText(lost.title);
+  // "Close", never "Cancel": the payment may be under way.
+  await userEvent.click(within(dialog).getByText(strings['action.close']));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   return r;
 }
@@ -54,9 +57,9 @@ describe('an unknown top-up on a fixture page', () => {
     await waitFor(() => expect(band()).not.toBeNull());
     act(() => router.history.push('/billing?sheet=funds'));
     const dialog = await screen.findByRole('dialog');
-    await within(dialog).findByText(strings['top.unknownTitle']);
+    await within(dialog).findByText(lost.title);
     expect(band()).not.toBeNull();
-    await userEvent.click(within(dialog).getByRole('button', { name: strings['action.cancel'] }));
+    await userEvent.click(within(dialog).getByText(strings['action.close']));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(band()).not.toBeNull();
   });
@@ -74,7 +77,8 @@ describe('an unknown top-up on a fixture page', () => {
     await waitFor(() => expect(band()).not.toBeNull());
     act(() => router.history.push('/billing?sheet=funds'));
     const dialog = await screen.findByRole('dialog');
-    await userEvent.click(await within(dialog).findByRole('button', { name: strings['top.forget'] }));
+    await userEvent.click(await within(dialog).findByRole('button', { name: lost.more }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: states['err.stopTracking'] }));
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: strings['top.forgetConfirm'] }));
     await waitFor(() => expect(band()).toBeNull());
     await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: strings['action.cancel'] }));

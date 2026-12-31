@@ -5,12 +5,36 @@
   min-block-size: 100%;
 }
 
+/* Out of view while another step of the window shows. */
+.layout[hidden],
+.layout.accordion[hidden] {
+  display: none;
+}
+
+/* The step, and the section that was stepped into, take the focus for the next key: they draw no ring of their own. */
+.layout:focus,
+.content:focus {
+  outline: none;
+}
+
 .rail {
   min-inline-size: 0;
   border-inline-end: var(--bw) solid var(--hx-panel-line);
-  background: var(--hx-table-head-bg);
+  background: var(--window-list-bg);
   --ring-gap: var(--hx-table-head-bg);
   --focus-ring: 0 0 0 2px var(--ring-gap), 0 0 0 4px var(--hx-focus);
+}
+
+/* The ground is one quiet step from the content's, so the chosen entry is a tint of its own ink. Named from the layout on: a
+   look's own colour of a chosen entry (SectionMenu) is for a list on the page's ground. */
+.layout .rail .menu > button[aria-current] {
+  background: color-mix(in srgb, var(--here-ink) 12%, transparent);
+  color: var(--here-ink);
+}
+
+/* In the dark the look's own colour of the chosen place, with a little of its ink: in some looks it hardly shows alone. */
+:global(:root[data-hx-theme='dark']) .rail .menu > button[aria-current] {
+  background: color-mix(in srgb, var(--here-ink) 10%, var(--here-bg));
 }
 
 .rail .menu {
@@ -28,16 +52,50 @@
   display: none;
 }
 
+/* A name and its small line are one pair: they stand closer to each other than to the next entry. */
+.rail .menu > button [data-summary] {
+  margin-block-start: calc(-1 * var(--sp-half));
+}
+
+/* A value that begins with a Latin name keeps its own order, and stands under the entry's name all the same. */
+.rail .menu > button [data-summary]:dir(rtl) {
+  text-align: right;
+}
+
+/* The same room all round the chosen entry, and the words or signs on the edge the window's head starts on. */
+.layout:not(.grid) .rail .menu {
+  --entry-inset: var(--sp-2);
+
+  gap: calc(var(--sp-1) + var(--sp-half));
+  padding-inline: calc(var(--surface-inset) - var(--entry-inset));
+}
+
+/* A low window keeps the whole list in sight before it keeps the wider room. */
+@media (height < 700px) {
+  .layout:not(.grid) .rail .menu {
+    gap: var(--sp-half);
+  }
+}
+
+/* A sign is smaller than its box. */
+.layout:not(.grid) .rail .menu:has(> button > span svg) {
+  padding-inline: calc(var(--surface-inset) - var(--entry-inset) - (var(--sign-row-size) - var(--icon-md)) / 2);
+}
+
+/* A line of text has a pixel more room under its letters than over them: the pixel at the top evens the two. */
+.layout:not(.grid) .rail .menu > button {
+  padding: calc(var(--sp-1) + var(--sp-half) + var(--bw)) var(--entry-inset) calc(var(--sp-1) + var(--sp-half));
+}
+
 .group {
-  padding: var(--sp-2) var(--sp-3);
+  padding: 0 var(--sp-2) var(--sp-2);
   color: var(--hx-muted);
   font: var(--t-group);
   overflow-wrap: anywhere;
-  background: var(--hx-fill);
 }
 
 .group:not(:first-child) {
-  padding-block-start: var(--sp-6);
+  padding-block-start: var(--sp-5);
 }
 
 .divider {
@@ -63,6 +121,13 @@
 .layout[data-compact] .rail {
   border-inline-end: none;
   border-block-end: var(--bw) solid var(--hx-panel-line);
+}
+
+/* A list that has the window to itself needs no ground to set it apart. */
+.layout[data-mode='steps'] .rail {
+  border-block-end: none;
+  background: transparent;
+  --ring-gap: transparent;
 }
 
 .layout[data-compact] .menu {

@@ -326,6 +326,9 @@ export interface CheckboxProps extends Omit<AriaCheckboxProps, 'className' | 'st
   description?: ReactNode;
   /** An explanation below an unavailable choice. The caller sets isDisabled. */
   disabledReason?: string;
+  /** The label is a thing's name and the description where it is or whose (a computer, its server): the name semibold,
+   *  each on one line, cut at its end. */
+  named?: boolean;
   /** Extra class for the component root. */
   className?: string;
 }
@@ -351,7 +354,7 @@ const INNER_PRESS = {
 
 /** A choice sent with a form. Use Switch instead for a setting that applies at once, and CheckboxGroup for several
  *  checkboxes under one label. */
-export function Checkbox({ label, description, disabledReason, className, ...rest }: CheckboxProps) {
+export function Checkbox({ label, description, disabledReason, named, className, ...rest }: CheckboxProps) {
   const limit = useContext(LimitContext);
   const limited = limit && rest.value !== undefined && !limit.selected.includes(rest.value);
   const isDisabled = useFieldLock(rest.isDisabled || !!limited);
@@ -366,9 +369,9 @@ export function Checkbox({ label, description, disabledReason, className, ...res
             {isIndeterminate ? <Icon name="minus" size="sm" /> : isSelected ? <Icon name="check" size="sm" /> : null}
           </span>
           {(label || description || reason) && (
-            <span className={s.checkText} {...INNER_PRESS}>
-              {label && <span>{label}</span>}
-              {description && <span className={s.description}>{description}</span>}
+            <span className={cx(s.checkText, named && s.checkNamed)} {...INNER_PRESS}>
+              {label && <span dir={named ? latinDir(label) : undefined}>{label}</span>}
+              {description && <span className={s.description} dir={named ? latinDir(description) : undefined}>{description}</span>}
               {reason && <span className={s.checkReason} id={reasonId} aria-hidden="true">{reason}</span>}
             </span>
           )}

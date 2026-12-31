@@ -11,23 +11,23 @@ const ID = `ad_${'1'.repeat(24)}`;
 const HERE = 'a'.repeat(24);
 const THERE = 'b'.repeat(24);
 const raw = (o: Record<string, unknown> = {}) => ({
-  id: ID, url: 'https://my-shop.link.example/', domain: 'link.example', label: 'my-shop', state: 'live', state_reason: null, frozen_reason: null, enabled: true, dns: 'ready',
+  id: ID, url: 'https://my-shop.hoody.link/', domain: 'hoody.link', label: 'my-shop', state: 'live', state_reason: null, frozen_reason: null, enabled: true, dns: 'ready',
   target: { protocol: 'http', port: 3000 }, computer_id: HERE, project_id: null, move: null, created_at: '2026-12-22T18:00:00.000Z', changed_at: '2026-12-22T18:00:00.000Z', ...o,
 });
 const move = (phase: string, o: Record<string, unknown> = {}) => ({ phase, from_computer_id: THERE, to_computer_id: HERE, started_at: '2026-12-22T18:00:00.000Z', grace_until: null, can_cancel: true, reason: null, ...o });
 const limits = (o: Record<string, unknown> = {}) => ({ data: {
-  enabled: true, domains: [{ name: 'link.example', usable: true, min_plan: 'free' }], plan: 'plus', total: 5, used: 2, changes_per_day: 25, changes_left: 21, next_change_at: null,
+  enabled: true, domains: [{ name: 'hoody.link', usable: true, min_plan: 'free' }], plan: 'plus', total: 5, used: 2, changes_per_day: 25, changes_left: 21, next_change_at: null,
   new_names_per_month: 10, new_names_left: 8, next_new_name_at: null, ...o,
 } });
 
 describe('an address of an answer', () => {
   it('reads its host, its target and its switch', () => {
-    expect(addressOf(raw())).toMatchObject({ host: 'my-shop.link.example', state: 'live', enabled: true, target: { protocol: 'http', port: 3000 }, computerId: HERE });
+    expect(addressOf(raw())).toMatchObject({ host: 'my-shop.hoody.link', state: 'live', enabled: true, target: { protocol: 'http', port: 3000 }, computerId: HERE });
     expect(addressOf(raw({ target: { protocol: 'exec', path: '/hello' } })).target).toEqual({ protocol: 'exec', path: '/hello' });
   });
   it.each([
-    ['a link to another name', { url: 'https://other-shop.link.example/' }],
-    ['a link that is not https', { url: 'http://my-shop.link.example/' }],
+    ['a link to another name', { url: 'https://other-shop.hoody.link/' }],
+    ['a link that is not https', { url: 'http://my-shop.hoody.link/' }],
     ['an id of another shape', { id: 'nope' }],
     ['no switch', { enabled: 'yes' }],
     ['a target it does not know', { target: { protocol: 'tcp', port: 1 } }],
@@ -74,7 +74,7 @@ describe('the limits', () => {
     expect(limitsOf(limits({ used: null, changes_left: null, new_names_left: null }))).toMatchObject({ used: null, changesLeft: null, newNamesLeft: null });
   });
   it('say why a domain takes no new address, also for a reason not known here', () => {
-    const domain = (o: Record<string, unknown>) => limitsOf(limits({ domains: [{ name: 'link.example', min_plan: 'free', ...o }] })).domains[0]!;
+    const domain = (o: Record<string, unknown>) => limitsOf(limits({ domains: [{ name: 'hoody.link', min_plan: 'free', ...o }] })).domains[0]!;
     expect(domain({ usable: true, reason: null }).reason).toBeNull();
     for (const reason of ['plan', 'full', 'unavailable']) expect(domain({ usable: false, reason })).toMatchObject({ usable: false, reason });
     expect(domain({ usable: false, reason: 'resting' }).reason).toBe('other');
@@ -95,7 +95,7 @@ describe('a name', () => {
   it.each(['my-shop', 'abcdef', 'amber-falcon-river-42', `a${'b'.repeat(47)}`])('takes %s', (v) => expect(labelOk(v)).toBe(true));
   it.each(['short', 'My-Shop', '1st-shop', 'my--shop', 'my-shop-', '-my-shop', 'my_shop', 'my shop', `a${'b'.repeat(48)}`])('refuses %s', (v) => expect(labelOk(v)).toBe(false));
   it('the check: free, taken back, refused, and an answer that contradicts itself', () => {
-    const got = (available: boolean, reason: string | null) => nameCheckOf({ data: { domain: 'link.example', label: 'my-shop', available, reason } });
+    const got = (available: boolean, reason: string | null) => nameCheckOf({ data: { domain: 'hoody.link', label: 'my-shop', available, reason } });
     expect(got(true, null).available).toBe(true);
     expect(got(true, 'yours_deleted').reason).toBe('yours_deleted');
     expect(got(false, 'taken').reason).toBe('taken');
@@ -162,15 +162,15 @@ describe('what is sent', () => {
     expect(table.changes.update.input({ id: ID, host: 'h', set: { enabled: false } }).body).toEqual({ enabled: false });
   });
   it('a create always carries its key and its name', () => {
-    const sent = table.changes.create.input({ computerId: HERE, target: { protocol: 'exec', path: '/hello' }, domain: 'link.example', label: 'my-shop', key: 'k-1', press: 'p-1' });
-    expect(sent).toEqual({ idem: 'k-1', body: { computer_id: HERE, target: { protocol: 'exec', path: '/hello' }, domain: 'link.example', label: 'my-shop' } });
+    const sent = table.changes.create.input({ computerId: HERE, target: { protocol: 'exec', path: '/hello' }, domain: 'hoody.link', label: 'my-shop', key: 'k-1', press: 'p-1' });
+    expect(sent).toEqual({ idem: 'k-1', body: { computer_id: HERE, target: { protocol: 'exec', path: '/hello' }, domain: 'hoody.link', label: 'my-shop' } });
   });
 });
 
 describe('a change whose answer was lost', () => {
   const page = (rows: unknown[], o: { computer?: string | null; cursor?: string | null; next?: string | null } = {}) =>
     ({ ...pageOf({ data: { addresses: rows, next_cursor: o.next ?? null } }), computer: o.computer ?? null, cursor: o.cursor ?? null });
-  const add = { op: 'add', p: 'p-1', d:'link.example', l: 'my-shop', c: HERE, pr: 'http', at: 3000 };
+  const add = { op: 'add', p: 'p-1', d:'hoody.link', l: 'my-shop', c: HERE, pr: 'http', at: 3000 };
   it('a create: the list has its name', () => {
     expect(proves(add, [[page([raw()])]])).toBe('applied');
     expect(proves(add, [[page([])]])).toBeUndefined();

@@ -1,7 +1,7 @@
 {
   "conv.add.attach": "Lampirkan",
   "conv.add.computer.title": "Lampirkan file dari komputer",
-  "conv.add.computer.note": "Setiap file dibaca sekali dan ditambahkan ke pesan ini. Belum ada yang dikirim. Anda dapat melampirkan gambar hingga {{img}} dan hingga {{texts}} file teks, masing-masing hingga {{text}}.",
+  "conv.add.computer.note": "Belum ada yang dikirim. Gambar hingga {{img}}, dan hingga {{texts}} file teks, masing-masing hingga {{text}}.",
   "conv.add.computer.chatFolder": "Folder chat ini",
   "conv.add.computer.why.folder": "{{name}} kini berupa folder. Pilih file di dalamnya.",
   "conv.add.computer.why.missing": "{{name}} sudah tidak ada di folder itu.",
@@ -27,6 +27,7 @@
   "conv.add.notes.long": "Tidak ada yang dilampirkan. Catatan ini tidak dapat dilampirkan karena teksnya melebihi {{max}}: {{names}}.",
   "conv.add.notes.over_other": "Pesan ini masih dapat memuat {{count}} file teks lagi.",
   "conv.add.notes.unread_other": "Catatan dari {{count}} komputer yang sedang berjalan tidak dapat dibaca.",
+  "conv.add.notes.unreadOn": "Catatan di {{computer}} gagal dibaca.",
   "conv.add.notes.retry": "Coba lagi",
   "conv.add.notes.failed": "Ada catatan yang tidak dapat dibaca, sehingga tidak ada yang dilampirkan.",
   "conv.add.url.title": "Lampirkan halaman web",

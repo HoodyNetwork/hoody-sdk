@@ -10,6 +10,7 @@
 // Environment set by the scripts:
 //   HUB_PAGE       hub:dev --page <id>: the router keeps that page plus the shell.
 //   HUB_CACHE_DIR  the Vite cache folder, set per run so that parallel runs do not share one.
+import { gzipSync } from 'node:zlib';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -21,6 +22,9 @@ import { coreBarrelFor, hubBoardPairFor, hubDesignerFor, hubFixturesFor, hubRead
 import { configDefaults } from 'vitest/config';
 import { creditedStylesheets } from './scripts/build-credits.ts';
 import { drawingProblems } from './scripts/build-drawings.ts';
+import { onlyFetches, sampleProblems } from './scripts/build-samples.ts';
+import { pageStyles, servedStyleOrder } from './scripts/page-styles.ts';
+import { pageFiles } from './scripts/page-chunks.ts';
 import { bootStrings } from './scripts/page-boot-strings.ts';
 import { languageTables, languageTags, translatedIn } from './scripts/lang-tables.ts';
 import { pagesIndex, SEARCH_INDEX, searchIndexModule, SRC_DIR, type SectionFlags } from './scripts/search-index-gen.ts';
@@ -68,9 +72,10 @@ function liveBlock(fixtures: boolean): Plugin {
  * fixture branches import them. A live path that really uses one keeps it (and the grep shows it).
  */
 const DEV_ONLY = [
-  /\/src\/core\/(world|fixtures|fixture-boot|index\.fixtures)\.ts$/,
+  /\/src\/core\/(world|world\.crowded|fixtures|fixtures\.edge|fixtures\.edge\.model|fixture-boot|index\.fixtures|sampleStart|sampleBlock\.web)\.ts$/,
   /\/src\/pages\/demo\//,
   /\/src\/kit\/gallery\//,
+  /\/src\/pages\/programs\/run\/samples\.ts$/,
 ];
 /** The country flag font's credit (kit/base.css's legal comment) first in each built stylesheet that names the font:
  *  the minifier drops a `/*!` comment anywhere else (scripts/build-credits.ts). */
@@ -107,6 +112,25 @@ function drawingPlaces(): Plugin {
   };
 }
 
+/** Stops a build that kept sample data, by what is really in it (scripts/build-samples.ts). */
+function sampleData(): Plugin {
+  return {
+    name: 'hub-sample-data',
+    apply: 'build',
+    enforce: 'post',
+    generateBundle(_options, bundle) {
+      const chunks = Object.values(bundle).flatMap((out) => (out.type === 'chunk' ? [out] : []));
+      const kept = chunks.flatMap((out) => Object.entries(out.modules).map(([id, m]) => {
+        const at = id.split('?')[0] ?? '';
+        return { file: path.relative(HUB, at).split(path.sep).join('/'), length: m.code !== null && onlyFetches(m.code) ? 0 : m.renderedLength, exports: this.getModuleInfo(id)?.exports ?? [], used: m.renderedExports };
+      }));
+      const source = new Map(kept.filter((k) => /^src\/.*\.tsx?$/.test(k.file) && fs.existsSync(path.join(HUB, k.file))).map((k) => [k.file, fs.readFileSync(path.join(HUB, k.file), 'utf8')] as const));
+      const problems = sampleProblems(kept, source, chunks.every((out) => out.isEntry));
+      if (problems.length > 0) this.error(`sample data in the production build (scripts/build-samples.ts):\n  ${problems.join('\n  ')}`);
+    },
+  };
+}
+
 function devOnly(): Plugin {
   return {
     name: 'hub-dev-only',
@@ -124,49 +148,189 @@ function devOnly(): Plugin {
  * src/kit/kitpure.conformance.test.ts parses every kit module and fails on an unlisted module or a stale entry.
  */
 export const KIT_IMPURE: readonly string[] = [
+  'kit/BotWith.tsx',
+  'kit/PointSign.tsx',
+  'kit/agent/AttachChips.tsx',
+  'kit/agent/AttachPicture.tsx',
+  'kit/agent/Composer.tsx',
   'kit/agent/ConvHeader.tsx',
+  'kit/agent/DisplayShot.tsx',
+  'kit/agent/ExportRows.tsx',
+  'kit/agent/GateCard.tsx',
+  'kit/agent/GateDock.tsx',
+  'kit/agent/Held.tsx',
+  'kit/agent/JumpToNewest.tsx',
+  'kit/agent/LineFold.tsx',
+  'kit/agent/LinkMark.tsx',
+  'kit/agent/LocalPort.tsx',
+  'kit/agent/NeedsBar.tsx',
+  'kit/agent/NotUsedCard.tsx',
+  'kit/agent/PathMark.tsx',
+  'kit/agent/Reply.tsx',
+  'kit/agent/ResultRow.tsx',
+  'kit/agent/RetryDialog.tsx',
+  'kit/agent/SessionTab.tsx',
+  'kit/agent/SessionView.tsx',
+  'kit/agent/SlashMenu.tsx',
   'kit/agent/SplitLayout.tsx',
+  'kit/agent/StartModel.tsx',
+  'kit/agent/StepTrail.tsx',
   'kit/agent/approver-custody.ts',
   'kit/agent/code.ts',
+  'kit/agent/convComposer.ts',
   'kit/agent/decisionEvidence.ts',
   'kit/agent/displayShot.ts',
+  'kit/agent/export.worker.ts',
+  'kit/agent/export/names.ts',
+  'kit/agent/export/zip.ts',
+  'kit/agent/exportReads.ts',
   'kit/agent/live/eval/run.ts',
   'kit/agent/sessionImage.ts',
+  'kit/agent/slim/Crew.tsx',
+  'kit/agent/slim/SlimHead.tsx',
+  'kit/agent/slim/SlimLimit.tsx',
+  'kit/agent/slim/SlimWait.tsx',
   'kit/agent/states/AgentStates.tsx',
+  'kit/agent/things/ThingMark.tsx',
   'kit/ask.ts',
+  'kit/botBody.tsx',
+  'kit/calm/HelpPop.tsx',
+  'kit/calm/ThingCards.tsx',
+  'kit/calm/index.tsx',
+  'kit/chat/ChatHead.tsx',
+  'kit/chat/Face.tsx',
+  'kit/chat/Figure.tsx',
+  'kit/chat/Lamp.tsx',
+  'kit/chat/MessageBox.tsx',
+  'kit/chat/ModelControl.tsx',
+  'kit/chat/Outline.tsx',
+  'kit/chat/PlainBox.tsx',
+  'kit/chat/Talk.tsx',
+  'kit/chat/TaskRow.tsx',
+  'kit/chat/run/FoldCommand.tsx',
+  'kit/chat/run/LineRow.tsx',
+  'kit/chat/run/RunList.tsx',
+  'kit/chat/run/RunRow.tsx',
+  'kit/chat/side/Changes.tsx',
+  'kit/chat/side/CodeLines.tsx',
+  'kit/chat/side/FileLook.tsx',
+  'kit/chat/side/SidePanel.tsx',
+  'kit/chat/side/ViewTabs.tsx',
+  'kit/chat/side/more/MoreRow.tsx',
+  'kit/chat/useRealmPlace.tsx',
   'kit/controls/Button.tsx',
+  'kit/controls/ComputerLink.tsx',
   'kit/controls/Kbd.tsx',
   'kit/controls/Link.tsx',
+  'kit/controls/SegmentedControl.tsx',
+  'kit/controls/SideTabs.tsx',
   'kit/controls/Tabs.tsx',
+  'kit/controls/joined.ts',
+  'kit/data/ComputerGroup.tsx',
+  'kit/data/ComputerSign.tsx',
+  'kit/data/CountTiles.tsx',
   'kit/data/DataTable.tsx',
+  'kit/data/FigureWords.tsx',
   'kit/data/FilterChips.tsx',
+  'kit/data/FilterFace.tsx',
+  'kit/data/FilterPicks.tsx',
+  'kit/data/FilterRange.tsx',
+  'kit/data/FilterWindow.tsx',
   'kit/data/Ids.tsx',
   'kit/data/IpInfo.tsx',
+  'kit/data/ServiceTiles.tsx',
+  'kit/data/UnreadComputers.tsx',
   'kit/data/codeLang.ts',
   'kit/data/drag.tsx',
   'kit/data/highlight.ts',
+  'kit/data/highlightLangs.ts',
+  'kit/data/highlightWeb.ts',
+  'kit/diagram/Diagram.tsx',
+  'kit/diagram/DiagramBox.tsx',
+  'kit/diagram/layout.ts',
   'kit/format.ts',
   'kit/forms/CodeEditor.tsx',
-  'kit/forms/ColorPicker.tsx',
+  'kit/forms/MoreSettings.tsx',
   'kit/forms/Secret.tsx',
   'kit/forms/Select.tsx',
+  'kit/forms/SettingGroup.tsx',
+  'kit/forms/SettingsForm.tsx',
   'kit/forms/sshKey.ts',
   'kit/icons.tsx',
+  'kit/layouts/AreaGroup.tsx',
   'kit/layouts/CardEdge.tsx',
+  'kit/layouts/ColumnHead.tsx',
   'kit/layouts/Faq.tsx',
   'kit/layouts/Layouts.tsx',
   'kit/layouts/ListDetailPage.tsx',
   'kit/layouts/PageHeader.tsx',
+  'kit/layouts/PanelSections.tsx',
+  'kit/layouts/RailPane.tsx',
+  'kit/layouts/anatomy/Section.tsx',
+  'kit/layouts/fieldAboveFoot.ts',
+  'kit/layouts/headSlot.tsx',
   'kit/lazyPanel.tsx',
+  'kit/live/LiveView.tsx',
+  'kit/live/Scaled.tsx',
+  'kit/live/WaitingScreen.tsx',
+  'kit/live/Wallpaper.tsx',
+  'kit/look/ActBoxes.tsx',
+  'kit/look/Gauges.tsx',
+  'kit/look/Lit.tsx',
+  'kit/look/ProgramTags.tsx',
+  'kit/look/Scene.tsx',
+  'kit/look/SpecSheet.tsx',
+  'kit/look/ToolSign.tsx',
+  'kit/look/parts.tsx',
+  'kit/look/readyTunes.ts',
+  'kit/mention/MentionChip.tsx',
+  'kit/mention/MentionMenu.tsx',
+  'kit/mention/mention.list.ts',
+  'kit/mention/mention.pure.ts',
   'kit/overlays/Dialog.tsx',
   'kit/overlays/Drawer.tsx',
+  'kit/overlays/HoverCard.tsx',
+  'kit/overlays/InfoTip.tsx',
   'kit/overlays/Menu.tsx',
+  'kit/overlays/MenuSign.tsx',
+  'kit/overlays/NameMenu.tsx',
   'kit/overlays/Popover.tsx',
+  'kit/overlays/TipParts.tsx',
+  'kit/overlays/WindowScene.tsx',
+  'kit/overlays/hoverTip.tsx',
+  'kit/overlays/titleTips.ts',
+  'kit/overlays/useWindowScene.ts',
+  'kit/path/oneFile.pure.ts',
+  'kit/path/oneFile.ts',
   'kit/perf.ts',
+  'kit/person/GroupMenu.tsx',
+  'kit/person/PersonButton.tsx',
+  'kit/pick/ColorPick.tsx',
+  'kit/pick/FolderPick.tsx',
+  'kit/pick/ModelPickParts.tsx',
+  'kit/pick/OneLine.tsx',
+  'kit/pick/PathBar.tsx',
+  'kit/pick/Pick.tsx',
+  'kit/pick/PickFlag.tsx',
+  'kit/pick/PickScene.tsx',
+  'kit/pick/PickShell.tsx',
+  'kit/pick/PickTiles.tsx',
+  'kit/pick/WhenPick.tsx',
+  'kit/pick/things.tsx',
   'kit/pickers/LanguageFlag.tsx',
+  'kit/pickers/SignInSteps.tsx',
   'kit/pickers/modelPaging.ts',
+  'kit/pickers/providerFigure.tsx',
+  'kit/shortform/index.tsx',
+  'kit/shortform/told.tsx',
+  'kit/start/parts.tsx',
+  'kit/states/OffScreen.tsx',
   'kit/states/Toast.tsx',
+  'kit/states/UpdateBand.tsx',
   'kit/states/errorWords.ts',
+  'kit/steps/AppSketch.tsx',
+  'kit/steps/StartPage.tsx',
+  'kit/steps/TryCard.tsx',
   'kit/strings.ts',
   'kit/theme/designer/codes.ts',
   'kit/theme/designer/contract.ts',
@@ -178,6 +342,8 @@ export const KIT_IMPURE: readonly string[] = [
   'kit/theme/designer/words.ts',
   'kit/theme/look/contrast.ts',
   'kit/theme/look/css.ts',
+  'kit/theme/rules.ts',
+  'kit/theme/tune.ts',
   'kit/theme/v3/catalogue.ts',
   'kit/theme/v3/contract.ts',
   'kit/theme/v3/documents.ts',
@@ -189,9 +355,16 @@ export const KIT_IMPURE: readonly string[] = [
   'kit/theme/v3/text.ts',
   'kit/theme/v3/tiles.ts',
   'kit/theme/v3/walk.ts',
+  'kit/thing/ComputerSide.tsx',
+  'kit/thing/Thing.tsx',
+  'kit/widgets/AgentHint.tsx',
   'kit/widgets/AgentHintParts.tsx',
+  'kit/widgets/AgentHintSetup.tsx',
   'kit/widgets/Chart.pure.ts',
+  'kit/widgets/Chart.tsx',
+  'kit/widgets/StarButton.tsx',
   'kit/widgets/figures.pure.ts',
+  'kit/windowParams.ts',
 ];
 function kitPure(): Plugin {
   return {
@@ -418,8 +591,210 @@ function vitestWorkers(): number {
   return Number.isInteger(n) && n > 0 ? n : Math.max(2, Math.min(12, Math.floor(os.availableParallelism() / 2)));
 }
 
+/** A module as the order of the styles names it: its path under hub/, without what follows a `?`. */
+export const styleName = (id: string): string => path.relative(HUB, id.split('?')[0] ?? '').split(path.sep).join('/');
+
 /** The id of the page-chunk map in index.html (app/pageChunks.ts PAGE_CHUNKS_ID reads it: change both together). */
 const PAGE_CHUNKS_ID = 'hub-page-chunks';
+
+// Render twice from one graph. The first output gives the tree-shaken imports and CSS order
+// (a source walk through @kit includes every export). Only the second output goes to disk.
+// HUB_STYLE_ORDER=<file> (build-single.ts): the first output alone; the order of the style files goes into that file and
+// nothing is built. The one-file Hub puts its styles in the same order (vite.single.config.mts).
+function pageGroups() {
+  const groups = new Map<string, string>();
+  let styles: string | undefined;
+  const name = (id: string) => groups.get(id) ?? null;
+  let enabled = false;
+  const plugin: Plugin = {
+    name: 'hub-page-groups',
+    apply: 'build',
+    // Install both outputs only after the standalone config has had a chance
+    // to spread the plain output and turn off splitting.
+    config(config) {
+      const opts = config.build?.rolldownOptions;
+      const output = opts?.output;
+      if (!opts || !output || Array.isArray(output) || !output.codeSplitting || config.build?.cssCodeSplit === false) return;
+      enabled = true;
+      const splitting = output.codeSplitting === true ? {} : output.codeSplitting;
+      opts.output = [
+        { ...output, plugins: [discard] },
+        { ...output, codeSplitting: { ...splitting, groups: [...(splitting.groups ?? []), { debugName: 'pages', name, includeDependenciesRecursively: false }] } },
+      ].slice(0, process.env.HUB_STYLE_ORDER ? 1 : 2);
+    },
+    augmentChunkHash(c) {
+      // Vite writes CSS names into importers' preload tables after hashing.
+      return c.dynamicImports.length ? styles ?? '' : '';
+    },
+    generateBundle(options, bundle) {
+      if (!enabled || !options.codeSplitting) return;
+      const { views, widgets, shell } = manifests();
+      const chunks = Object.values(bundle).filter(c => c.type === 'chunk');
+      if (styles === undefined) {
+        const { pages, files } = pageFiles(chunks, views, widgets, 'assets/');
+        // Home draws before its widgets are there, and the shell loads the pages' menu counts and top bar links on
+        // every page. Plan both as if they were pages of their own: a file shared with them would keep Home waiting for
+        // all widgets, or bring code of other pages to every page.
+        const plan = new Map<string, string[]>();
+        const view = pageFiles(chunks, views, [], 'assets/');
+        for (const [page, list] of Object.entries(view.pages)) plan.set(page, list.map(i => view.files[i]!));
+        for (const [name, entries] of [['widgets', widgets], ['shell', shell]] as const) {
+          if (!entries.length) this.error('No ' + name + ' found in the page manifests');
+          plan.set(name, [...new Set(entries.flatMap(entry => {
+            const own = pageFiles(chunks, new Map([[entry, name]]), [], 'assets/');
+            return own.pages[name]!.map(i => own.files[i]!);
+          }))]);
+        }
+        const masks = new Map<string, Set<string>>();
+        for (const [page, list] of plan) {
+          for (const name of list) {
+            const file = 'assets/' + name;
+            if (file.endsWith('.css')) continue;
+            if (!masks.has(file)) masks.set(file, new Set());
+            masks.get(file)!.add(page);
+          }
+        }
+        // Leave dynamic entries and interaction-only chunks with Rolldown.
+        const shared = chunks.filter(c => !c.facadeModuleId && masks.has(c.fileName) && !c.fileName.startsWith('assets/engine-'));
+        // Treat each group as a unit, including when another group's imports
+        // pull it into a new page. Never split a group to pay for a merge.
+        const parts = new Map<string, typeof chunks>();
+        for (const c of shared) {
+          const k = [...masks.get(c.fileName)!].join(',');
+          if (!parts.has(k)) parts.set(k, []);
+          parts.get(k)!.push(c);
+        }
+        const sets = [...parts.values()].map(chunks => ({
+          pages: masks.get(chunks[0]!.fileName)!,
+          chunks,
+          size: chunks.reduce((n, c) => n + gzipSync(c.code).length, 0),
+          heavy: chunks.some(c => c.moduleIds.some(id => /Chart|Terminal|CodeEditor|Player|katex|mathjax|xterm|monaco/.test(id))),
+        }));
+        type Part = typeof sets[number];
+        // Gzip estimate, crediting the per-file overhead removed by joining.
+        const budget = new Map([...plan].map(([page, list]) => {
+          const js = list.filter(name => name.endsWith('.js')).length;
+          return [page, page === 'shell' || js === list.length ? 0 : 26000 + 530 * js];
+        }));
+        while (true) {
+          const owner = new Map(sets.flatMap(part => part.chunks.map(c => [c.fileName, part] as const)));
+          let best = 0;
+          let merge: (() => void) | undefined;
+          for (const [i, a] of sets.entries()) for (const b of sets.slice(i + 1)) {
+            const common = [...a.pages].filter(p => b.pages.has(p));
+            if (!common.length) continue;
+            const extra = new Map<Part, Set<string>>();
+            const spend = new Map<string, number>();
+            function add(part: Part | undefined, page: string): boolean {
+              if (!part || part.pages.has(page) || extra.get(part)?.has(page)) return true;
+              const total = (spend.get(page) ?? 0) + part.size;
+              if (part.heavy || total > budget.get(page)!) return false;
+              spend.set(page, total);
+              if (!extra.has(part)) extra.set(part, new Set());
+              extra.get(part)!.add(page);
+              return part.chunks.every(c => c.imports.every(f => add(owner.get(f), page)));
+            }
+            if (![...a.pages].every(p => add(b, p)) || ![...b.pages].every(p => add(a, p))) continue;
+            // Prefer merges that help many pages, giving Home extra weight.
+            const score = (common.length ** 2 + (common.includes('home') ? 100 : 0)) / (500 + [...spend.values()].reduce((x, y) => x + y, 0));
+            if (score <= best) continue;
+            best = score;
+            merge = () => {
+              for (const [part, added] of extra) for (const p of added) part.pages.add(p);
+              for (const [p, n] of spend) budget.set(p, budget.get(p)! - n);
+              a.chunks.push(...b.chunks);
+              a.size += b.size;
+              a.heavy ||= b.heavy;
+              sets.splice(sets.indexOf(b), 1);
+            };
+          }
+          if (!merge) break;
+          merge();
+        }
+        for (const [i, part] of sets.entries()) for (const c of part.chunks) {
+          for (const id of c.moduleIds) groups.set(id, 'shared' + i);
+        }
+        const sheets = pageStyles(bundle, pages, files);
+        styles = [...sheets.values()].join('\n');
+        const order = process.env.HUB_STYLE_ORDER;
+        if (order) fs.writeFileSync(order, JSON.stringify(servedStyleOrder(bundle, sheets.keys(), styleName)));
+      } else {
+        const sheet = this.getFileName(this.emitFile({ type: 'asset', name: 'pages.css', source: styles }));
+        if (path.posix.dirname(sheet) !== 'assets') this.error('Unexpected joined CSS directory');
+        for (const c of chunks) {
+          const css = c.viteMetadata!.importedCss;
+          for (const file of [...css]) if (!file.startsWith('assets/boot-')) {
+            if (c.isEntry || c.name === 'boot' || c.name === 'engine') this.error('Page CSS at startup: ' + file);
+            css.delete(file);
+            delete bundle[file];
+            css.add(sheet);
+          }
+        }
+      }
+    },
+  };
+  const discard: Plugin = {
+    name: 'hub-discard-plan',
+    generateBundle: { order: 'post', handler(options, bundle) {
+      if (!enabled || !options.codeSplitting) return;
+      for (const key of Object.keys(bundle)) delete bundle[key];
+    }},
+  };
+  return plugin;
+}
+
+/**
+ * A stylesheet that failed to load is asked for again by the next page. Vite's loader remembers it as done, so after one
+ * failure (a deploy removed it, or the line dropped) every later page would draw without its styles, all in one file here.
+ * With this, that page fails like the first one and the person gets the notice (shell/staleChunk.ts), or it loads.
+ */
+function forgetFailedStyles(): Plugin {
+  const steps: Array<readonly [RegExp, string]> = [
+    [/(\(err\) => \{\s*)seen\[href\] = void 0;(\s*throw err;)/, '$1delete seen[href];$2'],
+    [/(addEventListener\("error", \(\) => )(rej\([^;]*?\))\);/, '$1(link.remove(), $2));'],
+  ];
+  let split = true;
+  return {
+    name: 'hub-forget-failed-styles',
+    apply: 'build',
+    configResolved(config) {
+      split = config.build.cssCodeSplit; // the one-file Hub loads no stylesheet
+    },
+    transform: {
+      filter: { id: /vite\/preload-helper/ },
+      handler(code) {
+        if (!split) return null;
+        for (const [from, to] of steps) {
+          if (!from.test(code)) this.error("hub-forget-failed-styles: Vite's preload helper has changed; look at it again");
+          code = code.replace(from, to);
+        }
+        return { code, map: null };
+      },
+    },
+  };
+}
+
+function manifests() {
+  const pagesDir = path.join(HUB, 'src', 'pages');
+  const views = new Map<string, string>();
+  const widgets: string[] = [];
+  const shell: string[] = [];
+  for (const id of fs.readdirSync(pagesDir).sort()) {
+    const manifest = path.join(pagesDir, id, 'page.ts');
+    if (!fs.existsSync(manifest)) continue;
+    const source = fs.readFileSync(manifest, 'utf8');
+    const resolve = (load: string) => {
+      const stem = path.join(pagesDir, id, load);
+      return [stem + '.tsx', stem + '.ts', path.join(stem, 'index.tsx'), path.join(stem, 'index.ts')].find((f) => fs.existsSync(f)) ?? stem;
+    };
+    const load = /^ {2}load: \(\) => import\((['"])(\.\/[\w./-]+)\1\),?$/m.exec(source)?.[2];
+    if (load) views.set(resolve(load), id);
+    const list = /\bwidgets:\s*\[([\s\S]*?)\]/.exec(source)?.[1] ?? '';
+    for (const match of list.matchAll(/\bload:\s*\(\)\s*=>\s*import\((['"])(\.\/[\w./-]+)\1\)/g)) widgets.push(resolve(match[2]!));
+    for (const match of source.matchAll(/^ {2}(?:navCount|topBar): \{.*?\bload: \(\) => import\((['"])(\.\/[\w./-]+)\1\)/gm)) shell.push(resolve(match[2]!));
+  }
+  return { views, widgets, shell };
+}
 
 /**
  * The first page's chunks load while the Hub boots. A built index.html carries one JSON data block (never run, so the
@@ -433,22 +808,8 @@ const PAGE_CHUNKS_ID = 'hub-page-chunks';
  * vitest, or in the one-file Hub (one chunk: no page has a chunk of its own, so no block is written).
  */
 function pageChunkMap(): Plugin {
-  const pagesDir = path.join(HUB, 'src', 'pages');
   let base = '/';
   let assets = 'assets/';
-  const views = (): Map<string, string> => {
-    const out = new Map<string, string>();
-    for (const id of fs.readdirSync(pagesDir)) {
-      const manifest = path.join(pagesDir, id, 'page.ts');
-      if (!fs.existsSync(manifest)) continue;
-      const load = /^ {2}load: \(\) => import\((['"])(\.\/[\w./-]+)\1\),?$/m.exec(fs.readFileSync(manifest, 'utf8'))?.[2];
-      if (!load) continue;
-      const stem = path.join(pagesDir, id, load);
-      const file = [`${stem}.tsx`, `${stem}.ts`, path.join(stem, 'index.tsx'), path.join(stem, 'index.ts')].find((f) => fs.existsSync(f));
-      if (file) out.set(file, id);
-    }
-    return out;
-  };
   return {
     name: 'hub-page-chunk-map',
     apply: 'build',
@@ -462,41 +823,9 @@ function pageChunkMap(): Plugin {
         const bundle = ctx.bundle;
         if (!bundle) return undefined;
         const chunks = Object.values(bundle).filter((c) => c.type === 'chunk');
-        const byName = new Map(chunks.map((c) => [c.fileName, c]));
-        // What the entry loads statically is on the page already.
-        const initial = new Set<string>();
-        const walk = (name: string, into: Set<string>, skip: Set<string>) => {
-          if (into.has(name) || skip.has(name)) return;
-          into.add(name);
-          for (const i of byName.get(name)?.imports ?? []) walk(i, into, skip);
-        };
-        for (const c of chunks) if (c.isEntry) walk(c.fileName, initial, new Set());
-        const viewOf = views();
-        const files: string[] = [];
-        const index = new Map<string, number>();
-        const at = (f: string) => {
-          let n = index.get(f);
-          if (n === undefined) {
-            n = files.push(f.slice(assets.length)) - 1;
-            index.set(f, n);
-          }
-          return n;
-        };
-        const pages: Record<string, number[]> = {};
-        for (const c of chunks) {
-          const page = c.facadeModuleId ? viewOf.get(c.facadeModuleId.split('?')[0]!) : undefined;
-          if (!page || c.isEntry) continue;
-          const need = new Set<string>();
-          walk(c.fileName, need, initial);
-          const list: number[] = [];
-          if ([...need].some((n) => !n.startsWith(assets))) continue;
-          for (const name of need) {
-            const chunk = byName.get(name);
-            for (const css of chunk?.viteMetadata?.importedCss ?? []) if (css.startsWith(assets)) list.push(at(css));
-            list.push(at(name));
-          }
-          pages[page] = [...new Set(list)];
-        }
+        if (chunks.length <= 1) return undefined;
+        const { views, widgets } = manifests();
+        const { files, pages } = pageFiles(chunks, views, widgets, assets);
         if (Object.keys(pages).length === 0) return undefined;
         // `<` never appears in a file name; escaped anyway so the block can not end early.
         const json = JSON.stringify({ base: base + assets, files, pages }).replace(/</g, '\\u003c');
@@ -786,6 +1115,21 @@ export default defineConfig(({ command, mode }) => {
   const fixtures = hubFixturesFor(command, mode);
   const designer = hubDesignerFor(command, mode);
   const askEngine = askEngineModules();
+  const output = {
+    comments: false,
+    // Everything the entry imports statically goes in one `boot` chunk: 3 JS + 1 CSS requests at first load instead
+    // of about 15 + 8, which paints #hub-main 0.4-0.6 s sooner on a slow link. The entry
+    // itself (index.html and main.tsx) stays its own chunk: main.tsx awaits bootCore() at top level (in the fixtures
+    // build that imports each page's fixtures chunk), and those lazy chunks import boot, so with the entry inside boot each
+    // would wait on the other and the Hub would never draw.
+    codeSplitting: {
+      groups: [
+        { name: 'boot', tags: ['$initial' as const], test: (id: string) => !/index\.html|[\\/]src[\\/]app[\\/]main\.tsx$/.test(id.replace(/\?.*$/, '')), priority: 100 },
+        // Ask's engines, loaded beside boot and awaited before the first render (askEngineModules).
+        { name: 'engine', test: askEngine.has, priority: 90 },
+      ],
+    },
+  };
   // node_modules linked from outside the repo (a working copy): the cache stays in the copy (hub/.term-cache).
   const cacheDir = process.env.HUB_CACHE_DIR ?? (nmOutside() ? path.join(HUB, '.term-cache', 'vite-hub') : path.join(API_ROOT, 'node_modules', '.vite-hub'));
   const define = {
@@ -810,7 +1154,7 @@ export default defineConfig(({ command, mode }) => {
     base: command === 'build' ? '/auth/hub/' : '/',
     cacheDir,
     publicDir: false,
-    plugins: [react(), liveBlock(fixtures), devAuthAssets(), devMailView(fixtures), devOnly(), kitPure(), pageBootStrings(), hubLanguages({ translations: true, designer }), searchIndexPlugin({ __HUB_DESIGNER__: designer }), vitestCacheKeys(define, tsconfig), flagCredit(), drawingPlaces(), pageChunkMap(), askEnginePreload(), askEngine.plugin],
+    plugins: [react(), liveBlock(fixtures), devAuthAssets(), devMailView(fixtures), devOnly(), kitPure(), pageBootStrings(), hubLanguages({ translations: true, designer }), searchIndexPlugin({ __HUB_DESIGNER__: designer }), vitestCacheKeys(define, tsconfig), pageGroups(), forgetFailedStyles(), flagCredit(), drawingPlaces(), sampleData(), pageChunkMap(), askEnginePreload(), askEngine.plugin],
     define,
     resolve: {
       alias: [
@@ -842,26 +1186,16 @@ export default defineConfig(({ command, mode }) => {
       outDir: HUB_OUT_DIR,
       emptyOutDir: true,
       assetsDir: 'assets',
+      // The programs' logos, the realistic signs and the painted Bots stay files: a page fetches only the ones it shows, and none lies in
+      // Home's program. One rule for all of them; the one-file Hub sets its own.
+      assetsInlineLimit: (file: string) => (/[\\/](?:pages[\\/]apps[\\/]logos|kit[\\/]pro[\\/]family|kit[\\/]botart)[\\/]/.test(file) ? false : undefined),
       sourcemap: false,
       target: 'es2022',
       reportCompressedSize: false,
       chunkSizeWarningLimit: 4096,
       rolldownOptions: {
-        output: {
-          comments: false,
-          // Everything the entry imports statically goes in one `boot` chunk: 3 JS + 1 CSS requests at first load instead
-          // of about 15 + 8, which paints #hub-main 0.4-0.6 s sooner on a slow link. The entry
-          // itself (index.html and main.tsx) stays its own chunk: main.tsx awaits bootCore() at top level (in the fixtures
-          // build that imports each page's fixtures chunk), and those lazy chunks import boot, so with the entry inside boot each
-          // would wait on the other and the Hub would never draw.
-          codeSplitting: {
-            groups: [
-              { name: 'boot', tags: ['$initial'], test: (id: string) => !/index\.html|[\\/]src[\\/]app[\\/]main\.tsx$/.test(id.replace(/\?.*$/, '')), priority: 100 },
-              // Ask's engines, loaded beside boot and awaited before the first render (askEngineModules).
-              { name: 'engine', test: askEngine.has, priority: 90 },
-            ],
-          },
-        },
+        preserveEntrySignatures: false,
+        output,
       },
     },
     test: {

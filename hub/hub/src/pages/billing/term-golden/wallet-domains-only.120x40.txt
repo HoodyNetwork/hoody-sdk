@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Billing                                                       Wallet $42.50  [⋯]   Add funds
+ Computers             │  Manage your servers, check your balance and track AI usage.
+ Files                 │
+ Bots                2 │   Wallet & usage   Plans   Bare metal   Documents
+ Email               3 │  ━━━━━━━━━━━━━━━━─────────────────────────────────────────────────────────────────────────────
+ Addresses             │
+ Apps                  │                                                                                              █
+ Board                 │    ▪ Available balance                                                                       █
+ Browsers              │    $42.50                                                                                    █
+ Demo                  │                                                                                              █
+ Vault                 │    Pays for servers and domains. Bonus and Referral credit normally pay for servers only.    █
+                       │                                                                                              █
+On atlas ▾             │    Review AI usage Your reservations                                                         █
+ Programs              │                                                                                              █
+ Schedules             │                                                                                              █
+ Scripts               │                                                                                              █
+ Logs                  │  Your servers                                                                                █
+ Tunnels               │                                                                                              █
+ Notes                 │  / Search                   Filters ▾                                  5 servers  [↻ Refresh]█
+ AI    Waiting for you │                                                                                              █
+ VMs                   │    US Vivid Hawk                                                             ● Free          ▀
+                       │    Ashburn · No renewal needed · $0
+                       │
+                       │    Swift Otter                                                  ● Billing details unavailable
+                       │
+Account                │    Calm Falcon                                                  ● Billing details unavailable
+▌Billing               │
+ Referrals             │    Bright Lynx                                                  ● Billing details unavailable
+ Keys and tokens       │
+ API                   │    Tokyo Workshop                                               ● Billing details unavailable
+ Notifications      16 │
+ Account               │
+                       │
+ + Rent servers        │  AI usage & limits
+ Guide                 │  Computers on the same server share its Hoody AI allowance. Where the allowance comes from
+ Support             2 │
+                       │  Calm Falcon has used up its allowance for chat.
+hub.example.test       │  It drops back about 12:00 PM.
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

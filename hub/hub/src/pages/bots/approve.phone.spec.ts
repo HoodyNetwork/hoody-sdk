@@ -166,16 +166,16 @@ for (const place of ['chat', 'task'] as const) for (const long of [false, true])
       await open(page, place, size, { long, lang });
       await reads(page, words, what, lang);
       await noSideScroll(page);
-      // Below the command, before the first button: the reader meets them in this order.
+      // The two answers share a row between Show all and the wider choices.
       const order = await card(page).evaluate((el) => {
         const fold = el.querySelector('[data-folded]')?.nextElementSibling?.getBoundingClientRect();
         const b = [...el.querySelectorAll('button')].map((x) => x.getBoundingClientRect());
         const y = el.querySelector('button[aria-keyshortcuts="Y"]')!.getBoundingClientRect();
         const n = el.querySelector('button[aria-keyshortcuts="N"]')!.getBoundingClientRect();
         const wider = [...el.querySelectorAll('button[data-allows]:not([aria-keyshortcuts])')].map((x) => x.getBoundingClientRect().top);
-        return { fold: !fold || fold.bottom <= y.top, deny: y.bottom <= n.top, wider: wider.every((t) => t >= n.bottom), buttons: b.length };
+        return { fold: !fold || fold.bottom <= y.top, deny: y.top === n.top && y.bottom === n.bottom, wider: wider.every((t) => t >= n.bottom), buttons: b.length };
       });
-      expect(order, `${what}: Show all, Allow once, Deny, then what allows more`).toMatchObject({ fold: true, deny: true, wider: true });
+      expect(order, `${what}: Show all, Allow once beside Deny, then what allows more`).toMatchObject({ fold: true, deny: true, wider: true });
     }
   });
 }
@@ -191,15 +191,17 @@ const standsIn = (page: Page) => card(page).evaluate((el) => {
     bottom = Math.min(bottom, box.bottom);
   }
   const c = el.getBoundingClientRect();
-  const asks = c.bottom - el.querySelector('h3')!.getBoundingClientRect().top;
+  const heading = el.querySelector('h3')!.getBoundingClientRect().top;
+  const answers = Math.max(...['Y', 'N'].map((key) => el.querySelector(`button[aria-keyshortcuts="${key}"]`)!.getBoundingClientRect().bottom));
+  const asks = (el.clientWidth < 600 ? answers : c.bottom) - heading;
   const cut = (px: number) => Math.max(0, Math.round(px));
-  return { fits: c.height <= bottom - top, asks: asks + 8 <= bottom - top, above: cut(top - c.top), below: cut(c.bottom - bottom), from: Math.round(c.top - top) };
+  return { fits: c.height <= bottom - top, wide: el.clientWidth >= 600, asks: asks + 8 <= bottom - top, above: cut(top - c.top), below: cut(c.bottom - bottom), from: Math.round(c.top - top) };
 });
 // The card grows a moment after the page opens, when its whole command has come, and the thread gets a new height for a tall one: it
 // stood where the first height had put it, cut at the lower edge with its buttons off the screen.
 for (const [name, touch] of [['a phone', true], ['a desktop window', false]] as const) test.describe(name, () => {
   test.use({ hasTouch: touch, isMobile: touch });
-  test('chat: a card that has room stands whole on screen, at most without the line over its heading; a taller one from its start', async ({ page }) => {
+  test('chat: a card stands whole where it fits, else from heading through both answers where possible, else from its start', async ({ page }) => {
     test.setTimeout(180_000);
     const whole: string[] = [];
     const wide = touch ? [] : [[1440, 900, 'waitingApprove'], [1440, 900, 'waitingApproveLong'], [1024, 700, 'waitingApprove']] as const;
@@ -208,8 +210,9 @@ for (const [name, touch] of [['a phone', true], ['a desktop window', false]] as 
       await open(page, 'chat', [w, h], { state });
       const at = await standsIn(page);
       if (at.fits || at.asks) {
-        expect(at.below, what).toBe(0);
+        if (at.fits || at.wide) expect(at.below, what).toBe(0);
         if (at.fits) expect(at.above, what).toBe(0);
+        await expect(card(page).locator('button[aria-keyshortcuts="N"]'), what).toBeInViewport({ ratio: 1 });
         await expect(card(page).getByRole('heading', { level: 3 }), what).toBeInViewport({ ratio: 1 });
         await expect(allow(page), what).toBeInViewport({ ratio: 1 });
         whole.push(what);
@@ -323,13 +326,14 @@ for (const place of ['chat', 'task'] as const) {
         await page.waitForTimeout(600);
       };
       await toButton();
-      const left = card(page).getByText(/^\d+ more lines$/);
+      const left = card(page).getByRole('button', { name: 'Show all (24 lines)' });
       await expect(left).toBeInViewport({ ratio: 1 });
-      // Right above the button, on one line.
+      // Right above the buttons, and nothing says it a second time.
       const says = (await left.boundingBox())!;
       const gap = (await allow(page).boundingBox())!.y - (says.y + says.height);
       expect(gap).toBeGreaterThanOrEqual(0);
-      expect(gap, 'the number stands at the button').toBeLessThanOrEqual(12);
+      expect(gap, 'Show all stands at the buttons').toBeLessThanOrEqual(16);
+      await expect(card(page).getByText(/more lines$/)).toHaveCount(0);
       await noSideScroll(page);
       await allow(page).tap();
       await expect(card(page).getByText(conv['agent.openedAll'])).toHaveCount(1);

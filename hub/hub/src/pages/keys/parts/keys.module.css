@@ -1,5 +1,6 @@
 /* A key name wraps whole beside its mark. */
 .nameLine {
+  color: var(--hx-title);
   overflow-wrap: anywhere;
   white-space: normal;
   font: var(--t-body-strong);
@@ -84,13 +85,16 @@
   font-size: var(--fs-sm);
   color: var(--hx-muted);
 }
-.maskedCode {
-  direction: ltr;
-  overflow-wrap: anywhere;
+.maskedCode,
+.prompt {
+  background: var(--hx-fill);
   font-family: var(--font-mono);
   font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+.maskedCode {
+  direction: ltr;
   padding: var(--sp-2) var(--sp-3);
-  background: var(--hx-fill);
   overflow-x: auto;
 }
 
@@ -147,12 +151,8 @@
 .prompt {
   margin: 0;
   padding: var(--sp-3);
-  background: var(--hx-fill);
   border-radius: var(--r-1);
-  font-family: var(--font-mono);
-  font-size: var(--fs-sm);
   white-space: pre-wrap;
-  overflow-wrap: anywhere;
 }
 
 /* Collapsible rights groups: frameless rows expanding to a one-column vertical list. */
@@ -180,19 +180,70 @@
 }
 .reviewList {
   display: grid;
-  list-style: disc;
-  gap: var(--sp-2);
+  list-style: none;
   margin: 0;
-  padding-inline-start: var(--sp-4);
+  padding: 0;
   font-size: var(--fs-sm);
 }
-.reviewArea .reviewList {
-  padding-inline-start: 0;
-  list-style: none;
+.reviewList > li {
+  padding-block: var(--sp-2);
+}
+.reviewList > li + li {
+  border-block-start: var(--bw) solid var(--hx-line);
 }
 .reviewArea {
   display: grid;
   gap: var(--sp-2);
+}
+
+/* Two short fields of the Share window on one line; under each other where it is narrow. */
+.sharePair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: var(--sp-4);
+  align-items: start;
+}
+
+/* Step 2 of Share a realm on the web: the sentence, then can and can't side by side (under each other where it is narrow). */
+.shareStep {
+  display: grid;
+  gap: var(--sp-5);
+}
+/* Parts with a plain title: no grey band from edge to edge. */
+.shareStep,
+.plainParts {
+  --part-band: none;
+  --part-pad: 0;
+}
+.shareLead {
+  display: grid;
+  gap: var(--sp-1);
+}
+.shareLead > p {
+  margin: 0;
+  font-size: var(--fs-lg);
+  line-height: 1.45;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.shareSides {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: var(--sp-5) var(--sp-6);
+  align-items: start;
+}
+/* Side by side both begin on one line: no room for a part above the second. */
+.shareSides > section:nth-child(n) {
+  margin-block-start: 0;
+  padding-block-start: 0;
+}
+.shareLines {
+  display: grid;
+  gap: var(--sp-2);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: var(--fs-md);
 }
 
 /* A right in the share Review: its words with any consequence warning right beneath it. */

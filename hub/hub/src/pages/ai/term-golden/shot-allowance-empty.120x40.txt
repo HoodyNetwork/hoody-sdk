@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                          ◆ Personal ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  atlas › Models & keys
  Computers             │  Models & keys                                                           + Connect an account
- Files                 │  atlas uses Hoody Free for everything.
- Bots                  │
- Email                 │  ‹ 1   Accounts   Your own plans   Hoody AI allowance   Spending   Advanced   Questions
- Domains               │  ─────────────────────────────────━━━━━━━━━━━━━━━━━━━━────────────────────────────────────────
- Board                 │  ── Hoody AI allowance ───────────────────────────────────────────────────────────────────
- Demo                  │  Each server you own has its own Hoody AI allowance, shared by every
- Vault                 │  computer on it.
-                       │
-On this computer       │  Your servers
- Programs              │  · No server allowance to show yet.
- Schedules             │    AI allowance is shown for each server you own.
- Scripts               │    [See server plans]
- Logs                  │  ─────────────────────────────────────────────────────────────────────────────────────────
- Tunnels               │
- Notes                 │  AI credit                                  Credit unavailable
-▌AI                    │  Paid AI uses your AI credit. Adding funds
- VMs                   │  tops up your wallet separately.
+ Files                 │  Choose which AI answers on this computer, and connect your own accounts.
+ Bots                  │  atlas uses Hoody Free for everything.
+ Email                 │
+ Domains               │  ‹ 1   Accounts   Your own plans   Hoody AI allowance   Spending   Advanced   Questions
+ Board                 │  ─────────────────────────────────━━━━━━━━━━━━━━━━━━━━────────────────────────────────────────
+ Demo                  │  ── Hoody AI allowance ───────────────────────────────────────────────────────────────────
+ Vault                 │  Each server you own has its own Hoody AI allowance, shared by every
+                       │  computer on it.
+On this computer       │
+ Programs & apps       │  Your servers
+ Schedules             │  · No server allowance to show yet.
+ Scripts               │    AI allowance is shown for each server you own.
+ Logs                  │    [See server plans]
+ Tunnels               │  ─────────────────────────────────────────────────────────────────────────────────────────
+ Notes                 │
+▌AI                    │  AI credit                                  Credit unavailable
+ VMs                   │  Paid AI uses your AI credit. Adding funds
+                       │  tops up your wallet separately.
                        │
                        │  ─────────────────────────────────────────────────────────────────────────────────────────
                        │
                        │  Live status                                                                      [■ on ]
                        │  Short phrases about what your Bots are doing, and about how long it takes. To
-                       │  choose the words, the Hub may send Hoody's decision model a task's title, its
-Account                │  tool names, the kinds of files, counts and times, and never your messages, file
- Plans & Billing       │  contents, commands or addresses.                                                         █
- Referrals             │                                                                                           █
+Account                │  choose the words, the Hub may send Hoody's decision model a task's title, its
+ Plans & Billing       │  tool names, the kinds of files, counts and times, and never your messages, file          ▄
+ Referrals             │  contents, commands or addresses.                                                         █
  Keys and tokens       │                                                                                           █
  API                   │                                                                                           █
- Notifications         │  ── Spending ─────────────────────────────────────────────────────────────────────────────█
- Account               │  What each model has cost, as this computer recorded it.                                  █
-                       │  (•) 7 days  ( ) 30 days  ( ) All time                                                    █
- + Rent servers        │                                                                                           █
- Guide                 │  · No AI calls recorded in this period.                                                   █
- Support               │                                                                                           █
+ Notifications         │                                                                                           █
+ Account               │  ── Spending ─────────────────────────────────────────────────────────────────────────────█
+                       │  What each model has cost, as this computer recorded it.                                  █
+ + Rent servers        │  (•) 7 days  ( ) 30 days  ( ) All time                                                    █
+ Guide                 │                                                                                           █
+ Support               │  · No AI calls recorded in this period.                                                   █
                        │                                                                                           ▀
-hub.example.test       │  ── ▸ Advanced ───────────────────────────────────────────────────────────────────────────
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

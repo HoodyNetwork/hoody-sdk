@@ -7,7 +7,7 @@ import strings from './strings.en.json';
 test('the password drawer opens from the page, validates, and Back closes it', async ({ hubPage: page }) => {
   await gotoHub(page, '/account');
   await page.getByRole('button', { name: strings['pw.change'] }).click();
-  const drawer = page.getByRole('dialog', { name: strings['pw.title'] });
+  const drawer = page.getByRole('dialog', { name: strings['pw.change'] });
   await expect(drawer).toBeVisible();
   await expect(page).toHaveURL(/sheet=password/);
   await page.goBack();

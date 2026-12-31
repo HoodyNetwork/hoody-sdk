@@ -1,0 +1,22 @@
+{
+  "say.calm": "Nulla ti aspetta.",
+  "works": "Ora al lavoro",
+  "works.none": "Nessuno è al lavoro ora",
+  "works.tasks_one": "con {{count}} agente",
+  "works.tasks_many": "con {{count}} agenti",
+  "works.tasks_other": "con {{count}} agenti",
+  "done": "Terminato",
+  "done.none": "Ancora niente di nuovo",
+  "done.since": "da: {{time}}",
+  "computers": "Computer",
+  "computers.all": "Tutti ({{count}})",
+  "computers.run": "{{running}} di {{total}} in funzione",
+  "on": "su {{name}}",
+  "more_one": "Mostra ancora {{count}}",
+  "more_many": "Mostra ancora {{count}}",
+  "more_other": "Mostra ancora {{count}}",
+  "less": "Mostra meno",
+  "acts": "Altro per {{name}}",
+  "stop": "Ferma",
+  "stop.of": "Ferma {{name}}"
+}

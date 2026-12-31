@@ -2,13 +2,14 @@
 // scroll, Escape or press, and takes nothing from the page: no Tab stop, no press, no key that belongs to something else.
 // drawn: every case needs a made-up clock, pointer and place on the page, which would change the cases of another file
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { Activity } from 'react';
 import { Dialog, Modal, ModalOverlay } from 'react-aria-components';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setProxyDomain, proxyDomain } from '@core/hosts';
 import { Link, TextButton } from '../controls/Link';
 import { HoverCard, HoverCardBody } from './HoverCard';
 
-const REST = 500;
+const REST = 400;
 const LEAVE = 250;
 const tick = (ms: number) => act(() => { vi.advanceTimersByTime(ms); });
 const card = () => document.querySelector<HTMLElement>('[data-hover-card]');
@@ -368,20 +369,42 @@ describe('it stands where it covers nothing a person may want to press', () => {
     const { rerender } = render(<Name />);
     enter(word());
     tick(REST);
-    expect(card()).toHaveStyle({ left: '166px', top: '100px', visibility: 'visible' });
+    expect(card()).toHaveStyle({ left: '171px', top: '100px', visibility: 'visible' });
     leave(word());
     tick(LEAVE);
     at({ beside: new DOMRect(180, 100, 40, 20) });
     rerender(<><Name /><button type="button" data-at="beside">Copy</button></>);
     enter(word());
     tick(REST);
-    expect(card()).toHaveStyle({ left: '100px', top: '126px' });
+    expect(card()).toHaveStyle({ left: '100px', top: '131px' });
     leave(word());
     tick(LEAVE);
     at({ beside: new DOMRect(0, 0, 1024, 768) });
     enter(word());
     tick(REST);
     expect(card()).toBeNull();
+  });
+
+  it('over a short table it has the window, and it stands past the three dots of its name', () => {
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(200);
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(220);
+    at({ rows: new DOMRect(90, 90, 600, 60), dots: new DOMRect(164, 100, 24, 20) });
+    const table = (over: boolean) => (
+      <div data-at="rows" style={{ overflowY: 'auto' }}>
+        <HoverCard over={over} card={() => <HoverCardBody title="stork" />}><b>stork</b></HoverCard>
+        <button type="button" data-thing-dots="" data-at="dots">Actions</button>
+      </div>
+    );
+    const { rerender } = render(table(false));
+    enter(word());
+    tick(REST);
+    expect(card(), 'no room in the rows').toBeNull();
+    leave(word());
+    tick(LEAVE);
+    rerender(table(true));
+    enter(word());
+    tick(REST);
+    expect(card()).toHaveStyle({ left: '199px', top: '100px', visibility: 'visible' });
   });
 
   it('a card that grows is placed anew, off the controls near it, and goes where no place is left', () => {
@@ -400,10 +423,10 @@ describe('it stands where it covers nothing a person may want to press', () => {
     render(<><Name /><button type="button" data-at="copy">Copy</button></>);
     enter(word());
     tick(REST);
-    expect(card()).toHaveStyle({ left: '166px', top: '100px' });
+    expect(card()).toHaveStyle({ left: '171px', top: '100px' });
     height = 110;
     grew();
-    expect(card()).toHaveStyle({ left: '166px', top: '80px' });
+    expect(card()).toHaveStyle({ left: '171px', top: '80px' });
     height = 900;
     grew();
     expect(card()).toBeNull();
@@ -417,7 +440,7 @@ describe('it stands where it covers nothing a person may want to press', () => {
     render(<><Name /><div ref={(row) => { if (row) row.checkVisibility = () => false; }}><button type="button" data-at="beside">Archive</button></div></>);
     enter(word());
     tick(REST);
-    expect(card()).toHaveStyle({ left: '166px', top: '100px' });
+    expect(card()).toHaveStyle({ left: '171px', top: '100px' });
   });
 
   it('the link beside it that has a card of its own is a control near it', () => {
@@ -429,7 +452,7 @@ describe('it stands where it covers nothing a person may want to press', () => {
     render(<div><Name /><span ref={boxless} style={{ display: 'contents' }}><a href="#second" data-at="beside">Second</a></span></div>);
     enter(word());
     tick(REST);
-    expect(card()).toHaveStyle({ left: '100px', top: '126px' });
+    expect(card()).toHaveStyle({ left: '100px', top: '131px' });
   });
 
   it('a text for a screen reader alone does not count as part of the words', () => {
@@ -438,7 +461,7 @@ describe('it stands where it covers nothing a person may want to press', () => {
     render(<Name />);
     enter(word());
     tick(REST);
-    expect(card()).toHaveStyle({ left: '166px' });
+    expect(card()).toHaveStyle({ left: '171px' });
   });
 });
 
@@ -500,6 +523,67 @@ describe('it takes nothing from the page', () => {
     expect(card()!.querySelector('button, a, input, [tabindex]')).toBeNull();
     expect(button()).toHaveAccessibleDescription('Server sg-2');
   });
+});
+
+describe('words that are a part of a control', () => {
+  const Row = ({ onPress, front = false }: { onPress?: () => void; front?: boolean }) => {
+    const words = <HoverCard within describedBy="box-says" card={() => <HoverCardBody title="ada@hoody.email" />}><b>ada</b></HoverCard>;
+    return <>
+      {front ? <div><button type="button" data-front="" aria-label="Letter" onClick={onPress} /><p>{words}</p></div> : <button type="button" onClick={onPress}>Letter {words}</button>}
+      <span id="box-says" hidden>ada@hoody.email</span>
+    </>;
+  };
+  const row = () => screen.getByRole('button', { name: /Letter/ });
+
+  it.each([['the row around them', false], ['the control laid over their tile', true]])('open their card with the focus of %s, which is described by it', (_, front) => {
+    render(<Row front={front} />);
+    expect(row()).toHaveAccessibleDescription('ada@hoody.email');
+    focus(row());
+    tick(REST);
+    expect(card()).toHaveTextContent('ada@hoody.email');
+    act(() => row().blur());
+    expect(card()).toBeNull();
+  });
+
+  it('the pointer opens it at the words alone, and a press in the card is no press on the row', () => {
+    const pressed = vi.fn();
+    render(<Row onPress={pressed} />);
+    enter(row());
+    tick(REST);
+    expect(card()).toBeNull();
+    enter(word('ada'));
+    tick(REST);
+    fireEvent.click(card()!);
+    expect(pressed).not.toHaveBeenCalled();
+    fireEvent.click(row());
+    expect(pressed).toHaveBeenCalledTimes(1);
+  });
+
+  it('a row that loses the words is no longer described by their text, and keeps what else describes it', () => {
+    const Mail = ({ box }: { box: boolean }) => <><button type="button" aria-describedby="own">Letter {box && <HoverCard within describedBy="box-says" card={() => null}><b>ada</b></HoverCard>}</button><span id="own">Unread</span></>;
+    const { rerender } = render(<Mail box />);
+    expect(row()).toHaveAttribute('aria-describedby', 'own box-says');
+    rerender(<Mail box={false} />);
+    expect(row()).toHaveAttribute('aria-describedby', 'own');
+  });
+
+  it('in a table whose rows take the focus, the row opens it', () => {
+    render(<table><tbody><tr tabIndex={0} data-testid="line"><td><HoverCard within card={() => <HoverCardBody title="atlas" />}><b>atlas</b></HoverCard></td></tr></tbody></table>);
+    focus(screen.getByTestId('line'));
+    tick(REST);
+    expect(card()).toHaveTextContent('atlas');
+  });
+});
+
+it('a page that was left with a card open comes back without it', () => {
+  const at = (mode: 'visible' | 'hidden') => <Activity mode={mode}><HoverCard card={() => <HoverCardBody title="atlas" />}><b>atlas</b></HoverCard></Activity>;
+  const { rerender } = render(at('visible'));
+  enter(wordsOf(screen.getByText('atlas')));
+  tick(REST);
+  expect(card()).toHaveTextContent('atlas');
+  rerender(at('hidden'));
+  rerender(at('visible'));
+  expect(card()).toBeNull();
 });
 
 describe('HoverCardBody', () => {

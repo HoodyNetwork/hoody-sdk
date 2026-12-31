@@ -108,6 +108,8 @@ export function sortRows<T>(rows: readonly T[], value: ((row: T) => SortValue) |
 /** How the pipeline reads a row: its searched texts, its value per filter and its sort key or comparator per column. */
 export interface PipelineSpec<T> {
   search?: (row: T) => readonly (string | number | null | undefined)[];
+  /** What the text means besides words (an id, a pasted link): the rows it names, or null for words. Read once per text. */
+  means?: ((q: string) => ((row: T) => boolean) | null) | undefined;
   filters?: readonly { id: string; value: (row: T) => string | number | readonly (string | number)[] | null | undefined }[];
   sortValue?: (id: string) => ((row: T) => SortValue) | undefined;
   /** A column's own comparator (TanStack sortingFn); wins over sortValue. */
@@ -121,11 +123,19 @@ export interface PipelineState {
   sort?: { id: string; desc: boolean };
 }
 
+/** Whether a row is searched for: by its words, or by what the text means. */
+function searched<T>(spec: PipelineSpec<T>, q: string): (row: T) => boolean {
+  const { search } = spec;
+  if (q === '' || !search) return () => true;
+  const means = spec.means?.(q);
+  return (r) => matchesSearch(search(r), q) || !!means?.(r);
+}
+
 /** Search → filters → sort. Returns the matching rows in display order. */
 export function runPipeline<T>(rows: readonly T[], spec: PipelineSpec<T>, state: PipelineState): T[] {
-  const q = state.q?.trim() ?? '';
+  const found = searched(spec, state.q?.trim() ?? '');
   const out = rows.filter(
-    (r) => (q === '' || !spec.search || matchesSearch(spec.search(r), q)) && (spec.filters ?? []).every((f) => passesFilter(f.value(r), state.filters[f.id])),
+    (r) => found(r) && (spec.filters ?? []).every((f) => passesFilter(f.value(r), state.filters[f.id])),
   );
   if (!state.sort) return out;
   const cmp = spec.sortCompare?.(state.sort.id);
@@ -156,10 +166,10 @@ export function facetCounts<T>(rows: readonly T[], spec: PipelineSpec<T>, state:
   const counts = new Map<string, number>();
   const self = spec.filters?.find((f) => f.id === id);
   if (!self) return counts;
-  const q = state.q?.trim() ?? '';
+  const found = searched(spec, state.q?.trim() ?? '');
   const others = (spec.filters ?? []).filter((f) => f.id !== id);
   for (const r of rows) {
-    if (q !== '' && spec.search && !matchesSearch(spec.search(r), q)) continue;
+    if (!found(r)) continue;
     if (!others.every((f) => passesFilter(f.value(r), state.filters[f.id]))) continue;
     const v = self.value(r);
     const list = v === null || v === undefined ? [] : Array.isArray(v) ? (v as readonly (string | number)[]) : [v as string | number];

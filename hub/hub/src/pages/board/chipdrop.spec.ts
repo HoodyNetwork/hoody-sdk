@@ -15,7 +15,7 @@ const counted = (p: number, of: number) => strings['pager.count'].replace('{{pag
 /** Main with terminal-1 on atlas, then copies up to `count` tiles (as board-pager.spec.ts). */
 async function tiles(page: Page, count: number) {
   await gotoHub(page, '/board');
-  await page.getByRole('button', { name: strings['board.addProgram'] }).first().click(); // reason: the chips row's + has the same name, after the strip's or the empty slot's own
+  await page.getByRole('button', { name: strings['board.addProgram'], exact: true }).first().click(); // reason: the chips row's + has the same name, after the strip's or the empty slot's own
   await page.getByRole('row', { name: /^atlas/ }).click();
   await page.getByRole('row', { name: /^Terminal/ }).click();
   await page.getByRole('row', { name: /^terminal-1/ }).click();

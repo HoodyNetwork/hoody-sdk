@@ -5,9 +5,11 @@
 import { computerSel, errorInfo, type ErrorInfo, isStandalone, servedHubUrl } from '@core';
 import { matchesSearch } from '@kit';
 import { formatNumber } from '@kit/pure';
+import { blankAddress, blankText, pathOnly } from './address';
 import * as R from './rules';
 import * as X from './export';
 import { HubLogsScrub as S } from './scrub';
+import { addressOf, holdsAddress } from './thing';
 
 /** Looks a string up by key; the page passes its `t` (one cast at the edge, see view.tsx). */
 export type Tx = (key: string, vars?: Record<string, string | number>) => string;
@@ -25,6 +27,10 @@ export interface ViewState {
   port: number | null;
   /** A run to open when its row arrives (Scripts hand-off). */
   exec: string | null;
+  /** The id of one Bot's web address (bu_…): only the calls to it. Its rows name no host, so a search can't find them. */
+  bot?: string;
+  /** One web address or one port, as the piece of text its calls are found by (thing.ts addressOf): only the calls to it. */
+  address?: string;
 }
 
 export const DEFAULT_VIEW: ViewState = { source: 'everything', severity: 'all', window: '1h', search: '', program: null, script: null, chan: 'stdout', port: null, exec: null };
@@ -57,13 +63,15 @@ export function normalizeView(v: ViewState): ViewState {
   if (!searchKind(out.source)) out.search = '';
   if (out.source !== 'programs') { out.port = null; }
   if (out.source !== 'scripts') { out.script = null; out.exec = null; }
+  if (out.source !== 'bots') delete out.bot;
+  if (!holdsAddress(out.source)) delete out.address;
   return out;
 }
 
 export function sameView(a: ViewState, b: ViewState): boolean {
   const wa = a.window, wb = b.window;
   const sameWindow = typeof wa === 'string' || typeof wb === 'string' ? wa === wb : wa.around === wb.around;
-  return sameWindow && a.source === b.source && a.severity === b.severity && a.search === b.search && a.program === b.program && a.script === b.script && a.chan === b.chan && a.port === b.port && a.exec === b.exec;
+  return sameWindow && a.source === b.source && a.severity === b.severity && a.search === b.search && a.program === b.program && a.script === b.script && a.chan === b.chan && a.port === b.port && a.exec === b.exec && a.bot === b.bot && a.address === b.address;
 }
 
 /** Is any filter off its default (source, how it went, when, search, program, script, channel, port)? A run hand-off
@@ -72,9 +80,10 @@ export function filtersOff(v: ViewState): boolean {
   return !sameView({ ...v, exec: null }, DEFAULT_VIEW);
 }
 
-// The URL: /logs?src=&sev=&win=&at=&q=&program=&port=&chan=&script=&exec=. Only checked values come back.
+// The URL: /logs?src=&sev=&win=&at=&q=&program=&port=&chan=&script=&exec=&bot=&host=&behind=&from=. Only checked values come back.
+// (host, behind and from are the thing a link names: thing.ts keptThing writes them.)
 const SOURCE_PARAM = new Set<string>(R.SOURCE_IDS);
-const PARAM_KEYS = ['src', 'sev', 'win', 'at', 'q', 'program', 'computer', 'port', 'chan', 'script', 'exec'] as const;
+const PARAM_KEYS = ['src', 'sev', 'win', 'at', 'q', 'program', 'computer', 'port', 'chan', 'script', 'exec', 'bot'] as const;
 
 /** Does the URL name a view at all? A bare /logs is the default view. */
 export function hasViewParams(search: Readonly<Record<string, string>>): boolean {
@@ -93,6 +102,9 @@ export function viewFromSearch(search: Readonly<Record<string, string>>, base: V
   if (search.chan === 'err') v.chan = 'stderr';
   if (search.script !== undefined && R.scriptOk(search.script) && R.plain(search.script, 'script')) v.script = search.script;
   if (R.plain(search.exec, 'executionId')) v.exec = search.exec as string;
+  if (search.bot !== undefined && R.BOT_URL_ID.test(search.bot)) { v.bot = search.bot; if (!search.src) v.source = 'bots'; }
+  const address = addressOf(search);
+  if (address) v.address = address;
   // A script or a run named without a source is the Scripts source (normalize would otherwise wipe both).
   if (!search.src && (v.script || v.exec) && v.source === base.source) v.source = 'scripts';
   return normalizeView(v);
@@ -100,7 +112,7 @@ export function viewFromSearch(search: Readonly<Record<string, string>>, base: V
 
 /** The search parameters of a view; defaults are left out so the URL stays short. The search text is never one of
  *  them (what someone typed can hold a secret; it lives in the page's data view, view.q). `share` also leaves out
- *  the run and the port (a link never carries an id). A link's ?q= still opens a search (viewFromSearch); the data view
+ *  the run, the port and the Bot (a link never carries an id). A link's ?q= still opens a search (viewFromSearch); the data view
  *  adopts it and takes it out of the address. */
 export function searchFromView(v: ViewState, o: { share?: boolean } = {}): Record<string, string> {
   const out: Record<string, string> = {};
@@ -113,6 +125,7 @@ export function searchFromView(v: ViewState, o: { share?: boolean } = {}): Recor
   if (v.chan === 'stderr') out.chan = 'err';
   if (v.script) out.script = v.script;
   if (!o.share && v.exec) out.exec = v.exec;
+  if (!o.share && v.bot && v.source === 'bots') out.bot = v.bot;
   return out;
 }
 
@@ -271,8 +284,16 @@ export function leadOf(it: DataItem): Lead | null {
   else if (it.kind === 'account') { method = r.method; status = r.status_code; path = r.path; }
   else return null;
   if (typeof method !== 'string' || !/^[A-Z]{3,7}$/.test(method) || typeof path !== 'string') return null;
-  const clean = (path.split(/[?#]/)[0] as string).slice(0, 200);
+  const clean = (pathOnly(path).split(/[?#]/)[0] as string).slice(0, 200);
   return clean ? { method, status: typeof status === 'number' ? status : null, path: clean } : null;
+}
+
+/** A row as it goes into the agent's box, where it stands on the screen: no visitor address, and of the web address only the path
+ *  (its host opens the computer, its query can hold a token). */
+export function forAgent(it: DataItem): DataItem {
+  if (it.kind !== 'kit') return it;
+  const url = it.row.url;
+  return { ...it, row: { ...it.row, clientIp: undefined, ...(typeof url === 'string' ? { url: pathOnly(url).split(/[?#]/)[0] } : {}) } as DataItem['row'] };
 }
 
 /** One technical field: a label key and the value (a short string; nothing nested). */
@@ -345,16 +366,25 @@ export function techGroups(it: DataItem): TechGroup[] {
   return groups.filter((g) => g.rows.length > 0);
 }
 
-/** The scrubbed one-line text a support request needs: time, outcome, then the raw fields. */
-export function supportLine(it: DataItem, t: Tx): string {
+/** The scrubbed one-line text a support request needs: time, outcome, then the raw fields. `once`: the time stands only at the
+ *  start, for many lines in one message. */
+export function supportLine(it: DataItem, t: Tx, once = false): string {
   const o = outcomeOf(it);
-  const f = [new Date(it.t).toISOString(), titleOf(it, t), o !== 'neutral' ? t('out.' + o) : '', ...(durationOf(it) !== null ? [t('row.ms', { n: String(durationOf(it)) })] : [])];
-  for (const p of techRows(it)) f.push(t('det.' + p.key) + '=' + p.value);
+  const f = [new Date(it.t).toISOString(), blankText(titleOf(it, t)), o !== 'neutral' ? t('out.' + o) : '', ...(durationOf(it) !== null ? [t('row.ms', { n: String(durationOf(it)) })] : [])];
+  for (const p of techRows(it)) if (!once || p.key !== 'time') f.push(t('det.' + p.key) + '=' + (p.key === 'address' ? blankAddress : blankText)(p.value));
   return S.strip(f.filter(Boolean).join(' · '));
 }
 
-/** One shown row as an export Entry: what Export writes and Explain reads. Visitor addresses only when asked (Export); Explain never gets them. */
-export function entryFor(it: DataItem, o: { ips: boolean; scriptPath?: string | null; t: Tx }): X.Entry {
+/** One shown row as an export Entry: what Export writes and Explain reads. Visitor addresses, and web addresses with the values behind
+ *  "?" and "#", only when asked (Export); Explain never gets them. */
+export function entryFor(it: DataItem, o: { ips: boolean; addresses?: boolean; scriptPath?: string | null; t: Tx }): X.Entry {
+  const e = entryOf(it, o);
+  if (o.addresses) return e;
+  const attrs = e.attrs && Object.fromEntries(Object.entries(e.attrs).map(([k, x]) => [k, typeof x !== 'string' ? x : k === 'path' ? blankAddress(x) : blankText(x)]));
+  return { ...e, ...(typeof e.message === 'string' ? { message: blankText(e.message) } : {}), ...(attrs ? { attrs } : {}) };
+}
+
+function entryOf(it: DataItem, o: { ips: boolean; scriptPath?: string | null; t: Tx }): X.Entry {
   const r = it.row;
   if (it.kind === 'kit') return r.serviceName === 'bots' ? X.map.bot(r, { ips: o.ips }) : X.map.visit(r, { ips: o.ips, program: () => cap(r.serviceName) || o.t('row.web') });
   if (it.kind === 'changes') return X.map.change(r, { sentence: (x) => cap(words(x.event_type)) });
@@ -422,9 +452,9 @@ export function sentence(o: {
   return t('sum.rows', { count: num(o.rows) + (o.moreRows ? '+' : ''), what: noun(src, o.moreRows ? 2 : o.rows, t), when: w });
 }
 
-/** Live narrows what it shows (search, a severity on a status source, an around window): the note says so. */
+/** Live narrows what it shows (search, one Bot or address, a severity on a status source, an around window): the note says so. */
 export function liveFiltered(v: ViewState): boolean {
-  return !!(v.search || (v.severity !== 'all' && v.source !== 'bots' && v.source !== 'decisions') || typeof v.window === 'object');
+  return !!(v.search || v.bot || v.address || (v.severity !== 'all' && v.source !== 'bots' && v.source !== 'decisions') || typeof v.window === 'object');
 }
 
 // ── errors ────────────────────────────────────────────────────────────────────────────

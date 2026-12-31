@@ -38,7 +38,7 @@ vi.mock('./parts/live', async (orig) => {
 });
 vi.mock('@core', async (orig) => {
   const real = await orig<typeof Core>();
-  const { useEffect, useState } = await import('react');
+  const { useEffect, useMemo, useState } = await import('react');
   const targets = new Map<string, unknown>();
   const targetOf = (id: string) => {
     if (!targets.has(id)) targets.set(id, { project: { id: 'a'.repeat(24) }, container: { id, server_name: 'n1' } });
@@ -62,16 +62,23 @@ vi.mock('@core', async (orig) => {
       return S.watch(o.signal);
     },
   } as unknown as RunOpen;
+  const useComputer = () => {
+    const [, force] = useState(0);
+    useEffect(() => {
+      const l = () => force((n) => n + 1);
+      S.listeners.add(l);
+      return () => void S.listeners.delete(l);
+    }, []);
+    return targetOf(S.computer) as ReturnType<typeof real.useCurrentComputer>;
+  };
   return {
     ...real,
-    useCurrentComputer: () => {
-      const [, force] = useState(0);
-      useEffect(() => {
-        const l = () => force((n) => n + 1);
-        S.listeners.add(l);
-        return () => void S.listeners.delete(l);
-      }, []);
-      return targetOf(S.computer);
+    useCurrentComputer: useComputer,
+    // The Run a program window reads its computer here: the same one as the page's, as in the app.
+    useCore: () => {
+      const core = real.useCore();
+      const target = useComputer();
+      return useMemo(() => ({ ...core, target }), [core, target]);
     },
     // As core's hook: null on the first render, the machine from an effect on.
     useRunOpen: (o?: { onRetryAfter?: (ms: number) => void }) => {
@@ -85,6 +92,7 @@ vi.mock('@core', async (orig) => {
 
 const { harness: page } = await import('./launch/harness');
 const { default: strings } = await import('./strings.en.json');
+const { default: run } = await import('./launch/run/strings.en.json');
 const { ops } = await import('./parts/ops');
 const { fromHandle } = await import('./parts/recent');
 
@@ -104,39 +112,26 @@ beforeEach(() => {
 
 const H = (tag: string) => ({ v: 1, terminal_id: 15001, incarnation: 'c'.repeat(32), command_id: 7, display: 15001, launch_tag: tag, opens_in: 'terminal' as const, computer: { project: 'a'.repeat(24), computer_id: CID } });
 
-/** Launch an app (the drawer), unless it is already open. */
-async function showFind() {
-  // Find is already open (a launch=1 link): its drawer is there before its table fills in.
-  if (screen.queryByRole('dialog', { name: strings['launch.title'] })) return;
-  const [btn] = await screen.findAllByRole('button', { name: strings['launch.action'] });
-  await userEvent.click(btn!);
+/** Run a program's list: the row chooses, the window's one button opens. */
+async function openFromFind(row: RegExp, name: string) {
+  if (!screen.queryByRole('table', { name: strings['tab.find'] })) {
+    const all = await screen.findByRole('button', { name: new RegExp(`^(${run['run.all']}|${run['run.less']})$`) });
+    if (all.textContent === run['run.all']) await userEvent.click(all);
+  }
+  await userEvent.click(await within(await screen.findByRole('table', { name: strings['tab.find'] })).findByRole('row', { name: row }));
+  await userEvent.click(await screen.findByRole('button', { name: run['run.openName'].replace('{{name}}', name) }));
 }
 
-async function openFromFind(name: RegExp) {
-  await showFind();
-  const table = await screen.findByRole('table', { name: strings['tab.find'] });
-  // One press on the row opens it.
-  await userEvent.click(await within(table).findByRole('row', { name }));
-}
-
+// The shelf's own presses (a second Open, a copy of another tab, Options, a late code, another computer) are
+// shelf.live.test.ts's.
 describe('apps page, live mode', () => {
-  it('the Find table\'s Open uses the machine made after the first render (no stale closure)', async () => {
+  it('Run a program\'s Open uses the machine made after the first render (no stale closure)', async () => {
     await renderPage(page, { path: '/apps?launch=1' });
-    await openFromFind(/htop/);
+    await openFromFind(/htop/, 'htop');
     await waitFor(() => expect(S.reqs).toHaveLength(1));
     // The machine's unknown outcome reads "may have gone through", never "the computer didn't answer".
     expect(await screen.findByText(strings['outcome.launch.title'].replace('{{name}}', 'htop'), {}, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.queryByText(strings['fail.unreachable'])).toBeNull();
-  });
-
-  it('a second Open while the first is still starting starts nothing', async () => {
-    S.open = never;
-    await renderPage(page, { path: '/apps?launch=1' });
-    await openFromFind(/htop/);
-    await waitFor(() => expect(S.reqs).toHaveLength(1));
-    await openFromFind(/htop/);
-    expect((await screen.findAllByText(strings['note.opening'])).length).toBeGreaterThan(0);
-    expect(S.reqs).toHaveLength(1);
   });
 
   it('Restart pressed twice from the row menu stops and starts once', async () => {
@@ -163,20 +158,6 @@ describe('apps page, live mode', () => {
     expect(S.reqs).toHaveLength(0);
   });
 
-  it('a first-time share starter keeps the Options it was opened with through the share note', async () => {
-    await renderPage(page, { path: '/apps?launch=1' });
-    const table = await screen.findByRole('table', { name: strings['tab.find'] });
-    const row = await within(table).findByRole('row', { name: /Shared folder/ });
-    // Options is an item of the row's ⋯ menu (the standard row actions).
-    await userEvent.click(within(row).getByRole('button', { name: /^(Row actions|More actions for )/ }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['act.options']}`) }));
-    await userEvent.type(await screen.findByLabelText(strings['opt.args']), '--readonly');
-    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: strings['opt.open'] }));
-    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: strings['share.go'] }));
-    await waitFor(() => expect(S.reqs).toHaveLength(1));
-    expect((S.reqs[0] as OpenRequest).args).toEqual(['--readonly']);
-  });
-
   it('Stop goes ahead of a Check still waiting for its answer (a read never blocks a Stop)', async () => {
     S.status = never;
     const row = fromHandle(
@@ -191,7 +172,7 @@ describe('apps page, live mode', () => {
     const r = await within(table).findByRole('row', { name: /htop/ });
     await userEvent.click(within(r).getByRole('button', { name: strings['act.check'] }));
     await userEvent.click(within(r).getByRole('button', { name: 'Row actions' }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: strings['act.stop'] }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: `${strings['act.stop']}…` }));
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: strings['act.stop'] }));
     await waitFor(() => expect(S.closes).toBe(1));
   });
@@ -213,27 +194,10 @@ describe('apps page, live mode', () => {
   it('a launch the computer has not admitted shows no handle ("Nothing yet"), never a made-up one', async () => {
     S.open = never;
     await renderPage(page, { path: '/apps?launch=1' });
-    await openFromFind(/htop/);
+    await openFromFind(/htop/, 'htop');
     await waitFor(() => expect(S.reqs).toHaveLength(1));
     const facts = await screen.findByText(strings['insp.handle']);
     expect(facts.parentElement?.textContent).toContain(strings['insp.none']);
-  });
-
-  it('a computer switch closes Options (its secret values never act on the new computer)', async () => {
-    await renderPage(page, { path: '/apps?launch=1' });
-    const table = await screen.findByRole('table', { name: strings['tab.find'] });
-    const row = await within(table).findByRole('row', { name: /JupyterLab/ });
-    // Options is an item of the row's ⋯ menu (the standard row actions).
-    await userEvent.click(within(row).getByRole('button', { name: /^(Row actions|More actions for )/ }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['act.options']}`) }));
-    const optionsTitle = strings['opt.title'].replace('{{name}}', 'JupyterLab');
-    expect(await screen.findByRole('dialog', { name: optionsTitle })).toBeInTheDocument();
-    await act(async () => {
-      S.computer = 'e'.repeat(24);
-      for (const l of S.listeners) l();
-    });
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: optionsTitle })).toBeNull());
-    expect(S.reqs).toHaveLength(0);
   });
 });
 
@@ -241,18 +205,16 @@ describe('apps page, live mode: double presses and dropped options', () => {
   // The parked-sleep spy below is restored even when its test fails.
   let parked: { mockRestore(): void } | null = null;
   afterEach(() => { parked?.mockRestore(); parked = null; });
-  it('"Choose a version" on a search row searches Find, never sends the same request again', async () => {
+  it('"Choose a version" on a search row leads to Run a program with the app\'s name, never sends the same request again', async () => {
     S.open = () => Promise.resolve({ ok: false, code: 'needs_pick', message: '', notSent: true } as RunResult);
-    await renderPage(page, { path: '/apps?launch=1&launchq=jupy' });
-    await openFromFind(/jupyter\/base-notebook/);
+    const { router } = await renderPage(page, { path: '/apps?launch=1&launchq=jupy' });
+    await openFromFind(/jupyter\/base-notebook/, 'jupyter/base-notebook');
     await waitFor(() => expect(S.reqs).toHaveLength(1));
     const table = await screen.findByRole('table', { name: strings['tab.open'] });
     const r = await within(table).findByRole('row', { name: /jupyter\/base-notebook/ });
-    await userEvent.click(await within(r).findByRole('button', { name: strings['act.pick'] }));
-    // Find opens on the app's name; Options does not.
-    const find = await screen.findByRole('dialog', { name: strings['launch.title'] });
     const picked = ops.get().launches.find((l) => l.name === 'jupyter/base-notebook');
-    expect(within(find).getByRole('searchbox')).toHaveValue(picked?.app ?? picked?.name);
+    await userEvent.click(await within(r).findByRole('button', { name: strings['act.pick'] }));
+    await waitFor(() => expect(router.state.location).toMatchObject({ pathname: '/programs', search: { win: 'run', launchq: picked?.app ?? picked?.name } }));
     expect(screen.queryByRole('dialog', { name: /^Options for/ })).toBeNull();
     expect(S.reqs).toHaveLength(1);
   });
@@ -282,7 +244,7 @@ describe('apps page, live mode: double presses and dropped options', () => {
     await userEvent.click(within(r).getByRole('button', { name: strings['act.check'] }));
     await waitFor(() => expect(sleeps).toHaveLength(1));
     await userEvent.click(within(r).getByRole('button', { name: 'Row actions' }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: strings['act.stop'] }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: `${strings['act.stop']}…` }));
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: strings['act.stop'] }));
     await waitFor(() => expect(S.closes).toBe(1));
     expect(sleeps).toHaveLength(1);
@@ -294,62 +256,9 @@ describe('apps page, live mode: double presses and dropped options', () => {
     expect(S.statuses).toBe(before);
     expect(ops.get().patches.get('k5')?.code).toBe('stop_unconfirmed');
   });
-
-  it('a computer switch stops the old computer\'s watches', async () => {
-    S.watch = (sig) => new Promise((res) => sig.addEventListener('abort', () => res(undefined)));
-    S.open = () => Promise.resolve({ ok: true, code: 'running', message: '', state: 'running', handle: H('e'.repeat(16)) } as unknown as RunResult);
-    await renderPage(page, { path: '/apps?launch=1' });
-    await openFromFind(/htop/);
-    await waitFor(() => expect(S.reqs).toHaveLength(1));
-    await new Promise((res) => setTimeout(res, 50));
-    expect(S.aborts).toBe(0);
-    await act(async () => {
-      S.computer = 'e'.repeat(24);
-      for (const l of S.listeners) l();
-    });
-    await waitFor(() => expect(S.aborts).toBe(1));
-  });
 });
 
-describe('apps page, live mode: the unknown-outcome rule (two tabs)', () => {
-  it('a copy another tab opened and stored holds this tab\'s Open of the same app: nothing is sent', async () => {
-    const { addRecent, loadRecent, removeRecent, saveRecent, recentKey } = await import('./parts/recent');
-    // The read of the other tab's copy never answers, so it stays "may have gone through".
-    S.status = never;
-    await renderPage(page, { path: '/apps?launch=1' });
-    await screen.findByRole('table', { name: strings['tab.find'] });
-    // The machine comes from an effect and the stored rows load after it: let both settle first.
-    await act(async () => void (await new Promise((r) => setTimeout(r, 100))));
-    // After this tab loaded its list, another tab opens htop and stores its handle.
-    const other = fromHandle(H('e'.repeat(16)), { name: 'htop', catalogId: 'htop', app: 'htop' }, Date.now())!;
-    saveRecent(addRecent(loadRecent(), other));
-    try {
-      await openFromFind(/htop/);
-      expect((await screen.findAllByText(strings['note.held'])).length).toBeGreaterThan(0);
-      await new Promise((r) => setTimeout(r, 50));
-      expect(S.reqs).toHaveLength(0);
-    } finally {
-      saveRecent(removeRecent(loadRecent(), recentKey(other)));
-    }
-  });
-});
-
-describe('apps page, live mode: late answers and other tabs', () => {
-  it('an access code that comes back after the page was left is dropped, never shown on return', async () => {
-    let answer!: (r: unknown) => void;
-    S.open = () => new Promise((r) => (answer = r));
-    const a = await renderPage(page, { path: '/apps?launch=1' });
-    await openFromFind(/htop/);
-    await waitFor(() => expect(S.reqs).toHaveLength(1));
-    const key = ops.get().launches.find((l) => l.name === 'htop')!.key;
-    a.unmount();
-    await act(async () => answer({ ok: true, code: 'running', message: '', state: 'running', handle: H('f'.repeat(16)), access: { value: 'pw-after-leave' } }));
-    await new Promise((r) => setTimeout(r, 20));
-    expect(ops.get().patches.get(key)?.accessCode).toBeUndefined();
-    // The row still says it asks for a code, so a return shows "code not kept", not a bare address.
-    expect(ops.get().patches.get(key)?.asksCode).toBe(true);
-  });
-
+describe('apps page, live mode: other tabs', () => {
   it('a copy another tab stores shows in this tab\'s Open list without a reload', async () => {
     const { addRecent, loadRecent, removeRecent, saveRecent, recentKey } = await import('./parts/recent');
     S.status = never;
@@ -370,9 +279,14 @@ describe('apps page, live mode: late answers and other tabs', () => {
 });
 
 describe('apps page, live mode: a failed Restart on an unknown row', () => {
-  it('a Restart that fails on a row already unknown says the app may still be running, not just "Didn\'t restart"', async () => {
+  // Two ways to fail before anything new starts (live.ts liveRestart): the stop was never sent, so whether the app runs is as
+  // unknown as before; or the old copy answered that it is running, and then the note no longer says "unknown".
+  it.each([
+    ['the stop was not sent: it is said that the app may still be running, not just "Didn\'t restart"', { ok: false, code: 'offline', message: '', notSent: true }, 'note.restartFailedUnknown', 'note.restartFailed'],
+    ['the app answered that it runs: that is known now, so only "Didn\'t restart"', { ok: false, code: 'stop_failed', message: '', state: 'running' }, 'note.restartFailed', 'note.restartFailedUnknown'],
+  ] as const)('a Restart that fails on a row already unknown, %s', async (_, answer, said, unsaid) => {
     S.status = never;
-    S.close = () => Promise.resolve({ ok: false, code: 'stop_failed', message: '', state: 'running' } as RunResult);
+    S.close = () => Promise.resolve(answer as RunResult);
     const row = fromHandle(H('9'.repeat(16)), { name: 'htop', catalogId: 'htop', app: 'htop' }, 1)!;
     ops.addLaunch({ key: 'k11', name: 'htop', catalogId: 'htop', app: 'htop', opensIn: 'terminal', state: 'unknown', code: 'start_unconfirmed', terminal: 15001, handle: '9'.repeat(16), source: '', command: '', settings: [], urls: {}, startedAt: 1, computer: CID });
     ops.bind('k11', row);
@@ -381,8 +295,8 @@ describe('apps page, live mode: a failed Restart on an unknown row', () => {
     await userEvent.click(within(await within(table).findByRole('row', { name: /htop/ })).getByRole('button', { name: 'Row actions' }));
     await userEvent.click(await screen.findByRole('menuitem', { name: strings['menu.restart'] }));
     await waitFor(() => expect(S.closes).toBe(1));
-    expect((await screen.findAllByText(strings['note.restartFailedUnknown'])).length).toBeGreaterThan(0);
-    expect(screen.queryByText(strings['note.restartFailed'])).toBeNull();
+    expect((await screen.findAllByText(strings[said])).length).toBeGreaterThan(0);
+    expect(screen.queryByText(strings[unsaid])).toBeNull();
     expect(S.reqs).toHaveLength(0);
   });
 });

@@ -10,7 +10,7 @@
  Vault                 │  ─────━━━━━━━━━───────────────────────────────────────────────────────────────────────────────
                        │  ── SSH access ──────────────────────────────────────────────────────────────────────────────█
 On atlas ▾             │  Connect from your own SSH client. The terminal in your browser needs no                     █
- Programs              │  key.                                                                                        █
+ Programs & apps       │  key.                                                                                        █
  Schedules             │                                                                                     [copy]   █
  Scripts               │     $ ssh atlas.ssh.cloud.example                                                            █
  Logs                  │                                                                                              █
@@ -22,8 +22,8 @@ On atlas ▾             │  Connect from your own SSH client. The terminal in 
                        │    01  Install it:                                                                           █
                        │        curl -fsSL https://install.hoody.com | sh [copy]                                      █
                        │        The installer: install.hoody.com                                                      █
-                       │    02  Sign in:                                                                              █
-                       │        hoody login [copy]                                                                    ▀
+                       │    02  Sign in:                                                                              ▀
+                       │        hoody login [copy]
 Account                │        Libraries for your own code: sdk.hoody.com
  Plans & Billing       │    03  Open a shell on atlas:
  Referrals             │        hoody shell c0a7…00a1 [copy]

@@ -1,0 +1,13 @@
+{
+  "back": "Kembali ke {{name}}",
+  "pick": "Terminal",
+  "n": "Terminal {{n}}",
+  "new": "Terminal baru",
+  "shell": "Shell",
+  "elsewhere": "Terminal baru di folder lain",
+  "ssh": "ssh {{to}}",
+  "in": "{{what}} di {{folder}}",
+  "used": "digunakan {{when}}",
+  "ended": "shell berakhir",
+  "viewers_other": "{{count}} penonton"
+}

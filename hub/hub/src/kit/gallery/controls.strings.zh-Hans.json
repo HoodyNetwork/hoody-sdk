@@ -1,5 +1,13 @@
 {
   "tab": "控件",
+  "frame.title": "控件大小",
+  "frame.meta": "更改整行的大小。两种大小都保留完整的触控区域。",
+  "frame.regular": "常规",
+  "frame.compact": "紧凑",
+  "frame.reset": "重置示例",
+  "filter.label": "控件",
+  "filter.all": "所有控件",
+  "filter.empty": "没有匹配的控件。请选择其他控件或清空搜索。",
   "sec.soft": "已禁用并显示原因",
   "sec.softDesc": "禁用的控件仍可获得焦点并显示禁用原因。在表单中或用作链接、触发器时，它不会执行任何操作。",
   "label.reason": "先停止电脑",
@@ -34,13 +42,5 @@
   "label.radio": "方案",
   "label.tabs": "区块",
   "sec.tabsRow": "与工具栏控件同排的标签页",
-  "sec.tabsRowDesc": "toolbarRow：标签页与前后的控件高度相同，并排在同一条线上。",
-  "frame.title": "控件大小",
-  "frame.meta": "更改整行的大小。两种大小都保留完整的触控区域。",
-  "frame.regular": "常规",
-  "frame.compact": "紧凑",
-  "frame.reset": "重置示例",
-  "filter.label": "控件",
-  "filter.all": "所有控件",
-  "filter.empty": "没有匹配的控件。请选择其他控件或清空搜索。"
+  "sec.tabsRowDesc": "toolbarRow：标签页与前后的控件高度相同，并排在同一条线上。"
 }

@@ -28,6 +28,7 @@ vi.mock('../ask', () => ({
   focusAsk: () => false,
   askHasFocus: () => false,
   useAskWaiting: () => false,
+  useOpenGates: () => new Set<string>(),
   useAskActivityLabel: () => ({ activity: null, label: '' }),
 }));
 
@@ -100,7 +101,6 @@ describe('Simple keeps what Home must say', () => {
   it.each([
     ['the computer list could not be read', 'failed', strings['failed.title'], strings['failed.body'], {}],
     ['a realm without computers', 'emptyRealm', /has no computers yet/, strings['empty.body'], {}],
-    ['no computer chosen', 'pickOne', strings['pick.title'], strings['pick.body'], { computer: false }],
     ['a reserved payment', 'paidReserved', kitStates['availability.paidReserved'], kitStates['availability.reservations'], {}],
     ['a server being replaced', 'replacing', kitStates['availability.replacing'], kitStates['availability.servers'], {}],
   ] as const)('%s', async (_what, state, first, second, o) => {
@@ -110,13 +110,24 @@ describe('Simple keeps what Home must say', () => {
     await waitFor(() => expect([says(first), says(second)], 'under Simple').toEqual([true, true]));
   });
 
+  // The overview of Full shows every computer of the realm, so there is nothing to choose; Simple's page is about one of them, and says so.
+  it('no computer chosen', async () => {
+    await open('pickOne', { computer: false });
+    await waitFor(() => expect([says('atlas'), says('orion')], 'under Full').toEqual([true, true]));
+    expect(says(strings['pick.title'])).toBe(false);
+    await drawSimple();
+    await waitFor(() => expect([says(strings['pick.title']), says(strings['pick.body']), says('atlas'), says('orion')], 'under Simple').toEqual([true, true, true, true]));
+  });
+
   it('Needs you: every line and its action, above the cards', async () => {
     await open('attention');
     const region = () => screen.findByRole('region', { name: strings['needs.title'] });
     const lines = async () => [...(await region()).querySelectorAll('[data-need]')].map((el) => [el.getAttribute('data-need'), el.querySelector('a[href]')?.getAttribute('href') ?? null]);
-    // The waiting Bot comes from the shell's own read, after the computers: both lines, each with its action.
-    await waitFor(async () => expect(await lines()).toHaveLength(2));
+    // The waiting Bot comes from the shell's own read, after the computers, and a third thing that waits after both: every
+    // line with its action.
+    await waitFor(async () => expect(await lines()).toHaveLength(3));
     const full = await lines();
+    expect(full.map(([need]) => need)).toEqual(expect.arrayContaining(['bots', 'computers']));
     expect(full.every(([, href]) => href !== null)).toBe(true);
     await drawSimple();
     await waitFor(async () => expect(await lines()).toEqual(full));

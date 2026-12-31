@@ -55,5 +55,7 @@
   "path.why.missing": "Ce fichier ou dossier n’existe pas sur {{name}}.",
   "path.why.refused": "{{name}} a refusé la vérification de ce chemin.",
   "path.why.failed": "Impossible de vérifier ce chemin sur {{name}}.",
-  "path.why.other": "Sur {{name}}, ce chemin ne désigne ni un fichier ni un dossier."
+  "path.why.other": "Sur {{name}}, ce chemin ne désigne ni un fichier ni un dossier.",
+  "mark.beside": "Ouvrir à côté du chat",
+  "mark.newTab": "Ouvrir dans un nouvel onglet"
 }

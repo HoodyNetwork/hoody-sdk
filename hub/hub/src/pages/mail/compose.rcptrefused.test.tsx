@@ -26,7 +26,7 @@ describe('a new email with a recipient the API refuses', () => {
     });
     const user = userEvent.setup();
     await renderPage(page, { rules: [sent, ...world()], path: '/mail?new=1' });
-    const d = await screen.findByRole('dialog', { name: strings['compose.title'] }, WAIT);
+    const d = await screen.findByRole('region', { name: strings['compose.title'] }, WAIT);
     const from = () => within(d).getAllByRole('button', { name: (n) => n.includes(strings['compose.from']) })[0]!;
     await waitFor(() => expect(from().textContent).toContain('ada@'), WAIT);
     await user.type(within(d).getByRole('textbox', { name: strings['compose.to'] }), 'pat@example.test, ');
@@ -65,7 +65,7 @@ describe('a new email with a recipient the API refuses', () => {
     });
     const user = userEvent.setup();
     await renderPage(page, { rules: [sent, ...world()], path: '/mail?new=1' });
-    const d = await screen.findByRole('dialog', { name: strings['compose.title'] }, WAIT);
+    const d = await screen.findByRole('region', { name: strings['compose.title'] }, WAIT);
     const from = () => within(d).getAllByRole('button', { name: (n) => n.includes(strings['compose.from']) })[0]!;
     await waitFor(() => expect(from().textContent).toContain('ada@'), WAIT);
     const to = within(d).getByRole('textbox', { name: strings['compose.to'] });
@@ -91,7 +91,7 @@ describe('a new email with a recipient the API refuses', () => {
     });
     const user = userEvent.setup();
     await renderPage(page, { rules: [fwd, ...world()], path: `/mail?fwd=${MB_MAIN}/m0001` });
-    const d = await screen.findByRole('dialog', { name: strings['compose.forwardTitle'] }, WAIT);
+    const d = await screen.findByRole('region', { name: strings['compose.forwardTitle'] }, WAIT);
     const to = within(d).getByRole('textbox', { name: strings['compose.to'] });
     await user.type(to, 'a=b@example.test, ');
     await waitFor(() => expect(isOn(sendBtn(d))).toBe(true), WAIT);
@@ -105,7 +105,7 @@ describe('a new email with a recipient the API refuses', () => {
     const sent = reply(routes.send, () => ({ status: 400, body: { statusCode: 400, error: 'VALIDATION_ERROR', message: 'Add at least one recipient.', data: { field: 'subject' } } }));
     const user = userEvent.setup();
     await renderPage(page, { rules: [sent, ...world()], path: '/mail?new=1' });
-    const d = await screen.findByRole('dialog', { name: strings['compose.title'] }, WAIT);
+    const d = await screen.findByRole('region', { name: strings['compose.title'] }, WAIT);
     const from = () => within(d).getAllByRole('button', { name: (n) => n.includes(strings['compose.from']) })[0]!;
     await waitFor(() => expect(from().textContent).toContain('ada@'), WAIT);
     const to = within(d).getByRole('textbox', { name: strings['compose.to'] });

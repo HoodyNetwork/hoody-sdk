@@ -1,12 +1,13 @@
 // A colour option (the terminal's Background) opens the kit colour picker: a
-// swatch picks, a typed colour is kept as typed (hex, #RRGGBBAA or a CSS name, as the program takes), the browser's
-// own picker is offered, and Back to default clears it to the theme's.
+// swatch picks, a typed colour is kept as typed (hex, #RRGGBBAA or a CSS name, as the program takes), and Clear or Back to
+// default gives it back to the theme.
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type { EmbedValue } from '../embed/build';
 import type { Catalog, TileProgram } from '../embed/catalog';
 import catalog from '../embed/catalog.ui.json';
+import { clearColour, colourField, pickColour } from './colour.testkit';
 import { OptionsPanel, type Saved } from './index';
 
 const CAT = catalog as unknown as Catalog;
@@ -18,21 +19,22 @@ function Host({ program, params, onSave }: { program: TileProgram; params?: Reco
 const press = async (el: Element) => { await act(async () => { fireEvent.click(el); }); };
 const dialog = () => screen.getByRole('dialog');
 const openColours = async () => {
-  const sec = within(dialog()).getByRole('button', { name: /^Colours/ });
-  if (sec.getAttribute('aria-expanded') !== 'true') await press(sec);
+  const tab = within(dialog()).getByRole('tab', { name: /^Colou?rs/ });
+  if (tab.getAttribute('aria-selected') !== 'true') await press(tab);
 };
+const place = () => dialog().querySelector<HTMLElement>('[data-opt="backgroundColor"]')!;
 const background = () => within(dialog()).getByRole('radiogroup', { name: 'Background' });
 const save = () => press(within(dialog()).getByRole('button', { name: 'Save' }));
 
 describe('a colour option opens the kit colour picker', () => {
   for (const program of ['terminal'] as const) {
-    it(`${program}: a swatch picks the background; the browser's own picker is offered`, async () => {
+    it(`${program}: a swatch picks the background; any other colour has its field`, async () => {
       const onSave = vi.fn();
       render(<Host program={program} onSave={onSave} />);
       await openColours();
       const swatches = within(background()).getAllByRole('radio');
       expect(swatches.length).toBeGreaterThan(1);
-      expect(within(dialog()).getByLabelText('Any colour')).toHaveAttribute('type', 'color');
+      expect(colourField(place())).toBeEnabled();
       await press(swatches[0]!);
       await save();
       expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ params: expect.objectContaining({ backgroundColor: expect.stringMatching(/^#[0-9A-F]{6}$/) }) }));
@@ -44,30 +46,17 @@ describe('a colour option opens the kit colour picker', () => {
       const onSave = vi.fn();
       render(<Host program="terminal" onSave={onSave} />);
       await openColours();
-      const hex = within(dialog()).getByRole('textbox', { name: 'Hex code' });
-      await act(async () => { fireEvent.focus(hex); fireEvent.change(hex, { target: { value: typed } }); fireEvent.blur(hex); });
-      expect(within(dialog()).queryByText('Use a hex code such as #4ECDC4 or #4CC.')).toBeNull();
-      expect(hex).toHaveValue(kept);
+      await pickColour(place(), typed);
       await save();
       expect(onSave).toHaveBeenCalledWith({ params: { backgroundColor: kept } });
     });
   }
 
-  it('the browser\'s own picker sets the background', async () => {
-    const onSave = vi.fn();
-    render(<Host program="terminal" onSave={onSave} />);
-    await openColours();
-    await act(async () => { fireEvent.change(within(dialog()).getByLabelText('Any colour'), { target: { value: '#123456' } }); });
-    await save();
-    expect(onSave).toHaveBeenCalledWith({ params: { backgroundColor: '#123456' } });
-  });
-
-  it('emptying the hex field clears a set background to the theme\'s', async () => {
+  it('Clear takes a set background back to the theme\'s', async () => {
     const onSave = vi.fn();
     render(<Host program="terminal" params={{ backgroundColor: '#141414' }} onSave={onSave} />);
     await openColours();
-    const hex = within(dialog()).getByRole('textbox', { name: 'Hex code' });
-    await act(async () => { fireEvent.focus(hex); fireEvent.change(hex, { target: { value: '' } }); fireEvent.blur(hex); });
+    await clearColour(place());
     await save();
     expect(onSave).toHaveBeenCalledWith({ params: {} });
   });
@@ -82,10 +71,9 @@ describe('a colour option opens the kit colour picker', () => {
     const onSave = vi.fn();
     render(<Host program="terminal" params={{ backgroundColor: '#141414' }} onSave={onSave} />);
     await openColours();
-    expect(within(dialog()).getByRole('textbox', { name: 'Hex code' })).toHaveValue('#141414');
-    const row = dialog().querySelector('[data-opt="backgroundColor"]') as HTMLElement;
-    await press(within(row).getByRole('button', { name: 'Back to default' }));
-    expect(within(dialog()).getByRole('textbox', { name: 'Hex code' })).toHaveValue('');
+    expect(colourField(place())).toHaveTextContent('#141414');
+    await press(within(place()).getByRole('button', { name: 'Back to default' }));
+    expect(colourField(place())).not.toHaveTextContent('#');
     await save();
     expect(onSave).toHaveBeenCalledWith({ params: {} });
   });

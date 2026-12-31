@@ -3,9 +3,9 @@
 // name; Backups has none, and its tab stands above), then the other pages that show this computer (files, schedules,
 // logs, Bots, Board, SSH keys). Each row uses the row system: an icon first, a sentence-case name, a navigation link at the end.
 // A page this load does not serve is left out; pages that act on the current computer make this one current first.
-import { hubLocale, AnatomySection, Icon, Link, TextButton, followPageLink, useGo, usePageLink, useStrings, type IconName, type PageLink } from '@kit';
+import { hubLocale, Icon, RowNote, SignText, Link, TextButton, followPageLink, useGo, usePageLink, useStrings, type IconName, type PixelSignName, type PageLink } from '@kit';
 import type { ReactNode } from 'react';
-import { chooseComputer } from '@core';
+import { chooseComputer, hostEnv } from '@core';
 import { links as board } from '../../board/links';
 import { links as bots } from '../../bots/links';
 import { NamedAddress, useNamedAddresses } from '../../domains/links';
@@ -18,14 +18,17 @@ import { links } from '../links';
 import { bucket, selOf } from '../logic';
 import strings from '../strings.en.json';
 import type { Computer } from '../types';
+import { useElsewhere } from './elsewhere';
 import { IdRow, touchClass } from './PartBits';
 import { FactRow, FactRows } from './TabRows';
+import { Part } from './wall/Part';
 
 /** `current`: the page acts on the current computer, so following the link makes this one current first. Schedules and SSH keys carry
  *  the computer in the address too: opened in a second tab, or copied, the link runs no press. */
 interface Place {
   id: 'files' | 'schedules' | 'logs' | 'keys' | 'board' | 'bots';
   icon: IconName;
+  pixel: PixelSignName;
   href: string;
   current: boolean;
 }
@@ -35,12 +38,12 @@ export function placesOf(c: Computer): Place[] {
   const handle = selOf(c);
   return [
     // Files reads its list only so far (a realm past that limit): the exact id lets it read this computer by itself.
-    { id: 'files', icon: 'files', href: `${files.at(handle)}&cid=${encodeURIComponent(c.id)}`, current: false },
-    { id: 'schedules', icon: 'schedules', href: schedules.computer(handle), current: true },
-    { id: 'logs', icon: 'logs', href: logs.computer(handle), current: false },
-    { id: 'bots', icon: 'bot', href: bots.byComputer(handle), current: false },
-    { id: 'board', icon: 'board', href: board.board, current: true },
-    { id: 'keys', icon: 'key', href: keys.sshOf(handle), current: true },
+    { id: 'files', icon: 'files', pixel: 'folder', href: `${files.at(handle)}&cid=${encodeURIComponent(c.id)}`, current: false },
+    { id: 'schedules', icon: 'schedules', pixel: 'schedule', href: schedules.computer(handle), current: true },
+    { id: 'logs', icon: 'logs', pixel: 'pulse', href: logs.computer(handle), current: false },
+    { id: 'bots', icon: 'bot', pixel: 'bot', href: bots.byComputer(handle), current: false },
+    { id: 'board', icon: 'board', pixel: 'board', href: board.board, current: true },
+    { id: 'keys', icon: 'key', pixel: 'key', href: keys.sshOf(handle), current: true },
   ];
 }
 
@@ -58,6 +61,7 @@ export function OnThis({ c, current }: { c: Computer; current: boolean }) {
   // The Programs tab's own read (the same cache entry), only while the computer runs.
   const programs = usePrograms(c, running);
   const mine = programs.data?.filter((p) => !p.system);
+  const active = running && !c.server_expired && !programs.isError ? mine?.filter((p) => p.state === 'running') : undefined;
   // An expired computer never runs again (409 COMPUTER_EXPIRED): say so, never ask to start it.
   const programWords =
     c.server_expired === true
@@ -69,7 +73,7 @@ export function OnThis({ c, current }: { c: Computer; current: boolean }) {
             ? t('on.reading')
             : t('on.seeList')
           : t('on.programs.count', {
-              running: mine.filter((p) => p.state === 'running').length,
+              running: active?.length ?? 0,
               total: mine.length,
             });
   // One page link per place, in placesOf's fixed order (the same six ids every render).
@@ -81,8 +85,12 @@ export function OnThis({ c, current }: { c: Computer; current: boolean }) {
     board: usePageLink('board'),
     keys: usePageLink('keys'),
   };
-  const places = placesOf(c).filter((p) => served[p.id] !== null);
-  const makers = current ? [] : places.filter((p) => p.current).map((p) => t(`goto.${p.id}`));
+  // In the browser the Hub's left menu lists these places; the terminal has no such menu.
+  const places = hostEnv().browserPage === true ? [] : placesOf(c).filter((p) => served[p.id] !== null);
+  // Outside the realm chosen at the top it can't become the current one: the pages that need that are off and say why.
+  const elsewhere = useElsewhere(c);
+  const why = elsewhere && !current ? t('goto.elsewhere', { name: c.name }) : undefined;
+  const makers = current || why ? [] : places.filter((p) => p.current).map((p) => t(`goto.${p.id}`));
   // The computer's free addresses (Domains owns them) are named, to open and to copy; its own names are a count. "None"
   // is said only when it has neither, and with more free ones than are named the link is to the whole list.
   const free = useNamedAddresses({ computer: c.id, project: c.project_id });
@@ -92,15 +100,13 @@ export function OnThis({ c, current }: { c: Computer; current: boolean }) {
     unknown: t('on.seeList'),
   });
   return (
-    <AnatomySection
-      headingStyle="group"
+    <Part
       id="on"
       title={t('on.title', { name: c.name })}
-      state={{ kind: 'ready' }}
       flush
       {...(makers.length > 0
         ? {
-            description: t('goto.makesCurrent', {
+            note: t('goto.makesCurrent', {
               pages: new Intl.ListFormat(hubLocale(), { type: 'conjunction' }).format(makers),
               name: c.name,
             }),
@@ -111,6 +117,9 @@ export function OnThis({ c, current }: { c: Computer; current: boolean }) {
         <FactRows label={t('on.title', { name: c.name })}>
           <FactRow lead={<Icon name="programs" />} name={t('tab.programs')}>
             <NavTo href={links.programs(handle)}>{programWords}</NavTo>
+            {active?.length ? (
+              <RowNote>{t('card.lastRunning', { programs: new Intl.ListFormat(hubLocale(), { style: 'short' }).format(active.slice(0, 3).map((p) => p.name)) })}</RowNote>
+            ) : null}
           </FactRow>
           <FactRow links={free.is === 'some'} lead={<Icon name="link" />} name={t('on.addresses')}>
             {free.is === 'some' ? free.rows.map((a) => <NamedAddress key={a.id} a={a} />) : null}
@@ -119,13 +128,13 @@ export function OnThis({ c, current }: { c: Computer; current: boolean }) {
           {places.length > 0 ? (
             <FactRow links lead={<Icon name="apps" />} name={t('goto.title', { name: c.name })}>
               {places.map((p) => (
-                <PlaceLink key={p.id} place={p} link={served[p.id]!} onFollow={p.current && !current ? () => chooseComputer(c) : undefined} />
+                <PlaceLink key={p.id} place={p} link={served[p.id]!} why={p.current ? why : undefined} onFollow={p.current && !current ? () => chooseComputer(c) : undefined} />
               ))}
             </FactRow>
           ) : null}
         </FactRows>
       </nav>
-    </AnatomySection>
+    </Part>
   );
 }
 
@@ -141,11 +150,12 @@ function NavTo({ href, children }: { href: string; children: ReactNode }) {
   );
 }
 
-function PlaceLink({ place, link, onFollow }: { place: Place; link: PageLink; onFollow: (() => void) | undefined }) {
+function PlaceLink({ place, link, why, onFollow }: { place: Place; link: PageLink; why: string | undefined; onFollow: (() => void) | undefined }) {
   const t = useStrings(strings);
   const go = useGo();
   // The page's own name; what it holds is said by the page.
-  const words = <IdRow><Icon name={place.icon} size="sm" />{t(`goto.${place.id}`)}</IdRow>;
+  const words = <SignText sign={{ pixel: place.pixel }}>{t(`goto.${place.id}`)}</SignText>;
+  if (why) return <TextButton literal className={touchClass} isDisabled disabledReason={why} onPress={() => undefined}>{words}</TextButton>;
   if (link.kind !== 'hub') {
     return (
       <TextButton

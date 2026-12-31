@@ -1,16 +1,16 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Shop of a friend
+ Home                  │  A friend’s app
  Computers             │
- Files                 │  · Nothing is connected yet. Needs: orders of the shop · the server of the
- Bots                1 │    shop · the restock script
+ Files                 │  · Nothing is connected yet. Needs: sign-ups for the app · the app server ·
+ Bots                1 │    the backup script
  Email                 │     Connect
  Domains               │  ── Your Bots ─────────────────────────────────────────────────────────────────────── Open › ─
  Board                 │  ! support-desk                                          Send the weekly mail? · Waits for you
- Demo                  │  ✓ order-watch                                                                            Fine
+ Demo                  │  ✓ error-watch                                                                            Fine
  Vault                 │  ✓ release-notes                                                                          Fine
                        │
 On atlas ▾             │
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

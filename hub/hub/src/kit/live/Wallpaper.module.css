@@ -1,0 +1,46 @@
+/* The wallpaper of a computer's desktop. A screen is dark by day too, so the veil is the glass of the Hub's screens in both themes. */
+.wall {
+  --veil: 26%;
+
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    linear-gradient(color-mix(in srgb, var(--mon-glass) var(--veil), transparent) 0 100%),
+    url("./wallpaper.webp") right bottom / cover no-repeat,
+    var(--mon-glass);
+}
+
+:global(:root[data-hx-theme="dark"]) .wall { --veil: 46%; }
+
+/* Nearly out, but still the same screen. */
+.wall[data-tone="off"],
+:global(:root[data-hx-theme="dark"]) .wall[data-tone="off"] { --veil: 72%; }
+
+/* Bare words in --mon-ink-strong keep 4.5 even over the white of the clouds. */
+.wall[data-tone="under"],
+:global(:root[data-hx-theme="dark"]) .wall[data-tone="under"] { --veil: 74%; }
+
+/* WaitingScreen: the picture stays, the words on their plate scroll where the place is shorter than they are. */
+.waiting { container: waiting / inline-size; position: relative; display: flex; min-inline-size: 0; min-block-size: 0; overflow: hidden; }
+.room { position: relative; display: flex; flex: 1 1 auto; flex-direction: column; align-items: center; justify-content: safe center; box-sizing: border-box; min-inline-size: 0; padding: calc(var(--sp-6) + var(--sp-4)) var(--sp-5) var(--sp-5); overflow: auto; }
+.plate { flex: none; box-sizing: border-box; max-inline-size: min(100%, 520px); padding: var(--sp-5); color: var(--hx-ink); background: var(--hx-card); clip-path: var(--shape-card); }
+
+/* The wallpaper has its own Bot: no second one on the plate. */
+.plate [data-empty-picture] { display: none; }
+
+@container waiting (width < 420px) {
+  .room { padding: calc(var(--sp-6) + var(--sp-2)) var(--sp-3) var(--sp-3); }
+  .plate { padding: var(--sp-3); }
+}
+
+/* A quiet hint of the desktop's bar: no names and no signs, nothing that looks as if it could be pressed. A computer that is off has none. */
+.wall[data-bar]:not([data-tone="off"])::before {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  block-size: 24px;
+  background: color-mix(in srgb, var(--mon-dark) 62%, transparent);
+  content: '';
+}

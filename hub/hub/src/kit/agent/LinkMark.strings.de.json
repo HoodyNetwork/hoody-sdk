@@ -55,5 +55,7 @@
   "path.why.missing": "Auf {{name}} gibt es diese Datei oder diesen Ordner nicht.",
   "path.why.refused": "{{name}} hat die Prüfung dieses Pfads abgelehnt.",
   "path.why.failed": "Dieser Pfad auf {{name}} konnte nicht geprüft werden.",
-  "path.why.other": "Auf {{name}} ist das weder eine Datei noch ein Ordner."
+  "path.why.other": "Auf {{name}} ist das weder eine Datei noch ein Ordner.",
+  "mark.beside": "Neben dem Chat öffnen",
+  "mark.newTab": "In neuem Tab öffnen"
 }

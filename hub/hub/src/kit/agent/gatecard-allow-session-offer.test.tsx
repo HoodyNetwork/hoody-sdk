@@ -11,6 +11,8 @@ import { DetailsPanel } from './DetailsPanel';
 import { DecidedLine, GateCard, type CardProps, type GateView } from './GateCard';
 import { SessionView } from './SessionView';
 import type { ActiveSource, ConvSnapshot, ConversationSource, GateEntry } from './source';
+import { openMore } from './slim/openMore.testing';
+import mode from './ApprovalMode.strings.en.json';
 import strings from './Conversation.strings.en.json';
 import kit from '../strings.en.json';
 
@@ -28,18 +30,19 @@ const LOST_ALLOW = 'We lost the answer to your Allow. The approval is no longer 
 afterEach(() => { cleanup(); });
 
 describe('GateCard: Allow for this session (offer_session_allow)', () => {
-  it('offered: the button decides "session" and the card says what each choice covers', () => {
+  it('offered: it stands behind More with what it covers, and decides "session"', () => {
     const p = props({ gate: { ...confirm, offerSession: true } });
     render(<GateCard {...p} />);
+    expect(btn(strings['agent.allowSession'])).toBeNull();
+    openMore();
+    expect(screen.getByText(mode['am.card.session.bash'])).toBeTruthy();
     fireEvent.click(btn(strings['agent.allowSession'])!);
     expect(p.onDecide).toHaveBeenCalledWith('session');
-    expect(screen.getByText(strings['agent.coversSession'])).toBeTruthy();
-    expect(screen.queryByText(strings['agent.coversCall'])).toBeNull();
   });
-  it('not offered: no session button, and the card says the answer applies to this call', () => {
+  it('not offered: no session button behind More either', () => {
     render(<GateCard {...props({})} />);
+    openMore();
     expect(btn(strings['agent.allowSession'])).toBeNull();
-    expect(screen.getByText(strings['agent.coversCall'])).toBeTruthy();
   });
   it('a question has no Allow buttons and no "applies to" line', () => {
     render(<GateCard {...props({ gate: question })} />);
@@ -59,6 +62,7 @@ describe('GateCard: a helper\'s approval', () => {
     unmount();
     const q = props({ helper: { name: 'reviewer' }, gate: { ...confirm, offerSession: true } });
     render(<GateCard {...q} />);
+    openMore();
     // It counts for the whole chat, not for this helper alone: said before the press.
     expect(screen.getByText((x) => x.includes('in this chat runs without asking') && x.includes(strings['agent.helperSession']))).toBeTruthy();
     fireEvent.click(btn(strings['agent.allowSession'])!);
@@ -204,7 +208,7 @@ describe('SessionView: every gate card can be found by its identity', () => {
   it('each card sits in a wrap named by key, id and generation; the bar counts the rest', () => {
     const { container } = render(<SessionView source={readSource(snap([gate('a'), gate('b'), gate('c')]))} size="l" typing />);
     expect([...container.querySelectorAll('[data-gate-key]')].map((e) => e.getAttribute('data-gate-key'))).toEqual(['a:a:1', 'b:b:1', 'c:c:1']);
-    expect(within(screen.getByRole('region', { name: 'Waiting for you' })).getByText('2 more')).toBeTruthy();
+    expect(within(screen.getByRole('region', { name: 'Needs you' })).getByText('2 more')).toBeTruthy();
   });
   it('a helper gate is drawn as an answerable helper card with its name', () => {
     render(<SessionView source={readSource(snap([gate('a', { helper: true, helperName: 'reviewer' })]))} size="l" typing />);

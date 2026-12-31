@@ -10,8 +10,8 @@
 //   leaves them as they are.
 // - Rows: each computer's chat rows (the same rules as one computer's list) with their computer and its handle; the key carries the
 //   computer, so the same realm and sid on two computers are two rows.
-import { computerHandle, computerState, routingNode, stringOrEmpty as str, type Target } from '@core';
-import { tokensOf, type ChatRow, type Tokens } from './chats.logic';
+import { computerHandle, computerState, recentFirst, routingNode, stringOrEmpty as str, type Target } from '@core';
+import { dayGroup, tokensOf, type ChatRow, type Tokens } from './chats.logic';
 import { coverage, settled, type Source } from './coverage.logic';
 
 /** Running computers the list reads at once (each holds its own change feed and reads). */
@@ -50,16 +50,17 @@ export function allComputerOf(raw: unknown): AllComputer | null {
   return { id, name: str(c.name) || id.slice(-4), project, server: routingNode(c), status: str(c.status) };
 }
 
-export function followedComputers(rows: readonly AllComputer[], current: string | null, max = ALL_MAX): Followed[] {
+/** `recent`: the computers the person was on (core recentComputers). They keep their places among the ones that are read, so opening
+ *  another one takes the place of one nobody opened, not of the one just left. */
+export function followedComputers(rows: readonly AllComputer[], current: string | null, max = ALL_MAX, recent: readonly string[] = []): Followed[] {
   const ordered = [...rows.filter((c) => c.id === current), ...rows.filter((c) => c.id !== current)];
-  let reading = 0;
+  const reads = new Set(recentFirst(ordered.filter((c) => computerState(c.status) === 'running'), current ? [current, ...recent.filter((id) => id !== current)] : recent).slice(0, max).map((c) => c.id));
   return ordered.map((computer) => {
     const target: Target = { project: { id: computer.project }, container: { id: computer.id, ...(computer.server ? { server_name: computer.server } : {}) } };
     const handle = computerHandle({ id: computer.id, name: computer.name });
     const st = computerState(computer.status);
     if (st !== 'running') return { computer, target, handle, read: false, why: st };
-    if (reading >= max) return { computer, target, handle, read: false, why: 'cap' };
-    reading++;
+    if (!reads.has(computer.id)) return { computer, target, handle, read: false, why: 'cap' };
     return { computer, target, handle, read: true };
   });
 }
@@ -74,6 +75,9 @@ export function computerGap(f: Followed, part: { refused: boolean; sources?: rea
   if (part?.refused) return { kind: 'refused' };
   if (!part?.sources) return { kind: 'reading' };
   if (coverage(part.sources)) return null;
+  // Under all realms there is no change feed, so its source stays open for good: a read that failed is said without it.
+  const reads = part.sources.filter((x) => x.kind !== 'feed');
+  if (reads.some((x) => x.state === 'failed') && settled(reads)) return { kind: 'partial' };
   return settled(part.sources) ? { kind: 'partial' } : { kind: 'reading' };
 }
 
@@ -126,6 +130,11 @@ export function applyFrame(prev: Tokens | null, name: string, data: string): Tok
 export interface AllRow extends ChatRow {
   computer: string;
   handle: string;
+}
+
+/** The rows of a computer that is no longer read, as they stood: with their age, and without what only holds now (waits, works). */
+export function restedRows(rows: readonly ChatRow[], now: number): ChatRow[] {
+  return rows.map((r) => (r.mark === 'needs' || r.mark === 'running' || r.group === 'needs' ? { ...r, mark: null, group: dayGroup(r.at, now) } : r));
 }
 
 export function mergeRows(groups: ReadonlyArray<{ f: Followed; rows: readonly ChatRow[] }>): AllRow[] {

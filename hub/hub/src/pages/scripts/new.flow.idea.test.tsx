@@ -1,7 +1,8 @@
 // Vitest (New script): the idea way. ?idea= opens on that idea, picked; step 2 says
 // when it runs as a fact (no schedule control); an idea with fields gets "Fill it in", and Continue says which field is
 // empty; an idea without fields goes from Where straight to Check.
-import { renderPage, screen, userEvent, waitFor } from '@app/testing';
+import pickStrings from '@app/PickRealm.strings.en.json';
+import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const io = vi.hoisted(() => ({ templates: true, realm: 'global' as string | null }));
@@ -100,16 +101,21 @@ describe('New script flow: when ideas cannot be offered', () => {
     await renderPage(page, { state: 'many', path: '/scripts/new/aaaaaaaaaa' });
     const card = await ideaCard();
     expect((card as HTMLButtonElement).disabled || card.getAttribute('aria-disabled') === 'true').toBe(true);
-    expect(card.textContent).toContain(strings['new.ideasOffline']);
+    expect(screen.getByText(strings['new.ideasOffline'])).toBeTruthy();
     expect(screen.queryByRole('radiogroup', { name: strings['new.pickIdea'] })).toBeNull();
   });
 
   it('on a computer in several realms with every realm shown, the idea card asks for one realm to be picked', async () => {
     io.realm = null;
-    await renderPage(page, { state: 'many', path: '/scripts/new/aaaaaaaaaa' });
+    const setRealm = vi.fn();
+    await renderPage(page, { state: 'many', path: '/scripts/new/aaaaaaaaaa', realm: 'all', shell: { realms: [], realmId: 'all', computers: [], setRealm } });
     const card = await ideaCard();
     expect((card as HTMLButtonElement).disabled || card.getAttribute('aria-disabled') === 'true').toBe(true);
-    expect(card.textContent).toContain(strings['new.ideasPickRealm']);
+    expect(screen.getByText(strings['new.ideasPickRealm'])).toBeTruthy();
+    // The realms stand right there: one press shows that realm.
+    const group = await screen.findByRole('group', { name: pickStrings.pick }, SLOW);
+    await userEvent.click(within(group).getAllByRole('button')[0]!);
+    expect(setRealm).toHaveBeenCalledTimes(1);
   });
 
   // The reasons the flow shows on a card that is off point at the way that is there, by its own name.

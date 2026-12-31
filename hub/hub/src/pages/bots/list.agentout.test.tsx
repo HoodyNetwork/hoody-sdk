@@ -3,6 +3,7 @@
 import { renderPage, screen, within } from '@app/testing';
 import signIn from '@app/agentSignIn.strings.en.json';
 import { beforeAll, expect, it } from 'vitest';
+import { ALL_BOTS } from './list.testkit';
 import page from './page';
 import strings from './strings.en.json';
 
@@ -11,7 +12,7 @@ beforeAll(async () => {
 }, 30000);
 
 it('the box stands above the listed Bots and says what does not work', async () => {
-  await renderPage(page, { state: 'agentSignInEnded' });
+  await renderPage(page, { state: 'agentSignInEnded', path: ALL_BOTS });
   const list = await screen.findByRole('table', { name: strings.title });
   expect(within(list).getByRole('row', { name: /Chief/ })).toBeInTheDocument();
   const press = await screen.findAllByRole('button', { name: signIn['signin.press'] });
@@ -21,7 +22,7 @@ it('the box stands above the listed Bots and says what does not work', async () 
 });
 
 it('a signed-in agent has no box', async () => {
-  await renderPage(page);
+  await renderPage(page, { path: ALL_BOTS });
   await screen.findByRole('table', { name: strings.title });
   expect(screen.queryByRole('button', { name: signIn['signin.press'] })).toBeNull();
 });

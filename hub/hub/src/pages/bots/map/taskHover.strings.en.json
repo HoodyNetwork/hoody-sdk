@@ -1,0 +1,13 @@
+{
+  "said": "Last words",
+  "started": "Started",
+  "since.needs": "Waits since",
+  "since.done": "Rests since",
+  "runs": "Who does it",
+  "hoody": "Hoody",
+  "model": "Model",
+  "computer": "Computer",
+  "workflow": "Last workflow",
+  "waits_one": "Asks you",
+  "waits_other": "{{count}} requests"
+}

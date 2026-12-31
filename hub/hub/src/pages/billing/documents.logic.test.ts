@@ -83,6 +83,12 @@ describe('documents logic: documents', () => {
     expect(d?.buyer?.legal_name).toBe('Acme Client Ltd');
     expect(d?.buyerVersion).toBe(3);
   });
+  it('reads what a document is about, and leaves an unknown kind or id out without failing the document', () => {
+    const about = (service: unknown) => { const d = parseDocDetail(detailWire({ service }), ID(1)); expect(d).not.toBeNull(); return d!.belongsTo; };
+    expect(about({ subject: { name: 'Swift Otter' }, reference: { type: 'subscription', id: ID(7) } })).toEqual({ type: 'subscription', id: ID(7), name: 'Swift Otter' });
+    expect(about({ subject: null, reference: { type: 'rental', id: ID(7) } })).toEqual({ type: 'rental', id: ID(7), name: null });
+    for (const none of [null, undefined, 'x', {}, { reference: null }, { reference: { type: 'something new', id: ID(7) } }, { reference: { type: 'rental', id: 7 } }, { reference: { type: 'rental', id: 'a/b?c' } }]) expect(about(none)).toBeNull();
+  });
   it('a detail of another document than the one asked for is unknown', () => {
     expect(parseDocDetail(detailWire(), ID(9))).toBeNull();
   });

@@ -68,6 +68,9 @@ export function useAgentScopeFacts(computer?: string | null, ask = false): Agent
   const id = computer === undefined ? (target?.container.id ?? null) : computer;
   const on = !!id && core.account !== null && !core.loggingOut && readable;
   const list = computersPage.use(undefined, { enabled: on });
+  // Without a computer nothing of the read is used, and TanStack tells a place that reads nothing of every change. An answer
+  // without a list has a new errorUpdatedAt at each draw, so it would draw without end. One value read is enough.
+  void list.status;
   const rows = scopeRows(on, list);
   return useMemo(() => {
     const facts = agentScopeFacts(realms.selected, id, rows, aliasOf);

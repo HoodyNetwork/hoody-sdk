@@ -1,6 +1,6 @@
 // A Bot log row of a Bot-to-Bot exchange (its peer mark, peers.logic.ts peerMarkOf): labelled with which Bot asked, and
 // marked as coming from a Bot, never a person. Rows without the mark never reach this file.
-import { Icon, Tag, useStrings } from '@kit';
+import { SignText, Tag, useStrings } from '@kit';
 import type { LogRow } from '../data';
 import { peerRowLabel, type PeerMark } from '../peers.logic';
 import { plainLine, scrubSecrets } from '../logic';
@@ -25,8 +25,7 @@ export function PeerLine({ row }: { row: LogRow & { peer: PeerMark } }) {
   const kind = row.kind === 'bot' ? 'bot' : 'user';
   return (
     <>
-      <Icon name="link" size="sm" />
-      {label(kind, row.peer)}
+      <SignText sign={{ icon: 'link' }}>{label(kind, row.peer)}</SignText>
       {kind === 'user' && (
         <>
           {' '}

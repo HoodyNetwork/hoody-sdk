@@ -16,6 +16,8 @@ import { useShellData } from '../hooks';
 import { hubLocale } from '../lang';
 import { HoverCard, HoverCardBody } from '../overlays/HoverCard';
 import { Tooltip } from '../overlays/Popover';
+import { usePagesOf } from '../pick/usePagesOf';
+import { placeBeside } from '../purchase/placeWords';
 import { useStrings } from '../strings';
 import { type Mark, markOf } from './linkHost';
 import { markLabel } from './markLabel';
@@ -59,6 +61,7 @@ export function AddressCard({ href, tip, mark, children }: AddressCardProps) {
   const kt = useStrings(markStrings);
   const id = useId();
   const { computers } = useShellData();
+  const pages = usePagesOf();
   const read = useMemo(() => readLink(href, { proxy: proxyDomain(), origin: hostEnv().pageAddress?.origin ?? '' }), [href]);
   const c = mark && mark.owner?.k !== 'own' ? undefined : computerOf(read, computers);
   // Named as a mark names it, by the row just found: only the name is taken from it, so no state is said.
@@ -78,7 +81,8 @@ export function AddressCard({ href, tip, mark, children }: AddressCardProps) {
           card={known && (() => (
             <HoverCardBody
               title={known.title}
-              facts={[{ label: t('address.server'), value: <CountryFlag code={known.flag}>{known.name}</CountryFlag>, ...(place ? { note: place } : {}) }]}
+              sign="web"
+              facts={[{ sign: 'server', label: t('address.server'), value: <CountryFlag code={known.flag} place={placeBeside(`${known.name} · ${place}`, known.flag)}>{known.name}</CountryFlag>, href: pages.server(c?.id), ...(place ? { note: place } : {}) }]}
             />
           ))}
         >

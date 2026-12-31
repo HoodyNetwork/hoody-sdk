@@ -10,8 +10,8 @@ const fromNow = (ms: number) => new Date(Date.now() + ms).toISOString();
 const ATLAS = fixtureWorld.computer('atlas').id;
 /** In the same realm as atlas, so both are named whichever realm is open. */
 const CEDAR = fixtureWorld.computer('cedar').id;
-/** The address domain of the samples: an example ending, never a real one. */
-export const SAMPLE_DOMAIN = 'link.example';
+/** The address domain of the samples: the real one, so a picture shows what people get. The names before it are made up. */
+export const SAMPLE_DOMAIN = 'hoody.link';
 
 type Target = { protocol: string; port?: number; path?: string };
 interface Move { phase: string; from_computer_id: string; to_computer_id: string; started_at: string; grace_until: string | null; can_cancel: boolean; reason: string | null }
@@ -33,12 +33,12 @@ const moveTo = (phase: string, o: Partial<Move> = {}): Move => ({
 });
 /** One address in every state. */
 const everyState = (): Row[] => [
-  row(1, 'corner-bakery'),
+  row(1, 'release-notes'),
   row(2, 'still-river-falcon-42', { target: { protocol: 'http', port: 8001 }, pending: Infinity }),
   row(3, 'team-dashboard', { target: { protocol: 'https', port: 8443 }, move: moveTo('preparing') }),
   row(4, 'signup-form', { target: { protocol: 'exec', path: '/hooks/signup' }, computer: CEDAR }),
-  row(5, 'summer-menu', { enabled: false }),
-  row(6, 'photo-wall', { computer: null }),
+  row(5, 'status-page', { enabled: false }),
+  row(6, 'build-logs', { computer: null }),
   row(7, 'login-helper', { frozen: 'It looked like a sign-in page of another company.' }),
 ];
 
@@ -79,7 +79,7 @@ export const RESERVED_PORTS: readonly (readonly [number, number])[] = [
   [4, 5], [44, 46], [48, 48], [50, 50], [55, 55], [59, 62], [74, 78], [500, 500], [3971, 3971], [3998, 3999], [4000, 4099], [4501, 4550], [5601, 5650], [8501, 8550],
   [12001, 13999], [23333, 23333], [30000, 30000], [30001, 39999], [60001, 65535],
 ];
-const SUGGESTED = ['amber-falcon-river-42', 'quiet-otter-meadow-17', 'brisk-heron-harbor-85', 'coral-lynx-garden-63'] as const;
+const SUGGESTED = ['amber-falcon-river-42', 'quiet-otter-meadow-17', 'brisk-heron-harbor-85', 'coral-lynx-valley-63'] as const;
 const NAME = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 const nameOk = (v: string) => v.length >= 6 && v.length <= 48 && NAME.test(v);
 
@@ -237,6 +237,9 @@ const few = (n: number) => () => everyState().slice(0, n);
 export const addressStates = {
   /** One address in every state. */
   every: addressFake(),
+  /** The same, with four on a computer the list does not hold: whether it runs is not known. Two of them are published. */
+  elsewhere: addressFake({ rows: () => [...everyState(), row(8, 'team-notes', { computer: 'f'.repeat(24) }), row(9, 'team-files', { computer: 'f'.repeat(24) }),
+    row(10, 'team-login', { computer: 'f'.repeat(24), frozen: 'It looked like a sign-in page of another company.' }), row(11, 'team-board', { computer: 'f'.repeat(24), asleep: true })] }),
   /** None yet. */
   none: addressFake({ rows: () => [], plan: 'free', total: 1 }),
   /** Every address of the plan in use. */

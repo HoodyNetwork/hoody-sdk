@@ -2,8 +2,9 @@
 // holds the links to single answers, opened over the drawer (an overlay, so they peek); the entry panel's Why peeks its
 // questions too.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { renderPage, screen, userEvent, within } from '@app/testing';
+import { cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { resetChanges } from '@core/changes';
+import { answerLines } from '@kit/layouts/faq.testing';
 import kitStrings from '@kit/strings.en.json';
 import { requestLog, resetFixtureVaults } from './fixtures';
 import page from './page';
@@ -12,7 +13,7 @@ import strings from './strings.en.json';
 const IDS = ['vaultFor', 'showValue', 'valueInput', 'scope', 'encrypt', 'metadata', 'export'] as const;
 const q = (id: (typeof IDS)[number]) => strings[`faq.${id}.q` as const];
 /** The answer's words as the page draws them: bold words and lists split it over several elements. */
-const a = (id: (typeof IDS)[number]) => strings[`faq.${id}.a` as const].replaceAll('**', '').replace(/^(- |\d+\. )/gm, '').replace(/\n+/g, '');
+const a = (id: (typeof IDS)[number]) => answerLines(strings[`faq.${id}.a` as const]).join('');
 
 beforeEach(() => {
   resetChanges();
@@ -21,10 +22,6 @@ beforeEach(() => {
   vi.stubGlobal('isSecureContext', true);
 });
 
-const openNew = async () => {
-  await userEvent.click((await screen.findAllByRole('button', { name: strings['action.new'] }))[0]!);
-  return screen.findByRole('dialog');
-};
 const peekOf = async () => {
   const dlgs = await screen.findAllByRole('dialog');
   return dlgs[dlgs.length - 1]!;
@@ -37,12 +34,16 @@ describe('vault questions', () => {
     expect(row).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByRole('button', { name: q('vaultFor') })).toBeNull();
     await userEvent.click(row);
-    for (const id of IDS) expect(await screen.findByRole('button', { name: q(id) })).toHaveAttribute('aria-expanded', 'false');
+    for (const id of IDS) expect(await screen.findByRole('button', { name: q(id) })).toHaveAttribute('aria-expanded', String(id === IDS[0]));
+    // Their panel closes with Escape; the next test starts without it.
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('button', { name: q('vaultFor') })).toBeNull());
+    cleanup();
   });
 
   it('the New drawer: one closed Why holds the value, encrypt and metadata links, and each opens its own answer', async () => {
-    await renderPage(page, { path: '/vault' });
-    const dlg = await openNew();
+    await renderPage(page, { path: '/vault?edit=new' });
+    const dlg = await screen.findByRole('dialog', {}, { timeout: 8000 });
     // Closed, the form shows no question link of its own: the three sit in the one Why.
     expect(within(dlg).queryByRole('link', { name: strings['edit.valueMore'] })).toBeNull();
     const why = within(dlg).getByRole('button', { name: strings['edit.why.q'] });
@@ -59,11 +60,10 @@ describe('vault questions', () => {
     expect((await peekOf()).textContent).toContain(a('metadata'));
   });
 
-  it('Replace folds what happens to the old value into the drawer subtitle', async () => {
+  it('Replace says in one line under its title which value it replaces, and where', async () => {
     await renderPage(page, { path: '/vault?edit=replace:github-token' });
-    const dlg = await screen.findByRole('dialog');
-    expect(dlg.textContent).toContain(strings['edit.promiseReplaces']);
-    expect(dlg.textContent).toContain(strings['edit.promiseOldHidden']);
+    const dlg = await screen.findByRole('dialog', {}, { timeout: 8000 });
+    expect(dlg.textContent).toContain(strings['edit.replaceLine'].split('{{partition}}')[0]!.replace('{{key}}', 'github-token'));
   });
 
   it('an entry panel before the value is read: the value section ends in one closed Why whose links peek over the page', async () => {

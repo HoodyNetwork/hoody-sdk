@@ -7,5 +7,6 @@
   "code.placeholderReason": "املأ الجزء الناقص أولا",
   "code.placeholder": "الناقص: {{name}}",
   "code.region": "الكود",
+  "code.tooLarge": "أكبر من أن يُعرض بالألوان",
   "tag.remove": "أزل {{label}}"
 }

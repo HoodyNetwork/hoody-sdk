@@ -32,7 +32,7 @@ export const allow: PageAllow = {
   'layout.cssGap': {
     'parts/parts.module.css': 5,
     'servers/View.module.css': 1,
-    'concept/Showroom.module.css': 11, // own distances
+    'concept/Showroom.module.css': 9, // own distances
     'servers/parts/Catalogue.module.css': 1, // own distances
   },
   'layout.cssMargin': {
@@ -129,7 +129,7 @@ export const allow: PageAllow = {
     'parts/parts.module.css': 20,
     'servers/View.module.css': 7, // 3 -> 7: own font, colour or fill set by the page
     'widget.module.css': 3,
-    'concept/Showroom.module.css': 62, // own font, colour or fill set by the page
+    'concept/Showroom.module.css': 55, // own font, colour or fill set by the page
     'parts/Funds.module.css': 36, // own font, colour or fill set by the page
     'servers/parts/Catalogue.module.css': 40, // own font, colour or fill set by the page
     'servers/parts/Detail.module.css': 9, // own font, colour or fill set by the page

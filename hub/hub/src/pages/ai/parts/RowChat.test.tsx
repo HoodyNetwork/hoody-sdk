@@ -13,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const toasts = vi.hoisted(() => [] as Array<{ title: string; action?: { onAction: () => unknown } }>);
 vi.mock('@kit/states/Toast', async (orig) => ({ ...(await orig<Record<string, unknown>>()), showToast: (c: { title: string; action?: { onAction: () => unknown } }) => { toasts.push(c); return 'k'; } }));
+import copyWords from '@kit/overlays/copyEntry.strings.en.json';
 import strings from './ConvMenu.strings.en.json';
 import { ConvMenu } from './ConvMenu';
 import { attemptKey, createCloseAttempts, type CloseAttempts } from './closeAttempts';
@@ -89,12 +90,21 @@ const startClose = async (computer: string) => {
 };
 
 describe('the row menu', () => {
-  it('offers Rename, Close and Delete (danger, last) and nothing else; opening a dialog sends nothing', async () => {
+  it('Copy has the chat\'s ID and its computer\'s, and changes nothing', async () => {
+    const a = fake();
+    render(<Host rows={[ROW_A]} apis={{ 'c-atlas': a }} />);
+    await openMenu('c-atlas');
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Copy' }));
+    expect(await screen.findByRole('menuitem', { name: `Copy ${copyWords.chatId}` })).toHaveTextContent(ROW_A.sid);
+    expect(screen.getByRole('menuitem', { name: `Copy ${copyWords.computerId}` })).toBeInTheDocument();
+    expect(a.rename).not.toHaveBeenCalled();
+  });
+  it('offers Rename, Export, Close, Copy and Delete (danger, last) and nothing else; opening a dialog sends nothing', async () => {
     const a = fake();
     render(<Host rows={[ROW_A]} apis={{ 'c-atlas': a }} />);
     await openMenu('c-atlas');
     expect((await screen.findAllByRole('menuitem')).map((x) => x.textContent ?? '')).toEqual([
-      expect.stringContaining(strings['menu.rename']), expect.stringContaining(strings['menu.close']), expect.stringContaining(strings['menu.delete']),
+      expect.stringContaining(strings['menu.rename']), expect.stringContaining(strings['menu.export']), expect.stringContaining(strings['menu.close']), 'Copy', expect.stringContaining(strings['menu.delete']),
     ]);
     await userEvent.click(await item(strings['menu.rename']));
     expect(await dlg()).toBeInTheDocument();

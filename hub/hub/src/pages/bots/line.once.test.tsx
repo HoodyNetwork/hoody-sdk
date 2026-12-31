@@ -10,6 +10,7 @@ import type * as Fixtures from '@app/fixtures';
 import { provideConversations, SR_ONLY, type ConversationProvider, type ConversationSource, type ConvBlock, type ConvSnapshot } from '@kit';
 import { registerTargets, TASKS_SENT, type BotView, type Delegate, type LogPage, type LogRow } from './data';
 import page from './page';
+import { installSampleHears, tellSampleTail } from './ready/sampleSeam';
 import S from './strings.en.json';
 
 const CHIEF = 'c-atlas~a1b2c3d4e5f60718293a4b5c~chief';
@@ -77,8 +78,8 @@ const provider: ConversationProvider = {
   },
 };
 
-/** Words that say somebody works now. */
-const WORKS = /\bworking\b|writing the reply|is replying|\bactive tasks?\b/i;
+/** Words that say somebody works now: also that the Bot reads the message it has just taken. */
+const WORKS = /\bworking\b|writing the reply|is replying|\bis reading it\b|\bactive tasks?\b/i;
 /** Every place of the conversation that says the Bot works: its text nodes, not the messages' own words, nor what only a screen
  *  reader has (the same words again, once). */
 function places(): string[] {
@@ -104,10 +105,15 @@ let most = { n: 0, at: [] as string[] };
 let watch: MutationObserver | null = null;
 const note = () => { const p = places(); if (p.length > most.n) most = { n: p.length, at: p }; };
 
-beforeAll(async () => { await import('./view'); }, 180_000);
+// The sample too: loading it (else with the first page) installs its own answering, which beforeEach then takes away.
+beforeAll(async () => { await import('./view'); await import('./fixtures'); }, 180_000);
 beforeEach(() => {
   W.patch = {};
   W.say = null;
+  // Here the Bot writes only what a case says. The sample would answer each message sent by itself, seconds later and into the next case:
+  // a second reply, and its end takes the line away while a case still says that the turn runs.
+  installSampleHears(() => undefined);
+  tellSampleTail(CHIEF, null);
   chat = [];
   tasks([]);
   W.patch.delegatesClosedCount = () => ({ [CHIEF]: 0 });
@@ -158,6 +164,7 @@ describe('the page says once that the Bot works', () => {
     await waitFor(() => expect(places().length).toBeGreaterThan(0));
     await tick(700);
     once('taken by the Bot');
+    expect(places()[0]).toContain('is reading it');
     view(RUNS);
     await read(r, 'view');
     await tick(700);
@@ -172,6 +179,7 @@ describe('the page says once that the Bot works', () => {
     await send('And then the docs');
     view({ ...RUNS, queued: 1 });
     await read(r, 'view');
+    await waitFor(() => expect(places().length).toBeGreaterThan(0));
     await tick(700);
     once('a message waits');
     expect(screen.getAllByText(S['say.queued'])).toHaveLength(1);
@@ -180,6 +188,7 @@ describe('the page says once that the Bot works', () => {
   it('working on a reply, then writing it, then the answer: one line, and none at the end', async () => {
     view(RUNS);
     const r = await open();
+    await waitFor(() => expect(places().length).toBeGreaterThan(0));
     await tick(700);
     once('working on a reply');
     say('Here is the', true);
@@ -230,9 +239,10 @@ describe('the page says once that the Bot works', () => {
     expect(moving()).toBe(0);
   }, 60_000);
 
-  it('approval: nothing says it works, nothing moves, one sentence stands in the same place', async () => {
+  it('approval: nothing says it works, nothing moves; the question in sight says itself that the Bot waits, the line does not repeat it', async () => {
     await renderPage(page, { state: 'waitingApprove', path: at });
-    await waitFor(() => expect(said()).toBe(S['status.waiting']));
+    await waitFor(() => expect(document.querySelector('[data-ask-gate]')).not.toBeNull());
+    await waitFor(() => expect(said()).toBe(''));
     await tick(700);
     expect(places().length, places().join(' | ')).toBeLessThanOrEqual(1);
     expect(document.querySelectorAll('[data-activity] [data-line-time]')).toHaveLength(0);
@@ -252,13 +262,26 @@ const lineAt = (top: () => number) => {
 
 describe('scrolled away from the line', () => {
   it('one button above the box says what it says and leads there; with the line in sight there is none', async () => {
-    let top = 5000;
+    let top = 100;
     lineAt(() => top);
     vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(600);
     view({ ...QUIET, tasksOpen: 2, tasksBusy: 2 });
     tasks([task('s-a', SITE), task('s-b', 'Check the deploy log')]);
     await open();
     await tick(700);
+    expect(document.querySelector('[data-jump-newest]')).toBeNull();
+    // Only a person's own scroll leaves the end: until then the log follows it. A window of 600 px over 6000 px of messages.
+    const chat = document.querySelector<HTMLElement>('[data-activity]')!;
+    chat.style.overflowY = 'auto';
+    Object.defineProperty(chat, 'scrollHeight', { configurable: true, get: () => 6000 });
+    Object.defineProperty(chat, 'clientHeight', { configurable: true, get: () => 600 });
+    act(() => { chat.scrollTop = 5400; chat.dispatchEvent(new Event('scroll')); });
+    act(() => {
+      chat.dispatchEvent(new WheelEvent('wheel', { deltaY: -4900, bubbles: true }));
+      chat.scrollTop = 500;
+      top = 5000;
+      chat.dispatchEvent(new Event('scroll'));
+    });
     const away = await screen.findByRole('button', { name: S['line.jump'].replace('{{line}}', `${S['line.working']} · 2 tasks`) });
     expect(away.closest('[data-jump-newest]')).not.toBeNull();
     expect(away.querySelectorAll('[data-live-mark]')).toHaveLength(1);
@@ -289,9 +312,8 @@ describe('the line, in particular', () => {
     const r = await open();
     await send('Deploy it');
     await waitFor(() => expect(time()).not.toBeNull());
-    await tick(2100);
+    await waitFor(() => expect(Number.parseInt(time() ?? '0', 10)).toBeGreaterThanOrEqual(2), { timeout: 6000 });
     const before = Number.parseInt(time() ?? '0', 10);
-    expect(before).toBeGreaterThanOrEqual(2);
     view({ ...RUNS, turnId: 'turn-7f3a' });
     await read(r, 'view');
     expect(Number.parseInt(time() ?? '0', 10)).toBeGreaterThanOrEqual(before);
@@ -302,14 +324,18 @@ describe('the line, in particular', () => {
     W.say = Promise.resolve({ outcome: 'done', data: { messageId: 'm1', state: 'queued', turnId: null } });
     const r = await open();
     await send('And then the docs');
-    expect(document.querySelector('[data-waiting-message]')).toHaveTextContent('And then the docs');
+    // Sent, it stands in the thread at once and says there that it waits.
+    // The outline of the chat beside it names every message too: that is not the message.
+    const mine = () => [...document.querySelectorAll('[data-activity] li')].filter((li) => li.closest('[data-outline]') === null && li.textContent?.includes('And then the docs'));
+    await waitFor(() => expect(mine()[0]?.querySelector('[data-waits]') ?? null).toHaveTextContent(S['say.queued']));
+    expect(mine()).toHaveLength(1);
     view({ ...RUNS, queued: 1 });
     addRows([row(NEWEST, 'user', 'And then the docs')]);
     await read(r, 'view', 'log');
     // The answer of a read reaches the page a moment after the read itself (the query tells its readers on a timer). At no moment
     // does the message stand twice: its own row and the one that waited change places in one drawing.
     await waitFor(() => expect(document.querySelector(`li[data-seq="${NEWEST}"] [data-waits]`)).toHaveTextContent(S['say.queued']));
-    expect(document.querySelector('[data-waiting-message]')).toBeNull();
+    expect(mine()).toHaveLength(1);
     expect(document.querySelectorAll('[data-waits]')).toHaveLength(1);
     // Its turn began: the line says so, the message nothing.
     view({ ...RUNS, turnId: 'turn-2', queued: 0 });

@@ -19,7 +19,7 @@ describe('a Reply all whose From the server names differently', () => {
     served.reply = null;
     served.refusedReplies = 0;
     await renderPage(page, { rules: world({ replyAllFromDiffers: true }), path: `/mail?reply=${MB_MAIN}/m0001/all` });
-    const d = await screen.findByRole('dialog', { name: strings['compose.replyAllTitle'] }, WAIT);
+    const d = await screen.findByRole('region', { name: strings['compose.replyAllTitle'] }, WAIT);
     await user.type(within(d).getByRole('textbox', { name: strings['compose.body'] }), 'Thanks all');
     await waitFor(() => expect(sendBtn(d).getAttribute('aria-disabled')).not.toBe('true'), WAIT);
     await user.click(sendBtn(d));

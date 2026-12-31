@@ -34,7 +34,7 @@ describe('the AI filter allowance', () => {
   it('a send blocked for it says so in Compose, never the bare state', async () => {
     const user = userEvent.setup();
     await renderPage(page, { state: 'sendAiQuota', path: '/mail?new=1' });
-    const d = await screen.findByRole('dialog', { name: strings['compose.title'] }, WAIT);
+    const d = await screen.findByRole('region', { name: strings['compose.title'] }, WAIT);
     await fillNew(user, d);
     await waitFor(() => expect(sendBtn(d).getAttribute('aria-disabled')).not.toBe('true'), WAIT);
     await user.click(sendBtn(d));
@@ -52,7 +52,7 @@ describe('a notice a press puts at the top', () => {
   it('brings a body scrolled down back to its top, so the band and its button are in sight', async () => {
     const user = userEvent.setup();
     await renderPage(page, { state: 'sendAiQuota', path: '/mail?new=1' });
-    const d = await screen.findByRole('dialog', { name: strings['compose.title'] }, WAIT);
+    const d = await screen.findByRole('region', { name: strings['compose.title'] }, WAIT);
     await fillNew(user, d);
     await waitFor(() => expect(sendBtn(d).getAttribute('aria-disabled')).not.toBe('true'), WAIT);
     const body = d.querySelector<HTMLElement>('[data-drawer-body]')!;
@@ -67,7 +67,7 @@ describe('the daily limit', () => {
   it('a send refused for today\'s limit turns Send off at once', async () => {
     const user = userEvent.setup();
     await renderPage(page, { state: 'sendFailed', path: '/mail?new=1' });
-    const d = await screen.findByRole('dialog', { name: strings['compose.title'] }, WAIT);
+    const d = await screen.findByRole('region', { name: strings['compose.title'] }, WAIT);
     await fillNew(user, d);
     await waitFor(() => expect(sendBtn(d).getAttribute('aria-disabled')).not.toBe('true'), WAIT);
     await user.click(sendBtn(d));
@@ -80,7 +80,7 @@ describe('the daily limit', () => {
   });
   it('with today\'s sends all used, a band says it before anything is typed', async () => {
     await renderPage(page, { state: 'sendsCapped', path: '/mail?new=1' });
-    const d = await screen.findByRole('dialog', { name: strings['compose.title'] }, WAIT);
+    const d = await screen.findByRole('region', { name: strings['compose.title'] }, WAIT);
     // The band names the limit and when the count starts again (the footer alone says neither the time nor a next step).
     const band = await within(d).findByText((_, el) => el?.textContent?.startsWith(`${strings['compose.capFull']} ${strings['usage.resets'].split('{{')[0]}`) === true && el.children.length === 0, undefined, WAIT);
     expect(band).toBeInTheDocument();
@@ -92,15 +92,15 @@ describe('a reply or forward opens clean', () => {
   it('the reply shows its Re: subject, and closing it asks nothing', async () => {
     const user = userEvent.setup();
     await renderPage(page, { path: `/mail?reply=${MB_MAIN}/m0001` });
-    const d = await screen.findByRole('dialog', { name: strings['compose.replyTitle'] }, WAIT);
+    const d = await screen.findByRole('region', { name: strings['compose.replyTitle'] }, WAIT);
     const subject = await within(d).findByRole('textbox', { name: strings['compose.subject'] }, WAIT);
     await waitFor(() => expect((subject as HTMLInputElement).value).toMatch(/^Re: /), WAIT);
     await user.keyboard('{Escape}');
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: strings['compose.replyTitle'] })).toBeNull(), WAIT);
+    await waitFor(() => expect(screen.queryByRole('region', { name: strings['compose.replyTitle'] })).toBeNull(), WAIT);
   });
   it('the forward shows its Fwd: subject', async () => {
     await renderPage(page, { path: `/mail?fwd=${MB_MAIN}/m0001` });
-    const d = await screen.findByRole('dialog', { name: strings['compose.forwardTitle'] }, WAIT);
+    const d = await screen.findByRole('region', { name: strings['compose.forwardTitle'] }, WAIT);
     const subject = await within(d).findByRole('textbox', { name: strings['compose.subject'] }, WAIT);
     await waitFor(() => expect((subject as HTMLInputElement).value).toMatch(/^Fwd: /), WAIT);
   });
@@ -111,7 +111,7 @@ describe('the reply\'s From', () => {
     const user = userEvent.setup();
     served.reply = null;
     await renderPage(page, { rules: world({ catchAllReply: true, catchAllOffAtSend: true }), path: `/mail?reply=${MB_MAIN}/m0001` });
-    const d = await screen.findByRole('dialog', { name: strings['compose.replyTitle'] }, WAIT);
+    const d = await screen.findByRole('region', { name: strings['compose.replyTitle'] }, WAIT);
     await user.type(within(d).getByRole('textbox', { name: strings['compose.body'] }), 'Thanks');
     await waitFor(() => expect(sendBtn(d).getAttribute('aria-disabled')).not.toBe('true'), WAIT);
     await user.click(sendBtn(d));
@@ -128,7 +128,7 @@ describe('the reply\'s From', () => {
     const user = userEvent.setup();
     served.reply = null;
     await renderPage(page, { rules: world({ replyFromUnknown: true }), path: `/mail?reply=${MB_MAIN}/m0001` });
-    const d = await screen.findByRole('dialog', { name: strings['compose.replyTitle'] }, WAIT);
+    const d = await screen.findByRole('region', { name: strings['compose.replyTitle'] }, WAIT);
     await waitFor(() => expect(within(d).getAllByText(strings['compose.fromWhy.unknown']).length).toBeGreaterThan(0), WAIT);
     await user.type(within(d).getByRole('textbox', { name: strings['compose.body'] }), 'Thanks');
     expect(sendBtn(d).getAttribute('aria-disabled')).toBe('true');

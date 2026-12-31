@@ -7,13 +7,13 @@ import { addressLimits } from './limits';
 import type { Address } from './logic';
 import strings from './strings.en.json';
 import type { AddressChanges, useRefused } from './use';
-import { at, lastChange, useLimitsNow } from './words';
+import { at, detachText, lastChange, useLimitsNow } from './words';
 
 export type AskKind = 'off' | 'detach' | 'delete';
 export interface Ask { readonly kind: AskKind; readonly a: Address }
 
-export function ConfirmAsk({ ask, changes, refused, onClose, onDeleted }: {
-  ask: Ask | null; changes: AddressChanges; refused: ReturnType<typeof useRefused>; onClose: () => void; onDeleted: (id: string) => void;
+export function ConfirmAsk({ ask, computer, changes, refused, onClose, onDeleted }: {
+  ask: Ask | null; computer: string | undefined; changes: AddressChanges; refused: ReturnType<typeof useRefused>; onClose: () => void; onDeleted: (id: string) => void;
 }) {
   const t = useStrings(strings);
   const now = useLimitsNow();
@@ -45,7 +45,7 @@ export function ConfirmAsk({ ask, changes, refused, onClose, onDeleted }: {
       onOpenChange={(o) => (o ? undefined : onClose())}
       title={t(`${kind}.title`, { host: ask?.a.host ?? '' })}
       body={mayBeOpen ? `${what} ${t('stop.open')}` : what}
-      confirmLabel={t(`act.${kind}`)}
+      confirmLabel={kind === 'detach' ? detachText(t, computer) : t(`act.${kind}`)}
       busy={changes.running}
       onConfirm={() => void go()}
     />

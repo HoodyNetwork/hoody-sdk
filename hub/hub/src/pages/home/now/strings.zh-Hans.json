@@ -1,0 +1,18 @@
+{
+  "say.calm": "没有等待你处理的事项。",
+  "works": "正在工作",
+  "works.none": "目前没有谁在工作",
+  "works.tasks_other": "与 {{count}} 个智能体一起",
+  "done": "已完成",
+  "done.none": "暂时没有新内容",
+  "done.since": "自 {{time}} 起",
+  "computers": "电脑",
+  "computers.all": "全部 {{count}} 台",
+  "computers.run": "{{total}} 台中 {{running}} 台运行中",
+  "on": "在 {{name}} 上",
+  "more_other": "再显示 {{count}} 项",
+  "less": "收起",
+  "acts": "{{name}} 的更多操作",
+  "stop": "停止",
+  "stop.of": "停止 {{name}}"
+}

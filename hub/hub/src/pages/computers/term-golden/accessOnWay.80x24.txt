@@ -9,8 +9,8 @@
  │ On its way: this takes effect in a few seconds.                           │█
  │ Until then, the rules from before still apply.                            │█
  └───────────────────────────────────────────────────────────────────────────┘█
-                                                                              █
- ── Who can open its programs ──────────────────────────── [✦ Ask the Agent] ─▀
+                                                                              ▀
+ ── Who can open its programs ──────────────────────────── [✦ Ask the Agent] ─
  This covers the computer's programs opened through their web addresses:
  terminal, files, display and the others.
  ( ) Anyone with the address
@@ -18,7 +18,7 @@
      that program. · Open to anyone
  (•) Only my IP
      Only connections from the address you are using now. That includes others
-     on your internet connection. Everyone else is turned away, even with the
+     on your internet connection. Anyone else is turned away, even with the
      link.
      SG 203.0.113.7 · Singapore [copy] (i)
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

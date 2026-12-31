@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { refusedOf, buildOf, maps, admitting, repairGen } from './StepBuild.pure';
 import type { Answer, Build } from './StepBuild.pure';
 import { attemptPrompt, storedBuildReads, useBuildApi, type Binding } from '../data';
+import type { WriterPick } from '../writer';
 import { routes as R } from '../routes';
 import { buildPrompt, repairOf, type PromptBlock } from './prompt';
 import { ensureRecord, type BuildRun } from './record';
@@ -20,7 +21,7 @@ export interface Fix { code: string; problems: string[] }
 export interface UseBuild {
   build: Build;
   /** Start attempt n+1 (the description, address, schedule and folder as they are now; `fix`: Check's code and problems, sent masked). */
-  run: (fix?: Fix) => Promise<void>;
+  run: (fix?: Fix, pick?: WriterPick) => Promise<void>;
   stop: () => Promise<void>;
   checkAgain: () => Promise<void>;
   /** Build again was pressed while the last attempt's end is unknown: asks first. */
@@ -84,7 +85,7 @@ export function useBuild(o: {
 }): UseBuild {
   const api = useBuildApi();
   const [build, setBuild] = useState<Build>(o.attempt > 0 ? { k: 'unknown', n: o.attempt } : { k: 'idle' });
-  const [askReplace, setAskReplace] = useState<Fix | false | null>(null);
+  const [askReplace, setAskReplace] = useState<{ fix?: Fix; pick?: WriterPick } | null>(null);
   // The attempt answers are accepted for: a late answer of another one is ignored.
   const current = useRef(o.attempt);
   const stopping = useRef(false);
@@ -148,7 +149,7 @@ export function useBuild(o: {
   };
 
   /** Starts the next attempt. `replacing`: the attempt whose end is unknown, ended only once the new one is admitted. */
-  const begin = async (fix?: Fix, replacing?: number) => {
+  const begin = async (fix?: Fix, replacing?: number, pick?: WriterPick) => {
     const { binding, draftId } = latest.current;
     if (!binding) return;
     const last = where();
@@ -186,20 +187,20 @@ export function useBuild(o: {
       void api.cancel(last.on, draftId, replacing, { away: last.away }).catch(() => 'unknown');
       await api.discard(last.on, draftId, replacing).catch(() => 'unknown');
     }
-    const a = await api.start(binding, draftId, n, prompt.text, repair ? repair.map : undefined).catch(() => null);
+    const a = await api.start(binding, draftId, n, prompt.text, repair ? repair.map : undefined, pick).catch(() => null);
     // The page was left: the answer belongs to the one that opens the draft again (it reads it by itself).
     if (!gone.current) await settle(n, a);
   };
 
-  const run = async (fix?: Fix) => {
+  const run = async (fix?: Fix, pick?: WriterPick) => {
     const n = current.current;
     // A running attempt is stopped first; an end we cannot tell asks before a new one starts.
     if (build.k === 'running' || build.k === 'stopping' || build.k === 'unknown') {
       const { on, away } = where();
       const stopped = on && build.k !== 'unknown' ? await api.cancel(on, latest.current.draftId, n, { away }).catch(() => 'unknown' as const) : 'unknown';
-      if (stopped !== true) { setAskReplace(fix ?? false); return; }
+      if (stopped !== true) { setAskReplace({ fix, pick }); return; }
     }
-    await begin(fix);
+    await begin(fix, undefined, pick);
   };
 
   const stop = async () => {
@@ -227,9 +228,9 @@ export function useBuild(o: {
   }, [canLook]);
 
   const confirmReplace = async () => {
-    const fix = askReplace || undefined;
+    if (!askReplace) return;
     setAskReplace(null);
-    await begin(fix, current.current);
+    await begin(askReplace.fix, current.current, askReplace.pick);
   };
 
   return { build, run, stop, checkAgain, askReplace: askReplace !== null, confirmReplace, cancelReplace: () => setAskReplace(null), builtWith: o.builtWith, keep: (w) => latest.current.onBuiltWith(w) };

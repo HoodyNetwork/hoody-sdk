@@ -1,9 +1,9 @@
 // Vitest: a Bot's page on the web after the terminal recheck of its header, confirms, Link and keys, and Work.
-//   - A paused Bot's state is a warning: its pill carries the warn icon, not the live dot; a Fix reason has the warn icon.
+//   - A paused Bot says so at the message box, with why; a Fix reason stands in the header beside its button.
 //   - The Stop and Restart confirms name the Bot; Stop sends the reader to the tab by its name, Work.
 //   - An agent too old: each turned-off item of the Bot's menu says why; an expired key's Pause and a frozen link's switch say why too.
 //   - Work: a task that waits on the person has the warn icon in its State, not the dot.
-//   - The notices stay between the header and the tabs on the web (the terminal docks them with the chat box).
+//   - On the Bot's other pages the notice stands under the header.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { renderPage, screen, userEvent, within } from '@app/testing';
 import page from './page';
@@ -18,27 +18,29 @@ const at = (extra = '') => `/bots?sel=${encodeURIComponent(CHIEF)}${extra}`;
 const header = async () => (await screen.findByRole('heading', { level: 2, name: 'Chief' })).closest('header') as HTMLElement;
 
 describe('the Bot header', () => {
-  it('a paused Bot: the warn icon in its state pill, no dot', async () => {
+  it('a paused Bot says so once, at the message box, with why: that is where the person answers it', async () => {
     await renderPage(page, { state: 'paused', path: at() });
-    const pill = within(await header()).getByText(strings['status.paused']).closest('[class*="pill"]') as HTMLElement;
-    expect(pill.querySelector('svg')).not.toBeNull();
-    expect(pill.querySelector('[class*="dot"]')).toBeNull();
+    await header();
+    const note = (await screen.findByText(strings['bot.pausedTitle'])).closest('[data-state-note="paused"]') as HTMLElement;
+    expect(note).not.toBeNull();
+    // The reason stands under it: how many turns it took alone, or that it reached its limit.
+    expect(note.querySelectorAll('p')).toHaveLength(2);
+    expect(note.querySelectorAll('p')[1]!.textContent).not.toBe('');
+    expect(screen.getAllByText(strings['bot.pausedTitle'])).toHaveLength(1);
   });
 
-  it('a Fix reason has the warn icon in its status pill', async () => {
+  it('a Fix reason is said in the header, beside the button that leads to it', async () => {
     await renderPage(page, { state: 'chatAppAttention', path: at() });
-    const pill = within(await header()).getByText(strings['bot.why.awaiting_owner']).closest('[class*="pill"]') as HTMLElement;
-    expect(pill.querySelector('svg')).not.toBeNull();
-    expect(pill.querySelector('[class*="dot"]')).toBeNull();
+    const h = within(await header());
+    expect(h.getByText(strings['bot.why.awaiting_owner'])).toBeInTheDocument();
+    expect(h.getByRole('button', { name: strings['bot.primary.fixApps'] })).toBeInTheDocument();
   });
 
-  it('the paused notice stays between the header and the tabs', async () => {
-    await renderPage(page, { state: 'paused', path: at() });
+  it('on the Bot\'s other pages the paused notice stands under the header, not at a message box that is not there', async () => {
+    await renderPage(page, { state: 'paused', path: at('&tab=work') });
     const h = await header();
     const notice = await screen.findByText(strings['bot.pausedTitle']);
-    const tabs = screen.getAllByRole('tablist')[0]!;
     expect(h.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(notice.compareDocumentPosition(tabs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(notice.closest('[data-say-dock]')).toBeNull();
   });
 });
@@ -80,7 +82,7 @@ describe('Link and keys', () => {
   });
   it("a frozen link's Turn off is turned off and says what to do", async () => {
     await renderPage(page, { state: 'linkFrozen', path: at('&tab=link') });
-    const head = (await screen.findByRole('heading', { name: strings['addr.title'] })).closest('header') as HTMLElement;
+    const head = (await screen.findByRole('heading', { name: strings['linkGlance.title'] })).closest('header') as HTMLElement;
     await userEvent.click(within(head).getByRole('button', { name: 'More actions' }));
     const item = await screen.findByRole('menuitem', { name: new RegExp(`^${strings['addr.turnOff']}`) });
     expect(item.getAttribute('aria-disabled')).toBe('true');
@@ -90,7 +92,7 @@ describe('Link and keys', () => {
 
 describe('Work', () => {
   it('a task waiting on the person: the warn icon in its State', async () => {
-    await renderPage(page, { state: 'working', path: at('&tab=work') });
+    await renderPage(page, { state: 'working', path: at('&tab=work&wview=list') });
     const pill = (await screen.findByText(strings['work.state.waiting'])).closest('[class*="pill"]') as HTMLElement;
     expect(pill.querySelector('svg')).not.toBeNull();
     expect(pill.querySelector('[class*="dot"]')).toBeNull();

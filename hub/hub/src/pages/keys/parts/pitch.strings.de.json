@@ -1,0 +1,6 @@
+{
+  "title": "Deine Computer im eigenen Terminal",
+  "why": "Füge einem Computer deinen öffentlichen Schlüssel hinzu. Melde dich dann mit ssh an oder öffne ihn in deinem Editor.",
+  "list": "Computer und ihre SSH-Schlüssel",
+  "none": "Noch kein Schlüssel"
+}

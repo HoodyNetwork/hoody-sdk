@@ -62,7 +62,7 @@ describe('a listing that leaves out an entry proves no absence', () => {
     const stop = skipInListingWhile('/home/ada', 'unreadable.bin');
     const r = await row(/\blost\b/);
     await userEvent.click(within(r).getByRole('button', { name: /actions|more/i }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: strings['action.delete'] }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['action.delete']}`) }));
     d = await dialog();
     await userEvent.click(within(d).getByRole('button', { name: strings['action.delete'] }));
     expect(await within(d).findAllByText(/may have gone through/i, undefined, { timeout: 12_000 })).not.toHaveLength(0);

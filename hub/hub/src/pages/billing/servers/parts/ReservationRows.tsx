@@ -1,8 +1,8 @@
 // Reservation rows and the delivery information shared with the order inspector.
 import { useMemo } from 'react';
-import { commerce } from '@core';
+import { commerce, listingRules } from '@core';
 import {
-  CellLines, CountryFlag, MarkCell, RowNote, StatusPill, When,
+  CellLines, CountryFlag, MarkCell, PixelSign, RowNote, StatusPill, When,
   createColumnHelper, formatDate, formatMemory, formatNumber, formatStorage, keepUnits, useDataView, useStrings,
 } from '@kit';
 import type { useReservations } from '../data';
@@ -29,7 +29,7 @@ export function reservationPlace(r: Reservation) {
 export function reservationSpecs(t: T, r: Reservation) {
   return r.cores === null || r.ramGb === null || r.diskGb === null
     ? null
-    : keepUnits(t('res.specs', { cores: r.cores, ram: formatMemory(r.ramGb), disk: formatStorage(r.diskGb) }));
+    : [keepUnits(t('res.specs', { cores: r.cores, ram: formatMemory(r.ramGb), disk: formatStorage(r.diskGb) })), r.bandwidthMbps ? listingRules.bandwidthLine(r.bandwidthMbps) : ''].filter(Boolean).join(' · ');
 }
 
 /** A missed deadline replaces the pending label until the order reaches a final state. */
@@ -68,7 +68,9 @@ export function useReservationView(res: ReturnType<typeof useReservations>, wide
           const placeLabel = reservationPlace(r);
           return (
             <CellLines>
-              <MarkCell gutter={false} weight="strong">{r.name || t('res.unnamed')}</MarkCell>
+              <MarkCell gutter={OVERVIEW_FIRST} mark={OVERVIEW_FIRST ? <PixelSign name="server" /> : undefined} weight="strong">
+                {r.name || t('res.unnamed')}
+              </MarkCell>
               {placeLabel && <RowNote>{placeLabel}</RowNote>}
             </CellLines>
           );

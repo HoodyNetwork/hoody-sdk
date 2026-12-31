@@ -1,0 +1,16 @@
+{
+  "title": "Bestellungen",
+  "sub": "Alle Server, die du bestellt hast, und ihr aktueller Stand.",
+  "refresh": "Aktualisieren",
+  "ordered.term": "Bestellt am {{date}}, gemietet für {{term}}.",
+  "coming": "Wird eingerichtet",
+  "takes": "Bereit {{time}}, {{date}}.",
+  "takes.late": "{{time}}, war am {{date}} fällig.",
+  "takes.unknown": "Wartet auf Lieferung.",
+  "ordered": "Bestellt am {{date}}",
+  "open": "Diesen Server öffnen",
+  "again": "Erneut versuchen",
+  "amount.why": "Hoody hat für diese Bestellung keinen Betrag gesendet. Zugriffe ohne Abrechnungsrechte erhalten keinen.",
+  "read": "{{n}} von {{all}} Bestellungen geladen.",
+  "more": "Mehr laden"
+}

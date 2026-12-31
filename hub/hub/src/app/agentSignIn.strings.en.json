@@ -23,7 +23,7 @@
   "signin.stillFinishing": "Sign-in is still finishing elsewhere. Try again in a moment.",
   "signin.shared": "An access key can't sign this agent in. That takes a sign-in to the account itself.",
   "signin.admin": "This account can't sign agents in from the Hub. Run /hoody/plugins/agent/hoody-agent login in a terminal on the computer to sign it in.",
-  "signin.pickRealm": "Choose a realm at the top to sign the agent in and use the assistant.",
+  "signin.pickRealm": "Pick a realm at the top to sign the agent in and use the assistant.",
   "signin.retry": "Try again",
   "signin.check": "Check again",
   "signin.copyCommand": "Copy the command",
@@ -46,5 +46,5 @@
   "signin.unconfirmed.own": "The agent on {{computer}} says it's signed in, but this page can't show it yet. Check again in a moment.",
   "signin.unknown.own": "The agent may have been signed in, but we couldn't confirm it.",
   "signin.notDone.own": "The agent wasn't signed in.",
-  "signin.pickRealm.own": "Choose a realm at the top to sign the agent in."
+  "signin.pickRealm.own": "Pick a realm at the top to sign the agent in."
 }

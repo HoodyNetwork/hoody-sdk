@@ -1,17 +1,64 @@
 /* ActionMenu: the popover menu and, below 600 px, the bottom tray. Both are registered popover surfaces
    (app/conformance.surfaces.test.ts): the one --pop-line / --pop-bg / --sh-pop frame, rows on the --pop-row-* metrics.
    The tray's reserves (--tray-r1, --tray-r3, --tray-row-m) are read by the Toaster: change them only with it. */
+.popover,
+.tray,
+.bubble {
+  /* The grounds and the stepped corners of kit/pick, so a menu and a list are one family. */
+  --pop-bg: var(--hx-card);
+  --pop-line: var(--menu-line);
+  --pop-sep: var(--menu-sep);
+  --pop-hover: var(--menu-hover);
+  --menu-shadow: var(--menu-depth);
+  --menu-steps: var(--shape-pop);
+
+  /* The measures of kit/pick ("More air"): rows of 40 (48 with a line), inset 16, sign 16 in a column of 24, gap 12. Signs and
+     words stand under those of the head. */
+  --pad-menu: 8px;
+  --pop-row-h: 40px;
+  --pop-row-x: 16px;
+  --pop-row-gap: 0px;
+}
+
+/* A finger's row, also where the menu stands at its button (a tablet). The tray has its own. */
+@media (pointer: coarse) {
+  .popover,
+  .bubble { --pop-row-h: var(--touch-min); }
+}
+
+:root[data-hx-theme='dark'] :is(.popover, .tray, .bubble) {
+  --pop-bg: var(--night-card);
+  --pop-line: var(--night-pop-line);
+  --pop-sep: var(--night-pop-sep);
+  --pop-hover: var(--night-pop-hover);}
+
+/* The line is the outer ground showing one pixel around the inner one: a border can't follow the steps. */
+.frame,
+.inside {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-block-size: 0;
+  clip-path: var(--menu-steps);
+}
+
+.frame {
+  padding: var(--bw);
+  background: var(--menu-rim, var(--pop-line)); /* --menu-rim: a look that tells a menu by its depth alone */
+}
+
+.inside {
+  background: var(--pop-bg);
+}
+
 .popover {
   --ring-gap: var(--pop-bg);
   --focus-ring: 0 0 0 2px var(--ring-gap), 0 0 0 4px var(--hx-focus); /* again with the gap: see kit/tokens.css Focus */
 
   z-index: var(--z-popover);
-  min-width: 200px;
+  min-inline-size: min(280px,calc(100vw - 2 * var(--sp-4)));
   max-width: min(var(--popover-w), calc(100vw - 2 * var(--sp-4)));
-  border: var(--bw) solid var(--pop-line);
-  border-radius: var(--r-2);
-  background: var(--pop-bg);
-  box-shadow: var(--sh-pop);
+  filter: var(--menu-shadow);
   outline: none;
 
   /* The menu fills the popover and never outgrows it. React Aria sizes the popover to the room by its trigger (an
@@ -22,6 +69,9 @@
   display: flex;
   flex-direction: column;
 }
+
+/* The room a menu keeps to once it grew while open (Menu.tsx). */
+.popover > .frame { max-block-size: var(--menu-room, none); }
 
 .popover[data-entering] {
   animation: popoverIn var(--dur-enter) var(--ease-out);
@@ -37,10 +87,16 @@
 
 .menu {
   --surface-inset: var(--pad-menu);
+  --list-fade: calc(var(--pop-row-h) + var(--sp-5)); /* more than a row, so its last one never looks switched off: a menu longer than its room fades out while more rows follow (base.css data-list-fade) */
 
   overflow: auto;
-  padding: var(--pad-menu);
+  scroll-padding-block-end: var(--list-fade); /* the row the keyboard goes to stands above the fade */
+  padding: var(--pad-menu) 0;
   outline: none;
+}
+
+@media (forced-colors: active) {
+  .menu { --list-fade: 0px; }
 }
 
 .section {
@@ -50,7 +106,14 @@
 
 /* The footer section (MenuFooter's look) reaches across the menu's padding. */
 .footer {
-  --footer-reach: var(--pad-menu);
+  --footer-reach: 0px;
+}
+
+/* The rows run edge to edge, so only the block end's padding is to be covered. */
+.menu > .footer {
+  inset-block-end: calc(-1 * var(--pad-menu));
+  margin-block-end: calc(-1 * var(--pad-menu));
+  padding-block-end: var(--pad-menu);
 }
 
 /* A host menu's search row (the footer's mirror at the top): sticky at the block start of the menu's scroller, on the
@@ -75,18 +138,18 @@
 
 .sep {
   height: var(--bw);
-  margin: var(--pad-menu) calc(-1 * var(--pad-menu));
+  margin: var(--pad-menu) 0;
   border: 0;
   background: var(--pop-sep);
 }
 
 .item {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: var(--sp-2);
+  gap: var(--sp-3);
   min-height: var(--pop-row-h);
   padding: 0 var(--pop-row-x);
-  border-radius: var(--r-1);
   color: var(--hx-ink);
   font: var(--t-body);
   cursor: default;
@@ -100,16 +163,259 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: var(--icon-md);
+  width: 24px;
+  color: var(--hx-ink);
+}
+
+.sign {
+  flex: none;
+  forced-color-adjust: none;
+}
+
+/* The head: the thing's own sign, its name, one fact, on the ground every small window's head has (HoverCard.module.css .head). */
+.about {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-3);
+  min-block-size: 56px;
+  padding: var(--sp-2) var(--pop-row-x);
+  border-block-end: var(--bw) solid var(--pop-sep);
+  background: var(--window-head);
+}
+
+.aboutMark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 24px;
+}
+
+.aboutWords,
+.trayWords {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+/* A long name takes two lines, as in the row it belongs to. */
+.aboutName {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--hx-title);
+  font: var(--t-body-strong);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.aboutFact {
+  overflow: hidden;
+  color: var(--hx-muted);
+  font: 400 12px/16px var(--font-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The "i" at a line's end: the whole help while the pointer rests on it. */
+.help {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 24px;
+  block-size: 24px;
+  margin-inline-end: calc(-1 * var(--sp-1));
   color: var(--hx-muted);
 }
 
-.menu[data-pictures] .lead {
-  width: 22px;
+.help:hover {
+  color: var(--hx-ink);
+}
+
+.bubble {
+  position: fixed;
+  z-index: 100001; /* React Aria gives its popover 100000 inline */
+  filter: var(--menu-shadow);
+  color: var(--hx-ink);
+  font: 400 13px/20px var(--font-text);
+  pointer-events: none;
+}
+
+.bubble .inside {
+  padding: var(--sp-3) var(--sp-4);
+}
+
+/* The large form ("+ New"): signs of 32 px, taller rows. */
+.menu[data-large] .item {
+  min-height: 56px;
+}
+
+.menu[data-large] .lead {
+  width: 32px;
+}
+
+.menu[data-large] .label {
+  font-weight: var(--fw-medium);
+}
+
+/* A list in the menu's place ("Copy"): one line for each thing, its name at the start and its value at the end. */
+.popover.wide {
+  min-inline-size: min(320px, calc(100vw - 2 * var(--sp-4)));
+  max-width: min(464px, calc(100vw - 2 * var(--sp-4)));
+}
+
+.popover .menu[data-list] {
+  padding-block-start: 0;
+}
+
+/* The first row is the head of the list and the way back. It stays while the rows scroll. */
+.back {
+  --back-h: 48px;
+
+  position: sticky;
+  z-index: var(--z-raised);
+  inset-block-start: 0;
+  min-height: var(--back-h);
+  margin-block-end: var(--pad-menu);
+  border-block-end: var(--bw) solid var(--pop-sep);
+  background: var(--window-head);
+}
+
+.back[data-focused] {
+  background: linear-gradient(var(--pop-hover), var(--pop-hover)), var(--window-head);
+}
+
+.listOf {
+  flex: 1;
+  -webkit-line-clamp: 1;
+}
+
+.listName {
+  flex: none;
+  color: var(--hx-muted);
+  font: var(--t-body);
+}
+
+.trayBack {
+  flex: none;
+  margin-inline: calc(-1 * var(--sp-2));
+}
+
+.valueName {
+  flex: none;
+}
+
+/* A value is read from left to right in every language, and stands at the end of its row. */
+.value {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  color: var(--hx-muted);
+  font: var(--t-mono);
+  direction: ltr;
+  text-align: end;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.item:dir(rtl) .value {
+  text-align: start; /* the value itself stays left to right: its start is the row's end here */
+}
+
+/* Where the room ends, the first part gives way and the end stays. */
+.ends {
+  display: inline-flex;
+  max-inline-size: 100%;
+  direction: ltr;
+  vertical-align: bottom;
+}
+
+.ends > :first-child {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+
+.ends > :last-child {
+  flex: none;
+}
+
+.valueWhy,
+.said {
+  direction: inherit;
+  font: var(--t-small);
+  text-align: end;
+}
+
+.item:dir(rtl) :is(.valueWhy, .said) {
+  text-align: end;
+}
+
+.valueWhy {
+  white-space: normal;
+}
+
+.said[data-ok],
+.copySign[data-ok] svg {
+  color: var(--hx-ok);
+}
+
+/* The copy sign keeps its place in every row and shows in the one that is pointed at or reached by a key; on touch in each. */
+.copySign {
+  display: inline-flex;
+  flex: none;
+  inline-size: var(--icon-md);
+  color: var(--hx-muted);
+  opacity: 0;
+}
+
+.item[data-focused] .copySign,
+.copySign[data-shown],
+.tray .copySign {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .copySign { opacity: 1; }
+}
+
+/* The words of the way to get what is missing, as a small button: a press anywhere on the row is that way. */
+.act {
+  flex: none;
+  margin-inline-start: auto;
+  padding: var(--sp-half) var(--sp-2);
+  border: var(--bw) solid var(--pop-line);
+  border-radius: var(--r-1);
+  background: var(--pop-bg);
+  color: var(--hx-ink);
+  font: var(--t-small);
+}
+
+/* The chosen one of a group stands on blue, as in the lists of kit/pick. */
+.current {
+  background: color-mix(in srgb, var(--hx-focus) 8%, var(--pop-bg));
 }
 
 .item[data-focused] {
   background: var(--pop-hover);
+}
+
+/* The yellow mark of the Hub's tips (Button.module.css .tooltip): it stands at the row one is on. */
+.item[data-focused]::before {
+  position: absolute;
+  inset-block: var(--sp-2);
+  inset-inline-start: 0;
+  inline-size: 3px;
+  background: var(--hx-acc);
+  content: "";
+}
+
+.danger[data-focused]::before {
+  background: var(--hx-danger);
 }
 
 .item[data-focused] .lead {
@@ -150,10 +456,10 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: var(--icon-md);
-  height: var(--icon-md);
+  width: 16px;
+  height: 16px;
   border: var(--bw) solid var(--hx-muted);
-  border-radius: var(--r-1);
+  border-radius: var(--r-swatch);
   color: var(--hx-on-ink);
 }
 
@@ -212,7 +518,18 @@
 
 .reason {
   color: var(--hx-muted);
-  font: var(--t-small);
+  font: 400 12px/16px var(--font-text);
+}
+
+/* A value (an id, an address) stands on one line, never broken at a hyphen. */
+.oneLine {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reason.caution {
+  color: var(--hx-warn-text);
 }
 
 /* A group's label, in the one label shape, and the notes that say a shared reason once. */
@@ -224,8 +541,7 @@
 .head {
   padding: var(--sp-2) var(--pop-row-x) var(--sp-1);
   color: var(--hx-muted);
-  font: var(--t-group);
-  background: var(--hx-table-head-bg);
+  font: 400 12px/16px var(--font-text);
 }
 
 .offscreen {
@@ -290,7 +606,7 @@
 }
 
 .tray {
-  --drawer-head-h: var(--sp-10); /* phone panel header, included in the Toaster reserves */
+  --drawer-head-h: 56px; /* phone panel header, included in the Toaster reserves */
   --ring-gap: var(--pop-bg);
   --focus-ring: 0 0 0 2px var(--ring-gap), 0 0 0 4px var(--hx-focus); /* again with the gap: see kit/tokens.css Focus */
 
@@ -358,27 +674,25 @@
 }
 
 .trayHead {
-  --ring-gap: var(--bar-bg);
+  --ring-gap: var(--window-head);
   --focus-ring: 0 0 0 2px var(--ring-gap), 0 0 0 4px var(--hx-focus);
 
   display: flex;
   flex: none;
   align-items: center;
-  gap: var(--sp-2);
+  gap: var(--sp-3);
   min-block-size: var(--drawer-head-h);
-  padding-inline: var(--pad-surface) var(--sp-2);
+  padding-inline: var(--pop-row-x) var(--sp-2);
   border-block-end: var(--bw) solid var(--pop-sep);
-  background: var(--bar-bg);
+  background: var(--window-head);
 }
 
 .trayTitle {
-  flex: 1;
   min-inline-size: 0;
   margin: 0;
   overflow: hidden;
-  color: var(--hx-ink);
-  font: var(--t-heading); /* the one overlay title: Dialog, Drawer and Sheet draw the same */
-  letter-spacing: var(--tracking-title);
+  color: var(--hx-title);
+  font: 550 16px/22px var(--font-text);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -424,4 +738,19 @@
     outline: var(--bw-2) solid Highlight;
     outline-offset: calc(-1 * var(--bw-2));
   }
+}
+
+/* On the phone: rows a finger meets, steps at the top only. */
+.tray {
+  --pop-row-h: 48px;
+
+  border: 0;
+  border-radius: 0;
+  clip-path: var(--shape-tray);
+}
+
+.tray .help {
+  inline-size: 44px;
+  block-size: 44px;
+  margin-inline-end: -14px;
 }

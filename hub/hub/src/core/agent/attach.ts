@@ -44,13 +44,22 @@ export interface LeaseGrant { id: string; expiresAt: number }
  *  renewed at one minute and a wrong guess costs a renew, never a lease the agent already dropped. */
 export const DEFAULT_LEASE_MS = 120000;
 
-/** {lease_id, expires_at (RFC3339)} as a grant; null when the answer has no usable lease_id. An expiry that is missing,
- *  unreadable or not after `now` (this clock is ahead of the agent's by more than the hold) counts as DEFAULT_LEASE_MS
- *  from the current time: the renew then runs at half of it instead of looping on an expiry that is always in the past. */
+/** The hold the agent gives when no ttl is asked for (its defaultAttachmentTTL), and the Hub asks for none. An expiry
+ *  further ahead than this only says that this clock is behind the agent's. */
+export const AGENT_HOLD_MS = 15 * 60_000;
+/** With less than this left on a fresh grant, this clock is ahead of the agent's by almost the whole hold. */
+const LEAST_LEFT_MS = 60_000;
+
+/** {lease_id, expires_at (RFC3339)} as a grant; null when the answer has no usable lease_id. The renew runs at half of
+ *  the time left, so a clock that differs from the agent's must not decide it:
+ *  - this clock is behind: the time left is taken as AGENT_HOLD_MS at most, else the renew would come after the agent
+ *    dropped the lease;
+ *  - this clock is ahead by about the hold or more (the expiry is past or less than LEAST_LEFT_MS away), or the expiry
+ *    is missing or unreadable: DEFAULT_LEASE_MS from now, else renew would follow renew without a pause. */
 export function leaseOf(body: unknown, now: number): LeaseGrant | null {
   if (!body || typeof body !== 'object') return null;
   const b = body as Record<string, unknown>;
   if (typeof b.lease_id !== 'string' || !b.lease_id || b.lease_id.length > 128) return null;
   const at = typeof b.expires_at === 'string' ? Date.parse(b.expires_at) : NaN;
-  return { id: b.lease_id, expiresAt: Number.isFinite(at) && at > now ? at : now + DEFAULT_LEASE_MS };
+  return { id: b.lease_id, expiresAt: at - now >= LEAST_LEFT_MS ? Math.min(at, now + AGENT_HOLD_MS) : now + DEFAULT_LEASE_MS }; // NaN: the default
 }

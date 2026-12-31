@@ -1,0 +1,69 @@
+/* The ground of a chat and its two bubbles, one rule for a Bot, an agent, Ask and the Board: put `chat` on an element around the chat and
+   paint its surface with --chat-ground. The rules hang on attributes the chats draw already (data-reply is ReplyBox's), never on class
+   names. Bubbles are the person's words and the answer's, nothing else: a step, an update, a report, a stop, a question and an exchange
+   between two Bots stay as they are. */
+.chat {
+  /* The left menu's own color, so every look keeps the two alike. */
+  --chat-ground: var(--hx-sidebar, var(--hx-bg));
+  --chat-them: var(--hx-raised);
+  --chat-them-line: var(--hx-panel-line);
+  --chat-tail: min(var(--r-card), 4px); /* the corner at the speaker's side */
+}
+
+/* ── The answer: at the start edge, as wide as its words; code and a table take the whole column ── */
+.chat :is([data-reply], [data-chat=reply]:not([data-peer]) > div, [data-live-reply] > div) > [data-prose] {
+  --code-pad: 0;
+  --code-line: 0;
+  --code-ground: transparent;
+
+  box-sizing: border-box;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  padding: calc(var(--sp-2) + var(--sp-half)) calc(var(--sp-3) + var(--sp-half));
+  border: var(--bw) solid var(--chat-them-line);
+  border-radius: var(--r-card);
+  border-start-start-radius: var(--chat-tail);
+  background: var(--chat-them);
+}
+
+/* ── The person's own words: at the end edge, in their own color (--me-bg) ── */
+.chat [data-reading] > :is([data-mine], [data-waiting-message]) {
+  --hx-fill: var(--me-bg);
+  --hx-panel-line: var(--me-line);
+
+  align-items: flex-end;
+}
+
+/* Copy under them stands under their end, its drawing on that edge: the mirror of ../agent/Conversation.module.css .msgCopy_under. */
+.chat [data-reading] > [data-mine] [data-message-copy=under] {
+  inset-inline: auto 0;
+  justify-content: flex-end;
+}
+
+.chat [data-reading] > [data-mine] [data-message-copy=under] > button:first-child { margin-inline: 0 calc((var(--icon-md) - var(--btn-h-sm)) / 2 - var(--sp-half)); }
+
+@media (pointer: coarse) {
+  .chat [data-reading] > [data-mine] [data-message-copy=under] > button:first-child {
+    justify-content: flex-end;
+    margin-inline: 0;
+  }
+
+  .chat [data-reading] > [data-mine] [data-message-copy=under] > button:first-child svg { margin-inline: 0 calc(-1 * (var(--bw) + var(--sp-half))); }
+}
+
+/* A Bot's tile on the Board draws the words without the reading form: the same plate. */
+.chat [data-mine] > [dir=auto] {
+  border: var(--bw) solid var(--me-line);
+  border-radius: var(--r-card);
+  border-start-end-radius: var(--chat-tail);
+  background: var(--me-bg);
+  color: var(--hx-ink);
+}
+
+.chat [data-copy-host]:not([data-incoming]) > div > div:first-child:has(+ [data-message-copy=beside]),
+.chat [data-reading] > :is([data-mine], [data-waiting-message]) [data-presentation=sent] { border-start-end-radius: var(--chat-tail); }
+
+@media (forced-colors: active) {
+  .chat :is([data-reply], [data-chat=reply]:not([data-peer]) > div, [data-live-reply] > div) > [data-prose],
+  .chat [data-mine] > [dir=auto] { border-color: CanvasText; }
+}

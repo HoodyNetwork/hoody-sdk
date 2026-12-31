@@ -30,10 +30,10 @@
   "extract.taken": "Já existe uma pasta com esse nome. O próximo nome disponível já foi preenchido.",
   "extract.unread": "Não foi possível verificar a pasta. Tente de novo.",
   "extract.noName": "Não há nome disponível para a pasta. Digite um.",
-  "extract.off": "A extração está desativada neste computador",
+  "extract.off": "A extração está desativada em {{name}}",
   "extract.checking": "Verificando se a extração está ativada",
   "extract.offTop": "Não é possível extrair um arquivo compactado na pasta raiz. Mova-o primeiro para outra pasta.",
-  "extract.changesOff":"As alterações estão desativadas nesta sessão do Hub.",
+  "extract.changesOff": "As alterações estão desativadas nesta sessão do Hub.",
   "extract.done_one": "{{count}} arquivo extraído em {{dest}}.",
   "extract.done_many": "{{count}} arquivos extraídos em {{dest}}.",
   "extract.done_other": "{{count}} arquivos extraídos em {{dest}}.",
@@ -54,5 +54,14 @@
   "held.extract": "A extração de {{name}} em {{dest}} pode ter ocorrido. Confira a pasta.",
   "held.stop": "Parar de acompanhar",
   "held.stopTitle": "Parar de acompanhar esta extração?",
-  "held.stopBody": "O Hub para de verificar a extração. Ela pode ter ocorrido. Confira em {{dest}}."
+  "held.stopBody": "O Hub para de verificar a extração. Ela pode ter ocorrido. Confira em {{dest}}.",
+  "extract.running_one": "{{count}} arquivo até agora.",
+  "extract.running_many": "{{count}} arquivos até agora.",
+  "extract.running_other": "{{count}} arquivos até agora.",
+  "extract.stop": "Parar",
+  "extract.stopping": "Parando…",
+  "extract.stopFailed": "Não foi possível parar. Tente de novo.",
+  "extract.stopped": "A extração de {{name}} foi interrompida.",
+  "extract.stoppedClean": "Nada dela foi mantido.",
+  "held.running": "Extraindo {{name}} em {{dest}}."
 }

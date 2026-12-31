@@ -7,25 +7,28 @@
 // again reads the vault for this write's id (the hold banner on the page offers the same, and the warned
 // Dismiss). Once the drawer closes, that banner is the one place the hold shows: no kit leave-toast.
 //
-// Metadata (the person's own JSON object; the Hub keeps `encrypted` and `write_id` itself): New may set it; Replace
-// keeps the entry's current metadata unless "Change metadata" is ticked, which opens it as JSON to edit or empty.
+// Metadata, "Details" to the person (their own JSON object; the Hub keeps `encrypted` and `write_id` itself; nothing in
+// Hoody reads the rest, it is shown with the entry and handed to programs that read it): New may set it, as rows of a
+// name and a text or as JSON (DetailRows); Replace keeps the entry's current ones unless "Change details" is ticked.
 // The tick waits for the list (unknown metadata is never shown as none, which would clear it on save). Metadata too
 // deep to write out here cannot be shown or sent: ticking opens an empty field that replaces it (empty removes it),
 // said in the field's description; with the box off such a save is refused, nothing sent.
-// All of it sits in a closed "Optional metadata" fold: metadata is rare and not encrypted. It is open by default only
+// All of it sits in a closed "Details (optional)" fold: they are rare and not encrypted. It is open by default only
 // on Replace when the entry already has metadata. A press blocked by the metadata (a field error, or a refusal before sending:
-// too large, too deep) opens it, so the field to fix is in view; closed with "Change metadata" ticked, its line says the save
+// too large, too deep) opens it, so the field to fix is in view; closed with "Change details" ticked, its line says the save
 // replaces or removes the entry's metadata.
 //
 // Layout: at most one Band (a refusal and a held save never show together), the fields, the fold, then one closed Why
 // that holds the three questions the form raises (what a value takes, encrypting, metadata), each ending in its answer.
 import { Band, Checkbox, ChoiceCards, Disclosure, Drawer, FaqLink, Form, FormFooter, FormSection, SecretInput, Stack, TextField, Why, showToast, useStrings } from '@kit';
+import { hostEnv } from '@core';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { canEncrypt } from '../crypto';
 import { pageFaq } from '../faq';
 import { checkHold, currentEpoch, moveEpoch, savePut, useVaultHolds, type Change, type CheckResult } from '../data';
 import { keyProblem, metadataText, parseMetadata, type Partition } from '../logic';
 import strings from '../strings.en.json';
+import { DetailRows, detailsOf, detailsProblem } from './DetailRows';
 import { changeText, rateUntil, useCountdown } from './words';
 
 export interface EditDrawerProps {
@@ -86,7 +89,10 @@ export function EditDrawer({ partition, partitionName, entryKey, metadata, encry
   const [repeat, setRepeat] = useState('');
   // Replace: whether this save sets the metadata (else the entry's current metadata is kept). New always may.
   const [changeMeta, setChangeMeta] = useState(false);
-  const [meta, setMeta] = useState('');
+  // The details as typed, rows and JSON: kept here, so closing the fold loses nothing (a terminal takes its fields away).
+  const [details, setDetails] = useState(() => detailsOf(''));
+  const meta = details.text;
+  const rowProblem = detailsProblem(details);
   const [tried, setTried] = useState(false);
   // Why the last press refused the passwords: the fields are empty again by then, so the reason is kept apart.
   const [pwRefused, setPwRefused] = useState<'required' | 'mismatch' | null>(null);
@@ -116,8 +122,9 @@ export function EditDrawer({ partition, partitionName, entryKey, metadata, encry
   // Replace: the metadata field's starting text; undefined while unknown, null when it cannot be edited here.
   const metaStart = useMemo(() => (isNew || metadata === undefined ? undefined : metadataText(metadata)), [isNew, metadata]);
   const setsMeta = isNew || changeMeta;
-  const metaParsed = parseMetadata(meta);
-  const metaErr = setsMeta && (tried || meta) && !metaParsed.ok ? t(`meta.${metaParsed.why}`) : undefined;
+  const metaParsed = rowProblem ? { ok: false as const, why: rowProblem } : parseMetadata(meta);
+  // A row half filled in is no mistake yet: it is said at the press.
+  const metaErr = setsMeta && (tried || (meta && !rowProblem)) && !metaParsed.ok ? t(`meta.${metaParsed.why}`) : undefined;
   // The Advanced fold: the person's own choice once they open or close it (a press blocked by the metadata opens it, as if
   // chosen); before that, open only when Replace shows an entry that has metadata (null: too deep to show here, still metadata).
   // Unknown (the list loading) stays closed until it is known.
@@ -126,7 +133,7 @@ export function EditDrawer({ partition, partitionName, entryKey, metadata, encry
   const advOpen = advChosen ?? hasMeta;
   const advLine = !isNew && changeMeta ? t(metaParsed.ok && metaParsed.value === null ? 'edit.advancedRemoves' : 'edit.advancedReplaces') : t('edit.advancedDesc');
   const pending = result?.outcome === 'pending' && !settled && freed !== result;
-  const dirty = saved === null && !!(name || value || password || repeat || (setsMeta && meta) || changeMeta);
+  const dirty = saved === null && !!(name || value || password || repeat || (setsMeta && (meta || rowProblem)) || changeMeta);
   const discard = () => {
     setName('');
     setValue('');
@@ -135,7 +142,7 @@ export function EditDrawer({ partition, partitionName, entryKey, metadata, encry
     setPassword('');
     setRepeat('');
     setChangeMeta(false);
-    setMeta('');
+    setDetails(detailsOf(''));
     setTried(false);
     setPwRefused(null);
     setResult(null);
@@ -232,17 +239,50 @@ export function EditDrawer({ partition, partitionName, entryKey, metadata, encry
     : null;
   // A refusal's one line, or the held save's lines: changeText is null for a pending change, so only one of them shows.
   const refusal = text && !rateOver ? text : null;
-  // A new entry has its Save and Cancel from the start; an entry that is there gets them with its first change.
-  const showFooter = isNew || dirty || pending || busy || left > 0 || !!refusal;
+  // Save and Cancel stand in the foot from the start; for an entry that is there Save is off until something is changed.
+  const untouched = !isNew && !dirty && !pending && !busy && left <= 0 && !refusal;
+  const web = hostEnv().browserPage === true;
+  // As in every window: Save waits for a field that is still empty, and the foot names it. What is typed is checked by the
+  // press. The terminal keeps the press that answers at the field.
+  const missing = !web || untouched || pending || busy || left > 0 || saved !== null ? null
+    : isNew && !name ? t('name.empty') : !value ? t('value.required') : encrypt && !password ? t('password.required') : null;
+  const metaFields = (
+    <FormSection label={t('edit.advanced')}>
+      {!isNew && (
+        <Checkbox
+          isSelected={changeMeta}
+          isDisabled={!changeMeta && metaStart === undefined}
+          onChange={(on) => {
+            if (on && metaStart === undefined) return;
+            setChangeMeta(on);
+            setDetails(detailsOf(on ? (metaStart ?? '') : ''));
+          }}
+          label={t('edit.changeMeta')}
+          description={web && changeMeta ? advLine : metaStart === null ? t('edit.metaTooDeep') : metaStart === undefined ? t('edit.metaLoading') : t('edit.changeMetaDesc')}
+        />
+      )}
+      {setsMeta && (
+        <DetailRows
+          value={details}
+          onChange={setDetails}
+          help={metaStart === null ? t('edit.metaUnshownDesc') : t('details.help')}
+          error={metaErr}
+        />
+      )}
+    </FormSection>
+  );
   return (
     <Drawer overlayId="vault-edit" resizeKey="vault-edit-drawer"
+      sign="lock"
       isOpen
       onOpenChange={(o) => (o ? undefined : close())}
       title={isNew ? t('edit.newTitle') : t('edit.replaceTitle')}
+      // The web says it in one sentence; a terminal has its two lines.
+      why={web ? undefined : isNew ? t('edit.newWhy') : t('edit.destination', { partition: partitionName })}
       subtitle={
         isNew
-          ? t('edit.destination', { partition: partitionName })
-          : t('edit.replaceSubtitle', { key: entryKey, replaces: t('edit.promiseReplaces'), hidden: t('edit.promiseOldHidden') })
+          ? t(web ? 'edit.newLine' : 'edit.destination', { partition: partitionName })
+          : web ? t('edit.replaceLine', { key: entryKey, partition: partitionName }) : t('edit.replaceSubtitle', { key: entryKey, replaces: t('edit.promiseReplaces'), hidden: t('edit.promiseOldHidden') })
       }
       size="md" height="fit"
       dirty={dirty && !pending}
@@ -250,28 +290,26 @@ export function EditDrawer({ partition, partitionName, entryKey, metadata, encry
       // Only while there is text to lose: during a save too, since a refused one leaves the value here and nowhere else. With
       // a save held (it may have gone through) this page may be opened again as before.
       {...(dirty && !pending ? { guardParams: OWN_GUARD } : {})}
-      {...(showFooter
-        ? {
-            footer: (
-              <FormFooter
-                dirty={dirty}
-                requireDirty={false}
-                onDiscard={discard}
-                busy={busy}
-                outcome={outcome}
-                onCheck={check}
-                toastOnLeave={false}
-                onSubmit={() => void submit()}
-                submitDisabled={left > 0}
-                submitLabel={left > 0 ? t('problem.rateButton', { seconds: left }) : busy ? t('edit.saving') : t('edit.save')}
-              />
-            ),
-          }
-        : {})}
+      footer={
+        <FormFooter
+          dirty={dirty}
+          requireDirty={untouched}
+          explain={untouched || missing !== null}
+          reason={missing ?? undefined}
+          onDiscard={discard}
+          busy={busy}
+          outcome={outcome}
+          onCheck={check}
+          toastOnLeave={false}
+          onSubmit={() => void submit()}
+          submitDisabled={left > 0 || missing !== null}
+          submitLabel={left > 0 ? t('problem.rateButton', { seconds: left }) : busy ? t('edit.saving') : t('edit.save')}
+        />
+      }
     >
       <Form onSubmit={() => void submit()} busy={busy} outcome={outcome} onCheck={check} locked={left > 0 || saved !== null}>
         <Stack gap={3}>
-          <FormSection>
+          <FormSection label={isNew ? t('edit.newTitle') : t('edit.replaceTitle')}>
             {(pendingLines || refusal) && (
               <Band tone="warn" error={!pendingLines && result?.outcome === 'failed' ? result.error : undefined}>
                 {pendingLines ? (
@@ -287,6 +325,7 @@ export function EditDrawer({ partition, partitionName, entryKey, metadata, encry
               <TextField
                 label={t('edit.name')}
                 description={t('edit.nameDesc')}
+                placeholder={t('edit.nameEg')}
                 value={name}
                 onChange={setName}
                 errorMessage={nameErr ? t(`name.${nameErr}`) : undefined}
@@ -295,7 +334,8 @@ export function EditDrawer({ partition, partitionName, entryKey, metadata, encry
             )}
             <SecretInput
               label={t('edit.value')}
-              description={t('edit.valueDesc')}
+              // The empty field names the eye itself.
+              description={web ? undefined : t('edit.valueDesc')}
               value={value}
               onChange={setValue}
               errorMessage={valueErr}
@@ -318,9 +358,11 @@ export function EditDrawer({ partition, partitionName, entryKey, metadata, encry
                 }
               }}
               options={[
-                { value: 'plain', name: t('edit.plain'), line: t('edit.plainDesc') },
+                { value: 'plain', icon: 'file', name: t('edit.plain'), line: t('edit.plainDesc') },
                 {
                   value: 'encrypted',
+                  icon: 'lock',
+                  detailWide: true,
                   name: t('edit.encrypt'),
                   line: cryptoOk ? t('edit.encryptDesc') : t('edit.encryptNoCrypto'),
                   isDisabled: !cryptoOk && !encrypt,
@@ -335,37 +377,12 @@ export function EditDrawer({ partition, partitionName, entryKey, metadata, encry
             />
           </FormSection>
           <Stack gap={1}>
-            <Disclosure title={t('edit.advanced')} description={advLine} isExpanded={advOpen} onExpandedChange={setAdvChosen}>
-              <Stack gap={3}>
-                {!isNew && (
-                  <Checkbox
-                    isSelected={changeMeta}
-                    isDisabled={!changeMeta && metaStart === undefined}
-                    onChange={(on) => {
-                      if (on && metaStart === undefined) return;
-                      setChangeMeta(on);
-                      setMeta(on ? (metaStart ?? '') : '');
-                    }}
-                    label={t('edit.changeMeta')}
-                    description={metaStart === null ? t('edit.metaTooDeep') : metaStart === undefined ? t('edit.metaLoading') : t('edit.changeMetaDesc')}
-                  />
-                )}
-                {setsMeta && (
-                  <TextField
-                    label={t('edit.meta')}
-                    description={isNew ? t('edit.metaDescNew') : metaStart === null ? t('edit.metaUnshownDesc') : t('edit.metaDesc')}
-                    value={meta}
-                    onChange={setMeta}
-                    errorMessage={metaErr}
-                    multiline
-                    rows={5}
-                    mono
-                    autoComplete="off"
-                    spellCheck="false"
-                  />
-                )}
-              </Stack>
-            </Disclosure>
+            {/* On the web Replace has the one tick, not a fold around it: opening and ticking asked the same thing twice. */}
+            {web && !isNew ? metaFields : (
+              <Disclosure title={t('edit.advanced')} description={advLine} isExpanded={advOpen} onExpandedChange={setAdvChosen}>
+                {metaFields}
+              </Disclosure>
+            )}
             {/* The links follow the answer's order (value, encrypting, metadata): Why draws its faq link last. */}
             <Why question={t('edit.why.q')} faq={{ item: byId.metadata, label: t('edit.metaMore') }}>
               {t('edit.why.a')}

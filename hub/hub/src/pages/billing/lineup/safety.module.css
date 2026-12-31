@@ -1,0 +1,48 @@
+/* Security under what every server comes with: a title, six signs, and the window with the complete list. The signs stand under the
+   three columns above them (the grid of `.given` in included.module.css), or all six in one line where the block has the room. */
+.safety { container: safety / inline-size; display: grid; gap: var(--sp-4); padding: var(--sp-4) var(--sp-2) var(--sp-2); border-block-start: 1px solid var(--hx-line); }
+.top { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+.top h3 { margin: 0; color: var(--hx-title); font: 600 18px/24px var(--font-text); letter-spacing: -.02em; }
+.signs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-4) var(--sp-9); margin: 0; padding: 0; color: var(--hx-ink); font: 400 16px/24px var(--font-text); list-style: none; }
+.signs li { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: var(--sp-5); align-items: center; justify-items: start; min-block-size: 39px; }
+
+/* A long name may use half of the space before the next column, so it stays on one line in more languages. */
+.signs li:not(:nth-child(3n)) { margin-inline-end: calc(var(--sp-6) * -1); }
+
+/* The picture stands in a field of one width, so all words begin on one line. */
+.large { display: grid; justify-self: center; }
+.small { display: none; }
+
+.list { display: grid; gap: var(--sp-3); }
+.list h3 { margin: var(--sp-3) 0 0; color: var(--hx-title); font: 600 18px/24px var(--font-text); letter-spacing: -.02em; }
+.list dl { display: grid; margin: 0; }
+.list dl > div { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: var(--sp-1) var(--sp-5); padding-block: 10px; border-block-start: 1px solid var(--hx-line); }
+.list dt { color: var(--hx-title); font: 600 15px/22px var(--font-text); }
+.list dd { margin: 0; color: var(--hx-ink); font: 400 15px/22px var(--font-text); text-wrap: pretty; }
+
+/* All six in one line from edge to edge. The longest language (French) needs 1,763px for them, and at least 40px stay between two. */
+@container safety (width >= 1964px) {
+  .signs { display: flex; justify-content: space-between; gap: var(--sp-8); }
+  .signs li { flex: 0 1 auto; grid-template-columns: 52px auto; gap: var(--sp-4); }
+  .signs li:not(:nth-child(3n)) { margin-inline-end: 0; }
+}
+
+@container content (width < 1000px) {
+  .signs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-4) var(--sp-7); }
+  .signs li:not(:nth-child(3n)) { margin-inline-end: 0; }
+}
+
+@container content (width < 640px) {
+  .safety { gap: var(--sp-3); padding: var(--sp-5) 0 var(--sp-3); }
+  .signs { grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); }
+
+  /* On a phone the small sign, and the rows as low as before. */
+  .signs li { grid-template-columns: 18px minmax(0, 1fr); gap: var(--sp-3); min-block-size: 0; }
+  .large { display: none; }
+  .small { display: grid; }
+}
+
+/* The window hangs outside the page's column: it goes by the screen. */
+@media (width < 640px) {
+  .list dl > div { grid-template-columns: minmax(0, 1fr); }
+}

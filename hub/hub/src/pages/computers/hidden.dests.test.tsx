@@ -1,6 +1,6 @@
 // A place Computers sends people to that this load does not serve gets no control at all:
 // with no classic Hub to fall back to, a shown control with no link would do nothing. Billing hidden: no
-// Upgrade, no Pay now; Billing hidden: no Rent a server (header, empty list); Keys hidden: no
+// Upgrade, no Pay now; Plans hidden (the machines for rent stand there): no Rent a server (header, empty list); Keys hidden: no
 // Manage key; Guide hidden: no Learn; Logs hidden: no See logs in a failed computer's menu. Served, each one shows.
 // eslint-disable-next-line no-restricted-imports -- a test harness for the Servers view, not page code
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -9,10 +9,13 @@ import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } fr
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type * as kitModule from '@kit';
 import { act, render, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { menuOf, pressIn } from './cards.testing';
 import type { Computer, Server, Subscription } from './types';
 import { computerMenu } from './parts/menu';
 import { ServersView } from './parts/ServersView';
 import page from './page';
+import access from './parts/inside/access/strings.en.json';
+import overview from './parts/inside/overview/strings.en.json';
 import strings from './strings.en.json';
 
 // The pages this load hides; a page test has no served list, so every other page counts as served.
@@ -79,27 +82,45 @@ describe('Computers: places this load hides get no control', () => {
     expect(button(strings['srv.market'])).toBeNull();
   });
 
-  it('Billing hidden: the Servers header has no Rent a server; served, it has', async () => {
-    hidden.add('billing');
+  // Rent a server stands in the page's own menu, beside New computer.
+  const headMenu = async () => {
+    await userEvent.click(await screen.findByRole('button', { name: strings['head.more'] }, { timeout: 8000 }));
+    return within(await screen.findByRole('menu')).getAllByRole('menuitem').map((m) => m.textContent ?? '');
+  };
+
+  it('Plans hidden: the page menu has no Rent a server', async () => {
+    hidden.add('plans');
     await renderPage(page, { path: '/computers/servers' });
-    await screen.findByRole('heading', { level: 1 });
+    expect(await headMenu()).not.toContain(strings['srv.market']);
     expect(button(strings['srv.market'])).toBeNull();
   });
 
-  it('Billing served: the Servers header offers Rent a server', async () => {
-    await renderPage(page, { path: '/computers/servers' });
-    expect(await screen.findByRole('button', { name: strings['srv.market'] }, { timeout: 8000 })).toBeInTheDocument();
+  it.each(['/computers', '/computers/servers'])('Plans served: %s has Rent servers left of New computer, not a second time in the menu, and it goes to Plans', async (path) => {
+    const r = await renderPage(page, { path });
+    const rent = await screen.findByRole('button', { name: strings['srv.market'] }, { timeout: 8000 });
+    expect(rent.compareDocumentPosition(screen.getAllByRole('button', { name: strings['action.get'] })[0]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(await headMenu()).not.toContain(strings['srv.market']);
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(await screen.findByRole('button', { name: strings['srv.market'] }));
+    await waitFor(() => expect(r.router.state.location.pathname).toBe('/plans'));
   });
 
-  it('Keys served: Connect offers Manage key', async () => {
+  // Manage key stands behind the key's own "More" on Access.
+  const openSsh = async () => userEvent.click(await screen.findByRole('button', { name: /^SSH/, expanded: false }, { timeout: 8000 }));
+
+  it('Keys served: the key\'s menu offers Manage key', async () => {
     await renderPage(page, { path: '/computers?sel=atlas.00a1&tab=connect' });
-    expect(await screen.findByRole('button', { name: strings['ssh.key.manage'] }, { timeout: 8000 })).toBeInTheDocument();
+    await openSsh();
+    await userEvent.click(await screen.findByRole('button', { name: access['ssh.more'] }, { timeout: 8000 }));
+    expect(await screen.findByRole('menuitem', { name: strings['ssh.key.manage'] })).toBeInTheDocument();
   });
 
-  it('Keys hidden: Connect has no Manage key', async () => {
+  it('Keys hidden: the key has no such menu', async () => {
     hidden.add('keys');
     await renderPage(page, { path: '/computers?sel=atlas.00a1&tab=connect' });
-    await screen.findByRole('tab', { name: strings['tab.connect'], selected: true }, { timeout: 8000 });
+    await openSsh();
+    await screen.findByRole('button', { name: strings['ssh.key.replace'] }, { timeout: 8000 });
+    expect(button(access['ssh.more'])).toBeNull();
     expect(button(strings['ssh.key.manage'])).toBeNull();
   });
 
@@ -107,35 +128,30 @@ describe('Computers: places this load hides get no control', () => {
   // so How access works is gone from the Overview whether Guide is served or not.
   it('Guide served: Overview has no How access works (it moved to the Permissions tab)', async () => {
     await renderPage(page, { path: '/computers?sel=atlas.00a1' });
-    await screen.findByText(strings['ov.who'], {}, { timeout: 8000 });
+    await screen.findByRole('region', { name: overview['where.title'] }, { timeout: 8000 });
     expect(button(strings['fact.learn'])).toBeNull();
   });
 
   it('Guide hidden: Overview has no How access works', async () => {
     hidden.add('guide');
     await renderPage(page, { path: '/computers?sel=atlas.00a1' });
-    await screen.findByText(strings['fact.access'], {}, { timeout: 8000 });
+    await screen.findByRole('region', { name: overview['where.title'] }, { timeout: 8000 });
     expect(button(strings['fact.learn'])).toBeNull();
   });
 
   // The mounted menus (the table row's and the detail header's), on the fixtures' failed computer (ember).
-  const emberRow = async () => {
-    const table = await screen.findByRole('table', { name: strings['title'] }, { timeout: 8000 });
-    return within(table).findByRole('row', { name: /ember/ }, { timeout: 8000 });
-  };
   const menuItems = async () => within(await screen.findByRole('menu')).getAllByRole('menuitem').map((m) => m.textContent ?? '');
 
   it('Logs hidden: the table row menu of a failed computer has no See logs', async () => {
     hidden.add('logs');
     await renderPage(page, { path: '/computers' });
-    await userEvent.click(within(await emberRow()).getByRole('button', { name: /actions/i }));
+    await menuOf('ember');
     expect(await menuItems()).not.toContain(strings['menu.logs']);
   });
 
   it('Logs served: the table row menu offers See logs and it opens Logs on that computer', async () => {
     const { router } = await renderPage(page, { path: '/computers' });
-    await userEvent.click(within(await emberRow()).getByRole('button', { name: /actions/i }));
-    await userEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: strings['menu.logs'] }));
+    await pressIn('ember', strings['menu.logs']);
     await waitFor(() => expect(router.state.location.pathname).toBe('/logs'));
     expect(String((router.state.location.search as Record<string, unknown>).computer)).toMatch(/^ember/);
   });
@@ -145,13 +161,15 @@ describe('Computers: places this load hides get no control', () => {
     hidden.add('logs');
     await renderPage(page, { path });
     await userEvent.click(await screen.findByRole('button', { name: strings['menu.actions'].replace('{{name}}', 'ember') }, { timeout: 8000 }));
-    expect(await menuItems()).not.toContain(strings['menu.logs']);
+    const items = await menuItems();
+    for (const k of ['menu.logs', 'goto.logs'] as const) expect(items).not.toContain(strings[k]);
   });
 
-  it('Logs served: the detail header menu offers See logs', async () => {
+  // There it stands among the other places of the computer, as "Logs".
+  it('Logs served: the detail header menu offers Logs', async () => {
     await renderPage(page, { path: '/computers?sel=ember.00e5' });
     await userEvent.click(await screen.findByRole('button', { name: strings['menu.actions'].replace('{{name}}', 'ember') }, { timeout: 8000 }));
-    expect(await menuItems()).toContain(strings['menu.logs']);
+    expect(await menuItems()).toContain(strings['goto.logs']);
   });
 
   it('Logs hidden: a failed computer\'s menu has no See logs; served, it has (the builder)', () => {

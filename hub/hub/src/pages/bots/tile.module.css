@@ -7,6 +7,7 @@
   flex-direction: column;
   block-size: 100%;
   min-block-size: 0;
+  background: var(--chat-ground);
 }
 
 /* Both scroll boxes are the containing block of what they hold (as the Bot pane's are, pane.module.css): an absolute box
@@ -57,3 +58,4 @@
   flex: 0 0 auto;
   min-inline-size: 0;
 }
+.tileWaiting > * { --nt-fill: var(--ask-bg); } /* the ground of all that waits for the person */

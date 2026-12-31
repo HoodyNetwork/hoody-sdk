@@ -32,13 +32,13 @@ describe('SessionView working bar words', () => {
     expect(words()).toBe(strings['sv.work.thinking']);
     expect(within(bar()).getByRole('status')).toBeVisible();
   });
-  it('a step runs: names the step in the trail and announces the phase in the bar', () => {
+  it('a step runs: the bar names it and what it works on; the log counts the steps', () => {
     render(<SessionView source={source(snap({ work: 'thinking', blocks: [user, running] }))} size="l" />);
-    expect(words()).toBe(strings['sv.work.step']);
+    expect(words()).toBe('Run');
+    expect(within(bar()).getByText('npm test')).toBeTruthy();
     const log = within(document.querySelector<HTMLElement>('[role="log"]')!);
-    expect(log.getByText('Run')).toBeTruthy();
-    expect(log.getByText('npm test')).toBeTruthy();
-    expect(within(bar()).queryByText('npm test')).toBeNull();
+    expect(log.getByRole('button', { name: 'So far 1 step' })).toBeTruthy();
+    expect(log.queryByText('npm test')).toBeNull();
   });
   it('the reply streams: Writing the reply', () => {
     render(<SessionView source={source(snap({ work: 'thinking', blocks: [user, streaming] }))} size="l" />);
@@ -52,13 +52,12 @@ describe('SessionView working bar words', () => {
 });
 
 describe('SessionView working bar mark', () => {
-  it('a running turn shows the Hub mark, alive as in the Bot chat, decorative (the words beside it are the status)', () => {
+  it('a running turn shows the one lamp of its state, as in the head and the menu, decorative (the words beside it are the status)', () => {
     render(<SessionView source={source(snap())} size="l" />);
-    const mark = bar().querySelector('[data-live-mark]');
-    expect(mark).not.toBeNull();
-    expect(mark!.textContent).toBe('');
-    expect(mark!.querySelectorAll('svg:not([aria-hidden="true"]), [role]')).toHaveLength(0);
-    expect(bar().querySelector('[data-hoody-loader]')).toBeNull();
+    const lamp = bar().querySelector('svg[data-state="working"]');
+    expect(lamp).not.toBeNull();
+    expect(lamp).toHaveAttribute('aria-hidden', 'true');
+    expect(bar().querySelector('[data-live-mark], [data-hoody-loader]')).toBeNull();
     expect(within(bar()).getAllByRole('status')).toHaveLength(1);
   });
 });

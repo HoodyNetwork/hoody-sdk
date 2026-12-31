@@ -72,6 +72,19 @@ describe('attachment lease fixtures', () => {
     expect(await ask(rules, R.renew, `/sessions/s1/attachments/${id}`)).toMatchObject({ status: 404 });
   });
 
+  it('without a clock of its own it follows the clock of the moment, also one put in place after the rules were made', async () => {
+    const rules = attachRules(() => new Set(['s1']));
+    const Real = globalThis.Date;
+    const at = Real.UTC(2020, 0, 1);
+    globalThis.Date = new Proxy(Real, { get: (T, k, r) => (k === 'now' ? () => at : Reflect.get(T, k, r)) });
+    try {
+      const a = await ask(rules, R.acquire, '/sessions/s1/attachments');
+      expect(Real.parse(String(a.body!.expires_at))).toBe(at + 15 * MIN);
+    } finally {
+      globalThis.Date = Real;
+    }
+  });
+
   it('release: {status: "ok", released: true} once, then 404; a released lease cannot be renewed', async () => {
     const rules = attachRules(() => new Set(['s1']));
     const id = String((await ask(rules, R.acquire, '/sessions/s1/attachments')).body!.lease_id);

@@ -1,0 +1,19 @@
+{
+  "choose": "Elegir varias",
+  "choose.not": "No elegirla",
+  "choose.range": "Mantén pulsada la tecla Shift para elegir un rango",
+  "choose.named": "Elegir {{name}}",
+  "bar": "Computadoras elegidas",
+  "chosen": "{{count}} elegidas",
+  "snapshot": "Crear una instantánea de cada una",
+  "restart": "Reiniciar {{count}}",
+  "start": "Iniciar {{count}}",
+  "stop": "Detener {{count}}",
+  "none.run": "Ninguna está en ejecución",
+  "lost": "Este menú no se cargó",
+  "lost.body": "Revisa tu conexión y vuelve a pulsar.",
+  "lost.reload": "Recargar la página",
+  "realm": "Agregar a un reino",
+  "more": "Más opciones para las computadoras elegidas",
+  "clear": "No elegir ninguna"
+}

@@ -1,14 +1,16 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
- Home                  │ Reserve a server                                                                     [× Close]
+ Home                  │ ▪ Reserve a server                                                                   [× Close]
  Computers             │ Singapore M
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Bots                  │
- Email               3 │ │ ◷ Outcome unknown
- Domains               │ │   We couldn't confirm whether your reservation was created. Check again only looks for it
- Board                 │ │   and sends nothing.
+ Bots                2 │
+ Email               3 │ │ ◷ This may have gone through
+ Addresses             │ │   Your order was sent, but no answer came back.
+ Apps                  │ │   “Check again” only looks and sends nothing.
+ Board                 │
+ Browsers              │ Try again in 20 s
  Demo                  │
- Vault                 │ If the first request arrived, you’ll see its result without a new charge. Otherwise this one
-                       │ goes through now and charges up to $39.00.
+ Vault                 │
+                       │
 On atlas ▾             │
  Programs              │
  Schedules             │
@@ -22,19 +24,17 @@ On atlas ▾             │
                        │
                        │
                        │
-                       │
-                       │
 Account                │
-▌Plans & Billing       │
+▌Billing               │
  Referrals             │
  Keys and tokens       │
  API                   │
- Notifications      26 │
+ Notifications      17 │
  Account               │
                        │
  + Rent servers        │
  Guide                 │
  Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-hub.example.test       │                                        [Close]  [Send the same request again]   ↻ Check again
+hub.example.test       │                                          [Close]  [Send the same request again]   Check again
  Page shortcuts paused

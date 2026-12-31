@@ -165,9 +165,9 @@ describe('on the page: Make key, then Save as HTML while the key is shown', () =
     expect(before.filter((w) => w.includes('Storage') || w === 'router address')).toEqual([]);
     const d = downloads();
     await userEvent.click(save);
-    expect(d.clicks.map((c) => c.download)).toEqual(['chief-shop-bot.html']);
+    expect(d.clicks.map((c) => c.download)).toEqual(['chief-my-app-bot.html']);
     const text = await d.files[0]!.blob.text();
-    expect(text).toBe(buildLauncher('https://chief-shop-bot.hoody.bot', 'chief-shop-bot', MINTED, null));
+    expect(text).toBe(buildLauncher('https://chief-my-app-bot.hoody.bot', 'chief-my-app-bot', MINTED, null));
     expect(text).toContain(`#key=${MINTED}`);
     await waitFor(() => expect(d.revoke).toHaveBeenCalledWith(d.files[0]!.url), { timeout: 3000 });
     expect(d.open).not.toHaveBeenCalled();

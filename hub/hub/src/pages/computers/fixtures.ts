@@ -1,8 +1,17 @@
-import { buyerFixtures, loginFixtures } from '@core';
+import { lifecycleFixtures, projectStatsRoute, buyerFixtures, loginFixtures } from '@core';
 // Fake-API states of the computers page for hub:dev, hub:shots, tests and specs. Every name comes
 // from core's fixtureWorld (ONE FIXTURE WORLD): atlas is the current computer, the top bar's.
-import { accountContainersRoute, answers, commerce, realmsFixture, routingNode, computerLifecycleRoute, portAddress, containersRoute, defineFixtures, freeTierRoute, fixtureSession, fixtureWorld, manyComputers, probeRoute, programRoutes, redeemRoute, reply, retrySetupRoute, setupFixtures, subsListRoute, type FixtureAnswer, type FixtureRequest, type FixtureRule, type WorldComputer } from '@core';
+import { accountContainersRoute, accountServersRoute, answers, capture, commerce, defineRoute, realmsFixture, routingNode, computerLifecycleRoute, portAddress, containersRoute, defineFixtures, realmUsageFixture, freeTierRoute, fixtureSession, fixtureWorld, manyComputers, probeRoute, programRoutes, crowdedComputers, redeemRoute, reply, retrySetupRoute, setupFixtures, subsListRoute, type FixtureAnswer, type FixtureRequest, type FixtureRule, type WorldComputer } from '@core';
+import { shotRoutes } from '@kit';
+import { desktopPng } from './parts/inside/overview/fixtures.desktop';
+import { eventRules } from './parts/inside/overview/fixtures.events';
+import { resourcesRoute } from './parts/inside/overview/traffic';
+import { programLogRules } from './parts/inside/programs/fixtures.log';
+import { effectiveSample, type SampleDoc } from './fixtures.effective';
+import { chatsElsewhere, thingRules, withVms } from './fixtures.things';
+import { DESKTOP_ENV_PROGRAMS } from './desktop';
 import { routes } from './routes';
+import { envRoutes } from './parts/Env.pure';
 import { serverDetailRoutes } from './parts/ServerDetail.data';
 import { memoryHereRoute } from './parts/MemoryHere.data';
 import { canonical } from './parts/ServerDetail.rename';
@@ -10,11 +19,15 @@ import { accessRoutes, egressRoutes } from './data';
 import { resetSnapshotTakes, snapshotReceipts, snapshotRules } from './snapshots/fixtures';
 import { filesRules } from './snapshots/files-fixtures';
 import { addressStates } from '../domains/fixtures.links';
-import { shareRules, storageRules } from '../files/fixtures.links';
+import { atlasProjects, atlasStorage, atlasStorageBroken, atlasStorageWaiting, cedarPhotos, shareRules, storageRules } from '../files/fixtures.links';
+import * as money from '../billing/parts/have/world.money';
+import { sshBeside } from '../board/fixtures.links';
 import { marketRules, plansRule } from '../onboarding/fixtures.links';
+import { programAnswers } from '../programs/fixtures.links';
 import { kvmSetRoute } from '../vms/fixtures.links';
 import { featureRoute } from './features';
 import { firewallFixtureRules } from './parts/Firewall.fixtures';
+import { roomRules } from './parts/room/fixtures.room';
 import type { Computer, Project, Server, Subscription, Usage } from './types';
 import type { OwnState } from './parts/access.logic';
 import type { StateOpen } from '@app/fixtures';
@@ -30,7 +43,7 @@ export const projects: Project[] = W.projects.map((p) => ({ id: p.id, name: p.na
 const SCOPES = ['computer', 'both', 'none'] as const;
 // The API gives every computer a colour (#RRGGBB, random when none was picked).
 // Computer colours are API data the page shows, not Hub colours (an allowed exception, exceptions.ts).
-const COLORS = ['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899', '#14B8A6', '#F97316'] as const;
+const COLORS = ['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#84CC16', '#64748B', '#14B8A6', '#F97316'] as const;
 
 // What the API says about each world server on a computer row: n12 is a whole machine
 // rented through its subscription, fra-7 a paid slice whose subscription is overdue, ash-3 the free slice.
@@ -50,7 +63,7 @@ const paidThrough = (server: string) => {
 };
 const PLACE: Record<string, Partial<NonNullable<Computer['server']>> & { disk: number }> = {
   n12: { datacenter: 'SIN-DC1', is_free: false, paid_subserver: false, expires_at: paidThrough('n12'), disk: 200 },
-  'fra-7': { datacenter: 'FRA-DC2', is_free: false, paid_subserver: true, expires_at: paidThrough('fra-7'), disk: 80 },
+  'fra-7': { datacenter: 'FRA-DC2', is_free: false, paid_subserver: true, expires_at: paidThrough('fra-7'), disk: 75 },
   'ash-3': { datacenter: 'IAD-DC1', is_free: true, paid_subserver: false, expires_at: null, disk: 20 },
 };
 const FINGERPRINT = 'SHA256:Xq0hF1x7Uu3mKc5vQf8T0yWb2NnRr4sLgPzEaYdJkHo';
@@ -97,6 +110,14 @@ function fromWorld(w: WorldComputer, i: number): Computer {
 }
 
 export const computers: Computer[] = W.computers.map(fromWorld);
+/** One computer per state that the world has none of, so that each opens by its address (?sel=indigo): its server's time ended,
+ *  and one made without the Hoody Kit. In harbor's workspace, so not in the menu; All computers lists them. */
+export const stateSamples: readonly Computer[] = [
+  // Its ended server is one of its own (id and name), never a living one of the list.
+  { ...computers[7]!, id: 'c0a715000000000000000129', name: 'indigo', server_id: '5e0000000000000000000098', server_name: 'ash-1', server_display_name: 'Quiet Heron',
+    server: { ...computers[7]!.server, id: '5e0000000000000000000098', name: 'ash-1', display_name: 'Quiet Heron' }, ssh_hostname: 'indigo.ssh.cloud.example', status: 'stopped', server_expired: true, server_expired_at: '2026-11-02T09:00:00Z' },
+  { ...computers[7]!, id: 'c0a71500000000000000013a', name: 'juniper', ssh_hostname: 'juniper.ssh.cloud.example', hoody_kit: false },
+];
 const withoutColor = ({ color: _color, ...c }: Computer): Computer => c;
 const many: Computer[] = [...computers, ...manyComputers(52).map((w, i) => fromWorld(w, i + 8))];
 // 51 computers, each in its own project that no list holds: one more than the by-id reads' bound (MISSING_READS).
@@ -126,6 +147,8 @@ const aiUsage = (list: readonly Server[], truncated = false) =>
                 lanes:
                   v.name === 'fra-7'
                     ? { chat: { status: 'ok', percent_used: 100, resets_at: SOON }, decisions: { status: 'ok', percent_used: 85 }, search: { status: 'ok', percent_used: 20 }, speech: { status: 'ok', percent_used: 0 }, transcription: { status: 'off' } }
+                    : v.name === 'hel-21'
+                    ? { chat: { status: 'ok', percent_used: 12, resets_at: SOON }, decisions: { status: 'ok', percent_used: 4 }, search: { status: 'ok', percent_used: 0 }, speech: { status: 'ok', percent_used: 0 }, transcription: { status: 'off' } }
                     : { chat: { status: 'ok', percent_used: 43, resets_at: SOON }, decisions: { status: 'ok', percent_used: 0 }, search: { status: 'ok', percent_used: 90 }, speech: { status: 'off' } },
               },
         ),
@@ -244,7 +267,7 @@ const usage: Record<string, Usage | null> = Object.fromEntries(
     c.id,
     c.status === 'running'
       ? // Raw numbers as the API sends them (a CPU of 0.128…%, gigabytes from bytes): the page rounds them.
-        { cpu: i === 0 ? 0.12884237357487155 : 8 + ((i * 17) % 70) + 0.4615384615, mem: { used: 1.1734 + (i % 4), total: 6 }, disk: { used: 4.2871 + i, total: 40 }, at: '2026-10-23T08:58:00Z', started: new Date(W.now - (2 * 86400 + 3 * 3600 + i * 600) * 1000).toISOString(), processes: 40 + i * 7 }
+        { cpu: i === 0 ? 0.12884237357487155 : 8 + ((i * 17) % 70) + 0.4615384615, mem: { used: 1.1734 + (i % 4), total: 6 }, disk: { used: 12.4 + i, total: c.server?.specs?.disk_gb ?? 40 }, at: '2026-10-23T08:58:00Z', started: new Date(W.now - (2 * 86400 + 3 * 3600 + i * 600) * 1000).toISOString(), processes: 40 + i * 7 }
       : null,
   ]),
 );
@@ -261,11 +284,18 @@ const runtime: Record<string, unknown> = Object.fromEntries(
         { port: 22, program: 'sshd', protocol: 'tcp', ip: '0.0.0.0', path: '/usr/sbin/sshd', args: '/usr/sbin/sshd -D' },
         { port: 7681, program: 'ttyd', protocol: 'tcp', ip: '0.0.0.0', path: '/usr/bin/ttyd', args: '/usr/bin/ttyd -p 7681' },
       ],
-      terminals: [{}, {}],
-      displays: [{}],
+      terminals: [{ id: '1', username: 'ada', last_activity: Math.floor(Date.now() / 1000) - 190 }, { id: '2', username: 'ada', last_activity: Math.floor(Date.now() / 1000) - 5400 }],
+      // Desktops 1 and 3 (display 1600 + N), as the session list has them.
+      displays: [
+        { display: 1601, state: 'live', connected_clients: 1, windows: [{ id: 1, title: 'signup.test.ts - my-app' }, { id: 2, title: 'my-app - Browser' }, { id: 3, title: 'Terminal' }] },
+        { display: 1603, state: 'live', connected_clients: 0, windows: [] },
+      ],
     },
   ]),
 );
+
+/** granite runs, and nobody has opened a desktop on it yet. */
+const NO_DESKTOP = { ...(runtime[computers[0]!.id] as Record<string, unknown>), displays: [] };
 
 // The wire's bytes for a size in GB: a computer's memory and its own disk are both counted in 1024s.
 const GB = 1024 ** 3;
@@ -278,20 +308,24 @@ const desktopSessions = [
 ];
 
 /** The daemon's overview, in its wire shape (what the page reads through programsOf): each program's
- * states are known and the daemon advertises restart and the boot switch, as a current daemon does. */
+ * ids are those of the Programs page and of Logs (one computer, one numbering), its states are known and the daemon advertises restart and the boot switch, as a current daemon does. */
 const overview = {
   programs: [
     { id: 1, name: 'web', hoody_kit: false, states_known: true, status: 'running', boot: true, uptime_s: 266400, instances: [{ port: 3000, status: 'running', uptime_s: 266400 }] },
-    { id: 2, name: 'worker', hoody_kit: false, states_known: true, status: 'fatal', boot: true, instances: [] },
-    { id: 3, name: 'cron-sync', hoody_kit: false, states_known: true, status: 'stopped', boot: false, instances: [] },
-    { id: 4, name: 'hoody-terminal', hoody_kit: true, states_known: true, status: 'running', boot: true, uptime_s: 900000, instances: [{ port: 7681, status: 'running', uptime_s: 900000 }] },
-    { id: 5, name: 'hoody-agent', hoody_kit: true, states_known: true, status: 'running', boot: true, uptime_s: 900000, instances: [{ port: 45, status: 'running', uptime_s: 900000 }] },
-    { id: 6, name: 'hoody-files', hoody_kit: true, states_known: true, status: 'running', boot: true, uptime_s: 900000, instances: [{ port: 8081, status: 'running', uptime_s: 900000 }] },
+    { id: 3, name: 'worker', hoody_kit: false, states_known: true, status: 'fatal', boot: true, instances: [], last_result: { final: true, exit_code: 1, ended_at: W.now - 900_000, failure: 'launch_failed' } },
+    { id: 10, name: 'cron-sync', hoody_kit: false, states_known: true, status: 'stopped', boot: false, instances: [] },
+    { id: 101, name: 'hoody-terminal', hoody_kit: true, states_known: true, status: 'running', boot: true, uptime_s: 792000, instances: [{ port: 7681, status: 'running', uptime_s: 792000 }] },
+    { id: 100, name: 'hoody-agent', hoody_kit: true, states_known: true, status: 'running', boot: true, uptime_s: 792000, instances: [{ port: 45, status: 'running', uptime_s: 792000 }] },
+    { id: 106, name: 'hoody-files', hoody_kit: true, states_known: true, status: 'running', boot: true, uptime_s: 792000, instances: [{ port: 8081, status: 'running', uptime_s: 792000 }] },
   ],
   features: ['restart', 'boot_switch'],
 };
 
-const aliasRows = [{ id: 'al1', alias: 'shop', url: 'https://shop.example.test', index: 3000, created_at: '2026-10-20T10:00:00Z' }];
+const aliasRows = [
+  { id: 'al1', alias: 'my-app', url: 'https://my-app.example.test', index: 3000, created_at: '2026-10-20T10:00:00Z' },
+  // An address that opens a script of the sample list (builds/list.ts).
+  { id: 'al2', alias: 'builds', url: 'https://builds.example.test', index: 1, program: 'exec', target_path: '/builds/list', created_at: '2026-10-22T10:00:00Z' },
+];
 
 // Use your own domain: the HTTPS state of the domains pointed at an alias (GET /proxy/aliases/:id/custom-domains) and the
 // ask to check one again. `list`: 'rows' (the three below), 'empty', 'old' (an API without the route: 404) or 'fail'.
@@ -300,7 +334,7 @@ const aliasRows = [{ id: 'al1', alias: 'shop', url: 'https://shop.example.test',
 // retry_at and not_after lies after it on purpose (FUTURE_OK in scripts/term/fixture-dates.term.test.ts).
 export const DOMAIN_ROWS = [
   { domain: 'app.example.com', state: 'ok', reason_code: 'https_ready', retry_at: null, not_after: '2027-03-01T00:00:00Z', last_attempt_at: '2026-11-07T08:00:00Z', can_check_again: false },
-  { domain: 'shop.example.net', state: 'backoff', reason_code: 'weekly_limit', retry_at: '2026-12-08T10:00:00Z', not_after: null, last_attempt_at: '2026-11-11T07:00:00Z', can_check_again: false },
+  { domain: 'my-app.example.net', state: 'backoff', reason_code: 'weekly_limit', retry_at: '2026-12-08T10:00:00Z', not_after: null, last_attempt_at: '2026-11-11T07:00:00Z', can_check_again: false },
   { domain: 'docs.example.org', state: 'pending', reason_code: 'setting_up', retry_at: null, not_after: null, last_attempt_at: '2026-11-11T08:30:00Z', can_check_again: true },
   { domain: 'blog.example.com', state: 'failed', reason_code: 'cloudflare_proxy', retry_at: null, not_after: null, last_attempt_at: '2026-11-11T08:40:00Z', can_check_again: true },
   { domain: 'www.example.org', state: 'pending', reason_code: 'cname_not_here', retry_at: null, not_after: null, last_attempt_at: '2026-11-11T08:45:00Z', can_check_again: false },
@@ -351,13 +385,29 @@ const landFeature = (r: FixtureRequest, a: FixtureAnswer): FixtureAnswer => {
   }
   return a;
 };
-const list = (rows: readonly Computer[]) =>
-  reply(containersRoute, () => ok({ data: { computers: rows.map((c) => ({ ...c, ...featureLanded[c.id], ...(desktopReads.status[c.id] ? { status: desktopReads.status[c.id] } : {}) })) } }), { when: (r) => r.query.include_expired !== 'true' });
+/** What the list says about a computer's rules once this tab has changed them, as the API works it out from the stored ones. */
+const writtenAccess = (c: Computer): Partial<Computer> => {
+  const doc = [...accessSends, ...accessStepSends, ...clearSends].some((x) => x.id === c.id) ? accessStore.get(c.id)?.doc : undefined;
+  if (!doc) return {};
+  const own = doc.default === 'deny' || Object.keys(doc.groups ?? {}).length > 0 || !!doc.hooks;
+  const project = c.proxy_permissions_scope === 'project' || c.proxy_permissions_scope === 'both';
+  return { has_proxy_permissions: own || project, proxy_permissions_scope: own ? (project ? 'both' : 'computer') : project ? 'project' : 'none' };
+};
+const list = (rows: readonly Computer[], also?: (id: string) => Partial<Computer>) =>
+  reply(containersRoute, () => ok({ data: { computers: rows.map((c) => ({ ...c, ...writtenAccess(c), ...featureLanded[c.id],...also?.(c.id),...(lifecycleFixtures.restarting(c.id) ? { status: 'restarting' } : {}), ...(desktopReads.status[c.id] ? { status: desktopReads.status[c.id] } : {}) })) } }), { when: (r) => r.query.include_expired !== 'true' });
+/** Swift Otter's hardware as the servers answer gives it for a whole machine. */
+const METAL_SPECS = {
+  cpu: { model: 'AMD Ryzen 9 5950X', cores: 16, threads: 32, score: null, score_type: null },
+  ram: { capacity_gb: 64, type: 'DDR4 ECC', speed_mhz: 3200 },
+  disks: { config: [{ count: 2, capacity_gb: 500, type: 'NVMe', interface: 'PCIe', model: 'Samsung PM9A1' }], total_gb: 1000, summary: '2 x 500 GB NVMe' },
+  network: { bandwidth_mbps: 1000, bandwidth_formatted: '1 Gbps', traffic_tb: null, traffic_unlimited: true },
+  additional: { ipv4_count: 1, ipv6_enabled: false },
+};
 const rentals = (v: readonly Server[]) =>
   v.map((x) => ({
     server_id: x.id,
     ...(x.rentalId ? { id: x.rentalId } : {}),
-    server: { id: x.id, name: x.name, display_name: x.displayName, city: x.place, country: x.cc, specs: { cpu_cores: x.cpu, ram_gb: x.ram, disk_gb: x.disk }, ...(x.kind === null ? {} : { is_vm: x.kind !== 'metal' }) },
+    server: { id: x.id, name: x.name, display_name: x.displayName, city: x.place, country: x.cc, specs: x.name === 'n12' && x.kind === 'metal' && x.cpu === 16 ? METAL_SPECS : { cpu_cores: x.cpu, ram_gb: x.ram, disk_gb: x.disk }, ...(x.kind === null ? {} : { is_vm: x.kind !== 'metal' }) },
     is_free_tier: x.free,
     remaining_days: x.days,
     status: x.status,
@@ -375,10 +425,17 @@ const extendRows = (status: 'active' | 'hold') =>
 /** The rentals with the first server a slice that reports its room (computer_capacity), as the strip's slots read it. */
 const withRoom = (used: number, max: number) =>
   rentals(servers).map((r, i) => (i === 0 ? { ...r, server: { ...r.server, is_vm: true, computer_capacity: { used, max } } } : r));
+const versionOf = (id: string) => {
+  const sample = computers.find((c) => c.id === id)?.name;
+  const newest = '20261228-124500';
+  if (sample === 'atlas') return lifecycleFixtures.atlasVersion();
+  if (sample !== 'borealis') return { id, hoody_programs: null, started_at: null, started_at_exact: false };
+  return { id, hoody_programs: { running_version: newest, available_version: newest, update_ready: false }, started_at: usage[id]?.started ?? null, started_at_exact: true };
+};
 const statsOf = (id: string) => {
   const u = usage[id];
   if (!u) return ok({ data: null });
-  return ok({ data: { started_at: u.started ?? null, processes: u.processes ?? null, cpu: { usage_percent: 3.2, current_usage_percent: u.cpu }, memory: { usage: (u.mem?.used ?? 0) * GB, total: (u.mem?.total ?? 0) * GB }, disk: { root: { usage: (u.disk?.used ?? 0) * DISK_GB, total: (u.disk?.total ?? 0) * DISK_GB } } } });
+  return ok({ data: { ...versionOf(id), processes: u.processes ?? null, cpu: { usage_percent: 3.2, current_usage_percent: u.cpu }, memory: { usage: (u.mem?.used ?? 0) * GB, total: (u.mem?.total ?? 0) * GB }, disk: { root: { usage: (u.disk?.used ?? 0) * DISK_GB, total: (u.disk?.total ?? 0) * DISK_GB } } } });
 };
 
 type Mut = 'lifecycle' | 'rename' | 'setColour' | 'setRealms' | 'setSshKey' | 'copy' | 'remove' | 'removeBase' | 'create' | 'execute' | 'programStart' | 'programStop' | 'programRestart' | 'programBoot' | 'aliasCreate' | 'aliasRemove' | 'aliasEdit' | 'redeem' | 'retrySetup' | 'projectCreate' | 'projectUpdate' | 'projectRemove' | 'displayStop' | 'desktopEnd' | 'feature' | 'kvmSet';
@@ -420,6 +477,8 @@ export const desktopSends: { method: string; path: string; query: unknown; frame
 export const desktopFrameProbe = { framed: (): boolean => false };
 /** The session paths whose DELETE was answered 200 (they leave the session list); tests empty it. */
 export const desktopEnded = new Set<string>();
+/** The session programs of the environments on the desktops that are open. A test that changes one puts it back. */
+export const ENV_PROCESSES =[{ pid: 4101, name: 'xfce4-session', display: 1601 }, { pid: 4303, name: 'mate-session', display: 1603 }];
 /** Tests' knobs for the Desktop tab, emptied by tests: `delayNext` (ms) delays the next session list answer (its body
  *  is the list when the request came in), `inc` gives a session another incarnation (opened again), `status` a
  *  computer (by id) another status in the computers list. `asked` counts the session list requests (a read seen sent). */
@@ -533,7 +592,8 @@ const importState = (importList?: FixtureAnswer | ((r: FixtureRequest) => Fixtur
     }
     return setRealms;
   }),
-  ...base({ computers: [], zero: 'empty' }),
+  // An account with computers elsewhere owns its server.
+  ...base({ computers: [], zero: 'provisioning' }),
 ];
 const mutations = (over: Partial<Record<Mut, FixtureAnswer>> = {}, o: Opts = {}): FixtureRule[] =>
   (Object.keys(mutationRoutes) as Mut[]).map((k) => {
@@ -549,7 +609,7 @@ export const listReads = { n: 0 };
 /** The paged subscriptions reads (subs.paged): each read's offset, how many reads of the subs.failAt page fail before one
  *  answers, and whether the subs.grow list has grown. A test sets them back before it renders. */
 export const subsReads = { offsets: [] as number[], fail: 0, grown: false };
-interface Opts { domainCheck?: 'started' | 'idle' | 'soon' | 'wait' | 'lost' | 'fail'; rebootLost?: boolean; desktopEnvs?: unknown; desktopSessions?: unknown; projectsLater?: { keep: readonly number[] }; listLater?: { drop: number }; projectReadLater?: { place: number; name: string; color: string }; subs?: { later?: boolean; readyLater?: boolean; rows?: readonly Subscription[]; total?: number | 'none' | 'text'; malformed?: boolean; paged?: boolean; slow?: boolean; failAt?: number; grow?: boolean; lateTotal?: number; shortFirst?: boolean }; listAddsCreated?: boolean; createdListHeld?: boolean; madeTwin?: boolean; createdReadFails?: boolean; createHeld?: boolean; createDelayMs?: number; memberWrite?: 'lost' | 'lostApplied' | 'lostLate' | 'exists' | 'notFound' | 'refused' | 'gone'; members?: 'people' | 'peopleFull' | 'peopleLab' | 'peopleLab7' | 'peopleLabCut' | 'peopleMember' | 'labAsread' | 'labAsedit' | 'labAsdelete' | 'peopleOdd' | 'peopleUnknownOnly' | 'peopleNoTotal' | 'people250' | 'people1200' | 'fail'; memberPageFails?: number; projectRules?: keyof typeof PROJECT_DOCS | 'fail' | 'level' | 'hold'; computers?: readonly Computer[]; apiCount?: readonly Computer[]; countDown?: boolean; projectRead?: 'gone' | 'goneSlow' | 'there' | 'thereSlow' | 'down'; listDropsDeleted?: boolean; countLateZero?: boolean; countZeroFor?: number; countSlowAt?: number; servers?: readonly Server[]; zero?: Parameters<typeof setupFixtures>[0]; zeroHold?: { denied?: boolean; claim?: boolean; ahead?: boolean; ready?: boolean; refusedMessage?: string }; failedSetup?: boolean; myIp?: string; accessGroup?: string; freshScope?: string; accessOnce?: boolean; realmProjects?: readonly number[]; projectReadHangs?: boolean; projectReadMoves?: boolean; projectsSlowLater?: boolean; accessShut?: boolean; accessSeed?: keyof typeof ACCESS_DOCS; accessPut?: 'stale' | 'lost' | 'lostApplied' | 'lostLate' | 'lostOther'; scopeLateAfterWrite?: boolean; accessStepLost?: { at: number; applied: boolean }; accessStepStale?: number; accessStepSlow?: number; accessWildOld?: boolean; accessReadFails?: { after: number; reads: number }; accessStepVersioned?: boolean; accessStepLostLate?: number; accessStepForeignAfter?: number; accessStepStaleOther?: number; own?: OwnState; accessClear?: 'stale' | 'lost' | 'lostApplied' | 'lostLate' | 'lostOther' | 'lostRecreate' | 'doneRecreate' | 'doneThenFail'; projectPut?: 'stale' | 'lost' | 'lostApplied' | 'lostLate' | 'lostOther'; projectOwn?: readonly string[]; projectListFails?: boolean; projectListTotal?: number; projectListRefused?: boolean; projectListMalformed?: 'row' | 'status' | 'total'; listMalformed?: boolean | 'afterEmpty'; projectRows?: readonly ProjectRow[]; computerRead?: 'gone' | 'there' | 'down'; }
+interface Opts { /** What was changed on a computer in this tab (its key, the default), for the read of one computer. */ also?: (id: string) => Partial<Computer>; /** The rules that apply with the project's can't be read. */ effectiveFails?: boolean; /** The project's rules are on their way. */ effectiveWay?: boolean; domainCheck?: 'started' | 'idle' | 'soon' | 'wait' | 'lost' | 'fail'; rebootLost?: boolean; desktopEnvs?: unknown; envs?: readonly string[] | 'silent'; desktopSessions?: unknown; projectsLater?: { keep: readonly number[] }; listLater?: { drop: number }; projectReadLater?: { place: number; name: string; color: string }; subs?: { later?: boolean; readyLater?: boolean; rows?: readonly Subscription[]; total?: number | 'none' | 'text'; malformed?: boolean; paged?: boolean; slow?: boolean; failAt?: number; grow?: boolean; lateTotal?: number; shortFirst?: boolean }; listAddsCreated?: boolean; createdListHeld?: boolean; madeTwin?: boolean; createdReadFails?: boolean; createHeld?: boolean; createDelayMs?: number; memberWrite?: 'lost' | 'lostApplied' | 'lostLate' | 'exists' | 'notFound' | 'refused' | 'gone'; members?: 'people' | 'peopleFull' | 'peopleLab' | 'peopleLab7' | 'peopleLabCut' | 'peopleMember' | 'labAsread' | 'labAsedit' | 'labAsdelete' | 'peopleOdd' | 'peopleUnknownOnly' | 'peopleNoTotal' | 'people250' | 'people1200' | 'fail'; memberPageFails?: number; projectRules?: keyof typeof PROJECT_DOCS | 'fail' | 'level' | 'hold'; computers?: readonly Computer[]; apiCount?: readonly Computer[]; countDown?: boolean; projectRead?: 'gone' | 'goneSlow' | 'there' | 'thereSlow' | 'down'; listDropsDeleted?: boolean; countLateZero?: boolean; countZeroFor?: number; countSlowAt?: number; servers?: readonly Server[]; zero?: Parameters<typeof setupFixtures>[0]; zeroHold?: { denied?: boolean; claim?: boolean; ahead?: boolean; ready?: boolean; refusedMessage?: string }; failedSetup?: boolean; myIp?: string; accessGroup?: string; freshScope?: string; accessOnce?: boolean; realmProjects?: readonly number[]; projectReadHangs?: boolean; projectReadMoves?: boolean; projectsSlowLater?: boolean; accessShut?: boolean; accessSeed?: keyof typeof ACCESS_DOCS; accessPut?: 'stale' | 'lost' | 'lostApplied' | 'lostLate' | 'lostOther'; scopeLateAfterWrite?: boolean; accessStepLost?: { at: number; applied: boolean }; accessStepStale?: number; accessStepSlow?: number; accessWildOld?: boolean; accessReadFails?: { after: number; reads: number }; accessStepVersioned?: boolean; accessStepLostLate?: number; accessStepForeignAfter?: number; accessStepStaleOther?: number; own?: OwnState; accessClear?: 'stale' | 'lost' | 'lostApplied' | 'lostLate' | 'lostOther' | 'lostRecreate' | 'doneRecreate' | 'doneThenFail'; projectPut?: 'stale' | 'lost' | 'lostApplied' | 'lostLate' | 'lostOther'; projectOwn?: readonly string[]; projectListFails?: boolean; projectListTotal?: number; projectListRefused?: boolean; projectListMalformed?: 'row' | 'status' | 'total'; listMalformed?: boolean | 'afterEmpty'; projectRows?: readonly ProjectRow[]; computerRead?: 'gone' | 'there' | 'down'; }
 // Each computer's access rules, by its place in the list (as its proxy_permissions_scope): 0 the drawer's own
 // "only my IP" document, 1 rules set elsewhere (a password group and a hook; its project has rules too), 2 none
 // yet (the open default, version 0). The password is in the answer, as the API gives it: the page must drop it.
@@ -905,9 +965,33 @@ const PROJECT_DOCS = {
     permissions: { team: { terminal: true, files: true }, bots: { http: 8080 } },
     default: 'deny', enable_proxy: true, hooks: { terminal: [{ url: 'https://hooks.example/p' }] }, file_version: 7,
   },
+  // The rules of the sample project whose computers say that it has some (borealis is in it).
+  sample: {
+    groups: { testers: { type: 'password', username: 'testers', password: 'fixture-testers-password-not-shown', salt: 'fixture-salt-not-shown' }, office: { type: 'ip', range: '198.51.100.0/24' } },
+    permissions: { testers: { http: [8080] }, office: { '*': true, logs: true } }, default: 'deny', enable_proxy: true, file_version: 5,
+  },
   // A stored document that still opens to anyone (the edge treats it as no rules).
   rulesOpenStored: { groups: {}, permissions: {}, default: 'allow', enable_proxy: true, file_version: 2 },
 } as const;
+
+/** Whether a project holds the sample rules: when a computer in it says that its project has rules. The two never disagree. */
+const hasSampleRules = (pid: string, o: Opts): boolean => {
+  const says = (scope: string | null | undefined) => scope === 'project' || scope === 'both';
+  return computers.some((c) => c.project_id === pid && says(o.freshScope ?? c.proxy_permissions_scope));
+};
+/** The rules that apply to a computer with its project's, from the same two documents the other reads answer. It fails where the
+ *  computer's own row can't tell whether its project has rules, as an API without this read does. */
+const accessEffectiveOf = (o: Opts) => (r: FixtureRequest): FixtureAnswer => {
+  const id = cidOf(r);
+  const c = (o.computers ?? computers).find((x) => x.id === id);
+  const pid = c?.project_id ?? '';
+  if (o.effectiveFails || c?.proxy_permissions_scope === 'unknown') return answers.refused(404, 'NOT_FOUND');
+  const w = projectRulesStore.get(pid);
+  const named = projectRulesSwap.to ?? (o.projectRules && o.projectRules in PROJECT_DOCS ? o.projectRules as keyof typeof PROJECT_DOCS : null);
+  const theirs = w ? w.doc : named && pid === W.projects[0]!.id ? PROJECT_DOCS[named] : hasSampleRules(pid, o) ? PROJECT_DOCS.sample : null;
+  const own = accessData(id, o.accessGroup, o.accessShut);
+  return ok({ data: { computer: id, ...effectiveSample(own as SampleDoc, theirs as SampleDoc | null), ...(o.effectiveWay ? { project_rules: 'on_the_way' } : {}) } });
+};
 
 /** Project people reads as they were sent (the project id), for tests; tests empty it. */
 export const memberReads: string[] = [];
@@ -995,6 +1079,11 @@ const memberWrites = (o: Opts) => (r: FixtureRequest): FixtureAnswer => {
 /** The realm's projects plus `n` projects of another account shared with the signed-in one at See (levels past
  *  the first MISSING_READS shared projects). Their ids start 6b; each lists the signed-in account at See. */
 export const manyShared = (n: number): FixtureRule => reply(probeRoute, ok({ data: { projects: [...projectRows, ...Array.from({ length: n }, (_, i) => ({ id: `6b${String(i + 1).padStart(22, '0')}`, alias: `Shared ${i + 1}`, color: COLORS[i % COLORS.length], realm_ids: [W.projects[0]!.realm], is_default: false, user_id: 'f'.repeat(24) }))] } }));
+/** `n` more projects of the signed-in account, the third of the sample's someone else's; a project a delete was sent for is left out. */
+const manyOwn = (n: number): FixtureRule => reply(probeRoute, () => ok({ data: { projects: [
+  ...projectRows.map((p, i) => (i === 2 ? { ...p, user_id: 'f'.repeat(24) } : p)),
+  ...Array.from({ length: n }, (_, i) => ({ id: `6c${String(i + 1).padStart(22, '0')}`, alias: `Project ${i + 1}`, color: COLORS[i % COLORS.length], realm_ids: [W.projects[0]!.realm], is_default: false })),
+].filter((p) => !projectSends.some((x) => x.method === 'DELETE' && x.path.endsWith('/' + p.id))) } }));
 /** The realm's projects list answered only after `delayMs` (whose computer is which is not known meanwhile). */
 export const projectsLate = (delayMs = 60_000): FixtureRule => reply(probeRoute, answers.ok({ data: { projects: projectRows } }, delayMs));
 export const ownedBy = (owner: string, at = 0): FixtureRule => reply(probeRoute, ok({ data: { projects: projectRows.map((p, i) => (i === at ? { ...p, user_id: owner } : p)) } }));
@@ -1073,10 +1162,12 @@ export const held = {
   },
   release() { for (const go of this.open.splice(0)) go(); },
 };
-// listLater: every computers-list read after the first is held (see held), then answers without the computer at drop.
+// listLater: every computers-list read after the first is held (see held), then answers without the computer at drop. Counted for
+// each question by itself: the page asks for the list in more than one way, and the first answer to each is the whole list.
 const laterList = (rows: readonly Computer[], l: { drop: number }) => {
-  let n = 0;
-  return reply(containersRoute, async () => (n++ === 0 ? ok({ data: { computers: rows } }) : (await held.wait(), ok({ data: { computers: rows.filter((_, i) => i !== l.drop) } }))), { when: (r) => r.query.include_expired !== 'true' });
+  const asked = new Set<string>();
+  const first = (q: unknown) => { const k = JSON.stringify(q); return !asked.has(k) && Boolean(asked.add(k)); };
+  return reply(containersRoute, async (r) => (first(r.query) ? ok({ data: { computers: rows } }) : (await held.wait(), ok({ data: { computers: rows.filter((_, i) => i !== l.drop) } }))), { when: (r) => r.query.include_expired !== 'true' });
 };
 const reads = (o: Opts = {}): FixtureRule[] => [
   // listMalformed: the realm's list answers 2xx without data.computers (out of contract): a read error, never an empty list.
@@ -1175,7 +1266,7 @@ const reads = (o: Opts = {}): FixtureRule[] => [
       projectRulesStore.set(pid, { doc: late.doc, version: late.version });
     }
     const w = projectRulesStore.get(pid);
-    const doc = w ? { project: pid, ...w.doc, file_version: w.version, etag: `file:v${w.version}` } : named && pid === W.projects[0]!.id ? { project: pid, ...PROJECT_DOCS[named] } : open;
+    const doc = w ? { project: pid, ...w.doc, file_version: w.version, etag: `file:v${w.version}` } : named && pid === W.projects[0]!.id ? { project: pid, ...PROJECT_DOCS[named] } : hasSampleRules(pid, o) ? { project: pid, ...PROJECT_DOCS.sample } : open;
     if (o.projectRules === 'hold') return new Promise((done) => projectRulesHeld.push(() => done(ok({ data: open }))));
     return ok({ data: doc });
   }),
@@ -1228,11 +1319,17 @@ const reads = (o: Opts = {}): FixtureRule[] => [
     const slow = accessOwnSlow.ms && (accessOwnSlow.left === undefined || accessOwnSlow.left-- > 0) ? accessOwnSlow.ms : 0;
     const answer = () => {
       const own = ownOf(cidOf(r), o);
-      return { ...ok({ data: { runtime_info: runtime[computers[0]!.id], proxy_permissions_scope: o.freshScope ?? computers.find((c) => c.id === cidOf(r))?.proxy_permissions_scope, ...(own ? { proxy_permissions_computer_state: own } : {}) } }), ...(o.scopeLateAfterWrite && accessSends.length > 0 ? { delayMs: 1500 } : slow ? { delayMs: slow } : {}) };
+      // The computer itself first, as the API answers it: Keys reads its name and its SSH key here.
+      const row = (o.computers ?? computers).find((c) => c.id === cidOf(r)) ?? computers.find((c) => c.id === cidOf(r));
+      return { ...ok({ data: { ...row, ...(row ? o.also?.(row.id) : {}), runtime_info: row?.name === 'granite' ? NO_DESKTOP : runtime[computers[0]!.id], proxy_permissions_scope: o.freshScope ?? computers.find((c) => c.id === cidOf(r))?.proxy_permissions_scope, ...(own ? { proxy_permissions_computer_state: own } : {}) } }), ...(o.scopeLateAfterWrite && accessSends.length > 0 ? { delayMs: 1500 } : slow ? { delayMs: slow } : {}) };
     };
     return accessOwnHold.on ? new Promise((done) => accessOwnHold.parked.push(() => done(answer()))) : answer();
   }),
   reply(routes.stats, (r) => statsOf(cidOf(r))),
+  ...eventRules(() => o.computers ?? computers, (id) => versionOf(id).started_at),
+  reply(shotRoutes.capture, () => answers.bytes(desktopPng(), 'image/png')),
+  reply(resourcesRoute, () => { const s = Date.now() / 1000; return answers.ok({ network: [{ name: 'eth0', rx_bytes: Math.round(s * 1.4e6), tx_bytes: Math.round(s * 9.2e4) }], disk: [{ device: '259:0', read_sectors: Math.round(s * 240), write_sectors: Math.round(s * 1900) }] }); }),
+  reply(projectStatsRoute, (r) => ok({ data: { stats: (o.computers ?? computers).filter((c) => c.project_id === pidOf(r)).map((c) => versionOf(c.id)) } })),
   // The server panel's own reads (ServerDetail.data.ts): its rows read (the same rentals) and a server's live usage,
   // the dedicated-server shape runtimeOf reads.
   reply(serverDetailRoutes.rows, ok({ data: rentals(o.servers ?? servers) })),
@@ -1257,7 +1354,12 @@ const reads = (o: Opts = {}): FixtureRule[] => [
   reply(serverDetailRoutes.execute, ok({ data: { status: 'completed', output: '{"uptime_seconds": 1036800}', exit_code: 0 } })),
   reply(serverDetailRoutes.rebootGraceful, (r) => (o.rebootLost ? answers.refused(502, 'SERVER_REBOOT_OUTCOME_UNKNOWN') : ok({ data: { server_id: sidOf(r), reboot: 'graceful', status: 'started', command_log_id: '6c0000000000000000000001', started_at: new Date(Date.now()).toISOString() } }))),
   reply(serverDetailRoutes.rebootForced, (r) => (o.rebootLost ? answers.refused(502, 'SERVER_REBOOT_OUTCOME_UNKNOWN') : ok({ data: { server_id: sidOf(r), reboot: 'forced', status: 'started', command_log_id: '6c0000000000000000000002', started_at: new Date(Date.now()).toISOString() } }))),
-  reply(programRoutes.overview, ok(overview)),
+  // The other computers' own programs, chats, Bots and VMs; what follows is atlas's.
+  ...thingRules(),
+  ...programAnswers(() => overview),
+  ...programLogRules,
+  // The window "Connect to an SSH server" opens over this page.
+  ...sshBeside,
   // The terminal program's sessions: a plain terminal, desktops 1 and 3 (with a history the page never keeps).
   // A session whose DELETE was answered 200 leaves the list, as on a real program.
   reply(routes.desktopSessions, () => {
@@ -1269,19 +1371,34 @@ const reads = (o: Opts = {}): FixtureRule[] => [
   }),
   // The environments route: a terminal program without it (today's) answers 404; a listing or a failure on request.
   reply(routes.desktopEnvs, o.desktopEnvs === undefined ? answers.refused(404, 'NOT_FOUND') : o.desktopEnvs === 'down' ? answers.refused(500, 'SERVER_ERROR') : ok(o.desktopEnvs)),
+  // Desktop 1 runs Xfce and desktop 3 MATE; `envs`: which of the two are installed (both, unless said), or 'silent': the lists do not answer.
+  reply(routes.envSessions, () => (o.envs === 'silent' ? answers.refused(500, 'SERVER_ERROR') : answers.ok({ processes: ENV_PROCESSES.filter((p) => !desktopEnded.has(`/api/v1/terminal/${p.display}`)).map(({ pid, name }) => ({ pid, name, cmdline: name, state: 'S' })) }))),
+  reply(routes.envProcess, (r) => {
+    const at = ENV_PROCESSES.find((p) => String(p.pid) === r.path.split('/').at(-1));
+    return at ? answers.ok({ pid: at.pid, name: at.name, env: { DISPLAY: `:${at.display}`, HOME: '/home/user' } }) : answers.refused(404, 'PROCESS_NOT_FOUND');
+  }),
+  reply(routes.envProgram, (r) => {
+    const program = r.path.split('/').at(-1);
+    const there = o.envs === 'silent' ? false : !o.envs || o.envs.some((id) => DESKTOP_ENV_PROGRAMS[id]?.start === program);
+    return there ? answers.ok({ path_type: 'File', name: program }) : { status: 404, body: { success: false, error: 'File or directory not found' } };
+  }),
   // The agents' memory of Global is on atlas; the other computers read it from there. (A rule does not see which realm
   // an agent call names, so every one gets this answer.)
   reply(memoryHereRoute, (r) => {
     const self = r.target?.container.id ?? '', host = computers[0]!.id;
     return ok({ status: 'ok', datahost: { realm: 'global', state: self === host ? 'leader' : 'follower', host, self_id: self, can_use_self: false, hosts: [{ id: host, name: computers[0]!.name, is_current: true, is_self: self === host }] } });
   }),
+  reply(routes.accessEffective, accessEffectiveOf(o)),
   reply(routes.accessRules, accessReads(o)),
   reply(accessRoutes.set, accessWrites(o)),
   reply(accessRoutes.clear, accessClears(o)),
   ...[accessRoutes.person, accessRoutes.key, accessRoutes.grant, accessRoutes.deny, accessRoutes.drop].map((route) => reply(route, accessSteps(o))),
   reply(routes.myIp, () => (myIpServer.fail ? answers.refused(500, 'SERVER_ERROR') : ok({ data: { ip: myIpServer.ip ?? o.myIp ?? '203.0.113.7', ip_info: { city: 'Singapore', region: 'Singapore', country: 'SG', asn: { asn: 'AS64500', name: 'Example Net' } } } }))),
   ...domainRules(o.domainCheck),
-  reply(routes.aliases, (r) => { const aliases = computers.findIndex((c) => c.id === r.query.computer_id) % 2 === 0 ? aliasRows : []; return ok({ data: { aliases, count: aliases.length } }); }),
+  reply(routes.aliases, (r) => {
+    // Asked for all computers at once: atlas's, each with its computer, under the names the proxy gives.
+    if (r.query.computer_id === undefined) { const all = aliasRows.map((x) => ({ ...x, url: `https://${x.alias}.${computers[0]!.server_name}.computers.hoody.com/`, computer_id: computers[0]!.id, enabled: true })); return ok({ data: { servers: [{ server_id: computers[0]!.server_id, used: all.length, limit: 5 }], aliases: all, count: all.length } }); }
+    const aliases = computers.findIndex((c) => c.id === r.query.computer_id) % 2 === 0 ? aliasRows : []; return ok({ data: { aliases, count: aliases.length } }); }),
   // Setup's server read (reinstalled's room) is core's serversRoute, answered above by the page's servers rule.
   ...setupFixtures(o.zero ?? 'provisioning', { ...(o.failedSetup ? { signupCodeFailed: false } : {}), ...(o.zeroHold ?? {}) }),
   ...snapshotRules(),
@@ -1302,6 +1419,16 @@ const base = (o: Opts = {}, over: Partial<Record<Mut, FixtureAnswer>> = {}): Fix
   const everyRealm = rows.length === 0 ? [] : [reply(accountContainersRoute, () => ok({ data: { computers: rows, pagination: { totalPages: 1 } } }), { when: (r: FixtureRequest) => String(r.query.limit) === '100' })];
   return [...everyRealm, ...reads(p), ...mutations(over, p), ...(o.computers?.length === 0 ? [plansRule(), ...marketRules()] : [])];
 };
+/** A free server that holds all it can; a realm's list leaves the count out (`gauge`: the account's own list). */
+const fullSlice = (gauge: boolean) => ({ id: 'e0'.repeat(12), status: 'active', is_free_tier: true, server: { id: '5e00000000000000000000f1', name: 'ash-3', is_vm: true, is_ready: true, ...(gauge ? { computer_capacity: { used: 1, max: 1 } } : {}) } });
+/** An empty realm of an account with computers elsewhere, by its servers (as the realm and as the account list them) and plans. */
+const noneToMake = (here: readonly unknown[], all: readonly unknown[], plans: readonly unknown[]): FixtureRule[] => [
+  ...setupFixtures('provisioning', { full: true }).filter((r) => r.route === freeTierRoute),
+  reply(routes.servers, ok({ data: here })),
+  reply(accountServersRoute, ok({ data: all })),
+  reply(subsListRoute, ok({ data: plans, total: plans.length, limit: 200, offset: 0 }), { when: (r: FixtureRequest) => r.query.locale === undefined }),
+  ...importState(),
+];
 /** The reason the API writes on a computer whose server was reinstalled (the API's own text). */
 const REINSTALLED = 'The server this computer ran on was reinstalled. Its files are gone.';
 const expire = (c: Computer, status: string, extra: Partial<ProjectRow> = {}): ProjectRow => ({ ...c, status, server_expired: true, server_expired_reason: status === 'host_reinstalled' ? REINSTALLED : 'Server rental ended', ...extra });
@@ -1341,10 +1468,14 @@ export const stateOpens: Readonly<Record<string, StateOpen>> = {
   detailExpired: { path: '?sel=atlas.00a1' },
   unsizedDisk: { path: '?sel=atlas.00a1&tab=storage' },
   accessAgent: { path: '?sel=atlas.00a1&tab=permissions' },
+  accessTimers: { path: '?sel=atlas.00a1&tab=permissions' },
+  accessTimersInside: { path: '?sel=atlas.00a1&tab=permissions' },
   accessForeign: { path: '?sel=atlas.00a1&tab=permissions' },
   accessPeopleSite: { path: '?sel=atlas.00a1&tab=permissions' },
-  accessTimers: { path: '?sel=atlas.00a1&tab=permissions' },
   accessOnWay: { path: '?sel=atlas.00a1&tab=permissions' },
+  accessProjectHidden: { path: '?sel=borealis.00b2&tab=permissions' },
+  accessProjectUnread: { path: '?sel=borealis.00b2&tab=permissions' },
+  accessProjectWay: { path: '?sel=borealis.00b2&tab=permissions' },
   netSettingBlocks: { path: '?sel=atlas.00a1&tab=network' },
   // A paid server and its subscriptions are seen on Servers; a paid server's panel opens from ?server= (fra-7 by name,
   // or by its id when its subscription is not among those read: servers.paid.test.tsx opens them the same way).
@@ -1533,14 +1664,218 @@ function namedServers(mode: 'save' | 'taken' | 'stale' | 'lost' | 'recover' | 'o
   ];
 }
 
+/** The one world of the joined Hub (state `world`, Billing has one of the same name): core/world.ts's eight computers on its three
+ *  servers and a fourth. n12 is a whole machine; fra-7 pays for Plus, 2 of 12 places; the free ash-3 is full, 3 of 3; hel-21 is a
+ *  running Plus that can be upgraded, with cedar on it. */
+const PLUS = { cpu: 3, ram: 6, disk: 75, places: 12 };
+const FALCON = { id: '5e0000000000000000000021', name: 'hel-21', display_name: 'Calm Falcon', city: 'Helsinki', country: 'FI', country_name: 'Finland' };
+const FALCON_PAID = hoursFromNow(21 * 24);
+const falconServer: Server = {
+  ...servers.find((v) => v.name === 'fra-7')!, id: FALCON.id, name: FALCON.name, displayName: FALCON.display_name, place: FALCON.city, cc: FALCON.country,
+  cpu: PLUS.cpu, ram: PLUS.ram, disk: PLUS.disk, days: 21, status: 'active', cap: { used: 1, max: PLUS.places },
+};
+/** Bright Lynx was paid until then. */
+const LYNX_PAID = hoursFromNow(-6);
+/** Swift Otter renews then, as Billing's world has it: 18 days from today. */
+const OTTER_DAYS = 18;
+const OTTER_PAID = hoursFromNow(OTTER_DAYS * 24);
+/** A computer's row carries the size of its server, as the API sends it: the card of a server and its page then say one size. */
+const PLUS_SPECS = { cpu_cores: PLUS.cpu, ram_gb: PLUS.ram, disk_gb: PLUS.disk };
+const OTTER_SPECS = { cpu_cores: METAL_SPECS.cpu.cores, ram_gb: METAL_SPECS.ram.capacity_gb, disk_gb: METAL_SPECS.disks.total_gb };
+/** cedar, moved to the fourth server; what is on Bright Lynx, paid until LYNX_PAID. */
+const onFalcon = (c: Computer): Computer => (c.server_name === 'fra-7' ? { ...c, server: { ...c.server, expires_at: LYNX_PAID, specs: PLUS_SPECS } } : c.name !== 'cedar' ? (c.server_name === 'n12' ? { ...c, server: { ...c.server, expires_at: OTTER_PAID, specs: OTTER_SPECS } } : c) : {
+  ...c, server_id: FALCON.id, server_name: FALCON.name, server_display_name: FALCON.display_name,
+  server: { ...c.server, ...FALCON, datacenter: 'HEL-DC1', is_free: false, paid_subserver: true, expires_at: FALCON_PAID, specs: PLUS_SPECS },
+});
+const worldServers: Server[] = [...servers, falconServer].map((v) => (v.name === 'fra-7' ? { ...v, days: 0, cpu: PLUS.cpu, ram: PLUS.ram, disk: PLUS.disk, cap: { used: 2, max: PLUS.places } } : v.name === 'n12' ? { ...v, days: OTTER_DAYS } : v.name === 'ash-3' ? { ...v, cap: { used: 3, max: 3 } } : v));
+const PRO = { cpu: 6, ram: 16, disk: 200, places: 30 };
+/** After a payment in this tab (Billing's world.money.ts): Bright Lynx renewed has a month again, Calm Falcon upgraded is a Pro. */
+const worldPaid = (v: Server): Server => {
+  if (v.name === 'fra-7') return { ...v, days: Math.max(0, Math.floor((Date.parse(money.lynxDates().paid) - Date.now()) / DAY_MS)) };
+  return v.id === FALCON.id && money.falconUpgraded() ? { ...v, cpu: PRO.cpu, ram: PRO.ram, disk: PRO.disk, cap: { used: v.cap?.used ?? 0, max: PRO.places } } : v;
+};
+const worldPaidUntil = <C extends Computer>(c: C): C => (c.server_name === 'fra-7' ? { ...c, server: { ...c.server, expires_at: money.lynxDates().paid } } : c);
+/** The names given to the world's servers here, by server id; the API's revision counts up with each. */
+const worldNames = new Map<string, string>();
+const worldRevision = () => (0x1000 + worldNames.size).toString(16).padStart(24, '0');
+const worldNamed = (v: Server): Server => ({ ...v, displayName: worldNames.get(v.id) ?? v.displayName ?? '' });
+// A deleted computer no longer takes its place on its server.
+const worldRentals = () => ok({ data: rentals(worldServers.map(worldNamed).map(worldPaid)).map((r, i) => {
+  const v = worldPaid(worldServers[i]!), cap = v.cap ? { ...v.cap, used: v.cap.used - removeSends.filter((x) => worldRows.some((c) => c.id === x.id && c.server_id === v.id)).length } : v.cap;
+  return v.kind === 'metal' ? { ...r, server: { ...r.server, datacenter: PLACE[v.name]?.datacenter, specs: METAL_SPECS } } : { ...r, server: { ...r.server, computer_capacity: cap } };
+}) });
+/** Plus as it is sold: the same numbers as on its card in Billing (pages/billing/fixtures.ts PLANS). */
+const PLUS_SOLD = {
+  title: 'Plus', price_cents_per_month: 1000, max_proxy_aliases: 50, max_bot_urls: 25, ai_tier: 'plus',
+  resources: { cpu_cores: PLUS.cpu, ram_gb: PLUS.ram, disk_limit_gb: PLUS.disk, max_computers: PLUS.places, disk_io_read_mib: 400, disk_io_write_mib: 400, network_limit_mbps: 50, snapshots_per_computer: 25, ai_multiplier: 2 },
+};
+const PRO_SOLD = {
+  title: 'Pro', price_cents_per_month: 2500, max_proxy_aliases: 250, max_bot_urls: 250, ai_tier: 'pro',
+  resources: { cpu_cores: PRO.cpu, ram_gb: PRO.ram, disk_limit_gb: PRO.disk, max_computers: PRO.places, disk_io_read_mib: 800, disk_io_write_mib: 800, network_limit_mbps: 200, snapshots_per_computer: 100, ai_multiplier: 5 },
+};
+/** Read anew each time: what was renewed or upgraded in Billing, in this tab, shows here too. */
+const worldSubs = (): Subscription[] => {
+  const lynx = money.lynxDates();
+  return [
+    // The ids Billing's own `world` has: its payment window takes no other form.
+    // Bright Lynx is unpaid since six hours. The API's order: its computers run on for a day (still `active`), then they stop, and it
+    // is deleted seven days (the plan's hold_days) after the paid time ended. So borealis runs, and stops tomorrow if it is not paid.
+    // Swift Otter is a whole machine: it is rented for its days (worldRentals) and has no plan, as in Billing's world.
+    ...subs.filter((x) => x.server_name !== 'n12').map((x) => (x.id !== FRA7_SUB.id ? x : {
+      ...x, id: money.LYNX_SUB, state: 'active', plan: PLUS_SOLD, paid_through: lynx.paid, auto_renew: money.autoRenews(money.LYNX_SUB),
+      hold_stop_at: lynx.stops, delete_at: lynx.deleted,
+    })),
+    { id: money.FALCON_SUB, state: 'active', plan: money.falconUpgraded() ? PRO_SOLD : PLUS_SOLD, server_id: FALCON.id, server_name: FALCON.name, server_display_name: FALCON.display_name,
+      region: { region: 'fi-hel', country: FALCON.country, city: FALCON.city }, paid_through: money.falconPaidUntil(), auto_renew: money.autoRenews(money.FALCON_SUB) },
+  ];
+};
+/** Hours each running computer has been up, and hours since its newest snapshot: no two alike. */
+const WORLD_UP: Readonly<Record<string, number>> = { atlas: 9 * 24 + 4, borealis: 3 * 24 + 7, granite: 26 * 24 + 2, harbor: 5 };
+const WORLD_SNAP: Readonly<Record<string, number>> = { atlas: 7, borealis: 26, ember: 9 * 24, fjord: 31 * 24, granite: 2, harbor: 3 * 24 };
+const byId = (hours: Readonly<Record<string, number>>) => Object.fromEntries(computers.flatMap((c) => (hours[c.name] === undefined ? [] : [[c.id, hours[c.name]!]])));
+const worldVersion = (c: Computer) => ({ ...versionOf(c.id), ...(WORLD_UP[c.name] === undefined ? {} : { started_at: hoursFromNow(-WORLD_UP[c.name]!), started_at_exact: true }) });
+/** What atlas runs by itself next; the other computers have no schedule. */
+const worldSchedules = () => [
+  { user: 'user', id: 'backup', name: 'Nightly backup', enabled: true, next_runs: [hoursFromNow(9)] },
+  { user: 'user', id: 'assets', name: 'sync-assets', enabled: true, next_runs: [hoursFromNow(0.2)] },
+];
+/** What was pressed in this tab: a computer that was stopped stays stopped until it is started again (or the page is loaded anew). */
+const worldPressed = new Map<string, string>();
+const PRESSED_TO: Readonly<Record<string, string>> = { start: 'running', resume: 'running', restart: 'running', stop: 'stopped', 'force-stop': 'stopped', pause: 'paused' };
+// Each is in Personal too, the realm the sample Hub opens with: menu, Home, pickers and this page then list the same eight.
+const worldRows = withVms(computers).map(onFalcon).map((c) => ({ ...c, realm_ids: [...new Set([W.realms[0]!.id, ...(c.realm_ids ?? [])])] }));
+/** The key last saved or removed in this tab, with a made-up fingerprint of its own. */
+const worldKey = (id: string): Partial<Computer> => {
+  const sent = sshKeySends.filter((x) => x.path.split('/').at(-1) === id).at(-1)?.body as { ssh_public_key?: string | null } | undefined;
+  const key = sent?.ssh_public_key;
+  if (key === undefined || key?.trim() === '') return {};
+  return { ssh_public_key: key ?? '', ssh_key_fingerprint: key ? 'SHA256:b7TnW2sLq9XvR4dJc1ZyKe6MhPf3GaUo8NiEtB5wQxS' : null, ssh_key_installed_at: key ? hoursFromNow(0) : null };
+};
+/** The key, and the computer made the default in this tab. */
+const worldAlso = (id: string): Partial<Computer> => ({ ...worldKey(id), ...(defaultSends.make.at(-1) === id ? { is_default: true } : {}) });
+/** The environment variables saved in this tab, by computer; atlas has some from the start. */
+const envSaved = new Map<string, Record<string, string>>();
+const envOf = (id: string): Record<string, string> => envSaved.get(id) ?? (id === computers[0]!.id ? { LOG_LEVEL: 'info', NODE_ENV: 'production', TZ: 'Asia/Singapore' } : {});
+const envAnswer = (id: string) => ok({ data: { environment_vars: { ...envOf(id) }, values_redacted: false, synced: true, env_sync: { pending: false } } });
+const envRules: FixtureRule[] = [
+  reply(envRoutes.read, (r) => envAnswer(r.path.split('/').at(-2) ?? '')),
+  reply(envRoutes.set, (r) => {
+    const [id = '', , name = ''] = r.path.split('/').slice(-3);
+    envSaved.set(id, { ...envOf(id), [decodeURIComponent(name)]: String((r.body as { value?: unknown } | undefined)?.value ?? '') });
+    return envAnswer(id);
+  }),
+  reply(envRoutes.remove, (r) => {
+    const [id = '', , name = ''] = r.path.split('/').slice(-3);
+    envSaved.set(id, Object.fromEntries(Object.entries(envOf(id)).filter(([k]) => k !== decodeURIComponent(name))));
+    return envAnswer(id);
+  }),
+];
+/** The computer each copy sent in this tab made (by its copySends entry): listed as being copied at first, running a little later. */
+/** How long a copy takes here and how it ends; a test sets them. */
+export const copyRuns: { ms: number; ends: 'running' | 'failed' } = { ms: 12_000, ends: 'running' };
+const copyMade = new WeakMap<object, { row: Computer & { realm_ids: string[] }; at: number }>();
+const worldCopies = () => copySends.flatMap((sent) => copyMade.get(sent as object) ?? []);
+const copiesNow = () => worldCopies().map(({ row, at }) => ({
+  ...row, status: Date.now() - at < copyRuns.ms ? 'copying' : copyRuns.ends,
+  ...(copyRuns.ends === 'failed' && Date.now() - at >= copyRuns.ms ? { failure_reason: { code: 'COPY_FAILED', message: 'It could not be completed on its host.' } } : {}),
+}));
+let copyIds = 0;
+const copyLanded = (r: FixtureRequest): FixtureAnswer => {
+  const from = worldNow().find((c) => c.id === r.path.split('/').at(-2));
+  if (!from) return answers.refused(404, 'NOT_FOUND');
+  const body = r.body as { name?: string; target_project_id?: string };
+  // A project holds a name once.
+  if (worldNow().some((c) => c.name === body.name && c.project_id === (body.target_project_id ?? from.project_id))) return answers.refused(409, 'COMPUTER_NAME_IN_USE');
+  const { realm } = capture();
+  const row = { ...from, id: `c0b1${String(++copyIds).padStart(20, '0')}`, name: String(body.name ?? ''), project_id: body.target_project_id ?? from.project_id, is_default: false, created_at: new Date().toISOString(), ...(realm === 'all' ? {} : { realm_ids: [realm] }) };
+  copyMade.set(body, { row, at: Date.now() });
+  copySends.push(body);
+  return ok({ data: { id: row.id } });
+};
+const worldNow = () => [...worldRows, ...copiesNow()].filter((c) => !removeSends.some((x) => x.id === c.id)).map(worldPaidUntil).map((c) => ({ ...c, ...writtenAccess(c), ...featureLanded[c.id], ...worldAlso(c.id), ...(worldPressed.has(c.id) ? { status: worldPressed.get(c.id)! } : {}), ...(lifecycleFixtures.restarting(c.id) ? { status: 'restarting' } : {}) }));
+const pressedOn = (r: FixtureRequest): [id: string, op: string] => [r.path.split('/').at(-2) ?? '', r.path.split('/').at(-1) ?? ''];
+const worldPresses = [
+  reply(routes.copy, copyLanded),
+  reply(routes.read, (r) => ok({ data: worldNow().find((c) => c.id === cidOf(r)) }), { when: (r) => r.query.runtime === undefined && worldCopies().some((c) => c.row.id === cidOf(r)) }),
+  reply(computerLifecycleRoute, (r) => { const [id, op] = pressedOn(r); worldPressed.set(id, PRESSED_TO[op]!); return ok({ data: {} }); }, { when: (r) => pressedOn(r)[1] in PRESSED_TO }),
+  // The chosen realm's, as the API lists them ('all': every one).
+  reply(containersRoute, () => { const { realm } = capture(); return ok({ data: { computers: worldNow().filter((c) => realm === 'all' || c.realm_ids.includes(realm)) } }); }, { when: (r) => r.query.include_expired !== 'true' }),
+  reply(accountContainersRoute, () => ok({ data: { computers: worldNow(), pagination: { totalPages: 1 } } }), { when: (r) => String(r.query.limit) === '100' }),
+];
+const filesHealth = defineRoute<unknown>({ method: 'GET', path: '/api/v1/files/health', scope: 'kit', kit: 'files', index: 1 });
+const world = (): FixtureRule[] => [
+  ...lifecycleFixtures.atlasRestart,
+  ...worldPresses,
+  ...envRules,
+  ...defaultRules({ defaultId: '' }, worldRows),
+  // The check a page makes before it puts a computer's screen or notes in a frame: every running one answers.
+  reply(filesHealth, ok({ status: 'ok' })),
+  reply(routes.cronEntries, (r) => { const entries = r.target?.container.id === computers[0]!.id ? worldSchedules() : []; return ok({ entries, total: entries.length }); }),
+  // Traffic leaves each computer directly.
+  reply(egressRoutes.upstream, ok({ enabled: false, state: 'direct', config_path: '/hoody/storage/hoody-egress/config/upstream_proxy.txt' })),
+  // The computer's page says the same time as its card.
+  reply(routes.stats, (r) => {
+    const c = computers.find((x) => x.id === cidOf(r)), hours = c && WORLD_UP[c.name];
+    const own = statsOf(cidOf(r));
+    return hours === undefined || !('body' in own) ? own : { ...own, body: { data: { ...(own.body as { data: object }).data, started_at: hoursFromNow(-hours), started_at_exact: true } } } as typeof own;
+  }),
+  ...eventRules(worldNow, (id) => { const up = WORLD_UP[computers.find((c) => c.id === id)?.name ?? '']; return up === undefined ? null : hoursFromNow(-up); }),
+  // Every computer stands in Personal, and some in a second realm too.
+  ...realmUsageFixture(Object.fromEntries(W.realms.map((r) => [r.id, { computers: worldRows.filter((c) => c.realm_ids.includes(r.id)).length }]))),
+  reply(routes.servers, worldRentals),
+  reply(serverDetailRoutes.rows, worldRentals),
+  reply(serverDetailRoutes.one, (r) => {
+    const v = worldServers.find((x) => x.id === sidOf(r));
+    if (v?.kind !== 'subserver') return answers.refused(404, 'NOT_FOUND');
+    const data = paidView(worldPaid(worldNamed(v)));
+    return ok({ data: { ...data, server: { ...data.server, display_name_version: worldRevision() } } });
+  }),
+  reply(serverDetailRoutes.rename, (r) => {
+    const name = String((r.body as { display_name?: unknown }).display_name ?? '').trim();
+    if (worldServers.some((x) => x.id !== sidOf(r) && worldNamed(x).displayName === name)) return answers.refused(409, 'SERVER_DISPLAY_NAME_TAKEN');
+    worldNames.set(sidOf(r), name);
+    return ok({ statusCode: 200, data: { server_id: sidOf(r), display_name: name, display_name_version: worldRevision() } });
+  }),
+  reply(projectStatsRoute, (r) => ok({ data: { stats: computers.filter((c) => c.project_id === pidOf(r)).map(worldVersion) } })),
+  ...snapshotRules({ newest: byId(WORLD_SNAP) }),
+  // atlas's storage and shares, the same ones the Files page shows.
+  ...atlasFolders(),
+  reply(routes.subscriptions, () => { const rows = worldSubs(); return ok({ data: rows, total: rows.length, limit: 50, offset: 0 }); }),
+  ...base({ computers: worldRows, servers: worldServers, also: worldAlso }),
+];
+
+/** atlas's storage and shares as the Files page's first state has them, so both pages say the same. */
+const atlasFolders = (seed = atlasStorage): FixtureRule[] => [...storageRules({ seed, seedOnly: computers[0]!.id, disk: { usage: Math.round(12.4 * DISK_GB), total: PLACE.n12!.disk * DISK_GB } }),...shareRules({ shares: [cedarPhotos, atlasProjects] })];
+
+const ROOM_AT = { computer: computers.find((c) => c.name === 'borealis')!.id, server: FRA7_SUB.server_id!, subs: worldSubs, beside: computers.filter((c) => c.server_id === FRA7_SUB.server_id && c.name !== 'borealis').map((c) => c.id) };
+export const ROOM_FREE = computers.find((c) => c.server_name === 'ash-3' && c.status === 'running')!;
+
 export default defineFixtures({
   default: 'many',
   states: {
+    world: world(),
+    /** atlas with MEGA, Google Drive and Backups, one folder of cedar's and one lent to it. */
+    storageAtlas: [...atlasFolders(), ...world()],
+    /** The same with MEGA's folder not working. */
+    storageBroken: [...atlasFolders(atlasStorageBroken), ...world()],
+    /** The same with files that have not reached MEGA. */
+    storageHeld: [...atlasFolders(atlasStorageWaiting), ...world()],
+    /** borealis with its server's disk fine, low, full or not read, and low on the largest plan (nothing to upgrade to). */
+    roomFine: [...roomRules({ ...ROOM_AT, usedGb: 41 }), ...world()],
+    roomLow: [...roomRules({ ...ROOM_AT, usedGb: 70 }), ...world()],
+    roomFull: [...roomRules({ ...ROOM_AT, usedGb: 74.6 }), ...world()],
+    roomUnread: [...roomRules({ ...ROOM_AT, usedGb: null }), ...world()],
+    roomTop: [...roomRules({ ...ROOM_AT, usedGb: 191, plan: 'pro' }), ...world()],
+    /** A computer on the free server, which can't grow, with its disk low. */
+    roomFree: [...roomRules({ ...ROOM_AT, computer: ROOM_FREE.id, server: ROOM_FREE.server_id!, beside: computers.filter((c) => c.server_id === ROOM_FREE.server_id && c.id !== ROOM_FREE.id).map((c) => c.id), usedGb: 18.6, totalGb: 20 }), ...world()],
+    /** Its memory almost used up for 40 minutes, the disk fine. */
+    roomMemory: [...roomRules({ ...ROOM_AT, usedGb: 41, noMemory: true }), ...world()],
     buyer: [...buyerFixtures('buyer'), ...base({ computers: [], servers: [], realmProjects: [], projectRows: [], subs: { rows: [] } })],
     eligible: [...buyerFixtures('eligible'), ...base({ computers: [], servers: [], realmProjects: [], projectRows: [], subs: { rows: [] } })],
+    inLine: [...buyerFixtures('inLine'), ...base({ computers: [], servers: [], realmProjects: [], projectRows: [], subs: { rows: [] } })],
     availabilityUnread: [...buyerFixtures('availabilityUnread'), ...base({ computers: [], servers: [], realmProjects: [], projectRows: [], subs: { rows: [] } })],
     /** 12 computers, mixed states, two servers. */
-    many: base(),
+    many: [...lifecycleFixtures.atlasRestart, list([...withVms(computers), ...stateSamples], worldAlso), ...envRules, ...defaultRules({ defaultId: '' }, [...withVms(computers), ...stateSamples]), ...base({ computers: [...withVms(computers), ...stateSamples], also: worldAlso })],
     /** Two new computers: atlas is made since a few seconds, borealis since three minutes (its server is being prepared). */
     making: base({ computers: computers.map((c, i) => (i > 1 ? c : { ...c, status: 'creating', owned_since: new Date(Date.now() - (i === 0 ? 10_000 : 180_000)).toISOString() })) }),
     /** atlas has free addresses (Domains' fake API) and none of the person's own names. */
@@ -1556,7 +1891,11 @@ export default defineFixtures({
     namesRtl: namedServers('rtl'),
     namesLimited: namedServers('limited'),
     /** 60 rows for the long list. */
-    long: base({ computers: many }),
+    long: base({ computers: withVms(many) }),
+    /** The same 60; the AI page's state of this name adds 200 chats on them. */
+    crowd: base({ computers: withVms(many) }),
+    /** About 500 computers: most are off, some could not be made, some are gone, some were archived by an admin. */
+    hundreds: chatsElsewhere(base({ computers: crowdedComputers.map((c, i): Computer => ({ ...fromWorld(c, i), ...(c.failure_reason ? { failure_reason: c.failure_reason } : {}) })) })),
     /** cedar is the account's default computer (its badge, Make default… on the others, the guided delete). */
     defaultSwitch: [...defaultRules({ defaultId: CEDAR }), ...base()],
     /** No computer yet: the account's free-tier / invite / retry offer. */
@@ -1565,10 +1904,10 @@ export default defineFixtures({
     emptyNoServer: base({ computers: [], zero: 'invite', servers: [], subs: { rows: [] }, realmProjects: [] }),
     emptyNoProject: base({ computers: [], zero: 'invite', servers: [], subs: { rows: [] }, realmProjects: [] }),
     emptyProvisioning: base({ computers: [], zero: 'provisioning' }),
-    /** No computer and no setup record (claim reason none): the create offer, never "being prepared". */
+    /** No computer and no setup record (claim reason none): the claim, never "being prepared". */
     emptyNone: base({ computers: [], zero: 'empty' }),
-    /** No computer, and a create sent from here loses its answer (outcome unknown): core holds it for real. */
-    emptyCreateUnknown: base({ computers: [], zero: 'empty' }, { create: unknown }),
+    /** As emptyClaimed, and a create sent from here loses its answer (outcome unknown): core holds it for real. */
+    emptyCreateUnknown: base({ computers: [], zero: 'provisioning' }, { create: unknown }),
     /** The 50 subscriptions read and a total of 63: the Servers panel says more are not shown. */
     subsMore: base({ subs: { rows: subsPage, total: 63 } }),
     /** A paid subserver as the API lists it: fra-7 is not in the servers list (it has no rental), only in the
@@ -1715,6 +2054,10 @@ export default defineFixtures({
     limited: [fixtureSession({ kind: 'token', caps: ['computers.actions.start', 'computers.actions.stop', 'computers.actions.restart', 'computers.read', 'projects.read'] }), ...base()],
     /** A token that may start and stop but not restart: a failed computer's Restart shows off, with why. */
     noRestart: [fixtureSession({ kind: 'token', caps: ['computers.actions.start', 'computers.actions.stop', 'computers.read', 'projects.read'] }), ...base()],
+    /** The same with the 60 of `crowd`: each computer is a small tile. */
+    crowdNoRestart: [fixtureSession({ kind: 'token', caps: ['computers.actions.start', 'computers.actions.stop', 'computers.read', 'projects.read'] }), ...base({ computers: withVms(many) })],
+    /** A sign-in that may take snapshots, but not act for the whole account. */
+    snapshotsOnly: [fixtureSession({ kind: 'token', caps: ['computers.features.snapshots', 'computers.update', 'computers.read', 'projects.read'] }), ...base()],
     /** Every change answers "may have gone through". */
     colourLanded: [colourLandedList(), ...base({}, { setColour: unknown })],
     /** A live computer's delete loses its answer: held until the list (remove.check) proves it. */
@@ -1725,6 +2068,8 @@ export default defineFixtures({
     /** Experiments holds no computer (its two are left out): a project that can be deleted. */
     /** This realm's projects list holds only the first project, but its computers belong to all three. */
     projectOutside: base({ realmProjects: [0] }),
+    /** Only the first project, with its own computers. */
+    projectOne: base({ realmProjects: [0], computers: computers.filter((c) => c.project_id === W.projects[0]!.id) }),
     // No project of the realm's own: every listed computer's project is outside, read by id.
     projectOutsideOnly: base({ realmProjects: [] }),
     projectOutsideOnlyCreates: base({ realmProjects: [], listAddsCreated: true }),
@@ -1761,6 +2106,8 @@ export default defineFixtures({
     projectRulesSecret: base({ projectRules: 'rulesSecret' }),
     projectRulesOpenStored: base({ projectRules: 'rulesOpenStored' }),
     projectRulesFail: base({ projectRules: 'fail' }),
+    /** The first computer's own rules have a script, its project's can't be read, and the answer that joins both is there. */
+    accessScriptJoined: base({ projectRules: 'fail', freshScope: 'both', accessSeed: 'foreign' }),
     projectRulesLevel: base({ projectRules: 'level' }),
     projectRulesHold: base({ projectRules: 'hold' }),
     // The owner changes the first project's rules (Only my IP from 203.0.113.7); its three computers keep no
@@ -1814,9 +2161,9 @@ export default defineFixtures({
     // person meets (a status the Hub does not know, and a computer whose server ended).
     cardsLongNames: base({ computers: computers.map((c, i) => (i > 1 ? c : {
       ...c,
-      name: i ? 'warehouse-nightly-report-builder-eu' : 'customer-portal-staging-frankfurt-02',
-      server_id: `7${i}12233445566778899aabbc`, server_name: `n-long-${i}`, server_display_name: 'Warehouse and nightly builds Frankfurt',
-      server: { ...c.server, id: `7${i}12233445566778899aabbc`, display_name: 'Warehouse and nightly builds Frankfurt', city: 'Frankfurt am Main', country: 'DE', country_name: 'Germany' },
+      name: i ? 'my-app-nightly-test-report-builder-eu' : 'my-app-frontend-staging-frankfurt-02',
+      server_id: `7${i}12233445566778899aabbc`, server_name: `n-long-${i}`, server_display_name: 'App previews and nightly builds Frankfurt',
+      server: { ...c.server, id: `7${i}12233445566778899aabbc`, display_name: 'App previews and nightly builds Frankfurt', city: 'Frankfurt am Main', country: 'DE', country_name: 'Germany' },
       ...(i ? { status: 'stopped', server_expired: true } : { status: 'migrating_elsewhere' }),
     })) }),
     useRulesApplied: base({ projectRules: 'rulesIp', freshScope: 'both', own: 'applied' }),
@@ -1879,6 +2226,8 @@ export default defineFixtures({
     // (the API's member view), as the owner does. 'Unknown': the member list
     // fails, so the level is not known. 55 shared projects: levels past the first MISSING_READS.
     projectManyShared: [manyShared(55), ...base({})],
+    // Experiments shared at Full control and 55 projects of one's own; the answer to a delete is lost, and the list leaves that project out.
+    projectManyLost: [manyOwn(55), ...base({ computers: computers.filter((c) => c.project_id !== W.projects[2]!.id), projectRead: 'there', members: 'labAsdelete' }, { projectRemove: unknown })],
     projectMemberread: [ownedBy('f'.repeat(24), 2), ...base({ computers: computers.filter((c) => c.project_id !== W.projects[2]!.id), members: 'labAsread' })],
     projectMemberedit: [ownedBy('f'.repeat(24), 2), ...base({ computers: computers.filter((c) => c.project_id !== W.projects[2]!.id), members: 'labAsedit' })],
     projectMemberdelete: [ownedBy('f'.repeat(24), 2), ...base({ computers: computers.filter((c) => c.project_id !== W.projects[2]!.id), members: 'labAsdelete' })],
@@ -1946,6 +2295,8 @@ export default defineFixtures({
      *  the strip's slots cell carries the near or full upgrade link. */
     slotsNear: [reply(routes.servers, ok({ data: withRoom(7, 8) })), ...base()],
     slotsFull: [reply(routes.servers, ok({ data: withRoom(8, 8) })), ...base()],
+    /** A computer that does not shut down in time: Stop answers as the API does then, a forced stop works. */
+    stopHangs: [reply(computerLifecycleRoute, answers.refused(502, 'COMPUTER_HOST_COMMAND_FAILED'), { when: (r) => pressedOn(r)[1] === 'stop' }), ...worldPresses, ...base()],
     /** The AI usage read fails: each card says it could not be read, never 0. */
     serversAiDown: [reply(routes.aiUsage, () => (aiReads.push(Date.now()), answers.refused(500, 'SERVER_ERROR'))), ...base()],
     /** The AI usage answer stopped after the first server: the others say they were not read. */
@@ -1953,6 +2304,8 @@ export default defineFixtures({
     /** n12's own rental, ending tomorrow, and the same rental on hold: the panel's Renewal and billing offers Extend rental. */
     serverExtend: [reply(routes.servers, ok({ data: extendRows('active') })), ...base()],
     serverExtendHold: [reply(routes.servers, ok({ data: extendRows('hold') })), ...base()],
+    /** The same rental ending tomorrow, with no subscription that would renew it: its window opens on what there is to do. */
+    serverEndsSoon: [reply(routes.servers, ok({ data: extendRows('active') })), ...base({ subs: { rows: subs.filter((x) => x.server_name !== 'n12') } })],
     /** One server rented twice: an ended rental the list keeps, then the live one. */
     rentalHistory: [
       reply(routes.servers, ok({ data: [{ ...rentals(servers.slice(0, 1))[0], id: 'rent-old', server: { ...rentals(servers)[0]!.server, display_name: null }, status: 'expired', remaining_days: 0 }, { ...rentals(servers.slice(0, 1))[0], id: 'rent-new', status: 'active' }, ...rentals(servers.slice(1))] })),
@@ -1998,6 +2351,12 @@ export default defineFixtures({
     /** The terminal program lists its environments (one not installed, one id the Hub never sends). */
     desktopEnvsListed: base({ desktopEnvs: [{ id: 'xfce', label: 'Xfce', installed: true }, { id: 'mate', label: 'MATE', installed: false }, { id: 'kde', label: 'KDE Plasma', installed: true }, { id: 'Bad Id', label: 'x' }] }),
     desktopEnvsDown: base({ desktopEnvs: 'down' }),
+    /** The computer does not say which environment runs. */
+    desktopEnvUnknown: base({ envs: 'silent' }),
+    /** MATE is not installed. */
+    desktopEnvMissing: base({ envs: ['xfce'] }),
+    /** No desktop was opened yet. */
+    desktopFirst: [reply(routes.runtime, ok({ data: { runtime_info: { network_services: [], terminals: [], displays: [] } } })), ...base({ desktopSessions: [], envs: 'silent' })],
     /** The terminal program's session list does not answer (the Desktop tab keeps desktop 1). */
     desktopsDown: [reply(routes.desktopSessions, () => { lostReads.desktopsDown++; return answers.refused(500, 'SERVER_ERROR'); }), ...base()],
     /** The terminal program's session list gets no answer at all (the computer is not reachable). */
@@ -2020,16 +2379,24 @@ export default defineFixtures({
     accessIdGroup: base({ accessGroup: W.projects[1]!.id }),
     /** A project rule was added after the list was read: the fresh read says so. */
     accessScopeMoved: base({ freshScope: 'project' }),
+    /** Its project's own rules may not be read with this sign-in: what applies is read, without names and ranges. */
+    accessProjectHidden: base({ projectRules: 'level' }),
+    /** Neither can be read: the page says what it can't tell. */
+    accessProjectUnread: base({ projectRules: 'fail', effectiveFails: true }),
+    /** Its project's rules were changed and are not in force at its addresses yet. */
+    accessProjectWay: base({ effectiveWay: true }),
     /** The third computer's rules shut every address (Private). */
     accessShut: base({ accessShut: true }),
     /** The first computer's rules as another author wrote them: only one address, and one website open to everyone. */
     accessAgent: base({ accessSeed: 'agent' }),
+    /** The first computer has a schedule: rules that let in only some addresses can stop its reminders and watches. */
+    accessTimers: [reply(routes.cronEntries, ok({ entries: [{ id: 'nightly' }], total: 1 })), ...base()],
+    /** The first computer, which has schedules, with programs new enough to set and reach its timers from inside. */
+    accessTimersInside: [reply(routes.cronEntries, ok({ entries: [{ id: 'nightly' }], total: 1 })), reply(routes.stats, (r) => ok({ data: { ...versionOf(cidOf(r)), hoody_programs: { running_version: '20261229-075138', available_version: '20261229-075138', update_ready: false } } })), ...base()],
     /** The same with a password group and a hook: a form the page's choices can't hold. */
     accessForeign: base({ accessSeed: 'foreign' }),
     /** A key link the page made, and one website open to everyone. */
     accessPeopleSite: base({ accessSeed: 'people' }),
-    /** The first computer lets in one address, and has a schedule of its own. */
-    accessTimers: [reply(routes.cronEntries, ok({ entries: [{ id: 'nightly' }], total: 1 })), ...base()],
     /** The rules are saved and not in force at the computer's addresses yet, for as long as the page asks. */
     accessOnWay: [reply(routes.accessRules, (r) => ok({ data: accessData(cidOf(r)), propagation: propagationOf(true) })), ...base()],
     /** Access writes: refused as changed elsewhere (412); answer lost, nothing written; written, answer lost. */
@@ -2132,6 +2499,9 @@ export default defineFixtures({
     netVia: [reply(egressRoutes.upstream, () => ok({ enabled: true, state: 'active', scheme: 'https', host: viaHost(), port: 443, auth: false, config_path: '/hoody/storage/hoody-egress/config/upstream_proxy.txt' })), ...base()],
     /** No computer in this realm, some in others: create, or add one from another realm. */
     emptyElsewhere: importState(),
+    /** The same, and no computer can be made: the free server is full (only the account's own list says it), or the plan is unpaid. */
+    emptyElsewhereFull: noneToMake([fullSlice(false)], [fullSlice(true)], []),
+    emptyElsewhereUnpaid: noneToMake([], [], [{ id: 'sub_unpaid1', state: 'past_due', server_id: null, server_name: null, paid_through: '2026-01-01T00:00:00.000Z', active_operation_id: null }]),
     /** The picker's list has a second page, and atlas is on it. */
     emptyElsewhereMore: importState((r) => {
       const second = String(r.query.page) === '2';
@@ -2191,6 +2561,8 @@ export function resetFixtureServer(): void {
   createdRead.fail = true;
   defaultSends.make.length = 0;
   defaultSends.candidates = 0;
+  envSaved.clear();
+  worldNames.clear();
   desktopEnded.clear();
   Object.assign(lostReads, { desktops: 0, programs: 0, desktopsDown: 0, programsDown: 0 });
   Object.assign(desktopReads, { delayNext: 0, inc: {}, status: {}, asked: 0 });

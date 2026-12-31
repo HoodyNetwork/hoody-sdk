@@ -1,6 +1,6 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  [✎ Compose]            │ Domains                                                + Add domain
- Computers             │     Mail                │ Receive email at any name on a domain you own.
+ Computers             │     Email               │ Receive email at any name on a domain you own.
  Files                 │   @ Addresses           │
  Bots                  │  ▌  Domains             │ ── Your domains ────────────────────────────────────────────────────
 ▌Email               3 │     Forwarding          │ / Search             Filters ▾
@@ -10,13 +10,13 @@
  Vault                 │                         │   What's left Nothing to do · Addresses None yet · Catch-all Off
                        │   Inboxes               │
 On atlas ▾             │   A ada@hoody.email  2  │   mail.example.test                ● Setup incomplete [Finish setup]
- Programs              │   A work@ada.hoody.… 1  │   What's left Mail records · Addresses None yet · Catch-all Off
- Schedules             │   O orders@hoodymail.…  │
- Scripts               │                         │   news.example.test                ● Setup incomplete [Finish setup]
- Logs                  │                         │   What's left Signing records · Addresses None yet · Catch-all Off
+ Programs & apps       │   A work@ada.hoody.… 1  │   What's left Mail records · Addresses None yet · Catch-all Off
+ Schedules             │   A alerts@hoodymail.…  │
+ Scripts               │                         │   my-app.example.test      ● Waiting for verification [Finish setup]
+ Logs                  │                         │   What's left Ownership record · Addresses None yet · Catch-all Off
  Tunnels               │                         │
- Notes                 │                         │   shop.example.test        ● Waiting for verification [Finish setup]
- AI    Waiting for you │                         │   What's left Ownership record · Addresses None yet · Catch-all Off
+ Notes                 │                         │   news.example.test                ● Setup incomplete [Finish setup]
+ AI    Waiting for you │                         │   What's left Signing records · Addresses None yet · Catch-all Off
  VMs                   │                         │
                        │                         │
                        │                         │ ── Provided by Hoody ───────────────────────────────────────────────

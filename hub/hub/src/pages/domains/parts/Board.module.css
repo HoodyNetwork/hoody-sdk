@@ -1,0 +1,55 @@
+/* Web addresses: three counts that filter, in one line, then one row per address. */
+.figures { display: flex; flex-wrap: wrap; gap: var(--sp-1); margin: calc(-1 * var(--sp-2)) calc(-1 * var(--sp-3)) calc(-1 * var(--sp-3)); }
+.figure { display: flex; align-items: center; gap: var(--sp-2); min-block-size: 36px; margin: 0; padding: 0 var(--sp-3); border: 0; border-radius: var(--r-1); background: transparent; color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); cursor: pointer; }
+.figure b { color: var(--hx-ink); font-weight: 600; }
+.figure:hover { background: var(--hx-hover); }
+.figure[aria-pressed="true"] { background: var(--hx-selected); color: var(--hx-ink); }
+.figure:focus-visible { outline: 2px solid var(--hx-focus); outline-offset: -2px; }
+
+.word { display: inline-flex; align-items: center; gap: var(--sp-2); color: var(--hx-ink); font: 500 14px/20px var(--font-text); }
+.sign { flex: none; inline-size: 8px; block-size: 8px; background: var(--sign-off); }
+.sign[data-soon] { background: var(--sign-soon); }
+.name,
+.lead > .word { color: var(--hx-title); }
+.name {
+  font: 600 16px/22px var(--font-text);
+  overflow-wrap: anywhere;
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+tr:focus-within .name { white-space: normal; }
+@media (pointer: coarse), (hover: none) {
+  .name { white-space: normal; }
+}
+.behind { display: flex; align-items: center; gap: 10px; min-inline-size: 0; }
+.destination { display: block; }
+.behind b { font-weight: 600; overflow-wrap: anywhere; }
+.under { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--sp-3); }
+.under .word { font-size: 13px; }
+.quiet { color: var(--hx-muted-text); }
+
+/* One domain's own page: the same three answers, large. */
+.lead { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) 10px; min-inline-size: 0; font: 400 14px/20px var(--font-text); }
+.lead b { overflow-wrap: anywhere; font: 600 20px/28px var(--font-text); letter-spacing: -.02em; }
+.lead > span { color: var(--hx-muted-text); }
+.panel { display: grid; gap: 28px; padding-block-start: var(--sp-5); }
+.say { margin: var(--sp-2) 0 0; color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); text-wrap: pretty; }
+.say:first-child { margin: 0; }
+.card { padding: var(--sp-6) 0 0; border-block-start: 1px solid var(--hx-line); }
+.lead a { color: inherit; }
+.lead > .word { font: 600 20px/28px var(--font-text); letter-spacing: -.02em; }
+
+/* New address: the ways, then the steps of a domain registered elsewhere. */
+.new { display: grid; gap: var(--sp-5); }
+.steps { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.steps li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: var(--sp-half) 10px; font: 400 14px/20px var(--font-text); }
+.steps b { font-weight: 600; }
+.steps p { grid-column: 2; margin: 0; color: var(--hx-muted-text); }
+.num { color: var(--hx-muted-text); font: 600 14px/20px var(--font-mono); }
+
+@container content (width < 700px) {
+  .figures { gap: 0; margin: 0 calc(-1 * var(--sp-2)) calc(-1 * var(--sp-2)); }
+  .figure { gap: 6px; min-block-size: 44px; padding: 0 var(--sp-2); font-size: 13px; }
+}

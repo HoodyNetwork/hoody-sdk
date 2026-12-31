@@ -59,7 +59,7 @@ describe('a message on the Activity log', () => {
     await open();
     const b = await bubble(/Here is yesterday/);
     const paras = b.querySelectorAll('p');
-    expect([...paras].map((p) => p.textContent)).toEqual(expect.arrayContaining(['Here is yesterday:', 'What I did:', 'Shall I restart the blog now?']));
+    expect([...paras].map((p) => p.textContent)).toEqual(expect.arrayContaining(['Here is yesterday:', 'What I did:', 'Shall I restart my-app now?']));
   }, 60_000);
   it("keeps a user's line breaks inside the message", async () => {
     await open();
@@ -72,9 +72,9 @@ describe('a message on the Activity log', () => {
     const lists = within(b).getAllByRole('list');
     expect(lists).toHaveLength(2);
     expect(lists[0]!.tagName).toBe('OL');
-    expect(within(lists[0]!).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['shop deployed at 09:12, fine.', 'blog failed: the build ran out of memory.']);
+    expect(within(lists[0]!).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['blog deployed at 09:12, fine.', 'my-app failed: the build ran out of memory.']);
     expect(within(lists[1]!).getAllByRole('listitem')).toHaveLength(2);
-    expect([...b.querySelectorAll('strong')].map((x) => x.textContent)).toEqual(['shop', 'blog']);
+    expect([...b.querySelectorAll('strong')].map((x) => x.textContent)).toEqual(['blog', 'my-app']);
   }, 60_000);
   it('draws inline code and a fenced block as code', async () => {
     await open();
@@ -94,7 +94,7 @@ describe('a message on the Activity log', () => {
   it('shows HTML-looking text as text, never as HTML', async () => {
     await open();
     const user = await bubble(/The CDN key is/);
-    expect(user.textContent).toContain('<b>Sale</b>');
+    expect(user.textContent).toContain('<b>Beta</b>');
     expect(user.querySelector('b')).toBeNull();
     const bot = await bubble(/Restarted, and I did not keep the key/);
     expect(bot.textContent).toContain('<script>alert(1)</script>');

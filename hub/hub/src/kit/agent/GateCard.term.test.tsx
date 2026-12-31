@@ -6,8 +6,11 @@ import { useState } from 'react';
 import { drawTest, type TestTerm } from '../../term/prim/testing';
 import { Box, FocusRoot, TextInput } from '../../term/prim';
 import { OverlayHost } from '../../term/prim/Overlay';
-import { focusedNode, getByRole, semanticsOf } from '../../term/prim/semantics';
+import { act, focusedNode, getByRole, queryAllByRole, semanticsOf } from '../../term/prim/semantics';
+import { Button } from '../controls/Button';
 import { DecidedLine, GateCard, type GateChoice, type GateView } from './GateCard';
+import modeStrings from './ApprovalMode.strings.en.json';
+import german from './ApprovalMode.strings.de.json';
 import { withGateArm } from './gateArm';
 import { GateAskedContext } from './gateBring';
 
@@ -80,11 +83,12 @@ test('Show for a question whose decline is on its way puts the keyboard on the c
         <GateAskedContext.Provider value={n}>
           <GateCard gate={q} pending={false} unknown={false} typing={false} onDecide={() => {}} onAnswer={() => {}} onCheck={() => {}} onDecline={() => new Promise(() => {})} />
         </GateAskedContext.Provider>
+        <Button onPress={() => {}}>Beside</Button>
       </Box>
     );
   }
   const t = await drawTest(<FocusRoot><Asked /></FocusRoot>, { width: 80, height: 22 });
-  const on = () => focusedNode(semanticsOf(t.renderer as never))?.role;
+  const on =() => focusedNode(semanticsOf(t.renderer as never))?.role;
   try {
     await t.settle();
     await tabTo(t, 'Cancel');
@@ -92,6 +96,9 @@ test('Show for a question whose decline is on its way puts the keyboard on the c
     await t.settle();
     await tabTo(t, 'Decline to answer');
     t.mockInput.pressEnter();
+    await t.settle();
+    // The decline sent, the keyboard is on the card already (GateCard.next.term.test.tsx): the person goes elsewhere first.
+    act(queryAllByRole(semanticsOf(t.renderer as never), 'button').find((b) => b.name === 'Beside')!, 'focus');
     await t.settle();
     expect(on()).not.toBe('region');
     ask(1);
@@ -429,3 +436,31 @@ test('an approval whose answer may have gone through: no Deny or Allow, Check ag
   expect(decided).toEqual([]);
   t.renderer.destroy();
 });
+
+for (const [language, strings] of [['en', modeStrings], ['de', german]] as const) {
+  test('approval risk labels in ' + language, async () => {
+    const original = { ...modeStrings };
+    try {
+      // The terminal binds the imported table when it draws the card.
+      Object.assign(modeStrings, strings);
+      for (const risk of ['read', 'write', 'destructive', 'high', 'credential_access', 'unknown', 'writes files'] as const) {
+        const t = await drawTest(
+          <FocusRoot><Box width={96}><GateCard gate={{ ...GATE, risk }} pending={false} unknown={false} typing={false}
+            onDecide={() => {}} onAnswer={() => {}} onCheck={() => {}} /></Box></FocusRoot>,
+          { width: 100, height: 24 },
+        );
+        try {
+          const frame = await t.settle();
+          expect(frame).toContain('npm run build');
+          if (risk === 'unknown') {
+            expect(frame).not.toContain('unknown');
+            expect(frame).not.toMatch(/\(\s*\)/);
+          } else {
+            const words = risk === 'writes files' ? risk : strings[`am.risk.${risk}` as const];
+            expect(frame).toContain('(' + words + ')');
+          }
+        } finally { t.renderer.destroy(); }
+      }
+    } finally { Object.assign(modeStrings, original); }
+  });
+}

@@ -1,6 +1,6 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- │ Mail ▾
- Mail
+ │ Email ▾
+ Email
  │ i Receive only. Sending email needs a server. We  [Get a server]  Try again
  │   couldn’t check Free plan availability.
  │ i you@your-domain, set up by your agent. It can    ⓘ  [Use with your agent]

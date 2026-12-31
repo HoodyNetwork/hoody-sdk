@@ -1,0 +1,1298 @@
+/* The menu with areas: a shaded strip of signs with their names (96 px, areas.ts STRIP_W) and the panel of one area beside it. */
+.menu {
+  --paper: var(--hx-sidebar, var(--hx-bg));
+  --deep: var(--strip-bg);
+  --here: var(--here-bg);
+  --waits-text: var(--hx-warn-text);
+  --fails: var(--hx-danger-text);
+  --plans: var(--strip-tile);
+  --plans-over: var(--strip-tile-over);
+  --strip-w: 96px;
+  --area-w: 80px; /* an entry of the strip: 8 px free at both sides */
+  /* --row-h, --part-h, --row-mid and --part-mid are the kit's, for every area (kit/layouts/menuRows.css). */
+
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  min-block-size: 0;
+  block-size: 100%;
+  background: var(--paper);
+  color: var(--hx-ink);
+  font: 500 14.5px/20px var(--font-text);
+  letter-spacing: -0.01em;
+}
+
+.menu:not(.sheet) {
+  position: relative;
+}
+
+.menu :where(ul, h3, p) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.menu :where(a, button):where(:not([data-menu-head] *, [data-menu-below] *)) {
+  display: flex;
+  align-items: center;
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--list-nav-radius);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.menu a[data-hovered] {
+  text-decoration: none;
+}
+
+.menu :is(a, button)[data-focus-visible] {
+  outline: var(--bw-2) solid var(--hx-focus);
+  outline-offset: -2px;
+}
+
+/* Head: the same height and line as the top bar beside it */
+.brand {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  block-size: 60px;
+  padding-inline: 18px 10px;
+  border-block-end: var(--bw) solid var(--frame-line, var(--hx-line));
+  border-inline-end: var(--bw) solid var(--frame-line, var(--hx-line));
+}
+
+.home {
+  block-size: 40px;
+  padding-inline: var(--sp-2);
+}
+
+.home > span {
+  display: flex;
+}
+
+.home svg {
+  direction: ltr;
+  block-size: 24px;
+  inline-size: auto;
+}
+
+/* The Board, between the logo and the fold button. */
+.menu .board {
+  gap: 7px;
+  block-size: 36px;
+  margin-inline: auto var(--sp-1);
+  padding-inline: var(--sp-2) 10px;
+  font: 500 14px/20px var(--font-text);
+}
+
+.menu .board[data-hovered] {
+  background: var(--nav-hover, var(--hx-hover));
+}
+
+.menu .board.on {
+  background: var(--here);
+  box-shadow: var(--here-edge);
+  color: var(--here-ink);
+  font-weight: 600;
+}
+
+.boardSign {
+  display: grid;
+  flex: none;
+  place-items: center;
+}
+
+.sheet .board {
+  block-size: 44px;
+}
+
+.menu .fold {
+  justify-content: center;
+  inline-size: 36px;
+  block-size: 36px;
+  color: var(--hx-muted);
+}
+
+.menu .fold.home {
+  inline-size: 40px;
+  block-size: 40px;
+  padding: 0;
+  color: var(--hx-ink);
+}
+
+.rail .brand {
+  justify-content: center;
+  padding: 0;
+}
+
+.fold[data-hovered],
+.add[data-hovered] {
+  background: var(--nav-hover, var(--hx-hover));
+}
+
+.body {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-block-size: 0;
+}
+
+/* Strip: a deeper ground instead of a line */
+.strip {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+  inline-size: var(--strip-w);
+  padding-block: 10px;
+  background: var(--deep);
+}
+
+.stripTop {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+  inline-size: 100%;
+  min-block-size: 0;
+  overflow: hidden auto;
+  scrollbar-width: none;
+}
+
+/* In a lower window the space between the entries gives way first, then a little of the air above and below. The sides keep theirs. */
+@media (height <= 960px) {
+  .stripTop {
+    gap: var(--sp-1);
+  }
+}
+
+@media (height <= 860px) {
+  .stripTop {
+    gap: var(--sp-half);
+  }
+}
+
+/* So that every area stays in sight above Plans and Account in a window 700 px high. */
+@media (height <= 720px) {
+  .stripTop {
+    gap: var(--sp-half);
+  }
+}
+
+.menu :is(.area, .pinTile) {
+  position: relative;
+  flex: none;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  inline-size: var(--area-w);
+  min-block-size: 60px;
+  padding-block: var(--sp-2) 7px;
+  font: 500 12px/14px var(--font-text);
+  text-align: center;
+}
+
+@media (height <= 860px) {
+  .menu :is(.area, .pinTile) {
+    min-block-size: 56px;
+    padding-block: 6px 5px;
+  }
+}
+
+/* The same low window: nine areas and Account need a little less each. A finger keeps its 44 px. */
+@media (height <= 720px) {
+  .menu .area {
+    gap: var(--sp-half);
+    min-block-size: 44px;
+    padding-block: var(--sp-half);
+  }
+}
+
+.menu :is(.area, .pinTile)[data-hovered] {
+  background: color-mix(in srgb, var(--hx-ink) 7%, transparent);
+}
+
+.menu .area.shown {
+  background: var(--paper);
+}
+
+.menu .area.here {
+  box-shadow: var(--here-edge);
+  background: var(--here);
+  color: var(--here-ink);
+}
+
+.here .areaName {
+  font-weight: 600;
+}
+
+/* Tonal draws a pill around the sign (kit/skins.css): what waits stands at the pill's corner. */
+:root[data-hx-skin="tonal"] .menu .area .lamp { inset-block-start: -2px; inset-inline-start: calc(100% - 20px); }
+:root[data-hx-skin="tonal"] .menu .area .unread { inset-block-start: 0; inset-inline-start: calc(100% - 13px); }
+
+/* Plans: the one filled tile. Its open page is marked at Computers, so here only an edge says it. */
+.menu .plans {
+  flex: none;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  inline-size: var(--area-w);
+  min-block-size: 62px;
+  padding-block: 6px 7px;
+  background: var(--plans);
+  color: var(--strip-tile-ink);
+  font: 600 12px/14px var(--font-text);
+}
+
+.menu .plans[data-hovered] {
+  background: var(--plans-over);
+}
+
+.menu .plans[data-open] {
+  box-shadow: 0 0 0 var(--bw-2) var(--deep), 0 0 0 calc(var(--bw-2) + var(--bw)) var(--hx-ink);
+}
+
+.menu .plansWide {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: var(--sp-3);
+  inline-size: 100%;
+  margin-block: 10px var(--sp-1);
+  padding: var(--sp-2) var(--sp-3);
+  font: 600 15px/20px var(--font-text);
+}
+
+/* A long word breaks where its text allows it (a soft hyphen). One that cannot, with larger text, runs out evenly on both sides. */
+.areaName {
+  min-inline-size: min-content;
+  max-inline-size: calc(var(--area-w) - 10px);
+  text-wrap: balance;
+}
+
+.lamp {
+  position: absolute;
+
+  /* Beside the sign, never into its lines. A wide one ("99+") goes back over it and keeps 5 px to the tile's edge. */
+  inset-block-start: -4px;
+  inset-inline-start: calc(100% + 1px);
+  box-shadow: 0 0 0 var(--bw-2) var(--deep);
+  transform: translateX(min(0px, 22px - 100%));
+}
+
+.lamp:dir(rtl) {
+  transform: translateX(max(0px, 100% - 22px));
+}
+
+.unread {
+  position: absolute;
+  inset-block-start: -2px;
+
+  /* As the lamp: a wide number goes back over the sign and keeps 5 px to the tile's edge. */
+  inset-inline-start: calc(100% + 2px);
+  transform: translateX(min(0px, 21px - 100%));
+  color: var(--hx-muted);
+  font: 560 11px/17px var(--font-text);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+
+.unread:dir(rtl) {
+  transform: translateX(max(0px, 100% - 21px));
+}
+
+.pinned {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-half);
+  inline-size: 100%;
+  margin-block-start: var(--sp-2);
+}
+
+.menu .pinned {
+  padding-block-start: 10px;
+}
+
+.pinned::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 0;
+  inline-size: 40px;
+  block-size: 1px;
+  background: color-mix(in srgb, var(--hx-ink) 18%, transparent);
+}
+
+.menu .pinTile {
+  gap: 3px;
+  min-block-size: 54px;
+}
+
+.pinName {
+  max-inline-size: 68px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Panel */
+.panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-inline-size: 0;
+  border-inline-end: var(--bw) solid var(--frame-line, var(--hx-line));
+  background: var(--paper);
+  font: var(--menu-row-font);
+}
+
+.scroll {
+  --top: 0px;
+  --low: 0px;
+
+  flex: 1;
+  min-block-size: 0;
+  min-inline-size: 0;
+  padding: var(--sp-1) var(--sp-2) var(--sp-2);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  mask-image: linear-gradient(transparent, #000 var(--top), #000 calc(100% - var(--low)), transparent);
+}
+
+/* The area's pages below a long list, always in view */
+.foot {
+  flex: none;
+  max-block-size: 50%;
+  padding: 6px var(--sp-2) var(--sp-2);
+  overflow: hidden auto;
+  border-block-start: var(--bw) solid var(--hx-line);
+}
+
+.feet {
+  display: grid;
+  /* Two beside each other while the longest word ("Agent roles") fits, else one below the other: never a cut word */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 117px), 1fr));
+  gap: 0 var(--sp-1);
+}
+
+.menu .footLink {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-inline-size: 0;
+  block-size: 32px;
+  padding-inline: 10px var(--sp-1);
+  border-radius: var(--list-nav-radius);
+  color: var(--hx-ink);
+  font: 500 13.5px/20px var(--font-text);
+  text-decoration: none;
+}
+
+.menu .footLink[data-hovered] {
+  background: var(--nav-hover, var(--hx-hover));
+}
+
+.menu .footLink.current {
+  background: var(--here);
+  box-shadow: var(--here-row-edge);
+  color: var(--here-ink);
+}
+
+.sheet .footLink.footLink {
+  block-size: 44px;
+}
+
+.scroll[data-above] {
+  --top: 28px;
+}
+
+.scroll[data-below] {
+  --low: 36px;
+}
+
+.where {
+  margin-block-end: 6px;
+  padding-inline: 10px;
+  color: var(--hx-title);
+  font: 600 19px/28px var(--font-text);
+  letter-spacing: -0.03em;
+}
+
+/* Above the list, in every area at the same height: it does not scroll. */
+.top {
+  flex: none;
+  padding: var(--sp-2) 14px var(--sp-1);
+}
+
+.head2 {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-block-size: 36px;
+}
+
+.head2 > .where {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin: 0;
+  padding-inline: var(--sp-1);
+}
+
+.tools {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+.tools:empty {
+  display: none;
+}
+
+/* The search field takes the place of the title. */
+.tools:has([data-finding]) {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.head2:has([data-finding]) > :is(.where, [data-menu-head]) {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .head2 {
+    min-block-size: 44px;
+  }
+}
+
+.group + .group {
+  margin-block-start: var(--sp-4);
+}
+
+/* A title's ground sets it apart by itself. */
+.group + .group:has(> .title) {
+  margin-block-start: var(--sp-2);
+}
+
+.title {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding-inline: 10px var(--sp-7);
+}
+
+/* A title that opens a page: all of its ground is the link; a button at its end stays above it. */
+.menu .titleLink {
+  color: inherit;
+}
+
+.titleLink::after {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--list-nav-radius);
+  content: '';
+}
+
+.menu .titleLink[data-hovered]::after {
+  background: color-mix(in srgb, var(--hx-ink) 8%, transparent);
+}
+
+.menu .titleLink[data-focus-visible] {
+  outline: none;
+}
+
+.menu .titleLink[data-focus-visible]::after {
+  outline: var(--bw-2) solid var(--hx-focus);
+  outline-offset: -2px;
+}
+
+.menu.menu .title.current {
+  background: var(--here);
+  box-shadow: var(--here-row-edge);
+  clip-path: var(--here-cut);
+}
+
+/* Under a finger the link takes 44 px: the room above the title and the two pixels to its first row. The title keeps its height, so nothing below it moves down. */
+.menu.sheet .titleLink::before {
+  position: absolute;
+  inset: calc(-1 * var(--sp-2)) 0 calc(-1 * var(--sp-half));
+  content: '';
+}
+
+/* In the column of the rows' own lamps. */
+.titleLamp {
+  display: flex;
+  margin-inline: auto 10px;
+}
+
+.titleNote {
+  overflow: hidden;
+  min-inline-size: 0;
+  margin-inline: auto -20px;
+  padding-inline-start: 8px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* On an address's card: the computer's own square before its name. */
+.cardComputer {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* On a row's card: what is new or waits there, one line each. */
+.cardLines {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.menu .add {
+  position: absolute;
+  inset-inline-end: 4px;
+  justify-content: center;
+  inline-size: 28px;
+  block-size: 28px;
+  color: var(--hx-muted);
+}
+
+.menu .none {
+  padding: 6px 10px;
+  font: 400 14px/20px var(--font-text);
+  color: var(--hx-muted);
+}
+
+/* A sentence that says where something else is, with its link. */
+.menu .elsewhere {
+  padding: 6px 10px;
+}
+
+.menu .elsewhere,
+.menu .titleNote {
+  font: 400 13px/20px var(--font-text);
+  color: var(--hx-muted);
+}
+
+.menu .elsewhere a {
+  display: inline-block;
+  color: var(--hx-link);
+}
+
+/* One row for everything. Columns: sign, name, flag, state or count, arrow. */
+.row {
+  position: relative;
+}
+
+.menu .go,
+.menu .moreHead {
+  gap: 10px;
+  inline-size: 100%;
+  block-size: var(--row-h);
+  padding-inline: 10px 36px;
+}
+
+.menu .row:not(.current):hover .go,
+.menu .part[data-hovered],
+.menu .moreHead[data-hovered] {
+  background: var(--nav-hover, var(--hx-hover));
+}
+
+.lead {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 24px;
+  color: var(--hx-muted);
+}
+
+/* Computers under their server: closer to the line, so names keep their room. */
+.tree {
+  margin-block: var(--sp-1) 10px;
+}
+
+.tree > section {
+  --edge: 10px;
+}
+
+.menu .tree > section:not(:first-child) {
+  margin-block-start: var(--sp-1);
+}
+
+.menu .tree > section > ul {
+  gap: 0;
+}
+
+/* The line as under every other row (kit/layouts/Branch), at full strength from a server to its computers: a branch to each, and its end at the last one. It is measured
+   from the row, not from the item: an opened computer's own places stand in the same item. */
+.menu .tree > section > ul::before {
+  content: none;
+}
+
+.tree > section > ul > li {
+  position: relative;
+}
+
+.tree > section > ul > li::before,
+.tree > section > ul > li::after {
+  position: absolute;
+  background: var(--hx-line-strong);
+  content: '';
+}
+
+/* Under a computer (its places in Files, its browsers) it is half as strong, as in kit/layouts/Branch. */
+.tree[data-places] > section > ul > li::before,
+.tree[data-places] > section > ul > li::after {
+  opacity: 0.5;
+}
+
+.tree > section > ul > li::before {
+  inset-block-start: calc(var(--row-h) / 2 - 1px);
+  inset-inline-start: -15px;
+  inline-size: 11px;
+  block-size: 2px;
+}
+
+.tree > section > ul > li::after {
+  inset-block: 0;
+  inset-inline-start: -17px;
+  inline-size: 2px;
+}
+
+.tree > section > ul > li:last-child::after {
+  inset-block-end: auto;
+  block-size: calc(var(--row-h) / 2 + 1px);
+}
+
+.menu:not(.sheet) .tree > section [data-head] > [data-row] {
+  min-block-size: 36px;
+}
+
+.menu:not(.sheet) .tree > section [data-head] > :not([data-row]) {
+  inset-block-start: 4px;
+}
+
+.tree:not([data-one]) .go {
+  gap: var(--sp-2);
+  padding-inline-start: 6px;
+}
+
+.tree:not([data-one]) .lead {
+  inline-size: 20px;
+}
+
+.tree:not([data-one]) .parts {
+  --branch-at: 16px;
+}
+
+.name {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tag,
+.used {
+  overflow: hidden;
+  min-inline-size: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A long word beside it never takes the name's place. */
+.name:has(~ .tag) {
+  min-inline-size: 45%;
+}
+
+.tag {
+  color: var(--hx-muted);
+  font: 400 11px/16px var(--font-text);
+}
+
+.used {
+  flex: none;
+  max-inline-size: 30%;
+  padding-inline: 5px;
+  border-radius: var(--r-swatch);
+  background: color-mix(in srgb, var(--hx-ink) 9%, transparent);
+  color: var(--hx-ink);
+  font: 500 11.5px/18px var(--font-text);
+}
+
+.flag {
+  flex: none;
+  margin-inline-end: 0;
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-inline-size: 20px;
+  margin-inline-start: calc(-1 * var(--sp-2));
+  color: var(--hx-muted);
+}
+
+/* The place of the pin or the three dots at the end of the name's line, and of the marks they stand in for: always free, so no
+   word ever lies under them and nothing moves when they come. */
+.slot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-half);
+  min-inline-size: 24px;
+  margin-inline-start: calc(-1 * var(--sp-2));
+}
+
+.slot .mark {
+  margin-inline-start: 0;
+}
+
+.count {
+  font: 560 13px/20px var(--font-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.count[data-tone='waits'],
+.says[data-tone='waits'] > span:first-child {
+  color: var(--waits-text);
+}
+
+.count[data-tone='failed'],
+.says[data-tone='failed'] > span:first-child {
+  color: var(--fails);
+}
+
+/* Stopped and paused: the one sign for "off". Every other state is a Lamp (AreasRow StateMark). */
+.state {
+  inline-size: 8px;
+  block-size: 8px;
+  background: var(--sign-off);
+}
+
+.state[data-state='soon'] {
+  background: var(--sign-soon);
+}
+
+.state[data-state='unsure'] {
+  background: var(--sign-unsure);
+}
+
+.menu .turn {
+  position: absolute;
+  inset-block-start: var(--row-mid);
+  inset-inline-end: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 28px;
+  block-size: 28px;
+  color: var(--hx-muted);
+}
+
+.menu :is(.turn, .pin)[data-hovered] {
+  background: color-mix(in srgb, var(--hx-ink) 10%, transparent);
+  color: var(--hx-ink);
+}
+
+.turn svg {
+  transition: transform 0.12s;
+}
+
+/* A computer's row stands inside the holder of its card, any other row right in the list item. */
+.open > :is(.row, :not(.parts)) .turn svg,
+.moreHead[aria-expanded='true'] .turn svg {
+  transform: rotate(90deg);
+}
+
+.open > :is(.row, :not(.parts)) .name {
+  font-weight: 600;
+}
+
+.menu .pin {
+  position: absolute;
+  inset-block-start: var(--row-mid);
+  inset-inline-end: 32px;
+  justify-content: center;
+  inline-size: 28px;
+  block-size: 28px;
+  color: var(--hx-muted);
+  opacity: 0;
+}
+
+.menu .pin[aria-pressed='true'] {
+  color: var(--hx-link);
+}
+
+/* The pin takes the state's place while the pointer or the keyboard is on the row: no name moves. */
+.row:is(:hover, [data-key-within]) .pin {
+  opacity: 1;
+}
+
+.pins1:is(:hover, [data-key-within]) .mark {
+  opacity: 0;
+}
+
+/* The open page */
+.menu .current .go,
+.menu .all.current,
+.menu .part.current {
+  background: var(--here);
+  box-shadow: var(--here-row-edge);
+  color: var(--here-ink);
+  clip-path: var(--here-cut);
+}
+
+.menu .chosen .go,
+.menu .title.current h3 {
+  color: var(--here-ink);
+}
+
+:is(.current, .chosen) .name {
+  font-weight: 600;
+}
+
+/* A row with a second line */
+.two {
+  display: grid;
+  flex: 1;
+  min-inline-size: 0;
+  column-gap: inherit;
+}
+
+/* Its name's line ends with the tools; the line below runs on to the arrow. */
+.line {
+  display: flex;
+  align-items: center;
+  min-inline-size: 0;
+  column-gap: inherit;
+}
+
+.sub {
+  overflow: hidden;
+  color: var(--hx-muted);
+  font: 400 13px/16px var(--font-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.menu .tall .go {
+  block-size: 44px;
+}
+
+.menu .tall .turn {
+  inset-block-start: 8px;
+}
+
+/* As high as the name's line. */
+.menu .tall .pin {
+  inset-block-start: 4px;
+  block-size: 20px;
+}
+
+.menu .more1 {
+  position: absolute;
+  inset-block-start: var(--row-mid);
+  inset-inline-end: 32px;
+  opacity: 0;
+}
+
+.menu .tall .more1 {
+  inset-block-start: 4px;
+}
+
+.menu .more1 .dots {
+  display: flex;
+  align-items: center;
+  color: var(--hx-muted);
+}
+
+.menu .dots:is([data-hovered], [aria-expanded='true']) {
+  background: color-mix(in srgb, var(--hx-ink) 10%, transparent);
+  color: var(--hx-ink);
+}
+
+/* A place of Files on a wide screen without a pointer: its dots always show (kit/thing), its sign stands beside them. */
+@media (hover: none) {
+  .menu:not(.sheet) .acts:has([data-thing-dots]) .slot {
+    padding-inline-end: 36px;
+  }
+}
+
+/* Choosing several: the box takes the square's place. */
+.picks.picks:is(:hover, :has([data-any]), [data-pick-keys]) .lead {
+  opacity: 0;
+}
+
+/* The open thing keeps its three dots in sight; how it stands is on its page. */
+.acts.acts:is(.current, .chosen, [data-menu-open]) .more1 {
+  opacity: 1;
+}
+
+.acts.acts:is(.current, .chosen, [data-menu-open]) .mark {
+  opacity: 0;
+}
+
+/* Without a pointer the dots always show, so the state stands beside them, and they are as tall as the row. */
+.menu.sheet .acts .slot {
+  min-inline-size: 0;
+  padding-inline-end: 36px;
+}
+
+.menu.sheet .acts.acts .mark {
+  opacity: 1;
+}
+
+/* There the dots are as tall as both lines, so both end before them. */
+.menu.sheet .acts .two {
+  padding-inline-end: 36px;
+}
+
+.menu.sheet .acts .two .slot {
+  padding-inline-end: 0;
+}
+
+/* Beside the words of the computer in use there is no room for both: its name stays whole, its state waits under the dots. */
+.menu.sheet .acts.acts .used ~ .slot .mark {
+  position: absolute;
+  opacity: 0;
+}
+
+.menu.sheet .acts.acts .more1 {
+  inset-block-start: 0;
+}
+
+.menu.sheet .acts.acts .more1 button {
+  inline-size: 36px;
+  block-size: var(--row-h);
+}
+
+.menu .more1 button {
+  justify-content: center;
+  inline-size: 28px;
+  min-inline-size: 0;
+  block-size: 28px;
+  min-block-size: 0;
+}
+
+.menu:not(.sheet) .tall .more1 button {
+  block-size: 20px;
+}
+
+/* What can be pressed there is a little higher than what is drawn. */
+.menu:not(.sheet) .tall :is(.pin, .more1 button)::after {
+  position: absolute;
+  inset-block: -4px;
+  inset-inline: 0;
+  content: '';
+}
+
+.row.row:is(:hover, [data-key-within], [data-menu-open]) .more1,
+.sheet .more1 {
+  opacity: 1;
+}
+
+/* What belongs to a row stands on the line below its face (kit/layouts/Branch), one step in, whatever it is. */
+.menu .parts :is(.part, .go) {
+  padding-inline-start: var(--sp-2);
+}
+
+.menu .parts .go {
+  gap: var(--sp-2);
+  block-size: var(--part-h);
+}
+
+.parts .lead,
+.tree:not([data-one]) .parts .lead {
+  inline-size: 17px;
+}
+
+/* What stands under a computer (its places in Files, its browsers) has a slightly smaller sign, and so have the rows beside that
+   list: those after it, and a group before it that says so (AreasRow Group). The place of the sign stays 20 px, so the names keep their line; a service's own mark fills its box and is 4 px less. */
+:is(.tree[data-places], .tree[data-places] ~ .group, .group[data-beside]) .lead:not(.parts .lead) svg[data-sign] {
+  inline-size: var(--menu-sign-in);
+  block-size: var(--menu-sign-in);
+  margin: var(--menu-sign-over);
+}
+
+.tree[data-places] .lead svg[data-storage-mark] {
+  inline-size: calc(var(--menu-sign-in) - 4px);
+  block-size: calc(var(--menu-sign-in) - 4px);
+}
+
+.menu:not(.sheet) .parts .row > :is(.more1, .turn) {
+  inset-block-start: var(--part-mid);
+}
+
+.parts .says {
+  padding-inline-start: var(--sp-2);
+}
+
+.menu :is(.part, .all) {
+  gap: var(--sp-2);
+  inline-size: 100%;
+  min-block-size: var(--part-h);
+  padding-inline: 45px 36px;
+  font: 450 14px/20px var(--font-text);
+}
+
+/* Where no number stands the name may use that room too; a longer one goes on in a second line. */
+.menu .part {
+  padding-block: var(--sp-1);
+}
+
+.menu .part:not(:has(.mark)) {
+  padding-inline-end: var(--sp-2);
+}
+
+.part .name {
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+.menu :is(.all, .quiet):not(.current) {
+  color: var(--hx-muted);
+}
+
+.menu :is(.all, .quiet):not(.current)[data-hovered] {
+  color: var(--hx-ink);
+}
+
+/* Under a whole list: its plus stands in the column of the faces. */
+.menu .rows > li > .quiet {
+  gap: 10px;
+  padding-inline-start: 10px;
+}
+
+.rows > li > .quiet .partSign {
+  inline-size: 24px;
+}
+
+/* And under a computer or a server, in the column of the rows there. */
+.menu .tree > section > ul > li > .quiet {
+  min-block-size: var(--row-h);
+  padding-inline-start: 6px;
+}
+
+.tree > section > ul > li > .quiet .partSign {
+  inline-size: 20px;
+}
+
+.wait {
+  display: grid;
+  gap: var(--sp-4);
+  padding: var(--sp-3) 10px;
+}
+
+.wait i {
+  block-size: 12px;
+  border-radius: var(--r-swatch);
+  background: var(--hx-line);
+}
+
+.wait i:nth-child(2) {
+  inline-size: 80%;
+}
+
+.wait i:nth-child(3) {
+  inline-size: 60%;
+}
+
+.menu .all[data-hovered] {
+  background: var(--nav-hover, var(--hx-hover));
+}
+
+.all kbd {
+  color: var(--hx-muted);
+}
+
+.rows > li > .all {
+  padding-inline: 44px 10px;
+}
+
+.partSign {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 17px;
+}
+
+.part.off {
+  color: var(--hx-muted);
+  cursor: default;
+}
+
+.off .partSign {
+  opacity: 0.4;
+}
+
+.says {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-block-size: 34px;
+  padding: var(--sp-half) 10px var(--sp-1) 44px;
+  color: var(--hx-muted);
+  font: 400 13px/18px var(--font-text);
+}
+
+.stack {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.says > span:first-child {
+  flex: 1;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.says:is([data-tone='waits'], [data-tone='failed']) > span:first-child {
+  font-weight: 500;
+}
+
+.menu .says :is(.act, button) {
+  flex: none;
+  min-block-size: 28px;
+  padding-inline: 10px;
+  border: var(--bw) solid var(--hx-line-strong);
+  border-radius: var(--r-btn-small);
+  background: var(--hx-card);
+  color: var(--hx-ink);
+  font: 500 13px/18px var(--font-text);
+  text-decoration: none;
+}
+
+.menu .says :is(.act, button)[data-hovered] {
+  background: var(--nav-hover, var(--hx-hover));
+}
+
+.more {
+  margin-block-start: var(--sp-2);
+}
+
+.menu .moreHead {
+  position: relative;
+  color: var(--hx-muted);
+  font-size: 13.5px;
+}
+
+.menu .person button {
+  gap: 10px;
+  padding-inline: 10px;
+}
+
+.status {
+  margin-block-start: var(--sp-4);
+  border-block-start: var(--bw) solid var(--hx-line);
+}
+
+/* Folded: the strip alone, the panel over the page */
+.rail .strip {
+  border-inline-end: var(--bw) solid var(--frame-line, var(--hx-line));
+}
+
+.rail .panel {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 100%;
+  inline-size: 290px;
+  box-shadow: var(--sh-pop);
+}
+
+.menu.over.over {
+  z-index: calc(var(--z-topbar) + 1);
+}
+
+/* Phone */
+.bar {
+  --deep: var(--bottom-nav-bg);
+  --here: var(--here-bg);
+  --fails: var(--hx-danger-text);
+}
+
+.bar .areaName {
+  max-inline-size: 100%;
+}
+
+.sheet {
+  --strip-w: 76px;
+  --area-w: 72px;
+  --row-h: 44px;
+  --part-h: 44px;
+}
+
+@media (width < 768px) {
+  .menu.sheet.sheet {
+    inline-size: min(344px, 92%);
+  }
+}
+
+.sheet .brand {
+  border-inline-end: 0;
+}
+
+.sheet .panel {
+  border-inline-end: 0;
+}
+
+.menu.sheet .go {
+  padding-inline-end: 44px;
+}
+
+.menu.sheet .part {
+  padding-inline-end: var(--sp-3);
+}
+
+.menu.sheet .turn {
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  inline-size: 44px;
+  block-size: 44px;
+}
+
+.menu.sheet .add {
+  inset-inline-end: 0;
+  inline-size: 44px;
+  block-size: 36px;
+}
+
+.menu.sheet .says :is(.act, button) {
+  min-block-size: 36px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .turn svg {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .current .go,
+  .part.current,
+  .title.current,
+  .area.here {
+    outline: var(--bw-2) solid highlight;
+    outline-offset: -2px;
+  }
+}

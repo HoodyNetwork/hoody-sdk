@@ -1,0 +1,5 @@
+{
+  "reading": "Leyendo la carpeta",
+  "failed": "No se puede leer esta carpeta",
+  "all": "Todos los {{count}} elementos"
+}

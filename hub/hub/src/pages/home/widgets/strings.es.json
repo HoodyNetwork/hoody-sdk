@@ -1,6 +1,6 @@
 {
   "add.title": "Agregar widget web",
-  "add.body": "Muestra una página web en Inicio. Las páginas con la dirección de una computadora de Hoody se muestran dentro de la tarjeta. Los demás sitios tienen un botón que los abre en una pestaña nueva.",
+  "add.body": "Muestra una página web como tarjeta en esta página. Las páginas con la dirección de una computadora de Hoody se muestran dentro de la tarjeta. Los demás sitios tienen un botón que los abre en una pestaña nueva.",
   "add.url": "Dirección",
   "add.urlPlaceholder": "https://",
   "add.name": "Nombre (opcional)",
@@ -18,7 +18,7 @@
   "toast.notKept": "No se pudo guardar este cambio en tus widgets web en este navegador.",
   "card.frame": "Widget web: {{name}}",
   "card.blocked": "Este sitio web no se puede mostrar aquí.",
-  "card.blockedBody": "Solo las páginas con la dirección de una computadora de Hoody se muestran dentro de Inicio. Abre esta página en una pestaña nueva.",
+  "card.blockedBody": "Solo las páginas con la dirección de una computadora de Hoody se muestran dentro de una tarjeta. Abre esta página en una pestaña nueva.",
   "card.slow": "Sigue cargando. Algunos sitios web no permiten que se muestren dentro de otras páginas.",
   "card.open": "Abrir en pestaña nueva",
   "menu.open": "Abrir {{name}} en pestaña nueva",
@@ -34,7 +34,7 @@
   "rename.hint": "Déjalo vacío para mostrar la dirección del sitio web.",
   "rename.save": "Renombrar",
   "remove.title": "¿Quitar este widget?",
-  "remove.body": "{{name}} y su dirección se quitarán de Inicio en este reino.",
+  "remove.body": "{{name}} y su dirección se quitarán de esta página en este reino.",
   "remove.confirm": "Quitar",
-  "order.list": "Tarjetas de Inicio"
+  "order.list": "Tarjetas de esta página"
 }

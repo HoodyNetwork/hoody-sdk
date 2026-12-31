@@ -1,0 +1,6 @@
+{
+  "title": "Your computers, from your own terminal",
+  "why": "Add your public key to a computer, then sign in with ssh or open it in your editor.",
+  "list": "Computers and their SSH keys",
+  "none": "No key yet"
+}

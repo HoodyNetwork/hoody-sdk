@@ -34,7 +34,7 @@ const usageRule = (mode: string) => reply(routes.usage, () => answers.ok({
 }));
 async function openNew(state?: string, rules?: readonly FixtureRule[]): Promise<HTMLElement> {
   await renderPage(page, { path: '/mail?new=1', ...(state ? { state } : {}), ...(rules ? { rules } : {}) });
-  return screen.findByRole('dialog', { name: strings['compose.title'] }, WAIT);
+  return screen.findByRole('region', { name: strings['compose.title'] }, WAIT);
 }
 async function fileInput(d: HTMLElement): Promise<HTMLInputElement> {
   return waitFor(() => {
@@ -98,7 +98,7 @@ describe('a typed address counts', () => {
 describe('forward', () => {
   it("the box is a note that says the original is attached, and the signature is shown as always added", async () => {
     await renderPage(page, { path: `/mail?fwd=${MB_MAIN}/m0001` });
-    const d = await screen.findByRole('dialog', { name: strings['compose.forwardTitle'] }, WAIT);
+    const d = await screen.findByRole('region', { name: strings['compose.forwardTitle'] }, WAIT);
     // The relay attaches the original (forwarded.eml) under the note: the box never says it sits below.
     const note = await within(d).findByRole('textbox', { name: strings['compose.note'] }, WAIT);
     expect(strings['compose.note']).toBe('Add a note (optional)');
@@ -113,7 +113,7 @@ describe('reply', () => {
   it('an empty reply does not go; the audience is read-only, with no remove marks', async () => {
     const user = userEvent.setup();
     await renderPage(page, { path: `/mail?reply=${MB_MAIN}/m0001` });
-    const d = await screen.findByRole('dialog', { name: strings['compose.replyTitle'] }, WAIT);
+    const d = await screen.findByRole('region', { name: strings['compose.replyTitle'] }, WAIT);
     // Read-only: the To list has no box to type into and no remove marks.
     expect(await within(d).findByRole('group', { name: strings['compose.to'] }, WAIT)).toBeInTheDocument();
     expect(within(d).queryByRole('button', { name: /^Remove / })).toBeNull();
@@ -130,10 +130,10 @@ describe('From lists every mailbox\'s aliases', () => {
     const sent: { path: string; body: unknown }[] = [];
     const send = reply(routes.send, (r) => { sent.push({ path: r.path, body: r.body }); return answers.ok({ send_id: '5e00000000000000000000fe', state: 'queued', unconfirmed: false, recipients: [] }, 202); });
     const d = await openNew(undefined, [send]);
-    // Away from the main mailbox first: its alias shop@ must still be offered.
+    // Away from the main mailbox first: its alias signups@ must still be offered.
     await pickFrom(user, d, /^work@/);
-    await pickFrom(user, d, /^shop@/);
-    await waitFor(() => expect(within(d).getByRole('button', { name: new RegExp(strings['compose.from']) }).textContent ?? '').toMatch(/shop@/), WAIT);
+    await pickFrom(user, d, /^signups@/);
+    await waitFor(() => expect(within(d).getByRole('button', { name: new RegExp(strings['compose.from']) }).textContent ?? '').toMatch(/signups@/), WAIT);
     // The label alone could show while the draft stays on work@: the send says where it really goes from.
     await user.type(within(d).getByRole('textbox', { name: strings['compose.to'] }), 'bob@example.test{Enter}');
     await user.type(within(d).getByRole('textbox', { name: strings['compose.subject'] }), 'Hi');
@@ -160,11 +160,11 @@ describe('the small cues', () => {
   it('a reply From that changed is a notice, not an error on the good address', async () => {
     const user = userEvent.setup();
     await renderPage(page, { state: 'replyFromChanged', path: `/mail?reply=${MB_MAIN}/m0001` });
-    const d = await screen.findByRole('dialog', { name: strings['compose.replyTitle'] }, WAIT);
+    const d = await screen.findByRole('region', { name: strings['compose.replyTitle'] }, WAIT);
     await user.type(await within(d).findByRole('textbox', { name: strings['compose.body'] }, WAIT), 'Thanks');
     await waitFor(() => expect(isOn(sendBtn(d))).toBe(true), WAIT);
     await user.click(sendBtn(d));
-    await within(d).findByText(/^The reply address changed from shop-x@/, undefined, WAIT);
+    await within(d).findByText(/^The reply address changed from signups-x@/, undefined, WAIT);
     expect(d.querySelector('[data-invalid]')).toBeNull();
   });
 

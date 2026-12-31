@@ -15,10 +15,10 @@
    SSH command  ssh atlas.ssh.cloud.example [copy]
    SSH key      Set [Manage key]
    Turn on Show usage to read CPU, memory and disk.
+   New version ready. Restart atlas Later
+   Running since Oct 21, 6:00 AM (21 days)
    Your computers on this server share its cores, memory and disk.
 
  ── On atlas ─────────────────────────────────────────────────────────────────
   Programs
-  1 of 3 running ›
-  Addresses
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

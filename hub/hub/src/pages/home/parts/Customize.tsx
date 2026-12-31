@@ -1,11 +1,13 @@
 // The Customize Home drawer: the "Cards on Home" section (which cards show and in what order) first, then the section
 // that adds a web widget (`add`). Reorder by dragging a row's grip, with the move buttons, or Alt+Up/Down on a row
 // (widgets/OrderList).
-import { SubSection, Button, Drawer, DrawerCancel, EmptyState, Stack, Switch, useStrings } from '@kit';
+import { FormSection, Button, Drawer, DrawerCancel, Stack, Switch, useStrings } from '@kit';
+import { LookChoice } from '@kit/look';
 import type { ReactNode } from 'react';
 import { OrderList } from '../widgets';
 import { CardsList } from './CardsList';
 import { LAYOUT_IN_MEMORY } from './customizeWords';
+import looksStrings from './looks.strings.en.json';
 import startStrings from './start.strings.en.json';
 import strings from '../strings.en.json';
 
@@ -21,6 +23,8 @@ interface Props {
   addFilled?: boolean;
   /** The Start here card, while it applies: it has no place among the cards (it stands above them), only a switch. */
   start?: { shown: boolean; onToggle: (show: boolean) => void };
+  /** The Hub's looks, where Home's head has the button for them: the same choice first here, and whether the button shows. */
+  looks?: { shown: boolean; onToggle: (show: boolean) => void };
   onReset: () => void;
   /** A theme arranges Home: Reset goes back to the theme's arrangement, and says so. */
   themed?: boolean;
@@ -30,18 +34,19 @@ interface Props {
 }
 
 /** Put card order and widget controls in one drawer, with their own section boundaries. */
-export function Customize({ all, hiddenKeys, onToggle, onMove, onMoveTo, add, addFilled = false, start, onReset, themed = false, isDefault = false, onDone }: Props) {
+export function Customize({ all, hiddenKeys, onToggle, onMove, onMoveTo, add, addFilled = false, start, looks, onReset, themed = false, isDefault = false, onDone }: Props) {
   const t = useStrings(strings);
+  const tl = useStrings(looksStrings);
   const ts = useStrings(startStrings);
   return (
-    <Drawer overlayId="home-customize-drawer" resizeKey="home-customize"
+    <Drawer overlayId="home-customize-drawer" resizeKey="home-customize" sign="bot"
       isOpen
       onOpenChange={(open) => !open && onDone()}
       dirty={addFilled}
       guardParams={['customize']}
       size={LAYOUT_IN_MEMORY ? 'sm' : 'md'}
       title={t('customize.title')}
-      subtitle={LAYOUT_IN_MEMORY ? t('customize.body.term') : t('customize.body')}
+      subtitle={LAYOUT_IN_MEMORY ? t('customize.body.term') : all.length > 0 ? t('customize.body') : undefined}
       footer={
         <>
           <Button variant="ghost" onPress={onReset} isDisabled={isDefault}>
@@ -51,20 +56,22 @@ export function Customize({ all, hiddenKeys, onToggle, onMove, onMoveTo, add, ad
         </>
       }
     >
-      <Stack gap={4}>
+      <Stack gap={LAYOUT_IN_MEMORY ? 4 : 0}>
         {start && <Switch label={ts('title')} description={ts('customize')} isSelected={start.shown} onChange={start.onToggle} />}
+        {looks && (
+          <FormSection title={tl('title')}>
+            <LookChoice />
+            <Switch label={tl('onHome')} isSelected={looks.shown} onChange={looks.onToggle} />
+          </FormSection>
+        )}
         {/* The terminal drawer holds this one list (no web widget can be added there): the drawer's own title names it,
             so no section heading or rule is stacked under the drawer's (parts/CardsList). */}
         {LAYOUT_IN_MEMORY ? (
           <CardsList all={all} hiddenKeys={hiddenKeys} onToggle={onToggle} onMove={onMove} onMoveTo={onMoveTo} />
-        ) : (
-          <SubSection id="home-cards" title={t('customize.cards')} description={t('customize.move')}>
-            {all.length === 0 ? (
-              <EmptyState size="sm" icon="sliders" title={t('customize.none')} />
-            ) : (
-              <OrderList all={all} hiddenKeys={hiddenKeys} onToggle={onToggle} onMove={onMove} onMoveTo={onMoveTo} />
-            )}
-          </SubSection>
+        ) : all.length > 0 && (
+          <FormSection title={t('customize.cards')} description={t('customize.move')}>
+            <OrderList all={all} hiddenKeys={hiddenKeys} onToggle={onToggle} onMove={onMove} onMoveTo={onMoveTo} />
+          </FormSection>
         )}
         {add}
       </Stack>

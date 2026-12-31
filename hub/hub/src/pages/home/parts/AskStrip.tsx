@@ -5,7 +5,7 @@
 // chips only fill the input; they never send. While the dock is open the card hands off to it: one
 // line saying Agent is open and a Go to Agent button (into the dock's composer), never a second composer
 // beside the dock's own.
-import { Button, Icon, StatusPill, TextField, Widget, askOn, cx, unfinishedStart, useAskDock, useIsPhone, useStrings, type AskStartOutcome } from '@kit';
+import { Button, Row, SignText, StatusPill, TextField, Widget, askOn, cx, unfinishedStart, useAskDock, useIsPhone, useStrings, type AskStartOutcome } from '@kit';
 import { hostEnv } from '@core';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { HomeComputer } from '../data';
@@ -18,14 +18,18 @@ import s from './parts.module.css';
 // fills the box and never sends: its label is short (ask.chip.<id>), the words it writes are whole enough to be sent as
 // they stand (ask.chip.<id>.p); 'bot' is open: it starts the sentence and the person finishes it. Each is a
 // labelled suggestion in a list, and the row wraps onto more rows instead of scrolling sideways.
-const IDEA_ICONS = { agents: 'ai', online: 'reload', running: 'computer', backup: 'clock', bot: 'bot' } as const;
+const IDEA_ICONS = { agents: 'ai', online: 'bolt', running: 'computer', backup: 'clock', bot: 'bot' } as const;
 const CHIPS = ['agents', 'online', 'running', 'backup', 'bot'] as const;
+/** A calm card shows the first three; the others stand behind More. */
+const CALM = ['running', 'agents', 'bot', 'online', 'backup'] as const;
+const CALM_FIRST = 3;
 
 /** `state`: the named computer's state when Home knows it. A computer that is not running cannot answer yet: the card
  *  says so in one line, leaves out the starter that asks what is running, and its submit is not the page's primary
  *  (the Your computer card's Start or Resume is, when it shows). `quiet`: the Start here card holds the page's primary.
- *  `computer`: the named computer's id, which the question is for. */
-export function AskStrip({ name, computer, bare, state, fleet, quiet = false }: { name: string; computer?: string; fleet?: readonly HomeComputer[]; bare?: boolean; quiet?: boolean; state?: 'running' | 'starting' | 'stopped' | 'down' }) {
+ *  `computer`: the named computer's id, which the question is for. `calm`: the computers stand under the card, so it counts none,
+ *  and shows three starters and More. */
+export function AskStrip({ name, calm = false, computer, bare, state, fleet, quiet = false }: { name: string; calm?: boolean; computer?: string; fleet?: readonly HomeComputer[]; bare?: boolean; quiet?: boolean; state?: 'running' | 'starting' | 'stopped' | 'down' }) {
   const t = useStrings(strings);
   const open = useAskPrefill(computer);
   const dock = useAskDock();
@@ -38,7 +42,9 @@ export function AskStrip({ name, computer, bare, state, fleet, quiet = false }: 
   // or "Ask  to…"). The sentence a chip writes says "this computer": it is sent to the agent that runs there.
   const named = String(name ?? '').trim() !== '';
   const up = state === undefined || state === 'running';
-  const chips = CHIPS.filter((id) => id !== 'running' || (named && up));
+  const [allIdeas, setAllIdeas] = useState(false);
+  const offered = (calm ? CALM : CHIPS).filter((id) => id !== 'running' || (named && up));
+  const chips = calm && !allIdeas ? offered.slice(0, CALM_FIRST) : offered;
   // A chip's words into the box, then focus there with the cursor at the end, so the person can finish or edit them.
   const toEnd = useCallback((v: string) => {
     const el = inputRef.current;
@@ -103,11 +109,13 @@ export function AskStrip({ name, computer, bare, state, fleet, quiet = false }: 
       <div className={hero ? h.composer : undefined}>
         {hero && (
           <div className={h.askHeading}>
-            <div className={h.agent}><Icon name="ai" size="lg" /><bdi>{t('ask.heading')}</bdi></div>
-            {fleet && fleet.length > 0 && (
+            <Row>
+              <div className={h.agent}><bdi>{t('ask.question')}</bdi></div>
+              {!calm && <SignText sign={{ pixel: 'ai' }} tone="note">{t('ask.heading')}</SignText>}
+            </Row>
+            {!calm && fleet && fleet.length > 0 && (
               <div className={h.fleet}>
-                <Icon name="computer" />
-                <StatusPill tone="neutral">{running === fleet.length ? t('ask.running', { count: running }) : t('ask.fleet', { running, total: fleet.length })}</StatusPill>
+                <SignText sign={{ pixel: 'computer' }}><StatusPill tone="neutral">{running === fleet.length ? t('ask.running', { count: running }) : t('ask.fleet', { running, total: fleet.length })}</StatusPill></SignText>
               </div>
             )}
           </div>
@@ -124,16 +132,21 @@ export function AskStrip({ name, computer, bare, state, fleet, quiet = false }: 
       <ul className={cx(s.chips, hero && s.heroIdeas)} aria-label={t('ask.chips')}>
         {chips.map((id) => (
           <li key={id}>
-            <Button variant="ghost" size="sm" icon={IDEA_ICONS[id]} wrap className={s.ideaButton} onPress={() => pick(id === 'bot' ? t('ask.chip.botStart') : t(`ask.chip.${id}.p`))}>
-              {t(`ask.chip.${id}`, { name: chipName })}
+            <Button variant="ghost" size="sm" wrap className={s.ideaButton} onPress={() => pick(id === 'bot' ? t('ask.chip.botStart') : t(`ask.chip.${id}.p`))}>
+              <SignText sign={{ pixel: IDEA_ICONS[id] }}>{t(`ask.chip.${id}`, { name: chipName })}</SignText>
             </Button>
           </li>
         ))}
+        {calm && offered.length > CALM_FIRST && (
+          <li>
+            <Button variant="ghost" size="sm" className={s.ideaButton} aria-expanded={allIdeas} iconEnd={allIdeas ? 'chevron-up' : 'chevron-down'} onPress={() => setAllIdeas(!allIdeas)}>{t(allIdeas ? 'ask.less' : 'action.more')}</Button>
+          </li>
+        )}
       </ul>
     </form>
   );
   return bare ? <>{form}{said}</> : (
-    <Widget size="l" fit flush={hero}>
+    <Widget size="l" fit tall flush={hero}>
       {form}
       {said}
     </Widget>

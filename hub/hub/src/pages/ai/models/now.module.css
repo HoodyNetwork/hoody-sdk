@@ -1,0 +1,73 @@
+/* Models & keys: which model answers, one row for each use; then the person's own accounts, equal ones side by side. */
+
+/* ── The model in use ── */
+.now { container: now / inline-size; }
+.answers { overflow-wrap: anywhere; }
+/* The words said once for both rows stand under both, behind a line of their own. */
+.line + .line, .shared, .botsLevel { border-block-start: 1px solid var(--hx-line-2); }
+.line, .words, .explanation { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); min-inline-size: 0; }
+.line { padding-block: var(--sp-2); }
+.mark { display: grid; flex: none; place-items: center; inline-size: 56px; block-size: 56px; background: var(--hx-fill); color: var(--hx-ink); clip-path: var(--shape-field); }
+.mark > * { zoom: 1.7; }
+h3.for { margin: 0; color: var(--hx-title); font: 600 15px/22px var(--font-text); }
+.name { display: flex; align-items: center; gap: var(--sp-2); min-inline-size: 0; }
+.name > :first-child { flex: 1; min-inline-size: 0; }
+.by, .shared { color: var(--hx-muted); font: 400 14px/20px var(--font-text); }
+/* Said for both: under a line of its own over the whole width, never as if it were one row's. */
+.shared { padding-block: var(--sp-3); }
+.by[data-tone=warn] { color: var(--hx-warn); }
+.acts { display: flex; flex-wrap: wrap; gap: var(--sp-2); min-inline-size: 0; }
+.said, .level, .botsLevel { --sg-bw: 0px; --sg-fill: transparent; --sg-pad: 0px; box-sizing: border-box; min-inline-size: 0; }
+.said:not(:has([data-outcome])), .level:not(:has([data-sg-row])) { display: none; }
+/* Its width by name: in the terminal it was as wide as its own words and button, past the page's edge. */
+.botsLevel { inline-size: 100%; padding-block-start: var(--sp-2); }
+
+/* Wide: the two uses side by side, each over half the card. */
+@container now (width >= 860px) {
+  .answers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--sp-8); }
+  .line + .line { border: 0; }
+  .shared, .botsLevel { grid-column: 1 / -1; }
+}
+
+@container now (640px <= width < 860px) {
+  .words {
+    grid-template-columns: min(21cqi, 160px) min(36cqi, 346px) minmax(0, 1fr);
+    align-items: center;
+    gap: var(--sp-4);
+  }
+  /* With buttons at the row's end, what is wrong has the line below: beside them no words fit. */
+  .words:has(.acts) > .explanation { grid-column: 2 / -1; }
+  .acts { grid-area: 1 / 3; }
+  /* Keep the full row available for caveats and recovery controls. */
+  /* No row has words or buttons beside its field: the fields take that room, both alike. */
+  .answers:not(:has(.explanation, .acts)) .words { grid-template-columns: min(21cqi, 160px) minmax(0, 1fr); }
+  .level:not(:has([data-sg-action])) { margin-inline-end: calc(var(--sp-6) * -1); }
+}
+
+/* ── The person's own accounts ── */
+.accounts { container: accounts / inline-size; display: grid; gap: var(--sp-3); }
+.others { margin: var(--sp-2) 0 0; font: 600 15px/22px var(--font-text); }
+.signs { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(220px, 22%), 1fr)); gap: var(--sp-4); margin: 0; padding: 0; list-style: none; }
+/* Name and state, text, buttons: three rows the cards beside each other share, so the same part stands at one height in all of them. */
+.sign { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: var(--sp-4); box-sizing: border-box; min-inline-size: 0; padding: var(--sp-5); border: 1px solid var(--hx-line); border-radius: var(--r-tile); background: var(--hx-bg); }
+.sign[data-open] { border-color: var(--hx-blue); box-shadow: inset 0 0 0 1px var(--hx-blue); }
+.signTop { display: flex; gap: 14px; min-inline-size: 0; }
+/* Each part keeps its own height: a use with more to say never pushes the other one's field down. */
+.signTop, .answers { align-items: flex-start; }
+.signTop .mark { inline-size: 48px; block-size: 48px; background: var(--hx-card); }
+.signWords { flex: 1; min-inline-size: 0; }
+.signTop > :last-child:not(.signWords) { align-self: flex-start; margin: -6px calc(-1 * var(--sp-2)) 0 0; }
+.signName { display: block; font: 600 19px/26px var(--font-text); }
+.signState { display: flex; align-items: center; gap: 6px; color: var(--hx-muted); font: 400 15px/22px var(--font-text); }
+.signState[data-on] { color: var(--hx-ink); }
+/* Words on two lines: the lamp stands level with the first one. */
+.signState > svg { align-self: flex-start; margin-block-start: 7px; }
+.gives { flex: 1; margin: 0; font: 400 15px/22px var(--font-text); }
+.signActs { grid-row: 3; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+
+/* The kit's groups inside are rows of this card, no boxes of their own. */
+.open { --sg-bw: 0px; --sg-fill: transparent; --sg-pad: 0px; padding-block-start: var(--sp-4); border-block-start: 1px solid var(--hx-line); }
+
+@media (width < 1000px) {
+  .signs { grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); }
+}

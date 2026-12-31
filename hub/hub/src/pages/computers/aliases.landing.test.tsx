@@ -1,12 +1,12 @@
-// Vitest: links.aliases, a link that leads straight to a computer's Aliases. Followed from another view, it opens that computer's Ports &
-// addresses with the section's heading focused, takes `at` out of the address, opens nothing and only reads. (The requests are noted
+// Vitest: links.aliases, a link that leads straight to a computer's short addresses. Followed from another view, it opens that computer's
+// Programs & addresses with the list's heading focused, takes `at` out of the address, opens nothing and only reads. (The requests are noted
 // where the Hub sends them: on sample data none reaches the network, so a browser test cannot see them.)
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, renderPage, screen, waitFor, within } from '@app/testing';
 import { transport } from '@core/transport';
 import { links } from './links';
 import page from './page';
-import strings from './strings.en.json';
+import { words } from './place.testing';
 
 const ATLAS = 'atlas.0000000000a1';
 const WAIT = { timeout: 15_000 };
@@ -29,8 +29,8 @@ async function atList() {
   const search = () => router.state.location.search as Record<string, unknown>;
   return { follow, search, sent };
 }
-const section = () => screen.findByRole('region', { name: strings['alias.title'] }, WAIT);
-const heading = async () => within(await section()).getByRole('heading', { name: strings['alias.title'] });
+const section = () => screen.findByRole('region', { name: words.title }, WAIT);
+const heading = async () => within(await section()).getByRole('heading', { name: words.title });
 const nothingOpen = () => {
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(screen.queryByRole('alertdialog')).toBeNull();
@@ -46,8 +46,7 @@ describe('computers: links.aliases', () => {
     const { follow, search, sent } = await atList();
     await follow(links.aliases(ATLAS));
     await waitFor(async () => expect(await heading()).toHaveFocus(), WAIT);
-    await waitFor(() => expect(search()).toEqual({ sel: ATLAS, tab: 'ports' }), WAIT);
-    expect(screen.getByRole('tab', { name: strings['tab.ports'] })).toHaveAttribute('aria-selected', 'true');
+    await waitFor(() => expect(search()).toEqual({ sel: ATLAS, tab: 'programs' }), WAIT);
     nothingOpen();
     // The aliases were read for it, so the note does see what is sent.
     expect(sent.some((x) => /alias/.test(x))).toBe(true);
@@ -60,7 +59,7 @@ describe('computers: links.aliases', () => {
     heldClock();
     await follow(links.aliases('atlas.ffffffffffff'));
     await landingTime();
-    expect(screen.queryByRole('region', { name: strings['alias.title'] })).toBeNull();
+    expect(screen.queryByRole('region', { name: words.title })).toBeNull();
     expect(sent.filter((x) => /alias/.test(x))).toEqual([]);
     nothingOpen();
   }, 60_000);

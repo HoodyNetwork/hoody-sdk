@@ -1,5 +1,6 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Logs                                  [Use with your agent]   See what failed
+ What happened on this computer, newest first.
  1 Bot call failed in the last hour; 2 had a problem.
  │ Bots ▾                                                              [More ▾]
  │ ● SG atlas · █ Personal ▾ Result ▾  When: 1 hour │ / Search
@@ -14,7 +15,6 @@
    08:18:00 ✗ Failed  Bots Bot call: support-desk                        906 ms
    08:14:00 ● OK      Bots Bot call: release-notes                       853 ms
    08:10:00 ● OK      Bots Bot call: support-desk                        800 ms
-
 
 
 

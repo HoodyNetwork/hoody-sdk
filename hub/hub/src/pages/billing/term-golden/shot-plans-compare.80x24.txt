@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Plans & Billing            ! Wallet $42.50  Low · 1 unpaid server  [Add funds]
+ Billing                                        Wallet $42.50  [⋯]  [Add funds]
  Your computers run on a server. A larger plan lets you run more of them
  or give each one more power.
-  Plans   Bare metal   Wallet & usage   Documents
- ━━━━━━━───────────────────────────────────────────────────────────────────────
- │ ✗ Bright Lynx: On hold — deleted in 6 days (Nov 17, 2026 UTC)     [Pay now]
-   quit the Hub.
-
-
-   Bots you can share                     Full SSH access
-   One link per Bot: people chat on       SSH with your key, a terminal on
-   the web, agents call it by API or      the web, or the Hoody CLI.
-   MCP.                                                                       █
+  Wallet & usage   Plans   Bare metal   Documents
+ ─────────────────━━━━━━━──────────────────────────────────────────────────────
+   6 vCPU · 16 GB memory · 200 GB disk · Network up to 200 Mbps
+   Up to 30 computers · 10 mailboxes @hoody.email · 250 emails a day
+   Build larger projects in parallel.
+   ▸ Everything in Pro                                                        █
                                                                               █
-                                                                              ▀
-   Sites & domains                        Encryption on every host
-   Host sites on your computers.          Full-disk encryption is always on,
-   Connect your own domains, HTTPS        with keys held off the machine.
-   included.
+ Paid monthly from your wallet                                                █
 
+ ▪ Free, $0 a month  Up to 3 computers  Your server Vivid Hawk stays on Free.
+ @ 2 mailboxes @hoody.email · 5 emails a day
+ About Free
 
- Compare plans
+ Bare metal                               From $29.90/mo  [Browse machines →]
+   ▸ Your own physical server  Instant delivery when in stock
+
+ ▾ Compare plans
+   Each server shares its memory, storage and processing power across its
+   computers.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

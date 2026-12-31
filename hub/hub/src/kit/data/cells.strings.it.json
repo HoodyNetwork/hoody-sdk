@@ -3,7 +3,7 @@
   "progress.some": "{{done}} finora",
   "progress.start": "In avvio",
   "progress.meter": "{{name}}: {{words}}",
-  "unknown": "Esito sconosciuto",
+  "unknown": "Potrebbe essere andata a buon fine",
   "check.again": "Ricontrolla",
   "check.busy": "Verifica in corso…",
   "check.busyWhy": "Nuova lettura della risposta. L'invio non si ripete."

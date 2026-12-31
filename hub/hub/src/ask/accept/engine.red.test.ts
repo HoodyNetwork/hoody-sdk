@@ -54,6 +54,51 @@ describe('a fulfilled decision reply proves nothing unless it is the documented 
   });
 });
 
+describe('a late approval without a gate-resolution frame', () => {
+  it.each([
+    { code: 'stale_gate', sameId: true, own: false },
+    { code: 'no_pending_gate', sameId: false, own: false },
+    { code: 'gate_already_resolved', sameId: false, own: false },
+    { code: 'gate_already_resolved', sameId: true, own: true },
+  ])('$code (same id $sameId, our resolution $own) reads the current card without repeating the approval', async ({ code, sameId, own }) => {
+    const eng = await parked();
+    const agent = w!.agent;
+    const sid = eng.record!.s!;
+    const old = eng.getSnapshot().gates[0]!.gate;
+    const next = { id: sameId ? old.id : 'gate-next', generation: sameId ? old.generation + 1 : old.generation };
+    const sent: { gate_id: string; generation: number; approved: boolean }[] = [];
+    let reads = 0;
+    agent.confirm = (_sid, body) => {
+      sent.push(body);
+      if (sent.length > 1) return Promise.resolve({ status: 'ok' });
+      // Only /state can reveal the replacement. No frame is emitted.
+      const current = agent.peek(sid).gate!;
+      Object.assign(current, next);
+      current.payload.gate_cause = 'opens_access';
+      reads = posts(agent, 'state').length;
+      const details = code === 'gate_already_resolved' ? {
+        gate_id: old.id, generation: old.generation, outcome: 'answered',
+        request_id: own ? body.request_id : 'hx-' + 'b'.repeat(24),
+        decision: { approved: true, persist_dirs: false, session_scope: false, trust_computer: false },
+      } : undefined;
+      return Promise.reject({ status: 409, code, details });
+    };
+    const rid = eng.decide('once', undefined, old);
+    await w!.flush(400);
+    expect(posts(agent, 'state').length).toBeGreaterThan(reads);
+    expect(sent).toMatchObject([{ gate_id: old.id, generation: old.generation, approved: true }]);
+    expect(eng.getSnapshot().gates).toMatchObject([{ gate: { ...next, kind: 'confirm', cause: 'opens_access' }, decision: null, decidable: true }]);
+    expect(eng.canDismiss(next.id)).toBe(false);
+    expect(eng.decide('once', undefined, old)).toBeNull();
+    // An unfamiliar cause still offers the ordinary choices. Only a new press answers this generation.
+    eng.decide('deny', undefined, next);
+    await w!.flush(400);
+    expect(sent).toHaveLength(2);
+    expect(sent[1]).toMatchObject({ gate_id: next.id, generation: next.generation, approved: false });
+    expect(decisions(w!).map((e) => e.k)).toEqual(code === 'gate_already_resolved' ? [] : [rid]);
+  });
+});
+
 describe('a gate-resolution frame settles a decision only if it says something', () => {
   it('an event.gate_resolved naming neither an outcome nor a request id, then 409 stale_gate: the entry stays', async () => {
     const eng = await parked();

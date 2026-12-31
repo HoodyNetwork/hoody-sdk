@@ -10,7 +10,7 @@
  Vault                 │   Get a shared plan  [Go to Home]
                        │
 On this computer       │  Linux desktop · Terminal · Files · Bots · AI · Web addresses
- Programs              │
+ Programs & apps       │
  Schedules             │  ┌────────────────────────────────────────────┐  ┌───────────────────────────────────────────┐
  Scripts               │  │ Shared plan                         · Plus │  │ Bare metal             · Instant delivery │
  Logs                  │  │ Your own Computers+Bots on a shared        │  │ A whole machine for you alone.            │

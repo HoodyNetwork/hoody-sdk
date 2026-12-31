@@ -2,7 +2,9 @@
 // Every send is a held change: a lost answer holds the button and offers Check again, never a second send. An invite code is shown
 // once, from the code holder (codes.ts: one per chat app, cleared by Done, a cancel, the code's expiry or the drawer closing), and is
 // never put in a lock key, an identity or a change's answer.
-import { Stack, AnatomySection, Band, Button, CardScope, CHAT_SLOTS, ChatNames, Checkbox, ChoiceCards, ConfirmDialog, DataTable, Dialog, EmptyState, Fieldset, FormSection, RowNote, SecretField, Select, Switch, TextField, createColumnHelper, hubLocale, useStrings, type ActionSpec, type RowActionEntry, type StringKey } from '@kit';
+import { hostEnv } from '@core';
+import { UnderHead } from '../../../kit/calm/Stands';
+import { Stack, AnatomySection, Band, Button, CardScope, CHAT_SLOTS, ChatNames, Checkbox, ChoiceCards, ConfirmDialog, DataTable, Dialog, EmptyState, Fieldset, FormSection, RowNote, SecretField, Select, Switch, TextField, createColumnHelper, formatTime, useDrawerParam, useStrings, type ActionSpec, type RowActionEntry, type StringKey } from '@kit';
 import { Fragment, useEffect, useMemo, useState, type ReactElement, type ReactNode } from 'react';
 import { LANGS, effectiveOf, platformIdOk, tooLong, NAME_MAX } from '../chatSettings';
 import { adoptDemo, beginIssue, clearCode, settlePress, useCodeMayHaveChanged, useHeldCode, type HeldCode } from '../codes';
@@ -11,6 +13,7 @@ import { RIGHTS, ownerCodeOff, ownerless, type Change, type Channel, type Channe
 import strings from '../strings.en.json';
 import { dialogOutcome } from './Bits';
 import { InviteSteps } from './ChatFlow';
+import openWords from './ChatOpen.strings.en.json';
 import { PairLink } from './PairLink';
 import { PressRefused, type RefusedPress } from './ChatSettings';
 import { FACTS_IN_CELL, rowFactFields } from './RowFacts';
@@ -18,6 +21,8 @@ import l from './link.module.css';
 import s from './pane.module.css';
 import { ownSentence } from './textBits';
 
+/** The shape of a person's ID in each app: the same in every language. */
+const USER_ID_EXAMPLE: Record<Channel['kind'], string> = { telegram: '123456789', slack: 'U0123ABCDEF', discord: '123456789012345678' };
 type ChangeT = Change<ChannelChange, ChannelVars>;
 const colP = createColumnHelper<Person>();
 type Dlg = { kind: 'add' } | { kind: 'edit'; person: Person } | { kind: 'remove'; person: Person } | null;
@@ -47,7 +52,7 @@ export function IssuedCodeField({
   pair?: { uid: string; channel: Channel };
 }) {
   const t = useStrings(strings);
-  const until = issued.expiresAt > 0 ? t('chan.code.expires', { time: new Intl.DateTimeFormat(hubLocale(), { hour: '2-digit', minute: '2-digit' }).format(new Date(issued.expiresAt)) }) : '';
+  const until = issued.expiresAt > 0 ? t('chan.code.expires', { time: formatTime(issued.expiresAt) }) : '';
   const field = <SecretField label={text} value={issued.code} description={until ? `${note} ${until}` : note} onWipe={onWipe} />;
   if (!pair) return field;
   return (
@@ -58,9 +63,15 @@ export function IssuedCodeField({
   );
 }
 
+/** What whoever may write to the Bot can ask it for: beside every choice that lets a person in. */
+function CanAsk() {
+  const o = useStrings(openWords);
+  return <Band live="off" size="table" /* noDetails: says what the right to talk opens; nothing was refused */>{o('warn')}</Band>;
+}
+
 /** The rights as checkboxes. `titled`: a named set (the kit Fieldset); without it the form section around them is their title. The right
  *  to decide approvals makes the Bot work for that person as for the owner: the box says so, and ticking it only asks (`onAskGates`);
- *  the answer ticks it. */
+ *  the answer ticks it. Under them, what everybody who may talk to the Bot can get at (CanAsk). */
 function RightsBoxes({ value, onChange, onAskGates, isDisabled, titled }: { value: readonly Right[]; onChange: (v: readonly Right[]) => void; onAskGates: () => void; isDisabled?: boolean; titled?: boolean }) {
   const t = useStrings(strings);
   const boxes = (
@@ -81,6 +92,7 @@ function RightsBoxes({ value, onChange, onAskGates, isDisabled, titled }: { valu
         isDisabled={isDisabled}
         onChange={(on) => { if (on) onAskGates(); else onChange(value.filter((x) => x !== 'gates')); }}
       />
+      <CanAsk />
     </div>
   );
   return titled ? <Fieldset label={t('chan.person.rights')}>{boxes}</Fieldset> : boxes;
@@ -115,7 +127,9 @@ export function PeopleSection({ channel, change, botUid, onSettings, onSetup, co
   const app = t(`chan.kind.${channel.kind}`);
   const appSlot = CHAT_SLOTS[channel.kind];
   const langName = (x: string): string => (`set.v.lang.${x}` in strings ? t(`set.v.lang.${x}` as StringKey<typeof strings>) : x);
+  const [win, showPerson, close] = useDrawerParam('win');
   const [dlg, setDlg] = useState<Dlg>(null);
+  const [openedAt, setOpenedAt] = useState<string>();
   // The code holder has one code per chat app; People shows it when it is an invite (an owner code shows in Setup).
   const holder = useHeldCode(botUid, channel.id);
   const invite = holder?.kind === 'invite' ? holder : null;
@@ -147,7 +161,9 @@ export function PeopleSection({ channel, change, botUid, onSettings, onSetup, co
   const [inviteRights, setInviteRights] = useState<readonly Right[]>(['chat']);
   const [makeHome, setMakeHome] = useState(false);
   // The place that asks whether a person may decide approvals (the box is ticked by the answer, never by the press alone).
-  const [askGates, setAskGates] = useState<'person' | 'invite' | null>(null);
+  const [rightsQuestion, askRights, closeRights] = useDrawerParam('rights');
+  const askGates = rightsQuestion === 'invite' && !dlg ? 'invite'
+    : rightsQuestion === 'person' && (dlg?.kind === 'add' || dlg?.kind === 'edit') ? 'person' : null;
   // An invite code works only while direct messages are set to pairing: under the other policies the agent issues it and then
   // refuses to redeem it. A policy the Hub does not know yet is not blocked.
   const policy = effectiveOf(channel.view, 'dm_policy');
@@ -159,7 +175,15 @@ export function PeopleSection({ channel, change, botUid, onSettings, onSetup, co
     return change.run({ ...vars, channelId: channel.id });
   };
   const own = (action: string, target = '') => (last === `${action}:${target}` ? dialogOutcome(change) : undefined);
-  const open = (d: Dlg) => {
+  const [steerMode, setSteerMode] = useState(false);
+  const open = (d: NonNullable<Dlg>) => showPerson(d.kind === 'add' ? 'bot-person-add' : `bot-person-${d.kind}:${d.person.id}`);
+  // Seed the form once per opening. Further reads follow only the untouched fields.
+  if (openedAt !== win) {
+    setOpenedAt(win);
+    const person = win?.startsWith('bot-person-') ? channel.principals.find((p) =>
+      win === `bot-person-edit:${p.id}` || win === `bot-person-remove:${p.id}`) : undefined;
+    const d: Dlg = win === 'bot-person-add' ? { kind: 'add' }
+      : person ? { kind: win?.startsWith('bot-person-edit:') ? 'edit' : 'remove', person } : null;
     setLast('');
     setUserId('');
     setIdTouched(false);
@@ -171,8 +195,7 @@ export function PeopleSection({ channel, change, botUid, onSettings, onSetup, co
     setTouched({});
     setOwnersAtTouch(null);
     setDlg(d);
-  };
-  const close = () => setDlg(null);
+  }
   const done = (r: { outcome: string }) => {
     if (r.outcome === 'done') close();
   };
@@ -251,7 +274,6 @@ export function PeopleSection({ channel, change, botUid, onSettings, onSetup, co
     }
     void run({ action: 'personAdd', person: { platformUser: userId.trim(), name: name.trim() || undefined, ...(ownerOn ? { owner: true } : { rights }) } }).then(done);
   };
-  const [steerMode, setSteerMode] = useState(false);
   const roleTier: 'owner' | 'steer' | 'talk' = ownerOn ? 'owner' : steerMode || rights.includes('control') || rights.includes('gates') ? 'steer' : 'talk';
   const pickRole = (tier: 'owner' | 'steer' | 'talk') => {
     if (tier === 'owner') {
@@ -262,7 +284,7 @@ export function PeopleSection({ channel, change, botUid, onSettings, onSetup, co
       setSteerMode(true);
       const decides = rights.includes('gates');
       setRights(decides ? ['chat', 'control', 'gates'] : ['chat', 'control']);
-      if (!decides) setAskGates('person');
+      if (!decides) askRights('person');
     } else {
       setOwner(false);
       setSteerMode(false);
@@ -353,7 +375,7 @@ export function PeopleSection({ channel, change, botUid, onSettings, onSetup, co
   return (
     <Stack gap={6}>
       <AnatomySection id="bot-people" title={t('chan.rail.people')} description={t('chan.peopleHelp')} actions={{ primary: addAction }} state={{ kind: 'ready' }} flush={channel.principals.length > 0}>
-        <DataTable bare fill={false} label={t('chan.people.list', { name: channel.label })} presentation="list" data={channel.principals} columns={columns} getRowId={(p) => p.id} noViewMenu sortParam={false} onRowAction={(p) => !busy && open({ kind: 'edit', person: p })} actions={entries} empty={<EmptyState size="sm" icon="account" title={t('chan.people.empty')} />} />
+        <UnderHead on={hostEnv().browserPage === true}><DataTable bare fill={false} label={t('chan.people.list', { name: channel.label })} presentation="list" data={channel.principals} columns={columns} getRowId={(p) => p.id} noViewMenu sortParam={false} onRowAction={(p) => !busy && open({ kind: 'edit', person: p })} actions={entries} empty={<EmptyState size="sm" icon="account" title={t('chan.people.empty')} />} /></UnderHead>
       </AnatomySection>
 
       <AnatomySection
@@ -363,15 +385,9 @@ export function PeopleSection({ channel, change, botUid, onSettings, onSetup, co
         state={{ kind: 'ready' }}
       >
         {!invite && pairingOff ? (
-          <CardScope>
-            <EmptyState
-              size="sm"
-              icon="lock"
-              title={t('chan.invite.blockedTitle')}
-              body={t('chan.invite.needsPolicy')}
-              action={onSettings ? <Button variant="secondary" onPress={onSettings}>{t('chan.invite.openSettings')}</Button> : undefined}
-            />
-          </CardScope>
+          <Band size="table" /* noDetails: a setting of the app holds invites back, nothing was refused */ {...(onSettings ? { actions: <Button size="sm" variant="secondary" onPress={onSettings}>{t('chan.invite.openSettings')}</Button> } : {})}>
+            {t('chan.invite.needsPolicy')}
+          </Band>
         ) : invite ? (
           // The code with its note, or the rights to pick: never both. The steps stand in the same place, so they stay mounted.
           <Stack gap={4}>
@@ -388,7 +404,7 @@ export function PeopleSection({ channel, change, botUid, onSettings, onSetup, co
             <InviteSteps channel={channel} />
             <Stack gap={3}>
               <PressRefused refused={line.refused} onHide={line.hide} />
-              <RightsBoxes titled value={inviteRights} onChange={setInviteRights} onAskGates={() => setAskGates('invite')} isDisabled={busy} />
+              <RightsBoxes titled value={inviteRights} onChange={setInviteRights} onAskGates={() => askRights('invite')} isDisabled={busy} />
               <Checkbox label={t('chan.invite.makeHome')} isSelected={makeHome} isDisabled={busy} onChange={setMakeHome} />
               <div>
                 <Button busy={change.running} isDisabled={busy || inviteRights.length === 0} {...(!busy && inviteRights.length === 0 ? { disabledReason: t('chan.invite.needRight') } : {})} onPress={invited}>
@@ -400,8 +416,10 @@ export function PeopleSection({ channel, change, botUid, onSettings, onSetup, co
         )}
       </AnatomySection>
 
-      <Dialog
+      <Dialog sign="account"
         overlayId="bots-people-add"
+        dirty={userId !== '' || name !== '' || ownerOn || rights.length !== 1 || !rights.includes('chat')}
+        {...(change.running ? {} : { guardParams: ['win', 'app', 'tab', 'sel'] })}
         // One window at a time: it steps aside while its question stands, and comes back with what was typed.
         isOpen={dlg?.kind === 'add' && askGates === null}
         onOpenChange={(o) => !o && close()}
@@ -425,6 +443,7 @@ export function PeopleSection({ channel, change, botUid, onSettings, onSetup, co
             <TextField
               aria-label={t('chan.person.userId', { app })}
               description={t('chan.person.userIdHelp')}
+              placeholder={USER_ID_EXAMPLE[channel.kind]}
               isRequired
               value={userId}
               onChange={setUserId}
@@ -443,8 +462,8 @@ export function PeopleSection({ channel, change, botUid, onSettings, onSetup, co
               // With no owner yet the card is off and its own line says why, so the reason is the radio's description ("replaces the
               // current owner" would be wrong then).
               { value: 'owner', name: t('chan.person.owner'), line: t(hasOwner ? 'chan.person.ownerHelp' : 'chan.person.ownerNeedsPairing'), isDisabled: !hasOwner },
-              { value: 'steer', name: t('chan.person.roleSteer'), line: t('chan.person.roleSteerHelp'), detail: <RightsBoxes value={rights} onChange={setRights} onAskGates={() => setAskGates('person')} /> },
-              { value: 'talk', name: t('chan.person.roleTalk'), line: t('chan.person.roleTalkHelp') },
+              { value: 'steer', name: t('chan.person.roleSteer'), line: t('chan.person.roleSteerHelp'), detail: <RightsBoxes value={rights} onChange={setRights} onAskGates={() => askRights('person')} /> },
+              { value: 'talk', name: t('chan.person.roleTalk'), line: t('chan.person.roleTalkHelp'), detail: <CanAsk /> },
             ]}
           />
           {/* No owner yet: the way to the owner code under the cards, a status band with Open Setup inside it. When direct
@@ -475,10 +494,13 @@ export function PeopleSection({ channel, change, botUid, onSettings, onSetup, co
       </Dialog>
 
       {dlg?.kind === 'edit' && (
-        <Dialog
+        <Dialog sign="account"
           overlayId="bots-people-edit"
+          dirty={!editPatchEmpty}
+          {...(change.running ? {} : { guardParams: ['win', 'app', 'tab', 'sel'] })}
           isOpen={askGates === null}
           onOpenChange={(o) => !o && close()}
+          why={t('chan.person.editWhy')}
           title={t('chan.person.editTitle', { name: label(dlg.person, t('chan.person.noName')) })}
           size="lg"
           primaryLabel={t('chan.person.save')}
@@ -518,13 +540,13 @@ export function PeopleSection({ channel, change, botUid, onSettings, onSetup, co
               ownerMoved,
             )}
             {gone && <Band size="table">{t('chan.person.gone')}</Band>}
-            <RightsBoxes value={ownerV ? RIGHTS : rightsV} onChange={pickRights} onAskGates={() => setAskGates('person')} isDisabled={ownerV} />
+            <RightsBoxes value={ownerV ? RIGHTS : rightsV} onChange={pickRights} onAskGates={() => askRights('person')} isDisabled={ownerV} />
           </FormSection>
         </Dialog>
       )}
 
       {dlg?.kind === 'remove' && (
-        <ConfirmDialog
+        <ConfirmDialog sign="account"
           overlayId="bots-people-remove"
           isOpen
           onOpenChange={(o) => !o && close()}
@@ -550,17 +572,17 @@ export function PeopleSection({ channel, change, botUid, onSettings, onSetup, co
       )}
 
       {/* In the place of the dialog that asks, or over the section that does: its answer only ticks the box there, the form's own button sends it. */}
-      <ConfirmDialog
+      <ConfirmDialog sign="shield"
         overlayId="bots-people-gates"
         isOpen={askGates !== null}
-        onOpenChange={(o) => !o && setAskGates(null)}
+        onOpenChange={(o) => !o && closeRights()}
         title={t('chan.gates.askTitle')}
         body={[t('chan.right.gatesHelp'), t('chan.gates.askSetting', { setting: t('set.n.gate_deciders') })].join(' ')}
         confirmLabel={t('chan.gates.askGo')}
         onConfirm={() => {
           if (askGates === 'invite') setInviteRights(withGates);
           else pickRights(withGates(rightsV));
-          setAskGates(null);
+          closeRights();
         }}
       />
     </Stack>

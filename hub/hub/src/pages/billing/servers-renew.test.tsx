@@ -17,16 +17,19 @@ const open = async (state: string, rules: FixtureRule[] = []) => {
   ({ queryClient: qc } = await renderPage(page, { path: '/billing?view=wallet', state, rules }));
   return screen.findByRole('region', { name: strings['subs.heading'] }, timeout);
 };
+/** What stands under Tokyo Workshop's row, opened when it is not; also behind an open question. */
 async function tokyo(section: HTMLElement) {
-  const table = await within(section).findByRole('table', { name: strings['subs.heading'] }, timeout);
+  const press = await within(section).findByRole('button', { name: 'Tokyo Workshop', hidden: true }, timeout);
+  if (press.getAttribute('aria-expanded') !== 'true') await userEvent.click(press);
   return waitFor(() => {
-    const row = within(table).getAllByRole('row').find((r) => r.textContent?.includes('Tokyo Workshop'));
-    expect(row).toBeDefined();
-    return row!;
+    const more = press.closest('li')!.nextElementSibling as HTMLElement | null;
+    expect(more).toHaveTextContent(strings['more.pay']);
+    return more!;
   }, timeout);
 }
 const toggle = (row: HTMLElement) => within(row).queryByRole('switch', { name: /Auto-renew for Tokyo Workshop/i });
-const inlineExtend = (row: HTMLElement) => within(row).queryByRole('button', { name: /^Extend rental for Tokyo Workshop$/ });
+/** The one button of the row itself. */
+const inlineExtend = (more: HTMLElement) => within(more.previousElementSibling as HTMLElement).queryByRole('button', { name: /^Extend rental for Tokyo Workshop$/ });
 const dialog = () => screen.findByRole('alertdialog', {}, timeout);
 
 beforeEach(resetExtendFixture);
@@ -38,7 +41,7 @@ describe('Dedicated auto-renew', { timeout: 45000 }, () => {
     const row = await tokyo(s);
     expect(toggle(row)).toBeNull();
     expect(inlineExtend(row)).toBeVisible();
-    expect(s).toHaveTextContent(strings['servers.manualHint']);
+    expect(row).toHaveTextContent(strings['servers.manualRow']);
   });
 
   it('off: the row shows the term and price the API would renew for, and turning on asks with them first', async () => {
@@ -62,8 +65,9 @@ describe('Dedicated auto-renew', { timeout: 45000 }, () => {
     expect(on).toHaveTextContent(/Renews [A-Z][a-z]{2} \d/);
     expect(on).toHaveTextContent('$99.00 every 90 days');
     expect(on).toHaveTextContent(strings['servers.renewCard']);
-    // While it renews by itself, Extend rental moves to the row menu.
+    // While it renews by itself, Extend rental is no longer the next thing to do: it stands with the other changes.
     expect(inlineExtend(on)).toBeNull();
+    expect(within(on).getByRole('button', { name: 'Extend rental for Tokyo Workshop' })).toBeVisible();
   });
 
   it('on: turning it off asks first, names the end date, and sends off only on confirm', async () => {
@@ -115,16 +119,30 @@ describe('Dedicated auto-renew', { timeout: 45000 }, () => {
     const row = await tokyo(s);
     expect(row).toHaveTextContent('$39.00 every 30 days');
     expect(row).toHaveTextContent(strings['servers.renewConfirm']);
-    await userEvent.click(within(row).getByRole('button', { name: /Accept the new renewal price for Tokyo Workshop/ }));
+    // Once, in the row itself: what stands under it does not offer it a second time.
+    expect(within(row).queryByRole('button', { name: /Accept the new renewal price/ })).toBeNull();
+    await userEvent.click(within(s).getByRole('button', { name: /Accept the new renewal price for Tokyo Workshop/ }));
     await waitFor(() => expect(renewSent).toEqual([{ auto_renew: false }, { auto_renew: true }]), timeout);
     await waitFor(async () => expect(await tokyo(s)).toHaveTextContent(strings['servers.renewCard']), timeout);
-    expect(within(await tokyo(s)).queryByRole('button', { name: /Accept the new renewal price/ })).toBeNull();
+    expect(within(s).queryByRole('button', { name: /Accept the new renewal price/ })).toBeNull();
     expect(toggle(await tokyo(s))).toBeChecked();
+  });
+
+  it('a new price that can not be read is said and read again from the row, and then accepted there; nothing is sent before', async () => {
+    const s = await open('wallet-renew-confirm-unread');
+    expect(await tokyo(s)).toHaveTextContent(strings['servers.renewConfirmUnread']);
+    expect(within(s).queryByRole('button', { name: /Accept the new renewal price/ })).toBeNull();
+    setRenewQuote(3900);
+    await userEvent.click(within(s).getByRole('button', { name: 'Read the new price of Tokyo Workshop again' }));
+    expect(await within(s).findByRole('button', { name: /Accept the new renewal price for Tokyo Workshop/ }, timeout)).toBeEnabled();
+    expect(await tokyo(s)).toHaveTextContent(strings['servers.renewConfirm']);
+    expect(renewSent).toEqual([]);
   });
 
   it('an accept whose second step is refused says auto-renew is off now and offers to turn it on', async () => {
     const s = await open('wallet-renew-confirm-rate');
-    await userEvent.click(within(await tokyo(s)).getByRole('button', { name: /Accept the new renewal price for Tokyo Workshop/ }));
+    await tokyo(s);
+    await userEvent.click(within(s).getByRole('button', { name: /Accept the new renewal price for Tokyo Workshop/ }));
     await waitFor(() => expect(renewSent).toEqual([{ auto_renew: false }, { auto_renew: true }]), timeout);
     expect(await within(s).findByText(/Auto-renew is off now: the new price wasn't accepted\. Turned on, it renews at \$39\.00 every 30 days/, {}, timeout)).toBeVisible();
     expect(within(s).getByRole('button', { name: 'Turn on at $39.00' })).toBeVisible();
@@ -165,7 +183,8 @@ describe('Dedicated auto-renew', { timeout: 45000 }, () => {
 
   it('an accept whose first step offers another price stops there: off, the new price shown, never sent on unseen', async () => {
     const s = await open('wallet-renew-confirm-moved');
-    await userEvent.click(within(await tokyo(s)).getByRole('button', { name: /Accept the new renewal price for Tokyo Workshop/ }));
+    await tokyo(s);
+    await userEvent.click(within(s).getByRole('button', { name: /Accept the new renewal price for Tokyo Workshop/ }));
     // The turn-off answered with $79.00, not the $39.00 accepted: no second send.
     expect(await within(s).findByText(/renews at \$79\.00 every 30 days/, {}, timeout)).toBeVisible();
     expect(renewSent).toEqual([{ auto_renew: false }]);

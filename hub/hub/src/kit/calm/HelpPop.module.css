@@ -1,0 +1,8 @@
+.help { display: grid; gap: var(--sp-3); }
+.help p { margin: 0; }
+.art { padding-block: var(--sp-2); line-height: 0; }
+.facts { display: grid; gap: var(--sp-1); margin: 0; padding: 0; color: var(--hx-muted); }
+.facts > li { display: grid; grid-template-columns: 6px minmax(0, 1fr); align-items: baseline; column-gap: var(--sp-3); }
+.facts > li::before { content: ""; inline-size: 6px; block-size: 6px; background: currentcolor; transform: translateY(-2px); }
+.help .more { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); padding-block-start: var(--sp-3); border-block-start: 1px solid var(--hx-line); }
+.more > span { color: var(--hx-muted); }

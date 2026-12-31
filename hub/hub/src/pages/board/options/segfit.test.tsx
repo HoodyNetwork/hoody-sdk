@@ -70,7 +70,7 @@ const row = (id: string) => {
 };
 // By role in the DOM, not the accessibility tree: the terminal rows sit in a closed section.
 const segments = (id: string) => [...row(id).querySelectorAll('[role="radio"]')].map((r) => r.textContent?.trim());
-const select = (id: string) => row(id).querySelector<HTMLElement>('button[aria-haspopup="listbox"]');
+const select = (id: string) => row(id).querySelector<HTMLElement>('button[aria-expanded]');
 
 describe('Options drawer: a segmented row shows whole labels or a Select', () => {
   it('the Opens row of a notes tile: a Select with the current choice when its labels do not fit, segments when they do', () => {

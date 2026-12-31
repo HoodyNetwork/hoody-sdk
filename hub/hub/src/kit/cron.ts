@@ -115,6 +115,85 @@ function fieldSet(text: string, min: number, max: number): Set<number> | null {
   return out;
 }
 
+// ── The times of day an expression names, on any clock (kit/cronWords.ts says them) ─────
+
+const DAY_MIN = 1440;
+const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+const MACROS: Readonly<Record<string, string>> = {
+  '@hourly': '0 * * * *', '@daily': '0 0 * * *', '@midnight': '0 0 * * *', '@weekly': '0 0 * * 0', '@monthly': '0 0 1 * *', '@yearly': '0 0 1 1 *', '@annually': '0 0 1 1 *',
+};
+
+/** When an expression runs: its times of day in minutes, and the days it is kept to (null: every one of them). */
+export interface CronTimes { times: number[]; weekdays: number[] | null; dates: number[] | null; months: number[] | null }
+
+const sorted = (s: Iterable<number>): number[] => [...new Set(s)].sort((a, b) => a - b);
+
+/** The times of an expression (five fields, six with a seconds field of 0, or a macro), moved by `shift` minutes onto another
+ *  clock. null: not readable here, a day of the month together with a weekday, or days that are not whole days on that clock. */
+export function cronTimes(expr: string, shift = 0): CronTimes | null {
+  const e = expr.trim();
+  let f = (MACROS[e.toLowerCase()] ?? e).split(/\s+/);
+  const six = f.length === 6;
+  if (six) {
+    // The web program counts its weekdays from another day, so only their names are read there.
+    if (f[0] !== '0' || /\d/.test(f[5] ?? '')) return null;
+    f = f.slice(1);
+  }
+  if (f.length !== 5) return null;
+  const named = (text: string, names: readonly string[], first: number): string => text.replace(/[a-z]{3}/gi, (w) => (names.includes(w.toUpperCase()) ? String(names.indexOf(w.toUpperCase()) + first) : w));
+  const fields = [f[0]!, f[1]!, f[2]!, named(f[3]!, MONTHS, 1), named(f[4]!, DAYS, 0)];
+  const sets = fields.map((text, i) => fieldSet(text, FIELDS[i]!.min, FIELDS[i]!.max));
+  if (sets.some((x) => !x)) return null;
+  const [mins, hours, doms, months, dows0] = sets as Set<number>[];
+  const dows = new Set([...dows0!].map((d) => d % 7));
+  const anyDate = doms!.size === 31, anyDay = dows.size === 7;
+  if (!anyDate && !anyDay) return null;
+  // Both named, and one of them is every day: either is enough, so it is every day.
+  const either = !fields[2]!.startsWith('*') && !fields[4]!.startsWith('*');
+  let weekdays = anyDay || either ? null : sorted(dows);
+  const dates = anyDate || either ? null : sorted(doms!);
+  const inMonths = months!.size === 12 ? null : sorted(months!);
+  const all = [...hours!].flatMap((h) => [...mins!].map((m) => h * 60 + m + shift));
+  if (weekdays || dates || inMonths) {
+    const by = new Set(all.map((x) => Math.floor(x / DAY_MIN)));
+    const [moved = 0] = by;
+    if (by.size > 1 || (moved !== 0 && (dates || inMonths))) return null;
+    weekdays = weekdays && sorted(weekdays.map((d) => (d + moved + 7) % 7));
+  }
+  return { times: sorted(all.map((x) => ((x % DAY_MIN) + DAY_MIN) % DAY_MIN)), weekdays, dates, months: inMonths };
+}
+
+/** Whether an expression moved by `ahead` minutes runs at this moment of the reader's clock (`local`: ms since 1970 as that clock shows
+ *  it). What can't be moved there is said on its own clock, so it contradicts nothing: true. */
+export function cronFits(expr: string, ahead: number, local: number): boolean {
+  const c = cronTimes(expr, ahead);
+  if (!c) return true;
+  const d = new Date(local);
+  return c.times.includes(d.getUTCHours() * 60 + d.getUTCMinutes()) && (!c.weekdays || c.weekdays.includes(d.getUTCDay())) && (!c.dates || c.dates.includes(d.getUTCDate()));
+}
+
+/** The rhythm in times of day: one step the whole day through, one step from a first to a last time (which may be past midnight),
+ *  the same minutes of every hour, or only times. */
+export type Rhythm =
+  | { k: 'step'; every: number; first: number }
+  | { k: 'span'; every: number; first: number; last: number }
+  | { k: 'minutes'; minutes: number[] }
+  | { k: 'times'; times: number[] };
+
+export function rhythmOf(times: readonly number[]): Rhythm {
+  const n = times.length;
+  if (n < 3) return { k: 'times', times: [...times] };
+  const gaps = times.map((x, i) => (i + 1 < n ? times[i + 1]! - x : times[0]! + DAY_MIN - x));
+  if (gaps.every((g) => g === gaps[0])) return { k: 'step', every: gaps[0]!, first: times[0]! };
+  // The day of a span ends at its longest pause.
+  const pause = gaps.indexOf(Math.max(...gaps));
+  const rest = gaps.filter((_, i) => i !== pause);
+  if (n > 3 && rest.every((g) => g === rest[0])) return { k: 'span', every: rest[0]!, first: times[(pause + 1) % n]!, last: times[pause]! };
+  const minutes = sorted(times.map((x) => x % 60));
+  if (n === 24 * minutes.length) return { k: 'minutes', minutes };
+  return { k: 'times', times: [...times] };
+}
+
 /**
  * The next `count` runs of a five-field expression after `now`, on the computer's clock (`offset` is
  * its distance from UTC in seconds). A field out of range names itself. Day and weekday combine the

@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Plans & Billing                          ! Wallet $42.50  Low · 8 unpaid servers  [Add funds]
- Computers             │  Your computers run on a server. A larger plan lets you run more of them
- Files                 │  or give each one more power.
- Bots                  │
- Email               3 │   Plans   Bare metal   Wallet & usage   Documents
- Domains               │  ━━━━━━━──────────────────────────────────────────────────────────────────────────────────────
- Board                 │  │ ✗ 8 servers on hold · first deleted in 6 days                             [Review servers]
- Demo                  │  │   Staging 2: On hold — deleted in 6 days (Nov 17, 2026 UTC)
- Vault                 │  │   Staging 5: On hold — deleted in 6 days (Nov 17, 2026 UTC)
-                       │  │   Staging 8: On hold — deleted in 6 days (Nov 17, 2026 UTC)
-On atlas ▾             │  │   5 more servers are held
- Programs              │
- Schedules             │  (•) Buy a new server  ( ) Upgrade a server 16  Manage servers and renewals                  █
- Scripts               │                                                                                              █
- Logs                  │  Available in Germany, Finland, Singapore · Choose in checkout                               █
- Tunnels               │  Plus  ✦ Recommended · 8 on this plan                           $10 / month   Choose Plus →  █
- Notes                 │    3 vCPU · 6 GB memory · 75 GB disk · Network up to 50 Mbps                                 █
- AI    Waiting for you │    Up to 12 computers · 10 mailboxes @hoody.email · 50 emails a day                          █
- VMs                   │    Host a site or keep a bot running.                                                        █
-                       │    The lowest monthly rate among these plans.                                                ▀
-                       │    ▸ Everything in Plus
+ Home                  │  Billing                             ! Wallet $42.50  Low · 8 unpaid servers  [⋯]   Add funds
+ Computers             │  Manage your servers, check your balance and track AI usage.
+ Files                 │
+ Bots                2 │   Wallet & usage   Plans   Bare metal   Documents
+ Email               3 │  ━━━━━━━━━━━━━━━━─────────────────────────────────────────────────────────────────────────────
+ Addresses             │  │ ! 8 servers are on hold. The first is deleted after Nov 17, 2026 if not paid.
+ Apps                  │  │   Staging 2: deleted after Nov 17, 2026
+ Board                 │  │   Staging 5: deleted after Nov 17, 2026
+ Browsers              │  │   Staging 8: deleted after Nov 17, 2026
+ Demo                  │  │   5 more servers are held
+ Vault                 │
+                       │                                                                                              █
+On atlas ▾             │    ▪ Available balance                            ◷ Next renewals and end dates              █
+ Programs              │    $42.50                                         Manage servers and renewals                █
+ Schedules             │                                                                                              █
+ Scripts               │    Pays for servers and domains. Bonus and        ▪ Tokyo Workshop                           █
+ Logs                  │    Referral credit normally pay for servers       Rental ends Nov 14, 2026                   █
+ Tunnels               │    only.                                                                                     █
+ Notes                 │                                                   ▪ Staging 1                                ▀
+ AI    Waiting for you │    Review AI usage Your reservations              Renews Nov 22, 2026             $10.00/mo
+ VMs                   │
                        │
-                       │  ───────────────────────────────────────────────────────────────────────────────────────────
-                       │  Pro  Shared server · 16 on this plan                            $25 / month  [Choose Pro →]
-                       │    6 vCPU · 16 GB memory · 200 GB disk · Network up to 200 Mbps
-Account                │    Up to 30 computers · 10 mailboxes @hoody.email · 250 emails a day
-▌Plans & Billing       │    Build larger projects in parallel.
- Referrals             │    ▸ Everything in Pro
- Keys and tokens       │
- API                   │  Paid monthly from your wallet
- Notifications      26 │
- Account               │  ───────────────────────────────────────────────────────────────────────────────────────────
                        │
- + Rent servers        │  Bare metal                                              From $29.90/mo  [Browse machines →]
- Guide                 │    ▸ Your own physical server  Instant delivery
- Support             2 │
-                       │   Free · $0/mo Up to 3 computers · You keep your free server when you buy a plan. About Free
-hub.example.test       │   @ 3 mailboxes @hoody.email · 5 emails a day
+                       │  Your servers                                                          How to cancel a server
+                       │
+Account                │  / Search                   Filters ▾                                 34 servers  [↻ Refresh]
+▌Billing               │
+ Referrals             │    DE Staging 2                                                  ✗ On hold         [Pay now]█
+ Keys and tokens       │    Pro plan · Frankfurt, Germany · Unpaid since Oct 20, 2026 · $25.00/mo                    █
+ API                   │                                                                                             █
+ Notifications      17 │    DE Staging 5                                                  ✗ On hold         [Pay now]█
+ Account               │    Pro plan · Frankfurt, Germany · Unpaid since Oct 20, 2026 · $25.00/mo                    █
+                       │                                                                                             █
+ + Rent servers        │    DE Staging 8                                                  ✗ On hold         [Pay now]█
+ Guide                 │    Pro plan · Frankfurt, Germany · Unpaid since Oct 20, 2026 · $25.00/mo                    █
+ Support             2 │                                                                                             ░
+                       │    DE Staging 11                                                 ✗ On hold         [Pay now]░
+hub.example.test       │    Pro plan · Frankfurt, Germany · Unpaid since Oct 20, 2026 · $25.00/mo                    ░
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

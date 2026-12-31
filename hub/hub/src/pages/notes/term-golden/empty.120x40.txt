@@ -10,7 +10,7 @@
  Vault                 │
                        │     + New note   Computers
 On this computer       │
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

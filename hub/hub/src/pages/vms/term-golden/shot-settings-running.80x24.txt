@@ -6,7 +6,7 @@
  ──────────────────────────────────────────────────━━━━━━━━━━──────────────────
  ── Settings ──────────────────────────────────────────────────────────────────
  Shut the VM down to change this.
- Memory (GiB)                2 GB
+ Memory (GB)                 2 GB
  CPUs                        2
  Start with the computer     Yes
  Shut-down wait (seconds)    Default

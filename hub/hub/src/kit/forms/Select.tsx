@@ -1,22 +1,25 @@
 // Select, Combobox and EntityPicker: one of a known set, picked from a list under the field.
-// Which one: Select for one of a known set (it grows its own search above 7 options); Combobox only where the
+// Which one: Select for one of a known set (it draws kit/pick's PlainPick); Combobox only where the
 // person types in the field itself; EntityPicker is a Combobox over entities from a query, with loading and error
 // lines. For 2 to 5 choices worth seeing at once use RadioGroup; for computers, models and other entities with their
 // own rows use a kit/pickers picker.
 import { createContext, memo, type FocusEvent, type KeyboardEvent, type PointerEvent, type ReactNode, type Ref, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { Button as AriaButton, ButtonContext, ComboBox, ComboBoxStateContext, Input, Header, ListBox, ListBoxItem, ListBoxSection, Popover, Select as AriaSelect, SelectStateContext, SelectValue, Text, useFilter } from 'react-aria-components';
+import { Button as AriaButton, ButtonContext, ComboBox, ComboBoxStateContext, Input, Header, ListBox, ListBoxItem, ListBoxSection, Popover, Text, useFilter } from 'react-aria-components';
 import { memoGroups, sameListProps } from '../listMemo';
 import { cx } from '../controls/Button';
 import { useDisabledPressRef } from '../controls/disabledPress';
 import { TextButton } from '../controls/Link';
 import { Icon } from '../icons';
-import { AddRow, type PickerAdd } from '../pickers/AddRow';
+import type { PickerAdd } from '../pickers/AddRow';
 import { unflagged } from '../format';
 import { ErrorDetails, errorSentence, pendingFacts, useErrorInfo } from '../states/ErrorDetails';
 import { Spinner } from '../states/States';
 import stateStrings from '../states/strings.en.json';
 import { useStrings } from '../strings';
 import kitStrings from '../strings.en.json';
+import { MenuFrame, menuPopoverClass } from '../overlays/Menu';
+import { MenuSign } from '../overlays/MenuSign';
+import { POPOVER_OFFSET } from '../overlays/shared';
 import b from './fieldBox.module.css';
 import { type FieldChrome, type FieldWidth, fieldWidthClass } from './fields';
 import f from './fields.module.css';
@@ -26,7 +29,9 @@ import { describedProps } from './described';
 import { isComposing, isOwnEnter } from './ime';
 import { pageErrorProps } from './pageError';
 import { FieldLabel, FieldNotes } from './FieldShell';
-import { type Option, SELECT_SEARCH_ABOVE, groupOf, optionSections, selectRows } from './more.pure';
+import { PickField } from '../pick/PickField';
+import { PlainPick } from '../pick/things';
+import { type Option, groupOf, optionSections } from './more.pure';
 
 // The pure rules live in more.pure.ts (shared with the terminal); their names stay importable from here.
 export { SELECT_SEARCH_ABOVE, SELECT_MAX_ROWS, selectSections } from './more.pure';
@@ -37,7 +42,7 @@ export type { Option } from './more.pure';
 function OptionBody({ o, check, slots = false }: { o: Option; check: boolean; slots?: boolean }) {
   return (
     <>
-      {o.icon && <Icon name={o.icon} />}
+      {o.icon && <MenuSign icon={o.icon} />}
       {o.swatch && o.swatch.length > 0 && (
         <span className={s.swatches} aria-hidden="true">
           {o.swatch.slice(0, 3).map((c, i) => (
@@ -111,29 +116,9 @@ export interface SelectProps<V extends string> extends FieldChrome {
   /** The list's last line "New ..." (AddRow), under the options and outside what scrolls: makes the one that is missing.
    *  Give it a stable identity, as the other props of this field. */
   add?: PickerAdd | undefined;
-}
-
-/** The "New ..." line in an open Select: no option, so it stands outside the listbox. The down arrow reaches it after the last
- *  option, the up arrow goes back to the list. */
-function SelectAdd({ add, boxRef, toList }: { add: PickerAdd; boxRef: Ref<HTMLDivElement>; toList: () => void }) {
-  const state = useContext(SelectStateContext);
-  return (
-    // The Select hands every button inside it the trigger's own part: this one is a button of its own.
-    <ButtonContext.Provider value={{}}>
-      {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- reason: ArrowUp from the line's button returns to the list */}
-      <div
-        ref={boxRef}
-        className={s.add}
-        onKeyDown={(e) => {
-          if (e.key !== 'ArrowUp') return;
-          e.preventDefault();
-          toList();
-        }}
-      >
-        <AddRow add={add} close={() => state?.close()} />
-      </div>
-    </ButtonContext.Provider>
-  );
+  /** false where a choice is saved at once: a stray letter on the closed field then changes nothing. Else a letter takes the
+   *  next choice that starts with it. */
+  letters?: boolean;
 }
 
 const composing = (e: KeyboardEvent): boolean => isComposing(e);
@@ -172,156 +157,31 @@ function useDisabledKeys(options: readonly Option[]) {
   }, [options]);
 }
 
-const MemoSelect = memo(SelectField, sameListProps);
-MemoSelect.displayName = 'Select';
-/** Pick one option from a searchable list. A controlled choice stays visible within the row limit. */
-export const Select = MemoSelect as typeof SelectField;
-
-function SelectField<V extends string>({ label, description, errorMessage, className, options, value, onChange, placeholder, descriptionSlots = false, indicator, width, size = 'md', triggerRef, onOpen, maxRows, add, ...rest }: SelectProps<V>) {
-  const t = useStrings(kitStrings);
-  const isDisabled = useFieldLock(rest.isDisabled);
-  const disabledKeys = useDisabledKeys(options);
-  // The trigger is disabled with the field (a form's lock ends by itself) and enabled in place.
-  const pressRef = useDisabledPressRef(triggerRef);
-  const [query, setQuery] = useState('');
-  const [open, setOpen] = useState(false);
-  const searchable = options.length > SELECT_SEARCH_ABOVE;
-  const input = useRef<HTMLInputElement | null>(null);
-  const list = useRef<HTMLDivElement | null>(null);
-  // Closed, every option is in the collection (the selected one always); open and searching, only the matches. A plain list (the
-  // options shrank to the search limit while a query was typed) has no box to clear, so it ignores the query.
-  const filter = open && searchable ? query : '';
-  const { rows, total } = useMemo(() => selectRows(options, filter, value, maxRows), [options, filter, value, maxRows]);
-  const sections = useSections(rows);
-  const picked = value === undefined ? undefined : options.find((o) => o.value === value);
-  const toList = (): void => list.current?.focus();
-  const addBox = useRef<HTMLDivElement | null>(null);
-  /** The down arrow at the list's end (or in a list with no option) goes on to the "New ..." line. */
-  const toAdd = (at: Element | null): boolean => {
-    const line = addBox.current?.querySelector('button');
-    const last = [...(list.current?.querySelectorAll('[role="option"]:not([aria-disabled="true"])') ?? [])].at(-1);
-    if (!line || (last && last !== at)) return false;
-    line.focus();
-    return true;
-  };
-  // The options shrank to the plain list while the search box had focus: the box is gone, so the keys go to the list.
-  useEffect(() => {
-    if (open && !searchable) list.current?.focus();
-  }, [open, searchable]);
-  // Typing anywhere in the list starts the search; the arrow keys come back to the list.
-  const fromList = (e: KeyboardEvent): void => {
-    if (composing(e)) {
-      // The same for the list: a fallback composition event (keyCode 229) must not reach the popup's own handlers.
-      e.stopPropagation();
-      return;
-    }
-    if (e.key === 'Escape' && query !== '') {
-      // The first Escape clears the search wherever focus is; the next one closes.
-      e.preventDefault();
-      e.stopPropagation();
-      setQuery('');
-      input.current?.focus();
-      return;
-    }
-    if (e.key === 'ArrowDown' && toAdd(e.target as Element)) {
-      e.preventDefault();
-      e.stopPropagation();
-      return;
-    }
-    if (!searchable || e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1 || e.key === ' ') return;
-    e.preventDefault();
-    e.stopPropagation();
-    setQuery((q) => q + e.key);
-    input.current?.focus();
-  };
-  const fromInput = (e: KeyboardEvent): void => {
-    if (composing(e)) {
-      // An input method owns these keys (candidate choice, Enter to commit, Escape to cancel): nothing here, nothing for the popup either.
-      e.stopPropagation();
-      return;
-    }
-    if (e.key === 'ArrowDown' || e.key === 'Enter') {
-      e.preventDefault();
-      e.stopPropagation();
-      if (rows.length > 0 || !toAdd(null)) toList();
-    } else if (e.key === 'Escape' && query !== '') {
-      e.preventDefault();
-      e.stopPropagation();
-      setQuery('');
-    } else if (e.key !== 'Tab' && e.key !== 'Escape') e.stopPropagation();
-  };
+/** Pick one option from a list. The field, the list, its search and the phone's sheet are kit/pick's PlainPick. */
+export function Select<V extends string>({ label, description, errorMessage, className, options, value, onChange, placeholder, width, size, triggerRef, onOpen, maxRows, add, letters = true, isDisabled, 'aria-label': spoken, 'aria-describedby': describedBy }: SelectProps<V>) {
   return (
-    <AriaSelect
-      {...rest}
-      {...describedProps(description)}
-      isDisabled={isDisabled}
-      selectedKey={value ?? null}
-      onSelectionChange={(k) => k !== null && onChange(String(k) as V)}
-      onOpenChange={(o) => {
-        setOpen(o);
-        if (o) onOpen?.();
-        if (!o) setQuery('');
-      }}
-      disabledKeys={disabledKeys}
-      // With nothing to pick yet, "New ..." is what the list is opened for.
-      {...(add ? { allowsEmptyCollection: true } : {})}
-      isInvalid={errorMessage ? true : undefined}
-      {...pageErrorProps(errorMessage)}
-      placeholder={placeholder ?? t('select.placeholder')}
-      data-field-control=""
-      className={cx(f.field, s.select, size === 'toolbar' && s.select_toolbar, fieldWidthClass(width), className)}
-    >
-      <FieldLabel>{label}</FieldLabel>
-      <AriaButton ref={pressRef} className={cx(b.box, s.selectBtn)}>
-        <SelectValue className={s.selectValue}>{() =>
-            picked ? (
-              <span className={s.pickedVal}>
-                <OptionBody o={picked} check={false} />
-              </span>
-            ) : (
-              (placeholder ?? t('select.placeholder'))
-            )
-          }</SelectValue>
-        <Icon name="chevrons-up-down" size="sm" className={s.chev} />
-      </AriaButton>
-      <FieldNotes description={description} errorMessage={errorMessage} />
-      <Popover className={s.popover}>
-        {searchable && (
-          <div className={s.search}>
-            <Icon name="search" size="sm" className={s.searchIcon} />
-            <input
-              ref={input}
-              className={cx(b.box, s.searchInput)}
-              type="text"
-              value={query}
-              placeholder={t('select.search')}
-              aria-label={t('select.search')}
-              autoComplete="off"
-              spellCheck={false}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={fromInput}
-            />
-          </div>
-        )}
-        <div className={s.listWrap} onKeyDownCapture={fromList}>
-          <ListBox ref={list} className={cx(s.listbox, indicator === 'radio' && s.singleChoice)} renderEmptyState={() => (options.length === 0 ? null : <div className={s.empty}>{t('combo.empty')}</div>)}>
-            <DescriptionSlots.Provider value={descriptionSlots}>
-              <Sections sections={sections} />
-            </DescriptionSlots.Provider>
-          </ListBox>
-        </div>
-        {total > rows.length && (
-          <div className={s.more} role="status">
-            {t('select.more', { count: total - rows.length })}
-          </div>
-        )}
-        {add ? <SelectAdd add={add} boxRef={addBox} toList={toList} /> : null}
-      </Popover>
-    </AriaSelect>
+    <PickField label={label ?? spoken ?? ''} labelHidden={!label} description={description} errorMessage={errorMessage} aria-describedby={describedBy} className={cx(fieldWidthClass(width), className)}>
+      {(field) => (
+        <PlainPick
+          {...field}
+          letters={letters}
+          options={options}
+          value={value}
+          onChange={onChange}
+          placeholder={placeholder}
+          size={size}
+          isDisabled={isDisabled}
+          fieldRef={triggerRef}
+          drawn={maxRows}
+          add={add}
+          onOpenChange={onOpen ? (open) => { if (open) onOpen(); } : undefined}
+        />
+      )}
+    </PickField>
   );
 }
 
-export interface ComboboxProps<V extends string> extends Omit<SelectProps<V>, 'triggerRef' | 'onOpen' | 'maxRows' | 'add'> {
+export interface ComboboxProps<V extends string> extends Omit<SelectProps<V>, 'triggerRef' | 'onOpen' | 'maxRows' | 'add' | 'letters'> {
   /** Options are filtered by what the person types: an option matches on its label, its description or its group name. */
   emptyText?: string;
   /** The input itself, so a page can focus it without searching the DOM. */
@@ -342,7 +202,7 @@ MemoCombo.displayName = 'Combobox';
 /** Filter a list from its editable field and commit one of the caller's values. */
 export const Combobox = MemoCombo as typeof ComboField;
 
-function ComboField<V extends string>({ label, description, errorMessage, className, options, value, onChange, placeholder, emptyText, width, inputRef, onCommitText, onInputText, indicator, ...rest }: ComboboxProps<V>) {
+function ComboField<V extends string>({ label, description, errorMessage, className, options, value, onChange, placeholder, emptyText, width, inputRef, onCommitText, onInputText, indicator: _indicator, ...rest }: ComboboxProps<V>) {
   const t = useStrings(kitStrings);
   const isDisabled = useFieldLock(rest.isDisabled);
   const disabledKeys = useDisabledKeys(options);
@@ -407,17 +267,17 @@ function ComboField<V extends string>({ label, description, errorMessage, classN
     >
       <FieldLabel>{label}</FieldLabel>
       <CommitText onCommitText={onCommitText} picked={picked}>
-        <Input ref={inputRef} className={cx(b.box, f.input, s.comboInput)} placeholder={placeholder} />
+        <Input ref={inputRef} className={cx(b.box, f.input, s.comboInput)} placeholder={placeholder ?? t('select.placeholder')} />
         <AriaButton ref={showRef} className={s.comboBtn} aria-label={t('combo.show')}>
           <Icon name="chevron-down" size="sm" />
         </AriaButton>
       </CommitText>
       <FieldNotes description={description} errorMessage={errorMessage} />
-      <Popover className={s.popover}>
-        <ListBox className={cx(s.listbox, indicator === 'radio' && s.singleChoice)} renderEmptyState={() => <div className={s.empty}>{emptyText ?? t('combo.empty')}</div>}>
+      <Popover className={cx(menuPopoverClass, s.comboPop)} offset={POPOVER_OFFSET}><MenuFrame>
+        <ListBox className={cx(s.listbox, s.comboList)} renderEmptyState={() => <div className={s.empty}>{emptyText ?? t('combo.empty')}</div>}>
           <Sections sections={sections} />
         </ListBox>
-      </Popover>
+      </MenuFrame></Popover>
     </ComboBox>
   );
 }

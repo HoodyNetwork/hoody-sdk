@@ -1,22 +1,26 @@
 /* The cards of a started Feed. Colours, type and controls are the kit's; here are only places and sizes.
 
-   THE MEASURES. A card is as high as what it holds, never higher, and the next one stands right under it. Only a card with a page
-   on it takes all the room but the edge of the next one (--peek): the page is what it is about.
+   A card is as high as what it holds. A page takes all the room but the next row (--peek).
+   The slots above the current one keep their full height. Only those below it can be rows.
    Question, answers and the last row always stand below each other. Where the room is low the picture gives way first, and a card
    may then be higher than the room (useStops.ts). */
 .run {
-  --edge: var(--sp-4);
+  --card-width: var(--form-max);
   --peek: 60px;
-  --answer-h: 56px;
 
   display: flex;
   flex-direction: column;
-  block-size: 100%;
   min-block-size: 0;
 }
 
+.run,
+.cards {
+  block-size: 100%;
+}
+
 /* A view stands in their place (parts/Panel.tsx Instead). */
-.run > [data-away] {
+.run > [data-away],
+.run > :has(.cards[data-away]) {
   display: none;
 }
 
@@ -24,27 +28,47 @@
 .head {
   flex: none;
   box-sizing: border-box;
-  padding-block: var(--sp-2) var(--sp-1);
-  padding-inline: var(--edge);
+  padding-block: var(--sp-2) var(--sp-3);
+  padding-inline: var(--edge) var(--edge-end, var(--edge));
 }
 
 /* On a phone the title, beside a Bot what a Feed is, and "More" at the end of it. */
 .first {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--sp-3);
+}
+
+.first,
+.side :is(.preview, .further) {
   min-block-size: 44px;
 }
 
-.tools {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: var(--sp-2);
+.first > .tools {
+  margin-inline-start: auto;
 }
 
-/* What a Feed is, always there: a line of its own under the title, beside a Bot in its place. */
+.tools {
+  flex: none;
+}
+
+/* While the sentence stands beside the buttons, the line about the Bot has the row under them. */
+.first[data-under] {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+
+.first[data-under] > .what {
+  flex: 1 1 0;
+  min-inline-size: 0;
+}
+
+.first[data-under] > .middle {
+  flex: 1 0 100%;
+  order: 1;
+}
+
+/* Before the first answer, what a Feed is: a line of its own under the title, beside a Bot in its place. */
 .what {
   grid-column: 1 / -1;
   margin: 0;
@@ -57,7 +81,7 @@
   flex: none;
   box-sizing: border-box;
   inline-size: 100%;
-  max-inline-size: calc(720px + 2 * var(--edge));
+  max-inline-size: calc(var(--card-width) + 2 * var(--edge));
   margin-inline: auto;
   padding-block-end: var(--sp-3);
   padding-inline: var(--edge);
@@ -66,8 +90,9 @@
 
 .name {
   display: flex;
+  min-inline-size: 0;
   align-items: center;
-  gap: var(--sp-3);
+  gap: var(--sp-2);
 }
 
 .title {
@@ -75,23 +100,41 @@
   letter-spacing: var(--tracking-head);
 }
 
+.run[data-split] [data-plain] .question {
+  font: var(--t-title-phone);
+}
+
 .middle {
   flex: 1;
   min-inline-size: 0;
 }
 
+/* The dot has its own space. When the actions no longer fit beside the message they wrap together under its words. */
 .line {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--sp-2);
-  min-block-size: 44px;
+  gap: var(--sp-1) var(--sp-2);
+  min-block-size: var(--hit-narrow);
+  padding-inline-start: var(--sp-4);
   font: var(--t-body);
 }
 
-/* The way on keeps the width of its words, and the text beside it wraps: under a finger the kit sets a least width for such a
-   button (Link.module.css), and it would shrink to that. */
-.line > button {
-  flex: none;
+.message {
+  position: relative;
+  display: flex;
+  flex: 1 1 calc(2 * var(--sp-10) + var(--sp-9));
+  align-items: flex-start;
+  max-inline-size: max-content;
+  min-inline-size: 0;
+}
+
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  max-inline-size: 100%;
 }
 
 .lineText {
@@ -99,36 +142,46 @@
   min-inline-size: 0;
   overflow: hidden;
   overflow-wrap: anywhere;
+  text-wrap: balance; /* "pretty" left one word alone in the last row */
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
 
-.dot {
-  flex: none;
-  inline-size: 8px;
-  block-size: 8px;
-  border-radius: var(--r-round);
-  background: var(--hx-muted-fill);
+/* On a phone and beside a Bot, what a Feed is stands right above the line: its sentence keeps clear of that. */
+.head > :is(.what, .first) + .middle > .line,
+.first[data-under] > .middle > .line {
+  box-sizing: border-box;
+  padding-block-start: var(--sp-2);
 }
 
-.line[data-feed-line='nothing'] {
+/* Level with the first line of the words, also where they break. */
+.dot {
+  position: absolute;
+  inset-block-start: calc((1lh - var(--sp-2)) / 2);
+  inset-inline-end: calc(100% + var(--sp-2));
+  inline-size: var(--sp-2);
+  block-size: var(--sp-2);
+}
+
+/* One sign, one meaning, the same all over the Hub. No round corner: it would cut the sign. */
+.line[data-sign='works'] .dot { background: var(--sign-works); }
+.line[data-sign='needs'] .dot { background: var(--sign-needs); }
+.line[data-sign='failed'] .dot { background: var(--sign-failed); }
+.line[data-sign='off'] .dot { background: var(--sign-off); }
+.line[data-sign='soon'] .dot { background: var(--sign-soon); }
+.line[data-sign='unsure'] .dot { background: var(--sign-unsure); }
+
+.line:not([data-sign]) {
+  padding-inline-start: 0;
+}
+
+.line[data-feed-line='nothing']:not([data-sign='needs']) .lineText:not([data-whole]) {
   color: var(--hx-muted);
 }
 
-.line[data-feed-line='nothing'] .dot {
-  background: transparent;
-  box-shadow: inset 0 0 0 var(--bw-2) var(--hx-line-strong);
-}
-
+/* It blinks for half a minute, then it rests. */
 .line[data-feed-line='working'] .dot {
-  background: var(--hx-ok);
-  animation: feed-works var(--dur-4) var(--ease-out) infinite alternate;
-}
-
-/* What is new. */
-.line[data-feed-line='new'] .dot {
-  background: var(--hx-acc);
-  box-shadow: 0 0 0 var(--bw) var(--hx-count-line);
+  animation: feed-works 1s var(--ease-out) 30 alternate;
 }
 
 /* Undo, and the stroke that runs out with it. */
@@ -137,7 +190,7 @@
   flex: none;
 }
 
-.undo[data-runs]::after {
+.stroke {
   position: absolute;
   inset-block-end: 0;
   inset-inline: 0;
@@ -145,11 +198,10 @@
   background: var(--hx-ink);
   transform-origin: 0 50%;
   animation: feed-runs-out var(--runs) linear forwards;
-  content: '';
   pointer-events: none;
 }
 
-.undo[data-runs]:dir(rtl)::after {
+.stroke:dir(rtl) {
   transform-origin: 100% 50%;
 }
 
@@ -159,13 +211,12 @@
   }
 }
 
-/* Why it stands still is said whole, also on a phone. */
-.line[data-feed-line='stopped'] .lineText {
+/* Leave the whole explanation and the focus ring of the Map link in sight. */
+.line[data-feed-line='stopped'] .lineText,
+.lineText[data-whole] {
   display: block;
-}
-
-.line[data-feed-line='stopped'] .dot {
-  background: var(--hx-warn-fill);
+  overflow: visible;
+  color: var(--hx-ink);
 }
 
 @keyframes feed-works {
@@ -175,13 +226,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .line[data-feed-line='working'] .dot,
-  .undo[data-runs]::after {
+  .line[data-feed-line='working'] .dot {
     animation: none;
   }
 
-  .undo[data-runs]::after {
-    content: none;
+  .stroke {
+    display: none;
   }
 }
 
@@ -190,7 +240,6 @@
 /* Anchoring is off: a card that comes in takes the place of the end, and what is on the screen stays there by itself. */
 .cards {
   container: feedcards / size;
-  flex: 1;
   min-block-size: 0;
   overflow: hidden auto;
   outline: none;
@@ -220,11 +269,14 @@
   block-size: 100%;
 }
 
+.run:not([data-split]) .slot {
+  justify-content: center;
+}
+
 .slot {
   display: flex;
-  justify-content: center;
   box-sizing: border-box;
-  padding-block: var(--sp-1) var(--sp-4);
+  padding-block: var(--stop-start, var(--sp-1)) var(--sp-4);
   padding-inline: var(--edge);
   outline: none;
   scroll-snap-align: start;
@@ -241,26 +293,130 @@
   min-block-size: 0;
 }
 
-.slot:focus-visible > .card {
+.slot:focus-visible > :is(.card, .preview, .end) {
   box-shadow: var(--focus-ring);
 }
 
+/* A row and an undrawn place ahead have the same height. The start padding of a full card belongs to its slot. */
+.slot[data-ahead],
+.slot:has(> .preview) {
+  block-size: max(var(--peek), var(--sp-10));
+  padding-block: 0;
+}
+
+.slot[data-ahead]:empty,
+.slot[data-feed-end]:empty,
+.slot:has(> .further) {
+  pointer-events: none;
+}
+
+/* As high as a row, and the place of the end keeps its own height. */
+.slot[data-feed-end] > .further {
+  align-self: flex-start;
+  block-size: max(var(--peek), var(--sp-10));
+}
+
+/* `further`: the place after the last row says how many more wait, on the rows' edge, and takes no press. */
+.card,
+.preview,
+.further {
+  inline-size: 100%;
+  max-inline-size: var(--card-width);
+}
+
+.preview,
+.further {
+  display: grid;
+  align-items: center;
+  color: var(--hx-muted);
+  font: var(--t-body);
+}
+
+.cards .preview,
+.side > * > :not(:last-child) {
+  border-block-end: var(--bw) solid var(--hx-line);
+}
+
+.preview {
+  grid-template-columns: min(var(--preview-name, 0%), 35%) minmax(0, 1fr) auto;
+  cursor: pointer;
+}
+
+.preview:hover,
+.slot:focus-visible > .preview {
+  color: var(--hx-ink);
+}
+
+.preview .whoName {
+  grid-area: 1 / 1;
+  font: var(--t-body-strong);
+}
+
+.preview .whoName > span {
+  display: inline-block;
+  inline-size: max-content;
+}
+
+.previewTitle {
+  grid-area: 1 / 2;
+  padding-inline-end: var(--sp-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.preview > svg {
+  grid-area: 1 / 3;
+}
+
+@container feedcards (width >= 600px) {
+  .cards:has([data-feed-row-name]) .previewTitle {
+    padding-inline-start: var(--sp-3);
+  }
+}
+
+@container feedcards (width < 600px) {
+  .preview {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: center;
+    row-gap: var(--sp-1);
+  }
+
+  .preview .whoName {
+    font: var(--t-small);
+  }
+
+  .previewTitle {
+    grid-area: auto / 1;
+  }
+
+  .preview > svg {
+    grid-area: 1 / 2;
+  }
+
+  .preview > .whoName ~ svg {
+    grid-row: 1 / span 2;
+  }
+}
+
 /* ── a card ── */
+.card,
+.lines {
+  padding: var(--sp-3) var(--sp-4);
+}
+
 .card {
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  inline-size: 100%;
-  max-inline-size: 720px;
   overflow: hidden;
-  padding: var(--sp-3) var(--edge) var(--sp-3);
   border: var(--bw) solid var(--hx-line);
   border-radius: var(--r-card);
   background: var(--hx-card);
   transition: opacity var(--dur-3) var(--ease-out);
 }
 
-/* The card that is not on the screen yet waits: its words are there, and quieter. */
+/* A card above the current one keeps its full height. */
 .slot:not([data-now]) > .card {
   opacity: 0.72;
 }
@@ -272,14 +428,6 @@
 
 .slot:not([data-now]) > .card[data-ignored] {
   opacity: 0.4;
-}
-
-/* The card at the lower edge stays, unless the agent puts it away. The one that then takes its place comes in softly, and nothing
-   moves. Only a card that is put there; one that scrolls in is there already. */
-@starting-style {
-  .slot[data-now] + .slot > .card {
-    opacity: 0;
-  }
 }
 
 .who {
@@ -324,6 +472,11 @@
   justify-content: center;
 }
 
+/* A request stands in a frame of its own: where it fills the card, the frame keeps off the Bot's figure above it. */
+.card[data-feed-card='approval'] > .main {
+  padding-block-start: var(--sp-2);
+}
+
 .say {
   display: flex;
   flex: none;
@@ -331,6 +484,11 @@
   gap: var(--sp-1);
   padding-block: var(--sp-3);
   overflow-wrap: anywhere;
+}
+
+.question,
+.asker {
+  color: var(--hx-title);
 }
 
 .question {
@@ -345,18 +503,75 @@
   unicode-bidi: plaintext;
 }
 
-.body {
+.body,
+.place {
   font: var(--t-body);
 }
 
-.why {
+/* The answers over it are as low as they can be (Desk.module.css), so Send is in sight with them. */
+.card:has(> .files) > .answers {
+  --many: 6;
+}
+
+/* The address a question names is read before it is opened, so a long one takes more lines and is never cut. */
+.place {
+  overflow-wrap: anywhere;
+}
+
+.why,
+.reason,
+.faceSub {
   color: var(--hx-muted);
   font: var(--t-small);
 }
 
-.facts {
+.reason:not([data-expanded]) {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+}
+
+@container feedcards (width < 600px) {
+  .reason:not([data-expanded]) {
+    -webkit-line-clamp: 2;
+  }
+
+  /* The name has the first line for itself; how the thing stands and the way to it go below it. */
+  .who:has(> .kind) {
+    flex-wrap: wrap;
+  }
+
+  .who:has(> .kind) > .whoIs {
+    display: none;
+  }
+
+  .who > .kind {
+    flex: 1 0 100%;
+    justify-content: space-between;
+  }
+}
+
+/* `files`: the box for a photo or a file, under the question or its answers. */
+.facts,
+.files {
   flex: none;
   padding-block-end: var(--sp-3);
+}
+
+/* Under the answers it stands as far from the last one as they stand from each other. */
+.answers ~ .files {
+  padding-block-start: var(--sp-2);
+}
+
+.facts {
+  display: grid;
+  gap: var(--sp-2);
+  justify-items: start;
+}
+
+.facts > :first-child {
+  justify-self: stretch;
 }
 
 /* ── the real thing ── */
@@ -418,9 +633,13 @@
   background: var(--hx-paper);
 }
 
+.picture,
+.wide {
+  inline-size: 100%;
+}
+
 .picture {
   display: block;
-  inline-size: 100%;
   block-size: var(--most);
   object-fit: contain;
 }
@@ -441,6 +660,22 @@
   direction: ltr;
 }
 
+/* A bright page in the dark: a small dark margin around it, and a little less light until somebody points at it. */
+.real[data-bright] {
+  background: var(--hx-bg);
+}
+
+.real[data-bright] > .window {
+  inset: var(--sp-2);
+  border-radius: var(--r-1);
+  overflow: hidden;
+  filter: brightness(0.85);
+}
+
+.real[data-bright]:hover > .window {
+  filter: none;
+}
+
 .window > :is(iframe, img) {
   display: block;
   border: 0;
@@ -449,7 +684,6 @@
 
 .wide {
   position: relative;
-  inline-size: 100%;
   overflow: hidden;
   direction: ltr;
 }
@@ -466,7 +700,7 @@
   box-shadow: var(--sh-2);
 }
 
-/* Where the frame cuts the paper, above or below, a soft shadow says that it goes on. */
+/* Where the frame cuts the paper, a soft shadow says that it goes on. */
 .window[data-table]::before,
 .window[data-table]::after {
   position: absolute;
@@ -490,6 +724,11 @@
 .window[data-cut~='above']::before,
 .window[data-cut~='below']::after {
   opacity: 1;
+}
+
+/* A page fills its frame, without a table for a shadow to lie on: one would lie over its words. Cut, it fades out into the card. */
+.window[data-cut]:not([data-table]) {
+  mask-image: linear-gradient(to top, transparent 0, var(--hx-ink) var(--sp-7));
 }
 
 /* Once per card it comes closer to its gap (Sheet.tsx). */
@@ -521,14 +760,19 @@
   pointer-events: auto;
 }
 
-.real[data-opens] > * {
+.real[data-opens] > :not(.over) {
   pointer-events: none;
+}
+
+/* The button that opens a version lies over all of its picture. */
+.over {
+  position: absolute;
+  inset: 0;
 }
 
 .lines {
   box-sizing: border-box;
   min-block-size: 100%;
-  padding: var(--sp-3) var(--sp-4);
   overflow: hidden;
   background: var(--hx-bg);
   font: var(--t-mono);
@@ -640,8 +884,10 @@
   flex: none;
 }
 
-/* A long title takes a second line and never pushes away how it stands. */
+/* A long title takes a second line and never pushes away how it stands: also under a finger, where the kit keeps a text button as wide
+   as its words (Link.module.css). */
 .other > .otherTitle {
+  flex-shrink: 1;
   min-inline-size: 0;
   overflow-wrap: anywhere;
   text-align: start;
@@ -649,6 +895,18 @@
 }
 
 /* ── the answers ── */
+.asker {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+  font: 600 14px/20px var(--font-text);
+}
+
+.asker > :first-child {
+  flex: none;
+}
+
 .answers {
   display: grid;
   flex: none;
@@ -671,7 +929,7 @@
   justify-content: flex-start;
   box-sizing: border-box;
   inline-size: 100%;
-  min-block-size: var(--answer-h);
+  min-block-size: 56px;
   padding: var(--sp-2) var(--sp-4);
   border-radius: var(--r-1);
   text-align: start;
@@ -679,11 +937,16 @@
 
 .card .answers .choice {
   border: var(--bw) solid var(--hx-btn-line);
-  font-size: var(--fs-lg);
 }
 
-/* "Looks good" is filled, as under the opened thing. */
+/* The standalone view keeps its filled action. */
 .card .answer > .choice:not([data-variant='primary'], [data-hovered], [data-pressed]) {
+  background: var(--hx-card);
+}
+
+/* The same under a pointer that has not moved since its press (underPointer.ts). As heavy as the rule above, so the page's own look
+   of an answer (Desk.module.css) goes before it. */
+:where(.cards[data-unmoved]) .card .answer > .choice:where([data-hovered]):not([data-variant='primary'], [data-pressed], [data-focus-visible]) {
   background: var(--hx-card);
 }
 
@@ -722,16 +985,25 @@
   display: -webkit-box;
   overflow: hidden;
   font: var(--t-body-strong);
-  font-size: var(--fs-lg);
   line-height: var(--lh-box-body);
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
 }
 
-.faceSub {
-  color: var(--hx-muted);
-  font: var(--t-small);
+.card .answers .choice,
+.faceText {
+  font-size: var(--fs-lg);
+}
+
+/* The colour an answer names by its code; the code stands beside it. */
+.colour {
+  display: inline-block;
+  inline-size: var(--sp-5);
+  block-size: var(--sp-4);
+  margin-inline-end: var(--sp-2);
+  border: var(--bw) solid var(--hx-line-strong);
+  vertical-align: text-bottom;
 }
 
 /* The Bot's own favourite, in words and never by colour alone. */
@@ -740,29 +1012,28 @@
   font-weight: var(--fw-semibold);
 }
 
-/* Two real versions: each stands over its own answer, and the whole of it can be pressed. */
+/* Two versions, each with separate controls to inspect it and choose it. */
 .answers[data-versions] {
   flex: 1 1 auto;
   grid-auto-rows: 1fr;
 }
 
 .answers[data-versions] > .answer {
-  position: relative;
   gap: var(--sp-1);
 }
 
 .answers[data-versions] .real {
+  box-sizing: border-box;
+  inline-size: 100%;
   margin-block-start: 0;
+}
+
+.answers[data-versions] .real[data-key-within] {
+  box-shadow: var(--focus-ring);
 }
 
 .answers[data-versions] :is(.choice, .plate) {
   flex: none;
-}
-
-.answers[data-versions] .choice::after {
-  position: absolute;
-  inset: 0;
-  content: '';
 }
 
 .card:has([data-versions]) .main {
@@ -803,14 +1074,6 @@
 }
 
 /* The check mark stays with its words. */
-.putDone {
-  display: flex;
-  flex: 0 1 auto;
-  align-items: center;
-  gap: var(--sp-2);
-  min-inline-size: 0;
-}
-
 .putWhere {
   flex: 0 1 auto;
   min-inline-size: 0;
@@ -832,12 +1095,29 @@
   padding-block-start: var(--sp-3);
 }
 
+.last[data-tight] {
+  column-gap: 0;
+}
+
+.last[data-tight] button svg {
+  display: none;
+}
+
 /* "Ignore" stands before "Next" on every card, at the same place whatever stands at the other end. */
 .on {
   display: flex;
   flex: none;
   gap: var(--sp-1);
   margin-inline-start: auto;
+}
+
+/* Let the kit extend the hit areas into the card padding. */
+.last > [data-variant='ghost']:first-child {
+  --words-start: 1;
+}
+
+.on > [data-feed-next]:last-child {
+  --words-end: 1;
 }
 
 /* What the two of them do. Most of it stands in the room the card has below its last row anyway. */
@@ -873,10 +1153,22 @@
   font: var(--t-section);
 }
 
+/* Beside a Bot everything begins at the top of the panel, on one edge. */
+.end[data-top] {
+  align-items: flex-start;
+  justify-content: flex-start;
+  max-inline-size: none;
+  text-align: start;
+}
+
+.run .slot:has(> .end[data-top]) {
+  justify-content: flex-start;
+}
+
 /* Beside a Bot: what waits at the others, and the way to all of it. */
 .slot:has(> .elsewhere) {
   flex-direction: column;
-  align-items: center;
+  align-items: stretch;
 }
 
 /* What the Bot makes keeps the height it has without that line. */
@@ -885,35 +1177,70 @@
 }
 
 .elsewhere {
+  display: flex;
   flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
   padding-block: var(--sp-4);
   color: var(--hx-muted);
-  text-align: center;
 }
 
 /* ── room ── */
 
-/* Wide: the answers stand side by side, so there are two of them or four, the row is the same. */
+/* Keep the cards in one size container, even when the previews move to the side.
+   The head and any notices use their natural heights above the remaining row. */
+.run[data-split] {
+  --edge: var(--sp-6);
+  --edge-end: 0px;
+  --stop-start: 0px;
+  --card-width: 100%;
+  --peek: var(--sp-1);
+
+  inline-size: calc(100% - var(--edge)); /* the panel ends where the head ends */
+}
+
+.run[data-split] .name {
+  max-inline-size: 32%;
+}
+
+.run[data-split] [data-feed-end='coming'] {
+  align-items: flex-start;
+}
+
+.side {
+  container: feedcards / inline-size;
+}
+
+@container feedcards (height >= 560px) {
+  .run[data-split] .card[data-plain] {
+    padding: var(--sp-7);
+  }
+}
+
 @container feedpage (width >= 760px) {
   .run {
-    --edge: var(--sp-6);
     --peek: 68px;
   }
 
   /* The line stands over the card, whether there is a title at its side or not. */
-  .head:not([data-beside]) {
+  .head[data-wide] {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 720px) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, var(--card-width)) minmax(0, 1fr);
     column-gap: var(--sp-3);
     align-items: center;
+  }
+
+  .head[data-wide],
+  .run[data-split] .head {
     padding-block: var(--sp-4) var(--sp-3);
   }
 
-  .head:not([data-beside]) > .middle {
+  .head[data-wide] > .middle {
     grid-column: 2;
   }
 
-  .head:not([data-beside]) > .tools {
+  .head[data-wide] > .tools {
     grid-column: 3;
     justify-self: end;
   }
@@ -921,13 +1248,13 @@
   /* As wide as the card below it. */
   .head[data-beside] {
     inline-size: 100%;
-    max-inline-size: calc(720px + 2 * var(--edge));
+    max-inline-size: calc(var(--card-width) + 2 * var(--edge));
     margin-inline: auto;
     padding-block-start: var(--sp-4);
   }
 
   .card {
-    padding: var(--sp-4) var(--sp-6) var(--sp-4);
+    padding: var(--sp-4) var(--sp-6);
   }
 
   .lines {
@@ -940,12 +1267,15 @@
     --most: 38cqb;
   }
 
+  /* No wider on a wide screen: they are as high as they are wide, and the button under them stays in sight. */
   .tiles {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 136px));
     column-gap: var(--sp-3);
   }
 
-  .answers {
+  /* Plain questions beside the panel keep their answers stacked. */
+  .run:not([data-split]) .answers,
+  .card:not([data-plain]) .answers {
     grid-auto-columns: minmax(0, 1fr);
     grid-auto-flow: column;
   }
@@ -959,20 +1289,46 @@
   }
 }
 
+@container feedpage (width >= 1500px) {
+  .run {
+    --card-width: calc(var(--form-max) * 1.15);
+    --peek: calc(var(--sp-10) + var(--sp-3));
+  }
+
+  .card {
+    padding-block: calc(var(--sp-4) + var(--sp-half));
+  }
+}
+
 @container feedpage (760px <= width < 1000px) {
-  .head:not([data-beside]) {
+  .head[data-wide] {
     grid-template-columns: auto minmax(0, 1fr) auto;
   }
 }
 
 /* Narrow with four answers: two by two, as high as three would be. */
 @container feedpage (width < 760px) {
+  /* Two lines of words and a button do not stick to the line under the tabs. */
+  .line {
+    padding-block: var(--sp-2);
+  }
+
   .answers[data-count='4']:not([data-versions]) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .answers[data-count='4'] > .answer > :is(.choice, .plate) {
     flex: 1;
+  }
+}
+
+@container feedcards (width < 600px) {
+  .main > .real:is([data-real='page'], [data-real='web']):has(> .window:not([data-table])) {
+    min-block-size: calc(2 * var(--sp-10) + var(--sp-6));
+  }
+
+  .answers[data-versions] .real[data-real='page'] {
+    min-block-size: calc(var(--sp-10) + var(--sp-9));
   }
 }
 
@@ -1006,6 +1362,50 @@
   }
 }
 
+/* The question scrolls in itself, so its answers stay in sight (useQuestionRoom.ts). Its last line fades where more follows. */
+.main[data-scrolls] {
+  flex: none;
+  justify-content: flex-start;
+  box-sizing: border-box;
+  max-block-size: var(--question-most);
+  padding-block-end: var(--sp-3);
+  overflow-y: auto;
+  overscroll-behavior-y: auto;
+  mask-image: linear-gradient(to top, transparent, var(--hx-ink) var(--sp-4));
+}
+
+/* The words are read first; the picture they are about follows under them. */
+.main[data-scrolls] > .say {
+  order: -1;
+}
+
+/* A phone with little height: what the Bot does now takes one line, and the last row stands closer to the answers. */
+@container feedpage ((width < 760px) and (height < 760px)) {
+  .head {
+    padding-block: 0 var(--sp-1);
+  }
+
+  .line {
+    padding-block: 0;
+  }
+
+  .lineText:not([data-whole]) {
+    -webkit-line-clamp: 1;
+  }
+
+  .card[data-plain] {
+    padding-block: var(--sp-2);
+  }
+
+  .card[data-plain] .say {
+    padding-block: var(--sp-1) var(--sp-2);
+  }
+
+  .card[data-plain] > .last {
+    padding-block-start: var(--sp-1);
+  }
+}
+
 /* The keyboard of a phone is open, or the window is as low: what is written and the button that sends it need the room. Beside a Bot
    the sentence shares its line with the menu and takes none of it, so it stays there until somebody writes. */
 @container feedpage (height < 400px) {
@@ -1015,7 +1415,7 @@
 
   .head > .what,
   .run:has([data-writing]) .head,
-  .card[data-writing] :is(.who, .body, .main > .real) {
+  .card[data-writing] :is(.who, .body, .reason, .main > .real) {
     display: none;
   }
 }

@@ -28,10 +28,10 @@
   "extract.taken": "A folder with this name is there now. The next free name is filled in.",
   "extract.unread": "Couldn't check the folder. Try again.",
   "extract.noName": "No free folder name. Type one.",
-  "extract.off": "Extract is off on this computer",
+  "extract.off": "Extract is off on {{name}}",
   "extract.checking": "Checking whether extract is on",
   "extract.offTop": "Archives can't be extracted in the top folder. Move it into a folder first.",
-  "extract.changesOff":"Changes are turned off in this Hub session.",
+  "extract.changesOff": "Changes are turned off in this Hub session.",
   "extract.done_one": "Extracted {{count}} file into {{dest}}.",
   "extract.done_other": "Extracted {{count}} files into {{dest}}.",
   "extract.skipped_one": "{{count}} entry was not extracted.",
@@ -47,5 +47,13 @@
   "held.extract": "Extracting {{name}} into {{dest}}: it may or may not have run. Look in the folder.",
   "held.stop": "Stop tracking",
   "held.stopTitle": "Stop tracking this extract?",
-  "held.stopBody": "The Hub stops checking it. It may still have run: look in {{dest}}."
+  "held.stopBody": "The Hub stops checking it. It may still have run: look in {{dest}}.",
+  "extract.running_one": "{{count}} file so far.",
+  "extract.running_other": "{{count}} files so far.",
+  "extract.stop": "Stop",
+  "extract.stopping": "Stopping…",
+  "extract.stopFailed": "Couldn't stop it. Try again.",
+  "extract.stopped": "Extracting {{name}} was stopped.",
+  "extract.stoppedClean": "Nothing from it was kept.",
+  "held.running": "Extracting {{name}} into {{dest}}."
 }

@@ -10,7 +10,7 @@
  Vault                 │  / Search                   Status ▾                   40 notices  [↻ Refresh]  View options ▾
                        │
 On atlas ▾             │     Notice                                            Server     Status           Updated ↓
- Programs              │  ▌• Outgoing spam reported from your server           n12        ! Open         3 weeks ago
+ Programs & apps       │  ▌• Outgoing spam reported from your server           n12        ! Open         3 weeks ago
  Schedules             │   • Port scanning reported from your server           fra-7      ! Open         3 weeks ago
  Scripts               │     Copyright complaint about content on your server  ash-3      · Resolved     3 weeks ago
  Logs                  │   • Phishing page reported on your server             n12        ! Open         3 weeks ago

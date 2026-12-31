@@ -5,6 +5,9 @@
  ━━━━━━━━──────────────────────────────────────────────────────────────────────
  [Up one folder] │ ● SG atlas · █ Personal ▾ / [Find] [New folder] [Upload] [⋯]
 
+ ! atlas names /root as its home folder, but it can't be read. Shown instead:
+   the top folder.
+
  / Search               Filters ▾          9 items  [↻ Refresh]  View options ▾
    [ ] Name                                  Size  Modified
  ▌ [ ] Folder bin                                  Oct 23, 2025, 6:13 AM      ⋯
@@ -16,9 +19,6 @@
    [ ] Folder tmp                                  Oct 17, 2025, 6:13 AM      ⋯
    [ ] Folder usr                                  Oct 16, 2025, 6:13 AM      ⋯
    [ ] Folder var                                  Oct 15, 2025, 6:13 AM      ⋯
-
-
-
 
  ▸ Questions  6
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

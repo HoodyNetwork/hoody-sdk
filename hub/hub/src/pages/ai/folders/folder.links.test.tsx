@@ -12,6 +12,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { chatRules } from '../parts/fixtures.chats';
 import FolderPage from './FolderPage';
+import home from './home/home.strings.en.json';
 import { ACCOUNT_PAGE, accountComputersOf, computerOf } from './folder';
 import { folderRules, repoRules, type FolderOpts } from './fixtures';
 import strings from './strings.en.json';
@@ -20,7 +21,7 @@ const atlas = fixtureWorld.computers.find((c) => c.name === 'atlas')!;
 const borealis = fixtureWorld.computers.find((c) => c.name === 'borealis')!;
 const ACME = borealis.realm_ids[0]!;
 const HANDLE = computerHandle(borealis);
-const SHOP = '/home/ada/projects/shop';
+const SHOP = '/home/ada/projects/my-app';
 /** base64url of the UTF-8 path, no padding: the folder key (written out here so the repro does not lean on the code). */
 const b64 = (p: string) => btoa(String.fromCharCode(...new TextEncoder().encode(p))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const fill = (s: string, v: Record<string, string>) => s.replace(/\{\{(\w+)\}\}/g, (_, k: string) => v[k] ?? '');
@@ -89,7 +90,7 @@ describe('case 2: search, tab switch, Chats, reload', () => {
     expect(screen.getByRole('searchbox')).toHaveValue('deploy');
     await reload(href);
     expect(await screen.findByRole('tablist', { name: strings['folder.tabs'] })).toBeTruthy();
-    await screen.findByText(fill(strings['folder.line'], { path: SHOP, computer: 'borealis' }));
+    expect(await screen.findByText(fill(home['head.why'], { path: SHOP, computer: 'borealis' }))).toBeTruthy();
   });
 });
 

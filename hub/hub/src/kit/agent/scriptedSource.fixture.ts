@@ -169,7 +169,7 @@ export const DEMO_SCRIPT: ScriptStep[] = [
       '- Stopped services are listed last.',
     ].join('\n'),
   },
-  { k: 'gate', gate: { kind: 'confirm', risk: 'restarts a service', tool: 'bash', params: { command: 'systemctl --user restart web', cwd: '/home/ada/dash' }, offerSession: true } },
+  { k: 'gate', gate: { kind: 'confirm', risk: 'high', tool: 'bash', params: { command: 'systemctl --user restart web', cwd: '/home/ada/dash' }, offerSession: true } },
 ];
 
 /** A long conversation for the scale benchmark: `turns` question/answer pairs of about `lines` lines each. */

@@ -1,6 +1,5 @@
-// Vitest: while the picker is open for a slot, the picker is the slot's content: the
-// slot's own Add and recent picks hide (the body is marked picking; they stay in place), and Add gets focus back when it
-// closes. The picker is placed against the slot body's anchor line, not the button. Add names N only on the slot N
+// Vitest: Add opens the picker in a window over the Board; the slot's own Add and recent picks stay in place under it, and Add
+// gets the focus back when it closes. Add names N only on the slot N
 // opens (addKey) with keys on, and never as a key cap inside its label; naming it or not never remounts Add.
 import { bootFixtureCore, CoreQueryProvider } from '@core';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
@@ -45,42 +44,18 @@ const addButton = () => within(slot()).getByRole('button', { name: S['empty.add'
 beforeEach(() => { bootFixtureCore({ rules: [] }); });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
-describe('Empty slot: the picker is the slot while it is open', () => {
-  it('opening hides Add and the recent picks in place; closing shows them and gives Add the focus back', async () => {
+describe('Empty slot: the picker is a window over the Board', () => {
+  it.each([false, true])('Add and the recent picks stay in place under it, and Add has the focus again once it closes (the only slot: %s)', async (only) => {
     const user = userEvent.setup();
-    render(<Slot />);
+    render(<Slot only={only} />);
     const add = addButton();
     const recents = within(slot()).getByRole('group', { name: S['empty.recent'] });
-    const picking = () => slot().querySelector('[data-picking]');
-    expect(picking()).toBeNull();
     await user.click(add);
     expect(await screen.findByRole('dialog', { name: S['picker.title'] })).toBeTruthy();
-    const marked = picking();
-    expect(marked).not.toBeNull();
-    // Both stay in the body (so the layout and the focus target stay), under the picking mark that hides them.
-    expect(marked!.contains(add)).toBe(true);
-    expect(marked!.contains(recents)).toBe(true);
+    expect(add.isConnected && recents.isConnected).toBe(true);
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog', { name: S['picker.title'] })).toBeNull());
-    expect(picking()).toBeNull();
     await waitFor(() => expect(document.activeElement).toBe(addButton()));
-  });
-
-  it('the first-visit welcome hides the same way while its picker is open', async () => {
-    const user = userEvent.setup();
-    render(<Slot only />);
-    await user.click(addButton());
-    await screen.findByRole('dialog', { name: S['picker.title'] });
-    expect(slot().querySelector('[data-picking]')!.contains(addButton())).toBe(true);
-  });
-
-  it('the anchor is a hidden line inside the body, first, outside the parts that hide', () => {
-    render(<Slot />);
-    const anchor = slot().querySelector('[aria-hidden="true"]:empty');
-    expect(anchor).not.toBeNull();
-    expect(anchor!.tagName).toBe('SPAN');
-    expect(anchor!.parentElement!.firstElementChild).toBe(anchor);
-    expect(anchor!.parentElement!.contains(addButton())).toBe(true);
   });
 });
 
@@ -96,6 +71,8 @@ describe('Empty slot: Add names its key in the tooltip, not the label', () => {
   it('the tooltip on hover names Add a program and N', async () => {
     const user = userEvent.setup();
     render(<Slot />);
+    // The hover text answers a mouse that has moved before (the last test ended on a key).
+    await user.hover(document.body);
     await user.hover(addButton());
     const tip = await screen.findByRole('tooltip', {}, { timeout: 2000 });
     expect(tip.textContent).toContain(S['empty.add']);

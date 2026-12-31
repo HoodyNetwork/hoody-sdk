@@ -6,6 +6,8 @@ import { installLanguage } from '@kit/lang';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import type { Channel } from './data';
 import page from './page';
+import cardWords from './parts/apps/apps.strings.en.json';
+import guideWords from './parts/apps/guide.strings.en.json';
 import strings from './strings.en.json';
 import { appKinds, appMarks } from './tabApps';
 
@@ -39,11 +41,13 @@ describe('appMarks', () => {
     expect(late.says).toBe('Connected: Telegram (Sign-in failed), Discord (Paused). Can be set up: Slack.');
   });
 
-  it('marks what the page lists under Needs you, and nothing while the Bot has its apps paused', () => {
-    const asks = chan('telegram', 'running', { notes: [{ code: 'telegram_privacy_on', field: 'mention_only' }] });
-    expect(seen(appMarks([], [asks], false, t))[0]).toEqual(['telegram', 'warn']);
-    expect(appMarks([], [asks], false, t).items[0]?.state).toBe(`${strings['chan.state.running']} · ${strings['apps.need.privacy']}`);
-    expect(seen(appMarks([], [asks], true, t))[0]).toEqual(['telegram', 'still']);
+  it('marks an app without an owner, says privacy in words alone (a choice, not a fault), and marks nothing while the Bot has its apps paused', () => {
+    const quiet = chan('telegram', 'running', { notes: [{ code: 'telegram_privacy_on', field: 'mention_only' }] });
+    expect(seen(appMarks([], [quiet], false, t))[0]).toEqual(['telegram', 'on']);
+    expect(appMarks([], [quiet], false, t).items[0]?.state).toBe(`${strings['chan.state.running']} · ${strings['apps.need.privacy']}`);
+    const asks = chan('slack', 'needs_owner', { needsOwner: true });
+    expect(seen(appMarks([], [asks], false, t))[0]).toEqual(['slack', 'warn']);
+    expect(seen(appMarks([], [asks], true, t))[0]).toEqual(['slack', 'still']);
   });
 
   it('lists the names as the language in use does, never with Latin commas in Japanese or Arabic', () => {
@@ -64,29 +68,42 @@ describe('the Chat apps tab and its page', () => {
   it('the tab says which apps are connected and which can be set up', async () => {
     await open('channelsSome', '');
     const tab = await screen.findByRole('tab', { name: strings['tab.apps'] });
-    expect([...tab.querySelectorAll<HTMLElement>('[data-mark]')].map((m) => m.dataset.mark)).toEqual(['telegram', 'discord', 'slack']);
+    expect([...tab.querySelectorAll<HTMLElement>('[data-mark]')].map((m) => m.dataset.mark)).toEqual(['telegram', 'discord']);
     expect(tab).toHaveAccessibleDescription('Connected: Telegram, Discord (Paused). Can be set up: Slack.');
   });
 
-  it('the page lists the unconnected app under the table, and its Set up opens the add flow on it', async () => {
+  it('the last card holds the unconnected app, and a press on it opens the add flow on it', async () => {
     await open('channelsSome');
-    const card = (await screen.findByRole('heading', { name: strings['apps.free'] })).closest('section') as HTMLElement;
+    const card = (await screen.findByRole('heading', { name: cardWords['add.title'] })).closest('li') as HTMLElement;
     const go = within(card).getAllByRole('button');
-    expect(go.map((b) => b.getAttribute('aria-label'))).toEqual(['Set up Slack']);
+    // The unconnected one, then the way to a second one of a connected app.
+    expect(go.map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual(['Set up Slack', cardWords['add.other']]);
     await userEvent.click(go[0] as HTMLElement);
     const drawer = await screen.findByRole('dialog');
-    // On the connect step at once: Slack's two token fields, no question which app.
-    expect(await within(drawer).findByLabelText(strings['chan.appToken'])).toBeInTheDocument();
+    // On Slack's first step at once, no question which app.
+    expect(await within(drawer).findByRole('heading', { name: guideWords['slack.make'] })).toBeInTheDocument();
+    expect(within(drawer).queryByRole('group', { name: guideWords.pick })).toBeNull();
     expect(within(drawer).queryByRole('radio')).toBeNull();
   }, 60_000);
 
-  it('with all connected there is nothing left to set up; with none, every app has its Set up', async () => {
+  it('the title says what the place is for, and the (?) beside it explains it in 60 words at most', async () => {
+    await open('noChannels');
+    const head = (await screen.findByRole('heading', { name: strings['chan.title'] })).closest('header') as HTMLElement;
+    expect(within(head).getByText(strings['apps.desc'])).toBeInTheDocument();
+    await userEvent.click(within(head).getByRole('button', { name: strings['apps.help.label'] }));
+    const help = await screen.findByRole('dialog', { name: strings['apps.help.label'] });
+    for (const k of ['apps.desc', 'apps.help.text', 'apps.help.news', 'apps.help.who', 'apps.help.on'] as const) expect(within(help).getByText(strings[k])).toBeInTheDocument();
+    expect([strings['apps.desc'], strings['apps.help.text'], strings['apps.help.news'], strings['apps.help.who'], strings['apps.help.on']].join(' ').split(' ').length).toBeLessThanOrEqual(60);
+    expect(within(help).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['telegram', 'slack', 'discord'].map((k) => `https://docs.hoody.com/bots/${k}/`));
+  }, 60_000);
+
+  it('with all connected the last card offers the same app again; with none, every app has its Set up', async () => {
     const all = await open();
-    await screen.findByRole('row', { name: /Support chat/ });
-    expect(screen.queryByRole('heading', { name: strings['apps.free'] })).toBeNull();
+    await screen.findByRole('heading', { name: 'Support chat' });
+    expect(screen.getByText(cardWords['add.again'])).toBeInTheDocument();
     all.unmount();
     await open('noChannels');
-    await screen.findByText(strings['chan.empty']);
+    await screen.findByRole('list', { name: strings['chan.empty'] });
     expect(screen.getAllByRole('button', { name: /^Set up (Telegram|Slack|Discord)$/ }).map((b) => b.getAttribute('aria-label'))).toEqual(['Set up Telegram', 'Set up Slack', 'Set up Discord']);
   }, 60_000);
 });

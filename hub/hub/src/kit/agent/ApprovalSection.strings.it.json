@@ -1,12 +1,13 @@
 {
   "ap.title": "Approvazioni",
   "ap.mode": "Quando chiede conferma",
+  "ap.compare": "Confronta le modalità di approvazione",
   "ap.default": "Predefinito",
   "ap.defaultDesc": "Chiede conferma quando serve. Le autorizzazioni che dai in questa chat, le tue regole e i tuoi hook possono far eseguire azioni senza conferma.",
   "ap.strict": "Chiedi ogni volta",
   "ap.strictShort": "Chiede conferma prima di comandi, modifiche ai file, richieste web che apportano modifiche, azioni sul computer, immagini e notifiche. Gli assistenti, i tuoi hook e i server MCP restano disattivati.",
   "ap.why.q": "Cosa resta senza conferma anche con “Chiedi ogni volta”?",
-  "ap.why.a": "Lettura, ricerca e attività procedono senza conferma. Anche il salvataggio della memoria e le modifiche alle attività da fare procedono senza conferma.",
+  "ap.why.a": "Lettura, ricerca e attività procedono senza conferma. Anche il salvataggio della memoria e le modifiche alle attività da svolgere procedono senza conferma.",
   "ap.why.more": "Cosa cambia con “Chiedi ogni volta”",
   "ap.locked": "Lo impongono le regole di questo computer.",
   "ap.busy": "Ora è al lavoro o in attesa di te. Cambia le approvazioni quando finisce la risposta.",
@@ -20,11 +21,10 @@
   "ap.policyLocked": "Lo impongono le regole del computer, quindi non puoi cambiarlo qui.",
   "ap.yolo": "Consenti tutto",
   "ap.yoloOn": "Attivo. Le azioni che richiederebbero conferma partono senza chiedertela, tranne quando l'agente compra direttamente qualcosa con il tuo portafoglio. Le regole di divieto hanno comunque la precedenza. Le domande attendono ancora una tua risposta.",
+  "ap.yoloNow": "Ora puoi cambiare questa impostazione.",
   "ap.yoloOff": "Disattivato. Quando un'azione richiede il tuo intervento, l'agente ti chiede conferma prima di eseguirla.",
   "ap.yoloConfirmTitle": "Vuoi consentire tutto in questa chat?",
   "ap.yoloConfirmBody": "L'Agent su {{computer}} eseguirà ogni azione in questa chat a tuo nome, senza chiederti conferma: comandi, modifiche ed eliminazioni di file e alcune azioni normalmente riservate a una persona. Chiede ancora prima di comprare direttamente qualcosa con il tuo portafoglio. I programmi e gli script che avvia non sono inclusi. Le regole di divieto hanno comunque la precedenza. Le domande, gli hook che chiedono conferma e i server di strumenti collegati che la richiedono per ogni chiamata continuano ad attendere una tua risposta.",
   "ap.yoloConfirmGo": "Consenti tutto",
-  "ap.yoloRefused": "“Consenti tutto” è disattivato finché le approvazioni sono su “Chiedi ogni volta” o sono bloccate.",
-  "ap.compare": "Confronta le modalità di approvazione",
-  "ap.yoloNow": "Ora puoi cambiare questa impostazione."
+  "ap.yoloRefused": "“Consenti tutto” è disattivato finché le approvazioni sono su “Chiedi ogni volta” o sono bloccate."
 }

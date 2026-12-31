@@ -1,0 +1,8 @@
+{
+  "folder": "Não é possível ler a pasta {{folder}}, então as perguntas podem deixar de fora o que há nela.",
+  "folder.do": "Verificar a pasta",
+  "level": "“{{level}}” não vale: {{model}} não pensa nesse nível.",
+  "level.do": "Escolher um nível",
+  "level.model": "Escolher outro modelo",
+  "ok": "OK"
+}

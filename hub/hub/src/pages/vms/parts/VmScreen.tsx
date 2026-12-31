@@ -3,10 +3,11 @@
 // shows another VM's facts.
 // The header holds the VM's power: one main action for its state, and the rest (with Delete) in the menu. A change that
 // may have gone through, a refusal and the VM's own problems show as the page's notices, above every tab.
-import { Band, Button, ComputerRequired, DetailPage, HeldBand, LinkButton, StatusPill, useGo, useSearchParam, useStrings, type DetailTab, type MenuAction, type SectionState } from '@kit';
+import { Band, Button, ComputerLink, ComputerRequired, HeldBand, IconButton, LinkButton, StatusPill, useCopyEntry, useGo, useSearchParam, useStringParts, useStrings, type DetailTab, type MenuAction, type SectionState } from '@kit';
 import { useCallback, useMemo, useState } from 'react';
 import { deletedHere, readsDisagree, shownByBoth, useVmFlow, type VmRef, type VmShown } from '../changes';
 import { useHost, useVmList, useVmPaced } from '../data';
+import { vmCopies } from '../copies';
 import { links } from '../links';
 import { hasSpec, isVmName, rowKind } from '../logic';
 import { blockOf, powerPlan, type VmOp } from '../power-logic';
@@ -19,6 +20,7 @@ import { Screen } from './Screen';
 import { Settings } from './Settings';
 import { Snapshots } from './Snapshots';
 import { Storage } from './Storage';
+import { VmPage } from './VmPage';
 import { KIND_TONE } from './tones';
 import { useMarkVmUnsure } from './unsure';
 import { VmAsk } from './VmAsk';
@@ -30,11 +32,13 @@ const TABS_WITH_HELD = new Set(['ports', 'storage', 'settings', 'snapshots']);
 /** One VM's own screen (/vms/<name>): header, power menu, notices and tabs. */
 export function VmScreen({ name }: { name: string }) {
   const t = useStrings(strings);
+  const parts = useStringParts(strings);
   const host = useHost();
   const gate = useGate(host);
   const valid = isVmName(name);
   const asks = valid && host.state.kind === 'ready';
   const words = useVmWords();
+  const copyEntry = useCopyEntry();
   const go = useGo();
   const [tabParam] = useSearchParam('tab');
   const [changedAt, setChangedAt] = useState<number | null>(null);
@@ -73,7 +77,7 @@ export function VmScreen({ name }: { name: string }) {
   // An address is never echoed as a title: the name shows only once it is known to be a VM name.
   if (!valid) {
     return (
-      <DetailPage
+      <VmPage
         header={{ title: t('title'), breadcrumbs: [crumb] }}
         state={{ kind: 'notHere', icon: 'hoody-kit', title: t('vm.badName.title'), body: t('vm.badName.body'), action: { id: 'all-vms', label: t('st.allVms'), href: links.list } }}
       />
@@ -105,6 +109,7 @@ export function VmScreen({ name }: { name: string }) {
     ...(offers('stop') ? [{ id: 'stop', label: t('power.stop'), isDisabled: why('stop') !== undefined, disabledReason: why('stop'), onAction: () => press('stop') }] : []),
     ...(offers('pause') ? [{ id: 'pause', label: t('power.pause'), isDisabled: why('pause') !== undefined, disabledReason: why('pause'), onAction: () => press('pause') }] : []),
     ...(offers('reset') ? [{ id: 'reset', label: t('power.reset'), opens: true, isDisabled: why('reset') !== undefined, disabledReason: why('reset'), onAction: () => press('reset') }] : []),
+    ...(vm ? copyEntry(vmCopies(vm, host.target?.container.id)) : []),
     ...(offers('forceStop') ? [{ id: 'forceStop', label: t('power.forceStop'), tone: 'danger' as const, opens: true, isDisabled: why('forceStop') !== undefined, disabledReason: why('forceStop'), onAction: () => press('forceStop') }] : []),
     ...(offers('delete') ? [{ id: 'delete', label: t('power.delete'), tone: 'danger' as const, opens: true, isDisabled: why('delete') !== undefined, disabledReason: why('delete'), onAction: () => press('delete') }] : []),
   ];
@@ -119,10 +124,15 @@ export function VmScreen({ name }: { name: string }) {
   const showOtherHeld = otherHeld !== null && !TABS_WITH_HELD.has(activeTab);
   const result = ref ? flow.result(ref.vmId) : null;
   const stalled = shown?.monitorStalled === true;
+  // A VM too big for what is left of the computer: its size is the setting that lets it start, one press away.
+  const stopper = primary === 'start' ? block('start') : null;
+  const tooBig = (stopper === 'memory' || stopper === 'cpuBudget') && tabParam !== 'settings';
+  const screenFirst = kind === 'running' && !stalled && !unsure && vm?.spec?.display != null;
   const header = {
     title: name,
-    subtitle: computer ? t('vm.subtitle', { name: computer }) : undefined,
-    breadcrumbs: [crumb, { label: name }],
+    subtitle: computer ? parts('vm.subtitle', { name: <ComputerLink handle={host.handle} name={computer} underlined /> }) : undefined,
+    // The way back to the list; the title beside it says the name.
+    leading: <IconButton icon="arrow-left" label={crumb.label} onPress={() => go(links.list)} />,
     meta: kind
       ? stalled
         ? <StatusPill tone="warn">{t('state.stalled')}</StatusPill>
@@ -130,10 +140,22 @@ export function VmScreen({ name }: { name: string }) {
       : undefined,
     // The main action stays in place when it cannot be sent: greyed, with the reason (power.why.*) beside it. Only one
     // that brings the VM up (Start, Resume) has the accent; Shut down is plain.
-    actions: primary ? (
+    // A running VM leads with its screen; Shut down stands plain beside it, before the menu, on the Screen part too.
+    primary: screenFirst ? tabParam === 'screen' ? undefined : {
+      label: t('vm.openScreen'),
+      onPress: () => go(`${links.item(name)}?tab=screen`),
+    } : primary && !danger(primary) ? {
+      label: t(`power.${primary}`),
+      busy: sending,
+      isDisabled: !sending && block(primary) !== null,
+      disabledReason: sending ? undefined : words.why(block(primary)),
+      onPress: () => press(primary),
+    } : undefined,
+    primaryQuiet: !screenFirst && primary !== 'start' && primary !== 'resume',
+    actions: primary && (danger(primary) || screenFirst) ? (
       <Button
-        variant={primary === 'start' || primary === 'resume' ? 'primary' : 'secondary'}
-        tone={danger(primary) ? 'danger' : 'default'}
+        variant="secondary"
+        {...(danger(primary) ? { tone: 'danger' as const } : {})}
         busy={sending}
         isDisabled={!sending && block(primary) !== null}
         disabledReason={sending ? undefined : words.why(block(primary))}
@@ -141,11 +163,11 @@ export function VmScreen({ name }: { name: string }) {
       >
         {primary === 'delete' && kind === 'createFailed' ? t('delete.remove') : t(`power.${primary}`)}
       </Button>
-    ) : undefined,
+    ) : tooBig ? <LinkButton href={`${links.item(name)}?tab=settings`}>{t('power.changeSize')}</LinkButton> : undefined,
   };
   if (gate) {
     return (
-      <DetailPage
+      <VmPage
         header={header}
         notice={
           <Band
@@ -166,7 +188,7 @@ export function VmScreen({ name }: { name: string }) {
   }
   if (read.missing) {
     return (
-      <DetailPage
+      <VmPage
         header={{ title: t('title'), breadcrumbs: [crumb] }}
         notice={
           ownHeld ? (
@@ -190,7 +212,7 @@ export function VmScreen({ name }: { name: string }) {
   }
   // This VM's own read: the first one, a failed one with nothing kept, a kept answer after a failed one, or the VM.
   if (!vm) {
-    return <DetailPage header={header} state={read.failed ? { kind: 'failed', error: read.error, onRetry: read.retry, busy: read.fetching } : { kind: 'loading', rows: 4 }} />;
+    return <VmPage header={header} state={read.failed ? { kind: 'failed', error: read.error, onRetry: read.retry, busy: read.fetching } : { kind: 'loading', rows: 4 }} />;
   }
   const state: SectionState = read.failed ? { kind: 'stale', shown: 1, error: read.error, onRetry: read.retry, busy: read.fetching } : { kind: 'ready' };
   // The tabs, in their fixed order, one per line. A VM that exists (its settings are read) has them all; one still
@@ -248,13 +270,16 @@ export function VmScreen({ name }: { name: string }) {
   return (
     <>
       {tabs.length > 1 ? (
-        <DetailPage header={header} menu={menu} state={state} tabs={tabs} notice={notice} />
+        <VmPage header={header} menu={menu} state={state} tabs={tabs} notice={notice} />
       ) : (
-        <DetailPage header={header} menu={menu} state={state} notice={notice}>
+        <VmPage header={header} menu={menu} state={state} notice={notice}>
           <Overview vm={vm} host={host} />
-        </DetailPage>
+        </VmPage>
       )}
-      <VmAsk flow={flow} computer={computer} />
+      <VmAsk flow={flow} computer={computer} question={(wanted, op) =>
+        wanted === name && ref && !unsure && listRow && (offers(op) || primary === op) && !block(op)
+          ? () => press(op) : undefined
+      } />
     </>
   );
 }

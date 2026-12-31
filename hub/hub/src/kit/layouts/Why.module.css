@@ -7,6 +7,12 @@
   font-size: var(--fs-sm);
 }
 
+.question {
+  margin: 0 0 var(--sp-1);
+  color: var(--hx-ink);
+  font: var(--t-small);
+}
+
 .answer {
   display: flex;
   flex-direction: column;

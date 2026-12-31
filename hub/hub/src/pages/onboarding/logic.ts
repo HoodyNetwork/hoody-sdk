@@ -35,6 +35,10 @@ export interface Row {
   phase: Phase;
   /** While it is made: still being added (creating, copying) or coming up (every other making word). */
   work?: Work;
+  /** Paused, not stopped: it is resumed, not started. */
+  paused?: true;
+  /** Its server's rental has ended: no start of it goes through, whatever its status says. */
+  expired?: true;
   /** Where it runs, as the list row says it (any part may be missing). */
   place?: { city?: string; flag?: string; server?: string };
 }
@@ -210,11 +214,14 @@ export function waits(stage: Stage): boolean {
   return stage.kind === 'looking' || stage.kind === 'reserved' || stage.kind === 'planSetup' || stage.kind === 'making';
 }
 
-/** The step setup stopped on for good: the computer did not start, or no free server has room. Only these get hazard
- *  stripes; every other stop that waits on the person stays neutral. */
-export function hazardOf(stage: Stage): StepId | undefined {
+/** A free server that was refused, has no room, or can't be given to this email address. */
+const NO_SERVER: ReadonlySet<Block> = new Set<Block>(['reviewDenied', 'checkRefused', 'capacity', 'mailbox']);
+
+/** The step setup stopped on: the computer did not start, or there is no free server. The card marks this one with a cross,
+ *  and nothing else decides that; a stop that only waits for the person keeps its dot. */
+export function stoppedStep(stage: Stage): StepId | undefined {
   if (stage.kind === 'failed') return 'running';
-  if (stage.kind === 'blocked' && stage.why === 'capacity') return 'server';
+  if (stage.kind === 'blocked' && NO_SERVER.has(stage.why)) return 'server';
   return undefined;
 }
 
@@ -351,25 +358,17 @@ export type CardId = (typeof CARDS)[number];
 export const CARD_BUDGET = 150;
 
 /** The example address of the Programs topic's second chip: `*.` and the deployment's own programs domain, or nothing
- *  when that domain is not a plain host name. Display text only: the links come from the pages' own builders. */
+ *  when that domain is not a plain host name, or ends in `.invalid` (reserved, never opens: the sample data's). Display
+ *  text only: the links come from the pages' own builders. */
 export function programsExampleHost(configured: string): string | undefined {
   const domain = configured.trim().toLowerCase().replace(/\.$/, '');
   const labels = domain.split('.');
   const label = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
-  if (domain.length > 253 || labels.length < 2 || labels.some((x) => !label.test(x))) return undefined;
+  if (domain.length > 253 || labels.length < 2 || labels.at(-1) === 'invalid' || labels.some((x) => !label.test(x))) return undefined;
   return `*.${domain}`;
 }
 
-// ── Skip the queue: the paid plans beside the wait ────────────────────────────────────────────────────────────────
-
-/** The choice to start a paid server now shows only while the person waits in line for a free server (the `queue`
- *  headline) and this session may buy there: this load serves Billing, where the purchase is made, the session holds
- *  the purchase permission and the page is not framed (as Home's waiting panel: a checkout that would be refused is
- *  left out). Never under review, on hold, at a step Home
- *  holds, with a reserved server or a computer, nor before the setup read answered. */
-export function skipShown(headline: Headline | null, mayBuy: boolean): boolean {
-  return headline === 'queue' && mayBuy;
-}
+// ── The paid plans beside the wait ────────────────────────────────────────────────────────────────────────────────
 
 /** One billing term of a plan as the plans read parses it (core's parsePlanBillingTerms). */
 type Term = commerceRules.BillingTerm;
@@ -469,20 +468,6 @@ export function rankOffers(offers: readonly PlanOffer[], term: 1 | 12): PlanOffe
     .map((o, i) => ({ o, i, c: shownMonthly(o, term) }))
     .sort((a, b) => a.c - b.c || a.i - b.i)
     .map((x) => x.o);
-}
-
-/** The Monthly | Yearly choice is offered only when the plans really sell both: some plan monthly and some yearly. */
-export function sellsYearly(offers: readonly PlanOffer[]): boolean {
-  return offers.some((o) => o.yearly !== null) && offers.some((o) => o.monthlyCents !== null);
-}
-
-/** The yearly term's offer when every plan on sale sells it with the same months free, two or more (the switch's badge,
- *  "2 months free"; its sentence has no singular form); else null. */
-export function yearlyFreeMonths(offers: readonly PlanOffer[]): number | null {
-  const sold = offers.map((o) => o.yearly).filter((x): x is Term => x !== null);
-  const first = sold[0];
-  if (!first || first.freeMonths < 2 || first.discountPercent > 0) return null;
-  return sold.length === offers.length && sold.every((x) => x.freeMonths === first.freeMonths && x.discountPercent === 0) ? first.freeMonths : null;
 }
 
 /** An amount in cents as a card shows it: whole dollars drop ".00" ("$12", "$24.16"); in a right-to-left language the

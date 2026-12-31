@@ -1,0 +1,129 @@
+.tiles,
+.rows {
+  container-type: inline-size;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: var(--sp-4);
+}
+
+.tile {
+  position: relative;
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) 32px;
+  grid-template-rows: 1fr auto;
+  gap: var(--sp-4) var(--sp-3);
+  align-items: start;
+  min-block-size: 148px;
+  padding: var(--sp-4);
+  border: var(--bw) solid var(--hx-line);
+  border-radius: var(--r-1);
+  background: var(--hx-card);
+}
+
+/* Every mark starts on the edge of the words and buttons below it, whatever its size. */
+.mark {
+  display: grid;
+  place-items: center start;
+  color: var(--hx-ink);
+}
+
+.mark[data-size='48']:not([data-mark='windows'], [data-mark='other']) > svg {
+  inline-size: 44px;
+  block-size: 44px;
+}
+
+.mark[data-size='24']:not([data-mark='windows'], [data-mark='other']) > svg {
+  inline-size: 24px;
+  block-size: 24px;
+}
+
+.mark[data-mark='debian'] { color: light-dark(#a80030, #ff5c85); }
+.mark[data-mark='ubuntu'] { color: #e95420; }
+.mark[data-mark='fedora'] { color: light-dark(#294172, #7ea6f0); }
+.mark[data-mark='alpine'] { color: light-dark(#0d597f, #5fb4de); }
+.mark[data-mark='arch'] { color: #1793d1; }
+.mark[data-mark='rocky'] { color: #10b981; }
+
+.words {
+  min-inline-size: 0;
+}
+
+.name,
+.rowName,
+.line {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.name {
+  font: 650 20px/26px var(--font-text);
+  color: var(--hx-title);
+}
+
+.rowName {
+  font: 600 15px/20px var(--font-text);
+  color: var(--hx-title);
+}
+
+.line {
+  font: var(--t-small);
+  color: var(--hx-muted);
+}
+
+.menu {
+  align-self: start;
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: var(--sp-1) var(--sp-3);
+  align-items: center;
+  min-block-size: 32px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) minmax(0, 260px) 88px;
+  gap: var(--sp-4);
+  align-items: center;
+  min-block-size: 64px;
+  padding-block: var(--sp-2);
+  border-block-end: var(--bw) solid var(--hx-line);
+}
+
+.row:last-child {
+  border-block-end: 0;
+}
+
+.far {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: stretch;
+}
+
+.act {
+  justify-self: end;
+}
+
+@container (width < 640px) {
+  .row {
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+  }
+
+  .far {
+    grid-area: 2 / 2 / 3 / -1;
+  }
+
+  .act {
+    grid-area: 1 / 3;
+  }
+}

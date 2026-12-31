@@ -169,12 +169,12 @@ export function parseRetiredTile(v: Record<string, unknown>): RetiredTile | null
   return { ...t, ...nameOf(v) };
 }
 
-/** A terminal's ssh {host, user, port} exactly as sshRules sends it; undefined when absent, null when bad. */
+/** A terminal's ssh {host, user, port} exactly as sshRules sends it, with `own` where it is noted; undefined when absent, null when bad. */
 function parseSsh(program: unknown, v: unknown): Ssh | null | undefined {
   if (v === undefined) return undefined;
   if (program !== 'terminal' || !isObj(v) || typeof v.host !== 'string' || typeof v.user !== 'string' || typeof v.port !== 'number') return null;
   const ssh = sshOf({ host: v.host, user: v.user, port: String(v.port) });
-  return ssh && ssh.host === v.host && ssh.user === v.user && ssh.port === v.port ? ssh : null;
+  return ssh && ssh.host === v.host && ssh.user === v.user && ssh.port === v.port ? { ...ssh, ...(v.own === true ? { own: true } : {}) } : null;
 }
 
 /** A program tile ({project, computer, program, session, view?, params?, ssh?, name?}; an older Hub wrote container), or null. */

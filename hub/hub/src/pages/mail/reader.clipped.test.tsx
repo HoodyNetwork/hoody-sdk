@@ -48,7 +48,7 @@ describe('a shortened plain text', () => {
   it('a reply marks the original text it folds under the box as shown in part', async () => {
     const user = userEvent.setup();
     await renderPage(page, { rules: world({ firstDetail: { text_clipped: true } }), path: `/mail?reply=${MB_MAIN}/m0001` });
-    const d = await screen.findByRole('dialog', { name: strings['compose.replyTitle'] }, WAIT);
+    const d = await screen.findByRole('region', { name: strings['compose.replyTitle'] }, WAIT);
     await user.click(await within(d).findByRole('button', { name: new RegExp(strings['compose.original']) }, WAIT));
     expect(await within(d).findByRole('textbox', { name: strings['compose.originalText'] }, WAIT)).toHaveAccessibleDescription(strings['compose.originalClipped']);
     cleanup();
@@ -57,7 +57,7 @@ describe('a shortened plain text', () => {
   it('a whole original text carries no such note', async () => {
     const user = userEvent.setup();
     await renderPage(page, { rules: world(), path: `/mail?reply=${MB_MAIN}/m0001` });
-    const d = await screen.findByRole('dialog', { name: strings['compose.replyTitle'] }, WAIT);
+    const d = await screen.findByRole('region', { name: strings['compose.replyTitle'] }, WAIT);
     await user.click(await within(d).findByRole('button', { name: new RegExp(strings['compose.original']) }, WAIT));
     expect(await within(d).findByRole('textbox', { name: strings['compose.originalText'] }, WAIT)).not.toHaveAccessibleDescription();
     cleanup();

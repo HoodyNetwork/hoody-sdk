@@ -40,8 +40,10 @@ vi.mock('./data', async (orig) => {
 });
 
 const DIGEST = '/scripts?sel=atlas.00a1~daily-digest.ts';
+/** The card stands under the open script's Results. */
+const RESULTS = '&tab=overview';
 const card = async (state = 'default', path = DIGEST) => {
-  const r = await renderPage(page, { state, path });
+  const r = await renderPage(page, { state, path: path + RESULTS });
   const section = (await screen.findByRole('button', { name: strings['menu.run'] }, { timeout: 5000 })).closest('section') as HTMLElement;
   return Object.assign(r, { section });
 };
@@ -163,8 +165,10 @@ describe('when Run now is off', () => {
   });
 
   it('no schedule: no Run now on the card', async () => {
-    await renderPage(page, { state: 'default', path: '/scripts?sel=atlas.00a1~weather.ts' });
-    await screen.findByRole('button', { name: strings['overview.schedSet'] }, { timeout: 5000 });
+    await renderPage(page, { state: 'default', path: `/scripts?sel=atlas.00a1~weather.ts${RESULTS}` });
+    // Without a schedule there is no card; How it runs says that the script runs only when called, and its row leads to the schedule.
+    expect(await screen.findByRole('button', { name: strings['fact.schedule'] }, { timeout: 5000 })).toHaveTextContent(strings['bench.whenCalled']);
+    await screen.findByRole('heading', { name: strings['overview.last24'] });
     expect(screen.queryByRole('button', { name: strings['menu.run'] })).toBeNull();
   });
 });

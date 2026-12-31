@@ -115,11 +115,19 @@ export interface SingleBuildSteps {
 }
 const STEPS: SingleBuildSteps = {
   // NODE_ENV production, always (an inherited development value is overridden; see build.ts).
-  vite: (stage, cacheDir) => runTool('vite', ['build', '--config', path.join(HUB, 'vite.single.config.mts'), '--logLevel', 'warn'], {
-    HUB_CACHE_DIR: cacheDir,
-    HUB_SINGLE_STAGE: stage,
-    NODE_ENV: 'production',
-  }),
+  // Twice: first the served Hub's plan alone, for the order of its styles (nothing of it is kept), then the one file.
+  vite: async (stage, cacheDir) => {
+    const plan = fs.mkdtempSync(path.join(path.dirname(stage), '.order-'));
+    const order = path.join(plan, 'styles.json');
+    const env = { HUB_CACHE_DIR: cacheDir, NODE_ENV: 'production' };
+    try {
+      const code = await runTool('vite', ['build', '--config', path.join(HUB, 'vite.config.mts'), '--outDir', path.join(plan, 'none'), '--logLevel', 'warn'], { ...env, HUB_STYLE_ORDER: order });
+      if (code !== 0) return code;
+      return await runTool('vite', ['build', '--config', path.join(HUB, 'vite.single.config.mts'), '--logLevel', 'warn'], { ...env, HUB_SINGLE_STAGE: stage, HUB_STYLE_ORDER_FROM: order });
+    } finally {
+      fs.rmSync(plan, { recursive: true, force: true });
+    }
+  },
   assemble: (out, stage, args) => assembleFrom(out, stage, args),
 };
 

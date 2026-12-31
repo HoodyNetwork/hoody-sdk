@@ -10,7 +10,8 @@ import { managedShare, REALM_A, sent, sharedServer } from './fixtures';
 import page from './page';
 import { resetLedgers } from './share-logic';
 import strings from './strings.en.json';
-import { pickInsp } from './testInsp';
+import { openLimits } from './testForm';
+import { openKey, pickInsp } from './testInsp';
 
 const LONG = { timeout: 10000 };
 const says = (text: string) => () => screen.queryAllByText(text).length;
@@ -24,11 +25,7 @@ beforeEach(() => {
   sent.edit = 0;
 });
 
-const pickKey = () => waitFor(async () => {
-  const row = screen.getByRole('row', { name: /ci-deploy/ });
-  if (row.getAttribute('aria-selected') !== 'true') await userEvent.click(row);
-  expect(screen.getByRole('row', { name: /ci-deploy/ })).toHaveAttribute('aria-selected', 'true');
-}, { ...LONG, interval: 300 });
+const pickKey = () => openKey(/ci-deploy/, LONG.timeout);
 
 describe('pressed without a connection: refused at once, and nothing goes out when the connection is back', () => {
   it('a new key', async () => {
@@ -61,6 +58,7 @@ describe('pressed without a connection: refused at once, and nothing goes out wh
     await userEvent.click(await screen.findByRole('button', { name: strings['act.editKey'] }));
     const d = await screen.findByRole('dialog', { name: /^Edit / });
     // The end is one of the groups an edit replaces: the key is read again before it goes.
+    await openLimits(d);
     await userEvent.click(within(d).getByRole('radio', { name: strings['nk.endsNever'] }));
     const said = await pressOffline(() => userEvent.click(within(d).getByRole('button', { name: strings['ed.go'] })), says(strings['out.refused.EDIT_NO_CHECK']));
     expect(sent.edit).toBe(0);

@@ -1,0 +1,11 @@
+{
+  "add": "Adicionar à sua mensagem",
+  "fits": "Imagens de até 4 MB, no máximo 4. Arquivos de texto de até 24 KB, no máximo 3.",
+  "images_one": "{{count}} imagem",
+  "images_many": "{{count}} de imagens",
+  "images_other": "{{count}} imagens",
+  "files_one": "{{count}} arquivo",
+  "files_many": "{{count}} de arquivos",
+  "files_other": "{{count}} arquivos",
+  "none": "Não é possível adicionar arquivos aqui"
+}

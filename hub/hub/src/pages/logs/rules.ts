@@ -16,6 +16,7 @@
 //     reads until the user retries.
 //   - The export walk never states completeness it cannot prove: any sign that kept rows moved while it
 //     ran, or that the window starts where rows are no longer kept, sets `gap`.
+import { pathOnly } from './address';
 import { HubLogsScrub as S } from './scrub';
 
 const KIB = 1024;
@@ -73,7 +74,7 @@ export const SOURCE_IDS = Object.keys(SOURCES) as Source[];
 
 const SEVERITY: Record<Severity, 1> = { all: 1, problems: 1, failed: 1 };
 const METHOD = /^(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)$/;
-const BOT_URL_ID = /^bu_[0-9a-f]{24}$/;
+export const BOT_URL_ID =/^bu_[0-9a-f]{24}$/;
 const CID = /^[0-9a-f]{24}$/;
 const PROGRAM = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 const EXECUTION_ID = /^[A-Za-z0-9_-]{1,64}$/;
@@ -143,6 +144,16 @@ export function search(text: unknown): SearchSpec {
   return { kind: 'path', value: s };
 }
 
+/** What finds a search inside one address: `address` is a piece of it, "//host/" or a port's "http-3000.". The log takes one piece of text, so
+ *  a path goes behind the host (so it is the path's beginning), and a status or a request ID stands beside it. null: this text cannot be looked for inside the address. */
+export function piece(address: string, text: string | null | undefined): string | null {
+  const s = search(text);
+  if (s.kind !== 'path') return address;
+  if (s.value.toLowerCase().includes(address)) return s.value;
+  const joined = address.startsWith('//') && /^\/(?!\/)/.test(s.value) ? address + s.value.slice(1) : '';
+  return joined && joined.length <= LIMITS.searchLen ? joined : null;
+}
+
 // ── predicate set ───────────────────────────────────────────────────
 
 export interface ViewInput {
@@ -152,6 +163,8 @@ export interface ViewInput {
   search?: string | null;
   method?: string | null;
   botUrl?: string | null;
+  /** A piece of one web address: only the calls to it (piece). */
+  address?: string | null;
 }
 
 export interface Predicate {
@@ -162,6 +175,8 @@ export interface Predicate {
   readonly search: Readonly<{ kind: 'traceId' | 'status' | 'path'; value: string | number }> | null;
   readonly method: string | null;
   readonly botUrl: string | null;
+  /** Beside a status or a request ID; joined with a path it is the search itself. */
+  readonly address?: string;
 }
 
 export type PredicateResult = { ok: true; P: Predicate } | { ok: false; code: string };
@@ -189,12 +204,14 @@ export function predicate(view: ViewInput | null | undefined, nowMs: number): Pr
   const botUrl = v.botUrl == null || v.botUrl === '' ? null : String(v.botUrl);
   if (botUrl !== null && !BOT_URL_ID.test(botUrl)) return { ok: false, code: 'bot_url_invalid' };
   if (botUrl !== null && !src.botUrl) return { ok: false, code: 'bot_url_unsupported' };
+  const at = v.address ? piece(v.address, v.search) : null;
+  const beside = at !== null && (s.kind === 'status' || s.kind === 'traceId');
   return {
     ok: true,
     P: Object.freeze({
       source, severity: sev as Severity, sinceMs: Math.max(0, since), untilMs: until,
-      search: s.kind === 'none' ? null : Object.freeze({ kind: s.kind, value: s.value }),
-      method, botUrl,
+      search: at !== null && !beside ? Object.freeze({ kind: 'path' as const, value: at }) : s.kind === 'none' ? null : Object.freeze({ kind: s.kind, value: s.value }),
+      method, botUrl, ...(beside ? { address: at } : {}),
     }),
   };
 }
@@ -225,6 +242,7 @@ function kitPairs(P: Predicate): Pair[] | null {
   if (!out) return null;
   if (P.severity !== 'all' && SOURCES[P.source].sev !== 'level') out.push(['minStatus', P.severity === 'failed' ? 500 : 400]);
   if (P.search) out.push([P.search.kind, P.search.value]);
+  if (P.address) out.push(['path', P.address]);
   if (P.method) out.push(['method', P.method]);
   if (P.botUrl) out.push(['botUrl', P.botUrl]);
   out.push(['sinceMs', P.sinceMs]);
@@ -826,14 +844,19 @@ export type RowOutcome = 'failed' | 'problem' | 'ok' | 'neutral';
 const SHUT_OUT: ReadonlySet<number> = new Set([401, 403, 429]);
 /** A 4xx visit that is no problem of the computer: the caller left before the answer came (499), or a Hoody program's own API (its
  *  address is /api/v1/<program>/…) told its caller no. The Hub, the CLI and agents get such answers all day (a note that was
- *  deleted, a list not made yet) and deal with them. A person's own apps and scripts have no such address: theirs all count. */
+ *  deleted, a list not made yet) and deal with them. A person's own apps and scripts have no such address: theirs all count, but
+ *  for the icon a browser asks every website for by itself (404 or 410: the site has none). */
 export function answered(e: Row | null | undefined): boolean {
   const s = e?.status, program = e?.serviceName;
   if (typeof s !== 'number' || s < 400 || s >= 500) return false;
   if (s === 499) return true;
+  const path = pathOnly(String(e?.url ?? ''));
+  if ((s === 404 || s === 410) && BROWSER_ICON.test(path)) return true;
   if (SHUT_OUT.has(s) || typeof program !== 'string' || !program) return false;
-  return String(e?.url ?? '').replace(/^https?:\/\/[^/?#]*/i, '').startsWith(`/api/v1/${program}/`);
+  return path.startsWith(`/api/v1/${program}/`);
 }
+/** What browsers fetch without a page asking for it. */
+const BROWSER_ICON = /^\/(?:favicon\.ico|apple-touch-icon(?:-\d+x\d+)?(?:-precomposed)?\.png)(?:[?#]|$)/;
 
 /** A row's outcome by the same rule its view filters with: status for visits and Everything (an answered refusal is neutral), level for Bot calls and proxy decisions; Changes are neutral. */
 export function outcome(e: Row | null | undefined, source: Source | string): RowOutcome {
@@ -919,7 +942,7 @@ export function pathTemplate(url: unknown): string {
   )).join('/').slice(0, 200);
 }
 
-export interface ProblemGroup { key: string; program: string; method: string; path: string; cls: string; count: number; newest: Row }
+export interface ProblemGroup { key: string; program: string; method: string; path: string; cls: string; count: number; newest: Row; /** When each of them happened (ms), newest first: the ticks on the time line. */ times?: number[] }
 /** `unfinished`: the read's search ended early, or older rows may be answered refusals (answered above), so how many problems there are is not known (`total` is only the most there can be). */
 export interface Groups { groups: ProblemGroup[]; read: number; total: number; exact: boolean; unfinished?: true }
 
@@ -932,8 +955,9 @@ export function groups(reply: KitReply | null | undefined, P: Predicate): Groups
     const program = e.serviceName || '', method = e.method || '', path = pathTemplate(e.url), cls = typeof e.status === 'number' ? Math.floor(e.status / 100) + 'xx' : o;
     const key = program + ' ' + method + ' ' + path + ' ' + cls;
     let g = by[key];
-    if (!g) { g = { key, program, method, path, cls, count: 0, newest: e }; by[key] = g; out.push(g); }
+    if (!g) { g = { key, program, method, path, cls, count: 0, newest: e, times: [] }; by[key] = g; out.push(g); }
     g.count++;
+    if (typeof e.tsMs === 'number') g.times?.push(e.tsMs);
   }
   out.sort((a, b) => b.count - a.count);
   const total = reply && isNat(reply.total) ? reply.total : list.length;
@@ -953,6 +977,12 @@ export function series(reply: { buckets?: unknown } | null | undefined, P: Predi
     const c = (lv ? b && b.byLevel : b && b.byStatusClass) || {}, f = nat(c[lv ? 'error' : '5xx']);
     return { startMs: b ? b.startMs : undefined, failed: f, problems: f + nat(c[lv ? 'warn' : '4xx']) };
   });
+}
+
+/** Everything counted per bucket, for the height of a bar: every status class (a row without a status counts by its level). */
+export function volumes(reply: { buckets?: unknown } | null | undefined): number[] {
+  const sum = (c: Record<string, number> | undefined): number => Object.values(c ?? {}).reduce((n, x) => n + nat(x), 0);
+  return (reply && Array.isArray(reply.buckets) ? (reply.buckets as (Bucketed | null)[]) : []).map((b) => Math.max(sum(b?.byLevel), sum(b?.byStatusClass)));
 }
 
 /** The problem counts without the answered refusals. The log counts by status class only, so they are told apart in the problem rows

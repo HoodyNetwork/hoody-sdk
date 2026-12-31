@@ -10,7 +10,7 @@
  Vault                 │  in 5 days   Oct 28, 02:00                                                                   █
                        │                                                                                              █
 On atlas ▾             │                                                                                              █
- Programs              │  History                                                                                     █
+ Programs & apps       │  History                                                                                     █
 ▌Schedules             │      Started                  Result                                                  Took   █
  Scripts               │      Today 02:00              ✓ Worked                                          1 min 34 s   █
  Logs                  │      Yesterday 02:00          ✓ Worked                                          1 min 37 s   █
@@ -29,7 +29,7 @@ Account                │                                                      
  Referrals             │  The saved command, with the secrets we recognise hidden.                                    █
  Keys and tokens       │                                                                                              █
  API                   │  Cron expression  0 2 * * * [copy]                                                           █
- Notifications      26 │                   Every day at 02:00                                                         █
+ Notifications      26 │                   Every day at 02:00 UTC+8                                                   █
  Account               │                                                                                       [copy] █
                        │   restic backup /home --password-file /root/.pw --token=••••                                 █
  + Rent servers        │  We hide the secrets we recognise, but some may still show. Anyone who can see this screen   █

@@ -2,6 +2,7 @@
 import { act, render, screen, userEvent } from '@app/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { providers } from '@core';
+import { interpolate } from '@kit';
 import { boot } from '@core/test/env';
 import type { Api } from '../api';
 import { CAPS } from '../logic';
@@ -25,7 +26,7 @@ const env = { sleep: () => Promise.resolve(), now: () => 0, hidden: () => false,
 const reload = vi.fn();
 const connect = vi.fn();
 function tree(o: { device?: boolean; version?: 'loading' | 'error' | 'ok'; at?: number; ended?: number } = {}) {
-  const m = { caps: { [CAPS.device]: o.device ?? true }, bundle: { snap: null, at: o.at ?? 0, err: null, ended: o.ended ?? o.at ?? 0 }, loads: { version: o.version ?? 'ok' } };
+  const m = { computer: { id: 'c1', name: 'atlas' }, caps: { [CAPS.device]: o.device ?? true }, bundle: { snap: null, at: o.at ?? 0, err: null, ended: o.ended ?? o.at ?? 0 }, loads: { version: o.version ?? 'ok' } };
   return <AiProvider value={{ m, api, env, reload, connect, goto: () => undefined } as unknown as AiCtx}><ChatGptSection /></AiProvider>;
 }
 const button = (name: string) => screen.queryByRole('button', { name });
@@ -37,7 +38,7 @@ describe('ChatGPT in "Your own plans"', () => {
     auth = stored(false);
     render(tree());
     expect(await screen.findByText(strings['gpt.out'])).toBeInTheDocument();
-    expect(screen.getByText(strings['gpt.status'])).toBeInTheDocument();
+    expect(screen.getByText(interpolate(strings['gpt.on'],{ computer: 'atlas' }))).toBeInTheDocument();
     await userEvent.click(button(strings['connect.chatgpt'])!);
     expect(connect).toHaveBeenCalledWith('openai');
   });

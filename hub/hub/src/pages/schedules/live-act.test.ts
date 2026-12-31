@@ -55,11 +55,27 @@ describe('live changes', () => {
   it('a gateway error is pending too; a refusal is failed with its code and nothing resent', async () => {
     boot(answers.pending5xx());
     expect((await liveAct('del', cron)).outcome).toBe('pending');
-    boot(answers.refused(409, 'REVISION_CONFLICT'));
+    boot(answers.refused(409, 'STORED_CRONTAB_INVALID'));
     const r = await liveAct('del', row('cron', { user: 'user', entry: '4f2b8c1e-0a4d-4c55-9e1a-7b6d5a4c3b2b', revision: 'r2' }));
     expect(r.outcome).toBe('failed');
-    expect(r.code).toBe('REVISION_CONFLICT');
+    expect(r.code).toBe('STORED_CRONTAB_INVALID');
     expect(sent).toHaveLength(1);
+  });
+
+  // The codes are those the programs declare: the cron program, the web program, the agent's loops.
+  it.each([
+    ['run', 'cron', 412, 'PRECONDITION_FAILED', 'changed'], ['del', 'cron', 404, 'ENTRY_NOT_FOUND', 'gone'], ['pause', 'cron', 404, 'ENTRY_NOT_FOUND', 'gone'],
+    ['run', 'cron', 409, 'ENTRY_DISABLED', 'disabled'], ['run', 'cron', 409, 'ENTRY_EXPIRED', 'expired'], ['run', 'cron', 409, 'RUN_IN_PROGRESS', 'inProgress'],
+    ['run', 'cron', 429, 'RUN_RATE_LIMITED', 'tooMany'], ['curl.del', 'curl', 404, 'SCHEDULE_NOT_FOUND', 'gone'], ['loop.run', 'loop', 404, 'not_found', 'gone'],
+  ] as const)('%s of a %s schedule refused with %i %s has a sentence of its own', async (act, src, status, code, said) => {
+    boot(answers.refused(status, code));
+    const ref = { cron: { user: 'user', entry: ID, revision: 'r1' }, curl: { job: ID }, loop: { sid: 's1', loop: 'loop_1a2b3c4d' } }[src];
+    expect(await liveAct(act, row(src, ref), act === 'pause' ? false : undefined)).toEqual({ outcome: 'failed', code: said });
+  });
+
+  it('a save refused because it stands there already says so', async () => {
+    boot(answers.refused(409, 'ENTRY_EXISTS'));
+    expect(await liveSave({ row: null, name: 'n', command: 'echo', schedule: '0 2 * * *', runAs: 'user' })).toEqual({ outcome: 'failed', code: 'exists' });
   });
 
   it('save creates once, and a lost save is pending and not resent', async () => {

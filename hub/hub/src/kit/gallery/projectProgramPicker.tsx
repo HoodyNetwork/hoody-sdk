@@ -14,7 +14,7 @@ import strings from './projectProgramPicker.strings.en.json';
 type T = ReturnType<typeof useStrings<typeof strings>>;
 const projectsOf = (t: T): ProjectChoice[] => [
   { id: 'home', name: 'Home base', color: 'var(--hx-r-teal)', facts: t('computers', { count: 3 }) },
-  { id: 'acme', name: 'Acme storefront', color: 'var(--hx-r-orange)', facts: t('computers', { count: 2 }) },
+  { id: 'acme', name: 'Acme staging', color: 'var(--hx-r-orange)', facts: t('computers', { count: 2 }) },
   { id: 'lab', name: 'Experiments', color: 'var(--hx-r-purple)', facts: t('computers', { count: 1 }) },
   { id: 'old', name: 'Archive', disabledReason: t('notInRealm') },
 ];

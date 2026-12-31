@@ -24,10 +24,12 @@ const go = (r: R, href: string) =>
     await new Promise((res) => setTimeout(res, 20));
   });
 const search = (r: R) => r.router.state.location.search as Record<string, unknown>;
-const form = (title: string) => screen.findByRole('dialog', { name: title }, WAIT);
-const gone = (title: string) => waitFor(() => expect(screen.queryByRole('dialog', { name: title })).toBeNull(), WAIT);
-const asks = () => screen.findByText(kitStrings['drawer.discardAsk'], undefined, WAIT);
-const asksNothing = () => expect(screen.queryByText(kitStrings['drawer.discardAsk'])).toBeNull();
+const form = (title: string) => screen.findByRole('region', { name: title }, WAIT);
+const gone = (title: string) => waitFor(() => expect(screen.queryByRole('region', { name: title })).toBeNull(), WAIT);
+/** The question names what would be lost: this email, or this reply. */
+const ASK = (text: string) => text === strings['compose.discard'] || text === strings['compose.discardReply'];
+const asks = () => screen.findByText(ASK, undefined, WAIT);
+const asksNothing = () => expect(screen.queryByText(ASK)).toBeNull();
 const press = async (name: string) => userEvent.click(await screen.findByRole('button', { name }, WAIT));
 
 const FORMS = [

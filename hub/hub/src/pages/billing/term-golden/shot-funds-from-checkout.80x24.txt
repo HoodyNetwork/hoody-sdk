@@ -1,5 +1,5 @@
  ‹ Back to checkout                                                   [× Close]
- Add funds
+ ▪ Add funds
  You’ll finish payment on the provider’s site.
  ──────────────────────────────────────────────────────────────────────────────
  │     Pay on the provider's page.    │ │     Choose the coin on the         │

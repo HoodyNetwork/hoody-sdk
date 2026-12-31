@@ -74,6 +74,7 @@ const sameBox = (variant: string): Entry => ({
 
 const INVENTORY: Readonly<Record<string, Entry>> = {
   // controls/
+  'Button:ink': pressable('button', true), // .ink changes the plate and ink only, sharing the secondary button's box and states
   'Button:secondary': pressable('button', true),
   'Button:ghost': pressable('buttonGhost', true),
   'Button:primary': pressable('buttonPrimary'),
@@ -99,6 +100,7 @@ const INVENTORY: Readonly<Record<string, Entry>> = {
       disabled: ['linkButton.md.disabled.opacity'],
     },
   },
+  OutLink: { none: 'a kit LinkButton and the kit CopyButton side by side, measured as those; the address below them is text' },
   'IconButton:secondary': {
     family: 'pressable',
     cover: {
@@ -114,6 +116,7 @@ const INVENTORY: Readonly<Record<string, Entry>> = {
   StripScopeReset: { none: 'a context reset for ButtonStrip children; renders no control' },
   ButtonSpinner: { none: "the busy pulse a button draws in place of its icon; a button's content, not a control" },
   ReasonTip: { none: "the tooltip and description around a soft-disabled button; the button is measured as its own control" },
+  BackButton: { none: 'a kit Button with the back arrow, measured as a Button' },
   ButtonStrip: { none: 'a container: its children are kit Buttons, measured as Buttons' },
   CountryFlag: { none: 'an image' },
   Disclosure: { none: 'a heading row with a chevron (auto height); no control size' },
@@ -130,6 +133,12 @@ const INVENTORY: Readonly<Record<string, Entry>> = {
   CountBadge: { none: 'a count shown beside a label, not interactive' },
   Shortcut: { none: 'key caps, not interactive' },
   Link: { none: 'inline text link: text size, no control box' },
+  ComputerNames: { none: 'a sentence of names, each a kit ComputerLink: inline text links' },
+  ComputerHover: { none: 'a holder around one link with a card on hover: the link is measured where it is drawn' },
+  ServerHover: { none: 'a holder around one link with a card on hover; on a touch screen the kit InfoTip beside it, measured as that' },
+  ListFlag: { none: 'an image with a tip, not interactive' },
+  WayOn: { none: 'a kit LinkButton, or a kit Link inside a sentence, measured as those' },
+  PressWords: { none: "words that are pressed, without a look of their own: size, focus and hit come from the caller's class" },
   ExtLink: { none: 'inline text link: text size, no control box' },
   TextButton: {
     family: 'pressable',
@@ -151,6 +160,7 @@ const INVENTORY: Readonly<Record<string, Entry>> = {
       disabled: ['segmented.md.disabled.opacity'],
     },
   },
+  SoftRow: { none: 'a row that may run over sideways: a container, each chip or tile in it is measured as itself' },
   StripMore: { none: "the Tabs bar's scroll arrow, a plain button out of the tab order (Tabs.tsx: tabIndex -1, aria-hidden)" },
   Tabs: {
     family: 'strip',
@@ -226,6 +236,7 @@ const INVENTORY: Readonly<Record<string, Entry>> = {
       disabled: ['numberField.md.disabled.background', 'numberField.md.disabled.color'],
     },
   },
+  NumberTextField: { none: 'a NumberField over the text of a draft; measured as NumberField' },
   FormSection: { none: 'a titled group of kit fields in a form; the fields are measured as themselves' },
   Fieldset: { none: 'a named set around kit controls that each keep their own value; the controls are measured as themselves' },
   ScheduleField: { none: 'a labelled group of kit Select, NumberField, TimeField, Checkbox and TextField parts; each part is measured as itself' },
@@ -322,6 +333,19 @@ const INVENTORY: Readonly<Record<string, Entry>> = {
   FormFooter: { none: 'a row of kit Buttons, measured as Buttons' },
   FieldLabel: { none: 'the label line above a field: text, no control of its own (kit-internal, kit/forms/FieldShell.tsx)' },
   FieldNotes: { none: 'the description and error lines under a field: text, no control of its own (kit-internal, kit/forms/FieldShell.tsx)' },
+  LabelAction: {
+    family: 'pressable',
+    cover: {
+      height: { later: 'keep', why: "as tall as the label's line it stands in (LabelAction.module.css): sized by the text, not by a control height" },
+      hit: { later: 'keep', why: 'a finger gets --touch-min in height, taken back by the margin (LabelAction.module.css, pointer: coarse); no specimen in the gallery' },
+      focus: { later: 'keep', why: 'an outline of --hx-focus, 2px, as an inline text button has; no specimen in the gallery' },
+      disabled: { later: 'keep', why: 'the muted ink of --hx-muted in place of an opacity; no specimen in the gallery' },
+    },
+  },
+  LabelLine: { none: 'a layout line: the label and its LabelAction' },
+  CardPicture: { none: 'an image inside a choice card' },
+  MoreSettings: { none: 'a kit Disclosure around setting rows; no control size' },
+  SettingsForm: { none: 'a layout of setting groups' },
 };
 
 /** The web inventory only: a terminal file (`.term`, or a TERMINAL_ONLY_MODULES entry such as kit/controls/termPress.tsx)
@@ -355,9 +379,8 @@ describe('controlSpec: the inventory', () => {
   it('lists every exported component of kit/controls and kit/forms, each variant once, and nothing else', () => {
     expect(wanted.filter((n) => !(n in INVENTORY)), 'components with no inventory row: add each to INVENTORY in kit/controlSpec.test.ts (`none` with why, or a family with its needs)').toEqual([]);
     expect(Object.keys(INVENTORY).filter((n) => !wanted.includes(n)), 'inventory rows naming no component: the export or variant is gone, remove its INVENTORY row').toEqual([]);
-    // The source reads found the unions: Button's seven variants (five looks and the two danger spellings) and
-    // IconButton's four.
-    expect(VARIANTS.Button!.length).toBeGreaterThanOrEqual(7);
+    // The source reads found the unions, including the quiet primary.
+    expect(VARIANTS.Button!.length).toBeGreaterThanOrEqual(8);
     expect(VARIANTS.IconButton!.length).toBeGreaterThan(1);
   });
 

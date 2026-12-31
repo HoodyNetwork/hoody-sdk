@@ -1,4 +1,4 @@
-// An open chat on the person's own plan: its head says the model's name ("Claude Opus 5.6"), never "Claude Code" or the raw spec;
+// An open chat on the person's own plan: its message box says the model's name, never "Claude Code" or the raw spec;
 // a turn that stopped on the sign-in shows one sign-in, then "Send again" as a press; opening the chat changes nothing on the
 // computer; at the limit the offer says until when.
 import { agent, answers, bootFixtureCore, chooseComputer, fixtureWorld, plan, queryClient, reply } from '@core';
@@ -17,6 +17,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import planStrings from '@kit/pickers/PlanSignIn.strings.en.json';
 import sv from '@kit/agent/SessionView.strings.en.json';
 import { resetAttemptsForTests } from '@kit/agent/convComposer';
+import '@app/fixtures';
 import AiTab from '../tab';
 import { chatRules, type ChatFixture } from './fixtures.chats';
 import strings from './Conversation.strings.en.json';
@@ -138,10 +139,11 @@ afterEach(() => {
 });
 
 describe('an open chat on the person’s own plan', () => {
-  it('its head says Claude Opus 5.6, never Claude Code or the raw id', async () => {
+  it('its message box says the model\'s name, never Claude Code or the raw id', async () => {
     await open(OPUS, [{ k: 'user', key: 'u1', text: WROTE, at: 1000 }]);
-    const chip = await screen.findByRole('button', { name: /Claude Opus 5\.6/ }, soon);
-    expect(chip.textContent).toContain('Claude Opus 5.6');
+    // The model is named where it is chosen, in the message box, beside Claude's mark; the head does not repeat it.
+    await waitFor(() => expect(document.querySelector('[data-model-box]')).toHaveTextContent('Opus 5.6'), soon);
+    expect(screen.getAllByText(/Opus 5\.6/)).toHaveLength(1);
     // The list beside it says "Claude" too: a chat runs on a model, whatever program carries it.
     expect(document.body.textContent).not.toMatch(/Claude Code|claude-code|claude-opus/);
     expect(switches).toBe(0);
@@ -409,6 +411,6 @@ describe('an open chat on the person’s own plan', () => {
     const used = { status: 'rejected', usingOverage: false, overageStatus: '', rev: 1, epoch: 1, windows: [{ name: 'five_hour', utilization: 1, hasUtilization: true, resetsAt, limiting: true }] } as RateLimitReading;
     await open(OPUS, [{ k: 'user', key: 'u1', text: WROTE, at: 1000 }, { k: 'line', key: 'l1', text: 'The model is busy or at its limit.', tone: 'bad', limit: true }], used);
     await waitFor(() => expect(screen.getByRole('button', { name: 'Continue on Hoody' })).toBeInTheDocument(), soon);
-    expect(document.body.textContent).toMatch(/plan is used up until (\w{3} )?\d\d:\d\d\./);
+    expect(document.body.textContent).toMatch(/plan is used up until (\w{3} )?\d?\d:\d\d\s[AP]M\./);
   });
 });

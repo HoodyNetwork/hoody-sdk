@@ -16,5 +16,5 @@ export default definePage({
   sensitive: false,
   needs: { computer: 'required' },
   strings,
-  commands: [{ id: 'open', label: 'cmd.open', keywords: ['cron', 'timer', 'repeat', 'every', 'loop'] }],
+  commands: [{ id: 'open', label: 'cmd.open', keywords: ['cron', 'timer', 'repeat', 'every', 'loop', 'daily', 'day', 'night', 'run'] }, { id: 'new', label: 'action.new', to: '/schedules?edit=new', icon: 'plus' }],
 });

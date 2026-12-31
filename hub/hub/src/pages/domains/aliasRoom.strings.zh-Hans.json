@@ -1,0 +1,6 @@
+{
+  "room.serverOf": "{{server}} 已用 {{used}} / {{max}}",
+  "room.serverMax": "{{server}} 最多 {{max}} 个",
+  "room.serverFull": "电脑地址。{{server}} 上已用完：请移除一个，或选择更大的方案。",
+  "room.on": "电脑地址。始终打开 {{name}} 上的程序。"
+}

@@ -4,6 +4,8 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { type Candidate, type Find, type FindResult, type Starter, classify, findView } from './logic';
+import { interpolate } from '@kit';
+import strings from './strings.en.json';
 import { SourceStrip } from './parts/SourceStrip';
 
 const cand = (c: Partial<Candidate> & { title: string; provider: Candidate['provider'] }): Candidate => ({
@@ -71,12 +73,12 @@ describe('find counts', () => {
 });
 
 describe('the source chips', () => {
-  const strip = (v: FindResult) => render(<SourceStrip view={v} showAll={false} onToggleAll={() => undefined} onRetry={() => undefined} />);
+  const strip = (v: FindResult) => render(<SourceStrip computer="atlas" view={v} showAll={false} onToggleAll={() => undefined} onRetry={() => undefined} />);
 
   it('a done source shows its count, 0 included; a running one says searching; a failed one keeps its words', () => {
     const v = findView('fire', [jl], find({ pkgx: { state: 'searching', rows: [], partial: false, warming: false }, oci: { state: 'failed', rows: [], partial: false, warming: false } }));
     strip(v);
-    expect(screen.getByText('On this computer: 1')).toBeTruthy();
+    expect(screen.getByText(interpolate(strings['src.count'], { source: interpolate(strings['src.system'], { computer: 'atlas' }), count: 1 }))).toBeTruthy();
     expect(screen.getByText('Nix: 1')).toBeTruthy();
     expect(screen.getByText('Program index: 1')).toBeTruthy();
     expect(screen.getByText('AppImage: 0')).toBeTruthy();

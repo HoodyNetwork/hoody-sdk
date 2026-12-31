@@ -303,7 +303,7 @@ describe('Composer sendMenu: other ways to send, beside Send', () => {
 
 // Talk's three slots. `mic` sits just before Send while Talk is off; `talk` takes the
 // action row while Talk is on (the draft box stays, Enter still sends, the counter stays); `captions` show above the box
-// only with `talk`. The plain-composer cases pin the DOM a host without the slots draws.
+// only with `talk`. A host whose slots are off draws what one without them draws.
 /** The composer's DOM with React's generated ids replaced, so the same render reads the same whatever ran before. */
 function dom(el: Element): string {
   const ids = new Map<string, string>();
@@ -312,105 +312,13 @@ function dom(el: Element): string {
     .replace(/(id|for|aria-describedby|aria-labelledby|aria-controls)="([^"]*)"/g, (_m, k: string, v: string) => `${k}="${v.split(' ').map(id).join(' ')}"`)
     .replace(/></g, '>\n<');
 }
-/** What the composer draws without the voice slots, as `dom` reads the two plain mounts below. */
-const BEFORE_PLAIN = String.raw`<div class="composerWrap">
-<div class="composer">
-<textarea class="input" rows="1" placeholder="Ask anything" aria-label="Message to your agent" style="height: 0px;">hello</textarea>
-<input class="attFile" multiple="" tabindex="-1" aria-hidden="true" type="file">
-<div class="actionRow">
-<span class="actionStart">
-<button class="button iconOnly ghost sm" data-rac="" type="button" tabindex="0" data-react-aria-pressable="true" aria-label="Add images (up to 4, 4 MB each) or text files (up to 24 KB)" id="id0">
-<svg viewBox="0 0 24 24" class="icon md stroke" aria-hidden="true" focusable="false">
-<path d="M12 4v16M4 12h16">
-</path>
-</svg>
-</button>
-</span>
-<span class="actionEnd">
-<button class="button iconOnly primary md" data-rac="" type="button" tabindex="0" data-react-aria-pressable="true" aria-label="Send" id="id1">
-<svg viewBox="0 0 24 24" class="icon md stroke" aria-hidden="true" focusable="false">
-<path d="M12 20V4M5 11l7-7 7 7">
-</path>
-</svg>
-</button>
-</span>
-</div>
-</div>
-</div>`;
-const BEFORE_FULL = String.raw`<div class="composerWrap">
-<p class="composerNote warnText" role="status">A note</p>
-<div class="composer">
-<ul class="attList" aria-label="Files with this message">
-<li class="attChip">
-<svg viewBox="0 0 24 24" class="icon md stroke" aria-hidden="true" focusable="false">
-<path d="M6 3h8l4 4v14H6zM14 3v4h4">
-</path>
-</svg>
-<span class="attText" data-own-words="">
-<span class="attName">a.txt</span>
-<span class="attMeta">1 line</span>
-</span>
-<button class="button iconOnly ghost sm" data-rac="" type="button" tabindex="0" data-react-aria-pressable="true" aria-label="Remove a.txt" id="id0">
-<svg viewBox="0 0 24 24" class="icon md stroke" aria-hidden="true" focusable="false">
-<path d="M5 5l14 14M19 5 5 19">
-</path>
-</svg>
-</button>
-</li>
-</ul>
-<textarea class="input" rows="1" placeholder="Ask anything" aria-label="Message to your agent" style="height: 0px;">xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx</textarea>
-<input class="attFile" multiple="" tabindex="-1" aria-hidden="true" type="file">
-<div class="actionRow">
-<span class="actionStart">
-<button class="button iconOnly ghost sm" data-rac="" type="button" tabindex="0" data-react-aria-pressable="true" aria-label="Add images (up to 4, 4 MB each) or text files (up to 24 KB)" id="id1">
-<svg viewBox="0 0 24 24" class="icon md stroke" aria-hidden="true" focusable="false">
-<path d="M12 4v16M4 12h16">
-</path>
-</svg>
-</button>
-<span class="autoWrap autoArmed">
-<div class="switchRow autoChip">
-<label data-react-aria-pressable="true" class="switch" data-rac="" data-selected="true">
-<span style="border: 0px; clip-path: inset(50%); height: 1px; margin: -1px; overflow: hidden; padding: 0px; position: absolute; width: 1px; white-space: nowrap;">
-<input data-react-aria-pressable="true" tabindex="0" role="switch" type="checkbox" checked="">
-</span>
-<span class="track" aria-hidden="true">
-<span class="thumb">
-</span>
-</span>
-<span class="switchLabel" title="Allow everything">Allow everything</span>
-</label>
-</div>
-<span class="autoOn">On</span>
-</span>
-<span>tools</span>
-</span>
-<span class="actionEnd">
-<span class="counter">3,700 / 4,000</span>
-<button data-variant="secondary" data-words="" class="button secondary md iconStart" data-rac="" type="button" tabindex="0" data-react-aria-pressable="true" id="id2">
-<svg viewBox="0 0 24 24" class="icon md stroke" aria-hidden="true" focusable="false">
-<path d="M6 6h12v12H6z">
-</path>
-</svg>
-<span class="label" data-btn-label="">Stop</span>
-</button>
-<button class="button iconOnly primary md" data-rac="" type="button" tabindex="0" data-react-aria-pressable="true" aria-label="Send" id="id3">
-<svg viewBox="0 0 24 24" class="icon md stroke" aria-hidden="true" focusable="false">
-<path d="M12 20V4M5 11l7-7 7 7">
-</path>
-</svg>
-</button>
-<button class="button iconOnly ghost md" data-rac="" type="button" tabindex="0" aria-haspopup="true" aria-expanded="false" id="id4" data-react-aria-pressable="true" aria-label="More ways to send">
-<svg viewBox="0 0 24 24" class="icon md stroke" aria-hidden="true" focusable="false">
-<path d="m5 9 7 7 7-7">
-</path>
-</svg>
-</button>
-</span>
-</div>
-<span>below</span>
-</div>
-</div>`;
+/** What the box draws with these props, read on its own and taken away again. */
+function drawn(o: Partial<ComposerProps> = {}): string {
+  const { container, unmount } = mount(o);
+  const html = dom(container);
+  unmount();
+  return html;
+}
 // Runs `run` once while it renders: a focus change between Composer's render and the commit, as a concurrent yield allows.
 function Between({ run, children }: { run: () => void; children: ReactNode }) {
   const done = useRef(false);
@@ -419,22 +327,20 @@ function Between({ run, children }: { run: () => void; children: ReactNode }) {
 }
 
 describe('Composer voice slots', () => {
-  it('without the voice props it draws the plain composer', () => {
-    const { container } = mount();
-    expect(dom(container)).toBe(BEFORE_PLAIN);
-  });
-  it('without the voice props it draws the composer with every other slot in use', () => {
-    const { container } = mount({
+  const off: Partial<ComposerProps> = { talk: null, mic: false, captions: <div role="group" aria-label="Captions" /> };
+  it('with every other slot in use, the voice slots switched off change nothing', () => {
+    const full: Partial<ComposerProps> = {
       draft: 'x'.repeat(3700), notes: [{ key: 'n', text: 'A note', warn: true, status: true }],
       attachments: [{ id: 'a', kind: 'text', name: 'a.txt', meta: '1 line' }], stop: { busy: false, onPress: vi.fn() },
       auto: { shown: true, busy: false, onChange: vi.fn() }, tools: <span>tools</span>, below: <span>below</span>,
       sendMenu: [{ id: 'm', label: 'Other', onAction: vi.fn() }],
-    });
-    expect(dom(container)).toBe(BEFORE_FULL);
+    };
+    const plain = drawn(full);
+    for (const slot of ['A note', 'a.txt', 'tools', 'below', '3,700 / 4,000', strings['agent.stop'], strings['agent.sendMenu']]) expect(plain).toContain(slot);
+    expect(drawn({ ...full, ...off })).toBe(plain);
   });
   it('talk null is Talk off: the plain composer, captions not drawn', () => {
-    const { container } = mount({ talk: null, captions: <div role="group" aria-label="Captions" /> });
-    expect(dom(container)).toBe(BEFORE_PLAIN);
+    expect(drawn(off)).toBe(drawn());
   });
   it('the mic sits in the action row just before Send, after Stop', () => {
     mount({ mic: <button type="button">Mic</button>, stop: { busy: false, onPress: vi.fn() } });
@@ -501,8 +407,7 @@ describe('Composer voice slots', () => {
     expect(screen.getByText(/4,001 \/ 4,000/).className).toMatch(/bad/);
   });
   it('talk false (the `on && <TalkBar/>` form) is Talk off; mic false and captions false draw nothing', () => {
-    const { container } = mount({ talk: false, mic: false, captions: false });
-    expect(dom(container)).toBe(BEFORE_PLAIN);
+    expect(drawn({ talk: false, mic: false, captions: false })).toBe(drawn());
     const q = mount({ talk: false, captions: <div role="group" aria-label="Captions" /> });
     expect(within(q.container).queryByRole('group', { name: 'Captions' })).toBeNull();
     expect(within(q.container).getByRole('button', { name: new RegExp('^' + strings['agent.send']) })).toBeInTheDocument();

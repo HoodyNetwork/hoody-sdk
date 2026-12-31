@@ -1,5 +1,5 @@
- ≡  ▐━┓ HOODY  Programs  ! AI needs you    ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- ‹ Programs  Esc
+ ≡  ▐━┓ HOODY  Programs & apps  !          ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ‹ Programs & apps  Esc
  Open WebUI  ✗ Port in use                                                  [⋯]
  Web ·  40 minutes ago
  │ ! Open WebUI is already open, or something else is using its address.

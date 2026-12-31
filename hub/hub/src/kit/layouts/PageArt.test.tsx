@@ -2,6 +2,8 @@
 // thing shows what it is given, and to assistive technology and the keyboard there is nothing there.
 // Sizes and places need a real browser: headart.spec.ts.
 // drawn: which object a head shows comes from the page around it, by a context that only a drawn head reads
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { ART_LARGE, ART_LONGEST, artBox } from './artBox';
@@ -29,7 +31,11 @@ describe('PageArt in a page head', () => {
     expect(art()).toBeNull();
     const line = screen.getByRole('heading', { level: 1 }).parentElement!;
     expect(line.previousElementSibling).toBeNull();
-    expect(line.parentElement!.previousElementSibling).toBeNull();
+    // Only the ruler the head measures with, which takes no place.
+    const before = line.parentElement!.previousElementSibling!;
+    expect(before).toHaveAttribute('data-head-gap');
+    expect(before.previousElementSibling).toBeNull();
+    expect(readFileSync(join(__dirname, 'PageHeader.module.css'), 'utf8')).toMatch(/\n\.gap \{\s*position: absolute;/);
     expect(container.querySelector('[style*="--art"]')).toBeNull();
   });
 

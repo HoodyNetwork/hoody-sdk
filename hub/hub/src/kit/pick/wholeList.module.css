@@ -1,0 +1,4 @@
+/* The soft edge of a list with a class of its own (wholeList.ts): the same as Pick's .list has. Needs --pk-more, from Pick's .pick. */
+.soft[data-more] { box-shadow: var(--more-below) var(--pk-more); }
+.soft[data-before] { box-shadow: var(--more-above) var(--pk-more); }
+.soft[data-more][data-before] { box-shadow: var(--more-below) var(--pk-more), var(--more-above) var(--pk-more); }

@@ -1,0 +1,19 @@
+/* A name and its copy sign are one piece: the sign never falls onto a line of its own. A name too long for the line breaks
+   inside itself, and the sign stays beside it. The button's own empty edges take no room from the name. */
+.pair {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  max-inline-size: 100%;
+}
+
+.pair > :first-child {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.pair > button {
+  flex: none;
+  margin-block: calc(-1 * var(--sp-2));
+  margin-inline: calc(-1 * var(--sp-1)) calc(-1 * var(--sp-2));
+}

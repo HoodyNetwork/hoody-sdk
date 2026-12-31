@@ -89,16 +89,21 @@ export const WidgetRow: typeof Web.WidgetRow = ({ label, href, tone, meta, pill,
   );
 };
 
-/** Terminal WidgetStat — display a labelled figure inside a widget. */
-export const WidgetStat: typeof Web.WidgetStat = ({ value, caption, tone = 'neutral', chart, tip }) => (
-  <Box dir="row" gap={2} shrink={0}>
-    <Box dir="column" grow={1}>
-      <Text colour={tone === 'neutral' ? 'ink' : TONE[tone]} bold>{tone === 'neutral' ? '' : `${MARK[tone]} `}{value}</Text>
-      <InfoLine tip={tip} subject={plainText(caption)}><Text colour="muted">{caption}</Text></InfoLine>
+/** Terminal WidgetStat — a figure and what it counts, read as one phrase on one line; a quiet one is not bold. The limit's bar is the
+ *  web's: here the figure says it ("12 of 100"). */
+export const WidgetStat: typeof Web.WidgetStat = ({ value, caption, tone = 'neutral', chart, tip, words, quiet }) => {
+  const figure = <Text colour={tone === 'neutral' ? 'ink' : TONE[tone]} bold={!quiet}>{tone === 'neutral' ? '' : `${MARK[tone]} `}{value}</Text>;
+  const says = <Text colour={words || quiet ? 'muted' : 'ink'}>{caption}</Text>;
+  return (
+    <Box dir="row" gap={2} shrink={0}>
+      {/* A tip is a control beside the words, and a text holds only text: then the two are boxes in one row. */}
+      <Box dir={!words && tip ? 'row' : 'column'} gap={!words && tip ? 1 : 0} grow={1}>
+        {words || tip ? <>{figure}<InfoLine tip={tip} subject={plainText(caption)}>{says}</InfoLine></> : <Text>{figure} {says}</Text>}
+      </Box>
+      {chart ? <Box dir="column" justify="end">{chart}</Box> : null}
     </Box>
-    {chart ? <Box dir="column" justify="end">{chart}</Box> : null}
-  </Box>
-);
+  );
+};
 
 const SPARK = '▁▂▃▄▅▆▇█';
 /** The sparkline glyphs for `points` (pure): one block per point, its height on the web's own scale (min 0, max 1). */

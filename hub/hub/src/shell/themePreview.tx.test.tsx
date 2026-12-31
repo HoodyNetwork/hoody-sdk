@@ -25,6 +25,7 @@ import { readPaneWidth, writePaneWidth } from '@kit/layouts/paneWidth';
 import { referencesIn, sourcesUnder } from '@core/test/noarg-scan';
 import { createFakeThemeApply } from '@core/themeApply.fake';
 import { keepTheme, previewTheme, registerThemeApply, themePreviewLive, type KeepDoc, type PreviewEnd } from '@core/themeApply';
+import '../app/fixtures'; // the shell reads the sample data
 import { definePage, type PageManifest } from '@kit/page';
 import { buildSimple, FULL_SHELL } from '@kit/theme/v3/documents';
 import { canonicalText, readReadyMade } from '@kit/theme/v3/read';
@@ -39,6 +40,7 @@ vi.mock('../ask', () => ({
   focusAsk: () => false,
   askHasFocus: () => false,
   useAskWaiting: () => false,
+  useOpenGates: () => new Set<string>(),
   useAskActivityLabel: () => ({ activity: null, label: '' }),
 }));
 
@@ -200,8 +202,9 @@ describe('the shell preview (shell/themePreview.ts)', () => {
     });
     expect(h.live).toBe(true);
     expect(shellEl().hasAttribute('data-hub-preview')).toBe(true);
+    expect(document.documentElement.hasAttribute('data-shell-preview')).toBe(true);
     // simple keeps the sidebar expanded on a tablet; FULL draws the rail there
-    expect(cols()).toBe('var(--sidebar-w) minmax(0, 1fr) 0');
+    expect(cols()).toBe('var(--sidebar-w, 242px) minmax(0, 1fr) 0');
     expect(cols()).not.toBe(before);
     expect(screen.getByRole('heading', { level: 1, name: 'Home' })).toBe(heading);
     expect(history.location.pathname).toBe('/home');
@@ -212,6 +215,7 @@ describe('the shell preview (shell/themePreview.ts)', () => {
     expect(ended).toEqual(['ended']);
     expect(cols()).toBe(before);
     expect(shellEl().hasAttribute('data-hub-preview')).toBe(false);
+    expect(document.documentElement.hasAttribute('data-shell-preview')).toBe(false);
     expect(screen.getByRole('heading', { level: 1, name: 'Home' })).toBe(heading);
     expect(history.location.pathname).toBe('/home');
   });
@@ -230,6 +234,7 @@ describe('the shell preview (shell/themePreview.ts)', () => {
     expect(b).toEqual(['identity']);
     expect(themePreviewLive()).toBe(false);
     expect(shellEl().hasAttribute('data-hub-preview')).toBe(false);
+    expect(document.documentElement.hasAttribute('data-shell-preview')).toBe(false);
   });
   it('the Reset link stays in reach while a preview draws, and ends it ("reset")', async () => {
     offs.push(installThemeApply());
@@ -257,7 +262,7 @@ describe('the shell preview (shell/themePreview.ts)', () => {
       h = previewTheme(simpleDoc());
     });
     expect(h.live).toBe(true);
-    expect(cols()).toBe('var(--sidebar-w) minmax(0, 1fr) 0');
+    expect(cols()).toBe('var(--sidebar-w, 242px) minmax(0, 1fr) 0');
     act(() => h.end());
     expect(cols()).toBe(resetView);
     expect(isResetLoad()).toBe(true);

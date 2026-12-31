@@ -4,7 +4,7 @@
 import { cryptIdleForTests } from '@core/cryptStore';
 import { answers, reply, type FixtureRequest } from '@core';
 import { render, renderPage, screen, userEvent, within } from '@app/testing';
-import { afterEach, beforeEach, expect, test } from 'vitest';
+import { afterEach, beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 import { dropDecks, keyOut } from './data';
 import { engineOf, resetFixtureServer } from './fixtures';
 import page from './page';
@@ -36,17 +36,28 @@ async function open(state: string) {
   return { ...r, sent };
 }
 
+/** On a thing that is done, "Next" says that it stays as it is. */
+const LEAVE = 'Next, leave it as it is';
+
+test.each(['outWorks', 'outPage', 'outThree'])('%s: the question whose work is done stands on no card any more', async (state) => {
+  await open(state);
+  const waiting = engineOf(state)!.feeds[0]!.cards.filter((c) => c.state === 'waiting').map((c) => c.title);
+  expect(waiting.length).toBeGreaterThan(1);
+  expect(waiting).not.toContain(PAGE);
+  expect([...document.querySelectorAll('[data-feed-stop]')].map((x) => x.getAttribute('aria-label'))).not.toContain(PAGE);
+}, 20_000);
+
 test.each([
   // What can be looked at has "Look at it" in place of "Done".
-  ['outPage', 'page', ['The demo is at the top now', 'Everything else moved one place down.'], ['Look at it', 'Looks good', 'Change it', 'In my words', 'Next']],
-  ['outPicture', 'picture', ['The badge is ready'], ['Look at it', 'Looks good', 'Change it', 'In my words', 'Next']],
-  ['outText', 'text', ['The release is packed', '+ deploy starts twice as fast'], ['Look at it', 'Looks good', 'Change it', 'In my words', 'Next']],
-  ['outChanged', 'page', ['This file has changed again since.'], ['Look at it', 'Looks good', 'Change it', 'In my words', 'Next']],
+  ['outPage', 'page', ['The demo is at the top now', 'Everything else moved one place down.'], ['Look at it', 'Looks good', 'Change it', 'In my words', LEAVE]],
+  ['outPicture', 'picture', ['The badge is ready'], ['Look at it', 'Looks good', 'Change it', 'In my words', LEAVE]],
+  ['outText', 'text', ['The release is packed', '+ deploy starts twice as fast'], ['Look at it', 'Looks good', 'Change it', 'In my words', LEAVE]],
+  ['outChanged', 'page', ['This file has changed again since.'], ['Look at it', 'Looks good', 'Change it', 'In my words', LEAVE]],
   // Nothing to show, a file that is gone, an address that does not answer: a smaller card, and nothing in place of the thing.
-  ['outNothing', null, ['Done', 'The tests run every night now'], ['Looks good', 'Change it', 'In my words', 'Next']],
-  ['outGone', null, ['Done', 'The demo is at the top now'], ['Looks good', 'Change it', 'In my words', 'Next']],
-  ['outNoAnswer', null, ['Done', 'Its address does not answer yet.'], ['Looks good', 'Change it', 'In my words', 'Next']],
-  ['outNotDone', null, ['Not done yet', 'I have no access to the place where your addresses are.', 'Where did you buy this web address?'], ['Not needed', 'Later', 'Tell Chief']],
+  ['outNothing', null, ['Done', 'The tests run every night now'], ['Looks good', 'Change it', 'In my words', LEAVE]],
+  ['outGone', null, ['Done', 'The demo is at the top now'], ['Looks good', 'Change it', 'In my words', LEAVE]],
+  ['outNoAnswer', null, ['Done', 'Its address does not answer yet.'], ['Looks good', 'Change it', 'In my words', LEAVE]],
+  ['outNotDone', null, ['Not done yet', 'I have no access to the place where your addresses are.', 'Where did you buy this web address?'], ['Not needed', 'Next', 'Tell Chief']],
   ['outSaid', null, ['Answered', 'I looked at the 22 issues of December and'], ['Open the chat', 'Good', 'In my words', 'Next']],
 ])('%s: what it shows, and what can be pressed', async (state, real, words, buttons) => {
   await open(state);
@@ -57,8 +68,8 @@ test.each([
   if (!words.includes('Done')) expect(now()).not.toHaveTextContent('Done');
   // Never a name of the wire.
   expect(document.querySelector('[data-feed-run]')).not.toHaveTextContent(/c51|msg_|place_|turn_|a1b2|not_done/);
-  // The card says it, so the line does not: it names whose question waits, here or behind this card.
-  expect(line()).toBe('Chief is waiting for your answer.');
+  // The card says it, so the line does not: it names whose question waits, and over a finished card that it stands behind it.
+  expect(line()).toBe(state === 'outNotDone' ? 'Chief is waiting for your answer.' : 'Chief has a question for you behind this card.');
 }, 20_000);
 
 test.each([
@@ -74,7 +85,7 @@ test.each([
 
 test('an address nobody has tried opens in a tab of its own, and never stands in a frame', async () => {
   await open('outLink');
-  expect(within(now()).getByRole('link', { name: /^Open the page/ })).toHaveAttribute('href', 'https://example.computers.hoody.com/shop');
+  expect(within(now()).getByRole('link', { name: /^Open the page/ })).toHaveAttribute('href', 'https://example.computers.hoody.com/demo');
   expect(now().querySelector('iframe')).toBeNull();
 }, 20_000);
 
@@ -119,7 +130,7 @@ test('"Look at it" shows it whole, with the two answers of its card', async () =
 
 test('gone past, a finished card is not left for later: it still says "Done"', async () => {
   const { sent } = await open('outNothing');
-  await userEvent.click(within(now()).getByRole('button', { name: 'Next' }));
+  await userEvent.click(within(now()).getByRole('button', { name: LEAVE }));
   await expect.poll(() => sent.map((x) => x.kind), SOON).toEqual(['skip']);
   await userEvent.keyboard('{ArrowUp}');
   await expect.poll(title, SOON).toBe('The tests run every night now');
@@ -145,12 +156,12 @@ test('the question back is an ordinary card, from the Bot, and says which answer
   await expect.poll(() => sent[0], SOON).toMatchObject({ kind: 'choice', choice: 'b' });
 }, 20_000);
 
-const MEANWHILE = 'Meanwhile Chief is working on your last answer.';
+const MEANWHILE = 'Chief is working on your last answer.';
 test('where no open card stands on the screen, the line says how far the Bot is with it', () => {
   const says = (say: Say, isMeanwhile = false): string => {
     const r = render(
       <BotLine
-        bot="Chief" standing={null} yes={null} say={say} isMeanwhile={isMeanwhile} asker="" isOlder={false} onTheWay={1} answer=""
+        bot="Chief" cardBot="Chief" sentTo="Chief"standing={null} yes={null} say={say} isMeanwhile={isMeanwhile} asker="" isFurtherOn={false} isOlder={false} onTheWay={1} answer=""
         onUndo={() => {}} onUnwish={() => {}} onChat={undefined} onAddBot={() => {}} onCard={() => undefined}
         signIn={{ wasThere: () => false, onOpen: () => {}, onAgain: () => {}, isBusy: false }}
       />,
@@ -162,6 +173,27 @@ test('where no open card stands on the screen, the line says how far the Bot is 
   const ago = (s: number): Say => ({ is: 'working', since: Date.now() - s * 1000 });
   expect([ago(20), ago(190), { is: 'helps' } as const].map((x) => says(x))).toEqual(['Chief is working on it.', 'Chief is still working on it.', 'Chief replied, a helper is still at it.']);
   expect([ago(20), ago(190), { is: 'helps' } as const].map((x) => says(x, true))).toEqual([MEANWHILE, MEANWHILE, MEANWHILE]);
+});
+
+test('"Show it" right after the line went over to another card opens the one that stood there; a moment later the new one', async () => {
+  const went: string[] = [];
+  const at = (say: Say) => (
+    <BotLine
+      bot="Chief" cardBot="Chief" sentTo="Chief"standing={null} yes={null} say={say} isMeanwhile={false} asker="" isFurtherOn={false} isOlder={false} onTheWay={0} answer=""
+      onUndo={() => {}} onUnwish={() => {}} onChat={undefined} onAddBot={() => {}} onCard={(card) => () => { went.push(card); }}
+      signIn={{ wasThere: () => false, onOpen: () => {}, onAgain: () => {}, isBusy: false }}
+    />
+  );
+  const show = () => userEvent.click(screen.getByRole('button', { name: 'Show it' }));
+  const r = render(at({ is: 'done', title: 'The badge is ready', card: 'c51', more: 0 }));
+  await show();
+  r.rerender(at({ is: 'asks', title: 'Which address is yours?', card: 'c52' }));
+  await show();
+  expect(went).toEqual(['c51', 'c51']);
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 700);
+  onTestFinished(() => { clock.mockRestore(); });
+  await show();
+  expect(went).toEqual(['c51', 'c51', 'c52']);
 });
 
 test.each([
@@ -177,12 +209,12 @@ test.each([
 
 test('the Bot needs a sign-in: the answer is kept, one button leads there, and afterwards it is sent again', async () => {
   const { router } = await open('outSignedOut');
-  await expect.poll(line, SOON).toBe('Chief needs a sign-in. Your answer is kept.Sign in');
+  await expect.poll(line, SOON).toBe('Chief is not signed in. Your answer is kept.Sign in');
   await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
   await expect.poll(() => router.state.location.href, SOON).toMatch(/^\/bots.*chief/);
   router.history.back();
-  // A visit to the sign-in proves no sign-in: the way there stays.
-  await expect.poll(line, SOON).toBe('Chief needs a sign-in. Your answer is kept.Send againSign in');
+  // A visit to the sign-in proves no sign-in: the way there stays, and stays the first.
+  await expect.poll(line, SOON).toBe('Chief is not signed in. Your answer is kept.Sign inSend again');
   await userEvent.click(screen.getByRole('button', { name: 'Send again' }));
   await expect.poll(line, SOON).toBe('Sent to Chief. The result comes here as a card.');
 }, 60_000);
@@ -197,7 +229,8 @@ test('the next card is coming: its place names the answer it goes on from, from 
     await new Promise((r) => { setTimeout(r, 150); });
   }
   // Also after the agent has taken the answer, and never without it in between.
-  expect(new Set(all)).toEqual(new Set(['The next card is coming.It goes on from your answer “The dark one”.']));
+  for (const x of all) expect(x).toMatch(/The next card is coming.*“The dark one”/);
+  expect(new Set(all).size, all.join('\n')).toBe(1);
 }, 20_000);
 
 test('a card says which answer it goes on from, and which one the Bot would take', async () => {
@@ -224,7 +257,7 @@ test('put away while it is on the screen: it says so, and the next one comes by 
   await open('chief');
   expect(title()).toBe(PAGE);
   answerInChat();
-  await expect.poll(() => now().textContent, SOON).toContain('Put away. It needs no answer now.');
+  await expect.poll(() => now().textContent, SOON).toContain('It needs no answer now.');
   await expect.poll(title, SOON).toBe(NEXT);
 }, 20_000);
 
@@ -233,7 +266,7 @@ test('put away while somebody writes: nothing moves, and what they wrote stays t
   await userEvent.click(within(now()).getByRole('button', { name: 'In my words' }));
   await userEvent.type(within(now()).getByRole('textbox', { name: 'In your words' }), 'A film of 10 seconds');
   answerInChat();
-  await expect.poll(() => now().textContent, SOON).toContain('Put away.');
+  await expect.poll(() => now().textContent, SOON).toContain('It needs no answer now.');
   await new Promise((r) => { setTimeout(r, 2500); });
   expect(title()).toBe(PAGE);
   expect(now()).toHaveTextContent('A film of 10 secondsNot sent');

@@ -9,11 +9,13 @@ import path from 'node:path';
 import stylelint from 'stylelint';
 import { describe, expect, it } from 'vitest';
 import { lintMs } from './conformance/budget';
+import { judge, lowerOnDisk, readTable, strict, type Table } from './conformance/ratchet';
 import { realConfig } from './conformance/stylelintConfig';
 
 const HUB = path.resolve(__dirname, '..', '..');
 const SRC = path.join(HUB, 'src');
 const KIT_FILE = path.join(SRC, 'kit', 'data', 'plant.module.css');
+const ROWS = path.join(SRC, 'app', 'conformance', 'rawValues.allow.json');
 const WEIGHT = 'hub/no-raw-font-weight';
 const LINE = 'hub/no-raw-line-height';
 const TRACK = 'hub/no-raw-letter-spacing';
@@ -227,24 +229,34 @@ describe('the bans in the Hub config', () => {
     expect(await hits(SHADOW, sample, modelChooser, config)).toHaveLength(1);
     expect(await hits(WEIGHT, sample, modelChooser, config)).toEqual(['600']);
   }, lintMs(120_000));
-  it('every kit stylesheet passes all five (with the listed entries)', async () => {
+  // Weights, line heights, letter spacing and durations written raw today stand in conformance/rawValues.allow.json, a count
+  // per rule and file that may only fall (conformance/ratchet.ts); a file without a row has none. Shadows get no rows: they
+  // differ from look to look.
+  it('no kit or shell stylesheet has more raw values than its row, and none has a raw shadow', async () => {
     const config = await realConfig();
-    const files = readdirSync(path.join(SRC, 'kit'), { recursive: true, encoding: 'utf8' })
+    const sheets = (dir: string) => readdirSync(path.join(SRC, dir), { recursive: true, encoding: 'utf8' })
       .filter((f) => f.endsWith('.css'))
-      .map((f) => path.join(SRC, 'kit', f));
-    expect(files.length).toBeGreaterThan(70);
-    const { results } = await stylelint.lint({ files, config });
-    const found = results.flatMap((r) => r.warnings.filter((w) => RULES.includes(w.rule)).map((w) => `${path.relative(SRC, r.source ?? '')}:${w.line} ${w.text}`));
-    expect(found).toEqual([]);
-  }, lintMs(300_000));
-  it('every shell stylesheet passes all five (with the listed entries)', async () => {
-    const config = await realConfig();
-    const files = readdirSync(path.join(SRC, 'shell'), { recursive: true, encoding: 'utf8' })
-      .filter((f) => f.endsWith('.css'))
-      .map((f) => path.join(SRC, 'shell', f));
-    expect(files.length).toBeGreaterThan(10);
-    const { results } = await stylelint.lint({ files, config });
-    const found = results.flatMap((r) => r.warnings.filter((w) => RULES.includes(w.rule)).map((w) => `${path.relative(SRC, r.source ?? '')}:${w.line} ${w.text}`));
-    expect(found).toEqual([]);
+      .map((f) => path.join(SRC, dir, f));
+    const kit = sheets('kit');
+    const shell = sheets('shell');
+    expect(kit.length).toBeGreaterThan(70);
+    expect(shell.length).toBeGreaterThan(10);
+    const { results } = await stylelint.lint({ files: [...kit, ...shell], config });
+    const counts: Table = {};
+    const lines: Record<string, number[]> = {};
+    for (const r of results)
+      for (const w of r.warnings) {
+        if (!RULES.includes(w.rule)) continue;
+        const file = path.relative(SRC, r.source ?? '').split(path.sep).join('/');
+        const row = (counts[w.rule] ??= {});
+        row[file] = (row[file] ?? 0) + 1;
+        (lines[`${w.rule} ${file}`] ??= []).push(w.line);
+      }
+    const rows = readTable(ROWS);
+    expect(Object.keys(rows), 'a raw shadow is repaired, never listed').not.toContain(SHADOW);
+    const { grew, stale } = judge(counts, rows, (rule, file) => ` (lines ${(lines[`${rule} ${file}`] ?? []).join(', ')})`);
+    expect(grew, 'use a token from hub/src/kit/tokens.css; a row in rawValues.allow.json never rises').toEqual([]);
+    if (lowerOnDisk(ROWS, counts, rows)) return;
+    if (strict()) expect(stale, 'lower these rows (HUB_RATCHET_LOWER=1)').toEqual([]);
   }, lintMs(300_000));
 });

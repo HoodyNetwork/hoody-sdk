@@ -17,7 +17,14 @@ export const noteMending = (feed: Feed): void => { tried.delete(feed.id); };
 export const forgetTried = (): void => {
   tried.clear();
   signIns.clear();
+  ran.clear();
 };
+
+/** What each Feed ran on when it was seen here last without a trouble. The agent does not say which model it stopped at, and one can
+ *  have been changed since: only a Feed that was seen running on the same models before is known to have stopped at them. */
+const ran = new Map<string, string>();
+export const noteRan = (feed: Feed): void => { if (feed.problem === null) ran.set(feed.id, setOf(feed)); };
+export const stoppedAtThese = (feed: Feed): boolean => feed.problem !== null && ran.get(feed.id) === setOf(feed);
 
 /** The messages a Bot could not answer for want of a sign-in, once the person went to mend that: from then on "Send again" helps. */
 const signIns = new Set<string>();

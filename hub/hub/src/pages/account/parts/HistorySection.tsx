@@ -5,8 +5,9 @@
 // An event this page has no words for is shown as its cleaned name, capitalised like the rest.
 import { hostEnv } from '@core';
 import { DataTable, EmptyState, ErrorState, FilterChips, RowNote, StatusPill, When, createColumnHelper, formatRelative, useDataView, useSearchParam, useStrings } from '@kit';
+import { useContentNarrow } from '@kit/media';
 import { useMemo } from 'react';
-import { type HistoryEntry, useHistoryPages } from '../data';
+import type { HistoryEntry, useHistoryPages } from '../data';
 import { cleanLabel, historyChannel, historyChoice, historyEventKey } from '../logic';
 import strings from '../strings.en.json';
 import m from './Mono.module.css';
@@ -43,15 +44,16 @@ export function useHistoryEverything(): boolean {
   return useHistoryChoice().which === 'all';
 }
 
+type HistoryProps = { q: ReturnType<typeof useHistoryPages> };
+
 /** Read-only security history list with Sign-ins | Everything filter and relative timestamps. */
-export function HistorySection() {
+export function HistorySection({ q }: HistoryProps) {
   const t = useStrings(strings);
   const web = hostEnv().browserPage === true;
+  const [narrowRef, narrow] = useContentNarrow(760);
   // The view's own URL key for the required Sign-ins | Everything filter picks which list is loaded (the view reads the
   // same key, with the same default, so the chip and the list never disagree).
-  const { which, fallback } = useHistoryChoice();
-  const everything = which === 'all';
-  const q = useHistoryPages(everything);
+  const { fallback } = useHistoryChoice();
   const hasRows = (q.entries?.length ?? 0) > 0;
   // The shown events whose words differ from another's only at the end: Event keeps them whole (a terminal's floor).
   const eventFloor = useMemo(() => {
@@ -105,7 +107,8 @@ export function HistorySection() {
         header: t('h.col.where'),
         meta: HISTORY_FIT
           ? { size: 'fit' as const, fitText: (r: HistoryEntry) => placeText(r.ip, r.country, t('h.noCountry'), web), maxWidth: WHERE_MAX_W, mono: true, priority: 2 as const, list: 'meta' as const, ...(fromFloor === undefined ? {} : { minWidth: fromFloor }) }
-          : { width: '200px', mono: true, priority: 2 as const, list: 'meta' as const, ...(web ? { listWraps: true } : {}) },
+          // Wide enough for an address and a long country name ("United Kingdom"); Event has room to spare.
+          : { width: web ? '300px' : '200px', mono: true, priority: 2 as const, list: 'meta' as const, ...(web ? { listWraps: true } : {}) },
         cell: (c) => placeText(c.row.original.ip, c.row.original.country, t('h.noCountry'), web) || null,
       }),
       // The sessions table's words, which the column also sorts by; a channel the server did not know ("unknown",
@@ -148,19 +151,20 @@ export function HistorySection() {
     isLoading: q.isPending,
     error: q.error,
   });
+  const failed = web && !hasRows && Boolean(q.error);
 
   return (
     <>
-      {/* The switch chooses which list is loaded, including in list presentation or when sign-ins are empty:
-          give it a permanent place above the table so Sign-ins | Everything stays one press away. */}
-      {web && <FilterChips filters={view.chips} />}
+      {web && <span ref={narrowRef} hidden />}
+      {/* The switch chooses which list is loaded: when this one can't be read, the other one stays one press away. */}
+      {failed && <FilterChips filters={view.chips} />}
       <DataTable
         label={t('h.title')}
-        view={web ? { ...view, chips: [] } : view}
+        view={view}
         columns={columns}
-        presentation={web ? 'list' : 'auto'}
-        bare={web && !hasRows && Boolean(q.error)}
-        search={web && !hasRows ? false : undefined}
+        presentation={web && narrow ? 'list' : 'auto'}
+        bare={failed}
+        search={web && (q.entries?.length ?? 0) <= 10 && !view.q ? false : undefined}
         onRetry={() => void q.refetch()}
         onRefresh={() => void q.refetch()}
         countLabel={(n) => t('count.events', { count: n })}

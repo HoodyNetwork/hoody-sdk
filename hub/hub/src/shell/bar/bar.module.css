@@ -1,0 +1,713 @@
+/* The top bar and the windows under it. It measures itself (hubbar), not the window: the menu beside it may be 72 or 300 px. */
+.bar {
+  min-inline-size: 0;
+  border-block-end: var(--bw) solid var(--frame-line, var(--hx-line)); /* --frame-line: a look that parts the frame from the page by its tone */
+  background: var(--hx-topbar-bg, var(--hx-bg));
+  color: var(--hx-ink);
+  font: var(--t-body);
+  font-variant-numeric: tabular-nums;
+  container: hubbar / inline-size;
+}
+
+.in {
+  display: grid;
+  /* The field stands in the middle of the bar, which is the page's width, whether the menu is folded or not: both sides are
+     equally wide, and in a narrower bar the field gives way first. Only long names push it aside. */
+  --field: clamp(220px, 100cqi - 780px, 400px);
+  /* The way back (shell/way/way.module.css) is one arrow that always stands there, so the path begins at the left and nothing moves. */
+  --back: 36px;
+  /* What the bar needs beside the names in the path, with its smallest field; the names share the rest. Less where words give way below. */
+  --beside: 930px;
+  --name: clamp(60px, (100cqi - var(--beside)) / 2, 200px);
+
+  grid-template-columns: minmax(max-content, 1fr) minmax(160px, var(--field)) minmax(max-content, 1fr);
+  align-items: center;
+  gap: var(--sp-4);
+  block-size: 60px;
+  padding-inline: var(--sp-6);
+}
+
+/* The words start on the page's own left edge; their hover ground reaches 10 px further. */
+.where {
+  display: flex;
+  align-items: center;
+  min-inline-size: 0;
+  margin-inline-start: -10px;
+}
+
+.slash {
+  flex: none;
+  color: var(--hx-muted);
+  opacity: 0.6;
+}
+
+.realm,
+.computer {
+  display: flex;
+  align-items: center;
+  flex: 0 1 auto;
+  min-inline-size: 0;
+}
+
+.realm { flex-shrink: 2; }
+
+/* The shared dropdown's field as a plain word of the path. */
+.where button.pick {
+  inline-size: auto;
+  max-inline-size: 100%;
+  block-size: 40px;
+  gap: 10px;
+  padding-inline: 10px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.where button.pick:is([data-hovered], [aria-expanded='true']) { background: var(--hx-hover); }
+
+/* A name is whole up to about 24 letters where the bar has the room, and never under 60 px. */
+.where button.pick > :nth-child(2) { max-inline-size: var(--name); }
+
+/* The state is its dot; its word is the hint (ComputerPart.tsx) and stands in the list. */
+.computer button.pick > :nth-child(3):not(:last-child) {
+  display: var(--state-dot, flex); /* none beside the page's name, below */
+  flex: none;
+  inline-size: 8px;
+  font-size: 0;
+}
+
+/* Its arrow goes while the bar names the page and has no room for both, below. */
+.realm button.pick > svg:last-child { display: var(--realm-arrow, inline-block); }
+
+/* The page's name as the last word, only while its own title is out of sight. */
+.pageName {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 10px;
+  block-size: 40px;
+  padding-inline: 0 10px;
+  border: 0;
+  background: transparent;
+  color: var(--hx-ink);
+  font: var(--t-body-strong);
+  white-space: nowrap;
+  cursor: pointer;
+  outline: none;
+}
+
+/* As long as a computer's name may be: a note's or a chat's long title never pushes the search aside. */
+.pageName > bdi {
+  max-inline-size: var(--name);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pageName[data-hovered] { background: var(--hx-hover); }
+
+/* One shape in the look's outline: the line is the outer ground, one pixel of it stays visible. */
+.field,
+.fieldIn {
+  clip-path: var(--shape-search, var(--shape-field));
+}
+
+.field {
+  min-inline-size: 0;
+  block-size: 40px;
+  padding: 1px;
+  background: var(--search-rim, var(--hx-line-strong, var(--hx-line)));
+}
+
+.fieldIn {
+  display: flex;
+  align-items: stretch;
+  block-size: 100%;
+  background: var(--field-light, var(--hx-raised));
+}
+
+.part {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  min-inline-size: 0;
+  block-size: 100%;
+  padding: 0 14px;
+  border: 0;
+  background: transparent;
+  color: var(--hx-ink);
+  font: var(--t-body);
+  white-space: nowrap;
+  cursor: pointer;
+  outline: none;
+}
+
+.part + .part { box-shadow: inset var(--bw) 0 0 var(--hx-line); }
+
+.part:is([data-hovered], [aria-expanded='true'], [aria-pressed='true']) { background: var(--hx-hover); }
+
+.part[data-focus-visible],
+.pageName[data-focus-visible],
+.tool[data-focus-visible],
+.row[data-focus-visible],
+.way[data-focus-visible],
+.line[data-focus-visible],
+.footButton[data-focus-visible],
+.windowMore[data-focus-visible] {
+  outline: 2px solid var(--hx-focus);
+  outline-offset: -2px;
+}
+
+.part.search {
+  flex: 1 1 0;
+  color: var(--hx-muted);
+  container: barsearch / inline-size;
+}
+
+/* The words come before the key, and one whole word before cut ones. */
+@container barsearch (width < 260px) {
+  .search kbd { display: none; }
+}
+
+.search .short { display: none; }
+
+@container barsearch (width < 215px) {
+  .search .long { display: none; }
+  .search .short { display: inline; }
+}
+
+/* Never a cut word: then the sign with the key, and where that has no room either, the sign alone. The name says it all. */
+@container barsearch (width < 100px) {
+  .search .short { display: none; }
+  .part.search kbd { display: inline-block; }
+}
+
+@container barsearch (width < 80px) {
+  .part.search kbd { display: none; }
+}
+
+.search > span {
+  flex: 1;
+  overflow: hidden;
+  text-align: start;
+  text-overflow: ellipsis;
+}
+
+.ai { font: var(--t-body-strong); }
+
+.signBox {
+  position: relative;
+  display: inline-flex;
+}
+
+.signBox > :is(.amber, .green, .red),
+.signBox > svg:nth-child(2) {
+  position: absolute;
+  inset-block-start: -2px;
+  inset-inline-end: -4px;
+}
+
+.amber,
+.green,
+.red {
+  flex: none;
+  inline-size: 8px;
+  block-size: 8px;
+  background: var(--list-wait-dot);
+}
+
+.green { background: var(--list-working-dot); }
+.red { background: var(--sign-failed); }
+
+.left {
+  color: var(--hx-danger-text, var(--hx-danger));
+  font: var(--t-body);
+}
+
+.tools {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  justify-content: flex-end;
+  min-inline-size: 0;
+}
+
+.tool {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  block-size: 40px;
+  min-inline-size: 40px;
+  justify-content: center;
+  padding-inline: 10px;
+  border: 0;
+  background: transparent;
+  color: var(--hx-ink);
+  font: var(--t-body);
+  white-space: nowrap;
+  cursor: pointer;
+  outline: none;
+}
+
+.tool:is([data-hovered], [aria-expanded='true']) { background: var(--hx-hover); }
+.tool > b { margin-inline-start: -6px; }
+
+/* The bell's number, at the corner of the sign: it takes no room in the bar. */
+.tool:has(> .bellCount) { position: relative; }
+
+.bellCount {
+  position: absolute;
+  inset-block-start: 3px;
+  inset-inline-start: calc(50% + 2px);
+  display: inline-flex;
+  pointer-events: none;
+}
+
+.tool > .bellCount > * {
+  min-inline-size: 14px;
+  block-size: 14px;
+  padding: 0 var(--sp-half);
+  background: var(--hx-ink);
+  box-shadow: none;
+  color: var(--hx-on-ink);
+  font: 600 10px/14px var(--font-text);
+  /* The badge trims its line to the digits and pads it; here the line itself is as tall as the mark. */
+  text-box: normal;
+}
+
+.sum {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.quiet { color: var(--hx-muted); }
+.quietSign { display: none; }
+
+/* ── In the computer list: how the computer is now ───────────────────────── */
+
+/* The list reckons its height from its rows and can't know how high the readings are: it gets the height they need, once,
+   so nothing jumps from row to row. */
+[data-detail]:has(.now) { flex-basis: 488px !important; }
+
+.now {
+  display: grid;
+  gap: var(--sp-3);
+  min-inline-size: 0;
+}
+
+.now p { margin: 0; }
+
+.now .readings {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-3) var(--sp-4);
+  margin: 0;
+}
+
+.readings dt {
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+/* A figure and the grey place held for it are equally high, so nothing moves when it arrives. */
+.readings dd {
+  display: flex;
+  align-items: center;
+  block-size: 24px;
+  margin: 0;
+  font: var(--t-body-strong);
+}
+
+.bone {
+  inline-size: 52px;
+  block-size: 14px;
+  background: var(--hx-hover);
+}
+
+.ways {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--sp-1);
+  margin-inline: calc(-1 * var(--sp-1));
+}
+
+.now .way {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  min-inline-size: 0;
+  padding: var(--sp-2) var(--sp-half);
+  border: 0;
+  background: transparent;
+  color: var(--hx-ink);
+  font: var(--t-small);
+  cursor: pointer;
+  outline: none;
+}
+
+.way[data-hovered],
+.line[data-hovered],
+.footButton[data-hovered] { background: var(--hx-hover); }
+
+.way[data-disabled] {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-block-size: 36px;
+  margin: -6px calc(-1 * var(--sp-2));
+  padding-inline: var(--sp-2);
+  color: var(--hx-ink);
+  text-decoration: none;
+  outline: none;
+}
+
+.line > :last-child { margin-inline-start: auto; }
+
+.line small {
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+.footButton {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 36px;
+  padding-inline: var(--sp-2);
+  border: 0;
+  background: transparent;
+  color: var(--hx-ink);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  outline: none;
+}
+
+.footNote { color: var(--hx-muted); }
+
+/* ── Windows of the tools ────────────────────────────────────────────────── */
+
+/* The stepped edge is drawn outside the box: ground first, then the same shape one pixel larger in the line colour. */
+.window.wide { inline-size: min(460px, calc(100vw - 32px)); }
+
+/* The longest usual command ("npx skills add ... -a claude-code -y") and its Copy on one line, also in a wider font than ours. */
+.window.forCode { inline-size: min(620px, calc(100vw - 32px)); }
+
+.window {
+  inline-size: min(400px, calc(100vw - 32px));
+  margin-block-start: 13px;
+  border: 0;
+  border-radius: 0;
+  box-shadow:
+    var(--notch-start) var(--pop-bg), var(--notch-end) var(--pop-bg), var(--notch-top) var(--pop-bg), var(--notch-foot) var(--pop-bg),
+    var(--notch-start) var(--bw) var(--pop-line), var(--notch-end) var(--bw) var(--pop-line), var(--notch-top) var(--bw) var(--pop-line), var(--notch-foot) var(--bw) var(--pop-line),
+    var(--sh-far);
+}
+
+/* A look with corners of its own (kit/skins.css): one line around, no steps. */
+:global(:root[data-hx-skin]) .window {
+  border: 1px solid var(--pop-line);
+  border-radius: var(--window-radius, 0);
+  box-shadow: var(--sh-far);
+}
+
+.windowHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  min-block-size: 52px;
+  padding-inline: var(--sp-4) var(--sp-2);
+  border-block-end: var(--bw) solid var(--hx-line);
+  font: var(--t-body-strong);
+}
+
+.windowCount { color: var(--hx-muted); }
+
+.windowMore {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-block-size: 36px;
+  margin-inline-start: auto;
+  padding-inline: var(--sp-2);
+  color: var(--hx-link);
+  font: var(--t-body);
+  text-decoration: none;
+  outline: none;
+}
+
+.windowMore[data-hovered] { background: var(--hx-hover); }
+.body { padding: var(--sp-2); }
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 48px;
+  padding: 6px var(--sp-2);
+  border: 0;
+  background: transparent;
+  color: var(--hx-ink);
+  font: var(--t-body);
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+  outline: none;
+}
+
+.row[data-hovered] { background: var(--menu-hover); text-decoration: none; }
+.words {
+  display: grid;
+  gap: var(--sp-half);
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.words > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.words small {
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+.act {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  color: var(--hx-link);
+}
+
+.group ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.group li { display: flex; }
+
+.stop {
+  display: flex;
+  align-items: center;
+  flex: none;
+  padding-inline: var(--sp-3);
+  color: var(--hx-ink);
+  text-decoration: none;
+  outline: none;
+}
+
+.stop[data-hovered] { background: var(--hx-hover); }
+
+.stop[data-focus-visible] {
+  outline: 2px solid var(--hx-focus);
+  outline-offset: -2px;
+}
+
+.group + .group { margin-block-start: var(--sp-3); }
+
+.group h3 {
+  display: flex;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: var(--sp-2);
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+.note {
+  margin: 0;
+  padding: var(--sp-2);
+  color: var(--hx-muted);
+}
+
+.none {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-7) var(--sp-4);
+  color: var(--hx-muted);
+  text-align: center;
+}
+
+.none p { margin: 0; }
+
+/* ── What gives way: in a narrower bar, or with the page's name in the path ── */
+
+/* Only where that name is drawn (from 1180px) and has no room of its own (under 1500px): anywhere else the bar says the
+   same before and after scrolling. */
+@container hubbar (width >= 1180px) and (width < 1500px) {
+  .in:has(.pageName) { --state-dot: none; }
+  .in:has(.pageName) .key { display: none; }
+
+  /* Then the realm is its colour alone; its name stays for a screen reader. */
+  .in:has(.pageName) .realm button.pick > [data-field-name] {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .in:has(.pageName) .realm { --realm-arrow: none; }
+}
+
+/* The field gives way before the word "working", down to the room its own words need (give.ts): a number beside a dot does not say
+   what it opens. A narrow bar keeps the two alone. */
+@container hubbar (width < 880px) {
+  .sumWord { display: none; }
+}
+
+/* An unpaid server stops, so its words stay long; then the wallet with its yellow mark says it. "Connect" keeps its word
+   while it has room (give.ts). */
+@container hubbar (width < 1040px) {
+  .dueWord { display: none; }
+}
+
+@container hubbar (width < 1070px) {
+  .search kbd { display: none; }
+
+  /* "10% left" takes the place of the word AI, and the field keeps room for "Search" beside it. */
+  .aiWord:has(+ .left) { display: none; }
+  .in:has(.aiWord + .left) { --field: clamp(250px, 100cqi - 624px, 400px); }
+}
+
+/* The two words of the path give up their arrows before the way back or the search gives up its words. */
+@container hubbar (width < 1180px) {
+  .in {
+    --beside: 844px; /* a name of 13 letters is whole beside the open menu in a window of 1440 */
+
+    gap: var(--sp-3);
+  }
+
+  .part { padding-inline: 10px; }
+  .tool { padding-inline: var(--sp-2); }
+  .where button.pick > svg:last-child { display: none; }
+
+  /* The page's own name has no room beside the way back: the search stays in the middle. */
+  .pageName { display: none; }
+}
+
+/* Without "Payment due", then without the GitHub mark (connect.module.css), the names have more room again. */
+@container hubbar (width < 1040px) {
+  .in { --beside: 776px; }
+}
+
+@container hubbar (width < 960px) {
+  .in { --beside: 721px; }
+}
+
+@container hubbar (width < 780px) {
+  .in {
+    --field: 160px;
+
+    gap: var(--sp-2);
+  }
+
+  .where button.pick {
+    gap: 6px;
+    padding-inline: var(--sp-2);
+  }
+
+  .tools { gap: 0; }
+
+  .aiWord,
+  .sumWord,
+  .tools .quiet { display: none; }
+
+  .tool[data-quiet] { display: none; }
+}
+
+/* The names in the path are whole while giving up the words beside the signs makes the room for them (give.ts). */
+.in[data-names] { --name: 200px; }
+
+/* Longer words than these widths reckon with: the bar measures what fits (Bar.tsx useGive) and gives up one thing after the other,
+   the words first. The bell, "..." and every sign that opens something stay: "2 computers don't answer" is then a sign with a red mark. */
+.in[data-give] .dueWord { display: none; }
+.in:is([data-give='2'], [data-give='3'], [data-give='4'], [data-give='5'], [data-give='6']) .sumWord { display: none; }
+
+/* Its button has no other name, so the word stays for a screen reader. */
+.in:is([data-give='3'], [data-give='4'], [data-give='5'], [data-give='6']) .connectWord {
+  position: absolute;
+  clip-path: inset(50%);
+}
+
+.in:is([data-give='4'], [data-give='5'], [data-give='6']) .tools .quiet { display: none; }
+.in:is([data-give='4'], [data-give='5'], [data-give='6']) .quietSign { display: inline-flex; }
+.in:is([data-give='5'], [data-give='6'], [data-give-ai]) .aiWord { display: none; }
+.in[data-give='6'] { --name: 60px; }
+
+@media (width < 768px) {
+  .in {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 0;
+    block-size: 52px;
+    padding-inline: 6px var(--sp-2);
+  }
+
+  .where { margin-inline-start: 0; }
+
+  /* A finger's height, as the bell and the picture beside them have it. */
+  .where [data-hub-switch='context'] {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    block-size: 44px;
+  }
+
+  .field {
+    block-size: 44px;
+    padding: 0;
+  }
+
+  /* The state is its dot here: the word stays for a screen reader and stands in the sheet the chip opens. */
+  .where [data-hub-switch='context'] [id$='-current'] { font-size: 0; }
+
+  /* Realm and place stand in the sheet the chip opens: here the room belongs to the computer's name. */
+  .where [data-hub-switch='context'] > :first-child:has(+ [data-computer-sign]),
+  .where [data-hub-switch='context'] > [data-computer-sign] + [aria-hidden='true'] { display: none; }
+
+  .field,
+  .fieldIn {
+    background: transparent;
+    clip-path: none;
+  }
+
+  .part + .part { box-shadow: none; }
+  .part { padding-inline: 11px; }
+
+  .part.search {
+    flex: none;
+    justify-content: center;
+    inline-size: 44px;
+    container: none;
+  }
+
+  .tools { gap: 0; }
+
+  .tool {
+    gap: var(--sp-2);
+    padding-inline: var(--sp-2);
+  }
+}
+
+/* The phone sheet has the title in its own head. */
+@media (width < 600px) {
+  .windowHead > :not(.windowMore),
+  .windowHead:not(:has(.windowMore)) { display: none; }
+}
+
+@media (forced-colors: active) {
+  .field,
+  .fieldIn { clip-path: none; }
+
+  .field,
+  .window { border: 1px solid canvastext; }
+}

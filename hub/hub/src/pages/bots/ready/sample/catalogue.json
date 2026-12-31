@@ -84,7 +84,7 @@
     "proposed": "claude-haiku-5-5"
    },
    "measured": null,
-   "example": "The copy of the shop's folder failed tonight: the other computer did not answer. The last good copy: 1,204 files, yesterday 03:17, opened again. I try again every hour, three times a day.",
+   "example": "The copy of my-cli failed: the other computer did not answer. It may be switched off. The last good copy: 1,204 files, copied yesterday 03:17 and opened again.",
    "role": "Keeps daily copies of one folder on a second computer and speaks up when a copy fails.",
    "auto_approve": false
   },
@@ -243,7 +243,7 @@
     "proposed": "claude-haiku-5-5"
    },
    "measured": null,
-   "example": "Monday, 28 December. 10:00 Dentist. Berlin 2 to 6 °C, rain likely. New: Tram 4 stops at the station again (City news, link). Not read today: School blog, error 500.",
+   "example": "Monday, 28 December. 10:00 Release call. Berlin: 2 to 6 °C, chance of rain 80 %. New: Bun 1.4 is out (Changelog, link). Not read today: Team blog, error 500.",
    "role": "Sends one short brief at a fixed time, only from the person's own sources.",
    "auto_approve": true
   },
@@ -256,7 +256,7 @@
     "kind": "hoody"
    },
    "title": "Page Watch",
-   "line": "Tells you when a price, a date or \"sold out\" changes on a page.",
+   "line": "Tells you when a price, a date or a version changes on a page.",
    "kind": "keeping_watch",
    "tags": [
     "price",
@@ -319,7 +319,7 @@
     "proposed": "claude-haiku-5-5"
    },
    "measured": null,
-   "example": "Red kettle: was 89.00 EUR, now 74.00 EUR. https://shop.example/kettle",
+   "example": "Release page: was \"v2.1.7\", now \"v2.1.8\". https://example.dev/releases",
    "role": "Watches one place on one public page and tells what stood there before and what stands there now.",
    "auto_approve": true
   },
@@ -465,7 +465,7 @@
     "proposed": "claude-haiku-5-5"
    },
    "measured": null,
-   "example": "Your disk is 86 % full and will be full in about 6 days. /var/log/shop grows by 2 GB a day. I would delete its logs older than 14 days (31 GB). Shall I?",
+   "example": "On atlas, disk /: 86 % used, 14.0 GB free, full in about 6 days at this pace.",
    "role": "Looks after disk, memory and services of its computer, and proposes one repair at a time.",
    "auto_approve": false
   },
@@ -536,7 +536,7 @@
     "proposed": "claude-haiku-5-5"
    },
    "measured": null,
-   "example": "shop.example is down since 03:10: the server does not answer. I look again every 15 minutes and tell you when it is back.",
+   "example": "https://my-app.example/ is down since about 10:10 (seen 2 times, last at 10:25): the server refuses the connection.",
    "role": "Watches one website and speaks up only when something is wrong or right again.",
    "auto_approve": true
   }

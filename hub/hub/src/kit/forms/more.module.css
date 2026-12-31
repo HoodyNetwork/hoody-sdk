@@ -9,17 +9,28 @@
   align-items: stretch;
 }
 
+/* No width asked for: as wide as a number, its unit and its arrows need, not as the form (the same width as a TimeField). */
+.numberShort {
+  inline-size: 160px;
+  max-inline-size: 100%;
+}
+
 .numberInput {
   flex: 1;
   min-width: 0;
-  padding: 0 var(--sp-2);
+  padding-block: 0;
+  padding-inline: var(--field-pad-x) var(--sp-2);
   border: 0;
   background: transparent;
   color: inherit;
-  font-size: var(--fs-md);
+  font-size: var(--field-size);
   font-variant-numeric: tabular-nums;
-  text-align: center;
+  text-align: start;
   outline: none;
+}
+
+.numberInput::placeholder {
+  color: var(--hx-faint);
 }
 
 .unit {
@@ -30,11 +41,25 @@
   font-size: var(--fs-sm);
 }
 
-.step {
+.numberInput:placeholder-shown + .unitOfNumber {
+  display: none;
+}
+
+/* The two small arrows, one over the other at the field's end. A finger gets them side by side (coarse block below). */
+.steps {
   display: grid;
   flex: none;
+  grid-template-rows: 1fr 1fr;
+  inline-size: 28px;
+  border-inline-start: var(--bw) solid var(--hx-line);
+}
+
+.step {
+  display: grid;
   place-items: center;
-  width: var(--ctl-h-md); /* square with the field it sits in */
+  min-block-size: 0;
+  padding: 0;
+  overflow: hidden;
   border: 0;
   background: transparent;
   color: var(--hx-muted);
@@ -56,7 +81,7 @@
   opacity: var(--ctl-off-opacity);
 }
 
-.number[data-disabled] > .step,
+.number[data-disabled] .step,
 .comboInput[data-disabled] + .comboBtn {
   color: inherit;
   opacity: 1;
@@ -222,8 +247,10 @@
 
 .popover {
   z-index: var(--z-popover);
-  width: var(--trigger-width);
-  min-width: 200px;
+  inline-size: var(--trigger-width);
+  min-inline-size: min(200px, calc(100vw - 2 * var(--sp-4)));
+  max-inline-size: calc(100vw - 2 * var(--sp-4));
+  overflow: hidden;
   border: var(--bw) solid var(--pop-line);
   border-radius: var(--r-2);
   background: var(--pop-bg);
@@ -239,11 +266,38 @@
 .listbox {
   max-height: 320px;
   overflow: auto;
-  padding: var(--sp-1);
+  padding: var(--pad-menu);
+  overscroll-behavior: contain;
   outline: none;
 }
 
+/* Combobox and EntityPicker: the list has the menus' stepped frame and rows (overlays/Menu.module.css), as wide as its field. */
+.comboPop.comboPop {
+  inline-size: var(--trigger-width);
+  min-inline-size: min(280px, calc(100vw - 2 * var(--sp-4)));
+  max-inline-size: calc(100vw - 2 * var(--sp-4));
+}
+
+.comboList {
+  padding-inline: 0;
+}
+
+.comboList .option {
+  gap: var(--sp-3);
+  border-radius: 0;
+}
+
+.comboList .sectionHead {
+  padding-block: var(--sp-4) 6px;
+  background: none;
+  color: var(--hx-muted);
+  font-size: 12px;
+  font-weight: var(--fw-regular);
+}
+
 .option {
+  position: relative;
+  font: var(--t-body);
   display: flex;
   align-items: center;
   gap: var(--sp-2);
@@ -285,6 +339,9 @@
 .option[data-focused] {
   background: var(--pop-hover);
 }
+
+/* The yellow mark of the row one is on, as in every menu (overlays/Menu.module.css). After the row: a one-of list has its ring before it. */
+.option[data-focused]::after { position: absolute; inset-block: var(--sp-2); inset-inline-start: 0; inline-size: 3px; background: var(--hx-acc); content: ""; }
 
 .option[data-selected] {
   font-weight: var(--fw-medium);
@@ -328,12 +385,12 @@
 .optionLabel {
   display: inline-flex;
   align-items: flex-start;
-  gap: var(--sp-1);
+  gap: var(--sp-2);
 }
 
 /* The icon is centred on the label's first line; beside a label of two lines it hung between them. */
 .optionLabel > svg {
-  margin-block-start: calc((1lh - var(--icon-sm)) / 2);
+  margin-block-start: calc((1lh - 16px) / 2);
 }
 
 /* RadioGroup: a label with an aside (Option.aside) at the end of the same row; on a narrow row the aside wraps under
@@ -457,9 +514,9 @@
 }
 
 .radioCard[data-selected] {
-  border-color: var(--hx-ink);
+  border-color: var(--ctl-on, var(--hx-ink));
   background: var(--hx-selected);
-  box-shadow: inset 0 0 0 var(--bw) var(--hx-ink);
+  box-shadow: inset 0 0 0 var(--bw) var(--ctl-on, var(--hx-ink));
 }
 
 /* Level with the words' first line in any text size; a line of the usual size gives the 2 px. */
@@ -474,7 +531,7 @@
 }
 
 .radio[data-selected] .radioDot {
-  border: 5px solid var(--hx-ink);
+  border: 5px solid var(--ctl-on, var(--hx-ink));
 }
 
 .radio[data-focus-visible] .radioDot {
@@ -494,7 +551,7 @@
 }
 
 .radioCard[data-selected][data-focus-visible] {
-  box-shadow: inset 0 0 0 var(--bw) var(--hx-ink), var(--focus-ring);
+  box-shadow: inset 0 0 0 var(--bw) var(--ctl-on, var(--hx-ink)), var(--focus-ring);
 }
 
 .radio[data-disabled] {
@@ -586,6 +643,10 @@
   font-weight: var(--fw-semibold);
 }
 
+.radioCard:not([data-disabled]) .optionLabel {
+  color: var(--hx-title);
+}
+
 .radioCard .optionText {
   gap: var(--sp-1);
 }
@@ -652,7 +713,28 @@
   width: 100%;
 }
 
+/* A step of a window whose form is in the body (Connect, a new browser) has the same foot as every other window: edge to
+   edge, on the bar's fill, at the end of the scroll box. A footer inside a part of a longer window (nested) stays plain. */
+/* stylelint-disable selector-attribute-quotes -- FormFooter is a pure kit module: kitpure C0 takes attribute values unquoted */
+[data-window-frame] [data-drawer-body] .footer[data-form-foot] {
+  position: sticky;
+  z-index: var(--z-raised);
+  inset-block-end: calc(-1 * var(--surface-inset));
+  inline-size: auto;
+  min-block-size: var(--drawer-foot-h);
+  margin-block: var(--sp-2) calc(-1 * var(--surface-inset));
+  margin-inline: calc(-1 * var(--surface-inset)) calc(-1 * var(--body-end, var(--surface-inset)));
+  padding-block: var(--sp-3);
+  padding-inline: var(--surface-inset) var(--body-end, var(--surface-inset));
+  border-block-start: var(--bw) solid var(--pop-sep);
+  background: var(--drawer-bar-bg);
+}
+/* stylelint-enable selector-attribute-quotes */
+
+.footerState > svg { flex: none; }
+
 .footerState {
+  gap: var(--sp-2);
   display: flex;
   flex: 1 1 10rem;
   align-items: center;
@@ -701,16 +783,8 @@
 
 /* TimeField: its input is --field-time-w wide; the error line keeps its room so the form does not jump. */
 .time {
-  width: max-content;
-  max-width: 100%;
-}
-
-.time input {
-  width: var(--field-time-w);
-}
-
-.time:not([data-invalid]) {
-  padding-block-end: calc(var(--sp-4) + var(--sp-1));
+  inline-size: 160px;
+  max-inline-size: 100%;
 }
 
 /* A finger: taller rows, and the popover never wider than the screen; a radio option is a 44 px target, like a Button. */
@@ -722,13 +796,24 @@
   .radio {
     min-block-size: var(--touch-min);
   }
+
+  .numberShort {
+    inline-size: var(--field-w-sm);
+  }
+
+  .steps {
+    grid-template-rows: none;
+    grid-template-columns: 1fr 1fr;
+    inline-size: calc(2 * var(--touch-min));
+  }
+
+  /* Side by side the smaller number is reached first. */
+  .step[slot=increment] {
+    order: 1;
+  }
 }
 
 @media (width < 600px) {
-  .popover {
-    max-width: calc(100vw - var(--sp-4));
-  }
-
   .listbox {
     max-height: min(320px, 50vh);
   }
@@ -753,5 +838,89 @@
   .option[data-focused] {
     outline: var(--bw-2) solid Highlight;
     outline-offset: calc(-1 * var(--bw-2));
+  }
+}
+
+/* ── The chosen card (the owner's window form, 29 December) ── a blue frame and a blue round tick in the corner, no dot
+   and no grey box; with a picture beside the words where every card of the row has one (CardPicture.tsx). */
+.radioCard,
+.panelCards .radioCard {
+  position: relative;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  padding-inline-end: calc(var(--sp-2) + 16px + var(--sp-2));
+  border-color: var(--hx-field-line);
+}
+
+/* Where a card is too narrow for a name beside the picture, the words go under it, in every card of the row, so the names
+   and the descriptions start on one line each. */
+.radioCard[data-pictured],
+.panelCards .radioCard[data-pictured] {
+  flex-wrap: wrap;
+  align-content: flex-start;
+  row-gap: var(--sp-2);
+  min-block-size: 78px;
+}
+
+.radioCard[data-pictured] .optionText {
+  flex-basis: 132px;
+}
+
+/* Words alone start on one line in every card of the row. */
+.radioCard:not([data-pictured]),
+.panelCards .radioCard:not([data-pictured]) {
+  align-items: flex-start;
+}
+
+.radioCard[data-hovered]:not([data-disabled]),
+.panelCards .radioCard[data-hovered]:not([data-disabled]) {
+  border-color: var(--hx-blue-text);
+}
+
+.radioCard[data-selected],
+.panelCards .radioCard[data-selected] {
+  border-color: var(--hx-blue-text);
+  background: color-mix(in srgb, var(--hx-blue) 6%, var(--hx-card));
+  box-shadow: none;
+}
+
+.radioCard[data-selected][data-focus-visible],
+.panelCards .radioCard[data-selected][data-focus-visible] {
+  box-shadow: var(--focus-ring);
+}
+
+.radioCard .radioDot,
+.panelCards .radioCard .radioDot {
+  position: absolute;
+  inset-block-start: 10px;
+  inset-inline-end: 10px;
+  box-sizing: border-box;
+  inline-size: 16px;
+  block-size: 16px;
+  margin: 0;
+}
+
+.radioCard[data-selected] .radioDot {
+  border: 0;
+  background: var(--hx-blue);
+}
+
+.radioCard[data-selected] .radioDot::after {
+  position: absolute;
+  inset-block-start: 3px;
+  inset-inline-start: 6px;
+  box-sizing: border-box;
+  inline-size: 5px;
+  block-size: 8px;
+  border: solid var(--hx-card);
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+  content: '';
+}
+
+@media (forced-colors: active) {
+  .radioCard[data-selected] .radioDot {
+    border: 5px solid Highlight;
   }
 }

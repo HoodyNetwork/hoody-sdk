@@ -1,15 +1,23 @@
 // Vitest: the revamped Home's claims. Needs you shows only what was seen (never an all-clear), onboarding is only
 // what Home saw, every cross-page action is a hub link, a page-named classic link or nothing, and the Welcome closes
 // and reopens with focus kept.
+import { createElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderPage, screen, userEvent, waitFor } from '@app/testing';
 import { setAskForFixtures } from '@kit/ask';
 import { resetActionHolds } from './data';
 import { needsItems, observesOnboarding, survivorAfter, tileTarget, tilesFor, welcomeVisible } from './logic';
+import now from './now/strings.en.json';
 import page from './page';
+import { QuickActions } from './parts/QuickActions';
 import start from './parts/start.strings.en.json';
 import strings from './strings.en.json';
 import './testWaits';
+
+/** The lists are read: the computers stand under them. */
+const computers = () => screen.findByRole('list', { name: now.computers });
+/** The card of tiles as a theme's screen draws it; the page itself has none, each of them has its place in the menu. */
+const tiles = { ...page, load: () => Promise.resolve({ default: () => createElement(QuickActions, { hasComputer: true, title: strings['actions.title'] }) }) } as typeof page;
 
 const links = vi.hoisted(() => ({ hidden: new Set<string>(), classic: new Set<string>(), botsWaiting: undefined as number | undefined }));
 vi.mock('@kit', async (orig) => {
@@ -47,6 +55,12 @@ describe('needs you', () => {
     expect(items[2]).toMatchObject({ scope: 'account' });
   });
 
+  it('says first what has failed or stops soon, then who waits for an answer, then the rest', () => {
+    const who = [{ kind: 'bot' as const, id: 'b', name: 'Chief', href: '/bots?sel=b', ask: '', why: 'answer' as const }];
+    const items = needsItems({ botsWaiting: 1, computers: [pc('a')], held: [], sending: 1, who, rooms: [{ level: 'full' }], due: { text: 'A server stops on Dec 30', href: '#/billing' }, needNotices: [{ id: 'n', title: 'n', line: '', href: '#/notifications/n' }] });
+    expect(items.map((i) => i.key)).toEqual(['computers', 'room', 'due', 'who:b', 'changes', 'notice:n']);
+  });
+
   it('names no single computer when several need a look', () => {
     const [item] = needsItems({ botsWaiting: undefined, computers: [pc('a'), pc('b')], held: [], sending: 0 });
     expect(item).toMatchObject({ key: 'computers', count: 2 });
@@ -73,14 +87,14 @@ describe('needs you', () => {
   it('counts only the shown realm: a row of another realm in the answer is not shown', async () => {
     await renderPage(page, { state: 'otherRealmRows' });
     await screen.findByRole('heading', { level: 1 });
-    await screen.findByText(strings['actions.title']);
+    await computers();
     expect(screen.queryByText('ember needs a look')).toBeNull();
     expect(screen.queryByRole('region', { name: strings['needs.title'] })).toBeNull();
   });
 
   it('says nothing like "all clear" when nothing was seen', async () => {
     await renderPage(page, { state: 'many' });
-    await screen.findByText(strings['actions.title']);
+    await computers();
     expect(screen.queryByRole('region', { name: strings['needs.title'] })).toBeNull();
     expect(document.body.textContent).not.toMatch(/all clear|nothing needs|all good/i);
   });
@@ -114,14 +128,15 @@ describe('onboarding', () => {
     expect(welcomeVisible({ ...base, asked: true, account: false })).toBe(false);
   });
 
-  it('hides the Welcome, drops ?intro and puts focus on "What is Hoody?"', async () => {
+  it('hides the Welcome, drops ?intro and puts focus on the menu that holds "What is Hoody?"', async () => {
     const { router } = await renderPage(page, { state: 'newAccount', path: '/home?intro=1' });
     await screen.findByText(strings['intro.lead']);
     await userEvent.click(screen.getAllByRole('button', { name: strings['intro.hideLabel'] })[0]!);
     await waitFor(() => expect(screen.queryByText(strings['intro.lead'])).toBeNull());
     expect(router.state.location.href).not.toContain('intro=1');
-    await waitFor(() => expect(document.activeElement).toHaveTextContent(strings['intro.reopen']));
+    await waitFor(() => expect(document.activeElement?.closest('[data-head-menu]')).toBeTruthy());
     await userEvent.click(document.activeElement as HTMLElement);
+    await userEvent.click(await screen.findByRole('menuitem', { name: strings['intro.reopen'] }));
     expect(await screen.findByText(strings['intro.lead'])).toBeInTheDocument();
   });
 });
@@ -137,20 +152,16 @@ describe('cross-page actions', () => {
     expect(tilesFor({ hasComputer: false }).map((t) => t.id)).toEqual(['keys', 'vault', 'computer']);
   });
 
-  it('name a classic Computers view as the page: the Welcome, the empty realm and the chooser', async () => {
+  it('name a classic Computers view as the page: the Welcome and the empty realm', async () => {
     links.classic.add('computers');
     const a = await renderPage(page, { state: 'newAccount', path: '/home?intro=1' });
     await screen.findByText(strings['intro.lead']);
     expect(screen.getByRole('link', { name: strings['intro.openPage'] }).getAttribute('href')).toBe('/auth/computers.html');
     expect(screen.queryByRole('link', { name: 'Open atlas' })).toBeNull();
     a.unmount();
-    const b = await renderPage(page, { state: 'emptyRealm' });
+    await renderPage(page, { state: 'emptyRealm' });
     expect(await screen.findByRole('link', { name: strings['intro.openPage'] })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: strings['action.getComputer'] })).toBeNull();
-    b.unmount();
-    await renderPage(page, { state: 'pickOne', computer: false });
-    expect(await screen.findByRole('link', { name: strings['intro.openPage'] })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'orion' })).toBeNull();
   });
 
   it('name the Start here step as the page on classic views, with no promise of the place', async () => {
@@ -165,7 +176,7 @@ describe('cross-page actions', () => {
   it('draw the Start something tiles as their pages when only classic views exist, and drop unserved ones', async () => {
     links.classic.add('bots');
     links.hidden.add('board');
-    await renderPage(page, { state: 'many' });
+    await renderPage(tiles);
     await screen.findByText(strings['actions.title']);
     const botLinks = screen.getAllByRole('link', { name: new RegExp(`^${strings['actions.bot.page']}`) });
     expect(botLinks.map((a) => a.getAttribute('href'))).toEqual(botLinks.map(() => '/auth/bots.html'));
@@ -176,8 +187,8 @@ describe('cross-page actions', () => {
 
   it('name a classic Keys view as the page on its tile', async () => {
     links.classic.add('keys');
-    await renderPage(page, { state: 'newAccount' });
-    const tile = await screen.findByRole('link', { name: strings['actions.keys.page'] });
+    await renderPage(tiles);
+    const tile =await screen.findByRole('link', { name: strings['actions.keys.page'] });
     expect(tile.getAttribute('href')).toBe('/auth/keys.html');
   });
 });

@@ -1,4 +1,4 @@
-// Vitest, AI Default: the Default model rows on the one model picker (ModelPickPanel, live mode), over a real
+// Vitest, AI Default: the Default model rows on the one model list (kit/pick ModelField), over a real
 // useModelCatalogue whose reads the test answers. The Bots row lists ensembles and the helper row does not; a needs-setup pick sets up inline in the drawer; Confirm judges the pick against the newest evidence before
 // anything is sent, and a refresh that made the model unknown (or needing setup) reopens the chooser to choose again.
 import { act, render, screen, waitFor, within } from '@app/testing';
@@ -12,16 +12,18 @@ import { readCatalogue, type CatalogueReader, type Snapshot } from '@core/provid
 import type { Outcome, Settled } from '@core/providers/types';
 import { catalogue7k, type Answer as Fixture, type Scenario } from '@kit/pickers/fixtures/catalogue7k';
 import chooser from '@kit/pickers/ModelChooser.strings.en.json';
-import pick from '@kit/pickers/ModelPick.strings.en.json';
-import { VIEW_MAX } from '@kit/pickers/modelPaging';
+import type * as ToolsData from './agents/toolsData';
 import { defaults, list, rows } from './logic';
 import { AiProvider, type AiCtx } from './parts/ctx';
 import { DefaultSection } from './parts/Default';
+import calm from './calm.strings.en.json';
 import strings from './strings.en.json';
 import type { Api } from './api';
 
 // No router here: the page's search param is empty and navigation is a no-op (the chooser stays in the page).
 vi.mock('@kit/nav', async (orig) => ({ ...(await orig<typeof Nav>()), useSearchParam: () => [undefined, () => undefined], useGo: () => () => undefined }));
+// No top bar here: where a thinking level would go is not known, and no test of this file sends one.
+vi.mock('./agents/toolsData', async (orig) => ({ ...(await orig<typeof ToolsData>()), useToolsAt: () => null }));
 
 const ERR: Outcome = { kind: 'failed', code: 'unexpected', status: 500, retryAfter: null, details: {} };
 const ok = (body: unknown): Settled<unknown> => ({ ok: true, body });
@@ -31,6 +33,7 @@ const st = (state: string) => ({ state, via: 'stored_key', methods: ['api_key'],
 
 /** One read's answer: OpenAI's state and the ready list. */
 interface Answer {
+  included?: boolean;
   openai?: 'ready' | 'needs_key';
   ready?: string[];
   /** The ready read fails: nothing can be proven ready. */
@@ -38,21 +41,27 @@ interface Answer {
   /** The whole read fails (providers and models): the chooser keeps its last answer. */
   fails?: boolean;
 }
+const MODELS = [
+  { spec: FREE, display_name: 'Hoody Free' },
+  { spec: 'hoody-ai/hoody-decide', display_name: 'Hoody safety checker' },
+  { spec: 'openai/gpt-5', display_name: 'GPT-5' },
+  { spec: 'anthropic/claude-sonnet', display_name: 'Claude Sonnet' },
+  { spec: 'fusion/duo', display_name: 'Duo ensemble', source: 'fusion', members: [FREE, 'openai/gpt-5'] },
+  // More than fit a short list: only then has the chooser a search.
+  ...Array.from({ length: 8 }, (_, i) => ({ spec: `hoody-ai/other-${i}`, display_name: `Other ${i}` })),
+];
+const MORE = MODELS.map((m) => m.spec).filter((spec) => spec.startsWith('hoody-ai/other-'));
+const rowOf = (spec: string) => MODELS.find((m) => m.spec === spec) ?? { spec };
 const bodies = (a: Answer) => ({
   providers: { providers: [
-    { id: 'hoody-ai', prefix: 'hoody-ai/', display_name: 'Hoody AI', status: st('ready') },
-    { id: 'openai', prefix: 'openai/', display_name: 'OpenAI', status: st(a.openai ?? 'ready') },
-    { id: 'anthropic', prefix: 'anthropic/', display_name: 'Anthropic', status: st('needs_key') },
-    { id: 'fusion', prefix: 'fusion/', display_name: 'Ensembles', status: st('ready') },
+    { id: 'hoody-ai', prefix: 'hoody-ai/', display_name: 'Hoody AI', model_count: 2, status: { ...st('ready'), via: a.included ? 'included' : 'stored_key' } },
+    { id: 'openai', prefix: 'openai/', display_name: 'OpenAI', model_count: 1, status: st(a.openai ?? 'ready') },
+    { id: 'anthropic', prefix: 'anthropic/', display_name: 'Anthropic', model_count: 1, status: st('needs_key') },
+    { id: 'fusion', prefix: 'fusion/', display_name: 'Ensembles', model_count: 1, status: st('ready') },
   ] },
-  models: { models: [
-    { spec: FREE, display_name: 'Hoody Free' },
-    { spec: 'hoody-ai/hoody-decide', display_name: 'Hoody safety checker' },
-    { spec: 'openai/gpt-5', display_name: 'GPT-5' },
-    { spec: 'anthropic/claude-sonnet', display_name: 'Claude Sonnet' },
-    { spec: 'fusion/duo', display_name: 'Duo ensemble', source: 'fusion', members: [FREE, 'openai/gpt-5'] },
-  ] },
-  ready: { models: (a.ready ?? [FREE, 'hoody-ai/hoody-decide', 'openai/gpt-5', 'fusion/duo']).map((spec) => ({ spec })) },
+  models: { models: MODELS },
+  // As the agent answers: the ready list has the same rows as the whole one.
+  ready: { models: (a.ready ?? [FREE, 'hoody-ai/hoody-decide', 'openai/gpt-5', 'fusion/duo']).concat(MORE).map(rowOf) },
 });
 
 /** One answer as a reader that answers at once (the page bundle's own read). */
@@ -60,12 +69,14 @@ const readerOf = (a: Answer): CatalogueReader =>
   ({
     providers: () => Promise.resolve(ok(bodies(a).providers)),
     models: (q: { ready?: boolean } = {}) => Promise.resolve(q.ready ? (a.readyFails ? { ok: false as const, err: ERR } : ok(bodies(a).ready)) : ok(bodies(a).models)),
+    model: (spec: string) => Promise.resolve(ok({ model: rowOf(spec) })),
     auth: () => Promise.resolve(ok({ auth: { ready: true, api_key_stored: true } })),
   }) as unknown as CatalogueReader;
 
 /** The page bundle's snapshot for one answer. */
 async function snapOf(a: Answer): Promise<Snapshot> {
-  const p = await readCatalogue(readerOf(a));
+  // The page's own read is the whole list.
+  const p = await readCatalogue(readerOf(a), [], 'full');
   if (p.state !== 'ok') throw new Error('no snapshot');
   return p.value;
 }
@@ -85,6 +96,7 @@ function world() {
     return {
       providers: () => gate.then((a) => (a.fails ? { ok: false as const, err: ERR } : ok(bodies(a).providers))),
       models: (q: { ready?: boolean } = {}) => gate.then((a) => (a.fails ? { ok: false as const, err: ERR } : q.ready ? (a.readyFails ? { ok: false as const, err: ERR } : ok(bodies(a).ready)) : ok(bodies(a).models))),
+      model: (spec: string) => gate.then((a) => (a.fails ? { ok: false as const, err: ERR } : ok({ model: rowOf(spec) }))),
       auth: () => Promise.resolve(ok({ auth: { ready: true, api_key_stored: true } })),
     } as unknown as CatalogueReader;
   };
@@ -117,8 +129,8 @@ function world7k(scenario: Scenario) {
   return { readerFor, count: 0, next: async () => flush() } as unknown as ReturnType<typeof world>;
 }
 
-/** Rows the chooser draws (options, cards, action rows), as the kit's reach test counts them. */
-const drawnRows = () => document.querySelectorAll('[data-mc-row]').length;
+/** More rows than this are no short list, however many models the computer has. */
+const SHORT = 16;
 
 async function flush() {
   for (let i = 0; i < 8; i++) await act(async () => { await Promise.resolve(); });
@@ -131,9 +143,9 @@ type Apply = 'never' | 'now' | 'later';
  * The page context with the agents' defaults (helper: Hoody Free; Bots follow it unless `bot` names their own) and a
  * counting Api. `snap` is the page bundle's snapshot (names, tags); `page()` replaces it as a later page read would.
  */
-function mount(w: ReturnType<typeof world>, o: { snap?: Snapshot; bot?: string; apply?: Apply } = {}) {
+function mount(w: ReturnType<typeof world>, o: { snap?: Snapshot; helper?: string; bot?: string; apply?: Apply } = {}) {
   const sent: unknown[][] = [];
-  const agentsBody = { agents: [{ name: 'general', model: FREE, is_configured_default: true }, { name: 'bot', model: o.bot ?? '' }] };
+  const agentsBody = { agents: [{ name: 'general', model: o.helper ?? FREE, is_configured_default: true }, { name: 'bot', model: o.bot ?? '' }] };
   let landed: (() => void) | null = null;
   let reads = 0;
   const api = new Proxy({} as Api, {
@@ -185,18 +197,24 @@ function mount(w: ReturnType<typeof world>, o: { snap?: Snapshot; bot?: string; 
   return { sent, connect, goto, page, pageFails, remount, land };
 }
 
-const change = (part: 'helper' | 'bots') => userEvent.click(document.querySelector<HTMLElement>(`[data-def-change="${part}"]`)!);
+const change = (part: 'helper' | 'bots') => userEvent.click(document.querySelector<HTMLElement>(`[data-def-change="${part}"] button`)!);
 const drawer = () => screen.getByRole('dialog');
+const search = async (words: string) => {
+  const box = within(drawer()).getByRole('combobox');
+  await userEvent.clear(box);
+  await userEvent.type(box, words);
+};
+/** GPT-5 may stand there as used last, but then it says that its provider isn't connected. */
+const notReady = () => expect((within(drawer()).queryByRole('option', { name: /GPT-5/ })?.textContent ?? 'not connected')).toContain('not connected');
 const option = (name: RegExp) => within(drawer()).getByRole('option', { name });
 const confirm = async (title?: string) => {
   const dlg = await screen.findByRole('alertdialog', title ? { name: title } : {});
   await userEvent.click(within(dlg).getByRole('button', { name: strings['impact.save'] }));
 };
-/** Find GPT-5 by search (an unknown pick is not in the Ready view) and choose it with consent. */
+/** Find GPT-5 by search (one that isn't checked is not in the short list) and take it: its row says that it isn't checked. */
 const chooseUnknownGpt5 = async () => {
-  await userEvent.type(within(drawer()).getByRole('searchbox'), 'gpt-5');
-  await userEvent.click(await within(drawer()).findByRole('option', { name: /GPT-5/ }));
-  await userEvent.click(within(drawer()).getByRole('button', { name: chooser['unk.use'] }));
+  await search('gpt-5');
+  await userEvent.click(await within(drawer()).findByRole('option', { name: /GPT-5.*Not checked yet/ }));
 };
 
 beforeEach(() => {
@@ -216,6 +234,29 @@ afterEach(() => {
 const caveat = strings['def.savedUnknown'].replace('{{computer}}', 'atlas');
 
 describe('AI Default on the model chooser (the shared provider directory)', () => {
+  const rowFor = (part: 'helper' | 'bots') => document.querySelector<HTMLElement>(`[data-def-change="${part}"]`)!.parentElement!;
+  const included = calm['now.via'].replace('{{account}}', 'Hoody AI').replace('{{how}}', calm['now.pay.included']);
+
+  it('shows the included account once outside both Hoody Free rows', async () => {
+    mount(world(), { snap: await snapOf({ included: true }) });
+    const shared = screen.getByText(included);
+    expect(rowFor('helper')).not.toContainElement(shared);
+    expect(rowFor('bots')).not.toContainElement(shared);
+  });
+
+  it('keeps different account descriptions with their respective choices', async () => {
+    mount(world(), { snap: await snapOf({ included: true }), bot: 'openai/gpt-5' });
+    expect(rowFor('helper')).toHaveTextContent(included);
+    expect(rowFor('bots')).toHaveTextContent(calm['now.via'].replace('{{account}}', 'OpenAI').replace('{{how}}', calm['now.pay.own_key']));
+  });
+
+  it('keeps matching missing-key warnings in both rows', async () => {
+    mount(world(), { snap: await snapOf({ openai: 'needs_key', ready: [FREE] }), helper: 'openai/gpt-5', bot: 'openai/gpt-5' });
+    for (const part of ['helper', 'bots'] as const) {
+      expect(rowFor(part).querySelector('[data-tone="warn"]')).toHaveTextContent(strings['tag.needs_key']);
+    }
+  });
+
   it('a closed Change reads nothing; opening it reads once', async () => {
     const w = world();
     mount(w);
@@ -230,15 +271,20 @@ describe('AI Default on the model chooser (the shared provider directory)', () =
     mount(w);
     await change('bots');
     await w.next({});
+    await search('duo');
     expect(option(/Duo ensemble/)).toBeInTheDocument();
-    expect(within(drawer()).queryByRole('option', { name: /Hoody safety checker/ })).toBeNull();
-    await userEvent.keyboard('{Escape}');
+    await search('safety checker');
+    expect(within(drawer()).queryByRole('option')).toBeNull();
+    // The first empties the search, the second closes the list.
+    await userEvent.keyboard('{Escape}{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     await change('helper');
     await w.next({});
     expect(option(/GPT-5/)).toBeInTheDocument();
-    expect(within(drawer()).queryByRole('option', { name: /Duo ensemble/ })).toBeNull();
-    expect(within(drawer()).queryByRole('option', { name: /Hoody safety checker/ })).toBeNull();
+    await search('duo');
+    expect(within(drawer()).queryByRole('option')).toBeNull();
+    await search('safety checker');
+    expect(within(drawer()).queryByRole('option')).toBeNull();
   });
 
   it('a new Bots default says each Bot switches when its conversation restarts; the helper default does not', async () => {
@@ -264,16 +310,15 @@ describe('AI Default on the model chooser (the shared provider directory)', () =
     expect(helper).not.toHaveTextContent(/conversation restarts/);
   });
 
-  it('a needs-setup pick sets up inline in the drawer, never jumping to Connect', async () => {
+  it('a needs-setup pick opens its provider\'s sign-in over the page, never jumping to Connect', async () => {
     const w = world();
     const { connect } = mount(w);
     await change('helper');
     await w.next({});
-    await userEvent.type(within(drawer()).getByRole('searchbox'), 'sonnet');
-    // The list opens on Ready: a model that needs setup is found under every readiness.
-    await userEvent.click(await within(drawer()).findByRole('button', { name: pick['none.all'] }));
-    await userEvent.click(await within(drawer()).findByRole('option', { name: /Claude Sonnet/ }));
-    expect(await within(drawer()).findByRole('heading', { level: 4, name: /Set up Anthropic/ })).toBeInTheDocument();
+    await search('sonnet');
+    // Typing looks through all models, one that needs setup too.
+    await userEvent.click(await within(drawer()).findByRole('option', { name: /Sonnet/ }));
+    expect(await screen.findByRole('heading', { name: 'Connect Claude' })).toBeInTheDocument();
     expect(connect).not.toHaveBeenCalled();
   });
 
@@ -296,13 +341,27 @@ describe('AI Default on the model chooser (the shared provider directory)', () =
     await w.next({});
     await userEvent.click(option(/GPT-5/));
     const dlg = await screen.findByRole('alertdialog');
-    // Back to the tab: the chooser reads again, and the ready list now fails (nothing can be proven ready).
+    // Back to the tab: the chooser reads again, and the ready list does not name the pick any more.
     await act(async () => { window.dispatchEvent(new Event('focus')); });
-    await w.next({ readyFails: true });
+    await w.next({ ready: [FREE] });
     await userEvent.click(within(dlg).getByRole('button', { name: strings['impact.save'] }));
     expect(sent).toHaveLength(0);
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     expect(within(drawer()).getByText(/can't be checked right now/)).toBeInTheDocument();
+  });
+
+  it('a refresh whose ready list fails says nothing of the pick: the last answer holds, as after a read that failed whole, and Confirm sends', async () => {
+    const w = world();
+    const { sent } = mount(w);
+    await change('helper');
+    await w.next({});
+    await userEvent.click(option(/GPT-5/));
+    await screen.findByRole('alertdialog');
+    await act(async () => { window.dispatchEvent(new Event('focus')); });
+    await w.next({ readyFails: true });
+    await confirm();
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toEqual(['global', 'general', 'openai/gpt-5', { defaultAgent: 'general' }]);
   });
 
   it('Confirm judges: a refresh that made the provider need setup sends nothing and reopens the chooser', async () => {
@@ -325,14 +384,12 @@ describe('AI Default on the model chooser (the shared provider directory)', () =
     ['freeOnly', 'bots'],
     ['manyReady', 'helper'],
     ['manyEnsembles', 'bots'],
-  ] as const)(`over the 7k catalogue (%s) the %s row's Change opens with at most ${VIEW_MAX.ready} rows (its Ready view)`, async (scenario, part) => {
+  ] as const)(`over the 7k catalogue (%s) the %s row's list opens short: at most ${SHORT} rows`, async (scenario, part) => {
     mount(world7k(scenario));
     await change(part);
     await flush();
     await waitFor(() => expect(within(drawer()).getAllByRole('option').length).toBeGreaterThan(0));
-    expect(drawnRows()).toBeGreaterThan(0);
-    expect(drawnRows()).toBeLessThanOrEqual(VIEW_MAX.ready);
-    expect(within(drawer()).getAllByRole('option').length).toBeLessThanOrEqual(VIEW_MAX.ready);
+    expect(within(drawer()).getAllByRole('option').length).toBeLessThanOrEqual(SHORT);
   });
 
   it("Your own endpoint and Set up on the AI page stay in the page: the Connect drawer opens, nothing leaves", async () => {
@@ -340,7 +397,9 @@ describe('AI Default on the model chooser (the shared provider directory)', () =
     const { connect } = mount(w);
     await change('helper');
     await w.next({});
-    await userEvent.click(within(drawer()).getByRole('button', { name: chooser['dir.endpoint'] }));
+    await userEvent.click(within(drawer()).getByRole('button', { name: /^All models/ }));
+    await userEvent.click(within(drawer()).getByRole('button', { name: 'Connect a provider' }));
+    await userEvent.click(await screen.findByRole('button', { name: chooser['dir.endpoint'] }));
     expect(connect).toHaveBeenCalledWith(undefined, { endpoint: true });
   });
   it('Confirm judges the newest evidence: a page read that answered after the chooser\'s says GPT-5 needs setup; nothing is sent', async () => {
@@ -362,7 +421,7 @@ describe('AI Default on the model chooser (the shared provider directory)', () =
     // The chooser reads again, so it shows what Confirm saw (GPT-5 needs a key) rather than offering it as ready.
     expect(w.count).toBe(n + 1);
     await w.next({ openai: 'needs_key', ready: [FREE] });
-    await waitFor(() => expect(within(drawer()).queryByRole('option', { name: /GPT-5/ })).toBeNull());
+    await waitFor(notReady);
   });
 
   it.each([
@@ -380,8 +439,7 @@ describe('AI Default on the model chooser (the shared provider directory)', () =
     await userEvent.click(within(dlg).getByRole('button', { name: strings['impact.save'] }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     if (fails) await w.next({ fails: true });
-    // The Ready view holds only what is proven ready: GPT-5 needs a key now, so it is not there to pick again.
-    expect(within(drawer()).queryByRole('option', { name: /GPT-5/ })).toBeNull();
+    notReady();
     expect(within(drawer()).getByRole('option', { name: /Hoody Free/ })).toBeInTheDocument();
     expect(sent).toHaveLength(0);
   });
@@ -414,6 +472,7 @@ describe('AI Default on the model chooser (the shared provider directory)', () =
     const { sent } = mount(w, { snap: await snapOf({}), apply: 'now' });
     await change('bots');
     await w.next({});
+    await search('duo');
     await userEvent.click(option(/Duo ensemble/));
     await confirm(strings['impact.title'].replace('{{model}}', 'Duo ensemble'));
     await waitFor(() => expect(sent).toHaveLength(1));
@@ -424,7 +483,8 @@ describe('AI Default on the model chooser (the shared provider directory)', () =
   it('a Bots row set to an ensemble names it and tags it', async () => {
     mount(world(), { snap: await snapOf({}), bot: 'fusion/duo' });
     await flush();
-    const row = document.querySelector<HTMLElement>('[data-def-change="bots"]')!.closest<HTMLElement>('[data-sg-row]')!;
+    // The block of the Bots' model: its name and account beside the button.
+    const row = document.querySelector<HTMLElement>('[data-def-change="bots"]')!.parentElement!.parentElement!;
     expect(row).toHaveTextContent('Duo ensemble');
     expect(row).not.toHaveTextContent(strings['name.model']);
   });
@@ -453,7 +513,8 @@ describe('AI Default on the model chooser (the shared provider directory)', () =
     // The page reads again (the defaults now hold the save): the row shows GPT-5.
     page(await snapOf({ openai: 'needs_key', ready: [FREE] }), 1);
     await flush();
-    const row = () => document.querySelector<HTMLElement>('[data-def-change="helper"]')!.closest<HTMLElement>('[data-sg-row]')!;
+    // The line of the page: its words and its button are two boxes in one.
+    const row = () => document.querySelector<HTMLElement>('[data-def-change="helper"]')!.parentElement!.parentElement!;
     await waitFor(() => expect(row()).toHaveTextContent(/GPT-5/i));
     await act(async () => { await new Promise((r) => setTimeout(r, 2600)); });
     // The done flash is over; the caveat stays in the row's help.
@@ -477,8 +538,8 @@ describe('AI Default on the model chooser (the shared provider directory)', () =
 // A save whose outcome is unknown is held by core (attempts), keyed by the computer, the realm
 // and the agent, so leaving Settings and coming back shows it again with Check again: never a row a second change could go over.
 describe('an unknown default save outlives the page', () => {
-  // The row's Change button; a held row (its outcome pending) has none: the kit takes a row's actions away while pending.
-  const helperChange = () => document.querySelector<HTMLElement>('[data-def-change="helper"]');
+  // The row's model; while the row is held (its outcome pending) it can't be pressed.
+  const helperChange = () => document.querySelector<HTMLElement>('[data-def-change="helper"] button');
   // The row's held banner: "may have gone through", or, after a Check again that did not find it yet, "still not there".
   const pendingBanner = () =>
     screen.queryAllByRole('alert').find((a) => [strings['def.notConfirmed'], strings['def.stillNot']].some((x) => a.textContent?.includes(x)));
@@ -499,7 +560,7 @@ describe('an unknown default save outlives the page', () => {
     const banner = pendingBanner();
     expect(banner).toBeDefined();
     expect(within(banner!).getByRole('button', { name: /Check again/ })).toBeInTheDocument();
-    expect(helperChange()).toBeNull();
+    expect(helperChange()).toBeDisabled();
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(sent).toHaveLength(1);
   });
@@ -514,7 +575,7 @@ describe('an unknown default save outlives the page', () => {
     // Not there yet: the read keeps it held.
     await userEvent.click(within(pendingBanner()!).getByRole('button', { name: /Check again/ }));
     expect(await screen.findByText(strings['def.stillNot'])).toBeInTheDocument();
-    expect(helperChange()).toBeNull();
+    expect(helperChange()).toBeDisabled();
     land();
     await userEvent.click(within(pendingBanner()!).getByRole('button', { name: /Check again/ }));
     expect(await screen.findByText(strings['def.saved'].replace('{{model}}', 'GPT-5'))).toBeInTheDocument();

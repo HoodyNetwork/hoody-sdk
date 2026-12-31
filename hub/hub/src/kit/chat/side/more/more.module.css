@@ -1,0 +1,35 @@
+/* The row of a panel's own things (MoreRow.tsx). It stands in the panel's second line, 40 px high, and takes the look of that line. */
+.row { display: flex; flex: 1 1 auto; align-items: center; gap: var(--sp-half); min-inline-size: 0; }
+
+.first,
+.name { overflow: hidden; padding: 0; border: 0; background: none; color: var(--desk-quiet); font: var(--t-body); line-height: 38px; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.first { flex: none; margin-inline-end: var(--sp-3); }
+.first i { font-style: normal; font-weight: 400; }
+.first:hover, .name:hover { color: var(--hx-ink); }
+
+.tab { position: relative; display: flex; flex: 0 1 auto; align-items: center; min-inline-size: 60px; max-inline-size: 200px; }
+.name { flex: 1 1 auto; min-inline-size: 0; padding-inline: var(--sp-2) 26px; text-align: start; }
+/* The one in front keeps its whole name, the others give way first. */
+.tab[data-on] { flex-shrink: 0; }
+/* Many in one row: the short form has no room for an x, the Delete key and the one in front have it. */
+.tab[data-short] { min-inline-size: 34px; }
+.tab[data-short] > .name { padding-inline: var(--sp-2); text-align: center; }
+.tab[data-short] > .close { display: none; }
+.first[aria-pressed='true'],
+.tab[data-on] { box-shadow: inset 0 calc(-1 * var(--bw-2)) 0 var(--hx-blue); }
+.first[aria-pressed='true'],
+.tab[data-on] > .name { color: var(--hx-ink); font-weight: 600; }
+
+.close { position: absolute; inset-inline-end: 2px; display: grid; place-items: center; inline-size: 22px; block-size: 22px; padding: 0; border: 0; border-radius: var(--r-1); background: none; color: var(--desk-quiet); opacity: 0; cursor: pointer; }
+.tab:hover > .close, .tab[data-on] > .close, .tab:focus-within > .close { opacity: 1; }
+.close:hover { background: var(--desk-soft); color: var(--hx-ink); }
+
+.rename { inline-size: 132px; block-size: 28px; padding: 0 var(--sp-2); border: var(--bw) solid var(--hx-blue); border-radius: var(--r-1); outline: none; background: var(--hx-card); color: var(--hx-ink); font: var(--t-body); }
+.first:focus-visible, .name:focus-visible { outline: var(--bw-2) solid var(--hx-focus); outline-offset: calc(-1 * var(--bw-2)); }
+
+/* A finger has no hover: the x of the one in front is enough, the others show theirs once they are in front. */
+@media (hover: none) {
+  .close { opacity: 1; }
+  .tab:not([data-on]) > .close { display: none; }
+  .tab:not([data-on]) > .name { padding-inline-end: var(--sp-2); }
+}

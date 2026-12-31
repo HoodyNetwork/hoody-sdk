@@ -1,0 +1,15 @@
+{
+  "title": "Illisible",
+  "note": "Des fichiers attendaient d’être importés, mais l’ordinateur ne parvient pas à lire l’entrée qui les décrit. On ignore de quels fichiers il s’agit.",
+  "item": "Entrée {{n}}",
+  "why.damaged": "L’entrée est endommagée.",
+  "why.unreadable": "Impossible de la lire à l’instant. Cela fonctionnera peut-être plus tard.",
+  "size": "La taille de l’entrée est de {{size}}.",
+  "go": "Supprimer…",
+  "ask": "Supprimer l’enregistrement {{n}} et ses fichiers ?",
+  "lose": "Tous les fichiers qu’il conservait sur {{name}} sont supprimés. C’est peut-être la seule copie de modifications qui ne sont jamais parvenues au service.",
+  "safe": "Rien n’est modifié sur le service. Cette action est irréversible.",
+  "yes": "Supprimer",
+  "done": "Supprimé",
+  "held": "Un enregistrement illisible a peut-être été supprimé."
+}

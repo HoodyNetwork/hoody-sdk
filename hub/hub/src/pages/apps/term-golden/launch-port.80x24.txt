@@ -1,13 +1,13 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Programs                                                 [Use with your agent]
- Apps on atlas: programs you open only when you need them.
-  Running programs   Apps   Ports & aliases
- ───────────────────━━━━━━─────────────────────────────────────────────────────
+ Programs & apps                [Use with your agent]  [Keep a program running]
+ Apps open when you need them. Programs stay on in the background.
+ On atlas
+  Background programs   Apps   Ports & aliases
+ ──────────────────────━━━━━━──────────────────────────────────────────────────
  · Nothing opened from here yet
    Apps you open appear here, so you can come back
    to them.
-    + Launch an app
-
+    + Open an app
 
 
 

@@ -3,13 +3,13 @@
 //
 // | # | Behaviour | Test |
 // |---|---|---|
-// | 1 | Name, pick a computer, Create: one name write, one write of that computer, then the page goes on (no wizard left) | 'made' |
-// | 2 | A reserved word or a taken name shows its rule under the field and Next stays on step 1; nothing is sent | 'name rules' |
+// | 1 | Name, pick a computer, Create: one name write, one write of that computer, then the page goes on (the window is gone) | 'made' |
+// | 2 | A reserved word or a taken name shows its rule under the field and Create keeps the form; nothing is sent | 'name rules' |
 // | 3 | A lost name answer: Check again only reads (no second write) and Try again is offered only once a read showed the name absent | 'name unknown' |
 // | 4 | A held computer write: Stop tracking asks first (Cancel keeps it), confirming frees it without sending anything | 'held stop tracking' |
 // | 5 | With the name's outcome unknown, choosing another page asks to stay; Cancel stays, Leave goes | 'leave guard' |
 // | 6 | A shared-access session at 80x24 shows the no-access sentences whole, with no way to make a realm | 'pinned' |
-// | 7 | With 24 computers picked at 80x24, Your choices shows the count and every name: scrolling the page reaches each one | 'many picked' |
+// | 7 | With 24 computers picked at 80x24, the window says how many and shows every name before Create: the first at once, the rest behind one button | 'many picked' |
 // | 8 | Select all under a search takes only the computers shown, and one picked before and hidden now stays: Create writes these and no other | 'select all under a search' |
 import { afterEach, expect, test } from 'bun:test';
 import { fixtureWorld } from '@core';
@@ -19,7 +19,7 @@ import { act, queryAllByRole, semanticsOf, type SemNode } from '../../term/prim/
 import { openMenu } from '../../term/shell/menus-store';
 import { manyExtra, realmSends } from './fixtures';
 import rs from './strings.en.json';
-import ks from '../../kit/strings.en.json';
+import ps from '../../kit/pick/strings.en.json';
 import fo from '../../kit/forms/forms.strings.en.json';
 import os from '../../kit/overlays/strings.en.json';
 import tsh from '../../term/shell/strings.en.json';
@@ -55,51 +55,80 @@ async function press(name: string, scope?: SemNode[]) {
   await s!.settle();
 }
 const dialog = (title: string): SemNode | null => [...queryAllByRole(tree(), 'alertdialog', { name: title }), ...queryAllByRole(tree(), 'dialog', { name: title })][0] ?? null;
-const rowWith = (hit: (name: string) => boolean): SemNode | undefined => queryAllByRole(tree(), 'row').find((r) => below(r).some((c) => hit(c.name)));
 
 // What the fake server received: the realm-name map writes and the computer writes.
 const nameSends = () => realmSends.filter((x) => x.path.endsWith('/hoody.realm-aliases'));
 const computerSends = () => realmSends.filter((x) => /\/computers\//.test(x.path));
 const mapOf = (body: unknown) => JSON.parse(String((body as { value?: unknown } | null)?.value ?? '{}')) as Record<string, string>;
 
-const step = (n: number) => fill(ks['wizard.step'], { n, total: 3 });
 // The first clause of each long outcome sentence (as shots.ts waits on them): enough to tell them apart.
 const mayNotSave = rs['name.mayNotSave'].split(':')[0]!;
 const notSeen = rs['name.notSeen'].split(',')[0]!;
 const atlas = fixtureWorld.computers.find((c) => c.name === 'atlas')!;
-const isAtlas = (n: string) => n.trim() === atlas.name || n.trim().endsWith(` ${atlas.name}`);
 
-async function pick(hit: (n: string) => boolean) {
-  expect(await until(() => !!rowWith(hit))).toBe(true);
-  const row = rowWith(hit)!;
-  const box = queryAllByRole([row], 'checkbox', { name: ks['table.selectRow'] })[0];
-  // The row's checkbox is out of the Tab order (a click, as a person's); without one, the table's own Space.
-  if (box) act(box, 'click', undefined, { force: true });
-  else { act(row, 'focus'); await s!.settle(); await s!.keys.press('space'); }
-  await s!.settle();
-  expect(await until(() => rowWith(hit)?.states.selected === true)).toBe(true);
+/** The New realm window: one form with Create, then what Create did. The list of realms stands behind it. */
+const win = (): SemNode | null => dialog(rs.title);
+const inWin = (): SemNode[] => { const w = win(); return w ? [w] : []; };
+const nameField = (): SemNode | undefined => queryAllByRole(inWin(), 'textbox', { name: rs['name.label'] })[0];
+/** The form is still there: the name can be typed and Create can be pressed (gone as soon as Create starts). */
+const onForm = () => !!nameField() && enabled(buttons(rs.create, inWin())).length === 1;
+
+/** In the window: start with computers you have, open their list, tick this one, close the list. */
+async function pickInWindow(computer: string) {
+  const start = () => queryAllByRole(inWin(), 'radio', { name: new RegExp(`^${rs['new.with']}`) })[0];
+  expect(start()).toBeDefined();
+  act(start()!, 'press');
+  const field = () => enabled(queryAllByRole(inWin(), 'button', { name: new RegExp(`${rs['summary.computers']}$`) }))[0];
+  expect(await until(() => start()?.states.checked === true && !!field())).toBe(true);
+  // With none chosen there is nothing to add: Create waits for a computer.
+  expect(enabled(buttons(rs.create, inWin()))).toEqual([]);
+  act(field()!, 'press');
+  const list = () => dialog(rs['summary.computers']);
+  const line = () => { const l = list(); return l ? queryAllByRole([l], 'checkbox', { name: new RegExp(`^${computer}(\\s|$)`) }) : []; };
+  expect(await until(() => line().length > 0)).toBe(true);
+  expect(line()).toHaveLength(1);
+  act(line()[0]!, 'press');
+  expect(await until(() => line()[0]?.states.checked === true)).toBe(true);
+  await s!.keys.press('escape');
+  expect(await until(() => !list())).toBe(true);
+  // Only the list closed: the window and the name typed in it stay.
+  expect(win()).not.toBeNull();
 }
 
-/** Step 1 name, step 2 (a computer picked or none), step 3 Create. */
-async function create(name: string, computer: ((n: string) => boolean) | null) {
-  expect(await until(() => shows(rs['name.help']))).toBe(true);
-  const field = queryAllByRole(tree(), 'textbox', { name: rs['name.label'] })[0];
-  expect(field).toBeDefined();
-  act(field!, 'type', name);
+/** The open list of computers in the window, its lines, and the way in and out of it. */
+const inList = (): SemNode[] => { const l = dialog(rs['summary.computers']); return l ? [l] : []; };
+const ticks = (computer = ''): SemNode[] => queryAllByRole(inList(), 'checkbox', computer ? { name: new RegExp(`^${computer}(\\s|$)`) } : {});
+async function openList() {
+  const start = queryAllByRole(inWin(), 'radio', { name: new RegExp(`^${rs['new.with']}`) })[0]!;
+  if (start.states.checked !== true) act(start, 'press');
+  const field = () => enabled(queryAllByRole(inWin(), 'button', { name: new RegExp(rs['summary.computers']) }))[0];
+  expect(await until(() => !!field())).toBe(true);
+  act(field()!, 'press');
+  expect(await until(() => inList().length === 1)).toBe(true);
+}
+async function closeList() {
+  await s!.keys.press('escape');
+  expect(await until(() => inList().length === 0)).toBe(true);
+  expect(win()).not.toBeNull();
+}
+
+/** The name, a computer picked or none, Create: all in the one window. */
+async function create(name: string, computer: string | null) {
+  expect(await until(() => !!nameField())).toBe(true);
+  act(nameField()!, 'type', name);
   await s!.settle();
-  await press(rs.next);
-  expect(await until(() => shows(rs['pick.title']))).toBe(true);
-  if (computer) await pick(computer);
-  await press(rs.next);
-  expect(await until(() => enabled(buttons(rs.create)).length > 0)).toBe(true);
-  await press(rs.create);
+  if (computer) await pickInWindow(computer);
+  expect(await until(onForm)).toBe(true);
+  // Nothing is sent before Create.
+  expect(realmSends).toEqual([]);
+  await press(rs.create, inWin());
 }
 
 test('made', async () => {
   s = await renderPage({ page: 'realms', path: '/realms/new', cols: 120, rows: 40 });
-  await create('Studio', isAtlas);
-  // A full success leaves the wizard for the new realm's Computers at once.
-  expect(await until(() => computerSends().length === 1 && !shows(step(3)))).toBe(true);
+  await create('Studio', atlas.name);
+  // A full success closes the window for the new realm's own page at once.
+  expect(await until(() => computerSends().length === 1 && !win())).toBe(true);
   expect(nameSends()).toHaveLength(1);
   const map = mapOf(nameSends()[0]!.body);
   const id = Object.keys(map).find((k) => map[k] === 'Studio');
@@ -115,22 +144,21 @@ test('made', async () => {
 
 test('name rules', async () => {
   s = await renderPage({ page: 'realms', path: '/realms/new', cols: 120, rows: 40 });
-  expect(await until(() => shows(rs['name.help']))).toBe(true);
-  const field = () => queryAllByRole(tree(), 'textbox', { name: rs['name.label'] })[0]!;
+  expect(await until(onForm)).toBe(true);
   // A word the Hub uses (the sidecar's reserved list: all, none, every, any, global).
-  act(field(), 'type', 'all');
+  act(nameField()!, 'type', 'all');
   await s.settle();
-  await press(rs.next);
+  await press(rs.create, inWin());
   expect(await until(() => shows(fill(rs['name.reserved'], { word: 'all' })))).toBe(true);
-  expect(shows(step(1))).toBe(true);
-  expect(shows(rs['pick.title'])).toBe(false);
+  // The form stays (it goes as soon as Create starts), and nothing was sent.
+  expect(onForm()).toBe(true);
+  expect(realmSends).toEqual([]);
   // A name another realm has (the fixture world's first realm).
-  act(field(), 'setValue', fixtureWorld.realms[0]!.name);
+  act(nameField()!, 'setValue', fixtureWorld.realms[0]!.name);
   await s.settle();
-  await press(rs.next);
+  await press(rs.create, inWin());
   expect(await until(() => shows(rs['name.taken']))).toBe(true);
-  expect(shows(step(1))).toBe(true);
-  expect(shows(rs['pick.title'])).toBe(false);
+  expect(onForm()).toBe(true);
   expect(realmSends).toEqual([]);
 }, 240_000);
 
@@ -154,7 +182,7 @@ test('name unknown', async () => {
 
 test('held stop tracking', async () => {
   s = await renderPage({ page: 'realms', fx: 'computerHeld', path: '/realms/new', cols: 120, rows: 40 });
-  await create('Studio', isAtlas);
+  await create('Studio', atlas.name);
   expect(await until(() => enabled(buttons(rs['items.dismissHeld'])).length > 0)).toBe(true);
   expect(computerSends()).toHaveLength(1);
   await press(rs['items.dismissHeld']);
@@ -186,10 +214,10 @@ test('leave guard', async () => {
   await press(os.cancel, [dialog(rs['leave.title'])!]);
   expect(await until(() => !dialog(rs['leave.title']))).toBe(true);
   expect(shows(mayNotSave)).toBe(true);
-  expect(shows(step(3))).toBe(true);
+  expect(win()).not.toBeNull();
   await leave();
   await press(rs['leave.go'], [dialog(rs['leave.title'])!]);
-  expect(await until(() => !dialog(rs['leave.title']) && !shows(step(3)))).toBe(true);
+  expect(await until(() => !dialog(rs['leave.title']) && !win() && !shows(mayNotSave))).toBe(true);
   // Leaving sends nothing more.
   expect(nameSends()).toHaveLength(1);
 }, 240_000);
@@ -208,54 +236,63 @@ test('pinned', async () => {
 
 test('many picked', async () => {
   s = await renderPage({ page: 'realms', fx: 'many', path: '/realms/new', cols: 80, rows: 24 });
-  expect(await until(() => shows(rs['name.help']))).toBe(true);
-  act(queryAllByRole(tree(), 'textbox', { name: rs['name.label'] })[0]!, 'type', 'Studio');
+  expect(await until(() => !!nameField())).toBe(true);
+  act(nameField()!, 'type', 'Studio');
   await s.settle();
-  await press(rs.next);
-  expect(await until(() => queryAllByRole(tree(), 'checkbox', { name: ks['table.selectAll'] }).length > 0)).toBe(true);
-  act(queryAllByRole(tree(), 'checkbox', { name: ks['table.selectAll'] })[0]!, 'click', undefined, { force: true });
-  await s.settle();
-  await press(rs.next);
-  expect(await until(() => enabled(buttons(rs.create)).length > 0)).toBe(true);
-  // The summary is folded at this size: open it, then walk the page down a screen at a time.
-  await press(rs['summary.title']);
+  await openList();
+  // The whole list is there before all of it is taken.
+  expect(await until(() => ticks().length > 0 && enabled(buttons(ps.all, inList())).length === 1)).toBe(true);
+  await press(ps.all, inList());
+  await closeList();
   const all = [...fixtureWorld.computers.map((c) => c.name), ...manyExtra.map((x) => x.name)];
   expect(all).toHaveLength(24);
-  const count = fill(rs['summary.count_other'], { count: all.length });
+  // The closed field says how many, the first six stand under it, and a button opens the rest.
+  expect(await until(() => shows(fill(ps.count_other, { count: all.length })))).toBe(true);
+  const rest = fill(rs['summary.andMore'], { n: all.length - 6 });
   const seen = new Set<string>();
   let counted = false;
-  for (let i = 0; i < 8; i++) {
-    await s.settle();
+  const look = () => {
     // On screen (the frame, not the tree: a name the frame cuts is still in the tree).
-    for (const n of all) if (frameShows(s.frame, n)) seen.add(n);
-    counted ||= frameShows(s.frame, count);
-    await s.keys.press('pagedown');
+    for (const n of all) if (frameShows(s!.frame, n)) seen.add(n);
+    counted ||= frameShows(s!.frame, fill(ps.count_other, { count: all.length }));
+  };
+  look();
+  await press(rest, inWin());
+  expect(await until(() => enabled(buttons(rs['summary.less'], inWin())).length === 1)).toBe(true);
+  // Then the window is walked a screen at a time, up to its top and down to its end.
+  for (const key of ['pageup', 'pageup', 'pageup', 'pageup', ...Array.from({ length: 8 }, () => 'pagedown')]) {
+    look();
+    await s.keys.press(key);
+    await s.settle();
   }
+  look();
   expect(all.filter((n) => !seen.has(n))).toEqual([]);
   expect(counted).toBe(true);
+  // Nothing is made by looking.
+  expect(realmSends).toEqual([]);
   expect(s.failures).toEqual([]);
 }, 240_000);
 
 test('select all under a search', async () => {
   s = await renderPage({ page: 'realms', fx: 'many', path: '/realms/new', cols: 120, rows: 40 });
-  expect(await until(() => shows(rs['name.help']))).toBe(true);
-  act(queryAllByRole(tree(), 'textbox', { name: rs['name.label'] })[0]!, 'type', 'Studio');
+  expect(await until(() => !!nameField())).toBe(true);
+  act(nameField()!, 'type', 'Studio');
   await s.settle();
-  await press(rs.next);
-  await pick(isAtlas);
-  const search = queryAllByRole(tree(), 'searchbox', { name: ks['search.label'] })[0];
-  expect(search).toBeDefined();
-  act(search!, 'focus');
-  await s.settle();
+  await pickInWindow(atlas.name);
+  await openList();
+  expect(await until(() => ticks(atlas.name).length === 1)).toBe(true);
+  // The list takes the focus with its search: typing searches at once.
   await s.keys.type('node-0');
-  expect(await until(() => !rowWith(isAtlas) && !!rowWith((n) => n.includes('node-01')))).toBe(true);
-  act(queryAllByRole(tree(), 'checkbox', { name: ks['table.selectAll'] })[0]!, 'click', undefined, { force: true });
-  await s.settle();
-  await press(rs.next);
-  expect(await until(() => enabled(buttons(rs.create)).length > 0)).toBe(true);
-  await press(rs.create);
-  // Counted once the wizard is gone: everything it had to write is written then.
-  expect(await until(() => computerSends().length > 0 && !shows(step(3)))).toBe(true);
+  expect(await until(() => ticks(atlas.name).length === 0 && ticks('node-01').length === 1 && ticks('node-10').length === 0)).toBe(true);
+  await press(ps.all, inList());
+  // All that is shown is in now, so there is nothing left to take.
+  expect(await until(() => ticks('node-01')[0]?.states.checked === true && enabled(buttons(ps.all, inList())).length === 0)).toBe(true);
+  await closeList();
+  expect(await until(onForm)).toBe(true);
+  expect(realmSends).toEqual([]);
+  await press(rs.create, inWin());
+  // Counted once the window is gone: everything it had to write is written then.
+  expect(await until(() => computerSends().length > 0 && !win(), 100)).toBe(true);
   // atlas and node-01 to node-09, once each (fixtures.ts manyRows: the ids count up with the names).
   const sent = computerSends().filter((x) => x.method === 'PUT').map((x) => /[0-9a-f]{24}/.exec(x.path)?.[0]);
   expect(sent.sort()).toEqual([atlas.id, ...Array.from({ length: 9 }, (_, i) => `c0a7159${String(i).padStart(17, '0')}`)].sort());

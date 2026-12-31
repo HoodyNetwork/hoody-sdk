@@ -18,6 +18,21 @@ describe('empty-state recipes', () => {
     expect(onClear).toHaveBeenCalledTimes(2);
   });
 
+  it('no match with a way on: that is the main action, Clear filters the text beside it', () => {
+    const onClear = vi.fn();
+    const onPress = vi.fn();
+    render(<NoMatchState onClear={onClear} further={{ label: 'Look below too', onPress }} />);
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Look below too', 'Clear filters']);
+    fireEvent.click(screen.getByRole('button', { name: 'Look below too' }));
+    expect([onPress.mock.calls.length, onClear.mock.calls.length]).toEqual([1, 0]);
+    // The label holds the person's own words: the button is never wider than its place, and the words wrap.
+    const way = screen.getByRole('button', { name: 'Look below too' });
+    expect(way).toHaveAttribute('data-shrink');
+    expect(way.className).toMatch(/wrapped/);
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(onClear).toHaveBeenCalledTimes(1);
+  });
+
   it('no access says so without an action unless the page gives one', () => {
     render(<NoAccessState />);
     expect(screen.getByRole('heading', { name: "You don't have access to this" })).toBeInTheDocument();

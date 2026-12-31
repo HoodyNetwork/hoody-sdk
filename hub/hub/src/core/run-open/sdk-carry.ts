@@ -4,6 +4,7 @@
 //   - a terminal the core made and could not prove closed (its DELETE not answered 2xx, 404 or 409) is never dropped
 //       silently: a refusal after the create (notSent) and a confirmed stop carry `leftover`; discard(leftover) sends
 //       only that DELETE and answers removed only on the same proof (else remove_unconfirmed).
+// The last two entries: a catalogue entry's resolve asks the starter catalogue alone, and every source only when that has none.
 // discard() also refuses, unsent, a leftover whose computer block is present but unusable. The rules for a computer
 // reference (computerIdOf, computerRefOk) are in the SDK's file and in the served copy; computerref.test.ts runs them.
 export const SDK_CARRY: ReadonlyArray<readonly [string, string]> = [
@@ -46,6 +47,14 @@ export const SDK_CARRY: ReadonlyArray<readonly [string, string]> = [
   [
     "      find: findOne,\n    });\n",
     "      find: findOne,\n      discard: discard,\n    });\n"
+  ],
+  [
+    "    function resolveBody(req, launchTag) {\n      var body = { app: req.app.trim(), launch_tag: launchTag, launch_env: 'separate' };\n",
+    "    // `readyOnly`: only the starter catalogue is searched. The resolver otherwise waits for every source it has.\n    function resolveBody(req, launchTag, readyOnly) {\n      var body = { app: req.app.trim(), launch_tag: launchTag, launch_env: 'separate' };\n      if (readyOnly) body.source_id = ['starter'];\n"
+  ],
+  [
+    "      var a = await call(RUN, 'POST', '/api/v1/run/resolve', null, resolveBody(req, launchTag));\n",
+    "      var a = await call(RUN, 'POST', '/api/v1/run/resolve', null, resolveBody(req, launchTag, req.catalog === true));\n      // The catalogue alone does not have it (or has another name there): every source is asked, as for any app.\n      // A resolve starts nothing, so asking twice is safe.\n      if (req.catalog === true && a.kind === 'answer' && (errCode(a.body) === 'NO_CANDIDATES' || errCode(a.body) === 'INVALID_SELECTOR')) {\n        scrubResolveAnswer(a.body);\n        if (opts.signal && opts.signal.aborted) return fail('cancelled', { notSent: true });\n        a = await call(RUN, 'POST', '/api/v1/run/resolve', null, resolveBody(req, launchTag, false));\n      }\n"
   ]
 ];
 

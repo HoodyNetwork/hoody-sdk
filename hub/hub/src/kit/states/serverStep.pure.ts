@@ -3,12 +3,17 @@
 import type { FreePlanStatus, SetupState } from '@core';
 
 /** `choices`: a paid server. `invite`: the same, and a code helps. `unavailable`: the Free plan is closed to it.
- *  `queue`: in line for a free server. `status`: its free server is held up (a review, a hold, none free). `home`: the
- *  free server's next step is on Home (a claim, the check). The rest: a server is there or on its way, or the read
+ *  `queue`: in line for a free server. `status`: its free server is held up (a review, a hold, none free). `claim`: its
+ *  free server can be claimed now, on top of the plans (a terminal: on Home). `home`: the check comes first, in the same
+ *  place. The rest: a server is there or on its way, or the read
  *  (`reservedMore`: one more is reserved, beside a server that takes computers; said by Home, never a step;
  *  `reservedUnread`: the old server is gone and the reservations could not be read, so one may be on its way). */
-export type ServerStep = 'choices' | 'invite' | 'unavailable' | 'queue' | 'status' | 'home'
+export type ServerStep = 'choices' | 'invite' | 'unavailable' | 'queue' | 'status' | 'claim' | 'home'
   | 'replacing' | 'paidReserved' | 'reservedMore' | 'reservedUnread' | 'paidSetup' | 'owned' | 'preparing' | 'full' | 'unknown' | 'checking';
+
+/** The steps of an account that has no server and none on its way: nothing can run yet. */
+const NONE_YET: readonly ServerStep[] = ['choices', 'invite', 'unavailable', 'queue', 'status', 'claim', 'home'];
+export const noServerYet = (step: ServerStep | undefined): boolean => !!step && NONE_YET.includes(step);
 
 /** Null: no such step (a computer can be made, or its server expired or was reinstalled and no new one is reserved: the
  *  page has its own words). */
@@ -28,7 +33,10 @@ export function serverStep(state: SetupState | null | undefined): ServerStep | n
     case 'review':
       return state.denied || state.inviteAllowed ? 'invite' : 'status';
     case 'held':
-      return state.claim ? 'home' : state.inviteAllowed ? 'invite' : 'status';
+      return state.claim ? 'claim' : state.inviteAllowed ? 'invite' : 'status';
+    // The older API names no state for a free server that nobody has claimed yet.
+    case 'empty':
+      return state.freeSetup === true || state.noServer === true ? 'claim' : null;
     case 'checkRequired':
     case 'checkPhone':
       return 'home';

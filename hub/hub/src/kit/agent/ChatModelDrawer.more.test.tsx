@@ -1,4 +1,4 @@
-// Vitest: "More models" of a new chat's list has every model of the person's Google plan; the list before it stays short.
+// Vitest: the one model list has every model of the person's Google plan, also those its short list leaves out.
 import { render, screen, waitFor } from '@app/testing';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -6,9 +6,9 @@ import { providers, type agent } from '@core';
 import { setTarget, type Target } from '@core/ctx';
 import { boot } from '@core/test/env';
 import { evidence7k } from '../pickers/fixtures/evidence7k';
-import { activationOf, pickBaseOf, type ViewOptions } from '../pickers/modelViews';
+import { pickBaseOf, type ViewOptions } from '../pickers/modelViews';
 import type { ModelCatalogue } from '../pickers/useModelCatalogue';
-import { ChatModelDrawer } from './ChatModelDrawer';
+import { ModelField } from '../pick';
 
 const A: Target = { project: { id: 'p1' }, container: { id: 'c1', server_name: 'sv1' } };
 const GEMINIS = ['one', 'two', 'three', 'four', 'five'].map((n) => ({ id: `gemini-${n}`, label: `Gemini plan ${n}` }));
@@ -22,24 +22,21 @@ function evidence(google: Google): providers.Evidence {
 
 beforeEach(() => { boot(); setTarget(A); });
 
-describe('the models of a Google plan behind "More models"', () => {
-  it('three stand in the list; the picker finds all five', async () => {
+describe('the models of a Google plan in the one list', () => {
+  it('each of the five can be found by the search, among seven thousand models', async () => {
     const ev = evidence(IN);
     const cat: ModelCatalogue = {
       evidence: ev, scope: ev.scope, reading: false, failedAt: null, retrying: false, retry: () => undefined, pressRetry: () => undefined, setup: null,
       attempt: () => ({ id: 1, minSeq: 1, alive: () => true, end: () => undefined }),
     };
-    render(<ChatModelDrawer resizeKey="chat-model-more-test" overlayId="t.model" isOpen onOpenChange={() => undefined} title="Model" label="Model"
-      computer={{ id: 'c1', name: 'atlas', project: 'p1', server: 'sv1' }} target={A} realm="global" catalogue={cat} claude={null} agy={null}
-      value={providers.FREE} stands="ready" signing={false} onPick={() => undefined} onReady={() => undefined} />);
-    expect(GEMINIS.filter((m) => screen.queryByRole('radio', { name: m.label })).map((m) => m.label)).toEqual(['Gemini plan one', 'Gemini plan two', 'Gemini plan three']);
-    await userEvent.click(screen.getByRole('button', { name: 'More models' }));
-    const search = await screen.findByRole('searchbox');
-    // By the picker's own count line: its virtual rows need a layout.
+    render(<ModelField label="Model" value={providers.FREE} catalogue={cat} computer={{ id: 'c1', name: 'atlas', row: { id: 'c1', project_id: 'p1', server_name: 'sv1' } }}
+      rules={providers.rulesFor('default', { plans: true })} purpose="default" onPick={() => undefined} />);
+    await userEvent.click(screen.getByRole('button', { name: /Model/ }));
+    const search = await screen.findByRole('combobox');
     for (const m of GEMINIS) {
       await userEvent.clear(search);
       await userEvent.type(search, m.label);
-      await waitFor(() => expect(document.body.textContent).toMatch(/(?<!\d)1 of 7,\d{3} models/), { timeout: 5000 });
+      await waitFor(() => expect(screen.getAllByRole('option')[0]).toHaveTextContent(m.label), { timeout: 5000 });
     }
   }, 30_000);
 
@@ -47,12 +44,9 @@ describe('the models of a Google plan behind "More models"', () => {
   const google = (ev: providers.Evidence, purpose: ViewOptions['purpose'] = 'default', rules = providers.rulesFor('default', { plans: true })) =>
     pickBaseOf(ev, { rules, purpose, value: '', providerWord: '', modelWord: '' }, words).filter((r) => r.source === 'google_plan').map((r) => r.label);
 
-  it('signed in and only switched off: all are there, and one of them is made ready on the spot; signed out: none', () => {
+  it('signed in and only switched off: all are there; signed out: none', () => {
     const off = evidence({ ...IN, state: 'setup' });
     expect(google(off)).toEqual(GEMINIS.map((m) => m.label));
-    const rules = providers.rulesFor('default', { plans: true });
-    expect(activationOf(off, 'antigravity/gemini-four', rules)).toEqual({ do: 'claude' });
-    expect(activationOf(evidence(IN), 'antigravity/gemini-four', rules)).toEqual({ do: 'choose', readiness: 'ready' });
     expect(google(evidence({ ...IN, state: 'setup', login: 'out' }))).toEqual([]);
   });
 

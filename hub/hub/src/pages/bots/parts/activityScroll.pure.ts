@@ -45,12 +45,15 @@ export type HeadMove = 'up' | 'down' | 'own' | null;
  *  that waits it is the box itself. */
 export const waitingIn = (end: HTMLElement | null): HTMLElement | null => end?.querySelector<HTMLElement>('[data-gate-waits]') ?? end;
 
-/** Whether the waiting card is in sight, so that the dock names it no second time: any part of it that can be made out, a line
- *  high. Over a card half in view the bar covers more of the very words it points to. `room` is what the dock's own "Waiting for
+type Span = { top: number; bottom: number };
+
+/** Whether the waiting card is in sight, so that the dock names it no second time: normally any part of it a line high.
+ *  Over a card half in view the bar covers more of the very words it points to. `room` is what the dock's own "Waiting for
  *  you" bar takes now: the question is always about the screen WITHOUT the bar, or a bar once shown would keep out of sight the
  *  part it covers, and stay. Gone, the bar lets the log down by its room, less what is left below the reader (`below`). */
-export function cardSeen(card: { top: number; bottom: number }, space: { top: number; bottom: number }, room = 0, below = 0): boolean {
+export function cardSeen(card: Span, space: Span, room = 0, below = 0, answers?: (space: Span) => boolean): boolean {
   const down = Math.min(room, Math.max(0, room - below));
-  const shown = Math.min(card.bottom + down, space.bottom + room) - Math.max(card.top + down, space.top);
-  return shown >= Math.min(FOLLOW_LINE, card.bottom - card.top);
+  const withoutBar = { top: space.top - down, bottom: space.bottom + room - down };
+  const shown = Math.min(card.bottom, withoutBar.bottom) - Math.max(card.top, withoutBar.top);
+  return shown >= Math.min(FOLLOW_LINE, card.bottom - card.top) && (!answers || answers(withoutBar));
 }

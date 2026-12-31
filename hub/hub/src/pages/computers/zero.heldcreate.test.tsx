@@ -33,7 +33,7 @@ async function seedConverted(): Promise<void> {
 
 describe('computers zero state: a way out of an unidentified held create', () => {
   it('offers a warned Dismiss; confirmed, it frees that hold and Create comes back', async () => {
-    await renderPage(page, { state: 'emptyNone', realm: R1 });
+    await renderPage(page, { state: 'emptyClaimed', realm: R1 });
     await act(async () => { await seedConverted(); });
     expect(await screen.findByText(COULD_NOT_CHECK, {}, { timeout: 8000 })).toBeInTheDocument();
     expect(screen.getByText(strings['zero.unknown.oldBody'])).toBeInTheDocument();

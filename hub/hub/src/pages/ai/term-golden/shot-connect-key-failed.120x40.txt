@@ -10,7 +10,7 @@
  Vault                 │     Gemini models on atlas
                        │ (•) Use an API key
 On this computer       │     Pay as you go on your own key
- Programs              │
+ Programs & apps       │
  Schedules             │ Google Gemini API key * (required)
  Scripts               │ ┃
  Logs                  │ ✗ Google Gemini did not accept this key.

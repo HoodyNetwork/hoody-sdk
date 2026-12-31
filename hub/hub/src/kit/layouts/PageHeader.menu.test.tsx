@@ -1,6 +1,6 @@
 // PageHeader `menu` (at 390 the computer detail's ⋯ wrapped onto a row of its own under the meta
-// line and read as stray dots). The ⋯ is the header's last control in focus order; on a wrapped row it keeps the title
-// row's inline end and the actions take the line below. DetailPage's full-page header passes its ⋯ there, a plain
+// line and read as stray dots). The ⋯ is the header's last control in the DOM at every width; where the row has no room it keeps
+// the title's line, the actions take the line below, and Tab follows what is seen (reading-flow). DetailPage's full-page header passes its ⋯ there, a plain
 // (ghost) IconButton like the pane's.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -12,10 +12,6 @@ vi.mock('../nav', () => ({ useSearchParam: () => [undefined, () => undefined] })
 vi.mock('../ask', () => ({ useAskDock: () => ({ isOpen: false }) }));
 
 const css = readFileSync(join(__dirname, 'PageHeader.module.css'), 'utf8');
-const block = (at: string) => {
-  const i = css.indexOf(at);
-  return i < 0 ? '' : css.slice(i, css.indexOf('\n}\n', i));
-};
 const rule = (src: string, sel: string) => {
   const i = src.indexOf(`${sel} {`);
   return i < 0 ? '' : src.slice(i, src.indexOf('}', i));
@@ -31,7 +27,7 @@ describe('PageHeader menu', () => {
     expect(slot.parentElement!.lastElementChild).toBe(slot);
   });
 
-  it('under 600 px the ⋯ comes before the actions in the DOM (Tab follows the wrapped row: ⋯ on the title line, actions below)', () => {
+  it('on a phone the order in the DOM stays the same: nothing is drawn anew, so nothing loses its focus', () => {
     const RO = globalThis.ResizeObserver;
     globalThis.ResizeObserver = class {
       constructor(private cb: ResizeObserverCallback) {}
@@ -44,19 +40,18 @@ describe('PageHeader menu', () => {
     try {
       render(<PageHeader title="atlas" actions={<button type="button">Open terminal</button>} menu={<button type="button">More</button>} />);
       const head = screen.getByRole('banner');
-      expect(within(head).getAllByRole('button').map((b) => b.textContent)).toEqual(['More', 'Open terminal']);
+      expect(within(head).getAllByRole('button').map((b) => b.textContent)).toEqual(['Open terminal', 'More']);
     } finally {
       globalThis.ResizeObserver = RO;
     }
   });
 
-  it('CSS: the ⋯ keeps its own width; under 600 px the title and the ⋯ share the first line and the actions take a full line below', () => {
-    expect(rule(css, '.menuEnd')).toMatch(/flex: none;/);
+  it('CSS: the ⋯ keeps its own width; where the row is crowded the title and the ⋯ share the first line, the actions stand below, and Tab follows', () => {
+    expect(rule(css, '\n.menuEnd')).toMatch(/flex: none;/);
     expect(css).not.toMatch(/\.menuEnd\s*\{[^}]*order:/);
-    const narrow = block('@container pagehead (width < 600px)');
-    expect(rule(narrow, '.row:has(> .menuEnd) > .titles')).toMatch(/flex-basis: 0;/);
-    const actions = rule(narrow, '.row:has(> .menuEnd) > .actions');
-    expect(actions).toMatch(/flex: 1 1 100%;/);
-    expect(actions).not.toMatch(/order:/);
+    expect(rule(css, '\n.row')).toMatch(/reading-flow: flex-visual;/);
+    expect(rule(css, '.row[data-crowded] > :is(.actions, .meta)')).toMatch(/order: 1;/);
+    expect(rule(css, '.row[data-crowded] > .actions')).toMatch(/max-inline-size: 100%;/);
+    expect(rule(css, '.row > .titles')).toMatch(/max-inline-size: var\(--title-room, none\);/);
   });
 });

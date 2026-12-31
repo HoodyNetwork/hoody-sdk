@@ -17,7 +17,7 @@ export default definePage({
   status: 'ready',
   sensitive: true,
   strings,
-  commands: [{ id: 'open', label: 'cmd.open', keywords: ['referral', 'invite', 'affiliate', 'earn', 'credit'] }],
+  commands: [{ id: 'open', label: 'cmd.open', keywords: ['referral', 'invite', 'affiliate', 'earn', 'credit', 'friend', 'recommend'] }],
   guide: [
     { id: 'how', title: 'guide.how.title', body: 'guide.how.body' },
     { id: 'see', title: 'guide.see.title', body: 'guide.see.body' },

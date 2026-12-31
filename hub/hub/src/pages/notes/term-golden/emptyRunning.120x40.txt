@@ -10,7 +10,7 @@
  Vault                 │
                        │     + New note   [Open Notes on atlas]
 On atlas ▾             │
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

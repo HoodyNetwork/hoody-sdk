@@ -1,0 +1,10 @@
+{
+  "new": "Nova área de trabalho",
+  "making": "Criando o Desktop {{n}} em {{name}}…",
+  "nothing": "Nada aberto",
+  "first": "Abrir o Desktop {{n}} com",
+  "get": "Não instalado. Para instalar, execute em um terminal: {{command}}",
+  "viewers_one": "{{count}} espectador",
+  "viewers_many": "{{count}} espectadores",
+  "viewers_other": "{{count}} espectadores"
+}

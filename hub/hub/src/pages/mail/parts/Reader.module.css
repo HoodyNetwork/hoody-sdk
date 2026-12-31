@@ -1,4 +1,5 @@
-/* Only the subject sticks. The letter and its actions share the pane's scroll area. */
+/* An opened email: the subject once, then one white card per email of the conversation (kit/look Surface), all as wide as
+   the bar above them. Inside a card everything starts on one line: the face, the words, the buttons. */
 .conversation :where(button, a, input, [tabindex]), .message, .sent, .answers {
   scroll-margin-block-start: calc(var(--detail-head-live, var(--detail-head-h)) + var(--sp-4));
   scroll-margin-block-end: var(--sp-4);
@@ -17,17 +18,6 @@
   white-space: nowrap;
 }
 
-/* A folded email's writer and preview: one line that ends on a whole word, never a word cut mid-glyph. */
-.snippet, .writer {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 1;
-  line-clamp: 1;
-  overflow: hidden;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
 .count {
   flex: none;
   padding-inline-start: var(--sp-2);
@@ -35,83 +25,160 @@
   font-variant-numeric: tabular-nums;
 }
 
-.reader {
-  background: var(--hx-bg);
-}
-
-/* The reading column: the conversation as one card of natural height (its emails and folded rows never stretch to the
-   pane's free height; what is left stays below, on the reader's ground), then the reply being written (a kit Stack sets
-   the step between them). */
 .thread {
+  --card-in: 20px;
+  --face: 36px;
+
   display: flex;
   flex: none;
   flex-direction: column;
-  inline-size: 100%;
-  max-inline-size: 760px;
-  align-self: center;
+  gap: var(--sp-2);
+  margin-block-start: var(--sp-4);
   container: conversation / inline-size;
-}
-
-/* The card: the emails one under the other, a hairline between them, and the answers at its end. */
-.card {
-  display: flex;
-  flex-direction: column;
-  min-inline-size: 0;
-  background: var(--hx-card);
-  border-radius: var(--r-card);
-  overflow: clip;
 }
 
 .conversation {
   display: flex;
   flex-direction: column;
+  gap: var(--sp-2);
   min-inline-size: 0;
 }
 
-.conversation > * + *, .answers {
-  border-block-start: var(--bw) solid var(--hx-line);
+.message:focus, .sent:focus {
+  outline: none;
 }
 
-/* The column of the sender's mark (Reader.tsx Lane): as wide as a received email's large mark (36 px), a sent reply's small
-   mark centred in it, so every sender's text starts at one line; the email's body, warnings and Details start there too
-   (.body, .sentBody). In a column under 480 px the marks are small, the column is the mark's own width and nothing is
-   indented. */
-.message, .sent {
-  --id-lane: calc(var(--sp-7) + var(--sp-1));
-  --id-gap: var(--sp-3);
-
+.card {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-2);
-  padding: var(--sp-4);
+  gap: var(--sp-3);
+  padding: var(--sp-4) var(--card-in);
 }
 
-/* A closed email, and what opens the hidden ones: small and quiet. */
+/* ── The head of an email: face, name and what stands under it, the time, "..." ── */
+.head {
+  display: grid;
+  grid-template: "face author date menu" auto / auto minmax(0, 1fr) auto auto;
+  align-items: start;
+  column-gap: var(--sp-3);
+}
+
+.lane {
+  display: inline-grid;
+  flex: none;
+  grid-area: face;
+  place-items: center start;
+  inline-size: var(--face);
+}
+
+.author {
+  display: grid;
+  grid-area: author;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.name {
+  color: var(--hx-title);
+  font: 600 15px/20px var(--font-text);
+  overflow-wrap: anywhere;
+}
+
+.under {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--sp-3);
+  min-block-size: 24px;
+  color: var(--hx-muted-text);
+  font: 400 13px/18px var(--font-text);
+}
+
+.address, .date {
+  color: var(--hx-muted-text);
+  font: 400 13px/18px var(--font-text);
+}
+
+.date {
+  display: flex;
+  flex-wrap: wrap;
+  grid-area: date;
+  align-items: center;
+  gap: 0 var(--sp-2);
+  min-block-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The button's glyph, not its unseen edge, ends where the card's words end. */
+.menu {
+  grid-area: menu;
+  display: grid;
+  grid-template: 20px / 20px;
+  place-items: center;
+}
+
+.mark > button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-block-size: 24px;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+
+.mark[data-tone='ok'] {
+  color: var(--hx-ok);
+}
+
+.mark[data-tone='wait'] {
+  color: var(--hx-warn-text, var(--hx-ink));
+}
+
+/* ── A folded email: the same card, one line ── */
 .quiet {
-  font: var(--t-small);
-  color: var(--hx-muted);
+  color: var(--hx-muted-text);
+  font: 400 13px/18px var(--font-text);
 }
 
 .summary.summary {
   display: flex;
   align-items: center;
-  gap: var(--sp-2);
+  gap: var(--sp-3);
   inline-size: 100%;
-  min-block-size: max(var(--ctl-h), 44px);
-  padding: var(--sp-2) var(--sp-4);
+  min-block-size: 52px;
+  padding: var(--sp-2) var(--card-in);
 }
 
-/* The earlier and later reveal: a quiet press centred in its row. */
+.summary.summary.summary[data-hovered],
+.summary.summary.summary[data-pressed] {
+  background: transparent;
+}
+
+/* Its sign stands under the "..." of an opened one, and the times end on one line. */
+.summary > svg:last-child {
+  margin-inline: var(--sp-half);
+}
+
+.summary[data-hovered] .writer {
+  text-decoration: underline;
+}
+
 .reveal.reveal {
-  justify-content: center;
+  min-block-size: 44px;
+}
+
+.snippet, .writer {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .writer {
-  flex: none;
-  max-inline-size: 40%;
-  font: var(--t-body);
-  font-weight: var(--fw-bold);
-  color: var(--hx-ink);
+  flex: 0 1 auto;
+  max-inline-size: 45%;
+  color: var(--hx-title);
+  font: 600 15px/20px var(--font-text);
 }
 
 .snippet {
@@ -119,70 +186,13 @@
   min-inline-size: 0;
 }
 
-/* A byline: who (identity, sender, address) at the start, the date (and on a received email its quiet Reply) at the
-   end, on the sender's first line; when the card is too narrow for both, the date part takes the next line. A sent
-   reply's byline (SentCard) is [identity, me to …] then its date. */
-.byline {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: start;
-  justify-content: space-between;
-  column-gap: var(--sp-3);
-  row-gap: var(--sp-1);
-}
-
-.who {
-  display: flex;
-  flex: 1 1 14rem;
-  align-items: center;
-  column-gap: var(--id-gap);
-  min-inline-size: 0;
-}
-
-.lane {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  inline-size: var(--id-lane);
-}
-
-.body, .sentBody {
-  padding-inline-start: calc(var(--id-lane) + var(--id-gap));
-}
-
-.byline > .date {
-  align-self: center;
-}
-
+/* ── The letter ── */
 .sentBody {
   display: flex;
   flex-direction: column;
   gap: var(--sp-2);
+  max-inline-size: 52ch;
   min-inline-size: 0;
-}
-
-.author {
-  display: grid;
-  gap: var(--sp-half);
-  min-inline-size: 0;
-  overflow-wrap: anywhere;
-}
-
-/* Each message's sender in a conversation (one byline per message): body font, a step above the address. It wraps
-   even as the words of a press (a sent reply's "me to …"). */
-.name {
-  font: var(--t-group);
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
-.address, .date {
-  font: var(--t-small);
-  color: var(--hx-muted);
-}
-
-.date {
-  font-variant-numeric: tabular-nums;
 }
 
 .paper {
@@ -197,22 +207,65 @@
   display: none;
 }
 
-/* A text email: its words at a reading measure, with no frame or rule of its own. */
+/* A text email: about 75 characters to a line, however wide its card is (a zero is wider than most letters). */
 .letter {
-  max-inline-size: 72ch;
+  max-inline-size: 52ch;
+}
+
+/* A sender that is not who it says: its warnings' signs in red. */
+.serious svg {
+  color: var(--hx-danger-text);
 }
 
 .quick {
   flex-wrap: wrap;
 }
 
-/* The answers after the conversation's last email: what they answer (when not the last email) or why they are off,
-   then Reply, Reply all and Forward, and at the end, the open email's way out and Trash where they stand here. */
+/* ── How it arrived: opened under the head, the way it took beside the facts ── */
+.arrived {
+  display: grid;
+  gap: var(--sp-3);
+  padding-block: var(--sp-3) var(--sp-4);
+  border-block: var(--bw) solid var(--hx-line);
+}
+
+.arrivedHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.arrivedHead > h3 {
+  margin: 0;
+  color: var(--hx-title);
+  font: 600 15px/20px var(--font-text);
+}
+
+.arrivedHead > button {
+  margin-block: calc(-1 * var(--sp-3));
+  margin-inline-end: -14px;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: var(--sp-5) var(--sp-7);
+}
+
+.columns > div {
+  display: grid;
+  align-content: start;
+  gap: var(--sp-3);
+  min-inline-size: 0;
+}
+
+/* ── The answers, at the foot of the last card ── */
 .answers {
   display: flex;
   flex-direction: column;
   gap: var(--sp-2);
-  padding: var(--sp-3) var(--sp-4);
+  padding-block-start: var(--sp-4);
+  border-block-start: var(--bw) solid var(--hx-line);
 }
 
 .answers > p {
@@ -227,23 +280,80 @@
   gap: var(--sp-2);
 }
 
-@container conversation (width < 480px) {
-  .message, .sent {
-    --id-lane: auto;
-    --id-gap: var(--sp-2);
+/* The reply is written in a card of the same width; the form's own frame gives way to it. */
+.reply {
+  padding: var(--sp-1) 1px var(--sp-2);
+}
 
-    padding: var(--sp-3);
+.reply > div > section {
+  --pad-drawer: calc(var(--card-in) - 1px);
+  --surface-inset: calc(var(--card-in) - 1px);
+
+  border: 0;
+  background: transparent;
+}
+
+/* Its head has no ground of its own: that one covered the card's stepped corners. */
+.reply.reply > div > section > header[data-window-head] {
+  background: none;
+}
+
+/* The question of a half-written forward covers what scrolls under it. */
+.reply.reply > div > section > footer[data-attention] {
+  background: var(--hx-card);
+}
+
+@container conversation (width < 520px) {
+  .lane {
+    inline-size: 24px;
   }
 
-  .body, .sentBody {
-    padding-inline-start: 0;
-  }
-
-  .answers {
-    padding-inline: var(--sp-3);
+  .card {
+    padding: var(--sp-3) var(--sp-4) var(--sp-4);
   }
 
   .summary.summary {
-    padding-inline: var(--sp-3);
+    padding-inline: var(--sp-4);
   }
+
+  .head {
+    grid-template: "face author menu" auto "face date date" auto / auto minmax(0, 1fr) auto;
+  }
+
+  .reply > div > section {
+    --pad-drawer: 15px;
+    --surface-inset: 15px;
+  }
+}
+
+/* A sign-in code: what one came for, before the letter. */
+.code {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-5);
+  border: var(--bw) solid var(--hx-line);
+  border-radius: var(--r-1);
+  background: var(--hx-bg);
+}
+
+.code span {
+  display: grid;
+}
+
+.code small {
+  color: var(--hx-muted-text);
+  font: 400 13px/18px var(--font-text);
+}
+
+.code strong {
+  color: var(--hx-ink);
+  font: 600 28px/36px var(--font-mono);
+  letter-spacing: .12em;
+}
+
+.loading {
+  padding-block: var(--sp-3);
 }

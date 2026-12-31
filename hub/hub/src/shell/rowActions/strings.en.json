@@ -1,0 +1,19 @@
+{
+  "choose": "Choose several",
+  "choose.not": "Do not choose it",
+  "choose.range": "Hold Shift to choose a range",
+  "choose.named": "Choose {{name}}",
+  "bar": "Chosen computers",
+  "chosen": "{{count}} chosen",
+  "snapshot": "Take a snapshot of each",
+  "restart": "Restart {{count}}",
+  "start": "Start {{count}}",
+  "stop": "Stop {{count}}",
+  "none.run": "None of them runs",
+  "lost": "This menu did not load",
+  "lost.body": "Check your connection, then press again.",
+  "lost.reload": "Reload the page",
+  "realm": "Add to realm",
+  "more": "More for the chosen computers",
+  "clear": "Choose none"
+}

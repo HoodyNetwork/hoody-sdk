@@ -1,5 +1,5 @@
 // Fake-API states of the apps page for hub:dev, hub:shots, tests and specs.
-import { fixtureWorld } from '@core';
+import { answers, buyerFixtures, containersRoute, fixtureWorld, reply, type FixtureRule } from '@core';
 import { defineFixtures, type QueryAnswer } from '@app/fixtures';
 import type { Computer, SourceRead } from './data';
 import type { Candidate, OpenApp, Starter } from './logic';
@@ -109,9 +109,59 @@ const acts = {
 // Open with's checks (stat and the bash search) answer on any page that shows the drawer (Files).
 const base = { computer: { data: computer }, catalog: { data: catalog }, opened: { data: opened }, board: { data: {} }, ...searches(), agents: { data: agents, delayMs: 200 }, ...acts, rules: openWithFixtureRules };
 
+// ── The shelf: the run kit's real starter catalogue (starterIds), and what is there on each running computer ──
+const shelf: Starter[] = [
+  starter({ id: 'firefox', name: 'Firefox', description: 'Web browser', opensIn: 'screen' }),
+  starter({ id: 'mousepad', name: 'Mousepad', description: 'Text editor', opensIn: 'screen' }),
+  starter({ id: 'vscodium', name: 'VSCodium', description: 'Code editor', opensIn: 'screen' }),
+  starter({ id: 'gimp', name: 'GIMP', description: 'Image editor', opensIn: 'screen' }),
+  starter({ id: 'pcmanfm', name: 'PCManFM', description: 'File manager', opensIn: 'screen' }),
+  starter({ id: 'htop', name: 'htop', description: 'Process viewer', opensIn: 'terminal' }),
+  starter({ id: 'ncdu', name: 'ncdu', description: 'Disk usage', opensIn: 'terminal' }),
+  starter({ id: 'btop', name: 'btop', description: 'Resource monitor', opensIn: 'terminal' }),
+  starter({ id: 'jupyterlab', name: 'JupyterLab', description: 'Notebooks in the browser', opensIn: 'web' }),
+  starter({ id: 'miniserve', name: 'Shared folder', description: 'Share files with a link', opensIn: 'web', shares: true }),
+];
+const there = (exe: string): SourceRead => read([cand({ candidateId: `system:/usr/bin/${exe}`, title: exe, provider: 'system', path: `/usr/bin/${exe}`, source: 'system' })]);
+const EXES = ['firefox', 'mousepad', 'codium', 'gimp', 'pcmanfm', 'htop', 'ncdu', 'btop', 'jupyter-lab', 'miniserve', 'claude', 'codex', 'gemini', 'opencode'] as const;
+const installedOn = (names: readonly string[], on = ''): Record<string, SourceRead> => Object.fromEntries(EXES.map((x) => [`${on}${x}`, names.includes(x) ? there(x) : read([])]));
+const shelfAgents: Record<string, SourceRead> = {
+  ...installedOn(['firefox', 'htop', 'btop', 'jupyter-lab', 'miniserve', 'claude', 'codex']),
+  ...installedOn(['htop', 'claude', 'codex', 'opencode'], 'c0a7150000000000000000b2:'),
+  ...installedOn(['htop', 'firefox'], 'c0a715000000000000000107:'),
+  ...installedOn(['claude', 'codium', 'jupyter-lab'], 'c0a715000000000000000118:'),
+};
+const shelfOpened: OpenApp[] = [
+  app({ key: 'c3d4e5', name: 'Firefox', catalogId: 'firefox', app: 'firefox', opensIn: 'screen', state: 'ready', terminal: 15005, urls: { screen: 'https://15005-atlas.example.invalid/screen', terminal: 'https://15005-atlas.example.invalid/' }, source: 'Installed', command: '/usr/bin/firefox', startedAt: NOW - 2 * MIN }),
+  app({ key: 'a1b2c3', name: 'JupyterLab', catalogId: 'jupyterlab', app: 'jupyterlab', state: 'ready', terminal: 15003, command: 'jupyter lab --no-browser --port 18888', urls: { web: 'https://18888-atlas.example.invalid/lab', terminal: 'https://15003-atlas.example.invalid/' }, startedAt: NOW - 8 * MIN }),
+  app({ key: 'b2c3d4', name: 'htop', catalogId: 'htop', app: 'htop', opensIn: 'terminal', state: 'ready', terminal: 15004, urls: { terminal: 'https://15004-atlas.example.invalid/' }, source: 'Installed', command: '/usr/bin/htop', startedAt: NOW - 90 * MIN }),
+  app({ key: 'e5f6a7', name: 'Shared folder', catalogId: 'miniserve', app: 'miniserve', state: 'stopped', terminal: 15007, command: 'miniserve /home/user/Shared', urls: { web: 'https://18081-atlas.example.invalid/' }, startedAt: NOW - 5 * 60 * MIN }),
+  app({ key: 'f6a7b8', name: 'btop', catalogId: 'btop', app: 'btop', opensIn: 'terminal', state: 'exited', exitCode: 1, terminal: 15008, urls: { terminal: 'https://15008-atlas.example.invalid/' }, source: 'Installed', command: '/usr/bin/btop', startedAt: NOW - 26 * 60 * MIN }),
+];
+const shelfBase = { ...base, catalog: { data: shelf }, opened: { data: shelfOpened }, agents: { data: shelfAgents, delayMs: 200 } };
+const everyComputer: FixtureRule = reply(containersRoute, () => answers.ok({ data: { computers: fixtureWorld.computers.map((c) => ({ ...c, realm_ids: fixtureWorld.current.realm_ids })), pagination: { totalPages: 1 } } }), { when: (r) => r.query.include_expired !== 'true' });
+const answered = (all?: SourceRead): Record<string, QueryAnswer> => ({ 'search.system': { data: all ?? sys }, 'search.registry': { data: all ?? registry }, 'search.nix': { data: all ?? nix }, 'search.pkgx': { data: all ?? pkgx }, 'search.appimage': { data: all ?? appimage }, 'search.oci': { data: all ?? oci } });
+const gimp = (o: Partial<OpenApp>): OpenApp => app({ key: 'd4e5f6', name: 'GIMP', catalogId: 'gimp', app: 'gimp', opensIn: 'screen', terminal: 15006, source: 'Nix', command: 'gimp', startedAt: NOW - 20000, ...o });
+
 export default defineFixtures({
-  default: 'many',
+  default: 'shelf',
   states: {
+    shelf: shelfBase,
+    'shelf-new': { ...shelfBase, opened: { data: [] } },
+    // GIMP just opened: on its way, refused because too many are open, failed, and no answer to the start.
+    'shelf-starting': { ...shelfBase, opened: { data: [gimp({ state: 'starting' }), ...shelfOpened] } },
+    'shelf-full': { ...shelfBase, opened: { data: [gimp({ state: 'not_started', code: 'too_many_apps', terminal: null }), ...shelfOpened] } },
+    'shelf-failed': { ...shelfBase, opened: { data: [gimp({ state: 'not_started', code: 'couldnt_start', urls: { terminal: 'https://15006-atlas.example.invalid/' } }), ...shelfOpened] } },
+    'shelf-unknown': { ...shelfBase, opened: { data: [gimp({ state: 'unknown', code: 'start_unconfirmed' }), ...shelfOpened] } },
+    'shelf-search-slow': { ...shelfBase, ...searches({ 'search.nix': { pending: true }, 'search.oci': { error: 'server' } }) },
+    // Every sample computer in the list, whatever the realm: the app on several computers, and a computer that is off
+    // beside others that run.
+    'shelf-computers': { ...shelfBase, rules: [everyComputer, ...openWithFixtureRules] },
+    'shelf-off': { ...shelfBase, computer: { data: { name: fixtureWorld.current.name, status: 'stopped' } }, rules: [everyComputer, ...openWithFixtureRules] },
+    // Every place has answered at once: with what it has, and one place without an answer.
+    'shelf-found': { ...shelfBase, ...answered(), 'search.oci': { error: 'server' } },
+    'shelf-none': { ...shelfBase, ...answered(read([])) },
+    'shelf-catalog-failed':{ ...shelfBase, catalog: { error: 'server' } },
     many: base,
     // More open apps than one page (50): the pager and ?page.
     long: {
@@ -129,6 +179,10 @@ export default defineFixtures({
     'catalog-empty': { ...base, opened: { data: [] }, catalog: { data: [] } },
     'open-error': { ...base, opened: { error: 'network' } },
     'no-computer': { ...base, computer: { data: null } },
+    // No server at all, and one can be had (core's buyer).
+    buyer: { ...base, computer: { data: null }, opened: { data: [] }, rules: buyerFixtures('buyer') },
+    eligible: { ...base, computer: { data: null }, opened: { data: [] }, rules: buyerFixtures('eligible') },
+    inLine: { ...base, computer: { data: null }, opened: { data: [] }, rules: buyerFixtures('inLine') },
     stopped: { ...base, computer: { data: { name: fixtureWorld.current.name, status: 'stopped' } } },
     'search-searching': { ...base, ...searches({ 'search.nix': { pending: true }, 'search.oci': { pending: true } }) },
     'search-mixed': {

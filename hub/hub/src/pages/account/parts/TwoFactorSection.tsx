@@ -1,5 +1,5 @@
 // Two-step sign-in as setting rows: its state and action, the backup codes left, then the "ask for a code when API keys
-// change" switch. On the web they are lines of the Security card (view.tsx puts them in the card's SettingGroup). An
+// change" switch. On the web they are lines of the Security tab (view.tsx puts them in the tab's SettingGroup). An
 // unreadable status is one failure block with one Try again; it never guesses "off". A change whose outcome is unknown replaces the actions with a banner above the row that names the change and offers
 // Check again, until the status is read back. An account with no password is told to set one first: turning two-step
 // sign-in on asks for it.
@@ -12,10 +12,11 @@ import strings from '../strings.en.json';
 import { DismissNote } from './DismissNote';
 import { type OpName, locks, releaseOp, useAnyPending, useOpLock } from './locks';
 import m from './Mono.module.css';
+import row from './SignInRow.module.css';
 
 export interface TwoFactorSectionProps {
   onOpen: (sheet: 'setup' | 'codes' | 'off' | 'gate-off') => void;
-  /** Web: no security read answered. The card's first line says so with one Try again for all of them, so this line only
+  /** Web: no security read answered. The summary says so with one Try again for all of them, so this line only
    *  shows that its state is not known. */
   allUnread?: boolean;
 }
@@ -188,8 +189,8 @@ export function TwoFactorSection({ onOpen, allUnread = false }: TwoFactorSection
     />
   );
 
-  // On the web these are lines of the Security card: what is no line (a banner) takes the card's whole width between them.
-  // data-place names the first thing drawn here; a link to two-step sign-in opens the card (SettingsPage `also`).
+  // On the web these are lines of the Security tab: what is no line (a banner) takes the group's whole width between them.
+  // data-place names the first thing drawn here; a link to two-step sign-in lands on that row.
   const place = 'two-step';
   const wide = (node: ReactNode, at?: string) => (web ? <div className={m.wide} data-place={at}>{node}</div> : node);
   const heldBanner = pending
@@ -259,34 +260,35 @@ export function TwoFactorSection({ onOpen, allUnread = false }: TwoFactorSection
     </StatusPill>
   );
   const codes = f.enabled && f.codesLeft !== null ? t('2fa.codesLeft', { n: f.codesLeft }) : null;
-  const codeTone = f.codesLeft !== null && f.codesLeft <= 2 ? 'warn' : 'neutral';
+  // A number is no state: only when few codes are left does it ask for the person.
+  const fewCodes = f.codesLeft !== null && f.codesLeft <= 2;
   const statusActions = pending ? undefined : f.enabled ? (
     <>
       {!web && <Button onPress={() => onOpen('codes')}>{t('2fa.newCodes')}</Button>}
-      {/* Quiet in the card, where all is well; the drawer it opens asks for the password and carries the red. */}
-      <Button tone={web ? 'default' : 'danger'} aria-describedby={web ? nameId : undefined} onPress={() => onOpen('off')}>
+      {/* Quiet in the group, where all is well; the drawer it opens asks for the password and carries the red. */}
+      <Button {...(web ? { size: 'sm' as const, chip: false } : {})} tone={web ? 'default' : 'danger'} aria-describedby={web ? nameId : undefined} onPress={() => onOpen('off')}>
         {t('2fa.turnOff')}
       </Button>
     </>
   ) : (
     // With no password the first step is Set a password (the Password row): Turn on is not the next thing to press.
-    <Button variant={noPassword ? 'secondary' : 'primary'} aria-describedby={web ? nameId : undefined} onPress={() => onOpen('setup')}>
+    <Button {...(web ? { size: 'sm' as const, chip: false } : {})} variant={web || noPassword ? 'secondary' : 'primary'} aria-describedby={web ? nameId : undefined} onPress={() => onOpen('setup')}>
       {t(f.setupUnfinished ? '2fa.restart' : '2fa.turnOn')}
     </Button>
   );
-  // On the web the app and its backup codes are two lines of the card, each with its state and its one action; the
+  // On the web the app and its backup codes are two lines of the group, each with its state and its one action; the
   // terminal keeps both in one compact row.
   const statusRow = web ? (
     <SettingRow
       label={t('2fa.title')}
       labelId={nameId}
       data-place={rowPlace}
-      help={t(f.enabled ? '2fa.leadOn' : noPassword ? '2fa.leadOffNoPassword' : '2fa.leadOff')}
+      // On, the state is all there is to read. Off, what it does for the person stands there too.
+      help={f.enabled ? statePill : <>{statePill} {t(noPassword ? '2fa.leadOffNoPassword' : '2fa.leadOff')}</>}
+      info={f.enabled ? t('2fa.leadOn') : undefined}
       // While a change may have gone through its banner takes the actions' place: nothing is offered twice.
       actions={statusActions}
-    >
-      {statePill}
-    </SettingRow>
+    />
   ) : (
     <SettingRow
       label={t('2fa.title')}
@@ -295,18 +297,18 @@ export function TwoFactorSection({ onOpen, allUnread = false }: TwoFactorSection
     >
       <Row gap={2} wrap>
         {statePill}
-        {codes && <StatusPill tone={codeTone}>{codes}</StatusPill>}
+        {codes && (fewCodes ? <StatusPill tone="accent">{codes}</StatusPill> : <span>{codes}</span>)}
       </Row>
     </SettingRow>
   );
   const codesRow = web && f.enabled ? (
     <SettingRow
+      className={row.short}
       label={t('2fa.codes')}
-      help={t('2fa.codesHelp')}
-      actions={pending ? undefined : <Button icon="plus" onPress={() => onOpen('codes')}>{t('2fa.newCodes')}</Button>}
-    >
-      {f.codesLeft === null ? null : <StatusPill tone={codeTone}>{t('2fa.left', { n: f.codesLeft })}</StatusPill>}
-    </SettingRow>
+      help={f.codesLeft === null ? undefined : fewCodes ? <StatusPill tone="accent">{t('2fa.left', { n: f.codesLeft })}</StatusPill> : t('2fa.left', { n: f.codesLeft })}
+      info={t('2fa.codesHelp')}
+      actions={pending ? undefined : <Button size="sm" chip={false} onPress={() => onOpen('codes')}>{t('2fa.newCodes')}</Button>}
+    />
   ) : null;
   const gateRow = f.enabled ? (
     <SettingSwitch
@@ -347,7 +349,7 @@ export function TwoFactorSection({ onOpen, allUnread = false }: TwoFactorSection
   ) : null;
   return (
     <>
-      {/* Above the row and as wide as the card: the banner never squeezes into the value column. */}
+      {/* Above the row and as wide as the group: the banner never squeezes into the value column. */}
       {heldBanner}
       {statusRow}
       {codesRow}

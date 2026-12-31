@@ -31,15 +31,14 @@ describe('Logs: no view comes back from storage', () => {
   it('a bare /logs with a stored last view opens the default view, keeps the URL bare and writes no last view', async () => {
     rec.value = { last: { source: 'helper', severity: 'failed', window: '24h' }, strip: 'closed' };
     const { router, unmount } = await renderPage(page, { path: '/logs' });
-    await screen.findByRole('radiogroup', { name: strings['f.source'] });
-    expect(screen.getByRole('radio', { name: strings['src.everything'] })).toBeChecked();
-    expect(screen.queryByRole('radio', { name: strings['src.helper'] })).toBeNull();
+    const source = async () => (await screen.findByRole('button', { name: new RegExp(strings['f.source']) })).textContent;
+    expect(await source()).toContain(strings['src.everything']);
     expect(router.state.location.search).toEqual({});
     // A view chosen by link, then a bare return: still nothing written, nothing restored.
     act(() => { router.history.push('/logs?src=bots'); });
-    await waitFor(() => expect(screen.getByRole('radio', { name: strings['src.bots'] })).toBeChecked());
+    await waitFor(async () => expect(await source()).toContain(strings['src.bots']));
     act(() => { router.history.push('/logs'); });
-    await waitFor(() => expect(screen.getByRole('radio', { name: strings['src.everything'] })).toBeChecked());
+    await waitFor(async () => expect(await source()).toContain(strings['src.everything']));
     expect(rec.writes.filter((w) => 'last' in w)).toEqual([]);
     // Leaving writes nothing either.
     unmount();

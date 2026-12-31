@@ -3,7 +3,7 @@
 // reading, the unsettled-changes line agrees with its count, the phone header has a labelled way back to the
 // Welcome, and the Shortcuts card offers no key that does nothing on Home.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, renderPage, screen } from '@app/testing';
+import { fireEvent, render, renderPage, screen, waitFor, within } from '@app/testing';
 import { setAskForFixtures } from '@kit/ask';
 import { realmsFixture } from '@core';
 import { resetActionHolds } from './data';
@@ -42,6 +42,45 @@ beforeEach(() => {
 afterEach(() => setAskForFixtures(false));
 
 describe('needs you', () => {
+  it('the same chat on two computers (one is a copy of the other) is two lines, each with its own key', () => {
+    const who = ['c1', 'c2'].map((on) => ({ kind: 'chat' as const, id: 'r/s', on, name: 'Fix the build', href: `/ai/c/s?computer=${on}`, why: 'answer' as const }));
+    expect(needsItems({ botsWaiting: 0, computers: [], held: [], sending: 0, chats: who.map((w) => w.href), who }).map((i) => `${i.key} ${i.count}`)).toEqual(['who:c1/r/s 1', 'who:c2/r/s 1']);
+  });
+
+  it('the Bots and chats that wait stand by name, three at most, with what they ask and the button that fits; the rest is counted', () => {
+    const who = [
+      { kind: 'bot' as const, id: 'a', name: 'Chief', href: '/bots?sel=a', ask: 'May I run the build?', why: 'answer' as const },
+      { kind: 'bot' as const, id: 'b', name: 'Ledger', href: '/bots?sel=b', ask: '', why: 'limit' as const },
+      { kind: 'bot' as const, id: 'c', name: 'Support', href: '/bots?sel=c', ask: '', why: 'tasks' as const },
+      { kind: 'chat' as const, id: 'g/s', name: 'game server', href: '/ai/c/s', why: 'answer' as const },
+    ];
+    const items = needsItems({ botsWaiting: 3, computers: [], held: [], sending: 0, chats: ['/ai/c/s', '/ai/c/t'], who });
+    expect(items.map((i) => `${i.key} ${i.count}`)).toEqual(['who:a 1', 'who:b 1', 'who:c 1', 'others 2']);
+    const { container } = render(<NeedsYou items={items} realm={{ name: 'Personal', all: false }} />);
+    // Three lines stand there; Show all brings the rest, with its count.
+    const asks = () => [...container.querySelectorAll('[data-need] a')].map((e) => e.textContent);
+    expect(asks()).toEqual(['Answer', 'Write', 'Open']);
+    fireEvent.click(screen.getByRole('button', { name: strings['needs.all'].replace('{{n}}', '4') }));
+    expect(asks()).toEqual(['Answer', 'Write', 'Open', 'Open']);
+    expect(container.querySelector('[data-need="who:a"]')?.textContent).toContain('May I run the build?');
+    expect(container.querySelector('[data-need="who:b"]')?.textContent).toContain(strings['needs.why.limit']);
+    // One notice always shows beside three names; the others are in the same count.
+    const n = (id: string) => ({ id, title: id, line: '', href: `/notifications/${id}` });
+    expect(needsItems({ botsWaiting: 3, computers: [], held: [], sending: 0, who, needNotices: [n('n1'), n('n2')] }).map((i) => `${i.key} ${i.count}`)).toEqual(['who:a 1', 'who:b 1', 'who:c 1', 'notice:n1 1', 'others 2']);
+    // Without names from the shell the two counts stand, as before.
+    expect(needsItems({ botsWaiting: 2, computers: [], held: [], sending: 0, chats: ['/ai/c/s'] }).map((i) => i.key)).toEqual(['bots', 'chats']);
+  });
+
+  it('a payment that is due and a notice that needs the person have a line each, in their own words, with their own way', () => {
+    const items = needsItems({ botsWaiting: undefined, computers: [], held: [], sending: 0, due: { text: 'A server stops on Dec 30', href: '#/billing' }, needNotices: [{ id: 'n1', title: 'Disk almost full', line: 'atlas has 2 GB left', href: '#/notifications/n1' }] });
+    const { container } = render(<NeedsYou items={items} realm={{ name: 'Personal', all: false }} />);
+    expect([...container.querySelectorAll('[data-need]')].map((e) => e.getAttribute('data-need'))).toEqual(['due', 'notice:n1']);
+    expect(container.querySelector('[data-need="due"]')?.textContent).toMatch(/Payment due.*A server stops on Dec 30/);
+    expect(container.textContent).toContain('atlas has 2 GB left');
+    expect(container.textContent).not.toContain('Personal');
+    expect(container.querySelector('[data-need="notice:n1"] a')?.getAttribute('href')).toContain('/notifications/n1');
+  });
+
   it('a computer that needs a look is a warning, never the red of a known failure (its status may be unknown)', () => {
     const [item] = needsItems({ botsWaiting: undefined, computers: [{ name: 'a', handle: 'a.abcd' }], held: [], sending: 0 });
     expect(item).toMatchObject({ key: 'computers', tone: 'warn' });
@@ -70,17 +109,20 @@ describe('an empty realm', () => {
     expect(withoutRepeats(cards, 'ready')).toEqual(cards);
   });
 
-  it('with All realms shown, it never offers to show all realms', async () => {
+  it('with All realms shown, Start here offers the first computer: no empty view that says it again or offers to show all realms', async () => {
     await renderPage(page, { state: 'emptyRealm', realm: 'all' });
-    expect(await screen.findByText(strings['empty.bodyAll'], undefined, { timeout: 8000 })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: strings['action.getComputer'] }, { timeout: 8000 })).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: start.title })).toBeInTheDocument();
+    expect(screen.queryByText(strings['empty.bodyAll'])).toBeNull();
     expect(screen.queryByText(strings['empty.body'])).toBeNull();
   });
 
-  it('shows no empty Start something card, no Start here (one realm says nothing of the account), and no free-computer claim', async () => {
+  it('nothing to start before the first computer but the ways to one, each once; no Start here (one realm says nothing of the account), and no free-computer claim', async () => {
     await renderPage(page, { state: 'emptyRealm' });
     await screen.findByText(/has no computers yet/);
-    await new Promise((r) => setTimeout(r, 50));
-    expect(screen.queryByRole('heading', { name: strings['actions.title'] })).toBeNull();
+    // The empty view has the button for a computer; the way to a server is the menu's Plans.
+    expect(screen.getAllByRole('link', { name: strings['action.getComputer'] })).toHaveLength(1);
+    expect(document.querySelectorAll('[data-tile]')).toHaveLength(0);
     expect(screen.queryByText(start.title)).toBeNull();
     expect(document.body.textContent).not.toMatch(/free/i);
   });
@@ -109,11 +151,11 @@ describe('titles', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).not.toMatch(/Welcome/);
   });
 
-  it('setup welcomes by name in a short title that fits a phone', async () => {
+  it('an account whose server is on its way reads the page\'s own name, with no welcome', async () => {
     forced.provisioning = true;
     await renderPage(page, { state: 'provisioning', realm: 'all' });
     await screen.findByText(strings['setup.provisioning.title']);
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toMatch(/^Welcome, \S+$/);
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(strings.title);
     forced.provisioning = false;
   });
 
@@ -139,12 +181,10 @@ describe('titles', () => {
 });
 
 describe('the header', () => {
-  it('keeps a labelled "What is Hoody?" control for phones under the title, not only inside the menu', async () => {
+  it('keeps "What is Hoody?" in the menu of the head', async () => {
     await renderPage(page);
-    await screen.findByText(strings['actions.title']);
-    const reopen = document.querySelectorAll(`[data-home-reopen] button`);
-    expect(reopen).toHaveLength(2);
-    for (const b of reopen) expect(b.getAttribute('aria-label') ?? b.textContent).toContain(strings['intro.reopen']);
+    fireEvent.click(await within(await waitFor(() => { const m = document.querySelector<HTMLElement>('[data-head-menu]'); expect(m).not.toBeNull(); return m!; })).findByRole('button'));
+    expect(await screen.findByRole('menuitem', { name: strings['intro.reopen'] })).toBeInTheDocument();
   });
 });
 

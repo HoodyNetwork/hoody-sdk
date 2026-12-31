@@ -24,7 +24,7 @@ import { parseSearch, stringifySearch } from '../../term/app/router';
 import { beginTermSession, type TermSession } from '../../term/env/session';
 import { FocusRoot } from '../../term/prim';
 import { act, queryAllByRole, semanticsOf, type Role, type SemRoot } from '../../term/prim/semantics';
-import { drawTest, type TestTerm } from '../../term/prim/testing';
+import { copiesOf, drawTest, type TestTerm } from '../../term/prim/testing';
 import { CALLBACK, MARK_PASTE, MARK_URL } from './agyLink';
 import type { Api } from './api';
 import { claudeOf, COMMANDS } from './logic';
@@ -65,6 +65,35 @@ test('the page: the typed sign-in says where it runs; no dead splitter; Check ag
   expect(s.failures).toEqual([]);
   expect(f).not.toContain('could not be drawn');
 }, 180_000);
+
+// The connect window's own sign-in, on the page: the plan is chosen, the link and the code field come, and Send code stands
+// right under the field.
+for (const rows of [40, 60]) {
+  test(`the connect window at 120x${rows}: the account is chosen, then the link, the code field and Send code under it`, async () => {
+    // A terminal's sample has no address for its computers until one is set.
+    setProxyDomain('computers.cloud.test');
+    s = await renderPage({ page: 'ai', path: '/ai/models?connect=anthropic', fx: 'claudeSignedOut', cols: 120, rows, settleMs: 3000 });
+    const nodes = (role: Role, name: string | RegExp) => {
+      const r = s!.renderer as unknown as { root: never; stdin: never };
+      return queryAllByRole(semanticsOf({ root: r.root, stdin: r.stdin }), role, { name });
+    };
+    const until = async (done: () => boolean) => { for (let i = 0; i < 80 && !done(); i++) { await new Promise((r) => setTimeout(r, 250)); await s!.settle(); } };
+    const plan = () => [...nodes('radio', /Use your Claude account/), ...nodes('button', /Use your Claude account/)];
+    await until(() => plan().length > 0);
+    expect(plan().length, s.frame).toBeGreaterThan(0);
+    act(plan()[0]!, 'click');
+    await until(() => nodes('button', /^Send( code)?$/).length > 0);
+    const [send] = nodes('button', /^Send( code)?$/);
+    expect(send, s.frame).toBeDefined();
+    const [field] = nodes('textbox', /code/i);
+    expect(field, s.frame).toBeDefined();
+    // Right under the field and above the end of the screen.
+    expect(send!.box[1], s.frame).toBe(field!.box[1] + 1);
+    expect(send!.box[1], s.frame).toBeLessThan(rows - 1);
+    expect(s.frame).not.toContain('does not answer');
+    expect(s.failures).toEqual([]);
+  }, 120_000);
+}
 
 // The section alone, on a computer that has its routing node (the web's Claude.test.tsx mounts it the same way).
 type Settled = providers.Settled<unknown>;
@@ -131,6 +160,15 @@ test('the section on a routable computer: no splitter; Open in a new tab hands t
   const openLink = nodes('link', strings['claude.linkOpen']);
   expect(openLink.length, g).toBe(1);
   expect(g).toContain(strings['claude.link']);
+  expect(g).toMatch(/claude\.com(?![/\w.])/);
+  expect(g).not.toContain('claude.com/');
+  expect(g).not.toContain('client_id');
+  const copy = nodes('button', 'Copy link');
+  expect(copy).toHaveLength(1);
+  const copied = copiesOf(t.renderer);
+  act(copy[0]!, 'press');
+  await t.settle();
+  expect(copied).toEqual([LINK]);
   act(openLink[0]!, 'press');
   await t.settle();
   expect(opened[1]).toBe(LINK);
@@ -242,45 +280,6 @@ for (const [name, label, code, sent, printed] of [
     expect(typed.slice(before)).toEqual([code, '\r']);
   }, 60_000);
 }
-
-// The connect drawer in a 120-column terminal Hub is 77 columns wide. Beside the masked code field, Send code was
-// pushed under it after a mouse press (as the shot presses) and past the drawer's visible rows: the action was hidden.
-// The terminal Hub stacks them: Send code has the row right under the field, drawn on screen above the drawer's foot,
-// with the long form of the link (the tallest) shown above it.
-test.each([[120, 40], [120, 60]])('the connect drawer at %ix%i: Send code is drawn right under the code field, on screen', async (cols, rows) => {
-  s = await renderPage({ page: 'ai', path: '/ai/models?connect=anthropic', fx: 'claudeSignedOut', cols, rows, settleMs: 3000 });
-  const nodes = (role: Role, name: string | RegExp) => {
-    const r = s!.renderer as unknown as { root: never; stdin: never };
-    return queryAllByRole(semanticsOf({ root: r.root, stdin: r.stdin }), role, { name });
-  };
-  const until = async (ok: () => boolean, ms = 30_000): Promise<string> => {
-    const end = performance.now() + ms;
-    while (!ok() && performance.now() < end) { await new Promise((r) => setTimeout(r, 250)); await s!.settle(); }
-    return s!.frame;
-  };
-  await until(() => nodes('button', strings['claude.signIn']).length > 0);
-  const press = nodes('button', strings['claude.signIn']);
-  act(press[press.length - 1]!, 'click');
-  const g = await until(() => nodes('textbox', strings['claude.code']).length > 0 && nodes('link', strings['claude.linkOpen']).length > 0);
-  const [field] = nodes('textbox', strings['claude.code']);
-  const [send] = nodes('button', strings['claude.codeSend']);
-  expect(field, g).toBeDefined();
-  expect(send, g).toBeDefined();
-  expect(send!.box[1], g).toBe(field!.box[1] + 1);
-  expect(send!.box[0] + send!.box[2], g).toBeLessThanOrEqual(cols);
-  // On screen: the frame's own rows show the button, above the drawer's foot (Back, Close).
-  const lines = g.split('\n');
-  const at = lines.findIndex((r) => r.includes(`[${strings['claude.codeSend']}]`));
-  const foot = lines.findIndex((r) => r.includes('[Back]'));
-  expect(at, g).toBeGreaterThan(-1);
-  expect(foot, g).toBeGreaterThan(at);
-  // The row above it is the code field's. The press removed Sign in from under the focus, which was handed on to the
-  // step's first stop, the field: it is drawn focused (the heavy rail and a caret, not its idle fill).
-  expect(field!.box[1], g).toBe(at - 1);
-  expect(field!.states.focused, g).toBe(true);
-  expect(lines[at - 1], g).toMatch(/┃\s/);
-  expect(s.failures).toEqual([]);
-}, 180_000);
 
 // A 77-column, 24-row terminal: the sign-in step with the link Claude Code prints now (the short form), the code field
 // and Send code on the row under it, all on one screen.

@@ -2,19 +2,19 @@
  Scripts                                  [Use with your agent]   + New script
  Small programs on your computers that answer an address or run on a
  schedule.
+     Notify me  Idea …                                   ● Working…          ⋯
+     /notify · 9 calls today · Open
      Old report…                                                ● Turned off ⋯
      /old-report · — · Open
-     Order status…                                          ✗ Failing…       ⋯
-     /orders/:id · 1290 calls today · 61 failed · Key
      Stripe webhook…                                     ● Working…          ⋯
      /webhooks/stripe · 88 calls today · 2 failed · Key                       █
      Weather lookup…                                     ● Working…          ⋯█
      /weather · 412 calls today · 3 failed · Open                             █
  ▾ borealis · 3 Runs an older Scripts program. You can read and test its scri…█
+     Build status  Read-only …                                             — ⋯█
+     /builds/:id · — · Open                                                   █
      Daily digest  Read-only …                                             — ⋯█
      /daily-digest · — · Open                                                 █
-     Order status  Read-only …                                             — ⋯█
-     /orders/:id · — · Open                                                   █
      Weather lookup  Read-only …                                           — ⋯█
      /weather · — · Open                                                      █
    cedar Turned off. Start it to see its scripts.                             ▀

@@ -1,0 +1,5 @@
+@container (inline-size < 920px) {
+  .word {
+    display: none;
+  }
+}

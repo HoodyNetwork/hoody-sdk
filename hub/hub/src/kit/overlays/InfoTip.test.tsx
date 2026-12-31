@@ -7,6 +7,8 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ComputerLink } from '../controls/ComputerLink';
+import { Icon } from '../icons';
 import type { FaqItem } from '../layouts/Faq';
 import { InfoTip, plainText } from './InfoTip';
 import strings from './InfoTip.strings.en.json';
@@ -44,6 +46,22 @@ describe('InfoTip names and forms', () => {
     expect(tipDialog()).toBeNull();
   });
 
+  it('its head is the words one points at, a title or a signed name; a subject written to be heard heads nothing', () => {
+    const headOf = (el: ReactElement) => {
+      const { unmount } = render(el);
+      fireEvent.click(screen.getByRole('button'));
+      const head = tipDialog()!.querySelector('[data-tp-title]')?.textContent ?? null;
+      expect(tipDialog()!.closest('[data-tp-window]')!.getAttribute('data-tp-window')).toBe(head === null ? 'bare' : '');
+      unmount();
+      return head;
+    };
+    expect(headOf(<InfoTip text={TEXT} subject="Realm">Realm</InfoTip>)).toBe('Realm');
+    expect(headOf(<InfoTip text={TEXT} subject="the disk" title="Disk" />)).toBe('Disk');
+    expect(headOf(<InfoTip text={TEXT} subject="Card or crypto" sign="paycard" />)).toBe('Card or crypto');
+    expect(headOf(<InfoTip text={TEXT} subject="the disk" />)).toBeNull();
+    expect(headOf(<InfoTip text={TEXT} subject="the time left">3 minutes</InfoTip>)).toBeNull();
+  });
+
   it('the term form is named by its visible words', () => {
     render(
       <p>
@@ -69,6 +87,11 @@ describe('InfoTip names and forms', () => {
     expect(plainText(['Exec ', 'id'])).toBe('Exec id');
     expect(plainText(<b>Cwd</b>)).toBe('Cwd');
     expect(plainText(null)).toBe('');
+  });
+
+  it('plainText reads a computer\'s name in a label, and not the name of an icon', () => {
+    expect(plainText(['Run VMs on ', <ComputerLink key="c" plain name="atlas" />])).toBe('Run VMs on atlas');
+    expect(plainText([<Icon key="i" name="info" />, 'Realm'])).toBe('Realm');
   });
 });
 
@@ -184,13 +207,13 @@ describe('InfoTip opening and closing', () => {
 });
 
 describe('InfoTip hover', () => {
-  it('a mouse resting on the trigger opens it after 400 ms, not before; leaving closes a hover-opened tip', async () => {
+  it('a mouse resting on the trigger opens it after 250 ms, not before; leaving closes a hover-opened tip', async () => {
     vi.useFakeTimers();
     render(<InfoTip text={TEXT} subject="Realm" />);
     const b = screen.getByRole('button', { name: about('Realm') });
     fireEvent.pointerOver(b, { pointerType: 'mouse' });
     fireEvent.pointerEnter(b, { pointerType: 'mouse' });
-    act(() => void vi.advanceTimersByTime(399));
+    act(() => void vi.advanceTimersByTime(249));
     expect(tipDialog()).toBeNull();
     act(() => void vi.advanceTimersByTime(1));
     expect(tipDialog()).not.toBeNull();

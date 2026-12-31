@@ -14,9 +14,9 @@ import strings from './strings.en.json';
 type Evidence = providers.Evidence;
 type Ready = providers.Ready | 'gone';
 
-/** A spec's public name: a Hoody AI model by the public-name rule, any other by its id after the provider. */
+/** A spec's public name: a Hoody AI model by the public-name rule, any other by the last part of its id, written as a name ("GPT-5"). */
 export const specLabel = (spec: string): string =>
-  spec === providers.FREE ? providers.FREE_NAME : providers.ownedByHoody(spec) ? providers.modelNameOf(spec, null, strings['model.anyName']) : spec.split('/').slice(1).join('/') || spec;
+  spec === providers.FREE ? providers.FREE_NAME : providers.ownedByHoody(spec) ? providers.modelNameOf(spec, null, strings['model.anyName']) : providers.writtenModel(spec);
 
 /** What the agents read says about the Bot's own agent: its model pin ('' with none). null/undefined: unread or failed. */
 export interface BotAgentModel {
@@ -129,6 +129,15 @@ const fallbackRow = (spec: string, label: string, ready: ModelRow['ready'], held
   reasoning: false,
   ...(heldOnly ? { heldOnly: true } : {}),
 });
+
+/** A Bot's model that cannot be shown pictures, as its computer's list says: its name, and one from the same provider that can, which the
+ *  Bot could answer with as things are. null: it can, or the list does not say. */
+export function blindModel(models: readonly ModelRow[], spec: string | null | undefined): { name: string; other?: string } | null {
+  const now = models.find((m) => m.spec === spec);
+  if (now?.pictures !== false) return null;
+  const other = models.find((m) => m.pictures === true && m.provider === now.provider && m.source === 'provider')?.label;
+  return { name: now.label, ...(other ? { other } : {}) };
+}
 
 /** What the catalogue says of a model's thinking: whether it thinks, and the levels it takes (absent: the list does not say). */
 const thinkingOf = (cat: Parameters<typeof saidLevels>[0], spec: string): Pick<ModelRow, 'reasoning' | 'efforts'> => {

@@ -46,10 +46,16 @@ export interface PaneSeparatorProps {
   label: string;
   /** Extra class for the component root. */
   className?: string;
+  /** 2: the pane stands around its middle and grows on both sides, so its edge stays under the pointer. */
+  gain?: 1 | 2;
+  /** The other edge of such a pane: for the pointer only, one of the two is enough for the keyboard and a screen reader. */
+  mirror?: boolean;
+  /** A drag began (true) or ended (false). */
+  onDrag?: (on: boolean) => void;
 }
 
 /** A focusable window splitter: drag, ←/→ in 16 px steps, Home and End, Enter and double-click reset. */
-export function PaneSeparator({ value, range, onChange, dir, label, className }: PaneSeparatorProps) {
+export function PaneSeparator({ value, range, onChange, dir, label, className, gain = 1, mirror, onDrag }: PaneSeparatorProps) {
   const drag = useRef<{ x: number; w: number } | null>(null);
   const clamp = (w: number) => Math.min(range.max, Math.max(range.min, w));
   const rtl = () => (document.documentElement.dir === 'rtl' ? -1 : 1);
@@ -58,17 +64,19 @@ export function PaneSeparator({ value, range, onChange, dir, label, className }:
     if (e.button !== 0) return;
     drag.current = { x: e.clientX, w: value };
     e.currentTarget.setPointerCapture(e.pointerId);
+    onDrag?.(true);
   };
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
     if (!drag.current) return;
-    onChange(clamp(drag.current.w + (e.clientX - drag.current.x) * dir * rtl()));
+    onChange(clamp(drag.current.w + (e.clientX - drag.current.x) * dir * gain * rtl()));
   };
   const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
-    drag.current = null;
+    stop();
     if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
   };
   // A cancelled or lost pointer ends the drag too, or the next move with no button down would still resize.
   const stop = () => {
+    if (drag.current) onDrag?.(false);
     drag.current = null;
   };
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -91,8 +99,8 @@ export function PaneSeparator({ value, range, onChange, dir, label, className }:
       aria-valuemin={range.min}
       aria-valuemax={range.max}
       aria-valuenow={Math.round(value)}
-      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-      tabIndex={0}
+      aria-hidden={mirror}
+      tabIndex={mirror ? -1 : 0}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}

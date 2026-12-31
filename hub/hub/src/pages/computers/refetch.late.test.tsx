@@ -5,15 +5,22 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { fixtureWorld } from '@core';
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { cardOf } from './cards.testing';
 import { MISSING_READS } from './data';
 import { computers, copySends, held, missingIds51, projectSends } from './fixtures';
 import { handleOf } from './logic';
 import page from './page';
+import words from './parts/inside/all/strings.en.json';
+import { plateOf } from './projects.testing';
 import strings from './strings.en.json';
 
 const [HOME, ACME] = fixtureWorld.projects;
 if (!HOME || !ACME) throw new Error('fixture projects');
-const rowOf = async (name: string) => (await screen.findByText(name, { selector: 'h3, strong' }, { timeout: 8000 })).closest('[data-row-id]') as HTMLElement;
+/** Reload, in the menu of the list. */
+const reload = async () => {
+  await userEvent.click(screen.getByRole('button', { name: words.more }));
+  await userEvent.click(await screen.findByRole('menuitem', { name: words.reload }));
+};
 const oneReads = () => projectSends.filter((x) => x.method === 'GET' && /\/projects\/[^/]+$/.test(x.path));
 
 beforeEach(() => {
@@ -60,9 +67,9 @@ describe('reads read again late', () => {
     const dropped = computers[1]?.name;
     if (!dropped || all.length < 3) throw new Error('fixture computers');
     await renderPage(page, { path: '/computers', state: 'listRefetchDrops' });
-    await rowOf(dropped);
+    await cardOf(dropped);
     await waitFor(() => expect(names().sort()).toEqual(all), { timeout: 8000 });
-    await userEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+    await reload();
     await waitFor(() => expect(held.waiting).toBe(1), { timeout: 8000 });
     // In flight: every row stays (no empty list, no loading in place of the rows).
     expect(names().sort()).toEqual(all);
@@ -73,26 +80,26 @@ describe('reads read again late', () => {
 
   it('an outside project read again by id keeps its row in flight, then shows the same id\'s new name and colour', async () => {
     await renderPage(page, { path: '/computers/projects', state: 'projectOutsideRenames' });
-    const before = await rowOf(ACME.name);
-    const dotBefore = before.querySelector('[data-computer-color]')?.getAttribute('data-computer-color');
+    const before = await plateOf(ACME.name);
+    // The project's own mark stands in its name, apart from the marks of its realms.
+    const dot = (plate: HTMLElement) => within(plate).getByRole('heading').querySelector('[data-computer-color]')?.getAttribute('data-computer-color');
+    const dotBefore = dot(before);
     expect(dotBefore).toBeTruthy();
-    await userEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+    await reload();
     // Only Acme's read again is held: wait for exactly that one.
     await waitFor(() => expect(held.waiting).toBe(1), { timeout: 8000 });
     // In flight: the kept row stays, and the page never says "No projects".
-    expect(screen.getByText(ACME.name, { selector: 'h3, strong' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: ACME.name })).toBeInTheDocument();
     expect(screen.queryByText(strings['proj.empty'])).toBeNull();
     await release();
     // Answered: the same project, renamed and recoloured, still tagged outside; the old name is gone.
-    const after = await rowOf('Acme Renamed');
-    // The row id is a handle (name.idSuffix): the suffix names the same project.
-    const suffix = (e: HTMLElement) => e.getAttribute('data-row-id')?.split('.').pop();
-    expect(suffix(after)).toBe(suffix(before));
+    const after = await plateOf('Acme Renamed');
+    // Drawn by the project's id: the same id keeps its place on the page, another one would be drawn anew.
+    expect(after).toBe(before);
     expect(after).toHaveTextContent(strings['proj.outside']);
     expect(dotBefore).not.toBe('#EC4899');
-    expect(after.querySelector('[data-computer-color]')).not.toBeNull();
-    expect(after.querySelector('[data-computer-color]')!.getAttribute('data-computer-color')).toBe('#EC4899');
-    expect(screen.queryByText(ACME.name, { selector: 'h3, strong' })).toBeNull();
+    expect(dot(after)).toBe('#EC4899');
+    expect(screen.queryByRole('heading', { name: ACME.name })).toBeNull();
   });
 
   it('51 missing projects: only the first 50 are read by id', async () => {

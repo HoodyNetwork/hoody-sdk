@@ -5,7 +5,8 @@
 // code that is checked and written is the code that carries them. Secrets (the caller key is placed on its own) and the
 // schedule (step 2 writes it) are not here. print and parse change nothing anywhere, so a lost answer changes nothing:
 // the code here stays as it was and the person can try again.
-import { Band, Disclosure, ErrorState, InlineActions, RestartLine, Select, SettingRow, Skeleton, Stack, SubSection, Switch, TextField, useStrings } from '@kit';
+import { Band, Disclosure, ErrorState, InlineActions, RestartLine, SettingRow, Skeleton, Stack, SubSection, Switch, TextField, useStrings } from '@kit';
+import { ChooseOne } from '../parts/Choose';
 import { useEffect, useRef, useState } from 'react';
 import { labelOf, categoryOf, settingsFields, commentsOf } from './StepSettings.pure';
 export { settingsFields, printReplyOf, applyEdits, verifiedText, commentsOf, putInCode } from './StepSettings.pure';
@@ -87,7 +88,7 @@ export function StepSettings(p: StepSettingsProps) {
         const on = effectiveBool(x, stored, p.draft);
         control = <Switch aria-label={label} label={t(on ? 'magic.on' : 'magic.off')} isSelected={on} isDisabled={p.putting} onChange={(v) => edit(x, v)} />;
       } else if (x.kind === 'enum') {
-        control = <Select aria-label={label} value={value} isDisabled={p.putting} options={[{ value: '', label: t('magic.default') }, ...x.enums.map((e) => ({ value: e, label: e }))]} onChange={(v) => edit(x, v === '' ? null : v)} />;
+        control = <ChooseOne label={label} value={value} isDisabled={p.putting} options={[{ value: '', label: t('magic.default') }, ...x.enums.map((e) => ({ value: e, label: e }))]} onChange={(v) => edit(x, v === '' ? null : v)} />;
       } else {
         control = (
           <TextField

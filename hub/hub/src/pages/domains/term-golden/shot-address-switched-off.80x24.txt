@@ -1,8 +1,8 @@
- summer-menu.link.example                                             [× Close]
+ status-page.link.example                                             [× Close]
  Addresses on link.example are switched off by Hoody for now. It
  stays off until you turn it on.
  ──────────────────────────────────────────────────────────────────────────────
- https://summer-menu.link.example/  [copy]                                    █
+ https://status-page.link.example/  [copy]                                    █
                                                                               █
  ─────────────────────────────────────────────────────────────────────────────█
                                                                               █

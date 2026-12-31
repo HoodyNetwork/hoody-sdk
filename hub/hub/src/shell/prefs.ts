@@ -4,7 +4,7 @@
 // before the first paint. The Ask dock's state lives in @kit/ask (pages open it too).
 import { useSyncExternalStore } from 'react';
 import { themePreviewLive } from '@core/themeApply';
-import { BASE_LOOK, DEFAULT_LOOK, lookOf, type LookName } from './looks';
+import { DEFAULT_LOOK, lookMarks, lookOf, type LookName } from './looks';
 import { isResetLoad } from './resetLoad';
 
 /** The theme drawn (data-hx-theme). */
@@ -15,6 +15,7 @@ export type ThemeChoice = Theme | 'system';
 interface Prefs {
   /** The user's choice; undefined = the viewport default (rail below 1280). */
   collapsed: boolean | undefined;
+  branches?: Record<string, string[]>;
   /** The theme drawn now. */
   theme: Theme;
   /** The theme chosen: a saved light or dark, else system (nothing saved, or anything else saved). */
@@ -51,15 +52,21 @@ const drawn = (choice: ThemeChoice): Theme => (choice === 'system' ? deviceTheme
 
 function read(): Prefs {
   let collapsed: boolean | undefined;
+  const branches: Record<string, string[]> = Object.create(null);
   try {
-    const raw = JSON.parse(window.localStorage.getItem(KEY) ?? '{}') as { collapsed?: unknown };
+    const raw = JSON.parse(window.localStorage.getItem(KEY) ?? '{}') as { collapsed?: unknown; branches?: unknown };
     collapsed = typeof raw.collapsed === 'boolean' ? raw.collapsed : undefined;
+    if (raw.branches && typeof raw.branches === 'object') {
+      for (const [owner, ids] of Object.entries(raw.branches)) {
+        if (Array.isArray(ids)) branches[owner] = ids.filter((id) => typeof id === 'string');
+      }
+    }
   } catch {
     /* defaults */
   }
   const choice = savedChoice();
   // A reset load (?hub-theme=default, shell/resetLoad.ts) draws the default look, whatever is saved; nothing is stored.
-  return { collapsed, theme: drawn(choice), choice, look: isResetLoad() ? DEFAULT_LOOK : savedLook() };
+  return { collapsed, branches, theme: drawn(choice), choice, look: isResetLoad() ? DEFAULT_LOOK : savedLook() };
 }
 
 let prefs: Prefs = { collapsed: undefined, theme: 'light', choice: 'system', look: DEFAULT_LOOK };
@@ -84,12 +91,15 @@ const listeners = new Set<() => void>();
 // The name a theme's own look is drawn under (kit/theme/look/sheet.ts), over the person's Style while it draws.
 let ownLook: string | null = null;
 
-/** The look on <html>: data-hx-look names it; the base look (hoody: kit/tokens.css alone) sets none. */
+/** The look on <html>: data-hx-look names it, data-hx-skin too for one that stands on another (looks.ts SKINS); the base
+ *  look (hoody: kit/tokens.css alone) sets none. */
 function drawLook(): void {
   const root = document.documentElement;
-  const look = ownLook ?? prefs.look;
-  if (look === BASE_LOOK) root.removeAttribute('data-hx-look');
-  else root.setAttribute('data-hx-look', look);
+  const { look, skin } = lookMarks(ownLook ?? prefs.look);
+  for (const [name, value] of [['data-hx-look', look], ['data-hx-skin', skin]] as const) {
+    if (value === null) root.removeAttribute(name);
+    else root.setAttribute(name, value);
+  }
 }
 /** Draws a theme's own look over the person's Style, or the Style again (null). Nothing is saved, and a Style picked
  *  meanwhile is kept for later (shell/ownLook.ts). */
@@ -105,14 +115,14 @@ function draw(): void {
   for (const l of listeners) l();
 }
 
-function commit(next: Partial<Pick<Prefs, 'collapsed' | 'choice' | 'look'>>): void {
+function commit(next: Partial<Pick<Prefs, 'collapsed' | 'branches' | 'choice' | 'look'>>): void {
   // While a theme preview draws, no preference changes (core/themeApply.ts): a look only tried leaves no trace.
   if (themePreviewLive()) return;
   prefs = { ...ensure(), ...next };
   if (next.choice) prefs.theme = drawn(next.choice);
   try {
     // A look pick writes the look key only: another tab's sidebar choice in KEY is left as it is.
-    if (!next.look) window.localStorage.setItem(KEY, JSON.stringify({ collapsed: prefs.collapsed }));
+    if (!next.look) window.localStorage.setItem(KEY, JSON.stringify({ collapsed: prefs.collapsed, branches: prefs.branches }));
     if (next.choice) window.localStorage.setItem(THEME_KEY, next.choice);
     if (next.look) window.localStorage.setItem(LOOK_KEY, next.look);
   } catch {
@@ -167,8 +177,10 @@ export function applyLook(): void {
 /** The page's first draw of the preferences, before anything renders (app/main.tsx). Fixtures mode takes the theme from
  *  the URL (?theme=light|dark) so shots are deterministic: pinned, the device's scheme not followed; without it (fixtures,
  *  where fouc.js does not run) the Hub's own choice applies, system by default. A built Hub: fouc.js drew the theme and
- *  the look before the first paint, and the saved look is drawn again (applyLook) for a cached older fouc.js. */
-export function startPrefs({ fixtures, theme }: { fixtures: boolean; theme: string | null }): void {
+ *  the look before the first paint, and the saved look is drawn again (applyLook) for a cached older fouc.js.
+ *  Fixtures mode takes the look from the URL too (?look=<name>), drawn and not saved. */
+export function startPrefs({ fixtures, theme, look = null }: { fixtures: boolean; theme: string | null; look?: string | null }): void {
+  if (fixtures && look !== null) prefs = { ...ensure(), look: lookOf(look) };
   if (fixtures && (theme === 'light' || theme === 'dark')) pinTheme(theme);
   else if (fixtures) applyTheme();
   else applyLook();
@@ -187,6 +199,13 @@ export function useShellPrefs() {
   return {
     ...p,
     setCollapsed: (collapsed: boolean) => commit({ collapsed }),
+    toggleBranch: (owner: string, id: string) => {
+      const branches = ensure().branches;
+      const ids = branches?.[owner] ?? [];
+      const next: Record<string, string[]> = Object.assign(Object.create(null), branches);
+      next[owner] = ids.includes(id) ? ids.filter((v) => v !== id) : [...ids, id];
+      commit({ branches: next });
+    },
     setTheme: (choice: ThemeChoice) => commit({ choice }),
     /** Picks a look (an offered one; anything else is the default), saves it and draws it at once. */
     setLook: (look: LookName) => commit({ look: lookOf(look) }),

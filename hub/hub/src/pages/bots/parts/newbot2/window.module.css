@@ -1,0 +1,20 @@
+/* Another sight of the same window: it stands there and does not come in again. */
+.still[data-entering] { animation: none; }
+
+/* On a page (OnPage): the way back from a step inside the form. */
+.back { display: flex; align-items: center; gap: var(--sp-2); }
+.back > h2 { margin: 0; font-size: 18px; font-weight: 600; line-height: 26px; }
+
+/* Below the form: two of the ready-made Bots and the way to all of them. */
+.ready { display: flex; align-items: center; gap: var(--sp-2); margin-block-start: var(--sp-4); }
+.ready > svg { flex: none; }
+.starters { margin-block-start: var(--sp-6); }
+
+/* Takes the example that stands in the empty field. */
+.use { align-self: center; margin-inline-start: auto; }
+
+/* Its name on the page: the face it will have in the menu, and the field. */
+.called { display: grid; grid-template-columns: 32px minmax(0, 1fr); align-items: center; gap: var(--sp-3); }
+
+/* In a window's foot the pickers have a frame; the thinking level beside them gets the same one. */
+.framed.framed [data-think-level] { min-block-size: 44px; padding-inline: var(--sp-3); border: 1px solid var(--hx-line-strong); }

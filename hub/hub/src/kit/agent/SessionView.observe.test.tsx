@@ -52,3 +52,17 @@ describe('the log observes its blocks again only when a block comes or goes', ()
     expect(observed).toBeGreaterThan(before);
   });
 });
+
+describe('at a new width the log goes to its end before the rows far away are drawn anew', () => {
+  it('its own observer is made before the one that keeps the reading place (chatRows)', async () => {
+    const made: Element[][] = [];
+    vi.stubGlobal('ResizeObserver', class { seen: Element[] = []; constructor() { made.push(this.seen); } observe(el: Element) { this.seen.push(el); } unobserve() {} disconnect() {} });
+    vi.stubGlobal('IntersectionObserver', class { observe() {} unobserve() {} disconnect() {} });
+    const view = render(<SessionView source={liveSource(snapOf([user, reply('The notes')])).src} size="l" />);
+    await flush();
+    const log = view.getByRole('log'), thread = log.firstElementChild!;
+    const own = made.findIndex((x) => x.includes(log)), rows = made.findIndex((x) => x.length === 1 && x[0] === thread);
+    expect(own).toBeGreaterThanOrEqual(0);
+    expect(rows).toBeGreaterThan(own);
+  });
+});

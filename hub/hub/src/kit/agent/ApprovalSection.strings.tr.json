@@ -1,12 +1,13 @@
 {
   "ap.title": "Onaylar",
   "ap.mode": "Ne zaman sorar?",
+  "ap.compare": "Onay modlarını karşılaştır",
   "ap.default": "Varsayılan",
   "ap.defaultDesc": "Bir işlem için size ihtiyaç duyduğunda sorar. Bu sohbette verdiğiniz izinler, kurallarınız ve hook'larınız bazı işlemlerin sorulmadan çalışmasına izin verebilir.",
   "ap.strict": "Her seferinde sor",
   "ap.strictShort": "Komutlardan, dosya değişikliklerinden, değişiklik yapan web isteklerinden, bilgisayar işlemlerinden, görüntülerden ve bildirimlerden önce sorar. Yardımcılar, hook'larınız ve MCP sunucuları kapalı kalır.",
   "ap.why.q": "“Her seferinde sor” açıkken bile hangi işlemler onay istemez?",
-  "ap.why.a": "Okuma, arama ve görevler hiçbir zaman onay istemez. Hafızayı kaydetme ve görev listesi düzenlemeleri de onay istemez.",
+  "ap.why.a": "Okuma, arama ve görevler hiçbir zaman onay istemez. Hafızayı kaydetme ve yapılacaklar listesi düzenlemeleri de onay istemez.",
   "ap.why.more": "“Her seferinde sor” seçeneğinin değiştirdiği tüm ayarlar",
   "ap.locked": "Bu bilgisayarın politikası belirler.",
   "ap.busy": "Ajan şu anda çalışıyor veya sizi bekliyor. Bu yanıt tamamlanınca onay ayarlarını değiştirin.",
@@ -20,11 +21,10 @@
   "ap.policyLocked": "Bu bilgisayarın politikası belirlediği için burada değiştirilemez.",
   "ap.yolo": "Her şeye izin ver",
   "ap.yoloOn": "Açık. Normalde onay isteyen işlemler size sorulmadan çalışır; ajanın cüzdanınızla kendisinin bir şey satın alması bunun dışındadır. Reddetme kuralları önceliğini korur ve sorular yine sizi bekler.",
+  "ap.yoloNow": "Bunu şimdi değiştirebilirsiniz.",
   "ap.yoloOff": "Kapalı. Katılımınızı gerektiren işlemlerden önce size sorar.",
   "ap.yoloConfirmTitle": "Bu sohbette her şeye izin verelim mi?",
   "ap.yoloConfirmBody": "{{computer}} üzerindeki ajan bu sohbetteki tüm işlemleri size önceden sormadan sizin adınıza yapar. Komutları çalıştırır, dosyaları değiştirir ve siler, normalde bir kişinin yapması gereken bazı işlemleri de yapar. Cüzdanınızla kendisi bir şey satın almadan önce yine sorar. Başlattığı programlar ve betikler buna dahil değildir. Reddetme kuralları önceliğini korur. Sorular, onay isteyen hook'lar ve her çağrıda onay isteyen bağlı araç sunucuları yine sizi bekler.",
   "ap.yoloConfirmGo": "Her şeye izin ver",
-  "ap.yoloRefused": "Onay ayarı kilitliyse veya “Her seferinde sor” seçiliyse “Her şeye izin ver” kapalıdır.",
-  "ap.compare": "Onay modlarını karşılaştır",
-  "ap.yoloNow": "Bunu şimdi değiştirebilirsiniz."
+  "ap.yoloRefused": "Onay ayarı kilitliyse veya “Her seferinde sor” seçiliyse “Her şeye izin ver” kapalıdır."
 }

@@ -196,10 +196,6 @@
   flex: none;
 }
 
-.spec .cut {
-  fill: var(--hx-cc-body);
-}
-
 .spec div {
   display: flex;
   gap: calc(var(--sp-1) + var(--sp-half));
@@ -264,8 +260,8 @@
   justify-content: space-between;
   min-block-size: var(--sp-9);
   padding: var(--sp-2) var(--pad-card);
-  background: var(--hx-table-head-bg);
-  border-block-start: var(--bw) solid var(--hx-line);
+  background: var(--cards-foot-fill);
+  border-block-start: var(--bw) solid var(--cards-foot-line);
 }
 
 .acts {

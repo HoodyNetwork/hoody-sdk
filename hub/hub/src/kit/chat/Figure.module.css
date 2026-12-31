@@ -1,0 +1,28 @@
+/* The size is the one of the Bot's face: Figure.tsx stands on Face.module.css. */
+.stand.stand {
+  display: block;
+  inline-size: 24px;
+  block-size: 24px;
+}
+
+.figure {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+}
+
+/* The lamp stands beside the sign on the glass, never over it, in a round gap cut out of the figure. From the left, as the gap is:
+   the figure looks the same in a language written from the right. */
+.lamp {
+  position: absolute;
+  left: 19px;
+  top: -3px;
+}
+
+.stand[data-lamp='8'] > .figure { mask: radial-gradient(circle 5.5px at 23px 1px, transparent 96%, #000); }
+
+/* Alone over its name the lamp is larger and stands a little outside. */
+.stand[data-lamp='12'] > .lamp { top: -6px; }
+
+.stand[data-lamp='12'] > .figure { mask: radial-gradient(circle 7.5px at 25px 0, transparent 96%, #000); }

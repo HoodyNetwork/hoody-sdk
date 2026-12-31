@@ -1,0 +1,17 @@
+{
+  "title": "Antworte auch von hier",
+  "why": "Ohne Server empfängt dein Postfach. Mit einem Server sendet es auch.",
+  "list": "Eine E-Mail und ihre Antwort",
+  "one": "Mia: Unterstützt die API Webhooks?",
+  "one.line": "Empfangen",
+  "one.at": "9:12",
+  "two": "Du: Ja, so fügst du einen hinzu",
+  "two.line": "Gesendet",
+  "two.at": "9:20",
+  "subject": "Unterstützt die API Webhooks?",
+  "question": "Ich möchte wissen, wann ein Build fertig ist. Kann die API meinem Server Bescheid geben?",
+  "you": "Du",
+  "answer": "Ja. Trage deine Adresse unter Webhooks ein. Dann bekommt sie bei jedem fertigen Build eine Anfrage.",
+  "tile.domain": "E-Mail unter you@your-domain braucht einen bezahlten Tarif",
+  "tile.forward": "Kopien an andere Adressen brauchen einen bezahlten Tarif"
+}

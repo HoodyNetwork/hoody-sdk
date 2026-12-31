@@ -44,8 +44,8 @@ export function isPlain(n: ReactNode): boolean {
 
 /**
  * Mixed text and controls as one wrapping line. All-text content is one Text (it wraps by word). Otherwise each run of
- * adjacent text is one Text and each element keeps its own box, side by side, wrapping to the next row when the width
- * runs out. A separator piece (' · ') at the start of a wrapped row is not avoidable without measuring; it reads.
+ * adjacent text is one Text a word and each element keeps its own box, side by side, wrapping to the next row when the
+ * width runs out: the words after a link go on in its row ("opens an app on atlas and shows it …"), never whole on the next. A separator piece (' · ') at the start of a wrapped row is not avoidable without measuring; it reads.
  */
 /** `gap`: cells between the pieces when the web lays them out with a flex gap (DetailHeader meta: --sp-2, one cell). */
 export function Inline({ children, colour = 'muted', truncate, gap }: { children: ReactNode; colour?: Colour; truncate?: boolean; gap?: number }): ReactNode {
@@ -57,7 +57,8 @@ export function Inline({ children, colour = 'muted', truncate, gap }: { children
   const lines: ReactNode[][] = [[]];
   let n = 0;
   let text = '';
-  const flush = () => { if (text !== '') lines[lines.length - 1]!.push(<Text key={`t${n++}`} colour={colour} shrink={1}>{text}</Text>); text = ''; };
+  // With a gap a word of its own would stand a gap away from the next one, so the text stays one piece there.
+  const flush = () => { for (const word of gap ? [text.trim()] : text.split(/(?<=\s)(?=\S)/u)) if (word !== '') lines[lines.length - 1]!.push(<Text key={`t${n++}`} colour={colour} shrink={1}>{word}</Text>); text = ''; };
   for (const p of ps) {
     if (typeof p === 'string' || typeof p === 'number') { text += String(p); continue; }
     flush();

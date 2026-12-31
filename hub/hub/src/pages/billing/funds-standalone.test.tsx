@@ -77,7 +77,8 @@ describe('standalone Hub: Add funds hands off to the served Hub', () => {
     const band = handoffOf(dialog) as HTMLElement;
     expect(band.textContent).toContain(strings['co.standalone']);
     expect(within(band).getByRole('link', { name: strings['co.standaloneOpen'] }).getAttribute('href')).toMatch(
-      /^https:\/\/cloud\.example\/auth\/home#\/billing\?checkout=buy/,
+      // A plan is bought on the page Plans, whose address this one leads to.
+      /^https:\/\/cloud\.example\/auth\/home#\/plans\?checkout=buy&plan=fam-plus/,
     );
     expect(within(dialog).queryByRole('button', { name: strings['top.go'] })).toBeNull();
     expect(footerOf(dialog).getByRole('button', { name: strings['co.backToCheckout'] })).toBeInTheDocument();

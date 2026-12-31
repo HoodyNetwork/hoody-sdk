@@ -1,0 +1,23 @@
+{
+  "example": "示例",
+  "plans": "查看方案",
+  "check": "查看能否获得 Free",
+  "claim": "领取你的免费服务器",
+  "ended": "你的最后一台服务器已到期。",
+  "price": "{{plan}}，{{price}}/月",
+  "month": "{{price}}/月",
+  "fact.computers": "{{n}} 台电脑",
+  "fact.disk": "{{n}} GB 存储空间",
+  "fact.ram": "{{n}} GB 内存",
+  "now": "无需服务器即可使用",
+  "now.ready": "现成的 Bot",
+  "now.ready.why": "看看它们能做什么",
+  "now.mail": "电子邮件",
+  "now.mail.why": "一个可接收邮件的邮箱",
+  "now.domain": "查找域名",
+  "now.domain.why": "看看哪些名称可用",
+  "now.board": "看板",
+  "now.board.why": "并排查看网页",
+  "now.vault": "密码",
+  "now.vault.why": "为你和智能体保管"
+}

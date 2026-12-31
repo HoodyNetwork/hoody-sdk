@@ -1,0 +1,17 @@
+{
+  "title": "Balas juga dari sini",
+  "why": "Tanpa server, kotak surat Anda menerima. Dengan server, juga mengirim.",
+  "list": "Email dan balasannya",
+  "one": "Mia: Apakah API mendukung webhook?",
+  "one.line": "Diterima",
+  "one.at": "9.12",
+  "two": "Anda: Ya, begini cara menambahkannya",
+  "two.line": "Terkirim",
+  "two.at": "9.20",
+  "subject": "Apakah API mendukung webhook?",
+  "question": "Saya ingin tahu kapan sebuah build selesai. Bisakah API memberi tahu server saya?",
+  "you": "Anda",
+  "answer": "Ya. Tambahkan alamat Anda di Webhook, dan setiap build yang selesai akan mengirim request ke sana.",
+  "tile.domain": "Email di you@your-domain memerlukan paket berbayar",
+  "tile.forward": "Salinan ke alamat lain memerlukan paket berbayar"
+}

@@ -1,0 +1,520 @@
+/* The Feed's own page: the card and what stands beside it. Lead, areas, rows and readings are the shared look (kit/look); the card is
+   the deck's own (Run.module.css) and gets the same stepped surface here. */
+.lead {
+  flex: none;
+  padding: var(--sp-4) var(--sp-6) 0;
+}
+
+/* The row under the head keeps its distance: the card below has its own, and it is small already. */
+.lead.lead > header { margin-block-end: 0; }
+
+.lead[data-slim] {
+  padding-block-start: var(--sp-2);
+}
+
+.beta {
+  margin-inline-start: var(--sp-2);
+}
+
+/* ── card and side ── */
+.desk,
+.bare {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  min-block-size: 0;
+}
+
+.run.run[data-split] {
+  inline-size: 100%;
+}
+
+.desk.desk[data-split] {
+  grid-template-columns: minmax(0, 2fr) minmax(320px, 1fr);
+  /* A question is as high as it needs and never hollow, however high the window is; one with a picture may take more.
+     --card-need: a card with long words, as high as it is (useCardRoom.ts). */
+  grid-template-rows: minmax(0, max(580px, var(--card-need, 0px)));
+  align-content: start;
+  gap: 28px;
+  padding: var(--sp-4) var(--sp-6) var(--sp-9);
+}
+
+/* A Feed that is new: the question or what it starts with, and the draft it writes, as two sheets of one height. */
+.papers.papers[data-papers] > [data-feed-left] {
+  margin-inline: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.papers[data-papers] > [data-feed-left] [data-feed-place],
+.papers.papers[data-papers] > [data-feed-left] [data-feed-place] > * > * {
+  background: none;
+}
+
+.trail {
+  flex: 1 1 0;
+  min-block-size: 0;
+  margin-inline: calc(-1 * var(--sp-3));
+  padding-inline: var(--sp-3);
+  overflow: hidden;
+}
+
+.trail > h3 {
+  margin: 0;
+  color: var(--hx-muted-text);
+  font: 500 13px/20px var(--font-text);
+}
+
+.quiet {
+  margin: 0;
+  padding-block: var(--sp-2);
+  color: var(--hx-muted-text);
+  font: 400 14px/20px var(--font-text);
+}
+
+/* The line about the Bot names it already. */
+/* Set once such a card rests, never while the cards move (useCardRoom.ts). */
+.desk.desk[data-split][data-picture] {
+  grid-template-rows: minmax(0, max(860px, var(--card-need, 0px)));
+}
+
+.desk:not([data-split]) [data-feed-stop] {
+  flex-direction: column;
+  align-items: center;
+}
+
+.aheadHead,
+.endHead > h2 {
+  color: var(--hx-title);
+}
+
+.aheadHead {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: var(--card-width);
+  margin: 0;
+  padding-block: var(--sp-5) var(--sp-1);
+  font: 600 16px/24px var(--font-text);
+  text-align: start;
+}
+
+.aheadHead > span {
+  color: var(--hx-muted-text);
+  font-weight: 500;
+  font-size: 14px;
+}
+
+.aheadHead[data-past] {
+  visibility: hidden;
+}
+
+.agent {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  inline-size: 24px;
+  block-size: 24px;
+}
+
+.agentFolder {
+  position: absolute;
+  inset-block-end: -5px;
+  inset-inline-end: -4px;
+  display: grid;
+}
+
+.needs {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  min-block-size: 44px;
+  border-block: 1px solid var(--hx-line);
+}
+
+.needsWords {
+  min-inline-size: 0;
+  padding-block: var(--sp-1);
+  font: 500 14px/20px var(--font-text);
+  overflow-wrap: anywhere;
+}
+
+.needs > :last-child {
+  flex: none;
+}
+
+.which {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+
+.feedName {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+  min-block-size: 32px;
+  font: 600 14px/20px var(--font-text);
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+}
+
+.status > button {
+  flex: none;
+  margin-inline-start: auto;
+}
+
+.mapAt {
+  flex: none;
+  margin-inline-start: auto;
+}
+
+.whose {
+  margin-inline-end: var(--sp-3);
+  color: var(--hx-ink);
+  font-weight: 600;
+}
+
+.desk.desk[data-split] [data-feed-whose] {
+  display: none;
+}
+
+/* ── the card's surface ── */
+.desk.desk [data-feed-stop] > :is([data-feed-card], [data-feed-waiting], .end),
+.papers.papers[data-papers] > :is([data-feed-left], [data-feed-sheet]) {
+  --steps: var(--pro-card, var(--own-steps));
+  --own-steps:
+    polygon(
+      12px 0, calc(100% - 12px) 0, calc(100% - 12px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 12px, 100% 12px,
+      100% calc(100% - 12px), calc(100% - 4px) calc(100% - 12px), calc(100% - 4px) calc(100% - 4px), calc(100% - 12px) calc(100% - 4px), calc(100% - 12px) 100%,
+      12px 100%, 12px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 12px), 0 calc(100% - 12px),
+      0 12px, 4px 12px, 4px 4px, 12px 4px
+    );
+
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 0;
+  background: color-mix(in srgb, var(--hx-ink) 17%, var(--hx-bg));
+  clip-path: var(--steps);
+}
+
+.desk.desk [data-feed-stop] > :is([data-feed-card], [data-feed-waiting], .end)::before,
+.papers.papers[data-papers] > :is([data-feed-left], [data-feed-sheet])::before {
+  position: absolute;
+  z-index: -1;
+  inset: 1px;
+  background: var(--hx-card);
+  clip-path: var(--steps);
+  content: '';
+}
+
+.soFar {
+  flex: none;
+  inline-size: 100%;
+  padding: 0 28px 28px;
+  box-sizing: border-box;
+}
+
+.soFar > h3 {
+  margin: 0;
+  padding-block: var(--sp-3) var(--sp-1);
+  font: 600 14px/20px var(--font-text);
+}
+
+.endHead {
+  display: grid;
+  flex: none;
+  gap: var(--sp-2);
+  justify-items: start;
+  padding: var(--sp-3) 28px var(--sp-5);
+}
+
+.endWho {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-block-size: 28px;
+  font: 600 14px/20px var(--font-text);
+}
+
+.endHead > h2 {
+  margin: 0;
+  font: 600 28px/34px var(--font-text);
+  letter-spacing: -0.035em;
+}
+
+.endHead > p {
+  max-inline-size: 60ch;
+  margin: 0;
+  color: var(--hx-muted-text);
+  font: 400 14px/20px var(--font-text);
+}
+
+.end {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  inline-size: 100%;
+  padding: 1px;
+}
+
+/* It fills its place: the question on top, the answers large, the last row at its end. */
+.desk.desk[data-split] [data-feed-cards] {
+  --edge: 0px;
+  --peek: 0px;
+  --stop-start: 0px;
+  --card-width: 100%;
+}
+
+.desk.desk[data-split] [data-feed-cards]::after {
+  content: none;
+}
+
+.desk.desk[data-split] [data-feed-stop] {
+  align-items: stretch;
+  min-block-size: 100%;
+  padding: 0;
+}
+
+.desk.desk[data-split] [data-feed-stop][data-ahead] {
+  block-size: 100%;
+}
+
+.desk.desk[data-split] [data-feed-stop] > :is([data-feed-card], [data-feed-waiting]) {
+  padding: var(--sp-3) 28px var(--sp-4);
+}
+
+.desk.desk [data-plain] [data-feed-question] {
+  font: 600 28px/34px var(--font-text);
+  letter-spacing: -0.035em;
+}
+
+.desk.desk [data-feed-card]:not([data-plain]) [data-feed-question] {
+  font: 600 22px/28px var(--font-text);
+  letter-spacing: -0.03em;
+}
+
+/* More words than the window has room for (useCardRoom.ts): smaller type and less room around, so the last row stays in sight. */
+.desk.desk[data-split][data-tight] {
+  padding-block: 12px 16px;
+}
+
+.desk.desk[data-tight] [data-plain] [data-feed-question] {
+  font: 600 20px/26px var(--font-text);
+  letter-spacing: -0.02em;
+}
+
+.desk.desk[data-split][data-tight] [data-plain] > [data-feed-answers] {
+  grid-auto-rows: minmax(56px, auto);
+}
+
+.desk.desk[data-split] [data-plain] > :has([data-feed-question]) {
+  flex: none;
+}
+
+.desk.desk[data-split] [data-plain] > [data-feed-answers] {
+  flex: 1 1 auto;
+  grid-auto-flow: row;
+  /* As high as the place allows with the question above and the last row below, never so high that these leave it. */
+  grid-auto-rows: minmax(56px, clamp(56px, (min(100cqh, 580px) - 236px) / var(--many, 3) - 12px, 108px));
+  align-content: start;
+  gap: var(--sp-3);
+  padding-block-start: var(--sp-3);
+}
+
+.desk.desk [data-feed-answers]:has(> :nth-child(4)) {
+  --many: 4;
+}
+
+.desk.desk [data-feed-answers]:has(> :nth-child(5)) {
+  --many: 5;
+}
+
+.desk.desk [data-feed-answers] [data-btn-label]:has(> [data-answer-go]) {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--sp-4);
+}
+
+/* The answers are stepped like the areas, one step smaller. */
+.desk.desk [data-feed-answers]:not([data-versions]) > * > :is([data-variant='bubble'], [data-feed-plate]) {
+  --notch: var(--pro-pop, var(--own-notch));
+  --own-notch: polygon(8px 0, calc(100% - 8px) 0, calc(100% - 8px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 8px, 100% 8px, 100% calc(100% - 8px), calc(100% - 4px) calc(100% - 8px), calc(100% - 4px) calc(100% - 4px), calc(100% - 8px) calc(100% - 4px), calc(100% - 8px) 100%, 8px 100%, 8px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 8px), 0 calc(100% - 8px), 0 8px, 4px 8px, 4px 4px, 8px 4px);
+  --edge-ink: color-mix(in srgb, var(--hx-ink) 28%, var(--hx-card));
+  --face: color-mix(in srgb, var(--hx-ink) 3%, var(--hx-card));
+
+  position: relative;
+  isolation: isolate;
+  border: 0;
+  border-radius: 0;
+  background: var(--edge-ink);
+  box-shadow: none;
+  clip-path: var(--notch);
+}
+
+.desk.desk [data-feed-answers]:not([data-versions]) > * > :is([data-variant='bubble'], [data-feed-plate])::before {
+  position: absolute;
+  z-index: -1;
+  inset: 1px;
+  background: var(--face);
+  clip-path: var(--notch);
+  content: '';
+}
+
+/* What can be pressed stands on a lower edge and goes down with the press; an answered card lies flat. */
+.desk.desk [data-feed-answers]:not([data-versions]) > * > [data-variant='bubble'] {
+  --edge-ink: color-mix(in srgb, var(--hx-ink) 38%, var(--hx-card));
+  --face: var(--hx-card);
+}
+
+.desk.desk [data-feed-answers]:not([data-versions]) > * > [data-variant='bubble']::before {
+  inset: 1px 1px 4px;
+}
+
+/* Beside a filled button an answer is drawn as the plain button it stands with: the same corner, a thin edge, no lower edge. */
+.desk.desk [data-feed-answers]:has(> * > [data-variant='primary']):not([data-versions]) > * > [data-variant='bubble'] {
+  --notch: inset(0 round var(--r-1));
+  --edge-ink: var(--hx-btn-line);
+}
+
+.desk.desk [data-feed-answers]:not([data-versions]) > * > [data-variant='bubble'][data-hovered] {
+  --edge-ink: var(--hx-ink);
+  --face: color-mix(in srgb, var(--hx-acc) 22%, var(--hx-card));
+}
+
+/* The card came in under a pointer that has not moved since its press (underPointer.ts): the answer looks like the others. */
+.desk.desk [data-unmoved] [data-feed-answers]:not([data-versions]) > * > [data-variant='bubble'][data-hovered]:not([data-focus-visible]) {
+  --edge-ink: color-mix(in srgb, var(--hx-ink) 38%, var(--hx-card));
+  --face: var(--hx-card);
+}
+
+.desk.desk [data-unmoved] [data-feed-answers]:has(> * > [data-variant='primary']):not([data-versions]) > * > [data-variant='bubble'][data-hovered]:not([data-focus-visible]) {
+  --edge-ink: var(--hx-btn-line);
+}
+
+.desk.desk [data-feed-answers]:not([data-versions]) > * > [data-variant='bubble'][data-pressed]::before {
+  inset: 3px 1px 1px;
+}
+
+.desk.desk [data-feed-answers]:has(> * > [data-variant='primary']):not([data-versions]) > * > [data-variant='bubble']::before {
+  inset: 1px;
+}
+
+.desk.desk [data-feed-answers]:not([data-versions]) > * > [data-feed-plate][data-picked] {
+  --edge-ink: var(--hx-blue-text);
+  --face: color-mix(in srgb, var(--hx-blue) 8%, var(--hx-card));
+}
+
+/* The yellow of a page with a question is its answers: this is what to press now. */
+.desk.desk [data-answer-go] {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  margin-inline-start: auto;
+  border-radius: var(--count-radius);
+  background: var(--hx-acc);
+  color: var(--hx-acc-ink);
+}
+
+/* The ring would be cut off with the corners, so the edge itself is the ring. */
+.desk.desk [data-feed-answers]:not([data-versions]) > * > :is([data-variant='bubble'], [data-feed-plate])[data-focus-visible] {
+  --edge-ink: var(--hx-blue-text);
+}
+
+.desk.desk [data-feed-answers]:not([data-versions]) > * > :is([data-variant='bubble'], [data-feed-plate])[data-focus-visible]::before {
+  inset: 3px;
+}
+
+.endArt {
+  align-self: center;
+  margin: auto;
+  inline-size: 160px;
+  opacity: 0.7;
+}
+
+/* Side by side the words need the width. */
+@container feedpage (width >= 760px) {
+  .desk.desk:not([data-split]) [data-answer-go],
+  .desk.desk [data-feed-card]:not([data-plain]) [data-answer-go] {
+    display: none;
+  }
+}
+
+@container feedpage (width < 760px) {
+  .lead,
+  .lead[data-slim] {
+    padding: 0 var(--sp-4);
+  }
+
+  .endHead {
+    padding-inline: var(--sp-4);
+  }
+
+  .endHead > h2 {
+    font-size: 24px;
+    line-height: 30px;
+  }
+
+  .soFar {
+    padding: 0 var(--sp-4) var(--sp-4);
+  }
+
+  .desk.desk [data-plain] [data-feed-question] {
+    font-size: 24px;
+    line-height: 30px;
+  }
+
+  /* Closer together, so that the first card ahead is in sight with its heading. */
+  .desk.desk [data-feed-answers]:not([data-versions]) > * > :is([data-variant='bubble'], [data-feed-plate]) {
+    padding-block: 5px;
+  }
+
+  .desk.desk [data-feed-answers][data-count='4'] [data-answer-go] {
+    display: none;
+  }
+
+  .desk.desk [data-feed-stop]:has(> .aheadHead) {
+    padding-block-end: 0;
+  }
+
+  .aheadHead {
+    padding-block: var(--sp-3) 0;
+  }
+
+  .desk.desk [data-feed-stop]:has(> [data-feed-preview]) {
+    block-size: 48px;
+  }
+
+  .desk.desk [data-feed-stop] > [data-feed-preview] {
+    flex: 1 1 auto;
+  }
+}
+
+/* A phone with little height: the question is a step smaller, so it and its answers are in sight together. */
+@container feedpage ((width < 760px) and (height < 760px)) {
+  .desk.desk [data-plain] [data-feed-question] {
+    font-size: 20px;
+    line-height: 26px;
+  }
+
+  .desk.desk [data-feed-answers]:not([data-versions]) > * > :is([data-variant='bubble'], [data-feed-plate]) {
+    min-block-size: 48px;
+    padding-block: 3px;
+  }
+}

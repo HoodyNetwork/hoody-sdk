@@ -6,7 +6,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { renderPage, screen, userEvent, waitFor } from '@app/testing';
 import { answers, redeemRoute, reply, retrySetupRoute, type FixtureRule } from '@core';
-import { links as home } from '../home/links';
+import { PLANS_PATH } from '@kit/plansAddress';
 import page from './page';
 import strings from './strings.en.json';
 
@@ -34,10 +34,10 @@ describe('computers zero state: a free server on hold or under review', () => {
     for (const realm of [R1, 'all']) {
       const r = await renderPage(page, { state, realm, rules: counting });
       expect(await screen.findByText(strings[`zero.${kind}.title`], undefined, { timeout: 8000 })).toBeInTheDocument();
-      expect(screen.getByText(strings[`zero.${kind}.body`])).toBeInTheDocument();
+      expect(screen.getByText(kind === 'heldClaim' ? strings['zero.heldClaim.plans'] : strings[`zero.${kind}.body`])).toBeInTheDocument();
       expect(screen.queryByText(strings['zero.unknown.title'])).toBeNull();
-      // Every one goes on at Home. Declined: Home has the team's written reason, and a code is a way in, its field here.
-      expect({ kind, home: button(strings['zero.home']) !== null }).toEqual({ kind, home: true });
+      // Every one goes on at Plans. Declined: Plans has the team's written reason, and a code is a way in, its field here.
+      expect({ kind, plans: button(strings['zero.plans']) !== null }).toEqual({ kind, plans: true });
       expect({ kind, code: button(strings['zero.invite.go']) !== null }).toEqual({ kind, code: kind === 'reviewDenied' });
       expect(button(strings['zero.empty.create'])).toBeNull();
       // Check again only reads again: on a hold or an email change.
@@ -50,10 +50,9 @@ describe('computers zero state: a free server on hold or under review', () => {
     }
   }, 60000);
 
-  it.each(['emptyHeldClaim', 'emptyReviewDenied'])('%s: Go to Home opens Home with the free-server panel asked for', async (state) => {
+  it.each(['emptyHeldClaim', 'emptyReviewDenied'])('%s: Go to Plans opens Plans, where the free server is claimed', async (state) => {
     const r = await renderPage(page, { state, realm: R1, rules: counting });
-    await userEvent.click(await screen.findByRole('button', { name: strings['zero.home'] }, { timeout: 8000 }));
-    // The account's free-server panel on Home, whatever realm is shown (Home's own test renders it there).
-    await waitFor(() => expect(r.router.state.location.href).toBe(home.setup));
+    await userEvent.click(await screen.findByRole('button', { name: strings['zero.plans'] }, { timeout: 8000 }));
+    await waitFor(() => expect(r.router.state.location.href).toBe(PLANS_PATH));
   }, 30000);
 });

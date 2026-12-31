@@ -62,7 +62,7 @@ describe('the look', () => {
     expect(t?.get('gap')).toBe('var(--sp-half)');
     expect(t?.get('border')).toBe('var(--bw) solid var(--hx-tog-line)');
     expect(t?.get('background')).toBe('var(--hx-tog-track)');
-    expect(t?.get('border-radius')).toBe('var(--r-2)');
+    expect(t?.get('border-radius')).toBe('var(--tog-radius)');
     expect(t?.has('height')).toBe(false);
     expect(rule(SEG, '.md')).toBeNull();
     expect(rule(SEG, '.lg')).toBeNull();

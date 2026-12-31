@@ -1,0 +1,19 @@
+{
+  "choose": "Escolher vários",
+  "choose.not": "Não escolher",
+  "choose.range": "Mantenha Shift pressionado para escolher um intervalo",
+  "choose.named": "Escolher {{name}}",
+  "bar": "Computadores escolhidos",
+  "chosen": "{{count}} escolhidos",
+  "snapshot": "Criar um snapshot de cada",
+  "restart": "Reiniciar {{count}}",
+  "start": "Iniciar {{count}}",
+  "stop": "Parar {{count}}",
+  "none.run": "Nenhum deles está ligado",
+  "lost": "Não foi possível carregar este menu",
+  "lost.body": "Verifique sua conexão e selecione a ação de novo.",
+  "lost.reload": "Recarregar a página",
+  "realm": "Adicionar ao realm",
+  "more": "Mais para os computadores escolhidos",
+  "clear": "Não escolher nenhum"
+}

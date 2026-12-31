@@ -3,14 +3,14 @@
  Computers             │  Chief  ● Waiting for you                                            [Settings] [Details] [⋯]
  Files                 │  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off
 ▌Bots                  │
- Email               3 │   Messages 2 waiting   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys
+ Email               3 │   Messages 2 waiting   Tasks · 2   Files   Chat apps !!‖   Link and keys
  Domains               │  ━━━━━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────────────────────
  Board                 │    Understood. I will change the limit and ask before any restart.
  Demo                  │    ┌─ ! Needs you ────────────────────────────────────────────────────────────────────────┐
  Vault                 │    │ 1 of 2  Previous request  Next request                                               │
                        │    │  Chief wants to run a command                                                        │
 On atlas ▾             │    │                                                                                      │
- Programs              │    │ Shell [copy]                                                                         │
+ Programs & apps       │    │ Shell [copy]                                                                         │
  Schedules             │    │  mkdir -p site/part-01                                                               │
  Scripts               │    │  mkdir -p site/part-02                                                               │
  Logs                  │    │  mkdir -p site/part-03                                                               │
@@ -33,7 +33,7 @@ Account                │    │ Try again  Open in AI                         
  Account               │    ┌──────────────────────────────────────────────────────────────────────────────────────┐  █
                        │    │ Message the Bot                                                                      │  █
  + Rent servers        │    └──────────────────────────────────────────────────────────────────────────────────────┘  █
- Guide                 │                                                  Write a message first.  [⇗ Talk]  [Send ↵]  █
+ Guide                 │    [+]                                           Write a message first.  [⇗ Talk]  [Send ↵]  █
  Support             2 │    If you send a message now, the waiting step won't run. The Bot can ask again.             █
                        │                                                                                              █
 hub.example.test       │                                                                                              █

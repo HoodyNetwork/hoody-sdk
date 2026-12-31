@@ -4,7 +4,7 @@
 // conversation reference; the foot mounts Pause and the gear's Stop everything (one realm only).
 import K from '@kit/data/GroupNotes.strings.en.json';
 import { agent, answers, bootFixtureCore, chooseComputer, containersRoute, fixtureWorld, queryClient, reply, type FixtureRequest, type FixtureRule } from '@core';
-import type { ShellData } from '@kit';
+import { Icon, interpolate, type ShellData } from '@kit';
 // eslint-disable-next-line no-restricted-imports -- the shell's data provider, a test harness for the computer name, not page code
 import { ShellDataProvider } from '@shell/context';
 // eslint-disable-next-line no-restricted-imports -- a router harness for the tab's routes, not page code
@@ -19,10 +19,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '@app/fixtures';
 import AiTab from '../tab';
 import { setRealm } from '@core/ctx';
-import { chatRules, chatWorld, type ChatRuleOpts, type ChatWorld, type Stall } from './fixtures.chats';
-import newChatStrings from '../new/NewChat.strings.en.json';
+import { webHostEnv } from '@core/host-env';
+import { chatRules, chatWorld as sampleWorld, type ChatRuleOpts, type ChatWorld, type Stall } from './fixtures.chats';
+import newPageStrings from '../new/start/start.strings.en.json';
 import strings from './Pane.strings.en.json';
 import menuStrings from './ConvMenu.strings.en.json';
+import runsStrings from '../auto/workflows/Runs.strings.en.json';
 import wfStrings from '../auto/workflows/strings.en.json';
 import aiStrings from '../strings.en.json';
 import head from '@kit/agent/ConvHeader.strings.en.json';
@@ -41,10 +43,17 @@ const stateReads = () => sent.filter((r) => r.method === 'GET' && /\/sessions\/[
 
 const shell: ShellData = { realms: [], realmId: PERSONAL, computers: [{ id: atlas.id, name: 'atlas', running: true }] as ShellData['computers'] };
 
+/** The sample's plain chats (s-…): one of each kind, one of them waiting. Its rich conversations (c-…, w-…) are samples for the eye, and a
+ *  second one that runs or waits would make "the one" of a case two. */
+function chatWorld(): ChatWorld {
+  const w = sampleWorld();
+  return { ...w, sessions: w.sessions.filter((x) => x.id.startsWith('s-')), gates: w.gates.filter((g) => g.session_id.startsWith('s-')) };
+}
+
 /** first: rules ahead of the chat list's (a held read, say). */
 async function open(path: string, o: ChatRuleOpts = {}, realm?: string, first: FixtureRule[] = [], sh: ShellData = shell) {
   sent = [];
-  bootFixtureCore({ rules: [...first, ...chatRules({ ...o, onSend: (r) => sent.push(r) })], ...(realm ? { realm } : {}) });
+  bootFixtureCore({ rules: [...first, ...chatRules({ world: chatWorld(), ...o, onSend: (r) => sent.push(r) })], ...(realm ? { realm } : {}) });
   act(() => chooseComputer(atlas));
   // The app's own shape (app/pageRouter.tsx): one splat route per page, so a write to '.' (useDataView) stays on /ai.
   const root = createRootRoute({ component: Outlet });
@@ -82,10 +91,20 @@ function noteAfter(name: string): string | null {
   const next = i < 0 ? null : trs[i + 1];
   return next && next.querySelector('[data-group-note]') ? (next.textContent ?? '').replace(/\s+/g, ' ').trim() : null;
 }
+/** The list's scope, in the menu its head opens (named by the scope that is chosen): This computer or All computers. */
+const here = interpolate(strings['scope.here'], { computer: 'atlas' });
+const scopeRadio = (name: string) => {
+  if (!screen.queryByRole('menuitemradio', { name })) {
+    fireEvent.click(screen.getByRole('button', { name: name === here ? strings['scope.all'] : here }));
+  }
+  return screen.getByRole('menuitemradio', { name });
+};
 const S = strings as Record<string, string>;
-const k = (sid: string) => `${PERSONAL}/${sid}`;
+const k =(sid: string) => `${PERSONAL}/${sid}`;
 
 beforeEach(() => {
+  // The pane is the terminal's: in a browser the chats stand in the Hub's menu and /ai is the start page (Pane.heading.test.tsx, tab.window.test.tsx).
+  vi.spyOn(webHostEnv, 'browserPage', 'get').mockReturnValue(false);
   // The pane takes the page region's width: a wide page draws pane and main side by side.
   Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => 1300 });
 });
@@ -94,6 +113,7 @@ afterEach(() => {
   cleanup();
   queryClient.clear();
   vi.useRealTimers();
+  vi.restoreAllMocks();
   delete (HTMLElement.prototype as { clientWidth?: number }).clientWidth;
 });
 
@@ -102,11 +122,27 @@ describe('the pane on the chat routes', () => {
     const router = await open('/ai');
     const nav = await screen.findByRole('navigation', { name: strings['pane.label'] });
     expect(within(nav).getByRole('link', { name: strings['pane.newChat'] })).toHaveAttribute('href', expect.stringContaining('/ai/new'));
-    const sw = within(nav).getByRole('list', { name: strings['switch.label'] });
-    expect(within(sw).getAllByRole('link').map((a) => a.textContent)).toEqual([strings['switch.chats'], strings['switch.agents'], strings['switch.auto'], strings['switch.knowledge'], strings['switch.settings']]);
-    expect(within(sw).getByRole('link', { name: strings['switch.chats'] })).toHaveAttribute('aria-current', 'page');
-    expect(await screen.findByRole('heading', { level: 1, name: newChatStrings.title })).toBeInTheDocument();
+    const sw = await screen.findByRole('list', { name: strings['switch.label'] });
+    const [chats, ...other] = within(sw).getAllByRole('link');
+    expect(chats).toHaveTextContent(strings['switch.chats']);
+    expect(chats).toHaveAttribute('aria-current', 'page');
+    for (const a of other) expect(a).not.toHaveAttribute('aria-current');
+    expect(other.map((a) => a.textContent)).toEqual([strings['switch.agents'], strings['switch.auto'], strings['switch.knowledge'], strings['switch.settings']]);
+    expect(await screen.findByRole('heading', { level: 1, name: newPageStrings.title })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/ai');
+  });
+
+  it('a saved approval is in Needs you, while a missed one has only a quiet label', async () => {
+    const world = chatWorld();
+    world.gates = [];
+    world.sessions = [
+      { id: 'saved', first_message: 'Review edits', card_status: 'waiting' },
+      { id: 'late', first_message: 'List files', card_status: 'not_decided' },
+    ];
+    await open('/ai', { world });
+    expect(await screen.findByText(strings['mark.notDecided'])).toBeInTheDocument();
+    expect(screen.getAllByRole('img', { name: strings['mark.needs'] })).toHaveLength(1);
+    expect(rowsShown()[0]).toBe(k('saved'));
   });
 
   it('Needs you first, then the days; the Bot own session (agent bot or a Bot session) and drafts are not listed', async () => {
@@ -121,7 +157,7 @@ describe('the pane on the chat routes', () => {
     for (const hidden of ['s-bot', 's-botown', 's-draft']) expect(rowsShown()).not.toContain(k(hidden));
     // The count leaves the hidden sessions out (meta.total counts them): all 5 listed are shown, no "Showing 5 of 8".
     expect(screen.queryByText(/Showing \d+ of/)).toBeNull();
-    expect(screen.getAllByText('Fix the failing checkout tests').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Fix the failing sign-up tests').length).toBeGreaterThan(0);
     expect(screen.getByRole('img', { name: strings['mark.needs'] })).toBeInTheDocument();
   });
 
@@ -135,41 +171,43 @@ describe('the pane on the chat routes', () => {
     const router = await open('/ai');
     await waitFor(() => expect(rowsShown()).toContain(k('s-today')));
     const row = document.querySelector(`tr[data-row-id="${k('s-today')}"]`)!;
-    await userEvent.click(within(row as HTMLElement).getByText('Fix the failing checkout tests'));
+    await userEvent.click(within(row as HTMLElement).getByText('Fix the failing sign-up tests'));
     await waitFor(() => expect(router.state.location.pathname).toBe('/ai/c/s-today'));
     expect(router.state.location.search).toMatchObject({ computer: HANDLE, realm: PERSONAL });
     // The open chat is drawn selected, and its header names it with its computer, realm and folder.
-    expect(await screen.findByRole('heading', { level: 2, name: 'Fix the failing checkout tests' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 2, name: 'Fix the failing sign-up tests' })).toBeInTheDocument();
     const where = within(screen.getByRole('list', { name: head['head.meta'] }));
     // The computer is a chip (its name alone), the realm beside it.
     expect(where.getByText('atlas', { exact: true })).toBeInTheDocument();
     expect(where.getByText('· Personal')).toBeInTheDocument();
-    expect(where.getByText('/home/ada/projects/shop')).toBeInTheDocument();
+    expect(where.getByText('/home/ada/projects/my-app')).toBeInTheDocument();
   });
 
   it('the folder filter lives in the URL (?folder=): only that folder chats show', async () => {
-    await open(`/ai?folder=${encodeURIComponent('/home/ada/projects/shop')}`);
+    await open(`/ai?folder=${encodeURIComponent('/home/ada/projects/my-app')}`);
     await waitFor(() => expect(rowsShown()).toContain(k('s-today')));
     expect(rowsShown().sort()).toEqual([k('s-today'), k('s-wait')].sort());
   });
 
   // Agents has no index of its own: its side column shows the chats too. The agents table owns the plain address keys.
   it('/ai/agents keeps the chat list in the pane, with address keys of its own', async () => {
-    const router = await open(`/ai/agents?folder=${encodeURIComponent('/home/ada/projects/shop')}`);
+    const router = await open(`/ai/agents?folder=${encodeURIComponent('/home/ada/projects/my-app')}`);
     const nav = await screen.findByRole('navigation', { name: strings['pane.label'] });
     await waitFor(() => expect(nav.querySelector(`tr[data-row-id="${k('s-today')}"]`)).not.toBeNull());
     // The plain key is not the pane's: every folder's chats show.
     expect(nav.querySelectorAll('tr[data-row-id]').length).toBeGreaterThan(2);
-    await act(async () => { await router.navigate({ to: `/ai/agents?chatfolder=${encodeURIComponent('/home/ada/projects/shop')}` } as never); });
+    await act(async () => { await router.navigate({ to: `/ai/agents?chatfolder=${encodeURIComponent('/home/ada/projects/my-app')}` } as never); });
     await waitFor(() => expect([...nav.querySelectorAll('tr[data-row-id]')].map((r) => r.getAttribute('data-row-id')).sort()).toEqual([k('s-today'), k('s-wait')].sort()));
-    // The other sections keep their index, and no chat list.
+    // The other sections have their index above their screen, and the chats stay beside it: every folder's again, the filter's key is gone.
     await act(async () => { await router.navigate({ to: '/ai/knowledge/skills' } as never); });
-    await waitFor(() => expect(nav.querySelector('tr[data-row-id]')).toBeNull());
+    expect(await screen.findByRole('list', { name: strings['knowledge.label'] })).toBeInTheDocument();
+    const beside = screen.getByRole('navigation', { name: strings['pane.label'] });
+    await waitFor(() => expect(beside.querySelectorAll('tr[data-row-id]').length).toBeGreaterThan(2));
   });
 
   it('a folder page list (folder prop) shows that folder only, offers no folder filter and claims no total', async () => {
     function Folder({ at }: { at: ChatsAt }) {
-      return <ChatList at={at} chats={useChats(at)} handle={HANDLE} computerName="atlas" folder="/home/ada/projects/shop" />;
+      return <ChatList at={at} chats={useChats(at)} handle={HANDLE} computerName="atlas" folder="/home/ada/projects/my-app" />;
     }
     function Harness() {
       const at = useChatsAt();
@@ -191,7 +229,7 @@ describe('the pane on the chat routes', () => {
   });
 
   it('a list key (?q=) keeps the chat list; an old models key (?connect=) still moves to Models & keys', async () => {
-    const r1 = await open('/ai?q=checkout');
+    const r1 = await open('/ai?q=sign-up');
     await waitFor(() => expect(rowsShown()).toEqual([k('s-today')]));
     expect(r1.state.location.pathname).toBe('/ai');
     cleanup();
@@ -273,7 +311,9 @@ describe('bounded state reads and fresh lists', () => {
     // The Bot list answers without it: only the row's origin says it is a Bot's.
     w.bots = [{ id: 'ghost', name: 'Ghost', delegates: ['s-delegate'], unlisted: true }];
     await open('/ai', { world: w });
-    expect(await screen.findByText(strings['tag.botUnnamed'], { exact: true })).toBeInTheDocument();
+    await waitFor(() => expect(rowsShown()).toContain(k('s-delegate')));
+    const row = document.querySelector(`tr[data-row-id="${k('s-delegate')}"]`) as HTMLElement;
+    expect(await within(row).findByText(strings['tag.botUnnamed'], { exact: true })).toBeInTheDocument();
   });
 
   it('re-lists sessions when the sessions token moves, and gates when theirs moves; an unchanged token re-lists nothing', async () => {
@@ -309,7 +349,7 @@ describe('bounded state reads and fresh lists', () => {
   it('a realm-pinned agent refusing realm=all is read again in its own realm', async () => {
     await open('/ai', { pinned: true }, 'all');
     await waitFor(() => expect(gets('/sessions').length).toBeGreaterThanOrEqual(2));
-    expect(await screen.findAllByText('Fix the failing checkout tests')).not.toHaveLength(0);
+    expect(await screen.findAllByText('Fix the failing sign-up tests')).not.toHaveLength(0);
     // The fallback is the plain listing (no realm on the wire), for the sessions and the gates alike.
     expect(sent.some((r) => r.route === chatRoutes.sessionsHere)).toBe(true);
     await waitFor(() => expect(sent.some((r) => r.route === chatRoutes.gatesHere)).toBe(true));
@@ -332,7 +372,11 @@ describe('the foot: computer · realm, Pause and Stop everything', () => {
     const where = (await screen.findByText(fill(strings['foot.where'], { computer: 'atlas', realm: 'Personal' }))).closest('[class*="where"]:not([class*="whereText"])') as HTMLElement;
     const menu = within(where).getByRole('button', { name: strings['gear.label'] });
     expect(where.lastElementChild!.contains(menu)).toBe(true);
-    expect(menu.querySelector('svg path')!.getAttribute('d')).toBe('M3 7h18M3 17h18M14 4v6M8 14v6');
+    const drawing = (el: Element) => [...el.querySelectorAll('svg path')].map((p) => p.getAttribute('d'));
+    const icons = render(<><i data-testid="sliders"><Icon name="sliders" /></i><i data-testid="settings"><Icon name="settings" /></i></>);
+    expect(drawing(menu).length).toBeGreaterThan(0);
+    expect(drawing(menu)).toEqual(drawing(icons.getByTestId('sliders')));
+    expect(drawing(menu)).not.toEqual(drawing(icons.getByTestId('settings')));
   });
 
   it('a failed pause read shows "Pause state unknown" with Try again in the foot, never a Pause button', async () => {
@@ -521,7 +565,8 @@ describe('phones (page under 840 px)', () => {
     Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => 390 });
     await open('/ai');
     await waitFor(() => expect(rowsShown()).toContain(k('s-today')));
-    expect(screen.queryByRole('heading', { name: newChatStrings.title })).toBeNull();
+    expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual([strings['pane.label']]);
+    expect(screen.queryByRole('heading', { name: newPageStrings.title })).toBeNull();
     cleanup();
     await open(`/ai/c/s-today?computer=${HANDLE}&realm=${PERSONAL}`);
     // The open chat's own header leads back to the list.
@@ -541,16 +586,19 @@ describe('phones: the Automations index above the screen', () => {
     await open('/ai/auto/workflows');
     const index = await screen.findByRole('list', { name: strings['auto.label'] });
     expect(screen.queryByRole('navigation', { name: strings['pane.label'] })).toBeNull();
-    expect(within(index).getAllByRole('link').map((a) => a.textContent)).toEqual([strings['auto.workflows'], strings['auto.loops'], strings['auto.todos']]);
-    expect(within(index).getByRole('link', { name: strings['auto.workflows'] })).toHaveAttribute('aria-current', 'page');
+    // The bar before the open one is the terminal's mark of where one is.
+    expect(within(index).getAllByRole('link').map((a) => a.textContent)).toEqual([`▌${strings['auto.workflows']}`, runsStrings['view.runs'], strings['auto.loops'], strings['auto.todos']]);
+    expect(within(index).getByRole('link', { name: `▌${strings['auto.workflows']}` })).toHaveAttribute('aria-current', 'page');
     expect(within(index).getByRole('link', { name: strings['auto.loops'] }).getAttribute('href')?.replace(/^#/, '')).toBe('/ai/auto/loops');
-    // Above the screen: the index comes before the screen's own heading in the page.
+    // Above the screen: the index is the last line of the head, under the title and before all the page holds.
     const title = await screen.findByRole('heading', { level: 1, name: wfStrings['wf.title'] });
-    expect(index.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(title.compareDocumentPosition(index) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const filters = await screen.findByRole('group', { name: 'Filters' });
+    expect(index.compareDocumentPosition(filters) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     cleanup();
     await open('/ai/auto/loops');
     const loops = await screen.findByRole('list', { name: strings['auto.label'] });
-    expect(within(loops).getByRole('link', { name: strings['auto.loops'] })).toHaveAttribute('aria-current', 'page');
+    expect(within(loops).getByRole('link', { name: `▌${strings['auto.loops']}` })).toHaveAttribute('aria-current', 'page');
     expect(within(loops).getByRole('link', { name: strings['auto.workflows'] })).not.toHaveAttribute('aria-current');
   });
 
@@ -569,7 +617,6 @@ describe('the All computers chat list', () => {
   const [, ACME] = fixtureWorld.realms.map((r) => r.id);
   const byName = (n: string) => fixtureWorld.computers.find((c) => c.name === n)!;
   const borealis = byName('borealis');
-  const scopeRadio = (name: string) => screen.getByRole('radio', { name });
   const allWorld = (): ChatWorld => ({
     ...chatWorld(),
     elsewhere: { [borealis.id]: [{ id: 's-bor', realm: ACME, first_message: 'Ship the storefront', last_request_at: new Date(Date.now() - 5 * 60_000).toISOString() }] },
@@ -579,7 +626,8 @@ describe('the All computers chat list', () => {
   it('the list offers This computer and All computers; This computer is the default and lists this computer only', async () => {
     await open('/ai', { world: allWorld() }, 'all');
     await waitFor(() => expect(rowsShown()).toContain(k('s-today')));
-    expect(scopeRadio(strings['scope.here'])).toHaveAttribute('aria-checked', 'true');
+    await userEvent.click(screen.getByRole('button', { name: here }));
+    expect(scopeRadio(here)).toHaveAttribute('aria-checked', 'true');
     expect(scopeRadio(strings['scope.all'])).toHaveAttribute('aria-checked', 'false');
     expect(drawn().some((x) => x.includes('s-bor'))).toBe(false);
   });
@@ -626,12 +674,12 @@ describe('the All computers chat list', () => {
     const atl = `${atlas.id}|${ACME}/s-bor`;
     await waitFor(() => expect(rowsShown()).toEqual(expect.arrayContaining([bor, atl])));
     await act(async () => { router.history.push(`/ai/c/s-bor?computer=borealis.${borealis.id.slice(-4)}&realm=${ACME}`); });
-    await waitFor(() => expect(document.querySelector(`tr[data-row-id="${bor}"]`)).toHaveAttribute('aria-selected', 'true'));
-    expect(document.querySelector(`tr[data-row-id="${atl}"]`)).not.toHaveAttribute('aria-selected', 'true');
+    await waitFor(() => expect(document.querySelector(`tr[data-row-id="${bor}"]`)).toHaveAttribute('aria-current', 'true'));
+    expect(document.querySelector(`tr[data-row-id="${atl}"]`)).not.toHaveAttribute('aria-current');
     // The same chat on atlas: its own row is the marked one.
     await act(async () => { router.history.push(`/ai/c/s-bor?computer=${HANDLE}&realm=${ACME}`); });
-    await waitFor(() => expect(document.querySelector(`tr[data-row-id="${atl}"]`)).toHaveAttribute('aria-selected', 'true'));
-    expect(document.querySelector(`tr[data-row-id="${bor}"]`)).not.toHaveAttribute('aria-selected', 'true');
+    await waitFor(() => expect(document.querySelector(`tr[data-row-id="${atl}"]`)).toHaveAttribute('aria-current', 'true'));
+    expect(document.querySelector(`tr[data-row-id="${bor}"]`)).not.toHaveAttribute('aria-current');
   });
 
   it('a chat open on another computer adds no "Some chats may not be shown" line under All computers (the list says what it said without it)', async () => {
@@ -644,7 +692,7 @@ describe('the All computers chat list', () => {
     await act(async () => { await new Promise((r) => setTimeout(r, PENDING_NOTE_MS + 300)); });
     const without = partials();
     await act(async () => { router.history.push(`/ai/c/s-bor?computer=borealis.${borealis.id.slice(-4)}&realm=${ACME}`); });
-    await waitFor(() => expect(document.querySelector(`tr[data-row-id="${bor}"]`)).toHaveAttribute('aria-selected', 'true'));
+    await waitFor(() => expect(document.querySelector(`tr[data-row-id="${bor}"]`)).toHaveAttribute('aria-current', 'true'));
     await act(async () => { await new Promise((r) => setTimeout(r, PENDING_NOTE_MS + 300)); });
     expect(partials()).toBe(without);
   });
@@ -680,7 +728,7 @@ describe('the All computers chat list', () => {
   it('keeps separate retries for two failed chat reads inside one notice', async () => {
     const stall: { sessions?: Stall } = {};
     await open('/ai', { world: allWorld(), computersOnly: ['atlas', 'borealis'], stall }, 'all');
-    await userEvent.click(await screen.findByRole('radio', { name: strings['scope.all'] }));
+    await userEvent.click(scopeRadio(strings['scope.all']));
     await waitFor(() => expect(rowsShown()).toContain(`${borealis.id}|${ACME}/s-bor`));
     stall.sessions = 'failed';
     await act(async () => { await queryClient.refetchQueries(); });
@@ -698,8 +746,7 @@ describe('the All computers chat list', () => {
     w.gates = [];
     await open('/ai', { world: w }, 'all');
     // This computer has no chat either: its empty state offers the way to All computers.
-    await waitFor(() => expect(screen.queryByRole('radio', { name: strings['scope.all'] }) ?? screen.queryByRole('button', { name: strings['scope.toAll'] })).not.toBeNull());
-    await userEvent.click(screen.queryByRole('radio', { name: strings['scope.all'] }) ?? screen.getByRole('button', { name: strings['scope.toAll'] }));
+    await userEvent.click(await screen.findByRole('button', { name: strings['scope.toAll'] }));
     expect(await screen.findByText(strings['empty.none'])).toBeInTheDocument();
     const summary = await screen.findByRole('button', { name: /2 computers are stopped/ });
     expect(summary).toHaveAttribute('aria-expanded', 'false');
@@ -715,7 +762,7 @@ describe('the All computers chat list', () => {
     w.gates = [{ session_id: 's-wait' }, { session_id: 's-old' }];
     w.omitted = 1;
     await open('/ai', { world: w, computersOnly: ['atlas'] }, 'all');
-    await userEvent.click(await screen.findByRole('radio', { name: strings['scope.all'] }));
+    await userEvent.click(scopeRadio(strings['scope.all']));
     await waitFor(() => expect(rowsShown()).toContain(`${atlas.id}|${k('s-today')}`));
     expect(S['group.partial'], 'group.partial is a string').toBeTruthy();
     await waitFor(() => expect(noteAfter('atlas')).toContain(S['group.partial']), { timeout: PENDING_NOTE_MS + 3000 });
@@ -730,7 +777,7 @@ describe('the All computers chat list', () => {
     await waitFor(() => expect(rowsShown()).toContain(`${atlas.id}|${k('s-today')}`));
     await waitFor(() => expect(gets('/changes/stream').length).toBeGreaterThan(0));
     expect(new Set(gets('/changes/stream').map((r) => r.target?.container.id))).toEqual(new Set([atlas.id]));
-    await userEvent.click(scopeRadio(strings['scope.here']));
+    await userEvent.click(scopeRadio(here));
     await waitFor(() => expect(rowsShown()).toContain(k('s-today')));
     expect(drawn()).not.toContain('# atlas');
   });
@@ -751,7 +798,7 @@ describe('the All computers chat list', () => {
     w.sessions = Array.from({ length: 60 }, (_, i) => ({ id: `s-${i}`, first_message: `chat ${i}`, cwd: '/home/ada', last_request_at: new Date(Date.now() - (i + 1) * 60_000).toISOString() }));
     w.gates = [];
     await open('/ai', { world: w }, 'all');
-    await userEvent.click(await screen.findByRole('radio', { name: strings['scope.all'] }));
+    await userEvent.click(scopeRadio(strings['scope.all']));
     await waitFor(() => expect(rowsShown()).toContain(`${atlas.id}|${k('s-0')}`));
     expect(rowsShown()).not.toContain(`${atlas.id}|${k('s-55')}`);
     await userEvent.click(await screen.findByRole('button', { name: /^(Load more|Show more)$/ }));
@@ -783,7 +830,7 @@ describe('the All computers chat list', () => {
     w.elsewhere = {};
     setFeedConnectForTests(heldFeed(w));
     await open('/ai', { world: w, computersOnly: ['atlas'], computersDown: down });
-    await userEvent.click(await screen.findByRole('radio', { name: strings['scope.all'] }));
+    await userEvent.click(scopeRadio(strings['scope.all']));
     await waitFor(() => expect(rowsShown()).toContain(`${atlas.id}|${k('s-today')}`));
     await waitFor(() => expect(screen.queryByText(strings['list.partial'])).toBeNull());
     down.on = true;
@@ -800,7 +847,7 @@ describe('the All computers chat list', () => {
     w.gates = [{ session_id: 's-wait' }, { session_id: 's-old' }];
     w.omitted = 1;
     await open('/ai', { world: w }, 'all');
-    await userEvent.click(await screen.findByRole('radio', { name: strings['scope.all'] }));
+    await userEvent.click(scopeRadio(strings['scope.all']));
     await waitFor(() => expect(rowsShown()).toContain(`${atlas.id}|${k('s-today')}`));
     // A read still out shows once atlas's own grace has run, so the longer wait.
     await waitFor(() => expect(noteAfter('atlas')).toContain(S['group.partial']), { timeout: PENDING_NOTE_MS + 3000 });
@@ -811,7 +858,7 @@ describe('the All computers chat list', () => {
     w.gates = [{ session_id: 's-50' }];
     w.elsewhere = {};
     await open('/ai', { world: w, computersOnly: ['atlas'] });
-    await userEvent.click(await screen.findByRole('radio', { name: strings['scope.all'] }));
+    await userEvent.click(scopeRadio(strings['scope.all']));
     await waitFor(() => expect(rowsShown()).toContain(`${atlas.id}|${k('s-50')}`));
     expect(rowsShown()).toHaveLength(51);
     await userEvent.click(await screen.findByRole('button', { name: /^(Load more|Show more)$/ }));
@@ -825,7 +872,7 @@ describe('the All computers chat list', () => {
     await open('/ai', { world: w });
     await userEvent.click(await screen.findByRole('button', { name: strings['scope.toAll'] }));
     expect(await screen.findByText(strings['empty.none'])).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: strings['scope.toHere'] }));
+    await userEvent.click(screen.getByRole('button', { name: interpolate(strings['scope.toHere'], { computer: 'atlas' }) }));
     expect(await screen.findByRole('button', { name: strings['scope.toAll'] })).toBeInTheDocument();
   });
 });
@@ -915,12 +962,11 @@ describe('coverage x view: never "No chats"; the generic notice unless proven co
     { name: 'offline while every read is idle', views: ALL3, world: one, before: 'clean', then: async () => { act(() => setBrowserOnline(false)); }, want: 'partial' },
   ];
 
-  // This computer settles first (rows, or its empty state), then the way to All computers it shows: the scope control
-  // with rows, the empty state's link without (the kit draws no toolbar there).
+  // This computer settles first (rows, or its empty state), then the way to All computers it shows: the head's menu with rows, the
+  // empty state's own link without.
   async function toAll() {
     await waitFor(() => expect(rowsShown().length > 0 || screen.queryByText(strings['empty.none']) !== null).toBe(true));
-    const radio = screen.queryByRole('radio', { name: strings['scope.all'] });
-    await userEvent.click(radio ?? screen.getByRole('button', { name: strings['scope.toAll'] }));
+    await userEvent.click(rowsShown().length > 0 ? scopeRadio(strings['scope.all']) : screen.getByRole('button', { name: strings['scope.toAll'] }));
   }
 
   async function openView(v: View, o: ChatRuleOpts) {
@@ -952,7 +998,8 @@ describe('coverage x view: never "No chats"; the generic notice unless proven co
     if (want === 'none') {
       expect(await screen.findByText(strings['empty.none'])).toBeInTheDocument();
       expect(screen.getByRole('button', { name: strings['list.refresh'] })).toBeInTheDocument();
-      if (showMoreToo) expect(screen.getByRole('button', { name: strings['all.showMore'] })).toBeInTheDocument();
+      // All computers draws the changes of a moment together (AllReads GATHER_MS), so the button may follow the words by that much.
+      if (showMoreToo) expect(await screen.findByRole('button', { name: strings['all.showMore'] })).toBeInTheDocument();
     } else {
       await waitFor(() => expect(rowsShown().length).toBeGreaterThan(0));
       if (want === 'partial' && group) {
@@ -1166,11 +1213,11 @@ describe('the list row menu: Rename, Close and Delete, each to the row\'s own co
   };
   afterEach(() => resetChatScopeForTests());
 
-  it('a row\'s ⋯ menu has Rename, Close and Delete; opening a dialog neither opens the chat nor sends', async () => {
+  it('a row\'s ⋯ menu has Rename, Export, Close, Copy and Delete; opening a dialog neither opens the chat nor sends', async () => {
     const router = await open('/ai', {}, undefined, [renameRule]);
     await waitFor(() => expect(rowsShown()).toContain(k('s-today')));
     await rowMenu(k('s-today'));
-    expect((await screen.findAllByRole('menuitem')).map((x) => x.textContent ?? '')).toEqual([expect.stringContaining('Rename'), expect.stringContaining('Close'), expect.stringContaining('Delete')]);
+    expect((await screen.findAllByRole('menuitem')).map((x) => x.textContent ?? '')).toEqual([expect.stringContaining('Rename'), expect.stringContaining('Export'), expect.stringContaining('Close'), 'Copy', expect.stringContaining('Delete')]);
     await userEvent.click(await screen.findByRole('menuitem', { name: /Rename/ }));
     expect(await screen.findByRole('alertdialog')).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/ai');
@@ -1202,7 +1249,7 @@ describe('the list row menu: Rename, Close and Delete, each to the row\'s own co
     };
     await open('/ai', { world }, 'all', [renameRule]);
     await waitFor(() => expect(rowsShown()).toContain(k('s-today')));
-    await userEvent.click(screen.getByRole('radio', { name: strings['scope.all'] }));
+    await userEvent.click(scopeRadio(strings['scope.all']));
     const bor = `${borealis.id}|${ACME}/s-bor`;
     await waitFor(() => expect(rowsShown()).toContain(bor));
     for (const [id, name] of [[bor, 'On borealis'], [`${atlas.id}|${k('s-today')}`, 'On atlas']] as const) {
@@ -1228,7 +1275,7 @@ describe('the list row menu: Rename, Close and Delete, each to the row\'s own co
     };
     await open('/ai', { world }, 'all', [renameRule]);
     await waitFor(() => expect(rowsShown()).toContain(k('s-today')));
-    await userEvent.click(screen.getByRole('radio', { name: strings['scope.all'] }));
+    await userEvent.click(scopeRadio(strings['scope.all']));
     const bor = `${borealis.id}|${ACME}/s-bor`;
     await waitFor(() => expect(rowsShown()).toContain(bor));
     await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
@@ -1246,7 +1293,7 @@ describe('the list row menu: Rename, Close and Delete, each to the row\'s own co
   });
   it('a list whose computer has no handle yet has no row actions (no chat identity can be built)', async () => {
     function Bare({ at }: { at: ChatsAt }) {
-      return <ChatList at={at} chats={useChats(at)} handle="" computerName="atlas" folder="/home/ada/projects/shop" />;
+      return <ChatList at={at} chats={useChats(at)} handle="" computerName="atlas" folder="/home/ada/projects/my-app" />;
     }
     function Harness() {
       const at = useChatsAt();
@@ -1335,7 +1382,7 @@ describe('the list row menu: Rename, Close and Delete, each to the row\'s own co
     };
     await open('/ai', { world }, 'all', [deleteRule()]);
     await waitFor(() => expect(rowsShown()).toContain(k('s-today')));
-    await userEvent.click(screen.getByRole('radio', { name: strings['scope.all'] }));
+    await userEvent.click(scopeRadio(strings['scope.all']));
     const bor = `${borealis.id}|${ACME}/s-bor`;
     await waitFor(() => expect(rowsShown()).toContain(bor));
     await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
@@ -1379,7 +1426,7 @@ describe('the list row menu: Rename, Close and Delete, each to the row\'s own co
     });
     await open('/ai', {}, PERSONAL, [held]);
     await waitFor(() => expect(rowsShown()).toContain(k('s-today')));
-    await userEvent.click(screen.getByRole('radio', { name: strings['scope.all'] }));
+    await userEvent.click(scopeRadio(strings['scope.all']));
     await waitFor(() => expect(rowsShown()).toContain(`${atlas.id}|${k('s-today')}`));
     await pressDelete(`${atlas.id}|${k('s-today')}`);
     await waitFor(() => expect(deletes()).toHaveLength(1));

@@ -108,16 +108,16 @@ export function folderScriptsOf(raw: unknown, exec: number): FolderScript[] {
   }
   return out;
 }
-const folderQ = defineQuery<unknown, unknown, number>(scriptListRoute, {
-  input: (exec) => ({ index: exec, query: { recursive: true, metadata: true, include_comments: true } }),
+const folderQ = defineQuery<unknown, unknown, { exec: number; target?: Target | undefined }>(scriptListRoute, {
+  input: ({ exec, target }) => ({ index: exec, query: { recursive: true, metadata: true, include_comments: true }, ...(target ? { target } : {}) }),
   staleTime: 30_000,
 });
-/** One Exec folder's scripts on the shown computer (`exec` 1..9999), read while `enabled`: `data` once read, `failed` when
- *  the last read failed. Every cell naming a script of the same folder shares the one read. */
-export function useFolderScripts(exec: number, enabled: boolean): { data: FolderScript[] | undefined; failed: boolean } {
+/** One Exec folder's scripts on a computer (`target`; absent: the shown one), `exec` 1..9999, read while `enabled`: `data`
+ *  once read, `failed` when the last read failed. Every cell naming a script of the same folder shares the one read. */
+export function useFolderScripts(exec: number, enabled: boolean, target?: Target): { data: FolderScript[] | undefined; failed: boolean } {
   const shown = useCurrentComputer() !== null;
-  const ok = enabled && shown && execIndex(exec);
-  const q = folderQ.use(ok ? exec : 1, { enabled: ok });
+  const ok = enabled && (shown || !!target) && execIndex(exec);
+  const q = folderQ.use({ exec: ok ? exec : 1, target }, { enabled: ok });
   const raw = ok && q.isSuccess ? q.data : undefined;
   return useMemo(() => ({ data: raw === undefined ? undefined : folderScriptsOf(raw, exec), failed: ok && q.isError }), [raw, exec, ok, q.isError]);
 }

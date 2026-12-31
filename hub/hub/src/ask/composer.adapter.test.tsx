@@ -246,11 +246,12 @@ describe('Send while an earlier message is in flight', () => {
 
 describe('the Approve automatically note keeps the rejection', () => {
   const refusal = { status: 422, code: 'bad_request' };
-  it('a refused switch shows its sentence and a Details control with Copy details for support', () => {
+  it('a refused switch shows its sentence and a Details control with Copy details for support', async () => {
     mount('Hello', { snap: { auto: { cap: true, on: true, busy: false, err: 'ask.autoFailOff', errE: refusal, note: '' } } });
     const note = screen.getByText(strings['ask.autoFailOff']).closest('p') as HTMLElement;
     fireEvent.click(within(note).getByRole('button', { name: stateStrings['err.details'] }));
-    expect(screen.getByRole('button', { name: new RegExp(stateStrings['err.copy']) })).toBeTruthy();
+    // The dialog's file comes with the first press.
+    expect(await screen.findByRole('button', { name: new RegExp(stateStrings['err.copy']) }, { timeout: 15000 })).toBeTruthy();
   });
   it('a note with no rejection (an unread mode) shows no Details control', () => {
     mount('Hello', { snap: { auto: { cap: true, on: null, busy: false, err: 'ask.autoUnknown', note: '' } } });

@@ -293,12 +293,14 @@ export const PAGE_MAX = 4;
  * Puts a tile on the Board: in the active slot when it is empty, else the first empty slot, else a new slot: split
  * from the active one, or, on a Fit Board that holds PAGE_MAX slots or more or with `last` (the caller sees it paging),
  * from the last one (as splitEnd), so tiles on earlier pages never shift. A maximised tile gives way: the maximise moves to the new tile (as it moves with focus), so the
- * new tile shows. Answers the Board and the slot it went to, or BOARD_FULL at MAX_SLOTS.
+ * new tile shows. Answers the Board and the slot it went to, or BOARD_FULL at MAX_SLOTS. `kept`: empty slots that are taken
+ * already (an app opens in them), so the tile goes elsewhere.
  */
-export function addTile(b: Board, tile: Tile, rand: Rand, taken: Set<string> = boardTids(b), last = false): { board: Board; slot: string } | Refusal {
+const NONE_KEPT: ReadonlySet<string> = new Set();
+export function addTile(b: Board, tile: Tile, rand: Rand, taken: Set<string> = boardTids(b), last = false, kept: ReadonlySet<string> = NONE_KEPT): { board: Board; slot: string } | Refusal {
   const ids = boardSlots(b);
   const shown = (x: Board, slot: string): Board => (x.max ? { ...x, max: slot } : x);
-  const target = !b.tiles[b.active] ? b.active : ids.find((s) => !b.tiles[s]);
+  const target = [b.active, ...ids].find((s) => !b.tiles[s] && !kept.has(s));
   if (target) return { board: shown({ ...b, tiles: { ...b.tiles, [target]: withTid(tile, rand, taken) }, active: target }, target), slot: target };
   if (ids.length >= MAX_SLOTS) return { refused: 'BOARD_FULL' };
   const fresh = newId('s', rand, ids);

@@ -43,7 +43,7 @@ export interface ProgramPickerProps {
   /** Hint shown while the field is empty. */
   placeholder?: string;
   /** Current availability of the choices. */
-  status?: { error?: unknown; onRetry?: () => void };
+  status?: { error: unknown; onRetry?: () => void };
   /** Prevent interaction while keeping the control visible. */
   isDisabled?: boolean;
   /** Extra class for the component root. */

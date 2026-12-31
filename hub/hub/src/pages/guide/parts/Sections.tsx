@@ -3,9 +3,8 @@
 import {
   ActionCards,
   ActionMenu,
-  AnatomySection,
   EmptyState,
-  Icon,
+  SignText,
   IconButton,
   Link,
   PageLinkTo,
@@ -48,8 +47,8 @@ import {
   type DoorId,
   type GuideFacts,
   type LinkRow,
-  type SectionId,
 } from '../logic';
+import PartSection from './PartSection';
 import { AddressRow } from './AddressRow';
 import { DoorPanel } from './DoorPanel';
 import { TopicList } from './TopicList';
@@ -61,26 +60,8 @@ const PROGRAM_ICON: Readonly<Record<LinkRow[0], IconName>> = {
   pipe: 'share', cron: 'schedules', notifications: 'bell', exec: 'scripts', curl: 'globe', watch: 'eye', http: 'link',
 };
 
-interface SectionProps {
-  id: SectionId;
-  title: string;
-  lede?: string;
-  /** The section's own links, in its head: the page it is about, its docs. */
-  actions?: SectionActions;
-  /** Optional AnatomySection data state (loading / notHere / readFailed / ready). */
-  state?: SectionState;
-  /** One closing line under the body. */
-  note?: string;
-  children?: ReactNode;
-}
-
-export function Section({ id, title, lede, actions, state, note, children }: SectionProps) {
-  return (
-    <AnatomySection id={`guide-${id}`} headingStyle="feature" title={title} description={lede} actions={actions} state={state} note={note}>
-      {children}
-    </AnatomySection>
-  );
-}
+/** A section of the terminal's one page, a part of the reference on the web (PartSection and its terminal twin). */
+export const Section = PartSection;
 
 /** Short lines of a section, each with a small mark that says what it is about. */
 function Points({ children }: { children: ReactNode }) {
@@ -89,12 +70,7 @@ function Points({ children }: { children: ReactNode }) {
 
 function Point({ icon, children }: { icon: IconName; children: ReactNode }) {
   return (
-    <li className={s.point}>
-      <span className={s.pointMark}>
-        <Icon name={icon} />
-      </span>
-      <span>{children}</span>
-    </li>
+    <li><SignText sign={{ icon }}>{children}</SignText></li>
   );
 }
 
@@ -112,21 +88,27 @@ export function useDocsLink(facts: GuideFacts | undefined, path: string): AnyAct
   return href ? { id: 'docs', label: t('action.docs'), href, icon: 'external' } : null;
 }
 
-export function AskSection({ onOpenAsk }: { onOpenAsk: (text: string) => void }) {
+export function useAgentAction(onOpenAsk: (text: string) => void) {
   const t = useStrings(strings);
   const coarse = useMedia('(pointer: coarse)');
   const phone = useIsPhone();
   const touch = coarse || phone;
   // The Agent chord as this platform's key list writes it (the terminal binds Alt+J: Ctrl+J is a line feed there).
   const askKey = useShortcuts().flatMap((g) => g.rows).find((r) => r.keys.length === 1 && /[ +]J$/.test(r.keys[0] ?? ''))?.keys[0] ?? t('ask.shortcut');
+  const name = t('ask.openName', { keys: askKey });
+  return askOn() ? { label: touch ? t('ask.open') : name, ariaLabel: name, icon: 'sparkle' as const, onPress: () => onOpenAsk('') } : undefined;
+}
+
+export function AskSection({ onOpenAsk, primary, computer }: { computer?: string | undefined; onOpenAsk: (text: string) => void; primary?: ReturnType<typeof useAgentAction> }) {
+  const t = useStrings(strings);
   // Only the Hub's Home reopens the Welcome (?intro=1): offered in the section head while this load serves Home.
   const homeInHub = usePageLink('home')?.kind === 'hub';
   const secondary: readonly [AnyAction] | undefined = homeInHub
     ? [{ id: 'welcome-again', label: t('welcome.again'), href: home.intro }]
     : undefined;
-  const actions: SectionActions | undefined = askOn()
+  const actions: SectionActions | undefined = primary
     ? {
-        primary: { id: 'open-agent', label: touch ? t('ask.open') : t('ask.openName', { keys: askKey }), name: t('ask.openName', { keys: askKey }), icon: 'sparkle', onPress: () => onOpenAsk('') },
+        primary: { id: 'open-agent', label: primary.label, name: primary.ariaLabel, icon: primary.icon, onPress: primary.onPress },
         ...(secondary ? { secondary } : {}),
       }
     : secondary
@@ -138,7 +120,7 @@ export function AskSection({ onOpenAsk }: { onOpenAsk: (text: string) => void })
         <SuggestionActions
           label={t('ask.draft')}
           actions={[
-            { id: 'processes', label: t('ask.processes'), icon: 'computer', onPress: () => onOpenAsk(t('ask.processes')) },
+            { id: 'processes', label: t('ask.processes', { name: computer || t('computer.this') }), icon: 'computer', onPress: () => onOpenAsk(t('ask.processes', { name: computer || t('computer.this') })) },
             { id: 'space', label: t('ask.space'), icon: 'files', onPress: () => onOpenAsk(t('ask.space')) },
           ]}
         />
@@ -258,6 +240,8 @@ const TOOLS: readonly Tool[] = [
   { id: 'board', icon: 'board', href: board.board },
   { id: 'bots', icon: 'bot', href: bots.list, docs: '/kit/agent/bot-urls/' },
 ];
+// The drawn signs, the same as the menu's; a terminal keeps the icon's mark.
+const TOOL_SIGN = { agent: 'ai', terminal: 'terminal', screen: 'screen', files: 'folder', browser: 'window', board: 'board', bots: 'bot' } as const;
 
 export function ToolsSection({ facts }: { facts: GuideFacts | undefined }) {
   const t = useStrings(strings);
@@ -287,6 +271,7 @@ export function ToolsSection({ facts }: { facts: GuideFacts | undefined }) {
             return {
               id: tool.id,
               icon: tool.icon,
+              pixel: TOOL_SIGN[tool.id as keyof typeof TOOL_SIGN],
               title,
               body: t(`tool.${tool.id as 'agent'}`),
               actions: (
@@ -307,6 +292,7 @@ export function ToolsSection({ facts }: { facts: GuideFacts | undefined }) {
           {
             id: 'more',
             icon: 'programs',
+            pixel: 'program',
             title: t('tool.more'),
             body: t('tool.moreBody'),
             actions: (
@@ -327,10 +313,10 @@ export function ToolsSection({ facts }: { facts: GuideFacts | undefined }) {
 const RECIPES: readonly { n: 1 | 2 | 3 | 4 | 5 | 6; icon: IconName; href: string }[] = [
   { n: 1, icon: 'browser', href: computers.list },
   { n: 2, icon: 'qr', href: bots.list },
-  { n: 3, icon: 'realm', href: '/home' },
-  { n: 4, icon: 'search', href: '/home' },
+  { n: 3, icon: 'realm', href: home.home },
+  { n: 4, icon: 'search', href: home.home },
   { n: 5, icon: 'scripts', href: bots.list },
-  { n: 6, icon: 'play', href: '/home' },
+  { n: 6, icon: 'play', href: programs.list },
 ];
 
 export function TrySection() {
@@ -366,9 +352,8 @@ export function RealmsSection({ facts }: { facts: GuideFacts | undefined }) {
         <Point icon="realm">{t('realms.pick')}</Point>
         <Point icon="key">{t('realms.keys')}</Point>
         {docs ? (
-          <li className={s.pointLink}>
-            <Icon name="guide" />
-            <Link href={docs} variant="nav">{t('realms.how')}</Link>
+          <li>
+            <SignText sign={{ icon: 'guide' }}><Link href={docs} variant="nav">{t('realms.how')}</Link></SignText>
           </li>
         ) : null}
       </Points>

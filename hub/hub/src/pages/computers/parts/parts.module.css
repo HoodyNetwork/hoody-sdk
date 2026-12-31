@@ -31,6 +31,12 @@
   white-space: normal;
 }
 
+/* The name is a link: nothing cuts its focus ring, and a long one wraps. */
+.serverLabel > span:last-child:has(a) {
+  overflow: visible;
+  white-space: normal;
+}
+
 .realmChips {
   display: inline-flex;
   align-items: center;
@@ -99,7 +105,6 @@
 /* The colour swatch and its #RRGGBB as one press target (ColourButton), and a Tag that opens its note (OutsideTag):
    both keep the text colour of the line they sit in, not the link colour. */
 .colourButton {
-  gap: var(--sp-2);
   color: inherit;
 }
 
@@ -125,14 +130,6 @@
   color: var(--hx-muted);
   font-size: var(--fs-sm);
   line-height: var(--lh-snug);
-}
-
-.cards {
-  display: grid;
-
-  /* min(): one column when the panel is narrower than a tile, never a sideways scroll. */
-  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
-  gap: var(--sp-3);
 }
 
 /* The drawer's room row: the fill meter takes what is left (it may shrink), the count ("2 of 8") keeps its own width on
@@ -194,6 +191,11 @@
   min-inline-size: 0;
 }
 
+.nameLine:has(> [data-hx-tag]) > .nameStrong {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+}
+
 .nameText {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -208,8 +210,8 @@
   margin-inline: auto;
 }
 
-/* The card with the offers stands on the page's own left edge, under the tabs, as wide as the page. */
-.zeroWrap:has([data-arrival]) {
+/* The card with the offers, and the example of a page without a server, stand on the page's own left edge, under the tabs, as wide as the page. */
+.zeroWrap:has([data-arrival], [data-server-pitch]) {
   max-inline-size: none;
   margin-inline: 0;
 }
@@ -326,11 +328,13 @@
 /* Narrow: one row per program, the name on the left, its menu of actions in the band on the right. The switch stays at
    768 px (touch 840 px, the block below), where the strip has always turned into rows. */
 @container ytiles (width < 768px) {
+  /* The rows end on the lines of the card's head: signs under its sign, names under its title, the dots under its link. */
   .tiles {
     grid-template-columns: minmax(0, 1fr);
     border: 0;
     border-radius: 0;
     background: transparent;
+    overflow: visible;
   }
 
   .stripCell {
@@ -346,10 +350,10 @@
   .stripTile {
     flex-direction: row;
     justify-content: flex-start;
-    gap: var(--sp-3);
+    gap: var(--sp-2);
     min-inline-size: 0;
     min-block-size: 52px;
-    padding-inline: var(--sp-2);
+    padding-inline: 0 var(--sp-2);
     text-align: start;
   }
 
@@ -358,12 +362,16 @@
     margin-inline-start: auto;
   }
 
+  /* The accent edge stands beside the row, in the card's own margin: inside it would lie on the sign. */
   .stripCell:hover > .stripTile:not(:disabled),
   .stripCell:has(:focus-visible) > .stripTile {
-    box-shadow: inset 3px 0 0 var(--hx-acc);
+    box-shadow: -3px 0 0 var(--hx-acc);
   }
 
+  /* The button is wider than its dots: that room is taken back, so the dots end on the line. */
   .stripCell > .stripActions {
+    margin-inline-end: calc(-1 * var(--sp-3));
+    padding-inline-end: 0;
     border-block-start: 0;
     border-inline-start: 0;
     background-color: transparent;
@@ -379,7 +387,7 @@
 
   .stripTile {
     gap: var(--sp-2);
-    padding-inline: var(--sp-2);
+    padding-inline: 0 var(--sp-2);
   }
 }
 
@@ -436,7 +444,7 @@
   @container ytiles (width < 300px) {
     .stripCell > .stripActions {
       gap: 0;
-      padding-inline: var(--sp-1);
+      padding-inline: var(--sp-1) 0;
     }
   }
 }
@@ -545,12 +553,6 @@
   max-inline-size: none;
 }
 
-.renewal {
-  white-space: normal;
-  overflow-wrap: anywhere;
-  font-variant-numeric: tabular-nums;
-}
-
 .useText {
   display: flex;
   flex-direction: column;
@@ -559,19 +561,6 @@
 
 .warnText {
   color: var(--hx-warn);
-}
-
-.markedName {
-  display: inline-flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: var(--sp-2);
-  min-width: 0;
-}
-
-.markedName strong {
-  min-width: 0;
-  overflow-wrap: anywhere;
 }
 
 .nowrapRow {
@@ -598,19 +587,9 @@
   }
 }
 
-/* A Servers card's AI footer: a small heading, then the lanes, then the card's one upgrade, in one column.
-   On a wide rail card (three-up meters) its parts join the kit footer's three-column grid
-   (DataTable .cardsRail, which sets the grid and its gaps): the heading across the top, a lane a cell, the upgrade in
-   the cell after the lanes. The query is the kit's: the cards' own width, never the window's. */
-.ai {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--sp-1);
-  align-content: start;
-  min-width: 0;
-  font: var(--t-small);
-}
-
+/* The lanes in a Servers card's AI footer, one under another. On a wide rail card (three-up meters) they join the kit
+   footer's three-column grid (DataTable .cardsRail, which sets the grid and its gaps), a lane a cell. The query is the
+   kit's: the cards' own width, never the window's. */
 .aiLanes {
   display: flex;
   flex-direction: column;
@@ -680,7 +659,6 @@
 
 /* The wide rail's overrides come after every base rule above: same specificity, so order decides. */
 @container cards-rail (width >= 940px) {
-  .ai,
   .aiLanes {
     display: contents;
   }
@@ -844,6 +822,24 @@
   gap: var(--sp-1);
   max-inline-size: 100%;
   overflow-wrap: anywhere;
+}
+
+/* What an address is stands whole before it: where there is little room the address is cut short, never the word "SSH". */
+.headItem[data-address] > :first-child {
+  flex: none;
+}
+
+/* Who is in a project, and the button to add somebody: side by side, one under the other where it is narrow. */
+.whoIsIn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3) var(--sp-4);
+}
+
+.whoIsIn > :first-child {
+  flex: 1 1 18rem;
 }
 
 /* Firewall: a direction's note on its own line in the rules table's empty state. */

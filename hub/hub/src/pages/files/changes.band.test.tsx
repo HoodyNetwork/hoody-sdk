@@ -9,10 +9,12 @@ import strings from './strings.en.json';
 import ts from './Transfer.strings.en.json';
 
 const h = vi.hoisted(() => ({ held: [] as unknown[], read: [] as string[], verdicts: {} as Record<string, { verdict: string; there?: boolean }>, folders: {} as Record<string, { name: string; dir: boolean }[]>, compare: null as unknown, copyOn: [] as boolean[] }));
+vi.mock('./questionAddress', () => ({ useHeldQuestion: () => undefined, useQuestionAddress: () => undefined })); // the lines alone: no router here
 vi.mock('./data', async (importOriginal) => {
   const m = await importOriginal<typeof Data>();
   return {
     ...m,
+    useExtractRun: () => undefined,
     useHeldOn: (id: string) => h.held.filter((x) => (x as { identity: { computer: string } }).identity.computer === id),
     useFilesChange: (kind: string) => ({ readBack: () => { h.read.push(kind); return Promise.resolve(true); } }),
     verdictOf: (id: { op?: string }) => (id.op ? h.verdicts[id.op] : undefined),

@@ -10,7 +10,7 @@
  Vault                 │  Web address        https://www.ada.dev ⇗  [copy]
                        │  Port               3000
 On atlas ▾             │  State              ● Active
- Programs              │  The domain itself  www only
+ Programs & apps       │  The domain itself  www only
  Schedules             │
  Scripts               │  ── Change where it points ───────────────────────────────────────────────────────────────────
  Logs                  │  For now, only www.ada.dev opens your computer. ada.dev itself isn't

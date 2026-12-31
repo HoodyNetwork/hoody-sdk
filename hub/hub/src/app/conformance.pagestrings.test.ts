@@ -73,18 +73,20 @@ describe('page boot strings', () => {
       expect(() => definePage(m as unknown as PageManifest)).toThrow('string key "cmd.go" missing');
     });
     it('board carries its title, nav, plural navCount family and command, not its view strings', () => {
-      expect(Object.keys(page('board').strings).sort()).toEqual(['cmd.open', 'nav', 'nav.countTip_one', 'nav.countTip_other', 'nav.count_one', 'nav.count_other', 'title']);
+      expect(Object.keys(page('board').strings).sort()).toEqual(['board.new', 'cmd.open', 'nav', 'nav.countTip_one', 'nav.countTip_other', 'nav.count_one', 'nav.count_other', 'title']);
     });
-    it('ai carries its title, nav and the ten command labels', () => {
-      expect(Object.keys(page('ai').strings).sort()).toEqual(
-        ['cmd.anthropic', 'cmd.claude', 'cmd.connect', 'cmd.google', 'cmd.mimo', 'cmd.model', 'cmd.models', 'cmd.open', 'cmd.openai', 'cmd.spending', 'nav', 'title'],
-      );
+    it('ai carries its title, nav and its command labels', () => {
+      expect(Object.keys(page('ai').strings).sort()).toEqual([
+        'cmd.anthropic', 'cmd.chats', 'cmd.claude', 'cmd.connect', 'cmd.connections', 'cmd.google', 'cmd.instructions', 'cmd.loops', 'cmd.memory', 'cmd.mimo', 'cmd.model', 'cmd.models',
+        'cmd.newChat', 'cmd.newRole', 'cmd.newWorkflow', 'cmd.open', 'cmd.openai', 'cmd.roles', 'cmd.skills', 'cmd.spending', 'cmd.todos', 'cmd.workflows', 'nav', 'rules.emergency.title', 'title',
+      ]);
     });
     it.each(pages.filter((p) => p.id !== 'demo').map((p) => [p.id, p] as const))('%s: what the pipeline loaded is that projection of the disk table', (id, p) => {
       const whole = disk(`pages/${id}/strings.en.json`);
       expect(p.strings).toEqual(bootStrings(readFileSync(join(SRC, 'pages', id, 'page.ts'), 'utf8'), whole));
       for (const [k, v] of Object.entries(p.strings)) expect(whole[k], k).toBe(v);
-      expect(Object.keys(p.strings).length).toBeLessThan(Object.keys(whole).length);
+      // Plans has only the texts its manifest names; what is exactly loaded is compared above.
+      expect(Object.keys(p.strings).length).toBeLessThanOrEqual(Object.keys(whole).length);
     });
   });
 

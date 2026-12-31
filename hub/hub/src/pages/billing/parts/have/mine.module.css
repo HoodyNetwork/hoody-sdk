@@ -1,0 +1,19 @@
+/* "Your servers" as one line over the plans. On a narrow page what is said takes the next line, with its button under it. */
+.mine { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-4); min-block-size: 56px; padding: var(--sp-2) var(--sp-4); }
+.head { display: flex; flex: none; align-items: baseline; gap: var(--sp-2); }
+.title { margin: 0; color: var(--hx-title); font: 600 16px/24px var(--font-text); }
+.count { color: var(--hx-muted-text); font: 400 16px/24px var(--font-text); font-variant-numeric: tabular-nums; }
+.quiet, .wait { flex: 1 1 160px; min-inline-size: 0; margin: 0; }
+.quiet { overflow: hidden; color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); text-overflow: ellipsis; white-space: nowrap; }
+.news { display: flex; flex: 1 1 320px; align-items: center; gap: var(--sp-2) var(--sp-3); min-inline-size: 0; }
+.news > :first-child { flex: none; }
+.news > p { min-inline-size: 0; margin: 0; color: var(--hx-ink); font: 400 14px/20px var(--font-text); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.name { font-weight: 600; }
+.ways { display: flex; flex: none; align-items: center; gap: var(--sp-4); margin-inline-start: auto; }
+.trouble { flex: 1 1 100%; margin: 0; color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); }
+@media (width < 768px) {
+  .ways { order: 1; }
+  .quiet, .wait, .news, .trouble { flex-basis: 100%; order: 2; }
+  .news { flex-wrap: wrap; }
+  .news > p { flex: 1 1 180px; }
+}

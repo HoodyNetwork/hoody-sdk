@@ -1,0 +1,175 @@
+/* Shared folders on the Files page: whose folder, the folder, who uses it, each row in the same columns. */
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(96px, 168px) minmax(20px, 1fr) minmax(120px, 280px) minmax(28px, 1fr) minmax(96px, 168px) 184px 40px;
+  align-items: center;
+  gap: var(--sp-3) var(--sp-4);
+  min-block-size: 104px;
+  padding-block: var(--sp-4);
+}
+
+.row + .row {
+  border-block-start: 1px solid var(--hx-line-2);
+}
+
+.row .open[data-hovered] {
+  color: var(--hx-link);
+}
+
+.end {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-inline-size: 0;
+}
+
+.end > :first-child {
+  flex: none;
+}
+
+.endWords,
+.folderWords {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-inline-size: 0;
+}
+
+.computer {
+  color: var(--hx-title);
+  font: 600 16px/22px var(--font-text);
+  overflow-wrap: anywhere;
+}
+
+.says,
+.path,
+.reason {
+  color: var(--hx-muted-text);
+  font: 400 14px/20px var(--font-text);
+}
+
+.folder {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  min-inline-size: 0;
+}
+
+.folder > :first-child {
+  flex: none;
+}
+
+.open {
+  max-inline-size: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--hx-title);
+  font: 600 20px/28px var(--font-text);
+  letter-spacing: -.01em;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+button.open {
+  cursor: pointer;
+}
+
+/* The whole row is the press, except its own controls. */
+button.open::after {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r-btn-small);
+  content: '';
+}
+
+.open[data-focus-visible]::after {
+  box-shadow: inset 0 0 0 2px var(--hx-focus);
+}
+
+.path {
+  max-inline-size: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.access,
+.menu,
+.standing > button {
+  position: relative;
+  z-index: 1;
+}
+
+/* A right that cannot be changed here: its words stand under the words in the other rows' dropdowns. */
+.may {
+  padding-inline-start: 17px;
+  color: var(--hx-ink);
+  font: 400 15px/22px var(--font-text);
+}
+
+.menu {
+  justify-self: end;
+}
+
+.standing {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-3);
+}
+
+.reason {
+  flex: 1 1 240px;
+}
+
+/* ── Nothing shared yet ── */
+.none {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+  padding-block: var(--sp-8);
+  text-align: center;
+}
+
+.noneTitle {
+  margin: 28px 0 0;
+  color: var(--hx-title);
+  font: 600 24px/32px var(--font-text);
+  letter-spacing: -.02em;
+}
+
+.noneWhy {
+  max-inline-size: 52ch;
+  margin: 0 0 var(--sp-4);
+  color: var(--hx-muted-text);
+  font: 400 16px/24px var(--font-text);
+}
+
+/* A narrow page: the folder first, under it from whom to whom, then what it may do. */
+@container content (width < 860px) {
+  .row {
+    grid-template-columns: minmax(0, auto) minmax(20px, 1fr) minmax(0, auto) 40px;
+    grid-template-areas: 'folder folder folder menu' 'from trail to to' 'access access access access' 'standing standing standing standing';
+  }
+
+  .folder { grid-area: folder; }
+  .menu { grid-area: menu; }
+  .access { grid-area: access; }
+  .standing { grid-area: standing; }
+  .row > :nth-child(1) { grid-area: from; }
+  .row > :nth-child(2) { display: none; }
+  .row > :nth-child(4) { grid-area: trail; }
+  .row > :nth-child(5) { grid-area: to; }
+}

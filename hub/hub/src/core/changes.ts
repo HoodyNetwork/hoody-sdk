@@ -58,12 +58,14 @@
 //     only that send's record: a send's own outcome (persist), a free (settleChange). An absent record or another
 //     send's is left alone, so a late answer or a stale release never brings back a removed hold or overwrites a later
 //     one; nor does a late pending answer make a hold released or dismissed meanwhile pending again.
+//   - letGoConfirmed(): the one way a send goes before its stamp is stale, only for a change declared `confirmable`
+//     (source.ts): the page that sent it is gone (its browser lock is free) and the server confirmed its key.
 import { useSyncExternalStore } from 'react';
 import { onBump, snapshot, subscribe, type BumpReason } from './ctx';
 import type { Outcome } from './api';
 import {
   ATTEMPT_PREFIX, CHANGE_FMT, KEY_MAX, SENDING_HEARTBEAT_MS, SENDING_STALE_MS, changeStoreTab, newChangeStoreTabForTests, nextVersion, readChanges, recordSendOut, sendingLive,
-  setTurnConversion, turnNow, ChangeStoreRefused, subscribeChangeStore, underChangeStoreLocked, changeStoreCoordinated, writeChanges, changesFit, readChangesState, type HoldRef, type StoredChange, type StoredMeta,
+  setTurnConversion, turnNow, ChangeStoreRefused, holdSendLife, sendLifeEnded, subscribeChangeStore, underChangeStoreLocked, changeStoreCoordinated, writeChanges, changesFit, readChangesState, type HoldRef, type StoredChange, type StoredMeta,
 } from './change-store';
 import { createListeners } from './listeners';
 
@@ -116,6 +118,8 @@ export interface ChangeLock {
   away?: number;
   /** When this tab's own send began (its stamp). */
   sentAt?: number;
+  /** The browser lock this tab holds while its own `confirmable` send is out (change-store holdSendLife). Never adopted. */
+  life?: string;
   /** The hold's incarnation (change-store StoredChange.inc): new when a change that held nothing is admitted,
    *  kept by a replay of its kept key. Adopting another one counts as a new send (seq moves on), so a verdict or
    *  a late answer about an earlier hold never moves a later one. */
@@ -258,7 +262,7 @@ function recordOf(id: string, l: ChangeLock, t: number): StoredChange {
     ...(l.at !== undefined ? { at: l.at } : {}), ...(l.fmt !== undefined ? { fmt: l.fmt } : {}),
     ...(l.meta ? { meta: plainMeta(l.meta) } : {}), ...(l.inc !== undefined ? { inc: l.inc } : {}), ...(l.nonce !== undefined ? { nonce: l.nonce } : {}),
     ...(l.oc !== undefined ? { oc: l.oc } : {}),
-    ...(l.busy && l.sentAt !== undefined ? { sending: { tab: changeStoreTab(), at: l.sentAt } } : {}),
+    ...(l.busy && l.sentAt !== undefined ? { sending: { tab: changeStoreTab(), at: l.sentAt, ...(l.life !== undefined ? { life: l.life } : {}) } } : {}),
   };
 }
 const worthStoring = (l: ChangeLock): boolean => l.busy || l.pending || l.key !== null;
@@ -645,7 +649,7 @@ subscribe(() => { try { if (owner() !== loadedFor) loadStored(); } catch { /* no
  *  room, so the press is refused unsent (a pending change must be checked or dismissed first). STORE_UNAVAILABLE:
  *  the hold could not be stored and read back (storage unreadable or corrupt, a refused write), so nothing was
  *  sent: a send with no stored hold could be sent again after a reload. */
-export type Refusal = { outcome: 'not_sent'; code: 'BUSY' | 'READ_BACK_FIRST' | 'HELD_BY_OTHER' | 'HOLDS_FULL' | 'TOO_LARGE' | 'STORE_UNAVAILABLE' | 'NO_COORDINATION' | 'NOT_WIRED'; heldFrom?: HeldFrom | null };
+export type Refusal = { outcome: 'not_sent'; code: 'BUSY' | 'READ_BACK_FIRST' | 'HELD_BY_OTHER' | 'HOLDS_FULL' | 'TOO_LARGE' | 'STORE_UNAVAILABLE' | 'NO_COORDINATION' | 'NOT_WIRED' | 'NOT_SENT'; heldFrom?: HeldFrom | null };
 // A hold stored before a definition's sender named its route, lock and page ('q:<route id>#<n>': the load
 // order) is adopted as the sender of the one definition of that route and base, bound to the page that owns it
 // (the definition's own page, else the page the hold records). With no such definition, or no owning page, it
@@ -764,14 +768,20 @@ function giveBackUnsent(id: string, l: ChangeLock, minted: boolean): { outcome: 
   return { outcome: 'stale' };
 }
 
+/** One press that its caller can take back as long as it has not left (guarded's `leave`). The caller sets `withdrawn`; `left` is set
+ *  in the same turn in which the request leaves, so a caller that finds it unset and withdraws knows that nothing goes out.
+ *  `still` is asked last, once the press holds its locks: false, and it does not go out either. It has to answer soon. */
+export interface Leave { withdrawn?: boolean; left?: boolean; still?: () => Promise<boolean> }
+
 /** Runs one send of the change under its lock (see the contract). `send` gets the key to send with: a kept key
  *  to replay, or `firstKey` (the key a route that takes one is sent with), stored with the hold before the send
  *  leaves, so a send cut off mid-way (a reload, a crash) keeps a receipt to read. Nothing is sent unless the hold
  *  was stored and read back under the cross-tab lock (STORE_UNAVAILABLE otherwise). `who`: the account the press
  *  was made in (changeOwner() before the caller's first await); when another account is shown by now, or by the
- *  time the store lock is granted, the press touches no lock, sends nothing and answers stale. */
+ *  time the store lock is granted, the press touches no lock, sends nothing and answers stale. `leave`: a press its
+ *  caller withdrew before it left sends nothing and is refused as NOT_SENT; without it nothing changes. */
 export async function guarded<T extends { outcome: Outcome; idem?: string }>(
-  scope: string, digest: string, send: (replayKey: string | undefined) => Promise<T>, meta?: ChangeMeta, bytes?: string, firstKey?: string, who?: string, compat?: Compat,
+  scope: string, digest: string, send: (replayKey: string | undefined) => Promise<T>, meta?: ChangeMeta, bytes?: string, firstKey?: string, who?: string, compat?: Compat, confirmable = false, leave?: Leave,
 ): Promise<T | Refusal | { outcome: 'stale' }> {
   if (who !== undefined && owner() !== who) return { outcome: 'stale' };
   // A shared lock's send names its lock and realm, so every page sharing the lock can tell what is out
@@ -805,6 +815,7 @@ export async function guarded<T extends { outcome: Outcome; idem?: string }>(
     // trip reloads it as another object): this press's reservation is no longer the registry's, so it reads and
     // writes nothing (adoption and refusal must judge one object).
     if (owner() !== own || reg.get(id) !== l) return 'stale';
+    if (leave?.withdrawn) return { outcome: 'not_sent', code: 'NOT_SENT' };
     const rd = readChangesState();
     if (rd.state !== 'clean') return unavailable;
     const list = rd.list;
@@ -884,6 +895,9 @@ export async function guarded<T extends { outcome: Outcome; idem?: string }>(
     l.t = t;
     return null;
   };
+  // Held before the stamp names it, so a stamp never names a lock that is free while its page lives.
+  const life = confirmable ? await holdSendLife() : null;
+  l.life = life?.life;
   let refused: Refusal | 'stale' | null;
   // Admission runs only under the cross-tab lock: without navigator.locks, or when its request throws, it is
   // refused unsent (NO_COORDINATION): two tabs could both read "free" and both send.
@@ -895,14 +909,27 @@ export async function guarded<T extends { outcome: Outcome; idem?: string }>(
   // Admitted (meta installed) or refused: the press is no longer awaiting admission.
   if (l.admitting === meta) l.admitting = undefined;
   if (refused) {
+    life?.end();
+    l.life = undefined;
     l.busy = false;
     tidy(id, l);
     changed();
     return refused === 'stale' ? { outcome: 'stale' } : refused;
   }
+  const no = leave?.still && !leave.withdrawn ? !(await leave.still().catch(() => true)) : false;
   // Disposed between the admission and this continuation: nothing is sent and no heartbeat starts. The stamp the admission
   // stored is taken back as any unsent press's is (persist with this press's own token: a kept key stays held).
-  if (asked !== resets) return giveBackUnsent(id, l, minted);
+  if (asked !== resets) { life?.end(); return giveBackUnsent(id, l, minted); }
+  // Withdrawn between the two: the same, and the press is refused, not stale.
+  if (no || leave?.withdrawn) {
+    giveBackUnsent(id, l, minted);
+    l.life = undefined;
+    life?.end();
+    tidy(id, l);
+    changed();
+    return { outcome: 'not_sent', code: 'NOT_SENT' };
+  }
+  if (leave) leave.left = true;
   // This request's own token (set by admission): its heartbeat, its sendsOut entry and its outcome all name it.
   const mine = { inc: l.inc, nonce: l.nonce, token: tokenOf(l) ?? '' };
   sendOutAdd(id, mine.token, l.meta);
@@ -910,7 +937,7 @@ export async function guarded<T extends { outcome: Outcome; idem?: string }>(
   // notice at the press came before the metadata).
   changed();
   // A subscriber of that notice may dispose the session: checked again before the heartbeat and the request exist.
-  if (asked !== resets) return giveBackUnsent(id, l, minted); // the reset also forgot the send-out entry
+  if (asked !== resets) { life?.end(); return giveBackUnsent(id, l, minted); } // the reset also forgot the send-out entry
   // While the send is out its stamp is renewed, so another tab never reads it as a dead tab's.
   // Only under the cross-tab lock (never a whole-list replace uncoordinated); a refused beat keeps the record.
   // Only over this request's own record: an absent record, or another request's of the same change (a later
@@ -964,6 +991,8 @@ export async function guarded<T extends { outcome: Outcome; idem?: string }>(
     sendOutDelete(id, mine.token);
     l.busy = false;
     l.sentAt = undefined;
+    l.life = undefined;
+    life?.end();
     persist(id, l, { sent: mine.token, ...(l.oc !== undefined ? { oc: l.oc } : {}) });
     tidy(id, l);
     changed();
@@ -1097,6 +1126,38 @@ export function discard(scope: string, digest: string, hold: string, o: Omit<Fre
   return freed({ ...o, ctx: o.ctx ?? ctxGen, owner: o.owner ?? owner(), scope, digest, hold, kind: 'discard' });
 }
 
+/** Lets go of another page's send of the change (scope, digest) while its stamp is still live. Only when all of it holds:
+ *  sender `by` sent it as a `confirmable` change (its stamp names a browser lock), the page that sent it is gone (that
+ *  lock is free: sendLifeEnded), and `confirmed`, asked with the send's own key and identity, answered exactly true: the
+ *  server has the request of that key. The record goes with its key, as a proof (complete()) does. Judged again in one
+ *  store-lock turn: the same send, key and outcome, the same account and realm shown. Else false, and everything stays:
+ *  the stamp goes stale by its age as ever. */
+export async function letGoConfirmed(scope: string, digest: string, by: string, confirmed: (key: string, identity: unknown) => Promise<boolean>): Promise<boolean> {
+  const own = owner(), ctx = ctxGen, id = idOf(scope, digest), l = reg.get(id);
+  const token = l && tokenOf(l);
+  if (!l || l.busy || l.pending || l.away === undefined || token === undefined || sendsOut.has(id) || !changeStoreCoordinated()) return false;
+  const find = (list: readonly StoredChange[]): StoredChange | undefined => list.find((r) =>
+    r.id === id && recordOfSend(r, token) && !r.pending && r.key !== null && r.meta?.by === by
+    && r.sending !== undefined && typeof r.sending.life === 'string' && r.sending.life !== '' && r.sending.tab !== changeStoreTab());
+  const rd = readChangesState();
+  const seen = rd.state === 'clean' ? find(rd.list) : undefined;
+  if (!seen || !(await sendLifeEnded(seen.sending!.life!))) return false;
+  try { if (await confirmed(seen.key!, frozen(seen.meta!.identity)) !== true) return false; } catch { return false; }
+  try {
+    return await underChangeStoreLocked(() => {
+      if (owner() !== own || ctxGen !== ctx) return false;
+      const now = readChangesState();
+      const cur = now.state === 'clean' ? find(now.list) : undefined;
+      if (now.state !== 'clean' || !cur || cur.key !== seen.key || cur.oc !== seen.oc || cur.sending!.life !== seen.sending!.life) return false;
+      if (!writeOrReadBack(now.list.filter((r) => r.id !== id), (back) => !back.some((r) => r.id === id))) return false;
+      const m = reg.get(id);
+      if (m && !m.busy && tokenOf(m) === token) { reg.delete(id); tombs.delete(id); }
+      changed();
+      return true;
+    });
+  } catch { return false; }
+}
+
 /** The account key the registry files changes under now: an async caller captures it before its first await and
  *  acts only while it is unchanged (an account switch meanwhile frees nothing). */
 export const changeOwner = (): string => owner();
@@ -1106,6 +1167,16 @@ export const changeOwner = (): string => owner();
 export function isPending(scope: string, digest?: string, compat?: Compat): boolean {
   for (const [id, l] of reg) if (inScope(id, scope) && (digest === undefined || id === idOf(scope, digest)) && l.pending) return true;
   return !!compat && compatLocks(scope, digest, compat).some(([, l]) => l.pending);
+}
+
+/** True while a change of this account that was sent with this idempotency key is open: out, or its outcome not known and
+ *  not released. Reads only. False says nothing by itself: a send no lock here holds (an attempt, a direct call) is never
+ *  found, and a lock learns its key only with the answer. So a caller takes false for "settled" only after it saw true,
+ *  under the same changeOwner(). */
+export function isKeyOpen(key: string): boolean {
+  const own = owner();
+  for (const [id, l] of reg) if (l.key === key && id.startsWith(own) && (l.pending || l.busy || awayLive(l))) return true;
+  return false;
 }
 
 /** Every pending change of a base (this account): its scope, digest, recorded computer, realm and sender. With

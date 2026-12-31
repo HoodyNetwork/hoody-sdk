@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]
- Plans & Billing            ! Wallet $42.50  Low · 1 unpaid server   Add funds
+ Billing               ! Wallet $42.50  Low · 1 unpaid server  [⋯]  [Add funds]
  Manage your servers, check your balance and track AI usage.
-  Plans   Bare metal   Wallet & usage   Documents
- ────┌────────────────────────────────────────────────────────────────────┐────
- │ ✗ │ Extend Swift Otter                                           Esc × │ow]
- ┌───│ ────────────────────────────────────────────────────────────────── │──┐█
- │   │ Rental ends: Nov 12, 2026                                          │  │█
- │   │                                                                    │  │█
- │   │ (•) 30 days                                                        │  │▀
- │   │     $35.00 · until Dec 12, 2026                                    │  │
- │   │ ( ) 90 days                                                        │  │
- │   │     $99.00 · until Feb 10, 2027                                    │  │
- │   │                                                                    │  │
- │   │ New end date                                          Dec 12, 2026 │  │
- │   │ Charged now, at most                                      ⓘ $35.00 │  │
- │   │ Wallet balance                                              $42.50 │  │
- └───│                                                                    │──┘
-     │                                           [Close]   Extend rental  │
-     └────────────────────────────────────────────────────────────────────┘
- Your servers                                           How to cancel a server
- Auto-renew is free to turn on. With it on, a plan renews from your wallet,
- never your card. If it is off or the balance is too low, a paid plan's server
+  Wallet & usage   Plans   Bare metal   Documents
+ ━━━━┌────────────────────────────────────────────────────────────────────┐────
+ │ ! │ ◷ Extend Swift Otter                                         Esc × │ow
+     │ ────────────────────────────────────────────────────────────────── │   █
+   ▪ │ Rental ends: Nov 12, 2026                                          │   █
+   $4│                                                                    │   █
+     │ (•) 30 days                                                        │   ▀
+   Pa│     $35.00 · until Dec 12, 2026                                    │
+   Bo│ ( ) 90 days                                                        │
+   pa│     $99.00 · until Feb 10, 2027                                    │
+     │                                                                    │
+   Re│ ────────────────────────────────────────────────────────────────── │o
+     │ New end date                                          Dec 12, 2026 │
+     │ Charged now, at most                                      ⓘ $35.00 │
+     │ In your wallet                                              $42.50 │
+ Your│                                                                    │ver
+     │                                          [Cancel]   Extend rental  │
+ / Se└────────────────────────────────────────────────────────────────────┘sh]
+   DE Bright Lynx                           ✗ On hold                [Pay now]
+   Pro plan · Frankfurt, Germany · Unpaid since Oct 20, 2026 · $25.00/mo
  Page shortcuts paused

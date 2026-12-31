@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Logs                                                 [Use with your agent]   See what failed
- Computers             │  30 events failed in the last hour. One kind of problem.
- Files                 │
- Bots                  │  (•) Everything  ( ) Visits  ( ) Bots  ( ) Changes  ( ) Scripts  ( ) Programs [More ▾]
- Email               3 │  │ ● SG atlas · █ Personal ▾ Result ▾  When: 1 hour │ / Search
- Domains               │                                                                     [□ off] Live [Refresh] [⋯]
- Board                 │  [▾ What keeps going wrong]
- Demo                  │  Problems jumped around Nov 11, 08:30 AM (30 in a short span). ! Problem  [Around this moment]
- Vault                 │  Agent failed 30 times ✗ Failed                                                            [⋯]
-                       │
-On atlas ▾             │    Time     Result   From   What happened                           Visitor              Took
- Programs              │  ▌ 08:30:29 ✗ Failed Visits POST 500 Agent: tried to send …/        93.184.216.34      929 ms█
- Schedules             │    08:30:28 ✗ Failed Visits POST 500 Agent: tried to send …/        93.184.216.34      928 ms█
- Scripts               │    08:30:27 ✗ Failed Visits POST 500 Agent: tried to send …/        93.184.216.34      927 ms█
-▌Logs                  │    08:30:26 ✗ Failed Visits POST 500 Agent: tried to send …/        93.184.216.34      926 ms█
- Tunnels               │    08:30:25 ✗ Failed Visits POST 500 Agent: tried to send …/        93.184.216.34      925 ms█
- Notes                 │    08:30:24 ✗ Failed Visits POST 500 Agent: tried to send …/        93.184.216.34      924 ms█
- AI    Waiting for you │    08:30:23 ✗ Failed Visits POST 500 Agent: tried to send …/        93.184.216.34      923 ms█
- VMs                   │    08:30:22 ✗ Failed Visits POST 500 Agent: tried to send …/        93.184.216.34      922 ms█
+ Computers             │  What happened on this computer, newest first.
+ Files                 │  30 events failed in the last hour. One kind of problem.
+ Bots                  │
+ Email               3 │  (•) Everything  ( ) Visits  ( ) Bots  ( ) Changes  ( ) Scripts  ( ) Programs [More ▾]
+ Domains               │  │ ● SG atlas · █ Personal ▾ Result ▾  When: 1 hour │ / Search
+ Board                 │                                                                     [□ off] Live [Refresh] [⋯]
+ Demo                  │  [▾ What keeps going wrong]
+ Vault                 │  Problems jumped around Nov 11, 8:30 AM (30 in a short span). ! Problem   [Around this moment]
+                       │  Agent failed 30 times ✗ Failed                                                            [⋯]
+On atlas ▾             │
+ Programs & apps       │    Time     Result   From   What happened                           Visitor              Took
+ Schedules             │  ▌ 08:30:29 ✗ Failed Visits POST 500 Agent: tried to send …/        93.184.216.34      929 ms█
+ Scripts               │    08:30:28 ✗ Failed Visits POST 500 Agent: tried to send …/        93.184.216.34      928 ms█
+▌Logs                  │    08:30:27 ✗ Failed Visits POST 500 Agent: tried to send …/        93.184.216.34      927 ms█
+ Tunnels               │    08:30:26 ✗ Failed Visits POST 500 Agent: tried to send …/        93.184.216.34      926 ms█
+ Notes                 │    08:30:25 ✗ Failed Visits POST 500 Agent: tried to send …/        93.184.216.34      925 ms█
+ AI    Waiting for you │    08:30:24 ✗ Failed Visits POST 500 Agent: tried to send …/        93.184.216.34      924 ms█
+ VMs                   │    08:30:23 ✗ Failed Visits POST 500 Agent: tried to send …/        93.184.216.34      923 ms█
+                       │    08:30:22 ✗ Failed Visits POST 500 Agent: tried to send …/        93.184.216.34      922 ms█
                        │    08:30:21 ✗ Failed Visits POST 500 Agent: tried to send …/        93.184.216.34      921 ms█
                        │    08:30:20 ✗ Failed Visits POST 500 Agent: tried to send …/        93.184.216.34      920 ms█
                        │    08:30:19 ✗ Failed Visits POST 500 Agent: tried to send …/        93.184.216.34      919 ms█
                        │    08:30:18 ✗ Failed Visits POST 500 Agent: tried to send …/        93.184.216.34      918 ms█
                        │    08:30:17 ✗ Failed Visits POST 500 Agent: tried to send …/        93.184.216.34      917 ms█
-                       │    08:30:16 ✗ Failed Visits POST 500 Agent: tried to send …/        93.184.216.34      916 ms█
-Account                │    08:30:15 ✗ Failed Visits POST 500 Agent: tried to send …/        93.184.216.34      915 ms█
- Plans & Billing       │    08:30:14 ✗ Failed Visits POST 500 Agent: tried to send …/        93.184.216.34      914 ms█
- Referrals             │    08:30:13 ✗ Failed Visits POST 500 Agent: tried to send …/        93.184.216.34      913 ms█
- Keys and tokens       │    08:30:12 ✗ Failed Visits POST 500 Agent: tried to send …/        93.184.216.34      912 ms░
- API                   │    08:30:11 ✗ Failed Visits POST 500 Agent: tried to send …/        93.184.216.34      911 ms░
- Notifications      26 │    08:30:10 ✗ Failed Visits POST 500 Agent: tried to send …/        93.184.216.34      910 ms░
- Account               │    08:30:09 ✗ Failed Visits POST 500 Agent: tried to send …/        93.184.216.34      909 ms░
-                       │    08:30:08 ✗ Failed Visits POST 500 Agent: tried to send …/        93.184.216.34      908 ms░
- + Rent servers        │    08:30:07 ✗ Failed Visits POST 500 Agent: tried to send …/        93.184.216.34      907 ms░
- Guide                 │    08:30:06 ✗ Failed Visits POST 500 Agent: tried to send …/        93.184.216.34      906 ms░
- Support             2 │    08:30:05 ✗ Failed Visits POST 500 Agent: tried to send …/        93.184.216.34      905 ms░
-                       │    08:30:04 ✗ Failed Visits POST 500 Agent: tried to send …/        93.184.216.34      904 ms░
-hub.example.test       │    08:30:03 ✗ Failed Visits POST 500 Agent: tried to send …/        93.184.216.34      903 ms░
+Account                │    08:30:16 ✗ Failed Visits POST 500 Agent: tried to send …/        93.184.216.34      916 ms█
+ Plans & Billing       │    08:30:15 ✗ Failed Visits POST 500 Agent: tried to send …/        93.184.216.34      915 ms█
+ Referrals             │    08:30:14 ✗ Failed Visits POST 500 Agent: tried to send …/        93.184.216.34      914 ms█
+ Keys and tokens       │    08:30:13 ✗ Failed Visits POST 500 Agent: tried to send …/        93.184.216.34      913 ms░
+ API                   │    08:30:12 ✗ Failed Visits POST 500 Agent: tried to send …/        93.184.216.34      912 ms░
+ Notifications      26 │    08:30:11 ✗ Failed Visits POST 500 Agent: tried to send …/        93.184.216.34      911 ms░
+ Account               │    08:30:10 ✗ Failed Visits POST 500 Agent: tried to send …/        93.184.216.34      910 ms░
+                       │    08:30:09 ✗ Failed Visits POST 500 Agent: tried to send …/        93.184.216.34      909 ms░
+ + Rent servers        │    08:30:08 ✗ Failed Visits POST 500 Agent: tried to send …/        93.184.216.34      908 ms░
+ Guide                 │    08:30:07 ✗ Failed Visits POST 500 Agent: tried to send …/        93.184.216.34      907 ms░
+ Support             2 │    08:30:06 ✗ Failed Visits POST 500 Agent: tried to send …/        93.184.216.34      906 ms░
+                       │    08:30:05 ✗ Failed Visits POST 500 Agent: tried to send …/        93.184.216.34      905 ms░
+hub.example.test       │    08:30:04 ✗ Failed Visits POST 500 Agent: tried to send …/        93.184.216.34      904 ms░
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

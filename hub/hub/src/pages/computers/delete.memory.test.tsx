@@ -10,16 +10,16 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { answers, reply, type FixtureAnswer } from '@core';
 import { interpolate } from '@kit';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { pressIn } from './cards.testing';
 import { computers, resetFixtureServer } from './fixtures';
 import page from './page';
 import { memoryHereRoute, memoryIsHere } from './parts/MemoryHere.data';
 import strings from './strings.en.json';
 
-const LINE = strings['delete.c3'];
-const MAYBE_ON = strings['delete.c3.maybeOn'];
-const MAYBE_OFF = strings['delete.c3.maybeOff'];
-const ANY = [LINE, strings['delete.c3.maybe'], MAYBE_ON, MAYBE_OFF];
 const atlas = computers.find((c) => c.name === 'atlas')!;
+const LINE = interpolate(strings['delete.c3'], { name: atlas.name });
+const MAYBE_ON = interpolate(strings['delete.c3.maybeOn'], { name: atlas.name });
+const ANY = [strings['delete.c3'], strings['delete.c3.maybe'], strings['delete.c3.maybeOn'], strings['delete.c3.maybeOff']];
 const borealis = computers.find((c) => c.name === 'borealis')!;
 const OWN = atlas.realm_ids![0]!;
 /** The realms atlas is asked about, in the order they are asked. */
@@ -40,14 +40,7 @@ async function open(name: string, answer: FixtureAnswer | ((nth: number) => Fixt
     return typeof answer === 'function' ? (answer as (nth: number) => FixtureAnswer)(asked.length - 1) : answer;
   });
   await renderPage(page, { path: '/computers', rules: [rule] });
-  const row = await waitFor(() => {
-    const found = screen.queryAllByRole('row').find((r) => within(r).queryByText(name, { selector: 'h3, strong' }));
-    if (!found) throw new Error(`${name} row`);
-    return found;
-  }, { timeout: 8000 });
-  await userEvent.click(within(row).getByRole('button', { name: 'Row actions' }));
-  const menu = await screen.findByRole('menu', {}, { timeout: 8000 });
-  await userEvent.click(within(menu).getByRole('menuitem', { name: new RegExp(strings['menu.delete']) }));
+  await pressIn(name, strings['menu.delete']);
   return screen.findByRole('alertdialog', { name: interpolate(strings['delete.title'], { name }) }, { timeout: 8000 });
 }
 const armed = async (dialog: HTMLElement, name: string) => {
@@ -55,7 +48,7 @@ const armed = async (dialog: HTMLElement, name: string) => {
   expect(within(dialog).getByRole('button', { name: strings['delete.go'] })).toBeEnabled();
 };
 /** The one line about the memory that stands there, if any. */
-const said = (dialog: HTMLElement) => ANY.filter((line) => within(dialog).queryByText(line));
+const said = (dialog: HTMLElement, name = atlas.name) => ANY.map((line) => interpolate(line, { name })).filter((line) => within(dialog).queryByText(line));
 
 describe('deleting a computer that keeps the agents’ memory', () => {
   it.each([['one of its realms', OWN], ['Global', 'global']])('says that the memory of %s is removed too', async (_, realm) => {
@@ -97,10 +90,12 @@ describe('deleting a computer that keeps the agents’ memory', () => {
   it('a computer that is off is not asked; the dialog says "if it is kept here" and that starting it shows it', async () => {
     const off = computers.find((c) => c.status === 'stopped')!;
     const dialog = await open(off.name, place({ host: off.id }));
-    expect(said(dialog)).toEqual([MAYBE_OFF]);
+    const MAYBE_OFF = interpolate(strings['delete.c3.maybeOff'], { name: off.name });
+    expect(said(dialog, off.name)).toEqual([MAYBE_OFF]);
+    expect(dialog).toHaveTextContent(MAYBE_OFF);
     await armed(dialog, off.name);
     expect(asked).toEqual([]);
-    expect(said(dialog)).toEqual([MAYBE_OFF]);
+    expect(said(dialog, off.name)).toEqual([MAYBE_OFF]);
   }, 40000);
 });
 
@@ -114,6 +109,8 @@ describe('memoryIsHere: what the agent answers', () => {
     ['it reads it from another computer', answer({ state: 'follower', host: borealis.id }), 'no'],
     ['it follows, but names itself', answer({ state: 'follower' }), 'unknown'],
     ['it is named, but does not serve it', answer({ state: 'unavailable' }), 'unknown'],
+    ['it is there, behind an access rule that keeps its own agent out', answer({ state: 'unavailable', reason_code: 'access_rule' }), 'yes'],
+    ['an access rule keeps the agent out of another one', answer({ state: 'unavailable', host: borealis.id, reason_code: 'access_rule' }), 'unknown'],
     ['still being chosen', answer({ state: 'electing', host: '' }), 'unknown'],
     ['still being chosen, with another one named', answer({ state: 'electing', host: borealis.id }), 'unknown'],
     ['an answer about another realm', answer({ realm: 'global' }), 'unknown'],

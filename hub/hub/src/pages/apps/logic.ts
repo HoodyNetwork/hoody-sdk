@@ -581,6 +581,8 @@ export interface OpenApp {
   phase?: string | undefined;
   /** Custom launch options need to be entered again before another open. */
   retryNeedsOptions?: true;
+  /** The new copy of a Restart: the app ran a moment ago, so when this one did not start, the row starts it again. */
+  restarted?: true;
 }
 
 /** A row whose Open may still be going through: it holds a second Open of the same app. Removing it from
@@ -622,8 +624,11 @@ export function savedCandidate(r: Pick<OpenApp, 'candidate'>): { id: string; pro
   return { id: candidate.slice(sep + 1), provider };
 }
 
+/** A Restart that stopped the app and did not start it again. */
+const cutRestart = (r: OpenApp): boolean => r.restarted === true && r.state === 'not_started';
+
 export const canRetry = (r: OpenApp): boolean =>
-  marked(r) ? r.planned === true : !r.retryNeedsOptions && (!!r.catalogId || savedCandidate(r) !== undefined);
+  marked(r) ? r.planned === true : !r.retryNeedsOptions && (!!r.catalogId || savedCandidate(r) !== undefined || cutRestart(r));
 
 /** The view a row shows: a launch that never started shows its own reason (a source still warming, a newer Open
  *  that replaced it), the rest their state. The list, its filters and the inspector all read this one. */
@@ -631,7 +636,8 @@ export function rowView(r: OpenApp, twin = false): LaunchView {
   const failed = r.state === 'not_started' && !!r.code && r.code !== 'terminal_replaced';
   const v = view(failed ? { code: r.code as string, twin } : { state: r.state, ...(r.code ? { code: r.code } : {}), ...(r.exitCode !== undefined ? { exitCode: r.exitCode } : {}), ...(r.signal ? { signal: r.signal } : {}), ...(r.ipv6Only ? { ipv6Only: true } : {}), opensIn: r.opensIn });
   if (marked(r)) return r.planned ? v : fromFiles(v);
-  if (canRetry(r)) return v;
+  // It was found a moment ago, and there may be room again: started again from its row, not looked for anew.
+  if (canRetry(r)) return cutRestart(r) && (r.code === 'no_candidates' || r.code === 'open_full') ? { ...v, primary: 'retry' } : v;
   const action = (a: Action): Action => a === 'openAgain' || a === 'retry' ? 'options' : a;
   const primary = v.primary && action(v.primary);
   return { ...v, primary, more: [...new Set(v.more.map(action))].filter((a) => a !== primary) };

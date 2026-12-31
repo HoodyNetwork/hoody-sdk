@@ -20,6 +20,8 @@ const W = vi.hoisted(() => {
   return {
     own: true,
     tasks: [] as string[],
+    /** The list of tasks is not read yet. */
+    unread: false,
     n: 0,
     subs,
     set(own: boolean, tasks: string[]) {
@@ -49,6 +51,7 @@ vi.mock('@app/fixtures', async (orig) => {
             return v && !W.own ? { ...q, data: { ...views, [CHIEF]: { ...v, gate: null } } as unknown as T } : q;
           }
           if (key !== 'delegates') return q;
+          if (W.unread) return { ...q, data: undefined, isPending: true } as typeof q;
           const map = q.data as unknown as Record<string, Delegate[]>;
           const row = map[CHIEF]?.find((d) => d.sessionId === 's-wait');
           if (!row) return q;
@@ -103,6 +106,7 @@ beforeEach(() => {
   now = 10_000;
   answers = [];
   convs.clear();
+  W.unread = false;
   readers.clear();
   back = withGateArm(600, () => now);
   provideActiveConversations(provider);
@@ -113,9 +117,9 @@ const button = (label: string) => screen.queryByRole('button', { name: new RegEx
 const taskCard = (sid: string) => document.querySelector(`[data-task-ask="${sid}"]`);
 /** The page has drawn what it holds (the guard counts from a drawn frame). */
 const drawn = () => act(() => new Promise((r) => { window.setTimeout(r, 300); }));
-const open = async (own: boolean, tasks: string[]) => {
+const open = async (own: boolean, tasks: string[], at = '') => {
   W.set(own, tasks);
-  await renderPage(page, { state: 'asksThree', path: `/bots?sel=${encodeURIComponent(CHIEF)}` });
+  await renderPage(page, { state: 'asksThree', path: `/bots?sel=${encodeURIComponent(CHIEF)}${at}` });
 };
 /** The task's card is there and can be answered. */
 const ready = async (sid: string, label: string) => {
@@ -185,3 +189,29 @@ it('the very first request on the page, a task\'s, takes an answer at once', asy
   await userEvent.click(button(K['agent.deny'])!);
   await waitFor(() => { expect(answers).toEqual(['one deny']); });
 }, 60000);
+
+describe('the map of the Bot', () => {
+  const MAP = '&tab=work&wview=map';
+  const box = (sid: string) => screen.queryByRole('link', { name: new RegExp(`Task ${sid}`) });
+
+  it('the request being answered stays when the Bot itself asks too, and when another task does', async () => {
+    await open(false, ['one'], MAP);
+    read('one');
+    await ready('one', K['agent.deny']);
+    const card = taskCard('one');
+    act(() => { W.set(true, ['two', 'one']); });
+    await waitFor(() => { expect(box('two')).not.toBeNull(); });
+    await drawn();
+    expect(taskCard('one')).toBe(card);
+    expect(taskCard('two')).toBeNull();
+  }, 60000);
+
+  it('while the list is not read there is no map, and one line says that somebody waits', async () => {
+    W.unread = true;
+    await open(true, ['one'], MAP);
+    await waitFor(() => { expect(document.querySelector('[data-needs-bar]')).not.toBeNull(); });
+    act(() => { W.unread = false; W.set(true, ['one']); });
+    await waitFor(() => { expect(box('one')).not.toBeNull(); });
+    expect(document.querySelector('[data-needs-bar]')).toBeNull();
+  }, 60000);
+});

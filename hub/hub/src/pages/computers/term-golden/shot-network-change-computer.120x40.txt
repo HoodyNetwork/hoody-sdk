@@ -10,7 +10,7 @@
  Vault                 │     Traffic goes through that computer's proxy and leaves from its current exit. With no exit
                        │     or VPN of its own, that is its server's address: pick one on another server for a
 On atlas ▾             │     different IP.
- Programs              │     Computer
+ Programs & apps       │     Computer
  Schedules             │     │ Pick a computer ▾
  Scripts               │     If that computer's proxy has access rules, allow atlas's address there, or its requests
  Logs                  │     are refused.

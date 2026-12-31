@@ -89,18 +89,19 @@ describe('Overview: realms on one line', () => {
     await waitFor(() => expect(chip).toHaveFocus());
   });
 
-  it('"· Manage" is one piece, so a wrapped line never strands the separator', async () => {
+  // The terminal parts Manage with a dot, the browser with its gap: no dot stands alone there.
+  it('Manage stands at the end of the line without a dot of its own', async () => {
     await mount(<RealmsLine ids={ids} realms={many} shown="all" name="atlas" onManage={() => {}} />);
     const manage = await screen.findByRole('button', { name: strings['realm.manage'] });
     expect(manage.parentElement?.className).toMatch(/realmManage/);
-    expect(manage.parentElement?.textContent?.startsWith('·')).toBe(true);
+    expect(manage.parentElement?.textContent).toBe(strings['realm.manage']);
   });
 
-  it('with no realm, "· Add to a realm" is one piece too', async () => {
+  it('with no realm, "Add to a realm" stands there the same way', async () => {
     await mount(<RealmsLine ids={[]} realms={many} shown="all" name="atlas" onManage={() => {}} />);
     const add = await screen.findByRole('button', { name: strings['realm.add'] });
     expect(add.parentElement?.className).toMatch(/realmManage/);
-    expect(add.parentElement?.textContent?.startsWith('·')).toBe(true);
+    expect(add.parentElement?.textContent).toBe(strings['realm.add']);
   });
 
   it('without the realms right the list is read-only: no Manage on the line or in the list', async () => {
@@ -114,7 +115,7 @@ describe('Overview: realms on one line', () => {
 
 describe('Overview: many realms on the page', () => {
   it('keyboard opens the list from "+N more", Manage realms opens the real drawer for this computer, and closing it returns focus', async () => {
-    await renderPage(page, { state: 'realms30', path: '/computers?sel=atlas.00a1' });
+    await renderPage(page, { state: 'realms30', path: '/computers?sel=atlas.00a1&tab=settings' });
     const opener = await screen.findByRole('button', { name: /^\+\d+ more: all 30 realms of atlas/ }, { timeout: 8000 });
     opener.focus();
     await userEvent.keyboard('{Enter}');
@@ -129,71 +130,18 @@ describe('Overview: many realms on the page', () => {
   }, 40000);
 });
 
-describe('Overview: sections', () => {
-  it('Access is read here and changed on the Permissions tab; Usage off is the switch row and one line under the status facts, the shared note its description', async () => {
-    await renderPage(page, { path: '/computers?sel=atlas.00a1' });
-    const access = (await screen.findByRole('heading', { name: strings['fact.access'] }, { timeout: 8000 })).closest('section') as HTMLElement;
-    // No Change access control and no "How access works" in the Overview: one link to the computer's Permissions tab.
-    expect(within(access).queryByRole('button', { name: strings['fact.accessOpen'] })).toBeNull();
-    expect(screen.queryByRole('button', { name: /how access works/i })).toBeNull();
-    const perms = within(access).getByRole('link', { name: strings['fact.accessLink'] });
-    expect(perms.getAttribute('href') ?? '').toContain('tab=permissions');
-    expect(perms.getAttribute('href') ?? '').toContain('sel=atlas');
-    // The SSH key has one place to change it, the Connect tab: the Overview links there and offers no Replace or Add.
-    expect(within(access).queryByRole('button', { name: new RegExp(`^(${strings['ssh.key.replace']}|${strings['ssh.key.set']})$`) })).toBeNull();
-    const toKey = within(access).getByRole('link', { name: strings['ov.keyLink.replace'] });
-    expect(toKey.getAttribute('href') ?? '').toContain('tab=connect');
-    expect(toKey.getAttribute('href') ?? '').toContain('sel=atlas');
-    const status = screen.getByRole('heading', { name: strings['ov.status'] }).closest('#status[role="group"]') as HTMLElement;
-    // The switch is a row of the body, not in the head.
-    const sw = within(status).getByRole('switch', { name: strings['usage.show'] });
-    expect(sw.closest('header')).toBeNull();
-    // The switch says it by its name: no second line under the figures repeats it.
-    expect(within(status).queryByText(strings['usage.off'])).toBeNull();
-    expect(within(status).getByText(strings['create.dedicatedHelp'])).toBeVisible();
-  }, 40000);
-
-  it('the other pages are rows of "On <name>" after Open on, with counts for the tabs; never a loose "Also:" line', async () => {
-    await renderPage(page, { path: '/computers?sel=atlas.00a1' });
-    const nav = await screen.findByRole('navigation', { name: interpolate(strings['goto.title'], { name: 'atlas' }) }, { timeout: 8000 });
-    const on = screen.getByRole('heading', { name: interpolate(strings['on.title'], { name: 'atlas' }) }).closest('section') as HTMLElement;
-    expect(on.contains(nav)).toBe(true);
-    expect(nav.textContent).not.toMatch(/^Also:/);
-    const uses = screen.getByRole('heading', { name: interpolate(strings['uses.title'], { name: 'atlas' }) }).closest('section') as HTMLElement;
-    expect(uses.compareDocumentPosition(nav) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    // atlas keeps 1 address of its own (its list row): the row says so. A computer row carries no snapshot count, so
-    // Backups has no row here: its tab stands above.
-    expect(within(nav).getAllByRole('link').filter((l) => (l.getAttribute('href') ?? '').includes('tab=backups'))).toHaveLength(0);
-    expect(screen.getByRole('tab', { name: strings['tab.backups'] })).toBeInTheDocument();
-    expect(within(nav).getByRole('link', { name: interpolate(strings['on.addresses.count_one'], { count: 1 }) }).getAttribute('href') ?? '').toContain('tab=ports');
-    // Every other page of this computer is one press away, in one line.
-    for (const id of ['files', 'schedules', 'logs', 'bots', 'board', 'keys'] as const) expect(within(nav).getByRole('link', { name: strings[`goto.${id}`] })).toBeInTheDocument();
-  }, 40000);
-
-  it('on the current computer the section says nothing about making it current', async () => {
-    await renderPage(page, { path: '/computers?sel=atlas.00a1' });
-    await screen.findByRole('navigation', { name: interpolate(strings['goto.title'], { name: 'atlas' }) }, { timeout: 8000 });
-    expect(screen.queryByText(/your current computer\.$/)).toBeNull();
-  }, 40000);
-
-  it('borealis is not current: the section names the pages that make it current (Schedules), not Files', async () => {
+// Access and the SSH key have their own place now (Access in the left menu), usage has overview.* tests of its own.
+describe('Overview: the computer in its head, and its other pages', () => {
+  it('the head says that atlas is the current computer; borealis can be made it', async () => {
+    const r = await renderPage(page, { path: '/computers?sel=atlas.00a1' });
+    await screen.findByRole('heading', { name: 'atlas' }, { timeout: 20000 });
+    expect(await screen.findByText(strings['current.label'], {}, { timeout: 8000 })).toBeInTheDocument();
+    r.unmount();
     await renderPage(page, { path: '/computers?sel=borealis.00b2' });
-    await screen.findByRole('navigation', { name: interpolate(strings['goto.title'], { name: 'borealis' }) }, { timeout: 8000 });
-    const on = screen.getByRole('heading', { name: interpolate(strings['on.title'], { name: 'borealis' }) }).closest('section') as HTMLElement;
-    const note = within(on).getByText(/your current computer\.$/);
-    expect(note).toHaveTextContent(strings['goto.schedules']);
-    expect(note).not.toHaveTextContent(strings['goto.files']);
-    expect(note).toHaveTextContent('borealis');
-  }, 40000);
+    await screen.findByRole('heading', { name: 'borealis' }, { timeout: 20000 });
+    expect(screen.queryByText(strings['current.label'])).toBeNull();
+  }, 60000);
 
-  it('the header title line holds the state only; server and Current computer are on the line under it', async () => {
-    await renderPage(page, { path: '/computers?sel=atlas.00a1' });
-    const h = await screen.findByRole('heading', { name: 'atlas', level: 2 }, { timeout: 8000 });
-    const titleLine = h.parentElement as HTMLElement;
-    expect(within(titleLine).queryByText('Swift Otter')).toBeNull();
-    expect(within(titleLine).queryByText(strings['current.chip'])).toBeNull();
-    const header = h.closest('header') ?? (titleLine.parentElement as HTMLElement);
-    expect(within(header).getByText(strings['current.label'])).toBeInTheDocument();
-    expect(within(header).getByText('Swift Otter')).toBeInTheDocument();
-  }, 40000);
+  // The ways to this computer's logs, schedules, Board and Bots (once the rows "On <name>") are in overview.ways.test.tsx, the one
+  // to its SSH key on the Keys page in overview.ssh.test.tsx.
 });

@@ -1,17 +1,18 @@
 // The list: a windowed list of the Hub's message rows (kit MessageRowBody: icon, title + non-OK status, quiet second
 // line, time) with day/live dividers, Show newer / Show older, and the floating "N new · Jump to newest" pill.
 // Only the rows in view are drawn, so 2,000 rows stay light.
-import { Button, CutFrame, Icon, MessageRowBody, Skeleton, StatusPill, cx, formatNumber, useBusyMark } from '@kit';
-import { type CSSProperties, type KeyboardEvent, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Button, CopyButton, Icon, PixelSign, Skeleton, cx, formatNumber, useBusyMark } from '@kit';
+import { type CSSProperties, type KeyboardEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Snapshot } from '../controller';
 import { broughtBy, durationOf, isData, leadOf, outcomeOf, seenRow, sourceHasVisitor, sourceOf, titleOf, toneOf, visitorOf, withSeen, type DataItem, type ListItem, type Presses } from '../logic';
+import type { Marks } from '../marks';
 import { IpBadge } from './IpBadge';
 import s from './Logs.module.css';
-import { rowIcon } from './rowIcon';
+import { rowSign } from './rowIcon';
 import { useIpLookup } from './useIpLookup';
 import { asTx, clockTime, dayLabel, formatDuration, shortClock, type T } from './words';
 
-const ROW = 52;
+const ROW = 40;
 const DIV = 28;
 const OVER = 8;
 
@@ -27,6 +28,12 @@ export interface LogListProps {
   /** The row that has keyboard focus (j/k), by key. */
   active: string | undefined;
   onActive: (key: string) => void;
+  /** Marking lines for an agent (web only). Without it a press always opens the line. */
+  marks?: Marks | undefined;
+  /** Hands the marked lines to an agent; not there where none can be asked. */
+  onMarkedToAgent?: (() => void) | undefined;
+  /** The marked lines as text for another AI. */
+  markedText?: (() => string) | undefined;
 }
 
 /** How many rows PageUp and PageDown move. */
@@ -72,8 +79,9 @@ function placeAt(was: Offsets, now: Offsets, y: number, height: number): Place |
 }
 
 /** Render the windowed log stream as compact body-font rows with day and live dividers. */
-export function LogList({ t, snap: given, selected, onSelect, onOlder, onNewer, onJump, onReading, active, onActive }: LogListProps) {
+export function LogList({ t, snap: given, selected, onSelect, onOlder, onNewer, onJump, onReading, active, onActive, marks, onMarkedToAgent, markedText }: LogListProps) {
   const tx = asTx(t);
+  const marking = !!marks?.on;
   // Show newer was pressed: a mark stands above the row that was the first then, and `bring` waits for the lines to show.
   const [presses, setPresses] = useState<Presses>({});
   const bring = useRef(false);
@@ -85,7 +93,7 @@ export function LogList({ t, snap: given, selected, onSelect, onOlder, onNewer, 
   const [width, setWidth] = useState(0);
   const pendingFocus = useRef<string | null>(null);
 
-  const rowHeight = !width ? ROW : width <= 640 ? 60 : 52;
+  const rowHeight = !width ? ROW : width <= 640 ? 60 : ROW;
   // The last known height of every row, by key, and the list's width it was read at. Never thrown away for a new width: a
   // row that is drawn is measured again there, and one that is not drawn keeps what it had, nearer than the guess.
   const [measured] = useState(() => new Map<string, { size: number; width: number }>());
@@ -143,8 +151,8 @@ export function LogList({ t, snap: given, selected, onSelect, onOlder, onNewer, 
     seenTop.current = y;
     setTop(y);
   };
-  // Reading means scrolled away from the top or a row is open: Live rows wait behind the pill.
-  useEffect(() => { onReading(top > ROW || selected !== undefined); }, [top, selected, onReading]);
+  // Reading means scrolled away from the top, a row is open or lines are being marked: Live rows wait behind the pill.
+  useEffect(() => { onReading(top > ROW || selected !== undefined || marking); }, [top, selected, marking, onReading]);
 
   let from = 0;
   while (from < snap.items.length - 1 && (offsets.at[from + 1] ?? 0) < top - OVER * rowHeight) from++;
@@ -275,8 +283,21 @@ export function LogList({ t, snap: given, selected, onSelect, onOlder, onNewer, 
     const nextIdx = e.key === 'ArrowDown' ? i + 1 : e.key === 'ArrowUp' ? i - 1 : e.key === 'PageDown' ? i + PAGE_ROWS : e.key === 'PageUp' ? i - PAGE_ROWS : e.key === 'Home' ? 0 : e.key === 'End' ? data.length - 1 : null;
     if (nextIdx === null) return;
     const next = data[Math.min(data.length - 1, Math.max(0, nextIdx))];
-    if (next) { e.preventDefault(); pendingFocus.current = next.k; onActive(next.k); }
+    if (next) { e.preventDefault(); pendingFocus.current = next.k; onActive(next.k); if (e.shiftKey && isData(it)) marks?.extend(next.k, it.k); }
   };
+  // A press opens the line; while lines are being marked it marks it, and with Shift every line up to it.
+  const press = (it: DataItem, shift: boolean): void => {
+    onActive(it.k);
+    if (marks && shift) marks.extend(it.k);
+    else if (marks?.on) marks.toggle(it.k);
+    else onSelect(it);
+  };
+  // The bar goes with its buttons: where one of them had the focus, it is back on the line the keys are on.
+  const wasMarking = useRef(false);
+  useEffect(() => {
+    if (wasMarking.current && !marking && document.activeElement === document.body) box.current?.querySelector<HTMLElement>('[data-key][tabindex="0"]')?.focus({ preventScroll: true });
+    wasMarking.current = marking;
+  }, [marking]);
 
   // Visitor addresses only appear on sources whose rows can carry one; From only appears on Everything (multi-source).
   const visitor = sourceHasVisitor(snap.v.source);
@@ -286,15 +307,19 @@ export function LogList({ t, snap: given, selected, onSelect, onOlder, onNewer, 
   useBusyMark(box, snap.loading);
   // The list's own height when it is short: its rows plus the Show newer / Show older edges (measured), so the frame ends
   // with the last row; a longer list is bounded by the pane and scrolls inside (Logs.module.css .stream).
-  const fit = snap.items.length > 0 ? { '--stream-fit': `calc(${Math.ceil(offsets.total + edges.older)}px + var(--sp-2))` } as CSSProperties : undefined;
+  const fit = snap.items.length > 0 ? { '--stream-fit': `calc(${Math.ceil(offsets.total + edges.older)}px + 32px)` } as CSSProperties : undefined;
 
   if (skeleton) {
-    return <div className={s.stream}><CutFrame><Skeleton variant="table" rows={10} columns={3} immediate /></CutFrame></div>;
+    return <div className={s.stream}><Skeleton variant="table" rows={10} columns={3} immediate /></div>;
   }
 
   return (
-    <div className={s.stream} style={fit}><CutFrame>
-    <div className={s.list} ref={box} onScroll={(e) => onScroll(e.currentTarget.scrollTop)} data-rows={snap.items.filter(isData).length} data-visitor={visitor ? 'on' : 'off'} role="region" aria-label={t('list')}>
+    <>
+    <div className={s.stream} style={fit} data-visitor={visitor ? '' : undefined}>
+    <div className={s.heads} aria-hidden="true">
+      <span>{t('col.time')}</span><span /><span>{t('col.what')}</span>{visitor && <span className={s.cFrom}>{t('col.visitor')}</span>}<span className={s.cTook}>{t('col.duration')}</span><span className={s.cOut}>{t('col.outcome')}</span>
+    </div>
+    <div className={s.list} data-list-fade="" ref={box} onScroll={(e) => onScroll(e.currentTarget.scrollTop)} data-rows={snap.items.filter(isData).length} data-visitor={visitor ? 'on' : 'off'} role="region" aria-label={t('list')}>
       {snap.newCount > 0 && (
         <div className={s.pill}>
           <Button size="sm" variant="primary" icon="arrow-up" onPress={onJump}>
@@ -320,13 +345,14 @@ export function LogList({ t, snap: given, selected, onSelect, onOlder, onNewer, 
           const d = durationOf(it);
           const ip = visitorOf(it);
           const lead = leadOf(it);
-          const tag = lead ? [lead.method, lead.status].filter((x) => x !== null).join(' ') : '';
           const isSel = selected === it.k;
-          const meta: ReactNode[] = [];
-          if (lead) meta.push(<bdi key="lead" dir="ltr">{tag} {lead.path}</bdi>);
-          if (showSource) meta.push(<span key="src">{t(`src.${sourceOf(it)}`)}</span>);
-          if (visitor && ip) meta.push(<IpBadge key="ip" t={t} ip={ip} geo={geoOf(ip)} />);
-          if (d !== null) meta.push(<span key="dur" className={s.tabular}>{formatDuration(d, t)}</span>);
+          const marked = marking && !!marks?.keys.has(it.k);
+          // "Files: opened" is who, then what they did; a line without a colon is one sentence.
+          const title = titleOf(it, tx);
+          const cut = title.indexOf(': ');
+          const who = cut > 0 ? title.slice(0, cut) : title;
+          const did = cut > 0 ? title.slice(cut + 2) : '';
+          const bad = tone === 'danger' || tone === 'warn';
           return (
             <button
               key={it.k}
@@ -338,20 +364,30 @@ export function LogList({ t, snap: given, selected, onSelect, onOlder, onNewer, 
               data-active={active === it.k ? 'true' : undefined}
               tabIndex={active === it.k || (!active && it === snap.items.find(isData)) ? 0 : -1}
               ref={(el) => { if (el && pendingFocus.current === it.k) { pendingFocus.current = null; el.focus({ preventScroll: true }); } }}
-              onClick={() => { onActive(it.k); onSelect(it); }}
+              aria-pressed={marking ? marked : undefined}
+              data-marked={marked ? '' : undefined}
+              // With Shift the browser would mark the words between two presses; without its answer the line takes the focus here.
+              onMouseDown={(e) => { if (marks && e.shiftKey) { e.preventDefault(); e.currentTarget.focus({ preventScroll: true }); } }}
+              onClick={(e) => press(it, e.shiftKey)}
               onKeyDown={(e) => move(e, it)}
               title={new Date(it.t).toISOString()}
             >
-              {/* The one message row of the Hub (kit MessageRows). A log entry is never unread: no dot, no place for one. */}
-              <MessageRowBody
-                title={titleOf(it, tx)}
-                marks={o !== 'neutral' && o !== 'ok' ? [<StatusPill key="out" tone={tone === 'danger' ? 'danger' : 'warn'} dot>{t(`out.${o}`)}</StatusPill>] : undefined}
-                lineParts={meta}
-                when={clockTime(it.t)}
-                whenTitle={shortClock(it.t)}
-              >
-                <Icon name={rowIcon(it)} size="sm" />
-              </MessageRowBody>
+              {/* One line, the same places in every row: when, who, what, from where, how long, how it went. */}
+              <time className={s.cTime} title={shortClock(it.t)}>{clockTime(it.t)}</time>
+              <span className={s.cIcon}>{marked ? <Icon name="check" size="sm" /> : <PixelSign name={rowSign(it)} size={18} />}</span>
+              <span className={s.cWhat}>
+                <b>{who}</b>
+                {/* One verb for every request, true whoever asked and however it went: "App received POST /api/search". A Bot's row names the Bot. */}
+                {did && <span>{lead && it.row.serviceName !== 'bots' ? t('row.received') : did}</span>}
+                {lead ? <bdi dir="ltr" className={s.cPath}>{lead.method} {lead.path}</bdi> : showSource && <span className={s.muted}>{t(`src.${sourceOf(it)}`)}</span>}
+              </span>
+              {visitor && <span className={s.cFrom}>{ip ? <IpBadge t={t} ip={ip} geo={geoOf(ip)} /> : null}</span>}
+              <span className={s.cTook}>{d !== null ? formatDuration(d, t) : null}</span>
+              <span className={s.cOut} data-tone={tone}>
+                {tone === 'danger' && <span className={s.failSign} aria-hidden="true" />}
+                {bad && <span>{t(`out.${o}` as never)}</span>}
+                {lead?.status != null && <span className={s.code}>{lead.status}</span>}
+              </span>
             </button>
           );
         })}
@@ -362,6 +398,15 @@ export function LogList({ t, snap: given, selected, onSelect, onOlder, onNewer, 
         </div>
       )}
     </div>
-    </CutFrame></div>
+    </div>
+    {marks && marking && (
+      <div className={s.markBar} role="group" aria-label={t('mark.start')}>
+        <span role="status">{marks.keys.size > 0 ? t('mark.count', { count: marks.keys.size, n: formatNumber(marks.keys.size) }) : <>{t('mark.hint')} <span className={s.withShift}>{t('mark.shift')}</span></>}</span>
+        <Button size="sm" variant="ghost" onPress={marks.stop}>{t('mark.stop')}</Button>
+        {marks.keys.size > 0 && markedText && <CopyButton variant="secondary" label={t('mark.copy')} getValue={markedText} />}
+        {marks.keys.size > 0 && onMarkedToAgent && <Button size="sm" variant="primary" icon="agent" onPress={onMarkedToAgent}>{t('agent.look')}</Button>}
+      </div>
+    )}
+    </>
   );
 }

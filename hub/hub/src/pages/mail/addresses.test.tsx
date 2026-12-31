@@ -113,15 +113,19 @@ describe('the subdomain in one realm offers the switch', () => {
 });
 
 describe('the table order', () => {
-  it('mailboxes first, then aliases, then throwaways; Your subdomain above the table', async () => {
+  it('mailboxes first in a list of their own, then the table with aliases before throwaways', async () => {
     await renderPage(page, { path: '/mail/addresses' });
-    await screen.findByRole('link', { name: 'ada@hoody.email' }, WAIT);
+    const box = await screen.findByRole('link', { name: 'ada@hoody.email' }, WAIT);
+    const list = box.closest('ul')!;
+    for (const a of ['ada@hoody.email', 'work@ada.hoody.email', 'alerts@hoodymail.test']) expect(list).toHaveTextContent(a);
     const rows = screen.getAllByRole('row').filter((r) => /@/.test(r.textContent ?? ''));
-    const first = rows.slice(0, 3).map((r) => r.textContent ?? '');
-    for (const a of ['ada@hoody.email', 'work@ada.hoody.email', 'orders@hoodymail.test']) expect(first.some((x) => x.includes(a))).toBe(true);
-    expect(rows[3]!.textContent).toContain(strings['addr.kind.alias']);
-    const heading = screen.getByRole('heading', { name: strings['subdomain.title'] });
-    expect(heading.compareDocumentPosition(rows[0]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(list.compareDocumentPosition(rows[0]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const kinds = rows.map((r) => ((r.textContent ?? '').includes(strings['addr.kind.alias']) ? 'alias' : 'other'));
+    expect(kinds[0]).toBe('alias');
+    expect(kinds.lastIndexOf('alias')).toBe(kinds.filter((x) => x === 'alias').length - 1);
+    // The settings of Your subdomain stand under the addresses.
+    const heading = screen.getByRole('heading', { name: new RegExp(strings['subdomain.title']) });
+    expect(rows.at(-1)!.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     cleanup();
   });
 });
@@ -129,10 +133,10 @@ describe('the table order', () => {
 describe('names on Hoody domains are a limit of their own', () => {
   const full = usage((i) => (i.key === 'max_base_addresses' ? { ...i, used: 3, max: 3 } : i));
   const said = strings['limit.off'].replace('{{what}}', strings['limit.what.max_base_addresses']);
-  it.each([['alias', 'addr.newAlias'], ['mailbox', 'addr.newMailbox']] as const)('New %s on a Hoody domain: Create is off and says the limit', async (kind, title) => {
+  it.each([['alias', 'addr.newAlias', 'addr.createAlias'], ['mailbox', 'addr.newMailbox', 'addr.create']] as const)('New %s on a Hoody domain: Create is off and says the limit', async (kind, title, go) => {
     await renderPage(page, { path: `/mail/addresses?new=${kind}`, rules: [full] });
     const d = await screen.findByRole('dialog', { name: new RegExp(strings[title]) }, WAIT);
-    await waitFor(() => expect(within(d).getByRole('button', { name: strings['addr.create'] })).toHaveAccessibleDescription(said), WAIT);
+    await waitFor(() => expect(within(d).getByRole('button', { name: strings[go] })).toHaveAccessibleDescription(said), WAIT);
     expect(within(d).getAllByText((_, el) => el?.children.length === 0 && (el.textContent ?? '').startsWith(strings['limit.full'].split(' {{what}}')[0]!) && (el.textContent ?? '').includes(strings['limit.what.max_base_addresses'])).length).toBeGreaterThan(0);
     cleanup();
   });
@@ -140,7 +144,7 @@ describe('names on Hoody domains are a limit of their own', () => {
   it('New throwaway (a generated name, not counted there) stays on', async () => {
     await renderPage(page, { path: '/mail/addresses?new=throwaway', rules: [full] });
     const d = await screen.findByRole('dialog', { name: new RegExp(strings['addr.newThrowaway']) }, WAIT);
-    await waitFor(() => expect(within(d).getByRole('button', { name: strings['addr.create'] }).getAttribute('aria-disabled')).not.toBe('true'), WAIT);
+    await waitFor(() => expect(within(d).getByRole('button', { name: strings['addr.createThrowaway'] }).getAttribute('aria-disabled')).not.toBe('true'), WAIT);
     cleanup();
   });
 });
@@ -169,7 +173,7 @@ describe('a new throwaway delivers to a mailbox of this realm', () => {
     const add = reply(routes.addressAdd, (r) => { sent.push((r.body as { mailbox_id?: unknown }).mailbox_id); return answers.ok({ id: 'ad00000000000000000000aa', address: 'bright-heron-1@ada.hoody.email' }); });
     await renderPage(page, { state: 'memberRead', path: '/mail/addresses?new=throwaway', rules: [add, account({ default_mailbox_id: MB_SHARED })] });
     const d = await screen.findByRole('dialog', { name: new RegExp(strings['addr.newThrowaway']) }, WAIT);
-    const go = within(d).getByRole('button', { name: strings['addr.create'] });
+    const go = within(d).getByRole('button', { name: strings['addr.createThrowaway'] });
     await waitFor(() => expect(go.getAttribute('aria-disabled')).not.toBe('true'), WAIT);
     await userEvent.click(go);
     await waitFor(() => expect(sent).toHaveLength(1), WAIT);

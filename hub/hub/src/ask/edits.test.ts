@@ -327,17 +327,18 @@ describe('Edits lists the newest 500 files and counts the rest', () => {
 });
 
 describe('convSnapshot: the edits for Details', () => {
-  it('relative paths open their folder under the chat’s; another computer’s file has no Open; sizes and unsure carried', () => {
+  it('relative paths open their folder under the chat’s; another computer’s file has no Open; unsure carried', () => {
     const v = convSnapshot(snap(live(CALLS)), HOST, 0, 'atlas.9f9f').edits!;
     expect(v.map((e) => [e.verb, e.path, e.open ?? null])).toEqual([
-      ['edited', 'src/app.ts', '/files?computer=atlas.9f9f&path=%2Fhome%2Fme%2Fapp%2Fsrc'],
-      ['written', '/home/me/app/README.md', '/files?computer=atlas.9f9f&path=%2Fhome%2Fme%2Fapp'],
+      ['edited', 'src/app.ts', '/files?computer=atlas.9f9f&path=%2Fhome%2Fme%2Fapp%2Fsrc&select=app.ts&open=preview'],
+      ['written', '/home/me/app/README.md', '/files?computer=atlas.9f9f&path=%2Fhome%2Fme%2Fapp&select=README.md&open=preview'],
       ['deleted', 'src/gone.ts', '/files?computer=atlas.9f9f&path=%2Fhome%2Fme%2Fapp%2Fsrc'],
       ['edited', 'src/maybe.css', null],
     ]);
     expect(v[0]!.diff).toEqual({ old: 'let x = 1', new: 'let x = 2' });
     expect(v[1]!.diff).toBeUndefined();
-    expect(v[1]!.meta).toContain(String(SECRET.length));
+    // A written file's length in letters helps nobody: a row says the lines that changed, or nothing.
+    expect(v[1]!.meta).toBeUndefined();
     expect(v[3]).toMatchObject({ unsure: true, computer: 'orca.1a2b' });
   });
   it('no handle: no Open', () => {

@@ -20,7 +20,7 @@ async function preview(): Promise<HTMLElement> {
   const pane = await screen.findByRole('region', { name: strings['pane.a'] });
   const row = await within(pane).findByRole('row', { name: /notes\.txt/ });
   await userEvent.click(within(row).getByRole('button', { name: /actions|more/i }));
-  await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['action.preview']}`) }));
+  await userEvent.click(await screen.findByRole('menuitem', { name: 'Open' }));
   return screen.findByRole('dialog', { name: 'notes.txt' });
 }
 

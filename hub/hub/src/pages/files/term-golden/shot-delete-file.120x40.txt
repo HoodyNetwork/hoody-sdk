@@ -10,7 +10,7 @@
  Vault                 │      │ ! Delete notes.txt?                                Esc × │
                        │    [ │ ──────────────────────────────────────────────────────── │           Kind ↑
 On atlas ▾             │    [ │ It is deleted from atlas.                                │, 6:13 AM  Folder           ⋯
- Programs              │    [ │                                                          │, 6:13 AM  Folder           ⋯
+ Programs & apps       │    [ │                                                          │, 6:13 AM  Folder           ⋯
  Schedules             │    [ │ • Folder: /home/ada                                      │, 6:13 AM  Folder           ⋯
  Scripts               │    [ │ • There is no trash: this can't be undone.               │, 4:13 AM  Text document    ⋯
  Logs                  │    [ │                                                          │, 3:13 AM  File             ⋯

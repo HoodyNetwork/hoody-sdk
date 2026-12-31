@@ -1,12 +1,14 @@
-// Billing > Documents: the billing details editor (?details=edit). The draft lives in this drawer only (never stored); a save
+// Billing > Documents: the billing details editor, in place in their card (?details=edit). The draft lives here only (never stored); a save
 // sends only what changed, against the revision the drawer opened on, with its own change reference. A revision that moved
 // meanwhile (another tab, another device) is a conflict, never an overwrite: the drawer compares the details saved now with
 // the draft, and the person either takes the saved details or keeps their changes over them (only the fields they changed;
 // another writer's other fields stay). Save is off while the details are read again; a read that fails or shows no newer
 // revision compares nothing and offers Try again, which only reads. A save whose answer is lost
 // closes the drawer and becomes the view's held band (Check again reads; never resent).
-import { Band, Button, Drawer, Facts, Form, FormSection, RadioGroup, RowNote, Select, Stack, TextField, flagged, hubLocale, useStrings } from '@kit';
-import { useMemo, useState } from 'react';
+import { FormPick } from '../parts/FormPick';
+import { FormTiles } from '../parts/FormTiles';
+import { Band, Button, Facts, Form, FormSection, LeaveGuard, MoreSettings, Row, RowNote, Stack, TextField, flagged, hubLocale, useStrings } from '@kit';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import strings from '../strings.en.json';
 import { kitSpeaks, useSaveProfile } from './data';
 import {
@@ -93,7 +95,12 @@ export function ProfileDrawer({ view, onClose, onReload, off }: ProfileDrawerPro
     const b = saveBody(base, draft, newChangeRef());
     if (!b) return;
     const r = await save.run({ body: b });
-    if (r.outcome === 'done' || r.outcome === 'pending') return onClose();
+    if (r.outcome === 'done' || r.outcome === 'pending') {
+      setSaved(true);
+      // The card behind the form shows what was read last: it is read again first, so the old details never come back.
+      if (r.outcome === 'done') await onReload().catch(() => undefined);
+      return onClose();
+    }
     if (r.code === 'BILLING_PROFILE_CHANGED') {
       // Someone else saved since: read the details now and compare; nothing is sent again by itself. Save is off from here
       // (the same tick the send settled) until that read settles.
@@ -138,27 +145,16 @@ export function ProfileDrawer({ view, onClose, onReload, off }: ProfileDrawerPro
     setConflict(null);
   };
   const company = draft.buyer_type === 'company';
+  // Opened by a press or a link: the first field to fill in has the keyboard.
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => box.current?.querySelector<HTMLInputElement>('input:not([type=radio])')?.focus(), []);
+  // Saved: nothing is left to lose, so the way out asks nothing.
+  const [saved, setSaved] = useState(false);
 
   return (
-    <Drawer
-      resizeKey="billing-docs-details"
-      overlayId="billing-docs-details"
-      size="md"
-      isOpen
-      onOpenChange={(o) => (o ? undefined : onClose())}
-      title={t(view.profile ? 'doc.edit.title' : 'doc.edit.titleNew')}
-      subtitle={t('doc.edit.sub')}
-      dirty={dirty}
-      {...(save.running ? {} : { guardParams: ['details'] })}
-      busy={save.running}
-      reason={reason}
-      primary={
-        <Button variant="primary" busy={save.running} isDisabled={blocked !== undefined} disabledReason={blocked} onPress={() => void onSave()}>
-          {t('doc.edit.save')}
-        </Button>
-      }
-    >
-      <Form layout="bare" busy={save.running} onSubmit={() => void onSave()}>
+    <div ref={box} role="group" aria-label={t(base.profile ? 'doc.edit.title' : 'doc.edit.titleNew')} data-details-form="">
+      <LeaveGuard active={dirty && !saved} saving={save.running} params={['details', 'view']} />
+      <Form layout="bare" busy={save.running || saved} onSubmit={() => void onSave()}>
         <Stack gap={4}>
           {conflict || failed ? (
             // One notice: a revision conflict (its comparison follows) or a save the API refused.
@@ -202,13 +198,11 @@ export function ProfileDrawer({ view, onClose, onReload, off }: ProfileDrawerPro
               }))}
             />
           ) : null}
-          {/* About the whole form, so it stands before the first part: all four parts are named alike. */}
-          <RowNote>{t('doc.edit.note')}</RowNote>
           <FormSection title={t('doc.edit.g.identity')}>
-            <RadioGroup
+            <FormTiles
               label={t('doc.f.buyer_type')}
-              orientation="horizontal"
-              options={[{ value: 'company', label: t('doc.buyer.company') }, { value: 'individual', label: t('doc.buyer.individual') }]}
+              showLabel
+              options={[{ value: 'company', name: t('doc.buyer.company') }, { value: 'individual', name: t('doc.buyer.individual') }]}
               value={draft.buyer_type === 'individual' ? 'individual' : 'company'}
               onChange={set('buyer_type')}
             />
@@ -221,16 +215,21 @@ export function ProfileDrawer({ view, onClose, onReload, off }: ProfileDrawerPro
             <TextField label={t('doc.f.city')} autoComplete="address-level2" value={draft.city} onChange={set('city')} errorMessage={err('city')} focusOnError={first === 'city'} isRequired />
             <TextField label={t('doc.f.region')} autoComplete="address-level1" value={draft.region} onChange={set('region')} errorMessage={err('region')} focusOnError={first === 'region'} />
             <TextField label={t('doc.f.postal_code')} autoComplete="postal-code" value={draft.postal_code} onChange={set('postal_code')} errorMessage={err('postal_code')} focusOnError={first === 'postal_code'} />
-            <Select label={t('doc.f.country_code')} options={countries} maxRows={countries.length} value={draft.country_code || undefined} onChange={set('country_code')} errorMessage={err('country_code')} isRequired />
+            <FormPick label={t('doc.f.country_code')} options={countries} value={draft.country_code || undefined} onChange={set('country_code')} errorMessage={err('country_code')} isRequired />
           </FormSection>
           <FormSection title={t('doc.edit.g.tax')}>
             <TextField label={t('doc.f.tax_id')} description={t('doc.f.taxHint')} value={draft.tax_id} onChange={set('tax_id')} errorMessage={err('tax_id')} focusOnError={first === 'tax_id'} />
           </FormSection>
-          <FormSection title={t('doc.edit.g.contact')}>
+          <MoreSettings title={t('doc.edit.g.contact')}>
             <TextField label={t('doc.f.invoice_email')} description={t('doc.f.emailHint')} type="email" autoComplete="email" value={draft.invoice_email} onChange={set('invoice_email')} errorMessage={err('invoice_email')} focusOnError={first === 'invoice_email'} />
-          </FormSection>
+          </MoreSettings>
+          <RowNote>{reason ?? t('doc.edit.note')}</RowNote>
+          <Row>
+            <Button variant="primary" busy={save.running || saved} isDisabled={blocked !== undefined} disabledReason={blocked} onPress={() => void onSave()}>{t('doc.edit.save')}</Button>
+            <Button variant="ghost" isDisabled={save.running || saved} onPress={onClose}>{t('action.cancel')}</Button>
+          </Row>
         </Stack>
       </Form>
-    </Drawer>
+    </div>
   );
 }

@@ -16,14 +16,17 @@ const now = (): HTMLElement => document.querySelector<HTMLElement>('[data-now]')
 const title = (): string => now().getAttribute('aria-label') ?? '';
 const press = (name: string | RegExp) => userEvent.click(within(now()).getByRole('button', { name }));
 
-/** Goes on from the first question until it is there again, answering nothing. */
+/** Goes on from the first question until it is there again, answering nothing: through what the open Bot asks, then on to the next one. */
 const back = async (): Promise<void> => {
   await renderPage(page, { state: STATE, path: '/feed' });
   await expect.poll(() => document.querySelector('[data-now]')?.getAttribute('aria-label'), SOON).toBe(FIRST);
+  const on = (): HTMLElement | null => within(now()).queryByRole('button', { name: /^(Later|Next)$/ }) ?? screen.queryByRole('button', { name: /^Go to / });
+  const at = (): string => `${title()} ${now().getAttribute('data-feed-stop')}`;
   for (let i = 0; i < 40; i++) {
-    const was = now().getAttribute('data-feed-stop');
-    await press(/^(Later|Next)$/);
-    await expect.poll(() => now().getAttribute('data-feed-stop'), SOON).not.toBe(was);
+    const was = at();
+    await expect.poll(on, SOON).not.toBeNull();
+    await userEvent.click(on()!);
+    await expect.poll(at, SOON).not.toBe(was);
     if (title() === FIRST) return;
   }
   expect.unreachable('it did not come back');

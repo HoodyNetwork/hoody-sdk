@@ -10,7 +10,7 @@
 ▌Vault                 │  ▸ Encrypted form
                        │
 On atlas ▾             │  ▸ How is the value read, and what about encrypted values?
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │  About this entry
  Logs                  │  Belongs to  Personal                            Updated     19 days ago

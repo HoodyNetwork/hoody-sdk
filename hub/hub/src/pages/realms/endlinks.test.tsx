@@ -1,19 +1,19 @@
 // New realm's way on. The end links ask the shell for the new realm with ?open_realm=
 // (shell/realmParam.tsx OPEN_REALM; ?realm= is only the Computers page's filter, so the shell never switched and the
 // computer from "Get a computer" landed in no realm). A run that ends fully done (the name saved, every picked
-// computer saved, nothing unknown) goes on to the new realm's Computers at once; any other end stays on the results.
+// computer saved, nothing unknown) goes on to the new realm's own page at once; any other end stays on the results.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { fixtureWorld } from '@core';
-import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { renderPage, screen, userEvent, waitFor } from '@app/testing';
 import { realmSends, resetRealmsWorld } from './fixtures';
 import { OPEN_REALM_KEY } from './links';
+import { create, named, pick, T, wentOn } from './new-realm.testkit';
 
 // The shell's key, spelled out (pages cannot import the shell); shell/realmParam.test.tsx pins OPEN_REALM_KEY to OPEN_REALM.
 const OPEN_REALM = 'open_realm';
 import page from './page';
 import strings from './strings.en.json';
 
-const T = 8000;
 const [ATLAS] = fixtureWorld.computers;
 if (!ATLAS) throw new Error('fixture computers');
 const nameOf = (body: unknown) => JSON.parse((body as { value: string }).value) as Record<string, string>;
@@ -22,28 +22,7 @@ const madeId = () => {
   return Object.entries(nameOf(put?.body)).find(([, n]) => n === 'Studio')?.[0] ?? '';
 };
 
-async function named(name: string) {
-  const field = await screen.findByLabelText(strings['name.label'], undefined, { timeout: T });
-  await waitFor(() => expect(screen.getByRole('button', { name: strings.next })).toBeEnabled(), { timeout: T });
-  await userEvent.type(field, name);
-  await userEvent.click(screen.getByRole('button', { name: strings.next }));
-}
-// The row is looked up afresh until the name shows inside one, never held: the table may draw again (a new render, or
-// table -> list once it is measured) and a node found before that can be gone.
-const pick = async (name: string) => {
-  const row = await waitFor(() => {
-    const r = screen.getByText(name).closest<HTMLElement>('[data-row-id]');
-    expect(r, name).not.toBeNull();
-    return r as HTMLElement;
-  }, { timeout: T });
-  await userEvent.click(within(row).getByRole('checkbox'));
-};
-const create = async () => {
-  await userEvent.click(screen.getByRole('button', { name: strings.next }));
-  await userEvent.click(await screen.findByRole('button', { name: strings.create }));
-};
-
-// A stay is a non-event: give a navigation the time a go-on takes here (the lazy Computers route) before reading it.
+// A stay is a non-event: give a navigation the time a go-on takes here before reading it.
 const settle = () => new Promise((r) => setTimeout(r, 2000));
 
 beforeEach(() => resetRealmsWorld());
@@ -53,14 +32,15 @@ describe('New realm goes on in the new realm', () => {
     expect(OPEN_REALM_KEY).toBe(OPEN_REALM);
   });
 
-  it('fully done (name saved, every computer saved): straight to the new realm\'s Computers, by the shell\'s key', async () => {
+  it('fully done (name saved, every computer saved): straight to the new realm\'s page, by the shell\'s key', async () => {
     const { router } = await renderPage(page, { path: '/realms/new' });
     await named('Studio');
     await pick(ATLAS.name);
     await create();
-    await waitFor(() => expect(router.state.location.pathname).toBe('/computers'), { timeout: T });
+    await wentOn(router);
     const id = madeId();
     expect(id).toMatch(/^[0-9a-f]{24}$/);
+    expect(router.state.location.pathname).toBe(`/realms/${id}`);
     const q = router.state.location.search as Record<string, unknown>;
     expect(q[OPEN_REALM]).toBe(id);
     expect(q.realm).toBeUndefined();
@@ -70,7 +50,7 @@ describe('New realm goes on in the new realm', () => {
     const { router } = await renderPage(page, { path: '/realms/new' });
     await named('Studio');
     await create();
-    await waitFor(() => expect(router.state.location.pathname).toBe('/computers'), { timeout: T });
+    await wentOn(router);
     expect((router.state.location.search as Record<string, unknown>)[OPEN_REALM]).toBe(madeId());
   });
 
@@ -95,7 +75,7 @@ describe('New realm goes on in the new realm', () => {
     await named('Studio');
     await pick(ATLAS.name);
     await create();
-    await waitFor(() => expect(router.state.location.pathname).toBe('/computers'), { timeout: T });
+    await wentOn(router);
     expect((router.state.location.search as Record<string, unknown>)[OPEN_REALM]).toBe(madeId());
   });
 
@@ -104,7 +84,7 @@ describe('New realm goes on in the new realm', () => {
     await named('Studio');
     await pick(ATLAS.name);
     await create();
-    // Every computer reads saved, but the lost send is still out: only this page can check or free it.
+    // Every computer reads saved, but the lost send is still out: only this window can check or free it.
     await screen.findByRole('button', { name: /check again/i }, { timeout: T });
     expect(screen.getByRole('button', { name: strings.open })).toBeInTheDocument();
     await settle();

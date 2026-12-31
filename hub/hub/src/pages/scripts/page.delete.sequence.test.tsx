@@ -31,6 +31,7 @@ vi.mock('./data', async (orig) => ({
 import { useAliasState, useRemove, useTestsDelete } from './data';
 import { resetSequencesForTests, sequenceKey, sequenceOf } from './deleteSequence';
 import { SettingsTab } from './parts/SettingsTab';
+import { interpolate } from '@kit';
 import strings from './strings.en.json';
 
 const REV = 'abcdef0123456789';
@@ -116,6 +117,7 @@ describe('the delete sequence is one unit', () => {
     const release = hold('alias');
     mount([link('al1', true)]);
     await click(strings['delete.action']);
+    expect(await screen.findByRole('alertdialog')).toHaveTextContent('atlas');
     await click(strings['delete.confirm']);
     await act(async () => { setTarget(OTHER_COMPUTER); await flush(); });
     release();
@@ -131,17 +133,24 @@ describe('the delete sequence is one unit', () => {
     }
   });
 
+  it('names the computer whose Exec cannot delete the script', () => {
+    mount([], { caps: { revisions: false } });
+    expect(button(strings['delete.action']).disabled).toBe(true);
+    expect(screen.getByText(interpolate(strings['delete.block.old'], { computer: 'atlas' }))).toBeTruthy();
+    expect(sent()).toEqual([]);
+  });
+
   it('with the public links unread Delete is off and says why; nothing is sent', async () => {
     mount([], { aliasesRead: false });
     expect(button(strings['delete.action']).disabled).toBe(true);
-    expect(screen.getByText(strings['delete.block.links'])).toBeTruthy();
+    expect(screen.getByText(interpolate(strings['delete.block.links'], { computer: 'atlas' }))).toBeTruthy();
     expect(sent()).toEqual([]);
   });
 
   it('links read as none (read, empty) leave Delete available', async () => {
     mount([], { aliasesRead: true });
     expect(button(strings['delete.action']).disabled).toBe(false);
-    expect(screen.queryByText(strings['delete.block.links'])).toBeNull();
+    expect(screen.queryByText(interpolate(strings['delete.block.links'], { computer: 'atlas' }))).toBeNull();
   });
 
   it("a script delete that may have gone through and whose op the computer settles as committed carries on with the saved tests, once", async () => {

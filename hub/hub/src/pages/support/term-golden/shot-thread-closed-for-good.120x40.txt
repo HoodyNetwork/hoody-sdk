@@ -10,7 +10,7 @@
  Vault                 │  │ Yes, each bot can have several keys.
                        │
 On atlas ▾             │
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

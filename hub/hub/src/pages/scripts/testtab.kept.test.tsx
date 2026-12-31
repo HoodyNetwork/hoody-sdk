@@ -1,4 +1,4 @@
-// A request typed in the Test tab (method, address, body) is still there after a look at another tab of the same script. It is
+// A request typed over the script (method, address, body) is still there after a look at another view of the same script. It is
 // kept in memory by that script's detail only: another script's Test starts from its own address, with no body.
 import { useState } from 'react';
 import { act, render, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
@@ -38,8 +38,11 @@ const post = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(await screen.findByRole('option', { name: 'POST' }));
 };
 
+/** One of the views of the open script. */
+const view = (k: 'tab.code' | 'bench.results' | 'tab.settings') => within(screen.getByRole('tablist', { name: strings['bench.view'] })).getByRole('tab', { name: new RegExp(`^${strings[k]}`) });
+
 describe('a typed test request', () => {
-  it.each([['', null], [', also while an earlier request is held', { hold: 'h1', method: 'GET', route: '/probe' }]] as const)('is still there after a look at the Code tab%s', async (_n, held) => {
+  it.each([['', null], [', also while an earlier request is held', { hold: 'h1', method: 'GET', route: '/probe' }]] as const)('is still there after a look at every view of the script%s',async (_n, held) => {
     world.held = held;
     const user = userEvent.setup();
     await renderPage(page, { path: `/scripts?sel=${encodeURIComponent('atlas.00a1~probe.ts')}&tab=test` });
@@ -48,12 +51,13 @@ describe('a typed test request', () => {
     await user.type(box, '/probe?city=Oslo');
     await post(user);
     await user.type(await body(), 'an hour of work');
-    const tab = (k: 'tab.code' | 'tab.test') => within(screen.getByRole('tablist')).getByRole('tab', { name: new RegExp(strings[k]) });
-    await user.click(tab('tab.code'));
-    expect(screen.queryByRole('textbox', { name: strings['test.address'] })).toBeNull();
-    await user.click(tab('tab.test'));
-    expect(await address()).toHaveValue('/probe?city=Oslo');
-    expect(await body()).toHaveValue('an hour of work');
+    // The request stands over the script in every view: what was typed is there in each of them.
+    for (const k of ['bench.results', 'tab.settings', 'tab.code'] as const) {
+      await user.click(view(k));
+      expect(view(k)).toHaveAttribute('aria-selected', 'true');
+      expect(await address()).toHaveValue('/probe?city=Oslo');
+      expect(await body()).toHaveValue('an hour of work');
+    }
   });
 
   it('is still there after another script was open, and that one has its own', async () => {
@@ -73,16 +77,15 @@ describe('a typed test request', () => {
     expect(await body()).toHaveValue('an hour of work');
   });
 
-  it('nothing typed: the form shows the held request, whichever tab was open', async () => {
+  it('nothing typed: the form shows the held request, whichever view was open', async () => {
     world.held = { hold: 'h1', method: 'POST', route: '/probe?day=1' };
     const user = userEvent.setup();
     await renderPage(page, { path: `/scripts?sel=${encodeURIComponent('atlas.00a1~probe.ts')}&tab=test` });
     expect(await address()).toHaveValue('/probe?day=1');
-    const tab = (k: 'tab.code' | 'tab.test') => within(screen.getByRole('tablist')).getByRole('tab', { name: new RegExp(strings[k]) });
-    await user.click(tab('tab.code'));
+    await user.click(view('bench.results'));
     world.held = { hold: 'h2', method: 'POST', route: '/probe?day=2' };
-    await user.click(tab('tab.test'));
-    expect(await address()).toHaveValue('/probe?day=2');
+    await user.click(view('tab.code'));
+    await waitFor(async () => expect(await address()).toHaveValue('/probe?day=2'), SLOW);
     expect(await body()).toHaveValue('');
   });
 

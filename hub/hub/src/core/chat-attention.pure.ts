@@ -39,9 +39,10 @@ export interface AttentionGates {
   /** The computer (container id) the gates are on. */
   readonly computer: string;
   readonly gates: readonly ChatGate[];
+  readonly cards?: readonly { sid: string; realm: string; status: 'waiting' | 'not_decided' }[];
 }
 let found: AttentionGates | null = null;
-const gatesKey = (g: AttentionGates | null): string => (g ? JSON.stringify([g.account, g.computer, g.gates.map((x) => [x.realm, x.sid])]) : '');
+const gatesKey = (g: AttentionGates | null): string => (g ? JSON.stringify([g.account, g.computer, g.cards, g.gates.map((x) => [x.realm, x.sid])]) : '');
 /** Publishes the gates discovered by the latest check. */
 export function setFound(next: AttentionGates | null): void {
   if (gatesKey(next) === gatesKey(found)) return;

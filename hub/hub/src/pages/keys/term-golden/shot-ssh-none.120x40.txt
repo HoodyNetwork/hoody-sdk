@@ -10,7 +10,7 @@
  Vault                 │
                        │  Computer                                     atlas
 On atlas ▾             │
- Programs              │  Current key                                  No SSH key on atlas yet.           Set SSH key
+ Programs & apps       │  Current key                                  No SSH key on atlas yet.           Set SSH key
  Schedules             │
  Scripts               │
  Logs                  │

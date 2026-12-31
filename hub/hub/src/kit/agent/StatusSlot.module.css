@@ -19,6 +19,21 @@
   opacity: 0;
 }
 
+/* No room of its own: it lies over the lower edge of what stands above it, and only fades. */
+.over {
+  position: relative;
+  z-index: var(--z-raised);
+  block-size: 0;
+}
+
+.over > .clip {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .slot {
     animation: open var(--dur-enter) var(--ease-out);

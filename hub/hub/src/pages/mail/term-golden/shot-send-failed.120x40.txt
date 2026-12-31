@@ -10,7 +10,7 @@
  Vault                 │                                                                                              █
                        │ To                                                                                           █
 On atlas ▾             │ │ ___________________________________________________________________________________________█
- Programs              │ billing@acme.example.test x                                                                  █
+ Programs & apps       │ billing@acme.example.test x                                                                  █
  Schedules             │                                                                                              █
  Scripts               │ [+ Add Cc] [+ Add Bcc]                                                                       █
  Logs                  │                                                                                              █

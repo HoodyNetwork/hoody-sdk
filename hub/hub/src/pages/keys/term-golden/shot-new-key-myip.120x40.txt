@@ -10,7 +10,7 @@
  Vault                 │ Name it after the agent or app that uses it.                                                 █
                        │                                                                                              █
 On atlas ▾             │                                                                                              █
- Programs              │ Realms                                                                                       █
+ Programs & apps       │ Realms                                                                                       █
  Schedules             │ Works in  Only Personal                                                                      █
  Scripts               │ It cannot see or change anything in other realms.                                            █
  Logs                  │ ▸ Which realms can a key work in?                                                            █

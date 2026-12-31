@@ -1,3 +1,19 @@
+/* The page of one VM: its state and its computer in one line under the name. */
+.headLine {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-6);
+  align-items: center;
+}
+
+/* One part of a VM on its card. */
+.part {
+  padding: var(--sp-4) var(--sp-5) var(--sp-5);
+}
+
+/* Room between a machine's facts, no grey dots. */
+.machines tr [data-meta-wraps]:not([data-list-name])::before { content: ""; }
+
 .ports {
   container-type: inline-size;
   display: grid;

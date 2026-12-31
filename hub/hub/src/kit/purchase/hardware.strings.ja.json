@@ -1,0 +1,12 @@
+{
+  "processor": "プロセッサー",
+  "processor.cores_other": "{{count}}コア",
+  "memory": "メモリ",
+  "memory.speed": "{{memory}}、{{mhz}} MHz",
+  "drives": "ドライブ",
+  "network": "ネットワーク",
+  "network.guaranteed": "{{speed}}保証",
+  "network.unlimited": "通信量無制限",
+  "network.traffic": "月間{{n}} TBの通信量",
+  "network.ipv4_other": "IPv4アドレス{{count}}件"
+}

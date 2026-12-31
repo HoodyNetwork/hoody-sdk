@@ -93,8 +93,10 @@ describe('the row', () => {
   });
 
   it('a run that ended while the list was read is just over, never still to come', () => {
-    expect(agoText(DUE + 8000, DUE, 'utc')).toBe(agoText(DUE, DUE, 'utc'));
-    expect(agoText(DUE - 3 * HOUR, DUE, 'utc')).toBe('3 hours ago');
+    expect(agoText(DUE + 8000, DUE)).toBe(agoText(DUE, DUE));
+    expect(agoText(DUE - 3 * HOUR, DUE)).toBe('3 hours ago');
+    // Counted as on every page: an hour from 60 minutes on.
+    expect(agoText(DUE - HOUR, DUE)).toBe('1 hour ago');
   });
 
   it.each([['no file', { status: 404 }], ['a program that does not answer', { status: 502 }], ['a file of another timer', { ...file('done', '2026-12-26T14:00:31Z'), due: '2026-12-25T14:00:00Z' }]])('%s: once, and nothing about its end', async (_what, answer) => {
@@ -175,8 +177,10 @@ describe('the page', () => {
   };
   it('one that is due now does not hide which comes next', async () => {
     await renderPage(page, { state: 'once-timers', path: '/schedules' });
-    expect(await screen.findByText(strings['next.due'])).toBeInTheDocument();
-    expect(screen.getByText(/next: call-the-dentist tomorrow/)).toBeInTheDocument();
+    // The one that is due says so (never "a minute ago": it has not run), and the next one stands under it with its day.
+    const due = await screen.findByText(strings['bf.due']);
+    const list = within(due.closest('ul')!);
+    expect(list.getByRole('button', { name: 'renew-the-certificate' }).closest('li')).toHaveTextContent('tomorrow');
   });
 
   const due = (id: string) => Date.parse(onceEntries.find((e) => e.id === id)!.comment!.slice(5));

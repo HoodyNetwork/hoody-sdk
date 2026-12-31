@@ -55,5 +55,7 @@
   "path.why.missing": "File atau folder itu tidak ada di {{name}}.",
   "path.why.refused": "{{name}} menolak pemeriksaan path ini.",
   "path.why.failed": "Gagal memeriksa path ini di {{name}}.",
-  "path.why.other": "Di {{name}}, path ini bukan file atau folder."
+  "path.why.other": "Di {{name}}, path ini bukan file atau folder.",
+  "mark.beside": "Buka di samping chat",
+  "mark.newTab": "Buka di tab baru"
 }

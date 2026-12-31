@@ -11,7 +11,9 @@ export function selectFaq(faq?: FaqSpec, select?: (ids: readonly string[]) => re
 }
 
 /** The questions a spec shows: all of them, or those of the screen it names. */
-export const itemsOf = (faq: FaqSpec): readonly FaqItem[] => (faq.on === undefined ? faq.items : faq.items.filter((i) => i.on === faq.on));
+export function itemsOf({ items, on, answers = {} }: FaqSpec): readonly FaqItem[] {
+  return items.filter((i) => on === undefined || i.on === on).map((i) => (answers[i.id] ? { ...i, a: answers[i.id]! } : i));
+}
 
 export type Target = { kind: 'item'; id: string } | { kind: 'section' };
 
@@ -31,6 +33,18 @@ export function validate(items: readonly FaqItem[]): void {
     if (seen.has(id)) throw new Error(`Faq: duplicate item id "${id}"; the anchor #faq-${id} must be unique on the page.`);
     seen.add(id);
   }
+}
+
+const plainWords = (text: string): string => text.normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase();
+
+/** The items whose question, answer or heading has every typed word (accents and case aside), those that have them in the
+ *  question first. Nothing typed: all of them. */
+export function findItems(items: readonly FaqItem[], query: string): readonly FaqItem[] {
+  const words = plainWords(query).split(/\s+/).filter(Boolean);
+  if (words.length === 0) return items;
+  const has = (text: string) => { const plain = plainWords(text); return words.every((w) => plain.includes(w)); };
+  const inQuestion = items.filter((i) => has(i.q));
+  return [...inQuestion, ...items.filter((i) => !inQuestion.includes(i) && has(`${i.group ?? ''} ${i.q} ${i.a}`))];
 }
 
 /** Questions under one small heading; without a title they stand under none. */
@@ -79,17 +93,21 @@ export function answerBlocks(a: string): AnswerBlock[] {
 export interface AnswerRun {
   text: string;
   bold: boolean;
+  /** Marked as with a marker pen; bold where there is no such pen (the terminal). */
+  mark?: true;
 }
 
-/** `**words**` in a block's text is bold. The stars touch the words on both sides; any other star is text. */
-const BOLD = /\*\*([^\s*]|[^\s*][^*]*[^\s*])\*\*/g;
+/** `**words**` in a block's text is bold, `==words==` marked. The signs touch the words on both sides; any other is text. A mark
+ *  never starts or ends inside a word (`a==1, b==2` is code) and may hold a single equals sign (`==KEY=value==`). Japanese and
+ *  Chinese put no space between words: a mark that ends with one of their signs may touch the next word (`==はい。==Hoody`). */
+const BOLD = /\*\*([^\s*]|[^\s*][^*]*[^\s*])\*\*|(?<![\w=])==([^\s=](?:(?:[^=]|=(?!=))*[^\s=])?)==(?:(?![\w=])|(?<=[\u3000-\u9fff\uff00-\uffef]==)(?!=))/g;
 
 export function boldRuns(text: string): AnswerRun[] {
   const out: AnswerRun[] = [];
   let at = 0;
   for (const m of text.matchAll(BOLD)) {
     if (m.index > at) out.push({ text: text.slice(at, m.index), bold: false });
-    out.push({ text: m[1]!, bold: true });
+    out.push(m[1] === undefined ? { text: m[2]!, bold: true, mark: true } : { text: m[1], bold: true });
     at = m.index + m[0].length;
   }
   if (at < text.length || out.length === 0) out.push({ text: text.slice(at), bold: false });

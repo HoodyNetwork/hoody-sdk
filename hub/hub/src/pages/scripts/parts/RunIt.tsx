@@ -3,7 +3,7 @@
 // computer. Nothing is typed in: the Hub can't prove a line reaches this script alone, so the
 // person copies a line (the block's own Copy), fills it in where it says so and presses Enter.
 import { AnatomySection, Band, CodeBlock, currentPlatformHosts, useStrings, type CodeLine, openOutside } from '@kit';
-import { portAddress } from '@core';
+import { scriptTerminal } from '../links';
 import { useScriptsTarget } from '../data';
 import type { CompScripts, ScriptItem } from '../types';
 import { runLines, type RunNote } from './runit';
@@ -13,20 +13,10 @@ const NOTE: Record<RunNote, string> = {
   folder: 'run.note.folder', typed: 'run.note.typed', typedKeyed: 'run.note.typedKeyed', unknownKeyed: 'run.note.unknownKeyed', noName: 'run.note.noName', clash: 'run.note.clash', unroutable: 'run.note.unroutable', unserved: 'run.note.unserved',
 };
 
-/** A new, empty temporary terminal (terminal-0, `ephemeral`, like Computers' Open terminal): no `cmd`, nothing typed in. */
-export function terminalUrl(base: string): string {
-  if (!base) return '';
-  try {
-    const u = new URL(base);
-    u.search = '';
-    u.searchParams.set('ephemeral', 'true');
-    return u.toString();
-  } catch {
-    return '';
-  }
-}
+export { terminalUrl } from '../links';
 
-export function RunIt({ item, comp }: { item: ScriptItem; comp: CompScripts }) {
+/** `quiet`: the page's one main action is elsewhere (the bench's Send), so this one is a plain button. */
+export function RunIt({ item, comp, quiet = false }: { item: ScriptItem; comp: CompScripts; quiet?: boolean }) {
   const t = useStrings(strings);
   const target = useScriptsTarget();
   const r = runLines(item, comp, currentPlatformHosts());
@@ -35,28 +25,26 @@ export function RunIt({ item, comp }: { item: ScriptItem; comp: CompScripts }) {
     ...(r.curl ? [{ code: r.curl.code, copy: r.curl.copy }] : []),
   ];
   // The terminal of the computer this page reads (never another one), only while it runs.
-  const base = target && target.container?.id === comp.id ? portAddress(target.project, target.container, 0, 'terminal') : '';
-  const url = terminalUrl(base);
+  const url = scriptTerminal(target, comp.id);
   // No line to show (a file name no address can carry): only the reason, with no terminal to paste into and nothing to copy.
   const none = lines.length === 0;
   const off = comp.state !== 'on' ? t('run.off', { computer: comp.name }) : !url ? t('run.noTerminal', { computer: comp.name }) : undefined;
+  const open = {
+    id: 'script-run-terminal',
+    label: t('run.test'),
+    icon: 'external' as const,
+    ...(off ? { disabledReason: off } : {}),
+    onPress: () => {
+      if (!off) openOutside(url);
+    },
+  };
   return (
     <AnatomySection
       id="script-run"
       title={t('run.title')}
       description={t('run.lede')}
       {...(none ? {} : { info: t('run.testOpens', { computer: comp.name }) })}
-      actions={none ? undefined : {
-        primary: {
-          id: 'script-run-terminal',
-          label: t('run.test'),
-          icon: 'external',
-          ...(off ? { disabledReason: off } : {}),
-          onPress: () => {
-            if (!off) openOutside(url);
-          },
-        },
-      }}
+      actions={none ? undefined : quiet ? { secondary: [open] as const } : { primary: open }}
       notices={
         r.note || r.cli || (item.keyed && !none) || r.fill ? (
           <>

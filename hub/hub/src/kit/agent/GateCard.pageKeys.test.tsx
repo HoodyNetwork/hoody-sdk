@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { usePageShortcuts } from '../../shell/pageShortcuts';
 import strings from './Conversation.strings.en.json';
 import { GateCard, type CardProps, type GateView } from './GateCard';
+import { openMore } from './slim/openMore.testing';
 
 const LISTED: GateView = { kind: 'question', risk: '', question: 'Which port?', options: ['3000', '8080'] };
 const FREE: GateView = { kind: 'question', risk: '', question: 'Which port?' };
@@ -54,6 +55,7 @@ describe('a page key while a waiting card has the keyboard', () => {
   it("does nothing at an approval's buttons, where Y and N stay the card's own on the two that name them", async () => {
     const onDecide = vi.fn();
     render(<Page gate={APPROVAL} onDecide={onDecide} />);
+    openMore();
     on(button(strings['agent.addReason']));
     await user.keyboard('nys');
     expect(onDecide).not.toHaveBeenCalled();

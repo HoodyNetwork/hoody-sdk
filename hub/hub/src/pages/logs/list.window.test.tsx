@@ -47,7 +47,7 @@ describe('Logs list: a bounded scroller that draws a window of rows', () => {
     expect(drawn().length).toBeLessThan(40);
     expect(drawn()[0]).toBe('k0');
     // The list itself scrolls: its scrollTop moves the window and marks the person as reading.
-    list.scrollTop = 100 * 52;
+    list.scrollTop = 100 * 40;
     fireEvent.scroll(list);
     expect(drawn()).not.toContain('k0');
     expect(drawn()).toContain('k100');
@@ -73,7 +73,8 @@ describe('Logs list: a bounded scroller that draws a window of rows', () => {
     const css = fs.readFileSync(path.join(__dirname, 'parts/Logs.module.css'), 'utf8');
     const stream = decls(css, '.stream');
     expect(stream.get('display')).toBe('grid');
-    expect(stream.get('grid-template-rows')).toBe('minmax(0, 1fr)');
+    // The names of the columns, then the one track of the list.
+    expect(stream.get('grid-template-rows')).toBe('32px minmax(0, 1fr)');
     expect(stream.get('flex')).toBe('1 1 auto');
     const list = decls(css, '.list');
     expect(list.get('contain')).toBe('size');

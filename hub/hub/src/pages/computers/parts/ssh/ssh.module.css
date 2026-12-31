@@ -1,0 +1,23 @@
+/* The command and the key it takes (KeyNow). */
+.now { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); }
+.key { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); align-items: center; min-block-size: 44px; }
+.who { display: flex; flex: 1 1 200px; gap: var(--sp-3); align-items: center; min-inline-size: 0; }
+/* Where the key's words need the width (a phone), what can be done with it goes under them. */
+.acts { display: flex; flex: none; gap: var(--sp-3); align-items: center; }
+.acts:empty { display: none; }
+.words { display: flex; flex: 1 1 0; flex-direction: column; min-inline-size: 0; }
+.name { display: flex; gap: var(--sp-1); align-items: center; font: 600 14px/20px var(--font-text); }
+.text { min-inline-size: 0; overflow-wrap: anywhere; }
+.print { inline-size: fit-content; color: var(--hx-muted-text); font: 400 14px/20px var(--font-mono); }
+.quiet { margin: 0; color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); }
+
+/* The line about the other ways in (SshTip). */
+.tip { display: flex; gap: var(--sp-2); align-items: flex-start; color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); }
+.tip > svg { flex: none; margin-block-start: var(--sp-half); }
+.tipWords { display: grid; gap: var(--sp-1); min-inline-size: 0; }
+.tipWords p { margin: 0; }
+.tipWays { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); align-items: center; }
+.tipWays[data-hold] { visibility: hidden; }
+
+/* The two stand side by side as a pair: the agent's looks like the link beside it. */
+.tipWays > button { color: var(--hx-link); font-weight: inherit; }

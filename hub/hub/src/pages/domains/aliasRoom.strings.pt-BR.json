@@ -1,0 +1,6 @@
+{
+  "room.serverOf": "{{used}} de {{max}} em uso em {{server}}",
+  "room.serverMax": "Até {{max}} em {{server}}",
+  "room.serverFull": "Endereço do computador. Não resta nenhum em {{server}}: remova um ou escolha um plano maior.",
+  "room.on": "Endereço do computador. Ele sempre abre um programa em {{name}}."
+}

@@ -62,6 +62,16 @@ const KEEP: Record<string, string> = {
   'shell/strings.en.json lock.screen.noVerifier': 'names the lock screen action Forget this browser',
   'standalone/strings.en.json forgot.open': 'asks whether the password is forgotten (the sign-in link to Reset your password)',
   'term/shell/strings.en.json lock.store.repair': "names the terminal lock action Forget this terminal's Hub data",
+  'kit/agent/ChatExport.strings.en.json noArchive': 'a chat file without the messages from before a Bot conversation was cleared (the Hub always asks for them)',
+  'kit/agent/export/export.strings.en.json noArchive': 'a chat file without the messages from before a Bot conversation was cleared (the Hub always asks for them)',
+  'pages/account/strings.en.json safe.noneWhy': 'a sign-in the person no longer thinks of',
+  'pages/askhere/strings.en.json dismiss': 'closes a composer note (files that were not attached)',
+  'pages/board/quick/strings.en.json full': 'names the menu action Forget of a saved SSH server',
+  'pages/notifications/strings.en.json pc.dismiss': 'puts away a notification of a computer',
+  'pages/notifications/strings.en.json pc.dismissMany': 'puts away notifications of a computer',
+  'pages/notifications/strings.en.json pc.failed': 'a notification of a computer that could not be put away',
+  'pages/onboarding/strings.en.json door.forgot': 'asks whether the password is forgotten (the sign-in link)',
+  'shell/SshServers.strings.en.json forget': 'removes a saved SSH server from the menu (Undo brings it back)',
 };
 
 const TRACKING_CONTROLS: Record<string, string[]> = {
@@ -122,7 +132,9 @@ const TRACKING_CONTROLS: Record<string, string[]> = {
   'pages/notifications/strings.en.json': ['an.held.stopTitle', 'an.held.stopConfirm', 'forgetAll.button', 'forgetAll.title', 'forgetAll.confirm', 'forgetOne.button', 'forgetOne.title', 'forgetOne.confirm'],
   'pages/programs/strings.en.json': ['op.dismissTitle', 'op.dismissGo'],
   'pages/programs/sandbox/strings.en.json': ['sb.out.dismissT', 'sb.out.dismissOk', 'np.dismiss', 'np.dismissT', 'np.dismissGo'],
-  'pages/realms/strings.en.json': ['items.dismissHeld', 'dismiss.title', 'dismiss.go'],
+  'pages/realms/strings.en.json': ['items.dismissHeld', 'dismiss.title', 'dismiss.go', 'move.stop', 'move.stopTitle'],
+  // An opened app whose start may have gone through.
+  'pages/apps/shelf/strings.en.json': ['view.untrack'],
   'pages/support/strings.en.json': ['send.stopAction', 'send.stopTitle', 'send.stopConfirm'],
   'pages/vms/strings.en.json': ['create.held.stop', 'create.held.stopTitle', 'create.held.stopGo'],
   'pages/vault/strings.en.json': ['hold.stopTracking', 'hold.dismissTitle', 'hold.dismissConfirm'],

@@ -10,7 +10,7 @@
  Vault                 │ │ Another app, by port ▾
                        │
 On atlas ▾             │ Port the app listens on
- Programs              │ │ ____________________________________________________________________________________________
+ Programs & apps       │ │ ____________________________________________________________________________________________
  Schedules             │
  Scripts               │ [ ] The app serves HTTPS itself
  Logs                  │

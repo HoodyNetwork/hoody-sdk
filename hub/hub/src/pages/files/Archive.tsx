@@ -7,7 +7,7 @@
 // The panel's one main way is Extract here: the foot holds Close and it, with the reason on the foot's line while it is
 // off. Download (a new tab) is a quiet header action beside the close button. What is inside (its files and their size)
 // is the header's second line once listed, after where the archive is.
-import { Button, Drawer, EmptyState, ErrorState, Icon, Skeleton, TextButton, formatBytes, hubLocale, useStrings } from '@kit';
+import { Button, Drawer, EmptyState, ErrorState, SignText, Skeleton, TextButton, formatBytes, hubLocale, useStrings } from '@kit';
 import { useState } from 'react';
 import { entryLabel, pathsTwice, type ArchiveEntry } from './archive';
 import { useArchiveList, useExtractAllowed, type FilesComputer } from './data';
@@ -43,7 +43,7 @@ export function Archive({ c, path, name, onExtract, extractOff, onClose }: {
   const q = useArchiveList(c, path, true);
   // Extract is off where the program's history read answers 403 (extract off on that computer), and while unread.
   const allowed = useExtractAllowed(c, !extractOff);
-  const off = extractOff ?? (allowed === false ? t('extract.off') : allowed === undefined ? t('extract.checking') : null);
+  const off = extractOff ?? (allowed === false ? t('extract.off', { name: c.name || tt('computer.this') }) : allowed === undefined ? t('extract.checking') : null);
   const [shown, setShown] = useState(PAGE);
   const download = fileLink(c, path, 'download');
   const shownName = displayName(name);
@@ -80,9 +80,8 @@ export function Archive({ c, path, name, onExtract, extractOff, onClose }: {
             // By place: an archive may hold one path twice (the program extracts the first).
             return (
               <li key={i} className={s.foundRow}>
-                <Icon name={e.dir ? 'files' : 'notes'} size="sm" />
                 <div className={s.foundName}>
-                  <span className={s.nameText}>{entryLabel(e.path)}</span>
+                  <SignText sign={{ icon: e.dir ? 'files' : 'notes' }} cut>{entryLabel(e.path)}</SignText>
                   <span className={s.note}>{e.link ? t('look.link') : e.special ? t('look.special') : e.dir ? t('look.folder') : dup ? t('look.twice', { size: formatBytes(e.size) }) : formatBytes(e.size)}</span>
                 </div>
                 {!opens ? null : (
@@ -100,7 +99,7 @@ export function Archive({ c, path, name, onExtract, extractOff, onClose }: {
   }
 
   return (
-    <Drawer resizeKey="files-archive" height="fit" overlayId="files-archive"
+    <Drawer sign="folder" resizeKey="files-archive" height="fit" overlayId="files-archive"
       isOpen
       onOpenChange={(open) => { if (!open) onClose(); }}
       title={t('look.title', { name: shownName })}

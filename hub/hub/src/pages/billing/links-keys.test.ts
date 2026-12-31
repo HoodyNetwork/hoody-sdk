@@ -22,6 +22,15 @@ for (const src of Object.values(files)) {
     for (const part of list!.split(',')) { const key = part.split(':')[0]!.trim(); if (key) keysRead.add(key); }
   }
 }
+// The answer handed straight to a function (`readAsk(useSearch())`): what that function reads off it counts as well.
+for (const src of Object.values(files)) {
+  for (const [, reader] of src.matchAll(/\b(\w+)\(\s*useSearch\(\)\s*\)/g)) {
+    for (const where of Object.values(files)) {
+      const fn = new RegExp(`\\bfunction\\s+${reader}\\s*\\(\\s*(\\w+)\\b[\\s\\S]*?\\n\\}`).exec(where);
+      if (fn) for (const [, key] of fn[0].matchAll(new RegExp(`\\b${fn[1]}\\.(\\w+)\\b`, 'g'))) keysRead.add(key!);
+    }
+  }
+}
 const reads = (key: string) => keysRead.has(key);
 
 function samples(): string[] {
@@ -66,7 +75,7 @@ describe('billing links', () => {
   });
 
   it('plansFor marks one plan, and an empty plan is the plain plans section', () => {
-    expect(links.plansFor('fam-pro')).toBe('/billing?view=plans&plan=fam-pro');
+    expect(links.plansFor('fam-pro')).toBe('/plans?plan=fam-pro');
     expect(links.plansFor('')).toBe(links.plans);
   });
 

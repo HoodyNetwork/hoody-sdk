@@ -99,9 +99,10 @@ describe('the Board tile head and the focus-mode restore take kit sizes', () => 
     expect(css, 'no fill of its own').not.toMatch(/background/);
     expect(css, 'no size of its own on any window or pointer').not.toMatch(/(min-|max-)?(inline-size|block-size)\s*:|(^|[\s;{])(width|height)\s*:/);
     // The coarse 44 press is the kit's own (IconButton xs ::after), so the whole press stays on the screen: the restore sits
-    // at least --xs-press-out in from the corner.
+    // at least --xs-press-out in from the corner of the Hub (--hub-side: what a very wide window leaves beside it, else 0).
     const restore = rule(css, '.restore') ?? '';
-    expect(restore, 'the whole coarse press on the screen: at least --xs-press-out in from the corner').toMatch(/inset-inline-end: max\(var\(--sp-2\), var\(--xs-press-out\)\);/);
+    expect(restore, 'the whole coarse press on the screen: at least --xs-press-out in from the corner').toMatch(/inset-inline-end: calc\(var\(--hub-side\) \+ max\(var\(--sp-2\), var\(--xs-press-out\)\)\);/);
+    expect(read('kit/base.css'), 'never less than 0').toMatch(/--hub-side: max\(0px, /);
     expect(restore).toMatch(/inset-block-end: calc\(max\(var\(--sp-2\), var\(--xs-press-out\)\) \+ var\(--restore-lift, 0px\)\);/);
     expect(read('kit/tokens.css')).toMatch(/--xs-press-out: max\(0px, calc\(\(var\(--touch-min\) - var\(--ctl-h-xs\)\) \/ 2 \+ var\(--bw\)\)\);/);
     const button = noComments(read('kit/controls/Button.module.css'));

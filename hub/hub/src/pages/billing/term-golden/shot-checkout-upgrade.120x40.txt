@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
- Home                  │ Upgrade a server                                                                     [× Close]
- Computers             │ 1 Choose plan │ 2 Review │ 3 Confirm
- Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Bots                  │
- Email               3 │ ↑ New plan
- Domains               │ Upgrade Swift Otter to Pro
- Board                 │ Plan rate · $25.00 / month
- Demo                  │ Swift Otter stops, changes and starts again. That takes a few minutes.
- Vault                 │ Upgrades can't be undone: Swift Otter can't move back to a smaller plan later.
+ Home                  │ ▪ Upgrade a server                                                                   [× Close]
+ Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │
+ Bots                2 │ · This server isn't in your account anymore.
+ Email               3 │   [Your servers]
+ Addresses             │
+ Apps                  │
+ Board                 │
+ Browsers              │
+ Demo                  │
+ Vault                 │
                        │
-On atlas ▾             │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Programs              │ Charged now                                                                              $5.50
+On atlas ▾             │
+ Programs              │
  Schedules             │
- Scripts               │ Wallet balance                                                                          $42.50
+ Scripts               │
  Logs                  │
- Tunnels               │ ▸ What you get
+ Tunnels               │
  Notes                 │
- AI    Waiting for you │ This pays the difference until Nov 22, 2026. Then $25.00 a month from your wallet.
- VMs                   │ Swift Otter stays in Singapore. A server's location can't be changed.
+ AI    Waiting for you │
+ VMs                   │
                        │
-                       │ [ ] I understand this purchase is not eligible for a customer-requested refund, and I agree to
-                       │     the Terms of Service and Privacy Policy.
                        │
                        │
                        │
 Account                │
-▌Plans & Billing       │
+▌Billing               │
  Referrals             │
  Keys and tokens       │
  API                   │
- Notifications      26 │
+ Notifications      17 │
  Account               │
                        │
  + Rent servers        │
  Guide                 │
  Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-hub.example.test       │ Tick the box to agree to the terms first.                          [Cancel]   Upgrade and pay
+hub.example.test       │                                                                                        [Close]
  Page shortcuts paused

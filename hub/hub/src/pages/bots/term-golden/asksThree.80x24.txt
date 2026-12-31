@@ -5,7 +5,7 @@
  Understood. I will change the limit and ask before any restart.
  ┌─ ! Needs you ─────────────────────────────────────────────────────────────┐
  │ 1 of 3  Previous request  Next request                                    │
- │  Chief wants to run a command  (write)                                    │
+ │  Chief wants to run a command  (Changes things)                           │
  │                                                                           │
  │ Shell [copy]                                                              │
  │  npm install && npm run build                                             │
@@ -17,7 +17,7 @@
  ┌───────────────────────────────────────────────────────────────────────────┐
  │ Message the Bot                                                           │▄
  └───────────────────────────────────────────────────────────────────────────┘█
-                                    Write a message first.  [⇗ Talk]  [Send ↵]█
+ [+]                                Write a message first.  [⇗ Talk]  [Send ↵]█
  If you send a message now, the waiting step won't run. The Bot can ask again.█
                                                                               █
                                                                               █

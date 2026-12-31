@@ -1,4 +1,4 @@
-// Shared folders: the storage shares of the computer the Storage tab shows, read only. Files' StoragePanel
+// Shared folders: the storage shares of the computer the Storage tab shows. Files' StoragePanel
 // mounts it under the Storage tab while the sharesUi flag is on (flag.ts); links.ts hands it to the computer page for
 // its own Storage tab. storage/ itself never imports it (storage/imports.test.ts). Two lists: the folders this computer
 // shares and the folders shared with it; in Files a switch shows every computer's shares as one list instead
@@ -8,8 +8,8 @@
 // `canWrite` (an account session) the section also shares a folder and changes or stops a share (ShareDialog.tsx,
 // manage.ts); a held change on a visible share sits on that row with Check again and Stop tracking.
 import { readBeforeSend, refusal, useCore } from '@core';
-import { AnatomySection, Band, ConfirmDialog, formatDate, HeldBand, hubLocale, ItemList, Outcome, SegmentedControl, SubSection, openOutside, useNow, useStopQuestion, useStrings, type ActionSpec, type ItemProps, type MenuEntry, type SectionState } from '@kit';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AnatomySection, Band, ConfirmDialog, formatDate, HeldBand, hubLocale, ItemList, Outcome, RowNote, SegmentedControl, SubSection, openOutside, useIsPhone, useNow, useStopQuestion, useStrings, useWindow, type ActionSpec, type ItemProps, type MenuEntry, type RowAction, type RowActionEntry, type SectionState } from '@kit';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { stateOf, useFilesComputers, type FilesComputer } from '../data';
 import { useBrowse } from '../reach/reach';
 import { useFolderWays } from '../reach/ways';
@@ -17,6 +17,8 @@ import reachStrings from '../reach/strings.en.json';
 import storageStrings from '../storage/strings.en.json';
 import { useShares } from './data';
 import { ShareDialog } from './ShareDialog';
+import { NoShares, ShareTiles, type ShareTile } from './ShareTiles';
+import { useHeldQuestion, useQuestionAddress } from '../questionAddress';
 import { refusalOf } from './changes';
 import { lastOn, useShareWrites, type ShareWrites } from './manage';
 import { allRows, linkHandle, listKind, receiverOf, runningOf, shareLine, SHARE_PILL, showsFiles, type ShareComputer, type ShareScope } from './section';
@@ -45,12 +47,15 @@ const clipTip = (s: string): string => (s.length > 200 ? `${s.slice(0, 199)}…`
 
 /** `scopes`: offer the switch to every computer's shares (Files only; the computer page shows its own computer).
  *  `canWrite`: the session may change shares (an account session); `sharePath`: open Share a folder for that folder. `quiet`: a
- *  list that is empty is left out, and with no share at all the section is one sentence (`none`) and its actions. */
-export function SharesSection({ computer, scopes = false, canWrite = false, sharePath, onShareClosed, quiet }: { computer: { id: string }; scopes?: boolean; canWrite?: boolean; sharePath?: string; onShareClosed?: () => void; quiet?: { none: string } }) {
+ *  list that is empty is left out, and with no share at all the section is a picture and its button. That is the Files page, with every computer's shares.
+ *  `quiet.here`: on another page (a computer's Storage & snapshots): this computer's shares only, under their title, and the one
+ *  sentence `none` when there are none. `quiet.draw`: that page draws the shares itself; every question and send stays here. */
+export function SharesSection({ computer, scopes = false, canWrite = false, sharePath, onShareClosed, quiet }: { computer: { id: string; name?: string }; scopes?: boolean; canWrite?: boolean; sharePath?: string; onShareClosed?: () => void; quiet?: { none: string; here?: boolean; draw?: (tiles: readonly ShareTile[]) => ReactNode } }) {
   const t = useStrings(strings);
   const ts = useStrings(storageStrings);
   const [scope, setScope] = useState<ShareScope>('this');
-  const shown = scopes ? scope : 'this';
+  // The Files page draws every computer's shares in one list, this computer's first.
+  const shown = quiet ? (quiet.here ? 'this' : 'all') : scopes ? scope : 'this';
   const [fast, setFast] = useState(false);
   const given = useShares('given', shown, computer.id, fast);
   const received = useShares('received', shown, computer.id, fast);
@@ -82,7 +87,7 @@ export function SharesSection({ computer, scopes = false, canWrite = false, shar
   const onScreen = useMemo(() => [...(given.data?.rows ?? []), ...(received.data?.rows ?? [])], [given.data, received.data]);
   const writes = useShareWrites({ rows: onScreen, computers: computers.rows ?? [], onChanged: reboth });
   const w = writes;
-  const [sharing, setSharing] = useState(false);
+  const [sharing, setSharing] = useWindow('files-share');
   const [checkingKind, setCheckingKind] = useState<RowHoldKind | null>(null);
   const enabledWhy = refusalOf(w.enabled.outcome), modeWhy = refusalOf(w.mode.outcome), retryWhy = refusalOf(w.retry.outcome), stopWhy = refusalOf(w.stop.outcome);
   // The open question's words: about the share it was opened for, by its folder and its two computers.
@@ -101,6 +106,8 @@ export function SharesSection({ computer, scopes = false, canWrite = false, shar
   const askBody = askKind === 'rw' ? t('rw.body', asked) : [...restartWords(t, restarts), askEffect].join(' ');
   const askGo = askKind === 'stop' ? t('stop.go') : askKind === 'rw' ? t('rw.go') : askKind === 'ro' ? t('ro.go') : t('off.go');
   const source = byId.get(computer.id);
+  const name = source?.name || computer.name || t('computer.this');
+  const startName = source?.name || computer.name || t('computer.thisStart');
   const view = useCallback((l: ShareList | undefined): Shown[] => (l?.rows ?? []).map((row) => {
     const from = byId.get(row.sourceComputerId);
     const to = row.targetComputerId ? byId.get(row.targetComputerId) : undefined;
@@ -115,10 +122,33 @@ export function SharesSection({ computer, scopes = false, canWrite = false, shar
   }), [byId, computers.rows, computers.complete, now, canWrite, writes]);
   const givenRows = useMemo(() => view(given.data), [view, given.data]);
   const receivedRows = useMemo(() => view(received.data), [view, received.data]);
-  const allShown = useMemo(
-    () => (given.data && received.data ? view({ rows: allRows(given.data, received.data), dropped: 0 }) : []),
-    [view, given.data, received.data],
-  );
+  const allShown = useMemo(() => {
+    const rows = given.data && received.data ? view({ rows: allRows(given.data, received.data), dropped: 0 }) : [];
+    if (!quiet) return rows;
+    const ofHere = (s: Shown) => sideOf(s, source) !== 'all';
+    return [...rows.filter(ofHere), ...rows.filter((s) => !ofHere(s))];
+  }, [view, given.data, received.data, quiet, source]);
+  // On the Files page the shares this computer has no part in stand under a heading of their own.
+  const [hereRows, otherRows] = useMemo(() => {
+    const apart = quiet && !quiet.here && source ? allShown.filter((s) => sideOf(s, source) === 'all') : [];
+    return [apart.length ? allShown.filter((s) => !apart.includes(s)) : allShown, apart];
+  }, [allShown, quiet, source]);
+  // Only these actions open a question. In particular, a link can never
+  // trigger the immediate Turn on or Try again actions.
+  const questions = { off: 'turnOff', rw: 'readWrite', ro: 'readOnly', stop: 'stop' } as const;
+  useQuestionAddress('files-access-', w.ask ? w.ask.kind + ':' + w.ask.row.id : null, (key) => {
+    if (!canWrite || sharePath !== undefined || w.wait || (shown !== 'this' && !quiet)) return false;
+    const kind = key.slice(0, key.indexOf(':'));
+    if (kind !== 'off' && kind !== 'rw' && kind !== 'ro' && kind !== 'stop') return false;
+    const id = key.slice(kind.length + 1);
+    const s = givenRows.find((item) => item.row.id === id) ?? (kind === 'stop' ? receivedRows.find((item) => item.row.id === id) : undefined);
+    if (!s || !s.from) return false;
+    const actions = w.actionsOf(s.row, s.state, { from: nameOf(t, s.from), to: toName(t, s) }, true);
+    const question = actions.find((a) => a !== '-' && a.id === questions[kind]);
+    if (!question || question === '-' || question.isDisabled) return false;
+    question.onAction();
+    return true;
+  }, w.closeAsk);
   const anyFast = [...givenRows, ...receivedRows].some((r) => r.state.poll === 'fast');
   useEffect(() => setFast(anyFast), [anyFast]);
   const dropped = (given.data?.dropped ?? 0) + (received.data?.dropped ?? 0);
@@ -159,6 +189,7 @@ export function SharesSection({ computer, scopes = false, canWrite = false, shar
   const rowHeldAttempt = [...heldByRow.values()].map((h) => `${h.kind}:${String(h.hold)}`).join('|');
   const rowHeldCanStop = [...heldByRow.values()].some((h) => !h.readOnly);
   const rowStop = useStopQuestion(rowHeldAttempt || undefined, rowHeldCanStop);
+  useHeldQuestion('share', rowStop.open, rowStop.close);
   const runRowCheck = useCallback((h: RowHeld) => {
     setCheckingKind(h.kind);
     void h.onCheck().finally(() => setCheckingKind((cur) => (cur === h.kind ? null : cur)));
@@ -174,28 +205,25 @@ export function SharesSection({ computer, scopes = false, canWrite = false, shar
       : k === 'stale' ? { kind: 'stale', shown: count, error, onRetry, busy }
       : count === 0 ? { kind: 'notHere', icon: 'share', title: emptyTitle, body: emptyBody }
       : { kind: 'ready' };
-  const givenState = listState(gk, givenRows.length, given.error, given.isFetching, regiven, t('given.empty'), t('given.emptyBody'));
+  const givenState = listState(gk, givenRows.length, given.error, given.isFetching, regiven, t('given.empty'), t('given.emptyBody', { name: startName }));
+  const givenTitle = t('given.title', { name: startName });
+  const receivedTitle = t('received.title', { name });
   const receivedState = listState(rk, receivedRows.length, received.error, received.isFetching, rereceived, t('received.empty'), t('received.emptyBody'));
   const allState = listState(ak, allShown.length, given.isError ? given.error : received.error, given.isFetching || received.isFetching, reboth, t('all.empty'), t('all.emptyBody'));
 
   const scopeItems = useMemo(
-    () => [{ id: 'this' as const, label: t('scope.this') }, { id: 'all' as const, label: t('scope.all') }],
-    [t],
+    () => [{ id: 'this' as const, label: t('scope.this', { name: startName }) }, { id: 'all' as const, label: t('scope.all') }],
+    [t, startName],
   );
   // With `quiet`: which lists have nothing to show, and whether neither has.
-  const noGiven = !!quiet && gk === 'ready' && givenRows.length === 0;
-  const noReceived = !!quiet && rk === 'ready' && receivedRows.length === 0;
-  const none = shown === 'this' && noGiven && noReceived;
+  const none = !!quiet && ak === 'ready' && allShown.length === 0;
   // Secondary so Storage keeps one yuzu primary ("Add storage"); off with its reason while another share change holds
   // the list (a held create keeps it on: its dialog is the way to check that share). With no share here, the other
   // computers' are a button beside it, in place of the switch.
-  const actions = useMemo(() => {
-    const add = canWrite && source
-      ? { id: 'share', label: t('act.share'), icon: 'plus' as const, opens: 'dialog' as const, onPress: () => setSharing(true), ...(writes.wait && !writes.create.held ? { disabledReason: writes.wait } : {}) }
-      : undefined;
-    const all = none && scopes ? { id: 'all', label: t('scope.all'), onPress: () => setScope('all') } : undefined;
-    return add && all ? { secondary: [add, all] as const } : add ? { secondary: [add] as const } : all ? { secondary: [all] as const } : undefined;
-  }, [canWrite, source, writes.wait, writes.create.held, none, scopes, t]);
+  // On the Files page the button stands in the page's head (places/PlacesPage.tsx).
+  const actions = useMemo(() => (canWrite && source && !quiet
+    ? { secondary: [{ id: 'share', label: t('act.share'), icon: 'plus' as const, opens: 'dialog' as const, onPress: () => setSharing(true), ...(writes.wait && !writes.create.held ? { disabledReason: writes.wait } : {}) }] as const }
+    : undefined), [canWrite, source, quiet, writes.wait, writes.create.held, setSharing, t]);
 
   const hasNotices = dropped > 0 || (canWrite && (
     w.create.held !== null
@@ -209,7 +237,9 @@ export function SharesSection({ computer, scopes = false, canWrite = false, shar
     <AnatomySection
       id="storage-shares"
       title={t('title')}
-      description={none ? quiet.none : shown === 'all' ? t('ledeAll') : t('lede')}
+      // The Files page is called by it already.
+      {...(quiet && !quiet.here ? { headless: true } : {})}
+      description={quiet ? undefined : shown === 'all' ? t('ledeAll') : t('lede', { name })}
       {...(actions ? { actions } : {})}
       notices={hasNotices ? (
         <>
@@ -230,36 +260,39 @@ export function SharesSection({ computer, scopes = false, canWrite = false, shar
         </>
       ) : undefined}
     >
-      {scopes && !none ? (
+      {scopes && !quiet ? (
         <SegmentedControl<ShareScope>
           label={t('scope.label')}
+          fit="content"
           value={scope}
           onChange={setScope}
           items={scopeItems}
         />
       ) : null}
-      {shown === 'all' ? (
+      {quiet ? (none ? quiet.here ? <RowNote>{quiet.none}</RowNote> : <NoShares onShare={canWrite && source ? () => setSharing(true) : undefined} /> : (
+          <AnatomySection id="storage-shares-all" title={t('all.title')} headless state={allState}>
+            {hereRows.length === 0 && otherRows.length > 0 ? <RowNote>{t('here.none', { name: source?.name ?? '' })}</RowNote>
+              : <ShareListRows tiles draw={quiet.draw} here={source} rereads={rereads} side="all" label={t('all.title')} writes={canWrite ? writes : null} rows={hereRows} heldByRow={heldByRow} checkingKind={checkingKind} onCheck={runRowCheck} onStop={(go) => rowStop.ask(go)} ts={ts} />}
+            {otherRows.length > 0 && <ShareListRows tiles title={t('others.title')} draw={quiet.draw} here={source} rereads={rereads} side="all" label={t('others.title')} writes={canWrite ? writes : null} rows={otherRows} heldByRow={heldByRow} checkingKind={checkingKind} onCheck={runRowCheck} onStop={(go) => rowStop.ask(go)} ts={ts} />}
+          </AnatomySection>
+      )) : shown === 'all' ? (
         <SubSection id="storage-shares-all" title={t('all.title')} state={allState}>
           <ShareListRows side="all" label={t('all.title')} writes={canWrite ? writes : null} rows={allShown} heldByRow={heldByRow} checkingKind={checkingKind} onCheck={runRowCheck} onStop={(go) => rowStop.ask(go)} ts={ts} />
         </SubSection>
       ) : (
         <>
-          {noGiven ? null : (
-          <SubSection id="storage-shares-given" title={t('given.title')} state={givenState}>
-            <ShareListRows side="given" label={t('given.title')} writes={canWrite ? writes : null} rows={givenRows} heldByRow={heldByRow} checkingKind={checkingKind} onCheck={runRowCheck} onStop={(go) => rowStop.ask(go)} ts={ts} />
+          <SubSection id="storage-shares-given" title={givenTitle} state={givenState}>
+            <ShareListRows side="given" label={givenTitle} writes={canWrite ? writes : null} rows={givenRows} heldByRow={heldByRow} checkingKind={checkingKind} onCheck={runRowCheck} onStop={(go) => rowStop.ask(go)} ts={ts} />
           </SubSection>
-          )}
-          {noReceived ? null : (
-          <SubSection id="storage-shares-received" title={t('received.title')} state={receivedState}>
-            <ShareListRows side="received" here={source} rereads={rereads} label={t('received.title')} writes={canWrite ? writes : null} rows={receivedRows} heldByRow={heldByRow} checkingKind={checkingKind} onCheck={runRowCheck} onStop={(go) => rowStop.ask(go)} ts={ts} />
+          <SubSection id="storage-shares-received" title={receivedTitle} state={receivedState}>
+            <ShareListRows side="received" here={source} rereads={rereads} label={receivedTitle} writes={canWrite ? writes : null} rows={receivedRows} heldByRow={heldByRow} checkingKind={checkingKind} onCheck={runRowCheck} onStop={(go) => rowStop.ask(go)} ts={ts} />
           </SubSection>
-          )}
         </>
       )}
       {canWrite && source ? (
         <ShareDialog
           isOpen={sharing || sharePath !== undefined}
-          onClose={() => { setSharing(false); onShareClosed?.(); }}
+          onClose={() => { if (sharing) setSharing(false); onShareClosed?.(); }}
           source={source}
           path={sharePath ?? ''}
           computers={computers.rows ?? []}
@@ -272,7 +305,7 @@ export function SharesSection({ computer, scopes = false, canWrite = false, shar
         />
       ) : null}
       {canWrite ? (
-        <ConfirmDialog
+        <ConfirmDialog sign="share"
           overlayId="files-shares-ask"
           isOpen={w.ask !== null}
           onOpenChange={(o) => { if (!o) w.closeAsk(); }}
@@ -286,7 +319,7 @@ export function SharesSection({ computer, scopes = false, canWrite = false, shar
         />
       ) : null}
       {canWrite ? (
-        <ConfirmDialog
+        <ConfirmDialog sign="share"
           overlayId="files-shares-held-dismiss-row"
           isOpen={rowStop.open}
           onOpenChange={(o) => { if (!o) rowStop.close(); }}
@@ -303,18 +336,23 @@ export function SharesSection({ computer, scopes = false, canWrite = false, shar
 const nameOf = (t: T, c: ShareComputer | undefined): string => c?.name ?? t('computer.unknown');
 const toName = (t: T, s: Shown): string => (s.row.targetType === 'project' ? t('with.project') : nameOf(t, s.to));
 
+/** On which end of a share the computer shown stands: 'all' for neither. */
+const sideOf = (s: Shown, here: FilesComputer | undefined): Side =>
+  !here ? 'all' : receiverOf(s.row, s.to, here)?.id === here.id && s.row.sourceComputerId !== here.id ? 'received' : s.row.sourceComputerId === here.id ? 'given' : 'all';
+
 /** Who restarts, said before what the change does (restarts.ts); nothing when nobody does. */
 function restartWords(t: T, r: Restarts): string[] {
   switch (r.who) {
     case 'none': return [];
     case 'one': return [t('restart.one', { to: r.name })];
-    case 'here': return [t('restart.here', { to: r.name })];
+    case 'here': return [t('restart.here', { to: r.name || t('computer.thisStart') })];
     case 'unlisted': return [t('restart.unlisted')];
     default: {
       const who = r.who === 'named' ? t('restart.named', { names: new Intl.ListFormat(hubLocale(), { type: 'conjunction' }).format(r.names) })
         : r.who === 'counted' ? t('restart.counted', { n: r.count })
         : t('restart.project');
-      return r.here === null ? [who] : [who, t('restart.among', { to: r.here })];
+      // Named, the computer shown is already among the names.
+      return r.here === null || r.who === 'named' ? [who] : [who, t('restart.among', { to: r.here || t('computer.thisStart') })];
     }
   }
 }
@@ -324,14 +362,30 @@ function restartWords(t: T, r: Restarts): string[] {
 function endWords(t: T, s: Shown, side: Side): string[] {
   if (s.row.expiresAt === null || s.state.kind === 'expired' || !mayBeHeld(s.row, s.state.reason)) return [];
   if (s.row.targetType === 'project') return [t('ends.project')];
-  if (side === 'received') return [t('ends.here')];
+  if (side === 'received') return [t('ends.here', { to: s.to?.name || t('computer.this') })];
   return [s.to ? t('ends.one', { to: s.to.name }) : t('ends.unlisted')];
 }
 
-/** One share list as clean ItemList rows: folder path title, peer + access meta, dot + word status, frameless ⋯ menu. A folder
- *  that arrives on `here`, the computer shown, leads to its files there as connected storage does (../reach/ways.tsx): only
- *  while the servers say it works, on a computer that runs. Else its line says why, and it has no button. */
-function ShareListRows({ side, here, rereads = 0, label, rows, writes, heldByRow, checkingKind, onCheck, onStop, ts }: {
+/** A share that is on, and was last set longer ago than it takes to appear: its line would speak of a minute long past. One
+ *  whose answer doesn't say when keeps the line. */
+const SETTLES_MS = 5 * 60_000;
+const settledIn = (s: Shown, now = Date.now()): boolean => shareLine(s.state, s.row) === 'on' && typeof s.row.setAt === 'number' && now - s.row.setAt > SETTLES_MS;
+
+/** The menu entry that ends a state in which the share doesn't work: a phone's row shows it as its button. An old share is ended first:
+ *  neither the Hub nor the API shares a folder again with a computer it is still shared with. */
+const wayOut = (s: Shown, change: readonly RowActionEntry[]): RowAction | undefined => {
+  const id = s.state.kind === 'pausedRw' ? null : s.state.action === 'shareAgain' ? 'stop' : s.state.action;
+  return id === 'turnOn' || id === 'tryAgain' || id === 'readOnly' || id === 'stop' ? change.find((a): a is RowAction => a !== '-' && a.id === id && !a.isDisabled) : undefined;
+};
+
+/** A received folder opens here only while the computer runs and its files are available. */
+function ShareListRows({ tiles = false, title, draw,side: listed, here, rereads = 0, label, rows, writes, heldByRow, checkingKind, onCheck, onStop, ts }: {
+  /** Drawn as folders between computers (the Files page); each row then has the side of its own share. */
+  tiles?: boolean;
+  /** With `tiles`: the card's title in place of the count. */
+  title?: string | undefined;
+  /** With `tiles`: the page draws them itself. */
+  draw?: ((tiles: readonly ShareTile[]) => ReactNode) | undefined;
   side: Side;
   here?: FilesComputer | undefined;
   /** Counts the refreshes a person asked for: with each, the folders that couldn't be checked are checked again. */
@@ -348,20 +402,24 @@ function ShareListRows({ side, here, rereads = 0, label, rows, writes, heldByRow
   const t = useStrings(strings);
   const tr = useStrings(reachStrings);
   const browse = useBrowse();
+  const phone = useIsPhone();
   // A received folder that works, on the computer shown while that runs: only there is it looked for.
+  const sideFor = (s: Shown): Side => (tiles ? sideOf(s, here) : listed);
   const pathHere = (s: Shown): string | null =>
-    side === 'received' && here && showsFiles(s.state) && receiverOf(s.row, s.to, here)?.id === here.id && stateOf(here) === 'running' ? s.row.mountPath : null;
+    sideFor(s) === 'received' && here && showsFiles(s.state) && receiverOf(s.row, s.to, here)?.id === here.id && stateOf(here) === 'running' ? s.row.mountPath : null;
   const ways = useFolderWays(here, useMemo(() => rows.flatMap((s) => { const p = pathHere(s); return p === null ? [] : [p]; }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- pathHere reads these
-    [rows, side, here]));
+    [rows, listed, tiles, here]));
   const rereadDone = useRef(rereads);
   useEffect(() => {
     if (rereadDone.current === rereads) return;
     rereadDone.current = rereads;
     ways.again();
   });
+  const drawn: ShareTile[] = [];
   const items: ItemProps[] = rows.map((s) => {
     const { from, to } = s;
+    const side = sideFor(s);
     // The folder it is of, on its own computer, named by its id: no other computer of that name opens.
     const original = from && s.fromHandle ? () => browse(from, s.row.sourcePath) : null;
     // Where the folder appears, only when the answer says it and the servers mount that path (an older share's never).
@@ -371,29 +429,22 @@ function ShareListRows({ side, here, rereads = 0, label, rows, writes, heldByRow
     const fromName = nameOf(t, s.from);
     const arrived = pathHere(s);
     const way = arrived === null ? undefined : ways.to(arrived);
-    const openIt = side === 'received' ? way?.browse ?? null : original;
     // The computer a received folder is on, by name: for a share with a whole project, the one shown.
     const host = side === 'received' ? receiverOf(s.row, s.to, here) : undefined;
     // A share that works, and still no way to its files: the share's own line can't say why.
     const noWay = side !== 'received' || !showsFiles(s.state) ? null
       : !host ? tr('why.receiver') : stateOf(host) !== 'running' ? tr('why.notRunning', { name: host.name }) : way?.why ?? null;
-    const change: MenuEntry[] = writes ? writes.actionsOf(s.row, s.state, { from: fromName, to: name }, s.from !== undefined) : [];
-    const menu: MenuEntry[] = side === 'received'
-      ? [
-          ...(openIt ? [{ id: 'open', label: t('act.open'), onAction: openIt }] : []),
-          ...(original ? [{ id: 'original', label: t('act.openOriginal', { name: fromName }), onAction: original }] : []),
-          ...(s.row.mountPath ? [{ id: 'copyAt', label: t('act.copyAt', { name: host?.name ?? nameOf(t, s.to) }), copy: s.row.mountPath, onAction: () => undefined }] : []),
-          // The person owns both ends: the receiving side can stop the share too, nothing else.
-          ...change.slice(-2),
-        ]
-      : [
-          ...(openIt ? [{ id: 'open', label: t('act.open'), onAction: openIt }] : []),
-          ...(at ? [{ id: 'openOn', label: t('act.openOn', { name }), onAction: at }] : []),
-          ...(s.row.mountPath !== null ? [{ id: 'copyAt', label: t('act.copyAt', { name }), copy: s.row.mountPath, onAction: () => undefined }] : []),
-          ...change,
-        ];
-    // Drop leading separator when a received row has no Open links before Stop sharing.
-    const cleanMenu = menu.filter((entry, idx) => !(entry === '-' && (idx === 0 || idx === menu.length - 1)));
+    const change = writes?.actionsOf(s.row, s.state, { from: fromName, to: name }, s.from !== undefined) ?? [];
+    const menu: MenuEntry[] = [];
+    if (side === 'received') {
+      if (way?.browse && way.url) menu.push({ id: 'outside', label: tr('outside'), icon: 'external', onAction: () => { openOutside(way.url); } });
+      if (original) menu.push({ id: 'original', label: t('act.openOriginal', { name: fromName }), onAction: original });
+    } else if (at) menu.push({ id: 'openOn', label: t('act.openOn', { name }), onAction: at });
+    const whereHost = side === 'received' ? host?.name ?? nameOf(t, s.to) : name;
+    if (s.row.mountPath !== null && (side !== 'received' || s.row.mountPath)) menu.push({ id: 'copyAt', label: t('act.copyAt', { name: whereHost }), copy: s.row.mountPath, onAction: () => undefined });
+    // Only Stop sharing applies at the receiving end. Disabled changes keep their reasons in the menu. The one list of the
+    // Files page is no end of its own: there every change stands on the share.
+    for (const action of change) if (action !== '-' && (tiles || side !== 'received' || action.id === 'stop')) menu.push(action);
     const who = side === 'given'
       ? t('meta.with', { to: name })
       : side === 'received'
@@ -409,29 +460,55 @@ function ShareListRows({ side, here, rereads = 0, label, rows, writes, heldByRow
     const k = s.state.kind;
     const reason = rowHeld
       ? (rowHeld.readOnly ? `${rowHeld.text} ${ts('held.elsewhere')}` : rowHeld.text)
-      : [t(`line.${shareLine(s.state, s.row)}`, words), ...(s.state.mayHaveLost ? [t('line.lost', words)] : []), ...(noWay ? [noWay] : []), ...endWords(t, s, side)].join(' ');
-    const whereHost = side === 'received' ? host?.name ?? nameOf(t, s.to) : name;
+      : [...(settledIn(s) ? [] : [t(`line.${shareLine(s.state, s.row)}`, words)]), ...(s.state.mayHaveLost ? [t('line.lost', words)] : []), ...(noWay ? [noWay] : []), ...endWords(t, s, side)].join(' ');
     const tip = s.row.mountPath !== null ? clipTip(t('at.tip', { path: s.row.mountPath, name: whereHost })) : undefined;
-    const browseIt: ActionSpec | null = way?.browse ? { id: 'browse', label: tr('browse'), name: tr('browse.name', { name: s.row.sourcePath }), onPress: way.browse } : null;
-    const inline: readonly [ActionSpec] | readonly [ActionSpec, ActionSpec] | undefined = rowHeld
-      ? (rowHeld.readOnly
-        ? [{ id: 'check', label: ts('held.check'), busy: checkingKind === rowHeld.kind, onPress: () => onCheck(rowHeld) }]
-        : [
-            { id: 'check', label: ts('held.check'), busy: checkingKind === rowHeld.kind, onPress: () => onCheck(rowHeld) },
-            { id: 'dismiss', label: ts('held.dismiss'), dismiss: true, onPress: () => onStop(rowHeld.onDismiss) },
-          ])
-      : browseIt ? (way?.url ? [browseIt, { id: 'outside', label: tr('outside'), icon: 'external', onPress: () => { openOutside(way.url); } }] : [browseIt])
-      : way?.again ? [{ id: 'again', label: ts('held.check'), onPress: way.again }] : undefined;
+    // A press on the row opens the folder; the row has a button only for a way out.
+    const byTitle = !!way?.browse;
+    const openIt = side === 'received' ? (way?.browse ?? null) : original;
+    let first: ActionSpec | undefined;
+    let second: ActionSpec | undefined;
+    if (rowHeld) {
+      first = { id: 'check', label: ts('held.check'), busy: checkingKind === rowHeld.kind, onPress: () => onCheck(rowHeld) };
+      if (!rowHeld.readOnly) {
+        const dismiss = () => onStop(rowHeld.onDismiss);
+        if (phone) menu.push({ id: 'dismiss', label: ts('held.dismiss'), onAction: dismiss });
+        else second = { id: 'dismiss', label: ts('held.dismiss'), dismiss: true, onPress: dismiss };
+      }
+    } else if (phone || (k === 'legacy' && side !== 'received' && wayOut(s, change) !== undefined)) {
+      // One button beside the menu: what makes the share work again, else the computer it is on. An old share has it on every
+      // screen: its words ask for exactly that press.
+      const fix = side === 'received' ? undefined : wayOut(s, change);
+      if (fix) first = { id: fix.id, label: fix.id === 'readOnly' ? t('ro.go') : fix.id === 'stop' ? t('stop.go') : fix.label, onPress: fix.onAction };
+      else if (way?.again) first = { id: 'again', label: ts('held.check'), onPress: way.again };
+      else if (original && !byTitle && (side === 'received' || runningOf(from) === false)) first = { id: 'original', label: t('act.openOn', { name: fromName }), onPress: original };
+    } else if (way?.again) {
+      first = { id: 'again', label: ts('held.check'), onPress: way.again };
+    }
+    const inline: [ActionSpec] | [ActionSpec, ActionSpec] | undefined = first ? (second ? [first, second] : [first]) : second ? [second] : undefined;
+    if (tiles) {
+      drawn.push({
+        id: s.row.id, path: s.row.sourcePath, mode: s.row.mode, from, fromName, to, toName: name, whole: s.row.targetType === 'project',
+        onOpen: openIt, tip,
+        state: rowHeld ? { tone: 'warn', label: t('pill.unsure') } : k === 'on' ? null : { tone: SHARE_PILL[k].tone, label: t(`pill.${k}`) },
+        // A change on its way and a state the Hub can't read don't say that the folder isn't reached.
+        still: !showsFiles(s.state) && k !== 'sending' && k !== 'unsure' && k !== 'unclear' && k !== 'unreadable',
+        reason: k === 'on' && !rowHeld && !noWay && s.row.expiresAt === null && !s.state.mayHaveLost ? '' : reason,
+        ends: s.row.expiresAt !== null ? t('meta.ends', { date: formatDate(s.row.expiresAt * 1000) }) : undefined,
+        buttons: inline ?? [],
+        menu: menu.filter((e) => e === '-' || e.id !== first?.id),
+      });
+    }
     return {
       id: s.row.id,
       title: s.row.sourcePath,
+      ...(byTitle ? { name: tr('browse.name', { name: s.row.sourcePath }) } : {}),
       mono: true,
       ...(openIt ? { onOpen: openIt } : {}),
       status: { tone: rowHeld ? 'warn' : SHARE_PILL[k].tone, label: t(`pill.${rowHeld ? 'unsure' : k}`), ...(tip ? { tip } : {}) },
-      meta: [headParts.join(' · '), reason] as const,
-      ...((inline || cleanMenu.length > 0) ? { actions: { ...(inline ? { inline } : {}), ...(cleanMenu.length > 0 ? { menu: cleanMenu } : {}) } } : {}),
+      meta: reason ? [headParts.join(' · '), reason] as const : [headParts.join(' · ')] as const,
+      actions: { ...(inline ? { inline } : {}), menu: menu.filter((e) => e === '-' || e.id !== first?.id) },
     };
   });
 
-  return <ItemList label={label} items={items} />;
+  return tiles ? draw ? <>{draw(drawn)}</> : <ShareTiles label={label} title={title} tiles={drawn} /> : <ItemList label={label} items={items} />;
 }

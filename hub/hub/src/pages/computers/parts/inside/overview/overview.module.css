@@ -1,0 +1,115 @@
+/* The place Overview of an opened computer: its screen, what goes on on it, the one field, where it runs. */
+.place { container: overview / inline-size; display: flex; flex-direction: column; gap: 28px; min-inline-size: 0; }
+
+.stage { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 28px; }
+.stage[data-alone] { grid-template-columns: minmax(0, 1fr); }
+
+/* ── The screen ── */
+/* Its frame is the kit's (LiveView). With what stands under it, it is as high as the list beside it. */
+.left { display: flex; flex-direction: column; min-inline-size: 0; }
+.left > .monitor { flex: 1 1 auto; }
+
+.screen { position: relative; }
+.opening { position: absolute; inset: 0; display: flex; flex-direction: column; gap: var(--sp-3); align-items: center; justify-content: center; padding: var(--sp-5); color: var(--mon-ink-strong); background: var(--mon-glass); font: 600 16px/24px var(--font-text); text-align: center; }
+.opening > :not(:first-child) { position: relative; }
+.drawn { margin-block-end: var(--sp-2); }
+.reason { max-inline-size: 46ch; text-wrap: balance; }
+
+.now { min-inline-size: 0; }
+.state { display: inline-flex; gap: var(--sp-2); align-items: center; color: var(--hx-ink); font: 400 14px/20px var(--font-text); white-space: nowrap; }
+.kind { display: flex; gap: var(--sp-3); align-items: center; }
+.kind > :first-child:not(:last-child) { overflow: hidden; text-overflow: ellipsis; }
+.kind .state { flex: none; font: inherit; }
+.lines { padding-inline: var(--sp-3); }
+.none { margin: 0; color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); }
+
+/* ── Run a command or ask ── */
+/* One step nearer to the programs under it than the other areas are to each other. */
+.say { min-inline-size: 0; margin-block-end: calc(-1 * var(--sp-2)); }
+/* The switch stays beside the title, whose words take a second line before it does. */
+.say h2 { flex: 1 1 0; min-inline-size: 0; }
+/* With the agent's button in the title the switch goes under it where both don't fit, never over it. */
+.say h2:has(.who) { min-inline-size: min-content; }
+/* Who is asked is chosen in the title itself: words of the title with an arrow, as high as its line. */
+.say h2 .who { display: inline-flex; inline-size: auto; max-inline-size: 260px; block-size: 28px; gap: 6px; margin-block: calc(-1 * var(--sp-half)); padding-inline: 6px; vertical-align: middle; font: inherit; letter-spacing: inherit; }
+@media (pointer: coarse) { .say h2 .who { block-size: 40px; margin-block: calc(-1 * var(--sp-half)); padding-inline: var(--sp-2); } }
+/* It ends in quiet words, not in a field: their own room is enough under them. */
+.say > div:last-child { padding-block: 0 var(--sp-2); }
+.modes { display: inline-flex; }
+.line { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-2); align-items: start; }
+.folder { display: flex; flex: 0 1 360px; gap: var(--sp-2); align-items: center; min-inline-size: 0; }
+/* With a line under the field that says why it can't stand, the word stays beside the field. */
+.folder:has([role='alert']) { align-items: baseline; }
+.folderWord { flex: none; }
+.folder > :last-child { flex: 1 1 auto; min-inline-size: 0; }
+
+.under { display: flex; flex-wrap: wrap; gap: 0 var(--sp-4); align-items: center; justify-content: space-between; min-block-size: 40px; margin-block-start: var(--sp-1); color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); }
+.tries, .terminal { display: inline-flex; flex-wrap: wrap; gap: var(--sp-1); align-items: center; }
+.terminal { margin-inline-start: auto; }
+.answer { display: flex; flex-direction: column; gap: var(--sp-3); margin-block: var(--sp-1) var(--sp-2); }
+.ended { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); align-items: center; margin: 0; color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); }
+
+/* ── Its server and its history, side by side: rows of one height, so both read as one table ── */
+.below { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
+.below > :only-child { grid-column: 1 / -1; }
+.events { margin: 0; padding: 0; font: 400 14px/20px var(--font-text); font-variant-numeric: tabular-nums; list-style: none; }
+.events > li { display: flex; gap: var(--sp-4); align-items: center; box-sizing: border-box; min-block-size: 44px; padding-block: var(--sp-2); border-block-start: 1px solid var(--hx-line-2); }
+.values { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); align-items: center; }
+
+/* The "i" is about all of it and never stands on a line alone. */
+.last { display: inline-flex; flex: none; gap: var(--sp-1); align-items: center; max-inline-size: calc(100% + var(--sp-4)); }
+
+/* A finger's room around the "i" lies over the words beside it, or it would take their place and break them. */
+@media (pointer: coarse) {
+  .last > button { margin: calc((var(--sp-6) - var(--icon-hit)) / 2); }
+}
+
+/* The project's copy button stays beside its name; a long name breaks instead. */
+.project > span { flex-wrap: nowrap; gap: var(--sp-1); }
+.project button { flex: none; }
+.project a { min-inline-size: 0; overflow-wrap: anywhere; }
+
+/* The realms begin where every other value of the list begins; on a phone a realm's id goes under its name. */
+.realms > span { justify-content: flex-start; }
+.realms > span > span { flex-wrap: wrap; }
+
+/* When, then what: the two edges the facts beside it have (kit/look FactLines). */
+.events > li > :first-child { flex: 2 1 0; min-inline-size: 96px; }
+.events > li > :last-child { flex: 3 1 0; min-inline-size: 0; }
+.events strong { color: var(--hx-title); font-weight: 600; }
+.events span { color: var(--hx-muted-text); }
+.usage { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-4); margin: 0; }
+.usage dt { color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); }
+.usage dd { display: flex; flex-wrap: wrap; gap: var(--sp-1) 10px; align-items: center; margin: 0; color: var(--hx-muted-text); font: 400 14px/24px var(--font-text); font-variant-numeric: tabular-nums; }
+.usage strong { color: var(--hx-ink); }
+.usageBox { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-4); align-items: start; }
+.allBots { margin: var(--sp-2) 0 0; font: 400 14px/20px var(--font-text); }
+
+/* On a wide window the desktop would push the one field below the edge: the list takes more of the width. */
+@container overview (width >= 1200px) {
+  .stage { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+}
+
+/* No box of its own: the page's column keeps the space between the two. */
+.wide { display: contents; }
+
+/* With room for three: its server and its history stand beside the list instead of under it, so no card is half empty. */
+@container overview (width >= 1700px) {
+  .wide { display: grid; grid-template-columns: minmax(0, 2.9fr) minmax(0, 1fr); column-gap: 28px; }
+  .wide > .stage { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+  .wide > .below { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+}
+
+@container overview (width < 860px) {
+  .stage, .below { grid-template-columns: minmax(0, 1fr); }
+}
+
+@container overview (width < 600px) {
+  .folder { flex-basis: 100%; }
+  /* The three commands are one line that is pushed sideways to the card's edge, as the requests are (kit/chat askFrame). */
+  .tries { flex: 1 0 100%; flex-wrap: nowrap; margin-inline-end: calc(-1 * var(--sp-4)); padding-inline-end: var(--sp-4); overflow-x: auto; scrollbar-width: none; }
+  .tries > * { flex: none; }
+  .terminal { margin-inline-start: 0; }
+  .terminal > :first-child { --words-start: 1; }
+  .usage { grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); }
+}

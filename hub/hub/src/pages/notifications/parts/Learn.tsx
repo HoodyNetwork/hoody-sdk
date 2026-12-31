@@ -2,7 +2,7 @@
 // the four sections share the section rail; #kinds / #where / #browser / #phone deep-link (the hints on other
 // pages and the bell point here). The browser card owns the permission state machine.
 import { SECTIONS, hostEnv, isSectionId } from '@core';
-import { FaqLink, Heading, Icon, Row, RowNote, SettingsPage, Stack, useLocationHash, useStrings, type FaqItem, type IconName, type Translate } from '@kit';
+import { Faq, FaqLink, Heading, Icon, Row, RowNote, SettingsPage, Skeleton, Stack, useLocationHash, useSearchParam, useStrings, type FaqItem, type IconName, type Translate } from '@kit';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { useAccountId, useBrowserOverride, useUnreadCount } from '../data';
 import { pageFaq } from '../faq';
@@ -12,27 +12,29 @@ import { BrowserCard } from './BrowserCard';
 import { KindLines } from './KindLines';
 import { landOnSection } from './landSection';
 import { usePageViews, useTabUnread } from './PageTabs';
+import { Reach } from './Reach';
 import s from './Learn.module.css';
 
-/** Each kind of notice as a row. A row list with literal keys, so the search index can read every label. */
+/** Each kind of notice as a row: its whole sentence, and the short name the browser's table shows. A row list with literal
+ *  keys, so the search index can read every label and name. */
 const kindRows = (t: Translate<typeof strings>) => ({
-  running: { label: t('h.item.running') },
-  expired: { label: t('h.item.expired') },
-  rental: { label: t('h.item.rental') },
-  order: { label: t('h.item.order') },
-  share: { label: t('h.item.share') },
-  renewed: { label: t('h.item.renewed') },
-  stopped: { label: t('h.item.stopped') },
-  deleted: { label: t('h.item.deleted') },
-  security: { label: t('h.item.security') },
-  keys: { label: t('h.item.keys') },
-  payment: { label: t('h.item.payment') },
-  domain: { label: t('h.item.domain') },
-  support: { label: t('h.item.support') },
-  projects: { label: t('h.item.projects') },
-  standing: { label: t('h.item.standing') },
-  maintenance: { label: t('h.item.maintenance') },
-  announce: { label: t('h.item.announce') },
+  running: { label: t('h.item.running'), name: t('h.name.running') },
+  expired: { label: t('h.item.expired'), name: t('h.name.expired') },
+  rental: { label: t('h.item.rental'), name: t('h.name.rental') },
+  order: { label: t('h.item.order'), name: t('h.name.order') },
+  share: { label: t('h.item.share'), name: t('h.name.share') },
+  renewed: { label: t('h.item.renewed'), name: t('h.name.renewed') },
+  stopped: { label: t('h.item.stopped'), name: t('h.name.stopped') },
+  deleted: { label: t('h.item.deleted'), name: t('h.name.deleted') },
+  security: { label: t('h.item.security'), name: t('h.name.security') },
+  keys: { label: t('h.item.keys'), name: t('h.name.keys') },
+  payment: { label: t('h.item.payment'), name: t('h.name.payment') },
+  domain: { label: t('h.item.domain'), name: t('h.name.domain') },
+  support: { label: t('h.item.support'), name: t('h.name.support') },
+  projects: { label: t('h.item.projects'), name: t('h.name.projects') },
+  standing: { label: t('h.item.standing'), name: t('h.name.standing') },
+  maintenance: { label: t('h.item.maintenance'), name: t('h.name.maintenance') },
+  announce: { label: t('h.item.announce'), name: t('h.name.announce') },
 });
 
 /** One group of kinds under its title. On the web that line is quiet and also names the two tick columns. */
@@ -102,13 +104,28 @@ export function Learn() {
   // The anchor this page was opened on ('/notifications/learn#kinds' gives 'kinds'), read once: the landing is on arrival.
   const anchor = useLocationHash();
   const arrivedOn = useRef(anchor);
+  const isReady = !loading && account.data !== undefined;
   useEffect(() => {
+    if (web && !isReady) return;
     const id = arrivedOn.current;
     const section = SECTIONS.find((x) => id === x || id.endsWith(`#${x}`));
     if (!section || !isSectionId(section)) return;
     landOnSection(section);
-  }, []);
+    arrivedOn.current = '';
+  }, [web, isReady]);
+  // `?section=` (the search's address): the terminal's SettingsPage follows it itself, the browser's Reach has none.
+  const [asked] = useSearchParam('section');
+  useEffect(() => {
+    if (!web || !isReady) return;
+    const section = SECTIONS.find((x) => x === asked);
+    if (section && isSectionId(section)) landOnSection(section);
+  }, [web, isReady, asked]);
 
+  const groups = GROUPS.map(({ id, items: groupItems, mail }) => (
+    <KindGroup key={id} web={web} headId={`kinds-${id}`} title={t(`h.group.${id}`)}>
+      <KindLines label={t(`h.group.${id}`)} rows={groupItems.map((item) => ({ id: item, label: kinds[item].label, email: mail.includes(item) }))} />
+    </KindGroup>
+  ));
   const sections = [
     {
       id: 'kinds',
@@ -116,12 +133,7 @@ export function Learn() {
       description: t('h.kinds.lead'),
       content: (
         <Stack gap={4}>
-          {/* The list stands here, in its section, where the search index reads its rows. */}
-          {GROUPS.map(({ id, items: groupItems, mail }) => (
-            <KindGroup key={id} web={web} headId={`kinds-${id}`} title={t(`h.group.${id}`)}>
-              <KindLines label={t(`h.group.${id}`)} rows={groupItems.map((item) => ({ id: item, label: kinds[item].label, email: mail.includes(item) }))} />
-            </KindGroup>
-          ))}
+          {groups}
           <FaqLink item={byId.kinds}>{t('h.kinds.more')}</FaqLink>
         </Stack>
       ),
@@ -174,6 +186,7 @@ export function Learn() {
     },
   ];
 
+  if (web) return account.data && !loading ? <Reach key={`${account.data.id}:${override ? JSON.stringify(override) : 'real'}`} uid={account.data.id} override={override} faq={<Faq faq={{ items }} />} byId={byId} names={kinds} /> : <Skeleton variant="detail" />;
   return (
     <SettingsPage header={{ title: t('title'), subtitle: t('lead'), tabsFollow: true }} views={views} sections={sections} faq={{ items }} />
   );

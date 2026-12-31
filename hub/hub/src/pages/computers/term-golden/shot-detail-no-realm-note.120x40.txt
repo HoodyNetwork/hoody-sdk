@@ -8,13 +8,13 @@
  Board                 │
  Demo                  │   Overview   Connect   Permissions   Ports & addresses   Desktop   Network   Run    3 ›
  Vault                 │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
-                       │    CPU          4 dedicated cores
-On atlas ▾             │    Memory       8 GB
- Programs              │    Disk         200 GB
- Schedules             │    SSH command  ssh atlas.ssh.cloud.example [copy]                                           █
- Scripts               │    SSH key      Set [Manage key]                                                             █
- Logs                  │                                                                                              █
- Tunnels               │    Turn on Show usage to read CPU, memory and disk.                                          █
+                       │    Disk         200 GB
+On atlas ▾             │    SSH command  ssh atlas.ssh.cloud.example [copy]
+ Programs & apps       │    SSH key      Set [Manage key]
+ Schedules             │
+ Scripts               │    Turn on Show usage to read CPU, memory and disk.                                          █
+ Logs                  │    New version ready. Restart atlas Later                                                    █
+ Tunnels               │    Running since Oct 21, 6:00 AM (21 days)                                                   █
  Notes                 │    Your computers on this server share its cores, memory and disk.                           █
  AI    Waiting for you │                                                                                              █
  VMs                   │                                                                                              █
@@ -24,7 +24,7 @@ On atlas ▾             │    Memory       8 GB
                        │   Addresses                                     Access rules apply                           █
                        │   1 of your own ›                               Permissions                                  █
                        │  atlas in the Hub                                SSH key                                     █
-Account                │   Files   Schedules   Logs   Bots   Board        SHA256:Xq0hF1x…JkHo  Key added Sep 13, 2026 ▀
+Account                │   Files   Schedules   Logs   Bots   Board        SHA256:Xq0hF1x…JkHo  Key added Sep 13, 2026 █
  Plans & Billing       │   SSH keys                                      Replace on Connect
  Referrals             │
  Keys and tokens       │

@@ -1,35 +1,35 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
- Home                  │ Reserve a server                                                                     [× Close]
+ Home                  │ ▪ Reserve a server                                                                   [× Close]
  Computers             │ 1 Review │ 2 Confirm
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Bots                  │
+ Bots                2 │
  Email               3 │ │ i Renewals cost a different amount than this first payment. Check the renewal price below
- Domains               │ │   and confirm again. Nothing was charged.
- Board                 │
- Demo                  │ Your purchase
- Vault                 │ Singapore M for 30 days
-                       │ Singapore, SG
-On atlas ▾             │ This adds a new server. Your free server Vivid Hawk stays as it is.
- Programs              │
- Schedules             │ Rental                                                                                  $35.00
- Scripts               │ One-time setup fee                                                                       $4.00
- Logs                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Tunnels               │ Total first payment                                                                     $39.00
+ Addresses             │ │   and confirm again. Nothing was charged.
+ Apps                  │
+ Board                 │ Your purchase
+ Browsers              │ Singapore M for 30 days
+ Demo                  │ Singapore, SG
+ Vault                 │ This adds a new server. Your free server Vivid Hawk stays as it is.
+                       │
+On atlas ▾             │ Rental                                                                                  $35.00
+ Programs              │ One-time setup fee                                                                       $4.00
+ Schedules             │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Scripts               │ Total first payment                                                                     $39.00
+ Logs                  │
+ Tunnels               │ Wallet balance                                                                          $42.50
  Notes                 │
- AI    Waiting for you │ Wallet balance                                                                          $42.50
- VMs                   │
-                       │ This charges at most $39.00. If the price goes up, you are asked again.
-                       │ If a pre-order cannot be delivered, Hoody may return the payment as Hoody wallet credit while
+ AI    Waiting for you │ This charges at most $39.00. If the price goes up, you are asked again.
+ VMs                   │ If a pre-order cannot be delivered, Hoody may return the payment as Hoody wallet credit while
                        │ the reservation is still pending.
                        │
                        │ [x] Renew automatically from my wallet
                        │     Renews at $42.00 every 30 days after the first term, from your wallet. We never charge
 Account                │     your card, so add funds before each renewal.
-▌Plans & Billing       │
+▌Billing               │
  Referrals             │ [ ] I understand this purchase is not eligible for a customer-requested refund, and I agree to
  Keys and tokens       │     the Terms of Service and Privacy Policy.
  API                   │
- Notifications      26 │
+ Notifications      17 │
  Account               │
                        │
  + Rent servers        │

@@ -4,13 +4,16 @@ import { buyerFixtures, loginFixtures } from '@core';
 // for paging, an empty folder, names the Hub cannot open yet, a tree deeper than the routes reach, and a folder the
 // program refuses. Every other running computer lists a short tree. A path the tree lacks answers 404.
 import { agentHomeRoute, answers, computerRuntimeRoute, containersRoute, defineFixtures, fixtureSession, fixtureWorld, reply, worldColours, type FixtureAnswer, type FixtureRequest, type FixtureRule } from '@core';
-import { copyRoute, deleteRoute, folderRoute, hashRoute, mkdirRoute, mountsRoute, moveRoute, putRoute, realpathRoute, renameRoute, rootRoute } from './routes';
+import { copyRoute, deleteRoute, fileHeadRoute, folderRoute, hashRoute, mkdirRoute, mountsRoute, moveRoute, putRoute, realpathRoute, renameRoute, rootRoute, sinceRoute, versionRoute, versionsRoute } from './routes';
 import { findAsked, roRules } from './ro.fixtures';
 import { linkRules, resetLinks, type LinkMode } from './link/fixtures';
+import { replaceRoute } from './link/routes';
+import { oneFileRules, resetOneFile } from './oneFile/fixtures';
+import { openToAll, privateRules } from '../computers/fixtures.links';
 import { proxyAnswers, storageRules } from './storage/fixtures';
 import { archiveRules, resetArchives, type ArchiveMode } from './archive.fixtures';
 import { pageShares, shareRules } from './shares/fixtures';
-import { cedarPhotos, fivePlaces, megaClosed, megaOpen, megaTwice, megaTwoConnections, oneBroken, storageFolder, uploadsMixed, uploadsWaiting } from './places.fixtures';
+import { atlasProjects, cedarPhotos, fivePlaces, megaClosed, megaOpen, megaTwice, megaTwoConnections, oneBroken, storageFolder, uploadsMixed, uploadsUnreadable,uploadsWaiting } from './places.fixtures';
 
 const W = fixtureWorld;
 const ATLAS = W.computers.find((c) => c.name === 'atlas')!;
@@ -55,17 +58,46 @@ let realAsked = 0;
 let mountsAsked = 0;
 /** Reads of /home/ada/projects/site on atlas so far (state siteSlowAgain answers the first, holds the rest). */
 let siteAsked = 0;
-export function resetFiles(): void { live = clone(ATLAS_TREE); listAsked.length = 0; byIdAsked.length = 0; seen.length = 0; lostIn = null; realAsked = 0; mountsAsked = 0; siteAsked = 0; contents.clear(); kept.clear(); failOnce = null; sentChanges.length = 0; uploadFaults.length = 0; hashOf.clear(); hashHold = null; failNext.clear(); failWhile.clear(); skipWhile.clear(); oldWhile.clear(); loseWhile.clear(); slowNext.clear(); transfers = 0; resetLinks(); resetArchives(); }
+export function resetFiles(): void { live = clone(ATLAS_TREE); VERSIONS = structuredClone(FIRST_VERSIONS); tagged.clear(); listAsked.length = 0; byIdAsked.length = 0; seen.length = 0; lostIn = null; realAsked = 0; mountsAsked = 0; siteAsked = 0; contents.clear(); kept.clear(); failOnce = null; sentChanges.length = 0; uploadFaults.length = 0; hashOf.clear(); hashHold = null; failNext.clear(); failWhile.clear(); skipWhile.clear(); oldWhile.clear(); loseWhile.clear(); slowNext.clear(); transfers = 0; resetLinks(); resetArchives(); }
 // A link under /home/ada resolves into /etc; atlas has one storage open at /srv/media.
 const REAL: Record<string, string> = { '/home/ada/hosts-link': '/etc/hosts' };
 const MOUNTS = { mounts: [{ id: 'mount_' + 'a1'.repeat(16), backend_id: 'b2'.repeat(8), mount_path: '/srv/media', label: 'Photos', status: 'mounted' }] };
 const API_TREE: Record<string, Node> = { '/api': { dir: ['v1'] }, '/api/v1': { dir: [], files: [['readme.txt', 40]] } };
-const OTHER_TREE: Record<string, Node> = { '/': { dir: ['home', 'srv', 'tmp'] }, '/home': { dir: [] }, '/srv': { dir: [] }, '/tmp': { dir: [] } };
+const OTHER_TREE: Record<string, Node> = { '/': { dir: ['home', 'srv', 'tmp'] }, '/home': { dir: ['ada'] }, '/home/ada': { dir: [] }, '/srv': { dir: [] }, '/tmp': { dir: [] } };
 
 const pathOf = (r: FixtureRequest): string => {
   const parts = (r.path.split('?')[0] ?? '').split('/').slice(4).filter(Boolean).map(decodeURIComponent);
   return '/' + parts.join('/');
 };
+// Two files whose earlier versions the program holds: notes.txt as its newest version left it, meeting-notes.md changed since by
+// something else (so its text of now is in no version).
+const FIRST_VERSIONS: Record<string, string[]> = {
+  '/home/ada/notes.txt': ['Buy a domain\nWrite the first page\n', 'Buy a domain\nWrite the first page\nAsk Sam for a logo\n', 'Domain is there\nWrite the first page\nAsk Sam for a logo\nSend the link to Kim\n'],
+  '/home/ada/meeting-notes.md': ['# Release meeting\n\n- Payment page is ready\n'],
+};
+// Files whose tag was asked for: the next PUT of one replaces it (a fixture is not told the If-Match an upload sends).
+const tagged = new Set<string>();
+/** The version read last: what such a PUT brings (a fixture is not given an upload's bytes either). */
+let handedOut = '';
+let VERSIONS = structuredClone(FIRST_VERSIONS);
+const versionsAt = (p: string) => T0 * 1000 - (VERSIONS[p]!.length - 1) * 93_600_000;
+const versionRules: FixtureRule[] = [
+  reply(versionsRoute, (r: FixtureRequest) => {
+    const p = pathOf(r), v = VERSIONS[p];
+    if (!v) return answers.ok({ path: p, revisions: [], count: 0, has_more: false, next_after_id: null, complete: true });
+    return answers.ok({ path: p, count: v.length, has_more: false, next_after_id: null, complete: true, head_matches_disk: p !== '/home/ada/meeting-notes.md',
+      revisions: v.map((x, i) => ({ id: i + 1, seq: i + 1, ts: versionsAt(p) + i * 93_600_000, op: i ? 'write' : 'create', path: p, size_after: x.length, blob: true, blob_after: true })) });
+  }),
+  reply(versionRoute, (r: FixtureRequest) => { const x = VERSIONS[pathOf(r)]?.[Number(r.query.revision) - 1]; if (x === undefined) return answers.refused(404, 'NOT_FOUND'); handedOut = x; return answers.text(x); }),
+  reply(sinceRoute, (r: FixtureRequest) => {
+    const p = pathOf(r), v = VERSIONS[p], from = v?.[Number(r.query.from_seq) - 1];
+    if (!v || from === undefined) return answers.refused(404, 'NOT_FOUND');
+    const a = from.trimEnd().split('\n'), b = (p.endsWith('.md') ? `${v.at(-1)!}- Two checks still fail on slow phones\n` : v.at(-1)!).trimEnd().split('\n');
+    if (a.join() === b.join()) return answers.text('');
+    return answers.text([`--- a${p} (rev ${r.query.from_seq})`, `+++ b${p} (on disk)`, `@@ -1,${a.length} +1,${b.length} @@`, ...a.filter((x) => !b.includes(x)).map((x) => '-' + x), ...b.map((x) => (a.includes(x) ? ' ' : '+') + x), ''].join('\n'));
+  }),
+  reply(fileHeadRoute, (r: FixtureRequest) => { tagged.add(pathOf(r)); return { status: 200, headers: { etag: `"v${VERSIONS[pathOf(r)]?.length ?? 0}"` } }; }),
+];
 // An item keeps its modified time from the first listing that names it, whatever happens beside it, and a renamed or moved one
 // takes it along: kept here by its path.
 const kept = new Map<string, number>();
@@ -76,7 +108,7 @@ const listing = (path: string, n: Node) => ({
   path, count: n.dir.length + (n.files?.length ?? 0) + (n.links?.length ?? 0) + (n.special?.length ?? 0), skipped: [] as unknown[],
   entries: [
     ...n.dir.map((name, i) => ({ name, is_dir: true, size: 0, modified: dated(at(path, name), T0 - i * 86_400), type: 'dir', mode: '755' })),
-    ...(n.files ?? []).map(([name, size], i) => ({ name, is_dir: false, size, modified: dated(at(path, name), T0 - i * 3_600), type: 'file', mode: '644' })),
+    ...(n.files ?? []).map(([name, size], i) => ({ name, is_dir: false, size, modified: dated(at(path, name), T0 - i * 3_600), type: 'file', mode: '644', ...(VERSIONS[at(path, name)] ? { revisions: VERSIONS[at(path, name)]!.length } : {}) })),
     // A link is `name` (pointing at notes.txt beside it, as written), or `name=>target` for another target as the
     // program shows it (an absolute one normalized from its serve root, one leading out as [external]).
     ...(n.links ?? []).map((l) => { const [name, target = 'notes.txt'] = l.split('=>'); return { name: name!, is_dir: false, size: 0, modified: T0, type: 'symlink', target }; }),
@@ -246,6 +278,8 @@ const transferAnswer = (r: FixtureRequest, kind: 'copy' | 'move', m: TransferMod
   if (!n || !has(n, name)) return answers.refused(404, 'NOT_FOUND');
   if (dName === 'busy') return answers.refused(409, 'FILE_PATH_BUSY');
   const dn = live[dParent] ?? (live[dParent] = { dir: [] });
+  // A copy that may replace (link/after.ts) puts a file over a file.
+  if (kind === 'copy' && r.query.overwrite === 'true' && dn.files?.some((f) => f[0] === dName)) drop(dn, dName);
   if (has(dn, dName)) return answers.refused(409, 'DESTINATION_EXISTS');
   const isDir = n.dir.includes(name);
   if (isDir && (dest === path || dest.startsWith(path + '/'))) return answers.refused(400, 'INVALID_PARAMETER');
@@ -322,6 +356,7 @@ export function removeItem(path: string): void {
 export function addOdd(path: string, links: string[], special: string[]): void { const n = live[path]!; n.links = [...(n.links ?? []), ...links]; n.special = [...(n.special ?? []), ...special]; }
 const transferRules = (mode: TransferMode, hashSlow = false): FixtureRule[] => [
   reply(copyRoute, (r: FixtureRequest) => transferAnswer(r, 'copy', mode)),
+  reply(replaceRoute, (r: FixtureRequest) => transferAnswer(r, 'copy', mode)),
   reply(moveRoute, (r: FixtureRequest) => transferAnswer(r, 'move', mode)),
   reply(hashRoute, (r: FixtureRequest) => holding(r, () => (hashSlow ? answers.slow(hashAnswer(r).body, 60_000) : hashAnswer(r)))),
 ];
@@ -392,14 +427,14 @@ export function sizeOf(path: string): number | undefined { const [parent, name] 
 /** Tests only: one-shot faults on the next upload whose path includes `match`: 'lost' writes it and loses
  *  the answer, 'none' loses it unwritten, 'error' answers 500 unwritten (outcome unknown), 'refused' 403
  *  ACCESS_FORBIDDEN, 'busy' 409 FILE_PATH_BUSY, 'taken' another writer puts the name first (412), 'slow' answers
- *  after `ms` (a minute by default; written); `before` runs first. */
-export interface UploadFault { readonly match: string; readonly mode: 'lost' | 'none' | 'error' | 'refused' | 'busy' | 'taken' | 'slow'; readonly before?: () => void; /** slow: how long (default a minute). */ readonly ms?: number }
+ *  after `ms` (a minute by default; written), or once `until` is there; `before` runs first. */
+export interface UploadFault { readonly match: string; readonly mode: 'lost' | 'none' | 'error' | 'refused' | 'busy' | 'taken' | 'slow'; readonly before?: () => void; /** slow: how long (default a minute). */ readonly ms?: number; /** slow: answers when this is there, however long the test takes. */ readonly until?: Promise<void> }
 export const uploadFaults: UploadFault[] = [];
 /** Tests only: the SHA-256 a file of atlas's live tree reads as (the page hashes real bytes; the
  *  fixtures' own content ids are not SHA-256 of anything). */
 const hashOf = new Map<string, string>();
 export function setHashOf(path: string, sha256: string): void { hashOf.set(path, sha256); }
-function uploadAnswer(r: FixtureRequest): FixtureAnswer {
+function uploadAnswer(r: FixtureRequest): FixtureAnswer | Promise<FixtureAnswer> {
   const path = pathOf(r);
   sentChanges.push(`upload:${path}`);
   if (r.target?.container.id !== ATLAS.id) return answers.refused(403, 'FORBIDDEN');
@@ -416,20 +451,29 @@ function uploadAnswer(r: FixtureRequest): FixtureAnswer {
   if (!fault && name === 'lost.txt') return answers.lost();
   if (!fault && name === 'busy.txt') return answers.refused(409, 'FILE_PATH_BUSY');
   if (fault?.mode === 'taken') putFile(path, 1);
+  // The files program makes the folders on the way to the file.
+  for (let at = '', parts = parent.split('/').filter(Boolean); parts.length; ) {
+    const dir = parts.shift()!, up = live[at || '/'];
+    at = `${at}/${dir}`;
+    if (!live[at]) { live[at] = { dir: [] }; if (up && !up.dir.includes(dir)) up.dir.push(dir); }
+  }
   const n = live[parent];
   if (!n) return answers.refused(404, 'NOT_FOUND');
   if (n.dir.includes(name)) return answers.refused(409, 'PATH_CONFLICT');
   // Create only (If-None-Match: *): a name already there is a failed precondition, nothing written.
+  const versions = VERSIONS[path];
+  if (versions && tagged.delete(path)) { versions.push(handedOut); return { status: 200, body: { success: true, path } }; }
   if (n.files?.some((f) => f[0] === name)) return answers.refused(412, 'PRECONDITION_FAILED');
   (n.files ??= []).push([name, r.body instanceof Blob ? r.body.size : 0]);
   contents.set(path, `upload:${path}`);
   const body = { success: true, path };
   if (fault?.mode === 'lost') return answers.lost();
-  if (fault?.mode === 'slow') return { status: 201, body, delayMs: fault.ms ?? 60_000 };
+  if (fault?.mode === 'slow') return fault.until ? fault.until.then(() => ({ status: 201, body })) : { status: 201, body, delayMs: fault.ms ?? 60_000 };
   return { status: 201, body };
 }
 
 const changeRules: FixtureRule[] = [
+  ...versionRules,
   reply(putRoute, (r: FixtureRequest) => uploadAnswer(r)),
   reply(mkdirRoute, (r: FixtureRequest) => changes(r, 'mkdir')),
   reply(renameRoute, (r: FixtureRequest) => changes(r, 'rename')),
@@ -522,17 +566,43 @@ const places = (o: Parameters<typeof storageRules>[0]): FixtureRule[] => [cedarR
 
 /** atlas's home folder as most are: what the tests' tree holds there without its odd names, and more of what people keep. */
 const HOME_MORE: Record<string, Node> = {
-  '/home/ada': { dir: ['documents', 'photos'], files: [['budget-2026.xlsx', 48_640], ['cover-02.jpg', 1_284_300], ['meeting-notes.md', 3_412], ['roadmap.pdf', 731_920], ['sunset-06.jpg', 2_145_800], ['talk.mp4', 88_412_300]] },
+  '/home/ada': { dir: ['documents', 'photos'], files: [['budget-2026.xlsx', 48_640], ['checks.csv', 67], ['cover-02.jpg', 1_284_300], ['meeting-notes.md', 3_412], ['roadmap.pdf', 731_920], ['sunset-06.jpg', 2_145_800], ['talk.mp4', 88_412_300]] },
   '/home/ada/documents': { dir: ['invoices', 'letters'], files: [['checklist.md', 1_980], ['contract.pdf', 264_110], ['plan.docx', 38_412]] },
   '/home/ada/documents/invoices': { dir: [], files: [['2026-10.pdf', 61_204], ['2026-11.pdf', 60_880], ['2026-12.pdf', 62_015]] },
   '/home/ada/documents/letters': { dir: [], files: [['draft.txt', 2_204]] },
   '/home/ada/photos': { dir: [], files: Array.from({ length: 24 }, (_, i) => [`walk-${String(i + 1).padStart(2, '0')}.jpg`, 1_640_000 + i * 31_207] as [string, number]) },
+  '/home/ada/projects': { dir: ['tidewire', 'relay-cli', 'my-app', 'tidewire-docs', 'skyhold'] },
+  '/home/ada/projects/tidewire': { dir: ['src'], files: [['README.md', 3_204], ['package.json', 1_118]] },
+  '/home/ada/projects/tidewire/src': { dir: [], files: [['index.ts', 2_640], ['server.ts', 7_912]] },
+  '/home/ada/projects/relay-cli': { dir: [], files: [['README.md', 1_846], ['main.go', 5_208]] },
+  '/home/ada/projects/my-app': { dir: [], files: [['package.json', 734], ['server.js', 5_310]] },
+  '/home/ada/projects/tidewire-docs': { dir: [], files: [['index.md', 2_090], ['install.md', 1_455]] },
+  '/home/ada/projects/skyhold': { dir: [], files: [['README.md', 960], ['game.py', 9_874]] },
 };
+/** The same home folder, and the project folders atlas's agent worked in: they are offered where a chat asks for a folder. */
+const homeWithProjects: FixtureRule = reply(agentHomeRoute, (r: FixtureRequest) => answers.ok({ home: '/home/ada', cwds: r.target?.container.id === ATLAS.id ? HOME_MORE['/home/ada/projects']!.dir.map((x) => `/home/ada/projects/${x}`) : [] }));
 const plain = (name: string): boolean => /^[\w.-]+$/.test(name) && name !== 'hosts-link';
-const ORDINARY: Record<string, Node> = { ...ATLAS_TREE, ...HOME_MORE, '/home/ada': { dir: [...HOME_MORE['/home/ada']!.dir, 'projects'], files: [...HOME_MORE['/home/ada']!.files!, ...ATLAS_TREE['/home/ada']!.files!.filter(([n]) => plain(n))] } };
-const homeRo = roRules((r) => (r.target?.container.id === ATLAS.id ? ORDINARY : OTHER_TREE), { thumbs: 'drawn' });
+/** The user the programs and the Feed run as on atlas. The person's own home is ada's. */
+const HOME_USER: Record<string, Node> = {
+  '/home': { dir: ['user'] },
+  '/home/user': { dir: ['logs', 'projects', 'scripts'], files: [['.profile', 807]] },
+  '/home/user/logs': { dir: [], files: [['backup.log', 18_204], ['web.log', 96_310]] },
+  '/home/user/projects': { dir: ['my-app'], files: [['README.md', 1_120]] },
+  '/home/user/projects/my-app': { dir: [], files: [['package.json', 734], ['server.js', 5_310]] },
+  '/home/user/scripts': { dir: [], files: [['backup.sh', 612], ['cleanup.sh', 288]] },
+};
+const ORDINARY: Record<string, Node> = { ...ATLAS_TREE, ...HOME_MORE, ...HOME_USER, '/home': { dir: ['ada', 'user'] }, '/home/ada/projects': { dir: [...HOME_MORE['/home/ada/projects']!.dir, 'site'], files: ATLAS_TREE['/home/ada/projects']!.files! }, '/home/ada': { dir: [...HOME_MORE['/home/ada']!.dir, 'projects'], files: [...HOME_MORE['/home/ada']!.files!, ...ATLAS_TREE['/home/ada']!.files!.filter(([n]) => plain(n))] } };
+const homeRo = roRules((r) => (r.target?.container.id === ATLAS.id ? ORDINARY : { ...OTHER_TREE, ...OTHER_HOME }), { thumbs: 'drawn' });
+// The other computers have a home too, as every real one has: the folder a person sees first there.
+const OTHER_HOME: Record<string, Node> = {
+  '/home': { dir: ['ada'] },
+  '/home/ada': { dir: ['projects'], files: [['notes.txt', 640], ['report.pdf', 182_400]] },
+  '/home/ada/projects': { dir: [], files: [['README.md', 1_120]] },
+};
 const ordinaryHome: FixtureRule[] = folders((r, p) => {
-  const more = r.target?.container.id === ATLAS.id ? HOME_MORE[p] : undefined;
+  const others = r.target?.container.id === ATLAS.id ? undefined : OTHER_HOME[p];
+  if (others) return answers.ok(listing(p, others));
+  const more = r.target?.container.id === ATLAS.id ? HOME_MORE[p] ?? HOME_USER[p] : undefined;
   if (!more) { const n = r.target?.container.id === ATLAS.id ? storageFolder(p) : null; return n ? answers.ok(listing(p, n)) : tree(r, p); }
   const now = live[p];
   return answers.ok(listing(p, { dir: [...more.dir, ...(now?.dir ?? []).filter(plain)], files: [...(more.files ?? []), ...(now?.files ?? []).filter(([n]) => plain(n))] }));
@@ -544,10 +614,12 @@ const withShares = <T extends Record<string, readonly FixtureRule[]>>(states: T)
   Object.fromEntries(Object.entries(states).map(([name, rules]) => [name, [...rules, ...shareRules({ shares: [] })]])) as unknown as T;
 
 export default defineFixtures({
-  default: 'many',
+  // The page opens on an ordinary home folder, as a person's own does; the tests keep the one with the odd names they are about.
+  default: import.meta.env.MODE === 'test' ? 'many' : 'placesHome',
   states: withShares({
     buyer: [...buyerFixtures('buyer'), ...folders(tree)],
     eligible: [...buyerFixtures('eligible'), ...folders(tree)],
+    inLine: [...buyerFixtures('inLine'), ...folders(tree)],
     availabilityUnread: [...buyerFixtures('availabilityUnread'), ...folders(tree)],
     many: [openRules, byId, ...changeRules, ...transferRules('ok'), ...folders(tree), ...ro(), ...link('ok'), ...storageRules(), ...archives('ok')],
     /** The agent names the home folder (every other state's agent does not answer, so a pane opens at the top). */
@@ -561,6 +633,7 @@ export default defineFixtures({
      *  new folder (archive.fixtures.ts names each mode). */
     archive: [openRules, ...changeRules, ...folders(seedArchives), ...ro(), ...archives('ok')],
     archiveReplaced: [openRules, ...changeRules, ...folders(seedArchives), ...ro(), ...archives('replaced')],
+    archiveLong: [openRules, ...changeRules, ...folders(seedArchives), ...ro(), ...link('ok'), ...archives('long')],
     archiveGated: [openRules, ...changeRules, ...folders(seedArchives), ...ro(), ...archives('gated')],
     archiveLost: [openRules, ...changeRules, ...folders(seedArchives), ...ro(), ...archives('lost')],
     archiveOff: [openRules, ...changeRules, ...folders(seedArchives), ...ro(), ...archives('off')],
@@ -590,6 +663,8 @@ export default defineFixtures({
     linkPathBusy: [openRules, ...changeRules, ...folders(tree), ...link('pathBusy')],
     /** A link download is accepted, then fails on the computer. */
     linkFails: [openRules, ...changeRules, ...folders(tree), ...link('fails')],
+    /** Two downloads already running when the page opens (Transfers with rows). */
+    linkMoving: [openRules, byId, ...changeRules, ...folders(tree), ...ro(), ...storageRules(), ...link('moving'), ...archives('elsewhere')],
     /** A link download that keeps running (its progress line and Cancel). */
     linkRunning: [openRules, ...changeRules, ...folders(tree), ...link('running')],
     /** A link download's answer is lost; its record reads only after one 404 (a resend meets DOWNLOAD_ID_EXISTS). */
@@ -759,14 +834,24 @@ export default defineFixtures({
     placesMega: places({ seed: megaOpen }),
     placesFive: [...ro({ thumbs: 'on' }), ...places({ seed: fivePlaces }), ...shareRules({ shares: [cedarPhotos] })],
     /** An ordinary home folder in the same places: folders, papers and photos, and no name that can't be opened. */
-    placesHome: [...ordinaryHome, ...homeRo, ...places({ seed: fivePlaces }), ...shareRules({ shares: [cedarPhotos] })],
+    placesHome: [homeWithProjects, ...ordinaryHome, ...homeRo, ...places({ seed: fivePlaces }), ...shareRules({ shares: [cedarPhotos, atlasProjects] })],
+    /** The same home where a link to one file can be made: two were made before. On an open computer, and on a private one. */
+    oneFile: [...oneFileRules('ok', ['/home/ada/roadmap.pdf', '/home/ada/budget-2026.xlsx']), ...openToAll, homeWithProjects, ...ordinaryHome, ...homeRo, ...places({ seed: fivePlaces })],
+    oneFileLost: [...oneFileRules('lostNone', ['/home/ada/budget-2026.xlsx']), ...openToAll, homeWithProjects, ...ordinaryHome, ...homeRo, ...places({ seed: fivePlaces })],
+    oneFileLostTake: [...oneFileRules('lostTake', ['/home/ada/roadmap.pdf', '/home/ada/budget-2026.xlsx']), ...openToAll, homeWithProjects, ...ordinaryHome, ...homeRo, ...places({ seed: fivePlaces })],
+    oneFilePrivate: [...oneFileRules(), ...privateRules, homeWithProjects, ...ordinaryHome, ...homeRo, ...places({ seed: fivePlaces })],
     placesBroken: places({ seed: oneBroken }),
     placesWaiting: places({ seed: uploadsWaiting }),
     placesUploads: places({ seed: uploadsMixed }),
+    placesUnreadable: places({ seed: uploadsUnreadable }),
     placesDiskFull: places({ seed: megaOpen, disk: { usage: Math.round(47.6 * 1024 ** 3), total: 50 * 1024 ** 3 } }),
     /** As many, with storage shares between atlas and cedar, one in each state, one the other way that ends on a day and
      *  one with a whole project (shares/fixtures.ts pageShares); every other state has none (withShares). */
     shares: [openRules, byId, ...changeRules, ...folders(tree), ...ro(), ...storageRules(), ...shareRules({ shares: pageShares })],
+    /** Add storage: every connect is refused; connected, but its folder does not open; no answer, so the change is held. */
+    storageRefused: [openRules, byId, ...changeRules, ...folders(tree), ...ro(), ...storageRules({ refuse: true })],
+    storageHalf: [openRules, byId, ...changeRules, ...folders(tree), ...ro(), ...storageRules({ mountRefused: true })],
+    storageLost: [openRules, byId, ...changeRules, ...folders(tree), ...ro(), ...storageRules({ pending: true })],
     /** As shares, but the answer to every change of a share is lost unapplied: the change is held ("may have gone
      *  through") and Check again proves nothing. */
     sharesHeld: [openRules, byId, ...changeRules, ...folders(tree), ...ro(), ...storageRules(), ...shareRules({ create: 'lost', change: 'lost', stop: 'lost' })],
@@ -782,5 +867,6 @@ export const stateOpens: Readonly<Record<string, { path: string }>> = {
  *  forgets the last one. Every fixture module with memory exports this name (pages/fixture-memory.term.test.ts). */
 export function resetFixtureServer(): void {
   resetFiles();
+  resetOneFile();
   findAsked.n = 0;
 }

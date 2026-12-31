@@ -50,7 +50,7 @@
   --plate: var(--hx-acc-press);
 }
 
-.root > a:is([data-hovered], [data-focus-visible], [data-pressed]) .count {
+.root > a:is([data-variant="primary"], [data-hovered], [data-focus-visible], [data-pressed]) .count {
   border-color: currentcolor;
   color: inherit;
 }

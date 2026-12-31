@@ -1,13 +1,14 @@
  ≡  ▐━┓ HOODY                        ◆ Personal ▾  All computers ▾  [A]  ^K · ?
  atlas › Models & keys
  Models & keys                                            + Connect an account
+ Choose which AI answers on this computer, and connect your own accounts.
  atlas uses Hoody Free for everything.
   Default model   Accounts   Your own plans   Hoody AI allowance    3 ›
  ━━━━━━━━━━━━━━━───────────────────────────────────────────────────────────────
  ── Default model ────────────────────────────────────────────────────────────█
  The model your AI helper and your Bots use unless told otherwise.            █
  · Choose a realm                                                             █
-   This computer is in more than one realm. A realm                           ▀
+   This computer is in more than one realm. A realm
    is a separate space with its own computers, keys
    and settings. Pick it from the realm menu at the
    top. Pick one there to see its default model.
@@ -20,5 +21,4 @@
  ── Your own plans ───────────────────────────────────────────────────────────
  Sign in with your own Claude, Google or ChatGPT account. Its models can
  then answer on your own plan, not on Hoody AI credit.
- · Choose a realm
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

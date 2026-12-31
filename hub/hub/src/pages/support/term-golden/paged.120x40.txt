@@ -10,7 +10,7 @@
  Vault                 │     Invoice shows the wrong country       Billing         9 days ago  ◷ Waiting for support
                        │   • Refund for the October charge         Billing         9 days ago  · Closed
 On atlas ▾             │                                                                                    [Load more]
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

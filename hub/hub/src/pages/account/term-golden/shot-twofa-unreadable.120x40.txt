@@ -10,7 +10,7 @@
  Vault                 │  │   [Try again]
                        │
 On atlas ▾             │
- Programs              │  ── Passcode lock ────────────────────────────────────────────────────────────────────────█
+ Programs & apps       │  ── Passcode lock ────────────────────────────────────────────────────────────────────────█
  Schedules             │                                                                                           █
  Scripts               │  No passcode                                                                              █
  Logs                  │  The terminal Hub has no passcode lock.                                                   █

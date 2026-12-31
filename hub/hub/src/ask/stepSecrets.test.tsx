@@ -85,7 +85,7 @@ describe('the dock column', () => {
   it('a running trail shows no key, closed (the step kind only) and opened (its command)', () => {
     const { container } = render(<Column eng={eng} snap={snapOf(said(false), 'working')} typing={false} empty={null} />);
     hidden(container.textContent ?? '');
-    const trail = [...container.querySelectorAll<HTMLElement>('[aria-expanded="false"]')].find((e) => /\b1 step(?!s)/.test(e.textContent ?? ''));
+    const trail = [...container.querySelectorAll<HTMLElement>('[aria-expanded="false"]')].find((e) => /(?<!\d)1 step(?!s)/.test(e.textContent ?? ''));
     expect(trail).toBeTruthy();
     fireEvent.click(trail as HTMLElement);
     expect(container.textContent).toContain('curl');
@@ -94,7 +94,7 @@ describe('the dock column', () => {
 
   it('an opened trail (step, reason, note), the reply and its live region show no key', () => {
     const { container } = render(<Column eng={eng} snap={snapOf(said(true), null)} typing={false} empty={null} />);
-    const trail = [...container.querySelectorAll<HTMLElement>('[aria-expanded="false"]')].find((e) => /\b1 step(?!s)/.test(e.textContent ?? ''));
+    const trail = [...container.querySelectorAll<HTMLElement>('[aria-expanded="false"]')].find((e) => /(?<!\d)1 step(?!s)/.test(e.textContent ?? ''));
     expect(trail).toBeTruthy();
     fireEvent.click(trail as HTMLElement);
     const text = container.textContent ?? '';

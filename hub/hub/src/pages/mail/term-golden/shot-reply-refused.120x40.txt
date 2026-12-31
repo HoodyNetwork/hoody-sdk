@@ -10,7 +10,7 @@
  Vault                 │ From                                                                                         █
                        │ │ ada@hoody.email ▾                                                                          █
 On atlas ▾             │ The mailbox's main address.                                                                  █
- Programs              │                                                                                              █
+ Programs & apps       │                                                                                              █
  Schedules             │ To                                                                                           █
  Scripts               │ Recipients are fixed on a reply.                                                             █
  Logs                  │ billing@acme.example.test                                                                    █

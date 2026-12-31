@@ -19,7 +19,7 @@ test('select a script, then Back returns to the list', async ({ hubPage: page })
 
 test('the Code tab shows the source and keeps the key out of it', async ({ hubPage: page }) => {
   await gotoHub(page, '/scripts');
-  await rowOf(page, 'Order status').click();
+  await rowOf(page, 'Build status').click();
   await page.getByRole('tab', { name: strings['tab.code'] }).click();
   const editor = page.getByLabel(strings['code.label']);
   await expect(editor).toContainText('export default');
@@ -76,7 +76,7 @@ test('@filter the Status chip filters the rows and × clears it', async ({ hubPa
   await page.getByRole('menuitemradio', { name: strings['status.failing'] }).click();
   await expect(page).toHaveURL(/[?&]status=failing/);
   await expect(dataRows(page)).toHaveCount(1);
-  await expect(dataRows(page).first()).toContainText('Order status');
+  await expect(dataRows(page).first()).toContainText('Build status');
   await chips.getByRole('button', { name: new RegExp(strings['filter.status']) }).last().click();
   await expect(page).not.toHaveURL(/status=/);
 });
@@ -164,7 +164,7 @@ for (const width of [1024, 1440, 390] as const) {
   test(`@versions at ${width} px the version rows line up with the heading and each Preview stays inside the panel`, async ({ hubPage: page }) => {
     await page.setViewportSize({ width, height: 900 });
     await gotoHub(page, '/scripts');
-    await rowOf(page, 'Order status').click();
+    await rowOf(page, 'Build status').click();
     await page.getByRole('tab', { name: strings['tab.code'] }).click();
     const panel = page.getByRole('complementary', { name: strings['versions.title'] });
     const rows = panel.getByRole('listitem');

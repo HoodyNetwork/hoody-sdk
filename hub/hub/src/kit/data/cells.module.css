@@ -25,12 +25,25 @@
   display: none;
 }
 
-/* MarkCell reserves an icon gutter and lets a wider identity mark keep its space,
-   so texts align down a column. Its text can shrink to fit the cell. */
+/* A thing's name and, small below it, where it is or whose. */
+.named > .line:first-child {
+  font-weight: var(--fw-semibold);
+}
+
+.named > .line + .line {
+  font: var(--t-small);
+  color: var(--hx-muted);
+}
+
+/* The header and every identity cell reserve the same gutter. */
+.marked,
+.mark {
+  align-items: center;
+}
+
 .marked {
   display: flex;
-  align-items: center;
-  gap: var(--sp-1);
+  gap: var(--sign-row-gap);
   min-inline-size: 0;
   max-inline-size: 100%;
 }
@@ -44,13 +57,20 @@
 .mark {
   display: inline-flex;
   flex: none;
-  min-inline-size: var(--icon-md);
+  inline-size: var(--sign-row-size);
   justify-content: center;
 }
 
-/* A large identity mark needs a wider gutter. The gap after the text stays small. */
-.mark:has(> [data-monogram-large]) {
-  margin-inline-end: var(--sp-2);
+.mark > [data-monogram],
+.mark > svg {
+  max-inline-size: var(--sign-row-size);
+  max-block-size: var(--sign-row-size);
+}
+
+/* A sign keeps the size it is drawn for, one pixel over the edge of its place (kit/pro/HandSign placeOf). */
+.mark > svg[data-sign] {
+  max-inline-size: var(--sp-6);
+  max-block-size: var(--sp-6);
 }
 
 .markedText {
@@ -82,7 +102,7 @@
 /* weight: unread items read heavier than read ones, in a table cell and in a list row alike. */
 .markedStrong {
   font-weight: var(--fw-semibold);
-  color: var(--hx-ink);
+  color: var(--hx-title);
 }
 
 .markedQuiet {
@@ -107,4 +127,90 @@
 .markedAfter {
   display: inline-flex;
   flex: none;
+}
+
+/* Permit the larger name to take another line even in a fixed-width column. */
+:root[data-hx-look=studio] .named > .line:first-child {
+  font: var(--t-list-name);
+}
+
+:root[data-hx-look=studio] .named:not([data-list-name] *) > .line:first-child {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+:root[data-hx-look=studio] .named:not([data-list-name] *) .markedText {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+:root[data-hx-look=studio] .lines:not([data-list-name] *):has(> .line:not(:empty) ~ .line:not(:empty)) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  box-sizing: border-box;
+  min-block-size: calc(var(--row-h-2line) - var(--bw));
+  padding-block: var(--sp-1); /* three lines fill that height: the first and the last would touch the row's edges */
+}
+
+[data-list-name] .marked:has(> .markedAfter:not([data-keep])) {
+  flex-wrap: wrap;
+}
+
+[data-list-name] .markedText,
+[data-list-name] .lines > .line:first-child,
+[data-list-name] .lines > .line:first-child > bdi {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+[data-list-name] .markedText:has(> .lines) {
+  white-space: normal;
+}
+
+/* A name whose column wraps in a list (column meta listWraps) is never cut, in these cells either. */
+[data-list-name][data-meta-wraps] .markedText,
+[data-list-name][data-meta-wraps] .lines > .line:first-child,
+[data-list-name][data-meta-wraps] .lines > .line:first-child > bdi {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Keep Meter's percentage and accessible value. Only transfer progress is continuous. */
+:root[data-hx-look=studio] .progress {
+  flex-wrap: wrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+:root[data-hx-look=studio] .progress > [role=meter] {
+  block-size: var(--list-progress-h);
+  max-inline-size: 100%;
+  background: var(--hx-line);
+  mask-image: none;
+}
+
+:root[data-hx-look=studio] .progress > [role=meter] > span {
+  inline-size: var(--list-meter-value, var(--meter-lit, 0%));
+  inset-inline-end: auto;
+  clip-path: none;
+  background: var(--hx-selected-bar);
+}
+
+@supports (inline-size: calc(attr(aria-valuenow type(<number>)) * 1%)) {
+  :root[data-hx-look=studio] .progress > [role=meter][aria-valuenow] {
+    --list-meter-value: calc(attr(aria-valuenow type(<number>)) * 1%);
+  }
+}
+
+@media (forced-colors: active) {
+  :root[data-hx-look=studio] .progress > [role=meter] {
+    forced-color-adjust: none;
+    background: GrayText;
+  }
+
+  :root[data-hx-look=studio] .progress > [role=meter] > span {
+    background: Highlight;
+  }
 }

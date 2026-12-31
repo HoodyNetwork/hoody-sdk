@@ -4,11 +4,13 @@
 // ranges). Create alias is offered only on the person's own programs (aliasOffered) and when onAlias is provided.
 import type { AliasRow } from '@core';
 import {
-  AddressField, AnatomySection, Band, Button, Dialog, Form, ItemList, Link, ComputerReads, Row, RowNote, TextButton, TextField, formatNumber, openOutside, useStrings, type Fact, type ItemProps, type MenuEntry,
+  AddressField, AnatomySection, Band, Button, Dialog, Form, ItemList, Link, ComputerReads, Row, NumberTextField, RowNote, TextButton, formatNumber, openOutside, useGo, useStrings, type Fact, type ItemProps, type MenuEntry,
 } from '@kit';
 import { useState } from 'react';
+import { ThingLink } from '../../../kit/thing';
 import { type Action, type Part, type Row as ProgramRow, parsePort, portText, tone } from '../logic';
 import strings from '../strings.en.json';
+import runStrings from '../run/strings.en.json';
 import sbStrings from '../sandbox/strings.en.json';
 import { stateLabel } from './words';
 
@@ -47,6 +49,8 @@ interface PortLine {
 }
 
 export interface PortsProps {
+  /** The window an address asked for (?win=): "start-port" or "address-<port>". */
+  initialWindow?: string | undefined;
   row: ProgramRow;
   nameText: string;
   /** This page's op or a sandbox save holds the program's actions (`sbHeld`: the sandbox one, whose reason is said). */
@@ -61,19 +65,27 @@ export interface PortsProps {
   /** Create an alias for exactly one port (Computers' alias drawer); absent while it cannot be offered. */
   onAlias?: (port: number) => void;
   aliases?: ReadonlyMap<number, readonly AliasRow[]>;
+  /** Where the computer's addresses are kept: the way there stands in the port's menu and on the address's card. The address itself always opens the site. */
+  addressesHref?: string;
   aliasesFailed?: AliasesFailedProps;
   aliasesLoading?: boolean;
 }
 
 /** Keyed by the program row, so another program starts collapsed with no dialog open. */
-export function Ports({ row, nameText, held, sbHeld, onAct, onLogs, addressOf, onAlias, aliases, aliasesFailed, aliasesLoading = false }: PortsProps) {
+export function Ports({ row, initialWindow, nameText, held, sbHeld, onAct, onLogs, addressOf, onAlias, aliases, addressesHref, aliasesFailed, aliasesLoading = false }: PortsProps) {
   const t = useStrings(strings);
   const ts = useStrings(sbStrings);
+  const tr = useStrings(runStrings);
+  const go = useGo();
   const [expanded, setExpanded] = useState(false);
   const [page, setPage] = useState(0);
-  const [starting, setStarting] = useState(false);
+  const [starting, setStarting] = useState(initialWindow === 'start-port' && row.can.portStart && !held && !sbHeld);
   const [draft, setDraft] = useState('');
-  const [addressPort, setAddressPort] = useState<number | null>(null);
+  const [addressPort, setAddressPort] = useState<number | null>(() => {
+    const port = Number(/^address-([1-9]\d{0,4})$/.exec(initialWindow ?? '')?.[1]);
+    if (!(port >= 1 && port <= 65535)) return null;
+    return (row.range ? port >= row.range.start && port <= row.range.end : row.port === port) ? port : null;
+  });
   const offered = aliasOffered(row);
   const alias = offered ? onAlias : undefined;
   const range = row.range;
@@ -119,6 +131,7 @@ export function Ports({ row, nameText, held, sbHeld, onAct, onLogs, addressOf, o
       out.push({ id: 'address', label: t('address.details'), icon: 'qr', opens: true, onAction: () => setAddressPort(l.port) });
     }
     if (alias) out.push({ id: 'alias', label: t('address.aliasFor', { port: v.port }), icon: 'link', opens: true, onAction: () => alias(l.port) });
+    if (offered && addressesHref && aliases?.get(l.port)?.length) out.push({ id: 'addresses', label: t('address.all'), icon: 'globe', onAction: () => go(addressesHref) });
     if (range && onLogs) out.push({ id: 'logs', label: t('action.logsPort', v), icon: 'logs', onAction: () => onLogs(l.port) });
     if (can.stop) out.push('-', act('stop', 'stop'));
     return out;
@@ -129,7 +142,7 @@ export function Ports({ row, nameText, held, sbHeld, onAct, onLogs, addressOf, o
     const url = urlOf(l.port);
     const runs = range ? l.part?.state === 'running' : row.state === 'running';
     const status = !range
-      ? { label: stateLabel(t, row.state, row.exitCode), tone: tone(row.state) }
+      ? { label: stateLabel(t, row.state, row.exitCode, row.downloading), tone: tone(row.state) }
       : l.part
         ? { label: stateLabel(t, l.part.state, null), tone: tone(l.part.state) }
         : { label: t('address.notStarted'), tone: 'neutral' as const };
@@ -140,11 +153,13 @@ export function Ports({ row, nameText, held, sbHeld, onAct, onLogs, addressOf, o
           label: t('pa.ports.col.aliases'),
           value: (
             <Row gap={2} wrap>
-              {portAliases.map((a) => (
+              {portAliases.map((a) => (addressesHref ? (
+                <ThingLink key={a.id} kind="address" name={a.name} href={a.url} sign={false} state={{ tone: runs ? 'on' : 'rest', label: status.label }} actions={[{ label: tr('addr.go'), icon: 'external', href: a.url }, { label: t('address.all'), icon: 'globe', href: addressesHref }]} />
+              ) : (
                 <Link key={a.id} href={a.url} variant="nav" aria-label={t('address.aliasLink', { name: a.name, port })}>
                   {a.name}
                 </Link>
-              ))}
+              )))}
             </Row>
           ),
         }]
@@ -152,7 +167,8 @@ export function Ports({ row, nameText, held, sbHeld, onAct, onLogs, addressOf, o
     const menu = menuOf(l);
     return {
       id: port,
-      title: port,
+      // A system program has no address of its own to read beside the number: the number says what it is.
+      title: offered ? port : t('address.title', { port }),
       status,
       ...(meta ? { meta } : {}),
       ...(details ? { details } : {}),
@@ -211,9 +227,10 @@ export function Ports({ row, nameText, held, sbHeld, onAct, onLogs, addressOf, o
           centered
           isOpen
           onOpenChange={(o) => !o && setAddressPort(null)}
-          title={t('address.port', { port: portText(addressPort) })}
+          title={t('address.title', { port: portText(addressPort) })}
         >
           <PortAddress url={shownUrl} port={addressPort} idle={!shownRuns} resetKey={row.key} />
+          <RowNote>{t('address.hidden')}</RowNote>
         </Dialog>
       )}
       {start && rangeV && (
@@ -233,13 +250,13 @@ export function Ports({ row, nameText, held, sbHeld, onAct, onLogs, addressOf, o
         >
           {/* Enter starts, as the dialog's primary does. */}
           <Form onSubmit={send}>
-            <TextField
+            <NumberTextField
               label={t('port.start')}
               value={draft}
               onChange={setDraft}
-              inputMode="numeric"
+              minValue={range?.start}
+              maxValue={range?.end}
               placeholder={t('port.placeholder', rangeV)}
-              mono
               reserveError
               // Read-only, not disabled, while the actions wait: a disabled field drops the focus out of the dialog and
               // Escape no longer reaches it (the primary and Enter stay refused by cantSend).

@@ -1,5 +1,7 @@
 /* Swiss | load after kit/tokens.css. Shared roles follow the current ink and paper. */
 :root[data-hx-look="swiss"] {
+  --field-light: var(--field-on-card); /* its page is as white as a card */
+  --hx-field-bg: var(--field-on-card);
   --hx-bg: #ffffff;
   --hx-ink: #000000;
   --hx-on-ink: var(--hx-bg);
@@ -205,6 +207,8 @@
 }
 
 :root[data-hx-look="swiss"][data-hx-theme="dark"] {
+  --field-light: color-mix(in srgb, #000 28%, var(--hx-bg));
+  --hx-field-bg: var(--field-light);
   /* A hair above true black, so the Verdict plate (#000) stays the deepest surface (kit/verdict-dark.tokens.test.ts). */
   --hx-bg: #040404;
   --hx-ink: #ffffff;
@@ -222,6 +226,7 @@
   --hx-code-pink: #ff99ea;
   --hx-acc-edge: var(--hx-acc-press); /* the light edge is too dark for a card's side bar here */
   --hx-acc-soft: #39112f;
+  --ask-bg: var(--hx-acc-soft);
   --hx-count-line: var(--hx-acc-ink);
   --hx-btn-plate-hover: #232323;
   --hx-btn-plate-press: #353535;

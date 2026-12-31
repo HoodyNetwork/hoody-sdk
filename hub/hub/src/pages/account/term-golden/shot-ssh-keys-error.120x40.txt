@@ -10,7 +10,7 @@
  Vault                 │
                        │
 On atlas ▾             │  ✗ SSH keys
- Programs              │    No answer from the server. Check your connection, then try again.
+ Programs & apps       │    No answer from the server. Check your connection, then try again.
  Schedules             │    [Try again]
  Scripts               │    ▸ Details
  Logs                  │

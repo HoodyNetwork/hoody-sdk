@@ -1,6 +1,6 @@
- ≡  ▐━┓ HOODY  Programs  ! AI needs you    ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- ‹ Programs  Esc
- docs-preview  ● Stopped                                   + Launch an app  [⋯]
+ ≡  ▐━┓ HOODY  Programs & apps  !          ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ‹ Programs & apps  Esc
+ docs-preview  ● Stopped                                     + Open an app  [⋯]
  │ ✗ This didn't go through                                                   █
  │   docs-preview could not start. Its log usually says why.                  █
  │   [Hide this note]                                                         █

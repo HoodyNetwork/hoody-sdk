@@ -152,6 +152,8 @@ export interface SearchFound {
   readonly icon?: IconName;
   /** Where it is (the computer's name), under the label. */
   readonly where?: string;
+  /** Other names it is found by, never shown ("Grok" for xAI). */
+  readonly words?: string;
 }
 
 /** Where a page's finds come from. The shell loads it on its own (never the page) while text is typed in Jump to, and

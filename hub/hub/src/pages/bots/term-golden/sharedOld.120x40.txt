@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Bots  Esc
+ Computers             │  Chief  ● Idle                                                                  [Settings] [⋯]
+ Files                 │  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off
+▌Bots                  │
+ Email               3 │   Messages   Tasks   Files   Chat apps !Telegram !Slack ‖Discord   Link and keys
+ Domains               │  ───────────────────━━━━━━━───────────────────────────────────────────────────────────────────
+ Board                 │
+ Demo                  │    i The agent on atlas is too old to list a Bot’s files. A restart brings the Open computer
+ Vault                 │      latest version.
+                       │      Restart atlas
+On atlas ▾             │
+ Programs & apps       │
+ Schedules             │
+ Scripts               │
+ Logs                  │
+ Tunnels               │
+ Notes                 │
+ AI    Waiting for you │
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

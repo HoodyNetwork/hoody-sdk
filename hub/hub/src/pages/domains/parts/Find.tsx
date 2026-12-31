@@ -10,11 +10,13 @@
 // whose check was refused shows "Not checked yet" until Try again. With no ending on sale a name typed alone is not sent
 // at all: the full names typed with it are checked, and the page says why.
 import {
-  artDomain, Band, Button, CardEdge, CardScope, CellLines, DataTable, DetailPage, Drawing, Form, Icon, Lead, PageLinkTo, Row, RowNote, SegmentedControl, Stack, StatusLine, StatusPill, SubSection, TextField, createColumnHelper, focusSection, formatDate, statusPillMetrics, useCardCut, useContainerNarrow, useDataView, useDrawerParam, useGo, useLiveLocation, usePathname, useSearchParam, useStrings, type ViewFilter,
+  ActionMenu, artDomain, Band, Button, CardEdge, CardScope, CellLines, DataTable, Drawing, Form, Icon, Lead, PageLinkTo, Row, RowNote, SegmentedControl, Stack, StatusLine, StatusPill, SubSection, TextField, createColumnHelper, focusSection, formatDate, statusPillMetrics, useCardCut, useContainerNarrow, useDataView, useDrawerParam, useGo, useLiveLocation, usePathname, useSearchParam, useStrings, type ViewFilter,
 } from '@kit';
 import { hostEnv } from '@core';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import { runCursor, useCheckRun, useLimits, useTlds, useWrite, type BuyVars, type CheckRun } from '../data';
+import { Frame } from './Frame';
+import { useBuyable } from '../buying';
+import { runCursor, useCheckRun, useTlds, useWrite, type BuyVars, type CheckRun } from '../data';
 import {
   CHECK_MAX, FIND_BATCH, QUOTABLE, cheapestEndings, findQueue, isChecked, firstBatches, firstYearCents, isBareName, liveOffers, lowestFirstYear, namesOf, nextOfferEnd, popularEndings, priceWords, rankByFirstYear, renewJumps, tldFor, turnsAnswered,
   type CheckResult, type EndingMode, type FindQueue, type Tld,
@@ -25,7 +27,8 @@ import { Amount, LowestPrice, Name, POPULAR, RenewalNote } from './Collection';
 import s from './Domains.module.css';
 import { CheckoutDrawer } from './Checkout';
 import { CHECK_TONE, heldFor, refusalText, useViews, type T } from './common';
-import { moneyHere } from './money';
+import { Endings, OtherWays } from './Endings';
+import { PriceList } from './Prices';
 
 /** One row of the results: a name's answer, or a name still being checked (`pending`), in its place in the search. */
 interface FindRow extends CheckResult {
@@ -147,7 +150,7 @@ export function Find() {
   const tlds = useTlds();
   // Whether a row's press opens a checkout that can take the order: buying is switched on and this Hub may charge. Not
   // known yet, or no: the row offers the price only.
-  const buyable = useLimits().data?.purchase === true && moneyHere();
+  const buyable = useBuyable();
   const privacyKnown = (tlds.data ?? []).some((r) => r.whoisPrivacy !== null);
   // Below this the table would drop a price column: one card per name, which says the renewal and the least term.
   const cards = useContainerNarrow(privacyKnown ? 1070 : 900);
@@ -209,8 +212,10 @@ export function Find() {
   };
   const typed = useMemo(() => namesOf(text), [text]);
   // A name half typed: no ending, and not a name alone either ("my-"). The pause sends nothing while one is there (it
-  // would only answer invalid, and count against the check limit); Check still sends it as typed.
-  const halfTyped = typed.some((n) => !isBareName(n) && !n.includes('.'));
+  // would only answer invalid, and count against the check limit); Check still sends it as typed. An ending alone (".dev",
+  // picked from the list) still waits for its name, and Check asks for one.
+  const endingOnly = typed.some((n) => n.startsWith('.'));
+  const halfTyped = endingOnly || typed.some((n) => !isBareName(n) && !n.includes('.'));
   // Checked as the person types: a short pause after the last key (or a change of the endings choice) starts the search
   // (once the endings are read, so a name typed alone is never sent as typed). The same names under the same endings as
   // the search shown are not sent again.
@@ -257,8 +262,24 @@ export function Find() {
       setSearch(null);
     }
   };
+  // An ending pressed in the list: the names typed get it and are checked; with none typed it goes into the field, with
+  // the cursor before it.
+  const field = useRef<HTMLInputElement>(null);
+  const [picked, setPicked] = useState(0);
+  const pickEnding = (ending: string) => {
+    const names = [...new Set(typed.map((n) => n.replace(/^www\./i, '').split('.')[0]!).filter(Boolean))];
+    setProblem(undefined);
+    setEditing(names.length > 0);
+    setText(names.length > 0 ? names.map((n) => `${n}.${ending}`).join(', ') : `.${ending}`);
+    setPicked((n) => n + 1);
+  };
+  useEffect(() => {
+    if (picked === 0) return;
+    field.current?.focus();
+    field.current?.setSelectionRange(0, 0);
+  }, [picked]);
   const submit = () => {
-    if (typed.length === 0) return setProblem(t('find.problem.none'));
+    if (typed.length === 0 || endingOnly) return setProblem(t('find.problem.none'));
     if (typed.length > CHECK_MAX) return setProblem(t('find.problem.many', { max: CHECK_MAX }));
     setProblem(undefined);
     setEditing(false);
@@ -413,7 +434,8 @@ export function Find() {
       col.accessor((r) => r.price?.renewCents ?? null, {
         id: 'then',
         header: t('col.thenYear'),
-        meta: { width: '150px', priority: 3, align: 'end', list: 'meta', listLabel: t('price.thenLabel'), listWraps: true },
+        // On the web it always stands beside the first year.
+        meta: { width: '150px', priority: hostEnv().browserPage === true ? 1 : 3, align: 'end', list: 'meta', listLabel: t('price.thenLabel'), listWraps: true },
         // Louder when it is at least twice the first year's price (a cheap first year that renews dear); multi-year minimums sit in the price meta here.
         cell: (c) => {
           const r = c.row.original;
@@ -458,7 +480,10 @@ export function Find() {
     value: (r) => (!r.pending && r.status === 'available' ? ['all', 'available'] : ['all']),
     options: [{ value: 'all', label: t('find.filter.all') }, { value: 'available', label: t('find.filter.availableOnly') }],
   }], [t]);
+  // At the price list's own address its plain keys (sort, page) are that list's: the results keep theirs apart.
+  const pricesOwnKeys = usePathname().endsWith('/tlds');
   const view = useDataView<FindRow>({
+    ...(pricesOwnKeys && { param: 'found' }),
     rows,
     columns,
     getRowId: (r) => r.name,
@@ -636,25 +661,27 @@ export function Find() {
   // The endings choice: off for full names only (each is checked as typed; never while a name is half typed, nor for
   // too many names, which the field refuses); its help says what a change does.
   const bareTypedNow = typed.some(isBareName);
-  const fullOnly = typed.length > 0 && typed.length <= CHECK_MAX && typed.every((n) => n.includes('.'));
+  const fullOnly = typed.length > 0 && !endingOnly && typed.length <= CHECK_MAX && typed.every((n) => n.includes('.'));
+  const web = hostEnv().browserPage === true;
   return (
-    <DetailPage
-      header={{ title: t('find.title'), subtitle: t('find.subtitle'), appearance: 'display' }}
+    <Frame
+      title={t(buyable ? 'buy.domain' : 'find.title')}
+      {...(web ? { why: t('find.why') } : {})}
       views={views}
-      banner={endingsFailed ? (
+      notice={endingsFailed ? (
         <Band tone="warn" icon="warn" error={tlds.error} actions={<Button variant="secondary" size="sm" icon="reload" busy={tlds.isFetching} onPress={() => void tlds.refetch()}>{t('tryAgain')}</Button>}>
           {t('find.endingsFailed')}
         </Band>
       ) : undefined}
-      state={{ kind: 'ready' }}
     >
-      <div {...discoverCut} className={s.discover}>
+      {/* On the web it has no ground and no line of its own, and the field stands at its edge: a cut would only take the field's focus ring. */}
+      <div {...(web ? undefined : discoverCut)} className={s.discover} data-large={web ? '' : undefined}>
         <div className={s.entry}>
           <Stack gap={4}>
-            <Lead>{t('find.lead')}</Lead>
+            {web ? <h2 className={s.ask}>{t('find.lead')}</h2> : <Stack gap={1}><Lead>{t('find.lead')}</Lead><RowNote>{t('find.subtitle')}</RowNote></Stack>}
             {/* The field stays free while names typed alone wait for the endings: an edit drops them (Check stays busy). */}
             <Form onSubmit={submit} layout="bare" busy={busy} lockFields={false}>
-              <Row gap={2} align="start">
+              <Row gap={2} align="start" className={s.asks}>
                 <div className={s.query}>
                   <TextField
                     aria-label={t('find.names')}
@@ -676,6 +703,7 @@ export function Find() {
                       // A price link whose name has no checkout to show (taken now) gives way to what is typed.
                       if (quoteOf && !open && !sameNames(namesOf(quoteOf), next)) closeQuote();
                     }}
+                    inputRef={field}
                     placeholder={t('find.placeholder')}
                     errorMessage={problem}
                     autoComplete="off"
@@ -687,7 +715,23 @@ export function Find() {
                 </Button>
               </Row>
             </Form>
-            <SegmentedControl<EndingMode>
+            {/* The web keeps the choice of endings in one button under the field; it names what is chosen. */}
+            {web ? (
+              <div className={s.endings}>
+                <ActionMenu
+                  label={t('find.endings.label')}
+                  trigger={<Button size="sm" icon="filter" iconEnd="chevron-down" chip={false}>{t('find.endings.now', { which: t(`find.endings.${mode}`) })}</Button>}
+                  items={[{
+                    id: 'endings', label: t('find.endings.label'), select: 'one', current: mode,
+                    items: (['suggested', 'cheapest'] as const).map((id) => ({
+                      id, label: t(`find.endings.${id}`), icon: id === 'suggested' ? 'globe' as const : 'wallet' as const /* not 'star': the menus draw GitHub's mark for it */, onAction: () => chooseEndings(id),
+                      ...(fullOnly ? { isDisabled: true, disabledReason: t('find.endings.fullOnly') } : {}),
+                    })),
+                  }]}
+                />
+              </div>
+            ) : null}
+            {!web && <SegmentedControl<EndingMode>
               label={t('find.endings.label')}
               showLabel
               fit="content"
@@ -696,15 +740,31 @@ export function Find() {
               onChange={chooseEndings}
               isDisabled={fullOnly}
               description={fullOnly ? t('find.endings.fullOnly') : bareTypedNow && !halfTyped && typed.length <= CHECK_MAX ? t('find.endings.change') : t('find.help')}
-            />
+            />}
           </Stack>
         </div>
-        <div className={s.art}><Drawing art={artDomain} grain={3} /></div>
+        {!web && <div className={s.art}><Drawing art={artDomain} grain={3} /></div>}
         {/* Its line (no card scope: it holds a form and the artwork, never a card). Last: the panel is a two-column grid,
             and in the terminal the line is an unsized node in flow, so first it would take the form's column. */}
-        <CardEdge />
+        {!web && <CardEdge />}
       </div>
-      {!text && !quoteOf && groups.length > 0 && (
+      {/* On the web the endings on offer stand here until names are checked; then the answers take their place. The price
+          list's own address keeps the whole table, with its search, its fees and its terms. */}
+      {web && search === null && (pricesOwnKeys ? <PriceList calm /> : (
+        <>
+          <Endings
+            offers={tlds.data && offers}
+            popular={popularEndings(offers, POPULAR)}
+            mode={mode}
+            chosen={typed.length === 1 && endingOnly ? typed[0]!.slice(1) : undefined}
+            error={tlds.error}
+            onRetry={() => void tlds.refetch()}
+            onPick={pickEnding}
+          />
+          <OtherWays />
+        </>
+      ))}
+      {!web && !text && !quoteOf && groups.length > 0 && (
         <Stack gap={3}>
           {/* Each group under its heading, the first one beside See all prices: one card drawing for all. */}
           {groups.map((g, i) => (
@@ -794,6 +854,6 @@ export function Find() {
           }}
         />
       )}
-    </DetailPage>
+    </Frame>
   );
 }

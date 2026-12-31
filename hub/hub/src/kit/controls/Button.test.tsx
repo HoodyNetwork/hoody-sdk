@@ -110,7 +110,14 @@ describe('IconButton: a description', () => {
   it('the tooltip says the name, then the reason', async () => {
     render(<IconButton icon="arrow-up" label="Send" description="Wait for the reply." />);
     await userEvent.tab();
-    expect(await screen.findByRole('tooltip')).toHaveTextContent('Send. Wait for the reply.');
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(/^Send Wait for the reply\.$/);
+  });
+  it('the lock stands in the tip of a button that is off, never of one that works', async () => {
+    const { rerender } = render(<IconButton icon="arrow-up" label="Send" description="Opens in a new tab." />);
+    await userEvent.tab();
+    expect((await screen.findByRole('tooltip')).querySelector('[data-tp-sign]')).toBeNull();
+    rerender(<IconButton icon="arrow-up" label="Send" description="Wait for the reply." isDisabled />);
+    expect(screen.getByRole('tooltip').querySelector('[data-tp-sign]')).not.toBeNull();
   });
   it('soft-disabled, then enabled again: aria-disabled goes and the press works', () => {
     const onPress = vi.fn();

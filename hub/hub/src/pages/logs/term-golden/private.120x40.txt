@@ -1,23 +1,23 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Logs                                                                    [Use with your agent]
- Computers             │  6 changes.
- Files                 │
- Bots                  │  (•) Everything  ( ) Visits  ( ) Bots  ( ) Changes  ( ) Scripts  ( ) Programs [More ▾]
- Email               3 │  │ ● SG atlas · █ Personal ▾ Result ▾  When: 1 hour │ / Search
- Domains               │                                                                     [□ off] Live [Refresh] [⋯]
- Board                 │  ! This computer's logs are private. The rows below are only the changes made to this
- Demo                  │    computer.
- Vault                 │
-                       │    Time     Result   From    What happened                                 Visitor
-On atlas ▾             │    ── Today ──
- Programs              │  ▌ 08:35:00          Changes Computer started
- Schedules             │    06:25:00          Changes Computer renamed
- Scripts               │    04:15:00          Changes Realm assigned
-▌Logs                  │    02:05:00          Changes SSH key replaced
- Tunnels               │    ── Yesterday ──
- Notes                 │    23:55:00          Changes Computer stopped
- AI    Waiting for you │    21:45:00          Changes Program started
- VMs                   │
+ Computers             │  What happened on this computer, newest first.
+ Files                 │  6 changes.
+ Bots                  │
+ Email               3 │  (•) Everything  ( ) Visits  ( ) Bots  ( ) Changes  ( ) Scripts  ( ) Programs [More ▾]
+ Domains               │  │ ● SG atlas · █ Personal ▾ Result ▾  When: 1 hour │ / Search
+ Board                 │                                                                     [□ off] Live [Refresh] [⋯]
+ Demo                  │  ! This computer's logs are private. The rows below are only the changes made to this
+ Vault                 │    computer.
+                       │
+On atlas ▾             │    Time     Result   From    What happened                                 Visitor
+ Programs & apps       │    ── Today ──
+ Schedules             │  ▌ 08:35:00          Changes Computer started
+ Scripts               │    06:25:00          Changes Computer renamed
+▌Logs                  │    04:15:00          Changes Realm assigned
+ Tunnels               │    02:05:00          Changes SSH key replaced
+ Notes                 │    ── Yesterday ──
+ AI    Waiting for you │    23:55:00          Changes Computer stopped
+ VMs                   │    21:45:00          Changes Program started
                        │
                        │
                        │

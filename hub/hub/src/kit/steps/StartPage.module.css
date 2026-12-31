@@ -1,0 +1,237 @@
+/* The start page of a made-up app, in its own colours. Its light looks have a dark form for the dark Hub, as a page in a browser can. */
+.window {
+  --p-ground: #fff;
+  --p-card: #eef3fc;
+  --p-ink: #14213d;
+  --p-soft: #4f5d78;
+  --p-line: #cfd9ea;
+  --p-do: #2457d6;
+  --p-on: #fff;
+  --p-code: #14213d;
+  --p-code-ink: #dbe7ff;
+
+  container: start-page / inline-size;
+  overflow: hidden;
+  border: var(--bw) solid var(--p-line);
+  border-radius: var(--sp-2);
+  background: var(--p-ground);
+  color: var(--p-ink);
+  font: var(--t-body);
+  transition: background-color var(--dur-3) var(--ease-out), color var(--dur-3) var(--ease-out);
+  user-select: none;
+}
+
+.window[data-look="calm"] { --p-ground: #eef5f1; --p-card: #fff; --p-ink: #16382f; --p-soft: #466359; --p-line: #c5d9d0; --p-do: #1b6b57; --p-on: #fff; --p-code: #16382f; --p-code-ink: #d9f2e6; }
+.window[data-look="dark"] { --p-ground: #0f1216; --p-card: #1b2027; --p-ink: #f3f6f9; --p-soft: #a4afbb; --p-line: #323a44; --p-do: #58e08e; --p-on: #0b2114; --p-code: #000; --p-code-ink: #7ff0a9; }
+.window[data-look="bold"] { --p-ground: #4527d6; --p-card: #fff; --p-ink: #fff; --p-soft: #e0daff; --p-line: #7a62ee; --p-do: #ffd23f; --p-on: #241263; --p-code: #1c0d5c; --p-code-ink: #ffe48a; }
+:global(:root[data-hx-theme="dark"]) .window[data-look=""] { --p-ground: #1a1c20; --p-card: #26292e; --p-ink: #f1f2f4; --p-soft: #abb0b7; --p-line: #3a3e45; --p-do: #7ea2ff; --p-on: #0d1630; --p-code: #0d0e10; --p-code-ink: #e2e5e9; }
+:global(:root[data-hx-theme="dark"]) .window[data-look="calm"] { --p-ground: #12241e; --p-card: #1b322a; --p-ink: #e6f3ed; --p-soft: #a3bfb3; --p-line: #2f4c41; --p-do: #6fcbb0; --p-on: #0b211a; --p-code: #0a1713; --p-code-ink: #d9f2e6; }
+
+.bar {
+  display: flex;
+  gap: var(--sp-1);
+  padding: var(--sp-2) var(--sp-3);
+  border-block-end: var(--bw) solid var(--p-line);
+}
+
+.bar i {
+  inline-size: var(--sp-2);
+  block-size: var(--sp-2);
+  border-radius: var(--r-round);
+  background: var(--p-line);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--sp-3) var(--sp-4) 0;
+}
+
+.app {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font: var(--t-group);
+}
+
+.app i {
+  inline-size: var(--sp-4);
+  block-size: var(--sp-4);
+  border-radius: var(--sp-1);
+  background: var(--p-do);
+}
+
+.links {
+  display: flex;
+  gap: var(--sp-3);
+}
+
+.links i {
+  inline-size: var(--sp-6);
+  block-size: var(--sp-1);
+  border-radius: var(--r-pill);
+  background: var(--p-line);
+}
+
+.hero {
+  display: grid;
+  gap: var(--sp-4);
+  align-items: center;
+  padding: var(--sp-4);
+}
+
+.words {
+  display: grid;
+  gap: var(--sp-2);
+  align-content: center;
+  justify-items: start;
+  min-inline-size: 0;
+  color: var(--p-soft);
+}
+
+.headline {
+  color: var(--p-ink);
+  font: var(--t-stat);
+  text-wrap: balance;
+}
+
+.press {
+  margin-block-start: var(--sp-1);
+  padding: var(--sp-2) var(--sp-4);
+  border-radius: var(--sp-1);
+  background: var(--p-do);
+  color: var(--p-on);
+  font: var(--t-body-strong);
+}
+
+/* The same height for every answer: the question below stays where it is. */
+.shown {
+  display: grid;
+  align-items: center;
+  min-inline-size: 0;
+  min-block-size: 112px;
+  animation: come var(--dur-3) var(--ease-out);
+}
+
+@keyframes come {
+  from { opacity: 0; transform: translateY(var(--sp-2)); }
+}
+
+.paper {
+  display: grid;
+  gap: var(--sp-3);
+}
+
+.paper i {
+  block-size: var(--sp-3);
+  border-radius: var(--r-pill);
+  background: var(--p-line);
+}
+
+.paper i:nth-child(even) { inline-size: 70%; }
+
+.facts {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.fact {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--sp-1);
+  background: var(--p-card);
+  color: var(--p-ink);
+}
+
+.window[data-look="bold"] :is(.fact, .plan) { color: #241263; }
+
+.fact i {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--sp-5);
+  block-size: var(--sp-5);
+  border-radius: var(--r-round);
+  background: var(--p-do);
+  color: var(--p-on);
+  font: var(--t-label);
+}
+
+.run {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-4);
+  border-radius: var(--sp-1);
+  background: var(--p-code);
+  color: var(--p-code-ink);
+  font: var(--t-mono);
+}
+
+.run span:last-child { font-weight: var(--fw-bold); }
+
+.plans {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-2);
+}
+
+.plan {
+  display: grid;
+  gap: var(--sp-2);
+  justify-items: center;
+  min-inline-size: 0;
+  padding: var(--sp-3) var(--sp-1);
+  border: var(--bw-2) solid transparent;
+  border-radius: var(--sp-1);
+  background: var(--p-card);
+  color: var(--p-ink);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.plan > span { font: var(--t-small); }
+.plan:nth-child(2) { border-color: var(--p-do); }
+.plan b { font: var(--t-stat); }
+
+.plan i {
+  inline-size: 60%;
+  block-size: var(--sp-1);
+  border-radius: var(--r-pill);
+  background: var(--p-line);
+}
+
+@container start-page (width >= 480px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--sp-6);
+    min-block-size: 220px;
+    padding: var(--sp-4) var(--sp-6) var(--sp-6);
+  }
+
+  .top { padding: var(--sp-4) var(--sp-6) 0; }
+}
+
+@container start-page (width >= 680px) {
+  .headline { font: var(--t-title); }
+}
+
+/* On a phone the question and its answers stand on the screen with it: only what an answer changes is drawn. */
+@container start-page (width < 480px) {
+  .bar,
+  .text,
+  .press { display: none; }
+
+  .hero {
+    gap: var(--sp-3);
+    padding-block-start: var(--sp-3);
+  }
+
+  .headline { font: var(--t-section); }
+  .facts { gap: var(--sp-1); }
+  .fact { padding-block: var(--sp-1); }
+  .run { gap: var(--sp-1); padding: var(--sp-3); }
+  .plan { padding-block: var(--sp-2); }
+}

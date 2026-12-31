@@ -10,6 +10,7 @@ import type { CSSProperties } from 'react';
 import { hostEnv } from '@core/host-env';
 import { IconButton } from '@kit/controls/Button';
 import { SR_ONLY } from '@kit/controls/SrOnly';
+import { useInPageBox } from '@kit/pageBox';
 import { useStrings } from '@kit/strings';
 import { hiddenByPage } from './keygate';
 import strings from './strings.en.json';
@@ -66,7 +67,10 @@ export type ChromeHiddenOptions = {
  * Hide the shell chrome while `on` (focus mode). `onRestore` runs when the shell brings the chrome
  * back (its button or Esc): turn the page's own focus state off there.
  */
-export function useChromeHidden(on: boolean, onRestore?: () => void, options: ChromeHiddenOptions = {}): void {
+export function useChromeHidden(wanted: boolean, onRestore?: () => void, options: ChromeHiddenOptions = {}): void {
+  // A page in a tile never hides the Hub around it.
+  const boxed = useInPageBox();
+  const on = wanted && !boxed;
   const cb = useRef(onRestore);
   cb.current = onRestore;
   const lift = Math.max(0, options.lift ?? 0);

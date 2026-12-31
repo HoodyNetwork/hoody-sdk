@@ -2,9 +2,10 @@
 // links (wallet lines, AI usage, subscriptions, Add funds, upgrade) read: paying, then plans, then AI and
 // data, in a fixed order, each answered from its own strings; Plans shows its own nine of them. The answers carry
 // the one-line rules the decision text shares, so a change to a rule is made in both places or fails here.
+import { said } from '@kit/layouts/faq.testing';
 import { describe, expect, it } from 'vitest';
 import { planQuestions, walletQuestions } from './logic';
-import { pageFaq } from './faq';
+import { documentQuestions, documentsFaq, pageFaq } from './faq';
 import strings from './strings.en.json';
 
 const PAY = ['planPay', 'addFunds', 'autoRenew', 'retrySafe', 'walletCredit'] as const;
@@ -48,8 +49,21 @@ describe('billing pageFaq', () => {
     expect([...walletQuestions]).toEqual(IDS.filter((id) => id !== 'planShared' && id !== 'planRun'));
   });
 
+  it('Documents asks its own three before the one about paying, and none of them is on another view', () => {
+    const own = documentsFaq(t as never);
+    expect([...own.map((i) => i.id), 'planPay']).toEqual([...documentQuestions]);
+    for (const i of own) {
+      expect(items.find((x) => x.id === i.id)).toBeUndefined();
+      expect(i.q).toBe(strings[`faq.${i.id}.q` as keyof typeof strings]);
+      expect(i.a).toBe(strings[`faq.${i.id}.a` as keyof typeof strings]);
+    }
+    // The words name buttons and headings the view really has.
+    expect(strings['faq.docDetails.a']).toContain(strings['doc.reissue.action']);
+    expect(strings['faq.docMissing.a']).toContain(strings['doc.buy.title']);
+  });
+
   it('every question is a question and every answer is short and plain: paragraphs of one line, or lists', () => {
-    for (const i of items) {
+    for (const i of [...items, ...documentsFaq(t as never)]) {
       expect(i.q.endsWith('?')).toBe(true);
       expect(i.a.length, i.id).toBeGreaterThan(30);
       expect(i.a.length, i.id).toBeLessThanOrEqual(350);
@@ -82,16 +96,16 @@ describe('billing pageFaq', () => {
   });
 
   it('the answers keep the risk the decision text states: trying again may charge twice, an upgrade cannot be undone', () => {
-    expect(byId.retrySafe.a).toMatch(/Anything new can charge twice/);
-    expect(byId.addFunds.a).toMatch(/Check again never starts a second payment/);
+    expect(said(byId.retrySafe.a)).toMatch(/Anything new can charge twice/);
+    expect(said(byId.addFunds.a)).toMatch(/Check again never starts a second payment/);
     expect(byId.upgrade.a).toMatch(/can't be undone/);
     expect(byId.upgrade.a).toMatch(/you pay the difference/);
   });
 
-  it('retrySafe promises no double charge for Send the same request again only: a rental or a new purchase can charge twice (mkt.rentAgainBody)', () => {
-    expect(byId.retrySafe.a).toMatch(/^Not with \*\*Send the same request again\*\*\./);
-    expect(byId.retrySafe.a).toMatch(/Anything new can charge twice: first check Your servers, Your reservations and your balance/);
-    expect(strings['mkt.rentAgainBody']).toMatch(/If you rent again, you could end up with two servers and be charged twice/);
+  it('retrySafe promises no double charge for Send the same request again only: a new purchase can charge twice, and the same server is not rented twice at once (mkt.rentAgainBody)', () => {
+    expect(said(byId.retrySafe.a)).toMatch(/^Not with Send the same request again\./);
+    expect(said(byId.retrySafe.a)).toMatch(/Anything new can charge twice: first check Your servers, Your reservations and your balance/);
+    expect(strings['mkt.rentAgainBody']).toMatch(/can't be rented twice at the same time\. If the earlier rent went through and is still running, nothing new is charged/);
     expect(byId.retrySafe.a).not.toMatch(/restart/);
   });
 

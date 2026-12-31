@@ -1,9 +1,9 @@
  ≡  ▐━┓ HOODY  Schedules  ! AI needs you   ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Schedules  Esc
- sync-photos  ✗ Failed · exit 1                                            [⋯]█
+ sync-assets  ✗ Failed · exit 1                                            [⋯]█
  Command                                                                      █
  ✗ Failed · exit 1 · Today 16:53                                    See output█
-   rclone: Failed to sync: couldn't connect to remote:photos (dial            █
+   rclone: Failed to sync: couldn't connect to remote:assets (dial            █
    tcp: i/o timeout)                                                          █
                                                                               █
  Schedule  Every 15 minutes                                                   █

@@ -10,7 +10,7 @@
  Vault                 │  3 Make your first Bot  The last step                                                        █
                        │                                                                                              █
 On this computer       │  ── Your free server is ready to claim ──────────────────────────────────────────────────────█
- Programs              │  Claim it to start setting up your first computer.                                           █
+ Programs & apps       │  Claim it to start setting up your first computer.                                           █
  Schedules             │                                                                                              █
  Scripts               │  [Check again]                                                                               █
  Logs                  │                                                                                              █

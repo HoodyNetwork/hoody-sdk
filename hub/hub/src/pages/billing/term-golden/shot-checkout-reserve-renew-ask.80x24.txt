@@ -1,4 +1,4 @@
- Reserve a server                                                     [× Close]
+ ▪ Reserve a server                                                   [× Close]
  1 Review │ 2 Confirm
  ──────────────────────────────────────────────────────────────────────────────
  │ i Renewals cost a different amount than this first payment. Check the      █

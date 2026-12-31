@@ -10,7 +10,7 @@
  Vault                 │   Get a shared plan  [↻ Check again]
                        │
 On this computer       │  Prefer a paid server?
- Programs              │
+ Programs & apps       │
  Schedules             │  Linux desktop · Terminal · Files · Bots · AI · Web addresses
  Scripts               │
  Logs                  │  ┌────────────────────────────────────────────┐  ┌───────────────────────────────────────────┐

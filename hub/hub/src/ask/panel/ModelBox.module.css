@@ -1,0 +1,31 @@
+/* The model in the message box: the kit's toolbar field without its frame, the words of a change above the row. */
+.box { position: relative; display: inline-flex; flex: none; }
+
+/* As wide as its name: the box's row is measured, and takes the name away where there is no room (kit/chat rowFit.ts). */
+.box > button { flex: none; max-inline-size: none; block-size: 32px; border-color: transparent; background: transparent; font: 500 13px/20px var(--font-text); }
+.box > button > span { color: var(--hx-ink); white-space: nowrap; }
+.box > button:hover { background: var(--hx-hover); }
+
+.said {
+  position: absolute;
+  inset-block-end: calc(100% + 10px);
+  inset-inline-start: 0;
+  z-index: 2;
+  display: flex;
+  gap: var(--sp-2);
+  inline-size: max-content;
+  max-inline-size: min(320px, 72vw);
+  padding: 6px 10px;
+  border: 1px solid var(--hx-line-strong);
+  border-radius: var(--r-1);
+  background: var(--hx-card);
+  color: var(--hx-ink);
+  font: 400 13px/18px var(--font-text);
+  white-space: normal;
+}
+
+.said[data-bad] { border-color: var(--hx-danger); }
+
+@media (pointer: coarse) {
+  .box > button { block-size: 44px; }
+}

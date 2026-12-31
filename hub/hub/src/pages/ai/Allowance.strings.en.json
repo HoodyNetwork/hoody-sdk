@@ -6,6 +6,7 @@
   "empty.reading": "No server allowance to show yet.",
   "empty.owned": "AI allowance is shown for each server you own.",
   "servers": "Your servers",
+  "again": "Read again",
   "label": "Hoody AI allowance of your servers",
   "col.server": "Server",
   "count_one": "{{count}} server",

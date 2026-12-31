@@ -35,9 +35,12 @@ vi.mock('../data', async (orig) => {
   };
 });
 
+/** OpenAI's tile in the Accounts block. */
+const openAi = async (): Promise<HTMLElement> => (await screen.findByText('OpenAI', { selector: 'strong' }, SLOW)).closest('li')!;
+
 async function pressTest() {
-  const row = await screen.findByRole('row', { name: /^OpenAI/ }, SLOW);
-  await userEvent.click(within(row).getByRole('button', { name: /more|actions/i }));
+  // The tile stands before the accounts are read; its menu comes with the key.
+  await userEvent.click(await within(await openAi()).findByRole('button', { name: 'More actions' }, SLOW));
   await userEvent.click(await screen.findByRole('menuitem', { name: strings['acc.act.test'] }));
 }
 
@@ -49,6 +52,7 @@ beforeEach(() => { held.answer = null; });
 describe('Accounts: a key test is bound to its computer', () => {
   it('a stale answer leaves no Testing state', async () => {
     await renderPage(page, { path: '/ai/models' });
+    act(() => chooseComputer(fixtureWorld.computers.find((c) => c.name === 'atlas')!));
     await pressTest();
     expect(await screen.findByText(strings['acc.testing'], undefined, SLOW)).toBeInTheDocument();
     await act(async () => { held.answer!({ ok: false, err: { kind: 'stale', code: '', status: 0, retryAfter: null, details: {} } } as never); });
@@ -66,7 +70,7 @@ describe('Accounts: a key test is bound to its computer', () => {
     await act(async () => { chooseComputer(other); });
     // Core shows the other computer, and the page its accounts.
     expect(capture().target?.container.id).toBe(other.id);
-    await screen.findByRole('row', { name: /^OpenAI/ }, SLOW);
+    await openAi();
     await waitFor(() => expect(screen.queryByText(strings['acc.testing'])).toBeNull(), SLOW);
     await act(async () => { held.answer!({ ok: true, body: { check: 'valid' } }); });
     expect(screen.queryByText(strings['acc.testValid'])).toBeNull();

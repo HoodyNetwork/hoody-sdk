@@ -20,7 +20,10 @@ export default definePage({
   sensitive: true,
   strings,
   widgets: [{ id: 'bots', title: 'widget.title', size: 's', order: 20, load: () => import('./widget') }],
-  commands: [{ id: 'open', label: 'cmd.open' }],
+  commands: [
+    { id: 'new', label: 'cmd.new', to: '/bots?drawer=new', keywords: ['create', 'add', 'make', 'ready-made', 'assistant'] },
+    { id: 'open', label: 'cmd.open', to: '/bots?view=all', keywords: ['status', 'state', 'list', 'all'] },
+  ],
   // A Bot in another page's tile (the Board's Bots section); the target is the Bot's row key.
   tileViews: [{ id: 'bot', title: 'tile.title', load: () => import('./tile') }],
 });

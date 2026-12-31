@@ -19,7 +19,7 @@ export default definePage({
   strings,
   widgets: [{ id: 'notifications', title: 'widget.title', size: 's', order: 40, load: () => import('./widget') }],
   commands: [
-    { id: 'open', label: 'cmd.open', keywords: ['inbox', 'bell', 'alerts'] },
+    { id: 'open', label: 'cmd.open', keywords: ['inbox', 'bell', 'alerts', 'status'] },
     {
       id: 'archive',
       label: 'cmd.archive',
@@ -30,7 +30,7 @@ export default definePage({
       id: 'learn',
       label: 'cmd.learn',
       to: '/notifications/learn',
-      keywords: ['browser alerts', 'email', 'phone'],
+      keywords: ['browser alerts', 'email', 'phone', 'fewer', 'less', 'too many', 'quiet', 'messages'],
     },
   ],
 });

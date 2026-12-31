@@ -3,6 +3,7 @@
 import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useRef, useState, type MutableRefObject } from 'react';
+import { PageBoxContext } from '@kit/pageBox';
 import { useArrivalFocus } from './arrivalFocus';
 
 let queue: { id: number; cb: FrameRequestCallback }[] = [];
@@ -26,6 +27,40 @@ function Composer({ arrival, at }: { arrival: MutableRefObject<string | null>; a
   const said = useArrivalFocus(arrival, at, input);
   return <><textarea ref={input} aria-label="composer" /><span aria-live="polite">{said ? 'New chat' : null}</span></>;
 }
+
+it('in a tile it takes focus only from within the tile', () => {
+  const region: { current: HTMLElement | null } = { current: null };
+  const box = { width: () => 400, subscribe: () => () => undefined, region: () => region.current };
+  function Board({ started }: { started: boolean }) {
+    const arrival = useRef<string | null>(null);
+    return (
+      <>
+        <button type="button">On the Board</button>
+        <PageBoxContext value={box}>
+          <div role="region" aria-label="The tile" tabIndex={-1}>
+            <div ref={(el) => { region.current = el; }}>
+              <button type="button">In the tile</button>
+              {started && <Composer arrival={arrival} at="/ai" />}
+            </div>
+          </div>
+        </PageBoxContext>
+      </>
+    );
+  }
+  for (const [from, taken] of [['On the Board', false], ['In the tile', true]] as const) {
+    const h = render(<Board started={false} />);
+    act(() => h.getByRole('button', { name: from }).focus());
+    h.rerender(<Board started />);
+    frames();
+    expect(document.activeElement === h.getByRole('textbox')).toBe(taken);
+    h.unmount();
+  }
+  // The Board enters a new tile by itself, also after its page began.
+  const h = render(<Board started />);
+  act(() => h.getByRole('region', { name: 'The tile' }).focus());
+  frames();
+  expect(h.getByRole('textbox')).toHaveFocus();
+});
 
 let show: (on: boolean) => void = () => {};
 let go: (path: string) => void = () => {};

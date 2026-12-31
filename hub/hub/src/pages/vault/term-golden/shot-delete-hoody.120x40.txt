@@ -10,7 +10,7 @@
 ▌Vault                 │  Abou│ ! This entry belongs to Hoody                      Esc × │
                        │  Belo│ ──────────────────────────────────────────────────────── │ays ago
 On atlas ▾             │  Size│ This entry holds your realm nicknames. Deleting it loses │ays ago
- Programs              │      │ them: realms show their short ids again.                 │
+ Programs & apps       │      │ them: realms show their short ids again.                 │
  Schedules             │  Encr│                                                          │pted
  Scripts               │      │                                [Cancel]  [Delete anyway] │
  Logs                  │      └──────────────────────────────────────────────────────────┘

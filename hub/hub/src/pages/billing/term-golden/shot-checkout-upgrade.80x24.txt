@@ -1,24 +1,24 @@
- Upgrade a server                                                     [× Close]
- 1 Choose plan │ 2 Review │ 3 Confirm
+ ▪ Upgrade a server                                                   [× Close]
  ──────────────────────────────────────────────────────────────────────────────
- ↑ New plan
- Upgrade Swift Otter to Pro
- Plan rate · $25.00 / month
- Swift Otter stops, changes and starts again. That takes a few minutes.
- Upgrades can't be undone: Swift Otter can't move back to a smaller plan later.
+ · This server isn't in your account anymore.
+   [Your servers]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
  ──────────────────────────────────────────────────────────────────────────────
- Charged now                                                              $5.50
-
- Wallet balance                                                          $42.50
-
- ▸ What you get
-
- This pays the difference until Nov 22, 2026. Then $25.00 a month from your
- wallet.
- Swift Otter stays in Singapore. A server's location can't be changed.
-
- [ ] I understand this purchase is not eligible for a customer-requested
-     refund, and I agree to the Terms of Service and Privacy Policy.
- ──────────────────────────────────────────────────────────────────────────────
- Tick the box to agree to the terms first.          [Cancel]   Upgrade and pay
+                                                                        [Close]

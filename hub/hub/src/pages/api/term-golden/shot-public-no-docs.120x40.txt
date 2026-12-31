@@ -10,7 +10,7 @@
  Vault                 │     -H 'Content-Type: application/json' \
                        │     -d '{"email":"<email>"}'
 On atlas ▾             │
- Programs              │  ── About this endpoint ──────────────────────────────────────────────────────────────────────
+ Programs & apps       │  ── About this endpoint ──────────────────────────────────────────────────────────────────────
  Schedules             │  Operation ID   api_waitlistJoin  [copy]
  Scripts               │  Service        Account API
  Logs                  │  Docs           No docs page (not part of the documented API)

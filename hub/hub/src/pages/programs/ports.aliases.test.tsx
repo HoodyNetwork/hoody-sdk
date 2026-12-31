@@ -1,11 +1,12 @@
 // A program's ports and their aliases. The list's Ports cell of a single-port program opens its address; the
-// inspector's Ports table lists each port's existing proxy aliases as links in its Alias column (Create alias is in the
+// inspector's Ports table lists each port's existing proxy aliases as links in its Alias column (Add a computer address is in the
 // row's menu). The aliases come from the proxy's
 // alias list (core's alias read), joined to a program by port: only aliases that point at a port (http, https, or no
 // program from an older API), and never on a system program. Each link is the alias record's own url, as given.
 import * as core from '@core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import kit from '@kit/strings.en.json';
 import { aliasHold, aliasReads, aliasRows, many } from './fixtures';
 import * as logic from './logic';
 import page from './page';
@@ -68,23 +69,18 @@ describe('the alias join', () => {
 describe('the list: a single-port program\'s Ports cell opens its address', () => {
   afterEach(() => vi.restoreAllMocks());
 
-  it('web\'s 3000 opens its port address in a new tab and leaves the row unselected', async () => {
-    const open = vi.spyOn(window, 'open').mockReturnValue(null);
-    const r = await renderPage(page, { state: 'many' });
-    const row = (await screen.findAllByText('web')).map((n) => n.closest('tr')).find(Boolean) as HTMLElement;
-    const link = await within(row).findByRole('button', { name: /^3000 \(opens in a new tab\)$/ });
-    expect(link).toHaveTextContent('3000');
-    await act(async () => link.click());
-    expect(open).toHaveBeenCalledWith(expect.stringMatching(/^https:\/\/[^/]*-3000\./), '_blank', 'noopener');
-    expect((r.router.state.location.search as Record<string, unknown>).sel).toBeUndefined();
+  it('web shows its computer address and opens exactly the url the alias record gives', async () => {
+    await renderPage(page, { state: 'many' });
+    await waitFor(() => expect(screen.getByRole('link', { name: 'Open web' })).toHaveAttribute('href', 'https://my-app-web.custom-domain.example.test/'));
+    expect(screen.getByRole('link', { name: 'Open web' })).toHaveTextContent('my-app-web.custom-domain.example.test');
   });
 
-  it('a range keeps its up/n text, with no address link', async () => {
+  it('a range shows its first computer address, path and all in the link, and how many more there are', async () => {
     await renderPage(page, { state: 'many' });
-    const row = (await screen.findAllByText('api')).map((n) => n.closest('tr')).find(Boolean) as HTMLElement;
-    expect(row.textContent).toContain('8000-8003 · 2/4 up');
-    expect(within(row).queryByRole('button', { name: /opens in a new tab/ })).toBeNull();
-    expect(within(row).queryByRole('link', { name: /opens in a new tab/ })).toBeNull();
+    await waitFor(() => expect(screen.getByRole('link', { name: 'Open api' })).toHaveAttribute('href', 'https://api-two.custom-domain.example.test/v1'));
+    const row = screen.getByRole('link', { name: 'Open api' }).closest('[role="row"], tr') as HTMLElement;
+    await userEvent.click(within(row).getByRole('button', { name: kit['table.expandRow'] }));
+    expect(within(row).getByText('2 more addresses')).toBeInTheDocument();
   });
 });
 
@@ -98,41 +94,46 @@ const findPortRow = async (port: number): Promise<HTMLElement> =>
 /** A port row's ⋯ menu item names, opened and closed here. */
 async function menuNames(port: number): Promise<string[]> {
   await userEvent.click(within(await findPortRow(port)).getByRole('button', { name: 'More actions' }));
-  // An item that opens something ends in its ellipsis ("Create alias for port 3000…"); the names are without it.
+  // An item that opens something ends in its ellipsis ("Add a computer address for port 3000…"); the names are without it.
   const names = within(await screen.findByRole('menu')).getAllByRole('menuitem').map((m) => (m.textContent ?? '').replace(/…$/, ''));
   await userEvent.keyboard('{Escape}');
   return names;
 }
-const READING = "Reading this computer's aliases";
+const READING = "Reading this computer's addresses";
+/** A computer address opens its site, exactly as its record gives it. */
+const WEB = 'https://my-app-web.custom-domain.example.test/';
 
 describe('the inspector: each port\'s aliases', () => {
   const links = () => screen.queryAllByRole('link').map((a) => a.getAttribute('href') ?? '');
 
-  it('a single port lists its alias beside Create alias, linking the alias url as given; the terminal alias is not there', async () => {
+  it('a single port lists its alias beside Add a computer address, linking the alias url as given; the terminal alias is not there', async () => {
     await renderPage(page, { state: 'many', path: '/programs?sel=prog%3A1' });
-    const a = await screen.findByRole('link', { name: /alias of port 3000/ });
-    expect(a).toHaveAttribute('href', 'https://shop-front.custom-domain.example.test/');
-    // In the port's own row; Create alias is that row's menu's.
+    const a = await screen.findByRole('link', { name: 'my-app-web' });
+    expect(a).toHaveAttribute('href', WEB);
+    for (const open of screen.getAllByRole('link', { name: 'Open web' })) expect(open).toHaveAttribute('href', WEB);
+    // In the port's own row; Add a computer address, and the way to all of them, are that row's menu's.
     expect((await findPortRow(3000)).contains(a)).toBe(true);
-    expect(await menuNames(3000)).toContain('Create alias for port 3000');
+    const menu = await menuNames(3000);
+    expect(menu).toContain('Add a computer address for port 3000');
+    expect(menu).toContain('See all computer addresses');
     expect(links().filter((h) => h.includes('term-desk'))).toEqual([]);
   });
 
   it('a range lists each port\'s aliases in its row', async () => {
     await renderPage(page, { state: 'many', path: '/programs?sel=prog%3A2' });
-    expect(await screen.findByRole('link', { name: /alias of port 8001/ })).toHaveAttribute('href', 'https://api-two.custom-domain.example.test/v1');
-    expect(screen.getByRole('link', { name: /alias of port 8003/ })).toHaveAttribute('href', 'https://api-four.custom-domain.example.test/');
-    expect((await findPortRow(8001)).contains(screen.getByRole('link', { name: /alias of port 8001/ }))).toBe(true);
-    expect(screen.queryByRole('link', { name: /alias of port 8000/ })).toBeNull();
+    expect(await screen.findByRole('link', { name: 'api-two' })).toHaveAttribute('href', 'https://api-two.custom-domain.example.test/v1');
+    expect((await findPortRow(8001)).contains(screen.getByRole('link', { name: 'api-two' }))).toBe(true);
+    expect((await findPortRow(8003)).contains(screen.getByRole('link', { name: 'api-four' }))).toBe(true);
+    expect(within(await findPortRow(8000)).queryByRole('link')).toBeNull();
   });
 
   it('a system program shows no alias, with the alias list already read', async () => {
     const r = await renderPage(page, { state: 'many', path: '/programs?sel=prog%3A1' });
-    await screen.findByRole('link', { name: /alias of port 3000/ });
+    await screen.findByRole('link', { name: 'my-app-web' });
     await act(async () => { await r.router.navigate({ href: '/programs?sel=prog%3A100' } as never); });
     await findPortRow(15000);
-    await waitFor(() => expect(screen.queryByRole('link', { name: /alias of port 3000/ })).toBeNull());
-    expect(screen.queryByRole('link', { name: /alias of port 15000/ })).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('link', { name: 'my-app-web' })).toBeNull());
+    expect(screen.queryByRole('link', { name: 'agent-door' })).toBeNull();
     expect(links().filter((h) => h.includes('agent-door'))).toEqual([]);
   });
 });
@@ -141,20 +142,20 @@ describe('the inspector: the alias read', () => {
   it('a failed read says so with Try again, never as no aliases; Try again reads it again and lists the alias', async () => {
     aliasReads.n = 0;
     await renderPage(page, { state: 'aliases-fail-once', path: '/programs?sel=prog%3A1' });
-    const line = await screen.findByText("Couldn't load this computer's aliases");
-    expect(screen.queryByRole('link', { name: /alias of port 3000/ })).toBeNull();
+    const line = await screen.findByText("Couldn't load this computer's addresses");
+    expect(screen.queryByRole('link', { name: 'my-app-web' })).toBeNull();
     const failed = line.closest('[data-computer-reads]') as HTMLElement;
     expect(within(failed).getByRole('button', { name: 'Details' })).toBeInTheDocument();
     await act(async () => { within(failed).getByRole('button', { name: 'Try again' }).click(); });
-    expect(await screen.findByRole('link', { name: /alias of port 3000/ })).toHaveAttribute('href', 'https://shop-front.custom-domain.example.test/');
-    await waitFor(() => expect(screen.queryByText("Couldn't load this computer's aliases")).toBeNull());
+    expect(await screen.findByRole('link', { name: 'my-app-web' })).toHaveAttribute('href', WEB);
+    await waitFor(() => expect(screen.queryByText("Couldn't load this computer's addresses")).toBeNull());
     expect(aliasReads.n).toBe(2);
   });
 
   it('core\'s alias list read again (what Computers\' alias create and remove do once proved) reads Programs\' list again', async () => {
     aliasReads.n = 1;
     await renderPage(page, { state: 'aliases-fail-once', path: '/programs?sel=prog%3A1' });
-    await screen.findByRole('link', { name: /alias of port 3000/ });
+    await screen.findByRole('link', { name: 'my-app-web' });
     const before = aliasReads.n;
     await act(async () => { await core.aliasList.invalidate(); });
     await waitFor(() => expect(aliasReads.n).toBe(before + 1));
@@ -172,14 +173,14 @@ describe('the inspector: the first alias read still out', () => {
   it('a single port: the Ports section says the aliases are being read, then lists them once the read answers', async () => {
     await renderPage(page, { state: 'aliases-held', path: '/programs?sel=prog%3A1' });
     const line = await screen.findByText(READING);
-    // In the Ports section, whose row still offers Create alias.
+    // In the Ports section, whose row still offers Add a computer address.
     expect((await findPortRow(3000)).closest('section')?.contains(line)).toBe(true);
-    expect(await menuNames(3000)).toContain('Create alias for port 3000');
+    expect(await menuNames(3000)).toContain('Add a computer address for port 3000');
     expect(aliasHold.out).toBeGreaterThan(0);
-    expect(screen.queryByRole('link', { name: /alias of port 3000/ })).toBeNull();
-    expect(screen.queryByText("Couldn't load this computer's aliases")).toBeNull();
+    expect(screen.queryByRole('link', { name: 'my-app-web' })).toBeNull();
+    expect(screen.queryByText("Couldn't load this computer's addresses")).toBeNull();
     await act(async () => aliasHold.release());
-    expect(await screen.findByRole('link', { name: /alias of port 3000/ })).toHaveAttribute('href', 'https://shop-front.custom-domain.example.test/');
+    expect(await screen.findByRole('link', { name: 'my-app-web' })).toHaveAttribute('href', WEB);
     expect(reading()).toBeNull();
   });
 
@@ -204,17 +205,17 @@ describe('the inspector: the first alias read still out', () => {
     await renderPage(page, { state: 'aliases-held', path: '/programs?sel=prog%3A1' });
     await screen.findByText(READING);
     await act(async () => aliasHold.release());
-    await screen.findByRole('link', { name: /alias of port 3000/ });
+    await screen.findByRole('link', { name: 'my-app-web' });
     await act(async () => { void core.aliasList.invalidate(); });
     await waitFor(() => expect(aliasHold.out).toBe(1));
     expect(reading()).toBeNull();
-    expect(screen.getByRole('link', { name: /alias of port 3000/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'my-app-web' })).toBeInTheDocument();
   });
 
   it('a failed first read shows its failure line, not the reading one', async () => {
     aliasReads.n = 0;
     await renderPage(page, { state: 'aliases-fail-once', path: '/programs?sel=prog%3A1' });
-    await screen.findByText("Couldn't load this computer's aliases");
+    await screen.findByText("Couldn't load this computer's addresses");
     expect(reading()).toBeNull();
   });
 });

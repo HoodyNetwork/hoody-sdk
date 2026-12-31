@@ -3,7 +3,7 @@
 // Realms drawer for the pick with this realm ticked and its own realms kept, and only Save sends: one realm change,
 // held (never shown as failed) when its answer is lost. All realms has nothing to import.
 import { beforeEach, describe, expect, it } from 'vitest';
-import { fixtureWorld } from '@core';
+import { accountContainersRoute, answers, fixtureWorld, reply, type FixtureAnswer, type FixtureRule } from '@core';
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import * as C from '@core/changes';
 import { interpolate } from '@kit';
@@ -29,8 +29,15 @@ const expectPlainOff = (d: HTMLElement) => {
   expect(d.textContent).not.toContain(strings['importd.pickFirst']);
 };
 
-const openPicker = async (state = 'emptyElsewhere') => {
-  await renderPage(page, { path: '/computers', state, realm: LAB });
+/** The every-realm list, answered with its rows until a test sets `later`. The page behind the picker reads it too, so the
+ *  number of reads says nothing about the picker's own. */
+const rowsOfEvery = { data: { computers: fixtureComputers, pagination: { totalPages: 1 } } };
+let later: FixtureAnswer | null = null;
+beforeEach(() => { later = null; });
+const everyRealm = reply(accountContainersRoute, () => later ?? answers.ok(rowsOfEvery), { when: (r) => String(r.query.limit) === '100' });
+
+const openPicker = async (state = 'emptyElsewhere', rules: FixtureRule[] = []) => {
+  await renderPage(page, { path: '/computers', state, realm: LAB, rules });
   await userEvent.click(await screen.findByRole('button', { name: strings['zero.empty.import'] }, { timeout: 8000 }));
   return screen.findByRole('dialog', { name: strings['importd.title'] });
 };
@@ -324,8 +331,9 @@ describe('computers: an empty realm takes a computer from another realm', () => 
   }, 40000);
 
   it('a reopen whose fresh read fails offers Retry and keeps no earlier row pickable', async () => {
-    let d = await openPicker('emptyElsewhereFlaky');
+    let d = await openPicker('emptyElsewhere', [everyRealm]);
     expect(await within(d).findByRole('radio', { name: /atlas/ }, { timeout: 8000 })).toBeInTheDocument();
+    later = answers.refused(500, 'SERVER_ERROR');
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog', { name: strings['importd.title'] })).toBeNull());
     await userEvent.click(screen.getByRole('button', { name: strings['zero.empty.import'] }));
@@ -336,9 +344,10 @@ describe('computers: an empty realm takes a computer from another realm', () => 
   }, 40000);
 
   it('a reopen whose fresh read is still on its way shows no earlier row and keeps Next off', async () => {
-    let d = await openPicker('emptyElsewhereSlowReopen');
+    let d = await openPicker('emptyElsewhere', [everyRealm]);
     await userEvent.click(await within(d).findByRole('radio', { name: /atlas/ }, { timeout: 8000 }));
-    // Back from the realms step reads the list again (the fixture answers only the first read): the kept pick is not
+    later = answers.slow(rowsOfEvery, 60_000);
+    // Back from the realms step reads the list again (from here on no read is answered in time): the kept pick is not
     // named, and Next is plainly off, while that read is out.
     await userEvent.click(within(d).getByRole('button', { name: strings['importd.next'] }));
     const r = await screen.findByRole('dialog', { name: interpolate(strings['realmsd.title'], { name: 'atlas' }) });

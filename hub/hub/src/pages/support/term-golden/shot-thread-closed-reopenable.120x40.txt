@@ -10,7 +10,7 @@
  Vault                 │  │ Open Domains in the left menu: https://docs.hoody.com/domains ⇗ explains each step.
                        │
 On atlas ▾             │
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

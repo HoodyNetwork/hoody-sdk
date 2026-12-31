@@ -27,7 +27,8 @@ for (const [what, fx, first, last] of [
     expect(button(/^Allow once/)?.states.disabled ?? false).toBe(false);
     // Tab to the button, as a person does who allows it: the log follows the focus. A folded block is opened on the way.
     const focused = () => queryAllByRole(tree(), 'button').find((b) => b.states.focused)?.name ?? '';
-    for (let i = 0; i < 80 && !/^Allow once/.test(focused()); i++) {
+    // From the card the first Tab goes to the message box, so this is once round the whole page: 82 steps.
+    for (let i = 0; i < 90 && !/^Allow once/.test(focused()); i++) {
       if (/more lines|Show all/.test(focused())) await s!.keys.press('enter');
       await s!.keys.press('tab');
     }

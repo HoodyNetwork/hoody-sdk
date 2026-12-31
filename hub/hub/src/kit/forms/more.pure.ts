@@ -2,6 +2,7 @@
 // more.term.tsx in the terminal): an option, what an open Select lists for a query, and a typed 24-hour time. No DOM.
 import type { ReactNode } from 'react';
 import type { IconName } from '../icons';
+import type { PixelSignName } from '../PixelSign';
 import { matchesSearch } from '../data/DataTableViewLogic';
 import { groupRows } from '../pickers/pickerLogic';
 
@@ -10,6 +11,8 @@ export interface Option<V extends string = string> {
   label: string;
   description?: string;
   icon?: IconName;
+  /** RadioGroup cards: the picture on the card; two names stand one before the other (a copy). Left out, a card's `icon` finds its own. */
+  picture?: PixelSignName | readonly [PixelSignName, PixelSignName];
   /** Up to three colours drawn before the label (a theme's palette); later ones are dropped. */
   swatch?: readonly string[];
   /** The label drawn in this font (a font picker's sample). */

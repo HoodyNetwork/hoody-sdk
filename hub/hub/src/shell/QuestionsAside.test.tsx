@@ -135,8 +135,15 @@ describe('the end of the open Questions row', () => {
     const row = await draw(pages);
     await press(row);
     expect(row).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getAllByRole('button')).toHaveLength(2);
+    // At the foot of the open panel stands the way to the agent alone.
+    const foot = document.querySelector('[data-questions-team]');
+    expect(foot).not.toBeNull();
+    expect([...foot!.children].map((el) => el.textContent)).toEqual(['Ask your agent']);
+    expect(screen.queryByRole('button', { name: /Ask from/ })).toBeNull();
     expect(screen.queryByRole('alert')).toBeNull();
+    // The questions are whole without it.
+    await press(screen.getByRole('button', { name: 'One?' }));
+    expect(screen.getByText('Yes.')).toBeInTheDocument();
   });
   it('a manifest whose part cannot be loaded is refused at once', () => {
     expect(() => manifest('help', 'Help', { questionsAside: {} as never })).toThrow(/bad questionsAside/);

@@ -8,11 +8,14 @@
 //   - a send whose outcome is unknown keeps its key and text, and Check status repeats exactly that;
 //   - only the text after a turn's last tool call is its reply; earlier text is a Note row in the trail.
 import { chatTitle } from '@kit/ask';
+import { deliveries, endedBy, replyBody } from '@kit/agent/messageText';
+import { notesOf } from '@kit/agent/things/calls.pure';
 import type { Img, TextFile } from './attach';
 import { addEdit, editOf, settleEdit, turnFiles } from './edits';
 import type { Saved } from './saved';
 import * as L from './logic';
 import type { AskRecord, AskState, AskStore, Step } from './logic';
+import { callFacts, logsAsked } from './ranFacts';
 import { answerSeg, runAt, savedRun, savesFlow, type RunView } from './run';
 
 export type SendState = 'sending' | 'unknown' | 'queued' | 'sent' | 'notSent' | 'refused' | 'superseded';
@@ -28,6 +31,8 @@ export interface UserMsg {
   at: number;
   key: string;
   via: Via;
+  /** When it took along the open thing its context names (kit askAboutEnded): checked again at dispatch. In memory only. */
+  pageAt?: number;
   /** The question this message replaces. In memory only, checked again at dispatch. */
   skipQuestion?: { id: string; generation: number };
   /** An explicit card decline cannot turn into an ordinary message on retry. */
@@ -65,9 +70,24 @@ export interface UserMsg {
   wd?: 'sending' | 'unknown' | 'taken' | 'off' | 'closed';
 }
 
+// The agent's own line after a restart, with which it goes on with the message it had not answered. It carries no mark, so it is told
+// exactly as the agent tells it itself (IsContinueNote): the whole text is this sentence, or the answered question follows it at once.
+const RESTART_NOTE = '[The agent restarted before it finished its reply. Answer the message above.]';
+const RESTART_ASKED = '\nBefore the restart you asked the user: ';
+export const isRestartNote = (text: unknown): boolean =>
+  typeof text === 'string' && (text === RESTART_NOTE || text.startsWith(RESTART_NOTE + RESTART_ASKED));
+const RESTART_ANSWERED = '\nThe user has answered: ';
+/** The questions such a line carries, each with the person's answer. In a chat of another program's agent the record holds the answer
+ *  nowhere else, so it is always drawn; a part that can't be told apart is given whole as the answer. */
+export const restartAnswers = (note: string): { question: string; answer: string }[] =>
+  note.slice(RESTART_NOTE.length).split(RESTART_ASKED).slice(1).map((x) => {
+    const at = x.indexOf(RESTART_ANSWERED);
+    return at < 0 ? { question: '', answer: x.trim() } : { question: x.slice(0, at).trim(), answer: x.slice(at + RESTART_ANSWERED.length).trim() };
+  });
+
 /** A follow-up committed into a running turn: the turn's steps from `step` and segments from `seg` follow it. */
 /** Where a follow-up joined its turn: after `step` steps and `seg` reply segments, and (`dec`) after that many decided cards. */
-export interface Mark { run?: RunView; unsupported?: true; commands?: readonly string[]; user: string; step: number; seg: number; dec?: number;
+export interface Mark { run?: RunView; unsupported?: true; restarted?: true; commands?: readonly string[]; user: string; step: number; seg: number; dec?: number;
   /** Committed after the turn ended (a replay or a receipt told it late): where it reached the turn is not known, so it cuts nothing;
    *  its message is drawn just before the turn's final answer. */
   late?: true }
@@ -86,7 +106,7 @@ export interface TurnBlock {
   afterTurn?: string | null;
   recovered?: boolean;
   superseded?: true;
-  retryNote?: 'ask.retrySuperseded' | 'ask.retryBusy' | 'ask.retryUnavailable';
+  retryNote?: 'ask.retrySuperseded' | 'ask.retryBusy' | 'ask.retryUnavailable' | 'ask.queuedNext.pageEnded';
   blind?: { since: number; incarnation: string | null };
   /** An operation with its own receipt, outside the active execution. */
   background?: boolean;
@@ -101,6 +121,8 @@ export interface TurnBlock {
   endedAt: number | null;
   /** Rebuilt from the transcript: no outcome line, no live state. */
   history: boolean;
+  /** The agent put this turn to sleep with its approval still open. */
+  slept?: true;
   /** History only: this turn's 0-based index in the transcript's turn_boundaries (what fork and trim take), set only when the turn's own
    *  boundary lies inside it (a transcript whose turns and boundaries disagree names no turn). */
   idx?: number;
@@ -114,6 +136,8 @@ export interface TurnBlock {
   unsure?: true;
   /** This turn was started by a review's findings a person asked to have fixed (the review machinery's message, never the person's). */
   reviewFix?: true;
+  /** With `reviewFix`: no review started it, the agent did, after a restart in the middle of its reply (isRestartNote). */
+  restarted?: true;
   /** History only: a turn of the saved progress (after the last turn boundary): it may still be running, so an answer a correction
    *  followed is not known to be its last. */
   open?: true;
@@ -125,6 +149,8 @@ export interface TurnBlock {
 export interface Conv {
   /** Saved records never participate in request, gate or receipt lookup. */
   saved?: Saved;
+  /** The reports of turns' own reviews as the agent keeps them, by turn id: the record itself has no word of a review. */
+  savedReviews?: ReadonlyMap<string, L.AskState['review'] & object>;
   observed?: boolean;
   unnamedBusy?: boolean;
   rewritePending?: boolean;
@@ -288,10 +314,14 @@ function summaryOf(name: string, input: unknown): string {
     return `${type}${input.background === true ? ' (background)' : ''}: ${prompt.slice(0, 60).join('')}${prompt.length > 60 ? '...' : ''}`;
   }
   if (typeof input.command === 'string' && /bash|shell|exec/i.test(name)) return '$ ' + input.command;
+  // What a search looked for, as the agent's own line says it: the folder it looked in is the same for every search.
+  if (name === 'grep' && typeof input.pattern === 'string') return input.pattern;
+  if (name === 'glob_files' && typeof input.pattern === 'string') return input.pattern + (typeof input.path === 'string' && input.path ? ` in ${input.path}` : '');
   for (const k of PATH_KEYS) if (typeof input[k] === 'string') return input[k] as string;
   if (typeof input.pattern === 'string') return input.pattern;
   if (typeof input.url === 'string') return input.url;
-  return '';
+  if (typeof input.query === 'string') return input.query;
+  return logsAsked(name, input);
 }
 
 // The prefix is ordinary text on the wire.
@@ -375,6 +405,28 @@ export function historyFrom(body: unknown, o: { liveTail: boolean; idOf: (i: num
       }
       continue;
     }
+    if (m.role === 'user' && blocks.length === 1 && blocks[0]!.kind === 'text' && isRestartNote(blocks[0]!.text)) {
+      // The agent's own line after a restart: one quiet line, never the person's message.
+      if (t && (!bounds.length || closedAt < tStart)) {
+        const s = t.s;
+        if (s.segs.at(-1)) s.segs.push('');
+        t.marks.push({ user: '', step: s.stepsTotal, seg: s.segs.length - 1, restarted: true });
+      } else {
+        t = begin(i);
+        t.reviewFix = true;
+        t.restarted = true;
+      }
+      // A question it had asked before the restart is the agent's text, the answer the person's own message.
+      for (const { question, answer } of restartAnswers(blocks[0]!.text as string)) {
+        const s: AskState = t!.s;
+        if (question) {
+          if (s.segs.at(-1)) s.segs.push('');
+          s.segs[s.segs.length - 1] = question;
+        }
+        person(i, [], answer);
+      }
+      continue;
+    }
     const saved = savedRun(ms, i);
     if (saved) {
       // The agent's own note of a workflow run and its fixed answer: a turn of its own, one line with what else the note tells folded
@@ -422,7 +474,7 @@ export function historyFrom(body: unknown, o: { liveTail: boolean; idOf: (i: num
         const s = t.s, name = typeof b.tool_name === 'string' ? b.tool_name : '';
         if (s.segs[s.segs.length - 1] !== '') s.segs.push('');
         const id = typeof b.tool_id === 'string' ? b.tool_id : '';
-        s.steps.push({ id, name, summary: summaryOf(name, b.input), ok: null, n: s.stepsTotal, seg: s.segs.length - 1, ...savesFlow(name, b.input) });
+        s.steps.push({ id, name, summary: summaryOf(name, b.input), ok: null, n: s.stepsTotal, seg: s.segs.length - 1, ...savesFlow(name, b.input), ...callFacts(name, b.input), ...notesOf(name, b.input) });
         s.stepsTotal++;
         const e = editOf(id, name, b.input);
         if (e) addEdit(s, e);
@@ -451,7 +503,7 @@ function settle(s: AskState, b: Record<string, unknown>): void {
   if (typeof b.tool_id === 'string') settleEdit(s, b.tool_id, L.resultOf(b));
   for (let i = s.steps.length - 1; i >= 0; i--) {
     const st = s.steps[i] as Step;
-    if (st.id && st.id === b.tool_id) { s.steps[i] = { ...st, ...L.resultOf(b), ...L.picsOf(st.name, b) }; return; }
+    if (st.id && st.id === b.tool_id) { s.steps[i] = { ...st, ...L.endOfStep(st, b) }; return; }
   }
 }
 
@@ -462,7 +514,7 @@ export interface NoteRow { k: 'note'; text: string }
 export type Row = TrailRow | NoteRow;
 
 export type Block = { area?: 'current' | 'recent' | 'pending'; operation?: string } & (
-  | { k: 'notice'; key: string; label: NonNullable<TurnBlock['retryNote']> | 'ask.unsupportedItem' | 'ask.visit' | 'ask.visitHelp' | 'ask.visitOnly' | 'ask.visitRunning' | 'ask.shorter' | 'ask.historyUpdated' | 'ask.savedProgress' | 'ask.historyChanged' | 'ask.trimUnknown' | 'ask.gap' | 'ask.missedPart' | 'ask.effects' | 'ask.savedHistory' | 'ask.recovered' | 'ask.reviewCorrected' | 'ask.reviewChecked' | 'ask.reviewSentFindings' | 'ask.reviewNoAnswer' | 'ask.reviewAnswerMissing' | 'ask.rejectedWithheld' | 'ask.uncheckedWithheld' | 'ask.reviewFix' }
+  | { k: 'notice'; key: string; label: NonNullable<TurnBlock['retryNote']> | 'ask.unsupportedItem' | 'ask.visit' | 'ask.visitHelp' | 'ask.visitOnly' | 'ask.visitRunning' | 'ask.shorter' | 'ask.historyUpdated' | 'ask.savedProgress' | 'ask.historyChanged' | 'ask.trimUnknown' | 'ask.gap' | 'ask.missedPart' | 'ask.effects' | 'ask.savedHistory' | 'ask.recovered' | 'ask.reviewCorrected' | 'ask.reviewChecked' | 'ask.reviewSentFindings' | 'ask.reviewNoAnswer' | 'ask.reviewAnswerMissing' | 'ask.rejectedWithheld' | 'ask.uncheckedWithheld' | 'ask.reviewFix' | 'ask.restarted' }
   | { k: 'user'; key: string; msg: UserMsg }
   | { k: 'trail'; key: string; rows: Row[]; total: number; shown: number; live: Step | null; failed: boolean; unknown: boolean; done: boolean; ms: number | null;
       /** A person refused one of its steps (never counted as failed). */
@@ -480,7 +532,7 @@ export type Block = { area?: 'current' | 'recent' | 'pending'; operation?: strin
       unfinished?: true }
   | { k: 'decided'; key: string; d: Decided }
   /** `unstarted`: an interrupted turn whose message the agent never began to work on (L.Terminal), and nothing here says otherwise. */
-  | { k: 'outcome'; key: string; state: L.Terminal['state']; code: string; retryAt: string | null; effects: boolean; retry: string | null; creditProvider?: L.AskState['creditFailure']; unstarted?: true }
+  | { k: 'outcome'; key: string; state: L.Terminal['state']; code: string; retryAt: string | null; effects: boolean; retry: string | null; creditProvider?: L.AskState['creditFailure']; unstarted?: true; turn?: number }
   | { k: 'error'; key: string; code: string; retryAt: string | null }
   | { k: 'unsure'; key: string }
   /** The running turn's Stop got no answer and the turn never showed it ended (AskState.stopUnsure): may have gone through, Check again. */
@@ -581,6 +633,16 @@ function delivery(c: Conv, t: TurnBlock, commands: readonly string[] | undefined
  *  blank line apart. '' is a text not known here (a Bot's, or one a reload lost): then each known one must stand in the message, whole
  *  and in this order, with other words where the '' is and only there. */
 function tells(words: readonly string[], saved: string): boolean {
+  return tellsAs(words, saved) || tellsAs(words.map(spoken), spoken(saved));
+}
+/** A person's message without the line the agent writes before one that came as a command ("[Message from the user, sent …]"): the row
+ *  of this page holds the words as they were typed. Any other text, and one with a part from somebody else, stays as it is. */
+function spoken(text: string): string {
+  const parts = deliveries(text);
+  return parts.length && parts.every((p) => p.sender === 'you' || p.sender === 'viaBot') ? parts.map((p) => p.text).join('\n\n') : text;
+}
+const sameWords = (a: string, b: string): boolean => a.trim() === b.trim() || spoken(a).trim() === spoken(b).trim();
+function tellsAs(words: readonly string[], saved: string): boolean {
   if (words.every(w => w)) return saved.trim() === words.join('\n\n').trim();
   let rest = `\n\n${saved.trim()}\n\n`, gap = false;
   for (const w of words) {
@@ -617,7 +679,7 @@ function heldInto(c: Conv, t: TurnBlock): boolean {
   /** The deliveries without a text have room before this place. */
   const place = (until: number): boolean => { const room = until - at >= unknown.length; unknown.forEach(hold); unknown = []; return room; };
   for (const m of t.marks) {
-    if (m.unsupported || m.run) return false;
+    if (m.unsupported || m.restarted || m.run) return false;
     const d = delivery(c, t, m.commands, m.user);
     if (!d.all.length) continue;
     if (!sure(d.all)) return false;
@@ -676,6 +738,8 @@ export function savedAnswer(saved: Saved | undefined, turnId: string | null): st
 /** A saved turn as the record tells it: its text in parts, cut at its steps as a live turn's (AskState.segs, the answer is the last
  *  one), and the steps. `plain`: one prompt at most and nothing that parts it but its steps, so it can stand for the live turn. */
 interface SavedTurn { s: AskState; plain: boolean;
+  /** The span holds this one turn and nothing else, also when a correction or a message sent into it parts it. */
+  single: boolean;
   /** Its prompt ('' for a turn started without one); not known when the span holds more than one turn. */
   prompt?: string;
   /** The messages sent into it while it ran, after its prompt; none known when the span holds more than one turn. */
@@ -710,6 +774,7 @@ function savedTurns(saved: Saved): ReadonlyMap<string, SavedTurn | null> {
     const last = turns.at(-1);
     const words = last && turns.length === 1 ? last.users.map((k) => users.find((u) => u.id === k)?.text ?? '') : undefined;
     out.set(id, last ? { s: last.s, plain: turns.length === 1 && !last.marks.length && !last.reviewFix && plainState(last.s),
+      single: turns.length === 1 && !last.reviewFix && !last.s.runs.length && !last.marks.some((m) => m.unsupported || m.restarted),
       ...(words ? { prompt: last.noPrompt ? '' : words[0] ?? '', into: words.slice(last.noPrompt ? 0 : 1) } : {}) } : null);
   });
   return out;
@@ -744,7 +809,7 @@ function fromRecord(t: TurnBlock, saved: Saved | undefined): TurnBlock {
   // (the record has no times, and words a step in its own way: those stay as this page saw them)
   const steps = turn.s.steps.map((x) => {
     const here = x.id ? seen.get(x.id) : undefined;
-    return here ? { ...x, summary: here.summary || x.summary, ...(here.at === undefined ? {} : { at: here.at }), ...(here.end === undefined ? {} : { end: here.end }) } : x;
+    return here ? { ...x, summary: here.summary || x.summary, ...(here.ran ? { ran: here.ran.known ? here.ran : { ...x.ran, ...here.ran } } : {}), ...(here.at === undefined ? {} : { at: here.at }), ...(here.end === undefined ? {} : { end: here.end }) } : x;
   });
   return { ...t, blind: undefined, s: { ...t.s, segs, replyLen, cut: false, gap: false, steps, stepsTotal, edits, editsLost, editsSeen, editsFailed, hole: false, rejectPending: false, gapWithheld: false } };
 }
@@ -855,6 +920,136 @@ function runInSaved(out: Block[], offset: number, saved: number, t: TurnBlock): 
   return mine.length - old;
 }
 
+/** The person's words of a saved message, without the lines the agent put on top of them for its images ("[Image: name]"). */
+const withoutImageLines = (text: string, images: number): string => {
+  const lines = text.split('\n');
+  return images && lines.slice(0, images).every((l) => PIC_LINE.test(l)) ? lines.slice(images).join('\n') : text;
+};
+/**
+ * A completed turn of this visit that shows more than its saved copy can: the images or files sent with it, or what the person decided at
+ * an approval, or a turn the person stopped (which else stands below the answers after it). foldedTurns keeps it, and what this visit drew of it (the blocks from `offset` on) then takes the place of the saved copy
+ * (in the blocks before `saved`), so that it stands once, with all of it. Only where the two are surely the same turn, told whole: one
+ * message at most, the record names the turn once, with the same words of the agent and no step this visit lacks, and where it does not
+ * prove the turn also the same message. A turn that ran already when this page came (an approval that waited) has no message here: the
+ * saved one stays above it. A turn with its automatic review is such a turn too (the record has no word of the review), also with a
+ * correction or a message sent into it that the record holds. Answers by how many blocks the saved part grew.
+ */
+function wholeInSaved(c: Conv, out: Block[], offset: number, saved: number, t: TurnBlock): number {
+  const s = t.s, u = c.users[t.users[0] ?? ''], ids = c.saved?.ids, copy = namedTurn(c.saved, s.turnId);
+  if (!c.saved || !ids || !s.turnId || !copy || c.rewritePending || c.shorter || c.trimUnknown || offset >= out.length) return 0;
+  // A turn the person stopped after it did something: the record tells it as far as it was saved, this visit to the end, with its line.
+  // (words this page could not check stay with both: the record shows the accepted ones as the answer)
+  // (without a step only when the record itself says that it was stopped: its closing line is no word of the answer)
+  const saidOf = (x: AskState) => {
+    const last = x.segs.at(-1) ?? '', { text, code } = replyBody(last), ended = code !== undefined && endedBy(code) !== undefined;
+    return { text: [...x.segs.slice(0, -1), ended ? text : last].join(''), ended };
+  };
+  // (nor do they once the record proves the turn and says that it was stopped: what this visit draws then has the record's own words)
+  const ends = saidOf(copy.s).ended, settled = ends && !!c.saved.proven?.has(s.turnId);
+  const stopped = s.terminal?.state === 'cancelled' && (s.stepsTotal > 0 || ends) && !(s.rejectPending && (s.rejectWhy !== 'unchecked' || (!settled && saidOf(s).text.trim() !== '')));
+  const reviewed = !!s.review && !s.review.requested;
+  // (more than one message in a reviewed turn: the record holds them all, in their order)
+  const into = reviewed && (t.marks.length > 0 || t.users.length > 1) && !t.awaitingBatch && heldInto(c, t);
+  // (words that went with a reload, or a message this page knows by its command alone: the record then has more messages than this page can
+  // show, and they stay as the record has them)
+  const worded = t.users.filter((id) => !!c.users[id]?.text.trim()).length;
+  const wordless = (commands: readonly string[] | undefined, user: string): boolean => delivery(c, t, commands, user).drawn.some((id) => !c.users[id]?.text.trim());
+  const lost = into && (worded < t.users.length || worded < (copy.into?.length ?? 0) + (!t.noPrompt && copy.prompt ? 1 : 0) ||
+    (!t.noPrompt && wordless(t.batch, t.users[0] ?? '')) || t.marks.some((m) => wordless(m.commands, m.user)));
+  if (t.history || t.slept || !(stopped || s.terminal?.state === 'completed') || (t.marks.length > 0 && !into)) return 0;
+  const joined = !!t.noPrompt;
+  // (a message the agent read together with one this page does not know, or may have: only the record has all the words)
+  if (joined ? t.users.length > 0 && !into : (t.users.length !== 1 && !into) || !u || u.state !== 'sent' || u.lostFiles || t.awaitingBatch || ((t.batch?.length ?? 0) > 1 && !into)) return 0;
+  const images = u?.imgs?.length ?? 0, files = !!(images || u?.files?.length);
+  // The words of the message went with a reload: the saved ones stay, and this visit's empty row goes.
+  const blank = !joined && !u?.text.trim() && !u?.files?.length && withoutImageLines(copy.prompt ?? '', images).trim() !== '';
+  if (blank && images || !(stopped || files || t.decided.length || reviewed)) return 0;
+  if (!(copy.plain || (reviewed && copy.single)) || s.runs.length || !(reviewed || plainState(s)) || s.hole || s.cut || s.gap || t.blind || s.steps.some((x) => x.held)) return 0;
+  const words = (x: AskState) => saidOf(x).text.replace(/\s+/g, '');
+  const own = new Set(s.steps.map((x) => x.id));
+  if (!(stopped ? words(s).startsWith(words(copy.s)) : words(s) === words(copy.s)) || s.stepsTotal < copy.s.stepsTotal || !copy.s.steps.every((x) => own.has(x.id))) return 0;
+  if (!joined && !into && !(blank && reviewed) && !c.saved.proven?.has(s.turnId) && (u?.files?.length || !sameWords(u?.text ?? '', withoutImageLines(copy.prompt ?? '', images)))) return 0;
+  const n = ids.indexOf(s.turnId), turn = c.saved.turns[n];
+  if (!turn || turn.idx !== n || ids.lastIndexOf(s.turnId) !== n || (turn.users.length !== 1 && !into) || turn.noPrompt || c.turns.some((x) => x !== t && x.s.turnId === s.turnId)) return 0;
+  const asked = out.findIndex((b, i) => i < saved && b.key === 'saved-u' + turn.users[0]);
+  const had = out[asked];
+  if (had?.k !== 'user') return 0;
+  // (pictures only the record knows, as of a message sent in another tab, stay with their message)
+  if (!joined && !blank && (had.msg.pics?.length ?? 0) > Math.max(images, u?.pics?.length ?? 0)) return 0;
+  const at = joined || blank ? asked + 1 : asked;
+  let end = asked + 1;
+  // (of a reviewed turn also the messages sent into it, and the line that says a correction came)
+  const theirs = new Set(turn.users.map((id) => 'saved-u' + id));
+  // (a workflow a step saved has its own line, which this visit draws too; by the turn's number: the next turn may have no message)
+  const work = (b: Block): boolean => b.k === 'trail' || b.k === 'reply' || b.k === 'flow';
+  const part = (b: Block): boolean => work(b) ? b.key.startsWith(`saved-${b.k === 'trail' ? 't' : b.k === 'reply' ? 'r' : 'f'}${n}:`)
+    : reviewed && (b.k === 'user' ? theirs.has(b.key) : b.k === 'notice' && b.key.startsWith(`saved-rvc${n}:`));
+  while (end < saved && part(out[end]!)) end++;
+  // (what follows is the next turn, this one's review as the agent keeps it, or the end of the closed ones; anything else may belong to this turn: then both stay)
+  if (end < saved && !work(out[end]!) && !['user', 'summary', 'run', 'hooks', 'review'].includes(out[end]!.k) && out[end]!.key.startsWith('saved-')) return 0;
+  if (lost) {
+    // The saved turn stays, with its messages. This visit gives it what the record does not know: its times, its price, its review and
+    // what was decided. (Part by part only where both have the same parts.)
+    const mine = out.splice(offset), region = out.slice(asked, end);
+    const same = (k: 'trail' | 'reply') => mine.filter((b) => b.k === k).length === region.filter((b) => b.k === k).length;
+    const trails = same('trail') ? mine.filter((b) => b.k === 'trail') : [], replies = same('reply') ? mine.filter((b) => b.k === 'reply') : [];
+    const told = region.map((b): Block => {
+      if (b.k === 'trail') return trails.shift() ?? b;
+      const own = b.k === 'reply' ? replies.shift() : undefined;
+      return b.k === 'reply' && own?.k === 'reply' ? { ...own, ...(b.turn !== undefined ? { turn: b.turn } : {}) } : b;
+    });
+    const rest = mine.filter((b) => b.k === 'review' || b.k === 'outcome');
+    const decided = mine.filter((b) => b.k === 'decided'), last = told.findLastIndex((b) => b.k === 'reply');
+    told.splice(last < 0 ? told.length : last, 0, ...decided);
+    out.splice(asked, end - asked, ...told, ...rest);
+    return told.length + rest.length - (end - asked);
+  }
+  const mine = out.splice(offset).filter((b) => !blank || b.k !== 'user' || b.msg.id !== u?.id);
+  // The number of the saved turn goes with it, for the menu of its last answer (or of the line that says how it ended).
+  const nth = out.slice(at, end).flatMap((b) => (b.k === 'reply' && b.turn !== undefined ? [b.turn] : [])).at(-1);
+  const to = mine.findLast((b) => b.k === 'reply') ?? mine.findLast((b) => b.k === 'outcome');
+  if (nth !== undefined && (to?.k === 'reply' || to?.k === 'outcome')) mine[mine.indexOf(to)] = { ...to, turn: nth };
+  out.splice(at, end - at, ...mine);
+  return mine.length - (end - at);
+}
+
+/** Whether this visit's own reply holds every step and every word of what was saved of it so far (or nothing was, but its question). */
+function toldAgain(progress: readonly Block[], s: AskState): boolean {
+  const ids = new Set(s.steps.map((x) => x.id)), all = s.segs.join('').replace(/\s+/g, '');
+  const said = (text: string): boolean => all.includes(text.replace(/\s+/g, ''));
+  return progress.every((b) => (b.k === 'reply' ? said(b.text)
+    : b.k !== 'trail' || b.rows.every((row) => (row.k === 'note' ? said(row.text) : !!row.step.id && ids.has(row.step.id)))));
+}
+
+/**
+ * Whether the saved progress (what the record holds after its last ended turn) is a turn this visit draws whole itself. Read while that
+ * turn ran, it would stand above it a second time from the turn's end until the record is read again. The steps say so by their own ids.
+ * Without a step the words alone never do (the same ones may be sent twice): then also nothing was open when the turn started here, and no
+ * turn was saved since.
+ */
+function ownProgress(c: Conv, progress: readonly Block[], prior: boolean): boolean {
+  const stepped = progress.some((b) => b.k === 'trail' && b.rows.some((r) => r.k === 'step' && !!r.step.id));
+  return c.turns.some((t) => {
+    const s = t.s;
+    if (t.history || t.background || t.noPrompt || t.blind || s.gap || s.cut || s.hole || s.rejectPending || s.discarded) return false;
+    if (!stepped && (prior || t.savedBase === undefined || t.savedBase !== c.saved?.turns.length)) return false;
+    // Each saved message is one message here: an older one in the same words, never answered, is not this turn's.
+    const mine = t.users.flatMap((id) => c.users[id] ?? []);
+    // (a message's text files stand written out after its words in the record)
+    const asked = (m: UserMsg): boolean => {
+      const i = mine.findIndex((u) => (sameWords(u.text, m.text) || (!!u.files?.length && m.text.startsWith(`${u.text}\n\n\`\`\``))) &&
+        (m.pics?.length ?? 0) <= Math.max(u.imgs?.length ?? 0, u.pics?.length ?? 0));
+      if (i >= 0) return mine.splice(i, 1).length === 1;
+      // (messages that waited are read together, as one saved message; sent from another page, they are one row here too, found above)
+      const parts = m.pics?.length ? [] : deliveries(m.text);
+      return parts.length > 1 && parts.every((p) => (p.sender === 'you' || p.sender === 'viaBot') && asked({ ...m, text: p.text }));
+    };
+    // (only what this visit draws too: anything else, a workflow's run for one, stays)
+    const known = (b: Block): boolean => b.k === 'user' ? asked(b.msg) : b.k === 'trail' || b.k === 'reply' || b.k === 'flow' || (b.k === 'notice' && b.key.startsWith('progress-rvc'));
+    return progress.every(known) && toldAgain(progress, s);
+  });
+}
+
 /** Builds the ordered display blocks from saved and live conversation state. */
 export function blocks(c: Conv, now: number): Block[] {
   const out: Block[] = [];
@@ -864,13 +1059,27 @@ export function blocks(c: Conv, now: number): Block[] {
   const canRetry = !running(active) && !c.unnamedBusy && !c.loose.some(id => unresolved(c.users[id]));
   const gap = c.gapTop || running(active) && (active?.s.gap || active?.s.cut || active?.blind);
 
+  let again = false;
   if (c.saved) {
-    for (const b of c.saved.closed) if (b.k !== 'hooks' || !c.turns.some(t => t.s.steps.some(s => s.held))) out.push(b);
+    for (const b of c.saved.closed) {
+      if (b.k !== 'hooks' || !c.turns.some(t => t.s.steps.some(s => s.held))) out.push(b);
+      // The review of a saved turn, under its answer. Never beside the one this visit draws of the same turn itself, and
+      // once: an id that names two saved turns stands for the last of them.
+      const id = b.k === 'reply' && b.turn !== undefined ? c.saved.ids?.[b.turn] : undefined;
+      const review = id && b.k === 'reply' && c.saved.ids?.lastIndexOf(id) === b.turn ?c.savedReviews?.get(id) : undefined;
+      if (b.k === 'reply' && review && !c.turns.some(t => t.s.turnId === id && t.s.review)) out.push({ k: 'review', key: 'saved-rv' + b.turn, review, since: null });
+    }
     const prior = c.priorProgress;
     const progress = prior && (!gap || !c.saved.progress.length) ? prior.blocks : c.saved.progress;
-    if (progress.length && (prior || gap || !running(active) || !active?.s.turnId || active.noPrompt || active.s.provisional || !active.s.replyLen && !active.s.stepsTotal && c.saved.progress.some(b => b.k !== 'user'))) {
-      notice('ask.savedProgress');
-      for (const b of progress) out.push(b);
+    if (progress.length && !ownProgress(c, progress, !!prior) && (prior || gap || !running(active) || !active?.s.turnId || active.noPrompt || active.s.provisional || !active.s.replyLen && !active.s.stepsTotal && c.saved.progress.some(b => b.k !== 'user'))) {
+      // A reply that ran already when this page came: the agent sends it again from its start, so what was saved of it so far is not
+      // said a second time above it. The question stays: only the record has it. Then nothing stands in two parts, and no heading parts it.
+      // So too in the moment between its end and the record that has it whole: else the list would be drawn anew twice.
+      // (Told by what was saved of it beside its question: another turn's end says nothing about this one.)
+      const ended = !!active && c.turns.length === 1 && progress.some((b) => b.k === 'reply' || b.k === 'trail') &&(!!active.s.terminal || !!active.s.done) && !active.background && !active.history && !active.s.discarded && !active.s.rejectPending && !foldedTurns(c).has(active) &&!active.s.gap && !active.s.cut && !active.blind;
+      again = !prior && !gap && (running(active) || ended) && !!active?.noPrompt && toldAgain(progress, active.s);
+      if (!again) notice('ask.savedProgress');
+      for (const b of progress) if (!again || (b.k !== 'trail' && b.k !== 'reply')) out.push(b);
     }
   }
   let visitStart = out.length;
@@ -919,7 +1128,7 @@ export function blocks(c: Conv, now: number): Block[] {
     const isCurrent = kept === active && running(kept);
     const t = fromRecord(kept, c.saved);
     if (t.summary) out.push({ k: 'summary', key: 'c' + ti, text: t.summary });
-    if (t.reviewFix) out.push({ k: 'notice', key: 'rvf' + ti, label: 'ask.reviewFix' });
+    if (t.reviewFix) out.push({ k: 'notice', key: 'rvf' + ti, label: t.restarted ? 'ask.restarted' : 'ask.reviewFix' });
     const live = running(t);
     // THE rule for a rejected response: on a turn whose refused or filtered response this page has not placed (rejectPending), every
     // text from the withheld start on is never drawn as an answer, in whatever part it ended up (a follow-up's boundary, a recovered
@@ -972,6 +1181,7 @@ export function blocks(c: Conv, now: number): Block[] {
       const lastChunk = !next;
       const u = m.user ? c.users[m.user] : undefined;
       if (m.unsupported) out.push({ k: 'notice', key: 'unsupported-' + ti + ':' + ci, label: 'ask.unsupportedItem' });
+      if (m.restarted) out.push({ k: 'notice', key: 'restarted-' + ti + ':' + ci, label: 'ask.restarted' });
       if (m.run) out.push({ k: 'run', key: 'run' + ti + ':' + ci, run: m.run });
       const members = m.commands && (!u || u.key) ? m.commands.flatMap(id => {
         const row = t.users.find(key => c.users[key]?.commandId === id);
@@ -1035,7 +1245,7 @@ export function blocks(c: Conv, now: number): Block[] {
         const first = steps.find((x) => x.at !== undefined), last = [...steps].reverse().find((x) => x.end !== undefined || x.at !== undefined);
         const span = lastChunk && t.startedAt !== null ? (t.endedAt ?? (live ? now : null)) : null;
         const ms = span !== null && t.startedAt !== null ? span - t.startedAt : first && last ? (last.end ?? last.at ?? 0) - (first.at ?? 0) : null;
-        out.push({ k: 'trail', key: 't' + ti + ':' + ci, rows, total, shown: steps.length, live: liveStep, failed: steps.some((x) => x.ok === false && !x.unknown && !x.denied), unknown: steps.some((x) => !!x.unknown), ...(steps.some((x) => x.denied) ? { denied: true as const } : {}), done: !live || !lastChunk, ms, ...(ofRun && total <= 0 ? outputOf(t.s.runs.findLast((x) => x.seg <= m.seg && x.step <= m.step)?.run.state) : {}) });
+        out.push({ k: 'trail', key: 't' + ti + ':' + ci, rows, total, shown: steps.length, live: liveStep, failed: steps.some((x) => x.ok === false && !x.unknown && !x.denied && !x.notDecided && !x.waits), unknown: steps.some((x) => !!x.unknown), ...(steps.some((x) => x.denied) ? { denied: true as const } : {}), done: !live || !lastChunk, ms, ...(ofRun && total <= 0 ? outputOf(t.s.runs.findLast((x) => x.seg <= m.seg && x.step <= m.step)?.run.state) : {}) });
       }
       // A decided card belongs to the chunk it was decided in: by the count of cards decided before each mark when the mark keeps it
       // (a card decided at the very step a follow-up joined is above it), else by its step.
@@ -1088,7 +1298,8 @@ export function blocks(c: Conv, now: number): Block[] {
     if (t.s.review) out.push({ k: 'review', key: 'rv' + ti, review: t.s.review, since: t.s.reviewSince, ...(!live && t.s.review.state !== 'done' ? { lost: true as const } : {}) });
     // Execution can end before a receipt is available. Show the observed
     // result, but only an identified failure with its payload offers Retry.
-    if (!t.s.terminal && (t.s.done || t.s.discarded)) {
+    const sleeping = t.slept && (live || endOf(t.s) === 'cancelled');
+    if (!sleeping && !t.s.terminal && (t.s.done || t.s.discarded)) {
       const outcome = t.s.done?.outcome;
       if (outcome === 'failed' || outcome === 'cancelled' || outcome === 'interrupted') {
         out.push({ k: 'outcome', key: 'end' + ti, state: outcome, code: t.s.creditFailure && outcome === 'failed' ? 'hoody_budget_exceeded' : t.s.done?.code || t.s.error?.code || '',
@@ -1097,7 +1308,7 @@ export function blocks(c: Conv, now: number): Block[] {
     }
     if (t.s.terminal && (!t.history || t.s.terminal.state === 'failed')) {
       const tm = t.s.terminal;
-      if (tm.state !== 'completed') {
+      if (!sleeping && tm.state !== 'completed') {
         const first = t.users[0] ? c.users[t.users[0]] : undefined;
         if (tm.effects && tm.state === 'failed') out.push({ k: 'notice', key: 'effects' + ti, label: 'ask.effects' });
         out.push({ k: 'outcome', key: 'o' + ti, state: tm.state, code: t.s.creditFailure && tm.state === 'failed' ? 'hoody_budget_exceeded' : tm.code, retryAt: tm.retryAt ?? t.s.error?.retryAt ?? null, effects: tm.effects, creditProvider: t.s.creditFailure, retry: tm.state === 'failed' && first && !t.history && (!c.memory || t === newest && canRetry && !t.superseded && retryable(first, t) && retryText(c, t)) ? first.id : null,
@@ -1113,9 +1324,13 @@ export function blocks(c: Conv, now: number): Block[] {
     if (c.memory) {
       if (t.recovered) out.splice(offset, 0, { k: 'notice', key: 'recovered-' + ti, label: 'ask.recovered' });
       if (missesForGood(t, c.saved)) out.push({ k: 'notice', key: 'gap-' + ti, label: 'ask.missedPart' });
-      else if (t.blind || t.s.gap || t.s.cut) out.push({ k: 'notice', key: 'gap-' + ti, label: 'ask.gap' });
+      else if (!sleeping && (t.blind || t.s.gap || t.s.cut)) {
+        // Said where they are missing: over the answer, right under the message it is for.
+        const first = out.findIndex((b, i) => i >= offset && b.k !== 'user' && b.k !== 'notice' && b.k !== 'summary');
+        out.splice(first < 0 ? out.length : first, 0, { k: 'notice', key: 'gap-' + ti, label: 'ask.gap' });
+      }
     }
-    const grew = runInSaved(out, offset, visitStart, t);
+    const grew = runInSaved(out, offset, visitStart, t) || wholeInSaved(c, out, offset, visitStart, t);
     visitStart += grew;
     const mine = offset + grew;
     if (t !== newest && mine < out.length) made.set(out[mine]!, { t, all: out.slice(mine) });
@@ -1130,23 +1345,47 @@ export function blocks(c: Conv, now: number): Block[] {
   });
   if (c.unsure && !c.turns.length) out.push({ k: 'unsure', key: 'q' });
   for (const id of trailing.keys()) drawFollowing(id);
-  // Failures leave from the front of this visit only, one after the other and in the record's order: the first thing that stays there
-  // keeps all that follows it in its place.
-  for (let from = 0, next = made.get(out[visitStart]!); next; next = made.get(out[visitStart]!)) {
-    const at = pastFailure(c, out, visitStart, next.t, next.all);
-    if (at < from) break;
-    out.splice(visitStart, next.all.length);
-    const lines = next.all.filter((b) => b.k === 'notice' || b.k === 'outcome');
-    out.splice(at, 0, ...lines.map((b): Block => ({ ...b, area: undefined, operation: undefined })));
-    from = at + lines.length;
-    visitStart += lines.length;
+  // A failure must not jump ahead of a decision, a loose message or a turn we still need to show.
+  // Match on the untouched arrays, in display order (follow may have reordered the turns). At each
+  // match, put that stretch of the visit before the saved pair and its outcome, then resume history.
+  // This keeps later saved answers below the failure even when an earlier turn stays in this visit.
+  const matches: { start: number; end: number; visit: number; all: Block[] }[] = [];
+  for (let i = visitStart; i < out.length; i++) {
+    const next = made.get(out[i]!);
+    if (!next) continue;
+    const end = pastFailure(c, out, visitStart, next.t, next.all);
+    if (end < 0) continue;
+    const start = end - (next.all[1]?.k === 'reply' ? 2 : 1);
+    matches.push({ start, end, visit: i, all: next.all });
   }
-  if (c.memory && out.length > visitStart) {
+  if (matches.length) {
+    const original = out.splice(0);
+    const savedEnd = visitStart;
+    let saved = 0, visit = visitStart;
+    let firstKept: number | undefined;
+    // If the two lists disagree on order, take each matched pair only at its own visit position.
+    const paired = new Set(matches.flatMap(({ start, end }) => [start, end - 1]));
+    const historyUntil = (end: number) => {
+      for (; saved < end; saved++) if (!paired.has(saved)) out.push(original[saved]!);
+    };
+    for (const m of matches) {
+      historyUntil(m.start);
+      if (visit < m.visit) firstKept ??= out.length;
+      for (; visit < m.visit; visit++) out.push(original[visit]!);
+      for (let i = m.start; i < m.end; i++) out.push(original[i]!);
+      for (const b of m.all) if (b.k === 'notice' || b.k === 'outcome') out.push({ ...b, area: undefined, operation: undefined });
+      visit += m.all.length;
+    }
+    historyUntil(savedEnd);
+    visitStart = firstKept ?? out.length;
+    for (; visit < original.length; visit++) out.push(original[visit]!);
+  }
+  if (c.memory && out.length > visitStart && !(again && c.turns.length === 1)) {
     const help = running(active) || c.unnamedBusy || !c.turns.some(t => t.s.terminal) ? 'ask.visitRunning'
       : c.saved?.closed.length ? 'ask.visitHelp' : 'ask.visitOnly';
     out.splice(visitStart, 0, { k: 'notice', key: 'ask.visit', label: 'ask.visit' },
       { k: 'notice', key: help, label: help });
-    if (c.saved?.closed.length) out.unshift({ k: 'notice', key: 'ask.savedHistory', label: 'ask.savedHistory' });
+    if (visitStart && c.saved?.closed.length) out.unshift({ k: 'notice', key: 'ask.savedHistory', label: 'ask.savedHistory' });
   }
   if (c.shorter) notice('ask.shorter');
   if (c.updated) notice('ask.historyUpdated');
@@ -1387,11 +1626,11 @@ export function overlayOp(list: readonly AskRecord[], op: DockOp): AskRecord[] {
   return out;
 }
 
-/** The slot's conversations, current first. */
-export function convsFor(store: AskStore | null, account: string, slot: { p: string; c: string; r: string }): AskRecord[] {
+/** The slot's conversations, current first; `r` null: those of every realm on that computer. */
+export function convsFor(store: AskStore | null, account: string, slot: { p: string; c: string; r: string | null }): AskRecord[] {
   const list = store && L.own(store.a, account) ? (store.a[account] as AskRecord[]) : [];
   // A fork whose create has no session yet is not a conversation: the page shows it by its own row (fork.ts), never as an empty chat.
-  return list.filter((x) => x.p === slot.p && x.c === slot.c && x.r === slot.r && !(x.fk && !x.s));
+  return list.filter((x) => x.p === slot.p && x.c === slot.c && (slot.r === null || x.r === slot.r) && !(x.fk && !x.s));
 }
 
 /** Records of this account whose conversation waits on a card (the "needs you" dot). */

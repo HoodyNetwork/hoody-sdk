@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { line } from '../pro/signs/hand/line';
 import { Button, LinkButton } from './Button';
 
 const read = (f: string) => readFileSync(join(__dirname, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
@@ -18,7 +19,8 @@ function block(src: string, sel: string): string {
 const light = tokens.slice(tokens.indexOf(':root {'), tokens.indexOf(':root[data-hx-theme="dark"] {'));
 const dark = block(tokens, ':root[data-hx-theme="dark"]');
 const glyph = (el: HTMLElement) => el.querySelector(':scope > [data-glyph-mark] path')?.getAttribute('d');
-const PLUS = 'M4 0H6V4H10V6H6V10H4V6H0V4H4V0Z';
+/** The plus of the Hub's own hand: one line, so its glyph has one path. */
+const PLUS = line.plus!.slice(line.plus!.indexOf(':') + 1);
 
 describe('the glyph button', () => {
   it('a small secondary and a small primary carry the glyph; the label is still the name', () => {

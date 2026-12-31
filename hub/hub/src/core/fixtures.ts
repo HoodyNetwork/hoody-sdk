@@ -13,18 +13,21 @@
 //   setupInvite / setupInviteFailed / setupWaiting / setupCapacity / setupMailbox / setupExpired / setupEmpty
 //                the account setup state (useSetupState) when the account has no computer; default is
 //                the free server claimed (setupFixtures 'provisioning', read as 'empty'). Redeem answers 'refresh', retry answers 'queued'.
+import { agentRoutes } from './agent/routes';
 import { containersRoute } from './computer';
 import { loginCheckRoutes } from './computer-login';
 import { hostEnv } from './host-env';
 import { PLAN_REALMS, REALM_CAP_FIELD, REALM_CAP_MAX, REALM_CAP_REACHED, REALM_CAP_USED } from './realmLimit';
 import { realm as selectedRealm } from './ctx';
 import { meRoute } from './lifecycle';
+import { versionRoute } from './kit-io';
+import { computerStatsRoute } from './sharedReads';
 import { computerLifecycleRoute } from './power';
 import { notificationListRoute, notificationSummaryRoute } from './notifications';
 import { barDismissRoute, barSeenRoute } from './announcements';
 import { probeRoute, realmsRoute, vaultKeyPutRoute, vaultKeyRemoveRoute, vaultKeyRoute, vaultNamesRoute } from './realm';
 import { redeemRoute, retrySetupRoute, setupFixtures, type SetupKind } from './setup';
-import { answers, defineFixtures, reply, type FixtureRequest, type FixtureRule } from './transport';
+import { answers, defineFixtures, reply, transport, type FixtureRequest, type FixtureRule } from './transport';
 import { fixtureWorld } from './world';
 
 /** fixtureWorld's second realm (Acme client). */
@@ -69,11 +72,12 @@ const realms = reply(realmsRoute, () => {
  *  that may name a vault value route without sending it (realm.vault.guard.test.ts). */
 export const aliasesReply = (aliases: Readonly<Record<string, string>>): FixtureRule =>
   reply(vaultKeyRoute, { ...answers.ok({ data: { value: JSON.stringify(aliases) } }), headers: { etag: '"aliases-1"' } });
-/** The account's own themes in the sample vault (kit/theme/v3/kept.ts LIST_KEY and THEME_KEY). They are kept for the tab, so
- *  a theme that is kept here is still on after a load (app/e2e-themes.ts). A stored value counts up its version. */
+/** The account's own themes in the sample vault (kit/theme/v3/kept.ts LIST_KEY and THEME_KEY), and the SSH servers it keeps
+ *  (sshServers.ts). They are kept for the tab, so a theme that is kept here is still on after a load (app/e2e-themes.ts). A
+ *  stored value counts up its version, and a write over another version is refused. */
 const THEMES_AT = 'hub_fx_themes';
 const themeKeyOf = (req: FixtureRequest): string => decodeURIComponent(req.path.split('/').pop() ?? '');
-const ofThemes = { when: (req: FixtureRequest) => /^hoody\.hub-theme(s$|\.)/.test(themeKeyOf(req)) };
+const ofThemes = { when: (req: FixtureRequest) => /^hoody\.(hub-theme(s$|\.)|ssh-servers$)/.test(themeKeyOf(req)) };
 type StoredThemes = Record<string, { value: string; n: number }>;
 const storedThemes = (): StoredThemes => JSON.parse((typeof sessionStorage === 'undefined' ? null : sessionStorage.getItem(THEMES_AT)) ?? '{}') as StoredThemes;
 const storeThemes = (all: StoredThemes): void => { if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(THEMES_AT, JSON.stringify(all)); };
@@ -88,7 +92,7 @@ const themesVault: FixtureRule[] = [
     const all = storedThemes();
     const key = themeKeyOf(req);
     const had = all[key];
-    if (req.ifNoneMatch === '*' && had) return { status: 412, body: { error: 'Precondition Failed', code: 'PRECONDITION_FAILED' } };
+    if ((req.ifNoneMatch === '*' && had) || (req.ifMatch && req.ifMatch !== (had ? `"theme-${had.n}"` : ''))) return { status: 412, body: { error: 'Precondition Failed', code: 'PRECONDITION_FAILED' } };
     storeThemes({ ...all, [key]: { value: (req.body as { value: string }).value, n: (had?.n ?? 0) + 1 } });
     return answers.ok({});
   }, ofThemes),
@@ -151,18 +155,50 @@ const notices = [
   }),
 ];
 
+// Each sample session has its own atlas. Two agent checks see it down before it comes back.
+const starts = new WeakMap<ReturnType<typeof transport>, number>();
+const restarting = (id: string) => id === W.current.id && Date.now() < (starts.get(transport()) ?? 0);
+const atlasVersion = () => {
+  const start = starts.get(transport());
+  const ready = start === undefined || Date.now() < start;
+  const newest = '20261228-124500';
+  return {
+    id: W.current.id,
+    hoody_programs: { running_version: ready ? '20261224-101112' : newest, available_version: newest, update_ready: ready },
+    started_at: new Date(ready ? W.now - 51 * 3_600_000 : start).toISOString(), started_at_exact: true,
+    // Pages that only borrow this answer (Files names the disk of the computer it copies to) need it to be whole.
+    // Its server is a whole machine of 1,000 GB (core/world.ts).
+    disk: { root: { usage: 4_300_000_000, total: 1000 * 1024 ** 3 } },
+  };
+};
+const atlasRestart = [
+  reply(computerLifecycleRoute, () => {
+    starts.set(transport(), Date.now() + 8_000);
+    return answers.ok({ data: {} });
+  }, { when: (r) => r.path.endsWith('/' + W.current.id + '/restart') }),
+  reply(versionRoute, answers.pending5xx(), { when: (r) => restarting(r.target?.container.id ?? '') }),
+];
+
 // The computer list: fixtureWorld's computers in the selected realm ('all': every one).
 const computers = reply(containersRoute, () => {
   const r = selectedRealm();
-  return { status: 200, body: { data: { computers: W.computers.filter((c) => r === 'all' || c.realm_ids.includes(r)) } } };
+  return { status: 200, body: { data: { computers: W.computers.filter((c) => r === 'all' || c.realm_ids.includes(r)).map((c) => restarting(c.id) ? { ...c, status: 'restarting' } : c) } } };
 });
 
 const setupActs = [reply(redeemRoute, answers.ok({ data: {} })), reply(retrySetupRoute, answers.ok({ data: {} }))];
-const base = [me(false), realms, reply(probeRoute, answers.ok({ data: [] })), ...vault, ...setupActs, ...notices, computers];
+// Let pages with their own agent capabilities answer first once atlas is back.
+const atlasBack = reply(versionRoute, answers.ok({ api_version: '1', supported: ['1'], available: ['1'], pinned_realm: null, capabilities: [] }),
+  { when: (r) => r.target?.container.id === W.current.id && starts.has(transport()) });
+// One session no page's sample data has: not there, as the agent says it. A page answers for its own sessions only.
+const noSession = reply(agentRoutes.session, answers.refused(404, 'not_found'));
+const base = [noSession, me(false), realms, reply(probeRoute, answers.ok({ data: [] })), ...vault, ...setupActs, ...notices, computers, atlasBack];
 const setup = (k: SetupKind, signupCodeFailed?: boolean) => [...setupFixtures(k, { signupCodeFailed }), ...base];
 
 /** The shared computer lifecycle change's answers, for a page's own fixture states (spread them first). */
 export const lifecycleFixtures = Object.freeze({
+  restarting, atlasVersion, atlasRestart,
+  atlas: [...atlasRestart, reply(computerStatsRoute, () => answers.ok({ data: atlasVersion() }),
+    { when: (r) => r.path.endsWith('/' + W.current.id + '/stats') })],
   ok: [reply(computerLifecycleRoute, answers.ok({ data: {} }))],
   refused: [reply(computerLifecycleRoute, answers.refused(409, 'INVALID_STATE'))],
   unknown: [reply(computerLifecycleRoute, answers.pending5xx())],
@@ -196,10 +232,14 @@ export const coreFixtures = defineFixtures({
   },
 });
 
-/** The same empty account at each entry point. Only the availability read changes. */
-export function buyerFixtures(state: 'buyer' | 'eligible' | 'availabilityUnread'): FixtureRule[] {
+/** The same empty account at each entry point. Only the availability read changes: `buyer` can have no free server, `eligible` needs a
+ *  code, `inLine` is in line for a free server. */
+export function buyerFixtures(state: 'buyer' | 'eligible' | 'inLine' | 'availabilityUnread'): FixtureRule[] {
+  const none = reply(containersRoute, answers.ok({ data: { computers: [] } }));
+  if (state === 'inLine') return [...setupFixtures('waiting', { full: true }), none];
+
   return [
-    ...setupFixtures(state === 'buyer' ? 'unavailable' : 'invite', { full: true, partial: state === 'availabilityUnread' }),
+    ...setupFixtures(state === 'buyer' ? 'unavailable' : 'invite', { full: true, partial: state === 'availabilityUnread', country: true }),
     reply(containersRoute, answers.ok({ data: { computers: [] } })),
   ];
 }

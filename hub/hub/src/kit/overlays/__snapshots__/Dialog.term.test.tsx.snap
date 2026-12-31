@@ -13,7 +13,7 @@ exports[`golden: a danger confirm at 80x24 and 120x40: confirm-80x24 1`] = `
           │ • The next run at 02:00 does not happen.                 │          
           │ • Runs in progress finish.                               │          
           │                                                          │          
-          │                                       [Cancel]  [Delete] │          
+          │                                       [Cancel]   Delete  │          
           └──────────────────────────────────────────────────────────┘          
                                                                                 
                                                                                 
@@ -45,7 +45,7 @@ exports[`golden: a danger confirm at 80x24 and 120x40: confirm-120x40 1`] = `
                               │ • The next run at 02:00 does not happen.                 │                              
                               │ • Runs in progress finish.                               │                              
                               │                                                          │                              
-                              │                                       [Cancel]  [Delete] │                              
+                              │                                       [Cancel]   Delete  │                              
                               └──────────────────────────────────────────────────────────┘                              
                                                                                                                         
                                                                                                                         

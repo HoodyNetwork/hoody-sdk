@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { answers, reply } from '@core';
+import pick from '@kit/pick/strings.en.json';
 import { MB_MAIN } from './fixtures';
 import page from './page';
 import { routes } from './routes';
@@ -20,6 +21,8 @@ describe('realms back to none', () => {
       rules: [reply(routes.mailboxSet, (r) => { bodies.push(r.body as Record<string, unknown>); return answers.refused(500, 'SERVER_ERROR'); })],
     });
     const group = await screen.findByRole('group', { name: strings['box.realms'] }, WAIT);
+    // What a realm is stands behind the "?" beside the heading.
+    expect(screen.getByRole('button', { name: pick['realm.help'] })).toBeInTheDocument();
     const boxes = await within(group).findAllByRole('switch', undefined, WAIT);
     const ticked = boxes.filter((b) => (b as HTMLInputElement).checked);
     expect(ticked).toHaveLength(1);

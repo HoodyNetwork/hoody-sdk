@@ -8,9 +8,12 @@ import type { Overview } from './data';
 import { NeedsYou } from './parts/NeedsYou';
 import type * as Prefs from './parts/useWidgetPrefs';
 import { visibleHeaderControl } from './parts/focus';
+import now from './now/strings.en.json';
 import page from './page';
 import strings from './strings.en.json';
 import './testWaits';
+
+vi.mock('./door', () => ({ withoutServer: () => false })); // the setup itself, behind the closed door (door.ts)
 
 const links = vi.hoisted(() => ({ classic: new Set<string>() }));
 vi.mock('@kit', async (orig) => {
@@ -85,6 +88,27 @@ describe('focus', () => {
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('link', { name: strings['needs.computers.action'] })));
   });
 
+  const line = (n: number): NeedItem => ({ key: `due:${n}` as NeedItem['key'], count: 1, scope: 'account', tone: 'warn', own: { text: `Payment ${n}`, href: `/billing?n=${n}` } });
+  const at = () => document.activeElement?.closest('[data-need]')?.getAttribute('data-need');
+  const actionOf = (n: number) => document.querySelector<HTMLElement>(`[data-need="due:${n}"] a[href]`)!;
+
+  it('a line that slips behind Show all gives its focus to a line that is still drawn', async () => {
+    const shown = render(<NeedsYou items={[line(1), line(2), line(3), line(4)]} realm={realm} />);
+    actionOf(3).focus();
+    shown.rerender(<NeedsYou items={[computers, line(1), line(2), line(3), line(4)]} realm={realm} />);
+    await waitFor(() => expect(at()).toBe('due:2'));
+    expect(actionOf(3)).toBeNull();
+  });
+
+  it('Show all that goes with the rest gives its focus to the last line', async () => {
+    const shown = render(<NeedsYou items={[line(1), line(2), line(3), line(4)]} realm={realm} />);
+    const all = screen.getByRole('button', { name: strings['needs.all'].replace('{{n}}', '4') });
+    all.focus();
+    shown.rerender(<NeedsYou items={[line(1), line(2), line(3)]} realm={realm} />);
+    await waitFor(() => expect(at()).toBe('due:3'));
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
   it('leaves focus alone when it was elsewhere', () => {
     const outside = document.createElement('button');
     document.body.append(outside);
@@ -118,10 +142,11 @@ describe('needs you on classic pages', () => {
 });
 
 describe('state controls come first', () => {
-  it('draws the chooser before Needs you in pick-one', async () => {
+  it('no computer chosen: nothing has to be picked first, what waits stands over the computers', async () => {
     await renderPage(page, { state: 'pickOneAttention', computer: false });
-    const chooser = await screen.findByText(strings['pick.title']);
-    const strip = await screen.findByRole('region', { name: strings['needs.title'] });
-    expect(chooser.compareDocumentPosition(strip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const waits = await screen.findByRole('region', { name: strings['needs.title'] });
+    const computers = await screen.findByRole('list', { name: now.computers });
+    expect(waits.compareDocumentPosition(computers) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByText(strings['pick.title'])).toBeNull();
   });
 });

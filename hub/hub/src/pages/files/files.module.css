@@ -69,6 +69,41 @@
   min-width: 0;
 }
 
+@container content (width < 600px) {
+  .bar[data-path-only] {
+    min-block-size: var(--hit-narrow);
+    padding-block: 0;
+  }
+
+  .pathScope {
+    margin-block-end: calc(-1 * var(--sp-3));
+  }
+}
+
+.folderPath {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--t-small);
+  color: var(--hx-muted);
+}
+
+.folderPath li {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+.folderPath li:last-child {
+  color: var(--hx-ink);
+}
+
+.folderPath h2 {
+  font: var(--t-heading);
+}
+
 .crumbs {
   /* CSS's initial flex, written out: the terminal's boxes keep their width unless told to shrink, so the crumbs gave the
      picker the whole cut at 80 columns. */
@@ -177,9 +212,8 @@
 }
 
 .name {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  vertical-align: middle; /* not on the line of what comes first in it: a photo there would lift the whole name */
   gap: var(--sp-2);
   min-width: 0;
 }
@@ -191,20 +225,6 @@
   align-items: center;
   gap: 0 var(--sp-2);
   min-width: 0;
-}
-
-/* Why it can't be opened, with its warning sign: on a line of its own as soon as it does not fit beside the name. */
-.nameWhy {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-1);
-  min-width: 0;
-}
-
-.nameText {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .previewHint {
@@ -237,6 +257,7 @@
 .previewBody {
   display: flex;
   flex-direction: column;
+  gap: var(--sp-3);
   min-width: 0;
 }
 
@@ -305,8 +326,6 @@
 .dropGuide {
   display: flex;
   justify-content: center;
-  align-items: center;
-  gap: var(--sp-2);
   padding: var(--sp-3);
 }
 
@@ -323,4 +342,72 @@
   gap: var(--sp-2);
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
+}
+
+/* The only folder of the page: its computer, then the path, on one line over the list. */
+.where {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--sp-3);
+  min-block-size: 48px;
+  border-block-end: var(--bw) solid var(--hx-line);
+}
+
+/* Out of sight, but as wide as ever: the head's buttons are measured on it. */
+.where[data-start] {
+  visibility: hidden;
+  block-size: 0;
+  min-block-size: 0;
+  margin-block-end: calc(-1 * var(--sp-3));
+  overflow: hidden;
+  border: 0;
+}
+
+.where > .bar {
+  flex: 1 1 9rem;
+}
+
+.where .crumbs li {
+  gap: var(--sp-1);
+}
+
+.where .crumbs li:first-child:not(:last-child) {
+  padding-inline-end: 0;
+}
+
+.where .crumbs li + li {
+  padding-inline-start: var(--sp-1);
+}
+
+/* Beside an open file the computer's name gives way first, so the path stays on its line. */
+.where > .picker {
+  flex: 0 1 12rem;
+  min-inline-size: 7.5rem;
+  max-inline-size: 12rem;
+}
+
+/* The empty folder's scene runs to the edges of its surface. */
+.emptyFolder {
+  margin-inline: calc(1px - var(--inset, 0px));
+}
+
+/* On a surface of its own the line about dropping stays at the lower edge, whole, while the list passes above it. */
+:global([data-files-desk]) .dropGuide {
+  position: sticky;
+  z-index: 1;
+  inset-block-end: 0;
+  background: var(--hx-card);
+}
+
+/* One folder: the surface keeps a strip free at its lower edge, where a row would show through below the line. */
+:global([data-files-desk]:not([data-files-desk='two'])) .dropGuide {
+  inset-block-end: calc(var(--bw) - var(--sp-4));
+}
+
+/* Nothing is dragged on a phone. */
+@container content (width < 600px) {
+  :global([data-files-desk]) .dropGuide {
+    display: none;
+  }
 }

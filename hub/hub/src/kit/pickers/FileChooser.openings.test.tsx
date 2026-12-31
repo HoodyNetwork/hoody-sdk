@@ -54,8 +54,10 @@ describe('FileChooser recents across openings', () => {
     expect(files()).toEqual(['a/notes.md', 'a/one.txt']);
     expect(stored().view?.sort).toBe('size');
     // The chooser still open shows the late choice beside its own.
-    const side = within(dlg()).getByRole('group', { name: 'Recent files' });
-    expect(within(side).getAllByRole('button').map((b) => b.textContent)).toEqual(['notes.md', 'one.txt']);
+    await userEvent.click(within(dlg()).getByRole('button', { name: 'Places' }));
+    const recent = await screen.findByRole('group', { name: 'Recent files' });
+    expect(within(recent).getAllByRole('menuitem', { name: /^(notes\.md|one\.txt)/ })).toHaveLength(2);
+    expect(within(recent).getAllByRole('menuitem')[0]).toHaveTextContent('notes.md');
     cleanup();
   });
 

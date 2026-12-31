@@ -1,5 +1,5 @@
-// Vitest: the New ticket form and reply box keep Send live and validate required fields on press, focusing the first
-// missing field and naming what is missing without sending a request.
+// Vitest: the New ticket form's Send ticket waits for the required fields and its foot names the first one missing; the
+// reply box keeps Send live, focuses its empty field on press and names it. Neither sends a request.
 import { act, renderPage, screen, userEvent } from '@app/testing';
 import { resetAttempts } from '@core/attempts';
 import { resetChanges } from '@core/changes';
@@ -9,7 +9,7 @@ import { T_OPEN, requestLog } from './fixtures';
 import { putPrefill, resetPrefillForTests, type Prefill } from './links';
 import { CATEGORIES } from './logic';
 import page from './page';
-import kitStrings from '@kit/strings.en.json';
+import pickStrings from '@kit/pick/strings.en.json';
 import strings from './strings.en.json';
 
 const SLOW = { timeout: 15000 };
@@ -35,12 +35,13 @@ async function openWith(prefill: Prefill | null) {
 }
 const off = (el: HTMLElement) => el.hasAttribute('disabled') || el.getAttribute('aria-disabled') === 'true';
 
-describe('New ticket: validates missing required fields on press', () => {
-  it('an empty form: Send ticket is live, pressing asks for the category and sends nothing', { timeout: 60000 }, async () => {
+describe('New ticket: Send ticket waits for the required fields', () => {
+  it('an empty form: Send ticket waits, the foot asks for the category, a press sends nothing', { timeout: 60000 }, async () => {
     const { send } = await openWith(null);
-    expect(off(send)).toBe(false);
+    expect(off(send)).toBe(true);
     await userEvent.click(send);
-    expect(await screen.findByText(strings['new.need.category'])).toBeInTheDocument();
+    // In the foot, and as the button's own reason.
+    expect((await screen.findAllByText(strings['new.need.category'])).length).toBeGreaterThan(0);
     expect(requestLog.filter((r) => r.route === 'create')).toHaveLength(0);
   });
 
@@ -50,29 +51,30 @@ describe('New ticket: validates missing required fields on press', () => {
     const all = await screen.findAllByRole('option');
     expect(all).toHaveLength(CATEGORIES.length);
     for (const o of all) expect(o.querySelector('svg'), o.textContent ?? '').not.toBeNull();
-    await userEvent.type(screen.getByRole('textbox', { name: kitStrings['select.search'] }), strings['category.billing']);
+    await userEvent.type(screen.getByLabelText(pickStrings.searchIn.replace('{{label}}', strings['new.category'])), strings['category.billing']);
     const left = screen.getAllByRole('option');
     expect(left.length).toBeLessThan(all.length);
-    await userEvent.click(screen.getByRole('option', { name: strings['category.billing'] }));
+    await userEvent.click(screen.getByRole('option', { name: new RegExp(`^${strings['category.billing']}`) }));
     expect(screen.getByRole('button', { name: new RegExp(strings['new.category']) })).toHaveTextContent(strings['category.billing']);
   });
 
-  it('a category only: pressing Send ticket asks for and focuses the subject',{ timeout: 60000 }, async () => {
+  it('a category only: the foot asks for the subject', { timeout: 60000 }, async () => {
     const { send } = await openWith({ category: 'billing' });
-    expect(off(send)).toBe(false);
+    expect(off(send)).toBe(true);
     await userEvent.click(send);
-    expect(await screen.findByText(strings['new.need.subject'])).toBeInTheDocument();
-    expect(screen.getByRole('textbox', { name: strings['new.subject'] })).toHaveFocus();
+    expect((await screen.findAllByText(strings['new.need.subject'])).length).toBeGreaterThan(0);
     expect(requestLog.filter((r) => r.route === 'create')).toHaveLength(0);
   });
 
-  it('category and subject: pressing Send ticket asks for the message; spaces alone are not a message', { timeout: 60000 }, async () => {
+  it('category and subject: the foot asks for the message; spaces alone are not a message, a first word frees the button', { timeout: 60000 }, async () => {
     const { send } = await openWith({ category: 'billing', subject: 'Invoice shows the wrong country', body: '   ' });
-    expect(off(send)).toBe(false);
+    expect(off(send)).toBe(true);
     await userEvent.click(send);
-    expect(await screen.findByText(strings['new.need.message'])).toBeInTheDocument();
-    expect(screen.getByRole('textbox', { name: strings['new.message'] })).toHaveFocus();
+    expect((await screen.findAllByText(strings['new.need.message'])).length).toBeGreaterThan(0);
     expect(requestLog.filter((r) => r.route === 'create')).toHaveLength(0);
+    await userEvent.type(screen.getByRole('textbox', { name: strings['new.message'] }), 'Wrong country.');
+    expect(off(send)).toBe(false);
+    expect(screen.getByText(strings['new.hint'])).toBeInTheDocument();
   });
 
   it('all three filled: Send ticket is live with no missing-field errors', { timeout: 60000 }, async () => {

@@ -65,12 +65,13 @@ export function AttachNotesDialog({ room, maxBytes = A.TXT_BYTES, onAdd, onReadi
 
   const rows = useMemo<Row[]>(() => shown.flatMap((c) => {
     const l = notes.loads[c.id];
-    return l?.state === 'ok' ? l.recent.items.map((n) => ({ id: `${c.id}~${n.id}`, computer: c, notebook: l.me.notebookId, note: n, title: n.title.trim() || untitled, on: c.name, at: n.at })) : [];
+    const notebook = l?.state === 'ok' ? l.me?.notebookId : undefined;
+    return l?.state === 'ok' && notebook ? l.recent.items.map((n) => ({ id: `${c.id}~${n.id}`, computer: c, notebook, note: n, title: n.title.trim() || untitled, on: c.name, at: n.at })) : [];
   }), [shown, notes.loads, untitled]);
   const running = shown.filter((c) => c.state === 'running');
   const reading = running.some((c) => (notes.loads[c.id]?.state ?? 'loading') === 'loading');
   // Running computers whose Notes answered something other than a list: their notes are not in the table.
-  const unread = running.filter((c) => { const s = notes.loads[c.id]?.state; return s !== undefined && s !== 'ok' && s !== 'loading'; }).length;
+  const unread = running.filter((c) => { const s = notes.loads[c.id]?.state; return s !== undefined && s !== 'ok' && s !== 'loading'; });
 
   const columns = useMemo(() => [
     col.accessor('title', {
@@ -109,11 +110,13 @@ export function AttachNotesDialog({ room, maxBytes = A.TXT_BYTES, onAdd, onReadi
     }
     return null;
   };
-  // A pick keeps only notes that can be attached, and never more than the message has room for.
+  // A pick keeps only notes that can be attached, and never more than the message has room for: the ones picked first stay, and
+  // the box over the list takes the first ones as they are shown.
   const pick = (ids: Set<string>) => {
-    const no = refused(rows.filter((r) => ids.has(r.id)));
-    const ok = rows.filter((r) => ids.has(r.id) && !long.has(r.id) && refused([r]) === null).map((r) => r.id);
-    const tooLong = rows.filter((r) => ids.has(r.id) && long.has(r.id));
+    const asked = [...ids].flatMap((id) => rows.find((r) => r.id === id) ?? []);
+    const no = refused(asked);
+    const ok = asked.filter((r) => !long.has(r.id) && refused([r]) === null).map((r) => r.id);
+    const tooLong = asked.filter((r) => long.has(r.id));
     setPicked(new Set(ok.slice(0, room)));
     setSaid(no ?? (tooLong.length ? { k: 'long', names: tooLong.map((r) => r.title).join(', ') } : ok.length > room ? { k: 'over' } : null));
   };
@@ -203,9 +206,9 @@ export function AttachNotesDialog({ room, maxBytes = A.TXT_BYTES, onAdd, onReadi
             fill={false}
           />
         </CardScope>
-        {!actionNote && unread > 0 && (
+        {!actionNote && unread[0] && (
           <Row gap={2} wrap align="center">
-            <RowNote>{t('conv.add.notes.unread', { count: unread })}</RowNote>
+            <RowNote>{unread.length === 1 ? t('conv.add.notes.unreadOn', { computer: unread[0].name }) : t('conv.add.notes.unread', { count: unread.length })}</RowNote>
             <TextButton onPress={() => notes.reloadAll()}>{t('conv.add.notes.retry')}</TextButton>
           </Row>
         )}

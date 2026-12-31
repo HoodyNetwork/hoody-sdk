@@ -10,7 +10,7 @@
  Vault                 │  3 Make your first Bot  The last step                                                        █
                        │                                                                                              █
 On this computer       │  ── Waiting for your invitation ─────────────────────────────────────────────────────────────█
- Programs              │  Before you can join the free server queue, you’ll need to complete a                        █
+ Programs & apps       │  Before you can join the free server queue, you’ll need to complete a                        █
  Schedules             │  short check.                                                                                █
  Scripts               │                                                                                              █
  Logs                  │  │ @ We'll email you when it’s your turn to take the check.                                  █

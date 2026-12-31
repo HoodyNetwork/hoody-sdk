@@ -1,0 +1,13 @@
+{
+  "back": "{{name}}に戻る",
+  "pick": "ターミナル",
+  "n": "ターミナル{{n}}",
+  "new": "新規ターミナル",
+  "shell": "シェル",
+  "elsewhere": "別のフォルダーで新規ターミナル",
+  "ssh": "{{to}}にSSH接続",
+  "in": "{{what}}（{{folder}}）",
+  "used": "最終使用：{{when}}",
+  "ended": "シェル終了",
+  "viewers_other": "閲覧者{{count}}人"
+}

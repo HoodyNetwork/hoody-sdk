@@ -1,6 +1,6 @@
 // The "Add a web widget" section of Customize: an address and an optional name. A refusal says why on its field;
 // nothing is stored for it. While nothing can be added, the section's description says why.
-import { SubSection, Button, Form, TextField, useStrings } from '@kit';
+import { SubSection, FormSection, Button, Form, TextField, useStrings } from '@kit';
 import { useEffect, useState } from 'react';
 import { URL_MAX } from './url';
 import { NAME_MAX } from './model';
@@ -45,19 +45,21 @@ export function AddWidget({ onAdd, full, realmKnown, onFilled }: Props) {
   return (
     <SubSection id="home-web-add" title={t('add.title')} description={blocked ?? t('add.body')}>
       <Form onSubmit={submit} locked={blocked !== null}>
-        <TextField
-          label={t('add.url')}
-          placeholder={t('add.urlPlaceholder')}
-          inputMode="url"
-          autoComplete="off"
-          spellCheck="false"
-          value={url}
-          onChange={(v) => { setUrl(v); setUrlError(null); }}
-          maxLength={URL_MAX + 64}
-          errorMessage={urlError ? t(urlError) : undefined}
-          focusOnError
-        />
-        <TextField label={t('add.name')} value={name} onChange={(v) => { setName(v); setNameError(false); }} maxLength={NAME_MAX + 20} errorMessage={nameError ? t('add.nameBad') : undefined} />
+        <FormSection label={t('add.title')}>
+          <TextField
+            label={t('add.url')}
+            placeholder={t('add.urlPlaceholder')}
+            inputMode="url"
+            autoComplete="off"
+            spellCheck="false"
+            value={url}
+            onChange={(v) => { setUrl(v); setUrlError(null); }}
+            maxLength={URL_MAX + 64}
+            errorMessage={urlError ? t(urlError) : undefined}
+            focusOnError
+          />
+          <TextField label={t('add.name')} value={name} onChange={(v) => { setName(v); setNameError(false); }} maxLength={NAME_MAX + 20} errorMessage={nameError ? t('add.nameBad') : undefined} />
+        </FormSection>
         <Button type="submit" variant="secondary" icon="plus" isDisabled={blocked !== null}>
           {t('add.submit')}
         </Button>

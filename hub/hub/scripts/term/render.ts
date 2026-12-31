@@ -94,6 +94,9 @@ export interface RenderPageOptions {
   /** The host's browser opener for this render (TermHostServices.openExternal): a test records what the page hands
    *  outside the Hub, whole. Default none (openOutside then copies and shows the address). */
   openExternal?: (url: string) => void;
+  /** The host's clipboard for this render (TermHostServices.copy): a test records what a copy button hands it, whole, and
+   *  answers false for one that refuses. Default none (a copy then says that it did not work). */
+  copy?: (text: string) => unknown;
   /** The app's quit (q, Ctrl+C): a test counts the calls. Default: nothing. */
   onQuit?: () => void;
   /** The pages this load serves, from all of them (a test of a Hub that serves one more or one less). Default: all. A test
@@ -320,7 +323,7 @@ export async function renderPage(o: RenderPageOptions): Promise<PageSession> {
     reseedRandom();
     const tm0 = performance.now();
     // The host session (stores, vault, locks) of this render, ended by close(): the same order as app/lifecycle.ts.
-    session0 = sessionMod.beginTermSession({ ...(o.webOrigin === null ? {} : { webOrigin: o.webOrigin ?? FIXTURE_WEB_ORIGIN }), ...(o.openExternal ? { openExternal: o.openExternal } : {}) });
+    session0 = sessionMod.beginTermSession({ ...(o.webOrigin === null ? {} : { webOrigin: o.webOrigin ?? FIXTURE_WEB_ORIGIN }), ...(o.openExternal ? { openExternal: o.openExternal } : {}), ...(o.copy ? { copy: o.copy } : {}) });
     await bootTermFixtures({ pageIds: pages.map((p) => p.id), page: page.id, fx: o.fx ?? null });
     await o.afterBoot?.();
     if (o.wrapHoody) {

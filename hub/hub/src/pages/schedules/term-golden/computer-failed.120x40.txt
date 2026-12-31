@@ -1,16 +1,16 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ○ atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Schedules
- Computers             │
- Files                 │
- Bots                  │  · atlas failed
- Email               3 │    The Hub can't tell whether it is running. See its state in Computers.
- Domains               │
- Board                 │    [Open Computers]
+ Computers             │  Commands, web requests, scripts and agent tasks that run by themselves
+ Files                 │  at set times.
+ Bots                  │
+ Email               3 │
+ Domains               │  · atlas failed
+ Board                 │    The Hub can't tell whether it is running. See its state in Computers.
  Demo                  │
- Vault                 │
+ Vault                 │    [Open Computers]
                        │
 On atlas ▾             │
- Programs              │
+ Programs & apps       │
 ▌Schedules             │
  Scripts               │
  Logs                  │

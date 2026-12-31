@@ -24,6 +24,13 @@ it('shows the words and the number, and reads as one name', () => {
   expect(document.querySelector('[data-star-button]')!.children.length).toBe(1);
 });
 
+it('primary: the page\'s highlighted button, with the same words and number', () => {
+  render(<StarButton primary href={HREF} label="Give a star" count="1,024" name="Give a star on GitHub, 1,024 stars" />);
+  const link = screen.getByRole('link', { name: 'Give a star on GitHub, 1,024 stars' });
+  expect(link.getAttribute('data-variant')).toBe('primary');
+  expect(link.textContent).toBe('Give a star1,024');
+});
+
 it('without a number it is the words alone, with the unseen room beside the link', () => {
   render(<StarButton href={HREF} label="Give a star" name="Give a star on GitHub" />);
   const link = screen.getByRole('link', { name: 'Give a star on GitHub' });

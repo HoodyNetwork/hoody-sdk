@@ -6,6 +6,11 @@
   "upgrade": "ترقية",
   "rentSearch": "استئجار خوادم مخصصة خادم مادي مخصص bare metal سوق",
   "accountSearch": "الملف الشخصي الحساب الإعدادات",
+  "styleNamed": "المظهر: {{name}}",
+  "styleSearch": "سمة ثيم نمط النمط المظهر مظهر الشكل الألوان theme style look colors أيقونات icons",
+  "darkSearch": "الوضع الداكن المظهر الداكن الوضع الليلي سمة داكنة ثيم dark mode theme night",
+  "lightSearch": "الوضع الفاتح المظهر الفاتح الوضع النهاري سمة فاتحة ثيم light mode theme",
+  "systemSearch": "سمة ثيم تلقائي system theme automatic",
   "referralSearch": "الإحالات الأرباح الشركاء",
   "help": "المساعدة والخدمات"
 }

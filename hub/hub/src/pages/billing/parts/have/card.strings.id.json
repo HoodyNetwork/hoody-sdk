@@ -1,0 +1,8 @@
+{
+  "cores_other": "{{n}} core",
+  "vcpu": "{{n}} vCPU",
+  "memory": "RAM {{size}}",
+  "disk": "Penyimpanan {{size}}",
+  "net": "Jaringan {{speed}}, terjamin",
+  "open": "Buka server"
+}

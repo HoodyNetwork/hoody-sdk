@@ -18,12 +18,16 @@ import {
   type FrameValues,
 } from '@kit/geometry/frame';
 
+import { STRIP_W } from './areas';
+
 export type { FrameToken };
 export type FrameTokens = FrameValues;
 export const FRAME_TOKENS = Object.keys(KIT_TOKENS) as FrameToken[];
 
 /** FULL's frame (tokens.css). */
 export const FULL_FRAME: FrameTokens = Object.freeze({ ...KIT_FULL });
+/** Full's browser layout. Authored documents keep the kit's geometry defaults. */
+export const MENU_FRAME: FrameTokens = Object.freeze({ ...KIT_FULL, 'sidebar-w': 242, 'sidebar-w-collapsed': STRIP_W, 'topbar-h': 60 });
 
 /** The expanded sidebar's range under FULL's frame, which its edge handle drags within and this device remembers. */
 export const SIDEBAR = Object.freeze(kitSidebarRange(FULL_FRAME));
@@ -56,5 +60,8 @@ export function sidebarRange(f: FrameTokens): { min: number; max: number; def: n
 /** The custom properties a frame sets on the document root beyond FULL's (kit frameCss: tokens.css stays the source
  *  of FULL's; never the sidebar width, never the top bar height below the phone edge). FULL's frame sets none. */
 export function rootFrameProps(f: FrameTokens, viewportWidth: number): Readonly<Record<string, string>> {
+  if (f === MENU_FRAME) return {
+    '--sidebar-w-collapsed': `${f['sidebar-w-collapsed']}px`,
+  };
   return f === FULL_FRAME ? {} : frameCss(f, viewportWidth);
 }

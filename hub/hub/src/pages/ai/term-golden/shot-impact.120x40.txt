@@ -3,31 +3,31 @@
  Computers             │  ▌Models & keys   Connections & MCP   Rules & hooks
  Files                 │  atlas › Models & keys
  Bots                  │  Models & keys                                                           + Connect an account
- Email               3 │  atlas uses Hoody Free for everything.
- Domains               │
- Board                 │   Default model   Accounts   Your own plans   Hoody AI allowance   Spending   Advanced    1 ›
- Demo                  │ ┌────────────────────────────────────────────────────────────────────┐────────────────────────
- Vault                 │ │ Use GPT-5 as the default?                                    Esc × │────────────────────█
-                       │ │ ────────────────────────────────────────────────────────────────── │                    █
+ Email               3 │  Choose which AI answers on this computer, and connect your own accounts.
+ Domains               │  atlas uses Hoody Free for everything.
+ Board                 │
+ Demo                  │ ┌────────────────────────────────────────────────────────────────────┐
+ Vault                 │ │ Use GPT-5 as the default?                                    Esc × │nding   Advanced    1 ›
+                       │ │ ────────────────────────────────────────────────────────────────── │────────────────────────
 On atlas ▾             │ │ ┌───────────────────────────────────────────────────┐              │────────────────────█
- Programs              │ │ │                                                   │              │                    █
- Schedules             │ │ │   for AI helper and tasks on atlas       OpenAI   │              │           [Change] █
+ Programs & apps       │ │ │                                                   │              │                    █
+ Schedules             │ │ │   for AI helper and tasks on atlas       OpenAI   │              │────────────────────█
  Scripts               │ │ │   O GPT-5                                         │              │                    █
- Logs                  │ │ │                                                   │              │                    █
+ Logs                  │ │ │                                                   │              │           [Change] █
  Tunnels               │ │ └───────────────────────────────────────────────────┘              │                    █
- Notes                 │ │                                                                    │           [Change]
+ Notes                 │ │                                                                    │                    █
 ▌AI    Waiting for you │ │ • Your AI helper and tasks switch to this model.                   │
- VMs                   │ │ • Bots with their own model keep it: release-notes.                │
+ VMs                   │ │ • Bots with their own model keep it: release-notes.                │           [Change]
                        │ │ • Agents with their own model keep it: reviewer.                   │
                        │ │ • Use of this model is billed to your OpenAI account.              │
-                       │ │                                                                    │────────────────────
-                       │ │                                         [Cancel]   Use this model  │
-                       │ └────────────────────────────────────────────────────────────────────┘ccounts  [↻ Refresh]
-                       │
-Account                │    Provider                     How it connects          Status               Used by
- Plans & Billing       │    H Hoody AI                   Included with Hoody      ● Ready              2 Bots
- Referrals             │    O OpenAI                     Your key                 ● Ready              1 Bot      ⋯
- Keys and tokens       │
+                       │ │                                                                    │
+                       │ │                                         [Cancel]   Use this model  │────────────────────
+                       │ └────────────────────────────────────────────────────────────────────┘
+                       │  / Search                                                          2 accounts  [↻ Refresh]
+Account                │
+ Plans & Billing       │    Provider                     How it connects          Status               Used by
+ Referrals             │    H Hoody AI                   Included with Hoody      ● Ready              2 Bots
+ Keys and tokens       │    O OpenAI                     Your key                 ● Ready              1 Bot      ⋯
  API                   │
  Notifications      26 │  ── Your own plans ───────────────────────────────────────────────────────────────────────
  Account               │  Sign in with your own Claude, Google or ChatGPT account. Its models can

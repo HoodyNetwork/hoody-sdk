@@ -1,0 +1,30 @@
+/* Get a computer in the browser: short fields two by two, one under the other where it is narrow. */
+.pairs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: var(--sp-5) var(--sp-4);
+  align-items: start;
+}
+
+.wholeRow {
+  grid-column: 1 / -1;
+}
+
+/* The computer's colour, in the row of its name: a small square, with the button's whole size around it to press. */
+.pairs .dye {
+  border-color: transparent;
+  background: linear-gradient(var(--dye), var(--dye)) center / 22px 22px no-repeat;
+}
+
+.pairs .dye svg {
+  visibility: hidden;
+}
+
+/* What it comes with, in one line; on a phone the signs wrap under the title. */
+.comes { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-5); }
+.comes h3 { margin: 0; color: var(--hx-title); font: 600 15px/22px var(--font-text); }
+.comes ul { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); margin: 0; padding: 0; list-style: none; }
+.comes li { display: inline-flex; align-items: center; gap: var(--sp-2); color: var(--hx-ink); font: 500 14px/20px var(--font-text); }
+.comes li[data-off] { color: var(--hx-muted-text); }
+.comes li[data-off] svg { opacity: .4; }
+.change { display: flex; gap: var(--sp-3); align-items: center; margin-inline-start: auto; color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); }

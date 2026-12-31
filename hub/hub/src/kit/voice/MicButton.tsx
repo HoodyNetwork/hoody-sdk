@@ -28,7 +28,7 @@ export function MicButton({ reason, restart, busy, onPress }: MicButtonProps) {
   if (reason === 'agentOld' && restart) return <RestartReason label={t('mic.label')} reason={t('mic.why.agentOld')} chipIcon="mic" {...restart} />;
   if (reason) return <ReasonButton reason={t(`mic.why.${reason}`)} chipIcon="mic">{t('mic.label')}</ReasonButton>;
   return (
-    <Button variant="secondary" chipIcon="mic" busy={busy} onPress={onPress}>
+    <Button variant="secondary" chipIcon="mic" data-talk-start="" busy={busy} onPress={onPress}>
       {t('mic.label')}
     </Button>
   );

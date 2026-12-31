@@ -1,0 +1,11 @@
+/* The sentence over a list of realms, on the rows' own edge. */
+.what {
+  margin: 0;
+  padding: var(--sp-3) var(--sp-4);
+  color: var(--hx-muted);
+  font: var(--t-small);
+  overflow-wrap: anywhere;
+}
+
+/* The phone sheet's rows and headings stand 12 px in. */
+.sheet { padding-inline: var(--sp-3); }

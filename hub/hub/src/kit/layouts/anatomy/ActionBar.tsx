@@ -7,6 +7,7 @@ import { Button, cx, IconButton, LinkButton } from '../../controls/Button';
 import { chipGlyph } from '../../controls/chipGlyph';
 import { useContentNarrow } from '../../media';
 import { ActionMenu, type MenuList } from '../../overlays/Menu';
+import { NamedMenu } from '../../overlays/NameMenu';
 import { useStrings } from '../../strings';
 import kitStrings from '../../strings.en.json';
 import { useFocusFollow } from './focusFollow';
@@ -192,10 +193,12 @@ export interface ActionBarProps extends SectionActions {
   size?: 'sm' | 'md';
   /** The primary is not drawn here (a Section moves it into its empty state). */
   withoutPrimary?: boolean;
+  /** The bar stands in the head of the one thing the page is about: the thing's name opens the bar's More menu too. */
+  ofName?: boolean;
 }
 
 /** Group the actions that apply to the current selection. */
-export function ActionBar({ label, size = 'md', withoutPrimary, ...actions }: ActionBarProps) {
+export function ActionBar({ label, size = 'md', withoutPrimary, ofName, ...actions }: ActionBarProps) {
   if (import.meta.env.DEV) assertDistinct(actions);
   const t = useStrings(kitStrings);
   // The fold reads the `content` container the bar sits in, as the kit's `@container content` rules beside it do (the AI
@@ -216,6 +219,7 @@ export function ActionBar({ label, size = 'md', withoutPrimary, ...actions }: Ac
     [anchor, followRoot],
   );
   if (!drawn && shown.length === 0 && menu.length === 0) return null;
+  const More = ofName ? NamedMenu : ActionMenu;
   // Every control an icon: the bar holds the title's line on a phone (.panelHead reads data-compact).
   const icons = narrow && [...shown, drawn].every((a) => a === undefined || isCompact(a, narrow)) && (drawn !== undefined || shown.length > 0);
   return (
@@ -224,7 +228,7 @@ export function ActionBar({ label, size = 'md', withoutPrimary, ...actions }: Ac
         <ActionControl key={a.id} action={a} variant="secondary" size={size} iconOnly={isCompact(a, narrow)} />
       ))}
       {drawn && <ActionControl action={drawn} variant="primary" size={size} iconOnly={isCompact(drawn, narrow)} />}
-      {menu.length > 0 && <ActionMenu items={menu} label={t('action.more')} size={size} />}
+      {menu.length > 0 && <More items={menu} label={t('action.more')} size={size} />}
     </div>
   );
 }

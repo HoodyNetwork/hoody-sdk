@@ -10,7 +10,7 @@
  Vault                 │  How often          Every 30 minutes             Spent         │  Delete                     │
                        │  Next run           in 18 minutes                Started       └─────────────────────────────┘
 On atlas ▾             │  Last run           12 minutes ago
- Programs              │
+ Programs & apps       │
  Schedules             │  How long it lasts  Until its chat closes or the AI on atlas restarts. It is not kept after
  Scripts               │                     that.
  Logs                  │

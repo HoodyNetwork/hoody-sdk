@@ -10,7 +10,7 @@
  Vault                 │  Each computer you pick joins this realm and keeps its other realms and
                        │  its project. Skip this to start empty.
 On this computer       │  ✗ We couldn't list your computers. You can still create the realm empty.
- Programs              │    The server had a problem. Try again in a moment.
+ Programs & apps       │    The server had a problem. Try again in a moment.
  Schedules             │    [Try again]
  Scripts               │    ▸ Details
  Logs                  │

@@ -5,7 +5,17 @@
   min-width: min(100%, calc(4 * var(--sp-10)));
 }
 
-/* The saved policy's lines at the end of a ruled row: one width of the list for every row, so the lines of each part
+/* A few short lines at the end of a ruled row, on the edge where the other rows' values end. */
+.short {
+  display: grid;
+  gap: var(--sp-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: end;
+}
+
+/* The saved policy's whole sentences at the end of a ruled row: one width of the list for every row, so the lines of each part
    start at one edge, whatever the length of the part's name. Never wider than its own column, so a long name in another
    language narrows the lines and never lies under them. */
 .rules {

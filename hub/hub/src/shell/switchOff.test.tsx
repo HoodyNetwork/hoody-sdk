@@ -2,6 +2,7 @@
 // - /dashboards and /dashboards/<id> are addresses like any the Hub does not know: the same page, the same requests;
 // - an account that has an own theme on (the API's word own:<id>, the vault's list and a document) gets the Hub of an
 //   account without one: the same menu, account menu and shell, no read of its themes in the vault, and nothing written.
+import '@app/fixtures';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
@@ -21,7 +22,7 @@ import { installThemeApply } from './themePreview';
 import { startThemeSwitch } from './themeSwitch';
 
 vi.hoisted(() => vi.stubGlobal('__HUB_DESIGNER__', false)); // a manifest reads it when it loads
-vi.mock('../ask', () => ({ AskPanel: () => null, focusAsk: () => false, askHasFocus: () => false, useAskWaiting: () => false, useAskActivityLabel: () => ({ activity: null, label: '' }) }));
+vi.mock('../ask', () => ({ AskPanel: () => null, focusAsk: () => false, askHasFocus: () => false, useAskWaiting: () => false, useOpenGates: () => new Set<string>(), useAskActivityLabel: () => ({ activity: null, label: '' }) }));
 
 const OWN = 'own:abcd1234';
 const KEPT = { 'hoody.hub-themes': JSON.stringify({ v: 1, active: OWN, entries: [{ id: 'abcd1234', name: 'My shop', place: 'home', at: 1 }] }), 'hoody.hub-theme.abcd1234': '{"v":3}' };
@@ -41,7 +42,8 @@ function answer(c: Call): Reply {
 }
 
 beforeEach(() => {
-  vi.stubGlobal('matchMedia', (media: string) => ({ matches: media.includes('>='), media, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, onchange: null, dispatchEvent: () => false }));
+  // A wide window, in both ways a query can ask for it: the menu then shows an area's list beside its signs.
+  vi.stubGlobal('matchMedia', (media: string) => ({ matches: media.includes('>=') || media.includes('min-width'), media, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, onchange: null, dispatchEvent: () => false }));
   localStorage.clear();
 });
 afterEach(() => {
@@ -50,6 +52,20 @@ afterEach(() => {
 });
 
 const texts = (els: Iterable<Element>): string[] => [...els].map((e) => `${e.getAttribute('href') ?? ''} ${e.textContent?.trim() ?? ''}`);
+
+/** Waits until the menu has its Bots rows and neither it nor what was asked for changes any more: how soon a part loads or an answer
+ *  comes differs from one sign-in to the next, on the same address too. */
+async function still(): Promise<void> {
+  const now = () => JSON.stringify([texts(document.querySelectorAll('[data-hub-sidebar] a, [data-hub-sidebar] button')), calls.length, queryClient.isFetching()]);
+  await waitFor(() => expect(document.querySelector('[data-hub-sidebar] a[href="#/bots?view=all"]')).not.toBeNull(), { timeout: 20_000 });
+  const end = Date.now() + 20_000;
+  for (let was = '', same = 0; same < 5 && Date.now() < end;) {
+    await act(async () => { await new Promise((r) => setTimeout(r, 100)); });
+    const is = now();
+    same = is === was ? same + 1 : 0;
+    was = is;
+  }
+}
 
 /** A fresh sign-in at `path` for an account whose theme is `on`: what is drawn, and what was asked for. */
 async function hub(path: string, on: string, kept: Record<string, string> = {}) {
@@ -72,10 +88,15 @@ async function hub(path: string, on: string, kept: Record<string, string> = {}) 
       await settle();
     });
     await waitFor(() => expect(document.querySelector('#hub-main')!.textContent).not.toBe(''));
+    await still();
     const page = document.querySelector('#hub-main')!.textContent!.replaceAll(path, '<path>');
     const menu = texts(document.querySelectorAll('[data-hub-sidebar] a, [data-hub-sidebar] button'));
     const shell = renderHook(() => useReadyShellTheme()).result.current;
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: strings['top.account'] })); await settle(); });
+    // The account menu stands in the menu's own area; its button names the person first. What is in it loads as it is first opened (account/PersonMenu.tsx).
+    await act(async () => { fireEvent.click(document.querySelector('[data-column="strip"] [data-area="account"]')!); await settle(); });
+    const opener = await screen.findByRole('button', { name: new RegExp(`, ${strings['top.account']}$`) });
+    await act(async () => { fireEvent.click(opener); await settle(); });
+    await screen.findByRole('menuitem', { name: strings['account.signOut'] }, { timeout: 20_000 });
     const account = texts(document.querySelectorAll('[role^="menuitem"]'));
     return { page, menu, account, shell, root: [...document.documentElement.attributes].map((a) => `${a.name}=${a.value}`).sort(), sheets: document.querySelectorAll('style, link[rel="stylesheet"]').length, asked: calls.map((c) => `${c.method} ${c.url.replace(/^.*\/api\/v1/, '')}`).sort() };
   } finally {
@@ -92,7 +113,7 @@ it('no page answers /dashboards: it is an address the Hub does not know, and ask
   const unknown = await hub('/no-such-page', 'full');
   expect(unknown.page).not.toBe(home.page);
   for (const path of ['/dashboards', '/dashboards/abcd1234']) expect(await hub(path, 'full'), path).toEqual(unknown);
-});
+}, 120_000); // several sign-ins, each waited for
 
 it('an own theme that is on for the account: the Hub of an account without one, and the vault left alone', async () => {
   await hub('/home', 'full'); // what the shell loads late, as above
@@ -104,4 +125,4 @@ it('an own theme that is on for the account: the Hub of an account without one, 
   expect(had.asked.length).toBeGreaterThan(0);
   expect(had.asked.filter((a) => a.includes('hub-theme') || !a.startsWith('GET '))).toEqual([]);
   expect(Object.fromEntries(vault)).toEqual(KEPT);
-});
+}, 120_000);

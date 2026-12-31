@@ -22,6 +22,7 @@ import {
 import { defaultRangeExtractor, useVirtualizer, type Range } from '@tanstack/react-virtual';
 import { themePreviewLive } from '@core/themeApply';
 import { memo, type CSSProperties, Fragment, type KeyboardEvent, type ReactNode, type MouseEvent, type PointerEvent, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Focusable, Menu, MenuItem, MenuSection, MenuTrigger, Popover, Header, Separator } from 'react-aria-components';
 import { sameListProps } from '../listMemo';
 import { Button, IconButton, cx } from '../controls/Button';
@@ -33,19 +34,24 @@ import { CardEdge, CardScope, TABLE_CUT, useCardCut } from '../layouts/CardEdge'
 import { InCard } from '../layouts/cardScope';
 import { CutFrame } from '../layouts/CutFrame';
 import { toolbarSizeProps, type ToolbarSize } from '../layouts/PageHeader';
-import { useListPane } from '../layouts/pane';
+import { POPOVER_OFFSET } from '../overlays/shared';
+import { HeadSlot } from '../layouts/headSlot';
+import { useDetailPane, useListPane } from '../layouts/pane';
 import { jumpTakes } from '../jumpWait';
 import { useMedia, useRowFit } from '../media';
 import { ExtLink, TextButton, autolink } from '../controls/Link';
 import { SR_ONLY } from '../controls/SrOnly';
 import { InfoTip } from '../overlays/InfoTip';
+import { useIsPhone } from '../overlays/shared';
 import { Tooltip } from '../overlays/Popover';
-import { ActionMenu, runMenuAction, type MenuEntry } from '../overlays/Overlays';
+import { ActionMenu, MenuFrame, menuPopoverClass, runMenuAction, type MenuAbout, type MenuEntry } from '../overlays/Overlays';
+import { MenuSign } from '../overlays/MenuSign';
 import { EmptyPlace, EmptyState, ErrorState, LoadingNote, Skeleton, TableSkeletonBody } from '../states/States';
 import { SpecEmpty } from '../layouts/anatomy/StateBody';
 import type { EmptySpec } from '../layouts/anatomy/types';
 import { NoMatchState } from '../states/Recipes';
 import { errorSentenceNode, useErrorInfo } from '../states/ErrorDetails';
+import { keyRefused } from '../states/errorDetails.pure';
 import { Band } from '../states/Band';
 import stateStrings from '../states/strings.en.json';
 import { motionOff } from '../perf';
@@ -59,18 +65,20 @@ import { latinDir } from './latinDir';
 import { OwnDirection } from './OwnDirection';
 import { observeScrollFromNow, useRowScroll } from './rowScroll';
 import { useDrawnType } from './drawnType';
-import { CellPlaceContext } from './cellPlace';
-import { CELL_PAD as FIT_CELL_PAD, CHIP_FACETS_MAX, type CellType, type ColumnSpec, EDGE_PAD, type Edges, FIT_MAX, type ListRole, NARROW_TOOLBAR_BELOW, type TextMetrics, fitWidth, formatSort, headerLines, headerWidth, headerWrapWidth, listLabelOf, pageSlice, parseSort, planCards, planColumns, planList, sheetWidths, tableFits, textWidth, toolbarSteps, edgePadOf } from './DataTableLayout';
+import { CellPlaceContext, LineColumnsContext, NO_LINES } from './cellPlace';
+import { CELL_PAD as FIT_CELL_PAD, CHIP_FACETS_MAX, type CellType, type ColumnSpec, EDGE_PAD, type Edges, FIT_MAX, FIT_ROWS, type ListRole, NARROW_TOOLBAR_BELOW, type TextMetrics, fitWidth, formatSort, headerLines, headerWidth, headerWrapWidth, listLabelOf, pageSlice, parseSort, planCards, planList, planWithLines, sheetWidths, tableFits, textWidth, toolbarSteps, edgePadOf } from './DataTableLayout';
 
 export { CHIP_FACETS_MAX } from './DataTableLayout';
 import { type DataView } from './DataTableView';
 import { busyMark } from './busy';
+import { ComputerSquare } from './ComputerSquare';
 import { decodeTablePrefs, mergeTablePrefs, tableDensity, tablePrefsKey, type TablePrefs } from './tablePrefs';
 import { useTableTheme } from './DataTable.theme';
 import { bulkPicks, drawnMember, flattenItems, groupParents, itemKey, type Item, type TableGroup } from './DataTableItems';
 
 export type { TableGroup } from './DataTableItems';
 import { splitActions, type RowAction, type RowActionEntry, type RowActionState } from './DataTableActions';
+import { runRowKey } from './rowKeys';
 
 export { splitActions } from './DataTableActions';
 export type { RowAction, RowActionEntry, RowActionState, RowActionSplit } from './DataTableActions';
@@ -81,7 +89,14 @@ import { useMarkAllName } from './markAllName';
 import { type Presentation, type PresentationItem, PresentationFitContext, PresentationSwitch, useCardsOrList } from './Presentation';
 import { CELL_PAD, HOVER_W, MENU_W, inlineWidth } from './rowControlMetrics';
 import { tagMetrics } from './pillMetrics';
+import { openMarks } from '../openMarks';
 import s from './DataTable.module.css';
+
+const OPEN_IN_ROW = [
+  { box: 'tr', open: '[aria-expanded="true"]', mark: 'data-holds-open' },
+  { box: 'tr', open: '[data-row-menu] [aria-expanded="true"]', mark: 'data-menu-open' },
+  { box: '[data-row-menu]', open: '[aria-expanded="true"]', mark: 'data-holds-open' },
+];
 
 /** The pager's numbers, grouped as the language in use writes them (1.201 in German). */
 const pagerNumber = byLocale((l) => new Intl.NumberFormat(l));
@@ -132,6 +147,12 @@ declare module '@tanstack/react-table' {
      * room allows, so the label breaks only in a narrow table. Tables only: the terminal's header is one line. Not with
      * stickyGroups: its group rows stick under a one-line header. */
     headerWraps?: boolean;
+    /** The id of the column whose cell shows this column's words as its second line. With room to spare the words stand
+     * in this column and each row is one line; with less, this column is the first to go and the cell draws the line
+     * itself: it asks `useLineColumn(<this column's id>)` (kit) and leaves the line out while that is true. Give this
+     * column `fitText`, and `fitText` with `fitPad` to each column that must stay whole beside it (the name first of all).
+     * Web tables only: never a column of a list row, a card or a terminal. */
+    lineOf?: string;
     /** Off until the user turns it on in the view menu. */
     defaultHidden?: boolean;
     /** Never hidden, by the view menu or by width (the name column). Implies priority 1. */
@@ -160,13 +181,10 @@ declare module '@tanstack/react-table' {
     /** A list-row field whose content wraps inside it onto the lines it needs, never cut and never past it (a link whose
      * words are its whole visible name): words and links wrap, a run with no break point breaks anywhere, atoms (Tag,
      * StatusPill) wrap whole between each other, and its listLabel wraps within its half of the field. Off by default:
-     * a field keeps one line and is cut only when wider than the whole line. On a line that holds controls the field
-     * keeps the line's hit height as its minimum. On the list primary (the item name, line 1) the name wraps whole
-     * onto the lines it needs the same way. A multi-line lead spans both lines beside the name and metadata. */
+     * plain text can shorten beside whole fields. A primary keeps the name on one line and can wrap its notes.
+     * A multi-line lead spans both lines beside the name and metadata. */
     listWraps?: boolean;
-    /** A list-row field that takes the rest of line 2 and never moves onto a line of its own: it starts from no width,
-     * so the fields before it and the row's inline word keep their place beside it, and line 2 stays one line (a row of
-     * constant height). Its cell decides what it cuts (a sentence with an ellipsis) and what stays whole. List rows only. */
+    /** A list field that grows into the remaining space. Its cell decides which words to shorten. */
     listFill?: boolean;
     /** The list row's status stands in a column of its own right before the row's menu, level with it: a time, on one line
      * in every row. The row's word button stands before it. A narrow list keeps it at the end of line 1. The row's lead
@@ -255,6 +273,8 @@ export interface DataTableProps<T> {
   columns: TableOptions<T>['columns'];
   /** Return a stable key across sorting and filtering. */
   getRowId?: (row: T) => string;
+  /** The head of a row's ⋯ menu: its sign, name and one fact. Defaults to the row's own name (the primary column, when it is plain text). */
+  menuAbout?: (row: T) => MenuAbout | undefined;
   /** A read is in progress. */
   isLoading?: boolean;
   /** A load error: ErrorState with Try again (or a warning band when stale data is kept). */
@@ -276,6 +296,8 @@ export interface DataTableProps<T> {
   emptyAppearance?: 'ticket';
   /** "No <items> match" text for the no-match state (defaults to the kit's). */
   noMatch?: string;
+  /** The no-match state's main action, where the same words can find more elsewhere (NoMatchState `further`). */
+  noMatchFurther?: { readonly label: string; readonly onPress: () => void } | undefined;
   /** Search box: true, or its placeholder. URL-kept under `searchParam`. With a `view` the box
    * shows unless this is false. */
   search?: boolean | string;
@@ -311,6 +333,13 @@ export interface DataTableProps<T> {
   bulkActions?: (rows: T[]) => ReactNode;
   /** Keep Select in sight on lists with optional checks. In a narrow list its label becomes the icon's tooltip. */
   selectInToolbar?: boolean;
+  /** For a list in a narrow pane: while rows are picked, their bar (count, actions, Clear) stands alone in the toolbar's
+   *  place; both do not fit beside each other there. The terminal's toolbar wraps and keeps both. */
+  bulkAlone?: boolean;
+  /** The view menu's Select line in the page's own words, where they say what the picks are for ("Select chats to export"). */
+  selectLabel?: string;
+  /** That line's icon: a tick reads as "on" beside the ticked choices below it. */
+  selectIcon?: IconName;
   /** Every action of a row, declared once (⋯ menu, inline button, hover icons, keys). */
   actions?: (row: T) => readonly RowActionEntry[];
   /** Controls at the end of the toolbar (a secondary action; the primary lives in the page header). They take a
@@ -538,6 +567,20 @@ function headerLabel<T>(c: ColumnDef<T, unknown>): string {
   return c.meta?.label ?? (typeof c.header === 'string' ? c.header : '');
 }
 
+/** The width a scroll box has for its rows, read at once: without its bar, or the room it keeps for one (--keep-room), or
+ *  would keep as a table (--plan-room: a list of a table that picks its form by this width).
+ *  From the computed width, never getBoundingClientRect: a dialog that opens by growing is still small there, and its
+ *  table would start as a list. Undefined where nothing has a size (a hidden box, a test DOM).
+ *  That width holds the box's padding, and one look keeps a selected row's bar in it, before the rows (--bar-out): not theirs. */
+function roomNow(box: HTMLElement): number | undefined {
+  const cs = getComputedStyle(box);
+  const before = Number.parseFloat(cs.getPropertyValue('padding-inline-start')) || 0;
+  const whole = (/^\d+(?:\.\d+)?px$/.test(cs.width) ? Number.parseFloat(cs.width) : 0) - before;
+  const keep = Math.max(...['--keep-room', '--plan-room'].map((v) => Number.parseFloat(cs.getPropertyValue(v)) || 0));
+  const room = whole - Math.max(box.offsetWidth - box.clientWidth, keep);
+  return whole > 0 && room > 0 ? room : undefined;
+}
+
 /** A header's words. A plain-string header with meta.headerWraps keeps the words before its last space on one line, so
  * when its column is narrow it breaks there and only there: "Cores /" over "threads" (plain spaces, so its accessible
  * name is the label as written). Any other header: undefined (the caller renders it as TanStack does). */
@@ -569,7 +612,7 @@ function StaleBand({ error, onRetry }: { error: unknown; onRetry?: () => void })
       flush
       error={info ? error : undefined}
       actions={
-        onRetry && (
+        onRetry && !keyRefused(info) && (
           <Button variant="ghost" size="sm" onPress={onRetry}>
             {t('action.retry')}
           </Button>
@@ -710,6 +753,40 @@ function escEndsSelecting(e: { key: string; defaultPrevented: boolean; target: E
  *  sort, selection, row actions, groups and paging. */
 export const DataTable = memo(TableView, sameListProps) as typeof TableView;
 
+// The grid gives the action the remainder after the group name. Remember the
+// worded width while the same, potentially focused, control shows just its sign.
+function fitGroup(extra: HTMLSpanElement | null) {
+  if (!extra || typeof ResizeObserver === 'undefined') return;
+  const content = extra.firstElementChild;
+  if (!content) return;
+  let room = 0;
+  let full = 0;
+  const observer = new ResizeObserver(entries => {
+    const folded = extra.hasAttribute('data-sign');
+    for (const entry of entries) {
+      if (entry.target === extra) room = entry.contentRect.width;
+      else if (!folded) full = entry.borderBoxSize?.[0]?.inlineSize ?? entry.contentRect.width;
+    }
+    extra.toggleAttribute('data-sign', full > room);
+  });
+  const buttons = content.querySelectorAll<HTMLElement>('button, a[href]');
+  const titles: HTMLElement[] = [];
+  for (const button of [content, ...buttons]) {
+    if (!(button instanceof HTMLElement) || !button.matches('button, a[href]') || button.title) continue;
+    const name = button.getAttribute('aria-label') || button.textContent?.trim();
+    if (!name) continue;
+    button.title = name;
+    titles.push(button);
+  }
+  observer.observe(extra);
+  observer.observe(content, { box: 'border-box' });
+  return () => {
+    observer.disconnect();
+    extra.removeAttribute('data-sign');
+    for (const button of titles) button.removeAttribute('title');
+  };
+}
+
 function TableView<T>(props: DataTableProps<T>) {
   const view = props.view;
   // The slanted close: a framed table that is no rail and sits in no card gets the cut corner (CardEdge.module.css).
@@ -723,6 +800,7 @@ function TableView<T>(props: DataTableProps<T>) {
     emptySpec,
     emptyAppearance,
     noMatch,
+    noMatchFurther,
     searchParam = 'q',
     searchText,
     countLabel,
@@ -730,6 +808,9 @@ function TableView<T>(props: DataTableProps<T>) {
     selectable,
     bulkActions,
     selectInToolbar,
+    bulkAlone,
+    selectLabel,
+    selectIcon,
     actions,
     toolbarEnd,
     markAll,
@@ -808,6 +889,13 @@ function TableView<T>(props: DataTableProps<T>) {
   const t = useStrings(kitStrings);
   const tt = useStrings(tableStrings);
   const pane = useListPane();
+  const detail = useDetailPane();
+  // A split can change the list's framing while its search still has focus.
+  const localTools = Boolean(bare || !outermost || detail || (pane.flush && !pane.list));
+  const toolbarRef = useRef<HTMLDivElement>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
+  const [headSearch, setHeadSearch] = useState(false);
+  const [headCount, setHeadCount] = useState(false);
   const stored = useMemo(() => readStored(storageKey), [storageKey]);
   const [urlQuery, setUrlQuery] = useSearchParam(view ? '__noq' : searchParam);
   const query = view ? view.q : urlQuery;
@@ -894,30 +982,43 @@ function TableView<T>(props: DataTableProps<T>) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const [scrollEl, setScrollEl] = useState<HTMLDivElement | null>(null);
+  const [measured, setMeasured] = useState<number | undefined>(undefined);
+  // The box is measured as it arrives, before anything is painted: with no width yet, a narrow box would show every column
+  // squeezed into it.
   const scrollCallback = useCallback((el: HTMLDivElement | null) => {
     scrollRef.current = el;
     setScrollEl(el);
+    const now = el ? roomNow(el) : undefined;
+    if (now !== undefined) setMeasured(now);
   }, []);
-  const [width, setWidth] = useState(Number.POSITIVE_INFINITY);
+  // A row shows its actions while something in it is open.
+  useLayoutEffect(() => (scrollEl ? openMarks(scrollEl, OPEN_IN_ROW) : undefined), [scrollEl]);
+  // The first drawing comes before the box is there. A phone's window says it then: the box is never wider, so rows that are
+  // there at once (coming back to a page) are drawn as the list they stay, not as a table that is thrown away for it.
+  const phone = useIsPhone();
+  const width = measured ?? (phone ? window.innerWidth : Number.POSITIVE_INFINITY);
   // The room of the scroll box's bar (--keep-room, DataTable.module.css) while there is nothing to scroll: the rows then run to
   // the frame and hold that room inside their last cell. `width` is without it either way, so the plan, and every row's
   // height with it, is the same with the bar and without one: the answer cannot turn itself round.
   const [endRoom, setEndRoom] = useState(0);
-  const measureRest = useCallback((box: HTMLElement): number => {
+  const measureRest = useCallback((box: HTMLElement) => {
     const keep = Number.parseFloat(getComputedStyle(box).getPropertyValue('--keep-room')) || 0;
     setEndRoom(keep > 0 && box.scrollHeight <= box.clientHeight + 1 ? keep : 0);
-    return keep;
   }, []);
   useEffect(() => {
     if (!scrollEl || typeof ResizeObserver === 'undefined') return;
     const ro = new ResizeObserver(([entry]) => {
       if (!entry) return;
-      const keep = measureRest(scrollEl);
-      setWidth(keep > 0 ? Math.min(entry.contentRect.width, scrollEl.getBoundingClientRect().width - keep) : entry.contentRect.width);
+      // Drawn at once, in the picture the new width belongs to: a phone that turns or a panel that opens would else show
+      // the old columns in the new box first.
+      flushSync(() => {
+        measureRest(scrollEl);
+        setMeasured(roomNow(scrollEl) ?? entry.contentRect.width);
+      });
     });
     ro.observe(scrollEl);
     // Its rows can outgrow a box that keeps its size.
-    const rowsRo = new ResizeObserver(() => void measureRest(scrollEl));
+    const rowsRo = new ResizeObserver(() => measureRest(scrollEl));
     if (scrollEl.firstElementChild) rowsRo.observe(scrollEl.firstElementChild);
     return () => { ro.disconnect(); rowsRo.disconnect(); };
   }, [scrollEl, measureRest]);
@@ -948,6 +1049,9 @@ function TableView<T>(props: DataTableProps<T>) {
     manualSorting: Boolean(view),
     manualFiltering: Boolean(view),
     onSortingChange: setSorting,
+    // A list that opens sorted: a press on the sorted column turns its order round, always, and never switches sorting off
+    // (that looked like a press that lost the order). Any other list keeps the third press: it leads back to the page's own order.
+    enableSortingRemoval: view ? !view.opensSorted : !initialSort?.length,
     onColumnVisibilityChange: setVisibility,
     globalFilterFn: (row, _col, value: string) => {
       const needle = value.trim().toLowerCase();
@@ -1031,14 +1135,17 @@ function TableView<T>(props: DataTableProps<T>) {
     }
     onRowAction?.(row.original);
   };
+  // The actions column is as wide as the widest of all matching rows needs, not of the page shown: a new sort or the next
+  // page never moves the columns under the pointer. A very long list keeps to the rows drawn.
+  const matched = view && !view.serverMode && view.matchedRows.length <= FIT_ROWS ? view.matchedRows : undefined;
   const actionsWidth = useMemo(() => {
     if (actions) {
       let hover = 0;
       let inline = 0;
       let menu = false;
       let chevron = false;
-      for (const id of actionMap.keys()) {
-        const split = splitOf(id, 'table');
+      for (const list of matched ? matched.map((r) => actions(r)) : actionMap.values()) {
+        const split = splitActions(list, { presentation: 'table', pointer, rowFocused: true, hovered: false });
         hover = Math.max(hover, split.shown.filter((a) => !a.inline).length);
         const first = split.shown.find((a) => a.inline);
         if (first) inline = Math.max(inline, inlineWidth(first.short ?? first.label, first.icon !== undefined));
@@ -1049,7 +1156,7 @@ function TableView<T>(props: DataTableProps<T>) {
       return w > 0 && !menu && !chevron ? w + CELL_PAD : w;
     }
     return 0;
-  }, [actions, actionMap, splitOf, coarse]);
+  }, [actions, actionMap, matched, pointer, coarse]);
   const hasActions = actionsWidth > 0;
   /** Some row of the list has a ⋯ (rowActionCell keeps its place free on the others). */
   const listMenus = useMemo(() => [...actionMap.keys()].some((id) => splitOf(id, 'list').menu.length > 0), [actionMap, splitOf]);
@@ -1072,19 +1179,25 @@ function TableView<T>(props: DataTableProps<T>) {
     const words: Record<string, number> = {};
     const leaves = table.getAllLeafColumns();
     const sample = fitSample;
+    // Second lines that may become columns are measured over every matching row, not the page shown: turning the page then
+    // never brings a column or takes one away.
+    const matchedAll = leaves.some((c) => c.columnDef.meta?.lineOf) ? matched : undefined;
     leaves.forEach((c) => {
       const meta = c.columnDef.meta;
-      if (meta?.size !== 'fit') return;
+      // A column that holds a second line, and beside it every column that says its words, are measured whatever their size:
+      // the line becomes a column only where all of those stay whole (planWithLines).
+      if (!meta || (meta.size !== 'fit' && !meta.lineOf && !(meta.fitText && leaves.some((x) => x.columnDef.meta?.lineOf)))) return;
       const fitText = meta.fitText;
       const custom = c.columnDef.cell !== undefined && c.columnDef.cell !== textCell;
       if (import.meta.env.DEV && !fitText && (custom || !c.accessorFn)) {
         throw new Error(`hub DataTable: column ${c.id} is size 'fit' and draws its own cell (or has no value); give it fitText, the words its cell shows`);
       }
-      const texts = sample.map((r) => {
-        if (fitText) return fitText(r.original) ?? '';
-        const v = r.getValue(c.id);
-        return typeof v === 'string' ? v : typeof v === 'number' ? String(v) : '';
-      });
+      const word1 = (v: unknown) => (typeof v === 'string' ? v : typeof v === 'number' ? String(v) : '');
+      const texts = matchedAll
+        ? matchedAll.map((r, i) => (fitText ? fitText(r) ?? '' : word1(c.accessorFn?.(r, i))))
+        : sample.map((r) => (fitText ? fitText(r.original) ?? '' : word1(r.getValue(c.id))));
+      // A second line nobody has (the rows are still read, or none has one) needs no column.
+      if (meta.lineOf && !texts.some(Boolean)) return;
       // The first drawn column's lead (a stacked group's indent, a row's expand chevron) and the edge cells' padding are
       // the planner's (Edges): which column is first is known only once hidden and dropped columns are gone.
       const m = meta.fitMetrics;
@@ -1099,7 +1212,8 @@ function TableView<T>(props: DataTableProps<T>) {
       const fitTag = meta.fitTag;
       const tag = fitTag ? textWidth(sample.map((r) => fitTag(r.original) ?? ''), { ...tagMetrics(), pad: (tagMetrics().pad ?? 0) + FIT_CELL_PAD, max: FIT_MAX }) : 0;
       // A no-break space is part of its word: "6 GB" is one.
-      const word = meta.wraps ? measure(texts.flatMap((x) => x.split(/[^\S\u00a0]+/))) : 0;
+      // A column measured only for its second line keeps the least width it always had.
+      const word = meta.wraps && meta.size === 'fit' ? measure(texts.flatMap((x) => x.split(/[^\S\u00a0]+/))) : 0;
       if (tag > 0 || word > 0) {
         words[c.id] = Math.max(tag, word);
         out[c.id] = Math.max(out[c.id] ?? 0, words[c.id] ?? 0);
@@ -1108,7 +1222,7 @@ function TableView<T>(props: DataTableProps<T>) {
     return { content: out, words };
     // `columns` re-measures when the page swaps its column set (the table instance stays the same).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [table, columns, fitSample, fontsReady, drawn]);
+  }, [table, columns, fitSample, matched, fontsReady, drawn]);
 
   // The body cell under a hovering pointer owns a native tooltip while its text is cut. It is checked when the
   // pointer comes in and again after every render while it stays (a resize re-plans the widths, a refetch changes the
@@ -1175,6 +1289,7 @@ function TableView<T>(props: DataTableProps<T>) {
         content: wraps && content !== undefined && wholeHeader !== undefined ? Math.max(content, wholeHeader) : content,
         words: fitWidths.words[c.id],
         headerMin: wraps ? headerWrapWidth(lbl, c.getCanSort(), drawn) + tipW : wholeHeader,
+        lineOf: meta?.lineOf,
       });
     }
     // A table with row actions and no rows (an empty box) plans as if its rows' ⋯ column were there: empty and filled, it picks the
@@ -1188,14 +1303,17 @@ function TableView<T>(props: DataTableProps<T>) {
     // .firstCell's --sp-1 gap, 24 px. The planner gives them to the columns at the ends.
     const indent = groupBy && groups?.length && !sheet && groupHeader !== 'plain' ? (parents ? 2 * GROUP_INDENT : GROUP_INDENT) : 0;
     const edges: Edges = { start: selectable ? 0 : edgePad.start, end: hasActions ? 0 : edgePad.end, lead: indent + (renderExpanded ? 24 : 0) };
-    const p = planColumns(specs, width - reserved, edges);
+    const p = planWithLines(specs, width - reserved, edges);
     const status = table.getAllLeafColumns().find((c) => c.columnDef.meta?.list === 'status');
     const statusId = status?.columnDef.meta?.statusOf ?? status?.id;
-    return { ...p, dropped: [...legacyHidden, ...p.dropped], fits: tableFits(specs, width - reserved, statusId, edges) };
+    return { ...p, dropped: [...legacyHidden, ...p.dropped], fits: tableFits(specs.filter((x) => x.lineOf === undefined), width - reserved, statusId, edges) };
     // `columns` re-plans when the page swaps its column set (the table instance stays the same).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [table, columns, visibility, width, selectable, actionsWidth, hasActions, groupBy, groups, renderExpanded, coarse, coarsePointer, fitWidths, parents, endWidth, edgePad, actions, actionMap, drawn]);
   const dropped = useMemo(() => new Set(plan.dropped), [plan.dropped]);
+  // The second lines that stand as columns now: a cell leaves its line out only then. The same set until it changes.
+  const lineIds = plan.lines.join('\u0000');
+  const lineColumns = useMemo(() => (lineIds ? new Set(lineIds.split('\u0000')) : NO_LINES), [lineIds]);
   // Two-line list beside a detail, or once the name, status and one more column no longer fit.
   // Cards share the list's toolbar, view menu and selection rules; only the rows are drawn as cards. Beside a fill-mode
   // detail (the pane asks for list rows) cards give way to list rows.
@@ -1379,7 +1497,7 @@ function TableView<T>(props: DataTableProps<T>) {
     if (i >= 0) setFocusIndex(i);
   }, [activeId, rowItems]);
   const bodyRef = useRef<HTMLTableSectionElement>(null);
-  // List rows with a status on line 1 and their actions in the end column: each row's end column takes the widest
+  // List rows with a status and their actions in the end column: each row's end column takes the widest
   // row's actions, so the statuses end at one edge whatever each row's button says. Measured from the buttons' own
   // boxes (never from the column, which this widens); nothing is set where nothing has a size (a test DOM).
   useLayoutEffect(() => {
@@ -1387,7 +1505,7 @@ function TableView<T>(props: DataTableProps<T>) {
     if (!body) return;
     const measure = () => {
       const wraps = [...body.querySelectorAll<HTMLElement>(`:scope > tr > td > .${CSS.escape(s.listGridRows!)} > .${CSS.escape(s.rowActionsWrap!)}`)];
-      const withStatus = wraps.filter((w) => w.parentElement?.querySelector(`:scope > .${CSS.escape(s.listLines!)} > .${CSS.escape(s.listLine1!)} > .${CSS.escape(s.listStatus!)}`));
+      const withStatus = wraps.filter((w) => w.parentElement?.querySelector(`:scope > .${CSS.escape(s.listStatus!)}`));
       let widest = 0;
       for (const w of withStatus) {
         const boxes = [...w.children].map((c) => c.getBoundingClientRect()).filter((b) => b.width > 0);
@@ -1503,7 +1621,7 @@ function TableView<T>(props: DataTableProps<T>) {
   // A key on the table's own bar (its Done, a bulk action) ends the selection before the page around takes Esc to close
   // a detail. Keys from overlays opened here (portals) are not the table's.
   const onFrameKey = (e: KeyboardEvent<HTMLElement>) => {
-    if (!selectingNow || !(e.target instanceof Node) || !e.currentTarget.contains(e.target) || !escEndsSelecting(e)) return;
+    if (!selectingNow || !(e.target instanceof Node) || !(e.currentTarget.contains(e.target) || searchInput.current?.closest('[data-hub-search]')?.contains(e.target)) || !escEndsSelecting(e)) return;
     e.preventDefault();
     endSelecting.current();
   };
@@ -1673,14 +1791,8 @@ function TableView<T>(props: DataTableProps<T>) {
       case 'ContextMenu':
         e.currentTarget.querySelector<HTMLElement>('[data-row-menu] button')?.click();
         break;
-      default: {
-        const keyed = (actionMap.get(row.id) ?? []).filter((a): a is RowAction => a !== '-' && a.key === e.key);
-        if (keyed.length === 0) return;
-        // The key is this row's even while its action is off: passed on, the page's own shortcut of the same letter would
-        // act on whatever is open beside the list. A key held down is one press: its repeats run nothing.
-        const hit = keyed.find((a) => !a.isDisabled);
-        if (hit && !e.repeat) void runMenuAction(hit);
-      }
+      default:
+        if (!runRowKey(e, actionMap.get(row.id) ?? [])) return;
     }
     e.preventDefault();
   };
@@ -1689,7 +1801,8 @@ function TableView<T>(props: DataTableProps<T>) {
     if (!inRow(e)) return;
     setFocusIndex(i);
     const el = e.target as HTMLElement;
-    if (el.closest('button, a, input, label, [role="checkbox"], [data-row-actions]')) return;
+    // A page's own card can hold a field: a click into it writes there, it does not open the row.
+    if (el.closest('button, a, input, textarea, select, label, [contenteditable="true"], [role="checkbox"], [data-row-actions]')) return;
     // A tile is picked by a click (Ctrl or Cmd adds it, as do clicks while selecting) and opened by a double click.
     if (asIcons && selectable !== 'pick') {
       if (!selectable) return;
@@ -1729,7 +1842,7 @@ function TableView<T>(props: DataTableProps<T>) {
     (wrap.querySelector<HTMLElement>('button:not([disabled]), a[href]') ?? wrap).focus({ preventScroll: true });
   });
   const clearAll = () => {
-    clearedFromInside.current = wrapRef.current?.contains(document.activeElement) ?? false;
+    clearedFromInside.current = Boolean(wrapRef.current?.contains(document.activeElement) || searchInput.current?.closest('[data-hub-search]')?.contains(document.activeElement));
     if (view) {
       view.clearAll();
       return;
@@ -1818,7 +1931,7 @@ function TableView<T>(props: DataTableProps<T>) {
     state = asList ? <Skeleton variant={asCards ? 'cards' : 'list'} rows={asCards ? 9 : 8} /> : <LoadingNote />;
   } else if (matchedCount === 0 && (filtered || (allCount > 0 && !switched))) {
     // Pages that pre-filter `data` have allCount 0 under a chip; still the no-match state.
-    state = <NoMatchState onClear={clearAll} title={noMatch} size="sm" />;
+    state = <NoMatchState onClear={clearAll} title={noMatch} size="sm" {...(noMatchFurther ? { further: noMatchFurther } : {})} />;
   } else if (matchedCount === 0 && switched) {
     // An empty box of a required switch (Active | Ended), whether or not the other box has rows: Clear filters keeps
     // the switch, so it could not help; the table's empty state shows, and its toolbar stays so the switch does too.
@@ -1834,6 +1947,19 @@ function TableView<T>(props: DataTableProps<T>) {
   // so with no bar a person on a phone has no sign of the mode and no button to end it.
   const selectingEmpty = Boolean(selectable && bulkActions && asList && listChecks && !pick && bulkRows.length === 0);
   const showBulk = Boolean(selectable && bulkActions && (bulkRows.length > 0 || selectingEmpty));
+  // bulkAlone: the view menu's button leaves with the rest of the toolbar, and the closing menu gives the focus back to
+  // it, so the focus is lost. It goes to the bar that stands there now.
+  const barAlone = showBulk && Boolean(bulkAlone);
+  useEffect(() => {
+    if (!barAlone) return;
+    let frames = 0;
+    const look = () => {
+      if (document.activeElement === document.body) toolbarRef.current?.querySelector('button')?.focus();
+      else if (++frames < 40) frame = requestAnimationFrame(look);
+    };
+    let frame = requestAnimationFrame(look);
+    return () => cancelAnimationFrame(frame);
+  }, [barAlone]);
   // While the bulk bar shows, its own Clear or Done is the one way out: the toolbar button would be a second one.
   const compactSelect = selectInBar && !showBulk && width < 600;
   const renderSelect = (words: boolean) => {
@@ -1858,7 +1984,7 @@ function TableView<T>(props: DataTableProps<T>) {
   const presentShown = presentChoice !== undefined && pane.presentation !== 'list';
   const cardsOrList = useCardsOrList();
   const presentItems = presentChoice?.items ?? cardsOrList;
-  const countShown = !isLoading && !(error && !staleKept);
+  const countShown = !isLoading && !(error && !staleKept) && (localTools || !headCount || filtered);
   // The first read of a column table: one loading line per column, in that column's cell, under the real header.
   const columnSkeleton = !(error && !staleKept) && Boolean(isLoading) && !data && !asList;
   // The second filter tier: the row keeps the segmented filters, the bar under it every chip. Never for list rows (they
@@ -1875,6 +2001,7 @@ function TableView<T>(props: DataTableProps<T>) {
   const steps = toolbarSteps({
     filters: rowFilters.length > 0,
     chips: listSwitch || (!(asList && !asTiles) && !manyFacets),
+    filtersSay: rowFilters.some((f) => f.required),
     listSwitch,
     count: countShown,
     present: presentShown,
@@ -1883,7 +2010,6 @@ function TableView<T>(props: DataTableProps<T>) {
     endFolds: !noViewMenu && (selectButton !== null || marks !== undefined) && (Boolean(toolbarEnd) || marks === undefined),
     end: Boolean(toolbarEnd) || marks !== undefined,
   });
-  const toolbarRef = useRef<HTMLDivElement>(null);
   const pageEndFocus = useRef<HeldFocus>(null);
   // Clear all alone in row 1 leaves with the filters it clears: focus goes to the first filter control still drawn, in
   // row 1 (a segmented filter, the folded Filters button), else the first chip of the second tier.
@@ -1891,7 +2017,8 @@ function TableView<T>(props: DataTableProps<T>) {
     toolbarRef.current?.querySelector<HTMLElement>(FILTER_CONTROL) ?? wrapRef.current?.querySelector<HTMLElement>('[data-toolbar-tier="2"]')?.querySelector<HTMLElement>(FILTER_CONTROL);
   // What the row holds, never the values in it: a filter changed in an open popover never resets the fit.
   const fitKey = [
-    steps.map((x) => `${x.filters}${x.count ? 1 : 0}${x.present}${x.actions}${x.endMenu ? 1 : 0}${x.endRow ? 1 : 0}`).join(','),
+    !localTools && headSearch ? 'head' : 'local',
+    steps.map((x) => `${x.filters}${x.count ? 1 : 0}${x.present}${x.actions}${x.endMenu ? 1 : 0}${x.endRow ? 1 : 0}${x.room ? 1 : 0}`).join(','),
     rowFilters.map((f) => `${f.id}:${f.label}:${f.display ?? ''}`).join('|'),
     tbActions.map((a) => `${a.id}:${a.label}`).join('|'),
     countLabel ? 'c' : '',
@@ -1931,6 +2058,7 @@ function TableView<T>(props: DataTableProps<T>) {
     const ticket = emptyAppearance === 'ticket' && !pane.list && !bare;
     return (
       <div className={cx(s.nothing, ticket && s.nothingTicket, className)} ref={wrapRef} tabIndex={-1} {...dataViewMarks} {...busy} data-dataview-empty="" data-fill={fill ? '' : undefined} {...dnd.frameProps}>
+        {!localTools && <HeadSlot place="tools" onHeadCount={setHeadCount} onHeadSearch={setHeadSearch} />}
         {ticket ? (
           <CutFrame ticket={{ kind: 'blank' }} innerClassName={s.emptyTicket}>
             <div className={s.emptyTicketBody}>{nothing}</div>
@@ -1975,7 +2103,7 @@ function TableView<T>(props: DataTableProps<T>) {
   const listLayout = planList(
     table
       .getAllLeafColumns()
-      .filter((c) => visibility[c.id] !== false)
+      .filter((c) => visibility[c.id] !== false && !c.columnDef.meta?.lineOf)
       .map((c) => ({ id: c.id, role: c.columnDef.meta?.list, priority: c.columnDef.meta?.priority ?? 2, pinned: Boolean(c.columnDef.meta?.pinned), wraps: c.columnDef.meta?.listWraps === true })),
   );
   const listCells = (row: Row<T>) => {
@@ -1991,7 +2119,7 @@ function TableView<T>(props: DataTableProps<T>) {
   const cardLayout = planCards(
     table
       .getAllLeafColumns()
-      .filter((c) => visibility[c.id] !== false)
+      .filter((c) => visibility[c.id] !== false && !c.columnDef.meta?.lineOf)
       .map((c) => ({ id: c.id, role: c.columnDef.meta?.list, priority: c.columnDef.meta?.priority ?? 2, pinned: Boolean(c.columnDef.meta?.pinned), card: c.columnDef.meta?.card, wraps: c.columnDef.meta?.listWraps === true })),
   );
   const cardCells = (row: Row<T>) => {
@@ -2042,6 +2170,13 @@ function TableView<T>(props: DataTableProps<T>) {
   // `part` splits a list row's actions for a rail: the inline word stays on line 2, the ⋯ has its own column.
   // `own` is the status with a column of its own: right before the ⋯ (column meta listAtMenu), or before every control
   // (`first`, column meta listMiddle). A row without actions has it alone.
+  const aboutOf = (row: Row<T>): MenuAbout | undefined => {
+    const own = props.menuAbout?.(row.original);
+    if (own || !listLayout.primary) return own;
+    const column = table.getColumn(listLayout.primary);
+    const name = column?.accessorFn ? row.getValue(listLayout.primary) : undefined;
+    return typeof name === 'string' && name ? { name } : undefined;
+  };
   const rowActionCell = (row: Row<T>, inList: boolean, part?: 'word' | 'end', own?: ReactNode, first = false) => {
     const statusCell = own === undefined ? null : <span className={cx(s.listAtMenu, first && s.listMiddle)} data-list-at-menu={first ? undefined : ''} data-list-middle={first ? '' : undefined}><span>{own}</span></span>;
     const alone = statusCell && <div className={s.rowActionsWrap} data-row-size={rowSize}>{statusCell}</div>;
@@ -2136,7 +2271,7 @@ function TableView<T>(props: DataTableProps<T>) {
           {!first && statusCell}
           {part !== 'word' && menu.length > 0 && (
             <div data-row-menu="" data-row-actions="">
-              <ActionMenu items={menuOf(menu)} label={t('table.rowActions')} size="sm" trigger={menuTrigger} />
+              <ActionMenu items={menuOf(menu)} label={t('table.rowActions')} about={aboutOf(row)} size="sm" trigger={menuTrigger} />
             </div>
           )}
           {room && menu.length === 0 && <span className={s.menuRoom} aria-hidden="true" data-menu-room="" />}
@@ -2172,7 +2307,7 @@ function TableView<T>(props: DataTableProps<T>) {
   const hasFilters = Boolean(filters && filters.length > 0);
   // A toolbar with nothing in it is not drawn.
   // A table this narrow with only a count has nothing worth a row.
-  const showToolbar = !bare && (showBulk || showSearch || hasFilters || showViewMenu || Boolean(endItems) || Boolean(onRefresh) || tbActions.length > 0 || presentShown || width >= NARROW_TOOLBAR_BELOW);
+  const showToolbar = !bare && (showBulk || showSearch || hasFilters || showViewMenu || Boolean(endItems) || Boolean(onRefresh) || tbActions.length > 0 || presentShown || (countShown && width >= NARROW_TOOLBAR_BELOW));
   // The row does not fit itself while the bulk bar shows (useRowFit is off and gives step 0), so a switch left in it
   // would sit over the bulk actions on a narrow page: it waits in the view menu until the selection clears.
   const presentInMenu = presentShown && (fit.present === 'menu' || showBulk);
@@ -2201,35 +2336,17 @@ function TableView<T>(props: DataTableProps<T>) {
 
   return (
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- Escape pressed on the table's own bar ends the selection; the controls are inside
-    <div className={cx(s.wrap, !bare && !pane.flush && s.framed, fill && s.fill, rail && s.rail, railLead && s.railLead, railEnd && s.railEnd, sheet && s.sheet, className)} data-rail={rail ? '' : undefined} data-fill={fill ? '' : undefined} data-density={density} data-table-frame={bare ? undefined : ''} data-bare-lines={bare && asList && !asTiles && !onRowAction && !hasActions && !showChecks ? '' : undefined} data-table-cut={cut ? '' : undefined} ref={wrapRef} {...dataViewMarks} {...busy} {...dnd.frameProps} onKeyDown={onFrameKey}>
+    <div className={cx(s.wrap, !bare && !pane.flush && s.framed, fill && s.fill, rail && s.rail, railLead && s.railLead, railEnd && s.railEnd, sheet && s.sheet, showFooter && s.withFooter, className)} data-rail={rail ? '' : undefined} data-form-auto={rail && presentation === 'auto' && pane.presentation !== 'list' ? '' : undefined} data-fill={fill ? '' : undefined} data-density={density} data-table-frame={bare ? undefined : ''} data-bare-lines={bare && asList && !asTiles && !onRowAction && !hasActions && !showChecks ? '' : undefined} data-table-cut={cut ? '' : undefined} data-list-own={!bare && !pane.flush && rail && outermost ? '' : undefined} ref={wrapRef} {...dataViewMarks} {...busy} {...dnd.frameProps} onKeyDown={onFrameKey}>
       {cut && <CardEdge cut={TABLE_CUT} mark="table" />}
       {dnd.hint}
       {view?.isRefreshing && <div className={s.refreshBar} role="progressbar" aria-label={tt('refreshing')} />}
-      {showToolbar && (
-        <div className={cx(s.toolbar, stacked && s.toolbarStacked, tier && !showBulk && s.toolbarTiered)} ref={toolbarRef} data-fit={lastFit ? 'last' : undefined} data-switch-tight={listSwitch && fit.filters === 'chips' && !fit.count ? '' : undefined} {...toolbarSizeProps(toolbarSize)}>
-          {showBulk && bulkActions ? (
-            <div className={s.bulk}>
-              <span className={s.bulkCount}>{t('table.selected', { count: bulkRows.length })}</span>
-              {bulkRows.length > 0 && bulkActions(bulkRows)}
-              <Button
-                variant="ghost"
-                size="sm"
-                shortcut="Esc"
-                // Escape ends it from anywhere but a field or an open overlay: the badge shows it, nothing announces it here.
-                aria-keyshortcuts=""
-                onPress={() => {
-                  setSelected(new Set());
-                  setListSelecting(false);
-                }}
-              >
-                {bulkRows.length > 0 ? t('action.clear') : tt('select.stop')}
-              </Button>
-            </div>
-          ) : (
-            <>
-              {search && (
+        {showToolbar && (
+          <div className={cx(s.toolbar, stacked && s.toolbarStacked, tier && !showBulk && s.toolbarTiered)} ref={toolbarRef} data-bulk-alone={showBulk && bulkAlone ? '' : undefined} data-tools-rail={rail ? '' : undefined} data-tools-cards={asCards ? '' : undefined} data-fit={lastFit ? 'last' : undefined} data-room={fit.room ? '' : undefined} data-switch-tight={listSwitch && fit.filters === 'chips' && !fit.count ? '' : undefined} {...toolbarSizeProps(toolbarSize)}>
+            <HeadSlot place="tools" local={localTools} onHeadCount={setHeadCount} onHeadSearch={setHeadSearch}>
+              {search && !showBulk && (
                 <SearchField
                   size="toolbar"
+                  inputRef={searchInput}
                   value={query ?? ''}
                   onChange={(v) => setQuery(v, { replace: true })}
                   // The page's own words in a rail too ("Search Inbox" says where it looks). While another control can still
@@ -2241,209 +2358,234 @@ function TableView<T>(props: DataTableProps<T>) {
                   data-hub-search=""
                 />
               )}
-              {/* Cards keep the chips while the toolbar has room (they stand in for the wide table, not for list rows). */}
-              {rowFilters.length > 0 && (fit.filters === 'chips' ? <FilterChips filters={rowFilters} onClearAll={clearAll} clearOf={tier ? allFilters : undefined} /> : <FiltersButton filters={rowFilters} onClearAll={clearAll} iconOnly={fit.filters === 'icon'} />)}
-              {/* With a second tier, Clear all (two or more set) ends this row, not the bar. */}
-              {tier && (rowFilters.length === 0 || fit.filters !== 'chips') && <FilterChips filters={[]} onClearAll={clearAll} clearOf={allFilters} focusAfterClear={tierClearFocus} />}
-            </>
-          )}
-          <div className={s.toolbarEnd}>
-            {/* A failed read has no count: "0 rows" would claim an answer that never came. */}
-            {/* Right before a switch it would read as that switch's words ("50 conversations", on or off): it stands by the
-                filters then, at the start of the free room. */}
-            {fit.count && countShown && <span className={s.count} data-count-start={!actionsInMenu && !(presentShown && !presentInMenu) && tbActions[0]?.onSelectedChange ? '' : undefined}>{countText}</span>}
-            {presentShown && presentChoice && !presentInMenu && (
-              <PresentationFitContext.Provider value={fit.present === 'icons' ? 'icons' : 'labels'}>
-                <PresentationSwitch value={presentChoice.value} onChange={presentChoice.onChange} items={presentChoice.items} />
-              </PresentationFitContext.Provider>
+            </HeadSlot>
+            {showBulk && bulkActions ? (
+              <div className={s.bulk} data-tools-bulk="">
+                <span className={s.bulkCount}>{t('table.selected', { count: bulkRows.length })}</span>
+                {bulkRows.length > 0 && bulkActions(bulkRows)}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  shortcut="Esc"
+                  // Escape ends it from anywhere but a field or an open overlay: the badge shows it, nothing announces it here.
+                  aria-keyshortcuts=""
+                  onPress={() => {
+                    setSelected(new Set());
+                    setListSelecting(false);
+                  }}
+                >
+                  {bulkRows.length > 0 ? t('action.clear') : tt('select.stop')}
+                </Button>
+              </div>
+            ) : (
+              <>
+                {/* Cards keep the chips while the toolbar has room (they stand in for the wide table, not for list rows). */}
+                {rowFilters.length > 0 && (fit.filters === 'chips' ? <FilterChips filters={rowFilters} onClearAll={clearAll} clearOf={tier ? allFilters : undefined} /> : <FiltersButton filters={rowFilters} onClearAll={clearAll} iconOnly={fit.filters === 'icon'} {...(view?.whole ? { shown: matchedCount, total: allCount } : {})} />)}
+                {/* With a second tier, Clear all (two or more set) ends this row, not the bar. */}
+                {tier && (rowFilters.length === 0 || fit.filters !== 'chips') && <FilterChips filters={[]} onClearAll={clearAll} clearOf={allFilters} focusAfterClear={tierClearFocus} />}
+              </>
             )}
-            {!actionsInMenu && tbActions.map((a) => <ToolbarActionControl key={a.id} a={a} />)}
-            {showMenu && (
-              <MenuTrigger>
-                <IconButton icon={showViewMenu ? 'sliders' : 'dots'} label={showViewMenu ? t('table.view') : t('action.more')} size="toolbar" />
-                <Popover className={s.popover} placement="bottom end">
-                  <Menu
-                    className={s.menu}
-                    aria-label={showViewMenu ? t('table.view') : t('action.more')}
-                    disabledKeys={[
-                      ...(actionsInMenu ? tbActions.filter((a) => a.isDisabled || a.busy).map((a) => (a.onSelectedChange ? `toggle:${a.id}` : `act:${a.id}`)) : []),
-                      ...(marks?.isDisabled || marks?.busy ? ['mark-all'] : []),
-                    ]}
-                    onAction={(key) => {
-                      const k = String(key);
-                      // Cards/List and the switches are chosen through their sections' selection (below), not here.
-                      if (k.startsWith('present:') || k.startsWith('toggle:')) return;
-                      if (k === 'refresh') {
-                        onRefresh?.();
-                        return;
-                      }
-                      if (k === 'mark-all') {
-                        pressMarkAll();
-                        return;
-                      }
-                      if (k.startsWith('act:')) {
-                        tbActions.find((x) => `act:${x.id}` === k)?.onPress?.();
-                        return;
-                      }
-                      sortBy(k);
-                      if (k === 'density:normal' || k === 'density:compact') chooseDensity(k === 'density:compact' ? 'compact' : 'normal');
-                      if (k === 'select') {
-                        // The item reads "Stop selecting" whenever checks show (a row picked by key too), so it ends the mode.
-                        setListSelecting(!listChecks);
-                        if (listChecks) setSelected(new Set());
-                      }
-                    }}
-                  >
-                    {markInMenu && (
-                      <MenuItem id="mark-all" className={s.menuItem} textValue={markAllName}>
-                        <span className={s.menuCheck}><Icon name="check" size="sm" /></span>
-                        {markAllName}
-                      </MenuItem>
-                    )}
-                    {markInMenu && <Separator className={s.menuSep} />}
-                    {presentInMenu && presentChoice && (
-                      <>
-                        <MenuSection
-                          selectionMode="single"
-                          disallowEmptySelection
-                          selectedKeys={[`present:${presentChoice.value}`]}
-                          onSelectionChange={(keys) => {
-                            const k = keys === 'all' ? undefined : [...keys][0];
-                            const hit = presentItems.find((p) => `present:${p.id}` === k);
-                            if (hit) presentChoice.onChange(hit.id);
-                          }}
-                        >
-                          <Header className={s.menuHead}>{t('table.present')}</Header>
-                          {presentItems.map((p) => (
-                            <MenuItem key={p.id} id={`present:${p.id}`} className={s.menuItem}>
-                              <span className={s.menuCheck}>{presentChoice.value === p.id && <Icon name="check" size="sm" />}</span>
-                              {p.label}
-                            </MenuItem>
-                          ))}
-                        </MenuSection>
-                        {(actionsInMenu || showViewMenu) && <Separator className={s.menuSep} />}
-                      </>
-                    )}
-                    {actionsInMenu && (
-                      <>
-                        {menuToggles.length > 0 && (
+            <div className={s.toolbarEnd}>
+              {/* A failed read has no count: "0 rows" would claim an answer that never came. */}
+              {/* Right before a switch it would read as that switch's words ("50 conversations", on or off): it stands by the
+                  filters then, at the start of the free room. */}
+              {fit.count && countShown && <span className={s.count} data-count-start={!actionsInMenu && !(presentShown && !presentInMenu) && tbActions[0]?.onSelectedChange ? '' : undefined}>{countText}</span>}
+              {presentShown && presentChoice && !presentInMenu && (
+                <PresentationFitContext.Provider value={fit.present === 'icons' ? 'icons' : 'labels'}>
+                  <PresentationSwitch value={presentChoice.value} onChange={presentChoice.onChange} items={presentChoice.items} />
+                </PresentationFitContext.Provider>
+              )}
+              {!actionsInMenu && tbActions.map((a) => <ToolbarActionControl key={a.id} a={a} />)}
+              {showMenu && (
+                <MenuTrigger>
+                  <IconButton icon={showViewMenu ? 'sliders' : 'dots'} label={showViewMenu ? t('table.view') : t('action.more')} size="toolbar" />
+                  <Popover className={cx(menuPopoverClass, s.popover)} placement="bottom end" offset={POPOVER_OFFSET}><MenuFrame>
+                    <Menu
+                      className={s.menu}
+                      aria-label={showViewMenu ? t('table.view') : t('action.more')}
+                      disabledKeys={[
+                        ...(actionsInMenu ? tbActions.filter((a) => a.isDisabled || a.busy).map((a) => (a.onSelectedChange ? `toggle:${a.id}` : `act:${a.id}`)) : []),
+                        ...(marks?.isDisabled || marks?.busy ? ['mark-all'] : []),
+                      ]}
+                      onAction={(key) => {
+                        const k = String(key);
+                        // Cards/List and the switches are chosen through their sections' selection (below), not here.
+                        if (k.startsWith('present:') || k.startsWith('toggle:')) return;
+                        if (k === 'refresh') {
+                          onRefresh?.();
+                          return;
+                        }
+                        if (k === 'mark-all') {
+                          pressMarkAll();
+                          return;
+                        }
+                        if (k.startsWith('act:')) {
+                          tbActions.find((x) => `act:${x.id}` === k)?.onPress?.();
+                          return;
+                        }
+                        sortBy(k);
+                        if (k === 'density:normal' || k === 'density:compact') chooseDensity(k === 'density:compact' ? 'compact' : 'normal');
+                        if (k === 'select') {
+                          // The item reads "Stop selecting" whenever checks show (a row picked by key too), so it ends the mode.
+                          setListSelecting(!listChecks);
+                          if (listChecks) setSelected(new Set());
+                        }
+                      }}
+                    >
+                      {markInMenu && (
+                        <MenuItem id="mark-all" className={s.menuItem} textValue={markAllName}>
+                          <span className={s.menuCheck}><Icon name="check" size="sm" /></span>
+                          {markAllName}
+                        </MenuItem>
+                      )}
+                      {markInMenu && <Separator className={s.menuSep} />}
+                      {presentInMenu && presentChoice && (
+                        <>
                           <MenuSection
-                            selectionMode="multiple"
-                            selectedKeys={menuToggles.filter((a) => a.selected).map((a) => `toggle:${a.id}`)}
+                            selectionMode="single"
+                            disallowEmptySelection
+                            selectedKeys={[`present:${presentChoice.value}`]}
                             onSelectionChange={(keys) => {
-                              for (const a of menuToggles) {
-                                const on = keys === 'all' || keys.has(`toggle:${a.id}`);
-                                if (on !== Boolean(a.selected)) a.onSelectedChange?.(on);
-                              }
+                              const k = keys === 'all' ? undefined : [...keys][0];
+                              const hit = presentItems.find((p) => `present:${p.id}` === k);
+                              if (hit) presentChoice.onChange(hit.id);
                             }}
                           >
-                            {menuToggles.map((a) => (
-                              <MenuItem key={a.id} id={`toggle:${a.id}`} className={s.menuItem} textValue={a.label}>
-                                <span className={s.menuCheck}>{a.selected && <Icon name="check" size="sm" />}</span>
-                                {a.label}
+                            <Header className={s.menuHead}>{t('table.present')}</Header>
+                            {presentItems.map((p) => (
+                              <MenuItem key={p.id} id={`present:${p.id}`} className={s.menuItem}>
+                                <span className={s.menuCheck}>{presentChoice.value === p.id && <Icon name="check" size="sm" />}</span>
+                                {p.label}
                               </MenuItem>
                             ))}
                           </MenuSection>
-                        )}
-                        {menuPresses.length > 0 && (
+                          {(actionsInMenu || showViewMenu) && <Separator className={s.menuSep} />}
+                        </>
+                      )}
+                      {actionsInMenu && (
+                        <>
+                          {menuToggles.length > 0 && (
+                            <MenuSection
+                              selectionMode="multiple"
+                              selectedKeys={menuToggles.filter((a) => a.selected).map((a) => `toggle:${a.id}`)}
+                              onSelectionChange={(keys) => {
+                                for (const a of menuToggles) {
+                                  const on = keys === 'all' || keys.has(`toggle:${a.id}`);
+                                  if (on !== Boolean(a.selected)) a.onSelectedChange?.(on);
+                                }
+                              }}
+                            >
+                              {menuToggles.map((a) => (
+                                <MenuItem key={a.id} id={`toggle:${a.id}`} className={s.menuItem} textValue={a.label}>
+                                  <span className={s.menuCheck}>{a.selected && <Icon name="check" size="sm" />}</span>
+                                  {a.label}
+                                </MenuItem>
+                              ))}
+                            </MenuSection>
+                          )}
+                          {menuPresses.length > 0 && (
+                            <MenuSection>
+                              {menuPresses.map((a) => (
+                                <MenuItem key={a.id} id={`act:${a.id}`} className={s.menuItem} textValue={a.label}>
+                                  <span className={s.menuCheck}>{a.icon && <MenuSign icon={a.icon} />}</span>
+                                  {a.label}
+                                </MenuItem>
+                              ))}
+                            </MenuSection>
+                          )}
+                          {showViewMenu && <Separator className={s.menuSep} />}
+                        </>
+                      )}
+                      {listTools && onRefresh && (
+                        <MenuItem id="refresh" className={s.menuItem} textValue={tt('refresh')}>
+                          <span className={s.menuCheck}><MenuSign icon="reload" /></span>
+                          {tt('refresh')}
+                        </MenuItem>
+                      )}
+                      {showViewMenu && sortItems.length > 0 && (
+                        <>
                           <MenuSection>
-                            {menuPresses.map((a) => (
-                              <MenuItem key={a.id} id={`act:${a.id}`} className={s.menuItem} textValue={a.label}>
-                                <span className={s.menuCheck}>{a.icon && <Icon name={a.icon} size="sm" />}</span>
-                                {a.label}
+                            <Header className={s.menuHead}>{t('table.sortBy')}</Header>
+                            {sortItems}
+                          </MenuSection>
+                          <Separator className={s.menuSep} />
+                        </>
+                      )}
+                      {selectCommand && (
+                        <MenuSection>
+                          <MenuItem id="select" className={s.menuItem}>
+                            <span className={s.menuCheck}>
+                              <MenuSign icon={listChecks ? 'x' : selectIcon ?? 'check'} />
+                            </span>
+                            {listChecks ? tt('select.stop') : selectLabel ?? tt('select.start')}
+                          </MenuItem>
+                        </MenuSection>
+                      )}
+                      {selectCommand && <Separator className={s.menuSep} />}
+                      {showViewMenu && (
+                      <MenuSection>
+                        <Header className={s.menuHead}>{t('table.density')}</Header>
+                        {(['normal', 'compact'] as const).map((d) => (
+                          <MenuItem key={d} id={`density:${d}`} className={s.menuItem}>
+                            <span className={s.menuCheck}>{density === d && <Icon name="check" size="sm" />}</span>
+                            {t(d === 'normal' ? 'table.densityNormal' : 'table.densityCompact')}
+                          </MenuItem>
+                        ))}
+                      </MenuSection>
+                      )}
+                      {showViewMenu && hideable.length > 0 && !asList && (
+                        <>
+                          <Separator className={s.menuSep} />
+                          <MenuSection
+                            selectionMode="multiple"
+                            selectedKeys={new Set(hideable.filter((c) => visibility[c.id] !== false).map((c) => c.id))}
+                            onSelectionChange={(keys) => {
+                              if (keys === 'all') return;
+                              const next = { ...visibility };
+                              for (const c of hideable) next[c.id] = keys.has(c.id);
+                              chooseVisibility(next);
+                            }}
+                          >
+                            <Header className={s.menuHead}>{t('table.columns')}</Header>
+                            {hideable.map((c) => (
+                              <MenuItem key={c.id} id={c.id} className={s.menuItem}>
+                                {({ isSelected }) => (
+                                  <>
+                                    <span className={s.menuCheck}>{isSelected && <Icon name="check" size="sm" />}</span>
+                                    <span className={cx(s.menuLabel, isSelected && dropped.has(c.id) && s.menuMuted)}>
+                                      {c.columnDef.meta?.label ?? (typeof c.columnDef.header === 'string' ? c.columnDef.header : c.id)}
+                                    </span>
+                                  </>
+                                )}
                               </MenuItem>
                             ))}
                           </MenuSection>
-                        )}
-                        {showViewMenu && <Separator className={s.menuSep} />}
-                      </>
-                    )}
-                    {listTools && onRefresh && (
-                      <MenuItem id="refresh" className={s.menuItem} textValue={tt('refresh')}>
-                        <span className={s.menuCheck}><Icon name="reload" size="sm" /></span>
-                        {tt('refresh')}
-                      </MenuItem>
-                    )}
-                    {showViewMenu && sortItems.length > 0 && (
-                      <>
-                        <MenuSection>
-                          <Header className={s.menuHead}>{t('table.sortBy')}</Header>
-                          {sortItems}
-                        </MenuSection>
-                        <Separator className={s.menuSep} />
-                      </>
-                    )}
-                    {selectCommand && (
-                      <MenuSection>
-                        <MenuItem id="select" className={s.menuItem}>
-                          <span className={s.menuCheck}>
-                            <Icon name={listChecks ? 'x' : 'check'} size="sm" />
-                          </span>
-                          {listChecks ? tt('select.stop') : tt('select.start')}
-                        </MenuItem>
-                      </MenuSection>
-                    )}
-                    {selectCommand && <Separator className={s.menuSep} />}
-                    {showViewMenu && (
-                    <MenuSection>
-                      <Header className={s.menuHead}>{t('table.density')}</Header>
-                      {(['normal', 'compact'] as const).map((d) => (
-                        <MenuItem key={d} id={`density:${d}`} className={s.menuItem}>
-                          <span className={s.menuCheck}>{density === d && <Icon name="check" size="sm" />}</span>
-                          {t(d === 'normal' ? 'table.densityNormal' : 'table.densityCompact')}
-                        </MenuItem>
-                      ))}
-                    </MenuSection>
-                    )}
-                    {showViewMenu && hideable.length > 0 && !asList && (
-                      <>
-                        <Separator className={s.menuSep} />
-                        <MenuSection
-                          selectionMode="multiple"
-                          selectedKeys={new Set(hideable.filter((c) => visibility[c.id] !== false).map((c) => c.id))}
-                          onSelectionChange={(keys) => {
-                            if (keys === 'all') return;
-                            const next = { ...visibility };
-                            for (const c of hideable) next[c.id] = keys.has(c.id);
-                            chooseVisibility(next);
-                          }}
-                        >
-                          <Header className={s.menuHead}>{t('table.columns')}</Header>
-                          {hideable.map((c) => (
-                            <MenuItem key={c.id} id={c.id} className={s.menuItem}>
-                              {({ isSelected }) => (
-                                <>
-                                  <span className={s.menuCheck}>{isSelected && <Icon name="check" size="sm" />}</span>
-                                  <span className={cx(s.menuLabel, isSelected && dropped.has(c.id) && s.menuMuted)}>
-                                    {c.columnDef.meta?.label ?? (typeof c.columnDef.header === 'string' ? c.columnDef.header : c.id)}
-                                  </span>
-                                </>
-                              )}
-                            </MenuItem>
-                          ))}
-                        </MenuSection>
-                      </>
-                    )}
-                  </Menu>
-                </Popover>
-              </MenuTrigger>
-            )}
-            {/* Without a view menu, Sort by is its own menu (a narrow toolbar has no room for both). */}
-            {sortable.length > 0 && !showViewMenu && (
-              <MenuTrigger>
-                <IconButton icon="chevrons-up-down" label={t('table.sortBy')} size="toolbar" />
-                <Popover className={s.popover} placement="bottom end">
-                  <Menu className={s.menu} aria-label={t('table.sortBy')} onAction={(key) => sortBy(String(key))}>
-                    {sortItems}
-                  </Menu>
-                </Popover>
-              </MenuTrigger>
-            )}
-            {!fit.endRow && endItems}
-            {onRefresh && !listTools && <IconButton icon="reload" size="toolbar" label={tt('refresh')} onPress={onRefresh} />}
+                        </>
+                      )}
+                    </Menu>
+</MenuFrame></Popover>
+                </MenuTrigger>
+              )}
+              {/* Without a view menu, Sort by is its own menu (a narrow toolbar has no room for both). */}
+              {sortable.length > 0 && !showViewMenu && (
+                <MenuTrigger>
+                  <IconButton icon="chevrons-up-down" label={t('table.sortBy')} size="toolbar" />
+                  <Popover className={cx(menuPopoverClass, s.popover)} placement="bottom end" offset={POPOVER_OFFSET}><MenuFrame>
+                    <Menu className={s.menu} aria-label={t('table.sortBy')} onAction={(key) => sortBy(String(key))}>
+                      {sortItems}
+                    </Menu>
+</MenuFrame></Popover>
+                </MenuTrigger>
+              )}
+              {!fit.endRow && endItems}
+              {onRefresh && !listTools && <IconButton icon="reload" size="toolbar" label={tt('refresh')} onPress={onRefresh} />}
+            </div>
+            {fit.endRow && endItems && <div className={s.toolbarRow2} data-tools-second="">{endItems}</div>}
           </div>
-          {fit.endRow && endItems && <div className={s.toolbarRow2}>{endItems}</div>}
-        </div>
+        )}
+      {!showToolbar && !localTools && <HeadSlot place="tools" onHeadCount={setHeadCount} onHeadSearch={setHeadSearch} />}
+      {showToolbar && !showBulk && headCount && filtered && countShown && !fit.count && (
+        <div className={s.toolbarNote}>{countText}</div>
       )}
       {showToolbar && tier && !showBulk && (
         <div className={s.tierBar} data-toolbar-tier="2" {...toolbarSizeProps(toolbarSize)}>
@@ -2455,7 +2597,7 @@ function TableView<T>(props: DataTableProps<T>) {
       {/* data-plan-width: the scroll box width (whole px, without its bar's room) this render's plan was made for, written in the
           same commit as the plan, so a test can tell the drawn columns and presentation are the ones for the box's current
           width. data-rest: nothing to scroll, so the rows run to the frame (DataTable.module.css). */}
-      <div className={cx(s.scroll, maxHeight !== undefined && s.capped, rail && props.railLayout?.reserveGutter && s.railGutter)} style={maxHeight !== undefined ? ({ '--dt-cap': `${maxHeight}px` } as CSSProperties) : undefined} ref={scrollCallback} data-plan-width={Number.isFinite(width) ? Math.round(width) : undefined} data-rest={endRoom > 0 ? '' : undefined} data-x={xFit}>
+      <div className={cx(s.scroll, maxHeight !== undefined && s.capped, rail && props.railLayout?.reserveGutter && s.railGutter)} style={maxHeight !== undefined ? ({ '--dt-cap': `${maxHeight}px` } as CSSProperties) : undefined} ref={scrollCallback} data-list-fade={fill && !bare && !pane.flush && outermost ? '' : undefined} data-plan-width={measured === undefined ? undefined : Math.round(measured)} data-rest={endRoom > 0 ? '' : undefined} data-x={xFit} data-scroll-box="">
         <table className={cx(s.table, lines === 'dashed' && s.ledger, sticksGroups && s.stickyGroups, asList && s.list, asCards && s.cards, asCards && cardRender && s.cardsCustom, asCards && !cardRender && cardShape === 'rail' && s.cardsRail, asIcons && s.icons)} data-group-header={stacked ? 'stacked' : undefined} {...role('table')} aria-label={label} aria-rowcount={(view ? view.matched : filteredRows.length) + 1}>
           {!asList && (
             <colgroup>
@@ -2574,6 +2716,7 @@ function TableView<T>(props: DataTableProps<T>) {
             // Cells drawn as table columns sit under their headers (cellPlace.ts); list rows, cards and icons (asList: the
             // header row is then visually hidden) are headerless.
             <CellPlaceContext.Provider value={asList ? 'list' : 'table'}>
+            <LineColumnsContext.Provider value={asList ? NO_LINES : lineColumns}>
             <tbody ref={bodyRef} {...role('rowgroup')}>
               {padTop > 0 && (
                 <tr aria-hidden="true">
@@ -2605,6 +2748,7 @@ function TableView<T>(props: DataTableProps<T>) {
                 }
                 if (item.kind === 'group') {
                   const open = !isCollapsed(item.group.id);
+                  const machine = stacked ? undefined : item.group.computer;
                   const header = (
                     <button
                       type="button"
@@ -2613,7 +2757,14 @@ function TableView<T>(props: DataTableProps<T>) {
                       onClick={() => toggleGroup(item.group.id)}
                     >
                       <Icon name={open ? 'chevron-down' : 'chevron-right'} size="sm" />
-                      <span className={s.groupLabel}>{item.group.label}</span>
+                      {!stacked && item.group.picture ? <span className={s.groupPicture} aria-hidden="true">{item.group.picture}</span> : null}
+                      {machine ? (
+                        <>
+                          <ComputerSquare name={machine.name ?? item.group.label} color={machine.color} />
+                          <bdi className={s.groupLabel}>{machine.name ?? item.group.label}</bdi>
+                          {machine.flag && <span className={s.groupFlag} aria-hidden="true">{machine.flag}</span>}
+                        </>
+                      ) : <span className={s.groupLabel}>{item.group.label}</span>}
                       <span className={s.groupCount} data-attention={rail && props.attentionGroup === item.group.id && item.count > 0 ? '' : undefined}>
                         {item.group.countLabel ?? item.count}
                       </span>
@@ -2623,10 +2774,12 @@ function TableView<T>(props: DataTableProps<T>) {
                   return (
                     <tr
                       key={itemKey(item)}
+                      data-group-row=""
                       className={cx(
                         s.groupRow,
                         stacked && s.groupRowStacked,
                         !stacked && item.group.extraEnd && s.groupRowEnd,
+                        machine && s.groupComputer,
                         item.depth === 1 && s.groupRowChild,
                         item.depth === 1 && nestedSticky && parents?.get(item.group.id) === parentInForce && s.groupChildInForce,
                       )}
@@ -2650,11 +2803,11 @@ function TableView<T>(props: DataTableProps<T>) {
                             <span className={s.groupText} data-group-text="">{item.group.text}</span>
                           ) : null}
                           {stacked && item.group.extra ? (
-                            <span className={s.groupExtra} data-group-extra="">{item.group.extra}</span>
+                            <span ref={asList && !asTiles ? fitGroup : undefined} className={s.groupExtra} data-group-extra="">{item.group.extra}</span>
                           ) : item.group.extraEnd && item.group.extra ? (
-                            <span className={s.groupExtraEnd} data-group-extra-end="">{item.group.extra}</span>
+                            <span ref={asList && !asTiles ? fitGroup : undefined} className={s.groupExtraEnd} data-group-extra-end="">{item.group.extra}</span>
                           ) : item.group.extra ? (
-                            <span className={s.groupExtraInline} data-group-extra-inline="">{item.group.extra}</span>
+                            <span ref={asList && !asTiles ? fitGroup : undefined} className={s.groupExtraInline} data-group-extra-inline="">{item.group.extra}</span>
                           ) : null}
                         </span>
                       </td>
@@ -2714,6 +2867,8 @@ function TableView<T>(props: DataTableProps<T>) {
                   'aria-describedby': !pick && openDescOf(row) !== undefined ? `${openDescId}-${row.index}` : undefined,
                   'aria-rowindex': (view ? view.rowOffset : (slice?.start ?? 0)) + index + 2,
                   'aria-selected': selectable ? isSelected : isActive || undefined,
+                  // Where rows can be ticked, aria-selected is the tick, so aria-current names the open row.
+                  'aria-current': (selectable && isActive) || undefined,
                   tabIndex: index === focusIndex ? 0 : -1,
                   className: cx(s.tr, (opens(row) || listChecks || pick) && s.clickable, isActive && s.active, isSelected && s.selected),
                   ...dnd.rowProps(row.id, row.original),
@@ -2860,7 +3015,7 @@ function TableView<T>(props: DataTableProps<T>) {
                     return (
                       <tr key={itemKey(item)} {...rowProps}>
                         <td className={cx(s.listCell, indent && s.groupIndent, deep && s.groupIndent2)} data-group-indent={indent ? (deep ? '2' : '') : undefined}>
-                          <div className={s.listGrid} data-quiet-tags="">
+                          <div className={cx(s.listGrid, listChecks && s.railPick)} data-quiet-tags="">
                             {railLead && (
                               <span className={s.listLead} data-rail-lead="">
                                 {listChecks ? pickControl(row.id, isSelected) : lead ? renderCell(lead) : railMark && <Icon name={railMark} size="sm" />}
@@ -2869,7 +3024,7 @@ function TableView<T>(props: DataTableProps<T>) {
                             <div className={s.listLines}>
                               <div className={s.listLine1} data-rail-paired={primary?.column.columnDef.meta?.listWraps && signal?.column.columnDef.meta?.listWraps ? '' : undefined}>
                                 {chevron}
-                                <span className={s.listPrimary} data-meta-wraps={primary?.column.columnDef.meta?.listWraps ? '' : undefined} onPointerEnter={clipEnter} onPointerLeave={clipLeave} onPointerCancel={clipLeave}>{renderCell(primary)}</span>
+                                <span className={s.listPrimary} data-list-name="" data-meta-wraps={primary?.column.columnDef.meta?.listWraps ? '' : undefined} onPointerEnter={clipEnter} onPointerLeave={clipLeave} onPointerCancel={clipLeave}>{renderCell(primary)}</span>
                                 {signal && !middle && <span className={s.listTail} onPointerEnter={clipEnter} onPointerLeave={clipLeave} onPointerCancel={clipLeave}>{renderCell(signal)}</span>}
                               </div>
                               <div className={s.listLine2}>
@@ -2892,7 +3047,7 @@ function TableView<T>(props: DataTableProps<T>) {
                       </tr>
                     );
                   }
-                  // Icons span both lines. A word button can wrap below the metadata in a narrow list.
+                  // Icons span both lines. A word button shares the metadata line.
                   const sideActions = (width >= 560 && primary?.column.columnDef.meta?.listWraps) ||
                     !actionMap.get(row.id)?.some((a) => a !== '-' && a.inline && !a.rowOpen);
                   const place = status?.column.columnDef.meta;
@@ -2901,8 +3056,6 @@ function TableView<T>(props: DataTableProps<T>) {
                   return (
                     <tr key={itemKey(item)} {...rowProps}>
                       <td className={cx(s.listCell, indent && s.groupIndent, deep && s.groupIndent2)} data-group-indent={indent ? (deep ? '2' : '') : undefined}>
-                        {/* Line 1 and line 2 are the two rows of one grid (listGridRows): the lead (and a tree row's
-                            chevron) has its own column on line 1, so line 2 starts under the name, not under the icon. */}
                         <div className={cx(s.listGrid, s.listGridRows)} data-list-one-line={place?.listAtMenu ? '' : undefined}>
                           {listChecks && (
                             <span className={s.listCheck}>
@@ -2917,9 +3070,8 @@ function TableView<T>(props: DataTableProps<T>) {
                           )}
                           <div className={s.listLines}>
                             <div className={s.listLine1}>
-                              <span className={s.listPrimary} data-meta-wraps={primary?.column.columnDef.meta?.listWraps ? '' : undefined}>{renderCell(primary)}</span>
+                              <span className={s.listPrimary} data-list-name="" data-meta-wraps={primary?.column.columnDef.meta?.listWraps ? '' : undefined} onPointerEnter={clipEnter} onPointerLeave={clipLeave} onPointerCancel={clipLeave}>{renderCell(primary)}</span>
                               {tail && <span className={s.listTail}>{renderCell(tail)}</span>}
-                              {status && !ownColumn && <span className={s.listStatus}>{renderCell(status)}</span>}
                             </div>
                             <div className={s.listLine2}>
                               <span className={s.listMeta}>
@@ -2938,6 +3090,7 @@ function TableView<T>(props: DataTableProps<T>) {
                               {!sideActions && controls}
                             </div>
                           </div>
+                          {status && !ownColumn && <span className={s.listStatus}>{renderCell(status)}</span>}
                           {sideActions && controls}
                         </div>
                       </td>
@@ -2988,6 +3141,7 @@ function TableView<T>(props: DataTableProps<T>) {
                 </tr>
               )}
             </tbody>
+            </LineColumnsContext.Provider>
             </CellPlaceContext.Provider>
           )}
         </table>

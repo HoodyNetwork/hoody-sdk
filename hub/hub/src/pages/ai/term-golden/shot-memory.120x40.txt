@@ -10,7 +10,7 @@
  Vault                 │
                        │  Agents remember what they learn                                                      [■ on ]
 On atlas ▾             │  Applies to every agent in realm Personal on atlas. Turning it off deletes nothing.
- Programs              │
+ Programs & apps       │
  Schedules             │  Memory of ⓘ                                                   (•) Realm Personal  ( ) Global
  Scripts               │
  Logs                  │
@@ -18,13 +18,13 @@ On atlas ▾             │  Applies to every agent in realm Personal on atlas.
  Notes                 │  / Search projects                                                    3 projects  [↻ Refresh]█
 ▌AI    Waiting for you │                                                                                              █
  VMs                   │    Project                                             Remembered ↓         Last changed     █
-                       │      shop                                              4 things remembered  15 days ago      █
-                       │      /home/ada/projects/shop                                                                 █
-                       │      Every project                                     2 things remembered  —                █
-                       │      Not tied to one project                                                                 █
-                       │      customer_portal_billing_reconciliation_service_…  Nothing yet          22 days ago      █
+                       │      my-app                                            4 things remembered  15 days ago      █
+                       │      /home/ada/projects/my-app                                                               █
+                       │      General                                           2 things remembered  —                █
+                       │      Counts in every project                                                                 █
+                       │      my_app_analytics_billing_reconciliation_service…  Nothing yet          22 days ago      █
                        │      /home/ada/projects/                                                                     █
-Account                │      customer_portal_billing_reconciliation_service_…                                        █
+Account                │      my_app_analytics_billing_reconciliation_service…                                        █
  Plans & Billing       │                                                                                              █
  Referrals             │  ────────────────────────────────────────────────────────────────────────────────────────────█
  Keys and tokens       │  ▾ Details                                                                                   █

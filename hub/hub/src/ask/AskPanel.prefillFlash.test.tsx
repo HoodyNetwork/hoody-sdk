@@ -4,7 +4,7 @@
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { bootFixtureCore, chooseComputer, fixtureWorld } from '@core';
+import { bootFixtureCore, chooseComputer, CoreQueryProvider, fixtureWorld } from '@core';
 import { useAskDock, type AskDock } from '@kit/ask';
 import { resetApproversForTests } from '@kit/agent/approver-live';
 import { ShellDataProvider, type ShellData } from '../shell/context';
@@ -30,7 +30,7 @@ describe('the prefill flash', () => {
     act(() => { chooseComputer(atlas); });
     const router = createRouter({ routeTree: createRootRoute({ component: Panel }), history: createMemoryHistory({ initialEntries: ['/home'] }) });
     const { container } = await act(async () => {
-      const r = render(<ShellDataProvider value={shell}><main id="hub-main"><RouterProvider router={router} /></main></ShellDataProvider>);
+      const r = render(<ShellDataProvider value={shell}><main id="hub-main"><CoreQueryProvider><RouterProvider router={router} /></CoreQueryProvider></main></ShellDataProvider>);
       await router.load();
       return r;
     });
@@ -39,6 +39,8 @@ describe('the prefill flash', () => {
     const box = screen.getByRole('textbox') as HTMLTextAreaElement;
     expect(box.value).toBe('Why is the build red?');
     expect(container.querySelector('.flash')).not.toBeNull();
+    // It is read from its beginning, not from its last line.
+    expect(box.selectionStart).toBe(0);
     await act(async () => { await wait(1000); });
     expect(container.querySelector('.flash')).toBeNull();
     // The text stays: only the flash ends.

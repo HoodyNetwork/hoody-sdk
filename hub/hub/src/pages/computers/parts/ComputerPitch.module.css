@@ -1,0 +1,27 @@
+/* Two computers side by side with their screens; a third where the page has the width. */
+.cards {
+  container: cards / inline-size;
+  display: flex;
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.card {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.card + .card { border-inline-start: var(--bw) solid var(--hx-line); }
+
+/* The computer's row as the head of its screen. */
+.card > :first-child {
+  flex: none;
+  padding: var(--sp-1) var(--sp-5);
+  background: var(--hx-raised);
+}
+
+@container cards (width < 1500px) {
+  .card[data-third] { display: none; }
+}

@@ -12,7 +12,7 @@ import { REALM_A, managedShare, sharedServer } from "./fixtures";
 import { resetLedgers } from "./share-logic";
 import page from "./page";
 import strings from "./strings.en.json";
-import { inspMore } from "./testInsp";
+import { closeKey, inspMore, openKey } from "./testInsp";
 
 vi.mock("@kit", async (orig) => ({ ...(await orig<Record<string, unknown>>()), showToast: vi.fn() }));
 
@@ -53,11 +53,11 @@ describe("Shared and Keys tabs see each other's changes of a share", () => {
   it("a pause from Shared that may have gone through is held on the Keys tab too, which sends no resume", async () => {
     sharedServer.reset([robin()]);
     sharedServer.setEnabled = "lost";
-    await openShared();
+    const { router } = await openShared();
     await menuItem(strings["share.pause"]);
     await within(await rowOf(/Robin/)).findByText(strings["state.unknown"], {}, { timeout: 8000 });
-    await userEvent.click(screen.getByRole("tab", { name: new RegExp(strings["tab.keys"]) }));
-    const keyRow = await rowOf(/efghijklmnop/);
+    await act(async () => { await router.navigate({ href: "/keys" } as never); });
+    const keyRow = await rowOf(/Robin/);
     expect(await within(keyRow).findByText(strings["state.unknown"], {}, { timeout: 8000 })).toBeInTheDocument();
     expect(sharedServer.sent).toHaveLength(1);
   }, 40000);
@@ -65,7 +65,7 @@ describe("Shared and Keys tabs see each other's changes of a share", () => {
   it("Pause is not sent while an edit of the share may have gone through", async () => {
     sharedServer.reset([robin()]);
     sharedServer.update = "lost";
-    await openShared();
+    const { router } = await openShared();
     await menuItem(strings["share.editDetails"]);
     const d = await screen.findByRole("dialog");
     await saveWho(d, "Sam");
@@ -77,8 +77,8 @@ describe("Shared and Keys tabs see each other's changes of a share", () => {
     expect(within(menu).queryByRole("menuitem", { name: new RegExp(strings["share.pause"]) })).toBeNull();
     expect(within(menu).getByRole("menuitem", { name: new RegExp(strings["state.checkAgain"]) })).toBeInTheDocument();
     await userEvent.keyboard("{Escape}");
-    await userEvent.click(screen.getByRole("tab", { name: new RegExp(strings["tab.keys"]) }));
-    await rowOf(/efghijklmnop/);
+    await act(async () => { await router.navigate({ href: "/keys" } as never); });
+    await rowOf(/Robin/);
     expect(sharedServer.sent.map((x) => x.kind)).toEqual(["update"]);
   }, 40000);
 
@@ -115,20 +115,14 @@ describe("Shared and Keys tabs see each other's changes of a share", () => {
     await renderPage(page, { state: "sharedServer", path: "/keys?state=paused" });
     act(() => setRealm(REALM_A));
     const resumeOf = async (name: RegExp) => {
-      await waitFor(
-        async () => {
-          const row = screen.getByRole("row", { name });
-          if (row.getAttribute("aria-selected") !== "true") await userEvent.click(row);
-          expect(screen.getByRole("row", { name })).toHaveAttribute("aria-selected", "true");
-        },
-        { timeout: 10000, interval: 300 },
-      );
+      await openKey(name);
       // Delete key… is offered for every key, in the header's ⋯: once the ⋯ shows, the inspector's actions are drawn.
       await waitFor(() => expect(inspMore()).toBeInTheDocument(), { timeout: 10000 });
       return screen.queryByRole("button", { name: strings["act.resume"] });
     };
-    expect(await resumeOf(/efghijklmnop/)).toBeNull();
-    expect(await resumeOf(/fghijklmnopq/)).toBeEnabled();
+    expect(await resumeOf(/Robin/)).toBeNull();
+    expect(await resumeOf(/Sam/)).toBeEnabled();
+    await closeKey();
     // The row's own menu says the same.
     const menuResume = async (name: RegExp) => {
       await userEvent.click(within(screen.getByRole("row", { name })).getByRole("button", { name: /Row actions|More actions/ }));
@@ -137,8 +131,8 @@ describe("Shared and Keys tabs see each other's changes of a share", () => {
       await userEvent.keyboard("{Escape}");
       return said;
     };
-    expect(await menuResume(/efghijklmnop/)).toBe("absent");
-    expect(await menuResume(/fghijklmnopq/)).toBe("on");
+    expect(await menuResume(/Robin/)).toBe("absent");
+    expect(await menuResume(/Sam/)).toBe("on");
     expect(sharedServer.sent).toEqual([]);
   }, 40000);
 });

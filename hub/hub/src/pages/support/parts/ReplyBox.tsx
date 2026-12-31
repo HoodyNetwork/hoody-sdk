@@ -4,7 +4,7 @@
 // While this tab's own send waits for its answer the box is locked and Send reads busy. On the web the status sentence
 // folds into the field description, refusals appear on the field itself with Details beside Send, and Send stays live
 // to validate on press rather than sitting disabled on every open thread.
-import { Button, DetailFooter, ErrorDetails, LeaveGuard, OutcomeBanner, StatusLine as KitStatusLine, TextField, formatNumber, useStrings } from '@kit';
+import { Button, DetailFooter, ErrorDetails, LeaveGuard, OutcomeBanner, StatusLine as KitStatusLine, TextField, formatNumber, useKeptWords, useStrings } from '@kit';
 import { hostEnv } from '@core';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { draftOf, keepAnswer, replyLock, sendReply, useHeld, useReleasedDraft, useUnclaimed, type Draft, type SendResult } from '../data';
@@ -39,10 +39,10 @@ export function ReplyBox({
   // Grown once it had the focus or text (a held send's too): it never shrinks back, so Send does not jump after a send.
   const [grown, setGrown] = useState(false);
   const held = useHeld(replyLock(ticket.id));
-  const [text, setText] = useState('');
+  const [sending, setSending] = useState(false);
+  const [text, setText] = useKeptWords(`support:reply:${ticket.id}`, { form: true, sending: sending || held.length > 0 });
   const [tried, setTried] = useState(false);
   useEffect(() => onDraft?.(text !== ''), [text, onDraft]);
-  const [sending, setSending] = useState(false);
   const [result, setResult] = useState<SendResult | null>(null);
   const [cleaned, setCleaned] = useState(false);
   const [busyTill, setBusyTill] = useState<number | null>(null);
@@ -64,7 +64,7 @@ export function ReplyBox({
     if (!releasedDraft) return;
     const d = takeReleased();
     if (d) setText(d.body);
-  }, [releasedDraft, takeReleased]);
+  }, [releasedDraft, takeReleased, setText]);
   const lockedText = first ? (draftOf(first.id)?.body ?? text) : text;
   // The counter counts the text the field shows (a held send's draft, after the box was left and opened again), as the
   // API would store it.
@@ -169,8 +169,10 @@ export function ReplyBox({
             : isBrowser && tried && empty
               ? t('new.need.message')
               : undefined;
-  const fieldDesc =
-    isBrowser && lockedText === ''
+  // On the web the unconfirmed reply stands in the thread, so the box says why it is locked, and Send too.
+  const settleFirst = isBrowser && owed.length > 0 ? t('send.held') : null;
+  const fieldDesc = settleFirst ? settleFirst
+    : isBrowser && lockedText === ''
       ? statusLineText(t, ticket)
       : t('field.help', { counter: t('field.counter', { n: formatNumber(size.chars) }), hint: t('field.hint') });
   const webFailError = isBrowser && result && (words || otherFail) && result.error != null ? result.error : null;
@@ -214,7 +216,7 @@ export function ReplyBox({
         </>
       }
     >
-      <Button variant="primary" icon="send" onPress={() => void submit()} isDisabled={sendDisabled} {...(need ? { disabledReason: need } : {})} busy={waiting}>
+      <Button variant="primary" icon="send" onPress={() => void submit()} isDisabled={sendDisabled} {...(need ?? settleFirst ? { disabledReason: need ?? settleFirst ?? '' } : {})} busy={waiting}>
         {t('action.send')}
       </Button>
     </DetailFooter>

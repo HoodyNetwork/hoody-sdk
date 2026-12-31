@@ -5,12 +5,15 @@
 import type { ReactNode } from 'react';
 import { Icon, type IconName } from '../icons';
 import { Heading } from '../layouts/anatomy/Heading';
+import { PixelSign, type PixelSignName } from '../PixelSign';
 import s from './ActionCards.module.css';
 
 export interface ActionCard {
   id: string;
   /** A mark before the title (decorative: the title names the card). */
   icon?: IconName;
+  /** The drawn sign of the thing or page the card names, in place of `icon` (the terminal keeps the icon's mark). */
+  pixel?: PixelSignName;
   title: string;
   /** One line about it, in the muted text colour. */
   body?: ReactNode;
@@ -34,7 +37,7 @@ export function ActionCards({ label, cards, equal }: ActionCardsProps) {
       {cards.map((c) => (
         <li key={c.id} className={s.card} data-action-card={c.id}>
           <div className={s.head}>
-            {c.icon && <Icon name={c.icon} />}
+            {c.pixel ? <PixelSign name={c.pixel} size={20} /> : c.icon && <Icon name={c.icon} />}
             <Heading>{c.title}</Heading>
           </div>
           {c.body !== undefined && <p className={s.body}>{c.body}</p>}

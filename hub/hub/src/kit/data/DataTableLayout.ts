@@ -39,6 +39,8 @@ export interface ColumnSpec {
    * whole tag (`fitTag`). It floors the column above `minWidth` and `maxWidth`, so a short word never breaks
    * mid-word and a tag is never cut. As the first column, the row's lead (Edges) adds to it. */
   words?: number;
+  /** The column whose second line this one holds (ColumnMeta.lineOf); planWithLines alone reads it. */
+  lineOf?: string;
 }
 
 /** How a column takes width (ColumnSpec.size). */
@@ -119,6 +121,9 @@ export interface ToolbarStep {
   endMenu: boolean;
   /** The end controls (toolbarEnd, Select, Mark all read) on a second row of their own. */
   endRow: boolean;
+  /** The next step only takes words out of the row (a control's sign stays; then the count): search keeps a roomy width
+   *  (--toolbar-search-room) at this one, so the words go before the field gets short. */
+  room: boolean;
 }
 
 /** The most chip facets a toolbar draws as chips; a table with more keeps them behind the Filters button. */
@@ -129,6 +134,8 @@ export interface ToolbarHolds {
   filters: boolean;
   /** Try showing the filters before folding. A list can show a single segmented filter. */
   chips: boolean;
+  /** The Filters button says a chosen value beside its word ("Filters · Inbox"): it keeps both until little else can move. */
+  filtersSay?: boolean;
   /** Give a lone list switch the count's space before folding the switch. */
   listSwitch?: boolean;
   count: boolean;
@@ -143,26 +150,36 @@ export interface ToolbarHolds {
 
 /**
  * The toolbar's fit, most generous first. DataTable draws step 0, and while its one row is wider than the toolbar it
- * moves to the next step: filters fold into one button before they would wrap; then the count goes; then the
- * Cards / List choice drops its words; then that choice and the secondary actions move into the view menu; then the
- * Filters button keeps only its icon; then what stands beside the page's own end control moves into the view menu; last,
- * the end controls take a second row, all of them in sight again. Until that last step search is as wide as its own
- * words, and no label is ever cut: a control either shows whole or moves.
+ * moves to the next step: filters fold into one button before they would wrap; then the Cards / List choice drops its
+ * words, then the Filters button, then the count goes, all three already when search would get less than its roomy width
+ * (`room`); then the Cards / List choice and the secondary actions move into the view menu; then what stands beside the page's
+ * own end control moves there too; last, the end controls take a second row, all of them in sight again. A Filters button
+ * that says a chosen value keeps its words until after the menu. Until the last step search is as wide as its own words,
+ * and no label is ever cut: a control shows whole, shows its sign alone, or moves.
  */
 export function toolbarSteps(holds: ToolbarHolds): [ToolbarStep, ...ToolbarStep[]] {
-  let cur: ToolbarStep = { filters: holds.filters && holds.chips ? 'chips' : 'button', count: holds.count, present: 'labels', actions: 'inline', endMenu: false, endRow: false };
+  let cur: ToolbarStep = { filters: holds.filters && holds.chips ? 'chips' : 'button', count: holds.count, present: 'labels', actions: 'inline', endMenu: false, endRow: false, room: false };
   const steps: [ToolbarStep, ...ToolbarStep[]] = [cur];
   const next = (change: Partial<ToolbarStep>, applies: boolean) => {
     if (!applies) return;
     cur = { ...cur, ...change };
     steps.push(cur);
   };
+  /** A step that only takes words away: the one before it keeps search roomy. */
+  const fewerWords = (change: Partial<ToolbarStep>, applies: boolean) => {
+    if (!applies) return;
+    cur.room = true;
+    next({ ...change, room: false }, true);
+  };
   next({ count: false }, Boolean(holds.listSwitch && holds.filters && holds.chips && holds.count));
   next({ filters: 'button', count: holds.count }, holds.filters && holds.chips);
-  next({ count: false }, holds.count);
-  next({ present: 'icons' }, holds.present);
+  const filtersSign = holds.filters && !holds.filtersSay;
+  fewerWords({ present: 'icons' }, holds.present);
+  fewerWords({ filters: 'icon' }, filtersSign);
+  // Where no control had words to give, the count stays as long as search has its own.
+  (holds.present || filtersSign ? fewerWords : next)({ count: false }, holds.count);
   next({ present: 'menu', actions: 'menu' }, holds.present || holds.actions);
-  next({ filters: 'icon' }, holds.filters);
+  next({ filters: 'icon' }, holds.filters && Boolean(holds.filtersSay));
   next({ endMenu: true }, Boolean(holds.endFolds));
   next({ endMenu: false, endRow: true }, holds.end);
   return steps;
@@ -345,6 +362,38 @@ export function planColumns(columns: readonly ColumnSpec[], room: number, edges:
     if (to) widths[to.c.id] = (widths[to.c.id] ?? 0) + left;
   }
   return { visible: kept.map((k) => k.c.id), dropped, widths };
+}
+
+/**
+ * planColumns for a table some of whose columns hold another cell's second line (`lineOf`). They stand all together or
+ * not at all, so the rows of one table never mix one line and two, and only where there is room to spare: every other
+ * column stays, each new one shows its whole content on one line, and each column whose content was measured still shows
+ * it whole. Else they are dropped and their words stay under the other cells: a second line never costs another column
+ * its place.
+ */
+export function planWithLines(columns: readonly ColumnSpec[], room: number, edges: Edges = {}, units: PlanUnits = PX_UNITS): ColumnPlan & { lines: string[] } {
+  // One without measured content has no words to show in any row: it stays away and holds up none of the others.
+  const empty = columns.filter((c) => c.lineOf !== undefined && c.content === undefined).map((c) => c.id);
+  if (empty.length > 0) {
+    const plan = planWithLines(columns.filter((c) => !empty.includes(c.id)), room, edges, units);
+    return { ...plan, dropped: [...plan.dropped, ...empty] };
+  }
+  const lines = columns.filter((c) => c.lineOf !== undefined).map((c) => c.id);
+  if (lines.length > 0) {
+    const grows = (c: ColumnSpec) => sizeOf(c) === 'fill' || (sizeOf(c) === undefined && c.width === undefined);
+    // Half of what a flexible column would grow by goes to its line, so the two stand near each other on a wide screen.
+    const half = (c: ColumnSpec) => (c.grow ?? (c.pinned ? 2 : 1)) / 2;
+    const all = columns.map((c): ColumnSpec => {
+      const least = { ...c, minWidth: Math.max(columnFloor(c, units), c.content ?? 0) };
+      if (c.lineOf === undefined) return grows(c) && columns.some((x) => x.lineOf === c.id) ? { ...least, grow: half(c) } : least;
+      const host = columns.find((x) => x.id === c.lineOf);
+      return host && grows(host) ? { ...least, size: host.size, grow: half(host) } : least;
+    });
+    const wide = planColumns(all, room, edges, units);
+    if (wide.dropped.length === 0 && all.every((c) => (wide.widths[c.id] ?? Infinity) >= (c.content ?? 0))) return { ...wide, lines };
+  }
+  const plan = planColumns(columns.filter((c) => c.lineOf === undefined), room, edges, units);
+  return { ...plan, dropped: [...plan.dropped, ...lines], lines: [] };
 }
 
 /**

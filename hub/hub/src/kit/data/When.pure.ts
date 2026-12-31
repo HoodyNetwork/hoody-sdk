@@ -33,13 +33,14 @@ const MINUTE = 60_000;
 const HOUR = 3_600_000;
 
 /**
- * How often the words of a past moment this old may change, in ms: every second while they count seconds (under
- * 45 s, formatRelative's seconds), every minute while they count minutes or hours (under 22 h), then every hour. A
- * moment that does not show yet (too far ahead) is looked at again each minute.
+ * How often the words of a past moment this old may change, in ms: every second while they count seconds (under a
+ * minute, formatRelative's seconds), every minute while they count minutes, hours or days (under 30 days: a page must
+ * not say "23 hours ago" for an hour beside a list that says "1d"), then every hour. A moment that does not show yet
+ * (too far ahead) is looked at again each minute.
  */
 export function pastCadence(age: number | null): number {
   if (age === null) return MINUTE;
-  if (age < 45 * SECOND) return SECOND;
-  if (age < 22 * HOUR) return MINUTE;
+  if (age < MINUTE) return SECOND;
+  if (age < 720 * HOUR) return MINUTE;
   return HOUR;
 }

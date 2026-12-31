@@ -1,0 +1,12 @@
+{
+  "work": "AI dan Bot",
+  "schedules": "Jadwal",
+  "browsers": "Peramban",
+  "programs": "Program",
+  "vms": "VM",
+  "scripts": "Skrip",
+  "moreSchedules": "Mungkin ada lagi. Beberapa jadwal tidak dapat dibaca.",
+  "morePrograms": "Mungkin ada lagi. Buka komputer untuk melihat semua yang berjalan.",
+  "manage": "Setelan dan akses",
+  "manageTip": "Setelan, akses, penyimpanan, dan snapshot"
+}

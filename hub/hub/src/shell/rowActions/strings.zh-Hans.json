@@ -1,0 +1,19 @@
+{
+  "choose": "选择多个",
+  "choose.not": "取消选择",
+  "choose.range": "按住 Shift 可选择一个范围",
+  "choose.named": "选择 {{name}}",
+  "bar": "已选择的电脑",
+  "chosen": "已选择 {{count}} 台",
+  "snapshot": "为每台创建快照",
+  "restart": "重启 {{count}} 台",
+  "start": "启动 {{count}} 台",
+  "stop": "停止 {{count}} 台",
+  "none.run": "没有一台在运行",
+  "lost": "此菜单未能加载",
+  "lost.body": "检查网络连接，再按一次。",
+  "lost.reload": "重新加载页面",
+  "realm": "添加到领域",
+  "more": "对已选电脑的更多操作",
+  "clear": "全部取消选择"
+}

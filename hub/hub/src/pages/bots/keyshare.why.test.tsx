@@ -5,6 +5,7 @@
 // that opens (the chat page) opens for anyone and using the Bot needs a key; an address a program calls needs a key.
 import { render, renderPage, screen, userEvent, within } from '@app/testing';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { openUsageOf } from './linkUse.testing';
 import page from './page';
 import { KeyShare } from './parts/KeyShare';
 import strings from './strings.en.json';
@@ -62,11 +63,7 @@ describe('KeyShare', () => {
 
 const drawerOf = async (kind: 'mcp' | 'chat') => {
   await renderPage(page, { path: `/bots?sel=${encodeURIComponent(CHIEF)}&tab=link` });
-  const head = await screen.findByRole('heading', { name: strings['addr.title'] });
-  const row = within(head.closest('section') as HTMLElement).getByRole('row', { name: new RegExp(strings[`addr.kind.${kind}`]) });
-  await userEvent.click(within(row).getByRole('button', { name: 'Row actions' }));
-  await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['addr.howName'].replace('{{kind}}', strings[`addr.kind.${kind}`])}`) }));
-  return screen.findByRole('dialog', { name: `${strings[`addr.kind.${kind}`]} address` });
+  return openUsageOf(kind);
 };
 
 describe('an address drawer', () => {

@@ -6,8 +6,10 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { act, fireEvent, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { interpolate } from '@kit';
 import { checkFolder, LIMITS } from './cmd-logic';
-import { execGate, execSends } from './fixtures';
+import { computers, execGate, execSends } from './fixtures';
 import page from './page';
+import { keptForTests } from './parts/inside/overview/useRun';
+import own from './parts/inside/overview/strings.en.json';
 import strings from './strings.en.json';
 import snapStrings from './snapshots/strings.en.json';
 
@@ -17,16 +19,14 @@ afterEach(() => {
   execGate.open = undefined;
 });
 
-const folderField = () => screen.getByRole('combobox', { name: strings['run.folder'] });
 const lastSent = () => execSends[execSends.length - 1] as { command?: string; cwd?: string } | undefined;
 
+/** atlas's Overview with this folder kept from earlier in the visit (chosen: run.folder.test.tsx), and no command. */
 async function openRun(folder: string) {
+  keptForTests.commands.clear();
+  keptForTests.folders.set(computers.find((c) => c.name === 'atlas')!.id, folder);
   await renderPage(page, { path: '/computers?sel=atlas.00a1&tab=run' });
-  const box = await screen.findByRole('textbox', { name: strings['run.label'] }, { timeout: 30000 });
-  await userEvent.clear(box); // a command another case typed and did not run is still there
-  await userEvent.clear(folderField());
-  if (folder) await userEvent.type(folderField(), folder);
-  return box;
+  return screen.findByRole('textbox', { name: strings['run.label'] }, { timeout: 30000 });
 }
 
 describe('computers: Run tab, the folder sent is the folder shown', () => {
@@ -107,7 +107,7 @@ describe('computers: Run tab, a destructive command confirmed twice', () => {
     // The first run is still out: the tab shows it running, not a refusal of the second press.
     await act(async () => { await new Promise((r) => setTimeout(r, 300)); });
     expect(screen.queryByText(strings['run.notSent'])).toBeNull();
-    expect(screen.getByText(strings['run.running'])).toBeInTheDocument();
+    expect(screen.getByText(interpolate(own['say.running'], { seconds: LIMITS.runSeconds }))).toBeInTheDocument();
     execGate.open?.();
     await screen.findByText(interpolate(strings['run.ranIn'], { cwd: '/srv/app' }), { exact: false }, { timeout: 8000 });
     expect(execSends.length).toBe(before + 1);

@@ -10,8 +10,8 @@
  Vault                 │  Each computer you pick joins this realm and keeps its other realms and
                        │  its project. Skip this to start empty.
 On this computer       │  · No computers yet
- Programs              │    The realm can start empty.
- Schedules             │    [Get a computer]
+ Programs & apps       │    The realm can start empty.
+ Schedules             │     + Get a computer
  Scripts               │
  Logs                  │
  Tunnels               │

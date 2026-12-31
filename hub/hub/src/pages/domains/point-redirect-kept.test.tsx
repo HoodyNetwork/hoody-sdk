@@ -162,12 +162,12 @@ describe('the limits are not read', () => {
 });
 
 describe('Stop pointing says what becomes of the redirect', () => {
-  const NOT_BACK = "www.ada.dev stops serving your computer and ada.dev stops redirecting. You can point www again, but the redirect can't be added back for now.";
-  const NOT_KNOWN = "www.ada.dev stops serving your computer and ada.dev stops redirecting. You can point www again. We don't know if the redirect can come back.";
+  const NOT_BACK = "www.ada.dev stops leading to your computer and ada.dev stops redirecting. You can point www again, but the redirect can't be added back for now.";
+  const NOT_KNOWN = "www.ada.dev stops leading to your computer and ada.dev stops redirecting. You can point www again. We don't know if the redirect can come back.";
   const OWN_NOT_BACK = "www.ada.dev and ada.dev stop leading to your computer. Delete both records at your DNS provider too. The redirect can't be added back for now.";
   const OWN_NOT_KNOWN = "www.ada.dev and ada.dev stop leading to your computer. Delete both records at your DNS provider too. We don't know if the redirect can come back.";
-  const AS_BEFORE = 'www.ada.dev stops serving your computer, and the records Point added are removed. You can point it again any time.';
-  const OWN_AS_BEFORE = 'www.ada.dev stops serving your computer and ada.dev stops sending visitors there. Delete the www and ada.dev records at your DNS provider too.';
+  const AS_BEFORE = 'www.ada.dev stops leading to your computer, and the DNS records added for it are removed. You can point it again any time.';
+  const OWN_AS_BEFORE = 'www.ada.dev stops leading to your computer and ada.dev stops sending visitors there. Delete the www and ada.dev records at your DNS provider too.';
   it.each([
     ['not offered', offered(false), 'redirect', 'hoody', NOT_BACK],
     ['limits still loading', LOADING, 'redirect', 'hoody', NOT_KNOWN],
@@ -187,9 +187,9 @@ describe('Stop pointing says what becomes of the redirect', () => {
   }, 60_000);
 
   it.each([
-    ['with a redirect, offered', offered(true), 'redirect', "www.ada.dev stops serving your computer and ada.dev stops redirecting. The redirect can't be added back for now."],
-    ['with a redirect, not offered', offered(false), 'redirect', "www.ada.dev stops serving your computer and ada.dev stops redirecting. The redirect can't be added back for now."],
-    ['no redirect', offered(false), 'none', 'www.ada.dev stops serving your computer, and the records Point added are removed.'],
+    ['with a redirect, offered', offered(true), 'redirect', "www.ada.dev stops leading to your computer and ada.dev stops redirecting. The redirect can't be added back for now."],
+    ['with a redirect, not offered', offered(false), 'redirect', "www.ada.dev stops leading to your computer and ada.dev stops redirecting. The redirect can't be added back for now."],
+    ['no redirect', offered(false), 'none', 'www.ada.dev stops leading to your computer, and the DNS records added for it are removed.'],
   ] as const)('a paused domain, %s: no word that it can be pointed again', async (_how, limits, apex, text) => {
     const { user } = await open(limits, apex, undefined, 'hoody', { holds: [{ kind: 'abuse', since: '2026-12-01T00:00:00.000Z' }] });
     await user.click((await screen.findAllByRole('button', { name: strings['point.stop'] }))[0]!);
@@ -242,8 +242,14 @@ describe('a point made here with the redirect unticked, then stopped', () => {
     expect(port().value).toBe('3000');
     await user.click(screen.getAllByRole('button', { name: strings['point.stop'] })[0]!);
     await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: strings['point.stop'] }));
-    await waitFor(() => expect(port().value).toBe('80'), { timeout: 10000 });
+    // As for a new point: no computer is chosen, so its program is a choice that rests and the old port is gone.
+    await waitFor(() => expect(isOff(screen.getByRole('button', { name: new RegExp(strings['one.point.program']) }))).toBe(true), { timeout: 10000 });
+    expect(screen.queryByRole('textbox', { name: strings['point.port'] })).toBeNull();
     expect(findBox()?.checked).toBe(true);
+    // A computer where nothing runs shows the port itself: a new point's 80, not the old 3000.
+    await user.click(screen.getByRole('button', { name: new RegExp(strings['point.computer']) }));
+    await user.click(await screen.findByRole('option', { name: /atlas/ }));
+    await waitFor(() => expect(port().value).toBe('80'), { timeout: 10000 });
   }, 60_000);
 });
 

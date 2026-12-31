@@ -4,17 +4,19 @@
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage } from '../../../scripts/term/render';
 import { layoutFaults } from '../../term/prim/layoutcheck';
+import { headLine } from './headLine.testing';
 
 let close: (() => void) | null = null;
 afterEach(() => { close?.(); close = null; });
 
-test('detail header line: dots between server, project, realm and Current computer; nothing cut', async () => {
+test('detail header line: dots between server, project and realm, In use beside the state; nothing cut', async () => {
   const s = await renderPage({ page: 'computers', path: '/computers?sel=atlas.00a1', cols: 120, rows: 40 });
   close = () => s.close();
   const frame = await s.settle();
-  // Current computer sits beside the state on the name line; the subtitle line joins server, city, project and realm with " · ".
-  expect(frame).toMatch(/atlas\s+● Running\s+Current computer/);
-  expect(frame).toMatch(/SG Swift Otter · Singapore · Home base · +█ +Personal/);
+  // "In use" (the current computer) sits beside the state on the name line; the subtitle line joins the ID, server, city,
+  // project (after its sign) and realm with " · ", and begins with the ID: no dot before its first item.
+  expect(frame).toMatch(/atlas +● Running +In use/);
+  expect(headLine(frame, 'Personal')).toStartWith('Computer ID c0a7…00a1 [copy] · SG Swift Otter · Singapore · ▪ Home base · █ Personal');
   const cut = layoutFaults(s.renderer.root as never, { cols: 120, rows: 40 }).filter((f) => f.path.includes('DetailHeader'));
   expect(cut).toEqual([]);
 }, 120_000);

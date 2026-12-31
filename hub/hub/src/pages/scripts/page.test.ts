@@ -23,8 +23,8 @@ describe('paths and routes', () => {
     expect(routeOf(`${R}index.ts`)).toBe('/');
     expect(routeOf(`${R}orders/index.ts`)).toBe('/orders');
     expect(routeOf(`${R}orders/[id].ts`)).toBe('/orders/[id]');
-    expect(probeRoute(`${R}orders/[id].ts`)).toBe('/orders/hub-probe');
-    expect(probeRoute(`${R}a/[[...rest]].ts`)).toBe('/a/hub-probe');
+    expect(probeRoute(`${R}orders/[id].ts`)).toBe('/orders/sample-id');
+    expect(probeRoute(`${R}a/[[...rest]].ts`)).toBe('/a/sample-id');
   });
   it('accepts only static addresses the Hub may create', () => {
     expect(addressOk('/weather')).toBe(true);
@@ -310,7 +310,10 @@ describe('scripts page', () => {
   it('shows the empty state with the way to make a script', async () => {
     await renderPage(page, { state: 'empty' });
     expect(await screen.findByText(strings['empty.title'])).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: strings['action.new'] }).length).toBeGreaterThan(0);
+    // The first thing of the page is the ask itself: describe it and make it, or write it yourself.
+    expect(screen.getByRole('textbox', { name: strings['ask.field'] })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: strings['ask.make'] })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: strings['ask.write'] })).toBeInTheDocument();
   });
 
   it('the empty state offers three ideas as plain buttons to the flow, not blue text links', async () => {

@@ -31,14 +31,14 @@ describe('a framed table in a flush body', () => {
   it('the last row draws no line right above the card\'s, a frame\'s or a footer\'s; with none of them under it, it keeps its own', () => {
     const table = readFileSync(join(import.meta.dirname, '../data/DataTable.module.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     const last = '> .scroll > .table:not(.cards, .icons) > tbody > tr:last-child';
-    expect(table).toContain(`.framed:not(.rail) ${last},\n.wrap:not(.fill):has(> .footer) ${last} {\n  --row-line: transparent;\n}`);
+    expect(table).toContain(`.framed:not(.rail) ${last},\n.wrap.withFooter:not(.fill) ${last} {\n  --row-line: transparent;\n}`);
     // A rail may be taller than its rows, so its last row keeps the line; the scroll box runs one line under the frame's
     // or the footer's, and the rail clips it there in every look.
     expect(table).toMatch(/\.framed\.rail \{\s*overflow: clip;\s*\}/);
     expect(table).toMatch(/\.framed\.rail > \.scroll \{\s*margin-block-end: calc\(-1 \* var\(--bw\)\);\s*\}/);
     expect(table).toMatch(/\.framed\.rail > \.footer \{\s*position: relative;\s*z-index: var\(--z-raised\);\s*\}/);
     // In a flush body the body decides; this rule comes later and weighs more than the ones above.
-    const ends = '.wrap:last-child:not(:has(> .footer))';
+    const ends = '.wrap:last-child:not(.withFooter)';
     expect(table).toContain(`:global([data-flush]) > ${ends} ${last},\n:global([data-flush]) > :last-child > ${ends} ${last} {\n  --row-line: var(--flush-end-line);\n}`);
     expect(rule('.flush')).toMatch(/--flush-end-line\s*:\s*initial\s*;/);
     expect(rule('.panel > .flush:last-child,\n.panel > .flush:has(+ .panelNoticeFlush)')).toMatch(/--flush-end-line\s*:\s*transparent\s*;/);
@@ -68,7 +68,8 @@ describe('a framed table in a flush body', () => {
     const settings = rule('.settingsSection [data-table-frame]');
     expect(settings).toMatch(/border-inline\s*:\s*0\s*;/);
     const last = rule('.settingsSectionBody:last-child > [data-table-frame]:last-child');
-    expect(last).toMatch(/margin-block-end:\s*calc\(var\(--pad-card\) \* -1\);/);
+    expect(last).toMatch(/margin-block-end:\s*calc\(var\(--form-pad\) \* -1\);/);
+    expect(readFileSync(join(import.meta.dirname, '../tokens.css'), 'utf8')).toContain('--form-pad: var(--pad-card);');
     expect(last).toMatch(/border-block-end:\s*0;/);
   });
 

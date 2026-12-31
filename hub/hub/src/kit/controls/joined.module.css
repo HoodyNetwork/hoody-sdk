@@ -1,0 +1,202 @@
+/* A tab that is joined to its page: the open one has the ground of what lies under it, a line round its three free sides, and
+   nothing between it and the page: its foot curves out into the page's own line. The first tab stands flush with the page's start
+   edge and runs straight down into it, without a foot there. The others stand behind the open one, words only. Every row of tabs
+   in the Hub is drawn from here: the kit's Tabs, a Bot's places, the screens inside an AI place. */
+
+/* What holds a row of tabs AND the page under it says the page's ground once, for both: a step lighter than the ground above.
+   The upper corners and the foot are as round as a button in every look (--r-1).
+   A row whose page has an edge of its own there (the page's side, a card's line) sets --tab-start-line: 0px; how far that edge
+   stands outside the row is --tab-bleed, which the first tab then has as its padding, so its word starts where the page's do. */
+.host {
+  --tab-ground: color-mix(in srgb, var(--hx-card) 55%, var(--hx-bg));
+  --tab-line: color-mix(in srgb, var(--hx-ink) 17%, var(--hx-bg));
+}
+
+/* A row inside a card: its ground is the card's, and the card's own line is where the first tab starts. */
+.inCard {
+  --tabs-sticky-bg: var(--hx-card);
+  --tab-start-line: 0px;
+}
+
+/* The row's own line lies under the tabs: the open tab's ground covers it. */
+.row {
+  --tab-edge: var(--tab-line, color-mix(in srgb, var(--hx-ink) 17%, var(--tabs-sticky-bg, var(--hx-bg))));
+  --tab-fill: var(--tab-ground, var(--tabs-sticky-bg, var(--hx-bg)));
+
+  /* --tab-sink: how far the row stands into its page. The line then has the page's ground on both sides, so the open tab's lower
+     edge covers it whole at every zoom. A row with a sheet stands on it: 0. */
+  box-shadow:
+    inset 0 calc(-1 * var(--tab-sink, var(--bw))) 0 var(--tab-fill),
+    inset 0 calc(-1 * (var(--bw) + var(--tab-sink, var(--bw)))) 0 var(--tab-edge);
+}
+
+/* A strip on the page itself that sticks covers what goes by under it as wide as the page, not only as wide as its column. */
+.host.row:has(+ .sheet) {
+  --tab-bleed: var(--page-inset, var(--pad-page, 0px)); /* --page-inset: a page whose padding is its own (LookPage) */
+  --tab-start-line: 0px;
+  --tab-sink: 0px;
+
+  margin-inline-start: calc(-1 * var(--tab-bleed));
+  border-image: linear-gradient(var(--tabs-sticky-bg, var(--hx-bg)) calc(100% - var(--bw)), var(--tab-edge) 0) fill 0 / 0 / 0 4000px;
+}
+
+/* Its end slot on a line of its own, under the tabs: that line is already the page. */
+.host.row[data-stacked]:has(+ .sheet) { border-image: linear-gradient(var(--tabs-sticky-bg, var(--hx-bg)), var(--tabs-sticky-bg, var(--hx-bg))) fill 0 / 0 / 0 4000px; }
+
+.host.row[data-stacked] > :last-child:not(:first-child) {
+  border-image: linear-gradient(var(--tab-line) var(--bw), var(--tab-ground) var(--bw)) fill 0 / 0 / var(--bw) 4000px 0;
+}
+
+.row[data-stacked] + .sheet.sheet { --tab-line: var(--tab-ground); }
+
+.tab.tab {
+  position: relative;
+  padding-inline: var(--tab-pad, var(--sp-4));
+  border: 0;
+  border-radius: var(--r-1) var(--r-1) 0 0;
+}
+
+/* About a tenth more room between two words, a quarter of a tab's own padding, where the whole row has it (tabAir.ts). */
+:is(.row, .row *)[data-tab-air] > * + * { margin-inline-start: calc(var(--tab-pad, var(--sp-4)) / 4); }
+
+/* The first one of a row (a link stands in a list item of its own). */
+.tab.tab:first-child:not(li + li > *) { padding-inline-start: max(var(--tab-bleed, 0px), var(--tab-pad, var(--sp-4))); }
+
+.tab.tab:is([data-hovered], :hover) { text-decoration: none; }
+
+.tab.tab:is([data-hovered], :hover):not([data-selected], [aria-selected='true'], [aria-current], [aria-pressed='true'], [data-disabled], :disabled) {
+  background: linear-gradient(var(--hx-hover), var(--hx-hover)) center / 100% calc(100% - 2 * var(--sp-1)) no-repeat;
+  color: var(--hx-ink);
+}
+
+.tab.tab:is([data-selected], [aria-selected='true'], [aria-current], [aria-pressed='true']) {
+  z-index: 1;
+  background: var(--tab-fill);
+  box-shadow: none;
+  color: var(--hx-ink);
+  font-weight: var(--fw-semibold);
+}
+
+/* The open tab's line, over the top and down both sides as far as the foot. It ends there: a line that went on under the foot
+   would show through it at a zoom between two whole steps (110 %, 125 %). */
+.tab.tab:is([data-selected], [aria-selected='true'], [aria-current], [aria-pressed='true']):not([data-drop])::before {
+  position: absolute;
+  inset: 0 0 calc(var(--r-1) + var(--tab-sink, var(--bw)));
+  border: solid var(--tab-edge);
+  border-width: var(--bw) var(--bw) 0;
+  border-radius: inherit;
+  content: '';
+  pointer-events: none;
+}
+
+.tab.tab:first-child:is([data-selected], [aria-selected='true'], [aria-current], [aria-pressed='true']):not(li + li > *, [data-drop])::before {
+  border-inline-start-width: var(--tab-start-line, var(--bw));
+}
+
+/* The foot: at each side a quarter circle, as round as the tab's upper corners, leads the tab's line into the page's. A look with
+   square corners has a radius of 0, and so no foot. */
+.tab.tab:is([data-selected], [aria-selected='true'], [aria-current], [aria-pressed='true'])::after {
+  --foot: var(--r-1);
+  --foot-curve:
+    transparent calc(var(--foot) - var(--bw) - 0.25px), var(--tab-edge) calc(var(--foot) - var(--bw) + 0.25px),
+    var(--tab-edge) calc(var(--foot) - 0.25px), var(--tab-fill) calc(var(--foot) + 0.25px);
+
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline: calc(var(--bw) - var(--foot));
+  block-size: calc(var(--foot) + var(--tab-sink, var(--bw)));
+  background:
+    radial-gradient(circle at 0 0, var(--foot-curve)) left / var(--foot) 100% no-repeat,
+    radial-gradient(circle at 100% 0, var(--foot-curve)) right / var(--foot) 100% no-repeat;
+  content: '';
+  pointer-events: none;
+}
+
+/* The first tab: at its start the line goes on straight down, where the page's own edge is not already that line. */
+.tab.tab:first-child:is([data-selected], [aria-selected='true'], [aria-current], [aria-pressed='true']):not(li + li > *)::after {
+  inset-inline-start: 0;
+  background:
+    linear-gradient(var(--tab-edge), var(--tab-edge)) left / var(--tab-start-line, var(--bw)) 100% no-repeat,
+    radial-gradient(circle at 100% 0, var(--foot-curve)) right / var(--foot) 100% no-repeat;
+}
+
+.tab.tab:first-child:is([data-selected], [aria-selected='true'], [aria-current], [aria-pressed='true']):not(li + li > *):dir(rtl)::after {
+  background:
+    linear-gradient(var(--tab-edge), var(--tab-edge)) right / var(--tab-start-line, var(--bw)) 100% no-repeat,
+    radial-gradient(circle at 0 0, var(--foot-curve)) left / var(--foot) 100% no-repeat;
+}
+
+/* The keyboard's ring stands inside the tab, in place of its line and its foot. */
+.tab.tab:is([data-focus-visible], :focus-visible, [data-drop-target]) {
+  outline: none;
+  box-shadow: var(--focus-ring-inset);
+}
+
+.tab.tab.tab:is([data-focus-visible], :focus-visible, [data-drop-target]):not([data-drop])::before,
+.tab.tab:is([data-focus-visible], :focus-visible, [data-drop-target])::after { content: none; }
+
+/* The page under the row: its ground from the row's line down, as wide as the page. A picture round a box without height, so it
+   takes no room, makes nothing scroll, and lies under everything that follows it. */
+.sheet {
+  display: block;
+  block-size: 0;
+  border-image: linear-gradient(var(--tab-line) var(--bw), var(--tab-ground) var(--bw)) fill 0 / 0 / var(--bw) 4000px 30000px;
+  pointer-events: none;
+}
+
+/* A row on a card that fills the page under it (a Bot's places). It covers the card's line and stands one pixel more into it, so that
+   no rest of the line shows at a zoom between two whole steps. On a phone there is no such card. */
+.corner { display: none; }
+
+@container content (width >= 600px) {
+  .row.over.over.over {
+    --tab-ground: var(--open-ground, var(--hx-card)); /* --open-ground: a card with a ground of its own (a chat) says it */
+    --tab-line: color-mix(in srgb, var(--hx-ink) 17%, var(--hx-bg));
+
+    position: relative;
+    z-index: 2;
+    margin-block-end: calc(-2 * var(--bw));
+    padding-block-start: var(--sp-1);
+    box-shadow: none;
+  }
+
+  /* While the first tab is open the card has no corner under it: the tab's side and the card's are one straight line. */
+  .over:has(> * > .tab:first-child[aria-selected='true']) + .corner {
+    z-index: 0;
+    display: block;
+    align-self: start;
+    inline-size: 16px;
+    block-size: 16px;
+    border-inline-start: var(--bw) solid color-mix(in srgb, var(--hx-ink) 17%, var(--hx-bg));
+    background: var(--open-ground, var(--hx-card));
+    pointer-events: none;
+  }
+}
+
+@container content (width < 600px) {
+  .tab.tab { padding-inline: var(--tab-pad, var(--sp-3)); }
+  .tab.tab:first-child:not(li + li > *) { padding-inline-start: max(var(--tab-bleed, 0px), var(--tab-pad, var(--sp-3))); }
+}
+
+@media (forced-colors: active) {
+  .sheet,
+  .host.row:has(+ .sheet),
+  .host.row[data-stacked] > :last-child:not(:first-child) { border-image: none; }
+
+  /* The row's line is a shadow otherwise, which this mode drops, as it drops a gradient. The kit's Tabs draws its own. */
+  .row:not(:has(> div > div > [role='tablist'])) { border-block-end: var(--bw) solid canvastext; }
+
+  .tab.tab:is([data-selected], [aria-selected='true'], [aria-current], [aria-pressed='true']) {
+    border: var(--bw) solid canvastext;
+    border-block-end-color: canvas;
+    background: canvas;
+  }
+
+  .tab.tab.tab:is([data-selected], [aria-selected='true'], [aria-current], [aria-pressed='true']):not([data-drop])::before,
+  .tab.tab:is([data-selected], [aria-selected='true'], [aria-current], [aria-pressed='true'])::after { content: none; }
+
+  .tab.tab:is([data-focus-visible], :focus-visible, [data-drop-target]) {
+    outline: var(--bw-2) solid highlight;
+    outline-offset: calc(-1 * (var(--bw) + var(--bw-2)));
+  }
+}

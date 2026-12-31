@@ -8,7 +8,7 @@ import { expect, type Locator, type Page } from '@playwright/test';
 import { gotoHub, noSideScroll, test } from '@app/e2e';
 import strings from './strings.en.json';
 
-const BASE = '/bots?sel=c-atlas~a1b2c3d4e5f60718293a4b5c~chief&tab=work';
+const BASE = '/bots?sel=c-atlas~a1b2c3d4e5f60718293a4b5c~chief&tab=work&wview=list';
 const openName = (title: string) => strings['work.openOne'].replace('{{title}}', title);
 
 /** Controls and text lines in `box` that run past its left or right edge. */
@@ -62,21 +62,32 @@ for (const width of [390, 1440]) {
 
 const historyIndex = (page: Page) => page.evaluate(() => (history.state as { __TSR_index?: number } | null)?.__TSR_index ?? -1);
 
+/** The Bot's Allow everything button while it is Off. It stands with the Bot's model and server behind its job in the header ("About Chief"). */
+async function allowButton(page: Page): Promise<Locator> {
+  const about = strings['place.about'].replace('{{bot}}', 'Chief');
+  await page.getByRole('button', { name: new RegExp(`^${about}`) }).click();
+  return page.getByRole('dialog', { name: about }).getByRole('button', { name: `${strings['allow.chipOff']}. Open settings.` });
+}
+
 test('a live task\'s approval card offers the Bot\'s Allow everything: it opens Behaviour with the switch focused, and changes nothing', async ({ hubPage: page }) => {
   await gotoHub(page, BASE, { state: 'tasksLive' });
   const start = await historyIndex(page);
   await page.getByRole('link', { name: openName('Deploy the staging site') }).click();
   const view = page.getByRole('dialog', { name: 'Deploy the staging site' });
+  // The card shows Allow once and Deny; everything else stands behind its More choices. The person has read the card by then: a
+  // conversation that has come to rest slides up as the choices open (kit glide.ts), one that is still coming in does not.
+  await expect(view.getByRole('button', { name: /^Allow once/ })).toBeVisible();
+  await page.waitForTimeout(3000);
+  await view.getByRole('button', { name: 'More choices' }).click();
   const offer = view.getByRole('button', { name: strings['allow.cardAll'] });
   await expect(offer).toBeEnabled();
-  // Under "Why am I asked?" the card names Allow once and Deny as the call-only choices.
-  await view.getByText('Why am I asked?', { exact: true }).click();
-  await expect(view.getByText('Allow once and Deny apply to this call only.')).toBeVisible();
-  // It is the card's last button, below the edge of a low window. A press counts only once it has stood for a moment (kit
-  // useStandingPress), so it is brought into view first: the click itself would scroll to it and press at once.
+  // A press counts only once the button has stood for a moment (kit useStandingPress): it is brought into view, stands, and then the
+  // first press of the mouse counts. Nothing else on the card is touched before: any other press there makes the card look again
+  // where its buttons are, and would hide a first press that is refused.
   await offer.scrollIntoViewIfNeeded();
-  await page.waitForTimeout(1000);
-  await offer.click();
+  await page.waitForTimeout(1500);
+  const at = (await offer.boundingBox())!;
+  await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
   // The setting itself, never a confirm of the card's own: the switch focused and unchanged; the task stays in the address.
   await expect(page).toHaveURL(/settings=behaviour/);
   await expect(page).toHaveURL(/wsel=s-wait/);
@@ -88,12 +99,15 @@ test('a live task\'s approval card offers the Bot\'s Allow everything: it opens 
   await page.keyboard.press('Escape');
   await expect(page).not.toHaveURL(/settings=/);
   await expect(view.getByRole('button', { name: /^Allow once/ })).toBeEnabled();
-  await expect(page.getByRole('button', { name: `${strings['allow.chipOff']}. Open settings.` })).toBeVisible();
+  // Under "Why am I asked?" the card names Allow once and Deny as the call-only choices.
+  await view.getByText('Why am I asked?', { exact: true }).click();
+  await expect(view.getByText('Allow once and Deny apply to this call only.')).toBeVisible();
   // Closing the task too steps back over both drawers' entries: Back afterwards never reopens Behaviour or the task.
   await expect.poll(() => view.evaluate((el) => el.contains(document.activeElement))).toBe(true);
   await page.keyboard.press('Escape');
   await expect(view).toHaveCount(0);
   await expect.poll(() => historyIndex(page)).toBe(start);
+  await expect(await allowButton(page)).toBeVisible();
 });
 
 test('the keyboard reaches a task\'s title and Enter opens it', async ({ hubPage: page }) => {
@@ -123,9 +137,21 @@ test('a Ctrl or Cmd press opens the task in a new tab and leaves this page alone
   await tab.close();
 });
 
+test('the message box\'s approvals menu leads to Behaviour with the switch focused, and changes nothing', async ({ hubPage: page }) => {
+  await gotoHub(page, '/bots?sel=c-atlas~a1b2c3d4e5f60718293a4b5c~chief', { state: 'idle' });
+  await page.getByRole('button', { name: `Approvals: ${strings['allow.chipOff']}`, exact: true }).click();
+  await expect(page.getByRole('menuitemradio', { name: new RegExp(`^${strings['allow.chipOff']}`) })).toBeChecked();
+  await page.getByRole('menuitem', { name: 'All permission settings' }).click();
+  await expect(page).toHaveURL(/settings=behaviour/);
+  const sw = page.getByRole('switch', { name: strings['behaviour.yolo'] });
+  await expect(sw).toBeFocused();
+  await expect(sw).not.toBeChecked();
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+});
+
 test('the header\'s Allow everything button opens Behaviour with the switch focused, and changes nothing', async ({ hubPage: page }) => {
   await gotoHub(page, '/bots?sel=c-atlas~a1b2c3d4e5f60718293a4b5c~chief', { state: 'idle' });
-  const chip = page.getByRole('button', { name: `${strings['allow.chipOff']}. Open settings.` });
+  const chip = await allowButton(page);
   await expect(chip).toBeVisible();
   await chip.click();
   await expect(page).toHaveURL(/settings=behaviour/);

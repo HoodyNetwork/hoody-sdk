@@ -1,5 +1,6 @@
 {
   "state.running": "In esecuzione",
+  "state.silent": "Nessuna risposta",
   "state.starting": "In avvio",
   "state.stopped": "Fermo",
   "state.paused": "In pausa",
@@ -7,5 +8,16 @@
   "state.unknown": "Stato sconosciuto",
   "state.expired": "Scaduto",
   "state.gone": "Assente",
-  "state.reinstalled": "Server reinstallato"
+  "state.reinstalled": "Server reinstallato",
+  "says.running": "Il computer è in esecuzione",
+  "says.starting": "Il computer si sta avviando",
+  "says.restarting": "Il computer si sta riavviando",
+  "says.stopping": "Il computer si sta arrestando",
+  "says.stopped": "Il computer è fermo",
+  "says.paused": "Il computer è in pausa",
+  "says.failed": "Il computer ha avuto un errore",
+  "says.unknown": "Lo stato del computer è sconosciuto",
+  "says.expired": "Il computer è scaduto",
+  "says.gone": "Il computer non c’è più",
+  "says.reinstalled": "Il server del computer è stato reinstallato"
 }

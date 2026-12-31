@@ -19,15 +19,17 @@ import {
   ErrorState,
   Facts,
   FaqLink,
-  Icon,
+  SignText,
   IdChip,
   Ledger,
   type LedgerRow,
   Link,
   LinkButton,
   Notice,
+  Outcome,
   OutcomeBanner,
   PanelHint,
+  PurchaseChoices,
   ReasonButton,
   ReasonLine,
   Row,
@@ -38,6 +40,8 @@ import {
   StatusLine,
   formatDate,
   formatDateTime,
+  formatMemory,
+  formatStorage,
   useGo,
   usePathname,
   useSearch,
@@ -45,7 +49,7 @@ import {
   useStrings,
 } from '@kit';
 import type { ShowReceipt } from './Receipt';
-import { type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, type RefObject, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   type CheckoutTarget,
   checkHeldAttempt,
@@ -59,6 +63,7 @@ import {
   resendHeldPurchase,
   hasHeldPurchase,
   markResume,
+  useCodeOpen,
   endResume,
   purchaseChanged,
   useBalance,
@@ -69,31 +74,52 @@ import {
   forgetResumeRegion,
   resumeTerm,
   forgetResumeTerm,
+  plansChanged,
   usePlans,
   useServerKinds,
   useSubs,
   useUnknownCheckouts,
   useUsage,
 } from '../data';
-import { type CheckoutKind, type CheckoutQuote, type CheckoutState, type QuoteLine, canClose, confirmFooter, failedNext, planInSubtitle, shortfall, walletOutdated } from '../checkout-logic';
+import { type CheckoutKind, type CheckoutQuote, type CheckoutState, type QuoteLine, canClose, confirmFooter, failedNext, planInSubtitle, quoteMoved, shortfall, walletOutdated } from '../checkout-logic';
+import movedStrings from './ExtendDialog.strings.en.json';
 import type { CheckoutRenew, Listing, ReserveNewShown } from '../data';
 import { type SpecRow, cents, heldRef, pickHeld, subByWholeId, subHandleShared, subHandleShort, subPlaceName, atListPrice, freeName, hostLabel, planByHandle, planCard, planNow, planRows, saleSaid, subHandle, termName, upgradeAi, upgradeCandidates, validPlan } from '../logic';
 import { placeName } from '../plans-regions';
+import { afterBuying, closeTo } from '../getserver/offers.pure';
+import { splitMaker } from '../lineup/Rack';
+import { spotName } from '../lineup/words';
+import type { Bought } from '../order/Included';
+import { ORDER, OrderArt, OrderBody, OrderDone, type OrderTerm, orderWindow, type RenewOff, type Setup, useSetup } from '../order/Order';
+import orderStrings from '../order/strings.en.json';
+import { useListings } from '../servers/data';
+import { withoutCode, type Listing as MachineRow } from '../servers/logic';
+import { codeSaid } from '../lineup/words';
+import lineupStrings from '../lineup/strings.en.json';
+import { codesKnown, readyWords } from '../codes/lowers';
+import codeStrings from '../codes/strings.en.json';
+import { links as computersLinks } from '../../computers/links';
+import { subPlace, tierOf } from '../logic';
+import { CodeField } from './CodeField';
 import { links, returnPath, viewOf } from '../links';
 import { usePlace } from '../pagelinks';
 import type { RawPlan, RawSub, Resources, Word } from '../types';
 import { pageFaq } from '../faq';
+import { BandView } from './Bands';
 import { Band, Money, type T, say } from './Bits';
 import { fundsSubtitle } from './Bits.pure';
 import { useFunds } from './Funds';
-import { Resend, ResendHint, ResendNote } from './Resend';
+import { LostAnswer } from '@kit/states/LostAnswer';
+import { LostAnswerCheck } from '@kit/states/LostAnswerFoot';
+import { Resend, ResendNote } from './Resend';
 import { ReserveNew } from './ReserveNew';
 import { legalUrl } from './legal';
 import { BuyDone, BuyItem, BuyPay, paidLater } from './BuyPlan';
 import buyStrings from './buy.strings.en.json';
-import { LOC_REFUSALS, type LocChoice, LocationAtCheckout, LocationField } from './LocationField';
+import { LOC_REFUSALS, type LocChoice, LocationAtCheckout, LocationField, type LocationFieldProps } from './LocationField';
 import { PlanTable } from './PlanTable';
 import { TermField } from './TermField';
+import { useCannotBuy } from './MayBuy';
 import { MoneyHandoff, moneyInWebHub } from './moneyHandoff';
 import strings from '../strings.en.json';
 import { RaidValue } from '../servers/parts/Raid';
@@ -115,11 +141,15 @@ export function CheckoutDrawer({ t, banned, onReceipt }: { t: T; banned: boolean
   const q = useSearch();
   const go = useGo();
   const kind = q.checkout;
+  const behind = useContext(BandView);
   if (!isKind(kind)) return null;
-  // Back to the link's own page, else to the view the drawer opened over (the link's view; none is Plans).
-  const from = returnPath(q.from) ?? (q.view ? links.view(viewOf(q.view, '')) : links.billing);
+  // Back to the link's own page, else to what the drawer opened over: the plans, or the view of Billing its address names.
+  const from = returnPath(q.from) ?? (behind === 'plans' ? links.view('plans') : q.view ? links.view(viewOf(q.view)) : links.billing);
   // The drawer has asked by then (its `guardParams`), or the checkout is over.
-  const close = () => go(from, { replace: true, gone: true });
+  // Paying for a server one has closes to where it was pressed, a new or a larger server always to Plans.
+  const close = () => go(kind === 'pay' ? from : closeTo(from, { plan: q.plan, machine: kind === 'rent' || kind === 'reserve' }), { replace: true, gone: true });
+  // After a purchase: never back into "Get a server", which would offer the next one.
+  const bought = () => go(afterBuying(from) ?? links.billing, { replace: true, gone: true });
   return (
     <Resolver
       onReceipt={onReceipt}
@@ -137,7 +167,9 @@ export function CheckoutDrawer({ t, banned, onReceipt }: { t: T; banned: boolean
       term={Number(q.term) || null}
       heldRef={q.held || null}
       banned={banned}
+      region={q.region || null}
       onClose={close}
+      onBought={bought}
     />
   );
 }
@@ -162,7 +194,11 @@ interface ResolverProps {
   /** A kept request's fingerprint (heldRef), from a kept-request band: the drawer is about that request only. */
   heldRef: string | null;
   banned: boolean;
+  /** Buy a plan: the location (region code) chosen before the drawer opened. */
+  region: string | null;
   onClose: () => void;
+  /** Closes the drawer once the purchase is done. */
+  onBought: () => void;
 }
 
 const TITLE_KEY = {
@@ -180,6 +216,8 @@ interface Frame {
   body: ReactNode;
   /** A free-form footer (the outcome steps). */
   footer?: ReactNode;
+  /** The line before a free-form footer. */
+  outcome?: ReactNode;
   /** The kit Drawer's structured footer (the review steps): the reason line on its own row on a phone. */
   foot?: StructuredFoot;
   phase?: string;
@@ -195,7 +233,7 @@ interface Frame {
  * Finds what is being bought (a plan that is gone or a server that left the account says so, with the way out), then
  * runs the checkout. Every hook runs on every render, with a null target until the purchase is known.
  */
-function Resolver({ t, onReceipt, kind, plan, exact, planFamily, saleShown, sub, item, days, check, term: askedTerm, heldRef: ref, banned: pageBanned, onClose }: ResolverProps) {
+function Resolver({ t, onReceipt, kind, plan, exact, planFamily, saleShown, sub, item, days, check, term: askedTerm, heldRef: ref, banned: pageBanned, region: askedRegion, onClose, onBought }: ResolverProps) {
   const tb = useStrings(buyStrings);
   const marketPlace = usePlace('market');
   const computers = usePlace('computers');
@@ -214,6 +252,8 @@ function Resolver({ t, onReceipt, kind, plan, exact, planFamily, saleShown, sub,
   const subs = useSubs();
   const listing = useListing(kind === 'rent' || kind === 'reserve' ? kind : null, item);
   const market = kind === 'rent' || kind === 'reserve';
+  // A limited access key that may not buy this: said in the footer from the start, never only after the press.
+  const cannot = useCannotBuy(market ? 'machine' : kind === 'pay' ? 'pay' : 'plan');
   const needPlans = kind === 'buy' || kind === 'upgrade';
   const needSub = kind === 'pay' || kind === 'upgrade';
   const loading = (needPlans && plans.isPending) || (needSub && subs.isPending) || (market && listing.isPending);
@@ -238,6 +278,9 @@ function Resolver({ t, onReceipt, kind, plan, exact, planFamily, saleShown, sub,
   const openedSub = useRef(listedSub);
   if (listedSub) openedSub.current = listedSub;
   const subRec = listedSub ?? (sent && openedSub.current?.id === sub ? openedSub.current : null);
+  // Paying for a server whose auto-renew is off: the switch for it stays in the window once it is turned on here.
+  const renewSeen = useRef<string | null>(null);
+  if (kind === 'pay' && subRec?.auto_renew === false) renewSeen.current = subRec.id;
   const upgradePlace = kind === 'upgrade' ? subPlaceName(subRec) : null;
   const lst = market ? (listing.data ?? null) : null;
   const [picked, setPicked] = useState<string | null>(null);
@@ -288,6 +331,8 @@ function Resolver({ t, onReceipt, kind, plan, exact, planFamily, saleShown, sub,
   // Buy a plan: where the new server goes. null is Automatic (the default); a choice is one location of the plan's own
   // list, kept with its name for the words about it. The list is read for the plan version this drawer buys.
   const [loc, setLoc] = useState<LocChoice | null>(null);
+  /** The link's location until it was put in the field, or the person chose one there. */
+  const regionAsk = useRef(askedRegion);
   // Why the field is back on Automatic without the person choosing it: the choice left the list ('dropped'), or the one
   // made before Add funds has no room any more ('reset'). The field says so.
   const [locNote, setLocNote] = useState<'dropped' | 'reset' | null>(null);
@@ -312,6 +357,20 @@ function Resolver({ t, onReceipt, kind, plan, exact, planFamily, saleShown, sub,
   // sold, or the one chosen before Add funds is gone). The field says so.
   const [termNote, setTermNote] = useState<'reset' | null>(null);
   const termMonths = kind !== 'buy' ? null : sells(termPick) ? termPick : sells(askedTerm) ? askedTerm : (planTerms[0]?.termMonths ?? null);
+  // A machine's own row (its prices per term, its days after the term) and the term picked in this window.
+  const rows = useListings();
+  const machine = market ? (rows.data?.listings.find((x) => x.id === (lst?.id ?? item)) ?? null) : null;
+  // Joined drives (RAID 0) can lose everything, and that has to be said before the payment (order/drives.pure). Nothing read
+  // about them: no payment. Read, but the supplier gives no number: a box of its own, ticked for this machine only.
+  const drivesUnread = market && !!lst && lst.drivesKnown === undefined;
+  const drivesUnlisted = market && !!lst && lst.drivesKnown === false;
+  const [drivesTicked, setDrivesTicked] = useState<string | null>(null);
+  const drivesFor = lst ? `${lst.kind}:${lst.id}` : null;
+  const drivesAgreed = drivesFor !== null && drivesTicked === drivesFor;
+  // What the window's other steps call it (Add funds, an unknown outcome): the list's name, as in the head.
+  const called = (ORDER && machine?.cpu && splitMaker(machine.cpu).model) || subject;
+  const [daysPick, setDaysPick] = useState<number | null>(null);
+  const marketDays = market ? (daysPick ?? days ?? lst?.terms[0] ?? null) : null;
   const target: CheckoutTarget | null = ready
     ? {
         ...(kind === 'buy' && loc ? { region: loc.code, regionName: loc.name } : {}),
@@ -322,7 +381,7 @@ function Resolver({ t, onReceipt, kind, plan, exact, planFamily, saleShown, sub,
         subId: subRec?.id,
         familyId: chosen?.family_id,
         server: subRec ? hostLabel(subRec) : undefined,
-        days: market ? (days ?? lst?.terms[0] ?? null) : null,
+        days: marketDays,
       }
     : null;
 
@@ -333,11 +392,14 @@ function Resolver({ t, onReceipt, kind, plan, exact, planFamily, saleShown, sub,
   // This drawer, or the card its link was pressed on, showed the plan at a code's price: once the list no longer has it,
   // the normal price is said to be one.
   const [saleSeen, setSaleSeen] = useState(saleShown);
-  const onSale = kind === 'buy' && !!chosen?.sale;
+  const onSale = kind === 'buy' ? !!chosen?.sale : kind === 'rent' && !!machine?.terms.some((x) => x.code);
   useEffect(() => {
     if (onSale) setSaleSeen(true);
   }, [onSale]);
-  const shownSubject = heldTitle ?? subject;
+  // The reduced amount as it was agreed to, with the normal one: the receipt says both, though the list has only the
+  // normal plan once the code is used.
+  const agreedSale = useRef<{ paid: number; list: number } | null>(null);
+  const shownSubject = heldTitle ?? called;
   const usage = useUsage();
   const kinds = useServerKinds();
   const { status } = useFreePlanStatus();
@@ -409,6 +471,14 @@ function Resolver({ t, onReceipt, kind, plan, exact, planFamily, saleShown, sub,
         ? state.quoteError
         : null;
   const consentBox = useRef<HTMLDivElement>(null);
+  // A step takes the pressed button away. The focus goes to the window itself then, never on to its Close: a second Enter
+  // would shut "This may have gone through" before anybody read it.
+  const stepBody = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (!ORDER) return;
+    const active = document.activeElement;
+    if (!active || active === document.body) stepBody.current?.closest<HTMLElement>('[role="dialog"]')?.focus({ preventScroll: true });
+  }, [state.phase]);
   const termFocus = useRef<(() => void) | null>(null);
   useEffect(() => {
     if (!termRefusal) return;
@@ -444,13 +514,20 @@ function Resolver({ t, onReceipt, kind, plan, exact, planFamily, saleShown, sub,
   const resumeFamily = kind === 'buy' && !handsOff && !heldTitle ? (chosen?.family_id ?? null) : null;
   useEffect(() => {
     if (!resumeFamily || !choosingLoc || regionsRead.isFetching || regionsRead.isError || !regionsRead.data) return;
-    const code = resumeRegion(resumeFamily);
+    const kept = resumeRegion(resumeFamily);
+    // The location the link carries (chosen in "Get a server"), once per opening; one kept from Add funds is newer.
+    const code = kept || regionAsk.current;
+    regionAsk.current = null;
     if (!code) return;
-    forgetResumeRegion();
+    if (kept) forgetResumeRegion();
     if (loc) return;
     const r = regionsRead.data.find((x) => x.region === code && x.available);
-    if (r) setLoc({ code, name: placeName(r), country: r.country });
-    else setLocNote('reset');
+    // The person's own earlier choice, so it opens as a choice made here does. A place that is gone (above) is none.
+    if (r) {
+      co.clearPlan();
+      setLoc({ code, name: placeName(r), country: r.country });
+    } else setLocNote(kept ? 'reset' : 'dropped');
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- co is new in every render; what it does here is not
   }, [resumeFamily, choosingLoc, loc, regionsRead.isFetching, regionsRead.isError, regionsRead.data]);
   // Back from Add funds: the billing term chosen before leaving is offered again while the plan still sells it; else the
   // field stays on the plan's first term and says the choice was reset. Asked once (the record forgets it).
@@ -461,14 +538,16 @@ function Resolver({ t, onReceipt, kind, plan, exact, planFamily, saleShown, sub,
     if (m === null) return;
     forgetResumeTerm();
     if (termPick !== null) return;
-    if (sells(m)) setTermPick(m);
-    else setTermNote('reset');
+    if (sells(m)) {
+      co.clearPlan();
+      setTermPick(m);
+    } else setTermNote('reset');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resumeFamily, choosingLoc, termsKnown, termPick]);
   // A kept request's location in words (the list's name for its code; the code itself when the list no longer has it).
   const placeOfCode = (code: string | null | undefined): string | null =>
     code ? placeName(regionsRead.data?.find((r) => r.region === code) ?? { region: code, country: '', city: '' }) : null;
-  const fundsUi = useFunds(t, () => setFunds(false), t('co.backToCheckout'), fundsNeed, banned, { subject: subject || undefined, subtitleShown: true, open: funds });
+  const fundsUi = useFunds(t, () => setFunds(false), t('co.backToCheckout'), fundsNeed, banned, { subject: called || undefined, subtitleShown: true, open: funds });
   // Left Add funds without sending a top-up: nothing waits to be continued, so the term and the location kept for the way
   // back go. Kept, they would be put over those of the next checkout of this plan. After a send they stay: that purchase
   // does continue. Buying a plan only: no other kind keeps them, so what is kept then belongs to a plan still waiting.
@@ -565,7 +644,7 @@ function Resolver({ t, onReceipt, kind, plan, exact, planFamily, saleShown, sub,
         if (r.check === 'gone') void listing.refetch();
         // The same updates as the checkout's own completion (purchaseChanged).
         if (r.check === 'done') {
-          purchaseChanged(kind, balanceRead, subs);
+          purchaseChanged(kind, balanceRead, subs, market ? null : heldEntry?.target.subId);
           endResume(kind, market ? { item } : heldEntry?.target);
         }
       })
@@ -588,6 +667,26 @@ function Resolver({ t, onReceipt, kind, plan, exact, planFamily, saleShown, sub,
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [check, state.phase, co, heldView, held, heldBusy, lostRef, byRef, refsReady, refMismatch, namedNone]);
+
+  // ── The window's own look on the web (order/Order.tsx) ──
+  const to = useStrings(orderStrings);
+  const wl = useStrings(lineupStrings);
+  const wc = useStrings(codeStrings);
+  const tm = useStrings(movedStrings);
+  const codeOpen = useCodeOpen();
+  const setup = useSetup(state.phase === 'done' || state.phase === 'already', state.result);
+  // The server just bought: its first computer goes on it.
+  const boughtOn = (state.result?.sub ? subs.data?.subs.find((x) => x.id === state.result?.sub)?.server_id : null) ?? state.result?.serverId ?? null;
+  // A machine is called what the page's list calls it: its processor.
+  const orderName = market ? ((machine?.cpu && splitMaker(machine.cpu).model) || lst?.name.trim() || lst?.machine || t(TITLE_KEY[kind])) : kind === 'pay' ? (subRec ? hostLabel(subRec) : '') : (heldTitle ?? chosen?.text?.title ?? subject);
+  const orderTitle = !ORDER || !ready ? title : to(kind === 'pay' ? 'title.pay' : kind === 'upgrade' ? 'title.up' : 'title.get', { name: orderName });
+  const orderLine = kind === 'upgrade' && subRec ? to('line.up', { server: hostLabel(subRec) })
+    : kind === 'pay' ? (subRec?.plan?.title ?? '')
+      : machine?.cores && machine.ramGb && machine.diskGb ? to('line.machine', { place: machine.city || spotName(machine), cores: machine.cores, memory: formatMemory(machine.ramGb), disk: formatStorage(machine.diskGb) }) + (machine.bandwidthMbps ? ` · ${listingRules.bandwidthLine(machine.bandwidthMbps)}` : '')
+        // Its figures stand in the list right below (order/Included.tsx), so the head says what kind of server it is.
+        : kind === 'buy' && !heldTitle && chosen ? to('line.plan') : '';
+  const artTier = tierOf(chosen ?? plans.data?.find((p) => p.id === subRec?.plan_id));
+  const art = ORDER && ready && !funds ? (market ? 'bare' as const : artTier === 'pro' ? 'pro' as const : 'plus' as const) : null;
 
   const plansPlace = lst?.place ?? null;
   const monthlyOnly = planTerms.every((x) => x.termMonths === 1);
@@ -644,6 +743,14 @@ function Resolver({ t, onReceipt, kind, plan, exact, planFamily, saleShown, sub,
         />,
       );
     }
+    const heldShown = market ? () => heldMarketShown(item) : () => (heldEntry ? heldAttemptShown(heldEntry) : null);
+    const heldPlace = !market && kind === 'buy' ? placeOfCode(heldEntry?.target.region) : null;
+    // Suspended: no resend (it is a send); Check again stays, it only reads. A reservation without Web Locks has no
+    // resend either (it cannot send: every write of its kept request needs a granted lock), so no "charges up to" words
+    // are shown for it, as the page's canResend. Buying a plan: only once a Check again has answered and settled
+    // nothing, as in the drawer. A rent has no kept record to send.
+    const heldResend =
+      !(banned || lostRef || (kind === 'buy' && heldRes?.check !== 'unknown') || kind === 'rent' || (!market && !heldEntry) || (kind === 'reserve' && !commerceRules.buy.hasWebLocks()));
     const heldGone = (
       <HeldGone
         t={t}
@@ -653,23 +760,31 @@ function Resolver({ t, onReceipt, kind, plan, exact, planFamily, saleShown, sub,
         busy={heldBusy}
         computers={computers}
         market={marketPlace}
-        onCheck={runHeldCheck}
-        shownNow={market ? () => heldMarketShown(item) : () => (heldEntry ? heldAttemptShown(heldEntry) : null)}
-        place={!market && kind === 'buy' ? placeOfCode(heldEntry?.target.region) : null}
-        // Suspended: no resend (it is a send); Check again stays, it only reads. A reservation without
-        // Web Locks has no resend either (it cannot send: every write of its kept request needs a granted lock), so no
-        // "charges up to" words are shown for it, as the page's canResend.
-        // Buying a plan: only once a Check again has answered and settled nothing, as in the drawer.
-        onResend={
-          banned || lostRef || (kind === 'buy' && heldRes?.check !== 'unknown') || kind === 'rent' || (!market && !heldEntry) || (kind === 'reserve' && !commerceRules.buy.hasWebLocks())
-            ? null
-            : (shown) => runHeld(true, shown)
-        }
+        shownNow={heldShown}
+        place={heldPlace}
+        canResend={heldResend}
       />
     );
+    const heldFrame = (): Frame => {
+      const base = plain(heldGone);
+      // Settled, or a link that names no request: nothing to read or send, only Close.
+      if (lostRef || heldRes?.check === 'done' || heldRes?.check === 'gone') return base;
+      return {
+        ...base,
+        footer: (
+          <>
+            {base.footer}
+            {heldResend && (
+              <Resend overlayId="billing-resend-held" busy={heldBusy} prepare={heldShown} chargeOf={(sh) => ({ maxCents: sh?.maxCents ?? null, place: heldPlace, renew: sh?.renew ?? null })} onSend={(shown) => runHeld(true, shown)} />
+            )}
+            <LostAnswerCheck onCheck={runHeldCheck} checking={heldBusy} />
+          </>
+        ),
+      };
+    };
     // A held purchase that was found done stays on its receipt: the refetch it caused may make the plan or sub reappear.
     // Named by fingerprint, the drawer stays on that kept request whatever the plan or the server's handle resolve to.
-    if (heldView && (refMismatch || held === 'done' || resolvedPlan !== null || missingSub || missingListing)) return plain(heldGone);
+    if (heldView && (refMismatch || held === 'done' || resolvedPlan !== null || missingSub || missingListing)) return heldFrame();
     // A shared handle names no server: its refusal comes before anything about the plan. Two kept requests
     // with one fingerprint name neither: the same refusal, never the first.
     const ambiguous = sharedSub || namedNone;
@@ -728,6 +843,7 @@ function Resolver({ t, onReceipt, kind, plan, exact, planFamily, saleShown, sub,
         subtitle: fundsSubtitle(t, fundsUi.stage),
         body: fundsUi.body,
         footer: fundsUi.footer,
+        outcome: fundsUi.changed ? <Outcome /* noDetails: the amount changed under the press, no rejection */ wrap alert outcome="not_sent" detail={fundsUi.changed} /> : undefined,
         // A top-up in flight keeps the step: leaving would lose its recovery and could redirect late.
         locked: fundsUi.busy,
         onOpenChange: (o) => !o && !fundsUi.busy && setFunds(false),
@@ -741,6 +857,8 @@ function Resolver({ t, onReceipt, kind, plan, exact, planFamily, saleShown, sub,
     // and its read-only Check again with the suspended line, without Start over, Rent again or the resend;
     // the held frame (HeldGone) offers no resend while suspended.
     const shown = banned && market && SUSPENDED_STOPS.has(state.phase) ? { ...state, phase: 'banned' as const } : state;
+    // Paid for, now or by an earlier send: closing goes on, not back.
+    const over = shown.phase === 'done' || shown.phase === 'already';
     // Confirm's disabled state and its reason come from one helper, so neither gains a condition alone. `shown` differs
     // from `state` only on a suspension, and Confirm is off then either way. Every kind's closed Confirm is the reasoned
     // one (`why`); the footer explains the lock unless the body already says why.
@@ -756,8 +874,11 @@ function Resolver({ t, onReceipt, kind, plan, exact, planFamily, saleShown, sub,
     const buyLabel = shown.quote && shown.phase === 'review'
       ? tb('go', { plan: heading.lead, amount: cents(shown.quote.chargeCents) })
       : tb('goNoPrice', { plan: heading.lead });
-    const confirmLabel =
-      kind === 'upgrade' ? t('up.confirm') : kind === 'pay' ? t('subs.payConfirm') : kind === 'buy' ? buyLabel : t('mkt.confirmCta');
+    const priced = shown.quote && shown.phase === 'review' ? cents(shown.quote.chargeCents) : null;
+    const goKey = market ? 'go.machine' : kind === 'upgrade' ? 'go.up' : kind === 'pay' ? 'go.pay' : 'go';
+    const confirmLabel = ORDER
+      ? priced === null ? to(`${goKey}.none`, { name: orderName }) : to(goKey, { name: orderName, amount: priced })
+      : kind === 'upgrade' ? t('up.confirm') : kind === 'pay' ? t('subs.payConfirm') : kind === 'buy' ? buyLabel : t('mkt.confirmCta');
     const step = state.phase === 'review' || state.phase === 'quoting' || state.phase === 'quote_error' || state.phase === 'posting' ? 1 : 2;
     const stepNames =
       kind === 'upgrade' ? [t('co.steps.choose'), t('co.steps.review'), t('co.steps.confirm')] : [t('co.steps.review'), t('co.steps.confirm')];
@@ -799,19 +920,101 @@ function Resolver({ t, onReceipt, kind, plan, exact, planFamily, saleShown, sub,
       };
     }
     // The code this purchase uses up, only beside the very price the quote read for it; else that a code's price is over.
+    const metal = kind === 'rent' ? (machine?.terms.find((x) => x.days === marketDays) ?? null) : null;
     const said = kind === 'buy' && !heldTitle ? saleSaid(chosen, termMonths) : null;
     const saleNote = said && shown.quote && cents(shown.quote.chargeCents) === said.price ? (
       <Notice key="code" icon="check">
         {said.months === 1 ? t('sale.code', said) : t('sale.codeTerm', { ...said, count: said.months })}
       </Notice>
-    ) : saleSeen && !onSale && !heldTitle ? (
+    ) : saleSeen && !onSale && !heldTitle && (kind === 'buy' || machine) ? (
       <Notice key="code" level="warn">{t('sale.over')}</Notice>
+    ) : !ORDER && metal?.code && shown.quote?.chargeCents === metal.totalCents ? (
+      // The web says it on the lines of the order.
+      <Notice key="code" icon="check">{codeSaid(wl, t('fit.usually'), metal)}</Notice>
     ) : null;
+    // The normal price of the same term, struck beside a reduced one: only while the price read says that very reduced price.
+    const sale = kind === 'buy' && !heldTitle ? (chosen?.sale ?? null) : null;
+    const monthly = termMonths === null || termMonths === 1;
+    const listed = sale && chosen ? {
+      paid: monthly ? chosen.price_cents_per_month : chosen.terms?.find((x) => x.termMonths === termMonths)?.chargeCents,
+      list: monthly ? sale.listCentsPerMonth : sale.listTerms.find((x) => x.termMonths === termMonths)?.chargeCents,
+    } : metal ? { paid: metal.totalCents, list: withoutCode(metal) ?? undefined } : null;
+    const reduced = listed?.paid !== undefined && listed.list !== undefined && listed.list > listed.paid && shown.quote?.chargeCents === listed.paid
+      ? { paid: listed.paid, list: listed.list } : null;
+    if (shown.phase === 'review') agreedSale.current = reduced;
+    const was = !over ? (reduced?.list ?? null) : agreedSale.current && shown.result?.chargedCents === agreedSale.current.paid ? agreedSale.current.list : null;
+    const choosable = !banned && (shown.phase === 'review' || shown.phase === 'quoting' || shown.phase === 'quote_error');
+    const order: OrderParts | null = !ORDER || handoff !== null ? null : {
+      setup,
+      drivesBox: drivesUnlisted ? (
+        <Checkbox isSelected={drivesAgreed} isDisabled={shown.phase !== 'review'} onChange={(on) => setDrivesTicked(on ? drivesFor : null)} label={to('drives.unlisted')} />
+      ) : null,
+      drivesUnread: drivesUnread && reviewStep(shown.phase) ? (
+        <Band tone="warn" dataAttr="drives-unread" /* noDetails: the list answered, without the drives */
+          actions={<Button size="sm" icon="reload" onPress={() => { void listing.refetch(); void rows.refetch(); }}>{to('drives.again')}</Button>}>
+          <strong>{to('drives.unread')}</strong> {to('drives.unread.why')}
+        </Band>
+      ) : null,
+      name: orderName,
+      bought: machine ? { machine } : (kind === 'buy' || kind === 'upgrade') && chosen ? { plan: toPlanOf(shown.quote, chosen) } : null,
+      was,
+      machine,
+      holdDays: chosen?.hold_days ?? (kind === 'pay' ? (plans.data?.find((p) => p.id === subRec?.plan_id)?.hold_days ?? null) : null),
+      stays: market ? (machine ? { country: machine.country, name: spotName(machine) || (lst?.place ?? '') } : lst?.place ? { country: '', name: lst.place } : null) : kind === 'upgrade' && subRec && upgradePlace ? { country: subPlace(subRec)?.country ?? '', name: to('where.stays', { place: upgradePlace }) } : null,
+      renewOff: subRec && renewSeen.current === subRec.id
+        ? { id: subRec.id, name: hostLabel(subRec), on: subRec.auto_renew === true, change: subRec.state === 'held' && !cannot && !banned }
+        : null,
+      term: market
+        ? marketDays === null ? null : {
+            value: marketDays,
+            days: [...(lst?.terms ?? [])].sort((a, b) => a - b),
+            disabled: !choosable,
+            onChange: (d) => {
+              setDaysPick(d);
+              co.clearPlan();
+            },
+          }
+        : kind !== 'buy' || heldTitle || termMonths === null ? null : {
+            value: termMonths,
+            months: listedTerms.map((x) => ({ term: x, ...(refused.includes(x.termMonths) ? { gone: true } : {}) })),
+            note: termNote === 'reset' ? t('buy.termReset', { count: termMonths }) : undefined,
+            focusRef: termFocus,
+            disabled: !choosable,
+            onChange: (m) => {
+              setTermPick(m);
+              setTermNote(null);
+              forgetResumeTerm();
+              co.clearPlan();
+            },
+          },
+      location: kind !== 'buy' || heldTitle ? null : {
+        value: loc,
+        read: regionsRead,
+        place: state.quote?.place ?? null,
+        note: locNote,
+        refused: !!locRefusal,
+        focusRef: locFocus,
+        disabled: !choosable,
+        onChange: (next) => {
+          setLoc(next);
+          setLocNote(null);
+          forgetResumeRegion();
+          regionAsk.current = null;
+          co.clearPlan();
+        },
+      },
+      code: kind === 'buy' && !heldTitle && !banned && chosen?.sale !== undefined ? <CodeField t={t} open={codeOpen} onUsable={() => void refetchPlans()} />
+        // The prices above are the machine's: a code that lowers only plans says so.
+        : kind === 'rent' && !banned && codesKnown(plans.data) ? <CodeField t={t} onUsable={plansChanged} usableWords={(code) => readyWords(wc, plans.data, code, rows.data?.listings, wl('bare'))} /> : null,
+      onOther: () => go(kind === 'rent' || kind === 'reserve' ? links.view('servers') : links.plans),
+    };
+    // Once it is paid, the head says how far the server is.
+    const after = !order || !over || kind === 'pay' || kind === 'upgrade' || setup === 'failed' ? null : kind === 'reserve' ? 'booked' as const : setup;
     return {
-      title,
+      title: after ? to(`done.title.${after}`, { name: orderName }) : orderTitle,
       // Buy a plan has one interactive step (the next one is the receipt), so no step list: the plan and its price
       // in the subtitle. The other checkouts keep their step list.
-      subtitle: planInSubtitle(kind, shown.phase)
+      subtitle: after ? to(`done.line.${after}`) : ORDER ? orderLine : planInSubtitle(kind, shown.phase)
         ? subtitleDetail
           ? `${heading.lead} · ${subtitleDetail}`
           : heading.lead
@@ -819,6 +1022,7 @@ function Resolver({ t, onReceipt, kind, plan, exact, planFamily, saleShown, sub,
           ? <Steps names={stepNames} current={stepIdx} />
           : shownSubject,
       body: renderBody({
+        order,
         onReceipt: receipt.current,
         t,
         co,
@@ -884,6 +1088,7 @@ function Resolver({ t, onReceipt, kind, plan, exact, planFamily, saleShown, sub,
                 // The person chose: a location kept from before Add funds is never put back over it (Automatic included)
                 // when the list read settles later.
                 forgetResumeRegion();
+                regionAsk.current = null;
                 // What stood on the earlier location (consent, why a send came back) goes with it.
                 co.clearPlan();
               }}
@@ -901,7 +1106,7 @@ function Resolver({ t, onReceipt, kind, plan, exact, planFamily, saleShown, sub,
       // The review steps use the kit Drawer's structured footer (reason line, Cancel, Confirm): on a phone the reason takes
       // its own row above the buttons. Every other step (and the hand-off, which has no Confirm) keeps its own footer.
       ...(reviewStep(shown.phase) && handoff === null && !moneyInWebHub()
-        ? { foot: reviewFooter({ t, co, consentBox, onFunds, literal: kind === 'buy', total: !cf.disabled && kind !== 'buy' ? shown.quote?.lines.find((l) => l.strong) : undefined, disabled: cf.disabled, reason: cf.reason, why: cf.why, confirmLabel }) }
+        ? { foot: reviewFooter({ t, co, lock: banned ? null : cannot ?? (drivesUnread ? to('drives.unread.foot') : drivesUnlisted && !drivesAgreed && shown.phase === 'review' ? to('drives.unlisted.foot') : null), consentBox, onFunds, literal: kind === 'buy', total: !cf.disabled && kind !== 'buy' ? shown.quote?.lines.find((l) => l.strong) : undefined, disabled: cf.disabled, reason: cf.reason, why: cf.why, moved: movedWords(tm, quoteMoved(shown)), confirmLabel }) }
         : {
             footer: renderFooter({
               t,
@@ -910,11 +1115,15 @@ function Resolver({ t, onReceipt, kind, plan, exact, planFamily, saleShown, sub,
               kind,
               days: target?.days ?? null,
               keptPlace: placeOfCode(co.keptRegion),
-              onClose,
+              onClose: over ? onBought : onClose,
               banned,
               computers,
               support,
               handoff,
+              onCreate: order && kind === 'reserve' ? () => go(links.servers({ tab: 'reservations' }))
+                : order && setup === 'ready' && computers && (kind === 'buy' || kind === 'rent') ? () => go(boughtOn ? `${computersLinks.create}&server=${encodeURIComponent(boughtOn)}` : computersLinks.create) : null,
+              failed: !!order && setup === 'failed',
+              createLabel: to(kind === 'reserve' ? 'done.reservations' : 'done.create'),
             }),
           }),
       phase: shown.phase,
@@ -937,28 +1146,34 @@ function Resolver({ t, onReceipt, kind, plan, exact, planFamily, saleShown, sub,
       // Locked while the charge is in flight: nothing closes it.
       onOpenChange: (open) => {
         if (open || !canClose(state)) return;
-        onClose();
+        if (over) onBought();
+        else onClose();
       },
     };
   })();
 
   return (
     <Drawer overlayId="billing-checkout-drawer" resizeKey="billing-checkout-drawer"
+      sign={funds || kind === 'pay' ? 'wallet' : 'server'}
       isOpen
       onOpenChange={frame.onOpenChange ?? ((o) => !o && onClose())}
       title={frame.title}
-      subtitle={frame.subtitle}
+      subtitle={art ? <>{frame.subtitle}<OrderArt kind={art} /></> : frame.subtitle}
+      {...(art && orderWindow ? { className: orderWindow, scene: 'server' as const } : {})}
+      {...(art && frame.foot && !frame.foot.reason ? { safe: to('safe') } : {})}
       size="md"
       height={frame.phase === 'unknown' ? 'fit' : 'full'}
-      {...(frame.foot ?? { footer: frame.footer })}
+      {...(frame.foot ?? { footer: frame.footer, outcome: frame.outcome })}
       topNote={frame.topNote}
       busy={frame.locked}
-      dirty={frame.phase === 'review' && consented}
+      // Only what the person ticked is theirs to lose, not the tick the window opens with.
+      dirty={frame.phase === 'review' && consented && state.asks === false}
       {...(frame.locked ? {} : { guardParams: ['checkout'] })}
       onBack={frame.onBack}
       backLabel={frame.backLabel}
     >
       <div
+        ref={stepBody}
         className={s.drawerBody}
         data-phase={frame.phase}
         aria-busy={frame.locked || undefined}
@@ -967,6 +1182,33 @@ function Resolver({ t, onReceipt, kind, plan, exact, planFamily, saleShown, sub,
       </div>
     </Drawer>
   );
+}
+
+/** An upgrade's plan as its price read describes it, else the list's. */
+const toPlanOf = (q: CheckoutQuote | null, chosen: RawPlan): RawPlan => (q?.toPlan ? { ...chosen, ...q.toPlan, resources: q.toPlan.resources as Resources } : chosen);
+
+/** What the web's order window needs besides the quote (order/Order.tsx). */
+interface OrderParts {
+  setup: Setup;
+  /** The machine's drives can't be read: said on top, and nothing can be paid. */
+  drivesUnread: ReactNode;
+  /** The supplier gives no number of drives: the box to tick for that, above the agreement. */
+  drivesBox: ReactNode;
+  name: string;
+  /** What the window lists as included; null when paying for a server one has. */
+  bought: Bought | null;
+  /** The normal price in cents, struck beside a reduced one, before and after the payment; null: nothing is reduced. */
+  was: number | null;
+  machine: MachineRow | null;
+  holdDays: number | null;
+  stays: { country: string; name: string } | null;
+  /** The server that is paid for had auto-renew off when this window opened, and the payment leaves it as it is. */
+  renewOff: RenewOff | null;
+  term: OrderTerm | null;
+  location: LocationFieldProps | null;
+  code: ReactNode;
+  /** To the other servers, when this one is sold out. */
+  onOther: () => void;
 }
 
 interface ChooseProps {
@@ -989,10 +1231,9 @@ function HeldGone({
   busy,
   computers,
   market,
-  onCheck,
   shownNow,
   place = null,
-  onResend,
+  canResend,
 }: {
   t: T;
   kind: CheckoutKind;
@@ -1002,13 +1243,12 @@ function HeldGone({
   busy: boolean;
   computers: ReturnType<typeof usePlace>;
   market: ReturnType<typeof usePlace>;
-  onCheck: () => void;
-  /** The kept request now (key and ceiling): what the resend dialog is opened for. */
+  /** The kept request now (key and ceiling): what a resend may charge is said from it. */
   shownNow: () => ResendShown | null;
   /** A kept plan purchase's own location in words; null when it names none (Automatic) or is no plan purchase. */
   place?: string | null;
-  /** The confirmed resend of the kept request the dialog was opened for; null when there is none (a rent, or no kept record). */
-  onResend: ((shown: ResendShown | null | undefined) => void) | null;
+  /** The foot offers to send the kept request again. */
+  canResend: boolean;
 }) {
   const listed = kind === 'rent' || kind === 'reserve';
   // Why nothing was sent or nothing more can be tried here: a check or resend that could not be sent for want of a
@@ -1075,52 +1315,28 @@ function HeldGone({
         }
       />
     );
-  // A fingerprint that names no request takes this frame with its own words, and nothing to read or send.
+  // A fingerprint that names no request has its own words, and nothing to read or send.
+  if (lost)
+    return (
+      <EmptyState
+        size="sm"
+        icon="server"
+        title={t(lost === 'settled' ? 'held.settledTitle' : 'held.unnamedTitle')}
+        body={t(lost === 'settled' ? 'held.settledBody' : 'held.unnamedBody')}
+      />
+    );
+  // The buttons stand in the window's foot (heldFrame).
   return (
     <>
-    <EmptyState
-      size="sm"
-      icon="server"
-      // One translate call per slot, as before the lost words (anatomy layout.explainGap counts each call of a passed-in t).
-      title={t(lost === 'settled' ? 'held.settledTitle' : lost === 'unnamed' ? 'held.unnamedTitle' : listed ? 'mkt.goneHeldTitle' : 'held.unknownTitle')}
-      body={
-        why ? (
-          <>
-            <span>{t(result?.check === 'unknown' ? 'mkt.goneStillBody' : 'mkt.goneHeldBody')}</span>
-            <br />
-            <span>{t(why)}</span>
-          </>
-        ) : (
-          t(
-            lost === 'settled'
-              ? 'held.settledBody'
-              : lost === 'unnamed'
-                ? 'held.unnamedBody'
-                : result?.check === 'unknown'
-                  ? 'mkt.goneStillBody'
-                  : listed
-                    ? 'mkt.goneHeldBody'
-                    : 'held.unknownBody',
-          )
-        )
-      }
-      action={
-        lost ? undefined : (
-          <>
-            <Button size="sm" icon="reload" isDisabled={busy} onPress={onCheck}>
-              {t('buy.checkAgain')}
-            </Button>
-            {onResend && (
-              <Resend overlayId="billing-resend-held" busy={busy} prepare={shownNow} chargeOf={(sh) => ({ maxCents: sh?.maxCents ?? null, place, renew: sh?.renew ?? null })} onSend={onResend} />
-            )}
-          </>
-        )
-      }
-      hint={!lost && onResend ? <ResendHint what={{ maxCents: shownNow()?.maxCents ?? null, place, renew: shownNow()?.renew ?? null }} /> : undefined}
-    />
-    {/* What the last Check again found: one status line, mounted empty before the first answer so that one is read
-        aloud too, and empty while a check runs. */}
-    {!lost && <StatusLine>{result?.word && !busy ? say(t, result.word) : null}</StatusLine>}
+      <LostAnswer
+        sent={<span>{t(listed ? 'mkt.goneHeldBody' : 'held.unknownBody')}</span>}
+        found={result?.check === 'unknown' ? <span>{t('mkt.goneStillBody')}</span> : null}
+      />
+      {why && <Band tone="info" dataAttr="nolocks">{t(why)}</Band>}
+      {canResend && <ResendNote retryIn={0} what={{ maxCents: shownNow()?.maxCents ?? null, place, renew: shownNow()?.renew ?? null }} />}
+      {/* What the last Check again found: one status line, mounted empty before the first answer so that one is read
+          aloud too, and empty while a check runs. */}
+      <StatusLine>{result?.word && !busy ? say(t, result.word) : null}</StatusLine>
     </>
   );
 }
@@ -1228,6 +1444,8 @@ function Steps({ names, current }: { names: string[]; current: number }) {
 }
 
 interface BodyProps {
+  /** The web's order window; null in the terminal and in the one-file Hub. */
+  order: OrderParts | null;
   /** The last read of the wallet failed (an older one may still be held). */
   walletFailed: boolean;
   onReceipt?: ShowReceipt;
@@ -1278,6 +1496,13 @@ interface BodyProps {
  * asterisk with the promise footnote; a pre-order never carries it.
  */
 function WhatYouGet({ t, listing }: { t: T; listing: Listing }) {
+  return <Disclosure title={t('story.hardwareDetails')}><ListingFacts t={t} listing={listing} /></Disclosure>;
+}
+
+/** The notes the order window says in its own lines: the most it charges, no refund (the agreement), a pre-order's money. */
+const ORDER_SAYS: ReadonlySet<string> = new Set(['co.newServer', 'co.ceiling', 'mkt.noRefunds', 'mkt.preorderProtect', 'subs.payLine']);
+
+function ListingFacts({ listing }: { t: T; listing: Listing }) {
   const st = useStrings(serverStrings);
   const items = listing.facts.map((f) => ({
     label: f.label,
@@ -1302,10 +1527,10 @@ function WhatYouGet({ t, listing }: { t: T; listing: Listing }) {
     items.splice(at < 0 ? items.length : at + 1, 0, { label: st('row.layout'), value: <RaidValue layout={layout} server={listing.name.trim() || listing.machine || ''} machine={listing.machine ?? ''} /> });
   }
   return (
-    <Disclosure title={t('story.hardwareDetails')}>
+    <>
       <Facts layout="spec" items={items} />
       {listing.instant && <p className={`${s.muted} ${s.small}`}>{listingRules.instantPromise.footnote}</p>}
-    </Disclosure>
+    </>
   );
 }
 
@@ -1389,7 +1614,7 @@ function OrderMoney({ t, q, short, onFunds, lock }: {
             ...(onFunds
               ? {
                   note: (
-                    <Button variant="secondary" size="sm" isDisabled={lock} onPress={onFunds}>
+                    <Button variant="secondary" size="sm" icon="plus" isDisabled={lock} onPress={onFunds}>
                       {t('addFunds')}
                     </Button>
                   ),
@@ -1437,14 +1662,14 @@ function RenewChoice({ t, renew, onChange, disabled }: { t: T; renew: CheckoutRe
 
 function moneyRoute(kind: CheckoutKind) {
   if (kind === 'rent' || kind === 'reserve') return '/billing?view=servers';
-  return kind === 'buy' ? '/billing?view=plans' : '/billing?view=wallet';
+  return kind === 'buy' ? '/plans' : '/billing?view=wallet';
 }
 
 /** Buying a plan in the terminal reads as on the web, what and how much first. Where to buy it stands in the footer, so it
  *  is the last thing said and in view at every size. */
 const handoffInFoot = (kind: CheckoutKind): boolean => kind === 'buy' && moneyInWebHub();
 
-function renderBody({ t, onReceipt, co, state, kind, heading, subject, days, onFunds, months, banned, freeServer, listing, specs, saleNote, handoff, term, location, places, chosenPlace, stays, keptPlace, consentBox, walletFailed }: BodyProps): ReactNode {
+function renderBody({ order, t, onReceipt, co, state, kind, heading, subject, days, onFunds, months, banned, freeServer, listing, specs, saleNote, handoff, term, location, places, chosenPlace, stays, keptPlace, consentBox, walletFailed }: BodyProps): ReactNode {
   // Refused for the wallet, though the balance read before covered the price: that balance is out of date, so no amount of
   // it is said (nor counted from it) until the newer one is read. The refusal's line offers Add funds meanwhile.
   const outdated = kind === 'buy' && walletOutdated(state);
@@ -1461,6 +1686,8 @@ function renderBody({ t, onReceipt, co, state, kind, heading, subject, days, onF
   // Buy a plan says what is bought first, then asks where it should be: both stay in view while a price is read. Every
   // purchase of a plan adds a server (co.newServer), so the plate says it before the quote does.
   const buying = kind === 'buy' ? <BuyItem key="item" plan={heading.lead} adds={{ k: 'co.newServer' }} freeServer={freeServer} /> : null;
+  // The place and the term, side by side: one keyed element, so both stay mounted, and keep the focus, from step to step.
+  const choices = location || term ? <PurchaseChoices key="choices">{location}{term}</PurchaseChoices> : null;
   // The standalone hand-off does not wait on the price: the footer has no Confirm while quoting or after a failed quote
   // either, so the band and its link are drawn on those steps too.
   // The live terminal sends no payment either (moneyHandoff.term.tsx): the steps with no Confirm (review, quoting, quote
@@ -1482,27 +1709,42 @@ function renderBody({ t, onReceipt, co, state, kind, heading, subject, days, onF
       {t('co.standalone')}
     </Band>
   );
+  const orderBody = (quote: CheckoutQuote | null, more: { top?: ReactNode; failed?: ReactNode } = {}) => order && (
+    <OrderBody
+      t={t} kind={kind} q={quote} top={order.drivesUnread || more.top ? <>{order.drivesUnread}{more.top}</> : null} failed={more.failed ?? null}
+      term={order.term} location={order.location} stays={order.stays} machine={order.machine} listing={listing} holdDays={order.holdDays} was={order.was}
+      short={shortfall(quote)} onFunds={banned ? null : onFunds} onReload={co.reload} lock={state.phase !== 'review'}
+      code={<>{saleNote}{order.code}</>} bought={order.bought} name={order.name}
+      facts={specs?.length ? <Facts layout="spec" columns={1} items={specs.map((r) => ({ label: t(r.label), value: typeof r.value === 'string' ? r.value : say(t, r.value) }))} /> : listing?.facts.length ? <ListingFacts t={t} listing={listing} /> : null}
+      freeLine={freeServer && kind !== 'pay' && kind !== 'upgrade' ? t('keepsFree', { server: freeServer }) : null}
+      extra={quote ? quote.notes.filter((n) => !ORDER_SAYS.has(n.k) && !paidLater(n) && !n.k.startsWith('up.')) : []}
+      renew={kind === 'reserve' && co.renew ? <RenewChoice t={t} renew={co.renew} onChange={co.setRenew} disabled={state.phase !== 'review'} /> : null}
+      renewOff={order.renewOff}
+      drives={order.drivesBox}
+      consent={<Consent t={t} on={state.consent} onChange={co.setConsent} disabled={state.phase !== 'review'} boxRef={consentBox} />}
+    />
+  );
   switch (state.phase) {
     case 'quoting':
+      if (order) return orderBody(null);
       if (table) return <>{table('reading')}</>;
       return (
         <>
           {handoffBand}
           {buying}
-          {location}
-          {term}
+          {choices}
           <Stack gap={2}><StatusLine>{t('buy.checking')}</StatusLine><Skeleton variant="rows" rows={3} /></Stack>
         </>
       );
     case 'quote_error': {
       const failed = <ErrorState size="sm" title={t('buy.quoteErr')} error={state.quoteError} onRetry={co.reload} retrying={co.quoteRetrying} />;
+      if (order) return orderBody(null, { failed });
       if (table) return <>{table(null, failed)}</>;
       return (
         <>
           {handoffBand}
           {buying}
-          {location}
-          {term}
+          {choices}
           {failed}
         </>
       );
@@ -1516,7 +1758,9 @@ function renderBody({ t, onReceipt, co, state, kind, heading, subject, days, onF
       const short = shortfall(q);
       const lock = state.phase !== 'review';
       // Buy a plan says what it adds in its plate and what is paid later under its price, not in the notes.
-      const notes = kind === 'buy' ? q.notes.filter((w) => w.k !== 'co.newServer' && !paidLater(w)) : q.notes;
+      // The tick below says the refund rule in full, so it is not said in a note above it too.
+      const agreed = moneyInWebHub() ? q.notes : q.notes.filter((w) => w.k !== 'mkt.noRefunds');
+      const notes = kind === 'buy' ? agreed.filter((w) => w.k !== 'co.newServer' && !paidLater(w)) : agreed;
       // Plain meta notes under the ledger.
       const noteLines = notes.map((w) => ({ key: w.k, text: say(t, w) }));
       if (stays) noteLines.push({ key: 'loc.stays', text: stays });
@@ -1537,12 +1781,33 @@ function renderBody({ t, onReceipt, co, state, kind, heading, subject, days, onF
               <Button variant="secondary" size="sm" onPress={co.reload}>
                 {t('buy.checkAgain')}
               </Button>
+            ) : order ? (
+              <Button variant="secondary" size="sm" onPress={order.onOther}>{t('seePlans')}</Button>
             ) : undefined
           }
         >
           {say(t, q.blocked)}
         </Band>
       );
+      // What stands over the order, made once for the order window and for the terminal's and the one-file Hub's review.
+      const notices = (state.requote !== null || state.notice || blocked) && (
+        <>
+          {state.requote !== null && (
+            <Band tone="warn" dataAttr="requote" /* noDetails: the price moved (a new quote), no rejection */>
+              {t('co.requoted', { total: cents(state.requote) })}
+            </Band>
+          )}
+          {state.notice && (
+            <Band tone={refusedLoc || refusedTerm ? 'warn' : 'info'} dataAttr="notice" /* noDetails: location refusal notice: NO_PAID_CAPACITY_IN_REGION is mapped to a fixed sentence naming the place; no error details to show */
+              {...(outdated && !lock && !banned ? { actions: <Button variant="secondary" size="sm" icon="plus" onPress={onFunds}>{t('addFunds')}</Button> } : {})}
+            >
+              {say(t, state.notice)}
+            </Band>
+          )}
+          {blocked}
+        </>
+      );
+      if (order) return orderBody(q, { top: notices });
       // Under the money on the web; in the terminal's table in the wallet's place, over what the plan gives.
       // An outdated balance whose new read failed is not known either: said, with a way to read it again.
       const unread = state.quote?.balanceCents === null || (outdated && walletFailed);
@@ -1560,23 +1825,9 @@ function renderBody({ t, onReceipt, co, state, kind, heading, subject, days, onF
       return (
         <>
           {handoffBand}
-          {state.requote !== null && (
-            <Band tone="warn" dataAttr="requote" /* noDetails: the price moved (a new quote), no rejection */>
-              {t('co.requoted', { total: cents(state.requote) })}
-            </Band>
-          )}
-          {state.notice && (
-            <Band tone={refusedLoc || refusedTerm ? 'warn' : 'info'} dataAttr="notice" /* noDetails: location refusal notice: NO_PAID_CAPACITY_IN_REGION is mapped to a fixed sentence naming the place; no error details to show */
-              {...(outdated && !lock && !banned ? { actions: <Button variant="secondary" size="sm" onPress={onFunds}>{t('addFunds')}</Button> } : {})}
-            >
-              {say(t, state.notice)}
-            </Band>
-          )}
-          {blocked}
-          {/* One level, no fragment of their own: the location and the term keep their place, and the focus, from step to step. */}
+          {notices}
           {table ? table(q, unread ? unreadWallet : undefined) : buying ?? <OrderSummary t={t} kind={kind} heading={heading} days={days} freeServer={freeServer} warnings={cardWarnings} />}
-          {!table && location}
-          {!table && term}
+          {!table && choices}
           {saleNote}
           {!table && (kind === 'buy'
             ? <BuyPay q={q} plan={heading.lead} chosen={chosenPlace} placeElsewhere={handoff !== null} refused={refusedLoc} short={short} onFunds={banned ? null : onFunds} lock={lock} />
@@ -1618,20 +1869,14 @@ function renderBody({ t, onReceipt, co, state, kind, heading, subject, days, onF
     case 'already':
       return (
         <>
-          <DoneBody show={onReceipt} t={t} state={state} kind={kind} subject={subject} />
+          <DoneBody order={order} show={onReceipt} t={t} state={state} kind={kind} subject={subject} />
           {banned && <SuspendedLine t={t} />}
         </>
       );
     case 'not_found':
       return (
         <>
-          <OutcomeBanner
-            kind="pending"
-            title={t('mkt.notFoundTitle')}
-            body={t('mkt.notFoundMsg')}
-            onCheck={co.checkAgain}
-            /* noDetails: a read-back that found nothing yet, no rejection */
-          />
+          <LostAnswer found={t('mkt.notFoundMsg')} />
           {banned && <SuspendedLine t={t} />}
         </>
       );
@@ -1666,18 +1911,25 @@ function SuspendedLine({ t }: { t: T }) {
   );
 }
 
-/** A rent whose earlier attempt may still exist: another one only after the person says plainly they accept two. */
+/** A rent whose earlier attempt may still exist: another request only after the person confirms it. */
 function RentAgain({ t, co, banned }: { t: T; co: ReturnType<typeof useCheckout>; banned: boolean }) {
+  // Asked by a press only, never by an address: Back or a reload must not bring a question about money up by itself.
   const [open, setOpen] = useState(false);
-  if (banned || !co.canRentAgain) return null;
+  const can = !banned && co.canRentAgain;
+  // A question that lost its ground (the row is read again, another tab sends) is over: it never comes back by itself.
+  useEffect(() => {
+    if (!can) setOpen(false);
+  }, [can]);
+  if (!can) return null;
   return (
     <>
       <Button variant="secondary" isDisabled={co.locked} onPress={() => setOpen(true)}>
         {t('mkt.rentAgain')}
       </Button>
       <ConfirmDialog
+        sign="server"
         overlayId="billing-checkout-rent-again"
-        isOpen={open}
+        isOpen={open && !co.locked}
         onOpenChange={setOpen}
         title={t('mkt.rentAgainTitle')}
         body={t('mkt.rentAgainBody')}
@@ -1718,25 +1970,26 @@ function UnknownBody({
   place: string | null;
 }) {
   const checking = state.phase === 'checking';
-  // A buy that adopted a kept request of its family: the earlier request, named in the subtitle by its own plan.
-  const title = kind === 'reserve'
-    ? t('mkt.indeterminateTitle')
-    : kind === 'buy' && co.heldTitle
-      ? t('held.unknownTitle')
-      : t('co.unknownTitle', { subject: subject || t('buy.kicker') });
   // A remembered reservation of another term than this drawer's (core holds the offer on any term's hold) is named by its
   // term, here and in the Start a new purchase confirm that would stop tracking it: never just "the earlier reservation".
   const otherTerm = (shown: ReserveNewShown | null): string | null =>
     shown && 'held' in shown && shown.held.days !== (days === null ? null : String(days)) ? shown.held.days : null;
   const heldTerm = kind === 'reserve' ? otherTerm(co.reserveNewShown()) : null;
-  const body =
+  const sent =
     kind === 'reserve'
       ? heldTerm
         ? t('mkt.indeterminateReserveTerm', { days: heldTerm })
         : t('mkt.indeterminateReserve')
       : kind === 'rent'
         ? t('mkt.indeterminateRent')
-        : t('co.unknownBody');
+        : kind === 'pay'
+          ? t('lost.pay')
+          : kind === 'upgrade'
+            ? t('lost.upgrade')
+            // A buy that adopted a kept request of its family: the earlier request, named in the subtitle by its own plan.
+            : co.heldTitle
+              ? t('lost.earlier')
+              : t('lost.buy', { subject: subject || t('buy.kicker') });
   const resend = kind !== 'rent' && !banned && co.canResend && checkedFirst(kind, state);
   // What the last Check again found, as one line of words.
   const found =
@@ -1748,13 +2001,8 @@ function UnknownBody({
       .join(' ') || null;
   return (
     <>
-      <OutcomeBanner
-        kind="pending"
-        title={title}
-        body={body}
-        // What the last Check again found: the banner's status region, so it is read aloud; empty while a check runs.
-        result={checking ? null : found}
-      />
+      {/* What the last Check again found is the bar's status region, so it is read aloud; empty while a check runs. */}
+      <LostAnswer sent={<span>{sent}</span>} found={checking || !found ? null : <span>{found}</span>} />
       {/* Plain meta note for what the resend in the footer may charge. */}
       {resend && (
         <div data-resend="">
@@ -1779,7 +2027,7 @@ function UnknownBody({
   );
 }
 
-function DoneBody({ t, state, kind, subject, show }: { show?: ShowReceipt; t: T; state: CheckoutState; kind: CheckoutKind; subject: string }) {
+function DoneBody({ order, t, state, kind, subject, show }: { order: OrderParts | null; show?: ShowReceipt; t: T; state: CheckoutState; kind: CheckoutKind; subject: string }) {
   const r = state.result;
   const already = state.phase === 'already';
   const when = r?.at ? new Date(r.at) : null;
@@ -1843,6 +2091,7 @@ function DoneBody({ t, state, kind, subject, show }: { show?: ShowReceipt; t: T;
         : date
           ? t('co.charged', { amount: cents(r.chargedCents), date })
           : t('co.chargedNoDate', { amount: cents(r.chargedCents) });
+  if (order && kind !== 'pay' && kind !== 'upgrade') return <OrderDone t={t} kind={kind} name={order.name} result={r} already={already} setup={order.setup} was={order.was} charged={chargeLine} />;
   const followLine =
     !already && kind === 'rent' && untilText
       ? t('mkt.rentedMsg', { date: untilText })
@@ -1891,6 +2140,8 @@ const reviewStep = (phase: string): boolean => phase === 'review' || phase === '
 interface ReviewFooterProps {
   t: T;
   co: ReturnType<typeof useCheckout>;
+  /** Words that lock Confirm whatever the gate says (a machine whose drives can't be read); null: the gate decides. */
+  lock: string | null;
   /** Confirm is off (confirmFooter: a suspension or a closed gate). */
   disabled: boolean;
   /**
@@ -1903,6 +2154,8 @@ interface ReviewFooterProps {
    * body shows it; null when it can act or has nothing to name (the quote is coming).
    */
   why: Word | null;
+  /** The price moved under a ticked box and took the tick back: said beside Confirm, before what to do about it. */
+  moved: string | null;
   confirmLabel: string;
   /** The label names a plan and an amount: drawn as written. */
   literal: boolean;
@@ -1914,20 +2167,28 @@ interface ReviewFooterProps {
   onFunds: () => void;
 }
 
+const movedWords = (t: ReturnType<typeof useStrings<typeof movedStrings>>, moved: ReturnType<typeof quoteMoved>): string | null =>
+  moved === null ? null
+    : moved === 'terms' ? t('switch.changed')
+      : t('ext.priceChanged', { from: cents(moved.from), to: cents(moved.to) });
+
 /** The review, quoting and quote_error footer: the reason line, Cancel and Confirm. */
-function reviewFooter({ t, co, disabled, reason, why, confirmLabel, literal, total, consentBox, onFunds }: ReviewFooterProps): StructuredFoot {
+function reviewFooter({ t, co, lock, disabled, reason, why, moved, confirmLabel, literal, total, consentBox, onFunds }: ReviewFooterProps): StructuredFoot {
+  const line = lock ? <span id={REASON_ID}>{lock}</span> : !reason ? undefined
+    : reason.k === 'consent' ? <ReasonLine id={REASON_ID} box={consentBox}>{say(t, reason)}</ReasonLine>
+      : reason.k === 'buy.addFirst' || reason.k === 'buy.noFundsPlain' ? <ReasonLine id={REASON_ID} onPress={onFunds}>{say(t, reason)}</ReasonLine>
+        : <span id={REASON_ID}>{say(t, reason)}</span>;
+  const sum = total ? <PanelHint>{t(total.label, total.vars)} <Money cents={total.cents} /></PanelHint> : undefined;
   return {
-    reason: !reason ? undefined
-      : reason.k === 'consent' ? <ReasonLine id={REASON_ID} box={consentBox}>{say(t, reason)}</ReasonLine>
-        : reason.k === 'buy.addFirst' || reason.k === 'buy.noFundsPlain' ? <ReasonLine id={REASON_ID} onPress={onFunds}>{say(t, reason)}</ReasonLine>
-          : <span id={REASON_ID}>{say(t, reason)}</span>,
+    reason: line,
     reasonIcon: 'info',
-    outcome: total ? <PanelHint>{t(total.label, total.vars)} <Money cents={total.cents} /></PanelHint> : undefined,
+    // An outcome takes the reason's place, so a changed price brings that line along.
+    outcome: moved ? <Stack gap={2}><Outcome /* noDetails: the price moved under the press, no rejection */ wrap alert outcome="not_sent" detail={moved} />{sum ?? line}</Stack> : sum,
     cancel: t('action.cancel'),
     // A Confirm that cannot act for a reason it can name stays reachable and says it (the kit ReasonButton has no
     // action: only the Button below sends). With nothing to name (the quote is coming) it is plainly disabled.
-    primary: why ? (
-      <ReasonButton variant="primary" literal={literal} actionId="billing-checkout-confirm" reason={say(t, why)}>
+    primary: lock || why ? (
+      <ReasonButton variant="primary" literal={literal} actionId="billing-checkout-confirm" reason={[moved, lock ?? (why ? say(t, why) : '')].filter(Boolean).join(' ')}>
         {confirmLabel}
       </ReasonButton>
     ) : (
@@ -1951,9 +2212,14 @@ interface FooterProps {
   support: ReturnType<typeof usePlace>;
   /** See BodyProps.handoff: when set, the footer has no Confirm. */
   handoff: string | null;
+  /** The new server runs: the way on is its first computer. */
+  onCreate: (() => void) | null;
+  createLabel: string;
+  /** Its setup failed after the payment was answered. */
+  failed: boolean;
 }
 
-function renderFooter({ t, co, state, kind, days, keptPlace, onClose, banned, computers, support, handoff }: FooterProps): ReactNode {
+function renderFooter({ t, co, state, kind, days, keptPlace, onClose, banned, computers, support, handoff, onCreate, createLabel, failed }: FooterProps): ReactNode {
   // The standalone Hub: no Confirm at all; the body's hand-off band (review, quoting, quote error) says why and links
   // to the served Hub.
   // The live terminal likewise (moneyHandoff.term.tsx).
@@ -1965,9 +2231,8 @@ function renderFooter({ t, co, state, kind, days, keptPlace, onClose, banned, co
     case 'posting':
     case 'reconciling':
       return (
-        <span className={s.footerLock} role="status" /* reason: footer line while a send is in flight, the drawer is locked */>
-          <Icon name="lock" size="sm" />
-          {t('mkt.posting')}
+        <span role="status" /* reason: footer line while a send is in flight, the drawer is locked */>
+          <SignText sign={{ icon: 'lock' }}>{t('mkt.posting')}</SignText>
         </span>
       );
     case 'checking':
@@ -2002,15 +2267,13 @@ function renderFooter({ t, co, state, kind, days, keptPlace, onClose, banned, co
               onSend={co.resend}
             />
           )}
-          <Button variant="primary" icon="reload" busy={checking} onPress={co.checkAgain}>
-            {t('buy.checkAgain')}
-          </Button>
+          <LostAnswerCheck onCheck={co.checkAgain} checking={checking} />
         </>
       );
     }
     case 'done':
     case 'already': {
-      const setupFailed = !!state.result?.setupFailed;
+      const setupFailed = failed || !!state.result?.setupFailed;
       return (
         <>
           <Button variant="secondary" chip={false} onPress={onClose}>
@@ -2020,6 +2283,8 @@ function renderFooter({ t, co, state, kind, days, keptPlace, onClose, banned, co
             <Button variant="primary" onPress={support.open}>
               {t('co.contactSupport')}
             </Button>
+          ) : onCreate ? (
+            <Button variant="primary" onPress={onCreate}>{createLabel}</Button>
           ) : kind !== 'reserve' && computers ? (
             <Button variant="primary" onPress={computers.open}>
               {t('buy.viewServers')}
@@ -2055,6 +2320,7 @@ function renderFooter({ t, co, state, kind, days, keptPlace, onClose, banned, co
               {t('mkt.recoverNew')}
             </Button>
           )}
+          <LostAnswerCheck onCheck={co.checkAgain} />
         </>
       );
     default:

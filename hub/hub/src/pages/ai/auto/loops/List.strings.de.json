@@ -66,5 +66,7 @@
   "stop.predicate_error": "seine Stoppbedingung nicht geprüft werden konnte",
   "more": "Loops, Aufgaben und Workflows",
   "d.kept": "Bleibt bestehen",
+  "d.said": "Was ihm jedes Mal gesagt wird",
+  "d.runs": "Wann er läuft",
   "d.pausedNext": "Wenn niemand den Chat geöffnet hat, wird er möglicherweise geschlossen. Damit endet auch der Loop."
 }

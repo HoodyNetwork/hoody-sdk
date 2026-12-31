@@ -1,5 +1,4 @@
-// One accent button per region: with a key's detail open (whose Edit key… is its footer's primary), the header's New key turns
-// secondary; with nothing open it is the page's primary again.
+// One yellow button on the page: New key, with a key open or not. The open key's Edit key… is a quiet one, never a second yellow one.
 import { describe, expect, it } from "vitest";
 import { renderPage, screen, userEvent, waitFor } from "@app/testing";
 import page from "./page";
@@ -8,14 +7,14 @@ import strings from "./strings.en.json";
 const newKey = () => screen.getAllByRole("button", { name: strings["action.new"] }).find((b) => b.closest("[role=dialog]") === null)!;
 
 describe("keys: one accent", () => {
-  it("New key is primary with no detail open and secondary while a key's detail is open", async () => {
+  it("New key is the one primary button, with no key open and with one", async () => {
     await renderPage(page, { state: "default" });
     await screen.findByRole("row", { name: /ci-deploy/ });
     expect(newKey()).toHaveAttribute("data-variant", "primary");
     await userEvent.click(screen.getByRole("row", { name: /ci-deploy/ }));
     await screen.findByRole("button", { name: strings["act.editKey"] });
-    await waitFor(() => expect(newKey()).toHaveAttribute("data-variant", "secondary"));
-    expect(screen.getByRole("button", { name: strings["act.editKey"] })).toHaveAttribute("data-variant", "primary");
+    await waitFor(() => expect([...document.querySelectorAll('[data-variant="primary"]')]).toEqual([newKey()]));
+    expect(screen.getByRole("button", { name: strings["act.editKey"] })).toHaveAttribute("data-variant", "secondary");
   }, 60_000);
 });
 

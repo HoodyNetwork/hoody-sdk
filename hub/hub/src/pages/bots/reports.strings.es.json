@@ -1,0 +1,14 @@
+{
+  "new": "Informe nuevo",
+  "failed": "La ejecución falló",
+  "title": "Novedades de tus Bots",
+  "one": "{{name}} tiene un informe nuevo.",
+  "oneFailed": "Falló una ejecución programada de {{name}}.",
+  "many_one": "{{count}} Bot tiene un informe nuevo.",
+  "many_many": "{{count}} Bots tienen informes nuevos.",
+  "many_other": "{{count}} Bots tienen informes nuevos.",
+  "manyFailed_one": "{{count}} ejecución falló.",
+  "manyFailed_many": "{{count}} ejecuciones fallaron.",
+  "manyFailed_other": "{{count}} ejecuciones fallaron.",
+  "open": "Abrir {{name}}"
+}

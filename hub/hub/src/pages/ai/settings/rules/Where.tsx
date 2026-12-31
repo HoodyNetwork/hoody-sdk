@@ -8,49 +8,49 @@
 import { isRealmOrGlobal, type Target } from '@core';
 import { AnatomySection, CodeBlock, RowNote, SettingGroup, SettingRow, useStrings, type SectionState } from '@kit';
 import { useMemo } from 'react';
+import { usePickRealm } from '@app/PickRealm';
 import { useWhere } from './features.data';
+import sc from './Sentence.module.css';
 import strings from './strings.en.json';
 
 export default function WhereAgentsWork({ target, realm, folder }: { target: Target; realm: string; folder: string | null }) {
   const t = useStrings(strings);
   const one = isRealmOrGlobal(realm);
+  const pick = usePickRealm();
   const at = useMemo(() => (folder && one ? { target, realm, folder } : null), [target, realm, folder, one]);
   const q = useWhere(at);
   const reload = () => void q.refetch();
   const state: SectionState = !one
-    ? { kind: 'notHere', icon: 'realm', title: t('where.allRealms.title'), body: t('where.allRealms.body') }
+    ? { kind: 'notHere', icon: 'realm', title: t('where.allRealms.title'), body: t('where.allRealms.body'), ...pick }
     : q.isError
       ? { kind: 'failed', error: q.error, onRetry: reload, busy: q.isFetching }
       : q.isPending
         ? { kind: 'loading', rows: 2 }
         : { kind: 'ready' };
-  // Nothing to read without a folder: one line says how to see them, not a whole empty card.
-  if (one && !at) {
-    return (
-      <AnatomySection id="ai-where" title={t('where.title')} state={{ kind: 'ready' }}>
-        <RowNote>{t('where.noFolder.body')}</RowNote>
-      </AnatomySection>
-    );
-  }
+  // A card only where it has something: none without a folder (the tip at the page's choice of place says that a folder has
+  // these), and none for a folder that adds no path.
+  if (one && (!at || (state.kind === 'ready' && q.data && !q.data.allowed.length && !q.data.deny.length && q.data.hidden === 0))) return null;
   return (
     <AnatomySection id="ai-where" title={t('where.title')} description={t('where.body')} state={state} note={at && state.kind === 'ready' ? t('where.readOnly') : undefined}>
       {at && q.data && (
-        <SettingGroup label={t('where.title')}>
-          <SettingRow label={t('where.allowed')} help={t('where.allowed.help')}>
-            <Paths list={q.data.allowed} label={t('where.allowed')} />
-          </SettingRow>
-          <SettingRow label={t('where.deny')} help={q.data.hidden > 0 ? `${t('where.deny.help')} ${t('where.hidden', { count: q.data.hidden })}` : t('where.deny.help')}>
-            <Paths list={q.data.deny} label={t('where.deny')} />
-          </SettingRow>
-        </SettingGroup>
+        <div className={sc.inset}><SettingGroup label={t('where.title')}>
+          {q.data.allowed.length > 0 && (
+            <SettingRow label={t('where.allowed')} help={t('where.allowed.help')}>
+              <Paths list={q.data.allowed} label={t('where.allowed')} />
+            </SettingRow>
+          )}
+          {(q.data.deny.length > 0 || q.data.hidden > 0) && (
+            <SettingRow label={t('where.deny')} help={q.data.hidden > 0 ? `${t('where.deny.help')} ${t('where.hidden', { count: q.data.hidden })}` : t('where.deny.help')}>
+              {q.data.deny.length > 0 ? <Paths list={q.data.deny} label={t('where.deny')} /> : null}
+            </SettingRow>
+          )}
+        </SettingGroup></div>
       )}
     </AnatomySection>
   );
 }
 
 function Paths({ list, label }: { list: readonly string[]; label: string }) {
-  const t = useStrings(strings);
-  if (list.length === 0) return <>{t('where.none')}</>;
   return <CodeBlock label={label} lines={list.map((p) => ({ code: p }))} wrap lang="plain" // reason: folder paths, data not code
   />;
 }

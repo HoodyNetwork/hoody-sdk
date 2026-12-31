@@ -9,11 +9,18 @@ let close: (() => void) | null = null;
 afterEach(() => { close?.(); close = null; });
 
 const rowsOf = (frame: string) => frame.split('\n').filter((l) => /\d\d:\d\d:\d\d/.test(l));
+/** The line of column names. The page's own first sentence says "What happened" too. */
+const headOf = (frame: string): string => {
+  const heads = frame.split('\n').filter((l) => /\bFrom\b.*What happened/.test(l));
+  expect(heads).toHaveLength(1);
+  return heads[0]!;
+};
 
 /** The page and its frame once the list is drawn: in a long run (other files first) the first settle can still show
- *  "Loading…" (`frame` is the snapshot taken then; settle() answers the current one). */
+ *  "Loading…" (`frame` is the snapshot taken then; settle() answers the current one). The time line stands above the
+ *  list: 60 rows leave the list a screen of its own. */
 async function open(): Promise<{ s: Awaited<ReturnType<typeof renderPage>>; frame: string }> {
-  const s = await renderPage({ page: 'logs', cols: 120, rows: 30 });
+  const s = await renderPage({ page: 'logs', cols: 120, rows: 60 });
   let frame = s.frame;
   for (let i = 0; i < 20 && rowsOf(frame).length === 0; i++) {
     await new Promise((r) => setTimeout(r, 250));
@@ -53,7 +60,7 @@ test('at 80 columns the list sheds columns instead of cutting the result words',
 }, 60_000);
 
 test('Result and From are as wide as the words of the rows read, so What happened keeps the room', async () => {
-  const s = await renderPage({ page: 'logs', cols: 80, rows: 24 });
+  const s = await renderPage({ page: 'logs', cols: 80, rows: 90 });
   close = () => s.close();
   let frame = s.frame;
   for (let i = 0; i < 20 && rowsOf(frame).length === 0; i++) {
@@ -63,14 +70,13 @@ test('Result and From are as wide as the words of the rows read, so What happene
   expect(s.failures).toEqual([]);
   // Every row read here is from Visits: From holds that word (6 cells), not "Proxy decisions" (was 16). Result stays
   // as wide as "Too many requests": a row of the list read says it, further down.
-  const head = frame.split('\n').find((l) => l.includes('What happened')) ?? '';
-  expect(head).toMatch(/From {1,6}What happened/);
+  expect(headOf(frame)).toMatch(/From {1,6}What happened/);
   expect(frame).not.toMatch(/Too m…|Not fo…/);
   expect(frame).toMatch(/● Not found +Visits/);
 }, 60_000);
 
 test('What happened keeps its words at 120 columns: the Visitor column comes in only where both fit', async () => {
-  const s = await renderPage({ page: 'logs', cols: 120, rows: 40 });
+  const s = await renderPage({ page: 'logs', cols: 120, rows: 60 });
   close = () => s.close();
   let frame = s.frame;
   for (let i = 0; i < 20 && rowsOf(frame).length === 0; i++) {
@@ -79,10 +85,10 @@ test('What happened keeps its words at 120 columns: the Visitor column comes in 
   }
   expect(s.failures).toEqual([]);
   expect(frame).toContain('Terminal: opened');
-  expect(frame.split('\n').find((l) => l.includes('What happened')) ?? '').not.toContain('Visitor');
-  await s.resize(200, 50);
+  expect(headOf(frame)).not.toContain('Visitor');
+  await s.resize(200, 60);
   const wide = await s.settle();
-  expect(wide.split('\n').find((l) => l.includes('What happened')) ?? '').toContain('Visitor');
+  expect(headOf(wide)).toContain('Visitor');
   expect(wide).toContain('Terminal: opened');
 }, 60_000);
 
@@ -116,7 +122,7 @@ test('the cursor falls back to the first row when its row is filtered out, never
 });
 
 test('Jump to newest takes the cursor to the newest row; the next live row keeps it there (Live does not pause again)', async () => {
-  const s = await renderPage({ page: 'logs', fx: 'live', cols: 120, rows: 30 });
+  const s = await renderPage({ page: 'logs', fx: 'live', cols: 120, rows: 60 });
   close = () => s.close();
   const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
   const nodes = (): SemNode[] => {
@@ -133,7 +139,7 @@ test('Jump to newest takes the cursor to the newest row; the next live row keeps
   await s.settle();
   // Reading: the cursor walks down past the first screen (the view scrolls), so Live rows wait behind the pill.
   act(nodes().find((n) => n.role === 'row')!, 'focus');
-  for (let i = 0; i < 14; i++) await s.keys.press('down');
+  for (let i = 0; i < 40; i++) await s.keys.press('down');
   frame = await s.settle();
   expect(rowsOf(frame)[0]).not.toMatch(/▌ \d\d:\d\d:\d\d/);
   const pill = /\d+ new · Jump to newest/;

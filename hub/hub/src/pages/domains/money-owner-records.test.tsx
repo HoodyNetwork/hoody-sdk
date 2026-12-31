@@ -421,7 +421,7 @@ describe('a record in the way that changed type needs a new choice', () => {
   it('the same id and text, TXT then A: Replace the record resets to Keep it', async () => {
     let type = 'TXT';
     const rules = [reply(routes.records, () => ok({ items: [rawRec(20, type, 'www', '192.0.2.44')], zone_version: 3, etag: 'zone:v3' }))];
-    await renderPage(page, { state: 'apexRedirect', path: '/domains/acme-storefront.com?tab=point', rules });
+    await renderPage(page, { state: 'apexRedirect', path: '/domains/acme-staging.com?tab=point', rules });
     const user = userEvent.setup();
     const radio = async () => (await screen.findByRole('radio', { name: named(say('point.replaceChoice_one')) }, { timeout: 20000 })) as HTMLInputElement;
     await user.click(await radio());
@@ -541,8 +541,8 @@ describe('auto-renew can be turned off while buying is off', () => {
     await renderPage(page, { state: 'salesOff', path: '/domains/ada.dev', rules: [reply(routes.autoRenew, (req: FixtureRequest) => { bodies.push(req.body); return ok({ auto_renew: false, renew_lead_days: 35, renews_within_hour: false }); })] });
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: strings['renew.turnOff'] }, { timeout: 20000 }));
-    // The section's note says turning off still works (never "can't be changed here").
-    expect(screen.getByText(strings['ov.renewalNoteOff'])).toBeTruthy();
+    // The row's note says turning off still works (never "can't be changed here").
+    expect(screen.getByText(strings['ov.renewalNoteOff'])).toBeVisible();
     await user.click(within(await screen.findByRole('alertdialog', { name: say('renew.turnOffTitle', { name: 'ada.dev' }) })).getByRole('button', { name: strings['renew.turnOffGo'] }));
     await waitFor(() => expect(bodies).toEqual([{ auto_renew: false }]));
   });

@@ -55,5 +55,7 @@
   "path.why.missing": "Su {{name}} non c'è alcun file o cartella con questo percorso.",
   "path.why.refused": "{{name}} ha rifiutato la verifica di questo percorso.",
   "path.why.failed": "Impossibile verificare questo percorso su {{name}}.",
-  "path.why.other": "Su {{name}} questo percorso non indica un file né una cartella."
+  "path.why.other": "Su {{name}} questo percorso non indica un file né una cartella.",
+  "mark.beside": "Apri accanto alla chat",
+  "mark.newTab": "Apri in una nuova scheda"
 }

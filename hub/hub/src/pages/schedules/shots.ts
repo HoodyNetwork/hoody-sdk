@@ -11,7 +11,7 @@ const SAVE = [{ click: 'css=[role=dialog] >> role=button[name=/Runs/]' }, { clic
 // A new command, every 15 minutes.
 const COMMAND = [
   { click: 'css=[role=dialog] >> role=button[name=/^Who does it/]' }, { click: 'role=menuitemradio[name="Command"]' },
-  { fill: 'css=[role=dialog] input', text: 'rclone copy ~/photos remote:photos' },
+  { fill: 'css=[role=dialog] input', text: 'rclone copy ~/assets remote:assets' },
   { click: 'css=[role=dialog] >> role=button[name=/^When/]' }, { click: 'role=button[name="Every 15 minutes"]' },
 ] as const;
 // Presses Run now in the inspector's footer (the table has hover buttons of the same name).

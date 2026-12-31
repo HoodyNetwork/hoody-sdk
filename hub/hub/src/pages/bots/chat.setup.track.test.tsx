@@ -4,6 +4,7 @@
 // webhook's Remove); the page may open a step itself, and a press on a closed step asks the page to open it.
 import { cleanup, screen, userEvent, within } from '@app/testing';
 import { describe, expect, it, vi } from 'vitest';
+import { drawnForTerminal } from './chatApp.testing';
 import { PRIVACY_NOTE } from './chatFlow';
 import type { Channel } from './data';
 import { SetupTrack } from './parts/ChatSetup';
@@ -49,6 +50,9 @@ const step = (k: keyof typeof strings) => new RegExp(`^${strings[k]}`);
 const verdict = () => screen.getByRole('group', { name: strings['setup.label'] });
 const mark = () => verdict().querySelector('[data-verdict-mark]');
 const segments = () => [...verdict().querySelectorAll('[data-segment]')].map((x) => x.getAttribute('data-segment'));
+
+// The terminal draws them; a browser has its own steps (apps.guide.page.test.tsx).
+drawnForTerminal();
 
 describe('the Verdict', () => {
   it('a refused token: the sentence marks it in danger, and the token step is open under its replace name with the fields', async () => {

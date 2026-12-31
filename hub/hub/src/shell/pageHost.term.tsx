@@ -213,8 +213,9 @@ function PageSlot({ id, path, shown, own, shownNow, visit, keep, children }: Pag
 /** Requests that the terminal keep this page mounted while hidden. */
 export const useKeepPage: typeof Web.useKeepPage = (on) => {
   const keep = useContext(SlotContext)?.keep;
+  // The last visited pages ('recent') stay on the web only: a terminal page draws quickly and has its scroll places.
   useEffect(() => {
-    keep?.(on);
+    keep?.(on === true);
   }, [keep, on]);
 };
 
@@ -226,3 +227,4 @@ export const shownPageRoot: typeof Web.shownPageRoot = () => null;
 
 /** No document focus in a terminal: the page's first control takes the focus by itself (autoFocus). */
 export const focusShownTitle: typeof Web.focusShownTitle = () => {};
+export const pageCalled: typeof Web.pageCalled = () => {};

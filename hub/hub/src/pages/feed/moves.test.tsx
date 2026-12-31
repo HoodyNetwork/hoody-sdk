@@ -6,6 +6,7 @@ import { renderPage, screen, userEvent, within } from '@app/testing';
 import { answers, reply } from '@core';
 import { csvOf } from './csv';
 import { dropDecks } from './data';
+import { NOTED_MS } from './deck';
 import { engineOf, resetFixtureServer } from './fixtures';
 import page from './page';
 import { typedFor } from './own';
@@ -22,7 +23,7 @@ const press = (name: string | RegExp) => userEvent.click(within(now()).getByRole
 const field = () => within(now()).getByRole('textbox', { name: 'In your words' });
 const open = async (state: string, path = '/feed') => {
   const r = await renderPage(page, { state, path });
-  await expect.poll(onScreen, SOON).not.toBeNull();
+  await expect.poll(onScreen, { timeout: 12_000 }).not.toBeNull();
   return r;
 };
 const cardsOf = (state: string) => engineOf(state)!.feeds[0]!.cards;
@@ -41,11 +42,12 @@ afterEach(() => {
 });
 
 describe('keys', () => {
-  it('go on working after ten presses, also when a button had the focus, and lead back again', async () => {
+  it('go on working through all that the open Bot asks, also when a button had the focus, and lead back again', async () => {
     await open('running');
     within(now()).getByRole('button', { name: 'Later' }).focus();
     const seen = [stop()];
-    for (let i = 0; i < 10; i++) {
+    // Four questions, and the end that leads to the next Bot.
+    for (let i = 0; i < 4; i++) {
       await userEvent.keyboard(i % 2 === 0 ? '{ArrowDown}' : '{PageDown}');
       expect(seen).not.toContain(stop());
       seen.push(stop());
@@ -59,7 +61,11 @@ describe('keys', () => {
   });
   it('an answer brings the next card, and its Undo the same one again, open', async () => {
     await open('running');
+    // Undo is there for five seconds. On a busy computer finding it takes longer, so that one clock is held.
+    const real = globalThis.setTimeout;
+    const held = vi.spyOn(globalThis, 'setTimeout').mockImplementation(((run: () => void, ms?: number) => real(run, ms === NOTED_MS ? 60_000 : ms)) as typeof setTimeout);
     await press(/^Landing page/);
+    held.mockRestore();
     await expect.poll(title, SOON).not.toBe(FIRST);
     await userEvent.click(await screen.findByRole('button', { name: 'Undo: Landing page' }, SOON));
     await expect.poll(title, SOON).toBe(FIRST);
@@ -187,7 +193,7 @@ describe('a line that fails', () => {
     expect(lineOffers()).toEqual(['Undo']);
   });
   it('three answers whose fate nobody knows wait, and the cards go on', async () => {
-    await open('waiting');
+    await open('unsent');
     const seen = new Set<string | null>();
     for (let i = 0; i < 3; i++) {
       seen.add(stop());

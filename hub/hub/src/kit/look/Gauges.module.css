@@ -1,0 +1,208 @@
+/* One bar for every limit: the whole width, true to scale. */
+.bar {
+  display: block;
+  overflow: hidden;
+  inline-size: 100%;
+  block-size: var(--sp-2);
+  background: var(--hx-meter-track);
+}
+
+.bar > span {
+  display: block;
+  min-inline-size: var(--sp-half);
+  block-size: 100%;
+  background: var(--hx-meter-fill);
+}
+
+.bar[data-tone="warn"] > span {
+  background: var(--hx-warn-fill);
+}
+
+/* ── Side by side: what is left for the last row fills it ── */
+.gauges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cell {
+  display: grid;
+  flex: 1 1 220px;
+  min-inline-size: 0;
+}
+
+.gauge {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  box-sizing: border-box;
+  min-inline-size: 0;
+  padding: var(--sp-3) var(--sp-4) var(--sp-4);
+  border: var(--bw) solid var(--hx-line);
+  border-radius: var(--r-1);
+  color: var(--hx-ink);
+  text-decoration: none;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-inline-size: 0;
+}
+
+/* On a phone they are one box with a short line each: three boxes of their own filled half the screen before the list. */
+@container content (width < 480px) {
+  .gauges { flex-direction: column; gap: 0; border: var(--bw) solid var(--hx-line); border-radius: var(--r-1); }
+  .cell { flex: none; }
+  .cell + .cell { border-block-start: var(--bw) solid var(--hx-line-2); }
+  .gauge { gap: var(--sp-1); padding: var(--sp-2) var(--sp-4) 10px; border: 0; }
+}
+
+/* ── By name ── */
+.box {
+  container: gauges / inline-size;
+  min-inline-size: 0;
+}
+
+.rows {
+  display: grid;
+  grid-template-columns: fit-content(40%) minmax(0, 1fr) auto auto;
+  margin: 0 calc(-1 * var(--sp-3));
+  padding: 0;
+  list-style: none;
+}
+
+.item,
+.row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+
+.item {
+  position: relative;
+}
+
+.item + .item::before {
+  position: absolute;
+  inset: 0 var(--sp-3) auto;
+  border-block-start: var(--bw) solid var(--hx-line-2);
+  content: "";
+}
+
+.row {
+  align-items: center;
+  box-sizing: border-box;
+  min-block-size: 48px;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-1);
+  color: var(--hx-ink);
+  font: var(--t-group);
+  font-weight: var(--fw-regular);
+  text-decoration: none;
+}
+
+.words {
+  min-inline-size: 0;
+}
+
+.name,
+.line {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name {
+  font-weight: var(--fw-semibold);
+  letter-spacing: -.01em;
+}
+
+.line {
+  color: var(--hx-muted-text);
+  font: var(--t-small);
+}
+
+.track {
+  min-inline-size: 0;
+  padding-inline: var(--sp-6);
+}
+
+.amount {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-3);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.go {
+  display: flex;
+  margin-inline-start: var(--sp-2);
+  color: var(--hx-muted-text);
+}
+
+/* A phone: the name and the amount on one line, the bar over the whole width under them. */
+@container gauges (width < 520px) {
+  .rows {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+
+  .row {
+    row-gap: var(--sp-2);
+    padding-block: var(--sp-3);
+  }
+
+  /* The name is what tells the lines apart: it is never cut here, nor what stands under it. A state stands over the amount. */
+  .name,
+  .line {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .amount {
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 0;
+    padding-inline-start: var(--sp-3);
+  }
+
+  .track {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    padding-inline: 0;
+  }
+
+  .track:empty {
+    display: none;
+  }
+}
+
+/* ── Under the pointer, and with the keyboard's focus ── */
+a.row:hover {
+  background: var(--hx-hover);
+  text-decoration: none;
+}
+
+a.gauge:hover {
+  border-color: var(--hx-line-strong);
+  background: var(--hx-hover);
+  text-decoration: none;
+}
+
+:is(a.row, a.gauge):hover .go {
+  color: var(--hx-ink);
+}
+
+:is(.row, .gauge):focus-visible {
+  outline: var(--bw-2) solid var(--hx-focus);
+  outline-offset: -2px;
+}

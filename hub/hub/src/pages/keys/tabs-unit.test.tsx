@@ -1,7 +1,7 @@
-// The Keys page's tab counts say what they count. On the page, the Shared access tab
-// reads "Shared access 1 share" / "2 shares" and the API keys tab "API keys N key(s)", and those words are part of the
-// tab's name; the SSH key tab never has a count. The tab names keep the label first, so lookups by label still match.
-import { beforeEach, describe, expect, it } from "vitest";
+// The Keys page's tab count (narrow window) says what it counts. The Shared access tab
+// reads "Shared access 1 share" / "2 shares", and those words are part of the
+// tab's name; the API keys and SSH keys tabs have no count. The tab names keep the label first, so lookups by label still match.
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { act, renderPage, screen, waitFor } from "@app/testing";
 import { setRealm } from "@core/ctx";
 import { resetChanges } from "@core/changes";
@@ -10,12 +10,16 @@ import { REALM_A, managedShare, sharedServer } from "./fixtures";
 import { resetLedgers } from "./share-logic";
 import page from "./page";
 import strings from "./strings.en.json";
+import { narrowWindow } from "./testNarrow";
 
+let wide = () => {};
 beforeEach(() => {
   resetAttempts();
   resetChanges();
   resetLedgers();
+  wide = narrowWindow();
 });
+afterEach(() => wide());
 
 const tab = (label: string) => screen.getByRole("tab", { name: new RegExp(`^${label}`) });
 const openShared = async (shares: number) => {
@@ -34,13 +38,11 @@ describe("Keys tabs: a count names its unit", () => {
     expect(tab(strings["tab.shared"])).toHaveAccessibleName(new RegExp(`^${strings["tab.shared"]}\\s*${words}$`));
   });
 
-  it("the API keys tab reads its count with key or keys; the SSH key tab has no count", async () => {
+  it("the API keys and SSH keys tabs have no count", async () => {
     await renderPage(page, { path: "/keys" });
     act(() => setRealm(REALM_A));
-    await waitFor(() => expect(tab(strings["tab.keys"]).textContent).toMatch(/\d/), { timeout: 10000 });
-    const text = tab(strings["tab.keys"]).textContent ?? "";
-    const n = Number(/(\d+)/.exec(text.slice(strings["tab.keys"].length))?.[1]);
-    expect(text).toBe(`${strings["tab.keys"]}${n} ${n === 1 ? "key" : "keys"}`);
+    await screen.findByRole("row", { name: /ci-deploy/ }, { timeout: 10000 });
+    expect(tab(strings["tab.keys"]).textContent).toBe(strings["tab.keys"]);
     expect(tab(strings["tab.ssh"]).textContent).toBe(strings["tab.ssh"]);
   });
 });

@@ -1,46 +1,83 @@
-// The programs page: the background programs of the selected computer, each row with its actions in its ⋯ menu (the
-// main one revealed on hover), and an inspector for the selected one. The selection, the filters
+// The programs page: the background programs of the selected computer and an inspector for the selected one. The selection, the filters
 // and the search live in the URL, so Back and deep links work.
-// Three tabs: Background programs (this page's list), Apps (?tab=apps: the apps opened on
-// demand, and Open an app; the apps page's AppsSection, loaded on demand, with its own app-prefixed URL keys) and
-// Ports & aliases (?tab=ports: every open port of the computer and its aliases, parts/PortsTab).
+// Beside this page's list, the addresses of two older tabs: Apps (?tab=apps: the apps opened on
+// demand, and Open an app; the apps page's AppsSection, loaded on demand, with its own app-prefixed URL keys; where the
+// Apps page has that list it leads there, appsMoved.ts) and
+// Ports & aliases (?tab=ports: every open port of the computer and its aliases, parts/PortsTab; in the browser it leads to
+// the computer's Programs & addresses, portsMoved.ts).
 import {
-  AgentHint, artPrograms, Button, ComputerLink, ComputerRequired, DataTable, Drawing, EmptyState, Link, LinkedComputerPage, ListDetailPage, Row as KitRow, StatusPill, Tag, When, createColumnHelper,
-  followPageLink, useDataView, useGo, useLinkedComputer, usePageArrangement, usePageLink, useSearchParam, useStringParts, useStrings, UnreachableState, type PageViews, type RowAction,
+  AgentHint, artPrograms, askOn, Button, ComputerLink, ComputerRequired, DataTable, Drawing, EmptyState, Link, LinkButton, LinkedComputerPage, ListDetailPage, openOutside, Skeleton, StatusPill, Tag, TextButton, When, createColumnHelper,
+  followPageLink, useAskDock, useContainerNarrow, useDataView, useGo, useLinkedComputer, usePageArrangement, usePageLink, useSearchParam, useStringParts, useStrings, useWindow, useWindowTitleDetail, UnreachableState, type RowAction, type Translate,
 } from '@kit';
-import { reachOf, portAddress, programModel as model, programProof as proves, temporaryStopProves, useAgentScopeFacts, useCan, useChangesVersion, type Target } from '@core';
+import { reachOf, portAddress, programModel as model, programProof as proves, temporaryStopProves, useAgentScopeFacts, useCan, useChangesVersion, useProgramPorts, type Target } from '@core';
 import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
-import { launchSearch, loadLauncher } from '../apps/links';
+import { LAUNCH_PARAM, links as appLinks, loadLauncher } from '../apps/links';
 import { links as computersLinks } from '../computers/links';
 import { links as guideLinks } from '../guide/links';
 import { logsLinkFor } from '../logs/links';
 import { links as scriptsLinks } from '../scripts/links';
-import { NEW_PARAM, links as programLinks } from './links';
-import { useNewProgramAsk } from './newAsk';
+import { Keep } from './keep/Keep';
+import { KEEP_WIN, NEW_PARAM, links as programLinks } from './links';
 import { useProgramsView } from './viewRoute';
-import { coreHolds, discardPress, dismissPress, errorKind, heldOf, liveHold, readOverview, completePress, useAliases, useComputer, useOpScope, useOverview, usePress, useReceipt, type CoreHold } from './data';
+import { coreHolds, discardPress, dismissPress, errorKind, heldOf, liveHold, readOverview, completePress, useAliases, useComputer, useOpScope, useOverview, usePress, useReceipt, useRuntime, type CoreHold } from './data';
 import {
-  type Action, type Row, STATE_FILTERS, duration, portText, programAliases, rangeSize, rangeText, searchText, stateTest, tone,
+  type Action, type Row, STATE_FILTERS, duration, portsUp, programAliases, searchText, stateTest, tone,
 } from './logic';
 import { pageFaq } from './faq';
 import { Detail, ProgramFooter, hasProgramFooter, type Confirm } from './parts/Detail';
 import { useEditProgram } from './parts/EditProgram';
 import { useRemoveProgram } from './parts/RemoveProgram';
 import { removeBusy, removeStore } from './parts/remove';
-import { nameCell } from './parts/NameCell';
-import { IDLE_PORT_PLAIN, KIND_FIELD, NAME_META, PORTS_META, PORT_LABELLED, STATE_FIRST_FOCUS, UP_COLUMN, stateMeta } from './parts/listPlan';
+import { Area, StateWord } from '../../kit/look';
+import { ThingLink, type ThingLinkProps } from '../../kit/thing';
+import { ProgramsTop, type Place } from './look/Look';
+import look from './look/Look.module.css';
+import { AppsRow } from './run/AppsRow';
+import { firstAddress } from './run/address';
+import { askPortsAgain } from './run/answer';
+import { AddressLine, ProgramCard } from './run/Card';
+import { Live } from './run/Live';
+import { RunBox } from './run/RunBox';
+import { Store } from './run/Store';
+import { useAwaited, useSoon } from './run/soon';
+import { useWho } from './run/who';
+import { WhoPick } from './run/WhoPick';
+import type { Way } from './run/ways';
+import rs from './run/run.module.css';
+import runStrings from './run/strings.en.json';
+import { Run } from './runwin/Run';
+import { giveCommand } from './runwin/given';
+import { KIND_FIELD, NAME_META, NOTE_FIELD, STATE_FIRST_FOCUS, UP_COLUMN, stateMeta } from './parts/listPlan';
 import { PortsTab, type ProgramsTab } from './parts/PortsTab';
+import { appsGo, appsMoved } from './appsMoved';
+import { portsMoved } from './portsMoved';
 import { isHeld, opKey, opsStore, useOps, type Op } from './parts/ops';
-import { OtherWay } from './parts/StartWays';
-import { endsShort, endsText, stateLabel } from './parts/words';
+import { endsShort, endsText, problemText, stateLabel } from './parts/words';
+import { usePhases } from './parts/phase';
 import strings from './strings.en.json';
 import sbStrings from './sandbox/strings.en.json';
-import { sandboxColumns } from './sandbox/SandboxChip';
-import { NewProgram, type Aside } from './sandbox/NewProgram';
+import { SandboxChip } from './sandbox/SandboxChip';
 import { lifecycleOut, pressBlocked, removalOut, useSandboxBusy } from './sandbox/busy';
 
 const col = createColumnHelper<Row>();
-const TAB_IDS: readonly ProgramsTab[] = ['running', 'apps', 'ports'];
+/** A program's sign, from what the computer says of it: Hoody's own, one that ends by itself, one with a port, any other. */
+const signOf = (r: Row) => (r.scope === 'system' ? 'hub' : r.scope === 'temporary' ? 'clock' : r.port !== null || r.range ? 'web' : 'terminal');
+/** Why a row needs a look, under its name (problemText says the same with the name, for a line that stands alone). */
+const whyText = (t: Translate<typeof strings>, r: Row): string | null => {
+  if (r.refused !== undefined) return t('why.docker');
+  if (r.state === 'failed' || r.state === 'fatal') return t('why.start');
+  if (r.state === 'restarting') return t('why.restarting');
+  if (r.state === 'ended') return r.exitCode === null ? t('why.endedPlain') : t('why.ended', { n: r.exitCode });
+  return r.state === 'unknown' ? t('why.unknown') : null;
+};
+/** A program of the person's with a port: it has a web address, running or not. */
+const isWeb = (r: Row) => r.scope !== 'system' && r.scope !== 'temporary' && (r.port !== null || r.range !== null);
+/** The terminal's sections supply the kind that its compact rows omit. */
+const groupOf = (r: Row) => (isWeb(r) ? 'web' : r.attention ? 'attention' : r.scope === 'system' ? 'system' : r.scope === 'temporary' ? 'temporary' : 'quiet');
+/** So many programs at an address keep their picture; more of them keep to their words. */
+const PICTURES = 9;
+/** From so many programs on, the state filter stands open in the bar. */
+const MANY = 7;
 const AppsSection = lazy(() => loadLauncher().then((m) => ({ default: m.AppsSection })));
 
 // Whether core holds this page's send `hold` names on the row.
@@ -59,18 +96,25 @@ function opOfHold(h: CoreHold): Op {
 export default function ProgramsPage() {
   const t = useStrings(strings);
   const link = useLinkedComputer();
-  return link ? <LinkedComputerPage link={link} header={{ title: t('title'), subtitle: t('subtitle.none') }} /> : <Programs />;
+  return link ? <LinkedComputerPage link={link} header={{ title: t('title'), subtitle: t('subtitle.none') }} /> : <><Programs /><Run /><Keep /></>;
 }
 
 function Programs() {
   const t = useStrings(strings);
   const tp = useStringParts(strings);
   const ts = useStrings(sbStrings);
-  const { items, byId } = pageFaq(t);
+  const tr = useStrings(runStrings);
+  const trp = useStringParts(runStrings);
+  const { byId } = pageFaq(t);
   const go = useGo();
   const computer = useComputer();
   // The tab drawn and the tab bar's choice (viewRoute.ts: the route first, then the theme's default tab).
-  const { tab, choose: chooseTab } = useProgramsView();
+  const { tab: place, choose: chooseTab } = useProgramsView();
+  // The opened apps stand on the Apps page where that page is served (appsMoved.ts): a theme that opens this page on them
+  // opens the programs.
+  const appsLink = usePageLink('apps');
+  const appsAway = appsMoved() && appsLink?.kind === 'hub';
+  const tab = place === 'apps' && appsAway ? 'running' : place;
   // The theme's arrangement of the Running tab (running/main): a block it leaves out is not drawn. FULL (no theme)
   // draws every one in today's place.
   const runningArr = usePageArrangement('programs').screen('running', 'main');
@@ -83,10 +127,6 @@ function Programs() {
   const allOps = useOps();
   const scope = useOpScope();
   const part = scope.part;
-  // links.newProgram (?new=1): a one-time ask bound to the part and tab it landed on (newAsk.ts).
-  const [newParam, setNewParam] = useSearchParam(NEW_PARAM);
-  const clearNewParam = useCallback(() => setNewParam(undefined, { replace: true }), [setNewParam]);
-  const newAsk = useNewProgramAsk({ param: newParam, clearParam: clearNewParam, part, hasTarget: Boolean(scope.target), tab });
   // A sandbox save of a program that may have gone through holds its actions (the save can itself restart it).
   const sandboxBusy = useSandboxBusy();
   // The changes core holds on this computer (any realm, this page's and other pages'), read from core on every
@@ -131,16 +171,26 @@ function Programs() {
   }, [holds, allOps, part, target]);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
 
-  const m = useMemo(() => (overview.data ? model(overview.data) : null), [overview.data]);
+  const said = useMemo(() => (overview.data ? model(overview.data) : null), [overview.data]);
+  // The daemon names no port of a program that has a single one: it is read from the program itself (core programPorts).
+  const portless = useMemo(() => (said?.rows ?? []).filter((r) => r.scope === 'yours' && r.port === null && r.range === null).map((r) => ({ id: r.id, runs: r.state === 'running' })), [said]);
+  const up = computer.data?.running !== false;
+  const runtime = useRuntime(up && portless.length > 0);
+  const [again, setAgain] = useState(0);
+  const { ports } = useProgramPorts(up ? scope.target : null, said && portless, { listeners: runtime.isError ? undefined : runtime.data?.yours, system: runtime.data?.system, waiting: runtime.isPending, refetch: runtime.refetch, again, webOnly: true });
+  const listed = useMemo(() => (said && ports.size > 0 ? { ...said, rows: said.rows.map((r) => (r.scope === 'yours' && r.port === null && r.range === null ? { ...r, port: ports.get(r.id) ?? null } : r)) } : said), [said, ports]);
+  const m = usePhases(listed, scope.target);
   // Remove (programs the person added only; parts/remove.ts): asked from the row menu or the inspector's, confirmed in
   // the inspector's dialog. No removal is asked or sent while another change of the program is held or out.
   const refetchList = useCallback(() => void overview.refetch(), [overview]);
+  // An edit can change a program's port, and Reload asks for everything: the ports are read again too.
+  const refetchAll = useCallback(() => { setAgain((n) => n + 1); void overview.refetch(); }, [overview]);
   // Edit (the same programs; parts/edit.ts): its drawer is the inspector's too. An edit and a removal of one program
   // each wait for the other, as both wait for a held start or stop and for a sandbox save. Edit also waits for a start,
   // stop, restart, boot change or a removal of the program out or held in ANY tab (core's lists, sandbox/busy.ts; this
   // tab's stores know only its own sends), as Remove does (parts/RemoveProgram.tsx): the view re-renders on core's
   // change version through useSandboxBusy.
-  const edit = useEditProgram({ part, target, rows: m?.rows, refetch: refetchList, blocked: (r) => isHeld(ops.get(r.key)) || sandboxBusy(r.key, r.id) || removeBusy(removeStore.get(opKey(part, r.key))) || lifecycleOut(target, r.key, r.id) || removalOut(target, r.id) });
+  const edit = useEditProgram({ part, target, rows: m?.rows, refetch: refetchAll, blocked: (r) => isHeld(ops.get(r.key)) || sandboxBusy(r.key, r.id) || removeBusy(removeStore.get(opKey(part, r.key))) || lifecycleOut(target, r.key, r.id) || removalOut(target, r.id) });
   const remove = useRemoveProgram({ part, target, rows: m?.rows, refetch: refetchList, blocked: (r) => isHeld(ops.get(r.key)) || sandboxBusy(r.key, r.id) || edit.busy(r.key) });
 
   // ── Actions (one request per press, never resent) ──────────────────────────────
@@ -330,15 +380,32 @@ function Programs() {
     else followPageLink(guideLink, go);
   }, [guideLink, go]);
   const handle = computer.data?.handle ?? '';
+  // ?tab=ports in the browser: this computer's Programs & addresses, where its ports and short addresses stand.
+  const portsHref = tab === 'ports' && portsMoved() && computersLink?.kind === 'hub' && handle ? computersLinks.programs(handle) : null;
+  useEffect(() => { if (portsHref) go(portsHref, { replace: true }); }, [portsHref, go]);
+  // An address of the old Apps tab leads to the Apps page, or loses its tab (appsMoved.ts).
+  const [tabParam, setTabParam] = useSearchParam('tab');
+  const [appsel] = useSearchParam('appsel');
+  const [appf] = useSearchParam('appf');
+  const [appsWin] = useSearchParam('win');
+  const [appsLaunch] = useSearchParam(LAUNCH_PARAM);
+  const [appsNew] = useSearchParam(NEW_PARAM);
+  const appsTo = tabParam === 'apps' && appsAway ? appsGo({ appsel, appf, win: appsWin, launch: appsLaunch, new: appsNew }) : null;
+  useEffect(() => {
+    if (appsTo === 'stay') setTabParam(undefined, { replace: true, keepScroll: true });
+    else if (appsTo) go(appsTo, { replace: true });
+  }, [appsTo, go, setTabParam]);
   // Where a change another page sent is checked or dismissed: on Computers, this computer's Programs tab.
   const senderPath = useCallback((page: string) => (page === 'computers' && handle ? `${computersLinks.item(handle)}&tab=programs` : undefined), [handle]);
+  const logsHref = useCallback((row: Row, port: number | null) =>
+    logsLinkFor({ computer: handle, program: row.id, from: programLinks.row(row.key), ...(port === null ? {} : { port }),...(tone(row.state) === 'danger' ? { output: 'errors' as const } : {}) }), [handle]);
   const onLogsCb = useCallback(
     (row: Row, port: number | null) => {
       if (!logsLink) return;
-      if (logsLink.kind === 'hub') go(logsLinkFor({ computer: handle, program: row.id, ...(port === null ? {} : { port }) }));
+      if (logsLink.kind === 'hub') go(logsHref(row, port));
       else followPageLink(logsLink, go);
     },
-    [logsLink, handle, go],
+    [logsLink, logsHref, go],
   );
   // Create alias: Computers' alias drawer for this computer (links.alias), for one port, or with no port (the Ports &
   // aliases tab's own Create alias), where the person types any port; Computers outside this Hub opens through its page
@@ -391,32 +458,25 @@ function Programs() {
 
   // ── Table ───────────────────────────────────────────────────────────────────────────
 
-  // A row's ports: a range with how many parts run, or its one port. A single port opens its address in a new tab (the
-  // kit Link: a program address is secret by shape, so it is a button that shows only the port number and never puts
-  // the address in the page); with no address yet, the number.
-  // Where listPlan says so (the terminal), a program that is not up shows the number as plain text, since nothing
-  // answers at its address, and a list row says what the number is ("Port 3000": line 2 has no column header).
-  const portsCell = useCallback(
-    (r: Row, list = false) => {
-      if (r.range) return r.parts.length > 0 ? t('ports.range', { range: rangeText(r.range), up: r.partsUp, n: rangeSize(r.range) }) : rangeText(r.range);
-      if (r.port === null) return '';
-      const words = list && PORT_LABELLED ? t('pa.aliases.port', { port: portText(r.port) }) : portText(r.port);
-      const url = IDLE_PORT_PLAIN && !stateTest(r, 'running') ? '' : addressOf(r.port);
-      return url ? (
-        <Link href={url} variant="nav">
-          {!PORT_LABELLED && stateTest(r, 'running') ? t('pa.ports.open', { port: words }) : words}
-        </Link>
-      ) : (
-        words
-      );
-    },
-    [t, addressOf],
-  );
+  // Who can open an address: the computer's own rules, read once for the whole page (run/who.ts). A press on another choice
+  // opens the Permissions tab, with the port filled in where only that port is to be opened to everyone.
+  const who = useWho(scope.target, computer.data?.running === true && tab !== 'apps');
+  const onWho = (port?: number) => {
+    if (!computersLink) return;
+    if (computersLink.kind === 'hub') go(port === undefined ? computersLinks.permissions(handle) : computersLinks.openSites(handle, port));
+    else followPageLink(computersLink, go);
+  };
+  const whoPick = (of: string, port: number): ReactNode => {
+    const w = who.of(port);
+    if (!computersLink || !handle) return null;
+    if (w === null) return <TextButton onPress={() => onWho()}>{tr('who.see')}</TextButton>;
+    return <WhoPick who={w} name={of || t('unnamed')} computer={computer.data?.name ?? ''} port={port} onChange={onWho} className={rs.who ?? ''} />;
+  };
 
   // How long it has been up, or when a temporary one ends; null with neither.
   const upCell = useCallback(
     (r: Row): ReactNode => {
-      if (r.up !== null) return duration(r.up);
+      if (r.up !== null) return t('since', { d: duration(r.up) });
       if (r.ends !== null) return <When at={r.ends} text={endsText(t, r.ends)} />;
       return null;
     },
@@ -440,7 +500,8 @@ function Programs() {
       }
       const op = ops.get(r.key);
       if (!op) return null;
-      if (op.status === 'working') return { label: t('op.working'), tone: 'neutral', working: true };
+      // What was asked for, in the list's own words, until the computer says what came of it.
+      if (op.status === 'working') return { label: op.port !== null || op.act === 'boot' ? t('op.working') : t(op.act === 'start' ? 'state.starting' : op.act === 'stop' ? 'state.stopping' : 'op.s.restart'), tone: 'neutral', working: true };
       if (op.status === 'unknown') {
         if (op.from === 'other') return { label: op.fromPage === 'computers' ? t('op.elsewhereRow', { page: t('page.computers') }) : t('op.elsewhereRowAny'), tone: 'warn' };
         return { label: t('op.pendingRow'), tone: 'warn' };
@@ -455,7 +516,7 @@ function Programs() {
   // the program has been up, or when a temporary one ends, in the short wording ("Running · Ends 09:40 AM").
   const stateWords = useCallback(
     (r: Row): string => {
-      const state = stateLabel(t, r.state, r.exitCode);
+      const state = stateLabel(t, r.state, r.exitCode, r.downloading);
       if (UP_COLUMN) return state;
       const up = r.up !== null ? duration(r.up) : r.ends !== null ? endsShort(t, r.ends) : '';
       return up ? `${state} · ${up}` : state;
@@ -463,6 +524,65 @@ function Programs() {
     [t],
   );
 
+  // The state stays visible during changes and includes partial port counts.
+  const stateCell = useCallback(
+    (r: Row): ReactNode => {
+      const activeOp = rowStatus(r);
+      if (activeOp) return <StatusPill tone={activeOp.tone} dot fullWidth>{activeOp.label}</StatusPill>;
+      // "Running" alone would be half the truth of a program with several ports when only some of them run.
+      const some = portsUp(r);
+      const words = some ? t('parts', { up: some.up, n: some.n }) : '';
+      return (
+        <span className={look.state}>
+          <StatusPill tone={tone(r.state)} dot fullWidth>{stateWords(r)}</StatusPill>
+          {some ? (some.short ? <StateWord tone="wait" label={words} /> : <span className={look.since}>{words}</span>) : null}
+        </span>
+      );
+    },
+    [rowStatus, stateWords, t],
+  );
+  const small = useContainerNarrow(700);
+  // A sandbox that is not as it was set needs a look too: each program shown says so once its sandbox is read.
+  const [sandboxLooks, setSandboxLooks] = useState<ReadonlySet<string>>(new Set());
+  const lookKey = useCallback((r: Row) => `${part}|${r.key}`, [part]);
+  const onSandboxLook = useCallback((r: Row, look: boolean) => setSandboxLooks((was) => {
+    if (was.has(lookKey(r)) === look) return was;
+    const next = new Set(was);
+    if (look) next.add(lookKey(r)); else next.delete(lookKey(r));
+    return next;
+  }), [lookKey]);
+  // The computer's short addresses. A token without the alias permission reads none (as the Ports & aliases tab): api()
+  // would refuse the read unsent (TOKEN_LACKS), and the refusal would show as a failed read whose Try again can never work.
+  const aliasRead = useAliases(canAliases);
+  const aliasRows = aliasRead.data;
+  // The terminal's second line for a program without an address.
+  const plainNote = useCallback((r: Row): ReactNode => {
+    const why = whyText(t, r);
+    if (why !== null) return r.scope === 'system' ? `${why} ${t('why.system')}` : why;
+    const waits = r.waits ? t(`why.waits.${r.waits}`) : '';
+    // One that runs still says what its sandbox needs.
+    if (waits && r.state !== 'running') return waits;
+    const start = waits || (r.lazy ? t('lazy') : r.boot ? t('boot') : r.scope === 'system' ? t('kind.system') : '');
+    return <>{start ? <span>{start}</span> : null}{start ? '  ' : null}<SandboxChip row={r} quiet say onLook={onSandboxLook} /></>;
+  }, [t, onSandboxLook]);
+  // Where no card is drawn (listPlan NOTE_FIELD: the terminal), a row's own line says what a card does: the web address,
+  // which opens while something answers there, or the note.
+  const name = computer.data?.name ?? '';
+  const rowNote = useCallback((r: Row): ReactNode => {
+    const at = isWeb(r) ? firstAddress(r, aliasRows, addressOf) : null;
+    if (!at) return plainNote(r);
+    const where = at.host ?? tr('addr.port', { computer: name, port: at.port });
+    // Why it needs a look, or what its start waits for, stands before the address.
+    const why = whyText(t, r) ?? (r.waits ? t(`why.waits.${r.waits}`) : null);
+    return (
+      <>
+        {why !== null && <span>{why}{'  '}</span>}
+        {at.up ? <TextButton aria-label={tr('addr.open', { name: r.name || t('unnamed') })} onPress={() => openOutside(at.url)}>{where}</TextButton> : <span>{where}</span>}
+        {'  '}
+        <SandboxChip row={r} quiet say onLook={onSandboxLook} />
+      </>
+    );
+  }, [aliasRows, addressOf, plainNote, name, onSandboxLook, t, tr]);
   const columns = useMemo(
     () => [
       col.accessor('name', {
@@ -470,7 +590,7 @@ function Programs() {
         meta: NAME_META,
         cell: (c) => {
           const r = c.row.original;
-          return nameCell({ attention: !!r.attention, attentionLabel: t('summary.attention', { count: 1 }), name: r.name || t('unnamed'), scope: r.scope, startup: r.lazy ? t('lazy') : r.boot ? t('boot') : '' });
+          return <bdi className={look.name}>{r.name || t('unnamed')}</bdi>;
         },
       }),
       // List rows only: on a phone row the name keeps line 1 beside the state and truncates first, and the kind
@@ -481,9 +601,10 @@ function Programs() {
             col.display({
               id: 'kind',
               header: t('col.kind'),
-              meta: { list: 'meta', table: false },
+              meta: { list: 'meta', table: false, listWraps: true },
               cell: (c) => {
                 const r = c.row.original;
+                if (whyText(t, r) !== null) return null; // the reason and the repair keep one line, the same in every row
                 if (r.scope === 'system') return <Tag>{t('systemTag')}</Tag>;
                 if (r.scope === 'temporary') return <Tag>{t('tempTag')}</Tag>;
                 return null;
@@ -491,89 +612,38 @@ function Programs() {
             }),
           ]
         : []),
-      col.display({
+      // What needs a look first, then what runs, then what is off: the second way to order the list, beside the name.
+      col.accessor((r) => r.bucket, {
         id: 'state',
+        sortDescFirst: false,
         header: t('col.state'),
-        meta: stateMeta(stateWords),
-        cell: (c) => {
-          const r = c.row.original;
-          const activeOp = rowStatus(r);
-          if (activeOp) {
-            return (
-              <StatusPill tone={activeOp.tone} dot fullWidth>
-                {activeOp.label}
-              </StatusPill>
-            );
-          }
-          return (
-            <StatusPill tone={tone(r.state)} dot fullWidth>
-              {stateWords(r)}
-            </StatusPill>
-          );
-        },
+        meta: { ...stateMeta(stateWords), list: 'meta' as const, listWraps: true },
+        cell: (c) => stateCell(c.row.original),
       }),
-      // A table cell with nothing to say shows the dash (t('none')), never a blank; a list row leaves the field out,
-      // so Up and Ports each have a table column and a list field.
-      // Not in the terminal (listPlan UP_COLUMN): its State cell says it.
-      ...(UP_COLUMN
-        ? [
-            col.display({
-              id: 'up',
-              header: t('col.up'),
-              // 210: "Ends in 40 minutes (05:48 PM)" needs 206 (as measured).
-              meta: { align: 'end', width: '210px', priority: 2, list: false },
-              cell: (c) => upCell(c.row.original) ?? t('none'),
-            }),
-            col.display({
-              id: 'upList',
-              header: t('col.up'),
-              meta: { list: 'meta', table: false },
-              cell: (c) => upCell(c.row.original),
-            }),
-          ]
-        : []),
-      col.display({
-        id: 'ports',
-        header: t('col.ports'),
-        meta: PORTS_META,
-        cell: (c) => portsCell(c.row.original) || t('none'),
-      }),
-      col.display({
-        id: 'portsList',
-        header: t('col.ports'),
-        meta: { list: 'meta', table: false },
-        cell: (c) => portsCell(c.row.original, true),
-      }),
-      ...sandboxColumns(col, t('none')),
-      col.display({
-        id: 'policy',
-        header: t('col.policy'),
-        meta: { width: '120px', priority: 4 },
-        cell: (c) => {
-          const p = c.row.original.policy;
-          return p === 'always' ? t('policy.always') : p === 'unexpected' ? t('policy.crash') : p === 'never' ? t('policy.once') : t('none');
-        },
-      }),
-      col.display({
-        id: 'boot',
-        header: t('col.boot'),
-        meta: { width: '96px', priority: 3 },
-        cell: (c) => {
-          const r = c.row.original;
-          return r.can.boot || r.boot ? (r.boot ? t('boot.on') : t('boot.off')) : t('none');
-        },
-      }),
+      ...(NOTE_FIELD ? [col.display({ id: 'note', header: tr('addr.title'), meta: { list: 'meta', table: false, listWraps: true }, cell: (c) => rowNote(c.row.original) })] : []),
     ],
-    [t, upCell, stateWords, portsCell, rowStatus],
+    [t, tr, stateWords, stateCell, rowNote],
   );
+  const needsLook = useCallback((r: Row) => r.attention || sandboxLooks.has(lookKey(r)), [sandboxLooks, lookKey]);
+  // Default order before the table applies a chosen sort and pages the rows.
+  const rows = useMemo(() => {
+    // A program with a single port has its address a moment later than its row: it stands where it will stand with it, or the rows
+    // would move under a press.
+    const late = (r: Row) => r.scope === 'yours' && r.range === null;
+    const rank = (r: Row) => needsLook(r) ? 0 : NOTE_FIELD || isWeb(r) || late(r) ? 1 : r.scope === 'system' ? 3 : 2;
+    return m && [...m.rows].sort((a, b) => rank(a) - rank(b));
+  }, [m, needsLook]);
+
+  const many = (m?.rows.length ?? MANY) >= MANY;
 
   const view = useDataView<Row>({
-    rows: m?.rows,
+    rows: rows ?? undefined,
     columns,
     getRowId: (r) => r.key,
     search: (r) => [searchText(r)],
+    // With a few programs the table keeps its search and this filter in its menu, until a link or a press asks for them.
     filters: [
-      { id: 'state', label: t('filter.state'), display: 'segmented', value: (r) => STATE_FILTERS.filter((f) => stateTest(r, f)), options: STATE_FILTERS.map((f) => ({ value: f, label: t(`f.${f}`) })) },
+      { id: 'state', label: t('filter.state'), ...(many ? { display: 'segmented' as const } : {}), value: (r) => STATE_FILTERS.filter((f) => (f === 'problems' ? needsLook(r) : stateTest(r, f))), options: STATE_FILTERS.map((f) => ({ value: f, label: t(`f.${f}`) })) },
     ],
     pageSize: 50,
     isLoading: overview.isPending,
@@ -582,6 +652,36 @@ function Programs() {
   selectRef.current = (key) => view.open(key);
   const selected = view.activeId;
   const current = m?.rows.find((r) => r.key === selected);
+  // A program that was just added and is not listed yet, or one on its way up or down: the list is read again until it says so.
+  const awaited = useAwaited(part, selected, !!current);
+  useSoon(awaited === 'adding' || !!listed?.rows.some((r) => r.state === 'starting' || r.state === 'stopping'), refetchList);
+  useWindowTitleDetail(current?.name); // the way back names it
+  // ?win= asks once for one window of the selected program. Only a question or a form is opened here: never
+  // onAct from an address, for a program of one's own it would send at once.
+  const [windowName, setWindowName] = useSearchParam('win');
+  const request = useRef<{ name: string; part: string; key?: string | undefined } | null>(null);
+  const rowWindow = tab === 'running' && windowName &&
+    /^(edit|remove|stop|restart|start-port|address-[1-9]\d{0,4}|dismiss-(operation|edit|remove)|sandbox(-remove|-restart|-dismiss)?)$/.test(windowName)
+    ? windowName : undefined;
+  useEffect(() => {
+    if (!rowWindow) {
+      request.current = null;
+      return;
+    }
+    if (!request.current && !computer.data && !computer.read) return;
+    if (request.current?.name !== rowWindow) request.current = { name: rowWindow, part, key: selected };
+    const same = request.current.part === part && request.current.key === selected;
+    if (same && selected && !m && overview.isPending && computer.data?.running) return;
+    setWindowName(undefined, { replace: true, keepScroll: true });
+    if (!same || !current || !target || !computer.data?.running || edit.asked || remove.asked || confirm) return;
+    if (isHeld(ops.get(current.key)) || sandboxBusy(current.key, current.id) || remove.busy(current.key) || edit.busy(current.key)) return;
+    if ((rowWindow === 'edit' || rowWindow === 'remove') && !remove.offers(current)) return;
+    if (rowWindow === 'edit') edit.ask(current);
+    if (rowWindow === 'remove') remove.ask(current);
+    if ((rowWindow === 'stop' || rowWindow === 'restart') && current.scope === 'system' && current.can[rowWindow]) {
+      setConfirm({ part, key: current.key, act: rowWindow, port: null, range: !!current.range });
+    }
+  }, [rowWindow, selected, part, m, overview.isPending, current, target, computer.data, computer.read, edit, remove, confirm, ops, sandboxBusy, setWindowName]);
   // The Edit drawer and the Remove confirm belong to the program whose inspector asked them: once another program is
   // shown, or none (Back, Close), they close, so opening another program never brings back an earlier one's ask. An
   // ask is made with its program selected in the same press, so a selection that follows it keeps it. Asks are made on
@@ -600,91 +700,54 @@ function Programs() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs on a selection, tab or stopped change only; the asks are read as they are then
   }, [selected, shownTab, stopped]);
   // The open program's aliases by port (a small spinner at each port while the first read is out); a failed read shows its
-  // own line with Try again. A token without the alias permission reads none (as the Ports & aliases tab): api() would
-  // refuse the read unsent (TOKEN_LACKS), and the refusal would show as a failed read whose Try again can never work.
-  const aliasRead = useAliases(canAliases);
-  const aliasRows = aliasRead.data;
+  // own line with Try again.
   const currentAliases = useMemo(() => (current && aliasRows ? programAliases(current, aliasRows) : undefined), [current, aliasRows]);
 
   // ── Page ────────────────────────────────────────────────────────────────────────────
 
-  const name = computer.data?.name ?? '';
   // Reload lives at the right end of the list toolbar; the header's actions are the agent hint and the page's two ways
-  // to start something, on both tabs. Open an app is this page's Apps tab with the apps launcher open (launchSearch, the
-  // launcher's own URL contract in apps/links), so there is one launcher; Keep a program running is the form on the
-  // background tab (links.newProgram).
+  // to start something, on both tabs: Run a program (runwin/Run.tsx, ?win=run) and Keep a program running (keep/Keep.tsx,
+  // ?win=keep), each the one window of the Hub for it.
   const agentFacts = useAgentScopeFacts();
-  const hint = <AgentHint page="programs" facts={agentFacts} />;
-  const openApps = () => go(`/programs?${new URLSearchParams({ tab: 'apps', ...launchSearch() })}`);
-  // The Apps tab with one open app chosen (the same address as links.app in apps/links).
-  const showApp = (key: string) => go(`/programs?${new URLSearchParams({ tab: 'apps', appsel: key })}`);
-  // Each form leads to the other in one press and keeps what was typed meanwhile: the words of the app search and the
-  // program form, in this page's memory only (never the address) and for this computer only. The header's button starts a
-  // search anew.
-  const words = useRef({ part: '', q: '' });
-  const aside = useRef<Aside | null>(null);
-  const keepWords = useCallback((q: string) => void (words.current = { part, q }), [part]);
-  const launchApp = () => {
-    words.current = { part: '', q: '' };
-    openApps();
+  const [agentOpen, setAgentOpen] = useWindow('agent');
+  const hint = <AgentHint page="programs" facts={agentFacts} {...(agentOpen ? { isOpen: true, onOpenChange: setAgentOpen } : {})} />;
+  const openRun = (way: 'app' | 'github') => go(appLinks.run(way));
+  const launchApp = () => openRun('app');
+  const openGithub = () => openRun('github');
+  // The one field above the programs: each way opens the window with the words in it. A command never stands in the
+  // address (it can hold a secret): it is handed over in memory.
+  const runWay = (w: Way) => {
+    if (w.kind === 'github') go(appLinks.github(w.key));
+    else if (w.kind === 'find') go(appLinks.find(w.q));
+    else if (w.kind === 'image' && w.line !== undefined) {
+      giveCommand(w.line);
+      go(appLinks.run('image'));
+    } else if (w.kind === 'image') go(appLinks.image(w.q));
+    else {
+      giveCommand(w.command);
+      setWindowName(KEEP_WIN);
+    }
   };
-  const keepProgram = () => go(programLinks.newProgram);
-  // Its row opens after the list refresh only if the page is still here, on the part the add was made in.
-  const addedPart = useRef(part);
-  useEffect(() => {
-    addedPart.current = part;
-    return () => void (addedPart.current = '');
-  }, [part]);
-  // Another program opened (or the open one closed) while the list is read stays: the toast names the new one.
-  const openNow = useRef(selected);
-  openNow.current = selected;
-  const onAdded = async (key: string) => {
-    const at = addedPart.current;
-    const was = openNow.current;
-    await overview.refetch();
-    if (key && addedPart.current === at && openNow.current === was) view.open(key);
-  };
-  // One accent on screen, and no button twice: while the list is empty its own EmptyState carries Open an app, so the
-  // header's goes.
-  const noPrograms = m !== null && m.rows.length === 0;
   // A state's own action takes the first focus where listPlan says so (the terminal), so Enter does what the key line
   // says; the web keeps the browser's own first focus.
   const firstFocus = STATE_FIRST_FOCUS ? ({ autoFocus: true } as const) : {};
-  // Both ways on both tabs, the tab's own one the primary: Background programs keeps a program running, Apps opens an
-  // app. Ports offers Create alias inside the aliases section.
-  const header = (subtitle?: ReactNode, add = false, launchPrimary = false) => ({
-    title: t('title'),
-    ...(subtitle ? { subtitle } : {}),
-    actions: add ? (
-      <>
-        {hint}
-        {/* One group: on a phone the two stand on one line, under the agent hint. */}
-        <KitRow gap={2} wrap>
-        {!noPrograms && <Button icon="apps" onPress={launchApp}>{t('runApp')}</Button>}
-        <NewProgram
-          target={scope.target}
-          onAdded={onAdded}
-          startDone={byId.startDone}
-          keepOrOnce={byId.keepOrOnce}
-          openAsked={newAsk.asked}
-          onOpenTaken={newAsk.take}
-          primary={!noPrograms && !(current?.range && current.can.portStart)}
-          onOpenApp={openApps}
-          onAppOpened={showApp}
-          aside={aside}
-        />
-        </KitRow>
-      </>
-    ) : launchPrimary ? (
-      <>
-        {hint}
-        <Button icon="programs" onPress={keepProgram}>{t('way.keep')}</Button>
-      </>
-    ) : hint,
-    ...(launchPrimary ? { primary: { label: t('runApp'), icon: 'plus' as const, onPress: launchApp } } : {}),
-    // Every page this header heads draws the tab bar (Running / Apps / Ports) directly under it.
-    tabsFollow: true,
-  });
+  // The lead of every place: what stands here now. The one accent of Programs is the field's Run below it; the opened apps
+  // keep Open an app and lead back to what runs.
+  const ask = useAskDock();
+  const top = (place: Place, line: ReactNode, start: 'link' | 'none' = 'link', quiet = false) => (
+    <ProgramsTop
+      place={place}
+      title={t(place === 'ports' ? 'tab.ports' : place === 'apps' ? 'tab.apps' : 'title')}
+      line={line}
+      action={start === 'link' ? <Button variant={quiet ? 'secondary' : 'primary'} icon="plus" onPress={launchApp}>{t('runApp')}</Button> : undefined}
+      more={
+        <>
+          {hint}
+        </>
+      }
+    />
+  );
+  const command = <TextButton onPress={() => setWindowName(KEEP_WIN)}>{tr(small ? 'run.commandShort' : 'run.command')}</TextButton>;
 
   // No computer shown (All computers): the shared none state, with the pick in place. While the
   // shell's computer list loads or failed, ComputerRequired shows loading or not loaded with Try again, and the header
@@ -693,18 +756,16 @@ function Programs() {
     return <ComputerRequired state="none" header={{ title: t('title'), ...(computer.read ? {} : { subtitle: t('subtitle.none') }), actions: hint }} title={t('st.title.noComputer')} body={t('st.pick')} />;
   }
   // The computer is not running: the shared state with this page's words when it is stopped (the shared ones when it is
-  // paused, starting, failed, …) and its Open Computers (none, and no default either, while this load has no Computers
-  // page).
+  // paused, starting, failed, …). What can be done about it is the shared state's own.
   if (!computer.data.running) {
     return (
       <ComputerRequired
         state="stopped"
         lifecycle={computer.data.lifecycle}
-        header={{ title: t('title'), actions: hint }}
+        header={{ title: t('title'), subtitle: t('subtitle.none'), actions: hint }}
         name={name}
         title={t('st.title.stopped')}
         body={t('st.stopped', { name })}
-        action={computersLink ? <Button onPress={() => followPageLink(computersLink, go)}>{t('st.openComputers')}</Button> : null}
       />
     );
   }
@@ -713,32 +774,38 @@ function Programs() {
   // program or an app owns a one-pane screen. A switch from these two tabs replaces the history entry, as their URL tab
   // strip did. What each tab holds is said under the title, the same line on both (subtitle.both), and in the first
   // question (faq.whatIsProgram).
-  const tabViews = (value: 'running' | 'apps'): PageViews => ({
-    label: t('tabs.label'),
-    items: TAB_IDS.map((id) => ({ id, label: t(`tab.${id}`) })),
-    value,
-    onChange: (id: string) => chooseTab(id as ProgramsTab, { replace: true }),
-  });
-  // The computer's name, a link to it, where no summary line names it.
-  const onComputer = tp('subtitle.on', { name: <ComputerLink name={name} handle={handle} underlined /> });
+  const here = <ComputerLink name={name} handle={handle} underlined />;
+  const store = (action?: ReactNode) => (
+    <Store computer={name} computerId={scope.target?.container.id} programs={(m?.rows ?? []).filter((r) => r.scope !== 'system').map((r) => r.name)} action={action} />
+  );
   // Ports & aliases: every open port of the computer and its aliases (reads only; changes open on Computers).
+  if (portsHref || appsTo) return <ListDetailPage mode="side" className={look.page} list={<Skeleton variant="table" rows={6} columns={2} />} detail={null} />;
   if (tab === 'ports') {
-    const views = {
-      label: t('tabs.label'),
-      items: TAB_IDS.map((id) => ({ id, label: t(`tab.${id}`) })),
-      value: 'ports' as const,
-      onChange: (id: ProgramsTab) => chooseTab(id),
+    // The program behind a port: only where exactly one of the person's programs has it.
+    const programOf = (port: number): ThingLinkProps | null => {
+      const has = (rows ?? []).filter((r) => r.scope !== 'system' && (r.port === port || (r.range !== null && port >= r.range.start && port <= r.range.end)));
+      const r = has.length === 1 ? has[0] : undefined;
+      if (!r?.name) return null;
+      const lamp = { ok: 'on', danger: 'failed', warn: 'needs', neutral: 'rest' } as const;
+      return { kind: 'program', name: r.name, href: `${programLinks.list}?sel=${encodeURIComponent(r.key)}`, state: { tone: lamp[tone(r.state)], label: stateLabel(t, r.state, r.exitCode, r.downloading) } };
     };
-    return <PortsTab header={header(t('subtitle.ports', { name }))} views={views} name={name} target={scope.target} {...(onAlias ? { onAlias } : {})} {...(onManagePorts ? { onManage: onManagePorts } : {})} {...(scriptHref ? { scriptHref } : {})} {...(desktopHref ? { desktopHref } : {})} />;
+    return <PortsTab top={top('ports', t('lead.ports'), 'none')} name={name} target={scope.target} whoOf={whoPick} programOf={programOf}{...(onAlias ? { onAlias } : {})} {...(onManagePorts ? { onManage: onManagePorts } : {})} {...(scriptHref ? { scriptHref } : {})} {...(desktopHref ? { desktopHref } : {})} />;
   }
   if (tab === 'apps') {
-    const appsHeader = { ...header(t('subtitle.both'), false, true), context: onComputer };
-    const appsViews = tabViews('apps');
-    // While the launcher's code loads, the same frame AppsSection draws (its header, the tab bar) with loading lines
+    const appsTop = (quiet: boolean) => top('apps', t('lead.apps'), 'link', quiet);
+    // What was opened leads over the full width, the store stands below it; an open app takes the store's place.
+    const frame = (list: ReactNode, open: boolean, quiet: boolean) => (
+      <div className={look.stack}>
+        {appsTop(quiet)}
+        <Area sign="apps" title={t('area.opened')}>{list}</Area>
+        {open ? null : store()}
+      </div>
+    );
+    // While the launcher's code loads, the same frame AppsSection draws (its lead, the tab bar) with loading lines
     // where its list goes.
     return (
-      <Suspense fallback={<ListDetailPage mode="side" header={appsHeader} views={appsViews} viewsBelongToList list={null} state={{ kind: 'loading', rows: 4 }} detail={null} />}>
-        <AppsSection header={appsHeader} views={appsViews} words={words.current.part === part ? words.current.q : ''} onWords={keepWords} otherWay={<OtherWay to="keep" onPress={keepProgram} />} />
+      <Suspense fallback={<ListDetailPage mode="side" className={look.page} list={frame(<Skeleton variant="table" rows={6} columns={2} />, false, false)} detail={null} />}>
+        <AppsSection className={look.page} frame={frame} />
       </Suspense>
     );
   }
@@ -752,9 +819,8 @@ function Programs() {
     return (
       <ListDetailPage
         mode="side"
-        header={{ ...header(t('subtitle.both')), context: onComputer }}
-        views={tabViews('running')}
-        viewsBelongToList
+        className={look.page}
+        banner={top('running', tp('subtitle.on', { name: here }), 'none')}
         detail={null}
         // Any other failed read: the list pane's read-failure state. Old version: retrying cannot help, so the restart that brings
         // the new one stands behind the words, with the Guide's update steps beside it. A refusal by the computer's own access rule keeps the kit's words (its access
@@ -794,25 +860,26 @@ function Programs() {
   // The computer's name is a link to it; the loading line below stays plain text. The line is live status with a
   // link: it is the header's context row, never its subtitle, a two-line clamp that cut "4 need a look" off beside the
   // header's three buttons (768 px).
+  const lookCount = c && m ? c.attention + m.rows.filter((r) => !r.attention && needsLook(r)).length : 0;
+  const looks = c ? tr('head.look', { count: lookCount }) : '';
   const summary =
     c && m ? (
       <>
-        {tp('summary', { count: m.rows.length, name: <ComputerLink name={name} handle={handle} underlined />, running: m.rows.filter((r) => r.state === 'running').length })}
-        {c.attention > 0 && <>{' · '}<StatusPill tone="danger" dot>{t('summary.attention', { count: c.attention })}</StatusPill></>}
+        {trp(m.rows.length === 0 ? 'head.none' : 'head.running', { running: m.rows.filter((r) => r.state === 'running').length, computer: <ComputerLink name={name} handle={handle} /> })}
+        {lookCount > 0 ? <> <TextButton onPress={() => view.setFilter('state', { kind: 'single', value: 'problems' })}>{looks}</TextButton></> : null}
       </>
     ) : (
       t('loadingOn', { name })
     );
 
-  const sysProblems = c?.systemAttention ?? 0;
   const groups = [
-    { id: 'temporary', label: t('group.temporary') },
-    {
-      id: 'system',
-      label: t('group.system'),
-      defaultCollapsed: true,
-      ...(sysProblems > 0 ? { extra: <StatusPill tone="danger" dot>{t('group.problems', { count: sysProblems })}</StatusPill> } : {}),
-    },
+    ...(NOTE_FIELD ? [
+      { id: 'web', label: tr('group.web') },
+      { id: 'attention', label: t('group.attention') },
+      { id: 'quiet', label: tr('group.quiet') },
+      { id: 'temporary', label: t('group.temporary') },
+    ] : []),
+    { id: 'system', label: t('group.system'), defaultCollapsed: true },
   ];
 
   const empty = (
@@ -822,13 +889,12 @@ function Programs() {
       title={t('empty.none.title')}
       body={t('empty.none.body', { name })}
       size="sm"
-      action={<Button variant="primary" onPress={launchApp} {...firstFocus}>{t('runApp')}</Button>}
+      action={<Button onPress={launchApp} {...firstFocus}>{t('runApp')}</Button>}
       {...(guideLink ? { secondary: <Button onPress={openGuide}>{t('empty.guide')}</Button> } : {})}
     />
   );
 
-  // Start, Restart and Stop of one row: one frameless ⋯ menu per row, with the main action revealed on hover when
-  // usable; an action that cannot be used now stays in the menu, off, with its reason.
+  // An action that cannot be used now stays in the menu with its reason.
   const isRowOff = (r: Row) => isHeld(ops.get(r.key)) || sandboxBusy(r.key, r.id) || remove.busy(r.key) || edit.busy(r.key);
   const opMenuActions = (r: Row): RowAction[] => {
     const ed = edit.attempt(r.key);
@@ -858,18 +924,104 @@ function Programs() {
     const off = isRowOff(r);
     const offProps = off ? { isDisabled: true, disabledReason: sb ? ts('sb.actionsWait') : t('ports.held') } : {};
     const v = { name: r.name || t('unnamed') };
-    const main = !off && !selected ? (r.can.start ? 'start' : r.can.restart ? 'restart' : null) : null;
     const act = (a: 'start' | 'restart' | 'stop', icon: 'play' | 'reload' | 'stop'): RowAction => ({
       id: a,
       label: r.range && a !== 'start' ? t(`action.${a}AllName`, v) : t(`action.${a}Name`, v),
       short: t(`action.${a}`),
       icon,
-      ...(a === main ? { hover: true } : {}),
       onAction: () => onAct(r, a, { port: null, range: !!r.range }),
       ...offProps,
     });
     return [...opMenuActions(r), ...(r.can.start ? [act('start', 'play')] : []), ...(r.can.restart ? [act('restart', 'reload')] : []), ...(r.can.stop ? [act('stop', 'stop')] : [])];
   };
+
+  const problemOf = (r: Row) => (r.attention && !isRowOff(r) && !ops.get(r.key) ? problemText(t, r.name || t('unnamed'), r.state, r.exitCode, r.refused) : null);
+  const canRepair = (r: Row) => askOn() && problemOf(r) !== null;
+  const repair = (r: Row) => ask.open({ text: t('fix.ask', { problem: problemOf(r) ?? '' }), source: t('title'), ...(target ? { computer: target.container.id } : {}) });
+  // One press away on every card: start or restart it and read its log; what needs a look can also be handed to the
+  // computer's agent (the words land in the agent's box, the person sends them). While a change of it is out or held its
+  // state says so instead.
+  const cardActions = (r: Row): ReactNode => {
+    if (isRowOff(r) || ops.get(r.key)) return null;
+    const v = { name: r.name || t('unnamed') };
+    const again = r.can.start ? 'start' : r.can.restart ? 'restart' : null;
+    return (
+      <>
+        {again ? (
+          <Button size="sm" wrap chip={false} aria-label={again === 'restart' && r.range ? t('action.restartAllName', v) : t(`action.${again}Name`, v)} onPress={() => void onAct(r, again, { port: null, range: !!r.range })}>{t(`action.${again}`)}</Button>
+        ) : r.attention ? <Button size="sm" wrap chip={false} onPress={() => void overview.refetch()}>{t('problem.refresh')}</Button> : null}
+        {onLogs ? <Link variant="nav" aria-label={t('action.logsName', v)} href={logsHref(r, null)}>{t('action.logs')}</Link> : null}
+        {canRepair(r) ? <Button className={rs.repair} size="sm" wrap variant="ghost" icon="ai" onPress={() => repair(r)}>{t(small ? 'fix.agentShort' : 'fix.agent')}</Button> : null}
+      </>
+    );
+  };
+  const webCount = (m?.rows ?? []).filter(isWeb).length;
+  const card = (r: Row, menu: ReactNode): ReactNode => {
+    const at = isWeb(r) ? firstAddress(r, aliasRows, addressOf) : null;
+    const why = whyText(t, r) ?? (r.waits ? t(`why.waits.${r.waits}`) : null);
+    const kind = r.scope === 'temporary' ? t('kind.temporary') : r.scope === 'system' ? t('kind.system') : null;
+    const start = r.lazy ? t('lazy') : r.boot ? t('boot') : null;
+    const line = why ?? (at ? null : kind ?? (!r.enabled ? t('offHint') : start ?? t('byHand')));
+    // How it starts stands in the opened row where the row itself says something else.
+    const startup = start !== line ? start : null;
+    const time = upCell(r);
+    const more = at?.more ? tr('addr.more', { count: at.more }) : null;
+    return (
+      <ProgramCard
+        key={lookKey(r)}
+        name={r.name || t('unnamed')}
+        sign={signOf(r)}
+        computer={name}
+        target={scope.target ?? null}
+        address={at}
+        picture={webCount > 0 && webCount <= PICTURES}
+        state={stateCell(r)}
+        note={<>
+          {line ? <span>{line}</span> : null}
+          {why && kind ? <span>{r.scope === 'system' ? t('why.system') : kind}</span> : null}
+          {!why || (r.waits && r.state === 'running') ? <SandboxChip row={r} quiet say onLook={onSandboxLook} /> : null}
+        </>}
+        details={time || startup || more ? (
+          <>
+            {time && <span>{time}</span>}
+            {startup && <span>{startup}</span>}
+            {more && <span>{more}</span>}
+          </>
+        ) : null}
+        who={at ? whoPick(r.name, at.port) : null}
+        actions={cardActions(r)}
+        menu={menu}
+        {...(onAlias ? { onName: (port: number) => onAlias(port) } : {})}
+      />
+    );
+  };
+  // An opened program begins with the same thing: its address, its picture and who can open it.
+  const openedAt = current && isWeb(current) ? firstAddress(current, aliasRows, addressOf) : null;
+  // What it belongs to, a link with its card: the computer.
+  const places = handle ? [
+    { label: t('fact.computer'), value: <ThingLink kind="computer" name={name} href={computersLinks.item(handle)} {...(computer.data ? { state: { tone: computer.data.running ? 'on' as const : 'rest' as const, label: t(computer.data.running ? 'state.running' : 'state.stopped') } } : {})} actions={[{ label: t('tab.running'), sign: 'window', href: computersLinks.programs(handle) }]} /> },
+  ] : [];
+  const hero = current && openedAt ? (facts: ReactNode) => (
+    <div className={rs.openTop}>
+      <AddressLine
+        large
+        name={current.name || t('unnamed')}
+        computer={name}
+        address={openedAt}
+        // The one accent of an opened web program; Start a port has it while a port can be started.
+        open={openedAt.up ? <Button variant={current.range && current.can.portStart ? 'secondary' : 'primary'} chip={false} onPress={() => openOutside(openedAt.url)}>{tr('addr.go')}</Button> : null}
+ {...(onAlias ? { onName: (port: number) => onAlias(port) } : {})} />
+      <Live target={scope.target ?? null} url={openedAt.url} up={openedAt.up} name={current.name} />
+      <div className={rs.openFacts}>
+        <div className={rs.openWho}>
+          <span>{tr('who.title')}</span>
+          {whoPick(current.name, openedAt.port)}
+          {who.of(openedAt.port) ? <p>{tr(`who.${who.of(openedAt.port) ?? 'own'}.is`)}</p> : null}
+        </div>
+        {facts}
+      </div>
+    </div>
+  ) : undefined;
 
   // Edit and Remove, last and apart, only for a program the person added: each opens the inspector, whose drawer
   // (Edit) or dialog (Remove) takes it from there.
@@ -889,16 +1041,13 @@ function Programs() {
   return (
     <ListDetailPage
       mode="side"
+      detailAt="replace"
       storageKey="programs"
-      faq={{ items }}
+      faq={{ items: pageFaq(t, computersLink?.kind === 'hub' && handle ? computersLinks.permissions(handle) : undefined).items }}
       // The theme's arrangement of the Running tab: a slot whose block it leaves out is not drawn (FULL: every one).
       arrangement={runningArr}
       blocks={{ faq: 'programs.faq', list: 'programs.running-list', detailFooter: 'programs.program-footer' }}
-      // One accent per screen: while the open program offers Start a port (its Ports section's own primary), the
-      // header's Keep a program running turns quiet.
-      header={{ ...header(t('subtitle.both'), true), context: summary, ...(current?.range && current.can.portStart ? { primaryQuiet: true } : {}) }}
-      views={tabViews('running')}
-      viewsBelongToList
+      className={`${look.page} ${look.whole}`}
       // The open program's Start, Restart, Stop: the pane's own footer, a bar under the scrolling detail (none when it
       // offers none of them). Keyed as the Detail is, so focus never carries onto another program's button.
       detailFooter={
@@ -907,8 +1056,23 @@ function Programs() {
         ) : undefined
       }
       list={
+        // The lead scrolls away with the list, so the rows get the window; an opened program stands beside both.
+        <div className={look.stack}>
+        {/* With nothing here yet the line says what to do with the field right below it. */}
+        {top('running', m && m.rows.length === 0 ? summary : t('subtitle.none'), 'none')}
+        <RunBox computer={name} onWay={runWay} onGithub={openGithub} onApps={launchApp} command={command} />
+        {/* The line under the title says what the page is for: how many run and what needs a look is said here, and that they are
+            being read. An empty list says so itself. */}
+        <Area sign="web" title={tr('area.title')} className={rs.at ?? ''} {...(!m || m.rows.length ? { note: summary } : {})}
+          // The terminal keeps the tab of all ports and short addresses; nothing else on this page leads there.
+          {...(portsMoved() ? {} : { foot: <LinkButton variant="ghost" size="sm" href={programLinks.ports}>{t('tab.ports')}</LinkButton> })}>
         <DataTable
           label={t('title')}
+          fill={false}
+          className={rs.list}
+          // Every program has the same form (run/Card.tsx): its name, its web address where it has one, its state.
+          presentation="cards"
+          cardRender={(r, { menu }) => card(r, menu)}
           columns={columns}
           view={view}
           search={t('search')}
@@ -916,7 +1080,7 @@ function Programs() {
           onRowAction={(r) => view.open(r.key)}
           empty={empty}
           countLabel={(n) => t('count', { count: n })}
-          onRefresh={() => void overview.refetch()}
+          onRefresh={() => { askPortsAgain(); refetchAll(); }}
           actions={(r) => [
             ...programActions(r),
             ...(onLogs ? [{ id: 'logs', label: t('action.logsName', { name: r.name || t('unnamed') }), short: t('action.logs'), icon: 'logs' as const, onAction: () => onLogs(r, null) }] : []),
@@ -926,14 +1090,20 @@ function Programs() {
             ...ownActions(r),
           ]}
           noViewMenu
-          // Your programs first with no header, then Temporary, then System collapsed into one group row with its
-          // problem count: the system programs are a click away, never a filter.
-          groupBy={(r) => (r.scope === 'system' ? 'system' : r.scope === 'temporary' ? 'temporary' : undefined)}
+          // A system failure stays visible even with the system section closed.
+          groupBy={(r) => NOTE_FIELD
+            ? (groupOf(r) === 'quiet' && needsLook(r) ? 'attention' : groupOf(r))
+            : r.scope === 'system' && !needsLook(r) ? 'system' : undefined}
           groups={groups}
+          attentionGroup="attention"
           // Remembers which groups are open, so System programs opened, then a program's Logs, then Back, is still open;
           // collapsed until the person opens it.
-          storageKey="programs"
+          storageKey="programs-at"
         />
+        </Area>
+        {/* Apps is a page of its own: everything the store has stands there, so one row leads to it. */}
+        {appsAway ? <AppsRow /> : store(<Button size="sm" onPress={() => chooseTab('apps')}>{tr('store.opened')}</Button>)}
+        </div>
       }
       detail={
         selected === undefined ? null : current ? (
@@ -941,8 +1111,14 @@ function Programs() {
           // row key is another program, so no dialog, draft or late update of the last one's carries over to it.
           <Detail
             key={`${part}|${current.key}`}
+            initialWindow={request.current && (request.current.part !== part || request.current.key !== selected) ? undefined : rowWindow}
             row={current}
-            onLaunch={launchApp}
+            // On a phone the name needs the room.
+            {...(small ? { phone: true } : { sign: signOf(current) })}
+            {...(hero ? { hero } : {})}
+            places={places}
+            {...(handle ? { addressesHref: computersLinks.aliases(handle) } : {})}
+            {...(canRepair(current) ? { onRepair: () => repair(current) } : {})}
             systemFaq={byId.systemPrograms}
             op={ops.get(current.key)}
             confirm={confirm}
@@ -963,12 +1139,18 @@ function Programs() {
             {...(aliasRead.error ? { aliasesFailed: { error: aliasRead.error, retry: aliasRead.retry } } : {})}
             aliasesLoading={aliasRead.loading}
             onRefresh={() => {
-              void overview.refetch();
+              refetchAll();
               aliasRead.retry();
             }}
           />
+        ) : m && awaited === 'adding' ? (
+          <EmptyState icon="programs" title={t('detail.adding')} body={t('detail.adding.body')} size="sm" waiting />
+        ) : m && awaited === 'late' ? (
+          <EmptyState icon="programs" title={t('detail.late')} body={t('detail.late.body', { name })} size="sm" action={<Button size="sm" onPress={refetchList}>{t('problem.refresh')}</Button>} />
         ) : m ? (
-          <EmptyState icon="not-found" title={t('detail.notFound')} size="sm" />
+          <Area sign="program" title={tr('area.title')}>
+            <EmptyState icon="not-found" title={t('detail.notFound')} body={t('detail.notFound.body')} size="sm" action={<LinkButton size="sm" href={programLinks.list}>{t('detail.notFound.all')}</LinkButton>} />
+          </Area>
         ) : null
       }
     />

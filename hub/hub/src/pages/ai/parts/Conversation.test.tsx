@@ -3,7 +3,7 @@
 // registered as Ask registers its own); the transcript and its gate show; Send, Stop and the gate's buttons act only when the
 // source's capability allows and otherwise say why; an outcome without proof stays "may have gone through". Details holds
 // Usage, read for this chat's id and realm; leaving the chat lets the source go; with no source the chat's header says why.
-import { agent, answers, bootFixtureCore, chooseComputer, chooseNoComputer, containersRoute, fixtureWorld, queryClient, reply, type FixtureRequest, type FixtureRule } from '@core';
+import { agent, answers, bootFixtureCore, chooseComputer, chooseNoComputer, containersRoute, fixtureWorld, providers, queryClient, reply, type FixtureRequest, type FixtureRule } from '@core';
 import { setRealm, snapshot as coreNow } from '@core/ctx';
 import { pin } from '@core/realm';
 import { installTransport, transport, type CallMeta, type Transport } from '@core/transport';
@@ -24,6 +24,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // The toasts the page shows (Fork's outcomes), recorded; nothing else in this file reads a toast.
 const toasts: { title: string; body?: string; tone?: string; action?: { label: string; onAction: () => unknown } }[] = [];
 vi.mock('@kit/states/Toast', async (orig) => ({ ...(await orig<Record<string, unknown>>()), showToast: (c: (typeof toasts)[number]) => { toasts.push(c); return 'k'; } }));
+import '@app/fixtures';
 import AiTab from '../tab';
 import { chatRules, chatWorld } from './fixtures.chats';
 import paneStrings from './Pane.strings.en.json';
@@ -31,12 +32,14 @@ import strings from './Conversation.strings.en.json';
 import { resetAttemptsForTests } from '@kit/agent/convComposer';
 import { forkOrigins } from './forkOrigins';
 import sv from '@kit/agent/SessionView.strings.en.json';
-import head from '@kit/agent/ConvHeader.strings.en.json';
+import talk from '@kit/chat/chat.strings.en.json';
+import slim from '@kit/agent/slim/slim.strings.en.json';
 import kc from '@kit/agent/Conversation.strings.en.json';
 import menu from './ConvMenu.strings.en.json';
 import fm from '@kit/agent/ForkMenu.strings.en.json';
 import ti from './TrimItems.strings.en.json';
 import td from './TrimDialog.strings.en.json';
+import one from '../../bots/one/one.strings.en.json';
 import sessionStrings from '@kit/agent/SessionTab.strings.en.json';
 import pauseStrings from '@kit/agent/Pause.strings.en.json';
 import { routes as aiRoutes } from '../routes';
@@ -174,7 +177,16 @@ async function openNoBoot(path: string) {
   });
   return router;
 }
-const chat = (computer = HANDLE, sid = SID) => `/ai/c/${sid}?computer=${computer}&realm=${PERSONAL}`;
+/** The chat's one head line: its title, how it stands, its folder and its computer. */
+const headOf = () => document.querySelector<HTMLElement>('[data-chat-head]')!;
+/** The message box's model button once it names the model the chat's agent reports (the fixture chats run on Hoody Free). */
+const modelNamed = () => waitFor(() => {
+  const b = document.querySelector<HTMLElement>('[data-model-box] button');
+  expect(b).not.toBeNull();
+  expect(b!).toHaveTextContent(providers.FREE_NAME);
+  return b!;
+}, { timeout: 5000 });
+const chat = (computer = HANDLE, sid = SID) =>`/ai/c/${sid}?computer=${computer}&realm=${PERSONAL}`;
 
 let width = 1300;
 beforeEach(() => {
@@ -197,9 +209,8 @@ describe('the open chat', () => {
     provideActiveConversations(provider(down).p);
     await open(chat());
     expect(await screen.findByText(why)).toBeInTheDocument();
-    expect(screen.getByText(head['head.status.unreachable'])).toBeInTheDocument();
-    expect(screen.queryByText(head['head.status.idle'])).toBeNull();
-    expect(screen.queryByText(head['head.status.running'])).toBeNull();
+    expect(screen.getByText(talk['chat.state.unreachable'])).toBeInTheDocument();
+    expect(screen.queryByText(talk['chat.state.working'])).toBeNull();
   });
 
   // A chat whose history is still being read says so; it is never drawn as an empty chat or as one that can't be read.
@@ -211,7 +222,6 @@ describe('the open chat', () => {
     expect(await within(await screen.findByRole('log')).findByText('Reading this chat…')).toBeInTheDocument();
     expect(document.querySelector('[role="log"] [data-skeleton]')).not.toBeNull();
     expect(screen.queryByText(strings['conv.unavailable'])).toBeNull();
-    expect(screen.queryByText(head['head.status.idle'])).toBeNull();
   });
 
   // A computer with no name yet says reading only while the computer list is still read; one that stays
@@ -237,7 +247,7 @@ describe('the open chat', () => {
     expect(await screen.findByText('Round the cart total half up, please.')).toBeInTheDocument();
     expect(screen.getByText('Found it: the total rounds down in cart.ts.')).toBeInTheDocument();
     // The chat list's title wins over the engine's once the list has read the chat.
-    expect(await screen.findByRole('heading', { name: 'Fix the failing checkout tests' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Fix the failing sign-up tests' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Fix the cart total' })).toBeNull();
     await waitFor(() => expect(opened.length).toBeGreaterThan(0));
     const last = opened.at(-1)!;
@@ -245,22 +255,19 @@ describe('the open chat', () => {
     expect(last.at, 'the shown computer carries the server its agent runs on').toEqual({ project: atlas.project_id, id: atlas.id, name: 'atlas', server: atlas.server_name });
     // Every hold but the one in use was let go (one engine for the chat).
     expect(opened.filter((o) => !o.release.mock.calls.length)).toHaveLength(1);
-    // The pane stays beside the chat at l.
-    expect(screen.getByRole('navigation', { name: paneStrings['pane.label'] })).toBeInTheDocument();
+    // The chats are in the Hub's menu: no second list beside the chat.
+    expect(screen.queryByRole('navigation', { name: paneStrings['pane.label'] })).toBeNull();
   });
 
-  it('the chat names its agent as a link to that agent\'s page, in the header and in Details', async () => {
+  it('the side panel names the chat\'s agent as a link to that agent\'s page', async () => {
     const { p } = provider();
     provideActiveConversations(p);
     const world = chatWorld();
     world.sessions = world.sessions.map((x) => (x.id === SID ? { ...x, agent: 'workflow-editor' } : x));
     bootFixtureCore({ rules: [...chatRules({ world }), reply(agent.usageRoutes.session, () => answers.ok({ items: [], totals: null, next_after_id: 0, has_more: false })), reply(aiRoutes.agents, () => answers.ok({ items: [] }))] });
     await openNoBoot(chat());
-    const inHeader = await screen.findByRole('link', { name: 'workflow-editor' });
-    expect(inHeader).toHaveAttribute('href', '/ai/agents/workflow-editor');
-    fireEvent.click(screen.getByRole('button', { name: head['head.details'] }));
-    const both = await waitFor(() => { const l = screen.getAllByRole('link', { name: 'workflow-editor' }); expect(l).toHaveLength(2); return l; });
-    for (const l of both) expect(l).toHaveAttribute('href', '/ai/agents/workflow-editor');
+    fireEvent.click(await screen.findByRole('button', { name: talk['chat.panel'] }));
+    expect(await screen.findByRole('link', { name: 'workflow-editor' })).toHaveAttribute('href', '/ai/agents/workflow-editor');
   });
   it('under All realms the link takes the chat\'s realm along: the agents page reads the top bar\'s', async () => {
     const { p } = provider();
@@ -270,8 +277,8 @@ describe('the open chat', () => {
     bootFixtureCore({ rules: [...chatRules({ world }), reply(agent.usageRoutes.session, () => answers.ok({ items: [], totals: null, next_after_id: 0, has_more: false })), reply(aiRoutes.agents, () => answers.ok({ items: [] }))] });
     act(() => setRealm('all'));
     await openNoBoot(chat());
-    const inHeader = await screen.findByRole('link', { name: 'workflow-editor' });
-    expect(inHeader).toHaveAttribute('href', `/ai/agents/workflow-editor?open_realm=${PERSONAL}`);
+    fireEvent.click(await screen.findByRole('button', { name: talk['chat.panel'] }));
+    expect(await screen.findByRole('link', { name: 'workflow-editor' })).toHaveAttribute('href', `/ai/agents/workflow-editor?open_realm=${PERSONAL}`);
   });
   it('a token session pinned to All realms: nothing can switch it, so the name shows without a link', async () => {
     const { p } = provider();
@@ -281,6 +288,7 @@ describe('the open chat', () => {
     bootFixtureCore({ rules: [...chatRules({ world }), reply(agent.usageRoutes.session, () => answers.ok({ items: [], totals: null, next_after_id: 0, has_more: false })), reply(aiRoutes.agents, () => answers.ok({ items: [] }))] });
     act(() => { pin('all'); });
     await openNoBoot(chat());
+    fireEvent.click(await screen.findByRole('button', { name: talk['chat.panel'] }));
     await screen.findAllByText('workflow-editor');
     expect(screen.queryByRole('link', { name: 'workflow-editor' })).toBeNull();
   });
@@ -292,6 +300,7 @@ describe('the open chat', () => {
     world.sessions = world.sessions.map((x) => (x.id === SID ? { ...x, agent: odd } : x));
     bootFixtureCore({ rules: [...chatRules({ world }), reply(agent.usageRoutes.session, () => answers.ok({ items: [], totals: null, next_after_id: 0, has_more: false })), reply(aiRoutes.agents, () => answers.ok({ items: [] }))] });
     await openNoBoot(chat());
+    fireEvent.click(await screen.findByRole('button', { name: talk['chat.panel'] }));
     await screen.findAllByText(/^bad.*name$/);
     expect(screen.queryByRole('link', { name: /^bad.*name$/ })).toBeNull();
   });
@@ -299,10 +308,10 @@ describe('the open chat', () => {
     const { p } = provider();
     provideActiveConversations(p);
     await open(chat());
-    await screen.findByRole('heading', { name: 'Fix the failing checkout tests' });
+    await screen.findByRole('heading', { name: 'Fix the failing sign-up tests' });
     expect(document.querySelector('main a[href^="/ai/agents/"]')).toBeNull();
     expect(screen.queryByText('general'), 'no default agent named in the header').toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: head['head.details'] }));
+    fireEvent.click(screen.getByRole('button', { name: talk['chat.panel'] }));
     const where = (await screen.findByRole('heading', { name: 'Where it runs' })).closest('section');
     expect(where, 'Details shows where the chat runs').not.toBeNull();
     expect(within(where as HTMLElement).queryByText('Agent'), 'nor an agent in Details').toBeNull();
@@ -326,7 +335,7 @@ describe('the open chat', () => {
     provideActiveConversations(provider().p);
     await open(chat());
     await screen.findByText('Round the cart total half up, please.');
-    fireEvent.click(screen.getByRole('button', { name: head['head.details'] }));
+    fireEvent.click(screen.getByRole('button', { name: talk['chat.panel'] }));
     const usageTab = await screen.findByRole('tab', { name: /usage/i });
     fireEvent.click(usageTab);
     await waitFor(() => expect(sent.some((r) => r.method === 'GET' && r.path.endsWith(`/sessions/${SID}/usage`))).toBe(true));
@@ -335,65 +344,67 @@ describe('the open chat', () => {
     expect(read.target?.container.id).toBe(atlas.id);
   });
 
-  it('Details holds Session: opening it reads this chat\'s settings on its computer and the agents list once, and not before (the header reads the model once, the message box the thinking level once)', async () => {
+  it('Details holds Session: opening it reads this chat\'s settings on its computer and the agents list once, and not before (the page reads the model once and again as Details opens, the message box the thinking level once, the links where its work runs once)', async () => {
     provideActiveConversations(provider().p);
     await open(chat());
     await screen.findByText('Round the cart total half up, please.');
-    fireEvent.click(screen.getByRole('button', { name: head['head.details'] }));
+    fireEvent.click(screen.getByRole('button', { name: talk['chat.panel'] }));
     const sessionTab = await screen.findByRole('tab', { name: /session/i });
     const settingsRead = (r: { method: string; path: string }) => r.method === 'GET' && r.path.endsWith(`/sessions/${SID}`);
     expect(sent.some((r) => r.method === 'GET' && /\/agents(\?|$)/.test(r.path))).toBe(false);
-    // Before Session opens, only the header's model chip and the message box's thinking level have read the chat (each once, while Details was closed).
-    await waitFor(() => expect(sent.filter(settingsRead)).toHaveLength(2));
+    // Before Session opens the chat was read for the model (once while Details was closed, once as it opened), for the message box's thinking level (once) and for the links (where its work runs, once).
+    await waitFor(() => expect(sent.filter(settingsRead)).toHaveLength(4));
     fireEvent.click(sessionTab);
     expect(await screen.findByRole('group', { name: sessionStrings['st.title'] })).toBeInTheDocument();
     await waitFor(() => expect(sent.some((r) => r.method === 'GET' && r.path.endsWith(`/sessions/${SID}`) && r.target?.container.id === atlas.id)).toBe(true));
     await waitFor(() => expect(sent.filter((r) => r.method === 'GET' && /\/agents(\?|$)/.test(r.path))).toHaveLength(1));
     await act(async () => { await new Promise((r) => setTimeout(r, 50)); }); // a later duplicate read would land here
     expect(sent.filter((r) => r.method === 'GET' && /\/agents(\?|$)/.test(r.path))).toHaveLength(1);
-    expect(sent.filter(settingsRead)).toHaveLength(4); // the header's model read and the message box's level read, then the same route once for the settings (readSettings) and once for the live state (readLive); none repeated
+    expect(sent.filter(settingsRead)).toHaveLength(6); // the two model reads, the message box's level read and the links' read, then the same route once for the settings (readSettings) and once for the live state (readLive); none repeated
     expect(sent.filter((r) => r.method !== 'GET')).toEqual([]); // reading changes nothing
   });
 
-  it('the header names the chat\'s model as its agent reports it, and its chip opens Details on Session (nothing is sent)', async () => {
+  it('the message box names the chat\'s model as its agent reports it, and a press opens the list to change it there (nothing is sent)', async () => {
     provideActiveConversations(provider().p);
     await open(chat());
     await screen.findByText('Round the cart total half up, please.');
-    const chip = await screen.findByRole('button', { name: /^Model: / }, { timeout: 5000 });
-    expect(chip.textContent?.trim()).not.toBe('');
+    const chip = await modelNamed();
     expect(chip.textContent).not.toContain('hoody-ai/');
+    expect(chip).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(chip);
-    expect(await screen.findByRole('group', { name: sessionStrings['st.title'] })).toBeInTheDocument();
+    await waitFor(() => expect(chip).toHaveAttribute('aria-expanded', 'true'));
+    expect(await within(await screen.findByRole('dialog')).findByRole('listbox')).toBeInTheDocument();
+    await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
     expect(sent.filter((r) => r.method !== 'GET')).toEqual([]);
   });
 
-  it('closing Details never shows the model read before it: the chip waits for a fresh read, and a read that fails draws none', async () => {
+  it('closing Details reads the model again: the name read before stays only until that read ends, and a read that fails takes it away', async () => {
     provideActiveConversations(provider().p);
     await open(chat());
     await screen.findByText('Round the cart total half up, please.');
-    await screen.findByRole('button', { name: /^Model: / }, { timeout: 5000 });
+    await modelNamed();
+    const named = () => document.querySelector('[data-model-box] button')?.textContent?.includes(providers.FREE_NAME) ?? false;
     // The header's own toggle (the panel has a close button of its own).
     const toggle = () => document.querySelector<HTMLElement>('[data-details-toggle]')!;
     fireEvent.click(toggle());
-    await waitFor(() => expect(toggle().getAttribute('aria-label')).toBe(head['head.detailsClose']));
-    // A switch made in Details may have replaced the model: the header's earlier read no longer says which one runs.
+    await waitFor(() => expect(toggle()).toHaveAttribute('aria-pressed', 'true'));
+    // A switch made in Details may have replaced the model: the read before it no longer says which one runs.
     liveFail = true;
     const before = sent.filter((r) => r.method === 'GET' && r.path.endsWith(`/sessions/${SID}`)).length;
     fireEvent.click(toggle());
-    expect(screen.queryByRole('button', { name: /^Model: / })).toBeNull();
     await waitFor(() => expect(sent.filter((r) => r.method === 'GET' && r.path.endsWith(`/sessions/${SID}`)).length).toBeGreaterThan(before));
-    // While the fresh read is out (long enough for the computer's model list, which names the chip, to be read again) and
-    // after it failed: no chip.
-    await expect(screen.findByRole('button', { name: /^Model: / }, { timeout: 3000 })).rejects.toThrow();
-    await act(async () => { await new Promise((r) => setTimeout(r, 1500)); });
-    expect(screen.queryByRole('button', { name: /^Model: / })).toBeNull();
+    expect(named(), 'the name stays while the fresh read is out').toBe(true);
+    // The fresh read is out for four seconds, then fails: the old name goes and does not come back by itself.
+    await waitFor(() => expect(named()).toBe(false), { timeout: 6000 });
+    await act(async () => { await new Promise((r) => setTimeout(r, 500)); });
+    expect(named()).toBe(false);
     // The next read that answers draws it again.
     liveFail = false;
     fireEvent.click(toggle());
-    await waitFor(() => expect(toggle().getAttribute('aria-label')).toBe(head['head.detailsClose']));
+    await waitFor(() => expect(toggle()).toHaveAttribute('aria-pressed', 'true'));
     fireEvent.click(toggle());
-    expect(await screen.findByRole('button', { name: /^Model: / }, { timeout: 5000 })).toBeInTheDocument();
-  });
+    await modelNamed();
+  }, 40_000); // it waits out the read that fails after four seconds; on a busy machine the usual limit cuts it off, and every case after it
 
   it('Details → Session: an agents list that cannot be read is said, and the agent cannot be changed (never a shorter list)', async () => {
     agentsFail = true;
@@ -401,7 +412,7 @@ describe('the open chat', () => {
     // Use an idle session (s-old) so the Agent selector is shown (a running session hides editable selectors behind read-only Facts).
     await open(chat(HANDLE, 's-old'));
     await screen.findByText('Round the cart total half up, please.');
-    fireEvent.click(screen.getByRole('button', { name: head['head.details'] }));
+    fireEvent.click(screen.getByRole('button', { name: talk['chat.panel'] }));
     fireEvent.click(await screen.findByRole('tab', { name: /session/i }));
     expect(await screen.findByText(sessionStrings['st.agentsFailed'])).toBeInTheDocument();
     expect(isOff(screen.getByRole('button', { name: new RegExp(sessionStrings['st.agent']!) }))).toBe(true);
@@ -417,7 +428,7 @@ describe('the open chat', () => {
     expect(screen.getByRole('button', { name: strings['conv.at.list'] })).toBeInTheDocument();
     expect(opened, 'never opened on the top bar\'s computer as a stand-in').toHaveLength(0);
     expect(screen.queryByText('Round the cart total half up, please.')).toBeNull();
-    expect(screen.queryByRole('button', { name: head['head.details'] })).toBeNull();
+    expect(screen.queryByRole('button', { name: talk['chat.panel'] })).toBeNull();
     expect(screen.queryAllByRole('tab')).toHaveLength(0);
   });
 
@@ -454,7 +465,10 @@ describe('the open chat', () => {
     await act(async () => { router.history.push(chat(CEDAR_HANDLE)); });
     expect(await screen.findByText(strings['conv.at.ambiguous'])).toBeInTheDocument();
     await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
-    expect(opened, 'no hold on the old answer').toHaveLength(1);
+    // Bare /ai opened a chat of its own on the top bar's computer in between; the link itself was held once, before the twin was made.
+    expect(opened.map((o) => o.at?.id), 'no hold on the old answer').toEqual([cedar.id, atlas.id]);
+    expect(opened.filter((o) => o.ref.computer === CEDAR_HANDLE), 'the link opened nothing the second time').toHaveLength(1);
+    expect(opened.some((o) => o.at?.id === twin.id), 'nothing of the twin is opened').toBe(false);
     expect(sent.slice(mark).filter((r) => r.target !== null && (r.path.includes(`/sessions/${SID}`) || r.path.includes('/usage')))).toEqual([]);
   });
 
@@ -493,8 +507,16 @@ describe('the open chat', () => {
     provideActiveConversations(p);
     const router = await open(chat());
     await screen.findByText('Round the cart total half up, please.');
+    // Every hold made for this chat; bare /ai opens another chat afterwards, which it keeps.
+    const held = [...opened];
+    expect(held.length).toBeGreaterThan(0);
+    expect(held.every((o) => o.ref.sid === SID)).toBe(true);
     await act(async () => { router.history.push('/ai'); });
-    await waitFor(() => expect(opened.every((o) => o.release.mock.calls.length === 1)).toBe(true));
+    await waitFor(() => expect(held.map((o) => o.release.mock.calls.length)).toEqual(held.map(() => 1)));
+    // Nor is a hold on it kept that was made while leaving.
+    await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+    const ofIt = opened.filter((o) => o.ref.sid === SID && o.at?.id === held[0]!.at?.id);
+    expect(ofIt.map((o) => o.release.mock.calls.length)).toEqual(ofIt.map(() => 1));
   });
 
   it('no provider: the chat’s header names its computer and one band says the chat could not be opened there, with Try again; nothing else is drawn as the chat', async () => {
@@ -528,11 +550,11 @@ describe('a chat on another computer than the top bar\'s', () => {
     expect(last.at).toEqual({ project: cedar.project_id, id: cedar.id, name: 'cedar', server: cedar.server_name });
     expect(coreNow().target?.container.id, 'the top bar keeps its own computer').toBe(atlas.id);
     // The header names the chat's computer as a chip, with the realm beside it; never the top bar's.
-    const where = screen.getByRole('list', { name: head['head.meta'] });
+    const where = headOf();
     expect(within(where).getByText('cedar')).toBeInTheDocument();
     expect(within(where).queryByText('atlas')).toBeNull();
     // The chat's own title, read on cedar (the top bar's list holds atlas's chats only).
-    expect(await screen.findByRole('heading', { name: 'Fix the failing checkout tests' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Fix the failing sign-up tests' })).toBeInTheDocument();
     await waitFor(() => expect(sent.some((r) => r.method === 'GET' && r.path.endsWith(`/sessions/${SID}`) && r.target?.container.id === cedar.id)).toBe(true));
   });
 
@@ -556,16 +578,17 @@ describe('a chat on another computer than the top bar\'s', () => {
     provideActiveConversations(p);
     await open(chat(CEDAR_HANDLE), shell, [], (m) => calls.push(m));
     await screen.findByText('Round the cart total half up, please.');
-    // The reads the chat makes by itself (its row, the agents list behind the model chip, the pause band), then the ones a
+    // The reads the chat makes by itself (its row, the model the message box names, the pause band), then the ones a
     // person opens: Details → Usage and Session, the composer's "/" commands.
-    await screen.findByRole('button', { name: /^Model: / }, { timeout: 5000 });
-    fireEvent.click(screen.getByRole('button', { name: head['head.details'] }));
+    await modelNamed();
+    fireEvent.click(screen.getByRole('button', { name: talk['chat.panel'] }));
     fireEvent.click(await screen.findByRole('tab', { name: /usage/i }));
     await waitFor(() => expect(calls.some((m) => m.path.endsWith(`/sessions/${SID}/usage`))).toBe(true));
     fireEvent.click(await screen.findByRole('tab', { name: /session/i }));
     await screen.findByRole('group', { name: sessionStrings['st.title'] });
-    const commands = screen.queryByRole('button', { name: kc['agent.slash'] });
-    if (commands) await act(async () => { fireEvent.click(commands); await new Promise((r) => setTimeout(r, 50)); });
+    fireEvent.change(screen.getByRole('textbox', { name: fill(strings['conv.composerOn'], { computer: 'cedar' }) }), { target: { value: '/' } });
+    await waitFor(() => expect(calls.some((m) => m.path.endsWith(`/sessions/${SID}/slash-commands`))).toBe(true));
+    await waitFor(() => expect(calls.some((m) => m.route.id === 'GET agent /skills')).toBe(true));
     const where = (m: CallMeta) => m.target?.container.id ?? '';
     const routesOn = (id: string) => [...new Set(calls.filter((m) => where(m) === id).map((m) => m.route.id))].sort();
     // The top bar's computer: only the rail's own list reads (its chat list and folders, the change token, its gates, its bots
@@ -574,7 +597,7 @@ describe('a chat on another computer than the top bar\'s', () => {
     expect(routesOn(atlas.id).filter((r) => !RAIL.includes(r)), 'atlas is asked only for the rail').toEqual([]);
     expect(calls.filter((m) => where(m) === atlas.id && m.method !== 'GET')).toEqual([]);
     // The chat's own computer: every surface of the chat (its row, state, approval mode, usage, "/" commands, skills, the agents
-    // and models behind the header and Session, its own pause band).
+    // and models behind the message box and Session, its own pause band).
     expect(routesOn(cedar.id)).toEqual(expect.arrayContaining([
       'GET agent /sessions/:id', 'GET agent /sessions/:id/state', 'GET agent /sessions/:id/approval', 'GET agent /sessions/:id/usage',
       'GET agent /sessions/:id/slash-commands', 'GET agent /skills', 'GET agent /agents', 'GET agent /models', 'GET agent /pause',
@@ -585,12 +608,12 @@ describe('a chat on another computer than the top bar\'s', () => {
     expect(opened.every((o) => o.at?.id === cedar.id)).toBe(true);
   });
 
-  it('Details → Usage and Session, and the header\'s model chip, read on that computer, never the top bar\'s', async () => {
+  it('Details → Usage and Session, and the message box\'s model, read on that computer, never the top bar\'s', async () => {
     provideActiveConversations(provider().p);
     await open(chat(CEDAR_HANDLE));
     await screen.findByText('Round the cart total half up, please.');
-    await screen.findByRole('button', { name: /^Model: / }, { timeout: 5000 });
-    fireEvent.click(screen.getByRole('button', { name: head['head.details'] }));
+    await modelNamed();
+    fireEvent.click(screen.getByRole('button', { name: talk['chat.panel'] }));
     fireEvent.click(await screen.findByRole('tab', { name: /usage/i }));
     await waitFor(() => expect(sent.some((r) => r.method === 'GET' && r.path.endsWith(`/sessions/${SID}/usage`))).toBe(true));
     expect(sent.find((r) => r.path.endsWith(`/sessions/${SID}/usage`))!.target?.container.id).toBe(cedar.id);
@@ -723,7 +746,8 @@ describe('a chat on another computer than the top bar\'s', () => {
     const missing = away('missing', { computer: { k: 'unreachable', chat: true } });
     // The Bot's own chat is in no list, so no list row lends a title. A read of the chat's row answers "not found".
     const NOT_THERE = 's-not-there';
-    const title = () => screen.getByRole('heading', { level: 2 }).textContent;
+    // In the chat's head: the page has other headings of this level beside it (Changed files).
+    const title = () => within(headOf()).getByRole('heading', { level: 2 }).textContent;
 
     it('it is not there: "Chat not found", and no field to write in', async () => {
       provideActiveConversations(provider(missing).p);
@@ -754,13 +778,15 @@ describe('a chat on another computer than the top bar\'s', () => {
       await userEvent.type(box, 'half a word');
       set(missing);
       expect(await screen.findByText(fill(strings['conv.at.noSource'], { computer: 'cedar' }))).toBeInTheDocument();
-      expect(screen.getAllByRole('textbox')[0]!.textContent).toContain('half a word');
+      // The same box, not a new one, and what it holds (its child text says nothing: growBox.ts).
+      expect(screen.getAllByRole('textbox')[0]).toBe(box);
+      expect(box).toHaveValue('half a word');
     });
 
-    it('a chat that answers and has no title yet is a new chat, as before', async () => {
+    it('a chat that answers and has no title yet is called so: untitled, never "Chat"', async () => {
       provideActiveConversations(provider({ ...SNAP, title: null }).p);
       await open(chat(CEDAR_HANDLE, NOT_THERE));
-      expect(await screen.findByRole('heading', { level: 2, name: head['head.untitled'] })).toBeInTheDocument();
+      await waitFor(() => expect(title()).toBe(one.untitled));
     });
   });
 
@@ -768,7 +794,7 @@ describe('a chat on another computer than the top bar\'s', () => {
     provideActiveConversations(provider().p);
     await open(chat());
     await screen.findByText('Round the cart total half up, please.');
-    const where = screen.getByRole('list', { name: head['head.meta'] });
+    const where = headOf();
     expect(within(where).getByText('atlas')).toBeInTheDocument();
     expect(document.querySelector('[data-computer-band]')).toBeNull();
   });
@@ -796,13 +822,12 @@ describe('a chat on another computer than the top bar\'s', () => {
     provideActiveConversations(p);
     const calls: CallMeta[] = [];
     await open(chat(CEDAR_HANDLE), shell, [], (m) => calls.push(m));
-    const where = () => screen.getByRole('list', { name: head['head.meta'] });
-    await waitFor(() => expect(within(where()).getByText(head['head.computerState.stopped'], { exact: false })).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText(talk['chat.state.off'])).toBeInTheDocument());
     const listReads = () => calls.filter((m) => m.route === containersRoute).length;
     await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
     const before = listReads();
     set(IDLE);
-    await waitFor(() => expect(within(where()).getByText(head['head.computerState.running'], { exact: false })).toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText(talk['chat.state.off'])).toBeNull());
     expect(document.querySelector('[data-computer-band]')).toBeNull();
     // Once: one more read of the list (one page here), and no other after it.
     await waitFor(() => expect(listReads()).toBe(before + 1));
@@ -863,8 +888,12 @@ describe('a chat on another computer than the top bar\'s', () => {
     await openNoBoot(chat(CEDAR_HANDLE));
     await screen.findAllByText('workflow-editor');
     expect(screen.queryByRole('link', { name: 'workflow-editor' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: head['head.details'] }));
-    await waitFor(() => expect(screen.getAllByText('workflow-editor').length).toBeGreaterThan(1));
+    fireEvent.click(screen.getByRole('button', { name: talk['chat.panel'] }));
+    // Details names it where the chat runs.
+    const runs = (await screen.findByRole('heading', { name: 'Where it runs' })).closest('section');
+    expect(runs).not.toBeNull();
+    expect(await within(runs as HTMLElement).findByText('workflow-editor')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'workflow-editor' })).toBeNull();
     expect(document.querySelector('main a[href^="/ai/agents/"]')).toBeNull();
   });
 
@@ -905,7 +934,7 @@ describe('a chat on another computer than the top bar\'s', () => {
     sent = [];
     bootFixtureCore({ rules: [...chatRules({ world, onSend: (r) => sent.push(r) }), rename, reply(agent.usageRoutes.session, () => answers.ok({ items: [], totals: null, next_after_id: 0, has_more: false })), reply(aiRoutes.agents, () => answers.ok({ items: [] }))] });
     await openNoBoot(chat(CEDAR_HANDLE));
-    expect(await screen.findByRole('heading', { name: 'Fix the failing checkout tests' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Fix the failing sign-up tests' })).toBeInTheDocument();
     await act(async () => { fireEvent.click(await screen.findByRole('button', { name: menu['menu.label'] })); });
     await act(async () => { fireEvent.click(await screen.findByRole('menuitem', { name: new RegExp(menu['menu.rename']) })); });
     const d = await screen.findByRole('alertdialog');
@@ -932,15 +961,16 @@ describe('a chat on another computer than the top bar\'s', () => {
     expect(screen.queryByText(sv['sv.reading'])).toBeNull();
     expect(document.querySelectorAll('[data-computer-band]')).toHaveLength(1);
     // The header does not repeat it ("Can't reach"): the chip says stopped.
-    expect(screen.queryByText(head['head.status.unreachable'])).toBeNull();
-    // One band: the pause band's own word is not drawn under the computer's band.
+    expect(screen.queryByText(talk['chat.state.unreachable'])).toBeNull();
+    // One band: under the computer's band the pause band is not drawn, so its state is not read either.
     const pauseFailed = fill(pauseStrings['pause.readFailed'], { computer: 'cedar' });
-    await waitFor(() => expect(pauseReads).toBeGreaterThan(0));
     await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+    expect(pauseReads).toBe(0);
     expect(screen.queryByText(pauseFailed)).toBeNull();
-    // Once the engine can serve the chat, the computer's band goes and the pause band says its word (the read above did fail).
+    // Once the engine can serve the chat, the computer's band goes; the pause band reads the state and says that it could not.
     set(IDLE);
     expect(await screen.findByText(pauseFailed)).toBeInTheDocument();
+    expect(pauseReads).toBeGreaterThan(0);
     expect(document.querySelector('[data-computer-band]')).toBeNull();
   });
 
@@ -1014,11 +1044,11 @@ describe('the transcript\'s way to the models page', () => {
       const href = (await screen.findByRole('link', { name: strings['conv.switchModel'] })).getAttribute('href') ?? '';
       expect(href).toContain('details=model');
       await act(async () => { router.history.push(href); });
-      await waitFor(() => expect(toggle().getAttribute('aria-label'), `round ${round}: Details open`).toBe(head['head.detailsClose']));
+      await waitFor(() => expect(toggle(), `round ${round}: Details open`).toHaveAttribute('aria-pressed', 'true'));
       expect(await screen.findByRole('group', { name: sessionStrings['st.title'] })).toBeInTheDocument();
       await waitFor(() => expect(router.state.location.search).not.toHaveProperty('details'));
       fireEvent.click(toggle());
-      await waitFor(() => expect(toggle().getAttribute('aria-label')).toBe(head['head.details']));
+      await waitFor(() => expect(toggle()).toHaveAttribute('aria-pressed', 'false'));
     }
   });
   it('Switch model followed: one step in the history, the ask leaving the address adds none, and Back is the chat as it was', async () => {
@@ -1047,7 +1077,7 @@ describe('a chat opened offline', () => {
     try {
       await open(chat(CEDAR_HANDLE));
       const line = await screen.findByText(strings['conv.at.offline']);
-      expect(line).toHaveAttribute('data-computer-band', 'offline');
+      expect(line.closest('[data-computer-band]')).toHaveAttribute('data-computer-band', 'offline');
       expect(screen.queryByRole('button', { name: strings['conv.at.retry'] })).toBeNull();
       expect(screen.queryByText(strings['conv.at.notYet'])).toBeNull();
       expect(opened).toEqual([]);
@@ -1079,11 +1109,11 @@ describe('the top bar shows All computers under an open chat', () => {
     const toggle = () => document.querySelector<HTMLElement>('[data-details-toggle]')!;
     await waitFor(() => expect(toggle()).toBeTruthy());
     fireEvent.click(toggle());
-    await waitFor(() => expect(toggle().getAttribute('aria-label')).toBe(head['head.detailsClose']));
+    await waitFor(() => expect(toggle()).toHaveAttribute('aria-pressed', 'true'));
     const was = toggle();
     await act(async () => { chooseNoComputer(); await new Promise((r) => setTimeout(r, 100)); });
     expect(toggle()).toBe(was);
-    expect(toggle().getAttribute('aria-label')).toBe(head['head.detailsClose']);
+    expect(toggle()).toHaveAttribute('aria-pressed', 'true');
     expect(readsOf(atlas.id)).toContain('chats.sessions');
     expect(readsOf('')).toEqual([]);
   });
@@ -1140,7 +1170,7 @@ describe('a chat whose handle two computers share', () => {
     expect(calls.filter((m) => m.target?.container.id === twin.id)).toEqual([]);
     // The header names the computer by the name the link carries (never the raw handle), and no title of atlas's list.
     expect(document.body.textContent).not.toContain(HANDLE);
-    expect(screen.queryByRole('heading', { name: 'Fix the failing checkout tests' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Fix the failing sign-up tests' })).toBeNull();
   });
 
   /** An open chat on cedar with a text in its box; then the list, read again, shows `rows`. */
@@ -1236,18 +1266,19 @@ describe('the open chat (more)', () => {
     provideActiveConversations(provider().p);
     await open(chat());
     await screen.findByText('Round the cart total half up, please.');
-    expect(screen.getByRole('button', { name: head['head.back'] })).toBeInTheDocument();
+    // Its name also says how many chats wait: the fixture's two with an open question or approval (s-wait, c-approve).
+    expect(await screen.findByRole('button', { name: fill(slim['head.chatsWait'], { count: '2' }) })).toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: paneStrings['pane.label'] })).toBeNull();
   });
 
-  it('m: Details takes the pane’s place', async () => {
+  it('m: the side panel opens with its tabs, and no list of chats stands beside the chat', async () => {
     width = 1000;
     provideActiveConversations(provider().p);
     await open(chat());
     await screen.findByText('Round the cart total half up, please.');
-    expect(screen.getByRole('navigation', { name: paneStrings['pane.label'] })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: head['head.details'] }));
-    await waitFor(() => expect(screen.queryByRole('navigation', { name: paneStrings['pane.label'] })).toBeNull());
+    fireEvent.click(screen.getByRole('button', { name: talk['chat.panel'] }));
+    await waitFor(() => expect(document.querySelector('[data-details-panel]')).not.toBeNull());
+    expect(screen.queryByRole('navigation', { name: paneStrings['pane.label'] })).toBeNull();
     expect(within(document.querySelector('[data-details-panel]') as HTMLElement).getAllByRole('tab').length).toBeGreaterThan(0);
   });
 });
@@ -1315,6 +1346,21 @@ describe('sending, stopping and deciding on /ai/c', () => {
     type('Now add a test for it.');
     expect(screen.getByRole('button', { name: strings['conv.send.again'] })).toBeInTheDocument();
     expect(h.ops.send).toHaveBeenCalledTimes(1);
+  });
+
+  it('an empty box says why Send is off, and the reason goes with the first words', async () => {
+    const h = provider(IDLE);
+    provideActiveConversations(h.p);
+    await open(chat());
+    await screen.findByText('Round the cart total half up, please.');
+    const send = () => screen.getByRole('button', { name: kc['agent.send'] });
+    expect(isOff(send())).toBe(true);
+    expect(send()).toHaveAccessibleDescription(strings['conv.send.empty']);
+    type('   ');
+    expect(send()).toHaveAccessibleDescription(strings['conv.send.empty']);
+    type('Now add a test for it.');
+    expect(isOff(send())).toBe(false);
+    expect(send()).not.toHaveAccessibleDescription(strings['conv.send.empty']);
   });
 
   it('an unknown outcome says "may have gone through", offers only Stop tracking, and nothing can send that text again', async () => {
@@ -1479,7 +1525,8 @@ describe('sending, stopping and deciding on /ai/c', () => {
     await open(chat());
     await screen.findByText('Round the cart total half up, please.');
     type('Also check the tax line.');
-    await act(async () => { fireEvent.click(sendButton()); });
+    // While a turn runs, Send's name says that the message joins it.
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: strings['conv.deck.steer'] })); });
     expect(h.ops.send).toHaveBeenCalledTimes(1);
   });
 
@@ -1494,13 +1541,13 @@ describe('sending, stopping and deciding on /ai/c', () => {
     expect(h.ops.decide.mock.calls[0]![1]).toMatchObject({ choice: 'once' });
   });
 
-  const titled = (computer: string) => kc['agent.allowTitleOn'].replace('{{computer}}', computer);
+  const titled = (computer: string) => `${kc['agent.act.bash']} on ${computer}?`;
   it('the approval card names the computer its decision goes to: the top bar\'s, for a chat of it', async () => {
     const h = provider(GATED);
     provideActiveConversations(h.p);
     await open(chat());
     expect(await screen.findByRole('heading', { name: titled('atlas') })).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: kc['agent.allowTitle'] })).toBeNull();
+    expect(screen.queryByRole('heading', { name: `${kc['agent.act.bash']}?` })).toBeNull();
   });
   it('...and the chat\'s own for a chat of another computer; Allow once goes through that chat\'s source', async () => {
     const o = provider(GATED);
@@ -1508,7 +1555,7 @@ describe('sending, stopping and deciding on /ai/c', () => {
     await open(chat(CEDAR_HANDLE));
     expect(await screen.findByRole('heading', { name: titled('cedar') })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: titled('atlas') })).toBeNull();
-    expect(screen.queryByRole('heading', { name: kc['agent.allowTitle'] })).toBeNull();
+    expect(screen.queryByRole('heading', { name: `${kc['agent.act.bash']}?` })).toBeNull();
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: new RegExp(kc['agent.allowOnce']) })); });
     expect(o.ops.decide).toHaveBeenCalledTimes(1);
     expect(o.opened.filter((x) => !x.release.mock.calls.length).map((x) => x.at?.id)).toEqual([cedar.id]);
@@ -1883,18 +1930,19 @@ describe('the chat\'s own menu (ConvMenu) in the open chat\'s header', () => {
     provideActiveConversations(provider().p);
     await open(chat());
     await screen.findByText('Round the cart total half up, please.');
-    await openMenu();
-    expect(await item(menu['menu.rename'])).toHaveAttribute('aria-disabled', 'true');
-    expect(screen.getByRole('menu').textContent).toContain(sv['sv.why.read_only']);
-    const exp = await item(menu['menu.export']);
-    expect(exp).not.toHaveAttribute('aria-disabled', 'true');
-    // Export really runs: one file, a Markdown name, the chat's own words in it.
+    // Export really runs: one file, a Markdown name, the stored chat's own words in it.
     const dl = captureDownload();
     try {
-      await act(async () => { fireEvent.click(exp); });
-      expect(dl.names).toHaveLength(1);
+      fireEvent.click(await screen.findByRole('button', { name: 'Export' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Save file' }));
+      await waitFor(() => expect(dl.names).toHaveLength(1));
       expect(dl.names[0]).toMatch(/\.md$/);
-      expect(await dl.blobs[0]!.text()).toContain('Round the cart total half up, please.');
+      expect(await dl.blobs[0]!.text()).toContain('Fix the failing sign-up tests');
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+      await openMenu();
+      expect(await item(menu['menu.rename'])).toHaveAttribute('aria-disabled', 'true');
+      expect(screen.getByRole('menu').textContent).toContain(sv['sv.why.read_only']);
+      expect(await item(menu['menu.export'])).not.toHaveAttribute('aria-disabled');
     } finally { dl.restore(); }
   });
 
@@ -1961,6 +2009,7 @@ describe('the chat\'s own menu (ConvMenu) in the open chat\'s header', () => {
     expect(sent.filter((r) => r.method !== 'GET')).toEqual([]);
   });
 
+  // A test's own rule for the delete stands before the chat rules: those answer a delete themselves, and the first rule that fits wins.
   const deleteRule = (st: 200 | 404 = 200) => reply(agent.sessionRoutes.delete, (r) => { sent.push(r); return st === 200 ? answers.ok({ status: 'ok', closed: true, hard: true }) : answers.refused(404, 'not_found'); });
   const pressDelete = async () => {
     await openMenu();
@@ -1974,7 +2023,7 @@ describe('the chat\'s own menu (ConvMenu) in the open chat\'s header', () => {
   it('Delete from the open chat: one hard delete to the shown computer, the list reloads, and the page leaves the deleted chat', async () => {
     provideActiveConversations(provider(ACTIVE).p);
     sent = [];
-    bootFixtureCore({ rules: [...chatRules({ onSend: (r) => sent.push(r) }), deleteRule(), reply(agent.usageRoutes.session, () => answers.ok({ items: [], totals: null, next_after_id: 0, has_more: false }))] });
+    bootFixtureCore({ rules: [deleteRule(), ...chatRules({ onSend: (r) => sent.push(r) }), reply(agent.usageRoutes.session, () => answers.ok({ items: [], totals: null, next_after_id: 0, has_more: false }))] });
     const router = await openNoBoot(chat());
     await screen.findByText('Round the cart total half up, please.');
     await waitFor(() => expect(listReads()).toBeGreaterThan(0));
@@ -1991,7 +2040,7 @@ describe('the chat\'s own menu (ConvMenu) in the open chat\'s header', () => {
   it('Delete on a chat on another computer: the confirm names that computer, and the one delete goes there, never to the top bar\'s', async () => {
     provideActiveConversations(provider(ACTIVE).p);
     sent = [];
-    bootFixtureCore({ rules: [...chatRules({ onSend: (r) => sent.push(r) }), deleteRule(), reply(agent.usageRoutes.session, () => answers.ok({ items: [], totals: null, next_after_id: 0, has_more: false }))] });
+    bootFixtureCore({ rules: [deleteRule(), ...chatRules({ onSend: (r) => sent.push(r) }), reply(agent.usageRoutes.session, () => answers.ok({ items: [], totals: null, next_after_id: 0, has_more: false }))] });
     await openNoBoot(chat(CEDAR_HANDLE));
     await screen.findByText('Round the cart total half up, please.');
     await openMenu();
@@ -2007,7 +2056,8 @@ describe('the chat\'s own menu (ConvMenu) in the open chat\'s header', () => {
   it('a delete the agent could not find leaves the chat open, reloads the list and says nothing was deleted', async () => {
     provideActiveConversations(provider(ACTIVE).p);
     sent = [];
-    bootFixtureCore({ rules: [...chatRules({ onSend: (r) => sent.push(r) }), deleteRule(404), reply(agent.usageRoutes.session, () => answers.ok({ items: [], totals: null, next_after_id: 0, has_more: false }))] });
+    // First: the chat rules answer a delete themselves, and the first rule that fits wins.
+    bootFixtureCore({ rules: [deleteRule(404), ...chatRules({ onSend: (r) => sent.push(r) }), reply(agent.usageRoutes.session, () => answers.ok({ items: [], totals: null, next_after_id: 0, has_more: false }))] });
     const router = await openNoBoot(chat());
     await screen.findByText('Round the cart total half up, please.');
     await waitFor(() => expect(listReads()).toBeGreaterThan(0));
@@ -2025,7 +2075,7 @@ describe('the chat\'s own menu (ConvMenu) in the open chat\'s header', () => {
     const h = provider(ACTIVE);
     provideActiveConversations(h.p);
     sent = [];
-    bootFixtureCore({ rules: [...chatRules({ onSend: (r) => sent.push(r) }), held, reply(agent.usageRoutes.session, () => answers.ok({ items: [], totals: null, next_after_id: 0, has_more: false }))] });
+    bootFixtureCore({ rules: [held, ...chatRules({ onSend: (r) => sent.push(r) }), reply(agent.usageRoutes.session, () => answers.ok({ items: [], totals: null, next_after_id: 0, has_more: false }))] });
     const router = await openNoBoot(chat());
     await screen.findByText('Round the cart total half up, please.');
     await pressDelete();
@@ -2044,7 +2094,7 @@ describe('the chat\'s own menu (ConvMenu) in the open chat\'s header', () => {
     const held = reply(agent.sessionRoutes.delete, (r) => { sent.push(r); return gate.then(() => answers.ok({ status: 'ok', closed: true, hard: true })); });
     provideActiveConversations(provider(ACTIVE).p);
     sent = [];
-    bootFixtureCore({ rules: [...chatRules({ onSend: (r) => sent.push(r) }), held, reply(agent.usageRoutes.session, () => answers.ok({ items: [], totals: null, next_after_id: 0, has_more: false }))] });
+    bootFixtureCore({ rules: [held, ...chatRules({ onSend: (r) => sent.push(r) }), reply(agent.usageRoutes.session, () => answers.ok({ items: [], totals: null, next_after_id: 0, has_more: false }))] });
     const router = await openNoBoot(chat());
     await screen.findByText('Round the cart total half up, please.');
     await pressDelete();
@@ -2063,7 +2113,7 @@ describe('the chat\'s own menu (ConvMenu) in the open chat\'s header', () => {
     const h = provider(ACTIVE);
     provideActiveConversations(h.p);
     sent = [];
-    bootFixtureCore({ rules: [...chatRules({ onSend: (r) => sent.push(r) }), held, reply(agent.usageRoutes.session, () => answers.ok({ items: [], totals: null, next_after_id: 0, has_more: false }))] });
+    bootFixtureCore({ rules: [held, ...chatRules({ onSend: (r) => sent.push(r) }), reply(agent.usageRoutes.session, () => answers.ok({ items: [], totals: null, next_after_id: 0, has_more: false }))] });
     const router = await openNoBoot(chat());
     await screen.findByText('Round the cart total half up, please.');
     await pressDelete();
@@ -2087,7 +2137,7 @@ describe('the chat\'s own menu (ConvMenu) in the open chat\'s header', () => {
     const { rule, release } = heldDelete();
     provideActiveConversations(provider(ACTIVE).p);
     sent = [];
-    bootFixtureCore({ rules: [...chatRules({ onSend: (r) => sent.push(r) }), rule, reply(agent.usageRoutes.session, () => answers.ok({ items: [], totals: null, next_after_id: 0, has_more: false }))] });
+    bootFixtureCore({ rules: [rule, ...chatRules({ onSend: (r) => sent.push(r) }), reply(agent.usageRoutes.session, () => answers.ok({ items: [], totals: null, next_after_id: 0, has_more: false }))] });
     const router = await openNoBoot(chat());
     await screen.findByText('Round the cart total half up, please.');
     await pressDelete();
@@ -2103,7 +2153,8 @@ describe('the chat\'s own menu (ConvMenu) in the open chat\'s header', () => {
     const { rule, release } = heldDelete();
     provideActiveConversations(provider(ACTIVE).p);
     sent = [];
-    bootFixtureCore({ rules: [...chatRules({ onSend: (r) => sent.push(r) }), rule, reply(agent.usageRoutes.session, () => answers.ok({ items: [], totals: null, next_after_id: 0, has_more: false }))] });
+    // The held rule first: the chat rules answer a delete at once, and the page would have left the chat before the computer changed.
+    bootFixtureCore({ rules: [rule, ...chatRules({ onSend: (r) => sent.push(r) }), reply(agent.usageRoutes.session, () => answers.ok({ items: [], totals: null, next_after_id: 0, has_more: false }))] });
     await openNoBoot(chat());
     await screen.findByText('Round the cart total half up, please.');
     await pressDelete();
@@ -2115,7 +2166,8 @@ describe('the chat\'s own menu (ConvMenu) in the open chat\'s header', () => {
     const settled = lists(BOREAL.id), atlasBefore = lists(atlas.id);
     await act(async () => { release(); await new Promise((r) => setTimeout(r, 200)); });
     expect(lists(BOREAL.id)).toBe(settled);
-    expect(lists(atlas.id)).toBe(atlasBefore);
+    // The deleted chat's own computer is read once more: the list of every computer's chats showed it.
+    expect(lists(atlas.id)).toBe(atlasBefore + 1);
   });
 
   const CLOSE_KEY = () => attemptKey({ computer: HANDLE, realm: PERSONAL, sid: SID, target: atlas.id });
@@ -2358,13 +2410,16 @@ describe('Remove what follows on a finished reply (the turn menu in the open cha
   const usage = () => reply(agent.usageRoutes.session, () => answers.ok({ items: [], totals: null, next_after_id: 0, has_more: false }));
   const trimRule = (a: () => ReturnType<typeof answers.ok> | ReturnType<typeof answers.lost> | ReturnType<typeof answers.refused>) => reply(agent.sessionRoutes.trim, (r) => { sent.push(r); return a(); });
   const transcriptRule = (n: number | 'bad', realm?: string) => reply(agent.sessionRoutes.transcript, (r) => { sent.push(r); return answers.ok(n === 'bad' ? { nope: true } : turnsOf2(n, realm)); });
+  // In the transcript: the Requests list beside it repeats a short answer.
+  const inLog = async (text: string) => within(await screen.findByRole('log')).findByText(text);
   const boot = async (snap: ConvSnapshot, rules: ReturnType<typeof reply>[]) => {
     const h = provider(snap);
     provideActiveConversations(h.p);
     sent = [];
-    bootFixtureCore({ rules: [...chatRules({ onSend: (r) => sent.push(r) }), usage(), ...rules] });
+    // The test's own rules first: the chat rules answer a transcript read themselves, and the first rule that fits wins.
+    bootFixtureCore({ rules: [...rules, ...chatRules({ onSend: (r) => sent.push(r) }), usage()] });
     await openNoBoot(chat());
-    await screen.findByText('All green.');
+    await inLog('All green.');
     return h;
   };
   const menus = () => screen.findAllByRole('button', { name: fm['tm.more'] });
@@ -2384,7 +2439,7 @@ describe('Remove what follows on a finished reply (the turn menu in the open cha
     await pressItem(0);
     await act(async () => h.set({ ...THREE, historyVersion: {},
       blocks: THREE.blocks.map(b => b.key === 'r1' ? { ...b, text: 'The cart is empty.' } : b) }));
-    await screen.findByText('The cart is empty.');
+    await inLog('The cart is empty.');
     expect(screen.queryByRole('menu')).toBeNull();
     expect(screen.queryByRole('alertdialog')).toBeNull();
     const again = await pressItem(0);
@@ -2413,7 +2468,7 @@ describe('Remove what follows on a finished reply (the turn menu in the open cha
     sent = [];
     bootFixtureCore({ rules: [...chatRules({ onSend: (r) => sent.push(r) }), usage()] });
     await openNoBoot(chat());
-    await screen.findByText('Done again.');
+    await inLog('Done again.');
     expect(await menus()).toHaveLength(3);
   });
 
@@ -2526,7 +2581,7 @@ describe('Remove what follows on a finished reply (the turn menu in the open cha
     sent = [];
     bootFixtureCore({ rules: [...chatRules({ onSend: (r) => sent.push(r) }), usage(), reply(agent.sessionRoutes.trim, (r) => { sent.push(r); return gate.then(() => answers.ok({ status: 'ok', outcome: 'done' })); })] });
     await openNoBoot(chat());
-    await screen.findByText('All green.');
+    await inLog('All green.');
     await pressItem(1);
     await confirm();
     await waitFor(() => expect(trims()).toHaveLength(1));
@@ -2535,7 +2590,7 @@ describe('Remove what follows on a finished reply (the turn menu in the open cha
     await act(async () => { await new Promise((r) => setTimeout(r, 150)); });
     // The top bar's change alone does not reopen the chat: it is still the same chat on the same computer.
     expect(h.opened).toHaveLength(before);
-    expect(screen.getByText('All green.')).toBeInTheDocument();
+    expect(within(screen.getByRole('log')).getByText('All green.')).toBeInTheDocument();
     await act(async () => { release(); await new Promise((r) => setTimeout(r, 200)); });
     await waitFor(() => expect(trimAttempts.get(KEY)).toBeUndefined());
     expect(h.opened).toHaveLength(before + 1);
@@ -2600,7 +2655,7 @@ describe('Remove what follows on a finished reply (the turn menu in the open cha
     sent = [];
     bootFixtureCore({ rules: [...chatRules({ onSend: (r) => sent.push(r) }), usage(), reply(agent.sessionRoutes.trim, (r) => { sent.push(r); return gate.then(() => answers.ok({ status: 'ok', outcome: 'done' })); })] });
     const router = await openNoBoot(chat());
-    await screen.findByText('All green.');
+    await inLog('All green.');
     await pressItem(1);
     await confirm();
     await waitFor(() => expect(trims()).toHaveLength(1));
@@ -2868,7 +2923,8 @@ describe('Fork from here on a finished reply (the turn menu in the open chat)', 
     await openHeader();
     const names = (await screen.findAllByRole('menuitem')).map((x) => x.textContent ?? '');
     expect(names[0]).toContain(fm['tm.wholeFork']);
-    expect(names[1]).toContain(menu['menu.rename']);
+    expect(names[1]).toContain(menu['menu.pin']);
+    expect(names[2]).toContain(menu['menu.rename']);
     expect(await wholeItem()).not.toHaveAttribute('aria-disabled', 'true');
     await act(async () => { fireEvent.click(await wholeItem()); });
     await waitFor(() => expect(fork).toHaveBeenCalledTimes(1));

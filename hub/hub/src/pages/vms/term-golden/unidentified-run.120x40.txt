@@ -10,7 +10,7 @@
  Vault                 │                                                                                              █
                        │    Name                   State ↑                     Memory        CPUs            Disk     █
 On atlas ▾             │    batch                  ✗ Failed                     32 GB           8           20 GB    ⋯█
- Programs              │    import-1               ✗ Not created                    —           —               —    ⋯█
+ Programs & apps       │    import-1               ✗ Not created                    —           —               —    ⋯█
  Schedules             │    ghost                  ● Needs repair                2 GB           2           20 GB     █
  Scripts               │    build                  ● Creating                       —           —               —     █
  Logs                  │    cache                  ● Starting                    1 GB           1           20 GB    ⋯█

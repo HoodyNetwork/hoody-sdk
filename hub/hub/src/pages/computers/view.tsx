@@ -1,16 +1,23 @@
 // The computers page: a list/detail layout. The list is a DataTable; the selection (a short
 // handle, never the full id) and the tab live in the URL, so Back and deep links work. The Servers
 // view is the second half of the page.
-import { AgentHint, Band, Button, EmptyState, ErrorDetails, ErrorState, ListDetailPage, OutcomeBanner, SR_ONLY, TablePage, useGo, useSearchParam, usePageShortcuts, useStrings, useSubPath, usePageArrangement, ConfirmDialog, type PageHeaderProps, type ToolbarAction, useContainerNarrow, openOutside, Drawing, artComputerNone } from '@kit';
-import { chooseComputer, hostEnv, namesOneComputer, useAgentScopeFacts, useCan, useComputersAll, useSetupState } from '@core';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { followPageLink, serverStep, usePageLink, type PageViews, useKeepPage, usePageShown, ActionMenu, AgentHint, BackButton, Band, Button, EmptyState, ErrorDetails, ErrorState, ListDetailPage, Faq, OutcomeBanner, SR_ONLY, TablePage, useGo, useLiveLocation, useLocationEntry, useWindow, useSearchParam, usePageShortcuts, useStrings, useSubPath, usePageArrangement, ConfirmDialog, type PageHeaderProps, type ToolbarAction, useContainerNarrow, useMedia, openOutside, Drawing, artComputerNone } from '@kit';
+import { LookPage, PageLead } from '@kit/look';
+import { keepSlot } from '../../kit/layouts/annotate';
+import { useNewVersions, chooseComputer, goneFrom, hostEnv, isGone, namesOneComputer, restartOff, useAgentScopeFacts, useCan, useComputersAll, useSettling, useSetupState } from '@core';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { placeWait, pressBefore, useAllProjects, useAllUsage, useCaps, useComputers, useCurrentComputerId, useEveryComputer, useProjects, useProjectsById, useRealms, usePlaceServers, useServers, useShownRealm, useSubscriptions } from './data';
-import { allowedOps, allows, findByHandle, handleOf, missingProjectIds, pickByHandle, projectsInView, selOf, type Op } from './logic';
+import { allowedOps, allows, canForceStop, findByHandle, handleOf, missingProjectIds, pickByHandle, projectsInView, selOf, type Op } from './logic';
+import { links } from './links';
 import { useOut } from './parts/useOut';
 import strings from './strings.en.json';
 import type { Computer, Project } from './types';
 import { programUrl } from './urls';
-import { ComputersList } from './parts/ComputersList';
+import { GroupQuestion, useVersionUpdates } from './parts/VersionUpdates';
+import { ComputersList, type ComputersListProps } from './parts/ComputersList';
+import { AllComputers, type Sort } from './parts/inside/all';
+import { useComputerOrder } from '../../kit/data/computerOrder';
+import { ComputersAhead } from './ahead';
 import { CreateDrawer } from './parts/CreateDrawer';
 import { ColourDialog, DeleteComputer, RenameDialog, StopConfirm } from './parts/Dialogs';
 import { DefaultDelete, MakeDefaultConfirm, useDeleteGate } from './parts/DefaultSwitch';
@@ -25,25 +32,28 @@ import type { ComputerAction } from './parts/menu';
 import { HeldDeletes } from './parts/HeldDeletes';
 import { HeldRedeem } from './parts/HeldRedeem';
 import { MakingNote } from './parts/MakingNote';
-import { useLifecycleOps } from './parts/ops';
+import { isOut, triedOp, useLifecycleOps } from './parts/ops';
 import { PickComputer } from './parts/PickComputer';
 import { ProjectsView } from './parts/ProjectsView';
 import { ServersView } from './parts/ServersView';
 import { StatStrip } from './parts/StatStrip';
-import { useViewSwitch } from './parts/ViewSwitch';
+import { WallCounts, WallWords } from './parts/wall/WallHead';
+import wall from './parts/wall/wall.module.css';
+import { useViewSwitch, type View } from './parts/ViewSwitch';
 import { useComputersView } from './viewRoute';
 import { isNoServer } from './parts/NoServer';
 import { ZeroState } from './parts/ZeroState';
 import { ZeroWrap } from './parts/ZeroBits';
 import { pageFaq } from './faq';
-import { serverFilterOptions } from './parts/serverShown';
+import { serverFilterOptions, serverWordsOf } from './parts/serverShown';
 
 /** The block each view's table screen draws in the table's place (catalogue: computers.table, servers-table, projects-table). */
 const TABLE_BLOCK = { computers: 'computers.table', servers: 'computers.servers-table', projects: 'computers.projects-table' } as const;
 
-type Overlay = { kind: 'create' | 'import'; from?: Computer } | { kind: PortsOverlay | 'removeAlias'; c: Computer; port?: number; alias?: string; add?: string; expired?: boolean; guided?: boolean } | { kind: 'stop' | 'restart' | 'makeDefault'; c: Computer } | { kind: 'defaultDelete'; c: Computer; n: number; refused?: string } | null;
+type Overlay = { kind: 'create' | 'import'; from?: Computer; server?: string } | { kind: PortsOverlay | 'removeAlias'; c: Computer; port?: number; alias?: string; add?: string; expired?: boolean; guided?: boolean } | { kind: 'stop' | 'restart' | 'force-stop' | 'makeDefault'; c: Computer } | { kind: 'defaultDelete'; c: Computer; n: number; refused?: string } | null;
 
 export default function ComputersPage() {
+  useKeepPage('recent');
   const t = useStrings(strings);
   const { items } = pageFaq(t);
   const go = useGo();
@@ -51,6 +61,10 @@ export default function ComputersPage() {
   const sub = useSubPath('/computers');
   // The view drawn and the view switch's choice (viewRoute.ts: the route first, then the theme's default view).
   const { view, choose: chooseView } = useComputersView(sub);
+  // The browser has one page in three orders: the address of one order says it, else the choice the left menu follows too.
+  const [order] = useComputerOrder();
+  const onePageHere = hostEnv().browserPage === true;
+  const sort: Sort = view === 'servers' ? 'server' : view === 'projects' ? 'project' : onePageHere ? order : 'used';
   // The theme's arrangement of this page's screens (FULL when there is no theme: every block in today's place).
   const arrangement = usePageArrangement('computers');
   const computers = useComputers();
@@ -58,6 +72,7 @@ export default function ComputersPage() {
   const realms = { data: useRealms() };
   const servers = useServers();
   const narrow = useContainerNarrow(600);
+  const phone = useMedia('(width < 768px)');
   const subs = useSubscriptions();
   // Where a computer may go (create, copy, the plan filter): the servers list and the live paid subscriptions' servers.
   const place = usePlaceServers();
@@ -66,15 +81,40 @@ export default function ComputersPage() {
   const currentId = useCurrentComputerId();
   const [sel, select] = useSearchParam('sel');
   const [wantNew, setWantNew] = useSearchParam('new');
+  const [wantOn, setWantOn] = useSearchParam('server');
+  const [serverAsked] = useSearchParam('at');
+  const [windowAsked] = useSearchParam('win');
   const [wantGet, setWantGet] = useSearchParam('get');
   const [wantSnapshots, setWantSnapshots] = useSearchParam('snapshots');
   const [wantAlias, setWantAlias] = useSearchParam('alias');
   const [usageOn, setUsageOn] = useState(false);
   const [overlay, setOverlay] = useState<Overlay>(null);
+  const [getWindow, setGetWindow] = useWindow('get-computer');
+  const entry = useLocationEntry();
+  const activeEntry = useRef(entry);
+  activeEntry.current = entry;
+  const getOpen = getWindow && allows(caps, 'create') && overlay === null;
+  const liveLocation = useLiveLocation();
+  // The drawer has already saved or asked about edits. Remove its nested steps in the same move.
+  const closeForm = (name: string) => {
+    const { pathname, searchStr } = liveLocation();
+    const search = new URLSearchParams(searchStr);
+    if (entry !== activeEntry.current || search.get('win') !== name) return;
+    search.delete('win');
+    search.delete('getProject');
+    search.delete('getStep');
+    go(search.size ? pathname + '?' + search.toString() : pathname, { gone: true, keepScroll: true, replace: true });
+  };
+  const getComputer = () => {
+    setOverlay(null);
+    setGetWindow(true);
+  };
+  /** The same, starting with the server that needs one before its last computer can go. */
+  const getComputerOn = (server?: string) => (server ? setOverlay({ kind: 'create', server }) : getComputer());
   // Opening Get a computer or Copy reads the servers again (a plan bought a moment ago, in another page or tab, is there).
   // Until that read answers the drawer is given no servers (it shows them loading), so it never picks a default from the
   // older list.
-  const placeOpen = overlay?.kind === 'create' || overlay?.kind === 'copy' ? overlay.kind : null;
+  const placeOpen = getOpen ? 'create' : overlay?.kind === 'create' || overlay?.kind === 'copy' ? overlay.kind : null;
   // The project choice of those two drawers offers every project: the page's own list at once, the others behind it.
   const everyProject = useAllProjects(projects.data, placeOpen !== null);
   // `freshFor`: the drawer whose opening read has answered; from the first render of an opening it is not that one.
@@ -91,13 +131,16 @@ export default function ComputersPage() {
   const placeShown = placeOpen !== null && freshFor !== placeOpen ? undefined : place.data;
   // The switch's spoken answer (its result shows in place, with no toast): one polite status line, kept mounted.
   const [said, setSaid] = useState('');
-  const [newProject, setNewProject] = useState(false);
+  const [newProject, setNewProject] = useWindow('new-project');
   const canNewProject = useCan('projects.create');
   // The same gate as the access drawer: Explain with the Agent reads the computers' access rules.
   const canAccess = useCan('resources.proxy_aliases');
   // A bulk confirm holds the ids it was opened on and the way to clear the list's selection; the rows it would act on are
   // read from the live list, so a row that left, or whose state or rights no longer allow the change, closes it.
-  const [bulk, setBulk] = useState<{ op: 'stop' | 'restart'; ids: ReadonlySet<string>; clear: () => void } | null>(null);
+  const [batch, setBatch] = useSearchParam('bulk');
+  type Batch = { address: string; op: 'stop' | 'restart'; ids: ReadonlySet<string>; clear?: () => void };
+  const pressed = useRef<Batch | null>(null);
+  const [captured, setCaptured] = useState<Batch | null>(null);
   const usage = useAllUsage(usageOn);
   // A create, copy or delete moves a free slice's used/total (servers' computer_capacity): both lists re-read.
   // The realm's later pages (core's walk, page 1 shared with the top bar's read): the list, its search and a detail
@@ -106,7 +149,13 @@ export default function ComputersPage() {
   // short page that names a later one is walked.
   const allPages = useComputersAll({ enabled: computers.data !== undefined && pressBefore(computers.data) === undefined });
   const reload = useCallback(() => { allPages.retry(); return Promise.all([computers.refetch(), placeRefetch()]); }, [computers, placeRefetch, allPages]);
-  const lifecycle = useLifecycleOps(reload);
+  // The page's own first page, and the rows only the walk reached: those say no reading time, so theirs is when they last changed.
+  const walked = useMemo(() => ({ rows: (allPages.rows ?? []) as unknown as readonly Computer[], at: Date.now() }), [allPages.rows]);
+  const lists = useMemo(() => {
+    const own = computers.data ?? [], ids = new Set(own.map((c) => c.id));
+    return [{ rows: own, at: computers.dataUpdatedAt }, { rows: walked.rows.filter((c) => !ids.has(c.id)), at: walked.at }];
+  }, [computers.data, computers.dataUpdatedAt, walked]);
+  const lifecycle = useLifecycleOps(reload, lists);
   const programOps = useProgramOps();
 
   // Page 1 is the page's own read (the proofs and pressBefore read it). It is the whole list when it is a short page and
@@ -114,12 +163,18 @@ export default function ComputersPage() {
   // each computer once, so a realm of more than one page shows, searches and links every computer the walk has read.
   const page1 = computers.data;
   const onePage = page1 !== undefined && pressBefore(page1) !== undefined;
+  // A deleted computer is left out at once, also while a list still has it (core/settling.ts).
+  const settling = useSettling();
+  // Only a page that is the whole list proves a delete: on one page of several the computer may stand on a later one.
+  useEffect(() => { if (page1 && onePage) goneFrom(page1, computers.dataUpdatedAt); }, [page1, onePage, computers.dataUpdatedAt]);
   const list = useMemo(() => {
-    if (!page1 || !allPages.rows || onePage) return page1;
+    const own = page1?.some(isGone) ? page1.filter((c) => !isGone(c)) : page1;
+    if (!page1 || !allPages.rows || onePage) return own;
     const ids = new Set(page1.map((c) => c.id));
-    const later = (allPages.rows as unknown as Computer[]).filter((c) => !ids.has(c.id));
-    return later.length ? [...page1, ...later] : page1;
-  }, [page1, allPages.rows, onePage]);
+    const later = (allPages.rows as unknown as Computer[]).filter((c) => !ids.has(c.id) && !isGone(c));
+    return later.length ? [...own!, ...later] : own;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `settling`: what isGone reads
+  }, [page1, allPages.rows, onePage, settling]);
   // A failed read keeps the last rows (TanStack): those rows prove nothing once the refetch failed, so the zero state, the
   // header's Get a computer and the detail's 'gone' all wait for a list that read.
   const listRead = list !== undefined && !computers.isError;
@@ -133,6 +188,8 @@ export default function ComputersPage() {
   // of the walk), or every page in yet read at different moments, or the walk capped: a missing computer is unknown.
   const absence: 'gone' | 'loading' | 'failed' | 'unknown' = onePage || allPages.complete ? 'gone' : allPages.loading || allPages.more ? 'loading' : allPages.failed ? 'failed' : 'unknown';
   const listError = computers.error ?? (absence === 'failed' ? allPages.error ?? new Error('computers: a later page failed') : null);
+  const listShown = usePageShown() && (view === 'computers' || onePageHere) && sel === undefined;
+  const versions = useNewVersions(listShown && listRead && !listError && (onePage || (!allPages.loading && !allPages.more)) ? list : undefined);
   const retryList = () => { allPages.retry(); void computers.refetch(); };
   // The realm's projects list names only projects tagged with that realm; a listed computer's project it lacks is
   // read by id (only then), so Projects and a computer's Project fact show it.
@@ -170,8 +227,10 @@ export default function ComputersPage() {
   // Servers view only and only by the account's own login (a token sees its realm). undefined: not known, no number.
   const whole = listRead && readToEnd;
   const inRealm = shownRealm !== 'all';
-  const every = useEveryComputer(view === 'servers' && inRealm && ownAccount);
-  const everyone = inRealm ? every.rows : whole ? list : undefined;
+  const every = useEveryComputer(sort === 'server' && inRealm && ownAccount);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `settling`: what isGone reads
+  const everyRow = useMemo(() => every.rows?.filter((c) => !isGone(c)), [every.rows, settling]);
+  const everyone = inRealm ? everyRow : whole ? list : undefined;
   // That list fit one page: only then is the number said as the whole one in the question before a reboot.
   const sure = inRealm ? every.sure : listRead && absence === 'gone';
   // Offline, a page still to come is not being read: part of the list is missing, as after a page that failed.
@@ -215,11 +274,17 @@ export default function ComputersPage() {
 
   // A start, stop or restart of this computer out or held: no lifecycle press acts and no confirm opens, from any entry
   // point (head, menu, tab actions, page keys); the controls say why (menu.lifecycleWait).
-  const lifecycleOut = (c: Computer | undefined | null): boolean => !!c && (lifecycle.ops[c.id]?.kind === 'busy' || lifecycle.ops[c.id]?.kind === 'pending');
+  const lifecycleOut = (c: Computer | undefined | null): boolean => !!c && isOut(lifecycle.ops[c.id]);
   // The one eligibility rule of a lifecycle change on a row: its state and this sign-in's rights allow it (allowedOps)
   // and no start, stop or restart of it is out or held. Single presses, bulk admission, bulk membership and an open
   // confirm all read it, so a hold that arrives while a confirm is open drops its row (or closes it).
   const canRun = (c: Computer, op: Op): boolean => allowedOps(c, caps).includes(op) && !lifecycleOut(c);
+  const updates = useVersionUpdates({
+    computers: listShown ? list : undefined,
+    versions,
+    available: (c) => canRun(c, 'restart'),
+    serverOf: (c) => serverWordsOf(c, serverOf(c, place.data)),
+  });
   const onAction = (c: Computer, a: ComputerAction) => {
     switch (a) {
       case 'start':
@@ -232,6 +297,9 @@ export default function ComputersPage() {
         if (lifecycleOut(c)) break;
         openOverlay({ kind: a, c });
         break;
+      case 'force-stop':
+        openOverlay({ kind: a, c });
+        break;
       case 'makeCurrent':
         // At once, without a question: nothing on a computer changes and the way back is the same press. Only for a
         // computer the list still holds. No toast after it: the result shows where the action was (the detail's Current
@@ -239,7 +307,7 @@ export default function ComputersPage() {
         if (c.id !== currentId && liveOf(c) && chooseComputer(c)) setSaid(t('said.current', { name: c.name }));
         break;
       case 'openTerminal': {
-        const u = programUrl(c, 'terminal');
+        const u = restartOff(c.id) ?'' : programUrl(c, 'terminal');
         if (u) openOutside(u);
         break;
       }
@@ -283,20 +351,46 @@ export default function ComputersPage() {
       return;
     }
     const fit = rows.filter((c) => canRun(c, op));
-    if (fit.length > 0) setBulk({ op, ids: new Set(fit.map((c) => c.id)), clear });
+    if (!fit.length) return;
+    const address = [op, ...fit.map(selOf)].join(',');
+    pressed.current = { address, op, ids: new Set(fit.map((c) => c.id)), clear };
+    setBatch(address, { keepScroll: true });
   };
+  // A link can open the question only. Resolve all handles once, then bind the question to the exact ids.
+  useEffect(() => {
+    if (!batch || !(view === 'computers' || onePageHere)) {
+      pressed.current = null;
+      setCaptured(null);
+      return;
+    }
+    if (captured?.address === batch) return;
+    if (pressed.current?.address === batch) {
+      setCaptured(pressed.current);
+      pressed.current = null;
+      return;
+    }
+    if (!listRead || absence !== 'gone') return;
+    const [op, ...handles] = batch.split(',');
+    const wanted = new Set(handles);
+    if ((op !== 'stop' && op !== 'restart') || !wanted.size || wanted.size !== handles.length) return;
+    const matches = list.filter((c) => wanted.has(selOf(c)));
+    if (matches.length !== wanted.size || new Set(matches.map(selOf)).size !== wanted.size) return;
+    setCaptured({ address: batch, op, ids: new Set(matches.map((c) => c.id)) });
+  }, [batch, captured, view, onePageHere, listRead, absence, list]);
+  const bulk = captured && captured.address === batch && (view === 'computers' || onePageHere) ? captured : null;
   const bulkRows = bulk ? (list ?? []).filter((c) => bulk.ids.has(c.id) && canRun(c, bulk.op)) : [];
   const bulkStale = bulk !== null && bulkRows.length !== bulk.ids.size;
+  const closeBatch = useCallback(() => setBatch(undefined, { replace: true, keepScroll: true }), [setBatch]);
   useEffect(() => {
-    if (bulkStale) setBulk(null);
-  }, [bulkStale]);
+    if (bulkStale) closeBatch();
+  }, [bulkStale, closeBatch]);
   // A one-computer confirm (Stop, Restart) acts on the live row: one that left the list, or whose state or rights no
   // longer allow the change, closes it.
   // Before the first list read the opened row stands (nothing to compare it with yet).
   const liveOf = (c: Computer) => (list ? list.find((x) => x.id === c.id) : c);
-  const stopOp = overlay?.kind === 'stop' || overlay?.kind === 'restart' ? overlay.kind : null;
+  const stopOp = overlay?.kind === 'stop' || overlay?.kind === 'restart' || overlay?.kind === 'force-stop' ? overlay.kind : null;
   const stopRow = stopOp && overlay && 'c' in overlay && overlay.c ? liveOf(overlay.c) : undefined;
-  const stopFor = stopOp && stopRow && canRun(stopRow, stopOp) ? stopRow : null;
+  const stopFor = stopOp && stopRow && (stopOp === 'force-stop' ? canForceStop(stopRow, caps, triedOp(lifecycle.ops[stopRow.id])) : canRun(stopRow, stopOp)) ? stopRow : null;
   const confirmGone = stopOp !== null && stopFor === null;
   useEffect(() => {
     if (confirmGone) setOverlay(null);
@@ -310,13 +404,47 @@ export default function ComputersPage() {
   useEffect(() => {
     if (wantNew === undefined) return;
     setWantNew(undefined, { replace: true });
-    if (allows(caps, 'create')) setOverlay({ kind: 'create' });
-  }, [wantNew, setWantNew, caps]);
+    // `&server=<id>`: the server it starts with, where that one is offered; else the form's own first choice.
+    if (wantOn !== undefined) setWantOn(undefined, { replace: true });
+    if (allows(caps, 'create')) setOverlay({ kind: 'create', ...(wantOn ? { server: wantOn } : {}) });
+  }, [wantNew, setWantNew, wantOn, setWantOn, caps]);
   useEffect(() => {
     if (wantGet === undefined) return;
     setWantGet(undefined, { replace: true });
-    if (allows(caps, 'create')) setOverlay({ kind: 'create' });
-  }, [wantGet, setWantGet, caps]);
+    // `&server=<name or id>`: the left menu's "+" beside a server.
+    if (wantOn !== undefined) setWantOn(undefined, { replace: true });
+    if (allows(caps, 'create')) setOverlay({ kind: 'create', ...(wantOn ? { server: wantOn } : {}) });
+  }, [wantGet, setWantGet, wantOn, setWantOn, caps]);
+
+  // `?server=<id, or the name shown>` on the list itself is its server filter, which stands under `at` in the browser (there `server` opens
+  // a server's window). Where none of the computers is found on it, the list has nothing to show: Servers looks for it and opens its window.
+  const onServer = onePageHere && view === 'computers' && sel === undefined && wantNew === undefined && wantGet === undefined ? wantOn : undefined;
+  useEffect(() => {
+    if (onServer === undefined) return;
+    const byName = serverOptions.filter((o) => o.name === onServer);
+    const hit = serverOptions.find((o) => o.key === onServer) ?? (byName.length === 1 ? byName[0] : undefined);
+    // Not from a list that was not read: that one says so itself, and is read again there.
+    if (!hit && (list === undefined || waiting)) return;
+    // Only while the address still asks for just this: another way may have been taken meanwhile.
+    const { pathname, searchStr } = liveLocation();
+    const search = new URLSearchParams(searchStr);
+    if (pathname !== '/computers' || search.get('server') !== onServer || ['sel', 'new', 'get'].some((k) => search.has(k))) return;
+    if (hit) {
+      search.delete('server');
+      search.set('at', hit.key);
+    } else search.delete('view');
+    go(`${hit ? '/computers' : '/computers/servers'}?${search.toString()}`, { replace: true });
+  }, [onServer, serverOptions, waiting, list, liveLocation, go]);
+
+  // An account's only computer opens at once: a wall of one screen says nothing the computer itself does not. Not where the address asks
+  // for a server's computers, or for a window that only the list draws and this sign-in may open.
+  const overList = onePageHere && (wantOn !== undefined || serverOptions.some((o) => o.key === serverAsked) || windowAsked === 'computer-agent'
+    || (windowAsked === 'new-project' && canNewProject) || (windowAsked === 'computer-access-review' && canAccess));
+  const only = view === 'computers' && listRead && absence === 'gone' && list.length === 1 && listShown && !batch && wantSnapshots === undefined && !overList ? list[0] : undefined;
+  const onlyHandle = only && selOf(only);
+  useEffect(() => {
+    if (onlyHandle !== undefined) select(onlyHandle, { replace: true });
+  }, [onlyHandle, select]);
 
   // `?snapshots=1` (Jump to's "Snapshots of the current computer"): the current computer's Snapshots tab, or the only
   // computer's when none is current; otherwise the list, to pick one. Read once the list has answered; a current computer
@@ -345,19 +473,10 @@ export default function ComputersPage() {
   const ops = allowedOps(selected, caps);
   const start = ops.find((o) => o === 'start' || o === 'resume');
   usePageShortcuts([
-    { key: 'n', label: t('key.new'), run: () => setOverlay({ kind: 'create' }), enabled: allows(caps, 'create') },
-    {
-      key: 'Escape',
-      label: t('key.back'),
-      enabled: !!selected,
-      run: () => {
-        if (!selected) return;
-        const handle = selOf(selected);
-        select(undefined);
-        // A terminal has no frames and no document (the list-and-detail layout gives the row its focus back there).
-        if (hostEnv().browserPage === true) requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-row-id="${handle}"]`)?.focus());
-      },
-    },
+    { key: 'n', label: t('key.new'), run: getComputer, enabled: allows(caps, 'create') },
+    // In the browser an opened computer is a page: Escape closes windows and menus there, never the page. The terminal
+    // draws the computer beside its list, where Escape leads back to the row.
+    { key: 'Escape', label: t('key.back'), enabled: !!selected && hostEnv().browserPage !== true, run: () => select(undefined) },
     { key: 's', label: t('key.start'), run: () => selected && start && onAction(selected, start), enabled: !!selected && !!start && !lifecycleOut(selected) },
     { key: 'x', label: t('key.stop'), run: () => selected && onAction(selected, 'stop'), enabled: !!selected && ops.includes('stop') && !lifecycleOut(selected) },
     { key: 't', label: t('key.terminal'), run: () => selected && onAction(selected, 'openTerminal'), enabled: !!selected && !!programUrl(selected, 'terminal') },
@@ -366,9 +485,22 @@ export default function ComputersPage() {
   ]);
 
   const agentFacts = useAgentScopeFacts(null);
-  const hint = <AgentHint page="computers" facts={agentFacts} />;
-  // Computers | Servers | Projects: the kit's view tabs under the subtitle, in every layout the page draws.
-  const views = useViewSwitch(view, chooseView);
+  const [hintOpen, setHintOpen] = useWindow('computer-agent');
+  // The list draws the drawer (ComputersList); the page head's menu opens it.
+  const [, setReview] = useWindow('computer-access-review');
+  // Uncontrolled mode owns the header trigger and its per-page visibility preference.
+  const hint = <AgentHint page="computers" facts={agentFacts} {...(hintOpen ? { isOpen: true, onOpenChange: setHintOpen } : {})} />;
+  const localViews = useViewSwitch(view, chooseView);
+  const vms = usePageLink('vms');
+  const views: PageViews<View | 'vms'> = {
+    label: localViews.label,
+    value: localViews.value,
+    items: vms ? [...localViews.items, { id: 'vms', label: t('views.vms') }] : localViews.items,
+    onChange: (id) => {
+      if (id !== 'vms') chooseView(id);
+      else if (vms) followPageLink(vms, go);
+    },
+  };
   const header: PageHeaderProps = {
     title: t('title'),
     subtitle: view === 'computers' ? t('subtitle') : t(`subtitle.${view}`),
@@ -376,12 +508,17 @@ export default function ComputersPage() {
     // The page's one primary: the floating button at phone width; with a detail open it turns secondary.
     ...(allows(caps, 'create') && !noComputers
       ? sel === undefined
-        ? { primary: { label: t('action.get'), icon: 'plus' as const, onPress: () => openOverlay({ kind: 'create' }) } }
+        ? {
+            primary: { label: t('action.get'), icon: 'plus' as const, onPress: getComputer },
+            // The browser's head has Rent servers itself (below); in the terminal the servers' own view has it as its first button.
+            ...(hostEnv().browserPage !== true && view === 'computers' && ownAccount && out.has.market
+              ? { actions: <>{hint}<Button variant="secondary" onPress={() => out.market()}>{t('srv.market')}</Button></> } : {}),
+          }
         : {
             actions: (
               <>
                 {hint}
-                <Button variant="secondary" icon="plus" onPress={() => openOverlay({ kind: 'create' })}>{t('action.get')}</Button>
+                <Button variant="secondary" icon="plus" onPress={getComputer}>{t('action.get')}</Button>
               </>
             ),
           }
@@ -392,7 +529,8 @@ export default function ComputersPage() {
     <>
       <span className={SR_ONLY} role="status">{said}</span>{/* spoken result of Switch to this computer, which answers in place with no toast */}
       <CreateDrawer
-        isOpen={overlay?.kind === 'create'}
+        isOpen={getOpen || overlay?.kind === 'create'}
+        {...(overlay?.kind === 'create' && overlay.server ? { startServer: placeShown?.find((x) => x.name === overlay.server)?.id ?? overlay.server } : {})}
         servers={placeShown}
         serversError={place.isError}
         serverError={place.error}
@@ -407,23 +545,26 @@ export default function ComputersPage() {
         projectsError={projects.isError ? (projects.error ?? true) : undefined}
         // Resolves with the read (joining one in flight): Get a computer judges a project made there by it.
         onProjectsRetry={() => projects.refetch({ cancelRefetch: false })}
-        onClose={closeOverlay}
+        onClose={getOpen ? () => closeForm('get-computer') : closeOverlay}
         onDone={() => void reload()}
       />
-      <StopConfirm c={stopFor} op={overlay?.kind === 'restart' ? 'restart' : 'stop'} onClose={closeOverlay} onConfirm={(c) => void lifecycle.run(c, overlay?.kind === 'restart' ? 'restart' : 'stop')} />
-      <ConfirmDialog overlayId="computers-view-confirm-dialog"
-        isOpen={bulk !== null}
-        onOpenChange={(o) => !o && setBulk(null)}
+      {updates.choices && <GroupQuestion choices={updates.choices} eligible={updates.eligible} versions={versions} realmsOf={updates.realmsOf} close={updates.close} />}
+      <StopConfirm c={stopFor} op={stopOp ?? 'stop'} onClose={closeOverlay} onConfirm={(c) => void (stopOp === 'force-stop' ? lifecycle.force(c) : lifecycle.run(c, stopOp ?? 'stop', true))} />
+      <ConfirmDialog sign="computer" overlayId="computers-view-confirm-dialog"
+        key={batch}
+        isOpen={bulk !== null && !bulkStale}
+        onOpenChange={(o) => !o && closeBatch()}
         title={bulk ? t(`bulk.${bulk.op}.title`, { count: bulkRows.length }) : ''}
         body={t('bulk.body')}
+        consequences={bulkRows.map((c) => c.name)}
         confirmIcon={bulk?.op === 'stop' ? 'stop' : 'reload'}
         confirmLabel={bulk ? t(`menu.${bulk.op}`) : ''}
         onConfirm={() => {
-          if (bulk) {
+          if (bulk && !bulkStale) {
             for (const c of bulkRows) void lifecycle.run(c, bulk.op);
-            bulk.clear();
+            bulk.clear?.();
           }
-          setBulk(null);
+          closeBatch();
         }}
       />
       <RenameDialog c={overlay?.kind === 'rename' ? overlay.c : null} onClose={closeOverlay} onDone={() => void reload()} />
@@ -431,6 +572,7 @@ export default function ComputersPage() {
       {/* One delete dialog for the page: a project's Computers tab opens it for an expired computer too (expired: the base
           host's delete). Keyed by that, so a mount never switches its change. */}
       <DeleteComputer key={overlay?.kind === 'delete' && overlay.expired ? 'expired' : 'live'} c={overlay?.kind === 'delete' ? overlay.c : null} expired={overlay?.kind === 'delete' && overlay.expired === true} onClose={closeOverlay} onDone={() => { if (selNow.current === sel) select(undefined); void reload(); }} onStale={() => void reload()}
+        {...(allows(caps, 'create') ? { onGet: getComputerOn } : {})}
         {...(overlay?.kind === 'delete' && overlay.guided ? { onRefused: openGuided } : {})} />
       <MakeDefaultConfirm c={overlay?.kind === 'makeDefault' ? overlay.c : null} onClose={closeOverlay} />
       {/* The guided delete of the default, mounted only while open and once per opening; once another computer is the
@@ -443,10 +585,10 @@ export default function ComputersPage() {
           {...(overlay.refused ? { refused: overlay.refused } : {})}
           onClose={closeOverlay}
           onDelete={openDelete}
-          {...(allows(caps, 'create') ? { onGet: () => openOverlay({ kind: 'create' }) } : {})}
+          {...(allows(caps, 'create') ? { onGet: getComputerOn } : {})}
         />
       ) : null}
-      <SshDrawer c={overlay?.kind === 'ssh' ? overlay.c : null} onClose={closeOverlay} onDone={() => void reload()} />
+      <SshDrawer c={overlay?.kind === 'ssh' ? overlay.c : null} canChange={allows(caps, 'sshKey')} onClose={closeOverlay} onDone={reload} />
       <RealmsDrawer
         c={overlay?.kind === 'realms' ? overlay.c : null}
         realms={realms.data}
@@ -473,7 +615,8 @@ export default function ComputersPage() {
     <>
       <HeldRedeem />
       <HeldDeletes listed={listRead && absence !== 'loading' ? list.map((c) => c.id) : undefined} onDone={() => void reload()} />
-      <MakingNote computers={list} />
+      {/* On the page of one computer only what concerns that one. */}
+      <MakingNote computers={selected ? list?.filter((c) => c.id === selected.id) : list} />
     </>
   );
 
@@ -486,62 +629,91 @@ export default function ComputersPage() {
   // every one, as before. The header always draws (a required block). Both roots keep `faq={{ items }}` as written, the
   // form the FAQ check reads as one root over the list and its detail; the template drops it when the theme leaves it out.
   const tableArr = arrangement.screen(view, view === 'computers' ? 'table' : 'main');
-  const tableRoot = (tableHeader: PageHeaderProps, body: ReactNode, extra: { notice?: 'held' | 'outside'; strip?: boolean } = {}) => (
-    <>
-      <TablePage
-        faq={{ items }}
-        header={tableHeader}
-        views={views}
-        notice={extra.notice === 'held' ? heldDeletes : extra.notice === 'outside' ? <Band>{t('proj.outsideNote')}</Band> : undefined}
-        stats={extra.strip && list && list.length > 0 ? <StatStrip computers={list} servers={servers.data} /> : undefined}
-        arrangement={tableArr}
-        blocks={{ notice: extra.notice === 'outside' ? 'computers.projects-note' : 'computers.held', stats: 'computers.stats', children: TABLE_BLOCK[view], faq: 'computers.faq' }}
-      >
-        {body}
-      </TablePage>
-      {overlays}
-    </>
-  );
+  const tableRoot = (tableHeader: PageHeaderProps, body: ReactNode, extra: { notice?: 'held' | 'outside'; strip?: boolean } = {}) => {
+    const blocks = { notice: extra.notice === 'outside' ? 'computers.projects-note' : 'computers.held', stats: 'computers.stats', children: TABLE_BLOCK[view], faq: 'computers.faq' };
+    const notice = extra.notice === 'held' ? heldDeletes : extra.notice === 'outside' ? <Band>{t('proj.outsideNote')}</Band> : undefined;
+    const strip = extra.strip && list && list.length > 0 ? list : undefined;
+    // The browser has the Hub's shared page head; the terminal keeps the table page.
+    if (hostEnv().browserPage === true) {
+      // Rent servers stands beside New computer while there is room, else first behind "...". The page of an account without a
+      // server shows the plans itself.
+      const rentable = ownAccount && out.has.market, rentInHead = rentable && !phone && !narrow && ((list?.length ?? 0) > 0 || (servers.data?.length ?? 0) > 0);
+      // The two other sorts have no block of their own for the counts: they follow the head they share.
+      const counted = view === 'computers' ? keepSlot(strip, 'stats', tableArr, blocks) : strip;
+      const primary = tableHeader.primary;
+      return (
+        <>
+          <LookPage>
+            <PageLead
+              // All, by server and by project are one page in three sorts: one head.
+              title={t('title')}
+              // What the page is for; what needs the person stands after it, the counts over the list. A phone has the plain sentence
+              // behind the "?", and what needs the person over the list.
+              why={phone ? tableHeader.subtitle : (
+                <span className={wall.says} data-press-room="lines">
+                  <span className={wall.sentence}>{tableHeader.subtitle}</span>
+                  {counted ? <WallWords part="needs" computers={counted} whole={whole} servers={servers.data} /> : null}
+                </span>
+              )}
+              scene="computers"
+              // The Hub's left menu switches between computers, projects, servers and VMs.
+              more={(
+                <>
+                  {hintOpen ? hint : null}
+                  <ActionMenu label={t('head.more')} items={[
+                    ...(rentable && !rentInHead ? [{ id: 'server', label: t('srv.market'), icon: 'server' as const, onAction: () => out.market() }] : []),
+                    ...(canNewProject && list !== undefined && list.length > 0 ? [{ id: 'project', label: t('proj.new'), icon: 'plus' as const, opens: true, onAction: () => setNewProject(true) }] : []),
+                    { id: 'hint', label: t('head.agent'), icon: 'agent', opens: true, onAction: () => setHintOpen(true) },
+                    ...(canAccess && counted ? [{ id: 'access', label: t('head.askAccess'), icon: 'sparkle' as const, opens: true, onAction: () => setReview(true) }] : []),
+                  ]} />
+                </>
+              )}
+              action={primary || rentInHead ? (
+                <>
+                  {rentInHead ? <Button variant="secondary" iconEnd="chevron-right" onPress={() => out.market()}>{t('srv.market')}</Button> : null}
+                  {primary ? <Button variant="primary" {...(primary.icon ? { icon: primary.icon } : {})} onPress={primary.onPress}>{primary.label}</Button> : null}
+                </>
+              ) : undefined}
+            />
+            {counted ? (
+              <div className={wall.line} data-over-list="">
+                <WallWords part={phone ? 'all' : 'calm'} computers={counted} whole={whole} servers={servers.data} onGet={allows(caps, 'create') ? getComputer : undefined} />
+                <WallCounts computers={counted} whole={whole} />
+              </div>
+            ) : null}
+            {keepSlot(notice, 'notice', tableArr, blocks)}
+            <div data-head-main="">{keepSlot(body, 'children', tableArr, blocks)}</div>
+            {keepSlot(<Faq faq={{ items }} titleLevel={2} />, 'faq', tableArr, blocks)}
+          </LookPage>
+          {overlays}
+        </>
+      );
+    }
+    return (
+      <>
+        <TablePage
+          faq={{ items }}
+          header={tableHeader}
+          views={views}
+          notice={notice}
+          stats={strip ? <StatStrip computers={strip} servers={servers.data} /> : undefined}
+          arrangement={tableArr}
+          blocks={blocks}
+        >
+          {body}
+        </TablePage>
+        {overlays}
+      </>
+    );
+  };
 
   const zero = (
-    <ZeroState onDone={() => void reload()} onCreate={allows(caps, 'create') ? () => openOverlay({ kind: 'create' }) : undefined} onImport={allows(caps, 'realms') ? () => openOverlay({ kind: 'import' }) : undefined} realmCount={realms.data?.length ?? 0} />
+    <ZeroState onDone={() => void reload()} onCreate={allows(caps, 'create') ? getComputer : undefined} onImport={allows(caps, 'realms') ? () => openOverlay({ kind: 'import' }) : undefined} realmCount={realms.data?.length ?? 0} />
   );
   // An account with no server at all: Servers and Projects have nothing to list, and say what Computers says.
-  const noServer = noComputers && ownAccount && !setup.isError && isNoServer(setup.data?.kind) && !setup.data?.preparing && servers.data?.length === 0 && !servers.isError
+  const noServer = noComputers && ownAccount && !setup.isError && (isNoServer(setup.data?.kind) || serverStep(setup.data) === 'claim') && !setup.data?.preparing && servers.data?.length === 0 && !servers.isError
     && !subs.isError && !!subs.data && !subs.data.settling && !subs.data.failed && !subs.data.more && subs.data.items.length === 0;
   const zeroIn = <ZeroWrap><HeldRedeem />{zero}</ZeroWrap>;
-
-  if (view === 'projects') {
-    // Once read, the card stays through a re-read (projectsLoading is true again then): a half-typed code is kept.
-    const zeroHere = noServer && !projects.isPending && !projectsError && shownProjects?.length === 0;
-    // The header keeps the title (the switch is the page's view tabs); its primary is New project, never Get a computer. A note about
-    // projects outside the realm goes in the page's notice slot, never flush against the table.
-    const outside = shownProjects?.some((p) => p.outside) ?? false;
-    return tableRoot(
-      { title: header.title, subtitle: header.subtitle, actions: hint, ...(canNewProject && !zeroHere ? { primary: { label: t('proj.new'), icon: 'plus' as const, onPress: () => setNewProject(true) } } : {}) },
-      <ProjectsView
-        projects={projectsLoading && (shownProjects?.length ?? 0) === 0 ? undefined : shownProjects}
-        computers={list}
-        everyone={everyone}
-        realms={realms.data}
-        loading={projectsLoading}
-        error={projectsError}
-        onRetry={retryProjects}
-        newOpen={newProject}
-        onNewClose={() => setNewProject(false)}
-        onDeleteExpired={(c) => openOverlay({ kind: 'delete', c, expired: true })}
-        zero={zeroHere ? zeroIn : undefined}
-      />,
-      { notice: outside ? 'outside' : undefined },
-    );
-  }
-
-  if (view === 'servers') {
-    return tableRoot(
-      out.has.market && !noServer ? { ...header, primary: { label: t('srv.market'), onPress: () => out.market() } } : header,
-      <ServersView servers={servers.data} subs={subs.data} subsError={subs.error} computers={list} read={howRead} everyone={everyone} sure={sure} known={{ computers: !computers.isError, subs: !subs.isError }} loading={servers.isPending} error={servers.error} onRetry={() => (void servers.refetch(), subs.refetch(), retryList(), every.retry())} zero={noServer ? zeroIn : undefined} />,
-    );
-  }
 
   // The list's switches and actions sit in its toolbar while there is room and in the view menu when it is tight
   // (ComputersList adds Ask the Agent, at every width: the kit folds it into the view menu when the toolbar is tight).
@@ -551,7 +723,102 @@ export default function ComputersPage() {
   ];
   // One Refresh in the toolbar (the kit's, at the end): while usage shows it reads the usage again too, so the toolbar has
   // no second reload icon of its own.
-  const refreshList = () => { retryList(); if (usageOn) void usage.refetch(); };
+  const refreshList = () => {
+    retryList();
+    if (sort === 'project') retryProjects();
+    // By server: the servers, their subscriptions and the account's own list stand on the page too.
+    if (sort === 'server') { void servers.refetch(); subs.refetch(); every.retry(); }
+    if (usageOn) void usage.refetch();
+  };
+  const listProps: ComputersListProps = {
+    computers: list,
+    versions,
+    projects: shownProjects,
+    realms: realms.data,
+    caps,
+    currentId,
+    toolbarNote: updates.note,
+    newVersion: updates.newVersion,
+    loading: computers.isPending,
+    error: listError,
+    onRetry: retryList,
+    onRefresh: refreshList,
+    ops: lifecycle.ops,
+    usage: usageOn ? usage.data : undefined,
+    usageOn,
+    servers: serverOptions,
+    planOf: place.data ? planOf : undefined,
+    serverFor: (c: Computer) => serverOf(c, place.data),
+    onAction,
+    onBulk,
+    ...(allows(caps, 'create') ? { onGetOn: (server: string) => openOverlay({ kind: 'create', server }) } : {}),
+    toolbarActions: sel === undefined && !narrow ? toolbarActions : undefined,
+    explainAll: sel === undefined && canExplainAll,
+    usageFilter: sel === undefined && narrow ? { on: usageOn, onChange: setUsageOn } : undefined,
+    empty: (
+      <EmptyState
+        icon="computer"
+        picture={<Drawing art={artComputerNone} />}
+        title={t('empty.title')}
+        body={t('empty.body')}
+        action={allows(caps, 'create') ? <Button icon="plus" onPress={getComputer}>{t('action.get')}</Button> : undefined}
+      />
+    ),
+  };
+  // Once read, the card stays through a re-read (projectsLoading is true again then): a half-typed code is kept.
+  const zeroHere = noServer && !projects.isPending && !projectsError && shownProjects?.length === 0;
+  const projectsProps: ComponentProps<typeof ProjectsView> = {
+    projects: projectsLoading && (shownProjects?.length ?? 0) === 0 ? undefined : shownProjects,
+    computers: list,
+    everyone,
+    realms: realms.data,
+    loading: projectsLoading,
+    error: projectsError,
+    onRetry: retryProjects,
+    newOpen: newProject && canNewProject && !zeroHere,
+    onNewClose: () => closeForm('new-project'),
+    onDeleteExpired: (c) => openOverlay({ kind: 'delete', c, expired: true }),
+    zero: zeroHere ? zeroIn : undefined,
+  };
+  const serversProps: ComponentProps<typeof ServersView> = {
+    servers: servers.data,
+    subs: subs.data,
+    subsError: subs.error,
+    computers: list,
+    read: howRead,
+    everyone,
+    sure,
+    known: { computers: !computers.isError, subs: !subs.isError },
+    loading: servers.isPending,
+    error: servers.error,
+    onRetry: () => (void servers.refetch(), subs.refetch(), retryList(), every.retry()),
+    zero: noServer ? zeroIn : undefined,
+    serverFilters: onServer !== undefined,
+  };
+  const web = hostEnv().browserPage === true;
+  // All computers are one picture in three orders and two forms (parts/inside/all).
+  const sorted = (by: Sort) => (
+    <AllComputers sort={by} list={listProps} servers={serversProps} projects={projectsProps} onNewProject={canNewProject ? () => setNewProject(true) : undefined} />
+  );
+
+  if (view === 'projects') {
+    // In the terminal the header keeps the title (the switch is the page's view tabs) and its primary is New project, never Get a
+    // computer. A note about projects outside the realm goes in the page's notice slot, never flush against the table.
+    const outside = shownProjects?.some((p) => p.outside) ?? false;
+    return tableRoot(
+      web ? header : { title: header.title, subtitle: header.subtitle, actions: hint, ...(canNewProject && !zeroHere ? { primary: { label: t('proj.new'), icon: 'plus' as const, onPress: () => setNewProject(true) } } : {}) },
+      sorted('project'),
+      { notice: outside ? 'outside' : undefined, strip: web },
+    );
+  }
+
+  if (view === 'servers') {
+    return tableRoot(
+      !web && out.has.market && !noServer ? { ...header, primary: { label: t('srv.market'), onPress: () => out.market() } } : header,
+      sorted('server'),
+      { strip: web },
+    );
+  }
 
   if (noComputers) {
     return tableRoot(
@@ -561,79 +828,62 @@ export default function ComputersPage() {
     );
   }
 
-  const listEl = (
-    <ComputersList
-      computers={list}
-      projects={shownProjects}
-      realms={realms.data}
-      caps={caps}
-      currentId={currentId}
-      loading={computers.isPending}
-      error={listError}
-      onRetry={retryList}
-      onRefresh={refreshList}
-      ops={lifecycle.ops}
-      usage={usageOn ? usage.data : undefined}
-      usageOn={usageOn}
-      servers={serverOptions}
-      planOf={place.data ? planOf : undefined}
-      serverFor={(c: Computer) => serverOf(c, place.data)}
-      onAction={onAction}
-      onBulk={onBulk}
-      toolbarActions={sel === undefined && !narrow ? toolbarActions : undefined}
-      explainAll={sel === undefined && canExplainAll}
-      usageFilter={sel === undefined && narrow ? { on: usageOn, onChange: setUsageOn } : undefined}
-      empty={
-        <EmptyState
-          icon="computer"
-          picture={<Drawing art={artComputerNone} />}
-          title={t('empty.title')}
-          body={t('empty.body')}
-          action={allows(caps, 'create') ? <Button icon="plus" onPress={() => openOverlay({ kind: 'create' })}>{t('action.get')}</Button> : undefined}
-        />
-      }
-    />
-  );
-
   if (sel === undefined) {
-    return tableRoot(header, listEl, { strip: true, notice: 'held' });
+    return tableRoot(header, sorted(sort), { strip: true, notice: 'held' });
   }
+  const listEl = <ComputersList {...listProps} />;
 
   // The item screen's blocks (computers/item), named in `blocks`: a block the theme's arrangement leaves out is not
   // drawn; FULL draws every one, as before. The header always draws, as on the table screens.
   const itemArr = arrangement.screen('computers', 'item');
+  const opened = selected ? (
+    <DetailView
+      c={selected}
+      projects={shownProjects}
+      realms={realms.data}
+      caps={caps}
+      current={selected.id === currentId}
+      op={lifecycle.ops[selected.id]}
+      usageOn={usageOn}
+      onUsageOn={setUsageOn}
+      onAction={onAction}
+      onOverlay={(kind, extra) => openOverlay({ kind, c: selected, ...extra })}
+      onCheck={() => void lifecycle.check(selected)}
+      onDismiss={() => lifecycle.dismiss(selected)}
+      onForget={() => lifecycle.forget(selected)}
+      programOps={programOps}
+    />
+  ) : null;
+  // The left menu holds the other computers, so in the browser an opened one is a page of its own.
+  if (opened && hostEnv().browserPage === true) {
+    const itemBlocks = { banner: 'computers.held', faq: 'computers.faq' };
+    return (
+      <>
+        <LookPage>
+          {opened}
+          {keepSlot(heldDeletes, 'banner', itemArr, itemBlocks)}
+          {keepSlot(<Faq faq={{ items }} titleLevel={2} />, 'faq', itemArr, itemBlocks)}
+        </LookPage>
+        {overlays}
+        {hintOpen ? hint : null}
+      </>
+    );
+  }
   return (
     <>
       <ListDetailPage
         storageKey="computers"
-        listWidth={288}
+        // The opened computer has the whole page: the menu names the others, the wall shows them.
+        detailAt="replace"
         faq={{ items }}
         header={header}
         // On a phone with a computer open, only "< Computers" leads back (as Programs): no page tabs above it.
-        views={narrow ? undefined : views}
         banner={heldDeletes}
         list={listEl}
         arrangement={itemArr}
         blocks={{ banner: 'computers.held', list: 'computers.list', faq: 'computers.faq' }}
         detail={
-          selected ? (
-            <DetailView
-              c={selected}
-              projects={shownProjects}
-              realms={realms.data}
-              caps={caps}
-              current={selected.id === currentId}
-              op={lifecycle.ops[selected.id]}
-              usageOn={usageOn}
-              onUsageOn={setUsageOn}
-              onAction={onAction}
-              onOverlay={(kind, extra) => openOverlay({ kind, c: selected, ...extra })}
-              onCheck={() => void lifecycle.check(selected)}
-              onDismiss={() => lifecycle.dismiss(selected)}
-              onForget={() => lifecycle.forget(selected)}
-              programOps={programOps}
-            />
-          ) : pick.length > 0 ? (
+          opened ? opened : pick.length > 0 ? (
             <PickComputer computers={pick} partial={!readToEnd && !waiting} serverFor={(c) => serverOf(c, place.data)} />
           ) : listRead && !named && absence !== 'loading' ? (
             // A failed later page carries its Details fold here too: the one-pane layout hides the list's band.
@@ -641,7 +891,7 @@ export default function ComputersPage() {
               icon={absence === 'gone' ? 'warn' : 'info'}
               title={absence === 'gone' ? t('detail.gone') : t('detail.notListed')}
               body={absence === 'gone' ? t('detail.goneBody') : absence === 'failed' ? <>{t('detail.listFailed')}{listError ? <> <ErrorDetails error={listError} mode="button" /></> : null}</> : t('detail.notListedBody')}
-              action={<Button onPress={absence === 'gone' ? () => select(undefined) : retryList}>{absence === 'gone' ? t('detail.back') : t('detail.readAgain')}</Button>}
+              action={absence === 'gone' ? <BackButton onPress={() => select(undefined)}>{t('detail.back')}</BackButton> : <Button onPress={retryList}>{t('detail.readAgain')}</Button>}
             />
           ) : null
         }
@@ -650,5 +900,7 @@ export default function ComputersPage() {
     </>
   );
 }
+
+ComputersPage.Ahead = ComputersAhead;
 
 export { ErrorState, OutcomeBanner };

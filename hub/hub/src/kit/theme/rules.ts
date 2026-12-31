@@ -50,7 +50,7 @@ export function opaqueProblems(theme: TokenMap): string[] {
 
 /** Tokens used as text: each reads at 4.5:1 on every ground in GROUNDS. A link, a text button's dark action colour
  *  (kit/controls/Link.module.css `.ink`) and its pressed colours (the destructive one too) are text too. */
-export const TEXT = ['--hx-ink', '--hx-code-blue', '--hx-code-purple', '--hx-muted', '--hx-muted-text', '--hx-faint', '--hx-danger', '--hx-danger-text', '--hx-warn', '--hx-warn-text', '--hx-ok', '--hx-heading', '--hx-code-pink', '--hx-do-text', '--hx-do-pressed', '--hx-do-danger-pressed', '--hx-link'] as const;
+export const TEXT = ['--hx-ink', '--hx-code-blue', '--hx-code-purple', '--hx-muted', '--hx-muted-text', '--hx-faint', '--hx-danger', '--hx-danger-text', '--hx-warn', '--hx-warn-text', '--hx-ok', '--hx-heading', '--hx-code-pink', '--hx-code-word', '--hx-code-key', '--hx-code-str', '--hx-code-num', '--hx-code-fn', '--hx-do-text', '--hx-do-pressed', '--hx-do-danger-pressed', '--hx-link'] as const;
 /** Grounds text sits on. The onboarding card (--hx-tour-plate) and its learning stage (--hx-tour-stage) carry body text
  *  too, as do the referral ticket's face and stub. */
 export const GROUNDS = ['--hx-bg', '--hx-card', '--hx-sec-bg', '--hx-raised', '--hx-fill', '--hx-input-bg', '--hx-tour-plate', '--hx-tour-stage', '--hx-ticket-face', '--hx-ticket-stub'] as const;
@@ -753,10 +753,10 @@ export const FEATURE_EDGES = ['--hx-feature-edge', '--hx-feature-frame', '--hx-f
  *  each to its rule): at rest, now, warn and danger 4.5:1; the done node's tick, a graphic, 3:1. */
 export const TRACK_PAIRS: Readonly<Record<string, Pair>> = {
   '.node': { fg: '--hx-muted', bg: '--hx-plate-bg', floor: 4.5 },
-  '.state_now .node': { fg: '--hx-ink', bg: '--hx-plate-bg', floor: 4.5 },
+  '.state_now .node': { fg: '--hx-on-ink', bg: '--hx-ink', floor: 4.5 },
   '.tone_warn .node': { fg: '--hx-on-warn', bg: '--hx-warn-fill', floor: 4.5 },
   '.tone_danger .node': { fg: '--hx-plate-bg', bg: '--hx-danger', floor: 4.5 },
-  '.state_done .node': { fg: '--hx-on-ink', bg: '--hx-ink', floor: 3 },
+  '.state_done .node': { fg: '--hx-acc-ink', bg: '--hx-acc', floor: 3 },
 };
 /** A popover row's text, on the popover and on its focused row (--pop-hover laid over --pop-bg). */
 export const POP_TEXT = ['--hx-ink', '--hx-muted', '--hx-faint'] as const;
@@ -959,8 +959,6 @@ export interface BrandPair {
   readonly ground: string;
   readonly washes?: readonly string[];
 }
-const UNREAD_ROW = ['bare', '--dt-mark-wash-ink', '--dt-mark-wash-acc', '--hx-hover', '--hx-selected'] as const;
-const READ_ROW = ['bare', '--hx-hover', '--hx-selected'] as const;
 /** Every place the Hub draws the mark in theme colours (the QR code's mark is its own fixed ink on white: no theme
  *  reaches it). */
 export const BRAND_PAIRS: Readonly<Record<string, BrandPair>> = {
@@ -970,33 +968,24 @@ export const BRAND_PAIRS: Readonly<Record<string, BrandPair>> = {
   maintenanceLogo: { mark: '--hx-ink', ground: '--hx-bg' },
   gridLit: { mark: '--hx-mark-lit', ground: '--hx-bg' },
   gridMark: { mark: '--hx-ink', ground: '--hx-bg' },
+  connectHead: { mark: '--hx-acc-ink', ground: '--hx-acc' },
   mapPin: { mark: '--hx-acc-ink', ground: '--hx-acc' },
   workBar: { mark: '--hx-muted', ground: '--hx-card' },
   currentRow: { mark: '--nav-pick-ink', ground: '--nav-pick' },
-  agentSummary: { mark: '--hx-verdict-bg', ground: '--hx-acc' },
   modelRow: { mark: '--hx-ink', ground: '--hx-card' },
   modelRowChosen: { mark: '--hx-ink', ground: '--hx-raised' },
   computerInclusion: { mark: '--hx-feature-ink', ground: '--hx-feature-bg' },
   disconnect: { mark: '--hx-danger', ground: '--hx-raised' },
-  supportAuthor: { mark: '--hx-ink', ground: '--hx-card' },
   managedEntry: { mark: '--hx-verdict-good', ground: '--hx-verdict-bg' },
   install: { mark: '--hx-ink', ground: '--hx-card' },
   agentsRailNow: { mark: '--hx-ink', ground: '--hx-card', washes: ['--hx-selected'] },
   agentsRail: { mark: '--hx-rail-tile-text', ground: '--hx-card' },
-  agentsList: { mark: '--hx-ink', ground: '--hx-card' },
   agentsEmpty: { mark: '--hx-acc', ground: '--hx-verdict-bg' },
   agentChip: { mark: '--hx-btn-text', ground: '--hx-btn-plate' },
-  feedUnread: { mark: '--hx-ink', ground: '--hx-card', washes: UNREAD_ROW },
-  feedUnreadDanger: { mark: '--hx-danger', ground: '--hx-card', washes: UNREAD_ROW },
-  feedUnreadWarn: { mark: '--hx-warn', ground: '--hx-card', washes: UNREAD_ROW },
-  feedRead: { mark: '--hx-muted', ground: '--hx-card', washes: READ_ROW },
-  feedReadDanger: { mark: '--hx-danger-quiet', ground: '--hx-card', washes: READ_ROW },
-  feedReadWarn: { mark: '--hx-warn-quiet', ground: '--hx-card', washes: READ_ROW },
-  noticeHead: { mark: '--hx-muted', ground: '--hx-card' },
-  noticeHeadOnePane: { mark: '--hx-muted', ground: '--hx-bg' },
-  newsCard: { mark: '--hx-ink', ground: '--hx-raised' },
-  agentPick: { mark: '--hx-card', ground: '--hx-ink' },
+  areasLogo: { mark: '--hx-ink', ground: '--hx-sidebar' },
+  doorLogo: { mark: '--hx-ink', ground: '--hx-bg' },
   feedAsker: { mark: '--hx-ink', ground: '--hx-card' },
+  feedDraft: { mark: '--hx-ink', ground: '--hx-bg' },
 };
 
 /** Yellow: a light colour whose blue is well below its red and green (the brand's #ef2 and every press of it). */
@@ -1261,8 +1250,6 @@ export const TINTED_GROUNDS: Readonly<Record<string, TintedGround>> = {
   '--hx-tag-ok-bg': { under: WASH_GROUNDS, text: false, inks: ['--hx-tag-ok-ink'] },
   // The ok band.
   '--hx-notice-ok': { under: WASH_GROUNDS, text: true, inks: ['--hx-notice-text'] },
-  // The FAQ's title bar (a hairline wash in dark).
-  '--hx-faq-bar-bg': { under: ['--hx-faq-well'], text: false, inks: ['--hx-ink'] },
   // The soft accent: a flashed message, a fresh key, a fresh log line, the selection, an accent tag, the accent band.
   '--hx-acc-soft': { under: WASH_GROUNDS, text: true, inks: ['--hx-notice-text'] },
   // A table row marked with the accent.
@@ -1274,6 +1261,25 @@ export const TINTED_GROUNDS: Readonly<Record<string, TintedGround>> = {
   '--hx-acc': { under: [], text: false, inks: ['--hx-acc-ink', '--hx-acc-text-on'] },
   '--hx-acc-hover': { under: [], text: false, inks: ['--hx-acc-ink'] },
   '--hx-acc-press': { under: [], text: false, inks: ['--hx-acc-ink'] },
+  // A person's own message, what waits for an answer, the menu row one is on, and the tile of an app that runs.
+  '--me-bg': { under: [], text: true, inks: ['--night-muted'] },
+  '--ask-bg': { under: [], text: true, inks: ['--hx-notice-text'] },
+  '--here-bg': { under: [], text: false, inks: ['--here-ink', '--hx-link'] },
+  '--run-ground': { under: ['--hx-card'], text: true, inks: ['--run-word'] },
+  // Small plates with a sign or a letter in the ground's own colour.
+  '--hx-selected-bar': { under: [], text: false, inks: ['--hx-card', '--hx-bg'] },
+  '--hx-ok': { under: [], text: false, inks: ['--hx-card', '--hx-on-ink'] },
+  // The tint of a chosen entry of a list, and of an added line, each as its stylesheet writes it. The blue's own
+  // grounds stand in tinted.test.ts (BLUE_GROUNDS) and are judged there: code may not name the blue (hub/no-raw-color).
+  'color-mix(in srgb, var(--here-ink) 12%, transparent)': { under: WASH_GROUNDS, text: false, inks: ['--here-ink'] },
+  'color-mix(in srgb, var(--here-ink) 10%, var(--here-bg))': { under: [], text: false, inks: ['--here-ink'] },
+  'color-mix(in srgb, var(--hx-acc) 26%, var(--hx-card))': { under: [], text: true, inks: [] },
+  'color-mix(in srgb, var(--hx-focus) 8%, var(--pop-bg))': { under: [], text: true, inks: [] },
+  'color-mix(in srgb, var(--hx-selected-bar) 6%, var(--hx-raised))': { under: [], text: true, inks: [] },
+  'color-mix(in srgb, var(--hx-ok) 10%, transparent)': { under: WASH_GROUNDS, text: true, inks: ['--hx-ok', '--hx-danger-text'] },
+  'color-mix(in srgb, var(--hx-link) 14%, var(--hx-card))': { under: [], text: true, inks: [] },
+  'color-mix(in srgb, var(--hx-link) 8%, transparent)': { under: WASH_GROUNDS, text: true, inks: [] },
+  'color-mix(in srgb, var(--hx-link) 14%, transparent)': { under: WASH_GROUNDS, text: true, inks: ['--hx-link', '--here-ink'] },
   // A log mark's selected text.
   'color-mix(in srgb, var(--hx-acc-ink) 30%, var(--hx-acc))': { under: [], text: false, inks: ['--hx-acc-ink'] },
 };
@@ -1296,9 +1302,9 @@ function tintedRatio(theme: TokenMap, fg: string, ground: string, backdrop: stri
  *  apart, each against Hoody's own reading over that ground (one backdrop never excuses another); a ground opaque in
  *  both maps is judged once. A ground drawn in the sidebar is also judged on the sidebar's own map (`side`, the charcoal
  *  sidebar), held to the same floors. Hoody's own map meets every floor (each is at most Hoody's measure). */
-export function tintedTextProblems(theme: TokenMap, hoody: TokenMap, side?: TokenMap): string[] {
+export function tintedTextProblems(theme: TokenMap, hoody: TokenMap, side?: TokenMap, grounds: Readonly<Record<string, TintedGround>> = TINTED_GROUNDS): string[] {
   const bad: string[] = [];
-  for (const [ground, g] of Object.entries(TINTED_GROUNDS)) {
+  for (const [ground, g] of Object.entries(grounds)) {
     const maps: [TokenMap, string][] = [[theme, ''], ...(side && g.side ? [[side, ' (charcoal sidebar)'] as [TokenMap, string]] : [])];
     for (const ink of tintedInks(g))
       for (const [map, where] of maps) {
@@ -1364,6 +1370,7 @@ export const STACK_INNER = [
 export const STACK_INKS: readonly string[] = [
   '--hx-btn-text', '--hx-btn-icon', '--hx-ink', '--hx-muted', '--hx-faint', '--hx-danger', '--hx-link', '--hx-do-pressed', '--hx-do-text', '--hx-do-danger-pressed',
   '--hx-code-blue', '--hx-code-purple', '--hx-muted-text', '--hx-danger-text', '--hx-warn', '--hx-warn-text', '--hx-ok', '--hx-heading', '--hx-code-pink',
+  '--hx-code-word', '--hx-code-key', '--hx-code-str', '--hx-code-num', '--hx-code-fn',
 ];
 
 /** The stacks a judge reads: outer and inner washes, inks, and the grounds each outer wash is laid over. */
@@ -1459,7 +1466,7 @@ export function madeProblems(theme: TokenMap, mode: Mode, hoody: TokenMap, side?
  * `/charcoal` entry names what the charcoal sidebar adds to its look's own entry. Keys name shipped looks only: a made
  * theme has no entry, so every floor binds it in full.
  */
-export const SHORTFALLS: Readonly<Record<string, readonly string[]>> = {
+const NAMED = {
   // Hoody's own faint text under its press wash: 4.45:1 on the page (light); 4.17:1 on a raised layer and the popover,
   // 4.28:1 under a selected row on a raised layer (dark).
   'hoody/light': ['press: --hx-faint on --hx-press over --hx-bg'],
@@ -1470,22 +1477,40 @@ export const SHORTFALLS: Readonly<Record<string, readonly string[]>> = {
   'paper/light': ['bar-line: --hx-panel-line on --hx-bg', 'distinct-step: --hx-hover against --hx-card', 'distinct-role: --hx-danger-fill against --hx-ink'],
   // Paper's dark terracotta accent sits 0.052 from the warning fill, under ACC_WARN_FLOOR.
   'paper/dark': ['warm: --hx-acc against --hx-warn-fill'],
-  // The bar line 1.27:1 on the page under the bar and 1.35:1 on the bar; the hovered and selected rows; the mint accent's
-  // hover step.
+  // hoody.com's hairlines in place of outlines. The bar line 1.28:1. A button's frame 1.43:1: its words (4.5:1), its white
+  // plate and the depth under it say button, and a field, which has no words of its own, keeps 3:1. The picked segment's edge
+  // 1.28:1: its words are ink beside muted ones, 3:1 between the two. The plate of a summary card is an ordinary card.
+  // kit/themes/studio.test.ts holds what stands in for each line.
   'studio/light': [
-    'bar-line: --hx-panel-line on --hx-card', 'bar-line: --hx-panel-line on --hx-bg',
-    'distinct-step: --hx-hover against --hx-card', 'distinct-step: --hx-selected against --hx-card', 'distinct-step: --hx-acc-hover against --hx-acc',
+    'bar-line: --hx-panel-line on --hx-topbar-bg', 'bar-line: --hx-panel-line on --hx-bg',
+    'plate: --hx-btn-line on --hx-bg', 'plate: --hx-btn-line on --hx-card', 'plate: --hx-btn-line on --hx-raised', 'plate: --hx-btn-line on --hx-fill',
+    'plate: --hx-btn-line-hover on --hx-bg', 'plate: --hx-btn-line-hover on --hx-card', 'plate: --hx-btn-line-hover on --hx-raised', 'plate: --hx-btn-line-hover on --hx-fill',
+    'segment: --hx-tog-on-line on --hx-tog-track', 'segment: --hx-tog-on-line on --hx-tog-thumb', 'segment: --hx-tog-on-line on --hx-card', 'segment: --hx-tog-on-line on --hx-bg',
+    'feature: --hx-feature-edge on --hx-feature-bg', 'feature: --hx-feature-edge on --hx-bg', 'feature: --hx-feature-edge on --hx-card',
+    'feature: --hx-feature-edge on --hx-raised', 'feature: --hx-feature-edge on --hx-fill',
+    'feature: --hx-feature-frame on --hx-feature-bg', 'feature: --hx-feature-frame on --hx-bg', 'feature: --hx-feature-frame on --hx-card',
+    'feature: --hx-feature-frame on --hx-raised', 'feature: --hx-feature-frame on --hx-fill',
+    'feature: --hx-feature-tile-edge on --hx-feature-bg', 'feature: --hx-feature-tile-edge on --hx-bg', 'feature: --hx-feature-tile-edge on --hx-card',
+    'feature: --hx-feature-tile-edge on --hx-raised', 'feature: --hx-feature-tile-edge on --hx-fill',
   ],
-  // The hairlines on the card, 1.23:1 and 1.16:1 under Hoody's dark 1.32:1 and 1.174:1.
+  // As by day: the button's frame 1.57:1 on a plate lighter than every ground, the picked segment's edge 1.42:1.
   'studio/dark': [
-    'bar-line: --hx-panel-line on --hx-card', 'distinct-step: --hx-selected against --hx-card', 'distinct-step: --hx-acc-hover against --hx-acc',
-    'line: --hx-line on --hx-card', 'line: --hx-line-2 on --hx-card',
+    'plate: --hx-btn-line on --hx-bg', 'plate: --hx-btn-line on --hx-card', 'plate: --hx-btn-line on --hx-raised', 'plate: --hx-btn-line on --hx-fill',
+    'segment: --hx-tog-on-line on --hx-tog-track', 'segment: --hx-tog-on-line on --hx-tog-thumb', 'segment: --hx-tog-on-line on --hx-card', 'segment: --hx-tog-on-line on --hx-bg',
   ],
   // The white current-row plate under the light blue ring: 2.08:1.
   'swiss/dark': [
     'nav-ring: ring on --nav-pick over sidebar', 'nav-ring: --nav-focus on --nav-pick over sidebar', 'nav-ring: ring on --nav-pick over computer',
     'nav-ring: --nav-focus on --nav-pick over computer', 'nav-ring: ring on --nav-pick over bottom', 'nav-ring: --nav-focus on --nav-pick over bottom',
   ],
+} satisfies Readonly<Record<string, readonly string[]>>;
+/** A skin (shell/looks.ts SKINS) keeps Studio's hairlines, so it falls short where Studio does and nowhere else. */
+export const SHORTFALLS: Readonly<Record<string, readonly string[]>> = {
+  ...NAMED,
+  'objects/light': NAMED['studio/light'], 'objects/dark': NAMED['studio/dark'],
+  'precise/light': NAMED['studio/light'], 'precise/dark': NAMED['studio/dark'],
+  'ink/light': NAMED['studio/light'], 'ink/dark': NAMED['studio/dark'],
+  'tonal/light': NAMED['studio/light'], 'tonal/dark': NAMED['studio/dark'],
 };
 
 /** How far a named hairline or washed-ink shortfall reaches: the look's own shipped measure, the least over its
@@ -1499,10 +1524,6 @@ export const SHORTFALL_LEAST: Readonly<Record<string, Readonly<Record<string, nu
     'press: --hx-faint on --hx-selected over --hx-raised': 4.2805127863785275,
   },
   'console/dark': { 'line: --hx-line-2 on --hx-bg': 1.1703632926553005 },
-  'studio/dark': {
-    'line: --hx-line on --hx-card': 1.2284251641520583,
-    'line: --hx-line-2 on --hx-card': 1.1631789782989712,
-  },
 };
 /** Whether SHORTFALLS excuses `problem` for the look at `key` (`<look>/<mode>`, with `charcoal` for its charcoal
  *  entry too) in the map `theme`: the pair is named, and a hairline or a washed ink (REACHED) still reaches its

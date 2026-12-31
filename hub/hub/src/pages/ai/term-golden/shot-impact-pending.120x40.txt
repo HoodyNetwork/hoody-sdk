@@ -3,34 +3,34 @@
  Computers             │  ▌Models & keys   Connections & MCP   Rules & hooks
  Files                 │  atlas › Models & keys
  Bots                  │  Models & keys                                                           + Connect an account
- Email               3 │  atlas uses Hoody Free for everything.
- Domains               │
- Board                 │   Default model   Accounts   Your own plans   Hoody AI allowance   Spending   Advanced    1 ›
- Demo                  │  ━━━━━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────
- Vault                 │  ── Default model ────────────────────────────────────────────────────────────────────────█
-                       │  The model your AI helper and your Bots use unless told otherwise.                        █
-On atlas ▾             │  ─────────────────────────────────────────────────────────────────────────────────────────█
- Programs              │                                                                                           █
- Schedules             │  AI helper and tasks                        Hoody Free ▂▄___  Included                    █
- Scripts               │  The model for chat and everyday work on                                                  █
- Logs                  │  this computer.                                                                           █
- Tunnels               │  ◷ May have gone through                                                                  ▀
- Notes                 │  This may have gone through. Check again before trying a second time.
-▌AI    Waiting for you │  [Check again] [Stop tracking]
- VMs                   │
+ Email               3 │  Choose which AI answers on this computer, and connect your own accounts.
+ Domains               │  atlas uses Hoody Free for everything.
+ Board                 │
+ Demo                  │  New version ready. Restart atlas Later
+ Vault                 │   Default model   Accounts   Your own plans   Hoody AI allowance   Spending   Advanced    1 ›
+                       │  ━━━━━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────
+On atlas ▾             │  ── Default model ────────────────────────────────────────────────────────────────────────█
+ Programs & apps       │  The model your AI helper and your Bots use unless told otherwise.                        █
+ Schedules             │  ─────────────────────────────────────────────────────────────────────────────────────────█
+ Scripts               │                                                                                           █
+ Logs                  │  AI helper and tasks                        Hoody Free ▂▄___  Included                    █
+ Tunnels               │  The model for chat and everyday work on                                                  █
+ Notes                 │  this computer.                                                                           █
+▌AI    Waiting for you │  ◷ May have gone through
+ VMs                   │  This may have gone through. Check again before trying a second time.
+                       │  [Check again] [Stop tracking]
+                       │
                        │  Bots                                       Hoody Free ▂▄___  Included           [Change]
                        │  Bots follow the default.
                        │
                        │
-                       │
-                       │  ── Accounts ─────────────────────────────────────────────────────────────────────────────
-Account                │  The AI providers this computer can use, and how each one connects.
- Plans & Billing       │  / Search                                                          2 accounts  [↻ Refresh]
- Referrals             │
- Keys and tokens       │    Provider                     How it connects          Status               Used by
- API                   │    H Hoody AI                   Included with Hoody      ● Ready              2 Bots
- Notifications      26 │    O OpenAI                     Your key                 ● Ready              1 Bot      ⋯
- Account               │
+Account                │  ── Accounts ─────────────────────────────────────────────────────────────────────────────
+ Plans & Billing       │  The AI providers this computer can use, and how each one connects.
+ Referrals             │  / Search                                                          2 accounts  [↻ Refresh]
+ Keys and tokens       │
+ API                   │    Provider                     How it connects          Status               Used by
+ Notifications      26 │    H Hoody AI                   Included with Hoody      ● Ready              2 Bots
+ Account               │    O OpenAI                     Your key                 ● Ready              1 Bot      ⋯
                        │
  + Rent servers        │  ── Your own plans ───────────────────────────────────────────────────────────────────────
  Guide                 │  Sign in with your own Claude, Google or ChatGPT account. Its models can

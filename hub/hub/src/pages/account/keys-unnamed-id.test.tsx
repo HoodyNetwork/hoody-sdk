@@ -3,6 +3,7 @@
 import { bootFixtureCore, computerByHandle } from '@core';
 import { renderPage, screen, within } from '@app/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type * as Kit from '@kit';
 import type * as Data from './data';
 import { computerKeysOf } from './data';
 import { locks } from './parts/locks';
@@ -15,6 +16,12 @@ vi.mock('./data', async (orig) => {
   const data = await orig<typeof Data>();
   const keys = data.computerKeysOf({ data: { computers: [{ id: '65f1c0ffee0123456789abcd' }], pagination: { totalPages: 1 } } });
   return { ...data, useComputerKeys: () => ({ data: keys, isPending: false, isError: false, error: null, refetch: async () => undefined }) };
+});
+
+// Account keeps this list only in a load without the Keys page (AccountTabs).
+vi.mock('@kit', async (orig) => {
+  const kit = await orig<typeof Kit>();
+  return { ...kit, usePageLink: (id: string) => (id === 'keys' ? null : kit.usePageLink(id)) };
 });
 
 beforeEach(() => {
@@ -33,7 +40,7 @@ describe('SSH keys: an unnamed computer', () => {
   });
 
   it('the cell and the row action name it by its masked id, never the full one', async () => {
-    await renderPage(page);
+    await renderPage(page, { path: '/account?section=ssh' });
     const table = await screen.findByRole('table', { name: strings['k.title'] }, { timeout: 8000 });
     expect(await within(table).findByText('65f1…abcd')).toBeInTheDocument();
     expect(table.textContent).not.toContain(ID);

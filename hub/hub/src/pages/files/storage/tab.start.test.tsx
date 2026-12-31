@@ -12,6 +12,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { storageRules, type StorageFixture } from './fixtures';
 import { StorageTab, type StorageComputer } from './StorageTab';
+import { interpolate } from '@kit';
 import strings from './strings.en.json';
 
 const C: StorageComputer = { id: 'c'.repeat(24), status: 'running', project_id: 'p'.repeat(24), server_name: 'n12' };
@@ -54,7 +55,7 @@ describe('storage tab, a computer coming up while shown', () => {
     await userEvent.click(screen.getByRole('button', { name: strings.start }));
     // The running tab: its lede and the connected storage, read once the computer runs.
     expect(await screen.findByText('deploy on SFTP server')).toBeInTheDocument();
-    expect(screen.getByText(strings.lede)).toBeInTheDocument();
+    expect(screen.getByText(interpolate(strings.lede, { name: strings['computer.this'] }))).toBeInTheDocument();
     expect(screen.queryByText(strings['notRunning.title'])).toBeNull();
     expect(errors.text()).not.toMatch(/Rendered more hooks|Rendered fewer hooks|change in the order of Hooks/);
     errors.restore();

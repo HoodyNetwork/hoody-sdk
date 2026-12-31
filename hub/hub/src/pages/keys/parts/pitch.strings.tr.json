@@ -1,0 +1,6 @@
+{
+  "title": "Bilgisayarlarınız kendi terminalinizde",
+  "why": "Bir bilgisayara açık anahtarınızı ekleyin, ardından ssh ile oturum açın veya onu düzenleyicinizde açın.",
+  "list": "Bilgisayarlar ve SSH anahtarları",
+  "none": "Henüz anahtar yok"
+}

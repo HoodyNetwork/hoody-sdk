@@ -1,6 +1,6 @@
- ▐━┓ HOODY HUB            Programs                               ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  ‹ Programs  Esc
- Computers             │  web  ● Stopping web…                                                     + Launch an app  [⋯]
+ ▐━┓ HOODY HUB            Programs & apps                        ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Programs & apps  Esc
+ Computers             │  web  ● Stopping web…                                                       + Open an app  [⋯]
  Files                 │
  Bots                  │  ── At a glance ─────────────────────────────────────────────────────────────────────────────█
  Email               3 │  Kind      Your program                                                                      █
@@ -10,11 +10,11 @@
  Vault                 │  Startup                                      [■ on ] Start with the computer                █
                        │                                                       Waiting until the last action on this  █
 On atlas ▾             │                                                       program is confirmed.                  █
-▌Programs              │                                                                                              █
+▌Programs & apps       │                                                                                              █
  Schedules             │                                                                                              █
  Scripts               │  ── Ports ───────────────────────────────────────────────────────────────────────────────────█
  Logs                  │  3000 ✓ Running                                                                           [⋯]█
- Tunnels               │    Aliases  shop-front                                                                       █
+ Tunnels               │    Aliases  my-app-web                                                                       █
  Notes                 │                                                                                              █
  AI    Waiting for you │                                                                                              █
  VMs                   │  ── Sandbox ──────────────────────────────────────────────────────────────── [Edit sandbox] ─█

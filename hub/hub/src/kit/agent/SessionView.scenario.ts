@@ -7,6 +7,7 @@ import { DEMO_SCRIPT, scriptedSource } from './scriptedSource.fixture';
 import { GATE_ARM } from './gateArm';
 import strings from './Conversation.strings.en.json';
 import sv from './SessionView.strings.en.json';
+import slim from './slim/slim.strings.en.json';
 
 type S = { fn(n: string): (...a: unknown[]) => void };
 /** The demo chat played to its end, with the source's decide reported to the spy `decide` (the choice only). */
@@ -24,15 +25,43 @@ export default scenarios('SessionView', SessionView, {
   unsupported: {},
   cases: [
     {
+      // (the web counts the steps, the terminal has the words the agent gave them)
       name: 'the message, the steps and the answer are shown',
       props: (s) => demo(s, DEMO_SCRIPT.filter((x) => x.k !== 'gate')),
       mount,
       steps: [],
-      expect: { nodes: [{ target: { text: /restart the web one/ } }, { target: { role: 'button', name: /Looked at 3 files/ } }, { target: { text: /What runs on atlas/ } }, { target: { role: 'button', name: strings['agent.deny'] }, absent: true }] },
+      expect: { nodes: [{ target: { text: /restart the web one/ } }, { target: { role: 'button', name: /Looked at 3 files|3 steps/ } }, { target: { text: /What runs on atlas/ } }, { target: { role: 'button', name: strings['agent.deny'] }, absent: true }] },
+    },
+    {
+      name: 'web: a waiting approval is shown with the answer above it, its wider choice behind More choices',
+      only: { platform: 'web', why: 'the terminal shows the wider choice and what it covers at once (the case below)' },
+      props: (s) => demo(s),
+      mount,
+      steps: [
+        {
+          expect: {
+            nodes: [
+              { target: { text: /What runs on atlas/ } },
+              { target: { role: 'button', name: strings['agent.allowOnce'] } },
+              { target: { role: 'button', name: strings['agent.deny'] } },
+              { target: { role: 'button', name: strings['agent.allowSession'] }, absent: true },
+            ],
+          },
+        },
+        { press: { role: 'button', name: slim['gate.more'] } },
+      ],
+      expect: {
+        calls: { decide: 0 },
+        nodes: [
+          { target: { text: /Allow for this session: every later command/ } },
+          { target: { role: 'button', name: strings['agent.allowSession'] } },
+        ],
+      },
     },
     {
       // (the card says what its wider choice covers, so in a terminal of 24 rows the message above the answer is scrolled away)
-      name: 'a waiting approval is shown with the answer above it',
+      name: 'terminal: a waiting approval is shown with the answer above it',
+      only: { platform: 'term', why: 'the web keeps the wider choice behind More choices (the case above)' },
       props: (s) => demo(s),
       mount,
       steps: [],

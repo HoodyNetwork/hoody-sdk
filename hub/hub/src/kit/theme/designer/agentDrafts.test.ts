@@ -86,7 +86,7 @@ describe('the designs of a session', () => {
   });
   it('keeps two dashboards apart by their number', () => {
     const r = of(say(first), ...call({ document: SHOP, nr: 1 }), ...call({ document: NOTE, nr: 2, place: 'screen' }), ...call({ changes: [{ path: 'name', value: 'Wall' }], nr: 2 }));
-    expect(r.drafts.map((d) => [d.nr, d.place, d.document.name])).toEqual([[1, 'beside', 'My shop'], [2, 'screen', 'Wall']]);
+    expect(r.drafts.map((d) => [d.nr, d.place, d.document.name])).toEqual([[1, 'beside', 'My app'], [2, 'screen', 'Wall']]);
   });
   it('takes no word for it: a call without an accepted answer, of another tool, or that this Hub refuses, shows nothing', () => {
     expect(of(say(first), call({ document: NOTE })[0]!).drafts).toEqual([]);

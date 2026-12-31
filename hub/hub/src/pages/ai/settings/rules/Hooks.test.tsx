@@ -9,9 +9,10 @@ import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { heldChanges, queryClient, refreshFresh, sourceReads, useCurrentComputer, useRealms } from '@core';
 import { boot, calls, onFetch, settle, type Reply } from '@core/test/env';
-import type { LeaseHandle, LeaseManager, LeaseRef } from '@kit';
+import { interpolate, type LeaseHandle, type LeaseManager, type LeaseRef } from '@kit';
 import { installLanguage } from '@kit/lang';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { isOff, rowAct, rowOf as row } from '../testing';
 import { HooksSection } from './Hooks';
 import { HOOKS_LOCK, HOOKS_SOURCE } from './hooksData';
 import { PlaceBar, PlaceProvider, usePlace } from './Place';
@@ -37,7 +38,7 @@ type Hook = (c: { url: URL; method: string; body: Record<string, unknown> | null
 type Over = Partial<Record<'list' | 'begin' | 'toggle' | 'remove' | 'disable' | 'ack' | 'features', Hook>>;
 let over: Over = {};
 /** The body of the held notice; its title ("This may have gone through") is a second element, so the words alone match twice. */
-const HELD = /Outcome unknown: a hook change .* may have gone through/;
+const HELD = /A hook change .* may have gone through/;
 let seq = 0;
 
 interface H { event: string; matcher?: string; command: string; source: string; disabled?: boolean; label?: string; description?: string; when?: unknown }
@@ -97,8 +98,8 @@ const toolbarEnable = async (): Promise<HTMLElement> => {
   expect(bar).toHaveLength(1);
   return bar[0]!;
 };
-async function show() {
-  const router = createRouter({ routeTree: createRootRoute({ component: Host }), history: createMemoryHistory({ initialEntries: ['/ai/rules'] }) });
+async function show(at = '/ai/rules') {
+  const router = createRouter({ routeTree: createRootRoute({ component: Host }), history: createMemoryHistory({ initialEntries: [at] }) });
   await act(async () => {
     render(<QueryClientProvider client={queryClient}><RouterProvider router={router} /></QueryClientProvider>);
     await router.load();
@@ -113,15 +114,17 @@ const listBody = () => ({
   files,
   trust,
 });
-const row = (el: HTMLElement): HTMLElement => {
-  let n: HTMLElement | null = el;
-  while (n && !n.querySelector('[data-row-menu]')) n = n.parentElement;
-  return n as HTMLElement;
+const actOf = async (text: string, item: string) => rowAct(row(await screen.findByText(text)), item);
+const rowMenu = async (text: string, item: string) => { await userEvent.click(await actOf(text, item)); };
+/** Whether a row offers `item` now; its menu is closed again. */
+const offers = async (text: string, item: string): Promise<boolean> => {
+  const on = !isOff(await actOf(text, item));
+  if (screen.queryByRole('menu')) await userEvent.keyboard('{Escape}');
+  return on;
 };
-const rowMenu = async (text: string, item: string) => {
-  await userEvent.click(row(await screen.findByText(text)).querySelector('[data-row-menu] button') as HTMLElement);
-  await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(item) }));
-};
+const DELETE = strings.delete.replace('…', '');
+/** Enough hooks more for the table (a few stand as sentences). */
+const many = (): H[] => Array.from({ length: 8 }, (_, i) => ({ event: 'Stop', command: `./more-${i}.sh`, source: U, label: `More ${i}` }));
 const goFolder = async () => {
   await userEvent.click(await screen.findByRole('radio', { name: rulesStrings['place.folder'] }));
   await flush();
@@ -211,6 +214,12 @@ describe('hooks: opening and listing', () => {
     expect(writes()).toHaveLength(0);
     expect(begins()).toHaveLength(0);
   });
+  it('an address with a search shows the found hooks and the field, also with few hooks', async () => {
+    await show('/ai/rules?hooksq=guard');
+    expect(await screen.findByRole('searchbox')).toHaveValue('guard');
+    expect(screen.getByText('Guard shell')).toBeInTheDocument();
+    expect(screen.queryByText('notify-send done')).toBeNull();
+  });
   it('leaving closes the chat', async () => {
     await show();
     await screen.findByText('Guard shell');
@@ -234,7 +243,7 @@ describe('hooks: opening and listing', () => {
     const box = title.closest('[data-dataview-empty]') as HTMLElement | null;
     expect(box).not.toBeNull();
     expect(title.closest('[role="alert"], [role="status"]')).toBeNull();
-    expect(within(box!).getByText(strings['empty.body'])).toBeInTheDocument();
+    expect(within(box!).getByText(interpolate(strings['empty.body'], { computer: 'atlas' }))).toBeInTheDocument();
     expect(screen.queryByRole('columnheader')).toBeNull();
   });
   it('with no hooks the first one is added from the empty state (the kit draws no toolbar then)', async () => {
@@ -247,6 +256,7 @@ describe('hooks: opening and listing', () => {
     // Add asks how first; by hand is the hook editor.
     await userEvent.click(await screen.findByRole('button', { name: new RegExp(`^${askStrings['how.self']}`) }));
     expect(await screen.findByRole('dialog', { name: editStrings['title.add'] })).toBeInTheDocument();
+    expect(within(screen.getByRole('dialog')).getByText(interpolate(editStrings.danger, { computer: 'atlas' }))).toBeInTheDocument();
   });
   it('Add hook asks how: with the Agent opens its own step, which writes nothing; by hand is the hook editor', async () => {
     hooks = [];
@@ -568,8 +578,7 @@ describe('hooks: read only', () => {
     await show();
     await screen.findByText('mystery');
     expect(await screen.findByText(strings['readonly.unplaced'])).toBeInTheDocument();
-    await userEvent.click(row(screen.getByText('mystery')).querySelector('[data-row-menu] button') as HTMLElement);
-    expect(await screen.findByRole('menuitem', { name: new RegExp(strings.turnOff) })).toHaveAttribute('aria-disabled', 'true');
+    expect(await offers('mystery', strings.turnOff)).toBe(false);
     expect(writes()).toHaveLength(0);
   });
   it('a folder hook is read only in the Realm place and changeable in the folder place, in its own scope', async () => {
@@ -600,15 +609,24 @@ describe('hooks: the place', () => {
 describe('hooks: a long path', () => {
   it('breaks after its separators, with the exact command as its text', async () => {
     hooks = [{ event: 'PreToolUse', matcher: 'Bash', command: 'bash .hoody/hooks/check-dangerous.sh', source: U, label: '' }];
-    await show();
-    const cell = await screen.findByText('bash .hoody/hooks/check-dangerous.sh');
-    expect(cell.textContent).toBe('bash .hoody/hooks/check-dangerous.sh');
-    // Never inside a word: every break point stands after a '/', '-', '.' or '@'.
-    const breaks = [...cell.querySelectorAll('wbr')];
-    expect(breaks.length).toBeGreaterThan(2);
-    for (const b of breaks) expect(b.previousSibling?.textContent).toMatch(/[./@-]$/);
-    // The file's ending stays with its name.
-    expect(cell.lastChild?.previousSibling?.nodeName).not.toBe('WBR');
+    // The line is too narrow for it: closed it is cut, a press shows all of it over several lines.
+    const wide = vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(900);
+    const room = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(120);
+    try {
+      await show();
+      const cell = await screen.findByText('bash .hoody/hooks/check-dangerous.sh');
+      expect(cell.textContent).toBe('bash .hoody/hooks/check-dangerous.sh');
+      expect(cell.querySelector('wbr')).toBeNull();
+      await userEvent.click(screen.getByRole('button', { name: 'bash .hoody/hooks/check-dangerous.sh' }));
+      expect(cell.textContent).toBe('bash .hoody/hooks/check-dangerous.sh');
+      // Never inside a word: every break point stands after a '/', '-', '.' or '@'.
+      const breaks = [...cell.querySelectorAll('wbr')];
+      expect(breaks.length).toBeGreaterThan(2);
+      for (const b of breaks) expect(b.previousSibling?.textContent).toMatch(/[./@-]$/);
+      // The file's ending stays with its name.
+      const drawn = [...cell.querySelectorAll('wbr')].at(-1)!.parentNode!.childNodes;
+      expect([...drawn].slice([...drawn].findLastIndex((n) => n.nodeName === 'WBR')).map((n) => n.textContent).join('')).toBe('dangerous.sh');
+    } finally { wide.mockRestore(); room.mockRestore(); }
   });
 
   it('on an Arabic page the command and the list of tools each keep their left-to-right order; elsewhere they are plain text', async () => {
@@ -616,9 +634,9 @@ describe('hooks: a long path', () => {
     installLanguage('ar', {}, ['ar']);
     try {
       await show();
-      // Broken over two lines, the list's last "|" stood at the line's other end.
-      for (const text of ['/home/ada/guard.sh --log "$LOG"', 'Bash|Write|Edit|MultiEdit']) {
-        const run = await screen.findByText((_, el) => el?.tagName === 'BDI' && el.textContent === text);
+      // Broken over two lines, the list's last mark stood at the line's other end.
+      for (const [tag, text] of [['CODE', '/home/ada/guard.sh --log "$LOG"'], ['BDI', 'Bash, Write, Edit, MultiEdit']]) {
+        const run = await screen.findByText((_, el) => el?.tagName === tag && el?.textContent === text);
         expect(run).toHaveAttribute('dir', 'ltr');
       }
     } finally {
@@ -640,12 +658,12 @@ describe('hooks: a long path', () => {
       await screen.findByText('Guard');
       await userEvent.click(screen.getByRole('button', { name: strings['trust.action'] }));
       const review = within(await screen.findByRole('dialog', { name: trustStrings.title }));
-      expect(review.getByText(/\u2066Bash\|Write\|Edit\|MultiEdit\u2069/)).toBeInTheDocument();
+      expect(review.getByText(/\u2066Bash, Write, Edit, MultiEdit\u2069/)).toBeInTheDocument();
       expect(review.getByText(command)).toHaveAttribute('dir', 'ltr');
       await userEvent.click(review.getByRole('button', { name: 'Cancel' }));
       await rowMenu('Guard', strings.delete.replace('…', ''));
       const ask = within(await screen.findByRole('alertdialog'));
-      expect(ask.getByText(/\u2066Bash\|Write\|Edit\|MultiEdit\u2069/)).toBeInTheDocument();
+      expect(ask.getByText(/\u2066Bash, Write, Edit, MultiEdit\u2069/)).toBeInTheDocument();
       expect(ask.getByText((_, el) => el?.tagName === 'BDI' && el.textContent === command)).toHaveAttribute('dir', 'ltr');
     } finally {
       cleanup();
@@ -664,9 +682,8 @@ describe('hooks: identity, what a write may name', () => {
     await show();
     await screen.findByText('Sibling');
     expect(await screen.findByText(strings['readonly.empty'])).toBeInTheDocument();
-    await userEvent.click(row(screen.getByText('No command')).querySelector('[data-row-menu] button') as HTMLElement);
-    expect(await screen.findByRole('menuitem', { name: new RegExp(strings.delete.replace('…', '')) })).toHaveAttribute('aria-disabled', 'true');
-    expect(await screen.findByRole('menuitem', { name: new RegExp(strings.turnOff) })).toHaveAttribute('aria-disabled', 'true');
+    expect(await offers('No command', DELETE)).toBe(false);
+    expect(await offers('No command', strings.turnOff)).toBe(false);
     expect(writes()).toHaveLength(0);
     expect(begins()).toHaveLength(0);
   });
@@ -679,9 +696,7 @@ describe('hooks: identity, what a write may name', () => {
     await screen.findByText('Second');
     expect(await screen.findByText(strings['readonly.twin'])).toBeInTheDocument();
     for (const name of ['First', 'Second']) {
-      await userEvent.click(row(screen.getByText(name)).querySelector('[data-row-menu] button') as HTMLElement);
-      expect(await screen.findByRole('menuitem', { name: new RegExp(strings.turnOff) })).toHaveAttribute('aria-disabled', 'true');
-      await userEvent.keyboard('{Escape}');
+      expect(await offers(name, strings.turnOff)).toBe(false);
     }
     expect(writes()).toHaveLength(0);
     expect(begins()).toHaveLength(0);
@@ -696,10 +711,8 @@ describe('hooks: identity, what a write may name', () => {
     expect(await screen.findByText(strings['readonly.ascii'])).toBeInTheDocument();
     expect(await screen.findByText(strings['readonly.twin'])).toBeInTheDocument();
     for (const name of ['First', 'Second']) {
-      await userEvent.click(row(screen.getByText(name)).querySelector('[data-row-menu] button') as HTMLElement);
-      expect(await screen.findByRole('menuitem', { name: new RegExp(strings.turnOff) })).toHaveAttribute('aria-disabled', 'true');
-      expect(await screen.findByRole('menuitem', { name: new RegExp(strings.delete.replace('…', '')) })).toHaveAttribute('aria-disabled', 'true');
-      await userEvent.keyboard('{Escape}');
+      expect(await offers(name, strings.turnOff)).toBe(false);
+      expect(await offers(name, DELETE)).toBe(false);
     }
     expect(writes()).toHaveLength(0);
     expect(begins()).toHaveLength(0);
@@ -758,7 +771,24 @@ describe('hooks: a refusal is a refusal', () => {
 
 describe('hooks: the Hooks card', () => {
   const card = async () => (await screen.findByRole('heading', { name: strings.title })).closest('section')!;
-  it('the table search keeps the hooks whose shown name matches (label, else command)', async () => {
+  it('a few hooks stand as sentences: a switch each, a press opens the hook, and Refresh reads them again', async () => {
+    await show();
+    const r = row(await screen.findByText('Guard shell'));
+    expect(r.tagName).toBe('LI');
+    expect(within(r).getByText('Before a tool runs (Bash)')).toBeInTheDocument();
+    expect(within(r).getByRole('switch')).toBeChecked();
+    const before = lists().length;
+    hooks = [...hooks, { event: 'Stop', command: './new.sh', source: U, label: 'Written elsewhere' }];
+    await userEvent.click(within(await card()).getByRole('button', { name: strings.again }));
+    await flush();
+    expect(await screen.findByText('Written elsewhere')).toBeInTheDocument();
+    expect(lists().length).toBeGreaterThan(before);
+    await rowMenu('Guard shell', 'Edit');
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    expect(writes()).toHaveLength(0);
+  });
+  it('the search of a longer list keeps the hooks whose shown name matches (label, else command)', async () => {
+    hooks = [...hooks, ...many()];
     await show();
     const c = await card();
     await within(c).findByText('Guard shell');
@@ -1042,14 +1072,14 @@ describe('hooks: trusting the hooks', () => {
     await userEvent.click(screen.getByRole('button', { name: REVIEW }));
     await userEvent.click((await dialog()).getByRole('button', { name: TRUST }));
     await flush();
-    expect(await screen.findByText(/Outcome unknown: a hook change \(trust these hooks\) may have gone through/)).toBeInTheDocument();
+    expect(await screen.findByText(/A hook change \(trust these hooks\) may have gone through/)).toBeInTheDocument();
     expect(screen.queryByText(strings.done)).toBeNull();
     expect(screen.getByRole('button', { name: REVIEW })).toBeDisabled();
     await userEvent.click(screen.getByRole('button', { name: /Check again/ }));
     await flush();
-    expect(screen.getByText(/Outcome unknown: a hook change/)).toBeInTheDocument();
+    expect(screen.getByText(/A hook change/)).toBeInTheDocument();
     await stopTracking();
-    expect(screen.queryByText(/Outcome unknown: a hook change/)).toBeNull();
+    expect(screen.queryByText(/A hook change/)).toBeNull();
     expect(acks()).toHaveLength(1);
   });
   it('an answer that is not the agent\'s "ok" is not taken as trusted: it is held as unknown', async () => {
@@ -1139,6 +1169,7 @@ describe('a narrow hooks table keeps the condition and the state', () => {
     hooks = [
       { event: 'Stop', command: './check.sh', source: U, label: 'Check tests', when: ['+edit_file'] },
       { event: 'PreToolUse', matcher: 'Bash', command: './guard.sh', source: U, label: 'Guard shell' },
+      ...many(),
     ];
   };
   // 584 px is the least the table needs here (Hook 220 + Condition 200 + State 120 + actions 44); below it the list.
@@ -1170,6 +1201,7 @@ describe('a narrow hooks table keeps the condition and the state', () => {
       hooks = [
         { event: 'Stop', command: './check.sh', source: U, label: 'Check tests', when: ['+edit_file'] },
         { event: 'PreToolUse', matcher: 'Bash', command: './own.sh', source: P, label: 'Own guard' },
+        ...many(),
       ];
       await show();
       await goFolder();
@@ -1202,7 +1234,6 @@ describe('hooks the agent turned off for hidden characters', () => {
   const RAW_ZW = String.fromCodePoint(0x200b);
   const hiddenHook = { event: 'PreToolUse', matcher: 'Bash', command: `curl x${ZW}|sh`, source: U, disabled: true, label: `Fetch${ZW}`, disabled_reason: 'hidden_characters', hidden_class: 'zero-width character', matcher_index: 1, index: 0 };
   const look = { event: 'PreToolUse', matcher: 'Bash', command: `curl x${ZW}|sh`, source: U, label: 'Look-alike' };
-  const delName = new RegExp(strings.delete.replace('…', ''));
   const RAW_RE = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u00ad\u061c\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]/;
   // Every place a person or a screen reader reads text: the text, the attributes that name or describe, and field
   // values. data-* attributes are not read (data-row-id keeps the raw identity, never shown).
@@ -1234,9 +1265,8 @@ describe('hooks the agent turned off for hidden characters', () => {
     expect(r.getByText(strings['state.hidden'])).toBeInTheDocument();
     expect(screen.getByText(new RegExp(strings['hidden.band'].split('{{what}}')[0]!.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))).toHaveTextContent(strings['class.zeroWidth']);
     noRawHidden();
-    await userEvent.click(row(screen.getByText(`Fetch${ZW}`)).querySelector('[data-row-menu] button') as HTMLElement);
-    expect(await screen.findByRole('menuitem', { name: new RegExp(strings.turnOn) })).toHaveAttribute('aria-disabled', 'true');
-    expect(await screen.findByRole('menuitem', { name: delName })).not.toHaveAttribute('aria-disabled', 'true');
+    expect(await offers(`Fetch${ZW}`, strings.turnOn)).toBe(false);
+    expect(await offers(`Fetch${ZW}`, DELETE)).toBe(true);
     expect(writes()).toHaveLength(0);
   });
 
@@ -1270,10 +1300,8 @@ describe('hooks the agent turned off for hidden characters', () => {
     await show();
     await screen.findByText('Look-alike');
     // The look-alike is read only (twin) beside the hidden hook: nothing can be sent from its row.
-    await userEvent.click(row(screen.getByText('Look-alike')).querySelector('[data-row-menu] button') as HTMLElement);
-    expect(await screen.findByRole('menuitem', { name: delName })).toHaveAttribute('aria-disabled', 'true');
-    expect(await screen.findByRole('menuitem', { name: new RegExp(strings.turnOff) })).toHaveAttribute('aria-disabled', 'true');
-    await userEvent.keyboard('{Escape}');
+    expect(await offers('Look-alike', DELETE)).toBe(false);
+    expect(await offers('Look-alike', strings.turnOff)).toBe(false);
     await rowMenu(`Fetch${ZW}`, strings.delete.replace('…', ''));
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: strings['del.confirm'] }));
     await flush();
@@ -1318,25 +1346,22 @@ describe('hooks the agent turned off for hidden characters', () => {
     await show();
     // its own reason, on the action and in a band: the agent did not say where it is, never "it can only be deleted"
     expect(await screen.findByText(strings['readonly.noPlace'], { exact: false })).toBeInTheDocument();
-    await userEvent.click(row(await screen.findByText(`Fetch${ZW}`)).querySelector('[data-row-menu] button') as HTMLElement);
-    expect(await screen.findByRole('menuitem', { name: delName })).toHaveAttribute('aria-disabled', 'true');
-    expect(screen.getByRole('menuitem', { name: delName })).toHaveAccessibleDescription(strings['readonly.short.noPlace']);
+    const del = await actOf(`Fetch${ZW}`, DELETE);
+    expect(isOff(del)).toBe(true);
+    expect(del).toHaveAccessibleDescription(strings['readonly.short.noPlace']);
     expect(writes()).toHaveLength(0);
   });
 
   it('an older agent\'s hook whose text holds a hidden character can only be deleted: Turn off and Edit are off with the reason, so no edit form ever holds the raw character', async () => {
     hooks = [{ event: 'PreToolUse', matcher: 'Bash', command: `curl x${RAW_ZW}|sh`, source: U, label: 'Old shell' }];
     await show();
-    await userEvent.click(row(await screen.findByText('Old shell')).querySelector('[data-row-menu] button') as HTMLElement);
-    const short = strings['readonly.short.hiddenText'];
-    const toggle = await screen.findByRole('menuitem', { name: new RegExp(strings.turnOff) });
-    expect(toggle).toHaveAttribute('aria-disabled', 'true');
-    expect(toggle).toHaveAccessibleDescription(short);
-    const edit = screen.getByRole('menuitem', { name: /Edit/ });
-    expect(edit).toHaveAttribute('aria-disabled', 'true');
-    expect(edit).toHaveAccessibleDescription(short);
-    expect(screen.getByRole('menuitem', { name: delName })).not.toHaveAttribute('aria-disabled', 'true');
+    for (const item of [strings.turnOff, 'Edit']) {
+      const off = await actOf('Old shell', item);
+      expect(isOff(off)).toBe(true);
+      expect(off).toHaveAccessibleDescription(strings['readonly.short.hiddenText']);
+    }
     await userEvent.keyboard('{Escape}');
+    expect(await offers('Old shell', DELETE)).toBe(true);
     expect(screen.getByText(strings['readonly.hiddenText'])).toBeInTheDocument();
     for (const i of screen.queryAllByRole('textbox')) expect((i as HTMLInputElement).value).not.toContain(RAW_ZW);
     noRawHidden();
@@ -1357,11 +1382,7 @@ describe('hooks the agent turned off for hidden characters', () => {
     expect(command.length).toBeLessThanOrEqual(4096);
     hooks = [{ event: 'PreToolUse', matcher: 'Bash', command, source: U, label: 'Old long' }];
     await show();
-    await userEvent.click(row(await screen.findByText('Old long')).querySelector('[data-row-menu] button') as HTMLElement);
-    expect(await screen.findByRole('menuitem', { name: new RegExp(strings.turnOff) })).toHaveAttribute('aria-disabled', 'true');
-    expect(screen.getByRole('menuitem', { name: /Edit/ })).toHaveAttribute('aria-disabled', 'true');
-    expect(screen.getByRole('menuitem', { name: delName })).not.toHaveAttribute('aria-disabled', 'true');
-    await userEvent.keyboard('{Escape}');
+    expect([await offers('Old long', strings.turnOff), await offers('Old long', 'Edit'), await offers('Old long', DELETE)]).toEqual([false, false, true]);
     await rowMenu('Old long', strings.delete.replace('…', ''));
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: strings['del.confirm'] }));
     await flush();
@@ -1407,20 +1428,12 @@ describe('hooks the agent turned off for hidden characters', () => {
     await show();
     // the labels: shown marked, every change offered, no "not what runs" band
     for (const name of [`Deploy ${String.fromCodePoint(0x1f9d1)}⟨U+200D⟩${String.fromCodePoint(0x1f4bb)}`, `${'L'.repeat(150)}${ZW}`]) {
-      await userEvent.click(row(await screen.findByText(name)).querySelector('[data-row-menu] button') as HTMLElement);
-      expect(await screen.findByRole('menuitem', { name: new RegExp(strings.turnOff) })).not.toHaveAttribute('aria-disabled', 'true');
-      expect(screen.getByRole('menuitem', { name: /Edit/ })).not.toHaveAttribute('aria-disabled', 'true');
-      expect(screen.getByRole('menuitem', { name: delName })).not.toHaveAttribute('aria-disabled', 'true');
-      await userEvent.keyboard('{Escape}');
+      expect([await offers(name, strings.turnOff), await offers(name, 'Edit'), await offers(name, DELETE)]).toEqual([true, true, true]);
     }
     expect(screen.queryByText(strings['readonly.hiddenText'])).toBeNull();
     // the unreadable condition: Delete only, with its own reason
-    await userEvent.click(row(await screen.findByText('Odd condition')).querySelector('[data-row-menu] button') as HTMLElement);
-    expect(await screen.findByRole('menuitem', { name: new RegExp(strings.turnOff) })).toHaveAccessibleDescription(strings['readonly.short.whenBad']);
-    expect(screen.getByRole('menuitem', { name: new RegExp(strings.turnOff) })).toHaveAttribute('aria-disabled', 'true');
-    expect(screen.getByRole('menuitem', { name: /Edit/ })).toHaveAttribute('aria-disabled', 'true');
-    expect(screen.getByRole('menuitem', { name: delName })).not.toHaveAttribute('aria-disabled', 'true');
-    await userEvent.keyboard('{Escape}');
+    expect(await actOf('Odd condition', strings.turnOff)).toHaveAccessibleDescription(strings['readonly.short.whenBad']);
+    expect([await offers('Odd condition', strings.turnOff), await offers('Odd condition', 'Edit'), await offers('Odd condition', DELETE)]).toEqual([false, false, true]);
     expect(screen.getByText(strings['readonly.whenBad'])).toBeInTheDocument();
     noRawHidden();
     expect(writes()).toHaveLength(0);

@@ -12,17 +12,18 @@ for (const state of [undefined, 'no-memory-limit'] as const) {
     await gotoHub(page, '/vms', state ? { state } : {});
     const panel = page.locator('#vms-computer');
     await expect(panel.getByText(strings['host.disk'])).toBeVisible({ timeout: 30_000 });
-    const m = await panel.evaluate((el) => {
+    const m = await panel.evaluate((el, name) => {
       const r = (n: number) => Math.round(n);
-      const labels = [...el.querySelectorAll('dt')].map((dt) => {
-        const lh = parseFloat(getComputedStyle(dt).lineHeight);
-        return { text: dt.textContent, lines: Math.round(dt.getBoundingClientRect().height / lh) };
+      const lists = [...el.querySelectorAll('ul')].filter((x) => x.getAttribute('aria-label') === name);
+      const facts = lists.at(-1)!; // the limits with their bars come first, then the facts
+      const labels = [...facts.querySelectorAll('li > * > :first-child')].map((x) => {
+        const lh = parseFloat(getComputedStyle(x).lineHeight);
+        return { text: x.textContent, lines: Math.round(x.getBoundingClientRect().height / lh) };
       });
       const sw = el.querySelector('[role="switch"]')!.closest('label') ?? el.querySelector('[role="switch"]')!;
-      const body = el.querySelector('dl')!.getBoundingClientRect();
-      return { labels, switchRight: r(sw.getBoundingClientRect().right), bodyRight: r(body.right), lists: el.querySelectorAll('dl').length };
-    });
-    expect(m.lists).toBe(1);
+      return { labels, switchRight: r(sw.getBoundingClientRect().right), bodyRight: r(facts.getBoundingClientRect().right), lists: lists.length };
+    }, strings['host.room']);
+    expect(m.lists).toBe(2);
     expect(m.labels.filter((l) => l.lines !== 1), 'no label wraps').toEqual([]);
     // Full-width setting row: the switch sits at the right edge of the card, near the facts strip's end.
     expect(Math.abs(m.bodyRight - m.switchRight)).toBeLessThanOrEqual(48);
@@ -35,6 +36,6 @@ test('This computer at 390 px: one column of facts', async ({ page }) => {
   await gotoHub(page, '/vms');
   const panel = page.locator('#vms-computer');
   await expect(panel.getByText(strings['host.disk'])).toBeVisible({ timeout: 30_000 });
-  const edges = await panel.evaluate((el) => [...new Set([...el.querySelectorAll('dd')].map((dd) => Math.round(dd.getBoundingClientRect().left)))]);
+  const edges = await panel.evaluate((el, name) => [...new Set([...[...el.querySelectorAll(`ul[aria-label="${name}"]`)].at(-1)!.querySelectorAll('li > * > :nth-child(2)')].map((x) => Math.round(x.getBoundingClientRect().left)))], strings['host.room']);
   expect(edges).toHaveLength(1);
 });

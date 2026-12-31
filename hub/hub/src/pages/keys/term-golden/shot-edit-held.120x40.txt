@@ -10,7 +10,7 @@
  Vault                 │
                        │
 On atlas ▾             │    About this key
- Programs              │    Access         Developer
+ Programs & apps       │    Access         Developer
  Schedules             │    Ends           Jan 20, 2027 UTC
  Scripts               │                   Jan 20, 2027, 9:00 AM your time
  Logs                  │    Made           Nov 2, 2026

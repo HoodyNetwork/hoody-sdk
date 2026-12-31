@@ -1,6 +1,6 @@
 // Compare plans: disk speed is no row of its own, it is the tip of each plan's Disk value; each plan's Network value
-// carries the tip that its speed is an upper bound on a shared network, with Bare metal for a guaranteed one. Bare
-// metal's own column has no tip. A catalogue without a Disk row keeps Disk speed as a row (the speed is never lost).
+// carries the tip that its speed is an upper bound on a shared network. Bare metal's own
+// column has no tip. A catalogue without a Disk row keeps Disk speed as a row (the speed is never lost).
 import { describe, expect, it } from 'vitest';
 import { comparison } from './logic';
 import { compareTable, type CmpCell, type CmpTable } from './plans-compare-logic';
@@ -24,15 +24,23 @@ describe('Compare plans tips', () => {
     expect(tipOf(disk.at(-1))).toBeUndefined();
   });
 
-  it('each plan Network value says up to, not guaranteed, and names Bare metal; Bare metal has none', () => {
+  it('each plan Network value says up to, not guaranteed; Bare metal has none', () => {
     const tb = table([plan('a')]);
     const net = cells(tb, 'net');
     const tip = tipOf(net[0]);
     expect(tip?.k).toBe('plans.cmp.netTip');
     expect(typeof tip?.speed === 'string' ? tip.speed : '').toMatch(/^500 /);
     expect(tipOf(net.at(-1))).toBeUndefined();
-    expect(strings['plans.cmp.netTip']).toMatch(/^Up to \{\{speed\}\}.*not guaranteed.*Bare metal/);
+    expect(strings['plans.cmp.netTip']).toMatch(/^Up to \{\{speed\}\}.*not guaranteed/);
     expect(strings['plans.cmp.diskTip']).toContain('{{speed}}');
+  });
+
+  it('no tip promises a guaranteed speed, for Bare metal neither', () => {
+    const tips = Object.entries(strings).filter(([k]) => /^plans\.cmp\..*tip$/i.test(k));
+    expect(tips.map(([k]) => k)).toEqual(expect.arrayContaining(['plans.cmp.netTip', 'plans.cmp.diskTip', 'plans.cmp.bareLimitTip']));
+    for (const [k, text] of tips) {
+      expect(text.replace(/not guaranteed/gi, ''), k).not.toMatch(/guarantee/i);
+    }
   });
 
   it('a plan without a disk speed has a Disk value with no tip', () => {

@@ -1,35 +1,35 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
- Home                  │ Upgrade a server                                                                     [× Close]
+ Home                  │ ▪ Upgrade a server                                                                   [× Close]
  Computers             │ 1 Choose plan │ 2 Review │ 3 Confirm
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Bots                  │
+ Bots                2 │
  Email               3 │ ↑ New plan
- Domains               │ Upgrade Swift Otter to Pro
- Board                 │ Plan rate · $25.00 / month
- Demo                  │ This plan doesn't offer yearly billing. Your current rate runs until Nov 22, 2026; after that
- Vault                 │ it renews monthly ($59.00 at today's rate).
-                       │ Swift Otter stops, changes and starts again. That takes a few minutes.
-On atlas ▾             │ Upgrades can't be undone: Swift Otter can't move back to a smaller plan later.
- Programs              │
- Schedules             │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Scripts               │ Charged now                                                                             $17.20
- Logs                  │
- Tunnels               │ Wallet balance                                                                          $42.50
- Notes                 │
- AI    Waiting for you │ ▸ What you get
- VMs                   │
-                       │ This pays the difference until Nov 22, 2026. Then $59.00 a month from your wallet.
-                       │ Swift Otter stays in Singapore. A server's location can't be changed.
+ Addresses             │ Upgrade Swift Otter to Pro
+ Apps                  │ Plan rate · $25.00 / month
+ Board                 │ This plan doesn't offer yearly billing. Your current rate runs until Nov 22, 2026; after that
+ Browsers              │ it renews monthly ($25.00 at today's rate).
+ Demo                  │ Swift Otter stops, changes and starts again. That takes a few minutes.
+ Vault                 │ Upgrades can't be undone: Swift Otter can't move back to a smaller plan later.
                        │
+On atlas ▾             │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Programs              │ Charged now                                                                             $17.20
+ Schedules             │
+ Scripts               │ Wallet balance                                                                          $42.50
+ Logs                  │
+ Tunnels               │ ▸ What you get
+ Notes                 │
+ AI    Waiting for you │ Swift Otter stays in Singapore. A server's location can't be changed.
+ VMs                   │
                        │ [ ] I understand this purchase is not eligible for a customer-requested refund, and I agree to
                        │     the Terms of Service and Privacy Policy.
                        │
+                       │
 Account                │
-▌Plans & Billing       │
+▌Billing               │
  Referrals             │
  Keys and tokens       │
  API                   │
- Notifications      26 │
+ Notifications      17 │
  Account               │
                        │
  + Rent servers        │

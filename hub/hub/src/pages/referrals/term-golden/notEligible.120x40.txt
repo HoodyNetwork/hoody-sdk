@@ -10,7 +10,7 @@
  Vault                 │  │                                                                                          │█
                        │  │  See plans                                                                               │█
 On atlas ▾             │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
- Programs              │                                                                                              █
+ Programs & apps       │                                                                                              █
  Schedules             │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
  Scripts               │  │ What you earn                                                                            │█
  Logs                  │  │ ✓ You earn 5% of what they pay for servers                                               │█

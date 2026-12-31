@@ -1,20 +1,23 @@
-// Vitest: the Files page's questions. The builder is the one list the page shows: six questions in a fixed
+// Vitest: the Files page's questions. The builder is the one list the page shows: eleven questions in a fixed
 // order, each answered from its own strings. The answers that repeat a number or a list the page enforces elsewhere are
 // checked against that source (the upload, copy and depth limits; the storage services; the dialog's lines), so a
 // change there fails here instead of leaving the answer stale.
+import { said } from '@kit/layouts/faq.testing';
 import { describe, expect, it } from 'vitest';
 import { pageFaq } from './faq';
 import { MAX_DEPTH } from './logic';
+import { linkFaq } from './places/linkFaq';
 import { SEVERAL_FOLDERS_MAX, SEVERAL_MAX } from './several';
 import { LIMITS } from './upload';
 import mountStrings from './Mount.strings.en.json';
 import linkStrings from './link/link.strings.en.json';
 import { PROVIDERS } from './storage/providers';
 import pcStrings from './pc/pc.strings.en.json';
+import placesStrings from './places/strings.en.json';
 import storageStrings from './storage/strings.en.json';
 import strings from './strings.en.json';
 
-const IDS = ['mountDevice', 'pcNeeds', 'pcShare', 'storageConnect', 'storageUploadWait', 'limits'] as const;
+const IDS = ['older', 'deleted', 'sameName', 'who', 'mountDevice', 'pcNeeds', 'pcShare', 'storageConnect', 'storageUploadWait', 'limits', 'full'] as const;
 const t = (k: keyof typeof strings) => strings[k] as string;
 const GiB = 1024 ** 3;
 const thousands = (n: number) => n.toLocaleString('en-US');
@@ -22,7 +25,7 @@ const thousands = (n: number) => n.toLocaleString('en-US');
 describe('files pageFaq', () => {
   const { items, byId } = pageFaq(t as never);
 
-  it('lists the six questions in order, each id once, each read from its own strings', () => {
+  it('lists the eleven questions in order, each id once, each read from its own strings', () => {
     expect(items.map((i) => i.id)).toEqual([...IDS]);
     for (const i of items) {
       expect(i.q).toBe(strings[`faq.${i.id}.q` as keyof typeof strings]);
@@ -55,16 +58,17 @@ describe('files pageFaq', () => {
     expect(a).toContain(`${MAX_DEPTH} levels deep`);
     // The search bound stands in the search's own result line, both forms alike.
     for (const k of ['find.count_one', 'find.count_other'] as const) expect(strings[k]).toContain('A search looks at up to 50,000 items');
-    // The link limits are the page's own words: the answer quotes the same numbers.
-    const link = /Up to ([^.]+)\./.exec(linkStrings['field.linkHint'])![1]!;
-    expect(a).toContain(link);
+    // The link limits are the window's own numbers. It says GB, as its free disk beside them; this answer counts in GiB throughout.
+    const [, size, hours] = /up to (\d+) GB and take up to (\d+) hours\./.exec(linkStrings['opt.limits'])!;
+    expect(a).toContain(`${size} GiB and ${hours} hours`);
   });
 
   it('a terminal\'s limits answer is the same but for the size of one file (its bound: term/jsx/filePick.term.test.tsx)', () => {
     const term = pageFaq(t as never, true);
     expect(term.items.map((i) => i.id)).toEqual([...IDS]);
     expect(term.byId.limits.a).toBe(byId.limits.a.replace('10 GiB a file', '1 GiB a file'));
-    expect(term.items.slice(0, -1)).toEqual(items.slice(0, -1));
+    const others = (list: typeof items) => list.filter((i) => i.id !== 'limits');
+    expect(others(term.items)).toEqual(others(items));
   });
 
   it('the storage answer names every hand-made service of the Add storage picker', () => {
@@ -79,6 +83,21 @@ describe('files pageFaq', () => {
     expect(byId.storageConnect.a).toContain(storageStrings.add);
   });
 
+  it('beside the list of places the same answer names the button that is there', () => {
+    const beside = pageFaq(t as never, false, true);
+    expect(beside.items.map((i) => i.id)).toEqual([...IDS]);
+    expect(beside.byId.storageConnect.a).toBe(byId.storageConnect.a.replace(storageStrings.add, placesStrings.add));
+    expect(beside.items.filter((i) => i.id !== 'storageConnect')).toEqual(items.filter((i) => i.id !== 'storageConnect'));
+  });
+
+  it('an answer that names a place gets the way there; the others, and the list itself, stay as they are', () => {
+    const action = { label: pcStrings['tab.pc'], href: '/files?a=atlas.00a1&tab=pc' };
+    const linked = linkFaq(items, { pcShare: action });
+    expect(linked.find((i) => i.id === 'pcShare')).toEqual({ ...byId.pcShare, action });
+    expect(linked.filter((i) => i.id !== 'pcShare')).toEqual(items.filter((i) => i.id !== 'pcShare'));
+    expect(items.some((i) => i.action)).toBe(false);
+  });
+
   it('the mount answers keep the per-system limits and that the address gives access', () => {
     expect(mountStrings['mount.davfs']).toContain('sudo apt install davfs2, or sudo dnf install davfs2');
     expect(mountStrings['mount.key']).toContain('anyone with it can open and change these files');
@@ -86,8 +105,8 @@ describe('files pageFaq', () => {
     expect(byId.mountDevice.a).toContain(pcStrings['tab.pc']);
     expect(byId.mountDevice.a).toContain(pcStrings['way.drive']);
     expect(mountStrings['mount.step.mac']).toContain('read-only');
-    expect(byId.mountDevice.a).toContain('Mac: read-only');
-    expect(byId.mountDevice.a).toContain('Windows: files up to about 50 MB');
+    expect(said(byId.mountDevice.a)).toContain('Mac: read-only');
+    expect(said(byId.mountDevice.a)).toContain('Windows: files up to about 50 MB');
     // A phone needs an app: said in the Mount dialog's phone steps.
     expect(mountStrings['mount.step.phone']).toContain('Use a WebDAV app');
   });
@@ -103,6 +122,6 @@ describe('files pageFaq', () => {
 
   it('a stopped upload can replace a newer copy, and the answer says so', () => {
     expect(byId.storageUploadWait.a).toContain('**replaces the copy in the storage**, even a newer one');
-    expect(byId.storageUploadWait.a).toContain(`press ${storageStrings['pu.deliver']} under ${storageStrings['pu.title']}`);
+    expect(said(byId.storageUploadWait.a)).toContain(`press ${storageStrings['pu.deliver']} under ${storageStrings['pu.title']}`);
   });
 });

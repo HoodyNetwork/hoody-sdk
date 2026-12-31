@@ -1,35 +1,35 @@
  ▐━┓ HOODY HUB                                        ◆ Personal ▾  Loading computers… ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Plans & Billing                                                      Wallet ····   Add funds
+ Home                  │  Billing                                                         Wallet ····  [⋯]   Add funds
  Computers             │  Manage your servers, check your balance and track AI usage.
  Files                 │
- Bots                  │   Plans   Bare metal   Wallet & usage   Documents
- Email                 │  ─────────────────────━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────
- Domains               │
- Board                 │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
- Demo                  │  │                                                                                           │
- Vault                 │  │    Available balance                                                                      │
-                       │  │                                                                                           │
-On this computer       │  │   ◷ Loading…                                                                              │
- Programs              │  │   ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   │
- Schedules             │  │   ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                               │
- Scripts               │  │   Review AI usage Your reservations                                                       │
- Logs                  │  └───────────────────────────────────────────────────────────────────────────────────────────┘
- Tunnels               │
+ Bots                  │   Wallet & usage   Plans   Bare metal   Documents
+ Email                 │  ━━━━━━━━━━━━━━━━─────────────────────────────────────────────────────────────────────────────
+ Addresses             │
+ Apps                  │
+ Board                 │    ▪ Available balance
+ Browsers              │
+ Demo                  │    ◷ Loading…
+ Vault                 │    ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+                       │    ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+On this computer       │
+ Programs              │    Review AI usage Your reservations
+ Schedules             │
+ Scripts               │
+ Logs                  │
+ Tunnels               │  Your servers
  Notes                 │
- AI                    │  Your servers
+ AI                    │  / Search                   Filters ▾                                              [↻ Refresh]
  VMs                   │
-                       │  / Search                   Filters ▾                                              [↻ Refresh]
-                       │
                        │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
                        │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
                        │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
                        │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
 Account                │
-▌Plans & Billing       │
+▌Billing               │
  Referrals             │  AI usage & limits
  Keys and tokens       │  Computers on the same server share its Hoody AI allowance. Where the allowance comes from
  API                   │
- Notifications       2 │  ◷ Loading…
+ Notifications         │  ◷ Loading…
  Account               │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁           ▁▁▁▁▁▁       ▁▁▁▁▁        ▁▁▁▁▁        ▁▁▁▁▁        ▁▁▁▁▁▁▁
                        │  ▁▁▁▁▁▁▁▁▁▁▁▁▁            ▁▁▁▁▁▁▁      ▁▁▁▁▁▁       ▁▁▁▁▁        ▁▁▁▁▁        ▁▁▁▁▁
  + Rent servers        │  ▁▁▁▁▁▁▁▁▁▁▁▁             ▁▁▁▁▁▁       ▁▁▁▁▁▁▁      ▁▁▁▁▁▁       ▁▁▁▁▁        ▁▁▁▁▁

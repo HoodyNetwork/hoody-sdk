@@ -13,6 +13,7 @@ import { buildSimple } from '../../theme/v3/documents';
 import { canonicalText, readReadyMade, resolve } from '../../theme/v3/read';
 import { CURRENT } from '../../theme/v3/catalogue';
 import { copyJson, type Json } from '../../theme/v3/walk';
+import { openQuestions } from '../faq.testkit';
 import { Widget } from '../Layouts';
 import { fullArrangements } from './arrangement';
 import { Composed, type Blocks } from './Composed';
@@ -79,7 +80,8 @@ describe('FULL (no provider)', () => {
     // The lead blocks are not grid items; the cards are, with no footprint (drawn as the page sizes them).
     expect(grid.querySelector('[data-block="home.chooser"]')).toBeNull();
     expect(grid.querySelectorAll('[data-footprint]')).toHaveLength(0);
-    expect(screen.getByText('What is it?')).toBeTruthy();
+    // The questions stand behind the "?" of the head.
+    expect(openQuestions(v.container).textContent).toContain('What is it?');
   });
 
   it('a block the page does not supply is skipped (the catalogue has more than the page draws)', async () => {

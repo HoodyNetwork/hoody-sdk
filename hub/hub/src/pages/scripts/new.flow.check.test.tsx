@@ -78,11 +78,11 @@ describe('New script flow: Check it', () => {
     await answer(0, READY);
     expect(await screen.findByText(strings['flow.check.ready'], undefined, SLOW)).toBeTruthy();
     expect(off(cont())).toBe(false);
-    // What the script is, as the kit's label and value rows (Facts) that read from the start: never the rail's
-    // list, and not the spec sheet, whose values sit at the row's end.
+    // What the script is, as the kit's label and value rows (Facts): never the rail's list. In the browser it is the
+    // spec sheet, names left and values at one straight edge.
     const at = screen.getByText(strings['flow.rail.at'], { selector: 'dt' });
     expect(at.closest('dl')?.className).not.toMatch(/railList/);
-    expect(at.closest('[class*="spec"]')).toBeNull();
+    expect(at.closest('[class*="spec"]')).not.toBeNull();
   });
 
   it('a check with no answer could not be checked: never ready, Check again sends it again', async () => {

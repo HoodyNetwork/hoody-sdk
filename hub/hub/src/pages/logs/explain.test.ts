@@ -218,6 +218,12 @@ describe('model choice', () => {
   const picks = (store: { get(): string | null; set(s: string): boolean } | undefined) => store;
   const mem = (initial: string | null = null) => { let v = initial; return { get: () => v, set: (s: string) => { v = s; return true; } }; };
 
+  test('Explain requests only ready models', async () => {
+    const { s, f } = session();
+    await s.models();
+    expect(f.reads('/models').map((r) => r.extra.query)).toEqual([{ ready: true }]);
+  });
+
   test('an unpinned configured default and a paid pin on another agent ("general") → Hoody Free', async () => {
     const { s, f } = session({ script: { agents: agents({ name: 'general', model: PAID }, { name: 'helper', is_configured_default: true }) } });
     expect(await s.models()).toMatchObject({ state: 'ok', pick: FREE, via: 'free', listed: true });
@@ -322,7 +328,7 @@ describe('model choice', () => {
     ] } } });
     const r = await s.models() as X.ModelsResult;
     // As the catalogue shows them (core providers.publicName): a Hoody AI row with no name to show has an empty label.
-    expect(r.rows.map((x) => x.label)).toEqual(['Upstream: Claude X', 'acme/vendor-model', 'Up-Stream', '', '', '', '', 'hoody-ai/hoody-fast', 'Hoody Plus', 'Hoody Free']);
+    expect(r.rows.map((x) => x.label)).toEqual(['Upstream: Claude X', 'Vendor Model', 'Up-Stream', '', '', '', '', 'hoody-ai/hoody-fast', 'Hoody Plus', 'Hoody Free']);
     for (const x of r.rows.filter((x) => x.spec.startsWith('hoody-ai/'))) expect(x.label).not.toMatch(/up[\W_]*stream/i);
   });
 });

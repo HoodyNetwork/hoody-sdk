@@ -10,7 +10,7 @@
  Vault                 │                                                                                              █
                        │ For example: block outbound mail from this computer.                                         █
 On atlas ▾             │                                                                                              █
- Programs              │                                                                                              █
+ Programs & apps       │                                                                                              █
  Schedules             │ What the Agent reads                                                                         █
  Scripts               │                                                                                       [copy] █
  Logs                  │  This is about the firewall of this computer; its rules are below. Change rules only with    █

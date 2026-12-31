@@ -32,6 +32,7 @@ import { countPageOnly, cryptPartitioned, declareCryptKeys, onCryptChange, onCry
 import { type StorePut, type StoreReset, type StoreScope } from './kit-io';
 import { hostEnv, localStore } from './host-env';
 import { accountEnded, onTeardown } from './realm';
+import { readSamplePref, sampleKeeps, writeSamplePref } from './samplePrefs';
 import { storageEntry } from './session';
 
 const UID = /^(?!__proto__$)[A-Za-z0-9_-]{1,64}$/;
@@ -52,6 +53,8 @@ function account(): string | null {
 interface Overlay { value: unknown; purge: boolean }
 const overlays = new Map<string, Overlay>();
 const listeners = new Map<string, Set<() => void>>();
+/** A slot's page-only value; on a sample Hub without encryption also the one kept there (samplePrefs.ts). */
+const pageValue = (slot: string): { value: unknown } | undefined => overlays.get(slot) ?? (sampleKeeps() ? readSamplePref(slot) : undefined);
 
 function notify(storageKey: string): void {
   for (const l of [...(listeners.get(storageKey) || [])]) { try { l(); } catch { /* the listener's own */ } }
@@ -185,9 +188,13 @@ export const ACCOUNT_PREF_KEYS: Readonly<Record<string, Readonly<{ scope: StoreS
   hub_openwith_v1: { scope: 'account+computer', keepAtSignOut: false },
   hub_files_routes_v1: { scope: 'account', keepAtSignOut: false },
   hub_ai_new_v1: { scope: 'account', keepAtSignOut: false },
+  hub_chat_realms_v1: { scope: 'account', keepAtSignOut: false },
+  hub_ask_who_v1: { scope: 'account', keepAtSignOut: false },
+  hub_scripts_v1: { scope: 'account+computer', keepAtSignOut: false },
   hub_models_v1: { scope: 'account', keepAtSignOut: false },
   hub_feed_v1: { scope: 'account+computer', keepAtSignOut: false },
   hub_logins_v1: { scope: 'account', keepAtSignOut: false },
+  hub_bots_view_v1: { scope: 'account', keepAtSignOut: true },
 });
 /** Declares ACCOUNT_PREF_KEYS to the encrypted store, with the keys kept at sign-out (at load; tests after a reset). */
 export function declareAccountPrefKeys(): void {
@@ -242,7 +249,7 @@ export function accountPref<T>(key: string, parse: (raw: unknown) => T, o: Accou
       return value;
     }
     // Once the account is going (sign-out began, or it ended), no page-only value of it is read.
-    const ov = accountGoing() ? undefined : overlays.get(key + '\n' + s);
+    const ov = accountGoing() ? undefined : pageValue(key + '\n' + s);
     let raw: unknown;
     try { raw = ov ? ov.value : p.store.get(parted ? part : undefined); } catch { raw = null; }
     let text: string;
@@ -262,7 +269,7 @@ export function accountPref<T>(key: string, parse: (raw: unknown) => T, o: Accou
     const s = slot(part) ?? '';
     let raw: unknown = null, known = false, text: string;
     if (s) {
-      const ov = accountGoing() ? undefined : overlays.get(key + '\n' + s);
+      const ov = accountGoing() ? undefined : pageValue(key + '\n' + s);
       if (ov) { raw = ov.value; known = true; }
       else {
         try { const r = p.store.peek(parted ? part : undefined); raw = r.value; known = r.known; } catch { raw = null; known = false; }
@@ -297,6 +304,7 @@ export function accountPref<T>(key: string, parse: (raw: unknown) => T, o: Accou
     const ok = !!r && r.ok;
     if (ok) overlays.delete(key + '\n' + s);
     else overlays.set(key + '\n' + s, { value, purge: p.purge });
+    if (!ok && sampleKeeps() && writeSamplePref(key + '\n' + s, value)) { notify(key); return none('stored'); }
     notify(key);
     return ok && r ? { result: 'stored', evicted: r.evicted, replacedForeign: r.replacedForeign } : none('page');
   }
@@ -317,7 +325,7 @@ export function accountPref<T>(key: string, parse: (raw: unknown) => T, o: Accou
   }
   const status = (part?: string): CryptRead => { try { return p.store.status(parted ? part : undefined); } catch { return 'ok'; } };
   // The same overlay get() reads (and the same going-account rule).
-  const pageCopy = (part?: string): boolean => { const s = slot(part); return !!s && !accountGoing() && overlays.has(key + '\n' + s); };
+  const pageCopy = (part?: string): boolean => { const s = slot(part); return !!s && !accountGoing() && !sampleKeeps() && overlays.has(key + '\n' + s); };
   return Object.freeze({ key, get, set, write, report, reset, status, pageCopy, peek, subscribe: (fn: () => void) => listen(key, fn) });
 }
 

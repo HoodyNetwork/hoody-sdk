@@ -63,12 +63,12 @@ import { motionOff } from '@kit/perf';
 import { HGrid } from '@app/HGrid';
 import { Widget } from '@kit/layouts/Layouts';
 import { Band, Notice, type BandTone } from '@kit/states/Band';
-import { showToast } from '@kit/states/Toast';
+import { closeToast, showToast } from '@kit/states/Toast';
 import { makeT, type Translate, useStrings } from '@kit/strings';
 import permStrings from '@kit/states/strings.en.json';
-import { officialPageSite, useCore } from '@core';
+import { officialPageSite, useCore, words } from '@core';
 import {
-  announcementShown, announcementsSettled, bootLive, checkMaintenance, closeAnnouncement, endTokenSession, hubFileOffer, logout, offerHubFile, onAnnouncements, onLifecycle, useAnnouncements, useMaintenance, onPending, onRealmNotice, onTeardown, realmName,
+  announcementShown, announcementsSettled, bootLive, changeOwner, isKeyOpen, subscribeChanges, checkMaintenance, closeAnnouncement, endTokenSession, hubFileOffer, logout, offerHubFile, onAnnouncements, onLifecycle, useAnnouncements, useMaintenance, onPending, onRealmNotice, onTeardown, realmName,
   type Announcement, type BarKind, type CloseReason, type LifecycleEvent, type RealmNotice, type TokenPanel,
 } from '@core/shell';
 import { focusPage } from './focusPage';
@@ -235,6 +235,7 @@ export function CoreNotices({ path }: { path?: string } = {}) {
     const early = earlyGone;
     earlyGone = null;
     if (early) realmGoneToast(t, early);
+    const offTooLong = words.onWordsTooLong(() => { showToast({ id: 'words-too-long', tone: 'warn', title: t('notice.textNotKept') }); });
     const offRealm = onRealmNotice((n) => {
       if (n.kind === 'realm-gone') realmGoneToast(t, n);
       else if (n.kind === 'switch-failed')
@@ -248,12 +249,34 @@ export function CoreNotices({ path }: { path?: string } = {}) {
     // Only when no page shows that outcome itself (the person moved on): a page's own "may have gone
     // through" line at the action is the message; the toast would repeat it.
     const timers = new Set<ReturnType<typeof setTimeout>>();
+    const watches = new Set<() => void>();
     const offPending = onPending((n) => {
       if (n.signingOut) return;
+      const key = n.key;
+      let shown: string | undefined, settled = false;
+      if (key !== null) {
+        // Settled meanwhile (a read showed how it ended, or the person dismissed it): the notice is not shown, or goes.
+        // Only for a change core held open here before; one it never held keeps its notice.
+        const who = changeOwner();
+        let open = false;
+        const look = () => {
+          if (changeOwner() !== who) return stop();
+          if (isKeyOpen(key)) open = true;
+          else if (open) {
+            settled = true;
+            stop();
+            if (shown !== undefined) closeToast(shown);
+          }
+        };
+        const off = subscribeChanges(look);
+        const stop = () => { off(); watches.delete(stop); };
+        watches.add(stop);
+        look();
+      }
       const id = setTimeout(() => {
         timers.delete(id);
-        if (pageShowsPending(n.key)) return;
-        showToast({ tone: 'unknown', title: t('notice.pending', { realm: nameOf(t, n.realm) }), body: t('notice.pendingBody') });
+        if (settled || pageShowsPending(key)) return;
+        shown = showToast({ tone: 'unknown', title: t('notice.pending', { realm: nameOf(t, n.realm) }), body: t('notice.pendingBody') });
       }, PENDING_SETTLE_MS);
       timers.add(id);
     });
@@ -278,7 +301,9 @@ export function CoreNotices({ path }: { path?: string } = {}) {
     });
     return () => {
       for (const id of timers) clearTimeout(id);
+      for (const stop of [...watches]) stop();
       noticesMounted -= 1;
+      offTooLong();
       offRealm();
       offPending();
       offLife();

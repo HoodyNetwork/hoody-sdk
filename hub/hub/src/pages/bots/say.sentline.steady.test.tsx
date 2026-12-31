@@ -1,5 +1,6 @@
 // What the page says of a sent message never blinks: while a second message is on its way, what stands for the one before stays
 // (Say onSent), so the conversation's line does not go and come back on every message sent while the Bot works.
+import { CoreQueryProvider } from '@core';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -32,7 +33,7 @@ const m2: SayAnswer = { messageId: 'm2', state: 'posted', turnId: 't1' };
 /** Everything the page was told, in order. */
 let told: (SentNow | null)[] = [];
 const onSent = (x: SentNow | null) => { told.push(x); };
-const el = (bot: BotView, viewAt: number) => <Say bot={bot} botKey={KEY} rows={[]} viewAt={viewAt} onSent={onSent} />;
+const el = (bot: BotView, viewAt: number) => <CoreQueryProvider><Say bot={bot} botKey={KEY} rows={[]} viewAt={viewAt} onSent={onSent} /></CoreQueryProvider>;
 const box = () => screen.getByRole('textbox', { name: S['say.label'] });
 
 beforeEach(() => { say.answers = [m1, m2]; say.pending = null; told = []; });

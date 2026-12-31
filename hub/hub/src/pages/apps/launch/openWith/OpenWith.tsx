@@ -16,7 +16,8 @@
 //   - The remembered choice (remember.ts) is set only from this drawer's checkbox, only for a template or Other
 //     command on a file; a stored one is planned again when used, and a template no longer found is said.
 import { capture, heldAttempts, hostEnv, useCan, type Target } from '@core';
-import { Button, Checkbox, Disclosure, Drawer, LinkButton, RadioGroup, SettingGroup, SettingRow, Spinner, SubSection, Tag, TextField, Verdict, VerdictMark, useGo, usePageLink, useStrings, type Translate } from '@kit';
+import { Button, Checkbox, Disclosure, Drawer, LinkButton, SettingGroup, SettingRow, Spinner, SubSection, Tag, TextField, Verdict, VerdictMark, useGo, usePageLink, useStrings, type Translate } from '@kit';
+import { PickField, PickTiles } from '@kit/pick';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { boardAddPath } from '../../../board/links';
 import type { OpenApp } from '../../logic';
@@ -78,6 +79,7 @@ export type OwAsk =
 export type OwPressedAt = { readonly gen: number; readonly href: string };
 
 export interface OpenWithProps {
+  computerName?: string | undefined;
   target: Target;
   ask: OwAsk;
   onClose: () => void;
@@ -146,14 +148,14 @@ export function OpenTop({ target, file, decodedText, onOpen }: { target: Target;
   const studio = studioUrlFor(target, file);
   const probes = useProbes({ computer: target, kind, enabled: exec && file.type === 'file' && !studio });
   // A database opens in SQLite Studio: no exec, no launcher, no probe. One the studio can't take keeps the programs.
-  if (studio) return <LinkButton variant="secondary" icon="kit-sqlite" href={studio} iconEnd="external">{t('ow.sqlite.open')}</LinkButton>;
+  if (studio) return <LinkButton size="sm" variant="secondary" icon="kit-sqlite" href={studio} iconEnd="external">{t('ow.sqlite.open')}</LinkButton>;
   if (!exec || file.type !== 'file') return null;
   const top = topOf(probes, chosen);
   if (top === 'checking') return <Spinner label={t('ow.chooser.topChecking')} />;
   const tpl = top ? templateById(top.tpl) : undefined;
   if (!top || !tpl || !planFor({ p: 'tpl', tpl: tpl.id, entry: entryOf(file), exe: top.exe ?? '' }).ok) return null;
   return (
-    <Button variant="secondary" icon={tpl.opens === 'screen' ? 'display' : 'terminal'} onPress={() => onOpen(tpl.id)}>
+    <Button size="sm" variant="secondary" chip={false} icon={tpl.opens === 'screen' ? 'display' : 'terminal'} onPress={() => onOpen(tpl.id)}>
       {t('ow.chooser.openIn', { p: tpl.name })}
     </Button>
   );
@@ -163,7 +165,7 @@ export function OpenTop({ target, file, decodedText, onOpen }: { target: Target;
  *  own copy): a web page's address; in a terminal the host's route, else ''. */
 const owHere = (): string => (hostEnv().browserPage === true ? window.location.href : hostEnv().pageRoute ?? '');
 
-export default function OpenWith({ target, ask: given, onClose, pressedAt }: OpenWithProps) {
+export default function OpenWith({ target, computerName, ask: given, onClose, pressedAt }: OpenWithProps) {
   const t = useStrings(strings);
   const go = useGo();
   const board = usePageLink('board');
@@ -175,6 +177,7 @@ export default function OpenWith({ target, ask: given, onClose, pressedAt }: Ope
   const kind = kindOf(file.name, { dir, decodedText: decoded });
   const type = typeOf(file.name, { dir, decodedText: decoded });
   const cid = target.container.id;
+  const name = computerName || t('computer.this');
   const exec = useCan(EXEC);
   const probes = useProbes({ computer: target, kind, enabled: exec && ask.kind !== 'apphere' });
   const mem = useRemembered(cid);
@@ -480,15 +483,16 @@ export default function OpenWith({ target, ask: given, onClose, pressedAt }: Ope
             mono
             errorMessage={cmdBytes > CMD_MAX_BYTES ? t('ow.chooser.cmdTooLong', { n: CMD_MAX_BYTES }) : undefined}
           />
-          <RadioGroup
-            variant="cards"
-            columns={2}
-            label={t('ow.chooser.cmdOpens')}
-            orientation="horizontal"
-            value={cmdOpens}
-            onChange={setCmdOpens}
-            options={[{ value: 'terminal', icon: 'terminal', label: t('ow.chooser.terminal') }, { value: 'screen', icon: 'display', label: t('ow.chooser.screen') }]}
-          />
+          <PickField label={t('ow.chooser.cmdOpens')}>
+            {(field) => (
+              <PickTiles
+                {...field}
+                value={cmdOpens}
+                onChange={setCmdOpens}
+                options={[{ value: 'terminal', icon: 'terminal', label: t('ow.chooser.terminal') }, { value: 'screen', icon: 'display', label: t('ow.chooser.screen') }]}
+              />
+            )}
+          </PickField>
           <div className={s.actions}>
             <Button size="sm" icon="play" isDisabled={!canLaunch || !cmd.trim() || cmdBytes > CMD_MAX_BYTES} onPress={() => void press(cmdPick(cmd, cmdOpens))}>{t('ow.chooser.cmdRun')}</Button>
           </div>
@@ -503,7 +507,7 @@ export default function OpenWith({ target, ask: given, onClose, pressedAt }: Ope
         {type ? (
           <div className={s.remember}>
             <Checkbox
-              label={chosen ? t('ow.chooser.always', { p: chosen.k === 'tpl' ? (templateById(chosen.id)?.name ?? chosen.id) : t('ow.chooser.cmdName'), type: typeWords(t, type) }) : t('ow.chooser.alwaysPick', { type: typeWords(t, type) })}
+              label={chosen ? t('ow.chooser.always', { name, p: chosen.k === 'tpl' ? (templateById(chosen.id)?.name ?? chosen.id) : t('ow.chooser.cmdName'), type: typeWords(t, type) }) : t('ow.chooser.alwaysPick', { name, type: typeWords(t, type) })}
               isSelected={alwaysOn}
               onChange={(on) => { setAlways(on); if (!on && chosen) mem.drop(type); }}
             />
@@ -531,7 +535,7 @@ export default function OpenWith({ target, ask: given, onClose, pressedAt }: Ope
   }
 
   return (
-    <Drawer overlayId="apps-open-with" resizeKey="apps-open-with"
+    <Drawer sign="folder" overlayId="apps-open-with" resizeKey="apps-open-with"
       isOpen
       onOpenChange={(open) => { if (!open) onClose(); }}
       title={title}

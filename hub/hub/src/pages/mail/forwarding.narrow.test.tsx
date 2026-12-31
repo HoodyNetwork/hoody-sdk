@@ -6,6 +6,7 @@ import { cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/te
 import type * as Core from '@core';
 import { answers, reply } from '@core';
 import { MB_MAIN, tierItems } from './fixtures';
+import { fwdLine, fwdMenu } from './forwarding.testkit';
 import { ruleEditWidens } from './logic';
 import page from './page';
 import { routes } from './routes';
@@ -33,18 +34,13 @@ function world(ruleDests: string[], filter: 'passed_checks' | 'allowlist_only', 
 }
 
 async function openEditor(): Promise<HTMLElement> {
-  await waitFor(() => expect(screen.getAllByRole('row').some((r) => (r.textContent ?? '').includes('ada@hoody.email'))).toBe(true), WAIT);
-  const row = screen.getAllByRole('row').find((r) => (r.textContent ?? '').includes('ada@hoody.email'))!;
-  const inline = within(row).queryByRole('button', { name: strings['fwd.editRule'] });
-  if (inline) await userEvent.click(inline);
-  else {
-    await userEvent.click(within(row).getAllByRole('button', { name: /more|actions|⋯/i })[0]!);
-    const item = await screen.findByRole('menuitem', { name: new RegExp(strings['fwd.editRule']) }, WAIT);
-    expect(item.getAttribute('aria-disabled')).not.toBe('true');
-    await userEvent.click(item);
-  }
+  const item = within(await fwdMenu('rule', 'ada@hoody.email')).getByRole('menuitem', { name: new RegExp(strings['fwd.editRule']) });
+  expect(item.getAttribute('aria-disabled')).not.toBe('true');
+  await userEvent.click(item);
   return screen.findByRole('dialog', undefined, WAIT);
 }
+/** The box's own words come first in its name; the line under them belongs to the name too. */
+const allowOnly = (name: string): boolean => name.startsWith(strings['fwd.filterAllow']);
 const off = (el: HTMLElement): boolean => el.getAttribute('aria-disabled') === 'true' || (el as HTMLButtonElement).disabled === true;
 
 afterEach(() => cleanup());
@@ -94,7 +90,7 @@ describe('editing a forwarding rule without the send right', () => {
     const sets: unknown[] = [];
     await renderPage(page, { path: '/mail/forwarding', rules: world([D1], 'allowlist_only', sets) });
     const dialog = await openEditor();
-    await userEvent.click(within(dialog).getByRole('switch', { name: strings['fwd.filterAllow'] }));
+    await userEvent.click(within(dialog).getByRole('checkbox', { name: allowOnly }));
     const save = within(dialog).getByRole('button', { name: strings['hook.save'] });
     expect(off(save)).toBe(true);
     expect((save.getAttribute('title') ?? '') + (dialog.textContent ?? '')).toContain(strings['tok.send']);
@@ -106,7 +102,7 @@ describe('editing a forwarding rule without the send right', () => {
     const sets: unknown[] = [];
     await renderPage(page, { path: '/mail/forwarding', rules: world([D1], 'passed_checks', sets) });
     const dialog = await openEditor();
-    await userEvent.click(within(dialog).getByRole('switch', { name: strings['fwd.filterAllow'] }));
+    await userEvent.click(within(dialog).getByRole('checkbox', { name: allowOnly }));
     const save = within(dialog).getByRole('button', { name: strings['hook.save'] });
     expect(off(save)).toBe(false);
     await userEvent.click(save);
@@ -151,7 +147,7 @@ describe('receive only, with forwarding still granted by the plan\'s settings (s
   it('a new destination or rule cannot be started: the header actions say receive only', async () => {
     h.send = true;
     await renderPage(page, { path: '/mail/forwarding', rules: [receiveOnly, ...world([D1], 'passed_checks', [])] });
-    await waitFor(() => expect(screen.getAllByRole('row').some((r) => (r.textContent ?? '').includes('ada@hoody.email'))).toBe(true), WAIT);
+    await fwdLine('rule', 'ada@hoody.email');
     const adds = screen.getAllByRole('button').filter((b) => [strings['fwd.newRule'], strings['fwd.addDest']].some((n) => (b.textContent ?? '').includes(n)));
     expect(adds.length).toBeGreaterThan(0);
     for (const b of adds) expect(off(b)).toBe(true);
@@ -186,7 +182,7 @@ describe('receive only with forwarding not in the plan at all (the no-server pla
   it('saved forwarding stays listed and the adds say forwarding is not part of the plan', async () => {
     h.send = true;
     await renderPage(page, { path: '/mail/forwarding', rules: [plain, ...world([D1], 'passed_checks', [])] });
-    await waitFor(() => expect(screen.getAllByRole('row').some((r) => (r.textContent ?? '').includes('ada@hoody.email'))).toBe(true), WAIT);
+    await fwdLine('rule', 'ada@hoody.email');
     const adds = screen.getAllByRole('button').filter((b) => [strings['fwd.newRule'], strings['fwd.addDest']].some((n) => (b.textContent ?? '').includes(n)));
     expect(adds.length).toBeGreaterThan(0);
     for (const b of adds) expect(off(b)).toBe(true);

@@ -37,7 +37,7 @@ async function cutCopy() {
   await renderPage(page, { path: PATH, state: 'folderCutFirst' });
   const r = await within(await table()).findByRole('row', { name: /projects/ });
   await userEvent.click(within(r).getByRole('button', { name: /actions|more/i }));
-  await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${ts['action.copy']}`) }));
+  await userEvent.click(await screen.findByRole('menuitem', { name: /^Copy to .*tmp/ }));
   const d = await screen.findByRole('dialog');
   const go = within(d).getByRole('button', { name: ts['copy.primary'] });
   await waitFor(() => expect(go).toBeEnabled());

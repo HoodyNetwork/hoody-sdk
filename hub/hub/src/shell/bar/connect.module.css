@@ -1,0 +1,139 @@
+/* The Connect window scrolls under its head, as the bar's other windows do; on a phone the sheet scrolls by itself. */
+.wait { padding: var(--sp-4); }
+
+@media (width >= 600px) {
+  .body {
+    flex: 1 1 auto;
+    min-block-size: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+/* The head: dark in every theme (the signs' own dark core), so its white words and yellow line read the same by day and by night. */
+.head {
+  --hand-line: var(--hand-side);
+  --hand-dots: var(--hand-mark);
+  --hand-cut: var(--hand-core);
+
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-4);
+  isolation: isolate;
+  min-block-size: 80px;
+  padding-inline: var(--sp-4) var(--sp-3);
+  background: var(--hand-core);
+  color: var(--hand-side);
+}
+
+/* What stands in the head is drawn over its dots, and the three things on the line over the line. */
+.head > *,
+.joined > * { position: relative; }
+
+/* The dots of the Hub's signs, thick around the drawing and gone where the words begin. */
+.head::before {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, var(--hand-mark) 1px, transparent 1.4px) 0 0 / 8px 8px;
+  opacity: .5;
+  mask: linear-gradient(to right, var(--hand-core) 60px, transparent 176px);
+  content: "";
+}
+.head:dir(rtl)::before { mask: linear-gradient(to left, var(--hand-core) 60px, transparent 176px); }
+
+.joined {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: calc(var(--sp-3) + 2 * var(--bw));
+}
+
+/* The line that joins the two, behind them and the plug. */
+.joined::before {
+  position: absolute;
+  inset-inline: 22px;
+  block-size: 2px;
+  background: var(--hand-mark);
+  content: "";
+}
+
+.hoody,
+.none {
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  border-radius: calc(var(--sp-2) + 2 * var(--bw));
+}
+
+.hoody {
+  background: var(--hx-acc);
+  color: var(--hx-acc-ink);
+}
+
+.hoody > svg {
+  inline-size: 32px;
+  block-size: 32px;
+  fill: currentcolor;
+}
+
+/* The tool's place until the list below is there. */
+.none {
+  border: var(--bw-2) solid var(--hand-mark);
+  background: var(--hand-core);
+}
+
+.plug {
+  display: grid;
+  place-items: center;
+  background: var(--hand-core);
+}
+
+/* The picked tool on the dark ground: it covers the end of the line, and its dots leave the color to its one bright mark. */
+.tool {
+  --hand-dots: var(--hand-side);
+
+  background: var(--hand-core);
+}
+
+.title {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  font: var(--t-section);
+}
+
+.all {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-block-size: 36px;
+  padding-inline: var(--sp-2);
+  color: inherit;
+  font: var(--t-body);
+  text-decoration: none;
+  outline: none;
+}
+
+.all[data-hovered] { text-decoration: underline; }
+.all[data-focus-visible] { outline: var(--bw-2) solid var(--hand-mark); outline-offset: calc(-1 * var(--bw-2)); }
+
+/* The phone sheet has the title in its own head. */
+@media (width < 600px) {
+  .head { justify-content: space-between; }
+  .title { display: none; }
+  .all { font: var(--t-small); }
+}
+
+@media (forced-colors: active) {
+  .head { border-block-end: var(--bw) solid CanvasText; }
+}
+
+/* The mark is a sign, not a word: it never takes the link colour. */
+.github { text-decoration: none; }
+
+/* Goes before the words "working" and "Connect": it stands in the account menu too. */
+@container hubbar (width < 960px) {
+  .github { display: none; }
+}

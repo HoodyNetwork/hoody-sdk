@@ -1,0 +1,11 @@
+{
+  "start": "Iniciar",
+  "restart": "Reiniciar",
+  "update": "Atualizar",
+  "away.off_one": "{{count}} computador não está em execução",
+  "away.off_many": "{{count}} computadores não estão em execução",
+  "away.off_other": "{{count}} computadores não estão em execução",
+  "away.mixed_one": "{{count}} computador não está pronto",
+  "away.mixed_many": "{{count}} computadores não estão prontos",
+  "away.mixed_other": "{{count}} computadores não estão prontos"
+}

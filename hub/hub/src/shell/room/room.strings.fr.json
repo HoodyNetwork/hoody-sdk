@@ -1,0 +1,9 @@
+{
+  "low": "Disque presque plein sur {{server}}",
+  "low.body": "Il reste environ {{free}} pour tous ses ordinateurs.",
+  "low.body.exact": "Il reste {{free}} pour tous ses ordinateurs.",
+  "full": "Disque plein sur {{server}}",
+  "full.body": "Les programmes de ses ordinateurs ne peuvent peut-être plus rien enregistrer.",
+  "unnamed": "un de vos serveurs",
+  "open": "Voir les solutions"
+}

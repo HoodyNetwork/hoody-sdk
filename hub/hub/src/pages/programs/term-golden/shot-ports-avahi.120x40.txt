@@ -1,21 +1,21 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Programs                                                                [Use with your agent]
+ Home                  │  Programs & apps                                                         [Use with your agent]
  Computers             │  Open ports and aliases on atlas
- Files                 │   Running programs   Apps   Ports & aliases
- Bots                  │  ──────────────────────────━━━━━━━━━━━━━━━━━──────────────────────────────────────────────────
+ Files                 │   Background programs   Apps   Ports & aliases
+ Bots                  │  ─────────────────────────────━━━━━━━━━━━━━━━━━───────────────────────────────────────────────
  Email               3 │
  Domains               │  ── Open ports ───────────────────────────────────────────────────────────────────────────────
  Board                 │  Every port a program listens on. Web ports get an address you can open
  Demo                  │  or share.
  Vault                 │    Port              Program          Kind   Address                     Aliases
-                       │  ▌ 3000              node              Web   Open port 3000              shop-front          ⋯
+                       │  ▌ 3000              node              Web   Open port 3000              my-app-web          ⋯
 On atlas ▾             │  4 ports Hoody uses itself are not shown.
-▌Programs              │
+▌Programs & apps       │
  Schedules             │  ── Aliases and domains ───────────────────────────────────────────────────── [Create alias] ─
  Scripts               │  Short addresses that point to a web port or a program. Each one can also
  Logs                  │  open at a domain you own.
  Tunnels               │    Alias                  Goes to                 Address
- Notes                 │    shop-front             Port 3000               shop-front.custom-domain.example.test      ⋯
+ Notes                 │    my-app-web             Port 3000               my-app-web.custom-domain.example.test      ⋯
  AI    Waiting for you │    term-desk              Terminal 3000           term-desk.custom-domain.example.test       ⋯
  VMs                   │    api-two                Port 8001               api-two.custom-domain.example.test         ⋯
                        │    api-four               Port 8003               api-four.custom-domain.example.test        ⋯

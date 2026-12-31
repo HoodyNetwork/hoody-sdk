@@ -3,21 +3,21 @@
  Computers             │  ▌Models & keys   Connections & MCP   Rules & hooks
  Files                 │  atlas › Models & keys
  Bots                  │  Models & keys                                                           + Connect an account
- Email               3 │  atlas uses Hoody Free for everything.
- Domains               │
- Board                 │   Default model   Accounts   Your own plans   Hoody AI allowance   Spending   Advanced    1 ›
- Demo                  │  ━━━━┌──────────────────────────────────────────────────────────┐─────────────────────────────
- Vault                 │  ── D│ ! Remove the key for OpenAI?                       Esc × │─────────────────────────█
-                       │  The │ ──────────────────────────────────────────────────────── │.                        █
-On this computer       │  ────│ Anything using this account stops working. Nothing       │─────────────────────────█
- Programs              │      │ switches to another AI by itself.                        │                         █
- Schedules             │  AI h│                                                          │luded           [Change] █
- Scripts               │  The │ • 1 Bot uses this account.                               │                         █
- Logs                  │  this│ • Agents with their own model on this account: reviewer. │                         █
- Tunnels               │      │                                                          │                         █
- Notes                 │  Bots│ ✗ This didn't go through                                 │luded           [Change]
-▌AI    Waiting for you │  Bots│ The computer could not save this. Try again in a moment. │
- VMs                   │      │                                                          │
+ Email               3 │  Choose which AI answers on this computer, and connect your own accounts.
+ Domains               │  atlas uses Hoody Free for everything.
+ Board                 │
+ Demo                  │   Def┌──────────────────────────────────────────────────────────┐  Spending   Advanced    1 ›
+ Vault                 │  ━━━━│ ! Remove the key for OpenAI?                       Esc × │─────────────────────────────
+                       │  ── D│ ──────────────────────────────────────────────────────── │─────────────────────────█
+On this computer       │  The │ Anything using this account stops working. Nothing       │.                        █
+ Programs & apps       │  ────│ switches to another AI by itself.                        │─────────────────────────█
+ Schedules             │      │                                                          │                         █
+ Scripts               │  AI h│ • 1 Bot uses this account.                               │luded           [Change] █
+ Logs                  │  The │ • Agents with their own model on this account: reviewer. │                         █
+ Tunnels               │  this│                                                          │                         █
+ Notes                 │      │ ✗ This didn't go through                                 │                         ▀
+▌AI    Waiting for you │  Bots│ The computer could not save this. Try again in a moment. │luded           [Change]
+ VMs                   │  Bots│                                                          │
                        │      │                                                          │
                        │      │                                   [Cancel]  [Remove key] │
                        │  ── A└──────────────────────────────────────────────────────────┘─────────────────────────
@@ -28,13 +28,13 @@ Account                │    Provider                     How it connects      
  Plans & Billing       │    H Hoody AI                   Included with Hoody      ● Ready              2 Bots
  Referrals             │    O OpenAI                     Your key                 ● Ready              1 Bot      ⋯
  Keys and tokens       │
- API                   │
- Notifications      26 │  ── Your own plans ───────────────────────────────────────────────────────────────────────
- Account               │  Sign in with your own Claude, Google or ChatGPT account. Its models can
-                       │  then answer on your own plan, not on Hoody AI credit.
- + Rent servers        │  ─────────────────────────────────────────────────────────────────────────────────────────
- Guide                 │
- Support             2 │  Claude on this computer                        [Open a terminal to install] Do it myself
-                       │  Claude is not installed
-hub.example.test       │
+ API                   │  ── Your own plans ───────────────────────────────────────────────────────────────────────
+ Notifications      26 │  Sign in with your own Claude, Google or ChatGPT account. Its models can
+ Account               │  then answer on your own plan, not on Hoody AI credit.
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────
+ + Rent servers        │
+ Guide                 │  Claude on this computer                        [Open a terminal to install] Do it myself
+ Support             2 │  Claude is not installed
+                       │
+hub.example.test       │  ─────────────────────────────────────────────────────────────────────────────────────────
  Page shortcuts paused

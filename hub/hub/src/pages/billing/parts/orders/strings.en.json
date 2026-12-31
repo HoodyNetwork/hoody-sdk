@@ -1,0 +1,16 @@
+{
+  "title": "Orders",
+  "sub": "Every server you ordered and where it stands.",
+  "refresh": "Refresh",
+  "ordered.term": "Ordered {{date}}, rented for {{term}}.",
+  "coming": "Being set up",
+  "takes": "Ready {{time}}, {{date}}.",
+  "takes.late": "{{time}}, it was due {{date}}.",
+  "takes.unknown": "Waiting for delivery.",
+  "ordered": "Ordered {{date}}",
+  "open": "Open this server",
+  "again": "Try again",
+  "amount.why": "Hoody sent no amount for this order. Access without billing rights gets none.",
+  "read":"{{n}} of {{all}} orders loaded.",
+  "more": "Load more"
+}

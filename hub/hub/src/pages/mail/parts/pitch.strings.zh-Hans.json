@@ -1,0 +1,17 @@
+{
+  "title": "也可以在这里回复",
+  "why": "没有服务器时，邮箱只能接收。有了服务器，还能发送。",
+  "list": "一封邮件和它的回复",
+  "one": "Mia：API 支持 webhook 吗？",
+  "one.line": "已收到",
+  "one.at": "9:12",
+  "two": "你：支持，添加方法如下",
+  "two.line": "已发送",
+  "two.at": "9:20",
+  "subject": "API 支持 webhook 吗？",
+  "question": "我想知道构建何时结束。API 能通知我的服务器吗？",
+  "you": "你",
+  "answer": "可以。在“Webhook”下添加你的地址，每次构建结束都会向它发送请求。",
+  "tile.domain": "使用 you@your-domain 收发邮件需要付费方案",
+  "tile.forward": "将副本发送到其他地址需要付费方案"
+}

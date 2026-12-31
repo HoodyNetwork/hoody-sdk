@@ -1,0 +1,15 @@
+{
+  "title": "Tidak dapat dibaca",
+  "note": "File yang menunggu diunggah, tetapi komputer tidak dapat membaca catatannya. Isinya tidak diketahui.",
+  "item": "Catatan {{n}}",
+  "why.damaged": "Catatan rusak.",
+  "why.unreadable": "Baru saja tidak dapat dibaca. Mungkin berhasil nanti.",
+  "size": "Ukuran catatan ini {{size}}.",
+  "go": "Hapus...",
+  "ask": "Hapus catatan {{n}} dan filenya?",
+  "lose": "Setiap file yang disimpannya di {{name}} akan dihapus. File tersebut mungkin satu-satunya salinan dari perubahan yang belum sampai ke layanan.",
+  "safe": "Tidak ada yang berubah di layanan. Tindakan ini tidak dapat diurungkan.",
+  "yes": "Hapus",
+  "done": "Dihapus",
+  "held": "Catatan yang tidak dapat dibaca mungkin sudah dihapus."
+}

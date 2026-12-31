@@ -13,7 +13,7 @@ const DESKTOP = '<!doctype html><title>stand-in desktop</title><body style="marg
 const SHOTS = process.env.DESKTOP_SHOTS_DIR;
 
 const standIn = (page: Page) => page.route(/-desktop-\d+\./, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: DESKTOP }));
-const panel = (page: Page) => page.getByRole('tabpanel');
+const panel = (page: Page) => page.locator('[role="region"][data-head-main]');
 // Stop desktop is in the toolbar's ⋯ menu: the menu button, then its Stop item.
 const more = (page: Page) => panel(page).getByRole('button', { name: strings['desktop.more'].replace('{{n}}', '1') });
 const pressStop = async (page: Page) => {
@@ -77,7 +77,8 @@ for (const theme of ['light', 'dark'] as const) {
       await panel(page).getByRole('button', { name: strings['desktop.start'] }).click();
       await expect(page.locator('[data-desktop]')).toHaveAttribute('data-desktop', 'loaded', { timeout: 30_000 });
       await panel(page).getByRole('button', { name: new RegExp(strings['desktop.env']) }).click();
-      await page.getByRole('option', { name: 'MATE' }).click();
+      // On a phone the choice is a sheet of buttons.
+      await (width > 600 ? page.getByRole('option', { name: 'MATE' }) : page.getByRole('dialog', { name: strings['desktop.env'] }).getByRole('button', { name: 'MATE' })).click();
       await expect(page.getByRole('alertdialog')).toBeVisible();
       await shot('switch-ask');
       await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click();

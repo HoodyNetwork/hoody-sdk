@@ -3,38 +3,38 @@
  Computers             │  ▌Models & keys   Connections & MCP   Rules & hooks
  Files                 │  atlas › Models & keys
  Bots                  │  Models & keys                                                           + Connect an account
- Email               3 │  atlas uses Hoody Free for everything.
- Domains               │
- Board                 │  ‹ 1   Accounts   Your own plans   Hoody AI allowance   Spending   Advanced   Questions
- Demo                  │  ─────────────────────────────────━━━━━━━━━━━━━━━━━━━━────────────────────────────────────────
- Vault                 │  ── Hoody AI allowance ───────────────────────────────────────────────────────────────────
-                       │  Each server you own has its own Hoody AI allowance, shared by every
-On atlas ▾             │  computer on it.
- Programs              │
- Schedules             │  Your servers
- Scripts               │  / Search                                         3 servers  [Wallet & usage]  [↻ Refresh]
- Logs                  │
- Tunnels               │    Server                     Chat             Titles and quick checks  Web search
- Notes                 │    Vivid Hawk                  30% ███░░░░░     10% █░░░░░░░              0% ░░░░░░░░
-▌AI    Waiting for you │    Bright Lynx                100% ████████ ✗   80% ███████░ !           50% ████░░░░
- VMs                   │    Swift Otter
+ Email               3 │  Choose which AI answers on this computer, and connect your own accounts.
+ Domains               │  atlas uses Hoody Free for everything.
+ Board                 │
+ Demo                  │  New version ready. Restart atlas Later
+ Vault                 │  ‹ 1   Accounts   Your own plans   Hoody AI allowance   Spending   Advanced   Questions
+                       │  ─────────────────────────────────━━━━━━━━━━━━━━━━━━━━────────────────────────────────────────
+On atlas ▾             │  ── Hoody AI allowance ───────────────────────────────────────────────────────────────────
+ Programs & apps       │  Each server you own has its own Hoody AI allowance, shared by every
+ Schedules             │  computer on it.
+ Scripts               │
+ Logs                  │  Your servers
+ Tunnels               │  / Search                                         3 servers  [Wallet & usage]  [↻ Refresh]
+ Notes                 │
+▌AI    Waiting for you │    Server                     Chat             Titles and quick checks  Web search
+ VMs                   │    Vivid Hawk                  30% ███░░░░░     10% █░░░░░░░              0% ░░░░░░░░
+                       │    Bright Lynx                100% ████████ ✗   80% ███████░ !           50% ████░░░░
+                       │    Swift Otter
                        │    Can't read it now.
                        │    Try again
                        │  ─────────────────────────────────────────────────────────────────────────────────────────
                        │
-                       │  AI credit                                  $4.20 credit left          [See server plans]
-                       │  Paid AI uses your AI credit. Adding funds                                                ▄
-Account                │  tops up your wallet separately.                                                          █
- Plans & Billing       │                                                                                           █
- Referrals             │  ─────────────────────────────────────────────────────────────────────────────────────────█
+Account                │  AI credit                                  $4.20 credit left          [See server plans] ▄
+ Plans & Billing       │  Paid AI uses your AI credit. Adding funds                                                █
+ Referrals             │  tops up your wallet separately.                                                          █
  Keys and tokens       │                                                                                           █
- API                   │  Live status                                                                      [■ on ] █
- Notifications      26 │  Short phrases about what your Bots are doing, and about how long it takes. To            █
- Account               │  choose the words, the Hub may send Hoody's decision model a task's title, its            █
-                       │  tool names, the kinds of files, counts and times, and never your messages, file          ▀
- + Rent servers        │  contents, commands or addresses.
- Guide                 │
- Support             2 │
+ API                   │  ─────────────────────────────────────────────────────────────────────────────────────────█
+ Notifications      26 │                                                                                           █
+ Account               │  Live status                                                                      [■ on ] █
+                       │  Short phrases about what your Bots are doing, and about how long it takes. To            ▀
+ + Rent servers        │  choose the words, the Hub may send Hoody's decision model a task's title, its
+ Guide                 │  tool names, the kinds of files, counts and times, and never your messages, file
+ Support             2 │  contents, commands or addresses.
                        │
-hub.example.test       │  ── Spending ─────────────────────────────────────────────────────────────────────────────
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

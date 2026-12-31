@@ -9,7 +9,7 @@ import { fireEvent, renderPage, screen, userEvent, waitFor, within } from '@app/
 import { loadLauncher } from '../apps/links';
 import { resetBoardsForTests } from './data';
 import page from './page';
-import { findTile, toKind } from './parts/browse.testkit';
+import { findTile, onComputer } from './parts/browse.testkit';
 import boardStrings from './strings.en.json';
 
 const B = boardStrings as Record<string, string>;
@@ -54,19 +54,27 @@ async function toComputer() {
   const user = userEvent.setup();
   await renderPage(page);
   await user.click((await screen.findAllByRole('button', { name: /Add a tile/ })).find((b) => b.textContent?.includes('Add a tile'))!);
-  await user.click(await screen.findByRole('row', { name: /^atlas/ }));
+  await onComputer(user, 'atlas');
   await findTile(/Terminal/);
   return user;
 }
 const apps = () => screen.getByRole('group', { name: 'Apps' });
 const field = () => screen.getByRole('searchbox', { name: SEARCH });
-/** The words typed, then the Apps kind opened (its results only: no Opened recently card), and its first result. */
+/** The words typed, and the first result among the apps. */
 async function appsFor(user: ReturnType<typeof userEvent.setup>, words: string, first: RegExp) {
   await user.type(field(), words);
-  await waitFor(() => toKind(/^Apps/), { timeout: 4000 });
   // Past the pause before the words are asked: the cards on show then answer them.
   await new Promise((r) => setTimeout(r, 400));
-  return (await within(apps()).findAllByRole('row', { name: first }, { timeout: 4000 }))[0]!;
+  return toOpen(first);
+}
+/** An app to open, not one that was opened recently: that one's card goes back to where it runs. */
+async function toOpen(name: RegExp): Promise<HTMLElement> {
+  let found: HTMLElement | undefined;
+  await waitFor(() => {
+    found = within(apps()).getAllByRole('row', { name }).find((r) => !/^Opened recently/.test(r.closest('[role="grid"]')?.getAttribute('aria-label') ?? ''));
+    if (!found) throw new Error(`no app ${String(name)} to open`);
+  }, { timeout: 4000 });
+  return found!;
 }
 
 describe('Add a tile: app results', () => {
@@ -80,7 +88,7 @@ describe('Add a tile: app results', () => {
     await new Promise((r) => setTimeout(r, 400));
     expect(S.sent).toEqual([]);
     // Asked: a result for the words in the field opens.
-    await user.click((await within(apps()).findAllByRole('row', { name: /^JupyterLab/ }, { timeout: 4000 }))[0]!);
+    await user.click(await toOpen(/^JupyterLab/));
     await waitFor(() => expect(S.sent.map((x) => x.name)).toEqual(['JupyterLab']));
   });
 
@@ -90,7 +98,7 @@ describe('Add a tile: app results', () => {
     await user.click(within(apps()).getByRole('switch', { name: OPTIONS_FIRST }));
     await user.click(card);
     await user.click(await within(apps()).findByRole('button', { name: CANCEL }));
-    await user.click((await within(apps()).findAllByRole('row', { name: /^htop/ }, { timeout: 4000 }))[0]!);
+    await user.click(await toOpen(/^htop/));
     expect(await within(apps()).findByRole('button', { name: CANCEL })).toBeInTheDocument();
     expect(S.sent).toEqual([]);
   });

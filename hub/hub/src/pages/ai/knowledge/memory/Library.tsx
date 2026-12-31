@@ -5,10 +5,12 @@
 // and word starts of 3 or more letters, so a part inside a word ("aging" in "staging") or a 1- or 2-letter start finds
 // nothing. Rendered only under a status read that says a store resolved (Memory.tsx). The
 // realm-wide scope (project '') holds only lessons and slots (the agent keeps memories and observations per project).
+import { useKnowledgeViews } from '../views';
 import {
-  Band, Button, CellLines, DataTable, EmptyState, ListDetailPage, Meter, RowNote, Stack, Tag, When, createColumnHelper, formatNumber,
+  Band, Button, CellLines, DataTable, EmptyState, Meter, RowNote, Stack, Tag, When, createColumnHelper, formatNumber,
   useDataView, useIsPhone, useLocationEntry, useSearch, useStrings,
 } from '@kit';
+import { Place as ListDetailPage } from '../../place/Place';
 import { useHeldChangeOf, type SourceError } from '@core';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { NewMemoryButton, useNewMemory } from './Create';
@@ -23,6 +25,7 @@ import s from './Memory.module.css';
 const col = createColumnHelper<ItemRow>();
 
 export interface LibraryProps {
+  computer: string;
   at: MemoryAt;
   project: string;
   row: ProjectRow | null;
@@ -107,7 +110,8 @@ interface RecordsProps extends LibraryProps {
   onSearch: (q: string) => void;
 }
 
-function Records({ at, project, row, status, header, band, fold, realm, projectsError, onRetryProjects, wide = false, choice, searchSeed, onSearch }: RecordsProps) {
+function Records({ at, computer, project, row, status, header, band, fold, realm, projectsError, onRetryProjects, wide = false, choice, searchSeed, onSearch }: RecordsProps) {
+  const views = useKnowledgeViews('memory');
   const t = useStrings(strings);
   const kinds = wide ? WIDE_KINDS : KINDS;
   const first = kinds[0]!;
@@ -253,16 +257,16 @@ function Records({ at, project, row, status, header, band, fold, realm, projects
   const phone = useIsPhone();
   // How something gets there, and the step where the page allows one; with memory off, that nothing will.
   const nothing = wide ? t(kind === 'slot' ? 'emptyWide.slot' : 'emptyWide.lesson') : t(`empty.${kind}`);
-  const how = !status.enabled ? t('empty.off') : kind === 'memory' ? t('empty.how') : t(`kind.tip.${kind}`);
+  const how = !status.enabled ? t('empty.off') : kind === 'memory' ? t('empty.how', { computer: computer.trim() || t('det.self') }) : t(`kind.tip.${kind}`);
   // The project has no memory at all: New memory stands in the empty list instead of the header, never in both.
   const offersNew = canCreate && kind === 'memory' && current !== null && !ranked && !shown.error && shown.data?.total === 0;
   return (
-    <ListDetailPage
+    <ListDetailPage views={views}
       mode="side"
       storageKey="ai-memory"
       header={canCreate ? { ...header, actions: <>{header.actions}{!offersNew && <NewMemoryButton onPress={create.start} />}{create.form}</> } : header}
       toolbar={
-        <div className={s.toolbar}>
+        <div className={s.toolbar} data-outcome-place="">
           {band}
           {projectsError && !row ? (
             <Band tone="warn" size="table" error={projectsError} actions={<Button size="sm" onPress={onRetryProjects}>{t('retry')}</Button>}>{t('p.error')}</Band>

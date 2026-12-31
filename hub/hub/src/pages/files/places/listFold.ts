@@ -7,7 +7,7 @@ import { useContainerNarrow, type PaneRange } from '@kit';
 import { useEffect, useMemo, useState } from 'react';
 import type { PanesMode } from '../viewmode';
 
-export const RAIL: PaneRange = { min: 220, def: 272, max: 360 };
+export const RAIL: PaneRange = { min: 220, def: 220, max: 360 };
 /** The folded list, px: one icon with room around it. */
 export const STRIP = 56;
 /** A pane this wide shows a name of some twenty letters beside its size, day and kind. */

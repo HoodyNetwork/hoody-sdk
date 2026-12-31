@@ -22,6 +22,9 @@ test('no computers: the tabs stay, and Transfers opens from them', async () => {
   let frame = await p.settle();
   for (let i = 0; i < 40 && !frame.includes(shell['cr.emptyRealm.title']); i++) { await pause(250); frame = await p.settle(); }
   expect(frame).toContain(shell['cr.emptyRealm.title']);
+  // The way on is a new computer in this realm, not the other realms.
+  expect(frame).toContain(shell['cr.emptyRealm.body']);
+  expect(queryAllByRole(tree(p), 'button', { name: shell['cr.getComputer'] })).toHaveLength(1);
   expect(tab(p, transfers['tab.transfers'])).toBeDefined();
   expect(tab(p, transfers['tab.browse'])?.states.selected).toBe(true);
   act(tab(p, transfers['tab.transfers'])!, 'press');

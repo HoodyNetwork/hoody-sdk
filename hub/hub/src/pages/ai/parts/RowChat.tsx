@@ -14,9 +14,9 @@
 // A dialog that has not sent yet is bound to the list context it opened in (the computer's container and the list's scope): when
 // the list moves to another computer or realm, or the row's computer is no longer followed, the dialog closes and its confirm is
 // refused. A request that already left keeps its record, its Api and its identity.
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { agent, type Target } from '@core';
-import { useStrings, type FaqItem, type RowActionEntry } from '@kit';
+import { useChatExport, useCopyEntry, useStrings, type FaqItem, type RowActionEntry } from '@kit';
 import { liveTarget } from '../liveTarget';
 import { attemptKey, closeAttempts, type ChatId, type CloseAttempts } from './closeAttempts';
 import { CloseDialog } from './CloseDialog';
@@ -87,8 +87,12 @@ export interface RowChat {
 // The FAQ item is taken apart in the parameter, so each dialog gets it as a forwarded parameter (the form the FAQ conformance reads).
 export function useRowChat({ faqItem, faqLabel, ...o }: RowChatOptions): RowChat {
   const t = useStrings(strings);
+  const copyEntry = useCopyEntry();
   const [active, setActive] = useState<Active | null>(null);
+  // A list that goes out of sight (React Activity) takes its open question with it: it does not stand there on return.
+  useEffect(() => () => setActive(null), []);
   const { where, apiFor } = o;
+  const { openFor, label: exportLabel, exportWindow } = useChatExport([], { returnFocus: () => null });
 
   const actions = useMemo(() => (row: ChatRow): RowActionEntry[] => {
     const at = where(row);
@@ -100,11 +104,13 @@ export function useRowChat({ faqItem, faqLabel, ...o }: RowChatOptions): RowChat
     const open = (kind: Active['kind']) => () => setActive({ kind, chat, row, scope: at.scope, title: row.title, calls: apiFor ? apiFor(at.target) : agent.sessionApi(liveTarget(at.target)), open: true, ...(at.name ? { computerName: at.name } : {}) });
     return [
       { id: 'rename', label: t('menu.rename'), icon: 'pen', opens: true, onAction: open('rename') },
+      { id: 'export', label: exportLabel, icon: 'download', opens: true, onAction: () => openFor([{ target: liveTarget(at.target), id: row.sid, realm: row.realm, title: row.title, bot: row.bot, kind: 'chat' }]) },
       { id: 'close', label: t('menu.close'), icon: 'x', opens: true, onAction: open('close') },
+      ...copyEntry([{ kind: 'chatId', value: row.sid, field: 'session_id' }, { kind: 'computerId', value: tid, field: 'computer_id' }]),
       '-',
       { id: 'delete', label: t('menu.delete'), icon: 'trash', tone: 'danger', opens: true, onAction: open('delete') },
     ];
-  }, [where, apiFor, t]);
+  }, [where, apiFor, t, openFor, exportLabel, copyEntry]);
 
   const dismiss = () => setActive((a) => (a ? { ...a, open: false } : a));
   // The context the dialog opened in, asked now (render) and again when its confirm is pressed.
@@ -164,5 +170,5 @@ export function useRowChat({ faqItem, faqLabel, ...o }: RowChatOptions): RowChat
       />
     </>
   ) : null;
-  return { actions, dialogs };
+  return { actions, dialogs: <>{dialogs}{exportWindow}</> };
 }

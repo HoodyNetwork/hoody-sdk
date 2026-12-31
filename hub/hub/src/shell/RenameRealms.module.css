@@ -54,7 +54,7 @@
 
 .name {
   overflow: hidden;
-  color: var(--hx-ink);
+  color: var(--hx-title);
   font: var(--t-body-strong);
   text-overflow: ellipsis;
   white-space: nowrap;

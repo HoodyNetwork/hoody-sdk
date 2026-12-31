@@ -9,8 +9,8 @@
  Demo                  │  · No skills here yet
  Vault                 │    A skill teaches agents one task, such as filling in a PDF.
                        │
-On atlas ▾             │     Find one in the Skill Hub   [↓ Bring over from Claude or Codex]
- Programs              │    [Have one written]
+On atlas ▾             │     Find one in the Skill Hub   [+ Write it yourself]  [Paste a link]
+ Programs & apps       │    [↓ Bring over from Claude or Codex]  [Have one written]
  Schedules             │    Or put a folder with a SKILL.md in it under ~/.hoody/skills on the
  Scripts               │    computer.
  Logs                  │

@@ -7,7 +7,7 @@
   --hx-raised: #fffefa;
   --hx-fill: #edeae1;
   --hx-sec-bg: var(--hx-fill);
-  --hx-input-bg: var(--hx-raised);
+  --hx-input-bg: #fff;
   --hx-grey: var(--hx-fill);
   --hx-sidebar: #efece3;
   --bottom-nav-bg: var(--hx-sidebar);
@@ -269,6 +269,7 @@
 
   --hx-acc-edge: var(--hx-acc-press); /* the light edge is too dark for a card's side bar here */
   --hx-acc-soft: #493429;
+  --ask-bg: var(--hx-acc-soft);
   --hx-count-line: var(--hx-acc-edge);
 
   /* On the dark ground the clay square reads on its own: no edge. */

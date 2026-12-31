@@ -22,12 +22,15 @@ export interface GlobalKeyActions {
   toggleSidebar: () => void;
   toggleAsk: () => void;
   go: (path: string) => void;
+  /** Goes to the place left last. False when there is none. */
+  lastPlace?: () => boolean;
   /** While the switch line shows a realm switch: cancel it. True when it cancelled one. */
   cancelSwitch?: () => boolean;
 }
 
 function focusSearch(): boolean {
-  const input = shownPageRoot()?.querySelector<HTMLInputElement>('[data-hub-search] input, input[data-hub-search]');
+  // The page's own field, never one of a page that stands in a tile of it.
+  const input = [...(shownPageRoot()?.querySelectorAll<HTMLInputElement>('[data-hub-search] input, input[data-hub-search]') ?? [])].find((x) => !x.closest('[data-page-tile]'));
   if (!input) return false;
   input.focus();
   input.select();
@@ -111,7 +114,7 @@ export function useGlobalKeys(pages: readonly PageManifest[], actions: GlobalKey
         return;
       }
       // Only a character is the jump's second key (kit/jumpWait.ts): Shift, Tab, an arrow or Enter keeps its own work and the jump
-      // waits on. Esc ends it. `g` again (or held down) begins it anew. A capital is the same letter. `?` is no jump: it always shows
+      // waits on. Esc ends it. `g` again goes to the place left last; held down, or with no such place, it begins the jump anew. A capital is the same letter. `?` is no jump: it always shows
       // the key list.
       if (waits() && e.key.length > 1 && e.key !== 'Escape') {
         runPageKeys(e);
@@ -125,6 +128,12 @@ export function useGlobalKeys(pages: readonly PageManifest[], actions: GlobalKey
         if (page) a.go(page.path);
         return;
       }
+      // `g` `g`: back and forth between the last two places. A held-down g only waits on.
+      if (key === 'g' && waits() && !e.repeat && a.lastPlace?.()) {
+        gAt = 0;
+        e.preventDefault();
+        return;
+      }
       gAt = 0;
       if (key === 'g') {
         gAt = Date.now();
@@ -136,6 +145,9 @@ export function useGlobalKeys(pages: readonly PageManifest[], actions: GlobalKey
       } else if (e.key === '[') {
         e.preventDefault();
         a.toggleSidebar();
+      } else if (e.key === ']' && document.querySelector('[data-area-toggle]')) {
+        e.preventDefault();
+        document.querySelector<HTMLButtonElement>('[data-area-toggle] button')?.click();
       } else {
         runPageKeys(e);
       }

@@ -33,7 +33,7 @@ test.describe('a change that may have gone through, at 1440', () => {
   });
 
   test('the row says so in words, Check again is whole, and the switch shows no settled state', async ({ hubPage: page }) => {
-    await gotoHub(page, '/schedules', { state: 'act-pending' });
+    await gotoHub(page, '/schedules?view=all', { state: 'act-pending' });
     const row = rowOf(page, NAME);
     await row.getByRole('switch', { name: strings['action.pauseName'].replace('{{name}}', NAME) }).click({ force: true });
     const words = row.getByText('May have gone through', { exact: true });
@@ -62,7 +62,7 @@ test.describe('a change that may have gone through, at 390', () => {
 
   // A list row's line 2 is one fixed line beside the row menu: the note says it in fewer words, whole.
   test('the name stays whole and the note is on line 2, in words with Check again', async ({ hubPage: page }) => {
-    await gotoHub(page, '/schedules', { state: 'act-pending' });
+    await gotoHub(page, '/schedules?view=all', { state: 'act-pending' });
     const row = rowOf(page, NAME);
     await row.getByRole('button', { name: 'Row actions' }).click();
     await page.getByRole('menuitem', { name: /Turn off/ }).click();
@@ -86,7 +86,7 @@ test.describe('why the last run failed', () => {
   test('Last result shows the failed run\'s first output line, and See output opens that run in History', async ({ hubPage: page }) => {
     await gotoHub(page, '/schedules?sel=cron%3Auser%2Fa3');
     const details = page.getByRole('region', { name: 'Details' });
-    await expect(details.getByText(/couldn't connect to remote:photos/)).toBeVisible();
+    await expect(details.getByText(/couldn't connect to remote:assets/)).toBeVisible();
     await page.getByRole('button', { name: strings['hist.seeOutput'] }).click();
     const hist = page.getByRole('table', { name: strings['detail.history'] });
     const opened = hist.locator('button[aria-expanded="true"]');

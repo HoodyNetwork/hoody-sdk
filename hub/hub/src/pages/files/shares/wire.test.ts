@@ -9,8 +9,15 @@ describe('shareRowOf', () => {
     expect(shareRowOf(shareWire({ expires_at: 1_800_000_000 }))).toEqual({
       id: 'sh_0001', sourceComputerId: ATLAS_ID, sourcePath: '/home/ada/projects', mountPath: '/hoody/shares/projects-3f9a1c2e',
       targetType: 'computer', targetComputerId: GRANITE_ID, targetProjectId: null, mode: 'readonly', enabled: true,
-      status: 'active', statusMessage: null, expiresAt: 1_800_000_000, expiryKnown: true,
+      status: 'active', statusMessage: null, expiresAt: 1_800_000_000, expiryKnown: true, setAt: Date.parse('2026-11-10T09:00:00.000Z'),
     });
+  });
+  it('when it was last set: the last change, else when it was made, else not known', () => {
+    const set = (over: Parameters<typeof shareWire>[0]) => shareRowOf(shareWire(over))?.setAt;
+    expect(set({ updated_at: '2026-11-12T09:00:00.000Z' })).toBe(Date.parse('2026-11-12T09:00:00.000Z'));
+    expect(set({ updated_at: undefined })).toBe(Date.parse('2026-11-10T09:00:00.000Z'));
+    expect(set({ updated_at: undefined, created_at: undefined })).toBeNull();
+    expect(set({ updated_at: 'soon' })).toBeNull();
   });
   it('reads the receiver view, which has no alias, label or description', () => {
     expect(shareRowOf(incomingWire())?.id).toBe('sh_0001');

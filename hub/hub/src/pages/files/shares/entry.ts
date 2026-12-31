@@ -41,7 +41,7 @@ export function useShareEntry(): (computer: { id: string; name: string } | undef
       label: t(where === 'bar' ? 'act.shareThis' : 'act.shareRow'),
       icon: 'share',
       opens: true,
-      ...(problem ? { isDisabled: true, disabledReason: t(`why.${problem}`) } : {}),
+      ...(problem ? { isDisabled: true, disabledReason: t(`why.${problem}`, { name: computer.name || t('computer.this') }) } : {}),
       onAction: () => {
         const handle = computerHandle(computer);
         go(shareHref(handle, path, findByHandle(listed, handle)?.id === computer.id ? undefined : computer.id));

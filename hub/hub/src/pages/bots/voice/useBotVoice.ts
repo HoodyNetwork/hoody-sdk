@@ -43,18 +43,23 @@ export function useBotVoice(botKey: string, caps: VoiceCaps, rows: readonly LogR
   const held = useRef(false);
   const gate = useRef(onOwnGate);
   useEffect(() => { gate.current = onOwnGate; });
-  const [session] = useState(() => makeSession(botKey, capture(), () => gate.current()));
+  const make = () => makeSession(botKey, capture(), () => gate.current());
+  const [session, setSession] = useState(make);
+  const over = useRef<TalkSession | null>(null);
   const snap = useSyncExternalStore(session.subscribe, session.snapshot);
   useEffect(() => {
+    // The page was only out of sight, and its session ended with that: the Bot gets another one.
+    if (over.current === session) { setSession(make()); return undefined; }
     const ctx = capture();
     const off = onBump(() => { if (!alive(ctx)) session.dispose(); });
-    // React may run this cleanup and the effect again at once for the same mount (StrictMode): only a real unmount ends it.
+    // React may run this cleanup and the effect again at once for the same mount (StrictMode): only leaving the page ends it.
     held.current = true;
     return () => {
       off();
       held.current = false;
-      queueMicrotask(() => { if (!held.current) session.dispose(); });
+      queueMicrotask(() => { if (!held.current) { over.current = session; session.dispose(); } });
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a mount has one Bot (Say is keyed by it)
   }, [session]);
   const { stopSpeech, textKey, playLead } = caps;
   useEffect(() => session.caps({ stopSpeech: stopSpeech === true, textKey: textKey === true, playLead: playLead === true }), [session, stopSpeech, textKey, playLead]);

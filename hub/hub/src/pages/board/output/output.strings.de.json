@@ -1,0 +1,11 @@
+{
+  "row": "App-Ausgabe",
+  "whole": "Ganzes Terminal",
+  "dismiss": "App-Ausgabe ausblenden",
+  "title": "Ausgabe von {{name}}",
+  "again": "Erneut versuchen",
+  "say.loading": "Terminal wird geöffnet …",
+  "say.slow": "Das Terminal braucht lange zum Öffnen.",
+  "say.failed": "Das Terminal ist gerade nicht erreichbar.",
+  "say.ended": "Dieses Terminal ist geschlossen. Seine Ausgabe ist weg."
+}

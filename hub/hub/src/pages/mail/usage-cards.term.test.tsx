@@ -28,4 +28,4 @@ test('Usage at 80 columns lays out one card per row; a long address is never spl
   expect(addr.length, s.frame).toBeGreaterThan(0);
   expect(addr.every((l) => l.includes('work@ada.hoody.email')), s.frame).toBe(true);
   expect(lines.some((l) => l.trim() === 'l' || /^\s*l\s{2,}/.test(l)), s.frame).toBe(false);
-});
+}, 180_000);

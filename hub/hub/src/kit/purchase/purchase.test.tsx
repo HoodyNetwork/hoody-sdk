@@ -1,11 +1,10 @@
-// Vitest: the shared purchase parts. PlaceChoice keeps every place in view however many there are, names each radio as
-// it is read ("Frankfurt, Germany"), and never gives back a full place. PurchasePay says the price first, then the
-// wallet before and after; a short wallet has no "after". PurchaseDone names a place only when it is given one.
-import { cleanup, render, screen, within } from '@testing-library/react';
+// Vitest: the shared purchase parts. PlaceChoice is one dropdown: closed it says the place chosen now, open it lists every
+// place however many there are, Automatic first, and it never gives back a full place. PurchasePay says the price first,
+// then the wallet before and after; a short wallet has no "after". PurchaseDone names a place only when it is given one.
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { installLanguage } from '../lang';
 import { PlaceChoice, PlaceFact, type PlaceOption } from './PlaceChoice';
 import { PurchaseDone, PurchaseItem, PurchasePay } from './Purchase';
 import { ReasonLine } from './ReasonLine';
@@ -16,96 +15,118 @@ const place = (i: number, o: Partial<PlaceOption> = {}): PlaceOption => ({ value
 const choice = (places: PlaceOption[], o: Partial<Parameters<typeof PlaceChoice>[0]> = {}) => (
   <PlaceChoice question="Where should it be?" hint="For good." auto={{ value: 'auto', name: 'Automatic', line: 'Right now: Town 0.' }} places={places} value="auto" onChange={() => undefined} fullLabel="Full" {...o} />
 );
-const radios = () => screen.getAllByRole('radio') as HTMLInputElement[];
+const QUESTION = 'Where should it be?';
+const field = () => screen.getByRole('button', { name: /Where should it be\?$/ });
+const list = () => screen.queryByRole('listbox', { name: QUESTION });
+const options = () => within(list()!).getAllByRole('option');
+const option = (name: RegExp) => within(list()!).getByRole('option', { name });
+const open = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.click(field());
+  await waitFor(() => expect(list()).not.toBeNull());
+};
 
 describe('PlaceChoice', () => {
-  it.each([1, 6, 12])('%i places: one named group with every place in view, Automatic first and picked', (n) => {
+  it.each([1, 6, 12])('%i places: one field that says the choice, and a list of every place with Automatic first and picked', async (n) => {
     render(choice(Array.from({ length: n }, (_, i) => place(i))));
-    // The list is the titled group itself: named by the question, it reads the line under it. No second group of that name.
-    const part = screen.getByRole('radiogroup', { name: 'Where should it be?' });
-    expect(part).toHaveAccessibleDescription('For good.');
-    expect(within(part).getAllByRole('radio')).toHaveLength(n + 1);
-    expect(screen.queryByRole('group')).toBeNull();
-    expect(radios()).toHaveLength(n + 1);
-    expect(radios()[0]).toBeChecked();
-    expect(radios()[0]).toHaveAccessibleName('Automatic');
-    expect(radios()[0]).toHaveAccessibleDescription('Right now: Town 0.');
-    expect(radios()[1]).toHaveAccessibleName('Town 0, Germany');
+    expect(field()).toHaveAccessibleName(/^Automatic\s*Where should it be\?$/);
+    expect(field()).toHaveAccessibleDescription('For good.');
+    // Closed, no place is in the page but the chosen one.
+    expect(list()).toBeNull();
+    expect(screen.queryByText('Town 0')).toBeNull();
+    await open(userEvent.setup());
+    expect(options()).toHaveLength(n + 1);
+    expect(options()[0]).toHaveTextContent(/^Automatic\s*Right now: Town 0\.$/);
+    expect(options()[0]).toHaveAttribute('aria-selected', 'true');
+    expect(options().filter((o) => o.getAttribute('aria-selected') === 'true')).toHaveLength(1);
+    options().slice(1).forEach((o, i) => expect(o).toHaveAccessibleName(new RegExp(`^Town ${i}\\s*Germany$`)));
   });
 
-  it('a press on a row and the arrow keys choose; a full place says Full and is never chosen', async () => {
+  it('a press on a place chooses it and closes the list; the one chosen already is not reported again', async () => {
     const onChange = vi.fn();
-    render(choice([place(0), place(1, { full: true }), place(2, { name: 'Singapore', country: undefined })], { onChange }));
+    render(choice([place(0), place(1), place(2, { name: 'Singapore', country: undefined })], { onChange }));
     const user = userEvent.setup();
-    await user.click(screen.getByText('Town 0'));
-    expect(onChange).toHaveBeenLastCalledWith('p0');
-    const full = screen.getByRole('radio', { name: 'Town 1, Germany' });
+    await open(user);
+    await user.click(option(/^Singapore/));
+    expect(onChange.mock.calls).toEqual([['p2']]);
+    await waitFor(() => expect(list()).toBeNull());
+    await open(user);
+    // A place picked before does not move up: Automatic stays first.
+    expect(options()[0]).toHaveTextContent(/^Automatic/);
+    await user.click(option(/^Automatic/));
+    await waitFor(() => expect(list()).toBeNull());
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('the keys alone: an arrow opens the list, the arrows walk it, Enter chooses; on a full place Enter does nothing', async () => {
+    const onChange = vi.fn();
+    render(choice([place(0), place(1, { full: true })], { onChange }));
+    const user = userEvent.setup();
+    await user.tab();
+    expect(field()).toHaveFocus();
+    await user.keyboard('{ArrowDown}');
+    await waitFor(() => expect(list()).toHaveFocus());
+    const at = () => document.getElementById(list()!.getAttribute('aria-activedescendant')!);
+    expect(at()).toHaveAccessibleName(/^Automatic/);
+    await user.keyboard('{ArrowDown}{ArrowDown}');
+    expect(at()).toHaveAccessibleName(/^Town 1/);
+    await user.keyboard('{Enter}');
+    expect(onChange).not.toHaveBeenCalled();
+    expect(list()).not.toBeNull();
+    await user.keyboard('{ArrowUp}{Enter}');
+    expect(onChange.mock.calls).toEqual([['p0']]);
+    await waitFor(() => expect(list()).toBeNull());
+  });
+
+  it.each([
+    ['its word', undefined, 'Full'],
+    ['its reason when the page gives one', (p: PlaceOption) => `${p.name} has no room.`, 'Town 1 has no room.'],
+  ])('a full place stays in the list with %s, and a press on it chooses nothing', async (_, fullWhy, says) => {
+    const onChange = vi.fn();
+    render(choice([place(0), place(1, { full: true }), place(2)], { onChange, fullWhy }));
+    const user = userEvent.setup();
+    await open(user);
+    const full = option(/^Town 1/);
     expect(full).toHaveAttribute('aria-disabled', 'true');
-    expect(full).toHaveAccessibleDescription('Full');
-    onChange.mockClear();
-    await user.click(screen.getByText('Town 1'));
+    expect(full).toHaveTextContent(says);
+    expect(options().filter((o) => o.getAttribute('aria-disabled') === 'true')).toEqual([full]);
+    await user.click(full);
     expect(onChange).not.toHaveBeenCalled();
-    await user.click(screen.getByRole('radio', { name: 'Singapore' }));
-    expect(onChange).toHaveBeenLastCalledWith('p2');
+    // The list stays open: another place is one press away.
+    await user.click(option(/^Town 2/));
+    expect(onChange.mock.calls).toEqual([['p2']]);
   });
 
-  it('a press on a full place says why in its own row and chooses nothing; another choice takes the answer away', async () => {
-    const onChange = vi.fn();
-    const places = [place(0), place(1, { full: true }), place(2, { full: true })];
-    const o = { onChange, fullWhy: (p: PlaceOption) => `${p.name} has no room.` };
-    const { rerender } = render(choice(places, o));
-    const user = userEvent.setup();
-    const answers = () => screen.getAllByRole('status').map((e) => e.textContent);
-    // The two places that are full can answer, and say nothing before a press.
-    expect(answers()).toEqual(['', '']);
-    await user.click(screen.getByText('Town 1'));
-    expect(answers()).toEqual(['Town 1 has no room.', '']);
-    // On the word itself too.
-    await user.click(screen.getAllByText('Full')[1]!);
-    expect(answers()).toEqual(['', 'Town 2 has no room.']);
-    // And on its radio, as a key or a screen reader does.
-    await user.click(screen.getByRole('radio', { name: 'Town 1, Germany' }));
-    expect(answers()).toEqual(['Town 1 has no room.', '']);
-    expect(onChange).not.toHaveBeenCalled();
-    expect(radios()[0]).toBeChecked();
-    // Another choice takes it away for good: back on the first one it does not come back by itself.
-    await user.click(screen.getByText('Town 0'));
-    rerender(choice(places, { ...o, value: 'p0' }));
-    expect(answers()).toEqual(['', '']);
-    rerender(choice(places, { ...o, value: 'auto' }));
-    expect(answers()).toEqual(['', '']);
-  });
-
-  it('Arabic: a place is read out with the Arabic comma', () => {
-    installLanguage('ar', {}, ['en', 'ar']);
-    try {
-      render(choice([place(0, { name: 'Frankfurt', country: 'ألمانيا' })]));
-      expect(radios()[1]).toHaveAccessibleName('Frankfurt، ألمانيا');
-    } finally {
-      installLanguage('en', null, []);
-    }
-  });
-
-  it('the chosen place turned full: it says so and is off, and Tab still reaches the rows to choose another', async () => {
+  it('the chosen place turned full: the field still names it, the list says it is full, and another can be chosen', async () => {
     const onChange = vi.fn();
     render(choice([place(0), place(1, { full: true })], { onChange, value: 'p1' }));
     const user = userEvent.setup();
-    const full = screen.getByRole('radio', { name: 'Town 1, Germany' });
-    expect(full).toBeChecked();
+    expect(field()).toHaveAccessibleName(/^Town 1\s*Where should it be\?$/);
+    await open(user);
+    const full = option(/^Town 1/);
+    expect(full).toHaveAttribute('aria-selected', 'true');
     expect(full).toHaveAttribute('aria-disabled', 'true');
-    expect(full).toHaveAccessibleDescription('Full');
-    await user.tab();
-    expect(full).toHaveFocus();
-    await user.click(screen.getByText('Town 0'));
-    expect(onChange).toHaveBeenLastCalledWith('p0');
+    expect(full).toHaveTextContent('Full');
+    await user.click(option(/^Town 0/));
+    expect(onChange.mock.calls).toEqual([['p0']]);
   });
 
-  it('locked: nothing can be chosen, everything can still be read', async () => {
+  it('locked: the choice can be read and the list does not open', async () => {
     const onChange = vi.fn();
     render(choice([place(0)], { onChange, isDisabled: true }));
-    expect(radios().every((r) => r.disabled)).toBe(true);
-    await userEvent.setup().click(screen.getByText('Town 0'));
+    expect(field()).toHaveTextContent('Automatic');
+    expect(field()).toBeDisabled();
+    await userEvent.setup().click(field());
+    expect(list()).toBeNull();
     expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('what the page has to say and a list that could not be read stand under the field, with a Retry', async () => {
+    const onRetry = vi.fn();
+    render(choice([place(0)], { note: 'Town 1 filled up.', unread: { text: 'The places could not be read.', error: new Error('no answer'), retryLabel: 'Try again', onRetry } }));
+    expect(screen.getByText('Town 1 filled up.')).toBeInTheDocument();
+    expect(screen.getByText('The places could not be read.')).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Try again' }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
   });
 });
 

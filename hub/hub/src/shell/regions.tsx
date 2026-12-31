@@ -3,19 +3,22 @@
 // the phone tab bar (tabbar), the phone drawer (side with navAt: drawer) and the overlay or sheet dock (dock, position:
 // fixed). A shell document composes them; the controller (controller.ts) feeds them. Moved out of AppShell unchanged:
 // the same elements, classes and order, so FULL draws as it did.
-import { memo, useMemo, type ReactNode } from 'react';
+import { Activity, memo, startTransition, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Button, cx } from '@kit/controls/Button';
 import type { PageManifest } from '@kit/page';
 import { PaneSeparator } from '@kit/layouts/PaneSeparator';
+import { usePathname } from '@kit/nav';
 import { useStrings } from '@kit/strings';
+import { AreasBar } from './AreasStrip';
 import { AskDock } from './AskDock';
 import { BandLight } from './BandLight';
 import { BottomNav } from './BottomNav';
 import type { ShellController } from './controller';
 import { placesRegion, type RegionId } from './grid/shellGrid';
-import { homeForBar, type ShellNav } from './navDoc';
+import { overlayOpen } from './keygate';
+import { fullShellNav, homeForBar, type ShellNav } from './navDoc';
 import { NoticeRow } from './notices';
-import { saveData } from './preload';
+import { browserIdle, saveData } from './preload';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
 import strings from './strings.en.json';
@@ -25,6 +28,7 @@ import s from './AppShell.module.css';
 // renders on its own state, stores and props). Their callbacks are stable for that.
 const StillTopBar = memo(TopBar);
 const StillBottomNav = memo(BottomNav);
+const StillAreasBar = memo(AreasBar);
 const NO_TABS: readonly string[] = [];
 
 /** A grid region is drawn only where the tier's own areas, or the current state's grid, place it: a region the
@@ -54,12 +58,79 @@ export function NoticeRegion({ ctl }: { ctl: ShellController }) {
   );
 }
 
+/** How long after the shell's first drawing a phone's closed drawer is drawn at the earliest, then once the browser is idle. */
+export const DRAWER_LATER_MS = 4000;
+/** Whether the sidebar is drawn yet. Inline: always. The phone's drawer holds the whole menu with its lists and their reads, and
+ *  while it is closed nobody sees it: it waits until the page has had its start, so it does not hold up what is seen. Opened
+ *  sooner, it is drawn with that press, in the same render (the controller moves the focus into it right after). */
+function useDrawerDue({ drawer, drawerOpen }: ShellController): boolean {
+  const [due, setDue] = useState(false);
+  const later = drawer && !due;
+  useEffect(() => {
+    if (!later) return undefined;
+    if (drawerOpen) {
+      setDue(true);
+      return undefined;
+    }
+    const idle = browserIdle();
+    let asked: number | null = null;
+    const timer = window.setTimeout(() => {
+      if (idle) asked = idle.request(() => startTransition(() => setDue(true)));
+    }, DRAWER_LATER_MS);
+    return () => {
+      window.clearTimeout(timer);
+      if (asked !== null) idle?.cancel(asked);
+    };
+  }, [later, drawerOpen]);
+  return !drawer || due || drawerOpen;
+}
+
+/** How long after its closing the phone's drawer still follows at once: past its way out (--dur-exit). */
+export const DRAWER_OUT_MS = 400;
+/** How long after a change of page the resting drawer is let be: past the new page's start. */
+export const DRAWER_REST_MS = 1500;
+/** Whether the phone's closed drawer rests (a hidden React Activity): from a change of page until the new page has had its
+ *  start, when it catches up, so that More finds it ready. Without that every press that opened a page first drew the closed
+ *  menu anew. `on`: the page it is drawn for; null while it is open or has just been, when it follows at once. A window of
+ *  one of its rows keeps it awake. */
+function useDrawerRests({ drawer, drawerOpen }: ShellController): boolean {
+  const path = usePathname();
+  const [on, setOn] = useState<string | null>(path);
+  useEffect(() => {
+    if (drawerOpen) {
+      setOn(null);
+      return undefined;
+    }
+    if (on === path) return undefined;
+    const idle = browserIdle();
+    let asked: number | null = null;
+    const timer = window.setInterval(() => {
+      if (on === null && overlayOpen()) return;
+      window.clearInterval(timer);
+      // Just closed, it stands on this page already: only noted, so that the next change of page finds it at rest.
+      if (on === null || !idle) startTransition(() => setOn(path));
+      else asked = idle.request(() => startTransition(() => setOn(path)));
+    }, on === null ? DRAWER_OUT_MS : DRAWER_REST_MS);
+    return () => {
+      window.clearInterval(timer);
+      if (asked !== null) idle?.cancel(asked);
+    };
+  }, [drawerOpen, on, path]);
+  return drawer && !drawerOpen && on !== null && on !== path;
+}
+
+/** Holds the sidebar and lets it rest. On its own, so that noting where the drawer stands does not draw the whole menu again. */
+function Resting({ ctl, children }: { ctl: ShellController; children: ReactNode }) {
+  return <Activity mode={useDrawerRests(ctl) ? 'hidden' : 'visible'}>{children}</Activity>;
+}
+
 /** side: the sidebar with its edge handle (inline), or the phone's More drawer (navAt: drawer, outside the grid). */
 export function SideRegion({ ctl, pages, nav, offerUpgrade }: { ctl: ShellController; pages: readonly PageManifest[]; nav: ShellNav; offerUpgrade: boolean }) {
   const t = useStrings(strings);
-  if (!ctl.navDrawn || (!ctl.drawer && !placed(ctl, 'side'))) return null;
+  const due = useDrawerDue(ctl);
+  if (!due || !ctl.navDrawn || (!ctl.drawer && !placed(ctl, 'side'))) return null;
   return (
-    <Sidebar
+    <Resting ctl={ctl}><Sidebar
       pages={pages}
       nav={nav}
       railOnly={ctl.railOnly}
@@ -84,7 +155,7 @@ export function SideRegion({ ctl, pages, nav, offerUpgrade }: { ctl: ShellContro
           <PaneSeparator value={ctl.side} range={ctl.edgeRange} onChange={ctl.edge.resize} dir={1} label={t('nav.resize')} />
         </div>
       }
-    />
+    /></Resting>
   );
 }
 
@@ -101,7 +172,8 @@ export function TopRegion({ ctl, pages, nav, onOpenPalette, onOpenShortcuts }: {
   const drawer = ctl.navDrawn;
   const home = useMemo(() => homeForBar(nav, pages, { side, bar, drawer }), [nav, pages, side, bar, drawer]);
   if (!placed(ctl, 'top')) return null;
-  return <StillTopBar className={s.topbar} home={home} zones={ctl.grid.def.topbar} inert={ctl.inert} onOpenPalette={onOpenPalette} onOpenShortcuts={onOpenShortcuts} />;
+  const custom = nav !== fullShellNav() || !ctl.navDrawn || !ctl.grid.def.topbar.includes('context');
+  return <StillTopBar className={s.topbar} home={home} zones={custom ? ctl.grid.def.topbar : undefined} inert={ctl.inert} onOpenPalette={onOpenPalette} onOpenShortcuts={onOpenShortcuts} />;
 }
 
 export interface SwitchLine {
@@ -168,5 +240,8 @@ export function TabbarPart({ ctl, pages, nav }: { ctl: ShellController; pages: r
   const drawn = useMemo(() => (ctl.navDrawn || nav.more === 'none' ? nav : { ...nav, more: 'none' as const }), [ctl.navDrawn, nav]);
   // A phone tier whose tabbar is "none" draws no tab bar (wider tiers keep it hidden by CSS, as FULL does).
   if (ctl.phone && ctl.grid.def.tabbar === 'none') return null;
+  if (drawn === fullShellNav()) {
+    return <StillAreasBar pages={pages} open={ctl.moreOpen} onOpen={ctl.toggleMore} className={s.bottom} inert={ctl.drawerOpen} />;
+  }
   return <StillBottomNav pages={pages} nav={drawn} onMore={ctl.toggleMore} moreOpen={ctl.moreOpen} className={s.bottom} inert={ctl.drawerOpen} />;
 }

@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                     ◆ Personal ▾  No computers yet ▾  [A]  ^K · ?
+ Billing                                        Wallet $42.50  [⋯]   Add funds
+ Manage your servers, check your balance and track AI usage.
+  Wallet & usage   Plans   Bare metal   Documents
+ ━━━━━━━━━━━━━━━━──────────────────────────────────────────────────────────────
+                                                                              █
+   ▪ Available balance                                                        █
+   $42.50                                                                     █
+                                                                              █
+   Pays for servers and domains. Bonus and Referral credit normally pay for   █
+   servers only.                                                              █
+                                                                              █
+   Review AI usage Your reservations                                          █
+                                                                              █
+                                                                              █
+                                                                              █
+ Your servers                                                                 ▀
+
+ · No servers to manage
+   Compare the plans to get a server. A bare-metal order waiting for
+   delivery is listed on the Bare metal tab.
+    See plans
+
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

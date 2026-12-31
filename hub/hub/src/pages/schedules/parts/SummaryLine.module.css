@@ -4,24 +4,35 @@
   white-space: nowrap;
 }
 
-.moment,
-.job,
-.inlineTime {
+.moment {
   display: flex;
   align-items: center;
   gap: var(--sp-2);
   min-inline-size: 0;
 }
 
-.inlineTime {
-  gap: var(--sp-1);
-}
-
 .lines {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-half);
   min-inline-size: 0;
   overflow-wrap: anywhere;
+}
+
+/* What did not happen, in a list row: its words keep a line of their own, and where Try again no longer fits beside them it
+   goes below, instead of squeezing them into a column of syllables. */
+.happened {
+  min-inline-size: 0;
+}
+
+.happened [data-outcome] > span {
+  flex-basis: min(24ch, calc(100% - var(--sp-6)));
+}
+
+/* A name too long for its line ends in dots, never in the middle of a letter. */
+.lines > bdi {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .moment {
@@ -29,12 +40,6 @@
   inline-size: calc(3 * var(--sp-10));
   max-inline-size: 100%;
   font-variant-numeric: tabular-nums;
-}
-
-/* A timeline row's schedule (line 2) starts under the job's name, past the name cell's kind icon and its gap: the kit
-   already starts line 2 past the row's lead (the next-run column). */
-.inset {
-  padding-inline-start: calc(var(--icon-md) + var(--sp-2));
 }
 
 /* Fixed right-column switch slot on timeline rows so switches line up even on rows without one. */

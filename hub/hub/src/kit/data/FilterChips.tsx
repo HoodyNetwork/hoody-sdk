@@ -4,34 +4,43 @@
 // that clears it. The folded Filters panel draws the same chips. Kinds: single (one choice, or a segmented control with
 // `display: 'segmented'`), multi ("State: Running +1"), range ("Size: 2–8"). On narrow toolbars everything folds into
 // one "Filters (n)" button. Values are URL strings (useDataView keeps them in the URL): "running", "running,paused", "2..8".
-import { type ReactElement, useEffect, useId, useRef, useState } from 'react';
+import { type ReactElement, type RefObject, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Button as AriaButton, Dialog, DialogTrigger, Menu, MenuItem, MenuTrigger, Popover, Text } from 'react-aria-components';
 import { Button, cx, IconButton } from '../controls/Button';
 import { SegmentedControl } from '../controls/SegmentedControl';
-import { NumberField } from '../forms/more';
+import { MenuFrame, menuPopoverClass } from '../overlays/Menu';
+import { stillList } from '../overlays/Menu.still';
 import { Icon } from '../icons';
 import { useStrings } from '../strings';
 import kitStrings from '../strings.en.json';
 import chipStrings from './FilterChips.strings.en.json';
+import { lazyPanel } from '../lazyPanel';
+import { Popover as KitPopover } from '../overlays/Popover';
 import { formatFilter } from './DataTableViewLogic';
-import { activeCount, chipValueText, FILTER_CONTROL, filterSegments, isSegmentedFilter, parsed, rangeEnd, requiredValues, type FilterChip, type FilterOption } from './FilterChips.pure';
+import { hasSign,OptionFacts, OptionSign } from './FilterFace';
+import { RangePanel } from './FilterRange';
+import { activeCount, chipValueText, filterSegments, isSegmentedFilter, parsed, requiredValues, type FilterChip, type FilterOption } from './FilterChips.pure';
 import s from './DataTable.module.css';
 
 export type { FilterOption, FilterChip } from './FilterChips.pure';
 export { chipValueText, activeCount, isSegmentedFilter, FILTER_CONTROL } from './FilterChips.pure';
 
-/** The mark of the option the chip shows first (a single value, or a multi's first), if it has one. */
+const loadWindow = () => import('./FilterWindow');
+const FilterWindow = lazyPanel(loadWindow, 'FilterWindow', { fallback: <div className={s.filtersWait} /> });
+
+/** The sign of the option the chip shows first (a single value, or a multi's first), if it has one. */
 function chipMark(f: FilterChip): ReactElement | undefined {
   const v = parsed(f);
   const id = v?.kind === 'single' ? v.value : v?.kind === 'multi' ? v.values[0] : undefined;
-  return id === undefined ? undefined : f.options.find((o) => o.value === id)?.mark;
+  const o = id === undefined ? undefined : f.options.find((x) => x.value === id);
+  return o && hasSign(o, f.id) ? <OptionSign o={o} kind={f.id} /> : undefined;
 }
 
 // The option's name is its label alone ("Billing"); its line (`description`, under the label) and its count are its
 // description, so neither ever changes what the item is called. Both carry their own ids, which the item names in
 // aria-describedby (line first), never React Aria's description slot: the slot is read only when the item mounts, so a
 // line or count that comes or goes on an open menu would leave the description wrong (as the kit ActionMenu, Menu.tsx).
-function OptionRow({ o, isSelected, ids }: { o: FilterOption; isSelected: boolean; ids: OptionIds }) {
+function OptionRow({ o, kind, isSelected, ids }: { o: FilterOption; kind: string; isSelected: boolean; ids: OptionIds }) {
   const label = (
     <Text slot="label" className={s.menuLabel}>
       {o.label}
@@ -40,15 +49,12 @@ function OptionRow({ o, isSelected, ids }: { o: FilterOption; isSelected: boolea
   return (
     <>
       <span className={s.menuCheck}>{isSelected && <Icon name="check" size="sm" />}</span>
-      {o.mark && (
-        <span className={s.menuMark} aria-hidden="true">
-          {o.mark}
-        </span>
-      )}
-      {o.description ? (
+      <OptionSign o={o} kind={kind} />
+      {o.description || o.facts?.length ? (
         <span className={s.menuLabels}>
           {label}
           <span id={ids.line} className={s.menuLine}>
+            <OptionFacts o={o} />
             {o.description}
           </span>
         </span>
@@ -77,49 +83,25 @@ function optionIds(base: string, i: number): OptionIds {
 
 /** The ids of the parts this option renders now, line first; none = no description. */
 function describedBy(ids: OptionIds, o: FilterOption): string | undefined {
-  const parts = [o.description ? ids.line : undefined, o.count !== undefined ? ids.count : undefined].filter((x) => x !== undefined);
+  const parts = [o.description || o.facts?.length ? ids.line : undefined, o.count !== undefined ? ids.count : undefined].filter((x) => x !== undefined);
   return parts.length ? parts.join(' ') : undefined;
 }
 
-function RangePanel({ f, close }: { f: FilterChip; close: () => void }) {
-  const t = useStrings(chipStrings);
-  const v = parsed(f);
-  const cur = v?.kind === 'range' ? v : undefined;
-  const [min, setMin] = useState<number | undefined>(cur?.min);
-  const [max, setMax] = useState<number | undefined>(cur?.max);
-  const apply = () => {
-    f.onChange(formatFilter({ kind: 'range', min: rangeEnd(min, f.range), max: rangeEnd(max, f.range) }));
-    close();
-  };
-  return (
-    <form
-      className={s.rangePanel}
-      onSubmit={(e) => {
-        e.preventDefault();
-        apply();
-      }}
-    >
-      <div className={s.rangeFields}>
-        <NumberField label={t('range.min')} value={min ?? Number.NaN} onChange={(n) => setMin(Number.isFinite(n) ? n : undefined)} minValue={f.range?.min} maxValue={f.range?.max} step={f.range?.step} />
-        <NumberField label={t('range.max')} value={max ?? Number.NaN} onChange={(n) => setMax(Number.isFinite(n) ? n : undefined)} minValue={f.range?.min} maxValue={f.range?.max} step={f.range?.step} />
-      </div>
-      <div className={s.rangeActions}>
-        <Button
-          size="sm"
-          variant="ghost"
-          onPress={() => {
-            f.onChange(undefined);
-            close();
-          }}
-        >
-          {t('range.any')}
-        </Button>
-        <Button size="sm" type="submit">
-          {t('range.apply')}
-        </Button>
-      </div>
-    </form>
-  );
+type DrawnOption = FilterOption & { id: string; gone?: boolean };
+
+/** Inside one of a chip's buttons: puts its hover and press on the whole plate. A `:has([data-pressed])` on the plate would do the
+ *  same, but it makes the browser look at every element of the Hub again at each press anywhere. */
+function OnPlate({ plate, hovered, pressed }: { plate: RefObject<HTMLElement | null>; hovered: boolean; pressed: boolean }) {
+  useLayoutEffect(() => {
+    const el = plate.current;
+    if (hovered) el?.setAttribute('data-plate-hovered', '');
+    if (pressed) el?.setAttribute('data-plate-pressed', '');
+    return () => {
+      if (hovered) el?.removeAttribute('data-plate-hovered');
+      if (pressed) el?.removeAttribute('data-plate-pressed');
+    };
+  }, [plate, hovered, pressed]);
+  return null;
 }
 
 function Chip({ f }: { f: FilterChip }) {
@@ -131,6 +113,11 @@ function Chip({ f }: { f: FilterChip }) {
   const mark = text ? chipMark(f) : undefined;
   const [rangeOpen, setRangeOpen] = useState(false);
   const idBase = useId();
+  // While its list is open no row moves (kit/overlays/Menu.still.ts): a late option joins at the end, one that has gone stays, off.
+  const [listOpen, setListOpen] = useState(false);
+  const drawn = useRef<readonly DrawnOption[] | undefined>(undefined);
+  const options = stillList<DrawnOption>(listOpen ? drawn.current : undefined, f.options.map((o) => ({ ...o, id: o.value })), (o) => ({ ...o, gone: true }));
+  useLayoutEffect(() => { drawn.current = listOpen ? options : undefined; });
   // The x removes itself with the value it clears: focus goes to this chip's own button, not to the page.
   const wrap = useRef<HTMLSpanElement>(null);
   const refocus = useRef(false);
@@ -140,40 +127,39 @@ function Chip({ f }: { f: FilterChip }) {
     wrap.current?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
   }, [text]);
   const button = (
-    <AriaButton className={s.chip}>
+    <AriaButton className={s.chip}>{({ isHovered, isPressed }) => <>
+      <OnPlate plate={wrap} hovered={isHovered} pressed={isPressed} />
       <span className={s.chipName}>{f.label}</span>
       {text ? (
         <span className={cx(s.chipValue, mark && s.chipValueMarked)}>
-          {mark && (
-            <span className={s.chipMark} aria-hidden="true">
-              {mark}
-            </span>
-          )}
+          {mark}
           <span className={s.chipValueText}>{text}</span>
+          {/* One that always has a value has no "x" behind it: the arrow says that it opens a list. */}
+          {f.required && <Icon name="chevron-down" size="sm" />}
         </span>
       ) : (
         <Icon name="chevron-down" size="sm" />
       )}
-    </AriaButton>
+    </>}</AriaButton>
   );
   let body;
   if (kind === 'range') {
     body = (
       <DialogTrigger isOpen={rangeOpen} onOpenChange={setRangeOpen}>
         {button}
-        <Popover className={s.popover} placement="bottom start">
+        <Popover className={cx(menuPopoverClass, s.popover)} placement="bottom start"><MenuFrame>
           <Dialog className={s.filtersDialog} aria-label={f.label}>
             <RangePanel f={f} close={() => setRangeOpen(false)} />
           </Dialog>
-        </Popover>
+</MenuFrame></Popover>
       </DialogTrigger>
     );
   } else if (kind === 'multi') {
     const selected = v?.kind === 'multi' ? v.values : [];
     body = (
-      <MenuTrigger>
+      <MenuTrigger isOpen={listOpen} onOpenChange={setListOpen}>
         {button}
-        <Popover className={s.popover} placement="bottom start">
+        <Popover className={cx(menuPopoverClass, s.popover)} placement="bottom start"><MenuFrame>
           <Menu
             className={s.menu}
             aria-label={f.label}
@@ -184,25 +170,25 @@ function Chip({ f }: { f: FilterChip }) {
               f.onChange(formatFilter({ kind: 'multi', values }));
             }}
           >
-            {f.options.map((o, i) => {
+            {options.map((o, i) => {
               const ids = optionIds(idBase, i);
               return (
-                <MenuItem key={o.value} id={o.value} className={s.menuItem} textValue={o.label} aria-describedby={describedBy(ids, o)}>
-                  {({ isSelected }) => <OptionRow o={o} isSelected={isSelected} ids={ids} />}
+                <MenuItem key={o.value} id={o.value} isDisabled={o.gone === true} className={s.menuItem} textValue={o.label} aria-describedby={describedBy(ids, o)}>
+                  {({ isSelected }) => <OptionRow o={o} kind={f.id} isSelected={isSelected} ids={ids} />}
                 </MenuItem>
               );
             })}
           </Menu>
-        </Popover>
+</MenuFrame></Popover>
       </MenuTrigger>
     );
   } else {
     const any: FilterOption = { value: '__any', label: f.anyLabel ?? kt('table.filterAny'), description: f.anyDescription };
     const anyIds = optionIds(idBase, -1);
     body = (
-      <MenuTrigger>
+      <MenuTrigger isOpen={listOpen} onOpenChange={setListOpen}>
         {button}
-        <Popover className={s.popover} placement="bottom start">
+        <Popover className={cx(menuPopoverClass, s.popover)} placement="bottom start"><MenuFrame>
           <Menu
             className={s.menu}
             aria-label={f.label}
@@ -212,19 +198,19 @@ function Chip({ f }: { f: FilterChip }) {
           >
             {!f.required && (
               <MenuItem id="__any" className={s.menuItem} textValue={any.label} aria-describedby={describedBy(anyIds, any)}>
-                {({ isSelected }) => <OptionRow o={any} isSelected={isSelected} ids={anyIds} />}
+                {({ isSelected }) => <OptionRow o={any} kind={f.id} isSelected={isSelected} ids={anyIds} />}
               </MenuItem>
             )}
-            {f.options.map((o, i) => {
+            {options.map((o, i) => {
               const ids = optionIds(idBase, i);
               return (
-                <MenuItem key={o.value} id={o.value} className={s.menuItem} textValue={o.label} aria-describedby={describedBy(ids, o)}>
-                  {({ isSelected }) => <OptionRow o={o} isSelected={isSelected} ids={ids} />}
+                <MenuItem key={o.value} id={o.value} isDisabled={o.gone === true} className={s.menuItem} textValue={o.label} aria-describedby={describedBy(ids, o)}>
+                  {({ isSelected }) => <OptionRow o={o} kind={f.id} isSelected={isSelected} ids={ids} />}
                 </MenuItem>
               );
             })}
           </Menu>
-        </Popover>
+</MenuFrame></Popover>
       </MenuTrigger>
     );
   }
@@ -232,9 +218,10 @@ function Chip({ f }: { f: FilterChip }) {
     <span ref={wrap} className={cx(s.chipWrap, text && s.chipOn)} data-chip={f.id}>
       {body}
       {text && !f.required && (
-        <AriaButton className={s.chipX} aria-label={kt('table.clearFilter', { name: f.label })} onPress={() => { refocus.current = true; f.onChange(undefined); }}>
+        <AriaButton className={s.chipX} aria-label={kt('table.clearFilter', { name: f.label })} onPress={() => { refocus.current = true; f.onChange(undefined); }}>{({ isHovered, isPressed }) => <>
+          <OnPlate plate={wrap} hovered={isHovered} pressed={isPressed} />
           <Icon name="x" size="sm" />
-        </AriaButton>
+        </>}</AriaButton>
       )}
     </span>
   );
@@ -286,8 +273,13 @@ export function FilterChips({ filters, onClearAll, bar, clearOf, focusAfterClear
 }
 
 /** Narrow toolbars: every filter behind one button. `iconOnly` (the tightest toolbars) draws the icon alone, marked
- *  while filters are on; the words, with the number on, are its name and tooltip. */
-export function FiltersButton({ filters, onClearAll, iconOnly }: { filters: readonly FilterChip[]; onClearAll?: () => void; iconOnly?: boolean }) {
+ *  while filters are on; the words, with the number on, are its name and tooltip. It opens the filter window
+ *  (FilterWindow.tsx), a sheet on a phone. What is chosen can stand beside it, a removable chip each: FilterPicks.tsx.
+ *  `framed`: the icon alone has the frame of the controls beside it.
+ *  `shown` of `total` rows are left; `unit` names what the numbers beside the choices count ("Computers"). */
+export function FiltersButton({ filters, onClearAll, iconOnly, framed, shown, total, unit }: {
+  filters: readonly FilterChip[]; onClearAll?: () => void; iconOnly?: boolean; framed?: boolean; shown?: number; total?: number; unit?: string;
+}) {
   const kt = useStrings(kitStrings);
   const ct = useStrings(chipStrings);
   const active = activeCount(filters);
@@ -296,25 +288,16 @@ export function FiltersButton({ filters, onClearAll, iconOnly }: { filters: read
   const kept = requiredValues(filters, ct).join(', ');
   const keptText = kept ? ` · ${kept}` : '';
   const words = (active ? kt('table.filtersButtonCount', { count: active }) : kt('table.filtersButton')) + keptText;
-  // Clear filters leaves the panel with the filters it clears: focus goes to the panel's first filter.
-  const list = useRef<HTMLDivElement>(null);
-  const refocus = useRef(false);
-  useEffect(() => {
-    if (!refocus.current || active > 0) return;
-    refocus.current = false;
-    list.current?.querySelector<HTMLElement>(FILTER_CONTROL)?.focus({ preventScroll: true });
-  }, [active]);
-  const clear = () => {
-    refocus.current = true;
-    (onClearAll ?? (() => filters.forEach((f) => !f.required && f.onChange(undefined))))();
-  };
-  return (
-    <DialogTrigger>
+  const clear = onClearAll ?? (() => filters.forEach((f) => !f.required && f.onChange(undefined)));
+  // The window's code starts on its way as the pointer or the focus reaches the button. A failed try is told by the window itself.
+  const soon = () => void loadWindow().catch(() => undefined);
+  const trigger = (
+    <span className={s.filtersTrigger} onPointerEnter={soon} onFocus={soon}>
       {iconOnly ? (
         // The field look draws set and unset alike, so a set button shows its number in a small badge
         // inside its box. Hidden from the name, which already says "Filters (2)"; the number is the cue, not colour.
         <span className={s.filtersIcon} data-count={active > 0 ? '' : undefined}>
-          <IconButton size="toolbar" variant="ghost" icon="filter" label={words} data-filters-trigger="" />
+          <IconButton size="toolbar" variant={framed ? 'secondary' : 'ghost'} icon="filter" label={words} data-filters-trigger="" />
           {active > 0 && (
             <span className={s.filtersCount} aria-hidden="true" data-filters-count="">
               {active}
@@ -327,20 +310,11 @@ export function FiltersButton({ filters, onClearAll, iconOnly }: { filters: read
           {keptText && <span className={s.filtersKept}>{keptText}</span>}
         </Button>
       )}
-      <Popover className={cx(s.popover, s.filtersPanel)} placement="bottom start">
-        <Dialog className={s.filtersDialog} aria-label={kt('table.filters')}>
-          <div ref={list} className={s.filtersList}>
-            {filters.map((f) => (
-              <Chip key={f.id} f={f} />
-            ))}
-          </div>
-          {active > 0 && (
-            <Button variant="ghost" size="sm" onPress={clear}>
-              {kt('table.clearFilters')}
-            </Button>
-          )}
-        </Dialog>
-      </Popover>
-    </DialogTrigger>
+    </span>
+  );
+  return (
+    <KitPopover trigger={trigger} label={kt('table.filters')} phone="sheet" flush className={s.filtersPanel}>
+      {(close) => <FilterWindow filters={filters} onClearAll={clear} close={close} shown={shown} total={total} unit={unit} />}
+    </KitPopover>
   );
 }

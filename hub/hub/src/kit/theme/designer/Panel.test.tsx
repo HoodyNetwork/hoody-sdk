@@ -1,6 +1,8 @@
 // Vitest: the Make with AI panel (Panel.tsx) against a fake DesignerSession, and its one entry (Entry.tsx) with the
 // compile-time flag turned on (vi.stubGlobal; every build sets __HUB_DESIGNER__ false).
 import { readFileSync } from 'node:fs';
+import { interpolate } from '@kit';
+import strings from './panel.strings.en.json';
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi, type Mock } from 'vitest';
@@ -79,6 +81,13 @@ async function pickAndWrite(user: ReturnType<typeof userEvent.setup>, wish = 'da
   await user.type(screen.getByRole('textbox', { name: /What would you like to change/ }), wish);
 }
 
+/** Another model once one is picked: the list opens short, with that one, and "All models" shows the others (kit/pick/ModelPick.tsx). */
+async function pickModel(user: ReturnType<typeof userEvent.setup>, name: string) {
+  await user.click(screen.getByRole('button', { name: /Model$/ }));
+  await user.click(await screen.findByRole('button', { name: /^All models/ }));
+  await user.click(await screen.findByRole('option', { name }));
+}
+
 async function sendAndAnswer(f: Fake, user: ReturnType<typeof userEvent.setup>, out: MessageOutcome) {
   await user.click(screen.getByRole('button', { name: 'Create draft' }));
   expect(f.sends).toHaveLength(1);
@@ -111,7 +120,7 @@ describe('the Make with AI panel', () => {
 
   it('says when no model can make a theme, and Send stays off', async () => {
     setup(fakeSession({ models: [] }));
-    expect(await screen.findByText(/No model on this computer can make a theme/)).toBeTruthy();
+    expect(await screen.findByText(interpolate(strings['model.none'], { name: RUNNING.name }))).toBeTruthy();
     expect(isOff(screen.getByRole('button', { name: 'Create draft' }))).toBe(true);
   });
 
@@ -154,10 +163,12 @@ describe('the Make with AI panel', () => {
     await user.click(within(card).getByRole('button', { name: 'Preview' }));
     expect(preview).toHaveBeenCalledWith(CARD.k === 'card' ? CARD.doc : null, expect.any(Function));
     expect(bar()).not.toBeNull();
+    expect(document.documentElement).toHaveAttribute('data-shell-bottom-bar');
     await user.click(within(bar()!).getByRole('button', { name: 'Discard' }));
     expect(end).toHaveBeenCalledTimes(1);
     expect(keep).not.toHaveBeenCalled();
     expect(bar()).toBeNull();
+    expect(document.documentElement).not.toHaveAttribute('data-shell-bottom-bar');
   });
 
   it('Esc discards the preview', async () => {
@@ -379,11 +390,9 @@ describe('the Make with AI panel', () => {
     const { user } = setup(f);
     await pickAndWrite(user);
     expect(f.changed).toHaveBeenCalledTimes(1);
-    await user.click(screen.getByRole('button', { name: /Model/ }));
-    await user.click(screen.getByRole('option', { name: 'Large model' }));
+    await pickModel(user, 'Large model');
     expect(f.changed).toHaveBeenCalledTimes(2);
-    await user.click(screen.getByRole('button', { name: /Model/ }));
-    await user.click(screen.getByRole('option', { name: 'Large model' }));
+    await pickModel(user, 'Large model');
     expect(f.changed).toHaveBeenCalledTimes(2);
   });
 
@@ -506,7 +515,7 @@ describe('the Make with AI panel', () => {
       await pickAndWrite(user);
       await sendAndAnswer(f, user, CARD);
       await user.click(screen.getByRole('button', { name: 'Preview' }));
-      expect(screen.getByRole('link', { name: 'See it on Home' }).getAttribute('href')).toContain('/home');
+      expect(screen.getByRole('link', { name: 'See it in AI & Bots' }).getAttribute('href')).toContain('/overview');
       view.unmount();
       await act(async () => { await Promise.resolve(); });
       expect(f.close).toHaveBeenCalledTimes(1);
@@ -588,7 +597,7 @@ describe('the Make with AI panel', () => {
       ],
     });
     const card = document.querySelector<HTMLElement>('[data-designer-card]')!;
-    expect(within(card).getByText('Home: cards in a dense grid')).toBeTruthy();
+    expect(within(card).getByText('AI & Bots: cards in a dense grid')).toBeTruthy();
     expect(within(card).getByText('An open program: one part moved')).toBeTruthy();
     expect(within(card).getByText('An open program: 3 parts moved')).toBeTruthy();
     // A name the table lacks shows the id, never the key or a "#".
@@ -645,7 +654,8 @@ describe('the bar keeps clear of the shell\'s Reset corner', () => {
     const bar = /\n\.bar \{([^}]*)\}/.exec(css)?.[1] ?? '';
     // Above Reset's 54 px box (px, so a small root font cannot shrink the reserve below it), or 5rem when larger.
     expect(bar).toMatch(/inset-block-end: calc\(2 \* var\(--sp-3\) \+ max\(54px, 5rem\)\);/);
-    expect(bar).toMatch(/inset-inline-end: var\(--sp-3\);/);
+    // On a window wider than the Hub it keeps to the Hub's own edge (--hub-side, kit/base.css: 0 on every other).
+    expect(bar).toMatch(/inset-inline-end: calc\(var\(--hub-side\) \+ var\(--sp-3\)\);/);
     // No physical side, no shorthand that sets one: the corner the bar sits in follows the writing direction.
     expect(bar).not.toMatch(/\b(?:right|left|bottom|top)\s*:/);
     expect(bar).toMatch(/inset: auto;/);
@@ -871,7 +881,7 @@ describe('the panel says what it is about and offers the way on', () => {
     expect(within(card).getByText('Compared with Hoody\'s standard layout').closest('li')).toBeNull();
     const lists = [...card.querySelectorAll('ul')];
     expect(lists[0]!.textContent).toBe('Where the menu and bars sit: changed');
-    expect(lists[1]!.textContent).toBe('Home: cards in a dense grid');
+    expect(lists[1]!.textContent).toBe('AI & Bots: cards in a dense grid');
     const reason = card.querySelector('[data-designer-reason]')!;
     expect(reason.getAttribute('dir')).toBe('auto');
     expect(card.querySelector('[data-designer-name]')!.getAttribute('dir')).toBe('auto');
@@ -984,7 +994,8 @@ describe('the agent behind the panel', () => {
     const models: readonly ModelChoice[] = [{ spec: 'acme/large', label: 'Large model', price: null }, { spec: 'claude-code', label: 'Claude Code', price: null, usual: true }];
     const { f } = chatting();
     const { user } = draw(Object.assign(f, { models: () => Promise.resolve(models) }));
-    await screen.findByRole('button', { name: /Claude Code/ });
+    // The field leaves a leading "Claude" to the provider's mark beside it (shortModelName).
+    await screen.findByRole('button', { name: /^Code Model$/ });
     await user.type(screen.getByRole('textbox'), 'my shop');
     await user.click(screen.getByRole('button', { name: 'Create draft' }));
     expect(f.sends[0]!.spec).toBe('claude-code');
@@ -1002,29 +1013,33 @@ describe('the agent behind the panel', () => {
     ];
     const { f } = chatting();
     const { user } = draw(Object.assign(f, { models: () => Promise.resolve(models) }));
-    const thinking = () => screen.queryByRole('button', { name: /^Thinking|Thinking$/ });
-    await screen.findByRole('button', { name: /Small model/ });
-    await user.click(thinking()!);
-    expect(screen.getAllByRole('option')).toHaveLength(3);
-    await user.click(screen.getByRole('option', { name: 'High' }));
+    // The levels stand beside the picked model in the list, and the field says the one that is set.
+    const field = () => screen.getByRole('button', { name: /Model$/ });
+    expect((await screen.findByRole('button', { name: /Small model/ })).textContent).toContain('Thinking: Default');
+    await user.click(field());
+    const levels = within(await screen.findByRole('group', { name: 'Thinking' }));
+    expect(levels.getAllByRole('button').map((b) => b.textContent)).toEqual(['Default', 'Low', 'High']);
+    await user.click(levels.getByRole('button', { name: 'High' }));
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(field().textContent).toContain('Thinking: High'));
     await user.type(screen.getByRole('textbox'), 'my shop');
     await user.click(screen.getByRole('button', { name: 'Create draft' }));
     expect(f.sends[0]).toMatchObject({ spec: 'acme/small', level: 'high' });
     await act(async () => { f.sends[0]!.resolve(NEW); });
-    await user.click(screen.getByRole('button', { name: /Small model/ }));
-    await user.click(screen.getByRole('option', { name: 'Large model' }));
+    await pickModel(user, 'Large model');
     await user.click(screen.getByRole('button', { name: 'Refine draft' }));
     expect(f.sends[1]).toMatchObject({ spec: 'acme/large', level: '' });
     await act(async () => { f.sends[1]!.resolve(NEW); });
-    await user.click(screen.getByRole('button', { name: /Large model/ }));
-    await user.click(screen.getByRole('option', { name: 'Plain model' }));
-    expect(thinking()).toBeNull();
+    await pickModel(user, 'Plain model');
+    await waitFor(() => expect(field().textContent).toContain('Plain model'));
+    expect(field().textContent).not.toContain('Thinking');
     cleanup();
     // The last chat does not say its level: that is said, and nothing is set in it.
     const again = chatting({ resumed: { wish: 'my shop', spec: 'acme/small', level: null, running: false, outcome: Promise.resolve(NEW) } });
     const second = draw(Object.assign(again.f, { models: () => Promise.resolve(models) }));
     expect(await screen.findByText('my shop')).toBeTruthy();
-    expect(thinking()!.textContent).toContain('Not known');
+    expect(screen.getByText('Thinking: Not known')).toBeTruthy();
+    expect(field().textContent).not.toContain('Thinking');
     await second.user.type(screen.getByRole('textbox'), 'larger');
     await second.user.click(screen.getByRole('button', { name: 'Refine draft' }));
     expect(again.f.sends[0]).toMatchObject({ spec: 'acme/small', level: undefined });

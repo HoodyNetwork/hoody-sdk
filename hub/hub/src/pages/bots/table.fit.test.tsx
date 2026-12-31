@@ -90,24 +90,22 @@ const CHIEF = 'c-atlas~a1b2c3d4e5f60718293a4b5c~chief';
 
 describe('Bots: measured columns', () => {
   it('the Link column takes a long translation of its word whole, and the Bot name takes the rest', async () => {
-    vi.stubGlobal('ResizeObserver', atWidth(ROOM));
+    // On the page the Computer column stands beside the groups too, so the table needs its room as well.
+    vi.stubGlobal('ResizeObserver', atWidth(ROOM + 154));
     long('ui.on', 'On, answering on every chat app');
-    await renderPage(page, { path: '/bots' });
+    await renderPage(page, { path: '/bots?view=all' });
     await screen.findAllByText('On, answering on every chat app', undefined, { timeout: 10000 });
     const t = await settled(strings['col.link']);
     expect(t.width(strings['col.link'])).toBeGreaterThanOrEqual(fitWidth(['On, answering on every chat app']));
-    // These Bots span computers, so the list groups by computer and draws no Computer column.
-    expect(screen.queryByRole('columnheader', { name: strings['col.computer'] })).toBeNull();
+    expect(t.width(strings['col.computer'])).toBeGreaterThanOrEqual(154);
     expect(t.width(strings['col.model'])).toBeGreaterThanOrEqual(140);
     const name = t.width(strings['col.name']);
     expect(name).toBeGreaterThan(Math.max(...t.widths.filter((w) => w !== name)));
   }, 30000);
 
-  it('one computer: the Computer column is back with its 154 px floor, and a long name gets the room to show whole', async () => {
-    // The default fixture spans computers, so
-    // the list groups by computer and the first test above does not measure this column. One computer draws it.
+  it('one computer: the Computer column has its 154 px floor, and a long name gets the room to show whole', async () => {
     vi.stubGlobal('ResizeObserver', atWidth(ROOM));
-    await renderPage(page, { state: 'longComputer', path: '/bots' });
+    await renderPage(page, { state: 'longComputer', path: '/bots?view=all' });
     await screen.findAllByText('production-worker-01', undefined, { timeout: 10000 });
     const t = await settled(strings['col.link']);
     expect(screen.getByRole('columnheader', { name: strings['col.computer'] })).toBeInTheDocument();
@@ -121,11 +119,11 @@ describe('Bots: measured columns', () => {
     expect(name).toBeGreaterThan(Math.max(...t.widths.filter((w) => w !== name)));
   }, 30000);
 
-  it('one computer with a short name: the column keeps its 154 px floor', async () => {
+  it('one computer with a short name: the column keeps its floor, 154 px and the 21 of the computer\'s sign', async () => {
     vi.stubGlobal('ResizeObserver', atWidth(ROOM));
-    await renderPage(page, { state: 'oneComputer', path: '/bots' });
+    await renderPage(page, { state: 'oneComputer', path: '/bots?view=all' });
     const t = await settled(strings['col.link']);
-    expect(t.width(strings['col.computer'])).toBe(154);
+    expect(t.width(strings['col.computer'])).toBe(175);
   }, 30000);
 
   it('the Link keys list: one Name column, and each key\'s facts (a long translation of its addresses, its notes) show whole', async () => {
@@ -135,13 +133,13 @@ describe('Bots: measured columns', () => {
     await renderPage(page, { path: `/bots?sel=${encodeURIComponent(CHIEF)}&tab=link` });
     const grid = await screen.findByRole('table', { name: /^3 keys$/ }, { timeout: 10000 });
     expect([...grid.querySelectorAll('thead th')].map((th) => th.textContent?.trim())).toEqual([strings['keys.col.name']]);
-    const row = within(grid).getByText('website widget').closest('tr')!;
+    const row = within(grid).getByText('my-app chat').closest('tr')!;
     // The key's line under its name: its state, then its facts.
     const line = [...row.querySelector('[data-row-state]')!.parentElement!.children].map((f) => f.textContent);
     expect(line).toHaveLength(5);
     expect(line[1]).toBe('Only chat');
     expect(line[2]).toBe('Only 1 allowed address on the internet, from anywhere');
-    expect(line[4]).toBe('Used by the shop widget');
+    expect(line[4]).toBe('Chat on the my-app page');
     // The line wraps, and nothing in it is cut to one line with an ellipsis.
     const lineRule = rule('.line');
     expect(lineRule).toMatch(/flex-wrap: wrap;/);
@@ -153,7 +151,7 @@ describe('Bots: measured columns', () => {
 
   it('many open tasks are a table: Where keeps its floor, and the task takes the rest', async () => {
     vi.stubGlobal('ResizeObserver', atWidth(ROOM));
-    await renderPage(page, { state: 'manyTasks', path: `/bots?sel=${encodeURIComponent(CHIEF)}&tab=work` });
+    await renderPage(page, { state: 'manyTasks', path: `/bots?sel=${encodeURIComponent(CHIEF)}&tab=work&wview=list` });
     await screen.findByRole('table', { name: strings['work.title'] }, { timeout: 10000 });
     const t = await settled(strings['work.col.where']);
     expect(t.width(strings['work.col.where'])).toBeGreaterThanOrEqual(160);
@@ -167,7 +165,7 @@ describe('Bots: measured columns', () => {
     // width (the fixtures' own clock is fixed; the real date would make this vary).
     vi.useFakeTimers({ toFake: ['Date'], now: Date.UTC(2027, 8, 20, 12) });
     vi.stubGlobal('ResizeObserver', atWidth(ROOM));
-    await renderPage(page, { state: 'manyTasks', path: `/bots?sel=${encodeURIComponent(CHIEF)}&tab=work` });
+    await renderPage(page, { state: 'manyTasks', path: `/bots?sel=${encodeURIComponent(CHIEF)}&tab=work&wview=list` });
     const grid = await screen.findByRole('table', { name: strings['work.title'] }, { timeout: 10000 });
     const t = await settled(strings['work.col.started']);
     const at = t.heads.findIndex((h) => h.startsWith(strings['work.col.started']));

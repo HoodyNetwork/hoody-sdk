@@ -9,7 +9,7 @@
   "col.activity": "Letzte Aktivität",
   "tab": "Anzeigen",
   "tab.open": "Zu erledigen",
-  "tab.waiting": "Wartet auf dich",
+  "tab.waiting": "Braucht dich",
   "tab.running": "In Arbeit",
   "tab.snoozed": "Zurückgestellt",
   "tab.done": "Erledigt",
@@ -76,5 +76,5 @@
   "a.agent": "ein Agent",
   "a.other": "jemand",
   "a.daemon": "Hoody",
-  "by": "{{what}} · {{who}}"
+  "by": "{{what}} von {{who}}"
 }

@@ -10,7 +10,7 @@
  Vault                 │ │ [CA +1 ▾] 4165550123
                        │ Without the calling code. Spaces are fine.
 On atlas ▾             │
- Programs              │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Programs & apps       │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Schedules             │ Address
  Scripts               │
  Logs                  │ Street address

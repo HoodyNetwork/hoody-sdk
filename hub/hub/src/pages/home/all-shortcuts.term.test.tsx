@@ -6,6 +6,7 @@ import { renderPage, type PageSession } from '../../../scripts/term/render';
 import { act, focusedNode, queryAllByRole, semanticsOf, type Role, type SemNode } from '../../term/prim/semantics';
 import shell from '../../shell/strings.en.json';
 import termShell from '../../term/shell/strings.en.json';
+import { showEveryCard } from './allCards.testing';
 import strings from './strings.en.json';
 
 let s: PageSession | null = null;
@@ -16,7 +17,7 @@ const all = (role: Role, name: string): SemNode[] => queryAllByRole(tree(), role
 
 for (const [cols, rows] of [[80, 24], [120, 40]] as const) {
   test(`${cols}x${rows}: "All shortcuts" opens the shortcuts sheet; Esc closes it and the focus stays on the button`, async () => {
-    s = await renderPage({ page: 'home', cols, rows });
+    s = await renderPage({ page: 'home', cols, rows, afterBoot: showEveryCard });
     await s.settle();
     const btn = all('button', strings['keys.all'])[0];
     expect(btn, strings['keys.all']).toBeDefined();

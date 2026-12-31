@@ -9,6 +9,8 @@ import { Column } from './Column';
 import { turnMenuOf } from '@kit/agent/ForkMenu';
 import { createElement } from 'react';
 import { act, fireEvent, render, within } from '@testing-library/react';
+import { interpolate } from '@kit';
+import sessionWords from '@kit/agent/SessionView.strings.en.json';
 import { SessionView } from '@kit/agent/SessionView';
 import { afterEach, expect, it, vi } from 'vitest';
 import { ACCOUNT, slot, HANDLE, REALM, KEY, world, storedKeys, REQ, showAccount, type World } from './accept/env';
@@ -16,6 +18,7 @@ import { engineFor, openRef, setComputerDirectory, resetRegistryForTests } from 
 import * as data from './data';
 import { realClock } from './engine';
 import { engineSource } from './source';
+import strings from './strings.en.json';
 import { pinKey } from './logic';
 import capture from './daemon.test.json';
 import record from './record.test.json';
@@ -379,9 +382,8 @@ it('retains combined follow-ups when commitment precedes the HTTP answers', asyn
   await r.flush();
   commands[1]!.release(capture.queued.commands[1]);
   await r.flush();
-  const combined = capture.batch.transcript.messages[2]!.blocks[0]!.text!;
   const first = 'Still collecting the notes for the next step.';
-  r.log(['saved', 'Collect notes'], ['saved', first], ['saved', combined], ['saved', 'Both messages received.'],
+  r.log(['saved', 'Collect notes'], ['saved', first], ['saved', 'Also check'], ['saved', 'Line one\nLine two'], ['saved', 'Both messages received.'],
     ['recent', 'Collect notes'], ['recent', first], ['recent', 'One detail'], ['recent', 'Another detail'], ['recent', 'Both messages received.']);
   expect(r.area('recent').flatMap(b => b.k === 'user' && b.req ? [b.text] : [])).toEqual(['One detail', 'Another detail']);
   for (const c of capture.queued.commands) {
@@ -633,8 +635,7 @@ it('offers working Retry for a failed identified request and sends exactly once 
   await r.flush();
   r.see('recent', 'Fail');
   r.see('recent', 'Earlier steps may have run');
-  r.log(['saved', 'Wait'], ['saved', 'Still collecting\n\n[response interrupted: the work was stopped]'],
-    ['saved', 'Fail'], ['saved', '[response failed: unknown]'], ['recent', 'Fail'], ['recent', '[response failed: unknown]']);
+  r.log(['saved', 'Wait'], ['saved', 'Still collecting'], ['saved', 'Fail'], ['recent', 'Fail']);
   const history = Array.from({ length: 40 }, () => fx.first.transcript.messages).flat();
   r.wire.history = { ...fx.failure.transcript, messages: [...history, ...fx.failure.transcript.messages],
     turn_boundaries: Array.from({ length: 42 }, (_, i) => 2 * i + 1), turns_total: 42, turns_returned: 42 };
@@ -1301,7 +1302,7 @@ it('keeps a prompt-only save above the finished reply, even after a clear and la
   await r.flush();
   const reply = 'Still collecting the notes for the next step.';
   r.log(['saved', 'First'], ['saved', 'Done successfully'], ['saved', 'Second'], ['saved', 'Done'],
-    ['progress', 'Third'], ['recent', 'Third'], ['recent', reply]);
+    ['recent', 'Third'], ['recent', reply]);
   r.move(fx.complete);
   await r.check();
   r.ordered('saved', 'First', 'Done successfully', 'Second', 'Done', 'Third', reply);
@@ -1348,8 +1349,8 @@ it('keeps both parts of a reply when a receipt precedes a historical command bat
   r.engine().checkNow();
   await r.flush(3000);
   expect(r.replay.mock.calls.length).toBeGreaterThan(before);
-  r.log(['progress', 'Collect notes'], ['recent', 'Collect notes'], ['recent', reply],
-    ['recent', capture.batch.transcript.messages[2]!.blocks[0]!.text!], ['recent', 'Both messages received.']);
+  r.log(['recent', 'Collect notes'], ['recent', reply],
+    ['recent', 'Also check'], ['recent', 'Line one\nLine two'], ['recent', 'Both messages received.']);
   expect(r.view().gates).toEqual([]);
   r.counted(3, 2);
 });
@@ -1428,7 +1429,7 @@ it.each([[false, false], [true, false], [false, true]])('keeps one combined new-
   await r.flush(3000);
   const result = () => r.area('recent').filter(b => b.operation === id);
   const messages = () => result().flatMap(b => b.k === 'user' || b.k === 'reply' ? [b.text] : []);
-  expect(messages()).toEqual([combined, 'Next reply']);
+  expect(messages()).toEqual(['One detail', 'Another detail', 'Next reply']);
   expect(r.area('recent').filter(b => b.k === 'reply').at(-1)?.operation).toBe(id);
   const uid = Object.values(r.engine().conversation().view.users).find(u => u.commandId === one!.command_id)!.id;
   expect(await r.engine().retryMsg(uid)).toBe(false);
@@ -2176,7 +2177,7 @@ it.each(['completed', 'failed'] as const)('gives Retry only to a successor whose
 
 it.each([
   ['completed', fx.first.transcript.messages, 'Done successfully'],
-  ['failed', fx.failure.transcript.messages.slice(2), '[response failed: unknown]'],
+  ['failed', fx.failure.transcript.messages.slice(2), strings['ask.o.failed']],
 ] as const)('refuses Retry after a newer %s exchange while the dock is closed', async (state, messages, reply) => {
   const { r, id } = await failedVisit();
   r.frames(fx.failure, 15);
@@ -2189,7 +2190,8 @@ it.each([
   await r.reopen();
   if (state === 'completed') r.see('saved', reply);
   else {
-    expect(r.area('saved').filter(b => b.k === 'reply' && b.text === reply)).toHaveLength(2);
+    const saved = r.area('saved');
+    expect(saved.filter((b, i) => b.k === 'line' && b.text === reply && saved[i - 1]?.k === 'user')).toHaveLength(2);
     r.see('recent', 'Fail');
   }
   expect(actions()).toEqual([id]);
@@ -2319,7 +2321,8 @@ it('keeps Retry after the same prompt and failure are saved a second time', asyn
   const { r, id } = await failedVisit();
   r.frames(fx.failure, 15);
   await r.flush();
-  r.see('saved', '[response failed: unknown]');
+  r.ordered('saved', 'Wait', 'Still collecting', 'Fail');
+  expect(r.area('saved').at(-1)).toMatchObject({ k: 'line', text: strings['ask.o.failed'] });
   const actions = () => r.area('recent').flatMap(b => b.k === 'user' && b.actions?.includes('retry') ? [b.operation] : []);
   expect(actions()).toEqual([id]);
   const user = Object.values(r.engine().getSnapshot().conv.users).find(u => u.key && u.turnId === id)!;
@@ -2384,7 +2387,7 @@ it('asks before retrying on an older computer without the turn list', async () =
     unavailable.release(Promise.reject({ status: 404, code: 'not_found' }));
     await act(async () => r.flush());
     const dialog = v.getByRole('alertdialog', { name: 'Retry this message?' });
-    expect(within(dialog).getByText(/Retrying may run it again. Check the latest messages first/)).toBeInTheDocument();
+    expect(within(dialog).getByText(interpolate(sessionWords['sv.retryConfirmBody'], { computer: 'atlas' }))).toBeInTheDocument();
     expect(r.post).toHaveBeenCalledTimes(1);
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     expect(v.queryByRole('alertdialog')).toBeNull();

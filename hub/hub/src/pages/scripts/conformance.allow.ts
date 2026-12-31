@@ -20,7 +20,7 @@ export const allow: PageAllow = {
   'layout.cssGap': {
     'new/Flow.module.css': 2,
     'parts/Building.module.css': 1,
-    'parts/parts.module.css': 8, // 7 -> 8: own distances
+    'parts/parts.module.css': 7, // own distances
   },
   'layout.cssMargin': {
     // New script wizard: kept until the wizard moves onto kit anatomy (its three dialogs are named).
@@ -39,14 +39,17 @@ export const allow: PageAllow = {
   },
   'layout.explainGap': {
     'new/Flow.tsx': 2, // the rail is a kit Facts sheet
-    'new/StepBuild.tsx': 2,
+    // 28 December 2026, five places more in this list (StepBuild 2 -> 3, StepWhat 0 -> 1, AiDrawer 3 -> 4, StepCheck 1 -> 3): the line with the
+    // script writer's model and thinking (parts/WriterModel.tsx) is handed to the kit's StartModel as one object, which the rule cannot read.
+    'new/StepBuild.tsx': 3,
+    'new/StepWhat.tsx': 1,
     // Make it live's sign-in slot (p.signIn, as StepWhere's): the rule does not follow a node passed as a property.
     'new/StepLive.tsx': 4, // 2 -> 4: text the rule cannot read here (a list over data, a prop, a key chosen at run time)
     // Each settings category is its own SubSection region, so the rule sees the per-category field map once more; same text, kit gap.
     'new/StepSettings.tsx': 4,
     'new/StepWhere.tsx': 4, // 2 -> 3: text the rule cannot read here (a list over data, a prop, a key chosen at run time); 3 -> 4: the computer field's line while a computer made from here starts
     'new/StepWrite.tsx': 1,
-    'parts/AiDrawer.tsx overlay:scripts-ai': 3,
+    'parts/AiDrawer.tsx overlay:scripts-ai': 4,
     'parts/DeletedDrawer.tsx overlay:scripts-deleted': 1,
     'parts/MagicPanel.tsx': 4, // one titled SettingGroup per category
     'parts/OverviewTab.tsx': 3, // the Schedule card is a kit Section (Facts, head actions); 2 -> 3: text the rule cannot read here (a list over data, a prop, a key chosen at run time)
@@ -55,7 +58,7 @@ export const allow: PageAllow = {
     'parts/SettingsTab.tsx overlay:scripts-delete': 1, // the delete confirmation's busy prop
     'parts/TestTab.tsx overlay:scripts-test-send-again': 1,
     'view.tsx': 4, // 2 -> 4: text the rule cannot read here (a list over data, a prop, a key chosen at run time)
-    'new/StepCheck.tsx': 1, // text the rule cannot read here (a list over data, a prop, a key chosen at run time)
+    'new/StepCheck.tsx': 3, // text the rule cannot read here (a list over data, a prop, a key chosen at run time)
   },
   'layout.landmark': {
     // Building's region (named, tested by role) and the Code tab's Versions aside (a named complementary landmark, tested by role).
@@ -76,6 +79,7 @@ export const allow: PageAllow = {
     'view.tsx': 1,
   },
   'layout.slot': {
+    'new/StepWhere.tsx': 1, // Switch.description holds two plain sentences: what the link is, and who can open it
     // New script wizard: kept until the wizard moves onto kit anatomy (its three dialogs are named).
     // The WizardFooter in WizardPage.footer is the registered wizard-footer (left: the summary <div>, the primary variable).
     // The flow aside is a side-card slot, which admits the AnatomySection ScriptCard draws.

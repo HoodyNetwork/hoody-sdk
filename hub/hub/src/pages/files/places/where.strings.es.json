@@ -1,0 +1,8 @@
+{
+  "folder": "Carpeta",
+  "unread": "No se puede leer esta carpeta en este momento, así que no se puede poner nada en ella.",
+  "made": "Se creó {{name}} en {{folder}} en {{computer}}",
+  "going": "{{name}} va a {{folder}} en {{computer}}",
+  "waits": "{{name}} está en espera: hay demasiadas descargas en curso en {{computer}}. Esta pestaña lo vuelve a enviar sola.",
+  "unsure": "Puede que {{name}} ya vaya de camino a {{folder}} en {{computer}}. Míralo allí antes de enviarlo de nuevo."
+}

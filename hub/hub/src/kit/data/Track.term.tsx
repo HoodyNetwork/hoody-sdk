@@ -46,13 +46,18 @@ const Ctx = createContext<StepCtx | null>(null);
 
 const TONE_MARK = { warn: '!', danger: '✗' } as const;
 
-function Mark({ state, n, tone, optional }: { state: Web.TrackState; n: number; tone?: 'warn' | 'danger'; optional?: boolean }): ReactElement {
+const DONE = '✓';
+
+/** Terminal StepTick — the done step's tick in the accent, for a step list that has no terminal file of its own. */
+export const StepTick: typeof Web.StepTick = () => <Text shrink={0} colour="acc" sem={{ hidden: true }}>{DONE}</Text>;
+
+function Mark({ state, n, tone, optional, open }: { state: Web.TrackState; n: number; tone?: 'warn' | 'danger'; optional?: boolean; open?: boolean }): ReactElement {
   // A tone takes the mark's place, as the web fills the node with it.
   const mark = tone ? TONE_MARK[tone] : state === 'done' ? '✓' : state === 'unknown' ? '░' : String(n);
-  const colour: Colour = tone ?? (state === 'done' ? 'ok' : state === 'now' ? 'ink' : optional || state !== 'later' ? 'faint' : 'muted');
+  const colour: Colour = tone ?? (state === 'done' ? 'acc' : state === 'now' || (open && state === 'wait') ? 'ink' : optional || state !== 'later' ? 'faint' : 'muted');
   return (
     <Box dir="row" width={SPINE} shrink={0} sem={{ hidden: true }}>
-      <Text colour={colour} bold={state === 'now' || tone !== undefined}>{mark.padStart(2, ' ')}</Text>
+      <Text colour={colour} bold={state === 'now' || (open && state === 'wait') || tone !== undefined}>{mark.padStart(2, ' ')}</Text>
     </Box>
   );
 }
@@ -136,7 +141,7 @@ export const TrackStep: typeof Web.TrackStep = ({ id, state, tone, optional, nam
   const frame: Colour = tone ?? 'lineStrong';
   return (
     <Box dir="row" gap={1} shrink={0} sem={{ role: 'listitem' }}>
-      {!(narrow && open) && <Mark state={state} n={n} tone={tone} optional={optional} />}
+      {!(narrow && open) && <Mark state={state} n={n} tone={tone} optional={optional} open={open} />}
       {open ? (
         <Box dir="column" grow={1} shrink={1} border borderColour={frame} padX={1} sem={{ role: 'region', name: said }}>{inner}</Box>
       ) : (

@@ -10,9 +10,9 @@ import type { ConvMeta } from './source';
 import strings from './ConvHeader.strings.en.json';
 
 const KEY = 'sk-live0123456789abcdefghij';
-const meta = (status: ConvMeta['status'], more: Partial<ConvMeta> = {}): ConvMeta => ({ computer: 'atlas', realm: 'Personal', folder: '/home/ada/projects/shop', agent: 'Reviewer', model: 'hoody-ai/hoody-free', status, ...more });
+const meta = (status: ConvMeta['status'], more: Partial<ConvMeta> = {}): ConvMeta => ({ computer: 'atlas', realm: 'Personal', folder: '/home/ada/projects/my-app', agent: 'Reviewer', model: 'hoody-ai/hoody-free', status, ...more });
 const base = (s: { fn(n: string): (...a: unknown[]) => void }, more: Partial<ConvHeaderProps> = {}): ConvHeaderProps => ({
-  size: 'l', title: 'Fix the failing checkout tests', meta: meta('running'), detailsOpen: false, onDetails: s.fn('onDetails'), ...more,
+  size: 'l', title: 'Fix the failing sign-up tests', meta: meta('running'), detailsOpen: false, onDetails: s.fn('onDetails'), ...more,
 });
 const DETAILS = { role: 'button', name: strings['head.details'], exact: true };
 const BACK = { role: 'button', name: strings['head.back'] };
@@ -26,9 +26,9 @@ export default scenarios<ConvHeaderProps>('ConvHeader', ConvHeader, {
       props: (s) => base(s),
       steps: [],
       expect: { nodes: [
-        { target: { role: 'heading', name: 'Fix the failing checkout tests' } },
+        { target: { role: 'heading', name: 'Fix the failing sign-up tests' } },
         { target: { role: 'list', name: strings['head.meta'] } },
-        { target: { text: 'atlas' } }, { target: { text: '· Personal' } }, { target: { text: '/home/ada/projects/shop' } },
+        { target: { text: 'atlas' } }, { target: { text: '· Personal' } }, { target: { text: '/home/ada/projects/my-app' } },
         { target: { text: 'Reviewer' } }, { target: { text: 'Hoody Free' } },
         { target: { text: strings['head.status.running'] } },
       ] },
@@ -37,7 +37,7 @@ export default scenarios<ConvHeaderProps>('ConvHeader', ConvHeader, {
       name: 'a small size keeps computer, realm and folder; the agent and model are left to Details',
       props: (s) => base(s, { size: 's' }),
       steps: [],
-      expect: { nodes: [{ target: { text: 'atlas' } }, { target: { text: '· Personal' } }, { target: { text: '/home/ada/projects/shop' } }] },
+      expect: { nodes: [{ target: { text: 'atlas' } }, { target: { text: '· Personal' } }, { target: { text: '/home/ada/projects/my-app' } }] },
     },
     {
       name: 'a small size draws no agent and no model',
@@ -82,7 +82,7 @@ export default scenarios<ConvHeaderProps>('ConvHeader', ConvHeader, {
       name: "the model chip names the chat's model and its press goes to the host",
       covers: ['model', 'onModel'],
       props: (s) => base(s, { model: { spec: 'openai/gpt-5', catalogue: null }, onModel: s.fn('onModel') }),
-      steps: [{ press: { role: 'button', name: /^Model: openai\/gpt-5\./ } }],
+      steps: [{ press: { role: 'button', name: /^Model: GPT-5\./ } }],
       expect: { calls: { onModel: 1, onDetails: 0 } },
     },
     {

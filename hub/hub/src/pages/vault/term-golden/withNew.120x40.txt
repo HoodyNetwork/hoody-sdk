@@ -10,7 +10,7 @@
 ▌Vault                 │  ▌ G github-token         · Not marked     Yours            32 B                19 days ago
                        │    N new                  · Not marked     Yours            22 B                19 days ago
 On atlas ▾             │
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

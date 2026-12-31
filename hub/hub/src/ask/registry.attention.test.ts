@@ -106,6 +106,17 @@ describe('chat attention (core chat-attention.ts) through the real registry', ()
     expect(R.anyWaiting(ACCOUNT)).toBe(false);
   });
 
+  it('gateIn names the panel\'s chat that asks, in its own place only, and makes no engine for the question', async () => {
+    const { R, eng, sid } = await dockRunning();
+    expect(R.gateIn(slot)).toBeNull();
+    const asks = { ...eng.getSnapshot(), gate: {} as any };
+    vi.spyOn(eng, 'getSnapshot').mockReturnValue(asks);
+    expect(R.gateIn(slot)).toBe(`${REALM}/${sid}`);
+    const engines = R.allEngines().length;
+    for (const other of [{ account: '64f0c0ffee00000000000bad' }, { project: 'p-other' }, { computer: 'c-other' }, { realm: 'all' }]) expect(R.gateIn({ ...slot, ...other })).toBeNull();
+    expect(R.allEngines()).toHaveLength(engines);
+  });
+
   it('the last holder letting go of a running chat notes it; opening it again clears the note', async () => {
     const { R, sid } = await dockRunning();
     const h = R.openRef(ACCOUNT, refOf(sid), AT)!;

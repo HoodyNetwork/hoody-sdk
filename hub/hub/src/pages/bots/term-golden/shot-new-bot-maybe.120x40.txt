@@ -10,7 +10,7 @@
  Vault                 │ Computer                                       Name                                          █
                        │ │ ● SG atlas ▾                                 │ plucky-ruby-cobra     [Suggest another name]█
 On atlas ▾             │ This Bot will belong only to the Personal                                                    █
- Programs              │ realm.                                                                                       █
+ Programs & apps       │ realm.                                                                                       █
  Schedules             │ ─────────────────────────────────────────────────────────────────────────────────────────────█
  Scripts               │ Which model answers you?                                                                     █
  Logs                  │                                                                                              █
@@ -22,7 +22,7 @@ On atlas ▾             │ This Bot will belong only to the Personal          
                        │     Your Google account                                                                      █
                        │ ( ) ChatGPT                                                                                  █
                        │     Your ChatGPT account                                                                     █
-                       │ More models                                                                                  ▀
+                       │ More models
                        │
 Account                │ [x] Use Hoody Free for its helpers too
  Plans & Billing       │     Helpers do the longer work for this Bot.

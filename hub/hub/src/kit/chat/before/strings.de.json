@@ -1,0 +1,21 @@
+{
+  "open": "Gesendete Nachrichten",
+  "search": "Deine Nachrichten durchsuchen",
+  "take": "Ins Textfeld übernehmen: {{text}}",
+  "repeat": "Wiederholen",
+  "repeat.one": "Wiederholen: {{text}}",
+  "reading": "Deine letzten Nachrichten werden gelesen …",
+  "failed": "Deine letzten Nachrichten konnten nicht gelesen werden.",
+  "again": "Erneut versuchen",
+  "none": "Du hast hier noch keine Nachricht gesendet.",
+  "nothing": "Keine Nachricht mit diesen Wörtern.",
+  "files": "Sie wurde mit {{names}} gesendet. „Wiederholen“ sendet nur den Text.",
+  "foot": "Drücke auf eine Nachricht, um sie vorher zu ändern.",
+  "here.line": "„Wiederholen“ sendet sie erneut in diesem Chat.",
+  "here.facts": "Erneut in diesem Chat",
+  "here.box": "Um eine Nachricht zu wiederholen, sende zuerst, was in der Box steht, oder leere sie.",
+  "here.wait": "„Wiederholen“ funktioniert wieder, sobald dieser Chat eine neue Nachricht annehmen kann.",
+  "here.command": "Befehle werden nicht wiederholt. Drücke darauf, um den Befehl in die Box einzufügen.",
+  "walk": "Eine von dir gesendete Nachricht. Nach oben geht zu einer älteren, Nach unten zurück, Escape leert die Box.",
+  "starters": "Mit einem Beispiel starten"
+}

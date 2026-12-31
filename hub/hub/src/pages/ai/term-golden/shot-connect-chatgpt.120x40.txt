@@ -10,16 +10,16 @@
  Vault                 │     Sign in with ChatGPT
                        │     Open the page, then enter this code.
 On atlas ▾             │
- Programs              │     Your code
+ Programs & apps       │     Your code
  Schedules             │     │ •••••••••••• (Hidden until you press Show) [Show] [Copy]
  Scripts               │     ⚿ Type it on the page that opens. It is hidden when you leave this step.
  Logs                  │
- Tunnels               │      Open the sign-in page ⇗  [Cancel sign-in]
- Notes                 │
-▌AI    Waiting for you │     Waiting for you to finish signing in · The code works for 15 minutes.
- VMs                   │ ( ) Use an API key
+ Tunnels               │      Open the sign-in page  [Copy link] [Cancel sign-in]
+ Notes                 │     auth.openai.com/codex/device
+▌AI    Waiting for you │
+ VMs                   │     Waiting for you to finish signing in · The code works for 15 minutes.
+                       │ ( ) Use an API key
                        │     Pay as you go on your own key
-                       │
                        │
                        │
                        │

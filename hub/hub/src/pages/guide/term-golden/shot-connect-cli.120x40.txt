@@ -10,7 +10,7 @@
  Vault                 │  │ Build your own           Coding agents  1. Install
                        │  │ Every link              ▌CLI             curl -fsSL https://install.hoody.com |    [copy]
 On atlas ▾             │  │ Bots                     SDK             sh
- Programs              │  │ Tools                    HTTP API       2. Or install with npm
+ Programs & apps       │  │ Tools                    HTTP API       2. Or install with npm
  Schedules             │  │ Try this                 SSH             npm install -g hoody-sdk                  [copy]
  Scripts               │  │ Realms                   Browser        3. Sign in (the CLI remembers this platform)
  Logs                  │  │ Topics                                   hoody login                               [copy]

@@ -22,7 +22,7 @@ const cat = catalogue(templates);
 const key = (i: number) => normToken(keys[i] as RawToken, cat, NOW);
 const ci = key(0); // ci-deploy: REALM_A, dev rights, ends in 70 days, one address
 const sdk = key(3); // sdk-readonly: all realms, read-only rights
-const plain = normToken({ ...(keys[0] as RawToken), id: "f".repeat(24), alias: "plain", realm_ids: [], allow_no_realm: true, permissions: { ...templates[0]?.permissions, resources: { ...(templates[0]?.permissions?.resources as Record<string, boolean>), create_tokens: false } }, expires_at: null, ip_whitelist: [] }, cat, NOW);
+const plain = normToken({ ...(keys[0] as RawToken), id: "f".repeat(24), alias: "plain", realm_ids: [], allow_no_realm: true, permissions: { ...templates[0]?.permissions, resources: { ...(templates[0]?.permissions?.resources as Record<string, boolean>), create_tokens: false } }, vault_access: false, expires_at: null,ip_whitelist: [] }, cat, NOW);
 const edit = (before: NewKeyForm, over: Partial<NewKeyForm>) => editBody(before, { ...before, ...over }, cat, NOW);
 
 describe("edit: who may be edited", () => {

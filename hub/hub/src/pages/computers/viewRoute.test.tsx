@@ -1,21 +1,19 @@
-// Vitest: which view Computers draws, and what choosing a view writes. Under FULL the URL is
-// today's (Computers is the bare page path, Servers and Projects sub-paths); under a theme whose default view is
-// Servers, the route still wins: choosing Computers writes ?view=computers, and a computer (sel) or Get a computer
-// (new, get) deep link draws Computers and pins it, so closing the computer or dropping the key never reopens Servers.
+// Vitest: which view Computers draws, and what an address writes. The URL is today's (Computers is the bare page path,
+// Servers and Projects sub-paths); under a theme whose default view is Servers, the route still wins: a computer (sel) or
+// Get a computer (new, get) deep link draws Computers and pins it with ?view=computers, so closing the computer or dropping
+// the key never reopens Servers. In the browser the page itself has no tabs: its orders are head.views.test.tsx.
 import { afterEach, describe, expect, it } from 'vitest';
 import { PAGE_SPECS, arrangementTestSeam } from '@kit';
-import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { act, renderPage, screen, waitFor } from '@app/testing';
 import page from './page';
 import strings from './strings.en.json';
 import { ROUTE_KEYS } from './viewRoute';
 
 const SERVERS_DEFAULT = { computers: { view: 'servers', views: { computers: 'default', servers: 'default', projects: 'default' } } };
+const LONG = { timeout: 20000 };
 const loc = (r: Awaited<ReturnType<typeof renderPage>>) => r.router.state.location;
 const search = (r: Awaited<ReturnType<typeof renderPage>>) => loc(r).search as Record<string, unknown>;
-const bar = () => screen.findByRole('tablist', { name: strings['views.label'] }, { timeout: 20000 });
-async function shown(name: string) {
-  await waitFor(async () => expect(within(await bar()).getByRole('tab', { name })).toHaveAttribute('aria-selected', 'true'), { timeout: 20000 });
-}
+const head = () => screen.findByRole('heading', { level: 1, name: strings.title }, LONG);
 
 afterEach(() => arrangementTestSeam.set(null));
 
@@ -27,44 +25,29 @@ describe('computers: route precedence (T-RP)', () => {
     expect([...keys].sort()).toEqual([...ROUTE_KEYS].sort());
   });
 
-  it('FULL: Servers goes to /computers/servers, Computers back to /computers with no marker', async () => {
-    const r = await renderPage(page, { path: '/computers' });
-    await shown(strings['views.computers']);
-    await userEvent.click(within(await bar()).getByRole('tab', { name: strings['views.servers'] }));
-    await waitFor(() => expect(loc(r).pathname).toBe('/computers/servers'));
-    await userEvent.click(within(await bar()).getByRole('tab', { name: strings['views.computers'] }));
-    await waitFor(() => expect(loc(r).pathname).toBe('/computers'));
+  it.each(['/computers', '/computers/servers', '/computers/projects'])('%s opens and stays as it is, with no marker', async (path) => {
+    const r = await renderPage(page, { path });
+    await head();
+    expect(loc(r).pathname).toBe(path);
     expect(search(r).view).toBeUndefined();
-    await shown(strings['views.computers']);
   }, 60000);
 
-  it('a Servers-default theme opens on Servers; choosing Computers writes ?view=computers and stays there', async () => {
-    arrangementTestSeam.set(SERVERS_DEFAULT);
-    const r = await renderPage(page, { path: '/computers' });
-    await shown(strings['views.servers']);
-    await userEvent.click(within(await bar()).getByRole('tab', { name: strings['views.computers'] }));
-    await waitFor(() => expect(search(r).view).toBe('computers'));
-    expect(loc(r).pathname).toBe('/computers');
-    await shown(strings['views.computers']);
-    await userEvent.click(within(await bar()).getByRole('tab', { name: strings['views.projects'] }));
-    await waitFor(() => expect(loc(r).pathname).toBe('/computers/projects'));
-    await shown(strings['views.projects']);
-  }, 60000);
-
-  it('a Servers-default theme: a computer link draws Computers and pins it, so closing the computer keeps Computers', async () => {
+  it('a Servers-default theme: a computer link pins Computers, so closing the computer keeps Computers', async () => {
     arrangementTestSeam.set(SERVERS_DEFAULT);
     const r = await renderPage(page, { path: '/computers?sel=atlas.00a1' });
-    await shown(strings['views.computers']);
+    await screen.findByRole('heading', { name: 'atlas' }, LONG);
     await waitFor(() => expect(search(r).view).toBe('computers'));
     await act(async () => { await r.router.navigate({ href: '/computers?view=computers' } as never); });
-    await shown(strings['views.computers']);
+    await head();
+    expect(loc(r).pathname).toBe('/computers');
+    expect(search(r).view).toBe('computers');
   }, 60000);
 
-  it('a Servers-default theme: Get a computer (?get=1) draws Computers, and dropping the key keeps it', async () => {
+  it('a Servers-default theme: Get a computer (?get=1) opens its window, and dropping the key keeps Computers', async () => {
     arrangementTestSeam.set(SERVERS_DEFAULT);
     const r = await renderPage(page, { path: '/computers?get=1' });
-    await waitFor(() => expect(search(r).get).toBeUndefined(), { timeout: 20000 });
+    expect(await screen.findByRole('dialog', { name: strings['create.title'] }, LONG)).toBeInTheDocument();
+    await waitFor(() => expect(search(r).get).toBeUndefined(), LONG);
     expect(search(r).view).toBe('computers');
-    await shown(strings['views.computers']);
   }, 60000);
 });

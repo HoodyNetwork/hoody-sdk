@@ -199,17 +199,21 @@ describe('nothing is typed once the step is no longer shown', () => {
 
 describe('the sign-in link, shown by the page itself', () => {
   it('offers the complete link on request with Copy link and a single Open sign-in page (a new tab, no opener)', async () => {
-    await signedInStep();
+    const u = await signedInStep();
     expect(raw).toHaveBeenCalledWith({ n: made, inc: 'inc-1' }, expect.any(AbortSignal));
     expect(screen.queryByText(LINK)).toBeNull();
-    await user().click(screen.getByRole('button', { name: s('claude.link') }));
+    expect(screen.getByText('claude.com')).toBeVisible();
+    expect(document.body.textContent).not.toContain('code_challenge');
+    await u.click(screen.getByRole('button', { name: 'Copy link' }));
+    expect(await navigator.clipboard.readText()).toBe(LINK);
+    await u.click(screen.getByRole('button', { name: s('claude.link') }));
     expect(screen.getByText(LINK)).toBeVisible();
     expect(screen.getAllByRole('link').filter((a) => a.getAttribute('href') === LINK)).toHaveLength(1);
-    expect(screen.getByRole('button', { name: s('claude.linkCopy') })).toBeInTheDocument();
-    const open = screen.getByRole('link', { name: new RegExp(s('claude.linkOpen')) });
+    expect(screen.getByRole('button', { name: 'Copy link' })).toBeInTheDocument();
+    const open = screen.getByRole('link', { name: s('claude.linkOpen') });
     expect(open.getAttribute('href')).toBe(LINK);
     expect(open.getAttribute('target')).toBe('_blank');
-    expect(open.getAttribute('rel')).toMatch(/\bnoopener\b/);
+    expect(open.getAttribute('rel')).toBe('noopener noreferrer');
     // Found: the watch goes on (a command run again prints a new link), and the same link is the same row.
     const reads = raw.mock.calls.length;
     await wait(LINK_MS * 3);
@@ -231,6 +235,7 @@ describe('the sign-in link, shown by the page itself', () => {
     const u = await signedInStep();
     expect(screen.getByText(s('claude.linkLooking'))).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: new RegExp(s('claude.linkOpen')) })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Copy link' })).toBeNull();
     await wait(LINK_MS * LINK_READS);
     expect(raw).toHaveBeenCalledTimes(LINK_READS);
     expect(screen.getByText(s('claude.linkNone'))).toBeInTheDocument();

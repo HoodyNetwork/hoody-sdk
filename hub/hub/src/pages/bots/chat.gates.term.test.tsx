@@ -8,10 +8,10 @@ import strings from './strings.en.json';
 let s: PageSession | null = null;
 afterEach(() => { s?.close(); s = null; });
 const ASK = strings['chan.gates.askTitle'];
-/** The question's box as one line of words: from its title's column to its right border, wrapping dropped. */
+/** The question's box as one line of words: from its left border (a sign may stand before the title) to its right one, wrapping dropped. */
 const question = (): string => {
   const lines = s!.frame.split('\n');
-  const from = lines.map((line) => line.indexOf(ASK)).find((at) => at >= 0) ?? 0;
+  const from = lines.filter((line) => line.includes(ASK)).map((line) => line.lastIndexOf('│', line.indexOf(ASK)) + 1)[0] ?? 0;
   return lines.map((line) => line.slice(from).split('│')[0]).join(' ').replace(/\s+/g, ' ');
 };
 

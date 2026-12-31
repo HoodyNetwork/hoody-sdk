@@ -7,5 +7,7 @@ import { plan, providers } from '@core';
 export const headName = (m: { spec: string; label?: string; catalogue: providers.Catalogue | null }, unnamed: string): string =>
   m.spec === providers.FREE ? providers.FREE_NAME : plan.planModelName(m.spec, m.label) || providers.modelNameOf(m.spec, m.catalogue, unnamed);
 
-/** The same where only the reported spec is known (the meta line): any other model as reported. */
-export const metaModelName = (spec: string): string => (spec === providers.FREE ? providers.FREE_NAME : plan.planModelName(spec) || spec);
+/** The same where only the reported spec is known (the meta line): any other model by the Hub's one rule for names (core modelNameOf), a name as reported.
+ *  `unnamed`: the word for a Hoody AI model whose name is withheld. */
+export const metaModelName = (spec: string, unnamed = 'Hoody AI'): string =>
+  spec === providers.FREE ? providers.FREE_NAME : plan.planModelName(spec) || (spec.includes('/') ? providers.modelNameOf(spec, null, unnamed) : spec);

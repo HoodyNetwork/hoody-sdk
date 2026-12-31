@@ -7,7 +7,7 @@ import type { BoxRenderable } from '../../term/prim/otui';
 import type * as Web from './PageHeader';
 import { Button } from '../controls/Button';
 import { Link } from '../controls/Link';
-import { Box, Text, usePaneSize } from '../../term/prim';
+import { Box, Text, useBoxSize, usePaneSize } from '../../term/prim';
 import { cellWidth } from '../../term/prim/TableCells';
 import { HeaderPanelSlot, Inline, useTermSize } from './termParts';
 import { Measure } from '@term/kit';
@@ -20,29 +20,49 @@ export type { Crumb, PrimaryAction, PageHeaderProps, ToolbarSize } from './PageH
 
 /** A crumb's floor in a short row: its first letter and "…" (the web's `li` min-width, 2ch). */
 const CRUMB_MIN = 2;
+const CRUMB_SEP = ' › ';
+/** The cells of each crumb in a row of `room`: the folders above give way first, the widest of them at a time, each down to its floor;
+ *  then the open folder, last in the trail (the web's shrink weights, 100 to 1). Counted here: with a smallest width on some of them the
+ *  engine shrank none, and the open folder was cut to one letter at the edge. */
+function crumbCells(labels: readonly string[], room: number): number[] {
+  const cells = labels.map((l) => cellWidth(l));
+  const last = cells.length - 1;
+  let over = cells.reduce((a, b) => a + b, 0) + last * CRUMB_SEP.length - room;
+  while (over > 0) {
+    const widest = Math.max(...cells.slice(0, last));
+    const k = last > 0 && widest > CRUMB_MIN ? cells.indexOf(widest) : last;
+    if (cells[k]! <= CRUMB_MIN) break;
+    cells[k]! -= 1;
+    over -= 1;
+  }
+  return cells;
+}
 
 /** Terminal Breadcrumbs — link to ancestors and keep the nearest parent reachable on narrow screens. */
 export const Breadcrumbs: typeof Web.Breadcrumbs = ({ items }) => {
   // Folds by the room the header has (its pane), as the web folds by the header's own width.
   const { cols: width } = usePaneSize();
   const t = useStrings(kitStrings);
+  const labels = items.map((c) => c.label);
+  const whole = labels.reduce((n, l) => n + cellWidth(l), 0) + Math.max(0, labels.length - 1) * CRUMB_SEP.length;
+  const [got, onSize] = useBoxSize();
+  const cells = crumbCells(labels, Math.min(got?.width ?? whole, whole));
   if (width < NARROW_COLS) {
     // As the web's phone row: only the way back up, "‹ Parent".
     const parent = [...items.slice(0, -1)].reverse().find((c) => c.href);
     if (!parent) return <></>;
     return <Box dir="row" sem={{ role: 'list', name: t('breadcrumbs') }}><Link href={parent.href!}>{`‹ ${parent.label}`}</Link></Box>;
   }
-  // One line, as the trail in a bar (the Files folder bar: `.crumbs > ol { flex-wrap: nowrap }`, each `li` shrinking to
-  // its first letters with "…"): in a row too short for it every crumb gives way down to two cells and its › instead
-  // of the trail wrapping into a taller bar.
+  // One line, as the trail in a bar (the Files folder bar: `.crumbs > ol { flex-wrap: nowrap }`): the row asks for the whole trail and
+  // is told what it got; in one too short every crumb gives way with "…", its › stays, instead of the trail wrapping into a taller bar.
   return (
-    <Box dir="row" gap={0} shrink={1} minWidth={0} sem={{ role: 'list', name: t('breadcrumbs') }}>
+    <Box dir="row" gap={0} width={whole} shrink={1} minWidth={0} maxWidth="100%" onSize={onSize} sem={{ role: 'list', name: t('breadcrumbs') }}>
       {items.map((c, i) => {
         const sep = i < items.length - 1;
         return (
-          <Box key={`${i}-${c.label}`} dir="row" shrink={1} minWidth={Math.min(cellWidth(c.label), CRUMB_MIN) + (sep ? 3 : 0)}>
-            {c.href && sep ? <Link href={c.href}>{c.label}</Link> : <Text colour="muted" truncate>{c.label}</Text>}
-            {sep && <Text colour="faint" shrink={0}> › </Text>}
+          <Box key={`${i}-${c.label}`} dir="row" shrink={0}>
+            <Box dir="row" shrink={0} width={cells[i]}>{c.href && sep ? <Link href={c.href}>{c.label}</Link> : <Text colour="muted" truncate>{c.label}</Text>}</Box>
+            {sep && <Text colour="faint" shrink={0}>{CRUMB_SEP}</Text>}
           </Box>
         );
       })}
@@ -59,21 +79,26 @@ export const PrimaryButton: typeof Web.PrimaryButton = ({ action, quiet = false 
 /** The web floats it over the page (a portal); a terminal has no layer to float in, so it is the same button in place. */
 export const Fab: typeof Web.Fab = ({ action, quiet = false }) => <PrimaryButton action={action} quiet={quiet} /> as ReturnType<typeof Web.Fab>;
 
+/** The buttons at the end of a head. They never fold here: the row wraps. */
+export const HeadControls: typeof Web.HeadControls = ({ actions, menu }) => <>{actions}{menu}</>;
+/** Terminal useHead — nothing is measured, so nothing folds. */
+export const useHead: typeof Web.useHead = () => ({ ref: () => undefined, overflow: false });
+
 /** Terminal PageHeader — place the page title, navigation and primary action together. */
-export const PageHeader: typeof Web.PageHeader = ({ title, subtitle, context, meta, breadcrumbs, actions, menu, primary, leading, size = 'md', primaryQuiet = false, tabsFollow = false }) => {
+export const PageHeader: typeof Web.PageHeader = ({ title, count, subtitle, context, meta, breadcrumbs, search, actions, menu, primary, leading, size = 'md', primaryQuiet = false, tabsFollow = false }) => {
   const root = useRef<BoxRenderable>(null);
   useReportPageHeader(root);
   const { height } = useTermSize();
   // What an action opened in place (HeaderPanelSlot): drawn under the title row, so the actions keep their row.
   const [panel, setPanel] = useState<ReactNode>(null);
-  // The page's ⋯ (web PageHeader `menu`): last on the end side, after the primary, as on the web's one-line row.
-  const end: ReactNode = (actions || primary || menu) ? (
+  const end: ReactNode = (search || actions || primary || menu) ? (
     // Never wider than the header (maxWidth): an action that opens in place (AgentHint's panel) wraps inside it, where a
     // content-sized end ran past the screen (Vault 80x24: 103 cells in 78; Scripts 120x40: 108 in 100).
-    <Box dir="row" gap={2} shrink={0} maxWidth="100%" align="center">
+    <Box dir="row" gap={2} wrap={!!search} shrink={0} maxWidth="100%" align="center">
+      {search}
       <HeaderPanelSlot.Provider value={setPanel}>{actions}</HeaderPanelSlot.Provider>
-      {primary && <PrimaryButton action={primary} quiet={primaryQuiet} />}
       {menu}
+      {primary && <PrimaryButton action={primary} quiet={primaryQuiet} />}
     </Box>
   ) : null;
   return (
@@ -92,6 +117,7 @@ export const PageHeader: typeof Web.PageHeader = ({ title, subtitle, context, me
           {typeof title === 'string' || typeof title === 'number'
             ? <Text bold colour="ink" sem={{ role: 'heading', level: 1, name: String(title) }}>{String(title)}</Text>
             : <Box sem={{ role: 'heading', level: 1 }}>{title}</Box>}
+          {typeof count === 'number' || typeof count === 'string' ? <Text colour="muted">{String(count)}</Text> : count}
           {meta}
         </Box>
         {end}

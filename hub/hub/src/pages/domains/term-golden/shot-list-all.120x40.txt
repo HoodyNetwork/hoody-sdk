@@ -10,7 +10,7 @@
  Vault                 │  / Search domains           Filters ▾      35 domains  [Sort by]  [↻ Refresh]  View options ▾█
                        │                                                                                              █
 On atlas ▾             │  ▾ Your domains · 28                                                                        ██
- Programs              │  ▌   A agile-sparrow.net                                          Auto-renews Oct 15, 2027 ⋯██
+ Programs & apps       │  ▌   A agile-sparrow.net                                          Auto-renews Oct 15, 2027 ⋯██
  Schedules             │        Not pointed yet                                                                      ██
  Scripts               │                                                                                             ██
  Logs                  │      A amber-squid.org                                            Auto-renews Oct 24, 2027 ⋯██

@@ -2,6 +2,7 @@
 // blanks the Hub: the shell draws such fields as React children and labels, so it reads them as none. The computer is
 // unnamed, with no routing host shown's name when only that is text, else "Unnamed computer", and its location drops what is not text
 // (never "[object Object]").
+import '@app/fixtures';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';

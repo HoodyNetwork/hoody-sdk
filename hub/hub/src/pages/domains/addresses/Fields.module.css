@@ -1,0 +1,23 @@
+/* A name and its domain on one line, and so a computer and what is opened on it; below each other where there is no room. */
+.pair,
+.pairs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  align-items: start;
+  gap: var(--sp-4);
+}
+
+/* The box and its explanation on one line. */
+.https {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  /* Beside a field it stands on the field's own line, not on its label's. */
+  align-self: end;
+  min-block-size: var(--btn-h);
+}
+
+/* By touch the box is taller than its words: they stand in its middle, on the line of the explanation's sign. */
+.https > label {
+  align-items: center;
+}

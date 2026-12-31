@@ -1,0 +1,20 @@
+{
+  "menu": "Comandi dai programmi…",
+  "title": "Comandi inviati al Terminale {{n}}",
+  "hint": "Comandi che i programmi hanno inviato a questo terminale, dal più recente. Ciò che scrivi tu non è in elenco e i comandi vecchi vengono rimossi.",
+  "none": "Ultimamente nessun programma ha inviato comandi a questo terminale. Ciò che scrivi tu non è in elenco qui.",
+  "unread": "Impossibile leggere i comandi del Terminale {{n}}.",
+  "state.waiting": "In attesa",
+  "state.running": "In esecuzione",
+  "state.ok": "Terminato",
+  "state.code": "Codice di uscita {{code}}",
+  "state.timeout": "Tempo scaduto",
+  "state.stopped": "Interrotto",
+  "state.notRun": "Non eseguito",
+  "state.unknown": "Risultato sconosciuto",
+  "printed": "Output prodotto",
+  "printed.none": "Non ha prodotto output.",
+  "printed.notYet": "Non ha ancora prodotto output.",
+  "printed.cut": "Ha prodotto più output di quanto il terminale conservi. Il resto manca.",
+  "printed.unread": "Impossibile leggere l'output. Il terminale potrebbe averlo rimosso."
+}

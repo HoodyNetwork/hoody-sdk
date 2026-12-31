@@ -1,0 +1,70 @@
+/* The New and the Edit window: in the middle of the page, one column of blocks 24 px apart, fields in two columns.
+   On a phone it is the kit's own sheet. */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
+@media (width >= 600px) {
+  :global(:root) :global(body) .window {
+    inset-block: 0;
+    inset-inline: 0;
+    width: min(720px, calc(100vw - 48px));
+    height: fit-content;
+    max-height: calc(100dvh - 48px);
+    margin: auto;
+    border: 0;
+  }
+
+  :global(:root) :global(body) .window[data-entering] { animation: rise .16s ease-out; }
+  :global(:root) :global(body) .window[data-exiting] { animation: rise .12s ease-in reverse; }
+  :global(:root) :global(body) .window::after { display: none; }
+  :global(:root) .window > [role='separator'] { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :global(:root) :global(body) .window:is([data-entering], [data-exiting]) { animation: none; }
+}
+
+.blocks { display: grid; gap: var(--sp-6); min-width: 0; container: blocks / inline-size; }
+.blocks > * { min-width: 0; }
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-5); align-items: start; }
+.pair > * { min-width: 0; }
+.wide { grid-column: 1 / -1; }
+.pair > [data-locked] { opacity: .5; }
+.field { display: grid; gap: var(--gap-dot); align-content: start; min-width: 0; }
+.examples { display: grid; gap: var(--sp-2); }
+/* An example's name is never cut: it takes a second line. */
+.examples > ul > li > span > :first-child { white-space: normal; }
+
+/* Nothing chosen yet: one field over the whole width, no hole beside it. */
+.pair[data-open] > * { grid-column: 1 / -1; }
+.label { color: var(--hx-ink); font-size: var(--fs-sm); font-weight: var(--fw-semibold); line-height: var(--lh-box-small); }
+.soft { color: var(--hx-muted); font: 600 14px/20px var(--font-text); }
+.wrong { color: var(--hx-danger-text); font: 400 14px/20px var(--font-text); }
+
+/* ── What comes of it: the first run, or the next ones ── */
+.outcome { display: grid; gap: var(--sp-3); padding-block-start: var(--sp-5); border-block-start: 1px solid var(--hx-line); }
+.first { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: var(--sp-half) var(--sp-3); align-items: center; }
+.first > :first-child { grid-row: 1 / span 2; align-self: start; }
+.first strong { color: var(--hx-title); font: var(--t-group); }
+.first p { grid-column: 2; margin: 0; color: var(--hx-muted); font: var(--t-body); }
+.first b { margin-inline-end: var(--sp-2); color: var(--hx-ink); font: 600 20px/28px var(--font-text); font-variant-numeric: tabular-nums; }
+.steps { display: grid; gap: var(--sp-3); margin: 0; padding: 0; list-style: none; }
+.steps li { display: grid; gap: var(--sp-half); }
+.steps strong { color: var(--hx-title); font: var(--t-group); }
+.steps span { color: var(--hx-muted); font: 400 14px/20px var(--font-text); }
+
+/* Room for a time that names its year ("Jan 1, 2027, 02:00"); a longer language takes a second line, never its neighbour's place. */
+.runs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 148px), 1fr)); gap: var(--sp-3) var(--sp-2); margin: 0; padding: 0; list-style: none; }
+.runs li > * { display: block; }
+.runs strong { color: var(--hx-ink); font: 600 15px/22px var(--font-text); font-variant-numeric: tabular-nums; }
+.runs span { color: var(--hx-muted); font: 400 14px/20px var(--font-text); }
+
+/* What was saved, in the person's own words. */
+.what { margin: 0; color: var(--hx-title); font: var(--t-heading); overflow-wrap: anywhere; }
+.when { margin: 0; color: var(--hx-ink); font: var(--t-body); }
+
+@container blocks (width < 480px) {
+  .pair, .examples ul { grid-template-columns: minmax(0, 1fr); }
+  .examples ul { display: grid; }
+}

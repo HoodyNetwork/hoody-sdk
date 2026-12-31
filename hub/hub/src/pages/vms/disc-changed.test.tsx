@@ -4,6 +4,7 @@
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { pressOffline } from '@app/testing.offline';
 import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import { interpolate } from '@kit';
 import forms from '@kit/forms/forms.strings.en.json';
 // fixtures.ts first: it imports the VM fixture files and calls their states().
 import { world } from './fixtures';
@@ -11,6 +12,7 @@ import { changeLog, freshVms, resetChangeFixtures, updateRule } from './fixtures
 import { vmQ } from './data';
 import page from './page';
 import strings from './strings.en.json';
+import { chooseFile } from './testing.file';
 
 vi.setConfig({ testTimeout: 45000 });
 const WAIT = { timeout: 10000 };
@@ -72,10 +74,8 @@ it('the open question closes when the page reads another disc in that drive', as
 it('a disc put into one drive keeps what somebody else changed in the other', async () => {
   await choose(1, 'storage.disc.change');
   const d = await screen.findByRole('dialog', { name: say('storage.disc.title', { n: 1, vm: 'win11' }) }, WAIT);
-  const field = within(d).getByRole('combobox', { name: strings['storage.disc.path'] });
-  await userEvent.clear(field);
-  await userEvent.type(field, '/isos/mine.iso');
-  await userEvent.tab();
+  expect(d).toHaveTextContent(interpolate(strings['storage.disc.path.help'], { name: 'atlas' }));
+  await chooseFile(d, strings['storage.disc.path'], '/isos/mine.iso');
   spec.cdroms = [FIRST, NEWER];
   await userEvent.click(within(d).getByRole('button', { name: strings['storage.disc.go'] }));
   await waitFor(() => expect(changeLog).toHaveLength(1), WAIT);

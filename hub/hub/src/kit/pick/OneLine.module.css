@@ -1,0 +1,29 @@
+/* One line: name, state, and at the end the place. What gives way first has the largest shrink. */
+.line { display: flex; flex: 1; align-items: center; gap: var(--sp-3); min-inline-size: 0; white-space: nowrap; }
+
+.name { display: flex; flex: 0 1 auto; align-items: baseline; min-inline-size: 0; font-weight: var(--fw-semibold); }
+
+/* The name cuts itself, at its own end also in a page that runs the other way. */
+.name > bdi { display: block; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; }
+.tag { flex: none; margin-inline-start: var(--sp-2); color: var(--hx-muted); font: var(--t-small); }
+
+.state { display: inline-flex; position: relative; flex: none; align-items: center; gap: var(--gap-dot); color: var(--hx-muted); font: var(--t-small); }
+
+/* Larger than its dot, so that a pointer finds it. */
+.lamp { display: inline-flex; flex: none; padding: var(--sp-1); margin: calc(-1 * var(--sp-1)); }
+.dot { flex: none; inline-size: 8px; block-size: 8px; background: var(--sign-off); }
+.dot[data-tone="ok"] { background: var(--sign-works); }
+.dot[data-tone="soon"] { background: var(--sign-soon); }
+.dot[data-tone="wait"] { background: var(--sign-unsure); }
+.dot[data-tone="bad"] { background: var(--sign-failed); }
+
+.ends { display: flex; flex: 0 9999 auto; justify-content: flex-end; gap: var(--sp-3); min-inline-size: 0; margin-inline-start: auto; color: var(--hx-muted); font: var(--t-small); }
+.ends:has(.place) { min-inline-size: 20px; }
+.fact { flex: 0 1 auto; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; }
+.keep { flex: none; }
+
+/* A city that has no room beside its flag falls on to a second line, which is not seen: it goes whole, never in pieces. */
+.place { display: flex; flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; gap: 0 var(--gap-dot); min-inline-size: 20px; block-size: var(--lh-box-body); overflow: hidden; line-height: var(--lh-box-body); }
+.flag { display: inline-flex; flex: none; align-items: center; block-size: var(--lh-box-body); }
+
+.srOnly { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

@@ -8,7 +8,8 @@ import { REALM_HEX } from './realmColour';
 
 test('realm colours follow the dark tokens', () => {
   const css = readFileSync(path.join(import.meta.dir, '../../kit/tokens.css'), 'utf8');
-  const start = css.indexOf(':root[data-hx-theme="dark"]');
+  // the block of <html> itself, not a rule for something inside a dark page that stands before it
+  const start = css.indexOf(':root[data-hx-theme="dark"] {');
   expect(start).toBeGreaterThan(-1);
   const dark = css.slice(start, css.indexOf('}', start));
   for (const c of [...REALM_PALETTE, 'yellow' as const]) {

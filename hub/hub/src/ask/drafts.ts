@@ -1,4 +1,4 @@
-// Ask drafts: typed text kept in memory only (never stored), keyed account|project|computer. They go when the
+// Ask drafts: typed text, keyed account|project|computer. Kept in memory, and over a reload in this tab alone (core/words.ts). They go when the
 // account goes (sign-out, another account, a suspension), whether or not the dock is open; a computer switch or a
 // fallback to another computer keeps them.
 //
@@ -10,7 +10,9 @@
 // also when the edit left the same text (a letter typed over itself: the composer's input event calls claimDraft). A
 // draft with no provenance is the person's. The new conversation only the prefill owed follows it to a replacement
 // engine of the slot (oweFreshForDraft), so taking the prefill out releases it there too.
-import { onBump } from '@core';
+import { capture, hostEnv, onBump, words } from '@core';
+import { mentionsKept } from '@kit/mention/mention.kept';
+import { askOwnWords } from '@kit/ask.pure';
 
 const drafts = new Map<string, string>();
 // Drafts a page's prefill wrote: they go to a NEW conversation, also from the next engine of the slot
@@ -26,10 +28,84 @@ interface Prefill {
   readonly owedBefore: boolean;
   /** Takes back the new conversation this prefill asked the engine for (null: the engine owed one already). */
   readonly release: (() => void) | null;
+  /** The chat `typed` was written beside (`beside`): the page's text asks for a new one, the person's words did not. */
+  readonly chat?: string | undefined;
 }
 const prefills = new Map<string, Prefill>();
 const listeners = new Set<() => void>();
 const changed = (): void => { for (const l of [...listeners]) l(); };
+
+// ── Over a reload of the tab ───────────────────────────────────────────────
+/** The drafts looked up since the page opened: once each, for from then on the one in memory counts. */
+const looked = new Set<string>();
+const ownerOf = (k: string): string => k.slice(0, k.indexOf('|'));
+const placeOf = (k: string): string => 'side:' + k.slice(k.indexOf('|') + 1);
+/** What a slot's engine tells of the chat that stands there. */
+interface SlotEngine {
+  wantFresh(): void;
+  owesFresh?(): boolean;
+  releaseFresh?(): void;
+  getSnapshot?(): { readonly phase: string };
+  readonly record?: { readonly k1: string } | null;
+  openConversation?(k1: string): boolean;
+}
+const engines = new Map<string, SlotEngine>();
+/** The chat each draft was written beside, by its create key; '': none, it starts a new one. After a reload another one can stand
+ *  there: New chat leaves nothing behind, and another tab moves the stored one. */
+const beside = new Map<string, string>();
+/** The same, as it was when a page's text came (draftFresh). */
+const typedBeside = new Map<string, string | undefined>();
+/** Drafts a reload brought back, whose chat is not opened yet. */
+const cameBack = new Set<string>();
+function noteChat(k: string): void {
+  const eng = engines.get(k);
+  // Still finding out which chat stands there, blocked or ended: what was known counts.
+  if (!eng?.getSnapshot || cameBack.has(k) || eng.getSnapshot().phase !== 'ready') return;
+  beside.set(k, eng.owesFresh?.() ? '' : eng.record?.k1 ?? '');
+}
+/** What the person wrote in `k`: a page's untouched prefill is not theirs, the draft before it is. */
+function keep(k: string): void {
+  const who = ownerOf(k);
+  if (!who || capture().account !== who) return;
+  const p = prefills.get(k);
+  const now = drafts.get(k) ?? '';
+  const pages = p?.whole === now ? p : null;
+  noteChat(k);
+  const chat = pages ? pages.chat : beside.get(k);
+  // Where they go comes back with them: without it they would go into whatever chat stands there by then.
+  words.keepWords(who, placeOf(k), mentionsKept.leaving(k, pages ? pages.typed : now), {
+    fresh: chat === '' || (pages ? pages.owedBefore : fresh.has(k)), to: chat ? { id: chat, name: '' } : null,
+  });
+}
+mentionsKept.subscribe(() => { for (const [k, v] of drafts) if (v.includes('@')) keep(k); });
+// The chat can change after the last letter (New chat, one of Recent): what counts is how it stood when the page went.
+const keepAll = (): void => { for (const [k, v] of drafts) if (v.trim()) keep(k); };
+/** Heard from the first panel on; the same listener again adds nothing. A terminal has no page that goes. */
+function hearLeaving(): void {
+  if (hostEnv().browserPage) window.addEventListener('pagehide', keepAll);
+}
+/** The draft a reload brought back goes where it was written for: its own chat, or a new one where that cannot be opened. */
+function backBeside(k: string, eng: SlotEngine): void {
+  if (!cameBack.delete(k) || !(drafts.get(k) ?? '').trim()) return;
+  const chat = beside.get(k);
+  if (fresh.has(k)) return;
+  // The draft itself owes the new chat, not this engine alone: the next engine of the slot is told too (oweFreshForDraft).
+  if (!chat || (eng.record?.k1 !== chat && !eng.openConversation?.(chat))) { fresh.add(k); keep(k); }
+}
+function look(k: string): void {
+  const who = ownerOf(k);
+  if (looked.has(k) || !who || capture().account !== who) return;
+  looked.add(k);
+  const back = drafts.has(k) ? null : words.wordsKept(who, placeOf(k));
+  if (!back?.words) return;
+  const own = askOwnWords(back.words);
+  drafts.set(k, own);
+  cameBack.add(k);
+  if (back.fresh) fresh.add(k);
+  if (back.fresh || back.to) beside.set(k, back.fresh ? '' : back.to!.id);
+  // This is read while the panel is drawn: what the words mention is told to its listeners right after.
+  queueMicrotask(() => { mentionsKept.signIn(who); mentionsKept.takenBack(k, back.words, own, ''); });
+}
 
 /** Calls `fn` after any draft changes. The dock's composer reads its draft through this, so a keystroke redraws the composer and
  *  never the conversation above it. */
@@ -38,29 +114,39 @@ export function subscribeDrafts(fn: () => void): () => void {
   return () => { listeners.delete(fn); };
 }
 /** Reads a draft by its conversation key. */
-export function draftGet(k: string): string | undefined { return drafts.get(k); }
+export function draftGet(k: string): string | undefined { look(k); return drafts.get(k); }
 /** The draft of slot `k` as it is NOW with taken-back `text` after it (on a new line; alone when the draft is blank). Read at the moment
  *  the text arrives: an answer that comes after a wait keeps what was typed meanwhile. Computes only; the caller writes. */
 export function draftWithTaken(k: string, text: string): string {
-  const cur = drafts.get(k) ?? '';
+  const cur = draftGet(k) ?? '';
   return cur.trim() ? `${cur}\n${text}` : text;
 }
 /** Updates the draft for a conversation key. */
 export function draftSet(k: string, v: string): void {
+  looked.add(k);
   drafts.set(k, v);
   if (!v.trim()) fresh.delete(k);
   if (prefills.get(k)?.whole !== v) prefills.delete(k);
+  keep(k);
   changed();
 }
 /** A page's prefill made slot `k`'s draft `whole` over the person's `typed` one (see the header). Call after the
  *  draftSet that wrote `whole`. */
 export function notePrefill(k: string, typed: string, whole: string, owedBefore: boolean, release: (() => void) | null): void {
-  if (drafts.get(k) === whole) prefills.set(k, { typed, whole, owedBefore, release });
+  if (drafts.get(k) !== whole) return;
+  prefills.set(k, { typed, whole, owedBefore, release, chat: typedBeside.get(k) });
+  keep(k);
 }
 /** The person edited slot `k`'s draft (the composer's input event, whatever text it left): it is theirs now. */
-export function claimDraft(k: string): void { prefills.delete(k); }
+export function claimDraft(k: string): void { if (prefills.delete(k)) keep(k); }
 /** Whether slot `k`'s draft is still exactly what a prefill made. */
 export function prefillUntouched(k: string): boolean { const p = prefills.get(k); return !!p && drafts.get(k) === p.whole; }
+/** The person's own words before slot `k`'s untouched prefill, and whether they owed a new conversation; null: it holds no page's text
+ *  nobody touched, so all of the draft is the person's. */
+export function wordsUnderPrefill(k: string): { readonly typed: string; readonly owedBefore: boolean } | null {
+  const p = prefills.get(k);
+  return p && drafts.get(k) === p.whole ? p : null;
+}
 /** An untouched prefill of slot `k` is taken out: the draft is the person's earlier one again, byte for byte, and
  *  the new conversation only this prefill owed is released. Returns that draft, or null (nothing removed: no
  *  prefill, or the person changed the draft, which is then theirs). */
@@ -79,23 +165,35 @@ export function dropUntouchedPrefill(k: string): string | null {
 }
 /** Every slot's untouched prefill taken out (the panel closed). */
 export function dropUntouchedPrefills(): void { for (const k of [...prefills.keys()]) dropUntouchedPrefill(k); }
-/** Checks whether this draft carries a fresh marker. */
-export function draftFresh(k: string): boolean { return fresh.has(k); }
+/** Checks whether this draft carries a fresh marker. A page's text asks it before anything else, while the chat of the words before it
+ *  still stands: that one is noted for them (notePrefill). */
+export function draftFresh(k: string): boolean {
+  look(k);
+  noteChat(k);
+  typedBeside.set(k, beside.get(k));
+  return fresh.has(k);
+}
 // Bumped each time a prefill marks a slot, so a start taken earlier never clears a later prefill's mark.
 const markGen = new Map<string, number>();
 /** Sets or clears the fresh marker for one draft. */
 export function markDraftFresh(k: string, on: boolean): void {
+  look(k);
   if (on) { fresh.add(k); markGen.set(k, (markGen.get(k) ?? 0) + 1); } else fresh.delete(k);
+  keep(k);
 }
 const owedTo = new WeakMap<object, Set<string>>();
 /** A new engine of slot `k`: a prefilled draft still owes it a new conversation. Once per engine and slot (the
  *  panel remounts on the same engine each time the dock opens; that engine already knows, and may since have made
  *  a newer conversation, e.g. Home's quick ask, which must not be reset). */
-export function oweFreshForDraft(k: string, eng: { wantFresh(): void; owesFresh?(): boolean; releaseFresh?(): void }): void {
+export function oweFreshForDraft(k: string, eng: SlotEngine): void {
+  engines.set(k, eng);
+  hearLeaving();
   let seen = owedTo.get(eng);
   if (!seen) { seen = new Set(); owedTo.set(eng, seen); }
   if (seen.has(k)) return;
   seen.add(k);
+  look(k);
+  backBeside(k, eng);
   if (!fresh.has(k) || !(drafts.get(k) ?? '').trim()) return;
   const owned = eng.owesFresh?.() ?? true;
   eng.wantFresh();
@@ -113,10 +211,12 @@ export function purgeDrafts(account: string | null): void {
   for (const k of [...prefills.keys()]) if (!account || !k.startsWith(account + '|')) prefills.delete(k);
   changed();
 }
+/** Tests only: what a reload of the tab leaves. */
+export function reloadForTests(): void { drafts.clear(); fresh.clear(); prefills.clear(); looked.clear(); engines.clear(); beside.clear(); typedBeside.clear(); cameBack.clear(); }
 /** How many drafts are held (tests). */
 export function draftCount(): number { return drafts.size; }
 
-onBump((reason) => { if (reason !== 'switch' && reason !== 'fallback') { drafts.clear(); fresh.clear(); prefills.clear(); changed(); } });
+onBump((reason) => { if (reason !== 'switch' && reason !== 'fallback') { looked.clear(); engines.clear(); beside.clear(); typedBeside.clear(); cameBack.clear(); drafts.clear(); fresh.clear(); prefills.clear(); changed(); } });
 
 /** The outcome callback the panel gives a start taken on slot `k`. Once the start made its new conversation (sent, or
  *  maybe sent and shown), a prefilled draft kept for `k` belongs to it, as shown. Not sent: nothing new was made, so

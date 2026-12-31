@@ -1,12 +1,12 @@
  ≡  ▐━┓ HOODY                   ◆ Personal ▾  Loading computers… ▾  [A]  ^K · ?
  Schedules                         [Use with your agent]   + New schedule   [⋯]
+ Commands, web requests, scripts and agent tasks that run by themselves
+ at set times.
  / Search schedules     Filters ▾                   [↻ Refresh]  View options ▾
  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
-
-
 
 
 

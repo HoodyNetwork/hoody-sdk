@@ -1,0 +1,20 @@
+{
+  "server": "Server",
+  "disk": "Datenträger",
+  "disk.of": "Festplatte von {{name}}",
+  "disk.server": "Festplatte des Servers von {{name}}",
+  "disk.reading": "Wird gelesen",
+  "free": "{{free}} frei",
+  "free.most": "Bis zu {{free}} frei",
+  "most.why": "Andere Computer auf diesem Server nutzen vielleicht einen Teil davon.",
+  "low": "Fast voll",
+  "full": "Voll",
+  "fact.this": "Auf {{name}}",
+  "fact.others": "Andere Computer dort",
+  "fact.used": "Belegt",
+  "fact.free": "Frei",
+  "fact.total": "Größe",
+  "clean": "Platz schaffen",
+  "ways": "Auf {{name}} öffnen",
+  "programs": "Programme"
+}

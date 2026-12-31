@@ -1,20 +1,20 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Bots                                                                    [Use with your agent]
- Computers             │  Answer requests, follow tasks and choose who can reach your Bots.
- Files                 │
-▌Bots                  │   ‖ SG atlas ! Paused                                                                [Resume]
- Email               3 │     2 Bots · Paused after a sign-in change
- Domains               │
- Board                 │
- Demo                  │  · Your Bots are paused
- Vault                 │    Resume them on their computer above, or create a new Bot here.
-                       │
-On atlas ▾             │    [+ New Bot]  How to connect  What a Bot can do
- Programs              │    Talk to it here, in Telegram, Slack or Discord, or from any app, agent
- Schedules             │    or program that speaks HTTP, including OpenAI, Anthropic and MCP
- Scripts               │    clients.
- Logs                  │
- Tunnels               │
+ Computers             │  Bots control Agents. Write to a Bot, and its agents do the work on your
+ Files                 │  computer.
+▌Bots                  │
+ Email               3 │   ‖ SG atlas ! Paused                                                                [Resume]
+ Domains               │     2 Bots · Paused after a sign-in change
+ Board                 │   New version ready. Restart atlas Later
+ Demo                  │
+ Vault                 │
+                       │  · Your Bots are paused
+On atlas ▾             │    Resume them on their computer above, or create a new Bot here.
+ Programs & apps       │
+ Schedules             │    [+ New Bot]  How to connect  What a Bot can do
+ Scripts               │    Talk to it here, in Telegram, Slack or Discord, or from any app, agent
+ Logs                  │    or program that speaks HTTP, including OpenAI, Anthropic and MCP
+ Tunnels               │    clients.
  Notes                 │
  AI    Waiting for you │
  VMs                   │

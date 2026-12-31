@@ -4,6 +4,7 @@
 // aria-describedby names a line that is really there, also while items turn on and off on an open menu.
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { boot } from '@core/test/env';
 import { ActionMenu, menuInitialKey, menuSections, MenuThumb, type MenuGroup, type MenuList } from './Overlays';
@@ -115,7 +116,38 @@ describe('menuSections: a reason is said once, never lost', () => {
     expect(err).toHaveBeenCalledTimes(1);
   });
 
-  it('(b) a plain group with a note and danger: Edit and Delete both keep the reason; Delete says it on its own line', () => {
+  it('a reason an earlier section shows as its note is not drawn again: later items show their description and name that note', () => {
+    const secs = menuSections([
+      { id: 'one', items: [
+        { id: 'a', label: 'Rename', isDisabled: true, disabledReason: STOP, onAction: noop },
+        { id: 'b', label: 'Pin', isDisabled: true, disabledReason: STOP, onAction: noop },
+      ] },
+      { id: 'two', items: [
+        { id: 'c', label: 'Copy', isDisabled: true, disabledReason: STOP, description: 'As text', onAction: noop },
+        { id: 'd', label: 'Export', isDisabled: true, disabledReason: STOP, onAction: noop },
+        { id: 'e', label: 'Move', isDisabled: true, disabledReason: SAVING, onAction: noop },
+      ] },
+      { id: 'three', items: [{ id: 'del', label: 'Delete', tone: 'danger', isDisabled: true, disabledReason: STOP, onAction: noop }] },
+    ], 'm');
+    const note = secs[0]?.notes[0];
+    expect(secs.map((x) => x.notes.map((n) => n.text))).toEqual([[STOP], [], []]);
+    expect(note?.describes).toEqual(['a', 'b', 'c', 'd', 'del']);
+    const [c, d, e] = secs[1]?.items ?? [];
+    expect([c?.line?.text, c?.describedBy]).toEqual(['As text', [note?.id, c?.line?.id]]);
+    expect([d?.line, d?.describedBy]).toEqual([undefined, [note?.id]]);
+    expect([e?.line?.text, e?.describedBy]).toEqual([SAVING, [e?.line?.id]]);
+    expect([secs[2]?.items[0]?.line, secs[2]?.items[0]?.describedBy]).toEqual([undefined, [note?.id]]);
+  });
+
+  it('a reason only on one item\'s own line is no note: the same reason further down is said there again', () => {
+    const secs = menuSections([
+      { id: 'one', items: [{ id: 'a', label: 'Rename', isDisabled: true, disabledReason: STOP, onAction: noop }] },
+      { id: 'two', items: [{ id: 'b', label: 'Copy', isDisabled: true, disabledReason: STOP, onAction: noop }] },
+    ], 'm');
+    expect(secs.map((x) => x.items[0]?.line?.text)).toEqual([STOP, STOP]);
+  });
+
+  it('(b) a plain group with a note and danger: Edit and Delete both keep the reason; Delete names the note above', () => {
     const secs = menuSections([
       { id: 'files', label: 'Files', note: SAVING, items: [
         { id: 'edit', label: 'Edit', isDisabled: true, onAction: noop },
@@ -123,9 +155,10 @@ describe('menuSections: a reason is said once, never lost', () => {
       ] },
     ], 'm');
     expect(secs.map((x) => [x.label, x.danger, x.rule])).toEqual([['Files', false, false], ['Files', true, true]]);
-    expect(secs[0]?.notes.map((n) => n.describes)).toEqual([['edit']]);
+    expect(secs[0]?.notes.map((n) => n.describes)).toEqual([['edit', 'del']]);
     expect(secs[1]?.notes).toEqual([]);
-    expect(secs[1]?.items[0]?.line?.text).toBe(SAVING);
+    expect(secs[1]?.items[0]?.line).toBeUndefined();
+    expect(secs[1]?.items[0]?.describedBy).toEqual([secs[0]?.notes[0]?.id]);
   });
 
   it('two danger items that took one group note lift it again inside the danger section', () => {
@@ -183,8 +216,8 @@ describe('menuSections: a reason is said once, never lost', () => {
     const keys = secs.map((x) => x.key);
     expect(new Set(keys).size).toBe(keys.length);
     // An item named exactly like a generated section key: the section moves off it.
-    const flat = menuSections([{ id: '["e",0,0]', label: 'Odd', onAction: noop }], 'm');
-    expect(flat[0]?.key).not.toBe('["e",0,0]');
+    const flat = menuSections([{ id: 'a', label: 'A', onAction: noop }, { id: '["e","a"]', label: 'Odd', onAction: noop }], 'm');
+    expect(flat[0]?.key).toBe('["e","a"]#');
     // Every note and line id across all sections is unique.
     const ids = secs.flatMap((x) => [...x.notes.map((n) => n.id), ...x.items.flatMap((i) => (i.line ? [i.line.id] : []))]);
     expect(new Set(ids).size).toBe(ids.length);
@@ -359,7 +392,7 @@ describe('ActionMenu notes on screen', () => {
     expect(menu.querySelectorAll('[slot="description"]')).toHaveLength(0);
   });
 
-  it('(b) Edit is described by the group note; Delete, in the danger section, by its own line', async () => {
+  it('(b) Edit is described by the group note; Delete, in the danger section, by the same note', async () => {
     const menu = await openByClick([{ id: 'files', label: 'Files', note: SAVING, items: [
       { id: 'edit', label: 'Edit', isDisabled: true, onAction: noop },
       { id: 'del', label: 'Delete', tone: 'danger', isDisabled: true, onAction: noop },
@@ -367,7 +400,7 @@ describe('ActionMenu notes on screen', () => {
     expect(notes(menu)).toEqual([SAVING]);
     expect(described(row('Edit'))).toEqual([SAVING]);
     expect(described(row('Delete'))).toEqual([SAVING]);
-    expect(row('Delete').querySelector('[slot="description"]')).toHaveTextContent(SAVING);
+    expect(row('Delete').querySelector('[slot="description"]')).toBeNull();
     expect(allResolve(menu)).toBe(true);
   });
 
@@ -407,7 +440,8 @@ describe('ActionMenu notes on screen', () => {
     expect(notes(menu)).toEqual([STOP]);
     expect(allResolve(menu)).toBe(true);
     await act(async () => live(items(false)));
-    expect(notes(menu)).toEqual([]);
+    // Still true of Alpha, and an open menu keeps every row where it is (Menu.still.ts): the note stays, and Alpha says it itself too.
+    expect(notes(menu)).toEqual([STOP]);
     expect(described(row('Alpha'))).toEqual([STOP]);
     expect(allResolve(menu)).toBe(true);
     expect(document.activeElement).toBe(row('Alpha'));
@@ -466,6 +500,73 @@ describe('ActionMenu keyboard and choosing', () => {
     expect(document.activeElement).toBe(row('Alpha'));
     await user.keyboard('c');
     expect(document.activeElement).toBe(row('Charlie'));
+  });
+
+  it('a row that goes while the menu stays open leaves the keyboard on the row in its place, never back at the top', async () => {
+    const user = userEvent.setup();
+    const Grows = () => {
+      const [all, setAll] = useState(false);
+      const first = [{ id: 'a', label: 'Alpha', onAction: noop }, { id: 'b', label: 'Bravo', onAction: noop }];
+      return <ActionMenu label="Layout" isOpen items={[{ id: 'p', items: all ? [...first, { id: 'c', label: 'Charlie', onAction: noop }, { id: 'd', label: 'Delta', onAction: noop }] : [...first, { id: 'more', label: 'More', stays: true, relists: true, onAction: () => setAll(true) }] }]} />;
+    };
+    render(<Grows />);
+    await act(async () => { await new Promise((res) => setTimeout(res, 10)); });
+    row('Alpha').focus();
+    await user.keyboard('{End}');
+    expect(document.activeElement).toBe(row('More'));
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(document.activeElement).toBe(row('Charlie')));
+    await user.keyboard('{ArrowDown}');
+    expect(document.activeElement).toBe(row('Delta'));
+  });
+
+  it('one row that gives way to a whole list leaves the keyboard on its first row', async () => {
+    const user = userEvent.setup();
+    const m = await mount([{ id: 'now', label: 'Checking', onAction: noop }]);
+    row('Checking').focus();
+    await user.keyboard('{ArrowDown}');
+    m.live([{ id: 'a', label: 'Alpha', onAction: noop }, { id: 'b', label: 'Bravo', onAction: noop }]);
+    await waitFor(() => expect(document.activeElement).toBe(row('Alpha')));
+  });
+
+  it('a list that changes in the moment the menu opens from a key: the keyboard lands on the first row of the new one', async () => {
+    const one: MenuList = [{ id: 'now', label: 'Checking', onAction: noop }];
+    const whole: MenuList = [{ id: 'a', label: 'Alpha', onAction: noop }, { id: 'b', label: 'Bravo', onAction: noop }];
+    const { rerender } = render(<ActionMenu label="Layout" isOpen={false} onOpenChange={noop} items={one} />);
+    fireEvent.keyDown(document.body, { key: '.' });
+    rerender(<ActionMenu label="Layout" isOpen onOpenChange={noop} items={one} />);
+    rerender(<ActionMenu label="Layout" isOpen onOpenChange={noop} items={whole} />);
+    await waitFor(() => expect(document.activeElement).toBe(row('Alpha')));
+  });
+
+  it('a copy that failed on a row which then goes: the rows now there stay open', async () => {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: () => Promise.reject(new Error('no')) } });
+    const Held = ({ items }: { items: MenuList }) => {
+      const [open, setOpen] = useState(true);
+      return <ActionMenu label="Layout" isOpen={open} onOpenChange={setOpen} items={items} />;
+    };
+    const r = render(<Held items={[{ id: 'now', label: 'Copy path', copy: '/srv', onAction: noop }]} />);
+    await act(async () => { await new Promise((res) => setTimeout(res, 10)); });
+    await act(async () => { fireEvent.click(row('Copy path')); await new Promise((res) => setTimeout(res, 30)); });
+    expect(screen.queryByText('Copy path', { selector: '[slot="label"]' })).toBeNull(); // the row says that it could not be copied
+    r.rerender(<Held items={[{ id: 'a', label: 'Alpha', onAction: noop }, { id: 'b', label: 'Bravo', onAction: noop }]} />);
+    await act(async () => { await new Promise((r) => setTimeout(r, 2200)); });
+    expect(row('Alpha')).toBeInTheDocument();
+  });
+
+  it('the focus on something else than a row stays there when the row it was on before goes', async () => {
+    const user = userEvent.setup();
+    const m = await mount([{ id: 'now', label: 'Checking', onAction: noop }]);
+    row('Checking').focus();
+    await user.keyboard('{ArrowDown}');
+    const other = document.createElement('button');
+    row('Checking').closest('[role="menu"]')!.parentElement!.append(other);
+    other.focus();
+    expect(document.activeElement).toBe(other);
+    m.live([{ id: 'a', label: 'Alpha', onAction: noop }, { id: 'b', label: 'Bravo', onAction: noop }]);
+    await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
+    expect(document.activeElement).toBe(other);
+    other.remove();
   });
 
   it('(k) Escape closes and returns focus to the trigger', async () => {
@@ -559,16 +660,18 @@ describe('ActionMenu keyboard and choosing', () => {
     expect(document.activeElement?.getAttribute('role') ?? '').not.toMatch(/^menuitem/);
   });
 
-  it('a copy on a text-only menu still shows its check in the lead place while "Copied"', async () => {
+  it('a copy has the sign of copying, and a check in its place while "Copied"', async () => {
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: () => Promise.resolve() } });
     await mount([
       { id: 'o', label: 'Open', onAction: noop },
       { id: 'c', label: 'Copy link', copy: 'https://x.test', onAction: noop },
     ]);
-    expect(document.querySelector('[data-lead]')).toBeNull();
+    const sign = row('Copy link').querySelector('[data-lead] svg')?.innerHTML;
+    expect(sign).toBeTruthy();
     await act(async () => { fireEvent.click(row('Copy link')); await new Promise((r) => setTimeout(r, 10)); });
-    const copied = row('Copied');
-    expect(copied.querySelector('[data-lead] svg')).not.toBeNull();
+    const check = row('Copied').querySelector('[data-lead] svg')?.innerHTML;
+    expect(check).toBeTruthy();
+    expect(check).not.toBe(sign);
   });
 
   it('a pointer open keeps React Aria\'s default: the menu itself, no item', async () => {

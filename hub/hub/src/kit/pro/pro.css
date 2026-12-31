@@ -1,0 +1,92 @@
+/* The names the page files of this copy still read, until each reads the shared one. */
+
+/* The outlines, in every look but Studio itself: a page's own steps are Studio's. */
+:root:not([data-hx-look="studio"]),
+:root[data-hx-skin] {
+  --pro-card: var(--shape-card);
+  --pro-rim: 3px; /* a card's rim that its head may cover; Studio's stepped corners need theirs */
+  --pro-pop: var(--shape-pop);
+  --pro-screen: var(--shape-field);
+  --pro-deck: var(--list-nav-radius);
+
+  /* What fills the upper or the lower corners of a card. No sums here: a square look's --r-card is a plain 0. */
+  --pro-head: inset(0 round var(--r-card) var(--r-card) 0 0);
+  --pro-foot: inset(0 round 0 0 var(--r-card) var(--r-card));
+
+  /* The shade of a card's title. A page that draws its own card adds `border-radius: var(--r-card) var(--r-card) 0 0`.
+     Studio itself has none: its title is the card's own color, and its corners are steps. An Area's title then has no line
+     under it either, and needs no room below it. */
+  --pro-title: var(--card-head);
+  --pro-title-line: var(--card-head-line);
+  --pro-title-room: var(--sp-3);
+}
+
+:root[data-hx-skin="ink"] {
+  --pro-head: var(--shape-tray);
+  --pro-foot: var(--shape-card);
+}
+
+:root[data-hx-skin] {
+  --pro-r: var(--list-nav-radius);
+  --pro-count: var(--count-radius);
+  --pro-term: var(--term-line);
+
+  /* What a Bot asks on Home: a plate with a thin line instead of a thick frame. */
+  --pro-bubble-line: var(--hx-field-line);
+  --pro-bubble: 0 0 0 1px var(--hx-field-line);
+}
+
+/* The title of a card whose frame a page draws itself, on the shade an Area's title has (kit/look .areaHead). Drawn behind
+   the title, one pixel inside the card's line, so nothing in it is cut. data-own-title="cards": each section in it is such
+   a card; "first": it is one card and its first section names it. Studio has no such shade: its heads stay as their page draws them. */
+:root:is(:not([data-hx-look="studio"]), [data-hx-skin]) :is(:is([data-own-title="cards"], [data-ai-place="settings"]) section[data-card-cut]:not([data-card-cut] *, [data-list-home]), [data-own-title="first"] > :first-child > section:first-of-type) > header {
+  position: relative;
+  isolation: isolate;
+  border-block-end-color: transparent;
+}
+
+:root:is(:not([data-hx-look="studio"]), [data-hx-skin]) :is(:is([data-own-title="cards"], [data-ai-place="settings"]) section[data-card-cut]:not([data-card-cut] *, [data-list-home]), [data-own-title="first"] > :first-child > section:first-of-type) > header::after {
+  content: "";
+  position: absolute;
+  z-index: var(--z-thumb);
+  inset: 1px 1px 0;
+  border-block-end: var(--bw) solid var(--card-head-line);
+  background: var(--pro-title, none);
+  clip-path: var(--pro-head);
+  pointer-events: none;
+}
+
+/* This one stands in from the card's edges, by the inset of every card. */
+:root:is(:not([data-hx-look="studio"]), [data-hx-skin]) [data-own-title="first"] > :first-child > section:first-of-type > header::after { inset-inline: -15px; }
+
+@container content (width >= 1100px) {
+  :root:is(:not([data-hx-look="studio"]), [data-hx-skin]) [data-own-title="first"] > :first-child > section:first-of-type > header::after { inset-inline: -19px; }
+}
+
+/* The same shade for a title that is no section's header. The page marks the element that spans its card from edge to edge:
+   data-card-title="" at the card's top, "in" for a later part of the same card. --title-inset: 0 where the element already
+   stands inside the card's line. */
+:root:is(:not([data-hx-look="studio"]), [data-hx-skin]) [data-card-title] {
+  position: relative;
+  isolation: isolate;
+}
+
+:root:is(:not([data-hx-look="studio"]), [data-hx-skin]) [data-card-title]::after {
+  content: "";
+  position: absolute;
+  z-index: var(--z-thumb);
+  inset: var(--title-inset, 1px 1px 0);
+  border-block-end: var(--bw) solid var(--card-head-line);
+  background: var(--pro-title, none);
+  clip-path: var(--pro-head);
+  pointer-events: none;
+}
+
+:root:is(:not([data-hx-look="studio"]), [data-hx-skin]) [data-card-title="in"]::after {
+  inset-block-start: 0;
+  border-block-start: var(--bw) solid var(--card-head-line);
+  clip-path: none;
+}
+
+/* At night a command stands on the page's own dark ground. */
+:root[data-hx-skin][data-hx-theme="dark"] { --cmd-bg: var(--hx-bg); }

@@ -8,7 +8,8 @@ import { createFakeThemeApply } from '@core/themeApply.fake';
 import { createBody } from '../../../ask/logic';
 import { dashboardExamples } from '../v3/examples';
 import type { Json } from '../v3/walk';
-import { agentDeps, pickedBefore, realmFor, showDesign, type CardWords } from './agentCore';
+import { choseModel } from '../../pickers/lastModel';
+import { agentDeps, realmFor, showDesign, type CardWords } from './agentCore';
 import { HUB_DESIGNER, HUB_DESIGNER_CAP, type DraftOfSession } from './agentDrafts';
 import { keepLive, previewLive, readGate, summarize } from './wiring.live';
 import type { WiringCore } from './wiring';
@@ -135,6 +136,11 @@ describe('what is read from the agent on the computer', () => {
     expect(await usual()).toEqual(['claude-code']);
     answer['/acp/default'] = { delegated_agent: '' };
     expect(await usual()).toEqual(['hoody-ai/hoody-free']);
+    // The model the person chose last in the Hub, where this computer has it.
+    choseModel('claude-code/sonnet');
+    expect(await usual()).toEqual(['claude-code/sonnet']);
+    choseModel('claude-code/gone');
+    expect(await usual()).toEqual(['hoody-ai/hoody-free']);
     answer['/acp/default'] = { delegated_agent: 'antigravity' };
     expect(await usual()).toEqual(['hoody-ai/hoody-free']);
     answer['/acp/default'] = { delegated_agent: 'claude' };
@@ -152,11 +158,6 @@ describe('what is read from the agent on the computer', () => {
     expect(await levels()).toEqual([['hoody-ai/hoody-free', ['low', 'high']], ['claude-code', ['low', 'max']]]);
     answer['/version'] = { capabilities: [] };
     expect(await levels()).toEqual([['hoody-ai/hoody-free', undefined], ['claude-code', undefined]]);
-  });
-  it('the person\'s own pick on New chat is read as New chat reads it; anything else is no pick', () => {
-    expect(pickedBefore({ v: 2, agent: null, approvals: 'default', runsWith: 'claude' })).toBe('claude');
-    expect(pickedBefore({ v: 2, agent: null, approvals: 'strict', runsWith: 'antigravity' })).toBe('antigravity');
-    for (const raw of [null, 'claude', { runsWith: 'claude' }, { approvals: 'default', runsWith: 'else' }]) expect(pickedBefore(raw)).toBeNull();
   });
   it('the chat\'s record as the agent answers it; null when it was not read', async () => {
     const { deps, ctx, at } = agentThere();

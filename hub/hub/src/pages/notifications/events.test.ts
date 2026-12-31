@@ -36,6 +36,7 @@ const SENT: readonly Sent[] = [
   ['Claim your free server', 'STATUS_UPDATE', 'INFO', 'servers', 'quiet', 'viewStatus'],
   ['Complete the check for your free server', 'STATUS_UPDATE', 'INFO', 'servers', 'quiet', 'viewStatus'],
   ['Notice about one of your servers', 'ANNOUNCEMENT', 'WARNING', 'servers', 'needs', 'notices'],
+  ['Notice about your email', 'ANNOUNCEMENT', 'WARNING', 'account', 'needs', 'notices'],
   ['Paid subserver renewed', 'BILLING', 'SUCCESS', 'billing', 'quiet', 'subscriptions'],
   ['Paid server renewed', 'BILLING', 'SUCCESS', 'billing', 'quiet', 'subscriptions'],
   ['Payment received', 'BILLING', 'SUCCESS', 'billing', 'quiet', 'wallet'],

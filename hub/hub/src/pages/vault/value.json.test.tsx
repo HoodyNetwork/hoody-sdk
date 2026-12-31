@@ -78,6 +78,7 @@ describe('JSON value', () => {
     await renderPage(page, { state: 'jsonValues', path: '/vault?sel=app.config' });
     await screen.findByRole('button', { name: strings['value.showEye'] });
     expect(document.body.innerHTML).not.toContain('retries');
-    expect(screen.queryByRole('radio')).toBeNull();
+    // The page has another switch (Terminal or Program): only the value's own must not stand yet.
+    expect(screen.queryByRole('radio', { name: kitStrings['secret.raw'] })).toBeNull();
   });
 });

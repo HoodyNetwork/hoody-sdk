@@ -6,11 +6,11 @@
  Email               3 │  ✗ Timed out · Today 02:00                                                         See output█
  Domains               │    restic: Timed out after 30 s waiting for the repository lock                              █
  Board                 │                                                                                              █
- Demo                  │  Schedule  Every day at 02:00                                                                █
+ Demo                  │  Schedule  Every day at 02:00 UTC+8                                                          █
  Vault                 │                                                                                              █
                        │  Status                                       [■ on ]                                        █
 On atlas ▾             │                                                                                              █
- Programs              │                                                                                              █
+ Programs & apps       │                                                                                              █
 ▌Schedules             │  Next 5 runs                                                                                 █
  Scripts               │  Times are in the computer's time zone.                                                      █
  Logs                  │                                                                                              █

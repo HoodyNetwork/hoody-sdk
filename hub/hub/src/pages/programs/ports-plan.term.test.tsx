@@ -1,69 +1,59 @@
-// The ports tables in the terminal (parts/listPlan.term.ts): the Ports & aliases tab and a program's own Ports.
+// The ports in the terminal: the list of every open port (?tab=ports) and an open program's own Ports.
 //
 // | # | Behaviour | Test |
 // |---|---|---|
-// | 1 | 80x24: a Hoody kit program's tag shows whole under its name, and no Open ports cell ends in "…" | 'kit tag' |
-// | 2 | 120x40: Open ports keeps its Kind column | 'kind stays' |
-// | 3 | A program's Ports has no Alias column while no port shown has an alias, so "(not running yet)" is not cut; with an alias the column is there | 'alias column' |
-// | 4 | Start a port is the open program's one accent, in sight at every size (never folded into the ⋯ menu); the header's Launch an app turns quiet beside it, and is the accent again for a program with no range | 'start a port' |
-// | 5 | 120x40: every Kind cell has its word, "Local only" too | 'kind stays' |
+// | 1 | A Hoody kit program says so beside its name; a port no web address leads to says that in words | 'open ports' |
+// | 2 | Start a port stands in the program's Ports at every size, and not where the program has no range to start one from | 'start a port' |
+// | 3 | A port with a short address names it; one without says only whether it runs | 'short address' |
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
+import { queryAllByRole, semanticsOf } from '../../term/prim/semantics';
 import strings from './strings.en.json';
-import sb from './sandbox/strings.en.json';
 
 let s: PageSession | null = null;
 afterEach(() => { s?.close(); s = null; });
 
-async function draw(o: { fx?: string; path: string; cols: number; rows: number }): Promise<string[]> {
-  s = await renderPage({ page: 'programs', fx: o.fx ?? null, path: o.path, cols: o.cols, rows: o.rows });
+async function draw(o: { fx?: string; path: string; cols: number; rows?: number }): Promise<string[]> {
+  s?.close();
+  s = await renderPage({ page: 'programs', fx: o.fx ?? null, path: o.path, cols: o.cols, rows: o.rows ?? 90 });
   return (await s.settle()).split('\n');
 }
-const head = (...cols: string[]) => new RegExp(cols.join('\\s+'));
+const buttons = (name: string): number => {
+  const r = s!.renderer as unknown as { root: never; stdin: never };
+  return queryAllByRole(semanticsOf({ root: r.root, stdin: r.stdin }), 'button', { name }).length;
+};
 
-test('kit tag', async () => {
-  const f = await draw({ path: '/programs?tab=ports', cols: 80, rows: 24 });
-  const row = f.findIndex((l) => l.includes('hoody-notes'));
-  expect(row, f.join('\n')).toBeGreaterThan(-1);
-  expect(f[row]).not.toContain('…');
-  expect(f[row + 1]).toContain(strings['pa.ports.kit']);
-}, 240_000);
-
-test('kind stays', async () => {
-  const f = await draw({ path: '/programs?tab=ports', cols: 120, rows: 40 });
-  expect(f.some((l) => head(strings['pa.ports.col.port'], strings['pa.ports.col.program'], strings['pa.ports.col.kind'], strings['pa.ports.col.address']).test(l)), f.join('\n')).toBe(true);
-  // Every row's Kind cell has its word: the longest one too.
-  const local = f.find((l) => /\b9229\b/.test(l));
-  expect(local, f.join('\n')).toContain(strings['pa.ports.kind.local']);
-}, 240_000);
-
-const QUIET_LAUNCH = `[+ ${strings.runApp}]`;
-const QUIET_NEW = `[+ ${sb['np.new']}]`;
-for (const cols of [80, 120, 200]) {
-  test(`start a port: ${cols} columns`, async () => {
-    const f = await draw({ path: '/programs?sel=prog%3A2', cols, rows: 50 });
+for (const cols of [80, 100, 120]) {
+  test(`open ports ${cols}`, async () => {
+    const f = await draw({ path: '/programs?tab=ports', cols });
     const all = f.join('\n');
-    expect(all).toContain(strings['port.startA']);
-    // The accent is Start a port: no brackets on it, and the header's own creation button is the bracketed, quiet one.
-    expect(all).not.toContain(`[${strings['port.startA']}]`);
-    if (cols === 120) expect(all).toContain(QUIET_LAUNCH);
-    if (cols === 200) expect(all).toContain(QUIET_NEW);
+    const row = f.findIndex((l) => l.includes('hoody-notes'));
+    expect(row, all).toBeGreaterThan(-1);
+    expect(f.slice(row, row + 2).join(' ')).toContain(strings['pa.ports.kit']);
+    const inside = f.findIndex((l) => /\b9229\b/.test(l));
+    expect(inside, all).toBeGreaterThan(-1);
+    // The words may wrap in a narrow cell.
+    expect(f.slice(inside, inside + 2).join(' '), all).toContain('Only inside');
   }, 240_000);
 }
 
-test('start a port: no range', async () => {
-  const f = await draw({ path: '/programs?sel=prog%3A1', cols: 120, rows: 40 });
-  expect(f.join('\n')).toContain(strings.runApp);
-  expect(f.join('\n')).not.toContain(QUIET_LAUNCH);
-}, 240_000);
+for (const cols of [80, 120, 200]) {
+  test(`start a port ${cols}`, async () => {
+    const f = await draw({ path: '/programs?sel=prog%3A2', cols });
+    expect(buttons(strings['port.startA']), f.join('\n')).toBe(1);
+    const one = await draw({ path: '/programs?sel=prog%3A1', cols });
+    expect(one.join('\n')).toContain('3000');
+    expect(buttons(strings['port.startA'])).toBe(0);
+  }, 240_000);
+}
 
-test('alias column', async () => {
-  const none = await draw({ fx: 'big-range', path: '/programs?sel=prog%3A41', cols: 120, rows: 40 });
-  expect(none.some((l) => l.includes('9100') && l.includes(strings['address.notStarted'])), none.join('\n')).toBe(true);
-  expect(none.some((l) => l.includes(strings['address.idlePlain'])), none.join('\n')).toBe(true);
-  expect(none.some((l) => l.includes(strings['address.showAll'].replace('{{n}}', '40'))), none.join('\n')).toBe(true);
-  expect(none.some((l) => l.includes(strings['pa.ports.col.aliases']))).toBe(false);
-  s!.close(); s = null;
-  const some = await draw({ path: '/programs?sel=prog%3A1', cols: 120, rows: 40 });
-  expect(some.some((l) => l.includes(strings['pa.ports.col.aliases']) && l.includes('shop-front')), some.join('\n')).toBe(true);
+test('short address', async () => {
+  const none = (await draw({ fx: 'big-range', path: '/programs?sel=prog%3A41', cols: 120 })).join('\n');
+  expect(none).toMatch(new RegExp(`9100\\s.*${strings['address.notStarted']}`));
+  expect(none).toContain(strings['address.idlePlain']);
+  expect(none).toContain(strings['address.showAll'].replace('{{n}}', '40'));
+  expect(none).not.toContain(strings['pa.ports.col.aliases']);
+  const some = (await draw({ path: '/programs?sel=prog%3A1', cols: 120 })).join('\n');
+  expect(some).toContain(strings['pa.ports.col.aliases']);
+  expect(some).toContain('my-app-web');
 }, 240_000);

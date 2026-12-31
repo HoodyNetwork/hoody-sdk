@@ -1,0 +1,8 @@
+{
+  "actions": "Aktionen für {{name}}",
+  "computer": "Neuer Computer hier",
+  "page": "Seite des Servers",
+  "reading": "Dieser Server wird abgerufen",
+  "unread": "Deine Server ließen sich nicht abrufen. Erneut versuchen",
+  "gone": "Er steht nicht in deiner Serverliste"
+}

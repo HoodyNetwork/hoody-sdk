@@ -1,0 +1,20 @@
+{
+  "row.fault_other": "{{count}} 台电脑无法读取",
+  "row.off_other": "{{count}} 台电脑已关机",
+  "row.rest_other": "{{count}} 台电脑未读取",
+  "title": "未读取的电脑",
+  "lede": "其中的内容未包含在此列表中。",
+  "group.signedOut": "智能体未登录",
+  "group.unsure": "登录状态未确认",
+  "group.noAnswer": "未读取或仅读取了一部分",
+  "group.attention": "需要关注",
+  "group.starting": "正在启动",
+  "group.limit": "正在运行，但数量过多，无法一次全部读取",
+  "group.off": "已关机",
+  "refresh": "刷新",
+  "signIn": "登录",
+  "open": "打开",
+  "on": "{{action}}：{{name}}",
+  "all": "显示全部 {{count}} 台",
+  "less": "收起"
+}

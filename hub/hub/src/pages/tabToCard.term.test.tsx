@@ -23,17 +23,20 @@ for (const c of CHATS) for (const [cols, rows] of [[140, 42], [100, 30], [80, 24
     await s.settle();
     expect(s.settled, s.pendingText).toBe(true);
     const box = (): boolean => at().role === 'textbox' && /^Message /.test(at().name);
-    for (let i = 0; i < 120 && !box(); i++) await s.keys.press('tab');
+    for (let i = 0; i < 200 && !box(); i++) await s.keys.press('tab');
     expect(box(), s.frame).toBe(true);
     const seen: { role: string; name: string }[] = [];
     let round = false;
-    for (let i = 0; i < 120 && !round; i++) {
+    // A whole round over the list, its notes and the chat; the limit only ends a walk that never comes back to the box.
+    for (let i = 0; i < 200 && !round; i++) {
       await s.keys.press('tab', { shift });
       round = box();
       if (!round) seen.push(at());
     }
     const walk = seen.map((x) => x.name).join(' > ');
-    expect(seen.some((x) => x.role === 'button' && /^Allow once/.test(x.name)), walk).toBe(true);
+    // Shift+Tab from the empty box goes straight to the first answer, Deny; Tab passes them all.
+    if (shift) expect(seen[0]?.name, walk).toStartWith('Deny');
+    else expect(seen.some((x) => x.role === 'button' && /^Allow once/.test(x.name)), walk).toBe(true);
     expect(round, `the box again within one round: ${walk}`).toBe(true);
   }, 240_000);
 }

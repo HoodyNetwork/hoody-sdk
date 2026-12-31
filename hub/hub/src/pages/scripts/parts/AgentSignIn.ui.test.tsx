@@ -6,6 +6,9 @@
 // sends nothing; no key ever reaches the page.
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+// eslint-disable-next-line no-restricted-imports -- a test harness for the box, not page code
+import { QueryClientProvider } from '@tanstack/react-query';
+import { queryClient } from '@core';
 import type * as Core from '@core';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -132,11 +135,12 @@ describe('the box', () => {
   });
 
   it('no realm chosen: the press cannot go', () => {
-    render(<Harness start={{ ...signedOut(), agentRealm: null } as never} />);
+    // No shell here to switch the realm: the box says where to pick one (with one: app/AgentSignIn.realm.test.tsx).
+    render(<QueryClientProvider client={queryClient}><Harness start={{ ...signedOut(), agentRealm: null } as never} /></QueryClientProvider>);
     expect(screen.getByRole('button', { name: 'Write it for me' })).toBeDisabled();
     // The box stays, and the page says why the press cannot go.
     expect(screen.getByRole('checkbox')).toBeChecked();
-    expect(text()).toContain('Choose a realm at the top to sign the agent in and use the assistant.');
+    expect(text()).toContain('Pick a realm at the top to sign the agent in and use the assistant.');
   });
 
   it('unticked, the press itself sends nothing (not only the disabled button)', async () => {

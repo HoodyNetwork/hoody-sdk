@@ -1,10 +1,10 @@
 // ChatGPT sign-in by device code. The code and the link live only while this step is open; closing it
 // cancels this attempt's job (a job followed from another attempt is left running) and reads the answer (`leave`). A cancel that races a finished sign-in reads the job's end before it says anything.
 import { providers } from '@core';
-import { Button, EmptyState, OutcomeBanner, Row, RowNote, SecretField, Stack, closeToast, showToast, openOutside, useStrings } from '@kit';
+import { BackButton, Button, DeviceCode, EmptyState, OutcomeBanner, RowNote, Stack, closeToast, showToast, useStrings } from '@kit';
 import { useEffect, useRef, useState } from 'react';
 import type { Stop } from '../api';
-import { checkHeldJob, codeOf, deviceCancel, devicePoll, deviceStart, jobEnd, linkFor, signedIn, type DeviceCode, type Plan } from '../flows-oauth';
+import { checkHeldJob, codeOf, deviceCancel, devicePoll, deviceStart, jobEnd, linkFor, signedIn, type DeviceCode as Code, type Plan } from '../flows-oauth';
 import strings from '../strings.en.json';
 import { errorText } from '../words';
 import { useAi } from './ctx';
@@ -16,7 +16,7 @@ export function GptStep({ onSigned, onBack }: { onSigned: () => void; onBack: ()
   const t = useStrings(strings);
   const { api, env, reload } = useAi();
   const [st, setSt] = useState<St>('starting');
-  const [code, setCode] = useState<DeviceCode>({ code: null, uri: null });
+  const [code, setCode] = useState<Code>({ code: null, uri: null });
   const [msg, setMsg] = useState('');
   const job = useRef<string | null>(null);
   // The last code seen stays here after a wipe: the link filter still hides a link that carries it, and a later poll
@@ -236,40 +236,26 @@ export function GptStep({ onSigned, onBack }: { onSigned: () => void; onBack: ()
   const link = code.uri ? linkFor(code.uri, code.code ?? seen.current.code) : null;
   if (st === 'starting' || st === 'verifying' || st === 'busy') return <RowNote>{t(st === 'verifying' ? 'gpt.verifying' : st === 'busy' ? 'gpt.cancelling' : 'gpt.starting')}</RowNote>;
   if (st === 'waiting') {
+    const more = (
+      <>
+        {adopted ? <Button variant="secondary" onPress={restart}>{t('gpt.restart')}</Button> : null}
+        <Button variant="ghost" onPress={cancel}>{t('gpt.cancel')}</Button>
+      </>
+    );
     return (
-      <Stack gap={3}>
-        <RowNote>{t('gpt.steps')}</RowNote>
-        {code.code && <SecretField label={t('gpt.code')} value={code.code} once={false} description={t('gpt.codeHint')} onWipe={() => {
-            seen.current.wiped = true;
-            setCode((x) => ({ ...x, code: null }));
-          }} />}
-        <Row wrap>
-          {link && (
-            <Button variant="primary" onPress={() => { openOutside(link); }} iconEnd="external">
-              {t('gpt.open')}
-            </Button>
-          )}
-          {adopted && (
-            <Button variant="secondary" onPress={restart}>
-              {t('gpt.restart')}
-            </Button>
-          )}
-          <Button variant="ghost" onPress={cancel}>
-            {t('gpt.cancel')}
-          </Button>
-        </Row>
-        {!link && code.uri && <RowNote>{t('gpt.noLink')}</RowNote>}
-        <RowNote>{t('gpt.waiting')} · {t('gpt.minutes')}</RowNote>
-      </Stack>
+      <DeviceCode link={link} open={t('gpt.open')} gives={t('connect.chatgpt')} code={code.code} label={t('gpt.code')} more={more} noLink={!link && code.uri ? t('gpt.noLink') : null}
+        quiet={`${t('gpt.waiting')} · ${t('gpt.minutes')}`}
+        onWipe={() => {
+          seen.current.wiped = true;
+          setCode((x) => ({ ...x, code: null }));
+        }} />
     );
   }
   if (st === 'unconfirmed') {
     return (
       <Stack gap={3}>
         <OutcomeBanner kind="pending" title={t('gpt.unconfirmedTitle')} body={t('gpt.unconfirmed')} onCheck={check} />
-        <Button variant="secondary" onPress={onBack}>
-          {t('connect.back')}
-        </Button>
+        <BackButton onPress={onBack}>{t('connect.back')}</BackButton>
       </Stack>
     );
   }

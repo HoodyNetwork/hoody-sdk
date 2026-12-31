@@ -1,11 +1,12 @@
 // Vitest (New script): each step says a thing once and its head matches where the step is. Where it answers says what
 // the address is for in its lead only, not again under the address; Build it reads "Building your script" with its lead
 // only while a build runs, and once the build has ended the step keeps its own name with the outcome in the plate. Make it
-// live lists what goes live with values next to their labels, as Check it does.
+// live lists what goes live with names left and values at one straight edge, as Check it does.
 import { render, screen } from '@app/testing';
 import { describe, expect, it, vi } from 'vitest';
 import type * as Record_ from './record';
 
+vi.mock('../../computers/linkWho', () => ({ useLinkWho: () => 'who' }));
 vi.mock('./record', async (orig) => {
   const real = await orig<typeof Record_>();
   return { ...real, useBuildRun: () => null };
@@ -54,12 +55,12 @@ describe('New script, Build it: the step head follows the build', () => {
 });
 
 describe('New script, Make it live: what goes live', () => {
-  it('draws its facts like Check it: values next to their labels, not the spec layout', () => {
+  it('draws its facts like Check it: names left, values at one straight edge', () => {
     const api = { live: { k: 'confirm' }, link: { k: 'none' }, send: async () => undefined, checkAgain: async () => undefined, discard: async () => false, discardNote: false, canSend: true, op: null, again: () => undefined } as unknown as UseLive;
     const { container } = render(<StepLive api={api} route="/hello" computer="atlas" schedule={null} link={false} onAction={() => undefined} onTry={() => undefined} onOpen={() => undefined} onAnother={() => undefined} onDiscarded={() => undefined} />);
     expect(screen.getByText('/hello')).toBeInTheDocument();
     const wraps = container.querySelectorAll('.factsWrap');
     expect(wraps.length).toBeGreaterThan(0);
-    wraps.forEach((w) => expect(w.classList.contains('spec')).toBe(false));
+    wraps.forEach((w) => expect(w.classList.contains('spec')).toBe(true));
   });
 });

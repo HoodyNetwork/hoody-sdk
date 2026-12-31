@@ -1,16 +1,16 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Schedules                                        [Use with your agent]   + New schedule   [⋯]
- Computers             │  15 schedules on atlas · next: ping-api in 3 minutes · 4 failed today
- Files                 │
- Bots                  │  / Search schedules
- Email               3 │  (•) Any  ( ) Commands 1  ( ) Scripts 0  ( ) Web requests 0  ( ) Agent 1  Status: Paused ×
- Domains               │  2 schedules  [↻ Refresh]  View options ▾
- Board                 │
- Demo                  │    Next run ↑                 Name                          Last result                On
- Vault                 │  ▌ Paused after failed runs   ! Unnamed loop   Agent loop   ✗ Failed             [□ off]     ⋯
-                       │    Paused                       old-report   Command        ✓ Worked             [□ off]     ⋯
-On atlas ▾             │
- Programs              │
+ Computers             │  Commands, web requests, scripts and agent tasks that run by themselves
+ Files                 │  at set times.
+ Bots                  │  15 schedules on atlas · next: ping-api in 3 minutes · 4 failed today
+ Email               3 │
+ Domains               │  / Search schedules
+ Board                 │  (•) Any  ( ) Commands 1  ( ) Scripts 0  ( ) Web requests 0  ( ) Agent 1  Status: Paused ×
+ Demo                  │  2 schedules  [↻ Refresh]  View options ▾
+ Vault                 │
+                       │    Next run ↑                 Name                          Last result                On
+On atlas ▾             │  ▌ Paused after failed runs   ! Unnamed loop   Agent loop   ✗ Failed             [□ off]     ⋯
+ Programs & apps       │    Paused                       old-report   Command        ✓ Worked             [□ off]     ⋯
 ▌Schedules             │
  Scripts               │
  Logs                  │

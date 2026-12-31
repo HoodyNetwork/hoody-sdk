@@ -1,5 +1,7 @@
 {
+  "computer.this": "este computador",
   "tab.pc": "Usar no seu PC",
+  "pick.here": "Arquivos de qual computador?",
   "pick.title": "Escolha um computador em Explorar",
   "pick.body": "Esta guia mostra os comandos para o computador que você escolher lá.",
   "pick.bodyLeft": "Esta guia mostra os comandos para o computador no painel esquerdo.",
@@ -49,7 +51,7 @@
   "need.windows": "WinFsp. No Windows, a montagem roda em primeiro plano.",
   "need.linux.label": "Linux",
   "need.linux": "fuse3",
-  "atGlance.title": "Sobre este computador",
+  "atGlance.title": "Sobre {{name}}",
   "atGlance.computer": "Computador",
   "atGlance.copyId": "Copiar ID do computador",
   "atGlance.address": "Endereço dos arquivos",

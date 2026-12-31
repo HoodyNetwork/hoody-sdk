@@ -28,7 +28,7 @@ beforeAll(async () => {
 beforeEach(() => { resetFiles(); resetUploads(); });
 
 describe('Upload: the computer it was opened on', () => {
-  it('Back to another computer closes the plan; Forward does not reopen it; nothing is uploaded', async () => {
+  it('Back closes the plan, Back again leads to the other computer; Forward does not reopen it; nothing is uploaded', async () => {
     const { router } = await renderPage(page, { realm: 'all', path: GRANITE });
     await table('granite');
     act(() => router.history.push(ATLAS_ADA));
@@ -38,6 +38,10 @@ describe('Upload: the computer it was opened on', () => {
     await userEvent.upload(screen.getByLabelText(us['pick.label']) as HTMLInputElement, [txt('a.txt')]);
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
 
+    // The open plan is a step of its own: the first Back closes it, the second one leads to the computer before.
+    act(() => router.history.back());
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(router.state.location.search).toMatchObject({ a: 'atlas.00a1' });
     act(() => router.history.back());
     await waitFor(() => expect(router.state.location.search).toMatchObject({ a: 'granite.0107' }));
     await table('granite');

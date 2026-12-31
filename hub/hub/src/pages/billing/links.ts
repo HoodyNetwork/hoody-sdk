@@ -1,9 +1,12 @@
-// Public hrefs of the billing page ("Plans & billing"): the only file other pages may import from this folder.
-// The page has four views (`?view=plans|servers|wallet|documents`; none or an unknown one is Plans, and a bare #subscriptions or
-// #usage opens the wallet). A checkout is addressed by what it buys: a plan (version or family id), a subscription by its
-// short handle, or by its whole id where the person picked one server (the Plans columns: an ending may be shared), a
-// bare-metal listing by its opaque id. `view` is the view drawn behind the drawer, and `from` the page the drawer returns
-// to (that view when the link names none).
+// Public hrefs of Billing and of Plans, the page of its own that this folder draws as well (pages/plans): the only file other
+// pages may import from this folder. Billing has the wallet and the documents (`?view=wallet|documents`, none is the wallet), and
+// in the terminal the machines for rent (`?view=servers`; on the web they stand under the plans). Plans is '/plans'; its old
+// addresses lead there (@kit/plansAddress). A checkout is addressed by what it buys: a plan (version or family id), a
+// subscription by its short handle, or by its whole id where the person picked one server (the Plans columns: an ending may be
+// shared), a bare-metal listing by its opaque id. `view` is what stands behind the drawer, and `from` the page the drawer
+// returns to (that view when the link names none).
+import { PLANS_PATH } from '@kit/plansAddress';
+
 export type CheckoutKind = 'buy' | 'pay' | 'upgrade' | 'rent' | 'reserve';
 
 export interface CheckoutLink {
@@ -12,7 +15,7 @@ export interface CheckoutLink {
   item?: string | null;
   days?: number | null;
   from?: string | null;
-  /** The view the checkout opens over (none: Plans). */
+  /** What the checkout opens over (none: the plans for buying one, else the wallet). */
   view?: BillingView | null;
   check?: boolean;
   /** `plan` is a version id that must open that version or none (a Plans column's link), never an entry whose family
@@ -34,18 +37,41 @@ function query(params: Record<string, string | number | boolean | null | undefin
   return s ? `?${s}` : '';
 }
 
-/** The page's views (the layout's view bar, `views`). */
+/** What this folder draws: the page Plans, and the views of Billing. */
 export type BillingView = 'plans' | 'servers' | 'wallet' | 'documents';
 
-/** The view a URL shows: its `view`, else a bare #subscriptions or #usage opens the wallet, else the plans. */
 /** A drawer's own return: the link's `from` when it is a path on this Hub, else none. */
 export function returnPath(from: unknown): string | null {
   return typeof from === 'string' && from.startsWith('/') && !from.startsWith('//') ? from : null;
 }
 
-export function viewOf(view: unknown, hash: string): BillingView {
-  if (view === 'plans' || view === 'servers' || view === 'wallet' || view === 'documents') return view;
-  return hash.endsWith('#subscriptions') || hash.endsWith('#usage') ? 'wallet' : 'plans';
+/** The view an address of Billing shows: its `view`, else the wallet. */
+export function viewOf(view: unknown): BillingView {
+  return view === 'plans' || view === 'servers' || view === 'documents' ? view : 'wallet';
+}
+
+/** An address of the page Plans, or of one view of Billing. */
+const at = (view: BillingView | null | undefined, params: Parameters<typeof query>[0]): string =>
+  view === 'plans' ? PLANS_PATH + query(params) : `/billing${query({ view, ...params })}`;
+
+const onPlans = (address: string): boolean => /^\/plans(?:[?#]|$)/.test(address);
+const onBilling = (address: string): boolean => /^\/billing(?:[?#]|$)/.test(address);
+
+/** The page of a billing address: its view, what it shows there, and how its tables stand. Never a window, a drawer or an
+ *  opened row: none of those opens a second time behind the window of Add funds. */
+function placeOf(address: string): Record<string, string> {
+  const { searchParams } = new URL(address, 'http://hub');
+  const place: Record<string, string> = {};
+  for (const [k, v] of searchParams) if (k === 'show' || /^(mv|dock|docs(?!el)|docp|buyp)/.test(k)) place[k] = v;
+  return { view: viewOf(searchParams.get('view')), ...place };
+}
+
+/** What stands behind the page's drawer. An address of Add funds that names no view (old links, the search, other pages)
+ *  stands over the page it came from when that is one of these, else over the wallet. */
+export function behind(q: { view?: unknown; show?: unknown; sheet?: unknown; from?: unknown }): { view?: unknown; show?: unknown } {
+  if (q.view || q.sheet !== 'funds') return q;
+  const from = returnPath(q.from);
+  return placeOf(from && onBilling(from) ? from : '/billing');
 }
 
 /** The Bare metal view: a selected listing, the reservations list, a country filter. */
@@ -65,7 +91,7 @@ export const serversKeys = [
   'rsel', 'rq', 'rsort', 'rpage', 'rstate',
 ] as const;
 
-/** The Plans view's hand-off keys: a plan marked "Suggested for you", the paid server the plans speak about, and the
+/** The page Plans' hand-off keys: a plan marked "Suggested for you", the paid server the plans speak about, and the
  *  billing term the prices are shown for (`term`, months; none: the shortest on sale). */
 export const plansKeys = ['plan', 'sub', 'term'] as const;
 
@@ -74,37 +100,59 @@ export const plansKeys = ['plan', 'sub', 'term'] as const;
  *  keys: its page) and the billing details drawer (`details`). */
 export const documentsKeys = ['docsort', 'docpage', 'docsel', 'dockind', 'docstatus', 'buypage', 'details'] as const;
 
-const PLANS = '/billing?view=plans#plans';
+/** Plus, Pro and Bare metal in their short form, for another page: loaded when it is drawn (lineup/Brief.tsx). */
+export const loadBrief = () => import('./lineup/Brief');
+
+const PLANS = `${PLANS_PATH}#plans`;
 
 export const links = {
   billing: '/billing',
   subscriptions: '/billing?view=wallet#subscriptions',
-  usage: '/billing?view=wallet#usage',
+  /** One domain on the page Domains. */
+  domain: (name: string) => `/domains/${encodeURIComponent(name)}`,
+  /** Wallet & usage with one of its servers open (its whole subscription id); one it does not have opens nothing more. */
+  walletOf: (sub: string) => `/billing${query({ view: 'wallet', server: sub })}`,
+  /** What each server used of its AI allowance: a page of its own on the web, a section of the wallet in the terminal. */
+  usage: '/billing?view=wallet&show=usage#usage',
+  /** Every payment in and out of the wallet, a page behind Wallet & usage. */
+  movements: '/billing?view=wallet&show=movements',
+  /** The account's discount codes, a page behind Wallet & usage. */
+  codes: '/billing?view=wallet&show=codes',
   questions: '/billing?view=wallet#faq',
+  /** What Free has and has not: the question that says it all, opened. */
   freeDetails: (plan: string | null, sub: string | null, term: string | null) =>
-    `/billing${query({ view: 'plans', plan, sub, term })}#faq-freeServer`,
+    `${at('plans', { plan, sub, term })}#faq-planFree`,
   // #plans: the page treats the hand-off as a landing and moves focus to the plans heading (view.tsx wantsPlans).
   plans: PLANS,
-  /** One view of the page, with nothing else in its address (the view bar). */
-  view: (v: BillingView) => `/billing${query({ view: v })}`,
-  /** The plans, with one plan (version or family id) marked "Suggested for you"; an empty plan is `plans`. */
-  /** An empty plan is the plain plans link (#plans included, so focus lands on the plans heading). */
-  plansFor: (plan: string) => (plan ? `/billing${query({ view: 'plans', plan })}` : PLANS),
+  /** The machines for rent, under the plans. */
+  machines: `${PLANS_PATH}#machines`,
+  /** The page Plans or one view of Billing, with nothing else in its address (the terminal's view bar). */
+  view: (v: BillingView) => at(v, {}),
+  /** The plans, with one plan (version or family id) marked "Suggested for you". An empty plan is the plain plans link
+   *  (#plans included, so focus lands on the plans heading). */
+  plansFor: (plan: string) => (plan ? at('plans', { plan }) : PLANS),
   /** The plans for one of the account's paid servers (its whole subscription id; a link may still carry an ending that
    *  names one server only): its Upgrade buttons, Upgrade a server chosen with it picked. */
-  plansOn: (sub: string) => `/billing${query({ view: 'plans', sub })}`,
+  plansOn: (sub: string) => at('plans', { sub }),
   /** The Documents view: billing details, documents, Past purchases; `doc` opens one document (its whole id). */
   documents: (o: { doc?: string | null } = {}) => `/billing${query({ view: 'documents', docsel: o.doc })}`,
-  /** The Bare metal view. */
+  /** The machines for rent: a view of Billing in the terminal. On the web the address leads on to the plans. */
   servers: (o: ServersLink = {}) => `/billing${query({ view: 'servers', sel: o.sel, tab: o.tab === 'rent' ? null : o.tab, country: o.country })}`,
-  /** Add funds drawer. `from` brings the person back after the provider's page. */
-  funds: (from?: string) => `/billing${query({ sheet: 'funds', from })}`,
+  /** A server, asked for in general: the page Plans, no window (virtual machines need a whole machine: the ones for rent). With
+   *  `sub`, a paid server to make larger (its whole subscription id): the "Get a server" window over Plans. It closes to Plans;
+   *  a finished purchase returns to `from`. */
+  getServer: (need: 'room' | 'servers' | 'ai' | 'vm' = 'servers', o: { from?: string | null; sub?: string | null } = {}) =>
+    o.sub ? at('plans', { get: need, gsub: o.sub, from: o.from }) : need === 'vm' ? `${PLANS_PATH}#machines` : PLANS,
+  /** Add funds drawer. `from` brings the person back after the provider's page. From Plans or a page of Billing it opens over
+   *  that very page: the address names it, so the page behind and the menu stand still. */
+  funds: (from?: string) => from && onPlans(from) ? at('plans', { sheet: 'funds', from })
+    : `/billing${query({ ...(from && onBilling(from) ? placeOf(from) : {}), sheet: 'funds', from })}`,
   /** A website buy link and the market's purchase panel land here: the Checkout drawer, opened. */
   checkout: (kind: CheckoutKind, o: CheckoutLink = {}) =>
-    `/billing${query({ view: o.view, checkout: kind, plan: o.plan, sub: o.sub, item: o.item, days: o.days, term: kind === 'buy' && o.term && o.term > 1 ? o.term : null, from: o.from, check: o.check, exact: o.exact, family: o.exact ? o.family : null, sale: kind === 'buy' && o.sale })}`,
-  /** The Plans view with its prices shown for one billing term (months; null: the shortest on sale, no key), keeping the
+    at(o.view ?? (kind === 'buy' ? 'plans' : null), { checkout: kind, plan: o.plan, sub: o.sub, item: o.item, days: o.days, term: kind === 'buy' && o.term && o.term > 1 ? o.term : null, from: o.from, check: o.check, exact: o.exact, family: o.exact ? o.family : null, sale: kind === 'buy' && o.sale }),
+  /** The plans with their prices shown for one billing term (months; null: the shortest on sale, no key), keeping the
    *  plan marked "Suggested for you" when there is one. */
-  plansTerm: (term: number | null, o: { plan?: string | null } = {}) => `/billing${query({ view: 'plans', plan: o.plan, term })}`,
+  plansTerm: (term: number | null, o: { plan?: string | null } = {}) => at('plans', { plan: o.plan, term }),
   /** The Change billing term dialog of one subscription (its whole id), over Wallet & usage; `from`: where it closes to
    *  (a path on this Hub), else the subscriptions. */
   termSwitch: (sub: string, o: { from?: string | null } = {}) => `/billing${query({ view: 'wallet', termSwitch: sub, from: o.from })}`,
@@ -121,8 +169,8 @@ export const links = {
     // `held`: the kept request's fingerprint (heldRef), so the drawer opens that request and no other.
     o: { check?: boolean; view?: BillingView | null; held?: string | null } = {},
   ) =>
-    `/billing${query({ view: o.view, checkout: t.kind, sub: t.sub, [t.kind === 'rent' || t.kind === 'reserve' ? 'item' : 'plan']: t.item, days: t.days, check: o.check, held: o.held })}`,
-  /** The bare-metal purchase panel's buttons: the Bare metal view stays behind the drawer. */
+    at(o.view ?? (t.kind === 'buy' ? 'plans' : null), { checkout: t.kind, sub: t.sub, [t.kind === 'rent' || t.kind === 'reserve' ? 'item' : 'plan']: t.item, days: t.days, check: o.check, held: o.held }),
+  /** The bare-metal purchase panel's buttons: the machines stay behind the drawer. */
   rent: (listing: string, days: number, from?: string) => `/billing${query({ view: 'servers', checkout: 'rent', item: listing, days, from })}`,
   reserve: (offer: string, days: number, from?: string) => `/billing${query({ view: 'servers', checkout: 'reserve', item: offer, days, from })}`,
 } as const;

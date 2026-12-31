@@ -1,5 +1,7 @@
 {
   "title": "Etapas do painel",
+  "thread.you": "Você",
+  "thread.support": "Suporte",
   "steps.label": "Como permitir que o Bot leia mensagens de grupos",
   "where.app": "No app de chat",
   "where.here": "De volta aqui",
@@ -75,7 +77,5 @@
   "f.run.primary": "Copiar comando",
   "t.steps.label": "Como desativar a privacidade",
   "t.steps.restart": "Reinicie este app",
-  "t.steps.restart.note": "O agente lê a configuração quando o app inicia.",
-  "thread.you": "Você",
-  "thread.support": "Suporte"
+  "t.steps.restart.note": "O agente lê a configuração quando o app inicia."
 }

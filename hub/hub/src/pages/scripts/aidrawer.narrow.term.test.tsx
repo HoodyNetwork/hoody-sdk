@@ -20,10 +20,18 @@ test('the Ask drawer footer with a proposal at 45 columns: wrapped, nothing cut'
   await until(() => nodes('textbox', 'What should change?').length > 0);
   const [field] = nodes('textbox', 'What should change?');
   expect(field, s.frame).toBeDefined();
+  expect(await until((f) => f.includes('Hoody Free'))).toMatch(/Model[\s\S]*Hoody Free/);
   act(field!, 'focus');
   await s.settle();
   act(field!, 'type', 'return 404 for unknown cities');
   await s.settle();
+  const [model] = nodes('button', /^Hoody Free/);
+  expect(model, s.frame).toBeDefined();
+  act(model!, 'press');
+  // The picker names the ways to a model; its first one stands for the open window.
+  expect(await until((f) => f.includes('[Hoody (Included)]'))).toContain('[Hoody (Included)]');
+  await s.keys.press('escape');
+  expect(await until((f) => !f.includes('[Hoody (Included)]'))).toContain('return 404 for unknown cities');
   const [send] = nodes('button', 'Send');
   expect(send, s.frame).toBeDefined();
   act(send!, 'press');
@@ -37,6 +45,6 @@ test('the Ask drawer footer with a proposal at 45 columns: wrapped, nothing cut'
   const f = s.frame;
   expect(layoutFaults((s.renderer as unknown as { root: never }).root, { cols: 120, rows: 40 }), f).toEqual([]);
   expect(f).toContain('Use this change');
-  expect(f).toContain('[Close assistant]');
+  expect(f).toContain('[Close agent]');
   expect(f).toContain('Send]');
 }, 240_000);

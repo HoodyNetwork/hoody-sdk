@@ -53,7 +53,7 @@
   "value.stockLeft.none": "在庫なし",
   "promise.label": "即時提供*",
   "promise.short": "即時*",
-  "promise.body": "通常は5秒〜60分で利用できます。60分を超えた場合は、クーポンが発行されます。",
+  "promise.body": "通常は15秒未満で利用できます。60分を超えた場合は、クーポンが発行されます。",
   "promise.footnote": "*{{promise}}",
   "promise.review": "即時提供*：{{promise}}"
 }

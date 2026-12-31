@@ -10,7 +10,7 @@
  Vault                 │  ✗ Computers
                        │    No answer from the server. Check your connection, then try again.
 On this computer       │    [Try again]
- Programs              │    ▸ Details
+ Programs & apps       │    ▸ Details
  Schedules             │
  Scripts               │
  Logs                  │

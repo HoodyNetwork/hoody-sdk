@@ -787,7 +787,7 @@ describe('use this computer as the realm’s memory host', () => {
   const stuck = (canUseSelf: boolean) => {
     host = { status: 'ok', datahost: { realm: R1, state: 'stuck', host: '', self_id: 'c1', can_use_self: canUseSelf, hosts: [{ id: 'c1', name: 'atlas', is_self: true }] } };
   };
-  const action = () => screen.queryByRole('button', { name: strings['host.action'] });
+  const action = () => screen.queryByRole('button', { name: interpolate(strings['host.action'], { computer: 'atlas' }) });
 
   // The agent offers the takeover in a peer outage (unavailable) and a slow election as
   // well as a stuck one (can_use_self); the page follows it, never a state of its own.
@@ -812,6 +812,7 @@ describe('use this computer as the realm’s memory host', () => {
     await show();
     await userEvent.click(action()!);
     const dialog = await screen.findByRole('alertdialog');
+    expect(within(dialog).getByText(interpolate(strings['host.effect1'], { computer: 'atlas', realm: word }))).toBeInTheDocument();
     expect(within(dialog).getByText(strings['host.note'])).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole('button', { name: /cancel/i }));
     await flush();

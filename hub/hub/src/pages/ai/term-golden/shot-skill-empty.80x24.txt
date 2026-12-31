@@ -6,8 +6,8 @@
  Bots’ helpers here, not by the Bot’s own conversation.
  · No skills here yet
    A skill teaches agents one task, such as filling in a PDF.
-    Find one in the Skill Hub   [↓ Bring over from Claude or Codex]
-   [Have one written]
+    Find one in the Skill Hub   [+ Write it yourself]  [Paste a link]
+   [↓ Bring over from Claude or Codex]  [Have one written]
    Or put a folder with a SKILL.md in it under ~/.hoody/skills on the
    computer.
 

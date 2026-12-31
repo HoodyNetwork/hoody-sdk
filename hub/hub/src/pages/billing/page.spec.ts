@@ -292,5 +292,5 @@ test('no servers: the empty tile shows the Host icon, and See plans opens the pl
   const box = (await tile.boundingBox())!;
   expect([Math.round(box.width), Math.round(box.height)]).toEqual([20, 20]);
   await subs.getByRole('button', { name: strings.seePlans, exact: true }).click();
-  await expect(page).toHaveURL(/#\/billing\?view=plans#plans$/);
+  await expect(page).toHaveURL(/#\/plans#plans$/);
 });

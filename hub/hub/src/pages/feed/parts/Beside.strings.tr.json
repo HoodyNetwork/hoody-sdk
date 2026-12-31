@@ -1,11 +1,8 @@
 {
   "none": "{{bot}} henüz hiçbir Akışta değil",
-  "noneBody": "Bir Akışta, siz burada konuşurken Bot'larınız size küçük sorular sorar. Bir yanıta dokunursunuz ve yanıtlarınız taslağa dönüşür.",
+  "noneBody": "Bir Akışta, siz burada konuşurken Bot'larınız size küçük sorular sorar. Bir yanıta dokunursunuz ve Bot buna göre çalışır.",
   "start": "{{bot}} ile bir Akış başlat",
   "startNew": "{{bot}} ile yeni bir Akış başlat",
-  "begin": "Başlat",
-  "newFeed": "Yeni bir Akış",
-  "newHelp": "Soruları {{bot}} sorar",
   "putTitle": "{{bot}} için bir Akış seçin",
   "put": "Ekle",
   "putName": "{{bot}} Bot'unu {{feed}} Akışına ekle",

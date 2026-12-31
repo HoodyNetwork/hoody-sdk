@@ -5,7 +5,7 @@
 // enters no program.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, configure, fireEvent, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
-import { FIXTURE_REALM, fixtureWorld } from '@core';
+import { FIXTURE_REALM, answers, containersRoute, fixtureWorld, reply } from '@core';
 import { cryptIdleForTests, storedForTests, writeSealedForTests } from '@core/cryptStore';
 import { BOARDS_KEY, resetBoardsForTests } from './data';
 import { addTile, freshRealm, isRefusal, onActive, type Board, type RealmBoards, type Refusal, type TileRef } from './model/boards';
@@ -58,7 +58,10 @@ afterEach(() => { vi.restoreAllMocks(); });
 
 describe('Board: each tile shows which computer it is', () => {
   it('one realm: two computers, two stripe colours and marks; a non-hex colour draws none; no realm chip', async () => {
-    await renderPage(page, { state: 'colours' });
+    // cedar's colour as the API should never give it: not a colour.
+    const COLOUR: Record<string, string> = { atlas: '#3B82F6', fjord: '#64748B', cedar: 'red;x:url()' };
+    const rows = fixtureWorld.computers.map((c) => ({ ...c, color: COLOUR[c.name] }));
+    await renderPage(page, { state: 'colours', rules: [reply(containersRoute, () => answers.ok({ data: { computers: rows } }))] });
     await screen.findByRole('group', { name: 'Board tiles' });
     // atlas and fjord share the realm: two valid colours. A duplicate atlas tile keeps atlas's; cedar's is not a colour.
     expect(fjord.realm_ids).toEqual(atlas.realm_ids);
@@ -69,8 +72,8 @@ describe('Board: each tile shows which computer it is', () => {
     const c = screen.getByRole('group', { name: 'terminal-1 · cedar' });
     await waitFor(() => expect(stripe(a)?.style.getPropertyValue('--board-computer')).toBe('#3B82F6'));
     expect(markOf(a)?.getAttribute('data-computer-color')).toBe('#3B82F6');
-    expect(stripe(f)?.style.getPropertyValue('--board-computer')).toBe('#10B981');
-    expect(markOf(f)?.getAttribute('data-computer-color')).toBe('#10B981');
+    expect(stripe(f)?.style.getPropertyValue('--board-computer')).toBe('#64748B');
+    expect(markOf(f)?.getAttribute('data-computer-color')).toBe('#64748B');
     expect(stripe(dup)?.style.getPropertyValue('--board-computer')).toBe('#3B82F6');
     // cedar's row colour is 'red;x:url()': nothing of it reaches a style.
     expect(stripe(c)?.getAttribute('style')).toBeNull();
@@ -89,7 +92,7 @@ describe('Board: each tile shows which computer it is', () => {
     expect(within(a).getByRole('button', { name: home })).toBeVisible();
     expect(within(b).getByRole('button', { name: acme })).toBeVisible();
     expect(stripe(a)?.style.getPropertyValue('--board-computer')).toBe('#3B82F6');
-    expect(stripe(b)?.style.getPropertyValue('--board-computer')).toBe('#F59E0B');
+    expect(stripe(b)?.style.getPropertyValue('--board-computer')).toBe('#10B981');
   });
 
   it('on a split Board, the chip and its open popover never drag a tile or enter a program', async () => {

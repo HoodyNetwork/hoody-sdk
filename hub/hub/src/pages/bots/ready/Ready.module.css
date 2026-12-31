@@ -1,16 +1,11 @@
 /* The ready-made Bots' own layout: the two halves of a Bot's page, its quiet facts, and the first few Bots on the page of a
    person without one. The list has its own (Choose.module.css). */
 
-/* A Bot's page: its message and how it goes, side by side where there is room for both. */
-.halves {
+/* A Bot's page: its cards below each other, as far apart as on every page of the look. */
+.areas {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: inherit;
-}
-
-/* The grid's gap is the only one between the two (the kit gives a section after a section its own). */
-.halves > [data-hub-section] + [data-hub-section] {
-  margin-block-start: 0;
+  gap: 28px;
 }
 
 /* The chat the message arrives in: the page's ground, the Bot (or its mark) beside its words. */
@@ -59,6 +54,9 @@
   gap: var(--sp-2) var(--sp-3);
 }
 
+/* Its room is there before the figure is. */
+.figure { display: block; inline-size: 96px; block-size: 96px; }
+
 /* The quiet facts: two short lists, beside each other at the width where the kit draws their titles so
    (data-beside="wide"). Each takes the width its lines need, the rest is shared. */
 .facts {
@@ -80,16 +78,10 @@
 }
 
 /* One fact: its sign on the first line, however many lines its words take. */
-.fact {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: var(--sp-2);
-}
-
-.sign {
-  display: flex;
-  align-items: center;
-  block-size: 1lh;
+/* All the lines under one step, one below the other. */
+.lines {
+  display: block;
+  color: var(--hx-muted);
 }
 
 /* A line of its own under a step: a question of the Bot, or one more sentence. */
@@ -101,10 +93,4 @@
 .question {
   display: block;
   color: var(--hx-ink);
-}
-
-@container content (width >= 900px) {
-  .halves {
-    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
-  }
 }

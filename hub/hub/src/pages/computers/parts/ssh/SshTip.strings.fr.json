@@ -1,0 +1,7 @@
+{
+  "tip": "Astuce : SSH est facultatif. Vous pouvez aussi utiliser le terminal et l’agent directement ici, dans le Hub.",
+  "terminal": "Ouvrir le terminal",
+  "ask": "Demander à l’agent",
+  "own": "Connectez-vous depuis votre propre client SSH.",
+  "one": "{{name}} accepte une seule clé, et une clé ne fonctionne que sur un seul ordinateur."
+}

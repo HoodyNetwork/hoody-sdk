@@ -6,6 +6,7 @@
   "empty.reading": "Aún no hay cuota de servidor que mostrar.",
   "empty.owned": "La cuota de IA se muestra para cada servidor que tienes.",
   "servers": "Tus servidores",
+  "again": "Leer de nuevo",
   "label": "Cuota de Hoody AI de tus servidores",
   "col.server": "Servidor",
   "count_one": "{{count}} servidor",
@@ -36,8 +37,8 @@
   "aiu.pct": "{{pct}} %",
   "aiu.laneTitle": "{{name}}: {{words}}",
   "aiu.unavailable": "No se puede leer ahora.",
+  "aiu.retry": "Intentar de nuevo",
   "aiu.noAccess": "El uso de IA no se muestra en esta sesión.",
   "aiu.throttle": "Demasiadas consultas. Inténtalo de nuevo en un minuto.",
-  "aiu.loadErr": "No se pudo leer tu uso de IA.",
-  "aiu.retry": "Intentar de nuevo"
+  "aiu.loadErr": "No se pudo leer tu uso de IA."
 }

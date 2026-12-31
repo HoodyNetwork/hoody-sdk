@@ -218,18 +218,18 @@ export function HubFormsSecure() {
                   </>
                 }
               />
-              <TextField label={t('fe.address')} prefix={t('fe.addressPrefix')} defaultValue="shop.example.com" />
+              <TextField label={t('fe.address')} prefix={t('fe.addressPrefix')} defaultValue="my-app.example.com" />
               <div data-testid="field-action-wide">
-                <TextField label={t('fe.code')} description={t('fe.codeHelp')} defaultValue="spring-friends" action={{ id: 'create', label: t('fe.create'), onPress: NOOP }} />
+                <TextField label={t('fe.code')} description={t('fe.codeHelp')} defaultValue="early-access" action={{ id: 'create', label: t('fe.create'), onPress: NOOP }} />
               </div>
               <div className={s.narrow} data-testid="field-action-narrow">
-                <TextField label={t('fe.code')} defaultValue="spring-friends" action={{ id: 'create-narrow', label: t('fe.create'), onPress: NOOP }} />
+                <TextField label={t('fe.code')} defaultValue="early-access" action={{ id: 'create-narrow', label: t('fe.create'), onPress: NOOP }} />
               </div>
               <div className={s.narrow} data-testid="field-action-narrow-reason">
                 <TextField label={t('fe.code')} action={{ id: 'create-reason', label: t('fe.create'), onPress: NOOP, disabledReason: t('fe.createWhy') }} />
               </div>
               <div data-testid="field-action-boxed">
-                <TextField label={t('fe.address')} prefix={t('fe.addressPrefix')} defaultValue="shop.example.com" action={{ id: 'check-address', label: t('fe.check'), onPress: NOOP }} />
+                <TextField label={t('fe.address')} prefix={t('fe.addressPrefix')} defaultValue="my-app.example.com" action={{ id: 'check-address', label: t('fe.check'), onPress: NOOP }} />
               </div>
               <div data-testid="field-action-lg">
                 <TextField label={t('fe.code')} width="lg" action={{ id: 'create-lg', label: t('fe.create'), onPress: NOOP }} />

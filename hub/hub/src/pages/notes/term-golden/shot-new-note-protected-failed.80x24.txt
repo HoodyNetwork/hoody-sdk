@@ -13,7 +13,7 @@
      B Bac│ Now: name it with the date and time                      │ ago   ⋯█
  ▾ boreali│                                                          │        █
      S Sta│ ✗ This didn't go through                                 │ ago   ⋯█
-     C Cus│ Notes on this computer is protected. Open Notes to sign  │ ago   ⋯█
+     U Use│ Notes on this computer is protected. Open Notes to sign  │ ago   ⋯█
      L Lau│ in, then try again. Nothing was added.                   │ ago   ⋯█
      O Ope│                                                          │       ⋯█
    cedar T│ Open Notes on atlas                                      │        █

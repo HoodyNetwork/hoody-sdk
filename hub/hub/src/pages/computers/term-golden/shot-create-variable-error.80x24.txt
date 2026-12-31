@@ -1,6 +1,5 @@
  Get a computer                                                       [× Close]
  ──────────────────────────────────────────────────────────────────────────────
-   Other realms                    0 selected
                                     [ ] █   Acme client
                                         3 computers
                                     [ ] █   Lab
@@ -16,8 +15,9 @@
    can read it through the API.
 
 
-   Environment variables                                                      █
-   Values are kept secret and masked as you type.                             █
+   Environment variables
+   Masked as you type. Programs on the computer and access keys with that     █
+   right can read them.                                                       █
    ┃ a!                    = │ value [Show what you typed] [Remove variable 1]█
    ✗ A variable name has letters, numbers and underscores only.               █
  ──────────────────────────────────────────────────────────────────────────────

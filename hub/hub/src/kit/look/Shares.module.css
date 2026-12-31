@@ -1,0 +1,81 @@
+.bar {
+  display: flex;
+  overflow: hidden;
+  block-size: var(--sp-2);
+  background: var(--hx-meter-track);
+}
+
+.bar > span {
+  min-inline-size: var(--sp-half);
+  background: var(--hx-meter-fill);
+}
+
+.bar > [data-held],
+.key[data-held] {
+  background: color-mix(in srgb, var(--hx-meter-fill) 42%, var(--hx-meter-track));
+}
+
+.rows {
+  display: grid;
+  grid-template-columns: max-content max-content minmax(0, 1fr);
+  margin: 0 calc(-1 * var(--sp-3));
+}
+
+.row {
+  position: relative;
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  gap: 0 var(--sp-3);
+  align-items: baseline;
+  padding: var(--sp-3);
+  border-radius: var(--r-1);
+  font: var(--t-group);
+  font-weight: var(--fw-regular);
+}
+
+.row + .row::before {
+  position: absolute;
+  inset: 0 var(--sp-3) auto;
+  border-block-start: var(--bw) solid var(--hx-line-2);
+  content: "";
+}
+
+.row > dt {
+  grid-column: 2;
+  color: var(--hx-ink);
+}
+
+.row > dd {
+  grid-column: 3;
+  margin: 0;
+  color: var(--hx-ink);
+  font: var(--t-group);
+  font-variant-numeric: tabular-nums;
+}
+
+.row > .note {
+  grid-column: 2 / -1;
+  color: var(--hx-muted-text);
+  font: var(--t-body);
+  text-wrap: pretty;
+}
+
+/* The words of the note open their answer; the whole row is pressed. */
+.row:has(a):hover {
+  background: var(--hx-hover);
+}
+
+.row a::after {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r-1);
+  content: "";
+}
+
+.key {
+  grid-column: 1;
+  inline-size: var(--sp-2);
+  block-size: var(--sp-2);
+  background: var(--hx-meter-track);
+}

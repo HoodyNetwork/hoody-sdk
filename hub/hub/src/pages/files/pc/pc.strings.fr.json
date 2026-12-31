@@ -1,5 +1,7 @@
 {
+  "computer.this": "cet ordinateur",
   "tab.pc": "Depuis votre PC",
+  "pick.here": "Les fichiers de quel ordinateur ?",
   "pick.title": "Choisir un ordinateur dans « Parcourir »",
   "pick.body": "Cet onglet affiche les commandes pour l’ordinateur que vous y choisissez.",
   "pick.bodyLeft": "Cet onglet affiche les commandes pour l’ordinateur du volet gauche.",
@@ -49,7 +51,7 @@
   "need.windows": "WinFsp. Sous Windows, le montage s’exécute au premier plan.",
   "need.linux.label": "Linux",
   "need.linux": "fuse3",
-  "atGlance.title": "À propos de cet ordinateur",
+  "atGlance.title": "À propos de {{name}}",
   "atGlance.computer": "Ordinateur",
   "atGlance.copyId": "Copier l’ID de l’ordinateur",
   "atGlance.address": "Adresse des fichiers",

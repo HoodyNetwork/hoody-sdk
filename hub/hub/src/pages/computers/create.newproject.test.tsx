@@ -6,6 +6,7 @@ import { fixtureWorld, queryClient } from '@core';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { fireEvent, isOff, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { held, projectSends } from './fixtures';
+import { nameField as computerName } from './create.testkit';
 import page from './page';
 import strings from './strings.en.json';
 
@@ -27,7 +28,7 @@ beforeEach(() => {
 describe('Get a computer: New project right there', () => {
   it('with projects listed, makes one in place: the computer name stays, one create is sent, and the new project is picked', async () => {
     const d = await openCreate('projectsCreate');
-    const computer = within(d).getByLabelText(strings['field.name']) as HTMLInputElement;
+    const computer = computerName(d);
     await userEvent.clear(computer);
     await userEvent.type(computer, 'kept-name');
     await userEvent.click(await offer(d));
@@ -36,7 +37,7 @@ describe('Get a computer: New project right there', () => {
     await waitFor(() => expect(posts()).toHaveLength(1));
     expect((posts()[0]!.body as { alias?: string }).alias).toBe('Side work');
     expect(screen.getByRole('dialog', { name: strings['create.title'] })).toBe(d);
-    expect((within(d).getByLabelText(strings['field.name']) as HTMLInputElement).value).toBe('kept-name');
+    expect(computerName(d).value).toBe('kept-name');
     await waitFor(() => expect(projectButton(d).textContent).toContain('Side work'), { timeout: 8000 });
     expect(within(d).queryByRole('textbox', { name: strings['newp.name'] })).toBeNull();
     expect(screen.queryByRole('dialog', { name: strings['projd.newTitle'] })).toBeNull();

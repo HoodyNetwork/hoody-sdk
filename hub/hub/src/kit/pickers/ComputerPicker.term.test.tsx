@@ -63,8 +63,8 @@ test('the trigger shows the pick in words and marks; no emoji flag anywhere; nam
 test('open: realm groups, the place and the state in words at the end of every row, the parked group folded', async () => {
   await draw(<Host seen={[]} />);
   const f = await open();
-  // The colour, or the first letter of a computer without one, so the names stand in one column.
-  expect(f).toMatch(/\(•\) █ atlas +SG Singapore · n12 +● Running/);
+  // The computer's mark in its colour, or the first letter of a computer without one, so the names stand in one column.
+  expect(f).toMatch(/\(•\) ▣ atlas +SG Singapore · n12 +● Running/);
   expect(f).toMatch(/\( \) B birch +Frankfurt · fra-7 +● Stopped/);
   expect(f).toContain('Already in the other pane');
   expect(f).toContain('▸ Not running (1)');

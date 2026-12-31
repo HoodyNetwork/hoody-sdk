@@ -1,0 +1,7 @@
+{
+  "out": "{{computer}} 컴퓨터에 {{model}} 모델이 연결되어 있지 않아 {{free}} 모델로 시작해요.",
+  "gone": "{{computer}} 컴퓨터에서 {{model}} 모델을 사용할 수 없어 {{free}} 모델로 시작해요.",
+  "cant": "여기서는 {{model}} 모델을 사용할 수 없어 {{free}} 모델로 시작해요.",
+  "connect": "연결",
+  "another": "다른 모델 선택"
+}

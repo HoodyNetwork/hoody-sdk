@@ -14,6 +14,9 @@ import { removeRoute, removeStore } from './parts/remove';
 import page from './page';
 import strings from './strings.en.json';
 
+// The tab as a terminal shows it: in the browser ?tab=ports leads to the computer's own place (portsMoved.test.tsx).
+vi.mock('./portsMoved', () => ({ portsMoved: () => false }));
+
 const world = vi.hoisted(() => ({ extra: [] as { id: number; name: string }[], removed: [] as string[], sends: [] as { id: string; computer: string | undefined }[], answer: 'ok' as 'ok' | 'lost' | 'refused', drop: true }));
 vi.mock('@core', async (orig) => {
   const real = await orig<typeof Core>();

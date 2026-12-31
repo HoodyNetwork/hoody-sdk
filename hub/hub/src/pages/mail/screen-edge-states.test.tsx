@@ -12,8 +12,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, renderPage, screen, waitFor } from '@app/testing';
 import { answers, reply } from '@core';
-import tableStrings from '@kit/data/DataTable.strings.en.json';
 import { usageItems, world } from './fixtures';
+import { boxes, listed } from './list.testkit';
 import page from './page';
 import { routes } from './routes';
 import useMailSearchHide from './searchHide';
@@ -30,7 +30,7 @@ describe('Usage', () => {
       tier: 'paid', resets_at: NOW + 3600, items: usageItems({ zeroAliases: true }), sending: { mode: 'full', state: 'ok', external_available: true },
       forwarding: { available: 'on' }, hooks: { computer_targets_available: true }, image_proxy: true, mailboxes: [],
     }));
-    await renderPage(page, { path: '/mail/usage', rules: [zero] });
+    await renderPage(page, { path: '/mail/usage?all=1', rules: [zero] });
     const label = await screen.findByText(strings['usage.label.max_aliases'], undefined, WAIT);
     const row = label.closest('div, li, tr')?.parentElement ?? label.parentElement!;
     expect(row.textContent ?? '').toContain(strings['usage.notIncluded']);
@@ -38,7 +38,7 @@ describe('Usage', () => {
   });
 
   it('a plan without sending: the Sending card says so, with no counts and no growing limit', async () => {
-    await renderPage(page, { state: 'notEntitled', path: '/mail/usage' });
+    await renderPage(page, { state: 'notEntitled', path: '/mail/usage?all=1' });
     await screen.findAllByText(strings['usage.card.sending'], undefined, WAIT);
     await waitFor(() => expect(screen.getAllByText(strings['compose.offPlan']).length).toBeGreaterThan(0), WAIT);
     expect(screen.queryByText(strings['usage.label.sends_per_account_per_day'])).toBeNull();
@@ -162,11 +162,12 @@ describe('a phone keeps the create in the header', () => {
 describe('a frozen account', () => {
   it('the mail list offers no selecting', async () => {
     await renderPage(page, { path: '/mail' });
-    await screen.findByRole('button', { name: tableStrings['select.start'] }, WAIT);
+    await listed();
+    expect(boxes().length).toBeGreaterThan(0);
     cleanup();
     await renderPage(page, { state: 'accountFrozen', path: '/mail' });
     await screen.findAllByText(/Your invoice for October/, undefined, WAIT);
-    expect(screen.queryByRole('button', { name: tableStrings['select.start'] })).toBeNull();
-    expect(screen.queryByRole('checkbox', { name: /select all rows/i })).toBeNull();
+    expect(boxes()).toHaveLength(0);
+    expect(screen.queryByRole('checkbox', { name: strings['inbox.tickAll'] })).toBeNull();
   });
 });

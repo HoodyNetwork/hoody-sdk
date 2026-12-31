@@ -3,22 +3,22 @@
  ▌Models & keys   Connections & MCP   Rules & hooks
  atlas › Models & keys
  Mode┌────────────────────────────────────────────────────────────────────┐unt
- atla│ Use GPT-5 as the default?                                    Esc × │
-  Def│ ────────────────────────────────────────────────────────────────── │
- ━━━━│ ┌───────────────────────────────────────────────────┐              │────
- ── D│ │                                                   │              │───█
- The │ │   for AI helper and tasks on atlas       OpenAI   │              │   █
- ────│ │   O GPT-5                                         │              │───
-     │ │                                                   │              │
- AI h│ └───────────────────────────────────────────────────┘              │e]
- The │                                                                    │
- work│ • Your AI helper and tasks switch to this model.                   │
-     │ • Bots with their own model keep it: release-notes.                │
- Bots│ • Agents with their own model keep it: reviewer.                   │e]
- Bots│ • Use of this model is billed to your OpenAI account.              │
+ Choo│ Use GPT-5 as the default?                                    Esc × │
+ atla│ ────────────────────────────────────────────────────────────────── │
+ New │ ┌───────────────────────────────────────────────────┐              │
+  Def│ │                                                   │              │
+ ━━━━│ │   for AI helper and tasks on atlas       OpenAI   │              │────
+ ── D│ │   O GPT-5                                         │              │───█
+ The │ │                                                   │              │   ▀
+ ────│ └───────────────────────────────────────────────────┘              │───
      │                                                                    │
- ── A│                                         [Cancel]   Use this model  │───
- The └────────────────────────────────────────────────────────────────────┘
- / Search                                              2 accounts  [↻ Refresh]
-   Provider                  How it connects          Status
+ AI h│ • Your AI helper and tasks switch to this model.                   │e]
+ The │ • Bots with their own model keep it: release-notes.                │
+ work│ • Agents with their own model keep it: reviewer.                   │
+     │ • Use of this model is billed to your OpenAI account.              │
+ Bots│                                                                    │e]
+ Bots│                                         [Cancel]   Use this model  │
+     └────────────────────────────────────────────────────────────────────┘
+ ── Accounts ─────────────────────────────────────────────────────────────────
+ The AI providers this computer can use, and how each one connects.
  Page shortcuts paused

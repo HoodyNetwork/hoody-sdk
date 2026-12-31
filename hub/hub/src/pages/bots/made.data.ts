@@ -1,6 +1,6 @@
 // The reads behind a Bot's Files tab, put together: the files the Bot shared and was sent (GET /bots/{id}/files), the tasks they
 // came from (the Bot's own lists of tasks) and the folders of its sessions (GET /sessions/{id}). What the agent does not answer (a
-// file's place, what was made and not shared, a site's port) is not drawn; AGENT-NEEDS.md of this change names the fields.
+// file's place, what was made and not shared, a site's port) is not drawn.
 //
 // Contract, in plain words:
 //   - The list is read as long as the Bot's page is open, for "3 files" under a report too; again when the Bot's log brings a report

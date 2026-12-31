@@ -2,7 +2,7 @@
 
 /* SessionView: the conversation column and the rows pinned under it. Kit tokens only.
    One rhythm, set once on the root: --conv-gap-row inside a group (a label to its block, an outcome to what it is about),
-   --conv-gap-group between the groups of a turn (steps, reply, outcome), --conv-gap-turn above the hairline that sets two turns apart. --conv-col and --conv-inset are the column's width and side inset; the thread and the pinned rows read the
+   --conv-gap-group between the groups of a turn (steps, reply, outcome). Two turns are set apart by space alone.--conv-col and --conv-inset are the column's width and side inset; the thread and the pinned rows read the
    same two, so they share one start edge and one end edge. The column stops growing at --conv-col on every size: a wider screen
    gets more margin, not longer lines (15 px text in the wide column, 14 px in a small one). */
 .root {
@@ -10,7 +10,6 @@
   --conv-inset: var(--sp-6);
   --conv-gap-row: var(--sp-2);
   --conv-gap-group: var(--sp-3);
-  --conv-gap-turn: var(--sp-2);
 
   display: flex;
   flex: 1;
@@ -40,12 +39,14 @@
    that page taller than the window, and the frame ends mid-window over an empty area. */
 .column {
   position: relative;
+  display: flex;
   flex: 1;
+  flex-direction: column;
   overflow: hidden auto;
   box-sizing: border-box;
   min-height: 0;
   width: 100%;
-  padding: var(--sp-6) var(--conv-inset) var(--sp-4);
+  padding: var(--sp-6) var(--conv-inset) var(--sp-2);
   overscroll-behavior: contain;
   overflow-anchor: none;
   scroll-padding-block: var(--sp-3);
@@ -64,26 +65,58 @@
   );
 }
 
+.column > * { flex: none; }
+
+/* A short talk stands right over the message box, as the end of a long one does; the free room is above it. */
+.atEnd { margin-block-start: auto; }
+
+/* In a frame that names the column's start edge and width (ConversationView: the head, the column and the card share their edges), the
+   thread and the rows pinned under it stand there. (100cqi - 2 insets - 100%) / 2 is the scrollbar's room on one side. */
+:global([data-conv-frame]) .thread {
+  inline-size: var(--frame-col-cqi);
+  max-inline-size: none;
+  margin-inline: calc(var(--frame-edge-cqi) - var(--conv-inset) - (100cqi - 2 * var(--conv-inset) - 100%) / 2) 0;
+}
+
+:global([data-conv-frame]) .work,
+:global([data-conv-frame]) .savedPreview { inline-size: var(--frame-col); max-inline-size: none; margin-inline: var(--frame-edge) 0; }
+
 /* The log takes script focus only (Jump to newest); the reader's own focus is on a control inside it. */
 .column:focus { outline: none; }
 .column :focus-visible { scroll-margin-block: var(--sp-1); }
 
-.root[data-size=xs] .column { padding-block: var(--sp-4) var(--sp-3); }
+.root[data-size=xs] .column { padding-block: var(--sp-4) var(--sp-2); }
 
-/* One rule between turns, including the start of a new section. */
-.turn + .turn {
-  margin-block-start: var(--conv-gap-turn);
-  padding-block-start: var(--conv-gap-group);
-  border-block-start: var(--bw) solid var(--hx-line);
+/* A low window (a phone whose keyboard is open): the log gives its own room away first, so that the rows pinned under it stay whole. */
+@media (height < 480px) {
+  .root[data-size=xs] .column { padding-block: 0; }
 }
+
+/* Space sets two turns apart, no line: the answer's foot has its room above this. */
+.turn + .turn { margin-block-start: var(--sp-5); }
+
+/* When the talk went on (kit/chat/dayLine.ts), and what is not there any more: small, quiet, in the middle. */
+.dayLine {
+  margin: var(--sp-6) 0 var(--sp-4);
+  color: var(--hx-muted);
+  font: var(--t-small);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.dayLine:first-child { margin-block-start: 0; }
 
 .turn + .turn[data-section] { margin-block-start: var(--sp-4); }
 
 .turn[data-section] + .turn {
   margin-block-start: var(--conv-gap-group);
-  padding-block-start: 0;
-  border-block-start: 0;
 }
+
+/* A section's name that only a screen reader is told takes no room: when it comes (the first answer of a visit is filed) nothing moves. */
+.turn + .turn[data-unseen] { margin: 0; }
+.turn + .turn[data-unseen] + .turn { margin-block-start: var(--sp-5); }
+
+.turn[data-unseen]:first-child + .turn { margin-block-start: 0; }
 
 .turn + .gate,
 .gate + .gate,
@@ -99,10 +132,34 @@
 /* An outcome line belongs to what it is about: a row under it, not a group apart. */
 .blk + .blk[data-k=line] { margin-block-start: var(--conv-gap-row); }
 
+/* An answer that goes on under the name above it: its own is for a screen reader. */
+.quietAuthor {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.quietAuthor + .blk { margin-block-start: var(--conv-gap-group); }
+
+/* Under the person's message there is its foot (.msgCopy_under). */
+.blk[data-k=user] + .blk[data-k=author] { margin-block-start: var(--sp-6); }
+.blk[data-k=user]:last-child { padding-block-end: var(--sp-4); }
+
+/* What the running step works on, and how many there were: beside the verb, cut before the time. */
+.workWhat {
+  flex: 1 1 0%;
+  overflow: hidden;
+  min-inline-size: 0;
+  font: var(--t-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+
 .muted { margin: 0; color: var(--hx-muted); font: var(--t-small); }
 .bad { color: var(--hx-danger); }
-.section > * { margin: 0; font: inherit; }
-.section { margin: 0; font: var(--t-body-strong); }
 .line { margin: 0; color: var(--hx-muted); font: var(--t-small); }
 .reading { display: flex; flex-direction: column; gap: var(--sp-3); }
 .saved { margin-block-end: var(--sp-4); }
@@ -128,17 +185,19 @@ p.bad { color: var(--hx-danger); }
 
 /* A sent message at the end edge. Rich requests keep a neutral well for their disclosures and files. */
 .userWrap {
+  position: relative; /* its foot's containing block */
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   gap: var(--sp-1);
 }
 
-/* The bubble and its Copy beside it (MessageCopy): the bubble always leaves the icon's width free. */
+/* The same room from a head to its words as in a Bot's conversation. */
+.userWrap > [data-author] { margin-block-end: var(--sp-1); }
+
 .userRow {
-  position: relative;
   min-inline-size: 0;
-  max-inline-size: min(80%, 100% - var(--icon-hit));
+  max-inline-size: 80%;
 }
 
 .user {
@@ -155,10 +214,71 @@ p.bad { color: var(--hx-danger); }
   white-space: pre-wrap;
 }
 
-.user:has(> :only-child) {
-  background: var(--hx-ink);
-  border-color: var(--hx-ink);
-  color: var(--hx-on-ink);
+.userWrap[data-incoming] { align-items: flex-start; }
+
+/* The person's own message: a quiet blue plate, the one look of AI and Bots, in both themes. */
+.root { --chat-me: var(--me-bg); --chat-me-line: var(--me-line); }
+
+.userWrap:not([data-incoming]) .user:has(> :only-child, > [data-sent-page]:last-child) {
+  border-color: var(--chat-me-line);
+  background: var(--chat-me);
+  color: var(--hx-ink);
+}
+
+/* The log and, over its upper edge or in its margin, the outline (kit/chat/Outline). */
+.stage { position: relative; display: flex; flex: 1 1 0; flex-direction: column; min-block-size: 0; }
+
+/* Only the results (`data-short`): each request, its answer's first lines, then what came out. A turn at work is shown whole. */
+.whole { margin-block-end: var(--sp-6); }
+.root[data-short] .turn:not([data-writing]) > [data-k=steps],
+.root[data-short] .turn:not([data-writing]) > [data-k=decided],
+.root[data-short] .turn:not([data-writing]) [data-reply-foot],
+.root[data-short] .turn:not([data-writing]) [data-result-row] ul { display: none; }
+.root[data-short] .turn:not([data-writing]) [data-result-row] { margin-block-end: var(--sp-4); }
+.root[data-short] .turn:not([data-writing]) [data-prose] > :not(:first-child) { display: none; }
+.root[data-short] .turn:not([data-writing]) [data-prose] > :is([role=heading], [data-leads]):first-child + * { display: block; }
+.root[data-short] .turn:not([data-writing]) [data-prose] > p { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+
+/* At the box (`atBox`): what waits or works stands on the message box's upper edge, as wide as the box; the two are one shape.
+   `--edge`: solid, the box's own line (Conversation.module.css --deck-line). */
+.root[data-at-box] { --edge: color-mix(in srgb, var(--hx-ink) 34%, var(--hx-card)); }
+
+/* The living line: a tab on the same edge. */
+.root[data-at-box] .work {
+  inline-size: calc(100% - 2 * var(--conv-inset) - 10px);
+  max-inline-size: calc(var(--conv-col) - 10px);
+  min-block-size: 38px;
+  margin-block: calc(var(--notch) + var(--bw)) 0;
+  padding: var(--sp-half) 6px var(--sp-half) 10px;
+  border: 0;
+  border-radius: 0;
+  background: var(--hx-fill);
+  box-shadow:
+    var(--notch-start) var(--hx-fill), var(--notch-end) var(--hx-fill), var(--notch-top) var(--hx-fill),
+    var(--notch-start) var(--bw) var(--edge), var(--notch-end) var(--bw) var(--edge), var(--notch-top) var(--bw) var(--edge);
+}
+
+/* A look with corners of its own (kit/pro): round above, and cut off below, where the message box goes on. */
+:global(:root[data-hx-skin]) .root[data-at-box] .work:not([data-over]) {
+  --ground: var(--hx-card);
+
+  border-radius: var(--list-nav-radius) var(--list-nav-radius) 0 0;
+  box-shadow: 0 0 0 var(--notch) var(--ground), 0 0 0 calc(var(--notch) + var(--bw)) var(--edge);
+  clip-path: inset(calc(-1 * (var(--notch) + var(--bw))) calc(-1 * (var(--notch) + var(--bw))) 0);
+}
+
+:global(:root[data-hx-skin]) .root[data-at-box] .work:not([data-over]) { --ground: var(--hx-fill); }
+
+/* "Catching up" with no bar before it: a small label over the log's lower edge (StatusSlot `over`), as wide as its words. */
+.root[data-size] .work[data-over] {
+  inline-size: fit-content;
+  min-block-size: 28px;
+  margin-block: 0 var(--sp-2);
+  padding: 0 var(--sp-3);
+  border: var(--bw) solid var(--hx-line);
+  border-radius: var(--r-1);
+  background: var(--hx-card);
+  box-shadow: none;
 }
 
 .root[data-size=xs] .userRow { max-inline-size: calc(100% - var(--icon-hit)); }
@@ -256,7 +376,7 @@ p.bad { color: var(--hx-danger); }
   min-inline-size: 0;
 }
 
-/* The working bar: pinned under the transcript, in the column's flow (never an overlay), as wide as the column. One element for
+/* The working bar: pinned under the transcript, in the column's flow (only "Catching up" by itself lies over it), as wide as the column. One element for
    the whole run (SessionView's useSteadyPhase), in a StatusSlot that opens and closes: the log above it follows its end through
    the change, so the text glides instead of jumping by the bar's height. In a look with round corners the mark and Stop's
    word keep clear of them: --sp-3 and --sp-4 from the edge, where a square bar keeps --sp-2 at both ends.
@@ -283,16 +403,23 @@ p.bad { color: var(--hx-danger); }
   font: var(--t-small);
 }
 
+.workLamp { display: grid; flex: none; place-items: center; inline-size: 24px; block-size: 24px; }
+
 .workMark {
   display: grid;
   place-items: center;
   flex: none;
-  inline-size: var(--btn-h-sm);
-  block-size: var(--btn-h-sm);
+  inline-size: 24px;
+  block-size: 24px;
   border-radius: var(--r-0);
   color: var(--hx-acc);
   background: var(--hx-acc-ink);
 }
+
+/* Asking what happened meanwhile: one quiet line, said only where it lasts (steadyPhase.ts). */
+.work[data-phase=catching_up] { grid-template-columns: minmax(0, 1fr) auto; }
+.work[data-phase=catching_up] .workWords { color: var(--hx-muted); font: inherit; }
+.work[data-phase=catching_up] .workEnd { grid-column: 2; }
 
 .work[data-phase=waiting] .workMark { background: var(--hx-acc-soft); }
 .work[data-phase=lost] .workMark { background: var(--hx-fill); }
@@ -356,6 +483,7 @@ p.bad { color: var(--hx-danger); }
 .workEnd { --words-end: 1; display: inline-flex; grid-column: 3; justify-self: end; }
 
 @container conv (width < 600px) {
+  .work[data-phase=waiting] { padding-block: 0; }
   .workBody { column-gap: var(--sp-2); }
   .workStep { order: 1; flex-basis: 100%; }
   .workMeta { margin-inline-start: 0; }
@@ -363,7 +491,6 @@ p.bad { color: var(--hx-danger); }
 
 /* Forced colours: the trail's lines keep a system colour (the toggle's focus is the kit TextButton's). */
 @media (forced-colors: active) {
-  .turn + .turn { border-block-start-color: CanvasText; }
   .work { border-color: CanvasText; }
 }
 

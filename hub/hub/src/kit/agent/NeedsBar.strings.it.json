@@ -1,5 +1,5 @@
 {
-  "needs.label": "In attesa di te",
+  "needs.label": "Richiede il tuo intervento",
   "needs.more": "+{{n}}",
   "needs.show": "Mostra",
   "needs.whoWaits": "{{who}} attende il tuo OK:",
@@ -7,5 +7,5 @@
   "needs.approve": "Consentire {{what}}?",
   "needs.approveTool": "Consentire questa azione?",
   "needs.askQuestion": "C'è una domanda in attesa.",
-  "needs.aria": "In attesa di te"
+  "needs.aria": "Richiede il tuo intervento"
 }

@@ -1,6 +1,7 @@
 // The shell's Bot alert end to end over core's reads: LiveShellData mounts it, so it works on every page; with alerts on, a Bot that
 // starts waiting while the tab is hidden alerts once, and nothing is read or said with alerts off. The rules themselves are
 // notify/botAlert.test.tsx's, notify/botWatch.test.ts's and core/bots.away.test.tsx's.
+import '@app/fixtures';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';

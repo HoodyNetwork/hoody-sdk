@@ -9,6 +9,7 @@
 //     sits at the drawer layer, so a Dialog opens over it; one opened while a Dialog is open sits above that Dialog.
 //   Tooltip: a control's name or shortcut on hover or keyboard focus, with optional extra lines (one fact each).
 //     IconButton has its own; use InfoTip instead for an explanation a touch user must reach.
+import './windowStyle.css';
 import { type ReactElement, type ReactNode, type RefObject, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import {
@@ -18,31 +19,39 @@ import {
   Modal,
   ModalOverlay,
   Popover as AriaPopover,
+  Pressable,
   Tooltip as AriaTooltip,
   TooltipTrigger,
 } from 'react-aria-components';
-import { IconButton, cx } from '../controls/Button';
+import { IconButton, cameBack, cx } from '../controls/Button';
 import { Kbd } from '../controls/Kbd';
+import { frameEdge } from '../hubFrame';
 import { CardScopeReset } from '../layouts/CardEdge';
 import { useStrings } from '../strings';
-import { OverlayClosedNotice, openCount, useCloseOnContextEnd, useFocusReturn, useIsPhone, useOverlayStack } from './shared';
+import { OverlayClosedNotice, POPOVER_OFFSET, useCloseOnContextEnd, useFocusReturn, useIsPhone, useOpenedOverDialog, useOverlayStack } from './shared';
 import strings from './strings.en.json';
 import btn from '../controls/Button.module.css';
+import type { PixelSignName } from '../PixelSign';
+import { TipParts } from './TipParts';
 import { usePanelViewport } from './usePanelViewport';
 import footRow from './footRow.module.css';
+import sheet from './PhoneSheet.module.css';
 import s from './Popover.module.css';
 
 export type PopoverWidth = 'sm' | 'md' | 'lg' | 'picker' | 'form' | 'wide' | 'browse' | 'bell';
 
 export interface PopoverProps {
-  /** The pressable that opens it (a kit Button or IconButton). */
-  trigger: ReactElement;
+  /** The pressable that opens it (a kit Button or IconButton). Null: the caller opens it (`isOpen`) and says where it stands
+   *  (`anchor`), as a menu's own entry does. */
+  trigger: ReactElement | null;
   /** Accessible name of the popover dialog. */
   label: string;
   /** Title shown above the content. */
   title?: string;
+  /** How many the content lists, finished text ("3"), quiet after the title. */
+  count?: string;
   /** Preferred position relative to the trigger. */
-  placement?: 'bottom start' | 'bottom end' | 'bottom' | 'top' | 'top start' | 'top end' | 'start' | 'end';
+  placement?: 'bottom start' | 'bottom end' | 'bottom' | 'top' | 'top start' | 'top end' | 'start' | 'end' | 'end top';
   /** sm 280, md 320 (default), lg 360, picker 440, form 480 (a picker with a pinned footer), wide 640, browse 920, bell 400;
    *  never past the screen. */
   width?: PopoverWidth;
@@ -68,7 +77,7 @@ export interface PopoverProps {
 }
 
 /** Anchor temporary content to an interactive trigger. */
-export function Popover({ trigger, label, title, placement = 'bottom start', width = 'md', phone = 'popover', flush, isOpen, onOpenChange, children, className, anchor, underDialog }: PopoverProps) {
+export function Popover({ trigger: given, label, title, count, placement = 'bottom start', width = 'md', phone = 'popover', flush, isOpen, onOpenChange, children, className, anchor, underDialog }: PopoverProps) {
   const isPhone = useIsPhone();
   // Held here when the caller does not control it: the phone sheet needs the open state for the overlay plumbing.
   const [ownOpen, setOwnOpen] = useState(false);
@@ -80,12 +89,14 @@ export function Popover({ trigger, label, title, placement = 'bottom start', wid
     if (isOpen === undefined) setOwnOpen(next);
     onOpenChange?.(next);
   };
+  // React Aria's trigger still needs a pressable child: hidden and off, it is never pressed or seen.
+  const trigger = given ?? <Pressable isDisabled><button type="button" hidden tabIndex={-1} aria-label={label} /></Pressable>;
   const content = (close: () => void) => (typeof children === 'function' ? children(close) : children);
   if (isPhone && phone === 'sheet') {
     return (
       <DialogTrigger isOpen={open} onOpenChange={setOpen}>
         {trigger}
-        <SheetFrame title={title ?? label} isOpen={open} onOpenChange={setOpen}>
+        <SheetFrame title={title ?? label} count={count} isOpen={open} onOpenChange={setOpen}>
           {(close) => content(close)}
         </SheetFrame>
       </DialogTrigger>
@@ -94,13 +105,14 @@ export function Popover({ trigger, label, title, placement = 'bottom start', wid
   return (
     <DialogTrigger isOpen={open} onOpenChange={setOpen}>
       {trigger}
-      <AriaPopover placement={placement} offset={8} className={cx(s.popover, s[width], underDialog && s.underDialog, className)} {...(anchor ? { triggerRef: anchor } : {})}>
+      <AriaPopover data-window-frame="popup" placement={placement} offset={POPOVER_OFFSET} {...frameEdge()} className={cx(s.popover, s[width], underDialog && s.underDialog, className)} {...(anchor ? { triggerRef: anchor } : {})}>
         <AriaDialog className={cx(s.dialog, flush && s.flush)} aria-label={label}>
           {({ close }) => (
             <>
               {title && (
                 <Heading slot="title" className={s.title}>
                   {title}
+                  {count && <span className={s.count}>{` ${count}`}</span>}
                 </Heading>
               )}
               <CardScopeReset>{content(close)}</CardScopeReset>
@@ -142,6 +154,7 @@ export function Sheet({ isOpen, onOpenChange, title, actions, footer, overlayId,
 
 interface SheetFrameProps {
   title: string;
+  count?: string | undefined;
   actions?: ReactNode;
   footer?: ReactNode;
   isOpen: boolean;
@@ -150,51 +163,31 @@ interface SheetFrameProps {
   children: ReactNode | ((close: () => void) => ReactNode);
 }
 
-function SheetFrame({ title, actions, footer, overlayId, isOpen, onOpenChange, children }: SheetFrameProps) {
+function SheetFrame({ title, count, actions, footer, overlayId, isOpen, onOpenChange, children }: SheetFrameProps) {
   const t = useStrings(strings);
   const viewport = usePanelViewport(isOpen);
   useOverlayStack('sheet', isOpen);
   useFocusReturn(isOpen);
   useCloseOnContextEnd(isOpen, () => onOpenChange(false));
-  // Judged once as it opens: a sheet opened while a Dialog is open is drawn above it (the Dialog's layer). A Dialog
-  // that opens in the same commit registers itself in an effect, after this render, so the count is read again once
-  // that commit's effects have all run. A Dialog opened later is drawn above the sheet and changes nothing here.
-  const openedOver = useRef(false);
-  const was = useRef(false);
-  if (isOpen && !was.current) openedOver.current = openCount('dialog') > 0;
-  was.current = isOpen;
-  const [foundLate, setFoundLate] = useState(false);
-  useEffect(() => {
-    if (!isOpen) {
-      setFoundLate(false);
-      return;
-    }
-    let alive = true;
-    queueMicrotask(() => {
-      if (alive && openCount('dialog') > 0) setFoundLate(true);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [isOpen]);
-  const overDialog = openedOver.current || foundLate;
+  const overDialog = useOpenedOverDialog(isOpen);
   return (
     <ModalOverlay isOpen={isOpen} onOpenChange={onOpenChange} isDismissable className={s.sheetScrim} data-over-dialog={overDialog ? '' : undefined}>
-      <Modal ref={viewport} className={s.sheet}>
+      <Modal data-window-frame="sheet" ref={viewport} className={cx(s.sheet, sheet.frame, sheet.tall)}>
         <OverlayClosedNotice />
         <AriaDialog className={s.sheetDialog} data-hub-overlay={overlayId} aria-label={title}>
           {({ close }) => (
             // The whole sheet is the new surface: its actions and footer as well as its body.
             <CardScopeReset>
-              <header className={s.sheetHead}>
+              <header className={cx(s.sheetHead, sheet.head)}>
                 <IconButton icon="arrow-left" label={t('close')} shortcut="Esc" onPress={close} />
                 <Heading slot="title" className={s.sheetTitle}>
                   {title}
+                  {count && <span className={s.count}>{` ${count}`}</span>}
                 </Heading>
                 {actions}
               </header>
               <div className={s.sheetBody}>{typeof children === 'function' ? children(close) : children}</div>
-              {footer && <footer className={cx(s.sheetFoot, footRow.row)}>{footer}</footer>}
+              {footer && <footer className={cx(s.sheetFoot, sheet.foot, footRow.row)}>{footer}</footer>}
             </CardScopeReset>
           )}
         </AriaDialog>
@@ -211,6 +204,9 @@ export interface TooltipProps {
   children: ReactElement;
   /** The tip's first line: the name, or the one sentence. */
   content: string;
+  /** What the sentence is about, with its sign: the tip is then an explanation (TipParts), not a name alone. */
+  name?: string;
+  sign?: PixelSignName;
   /** More lines under `content`, one fact each (a place, a state, a count sentence), read top to bottom; empty lines
    *  are left out. The tip then draws as IconButton's stacked tip. */
   lines?: readonly string[];
@@ -228,7 +224,7 @@ export interface TooltipProps {
 }
 
 /** Describe a trigger on hover or keyboard focus. */
-export function Tooltip({ children, content, lines, isolate = false, shortcut, placement = 'top', isDisabled, ...data }: TooltipProps) {
+export function Tooltip({ children, content, name, sign, lines, isolate = false, shortcut, placement = 'top', isDisabled, ...data }: TooltipProps) {
   const [open, setOpen] = useState(false);
   const more = (lines ?? []).filter((line) => line !== '');
   const shown = (line: string): ReactNode => (isolate ? <bdi>{line}</bdi> : line);
@@ -248,17 +244,23 @@ export function Tooltip({ children, content, lines, isolate = false, shortcut, p
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
   }, [open]);
+  // As IconButton's label: not for focus that only comes back, but a button that is off says why.
+  const change = (next: boolean) => {
+    if (!next || !cameBack() || document.activeElement?.getAttribute('aria-disabled') === 'true') setOpen(next);
+  };
   return (
-    <TooltipTrigger delay={400} closeDelay={0} isOpen={open && !isDisabled} onOpenChange={setOpen} isDisabled={isDisabled}>
+    <TooltipTrigger delay={400} closeDelay={0} isOpen={open && !isDisabled} onOpenChange={change} isDisabled={isDisabled}>
       {children}
-      <AriaTooltip placement={placement} offset={6} className={btn.tooltip} {...data}>
-        {more.length > 0 ? (
-          <span className={btn.tipStack}>
-            <span>{shown(content)}</span>
-            {more.map((line, i) => (
-              <span key={i}>{shown(line)}</span>
-            ))}
-          </span>
+      <AriaTooltip placement={placement} offset={name || more.length > 0 ? 11 : 8} className={btn.tooltip} data-tp-card={name || more.length > 0 ? '' : undefined} {...data}>
+        {name || more.length > 0 ? (
+          <TipParts sign={sign} title={name ?? shown(content)}>
+            <span className={btn.tipStack}>
+              {name && <span>{shown(content)}</span>}
+              {more.map((line, i) => (
+                <span key={i}>{shown(line)}</span>
+              ))}
+            </span>
+          </TipParts>
         ) : (
           shown(content)
         )}

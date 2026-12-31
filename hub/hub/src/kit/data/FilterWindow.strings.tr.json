@@ -1,0 +1,13 @@
+{
+  "chosen": "Seçilen filtreler",
+  "remove": "Kaldır: {{name}}, {{value}}",
+  "shows": "Gösterilen: {{shown}} / {{total}}",
+  "lead": "Neyi görmek istediğinizi seçin",
+  "kinds": "Filtre türleri",
+  "clearKind": "Temizle",
+  "find": "{{name}} içinde bul",
+  "none": "Bu adda bir şey yok.",
+  "chosenCount": "{{count}} seçildi",
+  "done": "Bitti",
+  "showResults": "Göster: {{shown}} / {{total}}"
+}

@@ -2,11 +2,12 @@
 // any more) and its control is left out, so a destination is asked of the shell, never written as a
 // path here.
 import { followPageLink, useGo, usePageLink } from '@kit';
+import { links as aiLinks } from '../ai/links';
 import { links as computersLinks } from '../computers/links';
 import { links as supportLinks } from '../support/links';
 import { links } from './links';
 
-export type Place = 'market' | 'computers' | 'support';
+export type Place = 'market' | 'computers' | 'support' | 'ai';
 
 const HUB_PATH: Record<Place, string> = {
   // The Bare metal view of this page, never the old /market route: leaving /billing would drop the suspension the page
@@ -14,6 +15,8 @@ const HUB_PATH: Record<Place, string> = {
   market: links.servers(),
   computers: computersLinks.servers,
   support: supportLinks.list,
+  // Models & keys, where one connects an AI plan of one's own.
+  ai: aiLinks.list,
 };
 
 /** `open` goes to the page inside the Hub; null when this load does not serve it (nowhere to send the person). */

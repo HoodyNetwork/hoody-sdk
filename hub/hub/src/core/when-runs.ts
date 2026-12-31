@@ -7,18 +7,21 @@
 //   - Each word is given out once. It is bound to the account it was left for, and lives in this tab only.
 //   - A list that lacks the computer (another realm, a later page) proves nothing: the word stays.
 import { computerStanding } from './computer';
+import { capture, type Ctx } from './ctx';
 
 interface Row { readonly id: string; readonly status?: unknown; readonly server_expired?: unknown }
 
 /** A computer that runs now, and the word left for it. */
 export interface RunsNow { readonly id: string; readonly say: () => void }
 
-const words = new Map<string, (row: Row) => void>();
+type Say<R> = (row: R, from: Ctx) => void;
+const words = new Map<string, Say<Row>>();
 const keyOf = (account: string | null, id: string) => `${account ?? ''}\u0000${id}`;
 
-/** Leaves what to say once this computer runs; `say` gets its row as the list has it then. */
-export function whenRuns<R extends Row>(account: string | null, id: string, say: (row: R) => void): void {
-  words.set(keyOf(account, id), say as (row: Row) => void);
+/** Leaves what to say once this computer runs; `say` gets its row as the list has it then, and the account and realm of that list:
+ *  the word can come a moment later, when the person has gone to another realm. */
+export function whenRuns<R extends Row>(account: string | null, id: string, say: Say<R>): void {
+  words.set(keyOf(account, id), say as Say<Row>);
 }
 
 /** The computers among the list's newest rows that run now and have a word left for them. */
@@ -32,7 +35,9 @@ export function nowRunning(account: string | null, rows: readonly Row[]): RunsNo
     const standing = computerStanding(row);
     if (standing === 'starting') continue;
     words.delete(key);
-    if (standing === 'running') due.push({ id: row.id, say: () => say(row) });
+    if (standing !== 'running') continue;
+    const from = capture();
+    due.push({ id: row.id, say: () => say(row, from) });
   }
   return due;
 }

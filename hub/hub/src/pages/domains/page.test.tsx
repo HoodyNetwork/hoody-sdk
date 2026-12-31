@@ -144,14 +144,20 @@ describe('rules', () => {
 describe('screens on fixtures', () => {
   it('lists the domains, the ones that need a look first', async () => {
     await renderPage(page);
-    const table = await screen.findByRole('table', { name: strings['list.title'] });
+    const table = await screen.findByRole('table', { name: strings['adr.all'] });
     await within(table).findByText('ada.dev');
-    expect(within(table).getAllByRole('row').length).toBeGreaterThan(10);
+    // Ten to a page, under the head row.
+    await waitFor(() => expect(within(table).getAllByRole('row').length).toBeGreaterThan(10));
   });
-  it('an empty account leads to Find a domain', async () => {
-    await renderPage(page, { state: 'empty' });
-    expect(await screen.findByText(strings['empty.title'])).toBeTruthy();
-    expect(screen.getAllByRole('button', { name: strings['find.go'] }).length).toBeGreaterThan(0);
+  it('an empty account leads to a new address, and from there to Find a domain', async () => {
+    const user = userEvent.setup();
+    const r = await renderPage(page, { state: 'empty' });
+    expect(await screen.findByText(strings['adr.empty'])).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: strings['adr.new'] }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByText(strings['eg.buy']));
+    await user.click(await within(dialog).findByRole('button', { name: strings['buy.domain'] }));
+    await waitFor(() => expect(r.router.state.location.pathname).toBe('/domains/new'));
   });
   it('an access key sees where domains open, and nothing is read', async () => {
     await renderPage(page, { state: 'accessKey' });
@@ -176,7 +182,7 @@ describe('screens on fixtures', () => {
     expect(screen.queryByText('192.0.2.21')).toBeNull();
   });
   it('point: the records in the way are listed before the press, and Point waits for Replace', async () => {
-    await renderPage(page, { path: '/domains/acme-storefront.com?tab=point' });
+    await renderPage(page, { path: '/domains/acme-staging.com?tab=point' });
     await waitFor(() => expect(screen.getAllByText(/in the way/).length).toBeGreaterThan(0));
   });
 });

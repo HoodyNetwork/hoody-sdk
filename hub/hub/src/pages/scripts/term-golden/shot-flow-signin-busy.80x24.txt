@@ -10,7 +10,7 @@
  │ ● atlas ▾                                                                  █
  Address                                                                      █
  │ /count-last-week                                                     ✓ Free█
- https://atlas-exec-1.cloud.example.test/count-last-week [copy] ⓘ             ▀
+ https://atlas-exec-1.cloud.example.test/count-last-week [copy] ⓘ
  When it runs
  ┌────────────────────────────────────┐ ┌────────────────────────────────────┐
  │ (•) Only when its address is       │ │ ( ) Also on a schedule             │

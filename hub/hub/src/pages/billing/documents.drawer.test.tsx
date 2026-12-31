@@ -5,9 +5,10 @@
 // it showed and opens the replacement.
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { resetChanges } from '@core/changes';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { docDate } from './documents/columns';
-import { DOC_IDS, EXTRA_IDS, docRules, docsSent, resetDocsFixture } from './documents/fixtures';
+import { DOC_IDS, EXTRA_IDS, SHEET_IDS, docRules, docsSent, resetDocsFixture } from './documents/fixtures';
+import paper from './documents/paper.strings.en.json';
 import page from './page';
 import s from './strings.en.json';
 
@@ -36,9 +37,31 @@ describe('Documents: the document drawer', { timeout: 90_000 }, () => {
     expect(d.querySelector('[data-ledger-total] dd')).toHaveTextContent(/^\$5\.00$/);
     expect(within(d).getAllByText('−$5.00')).toHaveLength(1);
     await userEvent.keyboard('{Escape}');
-    const row = (await screen.findByText('CN-20261215-000001', undefined, T)).closest('[role="row"], tr') as HTMLElement;
+    const row = (await screen.findByText('CN-20261217-000001', undefined, T)).closest('[role="row"], tr') as HTMLElement;
     expect(row.textContent).toContain('$5.00');
     expect(row.textContent).not.toContain('−');
+  });
+
+  it('marks all it stands in, up to the page, for the print; closed, the marks are gone', async () => {
+    await renderPage(page, { path: at(DOC_IDS.rental) });
+    const d = await drawer();
+    const sheet = await waitFor(() => d.querySelector('[data-document-paper]') as HTMLElement ?? Promise.reject(new Error('no sheet')), T);
+    const holds = [...document.querySelectorAll('*')].filter((el) => el !== sheet && el.contains(sheet));
+    expect(holds).toContain(document.body);
+    expect([...document.querySelectorAll('[data-paper-way]')]).toEqual(holds);
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(document.querySelectorAll('[data-paper-way]')).toHaveLength(0), T);
+  });
+
+  it('the payment stands there shortened, never whole; its button copies the whole one', async () => {
+    await renderPage(page, { path: at(DOC_IDS.rental) });
+    const d = await drawer();
+    const copy = await within(d).findByRole('button', { name: paper['payment.copy'] }, T);
+    expect(factValues(d, s['doc.f.payment'])).toEqual([expect.stringMatching(/^[0-9a-f]{4}…[0-9a-f]{4}$/)]);
+    expect(d.textContent).not.toMatch(/[0-9a-f]{24}/);
+    const whole = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined);
+    await userEvent.click(copy);
+    await waitFor(() => expect(whole).toHaveBeenCalledWith(expect.stringMatching(/^[0-9a-f]{24}$/)), T);
   });
 
   it('shows the buyer as issued, not the billing details saved since', async () => {
@@ -46,12 +69,12 @@ describe('Documents: the document drawer', { timeout: 90_000 }, () => {
     // Change the saved city first.
     await screen.findByText('Acme Client Ltd', undefined, T);
     await userEvent.click(await screen.findByRole('button', { name: s['doc.profile.edit'] }, T));
-    const ed = await screen.findByRole('dialog', { name: s['doc.edit.title'] }, T);
+    const ed = await screen.findByRole('group', { name: s['doc.edit.title'] }, T);
     const city = within(ed).getByRole('textbox', { name: new RegExp(`^${s['doc.f.city']}`) });
     await userEvent.clear(city);
     await userEvent.type(city, 'Porto');
     await userEvent.click(within(ed).getByRole('button', { name: s['doc.edit.save'] }));
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: s['doc.edit.title'] })).toBeNull(), T);
+    await waitFor(() => expect(screen.queryByRole('group', { name: s['doc.edit.title'] })).toBeNull(), T);
     // The invoice still shows Lisbon.
     await userEvent.click(await screen.findByText('INV-20261217-000001', undefined, T));
     const d = await drawer();
@@ -71,7 +94,7 @@ describe('Documents: the document drawer', { timeout: 90_000 }, () => {
 
   it("a credit note opens its original", async () => {
     await renderPage(page, { path: at(DOC_IDS.credit) });
-    const d = await screen.findByRole('dialog', { name: 'Credit note CN-20261215-000001' }, T);
+    const d = await screen.findByRole('dialog', { name: 'Credit note CN-20261217-000001' }, T);
     await userEvent.click(await within(d).findByRole('button', { name: 'Invoice INV-20261217-000001' }, T));
     await screen.findByRole('dialog', { name: 'Invoice INV-20261217-000001' }, T);
   });
@@ -110,6 +133,41 @@ describe('Documents: the document drawer', { timeout: 90_000 }, () => {
     expect(reissues()[0]!.body).toEqual({ expected_profile_version: 1 });
     const next = await screen.findByRole('dialog', { name: /^Invoice INV-20261217-0001\d\d$/ }, T);
     await within(next).findByText('Acme Client Ltd', undefined, T);
+  });
+
+  it('Print prints the sheet, the number has its copy button, and a paid invoice does not say it is open', async () => {
+    // The test browser has no print: this one notes the sheet that stands on the page as it is called.
+    const printed: string[] = [];
+    vi.stubGlobal('print', () => printed.push(Array.from(document.querySelectorAll('[data-document-paper]'), (x) => x.textContent).join(' | ')));
+    await renderPage(page, { path: at(DOC_IDS.rental) });
+    const d = await drawer();
+    expect(await within(d).findByRole('button', { name: new RegExp(paper['number.copy']) }, T)).toBeEnabled();
+    expect(within(d).queryByText(/^Not paid/)).toBeNull();
+    expect(within(d).queryByRole('link', { name: paper.pay })).toBeNull();
+    await userEvent.click(within(d).getByRole('button', { name: paper.print }));
+    expect(printed).toHaveLength(1);
+    expect(printed[0]).toContain('INV-20261217-000001');
+    expect(printed[0]).not.toContain(' | ');
+    vi.unstubAllGlobals();
+  });
+
+  it('an invoice names its server, its days and the payment, and leads to the server', async () => {
+    await renderPage(page, { path: at(SHEET_IDS.server), rules: docRules({ sheets: true }) });
+    const d = await drawer();
+    await within(d).findByText('Server Swift Otter, Singapore', undefined, T);
+    expect(within(d).getByText('Dec 17, 2026 to Jan 16, 2027')).toBeInTheDocument();
+    expect(factValues(d, s['doc.f.payment'])[0]).toMatch(/^ac00…003c/);
+    expect(within(d).getByRole('link', { name: 'Open Swift Otter' }).getAttribute('href')).toContain('server=a1b2c3d4e5f60718293a4b01');
+  });
+
+  it('an unpaid invoice says so, and Pay now leads to the payment of its server', async () => {
+    await renderPage(page, { path: at(SHEET_IDS.unpaid), rules: docRules({ sheets: true }) });
+    const d = await drawer();
+    await within(d).findByText('Not paid · issued Dec 17, 2026', undefined, T);
+    const href = within(d).getByRole('link', { name: paper.pay }).getAttribute('href') ?? '';
+    expect(href).toContain('checkout=pay');
+    expect(href).toContain('sub=a1b2c3d4e5f60718293a4b02');
+    expect(within(d).getByRole('button', { name: s['doc.download'] })).toBeEnabled();
   });
 
   it('with no billing details saved, Request replacement says to add them first', async () => {
@@ -159,9 +217,10 @@ describe('Documents: the document drawer', { timeout: 90_000 }, () => {
   it('shows the item details, the seller (no role label, as the PDF), its parent company and tax statement, and what was credited', async () => {
     await renderPage(page, { path: at(EXTRA_IDS.splitSale), rules: docRules({ extra: true }) });
     const d = await screen.findByRole('dialog', { name: 'Invoice INV-20261217-000052' }, T);
-    await within(d).findByText(s['doc.drawer.items'], undefined, T);
-    const lines = Array.from(d.querySelectorAll('dt'), (dt) => dt.textContent ?? '').filter((x) => x.startsWith('Dedicated server rental'));
-    expect(lines).toEqual(['Dedicated server rental · Server amber-falcon, Example City · 16 vCPU, 64 GB memory']);
+    // One item, its lines under each other as the PDF prints them.
+    const item = (await within(d).findByText('Dedicated server rental', undefined, T)).closest('dt')!;
+    expect(Array.from(item.children, (x) => x.textContent).slice(0, 3)).toEqual(['Dedicated server rental', 'Server amber-falcon, Example City', '16 vCPU, 64 GB memory']);
+    expect(item.nextElementSibling).toHaveTextContent('$34.90');
     // The record still carries role_label 'Reseller'; the drawer shows the name alone, as the PDF does.
     expect(factValues(d, s['doc.seller.name'])).toEqual(['Hoody Example Seller']);
     expect(within(d).queryByText(/Reseller|Merchant of record/)).toBeNull();

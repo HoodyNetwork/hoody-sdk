@@ -2,16 +2,17 @@
  ▌Chats   Agents   Automations   Knowledge   Settings                          █
                                                                                █
                                                                                █
-        What should we do?                                                     █
+ What should we do?                                                            █
  Give an agent a task on atlas, or just chat with a model. To use another      █
  computer, pick it in the top bar.                                             █
  ■ Personal · ✓ atlas (Running) · SG Swift Otter                               █
                                                                                █
                                                                                █
+ ! This chat tries to start with Allow everything on                           █
  ┌───────────────────────────────────────────────────────────────────────────┐ █
  │ Ask anything, or describe a task…                                         │ █
  └───────────────────────────────────────────────────────────────────────────┘ █
- [+ Attach a file]  [/ Commands]  [General] [Hoody Free ▂▄___] [! Options]     █
+ [+ Attach a file]  [/ Commands]  [General] [Hoody Free ▂▄___] [! Options]
  [Send ↵]
  Enter send · Alt+Enter or Ctrl+J new line · / commands · PgUp scroll
 
@@ -20,5 +21,4 @@
  │   ✓                   │ │   ✦               →   │ │   →                   │
  │   Work on this        │ │   Just chat           │ │   Work in a folder    │
  │   computer            │ │   Ask questions and   │ │   Pick a project      │
- │   Give the agent a    │ │   get answers.        │ │   folder: its         │
  Typing · Esc leaves the field · Ctrl+K commands

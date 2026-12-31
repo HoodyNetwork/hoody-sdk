@@ -1,28 +1,32 @@
-// Public hrefs of the logs page: the only file other pages may import from this folder.
-const q = (o: Record<string, string | undefined>) => {
-  const s = Object.entries(o).filter(([, v]) => v).map(([k, v]) => `${k}=${encodeURIComponent(v as string)}`).join('&');
-  return s ? `/logs?${s}` : '/logs';
-};
+// Public hrefs of the logs page, and the "Logs" entry of whatever has a log: the only file other pages may import from this folder.
+import { followPageLink, useGo, usePageLink, useStrings, type RowActionEntry } from '@kit';
+import { logsAddress as q, logsLinkFor, type LogsLinkOptions } from '@kit/pure';
+import { useCallback } from 'react';
+import thingStrings from './thing.strings.en.json';
 
-export interface LogsLinkOptions {
-  computer?: string;
-  source?: 'everything' | 'visits' | 'bots' | 'changes' | 'scripts' | 'programs' | 'account' | 'helper' | 'decisions';
-  severity?: 'problems' | 'failed';
-  window?: '15m' | '1h' | '24h' | '7d';
-  program?: string;
-  port?: number;
-  script?: string;
-  exec?: string;
-  search?: string;
-}
+// The address itself is made in kit/path/logs.pure.ts, for Home, which must not load the words below.
+export { logsLinkFor, type LogsLinkOptions };
 
-/** Any Logs address: the keys Logs reads (src, sev, win, q, program, port, script, exec, computer). A script or run alone opens the Scripts source. */
-export function logsLinkFor(o: LogsLinkOptions): string {
-  const source = o.source ?? (o.script || o.exec ? 'scripts' : o.program ? 'programs' : undefined);
-  return q({
-    computer: o.computer, src: source === 'everything' ? undefined : source, sev: o.severity, win: o.window === '1h' ? undefined : o.window,
-    q: o.search, program: o.program, port: o.port === undefined ? undefined : String(o.port), script: o.script, exec: o.exec,
-  });
+/** What runs and has no log to open: a scheduled command (its runs are kept, not what it wrote), a line of the crontab the Hub did not make
+ *  (nothing is kept), a scheduled web call (hoody-curl keeps each answer 7 days as a job, which does not say which schedule made it), a Bot without a web address (only calls to one are logged). */
+export interface NoLog { none: 'command' | 'line' | 'call' | 'bot' }
+
+/** What shows its log in a place of its own (a VM's Logs tab, a browser's console): the entry opens that one, never a second view of it. */
+export interface OwnLog { here: () => void }
+
+/** The one "Logs" entry of a menu: the same word and sign for everything that has a log. For one that keeps none the entry is off
+ *  and says why. No entry for what never has one (null), and where this load hides Logs. */
+export function useLogsEntry(): (o: LogsLinkOptions | OwnLog | NoLog | null) => RowActionEntry[] {
+  const t = useStrings(thingStrings);
+  const go = useGo();
+  const page = usePageLink('logs');
+  return useCallback((o) => {
+    const entry = { id: 'logs', label: t('logs'), icon: 'logs' as const };
+    if (o && 'here' in o) return [{ ...entry, onAction: o.here }];
+    if (!o || !page) return [];
+    if ('none' in o) return [{ ...entry, isDisabled: true, disabledReason: t(`none.${o.none}`), onAction: () => undefined }];
+    return [{ ...entry, onAction: () => (page.kind === 'hub' ? go(logsLinkFor(o)) : followPageLink(page, go)) }];
+  }, [t, go, page]);
 }
 
 export const links = {

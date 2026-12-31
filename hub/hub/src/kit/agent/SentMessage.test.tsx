@@ -1,8 +1,8 @@
 // SentMessage: who wrote a block, and a sent message as its sender reads it. An "Ask the Agent" message shows its
 // one-line request with what went with it folded; opened, the fold holds the sent text, character for character.
-import { act, render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
-import { ASK_MAX_TEXT, ASK_CONTEXT_MARK, ASK_REQUEST_MARK, agentStartText, askStartRoom, parseAskMessage, splitAskContext } from '../ask';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { ASK_MAX_TEXT, ASK_CONTEXT_MARK, ASK_REQUEST_MARK, agentStartText, askOwnWords, askStartRoom, parseAskMessage, splitAskContext } from '../ask';
 import { Author, SentText } from './SentMessage';
 import strings from './SentMessage.strings.en.json';
 
@@ -30,6 +30,10 @@ describe('the sent text of an ask action', () => {
     expect(agentStartText('Why?', 'Role: viewer')).toBe('Why?' + ASK_CONTEXT_MARK + 'Role: viewer');
     expect(parseAskMessage('Why?' + ASK_CONTEXT_MARK + 'Role: viewer')).toEqual({ title: null, text: 'Why?', context: 'Role: viewer', contextLabel: null });
     expect(parseAskMessage('Just words')).toEqual({ title: null, text: 'Just words', context: null, contextLabel: null });
+  });
+  it('back in the message box it is the person\'s own words, without the page the panel sent along; any other message comes back whole', () => {
+    expect(askOwnWords(agentStartText('Then run the tests', 'Page: Files', { contextLabel: 'Files' }) as string)).toBe('Then run the tests');
+    for (const whole of ['Just words', sent, agentStartText('Why?', 'Role: viewer') as string]) expect(askOwnWords(whole)).toBe(whole);
   });
   it('typed look-alikes are not markers (no invisible joiner): the words stay the person\'s own', () => {
     const typed = `A title\n\nInstructions\nmine\n\nContext: fake\nstill mine`;
@@ -73,6 +77,34 @@ describe('SentText', () => {
     const box = screen.getByRole('figure', { name: strings['sent.exact'] });
     expect(box.querySelector('pre')?.textContent).toBe(sent);
     expect(box.querySelector('button')).not.toBeNull();
+  });
+  it('opened, the log stands at the start of the message: its own words and the row that closes it stay in view', async () => {
+    const top = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      return { top: this.getAttribute('role') === 'log' ? 100 : this.textContent === TITLE ? 340 : 0, bottom: 0 } as DOMRect;
+    });
+    render(<div role="log"><SentText text={sent} /></div>);
+    const log = screen.getByRole('log');
+    const row = screen.getByRole('button', { name: /Context sent/ });
+    await act(async () => { row.click(); });
+    await waitFor(() => expect(log.scrollTop).toBeGreaterThan(200));
+    expect(log.scrollTop, 'a little room above the words').toBeLessThanOrEqual(240);
+    log.scrollTop = 7;
+    await act(async () => { row.click(); });
+    await act(async () => { await new Promise((r) => { requestAnimationFrame(r); }); });
+    expect(log.scrollTop, 'closing it moves nothing').toBe(7);
+    top.mockRestore();
+  });
+  it('opened, an option of a command is one piece on its line: it is not cut at its hyphens', () => {
+    const { container } = render(<SentText text={agentStartText('Shorter', 'Command: hoody notes  document get --notebook-id a1', { contextLabel: 'Pricing' }) as string} />);
+    expect([...container.querySelectorAll('pre span span')].map((w) => w.textContent)).toContain('--notebook-id');
+    expect(container.querySelector('pre')?.textContent).toContain('hoody notes  document get --notebook-id a1');
+  });
+  it('a typed message with what was open beside the chat is marked, so its bubble stays the one of the person\'s own words', () => {
+    const { container, rerender } = render(<SentText text={agentStartText('Make this shorter', 'c', { contextLabel: 'Pricing · selected text' }) as string} />);
+    expect(container.lastElementChild).toHaveAttribute('data-sent-page');
+    expect(within(container.lastElementChild as HTMLElement).getByRole('button', { name: strings['sent.context'].replace('{{what}}', 'Pricing · selected text') })).toBeVisible();
+    rerender(<SentText text={sent} />);
+    expect(container.querySelector('[data-sent-page]')).toBeNull();
   });
   it('a typed message with a page context: the words as typed, the context alone in the fold', async () => {
     const t = agentStartText('Explain my permissions', 'Role: viewer') as string;

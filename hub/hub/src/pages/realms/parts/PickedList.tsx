@@ -1,39 +1,31 @@
-// Show the selected computers in table order. The summary can start with a short list and expand in the page.
-import { Button, ComputerMark, Row, useStrings } from '@kit';
+// The computers picked in a window, by name, before its button is pressed. The closed field over it shows the first names on one line
+// and cuts the rest, so with several picked one quiet button opens all of them. One picked is named by the field itself.
+import { SignText, TextButton, useStrings } from '@kit';
 import { useId, useState } from 'react';
 import strings from '../strings.en.json';
-import css from '../view.module.css';
+import s from './realms.module.css';
 
 export interface PickedListProps {
-  /** "3 computers". */
-  count: string;
   /** The list's accessible name. */
   label: string;
   items: readonly { id: string; name: string; color?: string | null | undefined }[];
-  /** Number of names visible before the person asks for the full list. */
-  preview?: number;
 }
 
-/** Show the full count and each selected computer's name and colour. */
-export function PickedList({ count, label, items, preview = items.length }: PickedListProps) {
+export function PickedList({ label, items }: PickedListProps) {
   const t = useStrings(strings);
   const listId = useId();
-  const [expanded, setExpanded] = useState(false);
-  const long = items.length > preview;
-  const shown = long && !expanded ? items.slice(0, preview) : items;
+  const [open, setOpen] = useState(false);
+  if (items.length < 2) return null;
   return (
-    <>
-      {count}
-      <ul id={listId} className={css.picked} aria-label={label}>
-        {shown.map((r) => <li key={r.id}><ComputerMark color={r.color} />{r.name}</li>)}
-      </ul>
-      {long && (
-        <Row>
-          <Button variant="ghost" size="sm" aria-expanded={expanded} aria-controls={listId} onPress={() => setExpanded((open) => !open)}>
-            {t(expanded ? 'summary.less' : 'summary.more')}
-          </Button>
-        </Row>
+    <div className={s.picked}>
+      <TextButton aria-expanded={open} aria-controls={open ? listId : undefined} onPress={() => setOpen((o) => !o)}>
+        {open ? t('summary.less') : t('summary.names', { n: items.length })}
+      </TextButton>
+      {open && (
+        <ul id={listId} aria-label={label}>
+          {items.map((r) => <li key={r.id}><SignText sign={{ computer: r.color }}><bdi>{r.name}</bdi></SignText></li>)}
+        </ul>
       )}
-    </>
+    </div>
   );
 }

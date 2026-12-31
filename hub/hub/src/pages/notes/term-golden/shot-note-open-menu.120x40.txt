@@ -10,7 +10,7 @@
  Vault                 │   │ https://hub.example.test/auth/home?realm=f│       The terminal can't save a file. Open   │
                        │   │ [c Copy link] [r QR code]                 │       the note outside the Hub to download   │
 On atlas ▾             │   └───────────────────────────────────────────│       it.                                    │
- Programs              │                                               │     Open computer                            │
+ Programs & apps       │                                               │     Open computer                            │
  Schedules             │                                               │──────────────────────────────────────────────│
  Scripts               │                                               │     Delete note…                             │
  Logs                  │                                               └──────────────────────────────────────────────┘

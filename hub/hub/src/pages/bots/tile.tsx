@@ -16,10 +16,11 @@
 //     nothing of one Bot is shown as another's.
 //   - A malformed key reads nothing (no computers list, no Bot lists).
 import { realmLabel, useCore } from '@core';
-import { Band, Button, EmptyState, ErrorState, Skeleton, StatusPill, TextButton, useGo, useStrings } from '@kit';
+import { Band, Button, CHAT_GROUND, EmptyState, ErrorState, Skeleton, StatusPill, TextButton, useGo, useStrings } from '@kit';
 import { useEffect, useRef, useState } from 'react';
 import { LOG_POLL_MS, useComputers, useLoadOlder, useLog, type Gate, type LogRow } from './data';
 import { links } from './links';
+import { manageBotsHref } from './menu/manage';
 import { parseBotKey, statusOf, withOlder } from './logic';
 import { gateViewOf } from './model-adapters';
 import { ActivityLog } from './parts/ActivityTab';
@@ -36,7 +37,7 @@ export default function BotTile({ target }: { target: string }) {
 function Gone() {
   const t = useStrings(strings);
   const go = useGo();
-  return <EmptyState size="sm" icon="not-found" title={t('bot.gone')} body={t('tile.goneBody')} action={<Button onPress={() => go(links.list)}>{t('tile.openList')}</Button>} />;
+  return <EmptyState size="sm" icon="not-found" title={t('bot.gone')} body={t('tile.goneBody')} action={<Button onPress={() => go(manageBotsHref)}>{t('tile.openList')}</Button>} />;
 }
 
 function BotTileBody({ botKey: key }: { botKey: string }) {
@@ -45,7 +46,7 @@ function BotTileBody({ botKey: key }: { botKey: string }) {
   // The tile's root fills the Board tile's body: a column of definite height, so the Bot's tile takes the
   // height the Board gives it and the log's box (.tileLog) the height left under the header and the card.
   return (
-    <div ref={box} className={s.root} data-bot-tile-root="">
+    <div ref={box} className={`${s.root} ${CHAT_GROUND}`} data-bot-tile-root="">
       <BotTileState botKey={key} onScreen={seen !== false} admitted={seen === true} />
     </div>
   );

@@ -129,20 +129,7 @@ export default [
   { name: 'tbl-side', path: '?layout=list-side&sel=borealis', extra: ['1024-light'] },
   { name: 'tbl-fill', path: '?layout=list-fill&sel=atlas', extra: ['1024-light'] },
   { name: 'tbl-fill-none', path: '?layout=list-fill' },
-  // Model chooser: one state per page, the views opened by acting from the Ready view.
-  { name: 'models-free', path: '?tab=models&mc=free', waitForText: 'Ready to use' },
-  { name: 'models-three', path: '?tab=models&mc=three', waitForText: 'Ready to use' },
-  { name: 'models-ready-failed', path: '?tab=models&mc=readyFailed', waitForText: 'Try again' },
-  { name: 'models-catalogue-failed', path: '?tab=models&mc=catFailed', waitForText: 'Open the AI page' },
-  { name: 'models-directory', path: '?tab=models&mc=dir', act: [{ click: 'role=button[name="Set up a provider"]' }, { waitFor: 'role=heading[name="Other ways"]' }] },
-  { name: 'models-connect', path: '?tab=models&mc=connect', waitForText: 'Other ways' },
-  { name: 'models-drill-598-p2', path: '?tab=models&mc=drill', act: [{ fill: 'role=searchbox', text: 'nanogpt' }, { click: 'role=button[name=/^NanoGPT/]' }, { click: 'role=navigation[name="NanoGPT models pages"] >> role=button[name="Next"]' }, { waitFor: 'text=101–200 of 598' }] },
-  { name: 'models-search-gpt', path: '?tab=models&mc=search', act: [{ fill: 'role=searchbox', text: 'gpt' }, { waitFor: 'role=group[name=/^Ready /]' }] },
-  { name: 'models-consent', path: '?tab=models&mc=consent', act: [{ click: 'css=[role=option][data-spec^="mistral/"] >> nth=0' }, { waitFor: 'role=button[name="Use it anyway"]' }] },
-  { name: 'models-agent-default', path: '?tab=models&mc=agent', waitForText: 'Ready to use' },
-  { name: 'models-loading', path: '?tab=models&mc=loading', waitForText: 'Checking models…' },
-  { name: 'models-legacy', path: '?tab=models&mc=legacy', waitForText: 'Ready to use' },
-  // Model chooser with setup: the setup step per kind, then the attempt's results.
+  // The way to a provider: the setup step per kind, then the attempt's results.
   { name: 'chooser-setup-key', path: '?tab=chooser&ch=key', act: [{ click: 'role=button[name="Set up Anthropic"]' }, { waitFor: 'role=heading[name=/^Set up Anthropic to use/]' }] },
   { name: 'chooser-setup-chatgpt', path: '?tab=chooser&ch=chatgpt', act: [{ click: 'role=button[name="Set up OpenAI"]' }, { waitFor: 'role=radiogroup' }] },
   { name: 'chooser-setup-openrouter', path: '?tab=chooser&ch=openrouter', act: [{ click: 'role=button[name="Set up OpenRouter"]' }, { waitFor: 'role=radiogroup' }] },

@@ -14,7 +14,11 @@ export { listedRun, type RunView } from './run';
 export { runLine, runningWords, runsElsewhere } from './runLine';
 // How long something took, as the chat says it ("5 m 0 s", "2 h 0 m").
 export { duration } from './columnText';
+// The messages the person sent in a chat, from its transcript (the clock in the message boxes).
+export { sentIn, type SentMessage } from './sent';
 export * as attach from './attach';
 export { readFiles, revoke } from './attachio';
+// A picture of a kind a model cannot be shown, drawn as one it can: the Bots' message boxes send theirs in their own way.
+export * as picture from './picture';
 // Tests only (conformance: named only by test files and a page's testing.ts): what a page's scripted agent and holds need of the journal.
 export { bindDestForTests, resetPageForTests } from './journal/pageReset';

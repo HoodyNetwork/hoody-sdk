@@ -1,0 +1,8 @@
+/* A limit that comes near: the small round dot, as everywhere in the Hub. */
+.near {
+  flex: none;
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: var(--r-round);
+  background: var(--hx-warn-fill);
+}

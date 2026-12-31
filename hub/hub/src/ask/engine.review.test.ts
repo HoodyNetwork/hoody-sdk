@@ -264,6 +264,37 @@ describe('a requested review, kept honest', () => {
     await t.flush(100);
     expect(JSON.stringify(t.blocks())).not.toContain('REVIEW FINDINGS');
   });
+
+  it('the agent\'s own line after a restart is one quiet line in the open chat, and names no review', async () => {
+    const t = await setup();
+    const raw = t.agent as unknown as Raw;
+    raw.emit(t.sid, 'turn_again', 'event.user_echo', { text: '[The agent restarted before it finished its reply. Answer the message above.]', turn_id: 'turn_again' });
+    raw.emit(t.sid, 'turn_again', 'event.stream_chunk', { text: 'Deleted.' });
+    await t.flush(100);
+    const bs = t.blocks();
+    expect(bs.filter((b) => b.k === 'notice' && b.label === 'ask.restarted')).toHaveLength(1);
+    expect(bs.some((b) => b.k === 'notice' && b.label === 'ask.reviewFix')).toBe(false);
+    expect(JSON.stringify(bs)).not.toContain('Answer the message above');
+  });
+
+  it('an answer that line carries is the person\'s message in the open chat, once, also when the line comes again', async () => {
+    const t = await setup();
+    const raw = t.agent as unknown as Raw;
+    const line = { text: '[The agent restarted before it finished its reply. Answer the message above.]\nBefore the restart you asked the user: Which folder?\nThe user has answered: old-photos', turn_id: 'turn_again' };
+    raw.emit(t.sid, 'turn_again', 'event.user_echo', line);
+    raw.emit(t.sid, 'turn_again', 'event.user_echo', line);
+    raw.emit(t.sid, 'turn_again', 'event.stream_chunk', { text: 'Deleted.' });
+    await t.flush(100);
+    const bs = t.blocks();
+    const noteAt = bs.findIndex((b) => b.k === 'notice' && b.label === 'ask.restarted');
+    const saidAt = bs.findIndex((b) => b.k === 'user' && b.msg.text === 'old-photos');
+    const replyAt = bs.findIndex((b) => b.k === 'reply' && b.text === 'Deleted.');
+    expect(noteAt).toBeGreaterThan(-1);
+    expect(saidAt).toBeGreaterThan(noteAt);
+    expect(replyAt).toBeGreaterThan(saidAt);
+    expect(bs.filter((b) => b.k === 'user' && b.msg.text === 'old-photos')).toHaveLength(1);
+    expect(JSON.stringify(bs)).not.toContain('Before the restart you asked');
+  });
 });
 
 describe("a turn's own review whose end was not seen", () => {
@@ -341,6 +372,153 @@ describe("a requested review's Stop outlives the engine that sent it", () => {
     await flush(50);
     expect((conversations.get(ACCOUNT, slot.computer, REALM, sid).requested as { stop?: string }).stop).toBe('sent');
     two.end();
+  });
+});
+
+describe('a chat read again after a reload', () => {
+  const step = { task_id: 'task_A', state: 'reviewing', round: 1, answer: 'provisional' };
+  const report = { task_id: 'task_A', state: 'done', round: 1, answer: 'final', status: 'clean', counts: zero, spent, ended_at: '2026-12-16T12:00:00Z' };
+  /** One visit that sends two messages, only the first one's work reviewed, then the page is loaded anew;
+   *  with `third`, while a third message's turn still runs. */
+  async function reloaded(before: (a: FakeAgent) => void = () => {}, third = false) {
+    const clock = manualClock();
+    const agent = new FakeAgent({ account: ACCOUNT, pace: 10, realms: [REALM], namesTurns: true, script: [
+      [{ k: 'text', text: 'Built.' }, { k: 'review', data: step }, { k: 'review', data: report }], [{ k: 'text', text: 'Yes.' }],
+      ...(third ? [Array.from({ length: 200 }, () => ({ k: 'text' as const, text: 'more ' }))] : []),
+    ] }, clock);
+    const store = memStore();
+    const flush = async (ms = 0) => {
+      const drain = async () => { for (let i = 0; i < 20; i++) { await Promise.resolve(); clock.run(0); } };
+      await drain();
+      for (let left = ms; left > 0; left -= 10) { clock.run(Math.min(10, left)); await drain(); }
+    };
+    const one = new AskEngine(slot, agent, store, clock, { conversations: new Conversations() });
+    one.open();
+    await flush();
+    one.send('Build it');
+    await flush(2000);
+    one.send('Does it run?');
+    await flush(2000);
+    const sid = one.record!.s!;
+    const log = (agent as unknown as { log: [string, unknown[]][] }).log;
+    const reads = () => log.filter(([n]) => n === 'reviewReports').length;
+    if (third) { one.send('And now?'); await flush(100); }
+    const first = reads();
+    one.end();
+    before(agent);
+    const two = new AskEngine(slot, agent, store, clock, { sid, conversations: new Conversations() });
+    two.open();
+    await flush(1000);
+    const drawn = () => C.blocks((two.getSnapshot() as unknown as { conv: C.Conv }).conv, clock.now());
+    return { two, flush, drawn, first, reads };
+  }
+
+  it('shows the review under the answer it belongs to, once, with one read', async () => {
+    const t = await reloaded();
+    const told = t.drawn().filter((b) => b.k === 'reply' || b.k === 'review').map((b) => (b.k === 'reply' ? b.text : b.k === 'review' ? `${b.review.state} ${b.key}` : ''));
+    expect(told).toEqual(['Built.', 'done saved-rv0', 'Yes.']);
+    expect(t.reads() - t.first).toBe(1);
+    t.two.send('Thanks');
+    await t.flush(2000);
+    expect(t.drawn().filter((b) => b.k === 'review')).toHaveLength(1);
+    expect(t.reads() - t.first).toBe(1);
+    t.two.end();
+  });
+
+  it('shows nothing about a review when the reports cannot be read', async () => {
+    const t = await reloaded((a) => { (a as unknown as { reviewReports: unknown }).reviewReports = () => Promise.reject(Object.assign(new Error('x'), { status: 404 })); });
+    const bs = t.drawn();
+    expect(bs.filter((b) => b.k === 'reply')).toHaveLength(2);
+    expect(bs.some((b) => b.k === 'review')).toBe(false);
+    t.two.end();
+  });
+
+  it('a refusal or an answer it cannot read is asked for once, a lost answer again with the next record', async () => {
+    const asks = async (answer: () => Promise<unknown>): Promise<number> => {
+      let n = 0;
+      const t = await reloaded((a) => { (a as unknown as { reviewReports: unknown }).reviewReports = () => { n++; return answer(); }; });
+      t.two.send('Thanks');
+      await t.flush(2000);
+      t.two.end();
+      return n;
+    };
+    expect(await asks(() => Promise.reject(Object.assign(new Error('x'), { status: 404 })))).toBe(1);
+    expect(await asks(() => Promise.resolve({ reports: 'none of this' }))).toBe(1);
+    expect(await asks(() => Promise.reject(Object.assign(new Error('x'), { status: 0 })))).toBeGreaterThan(1);
+  });
+
+  it('an id that names two saved turns draws its review once, under the last of them', async () => {
+    const t = await reloaded();
+    const conv = (t.two.getSnapshot() as unknown as { conv: C.Conv }).conv, saved = conv.saved!, id = saved.ids![0]!;
+    const twice = { ...conv, saved: { ...saved, ids: saved.ids!.map(() => id) } } as C.Conv;
+    expect(C.blocks(twice, 0).flatMap((b) => (b.k === 'review' ? [b.key] : []))).toEqual(['saved-rv1']);
+    t.two.end();
+  });
+
+  describe('and a review the person asked for', () => {
+    const asked = { ...reqDone, ended_at: '2026-12-16T12:10:00Z' };
+    const sid1 = (a: FakeAgent): string => [...(a as unknown as { ss: Map<string, unknown> }).ss.keys()][0]!;
+    /** The chat loaded anew: its last turn began at `began`, and the agent keeps `reports` of reviews the person asked for. */
+    const back = (began: unknown, ...reports: Record<string, unknown>[]) => reloaded(keeps(began, reports));
+    const keeps = (began: unknown, reports: Record<string, unknown>[]) => (a: FakeAgent) => {
+      for (const r of reports) a.keepReport(sid1(a), r);
+      const receipt = a.receipt.bind(a);
+      (a as unknown as { receipt: unknown }).receipt = async (sid: string, id: string) => ({ ...(await receipt(sid, id) as object), accepted_at: began });
+    };
+    const shown = (t: Awaited<ReturnType<typeof reloaded>>) => t.two.getSnapshot().requestedReview?.review.turnId;
+
+    it('stands there again when it was asked for after the last turn, until a new turn begins', async () => {
+      const t = await back('2026-12-16T12:05:00Z', asked);
+      expect(shown(t)).toBe('review:req_1');
+      t.two.send('Thanks');
+      await t.flush(2000);
+      expect(shown(t)).toBeUndefined();
+      t.two.end();
+    });
+
+    it('the newest of several is the one shown, whatever their order', async () => {
+      const older = { ...asked, turn_id: 'review:req_0', task_id: 'task_R0', ended_at: '2026-12-16T12:07:00Z' };
+      for (const order of [[older, asked], [asked, older]]) {
+        const t = await back('2026-12-16T12:05:00Z', ...order);
+        expect(shown(t)).toBe('review:req_1');
+        t.two.end();
+      }
+    });
+
+    it('is not drawn when the last turn began after it, or while it ran', async () => {
+      const t = await back('2026-12-16T12:11:00Z', asked);
+      expect(shown(t)).toBeUndefined();
+      t.two.end();
+      const during = await back('2026-12-16T12:09:59.500Z', asked);
+      expect(shown(during)).toBeUndefined();
+      during.two.end();
+    });
+
+    it('is not drawn below a newer turn that still runs, nor once that turn has ended', async () => {
+      const t = await reloaded(keeps('2026-12-16T12:05:00Z', [asked]), true);
+      const conv = () => (t.two.getSnapshot() as unknown as { conv: C.Conv }).conv;
+      expect(C.running(C.current(conv()))).toBe(true);
+      expect(t.reads() - t.first).toBe(1);
+      expect(shown(t)).toBeUndefined();
+      await t.flush(4000);
+      expect(C.running(C.current(conv()))).toBe(false);
+      expect(shown(t)).toBeUndefined();
+      t.two.end();
+    });
+
+    it('is not drawn when the last turn has no readable time', async () => {
+      for (const began of [undefined, 'yesterday']) {
+        const t = await back(began, asked);
+        expect(shown(t)).toBeUndefined();
+        t.two.end();
+      }
+    });
+  });
+
+  it('a chat this visit began itself never asks for them', async () => {
+    const t = await reloaded();
+    expect(t.first).toBe(0);
+    t.two.end();
   });
 });
 

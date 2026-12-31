@@ -3,14 +3,14 @@
  Computers             │  Chief  ● Working                                                                 [■ Stop] [⋯]
  Files                 │  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off
 ▌Bots                  │
- Email               3 │   Messages 1 waiting   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys
+ Email               3 │   Messages 1 waiting   Tasks · 2   Files   Chat apps !!‖   Link and keys
  Domains               │  ─────────────────────━━━━━━━━━━━─────────────────────────────────────────────────────────────
- Board                 │    │ ◆ Chief waits for your OK: Run a command that changes files in the shop reposi… [Show]
+ Board                 │    │ ◆ Chief waits for your OK: Run a command that changes files in the my-app repo… [Show]
  Demo                  │
  Vault                 │    ── Open tasks · 2 ───────────────────────────────────────────────────────────────────────
                        │    / Search tasks                                                       2 tasks  [↻ Refresh]
 On atlas ▾             │
- Programs              │        Task                            Computer   State            Started ↓
+ Programs & apps       │        Task                            Computer   State            Started ↓
  Schedules             │    ▾ Waiting for you · 1
  Scripts               │        ◷ Draft reply to a reader · Wa… atlas      ! Needs approval 19 days ago   [Message] ⋯
  Logs                  │

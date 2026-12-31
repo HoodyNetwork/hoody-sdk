@@ -10,7 +10,7 @@
  Vault                 │ │ The helpers it starts     │
                        │ │ Helpers                   │   Rules                           │ Never delete data without
 On atlas ▾             │ │▌Guardrails and limits     │   One rule per line. Tasks          asking.
- Programs              │ │                           │   already running keep the rules    Stay inside the shop
+ Programs & apps       │ │                           │   already running keep the rules    Stay inside the my-app
  Schedules             │ │                           │   they started with.                repository.
  Scripts               │ │ Advanced                  │
  Logs                  │                             │   How strictly to check

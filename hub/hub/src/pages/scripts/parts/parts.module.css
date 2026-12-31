@@ -16,15 +16,11 @@
   min-width: 0;
 }
 
-.tool,
 .nameCell {
   display: flex;
   align-items: center;
   gap: var(--sp-2);
   min-inline-size: 0;
-}
-
-.nameCell {
   flex-wrap: wrap;
   row-gap: var(--sp-half);
 }
@@ -125,13 +121,6 @@
   flex: 1;
 }
 
-.actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--sp-3);
-}
-
 .grow {
   flex: 1;
   min-width: 200px;
@@ -199,6 +188,34 @@
 }
 
 .testGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-4);
+}
+
+.noAnswer {
+  display: grid;
+  gap: var(--sp-1);
+  color: var(--hx-muted);
+  font: 400 14px/20px var(--font-text);
+}
+
+.noAnswer b {
+  color: var(--hx-ink);
+  font-weight: 600;
+}
+
+.noAnswer b[data-bad] {
+  color: var(--hx-danger);
+}
+
+.outcomeLine {
+  flex: none;
+  padding: var(--sp-3) var(--sp-4);
+  border-block-start: var(--bw) solid var(--hx-line);
+}
+
+.testBench {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-4);

@@ -6,6 +6,7 @@ import restart from '@kit/states/RestartComputer.strings.en.json';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { links } from '../../links';
 import page from '../../page';
+import { rowAct, rowOf } from '../testing';
 import { hooksListFor, RULES_BLOCK } from './fixtures';
 import editor from './HookEdit.strings.en.json';
 import hookWords from './Hooks.strings.en.json';
@@ -95,9 +96,7 @@ it('Hooks: one it turned off without saying where it is', async () => {
 
 it('the hook editor: a replacement that would lose its condition is not sent, and says why with the restart', async () => {
   await open(RULES_BLOCK, { event: 'Stop', matcher: '', command: './check.sh', label: 'Check tests', when: WHEN });
-  const row = (await screen.findByText('Check tests', undefined, slow)).closest('tr')!;
-  await userEvent.click(within(row).getByRole('button', { name: 'Row actions' }));
-  await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(editor['row.edit'].replace('…', '')) }));
+  await userEvent.click(await rowAct(rowOf(await screen.findByText('Check tests', undefined, slow)), editor['row.edit'].replace('…', '')));
   const form = await screen.findByRole('dialog');
   const command = within(form).getByRole('textbox', { name: new RegExp(editor['field.command']) });
   await userEvent.clear(command);

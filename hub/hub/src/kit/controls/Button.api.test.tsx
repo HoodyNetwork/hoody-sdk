@@ -411,7 +411,15 @@ describe('disabledReason', () => {
     rerender(tree(true));
     await user.tab();
     // By keyboard the caller's own shows too: only the pointer is stopped from reaching it.
-    await waitFor(() => expect(screen.getAllByRole('tooltip').map((n) => n.textContent)).toContain(REASON));
+    await waitFor(() => expect(screen.getAllByRole('tooltip').map((n) => n.textContent)).toContain(`Go ${REASON}`));
+  });
+
+  it('the tip of a button that is off is headed by its label alone, without the key beside it', async () => {
+    render(<Button isDisabled disabledReason={REASON} shortcut="mod+s">Save</Button>);
+    await userEvent.setup().tab();
+    const tip = await screen.findByRole('tooltip');
+    expect(tip.querySelector('[data-tp-title]')?.textContent).toBe('Save');
+    expect(screen.getByRole('button').textContent).not.toBe('Save'); // the key is there
   });
 
   it('IconButton description stays as the alias, and disabledReason wins over it', () => {

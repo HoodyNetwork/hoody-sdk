@@ -1,0 +1,12 @@
+{
+  "processor": "Prosesor",
+  "processor.cores_other": "{{count}} core",
+  "memory": "Memori",
+  "memory.speed": "{{memory}}, {{mhz}} MHz",
+  "drives": "Drive",
+  "network": "Jaringan",
+  "network.guaranteed": "{{speed}} terjamin",
+  "network.unlimited": "Trafik tanpa batas",
+  "network.traffic": "Trafik {{n}} TB per bulan",
+  "network.ipv4_other": "{{count}} alamat IPv4"
+}

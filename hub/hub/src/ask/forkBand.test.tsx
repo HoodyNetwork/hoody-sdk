@@ -14,6 +14,7 @@ import type { AskEngine } from './engine';
 import type * as F from './fork';
 import type { ForkRow } from './forkRecovery';
 import { makeT } from '@kit';
+import { answerLines } from '@kit/layouts/faq.testing';
 import { pageFaq } from '../pages/ai/faq';
 import aiStrings from '../pages/ai/strings.en.json';
 import { ForkBand, forkViews } from './forkBand';
@@ -143,6 +144,6 @@ describe('the band\'s question', () => {
     expect((toasts[0] as { faq?: { item: unknown } }).faq?.item).toEqual(item);
   });
   it('the answer states the account limit the journal enforces', () => {
-    expect(item.a).toContain(`At most ${FORKS_MAX} can wait.`);
+    expect(answerLines(item.a)).toContain(`At most ${FORKS_MAX} can wait`);
   });
 });

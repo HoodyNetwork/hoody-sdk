@@ -1,5 +1,6 @@
 // With core's own realm list and switch (fixture core): a link's ?open_realm=<id> lands the page in that
 // realm, mounted once, there; the realm list and the switch are core's, not stand-ins.
+import '@app/fixtures';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import { act, cleanup, render, screen } from '@testing-library/react';

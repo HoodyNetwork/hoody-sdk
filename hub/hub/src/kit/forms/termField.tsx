@@ -387,3 +387,6 @@ export function domKey(k: Key): { event: DomKeyLike; taken: () => boolean } {
 
 /** A FocusEvent-shaped object for onFocus/onBlur props (handlers here read nothing from it but its type). */
 export const FOCUS_EVENT = { type: 'focus', target: null, currentTarget: null, relatedTarget: null, preventDefault() {}, stopPropagation() {}, continuePropagation() {} } as never;
+
+/** Whether a PathField below says that folders can be browsed on the web. FolderPick turns it off: its folders are offered in place. */
+export const BrowseNote = createContext(true);

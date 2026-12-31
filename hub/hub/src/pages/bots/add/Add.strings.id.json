@@ -7,6 +7,7 @@
   "conv.add.url.desc": "Halaman web sebagai file",
   "conv.add.url.noComputer": "Komputer Bot yang membaca halaman, dan saat ini tidak dapat dijangkau dari sini.",
   "add.note": "File hingga {{max}}. Gambar boleh lebih besar dan akan diperkecil. Belum ada yang dikirim.",
+  "add.notePdf": "File hingga {{max}}. PDF dan gambar boleh lebih besar; gambar akan diperkecil. Belum ada yang dikirim.",
   "add.large": "“{{name}}” terlalu besar. Ukuran file bisa hingga {{max}}. Minta Bot dengan kata-kata Anda untuk membukanya di {{computer}}.",
   "add.reach.realm": "Tidak ada di ranah Bot ini",
   "add.reach.list": "Tidak ada di daftar komputer yang diizinkan untuk Bot ini. Anda dapat mengubahnya di setelan Bot.",

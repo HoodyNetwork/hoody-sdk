@@ -10,7 +10,7 @@
  Vault                 │    The computer's access rules or the folder's own
                        │    permissions keep it out; the Hub can't tell
 On atlas ▾             │    which. Whoever manages the computer can check
- Programs              │    its rules under Permissions in Computers.
+ Programs & apps       │    its rules under Permissions in Computers.
  Schedules             │    Open in Computers
  Scripts               │
  Logs                  │

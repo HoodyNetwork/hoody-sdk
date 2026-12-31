@@ -1,0 +1,10 @@
+/* The list of running processes (Processes.tsx). */
+.tools { display: flex; flex-wrap: wrap; align-items: end; gap: var(--sp-3); margin-block-end: var(--sp-3); }
+.tools > :first-child { flex: 1 1 220px; }
+.end { display: inline-flex; align-items: center; gap: var(--sp-2); white-space: nowrap; }
+/* Under its row, over all of the list's columns, at the row's own edge. */
+.open { display: grid; grid-column: 1 / -1; gap: var(--sp-3); min-inline-size: 0; padding: var(--sp-3) var(--sp-3) var(--sp-4); }
+.command { margin: 0; max-block-size: 7.5em; overflow: auto; overflow-wrap: anywhere; font-family: var(--font-mono); font-size: 14px; }
+.quiet { margin: 0; color: var(--hx-muted); }
+.acts { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.more { margin-block-start: var(--sp-3); }

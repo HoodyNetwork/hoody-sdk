@@ -1,11 +1,8 @@
 {
   "none": "{{bot}} belum ada di Feed mana pun",
-  "noneBody": "Di dalam Feed, Bot Anda mengajukan pertanyaan kecil selagi Anda mengobrol di sini. Anda mengetuk jawaban, dan jawaban Anda menjadi draf.",
+  "noneBody": "Di dalam Feed, Bot Anda mengajukan pertanyaan kecil selagi Anda mengobrol di sini. Anda mengetuk jawaban, dan Bot bekerja dari jawaban itu.",
   "start": "Mulai Feed dengan {{bot}}",
   "startNew": "Mulai Feed baru dengan {{bot}}",
-  "begin": "Mulai",
-  "newFeed": "Feed baru",
-  "newHelp": "{{bot}} yang mengajukan pertanyaan",
   "putTitle": "Masukkan {{bot}} ke Feed",
   "put": "Masukkan",
   "putName": "Masukkan {{bot}} ke Feed {{feed}}",

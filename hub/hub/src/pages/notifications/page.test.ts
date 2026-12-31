@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { bootFixtureCore } from '@core';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { resetFixtureServer, setListDown } from './fixtures';
-import { inboxTestkit } from './inbox.testkit';
+import { inboxTestkit, onAPhone } from './inbox.testkit';
 import page from './page';
 import strings from './strings.en.json';
 import kitStrings from '@kit/strings.en.json';
@@ -21,13 +21,9 @@ describe('notifications inbox', () => {
   });
 
   it('lists unread notices and opens one in the inspector', async () => {
-    const { router } = await renderPage(page);
+    const { router } = await renderPage(page, { state: 'many' });
     const table = await screen.findByRole('table', {}, { timeout: 8000 });
-    const row = (
-      await within(table).findAllByRole('row', {
-        name: /Computer atlas stopped/,
-      })
-    )[0];
+    const row = (await within(table).findAllByRole('row', { name: /Payment received/ }))[0];
     if (!row) throw new Error('no row');
     row.focus();
     await userEvent.keyboard('{Enter}');
@@ -42,12 +38,10 @@ describe('notifications inbox', () => {
   });
 
   it('a notice about a stopped computer links to Computers, and to no logs: it does not name its computer', async () => {
-    await renderPage(page);
-    const table = await screen.findByRole('table', {}, { timeout: 8000 });
-    const row = (await within(table).findAllByRole('row', { name: /Computer atlas stopped/ }))[0];
-    if (!row) throw new Error('no row');
-    row.focus();
-    await userEvent.keyboard('{Enter}');
+    await renderPage(page, { state: 'many' });
+    // It waits for the person, so it stands in "Needs you" above the list.
+    const waits = await screen.findByRole('list', { name: strings['period.needs'] }, { timeout: 8000 });
+    await userEvent.click(within(waits).getAllByRole('link', { name: /Computer atlas stopped/ })[0]!);
     const insp = await screen.findByRole('region', { name: kitStrings['listDetail.detail'] });
     expect(within(insp).getByRole('link', { name: strings['action.computers'] })).toHaveAttribute('href', expect.stringContaining('computers'));
     expect(within(insp).getAllByRole('link').map((a) => a.getAttribute('href') ?? '').filter((h) => h.includes('logs'))).toEqual([]);
@@ -77,7 +71,7 @@ describe('notifications inbox', () => {
   });
 
   it('an old link to the Archive shows the read notices', async () => {
-    await renderPage(page, { path: '/notifications?box=archive' });
+    await renderPage(page, { state: 'many', path: '/notifications?box=archive' });
     expect((await screen.findAllByRole('row', { name: /Payment received/ })).length).toBeGreaterThan(0);
   });
 });
@@ -96,7 +90,7 @@ describe('notifications learn', () => {
       path: '/notifications/learn',
       state: 'browser-blocked',
     });
-    expect(await screen.findByText(strings['h.status.blocked'])).toBeInTheDocument();
+    expect(await screen.findByText(strings['reach.blocked'])).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: strings['h.act.turnOn'] })).toBeNull();
   });
 
@@ -116,21 +110,23 @@ describe('notifications learn', () => {
     expect(await screen.findByText(strings['h.why.ios_tab'])).toBeInTheDocument();
   });
 
-  it('switches to the Inbox through the layout view switch under the header', async () => {
-    const { router } = await renderPage(page, { path: '/notifications/learn' });
-    const learn = await screen.findByRole('tab', { name: strings['h.tab.learn'] });
-    expect(learn).toHaveAttribute('aria-selected', 'true');
-    // the strip is the page's view switch, not a notice: the element right after the page header holds it
-    const header = document.querySelector('header:has(h1)')!;
-    expect(header.nextElementSibling!.contains(learn)).toBe(true);
-    // the unread badge, as on the Inbox's own tabs
-    const inbox = screen.getByRole('tab', { name: new RegExp(`^${strings['h.tab.inbox']}`) });
-    expect(inbox.textContent).not.toBe(strings['h.tab.inbox']);
-    await userEvent.click(inbox);
-    await waitFor(() => expect(router.state.location.pathname).toBe('/notifications'));
-    // a history entry: Back returns to Get notified
-    router.history.back();
-    await waitFor(() => expect(router.state.location.pathname).toBe('/notifications/learn'));
+  it.each(['a phone', 'a wide screen'])('on %s the head of each place leads to the other two, and Back returns', async (at) => {
+    const restore = at === 'a phone' ? onAPhone() : () => undefined;
+    try {
+      const { router } = await renderPage(page, { state: 'many', path: '/notifications/learn' });
+      const press = async (name: string, to: string) => {
+        await userEvent.click(await screen.findByRole('tab', { name }, { timeout: 8000 }));
+        await waitFor(() => expect(router.state.location.pathname).toBe(to));
+        expect(await screen.findByRole('tab', { name, selected: true }, { timeout: 8000 })).toBeInTheDocument();
+      };
+      await press(strings['h.tab.inbox'], '/notifications');
+      await press(strings['h.tab.notices'], '/notifications/notices');
+      await press(strings['h.tab.learn'], '/notifications/learn');
+      router.history.back();
+      await waitFor(() => expect(router.state.location.pathname).toBe('/notifications/notices'));
+    } finally {
+      restore();
+    }
   });
 });
 

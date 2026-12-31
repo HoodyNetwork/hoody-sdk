@@ -1,6 +1,6 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Domains › shop.example.test
- shop.example.test  ● Waiting for verification               [⋯]   ↻ Check now
+ Domains › my-app.example.test
+ my-app.example.test  ● Waiting for verification             [⋯]   ↻ Check now
  ┌───────────────────────────────────────────────────────────────────────────┐█
  │ SETUP                 0 OF 3 DONE · 0 ADDRESSES · LAST CHECK: 19 DAYS AGO │█
  │ Hoody hasn't found the ownership record yet, so email to this             │█
@@ -18,7 +18,7 @@
      │                                                                       │
      │ ● TXT not found yet                                                   │
      │ Name                                                                  │
-     │ _hoody.shop.example.test                                       [copy] │
+     │ _hoody.my-app.example.test                                     [copy] │
      │ Value                                                                 │
      │ hoody-verify=7f3c9a1e40bd4c528ea6d15f2b7093ce                  [copy] │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

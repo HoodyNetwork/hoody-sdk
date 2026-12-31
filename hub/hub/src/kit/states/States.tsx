@@ -4,7 +4,9 @@
 // UnreachableState, never an empty state); ErrorState for a read that failed; OutcomeBanner for the result of a send
 // about a whole section. Use the Outcome line (forms) where the action's button was, Band for a state of the whole
 // page or table, and HeldBand for a held change a page tracks.
-import { type ReactNode } from 'react';
+import { isValidElement, type ReactNode } from 'react';
+import type { Art } from '../drawings/shapes';
+import { EmptyPicture } from './EmptyPicture';
 import { Button, cx } from '../controls/Button';
 import { SR_ONLY } from '../controls/SrOnly';
 import { TextButton } from '../controls/Link';
@@ -12,9 +14,11 @@ import { Icon, type IconName } from '../icons';
 import { useInStrictSection } from '../layouts/anatomy/Heading';
 import { CardEdge, useCardCut } from '../layouts/CardEdge';
 import { ConfirmDialog } from '../overlays/Dialog';
+import { ShutOutState, useShutErrors } from '../data/ShutOut';
 import { useStopQuestion } from './stopQuestion';
 import { OUTCOME_ICON, type OutcomeKind } from '../outcome';
 import { ErrorDetails, KIND_OUTCOME, errorSentenceNode, pendingFacts, shownKind, useErrorInfo } from './ErrorDetails';
+import { keyRefused } from './errorDetails.pure';
 import type { ErrorWordsOptions } from './errorWords';
 import { useComputerLogin } from './useComputerLogin';
 import { useStrings } from '../strings';
@@ -155,6 +159,9 @@ export interface EmptyStateProps {
   /** A kit `Drawing` in place of the icon tile, where a picture explains what the place is for. Give `icon` too: `compact`
    *  and the terminal draw no picture. */
   picture?: ReactNode;
+  /** In a wide card with more of the page under it: picture, words and actions stand in one row, so the card stays low. A narrow
+   *  card and the terminal draw it as ever. */
+  low?: boolean;
   /** Extra class for the empty state. */
   className?: string;
 }
@@ -178,10 +185,14 @@ function useStateFrame(asked: EmptyStateProps['size'], place?: EmptyPlaceKind) {
   };
 }
 
+/** The illustration a page's own kit `Drawing` names: it stands in the size of every empty place, whatever grain the page gives. */
+const illusOf = (picture: ReactNode) => (isValidElement<{ art?: Art }>(picture) ? picture.props.art?.illus : undefined);
+
 /** Describe an empty collection and its next available action. */
-export function EmptyState({ icon = 'sparkle', title, body, action, secondary, hint, size: asked, place, waiting, picture, className }: EmptyStateProps) {
+export function EmptyState({ icon = 'sparkle', title, body, action, secondary, hint, size: asked, place, picture, low, className }: EmptyStateProps) {
   const { size, card, frameClass, attrs } = useStateFrame(asked, place);
   const Title = useInStrictSection() ? 'p' : 'h2';
+  const named = illusOf(picture);
   if (size === 'compact') {
     return (
       <p className={cx(s.compact, className)} data-empty-compact="">
@@ -198,16 +209,9 @@ export function EmptyState({ icon = 'sparkle', title, body, action, secondary, h
       </p>
     );
   }
-  return (
-    <div className={cx(frameClass, className)} {...attrs} data-acts="" data-empty-sm={size === 'sm' ? '' : undefined}>
-      {card && <CardEdge />}
-      {picture ? (
-        <div className={s.emptyPicture}>{picture}</div>
-      ) : (
-        <div className={cx(s.emptyIcon, waiting && s.waiting)}>
-          <Icon name={icon} size="lg" />
-        </div>
-      )}
+  const state = (
+    <div className={cx(frameClass, card && s.bare, low && s.low, className)} {...attrs} data-acts="" data-empty-sm={size === 'sm' ? '' : undefined}>
+      {picture && !named ? <div className={s.emptyPicture}>{picture}</div> : <EmptyPicture icon={icon} size={size} {...(named ? { name: named } : {})} />}
       <Title className={s.emptyTitle}>{title}</Title>
       {body && <p className={s.emptyBody}>{body}</p>}
       {(action || secondary) && (
@@ -219,6 +223,8 @@ export function EmptyState({ icon = 'sparkle', title, body, action, secondary, h
       {hint && <p className={s.emptyHint}>{hint}</p>}
     </div>
   );
+  // The room is measured around it: an element cannot ask for its own width.
+  return low ? <div className={s.lowRoom}>{state}</div> : state;
 }
 
 export interface ErrorStateProps {
@@ -248,8 +254,16 @@ export interface ErrorStateProps {
   className?: string;
 }
 
-/** Explain a failed read and provide the available recovery action. */
-export function ErrorState({ title, body, onRetry, retrying, secondary, pendingSecondary, size: asked, place, error, errorWords, className }: ErrorStateProps) {
+/** Explain a failed read and provide the available recovery action. A read that a computer's own access rules refused is said in
+ *  the words every page has for it, with the way out (ShutOut.tsx): never the page's title and a Try again that can't help. */
+export function ErrorState(props: ErrorStateProps) {
+  const shut = useShutErrors([props.error], () => props.onRetry?.())[0] ?? null;
+  const { size, place, className } = props;
+  if (shut !== null) return <ShutOutState computers={[{ computer: shut }]} {...(size ? { size } : {})} {...(place ? { place } : {})} {...(className ? { className } : {})} />;
+  return <FailedState {...props} />;
+}
+
+function FailedState({ title, body, onRetry, retrying, secondary, pendingSecondary, size: asked, place, error, errorWords, className }: ErrorStateProps) {
   const { size, card, frameClass, attrs } = useStateFrame(asked, place);
   const t = useStrings(kitStrings);
   const ts = useStrings(stateStrings);
@@ -266,7 +280,7 @@ export function ErrorState({ title, body, onRetry, retrying, secondary, pendingS
   // `body={null}`: no body at all.
   const mapped = info && (pending || body !== null) ? errorSentenceNode(info, errorWords, ts) : undefined;
   const text = own.body !== undefined ? own.body : (mapped ?? (own.title === undefined ? t('state.errorBody') : null));
-  const retry = pending ? undefined : onRetry;
+  const retry = pending || keyRefused(info) ? undefined : onRetry;
   // A computer that asks for a login: the way on is the Hub's form, and the read goes again once it was given.
   const signIn = useComputerLogin(pending ? undefined : info?.loginAt, retry);
   const icon: IconName = pending ? OUTCOME_ICON.pending : OUTCOME_ICON.failed;
@@ -291,7 +305,8 @@ export function ErrorState({ title, body, onRetry, retrying, secondary, pendingS
             <span className={s.compactSep} aria-hidden="true">
               ·
             </span>
-            <TextButton onPress={retry} isDisabled={retrying}>
+            {/* Busy, not off: it keeps the focus, so Escape still closes the window around it. */}
+            <TextButton onPress={retry} busy={retrying}>
               {t('action.retry')}
             </TextButton>
           </>

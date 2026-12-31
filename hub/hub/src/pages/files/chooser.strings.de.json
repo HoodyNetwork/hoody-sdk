@@ -1,4 +1,6 @@
 {
+  "chooser.make.failed": "Der Ordner konnte nicht erstellt werden. Versuche es erneut.",
+  "chooser.make.unsure": "Der Ordner wurde möglicherweise erstellt. Sieh nach, ob er da ist, bevor du es erneut versuchst.",
   "chooser.off.stopped": "Gestoppt. Starte den Computer, um seine Dateien zu lesen.",
   "chooser.off.starting": "Startet noch. Sobald der Computer läuft, kannst du seine Dateien lesen.",
   "chooser.off.attention": "Prüfe den Status unter „Computer“. Die Dateien lassen sich bis dahin nicht lesen.",

@@ -60,7 +60,26 @@ describe('Ask code blocks are coloured', () => {
     expect(coloured(container, 'hl_del')).toEqual(['-old']);
     expect(coloured(container, 'hl_ins')).toEqual(['+new']);
   });
-  it('kitLang: the tag wins, else the file name; a language the kit does not colour is plain', () => {
+  it('a reply\'s fenced HTML is coloured, its style and script in their own language', () => {
+    const { container } = render(<Prose text={'```html\n<p class="a">x</p>\n<style>p { margin: 0 }</style>\n<script>const n = 1;</script>\n```'} />);
+    expect(coloured(container, 'hl_key')).toEqual(expect.arrayContaining(['class', 'margin']));
+    expect(coloured(container, 'hl_str')).toContain('"a"');
+    expect(coloured(container, 'hl_kw')).toContain('const');
+  });
+  it('an edit card\'s change is read in the file\'s language inside its removed and added lines', () => {
+    const el = card('edit_file', { path: '/srv/app/a.ts', old_string: 'const a = 1;', new_string: 'const a = 2;' });
+    expect(coloured(el, 'hl_kw')).toEqual(['const', 'const']);
+    expect(coloured(el, 'hl_num')).toEqual(['1', '2']);
+    expect(coloured(el, 'hl_del')).toEqual(['- ']);
+    expect(coloured(el, 'hl_ins')).toEqual(['+ ']);
+  });
+  it('a block without a language is coloured only when its text leaves no doubt', () => {
+    expect(kitLang('', undefined, '{"a": 1}')).toBe('json');
+    expect(kitLang('', undefined, '<!doctype html>\n<p>')).toBe('html');
+    expect(kitLang('', undefined, 'const a = 1;')).toBe('plain');
+    expect(kitLang('text', undefined, '{"a": 1}')).toBe('plain');
+  });
+  it('kitLang: the tag wins, else the file name; an unknown name is generic, no name is plain', () => {
     expect(kitLang('json')).toBe('json');
     expect(kitLang('bash')).toBe('shell');
     expect(kitLang('TSX')).toBe('ts');
@@ -69,13 +88,15 @@ describe('Ask code blocks are coloured', () => {
     expect(kitLang('json', '/a/b/x.py')).toBe('json');
     expect(kitLang('diff')).toBe('diff');
     expect(kitLang('', '/tmp/fix.patch')).toBe('diff');
-    expect(kitLang('css', 'x.css')).toBe('plain');
+    expect(kitLang('css', 'x.css')).toBe('css');
+    expect(kitLang('elixir')).toBe('generic');
+    expect(kitLang('text')).toBe('plain');
     expect(kitLang('')).toBe('plain');
   });
   it('kitLang reads the kit\'s one table: every word as a tag, and as a file extension', () => {
     for (const [lang, words] of CODE_LANG_WORDS) for (const w of words.split(' ')) {
       expect([w, kitLang(w)]).toEqual([w, lang]);
-      if (w.length <= 8) expect([w, kitLang('', `/a/f.${w}`)]).toEqual([w, lang]);
+      if (/^[a-z0-9]{1,12}$/.test(w)) expect([w, kitLang('', `/a/f.${w}`)]).toEqual([w, lang]);
     }
   });
 });

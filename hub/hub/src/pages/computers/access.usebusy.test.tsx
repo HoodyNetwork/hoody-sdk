@@ -5,14 +5,12 @@ import { fixtureWorld } from '@core';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { accessReadHold, computers, resetAccess } from './fixtures';
-import { handleOf } from './logic';
-import page from './page';
-import { links } from './links';
+import { findOpenedPlace } from './opened.testing';
 import { permissionsTesting } from './permissions.testing';
 import strings from './parts/AccessDrawer.strings.en.json';
 import pageStrings from './strings.en.json';
 
-const { leaveAndReturn } = permissionsTesting({ renderPage, screen, userEvent, waitFor });
+const { leaveAndReturn, openPermissions } = permissionsTesting({ renderPage, screen, userEvent, waitFor });
 
 const ATLAS = computers[0]!;
 if (ATLAS.project_id !== fixtureWorld.projects[0]!.id) throw new Error('fixture: the first computer is in the first project');
@@ -23,8 +21,8 @@ const offer = (d: HTMLElement) => within(d).findByRole('button', { name: strings
 const pending = (b: HTMLElement) => b.hasAttribute('data-pending');
 
 async function open() {
-  const d = await screen.findByRole('tabpanel', undefined, SLOW);
-  await within(d).findByText(strings['acc.now.advanced'], undefined, SLOW);
+  const d = await findOpenedPlace(SLOW);
+  await within(d).findByText(strings['acc.adv.ours.title'], undefined, SLOW);
   return d;
 }
 
@@ -32,7 +30,7 @@ beforeEach(() => resetAccess());
 
 describe("computers: the busy flag of Use only the project's rules", () => {
   it('an earlier opening\'s press neither keeps the new offer busy nor ends a later press\'s busy flag', { timeout: 90000 }, async () => {
-    await renderPage(page, { path: links.permissions(handleOf(ATLAS)), state: 'useRulesApplied' });
+    await openPermissions(ATLAS, 'useRulesApplied');
     let d = await open();
     // Press 1: its read of the rules is parked.
     accessReadHold.on = true;

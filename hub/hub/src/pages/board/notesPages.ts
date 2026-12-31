@@ -84,6 +84,18 @@ export function notesLink(text: string): NotesLink | null {
 
 const keyOf = (c: BoardComputer | null) => (c && computerState(c.status) === 'running' ? c.project_id + '\n' + c.id + '\n' + (c.server_name ?? '') : '');
 
+async function readNotebooks(computer: BoardComputer, signal: AbortSignal) {
+  const get = (path: string) => boardSend({ kit: 'notes', index: 1 }, 'GET', path, { target: boardTarget(computer), signal });
+  try {
+    const caps = await get('/api/v1/notes/capabilities');
+    if (rec(caps).hasNotebook === false) return [];
+  } catch (error) {
+    if (rec(error).status !== 404) throw error;
+  }
+  if (signal.aborted) return null;
+  return notebooksOf(await get('/api/v1/notes/notebooks'));
+}
+
 export function useNotebooks(computer: BoardComputer | null): { readonly rows: readonly Notebook[] | null | 'failed'; readonly retry: () => void } {
   const key = keyOf(computer);
   const [tries, setTries] = useState(0);
@@ -92,8 +104,8 @@ export function useNotebooks(computer: BoardComputer | null): { readonly rows: r
     setGot(null);
     if (!key || !computer) return;
     const ac = new AbortController();
-    boardSend({ kit: 'notes', index: 1 }, 'GET', '/api/v1/notes/notebooks', { target: boardTarget(computer), signal: ac.signal }).then(
-      (body) => { if (!ac.signal.aborted) setGot({ key, rows: notebooksOf(body) ?? 'failed' }); },
+    readNotebooks(computer, ac.signal).then(
+      (rows) => { if (!ac.signal.aborted) setGot({ key, rows: rows ?? 'failed' }); },
       () => { if (!ac.signal.aborted) setGot({ key, rows: 'failed' }); },
     );
     return () => ac.abort();

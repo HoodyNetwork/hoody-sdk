@@ -1,0 +1,15 @@
+{
+  "title": "{{computer}} üzerindeki tüm ajanlar",
+  "control": "Beklet / Durdur",
+  "control.name": "Ajanları duraklat veya durdur",
+  "state.paused": "Duraklatıldı",
+  "state.unsure": "Duraklatıldı mı?",
+  "pause": "{{computer}} üzerindeki ajanları duraklat",
+  "pause.help": "Bir sonraki adımlarından önce beklerler",
+  "resume": "{{computer}} üzerindeki ajanları sürdür",
+  "again": "Yeniden kontrol et",
+  "unsure.help": "Son değişikliğin yanıtı gelmedi",
+  "unread.help": "Ajanların duraklatılıp duraklatılmadığı okunamadı",
+  "stop": "Her şeyi durdur",
+  "stop.help": "Önce size sorar"
+}

@@ -1,0 +1,16 @@
+{
+  "title": "Pedidos",
+  "sub": "Todos os servidores que você pediu e a situação de cada um.",
+  "refresh": "Atualizar",
+  "ordered.term": "Pedido em {{date}}, alugado por {{term}}.",
+  "coming": "Em preparação",
+  "takes": "Pronto {{time}}, {{date}}.",
+  "takes.late": "{{time}}, estava previsto para {{date}}.",
+  "takes.unknown": "Aguardando entrega.",
+  "ordered": "Pedido em {{date}}",
+  "open": "Abrir este servidor",
+  "again": "Tentar de novo",
+  "amount.why": "O Hoody não enviou nenhum valor para este pedido. Acessos sem permissão de cobrança não recebem valores.",
+  "read": "{{n}} de {{all}} pedidos carregados.",
+  "more": "Carregar mais"
+}

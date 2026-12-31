@@ -5,6 +5,7 @@
 // in muted (no animation: an idle terminal app must stay idle), a dismiss that needs a warning asks in the kit's ConfirmDialog, as on the web.
 import { Children, Fragment, isValidElement, useEffect, useRef, useState, type ReactNode } from 'react';
 import type * as Web from './States';
+import { ShutOutState, useShutErrors } from '../data/ShutOut';
 import { Button } from '../controls/Button';
 import { Link } from '../controls/Link';
 import { ConfirmDialog } from '../overlays/Dialog';
@@ -19,7 +20,7 @@ import { cellWidth } from '@term/prim';
 import { StateBlock, stateMark } from '@term/kit';
 import { ErrorDetails } from './ErrorDetails';
 import { useTermSize } from '../layouts/termParts';
-import { KIND_OUTCOME, errorComputerWay, errorSentence, pendingFacts, shownKind, useErrorInfo } from './errorDetails.pure';
+import { KIND_OUTCOME, errorComputerWay, errorSentence, keyRefused, pendingFacts, shownKind, useErrorInfo } from './errorDetails.pure';
 import { useInRail } from './emptyScope';
 import stateStrings from './strings.en.json';
 
@@ -130,8 +131,14 @@ export const EmptyState: typeof Web.EmptyState = ({ icon = 'sparkle', title, bod
   );
 };
 
-/** Terminal ErrorState — explain a failed read and provide the available recovery action. */
-export const ErrorState: typeof Web.ErrorState = ({ title, body, onRetry, retrying, secondary, pendingSecondary, size: asked, error, errorWords }) => {
+/** Terminal ErrorState — explain a failed read and provide the available recovery action. As the web: a read that a computer's
+ *  own access rules refused is said in the words every page has for it (data/ShutOut.tsx). */
+export const ErrorState: typeof Web.ErrorState = (props) => {
+  const shut = useShutErrors([props.error], () => props.onRetry?.())[0] ?? null;
+  return shut === null ? <FailedState {...props} /> : <ShutOutState computers={[{ computer: shut }]} {...(props.size ? { size: props.size } : {})} />;
+};
+
+const FailedState: typeof Web.ErrorState = ({ title, body, onRetry, retrying, secondary, pendingSecondary, size: asked, error, errorWords }) => {
   const rail = useInRail();
   const size = asked ?? (rail ? 'sm' : 'md');
   const t = useStrings(kitStrings);
@@ -144,7 +151,7 @@ export const ErrorState: typeof Web.ErrorState = ({ title, body, onRetry, retryi
   const own = pending ? { title: t('outcome.pending.title'), body: undefined } : { title, body };
   const mapped = info && (pending || body !== null) ? errorSentence(info, errorWords, ts) : undefined;
   const text = own.body !== undefined ? own.body : (mapped ?? (own.title === undefined ? t('state.errorBody') : null));
-  const retry = pending ? undefined : onRetry;
+  const retry = pending || keyRefused(info) ? undefined : onRetry;
   const { height } = useTermSize();
   const stateTone = pending ? 'warn' as const : 'error' as const;
   if (size === 'compact') {

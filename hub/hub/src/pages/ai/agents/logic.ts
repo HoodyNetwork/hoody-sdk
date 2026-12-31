@@ -1,6 +1,6 @@
 // The Agents index and overview: GET /agents rows as the page reads them,
 // their groups and their words. Read only: the editors (tools, source) live in tools.ts and source.ts.
-import { isRecord } from '@core';
+import { isRecord, providers } from '@core';
 
 export type Provenance = 'user' | 'project' | 'user (shipped default)' | 'shipped default (embedded)' | 'product-owned (read-only)';
 const PROVENANCES: readonly string[] = ['user', 'project', 'user (shipped default)', 'shipped default (embedded)', 'product-owned (read-only)'];
@@ -34,6 +34,17 @@ export interface AgentRow {
   missingVsDefault: readonly string[];
   isDefault: boolean;
 }
+
+/** A missing or ambiguous default leaves the choice to the computer. */
+export function agentStartModel(rows: readonly Pick<AgentRow, 'name' | 'model' | 'isDefault'>[] | undefined, name: string): string | null {
+  const defaults = rows?.filter((r) => r.isDefault);
+  if (defaults?.length !== 1) return null;
+  return rows?.find((r) => r.name === name)?.model.trim() || defaults[0]!.model.trim() || providers.FREE;
+}
+
+/** The model an agent has of its own; '': it takes the one it is started with. */
+export const agentOwnModel = (rows: readonly Pick<AgentRow, 'name' | 'model'>[] | undefined, name: string): string =>
+  rows?.find((r) => r.name === name)?.model.trim() ?? '';
 
 const NAME = /^[a-z0-9][a-z0-9_-]*$/;
 

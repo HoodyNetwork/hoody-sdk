@@ -10,7 +10,7 @@
  Vault                 │  │ ● atlas ▾
                        │  Address
 On atlas ▾             │  │ /count-last-week                                                                     ✓ Free
- Programs              │  https://atlas-exec-1.cloud.example.test/count-last-week [copy] ⓘ
+ Programs & apps       │  https://atlas-exec-1.cloud.example.test/count-last-week [copy] ⓘ
  Schedules             │  When it runs
 ▌Scripts               │  ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐
  Logs                  │  │ (•) Only when its address is called        │ │ ( ) Also on a schedule                     │
@@ -20,14 +20,14 @@ On atlas ▾             │  │ /count-last-week                              
  VMs                   │  └────────────────────────────────────────────┘ └────────────────────────────────────────────┘
                        │  [□ off] Also make a public link
                        │          Once the script is live, make a link anyone can open. Off by default.
+                       │  Model [Hoody Free ▾]
                        │  The assistant works through the agent on atlas, and that agent isn't signed in yet.
                        │
                        │
-                       │  Agent on atlas                               [ ] Sign the agent in to my Hoody account
-Account                │  ● Not signed in                                  The assistant can't write while the agent is
- Plans & Billing       │                                                   signed out. Tick the box to sign it in, or
- Referrals             │                                                   use Write the code myself.
- Keys and tokens       │
+Account                │  Agent on atlas                               [ ] Sign the agent in to my Hoody account
+ Plans & Billing       │  ● Not signed in                                  The assistant can't write while the agent is
+ Referrals             │                                                   signed out. Tick the box to sign it in, or
+ Keys and tokens       │                                                   use Write the code myself.
  API                   │
  Notifications      26 │
  Account               │

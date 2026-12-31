@@ -1,0 +1,268 @@
+/* SettingsForm: framed groups of like rows. The group and its rows take these classes instead of SettingGroup.module.css
+   while they stand in the form, so neither the surface around them nor its width gives them another shape. */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-6);
+  min-inline-size: 0;
+}
+
+.wrap {
+  container: settings-form / inline-size;
+  min-inline-size: 0;
+}
+
+.wrap > [data-hub-heading] {
+  margin: 0 0 var(--sp-2);
+  color: var(--hx-title);
+  font: var(--t-group);
+  overflow-wrap: anywhere;
+}
+
+.group {
+  min-inline-size: 0;
+  border: var(--bw) solid var(--hx-line);
+  border-radius: var(--r-card);
+  background: var(--card-body);
+}
+
+.dangerWrap > [data-hub-heading] {
+  color: var(--hx-danger);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  column-gap: var(--sp-5);
+  min-inline-size: 0;
+  min-block-size: var(--row-h-2line);
+  padding: var(--sp-3) var(--sp-4);
+}
+
+/* A name alone needs one line. */
+.row:not(:has(.help)) {
+  min-block-size: var(--row-h);
+}
+
+.row:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring-inset);
+}
+
+.group > * + * {
+  border-block-start: var(--bw) solid var(--hx-line);
+}
+
+/* It belongs to the row above it: no line between the two. */
+.group > .dependent {
+  border-block-start: 0;
+  padding-block-start: 0;
+}
+
+/* What is no row of its own (a note, a list) keeps the rows' edges. */
+.group > :not(.row) {
+  padding: var(--sp-3) var(--sp-4);
+}
+
+.rowStart {
+  align-items: start;
+}
+
+.label {
+  display: flex;
+  grid-column: 1;
+  flex-direction: column;
+  gap: var(--sp-half);
+  min-inline-size: 0;
+}
+
+.name {
+  color: var(--hx-title);
+  font: var(--t-body-strong);
+  font-weight: var(--fw-semibold);
+  overflow-wrap: anywhere;
+}
+
+.name.danger {
+  color: var(--hx-danger);
+}
+
+/* A number field's minus or plus is off at its limit while the field itself is not. */
+.row:has(:is(.control, .value) :is([data-disabled], :disabled):not([slot='decrement'], [slot='increment'])) .name:not(.danger) {
+  color: var(--field-off-ink);
+}
+
+.help {
+  max-inline-size: 60ch;
+  color: var(--hx-muted);
+  font: var(--t-small);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.code {
+  color: var(--hx-muted);
+  font: var(--t-mono);
+  overflow-wrap: anywhere;
+}
+
+.value {
+  grid-column: 2;
+  justify-self: end;
+  min-inline-size: 0;
+  max-inline-size: 260px;
+  color: var(--hx-ink);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+
+.row:not(.below, :has(> .action)) > .value {
+  grid-column: 2 / -1;
+}
+
+/* Every field has one width, so their two edges run straight down the page. */
+.row:not(.below) > .value:has(:where([data-field-control], [data-pick-field], [role='group'] > input)) {
+  inline-size: 240px;
+  text-align: start;
+}
+
+/* A few choices side by side keep their own width. */
+.row:not(.below) > .value:has([role='radiogroup']) {
+  inline-size: auto;
+  max-inline-size: none;
+}
+
+.action {
+  display: flex;
+  grid-column: 3;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  justify-self: end;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+}
+
+.noValue > .action {
+  grid-column: 2 / -1;
+}
+
+.control,
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.reset {
+  display: inline-flex;
+}
+
+.resetHidden {
+  visibility: hidden;
+}
+
+.outcome {
+  grid-column: 1 / -1;
+  margin-block-start: var(--sp-2);
+  contain: inline-size;
+}
+
+/* The whole width, under the name. */
+.below > .value {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  justify-self: stretch;
+  inline-size: auto;
+  max-inline-size: none;
+  margin-block-start: var(--sp-2);
+  text-align: start;
+}
+
+@container settings-form (width < 440px) {
+  .row:not(.below) > .value:has([data-field-control], [data-pick-field], [role='group'] > input, [role='radiogroup']) {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: stretch;
+    inline-size: auto;
+    max-inline-size: none;
+    margin-block-start: var(--sp-2);
+    text-align: start;
+  }
+
+  .row:not(.switchRow, .noValue):has(> .action) > .label {
+    grid-column: 1 / -1;
+  }
+
+  .row:not(.switchRow, .noValue):has(> .action) > .value {
+    grid-column: 1;
+    grid-row: 2;
+    justify-self: start;
+    max-inline-size: none;
+    margin-block-start: var(--sp-2);
+    text-align: start;
+  }
+
+  .row:not(.switchRow, .noValue) > .action {
+    grid-column: 2 / -1;
+    grid-row: 2;
+    margin-block-start: var(--sp-2);
+  }
+}
+
+/* The folded group: its own row opens it, and what it holds goes on in the same frame. */
+.fold.fold {
+  margin-block-start: 0;
+  border: var(--bw) solid var(--hx-line);
+  border-radius: var(--r-card);
+  background: var(--card-body);
+}
+
+.fold.fold > :is(h2, h3, h4, h5, h6) > button {
+  align-items: center;
+  gap: var(--sp-5);
+  min-block-size: var(--row-h-2line);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-card);
+}
+
+/* The arrow stands where the other rows have their control. */
+.fold.fold > :is(h2, h3, h4, h5, h6) > button > svg {
+  order: 1;
+  margin: 0;
+  margin-inline-start: auto;
+}
+
+.fold.fold > :is(h2, h3, h4, h5, h6) > button > span > span:first-child {
+  font: var(--t-group);
+}
+
+.fold.fold > :is(h2, h3, h4, h5, h6) > button > span > span + span {
+  font: var(--t-small);
+}
+
+.fold.fold[data-expanded] > [data-disclosure-panel] {
+  gap: 0;
+  padding: 0;
+}
+
+.fold .wrap {
+  border-block-start: var(--bw) solid var(--hx-line);
+}
+
+.fold .wrap > [data-hub-heading] {
+  margin: 0;
+  padding: var(--sp-4) var(--sp-4) 0;
+}
+
+.fold .group {
+  border: 0;
+  background: none;
+}

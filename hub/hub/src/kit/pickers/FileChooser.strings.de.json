@@ -19,6 +19,7 @@
   "fc.topAt": "Oberster Ordner ({{root}})",
   "fc.recentPlaces": "Zuletzt verwendete Speicherorte",
   "fc.recentFiles": "Zuletzt verwendete Dateien",
+  "fc.recentGone": "{{name}} ist nicht mehr in diesem Ordner.",
   "fc.recentOn": "{{name}} auf {{computer}}",
   "fc.where": "Ordner",
   "fc.crumbsMore": "Ordner dazwischen",

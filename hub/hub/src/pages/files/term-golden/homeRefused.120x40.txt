@@ -6,20 +6,20 @@
  Email               3 │
  Domains               │  [Up one folder] │ ● SG atlas · █ Personal ▾ /              [Find] [+ New folder] [Upload] [⋯]
  Board                 │
- Demo                  │  / Search                   Kind ▾                        9 items  [↻ Refresh]  View options ▾
+ Demo                  │  ! atlas names /root as its home folder, but it can't be read. Shown instead: the top folder.
  Vault                 │
-                       │    [ ] Name                                     Size  Modified                 Kind ↑
-On atlas ▾             │  ▌ [ ] Folder bin                                     Oct 23, 2025, 6:13 AM    Folder        ⋯
- Programs              │    [ ] Folder copy · Can't open here yet              Oct 22, 2025, 6:13 AM    Folder        ⋯
- Schedules             │    [ ] Folder etc                                     Oct 21, 2025, 6:13 AM    Folder        ⋯
- Scripts               │    [ ] Folder home                                    Oct 20, 2025, 6:13 AM    Folder        ⋯
- Logs                  │    [ ] Folder root                                    Oct 19, 2025, 6:13 AM    Folder        ⋯
- Tunnels               │    [ ] Folder srv                                     Oct 18, 2025, 6:13 AM    Folder        ⋯
- Notes                 │    [ ] Folder tmp                                     Oct 17, 2025, 6:13 AM    Folder        ⋯
- AI    Waiting for you │    [ ] Folder usr                                     Oct 16, 2025, 6:13 AM    Folder        ⋯
- VMs                   │    [ ] Folder var                                     Oct 15, 2025, 6:13 AM    Folder        ⋯
-                       │
-                       │
+                       │  / Search                   Kind ▾                        9 items  [↻ Refresh]  View options ▾
+On atlas ▾             │
+ Programs & apps       │    [ ] Name                                     Size  Modified                 Kind ↑
+ Schedules             │  ▌ [ ] Folder bin                                     Oct 23, 2025, 6:13 AM    Folder        ⋯
+ Scripts               │    [ ] Folder copy · Can't open here yet              Oct 22, 2025, 6:13 AM    Folder        ⋯
+ Logs                  │    [ ] Folder etc                                     Oct 21, 2025, 6:13 AM    Folder        ⋯
+ Tunnels               │    [ ] Folder home                                    Oct 20, 2025, 6:13 AM    Folder        ⋯
+ Notes                 │    [ ] Folder root                                    Oct 19, 2025, 6:13 AM    Folder        ⋯
+ AI    Waiting for you │    [ ] Folder srv                                     Oct 18, 2025, 6:13 AM    Folder        ⋯
+ VMs                   │    [ ] Folder tmp                                     Oct 17, 2025, 6:13 AM    Folder        ⋯
+                       │    [ ] Folder usr                                     Oct 16, 2025, 6:13 AM    Folder        ⋯
+                       │    [ ] Folder var                                     Oct 15, 2025, 6:13 AM    Folder        ⋯
                        │
                        │
                        │

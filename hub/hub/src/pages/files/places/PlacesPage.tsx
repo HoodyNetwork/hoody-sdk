@@ -8,19 +8,21 @@
 // list (on whichever computer that runs: watch.tsx asks the others in the background), in the place's own line and over its folder,
 // a disk nearly full over every folder of its computer. What could not be checked stands under Transfers.
 import {
-  ActionMenu, AgentHint, AnatomySection, Band, Button, ContentRegion, Drawing, EmptyState, IconButton, IntroPanel, LinkRows, Meter, PaneSeparator, RailFoot, RailFrame, RailNav, RailPane, Stack, TablePage, TextButton,
-  artComputerOff, artDrive, formatBinaryBytes, openOutside, useContainerNarrow, useElementWidth, useGo, useIsPhone, useLiveLocation, usePaneWidth, useSearch, useSearchParam, useStrings, type PageHeaderProps, type PaneRange, type RailNavItem, type RowActionEntry,
+  ActionMenu, AgentHint, AnatomySection, AreaList, Band, Button, ComputerLink, ContentRegion, Drawing, EmptyState, Faq, Icon, IconButton, LinkButton, Meter,PaneSeparator, RailFoot, RailFrame, RailPane, Stack, TextButton,
+  artComputerOff, formatBinaryBytes, openOutside, useGo, useIsPhone, useLiveLocation, usePaneWidth, useSearch, useSearchParam, useStringParts, useStrings, useWindow, type PaneRange, type RowActionEntry,
 } from '@kit';
-import { hostEnv, rememberedComputerId, useAgentScopeFacts, useCan, useCurrentComputer } from '@core';
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
+import { artComputerPaused } from '@kit/drawings/art/computerPaused';
+import { Area, Rows, ThingRow } from '@kit/look';
+import { NamedMenu } from '@kit/overlays/NameMenu';
+import { rememberedComputerId, useAgentScopeFacts, useCan, useCurrentComputer } from '@core';
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useContext, type ComponentType, type ReactNode } from 'react';
 import { WakeUp } from '../../computers/links';
-import { isPaused, stateOf, useHeldOn, useUploadsOn, type FilesComputer } from '../data';
-import { pageFaq } from '../faq';
+import { isPaused, stateOf, type FilesComputer } from '../data';
 import { links } from '../hrefs';
 import { waysFrom } from '../homeFolder';
 import { lastFolder } from '../lastFolder';
-import { useHeldLinks, useLinkEntries } from '../link/data';
-import { paneNamed, panesOf } from '../logic';
+import { displayName, keepWindow, paneNamed, panesOf } from '../logic';
+import { StorageMark } from '../../../kit/data/StorageMark';
 import pcStrings from '../pc/pc.strings.en.json';
 import { useBrowse, useOutsideUrl } from '../reach/reach';
 import reachStrings from '../reach/strings.en.json';
@@ -29,37 +31,50 @@ import { SHARE_PARAM } from '../shares/entry';
 import { sharesUiOn } from '../shares/flag';
 import { SharesSection } from '../shares/SharesSection';
 import shareStrings from '../shares/strings.en.json';
+import { choiceOf } from '../storage/providers';
 import { useDisk } from '../storage/data';
 import type { Backend, Mount } from '../storage/logic';
-import { backendName, ConnectDrawer, MountDrawer, provName } from '../storage/StorageTab';
+import { AddStorage, type Opened } from '../storage/AddStorage';
+import { backendName, MountDrawer } from '../storage/StorageTab';
 import storageStrings from '../storage/strings.en.json';
 import filesStrings from '../strings.en.json';
 import transfersStrings from '../transfers/transfers.strings.en.json';
-import { useBatches } from '../uploadRun';
+import { AroundTransfers } from '../transfers/waits';
 import { panesMode, usePanesChoice } from '../viewmode';
 import { useLiveSearch } from '../opening';
-import { AddPage, ChooseConnection, ServiceButton } from './AddPage';
+import { AreaSlot } from '@kit/layouts/AreaList';
+import { useShellData } from '../../../shell/context';
+import { Desk } from './Desk';
+import deskStrings from './desk.strings.en.json';
+import { FilesPage, type FilesHead } from './Head';
+import { AddPage, ChooseConnection, MOST_USED, ServiceButton } from './AddPage';
 import frameStrings from './frame.strings.en.json';
-import { FolderMenu, HeadSlot, InFrame, PlaceRoots, readOnlyIn, rootOf, WriteGuard, type FilesFrame, type FrameParts, type MenuAt, type PageItems, type Write, type WriteCode } from './frame';
+import { useActivePane } from './jumps';
+import { linkFaq } from './linkFaq';
+import { FolderMenu, FolderShares, HeadMainSlot, HeadSlot, InFrame, PlaceRoots, PreviewSlot, readOnlyIn, rootOf, WriteGuard, type FilesFrame, type FrameParts, type MenuAt, type PageItems, type Write, type WriteCode } from './frame';
 import { RAIL, STRIP, useListFold, type ListFold } from './listFold';
 import { PlacePage, StorageNotices, WaitingFiles } from './PlacePage';
-import { LIST, WAITING, diskNearlyFull, homeHref, listHref, pageHref, placeHref, searchAt, standingOf, tabHref, unsent, type Place } from './places.pure';
+import { LIST, WAITING, diskNearlyFull, homeHref, listHref, pageHref, placeHref, searchAt, standingOf, startAt, tabHref, unsent, type Place } from './places.pure';
 import { PlacesList, UploadsLine } from './PlacesList';
-import { useRegionHeight } from './region.web';
+import { useRegionSize } from './region.web';
 import { uploadWords, usePlaces, type PlacesRead } from './usePlaces';
 import { AskInTurn, Unchecked, useTold } from './watch';
 import { useStorageWork } from './work';
 import strings from './strings.en.json';
 import s from './places.module.css';
+import scroll from './placesScroll.module.css';
 
 /** The least a folder needs beside the list. */
 const PAGE_MIN = 520;
+/** From here a folder has the second area beside it (Desk.tsx): its panel, or the file that is open. */
+const SIDE_MIN = 780;
 
 /** `page`: the Files page itself (view.tsx FilesBody), which this one draws around: handed in, so neither file imports the other. */
 export function PlacesPage({ page: Page }: { page: ComponentType<{ frame?: FilesFrame }> }) {
   const [remembered] = usePanesChoice();
   const fold = useListFold(panesMode(useSearch(), remembered));
-  const frame = useMemo((): FilesFrame => ({ taken: fold.folded ? STRIP : RAIL.def, render: (parts) => <Framed parts={parts} fold={fold} /> }), [fold]);
+  const [hosted, setHosted] = useState(false);
+  const frame = useMemo((): FilesFrame => ({ taken: hosted ? 0 : fold.folded ? STRIP : RAIL.def, render: (parts) => <Framed parts={parts} fold={fold} onHosted={setHosted} /> }), [fold, hosted]);
   return <InFrame value><Page frame={frame} /></InFrame>;
 }
 
@@ -67,8 +82,12 @@ export function PlacesPage({ page: Page }: { page: ComponentType<{ frame?: Files
  *  there is none, one that runs. While the list of computers may still name theirs no other one is put in its place, and where the
  *  rest of that list can't be read the person picks. Until there is a computer, the page has the Files page's own words for it (reading, no
  *  computers, pick one). */
-function Framed({ parts, fold }: { parts: FrameParts; fold: ListFold }) {
+function Framed({ parts, fold, onHosted }: { parts: FrameParts; fold: ListFold; onHosted: (value: boolean) => void }) {
   const t = useStrings(filesStrings);
+  const td = useStrings(deskStrings);
+  const tt = useStrings(transfersStrings);
+  const tp = useStrings(pcStrings);
+  const isPhone = useIsPhone();
   const search = useSearch();
   const current = useCurrentComputer();
   const list = parts.computers;
@@ -88,17 +107,21 @@ function Framed({ parts, fold }: { parts: FrameParts; fold: ListFold }) {
   const begin = !named && !current && !parts.loading && parts.mode !== 'two' ? first : undefined;
   useEffect(() => {
     const now = begin ? liveSearch() : null;
-    if (begin && now && !now.a && !now.tab && !now.place) go(homeHref(now, begin), { replace: true });
+    if (begin && now && !now.a && !now.tab && !now.place) go(keepWindow(now, homeHref(now, begin)), { replace: true });
   }, [begin, go, liveSearch]);
   const waits = !parts.loading && !named && !first && !search.tab && !list.failed && !list.capped && rows.length > 0;
-  if (parts.loading || !c) return <Screen header={{ title: t('title') }} questions>{parts.notices}{waits ? <AnatomySection id="files-reading" title={t('title')} headless state={{ kind: 'loading', rows: 8 }} /> : parts.body}</Screen>;
-  return <Placed c={c} anchor={first ?? c} second={second} parts={parts} fold={fold} />;
-}
-
-/** The page's frame, with the page's questions under it where `questions` says so. */
-function Screen({ header, questions, children }: { header: PageHeaderProps; questions: boolean; children: ReactNode }) {
-  const { items } = pageFaq(useStrings(filesStrings), hostEnv().browserPage !== true, true);
-  return <TablePage header={header} faq={questions ? { items } : undefined}>{children}</TablePage>;
+  // On a phone the list of places and the panes are reached from the header's menu alone, also where the address names a computer that isn't there.
+  const { setPanes } = parts;
+  const two = parts.mode === 'two';
+  const ways: RowActionEntry[] = !isPhone || parts.loading || waits ? [] : [
+    ...(first ? [{ id: 'allPlaces', label: td('allPlaces'), icon: 'files' as const, onAction: () => go(listHref(searchAt(search, '', first))) }] : []),
+    ...(setPanes ? [{ id: 'panes', label: t(two ? 'view.one' : 'view.two'), icon: two ? 'pane-single' as const : 'pane-split' as const, onAction: () => setPanes(two ? 'one' : 'two') }] : []),
+  ];
+  // Transfers and Use from your PC are no folder of a computer: they keep their name where the address names one that isn't listed.
+  const tab = search.place ? undefined : search.tab;
+  const head = tab === 'transfers' ? { title: tt('tab.transfers'), sign: 'signal' as const } : tab === 'pc' ? { title: tp('tab.pc'), sign: 'laptop' as const } : { title: t('title') };
+  if (parts.loading || !c) return <FilesPage header={{ ...head, ...(ways.length > 0 ? { menu: <ActionMenu label={t('action.more')} items={ways} /> } : {}) }}>{parts.notices}{waits ? <AnatomySection id="files-reading" title={t('title')} headless state={{ kind: 'loading', rows: 8 }} /> : parts.body}</FilesPage>;
+  return <Placed c={c} anchor={first ?? c} second={second} parts={parts} fold={fold} onHosted={onHosted} />;
 }
 
 /** The computers opened in this visit, in the order the realm lists them: each keeps its places in the list. */
@@ -121,11 +144,6 @@ function useRareItems(): (url: string, onAgent: () => void) => RowActionEntry[] 
   ], [t]);
 }
 
-/** Whether something moves or may have gone through on this computer (Transfers lists it). */
-function useMoving(c: FilesComputer): boolean {
-  return [useHeldOn(c.id), useUploadsOn(c.id), useHeldLinks(c.id), useLinkEntries(c.id), useBatches(c.id).filter((b) => b.phase === 'running')].some((x) => x.length > 0);
-}
-
 /** An address whose place is not in the list. It is gone only where the list that would hold it was read whole; else the page says
  *  what keeps the list from being read, with the way on. A shared folder is in the list of shares, everything else in the storage. */
 function NoPlace({ c, of, read, onHome }: { c: FilesComputer; of: string; read: PlacesRead; onHome: () => void }) {
@@ -140,7 +158,7 @@ function NoPlace({ c, of, read, onHome }: { c: FilesComputer; of: string; read: 
     const state = stateOf(c);
     const paused = isPaused(c);
     return state === 'stopped'
-      ? <EmptyState size="sm" icon="computer" title={tf(paused ? 'st.paused' : 'st.stopped', { name: c.name })} picture={paused ? undefined : <Drawing art={artComputerOff} />} action={<Suspense fallback={null}><WakeUp key={c.id} id={c.id} name={c.name} paused={paused} /></Suspense>} />
+      ? <EmptyState size="sm" icon="computer" title={tf(paused ? 'st.paused' : 'st.stopped', { name: c.name })} picture={<Drawing art={paused ? artComputerPaused : artComputerOff} />} action={<Suspense fallback={null}><WakeUp key={c.id} id={c.id} name={c.name} paused={paused} /></Suspense>} />
       : <AnatomySection id="place-asleep" title={t('about')} headless state={{ kind: 'notHere', icon: state === 'starting' ? 'hourglass' : 'warn', title: state === 'running' ? tf('st.noAddress') : tf(state === 'starting' ? 'st.starting' : 'st.attention', { name: c.name }) }} />;
   }
   const lists = isShare ? [shares] : [backends, mounts];
@@ -154,8 +172,26 @@ function NoPlace({ c, of, read, onHome }: { c: FilesComputer; of: string; read: 
   return <AnatomySection id="place-gone" title={t('about')} headless state={{ kind: 'notHere', icon: 'not-found', title: t('gone'), body: t('gone.body'), action: { id: 'home', label: t('home'), onPress: onHome } }} />;
 }
 
+/** One folder is open on the computer the top bar names. A choice there opens that computer's folder here; a computer opened here (a
+ *  link, the list of places) is the one the top bar names then. Two folders may be on two computers, and have pickers of their own. */
+function useTopBar(c: FilesComputer, parts: FrameParts) {
+  const go = useGo();
+  const live = useLiveSearch();
+  const { computerId, setComputer } = useShellData();
+  const was = useRef({ top: computerId, here: '' });
+  useEffect(() => {
+    const before = was.current;
+    was.current = { top: computerId, here: c.id };
+    if (parts.mode === 'two' || computerId === c.id) return;
+    const chosen = before.here === c.id && before.top !== computerId ? parts.computers.rows?.find((x) => x.id === computerId) : undefined;
+    const now = live();
+    if (chosen && now) go(homeHref(now, chosen));
+    else if (before.here !== c.id) setComputer?.(c.id);
+  }, [c.id, computerId, parts.mode, parts.computers.rows, setComputer, go, live]);
+}
+
 /** `anchor`: the computer the list starts with; `second`: the one the other pane shows. */
-function Placed({ c, anchor, second, parts, fold }: { c: FilesComputer; anchor: FilesComputer; second: FilesComputer | undefined; parts: FrameParts; fold: ListFold }) {
+function Placed({ c, anchor, second, parts, fold, onHosted }: { c: FilesComputer; anchor: FilesComputer; second: FilesComputer | undefined; parts: FrameParts; fold: ListFold; onHosted: (value: boolean) => void }) {
   const t = useStrings(strings);
   const tf = useStrings(filesStrings);
   const tb = useStrings(frameStrings);
@@ -163,12 +199,14 @@ function Placed({ c, anchor, second, parts, fold }: { c: FilesComputer; anchor: 
   const tr = useStrings(reachStrings);
   const tt = useStrings(transfersStrings);
   const tp = useStrings(pcStrings);
+  const inWords = useStringParts(strings);
   const th = useStrings(shareStrings);
   const go = useGo();
   const search = useSearch();
   const browse = useBrowse();
   const outsideUrl = useOutsideUrl();
   const canWrite = useCan('account');
+  useTopBar(c, parts);
   const read = usePlaces(c, parts.computers);
   // The other pane's computer has places of its own: its folder bar starts at one too, and which folder there may only be read is known.
   const beside = second && second.id !== c.id ? second : null;
@@ -176,32 +214,55 @@ function Placed({ c, anchor, second, parts, fold }: { c: FilesComputer; anchor: 
   const roots = useMemo(() => (beside ? [...read.roots, ...other.roots] : read.roots), [beside, read.roots, other.roots]);
   const opened = useOpened(parts.computers.rows ?? [c], c, second?.id);
   const work = useStorageWork(c, read, canWrite, [c.id, search.place ?? '', search.tab ?? ''].join(' '));
-  const moving = useMoving(c);
   const [share] = useSearchParam(SHARE_PARAM);
   // The service whose form is open, and whether the invitation to connect one was put away (for this visit).
+  const [win, setWin] = useSearchParam('win');
+  const service = win?.startsWith('files-connect-') ? win.slice('files-connect-'.length) : '';
   const [adding, setAdding] = useState<string | null>(null);
+  const [mountOpen, setMountOpen] = useWindow('files-open-folder');
   const [away, setAway] = useState(false);
-  // The service just connected, by name, while it is opened as a folder; and the one a person is naming a folder for.
-  const [opening, setOpening] = useState('');
+  // The service a person is naming a folder for.
   const [naming, setNaming] = useState<Backend | null>(null);
   // The computer a service was connected on that did not say which connection it made: the person says it (AddPage.tsx).
   const [choosing, setChoosing] = useState<string | null>(null);
   const where = useLiveLocation();
 
   const isPhone = useIsPhone();
-  const tight = useContainerNarrow((fold.folded ? STRIP : RAIL.min) + PAGE_MIN);
-  const noRail = isPhone || tight;
-  const folded = fold.folded && !noRail;
+  const span = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLDivElement>(null);
-  // Where the only folder shown draws its buttons (view.tsx Folder): in the header, beside the name.
+  const { width, room, height } = useRegionSize(span, frame);
+  const tight = width !== undefined && width < (fold.folded ? STRIP : RAIL.min) + PAGE_MIN;
+  // The menu lists the places itself: the frame keeps this list out of the document then (shell/AreaFrame.tsx), and the page
+  // says what the menu does not: uploads that wait or failed, and how full the disk is.
+  const areaSlot = useContext(AreaSlot);
+  const inMenu = !!areaSlot && !areaSlot.isConnected;
+  const noRail = isPhone || (tight && !inMenu);
+  // When the shell hosts AreaList, its column is already outside the measured page.
+  // Leave the local rail mounted so moving the list never replaces an open folder or form.
+  const [listNode, setListNode] = useState<HTMLDivElement | null>(null);
+  const [hosted, setHosted] = useState(false);
+  useLayoutEffect(() => {
+    const outside = !!listNode && !!frame.current && !frame.current.contains(listNode);
+    setHosted(outside);
+    onHosted(outside);
+  }, [listNode, onHosted]);
+  const folded = fold.folded && !noRail && !hosted;
+  // A single folder lends the page header its actions.
   const [headSlot, setHeadSlot] = useState<HTMLElement | null>(null);
-  const room = useElementWidth(frame, !noRail);
+  const [mainSlot, setMainSlot] = useState<HTMLElement | null>(null);
+  const [preview, showPreview] = useState(false);
+  const [wide, setWide] = useState(false);
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  const closePreview = useRef<(() => void) | null>(null);
   const [railW, setRailW] = usePaneWidth('files', 'places', RAIL);
   const range: PaneRange = { ...RAIL, max: room === undefined ? RAIL.max : Math.max(RAIL.min, Math.min(RAIL.max, room - PAGE_MIN)) };
-  const height = useRegionHeight();
+
+  const railWidth = folded ? STRIP : Math.min(railW || RAIL.def, range.max);
+  const besideFolder = !noRail && parts.mode === 'one' && width !== undefined && width - (hosted ? 0 : railWidth) >= SIDE_MIN;
 
   // What is open: a page about places, one of the two tabs, or a folder, which belongs to the innermost place that holds it.
-  const a = panesOf(search).a;
+  const { a, b } = panesOf(search);
+  const activePane = useActivePane();
   const tab = search.tab === 'transfers' || search.tab === 'pc' ? search.tab : undefined;
   // The list has an address of its own, and the page to itself, only where it is not beside what is open (a phone).
   const listAlone = noRail && search.place === LIST;
@@ -230,10 +291,45 @@ function Placed({ c, anchor, second, parts, fold }: { c: FilesComputer; anchor: 
   // where the person was last, else its home folder.
 
   const goTo = (key: string) => go(pageHref(search, key));
-  const addOff = !canWrite ? ts('noWrite') : !read.live ? ts('notRunning') : work.ready ? undefined : ts('why.reading');
-  const addService = (choice: string) => { work.startAdding(); setChoosing(null); setAdding(choice); };
+  // Resolve the storage shortcut to the actual place before a question can
+  // address it. List order can change while a window is open.
+  useEffect(() => {
+    if (search.tab === 'storage' && !search.place && !search.win && page && page !== 'shared' && read.storage === 'ready') {
+      go(pageHref(search, page), { replace: true, keepScroll: true });
+    }
+  }, [search, page, read.storage, go]);
+  const addOff = !canWrite ? ts('noWrite') : !read.live ? ts('notRunning') : work.ready ? undefined : ts(work.stalled ? 'why.unread' : 'why.reading');
+  // The address carries a public service choice only. Restore a named folder from
+  // the selected connection, never from a label or a position in the list.
+  const connectOpen = win === 'storage' || win === 'files-connect' || (!!service && !!choiceOf(service));
+  const restored = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (restored.current === win) return;
+    if (connectOpen && !addOff) {
+      setAdding(service);
+    } else if (mountOpen && place?.backend && (search.place === place.key || search.place === `b:${place.backend.id}`) && work.ready && canWrite && !work.locked) {
+      setNaming(place.backend);
+    } else if (connectOpen || mountOpen) return;
+    restored.current = win;
+  }, [win, connectOpen, service, addOff, mountOpen, search.place, place, work.ready, work.locked, canWrite]);
+  const addService = (choice: string) => {
+    work.startAdding();
+    setChoosing(null);
+    setAdding(choice);
+    setWin(choice ? `files-connect-${choice}` : 'storage');
+  };
+  const closeForm = () => {
+    setAdding(null);
+    setNaming(null);
+    if (win && new URLSearchParams(where().searchStr).get('win') === win) setWin(undefined, { replace: true, gone: true });
+  };
   // Opening a folder can take a minute: a person who has gone elsewhere meanwhile is left where they are (the list shows it).
-  const at = () => { const l = where(); return l.pathname + l.searchStr; };
+  const at = () => {
+    const l = where();
+    const query = new URLSearchParams(l.searchStr);
+    if (query.get('win') === win) query.delete('win');
+    return l.pathname + '?' + query.toString();
+  };
   /** Goes to the folder a service was opened as; to its page while it still opens, or when it did not work. */
   const goToFolder = (from: string, b: string, m: Mount | null) => {
     if (at() !== from) return;
@@ -243,33 +339,34 @@ function Placed({ c, anchor, second, parts, fold }: { c: FilesComputer; anchor: 
   const openService = async (b: Backend, from = at()) => goToFolder(from, b.id, await work.open(b));
   /** A connect went through: its own connection is opened as a folder, or shown where it is open already. One whose answer does not
    *  name it is never guessed from the list: the person chooses. */
-  const connected = async (made: { id: string } | null, type: string) => {
+  const connected = async (made: { id: string } | null, type: string, label: string): Promise<Opened> => {
     const from = at();
-    setAdding(null);
     const got = await work.added(made, type);
     if (!got) {
       setChoosing(c.id);
       if (at() === from && search.place !== 'add') goTo('add');
-      return;
+      return null;
     }
-    if (got.m) { goToFolder(from, got.b.id, got.m); return; }
-    setOpening(provName(ts, got.b.type));
-    try { await openService(got.b, from); } finally { setOpening(''); }
+    const { b } = got;
+    const show = (m: Mount) => ({ kind: 'open' as const, show: () => { closeForm(); goToFolder(from, b.id, m); } });
+    if (got.m) return show(got.m);
+    const go = async (): Promise<Opened> => {
+      const m = await work.open(b, label);
+      return m ? show(m) : { kind: 'half', again: go };
+    };
+    return go();
   };
   const named = async (sent: { backend: string; leaf: string }) => {
     const from = at();
-    setNaming(null);
+    closeForm();
     goToFolder(from, sent.backend, await work.find(sent));
   };
 
-  const nav: RailNavItem[] = [
-    { id: 'transfers', href: tabHref(search, 'transfers'), icon: 'download', label: tt('tab.transfers'), current: tab === 'transfers', mark: moving },
-    { id: 'pc', href: tabHref(search, 'pc'), icon: 'devices', label: tp('tab.pc'), current: tab === 'pc' },
-  ];
   // The foot is the first computer's disk, as the list over it starts with that computer.
   const room1 = useDisk(anchor, stateOf(anchor) === 'running');
   const disk = room1 && room1 !== 'reading' && room1.total > 0 ? room1 : null;
-  const diskWords = disk ? ts('glance.disk.n', { used: formatBinaryBytes(disk.used), total: formatBinaryBytes(disk.total) }) : '';
+  // As beside a folder (FolderPanel.tsx): what is free, never a bare number.
+  const diskWords = disk ? t('disk.free', { free: formatBinaryBytes(Math.max(0, disk.total - disk.used)), total: formatBinaryBytes(disk.total) }) : '';
   const foot = disk ? <RailFoot icon="server" title={t('disk', { name: anchor.name })} note={diskWords}><Meter value={(disk.used / disk.total) * 100} label={diskWords} /></RailFoot> : undefined;
   // How the uploads of every computer that runs stand: the open one's and the list's own reads say it, the others are asked in turn.
   const { told, tell } = useTold();
@@ -291,29 +388,70 @@ function Placed({ c, anchor, second, parts, fold }: { c: FilesComputer; anchor: 
   const standing = standingOf([...awake].sort((x, y) => Number(y.id === anchor.id) - Number(x.id === anchor.id)).flatMap((x) => told.get(x.id) ?? []));
   // The list reads the computers opened in this visit itself, where it is shown.
   const reads = [c.id, ...(beside ? [beside.id] : []), ...(noRail && !listAlone ? [] : [anchor.id, ...opened.map((x) => x.id)])];
-  const list = <PlacesList anchor={anchor} opened={opened} computers={parts.computers} c={c} read={read} current={place?.key ?? currentKey} folded={folded} nav={nav} told={told} standing={standing} tell={tell} {...(noRail ? {} : { onFold: fold.toggle })} />;
+  // The area beside the folder says how full this disk is.
+  const sidedNow = besideFolder && !tab && !page && !listAlone;
+  // The folder, or the page of its storage, says beside the list why the computer could not be read.
+  const noticed = !tab && !listAlone && (!page || page === 'add' || (page.startsWith('b:') && !place));
+  const diskLine = inMenu && !sidedNow && disk ? `${t('disk', { name: anchor.name })}: ${diskWords}` : '';
+  const list = (
+    <AreaList title={t('list')}>
+      <div ref={setListNode}>
+        <PlacesList anchor={anchor} opened={opened} computers={parts.computers} c={c} read={read} current={place?.key ?? currentKey} folded={folded} hosted={hosted} told={told} standing={standing} tell={tell} noticed={noticed} {...(noRail || hosted ? {} : { onFold: fold.toggle })} />
+        {(hosted && !(sidedNow && anchor.id === c.id)) || noRail ? foot : null}
+      </div>
+    </AreaList>
+  );
 
-  // The way back to the list, where it is not beside the page (the last crumb is the page itself).
-  const back = (title: string): Pick<PageHeaderProps, 'breadcrumbs'> => (noRail && !listAlone ? { breadcrumbs: [{ label: t('back'), href: listHref(search) }, { label: title, literal: true }] } : {});
   // The drawer names the computer whose menu it was opened from: in two panes that may be the second one's.
-  const [agentOpen, setAgentOpen] = useState(false);
-  const [agentOn, setAgentOn] = useState<string | null>(null);
-  const agentFacts = useAgentScopeFacts(agentOn);
-  const askAgent = useCallback((id: string) => { setAgentOn(id); setAgentOpen(true); }, []);
+  // Share a folder, whose window belongs to the list of shares (shares/SharesSection.tsx).
+  const [, setSharing] = useWindow('files-share');
+  const [agentOpen, setAgentOpen] = useWindow('files-agent');
+  const [secondAgent, setSecondAgent] = useWindow('files-agent-b');
+  const agentFacts = useAgentScopeFacts(secondAgent ? second?.id ?? null : null);
+  const askAgent = useCallback((id: string) => {
+    if (id === c.id) setAgentOpen(true);
+    else if (id === second?.id) setSecondAgent(true);
+  }, [c.id, second?.id, setAgentOpen, setSecondAgent]);
+  const td = useStrings(deskStrings);
   const rare = useRareItems();
-  const menuOf = (name: string, path: string | null): ReactNode => (
-    <ActionMenu label={t('more', { name })} items={rare(path !== null && read.live ? outsideUrl(c, path) : '', () => askAgent(c.id))} />
+  // On a phone the arrow before the title is the Hub's own way back; the way to the list of places is the menu's first line.
+  const toList: RowActionEntry[] = isPhone && !listAlone ? [{ id: 'allPlaces', label: td('allPlaces'), icon: 'files', onAction: () => go(listHref(search)) }] : [];
+  // `Menu`: a place's own name opens it too (NamedMenu); Transfers and the like are no thing, so their title is plain.
+  const menuOf = (name: string, path: string | null, Menu: typeof ActionMenu = ActionMenu): ReactNode => (
+    <Menu label={t('more', { name })} about={{ name, sign: 'folder' }} items={[...toList, ...rare(path !== null && read.live ? outsideUrl(c, path) : '', () => askAgent(c.id))]} />
   );
   // Where the list is not beside the page (a phone), its line about files that wait or did not get through stands over every page, so
   // nobody has to go back to the list to hear of it. Not on the page it leads to, and not over the one folder it is about: that
   // folder says it itself (folderScreen), or the page's own lines do (a folder this tab was sending to). So it is said once.
   const about = standing.about;
-  const inPlace = about?.computer === c.id && (page === WAITING || (standing.where.length === 1 && about.place !== null && about.place.key === place?.key));
-  const saysItself = inPlace || (tab === 'transfers' && !!about?.place && about.place.kind !== 'storage');
-  const uploads = noRail && !listAlone && unsent(standing) > 0 && !saysItself
+  // The way to what waits, for each computer: only where something waits or is on its way, or where an open one could not be read (its
+  // page reads again). With nothing waiting, Transfers has one empty state and no second one. The page itself is always there.
+  const waitingRows = everyone.filter((x) => stateOf(x) === 'running').flatMap((x) => {
+    const said = told.get(x.id);
+    const stand = said?.state === 'ready' ? standingOf([said]) : null;
+    const waits = stand !== null && (unsent(stand) > 0 || stand.moving > 0 || stand.busy);
+    const mute = (x.id === c.id || x.id === second?.id) && (stand ? stand.told === 'no' : said?.state === 'failed');
+    if (!waits && !mute) return [];
+    return [{
+      c: x, waits, lost: waits && stand.failed > 0, says: waits ? uploadWords(t, stand) : t('up.askAgain'),
+      href: pageHref(searchAt(search, c.id, x), WAITING),
+    }];
+  });
+  const inPlace =about?.computer === c.id && (page === WAITING || (standing.where.length === 1 && about.place !== null && about.place.key === place?.key));
+  const saysItself = inPlace || (tab === 'transfers' && ((!!about?.place && about.place.kind !== 'storage') || waitingRows.some((x) => x.waits && x.c.id === about?.computer)));
+  const uploads = (noRail || inMenu) && !listAlone && unsent(standing) > 0 && !saysItself
     ? <div data-uploads=""><UploadsLine standing={standing} about={everyone.find((x) => x.id === about?.computer) ?? c} folded={false} arrow="always" open={c.id} /></div>
     : null;
-  const screen = (header: PageHeaderProps & { title: string }, body: ReactNode, faq = false) => <Screen header={{ ...back(header.title), menu: menuOf(header.title, null), ...(isPhone && !listAlone ? { size: 'sm' as const } : {}), ...header }} questions={faq}>{parts.notices}{uploads}{opening ? <Band tone="neutral" size="table">{t('opening', { name: opening })}</Band> : null}{faq ? body : <div className={s.sheet}>{body}</div>}</Screen>;
+  const screen = (header: FilesHead, body: ReactNode, bare = false) => ({
+    header: { menu:menuOf(header.title, null), ...(diskLine ? { context: diskLine } : {}), ...header },
+    body: (
+      <Stack gap={3}>
+        {parts.notices}
+        {uploads}
+        {bare ? body : <div className={s.sheet} data-apart={!listAlone || undefined}>{body}</div>}
+      </Stack>
+    ),
+  });
   const nearlyFull = diskNearlyFull(read.disk) ? (
     <Band tone="warn" size="table" /* noDetails: a reading of the disk, no rejection */>
       {t('disk.full', { name: c.name, used: formatBinaryBytes(read.disk.used), total: formatBinaryBytes(read.disk.total) })}
@@ -324,26 +462,27 @@ function Placed({ c, anchor, second, parts, fold }: { c: FilesComputer; anchor: 
   const stillHere = () => { const l = where(); return l.pathname === links.list && new URLSearchParams(l.searchStr).get('place') === (search.place ?? null); };
   const placeScreen = (p: Place) => {
     const closed = p.kind === 'storage' && !p.mount && p.backend;
-    const openOff = !canWrite ? ts('noWrite') : !work.ready ? ts('why.reading') : work.locked && !work.mount.busy ? ts('why.busy') : undefined;
+    const openOff = !canWrite ? ts('noWrite') : !read.live ? ts('notRunning') : !work.ready ? ts(work.stalled ? 'why.unread' : 'why.reading') : work.locked && !work.mount.busy ? ts('why.busy') : undefined;
     return screen(
       {
         title: p.name,
+        ...(p.kind === 'storage' ? { sign: 'drive' as const } : {}),
         subtitle: closed ? t('open.lede') : p.who,
-        menu: menuOf(p.name, p.why ? null : p.path),
+        menu: menuOf(p.name, p.why ? null : p.path, NamedMenu),
         // Where its files can't be opened the page says why (PlacePage.tsx), and there is no button for them.
         ...(closed
           ? { primary: { label: work.mount.busy ? t('open.busy') : t('open.go'), busy: work.mount.busy, onPress: () => void openService(closed), ...(openOff ? { isDisabled: true, disabledReason: openOff } : {}) } }
           : p.why || !p.path ? {} : { primary: { label: tr('browse'), icon: 'files' as const, onPress: () => { if (p.path) browse(c, p.path); } } }),
       },
       <PlacePage
-        key={p.key}
+        key={`${c.id}|${p.key}`}
         c={c}
         place={p}
         read={read}
         work={work}
         canWrite={canWrite}
         allWaiting={pageHref(search, WAITING)}
-        onNamed={() => { work.mount.reset(); setNaming(p.backend ?? null); }}
+        onNamed={() => { work.mount.reset(); setNaming(p.backend ?? null); setMountOpen(true); }}
         onShared={() => goTo('shared')}
         onOriginal={p.share ? original(p) : undefined}
         onClosed={() => { if (p.backend && stillHere()) go(pageHref(search, `b:${p.backend.id}`), { replace: true }); }}
@@ -357,68 +496,68 @@ function Placed({ c, anchor, second, parts, fold }: { c: FilesComputer; anchor: 
   };
 
   const invite = read.storage === 'ready' && read.here.every((p) => p.kind !== 'storage') && folderKey === 'home' && canWrite && !away ? (
-    <IntroPanel
-      labelId="files-first-place"
-      eyebrow={t('first.eyebrow')}
-      lead={t('first.lead')}
-      art={artDrive}
-      hide={<IconButton icon="x" size="sm" label={t('first.hide')} onPress={() => setAway(true)} />}
-      actions={(
-        <>
-          <ServiceButton service="drive" onPress={addService} />
-          <ServiceButton service="dropbox" onPress={addService} />
-          <ServiceButton service="onedrive" onPress={addService} />
-          <ServiceButton service="mega" onPress={addService} />
-          <ServiceButton service="s3:AWS" onPress={addService} />
-          <Button size="sm" onPress={() => goTo('add')}>{t('first.all')}</Button>
-        </>
-      )}
-    />
+    <Area title={t('first.eyebrow')} note={t('first.lead')} className={s.invite} action={<IconButton icon="x" size="sm" label={t('first.hide')} onPress={() => setAway(true)} />}>
+      <div className={s.services}>
+        {MOST_USED.map((x) => <ServiceButton key={x} service={x} onPress={addService} />)}
+        <Button size="sm" onPress={() => goTo('add')}>{t('first.all')}</Button>
+      </div>
+    </Area>
   ) : null;
 
   const managed = parts.mode !== 'two' && place && (place.kind === 'storage' || place.kind === 'shared') ? place : null;
   const { setPanes } = parts;
+  // Of two folders side by side the title is the active one's, with its computer.
+  const inUse = (noRail && isPhone ? search.side === 'b' : activePane === 'b') && second ? { c: second, path: b.home ? null : b.path } : { c, path: folderAt };
+  const nameIn = (id: string, path: string | null) => {
+    if (path === null) return '';
+    const at = rootOf(roots, id, path);
+    if (path === '/') return t('disk', { name: everyone.find((x) => x.id === id)?.name ?? '' });
+    return at?.path === path ? at.name : displayName(path.slice(path.lastIndexOf('/') + 1));
+  };
   const two = parts.mode === 'two';
-  // On a phone the way to manage the place and the second pane are in the menu too, so the header is the name alone.
+  const split = setPanes ? (
+    <IconButton variant="secondary" icon={two ? 'pane-single' : 'pane-split'} label={tf(two ? 'view.one' : 'view.two')} onPress={() => setPanes(two ? 'one' : 'two')} />
+  ) : null;
   const folderMenu = ({ computer, path, live, alone }: MenuAt): PageItems => ({
-    first: isPhone ? [
+    first: [
+      ...toList,
+      ...(isPhone && setPanes ? [{ id: 'panes', label: tf(two ? 'view.one' : 'view.two'), icon: two ? 'pane-single' as const : 'pane-split' as const, onAction: () => setPanes(two ? 'one' : 'two') }] : []),
       ...(alone && managed ? [{ id: 'manage', label: t('manage'), icon: 'settings' as const, onAction: () => goTo(managed.key) }] : []),
-      ...(setPanes ? [{ id: 'panes', label: tf('view.two'), icon: 'pane-split' as const, checked: two, onAction: () => setPanes(two ? 'one' : 'two') }] : []),
-    ] : [],
-    last: rare(live ? outsideUrl(computer, path) : '', () => askAgent(computer.id)),
+      ...(alone && !noRail && !hosted ? [{ id: 'places', label: t(folded ? 'unfold' : 'fold'), icon: 'sidebar-left' as const, onAction: fold.toggle }] : []),
+    ],
+    // What an agent is told is about one computer: a pane without one offers none of it, never the other pane's.
+    last: computer ? rare(live ? outsideUrl(computer, path) : '', () => askAgent(computer.id)) : [],
   });
   const folderButtons = <span ref={setHeadSlot} className={s.headSlot} data-folder-buttons="" />;
   const folderScreen = () => {
     // How a storage's uploads stand, in the list's own words; of a shared folder, whether it can only be read.
     const up = place?.mount && !place.why ? place.up : null;
     const stand = place?.share ? th(`access.${place.share.mode}`) : up ? uploadWords(t, up) : '';
-    const name = two ? tf('title') : place?.name ?? c.name;
     // Where all is well nothing is said of it: only what limits or needs the person stands under the name.
     // Files that wait or did not get through have a sentence of their own over the folder, with the way to them, and none here.
     const waits = place?.mount ? unsent(place.up) : 0;
     const well = !!up && (waits > 0 || (!up.moving && !up.busy && up.told !== 'no'));
     // Which computer the place is on, where there is more than one and no other word here says it.
     const own = place?.kind === 'storage' || place?.kind === 'shared';
-    const on = everyone.length > 1 && place && (own || (isPhone && place.kind === 'home')) ? c.name : '';
-    // Every folder says what it is; on a phone, where the list of places has said it, only what the name leaves open.
-    const is = place?.kind === 'storage' && !place.why ? [t('add.cloud'), place.who].filter(Boolean).join(' · ') : place?.kind === 'shared' && !place.why ? [t('shared.here', { name: c.name }), place.who].filter(Boolean).join(' · ') : place?.who;
-    const line = two ? (isPhone ? '' : t('list.lede')) : [isPhone ? on : is, well ? '' : stand].filter(Boolean).join(' · ');
+    const on = everyone.length > 1 && place && own ? c.name : '';
+    // Home and Disk already describe themselves in the list. Keep access and upload states visible.
+    const is = place?.kind === 'storage' && !place.why ? [folderAt === null || folderAt === place.path ? '' : place.name, place.who || t('add.cloud')].filter(Boolean).join(' · ') : place?.kind === 'shared' && !place.why ? [t('shared.here', { name: c.name }), place.who].filter(Boolean).join(' · ') : place?.who;
+    const status = well ? '' : stand;
+    const detail = isPhone ? on : !own ? '' : status ? place.who : is;
+    const line = (two ? [] : [detail, status, own ? '' : diskLine]).filter(Boolean).join(' · ');
+    // One folder names the page; the menu says that it is in Files.
+    const start = place && (folderAt === null || folderAt === place.path) ? place : undefined;
+    const name = start?.name ?? (folderAt ? displayName(folderAt.slice(folderAt.lastIndexOf('/') + 1)) : '');
     return screen(
       {
-        title: name,
-        ...(line ? { subtitle: line } : {}),
-        ...(isPhone ? {} : {
-          actions: (
-            <>
-              {setPanes ? <IconButton icon="pane-split" variant="secondary" label={tf('view.two')} pressed={two} onPress={() => setPanes(two ? 'one' : 'two')} /> : null}
-              {managed ? <Button onPress={() => goTo(managed.key)}>{t('manage')}</Button> : null}
-              {two ? null : folderButtons}
-            </>
-          ),
-        }),
-        // The folder's own menu has these items (folderMenu): one menu, not two over each other. On a phone its buttons stand where a
-        // page's menu does, which is the end of the name's line.
-        menu: isPhone && !two ? folderButtons : null,
+        title: (two ? (isPhone ? nameIn(inUse.c.id, inUse.path) : '') : name) || tf('title'),
+        sign: two || !start ? 'folder' : start.kind === 'home' ? 'homefolder' : start.kind === 'top' ? 'disk' : 'folder',
+        ...(!two && start?.backend ? { mark: <StorageMark kind={start.backend.type} size={24} /> } : {}),
+        actions: null,
+        // Of two folders neither the disk nor a place is said beside the title: each pane says its own.
+        ...(two ? { context: undefined } : line ? { context: line } : {}),
+        menu: <>{isPhone ? null : split}{folderButtons}</>,
+        main: <span ref={setMainSlot} className={s.headSlot} data-folder-main="" />,
       },
       <Stack gap={3}>
         {nearlyFull}
@@ -427,24 +566,37 @@ function Placed({ c, anchor, second, parts, fold }: { c: FilesComputer; anchor: 
             {t('waiting.band', { count: waits, name: place.name })}
           </Band>
         ) : null}
+        <HeadSlot value={headSlot}><HeadMainSlot value={mainSlot}>{parts.body}</HeadMainSlot></HeadSlot>
         {invite}
-        <HeadSlot value={two ? undefined : headSlot}>{parts.body}</HeadSlot>
       </Stack>,
       true,
     );
   };
 
-  // The page of what waits, for each computer that is open: always there, also when nothing waits and nothing is connected.
-  const waitingRows = everyone.filter((x) => x.id === c.id || x.id === second?.id).map((x) => ({ id: x.id, icon: 'upload' as const, label: t('waiting.on', { name: x.name }), href: pageHref(searchAt(search, c.id, x), WAITING) }));
   const content = listAlone
-    ? screen({ title: tf('title'), subtitle: t('list.lede') }, <Stack gap={3}>{list}<LinkRows label={tt('tabs.label')} rows={nav.map((n) => ({ id: n.id, icon: n.icon, label: n.label, href: n.href }))} /></Stack>)
-    : tab === 'pc' ? screen({ title: tp('tab.pc'), subtitle: c.name }, parts.body, true)
-    : tab ? screen({ title: tt('title'), subtitle: tt('lede') }, <Stack gap={3}>{parts.body}<LinkRows label={ts('pu.title')} rows={waitingRows} /><Unchecked standing={standing} off={everyone.filter((x) => stateOf(x) !== 'running').map((x) => x.name)} /></Stack>, true)
-    : page === WAITING ? screen({ title: t('waiting.on', { name: c.name }), subtitle: ts('pu.lede') }, stateOf(c) === 'running'
+    ? screen({ title: tf('title'), subtitle: t('list.lede') }, list)
+    : tab === 'pc' ? screen({ title: tp('tab.pc'), sign: 'laptop', subtitle: t('pc.lede', { name: c.name }) }, parts.body, true)
+    : tab ? screen({ title: tt('tab.transfers'), sign: 'signal', context: null }, (
+      <div className={s.cards}>
+        {waitingRows.length > 0 ? (
+          <Area title={t('up.title')}>
+            <Rows label={t('up.title')}>
+              {waitingRows.map((x) => (
+                <ThingRow key={x.c.id} mark={<Icon name={x.lost ? 'warn' : 'upload'} />} name={x.says} line={inWords('up.on', { name: <ComputerLink name={x.c.name} id={x.c.id} /> })}
+                  actions={<LinkButton size="sm" href={x.href} aria-label={t('up.showOn', { name: x.c.name })}>{t('up.show')}</LinkButton>} />
+              ))}
+            </Rows>
+          </Area>
+        ) : null}
+        <AroundTransfers value={{ waits: waitingRows.some((x) => x.waits), files: startAt(search, c) }}>{parts.body}</AroundTransfers>
+        <Unchecked standing={{ ...standing, silent: standing.silent.filter((x) => !waitingRows.some((w) => w.c.name === x.computer)) }} off={everyone.filter((x) => stateOf(x) !== 'running')} />
+      </div>
+    ), true)
+    : page === WAITING ? screen({ title: t('waiting.on', { name: c.name }), context: null }, stateOf(c) === 'running'
       ? <WaitingFiles key={c.id} c={c} read={read} canWrite={canWrite} />
-      : <AnatomySection id="files-waiting-off" title={ts('pu.title')} headless state={{ kind: 'notHere', icon: 'computer', title: tf(stateOf(c) === 'starting' ? 'st.starting' : stateOf(c) === 'attention' ? 'st.attention' : isPaused(c) ? 'st.paused' : 'st.stopped', { name: c.name }), body: tb('off.uploads', { name: c.name }) }} />)
-    : page === 'add' ? screen({ title: t('add'), subtitle: t('add.lede', { name: c.name }) }, <><StorageNotices read={read} work={work} />{choosing === c.id ? <ChooseConnection name={c.name} places={read.here} onChoose={(p) => { setChoosing(null); go(placeHref(search, c, p)); }} /> : null}<AddPage others={(parts.computers.rows ?? []).filter((x) => x.id !== c.id)} off={addOff} cloud={read.storage === 'failed' ? { kind: 'failed', error: read.error, onRetry: read.retry, busy: read.backends.isFetching || read.mounts.isFetching } : { kind: 'ready' }} onService={addService} /></>)
-    : page === 'shared' ? screen({ title: t('shared'), subtitle: t('shared.lede') }, (
+      : <AnatomySection id="files-waiting-off" title={ts('pu.title')} headless state={{ kind: 'notHere', icon: stateOf(c) === 'attention' ? 'warn' : 'hourglass', title: tf(stateOf(c) === 'starting' ? 'st.starting' : stateOf(c) === 'attention' ? 'st.attention' : isPaused(c) ? 'st.paused' : 'st.stopped', { name: c.name }), body: tb('off.uploads', { name: c.name }) }} />)
+    : page === 'add' ? screen({ title: t('add'), mark: <Icon name="plus" />, subtitle: t('add.lede', { name: c.name }) }, <>{adding === null ? <StorageNotices read={read} work={work} /> : null}{choosing === c.id ? <ChooseConnection name={c.name} places={read.here} onChoose={(p) => { setChoosing(null); go(placeHref(search, c, p)); }} /> : null}<AddPage others={(parts.computers.rows ?? []).filter((x) => x.id !== c.id)} off={addOff} cloud={read.storage === 'failed' ? { kind: 'failed', error: read.error, onRetry: read.retry, busy: read.backends.isFetching || read.mounts.isFetching } : { kind: 'ready' }} onService={addService} /></>)
+    : page === 'shared' ? screen({ title: t('shared'), sign: 'share', subtitle: t('shared.lede'), ...(canWrite ? { primary: { label: t('shared.new'), icon: 'plus' as const, onPress: () => setSharing(true) } } : {}) }, (
       <SharesSection
         key={c.id}
         computer={c}
@@ -454,52 +606,79 @@ function Placed({ c, anchor, second, parts, fold }: { c: FilesComputer; anchor: 
         {...(typeof share === 'string' && canWrite ? { sharePath: share } : {})}
         onShareClosed={() => { if (share !== undefined) go(pageHref(search, 'shared'), { replace: true }); }}
       />
-    ))
+    ), true)
     : page && place ? placeScreen(place)
     : page ? screen({ title: t('list') }, <NoPlace c={c} of={page} read={read} onHome={() => go(homeHref(search, c))} />)
     : folderScreen();
-
+  // The area beside the folder: only where one folder is open and both fit.
+  const folderOpen = !tab && !page && !listAlone;
+  const sided = besideFolder && folderOpen;
+  // An answer that names a place leads there, on the computer that is open.
+  const here = searchAt(search, c.id, c);
+  const toPc = { label: tp('tab.pc'), href: tabHref(here, 'pc') };
+  const questions = linkFaq(parts.faq, { mountDevice: toPc, pcShare: toPc, storageConnect: { label: t('add'), href: pageHref(here, 'add') }, storageUploadWait: { label: ts('pu.title'), href: pageHref(here, WAITING) } });
   return (
     <PlaceRoots value={roots}>
-      <WriteGuard value={mayWrite}>
-      <AskInTurn rows={awake.filter((x) => !reads.includes(x.id))} computers={parts.computers} ready={read.settled} tell={tell} />
-      <RailFrame ref={frame} width={folded ? STRIP : Math.min(railW || RAIL.def, range.max)} regionHeight={height} single={noRail} fill>
-        {noRail ? null : folded ? <RailPane label={t('list')}>{list}</RailPane> : (
-          <RailPane label={t('list')} nav={<RailNav label={tt('tabs.label')} items={nav} />} navAt="bottom" foot={foot} handle={<PaneSeparator value={Math.min(railW || RAIL.def, range.max)} range={range} onChange={setRailW} dir={1} label={t('resize')} />}>
-            {list}
-          </RailPane>
-        )}
-        <ContentRegion>
-          <FolderMenu value={folderMenu}>{content}</FolderMenu>
-        </ContentRegion>
-      </RailFrame>
-      <ConnectDrawer
-        key={c.id}
-        c={c}
-        isOpen={adding !== null}
-        start={adding ?? undefined}
-        onClose={() => setAdding(null)}
-        runner={work.connect}
-        ownHold={work.own.connect}
-        forget={work.forget}
-        canSend={canWrite && work.ready}
-        onDone={(made, type) => void connected(made, type)}
-        onCheck={async () => { if (await work.connect.check()) read.retry(); }}
-      />
-      <MountDrawer
-        c={c}
-        backend={naming}
-        name={naming ? backendName(ts, naming.type, naming.user) : ''}
-        mounts={read.mounts.data?.items ?? []}
-        onClose={() => setNaming(null)}
-        runner={work.mount}
-        ownHold={work.own.mount}
-        canSend={canWrite && work.ready && !work.locked}
-        onDone={(sent) => void named(sent)}
-        onCheck={async () => { if (await work.mount.check()) read.retry(); }}
-      />
-      <AgentHint page="files" facts={agentOn === null ? parts.agent : agentFacts} isOpen={agentOpen} onOpenChange={setAgentOpen} />
-      </WriteGuard>
+      <FolderShares value={{ first: c.id, rows: beside ? [...read.given, ...other.given] : read.given, computers: everyone }}>
+        <WriteGuard value={mayWrite}>
+          <AskInTurn rows={awake.filter((x) => !reads.includes(x.id))} computers={parts.computers} ready={read.settled} tell={tell} />
+          <div ref={span} className={s.frame}>
+            <PreviewSlot value={sided ? { slot, show: showPreview, closePreview, looking: preview, wide, setWide } : null}>
+              <RailFrame ref={frame} width={railWidth} regionHeight={height} single={noRail || hosted} fill>
+                {noRail ? null : (
+                  <div hidden={hosted}>
+                    <RailPane
+                      label={t('list')}
+                      foot={folded ? undefined : foot}
+                      handle={folded ? undefined : <PaneSeparator value={railWidth} range={range} onChange={setRailW} dir={1} label={t('resize')} />}
+                    >
+                      <div className={scroll.body}>{list}</div>
+                    </RailPane>
+                  </div>
+                )}
+                <ContentRegion>
+                  <FilesPage header={content.header} back={noRail && !isPhone && !listAlone ? { label: t('back'), href: listHref(search) } : undefined}>
+                    <FolderMenu value={folderMenu}>
+                      <Desk open={!listAlone && !folderOpen} page={!folderOpen} two={folderOpen && two && !noRail} sided={sided} looking={preview} wide={wide} label={tf('action.preview')} onSlot={setSlot}>
+                        {content.body}
+                      </Desk>
+                    </FolderMenu>
+                  </FilesPage>
+                </ContentRegion>
+              </RailFrame>
+            </PreviewSlot>
+          </div>
+          <AddStorage
+            key={c.id}
+            c={c}
+            isOpen={connectOpen && adding !== null}
+            start={adding ?? undefined}
+            onClose={closeForm}
+            connect={{ runner: work.connect, own: work.own.connect, check: async () => { if (await work.connect.check()) read.retry(); } }}
+            mount={{ runner: work.mount, own: work.own.mount, check: async () => { if (await work.mount.check()) read.retry(); } }}
+            forget={work.forget}
+            canSend={canWrite && work.ready && !work.locked}
+            why={addOff ?? (work.locked ? ts('why.busy') : undefined)}
+            mounts={read.mounts.data?.items ?? []}
+            open={connected}
+          />
+          <MountDrawer
+            c={c}
+            backend={mountOpen ? naming : null}
+            name={naming ? backendName(ts, naming.type, naming.user) : ''}
+            mounts={read.mounts.data?.items ?? []}
+            onClose={closeForm}
+            runner={work.mount}
+            ownHold={work.own.mount}
+            canSend={canWrite && work.ready && !work.locked}
+            onDone={(sent) => void named(sent)}
+            onCheck={async () => { if (await work.mount.check()) read.retry(); }}
+          />
+          {/* They draw nothing here: the "?" of the page head opens them, and so does an address that names one. */}
+          <Faq faq={{ items: questions }} />
+          <AgentHint page="files" facts={secondAgent ? agentFacts : parts.agent} isOpen={agentOpen || (secondAgent && !!second)} onOpenChange={secondAgent ? setSecondAgent : setAgentOpen} />
+        </WriteGuard>
+      </FolderShares>
     </PlaceRoots>
   );
 }

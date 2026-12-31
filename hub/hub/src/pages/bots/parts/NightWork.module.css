@@ -1,0 +1,139 @@
+/* The windows of one night: the game large, the agent's window over its lower corner, the phone at the end edge. */
+.night {
+  --phone: 204px;
+  --beside: 0px;
+
+  position: relative;
+  display: flex; /* the phone gives the height: a long message makes the desk higher, it is never cut */
+  flex: 1;
+  align-self: stretch;
+  min-inline-size: 0;
+}
+
+.night[data-phone] { --beside: calc(var(--phone) + var(--sp-4)); }
+
+.game {
+  overflow: hidden;
+  border: var(--bw) solid var(--cmd-line);
+  border-radius: var(--r-2);
+  background: var(--cmd-bg);
+}
+
+.night > .game {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  inline-size: min(calc(100% - var(--beside)), 520px);
+}
+
+.game > img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+
+/* Above the list or the chat: the two ships and the planet stay, the rest of the sky goes. */
+.game[data-band] { margin-block-end: var(--sp-3); }
+
+.game[data-band] > img {
+  aspect-ratio: 5 / 2;
+  object-fit: cover;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: var(--sp-2) var(--sp-3);
+  color: var(--cmd-muted);
+  font: var(--t-small);
+}
+
+.bar > i {
+  flex: none;
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: var(--r-round);
+  background: var(--cmd-line);
+}
+
+.bar > bdi {
+  flex: 1;
+  min-inline-size: 0;
+  margin-inline-start: var(--sp-2);
+  overflow: hidden;
+  color: var(--cmd-ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agent {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-end: var(--beside);
+  display: flex;
+  inline-size: 272px;
+}
+
+.phone {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  box-sizing: border-box;
+  inline-size: var(--phone);
+  margin-inline-start: auto;
+  overflow: hidden;
+  border: 5px solid var(--cmd-bg);
+  border-radius: var(--r-sheet);
+  background: var(--hx-card);
+  color: var(--hx-ink);
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  border-block-end: var(--bw) solid var(--hx-line);
+  font: var(--t-small);
+}
+
+.who > span:last-child { min-inline-size: 0; }
+.who b { display: block; font-weight: var(--fw-medium); }
+.who small { color: var(--hx-muted); font: inherit; }
+
+.talk {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-block-size: 0;
+  padding: var(--sp-3);
+  overflow: hidden;
+  background: var(--chat-ground);
+  font: var(--t-small);
+}
+
+.answer {
+  padding: var(--sp-2);
+  border: var(--bw) solid var(--hx-line);
+  border-radius: var(--r-2);
+  background: var(--hx-card);
+  color: var(--hx-ink);
+  font-weight: var(--fw-medium);
+  text-align: center;
+}
+
+/* The answer the person pressed. */
+.mine {
+  display: flex;
+  justify-content: flex-end;
+  margin-block-start: var(--sp-1);
+}
+
+.mine > span { padding: var(--sp-2) var(--sp-3); }
+
+/* Not wide enough for three side by side: the agent's window stands under the game, in what it leaves of the height. */
+@container desk (width < 700px) {
+  .agent { inline-size: min(calc(100% - var(--beside)), 272px); }
+}

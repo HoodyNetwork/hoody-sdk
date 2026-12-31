@@ -1,0 +1,6 @@
+{
+  "count": "Étape {{at}} sur {{of}}",
+  "then": "Ensuite : {{step}}",
+  "again": "Revoir : {{step}}",
+  "seen": "Ce que vous voyez dans {{app}}"
+}

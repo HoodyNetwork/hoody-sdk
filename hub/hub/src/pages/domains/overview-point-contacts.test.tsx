@@ -10,6 +10,7 @@ import { EMPTY_CONTACT, contactHandle, contactProblems } from './logic';
 import page from './page';
 import { routes } from './routes';
 import strings from './strings.en.json';
+import { detailsOf } from './details.testing';
 
 afterEach(() => {
   cleanup();
@@ -45,7 +46,7 @@ async function fillContact(user: ReturnType<typeof userEvent.setup>, dialog: HTM
     return user.type(box, value);
   }
   await user.click(within(dialog).getByRole('button', { name: new RegExp(strings['contact.f.country']) }));
-  await user.type(await screen.findByRole('textbox', { name: 'Search…' }), value);
+  await user.type(await screen.findByRole('combobox', { name: /^Search:/ }), value);
   await user.click(await screen.findByRole('option', { name: new RegExp(`\\(${value}\\)`) }));
 }
 const FILL: [string, string][] = [
@@ -155,9 +156,9 @@ describe('contacts', () => {
 });
 
 describe('a domain\'s overview', () => {
-  it('a paused domain shows Paused in the header and never Active', async () => {
+  it('a paused domain says Paused under its name and never Active; its renewal says it waits', async () => {
     await renderPage(page, { path: '/domains/ember-lab.com' });
-    await screen.findByText(strings['renew.autoPaused']);
+    expect(await screen.findByText((text) => text.includes(strings['renew.autoPaused']))).toBeTruthy();
     expect(screen.getAllByText(strings['pause.paused']).length).toBeGreaterThanOrEqual(1);
     expect(screen.queryByText(strings['status.active'])).toBeNull();
   });
@@ -178,36 +179,42 @@ describe('a domain\'s overview', () => {
     await renderPage(page, { path: '/domains/quill-press.net' });
     expect(await screen.findByText(strings['domain.failedBand'])).toBeTruthy();
     expect(screen.queryByText(strings['ov.renewal'])).toBeNull();
-    expect(screen.getAllByText(strings.none).length).toBeGreaterThan(0);
+    expect(within(await detailsOf(strings['ov.registration'])).getAllByText(strings.none).length).toBeGreaterThan(0);
   });
   it('a domain with no renewal date says Not scheduled, never "Not available yet"', async () => {
     await renderPage(page, { path: '/domains/ada.dev', rules: [domainRule({ renewal: { ...DOMAIN.renewal, renews_at: null } })] });
-    expect(await screen.findByText(strings['renew.autoOnUnscheduled'])).toBeTruthy();
+    expect(await screen.findByText((text) => text.includes(strings['renew.autoOnUnscheduled']))).toBeTruthy();
+    expect(within(await detailsOf(strings['ov.renewal'])).queryByText(strings.notYet)).toBeNull();
   });
-  it('no band, no banner: the tabs follow the header', async () => {
+  it('no band, no banner: nothing stands between the head and what the name is about', async () => {
     await renderPage(page, { path: '/domains/ada.dev' });
-    await screen.findByText(strings['ov.registeredAt']);
-    expect(document.querySelector('header')?.className ?? '').toMatch(/tabsFollow/);
+    await screen.findByText(strings['about.title']);
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByText(/Renew it soon to keep it\./)).toBeNull();
   });
   it('owner email shows the recipient in the top band while waiting, and "Email on record" once confirmed', async () => {
-    await renderPage(page, { path: '/domains/acme-storefront.com' });
-    expect(await screen.findByText(strings['verify.pending'])).toBeTruthy();
-    expect(screen.getByText(/o\*\*@example\.com/)).toBeTruthy();
-    expect(screen.queryByText(strings['verify.onRecord'])).toBeNull();
-    expect(screen.queryByText(strings['verify.sentTo'])).toBeNull();
+    await renderPage(page, { path: '/domains/acme-staging.com' });
+    expect(await screen.findByText(/o\*\*@example\.com/)).toBeTruthy();
+    const waiting = within(await detailsOf(strings['ov.owner']));
+    expect(waiting.getByText(strings['verify.pending'])).toBeTruthy();
+    expect(waiting.queryByText(strings['verify.onRecord'])).toBeNull();
+    expect(waiting.queryByText(strings['verify.sentTo'])).toBeNull();
     cleanup();
     await renderPage(page, { path: '/domains/ada.dev' });
-    expect(await screen.findByText(strings['verify.onRecord'])).toBeTruthy();
-    expect(screen.queryByText(strings['verify.sentTo'])).toBeNull();
+    const confirmed = within(await detailsOf(strings['ov.owner']));
+    expect(confirmed.getByText(strings['verify.onRecord'])).toBeTruthy();
+    expect(confirmed.queryByText(strings['verify.sentTo'])).toBeNull();
   });
   it('own nameservers say who manages them, also with no host listed', async () => {
     await renderPage(page, { path: '/domains/granite-labs.net' });
-    expect(await screen.findByText(strings['ns.managedBy'])).toBeTruthy();
-    expect(screen.getByText(strings['ns.custom'])).toBeTruthy();
-    expect(screen.getByText('ns1.example.net')).toBeTruthy();
+    const own = within(await detailsOf(strings['ov.nameservers']));
+    expect(own.getByText(strings['ns.managedBy'])).toBeTruthy();
+    expect(own.getByText(strings['ns.custom'])).toBeTruthy();
+    expect(own.getByText('ns1.example.net')).toBeTruthy();
     cleanup();
     await renderPage(page, { path: '/domains/ada.dev', rules: [domainRule({ nameservers: { mode: 'custom', hosts: [] } })] });
-    expect(await screen.findByText(strings['ns.custom'])).toBeTruthy();
+    // Said in the list of what hangs on the name and in the facts of the nameservers.
+    expect((await screen.findAllByText(strings['ns.custom'])).length).toBeGreaterThan(0);
   });
   it('redemption and release each have a band', async () => {
     // No restore can be made: said plainly, no Support
@@ -224,15 +231,16 @@ describe('a domain\'s overview', () => {
   });
   it('"Added to your account" shows only when it differs from "Registered on"', async () => {
     await renderPage(page, { path: '/domains/ada.dev', rules: [domainRule({})] });
-    await screen.findByText(strings['ov.registeredAt']);
-    expect(screen.queryByText(strings['ov.created'])).toBeNull();
+    const same = within(await detailsOf(strings['ov.registration']));
+    expect(same.getByText(strings['ov.registeredAt'])).toBeTruthy();
+    expect(same.queryByText(strings['ov.created'])).toBeNull();
     cleanup();
     await renderPage(page, { path: '/domains/ada.dev', rules: [domainRule({ created_at: '2025-12-20T00:00:00.000Z' })] });
-    expect(await screen.findByText(strings['ov.created'])).toBeTruthy();
+    expect(within(await detailsOf(strings['ov.registration'])).getByText(strings['ov.created'])).toBeTruthy();
   });
   it('the transfer lock says what it does', async () => {
     await renderPage(page, { path: '/domains/ada.dev' });
-    const lock = await screen.findByText(strings['ov.lock']);
+    const lock = within(await detailsOf(strings['ov.registration'])).getByText(strings['ov.lock']);
     expect(lock.closest('dt')?.nextElementSibling?.textContent).toBe(strings['lock.on']);
   });
   it('the registering band reads the domain again', async () => {
@@ -247,7 +255,7 @@ describe('a domain\'s overview', () => {
   });
   it('the owner country shows by name with its flag, also while registering', async () => {
     await renderPage(page, { path: '/domains/atlas-notes.org' });
-    const name = await screen.findByText('Canada');
+    const name = within(await detailsOf(strings['ov.owner'])).getByText('Canada');
     expect(name).toBeVisible();
     // The name identifies the country. The adjacent flag is decorative so a reader says it once.
     const flag = name.previousElementSibling;
@@ -313,7 +321,7 @@ describe('point at a computer', () => {
   });
   it('records that cannot be read are said, with Try again', async () => {
     const rules = [reply(routes.records, () => ({ status: 500, body: { statusCode: 500, error: 'Internal Server Error', message: 'down' } }))];
-    await renderPage(page, { path: '/domains/acme-storefront.com?tab=point', rules });
+    await renderPage(page, { path: '/domains/acme-staging.com?tab=point', rules });
     expect(await screen.findByText(strings['point.recordsFailed'], undefined, { timeout: 8000 })).toBeTruthy();
     expect(screen.getAllByRole('button', { name: strings.tryAgain }).length).toBeGreaterThan(0);
   });
@@ -323,7 +331,7 @@ describe('point at a computer', () => {
   });
   it('Replace says it deletes, and the domain itself is named in words', async () => {
     const rules = [reply(routes.records, () => ok({ items: [rawRec(20, 'A', 'www', '192.0.2.44'), rawRec(22, 'A', '@', '192.0.2.5')], zone_version: 3, etag: 'zone:v3' }))];
-    await renderPage(page, { state: 'apexRedirect', path: '/domains/acme-storefront.com?tab=point', rules });
+    await renderPage(page, { state: 'apexRedirect', path: '/domains/acme-staging.com?tab=point', rules });
     expect(await screen.findByText(strings['point.keepLine_other'])).toBeTruthy();
     expect(screen.getByText(strings['dns.apexName'])).toBeTruthy();
     expect(screen.getByText('192.0.2.5')).toBeTruthy();
@@ -358,7 +366,9 @@ describe('point at a computer', () => {
   });
   it('a paused domain\'s point fields rest', async () => {
     await renderPage(page, { state: 'apexRedirect', path: '/domains/ember-lab.com?tab=point' });
-    expect(((await screen.findByRole('textbox', { name: strings['point.port'] })) as HTMLInputElement).disabled).toBe(true);
+    // No computer is chosen, so the program is a choice that rests, with no port to type yet.
+    expect(isOff(await screen.findByRole('button', { name: new RegExp(strings['one.point.program']) }))).toBe(true);
+    expect(screen.queryByRole('textbox', { name: strings['point.port'] })).toBeNull();
     // The checkbox shows once the limits say the redirect is offered.
     expect(((await screen.findByRole('checkbox', { name: strings['point.apexLabel'].replaceAll('{{name}}', 'ember-lab.com') })) as HTMLInputElement).disabled).toBe(true);
   });

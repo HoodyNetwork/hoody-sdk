@@ -1,19 +1,21 @@
 // In the terminal the Vault subtitle ends on a line of more than one word in the two terminal sizes the goldens record:
-// a lone last word ("only.") under a full line reads as a leftover. The terminal has its own, shorter line (termWords).
+// a lone last word ("name.") under a full line reads as a leftover. The subtitle is the page head's line (`lead.line`), in
+// the terminal's own words where it has some (termWords).
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
 import { TERM_WORDS } from '../../term/app/termWords';
 import web from './strings.en.json';
 
-const subtitle = TERM_WORDS['pages/vault/strings.en.json']?.subtitle ?? web.subtitle;
+const subtitle = TERM_WORDS['pages/vault/strings.en.json']?.['lead.line'] ?? web['lead.line'];
 
 let s: PageSession | null = null;
 afterEach(() => { s?.close(); s = null; });
 
 const lastLine = (frame: string): string => {
   const end = subtitle.split(' ').at(-1)!;
-  // Drop the sidebar (everything up to the first │) when there is one; the page area has no border of its own.
-  const lines = frame.split('\n').map((l) => l.replace(/^[^│]*│/, '').trim());
+  // Drop the sidebar (everything up to the first │) when there is one, and the page's scroll bar at the right edge; the
+  // page area has no border of its own.
+  const lines = frame.split('\n').map((l) => l.replace(/^[^│]*│/, '').replace(/[█░▀▄]\s*$/, '').trim());
   // The subtitle's last line: the line ending with its last word whose own text is a tail of the subtitle.
   const hit = lines.find((l) => l.endsWith(end) && subtitle.endsWith(l));
   expect(hit, `no line ends the subtitle ("${end}")`).toBeDefined();

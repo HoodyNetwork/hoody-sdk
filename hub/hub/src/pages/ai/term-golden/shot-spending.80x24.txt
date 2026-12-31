@@ -3,7 +3,9 @@
  ▌Models & keys   Connections & MCP   Rules & hooks
  atlas › Models & keys
  Models & keys                                            + Connect an account
+ Choose which AI answers on this computer, and connect your own accounts.
  atlas uses Hoody Free for everything.
+ New version ready. Restart atlas Later
  ‹ 2   Your own plans   Hoody AI allowance   Spending   Advanced   Questions
  ───────────────────────────────────────────━━━━━━━━━━─────────────────────────
  ── Spending ─────────────────────────────────────────────────────────────────
@@ -17,8 +19,6 @@
      Hoody Free        Hoody AI           412        99%    No cost recorded
      GPT-5             OpenAI              63        97%               $4.82
      GPT-5 mini        OpenAI             130       100%         Under $0.01
- ▾ Other models · 2
-     gpt-4-turbo       OpenAI               3        66%               $0.11  ▄
-     gpt-3.5-turbo     OpenAI               9       100%    No cost recorded  █
- ── ▸ Advanced ───────────────────────────────────────────────────────────────▀
+ ▾ Other models · 2                                                           █
+     gpt-4-turbo       OpenAI               3        66%               $0.11  ▀
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

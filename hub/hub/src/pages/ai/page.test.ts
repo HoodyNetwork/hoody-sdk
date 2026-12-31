@@ -1,15 +1,26 @@
 // Vitest: the ai page rendered in every fixture state (the pure rules and the flows are in
 // logic.test.ts and flows.test.ts).
 import { beforeAll, describe, expect, it } from 'vitest';
-import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
-import fixtures from './fixtures';
+import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { chooseComputer, fixtureWorld } from '@core';
+import { interpolate } from '@kit';
+import fixtures, { OR_AUTH } from './fixtures';
 import page from './page';
 import { parseHolds } from './parts/EndpointStep';
 import strings from './strings.en.json';
+import lost from '@kit/states/lostAnswer.strings.en.json';
 import kitStrings from '@kit/pickers/ProviderSetup.strings.en.json';
-import chooserStrings from '@kit/pickers/ModelChooser.strings.en.json';
+import calm from './calm.strings.en.json';
 
 const SLOW = { timeout: 5000 };
+/** The page with a computer chosen at the top: its accounts and forms are that computer's. */
+const onAtlas = async (path = '/ai/models', state?: string) => {
+  const [plain = path, asked] = path.split('?');
+  const { router } = await renderPage(page, { path: plain, ...(state ? { state } : {}) });
+  act(() => chooseComputer(fixtureWorld.computers.find((c) => c.name === 'atlas')!));
+  // Another computer closes an open window, so the address that opens one comes after the choice.
+  if (asked) await act(async () => { router.history.push(path); await router.load(); });
+};
 
 // The page's own chunk (its load(), import('./tab')) loads once per file before the first visit: renderPage does not
 // wait for it, and its cold transform on a busy machine outlives SLOW, which is about the page, not the import.
@@ -20,7 +31,7 @@ beforeAll(async () => {
 describe('the page in each state', () => {
   it('shows the default model and the accounts by default', async () => {
     await renderPage(page, { path: '/ai/models' });
-    expect(await screen.findByText(strings['def.helper'], undefined, SLOW)).toBeInTheDocument();
+    expect((await screen.findAllByText(strings['def.helper'], undefined, SLOW)).length).toBeGreaterThan(0);
     expect((await screen.findAllByText('OpenAI', undefined, SLOW)).length).toBeGreaterThan(0);
   });
 
@@ -32,15 +43,6 @@ describe('the page in each state', () => {
     expect(live).toEqual([]);
   });
 
-  it('links the computer crumb to that computer on the Computers page', async () => {
-    await renderPage(page, { path: '/ai/models' });
-    await screen.findByText(strings['def.helper'], undefined, SLOW);
-    await waitFor(() => {
-      const link = screen.getAllByRole('link').find((l) => /\/computers\?sel=/.test(l.getAttribute('href') ?? ''));
-      expect(link).toBeTruthy();
-    }, SLOW);
-  });
-
   it('offers Use Hoody Free next to a default that needs a key, and it goes through the impact confirm', async () => {
     await renderPage(page, { path: '/ai/models', state: 'needsKey' });
     await userEvent.click(await screen.findByRole('button', { name: strings['now.useFree'] }, SLOW));
@@ -49,24 +51,23 @@ describe('the page in each state', () => {
     expect(within(dialog).getAllByText(/Hoody Free/).length).toBeGreaterThanOrEqual(2);
   });
 
-  // The pick chooser offers Your own endpoint under its list itself (kit ModelPickBody); no directory step before it.
-  it("has Your own endpoint in the model chooser, which opens the Connect drawer at the endpoint form", async () => {
-    await renderPage(page, { path: '/ai/models' });
-    await userEvent.click((await screen.findAllByRole('button', { name: strings['def.change'] }, SLOW))[0] as HTMLElement);
-    expect(screen.queryByRole('button', { name: chooserStrings['dir.title'] })).toBeNull();
-    await userEvent.click(await screen.findByRole('button', { name: chooserStrings['dir.endpoint'] }, SLOW));
+  it('Your own endpoint stands on the page and opens the connect drawer at its form', async () => {
+    await onAtlas();
+    await userEvent.click(await screen.findByRole('button', { name: calm['more.endpoint'] }, SLOW));
     expect(await screen.findByLabelText(new RegExp(`^${strings['ep.name']}`), undefined, SLOW)).toBeInTheDocument();
   });
 
   it('asks for a realm instead of waiting forever when the computer has several and none is chosen', async () => {
     await renderPage(page, { path: '/ai/models', state: 'noRealm' });
-    // The Default and the Claude Code sections both ask.
-    await waitFor(() => expect(screen.getAllByText(strings['def.chooseRealm'])).toHaveLength(2), SLOW);
+    // The default model asks, and so does the tile of Claude.
+    await waitFor(() => expect(screen.getAllByText(strings['def.chooseRealm']).length).toBeGreaterThan(1), SLOW);
+    expect((screen.getByText('Claude', { selector: 'strong' }).closest('li') as HTMLElement).textContent).toContain(strings['def.chooseRealm']);
   });
 
-  it('tells a computer with only Hoody AI that Hoody Free needs no key', async () => {
+  it('a computer with only Hoody AI says at its tile that no key is needed', async () => {
     await renderPage(page, { path: '/ai/models', state: 'empty' });
-    expect(await screen.findByText(strings['acc.lonely'], undefined, SLOW)).toBeInTheDocument();
+    const tile = (await screen.findByText('Hoody AI', { selector: 'strong' }, SLOW)).closest('li') as HTMLElement;
+    expect(tile.textContent).toContain(calm['own.hoody']);
   });
 
   it('offers the fix next to a default model that needs a key', async () => {
@@ -76,8 +77,8 @@ describe('the page in each state', () => {
 
   it('says beside the default model that new chats use Claude while they do', async () => {
     await renderPage(page, { path: '/ai/models', state: 'claude' });
-    expect(await screen.findByText(strings['def.helperPlan'].replace('{{name}}', strings['now.claude']), undefined, SLOW)).toBeInTheDocument();
-    expect(screen.queryByText(strings['def.helperHint'])).toBeNull();
+    expect(await screen.findByText(interpolate(strings['def.helperPlan'], { computer: 'atlas', name: strings['now.claude'] }), undefined, SLOW)).toBeInTheDocument();
+    expect(screen.queryByText(interpolate(strings['def.helperHint'], { computer: 'atlas' }))).toBeNull();
   });
 
   it('shows the stored Claude model as the default where the agent says it, with no second switch for it', async () => {
@@ -87,13 +88,12 @@ describe('the page in each state', () => {
     expect(screen.queryByText(strings['claude.inUse'])).toBeNull();
   });
 
-  it('lists Claude with its state once somebody is signed in, and its menu opens the Claude section', async () => {
-    await renderPage(page, { path: '/ai/models', state: 'claude' });
-    const row = await screen.findByRole('row', { name: /^Claude/ }, SLOW);
-    expect(within(row).getByText(strings['acc.ready'])).toBeInTheDocument();
-    expect(screen.queryByText(strings['acc.lonely'])).toBeNull();
-    await userEvent.click(within(row).getByRole('button', { name: /more|actions/i }));
-    expect(await screen.findByRole('menuitem', { name: strings['acc.act.open'] })).toBeInTheDocument();
+  it('the tile of Claude says that somebody is signed in, and its settings open under the tiles', async () => {
+    await onAtlas('/ai/models', 'claude');
+    const tile = (await screen.findByText('Claude', { selector: 'strong' }, SLOW)).closest('li') as HTMLElement;
+    expect(await within(tile).findByText(calm['own.plan'], undefined, SLOW)).toBeInTheDocument();
+    await userEvent.click(within(tile).getByRole('button', { name: calm['own.settingsOf'].replace('{{name}}', 'Claude') }));
+    expect(await within(tile).findByRole('button', { name: calm['own.close'] })).toBeInTheDocument();
   });
 
   it('keeps the other sections when one read fails', async () => {
@@ -118,49 +118,23 @@ describe('the page in each state', () => {
 
   it('shows no "Now using" card while nothing needs fixing: the subtitle and the Default model section already say it', async () => {
     await renderPage(page, { path: '/ai/models' });
-    expect(await screen.findByText(strings['def.helper'], undefined, SLOW)).toBeInTheDocument();
+    expect((await screen.findAllByText(strings['def.helper'], undefined, SLOW)).length).toBeGreaterThan(0);
     expect(screen.queryByText(strings['now.title'])).toBeNull();
   });
 
-  it('opens the connect drawer on the shared provider directory: Connected providers stay listed, no fixed tiles', async () => {
+  it('the connect drawer asks which account one has: Claude, Google and OpenAI, each with what it stands at, then the other ways', async () => {
     await renderPage(page, { path: '/ai/models' });
     await userEvent.click((await screen.findAllByRole('button', { name: strings['connect.open'] }, SLOW))[0] as HTMLElement);
     const dialog = await screen.findByRole('dialog', undefined, SLOW);
-    // Connected lists the providers already set up (to add another method or replace a key); OpenAI, set up with a key, has its
-    // account card, which says so, and stands nowhere else.
-    const connected = await within(dialog).findByRole('region', { name: chooserStrings['dir.connected'] }, SLOW);
-    expect(within(connected).getByRole('button', { name: chooserStrings['dir.viewFor'].replace('{{provider}}', 'Hoody AI') })).toBeInTheDocument();
-    expect(within(dialog).queryByRole('button', { name: chooserStrings['dir.setupFor'].replace('{{provider}}', 'OpenAI') })).toBeNull();
-    await waitFor(() => expect(within(dialog).getByRole('radio', { name: chooserStrings['mc.account.openai'] })).toHaveAccessibleDescription(new RegExp(chooserStrings['mc.via.own_key'])), SLOW);
-    expect(within(dialog).getByRole('region', { name: chooserStrings['dir.suggested'] })).toBeInTheDocument();
-    // The old PREFERRED tiles and the "More providers" search are gone; Other ways are the directory's.
-    expect(within(dialog).queryByRole('combobox')).toBeNull();
-    const other = within(dialog).getByRole('region', { name: chooserStrings['dir.other'] });
-    expect(within(other).getByRole('button', { name: chooserStrings['dir.endpoint'] })).toBeInTheDocument();
-    // Claude Code is Anthropic's second way now ("Use your Claude plan"), no longer an Other way of its own.
-    expect(within(other).queryByRole('button', { name: chooserStrings['dir.claude'] })).toBeNull();
-    await userEvent.click(within(other).getByRole('button', { name: chooserStrings['dir.endpoint'] }));
-    expect(await within(dialog).findByLabelText(new RegExp(`^${strings['ep.name']}`), undefined, SLOW)).toBeInTheDocument();
+    expect(await within(dialog).findByText(calm['connect.which'], undefined, SLOW)).toBeInTheDocument();
+    for (const name of [/Claude/, /Google/, /ChatGPT|OpenAI/]) expect(within(dialog).getAllByText(name).length).toBeGreaterThan(0);
+    // Under them, at once: the search over all the others.
+    expect(within(dialog).getByRole('searchbox', { name: /^Search \d+ providers$/ })).toBeInTheDocument();
   });
 
-  it("lists Hoody AI in the directory; it needs nothing set up (Included, View), so its card closes the drawer for the accounts", async () => {
-    await renderPage(page, { path: '/ai/models' });
-    await userEvent.click((await screen.findAllByRole('button', { name: strings['connect.open'] }, SLOW))[0] as HTMLElement);
+  it('OpenRouter without a sign-in at the agent opens its key step at once', async () => {
+    await renderPage(page, { path: '/ai/models?connect=openrouter', state: 'many' });
     const dialog = await screen.findByRole('dialog', undefined, SLOW);
-    const view = await within(dialog).findByRole('button', { name: chooserStrings['dir.viewFor'].replace('{{provider}}', 'Hoody AI') }, SLOW);
-    expect(view).toHaveTextContent(chooserStrings['dir.view']);
-    expect(view.closest('[data-provider]')).toHaveTextContent(chooserStrings['dir.included']);
-    expect(view.closest('[data-provider]')).not.toHaveTextContent(chooserStrings['dir.how.ai']);
-    await userEvent.click(view);
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), SLOW);
-  });
-
-  it('offers OpenRouter by name in the directory, and its Set up opens the OpenRouter key step', async () => {
-    // The agent here does not list a sign-in for OpenRouter: Set up goes straight to the key.
-    await renderPage(page, { path: '/ai/models', state: 'many' });
-    await userEvent.click((await screen.findAllByRole('button', { name: strings['connect.open'] }, SLOW))[0] as HTMLElement);
-    const dialog = await screen.findByRole('dialog', undefined, SLOW);
-    await userEvent.click(within(dialog).getByRole('button', { name: chooserStrings['dir.setupFor'].replace('{{provider}}', 'OpenRouter') })); // its directory card
     const field = (await within(dialog).findByLabelText(/OpenRouter API key/, undefined, SLOW)) as HTMLInputElement;
     expect(field.type).toBe('password');
     expect(field.value).toBe('');
@@ -169,54 +143,54 @@ describe('the page in each state', () => {
   });
 
   it('offers Sign in with OpenRouter next to the key when the agent lists the sign-in, and both lead to their step', async () => {
-    // The way is the kit RadioGroup (as ProviderSetup's), above the step it chose; nothing is picked at first.
-    await renderPage(page, { path: '/ai/models' });
-    await userEvent.click((await screen.findAllByRole('button', { name: strings['connect.open'] }, SLOW))[0] as HTMLElement);
+    // The way is one question with nothing picked; the step it leads to stands alone, and Back leads to the question again.
+    await renderPage(page, { path: '/ai/models?connect=openrouter' });
     const dialog = await screen.findByRole('dialog', undefined, SLOW);
-    await userEvent.click(within(dialog).getByRole('button', { name: chooserStrings['dir.setupFor'].replace('{{provider}}', 'OpenRouter') })); // its directory card
     expect(await within(dialog).findByText('Connect OpenRouter', undefined, SLOW)).toBeInTheDocument();
-    const way = within(dialog).getByRole('radiogroup', { name: strings['connect.how'].replace('{{provider}}', 'OpenRouter') });
+    const way = within(dialog).getByRole('radiogroup', { name: /^How do you want to use OpenRouter on / });
     expect(within(way).getAllByRole('radio').every((r) => !(r as HTMLInputElement).checked), 'nothing picked: no sign-in starts unasked').toBe(true);
     expect(within(dialog).queryByLabelText(/OpenRouter API key/)).toBeNull();
     await userEvent.click(within(dialog).getByRole('radio', { name: new RegExp(strings['connect.apikey']) }));
     expect((await within(dialog).findByLabelText(/OpenRouter API key/, undefined, SLOW)) as HTMLInputElement).toBeInTheDocument();
-    expect(within(dialog).getByRole('radio', { name: new RegExp(strings['connect.apikey']) }), 'the way stays above its step').toBeChecked();
+    expect(within(dialog).queryByRole('radiogroup'), 'the step stands alone').toBeNull();
+    await userEvent.click(within(dialog).getByRole('button', { name: strings['connect.back'] }));
     await userEvent.click(within(dialog).getByRole('radio', { name: new RegExp(strings['connect.openrouter']) }));
     expect(within(dialog).queryByLabelText(/OpenRouter API key/)).toBeNull();
-    expect(await within(dialog).findByText(kitStrings['or.step3'], undefined, SLOW)).toBeInTheDocument();
-    expect(within(dialog).getByRole('button', { name: kitStrings['or.open'] })).toBeInTheDocument();
+    expect(await within(dialog).findByText(kitStrings['or.step3'], { exact: false }, SLOW)).toBeInTheDocument();
+    const link = within(dialog).getByRole('link', { name: kitStrings['or.open'] });
+    expect(link).toHaveAttribute('href', OR_AUTH);
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(within(dialog).getByRole('button', { name: 'Copy link' })).toBeEnabled();
     expect((within(dialog).getByLabelText(kitStrings['or.paste']) as HTMLInputElement).type).toBe('password');
   });
 
   it('reopening the endpoint drawer after an unknown create reuses the held plan and offers Check again', async () => {
-    await renderPage(page, { path: '/ai/models', state: 'pending' });
-    const open = async () => {
-      await userEvent.click((await screen.findAllByRole('button', { name: strings['connect.open'] }, SLOW))[0] as HTMLElement);
-      await userEvent.click(await screen.findByRole('button', { name: chooserStrings['dir.endpoint'] }, SLOW)); // the directory's Other ways
-    };
+    await onAtlas('/ai/models', 'pending');
+    const open = async () => userEvent.click(await screen.findByRole('button', { name: calm['more.endpoint'] }, SLOW));
     await open();
-    await userEvent.type(await screen.findByLabelText(new RegExp(`^${strings['ep.name']}`)), 'My endpoint');
+    await userEvent.type(await screen.findByLabelText(new RegExp(`^${strings['ep.name']}`), undefined, SLOW), 'My endpoint');
     await userEvent.type(screen.getByLabelText(new RegExp(`^${strings['ep.address']}`)), 'https://api.example.com/v1');
     await userEvent.type(screen.getByLabelText(new RegExp(`^${strings['ep.models']}`)), 'gpt-x');
     await userEvent.click(screen.getByRole('button', { name: strings['ep.add'] }));
-    await screen.findByText(strings['ep.notConfirmed'], undefined, SLOW);
+    await screen.findByText(lost.title, undefined, SLOW);
     await userEvent.click(screen.getAllByRole('button', { name: 'Close' })[0] as HTMLElement);
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     await open();
-    expect(await screen.findByText(strings['ep.notConfirmed'], undefined, SLOW)).toBeInTheDocument();
+    expect(await screen.findByText(lost.title, undefined, SLOW)).toBeInTheDocument();
     expect((screen.getByLabelText(new RegExp(`^${strings['ep.name']}`)) as HTMLInputElement).value).toBe('My endpoint');
     // Not locked for good: send again (same plan) or, only by the person's own press, allow creating again.
     expect(screen.getByRole('button', { name: strings['ep.sendAgain'] })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: strings['ep.allowAgainShort'] })); // its dialog is titled ep.allowAgain
     await userEvent.click(await screen.findByRole('button', { name: strings['ep.allowAgainConfirm'] }));
-    await waitFor(() => expect(screen.queryByText(strings['ep.notConfirmed'])).toBeNull());
+    await waitFor(() => expect(screen.queryByText(lost.title)).toBeNull());
     expect(screen.queryByRole('button', { name: strings['ep.allowAgainShort'] })).toBeNull();
   });
 
   it('the disconnect confirm says what stops in one sentence and lists what uses the account as its consequences', async () => {
-    await renderPage(page, { path: '/ai/models' });
-    const row = (await screen.findAllByRole('row', { name: /OpenAI/ }, SLOW))[0] as HTMLElement;
-    await userEvent.click(within(row).getByRole('button', { name: 'Row actions' }));
+    await onAtlas();
+    const tile = (await screen.findByText('OpenAI', { selector: 'strong' }, SLOW)).closest('li') as HTMLElement;
+    await userEvent.click(await within(tile).findByRole('button', { name: 'More actions' }, SLOW));
     await userEvent.click(await screen.findByRole('menuitem', { name: strings['acc.act.disconnect'] }, SLOW));
     const dialog = await screen.findByRole('alertdialog', undefined, SLOW);
     // The consequences are the dialog's own list (it describes the dialog); the lead sentences are not rows of it.
@@ -230,9 +204,9 @@ describe('the page in each state', () => {
   });
 
   it('never prefills the key field and keeps it a password field', async () => {
-    await renderPage(page, { path: '/ai/models?connect=google' });
-    await userEvent.click(await screen.findByRole('radio', { name: strings['connect.apikey'] }, SLOW));
-    const field = (await screen.findByLabelText(/^Google Gemini API key/,undefined, SLOW)) as HTMLInputElement;
+    // A provider that takes a key alone: its field stands there at once.
+    await onAtlas('/ai/models?connect=mimo');
+    const field = (await screen.findByLabelText(strings['key.label'].replace('{{provider}}', 'Xiaomi MiMo'), undefined, SLOW)) as HTMLInputElement;
     expect(field.type).toBe('password');
     expect(field.value).toBe('');
   });

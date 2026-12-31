@@ -166,9 +166,8 @@ describe('Free badge', () => {
     expect(await screen.findByText(strings['free.title'])).toBeInTheDocument();
     expect(screen.getByRole('button', { name: strings['free.market'] })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: strings['free.plans'] }));
-    await waitFor(() => expect(router.state.location.pathname).toBe('/billing'));
-    // `why` is read by no view (live dropped it from plansFor), so See plans sends the Plans view alone.
-    expect(router.state.location.search).toEqual({ view: 'plans' });
+    await waitFor(() => expect(router.state.location.pathname).toBe('/plans'));
+    expect(router.state.location.search).toEqual({});
     // ...landing on #plans, so focus moves to the plans heading.
     expect(router.state.location.hash).toBe('plans');
   });

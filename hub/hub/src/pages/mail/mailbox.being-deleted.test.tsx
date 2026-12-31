@@ -1,5 +1,5 @@
-// A mailbox being deleted is no inbox any more: the rail leaves it out, nothing new can be pointed at it, its own page
-// says so with the last moment to restore it (and Restore beside the words), and its settings are off with that reason.
+// A mailbox being deleted is no inbox any more: nothing new can be pointed at it (the menu leaves it out, and a terminal's
+// own list: mailbox-rail.term.test.tsx), its own page says so with the last moment to restore it (and Restore beside the words), and its settings are off with that reason.
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { answers, reply, WORLD_NOW } from '@core';
@@ -8,6 +8,7 @@ import { MB_MAIN, MB_WORK, world } from './fixtures';
 import page from './page';
 import { when } from './parts/common';
 import { routes } from './routes';
+import { openArea } from './mailbox.testkit';
 import strings from './strings.en.json';
 
 const WAIT = { timeout: 8000 };
@@ -25,28 +26,20 @@ const UNTIL = strings['box.restoreUntil'].replace('{{when}}', when((Math.floor(W
 afterEach(cleanup);
 
 describe('a mailbox being deleted', () => {
-  it('the rail leaves it out, and keeps it while its mail is open', T, async () => {
-    await renderPage(page, { state: 'workDeleting', path: '/mail' });
-    const rail = await screen.findByRole('group', { name: strings['rail.inboxes'] }, WAIT);
-    expect(within(rail).getByRole('link', { name: /^ada@/ })).toBeInTheDocument();
-    expect(within(rail).queryByRole('link', { name: /^work@/ })).toBeNull();
-    cleanup();
-    await renderPage(page, { state: 'workDeleting', path: `/mail?mb=${MB_WORK}` });
-    expect(within(await screen.findByRole('group', { name: strings['rail.inboxes'] }, WAIT)).getByRole('link', { name: /^work@/ })).toHaveAttribute('aria-current', 'page');
-  });
-
   it('its page says so and until when; the settings are off with that reason', T, async () => {
-    await renderPage(page, { state: 'workDeleting', path: `/mail/addresses/${MB_WORK}` });
+    await renderPage(page, { state: 'workDeleting', path: `/mail/addresses/${MB_WORK}?section=identity` });
     const b = await band();
     expect(b).toHaveTextContent(`${DELETING} ${UNTIL}`.replace(/[\u00a0\u202f]/g, ' '));
     expect(await screen.findByRole('textbox', { name: strings['box.displayName'] }, WAIT)).toBeDisabled();
+    await openArea(strings['pgp.title']);
+    await waitFor(() => expect(screen.getAllByRole('button').some((x) => x.textContent === strings['pgp.add'])).toBe(true), WAIT);
     const other = screen.getAllByRole('button').filter((x) => x.textContent === strings['pgp.add']);
     for (const x of other) expect(x).toHaveAccessibleDescription(DELETING);
     expect(other.length).toBeGreaterThan(0);
   });
 
   it('the AI filter and the auto-reply take no input either, once their settings and the models are read', T, async () => {
-    await renderPage(page, { state: 'workDeleting', path: `/mail/addresses/${MB_WORK}` });
+    await renderPage(page, { state: 'workDeleting', path: `/mail/addresses/${MB_WORK}?section=filter` });
     await band();
     const model = await waitFor(() => {
       const found = screen.getAllByRole('button').find((x) => (x.textContent ?? '').includes(pickers['placeholder']));
@@ -54,13 +47,14 @@ describe('a mailbox being deleted', () => {
       return found!;
     }, WAIT);
     expect(model).toBeDisabled();
+    await openArea(strings['ar.title']);
     // An auto-reply that is off with nothing written is its switch alone.
     expect(await screen.findByRole('switch', { name: new RegExp(strings['ar.on']) }, WAIT)).toBeDisabled();
     expect(screen.queryByRole('textbox', { name: new RegExp(strings['ar.message']) })).toBeNull();
   });
 
   it('Restore on its page brings it back, and the settings with it', T, async () => {
-    await renderPage(page, { state: 'workDeleting', path: `/mail/addresses/${MB_WORK}` });
+    await renderPage(page, { state: 'workDeleting', path: `/mail/addresses/${MB_WORK}?section=identity` });
     await userEvent.click(within(await band()).getByRole('button', { name: strings['addr.restore'] }));
     await waitFor(() => expect(document.body.textContent).not.toContain(DELETING), WAIT);
     await waitFor(() => expect(screen.getByRole('textbox', { name: strings['box.displayName'] })).toBeEnabled(), WAIT);
@@ -90,7 +84,7 @@ describe('a mailbox being deleted', () => {
   });
 
   it('a mailbox that is not being deleted says nothing of it', T, async () => {
-    await renderPage(page, { state: 'workDeleting', path: `/mail/addresses/${MB_MAIN}` });
+    await renderPage(page, { state: 'workDeleting', path: `/mail/addresses/${MB_MAIN}?section=identity` });
     expect(await screen.findByRole('textbox', { name: strings['box.displayName'] }, WAIT)).toBeEnabled();
     expect(document.body.textContent).not.toContain(DELETING);
   });

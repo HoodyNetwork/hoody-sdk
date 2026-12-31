@@ -1,4 +1,7 @@
-import { buyerFixtures } from '@core';
+import SAMPLE_FILES from './beside/sampleFiles.json';
+import PROVIDER_MODELS from './models/providers.models.sample.json';
+import PROVIDER_SAMPLE from './models/providers.sample.json';
+import { buyerFixtures, lifecycleFixtures } from '@core';
 // Fake-API states of the ai page for hub:dev, hub:shots, tests and specs.
 // The key, the fingerprint and every id here are fake. States:
 //   default (Hoody Free + a connected OpenAI key), empty (Hoody AI only), loading, error, partial
@@ -10,7 +13,7 @@ import { buyerFixtures } from '@core';
 //   its definition revision read, still reading, read without a revision, and a save answered definition_changed),
 //   catalogue7k (the real chat catalogue's size: 206 providers, 7,078 models, only Hoody Free ready), readyLost (the
 //   ready list fails: nothing can be proven ready; switched to mid-flow, it makes a pick unknown before Confirm).
-import { agent, answers, approverFixtures, fixtureAgentApprovalsTaken, fixtureAgentKnows, fixtureAgentYolo, fixtureWorld, manyNames, reply, type FixtureRequest } from '@core';
+import { agent, answers, approverFixtures, fileStatRoute, fixtureAgentApprovalsTaken, fixtureAgentKnows, fixtureAgentYolo, fixtureWorld, manyNames, plan, providers, reply, type FixtureRequest } from '@core';
 import { defineFixtures, type FixtureState, type MutationAnswer, type QueryAnswer, type StateOpen } from '@app/fixtures';
 import { loadCatalogue7k } from '@kit';
 import { agentRules, agentSeed, loopRules, runRules, safetyRules, todoRules, workflowRules } from './autoFixtures';
@@ -19,18 +22,21 @@ import { trustRules } from './knowledge/skills/fixtures.trust';
 import { githubRules, mcpRules, type GitHubOpts, type SettingsSessions } from './settings/connections/fixtures';
 import { featureRules, ruleHookRules } from './settings/rules/fixtures';
 import { folderRules, repoRules } from './folders/fixtures';
+import { prRules } from './folders/pulls.fixtures';
+import { SAMPLE_DIFFS } from './folders/repo/sample';
 import { instructionsRules, type InstructionsOpts } from './knowledge/instructions/fixtures';
 import { memoryRules, type MemoryFixtureOpts } from './knowledge/memory/fixtures';
 import { loopRoutes } from './auto/loops/data';
 import { todoRoutes } from './auto/todos/data';
 import { workflowRoutes } from './auto/workflows/data';
 import { skillRoutes } from './knowledge/skills/routes';
+import { transferRules } from './models/claude/transferFixtures';
 import { chatRoutes } from './parts/data';
 import { attachRules } from './parts/fixtures.attach';
 import { urlRules } from './parts/fixtures.url';
 import { shotRules } from './parts/fixtures.shot';
-import { folderRoute, rootRoute } from '../files/fixtures.links';
-import { allComputersWorld, chatRules, chatWorld, offRules, type ChatRuleOpts, type ChatWorld } from './parts/fixtures.chats';
+import { folderRoute, linesRoutes, rootRoute } from '../files/fixtures.links';
+import { allComputersWorld, chatRules, chatWorld, crowdWorld, crowdedRules, crowdedWorld, manyAgentsWorld, offRules, otherRealmWorld, resetChatDoings, wholeWorld, type ChatRuleOpts, type ChatWorld } from './parts/fixtures.chats';
 import { routes } from './routes';
 import { githubRoutes } from './settings/connections/routes';
 
@@ -40,15 +46,53 @@ const atlas = fixtureWorld.current;
 // The top folder is the other read (`GET /?json`, a DirectoryListing): the pickers walk down from it.
 
 const HOME: Record<string, { dirs: string[]; files: [string, number][] }> = {
-  '/home': { dirs: ['ada'], files: [] },
+  '/home': { dirs: ['ada', 'user'], files: [] },
+  // The account programs run as (Keep a program running opens its folder list here).
+  '/home/user': { dirs: ['my-api', 'my-bot', 'my-site', 'old site'], files: [['notes.md', 1_204]] },
+  '/home/user/old site': { dirs: ['pages', 'Übung'], files: [['index.html', 4_210]] },
+  '/home/user/old site/pages': { dirs: [], files: [['about.html', 2_180]] },
+  '/home/user/old site/Übung': { dirs: [], files: [['notes.md', 640]] },
+  '/home/user/my-api': { dirs: ['tests'], files: [['main.py', 3_120], ['requirements.txt', 214]] },
+  '/home/user/my-api/tests': { dirs: [], files: [['test_main.py', 1_048]] },
+  '/home/user/my-bot': { dirs: [], files: [['bot.py', 5_412], ['requirements.txt', 96]] },
+  '/home/user/my-site': { dirs: ['src'], files: [['package.json', 612], ['bun.lock', 48_310]] },
+  '/home/user/my-site/src': { dirs: [], files: [['server.ts', 2_310]] },
   '/home/ada': { dirs: ['projects', 'backups'], files: [['plan.md', 1_204], ['notes.txt', 3_310], ['screenshot.png', 482_113]] },
-  '/home/ada/projects': { dirs: ['site'], files: [['README.md', 2_048]] },
+  '/home/ada/projects/relay-cli': { dirs: ['docs', 'src', 'test'], files: [['package.json', 154], ['README.md', 119], ['bun.lock', 48_204], ['tsconfig.json', 412]] },
+  '/home/ada/projects/relay-cli/src': { dirs: ['commands'], files: [['cache.ts', 1271], ['out.ts', 940], ['paths.ts', 318], ['time.ts', 502]] },
+  '/home/ada/projects/relay-cli/src/commands': { dirs: [], files: [['get.ts', 630], ['set.ts', 734]] },
+  '/home/ada/projects/relay-cli/test': { dirs: [], files: [['get.test.ts', 911], ['run.ts', 1_020]] },
+  '/home/ada/projects/relay-cli/docs': { dirs: [], files: [['offline.md', 1_806], ['build.ts', 2_204]] },
+  '/home/ada/projects': { dirs: ['relay-cli', 'site'], files: [['README.md', 2_048]] },
   // Outside home: what a folder field's absolute path and Browse from "/" list.
-  '/srv': { dirs: ['shop', 'media'], files: [] },
-  '/srv/shop': { dirs: ['api', 'web'], files: [['compose.yaml', 912]] },
+  '/srv': { dirs: ['my-app', 'media'], files: [] },
+  '/srv/my-app': { dirs: ['api', 'web'], files: [['compose.yaml', 912]] },
+  '/srv/my-app/api': { dirs: [], files: [['server.ts', 6_204], ['routes.ts', 3_871], ['package.json', 742]] },
+  '/srv/my-app/web': { dirs: [], files: [['index.html', 1_318], ['app.css', 9_460], ['app.ts', 14_022]] },
+  '/srv/media': { dirs: [], files: [['cover.png', 218_400], ['demo.mp4', 18_730_000]] },
+  '/home/ada/backups': { dirs: [], files: [['site-november.tar.gz', 4_812_300], ['site-october.tar.gz', 4_655_180]] },
+  '/home/ada/projects/site': { dirs: [], files: [['deploy.sh', 812], ['config.yaml', 340]] },
+  // The whole Hub's sample run opens Files on these answers too.
+  '/etc': { dirs: [], files: [['hostname', 6], ['hosts', 220]] },
+  '/opt': { dirs: [], files: [] },
+  '/tmp': { dirs: [], files: [['build.log', 22_914]] },
+  '/usr': { dirs: ['local'], files: [] },
+  '/usr/local': { dirs: [], files: [] },
+  '/var': { dirs: ['log'], files: [] },
+  '/var/log': { dirs: [], files: [['my-app.log', 48_211]] },
 };
 /** The top folder's folders (GET /?json). */
-const TOP = ['home', 'srv'];
+const TOP = ['etc', 'home', 'opt', 'srv', 'tmp', 'usr', 'var'];
+// The projects of the other sample chats: their folders follow from the sample files.
+for (const [path, text] of Object.entries(SAMPLE_FILES as Record<string, string>)) {
+  if (path.startsWith('/home/ada/projects/relay-cli/')) continue;
+  const parts = path.split('/');
+  for (let i = parts.length - 1; i > 3; i--) {
+    const at = (HOME[parts.slice(0, i).join('/')] ??= { dirs: [], files: [] }), name = parts[i]!;
+    if (i === parts.length - 1) at.files.push([name, text.length]);
+    else if (!at.dirs.includes(name)) at.dirs.push(name);
+  }
+}
 const HOME_T0 = Math.floor(Date.parse('2026-11-10T09:00:00Z') / 1000);
 
 /** The folder a request names, from its path after `/api/v1/files/`. */
@@ -56,11 +100,26 @@ const homePathOf = (r: FixtureRequest) => '/' + (r.path.split('?')[0] ?? '').spl
 
 function homeFolderRules() {
   return [
+    // What a path of a chat is, asked when its menu opens: the folders and files above, any other path is not there.
+    reply(fileStatRoute, (r: FixtureRequest) => {
+      const path = homePathOf(r).replace(/^\/stat(?=\/|$)/, '') || '/', cut = path.lastIndexOf('/');
+      if (path === '/' || HOME[path]) return answers.ok({ path_type: 'Dir' });
+      return (SAMPLE_FILES as Record<string, string>)[path] !== undefined || HOME[path.slice(0, cut) || '/']?.files.some(([name]) => name === path.slice(cut + 1)) ? answers.ok({ path_type: 'File' }) : answers.refused(404, 'NOT_FOUND');
+    }),
+    // Files' Preview of a file a chat changed: its text; a listed file with no sample text shows its name only.
+    ...linesRoutes.map((route) => reply(route, (r: FixtureRequest) => {
+      const path = homePathOf(r), cut = path.lastIndexOf('/');
+      const text = (SAMPLE_FILES as Record<string, string>)[path];
+      if (text !== undefined) return answers.text(text);
+      return HOME[path.slice(0, cut) || '/']?.files.some(([name]) => name === path.slice(cut + 1)) ? answers.text(`${path.slice(cut + 1)}\n`) : answers.refused(404, 'NOT_FOUND');
+    })),
     reply(rootRoute, (r: FixtureRequest) => (r.query.json === ''
-      ? answers.ok({ breadcrumb: '', paths: TOP.map((name) => ({ path_type: 'Dir', name, mtime: HOME_T0, size: 0 })), allow_upload: false, allow_delete: false })
+      ? answers.ok({ breadcrumb: '', paths: TOP.map((name, i) => ({ path_type: 'Dir', name, mtime: (HOME_T0 - i * 93_600) * 1000, size: HOME[`/${name}`] ? HOME[`/${name}`]!.dirs.length + HOME[`/${name}`]!.files.length : 0 })), allow_upload: false, allow_delete: false })
       : answers.refused(404, 'NOT_FOUND'))),
     reply(folderRoute, (r: FixtureRequest) => {
       const path = homePathOf(r);
+      const text = (SAMPLE_FILES as Record<string, string>)[path];
+      if (text !== undefined) return answers.text(text);
       const n = HOME[path];
       if (!n) return answers.refused(404, 'NOT_FOUND');
       const entries = [
@@ -111,8 +170,9 @@ const providersBase = [
 const modelsBase = [
   mod('hoody-ai/hoody-free', 'Hoody Free'),
   mod('hoody-ai/hoody-decide', 'Hoody safety checker'),
-  mod('openai/gpt-5', 'GPT-5'),
-  mod('openai/gpt-5-mini', 'GPT-5 mini'),
+  // The levels a model takes, as the agent lists them; none on the others.
+  mod('openai/gpt-5', 'GPT-5', { efforts: ['low', 'medium', 'high'] }),
+  mod('openai/gpt-5-mini', 'GPT-5 mini', { efforts: ['low', 'medium', 'high'] }),
   mod('anthropic/claude-sonnet', 'Claude Sonnet'),
   mod('google/gemini-pro', 'Gemini Pro'),
   mod('mimo/mimo-v2', 'MiMo v2'),
@@ -130,7 +190,8 @@ const parts7k = () => {
   return (state7k = { providers: ok(okBody(reads7k.providers)), models: ok(okBody(reads7k.models)), ready: ok(okBody(reads7k.ready)) });
 };
 
-const readyBase = [{ spec: 'hoody-ai/hoody-free' }, { spec: 'hoody-ai/hoody-decide' }, { spec: 'openai/gpt-5' }, { spec: 'openai/gpt-5-mini' }];
+// The ready list holds the same whole rows as the full list: here the first four.
+const readyBase = modelsBase.slice(0, 4);
 
 const agentsFree = { agents: [{ name: 'general', model: '', is_configured_default: true }, { name: 'bot', model: '' }, { name: 'reviewer', model: 'openai/gpt-5-mini' }] };
 const worldBots = fixtureWorld.bots.filter((b) => b.computer === 'atlas').map((b, i) => ({ id: `b${i + 1}`, name: b.name, model: i === 1 ? 'openai/gpt-5' : '', realm: 'global' }));
@@ -156,6 +217,29 @@ const withEndpoint = (rev: string | null, readDelayMs?: number) => ({
 
 // The gateway at the computer-binding contract (session protocol 3 + the four ask capabilities): the settings chat opens only on it.
 const versionBase = { session_protocol_version: 3, capabilities: [...['turn_idempotency', 'session_state', 'gate_envelope', 'computer_binding'].map((name) => ({ name, supported: true, available: true })), { name: 'provider_oauth_device', supported: true, available: true }, { name: 'jev_realm_settings', supported: true, available: true }, { name: 'acp_default', supported: true, available: true }, { name: 'session_effort', supported: true, available: true }] };
+
+/** Every provider the agent lists (its built-in list of December 2026: names and numbers of models), `on` with a stored key. A key saved or
+ *  removed in such a sample is kept while the page is open (data.ts `keeps`), so its models can then be picked. */
+const { providers: listed, models: some } = PROVIDER_SAMPLE as unknown as { providers: [string, string, number][]; models: Record<string, string[]> };
+const listedRows = (on: readonly string[], own: readonly { id: string }[]) =>
+  [...providersBase, ...listed.map(([id, name, count]) => prov(id, name, on.includes(id) ? 'ready' : 'needs_key', on.includes(id) ? 'stored_key' : undefined, { model_count: count })), ...own];
+/** A few models of each of the others, by their own names, so that a search finds a provider by them. */
+const otherModels = (on: readonly string[]) => Object.entries(PROVIDER_MODELS as Record<string, string[]>).filter(([id]) => !on.includes(id))
+  .flatMap(([id, names]) => names.map((name) => mod(`${id}/${name}`, name.split('/').pop()!)));
+const allProviders = (on: readonly string[] = [], own: readonly { id: string }[] = []) => {
+  const rows = listedRows(on, own);
+  const mine = on.flatMap((id) => (some[id] ?? []).map((spec) => mod(spec, spec.split('/').pop()!)));
+  const keeps = { check: 'valid', keeps: some };
+  return {
+    providers: ok({ providers: rows }),
+    provider: ok(Object.fromEntries(rows.map((p) => [p.id, { provider: { definition_rev: 'rev-1', ...p } }]))),
+    auth: ok({ ...Object.fromEntries(rows.map((p) => [p.id, { auth: { ready: on.includes(p.id), api_key_stored: on.includes(p.id) } }])), ...authBase }),
+    models: ok({ models: [...modelsBase, ...mine, ...otherModels(on)] }),
+    ready: ok({ models: [...readyBase, ...mine] }),
+    keyPut: sent(done(keeps)),
+    ...(on.length ? { keyDelete: done(keeps) } : {}),
+  } satisfies FixtureState;
+};
 
 /** Google's program as a current agent lists it where nobody has used it yet: always there, not installed. */
 const googleRow = { name: 'antigravity', installed: false, install_state: 'missing_binary', logged_in: 'unknown', enabled: false, startable: false };
@@ -217,7 +301,7 @@ const writesDone = {
 } satisfies FixtureState;
 
 // The account's Hoody AI allowance as the page reads it (data.ts `allowance`): a free server part used, a paid one with a
-// lane at its limit, and one whose reading is unavailable.
+// lane at its limit, and one with plenty left. One that can't be read: Allowance.test.tsx.
 const at = (h: number) => new Date(Date.UTC(2026, 10, 11, h, 0, 0)).toISOString();
 const allowance = {
   servers: [
@@ -231,7 +315,11 @@ const allowance = {
       { lane: 'search', off: false, pct: 50, resets: null }, { lane: 'speech', off: false, pct: 0, resets: null },
       { lane: 'transcription', off: false, pct: 20, resets: null },
     ] },
-    { id: fixtureWorld.serverNames.falkenstein.id, name: fixtureWorld.serverNames.falkenstein.displayName, ok: false, lanes: [] },
+    { id: fixtureWorld.serverNames.falkenstein.id, name: fixtureWorld.serverNames.falkenstein.displayName, ok: true, lanes: [
+      { lane: 'chat', off: false, pct: 45, resets: at(18) }, { lane: 'decisions', off: false, pct: 5, resets: null },
+      { lane: 'search', off: false, pct: 20, resets: null }, { lane: 'speech', off: false, pct: 0, resets: null },
+      { lane: 'transcription', off: false, pct: 0, resets: null },
+    ] },
   ],
   truncated: false,
 };
@@ -304,15 +392,15 @@ function approvalRules() {
 }
 
 /** The core-format rules of the tab's screens and the pane's chat list; `many` gives each Automations list a second page. */
-function tabRules(o: { skills?: SkillOpts; github?: GitHubOpts; many?: boolean; refuse?: 'pause' | 'resume' | 'read'; instructions?: InstructionsOpts; loopsFail?: boolean | 'refused'; chats?: ChatRuleOpts; memory?: MemoryFixtureOpts } = {}) {
+function tabRules(o: { todoSteps?: boolean; skills?: SkillOpts; github?: GitHubOpts; many?: boolean; refuse?: 'pause' | 'resume' | 'read' | 'stop'; instructions?: InstructionsOpts; loopsFail?: boolean | 'refused'; chats?: ChatRuleOpts; memory?: MemoryFixtureOpts; untrustedHooks?: boolean } = {}) {
   const many = { many: o.many };
   // the settings sessions open now, each with its folder: mcpRules opens and closes them, the hooks list reads on them
   const settings: SettingsSessions = new Map();
   return [
-    ...skillRules(o.skills), ...instructionsRules(o.instructions), ...memoryRules(o.memory), ...workflowRules(many), ...runRules(), ...loopRules({ ...many, fail: o.loopsFail }), ...todoRules(many), ...githubRules(o.github), ...agentRules(),
+    ...skillRules(o.skills), ...instructionsRules(o.instructions), ...memoryRules(o.memory), ...workflowRules(many), ...runRules(), ...loopRules({ ...many, fail: o.loopsFail }), ...todoRules({ ...many, steps: o.todoSteps }), ...githubRules(o.github), ...agentRules(),
     ...safetyRules({ refuse: o.refuse }), ...featureRules(),
     // The checked rules and the hooks of Rules & safety (the hooks list reads on a settings session mcpRules opened).
-    ...ruleHookRules(settings),
+    ...ruleHookRules(settings, { untrusted: o.untrustedHooks }),
     // The settings session and the MCP servers list read on it (Connections, MCP servers).
     ...mcpRules(settings),
     // The AI pane's chat list.
@@ -334,7 +422,7 @@ function tabRules(o: { skills?: SkillOpts; github?: GitHubOpts; many?: boolean; 
     // Screenshot of a display (the composer's add menu): the chat computer's displays and its display program's capture.
     ...shotRules(),
     // A folder link's page: its computer in the account's list, and the folder's repository.
-    ...folderRules(), ...repoRules(),
+    ...folderRules(), ...repoRules({ diffs: () => SAMPLE_DIFFS }), ...prRules(),
   ];
 }
 
@@ -413,15 +501,115 @@ const manyModels = [...modelsBase, ...modelNames.map((n, i) => mod(`${slugs[i % 
 /** The usual agents and Hoody's ready agent for writing skills. */
 const writerRule = reply(routes.agents, () => answers.ok({ items: [...agentSeed(), { name: 'skills-editor', labels: ['core'], provenance: 'shipped default (embedded)', description: 'Write and edit skills.' }] }));
 
+/** The computer's own list of models, for every page that reads it from the agent: Hoody's, and OpenAI's with their thinking levels. */
+const LEVELS = ['low', 'medium', 'high'];
+const agentModels = modelsBase.map((m) => (m.spec.startsWith('openai/') ? { ...m, efforts: LEVELS } : m));
+const agentCatalogue = [
+  reply(providers.providerRoutes.providers, () => answers.ok({ providers: listedRows([], []) })),
+  reply(providers.providerRoutes.models, (r) => answers.ok({ models: r.query.ready === 'true' ? agentModels.slice(0, 4).filter((m) => m.spec !== providers.DECIDE) : [...agentModels, ...otherModels([])] })),
+];
+
+/** Claude and Google signed in, with what is left on the Google plan, as the agent reports it. */
+const plansAnswer = {
+  status: 'ok',
+  claude_code: { models: [{ id: 'claude-opus-5-6', label: 'Opus 5.6' }, { id: 'claude-sonnet-5-6', label: 'Sonnet 5.6' }, { id: 'claude-haiku-5-5', label: 'Haiku 5.5' }], efforts: LEVELS },
+  report: { agents: [claudeRow().report.agents[0], { ...googleRow, installed: true, install_state: 'ok', logged_in: 'logged_in', enabled: true, startable: true, login_verified: true }] },
+  antigravity: {
+    models: [{ id: 'gemini-3-pro', display_name: 'Gemini 3 Pro' }, { id: 'gemini-3-flash', display_name: 'Gemini 3 Flash' }], efforts: ['low', 'medium', 'high'], tier: 'Google AI Pro', importable: false,
+    quota: [{ pool: 'Gemini', window: 'five_hour', remaining_pct: 64, resets_at: '2026-12-29T18:00:00Z' }, { pool: 'Gemini', window: 'weekly', remaining_pct: 82, resets_at: '2027-01-03T09:00:00Z' }],
+  },
+};
+/** The same answer for the page's own read (`acp`) and for every other place that asks the agent: signed in here is signed in everywhere. */
+const plansWithLimits = reply(routes.acp, () => answers.ok(plansAnswer));
+const signedInPlans = { acp: ok(plansAnswer) };
+
+/** The sample whose chats run on a model with thinking levels (?fx=levels): a level picked there is kept, and read back. */
+const levelAgents: Record<string, unknown>[] = agentSeed().map((a) => (a.name === 'general' ? { ...a, model: 'openai/gpt-5', effort: 'medium' } : a));
+const levelRules = [
+  reply(routes.modelOfTwo, (r) => answers.ok({ model: agentModels.find((m) => m.spec === decodeURIComponent((r.path.split('?')[0] ?? '').split('/models/')[1] ?? '')) ?? agentModels[0] })),
+  reply(routes.agents, () => answers.ok({ items: levelAgents })),
+  reply(routes.agentEffort, (r) => {
+    const name = decodeURIComponent((r.path.split('/agents/')[1] ?? '').split('/')[0] ?? '');
+    const row = levelAgents.find((a) => a.name === name);
+    if (!row) return answers.refused(404, 'not_found');
+    row.effort = (r.body as { effort?: string }).effort ?? '';
+    return answers.ok({ status: 'ok' });
+  }),
+];
+
+/** A sample whose chats start on a plan (?fx=claudeLevels, ?fx=googleDefault): which plan it is, its model and its level are kept as they
+ *  are sent, and read back. `sent`: every model and level that was sent, for the tests. */
+const keptPlan = (on: 'claude' | 'antigravity', model: string) => {
+  const of: Record<string, { model: string; effort: string }> = { claude: { model: '', effort: '' }, antigravity: { model: '', effort: '' }, [on]: { model, effort: '' } };
+  let now: string = on;
+  const sent: unknown[][] = [];
+  const said = () => ({ delegated_agent: now, ...(of[now] ?? { model: '', effort: '' }) });
+  return {
+    sent, said,
+    put: done({ keepPlan: (agent: string, to: string, effort: string) => { sent.push([agent, to, effort]); of[agent] = { model: to, effort }; } }),
+    pick: done({ keepDefault: (agent: string) => { now = agent; } }),
+    // The other places that ask the agent which plan is the default (New chat, the menu).
+    rules: [reply(routes.acpDefault, () => answers.ok(said()))],
+  };
+};
+/** Nobody is signed in to Claude yet, and the sign-in can be walked to its end (?fx=claudeSignedOut): the made-up terminal prints the link,
+ *  waits for a code and takes any. From then on the computer reads signed in, for the page and for everything else that asks. */
+const claudeSignIn = () => {
+  let signedIn = false;
+  let on = false;
+  let shown = '';
+  let made: string | null = null;
+  const reset = () => { signedIn = false; on = false; shown = ''; made = null; };
+  const said = () => claudeRow(signedIn ? { enabled: on, startable: on } : { logged_in: 'logged_out', login_verified: false, enabled: on, startable: false, login_hint: 'claude auth login' });
+  return {
+    said, reset,
+    rules: [
+      reply(routes.acp, () => answers.ok(said())),
+      reply(plan.planRoutes.acpEnabled, () => { on = true; return answers.ok({ status: 'ok' }); }),
+      reply(plan.planRoutes.termCaps, () => answers.ok({ ok: true })),
+      // Its screen counts as open at once, so the command goes in without the wait for one.
+      reply(plan.planRoutes.termSessions, () => answers.ok(made === null ? [] : [{ terminal_id: made, client_count: 1, cols: 100, rows: 30 }])),
+      reply(plan.planRoutes.termCreate, (r) => { shown = 'ada@atlas:~$ '; made = String((r.body as { terminal_id: number }).terminal_id); return answers.ok({ status: 'ok', terminal_id: made, incarnation: 'inc-1' }); }),
+      reply(plan.planRoutes.termWait, () => answers.ok({ status: 'ok' })),
+      reply(plan.planRoutes.termWrite, (r) => {
+        const { input } = r.body as { input: string };
+        if (input.includes('auth login')) shown = SIGN_IN_OUTPUT;
+        else if (input.trim() !== '' && shown === SIGN_IN_OUTPUT) { signedIn = true; shown += '\r\nLogin successful.\r\nada@atlas:~$ '; }
+        return answers.ok({ status: 'ok' });
+      }),
+      reply(plan.planRoutes.termRaw, () => answers.text(shown)),
+      reply(plan.planRoutes.termDelete, () => { made = null; return answers.ok({ status: 'ok' }); }),
+    ],
+  };
+};
+const signInWalk = claudeSignIn();
+/** A new session starts: nobody is signed in again, and no chat has moved yet. */
+export function resetFixtureServer(): void { signInWalk.reset(); resetChatDoings(); }
+export const samplePlans = { claude: keptPlan('claude', 'claude-opus-5-6'), google: keptPlan('antigravity', 'gemini-3-pro') };
+
 export default defineFixtures({
   default: 'default',
   states: {
     buyer: { ...base, computer: ok(null), allowance: ok({ servers: [], truncated: false }), credit: ok({ aiLive: true, aiRemaining: 0 }), rules: [...buyerFixtures('buyer'), ...tabRules()] },
     eligible: { ...base, computer: ok(null), allowance: ok({ servers: [], truncated: false }), credit: ok({ aiLive: true, aiRemaining: 0 }), rules: [...buyerFixtures('eligible'), ...tabRules()] },
+    inLine: { ...base, computer: ok(null), allowance: ok({ servers: [], truncated: false }), credit: ok({ aiLive: true, aiRemaining: 0 }), rules: [...buyerFixtures('inLine'), ...tabRules()] },
     availabilityUnread: { ...base, computer: ok(null), allowance: ok({ servers: [], truncated: false }), credit: ok({ aiLive: true, aiRemaining: 0 }), rules: [...buyerFixtures('availabilityUnread'), ...tabRules()] },
     emptyAgents: { ...base, rules: [...agentRules({ empty: true }), ...tabRules()] },
     agentCreateUnavailable: { ...base, rules: [...agentRules({ empty: true, createUnavailable: true }), ...tabRules()] },
-    default: base,
+    default: { ...base, ...signedInPlans, ...allProviders(), rules: [...lifecycleFixtures.atlas, plansWithLimits, ...agentCatalogue, ...tabRules({ chats: { world: wholeWorld() } })] },
+    // Several Bots with many agents at once: 30, 12 and 200 (the Bots page has the same sample).
+    manyAgents: { ...base, ...signedInPlans, ...allProviders(), rules: [...lifecycleFixtures.atlas, plansWithLimits, ...agentCatalogue, ...tabRules({ chats: { world: manyAgentsWorld() } })] },
+    // Models & keys with other providers connected, and an endpoint of the person's own that has no key yet.
+    providers: { ...base, ...signedInPlans, ...allProviders(['deepseek', 'groq'], [endpointProv]), rules: [...lifecycleFixtures.atlas, plansWithLimits, ...agentCatalogue, ...tabRules({ chats: { world: wholeWorld() } })] },
+    levels: {
+      ...base,
+      acp: ok(claudeRow()),
+      get agents() { return ok({ items: levelAgents.map((a) => ({ ...a })) }); },
+      agentModel: done({ keepModel: (name: string, model: string) => { for (const a of levelAgents) if (a.name === name) a.model = model; } }),
+      rules: [...levelRules, ...lifecycleFixtures.atlas, ...agentCatalogue, ...tabRules({ chats: { world: wholeWorld() } })],
+    },
+    // Rules & hooks: the hooks were changed outside the Hub and wait for the person's trust.
+    hooksTrust: { ...base, rules: tabRules({ untrustedHooks: true }) },
     empty: {
       ...base,
       providers: ok({ providers: [providersBase[0]] }),
@@ -456,6 +644,8 @@ export default defineFixtures({
       credit: err('server'),
       allowance: err('server'),
     },
+    // Hoody AI of atlas's own server is used up for three more hours (with ?askfx=chatHoodyOut a chat that met it).
+    hoodyOut: { ...base, allowance: ok({ servers: [{ id: atlas.server_id, name: atlas.server_display_name, ok: true, lanes: [{ lane: 'chat', off: false, pct: 100, resets: new Date(Date.now() + 3 * 3_600_000).toISOString() }] }], truncated: false }) },
     // The agent's platform login is gone (restriction_unknown on its session lists): the chat list offers the sign-in.
     chatsSignedOut: { ...base, rules: tabRules({ chats: { signedOut: { on: true } } }) },
     // The same refusal from an older agent, which does not say why: nobody knows whether it is signed out.
@@ -508,7 +698,7 @@ export default defineFixtures({
       ...base,
       providers: ok({ providers: manyProviders }),
       models: ok({ models: manyModels }),
-      ready: ok({ models: manyModels.map((m) => ({ spec: m.spec })) }),
+      ready: ok({ models: manyModels }),
       bots: ok({ items: manyNames(40, 3).map((n, i) => ({ id: `b${i}`, name: n, model: i % 3 ? `${slugs[i % slugs.length]}/${modelNames[i % modelNames.length]}` : '', realm: 'global' })) }),
     },
     claude: {
@@ -522,6 +712,9 @@ export default defineFixtures({
       acp: ok({ ...claudeRow(), claude_code: { models: [{ id: 'claude-opus-5-6', label: 'Opus 5.6' }, { id: 'claude-sonnet-5-6', label: 'Sonnet 5.6' }], efforts: ['low', 'high'] } }),
       acpDefault: ok({ delegated_agent: 'claude', model: 'claude-opus-5-6', effort: '' }),
     },
+    // Google's plan is the default, beside a signed-in Claude: the sentence about Hoody Free has to be right with it too.
+    googleDefault: { ...base, ...signedInPlans, get acpDefault() { return ok(samplePlans.google.said()); }, acpModelPut: samplePlans.google.put, acpDefaultPut: samplePlans.google.pick, rules: [...samplePlans.google.rules, ...lifecycleFixtures.atlas, plansWithLimits, ...agentCatalogue, ...tabRules({ chats: { world: wholeWorld() } })] },
+    claudeLevels: { ...base, ...signedInPlans, get acpDefault() { return ok(samplePlans.claude.said()); }, acpModelPut: samplePlans.claude.put, acpDefaultPut: samplePlans.claude.pick, rules: [...samplePlans.claude.rules, ...lifecycleFixtures.atlas, plansWithLimits, ...agentCatalogue, ...tabRules({ chats: { world: wholeWorld() } })] },
     // As above, with nobody signed in to Claude yet: the sign-in stands in the model list's place.
     claudeDefaultOut: {
       ...base,
@@ -531,7 +724,7 @@ export default defineFixtures({
     // Claude Code's read answers late, and says the agent has no Claude Code: a connect drawer opened at Anthropic before
     // it lands opens on the plan, then falls back to the key step.
     claudeLate: { ...base, acp: { data: { status: 'ok', report: { agents: [] } }, delayMs: 2500 } },
-    claudeSignedOut: { ...base, acp: ok(claudeRow({ logged_in: 'logged_out', login_verified: false, startable: false, login_hint: 'claude auth login' })) },
+    claudeSignedOut: { ...base, get acp() { return ok(signInWalk.said()); }, rules: [...signInWalk.rules, ...tabRules()] },
     // The same, on a terminal whose output shows no sign-in link (the page says so and keeps the terminal as the way).
     claudeNoLink: { ...base, acp: ok(claudeRow({ logged_in: 'logged_out', login_verified: false, startable: false, login_hint: 'claude auth login' })), termRaw: done('ada@atlas:~$ claude auth login\r\n') },
     // The agent already shows what the read-back looks for: a model pick, a stored key, a signed-out account.
@@ -570,6 +763,8 @@ export default defineFixtures({
     loopsFailed: { ...base, rules: tabRules({ loopsFail: true }) },
     // The agent answered the loops listing and refused it: never "did not answer".
     loopsRefused: { ...base, rules: tabRules({ loopsFail: 'refused' }) },
+    // A TODO whose single steps wait for a yes, with why.
+    todoSteps: { ...base, rules: tabRules({ todoSteps: true }) },
     githubLost: { ...base, rules: tabRules({ github: { login: 'lost' } }) },
     catalogue7k: {
       ...base,
@@ -590,11 +785,23 @@ export default defineFixtures({
     // Knowledge → Memory while the realm's memory host is being chosen and its store cannot be read.
     memoryDown: { ...base, rules: tabRules({ memory: { down: true } }) },
     // The agent on atlas reports its home folder and no chat has run in a folder yet: a new TODO's folder starts on the
-    // home folder by its path, and a chat's "Another folder…" lists under it and Browse opens there.
-    folderHome: { ...base, rules: tabRules({ chats: { world: { ...chatWorld(), cwds: [], home: '/home/ada' } } }) },
+    // home folder by its path, and a chat's "Another folder…" lists under it and Browse opens there. Copying Claude's settings
+    // answers here too: every computer holds the same two files.
+    folderHome: { ...base, rules: [
+      ...transferRules({ world: Object.fromEntries(fixtureWorld.computers.map((c) => [c.id, { files: { 'notes.txt': 'Buy a domain', '.claude/settings.json': '{}' } }])) }),
+      ...tabRules({ chats: { world: { ...chatWorld(), cwds: [], home: '/home/ada' } } }),
+    ] },
     // All computers (All realms): borealis and granite hold their own chats in the Acme client realm, one of borealis's
     // waiting on an approval; opening one reads it on its own computer while the top bar keeps atlas.
-    allComputers: { ...base, rules: tabRules({ chats: { world: allComputersWorld(), computersOnly: fixtureWorld.computers.map((c) => c.name) } }) },
+    allComputers: { ...base, ...allProviders(), rules: tabRules({ chats: { world: allComputersWorld(), computersOnly: fixtureWorld.computers.map((c) => c.name) } }) },
+    // Personal chosen, and an approval waits on borealis in the Acme client realm: counted, named and opened there.
+    otherRealm: { ...base, ...allProviders(), rules: tabRules({ chats: { world: otherRealmWorld(), computersOnly: fixtureWorld.computers.map((c) => c.name), wholeAccount: true } }) },
+    // The same, and borealis gives no answer to Stop everything until it is asked again.
+    stopSilent: { ...base, rules: tabRules({ refuse: 'stop', chats: { world: allComputersWorld(), computersOnly: fixtureWorld.computers.map((c) => c.name) } }) },
+    // 200 chats; the 60 computers they run on are the Computers page's state of the same name.
+    crowd: { ...base, rules: tabRules({ chats: { world: crowdWorld() } }) },
+    // About 500 computers, 13 of which can't be read, and three Bots of one name; the computers are the Computers page's state of that name.
+    hundreds: { ...base, ...allProviders(), rules: [...crowdedRules(), ...tabRules({ chats: { world: crowdedWorld() } })] },
   },
 });
 
@@ -602,10 +809,11 @@ export default defineFixtures({
  *  on Agents, the home folder in a new TODO's folder field, a loops list that cannot be read on Loops. These screens are
  *  lazy views of the tab: each waits for its text. */
 export const stateOpens: Readonly<Record<string, StateOpen>> = {
-  emptyAgents: { path: '/agents', waitForText: 'No agents yet' },
-  agentCreateUnavailable: { path: '/agents', waitForText: 'No agents yet' },
+  emptyAgents: { path: '/agents', waitForText: 'No roles yet' },
+  agentCreateUnavailable: { path: '/agents', waitForText: 'No roles yet' },
   folderHome: { path: '/auto/todos?new=1', waitForText: 'Home folder (/home/ada)' },
   loopsFailed: { path: '/auto/loops', waitForText: 'The service is unavailable right now.' },
+  todoSteps: { path: '/auto/todos?tab=waiting&sel=global%2Ftodo_1', waitForText: 'This step can let somebody else reach' },
   loopsRefused: { path: '/auto/loops', waitForText: 'access settings keep the Hub out' },
   allComputers: { realm: 'all' },
   // The computer list is read again after the refusal: the top bar's dot is the stopped one from then on.

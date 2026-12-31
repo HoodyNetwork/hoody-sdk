@@ -118,8 +118,8 @@ export function useTyping(ref: RefObject<HTMLElement | null>): number | null {
   return left;
 }
 
-export const RoomContext = createContext<Room>(roomOf({ w: 0, h: 0 }));
-export const useRoom = (): Room => useContext(RoomContext);
+export const RoomContext = createContext({ ...roomOf({ w: 0, h: 0 }), width: 0 });
+export const useRoom = () => useContext(RoomContext);
 
 /** Whether an element is at least this high. False until it was looked at once, so nothing begins in a place that turns out too
  *  low; true where nothing is laid out. */

@@ -53,7 +53,9 @@ describe('Home: how many computers need a look', () => {
   it('one expired computer is named, and Open leads to it', async () => {
     await renderPage(page, { rules: [reply(containersRoute, answers.ok({ data: { computers: [row(1), row(2, { server_expired: true })] } }), { when: (r) => !r.query.include_expired })] });
     const s = await strip();
-    expect(await s.findByText(strings['needs.computer'].replace('{{name}}', 'pc-2'))).toBeInTheDocument();
+    // The name in the sentence is the computer's own link.
+    const name = await s.findByRole('link', { name: 'pc-2' });
+    expect(name.closest('[data-need]')!.textContent).toContain(strings['needs.computer'].replace('{{name}}', 'pc-2'));
     expect(s.getByRole('link', { name: strings['needs.computers.action'] }).getAttribute('href')).toMatch(/sel=pc-2/);
   });
 });

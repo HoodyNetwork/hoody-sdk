@@ -4,28 +4,31 @@
 // support; no withdrawal switch is described). The rule itself lives in the page FAQ (the dialog links its answer).
 // Earning paused adds no rule of its own (neither the API nor the public docs have one): the level decides; Removed
 // never sees the button.
-import { Dialog } from '@kit';
+import { Dialog, followPageLink, useGo, usePageLink } from '@kit';
 import { pageFaq } from '../faq';
 import type { T } from './types';
 
 export function WithdrawInfo({ t, isOpen, onOpenChange }: { t: T; isOpen: boolean; onOpenChange: (open: boolean) => void }) {
   const body = t('withdraw.creator');
+  const support = usePageLink('support');
+  const go = useGo();
   return (
     <Dialog
       isOpen={isOpen}
       onOpenChange={onOpenChange}
       title={t('withdraw.title')}
+      sign="wallet"
+      why={t('withdraw.line')}
       overlayId="referrals-withdraw"
       centered
       size="sm"
       body={body}
       faq={{ item: pageFaq(t).byId.withdraw, label: t('withdraw.more') }}
-      primaryLabel={t('withdraw.close')}
-      primaryVariant="secondary"
-      onPrimary={() => onOpenChange(false)}
-      primaryChip={false}
-      hideCancel
-      initialFocus="primary"
+      primaryLabel={support ? t('support.open') : t('withdraw.close')}
+      primaryVariant={support ? 'primary' : 'secondary'}
+      onPrimary={() => support ? followPageLink(support, go) : onOpenChange(false)}
+      hideCancel={!support}
+      initialFocus={support ? 'cancel' : 'primary'}
     />
   );
 }

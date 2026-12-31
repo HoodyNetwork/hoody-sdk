@@ -7,7 +7,7 @@
 // the footer's primary is Create and add, Check again while a create is held, or Try again when Notes gave no place.
 import { Button, ConfirmDialog, Form, FormFooter, TextField, useHiddenNow, type OutcomeLike } from '@kit';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { checkNote, checkTitle, createNote, newId, useInFlight, useNotesApi, useNotesKept, type CreateResult, type NotesComputer, type NotesLoaded, type SentNote } from '../../notes/links';
+import { checkNote, checkTitle, createNote, createTarget, newId, useInFlight, useNotesApi, useNotesKept, type CreateResult, type NotesComputer, type NotesLoaded, type SentNote } from '../../notes/links';
 import type { BoardComputer } from '../computers';
 import { useReportDirty, type OnDirty } from './formDirty';
 import { useT } from './text';
@@ -15,6 +15,8 @@ import { useT } from './text';
 // The last thing this step did. `id`: the note it was about; shown only while the store holds that same note.
 type Phase =
   | { k: 'idle' }
+  // Notes makes its notebook first (a computer that never used Notes): nothing is held or sent yet.
+  | { k: 'opening' }
   | { k: 'sending' }
   | { k: 'checking'; id: string }
   // `blind`: Check again could not read (a held create kept without the notebook it went to).
@@ -98,32 +100,46 @@ export function NotesNew({ computer, onAdd, onBack, formRef, onDirty }: NotesNew
   const form = useRef<HTMLFormElement | null>(null);
   const setForm = useCallback((el: HTMLFormElement | null) => { form.current = el; formRef(el); }, [formRef]);
 
-  const ok = loaded?.state === 'ok' && loaded.recent.create ? { me: loaded.me, place: loaded.recent.create } : null;
+  const ok = createTarget(loaded);
   // Why there is no place, in the Notes page's words (null while reading, or when there is one).
   const why = loaded === undefined || ok ? null : loaded === null || loaded.state === 'loading' ? 'cantTell' : loaded.state === 'ok' ? 'noPlace' : loaded.state;
   // The create held for this computer, as the store holds it now (sent here, on the Notes page, or in another tab).
   const held = store.holds[computer.id] ?? null;
-  const sending = phase.k === 'sending';
+  const opening = phase.k === 'opening';
+  const sending = phase.k === 'sending' || opening;
   const checking = phase.k === 'checking' && phase.id === held?.id;
   // Its send is out now (here, or in another picker or tab, by the shared record): nothing to check or stop yet.
   const out = useInFlight(held);
   const locked = sending || out;
-  useReportDirty(title.trim() !== '' && !held && !sending, onDirty);
+  useReportDirty(title.trim() !== '' && !held && (opening || !sending), onDirty);
 
+  // Set at once: a second press can come before the first is drawn, and no hold stops it while the notebook opens.
+  const isOpening = useRef(false);
   const create = async () => {
-    if (!ok || held || phase.k === 'sending' || phase.k === 'checking') return;
+    if (!ok || held || isOpening.current || sending || phase.k === 'checking') return;
     const v = checkTitle(title);
     if ('err' in v) return setErr(t('picker.notesNew.err.' + v.err));
     setErr(null);
-    setPhase({ k: 'sending' });
+    setPhase({ k: ok.me ? 'sending' : 'opening' });
+    let target = ok;
+    if (!target.me) {
+      isOpening.current = true;
+      const opened = await api.load(c, 'create').finally(() => { isOpening.current = false; });
+      if (gone()) return;
+      setLoaded(opened);
+      const ready = createTarget(opened);
+      if (!ready?.me) return setPhase({ k: 'idle' });
+      target = ready;
+      setPhase({ k: 'sending' });
+    }
     // The id is picked before the claim, so the store holds the very note that is sent (createNote's own pick).
-    const first: SentNote = { id: newId(Date.now(), crypto.getRandomValues(new Uint8Array(5))), parentId: ok.place.parentId, name: v.value };
+    const first: SentNote = { id: newId(Date.now(), crypto.getRandomValues(new Uint8Array(5))), parentId: target.place.parentId, name: v.value };
     const mine = ++creates.current;
     const newest = () => mine === creates.current;
     // The hold carries the notebook the page goes to: Check again reads there, whatever Notes reports later.
-    const nb = ok.me.notebookId;
+    const nb = target.me.notebookId;
     // And the person's id there: a recovered note opens with it, whatever notebook the computer reports later.
-    const uid = ok.me.userId;
+    const uid = target.me.userId;
     if (!(await claim(computer.id, { ...first, nb, uid })) || gone()) {
       // Not won (another tab holds one, the prefs are not open, or the store did not keep it), or the step is gone:
       // nothing is sent. Only this note's claim is let go, never a hold another tab put there.
@@ -145,7 +161,7 @@ export function NotesNew({ computer, onAdd, onBack, formRef, onDirty }: NotesNew
       cur = sent.id;
       return true;
     };
-    const r = await createNote(api, c, { nb, parentId: ok.place.parentId }, v.value, env, { hold: holdBeforeSend });
+    const r = await createNote(api, c, { nb, parentId: target.place.parentId }, v.value, env, { hold: holdBeforeSend });
     // Settled through the store only, and only for the note this step sent: an answer after the step is gone still
     // lets go of a create that is there (Notes lists it) or that never applied; an unknown one stays held for Check
     // again, no longer marked sending.
@@ -165,7 +181,7 @@ export function NotesNew({ computer, onAdd, onBack, formRef, onDirty }: NotesNew
     // The notebook the held create went to and the person's id there; a hold kept without them has no known
     // destination or address: nothing is read, and the note is never opened by a guess. A hold kept with its notebook
     // only (written before holds kept the id) takes the id Notes gives for that same notebook now, never another's.
-    const nb = sent.nb, uid = sent.uid ?? (nb !== undefined && ok && nb === ok.me.notebookId ? ok.me.userId : undefined);
+    const nb = sent.nb, uid = sent.uid ?? (nb !== undefined && ok?.me && nb === ok.me.notebookId ? ok.me.userId : undefined);
     // That id is still to come: the read just asked for it, and Check again can be pressed once it answered.
     if (nb && !uid && !ok) return;
     if (!nb || !uid) {
@@ -214,9 +230,10 @@ export function NotesNew({ computer, onAdd, onBack, formRef, onDirty }: NotesNew
   else if (phase.k === 'result' && phase.r.kind === 'notSent') outcome = { kind: 'not_sent', message: t('picker.notesNew.notSent') };
   else if (phase.k === 'result' && phase.r.kind === 'final') outcome = { kind: 'failed', message: t('picker.notesNew.final.' + phase.r.outcome) };
 
+  const name = computer.name?.trim() || t('tile.unknownComputer');
   const where = ok
-    ? ok.place.section ? t('picker.notesNew.body', { computer: computer.name, section: ok.place.section }) : t('picker.notesNew.bodyNoSection', { computer: computer.name })
-    : why ? t('picker.notesNew.state.' + why) : t('picker.notesNew.reading');
+    ? ok.place?.section ? t('picker.notesNew.body', { computer: name, section: ok.place.section }) : t('picker.notesNew.bodyNoSection', { computer: name })
+    : why ? t('picker.notesNew.state.' + why) : t('picker.notesNew.reading', { computer: name });
 
   return (
     <>
@@ -246,7 +263,7 @@ export function NotesNew({ computer, onAdd, onBack, formRef, onDirty }: NotesNew
           toastOnLeave={false}
         />
       </Form>
-      <ConfirmDialog overlayId="board-notes-new-dismiss" isOpen={warn !== null} onOpenChange={(o) => { if (!o) setWarn(null); }} title={t('picker.notesNew.dismissTitle')} body={t('picker.notesNew.dismissBody')} confirmLabel={t('picker.notesNew.dismissConfirm')} tone="danger" onConfirm={dismiss} />
+      <ConfirmDialog overlayId="board-notes-new-dismiss" sign="book" isOpen={warn !== null} onOpenChange={(o) => { if (!o) setWarn(null); }} title={t('picker.notesNew.dismissTitle')} body={t('picker.notesNew.dismissBody')} confirmLabel={t('picker.notesNew.dismissConfirm')} tone="danger" onConfirm={dismiss} />
     </>
   );
 }

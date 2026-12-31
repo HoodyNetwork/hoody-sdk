@@ -3,7 +3,7 @@
   "progress.some": "{{done}} حتى الآن",
   "progress.start": "قيد البدء",
   "progress.meter": "{{name}}: {{words}}",
-  "unknown": "النتيجة غير معروفة",
+  "unknown": "ربما نُفّذ",
   "check.again": "تحقق مجددًا",
   "check.busy": "جار التحقق…",
   "check.busyWhy": "جار قراءة الرد مجددًا، دون إعادة إرسال أي شيء."

@@ -222,9 +222,10 @@
   gap: var(--sp-half);
   max-inline-size: 70%;
   padding: var(--sp-2) var(--sp-3);
-  border: var(--bw) solid var(--hx-line-strong);
-  border-radius: var(--r-1);
-  background: var(--hx-card);
+  border: var(--bw) solid var(--pop-line);
+  border-radius: var(--r-2);
+  border-end-end-radius: calc(var(--r-2) * (1 - var(--action-cut)));
+  background: var(--pop-bg); /* its depth: overlays/cutCorner.module.css */
   color: var(--hx-ink);
   font: var(--t-small);
   pointer-events: none;

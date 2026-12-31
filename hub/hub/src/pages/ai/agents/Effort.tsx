@@ -1,6 +1,5 @@
 // An agent's reasoning effort on its page: the Overview's "How much it thinks"
-// setting row, right under its model, its value the kit's list of levels (ThinkLevelSelect: the words and lines of the chip beside a
-// message box). Only the levels its model takes are offered (modelLevels.ts); a model that takes none has no row, unless a level is
+// setting row, right under its model, its value the Hub's dropdown with the words and lines of the chip beside a message box. Only the levels its model takes are offered (modelLevels.ts); a model that takes none has no row, unless a level is
 // held that can then be taken away. An agent without a model of its own runs on the chat's, so every level is offered and the help
 // says what a model without that level does. Default removes the agent's line; "adaptive", which a file can hold, is shown until a
 // level is picked and is not offered. A
@@ -11,11 +10,14 @@
 // off while it is held; Stop tracking (a text button under the row's outcome, after the page's own warning) lets it go.
 // A refusal (the daemon wrote nothing) says which one in plain words. Product-owned agents (the Bot) keep the read-only
 // fact: the route refuses them.
-import { ConfirmDialog, SettingRow, ThinkLevelSelect, useStrings } from '@kit';
+import { useActionLink } from '../auto/actionLink';
+import { ConfirmDialog, SettingRow, useStrings } from '@kit';
+import levelStrings from '@kit/agent/ThinkLevel.strings.en.json';
 import { agent as agentCore, providers } from '@core';
 import { useMemo, useState } from 'react';
 import type { ModelAt } from '../modelHold';
 import { failedUi, pendingUi, type Ui } from '../parts/outcome';
+import { Choose } from '../place/Choose';
 import { routes } from '../routes';
 import { checkEffort, sendEffort, stopEffort, useHeldEffort, type AgentEffort, type EffortApi } from './effortHold';
 import type { AgentRow } from './logic';
@@ -24,8 +26,12 @@ import { useToolsAt, type ToolsAt } from './toolsData';
 import strings from './strings.en.json';
 import aiStrings from '../strings.en.json';
 
+/** The list's rows that are no level: the model's own setting, and a word of the file that is none ("adaptive"). */
+const DEFAULT = 'default';
+const OTHER = 'other';
+
 /** The agent's two calls on this computer and realm, through core (admission, realm rules, change outcomes). */
-function effortApi(at: ToolsAt): EffortApi {
+export function effortApi(at: ToolsAt): EffortApi {
   return {
     agentEffort: (realm, agent, effort) => providers.call(routes.agentEffort, { target: at.target, realm, params: { name: agent }, body: { effort } }, true),
     agents: (realm) => providers.call(routes.agents, { target: at.target, realm }, false),
@@ -46,6 +52,7 @@ export function AgentEffortRow({ agent, onSaved }: AgentEffortProps) {
   const t = useStrings(strings);
   const ta = useStrings(aiStrings);
   const at = useToolsAt();
+  const tl = useStrings(levelStrings);
   const words = useEffortName();
   const own = useModelLevels(at?.target ?? null, agent.productOwned ? '' : agent.model);
   // The level being sent: the list shows it until the send settles.
@@ -60,6 +67,9 @@ export function AgentEffortRow({ agent, onSaved }: AgentEffortProps) {
   const shown = busy ? null : held;
   const heldId = shown?.id ?? null;
   const heldOut = useMemo(() => (heldId ? pendingUi() : undefined), [heldId]);
+  useActionLink('effort-', true, (what) => {
+    if (what === 'stop' && !agent.productOwned && shown && !shown.inFlight) setAsked(true);
+  });
   const current: Level = isLevel(agent.effort) ? agent.effort : '';
   const other = sending === null && !isLevel(agent.effort) ? words(agent.effort) : undefined;
   // While its model's levels are read nothing can be picked: a level it does not take must not be on offer meanwhile.
@@ -112,6 +122,14 @@ export function AgentEffortRow({ agent, onSaved }: AgentEffortProps) {
   if (own?.length === 0 && agent.effort === '' && !busy && !shown && ui === null) return null;
   // Without a model of its own it runs on the chat's, whichever that is: every level. A model whose levels nobody says: only Default.
   const takes = agent.model === '' ? agentCore.EFFORTS : own ?? [];
+  const now = sending ?? current;
+  // A level that is set and that this model does not have does not count: Default stands there unchosen, so a press on it takes it away.
+  const lacks = now !== '' && takes.length > 0 && !takes.includes(now);
+  const rows: Level[] = ['', ...takes, ...(now && !lacks && !takes.includes(now) ? [now] : [])];
+  const levels = [
+    ...rows.map((l) => ({ value: l || DEFAULT, label: tl(`tl.${l || 'default'}` as 'tl.low'), description: tl(`tl.${l || 'default'}.line` as 'tl.low.line') })),
+    ...(other ? [{ value: OTHER, label: other }] : []),
+  ];
   // Stop tracking (on the row's outcome line, after Check again) is offered only once no request of the change may still be
   // out (core refuses it before); the page asks first.
   const onStop = shown && !shown.inFlight ? () => setAsked(true) : undefined;
@@ -128,18 +146,19 @@ export function AgentEffortRow({ agent, onSaved }: AgentEffortProps) {
         onStop={onStop}
       >
         {({ helpId }) => (
-          <ThinkLevelSelect
+          <Choose<string>
             aria-label={t('ov.effort')}
             aria-describedby={helpId}
-            levels={takes}
-            value={sending ?? current}
-            other={other}
-            onPick={(level) => void save(level)}
+            options={levels}
+            value={other ? OTHER : lacks ? undefined : now || DEFAULT}
+            placeholder={tl('tl.default')}
+            {...(lacks ? { description: tl('tl.lacks', { level: tl(`tl.${now}` as 'tl.low') }) } : {})}
+            onChange={(id) => { if (id !== OTHER) void save(id === DEFAULT ? '' : id); }}
             isDisabled={!canChange}
           />
         )}
       </SettingRow>
-      <ConfirmDialog
+      <ConfirmDialog sign="ai"
         overlayId="ai-agent-effort-stop"
         isOpen={asked}
         onOpenChange={setAsked}

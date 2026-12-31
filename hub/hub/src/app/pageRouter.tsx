@@ -9,27 +9,36 @@ import {
   createRootRouteWithContext,
   createRoute,
   createRouter,
+  redirect,
   Outlet,
   type RouterHistory,
   useRouter,
   useRouterState,
 } from '@tanstack/react-router';
-import { Component, type ErrorInfo, memo, type ReactNode, Suspense, use, useContext, useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { Component, type ErrorInfo, memo, type ReactNode, Suspense, use, useContext, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { RouterProvider as AriaRouterProvider } from 'react-aria-components';
+import { BOTS, FIRST_PAGE, firstPage, isBareBots, isOldHome, keptOf, ledToFirst } from '@kit/firstPage';
 import type { PageManifest } from '@kit/page';
+import { PLANS_PATH, plansAddress } from '@kit/plansAddress';
 // states/States before layouts/Layouts: Layouts reaches states/Toast first (controls/Tabs -> perf), States reaches it
 // through forms/Outcome. A test that mocks @kit/states/Toast gets the leave notice of an unknown outcome in its mock
 // only when Outcome loads first (kit/barrel.toastmock.test.tsx; app/testing.toastmock.test.tsx pins this order).
 import { Skeleton } from '@kit/states/States';
 import { PageLoading } from '@kit/layouts/Layouts';
 import { PageArtProvider } from '@kit/layouts/PageArt';
+import { installBackCloses } from '@kit/overlays/backCloses';
 import { makeT } from '@kit/strings';
 import { useWindowTitleState } from '@kit/windowTitle';
 import { useLocked } from '@core';
 import shellStrings from '@shell/strings.en.json';
 import { ownEntries, withoutMark } from '@shell/entryOwner';
+import { type HubPlace, TalkWaitSlot } from '@shell/arriving/slot';
 import { NavPending, PageHost, type PageHostProps, RouteVisit, ShownPageWait } from '@shell/pageHost';
 import { framedRefused, pageReady, pageView } from '@shell/preload';
+import { moveMarked } from '@shell/pressFirst';
+import { LoadedPages } from '@shell/recentPages';
+import { RoutePlace } from '@shell/routePlace';
+import { RowActions } from '@shell/rowActions/RowActions';
 import { hubHref, hubNavigate } from './hrefs';
 import { FramedRefused, NotFound, PageError } from './PageStates';
 
@@ -78,6 +87,8 @@ export function createHubHashHistory() {
     const key = Math.random().toString(36).slice(2, 9);
     History.prototype.replaceState.call(window.history, { ...state, __TSR_index: history.location.state.__TSR_index + 1, key, __TSR_key: key }, '');
   };
+  // Before everything else that hears a step: one that only closes a menu is no step for them.
+  const stopCloses = installBackCloses(() => ({ index: history.location.state.__TSR_index, key: history.location.state.__TSR_key, address: history.location.href }));
   window.addEventListener('popstate', numberEntry);
   window.addEventListener('popstate', entries.settle);
   const history = createBrowserHistory({
@@ -89,6 +100,7 @@ export function createHubHashHistory() {
   });
   const destroy = history.destroy;
   history.destroy = () => {
+    stopCloses();
     window.removeEventListener('popstate', numberEntry);
     window.removeEventListener('popstate', entries.settle);
     destroy();
@@ -99,14 +111,14 @@ export function createHubHashHistory() {
 
 /** RAC links and menus navigate through the router; hrefs inside the Hub are hash paths, and an
  * '/auth/' server page loads as a full document (app/hrefs.ts). */
-function AriaBridge({ children }: { children: ReactNode }) {
+export function AriaBridge({ children }: { children: ReactNode }) {
   const router = useRouter();
   return (
     <AriaRouterProvider
       navigate={(to) =>
-        hubNavigate(to, (href) => {
+        hubNavigate(to, (href) => moveMarked(() => {
           void router.navigate({ href } as never);
-        })
+        }))
       }
       useHref={hubHref}
     >
@@ -134,7 +146,7 @@ function PageFrame({ page, children }: { page: PageManifest; children: ReactNode
  * A page that failed to render shows the page error; it tries again on the page's next route match (any navigation on
  * it, search-only too, as the router's own boundary did). Kept hidden, the page has no match, and nothing resets.
  */
-class PageBoundary extends Component<{ resetKey: unknown; children: ReactNode }, { failed: boolean }> {
+export class PageBoundary extends Component<{ resetKey: unknown; children: ReactNode; /** Try again draws only this page anew, after this. */ onRetry?: () => void }, { failed: boolean }> {
   override state = { failed: false };
   static getDerivedStateFromError(): { failed: boolean } {
     return { failed: true };
@@ -144,7 +156,9 @@ class PageBoundary extends Component<{ resetKey: unknown; children: ReactNode },
     if (this.state.failed && this.props.resetKey !== undefined && prev.resetKey !== this.props.resetKey) this.setState({ failed: false });
   }
   override render(): ReactNode {
-    return this.state.failed ? <PageError /> : this.props.children;
+    if (!this.state.failed) return this.props.children;
+    const { onRetry } = this.props;
+    return onRetry ? <PageError retry={() => { onRetry(); this.setState({ failed: false }); }} /> : <PageError />;
   }
 }
 
@@ -153,7 +167,7 @@ class PageBoundary extends Component<{ resetKey: unknown; children: ReactNode },
  * header does not come and go. It names the object itself: on the first load it stands outside every page's own frame.
  * A canvas page has no header row, and with no page known there is no title: the lines alone.
  */
-function PageWait({ page }: { page: PageManifest | undefined }) {
+export function PageWait({ page }: { page: PageManifest | undefined }) {
   if (!page || page.layout === 'canvas') return <Skeleton variant="detail" rows={8} />;
   return <PageArtProvider art={page.art}><PageLoading title={makeT(page.strings)(page.title)} /></PageArtProvider>;
 }
@@ -162,7 +176,7 @@ function PageWait({ page }: { page: PageManifest | undefined }) {
  * The page's view, from its one load (shell/preload.ts): drawn in the same pass once loaded. Memo: the view renders on
  * its own state and contexts only, never because the route moved (PageContent re-renders on every navigation).
  */
-const PageView = memo(function PageView({ page }: { page: PageManifest }) {
+export const PageView = memo(function PageView({ page }: { page: PageManifest }) {
   const View = use(pageView(page));
   return <View />;
 });
@@ -188,6 +202,11 @@ function PageContent({ page }: { page: PageManifest }) {
 
 const renderPage = (page: PageManifest) => <PageContent page={page} />;
 
+/** Whether the bare address of this page leads on to the first page: the Bots', where there is an overview. */
+const leadsToFirst = (pages: readonly PageManifest[], page: PageManifest) => page.path === BOTS && firstPage(pages)?.id === FIRST_PAGE;
+/** Never settles: the route goes on by itself, and the pages are drawn anew for its next address. */
+const GOES_ON = new Promise<never>(() => {});
+
 /**
  * The pages, once the page to draw has its view: until then this suspends, outside every page's own boundary. In the
  * background render of a switch (RoutedPages) that keeps the page shown as it is; on the first load the fallback around
@@ -195,12 +214,15 @@ const renderPage = (page: PageManifest) => <PageContent page={page} />;
  * route shows (ShownPageWait), nothing waits: that page is not drawn. A wait starts at once, and ends in a background
  * render: the page it held draws once its view has loaded, the wait showing until then (ending it at once would suspend
  * in the click's own render and put the first-load fallback over every page, kept ones included).
+ * An address that only leads on to the first page has no page of its own to draw: it waits like a page that is not loaded, until the
+ * route has gone on (BotsLead).
  */
 function DrawnPages({ pages, current, location, visit }: { pages: readonly PageManifest[]; current: string | undefined; location: PageHostProps['location']; visit: number }) {
   const waitNow = useContext(ShownPageWait);
   const waitLate = useDeferredValue(waitNow);
   const wait = waitNow ?? waitLate;
   const page = wait === null ? pages.find((p) => p.id === current) : undefined;
+  if (page && leadsToFirst(pages, page) && isBareBots(location)) use(GOES_ON);
   // A page the framed lock refuses has nothing to wait for: its view is never loaded.
   if (page && !framedRefused(page)) use(pageReady(page));
   return (
@@ -240,13 +262,39 @@ export function buildPageRouter(pages: readonly PageManifest[], opts: PageRouter
     if (entered.current !== current) setEntered({ current, visit: entered.visit + 1 });
     const visit = entered.current === current ? entered.visit : entered.visit + 1;
     const routed = useMemo(() => ({ current, location, visit }), [current, location, visit]);
-    const drawn = useDeferredValue(routed);
+    // A page that stands loaded behind the shown one has nothing to build or wait for: it shows in the click's own render. A
+    // background render would come late there, since every answer that arrives meanwhile starts it again. A move inside the
+    // page shown (a chat opened from the list), or back to it at another address than it was left at, has all that to build:
+    // it stays a background render.
+    const loaded = useRef<ReadonlyMap<string, string | undefined>>(new Map());
+    const late = useDeferredValue(routed);
+    const last = useRef(routed);
+    // On the way to a page its name can come a step before its address: only from one of its own addresses to another is a move inside.
+    const base = pages.find((p) => p.id === current)?.path, was = last.current.location;
+    const inside = (path: string) => base !== undefined && (path === base || path.startsWith(`${base}/`));
+    const here = visit === last.current.visit && inside(was.pathname);
+    const moves = here && location.href !== was.href;
+    const elsewhere = !here && inside(location.pathname) && current !== undefined && loaded.current.get(current) !== location.href;
+    // A background value of an older step is never drawn over the page that stands there.
+    const waits = late === routed ? routed : last.current;
+    const next = moves ? waits : !elsewhere && current !== undefined && loaded.current.has(current) ? routed : late;
+    // The background value can still be the one from before a page that showed at once: never a step back.
+    const drawn = next.visit < last.current.visit ? last.current : next;
+    useLayoutEffect(() => { last.current = drawn; }, [drawn]);
+    // On a phone the talk on its way in shows its face and name at once, over the page left or the first load's lines.
+    const TalkWait = useContext(TalkWaitSlot);
+    const at = location as HubPlace;
     return (
       <>
         <NavPending on={drawn !== routed} />
-        <Suspense fallback={<PageWait page={pages.find((p) => p.id === current)} />}>
+        {TalkWait && drawn !== routed && <TalkWait at={at} drawn={drawn.location as HubPlace} />}
+        <Suspense fallback={<><PageWait page={pages.find((p) => p.id === current)} />{TalkWait && <TalkWait at={at} drawn={null} />}</>}>
           <RouteVisit value={visit}>
-            <DrawnPages pages={pages} current={drawn.current} location={drawn.location} visit={drawn.visit} />
+            <RoutePlace value={routed}>
+              <LoadedPages value={loaded}>
+                <DrawnPages pages={pages} current={drawn.current} location={drawn.location} visit={drawn.visit} />
+              </LoadedPages>
+            </RoutePlace>
           </RouteVisit>
         </Suspense>
         <Outlet />
@@ -255,31 +303,55 @@ export function buildPageRouter(pages: readonly PageManifest[], opts: PageRouter
   }
   const root = createRootRouteWithContext<RouterContext>()({
     component: () => (
-      <AriaBridge>{frame ? frame(pages, <RoutedPages />) : <RoutedPages />}</AriaBridge>
+      <AriaBridge>{frame ? frame(pages, <RoutedPages />) : <><RoutedPages /><RowActions /></>}</AriaBridge>
     ),
     notFoundComponent: NotFound,
   });
 
-  const home = pages.find((p) => p.id === 'home') ?? pages.find((p) => p.nav) ?? pages[0];
-  const index = createRoute({
-    getParentRoute: () => root,
-    path: '/',
-    component: function IndexRoute() {
-      const router = useRouter();
-      useEffect(() => {
-        if (home) void router.navigate({ href: home.path, replace: true } as never);
-      }, [router]);
-      return null;
+  const first = firstPage(pages);
+  /** Leads on to the first page; of an old address of Home only what that page still knows goes along (keptOf). */
+  function ToFirst() {
+    const router = useRouter();
+    useEffect(() => {
+      if (!first) return;
+      const search = router.parseLocation(router.history.location).search as Record<string, unknown>;
+      ledToFirst(search);
+      void router.navigate({ href: first.path + keptOf(search), replace: true } as never);
+    }, [router]);
+    return null;
+  }
+  const index = createRoute({ getParentRoute: () => root, path: '/', component: ToFirst });
+  const oldHome = isOldHome(pages, '/home') ? [createRoute({ getParentRoute: () => root, path: '/home/$', component: ToFirst })] : [];
+
+  /** The bare address of the Bots, with no Bot and no list named, is the overview: there are never two of them. The Bots page
+   *  is not drawn on the way, however late the overview's file comes (DrawnPages). */
+  function BotsLead() {
+    const router = useRouter();
+    const bare = useRouterState({ select: (s) => isBareBots(s.location) });
+    useEffect(() => {
+      if (bare && first) void router.navigate({ href: first.path, replace: true } as never);
+    }, [router, bare]);
+    return null;
+  }
+  const leadsOn = (page: PageManifest) => leadsToFirst(pages, page);
+
+  /** The plans were a view of Billing: their old addresses open the page Plans, before anything of Billing is loaded. */
+  const toPlans = (page: PageManifest) => page.path === '/billing' && pages.some((p) => p.path === PLANS_PATH) ? {
+    beforeLoad: ({ location }: { location: { pathname: string; searchStr: string; hash: string } }) => {
+      const to = plansAddress(location.pathname + location.searchStr + (location.hash ? '#' + location.hash : ''));
+      if (to === null) return;
+      const at = new URL(to, 'http://hub');
+      throw redirect({ to: at.pathname, search: parseSearch(at.search), ...(at.hash ? { hash: at.hash.slice(1) } : {}), replace: true } as never);
     },
-  });
+  } : {};
 
   // One splat route per page: it matches the page path itself and every sub-path below it.
   const pageRoutes = pages.map((page) =>
-    createRoute({ getParentRoute: () => root, path: `${page.path}/$`, component: () => null, errorComponent: PageError, staticData: { pageId: page.id } }),
+    createRoute({ getParentRoute: () => root, path: `${page.path}/$`, ...toPlans(page), component: leadsOn(page) ? BotsLead : () => null, errorComponent: () => <PageError />, staticData: { pageId: page.id } }),
   );
 
   return createRouter({
-    routeTree: root.addChildren([index, ...pageRoutes]),
+    routeTree: root.addChildren([index, ...oldHome, ...pageRoutes]),
     history: opts.history ?? createHubHashHistory(),
     context: { queryClient: opts.queryClient },
     parseSearch,

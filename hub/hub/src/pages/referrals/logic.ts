@@ -1,7 +1,7 @@
 // Customer counts stay in their privacy bands. Balances come from the API.
 // Sum the monthly Earned column only when every row is sound.
 import { commerceRules, type ErrorInfo } from '@core';
-import { hubLocale } from '@kit/pure';
+import { formatDay, hubLocale } from '@kit/pure';
 
 /** The public program rules (docs): the one place every number of the program is written in full. */
 export const RULES_URL = 'https://docs.hoody.com/foundation/wallet/referral-program/';
@@ -183,12 +183,12 @@ export function codeArea(state: State, me: Me): { copy: boolean; release: boolea
 }
 
 /** The release day in UTC ("Dec 3" in English), in the Hub's language: the API sends 00:00 UTC of the day, which a local
- *  format shows a day early west of UTC. */
-export function releaseDay(iso: string | null, locale = hubLocale()): string | null {
+ *  format shows a day early west of UTC. A day of another year than today's has its year. */
+export function releaseDay(iso: string | null, locale = hubLocale(), now = Date.now()): string | null {
   if (!iso) return null;
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return null;
-  return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(d);
+  return formatDay(d, { day: 'numeric', month: 'short', timeZone: 'UTC' }, { now, locale });
 }
 
 /** A YYYY-MM month as "Oct 2026", in UTC (the month key is a calendar month, never a local time), in the Hub's language. */

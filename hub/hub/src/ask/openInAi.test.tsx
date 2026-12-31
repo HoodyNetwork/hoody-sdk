@@ -47,6 +47,7 @@ import type * as Reg from './registry';
 import { computerHandle } from '@core';
 import { ACCOUNT, REALM, slot, world, type World } from './accept/env';
 import strings from './strings.en.json';
+import headStrings from './panel.strings.en.json';
 
 let w: World | null = null;
 afterEach(async () => {
@@ -101,7 +102,7 @@ async function settled(): Promise<{ R: typeof Reg; eng: AskEngine; sid: string }
   await vi.waitFor(() => expect(eng.quiet(), 'the first turn did not settle').toBe(true), { timeout: 15000 });
   return { R, eng, sid: eng.session()! };
 }
-const button = () => screen.getByRole('button', { name: strings['ask.openInAi'] });
+const button = () => screen.getByRole('button', { name: headStrings['head.full'] });
 const where = (r: AnyRouter): string => r.state.location.href;
 /** A leave confirmation holding the navigation, as a page with unsaved work does: `answer(true)` cancels it, `answer(false)` goes. */
 function hold(router: AnyRouter): { answer: (cancel: boolean) => void; unhold: () => void } {
@@ -135,7 +136,7 @@ describe('Open in AI', () => {
   it('a load that serves no AI page has no such button', async () => {
     const { eng } = await settled();
     await mount(eng, () => undefined, ['computers']);
-    expect(screen.queryByRole('button', { name: strings['ask.openInAi'] })).toBeNull();
+    expect(screen.queryByRole('button', { name: headStrings['head.full'] })).toBeNull();
   });
 
   it('a settled conversation: lands on the same session and closes the dock; nothing is sent', async () => {

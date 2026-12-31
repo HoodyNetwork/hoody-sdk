@@ -12,13 +12,13 @@ const draw = async (node: React.ReactNode, width: number, height = 4) => {
 
 test('one line: the colour, the name, the country as letters, the place, and the state at the line’s end', async () => {
   const [line] = await draw(<ComputerRow computer={{ name: 'atlas', color: '#e07a5f', state: 'running', place: 'Singapore · Swift Otter', flag: 'SG' }} />, 60);
-  expect(line).toMatch(/^█ atlas SG Singapore · Swift Otter +● Running$/);
+  expect(line).toMatch(/^▣ atlas SG Singapore · Swift Otter +● Running$/);
   expect(line!.length).toBeLessThanOrEqual(60);
 });
 
 test('a short line cuts the place first and keeps the name and the state whole', async () => {
   const [line] = await draw(<ComputerRow computer={{ name: 'atlas', color: '#e07a5f', state: 'paused', place: 'Singapore · Swift Otter' }} />, 26);
-  expect(line).toMatch(/^█ atlas .*… +\S Paused$/);
+  expect(line).toMatch(/^▣ atlas .*… +\S Paused$/);
 });
 
 for (const href of [undefined, '/computers?sel=atlas.00a1']) {
@@ -26,7 +26,7 @@ for (const href of [undefined, '/computers?sel=atlas.00a1']) {
     const c = { name: 'atlas-build-machine-for-the-client', color: '#e07a5f', state: 'reinstalled', place: 'Frankfurt am Main · A long server name of its own', flag: 'DE', ...(href ? { href } : {}) } as const;
     for (let width = 40; width <= 110; width += 5) for (const place of [c.place, 'Frankfurt am Main', 'Oslo']) {
       const [line, next] = await draw(<ComputerRow computer={{ ...c, place }} />, width);
-      expect(line).toMatch(/^█ atlas-b.* DE .* +\S Server reinstalled$/);
+      expect(line).toMatch(/^▣ atlas-b.* DE .* +\S Server reinstalled$/);
       expect(line!.length).toBeLessThanOrEqual(width);
       expect(next).toBe('');
       t!.renderer.destroy();
@@ -51,9 +51,9 @@ test('a list too narrow for its places cuts them and keeps every state whole in 
       { id: 'a', name: 'atlas-build-machine-for-the-client', color: '#e07a5f', state: 'reinstalled', place: 'Frankfurt am Main · A long server name of its own', flag: 'DE' },
       { id: 'b', name: 'bee', color: '#e07a5f', state: 'running', place: 'Oslo', flag: 'NO' },
     ]} />, width);
-    expect(lines[0]).toMatch(/^█ atlas-b.* DE .* +● Server reinstalled$/);
+    expect(lines[0]).toMatch(/^▣ atlas-b.* DE .* +● Server reinstalled$/);
     expect(lines[0]!.length).toBeLessThanOrEqual(width);
-    expect(lines[1]).toMatch(/^█ bee +NO .* +● Running$/);
+    expect(lines[1]).toMatch(/^▣ bee +NO .* +● Running$/);
     expect(lines[1]!.indexOf('●')).toBe(lines[0]!.indexOf('●'));
     t!.renderer.destroy();
   }

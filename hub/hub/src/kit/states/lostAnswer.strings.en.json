@@ -1,0 +1,10 @@
+{
+  "title": "This may have gone through",
+  "sent": "Your request was sent, but no answer came back.",
+  "only": "“Check again” only looks and sends nothing.",
+  "check": "Check again",
+  "resend": "Send the same request again",
+  "resendIn": "Send again in {{s}} s",
+  "once": "Sending again can't charge you twice.",
+  "more": "More for this request"
+}

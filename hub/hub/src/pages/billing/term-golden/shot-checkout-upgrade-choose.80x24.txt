@@ -1,24 +1,24 @@
- Upgrade Swift Otter                                                  [× Close]
- Choose plan
+ ▪ Upgrade a server                                                   [× Close]
  ──────────────────────────────────────────────────────────────────────────────
- ↑ New plan                                                      Price
- Pro                                                             $25.00 / month
- Swift Otter is on Plus. Pick a bigger plan for it.
- Included Hoody AI
+ · This server isn't in your account anymore.
+   [Your servers]
 
- Computers               30
- vCPU cores              6
- Memory                  16 GB
- Disk                    200 GB
- Disk speed              800 MiB/s
- Network                 200 Mbps
- Snapshots per computer  100
- Custom computer URLs    250
- Bot URLs                250
- Included Hoody AI       5× the standard AI allowance
 
- Upgrades can't be undone: Swift Otter can't move back to a smaller plan later.
- What an upgrade does
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
  ──────────────────────────────────────────────────────────────────────────────
-                                                               [Cancel]   Next
+                                                                        [Close]

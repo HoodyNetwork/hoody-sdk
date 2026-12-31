@@ -11,6 +11,7 @@ import * as C from './conv';
 import { useOpenChat, useShowForks } from './links';
 import { ON_HOODY_CAP } from './fork';
 import { capOn, failureKey } from './logic';
+import { copyOpened } from './panel/ModelBox';
 import { factsOf } from './source';
 
 /** The facts the table judges: this conversation, writable, with the journal the engine reports (Fork needs no more). */
@@ -48,6 +49,8 @@ function useForkHost(eng: AskEngine, snap: Snapshot): ForkHost {
       }),
       open: (sid) => {
         const ref = eng.chatRefOf(sid);
+        const parent = madeIn.get(sid);
+        if (parent) copyOpened(parent, sid);
         return ref !== null && shown.current && madeIn.get(sid) === chat() && live.current.open({ ...ref, id: eng.slot.computer });
       },
       showForks: () => { live.current.showForks(); },
@@ -60,6 +63,13 @@ function useForkHost(eng: AskEngine, snap: Snapshot): ForkHost {
 export function useAskTurnMenu(eng: AskEngine, snap: Snapshot): TurnMenu {
   const host = useForkHost(eng, snap);
   return useMemo(() => turnMenuOf(forkItems(host)), [host]);
+}
+
+/** The conversation copied onto a Hoody model, for a model picked in its message box (panel/ModelBox). No item on an agent that can't. */
+export function useAskCarry(eng: AskEngine, snap: Snapshot): () => TurnItems {
+  const host = useForkHost(eng, snap);
+  const able = capOn(snap.version, ON_HOODY_CAP);
+  return useMemo(() => continueOnHoodyItems(able ? host : { ...host, source: () => null }), [host, able]);
 }
 
 /** Failures another model gets past: the model's own limit, and a step limit its program cannot keep to. */

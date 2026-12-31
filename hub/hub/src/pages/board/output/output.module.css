@@ -1,0 +1,136 @@
+/* The arrow row and, open, the terminal under it. */
+.output {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-block-size: var(--sp-8);
+  padding-inline: var(--sp-2);
+}
+
+.press {
+  flex: 1;
+  justify-content: flex-start;
+  min-inline-size: 0;
+}
+
+.words {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  max-inline-size: 100%;
+  white-space: nowrap;
+}
+
+/* The words give the line its baseline, not the arrow: the row's other buttons stand level with them. */
+.words > span {
+  align-self: baseline;
+}
+
+.hint {
+  min-inline-size: 0;
+  overflow: hidden;
+  color: var(--hx-muted);
+  font-weight: var(--fw-regular);
+  text-overflow: ellipsis;
+}
+
+/* No room for it beside the row's name: the name says enough. */
+@container (width < 32rem) {
+  .hint {
+    display: none;
+  }
+}
+
+.arrow {
+  transition: rotate 120ms;
+}
+
+.press[aria-expanded='true'] .arrow {
+  rotate: 90deg;
+}
+
+/* Right to left the icon turns itself round (icons.module.css); open, it points down from there. */
+.press[aria-expanded='true']:dir(rtl) .arrow {
+  rotate: -90deg;
+}
+
+/* The terminal's own ground, in light and dark. */
+.panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  block-size: clamp(15rem, 42cqh, 30rem);
+  margin: 0 var(--sp-2) var(--sp-2);
+  overflow: hidden;
+  border: var(--bw) solid var(--hx-line);
+  background: var(--hx-app);
+  color: var(--hx-app-ink);
+}
+
+/* At the foot it reaches the program's edges and has no corners of its own. */
+.output:not(.foot) > .panel {
+  border-radius: var(--r-2);
+}
+
+.foot {
+  flex: none;
+  border-block-start: var(--bw) solid var(--hx-line);
+  background: var(--hx-card);
+  color: var(--hx-ink);
+}
+
+.foot .row {
+  min-block-size: var(--sp-6);
+}
+
+.foot .panel {
+  block-size: 16rem;
+  margin: 0;
+  border-inline: 0;
+  border-block-end: 0;
+}
+
+.said {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  background: var(--hx-app);
+  color: var(--hx-app-ink);
+  font: var(--t-body);
+  text-align: center;
+}
+
+.sample {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: var(--sp-3);
+  overflow: auto;
+  font: var(--t-mono);
+  white-space: pre-wrap;
+}
+
+.sample i {
+  display: inline-block;
+  inline-size: 8px;
+  block-size: 16px;
+  background: var(--hx-app-ink);
+  vertical-align: text-bottom;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arrow {
+    transition: none;
+  }
+}

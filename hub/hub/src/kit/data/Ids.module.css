@@ -182,6 +182,91 @@
   overflow-wrap: anywhere;
 }
 
+/* A line that goes on past the edge fades there, as far as there is more to scroll to: a bar that lies over the page is
+   not drawn until something moves. An inactive timeline (everything fits, or the lines wrap) leaves both lengths at zero.
+   Inline scroll progress starts at the reading edge, so only the gradient's direction changes in RTL. */
+@property --code-start {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --code-end {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0;
+}
+
+@keyframes code-edges {
+  0% {
+    --code-start: 0px;
+    --code-end: var(--sp-7);
+  }
+
+  3%,
+  97% {
+    --code-start: var(--sp-7);
+    --code-end: var(--sp-7);
+  }
+
+  100% {
+    --code-start: var(--sp-7);
+    --code-end: 0px;
+  }
+}
+
+@supports (animation-timeline: scroll(self inline)) {
+  .pre {
+    --code-direction: 90deg;
+    --code-bar: 0px;
+
+    animation: code-edges linear both;
+    animation-timeline: scroll(self inline);
+    mask-image: linear-gradient(var(--code-direction), transparent, var(--hx-ink) var(--code-start), var(--hx-ink) calc(100% - var(--code-bar) - var(--code-end)), transparent calc(100% - var(--code-bar)), var(--hx-ink) calc(100% - var(--code-bar)));
+  }
+
+  /* The bar that scrolls down stands in the faded edge: it stays whole. */
+  .pre.maxMd {
+    --code-bar: var(--bar-room);
+  }
+
+  .pre:dir(rtl) {
+    --code-direction: 270deg;
+  }
+
+  /* A mask cuts the focus ring off too. */
+  .pre:focus-visible {
+    mask-image: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .pre {
+    mask-image: none;
+  }
+}
+
+/* A change whose lines wrap reaches across the Copy button's column, so the ground of an added or removed line runs to the
+   block's edge. Its text still ends before the button: 44 px, the largest it gets, and a gap on each side. */
+.withCopy > .toEdge {
+  --line-end: calc(44px + 2 * var(--sp-2));
+
+  grid-area: 1 / 1 / 2 / -1;
+  padding-inline-end: var(--line-end);
+}
+
+/* The button lies over the code's box here. Positioned, it stands above it, as it comes later: a box with a mask (.pre)
+   would otherwise take its presses. */
+.withCopy > .toEdge + button.codeCopy {
+  position: relative;
+  grid-area: 1 / 2;
+}
+
+/* Beside the bar that scrolls down, not over it. */
+.withCopy > .toEdge.maxMd + button.codeCopy {
+  margin-inline-end: calc(var(--sp-2) + var(--bar-room));
+}
+
 /* CodeBlock maxHeight="md": the MarkdownViewer's md height (--viewer-h-md, kit/tokens.css), inside a viewer or alone. The
    bar's room is kept always, so wrapped lines break at the same words with a bar and without one. */
 .maxMd {
@@ -199,33 +284,33 @@
 /* Shell colour (CodeBlock lang="shell"). The theme-aware code tokens, chosen for 4.5:1 on --hx-fill in both themes;
    the --hx-syn-* set is tuned for a dark editor only. */
 .sh_cmd {
-  color: var(--hx-code-blue);
+  color: var(--hx-code-fn);
 }
 
 .sh_flag {
-  color: var(--hx-code-purple);
+  color: var(--hx-code-word);
 }
 
 .sh_var {
-  color: var(--hx-warn);
+  color: var(--hx-code-num);
 }
 
-/* Other languages (CodeBlock lang json/js/ts/yaml/http/python/diff, highlight.ts): each colour a kit token
-   at 4.5:1 or more on --hx-fill in both themes (code-blue, code-purple, r-pink, ok, warn, muted, danger). */
+/* Other languages (highlight.ts HL_LANGS): each colour a kit token at 4.5:1 or more on --hx-fill in both themes
+   (the five code tokens of kit/tokens.css, ok, muted, danger). Forced colours draw every piece in the text colour. */
 .hl_kw {
-  color: var(--hx-code-purple);
+  color: var(--hx-code-word);
 }
 
 .hl_str {
-  color: var(--hx-ok);
+  color: var(--hx-code-str);
 }
 
 .hl_num {
-  color: var(--hx-warn);
+  color: var(--hx-code-num);
 }
 
 .hl_lit {
-  color: var(--hx-warn);
+  color: var(--hx-code-num);
 }
 
 .hl_com {
@@ -234,15 +319,15 @@
 }
 
 .hl_key {
-  color: var(--hx-code-blue);
+  color: var(--hx-code-key);
 }
 
 .hl_fn {
-  color: var(--hx-code-blue);
+  color: var(--hx-code-fn);
 }
 
 .hl_meta {
-  color: var(--hx-code-pink);
+  color: var(--hx-code-key);
 }
 
 /* Diff lines: added in the ok colour, removed in the danger text shade (both 4.5:1 or more on --hx-fill). */
@@ -252,6 +337,31 @@
 
 .hl_del {
   color: var(--hx-danger);
+}
+
+/* The ground of an added or removed line, across the block and as far as a scrolled line goes: light enough that every colour above still
+   reads on it. The sign at its start says the same without colour. */
+.lineIns,
+.lineDel {
+  display: block;
+  margin-inline: calc(-1 * var(--sp-3)) calc(-1 * var(--line-end, var(--sp-3)));
+  padding-inline: var(--sp-3) var(--line-end, var(--sp-3));
+}
+
+/* A change kept on one line each (wrap={false}): the ground goes as far as the longest line. */
+.pre:not(.wrap) > .lineIns,
+.pre:not(.wrap) > .lineDel {
+  box-sizing: border-box;
+  inline-size: max-content;
+  min-inline-size: calc(100% + 2 * var(--sp-3));
+}
+
+.lineIns {
+  background: color-mix(in srgb, var(--hx-ok) 7%, transparent);
+}
+
+.lineDel {
+  background: color-mix(in srgb, var(--hx-danger) 7%, transparent);
 }
 
 /* Terminal output (CodeBlock lang ansi): SGR colours on the same readable tokens as above; black reads as muted, white
@@ -274,20 +384,22 @@
 
 .ansi_blue,
 .ansi_cyan {
-  color: var(--hx-code-blue);
+  color: var(--hx-code-word);
 }
 
 .ansi_magenta {
-  color: var(--hx-code-purple);
+  color: var(--hx-code-key);
 }
 
 .ansi_bold {
   font-weight: var(--fw-semibold);
 }
 
-/* In its own column at the block's top end (see .withCopy), the same 8 px in from the corner as before. */
+/* In its own column at the block's top end (see .withCopy), centred on the first line (46 px with its padding), so a
+   one-line block is never taller than its line. The button's height is not the same everywhere (32 px, 44 px in a window
+   and on a touch screen): it is Button.module.css .iconOnly's own. */
 button.codeCopy {
-  margin-block-start: var(--sp-2);
+  margin-block: calc((46px - max(var(--plate-h), var(--icon-hit))) / 2);
   margin-inline-end: var(--sp-2);
 }
 
@@ -313,8 +425,9 @@ button.codeCopy {
 
 .stepsHead {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--sp-2);
+  gap: 0 var(--sp-2);
   min-height: var(--sp-8);
 
   /* Its button keeps this much air above and below, also at the touch height: never as tall as the header or taller. */
@@ -323,10 +436,11 @@ button.codeCopy {
   border-block-end: var(--bw) solid var(--hx-line);
 }
 
+/* Without room for a word or two beside it, what stands at the end goes to a line of its own. */
 .stepsTitle {
-  flex: 1;
+  flex: 1 1 8em;
   min-width: 0;
-  color: var(--hx-ink);
+  color: var(--hx-title);
   font: var(--t-group);
   overflow-wrap: anywhere;
 }
@@ -456,7 +570,7 @@ button.codeCopy {
 
 /* Delimit an unresolved value without changing the text of the surrounding command. */
 .placeholder {
-  color: var(--hx-code-purple);
+  color: var(--hx-code-word);
   font-style: italic;
 }
 

@@ -1,23 +1,24 @@
 // Vitest: the keys page's questions. The builder is the one list every tab, the key drawers and the made-share
-// panel read: seven questions in a fixed order under three headings, each answered from its own strings, the answers tied to the rules they state.
+// panel read: twelve questions in a fixed order under three headings, each answered from its own strings, the answers tied to the rules they state.
+import { said } from '@kit/layouts/faq.testing';
 import { describe, expect, it } from 'vitest';
 import { pageFaq } from './faq';
 import { fullHelpKey } from './logic';
 import { checkSshKey } from './ssh-logic';
 import strings from './strings.en.json';
 
-const IDS = ['whatIsKey', 'rights', 'realms', 'endsAndAddresses', 'shareRealm', 'shareMessage', 'sshKey'] as const;
+const IDS = ['whatIsKey', 'rights', 'realms', 'endsAndAddresses', 'shareRealm', 'shareMessage', 'sshKey', 'leaked', 'password', 'change', 'agentKey', 'sshOff'] as const;
 const t = (k: keyof typeof strings) => strings[k] as string;
 
 describe('keys pageFaq', () => {
   const { items, byId } = pageFaq(t as never);
   /** An answer's words, without the marks of its bold words. */
-  const say = (id: (typeof IDS)[number]) => byId[id].a.replace(/\*\*/g, '');
+  const say = (id: (typeof IDS)[number]) => said(byId[id].a);
 
-  it('lists the seven questions in order under three headings, each id once, each read from its own strings', () => {
+  it('lists the twelve questions in order under three headings, each id once, each read from its own strings', () => {
     expect(items.map((i) => i.id)).toEqual([...IDS]);
     const [keys, sharing, ssh] = [strings['faq.group.keys'], strings['faq.group.sharing'], strings['faq.group.ssh']];
-    expect(items.map((i) => i.group)).toEqual([keys, keys, keys, keys, sharing, sharing, ssh]);
+    expect(items.map((i) => i.group)).toEqual([keys, keys, keys, keys, sharing, sharing, ssh, keys, keys, keys, keys, ssh]);
     for (const i of items) {
       expect(i.q).toBe(strings[`faq.${i.id}.q` as keyof typeof strings]);
       expect(i.a).toBe(strings[`faq.${i.id}.a` as keyof typeof strings]);
@@ -66,7 +67,7 @@ describe('keys pageFaq', () => {
   it('the realm and end rules: a limited key is never widened to all realms, a date counts from its start in UTC', () => {
     expect(say('realms')).toMatch(/A key made with one realm selected works only there/);
     expect(say('realms')).toMatch(/A limited key can't get all realms/);
-    expect(say('endsAndAddresses')).toMatch(/a date means the start of that day, UTC/);
+    expect(say('endsAndAddresses')).toMatch(/A date means the start of that day, UTC/);
     expect(say('endsAndAddresses')).toMatch(/With no IPv4 address listed, it works anywhere/);
   });
 

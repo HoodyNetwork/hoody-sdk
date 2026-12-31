@@ -1,0 +1,59 @@
+/* What a stop of the email's way says; only what is proven or wrong has a colour. */
+.says[data-tone='ok'] {
+  color: var(--hx-ok);
+}
+
+.says[data-tone='bad'] {
+  color: var(--hx-danger-text);
+}
+
+/* What may happen to the next one: a quiet press whose words start where the rows' signs do. */
+.next > button {
+  margin-inline-start: -14px;
+}
+
+/* An overview's row: where the email comes in, a dotted way, what gets it. */
+.way {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-3);
+  min-inline-size: 0;
+}
+
+.way > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+}
+
+.way > span:first-child {
+  flex: 0 1 210px;
+}
+
+.way > i {
+  flex: 0 1 56px;
+  min-inline-size: 20px;
+  border-block-start: 2px dotted color-mix(in srgb, var(--hx-ink) 34%, transparent);
+}
+
+.way bdi,
+.way a {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (width < 700px) {
+  .way {
+    flex-wrap: wrap;
+  }
+
+  .way > span:first-child {
+    flex-basis: 100%;
+  }
+
+  .way > i {
+    display: none;
+  }
+}

@@ -9,7 +9,7 @@ import { cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/te
 import { computers } from './fixtures';
 import page from './page';
 import sd from './parts/ServerDetail.strings.en.json';
-import own from './parts/servers/Servers.strings.en.json';
+import wall from './parts/inside/all/strings.en.json';
 import strings from './strings.en.json';
 import type { Computer } from './types';
 
@@ -34,7 +34,12 @@ const rules: FixtureRule[] = [
 ];
 const open = (realm: string) => renderPage(page, { path: `/computers/servers?server=${SERVER.name}`, realm, rules });
 const panel = () => screen.findByRole('dialog', { name: SERVER.display_name }, T);
+/** The server beside its computers, on the page behind the window. */
+const plate = () => screen.getByRole('region', { name: SERVER.display_name, hidden: true });
 const question = async () => {
+  // Server control is a fold of the window.
+  const fold = await within(await panel()).findByRole('button', { name: new RegExp(`^${sd['sd.control']}`) }, T);
+  if (fold.getAttribute('aria-expanded') !== 'true') await userEvent.click(fold);
   await userEvent.click(await within(await panel()).findByRole('button', { name: sd['sd.cmd.reboot.forced.run'] }, T));
   return screen.findByRole('alertdialog', undefined, T);
 };
@@ -48,7 +53,7 @@ describe('computers: how many are on a server', () => {
     expect(await within(p).findByText(interpolate(sd['sd.computersRealmElse_other'], { count: 156 }), undefined, T)).toBeInTheDocument();
     expect(within(p).queryByText(sd['sd.computersNone'])).toBeNull();
     expect(within(await question()).getByText(atLeast(156))).toBeInTheDocument();
-    expect(screen.getByText(interpolate(own.hereOf_other, { count: 0, all: 156 }), { exact: false })).toBeInTheDocument();
+    expect(plate()).toHaveTextContent(interpolate(wall['free.elsewhere_other'], { count: 156 }));
   }, 40000);
 
   it('a realm picked with some there: its own are listed, and the number is the whole one', async () => {
@@ -75,7 +80,7 @@ describe('computers: how many are on a server', () => {
     expect(await within(p).findByText(sd['sd.computersRealmNone'], undefined, T)).toBeInTheDocument();
     expect(within(p).queryByText(sd['sd.computersNone'])).toBeNull();
     expect(within(await question()).getByText(sd['sd.cmd.confirm.unknown'])).toBeInTheDocument();
-    expect(screen.getAllByText(interpolate(own.here_other, { count: 0 }), { exact: false }).length).toBeGreaterThan(0);
+    expect(plate()).not.toHaveTextContent(/not listed here/);
     expect(document.body).not.toHaveTextContent('100 of your computers');
   }, 40000);
 
@@ -86,12 +91,9 @@ describe('computers: how many are on a server', () => {
     await open('all');
     const d = await question();
     expect(within(d).getByText(sd['sd.cmd.confirm.unknown'])).toBeInTheDocument();
-    // The other servers' cards too: none of the first page's computers is there, and that is no 0 yet.
-    expect(screen.getAllByText(own.counting).length).toBeGreaterThan(1);
-    expect(document.body).not.toHaveTextContent(/\b0 computers|\b100 computers|and \d+ more/);
+    expect(document.body.textContent?.match(/.{0,40}(\b0 computers|\b100 computers|and \d+ more).{0,40}/)?.[0]).toBeUndefined();
     land();
     await waitFor(() => expect(within(d).getByText(atLeast(156))).toBeInTheDocument(), T);
-    expect(screen.queryByText(own.counting)).toBeNull();
   }, 40000);
 
   it('all realms, a page that fails: no number, and the panel says that there may be more', async () => {
@@ -101,7 +103,6 @@ describe('computers: how many are on a server', () => {
     const p = await panel();
     expect(await within(p).findByText(sd['sd.computersPartial'], undefined, T)).toBeInTheDocument();
     expect(within(await question()).getByText(sd['sd.cmd.confirm.unknown'])).toBeInTheDocument();
-    expect(screen.getByText(interpolate(strings['pp.ov.cx.atLeast_other'], { count: 100 }), { exact: false })).toBeInTheDocument();
   }, 40000);
 
   it('the server list of Get a computer: the whole number, and none while a page is missing', async () => {
@@ -110,13 +111,16 @@ describe('computers: how many are on a server', () => {
     const create = async () => {
       await renderPage(page, { path: '/computers?get=1', realm: 'all', rules });
       const d = await screen.findByRole('dialog', { name: strings['create.title'] }, T);
-      return within(d).findByRole('radio', { name: new RegExp(SERVER.display_name) }, T);
+      // The dropdown opens over the form: the list, and beside it what is known of the server under the pointer.
+      await userEvent.click(await within(d).findByRole('button', { name: /Swift Otter|Vivid Hawk|Bright Lynx/ }, T));
+      await userEvent.hover(await screen.findByRole('option', { name: new RegExp(SERVER.display_name) }, T));
     };
-    expect(await create()).not.toHaveTextContent(/\d+ computers/);
+    await create();
+    expect(document.body).not.toHaveTextContent(/Computers\s*(100|156)/);
     cleanup();
     world.fail = 0;
-    const row = await create();
-    await waitFor(() => expect(row).toHaveTextContent(interpolate(strings['create.serverCount_other'], { count: 156 })), T);
+    await create();
+    await waitFor(() => expect(document.body).toHaveTextContent(/Computers\s*156/), T);
   }, 60000);
 
   it('why a project can\'t be deleted: the whole number, and none while a page is missing', async () => {
@@ -126,8 +130,8 @@ describe('computers: how many are on a server', () => {
     world.fail = 99;
     const why = async () => {
       await renderPage(page, { path: '/computers/projects', realm: 'all', rules });
-      const row = (await screen.findByText(acme.name, { selector: 'strong' }, T)).closest('[data-row-id]') as HTMLElement;
-      await userEvent.click(within(row).getByRole('button', { name: 'Row actions' }));
+      const row = await screen.findByRole('region', { name: acme.name }, T);
+      await userEvent.click(within(row).getByRole('button', { name: interpolate(wall['project.menu'], { name: acme.name }) }));
       return within(await screen.findByRole('menu')).getByRole('menuitem', { name: new RegExp(strings['proj.delete']) });
     };
     const partial = await why();

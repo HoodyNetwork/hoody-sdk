@@ -2,7 +2,7 @@
 // saves no file and offers no delete; the web Hub's cards do those.
 import { Band, formatBytes, useStrings } from '@kit';
 import { Box, Text } from '@term/prim';
-import { fileGone, type BotFileRef } from '../files.logic';
+import { cardsOf, fileGone, type BotFileRef } from '../files.logic';
 import strings from '../strings.en.json';
 import type * as Web from './FileCards';
 
@@ -28,7 +28,7 @@ export const FileCards: typeof Web.FileCards = ({ files }) => {
   if (files === null) return <Band size="table" tone="warn" /* noDetails: no request failed, the row's file data was unreadable */>{t('files.unreadable')}</Band>;
   return (
     <Box dir="column" shrink={0} sem={{ role: 'list', name: t('files.attachments') }}>
-      {files.map((file) => <FileText key={file.id} file={file} />)}
+      {cardsOf(files).map(({ file }) => <FileText key={file.id} file={file} />)}
     </Box>
   );
 };

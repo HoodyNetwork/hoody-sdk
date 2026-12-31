@@ -4,7 +4,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as Core from '@core';
 import type * as Nav from '@kit/nav';
 import type { PageManifest } from '@kit/page';
@@ -12,13 +12,19 @@ import { AnatomySection } from '@kit/layouts/anatomy/Section';
 import { ComputerRequired } from './ComputerRequired';
 import { ShellDataProvider, type ShellData } from './context';
 import { PagesProvider } from './pageLinks';
+import { interpolate } from '@kit';
+import kit from '@kit/states/strings.en.json';
 import strings from './strings.en.json';
 
 const go = vi.fn();
 vi.mock('@kit/nav', async (orig) => ({ ...(await orig<typeof Nav>()), useGo: () => go }));
 // The account capability: a token session never has it.
 const caps = vi.hoisted(() => ({ account: true }));
-vi.mock('@core', async (orig) => ({ ...(await orig<typeof Core>()), useSetupState: () => ({ data: { kind: 'empty' } }), useCan: (cap: string) => (cap === 'account' ? caps.account : true) }));
+/** What the account can do next without a computer (core/setup.ts), set by a test. */
+const own = vi.hoisted(() => ({ setup: { kind: 'empty' } as object }));
+/** The start's journey (core/restart.ts), set by a test. */
+const journey = vi.hoisted(() => ({ view: { at: 'idle' } as unknown, begin: vi.fn(async (..._: unknown[]) => undefined) }));
+vi.mock('@core', async (orig) => ({ ...(await orig<typeof Core>()), restartView: () => journey.view, beginRestart: journey.begin, followRestart: () => undefined, useSetupState: () => ({ data: own.setup, refetch: () => undefined }), useCan: (cap: string) => (cap === 'account' ? caps.account : true) }));
 
 const page = (id: string) => ({ id, path: `/${id}`, title: id, strings: {}, status: 'ready' }) as unknown as PageManifest;
 const inHub = (pages: PageManifest[], ui: ReactNode) => render(<PagesProvider pages={pages}>{ui}</PagesProvider>);
@@ -51,35 +57,84 @@ describe('ComputerRequired', () => {
   it('stopped: names the computer; Open Computers goes through the router when Computers is served', () => {
     go.mockClear();
     inHub([page('computers')], <ComputerRequired state="stopped" name="box-1" header={{ title: 'Apps' }} />);
-    expect(screen.getByText('box-1 is stopped')).toBeInTheDocument();
+    expect(screen.getByText('box-1 is off')).toBeInTheDocument();
+    expect(screen.getByText(strings['cr.off.kept'])).toBeInTheDocument();
     expect(screen.getByText('Start it from Computers, then come back here.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Open Computers' }));
     expect(go).toHaveBeenCalledWith('/computers');
   });
 
-  it('starting: only that state carries the slow sign of something that ends by itself (three lights that take turns)', async () => {
+  it('off, paused and starting stand on the computer\'s dark screen; only starting has the dots of something that ends by itself', async () => {
     for (const lifecycle of ['starting', 'stopped', 'paused', 'failed', 'attention', 'gone', 'expired', 'reinstalled'] as const) {
       const { container, unmount } = inHub([page('computers')], <ComputerRequired state="stopped" lifecycle={lifecycle} name="box-1" header={{ title: 'Apps' }} />);
-      // Starting and stopped have a drawing, in a file of its own; the others are neither and keep the icon.
-      if (lifecycle === 'starting' || lifecycle === 'stopped') await waitFor(() => expect(container.querySelectorAll('[data-drawing]'), lifecycle).toHaveLength(1));
-      else expect(container.querySelector('[data-drawing]'), lifecycle).toBeNull();
-      expect(container.querySelectorAll('[class*="turn"]'), lifecycle).toHaveLength(lifecycle === 'starting' ? 3 : 0);
-      expect(container.querySelectorAll('[class*="waiting"]'), lifecycle).toHaveLength(0);
+      const screenOf = container.querySelector('[data-off-screen]');
+      if (lifecycle === 'starting' || lifecycle === 'stopped' || lifecycle === 'paused') await waitFor(() => expect(screenOf?.querySelectorAll('[data-drawing]'), lifecycle).toHaveLength(1));
+      else expect(screenOf, lifecycle).toBeNull();
+      expect(container.querySelectorAll('[data-off-screen="waits"]'), lifecycle).toHaveLength(lifecycle === 'starting' ? 1 : 0);
       unmount();
     }
   });
 
-  it('none: a drawing only where there is no computer and a way to one, never over a pick', async () => {
-    const drawn = (ui: ReactNode) => inHub([page('computers')], ui).container;
-    const pick = drawn(listed(['a'], <ComputerRequired state="none" header={{ title: 'Files' }} />));
-    expect(pick.querySelector('[data-drawing]')).toBeNull();
-    cleanup();
+  it('none: the one picture of every empty place, and none of the older drawings', async () => {
     const at = (value: Partial<ShellData>) => <ShellDataProvider value={{ realms: [], realmId: 'all', computers: [], ...value }}><ComputerRequired state="none" header={{ title: 'Files' }} /></ShellDataProvider>;
-    const held = drawn(at({ realmId: 'r1' }));
-    expect(held.querySelector('[data-drawing]')).toBeNull();
-    cleanup();
-    const realm = drawn(at({ realmId: 'r1', setRealm: vi.fn() }));
-    await waitFor(() => expect(realm.querySelector('[data-drawing]')).not.toBeNull());
+    for (const ui of [listed(['a'], <ComputerRequired state="none" header={{ title: 'Files' }} />), at({ realmId: 'r1' }), at({ realmId: 'r1', setRealm: vi.fn() })]) {
+      const { container } = inHub([page('computers')], ui);
+      await waitFor(() => expect(container.querySelectorAll('[data-empty-picture]')).toHaveLength(1));
+      expect(container.querySelector('[data-drawing]')).toBeNull();
+      cleanup();
+    }
+  });
+
+  describe('Start', () => {
+    const target = { project: { id: 'p1' }, container: { id: 'c1', server_name: 'node-1' } };
+    const box = (lifecycle: 'stopped' | 'starting' | 'running') => ({ id: 'c1', name: 'box-1', project: 'p1', target, lifecycle });
+    const at = (lifecycle: 'stopped' | 'starting' | 'running', own?: ReactNode) => (
+      <PagesProvider pages={[page('computers')]}>
+        <ShellDataProvider value={{ realms: [], realmId: 'all', computers: [box(lifecycle)], computerId: 'c1' }}>
+          <ComputerRequired state="stopped" lifecycle={lifecycle === 'starting' ? 'starting' : 'stopped'} name="box-1" header={{ title: 'Logs' }} action={own} />
+        </ShellDataProvider>
+      </PagesProvider>
+    );
+    beforeEach(() => { journey.view = { at: 'idle' }; journey.begin.mockClear(); });
+
+    it('is the one button of a stopped computer and starts exactly that one', () => {
+      render(at('stopped'));
+      expect(screen.getByText(interpolate(strings['cr.off.title'], { name: 'box-1' }))).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Open Computers' })).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Start box-1' }));
+      expect(journey.begin).toHaveBeenCalledTimes(1);
+      expect(journey.begin.mock.calls[0]?.slice(0, 2)).toEqual([target, 'start']);
+    });
+
+    it('from the press on it says Starting, also while the lists still say stopped, or already running', () => {
+      journey.view = { at: 'working', op: 'start', doing: 'starting', elsewhere: false };
+      const { rerender } = render(at('stopped'));
+      for (const lifecycle of ['stopped', 'starting', 'stopped', 'running'] as const) {
+        rerender(at(lifecycle));
+        expect(screen.getByText('Starting box-1'), lifecycle).toBeInTheDocument();
+        expect(screen.queryByText('box-1 is off'), lifecycle).toBeNull();
+        expect(screen.queryByRole('button', { name: /Start box-1|Open Computers/ }), lifecycle).toBeNull();
+      }
+    });
+
+    it('a refused start says so and starts nothing by itself', () => {
+      journey.view = { at: 'refused', error: undefined };
+      render(at('stopped'));
+      expect(screen.getByText('box-1 is off')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Check again' })).toBeInTheDocument();
+      expect(journey.begin).not.toHaveBeenCalled();
+    });
+
+    it("a page's own button stays the only one", () => {
+      render(at('stopped', <button type="button">Go there</button>));
+      expect(screen.getByRole('button', { name: 'Go there' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Start box-1' })).toBeNull();
+    });
+  });
+
+  it('names the stopped computer by its own id when another is selected', () => {
+    inHub([page('computers')], listed(['atlas', 'borealis'], <ComputerRequired inline line state="stopped" computerId="borealis" />));
+    expect(screen.getByText(interpolate(strings['cr.stopped.title'], { name: 'borealis' }))).toBeInTheDocument();
   });
 
   it('stopped with Computers hidden: no Open Computers button (no dead route, no other Hub)', () => {
@@ -119,7 +174,7 @@ describe('ComputerRequired', () => {
 
   it.each([
     ['paused', strings['cr.paused.title'], strings['cr.paused.body']],
-    ['starting', strings['cr.starting.title'], strings['cr.starting.body']],
+    ['starting', strings['cr.on.title'], strings['cr.starting.body']],
     ['failed', strings['cr.failed.title'], strings['cr.attention.body']],
     ['attention', strings['cr.attention.title'], strings['cr.attention.body']],
     ['gone', strings['cr.gone.title'], strings['cr.gone.body']],
@@ -153,7 +208,7 @@ describe('ComputerRequired', () => {
 
   it('a stopped one keeps the page\'s own words; with no way out, the words do not name Computers', () => {
     inHub([page('computers')], <ComputerRequired state="stopped" lifecycle="stopped" name="box-1" header={{ title: 'Programs' }} body="Start box-1 to see its programs." />);
-    expect(screen.getByText('box-1 is stopped')).toBeInTheDocument();
+    expect(screen.getByText('box-1 is off')).toBeInTheDocument();
     expect(screen.getByText('Start box-1 to see its programs.')).toBeInTheDocument();
     document.body.innerHTML = '';
     inHub([page('computers')], <ComputerRequired state="stopped" lifecycle="failed" name="box-1" header={{ title: 'Programs' }} action={null} />);
@@ -326,7 +381,7 @@ describe('ComputerRequired: a computer list not known is never "none"', () => {
         </ShellDataProvider>
       </PagesProvider>,
     );
-    expect(screen.getByText('box-1 is stopped')).toBeInTheDocument();
+    expect(screen.getByText('box-1 is off')).toBeInTheDocument();
     expect(screen.queryByText(strings['top.computerNotLoaded'])).toBeNull();
   });
 });
@@ -354,7 +409,7 @@ describe('ComputerRequired inline', () => {
   it('stopped: names the computer with Open Computers, no h1', () => {
     go.mockClear();
     const { container } = inline({}, <ComputerRequired inline state="stopped" name="box-1" />);
-    expect(screen.getByText('box-1 is stopped')).toBeInTheDocument();
+    expect(screen.getByText('box-1 is off')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Open Computers' }));
     expect(go).toHaveBeenCalledWith('/computers');
     expect(container.querySelector('h1')).toBeNull();
@@ -389,9 +444,10 @@ describe('ComputerRequired inline', () => {
 });
 
 // A known list with no computer at all is not "pick one". In All realms the account has none: Get a computer (the
-// Computers page's drawer). In one realm only that realm is empty (a computer in no realm counts for no realm): All realms.
+// Computers page's drawer). In one realm only that realm is empty: the same drawer, which makes it in that realm.
 // Pages pass their pick words (title, body, action); none of them shows here.
 describe('ComputerRequired: no computers at all', () => {
+  beforeEach(() => { own.setup = { kind: 'empty' }; });
   const shell = (d: Partial<ShellData>): ShellData => ({ realms: [], realmId: 'all', computers: [], ...d });
   const at = (d: Partial<ShellData>, ui: ReactNode, pages = [page('computers')]) => render(
     <PagesProvider pages={pages}>
@@ -447,34 +503,107 @@ describe('ComputerRequired: no computers at all', () => {
     expect(screen.getByText(strings['top.computerNotLoaded'])).toBeInTheDocument();
   });
 
-  it('an empty realm while another realm holds computers: "No computers in this realm" with Show all realms', () => {
-    const setRealm = vi.fn();
-    at({ realmId: 'r1', setRealm, realms: [{ id: 'r1', name: 'Work', computers: 0 }, { id: 'r2', name: 'Home', computers: 2 }] }, pagePick);
-    expect(screen.getByText(strings['cr.emptyRealm.title'])).toBeInTheDocument();
-    expect(screen.queryByText(strings['cr.empty.title'])).toBeNull();
-    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual([strings['cr.showAllRealms']]);
-    fireEvent.click(screen.getByRole('button', { name: strings['cr.showAllRealms'] }));
-    expect(setRealm).toHaveBeenCalledWith('all');
-  });
+  const buttons = () => screen.queryAllByRole('button').map((b) => b.textContent);
+  const TWO = [{ id: 'r1', name: 'Work', computers: 0 }, { id: 'r2', name: 'Home', computers: 2 }];
+  const ALONE = [{ id: 'r1', name: 'Work', computers: 0 }, { id: 'r2', name: 'Home', computers: 0 }];
 
-  it('an empty realm with no other realm counting a computer (one may be in no realm): still this realm only, with Show all realms', () => {
+  it('an empty realm while another realm holds computers: New computer first, which keeps the realm, then Show all realms', () => {
+    go.mockClear();
     const setRealm = vi.fn();
-    at({ realmId: 'r1', setRealm, realms: [{ id: 'r1', name: 'Work', computers: 0 }, { id: 'r2', name: 'Home', computers: 0 }] }, pagePick);
+    at({ realmId: 'r1', setRealm, realms: TWO }, pagePick);
     expect(screen.getByText(strings['cr.emptyRealm.title'])).toBeInTheDocument();
     expect(screen.getByText(strings['cr.emptyRealm.body'])).toBeInTheDocument();
     expect(screen.queryByText(strings['cr.empty.title'])).toBeNull();
-    expect(screen.queryByText(strings['cr.empty.body'])).toBeNull();
-    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual([strings['cr.showAllRealms']]);
+    expect(buttons()).toEqual([strings['cr.getComputer'], strings['cr.showAllRealms']]);
+    fireEvent.click(screen.getByRole('button', { name: strings['cr.getComputer'] }));
+    expect(go).toHaveBeenCalledWith('/computers?get=1');
+    expect(setRealm).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: strings['cr.showAllRealms'] }));
     expect(setRealm).toHaveBeenCalledWith('all');
   });
 
-  it('an empty realm in a session pinned to it (no realm switch): this realm only, no button', () => {
-    at({ realmId: 'r1', realms: [{ id: 'r1', name: 'Work', computers: 0 }] }, pagePick);
+  it('no other realm is known to hold a computer: New computer alone', () => {
+    at({ realmId: 'r1', setRealm: vi.fn(), realms: ALONE }, pagePick);
     expect(screen.getByText(strings['cr.emptyRealm.title'])).toBeInTheDocument();
-    expect(screen.getByText(strings['cr.emptyRealm.bodyPinned'])).toBeInTheDocument();
-    expect(screen.queryByText(strings['cr.empty.title'])).toBeNull();
+    expect(buttons()).toEqual([strings['cr.getComputer']]);
+  });
+
+  it('a computer in no realm counts too: the account says it has one', () => {
+    own.setup = { kind: 'empty', accountComputers: true };
+    at({ realmId: 'r1', setRealm: vi.fn(), realms: ALONE }, pagePick);
+    expect(buttons()).toEqual([strings['cr.getComputer'], strings['cr.showAllRealms']]);
+  });
+
+  it.each([
+    ['the older API', { kind: 'held', claim: true }],
+    ['today\'s API', { kind: 'held', claim: true, accountComputers: false }],
+  ])('a free server ready to claim is said in a realm too (%s), and the realm does not hide it', (_n, state) => {
+    own.setup = state;
+    at({ realmId: 'r1', setRealm: vi.fn(), realms: ALONE }, pagePick, [page('computers'), page('plans'), page('billing')]);
+    expect(screen.queryByText(strings['cr.emptyRealm.title'])).toBeNull();
+    expect(screen.getByRole('link', { name: kit['availability.claim'] })).toHaveAttribute('href', expect.stringContaining('open_realm=all'));
     expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('computers in other realms: a claim beside them never hides New computer', () => {
+    own.setup = { kind: 'held', claim: true, accountComputers: true };
+    at({ realmId: 'r1', setRealm: vi.fn(), realms: TWO }, pagePick, [page('computers'), page('plans'), page('billing')]);
+    expect(screen.getByRole('button', { name: strings['cr.getComputer'] })).toBeInTheDocument();
+  });
+
+  it('full servers: the reason and another server in place of New computer', () => {
+    own.setup = { kind: 'empty', accountComputers: true, blocked: 'full' };
+    at({ realmId: 'r1', setRealm: vi.fn(), realms: TWO }, pagePick, [page('computers'), page('plans'), page('billing')]);
+    expect(screen.getByText(strings['cr.emptyRealm.title'])).toBeInTheDocument();
+    expect(screen.getByText(kit['availability.full'])).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: kit['availability.get'] })).toBeInTheDocument();
+    expect(buttons()).toEqual([strings['cr.showAllRealms']]);
+  });
+
+  it('unpaid servers: Renew in place of New computer', () => {
+    go.mockClear();
+    own.setup = { kind: 'empty', accountComputers: true, blocked: 'renew' };
+    at({ realmId: 'r1', setRealm: vi.fn(), realms: TWO }, pagePick, [page('computers'), page('billing')]);
+    expect(screen.getByText(strings['cr.emptyRealm.title'])).toBeInTheDocument();
+    expect(screen.getByText(strings['cr.ended.body'])).toBeInTheDocument();
+    expect(buttons()).toEqual([strings['cr.ended.renew'], strings['cr.showAllRealms']]);
+    fireEvent.click(screen.getByRole('button', { name: strings['cr.ended.renew'] }));
+    expect(go).toHaveBeenCalledWith('/billing');
+  });
+
+  it.each(['r1', 'all'])('access that ended (%s): Renew, never New computer', (realmId) => {
+    go.mockClear();
+    own.setup = { kind: 'expired' };
+    at({ realmId, setRealm: vi.fn(), realms: ALONE }, pagePick, [page('computers'), page('billing')]);
+    expect(screen.getByText(strings['cr.ended.title'])).toBeInTheDocument();
+    expect(buttons()).toEqual([strings['cr.ended.renew']]);
+    fireEvent.click(screen.getByRole('button', { name: strings['cr.ended.renew'] }));
+    expect(go).toHaveBeenCalledWith('/billing');
+  });
+
+  it('an empty realm in a session that may switch realms but not create: said so, with Show all realms alone', () => {
+    caps.account = false;
+    try {
+      at({ realmId: 'r1', setRealm: vi.fn(), realms: TWO }, pagePick);
+      expect(screen.getByText(strings['cr.empty.bodyCannot'])).toBeInTheDocument();
+      expect(buttons()).toEqual([strings['cr.showAllRealms']]);
+    } finally {
+      caps.account = true;
+    }
+  });
+
+  it('an empty realm in a session pinned to it (no realm switch): this realm only, no button', () => {
+    // Pinned is a token session, which never has the account capability.
+    caps.account = false;
+    try {
+      at({ realmId: 'r1', realms: [{ id: 'r1', name: 'Work', computers: 0 }] }, pagePick);
+      expect(screen.getByText(strings['cr.emptyRealm.title'])).toBeInTheDocument();
+      expect(screen.getByText(strings['cr.emptyRealm.bodyPinned'])).toBeInTheDocument();
+      expect(screen.queryByText(strings['cr.empty.title'])).toBeNull();
+      expect(screen.queryByRole('button')).toBeNull();
+    } finally {
+      caps.account = true;
+    }
   });
 
   it('a drawn page without a shell has no list to speak for: the pick words stay', () => {

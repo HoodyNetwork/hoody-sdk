@@ -20,7 +20,7 @@ import { parseSearch, stringifySearch } from '../../../term/app/router';
 import { act, queryAllByRole, semanticsOf, type SemRoot } from '../../../term/prim/semantics';
 import { drawTest, type TestTerm } from '../../../term/prim/testing';
 import type { FoldersRead } from './data';
-import { FolderField } from './Options';
+import { FolderField } from './FolderField';
 import strings from './NewChat.strings.en.json';
 
 let t: TestTerm | null = null;

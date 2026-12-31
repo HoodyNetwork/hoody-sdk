@@ -7,8 +7,8 @@
 // be read, gets no clipboard-read. A cross-origin frame cannot be read, so the page knows only whether something
 // loaded: with no load event in 20 s it says so and offers a new tab. Inside another page no frame is drawn, only the
 // address with Open (ScreenTab.tsx).
-import { agentComputerOwner, capture, DISPLAY_FRAME_SANDBOX, DISPLAY_FRAME_SLOW_MS, displayFrameAllow, isFramed, type Target } from '@core';
-import { Band, InlineActions, ProgramDoor, focusSection, useStrings } from '@kit';
+import { agentComputerOwner, capture, DISPLAY_FRAME_SANDBOX, DISPLAY_FRAME_SLOW_MS, displayFrameAllow, fixtureModeActive, isFramed, type Target } from '@core';
+import { Band, LiveView, ProgramDoor, focusSection, useStrings } from '@kit';
 import { useEffect, useRef, useState } from 'react';
 import type { Host } from '../data';
 import type { VmReady } from '../logic';
@@ -47,47 +47,55 @@ function useOwnComputer(target: Target | null): boolean | null {
 export function Screen({ vm, host }: { vm: VmReady; host: Host }) {
   const t = useStrings(strings);
   const own = useOwnComputer(host.target);
+  const [opening, setOpening] = useState(true);
   const url = screenAddress(host, vm.spec.display);
   const shown = screenBlock(vm, url, isFramed()) === null;
   return (
     <ScreenSection vm={vm} host={host}>
       {/* Keyed on the clipboard grant too: a frame's allow list counts only when it loads, so a grant that comes later is a
           new frame. The frame waits for the owner's answer (its box keeps the place), so an owner's screen loads once. */}
-      {!shown ? null : own === null ? <div className={s.box} data-screen="loading" /> : <Frame key={`${url}#${own ? 'own' : 'other'}`} url={url} own={own} title={t('screen.frame', { vm: vm.name })} />}
+      {!shown ? null : (
+        // This tab is opened to see the screen, so it starts by itself. The address and its ways out stand above it.
+        <LiveView kind="vm" start="self" opening={opening} halted={vm.state === 'Paused'} className={s.live} title={t('screen.frame', { vm: vm.name })} address={url} leave={t('screen.leave')} onLeave={() => void focusSection('vm-screen')}>
+          {() => (own === null
+            ? <div className={s.box} data-screen="loading"><p className={s.wait} role="status">{t('screen.wait')}</p></div>
+            : <Frame key={`${url}#${own ? 'own' : 'other'}`} url={url} own={own} title={t('screen.frame', { vm: vm.name })} vm={vm.name} onOpening={setOpening} />)}
+        </LiveView>
+      )}
     </ScreenSection>
   );
 }
 
-/** The frame and the way out of it (a focused frame keeps every key). The address above it has Copy, Open and QR. */
-function Frame({ url, own, title }: { url: string; own: boolean; title: string }) {
+/** The sample Hub only: what a VM that waits for its login shows. */
+const sampleLogin = (vm: string) => `Debian GNU/Linux 13 ${vm} tty1\n\n${vm} login: _`;
+
+/** The frame. The address above it has Copy, Open and QR; the way out of it (a focused frame keeps every key) is in the bar. */
+function Frame({ url, own, title, vm, onOpening }: { url: string; own: boolean; title: string; vm: string; onOpening: (is: boolean) => void }) {
   const t = useStrings(strings);
   const [loaded, setLoaded] = useState(false);
   const [slow, setSlow] = useState(false);
   /** The computer asks for a login the Hub does not have: Sign in stands in the frame's place (kit ProgramDoor). */
   const [asks, setAsks] = useState(false);
+  useEffect(() => { onOpening(!loaded); }, [onOpening, loaded]);
   useEffect(() => {
     if (loaded || asks) return;
     const id = setTimeout(() => setSlow(true), DISPLAY_FRAME_SLOW_MS);
     return () => clearTimeout(id);
   }, [loaded, asks]);
   return (
-    <>
-      {slow && !loaded && !asks ? (
-        <Band tone="neutral" /* noDetails: nothing failed that the Hub can read; a cross-origin frame gives no error, only no load event */>
-          {t('screen.slow')}
-        </Band>
-      ) : null}
       <div className={s.box} data-screen={loaded ? 'loaded' : asks ? 'asks' : 'loading'}>
+        {loaded || asks ? null : <p className={s.wait} role="status">{t('screen.wait')}</p>}
         <ProgramDoor href={url} onAsks={setAsks}>
           <iframe className={s.frame} src={url} title={title} sandbox={DISPLAY_FRAME_SANDBOX} allow={displayFrameAllow([url], { clipboardRead: own })} referrerPolicy="no-referrer" onLoad={() => setLoaded(true)} />
         </ProgramDoor>
+        {__HUB_FIXTURES__ && !slow && !asks && fixtureModeActive() ? <pre className={s.console} aria-hidden="true" translate="no" /* reason: the sample's picture of a screen that waits for its login, not code or JSON */>{sampleLogin(vm)}</pre> : null}
+        {slow && !loaded && !asks ? (
+          <div className={s.slow}>
+            <Band tone="neutral" /* noDetails: nothing failed that the Hub can read; a cross-origin frame gives no error, only no load event */>
+              {t('screen.slow')}
+            </Band>
+          </div>
+        ) : null}
       </div>
-      <InlineActions
-        label={t('screen.actions')}
-        actions={[
-          { id: 'leave', label: t('screen.leave'), onPress: () => void focusSection('vm-screen') },
-        ]}
-      />
-    </>
   );
 }

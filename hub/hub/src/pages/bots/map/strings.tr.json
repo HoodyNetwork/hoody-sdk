@@ -1,0 +1,18 @@
+{
+  "switch": "Görevlerin gösterimi",
+  "list": "Liste",
+  "map": "Harita",
+  "label": "{{bot}} ve görevleri",
+  "last": "Son mesaj",
+  "failed": "Son iş akışı başarısız oldu",
+  "step": "Adım {{at}}/{{of}}",
+  "nothingSaid": "Henüz mesaj yok",
+  "answer": "Yanıtla",
+  "openOf": "{{name}} sohbetini aç",
+  "write": "Yaz",
+  "more_one": "{{count}} istek daha",
+  "more_other": "{{count}} istek daha",
+  "empty": "Henüz görev yok",
+  "emptyBody": "{{bot}} ile yazışın. Başlattığı her görev burada görünür ve bir çizgiyle bağlanır.",
+  "writeBot": "{{bot}} ile yazış"
+}

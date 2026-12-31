@@ -61,7 +61,7 @@ export interface AgentStateProps {
   className?: string;
 }
 
-const clock = byLocale((l) => new Intl.DateTimeFormat(l, { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+const clock = byLocale((l) => new Intl.DateTimeFormat(l, { timeStyle: 'medium' }));
 
 /** Display the current agent state in words. */
 export function AgentState({ state: v, size = 'table', className }: AgentStateProps) {

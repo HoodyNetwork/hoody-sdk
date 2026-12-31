@@ -1,0 +1,13 @@
+{
+  "menu": "Çıktıda ara…",
+  "title": "Terminal {{n}} içinde ara",
+  "find": "Çıktıda bul",
+  "hint": "Yalnızca ekrandakileri değil, terminalin hâlâ sakladığı her şeyi arar.",
+  "lines_one": "{{count}} satır.",
+  "lines_other": "{{count}} satır, en yeniden eskiye.",
+  "newest": "En yeni {{count}} satır gösteriliyor.",
+  "cut": "Daha fazla satır var ve en yeniler eksik olabilir. Onları bulmak için daha fazla harf yazın.",
+  "part": "Satırların tümü aranamadı. Başka sözcükler deneyin.",
+  "none": "Bu sözcükleri içeren satır yok.",
+  "unread": "Terminal {{n}} içinde arama yapılamadı."
+}

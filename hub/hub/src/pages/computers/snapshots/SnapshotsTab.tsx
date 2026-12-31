@@ -29,24 +29,29 @@
 //     runner).
 //   - A session without the snapshots permission sees why, and nothing is read or sent. `canWrite` (the page's
 //     account right) gates making a computer.
+import { useWindowRequest } from '../parts/DetailView.windows';
+import { NotAllowed } from '../parts/NotAllowed';
 import { TabColumn } from '../parts/TabA';
-import { AnatomySection, artSnapshot, Band, Beside, Button, ConfirmDialog, createColumnHelper, DataTable, Drawer, Drawing, EmptyState, flagged, Form, formatBytes, formatDate, formatDateTime, FormFooter, HeldBand, IconMark, Outcome, OutcomeBanner, RowNote, Select, Stack, Tag, TextField, When, useSearchParam, useStrings, type ActionSpec, type OutcomeLike, type RowActionEntry, type SectionState } from '@kit';
-import { readBeforeSend, useCan, useCore } from '@core';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { AnatomySection, artSnapshot, Band, Beside, Button, ConfirmDialog, createColumnHelper, DataTable, Drawer, Drawing, EmptyState, flagged, Form, FormSection, formatBytes, formatDate, formatDateTime, FormFooter, HeldBand, IconMark, NumberTextField, Outcome, OutcomeBanner, RowNote, Select, Stack, Tag, TextField, When, useCopyEntry, useSearchParam, useStrings, type ActionSpec, type OutcomeLike, type RowActionEntry, type SectionState } from '@kit';
+import { hostEnv, readBeforeSend, useCan, useCore } from '@core';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { pressBefore, pressRealm, useAllProjects, useComputers, useHostRealm, useProjects, usePlaceServers, useShownRealm } from '../data';
 import { bucket, copyRoom, copyWait, selOf, serverWords, validName } from '../logic';
-import { usePaidWaitWords } from '../parts/create/Paid';
+import { CopyWays } from '../parts/create/CopyWays';
+import { PaidNotice } from '../parts/create/PaidNotice';
 import { CopyRulesGroup } from '../parts/CopyRules';
 import { useCopyRules } from '../parts/CopyRules.pure';
+import { ServerPick } from '../../../kit/pick';
+import pageStrings from '../strings.en.json';
 import ruleStrings from '../parts/CopyRules.strings.en.json';
 import { useNewProject } from '../beside';
-import { ProjectPick, RealmRefusedNote, realmProject, realmRefused } from '../parts/ProjectPick';
+import { ProjectPick, realmProject, realmRefused } from '../parts/ProjectPick';
 import { sharedWithMe } from '../parts/projectPerms.logic';
 import { refusal, useRunner } from '../parts/runner';
 import { useOut } from '../parts/useOut';
 import type { Computer, Project } from '../types';
 import { COPY_FROM_LOCK, DROP_LOCK, RENAME_LOCK, RESTORE_LOCK, SNAP_LOCK, newRequestId, type CopyFromVars, type RenameVars, type RestoreVars, type TakeVars, useCopyFromSnapshot, useDropSnapshot, useRenameSnapshot, useRestoreReceipt, useRestoreSnapshot, useSnapshots, useTakeSnapshot } from './data';
-import { MAX_LABEL, canTakeNow, restoreOvertaken, cleanExpiry, cleanLabel, copyNameFrom, defaultSnapName, freeName, validSnapName, type Snapshot } from './logic';
+import { MAX_LABEL, canTakeNow, restoreOvertaken, cleanExpiry, cleanLabel, copyNameFrom, defaultSnapName, freeName, validSnapName, type Snapshot, type SnapshotList } from './logic';
 import { SnapshotsGlance } from './Glance';
 import { ZipBackup } from './ZipBackup';
 import strings from './strings.en.json';
@@ -79,9 +84,23 @@ function SharesRefused({ error, ways, busy, onNew, onShares }: { error: unknown;
   return <OutcomeBanner kind="failed" error={error} actions={actions} />;
 }
 
+/** What a place that draws the snapshots itself gets: the list and its state, the notices, and every action as this tab
+ *  offers it (`draw`). The windows, the sends and their checks stay here. */
+export interface SnapshotParts {
+  allowed: boolean;
+  list: SnapshotList | undefined;
+  items: readonly Snapshot[];
+  state: SectionState;
+  notices: ReactNode;
+  take: ActionSpec;
+  actions: (x: Snapshot) => RowActionEntry[];
+}
+
 /** Show saved snapshots, the actions available for each and the folder download tools. */
-export function SnapshotsTab({ computer: c, canWrite, shownProjects }: { computer: Computer; canWrite: boolean; shownProjects?: readonly Project[] | undefined }) {
+export function SnapshotsTab({ computer: c, canWrite, shownProjects, draw }: { computer: Computer; canWrite: boolean; shownProjects?: readonly Project[] | undefined; draw?: ((p: SnapshotParts) => ReactNode) | undefined }) {
   const t = useStrings(strings);
+  const pageWords = useStrings(pageStrings);
+  const copyEntry = useCopyEntry();
   const ruleWords = useStrings(ruleStrings);
   const canSnap = useCan('computers.features.snapshots');
   const canCopy = canWrite && canSnap;
@@ -177,7 +196,6 @@ export function SnapshotsTab({ computer: c, canWrite, shownProjects }: { compute
   // A paid server that takes no computer now says why (a payment due, on hold, being set up or changed), never "no room",
   // in the words Get a computer uses (the page's own strings).
   const wait = copyWait(servers, c);
-  const waitWords = usePaidWaitWords(wait);
   // Only a server the room offers NOW is shown and sent: a refresh that fills or drops the source's server leaves
   // nothing to send, and a list that arrives after the drawer opened picks its one server (copyRoom offers at most one).
   const server = room.some((x) => x.id === picked) ? picked : (room[0]?.id ?? ''); // always in the room, or ''
@@ -452,10 +470,19 @@ export function SnapshotsTab({ computer: c, canWrite, shownProjects }: { compute
       // Offered with its reason when this session cannot make computers, never a drawer with no footer.
       { id: 'new', label: t('snap.row.new'), opens: true, onAction: () => pickFrom(x), ...(canCopy ? off : { isDisabled: true, disabledReason: t('from.noAccess') }) },
       { id: 'rename', label: t('snap.row.rename'), opens: true, onAction: () => openRename(x), ...off },
+      ...copyEntry([{ kind: 'snapshotName', value: x.name, field: 'name' }, { kind: 'snapshotLabel', value: x.alias, field: 'alias' }, { kind: 'computerId', value: id, field: 'computer_id' }]),
       '-',
       { id: 'delete', label: t('snap.row.delete'), opens: true, tone: 'danger', onAction: () => setAsking(x), ...off },
     ];
   };
+  useWindowRequest('snapshot-', canSnap && !listRead, (request) => {
+    if (!canSnap || !listWhole || taking || wantTake !== undefined || asking || restoring || renaming || from) return;
+    const rows = items.filter((x) => x.name === request.slice(request.indexOf('.') + 1));
+    const row = rows[0];
+    if (!row || rows.length !== 1) return;
+    const action = rowActions(row).find((a) => a !== '-' && a.opens && request === `${a.id}.${row.name}`);
+    if (action && action !== '-' && !action.isDisabled) action.onAction();
+  });
   // One row per snapshot, in the Hub's row system: a mark, the label it goes by (semibold), what it holds as one quiet
   // word, then its facts on the second line. Restore is the row's one word; the rest is in its ⋯.
   const columns = [
@@ -543,7 +570,7 @@ export function SnapshotsTab({ computer: c, canWrite, shownProjects }: { compute
 
   return (
     <TabColumn gap={2}>
-      <Stack gap={2}>
+      {draw ? draw({ allowed: canSnap, list: list.data, items, state, notices, take: takeAction, actions: rowActions }) : <><Stack gap={2}>
         {/* A session that cannot use snapshots has no facts to show: the notice in the section says why, alone. */}
         {canSnap ? <SnapshotsGlance list={list.data} failed={failed} /> : null}
         {canSnap ? (
@@ -571,8 +598,8 @@ export function SnapshotsTab({ computer: c, canWrite, shownProjects }: { compute
           <AnatomySection headingStyle="group" id="snapshots" title={t('snap.list')} description={t('snap.lede')} notices={notices} />
         )}
       </Stack>
-      <ZipBackup computer={c} />
-      <Drawer overlayId="computers-snapshots-tab-take" resizeKey="computers-snapshot-take"
+      <ZipBackup computer={c} /></>}
+      <Drawer sign="disk" why={t('snap.lede')} overlayId="computers-snapshots-tab-take" resizeKey="computers-snapshot-take"
         isOpen={taking && canSnap}
         // While the list is read before the send (`takeReading`), the take is on its way as while it is sent: the drawer
         // stays, and it does not ask to discard what is sent anyway.
@@ -632,7 +659,7 @@ export function SnapshotsTab({ computer: c, canWrite, shownProjects }: { compute
           <Stack>
             {/* Off while the take is on its way: a change made now would not be in what is sent, and would be lost. */}
             <TextField isDisabled={take.busy || takeReading} label={t('field.snapName')} value={name} onChange={(v) => { setTyped(true); setName(v); }} description={t('field.snapRule')} errorMessage={(name ? !validSnapName(name) : typed) ? t('field.snapRule') : undefined} />
-            <TextField isDisabled={take.busy || takeReading} label={t('take.expiry')} value={days} onChange={setDays} inputMode="numeric" description={t('take.expiryHelp')} errorMessage={expiry === undefined ? t('take.expiryHelp') : undefined} />
+            <NumberTextField isDisabled={take.busy || takeReading} label={t('take.expiry')} measure="day" placeholder={t('take.expiryNever')} minValue={1} maxValue={3650} value={days} onChange={setDays} description={t('take.expiryHelp')} errorMessage={expiry === undefined ? t('take.expiryHelp') : undefined} />
             {/* One Band: a full list is the stronger stop, then the computer's state, then what stopped the last press. */}
             {full ? (
               <Band tone="warn" size="table" /* noDetails: a count the list read, not a rejection */>{t('snap.full', { max: list.data?.max ?? 0 })}</Band>
@@ -644,17 +671,17 @@ export function SnapshotsTab({ computer: c, canWrite, shownProjects }: { compute
           </Stack>
         )}
       </Drawer>
-      <ConfirmDialog overlayId="computers-snapshots-tab-drop"
+      <ConfirmDialog sign="disk" overlayId="computers-snapshots-tab-drop"
         isOpen={asking !== null}
         onOpenChange={(o) => !o && setAsking(null)}
         title={t('drop.title', { name: asking?.name ?? '' })}
-        body={t('drop.body', { name: asking?.name ?? '' })}
+        lose={[{ sign: 'disk', text: t('drop.body', { name: asking?.name ?? '' }) }]}
         confirmIcon="trash"
         confirmLabel={t('drop.go')}
         tone="danger"
         onConfirm={() => { if (asking) dropNow(asking); }}
       />
-      <ConfirmDialog overlayId="computers-snapshots-tab-restore"
+      <ConfirmDialog sign="disk" overlayId="computers-snapshots-tab-restore"
         isOpen={restoring !== null}
         onOpenChange={(o) => !o && setRestoring(null)}
         title={t('restore.title', { name: restoring?.name ?? '' })}
@@ -666,7 +693,7 @@ export function SnapshotsTab({ computer: c, canWrite, shownProjects }: { compute
         tone="danger"
         onConfirm={() => { if (restoring) restoreNow(restoring); }}
       />
-      <Drawer overlayId="computers-snapshots-tab-rename" resizeKey="computers-snapshot-rename"
+      <Drawer sign="disk" overlayId="computers-snapshots-tab-rename" resizeKey="computers-snapshot-rename"
         isOpen={renaming !== null}
         onOpenChange={(o) => !o && !rename.busy && !formReading && setRenaming(null)}
         title={t('rename.title', { name: renaming?.name ?? '' })}
@@ -712,7 +739,7 @@ export function SnapshotsTab({ computer: c, canWrite, shownProjects }: { compute
           </Stack>
         )}
       </Drawer>
-      <Drawer overlayId="computers-snapshots-tab-from" resizeKey="computers-snapshot-from"
+      <Drawer sign="computer" overlayId="computers-snapshots-tab-from" resizeKey="computers-snapshot-from"
         isOpen={from !== null && (canCopy || copy.held !== null)}
         onOpenChange={(o) => !o && !copy.busy && !formReading && setFrom(null)}
         title={t('from.title', { snap: heldSnap })}
@@ -724,13 +751,13 @@ export function SnapshotsTab({ computer: c, canWrite, shownProjects }: { compute
           canCopy && !copy.held ? (
             <FormFooter
               {...(copyFilled && rules.reading ? { reason: ruleWords('reading') } : {})}
-              dirty={copyValid}
+              dirty={edited}
               requireDirty={false}
               submitDisabled={!copyValid}
               busy={copy.busy || formReading}
               busyLabel={t('from.busy')}
-              outcome={shown(copy.outcome)}
-              error={copyError}
+              outcome={copyRealm ? undefined : shown(copy.outcome)}
+              error={copyRealm ? undefined : copyError}
               failedDetail={said(copy.outcome)}
               onCheck={async () => { if (await copy.check()) closeCopyProved(); }}
               submitLabel={t('from.go')}
@@ -744,11 +771,20 @@ export function SnapshotsTab({ computer: c, canWrite, shownProjects }: { compute
         ) : (
           // Locked while the copy is sent, as Copy's own form: a change would show but never be sent.
           <Form busy={copy.busy || formReading} onSubmit={sendCopy}>
+            {copyRealm && !copy.busy ? <NotAllowed error={copyError}>{t('from.realmRefused')}</NotAllowed> : null}
             <TextField label={t('field.name')} value={copyName} onChange={(v) => { setEdited(true); setCopyName(v); }} description={t('field.nameRule')} errorMessage={copyName && !validName(copyName) ? t('field.nameRule') : undefined} />
-            <Select label={t('field.server')} value={server || undefined} onChange={(v) => { setEdited(true); setServer(v); }} options={room.map((x) => ({ value: x.id, label: flagged(x.cc, serverWords(x).label), description: serverWords(x).includesCity ? '' : x.place }))} description={room.length || servers === undefined ? undefined : waitWords ? waitWords : t('field.noRoom')} />
-            <ProjectPick pick={pick} onChange={(v) => { setEdited(true); setProject(v); }} onRetry={() => void projects.refetch()} error={projects.error} outsideText={t('from.projectOutside')} noneText={t('from.noProject')} sameText={t('from.sameProject', { name: c.name })} onNewProject={adding.add?.onPress} inRealm={shownRealm !== 'all'} />
+            <FormSection title={pageWords('create.where')}>
+              {/* The browser has the Hub's one server list; the terminal keeps its own. */}
+              {hostEnv().browserPage === true ? (
+                <ServerPick label={t('field.server')} servers={servers === undefined ? undefined : room} value={server || undefined} onChange={(v) => { setEdited(true); setServer(v); }} placeholder={room.length || servers === undefined || wait ? undefined : t('field.noRoom')} />
+              ) : (
+                <Select label={t('field.server')} value={server || undefined} onChange={(v) => { setEdited(true); setServer(v); }} options={room.map((x) => ({ value: x.id, label: flagged(x.cc, serverWords(x).label), description: serverWords(x).includesCity ? '' : x.place }))} description={room.length || servers === undefined || wait ? undefined : t('field.noRoom')} />
+              )}
+              {/* The way on opens beside this form, which keeps what was typed; the servers are read again on the return. */}
+              {room.length || servers === undefined ? null : wait ? <PaidNotice wait={wait} onBack={serverRead.refetch} /> : <CopyWays source={c} servers={servers} onBack={serverRead.refetch} />}
+              <ProjectPick pick={pick} onChange={(v) => { setEdited(true); setProject(v); }} onRetry={() => void projects.refetch()} error={projects.error} outsideText={t('from.projectOutside')} noneText={t('from.noProject')} sameText={t('from.sameProject', { name: c.name })} onNewProject={adding.add?.onPress} inRealm={shownRealm !== 'all'} />
+            </FormSection>
             <CopyRulesGroup form={{ ...rules, set: (picked) => { setEdited(true); rules.set(picked); } }} source={c.name} snapshot />
-            {copyRealm ? <RealmRefusedNote text={t('from.realmRefused')} /> : null}
             {stopBand('from')}
           </Form>
         )}

@@ -3,11 +3,15 @@
 // open stays held, and the legitimate Dismiss frees exactly its own hold. Run's band, the drawer/dialog bands
 // (runner.ts) and the Programs row menu all go through it.
 import { CoreQueryProvider, fixtureWorld, heldChanges, programLock } from '@core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, renderHook, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { subjectOf, useProgramAction, useRename, useRunCommand } from './data';
 import page from './page';
+import { unfoldedRow } from './place.testing';
 import strings from './strings.en.json';
+
+// The first render of the file pays the page's cold start.
+vi.setConfig({ testTimeout: 60_000 });
 
 const wrapper = CoreQueryProvider;
 const named = (n: string) => fixtureWorld.computers.find((c) => c.name === n)!;
@@ -87,12 +91,10 @@ describe('Dismiss frees the shown hold only', () => {
     await renderPage(page, { state: 'pendingPrograms', path: '/computers?sel=atlas.00a1&tab=programs' });
     const direct = renderHook(() => useProgramAction(), { wrapper });
     const vars = { ...subjectOf(named('atlas')), program: '1', act: 'stop' as const };
-    const row = async () => within(await screen.findByRole('table', { name: strings['prog.title'] }, { timeout: 8000 })).findByRole('row', { name: /^web/ });
-    await userEvent.click(within(await row()).getByRole('button', { name: /actions/i }));
-    await userEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: strings['prog.stop'] }));
+    // The program's actions stand in its row, unfolded.
+    await userEvent.click(within(await unfoldedRow('web')).getByRole('button', { name: `${strings['prog.stop']}: web` }));
     await waitFor(() => expect(holds(programLock.stop)).toHaveLength(1), { timeout: 8000 });
-    await userEvent.click(within(await row()).getByRole('button', { name: /actions/i }));
-    await userEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: strings['held.dismiss'] }));
+    await userEvent.click(await within(await unfoldedRow('web')).findByRole('button', { name: `${strings['held.dismiss']}: web` }));
     const go = await screen.findByRole('button', { name: strings['held.dismissGo'] });
     const h2 = await replace(programLock.stop, (h) => direct.result.current.complete(vars, 'stop', h), () => direct.result.current.mutateAsync(vars));
     await userEvent.click(go);

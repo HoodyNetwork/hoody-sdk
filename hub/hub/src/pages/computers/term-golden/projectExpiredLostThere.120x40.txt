@@ -8,25 +8,25 @@
  Board                 │
  Demo                  │  / Search computers         Filters ▾
  Vault                 │  6 computers  [ ] Show usage  [Ask the Agent]  [↻ Refresh]  View options ▾
+                       │  atlas can take a new version. Restart… Later
+On atlas ▾             │
+ Programs & apps       │  ▌ █ atlas · Home base  Current   New version                                     ● Running  ⋯
+ Schedules             │     █ Personal  · SG Swift Otter · Singapore · 4 dedicated cores · 8 GB RAM
+ Scripts               │
+ Logs                  │    █ borealis · Acme staging                                                      ● Running  ⋯
+ Tunnels               │     █ Acme client  · DE Bright Lynx · Frankfurt · 2 vCPU · 4 GB RAM
+ Notes                 │
+ AI    Waiting for you │    █ dune · Experiments                                                           ● Starting ⋯
+ VMs                   │     █ Lab  · US Vivid Hawk · Ashburn · 1 vCPU · 2 GB RAM
                        │
-On atlas ▾             │  ▌ █ atlas · Home base  Current                                                   ● Running  ⋯
- Programs              │     █ Personal  · SG Swift Otter · Singapore · 4 dedicated cores · 8 GB RAM
- Schedules             │
- Scripts               │    █ borealis · Acme storefront                                                   ● Running  ⋯
- Logs                  │     █ Acme client  · DE Bright Lynx · Frankfurt · 2 vCPU · 4 GB RAM
- Tunnels               │
- Notes                 │    █ dune · Experiments                                                           ● Starting ⋯
- AI    Waiting for you │     █ Lab  · US Vivid Hawk · Ashburn · 1 vCPU · 2 GB RAM
- VMs                   │
-                       │    █ ember · Acme storefront                                                      ✗ Failed   ⋯
+                       │    █ ember · Acme staging                                                         ✗ Failed   ⋯
                        │     █ Acme client  · DE Bright Lynx · Frankfurt · 2 vCPU · 4 GB RAM
                        │
-                       │    █ granite · Acme storefront                                                    ● Running  ⋯
+                       │    █ granite · Acme staging                                                       ● Running  ⋯
                        │     █ Acme client  · SG Swift Otter · Singapore · 4 dedicated cores · 16 GB RAM
-                       │
-Account                │    █ harbor · Experiments                                                         ● Running  ⋯
- Plans & Billing       │     █ Lab  · US Vivid Hawk · Ashburn · 1 vCPU · 2 GB RAM
- Referrals             │
+Account                │
+ Plans & Billing       │    █ harbor · Experiments                                                         ● Running  ⋯
+ Referrals             │     █ Lab  · US Vivid Hawk · Ashburn · 1 vCPU · 2 GB RAM
  Keys and tokens       │
  API                   │
  Notifications      26 │

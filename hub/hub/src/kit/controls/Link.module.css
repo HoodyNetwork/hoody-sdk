@@ -7,14 +7,17 @@
   text-underline-offset: 3px;
 }
 
-/* A link that goes somewhere is blue, the same blue at rest and on hover, underlined on
-   hover. inline (running text) and nav (a row's "Open", a footer link, a page link) look alike. */
+/* A link that goes somewhere has the look's link color, the same at rest and on hover, underlined on
+   hover. inline (running text) and nav (a row's "Open", a footer link, a page link) look alike. A look whose links are in
+   the color of the text gives them a line at rest (--link-line). */
 .inline {
   color: var(--hx-link);
+  text-decoration: var(--link-line);
 }
 
 .nav {
   color: var(--hx-link);
+  text-decoration: var(--link-line);
 }
 
 .plain {
@@ -59,6 +62,14 @@
     justify-content: center;
     min-block-size: var(--touch-min);
     min-inline-size: var(--touch-min);
+  }
+
+  /* The touch minimum takes the place of the browser's own (the words' width), so a tight flex line would press the box
+     narrower than its words, and they would lie over the next text. So it doesn't shrink, as on a fine pointer. A row fills
+     what holds it and shrinks with it; so does a name that may be cut or wrap (`shrink`), and a kit rule that lets its
+     button's words wrap says `flex-shrink: 1` beside it. */
+  :where(.textButton:not(.row, [data-shrink])) {
+    flex-shrink: 0;
   }
 
   /* `look="sentence"`: it ends a sentence, so the margin takes back what the touch height adds to its line: only words

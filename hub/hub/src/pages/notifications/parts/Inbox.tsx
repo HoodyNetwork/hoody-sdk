@@ -8,21 +8,23 @@
 // page is open. A mark-read whose outcome is unknown says so wherever the page shows it, from core's lock (a read-back
 // settles it; it is never resent blindly).
 import {
-  ActionCards,
   Row,
   RowNote,
   Button,
+  ComputerHover,
+  ComputerLink,
   DataTable,
   DetailBody,
   DetailHeader,
   EmptyState,
+  Faq,
   FaqLink,
   Icon,
+  IconButton,
   LinkButton,
   ListDetailPage,
   NoAccessState,
   OutcomeSlot,
-  PageLinkTo,
   Stack,
   StatusPill,
   Tag,
@@ -33,15 +35,16 @@ import {
   messageRowMark,
   openOutside,
   useContainerNarrow,
+  useShellData,
   useDataView,
   useDetailPane,
   useGo,
+  useIsPhone,
   usePageLink,
   useSearchParam,
   useSelection,
   usePendingToast,
   useStrings,
-  type ActionCard,
   type IconName,
   type PageLink,
   type RowActionEntry,
@@ -49,7 +52,8 @@ import {
   Drawing,
   artBell,
 } from '@kit';
-import { alive, capture, hostEnv, hubSiteOrigin, identityEpoch, officialPageSite, useCore, type Ctx } from '@core';
+import { PageLead } from '@kit/look';
+import { alive, capture, computerSel, hostEnv, hubSiteOrigin, identityEpoch, officialPageSite, useCore, type Ctx } from '@core';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   type Box,
@@ -66,10 +70,18 @@ import {
 } from '../data';
 import { pageFaq } from '../faq';
 import { AskReadAll } from './AskReadAll';
+import { BotReports, WaitingChats } from './BotReports';
+import { SIGN } from '../sign';
+import { NeedsFirst } from './NeedsFirst';
+import { useNeedsBeside } from './useNeedsBeside';
+import { useOpenTop } from './useOpenTop';
+import { useAsks } from './useWaitingNames';
+import { PlaceLinks } from './PlaceLinks';
 import { ForgetHold, ForgetReadAll } from './ForgetReadAll';
 import { ACTION_PAGE, KINDS, eventOf, tokenNameOf, type ActionId, type KindId } from '../events';
-import { FOLD_MIN, PERIODS, buildFeed, foldKey, periodOf } from '../feed';
-import { noticeLead, noticePlainText, readAllShown } from '../logic';
+import { useComputerNotices } from '../computerNotices';
+import { FOLD_MIN, PERIODS, buildFeed, foldKey, foldTitle, periodOf } from '../feed';
+import { failedNamed, noticeLead, noticePlainText, plainMessage, readAllShown } from '../logic';
 import strings from '../strings.en.json';
 import { links } from '../links';
 import { links as accountLinks } from '../../account/links';
@@ -79,7 +91,7 @@ import { links as homeLinks } from '../../home/links';
 import { links as keyLinks } from '../../keys/links';
 import { links as supportLinks } from '../../support/links';
 import { usePageViews, useTabUnread } from './PageTabs';
-import { cardsRow, hintRow, isolated, kindMark, metaWord, noticeBody } from './noticeBits';
+import { feedColumn, feedFrame, hintRow, isolated, kindMark, listCard, metaWord, noticeBody, openCard, quietWhen } from './noticeBits';
 import { shortWhen } from './when';
 
 /** A notice's mark: what it is about, never how loud it is (the level is a word beside the title, and only where it
@@ -92,18 +104,21 @@ const KIND_ICON: Readonly<Record<KindId, IconName>> = {
   support: 'message',
   projects: 'board',
   account: 'account',
-  news: 'logo',
+  news: 'hoody',
   other: 'bell',
 };
 /** Under this page width the cards above the feed are left out: on a phone the feed starts at once. */
 const CARDS_MIN_PX = 600;
+/** Under this list width a row has no word button (its menu has the way) and says its time under the title. The kit puts
+ *  the button on a line of its own under 560 px of rows; the card takes 32 of them. */
+const LIST_MIN_PX = 592;
+/** The rows of NeedsFirst that are in sight before its last line is pressed. */
+const NEEDS_OPEN = 3;
 /** The most notices one press of Mark all read marks one by one, without a question. The API allows an account's
  *  changes a small number a minute (20 unless a server raises it), and more would keep the person waiting. */
 const ONE_BY_ONE_MAX = 20;
 /** A notice's level as the pill's tone. */
-const levelTone = (n: Pick<Notice, 'severity'>): 'danger' | 'warn' => (n.severity === 'ERROR' ? 'danger' : 'warn');
-/** On a read row the level's mark steps down to the kit's quiet tones (still 3:1 on the card). */
-const QUIET_TONE = { danger: 'dangerQuiet', warn: 'warnQuiet' } as const;
+const levelTone = (n: Pick<Notice, 'severity'>): 'danger' | 'accent' => (n.severity === 'ERROR' ? 'danger' : 'accent');
 /** Whether a notice shows its level: only one the platform marked a warning or an error, and only where its kind says
  *  the level matters (events.ts). */
 const showsLevel = (n: Notice): boolean => eventOf(n).level !== 'quiet' && (n.severity === 'ERROR' || n.severity === 'WARNING');
@@ -174,12 +189,19 @@ function FoldSwitch({ each, onPress }: { each: boolean; onPress: () => void }) {
   );
 }
 
+/** The open notice's time: not where its row stands beside the box and says it. */
+function BoxWhen({ at, inRow }: { at: string; inRow: boolean }) {
+  const pane = useDetailPane();
+  if (inRow && !pane?.onePane) return null;
+  return <When at={at} {...(hostEnv().browserPage === true ? { text: shortWhen(at) } : {})} />;
+}
+
 /** The groups when the oldest come first: what waits, then the ages from the far end. */
 const OLDEST_FIRST: readonly (typeof PERIODS)[number][] = ['needs', 'earlier', 'week', 'today'];
 
 export function Inbox() {
   const t = useStrings(strings);
-  const { byId } = pageFaq(t);
+  const { items: questions, byId } = pageFaq(t);
   const go = useGo();
   // The read filter (?box): every notice, only the unread ones, or only the read ones ('archive', the word old links use).
   const [boxParam] = useSearchParam('box');
@@ -218,6 +240,9 @@ export function Inbox() {
   const [searching, setSearching] = useState(false);
   const unreadLive = unread.data?.rows;
   const readLive = archive.data?.rows;
+  // What programs on the running computers reported, in the same list (the terminal shows the account's own alone).
+  const fromComputers = useComputerNotices(hostEnv().browserPage === true);
+  const [dismissFailed, setDismissFailed] = useState(false);
   const all = useMemo(() => {
     if (!unreadLive && !readLive) return undefined;
     // Each notice once. The two reads answer at different moments: one that either says is read, is read.
@@ -233,13 +258,19 @@ export function Inbox() {
     }
     // On its way, gone from the unread list, and not yet recorded: the list says it is read.
     for (const n of askedRows.current.values()) if (!byId.has(n.id)) byId.set(n.id, { ...n, read: true });
-    return [...byId.values()];
-  }, [unreadLive, readLive, kept]);
+    return [...byId.values(), ...fromComputers.rows];
+  }, [unreadLive, readLive, kept, fromComputers.rows]);
   // The groups are dated from the moment the lists were read: a row does not change group while the person reads.
   // eslint-disable-next-line react-hooks/exhaustive-deps -- a new answer is a new moment
   const now = useMemo(() => Date.now(), [unread.data, archive.data]);
-  /** Whether a notice that needs the person stands under "Needs you": while unread, and for the rest of this visit. */
-  const waiting = useCallback((n: Notice) => !n.read || (box !== 'archive' && stood.current.has(n.id)), [box]);
+  // On the web a read one leaves that card for its day in the list, so its rows are as many as its number says; and one that a
+  // row of its own tells already (a failed computer, a payment) stands in the list from the start.
+  const { rows: besideNotices, own, unknown: dueUnknown } = useNeedsBeside();
+  const ownIds = own?.join(' ');
+  /** Whether a notice that needs the person stands under "Needs you": while unread, in a terminal for the rest of the visit too. */
+  const waiting = useCallback((n: Notice) => (hostEnv().browserPage === true
+    ? !n.read && (ownIds === undefined || ownIds.split(' ').includes(n.id))
+    : !n.read || (box !== 'archive' && stood.current.has(n.id))), [box, ownIds]);
   /** Which fold a notice belongs to: with the unread ones while it is unread, and for as long as this list stands. */
   const foldsUnread = useCallback((n: Notice) => !n.read || wasUnread.current.has(n.id), []);
   // The feed: several alike fold into their newest one, never the open notice (it keeps its own row).
@@ -259,8 +290,25 @@ export function Inbox() {
     bots: usePageLink('bots'),
     ai: usePageLink('ai'),
   };
-  const narrow = useContainerNarrow(CARDS_MIN_PX);
+  // The room of the list itself: beside an open notice it is a part of the page.
+  const column = useRef<HTMLDivElement>(null);
+  const columnNarrow = useContainerNarrow(LIST_MIN_PX, column);
+  const pageNarrow = useContainerNarrow(CARDS_MIN_PX);
+  const narrow = columnNarrow || pageNarrow;
+  const opened = useRef<HTMLDivElement>(null);
+  const phone = useIsPhone();
   const web = hostEnv().browserPage === true;
+  // Unfiltered, what needs the person stands in its own area above the list, and only there.
+  const [kindParam] = useSearchParam('type');
+  const [lookParam, setLook] = useSearchParam('look');
+  // Opening a notice changes nothing here: the page stays, the notice stands beside it.
+  const lifted = web && !box && !kindParam && !lookParam && !searching;
+  const needRows = useMemo(() => (lifted ? (rows ?? []).filter((n) => periodOf(n, now, waiting(n)) === 'needs') : []), [lifted, rows, now, waiting]);
+  const listRows = useMemo(() => (needRows.length ? rows?.filter((n) => !needRows.includes(n)) : rows), [rows, needRows]);
+  const onlyNeeds = needRows.length > 0 && listRows?.length === 0;
+  const asksWaiting = useAsks().length + besideNotices.length;
+  const shellComputers = useShellData().computers;
+  const shownRealm = useCore().realm;
   const markRead = useMarkRead();
   const markAll = useMarkAllRead();
   const account = useAccountId().data?.id ?? '';
@@ -278,6 +326,8 @@ export function Inbox() {
   const [bulkRun, setBulkRun] = useState<number | null>(null);
   // Mark all read's question is open.
   const [askAll, setAskAll] = useState(false);
+  // The question's own address (?win=read-all): it opens once there is something to mark, and closing takes it out.
+  const [win, setWin] = useSearchParam('win');
   const bulkRunning = bulkRun !== null;
   const runs = useRef(0);
   const [allState, setAll] = useState<'done' | 'pending' | 'failed' | null>(null);
@@ -350,7 +400,12 @@ export function Inbox() {
       sessions: accountLinks.sessions,
       support: supportLinks.list,
     };
-    return { id, label: t(`action.${id}`), href: href[id], outside: false, own: false };
+    // The notice names the computer that failed: straight to it, where it is started again. Only when one computer alone fits.
+    const failed = n.from ?? (id === 'computers' ? failedNamed(n, shellComputers) : undefined);
+    if (failed) return { id, label: t('action.openNamed', { name: failed.name }), href: computerLinks.item(computerSel(failed)), outside: false, own: false };
+    // It may stand in a realm that is not shown: then the list of those that need a look, over all realms.
+    const elsewhere = id === 'computers' && n.title === 'Computer failed';
+    return { id, label: t(`action.${id}`), href: elsewhere ? `${computerLinks.problems}${shownRealm === 'all' ? '' : '&open_realm=all'}` : href[id], outside: false, own: false };
   };
   // A Hub path a notice names (core checked it: one of the pages a link may open): usable when this load serves the
   // page its first part names, as the announcement bar decides.
@@ -540,16 +595,23 @@ export function Inbox() {
 
   /** Whether a row reads as unread: any notice it stands for is. */
   const isUnread = (n: Notice): boolean => membersOf(n).some((m) => !m.read);
+  /** The open notice's row while its box stands beside it: title and time. The box has its words, level and button. */
+  const isBare = (n: Notice): boolean => web && !phone && n.id === selected;
   // What a row says about its notice beside the title: its level where that matters, a security change, news from
   // Hoody, how many it stands for.
   const rowMarks = (n: Notice): ReactNode[] => {
     const ev = eventOf(n);
     const count = membersOf(n).length;
+    const time = web && narrow && n.at && quietWhen(<When at={n.at} text={shortWhen(n.at)} />);
+    if (isBare(n)) return [n.from?.urgent && <StatusPill key="urgent" tone="accent">{t('pc.urgent')}</StatusPill>, time].filter(Boolean);
     return [
+      n.from && <ComputerHover key="computer" within id={n.from.id} name={n.from.name}><Tag><ComputerLink plain name={n.from.name} id={n.from.id} /></Tag></ComputerHover>,
+      n.from?.urgent && <StatusPill key="urgent" tone="accent">{t('pc.urgent')}</StatusPill>,
       showsLevel(n) && <StatusPill wrap key="level" tone={n.read ? 'neutral' : levelTone(n)}>{t(`sev.${n.severity}`)}</StatusPill>,
       ev.security && <Tag key="security">{t('tag.security')}</Tag>,
       ev.kind === 'news' && <Tag key="news" tone="accent">{t('kind.news')}</Tag>,
       count > 1 && <Tag key="count">{t('fold.count', { n: count })}</Tag>,
+      time,
     ].filter(Boolean);
   };
 
@@ -563,20 +625,19 @@ export function Inbox() {
         open: (n) => n.id === selected,
         mark: (n) => {
           const kind = eventOf(n).kind;
-          const quiet = !isUnread(n);
-          return kindMark(KIND_ICON[kind], showsLevel(n) ? (quiet ? QUIET_TONE[levelTone(n)] : levelTone(n)) : quiet ? 'muted' : 'ink', t(`kind.${kind}`));
+          return kindMark(SIGN[kind], t(`kind.${kind}`));
         },
         title: (n) => n.title || t('untitled'),
         marks: rowMarks,
         // A message of several paragraphs (news) keeps its first one here; the inspector has the rest.
-        line: (n) => noticeLead(n.message),
-        lineText: (n) => n.message,
-        when: (n) => (n.at ? <When at={n.at} {...(web ? { text: shortWhen(n.at) } : {})} /> : ''),
+        line: (n) => (isBare(n) ? '' : noticeLead(plainMessage(n))),
+        lineText: (n) => plainMessage(n),
+        when: (n) => (web && narrow ? null : n.at ? <When at={n.at} {...(web ? { text: shortWhen(n.at) } : {})} /> : ''),
         whenValue: (n) => n.at ?? '',
         whenAtMenu: true,
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the cells read t, the open notice and the feed's folds
-    [t, feed, web, selected],
+    [t, feed, web, narrow, phone, selected],
   );
 
   const noneAtAll = unread.data?.total === 0 && archive.data?.total === 0;
@@ -585,23 +646,24 @@ export function Inbox() {
   const [sortParam] = useSearchParam('sort');
   const oldestFirst = sortParam === 'when';
   const multiGroup = useMemo(() => {
-    if (!rows || rows.length === 0) return false;
-    const keys = new Set(rows.map((r) => periodOf(r, now, waiting(r))));
+    if (!listRows || listRows.length === 0) return false;
+    const keys = new Set(listRows.map((r) => periodOf(r, now, waiting(r))));
     return keys.size > 1;
-  }, [rows, now, waiting]);
+  }, [listRows, now, waiting]);
   const group = useMemo(
     () => ({
       key: (n: Notice) => periodOf(n, now, waiting(n)),
       order: oldestFirst ? OLDEST_FIRST : PERIODS,
-      label: (k: string) => t(`period.${k as (typeof PERIODS)[number]}`),
+      // "Needs you" is the card above the list; under a filter the same notices stand here, by another name.
+      label: (k: string) => (web && k === 'needs' ? t('list.act') : t(`period.${k as (typeof PERIODS)[number]}`)),
     }),
-    [t, now, waiting, oldestFirst],
+    [t, now, waiting, oldestFirst, web],
   );
   // The search and the filters are stable, as the data view asks: new ones each render ran its whole match, facets and
   // groups again.
   // A fold answers for every notice in it: a search finds it by any of their sentences.
   const search = useCallback(
-    (n: Notice) => [n.title, t(`kind.${eventOf(n).kind}`), ...(feed?.folds.get(n.id)?.members ?? [n]).map((m) => noticePlainText(m.message))],
+    (n: Notice) => [n.title, t(`kind.${eventOf(n).kind}`), ...(n.from ? [n.from.name, n.from.app] : []), ...(feed?.folds.get(n.id)?.members ?? [n]).map((m) => noticePlainText(m.message))],
     [t, feed],
   );
   const keptIds = useMemo(() => new Set(kept.map((n) => n.id)), [kept]);
@@ -612,6 +674,8 @@ export function Inbox() {
         label: t('h.filter.readState'),
         // Of a fold, any notice in it counts. One opened under "Unread" keeps its row there until the filter changes.
         value: (n: Notice) => {
+          // What a computer reported has no read state: it is neither.
+          if (n.from) return [];
           const members = feed?.folds.get(n.id)?.members ?? [n];
           const unreadHere = members.some((m) => !m.read || keptIds.has(m.id) || askedRows.current.has(m.id));
           return [...(unreadHere ? ['unread'] : []), ...(members.some((m) => m.read) ? ['archive'] : [])];
@@ -633,17 +697,18 @@ export function Inbox() {
       {
         id: 'look',
         label: t('h.filter.look'),
-        // What the group "Needs you" holds; among the read notices alone, the ones that did need the person.
-        value: (n: Notice) => (eventOf(n).level === 'needs' && (box === 'archive' || waiting(n)) ? '1' : '0'),
+        // Every unread one that needs the person, also one that a row of its own tells above the list, and one opened here keeps its
+        // place for the rest of the visit; among the read notices alone, the ones that did need the person.
+        value: (n: Notice) => (eventOf(n).level === 'needs' && (box === 'archive' || !n.read || stood.current.has(n.id)) ? '1' : '0'),
         options: [{ value: '1', label: t('h.filter.lookOnly') }],
       },
     ],
-    [t, feed, keptIds, box, waiting],
+    [t, feed, keptIds, box],
   );
   const loading = unread.isPending || archive.isPending;
   const listError = unread.error ?? archive.error;
   const view = useDataView<Notice>({
-    rows,
+    rows: listRows,
     columns,
     getRowId: (n) => n.id,
     search,
@@ -661,8 +726,9 @@ export function Inbox() {
 
   // A row action that may or did not go through, for a row that is not open in the inspector.
   const rowNotice =
-    rowPending.length > 0 || rowFailed ? (
+    rowPending.length > 0 || rowFailed || dismissFailed ? (
       <>
+        {dismissFailed && <OutcomeSlot outcome="failed" detail={t('pc.failed')} toastOnLeave={false} wrap /* noDetails: core answers with an outcome, never an error object */>{null}</OutcomeSlot>}
         {rowPending.length > 0 && (
           <OutcomeSlot
             outcome="pending"
@@ -704,7 +770,7 @@ export function Inbox() {
   // The fold the person opened from the open notice: its notices, newest first, so it can be folded again.
   const openedFold = useMemo(() => {
     if (!current || currentFold || !all || searching || !eventOf(current).folds) return undefined;
-    const keyOf = (n: Notice) => foldKey(periodOf(n, now, waiting(n)), n.title, foldsUnread(n));
+    const keyOf = (n: Notice) => foldKey(periodOf(n, now, waiting(n)), foldTitle(n), foldsUnread(n));
     const key = keyOf(current);
     if (!openFolds.has(key)) return undefined;
     const members = all.filter((n) => eventOf(n).folds && keyOf(n) === key).sort((a, b) => Date.parse(b.at ?? '') - Date.parse(a.at ?? ''));
@@ -724,19 +790,19 @@ export function Inbox() {
       {lead.label}
     </LinkButton>
   );
-  const detail = current ? (
+  const detail = current ? openCard(
     <>
       <DetailHeader
-        leading={<Icon name={KIND_ICON[currentEvent?.kind ?? 'other']} tone="muted" />}
+        leading={web ? kindMark(SIGN[currentEvent?.kind ?? 'other'], '') : <Icon name={KIND_ICON[currentEvent?.kind ?? 'other']} tone="muted" />}
         title={<bdi>{current.title || t('untitled')}</bdi>}
         titleWraps
         // The level, where the notice has one; what it is about is the first word of the line below.
         status={showsLevel(current) ? <StatusPill tone={levelTone(current)}>{t(`sev.${current.severity}`)}</StatusPill> : undefined}
         meta={
           <>
-            <span>{kindLabel(current)}</span>
-            {current.at && <When at={current.at} {...(web ? { text: shortWhen(current.at) } : {})} />}
-            {currentRead && metaWord(t('state.read'))}
+            <span>{current.from ? <><ComputerLink name={current.from.name} id={current.from.id} />{current.from.app ? <> · {isolated(current.from.app)}</> : null}</> : kindLabel(current)}</span>
+            {current.at && <BoxWhen at={current.at} inRow={web && [...needRows, ...view.rows].some((n) => n.id === current.id)} />}
+            {currentRead && !current.from && metaWord(t('state.read'))}
           </>
         }
       />
@@ -775,13 +841,14 @@ export function Inbox() {
           )}
           {/* The notice's picture above its words, when it has one. Else news from Hoody opens under the Hub's own drawn
               banner (no picture file); every other notice is its words. */}
-          {noticeBody(current.message, currentEvent?.kind === 'news', current.image)}
+          {noticeBody(plainMessage(current),currentEvent?.kind === 'news', current.image)}
           {/* What to do about it, right under the words (no footer far below a short notice): quiet secondary link before
               the primary accent action, then Mark read. Once a mark-read is pending or failed, the header meta line holds it. */}
           {(primary || secondary || (!current.read && !currentAck)) && (
             <Row gap={2} wrap>
               {secondary && leadButton(secondary, false)}
-              {primary && leadButton(primary, true)}
+              {primary && leadButton(primary, !current.from)}
+              {current.from && <Button chip={false} busy={fromComputers.busy} onPress={() => void dismiss(currentFold?.members ?? [current])}>{currentFold ? t('pc.dismissMany', { n: currentFold.members.length }) : t('pc.dismiss')}</Button>}
               {!current.read && !currentAck && (
                 <Button busy={markRead.running} onPress={() => void ack(current.id)}>
                   {t('read')}
@@ -791,8 +858,19 @@ export function Inbox() {
           )}
         </Stack>
       </DetailBody>
-    </>
+    </>, opened,
   ) : null;
+  useOpenTop(column, opened, current?.id);
+  /** Dismisses what a computer reported: its row goes, and its open detail with it. */
+  const dismiss = async (list: readonly Notice[]) => {
+    setDismissFailed(false);
+    const at = start();
+    const done = await fromComputers.dismiss(list);
+    if (!still(at)) return;
+    if (!done) return setDismissFailed(true);
+    for (const n of list) openedHere.rows.delete(n.id);
+    if (list.some((n) => n.id === openNow.current)) select(undefined,{ replace: true });
+  };
   const rowEntries = (n: Notice): RowActionEntry[] => {
     const lead = leadOf(n, eventOf(n).primary);
     const members = membersOf(n);
@@ -801,7 +879,7 @@ export function Inbox() {
     return [
       // Where the notice leads: the row's one word. On a phone the row keeps its words (the ⋯ has the way, and the opened
       // notice its button).
-      ...(lead ? [{ id: 'go', label: lead.label, inline: !(web && narrow), ...(lead.outside ? { icon: 'external' as const } : {}), onAction: () => follow(lead) }] : []),
+      ...(lead ? [{ id: 'go', label: lead.label, inline: !(web && narrow) && !n.from && !isBare(n), ...(lead.outside ? { icon: 'external' as const } : {}), onAction: () => follow(lead) }] : []),
       ...(unreadMembers.length > 0
         ? [
             {
@@ -816,6 +894,7 @@ export function Inbox() {
             },
           ]
         : []),
+      ...(n.from ? [{ id: 'dismiss', label: members.length > 1 ? t('pc.dismissMany', { n: members.length }) : t('pc.dismiss'), icon: 'x' as const, isDisabled: fromComputers.busy, onAction: () => void dismiss(members) }] : []),
     ];
   };
 
@@ -826,10 +905,10 @@ export function Inbox() {
   const noAccess = refused === 'TOKEN_SESSION_REFUSED' || refused === 'TOKEN_LACKS';
 
   // Every notice the account has, both reads together; undefined while either is not known.
-  const total = unread.data && archive.data ? unread.data.total + archive.data.total : undefined;
+  const total = unread.data && archive.data ? unread.data.total + archive.data.total + fromComputers.rows.length : undefined;
   // The unread among the rows the search and filters match: a read row kept under "Unread" (opened or marked here)
   // is a match but no longer unread, and one the filters leave out is no match at all. A fold counts each of its notices.
-  const unreadMatched = view.matchedRows.reduce((k, n) => k + membersOf(n).reduce((u, m) => u + (m.read ? 0 : 1), 0), 0);
+  const unreadMatched = [...needRows, ...view.matchedRows].reduce((k, n) => k + membersOf(n).reduce((u, m) => u + (m.read ? 0 : 1), 0), 0);
   const matchedAll = view.matchedRows.reduce((k, n) => k + membersOf(n).length, 0);
   // More notices than the reads brought (each its newest ones): the count then says of how many. Under a filter or a search
   // too: the older ones were never looked at, so "0 notices" alone would say more than the page knows.
@@ -845,89 +924,6 @@ export function Inbox() {
   const unreadNow = unread.data && unreadRows ? unread.data.total - (unread.data.rows.length - unreadRows.length) : undefined;
   const hidesUnread = unreadNow !== undefined && unreadMatched < unreadNow;
 
-  // The cards above the feed: show only cards that add real information (no empty-state echo or news-only repetition).
-  // More unread than this page read (the newest ones): the counts below are of those, and say so.
-  const partial = unread.data !== undefined && unread.data.total > unread.data.rows.length;
-  const needsRows = unreadRows?.filter((n) => eventOf(n).level === 'needs') ?? [];
-  const needs = needsRows.length;
-  // When "Needs you" leads the card, break down ONLY those needs-you notices so the counts sum to the heading.
-  const countSource = needs > 0 ? needsRows : (unreadRows ?? []);
-  const byKind = KINDS.map((k) => ({ kind: k, count: countSource.reduce((c, n) => c + (eventOf(n).kind === k ? 1 : 0), 0) })).filter((x) => x.count > 0);
-  // News still unread leads; one just marked read counts as read, though the list read last still names it.
-  const news = [...(unreadRows ?? []), ...(unread.data?.rows ?? []), ...(archive.data?.rows ?? [])].find((n) => eventOf(n).kind === 'news');
-  const onlyNews = (unreadRows?.length ?? 0) > 0 && unreadRows!.every((n) => eventOf(n).kind === 'news');
-  // "Show what needs you" shows exactly that: the one filter, no search, no other filter, page one.
-  const showNeeds = () => {
-    view.setQ('', { now: true });
-    go(links.needs);
-  };
-  // "Read it" shows the news beside its own row: the link names its notice alone (no filter), and a typed search goes too.
-  const readNews = () => {
-    if (!news) return;
-    view.setQ('', { now: true });
-    go(links.item(news.id));
-  };
-  const showUnreadCard = needs > 0 || ((unreadNow ?? 0) > 0 && !onlyNews);
-  const showNewsCard = !!news && !(onlyNews && unreadRows?.[0]?.id === news.id);
-  const cards: ActionCard[] = [
-    ...(showUnreadCard
-      ? [
-          {
-            id: 'unread',
-            icon: 'inbox' as const,
-            title: needs > 0 ? t(partial ? 'cards.needsMore' : 'cards.needs', { n: needs }) : t('cards.unread', { n: unreadNow ?? 0 }),
-            body: ((kinds: string) => (partial ? t('cards.inNewest', { n: unreadRows?.length ?? 0, kinds }) : kinds))(
-              byKind.map((x) => t('cards.kindCount', { n: x.count, kind: t(`kind.${x.kind}`) })).join(t('cards.join')),
-            ),
-            ...(needs > 0
-              ? {
-                  actions: (
-                    <Button size="sm" variant="primary" icon="filter" onPress={showNeeds}>
-                      {t('cards.showNeeds')}
-                    </Button>
-                  ),
-                }
-              : {}),
-          },
-        ]
-      : []),
-    ...(showNewsCard && news
-      ? [
-          {
-            id: 'news',
-            icon: 'logo' as const,
-            title: t('kind.news'),
-            body: isolated(news.title || t('untitled')),
-            actions: (
-              <Button size="sm" icon="arrow-right" onPress={readNews}>
-                {t('cards.newsOpen')}
-              </Button>
-            ),
-          },
-        ]
-      : []),
-    {
-      id: 'where',
-      icon: 'bell',
-      title: t('cards.where'),
-      body: t('cards.whereBody'),
-      actions: (
-        <Row gap={3} wrap>
-          <PageLinkTo page="notifications" href={links.learnSection('where')}>
-            {t('cards.whereOpen')}
-          </PageLinkTo>
-          <PageLinkTo page="notifications" href={links.learnSection('browser')}>
-            {t('cards.setUpAlerts')}
-          </PageLinkTo>
-        </Row>
-      ),
-    },
-  ];
-  // While a notice is open the pane beside it belongs to the feed: the cards come back when it closes. An address that
-  // names a notice this account no longer has (an old link) opens nothing, so the cards stay; that is known once both
-  // boxes have answered.
-  const nothingOpen = !selected || (!current && unread.data !== undefined && (archive.data !== undefined || archive.error != null));
-  const showCards = !noAccess && !noneAtAll && !narrow && unread.data !== undefined && nothingOpen;
   const views = usePageViews('inbox', noAccess ? undefined : tabUnread);
 
   // Mark all read stands in the list's toolbar with its number; what became of a press is said in the page header.
@@ -940,6 +936,7 @@ export function Inbox() {
   // unread when it arrives) never goes without that question. `drawn`: the rows the table shows now.
   const pressAll = (drawn: readonly Notice[]) => {
     const here = new Set(drawn.map((n) => n.id));
+    if (needRows.length + asksWaiting <= NEEDS_OPEN) for (const n of needRows) here.add(n.id);
     const list = (unread.data?.rows ?? []).filter((n) => ackOf(n.id) !== 'done');
     if (cappedUnread || (unreadTotal ?? 0) > ONE_BY_ONE_MAX || !list.every((n) => here.has(n.id))) return setAskAll(true);
     const at = start();
@@ -996,48 +993,73 @@ export function Inbox() {
     [useGroups, view.groups],
   );
 
-  return (
+  // What became of a press for the whole Inbox, in the page's head.
+  const said =
+    !noAccess && (allHeld || allShown !== null) ? (
+        <>
+          {/* wrap: once the header gives its actions a line of their own, a long outcome sentence wraps there
+              instead of running past the edge. The button itself is in the list's toolbar (markAll). */}
+          <OutcomeSlot
+            wrap
+            outcome={allShown}
+            detail={allShown === 'pending' ? t('ack.allPendingDetail') : allShown === 'failed' ? t('ack.allFailed') : undefined}
+            doneText={t('allRead')}
+            onCheck={checkAll}
+            onRetry={() => setAskAll(true)}
+          >
+            {null}
+          </OutcomeSlot>
+          {allHeld && <ForgetReadAll holds={allHolds} onForget={markAll.forget} overlayId="notifications-forget-all" />}
+        </>
+      ) : stoppedText ? (
+        <OutcomeSlot wrap outcome="failed" detail={stoppedText} /* noDetails: core answers each mark with an outcome, never an error object */>
+          {null}
+        </OutcomeSlot>
+      ) : undefined;
+  const unreadNeeds = needRows.length + asksWaiting;
+  // Where the person stands today: at the head of the list. The page's own sentence never changes.
+  const today = lifted && rows ? (unreadNeeds > 0 ? (cappedUnread ? t('needs.whyMore', { n: unreadNeeds }) : t('needs.whyFirst')) : dueUnknown ? t('needs.whyUnknown') : (unreadNow ?? 0) > 0 ? t('needs.whyNone') : t('needs.whyAll')) : undefined;
+  const lead = web ? (
+    <>
+      <PageLead title={t('title')} sign="bell" why={t('lead')} tabs={<PlaceLinks current="inbox" />} more={<>
+        {!phone && said}
+        {/* Also where every notice needs the person: the list, whose bar has this button, is away then. From here nothing says which rows are in sight, so more than those that need the person is always asked first. */}
+        {(phone || onlyNeeds) && showReadAll && <Button busy={markAll.running || bulkRunning} isDisabled={allUnsure} {...(allUnsure ? { disabledReason: t('readHeld') } : {})}
+          onPress={() => pressAll([])}>{t('readAll')}</Button>}
+        {/* The list's own bar is away with it: Refresh, and the way to the list with its search, filters, order and picking of several. */}
+        {onlyNeeds && <Button icon="search" onPress={() => setLook('1')}>{t('needs.find')}</Button>}
+        {onlyNeeds && <IconButton icon="reload" label={t('an.refresh')} onPress={() => { void unread.refetch(); void archive.refetch(); fromComputers.again(); }} />}
+      </>} />
+      {/* On a phone the head folds its buttons away; what became of a press stays in sight. */}
+      {phone && said}
+      <Faq faq={{ items: questions }} />
+    </>
+  ) : null;
+
+  return feedFrame(
     <ListDetailPage
       mode="side"
-      inspectorWidth={440}
+      inspectorWidth={web ? 400 : 440}
       storageKey="notifications"
-      views={views}
-      header={{
+      {...(web ? {} : { views })}
+      header={web ? undefined : {
         title: t('title'),
         subtitle: t('lead'),
         // The Inbox / Notices / Get notified tabs open directly under the header: their line closes it.
         tabsFollow: true,
         actions:
-          !noAccess && (allHeld || allShown !== null) ? (
-            <>
-              {/* wrap: once the header gives its actions a line of their own, a long outcome sentence wraps there
-                  instead of running past the edge. The button itself is in the list's toolbar (markAll). */}
-              <OutcomeSlot
-                wrap
-                outcome={allShown}
-                detail={allShown === 'pending' ? t('ack.allPendingDetail') : allShown === 'failed' ? t('ack.allFailed') : undefined}
-                doneText={t('allRead')}
-                onCheck={checkAll}
-                onRetry={() => setAskAll(true)}
-              >
-                {null}
-              </OutcomeSlot>
-              {allHeld && <ForgetReadAll holds={allHolds} onForget={markAll.forget} overlayId="notifications-forget-all" />}
-            </>
-          ) : stoppedText ? (
-            <OutcomeSlot wrap outcome="failed" detail={stoppedText} /* noDetails: core answers each mark with an outcome, never an error object */>
-              {null}
-            </OutcomeSlot>
-          ) : undefined,
+          said,
       }}
       toolbar={noAccess ? undefined : rowNotice}
       list={
         noAccess ? (
-          <NoAccessState title={t('token.title')} body={t('token.body')} signOut />
+          feedColumn(<>{lead}<NoAccessState title={t('token.title')} body={t('token.body')} signOut /></>)
         ) : (
-        <>
-          {showCards && cardsRow(<ActionCards label={t('cards.label')} cards={cards} equal />)}
-          <DataTable
+        feedColumn(<>
+          {lead}
+          {web ? <NeedsFirst beside={!!current} {...(phone || !current ? {} : { open: current.id })} rows={needRows} leadOf={(n) => leadOf(n, eventOf(n).primary)} read={(id) => void ack(id)} held={(id) => ackOf(id) !== undefined && ackOf(id) !== 'failed'} /> : <WaitingChats />}
+          <BotReports />
+          {!onlyNeeds && listCard(t(needRows.length > 0 ? 'list.others' : 'list.all'), <DataTable
             label={
               // No total yet (loading, or a read failed): name the list without a count, never "0 in all".
               total === undefined ? t('title') : t('allList', { n: total })
@@ -1048,7 +1070,7 @@ export function Inbox() {
             groups={tableGroups ?? []}
             // A feed at every width: the title, the whole sentence under it, and where it leads.
             presentation="list"
-            markAll={showReadAll ? { count: unreadNow ?? 0,label: hidesUnread ? t('readAllInbox') : undefined, busy: markAll.running || bulkRunning, isDisabled: allUnsure, disabledReason: allUnsure ? t('readHeld') : undefined, onPress: pressAll } : undefined}
+            markAll={showReadAll && !(web && phone) ? { count: unreadNow ?? 0,label: hidesUnread || (web && needRows.length > 0) ? t('readAllInbox') : undefined, busy: markAll.running || bulkRunning, isDisabled: allUnsure, disabledReason: allUnsure ? t('readHeld') : undefined, onPress: pressAll } : undefined}
             // The feed's one order switch (list rows have no column headers to sort by): in the toolbar, or in the
             // view menu when the toolbar is tight.
             toolbarActions={[
@@ -1069,7 +1091,9 @@ export function Inbox() {
                     : t('count.unread', { count: unreadMatched })
                 : cappedAll
                   ? t('count.shownNewest', { n: matchedAll, total: ofAll ?? 0 })
-                  : t('count.archive', { count: matchedAll })
+                  // Under "Needs you" with its own number, each day says how many it has: one more total would only stand beside the
+                  // button's number, which counts something else. Without days (all of one time) the total is the only number.
+                  : needRows.length > 0 && useGroups ? '' : t('count.archive', { count: matchedAll })
             }
             onRetry={() => {
               if (unread.error) void unread.refetch();
@@ -1078,6 +1102,7 @@ export function Inbox() {
             onRefresh={() => {
               void unread.refetch();
               void archive.refetch();
+              fromComputers.again();
             }}
             rowMark={(n) => messageRowMark(isUnread(n))}
             // Picking rows only serves Mark read: nothing to pick for while everything is read.
@@ -1089,8 +1114,9 @@ export function Inbox() {
             )}
             actions={rowEntries}
             menuRoom
+            {...(web ? { search: t('list.search') } : {})}
             storageKey="notifications"
-            fill
+            fill={!web}
             // Under "Unread" with nothing unread: good news, not a search that found nothing.
             noMatch={box === 'unread' && unreadTotal === 0 ? t('noneUnread') : undefined}
             empty={
@@ -1103,14 +1129,14 @@ export function Inbox() {
                 action={<Button onPress={() => go(links.learn)}>{t('h.tab.learn')}</Button>}
               />
             }
-          />
+          />, today)}
           {/* The browser-alert tip shows only when the "Where you get notified" card is not already in view and the list loaded. */}
-          {!showCards && !loading && !listError && hintRow(<NotifyHint kind="inbox" />)}
-          <AskReadAll isOpen={askAll} onClose={() => setAskAll(false)} onYes={() => void readAll()} overlayId="notifications-read-all" />
-        </>
+          {!loading && !listError && hintRow(<NotifyHint kind="inbox" />)}
+          <AskReadAll isOpen={askAll || (win === 'read-all' && showReadAll)} onClose={() => { setAskAll(false); if (win === 'read-all') setWin(undefined, { replace: true }); }} onYes={() => void readAll()} overlayId="notifications-read-all" />
+        </>, column)
         )
       }
       detail={noAccess ? null : detail}
-    />
+    />,
   );
 }

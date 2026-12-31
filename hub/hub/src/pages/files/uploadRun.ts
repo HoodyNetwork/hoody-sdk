@@ -29,7 +29,7 @@
 import { attemptFor, holdAttempt, mergeStoredChanges, onAuthPurge, PER_COMPUTER, sendFile, type AttemptHold } from '@core';
 import { useSyncExternalStore } from 'react';
 import { freshHash, freshListing, refreshFolders, UPLOAD_BY, uploadBlocks, uploadCall, uploadGate, uploadLock, uploadsOn, type FilesComputer, type HeldUpload } from './data';
-import { joinPath, partsOf } from './logic';
+import { joinPath, parentOf } from './logic';
 import { checkOf, MAX_UNKNOWN, verdictOf, type UploadEntry, type UploadMeta } from './upload';
 
 export type ItemState = 'queued' | 'hashing' | 'sending' | 'done' | 'taken' | 'refused' | 'unknown' | 'notSent';
@@ -39,6 +39,8 @@ export interface Item {
   readonly as: string;
   readonly size: number;
   readonly state: ItemState;
+  /** It takes the place of the file that had this ETag, and of no other; without it the file must be new. */
+  readonly ifMatch?: string;
   /** notSent/refused: why (STOPPED, CANCELLED, HELD_OVERLAP, a kit code...). */
   readonly code?: string;
 }
@@ -197,7 +199,7 @@ async function sendOne(c: FilesComputer, b: Batch, r: Run, item: Item, file: Blo
   const gateNow = () => { const g = uploadGate(c.id); if (g) { gatedBy = g; r.stop = r.stop ?? g; throw new Error(g); } };
   const o = await sendFile(call.route, {
     file,
-    create: true,
+    ...(item.ifMatch !== undefined ? { ifMatch: item.ifMatch } : { create: true as const }),
     target: call.target,
     params: call.params,
     signal: r.ac.signal,
@@ -317,7 +319,7 @@ async function admit(c: FilesComputer, id: string, folder: string, left: number)
   return { ok: true, run: { hold: h.hold, meta, v: 0, chain: Promise.resolve(), stop: null, ac: new AbortController(), freed: [] } };
 }
 
-export interface Pick { readonly as: string; readonly file: Blob }
+export interface Pick { readonly as: string; readonly file: Blob; readonly ifMatch?: string }
 
 /** Start, continue, cancel and check upload batches (one press each). */
 export function useUpload() {
@@ -325,7 +327,7 @@ export function useUpload() {
     /** Upload `picks` (already planned: names checked, Skip left out) into `folder` on `c`. */
     async start(c: FilesComputer, folder: string, picks: readonly Pick[]): Promise<Batch> {
       const id = newId();
-      const items: Item[] = picks.map((p, i) => ({ i, as: p.as, size: p.file.size, state: 'queued' }));
+      const items: Item[] = picks.map((p, i) => ({ i, as: p.as, size: p.file.size, state: 'queued', ...(p.ifMatch !== undefined ? { ifMatch: p.ifMatch } : {}) }));
       files.set(id, picks.map((p) => p.file));
       put({ id, computer: c.id, computerName: c.name, folder, items, phase: 'running' });
       const a = await admit(c, id, folder, items.length);
@@ -405,10 +407,13 @@ export function useUpload() {
       const m = held.meta;
       const h = attemptFor(held.hold.id, UPLOAD_BY);
       if (!m || !h || m.computer !== c.id || held.hold.inFlight) return false;
-      const listing = await freshListing(c, m.folder);
+      // A file of an uploaded folder is in a folder of its own further down: each of these is read once.
+      const read = new Map<string, Awaited<ReturnType<typeof freshListing>>>();
+      for (const at of new Set(m.files.map((e) => parentOf(e.path)))) read.set(at, await freshListing(c, at));
       const settled: UploadEntry[] = [];
       let absent = 0, partial = 0, other = 0, undecided = 0;
       for (const e of m.files) {
+        const listing = read.get(parentOf(e.path));
         let k = checkOf(e, listing, undefined);
         if (k.at === 'reading' && k.hash) k = checkOf(e, listing, await freshHash(c, e.path));
         if (k.at === 'uploaded') settled.push(e);
@@ -427,8 +432,7 @@ export function useUpload() {
       for (const s of settled) {
         notes.push({ key: `${s.id}:check`, computer: c.id, path: s.path, found: 'uploaded' });
         const b = batches.get(m.batch);
-        const name = partsOf(s.path).at(-1);
-        const it = b?.items.find((x) => x.as === name && x.state === 'unknown');
+        const it = b?.items.find((x) => joinPath(b.folder, x.as) === s.path && x.state === 'unknown');
         if (b && it) setItem(b.id, it.i, { state: 'done' });
       }
       bump();

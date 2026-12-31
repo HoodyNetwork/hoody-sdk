@@ -24,7 +24,7 @@ import {
   CardGrid,
   PickCard,
   Popover,
-  ComputerMark,
+  SignText,
   CardScope,
   Dialog,
   Facts,
@@ -46,6 +46,7 @@ import {
   openOutside,
   useContainerNarrow,
   useDataView,
+  useShellData,
   useStrings,
   type RowActionEntry,
   type TableGroup,
@@ -60,12 +61,13 @@ import s from '../parts/parts.module.css';
 import { type T, launchOf, opensWord, sourceWord } from '../parts/words';
 import strings from '../strings.en.json';
 import { GitHubPane } from '../github/GitHubPane';
-import { PlainMarks } from '../github/marks';
 import { AgentsPane } from './AgentsPane';
+import { BoardAppsCards } from './BoardApps';
+import type { Placement } from './placement';
 import { findOutcome } from './findOutcome';
 import { type LaunchPick, type PickHost, itemKey, openable, useDrawn } from './pick';
 import { AppMark, LaunchEnd, LaunchList, cardMark } from './LaunchList';
-import { RecentSection } from './RecentSection';
+import { RECENT_MAX, RecentSection } from './RecentSection';
 import { LINK_ACTIONS, cellActionOf, hrefFor } from './RowPrimary';
 import type { Apps } from './useApps';
 import type { LauncherCards } from './AppLauncher';
@@ -75,6 +77,7 @@ const findCol = createColumnHelper<Item>();
 const NONE: readonly Item[] = [];
 /** How long typing pauses before the catalogue and the sources are asked. */
 export const FIND_DEBOUNCE_MS = 300;
+const nowhere = () => undefined;
 /** Rows the compact list adds per "Show more". */
 const LIST_STEP = 50;
 
@@ -103,6 +106,8 @@ export interface FindPaneProps {
   /** The tiles' "Choose options before opening", kept by the host (it outlives the pane while Options is shown). */
   optionsFirst?: boolean;
   onOptionsFirst?: (on: boolean) => void;
+  /** With `cards`: an app that runs already goes to its place at once. */
+  onPlaced?: ((at: Placement, key: string) => void) | undefined;
   /** Programs' drawer: the pane is a picker (launch/pick.ts). The drawer draws the From GitHub step's Back and the
    *  primary; give `view` and `onView` with it. */
   pick?: PickHost | undefined;
@@ -112,7 +117,7 @@ export interface FindPaneProps {
 export type FindView = 'find' | 'github';
 
 /** Source for Details and for compact search results without group headings. */
-const whereOf = (t: T, i: Item): string => (i.type === 'starter' ? t('src.catalogue') : sourceWord(t, i.provider));
+const whereOf = (t: T, i: Item, computer: string): string => (i.type === 'starter' ? t('src.catalogue') : sourceWord(t, i.provider, computer));
 
 export { openable };
 
@@ -127,7 +132,7 @@ const resultGroupOf = (i: Item): ResultGroup => {
  *  with the kit's own word match (every word, any order, accents and case folded). */
 const agentsNamed = (q: string): string[] => AGENTS.filter((x) => matchesSearch([x.name, x.exe], q)).map((x) => x.id);
 
-export function FindPane({ a, target, initialQ = '', variant = 'table', onQuery, view: viewIn, onView, cwd, gh, onGh, search = true, cards, optionsFirst, onOptionsFirst, pick }: FindPaneProps) {
+export function FindPane({ a, target, initialQ = '', variant = 'table', onQuery, view: viewIn, onView, cwd, gh, onGh, search = true, cards, optionsFirst, onOptionsFirst, onPlaced, pick }: FindPaneProps) {
   const t = useStrings(strings);
   const [viewOwn, setViewOwn] = useState<FindView>('find');
   // A host that shows the parts as cards chooses the mode itself (its own tabs).
@@ -157,20 +162,21 @@ export function FindPane({ a, target, initialQ = '', variant = 'table', onQuery,
   }, [initialQ]);
   const [category, setCategory] = useState<CategoryOption>('all');
   const computer = useLaunchComputer(target).data ?? null;
-  const name = computer?.name || t('launch.thisComputer');
+  // The name in the list of computers: known at once, and the one of the computer picked in this window.
+  const listed = useShellData().computers.find((c) => c.id === target?.container.id)?.name;
+  const name = listed || computer?.name || t('launch.thisComputer');
   // A host with its own field supplies the current words directly, so ReadyFind can reject stale results.
   const find = (
-    <ReadyFind a={a} target={target} variant={variant} search={search} q={search ? q : initialQ} setQ={setQ} optionsFirst={optionsFirst} onOptionsFirst={onOptionsFirst} category={category} setCategory={setCategory} computer={name} onGitHub={() => (cards?.toGitHub ? cards.toGitHub() : setShown('github'))} cards={cards} pick={cards ? undefined : pick} />
+    <ReadyFind onPlaced={onPlaced} a={a} target={target} variant={variant} search={search} q={search ? q : initialQ} setQ={setQ} optionsFirst={optionsFirst} onOptionsFirst={onOptionsFirst} category={category} setCategory={setCategory} computer={name} onGitHub={() => (cards?.toGitHub ? cards.toGitHub() : setShown('github'))} cards={cards} pick={cards ? undefined : pick} />
   );
 
   return (
     <div className={cards ? (shown === 'github' ? l.hosted : l.bare) : variant === 'list' ? `${l.find} ${l.findList}` : l.find}>
       {cards || pick ? null : <p className={l.subtitle}>
-        <ComputerMark color={computer?.color} />
-        <span>
+        <SignText sign={{ computer: computer?.color }}>
           {t('launch.subtitle', { computer: name })}
           {cwd ? ` ${t('launch.subtitleHere', { folder: cwd })}` : ''}
-        </span>
+        </SignText>
       </p>}
       {cards || pick ? null : <SegmentedControl<FindView>
         label={t('launch.mode')}
@@ -179,10 +185,9 @@ export function FindPane({ a, target, initialQ = '', variant = 'table', onQuery,
         onChange={setShown}
         fullWidth
       />}
+      {/* layout.explainGap counts this pane's older texts in AppLauncher.tsx: no wrapper hides them from the rule any more. */}
       {shown === 'github' ? (
-        <PlainMarks.Provider value={!!cards}>
-          <GitHubPane a={a} target={target} {...(onGh ? { ready: gh, onReady: onGh } : {})} compact={!!cards} {...(cards?.onGhText ? { text: cards.ghText ?? '', onText: cards.onGhText, onLibraryCount: cards.onLibraryCount } : {})} />
-        </PlainMarks.Provider>
+        <GitHubPane a={a} target={target} {...(onGh ? { ready: gh, onReady: onGh } : {})} compact={!!cards} {...(cards?.onGhText ? { text: cards.ghText ?? '', onText: cards.onGhText, onLibraryCount: cards.onLibraryCount } : {})} />
       ) : (
         cards ? find : <CardScope panelSections>{find}</CardScope>
       )}
@@ -206,6 +211,7 @@ interface ReadyFindProps {
   cards?: LauncherCards | undefined;
   optionsFirst?: boolean | undefined;
   onOptionsFirst?: ((on: boolean) => void) | undefined;
+  onPlaced: FindPaneProps['onPlaced'];
   pick?: PickHost | undefined;
 }
 
@@ -220,7 +226,7 @@ function rowSignal(t: T, i: Item, installed: ReadonlySet<string>): string | null
   return onComputer ? t('avail.installed') : null;
 }
 
-function ReadyFind({ a: raw, target, variant, search, q, setQ, category, setCategory, computer, onGitHub, cards, optionsFirst, onOptionsFirst, pick }: ReadyFindProps) {
+function ReadyFind({ a: raw, target, variant, search, q, setQ, category, setCategory, computer, onGitHub, cards, optionsFirst, onOptionsFirst, onPlaced, pick }: ReadyFindProps) {
   const t = useStrings(strings);
   const [showAll, setShowAll] = useState(false);
   // The tiles view: a press shows the app's Options before it opens (one switch for the whole kind, no control per
@@ -297,19 +303,37 @@ function ReadyFind({ a: raw, target, variant, search, q, setQ, category, setCate
   // A pick belongs to the list it was made in: new words, another category or the hidden rows shown start with none.
   const onPick = useRef(pick?.onPick);
   onPick.current = pick?.onPick;
+  const chosen = pick?.chosen;
+  const dropped = useRef<typeof chosen>(undefined);
   useEffect(() => {
     setFolded([]);
+    dropped.current = chosen;
     onPick.current?.(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the pick as it was when the list changed
   }, [q, category, showAll]);
   // A found app's pick follows its row: a row that changed is picked as it is now (on the computer it was picked on). One
   // the table no longer draws is dropped by the drawer (pick.ts), so Open app is off until the next pick.
-  const chosen = pick?.chosen;
   useEffect(() => {
-    if (chosen?.kind !== 'item') return;
+    // Just dropped above, in this same pass: its row in the new list does not bring it back.
+    if (chosen?.kind !== 'item' || chosen === dropped.current) return;
     const now = drawnList.find((x) => itemKey(x) === chosen.key);
     if (now && now !== chosen.item) onPick.current?.({ ...chosen, item: now });
   }, [drawnList, chosen]);
   const [detailKey, setDetailKey] = useState<string>();
+  // Resolve catalogue links against the displayed results only, never from a typed command.
+  const landing = useRef({ cid: a.cid, q });
+  useEffect(() => {
+    const name = pick?.windowName;
+    if (!name || !/^(details|options|share)-starter:/.test(name)) return;
+    if (catalog.isPending) return;
+    pick?.takeWindow?.();
+    if (landing.current.cid !== a.cid || landing.current.q !== q || qSent !== q) return;
+    const item = drawnList.find((i) => i.type === 'starter' && itemKey(i) === name.slice(name.indexOf('-') + 1));
+    if (!item) return;
+    if (name.startsWith('details-')) setDetailKey(itemKey(item));
+    else if (openable(item) && name.startsWith('options-')) a.latest.current.setOptions(item);
+    else if (openable(item) && a.needsShare(item)) a.setShare({ item, o: {} });
+  }, [a, catalog.isPending, drawnList, pick, q, qSent]);
   const detail = detailKey ? drawnList.find((i) => itemKey(i) === detailKey) : undefined;
   const picker = !!pick;
   const latest = a.latest;
@@ -343,7 +367,7 @@ function ReadyFind({ a: raw, target, variant, search, q, setQ, category, setCate
         meta: { pinned: true, list: 'primary' },
         cell: ({ row }) => <bdi>{row.original.name}</bdi>,
       }),
-      findCol.accessor((i) => whereOf(t, i), {
+      findCol.accessor((i) => whereOf(t, i, computer), {
         id: 'source',
         header: t('col.source'),
         meta: { width: '150px', priority: 2, list: 'status' },
@@ -368,7 +392,7 @@ function ReadyFind({ a: raw, target, variant, search, q, setQ, category, setCate
         cell: ({ row }) => {
           const i = row.original;
           const summary = [
-            resultGroupOf(i) === 'other' ? whereOf(t, i) : '',
+            resultGroupOf(i) === 'other' ? whereOf(t, i, computer) : '',
             opensWord(t, i.opensIn),
             i.shares ? t('chip.shares') : i.description,
           ].filter(Boolean).join(' · ');
@@ -376,7 +400,7 @@ function ReadyFind({ a: raw, target, variant, search, q, setQ, category, setCate
         },
       }),
     ],
-    [t, latest, picker, installed],
+    [t, latest, picker, installed, computer],
   );
 
   // The Find list is local (client mode), so the header sorts it. Its rows already answer `q` (the
@@ -437,7 +461,7 @@ function ReadyFind({ a: raw, target, variant, search, q, setQ, category, setCate
             <span className={l.rowText}>
               <span className={l.rowName}>{i.name}</span>
               <span className={l.rowMeta}>
-                {long ? <StatusPill>{whereOf(t, i)}</StatusPill> : null}
+                {long ? <StatusPill wrap>{whereOf(t, i, computer)}</StatusPill> : null}
                 {i.shares ? <StatusPill plain tip={t('chip.sharesTip')}>{t('chip.shares')}</StatusPill> : null}
                 {!i.runnable ? t('row.notApp') : i.unsure ? t('row.maybe') : i.type === 'starter' && !i.ready ? t('row.unavailable') : opensWord(t, i.opensIn)}
               </span>
@@ -516,7 +540,9 @@ function ReadyFind({ a: raw, target, variant, search, q, setQ, category, setCate
 
   // The host's tabs show how many apps the words keep and how many were opened here.
   const agentN = agentsFor === undefined ? AGENTS.length : agentsFor.length;
-  const countApps = (catalog.isPending ? 0 : list.length) + agentN;
+  // For typed words the apps opened here that they name stand among the finds, so they count as well.
+  const recentN = q.trim() ? Math.min(RECENT_MAX, a.rows.filter((r) => matchesSearch([r.name], q)).length) : 0;
+  const countApps = (catalog.isPending ? 0 : list.length) + agentN + recentN;
   const countRecent = a.rows.length;
   // With nothing typed the list is the whole catalogue: what one press installs.
   const countReady = q.trim() || catalog.isPending || catalog.error ? null : starters.length;
@@ -531,7 +557,7 @@ function ReadyFind({ a: raw, target, variant, search, q, setQ, category, setCate
         title={i.name}
         mark={cardMark(cards, i.name, i.type === 'starter' ? i.id : undefined, i.agent)}
         end={!i.runnable ? undefined : <StatusPill><bdi className={s.appState}>{i.unsure ? t('row.maybe') : i.type === 'starter' && !i.ready ? t('row.unavailable') : opensWord(t, i.opensIn)}</bdi></StatusPill>}
-        note={i.description || whereOf(t, i)}
+        note={i.description || whereOf(t, i, computer)}
       />
     );
     const grid = (id: string, title: string, items: readonly Item[]) =>
@@ -543,10 +569,13 @@ function ReadyFind({ a: raw, target, variant, search, q, setQ, category, setCate
     const gh = [{ id: 'github' }];
     return (
       <>
-        {cards.show !== 'apps' ? <RecentSection a={a} computer={computer} cards={cards} q={q} /> : null}
+        {cards.show !== 'apps' && (q.trim() || cards.show === 'recent') ? <RecentSection a={a} computer={computer} cards={cards} q={q} /> : null}
         {cards.show !== 'recent' ? (
           <>
-            {agentN > 0 ? (
+            {/* `raw`: these tiles answer no typed words, so a press on one (or its later answer) is never held for them. */}
+            {!target ? null : <BoardAppsCards hidden={q.trim() !== ''} a={raw} target={target} computer={computer} grid={cards.grid} card={cards.card} onShelf={cards.onShelf} asked={cards.asked} onInstall={cards.onInstall} onPlaced={onPlaced ?? nowhere}
+              after={(shown) => <RecentSection a={a} computer={computer} cards={cards} but={shown} />} />}
+            {q.trim() && agentN > 0 ? (
               <AnatomySection id="launch-agents" title={t('cards.count', { title: t('agents.tab'), count: agentN })}>
                 <AgentsPane a={a} target={target} {...(agentsFor ? { only: agentsFor } : {})} cards={cards} />
               </AnatomySection>
@@ -559,7 +588,7 @@ function ReadyFind({ a: raw, target, variant, search, q, setQ, category, setCate
             {/* Where the words were looked for, after what they found. */}
             {long && find ? (
               <AnatomySection id="launch-sources" title={t('src.strip')}>
-                <div className={l.sources}><SourceStrip view={fv} showAll={showAll} onToggleAll={() => setShowAll(!showAll)} onRetry={(k) => retry(k)} /></div>
+                <div className={l.sources}><SourceStrip computer={computer} view={fv} showAll={showAll} onToggleAll={() => setShowAll(!showAll)} onRetry={(k) => retry(k)} /></div>
               </AnatomySection>
             ) : null}
             {catalog.isPending || !q.trim() || list.length === 0 ? null : (
@@ -638,7 +667,7 @@ function ReadyFind({ a: raw, target, variant, search, q, setQ, category, setCate
               {catalog.error ? catalogFailed('compact') : null}
               {/* The picker folds the sources into one button in the list's toolbar; a list with no rows draws no toolbar, so
                   there the sources and their Try again stand above the empty list, as its words say. */}
-              {find && (!pick || list.length === 0) ? <SourceStrip view={fv} showAll={showAll} onToggleAll={() => setShowAll(!showAll)} onRetry={(k) => retry(k)} {...(pick ? { toggle: false } : {})} /> : null}
+              {find && (!pick || list.length === 0) ? <SourceStrip computer={computer} view={fv} showAll={showAll} onToggleAll={() => setShowAll(!showAll)} onRetry={(k) => retry(k)} {...(pick ? { toggle: false } : {})} /> : null}
               {/* Nothing found is said by the empty list below, with where it looked; the line above would repeat it. */}
               {note && note.key !== 'none' ? (
                 <p className={s.note} role="status" /* reason: a one-line search hint above the list; the sources' outcomes live in SourceStrip */>
@@ -651,7 +680,7 @@ function ReadyFind({ a: raw, target, variant, search, q, setQ, category, setCate
                     <Row justify="between" wrap>
                       <RowNote>{t('count', { count: list.length })}</RowNote>
                       <Row>
-                        {find ? <SourcesButton view={fv} showAll={showAll} onToggleAll={() => setShowAll(!showAll)} onRetry={(k) => retry(k)} /> : null}
+                        {find ? <SourcesButton computer={computer} openAsked={pick?.windowName === 'sources'} takeWindow={pick?.takeWindow} view={fv} showAll={showAll} onToggleAll={() => setShowAll(!showAll)} onRetry={(k) => retry(k)} /> : null}
                         <IconButton icon="reload" label={t('launch.refresh')} onPress={() => (find ? retry() : void catalog.refetch())} />
                       </Row>
                     </Row>
@@ -694,13 +723,13 @@ function ReadyFind({ a: raw, target, variant, search, q, setQ, category, setCate
         </>
       )}
       {detail ? (
-        <Dialog overlayId="apps-launch-details" title={detail.name} isOpen onOpenChange={() => setDetailKey(undefined)}
+        <Dialog sign="apps" overlayId="apps-launch-details" title={detail.name} isOpen onOpenChange={() => setDetailKey(undefined)}
           body={detail.description || undefined} cancelLabel={t('launch.close')}>
           <Facts layout="spec" items={[
-            { label: t('col.source'), value: whereOf(t, detail) },
+            { label: t('col.source'), value: whereOf(t, detail, computer) },
             { label: t('col.opens'), value: opensWord(t, detail.opensIn) },
             ...(detail.detail ? [{ label: t('act.details'), value: detail.detail }] : []),
-            ...(detail.also.length ? [{ label: t('launch.also'), value: detail.also.map((k) => sourceWord(t, k as 'nix')).join(', ') }] : []),
+            ...(detail.also.length ? [{ label: t('launch.also'), value: detail.also.map((k) => sourceWord(t, k as 'nix', computer)).join(', ') }] : []),
           ]} />
           {detail.shares ? <RowNote>{t('chip.sharesTip')}</RowNote> : null}
           {detail.type === 'starter' && !detail.ready ? <RowNote>{t('avail.unavailable.tip')}</RowNote> : null}
@@ -782,11 +811,17 @@ function findActions(t: ReturnType<typeof useStrings<typeof strings>>, latest: A
 
 /** The picker's search sources in one button (its one filter row never wraps): the popover lists every source with its
  *  count, zero included, or its state, and Try again for the ones that didn't answer. */
-function SourcesButton({ view, showAll, onToggleAll, onRetry }: { view: FindResult; showAll: boolean; onToggleAll: () => void; onRetry: (kinds: FindSource[]) => void }) {
+function SourcesButton({ computer, view, showAll, onToggleAll, onRetry, openAsked, takeWindow }: { computer: string; openAsked?: boolean; takeWindow?: () => void; view: FindResult; showAll: boolean; onToggleAll: () => void; onRetry: (kinds: FindSource[]) => void }) {
   const t = useStrings(strings);
+  const [open, setOpen] = useState(!!openAsked);
+  useEffect(() => {
+    if (openAsked) takeWindow?.();
+  }, [openAsked, takeWindow]);
   const trouble = view.statuses.some((x) => x.state === 'failed' || x.state === 'warming');
   return (
     <Popover
+      isOpen={open}
+      onOpenChange={setOpen}
       label={t('src.strip')}
       title={t('src.strip')}
       width="lg"
@@ -797,7 +832,7 @@ function SourcesButton({ view, showAll, onToggleAll, onRetry }: { view: FindResu
         </Button>
       }
     >
-      <SourceStrip view={view} showAll={showAll} onToggleAll={onToggleAll} onRetry={onRetry} toggle={false} />
+      <SourceStrip computer={computer} view={view} showAll={showAll} onToggleAll={onToggleAll} onRetry={onRetry} toggle={false} />
     </Popover>
   );
 }
@@ -821,7 +856,7 @@ function RowActions({ a, i }: { a: Apps; i: Item }) {
       <Button size="sm" variant="row" onPress={() => a.latest.current.open(i)}>
         {t('act.open')}
       </Button>
-      <ActionMenu label={t('act.menu', { name: i.name })} size="sm" items={[{ id: 'options', label: t('act.options'), opens: true, onAction: () => a.latest.current.setOptions(i) }]} />
+      <ActionMenu label={t('act.menu', { name: i.name })} about={{ name: i.name, sign: 'window' }} size="sm" items={[{ id: 'options', label: t('act.options'), opens: true, onAction: () => a.latest.current.setOptions(i) }]} />
     </span>
   );
 }

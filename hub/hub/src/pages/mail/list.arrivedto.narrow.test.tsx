@@ -32,16 +32,17 @@ describe('where an email reached the person, on a phone', () => {
   it('the three catch-all arrivals show the plain tag; no address, no "to …", no button for it', async () => {
     await openInbox(world({ arrivals: true }));
     await waitFor(() => expect(screen.getAllByText('Catch-all')).toHaveLength(3), WAIT);
-    expect(screen.queryByText(/hello-desk@|orders@ada\.example\.test|shop@ada\.hoody\.email/)).toBeNull();
+    expect(screen.queryByText(/hello-desk@|alerts@ada\.example\.test|signups@ada\.hoody\.email/)).toBeNull();
     expect(screen.queryByText((text) => text.startsWith('to '))).toBeNull();
-    expect(screen.queryByRole('button', { name: /Catch-all/ })).toBeNull();
+    // The whole line is one button that opens the email; the tag is no button of its own.
+    expect(screen.getAllByText('Catch-all').every((el) => el.closest('button')?.hasAttribute('data-email'))).toBe(true);
   });
 
   // Text only: a separator drawn by the stylesheet is not seen here (the page's screenshots measure that one).
   it('the tag has no separator text before it, and sits after the +tag in one place', async () => {
     await openInbox(world({ arrivals: true }));
     await waitFor(() => expect(screen.getAllByText('Catch-all')).toHaveLength(3), WAIT);
-    const rows = screen.getAllByText('Catch-all').map((el) => el.closest('tr'));
+    const rows = screen.getAllByText('Catch-all').map((el) => el.closest('li'));
     expect(rows.every((r) => r !== null)).toBe(true);
     for (const r of rows) expect(r?.textContent ?? '').not.toContain('·');
     // m0007 (+github) came to a +tag form of a catch-all name: its +tag, then the Catch-all tag.

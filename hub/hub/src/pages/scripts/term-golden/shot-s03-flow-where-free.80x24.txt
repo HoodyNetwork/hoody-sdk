@@ -14,7 +14,7 @@
  When it runs                                                                 █
  ┌────────────────────────────────────┐ ┌────────────────────────────────────┐█
  │ (•) Only when its address is       │ │ ( ) Also on a schedule             │█
- │     called                         │ │     It also runs by itself at the  │▀
+ │     called                         │ │     It also runs by itself at the  │
  │     It runs each time someone or a │ │     times you set, and still       │
  │     program calls its address.     │ │     answers its address.           │
  └────────────────────────────────────┘ └────────────────────────────────────┘

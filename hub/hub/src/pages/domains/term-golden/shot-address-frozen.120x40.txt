@@ -10,7 +10,7 @@
  Vault                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
                        │
 On atlas ▾             │ State                                         ✗ Stopped by Hoody                   [Turn off]
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │ Computer

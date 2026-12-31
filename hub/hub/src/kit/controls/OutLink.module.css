@@ -1,0 +1,11 @@
+/* No box of its own: the two stand in the row as before. */
+.both { display: contents; }
+
+/* The room below is wider than the gap to the buttons above, so the line belongs to them and not to what follows. */
+.address {
+  min-inline-size: 0;
+  padding-block-end: var(--sp-2);
+  color: var(--hx-muted);
+  font: var(--t-small);
+  overflow-wrap: anywhere;
+}

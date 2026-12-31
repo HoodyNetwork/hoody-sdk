@@ -1,7 +1,7 @@
 // The sticky section index on the left (a plain horizontal tab strip on narrow screens), in the kit's section-menu
 // look. On narrow viewports it drops item icons and trailing chevrons so active tabs stay underlined text without fills.
 import { hostEnv } from '@core';
-import { Kbd, RowNote, SectionMenuItem, useStrings, type IconName } from '@kit';
+import { Kbd, RowNote, SectionMenuItem, useStrings, type IconName, type PixelSignName } from '@kit';
 import { useEffect, useRef } from 'react';
 import { links } from '../links';
 import type { SectionId } from '../logic';
@@ -12,6 +12,11 @@ import s from './guide.module.css';
 const sectionIcons: Record<SectionId, IconName> = {
   ask: 'sparkle', connect: 'extension', skills: 'skill', build: 'file-code', links: 'link', bots: 'bot',
   tools: 'apps', try: 'play', realms: 'realm', topics: 'guide', keys: 'command', look: 'sun',
+};
+
+const signs: Record<SectionId, PixelSignName> = {
+  ask: 'ai', connect: 'plug', skills: 'book', build: 'terminal', links: 'web', bots: 'bot',
+  tools: 'hub', try: 'bolt', realms: 'office', topics: 'list', keys: 'laptop', look: 'window',
 };
 
 interface Props {
@@ -91,6 +96,7 @@ export function SectionNav({ sections, current, onPick }: Props) {
             href={`#${links.section(id)}`}
             current={id === current}
             // Strip tabs omit icons and trailing chevrons so the active tab stays a plain underlined tab, never a grey button.
+            pixel={!strip && hostEnv().browserPage === true ? signs[id] : undefined}
             icon={strip ? undefined : sectionIcons[id]}
             chevron={!strip}
             aria-current={id === current ? 'location' : undefined}

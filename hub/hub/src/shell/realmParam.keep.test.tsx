@@ -2,6 +2,7 @@
 // route shows waits; a page kept loaded (the Board's running broadcast) stays mounted and hidden, its state intact. An id
 // that turns out unknown leaves it exactly as it was. And the route's own kept page, linked into one of its own
 // subroutes, keeps reading the location it was showing until the wait ends.
+import '@app/fixtures';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';

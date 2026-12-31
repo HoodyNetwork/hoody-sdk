@@ -1,0 +1,6 @@
+{
+  "open": "{{at}} botunu Telegram'da aç",
+  "copy": "@adını kopyala",
+  "reading": "Adı {{app}} üzerinden okunuyor…",
+  "unread": "Adı {{app}} üzerinden okunamadı: {{why}}"
+}

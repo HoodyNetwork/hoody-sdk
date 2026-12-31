@@ -1,5 +1,13 @@
 {
   "tab": "操作部品",
+  "frame.title": "コントロールのサイズ",
+  "frame.meta": "行全体のサイズを変更します。どちらのサイズでもタッチ領域の広さは変わりません。",
+  "frame.regular": "標準",
+  "frame.compact": "コンパクト",
+  "frame.reset": "例をリセット",
+  "filter.label": "コントロール",
+  "filter.all": "すべてのコントロール",
+  "filter.empty": "一致するコントロールがありません。別のものを選ぶか検索をクリアしてください。",
   "sec.soft": "無効と理由の表示",
   "sec.softDesc": "無効でもフォーカスでき、理由を表示する操作部品です。フォーム、リンク、トリガーとして使っても動作しません。",
   "label.reason": "先にコンピューターを停止",
@@ -34,13 +42,5 @@
   "label.radio": "プラン",
   "label.tabs": "セクション",
   "sec.tabsRow": "ツールバーの操作部品と同じ行のタブ",
-  "sec.tabsRowDesc": "toolbarRow：タブと前後の操作部品は同じ高さで、一列にそろいます。",
-  "frame.title": "コントロールのサイズ",
-  "frame.meta": "行全体のサイズを変更します。どちらのサイズでもタッチ領域の広さは変わりません。",
-  "frame.regular": "標準",
-  "frame.compact": "コンパクト",
-  "frame.reset": "例をリセット",
-  "filter.label": "コントロール",
-  "filter.all": "すべてのコントロール",
-  "filter.empty": "一致するコントロールがありません。別のものを選ぶか検索をクリアしてください。"
+  "sec.tabsRowDesc": "toolbarRow：タブと前後の操作部品は同じ高さで、一列にそろいます。"
 }

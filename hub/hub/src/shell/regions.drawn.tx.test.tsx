@@ -14,6 +14,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { openAskDock, useAskDock } from '@kit/ask';
 import { previewTheme } from '@core/themeApply';
 import { HUB_LANGUAGES } from '@kit/lang';
+import '../app/fixtures'; // the shell reads the sample data
 import { definePage, type PageManifest } from '@kit/page';
 import { CURRENT } from '@kit/theme/v3/catalogue';
 import { buildFull } from '@kit/theme/v3/documents';
@@ -29,6 +30,7 @@ vi.mock('../ask', () => ({
   focusAsk: () => false,
   askHasFocus: () => false,
   useAskWaiting: () => false,
+  useOpenGates: () => new Set<string>(),
   useAskActivityLabel: () => ({ activity: null, label: '' }),
 }));
 
@@ -174,9 +176,10 @@ describe('a phone tier with tabbar "none" draws no tab bar; navAt "inline" draws
 
 describe('the top bar draws the parts the tier names, and the account menu always', () => {
   const bar = () => document.querySelector('header')!;
-  /** The controls in the bar, by their names. */
-  const names = () => [...bar().querySelectorAll('button, a')].map((x) => x.getAttribute('aria-label') ?? x.textContent ?? '');
-  const field = () => bar().querySelector('[data-step]');
+  /** The controls in the bar, by their names. Not the hidden one the kit's Popover keeps where it has no button of its own. */
+  const names = () => [...bar().querySelectorAll('button:not([hidden]), a')].map((x) => x.getAttribute('aria-label') ?? x.textContent ?? '');
+  /** The search field: the Hub's own bar marks its place, a design's bar the field's width step. */
+  const field = () => bar().querySelector('[data-hub-bar-field] button, [data-step]');
   const account = () => screen.queryByRole('button', { name: words['top.account'] });
   const withZones = (zones: string[]) => {
     const d = fullJson();

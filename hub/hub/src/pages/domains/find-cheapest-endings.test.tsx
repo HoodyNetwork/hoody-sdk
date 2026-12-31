@@ -1,8 +1,7 @@
-// Vitest: Find a domain's "More low-priced endings" row under the popular strip (Suggested). It lists the endings with
-// the lowest first year (a running discount counted), cheapest first, and skips the popular ones; one that renews at
-// twice the first year or more is among them, its card saying so with a warning. It is hidden while the catalogue loads
-// or when it cannot be read, as the popular strip is.
-// Under Cheapest first year an empty box shows one "Cheapest endings" row instead: the first endings that choice checks.
+// Vitest: the endings on Find a domain. cheapestEndings lists the lowest first years (a running discount counted). On the
+// web the whole price list stands under the field: popular endings first, one press sorts by first year, and an ending that
+// renews at twice the first year or more warns. Which endings a bare name is checked with is chosen behind the filter sign.
+// (The terminal keeps its choice under the field: find-cheapest.term.test.tsx.)
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, renderPage, screen, userEvent, waitFor } from '@app/testing';
 import { reply, type FixtureAnswer } from '@core';
@@ -54,82 +53,64 @@ const CATALOGUE = [
   row('aa', 900), row('bb', 300), row('cc', 500), row('dd', 700), row('ee', 400), row('ff', 600), row('gg', 800),
   row('jump', 150, 1000),
 ];
-/** The cards drawn under a heading, in order: right after it, or after the row it shares with See all prices. */
-const cardsUnder = (heading: string): Element[] => {
-  const at = screen.getByText(heading);
-  const own = [...(at.nextElementSibling?.children ?? [])];
-  return own.length > 0 && own.every((c) => /^\.[a-z]+/.test(c.textContent ?? '')) ? own : [...(at.parentElement?.nextElementSibling?.children ?? [])];
-};
-const endingsUnder = (heading: string): string[] => cardsUnder(heading).map((card) => card.textContent?.match(/^\.[a-z]+/)?.[0] ?? '');
+describe('Find a domain on the web: every ending with its prices, below the field', () => {
+  const list = () => screen.findByRole('button', { name: /^\.com\b/ });
+  const rows = () => [...document.querySelectorAll<HTMLElement>('#domains-endings li > button')];
+  const shown = (): string[] => rows().flatMap((r) => r.textContent?.match(/^\.[a-z]+/)?.[0] ?? []);
+  const rowOf = (name: string): HTMLElement => rows().find((r) => r.textContent?.startsWith(name))!;
 
-describe('Find a domain: the "More low-priced endings" row (Suggested)', () => {
-  it('shows six cards of the cheapest first years in price order, never a popular ending; a dear renewal is said with a warning', async () => {
+  it('lists the popular endings first; a dear renewal stands beside its first year with a warning', async () => {
     await renderPage(page, { path: '/domains/new', rules: [reply(routes.tlds, () => answer(CATALOGUE))] });
-    await screen.findByText(strings['find.popular']);
-    await waitFor(() => expect(screen.getByText(strings['find.moreLowPrices'])).toBeTruthy());
-    expect(endingsUnder(strings['find.moreLowPrices'])).toEqual(['.jump', '.bb', '.ee', '.cc', '.ff', '.dd']);
-    // .jump: $1.50 the first year, $10.00 after. Its card says so and warns; .bb renews at its price and does neither.
-    const [jump, bb] = cardsUnder(strings['find.moreLowPrices']);
-    expect(jump!.textContent).toContain(strings['price.renewsAt'].replace('{{price}}', '$10.00'));
-    expect(jump!.querySelector('[class*="warn"]')).not.toBeNull();
-    expect(bb!.querySelector('[class*="warn"]')).toBeNull();
-    // Suggested is the choice a page opens with; "Cheapest endings" is the other choice's heading only.
-    expect(screen.getByRole('radio', { name: strings['find.endings.suggested'] })).toBeChecked();
-    expect(screen.queryByText(strings['find.cheapest'])).toBeNull();
+    await list();
+    await waitFor(() => expect(shown()).toHaveLength(CATALOGUE.length));
+    expect(shown().slice(0, 2)).toEqual(['.com', '.net']);
+    // .jump: $1.50 the first year, $10.00 after, so it warns; .bb renews at its price and does not.
+    expect(rowOf('.jump').textContent).toContain('$1.50');
+    expect(rowOf('.jump').textContent).toContain('$10.00');
+    expect(rowOf('.jump')).toHaveTextContent(strings['price.renewJump']);
+    expect(rowOf('.bb')).not.toHaveTextContent(strings['price.renewJump']);
   });
 
-  it('each ending is a kit card (the look\'s corner and cut, its line drawn), and its "Lowest here" mark may wrap in a narrow card', async () => {
-    await renderPage(page, { path: '/domains/new', rules: [reply(routes.tlds, () => answer(CATALOGUE))] });
-    await screen.findByText(strings['find.popular']);
-    await waitFor(() => expect(screen.getByText(strings['find.moreLowPrices'])).toBeTruthy());
-    const cards = [...cardsUnder(strings['find.popular']), ...cardsUnder(strings['find.moreLowPrices'])];
-    expect(cards.length).toBeGreaterThanOrEqual(7); // the popular row (at least .com) and the six others
-    for (const card of cards) {
-      expect(card.hasAttribute('data-card-cut')).toBe(true);
-      expect(card.querySelector('[data-card-edge]')).not.toBeNull();
-    }
-    const marks = screen.getAllByText(strings['price.lowestPopular']);
-    expect(marks.length).toBeGreaterThan(0);
-    for (const mark of marks) expect(mark.closest('[data-hx-tag]')?.className).toMatch(/tagWrap/);
-  });
-
-  it('Cheapest first year: one row of the six lowest first years, popular endings and dear renewals included and said', async () => {
+  it('Cheapest first year puts the lowest first year on top, popular or not', async () => {
     const user = userEvent.setup();
     await renderPage(page, { path: '/domains/new', rules: [reply(routes.tlds, () => answer(CATALOGUE))] });
-    await screen.findByText(strings['find.popular']);
-    await user.click(screen.getByRole('radio', { name: strings['find.endings.cheapest'] }));
-    await screen.findByText(strings['find.cheapest']);
-    expect(endingsUnder(strings['find.cheapest'])).toEqual(['.com', '.jump', '.bb', '.ee', '.cc', '.ff']);
-    expect(screen.queryByText(strings['find.popular'])).toBeNull();
-    expect(screen.queryByText(strings['find.moreLowPrices'])).toBeNull();
-    // .jump: $1.50 the first year, $10.00 after: its card says the renewal and warns of it (tip: twice or more).
-    const jump = cardsUnder(strings['find.cheapest'])[1]!;
-    expect(jump.textContent).toContain(strings['price.renewsAt'].replace('{{price}}', '$10.00'));
-    expect(jump.querySelector('[class*="warn"]')).not.toBeNull();
-    expect(cardsUnder(strings['find.cheapest'])[0]!.querySelector('[class*="warn"]')).toBeNull();
-    // Nothing was checked: the choice only changes what an empty box shows.
-    expect(screen.queryByText(strings['find.results'])).toBeNull();
-    // Back to Suggested: the two rows again.
-    await user.click(screen.getByRole('radio', { name: strings['find.endings.suggested'] }));
-    await screen.findByText(strings['find.moreLowPrices']);
-    expect(endingsUnder(strings['find.moreLowPrices'])).toEqual(['.jump', '.bb', '.ee', '.cc', '.ff', '.dd']);
+    await list();
+    await user.click(await screen.findByRole('button', { name: strings['find.endings.now'].replace('{{which}}', strings['find.endings.suggested']) }));
+    await user.click(await screen.findByRole('menuitemradio', { name: strings['find.endings.cheapest'] }));
+    await waitFor(() => expect(shown().slice(0, 6)).toEqual(['.com', '.jump', '.bb', '.ee', '.cc', '.ff']));
   });
 
+  it('the endings a bare name is checked with are chosen behind the filter sign, and choosing checks nothing', async () => {
+    const user = userEvent.setup();
+    await renderPage(page, { path: '/domains/new', rules: [reply(routes.tlds, () => answer(CATALOGUE))] });
+    const choice = () => screen.findByRole('menuitemradio', { name: strings['find.endings.cheapest'] });
+    // The button says which ones are chosen now.
+    const now = (which: 'suggested' | 'cheapest') => screen.findByRole('button', { name: strings['find.endings.now'].replace('{{which}}', strings[`find.endings.${which}`]) });
+    await user.click(await now('suggested'));
+    expect(await choice()).toHaveAttribute('aria-checked', 'false');
+    await user.click(await choice());
+    await user.click(await now('cheapest'));
+    expect(await choice()).toHaveAttribute('aria-checked', 'true');
+    expect(screen.queryByText(strings['find.results'])).toBeNull();
+  });
+});
+
+describe('Find a domain without a catalogue', () => {
   it('is hidden while the catalogue is loading', async () => {
     const never = new Promise<FixtureAnswer>(() => {});
     await renderPage(page, { path: '/domains/new', rules: [reply(routes.tlds, () => never)] });
     await screen.findByText(strings['find.lead']);
-    expect(screen.queryByText(strings['find.popular'])).toBeNull();
-    expect(screen.queryByText(strings['find.moreLowPrices'])).toBeNull();
+    expect(screen.queryByText(strings['prices.popular'])).toBeNull();
+    expect(screen.queryByText(strings['prices.empty.title'])).toBeNull();
   });
 
-  it('is hidden when the catalogue cannot be read', async () => {
+  it('says nothing of prices when the catalogue cannot be read, never that there are none', async () => {
     let asked = 0;
     await renderPage(page, { path: '/domains/new', rules: [reply(routes.tlds, () => { asked += 1; return broken; })] });
     await screen.findByText(strings['find.lead']);
     await waitFor(() => expect(asked).toBeGreaterThan(0));
     await new Promise((r) => setTimeout(r, 1500));
-    expect(screen.queryByText(strings['find.popular'])).toBeNull();
-    expect(screen.queryByText(strings['find.moreLowPrices'])).toBeNull();
+    expect(screen.queryByText(strings['prices.popular'])).toBeNull();
+    expect(screen.queryByText(strings['prices.empty.title'])).toBeNull();
   }, 30_000);
 });

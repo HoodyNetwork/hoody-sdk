@@ -8,6 +8,7 @@ import { makeT } from '@kit';
 import { QueryClientProvider } from '@tanstack/react-query';
 import type { Row as ProgramRow } from '../logic';
 import { sandboxRulesFor, statusFor, type SandboxWorld } from './fixtures';
+import { limitField, openRow } from './limitField.testkit';
 import { statusSamples } from './samples';
 import { SandboxPanel, resetSandboxNotesForTests } from './SandboxPanel';
 import strings from './strings.en.json';
@@ -43,7 +44,7 @@ describe('a save outcome shows where the person looks', () => {
     };
     panel(w);
     const d = await openEditor();
-    const mem = within(d).getByRole('textbox', { name: t('sb.ed.maxMemory') });
+    const mem = await limitField(d);
     await userEvent.clear(mem);
     await userEvent.type(mem, '64M');
     await userEvent.click(within(d).getByRole('button', { name: t('sb.ed.save') }));
@@ -60,7 +61,7 @@ describe('while a save is out', () => {
     const w: SandboxWorld = { status: { '7': statusFor({ process: { max_memory: '32M' } }) }, sent: [], statusGate: async () => { if (out) await out; } };
     panel(w);
     const d = await openEditor();
-    const mem = within(d).getByRole('textbox', { name: t('sb.ed.maxMemory') });
+    const mem = await limitField(d);
     await userEvent.clear(mem);
     await userEvent.type(mem, '64M');
     // The read before the send waits.
@@ -68,7 +69,7 @@ describe('while a save is out', () => {
     await userEvent.click(within(d).getByRole('button', { name: t('sb.ed.save') }));
     await waitFor(() => expect(within(d).getByRole('button', { name: t('sb.ed.saving') })).toBeDisabled());
     expect(mem).toBeDisabled();
-    expect(within(d).getByRole('textbox', { name: t('sb.ed.maxPids') })).toBeDisabled();
+    expect(await limitField(d, 'maxPids')).toBeDisabled();
     await userEvent.type(mem, '9');
     expect(mem).toHaveValue('64M');
     out = null;
@@ -112,7 +113,7 @@ describe('Remove works whatever the form holds', () => {
     const w: SandboxWorld = { status: { '7': { ...statusSamples.limitsOnly, configured: { process: { max_pids: 64 }, network: { future: 1 } } } }, sent: [] };
     panel(w);
     const d = await openEditor();
-    await userEvent.clear(within(d).getByRole('textbox', { name: t('sb.ed.maxPids') }));
+    await userEvent.clear(await limitField(d, 'maxPids'));
     await removeSends(w, d);
   });
 });
@@ -121,20 +122,22 @@ describe('a refused Save says why next to the button', () => {
   it('"Fix the marked fields first" is in the footer, not at the end of a long form', async () => {
     panel({ status: {}, sent: [] });
     const d = await openEditor('sb.add');
-    await userEvent.type(within(d).getByRole('textbox', { name: t('sb.ed.maxMemory') }), 'lots');
+    await userEvent.type(await limitField(d), 'lots');
     await userEvent.click(within(d).getByRole('button', { name: t('sb.ed.save') }));
     const why = await within(d).findByText(t('sb.ed.fixFirst'));
     expect(why.closest('[data-drawer-body]')).toBeNull();
   });
 });
 
-describe('a field that does not apply says so', () => {
-  it('under Connections Any, the greyed outgoing ports field says it applies only when Limited', async () => {
+describe('a field that does not apply is not there', () => {
+  it('the outgoing ports field comes with Connections Limited, ready to fill in, and not under Any', async () => {
     panel({ status: {}, sent: [] });
     const d = await openEditor('sb.add');
-    expect(within(d).getByRole('textbox', { name: t('sb.ed.connectPorts') })).toBeDisabled();
-    expect(within(d).getByText(t('sb.ed.connectPorts.off'))).toBeInTheDocument();
-    expect(within(d).queryByText(t('sb.ed.connectPorts.d'))).toBeNull();
+    await openRow(d, 'network');
+    expect(within(d).queryByRole('textbox', { name: t('sb.ed.connectPorts') })).toBeNull();
+    await userEvent.click(within(d).getByRole('radio', { name: new RegExp(`^${t('sb.ed.mode.restricted')}`) }));
+    expect(within(d).getByRole('textbox', { name: t('sb.ed.connectPorts') })).toBeEnabled();
+    expect(within(d).getByText(t('sb.ed.connectPorts.d'))).toBeInTheDocument();
   });
 });
 

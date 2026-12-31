@@ -1,0 +1,18 @@
+{
+  "say.calm": "Tidak ada yang menunggu Anda.",
+  "works": "Sedang bekerja",
+  "works.none": "Tidak ada yang sedang bekerja",
+  "works.tasks_other": "dengan {{count}} agen",
+  "done": "Selesai",
+  "done.none": "Belum ada yang baru",
+  "done.since": "sejak {{time}}",
+  "computers": "Komputer",
+  "computers.all": "Semua ({{count}})",
+  "computers.run": "{{running}} dari {{total}} berjalan",
+  "on": "di {{name}}",
+  "more_other": "Tampilkan {{count}} lagi",
+  "less": "Lebih sedikit",
+  "acts": "Lainnya untuk {{name}}",
+  "stop": "Hentikan",
+  "stop.of": "Hentikan {{name}}"
+}

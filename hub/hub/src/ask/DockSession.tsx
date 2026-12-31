@@ -15,8 +15,10 @@ import {
   ContinueOnHoody, OutcomeBanner, SessionView, ShellJobRows, shownShellJobs, useNow, useSizeClass, useStrings,
   type ActiveSource, type ConvSnapshot, type ShellJobStops, type TurnItems,
 } from '@kit';
+import { sentCopy } from '@kit/agent/SentMessage.pure';
 import { engineActive, liveDeps, type ActiveDeps, type EngineActive } from './active';
 import * as C from './conv';
+import { displayBlocks } from './display';
 import { clean } from './code';
 import { hideSecrets } from './md';
 import { retryFor, retryOutcome, retryWaits } from './rowActions';
@@ -24,7 +26,7 @@ import { useDockSignIn } from './DockPlan';
 import type { AskEngine, Snapshot } from './engine';
 import { failureKey } from './logic';
 import { CheckAgain, FailureExtras, HooksHeld, UserState } from './Column';
-import { stopFor } from './Composer';
+import { stopChat, stopFor } from './Composer';
 import type { ConvRef } from './registry';
 import type { Host } from './source';
 import strings from './strings.en.json';
@@ -53,14 +55,15 @@ function dockView(src: ActiveSource, eng: AskEngine | null, woke: number): { vie
     // The tail's Check again (a last turn whose end could not be read): the kit's Check again on that same line would be a second
     // one. Read only while some line offers it, so a chat with none pays nothing.
     const tail = es && inner.blocks.some((b) => b.k === 'line' && b.recheck) ? tailUnsureKey(es) : null;
-    const w = [...ids].join() + '|' + String(due) + '|' + String(woke) + '|' + String(tail);
+    const tailModels = es && inner.blocks.some(b => b.k === 'line' && b.diagnostic && b.link) && !!tailFailure(es).showExtras;
+    const w = String(tailModels) + '|' + [...ids].join() + '|' + String(due) + '|' + String(woke) + '|' + String(tail);
     if (last && last.inner === inner && last.w === w) return last.view;
     const drop = (b: ConvSnapshot['blocks'][number]): boolean => (b.k === 'line' && (isHooks(b) || b.key === 'reach'));
-    const late = (b: ConvSnapshot['blocks'][number]): boolean => b.k === 'user' && due !== null && b.key === 'u' + due && !!b.text && !b.actions?.includes('retry');
+    const late = (b: ConvSnapshot['blocks'][number]): boolean => b.k === 'user' && !b.sender && due !== null && b.key === 'u' + due && !!b.text && !b.actions?.includes('retry');
     const tailChecks = (b: ConvSnapshot['blocks'][number]): boolean => b.k === 'line' && !!b.recheck && b.key === tail;
     const touched = inner.blocks.some((b) => drop(b) || late(b) || tailChecks(b) || (b.k === 'line' && !!b.link) || (b.k === 'user' && ids.has(b.key) && !!b.note));
     const fix = (b: ConvSnapshot['blocks'][number]): ConvSnapshot['blocks'][number] => {
-      if (b.k === 'line' && b.link) { const { link: _link, ...rest } = b; return fix(rest); }
+      if (b.k === 'line' && b.link && (tailModels || !b.diagnostic)) { const { link: _link, ...rest } = b; return fix(rest); }
       if (b.k === 'line' && tailChecks(b)) { const { recheck: _recheck, ...rest } = b; return rest; }
       const kept = b.k === 'user' && ids.has(b.key) && b.note ? omitNote(b) : b;
       return late(kept) && kept.k === 'user' ? { ...kept, actions: [...(kept.actions ?? []), 'retry'] } : kept;
@@ -142,24 +145,28 @@ function waitingRows(snap: Snapshot): C.UserMsg[] {
   return C.blocks(snap.conv, 0).flatMap((b) => (b.k === 'user' && (b.msg.state === 'queued' || b.msg.state === 'unknown') ? [b.msg] : []));
 }
 
-/** What sits between the transcript and the composer: the shell jobs, and what the dock's column let the person do that the kit's
- *  transcript cannot (see the head of this file). Everything reads the engine's own rules (rowActions.ts) and acts on the engine. */
-function Tail({ eng, snap, stops, t }: { eng: AskEngine; snap: Snapshot; stops: ShellJobStops | null; t: ReturnType<typeof useStrings<typeof strings>> }) {
+function tailFailure(snap: Snapshot) {
   const bs = C.blocks(snap.conv, 0);
   const active = C.current(snap.conv)?.s.turnId;
   const last = active ? bs.findLast(b => b.operation === active && (b.k === 'outcome' || b.k === 'error' || b.k === 'unsure')) : bs.at(-1);
-  const rows = waitingRows(snap);
   const extras = last && (last.k === 'outcome' && last.state === 'failed' ? { code: last.code, ended: true } : last.k === 'error' ? { code: last.code, ended: false } : null);
   const kind = extras ? failureKey(extras.code) : '';
   const showExtras = !!extras && (kind === 'ask.tooLong' || kind === 'ask.noModel');
-  const unsure = last?.k === 'unsure';
+  return { kind, showExtras, extras, unsure: last?.k === 'unsure' };
+}
+
+/** What sits between the transcript and the composer: the shell jobs, and what the dock's column let the person do that the kit's
+ *  transcript cannot (see the head of this file). Everything reads the engine's own rules (rowActions.ts) and acts on the engine. */
+function Tail({ eng, snap, stops, t }: { eng: AskEngine; snap: Snapshot; stops: ShellJobStops | null; t: ReturnType<typeof useStrings<typeof strings>> }) {
+  const { kind, showExtras, extras, unsure } = tailFailure(snap);
+  const rows = waitingRows(snap);
   const modeUnread = snap.modeUnread === true;
   if (!rows.length && !showExtras && !unsure && !stops && !modeUnread) return null;
   return (
     <>
       {rows.map((m) => (
         <div key={m.id} className={s.dockPending}>
-          {rows.length > 1 && <span className={s.dockPendingText}>{clean(m.text, 80).text}</span>}
+          {rows.length > 1 && <span className={s.dockPendingText}>{clean(sentCopy(m.text), 80).text}</span>}
           <UserState msg={m} eng={eng} t={t as never} />
         </div>
       ))}
@@ -177,7 +184,7 @@ function Tail({ eng, snap, stops, t }: { eng: AskEngine; snap: Snapshot; stops: 
 
 /** The column's announcements: only a finished reply (polite) and a card's arrival (assertive), never each streamed token. */
 function Announce({ snap, t }: { snap: Snapshot; t: ReturnType<typeof useStrings<typeof strings>> }) {
-  const bs = C.blocks(snap.conv, 0);
+  const bs = displayBlocks(C.blocks(snap.conv, 0));
   const reply = [...bs].reverse().find((b) => b.k === 'reply' && b.final && !b.streaming) as Extract<C.Block, { k: 'reply' }> | undefined;
   const gate = snap.gates[snap.gates.length - 1];
   // Read as the reply is shown: keys hidden before cleaning.
@@ -206,7 +213,7 @@ export function DockSessionView({ source, eng, conv, typing, empty, top, turnMen
   return (
     <div ref={ref} className={s.dockSession}>
       {above}
-      <SessionView source={split.view} size={size} typing={typing} empty={empty} turnMenu={turnMenu} limitOffer={onLimit ? <ContinueOnHoody use={onLimit} reading={source.rateLimit?.() ?? null} /> : undefined} signIn={signIn} onTakeBack={onTakeBack} takeBackFiles stop={engSnap && eng ? stopFor(engSnap, () => eng.stop(), true) : null} />
+      <SessionView source={split.view} size={size} typing={typing} empty={empty} turnMenu={turnMenu} limitOffer={onLimit ? <ContinueOnHoody use={onLimit} reading={source.rateLimit?.() ?? null} /> : undefined} signIn={signIn} onTakeBack={onTakeBack} takeBackFiles oneCard stop={engSnap && eng ? stopFor(engSnap, () => stopChat(eng, onTakeBack), true) : null} />
       {engSnap ? <Tail eng={eng} snap={engSnap} stops={stops} t={t} /> : stops && <Jobs stops={stops} />}
       {engSnap && <Announce snap={engSnap} t={t} />}
     </div>

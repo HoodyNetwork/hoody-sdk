@@ -1,0 +1,17 @@
+{
+  "switch": "Cara tugas ditampilkan",
+  "list": "Daftar",
+  "map": "Peta",
+  "label": "{{bot}} dan tugasnya",
+  "last": "Pesan terakhir",
+  "failed": "Alur kerja terakhir gagal",
+  "step": "Langkah {{at}} dari {{of}}",
+  "nothingSaid": "Belum ada pesan",
+  "answer": "Jawab",
+  "openOf": "Buka chat {{name}}",
+  "write": "Balas",
+  "more_other": "{{count}} permintaan lagi",
+  "empty": "Belum ada tugas",
+  "emptyBody": "Tulis ke {{bot}}. Setiap tugas yang dimulainya tampil di sini, terhubung dengan garis.",
+  "writeBot": "Tulis ke {{bot}}"
+}

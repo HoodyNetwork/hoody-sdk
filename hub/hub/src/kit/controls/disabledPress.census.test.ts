@@ -76,15 +76,21 @@ function scanKit(): Map<string, number> {
 /** Raw buttons with no guard: how many per file, and why none can be disabled. A button that gains a disabled state
  *  takes `useDisabledPressRef` and leaves this list. */
 const ALLOW: Record<string, readonly [number, string]> = {
-  'kit/agent/StepTrail.tsx': [1, "a step row of a turn's trail that opens its detail: it has no disabled state (a step with nothing more to show is drawn as a plain row, not a button)"],
   'kit/controls/Disclosure.tsx': [1, 'the disclosure trigger: neither it nor its Disclosure is ever given isDisabled'],
+  'kit/controls/PressWords.tsx': [1, 'words that are pressed (a row\'s name, one stop of a way): the part takes no isDisabled at all'],
   'kit/controls/SideTabs.tsx': [1, 'a row toggle in the side tabs: it has no disabled state'],
   'kit/data/FilterChips.tsx': [2, 'a filter chip trigger and its clear part: neither has a disabled state'],
   'kit/data/ProblemList.tsx': [1, 'a jump-to-line link in the problem list: it has no disabled state'],
+  'kit/layouts/AreaGroup.tsx': [6, 'the fold arrow, plus and dots of a group in the left menu: at most aria-disabled, so the element still gets its click, which closes the press'],
   'kit/layouts/Layouts.tsx': [1, "the fold in a settings card's title, which opens and closes the card: it is never given isDisabled"],
   'kit/layouts/anatomy/ItemList.tsx': [1, 'the open button of an item row: it has no disabled state'],
-  'kit/pickers/FileChooser.tsx': [2, 'a side place and a sort header cell: neither has a disabled state (the chooser trigger is the guarded PickerTrigger)'],
+  'kit/look/LookRow.tsx': [1, 'one of the looks to choose from: neither it nor its group is ever given isDisabled'],
+  'kit/look/parts.tsx': [4, "a phone's back arrow, the title that opens the page's places and a thing's name: none has a disabled state"],
+  'kit/pick/Pick.tsx': [1, 'the name of a fact that shows its tip: it has no disabled state'],
+  'kit/pick/PickShell.tsx': [1, 'the close button of the window: it has no disabled state'],
+  'kit/pickers/FileChooser.tsx': [1, 'a sort header cell: it has no disabled state (the chooser trigger is the guarded PickerTrigger)'],
   'kit/pickers/PickCard.tsx': [1, 'the card button is only ever aria-disabled: the element still gets its click, which closes the press'],
+  'kit/thing/Thing.tsx': [4, 'the dots, places and quick acts of a tile: none has a disabled state, what cannot be done is not drawn'],
 };
 
 describe('kit.disabledPress census: every raw React Aria button in the kit carries the guard', () => {

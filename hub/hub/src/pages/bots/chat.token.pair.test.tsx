@@ -6,6 +6,7 @@ import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } fr
 import { act, render, screen, userEvent, within } from '@app/testing';
 import { CoreQueryProvider } from '@core';
 import { afterEach, describe, expect, it } from 'vitest';
+import { openPart } from './chatApp.testing';
 import { resetCodesForTests } from './codes';
 import type { BotView, Change, Channel, ChannelChange, ChannelSettings, ChannelVars, Right } from './data';
 import { ChatAppsTab } from './parts/ChatAppsTab';
@@ -51,7 +52,7 @@ const replace = (d: HTMLElement) => within(d).getByRole('button', { name: string
 describe('Replace the token: an app with two tokens', () => {
   it("the token row's editor: with only the Bot token pasted the app token field says it is needed, and Replace is off", async () => {
     const { calls, d } = await show(app('slack', 'running'));
-    await userEvent.click(within(d).getByRole('button', { name: strings['setup.token.replace'] }));
+    await openPart('token');
     expect(within(d).queryByText(strings['chan.replace.needAppToken'])).toBeNull();
     await userEvent.type(input(d, 'chan.token'), 'xoxb-first');
     expect(replace(d)).toBeDisabled();
@@ -67,7 +68,7 @@ describe('Replace the token: an app with two tokens', () => {
 
   it('only the app token pasted: the Bot token field says it is needed', async () => {
     const { d } = await show(app('slack', 'running'));
-    await userEvent.click(within(d).getByRole('button', { name: strings['setup.token.replace'] }));
+    await openPart('token');
     await userEvent.type(input(d, 'chan.appToken'), 'xapp-first');
     expect(replace(d)).toBeDisabled();
     expect(within(d).getByText(strings['chan.replace.needToken'])).toBeVisible();
@@ -75,6 +76,7 @@ describe('Replace the token: an app with two tokens', () => {
 
   it("a refused token's step says the same", async () => {
     const { d } = await show(app('slack', 'auth_failed'));
+    await openPart('token');
     await userEvent.type(input(d, 'chan.token'), 'xoxb-first');
     expect(replace(d)).toBeDisabled();
     expect(within(d).getByText(strings['chan.replace.needAppToken'])).toBeVisible();
@@ -82,7 +84,7 @@ describe('Replace the token: an app with two tokens', () => {
 
   it('control: an app with one token says nothing and its Replace is on once the token is pasted', async () => {
     const { d } = await show(app('telegram', 'running'));
-    await userEvent.click(within(d).getByRole('button', { name: strings['setup.token.replace'] }));
+    await openPart('token');
     await userEvent.type(input(d, 'chan.token'), '1:first');
     expect(replace(d)).not.toBeDisabled();
     expect(within(d).queryByText(strings['chan.replace.needAppToken'])).toBeNull();
@@ -95,6 +97,7 @@ describe('closing with a token typed', () => {
     // A refused token's step shows the fields in the drawer itself (no row editor whose own Escape cancels it).
     it(`a replacement ${key} on an existing app asks before it is dropped`, async () => {
       const { d } = await show(app('slack', 'auth_failed'));
+      await openPart('token');
       await userEvent.type(input(d, key), 'x-typed');
       await userEvent.keyboard('{Escape}');
       expect(await screen.findByText(K['drawer.discardAsk'])).toBeInTheDocument();

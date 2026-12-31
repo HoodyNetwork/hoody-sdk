@@ -1,0 +1,13 @@
+{
+  "logs": "Loglar",
+  "back": "Geri",
+  "backTo": "Geri: {{name}}",
+  "all": "Tüm logları göster",
+  "host.why": "Bu adrese gelen her çağrı.",
+  "port": "Port {{port}}",
+  "none.command": "Çıktısı saklanmaz; yalnızca başlangıç, bitiş ve çıkış kodu saklanır.",
+  "none.line": "Çıktısı saklanmaz.",
+  "none.call": "Yanıtları henüz bu zamanlamayla eşleştirilemiyor.",
+  "none.bot": "Yalnızca bir web adresine gelen çağrılar kaydedilir; bu Botun web adresi yok.",
+  "output": "{{name}} çıktısı"
+}

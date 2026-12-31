@@ -20,6 +20,7 @@ import { Button, cx, IconButton } from '@kit/controls/Button';
 import { TextButton } from '@kit/controls/Link';
 import { RowNote } from '@kit/data/Display';
 import { TextField } from '@kit/forms/fields';
+import { useWindow } from '@kit/overlays/useWindow';
 import { Dialog } from '@kit/overlays/Dialog';
 import { RenameRealmsContext } from '@kit/realmRename';
 import type strings from './strings.en.json';
@@ -33,10 +34,11 @@ export { useRenameRealms } from '@kit/realmRename';
 export function RenameRealmsProvider({ children }: { children?: ReactNode }) {
   // The hold, its Check again and leaving it live in the provider (RenameRealms.hooks.ts, shared with the terminal).
   const { open, setOpen, first, seq, holds, can, openFn } = useRenameProvider();
+  const [linked, setLinked] = useWindow('rename-realms');
   return (
     <RenameRealmsContext.Provider value={can ? openFn : null}>
       {children}
-      {can && <RenameRealmsDialog key={seq} isOpen={open} onOpenChange={setOpen} first={first} holds={holds} />}
+      {can && <RenameRealmsDialog key={seq} isOpen={open || linked} onOpenChange={linked ? setLinked : setOpen} first={linked ? null : first} holds={holds} />}
     </RenameRealmsContext.Provider>
   );
 }
@@ -90,6 +92,7 @@ function RenameRealmsDialog({ isOpen, onOpenChange, first, holds }: DialogProps)
 
   return (
     <Dialog
+      sign="office"
       isOpen={isOpen}
       onOpenChange={onOpenChange}
       title={t('rename.title')}

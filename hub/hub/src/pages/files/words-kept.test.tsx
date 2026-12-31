@@ -1,8 +1,8 @@
 // Vitest: "Share a folder", opened for a folder by the address (`?share=…`), asks before the Storage tab's own address takes
-// what was typed; an untouched one goes at once. The tab's other forms ask before another computer takes their place.
-import { afterEach, beforeAll } from 'vitest';
-import { keepsWords, press, typed, type Filled } from '@app/testing.kept';
-import { cleanup, userEvent } from '@app/testing';
+// what was chosen; an untouched one goes at once. The tab's other forms ask before another computer takes their place.
+import { afterEach, beforeAll, expect } from 'vitest';
+import { keepsWords, press, typed, WAIT, type Filled } from '@app/testing.kept';
+import { cleanup, screen, userEvent, within } from '@app/testing';
 import page from './page';
 import { shareRules } from './shares/fixtures';
 import strings from './shares/strings.en.json';
@@ -14,15 +14,18 @@ beforeAll(async () => {
 afterEach(() => cleanup());
 
 const STORAGE = '/files?files=old&a=atlas.00a1&tab=storage';
-const folder = typed(strings['new.folder'], 'srv/data', true);
-/** The field lists folders while it is typed in: Escape closes that list only. */
+/** The computer the folder is shared with, chosen from its list. */
+const withOf = (d: HTMLElement) => within(d).findByRole('button', { name: new RegExp(strings['new.with']) }, WAIT);
 const chosen: Filled = {
-  ...folder,
   fill: async (d) => {
-    await folder.fill(d);
-    if (document.activeElement?.getAttribute('aria-expanded') === 'true') await userEvent.keyboard('{Escape}');
+    await userEvent.click(await withOf(d));
+    const list = await screen.findByRole('dialog', { name: strings['new.with'] }, WAIT);
+    await userEvent.click(within(list).getByRole('option', { name: /^cedar/ }));
   },
+  holds: async (d) => { expect(await withOf(d)).toHaveTextContent('cedar'); },
 };
+/** The form of a service is named after it. */
+const S3 = { title: /^Connect Amazon S3/, ...typed(/^Access key ID/, 'AKIDEXAMPLE') };
 
 const PLACE = '/files?a=atlas.00a1&place=';
 
@@ -35,11 +38,12 @@ keepsWords(page, [
     what: 'a folder being shared, then another computer', at: STORAGE, without: OTHER, title: strings['new.title'], open: { rules: shareRules({ shares: [] }) },
     enter: () => press('button', strings['act.share']), ...chosen,
   },
-  { what: 'new storage, then another computer', at: STORAGE, without: OTHER, title: storage.add, enter: () => press('button', storage.add), ...typed(/^Access key ID/, 'AKIDEXAMPLE') },
+  { what: 'new storage, then another computer', at: STORAGE, without: OTHER, enter: async () => { await press('button', storage.add); await press('button', /^Amazon S3/); }, ...S3 },
   // The page with the list of places: another place takes the form away as another tab did.
-  { what: 'new storage, then another place', at: `${PLACE}add`, without: `${PLACE}shared`, title: storage.add, enter: () => press('button', /^Amazon S3/), ...typed(/^Access key ID/, 'AKIDEXAMPLE') },
+  { what: 'new storage, then another place', at: `${PLACE}add`, without: `${PLACE}shared`, enter: () => press('button', /^Amazon S3/), ...S3 },
   {
     what: 'a folder being shared, then another place', at: `${PLACE}shared`, without: `${PLACE}add`, title: strings['new.title'], open: { rules: shareRules({ shares: [] }) },
-    enter: () => press('button', strings['act.share']), ...chosen,
+    // With no share yet the page has the button twice, in its head and in the empty place under it: both open the one form.
+    enter: async () => userEvent.click((await screen.findAllByRole('button', { name: strings['act.share'] }, WAIT))[0]!), ...chosen,
   },
 ]);

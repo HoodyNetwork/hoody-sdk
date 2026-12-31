@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
- Home                  │ Launch an app                                                                        [× Close]
- Computers             │ Start a program on atlas.
+ Home                  │ Open an app                                                                          [× Close]
+ Computers             │ On atlas. Choose an app and it opens.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │                                                                                              █
- Email               3 │ ┃ /  Search apps, programs and coding agen…     [All categories ▾]                           █
+ Email               3 │ A website, an API or a script of yours?                              [Keep a program running]█
  Domains               │                                                                                              █
- Board                 │ ── Opened recently on atlas ─────────────────────────────────────────────────────────────────█
- Demo                  │   ( )  VS Code                                                               · Starting     ⋯█
- Vault                 │        Web                                                                                   █
-                       │                                                                                              █
-On atlas ▾             │   ( )  Firefox                                                               · Warming up   ⋯█
-▌Programs              │        Display                                                                               █
- Schedules             │                                                                                              █
- Scripts               │   ( )  sqlite-web                                                            ● Check needed ⋯█
- Logs                  │        Web                                                                                   █
- Tunnels               │                                                                                              █
- Notes                 │   ( )  JupyterLab                                                            · Ready        ⋯█
- AI    Waiting for you │        Web                                                                                   █
- VMs                   │                                                                                              █
-                       │   ( )  Open WebUI                                                            ✗ Port in use  ⋯▀
+ Board                 │ │ / Search apps, programs and coding agents     [All categories ▾]                           █
+ Demo                  │                                                                                              █
+ Vault                 │ ── Opened recently on atlas ─────────────────────────────────────────────────────────────────█
+                       │   ( )  VS Code                                                               · Starting     ⋯█
+On atlas ▾             │        Web                                                                                   █
+▌Programs & apps       │                                                                                              █
+ Schedules             │   ( )  Firefox                                                               · Warming up   ⋯█
+ Scripts               │        Display                                                                               █
+ Logs                  │                                                                                              █
+ Tunnels               │   ( )  sqlite-web                                                            ● Check needed ⋯█
+ Notes                 │        Web                                                                                   █
+ AI    Waiting for you │                                                                                              █
+ VMs                   │   ( )  JupyterLab                                                            · Ready        ⋯▀
+                       │        Web
+                       │
+                       │   ( )  Open WebUI                                                            ✗ Port in use  ⋯
                        │        Web
                        │
                        │ See all
+Account                │
+ Plans & Billing       │ ── Coding agents ⓘ ──────────────────────────────────────────────────────────────────────────
+ Referrals             │   ( )  Claude Code                                                         · Installed      ⋯
+ Keys and tokens       │        By Anthropic
+ API                   │
+ Notifications      26 │   ( )  Codex CLI                                                           · Not installed  ⋯
+ Account               │        By OpenAI
                        │
-                       │ ── Coding agents ⓘ ──────────────────────────────────────────────────────────────────────────
-Account                │   ( )  Claude Code                                                         · Installed      ⋯
- Plans & Billing       │        By Anthropic
- Referrals             │
- Keys and tokens       │   ( )  Codex CLI                                                           · Not installed  ⋯
- API                   │        By OpenAI
- Notifications      26 │
- Account               │   ( )  Gemini CLI                                                          · Couldn't check ⋯
-                       │        By Google
- + Rent servers        │
- Guide                 │   ( )  OpenCode                                                            · Couldn't check ⋯
- Support             2 │        Open source
-                       │
-hub.example.test       │
- Typing · page shortcuts paused
+ + Rent servers        │   ( )  Gemini CLI                                                          · Couldn't check ⋯
+ Guide                 │        By Google
+ Support             2 │
+                       │   ( )  OpenCode                                                            · Couldn't check ⋯
+hub.example.test       │        Open source
+ Page shortcuts paused

@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Notifications
+ Computers             │  Messages about your account: computers, rentals, sign-in and keys.
+ Files                 │   Inbox 12   Notices   Get notified
+ Bots                  │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
+ Email               3 │
+ Domains               │  ── New from your Bots ───────────────────────────────────────────────────────────────────────
+ Board                 │  Scout ✗ Run failed
+ Demo                  │    Nightly deploy check · The app did not answer, so the check could not run. · 5 hours ago
+ Vault                 │  Digest i New report
+                       │    Morning summary · Three deploys went out and one invoice is still open. · 2 hours ago
+On atlas ▾             │  Notes i New report
+ Programs & apps       │    Notes of the week · Five meetings were filed. · 9 hours ago
+ Schedules             │
+ Scripts               │  / Search                   Filters ▾
+ Logs                  │  16 notices  [Show oldest first]  [Mark all read (12)]  [↻ Refresh]  View options ▾
+ Tunnels               │
+ Notes                 │  ▾ Needs you · 2                                                                             █
+ AI    Waiting for you │  ▌•   Computer failed                                      14 minutes ago  [Open Computers] ⋯█
+ VMs                   │       ✗ Error  ember on fra-7 entered FAILED state (host reported error). Try restarting it  █
+                       │       from Computers in the Hub.                                                             █
+                       │                                                                                              █
+                       │   •   Server rental expiring soon                          2 hours ago       [Open Servers] ⋯█
+                       │       ! Warning  Your rental of fra-7 (Frankfurt) ends in 3 days. Renew before then to keep  █
+                       │       it running.                                                                            █
+                       │                                                                                              █
+Account                │  ▾ Today · 3                                                                                 █
+ Plans & Billing       │   •   Hoody SDK and CLI 1.0.2                              22 minutes ago   [Release notes] ⋯░
+ Referrals             │        From Hoody   Hoody SDK and CLI 1.0.2 is out: the TypeScript SDK, the hoody command and░
+ Keys and tokens       │       the Hub in one package.                                                                ░
+ API                   │                                                                                              ░
+▌Notifications      15 │   •   API token created                                    26 minutes ago     [Review keys] ⋯░
+ Account               │        Security    3 alike   A new API token "ci-deploy" was created on your account. If you ░
+                       │       didn't make this change, revoke it right away under Keys and tokens in the Hub.        ░
+ + Rent servers        │                                                                                              ░
+ Guide                 │   •   Two-factor authentication enabled                    41 minutes ago    [Open Account] ⋯░
+ Support             2 │        Security   Two-factor authentication is now active on your account.                   ░
+                       │                                                                                              ░
+hub.example.test       │  ▾ Earlier this week · 4                                                                     ░
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

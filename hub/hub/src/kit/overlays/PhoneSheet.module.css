@@ -1,0 +1,55 @@
+/* The visible viewport follows the keyboard. Dialogs, drawers and picker sheets take their content height; with a
+   keyboard open, drawers and picker sheets take the remaining screen. */
+@media (width < 600px) {
+  .frame {
+    --sheet-height: var(--drawer-vv-h, var(--panel-vv-h, 100dvh));
+  }
+
+  .frame.tall {
+    inset-block-start: calc(var(--panel-vv-top, 0px) + var(--sp-4));
+    block-size: calc(var(--sheet-height) - var(--sp-4));
+    overflow: hidden;
+    border-start-start-radius: var(--r-sheet);
+    border-start-end-radius: var(--r-sheet);
+    border-block-start: var(--bw) solid var(--pop-line);
+    box-shadow: var(--sh-pop);
+  }
+
+  /* A sheet is as tall as its contents, up to the whole height, and never shorter than it was while it is open
+     (usePanelViewport): a filtered list or a shorter step does not make it jump. Whole all the time: with tabs or a rail of
+     sections, with a long text to write, and while a keyboard is open. */
+  .frame.tall:not([data-panel-keyboard], [data-sheet-whole], :has([role='tablist'], [data-panel-sections], [data-long-text])) {
+    inset-block-start: auto;
+    block-size: fit-content;
+    min-block-size: min(var(--sheet-seen, 0px), calc(100dvh - var(--sp-4)));
+    max-block-size: calc(100dvh - var(--sp-4));
+  }
+
+  .frame .head,
+  .frame .foot {
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+
+  .frame .head {
+    max-block-size: calc(var(--sheet-height) / 3);
+  }
+
+  .frame .foot {
+    max-block-size: calc(var(--sheet-height) / 2);
+  }
+
+  .frame.frame[data-entering] {
+    animation: lift var(--dur-enter) var(--ease-out);
+  }
+
+  .frame.frame[data-exiting] {
+    animation: lift var(--dur-exit) var(--ease-out) reverse;
+  }
+}
+
+@keyframes lift {
+  from {
+    transform: translateY(100%);
+  }
+}

@@ -1,7 +1,8 @@
 // What a Feed is: name, goal, folder, Bots, tone. Settings puts these fields into its rows; the start page only says them.
-import { Checkbox, CheckboxGroup, ErrorState, PathField, SegmentedControl, useStrings, type PathFieldProps, type PathReads, type Translate } from '@kit';
-import { useState } from 'react';
-import { useFolder, type FilesComputer } from '../../files/links';
+import { Checkbox, CheckboxGroup, ErrorState, SegmentedControl, useStrings, type PathFieldProps, type Translate } from '@kit';
+import { FolderPick, PickField } from '../../../kit/pick';
+import { useMemo, useState } from 'react';
+import { useFileChooserHost, type FileChooserHost, type FilesComputer } from '../../files/links';
 import { useBots, useOpenToVisitors } from '../bots';
 import type { At, Edit } from '../data';
 import { refusedOf } from '../parse';
@@ -13,6 +14,16 @@ import strings from '../strings.en.json';
 export const BOTS_MOST = 8;
 export const NAME_MOST = 60;
 export const GOAL_MOST = 600;
+
+/** The first words of what was typed, whole ones as long as there are any. "…" says that there is more: the Feed's goal has it all. */
+export function nameOf(words: string): string {
+  const line = words.trim().replace(/\s+/gu, ' ');
+  if (line.length <= NAME_MOST) return line;
+  // The last of them is for the "…".
+  const cut = line.slice(0, NAME_MOST);
+  const at = cut.lastIndexOf(' ');
+  return `${cut.slice(0, at > 0 ? at : -1).replace(/[\s,;:.–-]+$/u, '')}…`;
+}
 
 export interface About {
   name: string;
@@ -84,7 +95,17 @@ export function refusalWords(error: unknown, t: Translate<typeof strings>): stri
 export function FolderField({ at, ...field }: { at: At } & Pick<PathFieldProps, 'label' | 'aria-label' | 'description' | 'errorMessage' | 'value' | 'onChange' | 'onCommit' | 'width'>) {
   const t = useStrings(strings);
   const folders = useFolders(at);
-  return <PathField {...field} placeholder={t('start.folderPlaceholder')} mode="folder" rootLabel={null} read={folders} browseComputer={folders} />;
+  const label = field.label ?? field['aria-label'] ?? t('start.folder');
+  return (
+    <PickField label={label} labelHidden={!field.label} description={field.description} errorMessage={field.errorMessage}>
+      {(look) => (
+        <FolderPick
+          {...look} absolute value={field.value} onChange={(path) => field.onChange(path, 'picked')} onClear={() => field.onChange('', 'picked')}
+          reads={folders} computer={at.target.container.id} refuse={(path) => (path === '' ? t('start.folderRefused') : null)}
+        />
+      )}
+    </PickField>
+  );
 }
 
 /** Which Bots are in the Feed, with why one cannot be. `named`: the row it stands in says "Bots" already. */
@@ -116,18 +137,10 @@ export function ToneField({ value, onChange }: { value: Tone | null; onChange: (
   return <SegmentedControl<Tone | ''> label={t('start.tone')} fit="content" items={TONES.map((id) => ({ id, label: t(TONE[id]) }))} value={value ?? ''} onChange={(tone) => { if (tone !== '') onChange(tone); }} />;
 }
 
-/** The folders of the computer, for typing a path and for Browse: the Files page's own folder read, only while the field asks. */
-function useFolders(at: At): PathReads {
-  const [dir, want] = useState<string | null>(null);
-  const { container, project } = at.target;
-  const computer: FilesComputer | undefined = dir === null ? undefined : { id: container.id, name: container.id.slice(-4), project_id: project.id, server_name: container.server_name ?? '', status: '', rules: 'unknown' };
-  const q = useFolder(computer, `/${(dir ?? '').replace(/\/+$/u, '')}`, dir !== null);
-  const here = dir !== null && q.data !== undefined;
-  return {
-    entries: here ? q.data.entries.filter((e) => !e.lossy).map((e) => ({ name: e.name, dir: e.dir })) : [],
-    dir: here ? dir : null,
-    reading: dir !== null && q.isFetching && !here,
-    failed: dir !== null && q.isError,
-    want,
-  };
+/** The folders of the computer, as every page that chooses one reads them (Files): with why one can't be opened, and "Try again". */
+function useFolders(at: At): FileChooserHost['reads'] {
+  const { container: { id, server_name = '' }, project: { id: project_id } } = at.target;
+  // The Feed's own computer, which the shown realm's list may not hold.
+  const computer = useMemo<FilesComputer>(() => ({ id, name: id.slice(-4), project_id, server_name, status: '', rules: 'unknown' }), [id, project_id, server_name]);
+  return useFileChooserHost(computer).reads;
 }

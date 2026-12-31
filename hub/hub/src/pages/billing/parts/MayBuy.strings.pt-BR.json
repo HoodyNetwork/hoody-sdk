@@ -1,0 +1,8 @@
+{
+  "both": "Esta sessão não permite comprar servidores. Peça as permissões “Comprar assinaturas” e “Alugar servidores” a quem deu a chave de acesso a você. Se a chave é sua, entre com sua conta.",
+  "plan": "Esta sessão não permite comprar o Plus ou o Pro. Peça a permissão “Comprar assinaturas” a quem deu a chave de acesso a você. Se a chave é sua, entre com sua conta.",
+  "machine": "Esta sessão não permite alugar máquinas inteiras. Peça a permissão “Alugar servidores” a quem deu a chave de acesso a você. Se a chave é sua, entre com sua conta.",
+  "extend": "Esta sessão não permite prorrogar aluguéis. Peça a permissão “Prorrogar aluguéis” a quem deu a chave de acesso a você. Se a chave é sua, entre com sua conta.",
+  "pay": "Esta sessão não permite pagar servidores. Peça a permissão “Comprar assinaturas” a quem deu a chave de acesso a você. Se a chave é sua, entre com sua conta.",
+  "signOut": "Sair"
+}

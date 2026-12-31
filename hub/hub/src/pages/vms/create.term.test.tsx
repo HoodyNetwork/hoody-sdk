@@ -69,9 +69,8 @@ for (const [cols, rows] of [[120, 40], [80, 24]] as const) {
     expect(frame).toContain(say('create.title', { name: 'atlas' }));
     expect(frame).toContain(strings['create.go']);
     expect(all('textbox', strings['create.name']).length).toBe(1);
-    expect(all('group', strings['create.g.vm']).length).toBe(1);
-    expect(all('group', strings['create.g.disk']).length).toBe(1);
-    expect(all('group', strings['create.g.size']).length).toBe(1);
+    // A section and the group of its rows carry the same name.
+    for (const k of ['create.g.vm', 'create.g.disk', 'create.g.size'] as const) expect(all('group', strings[k]).length, strings[k]).toBeGreaterThan(0);
     expect(all('radio', strings['create.source.blank']).length).toBe(1);
     // No group of the form reaches past the drawer's own column (the summary card spans it).
     const edge = (n: SemNode): number => n.box[0] + n.box[2];

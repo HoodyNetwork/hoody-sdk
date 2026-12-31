@@ -11,7 +11,7 @@
  Free with your plan    Of 25 in any 24 hours    Of 10 in any 30 days          █
  ── Your free addresses ────────────────────────────────────────────────────── █
  / Search addresses     Filters ▾     4 addresses  [↻ Refresh]  View options ▾ █
- ▌ corner-bakery.link.example                                ● Live          ⋯ █
+ ▌ release-notes.link.example                                ● Live          ⋯ █
    App on port 3000, on atlas                                                  █
    still-river-falcon-42.link.example                        ● Getting ready ⋯ █
    App on port 8001, on atlas                                                  █

@@ -14,9 +14,10 @@ import { StepTrail } from '@kit/agent/StepTrail';
 import { Column } from './Column';
 import { trailSteps } from './columnText';
 import * as C from './conv';
-import type { AskEngine, Snapshot } from './engine';
+import type { AskEngine, CardView, Snapshot } from './engine';
 import * as L from './logic';
 import { previewOf, savedOf, transcript } from './saved';
+import { blocksOf } from './source';
 import strings from './strings.en.json';
 
 // Builds a fake credential from parts, so no source line holds a whole key-shaped string.
@@ -40,8 +41,8 @@ const fakeEng = () => ({ send: vi.fn(), newConversation: vi.fn(), newWaits: () =
 function draw(conv: C.Conv, eng = fakeEng()) {
   const snap = { phase: 'ready', conv, status: null, dormant: false, gates: [] } as unknown as Snapshot;
   const r = render(<Column eng={eng} snap={snap} typing empty={null} />);
-  // The step trail's button: collapsed, and its name ends with an outcome word (its mark).
-  const words = ['ask.mark.running', 'ask.mark.ok', 'ask.mark.failed', 'ask.mark.unknown'].map((k) => strings[k as keyof typeof strings]);
+  // The step trail's button: collapsed, and its name ends with an outcome word (its mark) or the count of failed steps.
+  const words = [...['ask.mark.running', 'ask.mark.ok', 'ask.mark.unknown'].map((k) => strings[k as keyof typeof strings]), sv['sv.trail.failed'].slice(-7)];
   const show = screen.queryAllByRole('button', { expanded: false }).find((b) => words.some((w) => (b.textContent ?? '').endsWith(w)));
   if (show) fireEvent.click(show);
   return { eng, ...r };
@@ -317,7 +318,7 @@ describe('a step a person refused', () => {
     expect(trailOf(c)).toMatchObject({ failed: true, denied: true });
     render(<StepTrail b={trailSteps(trailOf(c), ((k: string) => strings[k as keyof typeof strings]) as never)} />);
     const button = screen.getByRole('button', { expanded: false });
-    expect(button).toHaveTextContent(sv['sv.step.failed']);
+    expect(button).toHaveTextContent('2 steps, 1 failed');
     expect(button).toHaveTextContent(sv['sv.step.denied']);
   });
   it('reads the same from the transcript', () => {
@@ -371,12 +372,13 @@ describe('a conversation too long for the model', () => {
     expect(screen.getByText(strings['ask.tooLong'])).toBeTruthy();
     expect(screen.queryByRole('button', { name: strings['ask.new'] })).toBeNull();
   });
-  it('preserves marker text even on a live failure', () => {
+  it('keeps only the words before the closing line in the live answer and announcement', () => {
     const text = 'Partial answer.\n\n[response failed: context_overflow]';
     const c = ended(C.onTurn(started(), frame(env('event.stream_chunk', { text }))), 'failed', 'context_overflow');
     const { container } = draw(c);
-    expect(container.textContent).toContain('[response failed');
-    expect(container.querySelector('[aria-live="polite"]')?.textContent).toBe(text);
+    expect(container.textContent).not.toContain('[response failed');
+    expect(container.querySelector('[aria-live="polite"]')?.textContent).toBe('Partial answer.');
+    expect(screen.getAllByText(strings['ask.tooLong'])).toHaveLength(1);
   });
   it('reopened replies keep their literal text without inferring a failure', () => {
     const body = {
@@ -404,5 +406,123 @@ describe('a conversation too long for the model', () => {
     let d = C.onTurn(started(), frame(env('event.stream_chunk', { text: 'Quoted:\n\n[response failed: refusal]' })));
     d = ended(d, 'completed');
     expect(C.blocks(d, 0).find((b) => b.k === 'reply')).toMatchObject({ text: 'Quoted:\n\n[response failed: refusal]' });
+  });
+});
+
+describe('a step left waiting for approval', () => {
+  const output = 'A step was left waiting for your approval.';
+  const card: CardView = {
+    key: 'g', helper: false, addressing: false, decision: null, held: null, decidable: true,
+    gate: { kind: 'confirm', id: 'g', generation: 2, cause: '', risk: '', leaseRequired: false, dnum: 1 },
+  };
+  const saved = transcript({
+    session_id: 'one', after_turn: 0, turns_total: 1, turns_returned: 1, turn_boundaries: [3],
+    messages: [
+      { role: 'user', blocks: [{ kind: 'text', text: 'Review the notes' }] },
+      { role: 'assistant', blocks: [{ kind: 'tool_use', tool_id: 'a', tool_name: 'edit_file' }] },
+      { role: 'user', blocks: [{ kind: 'tool_result', tool_id: 'a', is_error: true, output }] },
+      { role: 'assistant', blocks: [{ kind: 'text', text: output }] },
+    ],
+  }, 'one')!;
+  const bs = savedOf(saved, 0).closed;
+  it('only says Waiting for approval while the lead approval is open', () => {
+    const trail = (gates: CardView[]) => blocksOf(bs, { gates }).find(b => b.k === 'steps')!;
+    const view = render(<StepTrail b={trail([])} />);
+    const button = screen.getByRole('button', { expanded: false });
+    expect(button).toHaveTextContent(sv['sv.step.notDone']);
+    view.rerender(<StepTrail b={trail([card])} />);
+    expect(button).toHaveTextContent(sv['sv.step.waits']);
+    fireEvent.click(button);
+    expect(screen.getByRole('listitem')).toHaveTextContent(sv['sv.step.waits']);
+    // (the press alone changes nothing: the card is still there until the agent has taken the decision)
+    view.rerender(<StepTrail b={trail([{ ...card, decision: 'sending' }])} />);
+    expect(button).toHaveTextContent(sv['sv.step.waits']);
+    for (const gates of [[], [{ ...card, helper: true }]]) {
+      view.rerender(<StepTrail b={trail(gates)} />);
+      expect(button).toHaveTextContent(sv['sv.step.notDone']);
+      expect(screen.getByRole('listitem')).toHaveTextContent(sv['sv.step.notDone']);
+      expect(view.container.textContent).not.toMatch(/failed|waiting for approval/i);
+    }
+    expect(blocksOf(bs).find(b => b.k === 'reply')).toMatchObject({ text: output });
+  });
+  it('only the last such step in the conversation waits', () => {
+    const other = saved.messages.map(m => ({ ...m, blocks: m.blocks.map(b => ('tool_id' in b ? { ...b, tool_id: 'b' } : b)) }));
+    const two = savedOf({ ...saved, turns_total: 2, turns_returned: 2, turn_boundaries: [3, 7], messages: [...saved.messages, ...other] }, 0);
+    expect(blocksOf(two.closed, { gates: [card] }).filter(b => b.k === 'steps')).toMatchObject([
+      { state: 'notDone', rows: [{ state: 'notDone' }] }, { state: 'waits', rows: [{ state: 'waits' }] },
+    ]);
+  });
+  it('after the yes the step stands once, where it runs under the same id, and nothing says Not done', () => {
+    const waited = bs.find((b): b is Extract<C.Block, { k: 'trail' }> => b.k === 'trail')!;
+    const row = waited.rows.find((r): r is C.TrailRow => r.k === 'step')!;
+    const { waits: _, ...step } = row.step;
+    const again = (id: string, ok: true | null): C.Block => ({ ...waited, key: 'again', done: ok === true, live: ok ? null : { ...step, id, ok }, rows: [{ k: 'step', step: { ...step, id, ok } }] });
+    const states = (blocks: C.Block[]) => blocksOf(blocks, { gates: [] }).flatMap(b => b.k === 'steps' ? [[b.state, ...b.rows.map(r => r.state)]] : []);
+    expect(states([...bs, again('a', null)])).toEqual([['running', 'running']]);
+    // the group the waiting step leaves empty goes with it: every other block stays
+    expect(blocksOf([...bs, again('a', null)], { gates: [] }).map(b => b.key)).toEqual([...blocksOf(bs, { gates: [] }).map(b => b.key).filter(k => k !== waited.key), 'again']);
+    expect(states([...bs, again('a', true)])).toEqual([['ok', 'ok']]);
+    // another step's id leaves the one that waited where it is
+    expect(states([...bs, again('b', true)])).toEqual([['notDone', 'notDone'], ['ok', 'ok']]);
+    // its other steps and notes stay, and are counted without it
+    const both: C.Block = { ...waited, total: 2, shown: 2, rows: [{ k: 'step', step: { ...step, id: 'c', ok: true } }, row] };
+    expect(blocksOf([both, again('a', true)], { gates: [] }).find(b => b.k === 'steps')).toMatchObject({ rows: [{ id: 'c', state: 'ok' }], state: 'ok' });
+    // read back from the saved record, the step has run in the turn after
+    const done = savedOf({ ...saved, turns_total: 2, turns_returned: 2, turn_boundaries: [3, 7], messages: [...saved.messages,
+      saved.messages[0]!, saved.messages[1]!, { role: 'user', blocks: [{ kind: 'tool_result', tool_id: 'a', is_error: false, output: 'ok' }] },
+      { role: 'assistant', blocks: [{ kind: 'text', text: 'Reviewed.' }] }] }, 0);
+    expect(states(done.closed)).toEqual([['ok', 'ok']]);
+  });
+  it('reads Not done from the page cache', () => {
+    const back = transcript(JSON.parse(JSON.stringify(previewOf(saved))), 'one')!;
+    expect(back.messages[2]!.blocks[0]).toEqual({ kind: 'tool_result', tool_id: '1', is_error: true, output });
+    expect(blocksOf(savedOf(back, 0).closed).find(b => b.k === 'steps')).toMatchObject({ state: 'notDone', rows: [{ state: 'notDone' }] });
+  });
+  it('requires an error, the whole sentence and no code', () => {
+    expect(L.resultOf({ is_error: true, output })).toEqual({ ok: false, waits: true });
+    expect(L.resultOf({ is_error: false, output })).toEqual({ ok: true });
+    for (const result of [{ output: output + '\nexit 1' }, { output, error_code: 'other' }]) {
+      const c = ended(withStep({ is_error: true, ...result }), 'completed');
+      expect(blocksOf(C.blocks(c, 9000), { gates: [card] }).find(b => b.k === 'steps')).toMatchObject({ state: 'failed', rows: [{ state: 'failed' }] });
+    }
+  });
+});
+
+describe('an approval nobody answered', () => {
+  const SENTENCE = 'This step was not decided in time. Nobody answered. Nothing ran. You may ask again.';
+  const show = (output: string, code?: string) => {
+    const c = ended(withStep({ is_error: true, output, ...(code ? { error_code: code } : {}) }), 'completed');
+    return render(<StepTrail b={trailSteps(trailOf(c), ((k: string) => strings[k as keyof typeof strings]) as never)} />);
+  };
+  it('keeps the not_decided code without the sentence and reads the step back as not decided', () => {
+    const stored = JSON.stringify(previewOf({
+      session_id: 'one', after_turn: 0, turns_total: 1, turns_returned: 1, turn_boundaries: [2],
+      messages: [
+        { role: 'user', blocks: [{ kind: 'text', text: 'Go' }] },
+        { role: 'assistant', blocks: [{ kind: 'tool_use', tool_id: 'a', tool_name: 'bash' }] },
+        { role: 'user', blocks: [{ kind: 'tool_result', tool_id: 'a', is_error: true, error_code: 'not_decided', output: SENTENCE }] },
+      ],
+    }));
+    expect(stored).not.toContain(SENTENCE);
+    const back = transcript(JSON.parse(stored), 'one')!;
+    expect(back.messages[2]!.blocks[0]).toEqual({ kind: 'tool_result', tool_id: '1', is_error: true, error_code: 'not_decided' });
+    expect(savedOf(back, 0).turns[0]!.s.steps[0]).toMatchObject({ notDecided: true });
+  });
+  it('says Not decided in time in the summary and in the step', () => {
+    const { container } = show(SENTENCE, 'not_decided');
+    const button = screen.getByRole('button', { expanded: false });
+    expect(button).toHaveTextContent(sv['sv.step.notDecided']);
+    fireEvent.click(button);
+    expect(screen.getByRole('listitem')).toHaveTextContent(sv['sv.step.notDecided']);
+    expect(container.textContent).not.toMatch(/failed|denied|cancelled/i);
+  });
+  it.each([
+    SENTENCE,
+    'The step was approved. It is not known whether it ran. Check before trying again.',
+    'The step was not approved. It was not done.',
+    'Hoody could not save the decision. Nothing ran.',
+  ])('keeps another error as a failed step (%s)', (output) => {
+    show(output);
+    expect(screen.getByRole('button', { expanded: false })).toHaveTextContent('1 step, 1 failed');
   });
 });

@@ -2,9 +2,8 @@
  Connect Anthropic
  On atlas
  ──────────────────────────────────────────────────────────────────────────────
- How do you want to use Claude on atlas?
- (•) Use your Claude account                                                  █
-     on atlas                                                                 █
+ (•) Use your Claude account
+     on atlas                                                                 ▄
      Anthropic's terms for Claude Code                                        █
                                                                               █
      ── Claude on atlas ──────────────────────────────────────────────────────█
@@ -17,7 +16,8 @@
      sign-in page, sign in, then paste the code Claude gives you; Open outside█
      the Hub shows the terminal. This page sees when you are signed in.       █
      ▸ Sign-in link                                                           █
-      Open sign-in page  [Copy link]
+      Open sign-in page  [Copy link]                                          █
+     claude.com
      Paste the code
      ┃
  ──────────────────────────────────────────────────────────────────────────────

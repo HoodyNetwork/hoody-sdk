@@ -5,12 +5,13 @@
 // the person dismisses it after the warning; it is never sent again and never reported as failed.
 // A rename changes the address, so the drawer says the old one stops working before anything is sent.
 import { aliasAtPort, aliasProblem } from '@core';
-import { Band, Drawer, FormFooter, Notice, Stack, TextField, useStrings } from '@kit';
+import { Band, Drawer, FormFooter, Notice, NumberTextField, Stack, TextField, useStrings } from '@kit';
 import { useEffect, useRef, useState } from 'react';
 import { useAliases, useEditAlias, useRuntime, type EditAliasVars } from '../data';
 import { bucket } from '../logic';
 import type { Computer } from '../types';
 import strings from './AliasEdit.strings.en.json';
+import pageStrings from '../strings.en.json';
 import { aliasSender } from './aliasHold';
 import { KIT_PORTS } from './Firewall.logic';
 import { Held } from './Held';
@@ -34,6 +35,7 @@ export function editChange(row: { name: string; port: number; program?: string }
 
 export function AliasEditDrawer({ c, alias, onClose }: { c: Computer | null; alias: string | null; onClose: () => void }) {
   const t = useStrings(strings);
+  const tp = useStrings(pageStrings);
   const aliases = useAliases(c?.id);
   const row = alias === null ? undefined : aliases.data?.find((a) => a.id === alias);
   const edit = useRunner(useEditAlias(), {
@@ -97,7 +99,7 @@ export function AliasEditDrawer({ c, alias, onClose }: { c: Computer | null; ali
       : portBad || hoodyPort
         ? t('edit.reason.port')
         : waiting
-          ? t('edit.reason.wait')
+          ? t('edit.reason.wait', { name: c?.name || tp('computer.this') })
           : change === null
             ? t('edit.same')
             : undefined;
@@ -119,7 +121,7 @@ export function AliasEditDrawer({ c, alias, onClose }: { c: Computer | null; ali
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [heldKey, c?.id]);
   return (
-    <Drawer overlayId="computers-alias-edit" resizeKey="computers-alias-edit"
+    <Drawer sign="web" overlayId="computers-alias-edit" resizeKey="computers-alias-edit"
       isOpen={c !== null && alias !== null}
       onOpenChange={(o) => !o && onClose()}
       title={t('edit.title', { name: row?.name ?? '' })}
@@ -171,11 +173,12 @@ export function AliasEditDrawer({ c, alias, onClose }: { c: Computer | null; ali
             errorMessage={problem ? t(problem === 'reserved' ? 'edit.reserved' : 'edit.rule') : taken ? t('edit.taken') : undefined}
           />
           {atPort ? (
-            <TextField
+            <NumberTextField
               label={t('edit.port')}
+              minValue={1}
+              maxValue={65535}
               value={typed}
-              onChange={(v) => setTyped(v.trim())}
-              inputMode="numeric"
+              onChange={setTyped}
               errorMessage={hoodyPort ? t('edit.kit', { port: port ?? 0 }) : portBad ? t('edit.portRule') : undefined}
             />
           ) : (

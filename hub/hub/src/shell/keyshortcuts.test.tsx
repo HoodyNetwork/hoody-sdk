@@ -2,7 +2,8 @@
 // element; React Aria's Button drops the prop, so kit/keyshortcuts.ts sets it): the realm (Alt+R) and computer (Alt+C)
 // triggers, the search (Control+K), the Agent button (Control+J) and the sidebar's collapse button ([).
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider as TanstackRouter } from '@tanstack/react-router';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, screen } from '@testing-library/react';
+import { render } from './menu.testkit';
 import type { ReactElement } from 'react';
 import { RouterProvider } from 'react-aria-components';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -67,7 +68,7 @@ async function routed(ui: () => ReactElement) {
 describe('top bar and sidebar buttons say their shortcut', () => {
   it('search: Control+K (Meta+K on Apple)', async () => {
     await routed(() => <PagesProvider pages={[pg('home')]}><TopBar onOpenPalette={() => {}} onOpenShortcuts={() => {}} /></PagesProvider>);
-    expect(await screen.findByRole('button', { name: /^Search or jump to/ })).toHaveAttribute('aria-keyshortcuts', mac ? 'Meta+K' : 'Control+K');
+    expect(await screen.findByRole('button', { name: /^Search or ask everything/ })).toHaveAttribute('aria-keyshortcuts', mac ? 'Meta+K' : 'Control+K');
   });
   it('AI (the Ask dock): Control+J (Meta+J on Apple), through the kit Button', async () => {
     await routed(() => <PagesProvider pages={[pg('home')]}><TopBar onOpenPalette={() => {}} onOpenShortcuts={() => {}} /></PagesProvider>);

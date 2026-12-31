@@ -1,6 +1,7 @@
 // Media and measured-size hooks for the kit and the shell: one media-query hook (no component keeps its own matchMedia
 // listener), the toolbar fold steps, and the content-width readers.
-import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
+import { usePageRegion } from './pageRegion';
 
 const serverFalse = (): boolean => false;
 
@@ -58,7 +59,9 @@ const scrollNeed: RowNeed = (el) => el.scrollWidth;
 export function titledRowNeed(floor: number): RowNeed {
   return (el) => {
     let lack = 0;
-    el.querySelectorAll<HTMLElement>('[data-hub-title]').forEach((title) => {
+    el.querySelectorAll<HTMLElement>('[data-hub-title]').forEach((heading) => {
+      // A name that opens a menu is cut inside its heading.
+      const title = heading.querySelector<HTMLElement>('[data-name-words]') ?? heading;
       const whole = Math.max(0, Math.min(title.scrollWidth, floor) - title.clientWidth);
       lack += whole > 0 ? whole : fractionCut(title, floor);
     });
@@ -325,18 +328,24 @@ export function useContentNarrow(px: number): [(el: Element | null) => void, boo
  * (#hub-main). For a page that swaps to compact forms by the room it has, not by the viewport (the
  * dock and the sidebar take width too). False until measured, and where there is no ResizeObserver.
  */
-export function useContainerNarrow(px: number, ref?: RefObject<HTMLElement | null>): boolean {
+/** The box a view is drawn in when it is not the Hub's main region (a page's view in the AI panel, kit/ownAddress). */
+export const ViewBoxContext = createContext<RefObject<HTMLElement | null> | null>(null);
+
+export function useContainerNarrow(px: number, given?: RefObject<HTMLElement | null>): boolean {
+  const box = useContext(ViewBoxContext), ref = given ?? box;
   const [narrow, setNarrow] = useState(false);
+  const region = usePageRegion();
   useLayoutEffect(() => {
-    const el = ref ? ref.current : document.getElementById('hub-main');
+    const el = ref ? ref.current : region();
     if (!el) return;
-    const measure = () => setNarrow(el.clientWidth > 0 && el.clientWidth < px);
+    // Out of view it has no width: the last answer stays, so it comes back in the form it had (as in a terminal).
+    const measure = () => { if (el.clientWidth > 0) setNarrow(el.clientWidth < px); };
     measure();
     if (typeof ResizeObserver === 'undefined') return;
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [px, ref]);
+  }, [px, ref, region]);
   return narrow;
 }
 

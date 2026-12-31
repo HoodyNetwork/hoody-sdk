@@ -3,21 +3,21 @@
  Computers             │  Chief  ! 1 task needs approval · 1 working                                    [Settings] [⋯]█
  Files                 │  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off                  █
 ▌Bots                  │                                                                                              █
- Email               3 │   Messages 1 waiting   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys       █
- Domains               │  ───────────────────────────────────────────────────────────────────────━━━━━━━━━━━━━━━──────█
- Board                 │    │ ◆ Chief waits for your OK: Run a command that changes files in the shop repos… [Show]   █
+ Email               3 │   Messages 1 waiting   Tasks · 2   Files   Chat apps !!‖   Link and keys                     █
+ Domains               │  ─────────────────────────────────────────────────────────━━━━━━━━━━━━━━━────────────────────█
+ Board                 │    │ ◆ Chief waits for your OK: Run a command that changes files in the my-app rep… [Show]   █
  Demo                  │                                                                                              █
  Vault                 │    ── Access by link ──────────────────────────────────────────────────────────────────────  █
                        │                                                                                              █
 On atlas ▾             │      Bot address ● Problem                                                                   █
- Programs              │        This link has no address yet. It gets one once Bot links are on here; check back      █
+ Programs & apps       │        This link has no address yet. It gets one once Bot links are on here; check back      █
  Schedules             │        later.                                                                                █
  Scripts               │                                                                                              █
  Logs                  │                                                                                              █
  Tunnels               │                                                                                              █
  Notes                 │    ── Keys ──────────────────────────────────────────────────────────────  + New key  [⋯] ─  █
  AI    Waiting for you │    3 of 20 keys                                                                              █
- VMs                   │      website widget ● Active Only chat 1 allowed IP Never expires Used by the shop widget ⋯  █
+ VMs                   │      my-app chat ● Active Only chat 1 allowed IP Never expires Chat on the my-app page    ⋯  █
                        │                                                                                              █
                        │      ci checks ● Paused Full access Any IP Never expires                                  ⋯  █
                        │                                                                                              █

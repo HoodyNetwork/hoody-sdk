@@ -1,5 +1,6 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Logs                                  [Use with your agent]   See what failed
+ What happened on this computer, newest first.
  3 events failed in the last hour; 9 had a problem.
  │ Everything ▾                                                        [More ▾]
  │ ● SG atlas · █ Personal ▾ Result ▾  When: 1 hour │ / Search
@@ -20,5 +21,4 @@
    08:44:03 ● OK                Visits  DELETE 200 …/health             125 ms░
    08:42:36 ✗ Failed            Visits  PUT 500 …/tab/1                  88 ms░
    08:41:09 ● OK                Visits  POST 200 Screen: sent /input     51 ms░
-   08:39:42 ● OK                Visits  GET 200 Files: opened /upload    14 ms░
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

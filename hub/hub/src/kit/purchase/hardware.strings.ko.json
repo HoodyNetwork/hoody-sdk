@@ -1,0 +1,12 @@
+{
+  "processor": "프로세서",
+  "processor.cores_other": "{{count}}코어",
+  "memory": "메모리",
+  "memory.speed": "{{memory}}, {{mhz}}MHz",
+  "drives": "드라이브",
+  "network": "네트워크",
+  "network.guaranteed": "{{speed}} 보장",
+  "network.unlimited": "트래픽 무제한",
+  "network.traffic": "월 {{n}}TB 트래픽",
+  "network.ipv4_other": "IPv4 주소 {{count}}개"
+}

@@ -10,7 +10,7 @@
  Vault                 │  Authorisation   Notes takes its own identity header, never your account token.
                        │  How to call it  No example for this request's shape: see the docs.
 On atlas ▾             │
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

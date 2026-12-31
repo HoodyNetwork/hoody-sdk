@@ -9,7 +9,7 @@ import kit from '@kit/agent/Conversation.strings.en.json';
 import { chatLink } from './links';
 
 const CHAT = chatLink({ computer: 'atlas.00a1', realm: 'f1f1f1f1f1f1f1f1f1f1f1f1', sid: 's-pictures' });
-const ASK = 'Make the checkout banner look like this draft, not like the old one.';
+const ASK = 'Make the sign-up banner look like this draft, not like the old one.';
 
 test.setTimeout(120_000);
 

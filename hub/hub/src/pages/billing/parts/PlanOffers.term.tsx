@@ -37,9 +37,9 @@ export const PlanOffers: typeof Web.PlanOffers = ({ offers }) => {
   if (!first) return <></>;
   const note = sharedNote(offers.map((o) => o.price.note));
   const places = sharedPlaces(offers.map((o) => o.places));
-  // Each plan has an amount of its own under its price ("$250.00 billed yearly"): on a short screen the places line takes
-  // the blank row above it, so that what the last plan charges stands on the first screen with its price and button.
-  const lift = short && places !== null && note === null && offers.length > 1;
+  // What is charged stands on the first screen with the prices and buttons, under each plan ("$250.00 billed yearly") or
+  // once under the last: on a short screen the places line takes the blank row above it for that.
+  const lift = short && places !== null && offers.length > 1;
   return (
     // One free cell at the end: the buttons do not touch the page's scrollbar.
     <Box dir="column" shrink={0} maxWidth={OFFER_CELLS} pad={{ right: 1 }} {...(lift ? { raw: { marginTop: -1 } } : {})}>

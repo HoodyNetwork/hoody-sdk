@@ -19,7 +19,7 @@ export default definePage({
   strings,
   commands: [
     { id: 'open', label: 'cmd.open', keywords: ['background', 'services', 'processes', 'start', 'stop', 'restart'] },
-    { id: 'openApp', label: 'cmd.openApp', to: '/programs?tab=apps&launch=1', icon: 'apps', keywords: ['launch', 'install'] },
-    { id: 'keepProgram', label: 'way.keep', to: '/programs?new=1', icon: 'programs', keywords: ['new program', 'background', 'service', 'script'] },
+    { id: 'openApp', label: 'cmd.openApp', to: '/programs?win=run', icon: 'apps', keywords: ['launch', 'install', 'app', 'open', 'github', 'docker', 'command'] },
+    { id: 'keepProgram', label: 'way.keep', to: '/programs?win=keep', icon: 'programs', keywords: ['new program', 'background', 'service', 'script'] },
   ],
 });

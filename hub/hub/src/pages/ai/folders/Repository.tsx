@@ -4,17 +4,23 @@
 // show only once both diffs answered: half a list never reads as the whole change. Read again reads the status and the
 // view shown. Pull requests and Issues are PRs.tsx; the commit box (Commit.tsx) heads Changes when the
 // page passes its writes; the Branches view and its changes are Branches.tsx, as is the Worktrees view.
-import { artPullRequest, formatTime, Band, Button, CodeBlock, ComputerReads, DataTable, Drawing, EmptyState, LinkButton, SegmentedControl, Skeleton, Tag, createColumnHelper, cx, isApplePlatform, useGo, useStrings } from '@kit';
+import { artPullRequest, formatTime, Band, Button, ComputerReads, DataTable, Drawing, EmptyState, ErrorState, InfoTip, LinkButton, SegmentedControl, Skeleton, Tag, createColumnHelper, cx, isApplePlatform, useGo, useSearchParam, useStrings } from '@kit';
 import { errorInfo, useRealms } from '@core';
-import { useMemo, useState } from 'react';
+import { SoftRow } from '@kit/controls/SoftRow';
+import { useMemo } from 'react';
 import { Branches, Worktrees } from './Branches';
-import CommitBox, { type FolderWrites } from './Commit';
+import CommitBox, { SyncActions, type FolderWrites } from './Commit';
 import { useRepoBranches, useRepoDiff, useRepoLog, useRepoStatus, type FolderAt } from './data';
+import k from '../crew/crew.module.css';
 import { pickAccountsPlace } from '../settings/connections/data';
-import { accountFailureOf, type AccountFailure as AccountKind, type Commit, type FileDiff, type RepoStatus } from './logic';
+import { accountFailureOf, type AccountFailure as AccountKind, type Commit, type RepoStatus } from './logic';
+import { Changes } from './repo/Changes';
+import { filesOf } from './repo/patch.pure';
+import r from './repo/repo.module.css';
 import s from './Repository.module.css';
 import { Issues, PullRequests } from './PRs';
 import { refreshLists } from './pulls';
+import aiStrings from '../strings.en.json';
 import prStrings from './pulls.strings.en.json';
 import strings from './strings.en.json';
 import { useRepoWorktrees } from './writes';
@@ -96,85 +102,36 @@ export function AccountFailure({ kind, at, names, onRetry, size }: { kind: Accou
   );
 }
 
-interface Row extends FileDiff { readonly id: string; readonly staged: boolean }
-const fileCol = createColumnHelper<Row>();
 const commitCol = createColumnHelper<Commit>();
-type DiffQuery = ReturnType<typeof useRepoDiff>;
 
-function Changes({ at, names, status, unstaged, staged, writes }: { at: FolderAt; names: FolderNames; status: Extract<RepoStatus, { kind: 'repo' }>; unstaged: DiffQuery; staged: DiffQuery; writes?: FolderWrites }) {
-  const t = useStrings(strings);
-  const [active, setActive] = useState<string | null>(null);
+/** Both reads of the change as one list. Both answers or nothing: one diff alone is half the change. While either reads again (Read
+ *  again) its cached answer is the old one, and new plus old is no change list either: withheld until both settle. */
+function useChangedFiles(unstaged: ReturnType<typeof useRepoDiff>, staged: ReturnType<typeof useRepoDiff>) {
   const err = unstaged.error ?? staged.error;
-  // Both answers or nothing: one diff alone is half the change. While either reads again (Read again) its cached answer
-  // is the old one, and new plus old is no change list either: withheld until both settle.
   const complete = !err && unstaged.data !== undefined && staged.data !== undefined && !unstaged.isFetching && !staged.isFetching;
-  const rows = useMemo<Row[] | undefined>(() => (complete ? [
-    ...unstaged.data!.files.map((f, i) => ({ ...f, staged: false, id: `u:${i}:${f.path}` })),
-    ...staged.data!.files.map((f, i) => ({ ...f, staged: true, id: `s:${i}:${f.path}` })),
-  ] : undefined), [complete, unstaged.data, staged.data]);
-  const columns = useMemo(() => [
-    fileCol.accessor('kind', { header: t('changes.kind'), cell: (c) => <span title={t(`changes.kind.${c.getValue()}` as const)} aria-label={t(`changes.kind.${c.getValue()}` as const)}>{c.getValue()}</span>, meta: { list: 'meta' } }),
-    fileCol.accessor('path', {
-      header: t('changes.file'),
-      cell: (c) => <span className={s.path}>{c.getValue()}{c.row.original.from ? <span className={s.from}> {t('changes.renamed', { from: c.row.original.from })}</span> : null}</span>,
-      meta: { pinned: true, list: 'primary' },
-    }),
-    fileCol.display({
-      id: 'lines', header: t('changes.lines'),
-      cell: (c) => (c.row.original.binary ? t('changes.binary') : <span className={s.lines}>{t('changes.lineCount', { added: String(c.row.original.added), removed: String(c.row.original.removed) })}</span>),
-    }),
-  ], [t]);
-  const retry = () => { void unstaged.refetch(); void staged.refetch(); };
-  const account = accountOf(unstaged.error) ?? accountOf(staged.error);
-  if (account) return <AccountFailure kind={account} at={at} names={names} onRetry={retry} size="sm" />;
-  const shown = rows?.find((r) => r.id === active) ?? null;
-  const notes = [
-    status.untracked > 0 ? t('changes.untracked', { count: status.untracked }) : null,
-    status.conflicts > 0 ? t('changes.conflicts', { count: status.conflicts }) : null,
-    complete && (unstaged.data!.truncated || staged.data!.truncated) ? t('changes.truncated') : null,
-  ].filter((x): x is string => !!x);
-  return (
-    <div className={s.changes}>
-      {writes ? <CommitBox flow={writes} at={at} /> : null}
-      {notes.length ? <ul className={s.notes}>{notes.map((n) => <li key={n}>{n}</li>)}</ul> : null}
-      <DataTable<Row>
-        label={t('changes.table')}
-        countLabel={(n) => t('changes.count', { count: n })}
-        data={rows}
-        columns={columns}
-        getRowId={(r) => r.id}
-        isLoading={!err && !complete}
-        error={err ?? undefined}
-        onRetry={retry}
-        empty={<EmptyState size="compact" icon="check" title={t('changes.empty')} />}
-        groupBy={(r) => (r.staged ? 'staged' : 'unstaged')}
-        groups={[{ id: 'unstaged', label: t('changes.group.unstaged') }, { id: 'staged', label: t('changes.group.staged') }]}
-        onRowAction={(r) => setActive(r.id)}
-        activeId={active ?? undefined}
-        noViewMenu
-        sortParam={false}
-      />
-      {shown
-        ? <CodeBlock label={t('changes.diffOf', { path: shown.path })} code={shown.text} lang="diff" />
-        : rows?.length ? <p className={s.pick}>{t('changes.pick')}</p> : null}
-    </div>
-  );
+  return useMemo(() => ({
+    err,
+    files: complete ? filesOf(unstaged.data!.files, staged.data!.files) : undefined,
+    truncated: complete && (unstaged.data!.truncated || staged.data!.truncated),
+    retry: () => { void unstaged.refetch(); void staged.refetch(); },
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [err, complete, unstaged.data, staged.data, unstaged.refetch, staged.refetch]);
 }
 
 function History({ at, names, q }: { at: FolderAt; names: FolderNames; q: ReturnType<typeof useRepoLog> }) {
   const t = useStrings(strings);
   const columns = useMemo(() => [
-    commitCol.accessor('sha', { header: t('history.sha'), cell: (c) => <code className={s.sha}>{c.getValue().slice(0, 7)}</code> }),
     commitCol.accessor('subject', { header: t('history.subject'), meta: { pinned: true, list: 'primary' } }),
     commitCol.accessor('author', { header: t('history.author'), meta: { list: 'meta' } }),
-    commitCol.accessor('age', { header: t('history.age') }),
+    commitCol.accessor('age', { header: t('history.age'), meta: { list: 'meta' } }),
+    commitCol.accessor('sha', { header: t('history.sha'), cell: (c) => <code className={s.sha}>{c.getValue().slice(0, 7)}</code>, meta: { list: 'meta' } }),
   ], [t]);
   const account = accountOf(q.error);
   if (account) return <AccountFailure kind={account} at={at} names={names} onRetry={() => void q.refetch()} size="sm" />;
   return (
     <>
-      <p className={s.note}>{t('history.note')}</p>
-      <DataTable<Commit> label={t('history.table')} countLabel={(n) => t('history.count', { count: n })} data={q.data} columns={columns} getRowId={(c) => c.sha} isLoading={q.isLoading} error={q.error ?? undefined} onRetry={() => void q.refetch()}
+      <p className={r.note}>{t('history.note')}</p>
+      <DataTable<Commit> bare presentation="list" label={t('history.table')} countLabel={(n) => t('history.count', { count: n })} data={q.data} columns={columns} getRowId={(c) => c.sha} isLoading={q.isLoading} error={q.error ?? undefined} onRetry={() => void q.refetch()}
         empty={<EmptyState size="compact" icon="history" title={t('history.empty')} />} noViewMenu sortParam={false} />
     </>
   );
@@ -184,13 +141,16 @@ function History({ at, names, q }: { at: FolderAt; names: FolderNames; q: Return
 export default function Repository({ at, names, writes, className }: { at: FolderAt; names: FolderNames; writes?: FolderWrites; className?: string }) {
   const t = useStrings(strings);
   const tp = useStrings(prStrings);
+  const ta = useStrings(aiStrings);
   const status = useRepoStatus(at);
-  const [view, setView] = useState<View>('changes');
+  const [requested, setView] = useSearchParam('repo');
+  const view: View = requested === 'history' || requested === 'branches' || requested === 'worktrees' || requested === 'prs' || requested === 'issues' ? requested : 'changes';
   const st = status.data;
   const isRepo = st?.kind === 'repo';
   // The view's reads live here, so Read again reaches them; a view not shown reads nothing until it is.
   const unstaged = useRepoDiff(at, false, isRepo && view === 'changes');
   const staged = useRepoDiff(at, true, isRepo && view === 'changes');
+  const changed = useChangedFiles(unstaged, staged);
   const log = useRepoLog(at, isRepo && view === 'history');
   const branches = useRepoBranches(at, isRepo && view === 'branches');
   const worktrees = useRepoWorktrees(at, isRepo && view === 'worktrees');
@@ -202,37 +162,55 @@ export default function Repository({ at, names, writes, className }: { at: Folde
     else if (view === 'worktrees') void worktrees.refetch();
     else void refreshLists();
   };
+  // Words typed for one folder never show in another one's form.
+  const folderOf = `${at.target.container.id}\u0000${at.realm}\u0000${at.cwd}`;
   const account = accountOf(status.error);
   let body;
   if (account) body = <AccountFailure kind={account} at={at} names={names} onRetry={() => void status.refetch()} />;
   else if (status.error) body = <ComputerReads failures={[{ id: 'repository', context: t('repo.failed.title'), error: status.error, at: status.errorUpdatedAt, retry: status.refetch, busy: status.isFetching }]} />;
   else if (!st) body = <Skeleton variant="table" rows={4} columns={3} />;
-  else if (st.kind === 'none') body = <EmptyState icon="files" picture={<Drawing art={artPullRequest} />} title={t('repo.none.title')} body={t('repo.none.body')} />;
+  else if (st.kind === 'none') body = <EmptyState icon="files" picture={<Drawing art={artPullRequest} />} title={t('repo.none.title')} body={t('repo.none.body', { computer: names.computer.trim() || ta('name.computer') })} />;
   else {
-    const changes = st.changed + st.untracked + st.conflicts;
+    // The files as they are listed, while they are; else (another view, a change that was cut) the computer's own count.
+    const changes = view === 'changes' && changed.files && !changed.truncated ? changed.files.length + st.untracked : st.changed + st.untracked + st.conflicts;
     const busy = status.isFetching || unstaged.isFetching || staged.isFetching || log.isFetching || branches.isFetching || worktrees.isFetching;
+    const behind = t('repo.toFetch', { count: st.behind }), ahead = t('repo.toSend', { count: st.ahead });
+    const account = accountOf(unstaged.error) ?? accountOf(staged.error);
     body = (
-      <>
-        <div className={s.head}>
-          <RepoTag status={st} />
-          <span className={s.local} title={t('repo.localHelp')}>{t('repo.local', { time: timeOf(st.readAt) })}</span>
-          <Button size="sm" variant="secondary" icon="reload" onPress={refresh} isDisabled={busy}>{t('repo.refresh')}</Button>
+      <div className={cx(k.surface, r.sheet)}>
+        <div className={r.bar}>
+          {/* On a phone the row of views scrolls: the one that is open is brought into sight. */}
+          <SoftRow as="div" className={r.views} current={view} selector="[aria-checked='true'], [aria-selected='true'], [aria-current]">
+            <SegmentedControl<View>
+              label={t('repo.views')}
+              fit="content"
+              variant="underline"
+              value={view}
+              onChange={(id) => setView(id, { keepScroll: true })}
+              items={[{ id: 'changes', label: t('repo.changes'), count: changes }, { id: 'history', label: t('repo.history') }, { id: 'branches', label: t('repo.branches') }, { id: 'worktrees', label: t('repo.worktrees') }, { id: 'prs', label: tp('repo.pulls') }, { id: 'issues', label: tp('repo.issues') }]}
+            />
+          </SoftRow>
+          <div className={r.now}>
+            {st.detached || !st.branch ? <strong className={r.branch}>{t('repo.noBranch')}</strong> : <strong className={r.branch} translate="no" title={st.branch}>{st.branch}</strong>}
+            <span className={r.toSync}><InfoTip subject={t('repo.localAbout')} text={t('repo.localHelp')}>{st.behind && st.ahead ? t('repo.both', { behind, ahead }) : st.behind ? behind : st.ahead ? ahead : t('repo.even')}</InfoTip></span>
+            <span className={cx(r.quiet, r.read)}>{t('repo.read', { time: timeOf(st.readAt) })}</span>
+            {writes ? <span className={r.do}><SyncActions flow={writes} refresh={{ run: refresh, busy, read: t('repo.read', { time: timeOf(st.readAt) }) }} /></span> : <Button size="sm" variant="secondary" icon="reload" onPress={refresh} isDisabled={busy}>{t('repo.refresh')}</Button>}
+          </div>
         </div>
-        <SegmentedControl<View>
-          label={t('repo.views')}
-          fit="content"
-          value={view}
-          onChange={setView}
-          items={[{ id: 'changes', label: t('repo.changes'), count: changes }, { id: 'history', label: t('repo.history') }, { id: 'branches', label: t('repo.branches') }, { id: 'worktrees', label: t('repo.worktrees') }, { id: 'prs', label: tp('repo.pulls') }, { id: 'issues', label: tp('repo.issues') }]}
-        />
-        {view === 'changes'
-          ? <Changes at={at} names={names} status={st} unstaged={unstaged} staged={staged} writes={writes} />
-          : view === 'history' ? <History at={at} names={names} q={log} />
-          : view === 'branches' ? <Branches at={at} names={names} q={branches} {...(writes ? { flow: writes } : {})} />
-          : view === 'worktrees' ? <Worktrees at={at} names={names} q={worktrees} {...(writes ? { flow: writes } : {})} />
-          : view === 'prs' ? <PullRequests at={at} names={names} onRepoChanged={() => void status.refetch()} />
-          : <Issues at={at} names={names} />}
-      </>
+        {view === 'changes' ? (
+          account ? <div className={r.view}><AccountFailure kind={account} at={at} names={names} onRetry={changed.retry} size="sm" /></div>
+            : changed.err ? <div className={r.view}><ErrorState title={t('repo.failed.title')} error={changed.err} onRetry={changed.retry} /></div>
+            : <Changes files={changed.files} fresh={st.untracked} truncated={changed.truncated} commit={writes ? <CommitBox flow={writes} at={at} count={changes} /> : null} />
+        ) : (
+          <div className={r.view}>
+            {view === 'history' ? <History at={at} names={names} q={log} />
+              : view === 'branches' ? <Branches key={folderOf} at={at} names={names} q={branches} {...(writes ? { flow: writes } : {})} />
+              : view === 'worktrees' ? <Worktrees key={folderOf} at={at} names={names} q={worktrees} {...(writes ? { flow: writes } : {})} />
+              : view === 'prs' ? <PullRequests at={at} names={names} onRepoChanged={() => void status.refetch()} />
+              : <Issues at={at} names={names} />}
+          </div>
+        )}
+      </div>
     );
   }
   return <section className={cx(s.repo, className)} aria-label={t('repo.views')}>{body}</section>;

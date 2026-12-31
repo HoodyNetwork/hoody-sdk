@@ -1,5 +1,7 @@
 {
   "title": "面板步骤",
+  "thread.you": "你",
+  "thread.support": "支持",
   "steps.label": "如何让机器人读取群消息",
   "where.app": "在聊天应用中",
   "where.here": "回到这里",
@@ -75,7 +77,5 @@
   "f.run.primary": "复制命令",
   "t.steps.label": "如何关闭群组隐私",
   "t.steps.restart": "重启此应用",
-  "t.steps.restart.note": "应用启动时，智能体会读取此设置。",
-  "thread.you": "你",
-  "thread.support": "支持"
+  "t.steps.restart.note": "应用启动时，智能体会读取此设置。"
 }

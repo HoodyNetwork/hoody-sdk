@@ -1,0 +1,8 @@
+{
+  "settings_other": "설정 {{count}}개",
+  "changed_other": "{{count}}개 변경됨",
+  "entries_other": "항목 {{count}}개",
+  "look": "확인 필요",
+  "push.tasks": "작업 관련",
+  "push.wrong": "문제가 생겼을 때"
+}

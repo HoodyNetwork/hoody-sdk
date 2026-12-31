@@ -3,6 +3,7 @@
 // are proved only by a computer the list did not show at the press (copy.proof.test.tsx: what the copy press records).
 import { describe, expect, it } from 'vitest';
 import { renderPage, screen, userEvent, within } from '@app/testing';
+import { cardOf } from './cards.testing';
 import { computersTable, copyOriginUnsaid } from './data';
 import page from './page';
 import strings from './strings.en.json';
@@ -251,7 +252,7 @@ describe('computers: held create, copy and delete are proved by the list', () =>
   });
   it('create: the drawer reopens on the held change, with no form and no second send', async () => {
     await renderPage(page, { state: 'pendingOps' });
-    await screen.findByRole('table', {}, { timeout: 8000 });
+    await cardOf('atlas');
     await userEvent.click(screen.getAllByRole('button', { name: strings['action.get'] })[0]!);
     const dlg = await screen.findByRole('dialog');
     await userEvent.click(within(dlg).getByRole('button', { name: strings['create.go'] }));
@@ -263,5 +264,5 @@ describe('computers: held create, copy and delete are proved by the list', () =>
     expect(await within(again).findByText(/may already have been made/i)).toBeInTheDocument();
     expect(within(again).queryByRole('textbox', { name: strings['field.name'] })).toBeNull();
     expect(within(again).getByRole('button', { name: strings['held.dismiss'] })).toBeInTheDocument();
-  });
+  }, 40000);
 });

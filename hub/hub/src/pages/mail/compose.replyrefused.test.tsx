@@ -43,7 +43,7 @@ async function replyRefusedOnce(detail: Record<string, unknown>, all: boolean, a
   });
   const user = userEvent.setup();
   await renderPage(page, { rules: [rule, ...world({ firstDetail: detail })], path: `/mail?reply=${MB_MAIN}/m0001${all ? '/all' : ''}` });
-  const d = await screen.findByRole('dialog', { name: strings[all ? 'compose.replyAllTitle' : 'compose.replyTitle'] }, WAIT);
+  const d = await screen.findByRole('region', { name: strings[all ? 'compose.replyAllTitle' : 'compose.replyTitle'] }, WAIT);
   await user.type(within(d).getByRole('textbox', { name: strings['compose.body'] }), 'Thanks all');
   await waitFor(() => expect(isOn(sendBtn(d))).toBe(true), WAIT);
   await user.click(sendBtn(d));
@@ -57,6 +57,8 @@ describe('a reply refused for an address it carried over', () => {
     const { d, user, bodies } = await replyRefusedOnce({ cc: [odd] }, true, refused(odd));
     await within(d).findByText(say('compose.replyRefusedOther', odd), undefined, WAIT);
     expect(bodies[0]).toMatchObject({ reply_all: true });
+    // The same reply would be refused again: Send is off until the offer is taken.
+    expect(isOn(sendBtn(d))).toBe(false);
     const go = offer(d);
     expect(go).not.toBeNull();
     await user.click(go!);
@@ -119,7 +121,7 @@ describe('a reply refused for an address it carried over', () => {
     const sent = reply(routes.send, () => refused(odd));
     const user = userEvent.setup();
     await renderPage(page, { rules: [sent, ...world()], path: '/mail?new=1' });
-    const d = await screen.findByRole('dialog', { name: strings['compose.title'] }, WAIT);
+    const d = await screen.findByRole('region', { name: strings['compose.title'] }, WAIT);
     const from = () => within(d).getAllByRole('button', { name: (n) => n.includes(strings['compose.from']) })[0]!;
     await waitFor(() => expect(from().textContent).toContain('ada@'), WAIT);
     await user.type(within(d).getByRole('textbox', { name: strings['compose.to'] }), 'pat@example.test, ');
@@ -137,7 +139,7 @@ describe('a reply refused for an address it carried over', () => {
     cleanup();
     const fwd = reply(routes.forward, () => refused(odd, 'to'));
     await renderPage(page, { rules: [fwd, ...world()], path: `/mail?fwd=${MB_MAIN}/m0001` });
-    const f = await screen.findByRole('dialog', { name: strings['compose.forwardTitle'] }, WAIT);
+    const f = await screen.findByRole('region', { name: strings['compose.forwardTitle'] }, WAIT);
     const to = within(f).getByRole('textbox', { name: strings['compose.to'] });
     await user.type(to, `${odd}, `);
     await waitFor(() => expect(isOn(sendBtn(f))).toBe(true), WAIT);

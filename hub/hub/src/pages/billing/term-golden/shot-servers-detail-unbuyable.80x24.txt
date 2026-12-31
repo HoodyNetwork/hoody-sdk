@@ -1,6 +1,5 @@
- ≡  ▐━┓ HOODY  Plans & Billing  !          ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- │ ✗ Bright Lynx: On hold — deleted in 6 days (Nov 17, 2026 UTC)     [Pay now]
- ‹ Plans & Billing  Esc
+ ≡  ▐━┓ HOODY  Billing  ! AI needs you     ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ‹ Billing  Esc
  Intel Xeon E-2124  ● Not for sale                                            █
  Ashburn, Virginia, United States · delivery time not listed                  █
  Delivery  Delivery time is not listed.                                       █
@@ -8,8 +7,8 @@
  CPU                Memory      Storage    Bandwidth                          █
  2 / 4              4 GB        80 GB      1 Gbit/s                           █
  cores / threads    DDR4 ECC    SSD        Unlimited traffic                  █
+                                                                              █
                                                                               ▀
-
  Processor
  Geekbench multi-core  8,000
 
@@ -17,6 +16,7 @@
  Memory
  Size and type  4 GB DDR4 ECC
  Speed          3,200 MHz
+
 
  ──────────────────────────────────────────────────────────────────────────────
  This server isn't for sale right now.

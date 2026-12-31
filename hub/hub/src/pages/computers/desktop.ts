@@ -53,6 +53,13 @@ export function desktopSessionsOf(body: unknown): number[] | null {
   return [...found].sort((a, b) => a - b);
 }
 
+/** The desktop numbers whose terminal the list shows as something else (a plain shell, a program's): such a desktop would never start. */
+export function desktopsTaken(body: unknown): number[] {
+  if (!Array.isArray(body)) return [];
+  const own = new Set(desktopSessionsOf(body) ?? []);
+  return body.map((it) => Number((it as { terminal_id?: unknown } | null)?.terminal_id ?? (it as { id?: unknown } | null)?.id) - DESKTOP_OFFSET).filter((n) => isDesktopNumber(n) && !own.has(n));
+}
+
 /** Whether a Stop desktop step's answer leaves the outcome unknown: a lost answer, a press core refused before sending
  *  while a Stop is already on its way (BUSY), or any answer but done to a press made after a lost answer (`again`):
  *  such a press decided nothing about the first one; a busy display (409) does not prove the first Stop missed. Only a
@@ -104,6 +111,33 @@ export const DESKTOP_ENVS_FALLBACK: readonly DesktopEnv[] = [
   { id: 'xfce', label: strings['desktop.env.xfce'], installed: null },
   { id: 'mate', label: strings['desktop.env.mate'], installed: null },
 ];
+
+/** What the Hub knows of the two on the computer itself: the program that starts one, the one that runs as long as it does, and the
+ *  Debian package that brings it. */
+export const DESKTOP_ENV_PROGRAMS: Readonly<Record<string, { start: string; runs: string; pack: string }>> = {
+  xfce: { start: 'startxfce4', runs: 'xfce4-session', pack: 'xfce4' },
+  mate: { start: 'mate-session', runs: 'mate-session', pack: 'mate-desktop-environment-core' },
+};
+
+/** The part of a name both session programs share: the process list is asked for these only. */
+export const ENV_SESSION_FILTER = '-session';
+
+/** The environments that run, by the process each one runs as (GET /api/v1/system/processes). At most 32. */
+export function envSessionsOf(body: unknown): { pid: number; env: string }[] {
+  const rows = (body as { processes?: unknown } | null | undefined)?.processes;
+  if (!Array.isArray(rows)) return [];
+  return rows.flatMap((r: { pid?: unknown; name?: unknown; state?: unknown } | null) => {
+    const env = Object.keys(DESKTOP_ENV_PROGRAMS).find((id) => DESKTOP_ENV_PROGRAMS[id]!.runs === r?.name);
+    return env && Number.isInteger(r?.pid) && r?.state !== 'Z' ? [{ pid: r!.pid as number, env }] : [];
+  }).slice(0, 32);
+}
+
+/** The display a process draws on, from its details; nothing else of them is kept. */
+export function processDisplayOf(body: unknown): number | null {
+  const at = (body as { env?: { DISPLAY?: unknown } } | null | undefined)?.env?.DISPLAY;
+  const m = typeof at === 'string' ? /^:(\d{1,5})(?:\.\d+)?$/.exec(at) : null;
+  return m ? Number(m[1]) : null;
+}
 
 /** At most this many environments are kept from a listing. */
 export const DESKTOP_ENVS_MAX = 16;

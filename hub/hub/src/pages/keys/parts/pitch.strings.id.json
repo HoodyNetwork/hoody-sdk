@@ -1,0 +1,6 @@
+{
+  "title": "Komputer Anda dari terminal sendiri",
+  "why": "Tambahkan kunci publik Anda ke komputer, lalu masuk dengan ssh atau buka di editor Anda.",
+  "list": "Komputer dan kunci SSH-nya",
+  "none": "Belum ada kunci"
+}

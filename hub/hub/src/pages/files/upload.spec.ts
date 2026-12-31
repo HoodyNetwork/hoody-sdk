@@ -65,7 +65,7 @@ test('files dropped from the desktop on a folder row go into that folder; the ro
   await page.screenshot({ path: test.info().outputPath('drop-row.png') });
   await row.dispatchEvent('drop', { dataTransfer: dt });
   const d = page.getByRole('dialog');
-  await expect(d.getByRole('heading', { name: fill(us.title, '/home/ada') })).toBeVisible();
+  await expect(d.getByRole('heading', { name: fill(us.title, 'ada') })).toBeVisible();
   await axeClean(page);
   await d.getByRole('button', { name: 'Upload 1 file' }).click();
   await expect(d.getByText(us['row.done'])).toBeVisible();

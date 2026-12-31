@@ -16,6 +16,13 @@ const code = (c: string, kind: 'random' | 'vanity', state: 'active' | 'blocked' 
   link: state === 'active' ? LINK + c : null,
 });
 
+// The sample's dates count from today, so a day still to come is never a day gone by.
+const TODAY = new Date();
+/** 00:00 UTC, `days` ahead: how the API sends a release day. */
+const dayAhead = (days: number) => new Date(Date.UTC(TODAY.getUTCFullYear(), TODAY.getUTCMonth(), TODAY.getUTCDate() + days)).toISOString();
+/** The calendar month `n` months ago, as the API names it ("2026-10"). */
+export const monthAgo = (n: number) => new Date(Date.UTC(TODAY.getUTCFullYear(), TODAY.getUTCMonth() - n, 1)).toISOString().slice(0, 7);
+
 /** The sample member: an earning Referrer with a random and a custom code. */
 export const MEMBER = {
   eligible: true,
@@ -32,11 +39,11 @@ export const MEMBER = {
   counts: { signed_up: '7', paying: 'fewer_than_3', active: 'fewer_than_3' },
   credit: { pending: '8.00', available: '12.40', reversed: '0.00', owed: '0.00' },
   monthly: [
-    { month: '2026-10', earned: '6.40', reversed: '0.00' },
-    { month: '2026-09', earned: '9.00', reversed: '0.00' },
-    { month: '2026-07', earned: '5.00', reversed: '0.00' },
+    { month: monthAgo(1), earned: '6.40', reversed: '0.00' },
+    { month: monthAgo(2), earned: '9.00', reversed: '0.00' },
+    { month: monthAgo(4), earned: '5.00', reversed: '0.00' },
   ],
-  next_release_at: '2026-12-03T00:00:00.000Z',
+  next_release_at: dayAhead(4),
 };
 
 const NEWCOMER = {

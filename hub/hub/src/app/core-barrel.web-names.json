@@ -676,6 +676,7 @@
 "subscribeScriptAsks",
 "subscribeScriptAsksVersion",
 "suggestAliasName",
+"suggestBotName",
 "suggestName",
 "suggestedNameValid",
 "supportOf",

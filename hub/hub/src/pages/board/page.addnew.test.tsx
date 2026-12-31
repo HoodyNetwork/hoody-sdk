@@ -7,7 +7,7 @@ import { act, renderPage, screen, userEvent, waitFor } from '@app/testing';
 import { FIXTURE_REALM, fixtureWorld } from '@core';
 import { cryptIdleForTests, storedForTests, writeSealedForTests } from '@core/cryptStore';
 import { BOARDS_KEY, resetBoardsForTests } from './data';
-import { addTile, boardSlots, createBoard, freshRealm, isRefusal, type Board, type RealmBoards, type TileRef } from './model/boards';
+import { addTile, boardSlots, freshRealm, isRefusal, type Board, type RealmBoards, type TileRef } from './model/boards';
 import type * as AddNew from './addNew';
 import type * as Computers from './computers';
 import type { TermSession } from './termSessions';
@@ -60,6 +60,13 @@ beforeEach(() => {
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => 1280);
   vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(() => 800);
 });
+
+/** From the second Board on, a Board is renamed in place on its tab; a single one in a window. */
+const secondBoard = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.click(await screen.findByRole('button', { name: 'Boards' }));
+  await user.click(screen.getByRole('menuitem', { name: /^New Board/ }));
+  await screen.findByRole('tab', { name: /^Board 2/ });
+};
 
 describe('Board: a "new terminal" Add link', () => {
   it('opens the next number past the computer\'s live sessions, gets the keys, and goes to recents', async () => {
@@ -131,6 +138,7 @@ describe('Board: a "new terminal" Add link', () => {
     H.hand = true;
     const user = userEvent.setup();
     const r = await renderPage(page, { path: '/board', state: 'sessions' });
+    await secondBoard(user);
     await user.click(await screen.findByRole('button', { name: 'Boards' }));
     await user.click(screen.getByRole('menuitem', { name: /^Rename/ }));
     await user.type(await screen.findByRole('textbox', { name: /^Rename / }), 'x');
@@ -150,18 +158,17 @@ describe('Board: a "new terminal" Add link', () => {
     H.hand = true;
     const user = userEvent.setup();
     const r = await renderPage(page, { path: '/board', state: 'sessions' });
+    await secondBoard(user);
     await user.click(await screen.findByRole('button', { name: 'Boards' }));
     await user.click(screen.getByRole('menuitem', { name: /^Rename/ }));
     await user.type(await screen.findByRole('textbox', { name: /^Rename / }), 'x');
     await act(() => r.router.navigate({ href: link } as never));
     await waitFor(() => expect(r.router.state.location.search).toEqual({}));
-    let n = 0;
-    const rand = () => ((n = (n * 9301 + 49297) % 233280) / 233280);
-    const two = createBoard(freshRealm(rand), rand, 'Two');
-    if (isRefusal(two)) throw new Error('refused');
-    const placed = addTile(two.boards[1]!, { project: atlas.project_id, computer: atlas.id, program: 'terminal', session: 12 }, rand);
+    await cryptIdleForTests();
+    const now = (await stored())!;
+    const placed = addTile(now.boards[0]!, { project: atlas.project_id, computer: atlas.id, program: 'terminal', session: 12 }, () => 0.5);
     if (isRefusal(placed)) throw new Error('refused');
-    const other: RealmBoards = { ...two, active: two.boards[0]!.id, boards: [two.boards[0]!, placed.board] };
+    const other: RealmBoards = { ...now, boards: [placed.board, now.boards[1]!] };
     await act(async () => {
       await writeSealedForTests(BOARDS_KEY, FIXTURE_REALM, toStored(other));
       // eslint-disable-next-line no-restricted-globals -- the storage event another tab's write raises names its area
@@ -224,12 +231,13 @@ describe('Board: a "new terminal" Add link', () => {
     await waitFor(() => expect(H.reads).toHaveLength(1));
     await user.click(await screen.findByRole('button', { name: 'Boards' }));
     await user.click(screen.getByRole('menuitem', { name: /^Rename/ }));
-    await user.type(await screen.findByRole('textbox', { name: /^Rename / }), 'x');
+    await user.type(await screen.findByRole('textbox', { name: 'Name' }), 'x');
     await act(async () => { H.reads[0]!.answer(rows(4)); });
     await cryptIdleForTests();
     expect(await terminals()).toEqual([]);
-    expect((screen.getByRole('textbox', { name: /^Rename / }) as HTMLInputElement).value).toContain('x');
+    expect((screen.getByRole('textbox', { name: 'Name' }) as HTMLInputElement).value).toContain('x');
     await user.keyboard('{Escape}');
+    await user.click(await screen.findByRole('button', { name: 'Discard' }));
     await waitFor(() => expect(H.reads).toHaveLength(2));
     await act(async () => { H.reads[1]!.answer(rows(6)); });
     expect(await screen.findByTitle('terminal-7 on atlas')).toBeInTheDocument();

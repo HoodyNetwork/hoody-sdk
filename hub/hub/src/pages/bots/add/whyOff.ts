@@ -1,6 +1,6 @@
 // Why no file can be added to a message to a Bot right now, and how much one message takes. "+" never goes away: it opens and says this
 // reason once, with the one thing that cures it (useAdd.tsx). Pure: no React, no kit.
-import { FILE_COUNT, kindCap, type FilePolicy, type LeadFiles } from '../files.logic';
+import { FILE_COUNT, allowedFile, kindCap, knowsPdf, MESSAGE_FILE_MAX, type FilePolicy, type LeadFiles } from '../files.logic';
 
 /** Whether the computer's agent takes files for its Bots: true; false: it has no Bot files (too old); 'away': it has them and can't take
  *  any now; null: not known yet; 'failed': two reads in a row gave no answer, and it is still asked. */
@@ -30,7 +30,7 @@ export function addOffOf({ cap, policy, lead, held, count }: {
 
 /** The Bot's rules that can refuse a file, as one value: a file they refused is worth another try only under other ones. */
 export const rulesOf = (policy: FilePolicy | undefined): string =>
-  policy ? [policy.accept_owner, policy.any_type_owner, policy.allowed_kinds, policy.max_file_bytes, policy.max_files_per_message].join('|') : '';
+  policy ? JSON.stringify([policy.accept_owner, policy.any_type_owner, policy.allowed_kinds, knowsPdf(policy),policy.max_file_bytes, policy.max_files_per_message]) : '';
 
 /** How many files one message takes. */
 export const messageRoom = (policy: FilePolicy): number => Math.min(FILE_COUNT, policy.max_files_per_message);
@@ -38,6 +38,12 @@ export const messageRoom = (policy: FilePolicy): number => Math.min(FILE_COUNT, 
 /** The most bytes of a file by that name that can be read for a message, before its content says what it is: a picture is made smaller
  *  where it can be, so its own limit is not asked here (`picture`: the most one read gives). */
 export function readCap(name: string, policy: FilePolicy, picture: number): number {
-  if (/\.(?:png|jpe?g|gif)$/iu.test(name)) return picture;
+  if (/\.(?:png|jpe?g|gif|webp|bmp|avif|hei[cf]|svg)$/iu.test(name)) return picture;
+  // Only by its name: any other file would be told the PDF's limit. Also with PDF off: the refusal then names its switch.
+  if (/\.pdf$/iu.test(name) && knowsPdf(policy)) return Math.min(kindCap('pdf', policy), MESSAGE_FILE_MAX);
   return kindCap(policy.any_type_owner ? 'other' : 'text', policy);
 }
+
+/** The line in the "+" windows: PDFs are said to go above the size it names only where the Bot takes them and its own limit lets them. */
+export const noteOf = (policy: FilePolicy | undefined): 'add.note' | 'add.notePdf' =>
+  policy && allowedFile('pdf', policy) && readCap('x.pdf', policy, 0) > readCap('', policy, 0) ? 'add.notePdf' : 'add.note';

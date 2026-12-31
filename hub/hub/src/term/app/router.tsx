@@ -5,6 +5,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { createRootRouteWithContext, createRoute, createRouter, Outlet, type RouterHistory, useRouter, useRouterState } from '@tanstack/react-router';
 import { Component, memo, type ReactNode, Suspense, use, useContext, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { firstPage, isOldHome, keptOf, ledToFirst } from '@kit/firstPage';
 import type { PageManifest } from '@kit/page';
 import { makeT, useStrings } from '@kit/strings';
 import { usePageShortcuts } from '../../shell/pageShortcuts';
@@ -220,20 +221,24 @@ export function buildTermRouter(pagesIn: readonly PageManifest[], o: { queryClie
     component: () => (o.frame ? o.frame(pages, <RoutedPages />) : <RoutedPages />),
     notFoundComponent: () => <Text colour="warn">{'! ' + st('notFound')}</Text>,
   });
-  const home = pages.find((p) => p.id === 'home') ?? pages.find((p) => p.nav) ?? pages[0];
-  const index = createRoute({
-    getParentRoute: () => root,
-    path: '/',
-    component: function IndexRoute() {
-      const router = useRouter();
-      useEffect(() => { if (home) void router.navigate({ href: home.path, replace: true } as never); }, [router]);
-      return null;
-    },
-  });
+  const first = firstPage(pages);
+  /** Leads on to the first page; of an old address of Home only what that page still knows goes along (keptOf). */
+  function ToFirst() {
+    const router = useRouter();
+    useEffect(() => {
+      if (!first) return;
+      const search = router.state.location.search as Record<string, unknown>;
+      ledToFirst(search);
+      void router.navigate({ href: first.path + keptOf(search), replace: true } as never);
+    }, [router]);
+    return null;
+  }
+  const index = createRoute({ getParentRoute: () => root, path: '/', component: ToFirst });
+  const oldHome = isOldHome(pages, '/home') ? [createRoute({ getParentRoute: () => root, path: '/home/$', component: ToFirst })] : [];
   const pageRoutes = pages.map((page) =>
     createRoute({ getParentRoute: () => root, path: `${page.path}/$`, component: () => null, staticData: { pageId: page.id } }));
   return createRouter({
-    routeTree: root.addChildren([index, ...pageRoutes]),
+    routeTree: root.addChildren([index, ...oldHome, ...pageRoutes]),
     history: o.history,
     // No page origin in a terminal: named here so the router never reads window for it.
     origin: 'http://hub.term',

@@ -1,0 +1,25 @@
+/* The sample Board of ServerPitch: the panes of the ready Boards (ready.module.css), as high as the place gives. */
+.place { min-inline-size: 0; }
+
+/* The page beside its code, the terminal under both, so every line of the two is whole. */
+.small.small { flex: none; grid-template-rows: 172px 128px; grid-auto-rows: auto; }
+.small > :last-child { grid-column: 1 / -1; }
+
+/* On a phone the Board gives no room at its sides: the same as the ways to start above it (ready.module.css, .start). */
+@container desk (inline-size < 640px) {
+  .place > [data-server-pitch] { box-sizing: border-box; padding-inline: var(--sp-4); }
+}
+
+.wide {
+  display: grid;
+  flex: 1;
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(0, 4fr);
+  gap: var(--sp-2);
+  box-sizing: border-box;
+  min-inline-size: 0;
+  padding: var(--sp-4);
+}
+
+.wide > :first-child { grid-row: 1 / 3; }
+.wide > :last-child { grid-area: 1 / 3 / 3 / 4; }

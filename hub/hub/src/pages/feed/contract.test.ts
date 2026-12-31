@@ -94,7 +94,7 @@ describe('the Map and the sign-ins', () => {
   it('Claude’s models stand there with their names, others by the Hub’s own rule', () => {
     expect(['claude-code/claude-haiku-5-5', 'anthropic/claude-sonnet-5-5-20260930', 'claude-opus-5', 'hoody-ai/hoody-free'].map(modelName))
       .toEqual(['Claude Haiku 5.5', 'Claude Sonnet 5.5', 'Claude Opus 5', 'Hoody Free']);
-    expect(modelName('openai/some-model')).toBe('openai/some-model');
+    expect(modelName('openai/some-model')).toBe('Some Model');
   });
 });
 

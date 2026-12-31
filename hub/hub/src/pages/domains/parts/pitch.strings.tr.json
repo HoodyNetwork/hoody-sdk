@@ -1,0 +1,14 @@
+{
+  "find": "Sunucu olmadan da şimdi alan adı bulup satın alabilirsiniz. Hangi adların boş olduğunu ve yıllık fiyatlarını görün.",
+  "title": "Projenizi kendi adıyla açın",
+  "why": "Sunucuyla bir adres, bilgisayarınızdaki bir programa götürür. Kimlerin açabileceğini siz seçersiniz.",
+  "list": "Üç web adresi",
+  "leads": "{{computer}}, port {{port}}",
+  "online": "Çevrimiçi",
+  "stopped": "Durduruldu",
+  "row.computer": "Bilgisayar",
+  "row.program": "Program",
+  "row.port": "Port {{port}}",
+  "row.who": "Kimler açabilir",
+  "row.everybody": "Herkes"
+}

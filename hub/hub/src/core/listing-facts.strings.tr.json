@@ -58,7 +58,7 @@
   "value.stockLeft.none": "Stokta kalmadı",
   "promise.label": "Anında teslimat*",
   "promise.short": "Anında*",
-  "promise.body": "Genellikle 5 saniye ile 60 dakika arasında hazır olur. 60 dakikadan uzun sürerse kupon alırsınız.",
+  "promise.body": "Genellikle 15 saniyeden kısa sürede hazır olur. 60 dakikadan uzun sürerse kupon alırsınız.",
   "promise.footnote": "*{{promise}}",
   "promise.review": "Anında teslimat*: {{promise}}"
 }

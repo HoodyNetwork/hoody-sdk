@@ -33,7 +33,7 @@ describe('display name', () => {
   });
 
   it('the profile row opens the name drawer, kept in the URL, with the current name filled in', async () => {
-    const { router } = await renderPage(page);
+    const { router } = await renderPage(page, { path: '/account?section=profile' });
     await userEvent.click(await screen.findByRole('button', { name: strings['p.rename'] }, { timeout: 8000 }));
     const dialog = await openDialog();
     expect(router.state.location.search).toMatchObject({ sheet: 'name' });
@@ -114,7 +114,7 @@ describe('security history', () => {
   });
 
   it('lists the sign-ins with where they came from', async () => {
-    await renderPage(page);
+    await renderPage(page, { path: '/account?section=history' });
     const table = await screen.findByRole('table', { name: strings['h.title'] }, { timeout: 8000 });
     const rows = within(table).getAllByRole('row');
     expect(rows.length).toBeGreaterThan(3);
@@ -150,12 +150,12 @@ describe('security history', () => {
   });
 
   it('an empty history says so', async () => {
-    await renderPage(page, { state: 'history-empty' });
+    await renderPage(page, { state: 'history-empty', path: '/account?section=history' });
     expect(await screen.findByText(strings['h.none'], {}, { timeout: 8000 })).toBeInTheDocument();
   });
 
   it('a history that cannot be read offers a retry and the rest of the page still shows', async () => {
-    await renderPage(page, { state: 'history-error' });
+    await renderPage(page, { state: 'history-error', path: '/account?section=history' });
     const table = await screen.findByRole('table', { name: strings['h.title'] }, { timeout: 8000 });
     expect(table).toBeInTheDocument();
     expect(await screen.findByText('ada@example.com')).toBeInTheDocument();

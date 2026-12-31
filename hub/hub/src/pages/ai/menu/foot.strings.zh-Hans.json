@@ -1,0 +1,15 @@
+{
+  "title": "{{computer}} 上的所有智能体",
+  "control": "暂停/停止",
+  "control.name": "暂停或停止智能体",
+  "state.paused": "已暂停",
+  "state.unsure": "可能已暂停",
+  "pause": "暂停 {{computer}} 上的智能体",
+  "pause.help": "它们会在下一步之前暂停",
+  "resume": "继续运行 {{computer}} 上的智能体",
+  "again": "重新检查",
+  "unsure.help": "未收到上次更改的回应",
+  "unread.help": "无法读取智能体是否已暂停",
+  "stop": "全部停止",
+  "stop.help": "会先询问你"
+}

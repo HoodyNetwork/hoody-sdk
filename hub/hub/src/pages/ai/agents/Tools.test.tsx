@@ -15,6 +15,7 @@ import { StrictMode } from 'react';
 import { AgentTools } from './Tools';
 import { useAgents } from './data';
 import { computerRealms } from '../realmRules.testing';
+import { interpolate } from '@kit';
 import aiStrings from '../strings.en.json';
 import { answerParts } from '../faq.testing';
 import { TOOL_CATALOGUE, toolsRules, toolsSeed, type ToolsAgent, type ToolsOpts } from './toolsFixtures';
@@ -87,7 +88,9 @@ const openGroups = () => { for (const b of screen.queryAllByRole('button', { nam
 /** A tool's English name, the name its box has (an id the table does not know shows as itself). */
 const toolName = (tool: string): string => (toolNames as Record<string, string>)[`name.${tool}`] ?? tool;
 const box = (tool: string) => { openGroups(); return screen.getByRole('checkbox', { name: toolName(tool) }); };
-const tick = async (tool: string) => { await userEvent.click(box(tool)); };
+/** The box once the tools are read: the part's title stands there while they are still loading. */
+const ready = (tool: string) => waitFor(() => box(tool));
+const tick = async (tool: string) => { await userEvent.click(await ready(tool)); };
 const button = (k: K) => screen.getByRole('button', { name: w(k) });
 const agent = (name: string) => store.find((a) => a.name === name)!;
 
@@ -211,6 +214,7 @@ describe('batched ticks', () => {
     // Not tools here starts open (a name there needs a look); its line shows the raw name, marked Unknown, with no info button.
     const other = await screen.findByRole('button', { name: new RegExp(`^${esc(title('group.other', 1, 1))}`) });
     expect(other).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText(interpolate(strings['group.otherNote'], { computer: 'atlas' }))).toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: 'legacy_x' })).toBeChecked();
     expect(screen.getByText(w('tag.unknown'))).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: w('detail.open', { tool: 'legacy_x' }) })).toBeNull();
@@ -383,7 +387,7 @@ describe('reads and locks', () => {
   it('a product-owned agent is read-only: no Save, every tick disabled; the overview says why, so no line or Why here', async () => {
     await show('bot');
     await waitFor(() => expect(box('bash')).toBeDisabled());
-    expect(screen.queryByText('Hoody sets these tools.')).toBeNull();
+    expect(screen.queryByText(agentStrings['ov.ownedBot'])).toBeNull();
     expect(screen.queryByRole('button', { name: w('why.q') })).toBeNull();
     expect(screen.queryByRole('button', { name: w('save.list') })).toBeNull();
   });
@@ -405,7 +409,7 @@ describe('reads and locks', () => {
     expect(await screen.findByText(w('base.default'), { exact: false })).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: w('why.q') }));
     expect(screen.getByText(w('why.strict'), { exact: false })).toBeVisible();
-    expect(w('why.strict')).toBe('Strict is on: the agent gets exactly the ticked tools, and saving with none ticked gives it no tools at all.');
+    expect(w('why.strict')).toBe('Strict is on: the role gets exactly the ticked tools, and saving with none ticked gives it no tools at all.');
     expect(w('why.base')).toBe('Strict is off: the ticked tools are a base Hoody adds to; saving with none ticked gives it every tool.');
     expect(screen.queryByText(/none ticked means/)).toBeNull();
   });
@@ -489,10 +493,32 @@ describe('reads and locks', () => {
 });
 
 describe('reach line, All on / All off, save bar', () => {
+  it('a role whose list only reads never says it edits; without strict it says what the computer adds', async () => {
+    await show('loose');
+    await ready('read_file');
+    const also = w('may.added', { what: `${w('gets.workflows')}, ${w('gets.skills.all')}, and ${w('gets.servers.all')}` });
+    const line = screen.getByText((_, el) => el?.children.length === 0 && (el.textContent ?? '').includes(also));
+    expect(line).toHaveTextContent(w('may', { computer: 'atlas', can: w('may.read') }));
+    expect(line).not.toHaveTextContent(w('may.edit'));
+    expect(line).not.toHaveTextContent(w('may.run'));
+  });
+
+  it.each([
+    ['only looks things up on the web', ['web_search'], true, w('may.only', { computer: 'atlas', can: w('may.web') })],
+    ['only waits for commands', ['bash_job_wait'], true, w('may.nothing', { computer: 'atlas' })],
+    ['has one tool that changes things', ['run_codex'], true, w('may', { computer: 'atlas', can: w('may.tools_one', { count: 1 }) })],
+    ['names nothing but workflows', ['run_workflow'], false, w('may.addedOnly', { computer: 'atlas', what: `${w('gets.workflows')}, ${w('gets.skills.all')}, and ${w('gets.servers.all')}` })],
+  ])('a role that %s says just that', async (_, tools, strict, said) => {
+    const catalogue = [...TOOL_CATALOGUE, { name: 'web_search', description: 'Search the web.', input_schema: {}, read_only: true }];
+    await show('helper', { seed: [{ name: 'helper', provenance: 'user', strict_tools: strict, tools }], catalogueBody: { items: catalogue, meta: { total: catalogue.length } } });
+    expect(await screen.findByText(said)).toBeInTheDocument();
+  });
+
   it('the section line says how far the tools reach; while ticks are unsaved the search row says what the save leaves, by name; Discard drops the ticks', async () => {
     await show('helper');
     await waitFor(() => expect(box('bash')).toBeChecked());
-    expect(screen.getByText(w('reach.acts', { computer: 'atlas' }))).toBeInTheDocument();
+    // Its own list: a reading tool and the shell, nothing it does not hold.
+    expect(screen.getByText(w('may', { computer: 'atlas', can: `${w('may.read')} and ${w('may.run')}` }))).toBeInTheDocument();
     // The count box and the Now line are gone (the overview above counts the tools).
     expect(screen.queryByText(/^Now/)).toBeNull();
     expect(afterNote()).toBeNull();
@@ -971,7 +997,7 @@ describe('the groups fold', () => {
 describe('the default row: the English name, the rest on demand', () => {
   it('a row shows the English name only; the id and the description are not in the page until the info button is pressed', async () => {
     await show('helper');
-    const read = box('read_file');
+    const read = await ready('read_file');
     expect(toolName('read_file')).toBe('Read file');
     expect(read).toHaveAccessibleName('Read file');
     expect(read).toBeChecked();
@@ -995,7 +1021,7 @@ describe('the default row: the English name, the rest on demand', () => {
 
   it('a tool that acts says so in its details', async () => {
     await show('helper');
-    box('bash');
+    await ready('bash');
     await userEvent.click(screen.getByRole('button', { name: w('detail.open', { tool: toolName('bash') }) }));
     const pop = await screen.findByRole('dialog');
     expect(within(pop).getByText('bash')).toBeInTheDocument();

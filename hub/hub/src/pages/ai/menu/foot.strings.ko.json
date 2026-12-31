@@ -1,0 +1,15 @@
+{
+  "title": "{{computer}}의 모든 에이전트",
+  "control": "일시중지/중지",
+  "control.name": "에이전트 일시중지 또는 중지",
+  "state.paused": "일시중지됨",
+  "state.unsure": "일시중지?",
+  "pause": "{{computer}}의 에이전트 일시중지",
+  "pause.help": "다음 단계 전에 멈춰서 기다려요",
+  "resume": "{{computer}}의 에이전트 재개",
+  "again": "다시 확인",
+  "unsure.help": "마지막 변경에 대한 응답이 오지 않았어요",
+  "unread.help": "에이전트가 일시중지되었는지 읽지 못했어요",
+  "stop": "모두 중지",
+  "stop.help": "먼저 확인을 요청해요"
+}

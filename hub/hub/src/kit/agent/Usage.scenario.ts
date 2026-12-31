@@ -79,10 +79,10 @@ export default scenarios<UsageTabProps>('UsageTab', UsageTab, {
     {
       name: 'a request sits under the turn whose counts match; the rest is Other spend',
       covers: ['turns', 'store'],
-      props: (s) => ({ turns: [{ key: 't1', label: 'Fix the checkout tests', responses: [resp(10, 5, 90)] }], store: store(s, view([row(1), row(2, { kind: 'compaction', turn_id: 'helper', input_tokens: 77 })])) }),
+      props: (s) => ({ turns: [{ key: 't1', label: 'Fix the sign-up tests', responses: [resp(10, 5, 90)] }], store: store(s, view([row(1), row(2, { kind: 'compaction', turn_id: 'helper', input_tokens: 77 })])) }),
       steps: [],
       expect: {
-        nodes: [{ target: { role: 'heading', name: strings['turns.title'] } }, { target: { text: 'Fix the checkout tests' } }, { target: { role: 'heading', name: strings['other.title'] } }, { target: { text: /^Compaction$/ } }],
+        nodes: [{ target: { role: 'heading', name: strings['turns.title'] } }, { target: { text: 'Fix the sign-up tests' } }, { target: { role: 'heading', name: strings['other.title'] } }, { target: { text: /^Compaction$/ } }],
       },
     },
     {
@@ -90,7 +90,7 @@ export default scenarios<UsageTabProps>('UsageTab', UsageTab, {
       covers: ['turns'],
       props: (s) => ({ turns: [], store: store(s, view([row(1)])) }),
       steps: [],
-      expect: { nodes: [{ target: { role: 'heading', name: strings['other.title'] } }], neverShown: [strings['turns.title'], 'Fix the checkout tests'] },
+      expect: { nodes: [{ target: { role: 'heading', name: strings['other.title'] } }], neverShown: [strings['turns.title'], 'Fix the sign-up tests'] },
     },
     {
       name: 'a failed request says Failed and the fixed word for its code, never the code',

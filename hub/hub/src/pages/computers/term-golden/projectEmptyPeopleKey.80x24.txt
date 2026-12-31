@@ -5,7 +5,7 @@
  ──────────────────────━━━━━━━━━━──────────────────────────────────────────────
  ▸ How projects work  Group work by client and choose who has access.
  / Search projects                      3 projects  [↻ Refresh]  More actions ▾
- ▌ █ Acme storefront›                                                         ⋯
+ ▌ █ Acme staging›                                                            ⋯
    █   Acme client · 3 computers › · Not shown with an access key
     · Not shown with an access key
    █ Experiments›                                                             ⋯

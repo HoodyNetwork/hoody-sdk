@@ -12,6 +12,7 @@ import { ShellDataProvider, type ShellComputer } from '@shell/context';
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import chooserWords from '../../../../kit/pick/folder.strings.en.json';
 import type * as LinksModule from '../../../files/links';
 import { chatRoutes } from '../../parts/data';
 import { agyCopyStore, clearAgyCopies, clearCopies, copyStore } from './copyStore';
@@ -106,10 +107,13 @@ async function mount(shell?: ShellOver) {
 
 const button = (k: K, v: Record<string, string | number> = {}) => screen.getByRole('button', { name: w(k, v) });
 const drawer = (k: K) => screen.findByRole('dialog', { name: w(k) });
+/** A computer's row in the open chooser; the detail beside the list names the marked one once more. */
+const rowOf = (list: HTMLElement, name: string) =>
+  within(list).getByRole('option', { name: new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) });
 async function pickTo(name: string) {
   await userEvent.click(screen.getByRole('button', { name: new RegExp(`${w('to')}$`) }));
   const list = await screen.findByRole('dialog', { name: w('to') });
-  await userEvent.click(within(list).getByText(name));
+  await userEvent.click(rowOf(list, name));
 }
 async function openLogin(to = 'borealis') {
   await userEvent.click(button('login.open'));
@@ -121,7 +125,15 @@ async function openFiles(to = 'borealis') {
   await drawer('files.title');
   await pickTo(to);
 }
+/** The typed path: from another computer, or while the home folder is not known. */
 const pathBox = () => screen.getByRole('combobox', { name: new RegExp(w('path')) });
+/** On this computer: the closed field with what is chosen, and its chooser's box once it is open. */
+const pathField = () => screen.getByRole('button', { name: new RegExp(`${w('path')}$`) });
+const openPath = async () => {
+  await userEvent.click(pathField());
+  return screen.findByRole('combobox', { name: chooserWords.searchIn.replace('{{label}}', w('path')) });
+};
+const found = (name: string) => screen.findByRole('option', { name: new RegExp(`^${name.replace('.', '\\.')}`) });
 const rows = () => screen.queryAllByRole('option').filter((o) => o.hasAttribute('data-key')).map((o) => o.textContent);
 const flush = async () => { await act(async () => { await Promise.resolve(); await Promise.resolve(); }); };
 const press = async (k: K, v: Record<string, string | number> = {}) => { await userEvent.click(button(k, v)); };
@@ -249,16 +261,39 @@ describe('sign-in copy', () => {
     expect(applies()).toHaveLength(0);
   });
 
+  /** The preview's end is said: about 2 s after it came (ttlMs 7 s, less the margin of 5). */
+  const itsEnd = () => screen.findByText(w('plan.expired'), undefined, { timeout: 4_000 });
   it('an expired preview turns Copy off by itself and asks for Preview again, sending nothing', async () => {
     await show({ ttlMs: 7_000 });
     await openLogin('borealis');
     await press('preview');
     await screen.findByText(w('login.absent', { to: 'borealis' }));
     expect(button('login.copy')).toBeEnabled();
-    await screen.findByText(w('plan.expired'), undefined, { timeout: 4_000 });
+    await itsEnd();
     expect(screen.queryByRole('button', { name: w('login.copy') })).toBeNull();
     expect(button('preview.again')).toBeEnabled();
     expect(applies()).toHaveLength(0);
+  });
+
+  it('an expired preview turns Copy off by itself even when the timer for its end fires a little before that end', async () => {
+    // A browser's timer may come before its clock is there. Here only the timer for the end (about 2 s) comes 100 ms early.
+    const real = globalThis.setTimeout;
+    let early = 0;
+    const spy = vi.spyOn(globalThis, 'setTimeout').mockImplementation(((fn: () => void, ms?: number, ...a: unknown[]) => {
+      const end = ms !== undefined && ms > 1_200 && ms < 2_100;
+      if (end) early++;
+      return real(fn, end ? ms - 100 : ms, ...a);
+    }) as typeof setTimeout);
+    try {
+      await show({ ttlMs: 7_000 });
+      await openLogin('borealis');
+      await press('preview');
+      await screen.findByText(w('login.absent', { to: 'borealis' }));
+      expect(button('login.copy')).toBeEnabled();
+      await itsEnd();
+      expect(early).toBeGreaterThan(0);
+      expect(screen.queryByRole('button', { name: w('login.copy') })).toBeNull();
+    } finally { spy.mockRestore(); }
   });
 
   it('To never offers this computer or the From computer', async () => {
@@ -269,18 +304,18 @@ describe('sign-in copy', () => {
     const list = await screen.findByRole('dialog', { name: w('to') });
     expect(within(list).queryByText('atlas')).toBeNull();
     expect(within(list).queryByText(/atlas/)).toBeNull();
-    expect(within(list).getByText('borealis')).toBeInTheDocument();
+    expect(rowOf(list, 'borealis')).toBeInTheDocument();
     await userEvent.keyboard('{Escape}');
     // From another computer: that one leaves To too, and the plan reads from it.
     await userEvent.click(screen.getByRole('button', { name: new RegExp(`${w('from')}$`) }));
     const from = await screen.findByRole('dialog', { name: w('from') });
-    await userEvent.click(within(from).getByText('granite'));
+    await userEvent.click(rowOf(from, 'granite'));
     await userEvent.click(screen.getByRole('button', { name: new RegExp(`${w('to')}$`) }));
     const to2 = await screen.findByRole('dialog', { name: w('to') });
     expect(within(to2).queryByText('granite')).toBeNull();
     // This computer stays out of To even when the copy reads from another one (the agent refuses not_remote).
     expect(within(to2).queryByText(/atlas/)).toBeNull();
-    await userEvent.click(within(to2).getByText('borealis'));
+    await userEvent.click(rowOf(to2, 'borealis'));
     await press('preview');
     await screen.findByText(w('login.absent', { to: 'borealis' }));
     expect(previews()[0]!.body).toEqual({ source: { kind: 'computer', computer: GRANITE().id }, target_computer: BOREALIS().id });
@@ -356,36 +391,35 @@ describe('settings copy', () => {
     await show();
     await openFiles('borealis');
     await userEvent.click(screen.getByRole('radio', { name: w('what.path') }));
-    const field = pathBox();
-    await userEvent.type(field, '../etc');
-    await userEvent.keyboard('{Escape}');
-    expect(screen.getByText(w('path.bad'))).toBeInTheDocument();
-    expect(button('preview')).toBeDisabled();
-    await userEvent.clear(field);
-    await userEvent.type(field, 'notes.txt');
-    await userEvent.keyboard('{Escape}');
+    // A path outside the home folder is never chosen: the chooser says so, and Enter gives nothing.
+    await userEvent.type(await openPath(), '/etc/hosts');
+    expect(screen.getByText(chooserWords.notUnder.replace('{{q}}', '/etc/hosts').replace('{{root}}', '/home/ada'))).toBeInTheDocument();
+    await userEvent.keyboard('{Enter}');
+    await userEvent.keyboard('{Escape}{Escape}');
+    expect(button('preview')).toHaveAttribute('aria-disabled', 'true');
+    await openPath();
+    await userEvent.click(await found('notes.txt'));
+    await userEvent.keyboard('{Enter}');
     await press('preview');
     await screen.findByRole('table', { name: w('files.label') });
     expect(previews().at(-1)!.body).toEqual({ mode: 'file', path: 'notes.txt', source: { kind: 'host' }, target_computer: BOREALIS().id });
-    await userEvent.type(field, 'x');
-    await userEvent.keyboard('{Escape}');
-    // the Escape closed the path list only: the drawer is still open, so the preview is gone because the path changed
+    await userEvent.type(await openPath(), '/home/ada/.claude/');
+    await userEvent.click(await found('settings.json'));
+    await userEvent.keyboard('{Enter}');
+    // the drawer is still open, so the preview is gone because the path changed
     expect(screen.getByRole('dialog', { name: w('files.title') })).toBeInTheDocument();
     expect(screen.queryByRole('table', { name: w('files.label') })).toBeNull();
     expect(applies()).toHaveLength(0);
   });
 
-  it('the path is typed below the agent\'s home on this computer: its entries are listed as typed, and a picked file is the path sent', async () => {
+  it('the path is chosen below the agent\'s home on this computer: only that is read, and the chosen file is the path sent', async () => {
     await show();
     await openFiles('borealis');
     await userEvent.click(screen.getByRole('radio', { name: w('what.path') }));
-    expect(await screen.findByText('/home/ada/')).toBeInTheDocument();
-    await userEvent.type(pathBox(), 'n');
-    await flush();
-    expect(rows()).toEqual(['notes.txt']);
-    await userEvent.click(screen.getByRole('option', { name: 'notes.txt' }));
-    await flush();
-    expect(pathBox()).toHaveValue('notes.txt');
+    await userEvent.type(await openPath(), 'n');
+    expect(await found('notes.txt')).toHaveAttribute('aria-selected', 'true');
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(pathField()).toHaveTextContent('/home/ada/notes.txt'));
     expect([...new Set(asked)]).toEqual(['/home/ada']);
     await press('preview');
     await screen.findByRole('table', { name: w('files.label') });
@@ -397,12 +431,10 @@ describe('settings copy', () => {
     await openFiles('borealis');
     await userEvent.click(screen.getByRole('radio', { name: w('what.path') }));
     await userEvent.click(screen.getByRole('radio', { name: w('kind.dir') }));
-    await userEvent.type(pathBox(), '.c');
-    await flush();
-    await userEvent.click(screen.getByRole('option', { name: '.claude/' }));
-    await flush();
-    await userEvent.keyboard('{Escape}');
-    expect(pathBox()).toHaveValue('.claude/');
+    await openPath();
+    await userEvent.click(await found('.claude'));
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(pathField()).toHaveTextContent('/home/ada/.claude'));
     expect(screen.queryByText(w('path.bad'))).toBeNull();
     await press('preview');
     await screen.findByRole('table', { name: w('files.label') });
@@ -418,6 +450,26 @@ describe('settings copy', () => {
     await flush();
     expect(previews()).toHaveLength(before);
   });
+  it('a chosen file is let go when "Folder" is picked; a path typed for another computer stays', async () => {
+    await show();
+    await openFiles('borealis');
+    await userEvent.click(screen.getByRole('radio', { name: w('what.path') }));
+    await openPath();
+    await userEvent.click(await found('notes.txt'));
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(pathField()).toHaveTextContent('/home/ada/notes.txt'));
+    await userEvent.click(screen.getByRole('radio', { name: w('kind.dir') }));
+    await waitFor(() => expect(pathField()).not.toHaveTextContent('notes.txt'));
+    expect(screen.getAllByText(w('need.path')).length).toBeGreaterThan(0);
+    await userEvent.click(screen.getByRole('radio', { name: w('kind.file') }));
+    await userEvent.click(screen.getByRole('button', { name: new RegExp(`${w('from')}$`) }));
+    await userEvent.click(rowOf(await screen.findByRole('dialog', { name: w('from') }), 'granite'));
+    await userEvent.type(pathBox(), 'projects');
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(screen.getByRole('radio', { name: w('kind.dir') }));
+    expect(pathBox()).toHaveValue('projects');
+  });
+
   // forms-required, "Copy settings drawer, Preview": Preview was off with nothing naming the missing
   // target computer or the empty path.
   it('Preview says what it waits for: the computer to copy to, then the path; with both it is on', async () => {
@@ -437,12 +489,12 @@ describe('settings copy', () => {
     await userEvent.click(screen.getByRole('radio', { name: w('what.path') }));
     expect(button('preview')).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getAllByText(w('need.path')).length).toBeGreaterThan(0);
-    expect(pathBox()).toBeRequired();
     await press('preview');
     await flush();
     expect(previews()).toHaveLength(0);
-    await userEvent.type(pathBox(), 'notes.txt');
-    await userEvent.keyboard('{Escape}');
+    await openPath();
+    await userEvent.click(await found('notes.txt'));
+    await userEvent.keyboard('{Enter}');
     expect(screen.queryByText(w('need.path'))).toBeNull();
     expect(button('preview')).toBeEnabled();
   });
@@ -452,13 +504,19 @@ describe('settings copy', () => {
     await userEvent.click(button('files.open'));
     await drawer('files.title');
     await userEvent.click(screen.getByRole('button', { name: new RegExp(`${w('from')}$`) }));
-    await userEvent.click(within(await screen.findByRole('dialog', { name: w('from') })).getByText('granite'));
+    await userEvent.click(rowOf(await screen.findByRole('dialog', { name: w('from') }), 'granite'));
     await pickTo('borealis');
     await userEvent.click(screen.getByRole('radio', { name: w('what.path') }));
     // No root is known here: a plain typed path (the label says it is below the home folder), with no "~" and no Browse.
     expect(screen.queryByText('~/')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Browse' })).toBeNull();
-    expect(screen.getByText(w('path.elsewhere'))).toBeInTheDocument();
+    expect(screen.getByText(w('path.elsewhere', { name: 'atlas' }))).toBeInTheDocument();
+    expect(pathBox()).toBeRequired();
+    await userEvent.type(pathBox(), '../etc');
+    await userEvent.keyboard('{Escape}');
+    expect(screen.getByText(w('path.bad'))).toBeInTheDocument();
+    expect(button('preview')).toBeDisabled();
+    await userEvent.clear(pathBox());
     await userEvent.type(pathBox(), 'notes.txt');
     await flush();
     await userEvent.keyboard('{Escape}');
@@ -468,39 +526,36 @@ describe('settings copy', () => {
     expect(previews()[0]!.body).toEqual({ mode: 'file', path: 'notes.txt', source: { kind: 'computer', computer: GRANITE().id }, target_computer: BOREALIS().id });
   });
 
-  it('a typed path stays through a From switch: on another computer nothing is read or offered, and back here it is listed again', async () => {
+  it('a chosen path stays through a From switch: on another computer nothing is read or offered, and back here it can be chosen again', async () => {
     await show();
     await openFiles('borealis');
     await userEvent.click(screen.getByRole('radio', { name: w('what.path') }));
-    expect(await screen.findByText('/home/ada/')).toBeInTheDocument();
-    await userEvent.type(pathBox(), 'n');
-    await flush();
-    expect(rows()).toEqual(['notes.txt']);
-    await userEvent.keyboard('{Escape}');
+    await openPath();
+    await userEvent.click(await found('notes.txt'));
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(pathField()).toHaveTextContent('/home/ada/notes.txt'));
     const before = asked.length;
     const from = async (name: string) => {
       await userEvent.click(screen.getByRole('button', { name: new RegExp(`${w('from')}$`) }));
-      await userEvent.click(within(await screen.findByRole('dialog', { name: w('from') })).getByText(name));
+      await userEvent.click(rowOf(await screen.findByRole('dialog', { name: w('from') }), name));
       await flush();
     };
     await from('granite');
-    expect(pathBox()).toHaveValue('n');
+    expect(pathBox()).toHaveValue('notes.txt');
     // No root is known here: a plain typed path (the label says it is below the home folder), with no "~" and no Browse.
     expect(screen.queryByText('~/')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Browse' })).toBeNull();
-    expect(screen.getByText(w('path.elsewhere'))).toBeInTheDocument();
+    expect(screen.getByText(w('path.elsewhere', { name: 'atlas' }))).toBeInTheDocument();
     await userEvent.click(pathBox());
     await flush();
     expect(rows()).toEqual([]);
     expect(asked).toHaveLength(before);
     await userEvent.keyboard('{Escape}');
     await from(w('here', { name: 'atlas' }));
-    expect(pathBox()).toHaveValue('n');
-    expect(await screen.findByText('/home/ada/')).toBeInTheDocument();
-    expect(screen.queryByText(w('path.elsewhere'))).toBeNull();
-    await userEvent.click(pathBox());
-    await flush();
-    expect(rows()).toEqual(['notes.txt']);
+    expect(pathField()).toHaveTextContent('/home/ada/notes.txt');
+    expect(screen.queryByText(w('path.elsewhere', { name: 'atlas' }))).toBeNull();
+    await openPath();
+    expect(await found('notes.txt')).toHaveAttribute('aria-selected', 'true');
   });
 
   it('home unknown (its read fails): nothing is listed or browsed, no root is shown, and a typed path is still checked and sent', async () => {
@@ -524,11 +579,13 @@ describe('settings copy', () => {
   });
 
   it('a sign-in file asked for through a settings copy is refused with the pointer to Copy sign-in', async () => {
+    tree['/home/ada/.claude'] = [fileE('.credentials.json'), fileE('settings.json')];
     await show();
     await openFiles('borealis');
     await userEvent.click(screen.getByRole('radio', { name: w('what.path') }));
-    await userEvent.type(pathBox(), '.claude/.credentials.json');
-    await userEvent.keyboard('{Escape}');
+    await userEvent.type(await openPath(), '/home/ada/.claude/');
+    await userEvent.click(await found('.credentials.json'));
+    await userEvent.keyboard('{Enter}');
     await press('preview');
     await screen.findByText(w('why.credential_requires_import'));
     expect(applies()).toHaveLength(0);
@@ -825,8 +882,9 @@ describe('only a read that checked the copied paths settles an unknown copy', ()
   it('settings: a preview of an unrelated file on the same computer keeps it; a preview of the copied files settles it', async () => {
     await filesToPending();
     await userEvent.click(screen.getByRole('radio', { name: w('what.path') }));
-    await userEvent.type(pathBox(), 'notes.txt');
-    await userEvent.keyboard('{Escape}');
+    await openPath();
+    await userEvent.click(await found('notes.txt'));
+    await userEvent.keyboard('{Enter}');
     await press('preview.again');
     await screen.findByRole('table', { name: w('files.label') });
     expect(screen.getByText(w('pending.body', { to: 'borealis' }))).toBeInTheDocument();
@@ -1036,8 +1094,9 @@ describe('the account owns each copy and its toast, whatever is mounted', () => 
   it('settings: unknown; a preview of another file on that target plans, but Copy stays off (no resend over an unknown)', async () => {
     await filesToPending();
     await userEvent.click(screen.getByRole('radio', { name: w('what.path') }));
-    await userEvent.type(pathBox(), 'notes.txt');
-    await userEvent.keyboard('{Escape}');
+    await openPath();
+    await userEvent.click(await found('notes.txt'));
+    await userEvent.keyboard('{Enter}');
     await press('preview.again');
     await screen.findByRole('table', { name: w('files.label') });
     expect(button('files.copy_one', { count: 1 })).toBeDisabled();
@@ -1351,7 +1410,11 @@ describe('Antigravity sign-in copy (agent="antigravity")', () => {
   });
 
   it('a copy over an existing or unchecked Antigravity sign-in says only that the file was copied (both target states)', async () => {
-    for (const k of ['agy.login.done', 'agy.login.doneReplaced'] as const) expect(strings[k], k).not.toMatch(/signed in|sign-in on/i);
+    // "The Google sign-in on … was replaced" is about the file: the agent says so only when it saw one there before (overwrote).
+    for (const k of ['agy.login.done', 'agy.login.doneReplaced'] as const) {
+      expect(strings[k], k).toMatch(/^Copied\. /);
+      expect(strings[k], k).not.toMatch(/signed in/i);
+    }
     await showBoth({ world: { ...seed(), [BOREALIS().id]: { login: 'unknown', files: {} } } });
     await openAgy('granite');
     await press('preview');
@@ -1366,6 +1429,8 @@ describe('Antigravity sign-in copy (agent="antigravity")', () => {
     await userEvent.click(screen.getByRole('checkbox', { name: w('login.consent', { to: 'borealis' }) }));
     await press('login.copy');
     await screen.findByText(w('agy.login.done', { to: 'borealis' }));
+    // Nobody could tell whether one was there, so nothing says that one was replaced.
+    expect(screen.queryByText(w('agy.login.doneReplaced', { to: 'borealis' }))).toBeNull();
     expect(screen.queryByText(/signed in/i)).toBeNull();
     expect(applies().map((r) => r.body)).toEqual([{ preview_token: 'tok-1', overwrite: true }, { preview_token: 'tok-2', overwrite: true }]);
   });

@@ -20,8 +20,10 @@ export interface MetalOffer {
   monthCents: number;
   /** A one-time setup fee on the first payment, when there is one. */
   setupCents: number | null;
-  /** A sale cuts the first payment: renewals cost the list price. */
+  /** A sale cuts the first payment and no code of the account lowers the next ones: renewals cost the list price. */
   sale: boolean;
+  /** The price is this account's code's: its percent and the normal price. */
+  code?: { percentOff: number; listCents: number };
 }
 
 interface Answer<T> { data: T | undefined; isError: boolean }
@@ -43,5 +45,6 @@ export function metalOffer(stock: Answer<readonly Listing[]>, offers: Answer<rea
   const best = cheapestMonth([...stock.data, ...offers.data].filter((l) => l.isVm !== true && l.stockLeft !== 0));
   if (!best) return { state: 'none' };
   const setup = splitTerm(best.term).setup;
-  return { state: 'offer', offer: { machine: best.listing, monthCents: best.term.priceCents, setupCents: setup !== null && setup > 0 ? setup : null, sale: best.term.sale === true } };
+  const { code, sale } = best.term;
+  return { state: 'offer', offer: { machine: best.listing, monthCents: best.term.priceCents, setupCents: setup !== null && setup > 0 ? setup : null, sale: sale === true && !code, ...(code?.today ? { code: { percentOff: code.percentOff, listCents: code.listCents } } : {}) } };
 }

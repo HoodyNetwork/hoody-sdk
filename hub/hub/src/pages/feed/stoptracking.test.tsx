@@ -17,7 +17,7 @@ const SLOW = { timeout: 8000 };
 const BAND = 'This may have gone through';
 const press = async (name: string | RegExp) => { await screen.findByRole('button', { name }, SLOW); await cardStands(); await userEvent.click(screen.getByRole('button', { name })); };
 const answerAll = async () => {
-  await press(/^my-cli/);
+  await press(/^acme-api/);
   await press('A page people can open');
   await press('No hurry');
 };

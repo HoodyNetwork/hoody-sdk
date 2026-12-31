@@ -1,9 +1,11 @@
 // Each program address's QR code says what the address reaches: its trust sentence ("Only share it with people you
 // trust.") is a kit InfoTip whose note names what that program opens (the Terminal: the whole computer; the Desktop: its
 // screen, keyboard and mouse; ...) and, for every other program, that the same key can open the rest, terminal included.
+// Both stand in Programs & addresses: Hoody's programs with the code in their menu, a short address with a button of its own.
 import { describe, expect, it } from 'vitest';
 import { renderPage, screen, userEvent, within } from '@app/testing';
 import { interpolate } from '@kit';
+import { PLACE, placeRow, SLOW } from './place.testing';
 import strings from './strings.en.json';
 import page from './page';
 
@@ -12,7 +14,7 @@ const TRUST = 'Only share it with people you trust.';
 const REST = "The same key can open the computer's other programs too, its terminal included.";
 
 async function noteOf(group: HTMLElement): Promise<string> {
-  // A program's row holds the code in its menu; a table row keeps its own button.
+  // A program's row holds the code in its menu; a short address keeps its own button.
   const own = within(group).queryByRole('button', { name: 'QR code' });
   if (own) await userEvent.click(own);
   else {
@@ -27,30 +29,27 @@ async function noteOf(group: HTMLElement): Promise<string> {
 }
 
 describe('computers: a program address QR says what it reaches', () => {
-  it('Overview tiles: Terminal the whole computer, Desktop its screen, Files its files, Browser', async () => {
-    await renderPage(page, { path: '/computers?sel=atlas.00a1' });
-    for (const [use, opens, rest] of [
+  it('Terminal the whole computer, Desktop its screen, Files its files, Browser', async () => {
+    await renderPage(page, { path: `${PLACE}&open=kit` });
+    for (const [program, opens, rest] of [
       ['terminal', 'It opens a shell on this computer as its user: the whole computer', false],
       ['screen', "It opens this computer's desktop: its screen, keyboard and mouse.", true],
       ['files', "It opens this computer's files, to read, change and delete them.", true],
       ['browser', 'It opens the web browser on this computer and whatever is open in it.', true],
     ] as const) {
-      const group = await screen.findByRole('group', { name: interpolate(strings['use.actions'], { what: strings[`use.${use}.name`] }) }, { timeout: 8000 });
+      const group = await screen.findByRole('group', { name: interpolate(strings['use.actions'], { what: strings[`program.${program}`] }) }, SLOW);
       const note = await noteOf(group);
-      expect(note, use).toContain(opens);
-      expect(note.includes(REST), use).toBe(rest);
+      expect(note, program).toContain(opens);
+      expect(note.includes(REST), program).toBe(rest);
     }
-  });
+  }, 60_000);
 
   it('a custom address (alias) says only that it opens this program, nothing about the computer\'s other programs', async () => {
-    await renderPage(page, { path: '/computers?sel=atlas.00a1&tab=advanced' });
-    // The alias row: the one table row holding the alias's address (the user's own domain, shown whole).
-    const cells = await screen.findAllByText(/shop\.example\.test/, {}, { timeout: 8000 });
-    const rows = [...new Set(cells.map((el) => el.closest('tr')).filter((r): r is HTMLTableRowElement => r !== null))];
-    expect(rows).toHaveLength(1);
-    const row = rows[0]!;
+    await renderPage(page, { path: PLACE });
+    const row = await placeRow('web');
+    expect(within(row).getByRole('link', { name: /^my-app\.example\.test/ })).toBeInTheDocument();
     const note = await noteOf(row);
-    expect(note).toContain('Anyone with this address can open this program.');
+    expect(note).toContain('Anyone with this address can open this program, unless access rules say no.');
     expect(note).not.toContain(REST);
-  });
+  }, 60_000);
 });

@@ -7,6 +7,8 @@ import page from './page';
 import strings from './strings.en.json';
 import './testWaits';
 
+vi.mock('./door', () => ({ withoutServer: () => false })); // the setup itself, behind the closed door (door.ts)
+
 vi.mock('@kit', async (orig) => {
   const kit = await orig<Record<string, unknown>>();
   return { ...kit, usePageLink: (id: string) => ({ kind: 'hub', href: `/${id}` }) };

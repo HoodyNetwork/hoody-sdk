@@ -42,7 +42,8 @@ test('80x24: / searches the catalog; Enter goes back to the list, Enter opens th
   await s.settle();
   await s.keys.press('enter');
   f = await s.settle();
-  expect(f).toMatch(/(PATCH|POST) \/api\/v1\/waitlist/);
+  // The head is the path; the method stands in the example.
+  expect(f).toMatch(/curl -X (PATCH|POST) '[^']*\/api\/v1\/waitlist'/);
   expect(f).toContain(strings['snip.label']);
   expect(s.trapsAt).toEqual([]);
   expect(s.failures).toEqual([]);

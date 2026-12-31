@@ -1,0 +1,20 @@
+{
+  "server": "Server",
+  "disk": "Disco",
+  "disk.of": "Disco di {{name}}",
+  "disk.server": "Disco del server di {{name}}",
+  "disk.reading": "Lettura in corso",
+  "free": "{{free}} liberi",
+  "free.most": "Fino a {{free}} liberi",
+  "most.why": "Altri computer su questo server possono usarne una parte.",
+  "low": "Quasi pieno",
+  "full": "Pieno",
+  "fact.this": "Su {{name}}",
+  "fact.others": "Altri computer",
+  "fact.used": "Usato",
+  "fact.free": "Libero",
+  "fact.total": "Dimensioni",
+  "clean": "Libera spazio",
+  "ways": "Apri su {{name}}",
+  "programs": "Programmi"
+}

@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Bots  Esc
+ Computers             │  Chief  ● Idle                                                                 [Settings] [⋯]█
+ Files                 │  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off                  █
+▌Bots                  │                                                                                              █
+ Email               3 │   Messages   Tasks   Files   Chat apps !Telegram !Slack ‖Discord   Link and keys             █
+ Domains               │  ───────────────────━━━━━━━──────────────────────────────────────────────────────────────────█
+ Board                 │                                                                                              █
+ Demo                  │    [□ off] By task                                                                           █
+ Vault                 │                                                                                              █
+                       │    ── Shared by Chief ─────────────────────────────────────────────────────────────────────  █
+On atlas ▾             │    What Chief made and did not share is not in this list.                                    █
+ Programs & apps       │    / Search files            Filters ▾                                60 files  [↻ Refresh]  █
+ Schedules             │                                                                                              █
+ Scripts               │      Name                        From the task            Computer    When ↓                 █
+ Logs                  │      start-page-12.png           Capture the start page   atlas       20 minutes ago      ⋯  █
+ Tunnels               │      start-page-11.png           Capture the start page   atlas       1 hour ago          ⋯  █
+ Notes                 │      start-page-10.png           Capture the start page   atlas       2 hours ago         ⋯  █
+ AI    Waiting for you │      start-page-09.png           Capture the start page   atlas       3 hours ago         ⋯  █
+ VMs                   │      start-page-08.png           Capture the start page   atlas       3 hours ago         ⋯  █
+                       │      start-page-07.png           Capture the start page   atlas       4 hours ago         ⋯  █
+                       │      start-page-06.png           Capture the start page   atlas       5 hours ago         ⋯  █
+                       │      start-page-05.png           Capture the start page   atlas       6 hours ago         ⋯  █
+                       │      start-page-04.png           Capture the start page   atlas       7 hours ago         ⋯  █
+                       │      start-page-03.png           Capture the start page   atlas       7 hours ago         ⋯  █
+                       │      start-page-02.png           Capture the start page   atlas       8 hours ago         ⋯  █
+Account                │      start-page-01.png           Capture the start page   atlas       9 hours ago         ⋯  █
+ Plans & Billing       │      notes-12.md                 Write the release notes  atlas       10 hours ago        ⋯  █
+ Referrals             │      notes-11.md                 Write the release notes  atlas       11 hours ago        ⋯  █
+ Keys and tokens       │      notes-10.md                 Write the release notes  atlas       11 hours ago        ⋯  █
+ API                   │      notes-09.md                 Write the release notes  atlas       12 hours ago        ⋯  █
+ Notifications      26 │      notes-08.md                 Write the release notes  atlas       13 hours ago        ⋯  █
+ Account               │      notes-07.md                 Write the release notes  atlas       14 hours ago        ⋯  █
+                       │      notes-06.md                 Write the release notes  atlas       14 hours ago        ⋯  █
+ + Rent servers        │      notes-05.md                 Write the release notes  atlas       15 hours ago        ⋯  ▀
+ Guide                 │
+ Support             2 │    Showing 20 of 60  Show more
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1,0 +1,94 @@
+/* Precise · a skin of Studio (shell/looks.ts SKINS). Neutral grays, one thin line, small even corners; a cut corner only on
+   the main button and the chosen row. The grounds of the night are kit/night.css's; a value not set here is Studio's. */
+:root[data-hx-skin="precise"] {
+  --hx-bg: #f8f8f9;
+  --hx-fill: #eeeef0;
+  --hx-sec-bg: #f5f5f6;
+  --hx-table-head-bg: #fafafb;
+  --hx-ink: #18191b;
+  --hx-dim: #46484d;
+  --hx-muted-text: #56585e;
+  --hx-faint: #5c5e64;
+  --hx-muted-fill: #7f8188;
+  --hx-hover: rgb(24 25 27 / 4.4%);
+  --hx-selected: rgb(24 25 27 / 6%);
+  --hx-press: rgb(24 25 27 / 9%);
+  --hx-line: rgb(24 25 27 / 12.5%);
+  --hx-line-2: rgb(24 25 27 / 6.5%);
+  --hx-line-strong: rgb(24 25 27 / 24%);
+  --hx-field-line: #8a8c93;
+  --hx-btn-line: #dcdce0;
+  --hx-btn-plate-hover: #f3f3f5;
+  --hx-btn-plate-press: #e8e8eb;
+  --hx-tog-text: #5f6167;
+  --hx-tag-neutral-dot: #7f8188;
+
+  /* Graphite in place of a hue. */
+  --hx-blue: #33363d;
+  --hx-blue-hover: #18191b;
+  --hx-blue-text: #18191b;
+  --hx-focus: #33363d;
+  --hx-selected-bar: #18191b;
+  --hx-code-purple: #2a5583; /* code in blue and brown beside the green */
+  --hx-code-pink: #83451a;
+  --nav-pick: #d9dbe1;
+  --nav-pick-ink: #18191b;
+  --me-bg: #ebecef;
+  --me-line: #d6d8de;
+
+  --strip-bg: #f1f1f3;
+  --here-bg: #d9dbe1;
+  --here-ink: #18191b;
+  --here-cut: polygon(0 0, 100% 0, 100% calc(100% - 11px), calc(100% - 11px) 100%, 0 100%);
+  --tab-here: linear-gradient(var(--hx-selected-bar), var(--hx-selected-bar)) center top / 40px 3px no-repeat;
+  --menu-line: #d2d3d8;
+  --menu-sep: #e8e8eb;
+  --menu-hover: #ebebee;
+
+  --shape-card: inset(0 round 8px);
+  --shape-pop: inset(0 round 8px);
+  --shape-field: inset(0 round 6px);
+  --shape-tray: inset(0 round 12px 12px 0 0);
+  --r-0: 8px;
+  --r-1: 6px;
+  --r-2: 8px;
+  --r-chip: 5px;
+  --r-swatch: 4px;
+  --tog-radius: 6px;
+  --topbar-avatar-r: 4px;
+  --list-tile-radius: 8px;
+  --list-nav-radius: 3px;
+  --count-radius: 10px;
+  --face-radius: 25%;
+  --face-ground: var(--hx-verdict-bg);
+
+  /* The main button's cut corner. */
+  --action-cut: 1;
+  --r-action: 2px;
+  --r-action-end: 0px;
+  --btn-cut: 12px;
+  --btn-cut-sm: 9px;
+
+  --fw-semibold: 540;
+  --fw-head: 580;
+  --btn-weight: 500;
+  --hx-btn-icon: var(--hx-ink);
+  --icon-line: 1.8;
+  --icon-cap: round;
+  --icon-join: round;
+  --link-line: underline 1px color-mix(in srgb, currentcolor 42%, transparent);
+  --term-line: underline color-mix(in srgb, currentcolor 38%, transparent);
+}
+
+:root[data-hx-skin="precise"][data-hx-theme="dark"] {
+  --night-blue: #dfe2e8;
+  --sign-edge: #70787f;
+  --hx-code-purple: #a9cbf0;
+  --hx-code-pink: #efbf95;
+  --hx-blue-hover: #fff;
+  --night-me: #4a4f59; /* a step over the answer's bubble (--hx-raised) */
+  --night-me-line: #626874;
+  --night-here: #44484f;
+  --night-pick: #44484f;
+  --here-ink: #f0f1f3;
+}

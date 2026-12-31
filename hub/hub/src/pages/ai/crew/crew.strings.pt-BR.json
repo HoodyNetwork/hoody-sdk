@@ -1,0 +1,18 @@
+{
+  "kit.model": "Modelo",
+  "kit.computer": "Computador",
+  "kit.agent": "Função",
+  "kit.agentTip": "Um papel define no que o agente é bom neste chat e quais ferramentas pode usar.",
+  "kit.folder": "Pasta",
+  "kit.approvals": "Aprovações",
+  "kit.all": "Todas as opções",
+  "acc.left": "{{pct}}% restantes",
+  "acc.week": "Esta semana",
+  "acc.hours": "5 horas",
+  "acc.leftName": "{{pool}}: restam {{pct}}%, renova em {{when}}",
+  "more.title": "Continuar em uma pasta",
+  "more.none": "As pastas em que você conversa aparecem aqui.",
+  "shelf.label": "Em {{computer}}",
+  "shelf.files": "Arquivos",
+  "shelf.folder": "Alterações"
+}

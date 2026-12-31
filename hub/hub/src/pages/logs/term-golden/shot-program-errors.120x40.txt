@@ -1,25 +1,25 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Logs                                                                    [Use with your agent]
- Computers             │  Recent output from worker
- Files                 │
- Bots                  │  ( ) Everything  ( ) Visits  ( ) Bots  ( ) Changes  ( ) Scripts  (•) Programs [More ▾]
- Email               3 │  │ ● SG atlas · █ Personal ▾ │ / Search                                          [Refresh] [⋯]
- Domains               │
- Board                 │  │  worker  ▾ ( ) Normal output  (•) Errors [⋯]
- Demo                  │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
- Vault                 │  │ error: job 40 failed: connection refused                                                  │
-                       │  │ error: job 41 failed: connection refused                                                  │
-On atlas ▾             │  │ error: job 42 failed: connection refused                                                  │
- Programs              │  │ error: job 43 failed: connection refused                                                  │
- Schedules             │  │ error: job 44 failed: connection refused                                                  │
- Scripts               │  │ error: job 45 failed: connection refused                                                  │
-▌Logs                  │  │ error: job 46 failed: connection refused                                                  │
- Tunnels               │  │ error: job 47 failed: connection refused                                                  │
- Notes                 │  │ error: job 48 failed: connection refused                                                  │
- AI    Waiting for you │  │ error: job 49 failed: connection refused                                                  │
- VMs                   │  │ error: job 50 failed: connection refused                                                  │
+ Computers             │  What happened on this computer, newest first.
+ Files                 │  Recent output from worker
+ Bots                  │
+ Email               3 │  ( ) Everything  ( ) Visits  ( ) Bots  ( ) Changes  ( ) Scripts  (•) Programs [More ▾]
+ Domains               │  │ ● SG atlas · █ Personal ▾ │ / Search                                          [Refresh] [⋯]
+ Board                 │
+ Demo                  │  │  worker  ▾ ( ) Normal output  (•) Errors [⋯]
+ Vault                 │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
+                       │  │ error: job 40 failed: connection refused                                                  │
+On atlas ▾             │  │ error: job 41 failed: connection refused                                                  │
+ Programs & apps       │  │ error: job 42 failed: connection refused                                                  │
+ Schedules             │  │ error: job 43 failed: connection refused                                                  │
+ Scripts               │  │ error: job 44 failed: connection refused                                                  │
+▌Logs                  │  │ error: job 45 failed: connection refused                                                  │
+ Tunnels               │  │ error: job 46 failed: connection refused                                                  │
+ Notes                 │  │ error: job 47 failed: connection refused                                                  │
+ AI    Waiting for you │  │ error: job 48 failed: connection refused                                                  │
+ VMs                   │  │ error: job 49 failed: connection refused                                                  │
+                       │  │ error: job 50 failed: connection refused                                                  │
                        │  │ error: job 51 failed: connection refused                                                  │
-                       │  │                                                                                           │
                        │  │                                                                                           │
                        │  │                                                                                           │
                        │  │                                                                                           │
@@ -36,5 +36,5 @@ Account                │  │                                                 
  Guide                 │  │                                                                                           │
  Support             2 │  │                                                                                           │
                        │  └───────────────────────────────────────────────────────────────────────────────────────────┘
-hub.example.test       │  As of Nov 11, 09:00 AM · times are the program's own. Only recent output is kept.
+hub.example.test       │  As of Nov 11, 9:00 AM · times are the program's own. Only recent output is kept.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1,27 +1,42 @@
-// Playwright: the kit buttons as drawn, the "Slanted plates" family. Every button is one square plate with a cut at its
-// bottom end, painted as a background, so the plate, its frame and its cut are read off the screen (a screenshot of the
-// button's box), never from background-color. Measured in the gallery's Buttons panel at 1350 and 390, light and dark:
-// the heights (md 32, sm 28, xs 24, a toolbar control 40, a three-dot 28 x 28; on a coarse pointer at least 44 both ways
-// for a button with words and 44 x 44 for an icon button), the plate and frame colours at rest, under the pointer and
-// pressed, the cut (9 px, 7 px on small plates; the corner shows the surface behind and the frame runs unbroken down
-// the diagonal from the end line to the bottom line), the end glyph inside the plate after the label, the focus ring,
-// the disabled look and the label's contrast on every plate. Then the places that hold a button in a
-// layout of their own: a dialog footer, the Bots notice and the phone's floating button.
+// Playwright: the kit buttons as drawn in the look "studio". Every button is one plate with 8 px corners, painted as a
+// background, so the plate, its frame and its corners are read off the screen (a screenshot of the button's box), never
+// from background-color. Only the accent has a cut, at its bottom end. Measured in the gallery's Buttons panel at 1350
+// and 390, light and dark: the heights (md 44, sm 32, xs 24, a toolbar control 44, a three-dot 32 x 32; on a coarse
+// pointer at least 44 both ways for a button with words and 44 x 44 for an icon button), the plate and frame colours at
+// rest, under the pointer and pressed, the corners, the accent's cut (9 px, 7 px on a small plate; the corner shows the
+// surface behind and the frame runs unbroken down the diagonal from the end line to the bottom line), the end glyph
+// inside the plate after the label, the focus ring, the disabled look and the label's contrast on every plate. Then the
+// places that hold a button in a layout of their own: a dialog footer, the Bots notice and the phone's floating button.
+// The numbers are the ones written in kit/themes/studio.css and kit/tokens.css, never read back from the browser.
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { gotoHub } from '@app/e2e';
+import { gotoHub, storedLook } from '@app/e2e';
 import gallery from '../gallery/strings.en.json';
 import overlays from '../gallery/overlays.strings.en.json';
 import bots from '../../pages/bots/strings.en.json';
+import schedules from '../../pages/schedules/strings.en.json';
 
 type Theme = 'light' | 'dark';
+
+test.use(storedLook('studio'));
 
 /** The plus glyph's path (a "New ..." or "Add" button's end glyph). */
 const PLUS = 'M4 0H6V4H10V6H6V10H4V6H0V4H4V0Z';
 
 /** The design's colours, as the screen shows them. The tokens must resolve to these, and the plates must paint them. */
 const LOOK = {
-  light: { plate: '#e3e3e3', hover: '#d6d6d6', press: '#cacaca', line: '#7a7a7a', lineOn: '#101010', acc: '#eeff22', accHover: '#e3f30c', accPress: '#d3e300', accLine: '#101010', focus: '#0741ff' },
-  dark: { plate: '#222225', hover: '#2d2d31', press: '#38383d', line: '#6d6d70', lineOn: '#ededed', acc: '#eeff22', accHover: '#e3f30c', accPress: '#d3e300', accLine: '#eeff22', focus: '#8aa4ff' },
+  light: {
+    plate: '#ffffff', hover: '#efefeb', press: '#e3e4df', line: '#878883', lineOn: '#191a1a', acc: '#eeff22', accHover: '#e4f51b', accPress: '#d3e40e', accLine: '#7c860f', focus: '#204dbe',
+    more: '#797b76', danger: '#a82716', dangerHover: '#ffeae5', solid: '#be2d17', solidHover: '#9c2210', solidInk: '#ffffff', off: '#efefeb', offLine: '#878883', offInk: '#191a1a',
+  },
+  dark: {
+    plate: '#252628', hover: '#303133', press: '#3b3c3e', line: '#808280', lineOn: '#f6f6f2', acc: '#eeff22', accHover: '#e4f51b', accPress: '#d3e40e', accLine: '#eeff22', focus: '#98bdff',
+    more: '#858785', danger: '#ff9e8a', dangerHover: '#411e18', solid: '#c9331c', solidHover: '#961e0d', solidInk: '#faf7f7', off: '#252628', offLine: '#6a6c6d', offInk: '#f6f6f2',
+  },
+} as const;
+/** A ghost button's washes: a colour and how much of it lies over the surface. */
+const WASH = {
+  light: { hover: ['#e8e8e4', 0.28], press: ['#191a1a', 0.09] },
+  dark: { hover: ['#f6f6f2', 0.05], press: ['#f6f6f2', 0.09] },
 } as const;
 const TOKENS: [keyof (typeof LOOK)['light'], string][] = [
   ['plate', '--hx-btn-plate'],
@@ -34,7 +49,24 @@ const TOKENS: [keyof (typeof LOOK)['light'], string][] = [
   ['accPress', '--hx-acc-press'],
   ['accLine', '--hx-btn-primary-line'],
   ['focus', '--hx-focus'],
+  ['more', '--hx-field-line'],
+  ['danger', '--hx-danger'],
+  ['dangerHover', '--hx-btn-danger-hover'],
+  ['solid', '--hx-danger-solid'],
+  ['solidHover', '--hx-danger-deep'],
+  ['solidInk', '--hx-danger-on'],
+  ['off', '--hx-btn-off-plate'],
+  ['offLine', '--hx-btn-off-line'],
+  ['offInk', '--hx-btn-off-text'],
 ];
+
+/** `share` of `top` laid over `under`. */
+const over = (top: string, share: number, under: string) =>
+  `#${[1, 3, 5].map((i) => Math.round(parseInt(top.slice(i, i + 2), 16) * share + parseInt(under.slice(i, i + 2), 16) * (1 - share)).toString(16).padStart(2, '0')).join('')}`;
+/** The furthest two colours lie apart in one channel, 0 to 255: a see-through colour may round by one. */
+const apart = (a: string, b: string) => Math.max(...[1, 3, 5].map((i) => Math.abs(parseInt(a.slice(i, i + 2), 16) - parseInt(b.slice(i, i + 2), 16))));
+/** No shadow, or one that is wholly see-through. */
+const flat = (shadow: string) => shadow === 'none' || /^rgba\(\d+, \d+, \d+, 0\) 0px 0px 0px 0px$/.test(shadow);
 
 /** The matrix's rows, top to bottom: a row per size, then per state at the medium size. */
 const ROWS = ['md', 'sm', 'xs', 'toolbar', 'disabled', 'soft', 'busy'] as const;
@@ -159,8 +191,8 @@ async function painted(page: Page, b: Locator, opts: { rtl?: boolean; margin?: n
     while (left < width && get(left, midY) === surface) left++;
     right = width - 1;
     while (right > left && get(right, midY) === surface) right--;
-    // A column clear of the cut: 4 px in from the side the cut is not on.
-    const col = opts.rtl ? right - 4 : left + 4;
+    // The middle column: clear of the round corners and of the cut.
+    const col = (left + right) >> 1;
     top = 0;
     while (top < height && get(col, top) === surface) top++;
     bottom = height - 1;
@@ -176,33 +208,44 @@ async function painted(page: Page, b: Locator, opts: { rtl?: boolean; margin?: n
   };
 }
 
-/** The cut as painted, for a leg of `cut` px: the corner shows the surface and the frame runs down the diagonal from the
- *  end line to the bottom line. On a grey plate (and a row's plate, whatever it is lifted to) the diagonal is a soft
- *  outer stair (the frame mixed into the surface: pixels `cut - 1` steps from the corner, counting in and up) and two
- *  unbroken stairs of the frame's own colour inside it, then the plate: wider than one line on purpose, so it never
- *  breaks up on a fractional size or under zoom. A primary plate (`exact`) keeps two unbroken stairs and no soft one.
- *  Returns every reading that is not so. */
-function cutFaults(p: Painted, cut: number, frame: string, plate: string, exact = false): string[] {
+type Corner = 'top left' | 'top right' | 'bottom left' | 'bottom right';
+const CORNERS: readonly Corner[] = ['top left', 'top right', 'bottom left', 'bottom right'];
+
+/** Round corners as painted, 8 px: the corner's own pixels show the surface, the frame passes 2 px in and 2 px along,
+ *  the fill lies inside it, and past the curve both lines are the frame. A smaller curve fills the third reading with
+ *  the plate and a larger one with the surface. Returns every reading that is not so. */
+function roundFaults(p: Painted, corners: readonly Corner[], frame: string, plate: string): string[] {
+  const faults: string[] = [];
+  for (const c of corners) {
+    const get = (i: number, j: number) => p.at(c.endsWith('left') ? i : p.w - 1 - i, c.startsWith('top') ? j : p.h - 1 - j);
+    const want = (i: number, j: number, colour: string, what: string) => {
+      if (get(i, j) !== colour) faults.push(`${c}: ${what} at ${i}, ${j}: ${get(i, j)}, want ${colour}`);
+    };
+    want(0, 0, p.surface, 'surface');
+    want(1, 1, p.surface, 'surface');
+    if (get(2, 2) === p.surface || get(2, 2) === plate) faults.push(`${c}: no frame on the curve at 2, 2: ${get(2, 2)}`);
+    want(4, 4, plate, 'plate');
+    want(9, 0, frame, 'frame');
+    want(0, 9, frame, 'frame');
+  }
+  return faults;
+}
+
+/** The accent's cut as painted, for a leg of `cut` px: the corner shows the surface and the frame runs down the diagonal
+ *  from the end line to the bottom line in two unbroken stairs, then the plate. Returns every reading that is not so. */
+function cutFaults(p: Painted, cut: number, frame: string, plate: string): string[] {
   const faults: string[] = [];
   const want = (i: number, j: number, colour: string, what: string) => {
     if (p.end(i, j) !== colour) faults.push(`${what} at ${i} in, ${j} up: ${p.end(i, j)}, want ${colour}`);
   };
   // The corner itself and everything outside the diagonal: the surface behind the button.
   for (let j = 0; j <= cut - 2; j++) for (let i = 0; i + j <= cut - 2; i++) want(i, j, p.surface, 'surface');
-  // The diagonal, walked from the end line (k = 0) to the bottom line (k = cut - 1): the soft outer stair (neither the
-  // surface nor the plate), then the frame twice, each step touching the next, then the plate.
+  // The diagonal, walked from the end line (k = 0) to the bottom line (k = cut - 1): the frame twice, each step touching
+  // the next, then the plate.
   for (let k = 0; k < cut; k++) {
-    if (exact) {
-      want(k, cut - 1 - k, frame, 'frame');
-      want(k + 1, cut - 1 - k, frame, 'frame (inner stair)');
-      want(k + 1, cut - k, plate, 'plate');
-      continue;
-    }
-    const soft = p.end(k, cut - 1 - k);
-    if (soft === p.surface || soft === plate) faults.push(`soft outer stair at ${k} in, ${cut - 1 - k} up: ${soft}`);
-    want(k + 1, cut - 1 - k, frame, 'frame');
-    want(k + 1, cut - k, frame, 'frame (inner stair)');
-    want(k + 2, cut - k, plate, 'plate');
+    want(k, cut - 1 - k, frame, 'frame');
+    want(k + 1, cut - 1 - k, frame, 'frame (inner stair)');
+    want(k + 1, cut - k, plate, 'plate');
   }
   // The lines the diagonal meets: the end line above the cut and the bottom line before it.
   want(0, cut, frame, 'the end line');
@@ -231,7 +274,7 @@ const box = (b: Locator) =>
       shadow: c.boxShadow,
       transform: c.transform,
       translate: c.translate,
-      radius: c.borderTopLeftRadius,
+      radius: [c.borderStartStartRadius, c.borderStartEndRadius, c.borderEndStartRadius, c.borderEndEndRadius],
       bg: c.backgroundColor,
       opacity: c.opacity,
       color: c.color,
@@ -256,6 +299,44 @@ async function keyFocus(page: Page, b: Locator) {
   await expect(b).toHaveAttribute('data-focus-visible', 'true');
 }
 
+test('a long label fits a narrow card and returns to one plate height in a wide card', async ({ page }) => {
+  await open(page, 'light');
+  const { narrow, wide, plateHeight } = await specimen(page, 'secondary', 'md').evaluate((source) => {
+    const card = document.createElement('div');
+    const button = source.cloneNode(true) as HTMLElement;
+    const label = button.querySelector<HTMLElement>('[data-btn-label]')!;
+    label.textContent = Array(12).fill('Wider').join(' ');
+    card.append(button);
+    document.getElementById('hub-main')!.append(card);
+    const measure = (width: number) => {
+      card.style.width = `${width}px`;
+      const box = card.getBoundingClientRect();
+      const plate = button.getBoundingClientRect();
+      const text = label.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(label);
+      const letters = range.getBoundingClientRect();
+      return {
+        width: plate.width,
+        height: plate.height,
+        lines: range.getClientRects().length,
+        inside: plate.left >= box.left && plate.right <= box.right && text.left >= plate.left && text.right <= plate.right
+          && text.top >= plate.top && text.bottom <= plate.bottom,
+        // The label's box is trimmed to its capitals, so its scroll height is always a little more: the lines are measured.
+        clipped: label.scrollWidth > label.clientWidth || letters.top < text.top || letters.bottom > text.bottom,
+      };
+    };
+    const plateHeight = parseFloat(getComputedStyle(button).getPropertyValue('--btn-h'));
+    const sizes = { narrow: measure(240), wide: measure(900), plateHeight };
+    card.remove();
+    return sizes;
+  });
+  expect(narrow).toMatchObject({ width: 240, inside: true, clipped: false });
+  expect(narrow.lines).toBeGreaterThan(1);
+  expect(wide).toMatchObject({ height: plateHeight, lines: 1, inside: true, clipped: false });
+  expect(narrow.height).toBeGreaterThan(wide.height);
+});
+
 for (const theme of ['light', 'dark'] as const)
   for (const width of [1350, 390] as const) {
     const L = LOOK[theme];
@@ -270,27 +351,27 @@ for (const theme of ['light', 'dark'] as const)
         expect(got).toEqual(L);
       });
 
-      test('heights: md 32, sm 28, xs 24, a toolbar control 40; a three-dot 28 x 28; icon buttons are squares of their size', async ({ page }) => {
+      test('heights: md 44, sm 32, xs 24, a toolbar control 44; a three-dot 32 x 32; icon buttons are squares of their size', async ({ page }) => {
         await open(page, theme);
         expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(false);
         const heights: Record<string, number> = {};
         for (const kind of ['primary', 'secondary', 'ghost', 'danger', 'primaryDanger', 'row'] as const)
           for (const row of ['md', 'sm', 'xs', 'toolbar'] as const) heights[`${kind} ${row}`] = (await box(specimen(page, kind, row))).h;
-        expect(heights).toEqual(Object.fromEntries(Object.keys(heights).map((k) => [k, { md: 32, sm: 28, xs: 24, toolbar: 40 }[k.split(' ')[1] as 'md' | 'sm' | 'xs' | 'toolbar']])));
+        expect(heights).toEqual(Object.fromEntries(Object.keys(heights).map((k) => [k, { md: 44, sm: 32, xs: 24, toolbar: 44 }[k.split(' ')[1] as 'md' | 'sm' | 'xs' | 'toolbar']])));
         const squares: Record<string, string> = {};
         for (const kind of ['refresh', 'edit', 'add', 'delete'] as const)
           for (const row of ['md', 'sm', 'xs', 'toolbar'] as const) {
             const b = await box(iconSpecimen(page, kind, row));
             squares[`${kind} ${row}`] = `${b.w}x${b.h}`;
           }
-        expect(squares).toEqual(Object.fromEntries(Object.keys(squares).map((k) => [k, { md: '32x32', sm: '28x28', xs: '24x24', toolbar: '40x40' }[k.split(' ')[1] as 'md' | 'sm' | 'xs' | 'toolbar']])));
+        expect(squares).toEqual(Object.fromEntries(Object.keys(squares).map((k) => [k, { md: '44x44', sm: '32x32', xs: '24x24', toolbar: '44x44' }[k.split(' ')[1] as 'md' | 'sm' | 'xs' | 'toolbar']])));
         // A three-dot is the small plate whatever size it was asked for; a toolbar's keeps the toolbar's.
         const dots: string[] = [];
         for (const asked of ['md', 'sm', 'toolbar'] as const) {
           const b = await box(threeDot(page, asked));
           dots.push(`${b.w}x${b.h}`);
         }
-        expect(dots).toEqual(['28x28', '28x28', '40x40']);
+        expect(dots).toEqual(['32x32', '32x32', '44x44']);
       });
 
       test('compact density changes no button height', async ({ page }) => {
@@ -301,23 +382,25 @@ for (const theme of ['light', 'dark'] as const)
           return { row: v('--row-h') === v('--row-h-dense'), btn: v('--btn-h'), sm: v('--btn-h-sm') };
         });
         // Compact really applies there (its rows go dense), and the button heights stay.
-        expect(inCompact).toEqual({ row: true, btn: '32px', sm: '28px' });
+        expect(inCompact).toEqual({ row: true, btn: '44px', sm: '32px' });
         const got: number[] = [];
         for (const row of ['md', 'sm', 'toolbar'] as const) for (const kind of ['primary', 'secondary', 'ghost'] as const) got.push((await box(specimen(page, kind, row))).h);
-        expect(got).toEqual([32, 32, 32, 28, 28, 28, 40, 40, 40]);
+        expect(got).toEqual([44, 44, 44, 32, 32, 32, 44, 44, 44]);
       });
 
-      test('a plate is square and flat: no clip-path, no shadow, no radius, no fill of its own; 13 px mono capitals', async ({ page }) => {
+      test('a plate has 8 px corners and lies flat: no clip-path, no shadow to see, no fill of its own; its words as written, 14 px, 13 on a small one', async ({ page }) => {
         await open(page, theme);
         for (const kind of ['primary', 'secondary', 'ghost', 'danger'] as const)
           for (const row of ['md', 'sm'] as const) {
             const b = await box(specimen(page, kind, row));
             const what = `${kind} ${row}`;
-            expect([b.clip, b.shadow, b.radius, b.transform], what).toEqual(['none', 'none', '0px', 'none']);
+            // The accent's bottom end is square: the cut stands there.
+            expect(b.radius, `${what}: the corners`).toEqual(['8px', '8px', '8px', kind === 'primary' ? '0px' : '8px']);
+            expect([b.clip, flat(b.shadow), b.transform], `${what}: ${b.shadow}`).toEqual(['none', true, 'none']);
             // The plate is a painted background image, so the flat colour under it stays clear.
             expect(b.bg, what).toBe('rgba(0, 0, 0, 0)');
-            expect([b.size, b.tracking, b.upper, b.weight], what).toEqual(['13px', '0.3px', 'uppercase', '400']);
-            expect(b.family, what).toMatch(/mono/i);
+            expect([b.size, b.tracking, b.upper, b.weight], what).toEqual([row === 'sm' ? '13px' : '14px', 'normal', 'none', kind === 'primary' ? '620' : '540']);
+            expect(b.family, what).not.toMatch(/^[^,]*mono/i);
           }
       });
 
@@ -334,9 +417,10 @@ for (const theme of ['light', 'dark'] as const)
             // The glyph draws at its own size, centred on its box: the arrow 14 x 14, the plus 10 x 10.
             expect([{ w: 14, h: 14 }, { w: 10, h: 10 }], `${what}: the glyph at its own size`).toContainEqual(b.svg);
             expect(b.glyph!.left, `${what}: after the label`).toBeGreaterThanOrEqual(b.label!.right);
-            expect(Math.round((b.glyph!.left - b.label!.right) * 10) / 10, `${what}: 10 px after the label`).toBe(10);
-            // Inside the plate's frame on every side, the end padding kept.
-            expect(Math.round((b.right - b.glyph!.right) * 10) / 10, `${what}: the end padding`).toBe(15);
+            // The label's box reaches 1 px past its words, so that no letter's tail is clipped.
+            expect(Math.round((b.glyph!.left - (b.label!.right - 1)) * 10) / 10, `${what}: 8 px after the words`).toBe(8);
+            // Inside the plate's frame on every side, the end padding kept: 14 px, 8 on a small plate, and the 1 px frame.
+            expect(Math.round((b.right - b.glyph!.right) * 10) / 10, `${what}: the end padding`).toBe(row === 'sm' ? 9 : 15);
             expect(b.glyph!.top, what).toBeGreaterThan(b.top);
             expect(b.glyph!.bottom, what).toBeLessThan(b.bottom);
             expect(Math.abs(b.glyph!.top - b.top - (b.bottom - b.glyph!.bottom)), `${what}: centred in the height`).toBeLessThanOrEqual(1);
@@ -360,7 +444,7 @@ for (const theme of ['light', 'dark'] as const)
 
       test('the grey plate: its fill and frame at rest, under the pointer and pressed; nothing moves', async ({ page }) => {
         await open(page, theme);
-        for (const [kind, row] of [['secondary', 'md'], ['ghost', 'md'], ['secondary', 'sm'], ['secondary', 'toolbar']] as const) {
+        for (const [kind, row] of [['secondary', 'md'], ['ghost', 'md'], ['secondary', 'sm'], ['secondary', 'toolbar']] as const) { // the gallery's panel is a card, where a ghost is this plate
           const s = specimen(page, kind, row);
           const what = `${kind} ${row}`;
           const ink = hex((await box(s)).color);
@@ -368,14 +452,16 @@ for (const theme of ['light', 'dark'] as const)
           const y0 = (await box(s)).y;
           expect([rest.at(3, rest.h >> 1), rest.at(rest.w >> 1, 0), rest.at(0, rest.h >> 1)], `${what} at rest: fill, top line, start line`).toEqual([L.plate, L.line, L.line]);
           expect(contrast(ink, rest.at(3, rest.h >> 1)), `${what}: label on the plate at rest`).toBeGreaterThanOrEqual(4.5);
+          expect(contrast(L.line, L.plate), `${what}: the frame against the plate`).toBeGreaterThanOrEqual(3);
+          expect(contrast(L.line, rest.surface), `${what}: the frame against the surface`).toBeGreaterThanOrEqual(3);
           await s.hover();
           await expect(s).toHaveAttribute('data-hovered', 'true');
-          const over = await painted(page, s);
-          expect([over.at(3, over.h >> 1), over.at(over.w >> 1, 0), over.at(0, over.h >> 1)], `${what} under the pointer: a darker fill in a full-ink frame`).toEqual([L.hover, L.lineOn, L.lineOn]);
-          expect(contrast(hex((await box(s)).color), over.at(3, over.h >> 1)), `${what}: label on the hover plate`).toBeGreaterThanOrEqual(4.5);
+          const held = await painted(page, s);
+          expect([held.at(3, held.h >> 1), held.at(held.w >> 1, 0), held.at(0, held.h >> 1)], `${what} under the pointer: the next fill in a full-ink frame`).toEqual([L.hover, L.lineOn, L.lineOn]);
+          expect(contrast(hex((await box(s)).color), held.at(3, held.h >> 1)), `${what}: label on the hover plate`).toBeGreaterThanOrEqual(4.5);
           const moved = await box(s);
-          expect([moved.transform, moved.translate, moved.shadow, moved.y], `${what}: no lift, no shadow under the pointer`).toEqual(['none', 'none', 'none', y0]);
-          expect([over.w, over.h], `${what}: the same box`).toEqual([rest.w, rest.h]);
+          expect([moved.transform, moved.translate, flat(moved.shadow), moved.y], `${what}: no lift, no shadow under the pointer`).toEqual(['none', 'none', true, y0]);
+          expect([held.w, held.h], `${what}: the same box`).toEqual([rest.w, rest.h]);
           await page.mouse.down();
           await expect(s).toHaveAttribute('data-pressed', 'true');
           const down = await painted(page, s);
@@ -386,9 +472,46 @@ for (const theme of ['light', 'dark'] as const)
         }
       });
 
-      // A row's main action: the grey plate at rest; its row under the pointer lifts it to the accent, so a table never
-      // stacks a column of accent buttons. The matrix draws each size as a table row.
-      test('the row plate: grey at rest, the accent while its row is under the pointer, the accent steps under its own', async ({ page }) => {
+      // On a card (data-acts) a ghost button with words is drawn as the grey plate. Anywhere else it is its words alone: no
+      // plate and no frame until the pointer is on it. The gallery's panel is a card; without its mark it is a plain place.
+      test('the ghost: the grey plate on a card; elsewhere nothing at rest, a wash and no frame under the pointer and pressed; its label reads at 4.5:1', async ({ page }) => {
+        await open(page, theme);
+        const onCard = await painted(page, specimen(page, 'ghost', 'md'));
+        expect([onCard.at(3, onCard.h >> 1), onCard.at(onCard.w >> 1, 0), onCard.at(0, onCard.h >> 1)], 'ghost md on a card: the grey plate in its frame').toEqual([L.plate, L.line, L.line]);
+        expect(roundFaults(onCard, CORNERS, L.line, L.plate), 'ghost md on a card: 8 px corners').toEqual([]);
+        await matrix(page).evaluate((el) => {
+          for (let card = el.closest('[data-acts]'); card; card = el.closest('[data-acts]')) card.removeAttribute('data-acts');
+        });
+        for (const row of ['md', 'sm'] as const) {
+          const s = specimen(page, 'ghost', row);
+          const ink = hex((await box(s)).color);
+          const read = (p: Painted) => [p.at(3, p.h >> 1), p.at(p.w >> 1, 0), p.at(0, p.h >> 1)];
+          // `ringed`: at rest there is no edge to find in the picture, so the box's own edges are taken.
+          const rest = await painted(page, s, { ringed: true });
+          expect(read(rest), `ghost ${row} at rest: the surface`).toEqual([rest.surface, rest.surface, rest.surface]);
+          expect(contrast(ink, rest.surface), `ghost ${row}: label on the surface`).toBeGreaterThanOrEqual(4.5);
+          await s.hover();
+          await expect(s).toHaveAttribute('data-hovered', 'true');
+          const held = await painted(page, s, { ringed: true });
+          await page.mouse.down();
+          await expect(s).toHaveAttribute('data-pressed', 'true');
+          const down = await painted(page, s, { ringed: true });
+          await page.mouse.up();
+          for (const [what, p, [wash, share]] of [['under the pointer', held, WASH[theme].hover], ['pressed', down, WASH[theme].press]] as const) {
+            const want = over(wash, share, p.surface);
+            expect(want, `ghost ${row} ${what}: the wash can be seen`).not.toBe(p.surface);
+            const [fill, top, start] = read(p);
+            expect(apart(fill!, want), `ghost ${row} ${what}: the wash (${fill}, want ${want})`).toBeLessThanOrEqual(1);
+            // The wash lies inside the border, and the border stays see-through.
+            expect([top, start], `ghost ${row} ${what}: no frame around it`).toEqual([p.surface, p.surface]);
+            expect(contrast(ink, p.at(3, p.h >> 1)), `ghost ${row} ${what}: label on the wash`).toBeGreaterThanOrEqual(4.5);
+          }
+          await page.mouse.move(0, 0);
+        }
+      });
+
+      // A row's main action is the grey plate and stays it: a pointer on the row changes nothing, one on the button does.
+      test('the row plate: grey at rest and while its row is under the pointer; its own steps under its own pointer', async ({ page }) => {
         await open(page, theme);
         const s = specimen(page, 'row', 'md');
         const rest = await painted(page, s);
@@ -398,24 +521,22 @@ for (const theme of ['light', 'dark'] as const)
         const beside = specimen(page, 'ghost', 'md');
         await beside.hover();
         await expect(beside).toHaveAttribute('data-hovered', 'true');
-        const lifted = await painted(page, s);
-        expect([lifted.at(3, lifted.h >> 1), lifted.at(lifted.w >> 1, 0)], 'its row under the pointer: the accent plate in its frame').toEqual([L.acc, L.accLine]);
+        const beheld = await painted(page, s);
+        expect([beheld.at(3, beheld.h >> 1), beheld.at(beheld.w >> 1, 0)], 'its row under the pointer: the same grey plate').toEqual([L.plate, L.line]);
         const ink = hex((await box(s)).color);
-        expect(contrast(ink, L.acc), 'label on the accent').toBeGreaterThanOrEqual(4.5);
-        expect(cutFaults(lifted, 9, L.accLine, L.acc), 'the cut keeps its frame on the accent').toEqual([]);
         // The pointer on the button itself, then pressed.
         await s.hover();
         await expect(s).toHaveAttribute('data-hovered', 'true');
-        const over = await painted(page, s);
-        expect([over.at(3, over.h >> 1), over.at(over.w >> 1, 0)], 'under the pointer').toEqual([L.accHover, L.accLine]);
-        expect(contrast(ink, L.accHover), 'label on the hover plate').toBeGreaterThanOrEqual(4.5);
+        const held = await painted(page, s);
+        expect([held.at(3, held.h >> 1), held.at(held.w >> 1, 0)], 'under the pointer').toEqual([L.hover, L.lineOn]);
+        expect(contrast(ink, L.hover), 'label on the hover plate').toBeGreaterThanOrEqual(4.5);
         await page.mouse.down();
         await expect(s).toHaveAttribute('data-pressed', 'true');
         const down = await painted(page, s);
         await page.mouse.up();
-        expect([down.at(3, down.h >> 1), down.at(down.w >> 1, 0)], 'pressed').toEqual([L.accPress, L.accLine]);
-        expect(contrast(ink, L.accPress), 'label on the pressed plate').toBeGreaterThanOrEqual(4.5);
-        expect([over.w, over.h, (await box(s)).transform], 'the same box, no lift').toEqual([rest.w, rest.h, 'none']);
+        expect([down.at(3, down.h >> 1), down.at(down.w >> 1, 0)], 'pressed').toEqual([L.press, L.lineOn]);
+        expect(contrast(ink, L.press), 'label on the pressed plate').toBeGreaterThanOrEqual(4.5);
+        expect([held.w, held.h, (await box(s)).transform], 'the same box, no lift').toEqual([rest.w, rest.h, 'none']);
       });
 
       test('the accent plate: one fill inside its frame at rest, under the pointer and pressed', async ({ page }) => {
@@ -428,9 +549,9 @@ for (const theme of ['light', 'dark'] as const)
           expect(contrast(ink, L.acc), `primary ${row}: label on the plate`).toBeGreaterThanOrEqual(4.5);
           await s.hover();
           await expect(s).toHaveAttribute('data-hovered', 'true');
-          const over = await painted(page, s);
-          expect([over.at(3, over.h >> 1), over.at(over.w >> 1, 0)], `primary ${row} under the pointer`).toEqual([L.accHover, L.accLine]);
-          expect(contrast(ink, over.at(3, over.h >> 1)), `primary ${row}: label on the hover plate`).toBeGreaterThanOrEqual(4.5);
+          const held = await painted(page, s);
+          expect([held.at(3, held.h >> 1), held.at(held.w >> 1, 0)], `primary ${row} under the pointer`).toEqual([L.accHover, L.accLine]);
+          expect(contrast(ink, held.at(3, held.h >> 1)), `primary ${row}: label on the hover plate`).toBeGreaterThanOrEqual(4.5);
           expect((await box(s)).transform, `primary ${row}: no lift`).toBe('none');
           await page.mouse.down();
           await expect(s).toHaveAttribute('data-pressed', 'true');
@@ -442,55 +563,59 @@ for (const theme of ['light', 'dark'] as const)
         }
       });
 
-      test('the danger plate: the grey fill in the danger ink and frame, never a red fill; its label reads at 4.5:1 at rest and under the pointer', async ({ page }) => {
+      test('the danger plates: red words and frame on the plain plate; the last confirmation solid red to its edge; both labels read at 4.5:1 at rest and under the pointer', async ({ page }) => {
         await open(page, theme);
-        const danger = await token(matrix(page), '--hx-danger');
-        for (const kind of ['danger', 'primaryDanger'] as const) {
+        for (const [kind, ink, plate, frame, hover, hoverFrame] of [
+          ['danger', L.danger, L.plate, L.danger, L.dangerHover, L.danger],
+          ['primaryDanger', L.solidInk, L.solid, L.solid, L.solidHover, L.solidHover],
+        ] as const) {
           const s = specimen(page, kind, 'md');
-          expect(hex((await box(s)).color), `${kind}: the danger ink`).toBe(danger);
+          expect(hex((await box(s)).color), `${kind}: its ink`).toBe(ink);
           const rest = await painted(page, s);
-          expect([rest.at(3, rest.h >> 1), rest.at(rest.w >> 1, 0)], `${kind} at rest: the grey plate in the danger frame`).toEqual([L.plate, danger]);
-          expect(contrast(danger, rest.at(3, rest.h >> 1)), `${kind}: label on the plate`).toBeGreaterThanOrEqual(4.5);
+          expect([rest.at(3, rest.h >> 1), rest.at(rest.w >> 1, 0)], `${kind} at rest: plate and frame`).toEqual([plate, frame]);
+          expect(contrast(ink, rest.at(3, rest.h >> 1)), `${kind}: label on the plate`).toBeGreaterThanOrEqual(4.5);
           await s.hover();
           await expect(s).toHaveAttribute('data-hovered', 'true');
-          const over = await painted(page, s);
-          expect(over.at(3, over.h >> 1), `${kind} under the pointer: its own hover plate`).toBe(await token(matrix(page), '--hx-btn-danger-hover'));
-          expect(over.at(over.w >> 1, 0), `${kind} under the pointer: the danger frame`).toBe(danger);
-          expect(contrast(danger, over.at(3, over.h >> 1)), `${kind}: label on the hover plate`).toBeGreaterThanOrEqual(4.5);
+          const held = await painted(page, s);
+          expect([held.at(3, held.h >> 1), held.at(held.w >> 1, 0)], `${kind} under the pointer: plate and frame`).toEqual([hover, hoverFrame]);
+          expect(hex((await box(s)).color), `${kind} under the pointer: the same ink`).toBe(ink);
+          expect(contrast(ink, held.at(3, held.h >> 1)), `${kind}: label on the hover plate`).toBeGreaterThanOrEqual(4.5);
           await page.mouse.move(0, 0);
         }
       });
 
-      test('the cut: 9 px on md and toolbar plates, 7 px on sm and three-dot plates; the corner shows the surface and the frame runs unbroken down the diagonal', async ({ page }) => {
+      test('the corners: round on every plate; only the accent has a cut, 9 px, 7 on a small plate, the frame unbroken down its diagonal', async ({ page }) => {
         await open(page, theme);
-        const cases: [string, Locator, number, string, string, boolean?][] = [
-          ['secondary md', specimen(page, 'secondary', 'md'), 9, L.line, L.plate],
-          ['ghost md', specimen(page, 'ghost', 'md'), 9, L.line, L.plate],
-          ['primary md', specimen(page, 'primary', 'md'), 9, L.accLine, L.acc, true],
-          ['secondary toolbar', specimen(page, 'secondary', 'toolbar'), 9, L.line, L.plate],
-          ['secondary sm', specimen(page, 'secondary', 'sm'), 7, L.line, L.plate],
-          ['primary sm', specimen(page, 'primary', 'sm'), 7, L.accLine, L.acc, true],
-          ['secondary xs', specimen(page, 'secondary', 'xs'), 7, L.line, L.plate],
-          ['three-dot', threeDot(page, 'md'), 7, L.line, L.plate],
-          ['three-dot in a toolbar', threeDot(page, 'toolbar'), 9, L.line, L.plate],
+        const cases: [string, Locator, number, string, string][] = [
+          ['primary md', specimen(page, 'primary', 'md'), 9, L.accLine, L.acc],
+          ['primary sm', specimen(page, 'primary', 'sm'), 7, L.accLine, L.acc],
+          ['secondary md', specimen(page, 'secondary', 'md'), 0, L.line, L.plate],
+          ['secondary sm', specimen(page, 'secondary', 'sm'), 0, L.line, L.plate],
+          ['secondary xs', specimen(page, 'secondary', 'xs'), 0, L.line, L.plate],
+          ['secondary toolbar', specimen(page, 'secondary', 'toolbar'), 0, L.line, L.plate],
+          ['danger md', specimen(page, 'danger', 'md'), 0, L.danger, L.plate],
+          ['row md', specimen(page, 'row', 'md'), 0, L.line, L.plate],
+          ['three-dot', threeDot(page, 'md'), 0, L.more, L.plate],
+          ['three-dot in a toolbar', threeDot(page, 'toolbar'), 0, L.more, L.plate],
         ];
-        for (const [what, s, cut, frame, plate, exact] of cases) {
+        for (const [what, s, cut, frame, plate] of cases) {
           const p = await painted(page, s);
-          expect(p.surface, `${what}: the corner pixel is neither the plate nor the frame`).not.toBe(plate);
-          expect(p.surface, what).not.toBe(frame);
-          expect(p.end(0, 0), `${what}: the corner of the box shows the surface behind`).toBe(p.surface);
-          expect(cutFaults(p, cut, frame, plate, exact), `${what}: a ${cut} px cut`).toEqual([]);
-          // The other three corners are square: the frame, to the last pixel.
-          expect([p.at(0, 0), p.at(p.w - 1, 0), p.at(0, p.h - 1)], `${what}: the other corners`).toEqual([frame, frame, frame]);
+          expect(p.surface, `${what}: the surface is not the frame`).not.toBe(frame);
+          expect(roundFaults(p, cut ? CORNERS.filter((c) => c !== 'bottom right') : CORNERS, frame, plate), `${what}: 8 px corners`).toEqual([]);
+          if (cut) expect(cutFaults(p, cut, frame, plate), `${what}: a ${cut} px cut`).toEqual([]);
         }
-        // Under the pointer the diagonal takes the frame's full ink with the lines it joins.
+        // Under the pointer the curve and the diagonal keep the frame of the lines they join.
         const s = specimen(page, 'secondary', 'md');
         await s.hover();
         await expect(s).toHaveAttribute('data-hovered', 'true');
-        expect(cutFaults(await painted(page, s), 9, L.lineOn, L.hover), 'secondary md under the pointer').toEqual([]);
+        expect(roundFaults(await painted(page, s), CORNERS, L.lineOn, L.hover), 'secondary md under the pointer').toEqual([]);
+        const accent = specimen(page, 'primary', 'md');
+        await accent.hover();
+        await expect(accent).toHaveAttribute('data-hovered', 'true');
+        expect(cutFaults(await painted(page, accent), 9, L.accLine, L.accHover), 'primary md under the pointer').toEqual([]);
       });
 
-      test('right to left: the cut is at the bottom left, the glyph before the label on screen, its arrow mirrored', async ({ page }) => {
+      test('right to left: the accent\'s cut is at the bottom left, the glyph before the label on screen, its arrow mirrored', async ({ page }) => {
         await open(page, theme);
         const s = specimen(page, 'secondary', 'md');
         await s.waitFor();
@@ -498,9 +623,9 @@ for (const theme of ['light', 'dark'] as const)
         const b = await box(s);
         expect(b.glyph!.right, 'the glyph sits at the inline end: left of the label').toBeLessThanOrEqual(b.label!.left);
         expect(await s.locator('[data-px-mirror]').evaluate((el) => getComputedStyle(el).transform)).toBe('matrix(-1, 0, 0, 1, 0, 0)');
-        const p = await painted(page, s, { rtl: true });
-        expect(cutFaults(p, 9, L.line, L.plate), 'the cut, mirrored').toEqual([]);
-        expect([p.at(0, 0), p.at(p.w - 1, 0), p.at(p.w - 1, p.h - 1)], 'the other corners are square').toEqual([L.line, L.line, L.line]);
+        const p = await painted(page, specimen(page, 'primary', 'md'), { rtl: true });
+        expect(cutFaults(p, 9, L.accLine, L.acc), 'the cut, mirrored').toEqual([]);
+        expect(roundFaults(p, CORNERS.filter((c) => c !== 'bottom left'), L.accLine, L.acc), 'the other corners are round').toEqual([]);
       });
 
       test('keyboard focus draws the ring: a 2 px gap and a 2 px line in the focus colour, on every kind', async ({ page }) => {
@@ -537,23 +662,25 @@ for (const theme of ['light', 'dark'] as const)
         await expect.poll(have).toBe(ring);
       });
 
-      test('disabled: half opacity; a disabled primary drops the accent and reads as the disabled grey plate; no shadow', async ({ page }) => {
+      test('disabled: half opacity, no shadow to see; a disabled primary drops the accent for its own quiet plate, frame and ink', async ({ page }) => {
         await open(page, theme);
         for (const row of ['disabled', 'soft'] as const)
           for (const kind of ['primary', 'secondary', 'ghost', 'danger'] as const) {
             const b = await box(specimen(page, kind, row));
-            expect([b.opacity, b.shadow], `${kind} ${row}`).toEqual(['0.5', 'none']);
+            expect([b.opacity, flat(b.shadow)], `${kind} ${row}: ${b.shadow}`).toEqual(['0.5', true]);
           }
         const grey = await painted(page, specimen(page, 'secondary', 'disabled'));
         for (const s of [specimen(page, 'primary', 'disabled'), specimen(page, 'primary', 'soft'), mark(page, 'btn.disabledPrimary'), mark(page, 'btn.ariaDisabled')]) {
           const p = await painted(page, s);
-          expect([p.at(3, p.h >> 1), p.at(p.w >> 1, 0)], 'a disabled primary paints what a disabled secondary paints').toEqual([grey.at(3, grey.h >> 1), grey.at(grey.w >> 1, 0)]);
-          expect(hex((await box(s)).color), 'and takes its ink').toBe(await token(matrix(page), '--hx-btn-text'));
+          const [fill, line] = [over(L.off, 0.5, p.surface), over(L.offLine, 0.5, p.surface)];
+          expect(apart(p.at(3, p.h >> 1), fill), `half of the quiet plate over the surface (${p.at(3, p.h >> 1)}, want ${fill})`).toBeLessThanOrEqual(1);
+          expect(apart(p.at(p.w >> 1, 0), line), `half of its frame (${p.at(p.w >> 1, 0)}, want ${line})`).toBeLessThanOrEqual(1);
+          expect(hex((await box(s)).color), 'and its ink').toBe(L.offInk);
         }
-        // Half of the grey plate over the surface: between the two, never the accent.
-        const live = await painted(page, specimen(page, 'secondary', 'md'));
-        expect(grey.at(3, grey.h >> 1), 'the disabled plate is not the live plate').not.toBe(live.at(3, live.h >> 1));
-        expect(grey.at(3, grey.h >> 1)).not.toBe(grey.surface);
+        // A disabled secondary: half of its own plate and frame.
+        const [fill, line] = [over(L.plate, 0.5, grey.surface), over(L.line, 0.5, grey.surface)];
+        expect(apart(grey.at(3, grey.h >> 1), fill), 'the disabled grey plate').toBeLessThanOrEqual(1);
+        expect(apart(grey.at(grey.w >> 1, 0), line), 'the disabled grey frame').toBeLessThanOrEqual(1);
       });
 
       test('busy: the spinner takes the glyph\'s place; the label and the width stay', async ({ page }) => {
@@ -579,8 +706,8 @@ for (const theme of ['light', 'dark'] as const)
           for (const row of ['md', 'sm', 'toolbar'] as const) {
             const b = await box(specimen(page, kind, row));
             if (b.h < 44 || b.w < 44) small.push(`${kind} ${row} ${b.w}x${b.h}`);
-            // The width floor is the button's own: its minimum stays its whole words.
-            expect(b.minW, `${kind} ${row}`).toBe('max-content');
+            // The label supplies the touch width, so the box has no minimum: "auto", which reads 0px outside a flex row.
+            expect(['auto', '0px'], `${kind} ${row}`).toContain(b.minW);
           }
         expect(small, 'buttons with words under 44').toEqual([]);
         // md and toolbar are exactly the touch height; nothing grows past it.
@@ -626,8 +753,8 @@ const parts = (b: Locator) =>
     };
   });
 
-// A dialog asks its buttons for no height: the footer's buttons are the kit's own md plates (32) with a mouse at any
-// width, a narrow window included, and the touch minimum (44) on a coarse pointer.
+// A dialog asks its buttons for no height: the footer's buttons are the kit's own md plates, 44 with a mouse at any
+// width, a narrow window included, and 44 on a coarse pointer.
 for (const [width, touch] of [[390, true], [390, false], [599, true], [600, false], [1350, false]] as const) {
   test.describe(`a dialog footer at ${width}${touch ? ' touch' : ' fine'}`, () => {
     test.use({ viewport: { width, height: 844 }, hasTouch: touch, isMobile: touch });
@@ -637,7 +764,7 @@ for (const [width, touch] of [[390, true], [390, false], [599, true], [600, fals
       const dialog = page.getByRole('alertdialog');
       const primary = dialog.getByRole('button', { name: overlays['confirm.action'], exact: true });
       const cancel = dialog.locator('[data-dialog-cancel]');
-      const want = touch ? 44 : 32;
+      const want = 44;
       await expect.poll(async () => (await parts(primary)).h).toBe(want); // after the dialog's opening scale settles
       const p = await parts(primary);
       const c = await parts(cancel);
@@ -656,9 +783,8 @@ test.describe('the Bots notice at 390', () => {
   // The notice's Resume (a small glyph button) keeps its whole label; it wraps under the words.
   test('Resume shows its whole label beside its glyph', async ({ page }) => {
     await gotoHub(page, '/bots', { state: 'suspendedNotice' });
-    // At this width the note names its computer in its words, so the button keeps its short name.
-    const resume = page.getByRole('button', { name: bots['notice.resume'], exact: true });
-    await expect(resume).toHaveAccessibleName(bots['notice.resume']);
+    // The button shows its short word; its name says which computer's Bots it resumes.
+    const resume = page.getByRole('button', { name: bots['paused.resumeOn'].replace('{{name}}', 'atlas'), exact: true });
     await expect(resume.locator('[data-btn-label]')).toHaveText(bots['notice.resume']); // the whole visible label
     const p = await parts(resume);
     expect(p.labelW).toBeGreaterThan(40);
@@ -672,10 +798,11 @@ test.describe('the Bots notice at 390', () => {
 test.describe('the phone\'s floating button', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-  test('expanded: the primary plate 56 tall with its glyph; collapsed: 56 x 56, the glyph alone, same name, focus kept', async ({ page }) => {
-    await gotoHub(page, '/bots');
-    const fab = page.locator('body > div').getByRole('button', { name: bots['action.new'], exact: true }).last(); // reason: the floating button is drawn after the header's own
-    await expect.poll(async () => (await parts(fab)).h).toBe(56);
+  test('expanded: the primary plate 48 tall with its glyph; collapsed: 48 x 48, the glyph alone, same name, focus kept', async ({ page }) => {
+    // A page whose floating button is its one accent (on Bots a waiting request takes the accent, and the button is grey).
+    await gotoHub(page, '/schedules');
+    const fab = page.locator('[data-hub-fab]').getByRole('button', { name: schedules['action.new'], exact: true });
+    await expect.poll(async () => (await parts(fab)).h).toBe(48);
     const open = await parts(fab);
     await expect(fab).toHaveAttribute('data-variant', 'primary');
     expect([open.glyph, open.glyphInside, open.labelWhole]).toEqual(['12x12', true, true]);
@@ -691,14 +818,14 @@ test.describe('the phone\'s floating button', () => {
       main.scrollTop = 200;
       main.dispatchEvent(new Event('scroll'));
     });
-    // The collapse is a transition: the button can reach 56 while its label is still closing, so wait for the whole
-    // collapsed shape (56 wide, the label 0), then read it once.
-    await expect.poll(async () => { const c = await parts(fab); return [c.w, c.labelW]; }).toEqual([56, 0]);
+    // The collapse is a transition: the button can reach 48 while its label and its padding are still closing, so wait for
+    // the whole collapsed shape (48 wide, the label 0, the glyph in the middle), then read it once.
+    await expect.poll(async () => { const c = await parts(fab); return [c.w, c.labelW, c.glyphCentred]; }).toEqual([48, 0, true]);
     const shut = await parts(fab);
-    expect([shut.w, shut.h]).toEqual([56, 56]);
+    expect([shut.w, shut.h]).toEqual([48, 48]);
     expect([shut.glyph, shut.glyphInside, shut.glyphCentred], 'the glyph alone, in the middle').toEqual(['12x12', true, true]);
     expect(await fab.evaluate((el) => el.scrollWidth === el.clientWidth)).toBe(true);
-    await expect(fab).toHaveAccessibleName(bots['action.new']);
+    await expect(fab).toHaveAccessibleName(schedules['action.new']);
     expect(await fab.evaluate((el) => document.activeElement === el)).toBe(true);
   });
 });

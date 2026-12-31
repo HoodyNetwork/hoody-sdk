@@ -9,6 +9,8 @@
 // preview's package digest, so the agent installs that package and no other (it never fetches again). It lands off and not
 // trusted, said before and after. Sent once; a lost answer is held until the list shows that folder with this skill's
 // record and a new install time, or Stop waiting. A folder already holding a skill is replaced only after a warning.
+import { useActionLink } from '../../auto/actionLink';
+import { OnComputer } from '../../parts/OnComputer';
 import {
   Band, Button, CodeBlock, ConfirmDialog, createColumnHelper, DataTable, DetailBody, Disclosure, Drawer, EmptyState, ErrorState, ExtLink, Facts,
   formatBytes, formatNumber, Link, MarkdownViewer, Outcome, PanelSummary, Row, RowNote, scrubSecrets, SearchField, SettingGroup, SettingRow, Skeleton, Stack, SubSection, useDataView, useStrings, Why,
@@ -36,19 +38,22 @@ export function SkillHub({ at, isOpen, onOpenChange, onOpen }: { at: SkillsAt; i
   const [picked, setPicked] = useState<HubRef | null>(null);
   const found = useHubSearch(at, query);
   return (
-    <Drawer
+    <Drawer sign="book"
       resizeKey="ai-hub"
       overlayId="ai-skill-hub"
       isOpen={isOpen}
       onOpenChange={onOpenChange}
       title={t('hub.title')}
-      subtitle={t('hub.subtitle')}
+      why={t('hub.subtitle')}
       size="lg"
       {...(picked ? { onBack: () => setPicked(null), backLabel: t('hub.back') } : {})}
     >
       <Stack gap={4}>
         {picked ? (
-          <Preview at={at} ref_={picked} t={t} onOpen={onOpen} />
+          <>
+            <OnComputer target={at.target} />
+            <Preview at={at} ref_={picked} t={t} onOpen={onOpen} />
+          </>
         ) : (
           <>
             <Row gap={6}>
@@ -135,8 +140,7 @@ export function HubResults({ at, query, from, t, onPick }: { at: SkillsAt; query
         columns={columns}
         search={false}
         storageKey="ai-skill-hub"
-        onRowAction={false}
-        actions={(h) => [{ id: 'read', label: t('hub.read', { name: h.name }), short: t('hub.preview'), inline: true, onAction: () => onPick(h.ref) }]}
+        onRowAction={(h) => onPick(h.ref)}
         onRetry={() => void found.refetch()}
         onRefresh={() => void found.refetch()}
         countLabel={(n) => t('hub.count', { count: n })}      />
@@ -309,6 +313,10 @@ function Install({ at, p, t, onOpen }: { at: SkillsAt; p: HubPreview; t: T; onOp
   const i = useHubInstall(at, p);
   const { run, taken, busy, installed, done, send } = i;
   const [asked, setAsked] = useState<'replace' | 'stop' | null>(null);
+  useActionLink('hub-', true, (what) => {
+    if (what === 'replace' && taken && !done && !busy) setAsked('replace');
+    if (what === 'stop' && i.held && !run.elsewhere) setAsked('stop');
+  }, 'confirm');
   const { byId } = pageFaq(useStrings(aiStrings));
   return (
     <Stack gap={2}>
@@ -336,7 +344,7 @@ function Install({ at, p, t, onOpen }: { at: SkillsAt; p: HubPreview; t: T; onOp
             {installed && <Button size="sm" variant="secondary" onPress={() => onOpen(installed.id)}>{t('hub.openIt')}</Button>}
           </>
         )}
-        <ConfirmDialog
+        <ConfirmDialog sign="book"
           isOpen={asked === 'replace'}
           overlayId="ai-skill-hub-replace"
           onOpenChange={(o) => { if (!o) setAsked(null); }}
@@ -346,7 +354,7 @@ function Install({ at, p, t, onOpen }: { at: SkillsAt; p: HubPreview; t: T; onOp
           confirmLabel={t('hub.replace')}
           onConfirm={() => { setAsked(null); void send(true); }}
         />
-        <ConfirmDialog
+        <ConfirmDialog sign="book"
           isOpen={asked === 'stop'}
           overlayId="ai-skill-hub-stop"
           onOpenChange={(o) => { if (!o) setAsked(null); }}

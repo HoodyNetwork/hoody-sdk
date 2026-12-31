@@ -1,5 +1,6 @@
 // Who gets the focus handoff (handoff.ts): the shell of a theme does, the default Hub's shell does not (a resize there
 // moves no focus). FULL is told by the identity of fullShell(), one object for every render.
+import '@app/fixtures';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import { act, cleanup, render, screen } from '@testing-library/react';
@@ -23,6 +24,7 @@ vi.mock('../ask', () => ({
   focusAsk: () => false,
   askHasFocus: () => false,
   useAskWaiting: () => false,
+  useOpenGates: () => new Set<string>(),
   useAskActivityLabel: () => ({ activity: null, label: '' }),
 }));
 

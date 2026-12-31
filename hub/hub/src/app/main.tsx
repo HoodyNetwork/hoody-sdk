@@ -1,6 +1,8 @@
 // Hub v3 entry: global styles, page discovery, router, @core boot (fixtures or live), then mount.
 import '@kit/tokens.css';
+import '@kit/night.css';
 import '@kit/base.css';
+import '@kit/pro/screens.css';
 // The looks (shell/looks.ts): each kit/themes/<name>.css after tokens.css, then the conditions set again over them.
 import '@kit/themes/console.css';
 import '@kit/themes/paper.css';
@@ -8,7 +10,14 @@ import '@kit/themes/aurora.css';
 import '@kit/themes/swiss.css';
 import '@kit/themes/studio.css';
 import '@kit/themes/fresh.css';
+import '@kit/themes/objects.css';
+import '@kit/themes/precise.css';
+import '@kit/themes/ink.css';
+import '@kit/themes/tonal.css';
 import '@kit/looks.after.css';
+import '@kit/skins.css';
+import '@kit/pro/pro.css';
+import '../shell/firstLook.css';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { lockHost, queryClient } from '@core';
 import { RouterProvider } from '@tanstack/react-router';
@@ -18,6 +27,7 @@ import { createRoot } from 'react-dom/client';
 import { bootCore } from './core-boot';
 import { adoptInjectedStyles } from './csp-styles';
 import { DevToolbar } from './DevToolbar';
+import { installTitleTips } from '../kit/overlays/titleTips';
 import { discoverPages, visiblePages } from './pages';
 import { registerPageResolver } from './page-resolver';
 import { preloadFirstPage } from './pageChunks';
@@ -27,8 +37,9 @@ import { adoptViewParam } from '../shell/hubUrl';
 import { LockRoot } from '../shell/LockRoot';
 import { MaintenanceBoot } from '../shell/Maintenance';
 import { startPrefs } from '../shell/prefs';
-import { adoptResetParam } from '../shell/resetLoad';
+import { adoptResetParam, isResetLoad } from '../shell/resetLoad';
 import { recordReadyThemes } from '../shell/readyTheme';
+import { startLastModelVault } from '../shell/lastModelVault';
 import { startThemeSwitch } from '../shell/themeSwitch';
 import { provideDashboards } from '@core/dashboards';
 import { startHubThemes } from '@core/hubThemes';
@@ -36,7 +47,9 @@ import { createDashboardStore } from '../shell/myDashboards';
 import { installThemeApply } from '../shell/themePreview';
 import { installStaleChunk } from '../shell/staleChunk';
 import { startBarRoom } from '@kit/barRoom';
+import { installRowPull } from '@kit/controls/rowPull';
 import { hubLocale } from '@kit/lang';
+import { startTune, tuneOfText } from '@kit/look/tuneSheet';
 import { installFirstKeyMark } from '@kit/overlays/firstKey';
 import { installTransitionCancelFix } from '@kit/overlays/transitionCancel';
 
@@ -52,6 +65,7 @@ if (!__HUB_FIXTURES__) adoptInjectedStyles();
 installTransitionCancelFix();
 // Before anything renders: a focus moved by code draws no box until this page's first key.
 installFirstKeyMark();
+installRowPull();
 // Before anything renders: the room this browser's scroll bars take, for the boxes that keep it.
 startBarRoom();
 
@@ -71,14 +85,21 @@ if (__HUB_DESIGNER__) {
   startHubThemes();
   provideDashboards(createDashboardStore());
 }
+// The model chosen last goes with the person to their other browsers (shell/lastModelVault.ts).
+startLastModelVault();
 // The theme apply seam (core/themeApply.ts): a theme editor previews in this shell through it.
 installThemeApply();
 
 const query = new URLSearchParams(window.location.search);
 
-// The theme and the look before anything renders (shell/prefs.ts startPrefs): fixtures take ?theme=light|dark, a built
-// Hub draws the saved look again over a cached older fouc.js.
-startPrefs({ fixtures: __HUB_FIXTURES__, theme: query.get('theme') });
+// The theme and the look before anything renders (shell/prefs.ts startPrefs): fixtures take ?theme=light|dark and
+// ?look=<name>, a built Hub draws the saved look again over a cached older fouc.js.
+startPrefs({ fixtures: __HUB_FIXTURES__, theme: query.get('theme'), look: query.get('look') });
+// The person's own colors of the look Objects over it (kit/look/tuneSheet.ts); fixtures take ?colors=<seven numbers>.
+startTune(isResetLoad() ? 'default' : __HUB_FIXTURES__ ? tuneOfText(query.get('colors')) : null);
+// The three softer nights, to choose from (kit/night.css): ?night=slate|ink|graphite|before, in the preview only.
+const night = __HUB_FIXTURES__ ? query.get('night') : null;
+if (night) document.documentElement.setAttribute('data-hx-night', night);
 
 const { pages, problems } = discoverPages();
 if (problems.length > 0) console.error('hub: pages left out', problems);
@@ -115,6 +136,8 @@ if (!hosted) preloadFirstPage(visible);
 // does not arrive leaves Ask without its engines (the shell's notice says so when a deploy removed it); the Hub still draws.
 const [boot] = hosted ? [await bootCore([])] : await Promise.all([bootCore(visible.map((p) => p.id)), askEngineReady().catch(() => undefined)]);
 if (root && (boot === 'render' || boot === 'maintenance')) {
+  // Every plain title= shows as the Hub's own hover, on every page.
+  installTitleTips();
   // The lock host's own root first: a tab that boots locked shows the lock screen, never the app.
   const host = lockHost();
   if (host)

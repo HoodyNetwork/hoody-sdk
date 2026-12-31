@@ -10,7 +10,7 @@
  Vault                 │ █████│ Rename server                                      Esc × │░░░░░░░░░░░░░░░░░░░░░ 1 of 8█
                        │ █ des│ ──────────────────────────────────────────────────────── │                            █
 On design ▾            │      │ Use up to 48 characters. Changing the name leaves        │                            █
- Programs              │      │ addresses and connections unchanged.                     │                            █
+ Programs & apps       │      │ addresses and connections unchanged.                     │                            █
  Schedules             │ ── Ab│                                                          │────────────────────────────█
  Scripts               │ [Rena│ ✗ This didn't go through                                 │                            █
  Logs                  │ Plan │ The name changed elsewhere. Review the current name and  │                            █

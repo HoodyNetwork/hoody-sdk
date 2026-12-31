@@ -19,6 +19,7 @@
   "fc.topAt": "Top folder ({{root}})",
   "fc.recentPlaces": "Recent places",
   "fc.recentFiles": "Recent files",
+  "fc.recentGone": "{{name}} is no longer in this folder.",
   "fc.recentOn": "{{name}} on {{computer}}",
   "fc.where": "Folders",
   "fc.crumbsMore": "Folders between",

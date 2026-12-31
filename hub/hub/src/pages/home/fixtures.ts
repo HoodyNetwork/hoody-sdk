@@ -1,7 +1,9 @@
 // Fake-API states of the home page for hub:dev, hub:shots, tests and specs, in core's format: the
 // answers of the routes the page reads, built from the one fixture world (Ada, her realms, atlas).
-import { aliasRoutes, answers, botsListRoute, claimCheckFixtures, defineFixtures, defineRoute, fixtureWorld, freeTierRoute, hostEnv, programRoutes, redeemRoute, reply, retrySetupRoute, serversRoute, setupFixtures, subsListRoute, type FixtureRule } from '@core';
-import { containersRoute, socialStatsRoute } from './data';
+import { aliasRoutes, answers, versionRoute, botsListRoute, chatListRoutes, claimCheckFixtures, defineFixtures, defineRoute, fixtureWorld, freeTierRoute, hostEnv, lifecycleFixtures, manyComputers, notificationSummaryRoute, programRoutes, projectStatsRoute, redeemRoute, reply, retrySetupRoute, serversRoute, setupFixtures, subsListRoute, type FixtureRule } from '@core';
+import { awayRoutes } from './away/routes';
+import { containersRoute } from './data';
+import { socialStatsRoute } from './stars';
 import { optionRules, plansRule } from '../onboarding/fixtures.links';
 
 /** Redeem POSTs the fixture world received (tests assert a held change sends nothing again). */
@@ -20,10 +22,13 @@ const raw = (c: (typeof W.computers)[number], createdAt = c.created_at) => ({
   status: c.status,
   project_id: c.project_id,
   server_name: c.server_name,
-  server_display_name: c.server_display_name,
+  server_id: c.server_id, server_display_name: c.server_display_name,
   realm_ids: c.realm_ids,
   created_at: createdAt,
   server: { country: c.server.country, city: c.server.city },
+  // No access rules, as the API says it: the whole Hub's sample run reads this list on every page.
+  has_proxy_permissions: false,
+  proxy_permissions_scope: 'none',
 });
 const here = W.computers.filter((c) => c.realm_ids.includes(personal));
 const list = (rows: Array<Record<string, unknown>>) => reply(containersRoute, answers.ok({ data: { computers: rows } }));
@@ -34,6 +39,31 @@ const tokensRoute = defineRoute<{ data?: unknown[] }>({ method: 'GET', path: '/a
 const keys = (n: number) => reply(tokensRoute, answers.ok({ data: W.keys.slice(0, n).map((_k, i) => ({ id: keyId(i) })) }));
 /** Every running computer answers with no Bots. */
 const noBots = reply(botsListRoute, answers.ok({ items: [] }));
+/** The first computer's Bots, `n` of them with a report nobody has looked at (the third one's run failed); the others have no Bots. */
+const reportCap = reply(versionRoute, answers.ok({ capabilities: [{ name: 'bot_unseen_report', supported: true, available: true }] }));
+const reportBots = (n: number) => reply(botsListRoute, (req) => answers.ok({
+  items: req.target?.container.id !== here[0]?.id ? [] : [
+    { name: 'Digest', title: 'Morning summary', first_line: 'Three deploys went out and one invoice is still open.', failed: false, h: 2 },
+    { name: 'Notes', title: 'Notes of the week', first_line: 'Five meetings were filed.', failed: false, h: 9 },
+    { name: 'Scout', title: 'Nightly deploy check', first_line: 'The app did not answer, so the check could not run.', failed: true, h: 5 },
+  ].slice(0, n).map(({ name, title, first_line, failed, h }, i) => {
+    const at = new Date(Date.now() - h * 3_600_000).toISOString();
+    return { id: name.toLowerCase(), uid: `u-${i}`, realm: 'global', name, pending_gate: null, channels: [], last_activity: at, unseen_report: { seq: 8, at, title, first_line, failed } };
+  }),
+}));
+
+/** The first computer's Bots, as its agent lists them: Chief waits with a question, the others did something not long ago. */
+const yardBots = reply(botsListRoute, (req) => {
+  const items = req.target?.container.id !== here[0]?.id ? [] : [
+    { name: 'Chief', min: 2, asks: true },
+    { name: 'Support', min: 4, asks: false },
+    { name: 'Digest', min: 130, asks: false },
+  ].map(({ name, min, asks }) => ({
+    id: name.toLowerCase(), uid: `u-${name}`, realm: personal, name, channels: [], last_activity: new Date(Date.now() - min * 60_000).toISOString(),
+    pending_gate: asks ? { session_id: 's-chief', gate_id: 'g-chief', generation: 1, type: 'confirm', summary: 'May I run the build of my-app?' } : null,
+  }));
+  return answers.ok({ items, suspended_count: 0, meta: { total: items.length } });
+});
 
 let firstReadAt = 0;
 const firstReads = () => Date.now() - (firstReadAt ||= Date.now());
@@ -41,7 +71,7 @@ const firstReads = () => Date.now() - (firstReadAt ||= Date.now());
 // The page's `?crowd=1` (page.spec.ts): twelve computers with names from four letters to forty, one website of each kind, and no
 // computer that answers. By the address, not a state of its own: only a web page has this row, so the terminal draws no screen of it.
 const crowded = { when: () => new URLSearchParams(hostEnv().pageAddress?.search ?? '').get('crowd') === '1' };
-const CROWD = ['atlas', 'production-build-runner-singapore-01', 'cedar', 'preview-of-the-new-checkout-for-the-team', 'fjord-staging', 'birch', 'nightly-reports-frankfurt', 'lark', 'media-encoder-canada-east-02', 'dune', 'customer-demo-environment', 'maple'] as const;
+const CROWD = ['atlas', 'production-build-runner-singapore-01', 'cedar', 'preview-of-the-new-signup-form-for-the-team', 'fjord-staging', 'birch', 'nightly-reports-frankfurt', 'lark', 'media-encoder-canada-east-02', 'dune', 'my-app-preview-environment', 'maple'] as const;
 const crowdSite = (n: number, name: string, computer: number, enabled = true) => ({ id: n.toString(16).padStart(24, 'e'), alias: name, url: `https://${name}.example.com`, port: 3000 + n, program: 'http', computer_id: computer.toString(16).padStart(24, 'd'), enabled, created_at: '2026-06-01T10:00:00.000Z' });
 const crowdSites = [crowdSite(1, 'menus', 1), crowdSite(2, 'notes-of-the-team', 2), crowdSite(3, 'status', 3, false)];
 const crowd: FixtureRule[] = [
@@ -51,12 +81,40 @@ const crowd: FixtureRule[] = [
   reply(programRoutes.overview, answers.refused(500, 'SERVER_ERROR'), crowded),
 ];
 
-const many: FixtureRule[] = [...crowd, list(here.map((c) => raw(c))), keys(2)];
+// What the Bots said last, and what ran by itself on the first two computers.
+const minutesAgo = (min: number): string => new Date(Date.now() - min * 60_000).toISOString();
+const SAID: Readonly<Record<string, readonly [number, string]>> = {
+  chief: [2, 'The build is ready to run. I need your yes for the install.'],
+  support: [4, 'Two new questions about the API came in, both answered. One asks for a higher rate limit, I kept that one for you.'],
+  digest: [130, 'Three deploys went out, all green. The relay CLI passed 400 stars.'],
+  scout: [55, 'Found the slow query: the sessions table has no index on user_id. The fix is one migration.'],
+};
+/** The account's own events were read and hold nothing new: without an answer the page says that it could not check them. */
+const noEvents = reply(awayRoutes.events, answers.ok({ data: { events: [] } }));
+const happened: FixtureRule[] = [
+  noEvents,
+  reply(awayRoutes.log, (req) => {
+    const said = SAID[/\/bots\/([^/]+)\/log/.exec(req.path)?.[1] ?? ''];
+    return answers.ok({ items: said ? [{ seq: 1, at: minutesAgo(said[0]), role: 'bot', text: said[1] }] : [], has_more: false });
+  }),
+  reply(awayRoutes.entries, (req) => {
+    const first = req.target?.container.id === here[0]?.id;
+    const entries = first ? [
+      { id: 'backup', name: 'Copy the database', last_run: { status: 'finished', finished_at: minutesAgo(190), exit_code: 0 } },
+      { id: 'smoke', name: 'Nightly test run', last_run: { status: 'finished', finished_at: minutesAgo(75), exit_code: 1 } },
+    ] : [];
+    return answers.ok({ entries, total: entries.length });
+  }),
+];
+
 // A setup state is an account with no paid plan, said outright: where another page's rules answer the subscriptions
 // read with a live plan, that plan would win over every free-server state (core/setup.ts).
 const noPlan = reply(subsListRoute, answers.ok({ data: [], total: 0, limit: 200, offset: 0 }));
 const stars = (n: number | null) => reply(socialStatsRoute, answers.ok({ data: { github: n } }));
-const freeSetup = (...a: Parameters<typeof setupFixtures>): FixtureRule[] => [noPlan, ...setupFixtures(...a), ...optionRules, stars(256)];
+/** A new version waits for these computers: each one's own answer, in the list of its project. */
+const newVersion = (names: readonly string[]): FixtureRule => reply(projectStatsRoute, (r) => answers.ok({ data: { stats: W.computers.filter((c) => names.includes(c.name) && r.path.includes(c.project_id)).map((c) => ({ ...lifecycleFixtures.atlasVersion(), id: c.id })) } }));
+const many: FixtureRule[] = [...lifecycleFixtures.atlasRestart, newVersion(['atlas']), ...crowd, list(here.map((c) => raw(c))), yardBots, ...happened, keys(2), stars(941)];
+const freeSetup = (...a: Parameters<typeof setupFixtures>): FixtureRule[] => [noPlan, ...setupFixtures(...a), ...optionRules, stars(941)];
 // The setup read asks the same route with include_expired: core's setup rule answers that one, the empty list the rest.
 const plainList = (rows: Array<Record<string, unknown>>) => reply(containersRoute, answers.ok({ data: { computers: rows } }), { when: (r) => !r.query.include_expired });
 const setup = (kind: Parameters<typeof setupFixtures>[0], failed?: boolean): FixtureRule[] => [plainList([]), ...freeSetup(kind, { signupCodeFailed: failed }), keys(0)];
@@ -69,6 +127,7 @@ export default defineFixtures({
   states: {
     buyer: check('unavailable'),
     eligible: check('invite', { full: true }),
+    inLine: check('waiting', { full: true }),
     oldApi: check('empty', { old: true }),
     availabilityUnread: check('invite', { partial: true }),
     replacing: check('replacing'),
@@ -77,12 +136,17 @@ export default defineFixtures({
     eligibleWidgets: [plainList([raw(here[0]!)]), keys(0), ...freeSetup('invite', { full: true })],
     unreadWidgets: [plainList([raw(here[0]!)]), keys(0), ...freeSetup('invite', { partial: true })],
     many,
+    // Every running computer can take a new version, and none of them can.
+    newVersions: [newVersion(W.computers.map((c) => c.name)), list(W.computers.map((c) => ({ ...raw(c), realm_ids: [personal] }))), ...many],
+    noVersion: [newVersion([]), ...many],
     // Two stopped computers in the realm and none chosen (the shell picks a running one by itself, so only a stopped
     // realm or the person's "All computers" choice leaves it unchosen): the dashboard asks which one to show.
     pickOne: [list([{ ...raw(here[0]!), status: 'stopped' }, { ...raw(here[0]!), id: 'b'.repeat(24), name: 'orion', status: 'stopped' }]), keys(2)],
     // Pick-one with a computer that needs a look (tests: the chooser stays above Needs you).
     pickOneAttention: [list([{ ...raw(here[0]!), status: 'stopped' }, { ...raw(here[0]!), id: 'b'.repeat(24), name: 'orion', status: 'failed' }]), keys(2)],
     provisioning: setup('provisioning'),
+    // No computer and no server, and the free one can be claimed now.
+    claimReady: setup('empty'),
     loading: [reply(containersRoute, answers.slow({ data: { computers: [] } }, 600000)), keys(0)],
     failed: [reply(containersRoute, answers.refused(500, 'SERVER_ERROR')), keys(0)],
     emptyRealm: [list([]), keys(0)],
@@ -106,7 +170,7 @@ export default defineFixtures({
     starsMany: [stars(1024), ...setup('waiting'), plansRule()],
     starsNone: [stars(null), ...setup('waiting'), plansRule()],
     starsFailed: [reply(socialStatsRoute, answers.refused(500, 'SERVER_ERROR')), ...setup('waiting'), plansRule()],
-    starsSlow: [reply(socialStatsRoute, answers.slow({ data: { github: 256 } }, 3000)), ...setup('waiting'), plansRule()],
+    starsSlow: [reply(socialStatsRoute, answers.slow({ data: { github: 941 } }, 3000)), ...setup('waiting'), plansRule()],
     capacity: setup('capacity'),
     mailbox: setup('mailbox'),
     // The free server is given only after a review by the Hoody team: pending, then declined with the team's reason.
@@ -211,7 +275,7 @@ export default defineFixtures({
     // The list is empty for the first 3 s of reads (the shell reads it too), so the first poll (5 s) finds the computer.
     firstVisit: [reply(containersRoute, answers.ok({ data: { computers: [] } }), { when: (r) => !r.query.include_expired && firstReads() < 3000 }), ...freeSetup('provisioning'), list([raw(here[0]!, new Date().toISOString())]), keys(0)],
     // One computer made just now, and no Bot yet: the Start here card, on its second step.
-    newAccount: [list([raw(here[0]!, new Date().toISOString())]), noBots, keys(0)],
+    newAccount: [newVersion([]), list([raw(here[0]!, new Date().toISOString())]), noBots, noEvents, keys(0)],
     // A new account whose one computer is still being made: Home opens the tour once (pages/onboarding).
     firstMaking: [list([{ ...raw(here[0]!, new Date().toISOString()), status: 'claiming' }]), noBots, keys(0)],
     allKeys: [list(here.map((c) => raw(c))), keys(3)],
@@ -222,6 +286,10 @@ export default defineFixtures({
       reply(botsListRoute, answers.ok({ items: [{ id: 'bot1', pending_gate: { gate_id: 'g1' } }, { id: 'bot2' }] })),
       keys(2),
     ],
+    // Scheduled runs ended while the Hub was closed: three Bots of one computer have a report nobody has looked at, one of a failed run.
+    reports: [list(here.map((c) => raw(c))), reportBots(3), reportCap, keys(2)],
+    // One Bot's report, and nothing else: news alone, which needs nobody.
+    reportOne: [list(here.map((c) => raw(c))), reportBots(1), reportCap, keys(2)],
     // Rows of another realm in the answer (realm host scoping off): Home shows only the realm's own.
     otherRealmRows: [list([...here.map((c) => raw(c)), { ...raw(W.computers.find((c) => c.name === 'ember')!), realm_ids: ['f'.repeat(24)] }]), keys(2)],
     // A 200 whose body holds no list (a read error, never "no computers").
@@ -272,6 +340,22 @@ export default defineFixtures({
       reply(freeTierRoute, answers.refused(500, 'SERVER_ERROR')),
       ...setupFixtures('empty'),
       keys(0),
+    ],
+    // Sixty computers in the realm.
+    sixty: [list([...here.map((c) => raw(c)), ...manyComputers(60 - here.length).map((c) => ({ ...raw(c), realm_ids: [personal] }))]), yardBots, keys(2)],
+    // A calm day: two computers run, their Bots are done, nothing waits for the person (Billing and Feed have a `calm` of their own).
+    calm: [
+      noPlan, noEvents,
+      reply(awayRoutes.log, answers.ok({ items: [], has_more: false })),
+      reply(awayRoutes.entries, answers.ok({ entries: [], total: 0 })),
+      reply(chatListRoutes.sessions, answers.ok({ items: [], meta: { total: 0 } })),
+      reply(chatListRoutes.gates, answers.ok({ items: [], meta: { total: 0 } })),
+      reply(notificationSummaryRoute, answers.ok({ data: { unread_count: 0, is_capped: false, unread_cap: 99, latest_id: null, latest_created_at: null, poll_interval_seconds: 300 } })),
+      list(here.filter((c) => c.status === 'running').slice(0, 2).map((c) => raw(c))),
+      reply(botsListRoute, (req) => answers.ok({ items: req.target?.container.id !== here[0]?.id ? [] : ['Chief', 'Digest', 'Notes'].map((name, i) => ({
+        id: name.toLowerCase(), uid: `u-${name}`, realm: personal, name, channels: [], pending_gate: null, last_activity: new Date(Date.now() - (i * 90 + 3) * 60_000).toISOString(),
+      })) })),
+      keys(2),
     ],
     // A computer whose name is long enough to wrap or cut anywhere it shows.
     longName: [list([{ ...raw(here[0]!, new Date().toISOString()), name: 'production-build-runner-singapore-01' }]), keys(0)],

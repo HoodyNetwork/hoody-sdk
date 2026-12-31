@@ -1,0 +1,45 @@
+.rows,
+.row,
+.room {
+  --line: color-mix(in srgb, var(--hx-ink) 14%, transparent);
+}
+
+.rows { margin: 0; padding: 0; list-style: none; border-block-start: 1px solid var(--line); }
+
+.row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) 96px 112px 32px;
+  gap: var(--sp-3);
+  align-items: center;
+  min-block-size: 56px;
+  border-block-end: 1px solid var(--line);
+  color: var(--hx-muted-text);
+  font: 400 14px/20px var(--font-text);
+}
+
+.name {
+  overflow: hidden;
+  color: var(--hx-title);
+  font: 600 16px/24px var(--font-text);
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name:hover { text-decoration: underline; }
+.act { display: flex; justify-content: flex-end; white-space: nowrap; }
+/* The three dots end where the arrows of the folds below end, not the empty edge of their button. */
+.menu { display: flex; justify-content: flex-end; margin-inline-end: calc(-1 * var(--sp-1)); }
+
+.room {
+  display: flex;
+  gap: var(--sp-3);
+  align-items: center;
+  justify-content: space-between;
+  min-block-size: 56px;
+  color: var(--hx-muted-text);
+  font: 400 14px/20px var(--font-text);
+}
+
+@media (width < 768px) {
+  .row { grid-template-columns: 24px minmax(0, 1fr) auto auto 32px; gap: var(--sp-2); }}

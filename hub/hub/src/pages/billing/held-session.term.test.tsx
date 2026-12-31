@@ -35,8 +35,8 @@ async function drawShot(name: string): Promise<string> {
   return flat(await s.settle());
 }
 
-// Shot A's own proof of its hold: its drawer's "not confirmed" text (the page band behind the drawer is cut by it).
-for (const [a, held] of [['funds-unknown', 'Payment page: not confirmed'], ['checkout-reserve-unknown', "couldn't confirm whether your reservation was created"]] as const) {
+// Shot A's own proof of its hold: what its drawer says about the lost answer (the page band behind the drawer is cut by it).
+for (const [a, held] of [['funds-unknown', 'This may have gone through'], ['checkout-reserve-unknown', 'This may have gone through']] as const) {
   test(`shot ${a}, then servers-loading in the same process: the second shot shows no hold of the first`, async () => {
     // Shot A made the hold (its own frame shows it), so shot B below is judged against a real hold.
     expect(await drawShot(a)).toContain(held);

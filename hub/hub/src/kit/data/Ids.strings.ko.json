@@ -7,5 +7,6 @@
   "code.placeholderReason": "빠진 부분을 먼저 입력하세요.",
   "code.placeholder": "누락: {{name}}",
   "code.region": "코드",
+  "code.tooLarge": "너무 커서 색상 없이 표시",
   "tag.remove": "{{label}} 제거"
 }

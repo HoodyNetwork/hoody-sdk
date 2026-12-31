@@ -17,5 +17,5 @@ export default definePage({
   status: 'ready',
   sensitive: false,
   strings,
-  commands: [{ id: 'open', label: 'cmd.open' }],
+  commands: [{ id: 'open', label: 'cmd.open' }, { id: 'newFolder', label: 'action.newFolder', to: '/files?new=folder', icon: 'plus' }],
 });

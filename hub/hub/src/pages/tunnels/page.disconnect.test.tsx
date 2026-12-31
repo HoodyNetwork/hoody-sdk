@@ -13,8 +13,8 @@ import { routes } from './routes';
 import strings from './strings.en.json';
 
 const S1 = 'S-4f2a9c1e-7b3d-4e21-9a55-0c1d2e3f4a51';
-const GROUP1 = 'Device at 203.0.113.x';
-const table = () => screen.findByRole('table', { name: strings.title });
+const GROUP1 = 'From 203.0.113.x';
+const table = () => screen.findByRole('group', { name: strings.title });
 
 /** The DELETEs that went out, by session id. */
 function deletes(): string[] {
@@ -40,23 +40,26 @@ function tunnelReads(): { n: number } {
   return c;
 }
 
-/** The session row of S1 (its label, then its state after the count). */
+/** The line of S1's inside :5432 (its state stands in it, as in S1's other lines). */
 async function group1(): Promise<HTMLElement> {
   const tb = await table();
-  const label = await within(tb).findByText(GROUP1);
-  return label.closest('tr') as HTMLElement;
+  await within(tb).findByText(GROUP1);
+  return within(tb).getByText('127.0.0.1:5432').closest('li') as HTMLElement;
 }
-/** Opens the ⋯ menu of a row of S1 (its inside :5432) and returns the menu items' names. */
+/** Opens the ⋯ menu of S1's line, or of S1's opened port (it stands in the list's place), and returns the items' names. */
 async function s1Menu(): Promise<string[]> {
-  const row = (await within(await table()).findByText('127.0.0.1:5432')).closest('tr') as HTMLElement;
-  await userEvent.click(within(row).getByRole('button', { name: /actions|more/i }));
-  await screen.findByRole('menuitem', { name: strings['action.open'] });
+  if (screen.queryByRole('heading', { name: 'Port 3000' })) return detailMenu();
+  const more = within(await group1()).queryByRole('button', { name: /^Actions for/ });
+  // Nothing to press (it is being disconnected): the line has no menu.
+  if (!more) return [];
+  await userEvent.click(more);
+  await screen.findAllByRole('menuitem');
   return screen.getAllByRole('menuitem').map((m) => m.textContent ?? '');
 }
 const has = (items: string[], label: string) => items.some((x) => x.startsWith(label));
 /** Opens the ⋯ menu of the detail open on S1's web address :3000 (Disconnect is there) and returns its items. */
 async function detailMenu(): Promise<string[]> {
-  const head = (await screen.findByRole('heading', { name: `:3000 · ${strings['kind.expose']}` })).closest('header') as HTMLElement;
+  const head = (await screen.findByRole('heading', { name: 'Port 3000' })).closest('header') as HTMLElement;
   await userEvent.click(within(head).getByRole('button', { name: /more/i }));
   await screen.findAllByRole('menuitem');
   return screen.getAllByRole('menuitem').map((m) => m.textContent ?? '');
@@ -95,11 +98,14 @@ afterEach(() => {
 });
 
 describe('tunnels disconnect: the confirm', () => {
-  it('names everything the session shares and that the device can reconnect; Cancel sends nothing', async () => {
+  it('names everything the session shares and what brings it back; Cancel sends nothing', async () => {
     await renderPage(page, { state: 'disconnect' });
     const sent = deletes();
     const dlg = await pressDisconnect();
-    expect(dlg).toHaveTextContent('Disconnecting ends access to web address :3000, web address :5173, inside 127.0.0.1:5432. Your device can reconnect.');
+    expect(dlg).toHaveTextContent('Disconnecting ends access to port 3000, port 5173, and 127.0.0.1:5432. It stays off until the command runs again on your device.');
+    // The device in the words of its card, never the session's own number.
+    expect(dlg).toHaveTextContent('From 203.0.113.x on atlas');
+    expect(dlg).not.toHaveTextContent('4f2a9c');
     await userEvent.click(within(dlg).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     expect(sent).toEqual([]);
@@ -120,7 +126,7 @@ describe('tunnels disconnect: the confirm', () => {
       ],
     });
     const dlg = await pressDisconnect();
-    expect(dlg).toHaveTextContent('Disconnecting ends access to inside 127.0.0.1:5432, inside 127.0.0.2:5432. Your device can reconnect.');
+    expect(dlg).toHaveTextContent('Disconnecting ends access to 127.0.0.1:5432 and 127.0.0.2:5432. It stays off until the command runs again on your device.');
   });
 
   it('while its one request is out, the confirm stays open and busy: Escape does not close it', async () => {
@@ -137,7 +143,7 @@ describe('tunnels disconnect: the confirm', () => {
   it('the inspector offers Disconnect for its session, in its menu', async () => {
     await renderPage(page, { state: 'disconnect', path: `/tunnels?sel=${encodeURIComponent(`${S1}~1`)}` });
     await screen.findByText('Not loading?');
-    expect(screen.queryByRole('button', { name: strings['disc.action'] })).toBeNull();
+    expect(screen.getByRole('button', { name: strings['disc.action'] })).toBeInTheDocument();
     expect(has(await detailMenu(), strings['disc.menu'])).toBe(true);
     await userEvent.click(screen.getByRole('menuitem', { name: new RegExp(`^${strings['disc.menu']}`) }));
     expect(await screen.findByRole('alertdialog', { name: strings['disc.title'] })).toBeInTheDocument();
@@ -241,7 +247,7 @@ describe('tunnels disconnect: the answer was lost', () => {
   });
 
   it('while it may have gone through, neither the inspector nor the row menu offers Disconnect for that session', async () => {
-    await renderPage(page, { state: 'disconnect-lost-listed', path: `/tunnels?sel=${encodeURIComponent(`${S1}~1`)}` });
+    const first = await renderPage(page, { state: 'disconnect-lost-listed', path: `/tunnels?sel=${encodeURIComponent(`${S1}~1`)}` });
     await screen.findByText('Not loading?');
     // The inspector's menu and the row menu.
     expect(has(await detailMenu(), strings['disc.menu'])).toBe(true);
@@ -251,10 +257,12 @@ describe('tunnels disconnect: the answer was lost', () => {
     expect(screen.getAllByRole('button', { name: strings['disc.check'] })).toHaveLength(1);
     expect(has(await detailMenu(), strings['disc.menu'])).toBe(false);
     await closeMenu();
+    first.unmount();
+    await renderPage(page, { state: 'disconnect-lost-listed' });
     expect(has(await s1Menu(), strings['disc.menu'])).toBe(false);
     await closeMenu();
     // The other session's rows still offer it.
-    const other = within(await table()).getByText('127.0.0.2:5432').closest('tr') as HTMLElement;
+    const other = within(await table()).getByText('127.0.0.2:5432').closest('li') as HTMLElement;
     await userEvent.click(within(other).getByRole('button', { name: /actions|more/i }));
     expect(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['disc.menu']}`) })).toBeInTheDocument();
   });
@@ -301,7 +309,7 @@ describe('tunnels disconnect: held, the list replaced by a state', () => {
     expect(await within(await group1()).findByText(strings['disc.pending'])).toBeInTheDocument();
     // ... then the overview's next read fails and its error replaces the list: the held disconnect is still named.
     await userEvent.click(screen.getByRole('button', { name: strings.refresh }));
-    await waitFor(() => expect(screen.queryByRole('table', { name: strings.title })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('group', { name: strings.title })).toBeNull());
     expect(await screen.findByText(/A disconnect of session 4f2a9c… may have gone through/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: strings['disc.check'] })).toBeInTheDocument();
   });
@@ -344,11 +352,14 @@ describe('tunnels disconnect: the session row and its menu', () => {
   });
 
   it('a held session searched out of the list is still named above it, with Check again', async () => {
-    await renderPage(page, { state: 'disconnect-lost-listed' });
+    const first = await renderPage(page, { state: 'disconnect-lost-listed' });
     await confirm(await pressDisconnect());
     expect(await within(await group1()).findByText(strings['disc.pending'])).toBeInTheDocument();
-    await userEvent.type(screen.getAllByRole('searchbox')[0] as HTMLElement, '127.0.0.2');
-    await waitFor(() => expect(screen.queryByText(GROUP1)).toBeNull());
+    // With few ports the list has no search box of its own: a link brings the search.
+    first.unmount();
+    await renderPage(page, { state: 'disconnect-lost-listed', path: '/tunnels?q=127.0.0.2' });
+    expect(await within(await table()).findByText('127.0.0.2:5432')).toBeInTheDocument();
+    expect(screen.queryByText(GROUP1)).toBeNull();
     expect(within(await heldBand()).getByRole('button', { name: strings['disc.check'] })).toBeInTheDocument();
   });
 

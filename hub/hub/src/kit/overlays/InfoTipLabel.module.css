@@ -1,0 +1,30 @@
+.label {
+  position: relative;
+  text-decoration: var(--term-line);
+  text-decoration-thickness: var(--bw);
+  text-underline-offset: 0.2em;
+  cursor: help;
+}
+
+/* Expand the hit area in the block direction only. The switch or checkbox beside the word keeps its own press. */
+.label::after {
+  position: absolute;
+  inset-block: min(0px, calc((100% - var(--touch-min)) / 2));
+  inset-inline: 0;
+  content: '';
+}
+
+.label:has(a, button, [role="link"], [role="button"])::after {
+  content: none;
+}
+
+.card[data-placement] {
+  --pop-bg: var(--window-bg, var(--hx-card));
+  --pop-line: var(--window-line, var(--hx-line));
+
+  overflow: auto;
+  overscroll-behavior: contain;
+  max-inline-size: min(var(--tip-max-w), calc(100dvi - 2 * var(--sp-2)));
+  border-radius: var(--tip-r, var(--window-radius, var(--r-2)));
+  box-shadow: none; /* its shadow is the windows' filter (base.css) */
+}

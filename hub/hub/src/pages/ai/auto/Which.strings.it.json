@@ -3,10 +3,10 @@
   "workflow": "Workflow",
   "workflow.what": "Gli stessi passaggi nello stesso ordine. Lo avvii quando ti serve.",
   "loop": "Ciclo",
-  "loop.what": "Una richiesta ripetuta in una chat. Il ciclo termina quando quella chat si chiude o l'AI sul computer si riavvia, e dopo 50 volte se non cambi il numero. Su un computer possono essere in esecuzione al massimo {{max}} cicli alla volta.",
+  "loop.line": "Una richiesta, ripetuta in una chat finché quella chat resta aperta.",
   "todo": "Attività",
   "todo.what": "Un'attività da fare più avanti. Un agente la svolge quando lo dici tu.",
   "schedule": "Pianificazioni",
-  "schedule.what": "Per un'ora precisa del giorno o per qualcosa che deve continuare quando tutto è chiuso. Puoi anche chiedere a un Bot di farlo a un'ora precisa.",
+  "schedule.line": "Per un'ora precisa del giorno o per ciò che deve continuare quando tutto è chiuso.",
   "more": "Altro su queste opzioni"
 }

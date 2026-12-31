@@ -3,6 +3,7 @@
 // folder, and its verdict is held with {hash, compId, exec}: any change to them drops it at once, and only a verdict
 // that holds for the current snapshot unlocks Continue. A check with no answer is "could not be checked", never ready.
 // Ideas are rendered by the agent from their fields, so the Hub has no bytes to check: Check says so.
+import { WriterModel, type WriterChoice } from '../parts/WriterModel';
 import { AnatomySection, Band, Button, CodeEditor, ComputerLink, Disclosure, Facts, InlineActions, ItemList, ProblemList, Row, SubSection, Verdict, VerdictMark, useStrings, type CodeEditorHandle, type Fact } from '@kit';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useBoundSends, type Binding } from '../data';
@@ -11,6 +12,7 @@ import strings from '../strings.en.json';
 import { ScriptAddress } from '../parts/ScriptAddress';
 import { verdictFor, verdictHolds, type Snapshot, type SnapshotVerdict } from './snapshot';
 import f from './Flow.module.css';
+import { SHEET } from './look';
 
 /** What the person asked is shown whole up to this many lines and characters; only a longer one is folded to two lines, with a
  *  button under it that shows it all (a short one is never clamped: nothing of it is hidden without a way to see it). */
@@ -74,6 +76,7 @@ export function useCheck(b: Binding | null, snap: Snapshot | null, on: boolean, 
 export type Changed = 'description' | 'route' | 'schedule' | 'computer';
 
 export interface StepCheckProps {
+  model?: WriterChoice;
   way: 'ai' | 'idea' | 'write';
   computer: string;
   /** The computer's id: its name links to its page (the id is never shown). */
@@ -180,6 +183,7 @@ export function StepCheck(p: StepCheckProps) {
         </>
       ) : undefined}
     >
+      {changedBand && <WriterModel model={p.model} />}
       {p.idea ? (
         <Verdict framed={false} label={checkLabel}>{t('flow.check.ideaMade')}</Verdict>
       ) : (
@@ -197,6 +201,7 @@ export function StepCheck(p: StepCheckProps) {
                 onJump={edit}
                 firstRef={firstProblem}
               />
+              {p.way === 'ai' && !changedBand && <WriterModel model={p.model} />}
               <InlineActions
                 size="md"
                 label={t('flow.check.problemActions')}
@@ -217,6 +222,7 @@ export function StepCheck(p: StepCheckProps) {
               sheet, tied to the ask (aria-controls, aria-expanded). */}
           <Facts
             columns={1}
+            {...SHEET}
             items={[
               ...(p.summary ? [{ label: t('flow.check.whatItDoes'), value: <>{p.summary}</> }] : []),
               ...(asked ? [{ label: t('flow.check.youAsked'), value: <span id={askId} className={longAsk && !more ? f.clamp2 : undefined}>{p.description}</span> }] : []),
@@ -231,6 +237,7 @@ export function StepCheck(p: StepCheckProps) {
       <SubSection title={t('flow.check.where')} state={READY}>
         <Facts
           columns={1}
+          {...SHEET}
           items={[
             // Values as nodes: Facts would autolink a string; the idea's name and the route are shown as written. The computer's
             // name links to its page in the Hub.
@@ -254,7 +261,7 @@ export function StepCheck(p: StepCheckProps) {
 
       {p.idea ? (
         <SubSection title={t('flow.check.ideaDetails')} state={READY}>
-          {p.idea.fields.length > 0 ? <Facts columns={1} items={p.idea.fields.map((x) => ({ label: x.label, value: <>{x.value}</> }))} /> : null}
+          {p.idea.fields.length > 0 ? <Facts columns={1} {...SHEET} items={p.idea.fields.map((x) => ({ label: x.label, value: <>{x.value}</> }))} /> : null}
         </SubSection>
       ) : null}
 
@@ -262,6 +269,7 @@ export function StepCheck(p: StepCheckProps) {
         <SubSection title={t('flow.check.uses')} description={t('flow.check.usesNote')} state={READY}>
           <Facts
             columns={1}
+            {...SHEET}
             items={[
               { label: t('flow.uses.files'), value: <>{uses.writes ? t('flow.uses.filesWrite', { computer: p.computer }) : uses.files ? t('flow.uses.filesRead', { computer: p.computer }) : t('flow.uses.noneSeen')}</> },
               { label: t('flow.uses.builtins'), value: <>{uses.builtins.length > 0 ? t('flow.uses.builtinsSome', { names: uses.builtins.join(', ') }) : t('flow.uses.noneSeen')}</> },

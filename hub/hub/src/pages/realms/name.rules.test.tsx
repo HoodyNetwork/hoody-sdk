@@ -2,13 +2,12 @@
 // too long, hidden or control characters, never one general "This name can't be used".
 import { beforeEach, describe, expect, it } from 'vitest';
 import { foldRealmAlias, validateRealmAliases } from '@core';
-import { renderPage, screen, userEvent, waitFor } from '@app/testing';
+import { renderPage, screen, userEvent } from '@app/testing';
 import { resetRealmsWorld } from './fixtures';
 import { checkName } from './logic';
+import { create, nameField, T } from './new-realm.testkit';
 import page from './page';
-import strings from './strings.en.json';
 
-const T = 8000;
 const check = (v: string) => checkName(v, {}, validateRealmAliases, foldRealmAlias);
 
 beforeEach(() => resetRealmsWorld());
@@ -27,18 +26,11 @@ describe('realms: name rules', () => {
   // table the page uses, so a wrong string fails.
   it('the page shows the exact rule broken: the reserved word, the length limit, a control character', async () => {
     await renderPage(page, { path: '/realms/new' });
-    const field = await screen.findByLabelText(strings['name.label'], undefined, { timeout: T });
-    // Until the limit is read, Next is another button, off by aria-disabled (toBeEnabled does not see that): asked for
-    // again until the live one stands there, so the press below meets it.
-    const next = await waitFor(() => {
-      const button = screen.getByRole('button', { name: strings.next });
-      expect(button).not.toHaveAttribute('aria-disabled', 'true');
-      expect(button).toBeEnabled();
-      return button;
-    }, { timeout: T });
+    const field = await nameField();
     const general = "This name can't be used. Pick another one.";
     await userEvent.type(field, 'Global');
-    await userEvent.click(next);
+    // Waits until the limit is read: before that Create is another button, off by aria-disabled.
+    await create();
     expect(await screen.findByText('\u201cglobal\u201d is a word the Hub uses. Pick another name.', undefined, { timeout: T })).toBeInTheDocument();
     expect(screen.queryByText(general)).toBeNull();
     await userEvent.clear(field);

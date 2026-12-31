@@ -1,0 +1,13 @@
+{
+  "answer.photo": "Choisir des photos",
+  "answer.file": "Choisir des fichiers",
+  "answer.sending": "Envoi de {{n}} sur {{of}} : {{name}}",
+  "answer.failed": "{{name}} n’a pas été envoyé. Votre réponse attend ici.",
+  "answer.failedWhy": "{{name}} n’a pas été envoyé. {{why}}",
+  "answer.halted": "Votre réponse n’est pas encore envoyée : l’envoi s’est arrêté quand vous avez quitté cette carte. Envoyez-la de nouveau.",
+  "answer.notYet": "Votre réponse n’est pas encore envoyée. Vérifiez-la, puis envoyez-la de nouveau.",
+  "answer.onlyPhotos": "{{name}} n’est pas une photo, et cette question en demande une. Retirez ce fichier pour envoyer votre réponse.",
+  "answer.empty": "Ajoutez une photo ou écrivez une réponse.",
+  "answer.emptyFile": "Ajoutez un fichier ou écrivez une réponse.",
+  "answer.away": "Impossible d’ajouter des fichiers pour le moment, car le Bot est injoignable. Vous pouvez quand même répondre avec des mots."
+}

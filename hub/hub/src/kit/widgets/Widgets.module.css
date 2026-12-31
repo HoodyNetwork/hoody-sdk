@@ -26,6 +26,21 @@
   white-space: nowrap;
 }
 
+@container content (width < 600px) {
+  .title {
+    flex-wrap: wrap;
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .titleText,
+  .note {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+}
+
 /* List */
 .list {
   display: flex;
@@ -53,11 +68,10 @@
    centred under where a row's icon sits. */
 .dot {
   flex: none;
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
   margin-inline: var(--sp-1) calc(var(--gap-dot) - var(--sp-2));
-  border-radius: var(--r-round);
-  background: var(--hx-faint);
+  background: var(--sign-off);
 }
 
 .icon {
@@ -131,6 +145,28 @@
   .wraps .label {
     flex-basis: 60%;
   }
+
+  /* On a phone every row's name keeps its letters: what stands beside it goes below, at the same edge, when both don't fit on one
+     line. */
+  .row:not(.wraps) {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+
+  .row:not(.wraps) > .label {
+    flex-basis: auto;
+    max-inline-size: calc(100% - 1rem - var(--gap-dot));
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .row:not(.wraps) .labelLink {
+    white-space: normal;
+  }
+
+  .row:not(.wraps) > .label + * {
+    margin-inline-start: auto;
+  }
 }
 
 /* A button in the row is as high as the look says, so it never touches the lines above and below it. */
@@ -144,19 +180,19 @@
 
 /* Tones: dots, icons, notes and stat values */
 .d_neutral {
-  background: var(--hx-faint);
+  background: var(--sign-off);
 }
 
 .d_ok {
-  background: var(--hx-ok);
+  background: var(--sign-works);
 }
 
 .d_warn {
-  background: var(--hx-warn-fill);
+  background: var(--sign-needs);
 }
 
 .d_danger {
-  background: var(--hx-danger-fill);
+  background: var(--sign-failed);
 }
 
 /* Blue is for links and focus only: info reads as neutral ink. */
@@ -208,6 +244,12 @@
   min-width: 0;
 }
 
+.limit {
+  display: block;
+  max-inline-size: calc(var(--sp-10) * 4);
+  line-height: 0;
+}
+
 /* A figure in a card: its own size, below the page's greeting (--t-display) wherever that has its full size. */
 .value {
   color: var(--hx-ink);
@@ -217,6 +259,10 @@
 
 .value.t_neutral {
   color: var(--hx-ink);
+}
+
+.value.t_neutral.words {
+  color: var(--hx-title);
 }
 
 /* words: the one line a whole card is about. */

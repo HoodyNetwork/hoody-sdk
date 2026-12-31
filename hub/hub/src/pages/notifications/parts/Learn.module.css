@@ -22,8 +22,18 @@
   grid-template-columns: subgrid;
 }
 
-.kindGroup + .kindGroup {
-  padding-block-start: var(--sp-2);
+/* An area with an address of its own (#browser, #kinds …): as high as the one beside it. */
+.section {
+  display: grid;
+  min-inline-size: 0;
+}
+
+/* The groups in two columns, each as high as its rows. */
+.kinds {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  align-items: start;
+  gap: 28px var(--sp-8);
 }
 
 .kindHead,

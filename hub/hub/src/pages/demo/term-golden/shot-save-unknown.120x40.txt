@@ -10,7 +10,7 @@
  Vault                 │ [Stop tracking this save]
                        │
 On atlas ▾             │
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

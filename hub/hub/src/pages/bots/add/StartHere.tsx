@@ -3,15 +3,16 @@
 import { Outcome, TextButton, useStrings } from '@kit';
 import { useState } from 'react';
 import { useStartComputer } from '../data';
+import p from '../parts/pane.module.css';
 import strings from '../strings.en.json';
 
-export function StartHere({ computerId }: { computerId: string }) {
+export function StartHere({ computerId, name }: { computerId: string; name: string | undefined }) {
   const t = useStrings(strings);
   const start = useStartComputer();
   const [last, setLast] = useState<Awaited<ReturnType<typeof start.run>> | null>(null);
   return (
     <>
-      <TextButton busy={start.running} isDisabled={start.heldComputer(computerId)} onPress={() => { setLast(null); void start.run({ computerId }).then(setLast); }}>{t('list.stoppedComputer.start')}</TextButton>
+      <TextButton className={p.startHere} shrink busy={start.running} isDisabled={start.heldComputer(computerId)} onPress={() => { setLast(null); void start.run({ computerId }).then(setLast); }}>{t('list.stoppedComputer.start', { computer: name || t('plan.computer') })}</TextButton>
       {last && last.outcome !== 'done' && <Outcome outcome={last.outcome} error={last.error} />}
     </>
   );

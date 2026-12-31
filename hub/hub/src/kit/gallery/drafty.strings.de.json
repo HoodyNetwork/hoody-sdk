@@ -1,5 +1,7 @@
 {
   "title": "Schritte im Panel",
+  "thread.you": "Du",
+  "thread.support": "Support",
   "steps.label": "So kann der Bot Gruppennachrichten lesen",
   "where.app": "In der Chat-App",
   "where.here": "Zurück hierher",
@@ -75,7 +77,5 @@
   "f.run.primary": "Befehl kopieren",
   "t.steps.label": "So deaktivierst du den Datenschutzmodus",
   "t.steps.restart": "Diese App neu starten",
-  "t.steps.restart.note": "Der Agent liest die Einstellung beim Start der App.",
-  "thread.you": "Du",
-  "thread.support": "Support"
+  "t.steps.restart.note": "Der Agent liest die Einstellung beim Start der App."
 }

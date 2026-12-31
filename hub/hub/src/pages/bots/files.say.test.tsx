@@ -4,7 +4,7 @@
 // outcome the agent could not confirm (503 details.reason outcome_unknown).
 import { CoreQueryProvider, heldChanges, queryClient } from '@core';
 import { boot, calls, onFetch, type Call, type Reply } from '@core/test/env';
-import { formatBytes } from '@kit';
+import { formatBytes, mentionStrings as mention } from '@kit';
 import show from '@kit/show/Show.strings.en.json';
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -102,15 +102,28 @@ describe('a conversation started before its lead had file tools', () => {
     const rows = await screen.findAllByRole('menuitem');
     expect(rows[0]).toHaveTextContent(strings['files.add.cure.lead']);
     expect(rows.length).toBeGreaterThan(4);
-    expect(rows.slice(1).filter((row) => row.getAttribute('aria-disabled') !== 'true')).toEqual([]);
+    // "Mention something" adds no file: it stays on.
+    expect(rows.slice(1).filter((row) => row.getAttribute('aria-disabled') !== 'true').map((row) => row.textContent)).toEqual([expect.stringContaining(mention.at)]);
+  });
+  it('"Restarting the conversation turns them on" has the restart beside it, and "Turn on Accept files from me" the Files settings', async () => {
+    onFetch(() => ({ status: 404, body: { code: 'not_found' } }));
+    const onRestart = vi.fn(), onSettings = vi.fn();
+    const box = (accept_owner: boolean) => <Say bot={botView({ files: { ...policy, accept_owner } })} botKey={key} fileCap leadFiles="off" adds={{ folder: '', onRestart, onSettings }} />;
+    const { rerender } = render(box(true), { wrapper: CoreQueryProvider });
+    await userEvent.click(screen.getByRole('button', { name: strings['conv.reset'] }));
+    expect(onRestart).toHaveBeenCalledTimes(1);
+    rerender(box(false));
+    await userEvent.click(screen.getByRole('button', { name: own['add.way.settings'] }));
+    expect(onSettings).toHaveBeenCalledWith('files');
+    expect(screen.queryByRole('button', { name: strings['conv.reset'] })).toBeNull();
   });
   it.each([['on'], [null]] as const)('the composer offers attachments with no restart note when the conversation reads %s', (state) => {
     mount(undefined, state);
     expect(attach()).toBeInTheDocument();
     expect(screen.queryByText(strings['files.leadOff'])).toBeNull();
   });
-  it('"Attach files" opens a menu: this device, a computer, notes, the screen where the browser can show it, a web page', async () => {
-    const labels = [strings['files.add.device'], own['conv.add.computer'], own['conv.add.notes'], show['way.picture'], own['conv.add.url']].map((label) => expect.stringContaining(label));
+  it('"Attach files" opens a menu: this device, a computer, notes, the screen where the browser can show it, a web page, and a mention', async () => {
+    const labels = [strings['files.add.device'], own['conv.add.computer'], own['conv.add.notes'], show['way.picture'], own['conv.add.url'], mention.at].map((label) => expect.stringContaining(label));
     const menu = async () => {
       await userEvent.click(attach()!);
       return (await screen.findAllByRole('menuitem')).map((row) => row.textContent);

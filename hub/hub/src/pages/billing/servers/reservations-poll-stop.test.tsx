@@ -6,8 +6,8 @@ import { act, renderPage, screen, waitFor } from '@app/testing';
 import { commerce } from '@core';
 import type * as Core from '@core';
 import page from '../page';
+import strings from '../strings.en.json';
 import { reservationsChanged } from './data';
-import strings from './strings.en.json';
 
 const fx = vi.hoisted(() => ({ cycles: 0 }));
 vi.mock('@core', async (orig) => {
@@ -29,7 +29,7 @@ describe('a reservation poll refused as suspended', () => {
   it('ends the poll: no cycle after the refusal, however long the view stays open', async () => {
     commerce.RES.intervalMs = 50;
     await renderPage(page, { path: '/billing?view=servers&sel=l01', state: 'servers-res-poll-banned' });
-    expect(await screen.findByText(strings['banned.title'], undefined, { timeout: 20000 })).toBeInTheDocument();
+    expect(await screen.findByText(strings['band.suspendedTitle'], undefined, { timeout: 20000 })).toBeInTheDocument();
     await waitFor(() => expect(fx.cycles).toBeGreaterThan(0));
     const after = fx.cycles;
     // Ten intervals and more: a poll that re-arms would have run again several times.

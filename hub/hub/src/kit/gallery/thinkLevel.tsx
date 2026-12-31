@@ -31,8 +31,9 @@ export function ThinkLevelPieces() {
         <ThinkLevel bare levels={LEVELS} value="high" onPick={noop} />
       </Row>
       <ThinkLevelLine helpersOn={MODEL} levels={LEVELS} value="low" onPick={noop} />
-      <ThinkLevelLine levels={FEWER} value="max" onPick={noop} />
       <ThinkLevelField next levels={LEVELS} value={level} onPick={setLevel} />
+      {/* Not right under the line above: in a model's row nothing to press stands where the line's press reaches out. */}
+      <ThinkLevelLine levels={FEWER} value="max" onPick={noop} />
       <SettingGroup label={MODEL}>
         <ThinkLevelRow of={MODEL} levels={LEVELS} value="high" onPick={noop} />
         <ThinkLevelRow of={MODEL} levels={FEWER} value="max" onPick={noop} />

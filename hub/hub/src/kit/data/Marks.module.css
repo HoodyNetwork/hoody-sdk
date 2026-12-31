@@ -7,6 +7,7 @@
   place-items: center;
   inline-size: var(--sp-6);
   block-size: var(--sp-6);
+  border-radius: var(--r-chip); /* as the letter tile beside it (Display.module.css .monogram) */
   background: var(--hx-fill);
   color: var(--hx-ink);
 }
@@ -81,5 +82,18 @@
   .unreadDot {
     forced-color-adjust: none;
     background: canvastext;
+  }
+}
+
+/* stylelint-disable selector-attribute-quotes -- Pure kit selectors use unquoted identifiers. */
+@media (forced-colors: none) {
+  :root[data-hx-look=studio] .unreadDot {
+    background: var(--hx-selected-bar);
+  }
+
+  :root[data-hx-look=studio] .needsMark {
+    border-radius: 0;
+    background: var(--list-wait-dot);
+    box-shadow: none;
   }
 }

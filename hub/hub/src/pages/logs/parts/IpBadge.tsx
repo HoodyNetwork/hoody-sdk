@@ -17,7 +17,7 @@ export function IpBadge({ t, ip, geo }: IpBadgeProps) {
   return (
     <bdi dir="ltr" data-geo={geo.s}>
       <span className={s.ipText} title={geo.s === 'unknown' ? t('ip.unknown') : undefined}>{ip}</span>
-      {geo.s === 'known' && <>{'\u00a0'}<CountryFlag code={country} label={t('ip.from', { country: name })} /></>}
+      {geo.s === 'known' && <>{'\u00a0'}<span className={s.flag}><CountryFlag code={country} label={t('ip.from', { country: name })} /></span></>}
     </bdi>
   );
 }

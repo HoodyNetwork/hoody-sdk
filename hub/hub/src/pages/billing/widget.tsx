@@ -4,7 +4,7 @@
 import { EmptyState, ErrorState, LinkButton, RowNote, Skeleton, type Tone, When, WidgetList, WidgetRow, WidgetStat, compactFootprint, formatRelative, useCardFootprint, useNow, useStrings } from '@kit';
 import { isFramed } from '@core';
 import { useBalance, useSubs } from './data';
-import { displayHost, usd } from './logic';
+import { displayHost, refusedHere, usd } from './logic';
 import { links } from './links';
 import strings from './strings.en.json';
 import s from './widget.module.css';
@@ -38,6 +38,7 @@ function Body() {
   const rows = everyRow.slice(0, compact ? 1 : WIDGET_ROWS);
   // A refresh that failed leaves the last read on screen: say it is not current, with a way to read again.
   const stale = (balance.isError && !!balance.data) || (subs.isError && !!subs.data);
+  const locked = balance.isError && !balance.data && refusedHere(balance.error);
   const refresh = () => {
     if (balance.isError) void balance.refetch();
     if (subs.isError) void subs.refetch();
@@ -47,14 +48,15 @@ function Body() {
       {balance.isPending ? (
         <Skeleton rows={1} variant="text" />
       ) : balance.isError && !balance.data ? (
-        <ErrorState size="compact" title={t('balanceErr')} onRetry={() => void balance.refetch()} />
+        // A sign-in whose key may not read the wallet: said once and shortly. Reading again would be refused again.
+        <ErrorState size="compact" title={t(locked ? 'widget.locked' : 'balanceErr')} onRetry={locked ? undefined : () => void balance.refetch()} />
       ) : (
         <WidgetStat value={usd((balance.data as Balance).general)} caption={t('widget.balance')} />
       )}
       {subs.isPending ? (
         <Skeleton rows={2} variant="widget" />
       ) : subs.isError && !subs.data ? (
-        <ErrorState size="compact" title={t('subs.loadErr')} onRetry={() => void subs.refetch()} />
+        locked && refusedHere(subs.error) ? null : <ErrorState size="compact" title={t('subs.loadErr')} onRetry={refusedHere(subs.error) ? undefined : () => void subs.refetch()} />
       ) : rows.length > 0 ? (
         <>
           {compact ? null : <p className={s.section}>{t('widget.servers')}</p>}
@@ -85,7 +87,7 @@ function Body() {
         <EmptyState size="compact" title={t('widget.none')} action={<LinkButton size="sm" href={links.funds()} variant="secondary">{t('widget.funds')}</LinkButton>} />
       )}
       {subs.data?.partial && <RowNote>{t('subs.partial', { shown: subs.data.partial.shown, total: subs.data.partial.total })}</RowNote>}
-      {stale && <ErrorState size="compact" title={t('widget.stale')} onRetry={refresh} />}
+      {stale && <ErrorState size="compact" title={t('widget.stale')} onRetry={[balance, subs].some((q) => q.isError && !!q.data && !refusedHere(q.error)) ? refresh : undefined} />}
     </>
   );
 }

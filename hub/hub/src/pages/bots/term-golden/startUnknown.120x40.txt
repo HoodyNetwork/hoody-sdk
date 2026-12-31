@@ -1,17 +1,17 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Bots                                                 [Use with your agent]  [Ready-made Bots]
- Computers             │  Start a computer to bring its Bots online.
- Files                 │
-▌Bots                  │
+ Computers             │  Bots control Agents. Write to a Bot, and its agents do the work on your
+ Files                 │  computer.
+▌Bots                  │  Start a computer to bring its Bots online.
  Email               3 │
- Domains               │  · None of your computers is running
- Board                 │    Choose a computer to see its Bots or create a new one.
- Demo                  │
- Vault                 │    SG atlas                                           Start
-                       │    DE boreal                                         [Start]
-On atlas ▾             │    US cinder                                         [Start]
- Programs              │
- Schedules             │
+ Domains               │
+ Board                 │
+ Demo                  │  · None of your computers is running
+ Vault                 │    Choose a computer to see its Bots or create a new one.
+                       │
+On atlas ▾             │    SG atlas                                           Start
+ Programs & apps       │    DE boreal                                         [Start]
+ Schedules             │    US cinder                                         [Start]
  Scripts               │
  Logs                  │
  Tunnels               │

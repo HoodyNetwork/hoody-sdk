@@ -4,6 +4,7 @@
 import { render, renderPage, screen, userEvent, within } from '@app/testing';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { ChatNames } from '@kit';
+import { drawnForTerminal } from './chatApp.testing';
 import page from './page';
 import { BOTFATHER_URL, withBotFather } from './parts/botFather';
 import strings from './strings.en.json';
@@ -12,7 +13,10 @@ beforeAll(async () => {
   await import('./view');
 }, 30000);
 
-const KEY = 'c-atlas~a1b2c3d4e5f60718293a4b5c~chief';
+// The browser's own steps are in apps.guide.page.test.tsx.
+drawnForTerminal();
+
+const KEY ='c-atlas~a1b2c3d4e5f60718293a4b5c~chief';
 const open = (state: string, extra = '') => renderPage(page, { state, path: `/bots?sel=${encodeURIComponent(KEY)}&tab=apps${extra}` });
 const drawer = () => screen.findByRole('dialog');
 const step = (k: keyof typeof strings) => new RegExp(`^${strings[k]}`);

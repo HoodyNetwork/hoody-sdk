@@ -10,7 +10,7 @@
  Vault                 │     └────────────────────────────────────────────────────────────────────────────────────────┘
                        │  4  Check
 On atlas ▾             │  5  Tell it what to do
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

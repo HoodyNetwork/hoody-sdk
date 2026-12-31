@@ -1,0 +1,246 @@
+/* The folder chooser: the usual places at the start side, the present folder at the end side. Colors and measures are Pick's. */
+.fieldPath {
+  flex: 0 100 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  color: var(--pk-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* One height for the whole time it is open: nothing jumps from folder to folder. */
+.split {
+  display: grid;
+  flex: 0 1 var(--pk-tall);
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: 184px minmax(0, 1fr);
+  min-block-size: 0;
+}
+
+.split[data-one] { grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); }
+
+.places {
+  display: flex;
+  flex-direction: column;
+  padding: var(--sp-2) 0;
+  overflow: hidden auto;
+  border-inline-end: 1px solid var(--pk-line);
+  background: var(--pk-quiet);
+  scrollbar-width: thin;
+}
+
+.places .place {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--pk-gap);
+  min-block-size: var(--pk-row-one);
+  padding: 0 var(--pk-pad);
+  border: 0;
+  background: none;
+  text-align: start;
+}
+
+.place > bdi,
+.name > bdi,
+.choose bdi {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Cut in the middle: the beginning gives way, the end stays. */
+.cut { display: flex; }
+.name > .cut { display: flex; }
+.cut > span { flex: none; white-space: pre; }
+.cut > :first-child { flex: 0 1 auto; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; }
+
+.place:hover { background: var(--pk-hover); }
+.place[aria-current] { font-weight: 550; }
+
+.main {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+
+.top {
+  display: flex;
+  flex: none;
+  align-items: center;
+  border-block-end: 1px solid var(--pk-line);
+}
+
+.way {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-inline-size: 0;
+  min-block-size: 40px;
+  padding-inline: var(--sp-2);
+}
+
+.make {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-2);
+  min-block-size: 32px;
+  margin-inline-end: var(--sp-2);
+  padding: 0 10px;
+  border: 1px solid var(--pk-edge);
+  border-radius: var(--r-btn-small);
+  background: var(--pk-card);
+  font-weight: 510;
+}
+
+.make:hover { background: var(--pk-hover); }
+
+.list {
+  flex: 1;
+  min-block-size: 0;
+  padding: var(--sp-2) 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: var(--sp-2);
+  scrollbar-width: thin;
+  scrollbar-color: var(--pk-edge) transparent;
+}
+
+.list[hidden] { display: none; }
+.name { display: block; font-weight: 450; }
+.name > bdi { display: block; }
+.row:hover { background: var(--pk-quiet); }
+
+.row[aria-selected="true"],
+.phoneRow[data-on] {
+  background: var(--pk-hover);
+  box-shadow: inset calc(var(--bw-2) + var(--bw)) 0 0 var(--pk-blue);
+}
+
+.row[data-off] .name,
+.phoneRow [data-off] .name { color: var(--pk-muted); }
+
+.open {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 32px;
+  block-size: 32px;
+  margin-block: calc(-1 * var(--sp-1));
+  margin-inline-end: calc(-1 * var(--sp-2));
+  border-radius: var(--r-btn-small);
+  color: var(--pk-muted);
+}
+
+.open:hover { background: var(--pk-line); color: var(--pk-ink); }
+.open:dir(rtl) > svg { rotate: 180deg; }
+
+.said {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-3);
+  padding: var(--sp-5);
+  color: var(--pk-muted);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.said p { margin: 0; }
+.dots { display: inline-flex; gap: 6px; }
+
+.dots > i {
+  inline-size: 6px;
+  block-size: 6px;
+  background: var(--pk-muted);
+  animation: wait 1.2s infinite steps(2, jump-none);
+}
+
+.dots > i:nth-child(2) { animation-delay: 0.2s; }
+.dots > i:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes wait {
+  50% { opacity: 0.2; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dots > i { animation: none; }
+}
+
+.naming {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--pk-gap);
+  padding-inline: var(--pk-pad) var(--sp-2);
+  border-block-end: 1px solid var(--pk-line);
+}
+
+.naming p {
+  flex-basis: 100%;
+  margin: 0 0 var(--sp-2);
+  color: var(--pk-bad);
+  font-size: 13px;
+}
+
+.foot { flex-wrap: nowrap; }
+/* In a window: its own frame, no shadow, and nothing below but "New folder" on a phone. The height stays while folders come and go. */
+.inWindow { display: flex; min-block-size: 0; block-size: 440px; overflow: hidden; border: 1px solid var(--pk-line); background: var(--pk-card); }
+.foot[data-bare]:empty { display: none; }
+
+.why {
+  flex: 1;
+  min-inline-size: 0;
+  padding-inline: var(--sp-2);
+  color: var(--pk-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.choose {
+  flex: 0 1 auto;
+  gap: 5px;
+  min-inline-size: 96px;
+  max-inline-size: 65%;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+.place:focus-visible,
+.make:focus-visible,
+.open:focus-visible {
+  outline: 2px solid var(--pk-blue);
+  outline-offset: -2px;
+}
+
+/* A phone: the places in one line over the folder. */
+@media (width < 680px) {
+  .split {
+    flex: 1 1 auto;
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .split[data-one] { grid-template-rows: minmax(0, 1fr); }
+
+  .places {
+    flex-direction: row;
+    padding: 0 var(--sp-1);
+    overflow: auto hidden;
+    border-inline-end: 0;
+    border-block-end: 1px solid var(--pk-line);
+  }
+
+  .places .place { gap: var(--sp-2); min-block-size: 44px; max-inline-size: 180px; padding-inline: var(--sp-3); }
+  .make { min-block-size: 44px; margin: 0; }
+  .phoneRow { display: flex; align-items: center; }
+  .phoneRow > :first-child { flex: 1; min-inline-size: 0; min-block-size: 44px; background: none; }
+  .phoneRow > .open { inline-size: 48px; block-size: 44px; margin: 0; border: 0; background: none; }
+}

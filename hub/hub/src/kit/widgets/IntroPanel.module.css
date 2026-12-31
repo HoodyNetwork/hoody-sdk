@@ -38,7 +38,7 @@
 
 .lead {
   margin: 0;
-  color: var(--hx-ink);
+  color: var(--hx-title);
   font: var(--t-intro);
   letter-spacing: var(--tracking-head);
   white-space: pre-line; /* one phrase a line: the text carries the breaks */
@@ -101,16 +101,16 @@
 
 /* ── All the room: a wide drawing has half of the panel to itself, in its middle, at three to one ── */
 @container content (width >= 1000px) {
-  .wide:not(:has(> .callout)) {
+  .wide.roomy {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .wide:not(:has(> .callout)) > .picture {
+  .wide.roomy > .picture {
     justify-items: center;
     justify-self: center;
   }
 
-  .wide:not(:has(> .callout)) > .picture > svg {
+  .wide.roomy > .picture > svg {
     inline-size: calc(var(--drawing-w) * 3px); /* or two to one where that is too much (Drawing.module.css) */
   }
 }

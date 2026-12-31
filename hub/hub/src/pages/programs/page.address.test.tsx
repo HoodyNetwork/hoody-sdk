@@ -115,8 +115,8 @@ describe('programs: every port has its address', () => {
       [address(8002), '_blank', 'noopener'],
       [address(8003), '_blank', 'noopener'],
     ]);
-    // The port with no instance reads as not started.
-    expect(screen.getByText(strings['address.notStarted'])).toBeInTheDocument();
+    // The port with no instance reads as not started, on its own row.
+    expect(within(rowOf(8003)).getAllByText(strings['address.notStarted'])).not.toHaveLength(0);
   });
 
   it('a range with no instances (18 ports): starts capped at 10 with Show all 18 reaching every address', async () => {

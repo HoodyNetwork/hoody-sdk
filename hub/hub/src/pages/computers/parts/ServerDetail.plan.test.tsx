@@ -90,14 +90,14 @@ describe('server panel: a shared plan is sized by its plan limits', () => {
     expect(list).not.toBeNull();
     const labels = [...list.querySelectorAll('dt')].map((x) => x.textContent);
     // The plan card order: Computers first, then the server and its network, the AI allowance last.
-    expect(labels).toEqual(['Computers', 'vCPU', 'Memory', 'Disk', 'Disk speed', 'Network', 'Snapshots per computer', 'Custom computer URLs', 'Bot URLs', 'Free AI']);
+    expect(labels).toEqual(['Computers', 'vCPU', 'Memory', 'Disk', 'Disk speed', 'Network', 'Snapshots per computer', 'Custom computer URLs', 'Bot links', 'Hoody AI']);
     expect(factOf(list, 'Computers')).toBe('8');
     expect(factOf(list, 'vCPU')).toBe('4');
     expect(factOf(list, 'Memory')).toBe('8\u00a0GB');
     expect(factOf(list, 'Disk')).toBe('80\u00a0GB');
     expect(factOf(list, 'Disk speed')).toBe('200 MiB/s read, 100 MiB/s write');
-    expect(factOf(list, 'Network')).toBe('500 Mbps');
-    expect(factOf(list, 'Free AI')).toBe('Plus 4×');
+    expect(factOf(list, 'Network')).toBe('Up to 500 Mbit/s');
+    expect(factOf(list, 'Hoody AI')).toBe('Plus 4×');
     expectNoHostHardware();
     // What stays: the place, the kind and what the plan allows.
     expect(screen.getByText('Shared hardware')).toBeInTheDocument();
@@ -126,8 +126,8 @@ describe('server panel: a shared plan is sized by its plan limits', () => {
     expect(await screen.findByText('What the Free plan gives this server.')).toBeInTheDocument();
     const list = limitsList()!;
     expect(factOf(list, 'Computers')).toBe('4');
-    expect(factOf(list, 'Network')).toBe('10 Mbps');
-    expect(factOf(list, 'Free AI')).toBe('Free');
+    expect(factOf(list, 'Network')).toBe('Up to 10 Mbit/s');
+    expect(factOf(list, 'Hoody AI')).toBe('Free');
     expect(screen.queryByText('Hardware')).toBeNull();
     expect(screen.queryByText(/4 vCPU/)).toBeNull();
   });
@@ -142,7 +142,8 @@ describe('server panel: a shared plan is sized by its plan limits', () => {
     expect(screen.getByText('Processor')).toBeInTheDocument();
     expect(screen.getByText('Hardware')).toBeInTheDocument();
     expect(screen.getByText('Machine')).toBeInTheDocument();
-    expect(screen.getByText('1 Gbps · unmetered traffic')).toBeInTheDocument();
+    // The speed of its network and its traffic.
+    expect(screen.getByText(/\d\s?Gbit\/s.*unmetered traffic/)).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Plan limits' })).toBeNull();
   });
 });

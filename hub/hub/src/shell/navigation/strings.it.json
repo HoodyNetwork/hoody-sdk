@@ -6,6 +6,11 @@
   "upgrade": "Upgrade",
   "rentSearch": "noleggio server dedicati server fisico bare metal mercato",
   "accountSearch": "profilo account impostazioni",
+  "styleNamed": "Aspetto: {{name}}",
+  "styleSearch": "tema stile aspetto colori theme style look colors icone icons",
+  "darkSearch": "modalità scura tema scuro modalità notturna dark mode theme night",
+  "lightSearch": "modalità chiara tema chiaro modalità diurna light mode theme",
+  "systemSearch": "tema automatico system theme automatic",
   "referralSearch": "inviti guadagni affiliati",
   "help": "Aiuto e servizi"
 }

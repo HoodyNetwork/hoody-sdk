@@ -18,6 +18,9 @@ import { sandboxRoutes } from './sandbox/routes';
 import sbStrings from './sandbox/strings.en.json';
 import strings from './strings.en.json';
 
+// The tab as a terminal shows it: in the browser ?tab=ports leads to the computer's own place (portsMoved.test.tsx).
+vi.mock('./portsMoved', () => ({ portsMoved: () => false }));
+
 const world = vi.hoisted(() => ({
   name: 'web',
   command: 'node server.js',
@@ -408,7 +411,7 @@ describe('programs: Edit a program you added', () => {
     await screen.findByDisplayValue('node server.js');
     // The page draws again on an address change that moves nothing it reads (a parameter it ignores).
     await act(async () => { world.stopped = true; router.history.push('/programs?sel=prog%3A1&redraw=1'); });
-    expect(await screen.findByText(strings['st.title.stopped'], {}, { timeout: 10000 })).toBeInTheDocument();
+    expect(await screen.findByText('atlas is off', {}, { timeout: 10000 })).toBeInTheDocument();
     await act(async () => { world.stopped = false; router.history.push('/programs?sel=prog%3A1'); });
     await screen.findByRole('region', { name: 'Details' }, { timeout: 10000 });
     await within(pane()).findAllByText('web');

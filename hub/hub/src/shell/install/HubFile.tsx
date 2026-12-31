@@ -9,7 +9,7 @@
 // page of its own, and it saves no file), never on a Hoody whose build has no file (the page says so).
 import { Button, Dialog, LinkButton, Row, SettingRow, makeT } from '@kit';
 import { HUB_FILE_NAME, hubFileUrl } from '@core';
-import { useState } from 'react';
+import { useWindow } from '@kit/overlays/useWindow';
 import { HUB_REPO } from '../publicLinks';
 import strings from './Install.strings.en.json';
 
@@ -23,7 +23,7 @@ export const HUB_SOURCE = `${HUB_REPO}/tree/main/hub`;
  *  SettingGroup). Nothing where there is no file. */
 export function HubFileOffer({ placement }: { placement: 'home' | 'account' }) {
   const file = hubFileUrl();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useWindow('hub-file');
   if (!file) return null;
   const home = placement === 'home';
   const press = { icon: 'file-code', 'aria-haspopup': 'dialog', onPress: () => setOpen(true) } as const;
@@ -35,6 +35,7 @@ export function HubFileOffer({ placement }: { placement: 'home' | 'account' }) {
   );
   const dialog = (
     <Dialog
+      sign="disk"
       overlayId="install-hub-file"
       size="lg" // its three actions on one line
       isOpen={open}

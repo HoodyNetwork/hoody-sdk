@@ -10,7 +10,6 @@ import page from '../page';
 import { fivePlaces, MEGA_FIRST, megaOpen } from '../places.fixtures';
 import { storageRules } from '../storage/fixtures';
 import filesWords from '../strings.en.json';
-import placeWords from './strings.en.json';
 
 const ATLAS = fixtureWorld.computers.find((c) => c.name === 'atlas')!;
 const HANDLE = computerHandle(ATLAS);
@@ -32,6 +31,7 @@ describe('the page', () => {
     const r = await renderPage(page, { path: '/files' });
     expect(await screen.findByRole('link', { name: /^Add a place/ }, { timeout: 10_000 })).toBeInTheDocument();
     expect(Object.keys(search(r))).not.toContain('files');
+    expect(await head('Home folder')).toBeInTheDocument();
     expect(screen.queryByRole('tab', { name: 'Browse' })).toBeNull();
   });
 });
@@ -42,7 +42,7 @@ describe('the header over the files', () => {
     // The first page of this file loads its code too.
     await screen.findByText('budget.xlsx', {}, { timeout: 10_000 });
     const h = await head('MEGA');
-    expect(within(h).getAllByRole('button').map((x) => plain(x.getAttribute('aria-label') ?? x.textContent))).toEqual(['Two panes', 'Manage', 'New folder', 'Upload', 'More']);
+    for (const name of ['Two panes', 'New folder', 'More', 'Upload']) expect(within(h).getByRole('button', { name })).toBeInTheDocument();
     expect(screen.queryByText(/Hoody Files/)).toBeNull();
     // Said once: the pane under it has none of them.
     const pane = screen.getByRole('region', { name: 'Left pane' });
@@ -65,6 +65,14 @@ describe('the header over the files', () => {
     expect(screen.getAllByRole('button', { name: 'More' })).toHaveLength(1);
   });
 
+  it('the home folder of a computer that does not run shows no path: which folder it is, is not known', async () => {
+    await renderPage(page, { state: 'megaOpen', path: '/files?a=cedar.00c3&ap=~' });
+    expect(await screen.findByText(/^Start cedar to see its files/)).toBeInTheDocument();
+    expect(await head('Home folder')).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Path' })).toBeNull();
+    expect(screen.getByRole('button', { name: /cedar.*Left pane: computer/ })).toBeInTheDocument();
+  });
+
   it('a page without a folder keeps its menu in the header, named after it', async () => {
     await renderPage(page, { state: 'placesFive', path: `/files?a=${HANDLE}&place=add` });
     await userEvent.click(within(await head('Add a place')).getByRole('button', { name: 'More for Add a place' }));
@@ -82,31 +90,33 @@ describe('the header over the files', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
-  it('two panes: the title is Files, and the line under it says what one does here', async () => {
+  it('two panes have the title Files, and the header’s buttons are for the pane in use', async () => {
     const r = await renderPage(page, { state: 'placesFive', path: HOME });
     await userEvent.click(within(await head('Home folder')).getByRole('button', { name: 'Two panes' }));
     const h = await head('Files');
-    // Each pane has the buttons of its own folder.
-    expect(within(h).queryByRole('button', { name: 'Upload' })).toBeNull();
-    expect(within(screen.getByRole('region', { name: 'Left pane' })).getByRole('button', { name: 'Upload' })).toBeInTheDocument();
+    expect(within(h).getAllByRole('button', { name: 'Upload' })).toHaveLength(1);
+    expect(within(screen.getByRole('region', { name: 'Left pane' })).queryByRole('button', { name: 'Upload' })).toBeNull();
     expect(within(h).queryByText(filesWords.subtitle)).toBeNull();
-    expect(h.querySelector('p')).toHaveTextContent(placeWords['list.lede']);
-    expect(within(h).getByRole('button', { name: 'Two panes' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(h).getByRole('button', { name: 'One pane' })).toBeInTheDocument();
     expect(await screen.findByRole('region', { name: 'Right pane' })).toBeInTheDocument();
-    await userEvent.click(within(h).getByRole('button', { name: 'Two panes' }));
+    await userEvent.click(within(h).getByRole('button', { name: 'One pane' }));
     expect(await head('Home folder')).toBeInTheDocument();
     expect(search(r).panes).toBe('one');
   });
 
-  it('at a place’s first folder the bar repeats neither its name nor an arrow that leads nowhere; below it both are there', async () => {
+  it('the title names the place, the bar has the real path from the top, and the way up is always there', async () => {
     await renderPage(page, { state: 'placesFive', path: MEGA });
     await screen.findByText('budget.xlsx');
     const pane = screen.getByRole('region', { name: 'Left pane' });
-    expect(within(pane).queryByRole('button', { name: filesWords['action.up'] })).toBeNull();
-    expect(within(pane).queryByText('MEGA')).toBeNull();
+    const pieces = () => [...within(pane).getByRole('list', { name: 'Path' }).querySelectorAll('[data-path-piece]')].map((x) => plain(x.textContent));
+    expect(pieces()[0]).toBe('/');
+    expect(pieces().at(-1)).toBe(MEGA_FIRST.split('/').at(-1));
+    expect(within(pane).getByRole('button', { name: 'One folder up' })).toBeInTheDocument();
     await userEvent.click(within(pane).getByText('Documents'));
-    expect(await within(pane).findByRole('button', { name: filesWords['action.up'] })).toBeInTheDocument();
-    expect(within(pane).getAllByRole('link', { name: 'MEGA' }).length).toBeGreaterThan(0);
+    expect(plain((await head('Documents')).textContent)).toContain('MEGA · ada@example.com');
+    expect(pieces().at(-1)).toBe('Documents');
+    await userEvent.click(within(pane).getByRole('button', { name: 'One folder up' }));
+    expect(await head('MEGA')).toBeInTheDocument();
   });
 });
 
@@ -118,6 +128,31 @@ describe('on a phone', () => {
     expect(screen.queryByRole('radio', { name: filesWords['side.b'] })).toBeNull();
     expect(search(r)).toMatchObject({ bp: '/srv' });
   });
+
+  it.each([
+    ['the second pane before a computer is chosen', 'ap=%2Fhome%2Fada&panes=two&side=b', HANDLE, 'One pane'],
+    ['an address that is no folder', 'ap=%2Fsrv%2F..%2F..', HANDLE, 'Two panes'],
+  ])('%s keeps the menu in the header, with every way on', async (_, rest, handle, panes) => {
+    phone();
+    await renderPage(page, { state: 'placesFive', path: `/files?a=${handle}&${rest}` });
+    await userEvent.click(await screen.findByRole('button', { name: /^More/ }, { timeout: 10_000 }));
+    const menu = await screen.findByRole('menu');
+    for (const name of [panes, 'All places']) expect(within(menu).getByRole('menuitem', { name })).toBeInTheDocument();
+    // What an agent is told is about the pane's own computer: without one it is not offered.
+    expect(within(menu).queryByRole('menuitem', { name: /^Use with your agent/ }) !== null).toBe(!rest.includes('side=b'));
+    expect(screen.getAllByRole('button', { name: /^More/, hidden: true })).toHaveLength(1);
+  }, 30_000);
+
+  it('an address with a computer that is not in the list keeps the way to the places and the panes', async () => {
+    phone();
+    await renderPage(page, { state: 'placesFive', path: '/files?a=nobody.ffff&ap=%2F' });
+    const more = async () => userEvent.click(await screen.findByRole('button', { name: /^More/ }, { timeout: 10_000 }));
+    await more();
+    expect(within(await screen.findByRole('menu')).getByRole('menuitem', { name: 'Two panes' })).toBeInTheDocument();
+    await userEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: 'All places' }));
+    // On a phone the list is a page of its own.
+    expect(await screen.findByRole('link', { name: 'MEGA' }, { timeout: 10_000 })).toBeInTheDocument();
+  }, 30_000);
 
   it('what is wrong stands over the files, and not once more under the name', async () => {
     phone();
@@ -139,17 +174,18 @@ describe('on a phone', () => {
 
 describe('an empty folder', () => {
   const EMPTY = `/files?a=${HANDLE}&ap=%2Ftmp`;
-  const acts = async (title: string) => (await screen.findByText(title)).parentElement!.querySelector<HTMLElement>('[data-act-slot]')!;
+  const acts = async (title: string) => (await screen.findByText(title)).parentElement!;
   const words = (el: HTMLElement) => within(el).getAllByRole('button').map((x) => plain(x.textContent));
 
-  it('offers Upload first, which takes files at once, and the way up beside it as text', async () => {
+  it('offers Upload in the header and the way up in the empty folder', async () => {
     const r = await renderPage(page, { state: 'placesFive', path: EMPTY });
     const slot = await acts('This folder is empty.');
-    expect(words(slot)).toEqual(['Upload', 'Up one folder']);
+    expect(words(slot)).toEqual(['Up one folder']);
     expect(screen.getAllByRole('button', { name: 'Upload' })).toHaveLength(1);
     expect(within(slot).getByRole('button', { name: 'Up one folder' })).toHaveAttribute('data-text-button');
-    expect(within(slot).getByRole('button', { name: 'Upload' })).not.toHaveAttribute('data-text-button');
-    await userEvent.upload(slot.querySelector<HTMLInputElement>('input[type=file]')!, new File(['x'], 'plan.txt'));
+    const header = await head('tmp');
+    expect(within(header).getByRole('button', { name: 'Upload' })).toBeInTheDocument();
+    await userEvent.upload(header.querySelector<HTMLInputElement>('input[type=file]')!, new File(['x'], 'plan.txt'));
     expect(await within(await screen.findByRole('dialog')).findByText('plan.txt')).toBeInTheDocument();
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
@@ -160,7 +196,7 @@ describe('an empty folder', () => {
 
   it('the home folder too: Upload, then the way to the system’s folders', async () => {
     await renderPage(page, { state: 'homeEmpty', path: HOME });
-    expect(words(await acts('The home folder is empty.'))).toEqual(['Upload', 'Go to the top folder']);
+    expect(words(await acts('The home folder is empty.'))).toEqual(['Go to the top folder']);
   });
 
   it('a session that may not change files has the way out alone, and no line about dragging', async () => {
@@ -178,15 +214,14 @@ describe('an empty folder', () => {
 describe('what can be dragged is said once', () => {
   const two = (at: string) => `/files?${at}a=${HANDLE}&ap=%2Fhome%2Fada&panes=two&b=${HANDLE}&bp=`;
 
-  it('two panes: one line under both; an empty pane speaks of itself', async () => {
+  it('two panes: no line under them (the pointer says where a dragged row goes); an empty pane speaks of itself', async () => {
     const r = await renderPage(page, { state: 'placesFive', path: `${two('')}%2Fsrv%2Fapp` });
     await screen.findByText('notes.txt');
     await screen.findByText('server.js');
-    const line = screen.getByText(filesWords['drop.panes']);
-    for (const name of ['Left pane', 'Right pane']) expect(screen.getByRole('region', { name })).not.toContainElement(line);
+    expect(screen.queryByText(filesWords['drop.panes'])).toBeNull();
     await act(async () => { r.router.history.push(`${two('')}%2Ftmp`); await r.router.load(); });
     expect(await within(screen.getByRole('region', { name: 'Right pane' })).findByText(filesWords['drop.guide'])).toBeInTheDocument();
-    expect(screen.getAllByText(filesWords['drop.panes'])).toHaveLength(1);
+    expect(screen.queryByText(filesWords['drop.panes'])).toBeNull();
   });
 
   it('not where one of the two shows no folder', async () => {
@@ -204,12 +239,13 @@ describe('what can be dragged is said once', () => {
 });
 
 describe('uploads are said in one way', () => {
-  it('where all is well only where and whose it is stands under the name; its own page says that nothing waits, and "Synced" stands nowhere', async () => {
+  it('where all is well only whose it is stands beside the name; its own page says that nothing waits, and "Synced" stands nowhere', async () => {
     await renderPage(page, { state: 'placesFive', path: MEGA });
     await screen.findByText('budget.xlsx');
-    await waitFor(async () => expect(plain((await head('MEGA')).querySelector('p')?.textContent)).toBe('Cloud storage · ada@example.com'));
+    await waitFor(async () => expect(plain((await head('MEGA')).textContent)).toContain('ada@example.com'));
     expect(screen.queryByText(/Synced|waiting to upload/)).toBeNull();
-    await userEvent.click(within(await head('MEGA')).getByRole('button', { name: 'Manage' }));
+    await userEvent.click(within(await head('MEGA')).getByRole('button', { name: 'More' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: /^Manage/ }));
     await screen.findByText('About this place');
     expect(screen.getByText('Nothing waiting to upload', { selector: 'dd, dd *' })).toBeInTheDocument();
     expect(screen.queryByText(/Synced/)).toBeNull();
@@ -224,17 +260,18 @@ describe('uploads are said in one way', () => {
 
   it('a place that does not say is said to be not known', async () => {
     await renderPage(page, { state: 'placesUploads', path: `/files?a=${HANDLE}&ap=${encodeURIComponent('/hoody/mounts/permanent/backups-77be01d94cf2a358')}` });
-    await waitFor(async () => expect(plain((await head('Backups')).querySelector('p')?.textContent)).toMatch(/uploads not known$/));
+    await waitFor(async () => expect(plain((await head('Backups')).textContent)).toMatch(/uploads not known/));
   });
 
   it('a read that failed since the last answer is no answer', async () => {
     let how: 'ok' | 'fail' = 'ok';
     const r = await renderPage(page, { state: 'placesFive', path: MEGA, rules: storageRules({ seed: fivePlaces, seedOnly: ATLAS.id, lists: () => how }) });
-    const line = async () => plain((await head('MEGA')).querySelector('p')?.textContent);
-    await waitFor(async () => expect(await line()).toBe('Cloud storage · ada@example.com'));
+    const line = async () => plain((await head('MEGA')).textContent);
+    await waitFor(async () => expect(await line()).toContain('ada@example.com'));
+    expect(await line()).not.toMatch(/not known/);
     how = 'fail';
     await act(async () => { await r.queryClient.refetchQueries({ type: 'active' }); });
-    await waitFor(async () => expect(await line()).toBe('Cloud storage · ada@example.com · uploads not known'));
+    await waitFor(async () => expect(await line()).toContain('ada@example.com · uploads not known'));
   });
 });
 
@@ -243,7 +280,6 @@ describe('one search field', () => {
     const r = await renderPage(page, { state: 'placesFive', path: HOME });
     await screen.findByText('notes.txt');
     const pane = screen.getByRole('region', { name: 'Left pane' });
-    expect(within(pane).queryByRole('button', { name: filesWords['action.find'] })).toBeNull();
     const fields = within(pane).getAllByRole('searchbox');
     expect(fields).toHaveLength(1);
     expect(fields[0]).toHaveAttribute('placeholder', 'Search this folder');

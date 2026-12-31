@@ -10,7 +10,7 @@
  Vault                 │
                        │  · You’re all caught up
 On atlas ▾             │    [Clear filters]
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

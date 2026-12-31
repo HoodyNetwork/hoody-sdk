@@ -1,38 +1,46 @@
-// Playwright: the apps page is only an old link (apps live in the Apps tab of Programs).
-// Its flows are tested there (pages/programs/page.apps.spec.ts); this checks that old links land.
+// Playwright: the Apps page's opened apps in a real browser: one app and Back, the words, the state in the address, and
+// what a reload keeps. What each state shows is shelf.page.test.tsx's.
 import { expect, test, type Page } from '@playwright/test';
 import { gotoHub } from '@app/e2e';
 import strings from './strings.en.json';
+import shelf from './shelf/strings.en.json';
 
-/** Opens an old /apps address and waits for where it lands. A one-page check (hub:check --page apps) does not serve
- *  Programs: the old link then stays on its "moved" note, in this Hub (never a classic view), and there is no move to
- *  check. Returns whether it moved to Programs. */
-async function land(page: Page, path: string): Promise<boolean> {
-  await gotoHub(page, path);
-  const note = page.getByText(strings.moved);
-  const moved = () => /\/programs\?tab=apps/.test(page.url());
-  await expect.poll(async () => moved() || (await note.isVisible())).toBe(true);
-  // The note is drawn for a moment before the move too: only a note that stays is the one-page case.
-  if (!moved()) await page.waitForURL(/\/programs\?tab=apps/, { timeout: 2000 }).catch(() => {});
-  if (moved()) return true;
-  const url = new URL(page.url());
-  expect(url.searchParams.has('view'), 'never a classic view').toBe(false);
-  expect(url.hash).toMatch(/^#\/apps/);
-  return false;
-}
+const words = (page: Page) => page.getByRole('searchbox', { name: strings.search });
+const app = (page: Page, name: string) => page.locator('#hub-main').getByRole('link', { name, exact: true }).first(); // reason: a row's own Show may carry the name too
 
-test('the old /apps link lands on the Apps tab of Programs', async ({ page }) => {
-  test.skip(!(await land(page, '/apps')), 'Programs is not served in this run: the old link keeps its note');
-  await expect(page).toHaveURL(/#?\/programs\?tab=apps$/);
+test('one opened app, then Back leads to the list again', async ({ page }) => {
+  await gotoHub(page, '/apps?app=opened', { state: 'many' });
+  await app(page, 'JupyterLab').click();
+  await expect(page).toHaveURL(/app=run(:|%3A)a1b2c3/);
+  await expect(page.getByRole('heading', { level: 1, name: 'JupyterLab' })).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/app=opened/);
+  await expect(words(page)).toBeVisible();
 });
 
-test('an old link to a selected app or to Find keeps what it pointed at', async ({ page }) => {
-  test.skip(!(await land(page, '/apps?sel=a1b2c3')), 'Programs is not served in this run: the old link keeps its note');
-  await expect(page).toHaveURL(/\/programs\?tab=apps&appsel=a1b2c3/);
-  await land(page, '/apps?tab=find&q=jupyter');
-  await expect(page).toHaveURL(/\/programs\?tab=apps&launch=1/);
-  // The old link's search still lands in the launch dialog's box, but never stays in the URL.
-  const find = page.getByRole('dialog', { name: 'Open an app' });
-  await expect(find.getByRole('searchbox', { name: 'Search apps, programs and coding agents' })).toHaveValue('jupyter');
-  await expect(page).not.toHaveURL(/[?&]launchq=/);
+test('words narrow the opened apps and never stand in the address', async ({ page }) => {
+  await gotoHub(page, '/apps?app=opened', { state: 'many' });
+  await words(page).fill('jupy');
+  await expect(app(page, 'JupyterLab')).toBeVisible();
+  await expect(page.locator('#hub-main').getByText('btop', { exact: true })).toHaveCount(0);
+  await expect(page).not.toHaveURL(/jupy/);
+});
+
+test('the state stands in the address and survives a reload, the words do not', async ({ page }) => {
+  await gotoHub(page, '/apps?app=opened&appf=stopped', { state: 'many' });
+  await expect(page.getByRole('heading', { name: strings['filter.stopped'] })).toBeVisible();
+  await expect(app(page, 'Shared folder')).toBeVisible();
+  await words(page).fill('shared');
+  await page.reload();
+  await page.locator('#hub-main').waitFor();
+  await expect(words(page)).toHaveValue('');
+  await expect(page).toHaveURL(/[?&]appf=stopped/);
+  await expect(page.getByRole('heading', { name: strings['filter.stopped'] })).toBeVisible();
+});
+
+test('the shelf leads to every opened app', async ({ page }) => {
+  await gotoHub(page, '/apps');
+  await expect(page.getByRole('list', { name: shelf.shelf })).toBeVisible();
+  await page.locator('#hub-main a[href*="app=opened"]').first().click(); // reason: the phone and the wide page may both offer it
+  await expect(page).toHaveURL(/app=opened/);
 });

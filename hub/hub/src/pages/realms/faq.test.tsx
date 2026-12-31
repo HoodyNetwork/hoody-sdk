@@ -1,32 +1,31 @@
-// New realm's questions: the page holds all five under the wizard, in one closed row, each with a kit-valid anchor id, a
+// Realms' questions: the page holds all five behind the "?" of its head, each with a kit-valid anchor id, a
 // question that ends "?" and its answer; the strings hold no FAQ key the page does not show.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { answerLines, said } from '@kit/layouts/faq.testing';
 import kitStrings from '@kit/strings.en.json';
-import { openQuestions } from '@kit/layouts/faq.testkit';
 import { resetRealmsWorld } from './fixtures';
 import page from './page';
 import strings from './strings.en.json';
 
 const T = 8000;
 const S = strings as Record<string, string>;
-const IDS = ['whatIs', 'cost', 'pickMoves', 'keysShares', 'switchRemove'];
-/** An answer's words, without the marks of its bold words. */
-const say = (id: string) => (S[`faq.${id}.a`] ?? '').replace(/\*\*/g, '');
-/** Once the page is drawn, opens its one closed row, "Questions". */
+const IDS = ['whatIs', 'cost', 'need', 'project', 'pickMoves', 'keysShares', 'switchRemove', 'missing', 'howMany'];
+/** An answer's words as a person reads them, in one line. */
+const say = (id: string) => said(S[`faq.${id}.a`] ?? '');
+/** Once the page is drawn, opens its questions: they stand behind the "?" of the page's head. */
 const openPageQuestions = async () => {
-  await screen.findByRole('heading', { name: kitStrings['faq.title'] }, { timeout: T });
-  openQuestions();
+  await userEvent.click(await screen.findByRole('button', { name: kitStrings['faq.title'] }, { timeout: T }));
+  await screen.findByRole('dialog', { name: kitStrings['faq.title'] }, { timeout: T });
 };
 
 beforeEach(() => resetRealmsWorld());
 
-describe('realms: New realm questions', () => {
-  it('lists every question under the wizard, with kit-valid ids, and no stray FAQ string', async () => {
-    await renderPage(page, { path: '/realms/new' });
-    await screen.findByLabelText(strings['name.label'], undefined, { timeout: T });
+describe('realms: questions', () => {
+  it('lists every question behind the "?", with kit-valid ids and no stray FAQ string, and opens one', async () => {
+    await renderPage(page, { path: '/realms' });
     await openPageQuestions();
-    expect(IDS).toHaveLength(5);
+    expect(IDS).toHaveLength(9);
     for (const id of IDS) {
       expect(id).toMatch(/^[a-z][a-zA-Z0-9]*$/);
       const q = S[`faq.${id}.q`] ?? '';
@@ -37,22 +36,19 @@ describe('realms: New realm questions', () => {
       expect(anchor, id).not.toBeNull();
       expect(within(anchor as HTMLElement).getByText(q)).toBeInTheDocument();
     }
-    const keys = Object.keys(strings).filter((k) => k.startsWith('faq.'));
+    for (const g of ['faq.group.what', 'faq.group.use'] as const) expect(screen.getByRole('heading', { name: strings[g] })).toBeVisible();
+    const keys = Object.keys(strings).filter((k) => k.startsWith('faq.') && !k.startsWith('faq.group.'));
     expect(keys.sort()).toEqual(IDS.flatMap((id) => [`faq.${id}.a`, `faq.${id}.q`]).sort());
-  });
-
-  it('opening a question shows its answer', async () => {
-    await renderPage(page, { path: '/realms/new' });
-    await openPageQuestions();
+    // The first one stands open. In the same test: the kit hands a panel that stands open to the next page drawn at once.
     const q = await screen.findByRole('button', { name: strings['faq.whatIs.q'] }, { timeout: T });
-    await userEvent.click(q);
     await waitFor(() => expect(q).toHaveAttribute('aria-expanded', 'true'), { timeout: T });
-    expect(document.getElementById('faq-whatIs')).toHaveTextContent(say('whatIs'));
-    expect(screen.getByText('one per client')).toBeVisible();
+    for (const line of answerLines(strings['faq.whatIs.a'])) expect(document.getElementById('faq-whatIs')).toHaveTextContent(line);
+    expect(screen.getByText('only its computers, Bots and secrets')).toBeVisible();
   });
 
-  it('never offers a Delete realm', () => {
-    expect(say('switchRemove')).toContain('There is no Delete realm');
+  it('says where Delete realm is, and what has to go first', () => {
+    expect(say('switchRemove')).toContain('choose Delete realm in its … menu');
+    expect(say('switchRemove')).toContain('Projects, servers, keys and Vault entries that belong to it must be moved or removed before');
   });
 
   it('says a share can outlast its end and can bill you', () => {

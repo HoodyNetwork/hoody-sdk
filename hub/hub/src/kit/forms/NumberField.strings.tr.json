@@ -1,0 +1,5 @@
+{
+  "number.between": "{{min}} ile {{max}} arasında bir sayı girin.",
+  "number.least": "En az {{min}} girin.",
+  "number.most": "En fazla {{max}} girin."
+}

@@ -72,6 +72,8 @@ afterEach(() => {
   cleanup();
   queryClient.clear();
   resetAgentStartsForTests();
+  // eslint-disable-next-line no-restricted-globals -- the kit keeps typed words in the tab; each test starts with none
+  sessionStorage.clear();
 });
 
 describe('Network > Firewall: the Agent', () => {
@@ -458,8 +460,8 @@ describe('Network > Firewall: Ask the Agent across computers, failed reads and o
     await openAsk();
     expect(await boxOf()).toHaveValue('');
   });
-  it('words are kept while that computer stays shown: another computer starts empty, and a switch leaves the words behind', async () => {
-    // Network renders the part keyed by computer, so a switch remounts it (lifting drafts across computers is a follow-up).
+  it('words belong to their computer: another computer starts empty, and coming back shows the words again', async () => {
+    // Network renders the part keyed by computer, so a switch remounts it; the words are kept per account and computer.
     const show = boot2(B);
     await screen.findByText('No SSH from there');
     await openAsk();
@@ -472,7 +474,11 @@ describe('Network > Firewall: Ask the Agent across computers, failed reads and o
     show(B);
     await closed();
     await openAsk();
-    expect(await boxOf()).toHaveValue('');
+    expect(await boxOf()).toHaveValue('words for B');
+    show(C);
+    await closed();
+    await openAsk();
+    expect(await boxOf()).toHaveValue('words for C');
   });
   it('a re-read that fails while the drawer is closed: the drawer still opens, says why, and Read the rules again recovers', async () => {
     boot2(C);

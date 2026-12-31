@@ -1,21 +1,25 @@
 // Page bands above the sections: the payment return, a purchase that may have gone through, a suspended account.
 // Inline first: these stay on the page until the person reads them, never fade like a toast.
-import { Button, Stack, When, formatRelative } from '@kit';
-import { useEffect, useState } from 'react';
-import { useGo, useLocationHash, useSearch } from '@kit';
+import { Button, Stack, When } from '@kit';
+import { hubLocale } from '@kit/pure';
+import { createContext, useContext, useEffect, useState } from 'react';
+import { useGo, useSearch } from '@kit';
 import { type UnknownCheckout, dropPaymentReturn, useBalance, usePaymentReturn, usePlans, useResume, useSubs, walletCredited } from '../data';
 import { type SubRow, centsFromUsd, displayHost, heldRef, heldRows, returnView, subRows, usd, utcMoment } from '../logic';
 import { type BillingView, links, viewOf } from '../links';
 import type { ReturnState, Word } from '../types';
 import { usePlace } from '../pagelinks';
 import { Band, type T, say } from './Bits';
+import { CannotBuy, useMayBuy } from './MayBuy';
+import { PaidBand } from './PaidBand';
 import s from './parts.module.css';
+
+export const BandView = createContext<BillingView | null>(null);
 
 /** The view these bands are drawn in: a checkout they open keeps it behind the drawer and returns to it. */
 function useHereView(): BillingView {
   const q = useSearch();
-  const anchor = useLocationHash();
-  return viewOf(q.view, anchor ? '#' + anchor : '');
+  return useContext(BandView) ?? viewOf(q.view);
 }
 
 /** How many held servers the collapsed band names one by one, each with its own deletion date. */
@@ -23,13 +27,15 @@ const HELD_LINES = 3;
 
 type HeldRow = ReturnType<typeof heldRows>[number];
 
-/** One held server's words: its name and when it is deleted, in days and as the exact UTC date (a phone shows no hover
- *  title), or its state when no deletion time is known. */
-function HeldWords({ r, t, all }: { r: HeldRow; t: T; all: Parameters<typeof displayHost>[2] }) {
+/** The day of a deletion, as the API counts it (UTC); the exact time stands in its title. */
+const deletionDay = (iso: string): string => new Intl.DateTimeFormat(hubLocale(), { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(iso));
+
+/** One held server's words: its name and when it is deleted, or its state when no deletion time is known. `short`: a line
+ *  of several, under the sentence that says they are on hold. */
+function HeldWords({ r, t, all, short }: { r: HeldRow; t: T; short?: boolean; all: Parameters<typeof displayHost>[2] }) {
   const host = displayHost(r, t, all);
-  const date = r.deleteAt ? utcMoment(r.deleteAt) : null;
-  return r.deleteAt && date ? (
-    <When at={r.deleteAt} text={t('subs.heldBandRelative', { name: host, when: formatRelative(r.deleteAt), date })} />
+  return r.deleteAt && utcMoment(r.deleteAt) ? (
+    <When at={r.deleteAt} text={t(short ? 'subs.heldLine' : 'subs.heldBandDate', { name: host, date: deletionDay(r.deleteAt) })} />
   ) : (
     <>{t('subs.heldBand', { name: host, state: say(t, r.words) })}</>
   );
@@ -44,24 +50,61 @@ function HeldWords({ r, t, all }: { r: HeldRow; t: T; all: Parameters<typeof dis
  * subscriptions list already says so with its own Retry. A list cut short (partial) says a held server may be missing,
  * except on Wallet & usage.
  */
-export function HeldServerBands({ t, banned }: { t: T; banned: boolean }) {
+export interface HeldOne { row: HeldRow; all: SubRow[] }
+
+/** The one server that waits for its payment; null with none, with several (the band sums them up) or while suspended. */
+export function useHeldOne(banned: boolean): HeldOne | null {
+  const subs = useSubs();
+  const plans = usePlans();
+  if (banned || !subs.data) return null;
+  const rows = heldRows(subs.data.subs, plans.data);
+  return rows.length === 1 ? { row: rows[0]!, all: subRows(subs.data.subs, plans.data) } : null;
+}
+
+/** That server's payment, for the sheet whose sentence names it; one that only has to be started again is named here. */
+export function HeldPay({ t, held: { row, all } }: { t: T; held: HeldOne }) {
+  const go = useGo();
+  const may = useMayBuy().plan;
+  const label = row.pay === 'retry' ? t('subs.resumeRetry') : t('subs.payNow');
+  return (
+    <>
+      {row.pay === 'retry' && <span data-held-server=""><HeldWords r={row} t={t} all={all} /></span>}
+      {!may ? <CannotBuy of="pay" /> : <Button
+        variant="primary"
+        literal
+        onPress={() => go(links.checkout('pay', { sub: row.id, view: 'wallet' }))}
+        aria-label={t('subs.payNamed', { action: label, title: row.title, host: displayHost(row, t, all) })}
+      >
+        {label}
+      </Button>}
+    </>
+  );
+}
+
+/** `oneBelow`: the page says a single held server in the area of what is due. */
+export function HeldServerBands({ t, banned, oneBelow }: { t: T; banned: boolean; oneBelow?: boolean }) {
   const subs = useSubs();
   const plans = usePlans();
   const go = useGo();
   const here = useHereView();
+  const may = useMayBuy().plan;
   if (banned) return null;
   // The server deleted first stands first, so the one the band's own time is about is always among the named ones; those
   // with no deletion time come last. Equal times keep the list's order.
   const deletedAt = (r: HeldRow): number => (r.deleteAt === null ? Number.MAX_VALUE : Date.parse(r.deleteAt));
   const rows = subs.data ? [...heldRows(subs.data.subs, plans.data)].sort((a, b) => deletedAt(a) - deletedAt(b)) : [];
-  const stale = here !== 'wallet' && subs.isError && subs.data !== undefined && rows.length > 0;
+  // With `oneBelow` the list of servers below says it, with its own Try again.
+  const stale = here !== 'wallet' && !oneBelow && subs.isError && subs.data !== undefined && rows.length > 0;
   const partial = here === 'wallet' ? null : (subs.data?.partial ?? null);
+  // Wallet & usage says it in its sheet, and each server has its own button.
+  const said = oneBelow && rows.every((r) => r.pay === 'pay');
   const first = rows.length === 1 ? rows[0]! : null;
   const label = first?.pay === 'retry' ? t('subs.resumeRetry') : t('subs.payNow');
   const all = subs.data ? subRows(subs.data.subs, plans.data) : undefined;
   const earliestDelete = rows[0]?.deleteAt ?? null;
   return (
     <>
+      <PaidBand />
       {stale && (
         <Band
           tone="warn"
@@ -75,15 +118,14 @@ export function HeldServerBands({ t, banned }: { t: T; banned: boolean }) {
           {t('subs.heldStale')}
         </Band>
       )}
-      {first && (
+      {first && !oneBelow && (
         <Band
-          tone={first.tone === 'danger' ? 'danger' : 'warn'}
+          tone="warn"
+          needs
           dataAttr="held-server" /* noDetails: a server on hold is a state of the account, not a rejection */
-          actions={
+          actions={may &&
             <Button
-              variant="secondary"
-              icon={first.pay === 'retry' ? 'reload' : 'wallet'}
-              size="sm"
+              variant="primary"
               literal
               onPress={() => go(links.checkout('pay', { sub: first.id, view: 'wallet' }))}
               aria-label={t('subs.payNamed', { action: label, title: first.title, host: displayHost(first, t, all) })}
@@ -92,12 +134,16 @@ export function HeldServerBands({ t, banned }: { t: T; banned: boolean }) {
             </Button>
           }
         >
-          <HeldWords r={first} t={t} all={all} />
+          <Stack gap={1}>
+            <span><HeldWords r={first} t={t} all={all} /></span>
+            <CannotBuy of="pay" />
+          </Stack>
         </Band>
       )}
-      {rows.length > 1 && (
+      {rows.length > 1 && !said && (
         <Band
-          tone={rows.some((r) => r.tone === 'danger') ? 'danger' : 'warn'}
+          tone="warn"
+          needs
           dataAttr="held-server" /* noDetails: servers on hold are a state of the account, not a rejection */
           actions={
             here !== 'wallet' ? (
@@ -110,7 +156,7 @@ export function HeldServerBands({ t, banned }: { t: T; banned: boolean }) {
           <Stack gap={1}>
             <span>
               {earliestDelete ? (
-                <When at={earliestDelete} text={t('subs.heldManyDeleted', { count: rows.length, when: formatRelative(earliestDelete) })} />
+                <When at={earliestDelete} text={t('subs.heldManyDate', { count: rows.length, date: deletionDay(earliestDelete) })} />
               ) : (
                 t('subs.heldMany', { count: rows.length })
               )}
@@ -118,7 +164,7 @@ export function HeldServerBands({ t, banned }: { t: T; banned: boolean }) {
             {/* Each held server keeps its own line and deletion date (the HELD_LINES deleted first; the rest are counted). */}
             {rows.slice(0, HELD_LINES).map((r) => (
               <span key={r.id} data-held-line="">
-                <HeldWords r={r} t={t} all={all} />
+                <HeldWords r={r} t={t} all={all} short />
               </span>
             ))}
             {rows.length > HELD_LINES && <span>{t('subs.heldMore', { count: rows.length - HELD_LINES })}</span>}
@@ -173,7 +219,18 @@ export function ReturnBand({ t }: { t: T }) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [credited]);
-  if (dismissed || ret.isError) return null;
+  // Nearly every visit comes from no payment, and the read says so at once: "Checking your payment…" waits for a read
+  // that takes its time, so it never flashes above a page nobody paid on.
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!ret.isPending) return;
+    const timer = setTimeout(() => setSlow(true), 600);
+    return () => {
+      clearTimeout(timer);
+      setSlow(false);
+    };
+  }, [ret.isPending]);
+  if (dismissed || ret.isError || (ret.isPending && !slow)) return null;
   const st: ReturnState | null = ret.isPending ? { state: 'checking' } : (ret.data ?? null);
   if (!st || st.state === 'gone') return null;
   const v = returnView(st);

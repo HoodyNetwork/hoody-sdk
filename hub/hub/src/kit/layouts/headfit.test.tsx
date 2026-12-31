@@ -1,12 +1,11 @@
-// Vitest: detail and page headers fit their OWN width, not the
-// page region: when the actions leave the title less than its floor (200 px for a detail, 240 for a page) or the row
-// overflows, the title takes its own line and the actions the line below; they go back when the box grows. A detail
-// header tells the tab strip under it how far down to stick (its height while it sticks, 0 once it scrolls away),
-// so a header that wraps never leaves a gap or an overlap. DetailBody and DetailFooter are the kit's body inset and
-// notice-above-actions footer.
+// Vitest: detail and page headers fit their OWN width, not the page region. The head's box and the boxes of what it holds
+// are measured (ResizeObserver): where the actions would leave a detail's name less than 200 px, or a page's title and
+// actions do not fit side by side, the title takes its own line and the actions the line below; they go back when the box
+// grows. A detail's facts leave the name's line where they do not fit. A detail header tells the tab strip under it how far
+// down to stick (its height while it sticks, 0 once it scrolls away), so a header that wraps never leaves a gap or an overlap.
+// DetailBody and DetailFooter are the kit's body inset and notice-above-actions footer.
 //
-// jsdom has no layout, so widths are modelled: the header row's box is `room`; its title shrinks into what the
-// actions leave (its scrollWidth is its whole text width); stacked, the title has the whole line and wraps.
+// jsdom has no layout, so the widths are given here: the head's box is `room`, the other boxes have one width each.
 import { act, render, screen } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -17,69 +16,62 @@ import { PageHeader } from './PageHeader';
 vi.mock('../nav', () => ({ useSearchParam: () => [undefined, () => undefined] }));
 vi.mock('../ask', () => ({ useAskDock: () => ({ isOpen: false }) }));
 
-const PAD = 40;
 const ACTIONS = 300;
+const END = 40;
 let room = 0;
 let titleW = 0;
+let factsRoom = 0;
 let headH = 64;
 let headPos = 'sticky';
 type Cb = (entries: unknown[]) => void;
-const observers: Array<{ cb: Cb; els: Element[] }> = [];
+const observers = new Set<{ cb: Cb; els: Set<Element> }>();
+class SizedObserver {
+  private o: { cb: Cb; els: Set<Element> };
+  constructor(cb: Cb) {
+    this.o = { cb, els: new Set() };
+    observers.add(this.o);
+  }
+  observe(el: Element) { this.o.els.add(el); }
+  unobserve(el: Element) { this.o.els.delete(el); }
+  disconnect() { observers.delete(this.o); }
+}
+/** What the browser does after a change: it tells every observer the boxes as they are now. */
+async function measure() {
+  await act(async () => undefined); // the head sees its contents change
+  act(() => {
+    for (const o of [...observers]) {
+      const entries = [...o.els].map((target) => {
+        const width = widthOf(target);
+        const height = target.matches('.detailHeader') ? headH : 0;
+        return { target, contentRect: { width, height }, contentBoxSize: [{ inlineSize: width, blockSize: height }], borderBoxSize: [{ inlineSize: width, blockSize: height }] };
+      });
+      if (entries.length) o.cb(entries);
+    }
+  });
+}
 
-/** The measured row: a DetailHeader, or a PageHeader's title row. */
-const isRow = (el: Element) => el.classList.contains('detailHeader') || el.classList.contains('row');
-const stacked = (el: Element) => el.classList.contains('detailStacked') || el.classList.contains('stacked');
-const rowOf = (el: Element) => el.closest('.detailHeader, .row');
-/** What the title gets: the whole line when stacked, else what the actions leave. */
-function titleBox(title: Element): number {
-  const row = rowOf(title);
-  if (!row) return 0;
-  return stacked(row) ? room - PAD : Math.max(0, room - PAD - ACTIONS);
+function widthOf(el: Element): number {
+  if (el.matches('header')) return room;
+  if (el.matches('.detailActions, .actions')) return ACTIONS;
+  if (el.matches('.detailEnd')) return END;
+  if (el.matches('.detailRoom')) return factsRoom;
+  if (el.matches('.detailMeta')) return 150;
+  if (el.matches('.titles')) return titleW;
+  if (el.matches('[data-head-gap]')) return 8;
+  return 0;
 }
 
 let realStyle: typeof window.getComputedStyle;
 beforeEach(() => {
-  observers.length = 0;
+  observers.clear();
   room = 0;
   titleW = 0;
+  factsRoom = 400;
   headH = 64;
   headPos = 'sticky';
-  (globalThis as { ResizeObserver?: unknown }).ResizeObserver = class {
-    private o: { cb: Cb; els: Element[] };
-    constructor(cb: Cb) {
-      this.o = { cb, els: [] };
-      observers.push(this.o);
-    }
-    observe(el: Element) {
-      this.o.els.push(el);
-    }
-    unobserve() {}
-    disconnect() {
-      this.o.els = [];
-    }
-  };
-  Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
-    configurable: true,
-    get(this: HTMLElement) {
-      if (!this.isConnected) return 0;
-      if (isRow(this)) return room;
-      if (this.hasAttribute('data-hub-title')) return Math.min(titleW, titleBox(this));
-      return 0;
-    },
-  });
-  Object.defineProperty(HTMLElement.prototype, 'scrollWidth', {
-    configurable: true,
-    get(this: HTMLElement) {
-      if (isRow(this)) return stacked(this) ? room : Math.max(room, PAD + ACTIONS);
-      if (this.hasAttribute('data-hub-title')) return stacked(rowOf(this) ?? this) ? Math.min(titleW, titleBox(this)) : titleW;
-      return 0;
-    },
-  });
-  Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
-    configurable: true,
-    get(this: HTMLElement) {
-      return this.classList.contains('detailHeader') ? headH : 0;
-    },
+  vi.stubGlobal('ResizeObserver', SizedObserver);
+  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
+    return this.classList.contains('detailHeader') ? headH : 0;
   });
   realStyle = window.getComputedStyle;
   window.getComputedStyle = ((el: Element) => {
@@ -90,18 +82,15 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  delete (HTMLElement.prototype as { clientWidth?: number }).clientWidth;
-  delete (HTMLElement.prototype as { scrollWidth?: number }).scrollWidth;
-  delete (HTMLElement.prototype as { offsetHeight?: number }).offsetHeight;
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   window.getComputedStyle = realStyle;
 });
 
-/** Changes the modelled box and tells every observer. */
-function resize(w: number) {
+/** Gives the head another width and tells every observer. */
+async function resize(w: number) {
   room = w;
-  act(() => {
-    for (const o of observers) if (o.els.length) o.cb([]);
-  });
+  await measure();
 }
 
 const actions = <button type="button">Run</button>;
@@ -109,34 +98,42 @@ const actions = <button type="button">Run</button>;
 describe('DetailHeader fits its own pane', () => {
   const header = () => document.querySelector('.detailHeader') as HTMLElement;
 
-  it('keeps one line while the name has its room, stacks when squeezed below 200 px, and goes back when the pane grows', () => {
-    room = 900;
-    titleW = 400;
+  it('keeps one line while the name has its room, stacks when squeezed below 200 px, and goes back when the pane grows', async () => {
     render(<DetailHeader title="nightly-backup" actions={actions} />);
+    await resize(900);
     expect(header()).not.toHaveClass('detailStacked');
-    resize(500); // the name would get 160 px
+    await resize(499); // 199 px for the name
     expect(header()).toHaveClass('detailStacked');
-    resize(900);
+    await resize(500);
     expect(header()).not.toHaveClass('detailStacked');
   });
 
-  it('a long name that still gets 200 px stays one cut line rather than stacking', () => {
-    room = 900;
-    titleW = 2000;
-    render(<DetailHeader title="a very long name" actions={actions} />);
-    expect(header()).not.toHaveClass('detailStacked');
-  });
-
-  it('a short name squeezed below its own width stacks too', () => {
-    room = 420; // 80 px for a 120 px name
-    titleW = 120;
-    render(<DetailHeader title="web" actions={actions} />);
+  it('counts the end buttons too, and a header without page buttons never stacks', async () => {
+    const menu = [{ id: 'rename', label: 'Rename', onAction: () => undefined }];
+    const { rerender } = render(<DetailHeader title="nightly-backup" actions={actions} menu={menu} />);
+    await resize(539);
     expect(header()).toHaveClass('detailStacked');
+    await resize(540);
+    expect(header()).not.toHaveClass('detailStacked');
+    rerender(<DetailHeader title="nightly-backup" menu={menu} />);
+    await resize(220);
+    expect(header()).not.toHaveClass('detailStacked');
   });
 
-  it('tells the tab strip its height while it sticks, follows it, and says 0 once it scrolls away', () => {
-    room = 900;
-    titleW = 100;
+  it('facts that do not fit beside the name stand under the header, and go back', async () => {
+    render(<DetailHeader title="web" meta={<a href="/servers">Host of atlas</a>} />);
+    await resize(900);
+    expect(header()).toContainElement(screen.getByRole('link'));
+    factsRoom = 149;
+    await measure();
+    expect(header()).not.toContainElement(screen.getByRole('link'));
+    expect(screen.getByRole('link').closest('.detailFacts')).toBe(header().nextElementSibling);
+    factsRoom = 150;
+    await measure();
+    expect(header()).toContainElement(screen.getByRole('link'));
+  });
+
+  it('tells the tab strip its height while it sticks, follows it, and says 0 once it scrolls away', async () => {
     const { unmount } = render(
       <div data-testid="host">
         <DetailHeader title="web" actions={actions} />
@@ -145,10 +142,11 @@ describe('DetailHeader fits its own pane', () => {
     const host = screen.getByTestId('host');
     expect(host.style.getPropertyValue('--detail-head-live')).toBe('64px');
     headH = 112;
-    resize(900);
+    await resize(900);
     expect(host.style.getPropertyValue('--detail-head-live')).toBe('112px');
     headPos = 'static';
-    resize(600);
+    headH = 140;
+    await resize(600);
     expect(host.style.getPropertyValue('--detail-head-live')).toBe('0px');
     unmount();
     expect(host.style.getPropertyValue('--detail-head-live')).toBe('');
@@ -161,17 +159,17 @@ describe('DetailHeader fits its own pane', () => {
 });
 
 describe('PageHeader fits its own width', () => {
-  const row = () => document.querySelector('.row') as HTMLElement;
+  const row = () => document.querySelector('[data-head-row]') as HTMLElement;
 
-  it('stacks the actions under the title when the title would get less than 240 px, and goes back', () => {
-    room = 1000;
+  it('stands the actions under the title when the two do not fit side by side, and goes back', async () => {
     titleW = 300;
     render(<PageHeader title="Computers" actions={actions} />);
-    expect(row()).not.toHaveClass('stacked');
-    resize(520); // the title would get 180 px
-    expect(row()).toHaveClass('stacked');
-    resize(1000);
-    expect(row()).not.toHaveClass('stacked');
+    await resize(608); // the title, one gap, the actions
+    expect(row()).not.toHaveAttribute('data-crowded');
+    await resize(607);
+    expect(row()).toHaveAttribute('data-crowded');
+    await resize(608);
+    expect(row()).not.toHaveAttribute('data-crowded');
   });
 });
 

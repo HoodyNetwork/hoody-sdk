@@ -3,13 +3,15 @@
  ▌Models & keys   Connections & MCP   Rules & hooks
  atlas › Models & keys
  Models & keys                                            + Connect an account
+ Choose which AI answers on this computer, and connect your own accounts.
  atlas uses A provider display name that goes on and on to prove that the
  table row truncates it and keeps every action reachable for chat and
  Hoody Free for Bots.
+ New version ready. Restart atlas Later
   Default model   Accounts   Your own plans   Hoody AI allowance    3 ›
  ━━━━━━━━━━━━━━━───────────────────────────────────────────────────────────────
  ── Default model ────────────────────────────────────────────────────────────█
- The model your AI helper and your Bots use unless told otherwise.            ▀
+ The model your AI helper and your Bots use unless told otherwise.
  ─────────────────────────────────────────────────────────────────────────────
 
  AI helper and tasks                 A provider display name that    [Change]
@@ -19,6 +21,4 @@
                                       Your key
 
  Bots                                Hoody Free ▂▄___  Included      [Change]
- Bots follow the default.
-
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -4,6 +4,7 @@
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
 import { notifyPending } from '../../core/api';
+import { complete, guarded, holdOfLock } from '../../core/changes';
 import { bump, capture, identity, setIdentity } from '../../core/ctx';
 import { toastQueue } from '../../kit/states/Toast.store';
 import { makeT } from '../../kit/strings';
@@ -27,13 +28,13 @@ async function settleTold(): Promise<string> {
   return frame;
 }
 
-/** Leaves the page as a person does: presses the sidebar's Home entry. */
-async function goHome(): Promise<void> {
+/** Leaves the page as a person does: presses the sidebar's Files entry. */
+async function leave(): Promise<void> {
   const r = s!.renderer as unknown as { root: never; stdin: never };
   const all = (ns: SemNode[]): SemNode[] => ns.flatMap((n) => [n, ...all(n.children)]);
-  const home = all(semanticsOf({ root: r.root, stdin: r.stdin })).find((n) => n.name === 'Home' && n.actions.includes('press'));
-  expect(home).toBeDefined();
-  act(home!, 'press');
+  const files = all(semanticsOf({ root: r.root, stdin: r.stdin })).find((n) => n.name === 'Files' && n.actions.includes('press'));
+  expect(files).toBeDefined();
+  act(files!, 'press');
   const frame = await s!.settle();
   expect(frame).not.toContain(' Guide ◆');
 }
@@ -45,7 +46,7 @@ test('a pending change is quiet on its own page and told once the person leaves 
   let frame = await s.settle();
   expect(frame).not.toContain(DRAWN);
   expect(told()).toEqual([]);
-  await goHome();
+  await leave();
   frame = await settleTold();
   expect(frame).toContain(DRAWN);
   expect(told()).toEqual([TITLE]);
@@ -57,7 +58,7 @@ test('a change pending after the person already left is told at once, and only o
   s = await renderPage({ page: 'guide', cols: 120, rows: 40 });
   await s.settle();
   const ctx = capture();
-  await goHome();
+  await leave();
   await s.settle();
   notifyPending(ctx);
   notifyPending(ctx);
@@ -66,11 +67,43 @@ test('a change pending after the person already left is told at once, and only o
   expect(told()).toHaveLength(1);
 }, 120_000);
 
+/** A change whose answer is lost, as core sends one: the notice comes while the send is still out, the key with its end. */
+async function lost(digest: string, key: string): Promise<void> {
+  const r = await guarded('s', digest, async () => { notifyPending(capture(), false, key); return { outcome: 'pending' as const, idem: key }; });
+  expect(r.outcome).toBe('pending');
+}
+const settleChange = (digest: string) => complete('s', digest, holdOfLock('s', digest)!);
+
+test('a change settled before the person leaves its page is never told', async () => {
+  s = await renderPage({ page: 'guide', cols: 120, rows: 40 });
+  await s.settle();
+  await lost('a', 'K-a');
+  await settleChange('a');
+  await leave();
+  expect(await s.settle()).not.toContain(DRAWN);
+  expect(told()).toEqual([]);
+}, 120_000);
+
+test('a change settled later takes its own notice away; one core holds no lock of keeps its notice', async () => {
+  s = await renderPage({ page: 'guide', cols: 120, rows: 40 });
+  await s.settle();
+  await lost('b', 'K-b');
+  notifyPending(capture(), false, 'K-none');
+  await leave();
+  expect(await settleTold()).toContain(DRAWN);
+  expect(told()).toHaveLength(2);
+  await settleChange('b');
+  await s.settle();
+  expect(told()).toHaveLength(1);
+  expect(s.trapsAt).toEqual([]);
+  expect(s.failures).toEqual([]);
+}, 120_000);
+
 test('nothing is told for a change that went pending while signing out', async () => {
   s = await renderPage({ page: 'guide', cols: 120, rows: 40 });
   await s.settle();
   notifyPending(capture(), true);
-  await goHome();
+  await leave();
   const frame = await s.settle();
   expect(frame).not.toContain(DRAWN);
   expect(told()).toEqual([]);
@@ -85,7 +118,7 @@ test('a change pending for one account is never told to the next account', async
   // Another account is shown in this same shell (no sign-out flag): the wait is dropped, nothing shows on leaving.
   setIdentity({ ...was!, id: 'another-account' } as never);
   bump('account');
-  await goHome();
+  await leave();
   const frame = await s.settle();
   expect(frame).not.toContain(DRAWN);
   expect(told()).toEqual([]);

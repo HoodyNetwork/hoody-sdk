@@ -1,0 +1,174 @@
+/* The Board's name, then its menu and tools on the same line. */
+.headRow { display: flex; flex: none; align-items: center; min-inline-size: 0; padding: 14px 0 0 var(--sp-6); border-block-end: var(--bw) solid var(--hx-folder-line); }
+/* Over the start of an empty Board: no line, the page goes on. */
+.headAlone { border-block-end-color: transparent; }
+/* A long name of a Board ends in "…" before it takes the room of the tabs, the + and the tools; an empty Board has hardly
+   any tools, so its name has more. */
+.headRow > header { flex: none; max-inline-size: clamp(34%, 100% - 760px, 70%); min-block-size: 44px; padding-block-end: 0; }
+.headAlone > header { max-inline-size: 60%; }
+.headRow > header h1 { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The "?" is as high as the row's other buttons. */
+.headRow [data-head-questions] button { block-size: 32px; min-block-size: 32px; inline-size: 32px; min-inline-size: 32px; }
+/* It may be narrower than its tools: then they step down to their short forms, and the page is never pushed sideways. */
+.headRow > div { flex: 1 1 auto; min-inline-size: 0; border-block-end: 0; }
+.headRow [data-strip-step] { flex: 1 1 auto; border-block-end: 0; }
+
+/* The start of an empty Board, over the whole room; it scrolls when it needs more. */
+.surface { display: flex; flex-direction: column; gap: var(--sp-5); box-sizing: border-box; inline-size: 100%; block-size: 100%; padding: var(--sp-5) 0 var(--sp-1); overflow: auto; text-align: start; container: desk / inline-size; }
+.phoneHead { flex: none; padding-inline: var(--sp-4); }
+.note { margin: 0; color: var(--hx-muted-text); font: var(--t-small); }
+
+.start { display: flex; flex: none; flex-direction: column; gap: var(--sp-5); min-inline-size: 0; }
+.startHead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--sp-2) var(--sp-6); }
+.startTitle { margin: 0; color: var(--hx-title); font: 600 18px/24px var(--font-text); letter-spacing: -.01em; }
+.on { display: inline-flex; align-items: center; gap: 6px; color: var(--hx-muted-text); font: 400 15px/24px var(--font-text); }
+
+.start .starts { display: grid; flex: none; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-5); }
+/* One height for all three pictures; it follows the window, within what the drawings fill. */
+.startCard .pictured { flex: none; block-size: clamp(320px, 42vh, 440px); }
+.startCard .preview:not([data-count='4']) :is(.sheet, .talk) { justify-content: flex-start; padding-block-start: 14%; }
+/* Whole words in a narrow pane. */
+.startCard .preview[data-layout='site'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.startCard :is(.shell, .code) { padding-inline: 8px 4px; font-size: 11px; }
+.startCard .code { gap: 2px; font-size: 10.5px; }
+.startCard .sheet { padding-inline: 10px; }
+.startCard .sheet > strong { font-size: 15px; line-height: 20px; letter-spacing: -.02em; }
+.startCard .did { gap: 5px; padding-inline: 6px; font-size: 10px; }
+/* Stepped corners: the outer shape is the line, the inner one the card. */
+.startCard, .startIn { --a: 4px; --b: 8px; box-sizing: border-box; block-size: 100%; clip-path: polygon(0 var(--b), var(--a) var(--b), var(--a) var(--a), var(--b) var(--a), var(--b) 0, calc(100% - var(--b)) 0, calc(100% - var(--b)) var(--a), calc(100% - var(--a)) var(--a), calc(100% - var(--a)) var(--b), 100% var(--b), 100% calc(100% - var(--b)), calc(100% - var(--a)) calc(100% - var(--b)), calc(100% - var(--a)) calc(100% - var(--a)), calc(100% - var(--b)) calc(100% - var(--a)), calc(100% - var(--b)) 100%, var(--b) 100%, var(--b) calc(100% - var(--a)), var(--a) calc(100% - var(--a)), var(--a) calc(100% - var(--b)), 0 calc(100% - var(--b))); }
+:global(:root[data-hx-skin]) :is(.startCard, .startIn) { clip-path: var(--shape-pop); }
+.startCard { padding: 1px; background: var(--hx-line-2); cursor: pointer; }
+.startIn { display: flex; flex-direction: column; background: var(--hx-card); }
+[data-hovered] > * > .startCard, [data-hovered] > .startCard { background: var(--hx-link); }
+[data-focus-visible] > * > .startCard, [data-focus-visible] > .startCard { padding: 3px; background: var(--hx-link); }
+.startCard[data-off] { cursor: default; }
+.startCard[data-off] .pictured { opacity: .5; }
+.startWords { display: grid; flex: none; grid-template-columns: 24px minmax(0, 1fr) 20px; align-items: center; gap: 0 14px; padding: var(--sp-4) var(--sp-5) 18px; border-block-start: 1px solid var(--hx-line); color: var(--hx-ink); }
+.startWords > :first-child { grid-row: 1 / 3; }
+.startWords > :last-child { grid-area: 1 / 3 / 3 / 4; }
+.startWords > strong { color: var(--hx-title); font: 600 18px/24px var(--font-text); }
+.startWords > span { color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); }
+.pictured { display: flex; flex: 1 1 auto; min-block-size: 0; }
+.startCard .preview { padding: 14px; background: light-dark(#dfe8f6, var(--night-screen)); border: 0; }
+
+/* A quiet line of more: its name, then the buttons. */
+.line { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+.lineName { flex: 0 0 112px; color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); overflow-wrap: anywhere; }
+/* With no server this line is the first thing of the page: its name stands over the buttons. */
+.oneTitle { flex: 0 0 100%; margin: 0 0 var(--sp-1); color: var(--hx-title); font: 600 18px/24px var(--font-text); letter-spacing: -.01em; }
+.lineWait { flex: 1 1 0; min-inline-size: 0; }
+
+/* The window with every ready Board. */
+.window { display: grid; gap: var(--sp-4); }
+.window .preview { block-size: 230px; border: 1px solid var(--hx-line); }
+.choice { display: flex; flex-direction: column; gap: var(--sp-4); min-inline-size: 0; }
+.choice > ul > li { flex-basis: calc(50% - 4px); }
+.bots { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-6); max-block-size: 144px; padding: var(--sp-1); margin: calc(-1 * var(--sp-1)); overflow: auto; }
+
+.preview { display: grid; flex: 1 1 auto; grid-auto-rows: minmax(0, 1fr); grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; box-sizing: border-box; min-inline-size: 0; min-block-size: 0; padding: 8px; background: var(--hx-bg); }
+.preview[data-count='1'] { grid-template-columns: 1fr; }
+.preview[data-layout='site'] { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); }
+.preview[data-layout='shells'] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.preview[data-count='3']:not([data-layout='shells']) > :first-child { grid-row: span 2; }
+
+.pane { --quiet: color-mix(in srgb, var(--hx-ink) 12%, var(--hx-card)); display: flex; flex-direction: column; min-inline-size: 0; min-block-size: 0; overflow: hidden; background: var(--hx-card); border: 1px solid var(--hx-line-2); }
+.paneHead { display: flex; flex: none; align-items: center; gap: 8px; block-size: 28px; padding-inline: 8px; border-block-end: 1px solid var(--hx-line); color: var(--hx-ink); font: 500 12px/18px var(--font-text); }
+.paneHead > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pane i { display: block; flex: none; background: var(--quiet); }
+.pane em { font-style: normal; }
+.pane u { text-decoration: none; }
+
+/* A program drawn over its frame, in the preview only (Sample.tsx). */
+.sample { --quiet: color-mix(in srgb, var(--hx-ink) 12%, var(--hx-card)); position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; overflow: hidden; background: var(--hx-card); pointer-events: none; }
+.sample em { font-style: normal; }
+.sample u { text-decoration: none; }
+.sample > svg { flex: 1; block-size: 100%; }
+
+.shell, .code { display: flex; flex: 1; flex-direction: column; gap: 4px; padding: 12px; overflow: hidden; font: 400 12px/18px var(--font-mono); white-space: pre; }
+.shell { background: #14151d; color: #e6e8e3; }
+.shell em { color: #8a949c; }
+.shell i { display: inline-block; inline-size: 7px; block-size: 14px; background: #e6ee2f; vertical-align: -2px; }
+.good { color: #7fc79a; }
+.code { color: var(--hx-ink); }
+.code > span { flex: none; overflow: hidden; text-overflow: ellipsis; }
+.code em { color: var(--hx-link); }
+.code u { color: var(--hx-ok); }
+
+.web { display: flex; flex: 1; flex-direction: column; min-block-size: 0; }
+.bar { display: flex; flex: none; align-items: center; gap: 5px; padding: 6px 8px; border-block-end: 1px solid var(--hx-line); }
+.bar > i { inline-size: 6px; block-size: 6px; }
+.bar > b { flex: 1; overflow: hidden; margin-inline-start: 4px; padding: 1px 8px; background: color-mix(in srgb, var(--hx-ink) 6%, var(--hx-card)); color: var(--hx-muted-text); font: 400 11px/16px var(--font-mono); text-overflow: ellipsis; white-space: nowrap; }
+.sheet { display: flex; flex: 1; flex-direction: column; justify-content: center; gap: 10px; min-block-size: 0; padding: 12px 10%; overflow: hidden; background: light-dark(#eef4ff, #202a40); }
+.sheet > strong { color: var(--hx-ink); font: 600 18px/22px var(--font-text); letter-spacing: -.03em; overflow-wrap: anywhere; }
+.sheet > i { inline-size: 88%; block-size: 6px; }
+.sheet > i + i { inline-size: 60%; }
+.sheet > u, .login > u { flex: none; inline-size: 56px; block-size: 14px; margin-block-start: 4px; background: light-dark(#4f7fd6, #7ba2ec); }
+
+.stats { display: flex; flex: 1; flex-direction: column; gap: 10px; min-block-size: 0; padding: 12px; }
+.stats > b { inline-size: 46%; block-size: 8px; background: var(--hx-ink); }
+.stats > div { display: flex; flex: 1; align-items: flex-end; gap: 6px; min-block-size: 0; border-block-end: 1px solid var(--hx-line-2); }
+.stats > div > i { flex: 1; block-size: 34%; background: light-dark(#8fcac8, #4f9a9a); }
+.stats > div > i:nth-child(2) { block-size: 48%; }
+.stats > div > i:nth-child(3) { block-size: 42%; }
+.stats > div > i:nth-child(4) { block-size: 66%; }
+.stats > div > i:nth-child(5) { block-size: 58%; }
+.stats > div > i:nth-child(6) { block-size: 82%; }
+.stats > div > i:nth-child(7) { block-size: 94%; background: light-dark(#4f7fd6, #7ba2ec); }
+
+.guide { display: grid; flex: 1; grid-template-columns: 26% minmax(0, 1fr); min-block-size: 0; }
+.guide > div { display: flex; flex-direction: column; gap: 8px; padding: 12px 10px; overflow: hidden; }
+.guide > div:first-child { background: color-mix(in srgb, var(--hx-ink) 5%, var(--hx-card)); }
+.guide b { flex: none; inline-size: 60%; block-size: 8px; background: var(--hx-ink); }
+.guide i { block-size: 5px; }
+.guide i:nth-child(3n) { inline-size: 70%; }
+
+.login { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-block-size: 0; overflow: hidden; }
+.login > b { flex: none; inline-size: 34%; block-size: 8px; background: var(--hx-ink); }
+.login > i { inline-size: 62%; block-size: 14px; border: 1px solid light-dark(#c4c4bd, #5a5a63); box-sizing: border-box; background: none; }
+.login > u { inline-size: 62%; }
+
+.talk { display: flex; flex: 1; flex-direction: column; justify-content: center; gap: 8px; min-block-size: 0; padding: 12px; overflow: hidden; }
+.talk > b { align-self: flex-end; max-inline-size: 92%; margin-block-end: 6px; padding: 6px 10px; background: color-mix(in srgb, var(--hx-link) 14%, var(--hx-card)); color: var(--hx-ink); font: 400 12px/17px var(--font-text); }
+.talk > i { inline-size: 88%; block-size: 6px; }
+.talk > i + i { inline-size: 62%; }
+.did { display: flex; align-items: center; gap: 6px; margin-block: 4px; padding: 5px 8px; overflow: hidden; border: 1px solid var(--hx-line); color: var(--hx-ink); font: 400 11px/16px var(--font-mono); white-space: nowrap; }
+.did > em { flex: none; inline-size: 7px; block-size: 7px; background: var(--hx-ok); }
+.did > u { margin-inline-start: auto; color: var(--hx-ok); }
+
+/* On a phone the page's head starts right under the top bar. */
+@media (width < 768px) {
+  .surface { padding-block-start: 0; }
+}
+
+@container desk (inline-size < 900px) {
+  .start .starts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .start .starts > :first-child { grid-column: span 2; }
+}
+
+@container desk (inline-size < 640px) {
+  .surface { gap: var(--sp-4); }
+  .start, .surface > .line { padding-inline: var(--sp-4); }
+  .start { gap: 14px; }
+  .startTitle { font-size: 20px; line-height: 28px; }
+  .start .starts { grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; gap: var(--sp-3); }
+  /* A small picture, whole: the panes without their heads. */
+  .startCard .pictured { flex: none; block-size: 132px; }
+  .startCard :is(.paneHead, .bar) { display: none; }
+  .startCard .preview[data-count] :is(.sheet, .talk) { gap: 6px; padding: 10px; }
+  .startCard .sheet > strong { font-size: 14px; line-height: 18px; }
+  .startCard .preview[data-count='4'] .sheet { justify-content: center; gap: 5px; padding: 6px 10px; }
+  .startCard .preview[data-count='4'] .sheet > strong { flex: none; overflow: hidden; font-size: 12px; line-height: 14px; text-overflow: ellipsis; white-space: nowrap; }
+  .startCard .preview[data-count='4'] :is(.sheet > u, .login > b) { display: none; }
+  .startCard .login { gap: 4px; }
+  .startCard .login > * { block-size: 9px; margin: 0; }
+  .startCard .talk > :nth-child(n + 5) { display: none; }
+  /* Three whole lines find room. */
+  .startCard :is(.shell, .code) { gap: 0; padding: 4px 8px; font-size: 10px; line-height: 13px; }
+  .startCard .shell i { block-size: 10px; }
+  .startCard .code > :is(:first-child, :nth-child(n + 5)) { display: none; }
+  .start .starts > :first-child { grid-column: auto; }
+  .startCard .preview { padding: 10px; }
+  .startWords { padding: 10px 14px var(--sp-3); }
+  .lineName { flex-basis: 100%; }
+  .choice > ul > li { flex-basis: 100%; }
+}

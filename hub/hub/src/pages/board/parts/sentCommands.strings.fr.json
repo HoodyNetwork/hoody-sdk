@@ -1,0 +1,20 @@
+{
+  "menu": "Commandes des programmes…",
+  "title": "Commandes envoyées à Terminal {{n}}",
+  "hint": "Commandes envoyées à ce terminal par des programmes, les plus récentes en premier. Ce que vous saisissez vous-même n’y figure pas, et les anciennes commandes sont supprimées.",
+  "none": "Aucun programme n’a envoyé de commande à ce terminal récemment. Ce que vous saisissez vous-même ne figure pas ici.",
+  "unread": "Impossible de lire les commandes de Terminal {{n}}.",
+  "state.waiting": "En attente",
+  "state.running": "En cours",
+  "state.ok": "Terminé",
+  "state.code": "Code de sortie {{code}}",
+  "state.timeout": "Délai dépassé",
+  "state.stopped": "Arrêté",
+  "state.notRun": "Non exécuté",
+  "state.unknown": "Résultat inconnu",
+  "printed": "Ce qui a été affiché",
+  "printed.none": "Rien n’a été affiché.",
+  "printed.notYet": "Rien n’a encore été affiché.",
+  "printed.cut": "La sortie dépasse ce que le terminal conserve. Le reste est manquant.",
+  "printed.unread": "Impossible de lire ce qui a été affiché. Le terminal l’a peut-être supprimé."
+}

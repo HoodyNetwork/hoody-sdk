@@ -8,6 +8,7 @@ import { cleanup, render, screen, userEvent, waitFor, within } from '@app/testin
 import { bootFixtureCore, queryClient } from '@core';
 import type { ReactElement } from 'react';
 import { ATLAS_ID, CEDAR_ID, shareRules, shareStates, type ShareRulesOpts } from './fixtures';
+import { typeFolder } from './dialog.testkit';
 import { SharesSection } from './SharesSection';
 import strings from './strings.en.json';
 
@@ -23,12 +24,10 @@ const open = async (): Promise<HTMLElement> => {
 };
 async function shareData(): Promise<HTMLElement> {
   const d = await open();
-  const box = within(d).getByRole('combobox', { name: strings['new.folder'] });
-  await userEvent.type(box, 'srv/data');
-  if (box.getAttribute('aria-expanded') === 'true') await userEvent.keyboard('{Escape}');
+  await typeFolder(d, '/srv/data');
   await userEvent.click(within(d).getByRole('button', { name: new RegExp(strings['new.with']) }));
   const list = await screen.findByRole('dialog', { name: strings['new.with'] }, WAIT);
-  await userEvent.click(within(list).getByText('cedar'));
+  await userEvent.click(within(list).getByRole('option', { name: /^cedar/ }));
   await userEvent.click(within(d).getByRole('button', { name: strings['new.go'] }));
   return d;
 }

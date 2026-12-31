@@ -8,6 +8,7 @@ import { AppShell } from '@shell/AppShell';
 import { chunkLoadFailed } from '@shell/staleChunk';
 import { AskPanel } from '../ask';
 import { buildPageRouter, type PageRouterOptions, type ShellFrame } from './pageRouter';
+import { PageTilesProvider } from './pageTile';
 
 export { createHubHashHistory, parseSearch, stringifySearch, type RouterContext } from './pageRouter';
 
@@ -34,9 +35,11 @@ function Dock() {
 }
 
 const shellFrame: ShellFrame = (pages, routed) => (
-  <AppShell pages={pages} dock={<Dock />}>
-    {routed}
-  </AppShell>
+  <PageTilesProvider pages={pages}>
+    <AppShell pages={pages} dock={<Dock />}>
+      {routed}
+    </AppShell>
+  </PageTilesProvider>
 );
 
 /** Assemble the page router with the web shell and its optional Ask dock. */

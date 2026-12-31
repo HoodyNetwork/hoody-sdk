@@ -6,7 +6,7 @@
      Title                    Section                            Changed ↓
  ▾ borealis · 4  Open Notes ⇗
  ▌   S Staging release notes  Work                          40 minutes ago    ⋯
-     C Customer feedback      Work                             5 hours ago    ⋯
+     U User feedback          Work                             5 hours ago    ⋯
      L Launch timeline        Projects                          3 days ago    ⋯
      O Open questions         Work                                            ⋯
 

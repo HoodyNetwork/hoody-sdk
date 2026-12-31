@@ -1,0 +1,18 @@
+{
+  "reboot": "Saat komputer menyala",
+  "every": "Setiap {{d}}",
+  "everyMinute": "Setiap menit",
+  "everyHour": "Setiap jam",
+  "hourly": "Tiap jam pada menit {{m}}",
+  "minutes": "Tiap jam pada menit {{list}}",
+  "from": "Setiap {{d}} mulai pukul {{at}}",
+  "span": "{{rule}}, pukul {{from}} sampai {{to}}",
+  "daily": "Setiap hari pukul {{at}}",
+  "weekdays": "Senin sampai Jumat pukul {{at}}",
+  "weekly": "Setiap {{days}} pukul {{at}}",
+  "monthly": "Setiap bulan tanggal {{d}} pukul {{at}}",
+  "dates": "tanggal {{d}} tiap bulan",
+  "more_other": "{{shown}} dan {{count}} lainnya",
+  "min_other": "{{count}} menit",
+  "h_other": "{{count}} jam"
+}

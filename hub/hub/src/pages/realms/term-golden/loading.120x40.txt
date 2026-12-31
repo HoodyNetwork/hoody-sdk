@@ -10,7 +10,7 @@
  Vault                 │  The name and colour it shows in the realm menu.
                        │  Name
 On this computer       │  │ ___________________________________________________________________________________________
- Programs              │  Shown in the realm menu on every device.
+ Programs & apps       │  Shown in the realm menu on every device.
  Schedules             │
  Scripts               │  Colour
  Logs                  │  [✓ █ Red] [█ Orange] [█ Green] [█ Teal] [█ Blue] [█ Purple] [█ Pink]

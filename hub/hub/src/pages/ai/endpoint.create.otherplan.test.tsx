@@ -11,6 +11,7 @@ import { boot, R1, UID } from '@core/test/env';
 import type { Api } from './api';
 import { AiProvider, type AiCtx } from './parts/ctx';
 import { EndpointCreate, parseHolds } from './parts/EndpointStep';
+import lost_ from '@kit/states/lostAnswer.strings.en.json';
 import strings from './strings.en.json';
 
 type Settled = providers.Settled<unknown>;
@@ -59,20 +60,20 @@ describe('a create proved by an old step ends only its own hold', () => {
     await userEvent.type(one.getByLabelText(new RegExp(`^${strings['ep.address']}`)), 'https://api.example.com/v1');
     await userEvent.type(one.getByLabelText(new RegExp(`^${strings['ep.models']}`)), 'm1');
     await userEvent.click(one.getByRole('button', { name: strings['ep.add'] }));
-    expect(await one.findByText(strings['ep.notConfirmed'])).toBeInTheDocument();
+    expect(await one.findByText(lost_.title)).toBeInTheDocument();
     expect((await stored()).c1?.plan.id).toBe('my-endpoint');
 
     // Step 2 (another tab): opens on H1, lets it go by the person's own press, then holds its own create H2.
     const two = within(render(step()).container);
-    await waitFor(() => expect(two.getByText(strings['ep.notConfirmed'])).toBeInTheDocument());
+    await waitFor(() => expect(two.getByText(lost_.title)).toBeInTheDocument());
     await userEvent.click(two.getByRole('button', { name: strings['ep.allowAgainShort'] }));
     await userEvent.click(await screen.findByRole('button', { name: strings['ep.allowAgainConfirm'] }));
-    await waitFor(() => expect(two.queryByText(strings['ep.notConfirmed'])).toBeNull());
+    await waitFor(() => expect(two.queryByText(lost_.title)).toBeNull());
     const name = two.getByLabelText(new RegExp(`^${strings['ep.name']}`));
     await userEvent.clear(name);
     await userEvent.type(name, 'Second');
     await userEvent.click(two.getByRole('button', { name: strings['ep.add'] }));
-    expect(await two.findByText(strings['ep.notConfirmed'])).toBeInTheDocument();
+    expect(await two.findByText(lost_.title)).toBeInTheDocument();
     expect((await stored()).c1?.plan.id, 'H2 held').toBe('second');
 
     // Step 1's Check again: H1 is there now. Its proof ends H1 only.

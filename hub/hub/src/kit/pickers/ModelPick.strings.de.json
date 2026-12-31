@@ -50,8 +50,8 @@
   "f.clear": "Filter zurücksetzen",
   "none.title": "Kein passendes Modell.",
   "none.all": "Alle Anbieter durchsuchen",
-  "star.add": "Als Favorit speichern: {{model}}",
-  "star.remove": "Aus Favoriten entfernen: {{model}}",
+  "star.add": "{{model}} zu Favoriten hinzufügen",
+  "star.remove": "{{model}} aus Favoriten entfernen",
   "star.addShort": "Als Favorit speichern",
   "star.removeShort": "Aus Favoriten entfernen",
   "stale_one": "{{count}} Favorit ist auf diesem Computer nicht verfügbar.",
@@ -79,6 +79,7 @@
   "row.claude": "Dein Claude-Tarif",
   "row.signClaude": "Bei Claude anmelden",
   "row.antigravity": "Dein Google-Tarif",
+  "row.signGoogle": "Mit Google anmelden",
   "row.chatgpt": "Dein ChatGPT-Tarif",
   "row.key": "Dein Schlüssel",
   "row.more": "Weitere Modelle",
@@ -96,5 +97,5 @@
   "row.look": "Erneut nachsehen",
   "row.why.unread": "Dieser Computer hat nicht gesagt, ob er {{name}} nutzen kann. Drücke, um erneut nachzusehen.",
   "row.why.missing": "Das Programm für {{name}} ist auf diesem Computer noch nicht installiert.",
-  "row.why.none":"Der Agent auf diesem Computer bietet {{name}} noch nicht an."
+  "row.why.none": "Der Agent auf diesem Computer bietet {{name}} noch nicht an."
 }

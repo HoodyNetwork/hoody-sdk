@@ -19,7 +19,7 @@ describe("a key's Revoke after a refused Pause", () => {
       await userEvent.click(within(within(table).getByRole('row', { name })).getByRole('button', { name: 'Row actions' }));
       await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${item}`) }));
     };
-    await menu(/website widget/, strings['key.pause']);
+    await menu(/my-app chat/, strings['key.pause']);
     // The refused pause is said on the page (its direct-change banner, an alert).
     expect(await screen.findByRole('alert', {}, { timeout: 10000 })).toBeInTheDocument();
     await menu(/ci checks/, strings['key.revoke']);

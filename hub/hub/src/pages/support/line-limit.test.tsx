@@ -103,7 +103,7 @@ describe('both boxes: a message that cleans to nothing is empty', () => {
     const send = await create(blank);
     expect(screen.queryByText(strings['text.lineTooLong'])).toBeNull();
     await userEvent.click(send);
-    expect(await screen.findByText(strings['new.need.message'], undefined, SLOW)).toBeInTheDocument();
+    expect((await screen.findAllByText(strings['new.need.message'], undefined, SLOW)).length).toBeGreaterThan(0);
     expect(sends('create')).toBe(0);
   });
 });

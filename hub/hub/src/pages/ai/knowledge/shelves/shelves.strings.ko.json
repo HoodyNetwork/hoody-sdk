@@ -1,0 +1,8 @@
+{
+  "skills_other": "스킬 {{count}}개",
+  "skills.none": "아직 없음",
+  "instructions.one": "모두에게 적용되는 하나의 텍스트",
+  "memory.kept_other": "{{n}}개 기억함",
+  "memory.none": "아직 없음",
+  "memory.off": "꺼짐"
+}

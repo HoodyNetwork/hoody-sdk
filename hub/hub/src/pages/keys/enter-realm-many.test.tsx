@@ -8,6 +8,8 @@ import { setRealm } from "@core/ctx";
 import { REALM_A, REALM_B, createBodies, editBodies, sent } from "./fixtures";
 import page from "./page";
 import strings from "./strings.en.json";
+import { openRealms } from "./testForm";
+import { openKey } from "./testInsp";
 import type * as Data from "./data";
 
 type DataModule = typeof Data;
@@ -110,22 +112,17 @@ describe("keys: the realm search in the drawers (more than 7 realms)", () => {
   it("Edit: Enter with one realm shown ticks it; an id left in the id field blocks Save; cleared, Save sends once", async () => {
     editBodies.length = 0;
     await renderPage(page);
-    await waitFor(
-      async () => {
-        const row = screen.getByRole("row", { name: /ci-deploy/ });
-        if (row.getAttribute("aria-selected") !== "true") await userEvent.click(row);
-        expect(screen.getByRole("row", { name: /ci-deploy/ })).toHaveAttribute("aria-selected", "true");
-      },
-      { timeout: 10000, interval: 300 },
-    );
+    await openKey(/ci-deploy/);
     await userEvent.click(await screen.findByRole("button", { name: strings["act.editKey"] }));
     const d = await screen.findByRole("dialog", { name: /^Edit / });
+    await openRealms(d);
     const search = within(d).getByRole("searchbox", { name: strings["nk.findRealm"] });
     await userEvent.type(search, "Extra C{Enter}");
     await settle();
     expect(editBodies).toHaveLength(0);
     expect(screen.getByRole("dialog", { name: /^Edit / })).toBeInTheDocument();
-    const field = within(d).getByLabelText(strings["nk.add"]);
+    await userEvent.click(within(d).getByRole("button", { name: strings["nk.add"] }));
+    const field = within(d).getByLabelText(strings["nk.add"], { selector: "input" });
     await pasteInto(field, ID);
     const save = within(d).getByRole("button", { name: strings["ed.go"] });
     await userEvent.click(save);

@@ -1,0 +1,13 @@
+{
+  "chosen": "Filtros elegidos",
+  "remove": "Quitar {{name}}: {{value}}",
+  "shows": "Se muestran {{shown}} de {{total}}",
+  "lead": "Elige lo que quieres ver",
+  "kinds": "Tipos de filtro",
+  "clearKind": "Borrar",
+  "find": "Buscar en {{name}}",
+  "none": "No hay nada con ese nombre.",
+  "chosenCount": "Elegidos: {{count}}",
+  "done": "Listo",
+  "showResults": "Mostrar {{shown}} de {{total}}"
+}

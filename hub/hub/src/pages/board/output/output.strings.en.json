@@ -1,0 +1,11 @@
+{
+  "row": "App output",
+  "whole": "Full terminal",
+  "dismiss": "Hide app output",
+  "title": "Output of {{name}}",
+  "again": "Try again",
+  "say.loading": "Opening the terminal…",
+  "say.slow": "The terminal is taking long to open.",
+  "say.failed": "The terminal can't be reached right now.",
+  "say.ended": "This terminal is closed. Its output is gone."
+}

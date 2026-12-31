@@ -42,7 +42,7 @@ const changedFrom = new RegExp(`^${esc(strings['compose.fromChangedFrom']).repla
 
 async function openNew(state?: string, rules?: readonly FixtureRule[]): Promise<HTMLElement> {
   await renderPage(page, { path: '/mail?new=1', ...(state ? { state } : {}), ...(rules ? { rules } : {}) });
-  return screen.findByRole('dialog', { name: strings['compose.title'] }, WAIT);
+  return screen.findByRole('region', { name: strings['compose.title'] }, WAIT);
 }
 async function pickFrom(user: ReturnType<typeof userEvent.setup>, d: HTMLElement, name: RegExp): Promise<void> {
   await user.click(await within(d).findByRole('button', { name: new RegExp(strings['compose.from']) }, WAIT));
@@ -136,7 +136,7 @@ describe('the original email', () => {
     expect(strings['compose.note']).toBe('Add a note (optional)');
     expect(strings['compose.noteHelp']).toBe('The original email is attached.');
     await renderPage(page, { path: `/mail?fwd=${MB_MAIN}/m0002` });
-    const d = await screen.findByRole('dialog', { name: strings['compose.forwardTitle'] }, WAIT);
+    const d = await screen.findByRole('region', { name: strings['compose.forwardTitle'] }, WAIT);
     const note = await within(d).findByRole('textbox', { name: strings['compose.note'] }, WAIT);
     expect(note).toHaveAccessibleDescription(strings['compose.noteHelp']);
     // m0002 has one file: the fold says it goes with it.
@@ -153,7 +153,7 @@ describe('the original email', () => {
 
   it('a forward of an email without files says so', async () => {
     await renderPage(page, { path: `/mail?fwd=${MB_MAIN}/m0001` });
-    const d = await screen.findByRole('dialog', { name: strings['compose.forwardTitle'] }, WAIT);
+    const d = await screen.findByRole('region', { name: strings['compose.forwardTitle'] }, WAIT);
     expect(await within(d).findByText(strings['compose.originalNoFiles'], undefined, WAIT)).toBeInTheDocument();
   });
 
@@ -163,14 +163,14 @@ describe('the original email', () => {
   ] as const)('%s', async (_what, filename, type, line) => {
     const attachments = [{ attachment_id: 'a1', filename, content_type: type, size: 84_211, risk: 'none', inline: true }];
     await renderPage(page, { path: `/mail?fwd=${MB_MAIN}/m0001`, rules: world({ firstDetail: { attachments } }) });
-    const d = await screen.findByRole('dialog', { name: strings['compose.forwardTitle'] }, WAIT);
+    const d = await screen.findByRole('region', { name: strings['compose.forwardTitle'] }, WAIT);
     expect(await within(d).findByText(strings[line], undefined, WAIT)).toBeInTheDocument();
   });
 
   it('a reply folds the original under its box too (no files line: a reply never carries them)', async () => {
     const user = userEvent.setup();
     await renderPage(page, { path: `/mail?reply=${MB_MAIN}/m0001` });
-    const d = await screen.findByRole('dialog', { name: strings['compose.replyTitle'] }, WAIT);
+    const d = await screen.findByRole('region', { name: strings['compose.replyTitle'] }, WAIT);
     const fold = await within(d).findByRole('button', { name: new RegExp(strings['compose.original']) }, WAIT);
     expect(within(d).queryByText(strings['compose.originalNoFiles'])).toBeNull();
     await user.click(fold);
@@ -214,12 +214,12 @@ describe('a reply From that changed', () => {
   it('the band names the old address, and the footer keeps to one line', async () => {
     const user = userEvent.setup();
     await renderPage(page, { state: 'replyFromChanged', path: `/mail?reply=${MB_MAIN}/m0001` });
-    const d = await screen.findByRole('dialog', { name: strings['compose.replyTitle'] }, WAIT);
+    const d = await screen.findByRole('region', { name: strings['compose.replyTitle'] }, WAIT);
     await user.type(await within(d).findByRole('textbox', { name: strings['compose.body'] }, WAIT), 'Thanks');
     await waitFor(() => expect(isOn(sendBtn(d))).toBe(true), WAIT);
     await user.click(sendBtn(d));
     const band = await within(d).findByText(changedFrom, undefined, WAIT);
-    expect(band.textContent).toMatch(/^The reply address changed from shop-x@/);
+    expect(band.textContent).toMatch(/^The reply address changed from signups-x@/);
     // Said once: the footer's outcome has no sentence of its own beside it.
     expect(within(d).queryByText(strings['refusal.MAIL_REPLY_FROM_CHANGED'])).toBeNull();
     expect(footReason(d)).toBeNull();

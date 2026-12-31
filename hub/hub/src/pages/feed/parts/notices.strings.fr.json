@@ -1,0 +1,8 @@
+{
+  "folder": "Le dossier {{folder}} est illisible : les questions peuvent ignorer ce qu’il contient.",
+  "folder.do": "Vérifier le dossier",
+  "level": "« {{level}} » ne compte pas : {{model}} ne réfléchit pas à ce niveau.",
+  "level.do": "Choisir un niveau",
+  "level.model": "Choisir un autre modèle",
+  "ok": "OK"
+}

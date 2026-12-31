@@ -7,14 +7,14 @@
           │ ──────────────────────────────────────────────────────── │        █
    ── Chat│ Everyone in the group can read the Bot's replies there.  │──────  █
    A priva│                                                          │when    █
-   it asks│                                [Cancel]   Approve group  │        █
-   ! In gr└──────────────────────────────────────────────────────────┘o fix]  █
-     messages.                                                                █
-   ▌ testgroup                                                   [Approve] ⋯  █
-     ● Asks to be approved · Group                                            █
-      · Approve it here or in your private chat with the Bot. Until then the  █
-        Bot does not read this group.                                         █
-      · Sees only commands and replies to it while privacy is on (unless the  █
+   it asks│ • Whoever can write to this Bot can ask it for things on │        █
+   ! In gr│ your computer. Its helpers can read your files and saved │o fix]  █
+     messa│ chats and run commands, often without asking you. Don't  │        █
+   ▌ testg│ open it to strangers if they shouldn't see what is       │ove] ⋯  █
+     ● Ask│ there.                                                   │        █
+      · Ap│                                                          │en the  █
+        Bo│                                [Cancel]   Approve group  │        █
+      · Se└──────────────────────────────────────────────────────────┘ss the  █
         Bot is an admin of this group).                                       █
      Support chat                                                          ⋯  █
      ● Approved · Home chat · Group                                           █

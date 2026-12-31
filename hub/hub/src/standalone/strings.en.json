@@ -1,6 +1,6 @@
 {
   "up.inviteOptional": "Invite codes apply to eligible Free plans. Paid plans don’t need one.",
-  "doc.title": "{{title}} — Hoody",
+  "doc.title": "{{title}} · Hoody",
   "choice.other": "Not the built-in Hoody. This page signs you in to {{host}}.",
   "choice.useDefault": "Use the built-in server",
   "choice.refused": "This link asked for a server this page does not use. It signs you in to {{site}}.",

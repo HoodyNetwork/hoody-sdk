@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Plans & Billing                                      Wallet $0.01   Add funds
+ Billing                                         Wallet $0.01  [⋯]   Add funds
  Manage your servers, check your balance and track AI usage.
-  Plans   Bare metal   Wallet & usage   Documents
- ─────────────────────━━━━━━━━━━━━━━━━─────────────────────────────────────────
- ┌────────────────────────────────────┐  ┌───────────────────────────────────┐█
- │                                    │  │ Next renewals and end dates       │█
- │    Available balance               │  │                                   │█
- │   $0.01                            │  │   Swift Otter                     │█
- │                                    │  │ S Monthly · paid until Nov 13,    │█
- │   Pays for servers and domains.    │  │   2026, then stops a day later    │█
- │   Bonus and Referral credit        │  │                                   │█
- │   normally pay for servers only.   │  │ Manage servers and renewals       │▀
- │   Review AI usage                  │  │                                   │
- │                                    │  │                                   │
- │   Your reservations                │  │                                   │
- └────────────────────────────────────┘  └───────────────────────────────────┘
+  Wallet & usage   Plans   Bare metal   Documents
+ ━━━━━━━━━━━━━━━━──────────────────────────────────────────────────────────────
+                                                                              █
+   ▪ Available balance                     ◷ Next renewals and end dates      █
+   $0.01                                   Manage servers and renewals        █
+                                                                              █
+   Pays for servers and domains.           ▪ Swift Otter                      █
+   Bonus and Referral credit normally      Monthly · paid until Nov 13,       █
+   pay for servers only.                   2026, then stops a day later       █
+
+   Review AI usage Your reservations
+
 
 
  Your servers                                           How to cancel a server
- Auto-renew is free to turn on. With it on, a plan renews from your wallet,
- never your card. If it is off or the balance is too low, a paid plan's server
- stops one day after the paid period ends.
+
+ / Search               Filters ▾                        1 server  [↻ Refresh]
+   SG Swift Otter                                         ● Active [Upgrade] ⋯
+   Plus plan · Singapore
+    · Monthly · paid until Nov 13, 2026, then stops a day later · $10.00/mo
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

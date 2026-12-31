@@ -10,7 +10,7 @@
  Vault                 │   Get a shared plan  [Go to Home] [Explore the guide] [↻ Check again]
                        │
 On this computer       │  Skip the queue
- Programs              │  A paid plan adds a separate server. You keep your place on the free list.
+ Programs & apps       │  A paid plan adds a separate server. You keep your place on the free list.
  Schedules             │
  Scripts               │  Linux desktop · Terminal · Files · Bots · AI · Web addresses
  Logs                  │

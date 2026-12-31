@@ -10,7 +10,7 @@
  Vault                 │     on atlas
                        │     Anthropic's terms for Claude Code
 On atlas ▾             │
- Programs              │     ── Claude on atlas ───────────────────────────────────────────────────────────────────────
+ Programs & apps       │     ── Claude on atlas ───────────────────────────────────────────────────────────────────────
  Schedules             │
  Scripts               │     Not signed in to Claude
  Logs                  │
@@ -23,13 +23,13 @@ On atlas ▾             │
                        │
                        │     ▸ Sign-in link
                        │      Open sign-in page  [Copy link]
-                       │     Paste the code
-Account                │     ┃
- Plans & Billing       │     [Send code]
- Referrals             │     [Check again] [Do it myself]
- Keys and tokens       │ ( ) Use an API key
- API                   │     Pay as you go on your own key
- Notifications      26 │
+                       │     claude.com
+Account                │     Paste the code
+ Plans & Billing       │     ┃
+ Referrals             │     [Send code]
+ Keys and tokens       │     [Check again] [Do it myself]
+ API                   │ ( ) Use an API key
+ Notifications      26 │     Pay as you go on your own key
  Account               │
                        │
  + Rent servers        │

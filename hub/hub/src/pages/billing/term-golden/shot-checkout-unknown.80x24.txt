@@ -1,9 +1,9 @@
- Buy a plan                                                           [× Close]
+ ▪ Buy a plan                                                         [× Close]
  Plus
  ──────────────────────────────────────────────────────────────────────────────
- │ ◷ We couldn't confirm Plus
- │   This may have gone through. Check again looks up the purchase without
- │   sending it again.
+ │ ◷ This may have gone through
+ │   Your order for Plus was sent, but no answer came back.
+ │   “Check again” only looks and sends nothing.
 
 
 
@@ -21,4 +21,4 @@
 
 
  ──────────────────────────────────────────────────────────────────────────────
-                                                       [Close]   ↻ Check again
+                                                         [Close]   Check again

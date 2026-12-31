@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as Data from './data';
 import { MB_MAIN, MB_WORK } from './fixtures';
 import page from './page';
+import { openArea } from './mailbox.testkit';
 import strings from './strings.en.json';
 
 const wire = vi.hoisted(() => ({ sent: 0, answered: 0, release: () => undefined as void, gate: Promise.resolve() as Promise<void> }));
@@ -29,8 +30,9 @@ afterEach(cleanup);
 
 /** The settings of the main mailbox, its delete confirmed, the answer still out. */
 async function deleting() {
-  const { router } = await renderPage(page, { path: `/mail/addresses/${MB_MAIN}` });
+  const { router } = await renderPage(page, { path: `/mail/addresses/${MB_MAIN}?section=identity` });
   await signature();
+  await openArea(strings['box.data']);
   const more = () => within(screen.getByRole('heading', { name: strings['box.data'] }).closest('section')!).getAllByRole('button').filter((b) => b.getAttribute('aria-haspopup') === 'true');
   await waitFor(() => expect(more().length).toBeGreaterThan(0), WAIT);
   let item: HTMLElement | null = null;
@@ -56,7 +58,7 @@ async function deleting() {
 describe('the answer to a mailbox delete comes late', () => {
   it('another mailbox is open with typed text: it stays open, and the text stays', async () => {
     const { path, go, answer } = await deleting();
-    await go(`/mail/addresses/${MB_WORK}`);
+    await go(`/mail/addresses/${MB_WORK}?section=identity`);
     await waitFor(() => expect(path()).toBe(`/mail/addresses/${MB_WORK}`), WAIT);
     const box = await signature();
     await userEvent.type(box, ' and more');
@@ -77,9 +79,9 @@ describe('the answer to a mailbox delete comes late', () => {
 
   it('they went away and came back to it: they are taken to Addresses too', async () => {
     const { path, go, answer } = await deleting();
-    await go(`/mail/addresses/${MB_WORK}`);
+    await go(`/mail/addresses/${MB_WORK}?section=identity`);
     await signature();
-    await go(`/mail/addresses/${MB_MAIN}`);
+    await go(`/mail/addresses/${MB_MAIN}?section=identity`);
     await signature();
     await answer();
     await waitFor(() => expect(path()).toBe('/mail/addresses'), WAIT);

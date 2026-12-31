@@ -67,6 +67,15 @@ describe('core/handoff', () => {
     }
   });
 
+  it("a new Bot's first words come back as they were, without any field of another kind; empty or far too long ones are not stored", () => {
+    boot({ realm: R1 });
+    const draft = { kind: 'firstWords' as const, botKey: `c1~${R1}~builds`, words: 'Read the build log.\nThen tell me.', sent: true };
+    expect(writeHandoff(trip({ draft: { ...draft, token: 'SECRET' } as unknown as typeof draft }))).toBe(true);
+    expect(raw()).not.toContain('SECRET');
+    expect(readHandoff(C, ID, NOW)?.draft).toEqual(draft);
+    for (const bad of [{ words: '' }, { words: 3 }, { words: 'x'.repeat(20_000) }, { botKey: '' }, { sent: 1 }]) expect(writeHandoff(trip({ draft: { ...draft, ...bad } as unknown as typeof draft })), JSON.stringify(bad).slice(0, 40)).toBe(false);
+  });
+
   it('a pipe-delimited or otherwise invalid computer id fails the write (the caller says leaving loses what was typed)', () => {
     boot({ realm: R1 });
     for (const computer of ['p1|c1', '', 'a b', 'x'.repeat(65), '__proto__']) {

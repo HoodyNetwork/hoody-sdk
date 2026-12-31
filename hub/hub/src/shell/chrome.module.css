@@ -6,7 +6,7 @@
 .restore {
   position: fixed;
   inset-block-end: calc(max(var(--sp-2), var(--xs-press-out)) + var(--restore-lift, 0px));
-  inset-inline-end: max(var(--sp-2), var(--xs-press-out));
+  inset-inline-end: calc(var(--hub-side) + max(var(--sp-2), var(--xs-press-out)));
   z-index: var(--z-toast);
   opacity: 1;
   transition: opacity var(--dur-hover) var(--ease-out);

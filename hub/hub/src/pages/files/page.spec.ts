@@ -33,9 +33,13 @@ test('@filter the Kind chip filters the rows and keeps ?akind', async ({ page })
   // A half-width pane folds its chips into the Filters button; a wide one shows them inline. The chip opens a menu,
   // which tells it from the Kind column's sort button (a full-width pane shows that column).
   const fold = paneA(page).getByRole('button', { name: 'Filters', exact: true });
-  if (await fold.isVisible()) await fold.click();
-  await page.getByRole('button', { name: new RegExp(`^${strings['filter.kind']}`) }).and(page.locator('[aria-haspopup]')).click();
-  await page.getByRole('menuitemradio', { name: new RegExp(`^${strings['kind.file']}`) }).click();
+  if (await fold.isVisible()) {
+    await fold.click();
+    await page.getByRole('dialog', { name: 'Filters' }).getByRole('option', { name: strings['kind.file'], exact: true }).click();
+  } else {
+    await page.getByRole('button', { name: new RegExp(`^${strings['filter.kind']}`) }).and(page.locator('[aria-haspopup]')).click();
+    await page.getByRole('menuitemradio', { name: new RegExp(`^${strings['kind.file']}`) }).click();
+  }
   await expect(page).toHaveURL(/[?&]akind=file/);
   // The Kind column is shed at half width: check by names (projects is a folder of /home/ada).
   await expect(table(page).getByRole('row', { name: /projects/ })).toHaveCount(0);

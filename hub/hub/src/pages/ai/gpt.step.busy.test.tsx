@@ -138,9 +138,9 @@ function step(api: Api, env: providers.Env, strict = false) {
 /** The step on its own; answers its onSigned. */
 const mount = (api: Api) => step(api, envWith()).onSigned;
 
-// The code itself sits in a SecretField; the waiting screen is its steps line and the code field.
+// The code itself sits in a SecretField; the waiting screen is the line that says so and the code field.
 async function waiting() {
-  expect(await screen.findByText(strings['gpt.steps'])).toBeInTheDocument();
+  expect(await screen.findByText(strings['gpt.waiting'], { exact: false })).toBeInTheDocument();
   expect(screen.getByText(strings['gpt.code'])).toBeInTheDocument();
 }
 
@@ -149,6 +149,13 @@ describe('AI: the ChatGPT sign-in step, one attempt, one key', () => {
     const a = agent({ named: false });
     step(a.api, envWith(), true);
     await waiting();
+    const link = screen.getByRole('link', { name: strings['gpt.open'] });
+    const device = 'https://auth.openai.com/codex/device';
+    expect(link).toHaveAttribute('href', device);
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Copy link' }));
+    expect(await navigator.clipboard.readText()).toBe(device);
     expect(screen.queryByText(strings['gpt.failedTitle'])).toBeNull();
     expect(new Set(a.starts).size).toBe(1);
     expect(new Set(a.polled)).toEqual(new Set(['j1']));
@@ -160,6 +167,9 @@ describe('AI: the ChatGPT sign-in step, one attempt, one key', () => {
     step(a.api, envWith());
     await waiting();
     expect(a.polled).toContain('j9');
+    expect(screen.queryByRole('link', { name: strings['gpt.open'] })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Copy link' })).toBeNull();
+    expect(screen.getByRole('button', { name: strings['gpt.cancel'] })).toBeEnabled();
     await userEvent.click(screen.getByRole('button', { name: strings['gpt.restart'] }));
     await waitFor(() => expect(a.polled).toContain('j1'));
     await waiting();
@@ -252,7 +262,7 @@ describe('AI: the ChatGPT sign-in step: restart and the code after a lost cancel
     await userEvent.click(screen.getByRole('button', { name: strings['gpt.restart'] }));
     expect(await screen.findByText(strings['gpt.unconfirmedTitle'])).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /check/i }));
-    expect(await screen.findByText(strings['gpt.steps'])).toBeInTheDocument();
+    expect(await screen.findByText(strings['gpt.waiting'], { exact: false })).toBeInTheDocument();
     const j9 = a.jobs.get('j9');
     if (j9) j9.state = 'complete';
     await tick();
@@ -376,7 +386,7 @@ describe('AI: the ChatGPT sign-in step: restart and the code after a lost cancel
     await userEvent.click(await screen.findByRole('button', { name: strings['gpt.again'] }));
     await waitFor(() => expect(a.starts).toEqual(['k-1', 'k-2']));
     await waitFor(() => expect(a.polled.filter((x) => x === 'j9').length).toBe(3));
-    expect(screen.getByText(strings['gpt.steps'])).toBeInTheDocument();
+    expect(screen.getByText(strings['gpt.waiting'], { exact: false })).toBeInTheDocument();
     expect(screen.queryByText(strings['gpt.code'])).toBeNull();
     // Restart: j9 is cancelled while another tab opens jB, which this attempt then follows: its code shows.
     a.hooks.onCancel = () => void a.jobs.set('jB', { code: 'NEXT-0001', state: 'pending' });

@@ -2,7 +2,7 @@
 // nothing is wrong and nothing is said. Its saved schedules are files in its own folder, read without starting it:
 // no folder or none saved = the list is whole; saved ones = they do not run now, said with the way to start them.
 import { act, renderHook } from '@app/testing';
-import { renderPage, screen, userEvent, waitFor } from '@app/testing';
+import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { answers, reply, type FixtureRequest } from '@core';
 import { describe, expect, it, vi } from 'vitest';
 import { type Call, type ReadName, loadSchedules } from './live';
@@ -10,6 +10,7 @@ import { model } from './logic';
 import page from './page';
 import { routes } from './routes';
 import strings from './strings.en.json';
+import { pickRuns } from './testRuns';
 
 const ok = (v: unknown) => Promise.resolve(v);
 const fail = (status: number, code: string | null = null) => Promise.reject({ status, code });
@@ -80,6 +81,18 @@ describe('the page', () => {
     await userEvent.click(await screen.findByRole('button', { name: strings['band.why'] }));
     expect(screen.getByText(strings['line.curl_stopped'])).toBeInTheDocument();
     expect(screen.getByRole('button', { name: strings['n.curlStart'] })).toBeInTheDocument();
+  });
+});
+
+describe('editing a web request', () => {
+  it('names the next run the list names until something changes, and says why its name is locked', async () => {
+    await renderPage(page, { path: '/schedules?edit=curl%3Ac1' });
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('list', { name: strings['pv.runs'] })).toHaveTextContent('in 5 minutes');
+    expect(within(dialog).queryByText(strings['e.checkedOnSave'])).toBeNull();
+    expect(within(dialog).getByLabelText(strings['e.name'])).toHaveAccessibleDescription(strings['ed.nameFixed']);
+    await pickRuns('weekdays');
+    expect(within(dialog).getByText(strings['e.checkedOnSave'])).toBeInTheDocument();
   });
 });
 

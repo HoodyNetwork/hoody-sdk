@@ -1,0 +1,43 @@
+/* ServiceTiles: the line, the corner and the hover of ThingTiles (kit/look/look.module.css), in equal columns. */
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
+.item { min-inline-size: 0; }
+.item[data-wide] { grid-column: 1 / -1; }
+
+.tile {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: 72px;
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--hx-line);
+  border-radius: var(--r-tile);
+  outline: none;
+  background: none;
+  color: var(--hx-ink);
+  text-align: start;
+  cursor: pointer;
+}
+.tile[data-hovered] { border-color: var(--hx-line-strong); background: var(--hx-hover); }
+.tile[data-focus-visible] { outline: 2px solid var(--hx-focus); outline-offset: 2px; }
+.tile[data-disabled] { color: var(--hx-muted-text); cursor: default; }
+
+.mark { display: flex; flex: none; }
+.words { display: flex; flex-direction: column; min-inline-size: 0; }
+.name { font: 600 15px/20px var(--font-text); overflow-wrap: anywhere; }
+.tile:not([data-disabled]) .name { color: var(--hx-title); }
+.line { color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); }
+
+.tiles[data-layout='over'] .tile { flex-direction: column; justify-content: center; gap: var(--sp-2); min-block-size: 96px; padding: var(--sp-3); text-align: center; }
+
+@container content (width < 860px) {
+  .tiles[data-layout='beside'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container content (width < 520px) {
+  .tiles[data-layout='beside'] { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 599px) {
+  .tiles[data-layout='over'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

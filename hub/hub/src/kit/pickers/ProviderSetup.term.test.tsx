@@ -4,7 +4,7 @@ import type { providers } from '@core';
 import { resetCore } from '@core/ctx';
 import { startFixtureMode } from '@core/transport';
 import { afterEach, beforeEach, expect, test } from 'bun:test';
-import { drawTest, type TestTerm } from '../../term/prim/testing';
+import { copiesOf, drawTest, type TestTerm } from '../../term/prim/testing';
 import { FocusRoot, PaneSize } from '../../term/prim';
 import { OverlayHost } from '../../term/prim/Overlay';
 import { act, getByRole, semanticsOf, type SemRoot } from '../../term/prim/semantics';
@@ -38,7 +38,13 @@ test('Open the sign-in page keeps the step and the Hub running', async () => {
   let f = await t.settle();
   for (let i = 0; i < 20 && !f.includes('Open the sign-in page'); i++) { await new Promise((r) => setTimeout(r, 20)); f = await t.settle(); }
   expect(f).toContain('Open the sign-in page');
-  act(getByRole(semanticsOf(t.renderer as unknown as SemRoot), 'button', { name: 'Open the sign-in page' }), 'press');
+  expect(f).toContain('[Copy link]');
+  expect(f).toContain('auth.openai.com/codex/device');
+  const copied = copiesOf(t.renderer);
+  act(getByRole(semanticsOf(t.renderer as unknown as SemRoot), 'button', { name: 'Copy link' }), 'press');
+  await t.settle();
+  expect(copied).toEqual(['https://auth.openai.com/codex/device']);
+  act(getByRole(semanticsOf(t.renderer as unknown as SemRoot), 'link', { name: 'Open the sign-in page' }), 'press');
   f = await t.settle();
   expect(f).toContain('Open the sign-in page');
 });

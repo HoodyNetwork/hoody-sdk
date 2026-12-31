@@ -15,7 +15,11 @@ for (const [cols, rows] of [[80, 24], [120, 40]] as const) {
     const end = await s.settle();
     const y = end.split('\n').findIndex((l) => l.includes('I understand'));
     expect(y).toBeGreaterThan(0);
+    // It opens ticked: off and on again, so the focus stands on the box.
     await s.click(end.split('\n')[y]!.indexOf('I understand') + 2, y);
+    const off = await s.settle();
+    const at = off.split('\n').findIndex((l) => l.includes('I understand'));
+    await s.click(off.split('\n')[at]!.indexOf('I understand') + 2, at);
     await s.settle();
     await s.keys.press('tab');
     await s.keys.press('tab');

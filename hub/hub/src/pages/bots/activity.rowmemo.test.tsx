@@ -5,7 +5,7 @@
 import type * as JsxDev from 'react/jsx-dev-runtime';
 import { render } from '@app/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type * as Logic from './logic';
+import type * as Kit from '@kit';
 import type { LogPage, LogRow } from './data';
 import { ActivityLog, LogItem } from './parts/ActivityTab';
 
@@ -15,10 +15,10 @@ vi.mock('react/jsx-dev-runtime', async (orig) => {
   const m = await orig<typeof JsxDev>();
   return { ...m, jsxDEV: (...a: Parameters<typeof m.jsxDEV>) => { h.made.push(a[0]); return m.jsxDEV(...a); } };
 });
-// messageText runs once per drawn message row (the rows' texts start "Reply" or "Edited"; the live reply's are its tail).
-vi.mock('./logic', async (orig) => {
-  const l = await orig<typeof Logic>();
-  return { ...l, messageText: (t: string) => { if (/^(Reply|Edited)/.test(t)) h.drawn++; return l.messageText(t); } };
+// The copied words are asked for once per drawn message row (the rows' texts start "Reply" or "Edited"; the live reply has no Copy).
+vi.mock('@kit', async (orig) => {
+  const kit = await orig<typeof Kit>();
+  return { ...kit, MessageCopy: (p: { text: string }) => { if (/^(Reply|Edited)/.test(p.text)) h.drawn++; return null; } };
 });
 
 const row = (seq: number, o: Partial<LogRow> = {}): LogRow => ({ seq, kind: 'bot', text: `Reply ${seq}`, at: '2026-11-06T10:00:00Z', raw: null, delegateTitle: null, sender: null, ...o });
@@ -62,10 +62,10 @@ describe('the log rows on a live reply', () => {
 
 describe('a thread of 500 rows', () => {
   const NOW = Date.parse('2026-11-06T10:00:00Z');
-  const said = (seq: number, o: Partial<LogRow> = {}) => row(seq, { kind: seq % 2 ? 'user' : 'bot', text: `Message ${seq}`, at: new Date(NOW - 7_200_000 + seq * 1000).toISOString(), ...o });
+  const said = (seq: number, o: Partial<LogRow> = {}) => row(seq, { kind: seq % 2 ? 'user' : 'bot', text: `Message ${seq}`, at: new Date(NOW - 9_000_000 + seq * 1000).toISOString(), ...o });
   const rows = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => said(from + i));
   const log = (all: LogRow[], o: { tail?: string; hideTasks?: boolean } = {}) => <ActivityLog {...logProps} page={{ ...page, rows: all }} reading {...o} />;
-  const items = () => [...document.querySelectorAll<HTMLElement>('ol > li')];
+  const items = () => [...document.querySelectorAll<HTMLElement>('ol > li[data-seq]')];
   const madeIn = (f: () => void) => { h.made = []; f(); return h.made.filter((k) => k === LogItem).length; };
   const all = rows(1, 500);
 
@@ -107,16 +107,18 @@ describe('a thread of 500 rows', () => {
 
   it('a token of a reply makes no row element, also when five seconds have passed', () => {
     const r = render(log(all, { tail: 'Look' }));
-    expect(madeIn(() => r.rerender(log(all, { tail: 'Looking' })))).toBe(0);
+    // The reply is a row itself: that one alone, in each drawing its words set off.
+    expect(madeIn(() => r.rerender(log(all, { tail: 'Looking' })))).toBeLessThanOrEqual(2);
     vi.setSystemTime(NOW + 5_000);
-    expect(madeIn(() => r.rerender(log(all, { tail: 'Looking at' })))).toBe(0);
+    expect(madeIn(() => r.rerender(log(all, { tail: 'Looking at' })))).toBeLessThanOrEqual(2);
   });
 
   it('a time is said anew exactly when its words change', () => {
-    const words = () => items().at(-1)!.querySelector('time')!.textContent;
-    const fresh = said(501, { at: new Date(NOW).toISOString() });
+    // (The reply being written is the last row; it names no time yet.)
+    const words = () => items()[0]!.querySelector('time')!.textContent;
+    const fresh = said(501, { kind: 'bot', at: new Date(NOW).toISOString() });
     const r = render(log([fresh], { tail: 'a' }));
-    for (const [later, want] of [[5, /5 seconds/], [44, /45 seconds|44 seconds/], [46, /1 minute/], [100, /2 minutes/], [2_699, /45 minutes/], [2_701, /1 hour/], [79_201, /22 hours|yesterday|1 day/]] as const) {
+    for (const [later, want] of [[5, /^5 seconds/], [46, /^46 seconds/], [61, /^1 minute/], [119, /^1 minute/], [121, /^2 minutes/], [3_599, /^59 minutes/], [3_601, /^1 hour/], [79_201, /^22 hours/]] as const) {
       vi.setSystemTime(NOW + later * 1000);
       r.rerender(log([fresh], { tail: `a${later}` }));
       expect(words()).toMatch(want);

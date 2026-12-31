@@ -18,6 +18,7 @@ import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
 import { act, queryAllByRole, semanticsOf, semText, type SemNode } from '../../term/prim/semantics';
 import { resetAttempts } from '@core/attempts';
+import { fixtureWorld } from '@core/world';
 import { resetDraftsForTests } from './abuse';
 import { NOTICE_OPEN, NOTICE_PLAIN, TWO_LINKS, resetAbuseFixtures } from './fixtures';
 import strings from './strings.en.json';
@@ -54,7 +55,7 @@ test('Browser alerts: the web address opens Get notified at Browser alerts', asy
 }, 240_000);
 
 test('a message with an address: drawn once, and the control under it is named by its site and path', async () => {
-  const frame = await draw({ path: `/notifications?sel=${FORMATTED}` }, 'Hoody news: harbor');
+  const frame = await draw({ fx: 'many', path: `/notifications?sel=${FORMATTED}` }, 'Hoody news: harbor');
   expect(count(run(frame), 'https://hoody.com/notifications')).toBe(1);
   const link = queryAllByRole(tree(s!), 'link', { name: 'Open hoody.com/notifications' });
   expect(link).toHaveLength(1);
@@ -67,37 +68,42 @@ test('the newest only: the toolbar states the cap and offers older ones', async 
 }, 240_000);
 
 test('an open notice in one pane has no Mark all read above it; with two panes it stays', async () => {
-  const one = await draw({ path: `/notifications?sel=${OPEN}` }, 'atlas stopped after running out of memory');
+  const one = await draw({ fx: 'many', path: `/notifications?sel=${OPEN}` }, 'atlas stopped after running out of memory');
   // Positive control: the notice covers the list (its back line), and the header is still the page's.
   expect(one).toContain('‹ Notifications');
   expect(one).not.toContain(strings.readAll);
   s!.close(); s = null;
-  const two = await draw({ path: `/notifications?sel=${OPEN}`, cols: 200, rows: 50 }, 'atlas stopped after running out of memory');
+  const two = await draw({ fx: 'many', path: `/notifications?sel=${OPEN}`, cols: 200, rows: 50 }, 'atlas stopped after running out of memory');
   expect(two).not.toContain('‹ Notifications');
   expect(two).toContain(strings.readAll);
 }, 240_000);
 
 test('a filter: Mark all read names the whole Inbox and its number; without one it is the plain words', async () => {
-  const frame = await draw({ path: '/notifications?look=1' }, 'Computer atlas stopped');
+  const frame = await draw({ fx: 'many', path: '/notifications?look=1' }, 'Computer atlas stopped');
   expect(frame).toContain(`${strings.readAllInbox} (26)`);
   s!.close(); s = null;
-  const unread = await draw({ path: '/notifications?box=unread&look=1' }, 'Computer atlas stopped');
+  const unread = await draw({ fx: 'many', path: '/notifications?box=unread&look=1' }, 'Computer atlas stopped');
   expect(unread).toContain('10 of 26 unread');
   s!.close(); s = null;
-  const plain = await draw({}, 'Computer atlas stopped');
+  const plain = await draw({ fx: 'many' }, 'Computer atlas stopped');
   expect(plain).toContain('66 notices');
   expect(plain).toContain(`${strings.readAll} (26)`);
 }, 240_000);
 
 test('while the list loads the Inbox tab shows the count the shell has', async () => {
-  const frame = await draw({ fx: 'loading', cols: 120, rows: 40 }, 'Get notified');
+  // The state "loading" leaves the shell's summary to the sample world: its unread notices are the shell's count.
+  const n = fixtureWorld.notifications.filter((x) => !x.read).length;
+  expect(n).toBeGreaterThan(0);
+  const frame = await draw({ fx: 'loading', cols: 120, rows: 40 }, `Inbox ${n} `);
   // The tabs' line: the current tab is marked by the rule under it, so the line is found by its tabs.
-  const tab = lines(frame).find((x) => /Inbox \d+\s+Notices/.test(x))!;
-  // The sidebar's row (marked ▌ as the current page) holds the shell's count.
-  const side = lines(frame).find((x) => /^[\s▌]*Notifications\s+\d+/.test(x))!;
-  expect(side).toBeDefined();
-  const n = /Notifications\s+(\d+)/.exec(side)![1];
+  const tab = lines(frame).find((x) => /Inbox \d+\s+Server notices\s+Get notified/.test(x));
   expect(tab).toMatch(new RegExp(`Inbox ${n}\\s`));
+  // The sidebar's row (marked ▌ as the current page) counts the chats and Bots that wait as well, and says no number
+  // while one of its parts is still being read. A number it does say is never lower than the tab's.
+  const side = lines(frame).find((x) => /^▌\s*Notifications\s/.test(x));
+  expect(side).toBeDefined();
+  const total = /Notifications\s+(\d+)/.exec(side!)?.[1];
+  expect(total === undefined ? n : Number(total)).toBeGreaterThanOrEqual(n);
   // Inbox is the tab that is open.
   expect(queryAllByRole(tree(s!), 'tab', { name: /^Inbox/ }).map((x) => x.states.selected)).toEqual([true]);
 }, 240_000);
@@ -109,7 +115,7 @@ test('an open server notice at 80x24: compact facts, each message under its auth
   // A fact row starts at its card's edge, or at the line's start in a card drawn as a titled rule.
   expect(frame).not.toMatch(/(?:^|│) Server\s/m);
   const l = lines(frame);
-  const status = l.findIndex((x) => /(?:^|│) Status\s+! Open/.test(x));
+  const status = l.findIndex((x) => /(?:^|│) State\s+! Open/.test(x));
   expect(status).toBeGreaterThan(0);
   expect(l[status + 1]).toMatch(/(?:^|│) Sent\s+Oct 22, 2026, 3:00 AM/);
   expect(frame).toContain('Hoody · Oct 22, 2026, 3:00 AM');
@@ -120,7 +126,7 @@ test('an open server notice at 80x24: compact facts, each message under its auth
 }, 240_000);
 
 test('the Notices table at 120x40: no title is cut, and a missing server name is one short word', async () => {
-  const frame = await draw({ path: '/notifications/notices', cols: 120, rows: 40 }, 'Outgoing spam reported');
+  const frame = await draw({ fx: 'many', path: '/notifications/notices', cols: 120, rows: 40 }, 'Outgoing spam reported');
   expect(frame).toContain('Copyright complaint about content on your server');
   expect(frame).not.toContain('your ser…');
   expect(frame).toContain(strings['an.serverShort']);

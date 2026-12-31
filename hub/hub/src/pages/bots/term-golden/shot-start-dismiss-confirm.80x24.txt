@@ -1,17 +1,17 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]
  Bots                                  [Use with your agent]  [Ready-made Bots]
- Start a computer to bring its Bots online.
-  │ ◷ Starting atlas may have gone through
-  │   The ┌──────────────────────────────────────────────────────────┐ the
-  │   curr│ ! Stop tracking the change to atlas?               Esc × │
-  │   [Che│ ──────────────────────────────────────────────────────── │
- · None of│ The change may have gone through. If you stop tracking   │
-   Choose │ it, this page stops following it and lets you send       │
-   SG atla│ another. Check first if you are not sure.                │
-   DE bore│                                                          │
-   US cind│                                [Cancel]  [Stop tracking] │
-          └──────────────────────────────────────────────────────────┘
-
+ Bots control Agents. Write to a Bot, and its agents do the work on your
+ computer.
+ Start a c┌──────────────────────────────────────────────────────────┐
+  │ ◷ Star│ ! Stop tracking the change to atlas?               Esc × │
+  │   The │ ──────────────────────────────────────────────────────── │ the
+  │   curr│ The change may have gone through. If you stop tracking   │
+  │   [Che│ it, this page stops following it and lets you send       │
+ · None of│ another. Check first if you are not sure.                │
+   Choose │                                                          │
+   SG atla│                                [Cancel]  [Stop tracking] │
+   DE bore└──────────────────────────────────────────────────────────┘
+   US cinder                                         [Start]
 
 
 

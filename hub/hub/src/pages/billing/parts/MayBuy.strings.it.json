@@ -1,0 +1,8 @@
+{
+  "both": "Questa sessione non consente di acquistare server. Chiedi le autorizzazioni “Acquista abbonamenti” e “Noleggia server” a chi ti ha dato la chiave di accesso. Se la chiave è tua, accedi invece con il tuo account.",
+  "plan": "Questa sessione non consente di acquistare Plus o Pro. Chiedi l'autorizzazione “Acquista abbonamenti” a chi ti ha dato la chiave di accesso. Se la chiave è tua, accedi invece con il tuo account.",
+  "machine": "Questa sessione non consente di noleggiare macchine intere. Chiedi l'autorizzazione “Noleggia server” a chi ti ha dato la chiave di accesso. Se la chiave è tua, accedi invece con il tuo account.",
+  "extend": "Questa sessione non consente di prolungare i noleggi. Chiedi l'autorizzazione “Prolunga noleggi” a chi ti ha dato la chiave di accesso. Se la chiave è tua, accedi invece con il tuo account.",
+  "pay": "Questa sessione non consente di pagare i server. Chiedi l'autorizzazione “Acquista abbonamenti” a chi ti ha dato la chiave di accesso. Se la chiave è tua, accedi invece con il tuo account.",
+  "signOut": "Esci"
+}

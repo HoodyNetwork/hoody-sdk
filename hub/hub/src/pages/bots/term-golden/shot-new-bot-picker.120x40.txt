@@ -10,9 +10,9 @@
  Vault                 │ ┌─ Computer ───────────────────────────────────────────────────────────────────┐             █
                        │ │ ┃ /  Find a computer                                                         │             █
 On atlas ▾             │ │  (•) A atlas                           SG Singapore · Swift Otter  ● Running │─────────────█
- Programs              │ │  ( ) C cinder                          US Ashburn · Vivid Hawk     ● Running │             █
- Schedules             │ └──────────────────────────────────────────────────────────────────────────────┘             █
- Scripts               │ (•) Hoody Free                                                                               █
+ Programs & apps       │ │  ( ) C cinder                          US Ashburn · Vivid Hawk     ● Running │             █
+ Schedules             │ │ New computer                                                                 │             █
+ Scripts               │ └──────────────────────────────────────────────────────────────────────────────┘             █
  Logs                  │     Included                                                                                 █
  Tunnels               │ ( ) Claude                                                                                   █
  Notes                 │     Your Claude plan                                                                         █
@@ -26,15 +26,15 @@ On atlas ▾             │ │  (•) A atlas                           SG Sin
                        │     Helpers do the longer work for this Bot.                                                 █
 Account                │                                                                                              █
  Plans & Billing       │ Instructions (optional)                                                                      █
- Referrals             │ │ For example: Keep answers short. Ask me before you spend money.                            █
- Keys and tokens       │                                                                                              █
- API                   │ You can change the model, instructions, helpers, voice and more later in the Bot's settings. ▀
+ Referrals             │ │ For example: Keep answers short. Ask me before you spend money.
+ Keys and tokens       │
+ API                   │ You can change the model, instructions, helpers, voice and more later in the Bot's settings.
  Notifications      26 │ ─────────────────────────────────────────────────────────────────────────────────────────────
  Account               │ Permissions and access
                        │
  + Rent servers        │ ─────────────────────────────────────────────────────────────────────────────────────────────
  Guide                 │
- Support             2 │ Allow everything                                                                     [■ on ]
-                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Support             2 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │ ! Allow everything is on
 hub.example.test       │                                                                          [Cancel]  Create Bot
  Typing · page shortcuts paused

@@ -1,8 +1,9 @@
 // Vitest: the DataTable toolbar fits ITSELF. It measures its own row, not the
-// page region, and steps down only as far as it must: chips -> one Filters button -> no count -> Cards/List icons ->
-// Cards/List and the secondary actions in the view menu -> Filters icon -> what stands beside the page's own end control
-// in the view menu -> the end controls on a second row. Search keeps the width of its own words (CSS) until that last
-// step; no label is cut; what an action says goes in its own line under the toolbar.
+// page region, and steps down only as far as it must: chips -> one Filters button -> Cards/List icons -> Filters icon ->
+// no count -> Cards/List and the secondary actions in the view menu -> what stands beside the page's own end control in
+// the view menu -> the end controls on a second row. The three steps that only take words away come as soon as search would
+// get less than its roomy width; after them search keeps the width of its own words (CSS) until the last step. No label is
+// cut; what an action says goes in its own line under the toolbar.
 //
 // jsdom has no layout, so the toolbar's widths are modelled: its box is `room`, and its one-row width is the sum of the
 // controls it draws at their whole widths (the numbers below), as the browser reports through scrollWidth. The widths are
@@ -40,10 +41,10 @@ const chip = (id: string, label: string): FilterChip => ({ id, label, options: [
 // .test.tsx), so the room-driven fold below needs a table under that count.
 const FILTERS = [chip('state', 'State'), chip('plan', 'Plan'), chip('server', 'Server')];
 
-// Whole widths of what the row draws (px). Search counts at its least width (200). The Filters button and the icon
+// Whole widths of what the row draws (px). Search counts at its least width (200), or its roomy one (320) where the toolbar asks for it. The Filters button and the icon
 // buttons are 40 px toolbar controls; the Filters words button is 109 as the demo page measures it (12 px padding and an
 // 8 px icon gap at the toolbar size); a chip starts with 12 px, not 8 (the chips figure was measured with 4 chips; it stays synthetic).
-const W = { pad: 16, search: 200, chips: 436, filtersWords: 109, filtersIcon: 40, count: 110, presentLabels: 150, presentIcons: 64, switch: 140, action: 180, iconBtn: 40, end: 120 };
+const W = { pad: 16, search: 200, searchRoom: 320, chips: 436, filtersWords: 109, filtersIcon: 40, count: 110, presentLabels: 150, presentIcons: 64, switch: 140, action: 180, iconBtn: 40, end: 120 };
 
 let room = 0;
 // Extra width a chip's chosen value adds to the chips (a long value label).
@@ -60,14 +61,14 @@ function toolbar(): HTMLElement {
 /** The toolbar's one-row width: what it draws now, each control whole. The second row (toolbarRow2) is not in it. */
 function rowWidth(el: HTMLElement): number {
   let w = W.pad;
-  if (el.querySelector('[data-hub-search]')) w += W.search;
+  if (el.querySelector('[data-hub-search]')) w += el.hasAttribute('data-room') ? W.searchRoom : W.search;
   if (el.querySelector('[role="group"][aria-label="Filters"]')) w += W.chips + chipsExtra;
   const fb = Array.from(el.querySelectorAll('button')).find((b) => /^Filters/.test(b.getAttribute('aria-label') ?? b.textContent ?? ''));
   if (fb) w += fb.getAttribute('aria-label') ? W.filtersIcon : W.filtersWords;
   const row1 = el.querySelector('.toolbarEnd');
   if (row1?.querySelector('.count')) w += W.count;
   const seg = row1?.querySelector('[role="radiogroup"]');
-  if (seg) w += seg.classList.contains('iconOnly') ? W.presentIcons : W.presentLabels;
+  if (seg) w += seg.querySelector('[data-icon-only]') ? W.presentIcons : W.presentLabels;
   w += (row1?.querySelectorAll('[role="switch"]').length ?? 0) * W.switch;
   for (const b of Array.from(row1?.querySelectorAll('button') ?? [])) {
     if (b.closest('[role="radiogroup"]')) continue;
@@ -167,23 +168,30 @@ const seen = () => {
 };
 
 describe('toolbarSteps: the order things move', () => {
-  it('folds filters first, then the count, then the Cards/List words, then the menu, then the Filters words, then the end row', () => {
+  it('folds filters first, then the Cards/List words, then the Filters words, then the count, then the menu, then the end row', () => {
     const steps = toolbarSteps({ filters: true, chips: true, count: true, present: true, actions: true, end: true });
-    expect(steps.map((s) => [s.filters, s.count, s.present, s.actions, s.endRow])).toEqual([
-      ['chips', true, 'labels', 'inline', false],
-      ['button', true, 'labels', 'inline', false],
-      ['button', false, 'labels', 'inline', false],
-      ['button', false, 'icons', 'inline', false],
-      ['button', false, 'menu', 'menu', false],
-      ['icon', false, 'menu', 'menu', false],
-      ['icon', false, 'menu', 'menu', true],
+    expect(steps.map((s) => [s.filters, s.count, s.present, s.actions, s.endRow, s.room])).toEqual([
+      ['chips', true, 'labels', 'inline', false, false],
+      ['button', true, 'labels', 'inline', false, true],
+      ['button', true, 'icons', 'inline', false, true],
+      ['icon', true, 'icons', 'inline', false, true],
+      ['icon', false, 'icons', 'inline', false, false],
+      ['icon', false, 'menu', 'menu', false, false],
+      ['icon', false, 'menu', 'menu', true, false],
+    ]);
+  });
+
+  it('a Filters button that says a chosen value keeps its words until after the menu', () => {
+    const steps = toolbarSteps({ filters: true, filtersSay: true, chips: false, count: true, present: true, actions: false, end: false });
+    expect(steps.map((s) => [s.filters, s.count, s.present, s.room])).toEqual([
+      ['button', true, 'labels', true], ['button', true, 'icons', true], ['button', false, 'icons', false], ['button', false, 'menu', false], ['icon', false, 'menu', false],
     ]);
   });
 
   it('tries a lone list switch without the count, restoring the count when the switch folds', () => {
     const steps = toolbarSteps({ filters: true, chips: true, listSwitch: true, count: true, present: false, actions: false, end: false });
     expect(steps.map((s) => [s.filters, s.count])).toEqual([
-      ['chips', true], ['chips', false], ['button', true], ['button', false], ['icon', false],
+      ['chips', true], ['chips', false], ['button', true], ['icon', true], ['icon', false],
     ]);
   });
 
@@ -251,6 +259,29 @@ describe('the toolbar measures its own row', () => {
     expect(within(menu).getByRole('menuitemcheckbox', { name: 'Show usage' })).toBeTruthy();
     expect(within(menu).getByRole('menuitem', { name: 'Explain everything' })).toBeTruthy();
     expect(within(menu).getByRole('menuitemradio', { name: 'Cards' })).toBeTruthy();
+  });
+
+  it('words go before search gets short: first those of Cards/List, then Filters’; each sign keeps its name and shows its word on keyboard focus', async () => {
+    const filters = () => within(toolbar()).getByRole('button', { name: /^Filters/ });
+    const cards = () => within(toolbar()).getByRole('radio', { name: 'Cards' });
+    render(<Table />);
+    // 16+320+109+110+150+40+40 = 785: with every word the field still has its room.
+    resize(790);
+    expect(cards()).not.toHaveAttribute('data-icon-only');
+    expect(filters()).toHaveTextContent('Filters');
+    // 86 less with the signs of Cards/List: 699.
+    const button = cards();
+    resize(700);
+    expect(cards()).toHaveAttribute('data-icon-only');
+    expect(filters()).toHaveTextContent('Filters');
+    // The same button, so a focus on it stays.
+    expect(cards()).toBe(button);
+    resize(690);
+    expect(filters()).toHaveTextContent('');
+    expect(seen()).toMatchObject({ count: true, presentInRow: true });
+    fireEvent.keyDown(document.body, { key: 'Tab' });
+    act(() => within(toolbar()).getAllByRole('radio').find((x) => x.getAttribute('aria-checked') === 'true')!.focus());
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('List');
   });
 
   it('growing again brings the controls back to the row', () => {

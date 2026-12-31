@@ -11,9 +11,12 @@ import { forwardRef } from 'react';
 import { links as computers } from '../../computers/links';
 import { links as tour } from '../../onboarding/links';
 import type { HomeComputer } from '../data';
+import { SDK_REPO } from '../stars';
 import strings from '../strings.en.json';
+import { Picture } from './Picture';
 import { usePageTarget } from './usePageTarget';
 import { useWidgetPrefs } from './useWidgetPrefs';
+import s from './solid.module.css';
 
 interface Props {
   /** Open the shown computer as the screen's one primary action, as a secondary one (another control on the screen
@@ -23,9 +26,6 @@ interface Props {
   computer?: Pick<HomeComputer, 'name' | 'handle' | 'displayState'>;
   onHide: () => void;
 }
-
-/** The public repository of the Hoody SDK, which is also the CLI. */
-export const SDK_REPO = 'https://github.com/HoodyNetwork/hoody-sdk';
 
 export const Welcome = forwardRef<HTMLElement, Props>(function Welcome({ openAction, computer, onHide }, ref) {
   const t = useStrings(strings);
@@ -52,6 +52,7 @@ export const Welcome = forwardRef<HTMLElement, Props>(function Welcome({ openAct
       }
       // One thing to say, one drawing: the computer that is ready, the one that starts, or what Hoody is.
       art={running ? artComputerReady : starting ? artComputerStarting : artHoody}
+      {...(web && { shot: <Picture name={running || starting ? 'computer' : 'ask'} className={s.beside} /> })}
       // On the web the call is for the wait: with a computer the panel leads to that alone. In a terminal it always stands.
       calloutLine={web && computer ? undefined : t('sdk.line')}
       calloutAction={
@@ -66,10 +67,9 @@ export const Welcome = forwardRef<HTMLElement, Props>(function Welcome({ openAct
       actions={
         <>
           {openAction !== 'none' && computer && open ? (
-            // The computer's name is the user's, any length: the button says Open and its name names the computer (the
-            // header above names it too).
+            // It names what it opens. Where the panel already says which computer is ready, "Open" is enough.
             <LinkButton variant={openAction} iconEnd="chevron-right" href={open.href} aria-label={open.asPage ? undefined : t('intro.open', { name: computer.name })}>
-              {open.asPage ? t('intro.openPage') : t(running ? 'intro.openComputer' : 'intro.openShort')}
+              {open.asPage ? t('intro.openPage') : running ? t('intro.openComputer') : t('intro.open', { name: computer.name })}
             </LinkButton>
           ) : null}
           {/* The tour is a web page: on the web this is its link, in the terminal Hub a hand-off line. */}

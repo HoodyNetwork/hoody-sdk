@@ -2,7 +2,7 @@
 // The column cases give the table its width (no layout here) and read the drawn colgroup.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
-import { reply, type FixtureAnswer } from '@core';
+import { aliasRoutes, reply, type FixtureAnswer } from '@core';
 import { tagMetrics, textWidth } from '@kit';
 import { resetFixtureServer } from './fixtures';
 import { longestOrder } from './logic';
@@ -93,27 +93,38 @@ describe('Your domains', () => {
     const quill = rowOf(await screen.findByText('quill-press.net'));
     expect(within(quill).getByText(strings['status.failed'])).toBeTruthy();
     expect(within(quill).queryByText(strings.notYet)).toBeNull();
-    expect(within(quill).queryByText(strings['portfolio.autoOff'])).toBeNull();
+    expect(quill.textContent).not.toContain(strings['portfolio.autoOff']);
     expect(within(quill).queryByText(/Auto-renews/)).toBeNull();
     cleanup();
     await renderPage(page, { path: '/domains?show=all&status=transferred_out' });
     const harbor = rowOf(await screen.findByText('harbor-sail.com'));
     expect(within(harbor).getByText(strings['status.transferred_out'])).toBeTruthy();
-    expect(within(harbor).queryByText(strings['portfolio.autoOff'])).toBeNull();
+    expect(harbor.textContent).not.toContain(strings['portfolio.autoOff']);
     expect(within(harbor).queryByText(/Auto-renews/)).toBeNull();
   });
 
   it('ended rows sort last by auto-renew', async () => {
     await renderPage(page, { path: '/domains?show=all&sort=autoRenew' });
-    await screen.findByText('borealis.shop');
+    await screen.findByText('borealis.dev');
     const first = dataRows().slice(0, 3).map((r) => r.textContent ?? '').join(' ');
     expect(first).not.toMatch(/harbor-sail|quill-press/);
   });
 
   it('with only ended domains, Current says so with no second Find a domain', async () => {
-    await renderPage(page, { rules: [reply(routes.domains, () => ok({ items: [DOMAIN], next_cursor: null }))] });
+    // No free and no short address either: with one of those the list is not empty.
+    await renderPage(page, { state: 'empty', rules: [reply(routes.domains, () => ok({ items: [DOMAIN], next_cursor: null }))] });
     expect(await screen.findByText(strings['empty.currentTitle'])).toBeTruthy();
-    expect(screen.queryByText(strings['empty.title'])).toBeNull();
+    expect(screen.queryByText(strings['adr.empty'])).toBeNull();
+  });
+
+  it('while the short addresses are still read, a list without a current domain never says there is nothing', async () => {
+    const never = new Promise<FixtureAnswer>(() => {});
+    let asked = 0;
+    await renderPage(page, { state: 'empty', rules: [reply(aliasRoutes.list, () => { asked += 1; return never; })] });
+    await waitFor(() => expect(asked).toBeGreaterThan(0));
+    await act(() => new Promise((r) => setTimeout(r, 500)));
+    expect(screen.queryByText(strings['adr.empty'])).toBeNull();
+    expect(screen.queryByText(strings['empty.currentTitle'])).toBeNull();
   });
 
   it('a registering domain shows Registering with no premature expiry or auto-renew', async () => {
@@ -124,45 +135,45 @@ describe('Your domains', () => {
     expect(within(atlas).queryByText(/Expires/)).toBeNull();
   });
 
-  it('an access key sees where domains open, with no "Your domains" section', async () => {
+  it('an access key sees where domains open, with no list of addresses', async () => {
     await renderPage(page, { state: 'accessKey' });
     expect(await screen.findByText(strings['token.title'])).toBeTruthy();
-    expect(screen.queryByRole('region', { name: strings['list.title'] })).toBeNull();
+    expect(screen.queryByRole('table', { name: strings['adr.all'] })).toBeNull();
   });
 
   it('a new account sees the empty state alone: no Current | All switch and no search', async () => {
     await renderPage(page, { state: 'empty' });
-    expect(await screen.findByText(strings['empty.title'])).toBeTruthy();
+    expect(await screen.findByText(strings['adr.empty'])).toBeTruthy();
     expect(document.body.textContent).not.toContain(strings['show.current']);
     expect(document.querySelector('[data-hub-search]')).toBeNull();
   });
 
   it('under Current the State menu offers current states only; under All the ended ones too', async () => {
     const user = userEvent.setup();
-    const chip = () => document.querySelector<HTMLElement>('[data-chip="status"] button');
-    const openMenu = async () => {
-      await waitFor(() => expect(chip() ?? document.querySelector('[data-filters-trigger]')).not.toBeNull());
-      if (!chip()) await user.click(document.querySelector<HTMLElement>('[data-filters-trigger]')!);
-      await waitFor(() => expect(chip()).not.toBeNull());
-      await user.click(chip()!);
-      return screen.findByRole('menu', { name: strings['filter.status'] });
+    // The filters stand in one window behind the Filters button; its State kind holds the choices.
+    const openStates = async () => {
+      await waitFor(() => expect(document.querySelector('[data-filters-trigger]')).not.toBeNull());
+      await user.click(document.querySelector<HTMLElement>('[data-filters-trigger]')!);
+      const box = await screen.findByRole('dialog', { name: 'Filters' });
+      await user.click(await within(box).findByRole('tab', { name: new RegExp(`^${strings['filter.status']}`) }));
+      return within(box).findByRole('listbox', { name: strings['filter.status'] });
     };
     await renderPage(page);
     await screen.findByText('ada.dev');
-    let menu = await openMenu();
-    expect(within(menu).getByRole('menuitemradio', { name: strings['status.active'] })).toBeTruthy();
-    expect(within(menu).queryByRole('menuitemradio', { name: strings['status.deleted'] })).toBeNull();
+    let states = await openStates();
+    expect(within(states).getByRole('option', { name: strings['status.active'] })).toBeTruthy();
+    expect(within(states).queryByRole('option', { name: strings['status.deleted'] })).toBeNull();
     cleanup();
     await renderPage(page, { path: '/domains?show=all' });
     await screen.findByText('ada.dev');
-    menu = await openMenu();
-    expect(within(menu).getByRole('menuitemradio', { name: strings['status.deleted'] })).toBeTruthy();
+    states = await openStates();
+    expect(within(states).getByRole('option', { name: strings['status.deleted'] })).toBeTruthy();
   });
 
-  it('the section draws no head band under the view switch that names it', async () => {
+  it('the list draws no head band under the page head that names it', async () => {
     await renderPage(page);
-    const region = await screen.findByRole('region', { name: strings['list.title'] });
-    const h = within(region).getByRole('heading', { name: strings['list.title'] });
+    const region = await screen.findByRole('region', { name: strings['adr.all'] });
+    const h = within(region).getByRole('heading', { name: strings['adr.all'] });
     expect(h.closest('div')?.className).toContain('titleHidden');
   });
 
@@ -178,7 +189,7 @@ describe('Your domains', () => {
 
   it('the search box says what it searches', async () => {
     await renderPage(page);
-    expect(await screen.findByPlaceholderText(strings['list.search'])).toBeTruthy();
+    expect(await screen.findByPlaceholderText(strings['adr.search'])).toBeTruthy();
   });
 
   it('a restricted domain shows its dispute label whole in the list row', async () => {
@@ -189,11 +200,16 @@ describe('Your domains', () => {
     expect(within(row).getByText(strings['portfolio.problem'])).toBeTruthy();
   });
 
-  it('at a narrow container width, the renewal line moves into the wrapping row details', async () => {
+  it('a wide row says when the domain renews; a narrow one keeps what stands behind it and its state', async () => {
+    atContainer(1440);
+    await renderPage(page);
+    expect(within(rowOf(await screen.findByText('ada.dev'))).getByText(/Auto-renews/)).toBeTruthy();
+    cleanup();
     atContainer(680);
     await renderPage(page);
     const ada = rowOf(await screen.findByText('ada.dev'));
-    expect(within(ada).getByText(/Auto-renews/)).toBeTruthy();
+    expect(ada.textContent).toContain('atlas');
+    expect(within(ada).getByText(strings['adr.online'])).toBeTruthy();
   });
 });
 
@@ -201,12 +217,12 @@ describe('list rows on a phone', () => {
   /** The line-2 fields of the list rows and card bodies: label and value, and whether the field wraps. */
   const fields = () => [...document.querySelectorAll('[class*="listMeta"] > *, [class*="cardBody"] > *')].map((e) => ({ text: e.textContent ?? '', wraps: e.hasAttribute('data-meta-wraps') }));
 
-  it('on a phone, domain row details and status wrap onto line 2 without colliding with the name', async () => {
+  it('on a phone, the state and what stands behind an address wrap onto line 2 without colliding with the name', async () => {
     atContainer(390);
     await renderPage(page);
     await screen.findByText('ada.dev');
-    await waitFor(() => expect(fields().some((f) => f.text.includes('Auto-renews'))).toBe(true));
-    expect(fields().filter((f) => f.text.includes('Auto-renews')).every((f) => f.wraps)).toBe(true);
+    await waitFor(() => expect(fields().some((f) => f.text.includes('atlas'))).toBe(true));
+    expect(fields().filter((f) => f.text.includes('atlas')).every((f) => f.wraps)).toBe(true);
     expect(fields().some((f) => f.text.includes(strings['portfolio.email']) && f.wraps)).toBe(true);
   });
 
@@ -229,13 +245,14 @@ describe('list rows on a phone', () => {
     expect(fields().filter((f) => f.text.includes(strings['price.lateLabel'])).every((f) => f.wraps)).toBe(true);
   });
 
-  it('Prices rows show Term and Restore on a phone', async () => {
+  it('Prices rows show the term on a phone, and no fee that the ending does not have', async () => {
     atContainer(390);
     await renderPage(page, { path: '/domains/tlds' });
     const com = rowOf(await screen.findByText('.com'));
     await waitFor(() => expect(fields().length).toBeGreaterThan(0));
     const f = fields();
-    expect(f.some((x) => x.text.includes(strings['col.restore']) && x.wraps)).toBe(true);
+    // The sample's endings have no restore fee: nothing is said of one (dns-ttl.test.tsx has an ending with a fee).
+    expect(f.some((x) => x.text.includes(strings['price.notOffered']))).toBe(false);
     // The term is what one order takes here: .com allows ten years, this account orders at most three at once.
     expect(await within(com).findByText(strings['price.years'].replace('{{min}}', '1').replace('{{max}}', '3'))).toBeTruthy();
     expect(within(com).queryByText(strings['price.years'].replace('{{min}}', '1').replace('{{max}}', '10'))).toBeNull();
@@ -299,11 +316,11 @@ describe('Find a domain', () => {
     expect(within(dialog).queryByText(strings['quote.reading'])).toBeNull();
   });
 
-  it('the quote\'s own "not HTTPS only" wins over the catalogue', async () => {
-    await renderPage(page, { path: '/domains/new?quote=ada-labs.dev', rules: [quote({ https_only: false })] });
+  it('says nothing about HTTPS, also for an ending that needs it', async () => {
+    await renderPage(page, { path: '/domains/new?quote=ada-labs.dev', rules: [quote({ https_only: true })] });
     const dialog = await screen.findByRole('dialog', { name: 'Buy ada-labs.dev' });
     await within(dialog).findByText('You pay now');
-    expect(within(dialog).queryByText(strings['quote.browsers'])).toBeNull();
+    expect(within(dialog).queryByText(/HTTPS/)).toBeNull();
   });
 
   it('a wallet answer the page does not know reads "Unknown", never a missing row', async () => {
@@ -325,24 +342,45 @@ describe('Find a domain', () => {
 });
 
 describe('Prices', () => {
-  it('Ending takes what its endings and the lowest-price tag need, so Restore keeps its place at 1100 px', async () => {
+  it('at 1100 px Ending has room for the lowest-price tag, and both everyday prices stand beside it', async () => {
     vi.stubGlobal('ResizeObserver', atWidth(1100));
     await renderPage(page, { path: '/domains/tlds' });
     await screen.findByText('.com');
     const c = await settled();
-    // The whole "Lowest first year" tag fits (a grouped table's first cell also holds the group indent), and no more.
+    // The whole "Lowest first year" tag fits (a grouped table's first cell also holds the group indent).
     const tag = textWidth([strings['price.lowest']], { ...tagMetrics(), pad: (tagMetrics().pad ?? 0) + 24 });
     expect(c.width(strings['col.ending'])).toBeGreaterThanOrEqual(tag + 24);
-    expect(c.width(strings['col.ending'])).toBeLessThan(200);
-    expect(c.heads.some((h) => h.startsWith(strings['col.restore']))).toBe(true);
+    for (const head of ['col.firstYear', 'col.thenYear'] as const) expect(c.heads.some((h) => h.startsWith(strings[head]))).toBe(true);
+    // The fees of being late wait behind the view menu.
+    expect(c.heads.some((h) => h.startsWith(strings['col.restore']))).toBe(false);
   });
 
-  it('Prices leads on to Find a domain', async () => {
-    const r = await renderPage(page, { path: '/domains/tlds' });
-    const user = userEvent.setup();
+  it('the price list stands under the field, so a name is checked right here', async () => {
+    await renderPage(page, { path: '/domains/tlds' });
     await screen.findByText('.com');
-    await user.click(screen.getAllByRole('button', { name: strings['find.go'] })[0]!);
-    await waitFor(() => expect(r.router.state.location.pathname).toBe('/domains/new'));
+    await check('ada-labs.shop taken-name.com');
+    expect(await screen.findByText(strings['check.why.taken'])).toBeTruthy();
+  });
+
+  it('a saved address of the price list still sorts it; the HTTPS filter it may hold leaves nothing out', async () => {
+    const rules = [reply(routes.tlds, () => ok({ items: [tld('aa', { register_cents: 2000 }), tld('bb', { register_cents: 500 }), tld('cc', { register_cents: 900, https_only: true })] }))];
+    await renderPage(page, { path: '/domains/tlds?sort=first&https=no', rules });
+    await screen.findByText('.aa');
+    await waitFor(() => expect(dataRows().map((r) => r.getAttribute('data-row-id'))).toEqual(['bb', 'cc', 'aa']));
+  });
+
+  it('the order asked for the price list is not the order of the names found there', async () => {
+    const order = async (path: string) => {
+      await renderPage(page, { path });
+      await check('ada-labs.shop slow-name.org');
+      const [a, b] = [await screen.findByText('ada-labs.shop'), await screen.findByText('slow-name.org')];
+      const first = !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+      cleanup();
+      return first;
+    };
+    const plain = await order('/domains/tlds');
+    expect(await order('/domains/tlds?sort=name')).toBe(plain);
+    expect(await order('/domains/tlds?sort=-name')).toBe(plain);
   });
 
   it('an empty catalogue says so in the page\'s words', async () => {
@@ -352,6 +390,8 @@ describe('Prices', () => {
 
   it('an unknown term says Not available yet; a single term reads as one length', async () => {
     const rules = [reply(routes.tlds, () => ok({ items: [tld('com'), tld('zz', { min_years: null, max_years: null }), tld('dev', { https_only: true, min_years: 2, max_years: 2 })] }))];
+    // A narrow row says the term; a wide table keeps it for its view menu.
+    atContainer(390);
     await renderPage(page, { path: '/domains/tlds', rules });
     const zz = rowOf(await screen.findByText('.zz'));
     expect(within(zz).getByText(strings.notYet)).toBeTruthy();

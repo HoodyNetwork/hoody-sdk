@@ -3,7 +3,7 @@
 //
 // | # | Behaviour | Test |
 // |---|---|---|
-// | 1 | Start: top bar (HOODY, title, realm, computer, account, hint), sidebar groups, current page marked ▌ on the accent plate, status line | 'start' |
+// | 1 | Start: top bar (HOODY, title, realm, computer, account, hint), the sidebar's areas with their pages below them, current page marked ▌ on the accent plate, status line | 'start' |
 // | 1b | The current page's accent plate fills the sidebar row to the rule | 'the current nav item's plate fills its whole row, up to the rule' |
 // | 1c | At 80 columns the sample account's status line shows its short Demo line and the whole key line | '80 columns, the sample account: the key line is whole beside the short Demo line' |
 // | 1d | The status line is painted on the bars' ground across the whole row | 'the status line stands on the bars' ground, as the top bar (never the terminal's own background)' |
@@ -13,7 +13,7 @@
 // | 5 | Below 100 columns the sidebar goes; `[` opens the page list grouped like the sidebar | 'narrow' |
 // | 6 | q quits outside a field, types q inside one; a search field's Esc clears it, the next Esc leaves the field, and q then quits; Ctrl-C once warns, twice quits | 'quit' |
 // | 7 | A page that throws shows its error, component path and retry key; the shell and other pages stay; r retries | 'crash' |
-// | 9 | A click on a page's tab right after a resize lands on the new layout (Logs: Everything → Visits) | 'click after resize' |
+// | 9 | A click on a page's tab right after a resize lands on the new layout (Logs: the source's dropdown, Everything → Visits) | 'click after resize' |
 // | 10 | The content pane is the terminal minus the chrome shown (sidebar + its gap), at 80/100/120 columns, at start and after a resize either way; no frame line passes the terminal's width | 'pane width' |
 // | 11 | While a layer is open (a menu, a dialog) only one thing on screen shows focus: the page's focused control under it does not | 'one focus under a layer' |
 // | 12 | `/` focuses the page's search field on a second mount in the same process (page keys run before the shell's) | 'search after remount' |
@@ -104,19 +104,23 @@ test('start', async () => {
   expect(lines[1]).toContain('Schedules');
   expect(lines[0]).toMatch(/◆ .+ ▾/);
   expect(lines[0]).toContain('Ctrl+K commands');
-  expect(frame).toContain('▌Schedules');
+  expect(frame).toContain('▌  Schedules');
   // The current nav item is the web's: the accent plate with its ink (never the blue of focus and links).
-  const here = t!.captureSpans().lines.flatMap((l) => l.spans).find((sp) => sp.text.includes('▌Schedules'));
+  const here = t!.captureSpans().lines.flatMap((l) => l.spans).find((sp) => sp.text.includes('▌  Schedules'));
   const hex = (c: { toInts(): number[] } | undefined) => '#' + (c?.toInts().slice(0, 3) ?? []).map((n) => n.toString(16).padStart(2, '0')).join('');
   expect(hex(here?.bg)).toBe(String(colour('acc')));
   expect(hex(here?.fg)).toBe(String(colour('accInk')));
-  expect(frame).toMatch(/On \S+ ▾/);
+  // The computer shown is chosen in the top bar; the menu is the web's areas, each with its pages below it.
+  expect(lines[0]).toMatch(/◆ .+ ▾.* \S+ ▾/);
+  const menu = ['AI & Bots', '  Schedules', 'Computers', 'Account & help', 'Plans'].map((w) => lines.findIndex((l) => l.slice(1).startsWith(w)));
+  expect(menu, frame).not.toContain(-1);
+  expect(menu).toEqual([...menu].sort((a, b) => a - b));
   expect(lines.slice(-2).join('')).toContain('q quit');
 });
 
 test('the current nav item\'s plate fills its whole row, up to the rule', async () => {
   await open('/schedules');
-  const line = t!.captureSpans().lines.find((l) => l.spans.some((sp) => sp.text.includes('▌Schedules')));
+  const line = t!.captureSpans().lines.find((l) => l.spans.some((sp) => sp.text.includes('▌  Schedules')));
   expect(line).toBeDefined();
   const hex = (c: { toInts(): number[] } | undefined) => '#' + (c?.toInts().slice(0, 3) ?? []).map((n) => n.toString(16).padStart(2, '0')).join('');
   // Every cell left of the rule stands on the accent plate (it was the label's cells alone: a ragged edge).
@@ -137,7 +141,7 @@ test('80 columns, the sample account: the key line is whole beside the short Dem
     expect(last.trimEnd().endsWith('Demo account')).toBe(true);
     // With room (the sidebar's width and up) the long line stands.
     t!.resize(120, 40);
-    const wide = (await until((x) => x.includes('▌Schedules'))).split('\n').filter((l) => l.trim() !== '').pop() ?? '';
+    const wide = (await until((x) => x.includes('▌  Schedules'))).split('\n').filter((l) => l.trim() !== '').pop() ?? '';
     expect(wide).toContain('q quit');
     expect(wide).toContain('Demo · sample data, nothing is changed');
   } finally { setDemoMounted(false); }
@@ -158,7 +162,7 @@ test('the status line stands on the bars\' ground, as the top bar (never the ter
 test('navigate', async () => {
   const { app } = await open('/schedules');
   let f = await jump('l');
-  f = await until((x) => x.includes('▌Logs'));
+  f = await until((x) => x.includes('▌  Logs'));
   expect(app.router.latestLocation.pathname).toBe('/logs');
   // A click on a sidebar row (the defect: the current row drew as a blank highlighted block, the rule took focus colour).
   const y = rowOf(f, ' Notifications');
@@ -218,18 +222,19 @@ test('narrow', async () => {
   await open('/schedules', { width: 80, height: 24 });
   let f = await t!.settle();
   expect(f).toContain('≡');
-  expect(f).not.toContain('▌Schedules');
+  expect(f).not.toContain('▌  Schedules');
   f = await key('[');
   expect(f).toContain('Pages');
   // The page you are on carries the tick at its row's end.
   expect(f).toMatch(/Schedules\s+✓/);
-  // The sidebar's groups, in its order: Home before Programs before Plans & Billing.
-  const order = ['Home', 'Programs', 'Plans & Billing'].map((x) => rowOf(f, x));
-  expect(order[0]).toBeLessThan(order[1]!);
+  // The sidebar's lines, in its order: AI & Bots, then its own pages, then Computers.
+  const order = ['AI & Bots', '  Schedules', 'Computers'].map((x) => rowOf(f, x));
+  expect(order, f).not.toContain(-1);
+  expect(order, f).toEqual([...order].sort((a, b) => a - b));
   await key('escape');
   t!.resize(120, 40);
-  f = await until((x) => x.includes('▌Schedules'));
-  expect(f).toContain('▌Schedules');
+  f = await until((x) => x.includes('▌  Schedules'));
+  expect(f).toContain('▌  Schedules');
 });
 
 test('quit', async () => {
@@ -276,23 +281,23 @@ test('crash', async () => {
   expect(f).not.toContain('on purpose');
   expect(f).toMatch(/In: Boom < PageView/);
   expect(f).toContain('Press r to try again');
-  expect(f).toContain('▌Demo');
+  expect(f).toContain('▌  Demo');
   expect(pageFailures().length).toBeGreaterThan(before);
   const n = renders;
   f = await key('r');
   expect(renders).toBeGreaterThan(n);
   // The shell survives: another page opens.
   await jump('s');
-  f = await until((x) => x.includes('▌Schedules'));
+  f = await until((x) => x.includes('▌  Schedules'));
   expect(app.router.latestLocation.pathname).toBe('/schedules');
 });
 
 test('keep-alive', async () => {
   const { app } = await open('/schedules');
   await jump('l');
-  let f = await until((x) => x.includes('▌Logs'));
+  let f = await until((x) => x.includes('▌  Logs'));
   f = await jump('s');
-  f = await until((x) => x.includes('▌Schedules') && !x.includes('Loading…'));
+  f = await until((x) => x.includes('▌  Schedules') && !x.includes('Loading…'));
   expect(app.router.latestLocation.pathname).toBe('/schedules');
   expect(f).toContain('Schedules');
 });
@@ -302,14 +307,18 @@ test('click after resize', async () => {
   await until((x) => x.includes('kinds of problem'));
   t!.resize(120, 40);
   let f = await until((x) => x.split('\n').length <= 41);
-  // The source switch (a SegmentedControl): the chosen one reads "(•) Label".
-  const y = rowOf(f, '(•) Everything');
-  expect(y).toBeGreaterThanOrEqual(0);
-  const x = f.split('\n')[y]!.indexOf('Visits') + 2;
-  await t!.mockMouse.click(x, y);
-  f = await until((v) => v.includes('(•) Visits'));
-  expect(f).toContain('(•) Visits');
-  expect(f).not.toContain('(•) Everything');
+  // The source is a dropdown, "Everything ▾": the click opens it where it stands now, and a click on a line of its list takes that one.
+  const trigger = (x: string, word: string) => x.split('\n').findIndex((l) => new RegExp(`${word}\\s*▾`).test(l));
+  const y = trigger(f, 'Everything');
+  expect(y, f).toBeGreaterThanOrEqual(0);
+  await t!.mockMouse.click(f.split('\n')[y]!.indexOf('Everything') + 2, y);
+  const row = (x: string) => x.split('\n').findIndex((l) => /Visits(?!,)/.test(l));
+  f = await until((v) => row(v) >= 0);
+  expect(row(f), f).toBeGreaterThanOrEqual(0);
+  await t!.mockMouse.click(f.split('\n')[row(f)]!.search(/Visits(?!,)/) + 2, row(f));
+  f = await until((v) => trigger(v, 'Visits') >= 0);
+  expect(trigger(f, 'Visits'), f).toBeGreaterThanOrEqual(0);
+  expect(trigger(f, 'Everything'), f).toBe(-1);
 });
 
 test('pane width', async () => {
@@ -409,6 +418,17 @@ test('account menu leaves', async () => {
   expect(f).not.toContain('Sign out');
 });
 
+test('account menu leads to the SDK and to the Hub as one file', async () => {
+  await open('/schedules');
+  openMenu('account');
+  const f = await until((x) => x.includes('Leave the Hub'));
+  const lines = f.split('\n');
+  const at = ['DEVELOPERS', ' SDK ', 'HELP', 'Download Hub (.html)', 'Leave the Hub'].map((w) => lines.findIndex((l) => l.includes(w)));
+  expect(at, f).toEqual([...at].sort((a, b) => a - b));
+  expect(at, f).not.toContain(-1);
+  await key('escape');
+});
+
 test('account language', async () => {
   const { quits } = await open('/schedules');
   openMenu('account');
@@ -417,14 +437,23 @@ test('account language', async () => {
   const row = lines.findIndex((l) => l.includes('Language'));
   expect(row, f).toBeGreaterThan(-1);
   expect(lines[row]).toContain('English · more coming soon');
-  // Above Keyboard shortcuts, in its block.
-  expect(lines[row + 1], f).toContain('Keyboard shortcuts');
-  // Not a choice: from Keyboard shortcuts, Up passes it (the row above it in the links block takes the cursor), and
-  // Enter there opens that page, never a language list.
-  t!.mockInput.pressKey('END');
-  await t!.settle();
-  const above = f.includes('Lock now') ? 2 : 1;
-  for (let i = 0; i < above + 1; i++) { t!.mockInput.pressArrow('up'); await t!.settle(); }
+  // In the web menu's groups, in their order.
+  expect(lines[row - 1], f).toContain('THIS HUB');
+  const at = ['THIS HUB', 'DEVELOPERS', 'HELP', 'Docs', 'Keyboard shortcuts', "What's new", 'Leave the Hub'].map((w) => lines.findIndex((l) => l.includes(w)));
+  expect(at, f).toEqual([...at].sort((a, b) => a - b));
+  expect(at, f).not.toContain(-1);
+  // Not a choice: no arrow ever puts the cursor on it, and Enter on the row before it opens that page, never a language list.
+  // The mark in the menu's own frame: the sidebar behind it marks the open page with the same sign ("▌  Schedules").
+  const on = (x: string) => x.split('\n').map((l) => /▌ (?! )(.*)$/.exec(l)?.[1]).find((l) => l !== undefined) ?? '';
+  t!.mockInput.pressKey('HOME');
+  f = await until((x) => on(x).startsWith('Account settings'));
+  const way: string[] = [];
+  for (let i = 0; i < 5; i++) { way.push(on(f)); t!.mockInput.pressArrow('down'); f = await t!.settle(); }
+  expect(way.some((x) => x.startsWith('Billing')), way.join('|')).toBe(true);
+  expect(way.some((x) => x.startsWith('Keys')), way.join('|')).toBe(true);
+  expect(way.some((x) => x.startsWith('Language')), way.join('|')).toBe(false);
+  for (let i = 0; i < 6 && !on(f).startsWith('Billing'); i++) { t!.mockInput.pressArrow('up'); f = await t!.settle(); }
+  expect(on(f)).toStartWith('Billing');
   f = await key('return');
   expect(quits).toEqual([]);
   expect(f).not.toContain('Leave the Hub');
@@ -436,11 +465,11 @@ test('account shortcuts', async () => {
   openMenu('account');
   let f = await until((x) => x.includes('Keyboard shortcuts') && x.includes('Leave the Hub'));
   expect(f).not.toContain('EVERYWHERE');
-  // Keyboard shortcuts sits above Leave the Hub (and Lock now, when a passcode is set).
+  // Keyboard shortcuts ends the group Help.
   t!.mockInput.pressKey('END');
   await t!.settle();
-  const above = f.includes('Lock now') ? 2 : 1;
-  for (let i = 0; i < above; i++) { t!.mockInput.pressArrow('up'); await t!.settle(); }
+  for (let i = 0; i < 12 && !/▌ *Keyboard shortcuts/.test(f); i++) { t!.mockInput.pressArrow('up'); f = await t!.settle(); }
+  expect(f).toMatch(/▌ *Keyboard shortcuts/);
   await key('return');
   f = await until((x) => x.includes('EVERYWHERE'));
   expect(f).toContain('EVERYWHERE');

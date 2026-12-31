@@ -13,10 +13,12 @@ import s from './RealmBand.module.css';
 export type RealmBandState = 'leader' | 'follower' | 'electing' | 'unavailable' | 'stuck' | 'not_realm_member' | 'fleet_disabled' | 'realm_blocked';
 
 /** What the band says about where memory is kept: still reading, one of the agent's eight states (with the host's
- *  name for leader and follower), the read's 503 (`cold`), or any other failed read (`unreachable`). */
+ *  name for leader and follower), an access rule of `host` that keeps the agent out of the memory (`rule`), the read's 503
+ *  (`cold`), or any other failed read (`unreachable`). */
 export type RealmBandHost =
   | { kind: 'loading' }
   | { kind: 'state'; state: RealmBandState; host: string }
+  | { kind: 'rule'; host: string }
   | { kind: 'cold' }
   | { kind: 'unreachable' };
 
@@ -29,18 +31,18 @@ export interface RealmBandProps {
   host: RealmBandHost;
   /** Memory capture on or off; null when not known (left out). */
   memory: boolean | null;
-  /** Reads again: offered on unavailable, stuck, cold and unreachable. `stuck` may come without an `action` (this computer can't
+  /** Reads again: offered on unavailable, stuck, rule, cold and unreachable. `stuck` may come without an `action` (this computer can't
    *  keep the memory either), and then this is the only thing to press. */
   onRetry?: () => void;
   /** The recovery action, when the page offers one: drawn only while no host serves the realm's memory
-   *  (electing, unavailable, stuck), the states the agent offers "Use this computer" in. */
+   *  (electing, unavailable, stuck: the states the agent offers "Use this computer" in) and for a rule (the way to it). */
   action?: ReactNode;
   /** What Details shows (the hosts, the on/off switch); without it there is no Details. */
   details?: ReactNode;
 }
 
 const SERVING: readonly RealmBandState[] = ['leader', 'follower', 'electing'];
-const RETRY: readonly string[] = ['unavailable', 'stuck', 'cold', 'unreachable'];
+const RETRY: readonly string[] = ['unavailable', 'stuck', 'rule', 'cold', 'unreachable'];
 // No host serves the realm's memory: an election still running, an elected host not reachable, or a stuck election.
 const RECOVERY: readonly RealmBandState[] = ['electing', 'unavailable', 'stuck'];
 
@@ -48,7 +50,7 @@ const RECOVERY: readonly RealmBandState[] = ['electing', 'unavailable', 'stuck']
 export function realmBandWords(t: ReturnType<typeof useStrings<typeof strings>>, p: Pick<RealmBandProps, 'realm' | 'computer' | 'host' | 'memory'>): { parts: string[]; warn: boolean; retry: boolean } {
   const { realm, computer, host } = p;
   const key = host.kind === 'state' ? host.state : host.kind;
-  const said = t(key as 'loading', { realm, computer, host: host.kind === 'state' ? host.host : '' });
+  const said = t(key as 'loading', { realm, computer, host: host.kind === 'state' || host.kind === 'rule' ? host.host : '' });
   const serving = host.kind === 'loading' || (host.kind === 'state' && SERVING.includes(host.state));
   // The serving states continue "Realm Work · …"; the others are whole sentences that name the realm themselves.
   const parts = serving ? [t('realm', { realm }), said] : [said];
@@ -62,7 +64,7 @@ export function RealmBand({ realm, computer, host, memory, onRetry, action, deta
   const [open, setOpen] = useState(false);
   const id = useId();
   const w = realmBandWords(t, { realm, computer, host, memory });
-  const recovery = host.kind === 'state' && RECOVERY.includes(host.state);
+  const recovery = host.kind === 'rule' || (host.kind === 'state' && RECOVERY.includes(host.state));
   return (
     <div className={s.wrap} data-realm-band={host.kind === 'state' ? host.state : host.kind}>
       <Band

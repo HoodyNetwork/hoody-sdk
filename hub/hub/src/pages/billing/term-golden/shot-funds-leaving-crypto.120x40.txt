@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
- Home                  │ Add funds                                                                            [× Close]
+ Home                  │ ▪ Add funds                                                                          [× Close]
  Computers             │ Continue on the provider's page.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Bots                  │
+ Bots                2 │
  Email               3 │ ┌────────────────────────────────────────────────────────────────────────────────────────────┐
- Domains               │ │ ⇗ Awaiting payment                                                                         │
- Board                 │ │ Adding $20.00 by crypto                                                                    │
- Demo                  │ │ Opening the crypto payment page…                                                           │
- Vault                 │ └────────────────────────────────────────────────────────────────────────────────────────────┘
-                       │
-On atlas ▾             │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Programs              │ Balance after (estimated)                                                               $62.50
- Schedules             │
- Scripts               │ Your wallet updates after the network confirms payment. If the payment page doesn't open
- Logs                  │ automatically, continue using the button below.
+ Addresses             │ │ ⇗ Awaiting payment                                                                         │
+ Apps                  │ │ Adding $20.00 by crypto                                                                    │
+ Board                 │ │ Opening the crypto payment page…                                                           │
+ Browsers              │ └────────────────────────────────────────────────────────────────────────────────────────────┘
+ Demo                  │
+ Vault                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │ Balance after (estimated)                                                               $62.50
+On atlas ▾             │
+ Programs              │ Your wallet updates after the network confirms payment. If the payment page doesn't open
+ Schedules             │ automatically, continue using the button below.
+ Scripts               │
+ Logs                  │ ▸ How does adding funds work?
  Tunnels               │
- Notes                 │ ▸ How does adding funds work?
+ Notes                 │
  AI    Waiting for you │
  VMs                   │
                        │
                        │
                        │
                        │
-                       │
-                       │
 Account                │
-▌Plans & Billing       │
+▌Billing               │
  Referrals             │
  Keys and tokens       │
  API                   │
- Notifications      26 │
+ Notifications      17 │
  Account               │                                                  ┌────────────────────────────────────── F6 ─┐
                        │                                                  │ i Open this address in your     × Dismiss │
  + Rent servers        │                                                  │   browser                                 │
  Guide                 │                                                  │ https://nowpayments.io/payment/?          │
- Support             2 │                                                  │ iid=4829153670                            │
+ Support             2 │ Your wallet changes once it is confirmed.        │ iid=4829153670                            │
                        │ ─────────────────────────────────────────────────└───────────────────────────────────────────┘
 hub.example.test       │                                                               [Close]   Open the payment page
  Page shortcuts paused

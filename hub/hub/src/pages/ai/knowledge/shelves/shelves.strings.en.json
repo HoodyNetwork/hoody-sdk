@@ -1,0 +1,10 @@
+{
+  "skills_one": "{{count}} skill",
+  "skills_other": "{{count}} skills",
+  "skills.none": "None yet",
+  "instructions.one": "One text for all",
+  "memory.kept_one": "{{n}} remembered",
+  "memory.kept_other": "{{n}} remembered",
+  "memory.none": "Nothing yet",
+  "memory.off": "Off"
+}

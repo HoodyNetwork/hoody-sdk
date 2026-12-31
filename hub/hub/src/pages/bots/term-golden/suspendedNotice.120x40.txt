@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Bots                                    [Use with your agent]  [Ready-made Bots]   + New Bot
- Computers             │  Answer requests, follow tasks and choose who can reach your Bots.
- Files                 │
-▌Bots                  │  Bots              ! Need you    Working now    In chat apps
- Email               3 │  25                4             1              3
- Domains               │  on 2 computers    Show          Show           Show
- Board                 │
- Demo                  │  / Search                   Filters ▾                     23 Bots  [↻ Refresh]  View options ▾
- Vault                 │   ‖ SG atlas ! Paused                                                                [Resume]
-                       │     2 more Bots · Paused after a sign-in change
-On atlas ▾             │
- Programs              │  ▌ C Chief                                                       ● Waiting for you [Answer] ⋯█
- Schedules             │      Waiting for an answer or approval · Runs the team day: triage, approvals and summaries  █
- Scripts               │       · atlas · Acme client · Model Hoody Free ▂▄___                                         █
- Logs                  │      Telegram Slack Discord                                                                  █
- Tunnels               │       Public link                                                                            █
- Notes                 │    L Ledger                                                               ● Paused  [Write] ⋯█
- AI    Waiting for you │      Reached its limit. Write to continue. · Keeps the monthly numbers tidy                  ░
- VMs                   │       · cinder · Personal · Model Hoody Free ▂▄___                                           ░
-                       │      Hub only                                                                                ░
-                       │    S Support                                                             ● Working          ⋯░
-                       │      … Working on a reply · Answers questions about the shop and drafts replies              ░
-                       │       · atlas · Acme client · Model Hoody Free ▂▄___                                         ░
-                       │      Discord                                                                                 ░
-                       │    D Digest                                                   ● 2 messages waiting          ⋯░
-Account                │      2 messages to read next · Writes the daily summary of what changed · atlas · Acme client░
- Plans & Billing       │       · Model Hoody Free ▂▄___                                                               ░
- Referrals             │      Hub only                                                                                ░
- Keys and tokens       │    S Scout                                                                  ● Idle          ⋯░
- API                   │      Last active 19 days ago · Watches deploys and reports failures · cinder · Acme client   ░
- Notifications      26 │       · Model gpt-5                                                                          ░
- Account               │      Telegram                                                                                ░
-                       │       Public link                                                                            ░
- + Rent servers        │
- Guide                 │  1–20 of 23 ‹ ›
- Support             2 │
-                       │
-hub.example.test       │  ▸ Questions  10
+ Computers             │  Bots control Agents. Write to a Bot, and its agents do the work on your
+ Files                 │  computer.
+▌Bots                  │
+ Email               3 │  Bots              ! Need you    Working now    In chat apps
+ Domains               │  25                4             1              3
+ Board                 │  on 2 computers    Show          Show           Show
+ Demo                  │
+ Vault                 │  / Search                   Filters ▾                    23 Bots  [↻ Refresh]  View options ▾█
+                       │   ‖ SG atlas ! Paused                                                               [Resume] █
+On atlas ▾             │     2 more Bots · Paused after a sign-in change                                              █
+ Programs & apps       │   New version ready. Restart atlas Later                                                     █
+ Schedules             │                                                                                              █
+ Scripts               │  ▌ C Chief                                                      ● Waiting for you [Answer] ⋯██
+ Logs                  │      Waiting for an answer or approval · Runs the team day: triage, approvals and summaries ██
+ Tunnels               │       · atlas · Acme client · Model Hoody Free ▂▄___                                        ██
+ Notes                 │      Telegram Slack Discord                                                                 ██
+ AI    Waiting for you │       Public link                                                                           ██
+ VMs                   │    L Ledger                                                              ● Paused  [Write] ⋯██
+                       │      Reached its limit. Write to continue. · Keeps the monthly numbers tidy                 ░█
+                       │       · cinder · Personal · Model Hoody Free ▂▄___                                          ░█
+                       │      Hub only                                                                               ░█
+                       │    S Support                                                            ● Working          ⋯░█
+                       │      … Working on a reply · Answers questions about my-app and drafts replies               ░█
+                       │       · atlas · Acme client · Model Hoody Free ▂▄___                                        ░█
+Account                │      Discord                                                                                ░█
+ Plans & Billing       │    D Digest                                                  ● 2 messages waiting          ⋯░█
+ Referrals             │      2 messages to read next · Writes the daily summary of what changed                     ░█
+ Keys and tokens       │       · atlas · Acme client · Model Hoody Free ▂▄___                                        ░█
+ API                   │      Hub only                                                                               ░█
+ Notifications      26 │    S Scout                                                                 ● Idle          ⋯░█
+ Account               │      Last active 19 days ago · Watches deploys and reports failures · cinder · Acme client  ░█
+                       │       · Model gpt-5                                                                         ░█
+ + Rent servers        │      Telegram                                                                               ░█
+ Guide                 │       Public link                                                                           ░█
+ Support             2 │                                                                                              █
+                       │  1–20 of 23 ‹ ›
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1,0 +1,6 @@
+{
+  "title": "Vos ordinateurs depuis votre terminal",
+  "why": "Ajoutez votre clé publique à un ordinateur, puis connectez-vous avec ssh ou ouvrez-le dans votre éditeur.",
+  "list": "Ordinateurs et leurs clés SSH",
+  "none": "Pas encore de clé"
+}

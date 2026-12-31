@@ -2,13 +2,13 @@
  ‹ Bots  Esc
  Chief  ! 1 task needs approval · 1 working                     [Settings] [⋯]█
  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off   █
-  Messages 1 waiting   Tasks · 2   Chat apps !!‖   Link and keys              █
- ─────────────────────────────────────────────────━━━━━━━━━━━━━━━─────────────█
+  Messages 1 waiting   Tasks · 2   Files   Chat apps !!‖   Link and keys      █
+ ─────────────────────────────────────────────────────────━━━━━━━━━━━━━━━─────█
  │ ◆ Chief waits for your OK: Run a command that changes files in the… [Show] █
                                                                               █
  ── Access by link ───────────────────────────────────────────────────────────█
                                                                               █
-   https://chief-shop-bot.hoody.bot ● Not working             [Copy address]  █
+   https://chief-my-app-bot.hoody.bot ● Not working           [Copy address]  █
      Your link isn't working yet: setting it up on its server hit a problem.
      This page keeps checking. If it still isn't ready in a few minutes,
      contact Hoody support.
@@ -17,7 +17,7 @@
 
  ── Keys ───────────────────────────────────────────────────  + New key  [⋯] ─
  3 of 20 keys
-   website widget ● Active Only chat 1 allowed IP Never expires Used by the… ⋯
+   my-app chat ● Active Only chat 1 allowed IP Never expires Chat on the my… ⋯
    ci checks ● Paused Full access Any IP Never expires                       ⋯
    old demo ✗ Expired Full access Any IP Expired 21 days ago                 ⋯
 

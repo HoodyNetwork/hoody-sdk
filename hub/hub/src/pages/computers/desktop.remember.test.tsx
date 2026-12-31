@@ -6,16 +6,17 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import * as C from '@core/changes';
 import { CHANGE_STORE_KEY, readChanges, writeChanges } from '@core/change-store';
-import { queryClient } from '@core';
+import { answers, containersRoute, queryClient, reply } from '@core';
 import { heldDesktopSend } from './data';
 import { computerKey, patchSlot, readSlot, resetDesktopSlotsForTests, tick } from './parts/desktopSlots';
 import { computers, desktopEnded, desktopReads, desktopSends } from './fixtures';
+import { openedPlace } from './opened.testing';
 import page from './page';
 import strings from './strings.en.json';
 
 /** Stop desktop sits in the toolbar's ⋯ menu (a live desktop only): open it, then choose Stop. */
 const pressStop = async () => {
-  await userEvent.click(within(screen.getByRole('tabpanel')).getByRole('button', { name: new RegExp(`^${strings['desktop.more'].replace('{{n}}', '\\d+')}`) }));
+  await userEvent.click(within(openedPlace()).getByRole('button', { name: new RegExp(`^${strings['desktop.more'].replace('{{n}}', '\\d+')}`) }));
   await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['desktop.stop']}`) }));
 };
 
@@ -38,8 +39,10 @@ afterEach(() => {
   C.resetChanges();
 });
 
+/** The Computers list, with what `desktopReads.status` says of a computer. */
+const listed = reply(containersRoute, () => answers.ok({ data: { computers: computers.map((c) => ({ ...c, ...(desktopReads.status[c.id] ? { status: desktopReads.status[c.id] } : {}) })) } }), { when: (r) => r.query.include_expired !== 'true' });
 const open = async (state?: string) => {
-  await renderPage(page, { path: '/computers?sel=atlas.00a1&tab=desktop', ...(state ? { state } : {}) });
+  await renderPage(page, { path: '/computers?sel=atlas.00a1&tab=desktop', rules: [listed], ...(state ? { state } : {}) });
   return screen.findByTitle('atlas, desktop 1', undefined, { timeout: 20000 });
 };
 const stop = async () => {
@@ -48,7 +51,7 @@ const stop = async () => {
   await userEvent.click(within(d).getByRole('button', { name: strings['desktop.stop'] }));
 };
 const away = async () => {
-  await userEvent.click(screen.getByRole('tab', { name: strings['tab.ports'] }));
+  await userEvent.click(screen.getByRole('tab', { name: strings['place.programs'] }));
   await userEvent.click(screen.getByRole('tab', { name: strings['tab.desktop'] }));
 };
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -102,7 +105,7 @@ describe('Desktop tab: what it remembers about a desktop', () => {
     // The check was sent (it took the delay) before the tab is left.
     await waitFor(() => expect(desktopReads.asked).toBeGreaterThan(before));
     expect(desktopReads.delayNext).toBe(0);
-    await userEvent.click(screen.getByRole('tab', { name: strings['tab.ports'] }));
+    await userEvent.click(screen.getByRole('tab', { name: strings['place.programs'] }));
     await wait(4000); // past the check's 3 s answer
     expect(readSlot(ck, 1).phase).toEqual({ k: 'off' });
   }, 30000);
@@ -117,7 +120,7 @@ describe('Desktop tab: what it remembers about a desktop', () => {
     expect(desktopReads.asked).toBe(reads); // no keep/read round trip
     expect(readSlot(ck, 1).phase).toEqual({ k: 'reopened', over: h });
     expect(screen.getByText(w('desktop.reopened'))).toBeInTheDocument();
-    expect(screen.getByRole('tabpanel').querySelector('iframe')).toBeNull();
+    expect(openedPlace().querySelector('iframe')).toBeNull();
   }, 30000);
 
   it('a session end held after the "opened again" read (another tab) reads not reset, unknown, and is kept', async () => {
@@ -256,7 +259,7 @@ describe('Desktop tab: what it remembers about a desktop', () => {
     await open();
     await stop();
     await screen.findByText(w('desktop.off'), undefined, { timeout: 8000 });
-    await userEvent.click(screen.getByRole('tab', { name: strings['tab.ports'] }));
+    await userEvent.click(screen.getByRole('tab', { name: strings['place.programs'] }));
     expect(readSlot(ck, 1).phase).toEqual({ k: 'off' });
     desktopReads.status[atlas.id] = 'restarting';
     await act(async () => {
@@ -272,7 +275,7 @@ describe('Desktop tab: what it remembers about a desktop', () => {
     await open();
     await stop();
     await screen.findByText(w('desktop.off'), undefined, { timeout: 8000 });
-    await userEvent.click(screen.getByRole('tab', { name: strings['tab.ports'] }));
+    await userEvent.click(screen.getByRole('tab', { name: strings['place.programs'] }));
     desktopReads.status[other.id] = 'stopped'; // the list changes, atlas still running
     await act(async () => {
       await queryClient.invalidateQueries();

@@ -4,7 +4,7 @@
 // shows the change frees it: the details at the next revision with this save's reference, the purchase naming its
 // invoice, the replaced invoice void with a successor that names it and the revision asked for. Nothing else frees it.
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
-import { findDialog, findTable } from '@app/testing.either';
+import { findDialog } from '@app/testing.either';
 import { resetChanges } from '@core/changes';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { DOC_IDS, docRules, docsSent, resetDocsFixture } from './documents/fixtures';
@@ -19,15 +19,15 @@ const held = () => document.querySelector('[data-docs-held]');
 async function saveCity(city: string) {
   await screen.findByText('Acme Client Ltd', undefined, T);
   await userEvent.click(await screen.findByRole('button', { name: s['doc.profile.edit'] }, T));
-  const d = await screen.findByRole('dialog', { name: s['doc.edit.title'] }, T);
+  const d = await screen.findByRole('group', { name: s['doc.edit.title'] }, T);
   const f = within(d).getByRole('textbox', { name: new RegExp(`^${s['doc.f.city']}`) });
   await userEvent.clear(f);
   await userEvent.type(f, city);
   await userEvent.click(within(d).getByRole('button', { name: s['doc.edit.save'] }));
 }
 async function createFor(label: string) {
-  const g = await findTable({ name: s['doc.buy.title'] }, T);
-  const row = (await within(g).findAllByText(label, undefined, T))[0]!.closest('[role="row"], tr') as HTMLElement;
+  const g = await screen.findByRole('list', { name: s['doc.buy.title'] }, T);
+  const row = (await within(g).findAllByText(label, undefined, T))[0]!.closest('li') as HTMLElement;
   await userEvent.click(within(row).getByRole('button', { name: s['doc.gen.action'] }));
   const q = await findDialog({ name: s['doc.gen.title'] }, T);
   await userEvent.click(within(q).getByRole('button', { name: s['doc.gen.confirm'] }));
@@ -82,7 +82,7 @@ describe('Documents: recovery', { timeout: 120_000 }, () => {
     await renderPage(page, { path: PATH, rules: docRules({ generate: 'pending' }) });
     const g = await createFor('AI balance');
     await screen.findByText(s['doc.held.generate'], undefined, T);
-    const row = within(g).getAllByText('AI balance')[0]!.closest('[role="row"], tr') as HTMLElement;
+    const row = within(g).getAllByText('AI balance')[0]!.closest('li') as HTMLElement;
     expect(within(row).getByRole('button', { name: s['doc.gen.action'] })).toHaveAttribute('aria-disabled', 'true');
     await checkAgain(s['doc.held.generate']);
     await new Promise((r) => setTimeout(r, 400));

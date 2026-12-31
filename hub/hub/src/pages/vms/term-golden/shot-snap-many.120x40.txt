@@ -10,7 +10,7 @@
  Vault                 │  clean-install                                                                             [⋯]
                        │    64 GB · last year
 On atlas ▾             │  before-drivers                                                                            [⋯]
- Programs              │    64 GB · last year
+ Programs & apps       │    64 GB · last year
  Schedules             │  old-layout ! Not possible                                                                 [⋯]
  Scripts               │    40 GB · last year
  Logs                  │

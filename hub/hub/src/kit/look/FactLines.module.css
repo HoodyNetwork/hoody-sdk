@@ -1,0 +1,79 @@
+.lines {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  column-gap: var(--sp-6);
+  margin: 0 calc(-1 * var(--sp-3));
+  padding: 0;
+  list-style: none;
+}
+
+.lines[data-long] {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 480px), 1fr));
+}
+
+.lines[data-long] .line {
+  grid-template-columns: minmax(136px, 1fr) minmax(0, 3fr) var(--sp-4);
+}
+
+.item {
+  position: relative;
+  display: grid;
+  min-inline-size: 0;
+}
+
+/* The words' own edges; the ground under the pointer is wider than they are. */
+.item::before {
+  position: absolute;
+  inset: 0 var(--sp-3) auto;
+  border-block-start: var(--bw) solid var(--hx-line-2);
+  content: "";
+}
+
+.line {
+  display: grid;
+  /* The arrow's column is there on every line, or a line that opens would put its value on another edge. */
+  grid-template-columns: minmax(136px, 2fr) minmax(0, 3fr) var(--sp-4);
+  gap: var(--sp-4);
+  align-content: center;
+  align-items: baseline; /* the label stands beside the first line of a longer value */
+  box-sizing: border-box;
+  min-block-size: 44px;
+  min-inline-size: 0;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-1);
+  color: var(--hx-ink);
+  font: var(--t-group);
+  font-weight: var(--fw-regular);
+  text-decoration: none;
+}
+
+.label {
+  color: var(--hx-muted-text);
+}
+
+.value {
+  min-inline-size: 0;
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.go {
+  display: flex;
+  align-self: center;
+  color: var(--hx-muted-text);
+}
+
+a.line:hover {
+  background: var(--hx-hover);
+  text-decoration: none;
+}
+
+a.line:hover .go {
+  color: var(--hx-ink);
+}
+
+.line:focus-visible {
+  outline: var(--bw-2) solid var(--hx-focus);
+  outline-offset: -2px;
+}

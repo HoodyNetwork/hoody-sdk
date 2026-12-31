@@ -6,7 +6,7 @@ import {
   fireEvent,
   render,
   renderHook,
-  renderPage,
+  renderPage as drawPage,
   screen,
   userEvent,
   waitFor,
@@ -132,8 +132,19 @@ const otherPageRemove = defineMutation<{ id: string }>(routes.remove, {
   page: "account",
 });
 import kitStrings from "@kit/strings.en.json";
+import overlayStrings from "@kit/overlays/strings.en.json";
+import pickStrings from "@kit/pick/strings.en.json";
 import strings from "./strings.en.json";
-import { findInspPane, inspFooter, inspMenuItems, inspPane, itemOff, pickInsp } from "./testInsp";
+import { closeKey, findInspPane, findLine, inspFooter, inspMenuItems, inspPane, itemOff, lineOf, openKey, pickInsp } from "./testInsp";
+import { findSshReplace, findSshSet } from "./testSsh";
+import { openLimits } from "./testForm";
+
+/** The page drawn last, and the way to another of its views: wide, the side menu lists them, a press goes to the view's address. */
+let drawn: Awaited<ReturnType<typeof drawPage>>;
+const renderPage: typeof drawPage = async (...args) => (drawn = await drawPage(...args));
+const toView = (id: "keys" | "ssh") => act(async () => {
+  drawn.router.history.push(id === "keys" ? "/keys" : "/keys/ssh");
+});
 
 /** The share's Create is on its Review step: Review first (it waits for the rights list). */
 async function toReviewed() {
@@ -618,13 +629,11 @@ describe("keys page", () => {
   });
   it("keeps the SSH key buttons locked while a change is unconfirmed", async () => {
     await renderPage(page, { state: "pendingOps" });
+    await toView("ssh");
     await userEvent.click(
-      await screen.findByRole("tab", { name: new RegExp(strings["tab.ssh"]) }),
+      await findSshReplace(),
     );
-    await userEvent.click(
-      await screen.findByRole("button", { name: strings["ssh.replace"] }),
-    );
-    await pasteInto(screen.getByLabelText(strings["ssh.field"]), "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFixtureKeyOnly0000000000000000000000000 a@b");
+    await pasteInto(await screen.findByLabelText(strings["ssh.field"]), "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFixtureKeyOnly0000000000000000000000000 a@b");
     await userEvent.click(
       screen.getByRole("button", { name: strings["ssh.saveReplace"] }),
     );
@@ -632,13 +641,9 @@ describe("keys page", () => {
     await userEvent.click(
       screen.getByRole("button", { name: strings["ssh.cancel"] }),
     );
-    expect(
-      screen.getByRole("button", { name: strings["ssh.replace"] }),
-    ).toBeDisabled();
-    // The danger group's Remove waits too.
-    expect(
-      screen.getByRole("button", { name: strings["ssh.remove"] }),
-    ).toBeDisabled();
+    expect(await findSshReplace()).toBeDisabled();
+    // Remove stands in the window that this button opens: it can't be reached either.
+    expect(screen.queryByRole("button", { name: strings["ssh.remove"] })).toBeNull();
   });
 
   const startNewKey = async () => {
@@ -729,7 +734,7 @@ describe("keys page", () => {
     await userEvent.click(
       await screen.findByRole("button", { name: strings["act.pause"] }),
     );
-    await within(await screen.findByRole("row", { name: /ci-deploy/ })).findByText(strings["state.unknown"]);
+    await within(await findLine(/ci-deploy/)).findByText(strings["state.unknown"]);
     const check = await within(inspPane()).findByRole("button", { name: strings["action.checkAgain"] });
     await userEvent.click(check);
     await sleep(300);
@@ -811,22 +816,7 @@ describe("keys page", () => {
     });
     expect(rows).toBe(12);
   });
-  /** Opens a row's inspector. The table is rebuilt when the list or the held changes refresh, so a row found a
-   *  moment ago can be a detached one: the click is made again on the live row until the row is the open one. */
-  const openRow = async (name: RegExp) => {
-    await waitFor(
-      async () => {
-        const row = screen.getByRole("row", { name });
-        if (row.getAttribute("aria-selected") !== "true")
-          await userEvent.click(row);
-        expect(screen.getByRole("row", { name })).toHaveAttribute(
-          "aria-selected",
-          "true",
-        );
-      },
-      { timeout: 10000, interval: 300 },
-    );
-  };
+  const openRow = openKey;
   const pauseFirstKey = async () => {
     await openRow(/ci-deploy/);
     await userEvent.click(
@@ -836,12 +826,12 @@ describe("keys page", () => {
   /** Presses Check again in the inspector's outcome band and waits until the key leaves its unknown state. */
   const clickCheckAgain = async () => {
     // The change is shown first (a press sends only after core's admission checks, so the row can lag the click).
-    await within(screen.getByRole("row", { name: /ci-deploy/ })).findByText(strings["state.unknown"], {}, { timeout: 10000 });
+    await within(lineOf(/ci-deploy/)).findByText(strings["state.unknown"], {}, { timeout: 10000 });
     await waitFor(
       async () => {
         const btn = within(inspPane()).queryByRole("button", { name: strings["action.checkAgain"] });
         if (btn) await userEvent.click(btn);
-        expect(within(screen.getByRole("row", { name: /ci-deploy/ })).queryByText(strings["state.unknown"])).toBeNull();
+        expect(within(lineOf(/ci-deploy/)).queryByText(strings["state.unknown"])).toBeNull();
         expect(within(inspPane()).queryByRole("button", { name: strings["action.checkAgain"] })).toBeNull();
       },
       { timeout: 30000, interval: 500 },
@@ -865,7 +855,7 @@ describe("keys page", () => {
     await renderPage(page, { state: "listFailsNext" });
     await pauseFirstKey();
     await within(
-      await screen.findByRole("row", { name: /ci-deploy/ }),
+      await findLine(/ci-deploy/),
     ).findByText(strings["state.unknown"]);
     sent.failList = 1;
     await clickCheckAgain();
@@ -932,22 +922,20 @@ describe("keys page", () => {
   });
   it("a saved SSH key after the computer on screen changed is reported for the computer it was saved on", async () => {
     await renderPage(page, { state: "slowSsh" });
+    await toView("ssh");
     await userEvent.click(
-      await screen.findByRole("tab", { name: new RegExp(strings["tab.ssh"]) }),
+      await findSshReplace(),
     );
-    await userEvent.click(
-      await screen.findByRole("button", { name: strings["ssh.replace"] }),
-    );
-    await pasteInto(screen.getByLabelText(strings["ssh.field"]), "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFixtureKeyOnly0000000000000000000000000 a@b");
+    await pasteInto(await screen.findByLabelText(strings["ssh.field"]), "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFixtureKeyOnly0000000000000000000000000 a@b");
     await userEvent.click(
       screen.getByRole("button", { name: strings["ssh.saveReplace"] }),
     );
+    // The window was opened from atlas's row: the top bar's computer does not move it.
     act(() => setTarget(null));
-    await waitFor(() =>
-      expect(showToast).toHaveBeenCalledWith(
-        expect.objectContaining({ title: "SSH key saved on atlas." }),
-      ),
-    );
+    // Saved: the window closes, and nothing is left unconfirmed.
+    await waitFor(() => expect(screen.queryByLabelText(strings["ssh.field"])).toBeNull(), { timeout: 8000 });
+    expect(await findSshReplace()).toBeEnabled();
+    expect(heldChanges("computer.ssh_key")).toHaveLength(0);
   });
   it("an unresolved share of this account shows on Shared, whatever the ledger key", async () => {
     ledgerFor(capture().account, REALM_A).push({
@@ -1009,16 +997,16 @@ describe("keys page", () => {
     await openRow(/ci-deploy/);
     expect(await screen.findByText(/198\.51\.100\.1/)).toBeInTheDocument();
     await userEvent.click(
-      await screen.findByRole("button", { name: "ci-child" }),
+      await within(inspPane()).findByRole("button", { name: "ci-child" }),
     );
     expect(
       await screen.findByRole("heading", { name: "ci-child" }),
     ).toBeInTheDocument();
-    // Read without a time, this key says nothing about its use: it can be in daily use.
+    // Read without a time, this key only says that no use is recorded, never that it was not used: it can be in daily use.
     expect(screen.getByText(strings["insp.created"])).toBeInTheDocument();
-    expect(screen.queryByText(strings["insp.lastUsed"])).toBeNull();
+    expect(within(inspPane()).getByText(strings["insp.lastUsed"]).closest("div")).toHaveTextContent(strings["used.none"]);
     expect(
-      screen.getByRole("button", { name: "ci-deploy" }),
+      within(inspPane()).getByRole("button", { name: "ci-deploy" }),
     ).toBeInTheDocument();
   }, 40000);
   it("a last use counts only as a time that can be read: empty, words and the year 1 are none", () => {
@@ -1260,13 +1248,11 @@ describe("keys page", () => {
     }
   });
   const openSsh = async () => {
+    await toView("ssh");
     await userEvent.click(
-      await screen.findByRole("tab", { name: new RegExp(strings["tab.ssh"]) }),
+      await findSshReplace(),
     );
-    await userEvent.click(
-      await screen.findByRole("button", { name: strings["ssh.replace"] }),
-    );
-    await pasteInto(screen.getByLabelText(strings["ssh.field"]), "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFixtureKeyOnly0000000000000000000000000 a@b");
+    await pasteInto(await screen.findByLabelText(strings["ssh.field"]), "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFixtureKeyOnly0000000000000000000000000 a@b");
     await userEvent.click(
       screen.getByRole("button", { name: strings["ssh.saveReplace"] }),
     );
@@ -1293,30 +1279,22 @@ describe("keys page", () => {
   });
   it("text typed for one computer is dropped when another is on screen", async () => {
     await renderPage(page);
+    await toView("ssh");
     await userEvent.click(
-      await screen.findByRole("tab", { name: new RegExp(strings["tab.ssh"]) }),
-    );
-    await userEvent.click(
-      await screen.findByRole("button", { name: strings["ssh.replace"] }),
+      await findSshReplace(),
     );
     await userEvent.type(screen.getByLabelText(strings["ssh.field"]), "ssh-ed");
-    act(() =>
-      setTarget({
-        project: { id: "p1" },
-        container: { id: "c0a7150000000000000000b2" },
-      }),
-    );
-    await waitFor(() =>
-      expect(screen.queryByLabelText(strings["ssh.field"])).toBeNull(),
-    );
+    // Closed without saving, then another computer's window: its field is empty.
+    await userEvent.click(screen.getByRole("button", { name: strings["ssh.cancel"] }));
+    await userEvent.click(await screen.findByRole("button", { name: overlayStrings.discard }));
+    await userEvent.click(await findSshSet("cedar"));
+    expect(await screen.findByLabelText(strings["ssh.field"])).toHaveValue("");
   });
   it("a rejected SSH key text is cleared, with its error kept", async () => {
     await renderPage(page);
+    await toView("ssh");
     await userEvent.click(
-      await screen.findByRole("tab", { name: new RegExp(strings["tab.ssh"]) }),
-    );
-    await userEvent.click(
-      await screen.findByRole("button", { name: strings["ssh.replace"] }),
+      await findSshReplace(),
     );
     // Pasted, as a key is in practice: the box refuses a private key the moment it lands, before any Save,
     // so the secret is never left on screen.
@@ -1343,7 +1321,7 @@ describe("keys page", () => {
       within(dlg).getByRole("button", { name: (n, el) => /^(Cancel|Close|Keep)/.test(n) && !el.hasAttribute("data-dialog-close") }),
     );
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
-    const row = await screen.findByRole("row", { name: /ci-deploy/ });
+    const row = await findLine(/ci-deploy/);
     expect(await within(row).findByText(strings["state.unknown"])).toBeInTheDocument();
     // Nor in the inspector: its ⋯ keeps Delete key… off while the delete is unconfirmed.
     expect((await inspMenuItems("ci-deploy")).find((i) => i.label.includes(strings["act.deleteKey"]))?.off).toBe(true);
@@ -1361,7 +1339,7 @@ describe("keys page", () => {
     sent.remove = 0;
     const first = await renderPage(page, { state: "pauseLands" });
     await pauseFirstKey();
-    await within(screen.getByRole("row", { name: /ci-deploy/ })).findByText(strings["state.unknown"], {}, { timeout: 10000 });
+    await within(lineOf(/ci-deploy/)).findByText(strings["state.unknown"], {}, { timeout: 10000 });
     first.unmount();
     // Opened again with no State and no key in the address: the list opens on Active, and the server lists ci-deploy paused.
     const again = await renderPage(page, { state: "pauseLands" });
@@ -1376,7 +1354,7 @@ describe("keys page", () => {
   it("an unconfirmed pause settled elsewhere leaves no Not confirmed on its row", async () => {
     await renderPage(page, { state: "pauseOnce" });
     await pauseFirstKey();
-    const row = await screen.findByRole("row", { name: /ci-deploy/ });
+    const row = await findLine(/ci-deploy/);
     await within(row).findByText(strings["state.unknown"]);
     const id = (
       fixtureKeys.find((k) => k.alias === "ci-deploy") as { id: string }
@@ -1390,7 +1368,7 @@ describe("keys page", () => {
     });
     await waitFor(() =>
       expect(
-        within(screen.getByRole("row", { name: /ci-deploy/ })).queryByText(strings["state.unknown"]),
+        within(lineOf(/ci-deploy/)).queryByText(strings["state.unknown"]),
       ).toBeNull(),
     );
   });
@@ -1398,14 +1376,10 @@ describe("keys page", () => {
     await renderPage(page, { state: "pendingOps" });
     await openSsh();
     await screen.findByText(strings["ssh.pendingTitle"]);
-    await userEvent.click(
-      screen.getByRole("tab", { name: new RegExp(strings["tab.keys"]) }),
-    );
+    await toView("keys");
     await screen.findByText("ci-deploy");
     act(() => forgetKept());
-    await userEvent.click(
-      screen.getByRole("tab", { name: new RegExp(strings["tab.ssh"]) }),
-    );
+    await toView("ssh");
     expect(
       await screen.findByText(strings["ssh.pendingTitle"]),
     ).toBeInTheDocument();
@@ -1474,13 +1448,9 @@ describe("keys page", () => {
     await renderPage(page, { state: "pendingOps" });
     await openSsh();
     await screen.findByText(strings["ssh.pendingTitle"]);
-    await userEvent.click(
-      screen.getByRole("tab", { name: new RegExp(strings["tab.keys"]) }),
-    );
+    await toView("keys");
     await screen.findByText("ci-deploy");
-    await userEvent.click(
-      screen.getByRole("tab", { name: new RegExp(strings["tab.ssh"]) }),
-    );
+    await toView("ssh");
     expect(
       await screen.findByText(strings["ssh.pendingTitle"]),
     ).toBeInTheDocument();
@@ -1578,11 +1548,9 @@ describe("keys page", () => {
   });
   it("a bump wipes the SSH key text and the open editor", async () => {
     await renderPage(page);
+    await toView("ssh");
     await userEvent.click(
-      await screen.findByRole("tab", { name: new RegExp(strings["tab.ssh"]) }),
-    );
-    await userEvent.click(
-      await screen.findByRole("button", { name: strings["ssh.replace"] }),
+      await findSshReplace(),
     );
     await userEvent.type(screen.getByLabelText(strings["ssh.field"]), "ssh-ed");
     act(() => {
@@ -1618,11 +1586,6 @@ describe("keys page", () => {
     await openSsh();
     act(() => setTarget(null));
     const reads = sent.computer;
-    await waitFor(() =>
-      expect(showToast).toHaveBeenCalledWith(
-        expect.objectContaining({ title: "SSH key saved on atlas." }),
-      ),
-    );
     await waitFor(() => expect(sent.computer).toBeGreaterThan(reads));
   });
   it("a whole list that does not show the new key frees nothing; only a warned Dismiss gives the form back", async () => {
@@ -1698,9 +1661,11 @@ describe("keys page", () => {
     sent.setEnabled = 0;
     await renderPage(page, { state: "pauseOnce" });
     await pauseFirstKey();
-    const row = await screen.findByRole("row", { name: /ci-deploy/ });
+    const row = await findLine(/ci-deploy/);
     await within(row).findByText(strings["state.unknown"]);
-    await userEvent.click(within(row).getByRole("button", { name: kitStrings["table.rowActions"] }));
+    // Closed, the whole list is back, with a menu on every row.
+    await closeKey();
+    await userEvent.click(within(await findLine(/ci-deploy/)).getByRole("button", { name: kitStrings["table.rowActions"] }));
     await userEvent.click(within(await screen.findByRole("menu")).getByRole("menuitem", { name: new RegExp(strings["dismiss.act"]) }));
     const ask = await screen.findByRole("alertdialog");
     expect(within(ask).getByText(strings["dismiss.body"])).toBeInTheDocument();
@@ -1709,12 +1674,10 @@ describe("keys page", () => {
     );
     await waitFor(() =>
       expect(
-        within(screen.getByRole("row", { name: /ci-deploy/ })).queryByText(strings["state.unknown"]),
+        within(lineOf(/ci-deploy/)).queryByText(strings["state.unknown"]),
       ).toBeNull(),
     );
-    await userEvent.click(
-      await screen.findByRole("button", { name: strings["act.pause"] }),
-    );
+    await pauseFirstKey();
     await waitFor(() => expect(sent.setEnabled).toBe(2));
   }, 40000);
   it("a share the list does not show yet stays unresolved; only a warned Dismiss gives Create back", async () => {
@@ -1780,13 +1743,11 @@ describe("keys page", () => {
   it("Dismiss of an unconfirmed SSH change is off while its Check is out, so a late Check never meets a newer save", async () => {
     sent.setSsh = 0;
     await renderPage(page, { state: "sshSlowCheck" });
+    await toView("ssh");
     await userEvent.click(
-      await screen.findByRole("tab", { name: new RegExp(strings["tab.ssh"]) }),
+      await findSshReplace(),
     );
-    await userEvent.click(
-      await screen.findByRole("button", { name: strings["ssh.replace"] }),
-    );
-    await pasteInto(screen.getByLabelText(strings["ssh.field"]), "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFixtureKeyOnly0000000000000000000000000 a@b");
+    await pasteInto(await screen.findByLabelText(strings["ssh.field"]), "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFixtureKeyOnly0000000000000000000000000 a@b");
     await userEvent.click(
       screen.getByRole("button", { name: strings["ssh.saveReplace"] }),
     );
@@ -1820,26 +1781,20 @@ describe("keys page", () => {
   it("an SSH change core holds for this page is freed only by a read that shows the key sent, or Dismiss", async () => {
     vi.mocked(showToast).mockClear();
     await renderPage(page, { state: "sshNonePending" });
+    await toView("ssh");
     await userEvent.click(
-      await screen.findByRole("tab", { name: new RegExp(strings["tab.ssh"]) }),
+      await findSshSet(),
     );
-    await userEvent.click(
-      await screen.findByRole("button", { name: strings["ssh.set"] }),
-    );
-    await pasteInto(screen.getByLabelText(strings["ssh.field"]), "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFixtureKeyOnly0000000000000000000000000 a@b");
+    await pasteInto(await screen.findByLabelText(strings["ssh.field"]), "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFixtureKeyOnly0000000000000000000000000 a@b");
     await userEvent.click(
       screen.getByRole("button", { name: strings["ssh.save"] }),
     );
     await screen.findByText(strings["ssh.pendingTitle"]);
     // What another page (Computers) would show: the change only as core holds it.
-    await userEvent.click(
-      screen.getByRole("tab", { name: new RegExp(strings["tab.keys"]) }),
-    );
+    await toView("keys");
     await screen.findByText("ci-deploy");
     act(() => forgetKept());
-    await userEvent.click(
-      screen.getByRole("tab", { name: new RegExp(strings["tab.ssh"]) }),
-    );
+    await toView("ssh");
     await screen.findByText(strings["ssh.pendingTitle"]);
     await userEvent.click(
       screen.getByRole("button", { name: strings["action.checkAgain"] }),
@@ -1978,13 +1933,11 @@ describe("keys page", () => {
     vi.mocked(showToast).mockClear();
     await renderPage(page, { state: "sshNonePending" });
     act(() => setRealm(REALM_A));
+    await toView("ssh");
     await userEvent.click(
-      await screen.findByRole("tab", { name: new RegExp(strings["tab.ssh"]) }),
+      await findSshSet(),
     );
-    await userEvent.click(
-      await screen.findByRole("button", { name: strings["ssh.set"] }),
-    );
-    await pasteInto(screen.getByLabelText(strings["ssh.field"]), "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFixtureKeyOnly0000000000000000000000000 a@b");
+    await pasteInto(await screen.findByLabelText(strings["ssh.field"]), "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFixtureKeyOnly0000000000000000000000000 a@b");
     await userEvent.click(
       screen.getByRole("button", { name: strings["ssh.save"] }),
     );
@@ -2010,13 +1963,11 @@ describe("keys page", () => {
     vi.mocked(showToast).mockClear();
     await renderPage(page, { state: "sshNonePending" });
     act(() => setRealm(REALM_A));
+    await toView("ssh");
     await userEvent.click(
-      await screen.findByRole("tab", { name: new RegExp(strings["tab.ssh"]) }),
+      await findSshSet(),
     );
-    await userEvent.click(
-      await screen.findByRole("button", { name: strings["ssh.set"] }),
-    );
-    await pasteInto(screen.getByLabelText(strings["ssh.field"]), "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFixtureKeyOnly0000000000000000000000000 a@b");
+    await pasteInto(await screen.findByLabelText(strings["ssh.field"]), "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFixtureKeyOnly0000000000000000000000000 a@b");
     await userEvent.click(
       screen.getByRole("button", { name: strings["ssh.save"] }),
     );
@@ -2052,13 +2003,11 @@ describe("keys page", () => {
   it("a hold Computers sends after this page's failed save shows as held, not as the old failure", async () => {
     sent.setSsh = 0;
     await renderPage(page, { state: "sshFailsThenHeld" });
+    await toView("ssh");
     await userEvent.click(
-      await screen.findByRole("tab", { name: new RegExp(strings["tab.ssh"]) }),
+      await findSshSet(),
     );
-    await userEvent.click(
-      await screen.findByRole("button", { name: strings["ssh.set"] }),
-    );
-    await pasteInto(screen.getByLabelText(strings["ssh.field"]), "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFixtureKeyOnly0000000000000000000000000 a@b");
+    await pasteInto(await screen.findByLabelText(strings["ssh.field"]), "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFixtureKeyOnly0000000000000000000000000 a@b");
     await userEvent.click(
       screen.getByRole("button", { name: strings["ssh.save"] }),
     );
@@ -2218,15 +2167,12 @@ describe("keys page", () => {
     "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFixtureKeyOnly0000000000000000000000000 ana@laptop";
   const OTHER_KEY =
     "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFixtureKeyOnly0000000001111111111111111 b@c";
-  const openSshTab = async () =>
-    userEvent.click(
-      await screen.findByRole("tab", { name: new RegExp(strings["tab.ssh"]) }),
-    );
+  const openSshTab = () => toView("ssh");
   const replaceSshWith = async (key: string) => {
     await userEvent.click(
-      await screen.findByRole("button", { name: strings["ssh.replace"] }),
+      await findSshReplace(),
     );
-    await pasteInto(screen.getByLabelText(strings["ssh.field"]), key);
+    await pasteInto(await screen.findByLabelText(strings["ssh.field"]), key);
     await userEvent.click(
       screen.getByRole("button", { name: strings["ssh.saveReplace"] }),
     );
@@ -2387,10 +2333,10 @@ describe("keys page", () => {
       }),
     );
     const list = await screen.findByRole("group", { name: strings["nk.pickList"] });
-    // The label shows above the list and is what names it.
-    const named = document.getElementById(list.getAttribute("aria-labelledby") ?? "");
-    expect(named).toHaveTextContent(strings["nk.pickList"]);
-    expect(named).toBeVisible();
+    // The label shows above the list, in the list's own name, with the "?" about realms beside it.
+    const label = screen.getAllByText(strings["nk.pickList"]).find((x) => x.hasAttribute("data-field-label"));
+    expect(label).toBeVisible();
+    expect(screen.getByRole("button", { name: pickStrings["realm.help"] })).toBeInTheDocument();
     expect(within(list).getByRole("checkbox", { name: /Acme client/ })).toBeInTheDocument();
     expect(list.textContent ?? "").not.toMatch(/[0-9a-f]{24}/);
   });
@@ -2399,7 +2345,9 @@ describe("keys page", () => {
   // runs, as a browser click racing a store update does.
   const ciId = () =>
     (fixtureKeys.find((k) => k.alias === "ci-deploy") as { id: string }).id;
-  const confirmDismissIn = async (scope: HTMLElement) => {
+  const confirmDismissIn = async (at: HTMLElement) => {
+    // A key's line beside the open key has no menu: the open key's own page offers the same.
+    const scope = at.matches("li") ? inspPane() : at;
     const direct = within(scope).queryByRole("button", { name: strings["dismiss.act"] });
     if (direct) {
       await userEvent.click(direct);
@@ -2421,7 +2369,7 @@ describe("keys page", () => {
     await renderPage(page, { state: "listFailsNext" });
     act(() => setRealm("all"));
     await pauseFirstKey();
-    const row = await screen.findByRole("row", { name: /ci-deploy/ });
+    const row = await findLine(/ci-deploy/);
     await within(row).findByText(strings["state.unknown"]);
     const settle = useSettleChange();
     const v = { id: ciId(), on: false };
@@ -2448,7 +2396,7 @@ describe("keys page", () => {
     await renderPage(page, { state: "listFailsNext" });
     act(() => setRealm("all"));
     await pauseFirstKey();
-    const row = await screen.findByRole("row", { name: /ci-deploy/ });
+    const row = await findLine(/ci-deploy/);
     await within(row).findByText(strings["state.unknown"]);
     const check = await within(inspPane()).findByRole("button", {
       name: strings["action.checkAgain"],
@@ -2478,7 +2426,7 @@ describe("keys page", () => {
     await act(async () => {
       await useRemoveKey()({ id });
     });
-    const row = await screen.findByRole("row", { name: /ci-deploy/ });
+    const row = await findLine(/ci-deploy/);
     await within(row).findByText(strings["state.unknown"]);
     const first = await settle.holdOf.remove({ id });
     const go = await confirmDismissIn(row);
@@ -2502,7 +2450,7 @@ describe("keys page", () => {
     await userEvent.click(
       await screen.findByRole("button", { name: strings["act.resume"] }),
     );
-    const row = await screen.findByRole("row", { name: /laptop-cli/ });
+    const row = await findLine(/laptop-cli/);
     await within(row).findByText(strings["state.unknown"]);
     const id = (
       fixtureKeys.find((k) => k.alias === "laptop-cli") as {
@@ -2790,7 +2738,7 @@ describe("keys page", () => {
     await renderPage(page, { state: "sshNonePending" });
     await openSshTab();
     await userEvent.click(
-      await screen.findByRole("button", { name: strings["ssh.set"] }),
+      await findSshSet(),
     );
     await userEvent.type(
       screen.getByLabelText(strings["ssh.field"]),
@@ -3050,13 +2998,11 @@ describe("keys page", () => {
   it("an SSH change this page sends is recorded as sent from Keys", async () => {
     await renderPage(page, { state: "sshNonePending" });
     act(() => setRealm(REALM_A));
+    await toView("ssh");
     await userEvent.click(
-      await screen.findByRole("tab", { name: new RegExp(strings["tab.ssh"]) }),
+      await findSshSet(),
     );
-    await userEvent.click(
-      await screen.findByRole("button", { name: strings["ssh.set"] }),
-    );
-    await pasteInto(screen.getByLabelText(strings["ssh.field"]), "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFixtureKeyOnly0000000000000000000000000 a@b");
+    await pasteInto(await screen.findByLabelText(strings["ssh.field"]), "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFixtureKeyOnly0000000000000000000000000 a@b");
     await userEvent.click(
       screen.getByRole("button", { name: strings["ssh.save"] }),
     );
@@ -3138,7 +3084,7 @@ describe("keys page", () => {
     await renderPage(page, { state: "pendingOps" });
     act(() => setRealm(REALM_A));
     const k = keys.find((x) => x.name === "ci-deploy");
-    await screen.findByRole("row", { name: /ci-deploy/ });
+    await findLine(/ci-deploy/);
     await act(async () => {
       await otherPageRemove.run({ id: k?.id ?? "" });
     });
@@ -3232,10 +3178,7 @@ describe("keys page", () => {
     await userEvent.click(go);
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
     expect(sent.remove).toBe(before);
-    const row = await screen.findByRole("row", {
-      name: new RegExp(strings["state.heldElsewhere"]),
-    });
-    expect(row).toBeInTheDocument();
+    expect(await within(await findLine(/ci-deploy/)).findByText(strings["state.heldElsewhere"])).toBeInTheDocument();
     expect(
       within(inspPane()).getByRole("link", { name: strings["op.openSender"] }),
     ).toHaveAttribute("href", expect.stringMatching(/\/account$/));
@@ -3525,7 +3468,7 @@ describe("keys page", () => {
     vi.mocked(showToast).mockClear();
     await renderPage(page, { state: "pendingOps" });
     await pauseFirstKey();
-    const row = await screen.findByRole("row", { name: /ci-deploy/ });
+    const row = await findLine(/ci-deploy/);
     await within(row).findByText(strings["state.unknown"]);
     await userEvent.click(
       await within(inspPane()).findByRole("button", { name: strings["action.checkAgain"] }),
@@ -3535,11 +3478,11 @@ describe("keys page", () => {
     const notYet = strings["op.notYet"].replace("{{name}}", "ci-deploy");
     await waitFor(() =>
       expect(
-        within(screen.getByRole("row", { name: /ci-deploy/ })).getByText(strings["said.notYet"]),
+        within(lineOf(/ci-deploy/)).getByText(strings["said.notYet"]),
       ).toBeInTheDocument(),
     );
     expect(
-      within(screen.getByRole("row", { name: /ci-deploy/ })).getByRole("status"),
+      within(lineOf(/ci-deploy/)).getByRole("status"),
     ).toHaveTextContent(notYet);
     expect(vi.mocked(showToast).mock.calls.map((c) => String(c[0].title))).not.toContain(notYet);
     expect(
@@ -3574,7 +3517,7 @@ describe("keys page", () => {
     expect(vi.mocked(showToast).mock.calls.map((c) => String(c[0].title))).not.toContain(notYet);
     expect(screen.queryByText(/nothing was deleted/)).toBeNull();
     await userEvent.keyboard("{Escape}");
-    const row = await screen.findByRole("row", { name: /ci-deploy/ });
+    const row = await findLine(/ci-deploy/);
     expect(await within(row).findByText(strings["said.notYet"])).toBeInTheDocument();
     expect(within(inspPane()).getByRole("button", { name: strings["action.checkAgain"] })).toBeInTheDocument();
   }, 40000);
@@ -3622,10 +3565,8 @@ describe("keys page", () => {
   });
   it("an SSH change Computers sent is shown with a way to Computers, and Keys neither checks nor dismisses it", async () => {
     await renderPage(page, { state: "sshNonePending" });
-    await userEvent.click(
-      await screen.findByRole("tab", { name: new RegExp(strings["tab.ssh"]) }),
-    );
-    await screen.findByText(strings["ssh.set"]);
+    await toView("ssh");
+    await findSshSet();
     const id =
       (fixtureWorld.computers as readonly { name: string; id: string }[]).find(
         (x) => x.name === "atlas",
@@ -3666,10 +3607,8 @@ describe("keys page", () => {
   }, 40000);
   it("another sender's SSH hold is read-only even when its identity looks like this page's", async () => {
     await renderPage(page, { state: "sshNonePending" });
-    await userEvent.click(
-      await screen.findByRole("tab", { name: new RegExp(strings["tab.ssh"]) }),
-    );
-    await screen.findByText(strings["ssh.set"]);
+    await toView("ssh");
+    await findSshSet();
     const id =
       (fixtureWorld.computers as readonly { name: string; id: string }[]).find(
         (x) => x.name === "atlas",
@@ -3701,6 +3640,7 @@ describe("keys page", () => {
         name: strings["action.new"],
       })[0] as HTMLElement,
     );
+    await openLimits(await screen.findByRole("dialog"));
     await userEvent.click(
       await screen.findByRole("button", { name: ipStrings["ipf.add"] }),
     );
@@ -3725,6 +3665,7 @@ describe("keys page", () => {
         name: strings["action.new"],
       })[0] as HTMLElement,
     );
+    await openLimits(await screen.findByRole("dialog"));
     await userEvent.click(
       await screen.findByRole("button", { name: ipStrings["ipf.add"] }),
     );
@@ -3772,7 +3713,7 @@ describe("keys page", () => {
     await renderPage(page, { state: "pauseOnce" });
     await pauseFirstKey();
     await within(
-      await screen.findByRole("row", { name: /ci-deploy/ }),
+      await findLine(/ci-deploy/),
     ).findByText(strings["state.unknown"]);
     const outside = within(inspPane()).getByRole("button", { name: strings["dismiss.act"] });
     await userEvent.click(outside);
@@ -3782,7 +3723,7 @@ describe("keys page", () => {
     );
     await waitFor(() =>
       expect(
-        within(screen.getByRole("row", { name: /ci-deploy/ })).queryByText(strings["state.unknown"]),
+        within(lineOf(/ci-deploy/)).queryByText(strings["state.unknown"]),
       ).toBeNull(),
     );
   }, 40000);
@@ -3884,7 +3825,7 @@ describe("keys page", () => {
     vi.mocked(showToast).mockClear();
     await renderPage(page, { state: "pauseCutNext" });
     await pauseFirstKey();
-    await within(await screen.findByRole("row", { name: /ci-deploy/ })).findByText(strings["state.unknown"]);
+    await within(await findLine(/ci-deploy/)).findByText(strings["state.unknown"]);
     const check = await within(inspPane()).findByRole("button", { name: strings["action.checkAgain"] });
     sent.cutList = 1;
     await userEvent.click(check);
@@ -3913,18 +3854,18 @@ describe("keys page", () => {
     vi.mocked(showToast).mockClear();
     await renderPage(page, { state: "pendingOps" });
     await pauseFirstKey();
-    const row = () => screen.getByRole("row", { name: /ci-deploy/ });
-    await within(await screen.findByRole("row", { name: /ci-deploy/ })).findByText(strings["state.unknown"]);
+    const row = () => lineOf(/ci-deploy/);
+    await within(await findLine(/ci-deploy/)).findByText(strings["state.unknown"]);
     await userEvent.click(await within(inspPane()).findByRole("button", { name: strings["action.checkAgain"] }));
     await waitFor(() => expect(within(row()).getByText(strings["said.notYet"])).toBeInTheDocument());
     // Another tab pauses another key; its answer is lost, so the rows are synced from core again.
-    const other = fixtureKeys.find((k) => k.alias !== "ci-deploy") as { id: string; alias: string };
+    const other = fixtureKeys.find((k) => k.alias === "sdk-readonly") as { id: string; alias: string };
     await act(async () => {
       await useSetEnabled()({ id: other.id, on: false });
     });
     await waitFor(() =>
       expect(
-        within(screen.getByRole("row", { name: new RegExp(other.alias) })).getByText(strings["state.unknown"]),
+        within(lineOf(new RegExp(other.alias))).getByText(strings["state.unknown"]),
       ).toBeInTheDocument(),
     );
     expect(within(row()).getByText(strings["said.notYet"])).toBeInTheDocument();

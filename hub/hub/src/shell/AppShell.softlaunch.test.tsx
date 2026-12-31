@@ -1,6 +1,7 @@
 // The soft-launch band in the real AppShell: the shell's first row, after the skip link and before the sidebar and the
 // top bar; its Support link goes to the Support page this load serves (plain text when it serves none); inert behind
 // the phone More drawer like the rest of the chrome; drawn on a live page only (fixtures show it on request alone).
+import '@app/fixtures';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
@@ -16,6 +17,7 @@ vi.mock('../ask', () => ({
   focusAsk: () => false,
   askHasFocus: () => false,
   useAskWaiting: () => false,
+  useOpenGates: () => new Set<string>(),
   useAskActivityLabel: () => ({ activity: null, label: '' }),
 }));
 

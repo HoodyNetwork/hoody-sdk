@@ -7,6 +7,7 @@
   "conv.add.url.desc": "Uma página web como arquivo",
   "conv.add.url.noComputer": "Quem lê a página é o computador do Bot, e ele não pode ser acessado daqui agora.",
   "add.note": "Arquivos de até {{max}}. Imagens podem ser maiores e são reduzidas. Nada é enviado ainda.",
+  "add.notePdf": "Arquivos de até {{max}}. PDFs e imagens podem ser maiores; as imagens são reduzidas. Nada é enviado ainda.",
   "add.large": "“{{name}}” é grande demais. Um arquivo pode ter até {{max}}. Peça ao Bot, com suas palavras, para abri-lo em {{computer}}.",
   "add.reach.realm": "Não está no realm deste Bot",
   "add.reach.list": "Não está na lista de computadores permitidos deste Bot. Você pode alterá-la nas configurações do Bot.",

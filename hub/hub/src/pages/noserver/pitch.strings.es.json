@@ -1,0 +1,23 @@
+{
+  "example": "Ejemplo",
+  "plans": "Ver planes",
+  "check": "Comprobar si puedes tener Free",
+  "claim": "Obtener tu servidor gratuito",
+  "ended": "Tu último servidor ha terminado.",
+  "price": "{{plan}}, {{price}} al mes",
+  "month": "{{price}} al mes",
+  "fact.computers": "{{n}} computadoras",
+  "fact.disk": "{{n}} GB de almacenamiento",
+  "fact.ram": "{{n}} GB de RAM",
+  "now": "Funciona sin servidor",
+  "now.ready": "Bots listos para usar",
+  "now.ready.why": "Mira lo que hacen",
+  "now.mail": "Correo",
+  "now.mail.why": "Un buzón que recibe",
+  "now.domain": "Buscar un dominio",
+  "now.domain.why": "Mira qué nombres están libres",
+  "now.board": "Tablero",
+  "now.board.why": "Páginas web lado a lado",
+  "now.vault": "Contraseñas",
+  "now.vault.why": "Guardadas para ti y tus agentes"
+}

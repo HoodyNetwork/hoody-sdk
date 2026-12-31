@@ -1,6 +1,6 @@
 // Vitest: a send or create whose answer never came is decided by Check again from its own key (found: it went; not
 // found: it did not, and the same key sends it once), and bulk actions in the conversation view act on the
-// conversations' messages, never on the conversation ids. Also the list's Show more, the reader's actions and its
+// conversations' messages, never on the conversation ids. Also the list's Older, the reader's actions and its
 // Report dialog, pictures without an image proxy, and the forward From list.
 import { describe, expect, it } from 'vitest';
 import { cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
@@ -8,6 +8,7 @@ import { answers, api, newKey, reply } from '@core';
 import { messagesBySource, messagesOf, proofOf } from './data';
 import { MB_MAIN, MB_WORK } from './fixtures';
 import { dataOf, parseBatchResult, parseMessage, parsePaged, parseThread } from './logic';
+import { go, idOf, inBar, inMailBar, lines, listed, mailMenu, replyButton } from './list.testkit';
 import page from './page';
 import { routes } from './routes';
 import strings from './strings.en.json';
@@ -67,7 +68,7 @@ describe('Check again by the held key', () => {
 
   it('in the page: a lost send shows its band, and Check again that finds it clears the band', async () => {
     const user = userEvent.setup();
-    await renderPage(page, { state: 'sendLanded', path: '/mail?new=1' });
+    const r = await renderPage(page, { state: 'sendLanded', path: '/mail?new=1' });
     const to = await screen.findByRole('textbox', { name: strings['compose.to'] }, { timeout: 5000 });
     await user.type(to, 'bob@example.test{Enter}');
     await user.type(screen.getByRole('textbox', { name: strings['compose.subject'] }), 'Hello');
@@ -76,15 +77,16 @@ describe('Check again by the held key', () => {
     await waitFor(() => expect(send.getAttribute('aria-disabled')).not.toBe('true'), { timeout: 5000 });
     await user.click(send);
     await waitFor(() => expect(screen.getAllByText(strings['held.send']).length).toBeGreaterThan(0), { timeout: 5000 });
-    // The band in the open Compose drawer (the page behind it is inert while the drawer is open).
-    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: strings['held.check'] }));
+    // The band in the writing window itself.
+    const written = { name: strings['compose.title'] };
+    await user.click(within(screen.getByRole('region', written)).getByRole('button', { name: strings['held.check'] }));
     await waitFor(() => expect(screen.queryAllByText(strings['held.send'])).toHaveLength(0), { timeout: 5000 });
-    // The proved verdict closed that draft; it never closes the next one.
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), { timeout: 5000 });
-    await user.click(screen.getAllByRole('button', { name: strings['compose'] })[0]!);
+    // The proved verdict closed that draft; it never closes the next one (the menu's Compose opens this address).
+    await waitFor(() => expect(screen.queryByRole('region', written)).toBeNull(), { timeout: 5000 });
+    await go(r, '/mail?new=1');
     await screen.findByRole('textbox', { name: strings['compose.to'] }, { timeout: 5000 });
-    await new Promise((r) => setTimeout(r, 300));
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    await new Promise((ok) => setTimeout(ok, 300));
+    expect(screen.getByRole('region', written)).toBeInTheDocument();
     cleanup();
   });
 
@@ -93,7 +95,7 @@ describe('Check again by the held key', () => {
     await renderPage(page, { state: 'sendsCapped', path: '/mail?new=1' });
     const to = await screen.findByRole('textbox', { name: strings['compose.to'] }, { timeout: 5000 });
     await user.type(to, 'bob@example.test{Enter}');
-    await waitFor(() => expect(within(screen.getByRole('dialog')).getAllByText(strings['compose.capFull']).length).toBeGreaterThan(0), { timeout: 5000 });
+    await waitFor(() => expect(within(screen.getByRole('region', { name: strings['compose.title'] })).getAllByText(strings['compose.capFull']).length).toBeGreaterThan(0), { timeout: 5000 });
     expect(screen.getByRole('button', { name: strings['compose.send'] }).getAttribute('aria-disabled')).toBe('true');
     cleanup();
   });
@@ -144,49 +146,48 @@ describe('bulk actions in the conversation view', () => {
 
 const WAIT = { timeout: 5000 };
 const folderOf = async (mb: string, mid: string) => parseMessage(dataOf(await api(routes.message, { params: { id: mb, mid } })))?.folder;
-/** The open reader's own action menu: the ⋯ in the header of the pane that holds the conversation. */
-async function readerMenu(user: ReturnType<typeof userEvent.setup>): Promise<void> {
-  await screen.findByRole('button', { name: strings['reader.reply'] }, WAIT);
-  // The pane's own header: the nearest one outside the conversation (each email has its own inside it).
-  const list = await screen.findByRole('list', { name: strings['reader.thread'] }, WAIT);
-  let head: Element | undefined;
-  for (let p = list.parentElement; p && !head; p = p.parentElement) head = [...p.querySelectorAll('header')].find((h) => !list.contains(h));
-  await user.click(within(head as HTMLElement).getAllByRole('button', { name: /more|actions|⋯/i })[0]!);
+/** The opened email's own menu, once the email is read. */
+async function readerMenu(): Promise<void> {
+  await screen.findByRole('button', { name: strings['reader.forward'] }, WAIT);
+  await mailMenu();
 }
 
-describe('the mail list: Show more', () => {
-  it('reads the next page on Show more', async () => {
+describe('the mail list: Older', () => {
+  const older = () => inBar(strings['inbox.older']);
+  it('reads the emails after the first ones', async () => {
     const user = userEvent.setup();
     await renderPage(page, { path: '/mail?group=0' });
-    const more = await screen.findByRole('button', { name: /show more/i }, WAIT);
-    const before = screen.getAllByRole('row').length;
-    await user.click(more);
-    await waitFor(() => expect(screen.getAllByRole('row').length).toBeGreaterThan(before), WAIT);
+    await listed();
+    const before = lines().map(idOf);
+    await user.click(await older());
+    // Older ones stand there: below the first ones on a page that was not full, else on a page of their own.
+    await waitFor(() => expect(lines().map(idOf).some((id) => !before.includes(id))).toBe(true), WAIT);
     cleanup();
   });
 
-  it('a later page that fails says so with Try again, and the first page stays', async () => {
+  it('older emails that cannot be read say so with Try again, and the first ones stay', async () => {
     const user = userEvent.setup();
     await renderPage(page, { state: 'laterPageFails', path: '/mail?group=0' });
-    const more = await screen.findByRole('button', { name: /show more/i }, WAIT);
-    const before = screen.getAllByRole('row').length;
-    await user.click(more);
+    await listed();
+    const before = lines().map(idOf);
+    await user.click(await older());
     expect(await screen.findByText(strings['list.moreFailed'], undefined, WAIT)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: strings['list.moreAgain'] })).toBeInTheDocument();
-    expect(screen.getAllByRole('row').length).toBe(before);
+    expect(lines().map(idOf)).toEqual(before);
     cleanup();
   });
 
   it('a cursor the server no longer knows (the mailbox set changed) starts the list again from page 1, with no error', async () => {
     const user = userEvent.setup();
     await renderPage(page, { state: 'cursorGone', path: '/mail?group=0' });
-    const more = await screen.findByRole('button', { name: /show more/i }, WAIT);
-    const before = screen.getAllByRole('row').length;
-    await user.click(more);
-    await waitFor(() => expect(screen.getByRole('button', { name: /show more/i })).toBeEnabled(), WAIT);
+    await listed();
+    const before = lines().map(idOf);
+    await user.click(await older());
+    await new Promise((ok) => setTimeout(ok, 500));
+    await waitFor(async () => expect((await older()).getAttribute('aria-disabled')).not.toBe('true'), WAIT);
     expect(screen.queryByText(strings['list.moreFailed'])).toBeNull();
     expect(screen.queryByRole('alert')).toBeNull();
-    expect(screen.getAllByRole('row').length).toBe(before);
+    expect(lines().map(idOf)).toEqual(before);
     cleanup();
   });
 });
@@ -213,7 +214,7 @@ describe('the reader', () => {
     expect(await screen.findByRole('button', { name: strings['images.show'] }, WAIT)).toBeInTheDocument();
     cleanup();
     await renderPage(page, { state: 'noImageProxy', path: `/mail?sel=${MB_MAIN}%2Ft0001` });
-    await screen.findByRole('button', { name: strings['reader.reply'] }, WAIT);
+    await replyButton();
     expect(screen.queryByRole('button', { name: strings['images.show'] })).toBeNull();
     cleanup();
   });
@@ -221,9 +222,9 @@ describe('the reader', () => {
   it('Spam moves an inbox email to Spam', async () => {
     const user = userEvent.setup();
     await renderPage(page, { path: `/mail?group=0&sel=${MB_MAIN}/m0001` });
-    await readerMenu(user);
-    expect(screen.queryByRole('menuitem', { name: strings['reader.notSpam'] })).toBeNull();
-    await user.click(await screen.findByRole('menuitem', { name: strings['reader.spam'] }, WAIT));
+    await replyButton();
+    expect(screen.queryByRole('button', { name: strings['reader.notSpam'] })).toBeNull();
+    await user.click(await inMailBar(strings['reader.spam']));
     await waitFor(async () => expect(await folderOf(MB_MAIN, 'm0001')).toBe('spam'), WAIT);
     cleanup();
   });
@@ -231,12 +232,13 @@ describe('the reader', () => {
   it('Not spam moves a spam email back to the inbox', async () => {
     const user = userEvent.setup();
     await renderPage(page, { path: `/mail?group=0&box=spam&sel=${MB_MAIN}/m0018` });
-    await readerMenu(user);
+    await readerMenu();
     await screen.findByRole('menuitem', { name: strings['reader.eml'] }, WAIT);
     expect(screen.queryByRole('menuitem', { name: strings['reader.spam'] })).toBeNull();
     await user.keyboard('{Escape}');
-    // Not spam is the Spam folder's way out, in the reader's footer.
-    await user.click((await screen.findAllByRole('button', { name: strings['reader.notSpam'] }, WAIT)).at(-1)!);
+    expect(screen.queryByRole('button', { name: strings['reader.spam'] })).toBeNull();
+    // Not spam is the Spam folder's way out, in the bar above the email.
+    await user.click(await inMailBar(strings['reader.notSpam']));
     await waitFor(async () => expect(await folderOf(MB_MAIN, 'm0018')).toBe('inbox'), WAIT);
     cleanup();
   });
@@ -244,12 +246,13 @@ describe('the reader', () => {
   it('a held email offers Move to Inbox and Allow sender, never Spam', async () => {
     const user = userEvent.setup();
     await renderPage(page, { path: `/mail?group=0&box=held&sel=${MB_WORK}/m0020` });
-    await readerMenu(user);
+    await readerMenu();
     expect(await screen.findByRole('menuitem', { name: strings['reader.allowSender'] }, WAIT)).toBeInTheDocument();
     expect(screen.queryByRole('menuitem', { name: strings['reader.spam'] })).toBeNull();
     await user.keyboard('{Escape}');
-    // Move to Inbox is Held's way out, in the reader's footer.
-    await user.click((await screen.findAllByRole('button', { name: strings['reader.toInbox'] }, WAIT)).at(-1)!);
+    expect(screen.queryByRole('button', { name: strings['reader.spam'] })).toBeNull();
+    // Letting it in is Held's way out, in the bar above the email.
+    await user.click(await inMailBar(strings['inbox.letIn']));
     await waitFor(async () => expect(await folderOf(MB_WORK, 'm0020')).toBe('inbox'), WAIT);
     cleanup();
   });
@@ -257,7 +260,7 @@ describe('the reader', () => {
   it('Report: the four kinds, sent with the one picked; the email moves to Spam', async () => {
     const user = userEvent.setup();
     await renderPage(page, { path: `/mail?group=0&sel=${MB_MAIN}/m0001` });
-    await readerMenu(user);
+    await readerMenu();
     await user.click(await screen.findByRole('menuitem', { name: strings['reader.report'] }, WAIT));
     const d = await screen.findByRole('alertdialog', { name: strings['report.title'] }, WAIT).catch(() => screen.findByRole('dialog', { name: strings['report.title'] }, WAIT));
     for (const k of ['spam', 'phishing', 'malware', 'other'] as const) expect(within(d).getByRole('radio', { name: strings[`report.kinds.${k}`] })).toBeInTheDocument();
@@ -272,10 +275,10 @@ describe('forward', () => {
   it('From lists the mailbox and its active aliases only', async () => {
     const user = userEvent.setup();
     await renderPage(page, { path: `/mail?fwd=${MB_MAIN}/m0001` });
-    const d = await screen.findByRole('dialog', { name: strings['compose.forwardTitle'] }, WAIT);
+    const d = await screen.findByRole('region', { name: strings['compose.forwardTitle'] }, WAIT);
     // The From picker shows once the mailbox's aliases are read (one address to send from shows none).
     await user.click(await within(d).findByRole('button', { name: new RegExp(strings['compose.from']) }, WAIT));
-    expect(await screen.findByRole('option', { name: /^shop@/ }, WAIT)).toBeInTheDocument();
+    expect(await screen.findByRole('option', { name: /^signups@/ }, WAIT)).toBeInTheDocument();
     expect(screen.queryByRole('option', { name: /^invoices@/ })).toBeNull();
     cleanup();
   });

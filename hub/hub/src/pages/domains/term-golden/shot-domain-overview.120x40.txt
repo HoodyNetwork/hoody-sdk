@@ -10,7 +10,7 @@
  Vault                 │  Email        Get email at this domain. · Set up email ›
                        │  Bots         Connect a Bot’s web app. · Open Bots ›
 On atlas ▾             │
- Programs              │  ── Renewal · Nameservers ────────────────────────────────────────────────────────────────────
+ Programs & apps       │  ── Renewal · Nameservers ────────────────────────────────────────────────────────────────────
  Schedules             │
  Scripts               │  Renewal                                                                     [↻ Renew now] [⋯]
  Logs                  │  Auto-renew     On · renews Nov 25, 2026         Renewal price  $16.99 a year

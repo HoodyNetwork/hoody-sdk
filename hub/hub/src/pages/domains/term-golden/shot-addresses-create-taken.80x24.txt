@@ -10,7 +10,7 @@
  [ ] The app serves HTTPS itself
 
  Name
- ┃ taken-shop                                                     [Random name]
+ ┃ taken-app                                                      [Random name]
  ✗ This name is already taken.
 
 

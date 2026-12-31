@@ -1,0 +1,9 @@
+{
+  "anyone": "Alle mit dem Link können ihn öffnen.",
+  "some": "Nur Personen, denen die Zugriffsregeln es erlauben, können ihn öffnen.",
+  "own": "Die Zugriffsregeln bestimmen, wer ihn öffnen kann.",
+  "nobody": "Niemand kann ihn öffnen, dieser Computer ist privat.",
+  "unknown": "Gerade ist nicht feststellbar, wer ihn öffnen kann. Zugriffsregeln könnten Personen aussperren.",
+  "reading": "Es wird geprüft, wer ihn öffnen kann…",
+  "general": "Alle mit dem Link können ihn öffnen, sofern Zugriffsregeln es nicht verhindern."
+}

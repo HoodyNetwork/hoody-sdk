@@ -50,10 +50,7 @@ async function show(bot: BotView): Promise<void> {
     await router.load();
   });
   await flush();
-  await openFold();
 }
-/** The setting stands under "More for experts". */
-const openFold = () => userEvent.click(screen.getByRole('button', { name: new RegExp(`^${strings['experts.title']}`) }));
 beforeEach(() => {
   boot({ realm: R1 });
   queryClient.clear();
@@ -70,14 +67,13 @@ const pickMode = async (label: string) => {
   await userEvent.click(await screen.findByRole('option', { name: label }));
   await flush();
 };
-const limit = () => screen.getByRole('textbox', { name: new RegExp(`^${strings['workers.parallel.max']}`) }) as HTMLInputElement;
-const queryLimit = () => screen.queryByRole('textbox', { name: new RegExp(`^${strings['workers.parallel.max']}`) });
+const limit = () => screen.getByRole('button', { name: new RegExp(strings['workers.parallel.max']) });
+const queryLimit = () => screen.queryByRole('button', { name: new RegExp(strings['workers.parallel.max']) });
 const save = () => screen.getByRole('button', { name: /^Save/ });
 const querySave = () => screen.queryByRole('button', { name: /^Save/ });
-const setLimit = async (text: string) => {
-  await userEvent.clear(limit());
-  if (text !== '') await userEvent.type(limit(), text);
-  await userEvent.tab();
+const setLimit = async (label: string) => {
+  await userEvent.click(limit());
+  await userEvent.click(await screen.findByRole('option', { name: label }));
   await flush();
 };
 
@@ -103,15 +99,14 @@ async function host(first: BotView, answer: Parameters<typeof Host>[0]['answer']
     await router.load();
   });
   await flush();
-  await openFold();
 }
 
 describe('the setting', () => {
   it('unset reads as the helper\'s agent deciding, with no limit of the Bot\'s own, and is nothing to save', async () => {
     await show(botWith(unset));
-    expect(screen.getByRole('group', { name: strings['workers.parallel.title'] })).toBeInTheDocument();
-    expect(modeButton().textContent).toContain(strings['workers.parallel.agent']);
-    expect(limit().value).toBe('');
+    expect(screen.getByRole('group', { name: strings['helpers.g.limits'] })).toBeInTheDocument();
+    expect(modeButton()).toHaveTextContent(strings['workers.parallel.agent']);
+    expect(limit()).toHaveTextContent(strings['workers.parallel.agent']);
     expect(querySave()).toBeNull();
   });
 
@@ -137,13 +132,13 @@ describe('the setting', () => {
     await show(botWith({ ...unset, parallel: { mode: 'off', max: 3 } }));
     expect(modeButton().textContent).toContain(strings['workers.parallel.off']);
     await pickMode(strings['workers.parallel.agent']);
-    expect(limit().value).toBe('3');
+    expect(limit()).toHaveTextContent('3');
     await userEvent.click(save());
     await flush();
     expect(sent[0]?.patch).toEqual({ parallel_helpers: null });
   });
 
-  it('a limit typed is sent as a number; 0 is no limit; emptied is null', async () => {
+  it('a limit picked is sent as a number; "No limit" as 0; the agent\'s own setting as null', async () => {
     await show(botWith(unset));
     await setLimit('4');
     await userEvent.click(save());
@@ -152,26 +147,25 @@ describe('the setting', () => {
     cleanup();
     sent = [];
     await show(botWith(unset));
-    await setLimit('0');
+    await setLimit(strings['workers.parallel.max.none']);
     await userEvent.click(save());
     await flush();
     expect(sent[0]?.patch).toEqual({ max_parallel_helpers: 0 });
     cleanup();
     sent = [];
     await show(botWith({ ...unset, parallel: { mode: 'auto', max: 5 } }));
-    await setLimit('');
+    await setLimit(strings['workers.parallel.agent']);
     await userEvent.click(save());
     await flush();
     expect(sent[0]?.patch).toEqual({ max_parallel_helpers: null });
   });
 
-  it('a limit above 16 is held at 16', async () => {
-    await show(botWith(unset));
-    await setLimit('40');
-    expect(limit().value).toBe('16');
-    await userEvent.click(save());
-    await flush();
-    expect(sent[0]?.patch).toEqual({ max_parallel_helpers: 16 });
+  it('the numbers go from 1 to 16; a held one outside them stays in the list', async () => {
+    await show(botWith({ ...unset, parallel: { mode: 'auto', max: 40 } }));
+    expect(limit()).toHaveTextContent('40');
+    expect(querySave()).toBeNull();
+    await userEvent.click(limit());
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([strings['workers.parallel.agent'], strings['workers.parallel.max.none'], ...Array.from({ length: 16 }, (_, i) => String(i + 1)), '40']);
   });
 
   it('the limit and the mode are described by their rows\' help', async () => {
@@ -196,7 +190,6 @@ describe('what the agent may not do', () => {
     await flush();
     expect(screen.getByText(strings['workers.refused.max_parallel_helpers'])).toBeVisible();
     expect(limit()).toHaveAccessibleDescription(expect.stringContaining(strings['workers.refused.max_parallel_helpers']));
-    expect(limit().value).toBe('2');
-    expect(limit()).toHaveAttribute('aria-invalid', 'true');
+    expect(limit()).toHaveTextContent('2');
   });
 });

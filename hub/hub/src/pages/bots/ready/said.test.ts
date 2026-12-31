@@ -44,8 +44,9 @@ describe('the English words', () => {
   });
 });
 
-/** What must read the same in every language: web addresses, files and paths, amounts, times of the day. */
-const facts = (text: string): string[] => (text.match(/https?:\/\/[\w./-]*[\w/]|\b[\w-]+\.(?:pdf|example)\b|\/var\/[\w/]+|\b\d+\.\d\d\b|\b\d?\d:\d\d\b|\b030\s23125\s042\b/g) ?? []).map((fact) => fact.replace(/\s/g, ' ')).sort();
+/** What must read the same in every language: web addresses, files and paths, amounts (with the language's own decimal sign), times of the
+ *  day. */
+const facts = (text: string): string[] => (text.match(/https?:\/\/[\w./-]*[\w/]|\b[\w-]+\.(?:pdf|example)\b|\/var\/[\w/]+|\b\d+[.,]\d\d\b|\b\d?\d:\d\d\b|\b030\s23125\s042\b/g) ?? []).map((fact) => fact.replace(/\s/g, ' ').replace(/^(\d+),(\d\d)$/, '$1.$2')).sort();
 
 describe.each(TRANSLATIONS)('the words in %s', (tag) => {
   const words = read(tag);
@@ -57,10 +58,10 @@ describe.each(TRANSLATIONS)('the words in %s', (tag) => {
   it('keep every amount, time, address and file of an example', () => {
     for (const key of EXAMPLES) expect({ key, facts: facts(words[key]) }).toEqual({ key, facts: facts(en[key]) });
   });
-  it('write an example one statement to a line, with nothing empty and no space at an end', () => {
+  it('write an example one statement to a line, as many as in English, with nothing empty and no space at an end', () => {
     for (const key of EXAMPLES) {
       const lines = messageLines(words[key]).split('\n');
-      expect(lines.length, key).toBeGreaterThan(1);
+      expect(lines.length, key).toBe(messageLines(en[key]).split('\n').length);
       expect(lines.filter((line) => line === '' || line !== line.trim()), key).toEqual([]);
     }
   });

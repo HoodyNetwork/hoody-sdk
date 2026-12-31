@@ -1,7 +1,7 @@
 // Vitest: on a Computers card the access reads as a state, as Running beside it: a kit status pill (StatusToggle with no
 // pressed state) in its state's tone, never a secondary Button with an end chevron. It stays one focusable button that
-// opens the access popover. With no access rules the pill is in the warning tone, and the popover says what an open
-// computer asks of you (trust every device and network that sees its address, DNS included) and offers Set access rules.
+// opens the access popover. With no access rules the pill is in the warning tone, and the popover says that anyone who has
+// the address can open the computer's programs, recommends access rules, and offers Set access rules.
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen, userEvent, within } from '@app/testing';
 import { interpolate } from '@kit';
@@ -46,8 +46,33 @@ describe('a rule that lets every address in', () => {
   it('an IPv6 range lets nobody in at the proxy: shown as written, never Everyone', () => {
     const rules = rulesFrom({ data: { project: 'p', computer: 'c', file_version: 1, default: 'deny', groups: { six: { type: 'ip', range: '::/0' } }, permissions: { six: { http: [8080] } } } })!;
     const text = render(<WhoList rules={rules} label="Rules" />).container.textContent ?? '';
-    expect(text).not.toContain(drawer['acc.who.everyone']);
+    // Everybody else needs a rule; no row lets everybody in, and this one says that it counts for nobody.
+    expect(text.split(drawer['acc.who.everyone'])).toHaveLength(2);
+    expect(text).toContain(`${drawer['acc.who.else']} ${drawer['acc.who.can']} ${drawer['acc.who.raw.shut']}`);
+    expect(text).toContain(drawer['acc.who.rangeBad']);
     expect(text).toContain('::/0');
+  });
+
+  it('the check stands only where who gets in is worked out, never beside a rule as written', () => {
+    const doc = (o: object) => rulesFrom({ data: { project: 'p', computer: 'c', file_version: 1, default: 'deny', groups: {}, permissions: {}, ...o } })!;
+    const office = { groups: { office: { type: 'ip', range: '198.51.100.0/24' } }, permissions: { office: { '*': true, logs: true } } };
+    // Each answer's own signs: the one before the name says who it is.
+    const signs = (rules: ReturnType<typeof doc>, beside: 'no' | 'inherits' = 'no') => {
+      const { container, unmount } = render(<WhoList rules={rules} label="Rules" beside={beside} />);
+      const each = [...container.querySelectorAll('li')].map((x) => x.lastElementChild!.querySelectorAll('svg').length);
+      unmount();
+      return each;
+    };
+    expect(signs(doc(office))).toEqual([1, 1]);
+    // The project's own table, and a script on each visit, which may turn anybody away.
+    expect(signs(doc(office), 'inherits')).toEqual([0, 0]);
+    expect(signs({ ...doc(office), hooks: 1 })).toEqual([0, 0]);
+    // An http without a port has no say: the rows are worked out all the same.
+    expect(signs(doc({ groups: { all: { type: 'ip', range: '0.0.0.0/0' } }, permissions: { all: { http: true, https: [8443] } } }))).toEqual([1]);
+    // The script is told beside rules that name none.
+    const { container } = render(<WhoList rules={doc(office)} label="Rules" scripts={1} />);
+    expect(container.querySelector('[data-settled]')).toBeNull();
+    expect(signs(doc({ groups: { six: { type: 'ip', range: '::/0' } }, permissions: { six: { http: [8080] }, gone: { terminal: true } } }))).toEqual([0, 0, 0]);
   });
 });
 
@@ -70,6 +95,22 @@ describe('the question before replacing rules', () => {
     expect(ask({ team: password }, { team: { t: true } })).toBe(true);
   });
 });
+
+/** In every language: anyone who has the address can open the programs, and rules choose who gets in. */
+const SAYS: Readonly<Record<string, readonly [anyone: RegExp, getsIn: RegExp]>> = {
+  ar: [/يمكن لأي شخص لديه عنوان .*فتح برامجه/, /من يدخل/],
+  de: [/^Wer die Adresse .*kennt, kann die Programme .*öffnen/, /wer hineinkommt/],
+  en: [/^Anyone who has the address .*can open its programs/, /who gets in/],
+  es: [/^Quien tenga la dirección .*puede abrir sus programas/, /quién entra/],
+  fr: [/^Toute personne qui possède l’adresse .*peut ouvrir ses programmes/, /qui peut entrer/],
+  id: [/^Siapa pun yang memiliki alamat .*dapat membuka programnya/, /siapa yang bisa masuk/],
+  it: [/^Chiunque abbia l’indirizzo .*può aprirne i programmi/, /chi entra/],
+  ja: [/アドレスを知っている人は誰でも、プログラムを開けます/, /開ける人を自分で選べる/],
+  ko: [/주소를 아는 사람은 누구나 .*프로그램을 열 수 있어요/, /누가 들어올지/],
+  'pt-BR': [/^Qualquer pessoa com o endereço .*pode abrir os programas/, /quem entra/],
+  tr: [/adresini bilen herkes programlarını açabilir/, /Kimin girebileceğini/],
+  'zh-Hans': [/任何知道 .*地址的人都可以打开它的程序/, /谁可以进入/],
+};
 
 describe('computers card: the access is a status pill', () => {
   it('no rules: one button named by its state, drawn as the kit status pill in the warning tone, no chevron button', () => {
@@ -97,7 +138,7 @@ describe('computers card: the access is a status pill', () => {
     expect(pill.className).not.toMatch(/\bwarn\b/);
   });
 
-  it('a click opens the explanation: trust, DNS, and Set access rules opens the rules', async () => {
+  it('a click opens the explanation: anyone with the address gets in, rules are recommended, and Set access rules opens them', async () => {
     const onView = vi.fn();
     render(<AccessLock computer={open} worded onView={onView} />);
     await userEvent.click(screen.getByRole('button', { name: openName }));
@@ -105,9 +146,8 @@ describe('computers card: the access is a status pill', () => {
     expect(pop).toHaveTextContent(strings['access.open']);
     const body = interpolate(strings['access.open.body'], { name: 'cedar' });
     expect(pop).toHaveTextContent(body);
-    expect(body).toMatch(/\btrust\b/);
-    expect(body).toMatch(/\bDNS\b/);
-    expect(body).toMatch(/\bcedar\b/);
+    // Who gets in comes first, in plain words, and then what to do about it.
+    expect(body).toMatch(/^Anyone who has the address of cedar can open its programs\. .*\brecommend access rules\b/);
     await userEvent.click(within(pop).getByRole('button', { name: strings['access.setRules'] }));
     expect(onView).toHaveBeenCalledTimes(1);
   });
@@ -129,14 +169,16 @@ describe('computers card: the access is a status pill', () => {
     expect(within(pop).queryByRole('button', { name: strings['access.setRules'] })).toBeNull();
   });
 
-  it('every language keeps the open body whole: its {{name}} slot, and DNS by name', async () => {
+  it('every language says it whole: whose address, that anyone who has it can open the programs, and that rules choose who gets in', async () => {
     const langs = import.meta.glob<{ default: Record<string, string> }>('./strings.*.json', { eager: true });
     const tags = Object.keys(langs);
     expect(tags.length).toBe(12);
     for (const [file, m] of Object.entries(langs)) {
       const v = m.default['access.open.body'] ?? '';
       expect(v, file).toContain('{{name}}');
-      expect(v, file).toContain('DNS');
+      const [anyone, getsIn] = SAYS[/strings\.(.+)\.json$/.exec(file)![1]!]!;
+      expect(v, file).toMatch(anyone);
+      expect(v, file).toMatch(getsIn);
       expect(m.default['access.setRules'], file).toBeTruthy();
       expect(m.default['access.short.open'], file).toBe(m.default['access.open']);
     }

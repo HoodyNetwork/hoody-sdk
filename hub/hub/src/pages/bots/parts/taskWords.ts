@@ -4,16 +4,18 @@
 import { runLine, runningWords, type RunView } from '@ask/io';
 import type { Translate } from '@kit';
 import type { Delegate } from '../data';
+import { lineTool } from '../gateWhole';
 import { plainLine, scrubSecrets } from '../logic';
 import { elapsedOf, type BackgroundWords, type Elapsed, type StateWord, type StepWord, type TaskLine } from '../task.logic';
 import type strings from '../strings.en.json';
-import { reportLine } from './taskReport.pure';
+import { reportLine, reportOf } from './taskReport.pure';
 
 type T = Translate<typeof strings>;
 
-/** A task's title as shown: one line, secrets hidden, "Untitled task" for none. */
+/** A task's title: on one line, secrets hidden, "Untitled task" for none. Whole up to a length no title has: the place that shows it
+ *  cuts it by its own width. */
 export function taskTitle(task: Pick<Delegate, 'title'>, t: T): string {
-  return plainLine(scrubSecrets(task.title), 80) || t('work.untitled');
+  return plainLine(scrubSecrets(task.title), 400) || t('work.untitled');
 }
 
 const STEP_KEY: Record<StepWord, 'work.step.command' | 'work.step.read' | 'work.step.write' | 'work.step.web' | 'work.step.workflow' | 'work.step.other' | 'work.step.model'> = {
@@ -25,6 +27,10 @@ export const STATE_KEY: Record<StateWord, `work.state.${StateWord}`> = {
   working: 'work.state.working', waiting: 'work.state.waiting', question: 'work.state.question', needsYou: 'work.state.needsYou',
   idle: 'work.state.idle', stopping: 'work.state.stopping', closed: 'work.state.closed',
 };
+
+/** Its work is over and its last report says that it failed. */
+export const taskFailed = (d: Pick<Delegate, 'state' | 'lastReport'>): boolean =>
+  (d.state === 'idle' || d.state === 'closed') && !!d.lastReport && reportOf(d.lastReport, { short: true }).state === 'failed';
 
 /** An elapsed time in words ("4 min", "2 hr", "3 days", "Less than a minute"). */
 export function elapsedWords(e: Elapsed, t: T): string {
@@ -46,7 +52,8 @@ export function stepWords(word: StepWord, since: string, t: T, now: number, run?
 export function taskLineWords(line: TaskLine | null, t: T, now: number): string {
   if (!line) return '';
   if (line.kind === 'asks') {
-    const summary = plainLine(scrubSecrets(line.summary), 140);
+    // A command is named, not begun: its first words say little, and its card has all of it.
+    const summary = lineTool(line.summary) === 'bash' ? t('work.asksCommand') : plainLine(scrubSecrets(line.summary), 140);
     return line.more > 0 ? t('work.waitingMore', { summary, count: line.more }) : summary;
   }
   if (line.kind === 'report') return t('work.step.report', { report: reportLine(line.report, 140) });

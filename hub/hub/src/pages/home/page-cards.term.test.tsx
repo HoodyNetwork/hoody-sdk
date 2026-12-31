@@ -22,7 +22,7 @@ function clean(): void {
 
 for (const [cols, rows] of [[120, 40], [200, 50]] as const) { // the whole list on one screen
   test(`${cols}x${rows}: Customize lists the cards other pages contribute, each with its switch`, async () => {
-    s = await renderPage({ page: 'home', path: '/home?customize=1', cols, rows });
+    s = await renderPage({ page: 'home', path: '/overview?customize=1', cols, rows });
     const frame = await s.settle();
     clean();
     const lines = frame.split('\n');

@@ -3,14 +3,15 @@
 // It shows in the open sidebar, as an icon with a tooltip on the collapsed rail, and at the same
 // spot in the phone menu sheet; the keyboard reaches and opens it.
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { render } from './oneColumn.testkit';
 import userEvent from '@testing-library/user-event';
 import { RouterProvider as AriaRouterProvider } from 'react-aria-components';
 import { describe, expect, it, vi } from 'vitest';
 import type { PageManifest } from '@kit/page';
 import { ShellDataProvider } from './context';
 import { PagesProvider } from './pageLinks';
-import { Sidebar } from './Sidebar';
+import { Sidebar } from './oneColumn.testkit';
 
 const pg = (id: string, group?: string) =>
   ({ id, path: `/${id}`, title: id, strings: { [id]: id }, load: async () => ({ default: () => null }), status: 'ready', ...(group ? { nav: { group, order: 1, label: id } } : {}) }) as unknown as PageManifest;
@@ -61,7 +62,7 @@ describe('Sidebar press feedback', () => {
     { target: '/logs', collapsed: true },
     { target: '/billing', drawer: true },
     { target: '/guide' },
-    { target: '/billing?view=servers' },
+    { target: '/billing?view=plans' },
     { target: '/billing?view=plans#plans', offerUpgrade: true },
   ])('selects $target during the press and restores the original row when blocked', async ({ target, ...layout }) => {
     const start = target === '/files' ? '/home' : '/files';
@@ -112,13 +113,13 @@ describe('Sidebar "Rent servers"', () => {
     expect(screen.queryByRole('link', { name: /Rent servers|Upgrade/ })).toBeNull();
   });
 
-  it('links to the Bare metal view inside the Hub when it is served', async () => {
+  it('links to the Plans view inside the Hub when Billing is served', async () => {
     const { link } = await mount([pg('home', 'main'), pg('billing', 'account'), HELP]);
-    expect(link()).toHaveAttribute('href', '/billing?view=servers');
+    expect(link()).toHaveAttribute('href', '/billing?view=plans');
     expectHostIcon(link());
   });
 
-  it('is absent while the Bare metal view is hidden: no Not Found link, no link to another Hub', async () => {
+  it('is absent while Billing is hidden:no Not Found link, no link to another Hub', async () => {
     await mount([pg('home', 'main'), HELP]);
     expect(screen.queryByRole('link', { name: 'Rent servers' })).toBeNull();
     expect(screen.getAllByRole('link').map((a) => a.getAttribute('href')).some((h) => h?.startsWith('/auth/'))).toBe(false);
@@ -128,7 +129,7 @@ describe('Sidebar "Rent servers"', () => {
     await mount([pg('home', 'main'), pg('billing', 'account'), HELP]);
     const nav = screen.getByRole('navigation', { name: 'Main navigation' });
     const links = within(nav).getAllByRole('link');
-    const rent = links.findIndex((l) => l.getAttribute('href') === '/billing?view=servers' && l.textContent?.includes('Rent servers'));
+    const rent = links.findIndex((l) => l.getAttribute('href') === '/billing?view=plans' && l.textContent?.includes('Rent servers'));
     const home = links.findIndex((l) => l.getAttribute('href') === '/home');
     const guide = links.findIndex((l) => l.getAttribute('href') === '/guide');
     expect(rent).toBeGreaterThan(home);
@@ -150,11 +151,11 @@ describe('Sidebar "Rent servers"', () => {
 
   it('is in the phone menu sheet at the same spot', async () => {
     const { link } = await mount([pg('home', 'main'), pg('billing', 'account'), HELP], { drawer: true });
-    expect(link()).toHaveAttribute('href', '/billing?view=servers');
+    expect(link()).toHaveAttribute('href', '/billing?view=plans');
     expectHostIcon(link());
   });
 
-  it('the keyboard reaches it and Enter opens the Bare metal view', async () => {
+  it('the keyboard reaches it and Enter opens the Plans view', async () => {
     const user = userEvent.setup();
     const { link, router, onNavigate } = await mount([pg('home', 'main'), pg('billing', 'account'), HELP]);
     for (let i = 0; i < 10 && document.activeElement !== link(); i += 1) await user.tab();
@@ -162,7 +163,7 @@ describe('Sidebar "Rent servers"', () => {
     expect(link()).toHaveAttribute('data-focus-visible');
     await user.keyboard('{Enter}');
     await waitFor(() => expect(router.state.location.pathname).toBe('/billing'));
-    expect(router.state.location.search).toMatchObject({ view: 'servers' });
+    expect(router.state.location.search).toMatchObject({ view: 'plans' });
     expect(onNavigate).toHaveBeenCalled();
   });
 });

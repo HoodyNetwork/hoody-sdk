@@ -63,7 +63,8 @@ export interface HooksList {
  * The hooks of a place. Entering opens the settings session (once), then lists on it. A list the agent says no session is behind
  * (404/410) replaces the session ONCE for this place and lists again; a second loss shows as an error, never a loop. Until the new
  * session has answered, the last good read stands: an agent that was restarted forgets its sessions, and an editor that is open over
- * the list must keep what was typed in it.
+ * the list must keep what was typed in it. It stands under the error too, when that agent does not answer yet or gives no session:
+ * `reload` (the person's press) then tries for a session once more.
  */
 export function useHooksList(at: SettingsAt | null, hold: Hold | null): HooksList {
   const [sid, setSid] = useState<string | null>(null);
@@ -99,7 +100,11 @@ export function useHooksList(at: SettingsAt | null, hold: Hold | null): HooksLis
       (e: unknown) => { if (e instanceof SessionError && e.kind !== 'superseded') setSessionError(e); },
     );
   }, [err, hold, sid, lost]);
-  const reload = useCallback(() => { void q.refetch(); }, [q]);
+  const reload = useCallback(() => {
+    // The lost session was not replaced: reading on it would only be refused again. The effect above replaces it once more.
+    if (sessionError !== null && lost !== null && lost === sid) { setSessionError(null); setLost(null); return; }
+    void q.refetch();
+  }, [q, sessionError, lost, sid]);
   // Only an answer to a request this call sent counts (core's fetched-success tracking, refreshFresh own): a read that failed, was
   // cancelled (which hands the cached list back) or answered from the cache gives null.
   const fresh = useCallback(async (): Promise<HooksBlock | null> => {
@@ -111,13 +116,13 @@ export function useHooksList(at: SettingsAt | null, hold: Hold | null): HooksLis
     return (r.answers[0]!.data as HooksRead | null)?.block ?? null;
   }, [at, sid]);
   const have = at !== null && sid !== null;
-  // Between the loss and the new session's first answer.
-  const between = have && (err ? isLostSession(err) && (lost === null || lost === sid) : lost !== null && lost !== sid && q.data === undefined);
-  const last = between ? kept : null;
+  // The loss that is being repaired is no error of the list. After it, until the new session has answered, a failed read is one.
+  const losing = have && !!err && isLostSession(err) && (lost === null || lost === sid);
+  const last = losing || (have && lost !== null && lost !== sid && q.data === undefined) ? kept : null;
   return {
     read: have ? (q.data ?? last) : null,
     loading: (hold !== null && sid === null && sessionError === null) || (have && q.isLoading && last === null),
-    error: have && last === null ? q.error : null,
+    error: have && !(losing && last !== null) ? q.error : null,
     sessionError,
     openAgain,
     reload,

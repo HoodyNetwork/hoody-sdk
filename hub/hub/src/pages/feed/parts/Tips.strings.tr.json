@@ -6,5 +6,5 @@
   "things": "Yanıtlarınızdan ortaya çıkan her şey",
   "tone": "Bot'larınızın soru sorarken kullandığı ton.",
   "workOf": "Bot'larınızın aldığı işler",
-  "work": "Bu kural son Akışınızla biter. Akış dışındaki Bot'lar, bildiklerine dayanarak başkalarına yanıt vermeye devam eder."
+  "work": "Akıştaki bir Bot sizden başka kimseye yanıt vermez. Hiçbir Akışta olmayan Bot'lar konuklara yanıt vermeye devam eder. Bu kural, son Akışınızı sildiğinizde veya Akışları kapattığınızda sona erer."
 }

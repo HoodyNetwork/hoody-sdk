@@ -1,18 +1,23 @@
 // One address: its link to copy, its state in plain words (read again every few seconds while it is on its way), what it
 // opens and on which computer, and turning it off, taking it off its computer or deleting it. Save sends one request with
 // only what changed, so it counts as one change.
-import { AddressField, Band, Beside, Button, ComputerPicker, Drawer, Form, FormSection, HeldBand, PageLinkTo, PickerField, SettingGroup, SettingRow, Stack, StatusPill, useStrings } from '@kit';
-import { useState } from 'react';
+import { AddressField, Band, Beside, Button, Drawer, Form, FormSection, HeldBand, PageLinkTo, PickerField, SettingGroup, SettingRow, Stack, StatusPill, useStrings } from '@kit';
+import { hostEnv } from '@core';
+import { useState, type ReactNode } from 'react';
+import { useHere } from '../../../shell/way/here';
 import { useNewComputer } from '../../computers/links';
 import { links as supportLinks } from '../../support/links';
 import type { AskKind } from './Confirm';
 import { useAddress } from './data';
 import { draftOf, opensReading, targetOfDraft, type OpensDraft } from './draft';
-import { OpensFields, useApps } from './Fields';
+import { OpensFields, OpensPairs, useApps } from './Fields';
 import { moving, shownOf, targetKey, targetReserved, type Address } from './logic';
+import { ComputerChoice } from '../parts/ComputerChoice';
+import { Say } from '../parts/Say';
+import s from './Edit.module.css';
 import strings from './strings.en.json';
 import { RefusedBand, type AddressChanges, type Refusals } from './use';
-import { STATE_TONE, at, noteOf, useLimitsNow, type Computers } from './words';
+import { at, detachText, noteOf, saysOf, useLimitsNow, type Computers } from './words';
 
 export function EditDrawer({ first, changes, refused, computers, onClose, onAsk }: {
   /** The address as the list or the create's answer has it, until its own read answers. */
@@ -27,6 +32,8 @@ export function EditDrawer({ first, changes, refused, computers, onClose, onAsk 
   const gone = read.data === null;
   const a = read.data ?? first;
   const now = useLimitsNow();
+  // The path at the top names the computer this address is on (the saved one, not a pick that is not saved yet).
+  useHere(a.computerId ? { computer: a.computerId } : {});
   // null: untouched, the form shows the address as it reads now.
   const [chosen, setChosen] = useState<string | null>(null);
   const [draft, setDraft] = useState<OpensDraft | null>(null);
@@ -50,7 +57,7 @@ export function EditDrawer({ first, changes, refused, computers, onClose, onAsk 
   const wait = now.changeAt ? t('limit.wait', { at: at(now.changeAt) }) : undefined;
   // From no computer to one always counts among the changes of a short time; the others only sometimes, so the API says.
   const attachWait = newComputer && a.computerId === null && now.soonAt ? t('limit.soon', { at: at(now.soonAt) }) : undefined;
-  const off = locked ?? midMove ?? (appWaits && newTarget ? t('act.moving') : undefined) ?? wait ?? attachWait ?? (newComputer && opensReading(fields, reading) ? t('need.reading') : target === null ? t('need.opens') : newTarget && targetReserved(target) ? t('need.port') : !newComputer && !newTarget ? t(a.computerId ? 'need.changes' : 'need.computer') : undefined);
+  const off = locked ?? midMove ?? (appWaits && newTarget ? t('act.moving') : undefined) ?? wait ?? attachWait ?? (newComputer && opensReading(fields, reading) ? t('need.reading', { name: computer?.name || t('computer.this') }) : target === null ? t('need.opens') : newTarget && targetReserved(target) ? t('need.port') : !newComputer && !newTarget ? t(a.computerId ? 'need.changes' : 'need.computer') : undefined);
   const waiting = gone ? t('edit.gone') : held.length > 0 ? t('act.waiting') : changes.running ? t('act.running') : undefined;
   const stopsOff = { isDisabled: waiting !== undefined, disabledReason: waiting };
   const onOff = waiting ?? wait;
@@ -69,6 +76,13 @@ export function EditDrawer({ first, changes, refused, computers, onClose, onAsk 
   const turnOn = async () => { refused.settle(t('fail.save'), await changes.update.run({ id: a.id, host: a.host, set: { enabled: true } })); };
   const cancel = async () => { refused.settle(t('fail.cancel'), await changes.cancelMove.run({ id: a.id, host: a.host, from: a.move?.from ?? null })); };
   const adding = useNewComputer(setChosen);
+  const web = hostEnv().browserPage === true;
+  const picked = computers.choices.find((c) => c.id === computerId);
+  const say = saysOf(t, a, computers.byId);
+  const pill = web ? <Say tone={say.tone} word={say.word} /> : <StatusPill plain dot live={state === 'getting_ready' || state === 'moving'} tone={say.tone}>{say.word}</StatusPill>;
+  type Way = 'manage.cancel' | 'manage.on' | 'manage.off' | 'manage.detach' | 'manage.delete';
+  type Says = 'manage.cancelHelp' | 'manage.onHelp' | 'off.body' | 'off.frozen' | 'manage.detachKeeps' | 'detach.frozen' | 'manage.deleteKeeps' | 'delete.frozen';
+  const way = (name: Way, help: Says, button: ReactNode) => <SettingRow label={t(name)} help={t(help)} actions={button} />;
   return (
     <>
     <Drawer
@@ -77,7 +91,9 @@ export function EditDrawer({ first, changes, refused, computers, onClose, onAsk 
       size="sm"
       isOpen
       onOpenChange={(o) => (o ? undefined : onClose())}
-      title={a.host}
+      // On the web the address itself stands first in the window, as the link it is: the head says what kind of thing it is.
+      sign="web"
+      title={web ? t('edit.title') : a.host}
       // Hoody's stop has a band of its own: its reason can be long.
       subtitle={gone || state === 'frozen' ? undefined : noteOf(t, a, computers.byId) ?? undefined}
       dirty={newComputer || (draft !== null && (target === null || newTarget))}
@@ -102,9 +118,9 @@ export function EditDrawer({ first, changes, refused, computers, onClose, onAsk 
                 {gone ? t('edit.gone') : a.frozenReason ? t('note.frozen', { reason: a.frozenReason }) : t('note.frozenPlain')}
               </Band>
             ) : null}
-            <AddressField url={a.url} label={t('edit.address')} />
-            {/* The state and what changes it are one line: off while it opens, on while it is off, back while it moves. */}
-            {gone ? null : (
+            {web ? <div className={s.top}><AddressField url={a.url} label={t('edit.address')} />{gone ? null : pill}</div> : <AddressField url={a.url} label={t('edit.address')} />}
+            {/* A terminal: the state and what changes it are one line: off while it opens, on while it is off, back while it moves. */}
+            {gone || web ? null : (
               <SettingGroup>
                 <SettingRow
                   label={t('col.state')}
@@ -116,14 +132,15 @@ export function EditDrawer({ first, changes, refused, computers, onClose, onAsk 
                     </>
                   }
                 >
-                  <StatusPill plain dot live={state === 'getting_ready' || state === 'moving'} tone={STATE_TONE[state]}>{t(`state.${state}`)}</StatusPill>
+                  {pill}
                 </SettingRow>
               </SettingGroup>
             )}
           </Stack>
-          <FormSection>
-            <PickerField label={t('f.computer')}>
-              <ComputerPicker
+          <FormSection {...(web ? { title: t('edit.where') } : {})}>
+            <OpensPairs>
+            <PickerField label={t('f.computer')} description={web && picked && !picked.running ? picked.state : undefined}>
+              <ComputerChoice
                 label={t('f.computer')}
                 computers={computers.loading ? undefined : computers.choices}
                 more={computers.more}
@@ -136,8 +153,20 @@ export function EditDrawer({ first, changes, refused, computers, onClose, onAsk 
               />
             </PickerField>
             <OpensFields computer={computer} apps={apps} reading={reading} draft={fields} onChange={setDraft} shown={pressed} isDisabled={locked !== undefined || appWaits} />
+            </OpensPairs>
           </FormSection>
-          {gone ? null : (
+          {gone ? null : web ? (
+            // One row each, in the order of how much it changes; the line says what differs, the question after it the rest.
+            <FormSection label={t('edit.stop')} className={s.stop}>
+              <SettingGroup>
+                {cancels ? way('manage.cancel', 'manage.cancelHelp', <Button chip={false} {...stopsOff} onPress={() => void cancel()}>{t('act.cancel')}</Button>) : null}
+                {turnsOn ? way('manage.on', 'manage.onHelp', <Button isDisabled={onOff !== undefined} disabledReason={onOff} onPress={() => void turnOn()}>{t('act.on')}</Button>) : null}
+                {a.enabled && state !== 'detached' ? way('manage.off', state === 'frozen' ? 'off.frozen' : 'off.body', <Button {...stopsOff} aria-haspopup="dialog" onPress={() => onAsk('off', a)}>{t('act.off')}</Button>) : null}
+                {a.computerId ? way('manage.detach', state === 'frozen' ? 'detach.frozen' : 'manage.detachKeeps', <Button {...stopsOff} aria-label={detachText(t, computers.byId.get(a.computerId)?.name)} aria-haspopup="dialog" onPress={() => onAsk('detach', a)}>{t('manage.detachGo')}</Button>) : null}
+                {way('manage.delete', state === 'frozen' ? 'delete.frozen' : 'manage.deleteKeeps', <Button tone="danger" {...stopsOff} aria-haspopup="dialog" onPress={() => onAsk('delete', a)}>{t('act.delete')}</Button>)}
+              </SettingGroup>
+            </FormSection>
+          ) : (
             <FormSection title={t('edit.manage')}>
               {/* Each line says what is lost before its button is pressed; the question after it says the rest. */}
               <SettingGroup label={t('edit.manage')}>
@@ -145,7 +174,7 @@ export function EditDrawer({ first, changes, refused, computers, onClose, onAsk 
                   <SettingRow
                     label={t('manage.detach')}
                     help={t(state === 'frozen' ? 'detach.frozen' : 'manage.detachHelp')}
-                    actions={<Button {...stopsOff} aria-label={t('act.detach')} aria-haspopup="dialog" onPress={() => onAsk('detach', a)}>{t('manage.detachGo')}</Button>}
+                    actions={<Button {...stopsOff} aria-label={detachText(t, computers.byId.get(a.computerId)?.name)} aria-haspopup="dialog" onPress={() => onAsk('detach', a)}>{t('manage.detachGo')}</Button>}
                   />
                 ) : null}
                 <SettingRow

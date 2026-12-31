@@ -145,7 +145,9 @@ test('Personal: no claim after the check (reason none): never "being prepared"',
   await idle(20);
   expect(s!.frame).not.toContain(CHECK);
   expect(s!.frame).not.toContain(PREP);
-  expect(s!.frame).toContain(strings['empty.title'].replace('{{realm}}', 'Personal'));
+  // The account has no server at all, so the page says that of the account, not of this one realm.
+  expect(s!.frame).toContain(strings['empty.titleAll']);
+  expect(s!.frame).not.toContain(strings['empty.title'].replace('{{realm}}', 'Personal'));
   expect(s!.failures).toEqual([]);
 }, 240_000);
 

@@ -4,6 +4,7 @@ import { pairOnly } from '@core';
 import { showToast, useGo, useHiddenNow, useLocationEntry, useSearchParam } from '@kit';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { links, parseBoardAdd, type BoardAddRef } from '../links';
+import { holdPresses } from './pressHold';
 import { useT } from './text';
 
 /** How long a first computer list read may stay unanswered before a waiting Add link says so (the read has no timeout). */
@@ -77,6 +78,7 @@ export function useAddLinks(): AddLinks {
     if (taken.current.includes(key)) return;
     taken.current = entry ? [...taken.current, key].slice(-TAKEN_KEEP) : [key];
     go(bParam ? links.boardById(String(bParam)) : links.board, { replace: true });
+    holdPresses();
     const ref = parseBoardAdd({ add: addParam, cid: addCid, path: addPath, page: addPage, open: addOpen, at: addAt, user: addUser, node: addNode, for: addFor, label: addLabel });
     if (!ref) { showToast({ title: t('add.bad'), tone: 'info' }); return; }
     const n = ++seq.current;

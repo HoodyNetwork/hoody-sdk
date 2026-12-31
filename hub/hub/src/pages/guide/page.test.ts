@@ -102,12 +102,14 @@ describe('guide logic', () => {
 });
 
 describe('guide page', () => {
-  it('shows the sections and fills the first door', async () => {
-    await renderPage(page);
+  it('lists its parts under "Look it up", and Connect opens on its first way', async () => {
+    await renderPage(page, { path: '/guide#lookup' });
     // The first render of a file loads the page cold: up to 30 s for it to appear (the cold load can be slow on a busy machine).
-    expect(await screen.findByRole('heading', { level: 2, name: strings['connect.title'] }, { timeout: 30_000 })).toBeInTheDocument();
-    const nav = screen.getByRole('navigation', { name: strings['sections.label'] });
-    expect(within(nav).getAllByRole('link').length).toBeGreaterThanOrEqual(9);
+    const all = await screen.findByRole('list', { name: strings['sections.label'] }, { timeout: 30_000 });
+    expect(within(all).getAllByRole('link').length).toBeGreaterThanOrEqual(9);
+    await userEvent.click(within(all).getByRole('link', { name: strings['ix.connect'] }));
+    expect(await screen.findByRole('heading', { level: 2, name: strings['connect.title'] })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: strings['door.ai'] })).toHaveTextContent('Connect to Hoody');
   }, 45_000);
 
   it('switches doors with the keyboard and shows the filled command', async () => {
@@ -120,7 +122,7 @@ describe('guide page', () => {
     if (!door) throw new Error('no CLI door');
     door.focus();
     await userEvent.keyboard('{ArrowUp}');
-    expect(screen.getAllByRole('button', { pressed: true })[0]).toHaveTextContent(strings['door.coding']);
+    await waitFor(() => expect(screen.getAllByRole('button', { pressed: true })[0]).toHaveTextContent(strings['door.coding']));
   });
 
   it('never draws a full computer id in the address list', async () => {
@@ -148,9 +150,10 @@ describe('guide page', () => {
     expect(screen.getAllByRole('button', { name: 'Try again' }).length).toBeGreaterThan(0);
   });
 
-  it('hides the Topics section when no page contributes a topic', async () => {
-    await renderPage(page);
-    await screen.findByRole('heading', { level: 2, name: strings['connect.title'] });
-    expect(screen.queryByRole('heading', { name: strings['topics.title'] })).not.toBeInTheDocument();
+  it('lists no Topics part when no page contributes a topic', async () => {
+    await renderPage(page, { path: '/guide#lookup' });
+    const all = await screen.findByRole('list', { name: strings['sections.label'] });
+    expect(within(all).getByRole('link', { name: strings['ix.connect'] })).toBeInTheDocument();
+    expect(within(all).queryByRole('link', { name: strings['ix.topics'] })).toBeNull();
   });
 });

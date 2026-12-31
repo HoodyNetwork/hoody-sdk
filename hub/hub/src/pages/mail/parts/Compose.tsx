@@ -8,10 +8,12 @@
 // mailbox deletes them and says so beside Attach files (attach them again), and closing without sending deletes them.
 import { hostEnv, uploadApi } from '@core';
 import {
-  AddressListField, Band, Beside, Button, Disclosure, Drawer, Facts, FileButton, FormSection, InfoTip, ItemList, Outcome, PageLinkTo, Row, Select, Stack, SettingSwitch, TextField, formatBytes,
+  AddressListField, Band, Beside, Button, Disclosure, Drawer, Facts, FileButton, FormSection, InfoTip, ItemList, Outcome, PageLinkTo, Row, Stack, SettingSwitch, TextField, formatBytes,
   formatDateTime, isMailAddress, keepUnits, showToast, useContainerNarrow, useDrawerParam, useSearchParam, useStrings, type ItemProps, type Translate,
+  IconButton, formatNumber, formatShortDateTime, Icon,
 } from '@kit';
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Select } from './Choose';
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { SEND_FAILED, source, useAllPages, useWrite, type ForwardVars, type ReplyVars, type SendVars, type WriteResult } from '../data';
 import {
   blockedKey, capScope, capStillHit, catchAllArrival, composeMailbox, encodedSize, forwardSubject, newKey, outsideHoody, plainAddress, replyRecipients, replySubject, sendingMode, sendUnknown, unsubscribeLocked, type Address, type AiFilter, type Domain, type FromVerdict, type MessageDetail, type Send,
@@ -23,9 +25,17 @@ import strings from '../strings.en.json';
 import { links as supportLinks } from '../../support/links';
 import { useNewMailbox } from './beside';
 import { manageOff, sendOff } from './access.pure';
+import { useIsWide } from './Inbox';
+import { Surface } from '@kit/look';
+import { holds, tells } from '@kit/tells';
+import dock from './Inbox.module.css';
 import { FreeServerButton, HeldWrites, NEW_PARAM, pauseWords, receiveOnlyText, refusalText, roleAllows, sharedToSendFrom, tell, useFreeServerWay, useMailCtx, when } from './common';
 import s from './Compose.module.css';
 import { UpgradeButton, useUpgrade } from './upgrade';
+
+/** The reply's window says that its head is the one line; the writing window, that a notice takes room (Inbox.module.css). */
+const tellsLine = tells('data-with-line', 'section');
+const holdsAlert = holds('data-with-alert', "[data-drawer-body] [data-acts][role='alert']", ['role', 'data-acts']);
 
 interface Upload {
   readonly id: string;
@@ -57,6 +67,12 @@ const blockedBy = (reason: string | null | undefined): 'presend_hook' | 'ai_filt
   const by = reason && reason.includes(':') ? reason.slice(0, reason.indexOf(':')) : '';
   return by === 'presend_hook' || by === 'ai_filter' || by === 'policy' ? by : 'other';
 };
+/** The words for a reply refused for an address: the address named when the Hub kept it and it can sit in a sentence (no
+ *  bidi control), else the same words without it. */
+const refusedWords = (t: Translate<typeof strings>, x: { address: string | null; other: boolean }): string => (x.address !== null && sayableAddress(x.address)
+  ? t(x.other ? 'compose.replyRefusedOther' : 'compose.replyRefusedSender', { address: x.address })
+  : t(x.other ? 'compose.replyRefusedOtherAny' : 'compose.replyRefusedSenderAny'));
+
 /** The band's words for a send blocked for a reason other than the AI filter's allowance. */
 const blockedWords = (t: Translate<typeof strings>, by: ReturnType<typeof blockedBy>): string =>
   by === 'presend_hook' ? t('compose.blocked.presend_hook')
@@ -103,6 +119,8 @@ interface ComposeWrites {
   /** When the reader first saw each send (Reader `sendMark`) as sent: its "Sent" is said for a moment from then, once
    *  per page visit, not again each time its card mounts. */
   readonly wentSeen: Map<string, number>;
+  /** Words the next reply to `target` starts with (a Bot's answer the person wants to check and send). */
+  readonly start: { current: { target: string; text: string } | null };
 }
 const ComposeWritesContext = createContext<ComposeWrites | null>(null);
 // A provider by name: the page's static checks follow its children as the page's own.
@@ -130,11 +148,12 @@ export function ComposeScope({ children }: { children: ReactNode }) {
   const lastInline = useRef<string | null>(null);
   const revealed = useRef(new Set<string>()).current;
   const wentSeen = useRef(new Map<string, number>()).current;
+  const start = useRef<{ target: string; text: string } | null>(null);
   const [shown, setShown] = useState<'new' | 'reply' | 'forward' | null>(null);
   const [convo, setConvo] = useState<ReaderConvo | null>(null);
   const [sent, setSent] = useState<readonly SentReply[]>([]);
   const value = useMemo<ComposeWrites>(() => ({
-    send, rep, fw, openDraft, shown, setShown, convo, setConvo, lastInline, sent, revealed, wentSeen,
+    send, rep, fw, openDraft, shown, setShown, convo, setConvo, lastInline, sent, revealed, wentSeen, start,
     // The page keeps the last few: a long session never piles them up.
     addSent: (x: SentReply) => setSent((list) => [...list, x].slice(-20)),
   }), [send, rep, fw, shown, convo, sent, revealed, wentSeen]);
@@ -181,7 +200,8 @@ export function ComposeHost({ onMail }: { onMail: boolean }) {
   }, [stale]); // eslint-disable-line react-hooks/exhaustive-deps -- once it goes stale
   if (!w) return null;
   const { send, rep, fw, openDraft } = w;
-  const drawer = inline || stale ? null : mode;
+  // A new email stays open in its own window while an answer is written under an email.
+  const drawer = inline || stale ? (onMail && isNew === '1' && hostEnv().browserPage === true ? 'new' as const : null) : mode;
   // The band stands aside while the form of its kind is on screen (the drawer's at once; the reader's once it shows).
   const open = (m: 'new' | 'reply' | 'forward') => drawer === m || (drawer === null && w.shown === m);
   return (
@@ -189,7 +209,7 @@ export function ComposeHost({ onMail }: { onMail: boolean }) {
       <HeldSends write={send} open={open('new')} openDraft={openDraft} />
       <HeldSends write={rep} open={open('reply')} openDraft={openDraft} />
       <HeldSends write={fw} open={open('forward')} openDraft={openDraft} />
-      {drawer && <Compose key={`${drawer}:${reply ?? fwd ?? ''}`} mode={drawer} target={reply ?? fwd} writes={{ send, rep, fw }} onClose={close} openDraft={openDraft} onShown={w.setShown} />}
+      {drawer && <Compose key={`${drawer}:${drawer === 'new' ? '' : reply ?? fwd ?? ''}`} mode={drawer} target={drawer === 'new' ? undefined : reply ?? fwd} writes={{ send, rep, fw }} onClose={drawer === 'new' ? closeNew : close} openDraft={openDraft} onShown={w.setShown} />}
     </>
   );
 }
@@ -208,11 +228,16 @@ export function InlineReply({ email, shows, onSent, returnFocus }: {
   const [sel] = useSearchParam('sel');
   const mode = reply ? 'reply' : fwd ? 'forward' : null;
   const target = reply ?? fwd;
+  // A Bot's words are for the one reply they were opened for: closed, the next reply starts empty again.
+  useEffect(() => {
+    if (mode === null && w) w.start.current = null;
+  }, [mode, w]);
   if (!w || mode === null || !replyInline(true, sel) || answeredKey(target) !== email) return null;
   return (
     <Compose
       key={`${mode}:${target ?? ''}`}
       inline
+      startText={mode === 'reply' && w.start.current?.target === target ? w.start.current?.text : undefined}
       mode={mode}
       target={target}
       writes={{ send: w.send, rep: w.rep, fw: w.fw }}
@@ -273,22 +298,28 @@ function HeldSends({ write, open, openDraft }: { write: SendWrite<never>; open: 
  *  form shows and goes. `onSent`: a reply or forward went (with what it carried); inline, the reader shows it at once as
  *  the conversation's last email, which says its state, so no toast says it again. `returnFocus`: the Drawer's, where
  *  focus goes on close once the opener is gone. */
-function Compose({ mode, target, writes, onClose, openDraft, inline = false, onShown, onSent, returnFocus }: {
+function Compose({ mode, target, writes, onClose, openDraft, inline = false, onShown, onSent, returnFocus, startText }: {
   mode: 'new' | 'reply' | 'forward'; target: string | undefined; onClose: () => void;
   writes: { send: SendWrite<SendVars>; rep: SendWrite<ReplyVars>; fw: SendWrite<ForwardVars> };
   openDraft: { current: string | null };
   inline?: boolean;
+  startText?: string | undefined;
   onShown?: (mode: 'new' | 'reply' | 'forward' | null) => void;
   onSent?: (sent: SentReply) => void;
   returnFocus?: () => HTMLElement | undefined;
 }) {
   const t = useStrings(strings);
+  const roomy = useIsWide(760);
+  const [large, setLarge] = useState(false);
+  const [addrOpen, setAddrOpen] = useState(false);
   const ctx = useMailCtx();
   // The text box: ten rows in the side panel; under a conversation five (four where the page is narrower than 480 px,
   // the width the reader's column narrows at), so the form's Send and the email it answers stay near (the box still
   // grows by hand).
   const narrow = useContainerNarrow(480);
-  const textRows = inline ? (narrow ? 4 : 5) : 10;
+  // A ready answer stands there whole: it is read before it is sent.
+  const readyRows = startText ? startText.split('\n').reduce((n, l) => n + Math.max(1, Math.ceil(l.length / (narrow ? 38 : 64))), 0) : 0;
+  const textRows = inline ? Math.min(16, Math.max(narrow ? 4 : 5, readyRows)) : 10;
   useEffect(() => {
     onShown?.(mode);
     return () => onShown?.(null);
@@ -332,7 +363,7 @@ function Compose({ mode, target, writes, onClose, openDraft, inline = false, onS
   const [cc, setCc] = useState<string[]>([]);
   const [bcc, setBcc] = useState<string[]>([]);
   const [subject, setSubject] = useState('');
-  const [text, setText] = useState('');
+  const [text, setText] = useState(startText ?? '');
   const [uploads, setUploads] = useState<Upload[]>([]);
   const [uploading, setUploading] = useState(false);
   const [signature, setSignature] = useState(true);
@@ -769,17 +800,18 @@ function Compose({ mode, target, writes, onClose, openDraft, inline = false, onS
   // A send under way locks the draft too: what is sent is what was pressed.
   const sendLocked = notSent || look !== null || mine.length > 0 || w.running;
   const locked = noSending || sendLocked;
+  // Nothing can be sent and nothing is written yet: every field is off in one look. With words in it the draft stays
+  // read-only instead, to be selected and copied.
+  const blank = mode !== 'reply' && noSending && !sendLocked && subject === '' && text === '';
   const fromLocked = ctx.stopped !== undefined || sendLocked || (usage !== undefined && usage !== null && (smode === 'none' || heldAll));
   // Why Send is off, said under it at every width: a send that may have gone comes first.
-  const offWhy = mine.length > 0 || look !== null ? t('compose.heldOff') : accountOff ?? draftOff ?? fromOff;
+  // A reply's recipients are fixed: refused for one of them, the same reply would be refused again. Off until the reply to
+  // the sender alone is taken.
+  const sameAgain = mode === 'reply' && replyRefused !== null && (all || !replyRefused.other) ? replyRefused : null;
+  const offWhy = mine.length > 0 || look !== null ? t('compose.heldOff') : accountOff ?? draftOff ?? fromOff ?? (sameAgain ? t('compose.sameAgain') : undefined);
   unsure.current = look !== null || mine.length > 0;
   // The From the last reply press named (expect_from), to tell a refusal the fresh read explains from one it does not.
   const sentFrom = useRef<string | null>(null);
-  // The words for a reply refused for an address: the address named when the Hub kept it and it can sit in a sentence
-  // (no bidi control), else the same words without it.
-  const refusedWords = (x: { address: string | null; other: boolean }): string => (x.address !== null && sayableAddress(x.address)
-    ? t(x.other ? 'compose.replyRefusedOther' : 'compose.replyRefusedSender', { address: x.address })
-    : t(x.other ? 'compose.replyRefusedOtherAny' : 'compose.replyRefusedSenderAny'));
   const after = (r: WriteResult<SendAnswer | null>, on: string) => {
     if (r.outcome === 'done') {
       // Failed unconfirmed may have gone: read back by its key, never given back as unsent.
@@ -846,7 +878,7 @@ function Compose({ mode, target, writes, onClose, openDraft, inline = false, onS
       const sender = new Set((src.data ? replyRecipients(src.data, { all: false, replyOnly, own: ownAddrs }).to : []).map(replyKey));
       const other = all && (address === null || !sender.has(replyKey(address)));
       setReplyRefused({ address, other });
-      setProblem(other ? null : refusedWords({ address, other }));
+      setProblem(other ? null : refusedWords(t, { address, other }));
       return;
     }
     // An address in To, Cc or Bcc the API cannot take: the field it named says so (the draft stays as it is), and the
@@ -859,7 +891,7 @@ function Compose({ mode, target, writes, onClose, openDraft, inline = false, onS
   // What the last press sent: Send again after "not sent" resends exactly this (the draft is locked meanwhile).
   const pressed = useRef<(() => Promise<WriteResult<SendAnswer | null>>) | null>(null);
   const submit = async () => {
-    if (offNow || fromOff || !box || !mb || look || mine.length > 0 || w.running) return;
+    if (offNow || fromOff || sameAgain || !box || !mb || look || mine.length > 0 || w.running) return;
     setPresses((n) => n + 1);
     setProblem(null);
     setRcptRefused(null);
@@ -926,7 +958,7 @@ function Compose({ mode, target, writes, onClose, openDraft, inline = false, onS
   // One band for the account's sending state: frozen or being deleted first, then paused, else not in the plan, else
   // today's limit used up (the owner's own mailbox says when the count starts again and offers a bigger plan; a member
   // is told it is used up, the plan being the owner's).
-  const resets = usage?.resetsAt ? ` ${t('usage.resets', { when: when(usage.resetsAt) })}` : '';
+  const resets = usage?.resetsAt ? ` ${t('usage.resets', { when: formatShortDateTime(usage.resetsAt) })}` : '';
   // No sending in the plan and no upgrade button here: the band says where the plan changes.
   const offPlanText = up === null ? `${t('compose.offPlan')} ${t('compose.offPlanNext')}` : t('compose.offPlan');
   // The AI filter allowance a send was stopped by: a band says it, and the footer's answer keeps to one line. The
@@ -976,24 +1008,33 @@ function Compose({ mode, target, writes, onClose, openDraft, inline = false, onS
     : gone === 'blocked' && goneKey === null && (goneId === null || goneSend.data !== undefined || !goneSend.isFetching)
       ? { tone: 'warn' as const, text: blockedWords(t, by), act: by === 'policy' || by === 'other' ? ('support' as const) : null, off: undefined }
     // A reply to all refused for someone else's address it carried over: the address named, and a reply to the sender.
-    : replyRefused?.other && all ? { tone: 'warn' as const, text: refusedWords(replyRefused), act: 'replySender' as const, off: undefined }
+    : replyRefused?.other && all ? { tone: 'warn' as const, text: refusedWords(t, replyRefused), act: 'replySender' as const, off: undefined }
     // A reply to all the API named another audience for, one it could not hand over whole: a reply to the sender instead.
     : rcptUnshown && all ? { tone: 'warn' as const, text: t('compose.rcptUnshownAll'), act: 'replySender' as const, off: undefined } : null;
   // A notice that a press puts at the top of the body (the band, the held send, a From that changed) brings the body
   // back to its top, so a person who scrolled down to press Send sees it; each press counts as new.
   const pressTop = aiQuota ? 'quota' : gone === 'blocked' ? 'blocked' : capAccount ? 'cap' : mine.length > 0 ? 'held' : apiAudience !== null || rcptUnshown || replyRefused?.other === true ? 'rcpt' : fromChanged > 0 ? 'from' : null;
-  const said = mine.length > 0 || look !== null || (stateBand !== null && (offWhy === stateBand.text || offWhy === stateBand.off));
+  const brief = inline && hostEnv().browserPage === true;
+  // A reply under its email: the two addresses in one line, which opens their fields; what needs a look opens them itself.
+  const short = brief && mode === 'reply';
+  const addrShown = !short || addrOpen || fromUnknown || fromChangedText !== undefined;
+  const docked = !inline && roomy && hostEnv().browserPage === true;
+  // The window at the bottom right keeps Attach in its foot, in sight however long the email is. A forward attaches nothing.
+  const attachAtFoot = docked && mode !== 'forward';
+  const said = mine.length > 0 || look !== null || sameAgain !== null || (stateBand !== null && (offWhy === stateBand.text || offWhy === stateBand.off));
   // A day the last press found used up counts as full on the person's own count, whatever the usage read still says
   // (another owner's count is not the person's to raise).
   const sendMax = sends?.effectiveMax ?? sends?.max;
   const sendUsed = sends?.used === undefined ? undefined : capAccount && capMine && sendMax !== undefined ? Math.max(sends.used, sendMax) : sends.used;
   return (
     <>
-    <Drawer
+    <Docked on={docked} large={large} note={pressTop === null ? null : `${pressTop}:${presses}`}>
+    <Drawer sign="mail"
       resizeKey="mail-compose"
       overlayId="mail-compose"
       size="md"
-      placement={inline ? 'inline' : 'side'}
+      placement={inline || docked ? 'inline' : 'side'}
+      {...(docked ? { actions: <IconButton icon={large ? 'minimize' : 'maximize'} label={t(large ? 'compose.small' : 'compose.large')} onPress={() => setLarge(!large)} /> } : {})}
       // Inline, picking another email or conversation leaves the form: with words in it, Discard asks first. In the side
       // drawer, so does an address of this page without the form, and while its send is out that waits, as another page
       // does: a form that goes deletes the attached files its send may still need.
@@ -1010,15 +1051,22 @@ function Compose({ mode, target, writes, onClose, openDraft, inline = false, onS
       reason={said ? undefined : offWhy}
       dirty={dirty && !w.running && !closing}
       busy={w.running}
+      {...(short ? { secondary: (
+        <>
+          <FileButton label={t('compose.attachShort')} icon="paperclip" size="sm" multiple onFiles={(f) => void pick(f)} isDisabled={uploading || !mb || pickWait || locked} />
+          {box?.signature && !noSending && <Button size="sm" variant="ghost" icon={signature ? 'check' : 'pen'} pressed={signature} isDisabled={locked} onPress={() => setSignature(!signature)}>{t('compose.signatureShort')}</Button>}
+        </>
+      ) } : attachAtFoot ? { secondary: <FileButton label={t('attach.add')} icon="paperclip" size="sm" multiple onFiles={(f) => void pick(f)} isDisabled={uploading || !mb || pickWait || locked} /> } : {})}
+      discardText={t(mode === 'reply' ? 'compose.discardReply' : 'compose.discard')}
       primary={
         <Button variant="primary" icon="send" busy={w.running} isDisabled={offWhy !== undefined} disabledReason={offWhy} onPress={() => void submit()}>
           {notSent ? t('compose.sendAgain') : t('compose.send')}
         </Button>
       }
       outcome={
-        // Today's limit, found by this press: the band at the top says it with the reset time, so the footer keeps one line.
-        // A From that changed: the band under From says it (with the old address), so the footer keeps one line too.
-        problem ? <Outcome outcome="failed" wrap detail={(capBand && problem === refusalText(t, 'MAIL_SEND_LIMIT_REACHED')) || fromChanged > 0 ? undefined : problem} /* noDetails: the detail is the refusal's own sentence (or the size check's); no error object reaches the form */ />
+        // Today's limit, found by this press, and a From that changed: a band above says the reason (with the reset time,
+        // with the old address), so the footer only points there.
+        problem ? <Outcome outcome="failed" wrap detail={(capBand && problem === refusalText(t, 'MAIL_SEND_LIMIT_REACHED')) || fromChanged > 0 ? t('compose.seeAbove') : problem} /* noDetails: the detail is the refusal's own sentence (or the size check's); no error object reaches the form */ />
         : notSent ? <Outcome outcome="not_sent" wrap detail={t('compose.notSentBody')} /* noDetails: a read found no send with this key; the same key sends it once */ />
         : gone ? <Outcome outcome="failed" wrap detail={gone === 'blocked' ? t('compose.blockedAgain') : t('compose.notGone', { state: t(`send.state.${gone}` as never) })} /* noDetails: the send's own state (or its block reason's sentence) is the whole answer */ />
         : look ? <Outcome outcome="pending" wrap detail={t('compose.unsure')} checking={looked.isFetching} onCheck={async () => { await looked.refetch(); return false; }} /* noDetails: an accepted send not yet readable; nothing failed */ />
@@ -1031,11 +1079,21 @@ function Compose({ mode, target, writes, onClose, openDraft, inline = false, onS
       <HeldWrites write={w as never} text={t('held.send')} overlay="mail-compose-held" />
       <HeldWrites write={filterSet as never} text={t('held.setting')} />
       {stateBand ? (
-        <Band tone={stateBand.tone} icon="warn" actions={stateBand.act === 'upgrade' ? <UpgradeButton /> : stateBand.act === 'freeServer' ? <FreeServerButton /> : stateBand.act === 'support' ? support : stateBand.act === 'quota' ? quotaFix : stateBand.act === 'replySender' ? replySender : undefined} /* noDetails: a state of the account or plan, or the refusal's own sentence with its way on */>
+        <Band tone={stateBand.tone} icon="warn" actions={stateBand.act === 'upgrade' ? <UpgradeButton beside={ctx.refetch} /> : stateBand.act === 'freeServer' ? <FreeServerButton beside={ctx.refetch} /> : stateBand.act === 'support' ? support : stateBand.act === 'quota' ? quotaFix : stateBand.act === 'replySender' ? replySender : undefined} /* noDetails: a state of the account or plan, or the refusal's own sentence with its way on */>
           {stateBand.text}
         </Band>
       ) : null}
-      <FormSection label={t('compose.addressing')} className={s.addressing}>
+      {short && (
+        <div ref={tellsLine} className={dock.line}>
+          <button type="button" aria-expanded={addrOpen} onClick={() => setAddrOpen(!addrOpen)}>
+            <span>{t(ccShown.length > 0 ? 'compose.lineCc' : 'compose.line', { from: fromUnknown ? '…' : replyFromOptions.find((o) => o.value === from)?.label ?? replyDefault, to: toShown.join(', '), cc: ccShown.join(', ') })}</span>
+            <Icon name={addrOpen ? 'chevron-up' : 'chevron-down'} size="sm" />
+          </button>
+          {internalOnly && <p>{t('compose.internalOnly')}</p>}
+          {replyToWhy && !addrShown && <span><InfoTip text={t('compose.replyToWhy')} subject={t('compose.replyToWhyLine')}>{t('compose.replyToWhyLine')}</InfoTip></span>}
+        </div>
+      )}
+      {addrShown && <FormSection label={t('compose.addressing')} className={brief ? `${s.addressing} ${dock.brief}` : s.addressing}>
         {mode === 'reply' ? (
           // The server's new reply address: a warning joined under the From field it is about (no error look on a good address).
           <Band tone="warn" /* noDetails: the server's new reply address, a fact of this draft; nothing failed */ attach={replyFromOptions.length > 1 || fromUnknown ? (
@@ -1048,7 +1106,9 @@ function Compose({ mode, target, writes, onClose, openDraft, inline = false, onS
         ) : (
           <>
             {/* One address is no choice, unless another can be made here. */}
-            {senderOptions.length > (adding.add ? 0 : 1) ? (
+            {blank && fromLocked ? (
+              <TextField label={t('compose.from')} value={senderOptions.find((o) => o.value === (from === 'mailbox' ? `mb:${mb ?? ''}` : from))?.label ?? senderOptions[0]?.label ?? ''} isDisabled description={ownerLimitsNote} />
+            ) : senderOptions.length > (adding.add ? 0 : 1) ? (
               <Select label={t('compose.from')} value={from === 'mailbox' ? `mb:${mb ?? ''}` : from} onChange={pickSender} isDisabled={uploading || fromLocked} options={senderOptions} description={ownerLimitsNote} add={adding.add} />
             ) : (
               <TextField label={t('compose.from')} value={senderOptions[0]?.label ?? ''} isReadOnly description={ownerLimitsNote} />
@@ -1086,22 +1146,23 @@ function Compose({ mode, target, writes, onClose, openDraft, inline = false, onS
         )}
         {/* One chip per address, wrapping: a long audience never clips behind the edge of a single line. */}
         {/* A reply's audience is shown read-only: its chips have no remove mark. */}
-        {mode === 'reply' && <AddressListField label={t('compose.to')} description={t('compose.replyFixed')} value={toShown} onChange={noChange} isReadOnly />}
+        {mode === 'reply' && <AddressListField label={t('compose.to')} description={brief || ccShown.length > 0 ? undefined : t('compose.replyFixed')} value={toShown} onChange={noChange} isReadOnly />}
         {/* Its own line under To, as wide as its words (a plain span: the form's column would stretch the button). */}
         {replyToWhy && <span><InfoTip text={t('compose.replyToWhy')} subject={t('compose.replyToWhyLine')}>{t('compose.replyToWhyLine')}</InfoTip></span>}
-        {mode === 'reply' && ccShown.length > 0 && <AddressListField label={t('compose.cc')} value={ccShown} onChange={noChange} isReadOnly />}
-      </FormSection>
-      <FormSection label={t('compose.body')} className={s.letter}>
+        {mode === 'reply' && ccShown.length > 0 && <AddressListField label={t('compose.cc')} description={brief ? undefined : t('compose.replyFixed')} value={ccShown} onChange={noChange} isReadOnly />}
+      </FormSection>}
+      <FormSection label={t('compose.body')} className={short ? `${s.letter} ${dock.words}` : docked ? `${s.letter} ${dock.message}${mode === 'reply' && ccShown.length > 0 ? ` ${dock.lessRoom}` : ''}` : s.letter}>
         {/* While a send of this draft may have gone, its words are off like every other field (one locked look). */}
-        {mode === 'new' ? <TextField label={t('compose.subject')} value={subject} onChange={setSubject} isReadOnly={locked} /> : null}
-        {mode !== 'new' && src.data ? <TextField label={t('compose.subject')} value={srcSubject} isReadOnly /> : null}
+        {mode === 'new' ? <TextField label={t('compose.subject')} value={subject} onChange={setSubject} isReadOnly={locked && !blank} isDisabled={blank} /> : null}
+        {/* Under the open email its title already stands above. */}
+        {mode !== 'new' && src.data && !brief ? <TextField label={t('compose.subject')} value={srcSubject} isReadOnly /> : null}
         {/* A locked message can still be selected and copied. */}
         {/* One choice for the whole body: a forward's parts or the others', never both (each with its own lines). */}
         {mode === 'forward' ? (
           <>
             {/* A forward sends the original email as an attached file under what is typed here: the box says so, so an
                 empty one never looks like the email was left out. */}
-            <TextField label={t('compose.note')} description={t('compose.noteHelp')} value={text} onChange={setText} isReadOnly={locked} multiline rows={textRows} placeholder={t('compose.start')} />
+            <TextField label={t('compose.note')} description={t('compose.noteHelp')} value={text} onChange={setText} isReadOnly={locked && !blank} isDisabled={blank} multiline rows={textRows} placeholder={locked ? undefined : t('compose.start')} />
             {src.data ? <OriginalEmail m={src.data} forward /> : null}
             {/* A forward always carries the mailbox's signature (the forward call has no switch for it): shown as it
                 goes, read-only, as many lines as it has (up to four). */}
@@ -1109,19 +1170,23 @@ function Compose({ mode, target, writes, onClose, openDraft, inline = false, onS
           </>
         ) : (
           <>
-            <TextField label={t('compose.body')} value={text} onChange={setText} isReadOnly={locked} multiline rows={textRows} placeholder={t('compose.start')} />
-            {mode === 'reply' && src.data ? <OriginalEmail m={src.data} forward={false} /> : null}
+            <TextField label={t('compose.body')} value={text} onChange={setText} isReadOnly={locked && !blank} isDisabled={blank} multiline rows={textRows} placeholder={locked ? undefined : t('compose.start')} />
+            {/* Under the open email the original is what stands above. */}
+            {mode === 'reply' && src.data && !brief ? <OriginalEmail m={src.data} forward={false} /> : null}
+            {short && signature && box?.signature ? <p className={dock.sig}>{box.signature.split('\n').filter(Boolean).join(' · ')}</p> : null}
             {files.length > 0 ? <ItemList label={t('attach.list')} items={files} /> : null}
             {/* A file that could not be attached: said joined under Attach files, never as the send failing. */}
-            <Band tone="warn" /* noDetails: the file step's own sentence (a local check or the refusal's words); no error object reaches here */ attach={<FileButton label={t('attach.add')} icon="paperclip" size="sm" multiple onFiles={(f) => void pick(f)} isDisabled={uploading || !mb || pickWait || locked} />}>
+            {short || attachAtFoot ? fileNote && <Band tone="warn">{fileNote /* noDetails: the file step's own sentence; no error object reaches here */}</Band> : <Band tone="warn" /* noDetails: the file step's own sentence (a local check or the refusal's words); no error object reaches here */ attach={<FileButton label={t('attach.add')} icon="paperclip" size="sm" multiple onFiles={(f) => void pick(f)} isDisabled={uploading || !mb || pickWait || locked} />}>
               {fileNote ?? undefined}
-            </Band>
-            {box && (
+            </Band>}
+            {box && !short && (
               <>
-                <SettingSwitch label={t('compose.signature')} isSelected={signature} onChange={setSignature} isDisabled={locked} help={box.signature ? t('compose.signatureHelp') : t('compose.noSignature')} />
+                <SettingSwitch label={t('compose.signature')} isSelected={signature} onChange={setSignature} isDisabled={locked}
+                  // Under an email the switch says the signature itself, in one line; the window shows it in full below.
+                  help={!box.signature ? t('compose.noSignature') : brief ? box.signature.split('\n').filter(Boolean).join(' · ') : t('compose.signatureHelp')} />
                 {/* The signature as it goes: as many lines as it has (up to four), read-only, no handle to resize. With no
                     sending at all (off the plan, or paused) there is nothing it would go with: the switch alone stays. */}
-                {signature && box.signature && !noSending ? <TextField label={t('compose.signatureText')} value={box.signature} multiline rows={Math.min(4, box.signature.split('\n').length)} isReadOnly isDisabled={locked} /> : null}
+                {signature && box.signature && !noSending && !brief ? <TextField label={t('compose.signatureText')} value={box.signature} multiline rows={Math.min(4, box.signature.split('\n').length)} isReadOnly isDisabled={locked} /> : null}
                 {mode === 'new' && (
                   <SettingSwitch label={t('compose.unsub')} isSelected={unsubscribeLocked(nRcpt) || unsub} onChange={setUnsub} isDisabled={unsubscribeLocked(nRcpt) || locked} help={unsubscribeLocked(nRcpt) ? t('compose.unsubLocked') : t('compose.unsubHelp')} />
                 )}
@@ -1130,7 +1195,7 @@ function Compose({ mode, target, writes, onClose, openDraft, inline = false, onS
           </>
         )}
       </FormSection>
-      <FormSection kind="summary" docked>
+      {addrShown && <FormSection kind="summary" docked>
         <Facts
           layout="line"
           label={t('compose.sumLabel')}
@@ -1140,11 +1205,11 @@ function Compose({ mode, target, writes, onClose, openDraft, inline = false, onS
             ...(actorLimits ? [{
               label: t('compose.sumSends'),
               value: smode === 'none' ? t('usage.notIncluded')
-                : sendUsed !== undefined ? t('usage.of', { used: String(sendUsed), max: String(sendMax ?? 0) })
-                : (sends?.effectiveMax ?? sends?.max) ? t('usage.upTo', { max: String(sends?.effectiveMax ?? sends?.max) })
+                : sendUsed !== undefined ? t('usage.of', { used: formatNumber(sendUsed), max: formatNumber(sendMax ?? 0) })
+                : (sends?.effectiveMax ?? sends?.max) ? t('usage.upTo', { max: formatNumber(sends?.effectiveMax ?? sends?.max ?? 0) })
                 : '—',
             }] : []),
-            { label: t('compose.sumRcpt'), value: actorLimits ? t('usage.of', { used: String(nRcpt), max: String(maxRcpt) }) : String(nRcpt) },
+            { label: t('compose.sumRcpt'), value: actorLimits ? t('usage.of', { used: formatNumber(nRcpt), max: formatNumber(maxRcpt) }) : formatNumber(nRcpt) },
             {
               label: t('compose.sumSize'),
               value: ownPlan ? t('usage.of', { used: formatBytes(text.length === 0 && files.length === 0 && original === 0 ? 0 : size), max: keepUnits(t('usage.mb', { max: String(maxMb) })) })
@@ -1152,12 +1217,26 @@ function Compose({ mode, target, writes, onClose, openDraft, inline = false, onS
             },
           ]}
         />
-      </FormSection>
+      </FormSection>}
       </Stack>
     </Drawer>
+    </Docked>
     <Beside panel={adding.panel} />
     </>
   );
+}
+
+/** A new email's own window at the bottom right: the list and an open email stay in use beside it. */
+function Docked({ on, large, note, children }: { on: boolean; large: boolean; /** What stands at the window's top; a new one is brought into sight. */ note: string | null; children: ReactNode }) {
+  const mark = useRef<HTMLSpanElement>(null);
+  // The kit brings the top of an inline form into view by scrolling the page; this window scrolls inside itself.
+  useEffect(() => {
+    if (note === null) return;
+    const body = mark.current?.parentElement?.querySelector('[data-drawer-body]');
+    if (body) body.scrollTop = 0;
+  }, [note]);
+  useLayoutEffect(() => (on ? holdsAlert(mark.current?.parentElement ?? null) : undefined), [on]);
+  return on ? <Surface className={large ? `${dock.dock} ${dock.large}` : dock.dock!}><span ref={mark} hidden />{children}</Surface> : <>{children}</>;
 }
 
 /** The email a reply or forward answers, folded under the box: who sent it, when, its file names and its text, to read

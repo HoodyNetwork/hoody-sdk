@@ -1,0 +1,17 @@
+{
+  "title": "Notes you and your agents share",
+  "why": "Write one here, and an agent on your computer can read it and add to it.",
+  "list": "Three notes",
+  "one": "Plan for version 2",
+  "one.line": "An agent added the open points",
+  "two": "How we deploy",
+  "two.line": "Your agents read it before they start",
+  "three": "Ideas",
+  "three.line": "Written by you",
+  "point.search": "Search in all projects",
+  "point.import": "Import from GitHub",
+  "point.docs": "Write the documentation",
+  "added": "Added by an agent",
+  "point.large": "Test the import with large files",
+  "point.errors": "Say what to do when the import fails"
+}

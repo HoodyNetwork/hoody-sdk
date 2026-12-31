@@ -6,6 +6,7 @@ import { renderPage, screen } from '@app/testing';
 import availability from '@kit/states/strings.en.json';
 import { containersRoute } from './data';
 import page from './page';
+import strings from './strings.en.json';
 import './testWaits';
 
 const none = reply(containersRoute, answers.ok({ data: { computers: [] } }), { when: (r) => !r.query.include_expired });
@@ -16,8 +17,9 @@ describe('home: a reservation beside the account\'s servers', () => {
     await open(true, realm);
     expect(await screen.findByText(availability['availability.reservedMore'])).toBeInTheDocument();
     expect(screen.queryByText(availability['availability.paidReserved'])).toBeNull();
-    // Get a computer stays offered, by a link or by a button.
-    expect([...screen.queryAllByRole('button', { name: /^Get a computer/ }), ...screen.queryAllByRole('link', { name: /^Get a computer/ })]).not.toHaveLength(0);
+    // A new computer stays offered, by a link or by a button.
+    const offered = new RegExp('^' + strings['action.getComputer']);
+    expect([...screen.queryAllByRole('button', { name: offered }), ...screen.queryAllByRole('link', { name: offered })]).not.toHaveLength(0);
   });
 
   it('no server yet: a computer can be made once the reserved one is ready', async () => {

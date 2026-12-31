@@ -75,7 +75,9 @@ for (const theme of ['light', 'dark'] as const)
     await expect(named(page, mountStrings['mount.short'])).toHaveCount(0);
     for (const name of ['picker', 'search'] as const) {
       const l = await look(r[name]);
-      expect([l.line, l.fill], `${name} wears the field line and fill`).toEqual([line, fill]);
+      // What one types in may stand in a card, where it is a shade off white: read where it stands.
+      const typed = await r.search.evaluate((el) => { const x = document.createElement('i'); x.style.color = 'var(--field-bg)'; el.parentElement!.append(x); const c = getComputedStyle(x).color; x.remove(); return c; });
+      expect([l.line, l.fill], `${name} wears the field line and fill`).toEqual([line, name === 'search' ? typed : fill]);
     }
     // The icon buttons are grey button plates: the plate fill in the plate's frame, as the theme resolves them.
     const tokens = await page.evaluate(() => {

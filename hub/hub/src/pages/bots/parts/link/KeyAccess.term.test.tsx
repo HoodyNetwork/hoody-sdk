@@ -8,6 +8,7 @@ import { bump } from '@core/ctx';
 import { beginTermSession, type TermSession } from '../../../../term/env/session';
 import { drawTest } from '../../../../term/prim/testing';
 import { Box, FocusRoot } from '../../../../term/prim';
+import openWords from '../ChatOpen.strings.en.json';
 import { KeyDrawer } from '../LinkDrawers';
 import type { KeyAccessCap } from '../../data';
 import words from './Access.strings.en.json';
@@ -43,6 +44,8 @@ test('an API that offers no choice: the form says what the key opens, on a small
     const f = await draw(null, { rights: false, cols, rows });
     expect(f, `${cols}x${rows}`).toContain(words.opens);
     expect(f, `${cols}x${rows}`).not.toContain(words['full.line']);
+    // Before the key is made, also what whoever holds it can ask the Bot for.
+    expect(f, `${cols}x${rows}`).toContain(openWords.warn);
   }
   expect(await draw(true)).not.toContain(words.opens);
 });
@@ -51,6 +54,8 @@ test('an agent that takes such keys, did not answer yet or could not be asked: i
   for (const cap of [true, undefined, null]) {
     const f = await draw(cap);
     expect(f, String(cap)).toContain(words['chat.note']);
+    // Even such a key lets people ask for what is on the Bot's computer.
+    expect(f, String(cap)).toContain(openWords.warn);
     expect(f, String(cap)).not.toContain(words['full.agentOld']);
   }
 });

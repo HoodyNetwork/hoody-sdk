@@ -1,7 +1,8 @@
 // A Bot on cinder, whose agent is too old, while the top bar shows atlas: every place of its page offers the restart of cinder.
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import type * as Fixtures from '@app/fixtures';
-import { answers, computerLifecycleRoute, fixtureWorld, reply, resetRestarts, type FixtureAnswer } from '@core';
+import { answers, computerLifecycleRoute, computerStatsRoute, fixtureWorld, reply, resetRestarts, type FixtureAnswer } from '@core';
+import { resetChanges } from '@core/changes';
 import type { ShellData } from '@kit';
 import restart from '@kit/states/RestartComputer.strings.en.json';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -55,7 +56,11 @@ let sent: string[];
 let answer: FixtureAnswer;
 const show = async (path: string, state?: string): Promise<void> => {
   registerTargets([cinder]);
-  await renderPage(page, { path, ...(state ? { state } : {}), shell, rules: [reply(computerLifecycleRoute, (r) => { sent.push(r.path); return answer; })] });
+  await renderPage(page, { path, ...(state ? { state } : {}), shell, rules: [
+    // atlas has no new version here: the page's own line about it is not what these tests count.
+    reply(computerStatsRoute, answers.ok({ data: {} })),
+    reply(computerLifecycleRoute, (r) => { sent.push(r.path); return answer; }),
+  ] });
 };
 const open = (rest: string, state?: string): Promise<void> => show(`/bots?sel=${encodeURIComponent(SCOUT)}${rest}`, state);
 /** The line with these words and what stands behind them. */
@@ -84,6 +89,7 @@ beforeEach(() => {
   T.said.clear();
 });
 afterEach(() => {
+  resetChanges(); // cinder, still restarting from the test before, is offered no restart
   resetRestarts();
   registerTargets([]);
 });
@@ -99,6 +105,12 @@ it('Model, a Bot that cannot answer with a plan there: asks first, then restarts
 
 it('Keys that should only chat, the restart refused: who can restart it, or that nothing changed; "Check again" each time and no success', async () => {
   T.limitsKeys = false;
+  // Said only where it matters: one of the Bot's keys should only chat.
+  T.says = { link: (all) => {
+    const links = all as Record<string, { keys: { access: string }[] }>;
+    const keys = Object.values(links).flatMap((l) => l?.keys ?? []).filter((k) => k.access === 'chat').slice(0, 1);
+    return { ...links, [SCOUT]: { ...links[SCOUT], keys } };
+  } };
   await open('&tab=link');
   const own = access['chat.agentOld'];
   await offers(own);
@@ -144,6 +156,6 @@ it('a ready-made Bot is refused there: "Restart atlas", the computer it was to b
   await show('/bots/ready/hoody/site-guard?drawer=add', 'readyAgentOld');
   await userEvent.type(await screen.findByRole('textbox', { name: /^Which website/ }, slow), 'shop.example');
   const form = screen.getByRole('dialog');
-  await press(form, 'Add');
+  await press(form, strings['newBot.create']);
   await offers(ready['add.why.agentOld'].replace('{{computer}}', 'atlas'), 'atlas', form);
 }, 60_000);

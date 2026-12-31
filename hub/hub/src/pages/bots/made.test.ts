@@ -34,8 +34,8 @@ describe('GET /bots/{id}/files', () => {
   it.each([
     ['a malformed id', { id: 'x' }],
     ['a name with a path in it', { name: '../banner.png' }],
-    ['an unknown kind', { kind: 'film' }],
-    ['a media type that does not fit the kind', { media_type: 'text/plain' }],
+    ['a missing kind', { kind: undefined }],
+    ['a missing media type', { media_type: undefined }],
     ['an unknown state', { state: 'lost' }],
     ['an unknown source', { source: 'bot' }],
     ['no source', { source: undefined }],
@@ -48,6 +48,14 @@ describe('GET /bots/{id}/files', () => {
     const got = listedOf(page({ ...file, ...over }, second));
     expect(got.files.map((f) => f.id)).toEqual([second.id]);
     expect(got.unread).toBe(1);
+  });
+  it('keeps unfamiliar files and pictures with an unfamiliar format as plain files', () => {
+    const got = listedOf(page({ ...file, kind: 'film' }, { ...second, media_type: 'image/avif' }));
+    expect(got.files.map((f) => f.kind)).toEqual(['other', 'other']);
+    expect(got.unread).toBe(0);
+  });
+  it('a WebP is a picture: its preview is read and drawn', () => {
+    expect(listedOf(page({ ...file, media_type: 'image/webp' })).files.map((f) => f.kind)).toEqual(['image']);
   });
   it('one id twice contradicts itself: the second row counts as unreadable', () => {
     expect(listedOf(page(file, { ...file, name: 'other.png' }))).toMatchObject({ files: [{ name: 'banner.png' }], unread: 1 });
@@ -87,6 +95,9 @@ const listed = (over: Partial<ListedFile> = {}): ListedFile => ({ id: 'a', name:
 const world = { ownComputer: 'c1', botSession: 'sess-chief', tasks: new Map([['s1', task('s1')], ['s2', task('s2', 'c2')]]), folders: new Map<string, string>() };
 
 describe('what the tab makes of the answers', () => {
+  it('marks a PDF as a document even without a file extension', () => {
+    expect(botFilesOf([listed({ name: 'report', kind: 'pdf' })], world).made[0]?.kind).toBe('document');
+  });
   it('a shared file stands under made, with its task and that task\'s computer (none named: the Bot\'s own)', () => {
     const { made, sent } = botFilesOf([listed({ sessionId: 's1' }), listed({ id: 'b', sessionId: 's2' })], world);
     expect(sent).toEqual([]);

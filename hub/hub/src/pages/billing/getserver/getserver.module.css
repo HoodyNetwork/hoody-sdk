@@ -1,0 +1,205 @@
+/* Get a server: what one has, the one offer with its place, the other ways; the list of machines. */
+.stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-5);
+  container: getserver / inline-size;
+}
+
+.room {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  padding: 10px var(--sp-4);
+  border: 1px solid var(--hx-line);
+  border-radius: var(--r-1);
+  background: var(--hx-fill);
+}
+
+/* ── The offer ── */
+.lead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  border: 1px solid var(--hx-line-strong);
+  border-radius: var(--r-1);
+  overflow: hidden;
+}
+
+.say {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: var(--sp-5);
+  min-inline-size: 0;
+}
+
+.say p { margin: 0; }
+
+.top { display: grid; grid-template-columns: minmax(0, 1fr) 96px; gap: var(--sp-4); align-self: stretch; }
+.art { margin-block: calc(-1 * var(--sp-2)); }
+.mini { display: block; inline-size: 40px; }
+
+.nameRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 10px;
+  margin-block: var(--sp-half) var(--sp-1);
+}
+
+.nameRow h3 {
+  margin: 0;
+  color: var(--hx-title);
+  font: 600 22px/28px var(--font-text);
+  letter-spacing: -.03em;
+}
+
+.kind,
+.why,
+.small {
+  color: var(--hx-muted-text);
+}
+
+.kind,
+.small {
+  font: 400 13px/18px var(--font-text);
+}
+
+.price {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding-block-start: var(--sp-4);
+  color: var(--hx-muted-text);
+}
+
+.price b {
+  color: var(--hx-ink);
+  font: 600 32px/36px var(--font-text);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.045em;
+}
+
+.small:empty { display: none; }
+.small em { margin-inline-start: var(--sp-2); color: var(--hx-ok); font-style: normal; font-weight: 600; }
+/* What one gets, under its price (order/Included.tsx). */
+.say > ul { align-self: stretch; margin-block-start: var(--sp-4); padding-block-start: var(--sp-4); border-block-start: 1px solid var(--hx-line); font: 400 15px/22px var(--font-text); }
+.folds { display: grid; }
+
+.map { position: absolute; inset: 0; display: block; inline-size: 100%; block-size: 100%; }
+.land { fill: color-mix(in srgb, var(--hx-ink) 20%, var(--hx-fill)); }
+.dot { fill: var(--hx-blue-text); }
+.pin { fill: var(--hx-blue); }
+.pinEdge { fill: var(--hx-card); }
+
+.place {
+  display: grid;
+  gap: 6px;
+  padding: var(--sp-3) var(--sp-5);
+  border-block-start: 1px solid var(--hx-line);
+}
+
+.label { color: var(--hx-muted-text); font: 400 13px/18px var(--font-text); }
+.place p { margin: 0; }
+
+.fixed {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-block-size: 44px;
+  min-inline-size: 0;
+}
+
+.fixed span:last-child { margin-inline-start: auto; color: var(--hx-muted-text); font: 400 13px/18px var(--font-text); text-align: end; }
+
+/* ── What costs data later, across the whole offer ── */
+.must { display: grid; grid-column: 1 / -1; gap: 6px; margin: 0; padding: var(--sp-3) var(--sp-5); border-block-start: 1px solid var(--hx-line); font: 400 13px/18px var(--font-text); }
+.must > div { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: var(--sp-3); }
+.must dt { color: var(--hx-muted-text); }
+.must dd { margin: 0; color: var(--hx-ink); }
+.must[data-plain] { padding: 0; border: 0; }
+
+.end { display: grid; justify-items: end; white-space: nowrap; }
+.end b { color: var(--hx-ink); font: 600 14px/20px var(--font-text); font-variant-numeric: tabular-nums; }
+.end span { color: var(--hx-muted-text); font: 400 13px/18px var(--font-text); }
+
+.foot { display: flex; align-items: center; gap: var(--sp-5); margin-inline-end: auto; color: var(--hx-muted-text); font: 400 13px/18px var(--font-text); }
+.wallet { white-space: nowrap; }
+
+@container getserver (width < 620px) {
+  .say { padding: var(--sp-4); }
+  .place,
+  .must { padding: var(--sp-3) var(--sp-4); }
+}
+
+/* ── The machines ── */
+.machines { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); container: machines / inline-size; }
+.find { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.findWords { flex: 2 1 240px; }
+.findPick { flex: 1 1 150px; min-inline-size: 0; }
+.findFoot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-5); color: var(--hx-muted-text); font: 400 13px/18px var(--font-text); }
+.findLinks { display: flex; gap: var(--sp-4); margin-inline-start: auto; }
+
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 296px;
+  border: 1px solid var(--hx-line-strong);
+  border-radius: var(--r-1);
+  overflow: hidden;
+}
+
+.list { margin: 0; padding: var(--sp-1) 0; list-style: none; }
+
+@container machines (width >= 620px) {
+  .list,
+  .split > .detail { overflow: auto; max-block-size: max(280px, calc(100dvh - 432px)); overscroll-behavior: contain; scrollbar-width: thin; }
+}
+
+.machine {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  inline-size: 100%;
+  min-block-size: 56px;
+  padding: 6px var(--sp-4);
+  border: 0;
+  background: none;
+  color: var(--hx-ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.machine:hover { background: var(--hx-hover); }
+.machine[aria-current] { background: var(--hx-selected); }
+.machine:focus-visible { outline: 2px solid var(--hx-focus); outline-offset: -2px; }
+.words { display: grid; flex: 1 1 auto; min-inline-size: 0; }
+.words b { font: 600 14px/20px var(--font-text); }
+/* Never cut: the speed of the network stands last. */
+.words span { color: var(--hx-muted-text); font: 400 13px/18px var(--font-text); }
+
+.detail { border-inline-start: 1px solid var(--hx-line); background: var(--hx-fill); }
+.detail > p { margin: 0; padding: var(--sp-3) var(--sp-5) 0; }
+.detailHead { position: relative; display: grid; align-content: end; min-block-size: 96px; padding: var(--sp-4) var(--sp-5); overflow: hidden; border-block-end: 1px solid var(--hx-line); isolation: isolate; }
+.detailHead .map { inset-inline-start: 50%; inline-size: 50%; z-index: -1; mask-image: linear-gradient(to right, transparent, currentColor 45%); }
+.detailHead h3 { margin: 0; color: var(--hx-title); font: 600 18px/24px var(--font-text); letter-spacing: -.03em; }
+.detailHead p { margin: 0; color: var(--hx-muted-text); font: 400 13px/18px var(--font-text); }
+
+.facts { margin: var(--sp-2) var(--sp-5) var(--sp-4); font: 400 13px/18px var(--font-text); }
+.facts > div { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: var(--sp-3); padding-block: var(--sp-2); }
+
+/* A thin line between two facts, as in an opened machine on Plans. */
+.facts > div + div { border-block-start: 1px solid var(--hx-line-2); }
+.facts dt { color: var(--hx-muted-text); }
+.facts dd { margin: 0; color: var(--hx-ink); overflow-wrap: anywhere; }
+.facts dd > span { display: block; }
+
+/* Unfolded under its own row on a phone: the row says the name already. */
+.list .detailHead h3 { display: none; }
+.list .detail { border-block: 1px solid var(--hx-line); }
+
+@container machines (width < 620px) {
+  .split { grid-template-columns: minmax(0, 1fr); }
+  .detail { border-inline-start: 0; border-block-start: 1px solid var(--hx-line); }
+}

@@ -1,4 +1,6 @@
 // Public hrefs of the notes page: the only file other pages may import from this folder.
+import { lazy } from 'react';
+
 export const links = {
   list: '/notes',
   computer: (id: string) => `/notes?computer=${encodeURIComponent(id)}`,
@@ -7,10 +9,14 @@ export const links = {
 // The Board's Add a program › Notes › New page creates a page with the Notes page's own New note (the unknown-outcome create and its
 // read-back, flows.ts) and holds it in the same store (holds.ts), so a create whose answer is unknown is one hold for both.
 export { checkNote, createNote, type CreateResult } from './flows';
-export { checkTitle, newId } from './logic';
-export { useApi as useNotesApi } from './data';
+export { checkTitle, createTarget, newId } from './logic';
+export { notesApi, useApi as useNotesApi } from './data';
 export { BEAT_GRACE, inFlight, SENDING_FOR, useInFlight, useNotesKept } from './holds';
 export type { Computer as NotesComputer, Loaded as NotesLoaded, SentNote } from './types';
+
+/** For a chat that names a note its agent worked on: what it is called now, and the note itself in a place beside the chat. */
+export { noteName } from './noteName';
+export const NoteBeside = lazy(() => import('./parts/NoteBeside').then((m) => ({ default: m.NoteBeside })));
 
 // ── The AI composer's "Notes…" source: the notes list the page reads, and one note's text, both read-only ────────────
 import { download, fixtureModeActive, outcomeOf } from '@core';

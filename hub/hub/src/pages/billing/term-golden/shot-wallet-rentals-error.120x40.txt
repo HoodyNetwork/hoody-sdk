@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Plans & Billing                                                     Wallet $0.01   Add funds
+ Home                  │  Billing                                                        Wallet $0.01  [⋯]   Add funds
  Computers             │  Manage your servers, check your balance and track AI usage.
  Files                 │
- Bots                  │   Plans   Bare metal   Wallet & usage   Documents
- Email               3 │  ─────────────────────━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────
- Domains               │
- Board                 │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
- Demo                  │  │                                                                                          │█
- Vault                 │  │    Available balance                                                                     │█
-                       │  │   $0.01                                                                                  │█
-On atlas ▾             │  │                                                                                          │█
- Programs              │  │   Pays for servers and domains. Bonus and Referral credit normally pay for servers       │█
- Schedules             │  │   only.                                                                                  │█
- Scripts               │  │   Review AI usage Your reservations                                                      │█
- Logs                  │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
- Tunnels               │                                                                                              █
- Notes                 │                                                                                              █
- AI    Waiting for you │  Your servers                                                                                █
- VMs                   │                                                                                              █
-                       │  / Search                   Filters ▾                                   1 server  [↻ Refresh]█
+ Bots                2 │   Wallet & usage   Plans   Bare metal   Documents
+ Email               3 │  ━━━━━━━━━━━━━━━━─────────────────────────────────────────────────────────────────────────────
+ Addresses             │
+ Apps                  │                                                                                              █
+ Board                 │    ▪ Available balance                                                                       █
+ Browsers              │    $0.01                                                                                     █
+ Demo                  │                                                                                              █
+ Vault                 │    Pays for servers and domains. Bonus and Referral credit normally pay for servers only.    █
                        │                                                                                              █
-                       │  ! Showing the last answer we got. It may be out of date.  Try again                         █
+On atlas ▾             │    Review AI usage Your reservations                                                         █
+ Programs              │                                                                                              █
+ Schedules             │                                                                                              █
+ Scripts               │                                                                                              █
+ Logs                  │  Your servers                                                                                █
+ Tunnels               │                                                                                              █
+ Notes                 │  / Search                   Filters ▾                                   1 server  [↻ Refresh]█
+ AI    Waiting for you │                                                                                              █
+ VMs                   │  ! Showing the last answer we got. It may be out of date.  Try again                         █
                        │  No answer from the server. Check your connection, then try again.                           █
                        │  ▸ Details                                                                                   █
                        │    Tokyo Workshop                                               ● Billing details unavailable█
-Account                │                                                                                              █
-▌Plans & Billing       │                                                                                              █
- Referrals             │                                                                                              █
- Keys and tokens       │  AI usage & limits                                                                           █
- API                   │  Computers on the same server share its Hoody AI allowance. Where the allowance comes from   █
- Notifications      26 │                                                                                              █
- Account               │                                                         1 server  [↻ Refresh]  View options ▾█
                        │                                                                                              █
- + Rent servers        │    T Tokyo Workshop                                                                          █
- Guide                 │    Can't read this server right now. Try again in a minute.
- Support             2 │
-                       │    [↻ Try again]
-hub.example.test       │
+Account                │                                                                                              █
+▌Billing               │                                                                                              █
+ Referrals             │  AI usage & limits                                                                           █
+ Keys and tokens       │  Computers on the same server share its Hoody AI allowance. Where the allowance comes from   █
+ API                   │                                                                                              █
+ Notifications      16 │  Tokyo Workshop has AI allowance left.                                                       █
+ Account               │  Read Nov 11, 2026, 9:00 AM                                                                  ▀
+                       │
+ + Rent servers        │                                                         1 server  [↻ Refresh]  View options ▾
+ Guide                 │
+ Support             2 │    T Tokyo Workshop
+                       │    Chat                     ██████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░  30%
+hub.example.test       │    Titles and quick checks  ██████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░  10%
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -6,7 +6,11 @@ import { cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/te
 import { answers, fixtureWorld, probeRoute, reply } from '@core';
 import { addressStates, addressStrings, resetAddressFixtures } from '../domains/fixtures.links';
 import page from './page';
+import { linkWhoStrings as whoWords } from '../computers/fixtures.links';
 import strings from './strings.en.json';
+
+// The tab as a terminal shows it: in the browser ?tab=ports leads to the computer's own place (portsMoved.test.tsx).
+vi.mock('./portsMoved', () => ({ portsMoved: () => false }));
 
 vi.setConfig({ testTimeout: 60_000 });
 const PATH = '/programs?tab=ports';
@@ -26,9 +30,9 @@ describe('Ports & aliases: free addresses', () => {
   it('lists the computer\'s addresses between its ports and its aliases', async () => {
     await renderPage(page, { path: PATH, state: 'ports-addresses' });
     const section = await screen.findByRole('table', { name: addressStrings.title }, SLOW);
-    expect(await within(section).findByText('corner-bakery.link.example', undefined, SLOW)).toBeInTheDocument();
+    expect(await within(section).findByText('release-notes.hoody.link', undefined, SLOW)).toBeInTheDocument();
     // On another computer: not in this one's list.
-    expect(within(section).queryByText('signup-form.link.example')).toBeNull();
+    expect(within(section).queryByText('signup-form.hoody.link')).toBeNull();
     const heads = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
     const at = heads.indexOf(addressStrings.title);
     expect(at).toBeGreaterThan(heads.indexOf(strings['pa.ports.title']));
@@ -41,7 +45,7 @@ describe('Ports & aliases: free addresses', () => {
     const menu = await menuOf('8001');
     await userEvent.click(within(menu).getByRole('menuitem', { name: giveOn(8001) }));
     const form = await screen.findByRole('dialog', { name: addressStrings['new.title'] }, SLOW);
-    expect(within(form).getByText(addressStrings['new.subHere'].replace('{{name}}', 'atlas'))).toBeInTheDocument();
+    expect(await within(form).findByText(`${addressStrings['new.subHere'].replace('{{name}}', 'atlas')} ${whoWords.anyone}`)).toBeInTheDocument();
     await waitFor(() => expect(within(form).getByRole('button', { name: new RegExp(addressStrings['f.opens']) })).toHaveTextContent('8001'), SLOW);
   });
 
@@ -65,7 +69,7 @@ describe('Ports & aliases: free addresses', () => {
   it('with every domain closed to new ones the list stays, and the action says why it is off', async () => {
     await renderPage(page, { path: PATH, state: 'ports-addresses', rules: addressStates.noNew as never });
     const section = await screen.findByRole('table', { name: addressStrings.title }, SLOW);
-    expect(await within(section).findByText('corner-bakery.link.example', undefined, SLOW)).toBeInTheDocument();
+    expect(await within(section).findByText('release-notes.hoody.link', undefined, SLOW)).toBeInTheDocument();
     const menu = await menuOf('8001');
     expect(within(menu).getByRole('menuitem', { name: new RegExp(`^${addressStrings.giveName.replace('{{port}}', '8001')}`) })).toHaveAttribute('aria-disabled', 'true');
     expect(menu).toHaveTextContent(addressStrings['need.domainsFull']);
@@ -74,8 +78,8 @@ describe('Ports & aliases: free addresses', () => {
   it('switched off as a whole, the computer\'s own show as off and can be turned off and deleted, with no new one', async () => {
     await renderPage(page, { path: PATH, state: 'ports-addresses-off' });
     const section = await screen.findByRole('table', { name: addressStrings.title }, SLOW);
-    const row = (await within(section).findByText('corner-bakery.link.example', undefined, SLOW)).closest('tr') as HTMLElement;
-    expect(row).toHaveTextContent(addressStrings['note.domainOff'].replace('{{domain}}', 'link.example'));
+    const row = (await within(section).findByText('release-notes.hoody.link', undefined, SLOW)).closest('tr') as HTMLElement;
+    expect(row).toHaveTextContent(addressStrings['note.domainOff'].replace('{{domain}}', 'hoody.link'));
     // On the page itself, not only as the reason of the button that is off.
     expect(screen.getByText(addressStrings['need.domainsFull'], { ignore: '[class*="reasonHidden"]' })).toBeInTheDocument();
     await userEvent.click(within(row).getByRole('button', { name: /Row actions/ }));
@@ -93,7 +97,7 @@ describe('Ports & aliases: free addresses', () => {
     await screen.findByRole('table', { name: strings['pa.ports.title'] }, SLOW);
     await waitFor(() => expect(screen.queryByText(addressStrings.title)).toBeNull(), SLOW);
     expect(within(await menuOf('8001')).queryByRole('menuitem', { name: giveOn(8001) })).toBeNull();
-    expect(screen.queryByText('corner-bakery.link.example')).toBeNull();
+    expect(screen.queryByText('release-notes.hoody.link')).toBeNull();
   });
   it.each([
     ['its owner is this account', projects(fixtureWorld.account.id)],

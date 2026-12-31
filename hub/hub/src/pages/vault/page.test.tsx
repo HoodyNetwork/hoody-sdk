@@ -31,7 +31,7 @@ const details = () => screen.findByRole('region', { name: 'Details' });
 const delItem = (n: string) => n.startsWith(strings['action.delete']);
 /** Delete is in the open entry's own menu, not a header button. */
 const openDelete = async () => {
-  await userEvent.click(within(await details()).getByRole('button', { name: 'More actions' }));
+  await userEvent.click(within(await details()).getByRole('button', { name: strings['action.entryMore'] }));
   await userEvent.click(await screen.findByRole('menuitem', { name: delItem }));
 };
 
@@ -51,7 +51,7 @@ describe('the list', () => {
   it('Global sends no realm_id at all and shows Hoody entries as such', async () => {
     await renderPage(page, { path: '/vault', realm: 'all' });
     const tb = await table();
-    const row = await within(tb).findByRole('row', { name: new RegExp(ALIAS_KEY.replace('.', '\\.')) });
+    const row = await within(tb).findByRole('row', { name: new RegExp(strings['name.aliases']) });
     expect(row).toHaveTextContent(strings['kind.hoody']);
     const lists = requestLog.filter((r) => r.path === '/vault/keys');
     expect(lists.length).toBeGreaterThan(0);
@@ -159,14 +159,14 @@ describe('the open entry', () => {
     expect(within(d).getAllByText('Personal', { exact: true })).toHaveLength(1);
   });
 
-  it('Delete is in its menu, last and marked danger; the header keeps Copy name and Replace value', async () => {
+  it('Copy name is first in its menu and Delete last, marked danger; the header keeps Replace value', async () => {
     await renderPage(page, { path: '/vault?sel=github-token' });
     const d = await details();
     await within(d).findByRole('button', { name: strings['action.replace'] });
-    expect(within(d).getByRole('button', { name: strings['action.copyName'] })).toBeInTheDocument();
     expect(within(d).queryByRole('button', { name: strings['action.delete'] })).toBeNull();
-    await userEvent.click(within(d).getByRole('button', { name: 'More actions' }));
+    await userEvent.click(within(d).getByRole('button', { name: strings['action.entryMore'] }));
     const items = await screen.findAllByRole('menuitem');
+    expect(items[0]).toHaveTextContent(strings['action.copyName']);
     expect(delItem(items.at(-1)?.textContent ?? '')).toBe(true);
     // Marked danger, not only last.
     expect(items.at(-1)?.className).toMatch(/danger/);
@@ -186,7 +186,7 @@ describe('refusals in plain words', () => {
     await userEvent.click(within(dlg).getByRole('button', { name: strings['delete.confirm'] }));
     expect(await screen.findByText(/Too many changes to the vault right now/)).toBeInTheDocument();
     expect(screen.getByText(/\d+ s/)).toBeInTheDocument();
-    await userEvent.click(within(await details()).getByRole('button', { name: 'More actions' }));
+    await userEvent.click(within(await details()).getByRole('button', { name: strings['action.entryMore'] }));
     const item = await screen.findByRole('menuitem', { name: delItem });
     expect(item).toHaveAttribute('aria-disabled', 'true');
     // Its reason is the countdown, as the item's own accessible description.

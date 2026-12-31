@@ -139,3 +139,18 @@ export function parseExtractFailed(raw: unknown): ExtractChanged | null {
   if (!capped(b.replaced, b.replaced_count, str) || !capped(b.created, b.created_count, str) || !capped(b.skipped, b.skipped_count, skippedItem)) return null;
   return { replaced: b.replaced_count, created: b.created_count };
 }
+
+/** An extract that runs on the computer now. */
+export interface ExtractRun { readonly id: string; readonly archive: string; readonly dest: string; readonly files: number; /** How much of it is done, when the program can say. */ readonly pct?: number; /** It was told to stop and is ending. */ readonly stopping?: true }
+/** The running extracts of an answer, or null when it is not one. */
+export function runsOf(raw: unknown): readonly ExtractRun[] | null {
+  const list = obj(raw)?.extractions;
+  if (!Array.isArray(list)) return null;
+  const out: ExtractRun[] = [];
+  for (const x of list) {
+    const r = obj(x);
+    if (!r || !str(r.id) || !r.id || !str(r.archive_path) || !str(r.dest_path)) return null;
+    out.push({ id: r.id, archive: r.archive_path.replace(/^\/*/, '/'), dest: r.dest_path.replace(/^\/*/, '/'), files: nat(r.extracted_files) ? r.extracted_files : 0, ...(typeof r.percentage === 'number' && r.percentage >= 0 && r.percentage <= 100 ? { pct: Math.floor(r.percentage) } : {}), ...(r.status === 'cancelling' ? { stopping: true as const } : {}) });
+  }
+  return out;
+}

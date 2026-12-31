@@ -111,18 +111,15 @@ describe('blocksOf: each engine block in the dock’s words', () => {
     expect(fb.files).toEqual([{ id: 'f2', kind: 'text', name: 'app.log', meta: '1 line · goes in as text · from beta:/srv/app.log' }]);
   });
 
-  it('keeps an exact overflow marker for Copy and explains it only after failed steps', () => {
+  it('shows the overflow explanation with its models link and keeps inline quotations', () => {
     const text = '[response failed: context_overflow]';
     const reply: C.Block = { k: 'reply', key: 'saved-r1', text, streaming: false, final: true, turn: 1, cost: null, at: null, cut: false };
-    const failed = trail({ failed: true });
-    expect(blocksOf([failed, reply])[1]).toMatchObject({
-      k: 'reply', text, turn: 1, explanation: { text: w('ask.tooLong'), link: { label: w('ask.openModels') } },
-    });
-    // (a refused step before it is no reason to leave the marker unexplained)
-    expect(blocksOf([trail({ denied: true }), reply])[1]).toHaveProperty('explanation');
-    expect(blocksOf([reply])[0]).not.toHaveProperty('explanation');
-    expect(blocksOf([failed, { ...reply, text: 'Quoted: ' + text }])[1]).not.toHaveProperty('explanation');
-    expect(blocksOf([failed, { ...reply, streaming: true }])[1]).not.toHaveProperty('explanation');
+    for (const before of [[], [trail({ failed: true })], [trail({ denied: true })]]) {
+      expect(blocksOf([...before, reply]).at(-1)).toMatchObject({
+        k: 'line', text: w('ask.tooLong'), link: { label: w('ask.openModels') },
+      });
+    }
+    expect(blocksOf([{ ...reply, text: 'Quoted: ' + text }])[0]).toMatchObject({ k: 'reply', text: 'Quoted: ' + text });
   });
 
   it('keeps the saved hook explanation inside the affected trail without counting it as a step', () => {
@@ -169,7 +166,8 @@ describe('blocksOf: each engine block in the dock’s words', () => {
     expect(row({ ok: false })).toMatchObject({ state: 'failed', note: w('ask.stepFailed') });
     expect(row({ ok: false, held: true })).toMatchObject({ state: 'failed', note: w('ask.stepHeld') });
     expect(row({ ok: false, unknown: true })).toMatchObject({ state: 'unknown', note: w('ask.stepUnknown') });
-    expect(row({ name: 'mcp__gh__list_issues', summary: '' })).toMatchObject({ verb: 'list issues' });
+    // A tool the Hub has no word for shows its own name, written as the Hub's own words are: it begins its row.
+    expect(row({ name: 'mcp__gh__list_issues', summary: '' })).toMatchObject({ verb: 'List issues' });
   });
 
   it('a step\'s text: one line for the row, the line breaks kept for the open row; a text that is not all of it says so', () => {

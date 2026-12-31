@@ -35,7 +35,7 @@ test('the waiting fixture chat opens with its transcript and its approval card, 
   expect(traps).toEqual([]);
 }, 180_000);
 
-// Every chat the default list shows opens (an overlay shot must never find "Fix the failing checkout tests" gone:
+// Every chat the default list shows opens (an overlay shot must never find "Fix the failing sign-up tests" gone:
 // the fake agent is seeded from the list's own world). The seeds come from the list fixture itself, so a chat
 // added to the list is covered here without editing this test.
 test('every chat the fixture list shows opens with its first message, none is gone', async () => {
@@ -46,8 +46,10 @@ test('every chat the fixture list shows opens with its first message, none is go
     const s = await renderPage({ page: 'ai', path: `/ai/c/${c.id}?computer=atlas.00a1&realm=${REALM}`, cols: 120, rows: 40, settleMs: 3000 });
     try {
       expect(s.failures).toEqual([]);
-      await until(s, (f) => f.includes(c.ask.slice(0, 20)) || f.includes('gone or not reachable'));
+      await until(s, (f) => f.includes('Message your agent') || f.includes('gone or not reachable'));
       expect({ id: c.id, gone: s.frame.includes('gone or not reachable') }).toEqual({ id: c.id, gone: false });
+      // A long chat opens at its end: its first message stands further up.
+      for (let i = 0; i < 80 && !s.frame.includes(c.ask.slice(0, 20)); i++) { await s.keys.press('pageup'); await s.settle(); }
       expect(s.frame).toContain(c.ask.slice(0, 20));
     } finally { s.close(); }
   }

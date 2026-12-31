@@ -15,7 +15,9 @@ const reply = (body: string): Message =>
   ({ id: 'ffffffffffffffffffffffff', seq: 2, from: 'support', body, createdAt: '2026-11-02T14:00:00.000Z' }) as Message;
 
 /** The elements a message body may hold: the parts of a kit link, nothing else. */
-const ALLOWED = new Set(['a', 'bdi', 'svg', 'path']);
+const ALLOWED = new Set(['a', 'bdi', 'svg', 'g', 'path']);
+/** The parts of a link's sign: they stand in a link's own drawing and nowhere else. */
+const SIGN = new Set(['svg', 'g', 'path']);
 
 function bodyOf(body: string): Element {
   const { container } = render(
@@ -33,6 +35,7 @@ describe('a support reply on the web: safety', () => {
     const el = bodyOf(s.body);
     const all = [...el.querySelectorAll('*')];
     expect(all.map((e) => e.tagName.toLowerCase()).filter((tag) => !ALLOWED.has(tag))).toEqual([]);
+    expect(all.filter((e) => SIGN.has(e.tagName.toLowerCase()) && !e.closest('a > svg, a > * > svg')).map((e) => e.outerHTML)).toEqual([]);
     expect(all.flatMap((e) => [...e.attributes].map((a) => a.name)).filter((n) => /^on/i.test(n) || n === 'style' || n === 'src')).toEqual([]);
     const links = [...el.querySelectorAll('a')];
     expect(links.map((a) => a.getAttribute('href'))).toEqual([...s.links]);

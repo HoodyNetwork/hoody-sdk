@@ -1,0 +1,21 @@
+{
+  "thing.open": "{{name}} öğesini aç",
+  "thing.kind.note": "Not",
+  "thing.kind.file": "Dosya",
+  "thing.kind.computer": "Bilgisayar",
+  "thing.kind.program": "Program",
+  "thing.what": "Ne olduğu",
+  "thing.on": "Bulunduğu yer",
+  "thing.press": "Basınca",
+  "thing.pressBeside": "Sohbetin yanında açılır",
+  "thing.pressPage": "Sayfasını açar",
+  "thing.openWord": "Aç",
+  "thing.what.show": "Neler değişti",
+  "thing.what.hide": "Gizle",
+  "thing.added": "{{name}} öğesine eklendi",
+  "thing.nameless": "Bir not değiştirildi",
+  "thing.more": "{{name}} için daha fazlası",
+  "thing.page": "Kendi sayfasında aç",
+  "thing.copy": "Bağlantıyı kopyala",
+  "thing.below": "Burada adı geçenler:"
+}

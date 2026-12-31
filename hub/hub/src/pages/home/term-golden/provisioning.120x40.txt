@@ -10,7 +10,7 @@
  Vault                 │  ── Start here ──────────────────────────────────────────────────────────────── 1 of 3 done ─█
                        │  ✓ Claim your server  Your server is there                                                   █
 On this computer       │  2 Open your computer                                                                        █
- Programs              │    Your server is there. Put your first computer on it.                                      █
+ Programs & apps       │    Your server is there. Put your first computer on it.                                      █
  Schedules             │     Get a computer                                                                           █
  Scripts               │  3 Make your first Bot  After you opened your computer                                       █
  Logs                  │                                                                                              █

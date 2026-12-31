@@ -1,0 +1,47 @@
+/* Why a chat stands still (StateNote.tsx). No frame and no ground of its own: a hairline over it ends the talk, the message box below it
+   carries on. It follows its own width. */
+.note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: var(--conversation-width);
+  margin-inline: auto;
+  padding-block: var(--sp-3);
+  border-block-start: var(--bw) solid var(--hx-line);
+}
+
+.sign { display: inline-flex; flex: none; align-self: flex-start; align-items: center; block-size: 20px; color: var(--hx-muted-text); }
+/* One line only: the sign stands level with it, beside a button that is taller than the line. */
+.note:not(:has(.text)) > .sign { align-self: center; }
+.words { flex: 1 1 260px; min-inline-size: 0; }
+.title { margin: 0; color: var(--hx-title); font: 600 14px/20px var(--font-text); overflow-wrap: anywhere; }
+.text { margin: var(--sp-half) 0 0; color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); overflow-wrap: anywhere; }
+.acts { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: var(--sp-3); }
+
+.more { flex: 1 0 100%; min-inline-size: 0; }
+
+/* Nothing said yet (EmptyChat.tsx). */
+.empty { display: flex; flex-direction: column; align-items: center; gap: var(--sp-3); box-sizing: border-box; inline-size: 100%; max-inline-size: 440px; margin: auto; padding: var(--sp-6) var(--sp-4); text-align: center; }
+.emptyTitle { margin: 0; color: var(--hx-title); font: 600 20px/28px var(--font-text); letter-spacing: -.02em; }
+.emptyText { margin: 0; color: var(--hx-muted-text); font: var(--t-body); }
+.starts { display: flex; flex-direction: column; inline-size: 100%; margin: var(--sp-2) 0 0; padding: 0; border-block-start: var(--bw) solid var(--hx-line); list-style: none; }
+.starts li { border-block-end: var(--bw) solid var(--hx-line); }
+
+.start {
+  display: block;
+  inline-size: 100%;
+  min-block-size: 44px;
+  padding: var(--sp-2) var(--sp-3);
+  border: 0;
+  background: none;
+  color: var(--hx-ink);
+  font: 400 15px/24px var(--font-text);
+  text-align: start;
+  cursor: pointer;
+}
+
+.start:hover { background: var(--hx-fill); }
+.start:focus-visible { outline: 2px solid var(--hx-blue); outline-offset: -2px; }

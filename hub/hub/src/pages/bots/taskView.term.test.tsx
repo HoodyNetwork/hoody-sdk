@@ -6,7 +6,6 @@ import { renderPage, type PageSession } from '../../../scripts/term/render';
 import { focusedNode, getByRole, queryAllByRole, semanticsOf, type SemNode } from '../../term/prim/semantics';
 import { withGateArm } from '../../kit/agent/gateArm';
 import K from '../../kit/agent/Conversation.strings.en.json';
-import V from '../../kit/agent/SessionView.strings.en.json';
 import S from './strings.en.json';
 
 let s: PageSession | null = null;
@@ -60,7 +59,9 @@ test('80x24: a task that waits for nothing shows its report and the end of its c
   const text = (): string => linesOf(f, windowOf('Plan the backup job'));
   expect(text()).toContain('the backup job runs every night at 02:00');
   expect(text()).toContain(S['task.message']);
-  expect(text()).toContain(V['sv.original']);
+  expect(text()).toContain('This conversation got too long');
+  expect(text()).toContain('Open AI models');
+  expect(text()).not.toContain('context_overflow');
   for (let i = 0; i < 6 && !text().includes('Run it once now'); i++) { await s!.keys.press('pageup'); f = await s!.settle(); }
   expect(text()).toContain('Run it once now');
 }, 240_000);

@@ -100,6 +100,9 @@ interface FocusStore {
   /** Focus the first enabled tab stop in reading order; false when there is none. `how` 'auto': an opening layer's
    *  initial focus, which never scrolls a following Scroll (React Aria focuses without scrolling). */
   focusFirst(within?: BoxRenderable | null, how?: 'auto' | 'asked'): boolean;
+  /** For a Tab of the person's that leads straight to a place: the first stop inside `within`, a guarded action too, as if they had
+   *  gone there step by step. False when there is none. */
+  tabInto(within: BoxRenderable | null): boolean;
   /** Focus the registered, enabled, not hidden thing that carries this DOM id; false when there is none. */
   focusDomId(domId: string, how?: 'auto' | 'asked'): boolean;
   /** The web's sequential-focus starting point after a fragment navigation to a target that takes no focus: after the
@@ -571,9 +574,22 @@ function createFocusStore(guardRef: { current: KeyGuard | undefined } = { curren
     moveFocus: (by) => move(by),
     moveRegion,
     focusFirst(within, by = 'asked') {
-      const first = stopsIn(within).find((i) => !onlyByPerson(i.id));
+      const stops = stopsIn(within).filter((i) => !onlyByPerson(i.id));
+      // Nobody asked for this stop (a window opening): an info mark or a pane's handle takes it only when nothing else is
+      // there. New computer opened with "About Name" over its own Name field.
+      const first = (by === 'auto' ? stops.find((i) => !i.handle) : undefined) ?? stops[0];
       if (!first) return false;
       take(first.id, by);
+      return true;
+    },
+    tabInto(within) {
+      const first = within ? stopsIn(within)[0] : undefined;
+      if (!first) return false;
+      inputSeen = true;
+      acted = true;
+      carried = null;
+      lastBy = 1;
+      take(first.id, 'asked');
       return true;
     },
     focusDomId(domId, by = 'asked') {
@@ -965,6 +981,8 @@ export interface FocusControl {
   /** Focus the first tab stop in reading order, inside `within` when given (the web's focusInto); false when none.
    *  `how` 'auto' never scrolls a following Scroll (a layer's initial focus). */
   focusFirst(within?: BoxRenderable | null, how?: 'auto' | 'asked'): boolean;
+  /** For a Tab of the person's only: to the first stop inside `within`, a guarded action too (store.tabInto). */
+  tabInto(within: BoxRenderable | null): boolean;
   /** Focus the control that carries this DOM id (the web's `document.getElementById(id)?.focus()` for a kit control
    *  that passes its `id` on); false when no enabled, shown control has it. Two mounted controls with one id: the
    *  first registered takes it. A control registers after its commit: ask again a tick later for one just mounted. */
@@ -1028,6 +1046,7 @@ export function useFocusControl(): FocusControl {
     moveFocus: (by: 1 | -1) => store?.moveFocus(by),
     moveRegion: (by: 1 | -1) => store?.moveRegion(by) ?? false,
     focusFirst: (within?: BoxRenderable | null, how?: 'auto' | 'asked') => store?.focusFirst(within, how) ?? false,
+    tabInto: (within: BoxRenderable | null) => store?.tabInto(within) ?? false,
     focusDomId: (domId: string, how?: 'auto' | 'asked') => store?.focusDomId(domId, how) ?? false,
     focusFrom: (box: BoxRenderable) => store?.focusFrom(box),
     containsFocus: (box: BoxRenderable | null) => containsFocusIn(store, box),

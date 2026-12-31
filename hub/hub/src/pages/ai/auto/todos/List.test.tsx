@@ -16,6 +16,10 @@ import { TodoStatePill } from './Thread';
 import strings from './List.strings.en.json';
 import actionStrings from './Actions.strings.en.json';
 import newStrings from './New.strings.en.json';
+import cardStrings from '../cards.strings.en.json';
+import kitStrings from '@kit/strings.en.json';
+import aiStrings from '../../strings.en.json';
+import { answerParts } from '../../faq.testing';
 
 const R1 = 'aaaaaaaaaaaaaaaaaaaaaaa1';
 /** The To do tab, named: something waits in these lists, so the page itself would open on Waiting for you. */
@@ -90,7 +94,10 @@ describe('TODOs list', () => {
     await show();
     const row = rowsShown().find((r) => r.includes('Pick the backup region')) ?? '';
     expect(row).toContain('Singapore or Frankfurt?');
-    expect(row).toContain(strings['waiting.answer']);
+    expect(row).toContain(cardStrings['todo.ask']);
+    // The answer is given right there.
+    expect(screen.getByRole('textbox', { name: cardStrings['todo.your'] })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: cardStrings['todo.send'] })).toBeInTheDocument();
     for (const other of ['Rotate the staging credentials', 'Upgrade the database', 'Renew the domain', 'Write the release notes']) expect(screen.queryByText(other)).toBeNull();
   });
 
@@ -119,7 +126,7 @@ describe('TODOs list', () => {
   });
 
   it.each([
-    ['waiting', 'Pick the backup region', strings['waiting.answer']],
+    ['waiting', 'Pick the backup region', cardStrings['todo.ask']],
     ['running', 'Upgrade the database', strings['st.in_progress']],
     ['snoozed', 'Renew the domain', strings['tab.snoozed']],
     ['done', 'Write the release notes', strings['st.done']],
@@ -133,11 +140,14 @@ describe('TODOs list', () => {
   });
 
   it.each([
-    ['blocked', strings['st.blocked']],
-    ['review', strings['st.review']],
-    ['ready', strings['tab.snoozed']],
-  ])('a TODO put off for later that is %s says %s', (state, words) => {
-    render(<TodoStatePill tab="snoozed" needsHuman={false} pending={0} state={state} />);
+    ['snoozed', 'blocked', strings['st.blocked'], 0, false],
+    ['snoozed', 'ready', strings['tab.snoozed'], 0, false],
+    ['waiting', 'review', strings['st.review'], 0, false],
+    // As its card says it: the question first, then finished work, then the runs.
+    ['waiting', 'review', strings['st.review'], 1, false],
+    ['waiting', 'review', strings['waiting.answer'], 1, true],
+  ] as const)('a TODO on the tab %s that is %s says %s (%i runs wait, a question: %s)', (tab, state, words, pending, asks) => {
+    render(<TodoStatePill tab={tab} needsHuman={asks} pending={pending} state={state} />);
     expect(screen.getByText(words)).toBeInTheDocument();
   });
 
@@ -147,11 +157,12 @@ describe('TODOs list', () => {
     await flush();
     expect(router.state.location.search).toMatchObject({ sel: `${R1}/todo_a` });
     expect(screen.getByText('Use the vault for the new ones.')).toBeInTheDocument();
-    // A waiting run is shown once, in the actions' list of runs waiting for you, with its status.
+    // A waiting run is shown once, under "Runs that need your OK", with its yes and its no.
+    expect(screen.getByRole('heading', { name: new RegExp(`^${actionStrings.proposals}`) })).toBeInTheDocument();
     expect(screen.getByText(interpolate(actionStrings.proposal, { agent: 'implementer' }))).toBeInTheDocument();
+    for (const answer of [actionStrings['a.approve'], actionStrings['a.deny']]) expect(screen.getByRole('button', { name: new RegExp(`^${answer}: `) })).toBeInTheDocument();
     expect(screen.queryByText(interpolate(strings['t.proposal'], { agent: 'implementer' }))).toBeNull();
-    expect(screen.getByText(strings['p.pending'])).toBeInTheDocument();
-    const lines = screen.getAllByText(/ · /).map((x) => x.textContent);
+    const lines = screen.getAllByText(/ by (a person|an agent)$/).map((x) => x.textContent);
     expect(lines).toEqual([
       interpolate(strings.by, { what: strings['k.filed'], who: strings['a.human'] }),
       interpolate(strings.by, { what: strings['k.proposal'], who: strings['a.agent'] }),
@@ -171,10 +182,10 @@ describe('TODOs list', () => {
     cleanup();
     await show('/ai/auto/todos?tab=waiting');
     const row = (title: string) => rowsShown().find((r) => r.includes(title)) ?? '';
-    expect(row('Clear the old build cache')).toContain(interpolate(strings['waiting.proposals_one'], { count: 1 }));
-    expect(row('Rebuild the search index')).toContain(interpolate(strings['waiting.proposals_other'], { count: 2 }));
-    expect(row('Move the logs bucket')).toContain(strings['waiting.answer']);
-    expect(row('Move the logs bucket')).not.toContain(interpolate(strings['waiting.proposals_one'], { count: 1 }));
+    expect(row('Clear the old build cache')).toContain(cardStrings['todo.asks_one']);
+    expect(row('Rebuild the search index')).toContain(interpolate(cardStrings['todo.asks_other'], { count: 2 }));
+    expect(row('Move the logs bucket')).toContain(cardStrings['todo.ask']);
+    expect(row('Move the logs bucket')).not.toContain(cardStrings['todo.asks_one']);
   });
 
   it('a list row whose pending_proposals is malformed fails the read: never shown as nothing waiting', async () => {
@@ -188,8 +199,8 @@ describe('TODOs list', () => {
     await show(`/ai/auto/todos?tab=waiting&sel=${encodeURIComponent(`${R1}/todo_b`)}`);
     expect(await screen.findByRole('heading', { name: 'Pick the backup region' })).toBeInTheDocument();
     expect(screen.getByText(strings['t.question'])).toBeInTheDocument();
-    // Once under the title in the list, once whole in the open TODO.
-    expect(screen.getAllByText('Singapore or Frankfurt?')).toHaveLength(2);
+    // The open TODO has the page alone: the question stands there once.
+    expect(screen.getAllByText('Singapore or Frankfurt?')).toHaveLength(1);
   });
 
   it('a moved store cursor reads the list and the open todo again, once per new cursor', async () => {
@@ -272,6 +283,13 @@ describe('TODOs list', () => {
     expect(screen.getByText(strings.pollFailed)).toBeInTheDocument();
   });
 
+  it('a state without any to-do says so, and offers no filter to clear', async () => {
+    items = items.filter((x) => x.title !== 'Renew the domain');
+    await show('/ai/auto/todos?tab=snoozed');
+    expect(screen.getByText(strings['empty.snoozed'])).toBeInTheDocument();
+    expect(screen.queryByText(strings.noMatch)).toBeNull();
+  });
+
   it('one polled cursor re-reads once, even when the re-read list answers at a newer cursor', async () => {
     await show(`/ai/auto/todos?sel=${encodeURIComponent(`${R1}/todo_a`)}`);
     const lists = listCalls().length;
@@ -307,6 +325,42 @@ describe('TODOs list', () => {
     storeRev = 5;
     await poll();
     expect(listCalls().length).toBe(3);
+  });
+
+  it('the questions of the page tell a to-do from a loop and a workflow too', async () => {
+    await show();
+    await userEvent.click(await screen.findByRole('button', { name: kitStrings['faq.title'] }));
+    // The first question stands open.
+    expect(await screen.findByRole('button', { name: aiStrings['faq.autoKinds.q'] })).toHaveAttribute('aria-expanded', 'true');
+    for (const part of answerParts(interpolate(aiStrings['named.autoKinds'], { computer: 'atlas' }))) expect(part).toBeVisible();
+  });
+
+  describe('on a phone', () => {
+    const real = window.matchMedia;
+    beforeEach(() => {
+      window.matchMedia = ((query: string) => ({ matches: /max-width|width <|width <=/.test(query), media: query, onchange: null, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false })) as unknown as typeof window.matchMedia;
+      Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => 390 });
+    });
+    afterEach(() => { window.matchMedia = real; delete (HTMLElement.prototype as { clientWidth?: number }).clientWidth; });
+    const mark = () => document.querySelector('[data-count-badge="accent"]');
+
+    it('one filter beside the title holds every state with its count, and what waits keeps its mark while another state is shown', async () => {
+      const waiting = items.filter((i) => i.needs_human === true).length;
+      const router = await show();
+      const filter = screen.getByRole('button', { name: `${strings['tab.waiting']} ${waiting}` });
+      // The state that waits is the one shown: its count is in the words, once.
+      expect(mark()).toBeNull();
+      await userEvent.click(filter);
+      await screen.findByText(cardStrings.refresh);
+      // The filter's own words name the state shown too; the list names each once.
+      const inList = (tab: 'open' | 'waiting' | 'running' | 'snoozed' | 'done') => screen.getAllByText(new RegExp(`^${strings[`tab.${tab}`]}\\s+\\d+$`)).filter((el) => !filter.contains(el));
+      for (const tab of ['open', 'waiting', 'running', 'snoozed', 'done'] as const) expect(inList(tab)).toHaveLength(1);
+      await userEvent.click(inList('done')[0]!);
+      await flush();
+      expect(router.state.location.searchStr).toContain('tab=done');
+      expect(screen.getByText('Write the release notes')).toBeInTheDocument();
+      expect(mark()?.textContent).toContain(`${strings['tab.waiting']} ${waiting}`);
+    });
   });
 
   it('an unmoved cursor reads nothing more', async () => {

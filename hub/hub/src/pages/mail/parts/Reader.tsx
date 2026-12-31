@@ -3,15 +3,16 @@
 // attachments and, for sent mail, its delivery. Opening a message marks it read only when the caller may (a mailbox
 // whose access is not known yet is never marked). Every write it makes shows its own band while its answer is unknown.
 // A report never blocks anyone by itself: blocking the sender is the person's own choice in the report dialog.
-import { downloadApi, hostEnv, isStandalone, useMailSummary } from '@core';
+import { capture, downloadApi, hostEnv, isStandalone, useMailSummary } from '@core';
 import {
-  Band, Button, Checkbox, CodeBlock, ConfirmDialog, CopyField, DetailPage, Disclosure, Facts, Icon, IconButton, InfoTip, ItemList, MailFrame, Notice, RadioGroup, RowNote, SrOnly, StatusPill, SubSection, TextButton, When,
-  Row, Stack, TextField, formatBytes, formatDateTime, formatNumber, showErrorToast, showToast, useContainerNarrow, useDetailPane, useDrawerParam, useSearchParam, useShellData, useStrings, type Fact, type ItemProps, type MenuEntry, type SectionState, type Translate,
+  ActionMenu, AnatomySection, Band, Button, Checkbox, CodeBlock, copyText, ConfirmDialog, CopyField, DetailPage, Disclosure, Facts, Icon, IconButton, InfoTip, ItemList, MailFrame, Notice, RowNote, Skeleton, SrOnly, StatusPill, SubSection, TextButton, Tooltip, When,
+  Row, Stack, TextField, formatBytes, formatDateTime, formatNumber, showErrorToast, showToast, useContainerNarrow, useDrawerParam, useWindow, useSearchParam, useShellData, useStrings, type Fact, type ItemProps, type MenuEntry, type SectionState, type Translate, useWindowTitleDetail,
 } from '@kit';
+import { RadioGroup } from './Choose';
 import { Fragment, createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { InvalidMailViewLink, batchesOf, source, useAllPages, useThread, useWrite, viewLink, type MsgRef, type MsgSet, type ReportVars } from '../data';
 import {
-  REPORT_KINDS, REPORT_NOTE_MAX, SENDER_FLAGS, arrivalOf, arrivalShown, attachmentMark, blockedKey, catchAllArrival, dataOf, domainOfAddress, isSafeLink, openedMessage, recipientParts, replyAllAdds, savedFileName, sendMoving, sendTone, sendUnknown, senderWarnings, sendingMode, unreadInFolder, heldFor,
+  REPORT_KINDS, REPORT_NOTE_MAX, SENDER_FLAGS, arrivalOf, arrivalShown, attachmentMark, blockedKey, catchAllArrival, dataOf, domainOfAddress, isSafeLink, openedMessage, plainAddress, recipientParts, replyAllAdds, savedFileName, sendMoving, sendTone, sendUnknown, senderWarnings, sendingMode, unreadInFolder, heldFor,
   type Address, type AuthResult, type BatchAction, type Domain, type BatchItemResult, type Folder, type MessageDetail, type MessageRow, type ReportKind, type Send,
 } from '../logic';
 import { routes } from '../routes';
@@ -19,8 +20,13 @@ import strings from '../strings.en.json';
 import { manageOff, sendOff } from './access.pure';
 import { HeldWrites, receiveOnlyText, roleAllows, tell, useFreeServerWay, useMailCtx, when } from './common';
 import { InlineReply, answeredKey, useComposeWrites, useInlineAnswer, type SentReply } from './Compose';
-import { SendPill } from './MailList';
+import { SendPill, UNDO_MS } from './MailList';
 import s from './Reader.module.css';
+import { Surface } from '@kit/look';
+import { FromNowOn, Trail, askAbout, handOver, type Tone } from './Trail';
+import { ReadBar, useUndo } from './ReadBar';
+import { ARCHIVE_ICON, type Act } from './Inbox';
+import x from './Inbox.module.css';
 import { MailIdentity } from './MailIdentity';
 
 /** Direction controls (bidi embeddings, overrides, isolates and marks). */
@@ -42,10 +48,15 @@ function aiNote(reason: string): string | null {
 
 /** `folder`: the folder the list shows; a conversation opens on its newest email there and marks that folder's unread
  *  emails read. */
-export function Reader({ id, row, threads, folder, onClose }: { id: string; row: MessageRow | undefined; threads: boolean; folder?: Folder; onClose: () => void }) {
+/** The one change under way in the open conversation, whichever of its emails is shown. `list`: the list behind it is changing emails. */
+type Changing = { now: { current: boolean }; waits: boolean; setWaits: (on: boolean) => void; list: boolean };
+
+export function Reader({ id, row, threads, folder, onClose, peek = false, openedAt = 0, listBusy = false }: { /** When a press in the list put it where the list stood (ms). */ openedAt?: number; listBusy?: boolean; id: string; row: MessageRow | undefined; threads: boolean; folder?: Folder; onClose: () => void; /** Shown before the person opened it: it stays unread. */ peek?: boolean }) {
   const t = useStrings(strings);
   const ctx = useMailCtx();
   const summary = useMailSummary();
+  const now = useRef(false);
+  const [waits, setWaits] = useState(false);
   const [mb, rest] = [id.slice(0, id.indexOf('/')), id.slice(id.indexOf('/') + 1)];
   // Every page of the conversation: the email it opens on (the newest in the folder the list shows) may be on the last.
   const thread = useThread(mb, rest, { enabled: threads });
@@ -88,7 +99,7 @@ export function Reader({ id, row, threads, folder, onClose }: { id: string; row:
   // later Mark unread from the list then stays unread while the conversation is open.
   const threadKnown = threads && thread.complete;
   useEffect(() => {
-    if (markedAll.current || !threadKnown || role === undefined || !ctx.canRead || ctx.stopped !== undefined || !roleAllows(role, 'edit')) return;
+    if (peek || markedAll.current || !threadKnown || role === undefined || !ctx.canRead || ctx.stopped !== undefined || !roleAllows(role, 'edit')) return;
     markedAll.current = true;
     if (toMark.length === 0) return;
     void (async () => {
@@ -99,7 +110,7 @@ export function Reader({ id, row, threads, folder, onClose }: { id: string; row:
       }
       if (marked) summary.refetch();
     })();
-  }, [threadKnown, toMark.length, role, ctx.canRead, ctx.stopped]); // eslint-disable-line react-hooks/exhaustive-deps -- once per opened conversation
+  }, [peek, threadKnown, toMark.length, role, ctx.canRead, ctx.stopped]); // eslint-disable-line react-hooks/exhaustive-deps -- once per opened conversation
   // The conversation and its open email, told to the page's compose host: a reply to the open email is written here,
   // under the conversation; once another email is open, a form written here for an earlier one is closed.
   const cw = useComposeWrites();
@@ -125,13 +136,15 @@ export function Reader({ id, row, threads, folder, onClose }: { id: string; row:
   const latest = ours[ours.length - 1];
   const fresh = latest && Date.now() - latest.at < REVEAL_MS ? latest : undefined;
   const title = row?.subject || openedMessage(msgs, folder, undefined)?.subject || t('reader.noSubject');
+  // The terminal's window title names the open email (the web's tab names the page: kit/windowTitle).
+  useWindowTitleDetail(row || open ? title : null);
   const head: Head = {
     title, messages: msgs, select: setPicked, picked, threaded: threads, pending,
     waiting: pendingSig !== '' && waited === pendingSig, refresh: () => void thread.refetch(),
     fresh, revealed: cw?.revealed ?? NO_REVEALED, wentSeen: cw?.wentSeen ?? NO_WENT_SEEN, sends: ours,
   };
-  if (gone) return <Gone head={head} onClose={onClose} />;
-  if (!open || state.kind !== 'ready') return <DetailPage header={{ title }} state={state} />;
+  if (gone) return <><ReadBar /><Gone head={head} onClose={onClose} /></>;
+  if (!open || state.kind !== 'ready') return <><ReadBar /><DetailPage header={{ title: row || open ? title : t('tab.mail') }} state={state} /></>; // not read yet is not "(no subject)"
   // With the email the conversation opens on (none older picked), a move takes every email of the conversation in this
   // folder, as the list's bulk moves do; an older email that was picked moves alone. A conversation read only in part
   // may have newer emails the read left out: there, the open email moves alone too, and a notice says so.
@@ -147,6 +160,9 @@ export function Reader({ id, row, threads, folder, onClose }: { id: string; row:
       convo={here.length > 1 ? here : []}
       sentLink={!threads && folder === 'sent'}
       partial={threads && thread.partial}
+      peek={peek}
+      openedAt={openedAt}
+      changing={{ now, waits, setWaits, list: listBusy }}
     />
   );
 }
@@ -166,11 +182,11 @@ function SentThread({ mb, tid, head, onClose }: { mb: string; tid: string; head:
     if (newest) setSel(`${newest.mailboxId}/${newest.messageId}`, { replace: true });
   }, [newest?.mailboxId, newest?.messageId]); // eslint-disable-line react-hooks/exhaustive-deps -- once the conversation is read
   if (q.partial && !newest) {
-    return <DetailPage header={{ title: head.title }} state={{ kind: 'notHere', icon: 'inbox', title: t('reader.partialNone'), body: t('reader.partialNoneBody'), action: { id: 'back', label: t('reader.back'), onPress: onClose, dismiss: true } }} />;
+    return <><ReadBar /><DetailPage header={{ title: head.title }} state={{ kind: 'notHere', icon: 'inbox', title: t('reader.partialNone'), body: t('reader.partialNoneBody'), action: { id: 'back', label: t('reader.back'), onPress: onClose, dismiss: true } }} /></>;
   }
-  if ((q.error as { status?: number } | null)?.status === 404 || (q.data && !newest)) return <Gone head={head} onClose={onClose} />;
-  if (q.error) return <DetailPage header={{ title: head.title }} state={{ kind: 'failed', error: q.error, onRetry: () => void q.refetch() }} />;
-  return <DetailPage header={{ title: head.title }} state={{ kind: 'loading', rows: 6 }} />;
+  if ((q.error as { status?: number } | null)?.status === 404 || (q.data && !newest)) return <><ReadBar /><Gone head={head} onClose={onClose} /></>;
+  if (q.error) return <><ReadBar /><DetailPage header={{ title: head.title }} state={{ kind: 'failed', error: q.error, onRetry: () => void q.refetch() }} /></>;
+  return <><ReadBar /><DetailPage header={{ title: head.title }} state={{ kind: 'loading', rows: 6 }} /></>;
 }
 
 function Gone({ head, onClose }: { head: Head; onClose: () => void }) {
@@ -221,6 +237,12 @@ function Lane({ address, name = null, small = false }: { address: string; name?:
   return <span className={s.lane}><MailIdentity address={address} name={name} small={small || narrow} /></span>;
 }
 
+/** One email's white card on the web; a terminal has no cards. `tight`: what is in it brings its own inset. */
+function Card({ children, tight = false }: { children: ReactNode; tight?: boolean }) {
+  if (hostEnv().browserPage !== true) return children;
+  return <Surface {...(tight ? {} : { className: s.card })}>{children}</Surface>;
+}
+
 /** Show the people who wrote, in conversation order. Never combine two different senders with the same display name. */
 function Participants({ messages }: { messages: readonly MessageRow[] }) {
   const t = useStrings(strings);
@@ -251,13 +273,15 @@ function meTo(t: Translate<typeof strings>, m: Pick<MessageRow, 'recipients'>): 
 function Summary({ m, onOpen, focusRef }: { m: MessageRow; onOpen: () => void; focusRef?: React.Ref<HTMLButtonElement> }) {
   const t = useStrings(strings);
   const who = m.folder === 'sent' ? meTo(t, m) : m.fromName || m.from || t('reader.noSender');
+  // A narrow line has no room for whom: it says "me" and gives the rest to the words. Heard, it stays whole.
+  const short = useContext(NarrowColumn) && hostEnv().browserPage === true && m.folder === 'sent';
   return (
     // The spaces between the parts are for the terminal, which draws the row as one line of text (the web's flex row
     // drops white space and keeps its gap). The files mark is a labelled icon, as on the list's rows: the terminal
     // draws an unlabelled word icon as nothing, which left the files unsaid and two spaces in their place.
     <TextButton literal look="row" className={s.summary} onPress={onOpen} aria-expanded={false} ref={focusRef}>
-      <MailIdentity address={m.from} name={m.fromName} small />{' '}
-      <bdi className={s.writer}>{who}</bdi>{' '}
+      {hostEnv().browserPage === true ? <Lane address={m.from} name={m.fromName} /> : <MailIdentity address={m.from} name={m.fromName} small />}{' '}
+      {short ? <><span className={s.writer} aria-hidden="true">{t('reader.me')}</span><SrOnly>{who}</SrOnly></> : <bdi className={s.writer}>{who}</bdi>}{' '}
       {m.unread && <><Icon name="mail" size="sm" /><SrOnly>{t('col.unreadMark')}</SrOnly>{' '}</>}
       {m.attachments && <><Icon name="paperclip" size="sm" label={t('col.attMark')} />{' '}</>}
       {m.folder === 'trash' && <><bdi>{t('reader.inTrash')}</bdi>{' '}</>}
@@ -317,19 +341,33 @@ function SentCard({ row, pending, known, onOpen, waiting = false, refresh, wentS
   const files = detail.data?.attachmentList.length ?? mine?.files ?? 0;
   const from = row?.from ?? '';
   const name = <bdi className={s.name}>{who}</bdi>;
+  const web = hostEnv().browserPage === true;
   return (
     <>
-      <div className={s.byline}>
+      {web ? (
+        <div className={s.head}>
+          <Lane address={from} />
+          <div className={s.author}>
+            {row && onOpen ? <TextButton literal shrink look="name" onPress={onOpen}>{name}</TextButton> : name}
+            {from && <div className={s.under}><bdi>{from}</bdi></div>}
+          </div>
+          <div className={s.date}>
+            {said && (live.data ? <SendPill send={live.data} /> : <StatusPill tone={sendTone(sendState)} dot>{t(`send.state.${sendState}` as never)}</StatusPill>)}
+            <When at={at} text={formatDateTime(at)} />
+          </div>
+          <span className={s.menu}>{row && onOpen && <IconButton icon="chevron-down" label={t('arrive.open')} onPress={onOpen} />}</span>
+        </div>
+      ) : <div>
         {/* Its name is the press that opens it: an action that reads as text, named by what it shows. */}
         <Row gap={narrow ? 2 : 3}>
           <Lane address={from} small />
-          {row && onOpen ? <TextButton literal onPress={onOpen}>{name}</TextButton> : name}
+          {row && onOpen ? <TextButton literal shrink onPress={onOpen}>{name}</TextButton> : name}
         </Row>
         <Row gap={2} wrap>
           {said && (live.data ? <SendPill send={live.data} /> : <StatusPill tone={sendTone(sendState)} dot>{t(`send.state.${sendState}` as never)}</StatusPill>)}
           <span className={s.date}><When at={at} text={formatDateTime(at)} /></span>
         </Row>
-      </div>
+      </div>}
       <div className={s.sentBody}>
         {said && sendState === 'held' && <Notice level="calm">{t('compose.sentHeld')}</Notice>}
         {/* Partly delivered: the card lists no recipients, so its sentence says where to see them. */}
@@ -352,8 +390,8 @@ function SentCard({ row, pending, known, onOpen, waiting = false, refresh, wentS
 /** Only the selected message mounts its read and write controls. Keeping that card in time order also keeps ?m=,
  * Back, permission checks, read receipts and the scope of moves attached to exactly the email being read. The newest
  * email, when it is the person's own and comes after the open one, is drawn whole (read only: SentCard), as is a reply
- * just sent from here. `answers` close the conversation's card, after its last email; `after` (the reply being written
- * in their place) follows the card. */
+ * just sent from here. The answers stand at the foot of the last card when that email is drawn whole, else in the open
+ * one's (in a terminal after the last email); an inline reply is a card of its own under them all. */
 function Conversation({ head, current, children, answers, after }: { head: Head; current: string; children: ReactNode; answers?: ReactNode; after?: ReactNode }) {
   const t = useStrings(strings);
   const active = useRef<HTMLDivElement>(null);
@@ -410,12 +448,14 @@ function Conversation({ head, current, children, answers, after }: { head: Head;
       : { ...range, after: range.after + SUMMARY_BATCH, focus: end });
     return (
       <div role="listitem" className={s.quiet}>
-        <TextButton literal look="row" className={`${s.summary} ${s.reveal}`} onPress={reveal}>
-          <Icon name={earlier ? 'chevron-up' : 'chevron-down'} size="sm" />
-          {t(earlier ? 'reader.earlier' : 'reader.later')}
-          <bdi>{t('reader.count', { count: hidden.length })}</bdi>
-          {hidden.some((m) => m.attachments) && <><Icon name="paperclip" size="sm" /><SrOnly>{t('col.attMark')}</SrOnly></>}
-        </TextButton>
+        <Card tight>
+          <TextButton literal look="row" className={`${s.summary} ${s.reveal}`} onPress={reveal}>
+            <span className={s.lane}><Icon name={earlier ? 'chevron-up' : 'chevron-down'} size="sm" /></span>
+            {t(earlier ? 'reader.earlier' : 'reader.later')}
+            <bdi>{t('reader.count', { count: hidden.length })}</bdi>
+            {hidden.some((m) => m.attachments) && <><Icon name="paperclip" size="sm" /><SrOnly>{t('col.attMark')}</SrOnly></>}
+          </TextButton>
+        </Card>
       </div>
     );
   };
@@ -427,41 +467,49 @@ function Conversation({ head, current, children, answers, after }: { head: Head;
   // A sent email's card keeps one key from the moment it was sent to its arrival in the read, so it never redraws.
   const cardKey = (sendId: string | null, fallback: string) => (sendId ? `sent:${sendId}` : fallback);
   // One list of children, so a sent reply's card moves from "just sent" to the read's own row without redrawing.
+  const web = hostEnv().browserPage === true;
+  const isWhole = (m: MessageRow, at: number) => at === lastAt && at > index && m.folder === 'sent' && head.threaded;
+  // Which card has the answers at its foot: the last just-sent reply, else a sent last email, else the open one.
+  const footOn: 'pending' | 'sent' | 'open' = head.pending.length > 0 ? 'pending' : newest && isWhole(newest, lastAt) ? 'sent' : 'open';
+  const foot = (on: typeof footOn) => (web && on === footOn ? answers : null);
   const rows: ReactNode[] = drawn.map(({ m, at }) => m.messageId === current ? (
     <div key={m.key} className={s.message} ref={active} tabIndex={-1} role="listitem" aria-current="true">
-      {children}
+      <Card>{children}{foot('open')}</Card>
     </div>
-  ) : at === lastAt && at > index && m.folder === 'sent' && head.threaded ? (
+  ) : isWhole(m, at) ? (
     <div key={cardKey(m.sendId, m.key)} className={s.sent} role="listitem" tabIndex={-1} data-send={m.sendId ?? undefined}>
-      <SentCard row={m} known={head.sends.find((x) => x.sendId !== null && x.sendId === m.sendId)} onOpen={() => head.select(m.messageId)} wentSeen={head.wentSeen} />
+      <Card>
+        <SentCard row={m} known={head.sends.find((x) => x.sendId !== null && x.sendId === m.sendId)} onOpen={() => head.select(m.messageId)} wentSeen={head.wentSeen} />
+        {foot('sent')}
+      </Card>
     </div>
   ) : (
     <div key={m.key} role="listitem" className={s.quiet}>
-      <Summary m={m} onOpen={() => head.select(m.messageId)} focusRef={at === range.focus ? firstRevealed : undefined} />
+      <Card tight><Summary m={m} onOpen={() => head.select(m.messageId)} focusRef={at === range.focus ? firstRevealed : undefined} /></Card>
     </div>
   ));
   // Later emails hidden: their reveal stands just before the newest, which stays drawn.
   if (keepNewest) rows.splice(rows.length - 1, 0, <Fragment key="later">{more(false)}</Fragment>);
-  for (const x of head.pending) {
+  for (const [i, x] of head.pending.entries()) {
     rows.push(
       <div key={cardKey(x.sendId, `sent:${x.at}`)} className={s.sent} role="listitem" tabIndex={-1} data-send={sendMark(x.sendId, x.at)}>
-        <SentCard pending={x} waiting={head.waiting} refresh={head.refresh} wentSeen={head.wentSeen} />
+        <Card>
+          <SentCard pending={x} waiting={head.waiting} refresh={head.refresh} wentSeen={head.wentSeen} />
+          {i === head.pending.length - 1 && foot('pending')}
+        </Card>
       </div>,
     );
   }
+  const list = (
+    <div ref={listRef} className={s.conversation} role="list" aria-label={t('reader.thread')}>
+      {more(true)}
+      {rows}
+    </div>
+  );
   return (
     <div className={s.thread} ref={column}>
       <NarrowColumnProvider value={narrow}>
-        <Stack gap={3}>
-          <div className={s.card}>
-            <div ref={listRef} className={s.conversation} role="list" aria-label={t('reader.thread')}>
-              {more(true)}
-              {rows}
-            </div>
-            {answers}
-          </div>
-          {after}
-        </Stack>
+        {web ? <>{list}{after}</> : <Stack gap={3}>{list}{answers}{after}</Stack>}
       </NarrowColumnProvider>
     </div>
   );
@@ -472,21 +520,23 @@ type Marks = ReturnType<typeof useWrite<{ items: readonly MsgRef[]; action: Batc
 /** `convo`: every email of the open conversation in this folder (two or more), which a move takes together; empty, a
  *  move takes the open email alone. `sentLink`: Sent's reader, where an id that names no email may be an old link to a
  *  conversation. `partial`: the email's conversation could be read only in part (a notice says so). */
-function Message({ ref_, head, onClose, marks, convo, sentLink, partial = false }: { ref_: MsgRef; head: Head; onClose: () => void; marks: Marks; convo: readonly MsgRef[]; sentLink: boolean; partial?: boolean }) {
+function Message({ ref_, head, onClose, marks, convo, sentLink, partial = false, peek, openedAt, changing }: { openedAt: number; changing: Changing; peek: boolean; ref_: MsgRef; head: Head; onClose: () => void; marks: Marks; convo: readonly MsgRef[]; sentLink: boolean; partial?: boolean }) {
   const t = useStrings(strings);
   const q = source.useQuery<MessageDetail, MsgRef & { headers?: boolean }>('message', { ...ref_, headers: false });
   const m = q.data;
-  if (m) return <MessageBody m={m} head={head} onClose={onClose} marks={marks} convo={convo} partial={partial} />;
+  if (m) return <MessageBody m={m} head={head} onClose={onClose} marks={marks} convo={convo} partial={partial} peek={peek} openedAt={openedAt} changing={changing} />;
+  // Not read (yet): the bar above it is there all the same, with the way back and its keys.
+  const bar = <ReadBar />;
   if ((q.error as { status?: number } | null)?.status === 404) {
-    return sentLink ? <SentThread mb={ref_.mb} tid={ref_.mid} head={head} onClose={onClose} /> : <Gone head={head} onClose={onClose} />;
+    return sentLink ? <SentThread mb={ref_.mb} tid={ref_.mid} head={head} onClose={onClose} /> : <>{bar}<Gone head={head} onClose={onClose} /></>;
   }
   const state: SectionState = q.error ? { kind: 'failed', error: q.error, onRetry: () => void q.refetch() } : { kind: 'loading', rows: 4 };
   return (
-    <DetailPage className={s.reader} titleWraps header={{ title: head.title, subtitle: head.messages.length > 1 ? <Participants messages={head.messages} /> : undefined }}>
+    <>{bar}<DetailPage titleWraps header={{ title: head.title, subtitle: head.messages.length > 1 && hostEnv().browserPage !== true ? <Participants messages={head.messages} /> : undefined }}>
       <Conversation head={head} current={ref_.mid}>
-        <SubSection title={t('reader.message')} state={state} />
+        {hostEnv().browserPage === true ? state.kind === 'loading' ? <div className={s.loading}><Skeleton variant="text" rows={4} /></div> : <AnatomySection id="mail-message" title={t('reader.message')} headless state={state} flush>{null}</AnatomySection> : <SubSection title={t('reader.message')} state={state} />}
       </Conversation>
-    </DetailPage>
+    </DetailPage></>
   );
 }
 
@@ -505,10 +555,9 @@ function blockedWords(t: Translate<typeof strings>, reason: string): string {
   return t(by === 'ai_filter' ? 'delivery.blockedBy.ai_filter' : by === 'presend_hook' ? 'delivery.blockedBy.presend_hook' : 'delivery.blockedBy.policy');
 }
 
-function MessageBody({ m, head, onClose, marks, convo, partial }: { m: MessageDetail; head: Head; onClose: () => void; marks: Marks; convo: readonly MsgRef[]; partial: boolean }) {
+function MessageBody({ m, head, onClose, marks, convo, partial, peek, openedAt, changing }: { openedAt: number; changing: Changing; peek: boolean; m: MessageDetail; head: Head; onClose: () => void; marks: Marks; convo: readonly MsgRef[]; partial: boolean }) {
   const t = useStrings(strings);
   const ctx = useMailCtx();
-  const pane = useDetailPane();
   const summary = useMailSummary();
   const role = ctx.mailboxes?.find((x) => x.id === m.mailboxId)?.role;
   const known = role !== undefined;
@@ -523,8 +572,22 @@ function MessageBody({ m, head, onClose, marks, convo, partial }: { m: MessageDe
   const paper = useRef<HTMLDivElement>(null);
   const [frameError, setFrameError] = useState<unknown>(null);
   const details = useRef<HTMLButtonElement>(null);
-  const [expanded, setExpanded] = useState(Boolean(m.sendId || m.headers));
+  const web = hostEnv().browserPage === true;
+  const more = useRef<HTMLSpanElement>(null);
+  const [expanded, setExpanded] = useState(Boolean((!web && m.sendId) || m.headers));
   const [showHeaders, setShowHeaders] = useState(false);
+  // A sent email says its send's state in its head. How it was sent opens by itself while there is something to do or to
+  // know about it (it waits, is tried again, failed, or could not be read), once: closed, it stays closed.
+  const [sendMoves, setSendMoves] = useState(false);
+  const sending = source.useQuery<Send, string>('sendOne', m.sendId ?? '', { enabled: web && Boolean(m.sendId), refetchInterval: sendMoves ? 30_000 : false });
+  const sendState = sending.data?.state;
+  // A send that is no longer kept (404) has nothing to tell.
+  const sendLost = sending.error != null && (sending.error as { status?: number }).status !== 404;
+  const tellSend = web && Boolean(m.sendId) && (sendLost || (sendState !== undefined && sendState !== 'sent'));
+  useEffect(() => setSendMoves(sendState !== undefined && sendMoving(sendState)), [sendState]);
+  useEffect(() => {
+    if (tellSend) setExpanded(true);
+  }, [tellSend]);
   // Read headers independently. Loading or retrying them must not tear down the body, reset picture consent,
   // or mark a message read a second time.
   const headersQuery = source.useQuery<MessageDetail, MsgRef & { headers: boolean }>('message', { ...ref, headers: true }, { enabled: showHeaders && !m.headers });
@@ -532,21 +595,39 @@ function MessageBody({ m, head, onClose, marks, convo, partial }: { m: MessageDe
   const headerState: SectionState = headers || headersQuery.data ? { kind: 'ready' } : headersQuery.error
     ? { kind: 'failed', error: headersQuery.error, onRetry: () => void headersQuery.refetch() }
     : { kind: 'loading', rows: 2 };
-  const revealHeaders = () => {
+  const revealArrived = () => {
     setExpanded(true);
-    setShowHeaders(true);
-    // Let the menu restore its trigger and the disclosure lay out its contents before moving focus.
-    if (hostEnv().browserPage !== true) return details.current?.focus();
+    // Let the menu restore its trigger and the facts lay out before moving focus.
+    if (!web) return details.current?.focus();
     requestAnimationFrame(() => requestAnimationFrame(() => {
       details.current?.focus({ preventScroll: true });
-      details.current?.scrollIntoView?.({ block: 'start' });
+      details.current?.scrollIntoView?.({ block: 'nearest' });
     }));
+  };
+  const revealHeaders = () => {
+    setShowHeaders(true);
+    revealArrived();
+  };
+  // Closed by its own button, focus goes to the head's "...", where it opens again.
+  const hideArrived = () => {
+    setExpanded(false);
+    more.current?.querySelector('button')?.focus();
+  };
+  // Closed by Escape, focus stands before that button, not on it: its hint would come up and take the next Escape, which
+  // leads back to the list.
+  const escapeArrived = () => {
+    setExpanded(false);
+    more.current?.focus({ preventScroll: true });
   };
   // The server refused pictures (no image proxy there): the view is asked again without them, and the band says so.
   const [proxyOff, setProxyOff] = useState(false);
-  const [purge, setPurge] = useState(false);
-  const [blockDomain, setBlockDomain] = useState(false);
-  const [reporting, setReporting] = useState(false);
+  // Two mailboxes can hold an email of the same id: a window belongs to the email of one of them.
+  const windowOf = `${m.mailboxId}-${m.messageId}`;
+  const [purge, setPurge] = useWindow(`mail-purge-${windowOf}`);
+  const [blockDomain, setBlockDomain] = useWindow(`mail-block-domain-${windowOf}`);
+  const [reportWindow, openReport, closeReport] = useDrawerParam('win');
+  const reportName = `mail-report-${windowOf}`;
+  const reporting = reportWindow === reportName;
   const [, openReply] = useDrawerParam('reply');
   const [, openFwd] = useDrawerParam('fwd');
   const reply = `${m.mailboxId}/${m.messageId}`;
@@ -572,11 +653,11 @@ function MessageBody({ m, head, onClose, marks, convo, partial }: { m: MessageDe
   // The once is spent on the first load where marking is allowed, read or not: a later Mark unread from the list then
   // stays unread while the email is open.
   useEffect(() => {
-    if (marked.current || !mayMark) return;
+    if (peek || marked.current || !mayMark) return;
     marked.current = true;
     if (!m.unread) return;
     void set.run({ ...ref, read: true }).then((r) => { if (r.outcome === 'done') summary.refetch(); });
-  }, [m.unread, mayMark]); // eslint-disable-line react-hooks/exhaustive-deps -- once per opened message
+  }, [peek, m.unread, mayMark]); // eslint-disable-line react-hooks/exhaustive-deps -- once per opened message
 
   const formattedLink = async (): Promise<string> => {
     try {
@@ -607,30 +688,34 @@ function MessageBody({ m, head, onClose, marks, convo, partial }: { m: MessageDe
       showToast({ id: 'mail-download-browser', tone: 'info', title: t('reader.downloadBrowser') /* noDetails: a terminal has no file saving; nothing failed */ });
       return;
     }
+    const from = capture();
     try {
       const f = await downloadApi(route, { params });
       const r = await f.save(name);
       if ('refused' in r) showToast({ id: 'mail-download-refused', tone: 'warn', title: t('reader.downloadFailed'), ...(r.refused === 'TOO_LARGE' ? { body: t('reader.downloadTooBig') } : {}) /* noDetails: the save step refused locally; its code picks the words */ });
     } catch (e) {
-      showErrorToast(t('reader.downloadFailed'), e, { retry: { label: t('list.moreAgain'), onAction: () => void save(route, params, name) }, change: false });
+      showErrorToast(t('reader.downloadFailed'), e, { retry: { from, label: t('list.moreAgain'), onAction: () => void save(route, params, name) }, change: false });
     }
   };
+  const undo = useUndo();
   const after = (ok: boolean) => {
     if (ok) summary.refetch();
     return ok;
   };
   // An email that moved out of sight (another folder, deleted): the reader says where it went and closes, so the
   // list (on a phone, the whole screen) shows what is left.
-  const left = (where: Moved) => {
-    showToast({ id: 'mail-reader-moved', tone: 'ok', title: t(`reader.moved.${where}`) /* noDetails: the move was done as asked; nothing failed */ });
+  const left = (where: Moved, stays?: string) => {
+    const back = undo(where, [ref], m.folder);
+    showToast({ id: 'mail-reader-moved', tone: 'ok', title: t(`reader.moved.${where}`), ...(back ? { action: back } : {}), ...(back && stays ? { body: stays } : {}) /* noDetails: the move was done as asked; nothing failed */ }, back ? UNDO_MS : undefined);
     onClose();
   };
-  const gone = (ok: boolean, where: Moved) => {
+  const gone = (ok: boolean, where: Moved, stays?: string) => {
     if (!after(ok)) return false;
-    left(where);
+    left(where, stays);
     return true;
   };
-  const move = async (folder: 'inbox' | 'archive' | 'spam') => gone(tell(t, t('reader.moveFailed'), await set.run({ ...ref, folder }), () => set.check()), folder);
+  // `stays`: what an Undo of the move does not take back.
+  const move = async (folder: 'inbox' | 'archive' | 'spam', stays?: string) => gone(tell(t, t('reader.moveFailed'), await set.run({ ...ref, folder }), () => set.check()), folder, stays);
   // The whole conversation in this folder: in batches, or (to the Inbox, which the batch call has not) one email at a
   // time. The toast counts what moved; emails that did not move are counted too, and the reader stays on an open email
   // that did not. The account's write limit (429) stops the Inbox move: every further write would be refused too, so
@@ -667,6 +752,7 @@ function MessageBody({ m, head, onClose, marks, convo, partial }: { m: MessageDe
       }
     }
     if (movedIds.size + notMoved === 0) return;
+    const backAll = undo(out, convo.filter((x) => movedIds.has(x.mid)), m.folder);
     summary.refetch();
     // Stopped unsure: its own toast (or the held band) said so; a count beside it would contradict it.
     if (!unsure && notMoved > 0) {
@@ -675,7 +761,7 @@ function MessageBody({ m, head, onClose, marks, convo, partial }: { m: MessageDe
         ...(limited ? { body: t('bulk.partialLater', { list: m.subject || t('reader.noSubject') }) } : {}),
         /* noDetails: each email the API did not move is counted; they stay in this conversation */
       });
-    } else if (!unsure) showToast({ id: 'mail-reader-moved', tone: 'ok', title: t(`reader.movedMany.${MOVED[out]}`, { count: movedIds.size }) /* noDetails: the move was done as asked; nothing failed */ });
+    } else if (!unsure) showToast({ id: 'mail-reader-moved', tone: 'ok', title: t(`reader.movedMany.${MOVED[out]}`, { count: movedIds.size }), ...(backAll ? { action: backAll } : {}) /* noDetails: the move was done as asked; nothing failed */ }, backAll ? UNDO_MS : undefined);
     if (movedIds.has(m.messageId)) onClose();
   };
   // A move out of this folder: the conversation's emails here together, else the open email alone.
@@ -701,11 +787,11 @@ function MessageBody({ m, head, onClose, marks, convo, partial }: { m: MessageDe
     if (!(await addRule('block', match))) return;
     // A block moves the email to Spam, except from Trash or Sent (the store never moves those to Spam) and from Spam
     // itself: there, the toast says the block is made, as nothing on screen changes.
-    if (m.folder !== 'trash' && m.folder !== 'sent' && m.folder !== 'spam') await move('spam');
+    if (m.folder !== 'trash' && m.folder !== 'sent' && m.folder !== 'spam') await move('spam', t('undo.blockStays', { who: match === 'address' ? m.from : domainOfAddress(m.from) }));
     else showToast({ id: 'mail-reader-blocked', tone: 'ok', title: t('reader.blocked', { who: match === 'address' ? m.from : domainOfAddress(m.from) }) /* noDetails: the block was made as asked; nothing failed */ });
   };
   const allowFrom = async () => {
-    if ((await addRule('allow', 'address')) && m.folder !== 'inbox') await move('inbox');
+    if ((await addRule('allow', 'address')) && m.folder !== 'inbox') await move('inbox', t('undo.allowStays', { who: m.from }));
   };
   // Not spam: from Spam, the not_spam report (it moves the message back and teaches the filter); from Held, a move.
   const notSpam = async () => {
@@ -751,6 +837,8 @@ function MessageBody({ m, head, onClose, marks, convo, partial }: { m: MessageDe
   // address it was delivered to, else its first own To or Cc address; one of the mailbox's own addresses, or a made-up
   // name on a catch-all domain. Said only for a catch-all name or an address that is not the mailbox's main one.
   const received = m.folder !== 'sent';
+  const cw = useComposeWrites();
+  const boxAddress = (ctx.mailboxes ?? []).find((b) => b.id === m.mailboxId)?.address ?? '';
   const arrivalAddrs = useAllPages<Address, undefined>('addresses', undefined, { enabled: received });
   const arrivalDoms = useAllPages<Domain, undefined>('domains', undefined, { enabled: received });
   const arrivalBox = (ctx.mailboxes ?? []).find((b) => b.id === m.mailboxId);
@@ -796,10 +884,13 @@ function MessageBody({ m, head, onClose, marks, convo, partial }: { m: MessageDe
           : inTrash ? { out: 'restore', off: mayDelete ? undefined : deleteWhy }
             : null;
   // The answers stand after the conversation's last email (Conversation `answers`), for the open one, with the folder's
-  // way out and Trash at their end (one entry point each, never also in More actions; Archive beside the list stands in
+  // way out and Trash at their end (one entry point each, never also in More actions; Archive in the browser stands in
   // the header instead, archiveOnTop). When the open email is not the
   // last, the line above them says which email they answer.
   const isLast = head.messages[head.messages.length - 1]?.messageId === m.messageId && head.pending.length === 0;
+  // On the web the answers may stand in this email's own card (Conversation `foot`): then nothing has to say which one.
+  const lastRow = head.messages[head.messages.length - 1];
+  const footHere = web && head.pending.length === 0 && !(head.threaded && lastRow?.folder === 'sent' && lastRow.messageId !== m.messageId);
   // What a move takes, said on its button: the conversation's emails in this folder (counted: `many`), an earlier email
   // alone (`selected`: the line above names it), or the last email alone (the plain word).
   const n = convo.length;
@@ -817,25 +908,68 @@ function MessageBody({ m, head, onClose, marks, convo, partial }: { m: MessageDe
   const composing = useInlineAnswer(reply);
   // The answers come back where the form's Send stood: for a moment after the form closes the moves take no press, so a
   // quick second press on Send never archives or trashes the conversation.
-  const settleUntil = useRef(0);
+  // Beside the list the next email comes up by itself where the moved one stood: its buttons wait the same moment, so the
+  // second half of a double press never takes an email nobody chose. An email just opened where the list stood waits too.
+  const settleUntil = useRef(peek || Date.now() - openedAt < MOVE_SETTLE_MS ? Date.now() + MOVE_SETTLE_MS : 0);
   const wasComposing = useRef(false);
   useLayoutEffect(() => {
     if (wasComposing.current && !composing) settleUntil.current = Date.now() + MOVE_SETTLE_MS;
     wasComposing.current = composing;
   }, [composing]);
-  const moveNow = (to: MoveOut) => {
-    if (Date.now() < settleUntil.current) return;
-    void moveOut(to);
+  // One change of this conversation at a time: a press while one waits for its answer sends nothing more, and a window's own yes
+  // is off until then. `asked`: a window asked first, so its yes is never the second half of another press.
+  const waits = changing.waits || changing.list;
+  const once = async (change: () => Promise<unknown>, asked = false) => {
+    if (changing.now.current || (!asked && Date.now() < settleUntil.current)) return;
+    changing.now.current = true;
+    changing.setWaits(true);
+    try { await change(); } finally {
+      // The email stands there until the list is read again: a second press just then must not take it back.
+      settleUntil.current = Date.now() + MOVE_SETTLE_MS;
+      changing.now.current = false;
+      changing.setWaits(false);
+    }
   };
+  // The report as its window sends it; true closes the window.
+  const sendReport = async (kind: ReportKind, note: string, alsoBlock: boolean): Promise<boolean> => {
+    const r = await report.run({ ...ref, kind, from: m.folder, ...(note ? { note } : {}) });
+    if (!after(tell(t, t('report.failed'), r, () => report.check()))) {
+      // Refused, not sent, or the code prompt closed: the dialog stays with what was chosen and typed. A report
+      // whose answer never came is the held band's to check, so the dialog closes then.
+      return r.outcome === 'pending';
+    }
+    // A block that failed says so in its own toast; one that was made is said with the report.
+    const blocked = alsoBlock && (await addRule('block', 'address'));
+    // The report moved the email to Spam: the reader says so and closes, as after any move. A report the API did
+    // not record (only mail from a Hoody sender is counted) is said as the move it was.
+    if ((dataOf(r.data) as { reported?: unknown } | null | undefined)?.reported !== true) {
+      if (!blocked) {
+        left('spam', t('undo.reportStays'));
+        return true;
+      }
+      showToast({ id: 'mail-reader-reported', tone: 'ok', title: t('report.movedBlocked') /* noDetails: the block was made and the email moved as asked; nothing failed */ });
+      onClose();
+      return true;
+    }
+    if (blocked) showToast({ id: 'mail-reader-reported', tone: 'ok', title: t('report.doneBlocked') /* noDetails: the report was sent and the block made as asked; nothing failed */ });
+    else showToast({ id: 'mail-reader-reported', tone: 'ok', title: t('report.done') /* noDetails: the report was sent as asked; nothing failed */ });
+    onClose();
+    return true;
+  };
+  const moveNow = (to: MoveOut) => void once(() => moveOut(to));
+  const blockNow = () => void once(() => blockFrom('address'));
   // The form closed (Cancel, Discard, a forward that went): focus goes back to the answers, whose Reply or Forward
   // opened it (that button left with the form). A reply drawn as the last email takes focus there instead.
-  const backToAnswers = () => (hostEnv().browserPage === true ? document.querySelector<HTMLElement>('[data-answers] button') ?? undefined : undefined);
-  // Beside the list, Archive stands in the header, in sight whatever the email's length (one entry point: then not under
-  // it too). In one pane (a phone) and in a terminal it stays with the answers, where the reading ends.
-  const archiveOnTop = wayOut?.out === 'archive' && hostEnv().browserPage === true && pane !== null && !pane.onePane;
+  const backToAnswers = () => (web ? document.querySelector<HTMLElement>('[data-answers] button') ?? undefined : undefined);
   const moveButton = wayOut && (
     <Button literal variant="ghost" onPress={() => moveNow(wayOut.out)} isDisabled={wayOut.off !== undefined} disabledReason={wayOut.off}>
       {wayOutLabel}
+    </Button>
+  );
+  const replyAction = { onPress: () => openReply(reply), isDisabled: !mayReply, disabledReason: noSend };
+  const replyButton = (label?: string) => (
+    <Button variant={web ? why ? 'ghost' : 'secondary' : 'primary'} icon="reply" {...replyAction} aria-label={label}>
+      {t('reader.reply')}
     </Button>
   );
   const answers = (
@@ -843,29 +977,34 @@ function MessageBody({ m, head, onClose, marks, convo, partial }: { m: MessageDe
       {/* An email that is not the last: the line says which one the answers (and moves, when they take it alone) are
           for; moves that take the conversation say their count. A Reply-To: where a reply goes. Sending off: the first
           reason, in sight. */}
-      {!isLast && <RowNote>{t(scope === 'many' ? 'reader.answering' : 'reader.selected', { who: m.folder === 'sent' ? meTo(t, m) : m.fromName || m.from || t('reader.noSender'), date: formatDateTime(m.at) })}</RowNote>}
+      {!isLast && !footHere && <RowNote>{t(scope === 'many' ? 'reader.answering' : 'reader.selected', { who: m.folder === 'sent' ? meTo(t, m) : m.fromName || m.from || t('reader.noSender'), date: formatDateTime(m.at) })}</RowNote>}
       {replyElsewhere && <RowNote>{t('reader.replyTo', { who: target })}</RowNote>}
       {!mayReply && <RowNote>{noSend}</RowNote>}
       <div className={s.answerRow}>
         <Row gap={2} wrap>
-          {!toSelf && (
-            <Button variant="primary" icon="reply" onPress={() => openReply(reply)} isDisabled={!mayReply} disabledReason={noSend}
-              aria-label={t('reader.replyTo', { who: target || t('reader.noSender') })}>
-              {t('reader.reply')}
+          {/* Held back or in Spam: what one came to decide comes first, by its name. */}
+          {web && why && wayOut && (
+            <Button literal variant="secondary" icon={m.folder === 'held' ? 'check' : 'inbox'} onPress={() => moveNow(wayOut.out)} isDisabled={wayOut.off !== undefined} disabledReason={wayOut.off}>
+              {m.folder === 'held' ? t('inbox.letIn') : wayOutLabel}
             </Button>
           )}
+          {/* Where blocking has to wait (it stays in "...", with its reason), a held email can still go to Spam. */}
+          {web && why && mayBlock ? <Button variant="secondary" icon="x" onPress={blockNow}>{t('reader.blockSender')}</Button>
+            : web && m.folder === 'held' && <Button variant="secondary" icon="flag" onPress={() => moveNow('spam')} isDisabled={!mayEdit} disabledReason={mayEdit ? undefined : editWhy}>{t('reader.spam')}</Button>}
+          {!toSelf && replyButton(t('reader.replyTo', { who: target || t('reader.noSender') }))}
           {replyAllShown && (
-            <Button variant="ghost" icon="reply-all" onPress={() => openReply(`${reply}/all`)} isDisabled={noAnswerAll !== undefined} disabledReason={noAnswerAll}>
+            <Button variant={web ? 'secondary' : 'ghost'} icon="reply-all" onPress={() => openReply(`${reply}/all`)} isDisabled={noAnswerAll !== undefined} disabledReason={noAnswerAll}>
               {t('reader.replyAll')}
             </Button>
           )}
-          <Button variant={toSelf && noAnswerAll === undefined ? 'primary' : 'ghost'} icon="forward" onPress={() => openFwd(reply)} isDisabled={noAnswerAll !== undefined} disabledReason={noAnswerAll}>
+          <Button variant={web ? why ? 'ghost' : 'secondary' : toSelf && noAnswerAll === undefined ? 'primary' : 'ghost'} icon="forward" onPress={() => openFwd(reply)} isDisabled={noAnswerAll !== undefined} disabledReason={noAnswerAll}>
             {t('reader.forward')}
           </Button>
+          {web && !toSelf && received && !why && m.codes.length === 0 && <Button variant="ghost" icon="agent" onPress={() => handOver(t, m, boxAddress, false)}>{t('ask.bot')}</Button>}
         </Row>
-        {(wayOut || !inTrash) && (
+        {!web && (wayOut || !inTrash) && (
           <Row gap={2} wrap>
-            {!archiveOnTop && moveButton}
+            {moveButton}
             {!inTrash && (
               <Button literal variant="ghost" icon="trash" onPress={() => moveNow('trash')} isDisabled={!mayDelete} disabledReason={mayDelete ? undefined : deleteWhy}>
                 {trashLabel}
@@ -877,27 +1016,29 @@ function MessageBody({ m, head, onClose, marks, convo, partial }: { m: MessageDe
     </div>
   );
   const spamOk = !why && m.folder !== 'sent' && !inTrash && mayEdit;
-  // The quiet Reply beside the email it answers (its byline); not while its reply is being written under it.
+  // A terminal's byline has a quiet Reply of its own.
   const compactReply = toSelf || composing ? undefined : (
-    <IconButton icon="reply" label={t('reader.reply')} onPress={() => openReply(reply)} isDisabled={!mayReply} disabledReason={noSend} />
+    <IconButton icon="reply" label={t('reader.reply')} {...replyAction} />
   );
-  // While its reply or forward is written under it, the email's other answers wait (as its byline Reply does).
+  // While a reply or forward is being written the other answers wait.
+  // A window opened while a change is under way would go with the email when that change is done: its entry waits.
+  const held = waits ? { isDisabled: true, disabledReason: t('bulk.wait') } : {};
   const menu: MenuEntry[] = [
     ...(replyAllShown && !composing ? [{ id: 'replyAll', label: t('reader.replyAll'), icon: 'reply-all' as const, isDisabled: noAnswerAll !== undefined, disabledReason: noAnswerAll, onAction: () => openReply(`${reply}/all`) }] : []),
     ...(composing ? [] : [{ id: 'forward', label: t('reader.forward'), icon: 'forward' as const, isDisabled: noAnswerAll !== undefined, disabledReason: noAnswerAll, onAction: () => openFwd(reply) }, '-' as const]),
-    ...(why && mayAllow ? [{ id: 'allow', label: t('reader.allowSender'), onAction: () => void allowFrom() }] : []),
-    ...(mayMark ? [{ id: 'unread', label: t('reader.markUnread'), onAction: () => void markUnread() }] : []),
-    ...(spamOk ? [{ id: 'spam', label: t('reader.spam'), onAction: () => void moveOut('spam') }] : []),
+    ...(why && mayAllow ? [{ id: 'allow', label: t('reader.allowSender'), onAction: () => void once(allowFrom) }] : []),
+    ...(mayMark ? [{ id: 'unread', label: t('reader.markUnread'), onAction: () => void once(markUnread) }] : []),
+    ...(spamOk ? [{ id: 'spam', label: t('reader.spam'), onAction: () => moveNow('spam') }] : []),
     ...((why && mayAllow) || mayMark || spamOk ? ['-' as const] : []),
     { id: 'eml', label: t('reader.eml'), icon: 'download', onAction: () => void save(routes.raw, { id: m.mailboxId, mid: m.messageId }, savedFileName(m.subject, 'message', '.eml')) },
     { id: 'headers', label: t('reader.headers'), icon: 'info', onAction: revealHeaders },
     // Blocking a whole domain asks first (one press could block every sender of a big provider).
-    ...(blockShown ? [{ id: 'blockSender', label: t('reader.blockSender'), icon: 'x' as const, isDisabled: !mayBlock, disabledReason: blockOff, onAction: () => void blockFrom('address') }] : []),
-    ...(blockShown ? [{ id: 'blockDomain', label: t('reader.blockDomain'), icon: 'x' as const, isDisabled: !mayBlock, disabledReason: blockOff, onAction: () => setBlockDomain(true) }] : []),
+    ...(blockShown ? [{ id: 'blockSender', label: t('reader.blockSender'), icon: 'x' as const, isDisabled: !mayBlock, disabledReason: blockOff, onAction: blockNow }] : []),
+    ...(blockShown ? [{ id: 'blockDomain', label: t('reader.blockDomain'), icon: 'x' as const, isDisabled: !mayBlock, disabledReason: blockOff, ...held, onAction: () => setBlockDomain(true) }] : []),
     // Report is about mail that came in: never on the person's own sent mail, nor in Trash (a report moves the email to
     // Spam, which the store never does from Trash).
-    ...(m.folder !== 'sent' && !m.sendId && !inTrash && mayEdit ? [{ id: 'report', label: t('reader.report'), icon: 'flag' as const, onAction: () => setReporting(true) }] : []),
-    ...(inTrash && mayDelete ? [{ id: 'purge', label: t('reader.purge'), icon: 'trash' as const, tone: 'danger' as const, onAction: () => setPurge(true) }] : []),
+    ...(m.folder !== 'sent' && !m.sendId && !inTrash && mayEdit ? [{ id: 'report', label: t('reader.report'), icon: 'flag' as const, ...held, onAction: () => openReport(reportName) }] : []),
+    ...(inTrash && mayDelete ? [{ id: 'purge', label: t('reader.purge'), icon: 'trash' as const, tone: 'danger' as const, opens: true, ...held, onAction: () => setPurge(true) }] : []),
   ];
   const facts: Fact[] = [
     // The name and the address are rows of their own (each value its own block): a right-to-left name never reorders the address.
@@ -920,18 +1061,21 @@ function MessageBody({ m, head, onClose, marks, convo, partial }: { m: MessageDe
     ...(aiNotes.length > 0 ? [{ label: t('reader.aiNote'), value: aiNotes.map((r) => `“${r}”`).join(' '), wide: true }] : []),
     ...(inTrash && m.purgeAt !== null ? [{ label: t('reader.trashUntil'), value: when(m.purgeAt) }] : []),
   ];
+  const whyPart = <Facts layout="spec" columns={1} items={said} />;
   // Every sender warning it earned, most serious first.
   const warnings = senderWarnings(m.senderFlags);
   // A flag this page does not know yet is still said, in neutral words.
   const otherFlag = m.senderFlags.some((f) => !(SENDER_FLAGS as readonly string[]).includes(f));
   // Codes and links, each with its Copy button in sight; a link shows its host with any 24-hex id masked.
   const quick = [
-    ...m.codes.map((c) => ({ label: t('reader.codeLabel'), value: c })),
+    ...m.codes.slice(web ? 1 : 0).map((c) => ({ label: t('reader.codeLabel'), value: c })),
     ...m.links.filter(isSafeLink).map((l) => ({ label: t('reader.linkLabel'), value: l })),
   ];
   // SPF, DKIM and DMARC: a failed check is shown with the email; every result sits under Details.
   // What the AI filter or a webhook decided, in words (the API's own word is never shown).
   const actionWords = (v: string): string => t(`verdict.action.${(VERDICT_ACTIONS as readonly string[]).includes(v) ? v : 'other'}` as never);
+  // Its own mailbox's settings stand under received mail; a shared mailbox's settings are its owner's.
+  const nextFor = web && !composing && role === 'owner' && m.folder !== 'sent' && !m.sendId ? boxAddress : undefined;
   const CHECKS = ['spf', 'dkim', 'dmarc'] as const;
   const checkPill = (k: (typeof CHECKS)[number]) => (
     <StatusPill key={k} wrap tone={checkTone(m.verdicts[k])} dot>
@@ -951,7 +1095,19 @@ function MessageBody({ m, head, onClose, marks, convo, partial }: { m: MessageDe
     ...(otherFlag ? [{ key: 'other', tone: 'neutral' as const, text: t('flag.other') }] : []),
   ];
   const hasSeriousWarning = warnings.includes('brand_non_hoody') || warnings.includes('display_name_mismatch') || warnings.includes('dmarc_fail') || failed.length > 0;
-  const loud = warningPills.length > 0 || m.verifiedByApi || (m.verdicts.ai !== 'not_run' && m.verdicts.ai !== 'none') || (m.verdicts.hook !== 'none' && m.verdicts.hook !== 'not_run');
+  const loud = warningPills.length > 0 || (!web && m.verifiedByApi) || (!web && m.verdicts.ai !== 'not_run' && m.verdicts.ai !== 'none') || (!web && m.verdicts.hook !== 'none' && m.verdicts.hook !== 'not_run');
+  // Another Hoody Email user's verified address: shown when no serious sender warning overrides it.
+  const verified = m.verifiedByApi && !hasSeriousWarning ? (
+    <StatusPill wrap tone="ok" icon="check">
+      <InfoTip text={t('verdict.hoodyTip')} subject={t('verdict.hoody')}>{t('verdict.hoody')}</InfoTip>
+    </StatusPill>
+  ) : null;
+  // The path says the AI filter's and the webhook's decision and the sender check in its own places.
+  // The three checks prove the domain an email comes from, never the person: the words say exactly that.
+  const domain = domainOfAddress(m.from) || m.from;
+  const sure: { tone: Tone; says: string } = hasSeriousWarning ? { tone: 'bad', says: t('trail.false') }
+    : CHECKS.every((k) => m.verdicts[k] === 'pass') ? { tone: 'ok', says: t('trail.real', { domain }) } : { tone: 'off', says: t('trail.unsure', { domain }) };
+  const kept = (v: string): string => (v === 'keep' ? t('trail.kept') : actionWords(v));
   const files: ItemProps[] = m.attachmentList.map((a) => {
     // One cleaned name decides the warning and the file that is saved; when it differs from the sender's, it is shown.
     const { name, risk } = attachmentMark(a.filename, a.risk);
@@ -975,21 +1131,105 @@ function MessageBody({ m, head, onClose, marks, convo, partial }: { m: MessageDe
       {arrivalSaid.catchAll ? <>{' '}<InfoTip text={t('arrival.catchAllTip')} subject={t('arrival.catchAll')} name={t('arrival.catchAllAbout')}>{t('arrival.catchAll')}</InfoTip></> : null}
     </span>
   ) : null;
-  return (
+  // The web's bar: the folder's way out, Spam, Trash, unread; what a move takes is in its words.
+  const acts: readonly Act[] = !web ? [] : [
+    ...(wayOut ? [{ id: wayOut.out, icon: wayOut.out === 'archive' ? ARCHIVE_ICON : m.folder === 'held' ? 'check' as const : 'inbox' as const, label: m.folder === 'held' ? t('inbox.letIn') : wayOutLabel, isDisabled: wayOut.off !== undefined, disabledReason: wayOut.off, run: () => moveNow(wayOut.out) }] : []),
+    ...(!why && m.folder !== 'sent' && !inTrash ? [{ id: 'spam', icon: 'flag' as const, label: t('reader.spam'), isDisabled: !mayEdit, disabledReason: mayEdit ? undefined : editWhy, run: () => moveNow('spam') }] : []),
+    ...(!inTrash ? [{ id: 'trash', icon: 'trash' as const, label: trashLabel, isDisabled: !mayDelete, disabledReason: mayDelete ? undefined : deleteWhy, run: () => moveNow('trash') }] : []),
+    ...(mayMark ? [{ id: 'unread', icon: 'mail' as const, label: t('reader.markUnread'), run: () => void once(markUnread) }] : []),
+    // An email that carries a sign-in code is never handed on.
+    ...(m.codes.length === 0 ? [{ id: 'ask', icon: 'agent' as const, label: t('ask.about'), run: () => askAbout(t, m, boxAddress) }] : []),
+  ];
+  const arrivedTitle = t(received && !own ? 'arrive.title' : 'arrive.sent');
+  const webMenu: MenuEntry[] = [
+    { id: 'arrived', label: arrivedTitle, icon: 'history' as const, onAction: revealArrived },
+    ...menu.filter((e) => typeof e === 'string' || !('id' in e) || (e.id !== 'unread' && e.id !== 'spam')),
+  ].filter((e, i, l) => e !== '-' || (i > 0 && i < l.length - 1 && l[i - 1] !== '-'));
+  const title = m.subject && head.messages.length === 1 ? m.subject : head.title;
+  const checkFact: Fact = { label: t('verdict.label'), value: <Row wrap gap={2}>{CHECKS.map(checkPill)}{web && verified}</Row>, wide: true };
+  const headersPart = showHeaders || m.headers ? (
+    <SubSection title={t('reader.headersTitle')} state={headerState}>
+      {headers?.length ? <CodeBlock code={headers.map(([k, v]) => `${k}: ${v}`).join('\n')} lang="http" /> : <Notice level="calm">{t('reader.noHeaders')}</Notice>}
+    </SubSection>
+  ) : (
+    <Row><Button variant={web ? 'secondary' : 'ghost'} size="sm" onPress={revealHeaders}>{t('reader.headers')}</Button></Row>
+  );
+  // To whom, always: the address it reached, as the email wrote it (its +tag included), and how many others got it.
+  const written = arrivedAt ? [...m.to, ...m.cc].find((a) => plainAddress(a) === plainAddress(arrivedAt.address)) : undefined;
+  const toShown = written ?? arrivedAt?.address ?? m.to[0] ?? m.deliveredTo ?? '';
+  const toOthers = new Set([...m.to, ...m.cc].map((a) => a.toLowerCase()).filter((a) => a !== toShown.toLowerCase())).size;
+  // In sight stays what matters: the sender is proven, or not fully; a false one has its warning under the head.
+  // An email that was held back or is in Spam gets no green word: its reason stands there.
+  const proof = !received || own || hasSeriousWarning || (why && sure.tone === 'ok') ? null : sure.tone === 'ok' ? 'ok' : 'wait';
+  const webHead = (
+    <div className={s.head}>
+      <Lane address={m.from} name={m.fromName} />
+      <div className={s.author}>
+        {/* The person's own email says who it went to; its sending address stands under it. */}
+        <bdi className={s.name}>{m.folder === 'sent' ? meTo(t, m) : m.fromName || m.from || t('reader.noSender')}</bdi>
+        <div className={s.under}>
+          {(m.folder === 'sent' || m.fromName) && m.from && <bdi>{m.from}</bdi>}
+          {received && toShown && (
+            <span>
+              {arrivalSaid?.catchAll ? arrivedPiece : t('arrival.to', { address: iso(toShown) })}
+              {toOthers > 0 && <>{' '}{t('list.others', { others: formatNumber(toOthers) })}</>}
+            </span>
+          )}
+          {proof && (
+            <span className={s.mark} data-tone={proof}>
+              <Tooltip content={sure.says}>
+                <TextButton literal aria-expanded={expanded} onPress={() => setExpanded(!expanded)}>
+                  <Icon name={proof === 'ok' ? 'check' : 'warn'} size="sm" />{t(proof === 'ok' ? 'arrive.checked' : 'arrive.unsure')}
+                </TextButton>
+              </Tooltip>
+            </span>
+          )}
+          {sending.data && <SendPill send={sending.data} />}
+        </div>
+      </div>
+      <span className={s.date}><When at={m.at} text={formatDateTime(m.at)} /></span>
+      <span className={s.menu} ref={more} tabIndex={-1} data-more=""><ActionMenu items={webMenu} /></span>
+    </div>
+  );
+  const arrivedPart = expanded && (
+    <section className={s.arrived} aria-label={arrivedTitle}>
+      <div className={s.arrivedHead}>
+        <h3>{arrivedTitle}</h3>
+        <IconButton icon="x" label={t('arrive.close')} onPress={hideArrived} ref={details} />
+      </div>
+      <div className={s.columns}>
+        {received && !own && (
+          <div><Trail m={m} next={nextFor ? <FromNowOn m={m} address={nextFor} forwarding={!ctx.realmLimited && ctx.usage?.forwarding !== 'off'} /> : undefined} address={boxAddress} arrived={arrivalSaid} checks={sure} verdict={kept} owner={role === 'owner'} /></div>
+        )}
+        {m.sendId && <div><Delivery sendId={m.sendId} mayCancel={maySend} /></div>}
+        <div><Facts layout="spec" columns={1} items={[...facts, checkFact]} />{!(showHeaders || m.headers) && headersPart}</div>
+      </div>
+      {(showHeaders || m.headers) && headersPart}
+    </section>
+  );
+  const frame = (body: ReactNode) => (web ? (
+    <>
+      <ReadBar acts={acts} onEscape={expanded ? escapeArrived : undefined} onReply={!toSelf && mayReply && !composing ? () => openReply(reply) : undefined} />
+      <div className={x.letter}>
+        <h1 tabIndex={-1} data-hub-title="">{title}</h1>
+        {body}
+      </div>
+    </>
+  ) : (
     <DetailPage
-      className={s.reader}
       header={{
-        title: m.subject && head.messages.length === 1 ? m.subject : head.title,
+        title,
         subtitle: <Participants messages={head.messages.length === 1 ? [m] : head.messages} />,
-        ...(archiveOnTop && !composing ? { actions: moveButton } : {}),
       }}
       titleWraps
       menu={menu}
-    >
-      <Conversation head={head} current={m.messageId} {...(composing ? { after: <InlineReply email={reply} shows={head.threaded} returnFocus={backToAnswers} /> } : { answers })}>
-        {/* [identity, sender and address] then [date, quiet Reply]; on a narrow card the second part takes its own line. */}
-        <div className={s.byline}>
-          <div className={s.who}>
+    >{body}</DetailPage>
+  ));
+  return frame(
+    <>
+      <Conversation head={head} current={m.messageId} {...(composing ? { after: <AnswerSpot><InlineReply email={reply} shows={head.threaded} returnFocus={backToAnswers} /></AnswerSpot> } : { answers })}>
+        {web ? <>{webHead}{arrivedPart}</> : <div>
+          <div>
             <Lane address={m.from} name={m.fromName} />
             <div className={s.author}>
               {/* The person's own email says who it went to; its sending address stays under it. */}
@@ -1002,9 +1242,7 @@ function MessageBody({ m, head, onClose, marks, convo, partial }: { m: MessageDe
             <span className={s.date}><When at={m.at} text={formatDateTime(m.at)} /></span>
             {compactReply}
           </Row>
-        </div>
-        {/* The email itself starts where its sender's text does (the identity lane before it). */}
-        <div className={s.body}>
+        </div>}
         <Stack gap={3}>
           <HeldWrites write={set as never} text={t('held.message')} />
           <HeldWrites write={marks as never} text={t('held.batch')} dismissOnly />
@@ -1014,24 +1252,27 @@ function MessageBody({ m, head, onClose, marks, convo, partial }: { m: MessageDe
           <HeldWrites write={report as never} text={t('held.report')} />
           <HeldWrites write={rule as never} text={t('held.setting')} />
           {partial && <Band tone="neutral" icon="info" /* noDetails: the conversation is longer than one read holds */>{t('reader.partial')}</Band>}
-          {said.length > 0 ? <Facts layout="spec" columns={1} items={said} /> : null}
+          {/* On the web a warning about the sender comes first, right under the name it is about. */}
+          {said.length > 0 && !(web && loud) ? whyPart : null}
           {loud ? (
-            <Row wrap gap={2}>
+            <Row wrap gap={2} className={web && hasSeriousWarning ? s.serious : undefined}>
               {warningPills.map((w) => (
                 <StatusPill key={w.key} wrap tone={w.tone} {...(w.icon ? { icon: w.icon } : { dot: true })}>
                   {w.text}
                 </StatusPill>
               ))}
-              {/* Another Hoody Email user's verified address: shown cleanly when no serious sender warning overrides it. */}
-              {m.verifiedByApi && !hasSeriousWarning && (
-                <StatusPill wrap tone="ok" icon="check">
-                  <InfoTip text={t('verdict.hoodyTip')} subject={t('verdict.hoody')}>{t('verdict.hoody')}</InfoTip>
-                </StatusPill>
-              )}
-              {m.verdicts.ai !== 'not_run' && m.verdicts.ai !== 'none' && <StatusPill wrap tone="info" dot>{t('verdict.ai', { result: actionWords(m.verdicts.ai) })}</StatusPill>}
-              {m.verdicts.hook !== 'none' && m.verdicts.hook !== 'not_run' && <StatusPill wrap tone="info" dot>{t('verdict.hook', { result: actionWords(m.verdicts.hook) })}</StatusPill>}
+              {!web && verified}
+              {!web && m.verdicts.ai !== 'not_run' && m.verdicts.ai !== 'none' && <StatusPill wrap tone="info" dot>{t('verdict.ai', { result: actionWords(m.verdicts.ai) })}</StatusPill>}
+              {!web && m.verdicts.hook !== 'none' && m.verdicts.hook !== 'not_run' && <StatusPill wrap tone="info" dot>{t('verdict.hook', { result: actionWords(m.verdicts.hook) })}</StatusPill>}
             </Row>
           ) : null}
+          {said.length > 0 && web && loud ? whyPart : null}
+          {web && m.codes[0] && (
+            <div className={s.code}>
+              <span><small>{t('code.title')}</small><strong>{m.codes[0]}</strong></span>
+              <Button variant="secondary" icon="copy" chip={false} onPress={() => void copyText(m.codes[0] ?? '').then((ok) => { if (ok) showToast({ id: 'mail-code', tone: 'ok', title: t('code.copied') /* noDetails: copied as asked */ }); })}>{t('code.copy')}</Button>
+            </div>
+          )}
           <div className={m.hasHtml ? s.paper : s.letter} ref={paper}>
             {frameError != null ? (
               <>
@@ -1050,7 +1291,7 @@ function MessageBody({ m, head, onClose, marks, convo, partial }: { m: MessageDe
               <>
                 {m.remote > 0 && !pictures && m.hasHtml && canShowPictures && (
                   <div className={s.pictureNotice}>
-                    <Band tone="neutral" icon="file-image" actions={<Button size="sm" onPress={() => setPictures(true)}>{t('images.show')}</Button>}>
+                    <Band tone="neutral" size="table" icon="file-image" actions={<Button onPress={() => setPictures(true)}>{t('images.show')}</Button>}>
                       {t('images.hidden', { count: m.remote })}
                     </Band>
                   </div>
@@ -1082,102 +1323,91 @@ function MessageBody({ m, head, onClose, marks, convo, partial }: { m: MessageDe
               <ItemList label={t('attach.list')} items={files} />
             </SubSection>
           )}
-          <Disclosure title={t(frameError != null ? 'reader.senderDelivery' : 'reader.details')} isExpanded={expanded} triggerRef={details}
-            onExpandedChange={(value) => {
-              setExpanded(value);
-              if (value && hostEnv().browserPage === true) {
-                requestAnimationFrame(() => details.current?.scrollIntoView?.({ block: 'start' }));
-              }
-            }}>
-            <Stack gap={3}>
-              <Facts layout="spec" columns={2} items={[...facts, { label: t('verdict.label'), value: <Row wrap gap={2}>{CHECKS.map(checkPill)}</Row>, wide: true }]} />
-              {showHeaders || m.headers ? (
-                <SubSection title={t('reader.headersTitle')} state={headerState}>
-                  {headers?.length ? <CodeBlock code={headers.map(([k, v]) => `${k}: ${v}`).join('\n')} lang="http" /> : <Notice level="calm">{t('reader.noHeaders')}</Notice>}
-                </SubSection>
-              ) : (
-                <Row><Button variant="ghost" size="sm" onPress={revealHeaders}>{t('reader.headers')}</Button></Row>
-              )}
-              {m.sendId && <Delivery sendId={m.sendId} mayCancel={maySend} />}
-            </Stack>
-          </Disclosure>
+          {!web && (
+            <Disclosure title={t(frameError != null ? 'reader.senderDelivery' : 'reader.details')} isExpanded={expanded} triggerRef={details} onExpandedChange={setExpanded}>
+              <Stack gap={3}>
+                <Facts layout="spec" columns={2} items={[...facts, checkFact]} />
+                {headersPart}
+                {m.sendId && <Delivery sendId={m.sendId} mayCancel={maySend} />}
+              </Stack>
+            </Disclosure>
+          )}
         </Stack>
-        </div>
       </Conversation>
-      <ConfirmDialog
+      <ConfirmDialog sign="mail"
         overlayId="mail-reader-purge"
         confirmIcon="trash"
-        isOpen={purge}
+        isOpen={purge && inTrash && mayDelete}
         onOpenChange={setPurge}
         tone="danger"
         title={t('reader.purgeTitle')}
         body={t('reader.purgeBody')}
         confirmLabel={t('reader.purge')}
+        confirmDisabled={waits}
+        confirmDisabledReason={t('bulk.wait')}
         onConfirm={() => {
           setPurge(false);
-          void trash.run({ ...ref, permanent: true }).then((r) => gone(tell(t, t('reader.moveFailed'), r, () => trash.check()), 'purged'));
+          void once(async () => gone(tell(t, t('reader.moveFailed'), await trash.run({ ...ref, permanent: true }), () => trash.check()), 'purged'), true);
         }}
       />
-      <ConfirmDialog
+      <ConfirmDialog sign="shield"
         overlayId="mail-reader-block-domain"
-        isOpen={blockDomain}
+        isOpen={blockDomain && mayBlock}
         onOpenChange={setBlockDomain}
         tone="danger"
         title={t('reader.blockDomainTitle', { domain: domainOfAddress(m.from) })}
         body={t('reader.blockDomainBody', { domain: domainOfAddress(m.from) })}
         confirmLabel={t('reader.blockDomainGo')}
+        confirmDisabled={waits}
+        confirmDisabledReason={t('bulk.wait')}
         onConfirm={() => {
           setBlockDomain(false);
-          void blockFrom('domain');
+          void once(() => blockFrom('domain'), true);
         }}
       />
-      {reporting && (
+      {reporting && m.folder !== 'sent' && !m.sendId && !inTrash && mayEdit && (
         <ReportDialog
           m={m}
           mayBlock={mayBlock}
           blockWhy={blockWhy}
-          onDone={() => setReporting(false)}
+          onDone={closeReport}
+          waits={waits}
           send={async (kind, note, alsoBlock) => {
-            const r = await report.run({ ...ref, kind, from: m.folder, ...(note ? { note } : {}) });
-            if (!after(tell(t, t('report.failed'), r, () => report.check()))) {
-              // Refused, not sent, or the code prompt closed: the dialog stays with what was chosen and typed. A report
-              // whose answer never came is the held band's to check, so the dialog closes then.
-              return r.outcome === 'pending';
-            }
-            // A block that failed says so in its own toast; one that was made is said with the report.
-            const blocked = alsoBlock && (await addRule('block', 'address'));
-            // The report moved the email to Spam: the reader says so and closes, as after any move. A report the API did
-            // not record (only mail from a Hoody sender is counted) is said as the move it was.
-            if ((dataOf(r.data) as { reported?: unknown } | null | undefined)?.reported !== true) {
-              if (!blocked) {
-                left('spam');
-                return true;
-              }
-              showToast({ id: 'mail-reader-reported', tone: 'ok', title: t('report.movedBlocked') /* noDetails: the block was made and the email moved as asked; nothing failed */ });
-              onClose();
-              return true;
-            }
-            if (blocked) showToast({ id: 'mail-reader-reported', tone: 'ok', title: t('report.doneBlocked') /* noDetails: the report was sent and the block made as asked; nothing failed */ });
-            else showToast({ id: 'mail-reader-reported', tone: 'ok', title: t('report.done') /* noDetails: the report was sent as asked; nothing failed */ });
-            onClose();
-            return true;
+            let close = false;
+            await once(async () => { close = await sendReport(kind, note, alsoBlock); }, true);
+            return close;
           }}
         />
       )}
-    </DetailPage>
+    </>,
   );
+}
+
+/** Where an answer is written: once it is open its foot comes to the lower edge, so the email above stays in sight. */
+function AnswerSpot({ children }: { children: ReactNode }) {
+  const spot = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (hostEnv().browserPage !== true) return;
+    const id = window.setTimeout(() => {
+      const el = spot.current;
+      if (el && el.offsetHeight < window.innerHeight * 0.8) el.scrollIntoView?.({ block: 'end' });
+    }, 60);
+    return () => window.clearTimeout(id);
+  }, []);
+  const form = <div ref={spot} className={x.answer}>{children}</div>;
+  return hostEnv().browserPage === true ? <Surface className={s.reply}>{form}</Surface> : form;
 }
 
 /** Report: what the email is (spam, phishing, malware, other) and an optional note. Blocking the sender is its own,
  *  unticked choice: a report alone never blocks anyone. */
-function ReportDialog({ m, mayBlock, blockWhy, onDone, send }: { m: MessageDetail; mayBlock: boolean; blockWhy: string | undefined; onDone: () => void; send: (kind: ReportKind, note: string, alsoBlock: boolean) => Promise<boolean> }) {
+function ReportDialog({ m, mayBlock, blockWhy, onDone, waits, send }: { /** Another change of the email has no answer yet. */ waits: boolean; m: MessageDetail; mayBlock: boolean; blockWhy: string | undefined; onDone: () => void; send: (kind: ReportKind, note: string, alsoBlock: boolean) => Promise<boolean> }) {
   const t = useStrings(strings);
   const [kind, setKind] = useState<(typeof REPORT_KINDS)[number]>('spam');
   const [note, setNote] = useState('');
   const [alsoBlock, setAlsoBlock] = useState(false);
   const [busy, setBusy] = useState(false);
   return (
-    <ConfirmDialog
+    <ConfirmDialog sign="mail"
       overlayId="mail-reader-report"
       confirmIcon="send"
       isOpen
@@ -1185,10 +1415,12 @@ function ReportDialog({ m, mayBlock, blockWhy, onDone, send }: { m: MessageDetai
       title={t('report.title')}
       body={t('report.body')}
       confirmLabel={t('report.send')}
+      confirmDisabled={waits && !busy}
+      confirmDisabledReason={t('bulk.wait')}
       busy={busy}
       dirty={note.trim() !== ''}
       // Not while it is sent: a report that went closes the reader itself.
-      {...(busy ? {} : { guardParams: ['sel', 'm'] })}
+      {...(busy ? {} : { guardParams: ['sel', 'm', 'win'] })}
       onConfirm={() => {
         setBusy(true);
         // The dialog closes once the report went (or is the held band's to check); a refused one keeps it open.
@@ -1211,7 +1443,7 @@ function ReportDialog({ m, mayBlock, blockWhy, onDone, send }: { m: MessageDetai
 export function Delivery({ sendId, mayCancel = true }: { sendId: string; mayCancel?: boolean }) {
   const t = useStrings(strings);
   const [moving, setMoving] = useState(false);
-  const [asking, setAsking] = useState(false);
+  const [asking, setAsking] = useWindow(`mail-cancel-${sendId}`);
   const q = source.useQuery<Send, string>('sendOne', sendId, { refetchInterval: moving ? 30_000 : false });
   const s = q.data;
   const st = s?.state;
@@ -1242,9 +1474,9 @@ export function Delivery({ sendId, mayCancel = true }: { sendId: string; mayCanc
       {/* Why it was blocked, in words: the AI filter's daily allowance says what to do; any other says what stopped it. */}
       {s?.blockReason && <Notice level="warn">{blockedWords(t, s.blockReason)}</Notice>}
       {rows.length > 0 && <ItemList label={t('delivery.title')} items={rows} />}
-      <ConfirmDialog
+      <ConfirmDialog sign="mail"
         overlayId="mail-delivery-cancel"
-        isOpen={asking && s !== undefined}
+        isOpen={asking && cancellable && s !== undefined}
         onOpenChange={setAsking}
         tone="danger"
         title={t('delivery.cancelTitle')}

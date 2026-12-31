@@ -27,6 +27,7 @@ export default defineFixtures({
   states: {
     buyer: buyerFixtures('buyer'),
     eligible: buyerFixtures('eligible'),
+    inLine: buyerFixtures('inLine'),
     availabilityUnread: buyerFixtures('availabilityUnread'),
     ready: list(here.map((c) => raw(c))),
     loading: [reply(containersRoute, answers.slow({ data: { computers: [] } }, 600000))],

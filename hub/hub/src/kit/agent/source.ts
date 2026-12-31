@@ -4,11 +4,13 @@
 // by-key recovery, the attachment lease and, for a Strict chat, the approver lease. A read-only
 // source has no such method at all, so no surface can send around the prerequisites.
 // Engine-free: ask/ implements it; nothing here imports ask/, a page or the shell.
+import type { Sender } from './messageText';
 import type { ApproverPhase } from './approver-types';
 import type { Capability, Action, CapFacts } from './capability';
 import type { DecidedView, GateView, GateChoice } from './GateCard';
 import type { RateLimitReading } from './rateLimit';
 import type { ShellJobStops } from './shellJobStop';
+import type { NoteCall } from './things/calls.pure';
 import type { agent } from '@core';
 import type { ReactNode } from 'react';
 
@@ -76,8 +78,14 @@ export interface StepPicture { path: string; name: string; size?: number }
 export interface StepView {
   id: string;
   /** `denied`: a person refused it at its approval, so it never ran; never drawn as a failure. */
-  state: 'running' | 'ok' | 'failed' | 'unknown' | 'denied';
+  state: 'running' | 'ok' | 'failed' | 'unknown' | 'waits' | 'notDone' | 'denied' | 'notDecided';
   verb: string;
+  /** The step wrote, edited or deleted the file `summary` names. */
+  changes?: true;
+  /** With `changes`: it deleted that file. */
+  removes?: true;
+  /** The notes its command worked on, by their ids. */
+  notes?: readonly NoteCall[];
   /** What the step worked on, on one line, already cleaned: the agent's own summary of the call (a command as `$ …`, a path, a
    *  pattern), not the call itself. */
   summary?: string;
@@ -91,8 +99,31 @@ export interface StepView {
   time?: string;
   /** Why it failed, or "may have run". */
   note?: string;
+  /** What the tool answered on a failure, alone, for a sentence that says itself that the step failed. */
+  why?: string;
   /** The pictures the step made, shown in its open detail. */
   pictures?: readonly StepPicture[];
+  /** A command: what is known of it beyond its line (kit/chat/run draws it). */
+  ran?: RanView;
+}
+/** One command that ran, its keys hidden and its text cleaned. */
+export interface RanView {
+  /** The whole command, line breaks kept. Absent: only its summary is known. */
+  command?: string;
+  /** What it is for, in the agent's own words. */
+  purpose?: string;
+  /** What it wrote, or the end of that. */
+  output?: string;
+  /** Its result was read: without `output` it wrote nothing. */
+  known?: true;
+  /** Lines before `output` that are not here. */
+  outputCut?: number;
+  /** Not 0. */
+  exit?: number;
+  /** How long it took, in ms. */
+  ms?: number;
+  /** When it started (Unix ms), when this page saw it start. */
+  at?: number;
 }
 export interface FileView {
   id: string; kind: 'image' | 'text'; name: string; url?: string | null; meta?: string;
@@ -104,7 +135,7 @@ export interface FileView {
 export type CreditLinks = { switchHref: string } & ({ upgradeHref: string } | { modelsHref: string });
 
 export type ConvBlock = { trimHold?: object; area?: 'current' | 'recent' | 'pending'; operation?: string } & (
-  | { k: 'user'; key: string; text: string; at: number; files?: readonly FileView[]; note?: { text: string; bad?: boolean };
+  | { k: 'user'; key: string; sender?: Sender; text: string; at: number; files?: readonly FileView[]; note?: { text: string; bad?: boolean };
       /** The request this row stands for, named as the journal names it (the identity Check, resend, retry and take-back bind to; the
        *  block `key` is not one). Absent when the host cannot name it. */
       req?: PendingRef;
@@ -113,7 +144,9 @@ export type ConvBlock = { trimHold?: object; area?: 'current' | 'recent' | 'pend
       /** Queued for the agent and not read by it yet: while a card waits, such a message at the end is drawn after the cards. */
       queued?: true;
       /** Sent into a turn that was already running (the agent reads it at a later step): it does not start a turn of its own. */
-      followUp?: true }
+      followUp?: true;
+      /** On its way to the agent. Its note says so only once that lasts (Late). */
+      sending?: true }
   // `label` names the trail in one line (while it runs: the running step's input). `count`: how many steps and, once known, how
   // long ("3 steps · 7 s"), whatever runs; a view that previews the step itself beside the trail's name reads this one.
   | { k: 'steps'; key: string; label: string; count?: string; state: StepView['state']; rows: readonly StepView[] }
@@ -152,7 +185,9 @@ export type ConvBlock = { trimHold?: object; area?: 'current' | 'recent' | 'pend
   // `limit`: the model was busy or its plan's limit is reached; the host's way on (SessionView limitOffer) is drawn under
   // the last one while nothing was sent after it (`limitKeyOf`).
   // `signIn`: the model's sign-in or its plan did not hold; the host's way on (SessionView signIn) is drawn the same way.
-  | { k: 'line'; key: string; text: string; tone: 'muted' | 'bad' | 'info'; end?: { state: 'failed' | 'cancelled' | 'interrupted'; code: string }; heading?: boolean; recheck?: true; stop?: true; retryRefused?: true; limit?: true; signIn?: true; credit?: CreditLinks; link?: { label: string; href: string };
+  | { k: 'line'; key: string; text: string; tone: 'muted' | 'bad' | 'info'; end?: { state: 'failed' | 'cancelled' | 'interrupted'; code: string }; heading?: boolean; diagnostic?: true; recheck?: true; stop?: true; retryRefused?: true; limit?: true; signIn?: true; credit?: CreditLinks; link?: { label: string; href: string };
+      /** The line stands for a whole saved answer that failed: the 0-based turn whose menu is drawn under it, as on a reply. */
+      turn?: number;
       /** A `signIn` line only: SignInTurn failedAt. */
       failedAt?: number;
       /** How a workflow run went: a failed one is the run's failure, never this turn's (no Retry of the message goes with it). */
@@ -239,6 +274,7 @@ export interface ConvMeta {
   realm: string;
   folder?: string;
   agent?: string;
+  botName?: string;
   /** Where that agent's own page is, when the host has one: its name then links there. */
   agentHref?: string;
   model?: string;
@@ -291,7 +327,7 @@ export interface EditView {
  *  own words. */
 export interface ConvActivity {
   phase: 'sending' | 'working' | 'waiting' | 'stopping' | 'reconnecting' | 'catching_up' | 'lost';
-  step?: { verb: string; summary?: string };
+  step?: { verb: string; summary?: string; /** What it is for, in the agent's own words: said in place of the two. */ purpose?: string };
 }
 
 export interface ConvSnapshot {
@@ -415,6 +451,8 @@ export interface DraftFile {
 export type ReviewReportsRead = { ok: true; reports: readonly agent.ReviewReport[] } | { ok: false; error: unknown } | { ok: 'wait' };
 
 export interface ActiveSource extends ConversationSource {
+  /** While the person has this chat open, restore a saved approval. Return the cleanup for leaving the chat. */
+  showChat?(onCleared?: () => void): () => void;
   /** A confirmed trim keeps the named turn and everything before it. */
   trimmed?(last: number, version?: object): void;
   send(d: Draft, o?: { autoApproveTurn?: boolean }): Promise<SendOutcome>;

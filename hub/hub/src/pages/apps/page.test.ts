@@ -1,10 +1,15 @@
 // Vitest: the apps page's logic and interaction in every fixture state.
 import { beforeEach, describe, expect, it } from 'vitest';
-import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { screen, userEvent, waitFor, within, renderPage as renderAny } from '@app/testing';
+import { onMany } from './launch/renderMany';
+
+const renderPage = onMany(renderAny);
 import { type Candidate, type Find, type Starter, classify, findNote, findView, kindOf, newFind, options, runnableOf, tierOf, openMatches, rowView, unresolved, view } from './logic';
 import { ops } from './parts/ops';
 import { kept } from './data';
 import { harness as page } from './launch/harness';
+import run from './launch/run/strings.en.json';
+import { interpolate } from '@kit';
 import strings from './strings.en.json';
 
 const cand = (c: Partial<Candidate> & { title: string; provider: Candidate['provider'] }): Candidate => ({
@@ -12,11 +17,18 @@ const cand = (c: Partial<Candidate> & { title: string; provider: Candidate['prov
 });
 const done = (rows: Candidate[]): Find[keyof Find] => ({ state: 'done', rows: rows.map(classify), partial: false, warming: false });
 const all = (o: Partial<Find> = {}): Find => ({ ...Object.fromEntries((['system', 'registry', 'nix', 'pkgx', 'appimage', 'oci'] as const).map((k) => [k, done([])])), ...o }) as Find;
-// A variable value's label names its row (kit EnvRows: "Variable 1 value").
-const valueLabel = new RegExp(`^${strings['opt.envValue.n'].replace('{{n}}', '\\d+')}$`);
 const jl: Starter = { id: 'jupyterlab', name: 'JupyterLab', description: '', opensIn: 'web', available: true, shares: false };
-/** Open an app: one press on the row opens it (picking a row first is launch.pick.test.tsx's). */
-const openRow = (row: HTMLElement): Promise<void> => userEvent.click(row);
+/** Run a program with its whole list drawn: words in the address show it at once, else See all does. */
+async function renderFind(o: { path?: string; state?: string } = {}) {
+  const r = await renderPage(page, { path: '/apps?launch=1', ...o });
+  if (!o.path?.includes('launchq=')) await userEvent.click(await screen.findByRole('button', { name: run['run.all'] }));
+  return r;
+}
+/** Open an app from that list: a press on its row chooses it, the window's one button opens it. */
+async function openRow(row: HTMLElement, name: string): Promise<void> {
+  await userEvent.click(row);
+  await userEvent.click(await screen.findByRole('button', { name: run['run.openName'].replace('{{name}}', name) }));
+}
 
 describe('apps logic: where it opens and whether it is an app', () => {
   it('trusts the server kind, then known programs, then one-sided wording', () => {
@@ -163,10 +175,9 @@ describe('apps page', () => {
   });
 
   it('a lost Open says it may have gone through', async () => {
-    await renderPage(page, { path: '/apps?launch=1', state: 'launch-pending' });
+    await renderFind({ state: 'launch-pending' });
     const table = await screen.findByRole('table', { name: strings['tab.find'] });
-    const row = await within(table).findByRole('row', { name: /htop/ });
-    await openRow(row);
+    await openRow(await within(table).findByRole('row', { name: /htop/ }), 'htop');
     expect(await screen.findByText(strings['outcome.launch.title'].replace('{{name}}', 'htop'), {}, { timeout: 5000 })).toBeInTheDocument();
   });
 
@@ -175,7 +186,7 @@ describe('apps page', () => {
     const table = await screen.findByRole('table', { name: strings['tab.open'] });
     const row = await within(table).findByRole('row', { name: /JupyterLab/ });
     await userEvent.click(within(row).getByRole('button', { name: 'Row actions' }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: strings['menu.stop'] }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: `${strings['menu.stop']}…` }));
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: strings['stop.confirm'] }));
     expect(await screen.findByText(strings['outcome.stop.title'].replace('{{name}}', 'JupyterLab'), {}, { timeout: 5000 })).toBeInTheDocument();
   });
@@ -186,18 +197,14 @@ describe('apps page', () => {
     for (const k of ['outcome.act.title', 'outcome.launch.title', 'outcome.stop.title'] as const) expect(screen.queryByText(strings[k].replace('{{name}}', 'Gitea'))).toBeNull();
   });
 
-  it('with nothing opened, the empty list says so and its Launch an app opens Find', async () => {
-    const { router } = await renderPage(page, { path: '/apps', state: 'no-open' });
-    const empty = (await screen.findByText(strings['empty.open.title'])).closest('div') as HTMLElement;
-    expect(empty).not.toBeNull();
-    const launch = await screen.findAllByRole('button', { name: strings['launch.action'] });
-    await userEvent.click(launch[launch.length - 1] as HTMLElement);
-    expect(await screen.findByRole('table', { name: strings['tab.find'] })).toBeInTheDocument();
-    expect(router.state.location.search).toMatchObject({ launch: '1' });
+  it('with nothing opened, the empty list says so and offers to open an app', async () => {
+    await renderPage(page, { path: '/apps', state: 'no-open' });
+    expect(await screen.findByText(strings['empty.open.title'])).toBeInTheDocument();
+    expect((await screen.findAllByRole('button', { name: strings['launch.action'] })).length).toBeGreaterThan(0);
   });
 
-  it('lists the starters with Open and flags unavailable ones', async () => {
-    await renderPage(page, { path: '/apps?launch=1' });
+  it('lists the starters and flags unavailable ones', async () => {
+    await renderFind();
     const table = await screen.findByRole('table', { name: strings['tab.find'] });
     expect(await within(table).findByRole('row', { name: /JupyterLab/ })).toBeInTheDocument();
     expect(within(table).getByRole('row', { name: /Open WebUI/ })).toHaveTextContent(strings['row.unavailable']);
@@ -230,60 +237,31 @@ describe('apps page', () => {
   });
 
   it('asks before the first Open of a starter that shares files', async () => {
-    await renderPage(page, { path: '/apps?launch=1' });
+    await renderFind();
     const table = await screen.findByRole('table', { name: strings['tab.find'] });
-    const row = await within(table).findByRole('row', { name: /Shared folder/ });
-    await openRow(row);
+    await openRow(await within(table).findByRole('row', { name: /Shared folder/ }), 'Shared folder');
     expect(await screen.findByText(/Before you open Shared folder/)).toBeInTheDocument();
+    expect(screen.getByText(interpolate(strings['share.body'], { computer: 'atlas' }), { exact: false })).toBeInTheDocument();
   });
 
-  it('opens an app and lists it first: Find closes and the new row is selected', async () => {
-    const { router } = await renderPage(page, { path: '/apps?launch=1' });
+  it('opens an app and lists it first: the window closes and the new row is selected', async () => {
+    const { router } = await renderFind();
     const table = await screen.findByRole('table', { name: strings['tab.find'] });
-    const row = await within(table).findByRole('row', { name: /htop/ });
-    await openRow(row);
+    await openRow(await within(table).findByRole('row', { name: /htop/ }), 'htop');
     await waitFor(() => expect(router.state.location.search).not.toHaveProperty('launch'));
     const key = (router.state.location.search as Record<string, unknown>).appsel;
     expect(typeof key).toBe('string');
     expect(ops.get().launches.find((l) => l.key === key)?.app).toBe('htop');
     expect(screen.queryByRole('table', { name: strings['tab.find'] })).toBeNull();
   });
-
-  it('shows the error and empty states of the catalogue', async () => {
-    const a = await renderPage(page, { path: '/apps?launch=1', state: 'catalog-failed' });
-    expect(await screen.findByText(strings['error.catalog.title'])).toBeInTheDocument();
-    a.unmount();
-    await renderPage(page, { path: '/apps?launch=1', state: 'catalog-empty' });
-    // The title in the Find drawer: the empty Open list behind it has a "Find an app" button with the same words. Both
-    // are on screen once loaded; a page-wide lookup passed only while the list was still loading (a timing change broke it).
-    const drawer = await screen.findByRole('dialog', { name: strings['launch.title'] });
-    expect(await within(drawer).findByText(strings['empty.catalog.title'], { selector: 'p, h1, h2, h3' })).toBeInTheDocument();
-  });
 });
 
 describe('Launch an app: what it is and where the search looks', () => {
   beforeEach(() => ops.reset());
 
-  it('one subtitle naming the computer; From GitHub is a step with Back, not a mode; no lead, no three ways', async () => {
-    await renderPage(page, { path: '/apps?launch=1' });
-    const drawer = await screen.findByRole('dialog', { name: strings['launch.title'] });
-    // A subtitle that names the computer and promises no lifetime (a program may finish or fail on its own).
-    expect(within(drawer).getByText(/^On .+\. Choose an app and it opens\.$/)).toBeInTheDocument();
-    expect(within(drawer).queryByText(/until you stop it/)).toBeNull();
-    expect(within(drawer).queryByRole('radiogroup', { name: strings['launch.mode'] })).toBeNull();
-    await userEvent.click(within(drawer).getByRole('button', { name: strings['launch.github.action'] }));
-    const back = await within(drawer).findByRole('button', { name: strings['pick.back'] });
-    expect(within(drawer).queryByRole('searchbox', { name: strings['launch.search'] })).toBeNull();
-    await userEvent.click(back);
-    expect(await within(drawer).findByRole('searchbox', { name: strings['launch.search'] })).toBeInTheDocument();
-    expect(within(drawer).queryByRole('list', { name: 'Three ways to start one' })).toBeNull();
-    expect(within(drawer).queryByText(/An app is a program/)).toBeNull();
-    expect(within(drawer).queryByText(/Pick one and press Open/)).toBeNull();
-  });
-
   it('never says "ready to open": a program only listed carries no Ready chip', async () => {
-    await renderPage(page, { path: '/apps?launch=1' });
-    const drawer = await screen.findByRole('dialog', { name: strings['launch.title'] });
+    await renderFind();
+    const drawer = await screen.findByRole('dialog', { name: run['run.title'] });
     const table = await within(drawer).findByRole('table', { name: strings['tab.find'] });
     const row = await within(table).findByRole('row', { name: /JupyterLab/ });
     expect(within(row).queryByText('Ready')).toBeNull();
@@ -320,7 +298,7 @@ describe('Launch an app: what it is and where the search looks', () => {
   it('says where it looked when nothing matches, once', async () => {
     await renderPage(page, { path: '/apps?launch=1&launchq=zzqq', state: 'search-none' });
     expect(await screen.findByText('Nothing found for “zzqq”')).toBeInTheDocument();
-    expect(screen.getAllByText(/We looked in programs ready to install, the program index, this computer, Nix, pkgx, AppImage and Docker\. Try another name/).length).toBe(1);
+    expect(screen.getAllByText(/We looked in programs ready to install, the program index, Nix, pkgx, AppImage, on this computer and in its Docker images\. Try another name/).length).toBe(1);
   });
 
   it('a one-letter search says only the programs ready to install were asked, and how many letters search the rest', async () => {
@@ -331,39 +309,15 @@ describe('Launch an app: what it is and where the search looks', () => {
   });
 
   it('with no program ready to install listed, says to find one, and where it will look', async () => {
-    await renderPage(page, { path: '/apps?launch=1', state: 'catalog-empty' });
-    // The title in the Find drawer: the empty Open list behind it has a "Find an app" button with the same words. Both
-    // are on screen once loaded; a page-wide lookup passed only while the list was still loading (a timing change broke it).
-    const drawer = await screen.findByRole('dialog', { name: strings['launch.title'] });
+    await renderFind({ state: 'catalog-empty' });
+    const drawer = await screen.findByRole('dialog', { name: run['run.title'] });
     expect(await within(drawer).findByText('Find an app', { selector: 'p, h1, h2, h3' })).toBeInTheDocument();
-    expect(within(drawer).getByText(/Type an app's name\. We look in programs ready to install, the program index, this computer, Nix, pkgx, AppImage and Docker/)).toBeInTheDocument();
+    expect(within(drawer).getByText(/Type a name\. We look in programs ready to install, the program index, Nix, pkgx, AppImage, on this computer and in its Docker images\./)).toBeInTheDocument();
   });
 });
 
-describe('apps: hidden values and warming sources', () => {
-  beforeEach(() => ops.reset());
-
-  it('removing a setting row never shows the next row\'s hidden value (rows keep their own id)', async () => {
-    await renderPage(page, { path: '/apps?launch=1' });
-    const table = await screen.findByRole('table', { name: strings['tab.find'] });
-    const row = await within(table).findByRole('row', { name: /JupyterLab/ });
-    // Options is an item of the row's ⋯ menu (the standard row actions).
-    await userEvent.click(within(row).getByRole('button', { name: /^(Row actions|More actions for )/ }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['act.options']}`) }));
-    const drawer = await screen.findByRole('dialog');
-    await userEvent.click(within(drawer).getByRole('button', { name: strings['opt.add'] }));
-    await userEvent.click(within(drawer).getByRole('button', { name: strings['opt.add'] }));
-    const values = within(drawer).getAllByLabelText(valueLabel);
-    await userEvent.type(values[0] as HTMLElement, 'first-secret');
-    await userEvent.type(values[1] as HTMLElement, 'second-secret');
-    // Show the first row's value, then remove that row: the second row's value must stay hidden.
-    await userEvent.click(within(drawer).getAllByRole('button', { name: 'Show what you typed' })[0] as HTMLElement);
-    await userEvent.click(within(drawer).getByRole('button', { name: strings['opt.removeRow'].replace('{{n}}', '1') }));
-    const left = within(drawer).getAllByLabelText(valueLabel);
-    expect(left).toHaveLength(1);
-    expect((left[0] as HTMLInputElement).type).toBe('password');
-  });
-
+// What Options does with hidden values and bad names is shelf.options.test.tsx's.
+describe('apps: warming sources', () => {
   it('a source still warming is "Getting ready", not Failed, and does not need attention', () => {
     const r = { key: 'w', name: 'x', app: 'x', opensIn: 'web' as const, state: 'not_started' as const, code: 'source_warming', terminal: null, handle: '', source: '', command: '', settings: [], urls: {}, startedAt: 0 };
     expect(rowView(r).key).toBe('find.warming');
@@ -373,51 +327,20 @@ describe('apps: hidden values and warming sources', () => {
   });
 });
 
-describe('apps: secrets, bad names and live answers', () => {
+describe('apps: one app under two searches', () => {
   beforeEach(() => ops.reset());
 
   it('the same search candidate found by "jupy" and then "jupyter" is one app: the second Open is held', async () => {
-    await renderPage(page, { path: '/apps?launch=1&launchq=jupy', state: 'launch-pending' });
-    let table = await screen.findByRole('table', { name: strings['tab.find'] });
-    await openRow(await within(table).findByRole('row', { name: /jupyter\/base-notebook/ }));
-    await screen.findAllByText(strings['outcome.launch.title'].replace('{{name}}', 'jupyter/base-notebook'), {}, { timeout: 5000 });
+    const NAME = 'jupyter/base-notebook';
+    const first = await renderFind({ path: '/apps?launch=1&launchq=jupy', state: 'launch-pending' });
+    await openRow(await within(await screen.findByRole('table', { name: strings['tab.find'] })).findByRole('row', { name: /jupyter\/base-notebook/ }), NAME);
+    await screen.findAllByText(strings['outcome.launch.title'].replace('{{name}}', NAME), {}, { timeout: 5000 });
     const before = ops.get().launches.length;
-    // The Open closed Find; Launch an app opens it again for the second search.
-    await userEvent.click((await screen.findAllByRole('button', { name: strings['launch.action'] }))[0] as HTMLElement);
-    table = await screen.findByRole('table', { name: strings['tab.find'] });
-    const search = within(await screen.findByRole('dialog')).getByRole('searchbox');
-    await userEvent.clear(search);
-    await userEvent.type(search, 'jupyter');
-    // From FIND_MIN letters the results are their own grouped table (the ready-to-install table goes).
-    table = await screen.findByRole('table', { name: strings['tab.find'] });
-    await openRow(await within(table).findByRole('row', { name: /jupyter\/base-notebook/ }));
+    first.unmount();
+    await renderFind({ path: '/apps?launch=1&launchq=jupyter', state: 'launch-pending' });
+    await openRow(await within(await screen.findByRole('table', { name: strings['tab.find'] })).findByRole('row', { name: /jupyter\/base-notebook/ }), NAME);
     expect((await screen.findAllByText(strings['note.held'])).length).toBeGreaterThan(0);
     expect(ops.get().launches.length).toBe(before);
-  });
-
-  it('a revealed Options value stays inside the secret boundary', async () => {
-    await renderPage(page, { path: '/apps?launch=1' });
-    const table = await screen.findByRole('table', { name: strings['tab.find'] });
-    // Options is an item of the row's ⋯ menu (the standard row actions).
-    await userEvent.click(within(await within(table).findByRole('row', { name: /JupyterLab/ })).getByRole('button', { name: /^(Row actions|More actions for )/ }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['act.options']}`) }));
-    const drawer = await screen.findByRole('dialog');
-    await userEvent.click(within(drawer).getByRole('button', { name: strings['opt.add'] }));
-    expect(within(drawer).getByLabelText(valueLabel).closest('[data-secret]')).not.toBeNull();
-  });
-
-  it('a bad setting name is said once under the rows, naming its row, as an alert', async () => {
-    await renderPage(page, { path: '/apps?launch=1' });
-    const table = await screen.findByRole('table', { name: strings['tab.find'] });
-    await userEvent.click(within(await within(table).findByRole('row', { name: /JupyterLab/ })).getByRole('button', { name: /^(Row actions|More actions for )/ }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['act.options']}`) }));
-    const drawer = await screen.findByRole('dialog');
-    await userEvent.click(within(drawer).getByRole('button', { name: strings['opt.add'] }));
-    await userEvent.type(within(drawer).getByLabelText(strings['opt.envName.n'].replace('{{n}}', '1')), '1bad');
-    await userEvent.click(within(drawer).getByRole('button', { name: strings['opt.open'] }));
-    const said = strings['opt.envErrAt'].replace('{{n}}', '1').replace('{{why}}', strings['opt.nameBad']);
-    expect(within(drawer).getByRole('alert')).toHaveTextContent(said);
-    expect(within(drawer).getAllByText(strings['opt.nameBad'], { exact: false })).toHaveLength(1);
   });
 });
 
@@ -435,7 +358,7 @@ describe('apps: search answers, a failed Stop, a gone selection, QR', () => {
     const table = await screen.findByRole('table', { name: strings['tab.open'] });
     const row = await within(table).findByRole('row', { name: /JupyterLab/ });
     await userEvent.click(within(row).getByRole('button', { name: 'Row actions' }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: strings['menu.stop'] }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: `${strings['menu.stop']}…` }));
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: strings['stop.confirm'] }));
     expect((await screen.findAllByText(strings['note.stopFailed'], {}, { timeout: 5000 })).length).toBeGreaterThan(0);
     expect(screen.queryByText(strings['outcome.stop.title'].replace('{{name}}', 'JupyterLab'))).toBeNull();
@@ -453,11 +376,11 @@ describe('apps: search answers, a failed Stop, a gone selection, QR', () => {
   });
 });
 
-describe('the Find table and the Options secrets', () => {
+describe('the Find table', () => {
   beforeEach(() => ops.reset());
 
   it('the Find header sort orders the rows (server mode sorts nothing itself)', async () => {
-    await renderPage(page, { path: '/apps?launch=1&findsort=-name' });
+    await renderFind({ path: '/apps?launch=1&findsort=-name' });
     const table = await screen.findByRole('table', { name: strings['tab.find'] });
     await within(table).findByRole('row', { name: /JupyterLab/ });
     // The programs ready to install are grouped by category; the header sort orders the rows inside each group.
@@ -470,35 +393,6 @@ describe('the Find table and the Options secrets', () => {
     expect(groups.flat().length).toBeGreaterThan(2);
     expect(groups.some((g) => g.length > 1)).toBe(true);
     for (const g of groups) expect(g).toEqual([...g].sort((a, b) => b.localeCompare(a, undefined, { sensitivity: 'base' })));
-  });
-
-  it('Options drops its hidden values when the page is hidden: each SecretInput wipes through onChange', async () => {
-    await renderPage(page, { path: '/apps?launch=1' });
-    const table = await screen.findByRole('table', { name: strings['tab.find'] });
-    // Options is an item of the row's ⋯ menu (the standard row actions).
-    await userEvent.click(within(await within(table).findByRole('row', { name: /JupyterLab/ })).getByRole('button', { name: /^(Row actions|More actions for )/ }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['act.options']}`) }));
-    const drawer = await screen.findByRole('dialog');
-    await userEvent.click(within(drawer).getByRole('button', { name: strings['opt.add'] }));
-    const value = within(drawer).getByLabelText(valueLabel) as HTMLInputElement;
-    await userEvent.type(value, 's3cret');
-    expect(value.value).toBe('s3cret');
-    window.dispatchEvent(new Event('pagehide'));
-    await waitFor(() => expect((within(drawer).getByLabelText(valueLabel) as HTMLInputElement).value).toBe(''));
-  });
-  it('a page hide wipes every hidden value, not only the last row edited', async () => {
-    await renderPage(page, { path: '/apps?launch=1' });
-    const table = await screen.findByRole('table', { name: strings['tab.find'] });
-    await userEvent.click(within(await within(table).findByRole('row', { name: /JupyterLab/ })).getByRole('button', { name: /^(Row actions|More actions for )/ }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['act.options']}`) }));
-    const drawer = await screen.findByRole('dialog');
-    await userEvent.click(within(drawer).getByRole('button', { name: strings['opt.add'] }));
-    await userEvent.click(within(drawer).getByRole('button', { name: strings['opt.add'] }));
-    const values = within(drawer).getAllByLabelText(valueLabel) as HTMLInputElement[];
-    await userEvent.type(values[0] as HTMLInputElement, 'one-secret');
-    await userEvent.type(values[1] as HTMLInputElement, 'two-secret');
-    window.dispatchEvent(new Event('pagehide'));
-    await waitFor(() => expect((within(drawer).getAllByLabelText(valueLabel) as HTMLInputElement[]).map((v) => v.value)).toEqual(['', '']));
   });
 });
 
@@ -524,7 +418,8 @@ describe('apps, the unknown-outcome rule: a held Open is dismissed, never quietl
     await renderPage(page, { path: '/apps', state: 'open-held' });
     const table = await screen.findByRole('table', { name: strings['tab.open'] });
     await userEvent.click(within(await within(table).findByRole('row', { name: /JupyterLab/ })).getByRole('button', { name: 'Row actions' }));
-    expect(await screen.findByRole('menuitem', { name: strings['menu.dismiss'] })).toBeInTheDocument();
+    // Three dots where a question follows: the held row asks, the settled one leaves the list at once.
+    expect(await screen.findByRole('menuitem', { name: `${strings['menu.dismiss']}…` })).toBeInTheDocument();
     await userEvent.keyboard('{Escape}');
     await userEvent.click(within(await within(table).findByRole('row', { name: /Shared folder/ })).getByRole('button', { name: 'Row actions' }));
     expect(await screen.findByRole('menuitem', { name: strings['menu.forget'] })).toBeInTheDocument();

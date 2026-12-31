@@ -45,6 +45,8 @@ export interface TileInfo {
   readonly conv?: ConvRef;
   /** A new conversation tile's computer (by handle) and realm; absent for every other tile. */
   readonly newConv?: NewConvRef;
+  /** A Hub page tile's place ('/logs?computer=x', hubPage.pure.ts): drawn by the app itself, never a frame; absent for every other tile. */
+  readonly hub?: string;
   /** Why a chat's tile has no computer though the list may hold it (state 'gone', the card says which and offers a new pick). 'unsure':
    *  a tile from before (the handle only), and two computers have it, or the list is not whole. 'renamed': its own computer has
    *  another name now. */
@@ -122,10 +124,14 @@ export function boardDefaults(program: string, scheme: HubScheme): Readonly<Reco
 /** The host of a web address (its name when the person gave none). */
 const hostOf = (url: string): string => { try { return new URL(url).host; } catch { return url; } };
 
+/** A program's session as shown: terminal-1. The program `display` is called Desktop everywhere in the Hub, so its first is desktop-1
+ *  (addresses and links keep display-1). */
+export const sessionName = (t: T, program: string, session: number): string => t('tile.name', { program: program === 'display' ? 'desktop' : program, session });
+
 /** A tile's name as shown (header, chip, live region): its own name, else the default for its kind. */
 export function tileName(tile: Tile, t: T): string {
   if (tile.name) return tile.name;
-  if (isProgramTile(tile)) return t('tile.name', { program: tile.program, session: tile.session });
+  if (isProgramTile(tile)) return sessionName(t, tile.program, tile.session);
   if (isUrlTile(tile)) return hostOf(tile.url);
   if (isBotTile(tile)) return tile.bot;
   if (isRetiredTile(tile)) return t('tile.name', { program: tile.retired, session: tile.session });

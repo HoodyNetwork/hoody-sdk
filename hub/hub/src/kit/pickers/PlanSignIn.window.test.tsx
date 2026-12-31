@@ -52,9 +52,45 @@ it.each([[true, 'why.unsure'], [false, 'why.unsureHere']] as const)('nobody can 
   expect(j.starts).toBe(1);
 });
 
+it.each([
+  ['claude', 'claude.ai', '/oauth/authorize'],
+  ['antigravity', 'accounts.google.com', '/o/oauth2/v2/auth'],
+] as const)('%s opens and copies the whole link with the details folded', async (member, host, path) => {
+  const url = `https://${host}${path}?state=abc&response_type=code`;
+  j.view = { at: 'link', why: null, doing: null, url, term: 7, code: 'open', note: null, doneAt: null };
+  const u = userEvent.setup();
+  render(<PlanSignIn member={member} target={target} realm="global" computer="atlas" screen={Window} />);
+  const link = screen.getByRole('link', { name: strings[`open.${member}`] });
+  expect(link).toHaveAttribute('href', url);
+  expect(link).toHaveAttribute('target', '_blank');
+  expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+  expect(screen.getByText(host)).toBeVisible();
+  expect(screen.queryByText(url)).toBeNull();
+  await u.click(screen.getByRole('button', { name: 'Copy link' }));
+  expect(await navigator.clipboard.readText()).toBe(url);
+  await u.click(screen.getByRole('button', { name: strings['details.show'] }));
+  expect(screen.getByText(url)).toBeVisible();
+  expect(screen.getByText('the window').closest('[inert]')).toBeNull();
+});
+
 it.each([[true, 'note.typed'], [false, 'code.checking']] as const)('a code whose Enter was refused (window %s): %s', (windowed, key) => {
   j.view = { at: 'link', why: null, doing: null, url: 'https://claude.ai/oauth/authorize?x=1', term: 7, code: 'checking', note: 'typed', doneAt: null };
   show(windowed);
   expect(screen.getByText(words(key))).toBeInTheDocument();
   expect(screen.queryAllByText(/window below/)).toHaveLength(windowed ? 1 : 0);
+});
+
+it.each([['claude', 'Claude Code'], ['antigravity', 'Antigravity']] as const)('%s being installed: the program and the computer are named', (member, program) => {
+  j.view = { at: 'working', doing: 'install', why: null, url: null, term: 7, code: 'open', note: null, doneAt: null };
+  render(<PlanSignIn member={member} target={target} realm="global" computer="atlas" screen={Window} />);
+  expect(screen.getByRole('status')).toHaveTextContent(`Installing ${program} on atlas.`);
+});
+
+it.each([[true, 7, true], [true, null, false], [false, 7, false]] as const)('an install that failed (window %s, terminal %s): said, with its reason where a window shows it, and Try again', async (windowed, term, seen) => {
+  j.view = { at: 'problem', doing: null, why: 'installFailed', url: null, term, code: 'open', note: null, doneAt: null };
+  show(windowed);
+  expect(screen.getByText('Installing Claude Code on atlas did not work.')).toBeInTheDocument();
+  expect(screen.queryAllByText('the window').filter((e) => e.closest('[inert]') === null)).toHaveLength(seen ? 1 : 0);
+  await userEvent.click(screen.getByRole('button', { name: strings.again }));
+  expect(j.starts).toBe(1);
 });

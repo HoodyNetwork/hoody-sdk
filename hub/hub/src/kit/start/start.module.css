@@ -1,0 +1,386 @@
+/* The windows that start something on a computer. One measure: 24 px between the parts, 8 px inside one. */
+.form {
+  display: grid;
+  gap: var(--sp-6);
+  min-inline-size: 0;
+  container: start / inline-size;
+}
+
+.field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-2);
+  min-inline-size: 0;
+}
+
+.two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-6) var(--sp-4);
+  align-items: start;
+}
+
+.two > :only-child {
+  grid-column: 1 / -1;
+}
+
+.label {
+  display: flex;
+  gap: var(--sp-3);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.labelName {
+  display: inline-flex;
+  gap: var(--sp-1);
+  align-items: center;
+}
+
+.label,
+.labelText {
+  color: var(--hx-ink);
+  font-weight: var(--fw-semibold);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-box-small);
+}
+
+/* ── Cards to begin with ── */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sp-2);
+}
+
+.card {
+  position: relative;
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  min-inline-size: 0;
+  padding: var(--sp-3);
+  border: var(--bw) solid var(--hx-line-strong);
+  border-radius: var(--r-2);
+  background: var(--hx-raised);
+  cursor: pointer;
+}
+
+.card > input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  cursor: inherit;
+  opacity: 0;
+}
+
+.card:hover {
+  border-color: var(--hx-selected-bar);
+}
+
+.card[data-selected] {
+  border-color: var(--hx-selected-bar);
+  background: color-mix(in srgb, var(--hx-selected-bar) 6%, var(--hx-raised));
+  box-shadow: inset 0 0 0 var(--bw) var(--hx-selected-bar);
+}
+
+.card:has(> input:focus-visible) {
+  box-shadow: var(--focus-ring);
+}
+
+.cardPicture {
+  display: grid;
+  place-items: center start;
+  block-size: var(--sp-8);
+  margin-block-end: var(--sp-2);
+}
+
+.cardName {
+  color: var(--hx-title);
+  font-weight: 600;
+  font-size: var(--fs-bubble);
+  line-height: var(--sp-5);
+}
+
+.cardLine {
+  color: var(--hx-muted);
+  font-size: var(--fs-md);
+}
+
+.tick {
+  position: absolute;
+  inset-block-start: var(--sp-3);
+  inset-inline-end: var(--sp-3);
+  display: grid;
+  place-items: center;
+  inline-size: var(--sp-5);
+  block-size: var(--sp-5);
+  border: var(--bw) solid var(--hx-line-strong);
+  border-radius: 50%;
+  color: transparent;
+}
+
+.card[data-selected] .tick {
+  border-color: var(--hx-selected-bar);
+  background: var(--hx-selected-bar);
+  color: #fff;
+}
+
+/* A choice further down: the picture beside the name, one line each. */
+.cards[data-beside] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.cards[data-beside] > .card {
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--sp-3);
+  align-content: center;
+}
+
+.cards[data-beside] .cardPicture {
+  grid-row: 1 / 3;
+  align-self: center;
+  block-size: auto;
+  margin: 0;
+}
+
+.cards[data-beside] .tick {
+  inline-size: var(--sp-4);
+  block-size: var(--sp-4);
+}
+
+.cards[data-beside] .card:not([data-selected]) .tick {
+  display: none;
+}
+
+/* ── The command line: a terminal's ground in both themes ── */
+.command {
+  display: flex;
+  gap: var(--sp-3);
+  align-items: center;
+  block-size: 52px;
+  padding-inline: var(--sp-4) var(--sp-2);
+  border: var(--bw) solid #33383b;
+  border-radius: var(--r-2);
+  background: #14171a;
+  color: #f2f2ee;
+}
+
+.command:focus-within {
+  outline: 2px solid var(--hx-selected-bar);
+  outline-offset: 1px;
+}
+
+.command:has([aria-invalid='true']) {
+  outline: 2px solid var(--hx-danger);
+  outline-offset: 1px;
+}
+
+.prompt {
+  color: #7ed8a4;
+  font: 16px/24px var(--font-mono);
+}
+
+.commandInput {
+  flex: 1;
+  min-inline-size: 0;
+  block-size: 48px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: inherit;
+  font: 16px/24px var(--font-mono);
+}
+
+.commandInput::placeholder {
+  color: #a2a8ac;
+  opacity: 1;
+}
+
+.commandInput[data-disabled] {
+  opacity: 0.6;
+}
+
+.commandEnd {
+  display: flex;
+  flex: none;
+  color: #c3c9cc;
+}
+
+/* The end stays out of sight until the line is in use; a touch screen always shows it. */
+@media (hover: hover) {
+  .command:not(:focus-within, :hover) .commandEnd {
+    opacity: 0;
+  }
+}
+
+.commandEnd :global(button) {
+  background: none;
+  color: #c3c9cc;
+}
+
+.commandEnd :global(button:hover) {
+  color: #fff;
+}
+
+.error {
+  color: var(--hx-danger);
+  font-size: var(--fs-md);
+  line-height: var(--lh-box-body);
+}
+
+.error:empty {
+  display: none;
+}
+
+/* ── Rows of fields: a port, a folder ── */
+.lines {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-4);
+  min-inline-size: 0;
+}
+
+.line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--sp-2);
+  align-items: start;
+}
+
+.lineFields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-3);
+  align-items: start;
+  min-inline-size: 0;
+}
+
+.line[data-wide] > .lineFields {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.6fr);
+}
+
+/* Beside the fields' own boxes, under their labels. */
+.lineEnd {
+  display: flex;
+  align-items: center;
+  block-size: 40px;
+  margin-block-start: 26px;
+}
+
+@container start (max-width: 520px) {
+  .line[data-wide] > .lineFields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .line[data-wide] > .lineFields > :last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ── Folds ── */
+.folds {
+  display: grid;
+  /* A long answer is cut short, it never widens the form. */
+  grid-template-columns: minmax(0, 1fr);
+  margin-block-end: calc(-1 * var(--sp-3));
+}
+
+.fold {
+  border-block-start: var(--bw) solid var(--hx-line);
+}
+
+.foldLine {
+  position: relative;
+  display: flex;
+  gap: var(--sp-3);
+  align-items: center;
+  inline-size: 100%;
+  min-block-size: 50px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--hx-ink);
+  font: inherit;
+  font-size: var(--fs-bubble);
+  text-align: start;
+  cursor: pointer;
+}
+
+.foldLine::before {
+  position: absolute;
+  inset: var(--sp-1) calc(-1 * var(--sp-3));
+  border-radius: var(--r-btn-wide);
+  content: '';
+}
+
+.foldLine:hover::before {
+  background: var(--hx-table-head-bg);
+}
+
+.foldLine:focus-visible {
+  outline: none;
+}
+
+.foldLine:focus-visible::before {
+  box-shadow: var(--focus-ring);
+}
+
+.foldLine > * {
+  position: relative;
+}
+
+.foldTitle {
+  flex: none;
+  font-weight: 600;
+}
+
+.foldAnswer {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  color: var(--hx-muted);
+  text-align: end;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chevron {
+  flex: none;
+  margin-inline-start: auto;
+  color: var(--hx-muted);
+}
+
+.foldAnswer + .chevron {
+  margin-inline-start: 0;
+}
+
+.fold[data-open] > .foldLine > .chevron {
+  rotate: 180deg;
+}
+
+.foldBody {
+  display: grid;
+  gap: var(--sp-4);
+  padding-block: var(--sp-1) var(--sp-5);
+}
+
+@container start (max-width: 520px) {
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* The command needs the whole line: the examples stand there while it is empty. */
+  .command:has(.commandInput:not(:placeholder-shown)) .commandEnd {
+    display: none;
+  }
+
+  .two,
+  .cards[data-beside] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cards[data-beside] .tick {
+    inset-block-start: calc(50% - var(--sp-2));
+  }
+}

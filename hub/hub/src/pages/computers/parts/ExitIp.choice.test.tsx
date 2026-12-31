@@ -24,6 +24,13 @@ async function changeButton(root: HTMLElement = document.body): Promise<HTMLElem
   return within(root).getByRole('button', { name });
 }
 
+const goOn = (d: HTMLElement) => userEvent.click(within(d).getByRole('button', { name: strings['exit.next'] }));
+/** "Another computer of yours", then its own step with the picker. */
+async function toComputer(d: HTMLElement): Promise<void> {
+  await userEvent.click(within(d).getByRole('radio', { name: new RegExp(T('exit.pick.computer')) }));
+  await goOn(d);
+}
+
 const P = 'a'.repeat(24);
 const C = { id: 'c'.repeat(24), name: 'atlas', status: 'running', project_id: P, server_id: 's'.repeat(24), server_name: 'n12' } as Computer;
 const OTHER = { id: 'd'.repeat(24), name: 'beacon', status: 'running', project_id: 'b'.repeat(24), server_id: 't'.repeat(24), server_name: 'n13', server: { name: 'n13', city: 'Singapore', country: 'SG' } } as Computer;
@@ -121,17 +128,17 @@ describe('Use another exit', () => {
     const d = await screen.findByRole('dialog', { name: strings['exit.form.title'] });
     expect(within(d).getByText(T('exit.form.why'))).toBeInTheDocument();
     for (const k of ['exit.pick.own', 'exit.pick.computer', 'exit.pick.proxy'] as const) expect(within(d).getByRole('radio', { name: new RegExp(T(k).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) })).toBeInTheDocument();
-    await userEvent.click(within(d).getByRole('radio', { name: new RegExp(T('exit.pick.computer')) }));
+    await toComputer(d);
     const pick = within(d).getByRole('button', { name: new RegExp(strings['exit.computer.label']) });
     await userEvent.click(pick);
     // The kit's computer picker: a list of computer rows, each with its state.
     const box = await screen.findByRole('dialog', { name: strings['exit.computer.label'] });
-    const row = within(box).getByRole('radio', { name: /beacon/ });
+    const row = within(box).getByRole('option', { name: /beacon/ });
     // Its state, its city and its country's flag (node code stays in title/search).
     expect(row).toHaveTextContent(/Running/);
     expect(row).toHaveTextContent('Singapore');
     expect(row).toHaveTextContent('\u{1F1F8}\u{1F1EC}');
-    expect(within(box).queryByRole('radio', { name: /cove|dune|atlas/ })).toBeNull();
+    expect(within(box).queryByRole('option', { name: /cove|dune|atlas/ })).toBeNull();
   });
 
   it('a computer made without the Hoody Kit has no proxy: it is not offered', async () => {
@@ -140,11 +147,11 @@ describe('Use another exit', () => {
     mount();
     await userEvent.click(await changeButton());
     const d = await screen.findByRole('dialog', { name: strings['exit.form.title'] });
-    await userEvent.click(within(d).getByRole('radio', { name: new RegExp(T('exit.pick.computer')) }));
+    await toComputer(d);
     await userEvent.click(within(d).getByRole('button', { name: new RegExp(strings['exit.computer.label']) }));
     const box = await screen.findByRole('dialog', { name: strings['exit.computer.label'] });
-    expect(within(box).getByRole('radio', { name: /beacon/ })).toBeInTheDocument();
-    expect(within(box).queryByRole('radio', { name: /ember/ })).toBeNull();
+    expect(within(box).getByRole('option', { name: /beacon/ })).toBeInTheDocument();
+    expect(within(box).queryByRole('option', { name: /ember/ })).toBeNull();
   });
 
   it('another computer: one PUT of its proxy as an https upstream; shown by name; its address never shown or kept', async () => {
@@ -152,9 +159,9 @@ describe('Use another exit', () => {
     mount();
     await userEvent.click(await changeButton());
     const d = await screen.findByRole('dialog', { name: strings['exit.form.title'] });
-    await userEvent.click(within(d).getByRole('radio', { name: new RegExp(T('exit.pick.computer')) }));
+    await toComputer(d);
     await userEvent.click(within(d).getByRole('button', { name: new RegExp(strings['exit.computer.label']) }));
-    await userEvent.click(await screen.findByRole('radio', { name: /beacon/ }));
+    await userEvent.click(await screen.findByRole('option', { name: /beacon/ }));
     await userEvent.click(within(d).getByRole('button', { name: strings['exit.form.go'] }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     const line = `https://${hostOf(OTHER)}:443`;
@@ -222,9 +229,9 @@ describe('a lost answer for another computer', () => {
     mount();
     await userEvent.click(await changeButton());
     const d = await screen.findByRole('dialog', { name: strings['exit.form.title'] });
-    await userEvent.click(within(d).getByRole('radio', { name: new RegExp(T('exit.pick.computer')) }));
+    await toComputer(d);
     await userEvent.click(within(d).getByRole('button', { name: new RegExp(strings['exit.computer.label']) }));
-    await userEvent.click(await screen.findByRole('radio', { name: /beacon/ }));
+    await userEvent.click(await screen.findByRole('option', { name: /beacon/ }));
     await userEvent.click(within(d).getByRole('button', { name: strings['exit.form.go'] }));
     await waitFor(() => expect(sent).toHaveLength(1));
     const held = await waitFor(() => {
@@ -257,10 +264,11 @@ describe('a lost answer for another computer', () => {
     mount();
     await userEvent.click(await changeButton());
     const d = await screen.findByRole('dialog', { name: strings['exit.form.title'] });
+    await goOn(d);
     await userEvent.click(within(d).getByRole('button', { name: new RegExp(strings['exit.form.scheme']) }));
     await userEvent.click(await screen.findByRole('option', { name: strings['exit.form.scheme.https'] }));
     await userEvent.type(within(d).getByLabelText(new RegExp(strings['exit.form.host'])), typed);
-    await userEvent.type(within(d).getByLabelText(new RegExp(strings['exit.form.port'])), '443');
+    await userEvent.type(within(d).getByRole('textbox', { name: new RegExp(strings['exit.form.port']) }), '443');
     await userEvent.click(within(d).getByRole('button', { name: strings['exit.form.go'] }));
     await waitFor(() => expect(sent.map((r) => String(r.body))).toEqual([`https://${typed}:443`]));
     await waitFor(() => expect(heldChanges(EXIT_LOCK, { realm: 'all' })).toHaveLength(1));
@@ -278,15 +286,15 @@ describe('a lost answer for another computer', () => {
     mount();
     await userEvent.click(await changeButton());
     const d = await screen.findByRole('dialog', { name: strings['exit.form.title'] });
-    await userEvent.click(within(d).getByRole('radio', { name: new RegExp(T('exit.pick.computer')) }));
+    await toComputer(d);
     await userEvent.click(within(d).getByRole('button', { name: new RegExp(strings['exit.computer.label']) }));
-    await userEvent.click(await screen.findByRole('radio', { name: /beacon/ }));
+    await userEvent.click(await screen.findByRole('option', { name: /beacon/ }));
     await userEvent.click(within(d).getByRole('button', { name: strings['exit.form.go'] }));
     await waitFor(() => expect(heldChanges(EXIT_LOCK, { realm: 'all' })).toHaveLength(1));
-    const own = within(d).getByRole('radio', { name: new RegExp(T('exit.pick.own')) });
-    await waitFor(() => expect(own).toBeDisabled());
-    await userEvent.click(own);
-    expect(within(d).getByRole('radio', { name: new RegExp(T('exit.pick.computer')) })).toBeChecked();
+    // No way back to the choices, and the computer chosen can't be changed.
+    await waitFor(() => expect(within(d).queryByRole('button', { name: strings['exit.back'] })).toBeNull());
+    expect(within(d).queryByRole('radio')).toBeNull();
+    expect(within(d).getByRole('button', { name: new RegExp(strings['exit.computer.label']) })).toBeDisabled();
     expect(d.textContent).not.toContain(T('exit.clear.body'));
     expect(within(d).getByRole('button', { name: strings['exit.held.check'] })).toBeInTheDocument();
   });

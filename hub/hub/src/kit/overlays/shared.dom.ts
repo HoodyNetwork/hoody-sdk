@@ -1,7 +1,9 @@
 // The DOM half of the overlays' shared behaviour: the frames a close waits out, focus return when the invoker is gone,
 // and the keyboard reach of a body that scrolls. The terminal has its own (shared.dom.term.ts): its overlays restore
 // focus themselves and its scroll regions take the keys.
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { PageBoxContext } from '../pageRegion';
+import { menuAnchors } from './menuAnchor';
 
 /** Two animation frames and a task: past the focus restore of the overlay that just closed (React Aria's own runs in a frame). */
 export function afterFrames(run: () => void): () => void {
@@ -26,9 +28,11 @@ function inHiddenPage(el: Element): boolean {
   return el.closest('[data-hub-page-hidden]') !== null;
 }
 
-/** Where focus goes when the invoker no longer exists: the shown page's title (kit PageHeader h1). */
-export function pageTitle(): HTMLElement | null {
-  return Array.from(document.querySelectorAll<HTMLElement>('[data-hub-title]')).find((el) => !inHiddenPage(el)) ?? null;
+/** A folded list keeps its page heading mounted but hides it. When the focused control has gone,
+ *  the first heading still drawn is then the detail's. */
+export function pageTitle(lostInvoker = false, within: ParentNode = document): HTMLElement | null {
+  const titles = Array.from(within.querySelectorAll<HTMLElement>('[data-hub-title]')).filter((el) => !inHiddenPage(el));
+  return (lostInvoker ? titles.find((el) => !shut(el)) : undefined) ?? titles[0] ?? null;
 }
 
 /** Inside an inert or hidden subtree, or not drawn: never a focus target. */
@@ -45,7 +49,10 @@ function closedOff(el: Element): boolean {
 /** Focus on an item of an open menu stands for the menu's trigger (React Aria names the menu in its aria-controls): the
  *  item goes with the menu, so an overlay its choice opens returns focus to the trigger, as the menu's own close does. */
 function menuInvoker(el: Element | null): Element | null {
-  const id = el?.closest('[role="menu"]')?.id;
+  const menu = el?.closest('[role="menu"]');
+  const at = menu && menuAnchors.get(menu)?.current;
+  if (at) return at;
+  const id = menu?.id;
   if (!id) return el;
   return Array.from(document.querySelectorAll('[aria-controls]')).find((t) => t.getAttribute('aria-controls')?.split(' ').includes(id)) ?? el;
 }
@@ -75,6 +82,7 @@ function focusLost(): boolean {
  * shut at the last check, leaves the return as it is without `prefer`. Focus the person placed elsewhere is kept.
  */
 export function useFocusReturn(isOpen: boolean, fallback?: () => HTMLElement | null | undefined, prefer?: () => HTMLElement | null | undefined): void {
+  const box = useContext(PageBoxContext);
   const invoker = useRef<Element | null>(null);
   const was = useRef(false);
   // An overlay opened by URL has no invoker: focus sat on <body>, which is not a place to return to.
@@ -130,7 +138,10 @@ export function useFocusReturn(isOpen: boolean, fallback?: () => HTMLElement | n
         if (!onInvoker) inv.focus();
         if (document.activeElement === inv) return;
       } else if (inv && !last && inv.closest('[inert], [aria-hidden="true"]') !== null) return;
-      (fallbackRef.current?.() ?? pageTitle())?.focus();
+      // In a tile: its own title, else the tile itself, never the title of the page around it.
+      const tile = box?.region() ?? null;
+      const lost = invoker.current?.isConnected === false;
+      (fallbackRef.current?.() ?? (tile ? pageTitle(lost, tile) ?? tile.closest<HTMLElement>('[role="region"][tabindex]') : pageTitle(lost)))?.focus();
     };
     const timers = RETURN_CHECKS_MS.map((ms, i) =>
       window.setTimeout(() => {

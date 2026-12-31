@@ -1,36 +1,36 @@
 // Get a computer. Choose the source, name and colour, server, project and optional settings.
-// Only a complete selection has a closing summary. A copy uses Copy's own form (useCopyForm), drawn here with its Make copy. The system is fixed (Debian 13, shown, never sent). A field is sent
+// Only a complete selection has a closing summary. A copy uses Copy's own form (useCopyForm), drawn here with its Make copy. The system is fixed (shown as Linux, never sent). A field is sent
 // only when changed from the API's default. Environment values are secrets: they are never logged or stored, a refusal
 // never shows the server's text, and the form is dropped when the drawer closes. One create at a time; a create whose
 // answer was lost is "may have gone through".
-import { computerShownState, isRealmLimit, realmLabel, reinstalledOffers, sendProved, suggestName, useFreePlanStatus, useRealms as useCoreRealms, useSetupState } from '@core';
+import { ComputerPick, ProjectHelp, ProjectPick } from '../../../kit/pick';
+import form2 from './create/window.module.css';
+import { computerShownState, hostEnv, isRealmLimit, realmLabel, reinstalledOffers, sendProved, suggestName, useFreePlanStatus, useRealms as useCoreRealms, useSetupState } from '@core';
 import { FormStateProvider } from '@kit/forms/lock';
 import { useWipeOn } from '@kit/forms/Secret';
-import { FreePlanAvailability, Beside, Button, ColorPicker, ConfirmDialog, Disclosure, Drawer, FormFooter, IconButton, PickerField, PickerPanel, ProjectPicker, RadioGroup, randomPresetColor, SettingGroup, SettingRow, SettingSwitch, showToast, Stack, TextField, Why, useComputerStateWord, useComputerStateWords, useStrings, type ListMore, type OutcomeLike, Form, PRESET_COLORS, ownerStep } from '@kit';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { DEFAULT_FORM, type Created, type CreateForm, changed, check, keyNotInstalled, kvmLeftOff, kvmShared, noRamdisk } from '../create-logic';
+import { FreePlanAvailability, Beside, Button, ColorPicker, ConfirmDialog, Disclosure, Drawer, FormFooter, IconButton, normalizeHexColor, PickerField, PickerPanel, Popover, ProjectPicker, RadioGroup, randomPresetColor, RowNote, SettingGroup, SettingRow, showToast, Stack, TextField, useComputerStateWord, useComputerStateWords, useSearchParam, useStrings, type ListMore, type OutcomeLike, Form, PRESET_COLORS, ownerStep, serverStep } from '@kit';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { DEFAULT_FORM, type Created, type CreateForm, changed, check, keyNotInstalled, kvmLeftOff } from '../create-logic';
 import { SSH_KEY_TEXT_MAX, checkSshKey, isBlankSshKeyText, secretLike } from '../ssh-logic';
 import { pressBefore, pressRealm, useCreate, useHostRealm } from '../data';
 import { afterProof, markPress } from '../firstPick';
-import { pageFaq } from '../faq';
 import { serverWordsOf } from './serverShown';
-import { computerColor, offered, paidWaitIn, projectName, serverLabel, serverCpuKind } from '../logic';
+import { computerColor, offered, paidWaitIn, projectName, serverLabel, serverCpuKind, sizeParts } from '../logic';
 import strings from '../strings.en.json';
 import type { Computer, Project, Realm, Server } from '../types';
-import { RealmDot, StatePill } from './Bits';
+import { StatePill } from './Bits';
 import { HostRealm, ProjectAction } from './create/Project';
 import { createReason } from './create/readiness';
 import { Summary } from './create/Summary';
+import { ComesWith } from './create/ComesWith';
+import { PLACE_OF, PLACE_TITLE, Places, type Place } from './create/Places';
+import { LabelAction } from '@kit/forms/LabelAction';
 import { useServersLate } from './create/useServersLate';
 import { Where } from './create/Where';
 import { useCopyForm } from './Drawers';
-import { EnvEditor } from './EnvEditor';
-import layout from './EnvInputs.module.css';
 import { HeldCreate } from './Held';
-import { CreateAiHelp } from './HoodyAiHelp';
 import { MachineMark } from './MachineMark';
 import { NewProject } from './NewProject';
-import { SshKeyHelp } from './SshKeyHelp';
 import { createUpgrade, serverOf } from './upgrade';
 import { useOut } from './useOut';
 import { refusal, useRunner } from './runner';
@@ -67,6 +67,7 @@ export function CreateDrawer({
   counted,
   canCopy,
   startProject,
+  startServer,
   projectsMore,
   projectsError,
   projectsBusy,
@@ -92,6 +93,8 @@ export function CreateDrawer({
   /** The project the person pressed "Add a computer" at: the form (a copy too) stays on it until they pick another, never
    *  on the default one, and with it gone from the list nothing is sent. */
   startProject?: string;
+  /** The server whose free place was pressed: the form starts on it, as long as it has room. */
+  startServer?: string;
   /** What `projects` leaves out of the account's list (data.ts useAllProjects): the first page is offered at once. */
   projectsMore?: ListMore | undefined;
   /** The projects list's read error, when it could not be read (nothing can be sent until it is). */
@@ -106,7 +109,6 @@ export function CreateDrawer({
 }) {
   const t = useStrings(strings);
   const stateWord = useComputerStateWord();
-  const { byId } = pageFaq(t);
   const out = useOut();
   const { selected, pinned } = useCoreRealms();
   const inRealm = HEX24.test(selected);
@@ -134,7 +136,14 @@ export function CreateDrawer({
   wantRef.current = want;
   const [projBusy, setProjBusy] = useState(false);
   // New project's form shows in the Project row; while it does, or while a project create is held, the row's button is away.
-  const [newOpen, setNewOpen] = useState(false);
+  const [projectStep, setProjectStep] = useSearchParam('getProject');
+  const [windowName] = useSearchParam('win');
+  const [inlineProject, setInlineProject] = useState(false);
+  const newOpen = windowName === 'get-computer' ? projectStep === 'new' : inlineProject;
+  const setNewOpen = (open: boolean) => {
+    if (windowName !== 'get-computer') setInlineProject(open);
+    else if (newOpen !== open) setProjectStep(open ? 'new' : undefined, { replace: true, keepScroll: true });
+  };
   const [projHeld, setProjHeld] = useState(false);
   // Moves on every project picked by hand: a made project is picked only if nothing was picked since it was sent.
   const pickGen = useRef(0);
@@ -174,6 +183,10 @@ export function CreateDrawer({
     else onProjectsRetry?.();
   };
   const [more, setMore] = useState(false);
+  // The second step: whether it was open once, the place chosen in its menu, and whether the two take turns (a phone).
+  const [opened, setOpened] = useState(false);
+  const [place, setPlace] = useState<Place>();
+  const [steps, setSteps] = useState(false);
   // Where the computer starts from: a new one (this form), or a copy of `src` (Copy's form, drawn here). The new
   // form keeps its values while a copy is shown, so going back loses nothing.
   const [from, setFrom] = useState<'new' | 'copy'>('new');
@@ -181,10 +194,12 @@ export function CreateDrawer({
   // emptied) never drops a copy being sent or held. The fresh row replaces it while the list has it.
   const [src, setSrc] = useState<Computer | null>(null);
   // Turning the Hoody kit off asks first: the computer is made without it and it can't be added later.
-  const [kitAsk, setKitAsk] = useState(false);
+  const [getStep, setGetStep] = useSearchParam('getStep');
+  const kitAsk = isOpen && getStep === 'without-kit';
+  const setKitAsk = (open: boolean) => setGetStep(open ? 'without-kit' : undefined, { replace: true, keepScroll: true });
   const [sshError, setSshError] = useState<string>();
   const room = useMemo(() => offered(servers), [servers]);
-  const roomiest = room[0];
+  const roomiest = room.find((x) => x.id === startServer) ?? room[0];
   // Any server in use at all (full ones count): with none the words say so, never "no room left".
   const anyServer = (servers ?? []).some((x) => x.status === 'active' || !x.status);
   const roomUp = createUpgrade(servers, room.length);
@@ -249,11 +264,12 @@ export function CreateDrawer({
       setPicked({});
       setWant(null);
       readSeq.current++;
-      setNewOpen(false);
+      setInlineProject(false);
       setMore(false);
+      setOpened(false);
+      setPlace(undefined);
       setFrom('new');
       setSrc(null);
-      setKitAsk(false);
       setSshError(undefined);
       setMoved(null);
       create.reset();
@@ -316,6 +332,8 @@ export function CreateDrawer({
     patch({ project: made.id });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [made?.id]);
+  // The browser has the window and the dropdowns the owner chose; the terminal keeps its own lists.
+  const web = hostEnv().browserPage === true;
   const diff = create.held ? [] : changed(sendForm);
   // The New project form open with a name not yet sent: Get computer waits for it (a held project create was sent, so
   // it holds nothing to lose and blocks nothing).
@@ -383,9 +401,10 @@ export function CreateDrawer({
         // Created, but the key that was sent is not on it (already on another computer): say so, for longer than a
         // plain toast (the computer was made: a warning, never an error).
         const got = x.data as Created | undefined;
-        if (keyNotInstalled(r.body, got)) showToast({ tone: 'warn' /* noDetails: the create answered done; the key not being installed is its own fact, not a rejection */, title: t('create.sshNotInstalled'), body: t('create.sshNotInstalledBody') }, WITHOUT_NOTE_MS);
-        // The same for virtual machines that were asked for and are off: where to turn them on.
-        if (kvmLeftOff(r.body, got)) showToast({ tone: 'warn' /* noDetails: the create answered done; what it lacks is its own fact, not a rejection */, title: t('create.kvmLeftOff'), body: t('create.kvmLeftOffBody') }, WITHOUT_NOTE_MS);
+        if (keyNotInstalled(r.body, got)) showToast({ tone: 'warn' /* noDetails: the create answered done; the key not being installed is its own fact, not a rejection */, title: t('create.sshNotInstalled'), body: t(web ? 'create.sshNotInstalledBody' : 'create.sshNotInstalledBodyTerm') }, WITHOUT_NOTE_MS);
+        // The same for virtual machines that were asked for and are off: where to turn them on. The computer's page has
+        // other places in the browser (Settings, Access) than in the terminal (Overview, Connect), so each has its words.
+        if (kvmLeftOff(r.body, got)) showToast({ tone: 'warn' /* noDetails: the create answered done; what it lacks is its own fact, not a rejection */, title: t('create.kvmLeftOff'), body: t(web ? 'create.kvmLeftOffBody' : 'create.kvmLeftOffBodyTerm') }, WITHOUT_NOTE_MS);
         onDone();
         if (got?.id) onMade?.(got.id);
         onClose();
@@ -435,8 +454,10 @@ export function CreateDrawer({
   const next = noPlace && availability.active && !anyServer && answered ? ownerStep(availability.status) : null;
   // `empty`, or a reinstalled server beside one that takes a computer: a server is ready although the list does not show
   // it yet, so the form stays.
-  const ready = kind === 'empty' || (kind === 'reinstalled' && reinstalledOffers(setup.data?.room).create);
-  const step = ready ? null : next && (theirs ?? next);
+  // A free server that nobody has claimed yet is none to create on: the claim comes first, whichever API answered.
+  const claim = serverStep(setup.data) === 'claim';
+  const ready = (kind === 'empty' && !claim) || (kind === 'reinstalled' && reinstalledOffers(setup.data?.room).create);
+  const step = ready ? null : claim && noPlace && !anyServer ? 'claim' : next && (theirs ?? next);
   const choose = step !== null;
   const unsure = noPlace && !anyServer && !step && !ready && theirs === 'reservedUnread';
   // The list of servers is read when the drawer opens. What is awaited after that (a replacement, a place in line, a plan
@@ -461,37 +482,83 @@ export function CreateDrawer({
 
   const err = (k: string): string | undefined => (errors[k] ? t(`create.error.${errors[k]}` as never) : undefined);
 
-  const projectPicker = (
-    <ProjectPicker
-      label={t('field.project')}
-      projects={listed.map((p) => ({ id: p.id, name: p.name, color: computerColor(p) ?? undefined }))}
-      more={projectsMore}
-      value={chosen || undefined}
-      onChange={(v) => {
-        pickGen.current++;
-        readSeq.current++;
-        setWant(null);
-        setPicked((x) => ({ ...x, project: true }));
-        patch({ project: v });
-      }}
-    />
-  );
+  const pickProject = {
+    label: t('field.project'),
+    more: projectsMore,
+    value: chosen || undefined,
+    onChange: (v: string) => {
+      pickGen.current++;
+      readSeq.current++;
+      setWant(null);
+      setPicked((x) => ({ ...x, project: true }));
+      patch({ project: v });
+    },
+  };
+  const projectRows = listed.map((p) => {
+    const color = computerColor(p);
+    return { id: p.id, name: p.name, ...(color ? { color } : {}) };
+  });
+  const makingProject = newOpen || projHeld || awaiting;
+  const projectPicker = web ? (
+    <ProjectPick {...pickProject} onKeep={pickProject.onChange} isInvalid={projectState === 'gone'}
+      projects={projectRows.map((p) => (computers ? { ...p, computers: computers.filter((c) => c.project_id === p.id).length } : p))}
+      {...(makingProject ? {} : { add: { onPress: () => setNewOpen(true) } })} />
+  ) : <ProjectPicker {...pickProject} projects={projectRows} />;
 
   const server = room.find((x) => x.id === form.server);
   const serverIssue = serversError || late ? 'unread' : servers === undefined || seen.reading ? 'loading' : server ? null
     : paidWait ?? (!anyServer ? 'empty' : room.length === 0 ? 'full' : form.server ? 'pick' : 'loading');
+  /** The way to a new server, once it is known that none is on its way. */
+  const toMarket = out.has.market && (anyServer || (!paidWait && !loading && !setup.isLoading && theirs === null)) ? out.market : undefined;
   const shownProject = listed.find((x) => x.id === project);
+  // The browser's window has two steps: name and place, then everything with a usual setting. The first stays in the page, out of
+  // view, so what runs in it (a project being made) goes on.
+  const second = web && (more || kitAsk) && !copying && !choose && !create.held;
+  const firstStep = useRef<HTMLDivElement>(null);
+  if (second && !opened) setOpened(true);
+  // Beside the menu a place always shows; on a phone the menu is a list and a place shows once it was pressed.
+  const at = place ?? (steps ? undefined : 'software');
+  // A window made narrow, or a phone turned, keeps the place it shows. Its first measure is no turn: a phone opens on the list.
+  const shown = useRef(false);
+  useEffect(() => {
+    if (!second) return;
+    const frame = requestAnimationFrame(() => { shown.current = true; });
+    return () => { cancelAnimationFrame(frame); shown.current = false; };
+  }, [second]);
+  const turn = (now: boolean) => {
+    if (now && shown.current) setPlace((p) => p ?? 'software');
+    setSteps(now);
+  };
+  const goBack = () => {
+    if (steps && place) { setPlace(undefined); return; }
+    setMore(false);
+    requestAnimationFrame(() => firstStep.current?.querySelector<HTMLElement>('[data-second-step] button')?.focus());
+  };
   const why = createReason(t, {
-    serverIssue, moved: moved?.what, projectState, projBusy, newDraft, projHeld, awaiting, errors, expand: () => setMore(true),
+    serverIssue, moved: moved?.what, projectState, projBusy, newDraft, projHeld, awaiting, errors, expand: (field) => { setPlace(PLACE_OF[field]); setMore(true); },
+    first: second ? () => setMore(false) : undefined,
   });
+  const places = (show: boolean) => (
+    <Places web={web} isOpen={show} place={at} onPlace={setPlace} onSteps={turn} form={form} patch={patch} errors={err}
+      server={server} picked={servers?.find((x) => x.id === form.server)} realms={otherRealms} hostName={hostName}
+      typeSsh={typeSsh} sshRefusals={sshRefusals} busy={create.busy}
+      onKit={(on) => (on ? patch({ hoodyKit: true, devKit: form.devKitTouched ? form.devKit : true }) : setKitAsk(true))} />
+  );
   const draftDirty = !create.held && (edited || newDraft);
 
   return (
     <>
     <Drawer overlayId="computers-create" resizeKey="computers-create"
+      {...(projBusy ? {} : { guardParams: ['win'] })}
       isOpen={isOpen}
       onOpenChange={(o) => !o && onClose()}
-      title={t('create.title')}
+      // On a phone a place has the window to itself and gives it its name.
+      title={t(!second ? 'create.title' : steps && place ? PLACE_TITLE[place] : 'create.mine')}
+      sign="computer"
+      {...(second ? { onBack: goBack, backLabel: t(steps && place ? 'create.backToPlaces' : 'create.backToFirst') } : {})}
+      topNote={second ? 'second' : 'first'}
+      why={!second && !choose && !create.held && !copy.isHeld ? t(copying ? 'create.copyStart' : 'create.lead') : undefined}
+      safe={web && !second && !choose && !create.held && !copy.isHeld ? t('create.accessHelp') : undefined}
       // No line over a held create: its band is the only thing to read.
       // One column of rows: 640 px (md). The "You get" review is the form's last block, in normal flow (never pinned over the fields).
       size="md"
@@ -516,16 +583,16 @@ export function CreateDrawer({
       ) : (
       <FormStateProvider value={sending}>
       <Stack gap={4}>
-        {copyable.length > 0 || copying ? (
+        {(copyable.length > 0 || copying) && !second ? (
           // What it starts from decides everything under it, so it comes first. Locked while either one is being
           // sent: its body was taken at submit (Make copy's or Get computer's).
           <RadioGroup
-            aria-label={t('create.from')}
+            label={t('create.from')}
             variant="cards"
             columns={2}
             options={[
-              { value: 'new', label: t('create.fromNew'), description: t('create.newSystem') },
-              { value: 'copy', label: t('create.fromCopy'), description: t('create.copyStart') },
+              { value: 'new', label: t('create.fromNew'), icon: 'computer', description: t('create.newSystem') },
+              { value: 'copy', label: t('create.fromCopy'), icon: 'copy', picture: ['computer', 'computer'], description: t('create.copyStart') },
             ]}
             value={from}
             onChange={(v) => setFrom(v)}
@@ -538,12 +605,40 @@ export function CreateDrawer({
           <>
             <Form layout="bare" busy={copy.busy} onSubmit={copy.submit}>
               <Stack gap={4}>
+                {copy.refused}
                 <><SettingGroup variant="field">
                   <SettingRow label={t('create.copyFrom')} align="start" data-create-row="source">
                     {/* Every computer that can be copied, in view: its mark and colour, its state and where it runs
                         (its project is searched, and shown on the picture once picked). A long list keeps its height
                         and gets the kit's search. */}
-                    <PickerPanel
+                    {web ? (
+                      <ComputerPick
+                        label={t('create.copyFrom')}
+                        computers={pickable.map((c) => {
+                          const at = serverLabel(c);
+                          const on = serverOf(c, servers);
+                          const size = sizeParts(c);
+                          const proj = projectName(projects, c.project_id);
+                          return {
+                            id: c.id,
+                            name: c.name,
+                            shown: computerShownState(c),
+                            state: stateWord(computerShownState(c)),
+                            ...(c.color ? { color: c.color } : {}),
+                            ...(at.place ? { place: at.place, city: at.place } : {}),
+                            ...(at.cc ? { country: at.cc } : {}),
+                            server: serverWordsOf(c, on),
+                            cores: size.cores,
+                            memoryGb: size.ramGb,
+                            ...(on ? { diskGb: on.disk } : {}),
+                            ...(proj ? { project: { name: proj } } : {}),
+                          };
+                        })}
+                        value={source?.id}
+                        onChange={(id) => setSrc(copyable.find((c) => c.id === id) ?? src)}
+                        isDisabled={copy.busy || copy.isHeld}
+                      />
+                    ) : <PickerPanel
                       label={t('create.copyFrom')}
                       mode="single"
                       items={pickable.map((c) => {
@@ -563,7 +658,7 @@ export function CreateDrawer({
                       onChange={(ids) => { const id = ids[0]; if (id) setSrc(copyable.find((c) => c.id === id) ?? src); }}
                       isDisabled={copy.busy || copy.isHeld}
                       maxRows={8}
-                    />
+                    />}
                   </SettingRow>
                 </SettingGroup></>
                 {copy.isHeld || !copy.rows ? null : (
@@ -582,155 +677,118 @@ export function CreateDrawer({
           </>
         ) : (
         <>
-        <><SettingGroup variant="field" label={t('create.details')}>
-          <SettingRow label={t('field.name')} help={t('create.suggestedName')} data-create-row="name">
-            {(ids) => (
-              <TextField
-                aria-label={t('field.name')}
-                aria-describedby={ids.helpId}
-                placeholder={form.suggestion}
-                value={form.name}
-                onChange={(v) => patch({ name: v })}
-                errorMessage={err('name')}
-                suffix={
-                  <IconButton
-                    icon="reload"
-                    size="sm"
-                    variant="ghost"
-                    label={t('create.another')}
-                    isDisabled={create.busy}
-                    onPress={() => {
-                      if (create.busy) return;
-                      const n = suggestName();
-                      patch({ name: n, suggestion: n });
-                    }}
-                  />
-                }
-              />
-            )}
-          </SettingRow>
-          <SettingRow label={t('create.color')} data-create-row="color">
-            <ColorPicker label={t('create.color')} labelHidden presets={COLORS} value={form.color} onChange={(v) => patch({ color: v })} errorMessage={err('color')} />
-          </SettingRow>
-          {/* Where it runs: every server in view with its size and the room it has left; the full ones say why. */}
-          <SettingRow label={t('create.where')} help={anyServer && !serversError ? t(server && serverCpuKind(server) === 'dedicated' ? 'create.dedicatedHelp' : 'create.serverHelp') : undefined} align="start" data-create-row="server">
-            <Stack gap={2}>
-              {/* With no server in the list, a new one is offered only once it is known that none is on its way: not while
-                  the servers or the account's setup state are read, nor beside one that is awaited or may be. */}
-              <Where
-                servers={seen.reading ? undefined : servers}
-                issue={serverIssue}
-                error={serverError}
-                retry={retryServers}
-                anyServer={anyServer}
-                paused={paused}
-                value={server?.id ?? ''}
-                onChange={(v) => {
-                  setPicked((x) => ({ ...x, server: true }));
-                  patch({ server: v });
-                }}
-                computers={counted}
-                inRealm={inRealm}
-                onMarket={out.has.market && (anyServer || (!paidWait && !loading && !setup.isLoading && theirs === null)) ? out.market : undefined}
-                upgrade={roomUp}
-              />
-              {unsure ? <FreePlanAvailability compact onRefresh={() => { onServersRetry?.(); return setup.refetch(); }} mode="reservedUnread" /> : null}
-            </Stack>
-          </SettingRow>
-
-          {/* The project is always shown, also when there is only one. With none nothing can be sent: the row says how
-              to get one (a token session pinned to its realm can't switch realms: its words leave All realms out).
-              A project is made right in this row, whatever the list holds (even unread or loading: a project being
-              sent stays in the row until its answer); the form stays as typed. The realm the create lands in is
-              always added by its API host, so it is a fact on the row's last, quiet line: never a choice, never sent. */}
-          <SettingRow label={t(hostRealm !== undefined ? 'create.projectRealm' : 'field.project')} help={projectState === 'ok' && !newOpen ? t('create.projectHelp') : undefined} align="start" data-create-row="project">
-            <Stack gap={2}>
-              {listed.length === 0 ? null : (
-                // The kit's field around the picker carries the error line; the row already shows the name.
-                <PickerField label={t('field.project')} showLabel={false} {...(projectState === 'gone' ? { errorMessage: t('create.error.projectGone') } : {})}>
-                  {projectPicker}
-                </PickerField>
-              )}
-              <ProjectAction state={projectState} error={projectsError} onRetry={retryProjects} inRealm={hostRealm !== undefined}
-                pinned={pinned !== null} open={newOpen || projHeld || awaiting} onNew={() => setNewOpen(true)} />
-              <NewProject projects={projects} inRealm={hostRealm !== undefined} open={newOpen} onOpenChange={setNewOpen} pickGen={() => pickGen.current} onWant={wantMade} onSelect={selectMade} onBusy={setProjBusy} onHeld={setProjHeld} />
-              {realmNote}
-            </Stack>
-          </SettingRow>
-        </SettingGroup></>
-
-        <Disclosure title={t('create.more')} description={moreChanged ? t('create.changed', { count: moreChanged }) : t('create.optionsHelp')} isExpanded={more} onExpandedChange={setMore}>
-          <Stack gap={4}>
-            <><SettingGroup variant="field" title={t('create.g.software')}>
-              {/* What each one installs is the row's own help, read as the switch's description: an info button's
-                  hover tooltip never opens on a phone's tap. */}
-              <SettingSwitch label={t('create.hoodyKit')} help={t('create.hoodyKitHelp')} isSelected={form.hoodyKit} onChange={(v) => (v ? patch({ hoodyKit: true, devKit: form.devKitTouched ? form.devKit : true }) : setKitAsk(true))} />
-              <SettingSwitch label={t('create.devKit')} help={t('create.devKitHelp')} isSelected={form.devKit} onChange={(v) => patch({ devKit: v, devKitTouched: true })} />
-              {/* The `?` opens how programs use Hoody AI (a popover, a sheet on a phone): the row's help stays one line. */}
-              <SettingSwitch label={t('create.ai')} help={t('create.aiHelp')} info={<CreateAiHelp />} isSelected={form.ai} onChange={(v) => patch({ ai: v })} />
-            </SettingGroup></>
-
-            <><SettingGroup variant="field" title={t('create.g.machine')}>
-              <SettingSwitch label={t('create.autostart')} help={t('create.autostartHelp')} isSelected={form.autostart} onChange={(v) => patch({ autostart: v })} />
-              {/* Off on a rented server, which has none. The choice itself stays, for a server picked after it. */}
-              <SettingSwitch label={t('create.ramdisk')} help={t(noRamdisk(server) ? 'ramdisk.rented' : 'create.ramdiskHelp')} isSelected={form.ramdisk && !noRamdisk(server)} isDisabled={noRamdisk(server)} onChange={(v) => patch({ ramdisk: v })} />
-              {/* KVM needs a bare-metal server: on shared hardware (a free slice, a paid plan's server) it cannot be turned on,
-                  and says why. Already on (picked before the server), it can still be turned off. */}
-              <SettingSwitch data-create-row="kvm" label={t('create.kvm')} help={err('kvm') ?? (kvmShared(servers?.find((x) => x.id === form.server)) ? t('create.error.kvmShared') : t('create.kvmHelp'))} isSelected={form.kvm} isDisabled={!form.kvm && kvmShared(servers?.find((x) => x.id === form.server))} onChange={(v) => patch({ kvm: v })} />
-            </SettingGroup></>
-
-            <><SettingGroup variant="field" title={t('create.g.access')}>
-              {/* A public key is one line, so the field is one line: the row stays as low as its neighbours. */}
-              <SettingRow data-create-row="ssh" label={t('create.ssh')} help={t('create.sshHelp')} align="start">
-                <Stack gap={2}>
-                  {/* The key is optional: Hoody Terminal opens in the browser without one. That terminal comes with the Hoody kit, so
-                      with the kit off the line is left out (no help line promises a browser terminal without it). */}
-                  <TextField key={sshRefusals} focusOnError={sshRefusals > 0} aria-label={t('create.ssh')} multiline rows={3} mono value={form.ssh} onChange={typeSsh} errorMessage={err('ssh')} spellCheck="false" autoComplete="off" {...(form.hoodyKit ? { description: t('create.sshOptional') } : {})} />
-                  {/* No address yet: SshKeyHelp says the Connect tab shows it once the computer exists. A key made in the
-                      browser is named for the computer; downloading it puts its public line in the field above. The form
-                      closes once the computer is made, so the steps for the file stand in the help. While sending, the
-                      field is locked: it would change a text the body already holds. */}
-                  <SshKeyHelp computer={form.name} isDisabled={create.busy} value={form.ssh} saveLabel={t('create.go')} onKey={typeSsh} />
-                </Stack>
-              </SettingRow>
-              {/* The host realm is always added and shown above as a fact, so it never enters this list or `realms`. */}
-              {/* Offered as soon as there is one realm to add, also in All realms with a single realm. */}
-              {otherRealms.length > 0 ? (
-                <SettingRow label={t(hostRealm === undefined ? 'create.realms' : 'create.realmsMore')} align="start">
-                  <Stack gap={2}>
-                    <PickerPanel
-                      label={t(hostRealm === undefined ? 'create.realms' : 'create.realmsMore')}
-                      mode="multi"
-                      items={otherRealms.map((r) => ({
-                        id: r.id,
-                        label: r.name,
-                        facts: typeof r.computers === 'number' ? t('realmsd.count', { count: r.computers }) : undefined,
-                        lead: <RealmDot color={r.color} />,
-                      }))}
-                      value={form.realms.filter((id) => id !== hostRealm)}
-                      onChange={(ids) => patch({ realms: ids.filter((id) => id !== hostRealm) })}
-                      // A long realm list keeps its height: about six rows show, the rest scroll inside.
-                      maxRows={6}
+        <div ref={firstStep} hidden={second}>
+        <Stack gap={4}>
+        {/* Two by two: what it is called and looks like, then where it runs and which project it is in. */}
+        <div className={form2.pairs} style={{ '--dye': normalizeHexColor(form.color) ?? 'transparent' } as CSSProperties}>
+          <SettingGroup variant="field" label={t('field.name')} className={form2.wholeRow ?? ''}>
+            <SettingRow label={t('field.name')} info={t('create.suggestedName')} data-create-row="name"
+              {...(web ? { labelAction: <LabelAction icon="reload" isDisabled={create.busy} onPress={() => { const n = suggestName(); patch({ name: n, suggestion: n }); }}>{t('create.another')}</LabelAction> } : {})}>
+              {(ids) => (
+                <TextField
+                  aria-label={t('field.name')}
+                  aria-describedby={ids.helpId}
+                  placeholder={form.suggestion}
+                  value={form.name}
+                  onChange={(v) => patch({ name: v })}
+                  errorMessage={err('name')}
+                  // The colour stands in the name's own row, as it does wherever the computer is named.
+                  prefix={web ? (
+                    <Popover label={t('create.color')} title={t('create.color')} width="lg" trigger={<IconButton icon="computer" size="sm" variant="ghost" label={t('create.color')} className={form2.dye ?? ''} isDisabled={create.busy} />}>
+                      <Stack gap={3}>
+                        <RowNote>{t('create.colorTip')}</RowNote>
+                        <ColorPicker label={t('create.color')} labelHidden presets={COLORS} value={form.color} onChange={(v) => patch({ color: v })} errorMessage={err('color')} />
+                      </Stack>
+                    </Popover>
+                  ) : undefined}
+                  suffix={web ? undefined :
+                    <IconButton
+                      icon="reload"
+                      size="sm"
+                      variant="ghost"
+                      label={t('create.another')}
+                      isDisabled={create.busy}
+                      onPress={() => {
+                        if (create.busy) return;
+                        const n = suggestName();
+                        patch({ name: n, suggestion: n });
+                      }}
                     />
-                    <Why question={t('create.realmsWhy')} faq={{ item: byId.realmsAndProjects, label: t('create.realmsFaq') }}>
-                      {t('create.realmsHelp')}
-                    </Why>
-                  </Stack>
-                </SettingRow>
-              ) : null}
-            </SettingGroup></>
-
-            <><SettingGroup variant="field" label={t('create.comment')}>
-              <SettingRow data-create-row="comment" label={t('create.comment')} help={t('create.commentHelp')} align="start">
-                {(ids) => <TextField aria-label={t('create.comment')} aria-describedby={ids.helpId} multiline rows={2} value={form.comment} onChange={(v) => patch({ comment: v })} placeholder={t('create.commentPlaceholder')} errorMessage={err('comment')} />}
+                  }
+                />
+              )}
+            </SettingRow>
+          </SettingGroup>
+          {/* A typed colour that does not read is said in the window itself, where the send looks for it. */}
+          {web && !err('color') ? null : (
+            <SettingGroup variant="field" label={t('create.color')} className={form2.wholeRow ?? ''}>
+              <SettingRow label={t('create.color')} info={t('create.colorTip')} data-create-row="color">
+                <ColorPicker label={t('create.color')} labelHidden presets={COLORS} value={form.color} onChange={(v) => patch({ color: v })} errorMessage={err('color')} />
               </SettingRow>
-            </SettingGroup></>
+            </SettingGroup>
+          )}
+          <SettingGroup variant="field" label={t('create.where')}>
+            {/* Where it runs: every server with its size and the room it has left; the full ones say why. */}
+            <SettingRow label={t('create.where')} {...(anyServer && !serversError ? { info: t(server && serverCpuKind(server) === 'dedicated' ? 'create.dedicatedHelp' : 'create.serverHelp') } : {})} align="start" data-create-row="server"
+              {...(web && toMarket && serverIssue === null ? { labelAction: <LabelAction icon="plus" isDisabled={create.busy} onPress={toMarket}>{t('create.newServer')}</LabelAction> } : {})}>
+              <Stack gap={2}>
+                {/* With no server in the list, a new one is offered only once it is known that none is on its way: not while
+                    the servers or the account's setup state are read, nor beside one that is awaited or may be. */}
+                <Where
+                  servers={seen.reading ? undefined : servers}
+                  issue={serverIssue}
+                  error={serverError}
+                  retry={retryServers}
+                  anyServer={anyServer}
+                  paused={paused}
+                  value={server?.id ?? ''}
+                  onChange={(v) => {
+                    setPicked((x) => ({ ...x, server: true }));
+                    patch({ server: v });
+                  }}
+                  computers={counted}
+                  inRealm={inRealm}
+                  onMarket={toMarket}
+                  upgrade={roomUp}
+                />
+                {unsure ? <FreePlanAvailability compact onRefresh={() => { onServersRetry?.(); return setup.refetch(); }} mode="reservedUnread" /> : null}
+              </Stack>
+            </SettingRow>
+          </SettingGroup>
+          <SettingGroup variant="field" label={t('field.project')} className={makingProject ? form2.wholeRow ?? '' : ''}>
+            {/* The project is always shown, also when there is only one. With none nothing can be sent: the row says how
+                to get one (a token session pinned to its realm can't switch realms: its words leave All realms out).
+                A project is made right in this row, whatever the list holds (even unread or loading: a project being
+                sent stays in the row until its answer); the form stays as typed. The realm the create lands in is
+                always added by its API host, so it is a fact on the row's last, quiet line: never a choice, never sent. */}
+            <SettingRow label={t(hostRealm !== undefined ? 'create.projectRealm' : 'field.project')} {...(projectState === 'ok' && !newOpen ? { info: <ProjectHelp /> } : {})} align="start" data-create-row="project"
+              {...(web && listed.length > 0 && !makingProject ? { labelAction: <LabelAction icon="plus" isDisabled={create.busy} onPress={() => setNewOpen(true)}>{t('proj.new')}</LabelAction> } : {})}>
+              <Stack gap={2}>
+                {listed.length === 0 ? null : (
+                  // The kit's field around the picker carries the error line; the row already shows the name.
+                  <PickerField label={t('field.project')} showLabel={false} {...(projectState === 'gone' ? { errorMessage: t('create.error.projectGone') } : {})}>
+                    {projectPicker}
+                  </PickerField>
+                )}
+                <ProjectAction state={projectState} error={projectsError} onRetry={retryProjects} inRealm={hostRealm !== undefined}
+                  inList={web && listed.length > 0} pinned={pinned !== null} open={makingProject} onNew={() => setNewOpen(true)} />
+                <NewProject projects={projects} inRealm={hostRealm !== undefined} open={newOpen} onOpenChange={setNewOpen} pickGen={() => pickGen.current} onWant={wantMade} onSelect={selectMade} onBusy={setProjBusy} onHeld={setProjHeld} />
+                {realmNote}
+              </Stack>
+            </SettingRow>
+          </SettingGroup>
+        </div>
+        {web ? <ComesWith kit={form.hoodyKit} dev={form.devKit} ai={form.ai} changed={moreChanged} isDisabled={create.busy} onChange={() => setMore(true)} /> : null}
+        </Stack>
+        </div>
 
-            {/* A group like the ones above it; the rows keep their own name and note (the kit's EnvRows). */}
-            <div className={layout.inputs} data-create-row="env"><EnvEditor value={form.env} onChange={(v) => patch({ env: v })} error={err('env')} /></div>
-          </Stack>
-        </Disclosure>
-        {!why && validation.ok && server && shownProject ? (
+        {/* In a terminal the places stand in a fold under the form; the browser gives them the window (below). */}
+        {web ? null : (
+          <Disclosure title={t('create.more')} description={moreChanged ? t('create.changed', { count: moreChanged }) : t('create.optionsHelp')} isExpanded={more || kitAsk} onExpandedChange={setMore}>
+            {places(true)}
+          </Disclosure>
+        )}
+        {!second && !why && validation.ok && server && shownProject ? (
           <Summary name={validation.name} color={form.color} server={server} project={shownProject}
             realms={[
               ...hostReview,
@@ -741,8 +799,10 @@ export function CreateDrawer({
         </>
         )}
       </Stack>
-      <ConfirmDialog overlayId="computers-create-kit-off"
-        isOpen={kitAsk}
+      {/* Once opened it stays, out of view, so a key made there is not lost by going back. */}
+      {web && opened && !copying ? places(second) : null}
+      <ConfirmDialog sign="computer" overlayId="computers-create-kit-off"
+        isOpen={kitAsk && !copying && form.hoodyKit && !create.busy}
         onOpenChange={(o) => !o && setKitAsk(false)}
         title={t('create.kitOffTitle')}
         body={t('create.withoutKit')}
@@ -750,6 +810,7 @@ export function CreateDrawer({
         confirmLabel={t('create.kitOffGo')}
         tone="danger"
         onConfirm={() => {
+          setMore(true);
           setKitAsk(false);
           patch({ hoodyKit: false, devKit: form.devKitTouched ? form.devKit : false });
         }}

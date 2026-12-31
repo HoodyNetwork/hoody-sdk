@@ -10,7 +10,7 @@
  Vault                 │  A real link: https://hoody.com/help ⇗
                        │
 On atlas ▾             │
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

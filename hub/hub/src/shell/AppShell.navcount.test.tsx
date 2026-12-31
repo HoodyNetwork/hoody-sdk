@@ -4,11 +4,12 @@
 // per menu.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { useEffect, type ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { hostEnv } from '@core';
 import { definePage, type NavCount, type PageManifest } from '@kit/page';
+import '../app/fixtures'; // the shell reads the sample data
 import { buildRouter } from '../app/router';
 import strings from './strings.en.json';
 
@@ -17,6 +18,7 @@ vi.mock('../ask', () => ({
   focusAsk: () => false,
   askHasFocus: () => false,
   useAskWaiting: () => false,
+  useOpenGates: () => new Set<string>(),
   useAskActivityLabel: () => ({ activity: null, label: '' }),
 }));
 
@@ -72,7 +74,15 @@ const page = (id: string, name: string, order: number, counted = false): PageMan
     ...(counted ? { navCount: { load: async () => ({ default: useCount }), label: 'n.label', tip: 'n.tip', unread: true } } : {}),
   });
 
-async function shell() {
+/** Support stands in Account & help; its sign says how many unread items wait there. */
+const COUNTED = 'Account & help, 4 unread';
+const menu = () => screen.getByRole('navigation', { name: strings['nav.label'] });
+
+const bar = () => screen.getByRole('navigation', { name: strings['bottom.label'], hidden: true });
+
+/** `drawer`: a phone's width, where the menu is the More drawer, drawn with the press that opens it (regions.tsx
+ *  useDrawerDue); 'closed' leaves it so. */
+async function shell(drawer: boolean | 'closed') {
   const router = buildRouter([page('home', 'Home', 1), page('support', 'Support', 2, true)], {
     queryClient: new QueryClient(),
     history: createMemoryHistory({ initialEntries: ['/home'] }),
@@ -86,8 +96,11 @@ async function shell() {
     await router.load();
   });
   await screen.findByRole('heading', { level: 1, name: 'Home' });
-  // The sidebar's Support item names its count once the reader answered.
-  await screen.findByRole('link', { name: 'Support, 4 replies' });
+  if (drawer === 'closed') return;
+  if (drawer) fireEvent.click(within(bar()).getByRole('button'));
+  // The menu's sign of Support's area names the count once the reader answered. Beside the page it is a link; in the phone's
+  // drawer it is a button that shows the area's places.
+  await within(menu()).findByRole(drawer ? 'button' : 'link', { name: COUNTED });
 }
 
 afterEach(() => {
@@ -103,15 +116,17 @@ describe('one set of count readers for the web shell', () => {
     ['on a phone (the bar shows; the sidebar is the More drawer)', 390],
   ] as const)('%s: one observer, and one re-read per window focus', async (_, w) => {
     setViewport(w);
-    await shell();
+    await shell(w < 768);
     expect(seen.observers).toBe(1);
     act(() => { window.dispatchEvent(new Event('focus')); });
     expect(seen.rereads).toBe(1);
   });
 
-  it('on a phone the one set still lights More, as the sidebar shows the count', async () => {
+  it('on a phone the one set lights More by itself, before the closed menu is drawn', async () => {
     setViewport(390);
-    await shell();
-    expect(screen.getByRole('button', { name: strings['bottom.moreUnread'] })).toBeInTheDocument();
+    await shell('closed');
+    const more = await within(bar()).findByRole('button', { name: COUNTED });
+    expect(screen.queryByRole('navigation', { name: strings['nav.label'], hidden: true })).toBeNull();
+    expect(more).toHaveTextContent(/^4\s*More$/);
   });
 });

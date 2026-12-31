@@ -58,7 +58,9 @@
   "stop.expired": "waktu yang ditetapkan untuk mengakhiri loop sudah lewat",
   "stop.circuit_breaker": "tiga eksekusi berturut-turut gagal",
   "stop.predicate_error": "kondisi berhentinya gagal diperiksa",
-  "more": "Loop, TODO, dan alur kerja",
+  "more": "Loop, tugas, dan alur kerja",
   "d.kept": "Berapa lama bertahan",
+  "d.said": "Yang disampaikan setiap kali",
+  "d.runs": "Kapan dijalankan",
   "d.pausedNext": "Jika tidak ada yang membuka chat, chat itu mungkin ditutup dan loop ikut berakhir."
 }

@@ -10,7 +10,7 @@
  Vault                 │                             │     Ana                                                     ⋯  █
                        │                             │     Language English · Owner · Talk to the Bot, Stop and       █
 On atlas ▾             │                             │     steer work, Decide approvals                               █
- Programs              │                             │                                                                █
+ Programs & apps       │                             │                                                                █
  Schedules             │                             │     Ben                                                     ⋯  █
  Scripts               │                             │     Talk to the Bot, Stop and steer work                       █
  Logs                  │                             │                                                                █
@@ -28,8 +28,8 @@ Account                │                             │                      
  Plans & Billing       │                             │   IN THEIR CHAT APP ─────────────────────────────────────────  █
  Referrals             │                             │   03  They send it to @atlas_support_bot in a private          █
  Keys and tokens       │                             │       Telegram chat.                                           █
- API                   │                             │                                                                █
- Notifications      26 │                             │   The code         Works once, for 15 minutes                  █
+ API                   │                             │
+ Notifications      26 │                             │   The code         Works once, for 15 minutes
  Account               │                             │   How you send it  Any way you like
                        │                             │   Once it is used  They show up in this list
  + Rent servers        │                             │

@@ -13,16 +13,21 @@ const src = (page: string, key: string) => ['hub', 'acct', 'realm', 0, 'src', pa
 function predicate(run: () => void): (q: { queryKey: readonly unknown[] }) => boolean {
   const spy = vi.spyOn(queryClient, 'invalidateQueries').mockResolvedValue(undefined);
   run();
-  const call = spy.mock.calls.find((c) => typeof (c[0] as { predicate?: unknown } | undefined)?.predicate === 'function');
-  expect(call).toBeDefined();
-  return (call![0] as { predicate: (q: { queryKey: readonly unknown[] }) => boolean }).predicate;
+  // All that are asked together: one call may name the domains, the next the placement.
+  const asked = spy.mock.calls.flatMap((c) => {
+    const p = (c[0] as { predicate?: (q: { queryKey: readonly unknown[] }) => boolean } | undefined)?.predicate;
+    return p ? [p] : [];
+  });
+  expect(asked.length).toBeGreaterThan(0);
+  return (q) => asked.some((p) => p(q));
 }
 
 describe('purchaseChanged', () => {
-  it('reads the placement reads and the setup state again, nothing else', () => {
+  it('reads the placement reads, the setup state and what the wallet covers of the domains again, no other list', () => {
     const p = predicate(() => purchaseChanged('buy', { refetch: () => undefined }, { refetch: () => undefined }));
     for (const k of ['servers', 'subscriptions', 'placeFacts', 'serverFacts', 'serverFact']) expect(p({ queryKey: src('computers', k) })).toBe(true);
     expect(p({ queryKey: ['hub', 'acct', 'realm', 0, 'setup-state'] })).toBe(true);
+    expect(p({ queryKey: src('billing', 'ownDomains') })).toBe(true);
     expect(p({ queryKey: src('computers', 'computers') })).toBe(false);
     expect(p({ queryKey: src('billing', 'servers') })).toBe(false);
   });

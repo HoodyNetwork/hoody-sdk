@@ -35,6 +35,78 @@ for (const [width, height] of [[1440, 900], [390, 844]] as const) {
   });
 }
 
+test('holds the Bot’s question across widths', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 480 });
+  await gotoHub(page, URL, { state: 'waitingApprove' });
+  const question = page.locator('#hub-main [data-gate-waits] h3');
+  await expect(question).toBeVisible();
+  await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest('[data-card-end]'))).toBe(true);
+  const place = async () => {
+    const g = await question.evaluate(async heading => {
+      await document.fonts.ready;
+      for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame);
+      const card = heading.closest('[data-gate-waits]')!;
+      let box = card.parentElement!;
+      while (getComputedStyle(box).overflowY !== 'auto') box = box.parentElement!;
+      const view = box.getBoundingClientRect();
+      const r = heading.getBoundingClientRect();
+      return { tall: card.getBoundingClientRect().height > box.clientHeight,
+        top: r.top - view.top, below: view.bottom - r.bottom };
+    });
+    expect(g.tall).toBe(true);
+    expect(g.top).toBeGreaterThanOrEqual(0);
+    expect(g.below).toBeGreaterThanOrEqual(0);
+    await expect(question).toBeInViewport({ ratio: 1 });
+    return g.top;
+  };
+  const start = await place();
+  // The log is taller at this width, so the question stands lower in it, in view all the same.
+  await page.setViewportSize({ width: 900, height: 480 });
+  await place();
+  await page.setViewportSize({ width: 1440, height: 480 });
+  expect(Math.abs(await place() - start)).toBeLessThanOrEqual(1);
+  // Restore the place with the first row. The next one needs the log to follow.
+  const list = page.locator('#hub-main [data-activity] ol[data-reading]');
+  for (const restore of [true, false]) {
+    await list.evaluate((el, move) => {
+      let box = el.parentElement!;
+      while (getComputedStyle(box).overflowY !== 'auto') box = box.parentElement!;
+      box.style.overflowAnchor = 'none';
+      const before = box.scrollHeight;
+      const row = document.createElement('li');
+      row.style.height = '60px';
+      el.append(row);
+      if (move) box.scrollTop += box.scrollHeight - before;
+    }, restore);
+    expect(Math.abs(await place() - start)).toBeLessThanOrEqual(1);
+  }
+});
+
+test('a row above a waiting request leaves its reason in view at 390x430', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 430 });
+  await gotoHub(page, URL, { state: 'waitingApproveLong' });
+  const card = page.locator('#hub-main [data-gate-waits]');
+  await expect(card.locator('button[aria-keyshortcuts="Y"]')).toBeEnabled();
+  await card.getByRole('button', { name: 'Add a reason' }).click();
+  const field = card.getByRole('textbox');
+  await field.fill('Wait for the tests');
+  await field.evaluate(async el => {
+    el.scrollIntoView({ block: 'center' });
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  });
+  await expect(field).toBeInViewport({ ratio: 1 });
+  const before = (await field.boundingBox())!.y;
+  await page.locator('#hub-main [data-activity] ol[data-reading]').evaluate(async list => {
+    const row = document.createElement('li');
+    row.style.height = '60px';
+    list.append(row);
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  });
+  await expect(field).toBeFocused();
+  await expect(field).toBeInViewport({ ratio: 1 });
+  expect(Math.abs((await field.boundingBox())!.y - before)).toBeLessThanOrEqual(1);
+});
+
 test('opened, the log is at its end: the waiting card is wholly above the chat box and no Waiting-for-you bar shows at 1440 px', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await gotoHub(page, URL, { state: 'waitingApprove' });

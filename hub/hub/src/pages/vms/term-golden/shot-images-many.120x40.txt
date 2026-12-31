@@ -10,7 +10,7 @@
  Vault                 │  Debian 13 ✓ Ready                                                                         [⋯]
                        │    3.7 GB · Oct 9, 2025
 On atlas ▾             │  CCCOMA_X64FRE_EN-US_DV9 ✓ Ready                                                           [⋯]
- Programs              │    6.6 GB · Oct 10, 2025
+ Programs & apps       │    6.6 GB · Oct 10, 2025
  Schedules             │  Ubuntu 24.04 ! Other machine type                                                         [⋯]
  Scripts               │    2.1 GB · Oct 11, 2025
  Logs                  │  Unnamed image i Uploading                                                                 [⋯]

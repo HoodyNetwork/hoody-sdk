@@ -7,7 +7,8 @@
 //   - the line that arrives under the list ("Some chats may not be shown") never cuts it: the list scrolls by what the line
 //     took. jsdom lays nothing out, so the boxes are given: a 400 px scroller, 40 px less while the line is drawn.
 import { agent, answers, bootFixtureCore, chooseComputer, containersRoute, fixtureWorld, queryClient, reply, type FixtureRule } from '@core';
-import type { ShellData } from '@kit';
+import { webHostEnv } from '@core/host-env';
+import { interpolate, type ShellData } from '@kit';
 // eslint-disable-next-line no-restricted-imports -- the shell's data provider, a test harness for the computer name, not page code
 import { ShellDataProvider } from '@shell/context';
 // eslint-disable-next-line no-restricted-imports -- a router harness for the tab's routes, not page code
@@ -16,13 +17,16 @@ import { createMemoryHistory, createRootRoute, createRoute, createRouter, Outlet
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useContext, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '@app/fixtures';
 import AiTab from '../tab';
 import { resetChatScopeForTests, setFeedConnectForTests, type FeedEvents } from './allChats';
-import { PENDING_NOTE_MS } from './ChatList';
+import { ChatList, PENDING_NOTE_MS, ScopeControl } from './ChatList';
 import { forgetOpenChat } from './chatComputer';
 import { chatRules, chatWorld, type ChatRuleOpts, type ChatWorld } from './fixtures.chats';
+import { ChatsBeside } from './Pane';
+import { ChatsContext } from './Pane.pure';
 import conv from './Conversation.strings.en.json';
 import strings from './Pane.strings.en.json';
 
@@ -36,19 +40,23 @@ const SLOW = { timeout: 5000 };
 /** Switches the list to `name` once it shows the rows of the view before (its toolbar is drawn anew until then). */
 async function scope(name: string) {
   await waitFor(() => expect(document.querySelectorAll('tr[data-row-id]').length).toBeGreaterThan(0), SLOW);
-  await userEvent.click(screen.getByRole('radio', { name }));
-  await waitFor(() => expect(screen.getByRole('radio', { name })).toHaveAttribute('aria-checked', 'true'), SLOW);
+  const here = interpolate(strings['scope.here'], { computer: 'atlas' });
+  await userEvent.click(screen.getByRole('button', { name: name === here ? strings['scope.all'] : here }));
+  await userEvent.click(await screen.findByRole('menuitemradio', { name }));
+  await userEvent.click(await screen.findByRole('button', { name }, SLOW));
+  expect(await screen.findByRole('menuitemradio', { name })).toHaveAttribute('aria-checked', 'true');
+  await userEvent.keyboard('{Escape}');
 }
 
 /** A second computer with the first one's handle: its name and the last four characters of its id. */
 const twinOf = <C extends { id: string }>(c: C): C => ({ ...c, id: `${'9'.repeat(20)}${c.id.slice(-4)}` });
 
 /** `atlasName`: what the top bar calls atlas. */
-async function open(path: string, o: ChatRuleOpts, realm?: string, first: FixtureRule[] = [], atlasName = 'atlas') {
+async function open(path: string, o: ChatRuleOpts, realm?: string, first: FixtureRule[] = [], atlasName = 'atlas', View: () => ReactNode = AiTab) {
   bootFixtureCore({ rules: [...first, ...chatRules(o)], ...(realm ? { realm } : {}) });
   act(() => chooseComputer(atlas));
   const root = createRootRoute({ component: Outlet });
-  const tab = createRoute({ getParentRoute: () => root, path: '/ai/$', component: AiTab });
+  const tab = createRoute({ getParentRoute: () => root, path: '/ai/$', component: View });
   const router = createRouter({ routeTree: root.addChildren([tab]), history: createMemoryHistory({ initialEntries: [path] }) });
   await act(async () => {
     render(
@@ -62,6 +70,21 @@ async function open(path: string, o: ChatRuleOpts, realm?: string, first: Fixtur
   });
   return router;
 }
+/** The list in a browser with chat s-1 of atlas open: only there it moves its own scroller (a terminal's list follows the open row by
+ *  itself). No browser page draws it beside a chat today, so it is drawn here, on the reads every list beside a page has. */
+function InBrowser() {
+  return <ChatsBeside openKey={`${PERSONAL}/s-1`} openComputer={`atlas.${atlas.id.slice(-4)}`}><Beside /></ChatsBeside>;
+}
+function Beside() {
+  const here = useContext(ChatsContext);
+  if (!here) return null;
+  return (
+    <>
+      <ScopeControl computer={here.computerName} />
+      <ChatList at={here.at} chats={here.chats} handle={here.handle} computerName={here.computerName} openKey={`${PERSONAL}/s-1`} openComputer={here.handle} />
+    </>
+  );
+}
 /** Every computer's change feed held open, as a real stream stays (else the list is never proven complete). */
 const heldFeed = (w: ChatWorld) => (_at: unknown, ev: FeedEvents) => {
   let closed = false;
@@ -71,7 +94,8 @@ const heldFeed = (w: ChatWorld) => (_at: unknown, ev: FeedEvents) => {
 /** Every read starts again, never awaited (a held answer never comes). */
 const again = () => act(async () => { void queryClient.refetchQueries(); await new Promise((r) => setTimeout(r, 80)); });
 
-beforeEach(() => { forgetOpenChat(); Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => 1300 }); });
+// The list beside the open chat is the terminal's: in a browser the chats stand in the Hub's menu (Pane.heading.test.tsx).
+beforeEach(() => { forgetOpenChat(); vi.spyOn(webHostEnv, 'browserPage', 'get').mockReturnValue(false); Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => 1300 }); });
 afterEach(() => {
   cleanup();
   queryClient.clear();
@@ -90,15 +114,16 @@ describe('the open chat\'s row', () => {
     await open(chat(borealis, ACME, 's-bor'), { world: w, stall }, 'all');
     await scope(strings['scope.all']);
     const bor = `${borealis.id}|${ACME}/s-bor`;
-    await waitFor(() => expect(rowEl(bor)).toHaveAttribute('aria-selected', 'true'), SLOW);
+    await waitFor(() => expect(rowEl(bor)).toHaveAttribute('aria-current', 'true'), SLOW);
     stall.computers = 'pending';
     await again();
-    expect(rowEl(bor)).toHaveAttribute('aria-selected', 'true');
-    await scope(strings['scope.here']);
+    // Rows can be ticked, so aria-selected is the tick: aria-current names the open one (kit DataTable).
+    expect(rowEl(bor)).toHaveAttribute('aria-current', 'true');
+    await scope(interpolate(strings['scope.here'], { computer: 'atlas' }));
     await waitFor(() => expect(rowEl(bor)).toBeNull(), SLOW);
     await scope(strings['scope.all']);
     await waitFor(() => expect(rowEl(bor)).not.toBeNull(), SLOW);
-    expect(rowEl(bor)).toHaveAttribute('aria-selected', 'true');
+    expect(rowEl(bor)).toHaveAttribute('aria-current', 'true');
   });
 
   it('pressed while the chat is open on no computer (its link was opened on a second one with the handle, now gone): the chat opens on the row\'s computer', async () => {
@@ -109,16 +134,16 @@ describe('the open chat\'s row', () => {
     let rows: unknown[] = [atlas, second];
     await open(chat(borealis, ACME, 's-bor'), { world: w }, 'all', [reply(containersRoute, () => answers.ok({ data: { computers: rows } }))]);
     await scope(strings['scope.all']);
-    await waitFor(() => expect(rowEl(`${second.id}|${ACME}/s-bor`)).toHaveAttribute('aria-selected', 'true'), SLOW);
+    await waitFor(() => expect(rowEl(`${second.id}|${ACME}/s-bor`)).toHaveAttribute('aria-current', 'true'), SLOW);
     rows = [atlas, borealis];
     await act(async () => { await queryClient.invalidateQueries(); });
     const bor = `${borealis.id}|${ACME}/s-bor`;
     await waitFor(() => expect(rowEl(bor)).not.toBeNull(), SLOW);
     // Never by itself: the chat was open on the other one.
     expect(await screen.findByText(conv['conv.at.missing'])).toBeInTheDocument();
-    expect(rowEl(bor)).not.toHaveAttribute('aria-selected', 'true');
+    expect(rowEl(bor)).not.toHaveAttribute('aria-current', 'true');
     await userEvent.click(within(rowEl(bor)!).getByText('Ship the storefront'));
-    await waitFor(() => expect(rowEl(bor)).toHaveAttribute('aria-selected', 'true'), SLOW);
+    await waitFor(() => expect(rowEl(bor)).toHaveAttribute('aria-current', 'true'), SLOW);
     expect(screen.queryByText(conv['conv.at.missing'])).toBeNull();
   });
 
@@ -142,12 +167,12 @@ describe('the open chat\'s row', () => {
       // The top bar (its name comes from the shell) has the new name of atlas already.
       const router = await open(chat(own, realm, sid), { world: w }, own === atlas ? undefined : 'all', [...watch, reply(containersRoute, () => answers.ok({ data: { computers: rows } }))], own === atlas ? 'atlas-old' : 'atlas');
       if (own !== atlas) await scope(strings['scope.all']);
-      await waitFor(() => expect(rowEl(id)).toHaveAttribute('aria-selected', 'true'), SLOW);
+      await waitFor(() => expect(rowEl(id)).toHaveAttribute('aria-current', 'true'), SLOW);
       await waitFor(() => expect(asked).toContain(own.id), SLOW);
       rows = [...rows.filter((r) => r !== own), { ...own, name: `${own.name}-old` }, second];
       await act(async () => { await queryClient.invalidateQueries(); });
       expect(await screen.findByText(conv['conv.at.renamed'], undefined, SLOW)).toBeInTheDocument();
-      expect(rowEl(id)).not.toHaveAttribute('aria-selected', 'true');
+      expect(rowEl(id)).not.toHaveAttribute('aria-current', 'true');
       // The new address waits, as while the Hub asks before a page is left: the old one is shown until then.
       const push = router.history.push;
       let arrive = (): void => {};
@@ -157,7 +182,7 @@ describe('the open chat\'s row', () => {
       expect(asked).not.toContain(second.id);
       expect(screen.getByText(conv['conv.at.renamed'])).toBeInTheDocument();
       await act(async () => { arrive(); await Promise.resolve(); });
-      await waitFor(() => expect(rowEl(id)).toHaveAttribute('aria-selected', 'true'), SLOW);
+      await waitFor(() => expect(rowEl(id)).toHaveAttribute('aria-current', 'true'), SLOW);
       expect(screen.queryByText(conv['conv.at.renamed'])).toBeNull();
       expect(asked).not.toContain(second.id);
     });
@@ -175,9 +200,10 @@ describe('the open chat\'s row', () => {
       w.sessions = [{ id: 's-1', first_message: 'chat 1', cwd: '/home/ada', last_request_at: new Date(Date.now() - 60_000).toISOString() }];
       const stall: NonNullable<ChatRuleOpts['stall']> = {};
       setFeedConnectForTests(heldFeed(w));
-      await open(chat(atlas, PERSONAL, 's-1'), { world: w, computersOnly: ['atlas'], stall });
+      vi.spyOn(webHostEnv, 'browserPage', 'get').mockReturnValue(true);
+      await open(chat(atlas, PERSONAL, 's-1'), { world: w, computersOnly: ['atlas'], stall }, undefined, [], 'atlas', InBrowser);
       if (name === 'All computers') await scope(strings['scope.all']);
-      await waitFor(() => expect(rowEl(id)).toHaveAttribute('aria-selected', 'true'), SLOW);
+      await waitFor(() => expect(rowEl(id)).toHaveAttribute('aria-current', 'true'), SLOW);
       await waitFor(() => expect(screen.queryByText(strings['list.partial'])).toBeNull(), SLOW);
       const box = rowEl(id)!.closest('table')!.parentElement!;
       box.style.overflowY = 'auto';

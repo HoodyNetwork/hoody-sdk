@@ -1,6 +1,6 @@
 // With NO_COLOR (the mono tier) colours are dropped, so a control that shows its focus by colour alone shows nothing.
-// The top bar's ≡ and the sidebar's "On <computer> ▾" painted their focus blue and nothing else: Tab landed on them
-// with no mark on screen (live, Vault 80x24). In mono they are bold and underlined while focused, as every kit control
+// The top bar's ≡ painted its focus blue and nothing else: Tab landed on it with no mark on screen (live, Vault 80x24). The same
+// is asked of a line of the sidebar. In mono they are bold and underlined while focused, as every kit control
 // is (focusInk, via focusMark); the colour tiers draw as before.
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
@@ -59,11 +59,11 @@ test('mono, 80x24: the top bar\'s ≡ marks its focus without colour', async () 
   expect(s.failures).toEqual([]);
 }, 240_000);
 
-test('mono, 120x40: the sidebar\'s "On <computer> ▾" marks its focus without colour', async () => {
+test('mono, 120x40: a line of the sidebar marks its focus without colour', async () => {
   setColourTier('mono');
   s = await renderPage({ page: 'vault', cols: 120, rows: 40 });
   await s.settle();
-  expect(await marked(s, /^On atlas ▾$/), s.frame).toEqual([BOLD | UNDERLINE, BOLD | UNDERLINE]);
+  expect(await marked(s, /^Plans$/), s.frame).toEqual([BOLD | UNDERLINE, BOLD | UNDERLINE]);
   expect(s.failures).toEqual([]);
 }, 240_000);
 
@@ -75,6 +75,6 @@ test('truecolor: the same controls keep their look (no underline; the blue fill 
   s.close();
   s = await renderPage({ page: 'vault', cols: 120, rows: 40 });
   await s.settle();
-  expect(await marked(s, /^On atlas ▾$/)).toEqual([0, 0]);
+  expect(await marked(s, /^Plans$/)).toEqual([0, 0]);
   expect(s.failures).toEqual([]);
 }, 240_000);

@@ -1,15 +1,15 @@
  ≡  ▐━┓ HOODY                   ◆ Personal ▾  Loading computers… ▾  [A]  ^K · ?
- Programs                              [Use with your agent]   + Launch an app
- Apps on atlas: programs you open only when you need them.
-  Running programs   Apps   Ports & aliases
- ───────────────────━━━━━━─────────────────────────────────────────────────────
+ Programs & apps
+ [Use with your agent]  [Keep a program running]   + Open an app
+ Apps open when you need them. Programs stay on in the background.
+ On atlas
+  Background programs   Apps   Ports & aliases
+ ──────────────────────━━━━━━──────────────────────────────────────────────────
  / Search opened apps   Filters ▾                                   [↻ Refresh]
  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
-
-
 
 
 

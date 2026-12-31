@@ -1,7 +1,7 @@
 // The Settings tab: the script's magic comments (on or off, schedule, key and the rest, from the computer's own field list), its secret
 // values, and its deletion. Every change names what it does before it is sent; a delete asks to confirm.
-import { aliasLock, heldChanges, refreshFresh, sendingChanges, sourceReads, useChangesVersion } from '@core';
-import { Button, ConfirmDialog, EmptyState, ErrorState, Notice, RestartLine, SecretInput, SettingGroup, SettingRow, Skeleton, Stack, SubSection, TextField, Why, showToast, useStrings, type FaqItem, type SettingRowProps } from '@kit';
+import { aliasLock, capture, heldChanges, refreshFresh, sendingChanges, sourceReads, useChangesVersion, type Ctx } from '@core';
+import { Button, ConfirmDialog, EmptyState, ErrorState, Notice, RestartLine, SecretInput, SettingGroup, SettingRow, SettingsForm, Skeleton, Stack, SubSection, TextField, Why, showToast, useStrings, type FaqItem, type SettingRowProps } from '@kit';
 import { useEffect, useRef, useState } from 'react';
 import { useAliasCreate, useAliasHeldElsewhere, useAliasRemove, useAliasState, useEnv, useEnvUpdate, useFile, useRemove, useRemoveManaged, useResolve, useScriptsTarget, useTests, useTestsDelete } from '../data';
 import { envLockVars } from './envlock.pure';
@@ -129,12 +129,13 @@ export function SettingsTab({ item, comp, onChanged, onDeleted, askDelete = 0, o
     return ended;
   };
   // The tests step may have gone through (or an earlier removal of them is still out). The script is already gone from the list, so a toast
-  // that outlives the page carries the Check again (it closes only on proof).
-  const testsPendingToast = (): void => {
-    showToast({ title: t('delete.testsPending'), body: t('delete.testsPendingBody'), tone: 'unknown', action: { label: t('delete.testsCheck'), onAction: checkTests } });
+  // that outlives the page carries the Check again (it closes only on proof). `from`: the context of the press that led here, several
+  // awaits ago.
+  const testsPendingToast = (from: Ctx): void => {
+    showToast({ title: t('delete.testsPending'), body: t('delete.testsPendingBody'), tone: 'unknown', action: { from, label: t('delete.testsCheck'), onAction: checkTests } });
   };
   // The saved-tests step: run once per sequence, whoever asks (the sequence itself, or any Check that proves a pending script delete).
-  const cleanupTests = (e: Sequence): Promise<'done' | 'pending'> => {
+  const cleanupTests = (e: Sequence, from: Ctx): Promise<'done' | 'pending'> => {
     e.cleanup ??= (async (): Promise<'done' | 'pending'> => {
       // A tests read that never answered says nothing about whether a saved set exists: say so, never skip it silently.
       if (e.tests === undefined) {
@@ -151,7 +152,7 @@ export function SettingsTab({ item, comp, onChanged, onDeleted, askDelete = 0, o
         // The tests step may have gone through. Its banner is beside Delete while this script is shown; the script is already gone from
         // the list, so a toast that outlives the page carries the same Check again (it closes only on proof).
         moveSequence(key, e, 'tests-pending');
-        testsPendingToast();
+        testsPendingToast(from);
         return 'pending';
       }
       // A step that was not sent because an earlier removal of the saved tests is still out has not run: it stays pending, never a
@@ -173,26 +174,29 @@ export function SettingsTab({ item, comp, onChanged, onDeleted, askDelete = 0, o
   };
   // A pending script delete that a Check proves committed carries on with what the sequence still owes. No sequence on record (the page
   // was reloaded since the send) owes nothing this page knows of.
-  const afterDeleteProved = async () => {
+  const afterDeleteProved = async (from: Ctx) => {
     const e = sequenceOf(key);
     if (!e) {
       onDeleted();
       return;
     }
-    if ((await cleanupTests(e)) === 'done') finish(e);
+    if ((await cleanupTests(e, from)) === 'done') finish(e);
   };
   // The read-back proof (the script is gone from a fresh list) carries on with the saved tests like the computer's own op proof does:
   // either way the delete is proven, and what the sequence still owed is done once. A hold that is simply gone proves nothing.
-  const readDeletes = async (): Promise<void> => {
+  const readDeletes = async (from: Ctx): Promise<void> => {
     const rs = liveOf(remove, mine);
     const rm = liveOf(removeManaged, mine);
     const open = rs.pending || rm.pending;
     let proved = false;
     const end = del.settle;
     await readBackOf(() => { proved = true; end(); }, rs, rm);
-    if (open && proved) await afterDeleteProved();
+    if (open && proved) await afterDeleteProved(from);
   };
-  const checkDelete = () => opDel.checkWith(place, () => void readBackOf(del.settle, removeH, removeManagedH), readDeletes, () => void afterDeleteProved());
+  const checkDelete = () => {
+    const from = capture();
+    return opDel.checkWith(place, () => void readBackOf(del.settle, removeH, removeManagedH), () => readDeletes(from), () => void afterDeleteProved(from));
+  };
   // A warned Dismiss of a hold ends what the sequence owed: nothing was proven, so nothing more is sent for it.
   const forceDelete = () => { endSequence(key); del.force(); };
   const forceTests = () => { endSequence(key); testsDel.force(); };
@@ -319,6 +323,7 @@ export function SettingsTab({ item, comp, onChanged, onDeleted, askDelete = 0, o
   };
 
   const runDelete = async (e: Sequence, ifRevision: string) => {
+    const from = capture();
     const bound = e.target ? { target: e.target } : {};
     // 1. Its public links go off first, so that no other script can take the address over while this one is being deleted. Each
     // link is its own change: one that did not finish stops the delete (nothing was deleted), and a link already off is skipped.
@@ -359,7 +364,7 @@ export function SettingsTab({ item, comp, onChanged, onDeleted, askDelete = 0, o
       return;
     }
     // 3. Its saved tests, only after the delete is proven: they would otherwise outlive it under the same path.
-    const out = await cleanupTests(e);
+    const out = await cleanupTests(e, from);
     setConfirmDelete(false);
     if (out === 'done') finish(e);
   };
@@ -403,24 +408,26 @@ export function SettingsTab({ item, comp, onChanged, onDeleted, askDelete = 0, o
           ) : !env.data && env.isPending ? (
             <Skeleton rows={2} />
           ) : (
-            <SettingGroup label={t('secrets.title')}>
-              {(env.data?.effective ?? []).map(({ name, from }) => (
-                <SettingRow key={name} label={name} help={envFromKind(from) ? t(`secrets.from.${envFromKind(from)}` as never) : from} />
-              ))}
-              {/* The one way to add a value: a quiet "Add a value…" opens the name and the value in place. */}
-              <SettingRow
-                label={t('secrets.new')}
-                help={env.data && env.data.effective.length > 0 ? undefined : t('secrets.none')}
-                {...(addReveal ? { reveal: addReveal } : {})}
-              />
-            </SettingGroup>
+            <SettingsForm>
+              <SettingGroup label={t('secrets.title')}>
+                {(env.data?.effective ?? []).map(({ name, from }) => (
+                  <SettingRow key={name} label={name} help={envFromKind(from) ? t(`secrets.from.${envFromKind(from)}` as never) : from} />
+                ))}
+                {/* The one way to add a value: a quiet "Add a value…" opens the name and the value in place. */}
+                <SettingRow
+                  label={t('secrets.new')}
+                  help={env.data && env.data.effective.length > 0 ? undefined : t('secrets.none')}
+                  {...(addReveal ? { reveal: addReveal } : {})}
+                />
+              </SettingGroup>
+            </SettingsForm>
           )}
           {comp.caps?.env ? <InlineOutcome out={secrets.out} what="secrets" onDismiss={secrets.settle} onCheck={() => opSecrets.checkWith(place, secrets.settle, () => readBackOf(secrets.settle, envUpdateH), () => { void env.refetch(); })} onForce={secrets.force} /> : null}
         </Stack>
       </SubSection>
 
       {/* The danger group: the tab's last group, its title in the danger colour, its button the danger tone. */}
-      <SettingGroup tone="danger" title={t('delete.title')}>
+      <SettingsForm><SettingGroup tone="danger" title={t('delete.title')}>
         <SettingRow
           label={t('delete.action')}
           help={t('delete.body')}
@@ -431,20 +438,21 @@ export function SettingsTab({ item, comp, onChanged, onDeleted, askDelete = 0, o
             </Button>
           }
         >
-          {block ? <span className={s.faint}>{t(`delete.block.${block}` as never)}</span> : null}
+          {block ? <span className={s.faint}>{t(`delete.block.${block}` as never, { computer: comp.name?.trim() || t('computer.this') })}</span> : null}
           {!block && !seqBusy && (holdsNow() || linkHeldElsewhere) && !del.out && !linkOff.out && !testsDel.out ? <span className={s.faint}>{t('delete.block.held')}</span> : null}
           {linkOff.out && linkOff.out.kind !== 'done' ? <InlineOutcome out={linkOff.out} what="links" onDismiss={linkOff.settle} onCheck={() => readBackOf(linkOff.settle, linksH)} onForce={linkOff.force} /> : null}
           {del.out?.kind === 'pending' ? <InlineOutcome out={del.out} what="delete" onDismiss={del.settle} onCheck={() => checkDelete()} onForce={forceDelete} /> : null}
           {testsDel.out?.kind === 'pending' ? <InlineOutcome out={testsDel.out} what="tests" onDismiss={testsDel.settle} onCheck={() => void checkTests()} onForce={forceTests} /> : null}
         </SettingRow>
-      </SettingGroup>
+      </SettingGroup></SettingsForm>
 
-      <ConfirmDialog
+      <ConfirmDialog sign="scripts"
         overlayId="scripts-delete"
         isOpen={confirmDelete}
         onOpenChange={setConfirmDelete}
         tone="danger"
         title={t('delete.confirmTitle', { name: item.name })}
+        why={comp.name?.trim() || t('computer.thisStart')}
         confirmIcon="trash"
         body={item.served ? t('delete.c1', { route: item.pattern }) : t('delete.c1.unserved', { file: addressText(item.path) })}
         consequences={[t('delete.c2')]}

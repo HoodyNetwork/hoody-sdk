@@ -4,9 +4,7 @@
 // account preference.
 import {
   computerPresentation, serverDisplay,
-  alive,
   api,
-  capture,
   claimRetryMinute,
   redeemRoute, redeemedWithoutServer, policyChanged,
   resetSetup,
@@ -16,6 +14,7 @@ import {
   type Ctx,
   type HubError,
   type SetupRoom,
+  computerColor,
   computerSel,
   computerState,
   computerDisplayState,
@@ -30,6 +29,8 @@ import {
   realmLabel,
   useSetupState,
   computersPage,
+  computersPageOf,
+  accountContainersRoute,
   containersRoute as coreContainersRoute,
   changesOverview,
   heldAttempts,
@@ -40,12 +41,11 @@ import {
   startingPoll,
   useCore,
   defineQuery,
-  defineRoute,
 } from '@core';
 import { countryFlag, useShellData } from '@kit';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { links as scripts } from '../scripts/links';
-import { beingMade, homeState, redeemProves, starsOf, unresolvedLines, retryProves, type HeldLine, type UnresolvedInput } from './logic';
+import { scriptLinks as scripts } from '@kit/path/pages.pure';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { beingMade, homeState, redeemProves, unresolvedLines, retryProves, type HeldLine, type UnresolvedInput } from './logic';
 import { useWidgetPrefs } from './parts/useWidgetPrefs';
 
 // review / reviewDenied: the free server is given after a review (pending / declined). held / heldClaim: it is on hold
@@ -59,34 +59,21 @@ export type SetupKind = 'unavailable' | 'replacing' | 'owned' | 'paidReserved' |
 /** The free-server check states, in every view (as a hold: the panel shows whatever realm is shown when asked). */
 export const CHECK_KINDS: readonly SetupKind[] = ['checkWaiting', 'checkRequired', 'checkAhead', 'checkPhone', 'checkPassed', 'checkReview', 'checkRefused'];
 
-export const socialStatsRoute = defineRoute({ method: 'GET', path: '/meta/social-stats', scope: 'base' });
-const socialStats = defineQuery<unknown, number | null>(socialStatsRoute, { select: starsOf });
-/** The one read of this page load, and its number (null: failed or not shown). Tests reset it. */
-export const starsRead: { now: Promise<number | null> | null; stars: number | null } = { now: null, stars: null };
-/** A failed read is not sent again. One that core cancelled because the realm was switched meanwhile did not fail: it is
- *  sent once more, in the realm shown now. */
-const readStars = (more: boolean): Promise<number | null> => {
-  const ctx = capture();
-  return socialStats.fetch().catch(() => (more && !alive(ctx) ? readStars(false) : null));
-};
-/** The stars of the SDK's public repository, as the Hoody API counts them (never asked from GitHub); null while the
- *  read is out and when it gave none. Read once per page load: a public number needs no fresh read on a realm switch
- *  or on the way back to Home. */
-export function useSdkStars(): number | null {
-  const [stars, setStars] = useState(starsRead.stars);
-  useEffect(() => {
-    let live = true;
-    starsRead.now ??= readStars(true).then((n) => (starsRead.stars = n));
-    void starsRead.now.then((n) => { if (live) setStars(n); });
-    return () => { live = false; };
-  }, []);
-  return stars;
-}
+/** With one of these there is a server already, or it is on its way. */
+const HAS_SERVER: ReadonlySet<SetupKind> = new Set<SetupKind>(['owned', 'paidReserved', 'paidSetup', 'replacing', 'provisioning', 'stalled']);
+
+/** Whether the account has a computer in any realm: true, false (a whole, empty list) or null (not known). */
+const everyComputer = defineQuery<unknown, boolean | null>(accountContainersRoute, {
+  input: () => ({ query: { page: 1, limit: 1 } }),
+  select: (r) => { const { rows, complete } = computersPageOf(r); return rows.length > 0 ? true : complete ? false : null; },
+});
 
 export interface HomeComputer {
   id: string;
   name: string;
   running: boolean;
+  /** The person's colour for it, "#RRGGBB" (core computerColor). */
+  color?: string;
   /** Its state bucket; 'attention' is every status that is not running, stopped, starting or being made (unknown included). */
   state: ComputerState;
   /** How a link names it (core computerSel), never the full id. */
@@ -118,6 +105,9 @@ export interface Overview {
   pickedId?: string;
   /** No computer in the whole account (not only in the shown realm): setup, not an empty realm. */
   accountEmpty?: boolean;
+  /** The account has no server of any kind and none is on its way, whichever realm is shown: a free one it waits for, may check or
+   *  claim, or one that ended, is none. Undefined while that is not known. */
+  noServer?: boolean;
   /** Present only while the account has no computer: what is blocking the first one ('provisioning' while unread). */
   setup?: SetupKind;
   /** The free server is the account's and its computer has not reached the list yet: `setup` is 'provisioning', and
@@ -189,6 +179,7 @@ interface RawComputer {
   project_id?: unknown;
   server_name?: unknown;
   created_at?: unknown;
+  color?: unknown;
   realm_ids?: unknown;
   server?: { country?: unknown; city?: unknown } | null;
 }
@@ -223,9 +214,11 @@ export function rowOf(r: RawComputer | null): Row | null {
   const placement = computerPresentation(r);
   const country = typeof r.server?.country === 'string' ? r.server.country.toUpperCase() : '';
   const name = typeof r.name === 'string' && r.name ? r.name : r.id.slice(0, 8);
+  const color = typeof r.color === 'string' ? computerColor({ color: r.color }) : null;
   return {
     id: r.id,
     name,
+    ...(color ? { color } : {}),
     running: computerState(r.status) === 'running',
     state: homeState(r.status),
     displayState: computerDisplayState(r.status),
@@ -245,7 +238,7 @@ export function rowOf(r: RawComputer | null): Row | null {
 
 // The computers list is core's computersPage (the shell's read, one cache entry): a body without a list is a read error, never
 // "no computers", and `complete` is the whole list (totalPages <= 1, else fewer than 100 rows). The setup read-back reads it too.
-const toRows = (wire: readonly unknown[]): Row[] => wire.map((c) => rowOf(c as RawComputer | null)).filter((x): x is Row => x !== null);
+export const toRows = (wire: readonly unknown[]): Row[] => wire.map((c) => rowOf(c as RawComputer | null)).filter((x): x is Row => x !== null);
 
 /**
  * A setup read-back's answers with each computers answer's rows cut to the rows Home can show (a nonempty string id):
@@ -336,6 +329,12 @@ export function useOverview(o: { setupAsked?: boolean } = {}): OverviewResult {
   const empty = !!rows && rows.length === 0 && whole;
   // Home follows a setup through: it alone reads the away-ending states again by itself (core setup.ts).
   const setup = useSetupState({ enabled: account && empty, awayPoll: true });
+  // One realm is shown and it is empty: whether the account has a computer in another one. Most setup states do not say it, so the
+  // account's own list is asked then; null when it could not be read or is not whole.
+  const named = account && empty && realms.selected !== 'all' && setup.data !== undefined && setup.data.accountComputers === undefined;
+  const anywhere = everyComputer.use(undefined, { enabled: named });
+  const everyRealm = !named ? undefined : anywhere.data ?? null;
+  const unread = named && anywhere.isPending;
   const setupAsked = o.setupAsked === true;
   const { coming, since: comingSince } = useComingComputer({ account, empty, rows: rows?.length ?? 0, state: setup.data, shownAccount: core.account ?? '' });
   // Check again on a setup state never read: while it reads, the query has no answer and no error, so the last error
@@ -360,7 +359,8 @@ export function useOverview(o: { setupAsked?: boolean } = {}): OverviewResult {
     // Zero computers in the account (not only in this realm): the realm list counts them and the all-realms
     // view is the whole account. A realm with none while another holds computers is only an empty realm.
     const holdState = state?.kind === 'unavailable' || state?.kind === 'replacing' || state?.kind === 'owned' || state?.kind === 'paidReserved' || state?.kind === 'review' || state?.kind === 'held' || state?.kind === 'emailChange' || (!!state && CHECK_KINDS.includes(state.kind as SetupKind));
-    const accountEmpty = empty && (all || (state?.accountComputers !== true && state?.accountComputers !== null && (state?.accountComputers === false || total === 0 || (setupAsked && holdState))));
+    const elsewhere = state?.accountComputers === undefined ? everyRealm : state.accountComputers;
+    const accountEmpty = empty && (all || (elsewhere !== true && elsewhere !== null && (elsewhere === false || total === 0 || (setupAsked && holdState))));
     // The one computer is the shown one only when the list is whole (another may sit on a later page).
     const pickedId = rows.find((c) => c.id === current?.container.id)?.id ?? (rows.length === 1 && whole ? rows[0]?.id : undefined);
     // No setup state read yet (or none readable) is no state: never "being prepared" (unread waits on the skeleton, failed is the read error).
@@ -375,11 +375,14 @@ export function useOverview(o: { setupAsked?: boolean } = {}): OverviewResult {
       : state.kind === 'held' && state.ended ? 'heldEnded'
       : state.kind === 'checkRequired' && state.ahead ? 'checkAhead'
       : state.kind;
+    // A free server that can be claimed: no setup screen says so ('empty'), and the account has none yet.
+    const claimable = accountEmpty && state?.kind === 'empty' && !coming && (state.freeSetup === true || state.noServer === true);
     return {
+      noServer: !account || !empty ? false : !state || unread ? undefined : claimable || (sk !== undefined && !coming && !HAS_SERVER.has(sk) && !(sk === 'reinstalled' && state.room !== 'none')), // reinstalled: another server may be there
       userName: account ? firstName(shell.account?.name) : undefined,
       shared: !account,
       realm: { id: realms.selected, name, all },
-      computers: rows.map(({ id, name: n, running, state: st, displayState, handle, flag, country, city, server }) => ({ id, name: n, running, state: st, displayState, handle, flag, country, city, server })),
+      computers: rows.map(({ id, name: n, running, state: st, displayState, handle, flag, country, city, server, color }) => ({ id, name: n, running, state: st, displayState, handle, flag, country, city, server, ...(color ? { color } : {}) })),
       needLook,
       pickedId,
       accountEmpty: accountEmpty && (state?.kind !== 'empty' || coming), // 'empty' is the empty realm view
@@ -403,7 +406,7 @@ export function useOverview(o: { setupAsked?: boolean } = {}): OverviewResult {
       listWhole: whole,
       setupAgeSec: 0,
       // A computer in another realm counts: the account has one even when this realm has none.
-      ...(accountEmpty && all && state?.kind === 'empty' && !coming && !setup.isError ? { noComputer: state.freeSetup && !state.claimed ? 'free' as const : 'claimed' as const } : {}),
+      ...(accountEmpty && (all || claimable) && state?.kind === 'empty' && !coming && !setup.isError ? { noComputer: claimable && !state.claimed ? 'free' as const : 'claimed' as const } : {}),
       botMade: prefs.botMade === true,
       onboarding: prefs.onboarding === true,
       introHidden: prefs.introHidden === true,
@@ -418,15 +421,16 @@ export function useOverview(o: { setupAsked?: boolean } = {}): OverviewResult {
         lastDataAt: list.isError && list.dataUpdatedAt ? new Date(list.dataUpdatedAt).toISOString() : undefined,
       },
     };
-  }, [rows, needLook, realms, shell.account?.name, current, account, prefs, prefsStatus, setup.data, setup.isError, setup.error, setupAsked, empty, whole, coming, comingSince, list.isError, list.error, list.dataUpdatedAt]);
+  }, [rows, needLook, realms, shell.account?.name, current, account, prefs, prefsStatus, setup.data, setup.isError, setup.error, everyRealm, unread, setupAsked, empty, whole, coming, comingSince, list.isError, list.error, list.dataUpdatedAt]);
 
   const refetch = useCallback(async () => {
     // A read under way is waited for, never cut short by the next check (a slow list read would never finish).
-    const rs = await Promise.all([list.refetch({ cancelRefetch: false }), empty ? setup.refetch({ cancelRefetch: false }) : undefined]);
+    const rs = await Promise.all([list.refetch({ cancelRefetch: false }), empty ? setup.refetch({ cancelRefetch: false }) : undefined, named ? anywhere.refetch({ cancelRefetch: false }) : undefined]);
     return rs.every((r) => !r || !r.isError);
-  }, [list, setup, empty]);
-  // An account with no computer whose setup state is not read yet waits on the skeleton; one that could not be read is the read error.
-  const setupUnread = !!data?.accountEmpty && account && setup.isPending && !setup.data && setupError === null;
+  }, [list, setup, empty, named, anywhere]);
+  // An empty list whose setup state is not read yet waits on the skeleton, in one realm too (nothing says "this realm has none" to
+  // somebody who has none at all); one that could not be read is the read error.
+  const setupUnread = empty && account && ((setup.isPending && !setup.data && setupError === null) || unread);
   return { data, isPending: list.isPending || setupUnread, isFetching: list.isFetching || setup.isFetching, // An account with no computer whose setup state could not be read is unknown, never "provisioning".
     error: rows ? (empty && account && setupError !== null ? setupError : null) : list.error, refetch };
 }

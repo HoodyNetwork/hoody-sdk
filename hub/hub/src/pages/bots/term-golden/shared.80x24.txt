@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY  Bots  ! AI needs you        ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ‹ Bots  Esc
+ Chief  ● Idle                                                  [Settings] [⋯]█
+ SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off   █
+  Messages   Tasks   Files   Chat apps !!‖   Link and keys                    █
+ ───────────────────━━━━━━━───────────────────────────────────────────────────█
+                                                                              █
+ [□ off] By task                                                              █
+                                                                              █
+ ── Shared by Chief ──────────────────────────────────────────────────────────█
+ What Chief made and did not share is not in this list.                       █
+   Name                From the task           Computer    When ↓             █
+   signup-numbers.png                          atlas       44 minutes ago     █
+   start-page.html     Build the start page    atlas       1 hour ago        ⋯█
+   banner.png          Build the start page    atlas       1 hour ago        ⋯█
+   release-notes.md    Build the start page    atlas       1 hour ago        ⋯█
+   prices.csv          Compare the plan pric…  atlas       1 hour ago        ⋯█
+   licences.txt        Check dependencies      cinder      10 hours ago      ⋯
+   screens-sorted.zip  Sort the app screensh…              3 days ago        ⋯
+
+ ── Where it works ───────────────────────────────────────────────────────────
+ /home/ada/projects                                              [Hoody Files]
+   Chief’s own folder · atlas
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

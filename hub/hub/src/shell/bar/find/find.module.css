@@ -1,0 +1,215 @@
+/* What stands in the search window's frame (frame.module.css): the rows, and the active one read out at the right. */
+.body {
+  display: flex;
+  flex: 1;
+  min-block-size: 0;
+}
+
+.list {
+  flex: 1;
+  min-inline-size: 0;
+  padding: var(--sp-2);
+  overflow: auto;
+  overscroll-behavior: contain;
+  outline: none;
+}
+
+.section + .section { margin-block-start: var(--sp-3); }
+
+.head {
+  display: flex;
+  gap: var(--sp-2);
+  padding: 6px var(--sp-3);
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-block-size: 44px;
+  padding: var(--sp-1) var(--sp-3);
+  box-sizing: border-box;
+  cursor: pointer;
+  outline: none;
+}
+
+.row[data-focused] { background: var(--menu-hover); }
+.mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 24px;
+  color: var(--hx-muted);
+}
+
+.words {
+  display: grid;
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.name,
+.sub > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name { font: var(--t-body-strong); }
+
+.sub {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+.state {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex: none;
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+.keys,
+.act {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  flex: none;
+}
+
+.act {
+  gap: var(--sp-2);
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+/* The best hit: once, large, first. */
+.best .row {
+  min-block-size: 72px;
+  gap: var(--sp-4);
+}
+
+.best .mark { inline-size: 32px; }
+.best .name { font: var(--t-section); }
+/* An offer after the results, not one of them. */
+.quiet .name { color: var(--hx-muted); font: var(--t-small); }
+
+/* The starts stand side by side. */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 var(--sp-2);
+}
+
+.tiles > .head { grid-column: 1 / -1; }
+
+.tiles .row {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--sp-2);
+  min-block-size: 80px;
+  border: var(--bw) solid var(--pop-line);
+}
+
+.tiles .mark { justify-items: start; }
+.tiles .words { flex: none; inline-size: 100%; }
+
+/* The words handed to the agent: always the last row, in sight however long the list is. */
+.last {
+  position: sticky;
+  inset-block-end: -8px;
+  margin-block-end: calc(-1 * var(--sp-2));
+  padding-block-end: var(--sp-2);
+  background: var(--hx-raised);
+  padding-block-start: var(--sp-2);
+  border-block-start: var(--bw) solid var(--pop-line);
+}
+
+.none {
+  margin: 0;
+  padding: var(--sp-6) var(--sp-3);
+  color: var(--hx-muted);
+}
+
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  flex: none;
+  box-sizing: border-box;
+  inline-size: 320px;
+  padding: var(--sp-5);
+  border-inline-start: var(--bw) solid var(--pop-line);
+  background: var(--hx-bg);
+  overflow: auto;
+}
+
+.detailHead {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.detailHead .mark { inline-size: 32px; }
+.detailHead .name { font: var(--t-section); white-space: normal; overflow-wrap: anywhere; }
+
+.detail p,
+.detail dl,
+.detail dd,
+.detail h3 { margin: 0; }
+
+.detail > dl {
+  display: grid;
+  gap: var(--sp-3);
+}
+
+.detail dt,
+.detail h3 {
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+.detail > dl dd { overflow-wrap: anywhere; }
+
+.ways {
+  display: grid;
+  gap: 0;
+}
+
+.ways h3 { padding-block-end: var(--sp-1); }
+
+.way {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  min-block-size: 36px;
+  margin-inline: calc(-1 * var(--sp-2));
+  padding-inline: var(--sp-2);
+  color: var(--hx-ink);
+  text-decoration: none;
+  outline: none;
+}
+
+.way[data-hovered] { background: var(--menu-hover); text-decoration: none; }
+.way[data-focus-visible] {
+  outline: 2px solid var(--hx-focus);
+  outline-offset: -2px;
+}
+
+@media (width < 768px) {
+  .row { min-block-size: 52px; }
+  .best .act { display: none; }
+  .tiles .sub { display: none; }
+  .tiles .name { white-space: normal; }
+  .tiles .row { justify-content: flex-start; padding-block: var(--sp-3); }
+}

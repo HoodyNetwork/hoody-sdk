@@ -2,12 +2,12 @@
 
 
  What should we do?
+ Give an agent a task, or just chat with a model.
 
 
  · AI chats run on a computer.
    Take a shared plan, or rent a whole machine.
     Get a server   Have an invite code?
-
 
 
 

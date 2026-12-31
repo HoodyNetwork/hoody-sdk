@@ -2,7 +2,8 @@
 // Bot or a computer is one choice. Nothing is called here, the lists are only read.
 import type { OwnConnection } from '@core';
 import { useOwnChoices } from '@core/ownChoices';
-import { Dialog, Notice, Select, Stack, SubSection, useStrings, type OwnEntry } from '@kit';
+import { Dialog, FormSection, Notice, Select, SubSection, useStrings, type OwnEntry } from '@kit';
+import { ComputerPick, PickField } from '@kit/pick';
 import { useState } from 'react';
 import strings from './strings.en.json';
 
@@ -23,12 +24,14 @@ export interface ChooseProps {
 export function Choose({ entry, now, computer: before, step, onClose, onChoose }: ChooseProps) {
   const t = useStrings(strings);
   const direct = entry.shape === 'computer' || entry.shape === 'bot';
-  const [computer, setComputer] = useState<string | null>(now?.computer ?? before ?? null);
+  const initialComputer = now?.computer ?? before ?? null;
+  const [computer, setComputer] = useState<string | null>(initialComputer);
   const [picked, setPicked] = useState<string>();
   const [saving, setSaving] = useState<'no' | 'busy' | 'failed'>('no');
   const { computers, choices } = useOwnChoices(entry.shape, computer, true);
   const list = choices.s === 'ok' ? choices.v : [];
   const choice = list.find((c) => c.id === picked);
+  const changed = computer !== initialComputer || (picked !== undefined && JSON.stringify(choice?.connection) !== JSON.stringify(now));
   const save = async () => {
     if (!choice) return;
     setSaving('busy');
@@ -45,7 +48,9 @@ export function Choose({ entry, now, computer: before, step, onClose, onChoose }
     <Dialog
       overlayId="dashboards-choose"
       isOpen
-      size="lg"
+      sign={entry.shape === 'bot' ? 'bot' : entry.shape === 'computer' ? 'computer' : entry.shape === 'page' ? 'web' : 'terminal'}
+      dirty={changed}
+      {...(saving === 'busy' ? {} : { guardParams: ['win'] })}
       onOpenChange={(open) => { if (!open) onClose(); }}
       title={t('choose.title')}
       body={step ? t('choose.forStep', { says: entry.says, nr: step.nr, count: step.count }) : t('choose.for', { says: entry.says })}
@@ -54,15 +59,20 @@ export function Choose({ entry, now, computer: before, step, onClose, onChoose }
       busy={saving === 'busy'}
       onPrimary={() => { void save(); }}
     >
-      <Stack gap={4}>
+      <FormSection label={t('choose.title')}>
         {!direct && computers.s === 'ok' && (
-          <Select
-            label={t('choose.computer')}
-            placeholder={t('choose.computer.hint')}
-            options={computers.v.map((c) => ({ value: c.id, label: c.name, ...(c.running ? {} : { description: t('choose.off') }) }))}
-            value={computer ?? undefined}
-            onChange={(id) => { setComputer(id); setPicked(undefined); }}
-          />
+          <PickField label={t('choose.computer')}>
+            {(field) => (
+              <ComputerPick
+                {...field}
+                label={t('choose.computer')}
+                placeholder={t('choose.computer.hint')}
+                computers={computers.v.map((c) => ({ ...c, ...(c.running ? {} : { state: t('choose.off') }) }))}
+                value={computer ?? undefined}
+                onChange={(id) => { setComputer(id); setPicked(undefined); }}
+              />
+            )}
+          </PickField>
         )}
         {asks && list.length > 0 && (
           <Select
@@ -88,7 +98,7 @@ export function Choose({ entry, now, computer: before, step, onClose, onChoose }
           />
         )}
         {part && <Notice level="calm">{t('choose.part')}</Notice>}
-      </Stack>
+      </FormSection>
     </Dialog>
   );
 }

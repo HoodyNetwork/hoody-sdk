@@ -61,6 +61,7 @@ export default [
   // The inspector's ⋯ ("More for ci-deploy") holds Copy with a new secret… and Delete key…; Edit key… is its footer's
   // primary. Scoped to the pane: the list's row actions (Edit…, Delete…) stay in the page below 846 px, hidden.
   { name: "copy-key", path: SEL, act: [{ click: MORE }, { click: "role=menuitem[name='Copy with a new secret…']" }] },
+  { name: "key-maker-paused", state: "makerStopped", path: "?sel=hdy_d3cc.cc477a" },
   { name: "delete-key", path: SEL, act: [{ click: MORE }, { click: "role=menuitem[name='Delete key…']" }] },
   { name: "pause-unknown", state: "pendingOps", path: SEL, click: "Pause" },
   // Edit: opened as the key is (clean, no save bar), then with a guarded change (unsaved-change bar and 2FA note).
@@ -83,7 +84,7 @@ export default [
     act: [
       { click: EDIT },
       { fill: "Name", text: "ci-renamed" },
-      { click: "Save changes" },
+      { click: "Save" },
       { waitFor: "The change may have gone through" },
     ],
   },

@@ -7,6 +7,7 @@ import { engineActive, type ActiveDeps } from './active';
 import { prepare } from './attach';
 import { routeFor } from './conv';
 import { scripts } from './fake';
+import { REQUIRED_CAPS } from './logic';
 import { HANDLE, REALM, settleReal, world, type World } from './accept/env';
 import en from './strings.en.json';
 
@@ -385,6 +386,52 @@ describe('a message in an open chat while the agent is signed out', () => {
     expect(await c.wait(c.src.send({ text: 'And the logs?' }))).toEqual({ k: 'done' });
     expect(calls()).toEqual(['signIn', 'turn']);
     expect(rows(c)).toEqual(['sent']);
+  });
+
+  it.each(['waiting', 'not_decided', undefined] as const)('a refused wake leaves Send available to sign in, sending only if no approval waits (card status %s)', async card => {
+    const sid = 'sess-1';
+    w = world({
+      caps: [...REQUIRED_CAPS, 'approval_policy', 'chat_card_status'],
+      signs: [{ kind: 'signedIn' }],
+      seed: [{ sid, turns: [{ text: 'Review the notes', script: card === 'waiting'
+        ? [{ k: 'confirm', tool: 'edit_file', params: { path: 'notes.md' } }]
+        : [{ k: 'text', text: 'Review complete.' }] }] }],
+    });
+    w.agent.setDormant(sid, true, card);
+    const { eng, src } = await reopened(sid);
+    const agent = w.agent, real = agent.attach.bind(agent);
+    agent.attach = (...args) => {
+      agent.attach = real;
+      agent.log.push(['attach', args]);
+      return Promise.reject({ status: 503, code: 'restriction_unknown', details: { cause: 'login_refused' } });
+    };
+    const requests = () => agent.log.map(([name]) => name).filter(name => ['cardStatus', 'attach', 'signIn', 'create', 'turn', 'command'].includes(name));
+    const send = async () => {
+      const sent = src.send({ text: 'And the logs?', inBox: () => true });
+      await w!.flush(3000); await settleReal(5); await w!.flush(3000);
+      return sent;
+    };
+    src.showChat!();
+    await w.flush(500);
+    if (!card) {
+      expect(requests()).toEqual(['cardStatus']);
+      expect(await send()).toEqual({ k: 'refused', code: 'not_sent', why: en['ask.agentOut'] });
+    }
+    expect(requests()).toEqual(['cardStatus', 'attach']);
+    expect(src.snapshot().computer).toBeUndefined();
+    expect(eng.canSend()).toBe(true);
+    expect(eng.getSnapshot().needLogin).toBe(true);
+    const sent = await send();
+    if (card === 'waiting') {
+      expect(sent).toEqual({ k: 'refused', code: 'not_sent', why: en['ask.busyWaits'] });
+      expect(requests()).toEqual(['cardStatus', 'attach', 'signIn', 'attach']);
+      const { id, generation } = w.agent.peek(sid).gate!;
+      expect(src.snapshot().gates).toMatchObject([{ ref: { id, generation } }]);
+    } else {
+      expect(sent).toEqual({ k: 'done' });
+      expect(requests()).toEqual(['cardStatus', 'attach', 'signIn', 'attach', 'turn']);
+    }
+    src.release();
   });
 
   it('Allow everything can’t be turned off before a message because the agent is signed out: said as that; the next message signs it in and goes', async () => {

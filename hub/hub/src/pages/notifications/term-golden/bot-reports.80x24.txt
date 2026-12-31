@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Notifications
+ Messages about your account: computers, rentals, sign-in and keys.
+  Inbox 12   Notices   Get notified
+ ━━━━━━━━━━────────────────────────────────────────────────────────────────────
+ ── New from your Bots ────────────────────────────────────────────────────────
+ Scout ✗ Run failed
+   Nightly deploy check · The app did not answer, so the check could not run. ·
+   5 hours ago
+ Digest i New report
+   Morning summary · Three deploys went out and one invoice is still open. · 2
+   hours ago
+ Notes i New report
+   Notes of the week · Five meetings were filed. · 9 hours ago
+ / Search               Filters ▾
+ 16 notices  [Show oldest first]  [Mark all read (12)]  [↻ Refresh]
+ View options ▾
+ ▾ Needs you · 2                                                              █
+ ▌•   Computer failed                       14 minutes ago  [Open Computers] ⋯░
+      ✗ Error  ember on fra-7 entered FAILED state (host reported error). Try ░
+      restarting it from Computers in the Hub.                                ░
+  •   Server rental expiring soon           2 hours ago       [Open Servers] ⋯░
+      ! Warning  Your rental of fra-7 (Frankfurt) ends in 3 days. Renew before░
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1,15 +1,17 @@
- Launch an app                                                        [× Close]
- Start a program on atlas.
+ Open an app                                                          [× Close]
+ On atlas. Choose an app and it opens.
  ──────────────────────────────────────────────────────────────────────────────
- ┃ /  Search apps, programs and coding agen…     [All categories ▾]           █
+ A website, an API or a script of yours?              [Keep a program running]█
+                                                                              █
+ │ / Search apps, programs and coding agents     [All categories ▾]           █
                                                                               █
  ── Opened recently on atlas ─────────────────────────────────────────────────█
    ( )  VS Code                                               · Starting     ⋯█
         Web                                                                   █
    ( )  Firefox                                               · Warming up   ⋯█
-        Display                                                               █
-   ( )  sqlite-web                                            ● Check needed ⋯█
-        Web                                                                   ▀
+        Display
+   ( )  sqlite-web                                            ● Check needed ⋯
+        Web
    ( )  JupyterLab                                            · Ready        ⋯
         Web
    ( )  Open WebUI                                            ✗ Port in use  ⋯
@@ -20,5 +22,3 @@
         By Anthropic
    ( )  Codex CLI                                           · Not installed  ⋯
         By OpenAI
-   ( )  Gemini CLI                                          · Couldn't check ⋯
-        By Google

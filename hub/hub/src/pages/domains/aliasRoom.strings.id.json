@@ -1,0 +1,6 @@
+{
+  "room.serverOf": "{{used}} dari {{max}} dipakai di {{server}}",
+  "room.serverMax": "Hingga {{max}} di {{server}}",
+  "room.serverFull": "Alamat komputer. Tidak ada yang tersisa di {{server}}: hapus satu, atau pilih paket yang lebih besar.",
+  "room.on": "Alamat komputer. Selalu membuka program di {{name}}."
+}

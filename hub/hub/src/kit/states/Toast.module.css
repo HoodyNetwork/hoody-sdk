@@ -4,7 +4,7 @@
 .region {
   position: fixed;
   inset-block-end: calc(var(--sp-4) + var(--toast-lift, 0px));
-  inset-inline-end: calc(var(--sp-4) + var(--toast-end, 0px));
+  inset-inline-end: calc(var(--hub-side) + var(--sp-4) + var(--toast-end, 0px));
   z-index: var(--z-toast);
   display: flex;
   flex-direction: column-reverse;
@@ -45,6 +45,12 @@
   color: var(--hx-ink);
   box-shadow: var(--sh-pop);
   outline: none;
+}
+
+/* An open window says that something may have gone through: the note in the corner steps aside, or it stands there twice.
+   Hidden, never closed: when the window goes, the note is back with its Check again. */
+:root:has([data-window-frame=dialog] [data-outcome=pending], [data-window-frame=drawer] [data-outcome=pending]) .toast[data-outcome=pending] {
+  display: none;
 }
 
 .toast[data-entering] {
@@ -132,6 +138,25 @@
   flex: none;
 }
 
+/* An answer that did not arrive has a sentence to read: its one action stands under the words, which keep the width. */
+.unknown:has(> .action) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  row-gap: var(--sp-1);
+
+  & > .close {
+    grid-row: 1;
+    grid-column: 3;
+  }
+
+  & > .action {
+    grid-row: 2;
+    grid-column: 2;
+    justify-self: start;
+    margin-block-end: var(--sp-half);
+  }
+}
+
 /* The phone bottom bar shows below 768 (shell BottomNav): toasts sit just above it, safe area included. */
 @media (width < 768px) {
   .region {
@@ -152,7 +177,7 @@
 /* The Details button of an error/unknown toast (showErrorToast). */
 .details {
   flex: none;
-  align-self: center;
+  align-self: flex-start;
 }
 
 /* ToastPreview (gallery): the same toasts laid out in place, one under another. */

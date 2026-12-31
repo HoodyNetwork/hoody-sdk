@@ -12,6 +12,7 @@
    ( ) Claude  Your Claude plan
    ( ) Gemini  Your Google account
    ( ) ChatGPT  Your ChatGPT account
+   More models
 
    Its helpers use this model too. Change in Helpers
    ▸ Which model should I pick?

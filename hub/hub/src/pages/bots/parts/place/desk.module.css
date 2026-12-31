@@ -1,0 +1,477 @@
+/* An open Bot: two calm lines on the page's own ground (who it is, then its places and its computer), and one surface under
+   them that holds the place. The parts stay siblings in the pane (its own rules count on that); a grid puts them in order. */
+.desk {
+  --steps: var(--pro-card, var(--own-steps));
+  --own-steps: polygon(12px 0, calc(100% - 12px) 0, calc(100% - 12px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 12px, 100% 12px, 100% calc(100% - 12px), calc(100% - 4px) calc(100% - 12px), calc(100% - 4px) calc(100% - 4px), calc(100% - 12px) calc(100% - 4px), calc(100% - 12px) 100%, 12px 100%, 12px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 12px), 0 calc(100% - 12px), 0 12px, 4px 12px, 4px 4px, 12px 4px);
+}
+
+.unseen {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* The head is the kit's (chat/ChatHead). The name keeps its letters; the job gives way first, and alone while it has any room:
+   a name that is short of a part of a pixel already loses letters. */
+[data-chat-head] .about { flex: 0 1000000 auto; white-space: nowrap; }
+
+/* The menu and the name's arrow lead to the other Bots: no way back above the head. */
+[data-detail-scroll] > span:has(+ .desk.desk) { display: none; }
+
+/* The head's Details button opens that panel; no second handle at the surface's edge. */
+.desk [data-panel-opener] { display: none; }
+
+@container content (width >= 600px) {
+  [data-detail-at='replace']:has(.desk) { padding: 0; }
+
+  .desk.desk {
+    --tabs-sticky-bg: var(--hx-card);
+
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    /* In a low window the place grows and the whole pane scrolls (pane.module.css): its row, and the surface under it, grow with it. */
+    grid-template-rows: auto auto auto auto minmax(auto, 1fr);
+    margin: 0 var(--sp-6) var(--sp-4);
+    overflow: hidden auto;
+  }
+
+  .desk.desk > [data-chat-head] { grid-area: 1 / 1; }
+  .desk[data-side] { grid-template-columns: minmax(0, 1fr) clamp(320px, 100% - 1592px, 420px); column-gap: var(--sp-4); } /* as ../../one/one.module.css */
+  .desk[data-side] > [data-chat-head], .desk[data-side] > .places { grid-column: 1 / -1; }
+  .desk > .side { grid-area: 3 / 2 / 6 / 3; }
+  .desk > .places { grid-area: 2 / 1; }
+  .desk > .notes { grid-area: 3 / 1; }
+  .desk > .ask { grid-area: 4 / 1; }
+  .desk > [data-pane-tab] { grid-area: 5 / 1; }
+
+  .plate {
+    position: relative;
+    z-index: 0;
+    grid-area: 3 / 1 / 6 / 2;
+    background: color-mix(in srgb, var(--hx-ink) 17%, var(--hx-bg));
+    clip-path: var(--steps);
+    pointer-events: none;
+  }
+
+  .plate::after {
+    position: absolute;
+    inset: 1px;
+    background: var(--hx-card);
+    clip-path: var(--steps);
+    content: '';
+  }
+
+  /* Under the messages: the chat's own ground (kit/chat/bubbles.module.css). */
+  .plate[data-chat-ground]::after { background: var(--chat-ground); }
+
+  /* The open tab and the corner under it are of one piece with that ground. */
+  .desk.desk:has(> .plate[data-chat-ground]) { --open-ground: var(--chat-ground); }
+
+  .desk > .notes,
+  .desk > .ask,
+  .desk > [data-pane-tab] { z-index: 1; }
+
+  /* The surface's upper start corner, straight while the first place is open (the kit's joinedTabs: over, corner). It lies on the whole
+     surface, as the plate does: in the notes' row alone it gave that empty row its own height, a gap over the messages. */
+  .desk > .corner { grid-area: 3 / 1 / 6 / 2; }
+
+  /* The thread reaches the surface's edges and is cut along them; the log's head stands on its upper edge for good, and the messages
+     go away under its line. The column stays where it was. */
+  .desk [data-activity] > [data-thread] { --side: var(--sp-5); --reach: var(--side); clip-path: var(--steps); margin-inline: calc(-1 * var(--side)) calc(-1 * var(--reach)); padding-inline: var(--side) calc(var(--sp-2) + var(--reach)); }
+
+  @container bot-pane (width <= 640px) { .desk [data-activity] > [data-thread] { --side: var(--sp-3); } } /* the pane's own sides there */
+
+  /* With nothing above it (the hint about alerts can stand there) it starts on the edge. */
+  .desk [data-activity] > :is([data-thread]:first-child, [data-outline-lane]:first-child + [data-thread]) { margin-block-start: calc(-1 * var(--sp-4)); }
+  .desk [data-activity][data-inspecting] > [data-thread] { --reach: var(--sp-4); } /* the gap to the panel beside it */
+
+  /* (In a low pane, which scrolls as one, it comes and goes as on a phone: ../pane.module.css.) */
+  @container bot-pane (not ((height < 440px) or ((width <= 640px) and (height < 520px)))) {
+    .desk [data-activity] [data-log-head][data-log-head] { --stays: 1; opacity: 1; pointer-events: auto; }
+  }
+
+  /* The list of requests starts on that head's line. */
+  .desk [data-activity] { --outline-beside: -8px; --outline-gap: 24px; --outline-below: 36px; }
+
+  /* Under the hint the thread keeps its gap. */
+  @supports (top: anchor(--hint bottom, 0)) { .desk [data-activity]:has(> * + [data-outline-lane]) { --outline-beside: 24px; --outline-below: 68px; } }
+
+  /* The head's button with this very sign opens and closes the side panel: once is enough. */
+  .desk [data-side-panel] > :first-child > :last-child > button:last-child:not(:only-child) { display: none; }
+
+  /* Details and the Feed stand on the same surface: its line and its corners stay whole. */
+  .desk [data-details-panel],
+  .desk [data-feed-panel] { background: transparent; }
+  .desk [data-details-panel] > * { background: transparent; }
+  .desk [data-pane-tab] { margin: 1px; }
+}
+
+/* A phone has no surface: the messages lie on the chat's ground themselves, from edge to edge of the screen (an image of the border
+   reaches out over the page's sides and gives nothing to scroll). */
+@container content (width < 600px) {
+  .desk > [data-pane-tab='activity'] { border-image: linear-gradient(var(--chat-ground) 0 0) fill 0 / 0 / 0 100vmax; }
+
+  @media (forced-colors: active) { .desk > [data-pane-tab='activity'] { border-image: none; } }
+}
+
+/* A line without words keeps no place for its picture: what still works starts on the thread's edge. */
+.desk [data-activity-line]:not([data-tone]) > :first-child { display: none; }
+.desk [data-activity-line]:not([data-tone]) [data-bg-work] { position: relative; inset-inline-start: -8px; }
+
+/* The narrowest line: its words and the button behind them, whole. Between them the running time left the words a few letters and
+   pushed the button's arrow into itself; the Tasks tab has every task's time. */
+@container actline (width < 330px) {
+  .desk [data-activity-line][data-tone] [data-bg-work] { flex: none; }
+  .desk [data-activity-line][data-tone]:has([data-bg-work]) [data-line-time] { display: none; }
+}
+
+/* The message box is as wide as the messages above it. */
+.desk [data-say-dock] [data-message-box] { inline-size: calc(100% + 2 * var(--sp-3)); max-inline-size: none; margin-inline: calc(-1 * var(--sp-3)); padding-inline: 0; }
+
+/* ── What it is for, and behind it what it is set to ── */
+.about.about {
+  min-inline-size: 0;
+  max-inline-size: 640px;
+  color: var(--hx-muted-text);
+  font: 400 14px/20px var(--font-text);
+}
+
+.about.about:hover { color: var(--hx-ink); }
+.aboutBody { display: flex; flex-direction: column; gap: var(--sp-3); }
+
+/* Name at the start, setting at the end, each opening its setting. */
+.facts { margin: 0; }
+.facts > div { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); min-block-size: 40px; }
+.facts > div + div { border-block-start: 1px solid var(--hx-line-2); }
+.facts dt { flex: none; color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); }
+.facts dd { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0 var(--sp-2); min-inline-size: 0; margin: 0; font: 500 14px/20px var(--font-text); }
+.facts dd a { color: var(--hx-ink); }
+
+/* ── The places ── */
+.places {
+  display: flex;
+  align-items: stretch;
+  box-sizing: border-box;
+  min-inline-size: 0;
+  block-size: 48px;
+  overflow: auto hidden;
+  scrollbar-width: none;
+}
+
+/* Nine words in one line: a little closer than the kit's tabs, and at the end the room for the open one's foot. */
+.list { --tab-pad: var(--sp-3); display: flex; flex: none; gap: var(--sp-half); padding-inline-end: var(--sp-2); }
+.list:focus { outline: none; }
+
+.place,
+.way {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0 var(--sp-2);
+  border: 0;
+  background: none;
+  color: var(--hx-muted-text);
+  font: 500 14px/20px var(--font-text);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.place { cursor: pointer; }
+
+.place:hover,
+.way:any-link:hover { color: var(--hx-ink); }
+
+/* How a place is joined to the surface under it: the kit's joinedTabs. Settings opens over the page and is no tab. */
+.places > .place:focus-visible,
+.way:focus-visible { outline: 2px solid var(--hx-focus); outline-offset: -5px; }
+
+.count,
+.waits {
+  min-inline-size: var(--count-size);
+  box-sizing: border-box;
+  padding-inline: var(--sp-1);
+  border-radius: var(--pro-count, var(--r-swatch));
+  background: var(--hx-selected);
+  color: var(--hx-ink);
+  font: var(--count-font);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.waits { background: var(--hx-acc); color: var(--hx-acc-ink); }
+.marks { display: inline-flex; gap: var(--sp-1); }
+.marks > span { position: relative; display: inline-flex; }
+
+.marks > [data-dot='warn']::after,
+.marks > [data-dot='danger']::after {
+  position: absolute;
+  inset-block-start: -2px;
+  inset-inline-end: -2px;
+  inline-size: 8px;
+  block-size: 8px;
+  background: var(--sign-needs);
+  content: '';
+}
+
+.marks > [data-dot='danger']::after { background: var(--sign-failed); }
+
+/* ── Its computer, at the end of the same line ── */
+.end { display: flex; flex: none; align-items: stretch; margin-inline-start: auto; }
+.machine { display: flex; align-items: stretch; }
+
+/* The "..." of the computer is no place of full height: in the middle of the line, with room for its focus ring before the line's edge. */
+.machine:has(> button) { padding-inline-end: var(--sp-1); }
+.machine > button { align-self: center; }
+.end .way:last-child { padding-inline-end: 0; }
+.off { color: var(--hx-muted-text); font-weight: 400; }
+
+/* ── Beside the place ── */
+.side { display: flex; flex-direction: column; gap: var(--sp-4); min-block-size: 0; }
+
+/* What it has in hand is as high as what stands in it; in a low window it gives way and scrolls inside. The update over it is always whole. */
+.side > :is(:first-child:not(.update), .update + *) { flex: 0 1 auto; min-block-size: 0; }
+.side > :is(:first-child:not(.update), .update + *) > :last-child { min-block-size: 0; overflow: hidden auto; scrollbar-width: thin; }
+.side > .update,
+.side > :last-child:not(:first-child, .update + *) { flex: none; }
+
+/* With the update over them there is no room in a low window for a part that scrolls: the column scrolls as one. */
+@media (height < 800px) {
+  .updates { overflow: hidden auto; scrollbar-width: thin; }
+  .updates.updates.updates > * { flex: none; }
+}
+
+/* While more follows below, its lower edge fades, as a long line of code does at its side (kit/data/Ids): a bar that lies over the page is not
+   drawn until something moves. When everything fits the timeline is inactive and nothing is pale. */
+@keyframes side-fade {
+  0%, 97% { --scroll-fade: var(--sp-7); }
+  100% { --scroll-fade: 0px; }
+}
+
+@supports (animation-timeline: scroll()) {
+  .side > :is(:first-child:not(.update), .update + *) > :last-child {
+    animation: side-fade linear both;
+    animation-timeline: scroll(self);
+    mask-image: linear-gradient(to top, transparent, var(--hx-ink) var(--scroll-fade));
+  }
+}
+
+/* On top of an open panel: the panel has the frame, one line parts the two. */
+.inPanel.inPanel { flex: none; margin: var(--sp-3); }
+
+/* The same over the message box: a plate like the Feed's row there (../pane.module.css). Its words wrap and are never cut; its buttons keep
+   theirs whole, and on a phone they stand under them. */
+.updateRow.updateRow.updateRow {
+  box-sizing: border-box;
+  flex-wrap: nowrap;
+  border: var(--bw) solid light-dark(color-mix(in srgb, var(--hx-acc-edge) 55%, var(--hx-card)), color-mix(in oklab, var(--hx-acc) 34%, var(--hx-card))); /* the frame of Needs you (kit/look/Lit.module.css) */
+  background: var(--hx-card);
+}
+
+.updateRow.updateRow.updateRow > svg { align-self: center; }
+.lamp.lamp { display: inline-block; margin-inline-end: var(--sp-1); vertical-align: -2px; }
+.updateRow strong { color: var(--hx-title); font-weight: 600; }
+.updateRow.updateRow > :last-child { flex: none; max-inline-size: none; }
+
+@container (width < 600px) {
+  .updateRow.updateRow.updateRow { flex-wrap: wrap; }
+}
+
+.quiet { margin: 0; color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); }
+.group { display: flex; flex-direction: column; gap: var(--sp-1); margin-block-start: var(--sp-1); padding-block-start: var(--sp-3); border-block-start: 1px solid var(--hx-line); }
+.groupHead { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); min-block-size: 28px; }
+.groupHead > h3 { min-inline-size: 0; margin: 0; color: var(--hx-title); font: 600 14px/20px var(--font-text); overflow-wrap: anywhere; }
+.groupHead > :not(h3) { flex: none; white-space: nowrap; }
+.when { color: var(--hx-muted-text); font-size: 13px; }
+
+/* ── The question ── The kit takes a press on Allow only once the button has stood still, and only with the whole command
+   on screen. It looks ready from the start; a press that comes too early still allows nothing. */
+.desk.desk.desk [data-ask-gate] button[data-allows][data-standing]:first-child,
+.desk.desk.desk [data-gate-reads] [data-ask-gate] button[data-allows]:first-child {
+  --plate: var(--hx-acc);
+  --plate-line: var(--hx-btn-primary-line);
+
+  color: var(--hx-acc-ink);
+  cursor: default;
+  opacity: 1;
+}
+
+.notes { padding-block-start: var(--sp-3); }
+.ask { min-inline-size: 0; }
+
+/* What waits, on every place but Messages: one quiet line at the top of the surface, with a line under it instead of a box. */
+.desk.desk > .ask { padding-block: var(--sp-1); border-block-end: 1px solid var(--hx-line); }
+.desk.desk > .ask [data-needs-bar] { margin: 0; padding-inline: 0; border: 0; border-radius: 0; background: none; }
+.desk.desk > .ask [data-needs-bar]::before { flex: none; inline-size: 8px; block-size: 8px; background: var(--sign-needs); content: ''; }
+
+/* Tasks, Link and keys, and a list of files: each part is a stepped card with one kind of head, as on Chat apps. */
+.desk.desk > :is([data-pane-tab='work'], [data-pane-tab='link'], [data-pane-tab='files']) section[data-hub-section='']:not([data-list-home], :has(> [data-parts] > [data-empty])) {
+  --panel-surface: transparent;
+  --panel-inset: 20px;
+  --list-ground: var(--hx-card);
+
+  position: relative;
+  isolation: isolate;
+  overflow: visible;
+  padding-block-end: var(--sp-2);
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.desk.desk > :is([data-pane-tab='work'], [data-pane-tab='link'], [data-pane-tab='files']) section[data-hub-section='']:not([data-list-home])::before,
+.desk.desk > :is([data-pane-tab='work'], [data-pane-tab='link'], [data-pane-tab='files']) section[data-hub-section='']:not([data-list-home])::after {
+  position: absolute;
+  z-index: -1;
+  clip-path: var(--steps);
+  content: '';
+  pointer-events: none;
+}
+
+.desk.desk > :is([data-pane-tab='work'], [data-pane-tab='link'], [data-pane-tab='files']) section[data-hub-section='']:not([data-list-home])::before { inset: 0; background: color-mix(in srgb, var(--hx-ink) 17%, var(--hx-card)); }
+.desk.desk > :is([data-pane-tab='work'], [data-pane-tab='link'], [data-pane-tab='files']) section[data-hub-section='']:not([data-list-home])::after { inset: 1px; background: var(--hx-card); }
+.desk.desk > :is([data-pane-tab='work'], [data-pane-tab='link'], [data-pane-tab='files']) section[data-hub-section=''] > header { padding-block: var(--sp-3); }
+.desk.desk > :is([data-pane-tab='work'], [data-pane-tab='link'], [data-pane-tab='files']) section[data-hub-section=''] > header h2 { font: var(--t-group); font-size: 20px; line-height: 28px; }
+
+/* The card's own edge ends the last row. */
+.desk.desk > :is([data-pane-tab='work'], [data-pane-tab='link'], [data-pane-tab='files']) section[data-hub-section=''] table tbody:last-child > tr:last-child > td { border-block-end: 0; }
+
+/* Manage all Bots: a row begins with the Bot's face. */
+.named { display: inline-flex; align-items: center; gap: var(--sp-3); min-inline-size: 0; max-inline-size: 100%; vertical-align: middle; }
+.named > :last-child { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* A narrower line keeps all six places and the ways into the computer in sight: first the ways are signs only, then the places are
+   words only. The room inside a tab stays. */
+@container content (600px <= width < 1180px) {
+  .places .place.place.place, .way { gap: 6px; }
+  .way { padding-inline: 7px; }
+  .marks, .wayWord { display: none; }
+}
+
+/* Measured, not told from the width: the words are longer in some languages (Places.tsx). */
+@container content (width >= 600px) {
+  .places[data-words] .place > :first-child:not(:only-child) { display: none; }
+}
+
+/* A narrow head: the name keeps its letters. The computer stands in the bar above and in the summary behind the job's arrow. */
+@container content (600px <= width < 800px) {
+  .desk > [data-chat-head='wide'] h2 { flex: none; max-inline-size: 45%; }
+  .desk > [data-chat-head='wide'] h2 ~ p { display: none; }
+}
+
+/* ── Phone: the head line and the message box stay, the talk (or the open place) goes by between them. ── */
+@container content (width < 600px) {
+  .desk > [data-chat-head] {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: calc(var(--z-sticky) + 1);
+    margin: calc(-1 * var(--sp-3)) calc(-1 * var(--pad-page)) 0;
+  }
+
+  /* A place has no second line in its head: its name stands in the middle. */
+  .desk [data-slim-title]:disabled { grid-template: 'face name' auto / auto minmax(0, 1fr); }
+  .desk.desk [data-say-dock] {
+    position: sticky;
+    inset-block-end: 0;
+    margin-inline: calc(-1 * var(--pad-page));
+    padding: var(--sp-2) var(--pad-page) 0;
+    background: var(--chat-ground);
+  }
+
+  /* The talk has the whole screen: it scrolls in its own box, and the message box stands at the bottom however short it is. */
+  .desk.desk[data-screen] {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    block-size: 100dvh;
+    min-block-size: 0;
+    margin-block: calc(-1 * var(--sp-3)) calc(-1 * var(--sp-4));
+  }
+
+  .desk[data-screen] > [data-chat-head] { margin-block-start: 0; }
+  .desk[data-screen] > [data-pane-tab] { display: flex; flex: 1 1 0; flex-direction: column; min-block-size: 0; padding-block: 0; }
+  .desk.desk[data-screen] [data-activity] { flex: 1 1 0; block-size: auto; min-block-size: 0; }
+  .desk.desk[data-screen] [data-activity] > :first-child { min-block-size: 0; }
+
+  .plate { display: none; }
+
+  /* The places in one line right under the head, in words, pushed sideways; one thin line under both. */
+  .desk > [data-chat-head='narrow'] > * { border-block-end-color: transparent; }
+
+  .desk.desk > .places {
+    --tab-bleed: var(--pad-page);
+    --tab-start-line: 0px;
+
+    position: sticky;
+    inset-block-start: 56px;
+    z-index: var(--z-sticky);
+    flex: none;
+    block-size: 44px;
+    margin-inline: calc(-1 * var(--pad-page));
+    background: var(--hx-bg);
+    overscroll-behavior-x: contain;
+    scroll-padding-inline: var(--sp-6);
+  }
+
+  .places .place { min-inline-size: 44px; justify-content: center; }
+  .places .place > :first-child:not(:only-child) { display: none; }
+  .places > .place:last-child { margin-inline-end: 6px; }
+
+  /* Where more follows, the edge fades. */
+  .places[data-more]::before,
+  .places[data-more]::after {
+    --from: left;
+
+    position: sticky;
+    inset-inline: 0;
+    z-index: 2; /* over the open place too */
+    flex: none;
+    inline-size: 24px;
+    background: linear-gradient(to var(--from), transparent, var(--hx-bg));
+    content: '';
+    pointer-events: none;
+  }
+
+  .places[data-more]::before { margin-inline-end: calc(-1 * var(--sp-6)); }
+  .places[data-more]::after { --from: right; margin-inline-start: calc(-1 * var(--sp-6)); }
+  .places[data-more]:dir(rtl)::before { --from: right; }
+  .places[data-more]:dir(rtl)::after { --from: left; }
+  .places[data-more='end']::before,
+  .places[data-more='start']::after { opacity: 0; }
+}
+
+/* In the summary (a phone's sheet) the computer is a row of its own, each way as large as a thumb. */
+.aboutBody .machine { gap: var(--sp-2); }
+.aboutBody .way { min-block-size: 44px; padding: 0 var(--sp-3); border: 1px solid var(--hx-line); border-radius: var(--r-1); color: var(--hx-ink); }
+
+/* All Bots as a list: the same stepped card. The search field, the head row and the group arrows begin at one edge. */
+.listCard.listCard {
+  --steps: var(--pro-card, var(--own-steps));
+  --own-steps: polygon(12px 0, calc(100% - 12px) 0, calc(100% - 12px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 12px, 100% 12px, 100% calc(100% - 12px), calc(100% - 4px) calc(100% - 12px), calc(100% - 4px) calc(100% - 4px), calc(100% - 12px) calc(100% - 4px), calc(100% - 12px) 100%, 12px 100%, 12px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 12px), 0 calc(100% - 12px), 0 12px, 4px 12px, 4px 4px, 12px 4px);
+
+  isolation: isolate;
+  overflow: visible;
+  padding: var(--sp-1);
+  border: 0;
+  background: none;
+}
+
+/* The look sets both on the list itself; its parts read them here. */
+.listCard.listCard > * { --list-bar-inset: 16px; --list-paper: var(--hx-card); }
+.listCard > [data-table-edge] { display: none; }
+
+.listCard::before,
+.listCard::after {
+  position: absolute;
+  z-index: -1;
+  clip-path: var(--steps);
+  content: '';
+  pointer-events: none;
+}
+
+.listCard::before { inset: 0; background: color-mix(in srgb, var(--hx-ink) 17%, var(--hx-card)); }
+.listCard::after { inset: 1px; background: var(--hx-card); }

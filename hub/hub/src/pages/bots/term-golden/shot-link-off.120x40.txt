@@ -3,14 +3,14 @@
  Computers             │  Chief  ! 1 task needs approval · 1 working                                    [Settings] [⋯]█
  Files                 │  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off                  █
 ▌Bots                  │                                                                                              █
- Email               3 │   Messages 1 waiting   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys       █
- Domains               │  ───────────────────────────────────────────────────────────────────────━━━━━━━━━━━━━━━──────█
- Board                 │    │ ◆ Chief waits for your OK: Run a command that changes files in the shop repos… [Show]   █
+ Email               3 │   Messages 1 waiting   Tasks · 2   Files   Chat apps !!‖   Link and keys                     █
+ Domains               │  ─────────────────────────────────────────────────────────━━━━━━━━━━━━━━━────────────────────█
+ Board                 │    │ ◆ Chief waits for your OK: Run a command that changes files in the my-app rep… [Show]   █
  Demo                  │                                                                                              █
  Vault                 │    ── Access by link ──────────────────────────────────────────────────────────────────────  █
                        │                                                                                              █
-On atlas ▾             │      https://chief-shop-bot.hoody.bot ● Link off                           [Copy address]    █
- Programs              │        Visitors  Can come in with a key once the link is active                              █
+On atlas ▾             │      https://chief-my-app-bot.hoody.bot ● Link off                         [Copy address]    █
+ Programs & apps       │        Visitors  Can come in with a key once the link is active                              █
  Schedules             │                                                                                              █
  Scripts               │      1  Turn the link on                                                                     █
  Logs                  │          ▷ Turn link on                                                                      █
@@ -22,7 +22,7 @@ On atlas ▾             │      https://chief-shop-bot.hoody.bot ● Link off 
                        │                                                                                              █
                        │    ── Keys ────────────────────────────────────────────────────────────── [+ New key] [⋯] ─  █
                        │    3 of 20 keys                                                                              ▀
-                       │      website widget ● Active Only chat 1 allowed IP Never expires Used by the shop widget ⋯
+                       │      my-app chat ● Active Only chat 1 allowed IP Never expires Chat on the my-app page    ⋯
                        │
 Account                │      ci checks ● Paused Full access Any IP Never expires                                  ⋯
  Plans & Billing       │
@@ -33,7 +33,7 @@ Account                │      ci checks ● Paused Full access Any IP Never ex
  Account               │    ── Addresses ─────────────────────────────────────────────── [Limits and websites] [⋯] ─
                        │    Send the address and key separately.
  + Rent servers        │      Chat page                                                                     [Copy] ⋯
- Guide                 │      https://chief-shop-bot.hoody.bot/
+ Guide                 │      https://chief-my-app-bot.hoody.bot/
  Support             2 │       · Browser · Open in a browser and paste the key to chat.
                        │
 hub.example.test       │      OpenAI-compatible                                                             [Copy] ⋯

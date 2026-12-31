@@ -55,6 +55,114 @@ describe('useRunOpen', () => {
     await act(async () => { await m.capabilities(); });
     expect(calls.length).toBe(n);
   });
+  describe('an Open under way', () => {
+    /** An Open whose first two reads (what the computer can do) are held back until `answer`; both then say it can open apps. */
+    async function underWay() {
+      boot();
+      act(() => { setTarget(TARGET); });
+      let answer!: () => void;
+      const first = new Promise<void>((r) => { answer = r; });
+      const signals: Array<AbortSignal | null | undefined> = [];
+      onFetch(async (c, signal) => {
+        signals.push(signal);
+        if (!c.url.includes('/capabilities')) return { status: 404, body: { code: 'NO_CANDIDATES' } };
+        await first;
+        return { status: 200, body: c.url.includes('-run-1.')
+          ? { service: 'run', features: { args: true, pass_env: true, launch_tag: true, launch_env: true } }
+          : { service: 'terminal', features: { exclusive_create: true, require_staged: true, incarnation: true, tracked_exec: true, effective_uid: true } } };
+      });
+      const { result, unmount } = renderHook(() => useRunOpen());
+      await act(flush);
+      const m = result.current!;
+      const done = m.open({ app: 'firefox' });
+      await act(flush);
+      expect(calls).toHaveLength(2);
+      return { m, done, answer, unmount, signals, resolved: () => calls.some((c) => c.url.includes('/api/v1/run/resolve')) };
+    }
+
+    it('runs on when its view goes; once it is done the machine sends nothing more', async () => {
+      const { m, done, answer, unmount, signals, resolved } = await underWay();
+      unmount();
+      expect(signals.some((x) => x?.aborted)).toBe(false);
+      answer();
+      const r = await done;
+      // It went on past the first answers, to the resolve; not cut off as an unreachable computer.
+      expect(resolved()).toBe(true);
+      expect(r.code).not.toBe('unreachable');
+      const n = calls.length;
+      await m.capabilities();
+      expect(calls).toHaveLength(n);
+    });
+    it('while it runs on, a read of the view that went is ended and a new Open is refused unsent', async () => {
+      const { m, done, answer, unmount, signals } = await underWay();
+      const read = m.capabilities();
+      await act(flush);
+      expect(calls).toHaveLength(4);
+      unmount();
+      // The two of the Open go on, the two of the read are over.
+      expect(signals.map((x) => !!x?.aborted)).toEqual([false, false, true, true]);
+      const late = await m.open({ app: 'gimp' });
+      expect(late.notSent).toBe(true);
+      expect(calls).toHaveLength(4);
+      answer();
+      await Promise.all([done, read]);
+    });
+    it('ends at an account or realm switch: nothing more is sent', async () => {
+      const { done, answer, resolved } = await underWay();
+      act(() => { bump('switch'); setTarget(TARGET); });
+      answer();
+      expect((await done).notSent).toBe(true);
+      expect(resolved()).toBe(false);
+    });
+    it('a press that waits holds the machine: its Open leaves although the view went meanwhile, and nothing after its release', async () => {
+      const { m, done, answer, unmount } = await underWay();
+      answer();
+      await done;
+      const kept = m.keep!()!;
+      const n = calls.length;
+      unmount();
+      const late = await m.open({ app: 'gimp' });
+      expect(late.notSent).toBe(true);
+      expect(calls).toHaveLength(n);
+      expect(m.keep!()).toBeNull();
+      await kept.open({ app: 'gimp' });
+      expect(calls.length).toBeGreaterThan(n);
+      // A hold taken from it goes on alone.
+      const next = kept.keep()!;
+      kept.release();
+      kept.release();
+      expect(kept.keep()).toBeNull();
+      const n2 = calls.length;
+      expect((await kept.open({ app: 'gimp' })).notSent).toBe(true);
+      expect(calls).toHaveLength(n2);
+      await next.open({ app: 'gimp' });
+      expect(calls.length).toBeGreaterThan(n2);
+      next.release();
+      const n3 = calls.length;
+      expect((await next.open({ app: 'gimp' })).notSent).toBe(true);
+      expect(calls).toHaveLength(n3);
+    });
+    it('a hold sends nothing after an account or realm switch, its view gone or not', async () => {
+      const { m, done, answer, unmount } = await underWay();
+      answer();
+      await done;
+      const kept = m.keep!()!;
+      const n = calls.length;
+      unmount();
+      act(() => { bump('switch'); setTarget(TARGET); });
+      expect((await kept.open({ app: 'gimp' })).notSent).toBe(true);
+      expect(calls).toHaveLength(n);
+      kept.release();
+    });
+    it('ends at a switch also when its view went before that', async () => {
+      const { done, answer, unmount, resolved } = await underWay();
+      unmount();
+      act(() => { bump('switch'); setTarget(TARGET); });
+      answer();
+      expect((await done).notSent).toBe(true);
+      expect(resolved()).toBe(false);
+    });
+  });
 
   describe('explicit target', () => {
     const OTHER: Target = { project: { id: 'p2' }, container: { id: 'c2', server_name: 'sv2' } };

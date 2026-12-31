@@ -57,7 +57,7 @@ vi.mock('../files/links', async (orig) => {
       disk.read.push(`${c.id}:${path}`);
       await disk.wait;
       if (disk.down) throw { kind: 'unreachable' };
-      if (path === '/dump.sql' && disk.sizes['dump.sql'] !== 2_000_000) throw { kind: 'too_large' };
+      if (path === '/home/dump.sql' && disk.sizes['dump.sql'] !== 2_000_000) throw { kind: 'too_large' };
       return new TextEncoder().encode(`id,total\n${c.id.slice(-1)},20\n`);
     },
   };
@@ -138,9 +138,9 @@ describe('the message holds the person\'s words and the files, nothing else', ()
     expect(Object.keys(posts()[0]!.body as object)).toEqual(['attachments']);
     expect(JSON.stringify(posts()[0]!.body)).not.toMatch(/64f0c0ffee|atlas|"\//);
   });
-  it('the menu offers no mention', () => {
+  it('the menu offers one mention, the box\'s own "@"', () => {
     show();
-    expect(menu().textContent).not.toMatch(/Mention/);
+    expect(menu().textContent?.match(/Mention/g)).toEqual(['Mention']);
   });
   it.each([['its size is known: nothing is read', 48_200_000, 0], ['its size is known only as it is read', null, 1]] as const)(
     'one that is too large says how large a file may be, and what does work today (%s)', async (_what, size, reads) => {
@@ -174,7 +174,7 @@ describe('the message holds the person\'s words and the files, nothing else', ()
     if (closed) await act(async () => { view.rerender(<p>Tasks</p>); });
     await act(async () => { view.rerender(at({ ...policy, any_type_owner: true })); });
     await inBox('dump.sql');
-    expect(disk.read).toEqual([`${OWN}:/dump.sql`]);
+    expect(disk.read).toEqual([`${OWN}:/home/dump.sql`]);
     expect(screen.queryByText(/“dump\.sql”.*too large/)).toBeNull();
   });
 
@@ -227,7 +227,7 @@ describe('the message holds the person\'s words and the files, nothing else', ()
       await act(async () => { view.rerender(at({ ...any, max_files_per_message: 3 })); });
       await act(async () => { go(); });
       await inBox('dump.sql');
-      expect(disk.read).toEqual([`${OWN}:/dump.sql`]);
+      expect(disk.read).toEqual([`${OWN}:/home/dump.sql`]);
       expect(box()!.textContent!.split('dump.sql')).toHaveLength(2);
     });
   });

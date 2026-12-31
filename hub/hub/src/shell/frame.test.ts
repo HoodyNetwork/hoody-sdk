@@ -40,11 +40,14 @@ describe('one source for the frame lengths', () => {
   });
   it('the phone top bar: tokens.css keeps 48 px below PHONE_TOPBAR_BELOW', () => {
     const block = new RegExp(`@media \\(width < ${PHONE_TOPBAR_BELOW}px\\)\\s*\\{\\s*:root\\s*\\{([^}]*)\\}`).exec(TOKENS_CSS)?.[1] ?? '';
-    expect(block).toMatch(/--topbar-h:\s*48px;/);
+    expect(block).toMatch(/--topbar-h:\s*var\(--topbar-phone\);/);
+    expect(rootPx('--topbar-phone')).toBe(48);
+    expect(FRAME_FIXED.phoneTopbarH).toBe(48);
   });
   it('the shell files hold no copy of the numbers: the controller reads the kit\'s frame module and frame.ts', () => {
     for (const f of ['controller.ts', 'regions.tsx', 'AppShell.tsx', 'frame.ts']) {
-      const src = read(f);
+      // A time (DRAWER_OUT_MS = 400) is no length of the frame.
+      const src = read(f).replace(/\b[A-Z_]+_MS = \d+;/g, '');
       expect(src, f).not.toMatch(/\b(?:OVERLAY_PAGE_MIN|RAIL_W|RAIL_SNAP|SIDEBAR_PAGE_MIN|SIDEBAR)\s*=\s*[\d{]/);
       expect(src, f).not.toMatch(/\b(?:288|480|128|360|400)\b/);
     }

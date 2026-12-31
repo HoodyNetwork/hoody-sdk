@@ -1,0 +1,14 @@
+{
+  "title": "Kendiliğinden başlayan işler",
+  "why": "Komutlar, web istekleri ve ajan görevleri, belirlediğiniz saatte bilgisayarınızda çalışır.",
+  "list": "Sırada ne var",
+  "one": "Veritabanını yedekle ve kopyayı dene",
+  "one.line": "Her gece saat 2’de",
+  "one.next": "5 saat sonra",
+  "two": "Gerçek tarayıcıda canlı sitede oturum aç",
+  "two.line": "Her saat. Başarısız olursa size yazar",
+  "two.next": "12 dakika sonra",
+  "three": "Açık bir issue'yu düzelt, pull request gönder",
+  "three.line": "Her sabah 6'da",
+  "three.next": "9 saat sonra"
+}

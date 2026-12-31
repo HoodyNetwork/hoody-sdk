@@ -10,7 +10,7 @@
  Vault                 │     Protects the domain from moving to another provider for 60 days after the owner changes.
                        │ ( ) Allow moving within 60 days
 On atlas ▾             │     Skip the 60-day transfer lock so the domain can move sooner if the registry allows it.
- Programs              │
+ Programs & apps       │
  Schedules             │ Your account password
  Scripts               │ │ ______________
  Logs                  │

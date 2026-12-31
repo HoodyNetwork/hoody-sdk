@@ -1,374 +1,231 @@
-/* The well's corner, its inner corner (the corner less the line) and a control's corner (--r-1, which a "here" pulse
-   rounds by). Registered as lengths, so a look's unitless 0 (the default look's --r-0, Swiss's --r-1) resolves to 0px:
-   every max() and inset that reads them stays valid in every look. */
-@property --faq-mark-r {
-  syntax: '<length>';
-  inherits: true;
-  initial-value: 0;
+/* A page's questions: the panel of the head's "?" (a drawer; a phone's sheet), and the peek of a FaqLink. */
+
+/* A box of the page that held nothing but the questions is gone with them: no empty strip, no gap. */
+:where(div):has(> [data-faq-home]:only-child) {
+  display: none;
 }
 
-@property --faq-r {
-  syntax: '<length>';
-  inherits: true;
-  initial-value: 0;
+.alone {
+  display: flex;
+  justify-content: flex-end;
 }
 
-@property --faq-in-r {
-  syntax: '<length>';
-  inherits: true;
-  initial-value: 0;
+/* The panel stands at the page's edge and the page beside it stays in full light: one asks about what one sees. */
+div:has(> .panel) {
+  background: none;
 }
 
-/* The page's last block: closed, one quiet row; open, one card with the questions. Where its column has free height, that
-   goes above it. */
-.faq {
-  --ring-gap: var(--hx-faq-well);
-  --focus-ring: 0 0 0 2px var(--ring-gap), 0 0 0 4px var(--hx-focus);
+/* Our Bot stands in the head alone and at its full size, on a phone and beside the back arrow too: the title is one short
+   word (windowSky.css sends the picture of a narrow window away, WindowHeading halves it). */
+.panel [data-window-land] {
+  display: none;
+}
 
-  container: faq / inline-size;
+@media (height > 650px) and (forced-colors: none) {
+  @container window (width < 540px) {
+    .panel.panel.panel.panel.panel [data-window-head]:has([data-window-art]) {
+      min-block-size: 84px;
+      padding-inline-end: 136px;
+    }
+
+    .panel.panel.panel.panel.panel [data-window-head] [data-window-art] {
+      display: flex;
+      inline-size: auto;
+      block-size: auto;
+      padding-inline-end: 60px;
+    }
+
+    /* Under 360 px too the × stands in the corner, after the Bot. */
+    .panel.panel.panel.panel.panel [data-window-head][data-window-pictured] [data-window-trail] {
+      position: absolute;
+      grid-area: auto;
+      inset-block-start: var(--sp-2);
+      inset-inline-end: var(--sp-2);
+      z-index: var(--z-raised);
+      margin: 0;
+    }
+
+    .panel.panel.panel.panel.panel [data-window-head][data-window-pictured] [data-window-trail] > :last-child {
+      margin: 0;
+    }
+
+    .panel.panel.panel [data-window-art] [data-questions-bot] {
+      inline-size: 64px;
+      block-size: 64px;
+    }
+  }
+}
+
+.about {
+  margin: 0;
+  color: var(--hx-ink);
+  font: var(--t-body);
+}
+
+/* One edge at each side for all of it: field, headings, questions, answers, tables, buttons and lines start and end there. */
+.list {
   display: flex;
   flex-direction: column;
-  min-width: 0;
-  margin-block-start: auto;
-  border: var(--bw) solid var(--hx-faq-border);
-
-  /* A content container's corner, never cut (tokens.css corner roles). Nothing is clipped (a focus ring may stand
-     outside the well): what paints to its edge rounds inside its corner instead (--faq-in-r, the corner less the line),
-     the title bar at the top and the bottom row's cells below. */
-  --faq-mark-r: var(--r-1);
-  --faq-r: var(--r-card);
-  --faq-in-r: max(0px, var(--faq-r) - var(--bw));
-
-  border-radius: var(--r-card);
-  background: var(--hx-faq-well);
-  scroll-margin-block-start: var(--sp-4);
+  gap: var(--sp-7);
+  min-inline-size: 0;
 }
 
-.fold {
-  min-width: 0;
+.group {
+  min-inline-size: 0;
 }
 
-/* The row: the chevron, "Questions" and how many there are. All of it is the press area (.toggle::before), but what
-   the shell puts at the end of an open row (.aside), which takes a line of its own where the row is too narrow. */
-.title {
-  position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-1) var(--sp-2);
-  min-block-size: var(--table-row-h);
-  padding: var(--sp-1) var(--sp-4);
-  border-start-start-radius: var(--faq-in-r);
-  border-start-end-radius: var(--faq-in-r);
-  background: var(--hx-faq-bar-bg);
-  box-shadow: 0 var(--bw) 0 var(--hx-faq-bar-line);
-  color: var(--hx-ink);
+/* A section of the panel: its name, then its questions, each under a thin line. One hand with the questions at the end of Plans
+   (pages/billing/answers): the same sizes, weights and lines. */
+.groupTitle {
+  margin: 0 0 var(--sp-2);
+  color: var(--hx-title);
+  font: 600 16px/24px var(--font-text);
 }
 
-/* Closed, the row is the whole block: no bar, no line under it. */
-.title[data-faq-folded] {
-  border-radius: var(--faq-in-r);
-  background: transparent;
-  box-shadow: none;
+/* The field stays in sight while the questions scroll under it. */
+.find {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: var(--z-raised);
+  margin: calc(-1 * var(--sp-2)) calc(-1 * var(--sp-2)) calc(-1 * var(--sp-2));
+  padding: var(--sp-1) var(--sp-2);
+  background: var(--drawer-body-bg, var(--hx-card));
 }
 
-.title:has(.toggle[data-hovered]) {
-  background: var(--hx-faq-hover);
+/* Nothing shows in the panel's own space above it either. */
+.find::before {
+  position: absolute;
+  inset-block: calc(-1 * var(--sp-7)) 100%;
+  inset-inline: 0;
+  background: inherit;
+  content: '';
 }
 
-.heading {
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  border-block-start: var(--bw) solid var(--hx-line);
+  scroll-margin-block: 72px var(--sp-3);
+}
+
+.asked {
   margin: 0;
   font: inherit;
 }
 
-.toggle {
+.item .row > svg {
+  margin-inline-end: calc(-1 * var(--sp-half)); /* the arrow's own empty side: its point ends on the line's end */
+  transition: rotate var(--dur-enter) var(--ease-out);
+}
+
+.item[data-open] .row > svg {
+  rotate: 180deg;
+}
+
+.fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--dur-enter) var(--ease-out);
+}
+
+.item[data-open] > .fold {
+  grid-template-rows: 1fr;
+}
+
+.folded {
+  min-block-size: 0;
+  overflow: hidden;
+}
+
+.under {
+  padding-block-end: var(--sp-4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fold,
+  .item .row > svg {
+    transition: none;
+  }
+}
+
+/* A question: the whole row is the press; every row has the same height, a long question takes two lines of it. */
+.row,
+.askRow {
   display: flex;
   align-items: center;
-  gap: var(--sp-2);
-  padding: 0;
+  gap: var(--sp-3);
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: var(--hit-narrow);
+  margin: 0;
+  padding: var(--sp-3) 0; /* its words start at the edge of the field's box */
   border: 0;
-  outline: none;
+  border-radius: var(--r-1);
   background: none;
   color: var(--hx-ink);
-  font: var(--t-group);
+  font: var(--fw-regular) 16px/24px var(--font-text);
   text-align: start;
   cursor: pointer;
 }
 
-.toggle::before {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  content: '';
+/* Only the open one stands out, by its weight and its arrow: forced colours show no other sign. */
+.item[data-open] .row {
+  font-weight: var(--fw-medium);
 }
 
-.toggle[data-focus-visible]::before {
-  border-radius: var(--faq-in-r);
-  box-shadow: var(--focus-ring-inset);
+.row > span,
+.askRow > span {
+  flex: 1;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
 
-.chevron {
+.row > svg,
+.askRow > svg {
   flex: none;
-  color: var(--hx-muted);
-  transition: transform var(--dur-press) var(--ease-out);
 }
 
-.toggle[aria-expanded='true'] .chevron {
-  transform: rotate(90deg);
+/* No ground under the pointer, which would stand out past the edge or cut into the words: a line under them. */
+.row:hover > span,
+.askRow:hover > span {
+  text-decoration: underline;
+  text-decoration-thickness: var(--bw);
+  text-underline-offset: 4px;
 }
 
-.count {
-  color: var(--hx-muted-text);
+.row:focus-visible,
+.askRow:focus-visible {
+  outline: 2px solid var(--hx-focus);
+  outline-offset: 2px;
+}
+
+.none {
+  margin: 0;
+  color: var(--hx-ink);
   font: var(--t-body);
-  font-variant-numeric: tabular-nums;
 }
 
-/* Over the press area, so a press on it is its own and never folds the row. */
-.aside {
-  position: relative;
-  max-inline-size: 100%;
-  margin-inline-start: auto;
+/* One row at the foot: "Ask your agent" and "Ask the team"; one under the other where long words need the width. */
+.team {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+  min-inline-size: 0;
 }
 
-.aside:empty {
+/* Where the team cannot be asked, or its button is still on its way, there is no empty foot. */
+.panel footer:has(> .team:empty) {
   display: none;
 }
 
-.panelBody {
-  min-width: 0;
-}
-
-/* Questions under headings: the groups side by side where the card is wide, each a plain column. The headings and the
-   room around the groups tell them apart, so no line runs between their rows. */
-.groups {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--sp-5) var(--sp-6);
-  padding: var(--sp-5) var(--sp-2) var(--sp-4);
-}
-
-.group {
-  min-width: 0;
-}
-
-.groupTitle {
-  margin: 0;
-  padding: 0 var(--sp-4) var(--sp-1);
-  color: var(--hx-muted-text);
-  font: var(--t-small);
-  font-weight: var(--fw-semibold);
-}
-
-@container faq (width >= 860px) {
-  .groups:not([data-groups='1']) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@container faq (width >= 1180px) {
-  .groups[data-groups='3'] {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-/* Questions without headings look the same: one column, or two halves side by side from four questions on. One under the
-   other they are one list, so nothing parts the halves. */
-.groups[data-plain] {
-  row-gap: 0;
-  padding-block: var(--sp-2);
-}
-
-/* A landing puts the item's top at its scroll margin, clear of a sticky head; its "here" pulse fades back to the well
-   (to the plate when the item is open). */
-.item {
-  --here-base: var(--hx-faq-well);
-  --disclosure-title-weight: var(--fw-semibold);
-
-  position: relative;
-  min-inline-size: 0;
-
-  border-end-start-radius: var(--faq-cell-ees, 0);
-  border-end-end-radius: var(--faq-cell-eee, 0);
-  scroll-margin-block-start: var(--sp-4);
-}
-
-/* A question stands in from the card's edges, so an open one is a plate with corners of its own. The two bottom corners
-   are custom properties (--faq-cell-ees, --faq-cell-eee), so the open card's focus overlay and its forced-colours bar
-   follow them. */
-.list > .item {
-  --faq-cell-ees: var(--faq-mark-r);
-  --faq-cell-eee: var(--faq-mark-r);
-
-  border-start-start-radius: var(--faq-mark-r);
-  border-start-end-radius: var(--faq-mark-r);
-}
-
-/* A "here" pulse (here.css, which rounds what it marks by --r-1) keeps the whole well's own corner (never less than
-   --r-1, so the default look pulses as it did). */
-.faq[data-hub-here] {
-  border-radius: max(var(--faq-mark-r), var(--faq-r));
-}
-
-/* An open question and its answer are one card: the plate, and an ink bar down its start. The bar is a background
-   layer, never a shadow: the focus ring is the shadow. */
-.item[data-expanded] {
-  --ring-gap: var(--hx-faq-open-bg);
-  --focus-ring: 0 0 0 2px var(--ring-gap), 0 0 0 4px var(--hx-focus);
-  --here-base: var(--hx-faq-open-bg);
-  --faq-bar: var(--hx-ink);
-
-  background: linear-gradient(to right, var(--faq-bar) var(--hx-faq-bar-w), transparent var(--hx-faq-bar-w)) no-repeat, var(--hx-faq-open-bg);
-}
-
-/* The bar sits at the card's start: on the right in a right-to-left page. */
-.item[data-expanded]:dir(rtl) {
-  background: linear-gradient(to left, var(--faq-bar) var(--hx-faq-bar-w), transparent var(--hx-faq-bar-w)) no-repeat, var(--hx-faq-open-bg);
-}
-
-/* A hovered open question keeps its card's plate and its one bar, which turns to the accent. */
-.faq:not(.quiet) .item[data-expanded]:has(:is(h2, h3, h4, h5, h6) > button[data-hovered]) {
-  --faq-bar: var(--hx-acc);
-}
-
-/* With reduced motion a landing shows here.css's still tint; the card's plate would otherwise hide it. The bar stays. */
-@media (prefers-reduced-motion: reduce) {
-  .item[data-expanded][data-hub-here] {
-    background-color: var(--hx-selected);
-  }
-}
-
-/* The question: wraps, never truncates; the whole row is the hit area, at least 44 px on every pointer. The chevron sits
-   on the first line (3 px down a 20 px line for a 14 px icon), whether the question takes one line or three. */
-.item :is(h2, h3, h4, h5, h6) {
-  padding-inline: var(--sp-2);
-}
-
-.item :is(h2, h3, h4, h5, h6) > button {
-  position: relative;
-  align-items: flex-start;
-  gap: var(--sp-3);
-  min-block-size: var(--table-row-h);
-  padding: var(--sp-3) var(--sp-2);
-  border-radius: var(--r-1);
-  color: var(--hx-ink);
-  font: var(--t-body-strong);
-}
-
-/* Keep the outer gutters clickable while the keyboard ring sits inside the cell. */
-.item :is(h2, h3, h4, h5, h6) > button::before {
-  position: absolute;
-  inset-block: 0;
-  inset-inline: calc(-1 * var(--sp-2));
-  content: '';
-}
-
-.item :is(h2, h3, h4, h5, h6) > button > svg {
-  margin-block-start: calc(var(--sp-half) + var(--bw));
-}
-
-.item[data-expanded] :is(h2, h3, h4, h5, h6) > button > svg {
-  color: var(--hx-ink);
-}
-
-/* One hover signal, the tint and the bar: the question's words are not also underlined. The hover bar is a background
-   layer, never a shadow: the focus ring is the shadow, and stays while hovered. */
-.item :is(h2, h3, h4, h5, h6) > button[data-hovered] > span > span:first-child {
-  text-decoration: none;
-}
-
-.item :is(h2, h3, h4, h5, h6) > button[data-hovered] {
-  background: linear-gradient(to right, var(--hx-acc) var(--hx-faq-bar-w), transparent var(--hx-faq-bar-w)) no-repeat, var(--hx-faq-hover);
-}
-
-/* The bar sits at the question's start: on the right in a right-to-left page. */
-.item :is(h2, h3, h4, h5, h6) > button[data-hovered]:dir(rtl) {
-  background: linear-gradient(to left, var(--hx-acc) var(--hx-faq-bar-w), transparent var(--hx-faq-bar-w)) no-repeat, var(--hx-faq-hover);
-}
-
-/* Open, the hover is the card's own bar (.item[data-expanded] above), so the question draws none. */
-.item[data-expanded] :is(h2, h3, h4, h5, h6) > button[data-hovered],
-.item[data-expanded] :is(h2, h3, h4, h5, h6) > button[data-hovered]:dir(rtl) {
-  background: transparent;
-}
-
-/* appearance="quiet" (Referrals): roomier rows (14 px block, 22 px inline, the answer's indent to match), a muted
-   chevron while closed and ink while open, and one hover signal: the question underlined in ink (also on keyboard focus,
-   beside the ring) over the hover tint, with no accent bar. The open card keeps its ink bar and plate. Blue stays for
-   links and focus only, so the chevrons and the open edge are not blue. */
-.quiet {
-  --faq-row-pad: calc(var(--sp-4) + var(--sp-half));
-}
-
-.quiet .item :is(h2, h3, h4, h5, h6) > button {
-  padding: calc(var(--sp-3) + var(--sp-half)) calc(var(--faq-row-pad) - var(--sp-2));
-}
-
-.quiet .item :is(h2, h3, h4, h5, h6) > button > svg {
-  color: var(--hx-muted);
-}
-
-.quiet .item[data-expanded] :is(h2, h3, h4, h5, h6) > button > svg {
-  color: var(--hx-ink);
-}
-
-.quiet .item :is(h2, h3, h4, h5, h6) > button[data-hovered],
-.quiet .item :is(h2, h3, h4, h5, h6) > button[data-hovered]:dir(rtl) {
-  background: var(--hx-faq-hover);
-}
-
-.quiet .item[data-expanded] :is(h2, h3, h4, h5, h6) > button[data-hovered],
-.quiet .item[data-expanded] :is(h2, h3, h4, h5, h6) > button[data-hovered]:dir(rtl) {
-  background: transparent;
-}
-
-.quiet .item :is(h2, h3, h4, h5, h6) > button:is([data-hovered], [data-focus-visible]) > span > span:first-child {
-  text-decoration: underline var(--bw) var(--hx-ink);
-  text-underline-offset: var(--sp-1);
-}
-
-.quiet .body {
-  padding-inline: calc(var(--faq-row-pad) + var(--sp-3) - var(--sp-2)) var(--faq-row-pad);
-}
-
-/* appearance="panel": the Questions as one more card on a page of cards: the rows with their keyboard rings kept off the
-   frame. Each row stays the kit's own, with its full touch height. */
-.panel .groups[data-plain] {
-  padding-inline: var(--sp-3);
-}
-
-/* The focus ring of an open question wraps its whole card, question and answer, instead of a line between them. It is
-   drawn by the card's own overlay, not the card's shadow: a landing's "here" pulse (here.css) animates the card's shadow,
-   and the ring must stay through it. The overlay is inset by the ring's own 4 px, so the ring ends at the card's edge:
-   a list pane's scrollport (ListDetailPage) clips anything drawn past the FAQ, at its sides and its end. */
-.item[data-expanded]:has(:is(h2, h3, h4, h5, h6) > button[data-focus-visible]) {
-  z-index: var(--z-raised);
-}
-
-.item[data-expanded]:has(:is(h2, h3, h4, h5, h6) > button[data-focus-visible])::after {
-  position: absolute;
-  inset: var(--sp-1);
-
-  /* Concentric with a bottom-row card's round corner, so the ring stays inside the well. */
-  border-end-start-radius: max(0px, var(--faq-cell-ees, 0px) - var(--sp-1));
-  border-end-end-radius: max(0px, var(--faq-cell-eee, 0px) - var(--sp-1));
-  box-shadow: var(--focus-ring);
-  content: '';
-  pointer-events: none;
-}
-
-.item[data-expanded] :is(h2, h3, h4, h5, h6) > button[data-focus-visible] {
-  box-shadow: none;
-}
-
-/* The answer starts under the question's words: past the Disclosure's panel indent (the chevron and 8 px), the row's
-   start padding and the 4 px wider gap, on a phone too. The card's foot is the panel's 12 px and 4 more. */
-.body {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--sp-3);
-  padding-block: 0 var(--sp-1);
-  padding-inline: calc(var(--sp-4) + var(--sp-3) - var(--sp-2)) var(--sp-4);
+.team.team.team > * {
+  flex: 1;
 }
 
 .answer {
@@ -447,25 +304,5 @@
 @media (pointer: coarse) {
   .inText > a {
     margin-block: calc((1lh - var(--touch-min)) / 2);
-  }
-}
-
-/* Forced colors (Windows high contrast) drop box-shadow, so the focus ring above would vanish: a solid outline in the
-   system Highlight colour instead (as Button's). */
-@media (forced-colors: active) {
-  .toggle[data-focus-visible]::before {
-    outline: var(--bw-2) solid Highlight;
-    outline-offset: calc(-1 * var(--bw-2));
-  }
-
-  /* They also drop gradient images, so an open card's start bar (a background layer) is drawn as a border on its own
-     layer, which takes no room from the card. */
-  .item[data-expanded]::before {
-    position: absolute;
-    inset-block: 0 var(--faq-cell-ees, 0); /* it stops above a bottom-row card's round start corner */
-    inset-inline-start: 0;
-    border-inline-start: var(--hx-faq-bar-w) solid CanvasText;
-    content: '';
-    pointer-events: none;
   }
 }

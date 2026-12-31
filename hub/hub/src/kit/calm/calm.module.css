@@ -1,0 +1,255 @@
+.lead {
+  display: grid;
+  gap: var(--sp-3);
+  padding-block-end: var(--sp-5);
+}
+
+.lead :global([data-field-label]) {
+  margin-block-end: var(--sp-1);
+  color: var(--hx-ink);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 28px;
+  letter-spacing: -0.03em;
+}
+
+.lead textarea,
+.lead input {
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.lead textarea { padding: var(--sp-3) var(--sp-4); }
+
+.doorsWrap { display: grid; gap: var(--sp-4); }
+
+.question {
+  margin: 0;
+  color: var(--hx-title);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 28px;
+  letter-spacing: -0.03em;
+}
+
+.doors {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  grid-auto-rows: 1fr;
+  gap: var(--sp-3);
+}
+
+.door {
+  display: grid;
+  align-content: start;
+  gap: var(--sp-1);
+  padding: var(--sp-4);
+  border: 1px solid var(--hx-line);
+  border-radius: var(--r-card);
+  background: var(--hx-card, transparent);
+  color: var(--hx-ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.door:hover:not([aria-disabled]) { border-color: var(--hx-blue); }
+.door[aria-disabled] { cursor: default; opacity: 0.7; }
+
+.door:focus-visible {
+  outline: 2px solid var(--hx-focus);
+  outline-offset: 2px;
+}
+
+.doorTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-block-end: var(--sp-3);
+}
+
+.doorTop > :first-child {
+  inline-size: 32px;
+  block-size: 32px;
+}
+
+.doorTop > :first-child > svg {
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.doorGo { color: var(--hx-muted); }
+
+.doorName {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 24px;
+  letter-spacing: -0.02em;
+}
+
+/* Never larger than the window's own title, which is 20px on a phone. */
+@media (width < 600px) {
+  .lead :global([data-field-label]),
+  .question {
+    font-size: 18px;
+    line-height: 24px;
+  }
+}
+
+/* On a phone the cards stand below each other: the mark goes beside the words, so all of them are seen at once. */
+@media (width < 600px) {
+  .door {
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+    column-gap: var(--sp-3);
+    padding-block: var(--sp-3);
+  }
+
+  .doorTop { display: contents; }
+  .doorTop > :first-child { grid-row: 1 / span 3; align-self: center; }
+  .doorGo { grid-area: 1 / 3 / span 3; align-self: center; }
+  .door > :not(.doorTop) { grid-column: 2; }
+}
+
+.doorLine { color: var(--hx-muted); }
+.door[data-ready] .doorState { color: var(--hx-ok); }
+
+.shown {
+  padding: var(--sp-4);
+  border: 1px solid var(--hx-line);
+  background: var(--hx-table-head-bg);
+  font: var(--t-mono);
+  font-size: 15px;
+  line-height: 24px;
+  overflow-wrap: anywhere;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+  gap: var(--sp-4);
+  align-items: start;
+}
+
+.rows { border-block-start: 1px solid var(--hx-line); }
+
+.row { border-block-end: 1px solid var(--hx-line); }
+
+.head {
+  display: flex;
+  inline-size: 100%;
+  min-block-size: 48px;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--hx-ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.picks {
+  display: grid;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pick {
+  display: flex;
+  inline-size: 100%;
+  min-block-size: 64px;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--hx-line);
+  border-radius: var(--r-card);
+  background: var(--hx-card, transparent);
+  color: var(--hx-ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.pick:hover { border-color: var(--hx-blue); }
+
+.pick[aria-current] {
+  border-color: var(--hx-blue);
+  background: var(--hx-selected);
+}
+
+.pick:focus-visible {
+  outline: 2px solid var(--hx-focus);
+  outline-offset: 2px;
+}
+
+.pickWords {
+  display: grid;
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.pickName {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  overflow-wrap: anywhere;
+}
+
+.pickLine,
+.pickFact { color: var(--hx-muted); }
+
+.pickFact {
+  flex: none;
+  max-inline-size: 45%;
+  font: var(--t-small);
+  text-align: end;
+}
+
+.pickMark { flex: none; color: var(--hx-muted); }
+.pick[aria-current] .pickMark { color: var(--hx-blue); }
+
+.head:disabled { cursor: default; opacity: 0.6; }
+
+.head:focus-visible {
+  outline: 2px solid var(--hx-focus, var(--hx-r-blue));
+  outline-offset: 2px;
+}
+
+.label { flex: none; }
+
+.row[data-open] > .head > .label { font-weight: 550; }
+
+.value {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  color: var(--hx-muted);
+  text-align: end;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.head:hover:not(:disabled) .value { color: var(--hx-ink); }
+
+.row[data-problem] .value { color: var(--hx-danger); }
+
+.chevron {
+  flex: none;
+  color: var(--hx-muted);
+  transition: rotate var(--dur-1);
+}
+
+.row[data-open] > .head > .chevron { rotate: 180deg; }
+
+.body {
+  display: grid;
+  gap: var(--sp-4);
+  padding-block: var(--sp-1) var(--sp-5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron { transition: none; }
+}

@@ -10,7 +10,7 @@
  Vault                 │  https://6a00…0001-c0a7…00a1-exec-1.n12.fixture.invalid/note [copy] ⓘ Open
                        │
 On atlas ▾             │  Save your key now
- Programs              │  This key is shown once. Store it somewhere safe before you close this.
+ Programs & apps       │  This key is shown once. Store it somewhere safe before you close this.
  Schedules             │
 ▌Scripts               │  Key
  Logs                  │  │ •••••••••••••••••••••••••••••••• (Hidden until you press Show) [Show] [Copy]

@@ -63,7 +63,7 @@ export const SEARCH_PROOF_TESTS: readonly ProofRow[] = [
   ...page('notifications', SEARCH_STD, '@reload sort and page 2 survive'),
   { file: 'src/pages/notifications/notices.spec.ts', test: '@search the search box narrows the rows and never writes ?q', helpers: S },
   { file: 'src/pages/notifications/notices.spec.ts', test: '@reload the status chip, sort and page 2 survive a reload, the search does not', helpers: R },
-  ...page('programs', SEARCH_STD, '@reload State filter, sort, page and the open row'),
+  ...page('programs', SEARCH_STD, '@reload State filter, sort and page survive'),
   ...page('schedules', SEARCH_STD, '@reload chip, sort, page and the open row survive'),
   ...page('scripts', '@search search narrows the rows', '@reload chip, sort and page survive'),
   ...page('support', '@search the search box narrows the loaded rows', '@reload status and the open ticket'),
@@ -80,6 +80,7 @@ export const SEARCH_PROOF_TESTS: readonly ProofRow[] = [
 export const SEARCH_PROOF_EXCLUDED: readonly { file: string; test: string; reason: string }[] = [
   { file: 'src/pages/logs/page.spec.ts', test: '@filter @reload a source and how it went', reason: 'no search: a source and an outcome filter across a reload' },
   { file: 'src/pages/logs/page.spec.ts', test: '@reload a More source chosen', reason: 'no search: which More source a bare link restores' },
+  { file: 'src/pages/programs/page.spec.ts', test: '@reload the open program and its place in the list survive', reason: 'no search: an open program takes the place of the list and its search box' },
   { file: 'src/pages/computers/list.spec.ts', test: '@reload a sort survives a reload', reason: 'sort only' },
   { file: 'src/pages/computers/list.spec.ts', test: '@reload a page survives a reload', reason: 'paging only' },
 ];

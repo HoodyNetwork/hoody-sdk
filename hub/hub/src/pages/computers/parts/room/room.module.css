@@ -1,0 +1,74 @@
+.fact {
+  display: inline-flex;
+  gap: var(--sp-2);
+  align-items: center;
+  max-inline-size: 100%;
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+.fact[data-level='low'],
+.fact[data-level='full'] {
+  color: var(--hx-ink);
+}
+
+/* How full, to scale; the words beside it say the same. On a phone the bar gives way before the words go on below. */
+.gauge {
+  flex: 0 1000 auto;
+  inline-size: 72px;
+  min-inline-size: var(--sp-6);
+  block-size: var(--sp-2);
+  background: var(--hx-meter-track);
+}
+
+.gauge > span {
+  display: block;
+  min-inline-size: 2px;
+  block-size: 100%;
+  background: var(--hx-meter-fill);
+}
+
+.gauge[data-level='low'] > span,
+.gauge[data-level='full'] > span {
+  background: var(--hx-warn-fill);
+}
+
+/* In the head's one line (wall.module.css .line, `headline` on a wide window only) nothing wraps. On a middle width the key and the
+   address need the room more than the bar. */
+@container headline (width > 0) {
+  .fact {
+    max-inline-size: none;
+    white-space: nowrap;
+  }
+
+  .gauge {
+    flex: none;
+    inline-size: 72px;
+  }
+}
+
+@container headline (width < 1200px) {
+  .gauge {
+    inline-size: var(--sp-7);
+  }
+}
+
+@container headline (width < 1000px) {
+  .gauge {
+    display: none;
+  }
+}
+
+a.fact:hover {
+  color: var(--hx-ink);
+}
+
+/* On a server's card, a narrow column: it goes on in a second line there. */
+.fact.line {
+  white-space: normal;
+}
+
+.words {
+  display: grid;
+  gap: var(--sp-1);
+}

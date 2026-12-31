@@ -139,7 +139,7 @@
 }
 
 .name {
-  color: var(--hx-ink);
+  color: var(--hx-title);
   font: var(--t-body-strong);
   font-weight: var(--fw-semibold);
   overflow-wrap: anywhere;
@@ -203,6 +203,7 @@
 .actions {
   display: flex;
   flex-wrap: wrap;
+  min-inline-size: 0;
   align-items: center;
   justify-content: flex-end;
   gap: var(--sp-2);
@@ -248,6 +249,15 @@
       flex: 1 1 auto;
       text-align: start;
     }
+  }
+}
+
+/* Beside a value a button keeps its whole words on one line: the group is judged by that width (SettingGroup.tsx
+   rowActionWidth), and a button that gave way first would hide that the row is too narrow. Stacked, or under a field, it
+   is at most its row (Button.module.css). */
+@container setting-group (width >= 600px) {
+  .wrap:not([data-stack], [data-sg-under]) > .group > .row > .action > .actions > [data-variant] {
+    max-inline-size: none;
   }
 }
 
@@ -641,7 +651,7 @@
    a step above the rows' names), so in a bare surface it never reads as one more row name. */
 .wrap > [data-hub-heading] {
   margin: 0 0 var(--sp-2);
-  color: var(--hx-ink);
+  color: var(--hx-title);
   font: var(--t-group);
   overflow-wrap: anywhere;
 }
@@ -689,7 +699,7 @@
   position: relative;
   isolation: isolate;
   margin-block-end: var(--sp-4);
-  padding-block: var(--sp-2);
+  padding-block: var(--part-pad, var(--sp-2));
 }
 
 [data-parts] .wrap > [data-hub-heading]::before {
@@ -698,9 +708,10 @@
   position: absolute;
   z-index: var(--z-thumb);
   inset-block: 0;
-  inset-inline: calc(-1 * var(--part-bleed, var(--sp-2)));
+  inset-inline: calc(-1 * var(--part-out, var(--part-bleed, var(--sp-2))));
   border-block: var(--bw) solid var(--hx-line);
-  background: var(--hx-sec-bg);
+  border-block-end-width: var(--part-under, var(--bw));
+  background: var(--part-fill, var(--hx-sec-bg));
   pointer-events: none;
 }
 

@@ -2,14 +2,14 @@
 // reader takes as its own, the first. The engine rounded the half row down (logs spike band at 80x24: the warn mark
 // "!" drawn on the words' second line, "! minutes).").
 import { afterEach, expect, test } from 'bun:test';
+import type { ReactNode } from 'react';
+import { Band, Button } from '@kit';
 import { drawTest, type TestTerm } from '../prim/testing';
-import { Box } from '../prim';
+import { Box, FocusRoot } from '../prim';
 import { resolverFor } from '../jsx/css-table';
 import { setStyleTable } from '../jsx/style';
 import { attachCentreUp, centreUp, type CentreRow } from '../prim/centre';
 import type { Table } from '../../../scripts/term/css-translate/types';
-import { renderPage } from '../../../scripts/term/render';
-import { SIDEBAR_COLS } from '../shell/Sidebar';
 
 const cls = (n: string) => `pages/x/centre.module.css#${n}`;
 const entry = (n: string, style: Record<string, unknown>) => ({ [cls(n)]: { id: cls(n), style, status: 'full', outcomes: [] } });
@@ -64,42 +64,37 @@ test('a wrapping row breaks on the flex basis: auto keeps the words whole, 0 squ
   expect(zero[z]).not.toContain('minutes).');
 });
 
-// The logs spike band is the kit Band now: its words have `flex: 1 1 240px` (Band.module.css .text), so at 80 columns
-// they wrap beside the button, and the mark sits on their first line.
-test('logs spike band at 80x24: the mark sits on the first line of words, the button beside them', async () => {
-  const page = await renderPage({ page: 'logs', path: '/logs?live=1', cols: 80, rows: 24 });
-  try {
-    const lines = (await page.settle()).split('\n');
-    expect(page.failures).toEqual([]);
-    const words = lines.findIndex((l) => l.includes('Problems jumped'));
-    expect(words).toBeGreaterThanOrEqual(0);
-    expect(lines[words]).toMatch(/^\s*!\s+Problems jumped/);
-    expect(lines[words]).toContain('[Around this moment]');
-    expect(lines[words + 1]).toContain('short span).');
-    expect(lines[words + 1]).not.toContain('!');
-  } finally {
-    page.close();
-  }
-}, 120_000);
+// The kit's Band with the words and buttons Logs had above its list, until the jump of problems moved into the head of its time
+// line. Its words have `flex: 1 1 240px` (Band.module.css .text): beside one button they wrap, and the mark sits on their first line.
+const jumped = async (actions: ReactNode): Promise<string[]> => {
+  t = await drawTest(
+    <FocusRoot><Box width={64}><Band size="table" tone="warn" actions={actions}>Problems jumped around 08:46 (41 in a short span).</Band></Box></FocusRoot>,
+    { width: 64, height: 8 },
+  );
+  return (await t.settle()).split('\n');
+};
+const around = <Button size="sm" variant="secondary" onPress={() => {}}>Around this moment</Button>;
 
-// At 100 columns the sidebar shows and the pane is 75 columns, too narrow for the words' own line and the buttons: the
-// words keep one line with the mark on it, and the buttons go under them.
-test('logs spike band at 100x24, beside the sidebar: the mark and the words on one line, the buttons under them', async () => {
-  const page = await renderPage({ page: 'logs', path: '/logs?live=1', cols: 100, rows: 24 });
-  try {
-    // The pane's part of each line (the sidebar is the first SIDEBAR_COLS columns).
-    const lines = (await page.settle()).split('\n').map((l) => l.slice(SIDEBAR_COLS));
-    expect(page.failures).toEqual([]);
-    const words = lines.findIndex((l) => l.includes('Problems jumped'));
-    expect(words).toBeGreaterThanOrEqual(0);
-    expect(lines[words]).toMatch(/^\s*!\s+Problems jumped.*short span\)\./);
-    expect(lines[words]).not.toContain('[Around this moment]');
-    expect(lines[words + 1]).toContain('[Around this moment]');
-    expect(lines[words + 1]).not.toContain('!');
-  } finally {
-    page.close();
-  }
-}, 120_000);
+test('a band whose words wrap beside its button: the mark sits on the first line of words, the button beside them', async () => {
+  const lines = await jumped(around);
+  const words = lines.findIndex((l) => l.includes('Problems jumped'));
+  expect(words).toBeGreaterThanOrEqual(0);
+  expect(lines[words]).toMatch(/^\s*!\s+Problems jumped/);
+  expect(lines[words]).toContain('[Around this moment]');
+  expect(lines[words + 1]).toContain('span).');
+  expect(lines[words + 1]).not.toContain('!');
+});
+
+// Too narrow for the words' own line and both buttons: the words keep one line with the mark on it, and the buttons go under them.
+test('a band too narrow for its words beside two buttons: the mark and the words on one line, the buttons under them', async () => {
+  const lines = await jumped(<><Button size="sm" variant="secondary" onPress={() => {}}>Show 5 kinds of problem</Button>{around}</>);
+  const words = lines.findIndex((l) => l.includes('Problems jumped'));
+  expect(words).toBeGreaterThanOrEqual(0);
+  expect(lines[words]).toMatch(/^\s*!\s+Problems jumped.*short span\)\./);
+  expect(lines[words]).not.toContain('[Around this moment]');
+  expect(lines[words + 1]).toContain('[Around this moment]');
+  expect(lines[words + 1]).not.toContain('!');
+});
 
 test('a one-line row and an explicit height with padding: the half row goes below', async () => {
   const lines = await draw(

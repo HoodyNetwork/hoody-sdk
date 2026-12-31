@@ -110,11 +110,12 @@
 
 .lineFoldMore { align-self: flex-start; }
 
+/* In a bubble (kit/chat/bubbles.module.css) this outer frame goes: the code's own is enough. */
 .prose .codeWrap {
-  padding: var(--sp-2);
-  border: var(--bw) solid var(--hx-panel-line);
+  padding: var(--code-pad, var(--sp-2));
+  border: var(--code-line, var(--bw)) solid var(--hx-panel-line);
   border-radius: var(--r-card); /* a content container's corner (tokens.css corner roles) */
-  background: var(--hx-card);
+  background: var(--code-ground, var(--hx-card));
 }
 
 .caret {
@@ -140,9 +141,10 @@
    (about 75 characters of body text); tables, code and files take the whole column. A heading is never smaller than the
    body: `###` and deeper are the body's own size in its strong weight, with --sp-5 of pause above and --sp-2 to what it
    heads (a heading right under a heading: --sp-2, the later rule). List items stand --sp-2 apart. The measure is the
-   kit's --measure, three quarters of it, in the body's own ch. */
+   kit's --measure, three quarters of it, in the body's own ch. In a chat the person made wider (--chat-own, kit/chat/width) the
+   text goes with the column: twice as fast until it fills it, so nothing jumps under a drag. */
 .proseReading {
-  --reading-measure: calc(var(--measure) * 0.75);
+  --reading-measure: max(calc(var(--measure) * 0.75), min(var(--chat-own, 0px), var(--measure) * 0.75 + (var(--chat-own, 0px) - 760px) * 2));
 }
 
 /* A link, a code block's Copy or its fold lies over the message's own Copy (.msgCopy), whose press area on touch reaches into
@@ -244,10 +246,21 @@
   font: var(--t-small);
 }
 
-/* Keep actions visible on touch and while their menu is open. Tab focus reveals them on a fine pointer. */
+/* A foot (an answer's, and the one under a message) is empty at rest and its room is always there, so nothing moves when it shows: while
+   the pointer is on its message, the keyboard in it or its menu open, and on touch after a press on the message (kit/chat/footPress.ts).
+   What is not seen takes no press. */
+.replyFoot > *,
+.msgCopy_under > * { transition: opacity var(--dur-1) var(--ease-out); }
+
+:where([data-copy-host]:not(:focus-within, [data-foot-shown])) :is(.replyFoot:not([data-menu-open]), .msgCopy_under) > * {
+  opacity: 0;
+  pointer-events: none;
+}
+
 @media (hover: hover) and (pointer: fine) {
-  .reply:not(:hover, :focus-within) .replyFoot:not([data-menu-open]) > button {
-    opacity: 0;
+  [data-copy-host]:hover :is(.replyFoot, .msgCopy_under) > * {
+    opacity: 1;
+    pointer-events: auto;
   }
 }
 
@@ -287,17 +300,46 @@
   inset-block-start: 100%;
   inset-inline-start: 0;
   justify-content: flex-start;
+  gap: var(--sp-2);
+  inline-size: auto;
   block-size: var(--sp-6);
+  color: var(--hx-muted-text);
+  font: var(--t-small);
+  white-space: nowrap;
 
   /* The button is taller than this row: a plate under the pointer would lie over the message's own edge. The ink darkens. */
   --words-plate-hover: transparent;
   --words-plate-press: transparent;
 }
 
+/* Under a message at the end edge: the time first, then Copy, its drawing on the bubble's own edge. */
+.msgCopy_under[data-end] {
+  inset-inline: auto 0;
+  justify-content: flex-end;
+}
+
+.msgCopy_under[data-end] > button {
+  margin-inline: 0 calc((var(--icon-md) - var(--btn-h-sm)) / 2 - var(--sp-half));
+}
+
+@media (pointer: coarse) {
+  .msgCopy_under[data-end] > button {
+    justify-content: flex-end;
+    margin-inline-end: 0;
+  }
+
+  .msgCopy_under[data-end] > button svg { margin-inline: 0 calc(-1 * (var(--bw) + var(--sp-half))); }
+}
+
 .msgCopy_beside {
   position: absolute;
   inset-block-end: 0;
   inset-inline-end: 100%;
+}
+
+[data-incoming] .msgCopy_beside {
+  inset-inline-start: 100%;
+  inset-inline-end: auto;
 }
 
 /* As tall as the sender's name (--t-body-strong), whatever the place's own line is (a dialog's is taller): the press area
@@ -308,7 +350,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  [data-copy-host]:not(:hover, :focus-within) .msgCopy > button { opacity: 0; }
+  [data-copy-host]:not(:hover, :focus-within) .msgCopy:not(.msgCopy_under) > button { opacity: 0; }
 }
 
 /* ---- cards ---- */
@@ -351,10 +393,12 @@
   vertical-align: middle;
   inline-size: var(--sp-2);
   block-size: var(--sp-2);
-  border-radius: var(--r-round);
-  background: var(--hx-warn);
+  background: var(--sign-needs);
   content: '';
 }
+
+/* The lamp beside the title already says it; the words stay for screen readers. */
+.needsYou[data-gate-says='plain'] { position: absolute; overflow: hidden; clip-path: inset(50%); inline-size: 1px; block-size: 1px; white-space: nowrap; }
 
 /* What else waits for this decision, on the same line: it takes no height of its own while it fits. */
 .waits {
@@ -404,7 +448,7 @@
   flex: 1 1 100%;
   min-inline-size: 0;
   margin: 0;
-  font: var(--t-group);
+  font: 600 16px/24px var(--font-text);
   overflow-wrap: anywhere;
 }
 
@@ -425,6 +469,9 @@
 }
 
 .cardWarn { margin: 0; color: var(--hx-warn); font: var(--t-small); }
+
+/* What the call is for, in its agent's own words, over the call itself. */
+.cardWhy { margin: 0; color: var(--hx-ink); font: var(--t-body); overflow-wrap: anywhere; }
 
 .cardPath,
 .cardDir {
@@ -506,6 +553,7 @@
 }
 
 .cardActions [data-text-button] {
+  flex-shrink: 1;
   white-space: normal;
   overflow-wrap: anywhere;
 }
@@ -530,35 +578,30 @@
 
 @container decision (width < 600px) {
   .cardActions { flex-direction: column; align-items: stretch; }
-  .denyGroup, .sessionAction { align-items: stretch; }
-  .sessionAction { max-inline-size: 100%; }
-  .denyGroup > a, .denyGroup > button:not(:first-child) { align-self: flex-start; }
+
+  /* Allow once and Deny share a row, so no screen shows one without the other. All that follows takes lines of its own. */
+  .approvalActions { flex-direction: row; column-gap: var(--sp-3); }
+  .denyGroup { display: contents; }
+  .approvalActions > button:first-child,
+  .denyGroup > button:first-child {
+    flex: 1 1 auto;
+    padding-inline: var(--sp-2);
+  }
+
+  .denyGroup > :nth-child(2),
+  .approvalActions > .scope,
+  .sessionAction,
+  .approvalActions > .allowAll { flex-basis: 100%; }
+
+  .sessionAction { align-items: stretch; max-inline-size: 100%; }
 }
 
 @container decision (width >= 600px) {
-  .approvalActions {
-    display: grid;
-    grid-template-columns: repeat(3, max-content) minmax(0, 1fr);
-    align-items: start;
-  }
-
-  .sessionAction, .denyGroup { display: contents; }
-
-  .sessionAction > .scope { grid-area: 1 / 1 / auto / -1; }
-
-  .approvalActions > button:first-child,
-  .sessionAction > button,
-  .denyGroup > button:first-child { grid-row: 2; }
-
-  .denyGroup > :nth-child(2) { grid-area: 3 / 1 / auto / -1; }
-  .denyGroup > button:nth-child(2) {
-    grid-area: 2 / -2;
-    place-self: center start;
-  }
-  .approvalActions:not(:has(.sessionAction)) .denyGroup > button:nth-child(2) {
-    grid-column: 3 / -1;
-  }
-  .allowAll { grid-area: 4 / 1 / auto / -1; justify-self: start; }
+  /* One row: Allow once, Deny, and at the end the arrow to the rest. What the arrow opens, and a reason, take lines of their own. */
+  .approvalActions { align-items: center; }
+  .denyGroup { display: contents; }
+  .denyGroup > :nth-child(2) { order: 1; flex: 1 0 100%; }
+  .gateRest { order: 2; }
 }
 
 .recovery {
@@ -643,9 +686,9 @@
   margin-block-start: calc((1lh - var(--icon-sm)) / 2);
   color: var(--hx-muted-text);
 }
-.decided:is([data-decision=once], [data-decision=session]) > svg { color: var(--hx-ok); }
+/* An allowed step is as quiet as the line of steps it belongs to; what a person refused is not. */
 .decided[data-decision=deny] > svg { color: var(--hx-danger-text); }
-.decidedWhat { color: var(--hx-ink); }
+.decided[data-decision=deny] > .decidedWhat { color: var(--hx-ink); }
 .decided > .decidedText { flex: 0 1 auto; font-family: var(--font-mono); }
 
 /* ---- composer ---- */
@@ -793,6 +836,13 @@
   padding-block: calc(var(--draft-top) + var(--draft-line)) calc(var(--draft-below) + var(--draft-line));
 }
 
+/* The hint keeps to the one line: too long for it, it ends in "…" (Chromium clips it while the caret is in the field). */
+.inline > .input::placeholder {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* Everything else in the box (an attached note, file chips, the host's panel) takes a whole line of its own. */
 .inline > :not(.input, .actionRow) { flex-basis: 100%; }
 
@@ -806,6 +856,10 @@
   border: 0;
   background: none;
 }
+
+/* A translated placeholder can take two lines in the space beside the three buttons. */
+.resting > .input:placeholder-shown,
+.inline > .input:placeholder-shown { white-space: nowrap; text-overflow: ellipsis; }
 
 .inline .actionStart:empty { display: none; }
 
@@ -894,6 +948,11 @@
   .input { font-size: calc(var(--fs-lg) + var(--sp-px)); }
   .actionEnd .sendHint { display: none; }
 }
+
+/* The message box with its signs alone (kit/chat rowFit.ts): the other ways to send take little, and the ring of the limit makes room; the
+   model's own list says what is left. */
+[data-message-box][data-step='3'] .actionEnd > [aria-haspopup] { inline-size: 28px; min-inline-size: 28px; }
+[data-message-box][data-step='3'] .deckTools [role='img'][title] { display: none; }
 
 @media (prefers-reduced-motion: no-preference) {
   .attChip { animation: cardRise var(--dur-enter) var(--ease-out); }
@@ -989,6 +1048,12 @@
   object-fit: cover;
 }
 
+/* A chip that opens its file: its name is the button, and the button is as large as the chip. */
+.attChip[data-opens] { position: relative; padding-inline-end: var(--sp-3); }
+.attChip[data-opens]:hover { border-color: var(--hx-muted); }
+.attWhole { justify-content: flex-start; min-block-size: 0; color: inherit; text-align: start; text-decoration: none; }
+.attWhole::after { position: absolute; border-radius: inherit; content: ''; inset: 0; }
+
 /* The thumbnail as the button that opens the image larger. */
 .attOpen {
   flex: none;
@@ -1057,11 +1122,6 @@
   display: none;
 }
 
-.dropping {
-  border-color: var(--hx-focus);
-  background: var(--hx-fill);
-}
-
 .actionEnd {
   display: flex;
   flex: none;
@@ -1117,6 +1177,17 @@
   text-align: start;
 }
 
+/* The agent's own words as the link, in the line's own type; its ⋯ lies over what follows, on hover and focus only. */
+.markWorded { position: relative; }
+.markWorded .markWords { display: inline; color: var(--hx-blue-text); font: inherit; white-space: normal; text-align: start; }
+.markOver { position: absolute; z-index: 1; inset-block-end: -4px; inset-inline-start: 100%; border: var(--bw) solid var(--hx-line); border-radius: var(--r-2); background: var(--hx-card); opacity: 0; pointer-events: none; }
+.markWorded:hover .markOver,
+.markWorded:focus-within .markOver { opacity: 1; pointer-events: auto; }
+/* A finger does not hover, and its press on the words opens them: the other actions stand in the line after them. */
+@media (hover: none) {
+  .markOver { position: static; display: inline-flex; margin-inline-start: var(--sp-1); border: 0; background: none; vertical-align: middle; opacity: 1; pointer-events: auto; }
+}
+
 /* Another computer: the masked host in the muted ink, so it never reads as one of yours. */
 .markOther {
   color: var(--hx-muted);
@@ -1141,9 +1212,109 @@
 }
 
 /* The result row: under a finished reply, what the turn made. Wraps whole parts, never inside one. */
-.result { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-4); margin-block-start: var(--sp-3); font: var(--t-small); }
-.resultPart { display: inline-flex; align-items: center; column-gap: var(--sp-2); min-inline-size: 0; }
-.resultWords { color: var(--hx-muted); overflow-wrap: anywhere; }
+.result {
+  display: flex;
+  flex-direction: column;
+  margin-block-start: var(--sp-5);
+  font: 400 14px/20px var(--font-text);
+}
+
+/* The Hub's stepped corners (kit/look): the line, then the ground one pixel inside it, both behind the content, so no ring or menu
+   of the content is ever cut. */
+.result,
+.card[data-ask-gate] {
+  --steps: var(--shape-card);
+  --rim: var(--card-rim);
+  --rim-w: 1px;
+
+  position: relative;
+  isolation: isolate;
+}
+
+.result::before,
+.result::after,
+.card[data-ask-gate]::before,
+.card[data-ask-gate]::after { content: ''; position: absolute; z-index: -1; clip-path: var(--steps); }
+.result::before,
+.card[data-ask-gate]::before { inset: 0; background: var(--rim); }
+.result::after,
+.card[data-ask-gate]::after { inset: var(--rim-w); background: var(--field-light, var(--hx-card)); }
+
+/* What waits for the person has a ground of its own; with the keyboard on it, its rim is the ring. */
+.card[data-ask-gate]::after { background: var(--ask-bg); }
+.card[data-ask-gate] { --rim: var(--hx-line-strong); border: 0; border-radius: 0; background: transparent; }
+.card[data-ask-gate]:focus-visible { --rim: var(--ask-focus); --rim-w: 2px; outline: none; box-shadow: none; }
+
+/* Its main button keeps its yellow, paler, while it cannot be pressed yet, so what the card asks for is never in doubt. */
+.card[data-ask-gate] .approvalActions > button:first-child:is([data-standing], [data-disabled], [aria-disabled=true]):not([data-pending]) { --plate: color-mix(in srgb, var(--hx-acc) 45%, var(--hx-card)); --plate-line: transparent; color: var(--hx-ink); opacity: .75; }
+
+/* It has just taken the place of a card that was answered, and can look just like that one (useNextCard: as long as this lasts it takes
+   no answer). It comes in from above, what it asks stands in a frame, and its answers look closed; the frame goes as they open.
+   Named so often because every host gives the card and its main button a look of its own, ready from the start. */
+.card.card.card.card.card.card[data-gate-next] { animation: nextIn var(--dur-3) var(--ease-out); }
+.card.card.card.card.card.card[data-gate-next]:not(:has(pre)) { border-radius: var(--r-2); outline: 2px solid var(--hx-ink); outline-offset: 3px; }
+.card[data-gate-next] :has(> pre) { outline: 2px solid var(--hx-ink); outline-offset: -2px; }
+
+.card.card.card.card.card.card.card[data-gate-next] :is([data-gate-row] > button, [data-gate-answers] > button, [data-allows]) {
+  cursor: not-allowed;
+  opacity: .4;
+  filter: grayscale(1);
+}
+
+@keyframes nextIn {
+  from { opacity: 0; transform: translateY(calc(-1 * var(--sp-2))); }
+}
+
+/* The frame and the closed answers still tell it. */
+@media (prefers-reduced-motion: reduce) {
+  .card.card.card.card.card.card[data-gate-next] { animation: none; }
+}
+
+:global(:root[data-hx-perf=on]) .card.card.card.card.card.card[data-gate-next] { animation: none; }
+
+@media (forced-colors: active) {
+  .result { border: 1px solid CanvasText; }
+}
+
+.resultPart { display: flex; align-items: center; column-gap: 10px; min-block-size: 44px; min-inline-size: 0; padding-inline: var(--sp-4) var(--sp-2); }
+.resultPart + .resultPart { border-block-start: var(--bw) solid var(--hx-line); }
+.resultPart > svg { flex: none; }
+.resultWords { flex: 1 1 auto; min-inline-size: 0; font-weight: 500; overflow-wrap: anywhere; }
+
+/* The files by name, under their row, on the words' own edge. */
+.resultFiles { margin: 0; padding: 0 var(--sp-4) var(--sp-3) calc(var(--sp-4) + 28px); list-style: none; color: var(--hx-muted); font: 400 13px/22px var(--font-mono); }
+.resultFiles li { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3); }
+.resultFiles bdi { overflow: hidden; min-inline-size: 0; text-overflow: ellipsis; white-space: nowrap; }
+.resultFiles li > span { flex: none; font-variant-numeric: tabular-nums; }
+.resultFile { color: inherit; text-decoration: none; }
+.resultFile:hover { color: var(--hx-ink); text-decoration: underline; }
+.resultFiles + .resultPart { border-block-start: var(--bw) solid var(--hx-line); }
+.resultSum { display: inline-block; margin-inline-start: var(--sp-2); white-space: nowrap; font: 400 13px/20px var(--font-mono); font-variant-numeric: tabular-nums; }
+.resultVerb { color: var(--hx-muted); font: 400 13px/20px var(--font-text); }
+/* An older turn's files: beside the count, or under it where the card is narrow. */
+.resultPart:has(.resultOlder) > .resultWords { display: flex; flex-flow: row wrap; align-items: baseline; column-gap: var(--sp-3); padding-block: 6px; }
+.resultOlder { display: flex; flex: 0 1 auto; gap: 6px; min-inline-size: 0; max-inline-size: 100%; color: var(--hx-muted); font: 400 13px/20px var(--font-mono); }
+.resultOlder > bdi { overflow: hidden; min-inline-size: 0; text-overflow: ellipsis; white-space: nowrap; }
+.resultOlder > span { flex: none; font-family: var(--font-text); }
+.resultPart > .resultVerb { padding-inline-end: var(--sp-2); }
+.resultCode { margin-inline-start: 6px; color: var(--hx-muted); font: 400 13px/20px var(--font-mono); }
+.plus, .checkOk { color: var(--hx-ok); }
+.minus, .checkBad { color: var(--hx-danger-text); }
+.resultPart > .checkOk, .resultPart > .checkBad { inline-size: 18px; }
+
+/* What is used of the plan: a ring that fills, beside its number. */
+.limit { display: inline-flex; align-items: center; gap: 6px; padding-inline: var(--sp-1); color: var(--hx-muted); font: 500 13px/20px var(--font-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.limit svg { flex: none; transform: rotate(-90deg); }
+.limit[data-band=warning] { color: var(--hx-warn); }
+.limit[data-band=critical] { color: var(--hx-danger-text); }
+
+/* The approval's rest, behind its arrow. */
+.gateMore { margin-inline-start: auto; }
+.gateRest { display: flex; flex: 1 0 100%; flex-flow: row wrap; align-items: center; gap: var(--sp-2) var(--sp-4); padding-block-start: var(--sp-3); border-block-start: var(--bw) solid var(--hx-line); }
+.gateRest > .scope { flex: 1 0 100%; }
+
+/* The files' own way on ends where the other row's menu sign ends. */
+.resultPart > [data-text-button] { margin-inline-end: var(--sp-2); }
 
 /* A path in a reply: its menu's trigger, drawn as the path in the mono face; a long one wraps anywhere rather than
    widening the reply. One written as inline code keeps the code look (.icode inside), without the button's underline. */
@@ -1159,8 +1330,219 @@
   white-space: normal;
   overflow-wrap: anywhere;
   text-align: start;
+  text-decoration: underline;
+  text-decoration-color: var(--hx-line);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
 }
 
-.pathCode {
-  text-decoration: none;
+/* A path among a reply's words, before it can be pressed (the reply is still written) and after: the same words in the font
+   around it, so nothing moves in between, and the sentence goes on behind its last letter. */
+.pathFlow {
+  display: inline;
+  font: inherit;
+  letter-spacing: inherit;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+
+.pathWord {
+  border-radius: var(--r-1);
+  color: var(--hx-do-text);
+  cursor: pointer;
+}
+
+/* Pressable: the line under it takes the text's own colour under the pointer, on focus and while its menu is open. */
+.pathOpen:hover,
+.pathOpen:focus-visible,
+.pathOpen[aria-expanded='true'] {
+  text-decoration-color: currentColor;
+}
+
+/* ── Composer `deck`: the chat's one place of control. One row at rest; the words on a line of their own while more is written. ── */
+/* The room under the box is this and the deck's own 5 px, whatever holds it: a host adds none. */
+.composerWrap:has(> .deck) { padding-block-end: max(var(--sp-3), env(safe-area-inset-bottom)); }
+
+.composer.deck {
+  --deck-ground: var(--field-light, var(--hx-card)); /* white in light, a shade off it in a card or a window (kit/tokens.css) */
+  --deck-line: color-mix(in srgb, var(--hx-ink) 34%, var(--hx-card)); /* solid: its copies lie on one another */
+  --deck-round: max(var(--pro-deck, 0px), min(2 * var(--pro-deck, 0px), 12px)); /* softer than a card's corners; a square look stays square */
+
+  z-index: 1;
+  flex-flow: row wrap;
+  align-items: center;
+  gap: var(--sp-1) 6px;
+  box-sizing: border-box;
+  min-block-size: 52px;
+  margin: 5px;
+  padding: 5px;
+  border: 0;
+  border-radius: var(--deck-round);
+  background: var(--deck-ground);
+}
+
+.composer.deck,
+.composer.deck:has(> .input:focus) {
+  /* The Hub's stepped edge, drawn outside the box so that nothing in it is cut: the ground, then the same shape a line larger. */
+  box-shadow:
+    var(--notch-top-start) var(--deck-fill, transparent), var(--notch-top-end) var(--deck-fill, transparent),
+    var(--notch-start) var(--deck-ground), var(--notch-end) var(--deck-ground), var(--notch-top) var(--deck-ground), var(--notch-foot) var(--deck-ground),
+    var(--notch-top-start) var(--deck-edge, var(--bw)) var(--deck-join, transparent), var(--notch-top-end) var(--deck-edge, var(--bw)) var(--deck-join, transparent),
+    var(--notch-start) var(--deck-edge, var(--bw)) var(--deck-line), var(--notch-end) var(--deck-edge, var(--bw)) var(--deck-line), var(--notch-top) var(--deck-edge, var(--bw)) var(--deck-line), var(--notch-foot) var(--deck-edge, var(--bw)) var(--deck-line);
+}
+
+/* Every look but Studio has the same two shapes in one frame with its own corners (--deck-round). The stronger line of the focus grows
+   inwards: the box's outer edge never moves, so a page can stand something on it. */
+:global(:root:is([data-hx-skin], :not([data-hx-look='studio']))) :is(.composer.deck, .composer.deck:has(> .input:focus)) {
+  box-shadow: 0 0 0 calc(var(--notch) + var(--bw) - var(--deck-edge, var(--bw))) var(--deck-ground), 0 0 0 calc(var(--notch) + var(--bw)) var(--deck-line);
+}
+
+.composer.deck:has(> .input:focus) { --deck-line: var(--hx-blue); --deck-edge: 2px; }
+
+/* Something stands on the box's upper edge (an approval, the living line): the two are one shape, so the box has no upper steps. */
+:global([data-at-box]:is(:has([data-gate-dock]), :has([data-work-bar]:not([data-over]))) + [data-composer-lane]) .composer.deck { --deck-fill: var(--deck-ground); --deck-join: var(--deck-line); }
+:global(:root[data-hx-skin] [data-at-box]:is(:has([data-gate-dock]), :has([data-work-bar]:not([data-over]))) + [data-composer-lane]) .composer.deck { border-start-start-radius: 0; border-start-end-radius: 0; }
+/* Under a question the line goes around both (GateDock): at the sides and below, none between them. `--deck-ground`: the box's own ground
+   where a look gives it one, else the card's, as the box has it. */
+:global(:is([data-at-box]:has([data-gate-dock]) + [data-composer-lane], [data-gate-dock] + *)) .composer.composer.deck {
+  --own: var(--deck-ground, var(--hx-card));
+  --up: calc(-1 * (var(--notch) + var(--bw))); /* to the question's lower edge */
+  --out: calc(var(--notch) + var(--deck-edge, var(--bw)));
+  --words-least: 36px; /* one line of room for the words: under a question the messages need the other */
+
+  box-shadow:
+    var(--notch-start) var(--own), var(--notch-end) var(--own), var(--notch-foot) var(--own),
+    calc(-1 * var(--notch)) var(--up) 0 var(--own), var(--notch) var(--up) 0 var(--own),
+    calc(-1 * var(--out)) var(--up) 0 var(--deck-line), var(--out) var(--up) 0 var(--deck-line),
+    var(--notch-start) var(--deck-edge, var(--bw)) var(--deck-line), var(--notch-end) var(--deck-edge, var(--bw)) var(--deck-line), var(--notch-foot) var(--deck-edge, var(--bw)) var(--deck-line);
+}
+:global(:root[data-hx-skin] :is([data-at-box]:has([data-gate-dock]) + [data-composer-lane], [data-gate-dock] + *)) .composer.composer.deck {
+  --side: var(--deck-edge, var(--bw));
+
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
+  box-shadow:
+    0 0 0 var(--notch) var(--own),
+    calc(-1 * var(--side)) 0 0 var(--notch) var(--deck-line), var(--side) 0 0 var(--notch) var(--deck-line),
+    calc(-1 * var(--side)) var(--side) 0 var(--notch) var(--deck-line), var(--side) var(--side) 0 var(--notch) var(--deck-line);
+}
+:global(:is([data-at-box]:has([data-gate-dock] [data-ask-gate]:focus-visible) + [data-composer-lane], [data-say-dock]:has(> [data-gate-dock] [data-ask-gate]:focus-visible))) .composer.deck { --deck-line: var(--hx-ink); }
+
+.deck > :not(.input, .actionRow, [data-slash-menu]) { flex: 1 1 100%; order: 0; }
+
+.deck > .composerNote.noteAttached { padding: var(--sp-half) var(--sp-2) 6px; }
+
+.deck > .input {
+  --draft-min: 36px;
+
+  flex: 1 1 100%;
+  order: 1;
+  min-inline-size: 0;
+  max-block-size: min(240px, 40dvh);
+  min-block-size: 36px;
+  margin: 0;
+  padding: 6px var(--sp-2);
+  font: 400 16px/24px var(--font-text);
+}
+
+/* Room for two lines before anything is written, where the page has it. Beside its controls (`line`), in the narrowest box, on a phone and in a
+   low window it begins with one line and grows. A page's own height for its box (New chat) and the one a person gave it go before this one. */
+@media (width >= 600px) and (height >= 640px) {
+  :global(:where([data-message-box]:not([data-line], [data-size=xs]))) .deck > .input:where(:not([data-own-height])) { min-block-size: var(--words-least, 60px); }
+}
+
+/* The height a person gave the box (boxHeight.ts keeps it within the chat). */
+.deck > .input[data-own-height] { max-block-size: none; }
+
+.deck > .input::placeholder { overflow: hidden; color: var(--hx-muted); text-overflow: ellipsis; white-space: nowrap; }
+
+/* One row under the words that never wraps: what is in it gives way (kit/chat rowFit.ts), and Send keeps its place at the end. */
+.deck > .actionRow {
+  position: relative;
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: nowrap;
+  order: 3;
+  gap: var(--sp-half);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 7px 0 0;
+  border: 0;
+  background: none;
+}
+
+/* The box is one surface: the words and the controls have the same ground. The fine line between them is as wide as the words and fainter
+   than the frame in every look (made as --deck-line with less of the ink: --hx-line is the full ink in Swiss). */
+.deck > .actionRow::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: var(--sp-2);
+  block-size: 1px;
+  background: color-mix(in srgb, var(--hx-ink) 9%, var(--deck-ground, var(--hx-card)));
+  pointer-events: none;
+}
+
+/* Send is a solid key at rest too, so it is seen before anything is written; with something to send it has the accent (its own `primary`). */
+.deck .actionEnd > button:last-of-type { border-radius: calc(var(--deck-round, 0px) - var(--sp-half)); }
+
+.deck .actionEnd > button:last-of-type:is([data-disabled], [aria-disabled=true]):not([data-pending]) {
+  --plate: color-mix(in srgb, var(--hx-ink) 13%, var(--deck-ground, var(--hx-card)));
+  --plate-line: transparent;
+
+  color: color-mix(in srgb, var(--hx-ink) 72%, var(--deck-ground, var(--hx-card)));
+  box-shadow: none;
+  opacity: 1;
+}
+
+.deck > .actionRow > .actionStart { flex: none; flex-wrap: nowrap; gap: var(--sp-half); max-inline-size: none; }
+
+.deckAdd { display: flex; flex: none; }
+.deckBefore { display: contents; }
+.deckTools { display: flex; flex: none; align-items: center; gap: var(--sp-half); white-space: nowrap; }
+.deck .actionEnd { flex-wrap: nowrap; gap: var(--sp-1); margin-inline-start: auto; white-space: nowrap; }
+
+/* A message that waits: a strip along the box's upper edge, its sign first and what can be done about it at the end. */
+.deck > .composerNote.noteAttached[data-strip] {
+  flex-wrap: nowrap;
+  gap: var(--sp-2);
+  margin: -5px -5px 0;
+  padding: 6px var(--sp-2) 6px 14px;
+  border-block-end: 1px solid color-mix(in srgb, var(--hx-blue) 22%, var(--hx-card));
+  border-radius: var(--deck-round) var(--deck-round) 0 0;
+  background: color-mix(in srgb, var(--hx-blue) 8%, var(--hx-card));
+  color: var(--hx-ink);
+  font: 400 14px/20px var(--font-text);
+}
+
+.deck > .composerNote[data-strip] > span { min-inline-size: 0; }
+.deck > .composerNote[data-strip] > button { flex: none; margin-inline-start: auto; }
+.deck > .composerNote[data-strip] > button ~ button { margin-inline-start: 0; }
+
+.deck .actionStart button:not([data-hovered], [data-pressed], [data-focus-visible], [data-open]) { border-color: transparent; background: transparent; }
+
+/* Talk is a quiet word as they are, also where it only says why it cannot start (kit ReasonButton, in a wrapper of its own): Send is the only
+   plate of the row (and Stop, while the agent works). */
+.deck .actionEnd :is([data-talk-start], span > [aria-disabled=true]):not([data-hovered], [data-pressed], [data-focus-visible]) { --plate: transparent; --plate-line: transparent; box-shadow: none; }
+
+.deck .actionStart .deckTools .deckTab {
+  flex: none;
+  block-size: 22px;
+  margin-inline-end: 6px;
+  padding: 0 6px;
+  border: 1px solid var(--hx-line-strong);
+  border-radius: var(--r-btn-small);
+  background: transparent;
+  color: var(--hx-muted);
+  font: 500 11px/20px var(--font-text);
+  cursor: pointer;
+}
+
+/* A finger has no Tab key: there the same press is named by what it does. */
+.deckTap { display: none; }
+@media (pointer: coarse), (width < 700px) {
+  .deckKey { display: none; }
+  .deckTap { display: inline; }
+  .deck .actionStart .deckTools .deckTab { block-size: 32px; padding: 0 10px; font-size: 13px; line-height: 30px; }
 }

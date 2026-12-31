@@ -19,9 +19,9 @@ interface List {
   search: { q: string; row: string };
   /** Picks a filter value; `param` is how the URL carries it; every row left contains `row`. */
   filter: { pick: (page: Page) => Promise<void>; param: RegExp; row: string; count: number };
-  /** A sortable header and how the URL names its sort. `fromDefault`: the list is already sorted by it, so one press
-   *  turns it the other way. */
-  sort: { header: string; param: RegExp; fromDefault?: boolean };
+  /** What it is sorted by and how the URL names it. `among`: the list is cards, sorted from "View options"; a search, how
+   *  many cards it leaves and the numbers in their names from the first to the last. `fromDefault`: the list is already sorted by it, so one press turns it the other way. */
+  sort: { header: string; param: RegExp; fromDefault?: boolean; among?: { q: string; count: number; up: number[] } };
   /** A URL for the reload test: q, a filter, sort and page 2, all past one page in autoMany. `found`: the rows the filter
    *  leaves with the search; `rest`: the rows it leaves without it (the pager's total, past 50 in both). */
   reload: { q: string; filter: string; sort: string; found: number; rest: number };
@@ -38,9 +38,9 @@ const LISTS: List[] = [
     url: links.workflows,
     table: wfStrings['wf.title'],
     noMatch: wfStrings['wf.noMatch'],
-    search: { q: 'release', row: 'Cut a release of the shop' },
+    search: { q: 'red build', row: 'Find and fix a red build' },
     filter: { pick: (p) => pickFromMenu(p, wfStrings['wf.filter.origin'], wfStrings['wf.origin.project']), param: /[?&]origin=project/, row: 'review-pr', count: 1 },
-    sort: { header: wfStrings['wf.col.name'], param: /[?&]sort=-name/, fromDefault: true },
+    sort: { header: wfStrings['wf.col.name'], param: /[?&]sort=-name/, fromDefault: true, among: { q: 'report-0', count: 9, up: [1, 2, 3, 4, 5, 6, 7, 8, 9] } },
     reload: { q: 'report', filter: 'origin=yours', sort: 'name', found: 56, rest: 57 },
   },
   {
@@ -50,25 +50,26 @@ const LISTS: List[] = [
     noMatch: loopStrings.noMatch,
     search: { q: 'dependency', row: 'Look for dependency updates' },
     filter: { pick: (p) => pickFromMenu(p, loopStrings['filter.state'], loopStrings['f.paused']), param: /[?&]state=paused/, row: 'Look for dependency updates', count: 1 },
-    sort: { header: loopStrings['col.loop'], param: /[?&]sort=-?prompt/ },
-    reload: { q: 'shop', filter: 'state=active', sort: 'prompt', found: 57, rest: 58 },
+    sort: { header: loopStrings['col.loop'], param: /[?&]sort=-?prompt/, among: { q: 'build 0', count: 14, up: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 30, 40, 50] } },
+    reload: { q: 'my-app', filter: 'state=active', sort: 'prompt', found: 57, rest: 58 },
   },
   {
     name: 'TODOs',
     url: `${links.todos}?tab=open`,
     table: todoStrings.title,
     noMatch: todoStrings.noMatch,
-    // A row of the tab To do: search narrows the tab shown. The checkout TODO waits for a person (its proposed runs), so
-    // it is on Waiting for you (where the page opens while something waits), not To do.
-    search: { q: 'refund', row: 'Answer the refund email' },
-    filter: { pick: (p) => p.getByRole('radio', { name: todoStrings['tab.done'] }).click(), param: /[?&]tab=done/, row: 'Write the changelog', count: 1 },
+    // A row of the tab To do: search narrows the tab shown. The timing TODO waits for a person (its proposed runs), so
+    // it is on Needs you (where the page opens while something waits), not To do.
+    search: { q: 'email', row: 'Answer the support email' },
+    filter: { pick: (p) => p.getByRole('group', { name: todoStrings.tab, exact: true }).getByRole('button', { name: todoStrings['tab.done'] }).click(), param: /[?&]tab=done/, row: 'Write the changelog', count: 1 },
     sort: { header: todoStrings['col.todo'], param: /[?&]sort=-?title/ },
-    reload: { q: 'shop', filter: 'tab=open', sort: 'title', found: 56, rest: 58 },
+    reload: { q: 'my-app', filter: 'tab=open', sort: 'title', found: 56, rest: 58 },
   },
 ];
 
 const table = (page: Page, l: List) => page.getByRole('table', { name: l.table });
-const rows = (page: Page, l: List) => table(page, l).locator('tbody tr');
+/** The entries, without the headings between them. */
+const rows = (page: Page, l: List) => table(page, l).locator('tbody tr[data-row-id]');
 /** The list's first rows. The screens load lazily (tab.tsx): a first visit on a busy dev server compiles the screen's
  *  chunk before it reads, so this one wait gets longer than the default expect timeout. */
 const shown = (page: Page, l: List) => expect(rows(page, l).first()).toBeVisible({ timeout: 20_000 });
@@ -78,7 +79,7 @@ const firstCells = (page: Page, l: List) => rows(page, l).locator('td:first-chil
 for (const l of LISTS) {
   test.describe(l.name, () => {
     test(`@search ${l.name}: the search box narrows the list and never writes ?q`, async ({ page }) => {
-      await gotoHub(page, l.url);
+      await gotoHub(page, l.url, { state: 'autoMany' });
       await shown(page, l);
       // The search stays out of the URL, proved by the shared helper (the URL, history state and every link, sampled through a settle window).
       await expectSearchStaysOutOfUrl(page, { param: '', box: page.getByRole('searchbox') }, {
@@ -91,7 +92,7 @@ for (const l of LISTS) {
     });
 
     test(`@filter ${l.name}: a filter value keeps its key in the URL and only matching rows`, async ({ page }) => {
-      await gotoHub(page, l.url);
+      await gotoHub(page, l.url, { state: 'autoMany' });
       await shown(page, l);
       await l.filter.pick(page);
       await expect(page).toHaveURL(l.filter.param);
@@ -99,20 +100,31 @@ for (const l of LISTS) {
       await expect(rows(page, l).first()).toContainText(l.filter.row);
     });
 
-    test(`@sort ${l.name}: a header sorts the rows both ways and keeps ?sort`, async ({ page }) => {
+    test(`@sort ${l.name}: ${l.sort.among ? '"View options"' : 'a header'} sorts the rows both ways and keeps ?sort`, async ({ page }) => {
+      if (l.sort.among) {
+        await gotoHub(page, l.url, { state: 'autoMany' });
+        await shown(page, l);
+        // A search that leaves some of the cards, all on one page: the other way round is exactly the reverse.
+        await page.getByRole('searchbox').fill(l.sort.among.q);
+        await expect(rows(page, l)).toHaveCount(l.sort.among.count);
+        const press = async () => {
+          await page.getByRole('button', { name: 'View options', exact: true }).click();
+          await page.getByRole('menuitem', { name: l.sort.header }).click();
+        };
+        const numbers = async () => (await rows(page, l).getByRole('heading', { level: 3 }).allInnerTexts()).map((x) => Number(/\d\d/.exec(x)?.[0]));
+        const up = l.sort.among.up;
+        // Already sorted by it (the workflows): one press turns it.
+        if (!l.sort.fromDefault) await press();
+        await expect.poll(numbers).toEqual(up);
+        await press();
+        await expect(page).toHaveURL(l.sort.param);
+        await expect(page).toHaveURL(/[?&]sort=-/);
+        await expect.poll(numbers).toEqual([...up].reverse());
+        return;
+      }
       await gotoHub(page, l.url);
       await shown(page, l);
       const header = table(page, l).getByRole('columnheader', { name: l.sort.header });
-      if (l.sort.fromDefault) {
-        await expect(header).toHaveAttribute('aria-sort', 'ascending');
-        const before = await firstCells(page, l);
-        expect(before.length).toBeGreaterThan(1);
-        await header.getByRole('button').click();
-        await expect(page).toHaveURL(l.sort.param);
-        await expect(header).toHaveAttribute('aria-sort', 'descending');
-        await expect.poll(() => firstCells(page, l)).toEqual([...before].reverse());
-        return;
-      }
       await header.getByRole('button').click();
       await expect(page).toHaveURL(l.sort.param);
       await expect(header).toHaveAttribute('aria-sort', /ascending|descending/);
@@ -162,7 +174,7 @@ for (const l of LISTS) {
     });
 
     test(`@no-match ${l.name}: a search that finds nothing says so; Clear filters brings the rows back`, async ({ page }) => {
-      await gotoHub(page, l.url);
+      await gotoHub(page, l.url, { state: 'autoMany' });
       await shown(page, l);
       const before = await rows(page, l).count();
       await page.getByRole('searchbox').fill('zzz');
@@ -175,10 +187,13 @@ for (const l of LISTS) {
   });
 }
 
-test('a loop names its chat and links to that conversation on its computer', async ({ page }) => {
+test('a loop names its chat; open, it links to that conversation on its computer', async ({ page }) => {
   await gotoHub(page, links.loops);
   const row = page.getByRole('table', { name: loopStrings.title }).locator('tbody tr').filter({ hasText: 'Check CI on main' });
-  const chat = row.getByRole('link', { name: 'Keep main green' });
+  await expect(row).toContainText('Keep main green');
+  // The card is one press as a whole and has no link of its own; the open loop has it.
+  await row.getByText('Check CI on main').click();
+  const chat = page.locator('#hub-main').getByRole('link', { name: 'Keep main green' });
   await expect(chat).toHaveAttribute('href', /#\/ai\/c\/sess_ci\?computer=[^&]+&realm=global/);
 });
 

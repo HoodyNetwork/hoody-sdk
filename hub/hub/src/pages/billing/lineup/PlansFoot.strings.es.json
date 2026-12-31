@@ -1,0 +1,15 @@
+{
+  "docs": "Más información en la documentación",
+  "http": "Todo es HTTP",
+  "http.tip": "Cada terminal, archivo, escritorio y app de tus computadoras tiene su propia dirección web. Tú decides quién puede abrirla.",
+  "api": "API y SDK completos",
+  "api.tip": "Crea computadoras, ejecuta comandos y lee archivos desde tu propio código, con la API HTTP, el SDK de TypeScript o la CLI.",
+  "agents": "Listo para agentes",
+  "agents.tip": "Claude Code, Codex y tus propios agentes pueden trabajar en tus computadoras, con el Hoody Skill, la CLI o el SDK.",
+  "root": "Linux con root",
+  "root.tip": "Cada computadora es una máquina Linux con todos los permisos. Instala lo que quieras, también Docker.",
+  "folders": "Comparte carpetas entre computadoras",
+  "folders.tip": "Usa una carpeta de una computadora en otra. Solo con planes de pago y servidores físicos.",
+  "pay": "Tarjeta o cripto",
+  "pay.tip": "Agregas dinero a tu billetera con tarjeta o cripto. Una renovación se toma de ahí y nunca se cobra a tu tarjeta. Free no necesita tarjeta."
+}

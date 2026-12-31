@@ -147,7 +147,7 @@ export const SAMPLE_FACTS: Readonly<Record<string, FactsInput>> = {
     "city": "Singapore",
     "region": "Saxony",
     "country": "SG",
-    "deliveryHours": 2,
+    "deliveryHours": 0,
     "setupMinutes": 15,
     "stockLeft": 4
   },

@@ -1,0 +1,123 @@
+/* The page of the ready-made Bots: groups of stepped cards, as many side by side as fill their lines (kit/look cardFit.ts). The card is the look's own surface. */
+.tools {
+  display: flex;
+  gap: var(--sp-2);
+}
+
+.tools > * { flex: none; min-inline-size: 0; }
+.tools > :first-child { flex: 0 1 360px; }
+
+.groups {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  /* The cards inside a group (kit/look CardRows) keep the same gap, so the columns of all groups stand under each other. */
+  --card-gap: var(--sp-4);
+  gap: 28px var(--card-gap);
+}
+
+.group { min-inline-size: 0; }
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--sp-2);
+  margin-block-end: var(--sp-2);
+}
+
+.head > h2 {
+  margin: 0;
+  font: 600 16px/24px var(--font-text);
+  letter-spacing: -.02em;
+}
+
+.count,
+.head > p {
+  margin: 0;
+  color: var(--hx-muted-text);
+  font: 400 14px/24px var(--font-text);
+}
+
+.head > p { flex: 1 0 100%; }
+
+.place { container: bot-card / inline-size; display: grid; min-inline-size: 0; }
+.card { display: grid; }
+
+/* The figure, and the words beside it. */
+.press {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: center;
+  justify-items: start;
+  column-gap: var(--sp-3);
+  min-inline-size: 0;
+  padding: var(--sp-3) var(--sp-4);
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--hx-ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+/* The figure is a drawing (svg) or a box with its size named; [data-size] is needed to win over that box's own size. */
+.press > :is(svg, [data-bot-figure][data-size]) { grid-row: 1 / 3; align-self: center; }
+
+/* The two lines stand together at the figure's middle. */
+.press > b {
+  align-self: end;
+  font: 600 16px/22px var(--font-text);
+  letter-spacing: -.02em;
+  overflow-wrap: anywhere;
+}
+
+.press > span {
+  color: var(--hx-muted-text);
+  font: 400 14px/20px var(--font-text);
+  text-wrap: balance;
+}
+
+.card:hover > :first-child { background: color-mix(in srgb, var(--hx-ink) 4%, var(--hx-card)); }
+
+.card:has(.press:focus-visible) {
+  outline: 2px solid var(--hx-focus);
+  outline-offset: 2px;
+}
+
+/* A narrow card: the words under the figure, in the middle. */
+@container bot-card (width < 240px) {
+  .press {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    justify-items: center;
+    padding: var(--sp-3) var(--sp-3) var(--sp-4);
+    text-align: center;
+  }
+
+  .press > :is(svg, [data-bot-figure][data-size]) { grid-row: auto; margin-block-end: var(--sp-1); }
+}
+
+@container content (width < 600px) {
+  .tools { padding-block-end: var(--sp-3); }
+  .tools > :first-child { flex: 1 1 0; }
+  .groups { row-gap: var(--sp-5); }
+  .press { min-block-size: 68px; padding-block: var(--sp-2); }
+  .press > :is(svg, [data-bot-figure][data-size]) { inline-size: 32px; block-size: 32px; }
+}
+
+/* The window of one Bot. */
+.what { margin: 0; font: 400 16px/24px var(--font-text); }
+.tags { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+
+/* The message as it arrives in a chat: on the page's ground. */
+.chat {
+  margin: 0;
+  border-radius: var(--r-1);
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--hx-bg);
+  list-style: none;
+}
+
+.lines { display: grid; gap: var(--sp-1); }
+.lines > p { margin: 0; }

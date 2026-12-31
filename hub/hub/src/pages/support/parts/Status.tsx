@@ -1,19 +1,18 @@
-// A ticket's status pill and the thread's status line: Waiting for you (warn: the one
-// status that asks something of the person; the accent stays for the primary button), Waiting for support (neutral),
-// Closed (neutral), Closed for good (neutral). Every status draws a dot + word so rows stay visually aligned.
+// A ticket's status pill and the thread's status line, with the Hub's one sign for each state: Your turn (needs you),
+// With support (on its way: it changes by itself), Closed and Closed for good (off).
 // The terminal draws all states in its sibling (Status.term.tsx), where colour alone cannot tell the states apart.
 import { RowNote, StatusLine as KitStatusLine, StatusPill, formatDate, useStrings, type Tone, type Translate } from '@kit';
 import { categoryKey, statusWord, type StatusWord, type Ticket } from '../logic';
 import strings from '../strings.en.json';
 
-const TONE: Record<StatusWord, Tone> = { waitingYou: 'warn', waitingSupport: 'neutral', closed: 'neutral', closedForGood: 'neutral' };
+const TONE: Record<StatusWord, Tone> = { waitingYou: 'accent', waitingSupport: 'neutral', closed: 'neutral', closedForGood: 'neutral' };
 
 /** A ticket's status pill in the list and thread header. */
 export function TicketStatus({ ticket }: { ticket: Ticket }) {
   const t = useStrings(strings);
   const w = statusWord(ticket);
   return (
-    <StatusPill wrap tone={TONE[w]} dot>
+    <StatusPill wrap tone={TONE[w]} dot live={w === 'waitingSupport'}>
       {t(`status.${w}`)}
     </StatusPill>
   );

@@ -2,6 +2,7 @@
 // the whole list. A body without a containers array is a read error (unknown), like a failed read; a full page of 100 rows
 // with no pagination is not known to be the whole list (the same rule as core's computersPage), so a realm that shows no
 // computer in it is unknown, not "none".
+import '@app/fixtures'; // the shell reads the chats of the computer that runs (waitingChats.ts)
 import { QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';

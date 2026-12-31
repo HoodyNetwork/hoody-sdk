@@ -6,23 +6,30 @@
 //   Mark form (`mark`): a small picture is the trigger (SpeedBars). It takes no room beyond the picture (its press area
 //   reaches past it), and keyboard focus opens it too. `within`: the picture sits inside a button or a list row; it is
 //   then no control of its own: hover or a tap on it opens the tip and every other press stays the control's.
-//   Press, tap, Enter or Space toggles a non-modal popover; a mouse also opens it after 400 ms of hover. Escape or an
+//   Press, tap, Enter or Space toggles a non-modal popover; a mouse also opens it after 250 ms of hover. Escape or an
 //   outside press closes it and focus stays on the trigger. One InfoTip is open at a time. The popover is a
 //   role="dialog" labelled by the trigger, with no focus trap and no focus move; while it is open its text is the
-//   trigger's aria-describedby. Placement is logical: `end`, else `bottom` (always `bottom` below 600 px), clamped 8 px
-//   inside the viewport.
-import { type FocusEvent, type KeyboardEvent, type PointerEvent, type ReactElement, type ReactNode, type SyntheticEvent, isValidElement, useCallback, useEffect, useId, useRef, useState } from 'react';
+//   trigger's aria-describedby. A field label instead describes the control even when closed. Placement clears
+//   the whole field and uses the available space at the logical end, above or below.
+import { type FocusEvent, type KeyboardEvent, type PointerEvent, type ReactElement, type ReactNode, type SyntheticEvent, isValidElement, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Popover as AriaPopover, useLocale } from 'react-aria-components';
+import { getInteractionModality } from 'react-aria/private/interactions/useFocusVisible';
+import './windowStyle.css';
+import labelStyle from './InfoTipLabel.module.css';
 import { maskAddress } from '@core';
 import { cx } from '../controls/Button';
 import { Link, TextButton } from '../controls/Link';
 import { CopyStatus, useCopy } from '../data/Ids';
+import { frameEdge, hubFrame } from '../hubFrame';
 import { Icon, type IconName } from '../icons';
 import { FaqLink, type FaqItem } from '../layouts/Faq';
 import { HUB_SOURCE_LANGUAGE, hubLanguage } from '../lang';
 import { useStrings } from '../strings';
 import kitStrings from '../strings.en.json';
-import { useIsPhone } from './shared';
+import type { PixelSignName } from '../PixelSign';
+import { saysItsName } from './plainText.pure';
+import { TipName } from './TipParts';
+import { POPOVER_OFFSET, useIsPhone } from './shared';
 import strings from './InfoTip.strings.en.json';
 import s from './InfoTip.module.css';
 
@@ -56,6 +63,8 @@ export interface InfoTipProps {
   text: string | readonly InfoTipRow[] | readonly InfoTipPoint[];
   /** What it explains, for the button's name: "About Default". An empty subject names it "More information". */
   subject: string;
+  /** The sign of the thing, before its name in the tip. Without it the tip takes that of the line it stands in (TipSign). */
+  sign?: PixelSignName;
   /** Optional deeper answer: the page FAQ item (the kit FaqLink). */
   faq?: { item: FaqItem; label: string };
   /** Term form: the visible words become the trigger (dotted underline): "7 tools", "Critical", "3 days ago". */
@@ -65,7 +74,9 @@ export interface InfoTipProps {
   name?: string;
   /** Mark form: the picture that is the trigger, instead of the info glyph. */
   mark?: ReactNode;
-  /** Mark form only: the picture sits inside a button or a list row, which keeps its own press and its own name. */
+  /** Formatted inline words for a label definition. The plain text is also supplied for length and terminal output. */
+  definition?: ReactNode;
+  /** Inside another control: the picture sits inside a button or a list row, which keeps its own press and its own name. */
   within?: boolean;
   /** Optional first line over the text, a few words. Over a list of facts it is the card's heading, with a line under it. */
   title?: string;
@@ -82,12 +93,14 @@ export interface InfoTipProps {
 
 /** The longest text an InfoTip takes. */
 export const INFO_TIP_MAX = 200;
-/** A mouse resting on the trigger opens the tip after this long (the kit Tooltip's delay). */
-const HOVER_MS = 400;
+/** A mouse resting on the trigger opens the tip after this long. */
+const HOVER_MS = 250;
 /** A hover-opened tip waits this long after the pointer leaves, so the pointer can cross into the popover. */
 const LEAVE_MS = 150;
 /** The popover's widest inline size in px; equals `--tip-max-w` in InfoTip.module.css. */
 const TIP_MAX_W = 280;
+/** From the word to the plate: the step between them is 9 px high (tipStyle.css). */
+const TIP_OFFSET = 11;
 /** The same for a tip that is a list of facts (`.list`). */
 const ROWS_MAX_W = 320;
 /** The same for a tip of statements (`.card`). */
@@ -101,6 +114,7 @@ const POINTS_GAP = 16;
 const isPoints = (text: InfoTipProps['text']): text is readonly InfoTipPoint[] => typeof text !== 'string' && text[0] !== undefined && 'icon' in text[0];
 const count = (r: InfoTipRow | InfoTipPoint) => r.value.length + (r.note?.length ?? 0) + ('label' in r ? r.label.length + (r.code?.length ?? 0) : 0);
 
+const TIP_SCOPE = '[data-tip-scope], [role="tab"], [data-side-tab]';
 type Mode = 'press' | 'hover';
 
 /** The open InfoTip, if any: opening another closes it (one at a time). */
@@ -110,12 +124,12 @@ let current: { close: () => void } | null = null;
 export function plainText(node: ReactNode): string {
   if (typeof node === 'string' || typeof node === 'number') return String(node);
   if (Array.isArray(node)) return node.map(plainText).join('');
-  if (isValidElement<{ children?: ReactNode }>(node)) return plainText(node.props.children);
+  if (isValidElement<{ children?: ReactNode; name?: string }>(node)) return plainText(saysItsName.has(node.type as object) ? node.props.name : node.props.children);
   return '';
 }
 
 /** Reveal contextual help by pointer or keyboard. */
-export function InfoTip({ text, subject, faq, children, name: termName, mark, within, title, titleMark, titleStatus, action, link }: InfoTipProps) {
+export function InfoTip({ text, subject, sign, faq, children, name: termName, mark, within, definition, title, titleMark, titleStatus, action, link }: InfoTipProps) {
   // The limit is on the English a page writes; a translation of it may run longer.
   const chars = typeof text === 'string' ? text.length : text.reduce((n, r) => n + count(r), 0);
   const points = isPoints(text);
@@ -127,6 +141,7 @@ export function InfoTip({ text, subject, faq, children, name: termName, mark, wi
   const isPhone = useIsPhone();
   const { direction } = useLocale();
   const triggerRef = useRef<HTMLElement | null>(null);
+  const anchor = useRef<HTMLElement | null>(null);
   const setTrigger = useCallback((el: HTMLElement | null) => {
     triggerRef.current = el;
   }, []);
@@ -136,9 +151,10 @@ export function InfoTip({ text, subject, faq, children, name: termName, mark, wi
   const tapped = useRef(false);
   const popRef = useRef<HTMLDivElement>(null);
   const [mode, setMode] = useState<Mode | null>(null);
-  const [placement, setPlacement] = useState<'end' | 'bottom'>('end');
+  const [placement, setPlacement] = useState<'end' | 'top' | 'bottom'>('end');
   const hoverTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const leaveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const distance = useRef(Infinity);
   const self = useRef({ close: () => setMode(null) });
   const triggerId = useId();
   const popId = useId();
@@ -146,20 +162,33 @@ export function InfoTip({ text, subject, faq, children, name: termName, mark, wi
   const titleId = useId();
   const open = mode !== null;
   const term = children !== undefined && children !== null;
+  // `subject` is written to be heard ("About the disk"). It heads the tip only as the very words one points at, or with a sign.
+  const head = title ?? (sign || (term && plainText(children).trim() === subject.trim()) ? subject : '');
 
+  const field = within && term;
+  const owner = () => triggerRef.current?.closest<HTMLElement>(TIP_SCOPE);
+  const cancelLeave = () => {
+    clearTimeout(leaveTimer.current);
+    leaveTimer.current = undefined;
+  };
   const clearTimers = () => {
     clearTimeout(hoverTimer.current);
-    clearTimeout(leaveTimer.current);
+    cancelLeave();
   };
   const show = (m: Mode) => {
     clearTimers();
     if (current && current !== self.current) current.close();
     current = self.current;
-    const el = triggerRef.current;
+    // React Aria flips and clamps against the whole control, so flipping below a label still clears its input.
+    const el = (field && owner()) || triggerRef.current;
+    anchor.current = el;
     if (el) {
       const r = el.getBoundingClientRect();
-      const room = direction === 'rtl' ? r.left : window.innerWidth - r.right;
-      setPlacement(!isPhone && room >= maxW + 2 * EDGE ? 'end' : 'bottom');
+      const hub = hubFrame();
+      const room = direction === 'rtl' ? r.left - hub.left : hub.right - r.right;
+      // An explanation stands over its word and points at it: beside it, it would lie on the rest of the line.
+      if (typeof text === 'string' && !field) setPlacement('top');
+      else setPlacement(!isPhone && room >= maxW + 2 * EDGE ? 'end' : field && r.top > window.innerHeight - r.bottom ? 'top' : 'bottom');
     }
     setMode(m);
   };
@@ -206,7 +235,7 @@ export function InfoTip({ text, subject, faq, children, name: termName, mark, wi
       // when it was the tip's own.
       e.preventDefault();
       e.stopPropagation();
-      hide(focusHere());
+      hide(!field && focusHere());
     } else if (e.key === 'Tab' && e.target instanceof Node && popRef.current?.contains(e.target)) {
       // Inside, Tab goes from one control to the next (a list of facts has a copy button on more than one row); React
       // Aria's own hidden Dismiss buttons stand outside the dialog and are no stop.
@@ -230,7 +259,7 @@ export function InfoTip({ text, subject, faq, children, name: termName, mark, wi
     const held = focusHere();
     hide(false);
     // A press on nothing focusable leaves focus on the trigger, not on the page body.
-    if (held)
+    if (held && !field)
       setTimeout(() => {
         const a = document.activeElement;
         if (!a || a === document.body) giveBack();
@@ -239,18 +268,48 @@ export function InfoTip({ text, subject, faq, children, name: termName, mark, wi
   // The listeners are added when the tip opens and removed when it closes, never on a render in between (a parent's
   // live counter would otherwise take them off and put them back each time). They call through this ref, so they
   // always act on the current mode.
-  const live = useRef({ onKey, onDown });
-  live.current = { onKey, onDown };
+  const live = useRef({ onKey, onDown, show, hide });
+  live.current = { onKey, onDown, show, hide };
+  // The control is the only keyboard stop. Follow its focus even when the label is a sibling of the input.
+  useLayoutEffect(() => {
+    if (!field) return;
+    const scope = owner();
+    if (!scope) return;
+    const focus = (event: globalThis.FocusEvent) => {
+      const target = event.target;
+      if (!(target instanceof Element) || target.closest(TIP_SCOPE) !== scope) return;
+      if (getInteractionModality() !== 'pointer' && target.matches(':focus-visible')) live.current.show('hover');
+    };
+    const blur = () => live.current.hide(false);
+    scope.addEventListener('focusin', focus);
+    scope.addEventListener('focusout', blur);
+    return () => {
+      scope.removeEventListener('focusin', focus);
+      scope.removeEventListener('focusout', blur);
+    };
+  }, [field]);
   useEffect(() => {
     if (!open) return;
     // On the window, in capture, so it runs before React Aria's own focus-scope Tab handling on the document.
     const key = (e: globalThis.KeyboardEvent) => live.current.onKey(e);
     const down = (e: globalThis.PointerEvent) => live.current.onDown(e);
+    // A label can be a whole input away from the card. Keep the crossing open while the pointer approaches.
+    const approach = (e: globalThis.PointerEvent) => {
+      if (!leaveTimer.current || !popRef.current || e.pointerType !== 'mouse') return;
+      const r = popRef.current.getBoundingClientRect();
+      const d = Math.hypot(Math.max(0, r.left - e.clientX, e.clientX - r.right), Math.max(0, r.top - e.clientY, e.clientY - r.bottom));
+      if (d >= distance.current) return;
+      distance.current = d;
+      clearTimeout(leaveTimer.current);
+      leaveTimer.current = setTimeout(() => live.current.hide(false), LEAVE_MS);
+    };
+    document.addEventListener('pointermove', approach, true);
     window.addEventListener('keydown', key, true);
     document.addEventListener('pointerdown', down, true);
     return () => {
       window.removeEventListener('keydown', key, true);
       document.removeEventListener('pointerdown', down, true);
+      document.removeEventListener('pointermove', approach, true);
     };
   }, [open]);
 
@@ -268,13 +327,17 @@ export function InfoTip({ text, subject, faq, children, name: termName, mark, wi
     else show('press');
   };
   const onPointerEnter = (e: PointerEvent) => {
-    clearTimeout(leaveTimer.current);
+    cancelLeave();
     if (e.pointerType !== 'mouse' || open) return;
     hoverTimer.current = setTimeout(() => show('hover'), HOVER_MS);
   };
-  const onPointerLeave = () => {
+  const onPointerLeave = (e: PointerEvent) => {
     clearTimeout(hoverTimer.current);
-    if (mode === 'hover') leaveTimer.current = setTimeout(() => hide(false), LEAVE_MS);
+    if (mode === 'hover' || (mode === 'press' && definition != null && e.pointerType === 'mouse')) {
+      cancelLeave();
+      distance.current = Infinity;
+      leaveTimer.current = setTimeout(() => hide(false), LEAVE_MS);
+    }
   };
   // The popover is portalled, so Tab from the trigger steps into it (the FAQ link); leaving it is handled in onKey.
   const onTriggerKey = (e: KeyboardEvent) => {
@@ -284,13 +347,12 @@ export function InfoTip({ text, subject, faq, children, name: termName, mark, wi
     e.preventDefault();
     first.focus();
   };
-  // The mark form, and words that open a list of facts, also open for a keyboard reaching them, as nothing there says that
-  // a press shows more; it goes with the focus.
+  // A keyboard user can read the definition without pinning it.
   const onFocus = (e: FocusEvent<HTMLElement>) => {
     if (!open && !givingBack.current && e.currentTarget.matches(':focus-visible')) show('hover');
   };
   const onBlur = (e: FocusEvent<HTMLElement>) => {
-    if (mode === 'hover' && !popRef.current?.contains(e.relatedTarget)) hide(false);
+    if ((mode === 'hover' || definition != null) && !popRef.current?.contains(e.relatedTarget)) hide(false);
   };
   const name = term ? termName : (mark && termName) || (subject ? t('info.about', { subject }) : t('info.more'));
   // The popover is drawn elsewhere on the page but its events still go to the control around a `within` mark: none may.
@@ -301,29 +363,36 @@ export function InfoTip({ text, subject, faq, children, name: termName, mark, wi
         <span
           ref={setTrigger}
           id={triggerId}
-          className={cx(s.mark, s.within)}
-          aria-hidden="true"
+          className={term ? labelStyle.label : cx(s.mark, s.within)}
+          aria-hidden={term ? undefined : true}
           onPointerEnter={onPointerEnter}
           onPointerLeave={onPointerLeave}
           onPointerDown={(e) => {
-            tapped.current = e.pointerType !== 'mouse';
+            const child = e.target instanceof Element ? e.target.closest('a,button,[role="link"],[role="button"]') : null;
+            tapped.current = e.pointerType !== 'mouse' && !e.currentTarget.contains(child);
             if (tapped.current) e.stopPropagation();
           }}
+          onPointerCancel={() => { tapped.current = false; }}
+          onPointerUp={(e) => { if (tapped.current) e.stopPropagation(); }}
+          onTouchStart={(e) => { if (tapped.current) e.stopPropagation(); }}
+          onTouchEnd={(e) => { if (tapped.current) e.stopPropagation(); }}
+          onMouseDown={(e) => { if (tapped.current) e.stopPropagation(); }}
           onClick={(e) => {
             if (!tapped.current) return;
+            tapped.current = false;
             e.stopPropagation();
             e.preventDefault(); // a link around the mark is not followed
             onPress();
           }}
         >
-          {mark}
+          {term ? children : mark}
         </span>
       ) : <button
         ref={setTrigger}
         type="button"
         id={triggerId}
-        className={cx(term ? s.term : mark ? s.mark : s.icon, open && !term && !mark && s.open)}
-        {...((mark && !term) || (term && typeof text !== 'string') ? { onFocus, onBlur } : {})}
+        className={cx(term ? s.term : mark ? s.mark : s.icon, definition != null && labelStyle.label, open && !term && !mark && s.open)}
+        {...(mark || term ? { onFocus, onBlur } : {})}
         aria-label={name}
         aria-expanded={open}
         aria-controls={open ? popId : undefined}
@@ -336,8 +405,9 @@ export function InfoTip({ text, subject, faq, children, name: termName, mark, wi
         {term ? children : (mark ?? <Icon name="info" size="sm" />)}
       </button>}
       <AriaPopover
+        {...(typeof text === 'string' ? { 'data-tp-window': head ? '' : 'bare' } : { 'data-window-frame': 'popup' })}
         ref={popRef}
-        triggerRef={triggerRef}
+        triggerRef={field ? anchor : triggerRef}
         isOpen={open}
         onOpenChange={(o) => {
           if (!o) hide(false);
@@ -345,26 +415,23 @@ export function InfoTip({ text, subject, faq, children, name: termName, mark, wi
         isNonModal
         shouldCloseOnInteractOutside={outside}
         placement={points && placement === 'bottom' ? 'bottom end' : placement}
-        offset={points ? POINTS_GAP : EDGE}
+        offset={typeof text === 'string' ? TIP_OFFSET : POPOVER_OFFSET}
+        {...frameEdge()}
         containerPadding={points ? POINTS_GAP : EDGE}
-        className={cx(s.pop, points ? cx(s.card, isPhone && s.cardPhone) : typeof text !== 'string' && s.list)}
+        className={cx(s.pop, definition != null && labelStyle.card, points ? cx(s.card, isPhone && s.cardPhone) : typeof text !== 'string' && s.list)}
       >
         {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- they only keep the tip's events from the control around it */}
-        <div role="dialog" id={popId} aria-labelledby={title ? titleId : triggerId} className={s.body} onPointerEnter={() => clearTimeout(leaveTimer.current)} onPointerLeave={onPointerLeave} onClick={keep} onPointerDown={keep} onKeyDown={keep} onFocus={keep}>
-          {title && (typeof text === 'string' ? (
-            <p id={titleId} className={cx(s.text, s.title)}>
-              {title}
-            </p>
-          ) : (
+        <div role="dialog" id={popId} aria-labelledby={title ? titleId : triggerId} className={s.body} onPointerEnter={cancelLeave} onPointerLeave={onPointerLeave} onClick={keep} onPointerDown={keep} onKeyDown={keep} onFocus={keep}>
+          {typeof text === 'string' ? (head ? <TipName id={titleId} sign={sign} title={head} /> : null) : title && (
             <div className={s.head}>
               {titleMark}
               <p id={titleId} className={s.headTitle}><bdi>{title}</bdi></p>
               {titleStatus}
             </div>
-          ))}
+          )}
           {typeof text === 'string' ? (
             <p id={textId} className={s.text}>
-              {text}
+              {definition ?? text}
             </p>
           ) : isPoints(text) ? (
             <ul id={textId} className={s.points}>
@@ -456,6 +523,24 @@ function FactRow({ row: r }: { row: InfoTipRow }) {
         )}
       </dd>
     </div>
+  );
+}
+
+/** Within a field or tab the control owns the press and focus. A standalone term owns both itself. */
+export function TipLabel({ tip, children, within, descriptionId }: {
+  tip?: ReactNode;
+  children: ReactNode;
+  within?: boolean;
+  descriptionId?: string;
+}) {
+  if (!tip) return <>{children}</>;
+  const subject = plainText(children);
+  const text = plainText(tip);
+  return (
+    <>
+      <InfoTip text={text} definition={tip} subject={subject} title={subject} within={within}>{children}</InfoTip>
+      {descriptionId && <span hidden id={descriptionId}>{text || tip}</span>}
+    </>
   );
 }
 

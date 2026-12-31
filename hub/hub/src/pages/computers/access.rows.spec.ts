@@ -25,7 +25,7 @@ for (const width of [360, 390, 1100, 2560]) {
       await gotoHub(page, '/computers?sel=cedar.00c3&tab=permissions');
       await expect(page.getByRole('tab', { name: strings['tab.permissions'], selected: true })).toBeVisible({ timeout: 60_000 });
       // By attribute, not by role: while the add drawer is open the tab behind it is hidden from assistive technology.
-      const d = page.locator('[role="tabpanel"]');
+      const d = page.locator('[role="region"][data-head-main]');
       // The add form, and after it the secret shown once: one drawer over the tab.
       const add = page.getByRole('dialog', { name: drawer['acc.p.formKey'] });
       await d.getByText(drawer['acc.people'], { exact: true }).click(); // the radio's own label (the input is visually hidden)

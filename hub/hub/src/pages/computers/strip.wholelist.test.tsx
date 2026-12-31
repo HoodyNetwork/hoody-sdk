@@ -1,8 +1,8 @@
-// Vitest: the Computers page's "Needs attention" counts every page of the list and the computers whose server ran out, the
+// Vitest: the Computers page's "40 computers need you" counts every page of the list and the computers whose server ran out, the
 // number Home says for the same list (pages/home/needs.wholelist.test.tsx), and the address Home's Open leads to shows
 // only those computers.
 import { describe, expect, it } from 'vitest';
-import { renderPage, screen, waitFor } from '@app/testing';
+import { renderPage, screen } from '@app/testing';
 import { containersRoute, fixtureWorld, reply, type FixtureRule } from '@core';
 import { links } from './links';
 import page from './page';
@@ -26,7 +26,7 @@ describe('the Computers page: how many need a look', () => {
     const link = await screen.findByRole('link', { name: strings['strip.reviewAll'] }, { timeout: 15000 });
     // The page's own links are drawn for the address bar (#/computers…).
     expect(link.getAttribute('href')?.replace(/^#/, '')).toBe(links.problems);
-    await waitFor(() => expect(document.body.textContent).toMatch(new RegExp(`${strings['filter.state.problems']}\\s*40(?!\\d)`)), { timeout: 15000 });
+    expect(await screen.findByText(strings['wall.needs_other'].replace('{{count}}', '40'), undefined, { timeout: 15000 })).toBeInTheDocument();
   });
 
   it('the address Home leads to lists only those', async () => {

@@ -18,5 +18,5 @@ export default definePage({
   sensitive: false,
   needs: { computer: 'required' },
   strings,
-  commands: [{ id: 'open', label: 'cmd.open', keywords: ['tunnel', 'expose', 'pull', 'device', 'laptop', 'localhost', 'port forward'] }],
+  commands: [{ id: 'open', label: 'cmd.open', keywords: ['tunnel', 'expose', 'pull', 'device', 'laptop', 'localhost', 'port forward', 'reach', 'my own computer', 'connect'] }, { id: 'new', label: 'setup.open', to: '/tunnels?setup=new', icon: 'plus', keywords: ['new tunnel'] }],
 });

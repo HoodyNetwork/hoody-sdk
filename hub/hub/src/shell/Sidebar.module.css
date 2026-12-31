@@ -183,24 +183,26 @@
 
 .machine {
   --frame-width: var(--bw);
-  --nav-in-r: max(0px, var(--r-card) - var(--bw));
+  --nav-in-r: max(0px, var(--nav-group-r) - var(--bw));
 
   /* Halfway from the sidebar to the card; a sidebar palette whose card is not its own (charcoal) names its plate. */
   --nav-ground: var(--nav-machine-ground, color-mix(in srgb, var(--hx-card) 50%, var(--hx-sidebar)));
 
-  border: var(--bw) solid var(--nav-rule);
+  border: var(--bw) solid var(--nav-group-line);
 
   /* A content container's corner, never cut (tokens.css corner roles). The group itself clips nothing (the rule above
      it stands outside it): what paints to its edge rounds inside the corner (--nav-in-r), the heading's hover fill at
      the top, and at the bottom the list, which clips its rows there in a rounded look (--card-clip: the current row's
      rail and cut), and the bottom row, whose fills and focus ring take that corner (below and at .item). */
-  border-radius: var(--r-card);
+  border-radius: var(--nav-group-r);
   background: var(--nav-ground);
 }
 
 .sidebar:not(.rail) .machine .groupSwitch {
   border-start-start-radius: var(--nav-in-r);
   border-start-end-radius: var(--nav-in-r);
+  border-end-start-radius: var(--nav-switch-r);
+  border-end-end-radius: var(--nav-switch-r);
 }
 
 .sidebar:not(.rail) .machine .list {
@@ -226,9 +228,10 @@
   inline-size: 100%;
   padding-inline: var(--sp-3);
   border: 0;
-  border-block-end: var(--bw) solid var(--nav-rule);
+  border-block-end: var(--bw) solid var(--nav-group-line);
   color: var(--nav-ink);
-  background: transparent;
+  background: var(--nav-switch-plate);
+  box-shadow: inset 0 0 0 var(--bw) var(--nav-switch-line);
   text-align: start;
   font: var(--t-group);
   outline: none;
@@ -389,7 +392,7 @@ button.groupSwitch {
   border-start-start-radius: min(var(--nav-own-r), (1 - var(--nav-row-bottom, 0)) * var(--nav-own-r) + max(0px, var(--nav-item-h) - max(var(--nav-own-fit), var(--nav-row-ees, 0px))));
   border-start-end-radius: min(var(--nav-own-r), (1 - var(--nav-row-bottom, 0)) * var(--nav-own-r) + max(0px, var(--nav-item-h) - var(--nav-row-eee, 0px)));
   border-end-start-radius: max(var(--nav-own-fit), var(--nav-row-ees, 0px));
-  border-end-end-radius: var(--nav-row-eee, 0);
+  border-end-end-radius: max(var(--r-action-end), var(--nav-row-eee, 0px));
 }
 
 :is(.current, .upgrade):dir(rtl) {
@@ -402,8 +405,8 @@ button.groupSwitch {
   position: absolute;
   inset-inline-end: 0;
   inset-block-end: 0;
-  inline-size: var(--btn-cut);
-  block-size: var(--btn-cut);
+  inline-size: calc(var(--btn-cut) * var(--action-cut));
+  block-size: calc(var(--btn-cut) * var(--action-cut));
   background: linear-gradient(var(--nav-angle), var(--nav-ground, var(--hx-sidebar)) 50%, transparent 50%);
   pointer-events: none;
 }
@@ -411,9 +414,10 @@ button.groupSwitch {
 .current::before,
 .upgrade[aria-current='page']::before {
   position: absolute;
-  inset-block: 0;
+  inset-block: var(--nav-bar-inset);
   inset-inline-start: 0;
   inline-size: var(--bw-notice);
+  border-radius: min(var(--nav-bar-inset), var(--bw-2)); /* a bar that stands free has soft ends */
   background: var(--nav-pick-bar);
   content: '';
   pointer-events: none;
@@ -705,7 +709,7 @@ button.groupSwitch {
 /* The rail's More tools panel: fixed beside the rail at its button's height, its rows with their words. */
 .morePanel {
   position: fixed;
-  inset-inline-start: var(--sidebar-w-collapsed);
+  inset-inline-start: calc(var(--hub-side) + var(--sidebar-w-collapsed));
   z-index: var(--z-popover);
   inline-size: var(--sidebar-w);
   max-block-size: calc(100dvh - var(--sp-4));

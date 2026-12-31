@@ -1,5 +1,5 @@
 /* A conversation tile's native body: a one-line status row, the dense transcript, and the dense composer under it. It sits on
-   the AI tab's and the Ask dock's conversation surface (card ground, page ink), never the tile body's dark program ground:
+   the AI tab's and the Ask dock's conversation surface (the chat's ground, page ink), never the tile body's dark program ground:
    the transcript and composer are drawn in the page theme's tokens. */
 .root {
   display: flex;
@@ -7,7 +7,7 @@
   min-block-size: 0;
   block-size: 100%;
   inline-size: 100%;
-  background: var(--hx-card);
+  background: var(--chat-ground);
   color: var(--hx-ink);
 }
 
@@ -36,10 +36,14 @@
 }
 
 /* The dense composer under the transcript: it keeps its own height; the transcript takes the rest. */
+
+/* The message box brings no room of its own: this gives it some to the talk above, and to a line about the model below it. */
 .composer {
+  display: flex;
   flex: none;
-  padding-inline: var(--sp-2);
-  padding-block-end: var(--sp-2);
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-2);
   min-inline-size: 0;
 }
 

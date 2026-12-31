@@ -1,6 +1,9 @@
 // Chat apps, Chats: the chats the Bot is in on one app. Approve or mute a chat, choose where the Bot's updates go (the home chat),
-// and forget a chat. Every send is a held change. Approving a group says first that everyone in it can read the Bot's replies.
-import { Stack, AnatomySection, Band, Button, ConfirmDialog, DataTable, Dialog, EmptyState, RowNote, StatusPill, Tag, When, createColumnHelper, useStrings, type RowActionEntry } from '@kit';
+// and forget a chat. Every send is a held change. Approving a group says first that everyone in it can read the Bot's replies,
+// and what whoever writes there can ask the Bot for.
+import { hostEnv } from '@core';
+import { UnderHead } from '../../../kit/calm/Stands';
+import { Stack, AnatomySection, Band, Button, ConfirmDialog, DataTable, Dialog, EmptyState, RowNote, StatusPill, Tag, When, createColumnHelper, LeaveGuard, useDrawerParam, useSearchParam, useStrings, type RowActionEntry } from '@kit';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { homeInForce, ownerless, type Change, type Channel, type ChannelChange, type ChannelVars, type ChatRow } from '../data';
 import { homeCanTake, homeLack, lostSend, privacyOn } from '../chatFlow';
@@ -8,6 +11,7 @@ import strings from '../strings.en.json';
 import { homeChatOptions, settingRows } from '../chatSettings';
 import { dialogOutcome } from './Bits';
 import { GroupHowTo, PrivacyBand, ReadLine, RequestedLine } from './ChatFlow';
+import openWords from './ChatOpen.strings.en.json';
 import { homeListFields } from './HomeField';
 import { FACTS_IN_CELL, rowFactFields } from './RowFacts';
 import { DiscardAsk, SettingsForm, draftAfterSave, draftDirty, draftSendable, emptyDraft, refusalDetail, useRefusal, withRefusal, type SettingsDraft } from './ChatSettings';
@@ -107,12 +111,25 @@ function LostBand({ channel }: { channel: Channel }) {
 }
 
 /** `draft` is the draft of the open chat's settings, kept by the drawer so its guard counts it. */
-export function ChatsSection({ channel, change, draft, onDraft, onSetup, onSettings }: { channel: Channel; change: ChangeT; draft: SettingsDraft; onDraft: (d: SettingsDraft) => void; onSetup?: () => void; onSettings?: () => void }) {
+export function ChatsSection({ channel, change, draft, onDraft, onSetup, onSettings, onHome = onSettings }: { channel: Channel; change: ChangeT; draft: SettingsDraft; onDraft: (d: SettingsDraft) => void; onSetup?: () => void; onSettings?: () => void; /** Where the home chat is chosen, when it has a page of its own. */ onHome?: (() => void) | undefined }) {
   const t = useStrings(strings);
-  const [dlg, setDlg] = useState<Dlg>(null);
+  const o = useStrings(openWords);
+  const [win, showChat, hideChat] = useDrawerParam('win');
+  const [captured, setCaptured] = useState<{ address: string; dialog: NonNullable<Dlg> } | null>(null);
+  const dlg = captured && captured.address === win ? captured.dialog : null;
+  if (captured && captured.address !== win) setCaptured(null);
+  if (!captured && win?.startsWith('bot-chat-')) {
+    for (const kind of ['approve', 'forget', 'settings'] as const) {
+      const chat = channel.chatRows.find((c) => win === `bot-chat-${kind}:${c.id}`);
+      if (!chat || (kind === 'approve' && (chat.kind !== 'group' || chat.state === 'approved'))) continue;
+      setCaptured({ address: win, dialog: kind === 'settings' ? { kind, id: chat.id } : { kind, chat } });
+    }
+  }
+  const setDlg = (d: NonNullable<Dlg>) => showChat(`bot-chat-${d.kind}:${d.kind === 'settings' ? d.id : d.chat.id}`);
   // Which change the shared hook last ran: a dialog shows its own outcome, never another action's.
   const [last, setLast] = useState('');
-  const [asking, setAsking] = useState(false);
+  const [discard, setDiscard] = useSearchParam('discard');
+  const setAsking = (o: boolean) => setDiscard(o ? 'chat' : undefined, { replace: true });
   const refusal = useRefusal();
   const busy = change.running || change.outcome === 'pending';
   const nameOf = (c: ChatRow) => chatName(c, t);
@@ -122,7 +139,7 @@ export function ChatsSection({ channel, change, draft, onDraft, onSetup, onSetti
   };
   const own = (action: string, target: string) => (last === `${action}:${target}` ? dialogOutcome(change) : undefined);
   const done = (r: { outcome: string }) => {
-    if (r.outcome === 'done') setDlg(null);
+    if (r.outcome === 'done') hideChat();
   };
   // Closing the settings of a chat drops its draft with it; with changes typed in, it asks first.
   // Each settings dialog is one generation: a Save answered after its dialog closed, or its chat went away, writes no draft.
@@ -136,7 +153,7 @@ export function ChatsSection({ channel, change, draft, onDraft, onSetup, onSetti
   const leaveSettings = () => {
     gen.current += 1;
     onDraft(emptyDraft);
-    setDlg(null);
+    hideChat();
   };
   const closeSettings = (o: boolean) => {
     if (o) return;
@@ -144,22 +161,27 @@ export function ChatsSection({ channel, change, draft, onDraft, onSetup, onSetti
     else leaveSettings();
   };
   const settingsChat = dlg?.kind === 'settings' ? channel.chatRows.find((c) => c.id === dlg.id) : undefined;
+  // Back can leave the settings through LeaveGuard without calling the dialog's close handler.
+  const previousChat = useRef(settingsChat?.id);
+  useEffect(() => {
+    if (previousChat.current !== undefined && previousChat.current !== settingsChat?.id) {
+      gen.current += 1;
+      onDraft(emptyDraft);
+    }
+    previousChat.current = settingsChat?.id;
+  }, [settingsChat?.id, onDraft]);
   // A refresh that takes the open chat away ends its dialog; its draft goes with it, so no hidden draft keeps the drawer dirty.
   const settingsGone = dlg?.kind === 'settings' && settingsChat === undefined;
   useEffect(() => {
-    if (!settingsGone) return;
-    gen.current += 1;
-    setAsking(false);
-    onDraft(emptyDraft);
-    setDlg(null);
-  }, [settingsGone, onDraft]);
+    if (settingsGone) hideChat();
+  }, [settingsGone, hideChat]);
   // Approve and Forget are bound to their chat: once no send is running, a refresh that takes the chat away (or, for
   // Approve, shows it approved already) closes the dialog, so Confirm never sends for a chat that is gone or settled.
   const askChat = dlg?.kind === 'approve' || dlg?.kind === 'forget' ? channel.chatRows.find((c) => c.id === dlg.chat.id) : undefined;
   const askGone = (dlg?.kind === 'approve' || dlg?.kind === 'forget') && (askChat === undefined || (dlg.kind === 'approve' && askChat.state === 'approved'));
   useEffect(() => {
-    if (askGone && !change.running) setDlg(null);
-  }, [askGone, change.running]);
+    if (askGone && !change.running) hideChat();
+  }, [askGone, change.running, hideChat]);
   const approve = (c: ChatRow) => {
     if (c.kind === 'group') {
       setLast('');
@@ -237,7 +259,7 @@ export function ChatsSection({ channel, change, draft, onDraft, onSetup, onSetti
     hasHomeNotice || lostSend(channel) !== null || privacyOn(channel) ? (
       <>
         <LostBand channel={channel} />
-        <HomeBand channel={channel} busy={busy} onMake={(id) => void run({ action: 'homeSet', target: id })} onUnmute={(id) => void run({ action: 'chatApprove', target: id })} onSettings={onSettings} />
+        <HomeBand channel={channel} busy={busy} onMake={(id) => void run({ action: 'homeSet', target: id })} onUnmute={(id) => void run({ action: 'chatApprove', target: id })} onSettings={onHome} />
         <PrivacyBand channel={channel} steps={false} onSteps={onSetup} />
       </>
     ) : undefined;
@@ -245,7 +267,7 @@ export function ChatsSection({ channel, change, draft, onDraft, onSetup, onSetti
   return (
     <Stack gap={4}>
       <AnatomySection id="bot-chats" title={t('chan.rail.chats')} description={t('chan.chatsHelp')} notices={chatsNotice} state={{ kind: 'ready' }} flush={rows.length > 0}>
-        <DataTable
+        <UnderHead on={hostEnv().browserPage === true}><DataTable
           bare
           fill={false}
           label={t('chan.chats.list', { name: channel.label })}
@@ -264,12 +286,13 @@ export function ChatsSection({ channel, change, draft, onDraft, onSetup, onSetti
           }}
           actions={entries}
           empty={<EmptyState size="sm" icon="mail" title={t('chan.chats.empty')} />}
-        />
+        /></UnderHead>
       </AnatomySection>
       <GroupHowTo channel={channel} onSettings={onSettings} />
 
+      <LeaveGuard active={!!settingsChat && draftDirty(draft)} saving={change.running} params={['win']} />
       {settingsChat && (
-        <Dialog
+        <Dialog sign="chat"
           overlayId="bots-chats-settings"
           isOpen
           onOpenChange={closeSettings}
@@ -296,20 +319,18 @@ export function ChatsSection({ channel, change, draft, onDraft, onSetup, onSetti
         </Dialog>
       )}
       <DiscardAsk
-        isOpen={asking}
+        isOpen={!!settingsChat && discard === 'chat' && draftDirty(draft)}
         onOpenChange={setAsking}
-        onDiscard={() => {
-          setAsking(false);
-          leaveSettings();
-        }}
+        onDiscard={leaveSettings}
       />
       {dlg?.kind === 'approve' && (
-        <ConfirmDialog
+        <ConfirmDialog sign="shield"
           overlayId="bots-chats-approve"
           isOpen
-          onOpenChange={(o) => !o && setDlg(null)}
+          onOpenChange={(o) => !o && hideChat()}
           title={t('chan.chat.approveTitle', { name: nameOf(dlg.chat) })}
           body={t('chan.chat.approveBody')}
+          consequences={[o('warn')]}
           confirmLabel={t('chan.chat.approveGo')}
           busy={change.running}
           outcome={own('chatApprove', dlg.chat.id)}
@@ -318,10 +339,10 @@ export function ChatsSection({ channel, change, draft, onDraft, onSetup, onSetti
         />
       )}
       {dlg?.kind === 'forget' && (
-        <ConfirmDialog
+        <ConfirmDialog sign="chat"
           overlayId="bots-chats-forget"
           isOpen
-          onOpenChange={(o) => !o && setDlg(null)}
+          onOpenChange={(o) => !o && hideChat()}
           title={t('chan.chat.forgetTitle', { name: nameOf(dlg.chat) })}
           body={t('chan.chat.forgetBody')}
           confirmLabel={t('chan.chat.forgetGo')}

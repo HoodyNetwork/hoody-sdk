@@ -1,0 +1,28 @@
+.pad { padding: var(--sp-4); }
+
+.list { margin: 0; padding: 0; list-style: none; }
+
+.row { display: flex; align-items: center; gap: var(--sp-1); }
+
+.row > .link { flex: 1; display: flex; align-items: flex-start; gap: var(--sp-3); min-inline-size: 0; min-block-size: 52px; padding: 7px var(--sp-2); color: var(--hx-ink); text-decoration: none; }
+
+.row:hover { background: var(--hx-hover); }
+
+/* In the middle of the 32 px the faces have above it, so all names begin on one edge. */
+.dot { flex: none; inline-size: 8px; block-size: 8px; margin: 6px var(--sp-3) 0; }
+
+.warn { background: var(--sign-needs); }
+
+.danger { background: var(--sign-failed); }
+
+.words { display: grid; gap: var(--sp-half); min-inline-size: 0; font: var(--t-body); overflow-wrap: anywhere; }
+
+.words small { color: var(--hx-muted); font: var(--t-small); }
+
+.foot { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) 0 0; }
+
+.said { color: var(--hx-muted); font: var(--t-small); }
+
+.empty { display: grid; justify-items: center; gap: var(--sp-2); padding: var(--sp-8) var(--sp-4); color: var(--hx-muted); font: var(--t-body); }
+
+.empty p { margin: 0; }

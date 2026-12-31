@@ -86,7 +86,7 @@ export function Logs({ vm }: { vm: VmReady }) {
         ) : null
       }
     >
-      <SegmentedControl variant="underline" fit="content" label={t('logs.source')} param="log" value={source} items={items} />
+      <SegmentedControl fit="content" label={t('logs.source')} param="log" value={source} items={items} />
       {shown && shown.lines.length > 0 ? (
         <CodeBlock
           label={t('logs.label', { source: t(`logs.src.${source}`), vm: vm.name })}

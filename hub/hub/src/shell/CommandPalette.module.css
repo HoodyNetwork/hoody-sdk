@@ -30,6 +30,13 @@
   }
 }
 
+/* The search stands in a frame of its own (shell/bar/find/frame.module.css). */
+.finder { outline: none; }
+
+@media (width < 768px) {
+  .finder { height: 100%; }
+}
+
 .dialog {
   /* The palette pads its list like every kit menu (--pad-menu) on all four sides. The bottom inset sits
      outside the scrolling list, so a scrolled row never runs flush into the bottom edge. */
@@ -50,7 +57,7 @@
   gap: var(--sp-2);
   flex: none;
   block-size: var(--topbar-h);
-  background: var(--hx-table-head-bg);
+  background: var(--field-light, var(--hx-table-head-bg));
   padding: 0 var(--sp-4);
   box-shadow: inset 0 calc(-1 * var(--bw)) 0 var(--hx-line);
 }
@@ -122,12 +129,13 @@
   color: var(--hx-ink);
 }
 
+/* The yellow mark of the row one is on, as in every menu (kit/overlays/Menu.module.css). */
 .item[data-focused]::before {
   position: absolute;
-  inset-block: 0;
+  inset-block: var(--sp-2);
   inset-inline-start: 0;
-  inline-size: var(--section-bar-w);
-  background: var(--hx-selected-bar);
+  inline-size: 3px;
+  background: var(--hx-acc);
   content: '';
 }
 
@@ -139,7 +147,7 @@
 .itemLabel {
   font: var(--row-words, var(--t-body-strong));
   overflow-wrap: anywhere;
-  color: var(--hx-ink);
+  color: var(--hx-title);
 }
 
 .question {
@@ -209,8 +217,8 @@
 }
 
 /* With no row there is nothing to move to or open: only Close stays in the foot. */
-.dialog:has(.empty) .guide > span:not(:last-child) {
-  display: none;
+.dialog:has(.empty) {
+  --move-keys: none;
 }
 
 @keyframes fade {
@@ -277,6 +285,10 @@
   gap: var(--sp-1);
 }
 
+.guide > span:not(:last-child) {
+  display: var(--move-keys, inline-flex);
+}
+
 .guide > span:last-child {
   margin-inline-start: auto;
 }
@@ -291,4 +303,89 @@
   .input {
     font-size: max(1rem, var(--fs-lg));
   }
+}
+
+.overlay:has(.tools) {
+  padding-block-start: 0;
+}
+
+.modal.tools {
+  inline-size: 100%;
+  block-size: 100%;
+  border: 0;
+  border-radius: 0;
+  background: var(--hx-bg);
+}
+
+.tools .dialog {
+  block-size: 100%;
+  max-block-size: none;
+}
+
+.toolsHead strong {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.toolsHead,
+.toolName,
+.toolName a,
+.destinations,
+.destinations span {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.toolsHead,
+.toolName {
+  justify-content: space-between;
+}
+
+.toolsHead {
+  padding: var(--sp-2) var(--sp-4);
+  font: var(--t-section);
+}
+
+.catalogue {
+  display: grid;
+  grid-auto-rows: max-content;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding-inline: var(--sp-4);
+  column-gap: var(--sp-6);
+}
+
+.block {
+  padding-block: var(--sp-3);
+  border-block-end: var(--bw) solid var(--hx-line);
+  overflow-wrap: anywhere;
+}
+
+.block p {
+  margin-block: var(--sp-1);
+  font: var(--t-small);
+  color: var(--hx-muted);
+}
+
+.toolName a {
+  min-block-size: var(--touch-min);
+  font: var(--t-body-strong);
+  color: var(--hx-title);
+  text-decoration: none;
+}
+
+.destinations {
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-3);
+  font: var(--t-small);
+}
+
+.destinations a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--touch-min);
+  color: var(--hx-link);
 }

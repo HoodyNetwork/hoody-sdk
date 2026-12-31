@@ -1,0 +1,168 @@
+/* A page without a server: words and way on at the start, the example beside them; under each other where it is narrow. */
+.pitch {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: calc(var(--sp-6) + var(--sp-1));
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.body {
+  display: grid;
+  gap: var(--sp-6);
+  padding: var(--sp-6);
+}
+
+.words {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--sp-3);
+  min-inline-size: 0;
+}
+
+.title {
+  margin: 0;
+  color: var(--hx-ink);
+  font: var(--t-title);
+  text-wrap: balance;
+}
+
+/* Korean may break between any two letters: here only between words. */
+.title:lang(ko) { word-break: keep-all; }
+
+/* Below the page's own first thing (Email's first mailbox) it comes second. */
+.pitch[data-server-pitch='quiet'] .title { font: var(--t-section); }
+
+/* On a phone one under the other: a name is never cut. */
+.now li { flex-basis: 210px; }
+
+.why {
+  max-inline-size: 46ch;
+  margin: 0;
+  color: var(--hx-muted);
+  font: var(--t-body);
+}
+
+.figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-6);
+  margin: var(--sp-1) 0 0;
+}
+
+.figures > div {
+  display: flex;
+  flex-direction: column;
+}
+
+.figures dt {
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+.figures dd {
+  margin: 0;
+  color: var(--hx-ink);
+  font: var(--t-body);
+  font-weight: var(--fw-medium);
+}
+
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3) var(--sp-4);
+  margin-block-start: var(--sp-2);
+}
+
+.example {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  min-inline-size: 0;
+  padding: var(--sp-4);
+  border: var(--bw) solid var(--hx-line);
+  border-radius: var(--r-2);
+  background: var(--hx-bg);
+}
+
+.tag {
+  align-self: flex-start;
+}
+
+/* An example can't be opened to read the rest, so its names and lines are never cut: they take a second line. The first thing in
+   a row is its sign, the second its words. */
+.example li > :nth-child(2) * { white-space: normal; }
+
+.now {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.nowTitle {
+  margin: 0;
+  color: var(--hx-ink);
+  font: var(--t-body);
+  font-weight: var(--fw-medium);
+}
+
+@container content (width >= 860px) {
+  .body {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: var(--sp-8);
+    padding: var(--sp-7);
+  }
+
+  /* Beside a tall example the words stand at a third of its height, not alone in the middle. */
+  .pitch:not([data-wide]) .body:has([data-tall]) > .words::before { content: ""; flex: 1; }
+  .pitch:not([data-wide]) .body:has([data-tall]) > .words::after { content: ""; flex: 2; }
+}
+
+/* A wide page: more of the Hub, not more air. The words keep a column of their own, the example fills everything beside it, and the
+   card is as high as what is in it. */
+.pitch[data-wide] .body {
+  grid-template-columns: minmax(0, clamp(420px, 30%, 560px)) minmax(0, 1fr);
+  gap: 0;
+  padding: 0;
+
+  /* Inside the card's own edge and corners, which the example would paint over. */
+  margin: var(--bw);
+  clip-path: var(--shape-card);
+}
+
+.pitch[data-wide] .words { padding: var(--sp-6) var(--sp-8); }
+
+/* Beside the large example a small title is lost; it stays under the size of the page's own first thing. */
+.pitch[data-wide][data-server-pitch='quiet'] .title { font: var(--t-title-phone); }
+
+.pitch[data-wide] .example {
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  border-width: 0;
+  border-inline-start-width: var(--bw);
+  border-radius: 0;
+}
+
+/* The sign has a narrow line of its own, so it covers nothing of the example. */
+.pitch[data-wide] .tag {
+  align-self: stretch;
+  padding: var(--sp-2) var(--sp-4);
+  border-block-end: var(--bw) solid var(--hx-line);
+}
+
+.pitch[data-wide] .piece {
+  display: flex;
+  min-inline-size: 0;
+  block-size: 400px;
+}
+
+/* A list whose last row must not be cut: the piece grows with it (long languages, narrow columns). */
+.pitch[data-wide] .piece:has(> [data-grows]) {
+  block-size: auto;
+  min-block-size: 400px;
+}

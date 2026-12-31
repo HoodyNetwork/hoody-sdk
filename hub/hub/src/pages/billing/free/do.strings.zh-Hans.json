@@ -1,0 +1,11 @@
+{
+  "title": "Hoody 是你的新基石，完全可由 AI 或人来管理。",
+  "bots": "全天候工作的 Bot",
+  "bots.text": "用平常的话提出要求，Bot 就会编写代码、运行命令，关闭标签页后也会继续。",
+  "computers": "云端电脑",
+  "computers.text": "带有终端、桌面和浏览器的 Linux 电脑，可从任何设备打开。",
+  "web": "让你的应用上线",
+  "web.text": "用免费的 hoody.link 地址或你自己的域名，把你的作品放到网上。",
+  "ai": "使用你的 AI 方案",
+  "ai.text": "Bot 和编程智能体可使用你的 Claude 或 ChatGPT 方案，也可使用 API 密钥。"
+}

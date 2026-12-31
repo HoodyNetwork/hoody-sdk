@@ -5,7 +5,7 @@
 // Stop: a turn's own review stops with the turn's Stop (the working bar); a review a person asked for has its own, the cancel of the
 // task that records it, sent once through the active source. Its answer says only that the agent took the request; a lost answer
 // reads "This may have gone through" and offers only Check again, which reads the review's report.
-import { useMemo } from 'react';
+import { useContext, useId, useMemo } from 'react';
 import { Button } from '../controls/Button';
 import { TextButton } from '../controls/Link';
 import { Disclosure } from '../controls/Disclosure';
@@ -16,8 +16,9 @@ import { Spinner } from '../states/States';
 import { useStrings } from '../strings';
 import { useNow } from '../useNow';
 import { useElapsedWords } from './elapsed';
-import { FINDING_STATUS_KEY, SEVERITY_KEY, countLines, elapsedMs, headline, noteKeys, reasonKey, reportTone, roundLine, runningKey, shownReport } from './ReviewStrip.pure';
-import { money } from './Usage.pure';
+import { FINDING_STATUS_KEY, SEVERITY_KEY, countLines, elapsedMs, headline, noteKeys, reasonKey, reportTone, roundLine, runningKey, shownReport, spentLine, unfinished, usedUp } from './ReviewStrip.pure';
+import { rateLimitResetText } from './RateLimitChip';
+import { ReviewDoors } from './reviewDoors';
 import { isActive, type ConvBlock, type ConversationSource } from './source';
 import { useWhy } from './why';
 import type { agent } from '@core';
@@ -60,7 +61,7 @@ function Running({ b, r, source }: { b: ReviewBlock; r: agent.ReviewProgress; so
             </span>
           )}
         </div>
-        {r.requested && <StopWords stop={b.stop} source={source} />}
+        {r.requested ? <StopWords stop={b.stop} source={source} /> : <p className={s.stopNote}>{t('sv.underReview')}</p>}
       </div>
       {r.requested && r.taskId && <span className={s.end}><StopReview taskId={r.taskId} stop={b.stop} source={source} /></span>}
     </div>
@@ -113,6 +114,11 @@ function Report({ r: parsed }: { r: agent.ReviewReport }) {
   const reason = reasonKey(r);
   const tone = reportTone(r);
   const counts = countLines(r);
+  const used = spentLine(r);
+  const doors = useContext(ReviewDoors);
+  const id = useId();
+  const now = useNow(r.retryAt !== undefined && r.retryAt > Date.now());
+  const limit = usedUp(r, now);
   const facts = [
     ...(r.round > 0 ? [t('review.rounds', { count: r.round })] : []),
     ...counts.map((c) => t(c.key, c.vars)),
@@ -122,20 +128,20 @@ function Report({ r: parsed }: { r: agent.ReviewReport }) {
     ...(r.verifier ? [t('review.verifier', { name: r.verifier })] : []),
   ];
   const spent = [
-    // A cost only when one was priced; the agent says 0 when none was.
-    ...(r.spent.usd > 0 ? [t('review.cost', { cost: money(r.spent.usd) })] : []),
+    ...(used ? [t(used.key, used.vars)] : []),
     ...(r.spent.wallMs > 0 ? [t('review.took', { time: time(r.spent.wallMs) })] : []),
   ];
   return (
-    <div className={s.strip} data-review="done" data-status={r.status} data-tone={tone} data-requested={r.requested ? '' : undefined} role="group" aria-label={t(r.requested ? 'review.labelRequested' : 'review.label')}>
+    <div id={id} className={s.strip} data-review="done" data-status={r.status} data-tone={tone} data-requested={r.requested ? '' : undefined} role="group" aria-label={t(r.requested ? 'review.labelRequested' : 'review.label')}>
       <span className={tone === 'ok' ? `${s.mark} ${s.markOk}` : tone === 'warn' ? `${s.mark} ${s.markWarn}` : s.mark}><Icon name={tone === 'ok' ? 'check' : 'info'} size="sm" /></span>
       <div className={s.body}>
         <div className={s.head}>
           <span className={s.words}>{t(head.key, head.vars)}</span>
           {facts.length > 0 && <span className={s.meta}>{facts.map((f) => <span key={f}>{f}</span>)}</span>}
         </div>
+        {limit && <p className={s.note}>{t('review.usedUp', { name: limit.name || t('review.usedUp.model'), time: rateLimitResetText(limit.until / 1000, now) })}</p>}
         {reason && <p className={s.note}>{t(reason)}</p>}
-        {noteKeys(r).map((k) => <p key={k} className={s.note}>{t(k)}</p>)}
+        {noteKeys(r, limit !== null).map((k) => <p key={k} className={s.note}>{t(k)}</p>)}
         {(who.length > 0 || spent.length > 0) && (
           <span className={s.meta}>
             {who.map((w) => <span key={w} translate="no">{w}</span>)}
@@ -146,6 +152,14 @@ function Report({ r: parsed }: { r: agent.ReviewReport }) {
           <Disclosure heading={false} title={t('review.findings', { n: r.findings.length })}>
             <Findings r={r} />
           </Disclosure>
+        )}
+        {doors && doors.turnId === r.turnId && unfinished(r) && (
+          <span className={s.doors}>
+            {/* At its limit the same model can't review again: another one comes first, chosen where the review is also turned off. */}
+            {r.cause === 'rate_limit' && <Button variant="secondary" size="sm" onPress={doors.other}>{t('review.other')}</Button>}
+            <Button variant={r.cause === 'rate_limit' ? 'ghost' : 'secondary'} size="sm" onPress={doors.again}>{t('review.again')}</Button>
+            {r.cause !== 'rate_limit' && <Button variant="ghost" size="sm" aria-describedby={id} onPress={doors.settings}>{t('review.settings')}</Button>}
+          </span>
         )}
       </div>
     </div>

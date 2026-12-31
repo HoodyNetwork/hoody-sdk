@@ -3,7 +3,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { renderPage, screen, waitFor, within } from "@app/testing";
+import calendarStrings from "@kit/forms/DatePickButton.strings.en.json";
 import dtStrings from "@kit/forms/DateTimeField.strings.en.json";
+import pickStrings from "@kit/pick/strings.en.json";
 import { REALM_A, catalogueFixture, createBodies } from "./fixtures";
 import { links } from "./links";
 import page from "./page";
@@ -26,10 +28,13 @@ describe("share: an end date still to pick is named", () => {
     expect(await within(d).findByText(strings["share.whyDate"])).toBeInTheDocument();
     expect(within(d).queryByText(strings["share.whyLimits"])).toBeNull();
     expect(within(d).getByRole("button", { name: strings["share.review"] })).toBeDisabled();
-    const day = new Date(Date.now() + 3 * 86400000);
-    const ymd = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
-    await userEvent.type(within(d).getByLabelText(dtStrings["dt.date"]), ymd);
-    await userEvent.type(within(d).getByLabelText(dtStrings["dt.time"]), "09:30");
+    // The 15th of next month, picked in the field's own window; the time there is 09:00 until it is changed.
+    await userEvent.click(within(d).getByText(pickStrings["when.both"]).closest("button")!);
+    const pick = within((await screen.findByLabelText(dtStrings["dt.time"])).closest<HTMLElement>("[role=dialog]")!);
+    // The calendar adds a second, unseen button of the same name for screen readers.
+    await userEvent.click(pick.getAllByRole("button", { name: calendarStrings["datepick.next"] })[0]!);
+    await userEvent.click(pick.getAllByText("15").at(-1)!);
+    await userEvent.click(pick.getByRole("button", { name: pickStrings["when.set"] }));
     await waitFor(() => expect(within(d).queryByText(strings["share.whyDate"])).toBeNull(), { timeout: 8000 });
     await waitFor(() => expect(within(d).getByRole("button", { name: strings["share.review"] })).toBeEnabled(), { timeout: 8000 });
     expect(createBodies.length).toBe(0);

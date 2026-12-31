@@ -15,7 +15,7 @@ export const Reading = () => <div className={s.begin}><Skeleton variant="card" r
 export function Frame({ children }: { children: ReactNode }) {
   const el = useRef<HTMLDivElement>(null);
   const { w, h } = useBox(el);
-  const room = useMemo(() => roomOf({ w, h }), [w, h]);
+  const room = useMemo(() => ({ ...roomOf({ w, h }), width: w }), [w, h]);
   const on = (is: boolean): '' | undefined => (is ? '' : undefined);
   const typing = useTyping(el);
   return (

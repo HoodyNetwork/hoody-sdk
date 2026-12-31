@@ -10,7 +10,7 @@
  Vault                 │     Get a computer   [Show all realms]
                        │
 On this computer       │  ── Bots ───────────────────────── View all › ─ ── Billing ────────────────────── View all › ─
- Programs              │    Chief · atlas     ◆ Waiting for you [Review] $42.50
+ Programs & apps       │    Chief · atlas     ◆ Waiting for you [Review] $42.50
  Schedules             │    Support · atlas                    ✓ Working Wallet balance
  Scripts               │    Digest · atlas          i 2 messages waiting
  Logs                  │    Ledger · cinder                     ! Paused Plan subscriptions

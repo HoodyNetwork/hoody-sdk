@@ -88,7 +88,7 @@
   "bots.noneRunning": "Nessun Bot sui computer in funzione",
   "bots.reading": "Ricerca dei tuoi Bot",
   "bots.failed": "Non è stato possibile leggere i Bot su {{names}}.",
-  "bots.waits": "In attesa di te",
+  "bots.waits": "Ti aspetta",
   "bots.last": "Ultima attività: {{time}}",
   "bots.fresh": "Nessuno gli ha ancora scritto",
   "ask.next": "Domanda successiva",

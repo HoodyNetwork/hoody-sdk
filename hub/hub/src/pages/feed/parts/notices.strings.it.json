@@ -1,0 +1,8 @@
+{
+  "folder": "La cartella {{folder}} non è leggibile, quindi alle domande può mancare ciò che contiene.",
+  "folder.do": "Controlla la cartella",
+  "level": "“{{level}}” non conta: {{model}} non ragiona a quel livello.",
+  "level.do": "Scegli un livello",
+  "level.model": "Scegli un altro modello",
+  "ok": "OK"
+}

@@ -10,7 +10,7 @@
  Vault                 │ Name in the address
                        │ ┃ quiet-amber-heron-bot                                                 [Suggest another name]
 On atlas ▾             │ 8 to 48 lowercase letters, digits or single dashes.
- Programs              │
+ Programs & apps       │
  Schedules             │ ── Browser access ────────────────────────────────────────────────────────────────────────────
  Scripts               │
  Logs                  │ Allow other websites (CORS)                                                           [■ on ]

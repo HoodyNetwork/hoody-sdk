@@ -11,6 +11,9 @@ export interface SettingsLastSave {
   hook: LastSave;
   /** The section whose Save it was: its settled outcome shows there again when the drawer is opened anew. */
   section?: SettingsSection;
+  /** Behaviour only: whether it sends another Allow everything than the Bot had. Then the setting is not known until it is read back
+   *  (AutoApprove settingsLeaveOpen). */
+  allow?: boolean;
 }
 
 /** Every Bot's (key and uid) last-started save, by `SettingsLastSave.bot`: the outcomes live per Bot (data.ts useChange keeps

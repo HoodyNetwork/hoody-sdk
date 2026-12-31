@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Billing              ! Wallet $42.50  Low · 8 unpaid servers  [⋯]   Add funds
+ Manage your servers, check your balance and track AI usage.
+  Wallet & usage   Plans   Bare metal   Documents
+ ━━━━━━━━━━━━━━━━──────────────────────────────────────────────────────────────
+ │ ! 8 servers are on hold. The first is deleted after Nov 17, 2026 if not
+ │   paid.
+ │   Workshop 1: deleted after Nov 17, 2026
+ │   Workshop 2: deleted after Nov 17, 2026
+ │   Workshop 3: deleted after Nov 17, 2026
+ │   5 more servers are held
+                                                                              █
+   ▪ Available balance                     ◷ Next renewals and end dates      ▀
+   $42.50                                  Manage servers and renewals
+
+   Pays for servers and domains.           ▪ Tokyo Workshop
+   Bonus and Referral credit normally      Rental ends Nov 14, 2026
+   pay for servers only.
+
+   Review AI usage Your reservations
+
+
+
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

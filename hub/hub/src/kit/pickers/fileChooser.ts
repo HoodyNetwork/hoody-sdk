@@ -35,6 +35,8 @@ export interface ChooserFolder {
   failed?: boolean;
   /** The failed read's rejection, for the error's details. */
   error?: unknown;
+  /** The folder whose read said that it is not there. */
+  gone?: ChooserPlace;
   /** The folder is out of the root by a link: nothing is read. */
   outside?: boolean;
   /** Why this folder is never read (too deep, a name the read cannot send), in the host's words. */
@@ -137,6 +139,7 @@ export function chooserFolderOf(read: PathReads): ChooserFolder {
     ...(read.reading ? { reading: true } : {}),
     ...(read.failed ? { failed: true } : {}),
     ...(read.outside ? { outside: true } : {}),
+    ...(read.retry ? { retry: read.retry } : {}),
   };
 }
 

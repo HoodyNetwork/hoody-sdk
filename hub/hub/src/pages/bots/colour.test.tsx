@@ -26,8 +26,8 @@ describe('bots: the New Bot computer picker shows each computer’s colour', () 
     const trigger = () => within(dialog).getByRole('button', { name: new RegExp(strings['picker.computer.label']) });
     expect(markIn(trigger())).toBeNull(); // nothing picked yet
     await userEvent.click(trigger());
-    const list = await screen.findByRole('dialog', { name: strings['picker.computer.label'] });
-    const row = (name: string) => within(list).getByRole('radio', { name: new RegExp(`^${name}\\b`) });
+    const list = await screen.findByRole('listbox', { name: strings['picker.computer.label'] });
+    const row = (name: string) => within(list).getByRole('option', { name: new RegExp(`^${name}\\b`) });
     expect(markIn(row('atlas'))?.dataset.computerColor).toBe('#3B82F6');
     expect(markIn(row('cinder'))).toBeNull();
     for (const el of document.querySelectorAll<HTMLElement>('[style]')) expect(el.getAttribute('style') ?? '').not.toContain('url(');

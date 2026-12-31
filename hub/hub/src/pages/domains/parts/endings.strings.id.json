@@ -1,0 +1,9 @@
+{
+  "help": "Pilih ekstensi, lalu ketik nama di depannya.",
+  "year": "per tahun",
+  "then": "lalu {{price}} per tahun",
+  "until": "sampai {{date}}",
+  "off": "diskon {{percent}}",
+  "ends": "Harga promo ini berlaku {{until}}.",
+  "failed": "Harga tidak dapat dimuat."
+}

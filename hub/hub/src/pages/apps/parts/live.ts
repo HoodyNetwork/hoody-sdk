@@ -33,9 +33,10 @@
 // account's list (held in this tab's memory until that account is shown again when another one is shown now).
 import {
   attemptFor, buildPortUrl, can, capture, heldAttempts, onAuthPurge, subscribeAttempts, useCore, useCurrentComputer, useRunOpen,
-  type AttemptHold, type HeldAttempt, type OpenRequest, type RunHandle, type RunOpen, type RunProgress, type RunResult, type Target,
+  type AttemptHold, type HeldAttempt, type OpenRequest, type RunHandle, type RunProgress, type RunResult, type Target,
 } from '@core';
 import { useEffect, useLayoutEffect, useMemo } from 'react';
+import { makeFolder, type Apart } from '../launch/apart';
 import { DIR_VAR, FILE_VAR, PRE_CMD_DIR, PRE_CMD_FILE, SCRIPT_DIR, SCRIPT_FILE, SCRIPT_HERE, SCRIPT_RUN } from '../launch/openWith/argv';
 import { proves } from '../launch/openWith/facts';
 import { FIND_SOURCES, type Item, type LaunchState, type OpenApp, type Opens, candidateOf, heldOpen, marked, sameApp, view } from '../logic';
@@ -52,9 +53,11 @@ const WARM_TRIES = 6;
 const RETRY_AFTER_MAX_MS = 5 * 60000;
 
 export interface LiveCtx {
-  m: RunOpen | null;
+  m: ReturnType<typeof useRunOpen>;
   target: Target | null;
 }
+/** A press's hold on its page's machine (run-open-hook.ts): its Open leaves also when the page goes while it waits. */
+type Kept = ReturnType<NonNullable<NonNullable<LiveCtx['m']>['keep']>>;
 export interface OpenOpts {
   args?: string[];
   env?: Record<string, string>;
@@ -63,6 +66,8 @@ export interface OpenOpts {
   cwd?: string;
   /** The launch terminal's shell pinned to bash (Files script launches). */
   shell?: 'bash';
+  /** A second copy with a data folder of its own (launch/apart.ts): not one of the person's options. */
+  apart?: Apart;
   /** Awaited before each new command id leaves (the Open-with ledger's barrier). */
   beforeExecute?: (h: RunHandle) => Promise<boolean>;
 }
@@ -103,6 +108,13 @@ export async function unsentCleanup(hold: AttemptHold, ver: number): Promise<Att
 
 // Module state, like ops: a remount keeps following the same launches.
 const watches = new Map<string, AbortController>();
+/** Whose machine each watch reads through: it ends with that mount, even while another mount shows the same computer. */
+const watchOf = new WeakMap<AbortController, LiveCtx>();
+/** The contexts mounted now, by computer, and those whose mount ended (their machine sends nothing more). */
+const mounted = new Map<string, Set<LiveCtx>>();
+const unmounted = new WeakSet<LiveCtx>();
+/** The context a launch goes on with: its own while its page is shown, else one of the page shown now, else none. */
+const stillOn = (c: LiveCtx): LiveCtx | null => (unmounted.has(c) ? [...(mounted.get(c.target?.container.id ?? '') ?? [])].at(-1) ?? null : c);
 const reads = new Map<string, number>();
 /** The item each launch was opened from, so Retry opens the same app the same way. Settings' values are not
  *  kept (a Retry opens without them; Options asks again). */
@@ -268,8 +280,9 @@ export function urlsFor(target: Target, r: StoredRow): OpenApp['urls'] {
 /** The machine's request for an item: a starter opens only as that starter; a search row as its candidate. */
 export function openRequest(item: Item, o: OpenOpts, reopen = false): OpenRequest {
   const opensIn = o.opensIn ?? (item.opensIn === 'unknown' ? undefined : item.opensIn);
+  const args = [...(o.apart?.args ?? []), ...(o.args ?? [])];
   const extra = {
-    ...(o.args?.length ? { args: [...o.args] } : {}), ...(o.env && Object.keys(o.env).length ? { env: { ...o.env } } : {}),
+    ...(args.length ? { args } : {}), ...(o.env && Object.keys(o.env).length ? { env: { ...o.env } } : {}),
     ...(o.cwd ? { cwd: o.cwd } : {}), ...(o.shell ? { shell: o.shell } : {}),
   };
   if (item.type === 'starter') return { app: item.id, catalog: true, ...extra };
@@ -341,12 +354,13 @@ function adopt(c: LiveCtx, key: string, h: RunHandle, more: { name: string; cata
 }
 
 /** Follows an admitted launch until the core settles it; a Stop aborts it. */
-function follow(c: LiveCtx, key: string): void {
+function follow(c: LiveCtx, key: string, forMs = WATCH_MS): void {
   const row = ops.get().runs.get(key);
   if (!row || row.left || !c.m) return;
   watches.get(key)?.abort();
   const ac = new AbortController();
   watches.set(key, ac);
+  watchOf.set(ac, c);
   const ok = fence(key);
   const mine = bump(key);
   const write = (r: RunResult | undefined) => {
@@ -358,7 +372,7 @@ function follow(c: LiveCtx, key: string): void {
     }
     releaseOnProof(key, r);
   };
-  c.m.watch(toHandle(row), tagged(key, { signal: ac.signal, timeoutMs: WATCH_MS, onProgress: write })).then(
+  c.m.watch(toHandle(row), tagged(key, { signal: ac.signal, timeoutMs: forMs, onProgress: write })).then(
     (r) => {
       write(r);
       if (watches.get(key) === ac) watches.delete(key);
@@ -427,9 +441,22 @@ function leave(c: LiveCtx, key: string, lo: Leftover, base: StoredRow | undefine
  *  only once one did). Each entry keeps the scope (account and realm) it was pressed in and whether its admission
  *  answered: only this scope's admitted Opens take a launch place (an Open still waiting for its place takes none, so
  *  the one pressed first is judged first; one of another account takes none of this one's). An entry is removed only
- *  by its own Open, so an older Open ending never removes a newer one under the same key. */
-interface Opening { readonly scope: string | null; admitted: boolean }
+ *  by its own Open, so an older Open ending never removes a newer one under the same key. `kept`: the hold its press
+ *  took on the machine, until the Open ends. */
+interface Opening { readonly scope: string | null; readonly kept: Kept; admitted: boolean }
 const opening = new Map<string, Opening>();
+/** The hold of an earlier press that now opens (a Restart after its Stop, a source that got ready), with its computer.
+ *  Set only while that press calls the Open, which takes a hold of its own at once. */
+let pressed: { kept: Kept; cid: string | undefined } | null = null;
+function openUnder(c: LiveCtx, kept: Kept, open: () => void): void {
+  pressed = { kept, cid: c.target?.container.id };
+  try {
+    open();
+  } finally {
+    pressed = null;
+    kept?.release();
+  }
+}
 /** The launch identity of row `key`'s bound run ('' when none is bound yet). */
 const owKeyOf = (key: string): string => {
   const b = ops.get().runs.get(key);
@@ -439,14 +466,19 @@ export const isOpening = (key: string): boolean => opening.get(key)?.scope === s
 
 /** Opens item into row `key` (already listed as starting). Resolves to the Open's answer: null when nothing was sent
  *  for a reason of this page (no permission, the dispatch guard, no machine). */
-export async function liveOpen(c: LiveCtx, key: string, item: Item, o: OpenOpts, reopen = false, tries = 0): Promise<RunResult | null> {
+export async function liveOpen(from: LiveCtx, key: string, item: Item, o: OpenOpts, reopen = false, tries = 0): Promise<RunResult | null> {
+  // After a wait (a Restart's Stop, a source warming up) its page may be gone: the page shown now sends it.
+  const c = stillOn(from) ?? from;
   // The Board tile's launch card counts from here (a retry inside the same Open keeps the first time).
   if (tries === 0) arriving(key);
-  const entry: Opening = { scope, admitted: false };
+  // It counts from the press, before any wait: its page may close on the press itself.
+  const earlier = pressed && pressed.cid === from.target?.container.id ? pressed.kept?.keep() : null;
+  const entry: Opening = { scope, kept: earlier ?? c.m?.keep?.() ?? null, admitted: false };
   opening.set(key, entry);
   try {
     return await openOnce(c, key, item, o, reopen, tries, entry);
   } finally {
+    entry.kept?.release();
     if (opening.get(key) === entry) opening.delete(key);
   }
 }
@@ -527,7 +559,7 @@ async function sendOpen(c: LiveCtx, key: string, item: Item, o: OpenOpts, seal: 
   // The last handle adopted (stored) on this row: a leftover replaces that row even when the page moved on meanwhile.
   let seen: RunHandle | undefined;
   try {
-    r = await m.open(req, {
+    r = await (entry.kept ?? m).open(req, {
       onProgress: (e: RunProgress) => {
         if (!ok()) return;
         // Once its row is stored the launch counts as that row in every tab: its reservation goes.
@@ -536,7 +568,7 @@ async function sendOpen(c: LiveCtx, key: string, item: Item, o: OpenOpts, seal: 
           ...stated(e.state, e.code), ...facts(e), phase: e.state === 'starting' ? e.phase : undefined,
         });
       },
-      ...(o.beforeExecute ? { beforeExecute: o.beforeExecute } : {}),
+      ...(o.beforeExecute ? { beforeExecute: o.beforeExecute } : o.apart ? { beforeExecute: () => makeFolder(target, (o.apart as Apart).dir) } : {}),
     });
   } catch {
     r = { ok: false, code: 'start_unconfirmed', message: '', state: 'unknown' };
@@ -586,17 +618,22 @@ async function sendOpen(c: LiveCtx, key: string, item: Item, o: OpenOpts, seal: 
   if ((marked(item) || tries >= WARM_TRIES) && !r.handle && r.code === 'source_warming' && r.notSent) return void ops.patch(key, { code: 'warming_manual' }), r;
   // A source still getting ready and nothing sent: the same Open runs again after a while, by itself.
   if (!r.handle && r.code === 'source_warming' && r.notSent && tries < WARM_TRIES) {
-    setTimeout(() => {
+    // The same press: its hold goes on through the wait.
+    const kept = entry.kept?.keep() ?? null;
+    setTimeout(() => openUnder(c, kept, () => {
       // A forgotten row's queued Open never runs: it would start an app nobody sees.
       if (!ok() || ops.get().forgotten.has(key) || rowOf(key)?.code !== 'source_warming') return;
       // Another Open of the same app began meanwhile: this one is over, never a second copy.
       if (sibling(key, item, reopen)) return void ops.patch(key, { state: 'not_started', code: 'replaced' });
       ops.patch(key, { state: 'starting', code: '' });
       void liveOpen(c, key, item, o, reopen, tries + 1);
-    }, Math.max(WARM_MS, held(target.container.id)));
+    }), Math.max(WARM_MS, held(target.container.id)));
     return r;
   }
-  if (r.handle && r.state !== 'unknown' && !ops.get().forgotten.has(key)) follow(c, key);
+  // Its page may have been left meanwhile (the start runs on, run-open-hook.ts): the page shown now follows it. With
+  // none, the next page that shows this computer reads it when it opens.
+  const on = stillOn(c);
+  if (on && r.handle && r.state !== 'unknown' && !ops.get().forgotten.has(key)) follow(on, key);
   return r;
 }
 
@@ -637,6 +674,19 @@ export async function liveCheck(c: LiveCtx, key: string, show = true): Promise<v
     stamp(key);
   }
   if (r) releaseOnProof(key, r);
+  // Its page may have gone while it read: the page shown now follows, never the one that went.
+  const on = stillOn(c);
+  if (r && on) followOn(on, key, now, r);
+}
+
+/** An app that runs but has not shown its window or page yet is followed closely again. The page that opened it may
+ *  have been left (its watch ended there, `follows`), and the page now shown would else hear of the window only at the
+ *  next refresh, up to REFRESH_MS late. Not past WATCH_MS from its start, and only while its computer is shown. */
+function followOn(c: LiveCtx, key: string, row: StoredRow, r: RunResult): void {
+  const left = row.started_at + WATCH_MS - Date.now();
+  if (r.state !== 'running' || r.ipv6_only || row.opens_in === 'terminal' || left <= 0) return;
+  if (watches.has(key) || ops.get().forgotten.has(key) || !followed.has(row.computer.computer_id)) return;
+  follow(c, key, Math.min(left, WATCH_MS));
 }
 
 /** Stop: one close; earlier reads of the row are stale from here. Resolves to the close's result. */
@@ -684,15 +734,21 @@ export async function liveStop(c: LiveCtx, key: string): Promise<RunResult | nul
 export async function liveRestart(c: LiveCtx, key: string, relaunch: () => void): Promise<'done' | 'failed' | 'unconfirmed' | 'gone'> {
   if (!ops.get().runs.get(key) || !c.m) return 'failed';
   const ok = fence(key);
-  const r = await liveStop(c, key);
-  // An account or realm switch (or a Forget) while it stopped: nothing more happens here, and nothing starts
-  // in the new context.
-  if (!ok()) return 'gone';
-  if (!ended(r)) return r && (r.notSent || r.state === 'running') ? 'failed' : 'unconfirmed';
-  // A stop that left its terminal keeps the row (with its Remove); any other ended row goes.
-  if (!r?.leftover) liveForget(key);
-  relaunch();
-  return 'done';
+  // One press, a Stop and an Open: a page left between them must not leave the app stopped.
+  const kept = c.m.keep?.() ?? null;
+  try {
+    const r = await liveStop(c, key);
+    // An account or realm switch (or a Forget) while it stopped: nothing more happens here, and nothing starts
+    // in the new context.
+    if (!ok()) return 'gone';
+    if (!ended(r)) return r && (r.notSent || r.state === 'running') ? 'failed' : 'unconfirmed';
+    // A stop that left its terminal keeps the row (with its Remove); any other ended row goes.
+    if (!r?.leftover) liveForget(key);
+    openUnder(c, kept, relaunch);
+    return 'done';
+  } finally {
+    kept?.release();
+  }
 }
 
 /** Whether a Forget of the row can be undone: not once it freed an Open-with hold (liveForget). */
@@ -1078,10 +1134,28 @@ export function useLiveApps(on: boolean, catalogue: string, other: string, given
     // An Open-with hold another tab stored (or a hold read back after a reload) lists here too.
     const offHolds = subscribeAttempts(() => relistStored(c));
     loadStored(c, { catalogue, other, files });
+    const cid = c.target.container.id;
+    const here = mounted.get(cid) ?? new Set<LiveCtx>();
+    mounted.set(cid, here.add(c));
+    unmounted.delete(c);
     refresh(c, false);
     const id = setInterval(() => refresh(c, true), REFRESH_MS);
     return () => {
       clearInterval(id);
+      here.delete(c);
+      if (here.size === 0 && mounted.get(cid) === here) mounted.delete(cid);
+      unmounted.add(c);
+      // Its watches end with it; another mount of this computer takes them up at once.
+      let ended = false;
+      for (const [key, a] of watches) {
+        if (watchOf.get(a) !== c) continue;
+        a.abort();
+        watches.delete(key);
+        bump(key);
+        ended = true;
+      }
+      const other = ended ? stillOn(c) : null;
+      if (other) refresh(other, true);
       offStorage();
       offHolds();
     };

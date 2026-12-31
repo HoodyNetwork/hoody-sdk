@@ -10,7 +10,7 @@
  Vault                 │  https://6a00…0001-c0a7…00a1-exec-1.n12.fixture.invalid/notes [copy] ⓘ Open
                        │  [Try it] [Open the script]  Done  [⋯]
 On atlas ▾             │
- Programs              │
+ Programs & apps       │
  Schedules             │
 ▌Scripts               │
  Logs                  │

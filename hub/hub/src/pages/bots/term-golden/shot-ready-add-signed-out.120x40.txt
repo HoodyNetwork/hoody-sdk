@@ -7,10 +7,10 @@
  Domains               │ Its questions                                                                                █
  Board                 │                                                                                              █
  Demo                  │ Which website should I watch? * (required)                                                   █
- Vault                 │ │ https://shop.example                                                                       █
+ Vault                 │ │ https://my-app.example                                                                     █
                        │ For example: https://my-app.example                                                          █
 On atlas ▾             │                                                                                              █
- Programs              │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+ Programs & apps       │ ─────────────────────────────────────────────────────────────────────────────────────────────█
  Schedules             │ Where it lives                                                                               █
  Scripts               │                                                                                              █
  Logs                  │ Computer                                                                                     █

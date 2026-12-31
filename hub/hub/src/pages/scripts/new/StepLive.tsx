@@ -30,6 +30,7 @@ import type { Snapshot, SnapshotVerdict } from './snapshot';
 import { wroteSomething } from './StepWrite.pure';
 import type { Alias } from '../types';
 import f from './Flow.module.css';
+import { SHEET } from './look';
 
 const rand = (n: number): Uint8Array => crypto.getRandomValues(new Uint8Array(n));
 /** A first send whose draft another tab has moved past the attempt this tab's code came from: nothing is sent. */
@@ -602,6 +603,7 @@ export function StepLive({ linkFaq, ...p }: StepLiveProps) {
           // Values sit next to their labels, as on Check it.
           <Facts
             columns={1}
+            {...SHEET}
             items={[
               // Values as nodes: Facts would autolink a string; the route and the computer's name are shown as written.
               { label: t('flow.rail.at'), value: <>{p.route}</>, mono: true },
@@ -621,7 +623,7 @@ export function StepLive({ linkFaq, ...p }: StepLiveProps) {
       {/* a made script returned above; a discarded draft has nothing to sign in for */}
       {live.k !== 'discarded' ? p.signIn : null}
       {p.api.discardNote ? <Band tone="danger" size="table" /* noDetails: the page's own read-back, the discard did not happen */>{t('flow.live.discardRefused')}</Band> : null}
-      <ConfirmDialog confirmIcon="trash"
+      <ConfirmDialog sign="scripts" confirmIcon="trash"
         overlayId="scripts-new-live-discard"
         isOpen={warn !== null}
         onOpenChange={(open) => { if (!open) setWarn(null); }}

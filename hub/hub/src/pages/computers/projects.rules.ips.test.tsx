@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { projectRulesSends, projectRulesSwap, resetAccess } from './fixtures';
 import page from './page';
+import { openPerms } from './projects.testing';
 import strings from './strings.en.json';
 import accStrings from './parts/AccessDrawer.strings.en.json';
 
@@ -22,10 +23,7 @@ const fill = (k: keyof typeof strings, v: Record<string, string | number> = {}) 
 
 async function openRules(state: string) {
   await renderPage(page, { path: '/computers/projects', state });
-  const row = (await screen.findByText(first.name, { selector: 'strong' }, COLD)).closest('[data-row-id]') as HTMLElement;
-  await userEvent.click(within(row).getByRole('button', { name: 'Row actions' }));
-  await userEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: new RegExp(strings['pp.open']) }));
-  const d = await screen.findByRole('dialog', { name: fill('pp.title', { name: first.name }) }, SLOW);
+  const d = await openPerms(first.name);
   await userEvent.click(within(d).getByRole('tab', { name: strings['pp.tab.rules'] }));
   return d;
 }

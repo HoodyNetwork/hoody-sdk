@@ -10,10 +10,10 @@
  Vault                 │  Free with your plan    Of 25 in any 24 hours    Of 10 in any 30 days                         █
                        │                                                                                               █
 On atlas ▾             │  ── Your free addresses ───────────────────────────────────────────────────────────────────── █
- Programs              │  / Search addresses         State ▾                  7 addresses  [↻ Refresh]  View options ▾ █
+ Programs & apps       │  / Search addresses         State ▾                  7 addresses  [↻ Refresh]  View options ▾ █
  Schedules             │                                                                                               █
  Scripts               │    Address                             Opens                         State                    █
- Logs                  │  ▌ corner-bakery.link.example          App on port 3000, on atlas    ● Live                 ⋯ █
+ Logs                  │  ▌ release-notes.link.example          App on port 3000, on atlas    ● Live                 ⋯ █
  Tunnels               │    still-river-falcon-42.link.example  App on port 8001, on atlas    ● Getting ready        ⋯ █
  Notes                 │                                        Usually 3 to 5 minutes. This                           █
  AI    Waiting for you │                                        page shows it as soon as                               █
@@ -22,9 +22,9 @@ On atlas ▾             │  ── Your free addresses ───────�
                        │                                        Moving to atlas. It opens on                           █
                        │                                        cedar until atlas is ready.                            █
                        │    signup-form.link.example            Script /hooks/signup, on ce…  ● Live                 ⋯ █
-                       │    summer-menu.link.example            App on port 3000, on atlas    ● Off                  ⋯ █
+                       │    status-page.link.example            App on port 3000, on atlas    ● Off                  ⋯ █
                        │                                        You turned it off.                                     █
-Account                │    photo-wall.link.example             App on port 3000              ● No computer          ⋯ █
+Account                │    build-logs.link.example             App on port 3000              ● No computer          ⋯ █
  Plans & Billing       │                                        It's on no computer. Pick                              █
  Referrals             │                                        one to use it again. The                               █
  Keys and tokens       │                                        name stays yours.                                      █

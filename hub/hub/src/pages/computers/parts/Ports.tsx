@@ -14,11 +14,12 @@
 //
 // A row: line 1 is the port with its program and, opposite, its kind; line 2 the address with its controls, the port's
 // aliases and Create alias. The same rows at every width (the kit's rail rows), so nothing drops when the pane narrows.
+import { useWindowRequest } from './DetailView.windows';
 import { aliasAtPort as toPort, useCan } from '@core';
-import { AddressField, AnatomySection, artPorts, Band, Button, DataTable, Drawing, EmptyState, FeaturePlate, Icon, IconMark, PropagatingNote, Row, RowNote, StatusPill, Tag, createColumnHelper, useFresh, useGo, usePageLink, useStrings, type IconName, type PlateStat, type RowActionEntry, type SectionState, type Tone } from '@kit';
+import { AddressField, AnatomySection, artPorts, Band, Button, DataTable, Drawing, EmptyState, FeaturePlate, IconMark, PropagatingNote, Row, RowNote, StatusPill, Tag, createColumnHelper, useFresh, useGo, usePageLink, useStrings, type IconName, type PlateStat, type RowActionEntry, type SectionState, type Tone } from '@kit';
 import { useCallback, useMemo, useState } from 'react';
 import { ComputerAddresses, useComputerAddresses } from '../../domains/links';
-import { useAliases, useRuntime } from '../data';
+import { useAccessLock, useAliases, useCurrentComputerId, useRuntime } from '../data';
 import { featureValue } from '../features-logic';
 import { useFirewall } from '../firewall.data';
 import { links } from '../links';
@@ -27,11 +28,13 @@ import strings from '../strings.en.json';
 import type { Alias, Computer, Listener } from '../types';
 import { portUrl } from '../urls';
 import { AccessDrawer } from './AccessDrawer';
+import accessStrings from './AccessDrawer.strings.en.json';
 import { useAccessLine } from './AccessSites';
 import aliasEditStrings from './AliasEdit.strings.en.json';
 import { portBlocked } from './Firewall.logic';
 import { useLanding } from './landing';
 import networkStrings from './Network.strings.en.json';
+import { useOpenUses } from './openUses';
 import { TabColumn } from './TabA';
 
 export type PortsOverlay = 'realms' | 'ssh' | 'rename' | 'colour' | 'copy' | 'delete' | 'alias' | 'editAlias' | 'removeAlias' | 'domain';
@@ -65,7 +68,18 @@ export function Ports({ c, onOverlay }: { c: Computer; onOverlay: (o: PortsOverl
   const tn = useStrings(networkStrings);
   const go = useGo();
   const [accessOpen, setAccessOpen] = useState(false);
-  const who = useAccessLine(c) ?? t(`access.word.${accessOf(c).state}`);
+  useWindowRequest('alias-', aliases.isPending, (request) => {
+    if (!canAccess || aliases.isError) return;
+    const [row, ...others] = (aliases.data ?? []).filter((a) => request === `edit.${a.id}` || request === `remove.${a.id}` || request === `domain.${a.id}`);
+    if (!row || others.length) return;
+    if (request.startsWith('edit.')) onOverlay('editAlias', { alias: row.id });
+    else if (request.startsWith('remove.')) onOverlay('removeAlias', { alias: row.id });
+    else if (aliasHost(row.url)) onOverlay('domain', { alias: row.id });
+  });
+  const lock = useAccessLock(c);
+  const ta = useStrings(accessStrings);
+  const line = useAccessLine(c);
+  const who = lock.way ? ta('acc.way.short') : line ?? t(`access.word.${accessOf(lock.computer).state}`);
   const yours = runtime.data?.yours;
   const system = runtime.data?.system.length ?? 0;
   const appOf = useCallback((port: number) => { const l = yours?.find((x) => x.port === port); return l && !l.kit ? l.program ?? null : null; }, [yours]);
@@ -79,6 +93,8 @@ export function Ports({ c, onOverlay }: { c: Computer; onOverlay: (o: PortsOverl
     .filter((p) => blockedAt(p) !== null).sort((a, b) => a - b);
   // The agent comes with the Hoody Kit and is reached on the AI page: named only where both are there.
   const agent = usePageLink('ai') !== null && featureValue(c, 'hoody_kit') === true;
+  // The conversation the empty list names: the same press as Open on this computer's Agent, off with the same reason.
+  const chat = useOpenUses({ c, current: useCurrentComputerId() === c.id, canStart: false, onStart: () => undefined }).find((u) => u.id === 'agent');
 
   const aliasesByPort = useMemo(() => {
     const names = new Map<number, string[]>();
@@ -142,7 +158,7 @@ export function Ports({ c, onOverlay }: { c: Computer; onOverlay: (o: PortsOverl
         meta: { priority: 3, list: 'meta', listLabel: true, listWraps: true, label: t('ports.col.aliases') },
         cell: (x) => {
           const names = aliasesByPort.get(x.row.original.port);
-          return names ? <Tag><Icon name="link" size="sm" />{names.join(', ')}</Tag> : null;
+          return names ? <Tag sign={{ icon: 'link' }}>{names.join(', ')}</Tag> : null;
         },
       }),
     ],
@@ -183,7 +199,7 @@ export function Ports({ c, onOverlay }: { c: Computer; onOverlay: (o: PortsOverl
           ? t('ports.glance.none')
           : t('ports.glance.kinds', { web: yours.filter((l) => l.kind === 'web').length, other: yours.filter((l) => l.kind !== 'web').length });
   const aliasWord = aliases.isError ? t('ports.glance.cantTell') : !aliasesRead || !aliases.data ? t('ports.glance.reading') : String(aliases.data.length);
-  const access = accessOf(c).state;
+  const access = lock.way ? null : accessOf(lock.computer).state;
 
   // A stopped computer: the body says so (an EmptyState the anatomy rule reads), not a state object.
   const portsState: SectionState = !running
@@ -255,7 +271,7 @@ export function Ports({ c, onOverlay }: { c: Computer; onOverlay: (o: PortsOverl
             railLayout={{ standalone: true }}
             railTextWord
             countLabel={(n) => (system ? t('count.portsSystem', { ports: t('count.ports', { count: n }), system: t('ports.system', { count: system }) }) : t('count.ports', { count: n }))}
-            empty={<EmptyState icon="port" size="sm" picture={<Drawing art={artPorts} />} title={t('ports.empty')} body={t(agent ? 'ports.emptyBodyAgent' : 'ports.emptyBody')} />}
+            empty={<EmptyState icon="port" size="sm" picture={<Drawing art={artPorts} />} title={t('ports.empty')} body={t(agent ? 'ports.emptyBodyAgent' : 'ports.emptyBody', { name: c.name || t('computer.this') })} action={agent && chat ? <Button variant="secondary" size="sm" isDisabled={chat.isDisabled} {...(chat.why ? { disabledReason: chat.why } : {})} onPress={chat.onPress}>{chat.word}</Button> : undefined} />}
             // A Hoody kit program's port gets no alias (AliasDrawer refuses one too), and a token without the alias
             // right is offered none here, as the section's own button.
             actions={(l): RowActionEntry[] => l.kind !== 'web' || l.kit ? [] : [

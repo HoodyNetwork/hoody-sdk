@@ -216,6 +216,53 @@ describe('messaging on a computer whose agent is not signed in', () => {
     expect(H.chooseComputer).not.toHaveBeenCalled();
   });
 
+  it('once it is on, the page never falls back to "not signed in" or "off" while the list is read again', async () => {
+    await mount();
+    await turnOn();
+    let answer: (v: unknown) => void = () => undefined;
+    H.setBotMessaging.mockImplementation(async () => {
+      // Every read from here on takes its time.
+      H.getBotMessaging.mockImplementation(() => new Promise((r) => (answer = r)));
+      return { state: msg(), applies: 'now', conversationRestarted: false, restartNeeded: false };
+    });
+    await act(async () => { H.getBotMessaging.mockResolvedValue(READY_OFF); });
+    await waitFor(() => expect(attemptsOf(KEY)[0]?.end).toBe('done'));
+    await waitFor(async () => expect(await theSwitch()).toBeChecked());
+    expect(section().textContent).not.toContain(S('peers.msg.signedOut'));
+    expect(section().textContent).not.toContain(S('peers.msg.helpOff'));
+    expect(within(section()).getAllByText(S('peers.msg.helpOn')).length).toBeGreaterThan(0);
+    await act(async () => answer(msg()));
+    expect(await within(section()).findByRole('button', { name: strings['peers.allowIn'] })).toBeEnabled();
+    expect(await theSwitch()).toBeChecked();
+  });
+
+  it('signed in, while messaging is turned on and the conversation restarts: never "not signed in", and on once the setting took', async () => {
+    let set: () => void = () => undefined;
+    let restarted: () => void = () => undefined;
+    H.setBotMessaging.mockImplementation(() => new Promise((r) => (set = () => r({ state: msg({ active: false }), applies: 'after_reset', conversationRestarted: false, restartNeeded: true }))));
+    const answer = H.api.getMockImplementation()!;
+    H.api.mockImplementation((route: unknown, input: unknown) => (route === ROUTES.reset ? new Promise((r) => (restarted = () => r({}))) : answer(route, input)));
+    await mount();
+    await turnOn();
+    await act(async () => { H.getBotMessaging.mockResolvedValue(READY_OFF); });
+    // The setting is on its way.
+    await waitFor(() => expect(H.setBotMessaging).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(attemptsOf(KEY)[0]?.signIn).toBeNull());
+    expect(await theSwitch()).not.toBeChecked();
+    expect(section().textContent).not.toContain(S('peers.msg.signedOut'));
+    // It took, and the conversation restarts.
+    await act(async () => set());
+    await waitFor(() => expect(sentTo(ROUTES.reset)).toHaveLength(1));
+    expect(attemptsOf(KEY)[0]?.running).toBe(true);
+    expect(await theSwitch()).toBeChecked();
+    expect(section().textContent).toContain(S('peers.msg.helpRestart'));
+    expect(section().textContent).not.toContain(S('peers.msg.signedOut'));
+    H.getBotMessaging.mockResolvedValue(msg());
+    await act(async () => restarted());
+    expect(await within(section()).findByText(S('peers.msg.restarted'))).toBeInTheDocument();
+    expect(await theSwitch()).toBeChecked();
+  });
+
   it('shows that it is signing in while it does', async () => {
     let end: (r: SignInResult) => void = () => undefined;
     H.signInAgent.mockImplementation(() => new Promise<SignInResult>((r) => (end = r)));
@@ -383,10 +430,12 @@ describe('allowing two Bots when an agent is not signed in', () => {
     const drawer = await pickSales();
     expect(await within(drawer).findByText(S('peers.otherSignedOut', { name: 'Sales', computer: 'borealis' }))).toBeInTheDocument();
     expect(within(drawer).getByRole('button', { name: strings['peers.allowGo'] })).toBeDisabled();
+    expect(within(drawer).getByRole('link', { name: S('peers.openOther', { name: 'Sales' }) })).toHaveAttribute('href', expect.stringContaining('tab=link'));
     await act(async () => {
       H.getBotMessaging.mockImplementation(async (_t: unknown, b: { botId: string }) => (b.botId === 'chief' ? msg() : msg({ botUid: UID_2, computerId: C2, keys: { kemPublic: 'k', sigPublic: 's', fingerprint: FP_OTHER } })));
     });
     await waitFor(() => expect(within(drawer).getByRole('button', { name: strings['peers.allowGo'] })).toBeEnabled());
+    expect(within(drawer).queryByRole('link', { name: S('peers.openOther', { name: 'Sales' }) })).toBeNull();
     expect(H.signInAgent).not.toHaveBeenCalled();
   });
 

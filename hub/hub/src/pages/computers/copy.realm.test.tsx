@@ -27,10 +27,13 @@ beforeEach(() => {
 });
 
 describe('computers: a copy the realm refuses', () => {
-  it('in a realm: the kit\'s refusal line stays and the note names the realm\'s rules; not held, sent once', async () => {
+  it('in a realm: one bar above the fields says what may be wrong, with Details; the footer keeps its buttons only; not held, sent once', async () => {
     const dlg = await copyOnce();
-    expect(await within(dlg).findByText(new RegExp(strings['copyd.realmRefused'].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), {}, { timeout: 8000 })).toBeInTheDocument();
-    expect(within(dlg).getByText(/You don't have permission to do this/)).toBeInTheDocument();
+    const bar = await within(dlg).findByRole('alert', {}, { timeout: 8000 });
+    expect(bar).toHaveTextContent(strings['copyd.realmRefused']);
+    expect(within(bar).getByRole('button', { name: 'Details' })).toBeInTheDocument();
+    expect(bar.compareDocumentPosition(within(dlg).getByRole('textbox', { name: strings['field.name'] })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(dlg.querySelector('[data-form-foot]')).not.toHaveTextContent(/permission|go through/);
     expect(within(dlg).queryByText(/may already have been made|may have gone through/i)).toBeNull();
     expect(copySends).toHaveLength(1);
   }, 60000);

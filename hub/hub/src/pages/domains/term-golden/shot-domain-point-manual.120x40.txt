@@ -10,7 +10,7 @@
  Vault                 │  Web address        https://www.granite-labs.net ⇗  [copy]
                        │  Port               8080
 On atlas ▾             │  State              ● Set up at your DNS provider
- Programs              │  The domain itself  www only
+ Programs & apps       │  The domain itself  www only
  Schedules             │
  Scripts               │  ── Create this record with your DNS provider ────────────────────────────────────────────────
  Logs                  │  Hoody can't see records at your DNS provider, so State above stays as it

@@ -3,14 +3,14 @@
  Computers             │  Chief  ● Waiting for you                                            [Settings] [Details] [⋯]
  Files                 │  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off
 ▌Bots                  │
- Email               3 │   Messages 2 waiting   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys
+ Email               3 │   Messages 2 waiting   Tasks · 2   Files   Chat apps !!‖   Link and keys
  Domains               │  ━━━━━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────────────────────
  Board                 │    /var   │ 7,275
  Demo                  │    /root  │ 3,260
  Vault                 │    /home  │ 2,736
                        │    /opt   │ 2,228
 On atlas ▾             │    /etc   │ 1,561
- Programs              │
+ Programs & apps       │
  Schedules             │    Want me to break /usr down further, or look for the largest files?
  Scripts               │
  Logs                  │                                                          Sam ·  Telegram 19 days ago [Copy]
@@ -21,7 +21,7 @@ On atlas ▾             │    /etc   │ 1,561
                        │    Starting both now on atlas. The size scan needs one more approval, below.
                        │    ┌─ ! Needs you ────────────────────────────────────────────────────────────────────────┐
                        │    │ 1 of 2  Previous request  Next request                                               │
-                       │    │  Chief wants to run a command  (write)                                               │
+                       │    │  Chief wants to run a command  (Changes things)                                      │
                        │    │                                                                                      │  ▄
                        │    │ Shell [copy]                                                                         │  █
 Account                │    │  sudo find / -xdev -type f -size +100M -printf "%s %p\n" | sort -rn | head -20       │  █
@@ -33,7 +33,7 @@ Account                │    │  sudo find / -xdev -type f -size +100M -printf
  Account               │    ┌──────────────────────────────────────────────────────────────────────────────────────┐  █
                        │    │ Message the Bot                                                                      │  █
  + Rent servers        │    └──────────────────────────────────────────────────────────────────────────────────────┘  █
- Guide                 │                                                  Write a message first.  [⇗ Talk]  [Send ↵]  █
+ Guide                 │    [+]                                           Write a message first.  [⇗ Talk]  [Send ↵]  █
  Support             2 │    If you send a message now, the waiting step won't run. The Bot can ask again.             █
                        │                                                                                              █
 hub.example.test       │                                                                                              █

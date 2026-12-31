@@ -136,7 +136,7 @@ describe('new computer from a snapshot, in a realm', () => {
     expect(w.copies[0]).toMatchObject({ target_project_id: P });
   });
 
-  it('a realm refusal keeps the kit\'s refusal line and adds the note naming the realm\'s rules; not held, sent once', async () => {
+  it('a realm refusal: one bar above the fields says what may be wrong, with Details; not held, sent once', async () => {
     const w = world({ projects: [{ id: P, alias: 'Personal' }], copy: 'realm' });
     bootFixtureCore({ rules: rules(w) });
     await switchTo(R1);
@@ -144,8 +144,10 @@ describe('new computer from a snapshot, in a realm', () => {
     const d = await openFrom();
     await waitFor(() => expect(d.getByRole('button', { name: strings['from.go'] })).toBeEnabled());
     await user().click(d.getByRole('button', { name: strings['from.go'] }));
-    expect(await within(dlg()).findByText(strings['from.realmRefused'])).toBeInTheDocument();
-    expect(within(dlg()).getByText(/You don't have permission to do this/)).toBeInTheDocument();
+    const bar = await within(dlg()).findByRole('alert');
+    expect(bar).toHaveTextContent(strings['from.realmRefused']);
+    expect(within(bar).getByRole('button', { name: 'Details' })).toBeInTheDocument();
+    expect(dlg().querySelector('[data-form-foot]')).not.toHaveTextContent(/permission|go through/);
     expect(within(dlg()).queryByText(/may already have been made/)).toBeNull();
     expect(w.copies).toHaveLength(1);
   });

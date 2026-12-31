@@ -1,4 +1,4 @@
-// ConvMenu: Rename and Export transcript. Items follow the capability table and say why when refused; Export works on a
+// ConvMenu: Rename and Export. Items follow the capability table and say why when refused; Export works on a
 // read-only chat; Rename is sent once, shows the title the agent stored, locks on a lost answer until a read settles it, and keeps
 // the typed text on a refusal.
 import { boot } from '@core/test/env';
@@ -13,7 +13,6 @@ vi.mock('@kit/states/Toast', async (orig) => ({ ...(await orig<Record<string, un
 import sv from '@kit/agent/SessionView.strings.en.json';
 import strings from './ConvMenu.strings.en.json';
 import { ConvMenu } from './ConvMenu';
-import { EXPORT_BLOCK_MAX } from './exportMd.pure';
 import { attemptKey } from './closeAttempts';
 import { createRenameAttempts, type RenameAttempts } from './renameAttempts';
 import type { agent, Target } from '@core';
@@ -25,10 +24,10 @@ const FACTS: CapFacts = {
   prereq: { journal: false, recovery: false, attachment: false, approver: 'missing' },
 };
 const SNAP: ConvSnapshot = {
-  facts: FACTS, title: 'Fix the cart total', gates: [],
+  facts: FACTS, title: 'Fix the token count', gates: [],
   blocks: [
-    { k: 'user', key: 'u1', text: 'Round the cart total half up.', at: 1 },
-    { k: 'reply', key: 'r1', text: 'Found it in cart.ts.', streaming: false, final: true, cost: null, at: 2 },
+    { k: 'user', key: 'u1', text: 'Count tokens in each prompt.', at: 1 },
+    { k: 'reply', key: 'r1', text: 'Found it in tokenizer.ts.', streaming: false, final: true, cost: null, at: 2 },
   ],
   meta: { computer: 'atlas', realm: 'Personal', status: 'idle' },
 };
@@ -66,13 +65,21 @@ const setName = (d: HTMLElement, v: string) => { fireEvent.change(field(d), { ta
 const go = (d: HTMLElement) => within(d).getByRole('button', { name: strings['rename.go'] });
 
 describe('ConvMenu items follow the capability table', () => {
+  it('the head of the menu says the title with its keys hidden, as the chat\'s own head does', async () => {
+    render(<ConvMenu attempts={att} source={source({ snap: { ...SNAP, title: 'use sk-abcdefghijklmnop now' } })} target={null} api={fake()} />);
+    await openMenu();
+    await item(strings['menu.rename']);
+    expect(document.body.textContent).toContain('use [hidden] now');
+    expect(document.body.textContent).not.toContain('sk-abcdefghijklmnop');
+  });
   it('a read-only chat: Rename is disabled and says why; Export is enabled', async () => {
-    render(<ConvMenu attempts={att} source={source()} target={null} api={fake()} />);
+    render(<ConvMenu attempts={att} source={source()} target={{ project: { id: 'p' }, container: { id: 'c' } }} api={fake()} />);
+    expect(screen.getByRole('button', { name: 'Export' })).toBeEnabled();
     await openMenu();
     const r = await item(strings['menu.rename']);
     expect(r).toHaveAttribute('aria-disabled', 'true');
     expect(menuText()).toContain(sv['sv.why.read_only']);
-    expect(await item(strings['menu.export'])).not.toHaveAttribute('aria-disabled', 'true');
+    expect(await item(strings['menu.export'])).not.toHaveAttribute('aria-disabled');
   });
   it('forkWhole: the page\'s Fork this chat item comes first; without the prop the menu has no Fork', async () => {
     const fork = vi.fn();
@@ -107,13 +114,6 @@ describe('ConvMenu items follow the capability table', () => {
     await openMenu();
     expect(await item(strings['menu.rename'])).toHaveAttribute('aria-disabled', 'true');
   });
-  it('an empty chat has nothing to export, and says so', async () => {
-    render(<ConvMenu attempts={att} source={source({ snap: { ...SNAP, blocks: [] } })} target={null} />);
-    await openMenu();
-    const e = await item(strings['menu.export']);
-    expect(e).toHaveAttribute('aria-disabled', 'true');
-    expect(e.textContent).toContain(strings['menu.nothing']);
-  });
   it('the rename dialog names its overlay, only while it is open (layout.overlayId)', async () => {
     render(<ConvMenu attempts={att} source={source({ active: true })} target={null} api={fake()} />);
     expect(document.querySelector('[data-hub-overlay]')).toBeNull();
@@ -122,66 +122,27 @@ describe('ConvMenu items follow the capability table', () => {
   });
 });
 
-describe('Export transcript', () => {
-  it('saves one Markdown file named from the title, from the snapshot, with no request', async () => {
-    const save = vi.fn(), a = fake();
-    render(<ConvMenu attempts={att} source={source()} target={null} api={a} save={save} />);
-    await openMenu();
-    await userEvent.click(await item(strings['menu.export']));
-    expect(save).toHaveBeenCalledTimes(1);
-    const [name, text] = save.mock.calls[0] as [string, string];
-    expect(name).toBe('Fix the cart total.md');
-    expect(text.startsWith('# Fix the cart total\n')).toBe(true);
-    expect(text).toContain('> Round the cart total half up.');
-    expect(text).toContain('> Found it in cart.ts.');
-    expect(a.rename).not.toHaveBeenCalled();
-    expect(a.read).not.toHaveBeenCalled();
-  });
-  it('what the agent wrote cannot start a heading of the file, and controls are gone', async () => {
-    const save = vi.fn();
-    const snap: ConvSnapshot = { ...SNAP, blocks: [{ k: 'reply', key: 'r', text: '# Pwned\u001b[31m\n```\nx', streaming: false, final: true, cost: null, at: 1 }] };
-    render(<ConvMenu attempts={att} source={source({ snap })} target={null} save={save} />);
-    await openMenu();
-    await userEvent.click(await item(strings['menu.export']));
-    const text = (save.mock.calls[0] as [string, string])[1];
-    expect(text.split('\n').filter((l) => /^#{1,6} /.test(l))).toEqual(['# Fix the cart total', '## Assistant']);
-    expect(text).not.toContain('\u001b');
-  });
-  it('a reply cut by one character says so in the singular, by two in the plural', async () => {
-    // Words, not one long run of letters: the chat (and so the export) shows a run that long as [hidden], a key-shaped word.
-    for (const [over, said] of [[1, '*1 character of this message is not included.*'], [2, '*2 characters of this message are not included.*']] as const) {
-      const save = vi.fn();
-      const snap: ConvSnapshot = { ...SNAP, blocks: [{ k: 'reply', key: 'r', text: 'word '.repeat(EXPORT_BLOCK_MAX / 5) + 'x'.repeat(over), streaming: false, final: true, cost: null, at: 1 }] };
-      render(<ConvMenu attempts={att} source={source({ snap })} target={null} save={save} />);
-      await openMenu();
-      await userEvent.click(await item(strings['menu.export']));
-      expect((save.mock.calls[0] as [string, string])[1]).toContain(said);
-      cleanup();
-    }
-  });
-});
-
 describe('Rename', () => {
   it('opens on the current title; Rename waits for a change', async () => {
     render(<ConvMenu attempts={att} source={source({ active: true })} target={null} api={fake()} />);
     const d = await openRename();
-    expect(field(d).value).toBe('Fix the cart total');
+    expect(field(d).value).toBe('Fix the token count');
     expect(isOff(go(d))).toBe(true);
-    setName(d, 'Fix the cart total ');
+    setName(d, 'Fix the token count ');
     expect(isOff(go(d))).toBe(true);
-    setName(d, 'Cart rounding');
+    setName(d, 'Prompt metrics');
     expect(isOff(go(d))).toBe(false);
   });
   it('sends once with the chat\'s own id and realm; the stored title is what the host hears, and the dialog closes', async () => {
-    const a = fake({ rename: () => Promise.resolve(ok({ status: 'ok', name: 'Cart rounding (stored)' })) }), onRenamed = vi.fn();
+    const a = fake({ rename: () => Promise.resolve(ok({ status: 'ok', name: 'Prompt metrics (stored)' })) }), onRenamed = vi.fn();
     render(<ConvMenu attempts={att} source={source({ active: true })} target={null} api={a} onRenamed={onRenamed} />);
     const d = await openRename();
-    setName(d, '  Cart rounding  ');
+    setName(d, '  Prompt metrics  ');
     await userEvent.click(go(d));
     await flush();
     expect(a.rename).toHaveBeenCalledTimes(1);
-    expect(a.rename).toHaveBeenCalledWith('s-1', 'Cart rounding', 'global');
-    expect(onRenamed).toHaveBeenCalledWith('Cart rounding (stored)', ID1);
+    expect(a.rename).toHaveBeenCalledWith('s-1', 'Prompt metrics', 'global');
+    expect(onRenamed).toHaveBeenCalledWith('Prompt metrics (stored)', ID1);
     expect(screen.queryByRole('alertdialog')).toBeNull();
   });
   it('a second press before the answer sends nothing more', async () => {
@@ -189,11 +150,11 @@ describe('Rename', () => {
     const a = fake({ rename: () => new Promise<Settled<unknown>>((r) => { finish = r; }) });
     render(<ConvMenu attempts={att} source={source({ active: true })} target={null} api={a} />);
     const d = await openRename();
-    setName(d, 'Cart rounding');
+    setName(d, 'Prompt metrics');
     const b = go(d);
     await act(async () => { fireEvent.click(b); fireEvent.click(b); fireEvent.keyDown(field(d), { key: 'Enter' }); });
     expect(a.rename).toHaveBeenCalledTimes(1);
-    await act(async () => { finish(ok({ status: 'ok', name: 'Cart rounding' })); });
+    await act(async () => { finish(ok({ status: 'ok', name: 'Prompt metrics' })); });
   });
   it('an empty name clears the title: "" is sent and the host hears null', async () => {
     const a = fake({ rename: () => Promise.resolve(ok({ status: 'ok', name: '' })) }), onRenamed = vi.fn();
@@ -207,19 +168,19 @@ describe('Rename', () => {
   });
   it('a refusal keeps the dialog and the typed text, says so, and allows another try', async () => {
     let n = 0;
-    const a = fake({ rename: () => Promise.resolve(++n === 1 ? err('failed', 400, 'bad_request') : ok({ status: 'ok', name: 'Cart rounding' })) }), onRenamed = vi.fn();
+    const a = fake({ rename: () => Promise.resolve(++n === 1 ? err('failed', 400, 'bad_request') : ok({ status: 'ok', name: 'Prompt metrics' })) }), onRenamed = vi.fn();
     render(<ConvMenu attempts={att} source={source({ active: true })} target={null} api={a} onRenamed={onRenamed} />);
     const d = await openRename();
-    setName(d, 'Cart rounding');
+    setName(d, 'Prompt metrics');
     await userEvent.click(go(d));
     await flush();
     expect(within(d).getByText(strings['rename.bad'])).toBeInTheDocument();
-    expect(field(d).value).toBe('Cart rounding');
+    expect(field(d).value).toBe('Prompt metrics');
     expect(onRenamed).not.toHaveBeenCalled();
     await userEvent.click(go(d));
     await flush();
     expect(a.rename).toHaveBeenCalledTimes(2);
-    expect(onRenamed).toHaveBeenCalledWith('Cart rounding', ID1);
+    expect(onRenamed).toHaveBeenCalledWith('Prompt metrics', ID1);
   });
   it('a chat that is gone says so and is not shown as renamed', async () => {
     const a = fake({ rename: () => Promise.resolve(err('failed', 404, 'not_found')) }), onRenamed = vi.fn();
@@ -237,7 +198,7 @@ describe('Rename', () => {
       const a = lost(), onRenamed = vi.fn();
       render(<ConvMenu attempts={att} source={source({ active: true })} target={null} api={a} onRenamed={onRenamed} />);
       const d = await openRename();
-      setName(d, 'Cart rounding');
+      setName(d, 'Prompt metrics');
       await userEvent.click(go(d));
       await flush();
       expect(screen.getByRole('alertdialog')).toBeInTheDocument();
@@ -251,18 +212,18 @@ describe('Rename', () => {
       a.read.mockResolvedValueOnce(ok({ session: { id: 's-1', name: 'Old name' } }));
       render(<ConvMenu attempts={att} source={source({ active: true })} target={null} api={a} onRenamed={onRenamed} />);
       const d = await openRename();
-      setName(d, 'Cart rounding');
+      setName(d, 'Prompt metrics');
       await userEvent.click(go(d));
       await flush();
       await userEvent.click(within(d).getByRole('button', { name: /check again/i }));
       await flush();
       expect(screen.getByRole('alertdialog')).toBeInTheDocument();
       expect(onRenamed).not.toHaveBeenCalled();
-      a.read.mockResolvedValueOnce(ok({ session: { id: 's-1', name: 'Cart rounding' } }));
+      a.read.mockResolvedValueOnce(ok({ session: { id: 's-1', name: 'Prompt metrics' } }));
       await userEvent.click(within(d).getByRole('button', { name: /check again/i }));
       await flush();
       expect(a.read).toHaveBeenCalledWith('s-1', 'global');
-      expect(onRenamed).toHaveBeenCalledWith('Cart rounding', ID1);
+      expect(onRenamed).toHaveBeenCalledWith('Prompt metrics', ID1);
       expect(screen.queryByRole('alertdialog')).toBeNull();
       expect(a.rename).toHaveBeenCalledTimes(1);
     });
@@ -271,7 +232,7 @@ describe('Rename', () => {
       a.read.mockResolvedValue(err('failed', 500));
       render(<ConvMenu attempts={att} source={source({ active: true })} target={null} api={a} onRenamed={onRenamed} />);
       const d = await openRename();
-      setName(d, 'Cart rounding');
+      setName(d, 'Prompt metrics');
       await userEvent.click(go(d));
       await flush();
       await userEvent.click(within(d).getByRole('button', { name: /check again/i }));
@@ -310,7 +271,7 @@ describe('a rename attempt belongs to its chat, not to the dialog', () => {
   const lost = () => fake({ rename: () => Promise.resolve(err('pending', 0, 'network')) });
   const sendLost = async (_a?: Fake & agent.SessionApi) => {
     const d = await openRename();
-    setName(d, 'Cart rounding');
+    setName(d, 'Prompt metrics');
     await userEvent.click(go(d));
     await flush();
     return d;
@@ -323,7 +284,7 @@ describe('a rename attempt belongs to its chat, not to the dialog', () => {
     await userEvent.click(within(d).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     const d2 = await openRename();
-    expect(field(d2).value).toBe('Cart rounding');
+    expect(field(d2).value).toBe('Prompt metrics');
     expect(isOff(field(d2))).toBe(true);
     expect(isOff(go(d2))).toBe(true);
     expect(within(d2).getByRole('button', { name: /check again/i })).toBeInTheDocument();
@@ -348,7 +309,7 @@ describe('a rename attempt belongs to its chat, not to the dialog', () => {
     v.rerender(<ConvMenu attempts={att} source={S2()} target={null} api={a} />);
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     const d = await openRename();
-    expect(field(d).value).toBe('Fix the cart total');
+    expect(field(d).value).toBe('Fix the token count');
     setName(d, 'Other chat');
     expect(isOff(go(d))).toBe(false);
     await userEvent.click(go(d));
@@ -372,15 +333,15 @@ describe('a rename attempt belongs to its chat, not to the dialog', () => {
     const a = fake();
     const v = render(<ConvMenu attempts={att} source={S1()} target={null} api={a} />);
     const d = await openRename();
-    setName(d, 'Cart rounding');
+    setName(d, 'Prompt metrics');
     v.rerender(<ConvMenu attempts={att} source={S2()} target={null} api={a} />);
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     expect(a.rename).not.toHaveBeenCalled();
   });
   it('Check again after the chat changed reads the CAPTURED chat through the Api that sent it, never the current props', async () => {
     const a1 = lost(), a2 = fake(), onRenamed = vi.fn();
-    a1.read.mockResolvedValue(ok({ session: { id: 's-1', name: 'Cart rounding' } }));
-    a2.read.mockResolvedValue(ok({ session: { id: 's-2', name: 'Cart rounding' } }));
+    a1.read.mockResolvedValue(ok({ session: { id: 's-1', name: 'Prompt metrics' } }));
+    a2.read.mockResolvedValue(ok({ session: { id: 's-2', name: 'Prompt metrics' } }));
     const v = render(<ConvMenu attempts={att} source={S1()} target={null} api={a1} onRenamed={onRenamed} />);
     await sendLost(a1);
     v.rerender(<ConvMenu attempts={att} source={S2()} target={null} api={a2} onRenamed={onRenamed} />);
@@ -399,7 +360,7 @@ describe('a rename attempt belongs to its chat, not to the dialog', () => {
     const a = fake();
     const v = render(<ConvMenu attempts={att} source={S1(true)} target={null} api={a} />);
     const d = await openRename();
-    setName(d, 'Cart rounding');
+    setName(d, 'Prompt metrics');
     v.rerender(<ConvMenu attempts={att} source={S1(false)} target={null} api={a} />);
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     expect(a.rename).not.toHaveBeenCalled();
@@ -410,7 +371,7 @@ describe('a rename attempt belongs to its chat, not to the dialog', () => {
     const a = fake();
     const v = render(<ConvMenu attempts={att} source={S1()} target={null} api={a} />);
     const d = await openRename();
-    setName(d, 'Cart rounding');
+    setName(d, 'Prompt metrics');
     v.rerender(<ConvMenu attempts={att} source={S1()} target={null} />);
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     expect(a.rename).not.toHaveBeenCalled();
@@ -429,13 +390,13 @@ describe('a rename attempt belongs to its chat, not to the dialog', () => {
     const a = fake({ rename: () => new Promise<Settled<unknown>>((r) => { finish = r; }) }), onRenamed = vi.fn();
     const v = render(<ConvMenu attempts={att} source={S1()} target={null} api={a} onRenamed={onRenamed} />);
     const d = await openRename();
-    setName(d, 'Cart rounding');
+    setName(d, 'Prompt metrics');
     await act(async () => { fireEvent.click(go(d)); });
     v.rerender(<ConvMenu attempts={att} source={S2()} target={null} api={a} onRenamed={onRenamed} />);
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     expect(att.get(attemptKey(ID1))).toBeDefined(); // the record exists while the request is out (so the check below is not vacuous)
-    await act(async () => { finish(ok({ status: 'ok', name: 'Cart rounding' })); });
-    expect(onRenamed).toHaveBeenCalledWith('Cart rounding', ID1);
+    await act(async () => { finish(ok({ status: 'ok', name: 'Prompt metrics' })); });
+    expect(onRenamed).toHaveBeenCalledWith('Prompt metrics', ID1);
     expect(att.get(attemptKey(ID1))).toBeUndefined();
   });
 
@@ -444,13 +405,13 @@ describe('a rename attempt belongs to its chat, not to the dialog', () => {
     const a = fake({ rename: () => new Promise<Settled<unknown>>((r) => { finish = r; }) }), first = vi.fn(), second = vi.fn();
     const v = render(<ConvMenu attempts={att} source={S1()} target={null} api={a} onRenamed={first} />);
     const d = await openRename();
-    setName(d, 'Cart rounding');
+    setName(d, 'Prompt metrics');
     await act(async () => { fireEvent.click(go(d)); });
     v.unmount();
     render(<ConvMenu attempts={att} source={S2()} target={null} api={a} onRenamed={second} />);
-    await act(async () => { finish(ok({ status: 'ok', name: 'Cart rounding' })); });
+    await act(async () => { finish(ok({ status: 'ok', name: 'Prompt metrics' })); });
     const heard = [...first.mock.calls, ...second.mock.calls];
-    expect(heard).toEqual([['Cart rounding', ID1]]); // never taken for the chat now shown
+    expect(heard).toEqual([['Prompt metrics', ID1]]); // never taken for the chat now shown
   });
 
   it('the same chat id on another computer: a late rename names the ORIGINAL computer, never the one now shown', async () => {
@@ -459,24 +420,24 @@ describe('a rename attempt belongs to its chat, not to the dialog', () => {
     const orion = () => source({ active: true, ref: { ...REF, computer: 'orion.9999' } });
     const v = render(<ConvMenu attempts={att} source={source({ active: true })} target={null} api={a} onRenamed={first} />);
     const d = await openRename();
-    setName(d, 'Cart rounding');
+    setName(d, 'Prompt metrics');
     await act(async () => { fireEvent.click(go(d)); });
     v.rerender(<ConvMenu attempts={att} source={orion()} target={null} api={b} onRenamed={second} />);
-    await act(async () => { finish(ok({ status: 'ok', name: 'Cart rounding' })); });
+    await act(async () => { finish(ok({ status: 'ok', name: 'Prompt metrics' })); });
     const heard = [...first.mock.calls, ...second.mock.calls];
-    expect(heard).toEqual([['Cart rounding', { computer: 'atlas.1234', realm: 'global', sid: 's-1', target: 'api' }]]);
+    expect(heard).toEqual([['Prompt metrics', { computer: 'atlas.1234', realm: 'global', sid: 's-1', target: 'api' }]]);
   });
 
   it('a saved Check again after the computer changed names the ORIGINAL computer', async () => {
     const a = lost(), b = fake(), first = vi.fn(), second = vi.fn();
-    a.read.mockResolvedValue(ok({ session: { id: 's-1', name: 'Cart rounding' } }));
+    a.read.mockResolvedValue(ok({ session: { id: 's-1', name: 'Prompt metrics' } }));
     const v = render(<ConvMenu attempts={att} source={source({ active: true })} target={null} api={a} onRenamed={first} />);
     await sendLost(a);
     v.rerender(<ConvMenu attempts={att} source={source({ active: true, ref: { ...REF, computer: 'orion.9999' } })} target={null} api={b} onRenamed={second} />);
     await waitFor(() => expect(toasts.length).toBe(1));
     await act(async () => { await toasts[0]!.action!.onAction(); });
     const heard = [...first.mock.calls, ...second.mock.calls];
-    expect(heard).toEqual([['Cart rounding', { computer: 'atlas.1234', realm: 'global', sid: 's-1', target: 'api' }]]);
+    expect(heard).toEqual([['Prompt metrics', { computer: 'atlas.1234', realm: 'global', sid: 's-1', target: 'api' }]]);
     expect(b.read).not.toHaveBeenCalled();
   });
 
@@ -505,7 +466,7 @@ describe('a rename attempt belongs to its chat, not to the dialog', () => {
   });
   it('two Check agains at once prove it once: the host hears the title once', async () => {
     const a = lost(), onRenamed = vi.fn();
-    a.read.mockResolvedValue(ok({ session: { id: 's-1', name: 'Cart rounding' } }));
+    a.read.mockResolvedValue(ok({ session: { id: 's-1', name: 'Prompt metrics' } }));
     const v = render(<ConvMenu attempts={att} source={S1()} target={null} api={a} onRenamed={onRenamed} />);
     await sendLost(a);
     v.rerender(<ConvMenu attempts={att} source={S2()} target={null} api={a} onRenamed={onRenamed} />);
@@ -515,7 +476,7 @@ describe('a rename attempt belongs to its chat, not to the dialog', () => {
   });
   it('a read-back of another chat with the same title proves nothing', async () => {
     const a = lost(), onRenamed = vi.fn();
-    a.read.mockResolvedValue(ok({ session: { id: 'other-chat', name: 'Cart rounding' } }));
+    a.read.mockResolvedValue(ok({ session: { id: 'other-chat', name: 'Prompt metrics' } }));
     render(<ConvMenu attempts={att} source={S1()} target={null} api={a} onRenamed={onRenamed} />);
     const d = await sendLost(a);
     await userEvent.click(within(d).getByRole('button', { name: /check again/i }));
@@ -539,7 +500,7 @@ describe('a rename attempt belongs to its chat, not to the dialog', () => {
       const a = fake({ rename: () => p });
       const first = render(<ConvMenu attempts={att} source={S1()} target={null} api={a} onRenamed={onRenamed} />);
       const d = await openRename();
-      setName(d, 'Cart rounding');
+      setName(d, 'Prompt metrics');
       await act(async () => { fireEvent.click(go(d)); });
       first.unmount();
       cleanup();
@@ -556,16 +517,16 @@ describe('a rename attempt belongs to its chat, not to the dialog', () => {
     });
     it('success: the replacement dialog closes and the host hears the stored title once', async () => {
       const m = await remount();
-      await act(async () => { m.finish(ok({ status: 'ok', name: 'Cart rounding' })); });
+      await act(async () => { m.finish(ok({ status: 'ok', name: 'Prompt metrics' })); });
       await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
       expect(m.onRenamed).toHaveBeenCalledTimes(1);
-      expect(m.onRenamed).toHaveBeenCalledWith('Cart rounding', ID1);
+      expect(m.onRenamed).toHaveBeenCalledWith('Prompt metrics', ID1);
     });
     it('refusal: the replacement dialog shows it, is no longer busy and may try again', async () => {
       const m = await remount();
       await act(async () => { m.finish(err('failed', 400, 'bad_request')); });
       expect(within(m.d2).getByText(strings['rename.bad'])).toBeInTheDocument();
-      setName(m.d2, 'Cart rounding 2');
+      setName(m.d2, 'Prompt metrics 2');
       expect(isOff(go(m.d2))).toBe(false);
       expect(isOff(field(m.d2))).toBe(false);
       expect(m.onRenamed).not.toHaveBeenCalled();

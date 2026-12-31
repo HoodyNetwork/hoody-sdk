@@ -1,0 +1,23 @@
+{
+  "row": "Chave",
+  "row.token": "Login",
+  "menu": "Alterar chave…",
+  "menu.password": "Alterar senha…",
+  "menu.token": "Entrar de novo…",
+  "menu.done": "{{name}}: os novos dados de login foram salvos.",
+  "help": "Quando a senha ou a chave no serviço for nova.",
+  "help.token": "Quando o serviço pedir para você entrar de novo.",
+  "go": "Alterar…",
+  "blocked": "Pode ser alterado quando a pasta estiver fechada: pare de exibi-la primeiro e depois abra a pasta de novo.",
+  "title": "Nova chave para {{name}}",
+  "row.password": "Senha",
+  "title.password": "Nova senha para {{name}}",
+  "title.token": "Novo login para {{name}}",
+  "safe": "O anterior continua até o serviço aceitar o novo.",
+  "save": "Salvar",
+  "saving": "Verificando…",
+  "done": "Salvo",
+  "unsure": "{{service}} não aceitou ou não respondeu. Verifique e salve de novo. Salvar duas vezes não causa problema.",
+  "held": "Uma nova chave para {{name}} foi enviada, mas não houve resposta. Ela pode ter sido salva.",
+  "held.dismiss": "Depois você pode enviar a chave de novo. Isso não faz mal se ela já tiver sido salva."
+}

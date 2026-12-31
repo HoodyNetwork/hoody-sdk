@@ -21,7 +21,7 @@ export default definePage({
   sensitive: true,
   strings,
   commands: [
-    { id: 'open', label: 'cmd.open', keywords: ['help', 'ticket', 'contact', 'question', 'problem'] },
+    { id: 'open', label: 'cmd.open', keywords: ['help', 'ticket', 'contact', 'question', 'problem', 'human', 'person', 'talk'] },
     { id: 'new', label: 'cmd.new', to: '/support?new=1', keywords: ['ticket', 'contact', 'help', 'report', 'bug'] },
   ],
   guide: [{ id: 'how', title: 'guide.how.title', body: 'guide.how.body' }],

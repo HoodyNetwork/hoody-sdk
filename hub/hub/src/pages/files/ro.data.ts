@@ -14,8 +14,8 @@ import { coreSource, download, type SourceTable } from '@core';
 import { useCallback, useEffect, useState } from 'react';
 import type { FilesComputer } from './data';
 import { blockedPath, partsOf } from './logic';
-import { ROW_THUMB_BYTES, ROW_THUMB_SIZE, THUMB_BYTES, THUMB_SIZE, TEXT_ASK, TEXT_BYTES, TEXT_FIRST, TEXT_LINES, foundOf, imageDataUrl, previewKind, textPreviewOf, type Found } from './ro';
-import { findRoutes, linesRoutes, thumbRoutes } from './ro.routes';
+import { ROW_THUMB_BYTES, ROW_THUMB_SIZE, THUMB_BYTES, THUMB_SIZE, TEXT_ASK, TEXT_BYTES, TEXT_FIRST, TEXT_LINES, foundOf, imageDataUrl, previewKind, textHitsOf, TEXT_HITS, TEXT_HITS_FILE, textPreviewOf, type Found, type TextHit } from './ro';
+import { findRoutes, linesRoutes, textRoutes, thumbRoutes } from './ro.routes';
 
 interface At { id: string; project: string; server: string; path: string }
 const atOf = (c: FilesComputer | undefined, path: string): At => ({ id: c?.id ?? '', project: c?.project_id ?? '', server: c?.server_name ?? '', path });
@@ -50,14 +50,16 @@ export async function readThumb(c: FilesComputer, path: string, signal: AbortSig
 
 const LOADING: PreviewState = { kind: 'loading' };
 
-export function usePreview(c: FilesComputer | undefined, path: string, name: string, enabled: boolean): { state: PreviewState; retry: () => void } {
+/** `from`: the first line of a text shown (1: the top); past the file's end the answer is a text of no lines. `readable` false: by its
+ *  name no text (a film, a document of an office program), so it is not read at all and says notText; a picture is still shown. */
+export function usePreview(c: FilesComputer | undefined, path: string, name: string, enabled: boolean, from = 1, readable = true): { state: PreviewState; retry: () => void } {
   // The state keeps the key of the read it answers: a render for another file (its effect not run yet) gets loading,
   // never the last file's bytes under the new file's name.
   const [got, setGot] = useState<{ of: string; state: PreviewState }>({ of: '', state: { kind: 'loading' } });
   const [round, setRound] = useState(0);
   const p = atOf(c, path);
   const image = previewKind(name) === 'image';
-  const key = `${p.id}|${p.project}|${p.server}|${path}|${image}`;
+  const key = `${p.id}|${p.project}|${p.server}|${path}|${image}|${from}|${readable}`;
   useEffect(() => {
     if (!enabled) return;
     const setState = (state: PreviewState) => setGot({ of: key, state });
@@ -65,6 +67,7 @@ export function usePreview(c: FilesComputer | undefined, path: string, name: str
     const route = (image ? thumbRoutes : linesRoutes)[n - 1];
     setState({ kind: 'loading' });
     if (!route || !placed(p) || blockedPath(path)) { setState({ kind: 'failed' }); return; }
+    if (!image && !readable) { setState({ kind: 'notText' }); return; }
     const ac = new AbortController();
     let live = true;
     const read = (lines: string) => download(route, {
@@ -72,7 +75,7 @@ export function usePreview(c: FilesComputer | undefined, path: string, name: str
       query: image ? { thumbnail: '', size: THUMB_SIZE } : { lines },
       maxBytes: image ? THUMB_BYTES : TEXT_BYTES,
     }).then(async (res) => new Uint8Array(await new Blob(res.parts).arrayBuffer()));
-    read(TEXT_ASK).then((bytes) => {
+    read(from > 1 ? `${from}-${from + TEXT_LINES}` : TEXT_ASK).then((bytes) => {
       if (!live) return;
       if (image) {
         const url = imageDataUrl(bytes);
@@ -85,7 +88,7 @@ export function usePreview(c: FilesComputer | undefined, path: string, name: str
       if (!live) return;
       // Too big with the look-ahead line: the shown lines are asked on their own; that the file goes on is then known.
       if (image || (err as { kind?: unknown } | null)?.kind !== 'too_large') { setState(previewProblem(err, image)); return; }
-      read(TEXT_FIRST).then((bytes) => {
+      read(from > 1 ? `${from}-${from + TEXT_LINES - 1}` : TEXT_FIRST).then((bytes) => {
         if (!live) return;
         const shown = textPreviewOf(bytes);
         // The file goes on only if this read still holds every shown line: one that came back shorter is a file that
@@ -117,6 +120,23 @@ findRoutes.forEach((route, i) => {
     staleTime: 30_000,
   };
 });
+/** The lines a search inside files found (`cut`: it stopped before its end). */
+export interface TextList { readonly base: string; readonly items: readonly TextHit[]; readonly cut: boolean }
+textRoutes.forEach((route, i) => {
+  reads[`text${i + 1}`] = {
+    route,
+    input: (p: FindParams) => {
+      const query = { pattern: p.q, fixed_string: 'true', ignore_case: 'true', max_count: String(TEXT_HITS_FILE), max_matches: String(TEXT_HITS) };
+      return placed(p) ? { target: target(p), params: params(p), query } : { params: params(p), query };
+    },
+    select: (raw: unknown, p: FindParams): TextList => {
+      const got = textHitsOf(raw, p.path);
+      if (!got) throw new Error('NOT_A_LISTING');
+      return { base: p.path, ...got };
+    },
+    staleTime: 30_000,
+  };
+});
 const source = coreSource('files-find', { reads });
 
 /** Searches below `base` while `enabled` and `q` is set (findQuery checked it). */
@@ -124,4 +144,11 @@ export function useFind(c: FilesComputer | undefined, base: string, q: string, r
   const n = partsOf(base).length;
   const ok = !!c && n >= 1 && n <= findRoutes.length && !blockedPath(base) && !!q;
   return source.useQuery<FoundList, FindParams>(`find${ok ? n : 1}`, { ...atOf(c, base), q, round }, { enabled: enabled && ok });
+}
+
+/** Searches inside the text files below `base`, upper and lower case alike, the text taken as it is written. */
+export function useFindText(c: FilesComputer | undefined, base: string, q: string, round: number, enabled: boolean) {
+  const n = partsOf(base).length;
+  const ok = !!c && n >= 1 && n <= textRoutes.length && !blockedPath(base) && !!q;
+  return source.useQuery<TextList, FindParams>(`text${ok ? n : 1}`, { ...atOf(c, base), q, round }, { enabled: enabled && ok });
 }

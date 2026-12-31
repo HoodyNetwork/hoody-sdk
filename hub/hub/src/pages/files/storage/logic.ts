@@ -367,8 +367,36 @@ export function shortPath(path: string, max = PATH_MAX): string {
 /** Whether a folder's label is a name of its own: not empty, not the storage's name, and not that name with a number, which is
  *  what the Hub suggests (suggestLabel). */
 export function ownLabel(label: string, storage: string): boolean {
-  if (!label || label === storage) return false;
-  return !(label.startsWith(storage) && /^ \d+$/.test(label.slice(storage.length)));
+  if (!label) return false;
+  // suggestLabel cuts a long name before it numbers it.
+  const given = storage.trim().slice(0, LABEL_MAX - 4);
+  return ![storage, given].some((x) => label === x || (label.startsWith(x) && /^ \d+$/.test(label.slice(x.length))));
+}
+
+/** The names the Hub gives a storage by itself, in every language it speaks: a folder keeps the name it was opened with when the
+ *  person changes the language. `form`: strings `row.name`; the rest: the kinds whose name is translated (strings `prov.<type>`). */
+export const GIVEN_NAMES: readonly { readonly form: string; readonly s3: string; readonly sftp: string; readonly webdav: string; readonly smb: string; readonly ftp: string }[] = [
+  { form: '{{user}} على {{provider}}', s3: 'Amazon S3 أو خدمة متوافقة', sftp: 'خادم SFTP', webdav: 'WebDAV (مثل Nextcloud وownCloud وغيرها)', smb: 'مشاركة Windows (SMB)', ftp: 'خادم FTP' },
+  { form: '{{user}} bei {{provider}}', s3: 'Amazon S3 oder S3-kompatibler Dienst', sftp: 'SFTP-Server', webdav: 'WebDAV (Nextcloud, ownCloud und andere)', smb: 'Windows-Freigabe (SMB)', ftp: 'FTP-Server' },
+  { form: '{{user}} on {{provider}}', s3: 'Amazon S3 or compatible', sftp: 'SFTP server', webdav: 'WebDAV (Nextcloud, ownCloud and others)', smb: 'Windows share (SMB)', ftp: 'FTP server' },
+  { form: '{{user}} en {{provider}}', s3: 'Amazon S3 o compatible', sftp: 'Servidor SFTP', webdav: 'WebDAV (Nextcloud, ownCloud y otros)', smb: 'Carpeta compartida de Windows (SMB)', ftp: 'Servidor FTP' },
+  { form: '{{user}} sur {{provider}}', s3: 'Amazon S3 ou compatible', sftp: 'Serveur SFTP', webdav: 'WebDAV (Nextcloud, ownCloud et autres)', smb: 'Partage Windows (SMB)', ftp: 'Serveur FTP' },
+  { form: '{{user}} di {{provider}}', s3: 'Amazon S3 atau yang kompatibel', sftp: 'Server SFTP', webdav: 'WebDAV (Nextcloud, ownCloud, dan lainnya)', smb: 'Folder bersama Windows (SMB)', ftp: 'Server FTP' },
+  { form: '{{user}} su {{provider}}', s3: 'Amazon S3 o compatibile', sftp: 'Server SFTP', webdav: 'WebDAV (Nextcloud, ownCloud e altri)', smb: 'Condivisione Windows (SMB)', ftp: 'Server FTP' },
+  { form: '{{provider}}の{{user}}', s3: 'Amazon S3または互換サービス', sftp: 'SFTPサーバー', webdav: 'WebDAV（Nextcloud、ownCloudなど）', smb: 'Windows共有（SMB）', ftp: 'FTPサーバー' },
+  { form: '{{provider}}의 {{user}}', s3: 'Amazon S3 또는 호환 서비스', sftp: 'SFTP 서버', webdav: 'WebDAV(Nextcloud, ownCloud 등)', smb: 'Windows 공유(SMB)', ftp: 'FTP 서버' },
+  { form: '{{user}} em {{provider}}', s3: 'Amazon S3 ou compatível', sftp: 'Servidor SFTP', webdav: 'WebDAV (Nextcloud, ownCloud e outros)', smb: 'Compartilhamento do Windows (SMB)', ftp: 'Servidor FTP' },
+  { form: '{{provider}} üzerinde {{user}}', s3: 'Amazon S3 veya S3 uyumlu hizmet', sftp: 'SFTP sunucusu', webdav: 'WebDAV (Nextcloud, ownCloud ve diğerleri)', smb: 'Windows paylaşımı (SMB)', ftp: 'FTP sunucusu' },
+  { form: '{{provider}} 上的 {{user}}', s3: 'Amazon S3 或兼容服务', sftp: 'SFTP 服务器', webdav: 'WebDAV（Nextcloud、ownCloud 等）', smb: 'Windows 共享（SMB）', ftp: 'FTP 服务器' },
+];
+
+/** Whether the person named this folder themselves: `label` is none of the names the Hub gives such a storage, in any language.
+ *  `provider`: the kind's name as shown now, for the kinds that are called the same everywhere. */
+export function namedByPerson(label: string, { type, user }: { readonly type: string; readonly user: string }, provider: string): boolean {
+  return GIVEN_NAMES.every((n) => {
+    const kind = type === 's3' || type === 'sftp' || type === 'webdav' || type === 'smb' || type === 'ftp' ? n[type] : provider;
+    return ownLabel(label, user ? n.form.replace('{{user}}', () => user).replace('{{provider}}', () => kind) : kind);
+  });
 }
 
 /** A mount is proved by an open mount of that backend at the folder it was sent with (that folder is its own:

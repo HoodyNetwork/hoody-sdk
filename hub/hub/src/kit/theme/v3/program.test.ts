@@ -217,7 +217,7 @@ describe('check', () => {
       const { own } = catalogue('tiles') as O;
       expect(own.means).toContain('80 characters');
       expect(own.examples).toContain('2048 bytes');
-      expect(check(shop((d) => { d.own[0] = own.example; }))).toMatchObject({ ok: true });
+      expect(check(shop((d) => { d.own[0] = own.example; d.tiles[0].number.reads.field = 'signups_today'; d.tiles[1].chart.series[0].reads.field = 'signups_week'; }))).toMatchObject({ ok: true });
     });
   });
   it('offers no time to an own entry that nothing reads by itself', () => {

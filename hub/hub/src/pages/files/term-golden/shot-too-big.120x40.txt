@@ -10,7 +10,7 @@
  Vault                 │    your PC instead.
                        │    Use from your PC
 On atlas ▾             │
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

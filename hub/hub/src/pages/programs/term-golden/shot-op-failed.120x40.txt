@@ -1,6 +1,6 @@
- ▐━┓ HOODY HUB            Programs                               ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  ‹ Programs  Esc
- Computers             │  docs-preview  ● Stopped                                                  + Launch an app  [⋯]
+ ▐━┓ HOODY HUB            Programs & apps                        ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Programs & apps  Esc
+ Computers             │  docs-preview  ● Stopped                                                    + Open an app  [⋯]
  Files                 │
  Bots                  │  │ ✗ This didn't go through
  Email               3 │  │   docs-preview could not start. Its log usually says why.
@@ -10,7 +10,7 @@
  Vault                 │  Kind       Your program
                        │  Restarts   Stays stopped when it ends
 On atlas ▾             │  Last stop  Stopped yesterday · exit 0
-▌Programs              │
+▌Programs & apps       │
  Schedules             │  Startup                                      [□ off] Start with the computer
  Scripts               │
  Logs                  │

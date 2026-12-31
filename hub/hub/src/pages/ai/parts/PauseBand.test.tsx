@@ -86,6 +86,7 @@ async function open(path: string, putPause = false) {
   });
   return router;
 }
+const go = (router: Awaited<ReturnType<typeof open>>, to: string) => act(async () => { await router.navigate({ to } as never); });
 const chat = (computer = HANDLE) => `/ai/c/${SID}?computer=${computer}&realm=${PERSONAL}`;
 /** What an open session's stream tells the bus: the state, as the computer's subscriber hears it. */
 const publish = (st: agent.PauseState) => act(() => { for (const s of [...subs]) if (s.container === atlas.id) s.fn(st); });
@@ -141,41 +142,47 @@ describe('the pause band in an open chat', () => {
     expect(screen.queryByText(BAND)).toBeNull();
   });
 
-  it('the foot and the band are one store: the foot says paused too', async () => {
-    await open(chat());
+  it('the row of places and the band are one store: the chat says it once, by the band, and a place opened after it says it at once', async () => {
+    const router = await open(chat());
     await screen.findByText('Round the cart total half up, please.');
     await waitFor(() => expect(subs.length).toBeGreaterThan(0));
     publish(ON(7));
     await screen.findByText(BAND);
-    expect(screen.getByText(pause['pause.strip'])).toBeInTheDocument();
-  });
-
-  it('one store, proved by an action: Resume pressed in the band clears the foot too, with no event', async () => {
-    await open(chat(), true);
-    await screen.findByText('Round the cart total half up, please.');
-    await waitFor(() => expect(subs.length).toBeGreaterThan(0));
-    publish(ON(7));
-    await screen.findByText(BAND);
-    expect(screen.getByText(pause['pause.strip'])).toBeInTheDocument();
-    const published = subs.length;
-    await userEvent.click(within(band()).getByRole('button', { name: pause['pause.resume'] }));
-    // Only the band's store took the PUT's answer: a second store fed by the same bus would keep the foot paused.
-    await waitFor(() => expect(screen.queryByText(BAND)).toBeNull());
-    await waitFor(() => expect(screen.queryByText(pause['pause.strip'])).toBeNull());
-    expect(sent.filter((r) => r.method === 'PUT' && r.path.endsWith('/pause')).map((r) => r.body)).toEqual([{ paused: false }]);
-    expect(subs.length).toBe(published);
-  });
-
-  it('a chat of another computer than the pane\'s shows no band, though the pane\'s computer is paused', async () => {
-    await open(chat('other.0000'));
-    await waitFor(() => expect(subs.length).toBeGreaterThan(0));
-    publish(ON(5));
-    await screen.findByText(pause['pause.strip']);
+    expect(screen.queryByText(pause['pause.strip'])).toBeNull();
+    await go(router, '/ai/agents');
+    expect(await screen.findByText(pause['pause.strip'])).toBeInTheDocument();
     expect(screen.queryByText(BAND)).toBeNull();
   });
 
-  it('with no chat open the foot shows the pause and no band', async () => {
-    await open('/ai');
+  it('one store, proved by an action: Resume pressed in the band clears the row of places too, with no event', async () => {
+    const router = await open(chat(), true);
+    await screen.findByText('Round the cart total half up, please.');
+    await waitFor(() => expect(subs.length).toBeGreaterThan(0));
+    publish(ON(7));
+    await screen.findByText(BAND);
+    const published = subs.length;
+    await userEvent.click(within(band()).getByRole('button', { name: pause['pause.resume'] }));
+    // Only the band's store took the PUT's answer: a second store fed by the same bus would still say paused in the row of places.
+    await waitFor(() => expect(screen.queryByText(BAND)).toBeNull());
+    expect(sent.filter((r) => r.method === 'PUT' && r.path.endsWith('/pause')).map((r) => r.body)).toEqual([{ paused: false }]);
+    expect(subs.length).toBe(published);
+    await go(router, '/ai/agents');
+    await waitFor(() => expect(document.querySelector('[data-pause="running"]')).not.toBeNull());
+    expect(screen.queryByText(pause['pause.strip'])).toBeNull();
+  });
+
+  it('a chat of another computer than the pane\'s shows no band, though the pane\'s computer is paused', async () => {
+    const router = await open(chat('other.0000'));
+    await waitFor(() => expect(subs.length).toBeGreaterThan(0));
+    publish(ON(5));
+    expect(screen.queryByText(BAND)).toBeNull();
+    // The pause was heard: a place of the pane's computer says it.
+    await go(router, '/ai/agents');
+    expect(await screen.findByText(pause['pause.strip'])).toBeInTheDocument();
+  });
+
+  it('with no chat open the row of places shows the pause and no band', async () => {
+    await open('/ai/agents');
     await waitFor(() => expect(subs.length).toBeGreaterThan(0));
     publish(ON(5));
     expect(await screen.findByText(pause['pause.strip'])).toBeInTheDocument();
@@ -196,7 +203,7 @@ describe('the pane\'s subscription to the computer\'s pause_state', () => {
 
   it('choosing another computer moves the subscription with it: the old computer is let go, the new one heard', async () => {
     const BOREAL = fixtureWorld.computers[1]!;
-    await open('/ai');
+    await open('/ai/agents');
     await waitFor(() => expect(subs.map((x) => x.container)).toEqual([atlas.id]));
     await act(async () => { chooseComputer(BOREAL); });
     await waitFor(() => expect(subs.map((x) => x.container)).toEqual([BOREAL.id]));

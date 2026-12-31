@@ -1,0 +1,14 @@
+{
+  "started": "시작",
+  "group.needs": "응답 필요",
+  "group.works": "작업 중",
+  "group.done": "일단 완료",
+  "finished_other": "완료된 작업 {{count}}개",
+  "below_other": "아래 작업 {{count}}개",
+  "all": "모두 보기({{count}})",
+  "fewer": "간단히 보기",
+  "zoom": "{{pct}}%",
+  "zoomIn": "확대",
+  "zoomOut": "축소",
+  "fit": "전체 보기"
+}

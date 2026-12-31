@@ -9,13 +9,16 @@
 // hook editor. The start follows the unknown-outcome rule, as New chat's: it is sent once, a lost answer is unknown and never failed, Check again only
 // reads, and only `opened` leaves this page.
 import {
-  ASK_MAX_TEXT, CodeBlock, composerCount, Dialog, FormSection, Link, PickCard, Row, RowNote, Select, Stack, TextField,
-  useGo, useStarter, useStrings, type StartAt,
+  ASK_MAX_TEXT, CodeBlock, composerCount, Dialog, FormSection, Link, PickCard, PixelSign, Row, RowNote, Select, Stack, TextField,
+  useGo, useKeptWords, StartModel, useStartModel, useStarter, useStrings, type StartAt,
 } from '@kit';
 import { useEffect, useMemo, useState } from 'react';
+import { useAgents } from '../../agents/data';
+import { agentOwnModel, agentStartModel } from '../../agents/logic';
 import { chatLink, links } from '../../links';
 import type { SettingsAt } from './data';
 import { StarterBand, type StarterNote } from './StarterBand';
+import { toolWords } from './toolList';
 import strings from './HookAsk.strings.en.json';
 
 /** The shipped agent that writes hooks. The Hub sends only its name: a person's edited copy of it is what runs. */
@@ -46,10 +49,10 @@ export function agentScopes(scopes: readonly string[], folder: boolean): AskScop
 export function HookHowDialog({ computer, agentOff, localByHand, onAgent, onSelf, onClose }: { computer: string; agentOff: boolean; localByHand: boolean; onAgent: () => void; onSelf: () => void; onClose: () => void }) {
   const t = useStrings(strings);
   return (
-    <Dialog isOpen overlayId="ai-hook-how" onOpenChange={(o) => { if (!o) onClose(); }} title={t('how.title')} body={t('how.body', { computer })}>
+    <Dialog sign="bolt" isOpen overlayId="ai-hook-how" onOpenChange={(o) => { if (!o) onClose(); }} title={t('how.title')} body={t('how.body', { computer })}>
       <Stack gap={2}>
-        <PickCard title={t('how.agent')} line={t('how.agent.line')} onPress={onAgent} {...(agentOff ? { isDisabled: true, disabledReason: t('how.agent.noScope') } : {})} />
-        <PickCard title={t('how.self')} line={t('how.self.line')} onPress={onSelf} />
+        <PickCard mark={<PixelSign name="bot" size={32} />} title={t('how.agent')} line={t('how.agent.line')} onPress={onAgent} {...(agentOff ? { isDisabled: true, disabledReason: t('how.agent.noScope') } : {})} />
+        <PickCard mark={<PixelSign name="terminal" size={32} />} title={t('how.self')} line={t('how.self.line')} onPress={onSelf} />
         {localByHand && !agentOff && <RowNote>{t('ask.localNote')}</RowNote>}
       </Stack>
     </Dialog>
@@ -80,7 +83,7 @@ export function HookAskDialog({ at, computer, scopes, onClose }: HookAskDialogPr
   const startAt = useMemo<StartAt>(() => ({ computer: { project, id, name: computer, server }, realm: at.realm }), [project, id, computer, server, at.realm]);
   const { starter, state } = useStarter(startAt, 'hooks');
   const phase = state.phase;
-  const [text, setText] = useState('');
+  const [text, setText] = useKeptWords(`hook:new:${at.realm}:${id}`, { form: true, sending: phase.k === 'waiting' || phase.k === 'starting' || phase.k === 'unknown' || phase.k === 'opened' });
   const [said, setNote] = useState<Note>('none');
   // (stopped in another window: the same line as after Stop tracking here)
   const note: Note = said === 'none' && phase.k === 'none' && phase.stopped ? 'untracked' : said;
@@ -90,9 +93,13 @@ export function HookAskDialog({ at, computer, scopes, onClose }: HookAskDialogPr
     if (!starter || phase.k !== 'opened') return;
     const href = chatLink({ ...phase.ref, id });
     if (!starter.settle(phase)) return;
+    setText('');
     if (href) { onClose(); go(href); } else setNote('unlinked');
-  }, [starter, phase, id, go, onClose]);
+  }, [starter, phase, id, go, onClose, setText]);
   const busy = phase.k === 'waiting' || phase.k === 'starting' || phase.k === 'unknown';
+  const agents = useAgents(true, at.realm);
+  const start = agents.failed ? null : agentStartModel(agents.rows, HOOKS_AGENT);
+  const model = useStartModel(startAt, { place: 'hooks', busy, start, own: agentOwnModel(agents.rows, HOOKS_AGENT) });
   const message = scope ? hookMessage(text, scope) : '';
   const why = !starter ? t('start.unavailable', { computer })
     : !state.door.ok ? state.door.why || t('start.unavailable', { computer })
@@ -102,20 +109,22 @@ export function HookAskDialog({ at, computer, scopes, onClose }: HookAskDialogPr
             : roomFor(text, scope) < 0 ? t('ask.long', { over: String(-roomFor(text, scope)) }) : '';
   const press = () => {
     if (!starter || why !== '' || scope === null) return;
-    setNote('none');
-    // The folder's shared hooks are the chat's folder's: it runs there. A realm's hooks are written wherever it runs.
-    // Strict approvals: every tool call of this chat waits for the person, so no path the agent holds (its hook tool, or a
-    // shell or file write) saves a hook without asking; Approve automatically stays Off for it as well (askFirst).
-    const ok = starter.start(hookMessage(text, scope), { agent: HOOKS_AGENT, strict: true, askFirst: true, ...(scope === 'project' && folder !== undefined ? { cwd: folder } : {}) });
-    if (!ok) setNote('refused');
+    model.request((now) => {
+      setNote('none');
+      // The folder's shared hooks are the chat's folder's: it runs there. A realm's hooks are written wherever it runs.
+      // Strict approvals: every tool call of this chat waits for the person, so no path the agent holds (its hook tool, or a
+      // shell or file write) saves a hook without asking; Approve automatically stays Off for it as well (askFirst).
+      const ok = starter.start(hookMessage(text, scope), { ...now.opts, agent: HOOKS_AGENT, strict: true, askFirst: true, ...(scope === 'project' && folder !== undefined ? { cwd: folder } : {}) });
+      if (!ok) setNote('refused');
+    });
   };
   const stop = () => { if (starter?.settle(phase)) setNote('untracked'); };
   return (
-    <Dialog
+    <Dialog sign="bot"
       isOpen
-      overlayId="ai-hook-ask"
+      guardParams={['win']} overlayId="ai-hook-ask"
       onOpenChange={(o) => { if (!o) onClose(); }}
-      title={t('ask.title')}
+      title={t('ask.title')} why={t('ask.body')}
       // xl: it shows the exact first message in a CodeBlock (kit dialog sizes: code is xl).
       size="xl"
       // Typed words are asked about before a close. While the start they went with is under way the dialog stays: a start that
@@ -130,7 +139,8 @@ export function HookAskDialog({ at, computer, scopes, onClose }: HookAskDialogPr
     >
       <>
         <FormSection label={t('ask.secAsk')}>
-        <TextField label={t('ask.text')} placeholder={t('ask.textEx')} value={text} onChange={setText} multiline rows={4} isDisabled={busy} description={t('ask.body')} />
+        <TextField label={t('ask.text')} placeholder={t('ask.textEx')} value={text} onChange={setText} multiline rows={4} isDisabled={busy} />
+        <StartModel labelled state={model.controls} />
         {offered.length > 0 && (
           <Select<AskScope>
             label={t('ask.savedIn')}
@@ -146,7 +156,7 @@ export function HookAskDialog({ at, computer, scopes, onClose }: HookAskDialogPr
           <CodeBlock code={message} wrap lang="plain" // reason: the chat's first message in words, read whole before Start, not code
           />
           <Row gap={1} wrap>
-            <RowNote>{t('ask.agent', { agent: HOOKS_AGENT })}</RowNote>
+            <RowNote>{t('ask.agent', { agent: toolWords(HOOKS_AGENT.replace(/-/g, '_')) })}</RowNote>
             <Link href={links.agent(HOOKS_AGENT)}>{t('ask.agentEdit')}</Link>
           </Row>
         </FormSection>

@@ -23,7 +23,7 @@ test('New key, Make key: the key is still there to show and copy', async () => {
     if (!name.states.focused && name.actions.includes('focus')) { act(name, 'focus'); await s.settle(); }
     act(getByRef(semanticsOf({ root: r.root, stdin: r.stdin } as never), name.ref), 'type', 'gate-key');
     await s.settle();
-    act(find('Make key', 'press'), 'press');
+    act(find('Create key', 'press'), 'press');
     await s.settle();
     // Well past the deferred drop an unmount would have scheduled.
     for (let i = 0; i < 3; i++) { await new Promise((q) => setTimeout(q, 50)); await s.settle(); }

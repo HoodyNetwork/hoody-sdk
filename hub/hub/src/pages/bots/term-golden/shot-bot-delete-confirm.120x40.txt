@@ -3,14 +3,14 @@
  Computers             │  Chief  ! 1 task needs approval · 1 working                          [Settings] [Details] [⋯]
  Files                 │  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off
 ▌Bots                  │
- Email               3 │   Messages 1 waiting   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys
+ Email               3 │   Messages 1 waiting   Tasks · 2   Files   Chat apps !!‖   Link and keys
  Domains               │  ━━━━━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────────────────────
  Board                 │    │ i Update ·  Read deploy log  · on atlas                                   19 days ago
  Demo                  │ ┌────────────────────────────────────────────────────────────────────┐
  Vault                 │ │ ! Delete Chief?                                              Esc × │
                        │ │ ────────────────────────────────────────────────────────────────── │
 On atlas ▾             │ │ The Bot and its archive are deleted.                               │         19 days ago
- Programs              │ │                                                                    │gest raising the
+ Programs & apps       │ │                                                                    │gest raising the
  Schedules             │ │ • Its link stops working and its keys are removed.                 │
  Scripts               │ │ • Running tasks are stopped where possible.                        │
  Logs                  │ │ • What it wrote and a copy of the conversation stay on the         │
@@ -34,7 +34,7 @@ Account                │ └────────────────�
                        │    ┌──────────────────────────────────────────────────────────────────────────────────────┐  █
  + Rent servers        │    │ Message the Bot                                                                      │  █
  Guide                 │    └──────────────────────────────────────────────────────────────────────────────────────┘  █
- Support             2 │                                                  Write a message first.  [⇗ Talk]  [Send ↵]  █
+ Support             2 │    [+]                                           Write a message first.  [⇗ Talk]  [Send ↵]  █
                        │                                                                                              █
 hub.example.test       │                                                                                              █
  Typing · page shortcuts paused

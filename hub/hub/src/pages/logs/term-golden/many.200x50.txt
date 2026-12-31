@@ -1,23 +1,24 @@
  ▐━┓ HOODY HUB                                                                                                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Logs                                                                                                                                 [Use with your agent]   See what failed
- Computers             │  55 events failed in the last hour; 99 had a problem. 19 kinds of
- Files                 │  problem.
- Bots                  │
- Email               3 │  (•) Everything  ( ) Visits  ( ) Bots  ( ) Changes  ( ) Scripts  ( ) Programs [More ▾] │ ● SG atlas · █ Personal ▾ Result ▾  When: 1 hour │ / Search
- Domains               │                                                                                                                                                     [□ off] Live [Refresh] [⋯]
- Board                 │  [▾ What keeps going wrong]
- Demo                  │  Problems jumped around Nov 11, 08:46 AM (41 in a short span). ! Problem                                                                                  [Around this moment]
- Vault                 │  Files failed 40 times ✗ Failed                                                                                                                                            [⋯]
-                       │  Agent: 9 problems ! Problem                                                                                                                                               [⋯]
-On atlas ▾             │  Screen: 9 problems ! Problem                                                                                                                                              [⋯]
- Programs              │  [16 more kinds]
- Schedules             │
- Scripts               │    Time     Result              From    What happened                                                                                               Visitor              Took
-▌Logs                  │    ── Today ──                                                                                                                                                               █
- Tunnels               │  ▌ 08:59:49 ● OK                Visits  GET 200 Terminal: opened /session/resize                                                                    93.184.216.148 AU  295 ms█
- Notes                 │    08:59:38 ● OK                Visits  GET 200 Terminal: opened /session                                                                           93.184.216.135 BR  258 ms█
- AI    Waiting for you │    08:59:27 ● OK                Visits  DELETE 200 Agent: removed /health                                                                           93.184.216.122 DE  221 ms█
- VMs                   │    08:59:16 ● OK                Visits  PUT 200 Browser: changed /tab/1                                                                             93.184.216.109 ZA  184 ms█
+ Computers             │  What happened on this computer, newest first.
+ Files                 │  55 events failed in the last hour; 99 had a problem. 19 kinds of
+ Bots                  │  problem.
+ Email               3 │
+ Domains               │  (•) Everything  ( ) Visits  ( ) Bots  ( ) Changes  ( ) Scripts  ( ) Programs [More ▾] │ ● SG atlas · █ Personal ▾ Result ▾  When: 1 hour │ / Search
+ Board                 │                                                                                                                                                     [□ off] Live [Refresh] [⋯]
+ Demo                  │  [▾ What keeps going wrong]
+ Vault                 │  Problems jumped around Nov 11, 8:46 AM (41 in a short span). ! Problem                                                                                   [Around this moment]
+                       │  Files failed 40 times ✗ Failed                                                                                                                                            [⋯]
+On atlas ▾             │  Agent: 9 problems ! Problem                                                                                                                                               [⋯]
+ Programs & apps       │  Screen: 9 problems ! Problem                                                                                                                                              [⋯]
+ Schedules             │  [16 more kinds]
+ Scripts               │
+▌Logs                  │    Time     Result              From    What happened                                                                                               Visitor              Took
+ Tunnels               │    ── Today ──                                                                                                                                                               █
+ Notes                 │  ▌ 08:59:49 ● OK                Visits  GET 200 Terminal: opened /session/resize                                                                    93.184.216.148 AU  295 ms█
+ AI    Waiting for you │    08:59:38 ● OK                Visits  GET 200 Terminal: opened /session                                                                           93.184.216.135 BR  258 ms█
+ VMs                   │    08:59:27 ● OK                Visits  DELETE 200 Agent: removed /health                                                                           93.184.216.122 DE  221 ms█
+                       │    08:59:16 ● OK                Visits  PUT 200 Browser: changed /tab/1                                                                             93.184.216.109 ZA  184 ms█
                        │    08:59:05 ● OK                Visits  POST 200 Screen: sent /input                                                                                93.184.216.96 GB   147 ms░
                        │    08:58:54 ● OK                Visits  GET 200 Files: opened /share/ada                                                                            93.184.216.83      110 ms░
                        │    08:58:43 ● OK                Visits  GET 200 Terminal: opened /session/resize                                                                    93.184.216.70 FR    73 ms░
@@ -33,18 +34,17 @@ On atlas ▾             │  Screen: 9 problems ! Problem                      
                        │    08:56:55 ● OK                Visits  POST 200 Screen: sent /input                                                                                93.184.216.190 FR  183 ms░
                        │    08:56:44 ● OK                Visits  GET 200 Files: opened /list                                                                                 93.184.216.177 IN  146 ms░
                        │    08:56:33 ● OK                Visits  GET 200 Terminal: opened /session/resize                                                                    93.184.216.164 JP  109 ms░
-                       │    08:56:22 ● Not found         Visits  GET 404 Terminal: tried to open /session                                                                    93.184.216.151 US   72 ms░
-Account                │    08:56:11 ● OK                Visits  DELETE 200 Agent: removed /health                                                                           93.184.216.138 AU   35 ms░
- Plans & Billing       │    08:56:00 ● OK                Visits  PUT 200 Browser: changed /tab/1                                                                             93.184.216.125     478 ms░
- Referrals             │    08:55:49 ● Refused           Visits  POST 403 Screen: tried to send /input                                                                       93.184.216.112 DE  441 ms░
- Keys and tokens       │    08:55:39 ● OK                Visits  GET 200 Files: opened /upload                                                                               93.184.216.99 ZA   404 ms░
- API                   │    08:55:28 ● OK                Visits  GET 200 Terminal: opened /session/resize                                                                    93.184.216.86 GB   367 ms░
- Notifications      26 │    08:55:17 ● OK                Visits  GET 200 Terminal: opened /session                                                                           93.184.216.73 SG   330 ms░
- Account               │    08:55:06 ● OK                Visits  DELETE 200 Agent: removed /health                                                                           93.184.216.60 FR   293 ms░
-                       │    08:54:55 ● OK                Visits  PUT 200 Browser: changed /tab/1                                                                             93.184.216.47 IN   256 ms░
- + Rent servers        │    08:54:44 ● OK                Visits  POST 200 Screen: sent /input                                                                                93.184.216.34      219 ms░
- Guide                 │    08:54:33 ● OK                Visits  GET 200 Files: opened /download/report.pdf                                                                  93.184.216.21 US   182 ms░
- Support             2 │    08:54:22 ● Not found         Visits  GET 404 Terminal: tried to open /session/resize                                                             93.184.216.8 AU    145 ms░
-                       │    08:54:12 ● OK                Visits  GET 200 Terminal: opened /session                                                                           93.184.216.245 BR  108 ms░
+Account                │    08:56:22 ● Not found         Visits  GET 404 Terminal: tried to open /session                                                                    93.184.216.151 US   72 ms░
+ Plans & Billing       │    08:56:11 ● OK                Visits  DELETE 200 Agent: removed /health                                                                           93.184.216.138 AU   35 ms░
+ Referrals             │    08:56:00 ● OK                Visits  PUT 200 Browser: changed /tab/1                                                                             93.184.216.125     478 ms░
+ Keys and tokens       │    08:55:49 ● Refused           Visits  POST 403 Screen: tried to send /input                                                                       93.184.216.112 DE  441 ms░
+ API                   │    08:55:39 ● OK                Visits  GET 200 Files: opened /upload                                                                               93.184.216.99 ZA   404 ms░
+ Notifications      26 │    08:55:28 ● OK                Visits  GET 200 Terminal: opened /session/resize                                                                    93.184.216.86 GB   367 ms░
+ Account               │    08:55:17 ● OK                Visits  GET 200 Terminal: opened /session                                                                           93.184.216.73 SG   330 ms░
+                       │    08:55:06 ● OK                Visits  DELETE 200 Agent: removed /health                                                                           93.184.216.60 FR   293 ms░
+ + Rent servers        │    08:54:55 ● OK                Visits  PUT 200 Browser: changed /tab/1                                                                             93.184.216.47 IN   256 ms░
+ Guide                 │    08:54:44 ● OK                Visits  POST 200 Screen: sent /input                                                                                93.184.216.34      219 ms░
+ Support             2 │    08:54:33 ● OK                Visits  GET 200 Files: opened /download/report.pdf                                                                  93.184.216.21 US   182 ms░
+                       │    08:54:22 ● Not found         Visits  GET 404 Terminal: tried to open /session/resize                                                             93.184.216.8 AU    145 ms░
 hub.example.test       │  [Show older]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

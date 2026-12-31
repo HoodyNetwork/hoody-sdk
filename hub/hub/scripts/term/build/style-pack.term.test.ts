@@ -35,6 +35,17 @@ describe('style pack', () => {
     for (const [c, p] of [[600, 600], [900, 640]] as const) check(c, p, tableFor(c, p));
   }, 600_000);
 
+  // The file grew to 6.6 MB while an entry was written again for each class and band that says the same.
+  test('no entry stands twice in a module, every one is used, and a band names only what differs', () => {
+    for (const [m, pm] of Object.entries(packed.modules)) {
+      expect([m, pm.entries.filter((e) => 'id' in e).length]).toEqual([m, 0]);
+      expect([m, Object.values(pm.diff).flatMap((d) => Object.keys(d).filter((k) => !k.startsWith('#') || d[k] === pm.classes[k]))]).toEqual([m, []]);
+      expect([m, new Set(pm.entries.map((e) => JSON.stringify(e))).size]).toEqual([m, pm.entries.length]);
+      const used = new Set([pm.classes, ...Object.values(pm.diff)].flatMap((x) => Object.values(x)).filter((at) => at !== null));
+      expect([m, [...used].sort((a, b) => a - b)]).toEqual([m, pm.entries.map((_, i) => i)]);
+    }
+  });
+
   // The bundler names the packed file by its content: a build time in it made every build of the same sources a new
   // file name and a new bundle.
   test('the pack carries no build time: the same tables built at two times pack to the same bytes', () => {
@@ -60,6 +71,25 @@ describe('style pack', () => {
     expect(of(two.tableOf(two.keyFor(other.cols, other.paneCols))!)).toEqual(of(other.table));
     expect(of(two.tableOf(two.keyFor(a.cols, a.paneCols))!)).toEqual(of(a.table));
   }, 120_000);
+
+  test('class names that mean something to JavaScript keep their entry and their order in every band', () => {
+    const a = firstBand();
+    const m = Object.keys(a.table.modules).find((x) => Object.keys(a.table.modules[x]!).length > 0)!;
+    const e = a.table.classes[Object.values(a.table.modules[m]!).find((id) => id in a.table.classes)!]!;
+    const table = (names: string[], hidden: string[]): Table => ({
+      ...a.table,
+      modules: { [m]: Object.fromEntries(['b', '10', '2', '__proto__', 'constructor'].map((n) => [n, `${m}#${n}`])) },
+      classes: Object.fromEntries(names.map((n) => [`${m}#${n}`, { ...e, id: `${m}#${n}`, hidden: hidden.includes(n) } as ClassEntry])),
+    });
+    const one = { ...a, table: table(['b', '10', '2', '__proto__'], []) };
+    const other = { cols: PACK_MAX_COLS, paneCols: PACK_MAX_COLS, table: table(['constructor', 'b', '10', '__proto__'], ['__proto__', '10']) };
+    const two = bandsOf(() => JSON.parse(JSON.stringify(packBands([one, other], { [m]: every.all }, every.all, every.cellPx))));
+    for (const b of [one, other]) {
+      const got = two.tableOf(two.keyFor(b.cols, b.paneCols))!;
+      expect(Object.keys(got.classes)).toEqual(Object.keys(b.table.classes));
+      expect(runtimeView(got).classes).toEqual(runtimeView(b.table).classes);
+    }
+  });
 
   // A band the build never made a table for would have nothing to draw from: every size's band of every module is in
   // the pack, and past PACK_MAX_COLS no breakpoint is left to cross.
@@ -87,7 +117,7 @@ describe('style pack', () => {
   test('a key nobody named has no table; a pack of another version is refused by name', () => {
     expect(bandsOf(() => packed).tableOf('m0c0')).toBeNull();
     expect(packed.packVersion).toBe(PACK_VERSION);
-    expect(() => assertPack({ ...packed, packVersion: 1 })).toThrow('TERM_STYLE_PACK_VERSION');
+    for (const packVersion of [1, 2]) expect(() => assertPack({ ...packed, packVersion })).toThrow('TERM_STYLE_PACK_VERSION');
     expect(() => assertPack(null)).toThrow('TERM_STYLE_PACK_VERSION');
   });
 

@@ -595,7 +595,6 @@ const E1_BASELINE: Readonly<Record<string, number>> = {
   'pages/bots/parts/GateCard.tsx': 1,
   'pages/bots/parts/LinkDrawers.tsx': 7,
   'pages/bots/parts/LinkTab.tsx': 6,
-  'pages/bots/parts/NewBotDrawer.tsx': 4,
   'pages/bots/parts/SettingsDrawer.tsx': 4,
   'pages/bots/parts/WorkTab.tsx': 1,
   'pages/bots/view.tsx': 1,

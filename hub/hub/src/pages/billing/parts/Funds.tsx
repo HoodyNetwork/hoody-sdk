@@ -18,13 +18,14 @@ import {
   LinkButton,
   OutcomeBanner,
   RadioGroup,
-  Row,
   RowNote,
   Skeleton,
   Stack,
   PanelNote,
   Why,
+  formatTime,
   usePathname,
+  useQuotePress,
   useSearch,
   useStrings,
 } from '@kit';
@@ -35,8 +36,10 @@ import { pageFaq } from '../faq';
 import { amountFits, boundsText, cents, centsFromUsd, isPresetAmount, narrowedRange, normalizeAmount, presets, usd } from '../logic';
 import type { TopUpMethod, Word } from '../types';
 import { Band, type T, say } from './Bits';
+import { LostAnswer } from '@kit/states/LostAnswer';
 import type { FundsStage } from './Bits.pure';
 import { Resend } from './Resend';
+import { useQuestion } from './Questions';
 import { legalUrl } from './legal';
 import { MoneyHandoff, moneyInWebHub } from './moneyHandoff';
 import s from './parts.module.css';
@@ -63,6 +66,10 @@ export interface Funds {
   stage: FundsStage;
   body: ReactNode;
   footer: ReactNode;
+  /** Why the last press sent nothing: the drawer's `outcome`, beside the button. */
+  changed: string | null;
+  /** One quiet fact at the left of the window's foot; none where nothing is sent or awaited. */
+  safe: string | undefined;
   /** The form holds an amount: leaving it asks nothing, but the drawer counts it as input. */
   dirty: boolean;
   /** A send or a read-back is in flight: nothing closes the drawer. */
@@ -98,9 +105,8 @@ const amountText = (c: number): string => `${Math.floor(c / 100)}.${String(c % 1
  * quick picks that fill it), a summary that follows the amount (what is added, the
  * wallet now, the wallet after and, from a checkout, whether the purchase is covered), one Why, and the sentence on where
  * the payment is made with the terms. After a send the form gives way to a receipt of what was asked for: the hand-off
- * ("Open the payment page" in the footer), or a payment page that is not confirmed. The web keeps the confirmed
- * resend and Stop tracking by the receipt, leaving Cancel and Check again in the footer. The terminal groups all
- * actions in the footer.
+ * ("Open the payment page" in the footer), or a payment page that is not confirmed. The footer
+ * then has Cancel, the confirmed resend and Check again; Stop tracking is in the menu of the shared bar.
  *
  * On the standalone Hub the body opens with a band that sends the person to the served Hub, and the footer has no
  * "Continue to payment".
@@ -202,6 +208,7 @@ export function useFunds(t: T, onCancel: () => void, cancelLabel: string, need: 
       // While the request is out the form is frozen too: what was sent is what the payment page will ask for.
       if (topup.running) return;
       setPhase({ kind: 'form' });
+      payment.forget();
       set(a);
     };
 
@@ -211,7 +218,6 @@ export function useFunds(t: T, onCancel: () => void, cancelLabel: string, need: 
   // refusal stated the sentence quotes it (the amount is outside it); with none it quotes no range.
   const rangeRefused = phase.kind === 'error' && phase.word.k === 'top.range';
   const refusedWords = !rangeRefused || !chosen ? undefined : !fits ? t('top.rangeRefused', boundsText(chosen)) : t('top.rangeRefusedPlain');
-  const [forgetAsk, setForgetAsk] = useState(false);
   // What the request on its way (or held) asks for: the held one's own record, else what the form holds (it is frozen
   // from the press to the answer).
   // The wallet as read, in cents; null while it is not read (its rows show a dash, never a guessed amount).
@@ -263,10 +269,21 @@ export function useFunds(t: T, onCancel: () => void, cancelLabel: string, need: 
   useEffect(() => {
     if (phase.kind === 'resolved' && !drawerBusy) noteTopUpEnded(phase.key);
   }, [phase, drawerBusy]);
+  // The last answer about a payment page that is not confirmed came from Check again, not from a send.
+  const [looked, setLooked] = useState(false);
+  // When the request was sent again and that answer was lost too, so the person sees that the press did something. Only an
+  // answer that names its request went out: core's refusal to send names none, and nothing is said about a send then.
+  const [again, setAgain] = useState<number | null>(null);
   // After an unknown answer the default action only reads; the confirmed resend is separate (below).
   const go = async () => {
-    if (unknown || held) return finish(await topup.checkAgain());
+    if (unknown || held) {
+      setLooked(true);
+      return finish(await topup.checkAgain());
+    }
     if (banned || !chosen || !amount || !fits) return;
+    // What was found about an earlier payment is over: it says nothing about this one.
+    setLooked(false);
+    setAgain(null);
     finish(await topup.submit(chosen.key, amount));
   };
 
@@ -285,14 +302,8 @@ export function useFunds(t: T, onCancel: () => void, cancelLabel: string, need: 
   // Both actions ask first. A suspended account cannot resend, and an in-flight request cannot be forgotten.
   const canResend = (unknown || !!held) && !banned;
   const canForget = !!held && !!topup.forget;
-  const forgetButton = canForget && (
-    <Button
-      variant="ghost"
-      isDisabled={topup.running || held?.sending === true}
-      onPress={() => setForgetAsk(true)}
-    >
-      {t('top.forget')}
-    </Button>
+  const { open: forgetAsk, setOpen: setForgetAsk, shown: forgetting } = useQuestion(
+    'forgetFunds', shown && canForget && !topup.running && !held?.sending, () => held?.key,
   );
   const resendControl = canResend && (
     <Resend
@@ -301,28 +312,32 @@ export function useFunds(t: T, onCancel: () => void, cancelLabel: string, need: 
       busy={topup.running || topup.loading || held?.sending === true}
       prepare={(): TopUpShown | null => (topup.pending ? { key: topup.pending.key, method: topup.pending.method, amount: topup.pending.amount } : null)}
       // Only the held request whose amount the dialog stated is sent.
-      onSend={(shown) => void topup.resend(shown && shown.amount === (held?.amount ?? null) ? shown : null).then(finish)}
+      onSend={(shown) => {
+        const at = Date.now();
+        setLooked(false);
+        setAgain(null);
+        void topup.resend(shown && shown.amount === (held?.amount ?? null) ? shown : null).then((r) => {
+          if (!r.ok && 'info' in r && r.info?.outcome === 'pending' && r.info.route) setAgain(at);
+          finish(r);
+        });
+      }}
     />
   );
-  const showSending = !pendingShown && held?.sending === true;
-  const recovery = (canForget || canResend || showSending) && (
+  // The shared bar of an answer that did not arrive; Stop tracking is in its menu and asks in this page's own words. Under
+  // it: that only this tab remembers the payment (the browser would not save it), and that it is still being sent (so it
+  // can't be stopped). It never says that sending again can't charge twice: that opens a payment page, and one pays there.
+  const pendingBanner = (found: ReactNode, info?: ErrorInfo): ReactNode => (
     <>
-      {forgetButton}
-      {showSending ? <RowNote>{t('top.forgetSending')}</RowNote> : null}
-      {resendControl}
+      <LostAnswer
+        sent={asked ? f('sent', { amount: usd(asked.amount) }) : undefined}
+        found={topup.running ? null : found}
+        error={info}
+        attempt={held?.key}
+        {...(canForget && !topup.running && !held?.sending ? { onStop: () => setForgetAsk(true), stopWarned: true } : {})}
+      />
+      {held?.persisted === false && <RowNote>{t('top.notSaved')}</RowNote>}
+      {held?.sending === true && <RowNote>{t('top.forgetSending')}</RowNote>}
     </>
-  );
-  // "Not confirmed", one status card: what is known and what Check again does; that only this tab remembers the payment
-  // (when the browser would not save it); that it is still being sent (so Stop tracking is off).
-  const pendingBanner = (known: ReactNode, info?: ErrorInfo): ReactNode => (
-    <OutcomeBanner
-      kind="pending"
-      error={info}
-      title={t('top.unknownTitle')}
-      known={known}
-      checkLine={held?.persisted === false ? t('top.notSaved') : undefined}
-      stopLine={held?.sending === true ? t('top.forgetSending') : undefined}
-    />
   );
 
   const methodName = (k: TopUpMethod['key']): string => (k === 'card' ? t('top.card') : t('top.crypto'));
@@ -337,23 +352,23 @@ export function useFunds(t: T, onCancel: () => void, cancelLabel: string, need: 
     const add = centsFromUsd(sent.amount);
     return sent.before !== null && add !== null ? sent.before + add : null;
   };
-  const receipt = (sent: Sent, state: 'leaving' | 'held', after = state === 'leaving' ? sentAfter(sent) : null): ReactNode => (
+  const sentTitle = (sent: Sent): string => t(sent.method === 'card' ? 'top.leaveTitleCard' : 'top.leaveTitleCrypto', { amount: usd(sent.amount) });
+  const receipt = (sent: Sent, after = sentAfter(sent)): ReactNode => (
     <Stack gap={3}>
       <CutFrame className={styles.plateFrame} innerClassName={styles.receipt}>
-        <ReceiptHead
-          icon={state === 'leaving' ? 'external' : 'hourglass'}
-          label={t(state === 'leaving' ? 'top.leaveStatus' : 'top.heldStatus')}
-          value={t(sent.method === 'card' ? 'top.leaveTitleCard' : 'top.leaveTitleCrypto', { amount: usd(sent.amount) })}
-        >
-          {state === 'leaving' ? f(sent.method === 'crypto' ? 'openingCrypto' : 'openingCard') : payPage(sent.method)}
+        <ReceiptHead icon="external" label={t('top.leaveStatus')} value={sentTitle(sent)}>
+          {f(sent.method === 'crypto' ? 'openingCrypto' : 'openingCard')}
         </ReceiptHead>
       </CutFrame>
-      {state === 'leaving' && after !== null ? (
-        <Ledger label={t('top.title')} rows={[]} total={{ label: afterLabel(sent.method), amount: cents(after) }} />
-      ) : null}
-      <RowNote>
-        {state === 'leaving' ? <>{f(sent.method === 'crypto' ? 'coinTime' : 'continueCard')} {t('top.leaveFallback')}</> : t('top.heldNote')}
-      </RowNote>
+      {after !== null ? <Ledger label={t('top.title')} rows={[]} total={{ label: afterLabel(sent.method), amount: cents(after) }} /> : null}
+      <RowNote>{f(sent.method === 'crypto' ? 'coinTime' : 'continueCard')} {t('top.leaveFallback')}</RowNote>
+    </Stack>
+  );
+  // Not confirmed: the bar above says the state, so this is no second card, only what was asked for and what not to do.
+  const heldLines = (sent: Sent): ReactNode => (
+    <Stack gap={1}>
+      <strong>{sentTitle(sent)}</strong>
+      <RowNote>{t('top.heldNote')}</RowNote>
     </Stack>
   );
 
@@ -381,17 +396,20 @@ export function useFunds(t: T, onCancel: () => void, cancelLabel: string, need: 
     ) : (
       say(t, phase.word)
     );
-  const pendingNotice = phase.kind === 'error' && phase.unknown ? pendingBanner(errorWords, phase.info) : pendingBanner(say(t, { k: 'top.unknown' }));
+  // What the last answer said, when it said more than "unknown"; after a check that found nothing, that; after a second
+  // send without an answer, when that was.
+  const foundWords = unknown && phase.word.k !== 'top.unknown' ? errorWords : looked ? f('notFound') : again !== null ? f('sentAgain', { time: formatTime(again) }) : null;
+  const pendingNotice = pendingBanner(foundWords, unknown ? phase.info : undefined);
   if (shape === 'leaving') {
     notice = null;
-    main = phase.kind === 'redirect' && phase.sent ? receipt(phase.sent, 'leaving') : <OutcomeBanner kind="done" title={t('top.ledeLeaving')} body={t('top.leaveFallback')} />;
+    main = phase.kind === 'redirect' && phase.sent ? receipt(phase.sent) : <OutcomeBanner kind="done" title={t('top.ledeLeaving')} body={t('top.leaveFallback')} />;
   } else if (shape === 'loading') {
     notice = pendingShown ? pendingNotice : null;
     main = <Skeleton variant="rows" rows={4} />;
   } else if (shape === 'held') {
     // Core reads and resends a held top-up from its own record, so neither needs a method list: never hide them behind one.
-    notice = pendingBanner(say(t, { k: 'top.unknown' }));
-    main = asked ? receipt(asked, 'held') : null;
+    notice = pendingNotice;
+    main = asked ? heldLines(asked) : null;
   } else if (shape === 'readFailed') main = <ErrorState size="sm" title={t('top.availErr')} onRetry={recheck} />;
   else if (shape === 'none')
     main = (
@@ -409,7 +427,7 @@ export function useFunds(t: T, onCancel: () => void, cancelLabel: string, need: 
   else if (shape === 'form' && unknown) {
     // Not confirmed: what was asked for, read-only, under the banner that holds its actions. No field invites a second payment.
     notice = pendingNotice;
-    main = asked ? receipt(asked, 'held') : null;
+    main = asked ? heldLines(asked) : null;
   } else if (shape === 'form' && chosen) {
     const terms = legalUrl('terms');
     const privacy = legalUrl('privacy');
@@ -456,7 +474,8 @@ export function useFunds(t: T, onCancel: () => void, cancelLabel: string, need: 
       ...needRow,
     ];
     const total = { label: afterLabel(chosen.key), amount: afterText(add) };
-    const ledger = <Ledger label={t('wallet')} rows={summary} totalInSummary total={total} />;
+    // On the web the amount stands in its field right above: it is not said again, except with what a coin's network takes off.
+    const ledger = <Ledger label={t('wallet')} rows={browser && !crypto ? summary.filter((r) => r.id !== 'add') : summary} totalInSummary total={total} />;
     const credit = walletCents !== null && balance.data ? balance.data : null;
     const hasReferral = (centsFromUsd(credit?.referral ?? null) ?? 0) > 0;
     const hasOwed = (centsFromUsd(credit?.owed ?? null) ?? 0) > 0;
@@ -532,13 +551,14 @@ export function useFunds(t: T, onCancel: () => void, cancelLabel: string, need: 
     );
     // Directly above the buttons: when the wallet gets the money, then the terms (where the payment is made is the
     // sheet's subtitle, the coin and its network the way's own line).
-    closing = (
-      <PanelNote icon="lock"><p className={s.legal}>
-        {crypto ? f('coinTime') : f('continueCard')} {t('top.legalLead')} {terms ? <Link href={terms}>{t('market.legalTerms')}</Link> : t('market.legalTerms')} {t('top.legalAnd')}{' '}
+    const legal = (
+      <p className={s.legal}>
+        {browser && methods.length > 1 ? null : <>{crypto ? f('coinTime') : f('continueCard')} </>}{t('top.legalLead')} {terms ? <Link href={terms}>{t('market.legalTerms')}</Link> : t('market.legalTerms')} {t('top.legalAnd')}{' '}
         {privacy ? <Link href={privacy}>{t('market.legalPrivacy')}</Link> : t('market.legalPrivacy')}
         {t('top.legalEnd')}
-      </p></PanelNote>
+      </p>
     );
+    closing = browser ? legal : <PanelNote icon="lock">{legal}</PanelNote>;
   }
   const body = (
     <Stack gap={3}>
@@ -561,7 +581,7 @@ export function useFunds(t: T, onCancel: () => void, cancelLabel: string, need: 
       )}
       {notice}
       {main}
-      {browser && recovery && <Row wrap>{recovery}</Row>}
+      {!pendingShown && held?.sending === true && <RowNote>{t('top.forgetSending')}</RowNote>}
       <Why question={t('top.why.q')} faq={{ item: pageFaq(t).byId.addFunds, label: t('top.more') }}>
         {t('top.why.a')}
       </Why>
@@ -572,17 +592,29 @@ export function useFunds(t: T, onCancel: () => void, cancelLabel: string, need: 
   // A fresh payment starts only from a clean read; a held one keeps its own Check again.
   const ready = !banned && !!chosen && fits && !readFailed && !leaving && !rangeRefused;
   const fresh = !unknown && !held;
+  // It asks for what stood there when the press began, never for an amount or a wallet that moved under it.
+  const payment = useQuotePress(
+    JSON.stringify([chosen?.key, fits, need, walletCents, home.subject]),
+    amount ? centsFromUsd(amount) ?? undefined : undefined,
+    !fresh || !ready || topup.loading || topup.running,
+    () => true,
+    () => void go(),
+  );
+  // Put away and opened again (a checkout keeps this form): it begins without the line of the last time.
+  if (home.open === false && payment.change) payment.forget();
   // The form is on screen and can send: only then is there a Continue. Where adding funds is not offered (switched
   // off, options not read) or an answer stands alone, the body's own action is the way on: no dead button under it.
   const formShown = shape === 'form' || shape === 'loading';
   // An amount outside the range leaves Continue in place and says why, beside the field's own error.
   const whyNot = shape === 'form' && fresh && !banned && chosen && !topup.running ? (refusedWords ?? (!fits ? t('top.rangeError', boundsText(chosen)) : undefined)) : undefined;
-  const leaveLabel = leaving || shape === 'none' || shape === 'readFailed' || shape === 'done' ? (home.closeLabel ?? cancelLabel) : cancelLabel;
+  // "Cancel" beside a payment that may be under way would read as cancelling it.
+  const leaveLabel = !fresh || leaving || shape === 'none' || shape === 'readFailed' || shape === 'done' ? (home.closeLabel ?? cancelLabel) : cancelLabel;
   const footer = (
     <>
       <ConfirmDialog
+        sign="wallet"
         overlayId="billing-funds-forget"
-        isOpen={forgetAsk}
+        isOpen={forgetAsk && canForget && forgetting?.v === held?.key && !topup.running && !held?.sending}
         onOpenChange={setForgetAsk}
         title={t('top.forgetTitle')}
         body={t('top.forgetBody')}
@@ -593,7 +625,7 @@ export function useFunds(t: T, onCancel: () => void, cancelLabel: string, need: 
           // Only after this confirm: core drops its held record and sends nothing; the form starts again.
           // Refused (still being sent, or another drawer holds a different key): not forgotten, the drawer stays as it is.
           const key = held?.key;
-          if (topup.forget?.()) {
+          if (key && forgetting?.v === key && topup.forget?.()) {
             setPhase({ kind: 'form' });
             // The page band follows core's record: this confirmed Forget is its own Dismiss, not "answered elsewhere".
             noteTopUpEnded(key);
@@ -604,7 +636,7 @@ export function useFunds(t: T, onCancel: () => void, cancelLabel: string, need: 
       <Button variant="secondary" chip={false} isDisabled={topup.running} onPress={onCancel}>
         {leaveLabel}
       </Button>
-      {!browser && recovery}
+      {resendControl}
       {/* The payment page is next: the footer's way on is its link, for the case that it did not open by itself. An
           address that holds an id is never put in the page (`secret`): the same button opens it. */}
       {leaving && fresh && phase.kind === 'redirect' && (
@@ -617,12 +649,11 @@ export function useFunds(t: T, onCancel: () => void, cancelLabel: string, need: 
       {((handoff === null && !webHub && formShown) || !fresh) && (
         <Button
           variant="primary"
-          icon={!fresh ? 'reload' : undefined}
           iconEnd={fresh ? 'external' : undefined}
           busy={topup.running}
           isDisabled={topup.loading || !(ready || !fresh) || (!fresh && held?.sending === true)}
           {...(whyNot ? { disabledReason: whyNot } : {})}
-          onPress={() => void go()}
+          {...(fresh ? payment.button : { onPress: () => void go() })}
         >
           {!fresh ? t('buy.checkAgain') : t('top.go')}
         </Button>
@@ -631,5 +662,9 @@ export function useFunds(t: T, onCancel: () => void, cancelLabel: string, need: 
   );
   const stage = leaving ? 'leaving' : !fresh ? 'held' : topup.running ? 'sending' : 'form';
   // A typed amount that has not been sent is lost on close; a held top-up is not (it comes back on reopen).
-  return { stage, body, footer, dirty: phase.kind === 'form' && typed && entry.trim() !== '' && !held, busy: topup.running };
+  // The bar of an unconfirmed payment says itself that Check again only looks; its three buttons need the foot's width.
+  const safe = stage === 'leaving' ? f('safeLeaving') : stage === 'held' ? undefined : formShown && handoff === null && !webHub ? f('safeForm') : undefined;
+  const changed = shape !== 'form' || !fresh || !payment.change ? null
+    : payment.change === 'terms' ? f('paymentChanged') : f('amountChanged', { from: cents(payment.change.from), to: cents(payment.change.to) });
+  return { stage, body, footer, changed, safe, dirty: phase.kind === 'form' && typed && entry.trim() !== '' && !held, busy: topup.running };
 }

@@ -2,9 +2,10 @@
 // only ?ephemeral=true (a new session the terminal kit closes after its window does), never terminal-1, where the
 // proxy's forced terminal_id=1 would make the shared terminal 1 temporary; its question says how long it lasts.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { renderPage, screen, userEvent, waitFor } from '@app/testing';
+import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { computers } from './fixtures';
 import page from './page';
+import own from './parts/inside/overview/strings.en.json';
 import strings from './strings.en.json';
 import { programUrl, temporaryTerminalUrl } from './urls';
 import type { Computer } from './types';
@@ -33,19 +34,15 @@ describe('computers: Run tab, a temporary terminal', () => {
   it('Open a temporary terminal opens the terminal-0 address with ephemeral=true, and its question says how long it lasts', async () => {
     const open = vi.spyOn(window, 'open').mockImplementation(() => null);
     await renderPage(page, { path: '/computers?sel=atlas.00a1&tab=run' });
-    const btn = await screen.findByRole('button', { name: strings['run.openTerminal'] }, { timeout: 8000 });
-    // How long it lasts shows beside the button before anything is opened...
-    expect(screen.getByText(strings['run.terminalLife'], { exact: false })).toBeVisible();
-    // ...and the rest is folded under its question, whose answer ends with the page's question about shells; beside a
-    // computer the rail holds no questions, so the link peeks it, and its answer says it whole.
-    await userEvent.click(screen.getByRole('button', { name: strings['run.terminalMore'] }));
-    expect(screen.getByText(strings['run.terminalWhy'])).toBeVisible();
-    await userEvent.click(screen.getByRole('link', { name: strings['run.terminalFaq'] }));
-    const peek = await screen.findByRole('dialog');
-    for (const p of strings['faq.sshAndTerminal.a'].split('\n\n')) expect(peek).toHaveTextContent(p.replace(/\*\*/g, ''));
-    expect(peek).toHaveTextContent('A temporary terminal closes about a minute after you close its window');
+    const btn = await screen.findByRole('button', { name: own['say.temporary'] }, { timeout: 8000 });
+    // Beside it, the way to put a new terminal on the Board.
+    expect(within(btn.parentElement!).getByRole('button', { name: /\bBoard\b/ })).toBeEnabled();
+    // How long it lasts is behind the "?" beside the button, to be read before anything is opened.
+    await userEvent.click(screen.getByRole('button', { name: `About ${own['say.temporary']}` }));
+    expect(await screen.findByText(strings['run.terminalLife'], { exact: false })).toBeVisible();
+    expect(screen.getByText(strings['run.terminalWhy'], { exact: false })).toBeVisible();
     await userEvent.keyboard('{Escape}');
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(screen.queryByText(strings['run.terminalLife'], { exact: false })).toBeNull());
     await userEvent.click(btn);
     await waitFor(() => expect(open).toHaveBeenCalledTimes(1));
     const [url, target, features] = open.mock.calls[0]!;

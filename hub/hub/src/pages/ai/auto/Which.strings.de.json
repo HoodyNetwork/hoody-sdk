@@ -3,10 +3,10 @@
   "workflow": "Workflow",
   "workflow.what": "Dieselben Schritte in derselben Reihenfolge. Du startest ihn, wann immer du ihn brauchst.",
   "loop": "Loop",
-  "loop.what": "Ein Auftrag, der sich in einem Chat wiederholt. Der Loop endet, wenn dieser Chat geschlossen wird oder die KI auf dem Computer neu startet, und nach 50 Ausführungen, wenn du nichts anderes einstellst. Auf einem Computer laufen höchstens {{max}} gleichzeitig.",
+  "loop.line": "Eine Anfrage, die sich in einem Chat wiederholt, solange dieser Chat offen ist.",
   "todo": "Aufgabe",
   "todo.what": "Eine Aufgabe für später. Ein Agent erledigt sie, wenn du es sagst.",
   "schedule": "Zeitpläne",
-  "schedule.what": "Für eine feste Uhrzeit oder für etwas, das weiterlaufen muss, wenn alles geschlossen ist. Du kannst auch einen Bot bitten, es zu einer festen Zeit zu erledigen.",
+  "schedule.line": "Für eine feste Uhrzeit oder für das, was weiterlaufen muss, wenn alles geschlossen ist.",
   "more": "Mehr dazu"
 }

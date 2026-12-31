@@ -8,9 +8,13 @@ import {
   ConfirmDialog,
   DetailPage,
   CopyField,
+  Drawer,
+  EmptyState,
   Faq,
+  IconButton,
   InfoTip,
   Link,
+  NoAccessState,
   OutcomeBanner,
   Row,
   RowNote,
@@ -35,9 +39,11 @@ import {
   hostEnv,
   keepsChanges,
   onBump,
+  useCurrentComputer,
   type HeldChange,
 } from "@core";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Area } from "@kit/look";
+import { Suspense, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import {
   isOwnSshHold,
   readBackSsh,
@@ -51,9 +57,14 @@ import {
 } from "../data";
 import { SSH_KEY_TEXT_MAX, applied, checkSshKey, secretLike, sshHost, sshKeyDisplay } from "../ssh-logic";
 import strings from "../strings.en.json";
-import { links as computers } from "../../computers/links";
+import { links as computers, SshTip, warmSshTip, type SshTipComputer } from "../../computers/links";
 import { DismissButton } from "./Dismiss";
-import { hasBanner, KeysBanner, useKeysChrome } from "./Frame";
+import { hasBanner, KeysBanner, useKeysChrome, type Chrome } from "./Frame";
+import { KeysLook } from "./KeysLook";
+import { SshList, rowOf, useSshRows, useSshScope, withFresh } from "./SshList";
+import { SshNow } from "./SshNow";
+import { SshPitch } from "./SshPitch";
+import m from "./SshWeb.module.css";
 import { pageFaq } from "../faq";
 import type { K } from "./words";
 import s from "./keys.module.css";
@@ -125,16 +136,29 @@ const subscribeKept = (l: () => void) => {
 export function SshTab({
   keysCount,
   sharedCount,
+  fromLink,
 }: {
   keysCount?: number;
   sharedCount?: number;
+  /** The page was opened for the computer the top bar shows now (`?computer=`). */
+  fromLink?: boolean;
 }) {
   const t = useStrings(strings);
   const chrome = useKeysChrome({ tab: "ssh", counts: { keys: keysCount, shared: sharedCount } });
-  const comp = useTopComputer();
+  const web = hostEnv().browserPage === true;
+  /** The web's list: the row a press opened. Until then the page works on the top bar's computer, as the terminal does. */
+  const [openId, setOpenId] = useState<string | undefined>();
+  /** Its window is open. After a close the computer stays the one read last, so its row never shows an earlier key again. */
+  const [win, setWin] = useState(false);
+  /** The computer that press was for: the box opens once it is read. */
+  const [ask, setAsk] = useState<string | null>(null);
+  const comp = useTopComputer(openId);
   const readFail = useComputerReadFail(comp.error);
   /** The shell's realm switch; undefined while the session is pinned to one realm. */
-  const setRealm = useShellData().setRealm;
+  const { setRealm, computers: known } = useShellData();
+  const top = useCurrentComputer()?.container.id;
+  const list = useSshRows(top, web);
+  const scope = useSshScope();
   const freshComputer = useFreshComputer();
   const settleChange = useSettleChange();
   const computersLink = usePageLink("computers");
@@ -196,7 +220,15 @@ export function SshTab({
     setFieldError(undefined);
     setRemoving(false);
   }, c?.id);
+  // The open row goes with its context (another realm lists other computers); not with the computer, which it chose itself.
+  useWipeOn(() => {
+    setWin(false);
+    setOpenId(undefined);
+    setAsk(null);
+  });
   live.current = c?.id;
+  // Asked for with the page, so that it is there when the window opens.
+  useEffect(() => { void warmSshTip().catch(() => undefined); }, []);
   // A change that Computers sent and core still holds: shown here as one that may have gone through.
   const changes = useChangesVersion();
   useEffect(() => {
@@ -251,6 +283,51 @@ export function SshTab({
     setKept((o) =>
       Object.fromEntries(Object.entries(o).filter(([k]) => k !== id)),
     );
+  // A change that may have gone through keeps its banner and its lock: no new one starts over it, whatever opened the window.
+  const open = (id: string): boolean => kept[id]?.kind === "pending";
+  const startEdit = (id: string) => {
+    if (open(id)) return;
+    setEditing(true);
+    setRefusals(0);
+    drop(id);
+  };
+  const startRemove = (id: string, key: string | false) => {
+    if (open(id)) return;
+    setRemoving(key);
+    drop(id);
+  };
+  /** A press in the web's list opens the window at once; its computer is read first, then the box opens on what that read showed. */
+  const press = (id: string) => {
+    setOpenId(id);
+    setAsk(id);
+    setWin(true);
+  };
+  /** Closes the window: what was typed goes, and a read still out opens nothing any more. */
+  const shut = () => {
+    setWin(false);
+    setAsk(null);
+    setEditing(false);
+    setText("");
+    setFieldError(undefined);
+    setRemoving(false);
+    setFinished(null);
+  };
+  const ready = ask !== null && !comp.isPending && !comp.error && c?.id === ask;
+  useEffect(() => {
+    if (!ready || !ask) return;
+    setAsk(null);
+    startEdit(ask);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per press, when its computer is read
+  }, [ready, ask]);
+  // A link that names a computer (its own settings): the window of its key opens at once.
+  const came = useRef(fromLink === true);
+  const listReady = list.rows !== undefined && c !== null && c !== undefined;
+  useEffect(() => {
+    if (!web || !came.current || !listReady || !c) return;
+    came.current = false;
+    press(c.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, for the computer the link named
+  }, [web, listReady]);
   /** Drops a result only while its computer still shows that send (a later one keeps its banner). */
   const dropShown = (r: Result) =>
     setKept((o) =>
@@ -266,6 +343,11 @@ export function SshTab({
   const send = async (want: string | null, madeFile?: string): Promise<void> => {
     if (!c) return;
     if (busy || result?.kind === "pending") return;
+    // One left open by another tab or page while this one was read or asked about: its banner is shown, nothing is sent.
+    if (open(c.id)) {
+      setRemoving(false);
+      return;
+    }
     const target = c.id;
     const targetName = c.name;
     const realm = capture().realm;
@@ -275,6 +357,9 @@ export function SshTab({
     setFinished(null);
     if (want) setSentKeys((m) => ({ ...m, [target]: [...(m[target] ?? []), want] }));
     const r = await set({ computer: target, key: want });
+    // On the web the window stays busy until the computer is read again, so nothing shows the earlier key once more.
+    if (web && r.outcome === "done" && !r.cancelled && keptEpoch === epoch && live.current === target)
+      await Promise.race([comp.refetch(), new Promise((go) => setTimeout(go, 8000))]).catch(() => undefined);
     setBusy(false);
     // A cancelled sign-in-code prompt sent nothing and says nothing.
     if (r.cancelled) return;
@@ -320,8 +405,13 @@ export function SshTab({
       setText("");
       setRemoving(false);
       if (want && madeFile) setFinished({ computer: target, name: targetName, file: madeFile });
-      // Done: the tab shows the computer's key (or none) in place once it is read again (no toast).
-      void comp.refetch();
+      if (web) {
+        // The last steps of a key made here stay in the window; else it closes on the row with its new key (or none).
+        if (!(want && madeFile)) setWin(false);
+        list.all.retry();
+      }
+      // Done: the terminal's tab shows the computer's key (or none) in place once it is read again (no toast).
+      else void comp.refetch();
     } else {
       // Held by another page: that page's change shows read-only on the tab; the remove dialog has nothing left to check.
       if (r.code === "HELD_BY_OTHER") setRemoving(false);
@@ -367,6 +457,7 @@ export function SshTab({
     if (now !== undefined) {
       setRemoving(false);
       void comp.refetch();
+      if (web) list.all.retry();
     }
     // Another tab or page left a change of this computer open during that read: that change stays what is shown, with
     // its Check again. "Nothing was sent" put over it would hide it while core still refuses every send.
@@ -506,10 +597,12 @@ export function SshTab({
     if (away === NOT_SETTLED) return notSettled(result.name);
     if (away) return heldOther(result);
     dropShown(result);
+    if (web) list.all.retry();
     if (c?.id === result.computer) {
       setEditing(false);
       setText("");
       setRemoving(false);
+      setWin(false);
     }
     showToast({
       title: t(result.want ? "ssh.checkedHolds" : "ssh.removed", {
@@ -547,6 +640,9 @@ export function SshTab({
 
   const display = c?.ssh_public_key ? sshKeyDisplay(c.ssh_public_key) : null;
   const host = sshHost(c?.ssh_hostname);
+  // The web's list: the computer read last (a press's, or the top bar's) stands in its row as that read saw it.
+  const listed = withFresh(list.rows, c);
+  const shownRow = listed?.find((r) => r.id === c?.id);
   const banners = Object.values(results).map((res) => ({
     res,
     otherHref: res.other
@@ -570,7 +666,7 @@ export function SshTab({
   }));
   // Keyed by the send it shows too: when a later send of the computer replaces it, a Dismiss warning opened for
   // the earlier one closes instead of freeing the later one.
-  const bannerNodes = banners.map((b) => (
+  const bannersOf = (which: (computer: string) => boolean) => banners.filter((b) => which(b.res.computer)).map((b) => (
     <div key={`${b.res.computer}#${b.res.hold ?? ""}`} className={s.heldBanner}>
       <OutcomeBanner
         kind={b.kind}
@@ -608,7 +704,21 @@ export function SshTab({
       )}
     </div>
   ));
+  // On the web the open window says what became of its own computer's change; the page says the others'.
+  const inWindow = web && win ? openId : undefined;
+  // The tip about the other ways in, only over a computer that was read and whose row is known; it stays while the window closes.
+  const tipOf = c && !comp.error && finished?.computer !== c.id ? list.all.rows?.find((r) => r.id === openId) : undefined;
+  const bannerNodes = bannersOf((id) => id !== inWindow);
 
+  const saveButton = (
+    <Button variant="primary" busy={busy} isDisabled={result?.kind === "pending"} onPress={save}>
+      {display ? t("ssh.saveReplace") : t("ssh.save")}
+    </Button>
+  );
+
+  // The web's: what stands in the window, and the question of a removal.
+  let place: ReactNode = null;
+  let removeAsk: ReactNode = null;
   let body;
   if (comp.isPending) body = <Skeleton rows={3} />;
   else if (comp.error) {
@@ -639,11 +749,8 @@ export function SshTab({
           secondary={choose}
         />
       ) : readFail === "signin" ? (
-        <ErrorState
-          // noDetails: a known failure, said in its own words with its own way on.
-          title={t("ssh.read.signin.title")}
-          body={t("ssh.read.signin.body")}
-        />
+        // "Sign in again" begins with the shell's Sign out.
+        <NoAccessState title={t("ssh.read.signin.title")} body={t("ssh.read.signin.body")} signOut />
       ) : readFail === "server" || readFail === "offline" ? (
         <ErrorState
           // noDetails: a known failure, said in its own words with its own way on.
@@ -661,7 +768,8 @@ export function SshTab({
       <ComputerRequired
         inline
         state="none"
-        title={t("ssh.noComputer.title")}
+        // With no computer at all there is none to pick: the shell's own title.
+        {...(known.length ? { title: t("ssh.noComputer.title") } : {})}
         body={t("ssh.noComputer.body")}
         action={
           computersLink ? (
@@ -673,8 +781,8 @@ export function SshTab({
   // (A change sent for a computer that is no longer on screen keeps its banner below the empty state.)
   else {
     const keySummary = display ? (display.name ? `${display.name} · ${display.algo}` : display.algo) : null;
-    body = (
-      <div className={s.ssh}>
+    // The terminal's rows; the web draws the same facts and presses in SshList.
+    const rows = web ? null : (
         <SettingGroup label={t("ssh.group")}>
           <SettingRow label={t("ssh.computer")}>
             <ComputerLink name={c.name} id={c.id} />
@@ -687,18 +795,10 @@ export function SshTab({
                   size={display ? "sm" : "md"}
                   variant={display ? "secondary" : "primary"}
                   isDisabled={busy || result?.kind === "pending"}
-                  onPress={() => {
-                    setEditing(true);
-                    setRefusals(0);
-                    if (c) drop(c.id);
-                  }}
+                  onPress={() => startEdit(c.id)}
                 >
                   {display ? t("ssh.replace") : t("ssh.set")}
                 </Button>
-              ) : hostEnv().browserPage === true ? (
-                // An empty place for the button keeps the group's three columns: without it the values jump to the end
-                // of the card while the editor is open, and the command to copy is cut. The terminal has no such columns.
-                <></>
               ) : undefined
             }
           >
@@ -726,10 +826,7 @@ export function SshTab({
                   tone="danger"
                   size="sm"
                   isDisabled={busy || result?.kind === "pending"}
-                  onPress={() => {
-                    setRemoving(c.ssh_public_key ?? false);
-                    drop(c.id);
-                  }}
+                  onPress={() => startRemove(c.id, c.ssh_public_key ?? false)}
                 >
                   {t("ssh.remove")}
                 </Button>
@@ -737,8 +834,11 @@ export function SshTab({
             />
           ) : null}
         </SettingGroup>
+    );
+    const work = editing || finished?.computer === c.id ? (
+      <>
         {editing && (
-          <AnatomySection id="keys-ssh-edit" title={display ? t("ssh.saveReplace") : t("ssh.set")} state={{ kind: "ready" }}>
+          <AnatomySection id="keys-ssh-edit" headless={web} title={display ? t("ssh.saveReplace") : t("ssh.set")} state={{ kind: "ready" }}>
             <TextField
               key={refusals}
               // The editor that replaces one that refused a private key takes the focus with its error: the person
@@ -793,26 +893,21 @@ export function SshTab({
                 setMade(line ? { line, file } : null);
               }}
             />
-            <Row gap={2} justify="end" wrap>
-              {/* Cancel first, then the action: the order of every form footer. */}
-              <Button chip={false}
-                onPress={() => {
-                  setEditing(false);
-                  setText("");
-                  setFieldError(undefined);
-                }}
-              >
-                {t("ssh.cancel")}
-              </Button>
-              <Button
-                variant="primary"
-                busy={busy}
-                isDisabled={result?.kind === "pending"}
-                onPress={save}
-              >
-                {display ? t("ssh.saveReplace") : t("ssh.save")}
-              </Button>
-            </Row>
+            {/* Cancel first, then the action: the order of every form footer. The web's stand in the window's foot. */}
+            {!web && (
+              <Row gap={2} justify="end" wrap>
+                <Button chip={false}
+                  onPress={() => {
+                    setEditing(false);
+                    setText("");
+                    setFieldError(undefined);
+                  }}
+                >
+                  {t("ssh.cancel")}
+                </Button>
+                {saveButton}
+              </Row>
+            )}
           </AnatomySection>
         )}
         {finished && finished.computer === c.id && (
@@ -827,11 +922,13 @@ export function SshTab({
             />
             <SshKeyFinish file={finished.file} {...(host ? { host } : {})} />
             <span className={s.sshActions}>
-              <Button onPress={() => setFinished(null)}>{t("ssh.made.dismiss")}</Button>
+              <Button onPress={() => (web ? shut() : setFinished(null))}>{t("ssh.made.dismiss")}</Button>
             </span>
           </section>
         )}
-        {bannerNodes}
+      </>
+    ) : null;
+    const question = (
         <ConfirmDialog
           overlayId="keys-ssh-remove-confirm"
           confirmIcon="trash"
@@ -846,18 +943,100 @@ export function SshTab({
           onCheck={() => check()}
           onConfirm={() => void remove()}
         />
+    );
+    place = (
+      <>
+        <SshNow row={shownRow ?? rowOf(c)} madeHere={finished?.computer === c.id} isDisabled={busy || result?.kind === "pending"} onRemove={() => startRemove(c.id, c.ssh_public_key ?? false)} />
+        {work}
+        {/* The box went with what was typed (the lock, a lost read) while the window stayed: the way back to it. */}
+        {win && !work && ask === null && (
+          <Row>
+            <Button isDisabled={busy || result?.kind === "pending"} onPress={() => startEdit(c.id)}>{display ? t("ssh.replace") : t("ssh.set")}</Button>
+          </Row>
+        )}
+      </>
+    );
+    removeAsk = question;
+    body = (
+      <div className={s.ssh}>
+        {rows}
+        {work}
+        {bannerNodes}
+        {question}
       </div>
     );
   }
+  // A computer that is being read, or could not be, says so in its window.
+  if (openId !== undefined && (comp.isPending || comp.error)) place = body;
+  // An answer without the computer (no error, nothing in it): the press never ends in silence.
+  else if (openId !== undefined && !c)
+    place = (
+      <ErrorState
+        // noDetails: the read ended without an error, so there is none to show.
+        title={t("ssh.loadFailed")}
+        onRetry={() => void comp.refetch()}
+      />
+    );
+  const none = web && listed?.length === 0 && list.all.complete;
+  /** Whose window it is: from the list, so it has its name before the computer is read, and while it closes. */
+  const whose = listed?.find((r) => r.id === openId)?.name ?? c?.name ?? "";
 
   return (
     // The page's line is about this tab's keys, as on Shared access (a computer has one key, no end date).
-    <DetailPage header={{ ...chrome.header, subtitle: t(c ? "ssh.sub" : "ssh.what") }} views={chrome.views} banner={hasBanner(chrome.held) ? <KeysBanner held={chrome.held} /> : undefined}>
-      {body}
+    <SshFrame chrome={chrome} why={t(web ? "ssh.web.sub" : c ? "ssh.sub" : "ssh.what")}>
+      {web ? (
+        <>
+          {bannerNodes}
+          {/* None in this realm; with none at all the shell's own words offer the first computer. */}
+          {none && scope && known.length > 0 ? <EmptyState icon="computer" title={t("ssh.list.emptyRealm")} action={scope.showAll ? <Button onPress={scope.showAll}>{t("band.showAll")}</Button> : undefined} /> : none ? <SshPitch before={body} /> : (
+            <Area
+              flush
+              sign="terminal"
+              title={t("ssh.list.title")}
+              count={listed?.length}
+              note={t("ssh.web.whichWhy")}
+              action={<IconButton icon="reload" label={t("ssh.list.reload")} onPress={() => list.all.retry()} />}
+            >
+              <SshList list={{ ...list, rows: listed }} realmAsked={win && readFail === "realm"} isBusy={(id) => busy || results[id]?.kind === "pending"} onOpen={press} />
+            </Area>
+          )}
+          <Drawer
+            sign="key"
+            overlayId="keys-ssh"
+            resizeKey="keys-ssh"
+            height="fit"
+            size="sm"
+            isOpen={win}
+            onOpenChange={(o) => !o && shut()}
+            title={t("ssh.title", { name: whose })}
+            subtitle={t("ssh.web.sub")}
+            busy={busy}
+            dirty={editing && text.trim() !== "" && result?.kind !== "pending"}
+            {...(editing ? { cancel: t("ssh.cancel"), primary: saveButton } : {})}
+          >
+            <div className={m.window}>
+              {bannersOf((id) => id === inWindow)}
+              {tipOf ? <Suspense fallback={null}><SshTip c={tipOf as SshTipComputer} hold={busy || (editing && text.trim() !== "")} onLeave={shut} /></Suspense> : null}
+              {place}
+            </div>
+            {removeAsk}
+          </Drawer>
+        </>
+      ) : body}
       {/* With no computer on screen, or one that can no longer be read (deleted), the banners sit below. */}
-      {(!c || !!comp.error) && bannerNodes}
+      {!web && (!c || !!comp.error) && bannerNodes}
       {/* The page's questions, drawn as on Shared access. The search index reads them on API keys, at the page path. */}
       <Faq faq={pageFaq(t)} />
+    </SshFrame>
+  );
+}
+
+/** The web's lead and views, or the terminal's kit page, around the same content. */
+function SshFrame({ chrome, why, children }: { chrome: Chrome; why: string; children: ReactNode }) {
+  if (hostEnv().browserPage === true) return <KeysLook chrome={chrome} why={why}>{children}</KeysLook>;
+  return (
+    <DetailPage header={{ ...chrome.header, subtitle: why }} views={chrome.views} banner={hasBanner(chrome.held) ? <KeysBanner held={chrome.held} /> : undefined}>
+      {children}
     </DetailPage>
   );
 }

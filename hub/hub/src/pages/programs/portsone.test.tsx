@@ -32,8 +32,11 @@ describe('a one-port range', () => {
     const hits = await screen.findAllByText('solo');
     const row = hits.map((n) => n.closest('tr')).find(Boolean) as HTMLElement;
     expect(row.textContent).not.toContain('8080-8080');
-    expect(within(row).getByText(/^8080( ·|$)/)).toBeInTheDocument();
+    // The row names the port with its computer ("atlas, port 8080").
+    expect(within(row).getByText(/\b8080$/)).toBeInTheDocument();
     expect(document.body.textContent).not.toContain('8080-8080');
+    // The link decides what of an address may show: no tooltip round it says more.
+    expect(within(row).getByText(/\b8080$/).closest('[title]')).toBeNull();
     // Its address: the Ports list's one row, whose ⋯ opens the kit AddressField's copy and open actions.
     const list = await screen.findByRole('list', { name: 'Ports of solo' });
     const portRow = list.querySelector<HTMLElement>('li[data-hub-item="8080"]')!;

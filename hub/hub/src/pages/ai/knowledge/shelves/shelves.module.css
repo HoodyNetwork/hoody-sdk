@@ -1,0 +1,49 @@
+/* Three tiles of one size over a Knowledge screen; the stepped surface of the look (auto/cards.module.css) with a drawing on top. */
+.shelves { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-3); margin: 0; padding: 0; list-style: none; }
+.shelves > li { display: grid; min-inline-size: 0; }
+
+.shelf.shelf {
+  --steps: var(--shape-card);
+  --edge: 1px;
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  padding: 0 0 var(--sp-4);
+  color: var(--hx-ink);
+  text-decoration: none;
+  isolation: isolate;
+}
+.shelf::before, .shelf::after { position: absolute; z-index: -1; clip-path: var(--steps); content: ''; pointer-events: none; }
+.shelf::before { inset: 0; background: color-mix(in srgb, var(--hx-ink) 17%, var(--hx-bg)); }
+.shelf::after { inset: var(--edge); background: var(--hx-card); }
+.shelf:hover::before { background: var(--hx-line-strong); }
+.shelf[aria-current] { --edge: 2px; }
+.shelf[aria-current]::before { background: var(--hx-blue); }
+
+.drawing {
+  display: block;
+  box-sizing: border-box;
+  inline-size: calc(100% - 4px);
+  block-size: 88px;
+  margin: 2px 2px 0;
+  background: var(--hx-fill);
+  clip-path: var(--pro-head, var(--own-steps));
+  --own-steps: polygon(11px 0, calc(100% - 11px) 0, calc(100% - 11px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 11px, 100% 11px, 100% 100%, 0 100%, 0 11px, 4px 11px, 4px 4px, 11px 4px);
+}
+/* The outlines are nearly black: on dark the wall behind the shelf is lighter than the card, so they still stand out. */
+:global(:root[data-hx-theme='dark']) .drawing { background: color-mix(in srgb, var(--hx-ink) 22%, var(--hx-card)); }
+/* A look with signs of its own (kit/pro) has its own outline of a card. */
+:global(:root[data-hx-skin]) .shelf.shelf { --steps: var(--shape-card); }
+.name { padding: var(--sp-3) var(--sp-5) 0; font: 600 18px/24px var(--font-text); letter-spacing: -.02em; }
+/* Its room is kept while the number is read, so nothing below moves. */
+.line { min-block-size: 20px; padding-inline: var(--sp-5); color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); }
+
+@container content (width < 700px) {
+  .shelves { gap: var(--sp-2); }
+  .shelf.shelf { padding-block-end: 10px; }
+  .drawing { block-size: 56px; }
+  .name { padding: var(--sp-2) var(--sp-2) 0; font-size: 14px; line-height: 20px; letter-spacing: -.01em; }
+  .line { padding-inline: var(--sp-2); font-size: 13px; line-height: 18px; }
+}

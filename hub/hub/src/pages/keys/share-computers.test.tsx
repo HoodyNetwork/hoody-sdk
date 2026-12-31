@@ -47,6 +47,12 @@ describe("share drawer: the computers it reaches", () => {
     await renderPage(page, { state: "shared", path: links.shareRealm(REALM_A) });
     const d = await drawer();
     const el = await list(d);
+    // More than one computer is one line with the first names; it opens to the whole list.
+    const all = await within(el).findByRole("button", { name: /^Show all 3/ }, { timeout: 8000 });
+    expect(all).toHaveAttribute("aria-expanded", "false");
+    expect(within(el).getByText("atlas, cedar, fjord")).toBeVisible();
+    expect(names(el)).toEqual([]);
+    await userEvent.click(all);
     await waitFor(() => expect(names(el)).toEqual(["atlas", "cedar", "fjord"]));
     expect(within(el).getAllByRole("listitem")[0]?.textContent).toContain(PROJECT_A);
     expect(within(el).queryByText("borealis")).toBeNull();
@@ -112,14 +118,13 @@ describe("share drawer: the computers it reaches", () => {
     expect(within(el).queryByText(strings["share.compFailed"])).toBeNull();
   }, 40000);
 
-  it("past 5 names the rest sit behind Show all; a full page of 100 says more are in the realm", async () => {
+  it("a long list sits behind Show all with its first three names; a full page of 100 says more are in the realm", async () => {
     shareComputersFixture.answer = () => ({ status: 200, body: { data: { computers: Array.from({ length: 100 }, (_, i) => row(i + 1)) } } });
     await renderPage(page, { state: "shared", path: links.shareRealm(REALM_A) });
     const d = await drawer();
     const el = await list(d);
-    await within(el).findByText("box-001", {}, { timeout: 8000 });
-    expect(within(el).getByText("box-005")).toBeVisible();
-    const all = within(el).getByRole("button", { name: "Show all 100" });
+    const all = await within(el).findByRole("button", { name: /^Show all 100/ }, { timeout: 8000 });
+    expect(within(el).getByText("box-001, box-002, box-003…")).toBeVisible();
     expect(all).toHaveAttribute("aria-expanded", "false");
     expect(within(el).getByText(strings["share.compMore"])).toBeInTheDocument();
     expect(within(d).getByText("The first 100 computers in this realm now")).toBeInTheDocument();
@@ -156,7 +161,7 @@ describe("share drawer: the computers it reaches", () => {
     for (const n of ["atlas", "cedar", "fjord", "c0a715"]) expect(JSON.stringify(read)).not.toContain(n);
   }, 60000);
 
-  it("while the share is being sent, Try again waits like the rest of the form", async () => {
+  it("computers that couldn't be listed: the Review says it reaches every one, and nothing is read again while it is sent", async () => {
     shareComputersFixture.answer = () => answers.refused(503, "SERVICE_UNAVAILABLE");
     await renderPage(page, { state: "slowSharePending", path: links.shareRealm(REALM_A) });
     const d = await drawer();
@@ -166,17 +171,16 @@ describe("share drawer: the computers it reaches", () => {
     expect(again).toBeEnabled();
     // The share's answer waits for the test, not a 500 ms timer a loaded run can outlast.
     slowGate.hold();
-    await userEvent.click(await toReview(d));
+    const create = await toReview(d);
+    // The Review says the reach in one line; the list and its Try again are on the step before.
+    expect(within(d).getByText(strings["share.compEvery"])).toBeVisible();
+    expect(within(d).queryByRole("button", { name: strings["share.compRetry"] })).toBeNull();
+    const before = shareComputersFixture.sent.length;
+    await userEvent.click(create);
     await waitFor(() => expect(slowGate.arrived).toBe(1));
     await waitFor(() => expect(within(d).getByRole("button", { name: strings["share.back"] })).toBeDisabled());
-    // The Review shows the same list, locked like the rest of the drawer.
-    const shown = await list(d);
-    await within(shown).findByText(strings["share.compFailed"], {}, { timeout: 15000 });
-    expect(within(shown).getByRole("button", { name: strings["share.compRetry"] })).toBeDisabled();
-    const before = shareComputersFixture.sent.length;
-    await userEvent.click(within(shown).getByRole("button", { name: strings["share.compRetry"] }));
     expect(shareComputersFixture.sent.length).toBe(before);
-    // Still sending when the press came: Back stays off until the held answer goes.
+    // Back stays off until the held answer goes.
     expect(within(d).getByRole("button", { name: strings["share.back"] })).toBeDisabled();
     act(() => slowGate.release());
   }, 40000);

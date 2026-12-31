@@ -1,11 +1,8 @@
 {
   "none": "{{bot}} ist noch in keinem Feed",
-  "noneBody": "In einem Feed stellen dir deine Bots kleine Fragen, während du hier schreibst. Du wählst eine Antwort, und aus deinen Antworten werden Entwürfe.",
+  "noneBody": "In einem Feed stellen dir deine Bots kleine Fragen, während du hier schreibst. Du wählst eine Antwort, und der Bot arbeitet damit weiter.",
   "start": "Einen Feed mit {{bot}} starten",
   "startNew": "Einen neuen Feed mit {{bot}} starten",
-  "begin": "Starten",
-  "newFeed": "Ein neuer Feed",
-  "newHelp": "{{bot}} stellt die Fragen",
   "putTitle": "{{bot}} in einen Feed aufnehmen",
   "put": "Aufnehmen",
   "putName": "{{bot}} in den Feed {{feed}} aufnehmen",

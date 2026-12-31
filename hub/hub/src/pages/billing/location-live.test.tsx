@@ -5,8 +5,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { PAY, choosePlace as choose, placeField, placeLine, placeNow, places, pressPlace } from './order/order.testing';
+import order from './order/strings.en.json';
 import page from './page';
-import buyStrings from './parts/buy.strings.en.json';
 import strings from './strings.en.json';
 
 const REGIONS = [
@@ -88,21 +89,10 @@ async function openBuy() {
   await within(dialog).findByRole('checkbox', undefined, { timeout: 20000 });
   return dialog;
 }
-// The Location choice is one list with a radio row per place, all in view: Automatic first, then each place.
-const picker = (dialog: HTMLElement) => within(dialog).getByRole('radiogroup', { name: buyStrings['where.question'] });
-const radios = (dialog: HTMLElement) => within(picker(dialog)).getAllByRole('radio') as HTMLInputElement[];
-/** A row's words as they are read out ("Helsinki, Finland"). */
-const textOf = (r: HTMLElement) => r.getAttribute('aria-label') ?? '';
-// A place before Automatic: Automatic's own line names where it would place the server right now.
-const radioOf = (dialog: HTMLElement, name: RegExp) => radios(dialog).find((r) => r.value !== 'auto' && name.test(textOf(r))) ?? radios(dialog).find((r) => name.test(textOf(r)))!;
-const chosen = (dialog: HTMLElement) => radios(dialog).find((r) => r.checked)!;
-async function choose(dialog: HTMLElement, name: RegExp) {
-  await userEvent.click(radioOf(dialog, name));
-  await within(dialog).findByRole('checkbox', undefined, { timeout: 20000 });
-}
 const confirm = async (dialog: HTMLElement) => {
-  await userEvent.click(within(dialog).getByRole('checkbox'));
-  await userEvent.click(within(dialog).getByRole('button', { name: /^Buy Plus/ }));
+  const box = within(dialog).getByRole<HTMLInputElement>('checkbox');
+  if (!box.checked) await userEvent.click(box); // it opens ticked; after a refusal it does not
+  await userEvent.click(within(dialog).getByRole('button', { name: PAY.buy }));
 };
 /** Presses Check again and waits for the resend it leads to. */
 const checkAgain = async (dialog: HTMLElement) => {
@@ -130,29 +120,26 @@ describe('the live checkout and the chosen location', () => {
   it('a plan with one location says it and asks nothing; the purchase names no region, as with Automatic', async () => {
     fx.regions = REGIONS.slice(0, 1);
     const dialog = await openBuy();
-    const fact = await within(dialog).findByRole('group', { name: buyStrings['where.one'] });
-    expect(fact).toHaveTextContent('Frankfurt');
-    expect(fact).toHaveTextContent('Germany');
-    expect(within(dialog).queryByRole('radio')).toBeNull();
+    expect(placeLine(dialog)).toHaveTextContent('Frankfurt, Germany');
+    expect(placeField(dialog)).toBeNull();
     expect(last().target.region ?? null).toBeNull();
     cleanup();
     // The one location is full: said on it, and the purchase stays possible (the API has the last word).
     fx.regions = [{ ...REGIONS[0]!, available: false }];
     const full = await openBuy();
-    expect(await within(full).findByRole('group', { name: buyStrings['where.one'] })).toHaveTextContent(strings['loc.full']);
-    expect(within(full).getByText(strings['plans.regionsFull'])).toBeInTheDocument();
+    expect(placeLine(full)).toHaveTextContent(strings['plans.regionsFull']);
+    expect((await places(full)).map((p) => p.off)).toEqual([false, true]);
   });
 
-  it('one location, refused: the focus goes to the block that says it, and the price names no place', async () => {
+  it('one location, refused: the focus goes to the place, which no longer names the one refused', async () => {
     fx.regions = REGIONS.slice(0, 1);
     const dialog = await openBuy();
     fx.attConfirm = { ok: false, reason: 'refused', definitive: true, kind: 'regionFull' };
     fx.attError = { kind: 'regionFull', code: 'NO_PAID_CAPACITY_IN_REGION' };
     await confirm(dialog);
     await within(dialog).findByText(strings['loc.refusedAuto']);
-    const fact = within(dialog).getByRole('group', { name: buyStrings['where.one'] });
-    await waitFor(() => expect(fact.parentElement).toHaveFocus());
-    expect(within(dialog).getByRole('group', { name: 'You pay now' })).not.toHaveTextContent('Frankfurt');
+    await waitFor(() => expect(placeField(dialog)).toHaveFocus());
+    expect(placeNow(dialog)).toBe('Automatic');
   });
 
   it('the choice left the list and one location is left: the question stays, with the line that says so', async () => {
@@ -160,17 +147,18 @@ describe('the live checkout and the chosen location', () => {
     fx.regions = REGIONS.slice(0, 1);
     const dialog = await openBuy();
     expect(await within(dialog).findByText(strings['loc.reset'])).toBeInTheDocument();
-    expect(textOf(chosen(dialog))).toBe('Automatic');
-    expect(radios(dialog)).toHaveLength(2);
+    expect(placeNow(dialog)).toMatch(/^Automatic/);
+    expect(await places(dialog)).toHaveLength(2);
   });
 
-  it('every place is in view as a radio however many there are, Automatic first and picked', async () => {
+  it('every place is in the list however many there are, Automatic first and picked', async () => {
     for (const n of [6, 12]) {
       const many = Array.from({ length: n }, (_, i) => ({ region: `x-${i}`, country: 'DE', city: `Town ${i}`, available: true }));
       fx.regions = many;
       const dialog = await openBuy();
-      expect(radios(dialog).map((r) => r.value)).toEqual(['auto', ...many.map((r) => `r:${r.region}`)]);
-      expect(radios(dialog)[0]!.checked).toBe(true);
+      const list = await places(dialog);
+      expect(list.slice(1).map((p) => p.text)).toEqual(many.map((r) => `${r.city} Germany`));
+      expect(list[0]!.on).toBe(true);
       cleanup();
     }
   });
@@ -182,13 +170,13 @@ describe('the live checkout and the chosen location', () => {
     expect(fx.regionsPlan.filter(Boolean).every((p) => p === 'plan-plus-v2')).toBe(true);
     expect(fx.regionsPlan.some(Boolean)).toBe(true);
     // Where Automatic would place it now is the quote's own hint.
-    expect(within(dialog).getByText(fill(strings['loc.autoNow'], { place: 'Frankfurt, Germany' }))).toBeInTheDocument();
+    expect(placeNow(dialog)).toBe(fill(order['where.autoNow'], { place: 'Frankfurt' }));
   });
 
   it('a choice is ANOTHER attempt with that region, quoted on its own; the first one is never confirmed', async () => {
     const dialog = await openBuy();
     const first = last();
-    await choose(dialog, /Helsinki, Finland/);
+    await choose(dialog, /Helsinki/);
     expect(fx.made.length).toBe(2);
     expect(last().target).toMatchObject({ plan: { id: 'plan-plus-v2' }, region: 'fi-hel' });
     expect(last().att.quote).toHaveBeenCalledTimes(1);
@@ -196,21 +184,33 @@ describe('the live checkout and the chosen location', () => {
     await waitFor(() => expect(last().att.confirm).toHaveBeenCalledTimes(1));
     expect(first.att.confirm).not.toHaveBeenCalled();
     // The answer's subscription says where the server is.
-    await waitFor(() => expect(dialog).toHaveTextContent(fill(strings['loc.in'], { place: 'Helsinki, Finland' })));
+    await waitFor(() => expect(fx.api.state.phase).toBe('done'));
+    expect(placeLine(dialog)).toHaveTextContent('Helsinki, Finland');
   });
 
-  it('consent given for one location never carries to another', async () => {
+  it('a consent taken away for one location stays away for another', async () => {
     const dialog = await openBuy();
+    expect(fx.api.state.consent).toBe(true);
     await userEvent.click(within(dialog).getByRole('checkbox'));
-    await choose(dialog, /Helsinki, Finland/);
+    await choose(dialog, /Helsinki/);
     expect(fx.api.state.consent).toBe(false);
     // The subject ends with the billing term (monthly here): consent is for one location and one term.
     expect(fx.api.state.quote.subject).toMatch(/:fi-hel:1$/);
   });
 
+  it('a chosen location that leaves the list by itself: Automatic is no choice of the person, so consent is asked', async () => {
+    const dialog = await openBuy();
+    await choose(dialog, /Helsinki/);
+    await waitFor(() => expect(fx.api.state.consent).toBe(true));
+    await act(async () => { fx.regions = REGIONS.filter((r) => r.region !== 'fi-hel'); fx.api.reload(); });
+    expect(await within(dialog).findByText(strings['loc.dropped'])).toBeInTheDocument();
+    await waitFor(() => expect(fx.api.state.quote?.subject).not.toMatch(/fi-hel/));
+    expect(fx.api.state).toMatchObject({ phase: 'review', consent: false });
+  });
+
   it('NO_PAID_CAPACITY_IN_REGION: the region is named, nothing charged, the list is read again, the price is read again; nothing is resent', async () => {
     const dialog = await openBuy();
-    await choose(dialog, /Helsinki, Finland/);
+    await choose(dialog, /Helsinki/);
     const att = last().att;
     fx.attConfirm = { ok: false, reason: 'refused', definitive: true, kind: 'regionFull' };
     fx.attError = { kind: 'regionFull', code: 'NO_PAID_CAPACITY_IN_REGION' };
@@ -222,7 +222,7 @@ describe('the live checkout and the chosen location', () => {
     await waitFor(() => expect(att.quote).toHaveBeenCalledTimes(2));
     expect(att.confirm).toHaveBeenCalledTimes(1);
     // The picker is usable: another location is another attempt.
-    await choose(dialog, /Frankfurt, Germany/);
+    await choose(dialog, /Frankfurt/);
     expect(last().target.region).toBe('de-fra');
     expect(last().att).not.toBe(att);
     expect(within(dialog).queryByText(/Nothing was charged/)).toBeNull();
@@ -230,7 +230,7 @@ describe('the live checkout and the chosen location', () => {
 
   it('PAID_REGION_UNKNOWN at the purchase: said, the list read again; a list without the choice puts Automatic back and says so', async () => {
     const dialog = await openBuy();
-    await choose(dialog, /Helsinki, Finland/);
+    await choose(dialog, /Helsinki/);
     fx.attConfirm = { ok: false, reason: 'refused', definitive: true, kind: 'regionUnknown' };
     fx.attError = { kind: 'regionUnknown', code: 'PAID_REGION_UNKNOWN' };
     await confirm(dialog);
@@ -241,25 +241,25 @@ describe('the live checkout and the chosen location', () => {
     await act(async () => { fx.regions = REGIONS.filter((r) => r.region !== 'fi-hel'); fx.api.setConsent(false); });
     await waitFor(() => expect(fx.made.length).toBeGreaterThan(before));
     expect('region' in last().target).toBe(false);
-    await waitFor(() => expect(textOf(chosen(dialog))).toMatch(/^Automatic$/));
+    await waitFor(() => expect(placeNow(dialog)).toMatch(/^Automatic/));
     expect(within(dialog).getByText(strings['loc.dropped'])).toBeInTheDocument();
   });
 
   it('PAID_REGION_UNKNOWN at the quote: the list is read again and the picker stays to choose another', async () => {
     const dialog = await openBuy();
     fx.quoteFails = { status: 400, code: 'PAID_REGION_UNKNOWN' };
-    await userEvent.click(radioOf(dialog, /Helsinki, Finland/));
+    await pressPlace(dialog, /Helsinki/);
     await waitFor(() => expect(fx.api.state.phase).toBe('quote_error'));
     await waitFor(() => expect(fx.regionsRefetch).toHaveBeenCalled());
-    expect(radioOf(dialog, /Frankfurt, Germany/)).toBeEnabled();
+    expect((await places(dialog)).find((p) => /^Frankfurt/.test(p.text))!.off).toBe(false);
   });
 
   it('the list cannot be read: Automatic only, Retry reads it again, and Confirm still sends (without a region)', async () => {
     fx.regionsError = true;
     const dialog = await openBuy();
-    expect(within(dialog).getByText(strings['loc.listErr'])).toBeInTheDocument();
-    expect(radios(dialog)).toHaveLength(1);
-    await userEvent.click(within(dialog).getByRole('button', { name: /retry|try again/i }));
+    expect(placeLine(dialog)).toHaveTextContent(strings['loc.listErr']);
+    expect(await places(dialog)).toHaveLength(1);
+    await userEvent.click(within(placeLine(dialog)).getByRole('button', { name: /retry|try again/i }));
     expect(fx.regionsRefetch).toHaveBeenCalledTimes(1);
     await confirm(dialog);
     await waitFor(() => expect(last().att.confirm).toHaveBeenCalledTimes(1));
@@ -268,16 +268,15 @@ describe('the live checkout and the chosen location', () => {
 
   it('a choice the list can no longer be read for stays selectable with its flag, as when it was listed', async () => {
     const dialog = await openBuy();
-    expect(radioOf(dialog, /Helsinki, Finland/).closest('label')!.textContent).toMatch(/^🇫🇮\s*Helsinki\s*Finland/);
-    await choose(dialog, /Helsinki, Finland/);
+    await choose(dialog, /Helsinki/);
+    const flag = placeField(dialog)!.querySelector('[aria-hidden="true"]')!.innerHTML;
+    expect(flag).not.toBe('');
     // The read fails now: the list offers nothing, the choice already made stays (any render reads the hook again).
     fx.regionsError = true;
     await userEvent.click(within(dialog).getByRole('checkbox'));
-    await waitFor(() => expect(within(dialog).getByText(strings['loc.listErr'])).toBeInTheDocument());
-    expect(radios(dialog).map((r) => r.value)).toEqual(['auto', 'r:fi-hel']);
-    const kept = radios(dialog).find((r) => r.value === 'r:fi-hel')!;
-    expect(kept.checked).toBe(true);
-    expect(kept.closest('label')!.textContent).toMatch(/^🇫🇮\s*Helsinki, Finland$/);
+    await waitFor(() => expect(placeNow(dialog)).toBe('Helsinki, Finland'));
+    expect(placeField(dialog)!.querySelector('[aria-hidden="true"]')!.innerHTML).toBe(flag);
+    expect((await places(dialog)).map((p) => [p.text, p.on])).toEqual([[expect.stringMatching(/^Automatic/), false], ['Helsinki, Finland', true]]);
   });
 
   it('a kept request (outcome unknown) is shown as that: no Location choice is offered over it', async () => {
@@ -285,37 +284,33 @@ describe('the live checkout and the chosen location', () => {
     await renderPage(page, { path: '/billing?checkout=buy&plan=fam-plus' });
     const dialog = await screen.findByRole('dialog', undefined, { timeout: 20000 });
     await waitFor(() => expect(fx.api.state.phase).toBe('unknown'));
-    expect(within(dialog).queryByRole('radiogroup', { name: buyStrings['where.question'] })).toBeNull();
+    expect(placeField(dialog)).toBeNull();
   });
 
   it('the receipt says the paid-until date and, on its own line, the place the answer names, each once', async () => {
     fx.attConfirm = { ok: true, result: { operation: { id: 'op1', charge_cents: 1200 }, subscription: { id: 'x1', paid_through: '2031-03-04T00:00:00.000Z', region: { region: 'fi-hel', country: 'FI', city: 'Helsinki' } }, replayed: false, failed: false } } as any;
     const dialog = await openBuy();
     await confirm(dialog);
-    const re = new RegExp('^' + strings['co.paidUntil'].replace(/[.]/g, '\\.').replace('{{date}}', '[^.]+') + '$');
-    await waitFor(() => expect(within(dialog).getByText(re)).toBeInTheDocument());
-    expect(within(dialog).getAllByText(fill(strings['loc.in'], { place: 'Helsinki, Finland' }))).toHaveLength(1);
+    const until = await within(dialog).findByText(order['done.until']);
+    expect(until.closest('div')).toHaveTextContent(/2031/);
+    expect(within(dialog).getAllByText('Helsinki, Finland')).toHaveLength(1);
+    expect(placeLine(dialog)).toHaveTextContent('Helsinki, Finland');
   });
 
   it('a location that is Full is refused by the field itself, whatever hands its value over', async () => {
     const dialog = await openBuy();
-    const { fireEvent } = await import('@testing-library/react');
-    const full = radios(dialog).find((r) => /us-nyc/.test(r.value));
-    expect(full).toBeTruthy();
-    expect(full).toHaveAttribute('aria-disabled', 'true');
-    // It can be pressed (it then says it is full), and the press chooses nothing.
-    await act(async () => { fireEvent.click(full!); });
+    expect((await places(dialog)).find((p) => /^New York/.test(p.text))).toMatchObject({ off: true, text: `New York ${order['where.full']}` });
+    await pressPlace(dialog, /New York/);
     expect(fx.made.every((m) => m.target.region !== 'us-nyc')).toBe(true);
-    expect(textOf(chosen(dialog))).toMatch(/^Automatic$/);
-    // The same hand-over of a location with room is taken (the guard refuses only Full).
-    const ok = radios(dialog).find((r) => /fi-hel/.test(r.value));
-    await act(async () => { fireEvent.click(ok!); });
+    expect(placeNow(dialog)).toMatch(/^Automatic/);
+    // The same press on a location with room is taken.
+    await pressPlace(dialog, /Helsinki/);
     await waitFor(() => expect(last().target.region).toBe('fi-hel'));
   });
 
   it('a request on its way keeps its location: a list that loses the choice mid-send drops nothing and makes no new attempt', async () => {
     const dialog = await openBuy();
-    await choose(dialog, /Helsinki, Finland/);
+    await choose(dialog, /Helsinki/);
     const att = last().att;
     let answer: (v: unknown) => void = () => undefined;
     att.confirm.mockImplementation(() => new Promise((res) => { answer = res; }));
@@ -335,7 +330,7 @@ describe('the live checkout and the chosen location', () => {
 
   it('a kept request names its location in "Send the same request again", on the line and in the dialog', async () => {
     const dialog = await openBuy();
-    await choose(dialog, /Helsinki, Finland/);
+    await choose(dialog, /Helsinki/);
     fx.attConfirm = { ok: false, reason: 'unknown' } as any;
     fx.attPending = true;
     await confirm(dialog);
@@ -364,7 +359,8 @@ describe('the live checkout and the chosen location', () => {
     fx.resume = 'fi-hel';
     const dialog = await openBuy();
     await waitFor(() => expect(last().target.region).toBe('fi-hel'));
-    await waitFor(() => expect(textOf(chosen(dialog))).toMatch(/Helsinki, Finland/));
+    await waitFor(() => expect(placeNow(dialog)).toBe('Helsinki'));
+    await waitFor(() => expect(within(dialog).getByRole('checkbox')).toBeChecked());
     expect(fx.forgot).toBe(1);
     expect(within(dialog).queryByText(strings['loc.reset'])).toBeNull();
   });
@@ -375,11 +371,11 @@ describe('the live checkout and the chosen location', () => {
       fx.resume = code;
       const dialog = await openBuy();
       await waitFor(() => expect(within(dialog).getByText(strings['loc.reset'])).toBeInTheDocument());
-      expect(textOf(chosen(dialog))).toMatch(/^Automatic$/);
+      expect(placeNow(dialog)).toMatch(/^Automatic/);
       expect(fx.made.every((m) => !('region' in m.target))).toBe(true);
       expect(fx.forgot).toBe(1);
       // The person's own choice afterwards clears the note.
-      await choose(dialog, /Frankfurt, Germany/);
+      await choose(dialog, /Frankfurt/);
       expect(within(dialog).queryByText(strings['loc.reset'])).toBeNull();
       const { cleanup } = await import('@testing-library/react');
       cleanup();
@@ -390,14 +386,14 @@ describe('the live checkout and the chosen location', () => {
     fx.resume = 'fi-hel';
     fx.regionsFetching = true;
     const dialog = await openBuy();
-    await choose(dialog, /Frankfurt, Germany/);
+    await choose(dialog, /Frankfurt/);
     await choose(dialog, /^Automatic/);
     expect(fx.forgot).toBeGreaterThan(0);
     const before = fx.made.length;
     // The read settles: the person's Automatic stays; the location from before Add funds is not put back.
     await act(async () => { fx.regionsFetching = false; fx.api.setConsent(true); });
     await act(async () => { fx.api.setConsent(false); });
-    expect(textOf(chosen(dialog))).toMatch(/^Automatic$/);
+    expect(placeNow(dialog)).toMatch(/^Automatic/);
     expect(fx.made.slice(before).every((m) => !('region' in m.target))).toBe(true);
   });
 
@@ -417,32 +413,29 @@ describe('the live checkout and the chosen location', () => {
 
   it('a refused location: ONE band (warn) says it, the focus is on the refused place in Location, which adds no line of its own, never "will be in"', async () => {
     const dialog = await openBuy();
-    await choose(dialog, /Helsinki, Finland/);
+    await choose(dialog, /Helsinki/);
     fx.attConfirm = { ok: false, reason: 'refused', definitive: true, kind: 'regionFull' } as any;
     fx.attError = { kind: 'regionFull', code: 'NO_PAID_CAPACITY_IN_REGION' };
     await confirm(dialog);
     const said = fill(strings['loc.refusedFullIn'], { place: 'Helsinki, Finland' });
     await within(dialog).findByText(said);
     // The re-read still lists Helsinki with room: the field must not promise the place just refused.
-    await waitFor(() => expect(radioOf(dialog, /Helsinki, Finland/)).toHaveFocus());
-    // Only its standing line: a server's place is for good.
-    expect(picker(dialog)).toHaveAccessibleDescription(buyStrings['where.fixed']);
+    await waitFor(() => expect(placeField(dialog)).toHaveFocus());
+    expect(within(placeLine(dialog)).queryByRole('status')).toBeNull();
     expect(within(dialog).getAllByText(/Choose another location/)).toHaveLength(1);
-    expect(dialog).not.toHaveTextContent('Plus in Helsinki, Finland');
     const band = dialog.querySelector('[data-band="notice"]')!;
     expect(band.innerHTML).toMatch(/warn/);
     expect(dialog.querySelectorAll('[data-band="notice"]').length).toBe(1);
     // Another choice clears the refusal's line, and the price names the new place.
-    await choose(dialog, /Frankfurt, Germany/);
-    expect(chosen(dialog).value).toBe('r:de-fra');
+    await choose(dialog, /Frankfurt/);
+    expect(placeNow(dialog)).toBe('Frankfurt');
+    expect(last().target.region).toBe('de-fra');
     await waitFor(() => expect(dialog.querySelector('[data-band="notice"]')).toBeNull());
-    expect(within(dialog).queryByText(said)).toBeNull();
-    await waitFor(() => expect(dialog).toHaveTextContent('Plus in Frankfurt, Germany'));
-  });
+    expect(within(dialog).queryByText(said)).toBeNull();  });
 
   it('a refused location the re-read now marks Full: the refusal is said once, not again by the price read', async () => {
     const dialog = await openBuy();
-    await choose(dialog, /Helsinki, Finland/);
+    await choose(dialog, /Helsinki/);
     const att = last().att;
     fx.attConfirm = { ok: false, reason: 'refused', definitive: true, kind: 'regionFull' } as any;
     fx.attError = { kind: 'regionFull', code: 'NO_PAID_CAPACITY_IN_REGION' };
@@ -456,7 +449,7 @@ describe('the live checkout and the chosen location', () => {
     expect(dialog.querySelector('[data-band="blocked"]')).toBeNull();
     // Drawn once as a Band; the closed Confirm keeps its reason for a screen reader and on hover, as every closed Confirm.
     expect(dialog.querySelectorAll('[data-band]').length).toBe(1);
-    expect(within(dialog).getByRole('button', { name: /^Buy Plus/ })).toHaveAttribute('aria-disabled', 'true');
+    expect(within(dialog).getByRole('button', { name: PAY.buy })).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('Automatic refused for no room: worded for Automatic (no "that location", no "choose another")', async () => {
@@ -472,17 +465,15 @@ describe('the live checkout and the chosen location', () => {
 
   it('a price for a chosen place that names no place it can read: Confirm shut, said, Check again reads it anew', async () => {
     const dialog = await openBuy();
-    await userEvent.click(radioOf(dialog, /Helsinki, Finland/));
+    await pressPlace(dialog, /Helsinki/);
     await waitFor(() => expect(last().target.region).toBe('fi-hel'));
     const att = last().att;
     let unread = true;
     att.quote.mockImplementation(async () => ({ action: 'purchase', charge_cents: 1200, price_cents_per_month: 1200, term_months: 1, billed_months: 1, free_months: 0, discount_percent: 0, list_cents: 1200, savings_cents: 0, effective_cents_per_month: 1200, available: true, region: unread ? null : { region: 'fi-hel', country: 'FI', city: 'Helsinki' } }));
     await act(async () => { fx.api.reload(); });
     await waitFor(() => expect(dialog.querySelector('[data-band="blocked"]')).toHaveTextContent(fill(strings['loc.unread'], { asked: 'Helsinki, Finland' })));
-    // The price names no place, so neither does its block.
-    expect(within(dialog).getByRole('group', { name: 'You pay now' })).not.toHaveTextContent('Helsinki');
-    await userEvent.click(within(dialog).getByRole('checkbox'));
-    expect(within(dialog).getByRole('button', { name: /^Buy Plus/ })).toHaveAttribute('aria-disabled', 'true');
+    expect(within(dialog).getByRole('checkbox')).toBeChecked();
+    expect(within(dialog).getByRole('button', { name: PAY.buy })).toHaveAttribute('aria-disabled', 'true');
     expect(att.confirm).not.toHaveBeenCalled();
     unread = false;
     await userEvent.click(within(dialog.querySelector('[data-band="blocked"]') as HTMLElement).getByRole('button', { name: strings['buy.checkAgain'] }));
@@ -500,21 +491,21 @@ describe('the live checkout and the chosen location', () => {
 
   it('a price that came back for another place than the one chosen: said as answered, Confirm shut, Check again reads it anew', async () => {
     const dialog = await openBuy();
-    await userEvent.click(radioOf(dialog, /Helsinki, Finland/));
+    await pressPlace(dialog, /Helsinki/);
     await waitFor(() => expect(last().target.region).toBe('fi-hel'));
     const att = last().att;
     let wrong = true;
     att.quote.mockImplementation(async () => ({ action: 'purchase', charge_cents: 1200, price_cents_per_month: 1200, term_months: 1, billed_months: 1, free_months: 0, discount_percent: 0, list_cents: 1200, savings_cents: 0, effective_cents_per_month: 1200, available: true, region: wrong ? { region: 'de-fra', country: 'DE', city: 'Frankfurt' } : { region: 'fi-hel', country: 'FI', city: 'Helsinki' } }));
     await act(async () => { fx.api.reload(); });
     await waitFor(() => expect(dialog.querySelector('[data-band="blocked"]')).toHaveTextContent(fill(strings['loc.mismatch'], { got: 'Frankfurt, Germany', asked: 'Helsinki, Finland' })));
-    expect(dialog).not.toHaveTextContent('Plus in Helsinki, Finland');
-    expect(within(dialog).getByText(fill(strings['loc.answerSays'], { place: 'Frankfurt, Germany' }))).toBeInTheDocument();
-    await userEvent.click(within(dialog).getByRole('checkbox'));
-    expect(within(dialog).getByRole('button', { name: /^Buy Plus/ })).toHaveAttribute('aria-disabled', 'true');
+    expect(placeLine(dialog)).toHaveTextContent(fill(strings['loc.answerSays'], { place: 'Frankfurt, Germany' }));
+    expect(within(dialog).getByRole('checkbox')).toBeChecked();
+    expect(within(dialog).getByRole('button', { name: PAY.buy })).toHaveAttribute('aria-disabled', 'true');
     expect(att.confirm).not.toHaveBeenCalled();
     wrong = false;
     await userEvent.click(within(dialog.querySelector('[data-band="blocked"]') as HTMLElement).getByRole('button', { name: strings['buy.checkAgain'] }));
-    await waitFor(() => expect(within(dialog).getByRole('group', { name: 'You pay now' })).toHaveTextContent('Plus in Helsinki, Finland'));
-    expect(dialog.querySelector('[data-band="blocked"]')).toBeNull();
+    await waitFor(() => expect(dialog.querySelector('[data-band="blocked"]')).toBeNull());
+    expect(placeLine(dialog)).not.toHaveTextContent('Frankfurt');
+    expect(placeNow(dialog)).toBe('Helsinki');
   });
 });

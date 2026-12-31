@@ -1,0 +1,8 @@
+{
+  "folder": "Folder",
+  "unread": "Folder ini tidak dapat dibaca saat ini, jadi tidak ada yang bisa dimasukkan ke dalamnya.",
+  "made": "{{name}} dibuat di {{folder}} di {{computer}}",
+  "going": "{{name}} menuju {{folder}} di {{computer}}",
+  "waits": "{{name}} menunggu: terlalu banyak unduhan berjalan di {{computer}}. Tab ini mengirimnya lagi dengan sendirinya.",
+  "unsure": "{{name}} mungkin sedang menuju {{folder}} di {{computer}}. Periksa di sana sebelum mengirimnya lagi."
+}

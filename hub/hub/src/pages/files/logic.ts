@@ -68,6 +68,8 @@ export interface Entry {
   type?: EntryType;
   /** A regular file's execute bit, a hint only (the exec decides); null when the listing gave no mode. */
   exec?: boolean | null;
+  /** How many versions of it the program's journal holds; absent when none. */
+  versions?: number;
 }
 export type EntryType = 'file' | 'dir' | 'symlink' | 'other';
 const typeOf = (v: unknown): EntryType | undefined => (v === 'file' || v === 'dir' || v === 'symlink' ? v : typeof v === 'string' ? 'other' : undefined);
@@ -155,7 +157,8 @@ export function listingOf(raw: unknown): Entry[] | null {
     const secs = count(x.modified);
     const type = typeOf(x.type);
     const exec = execHint(x.type, x.mode);
-    out.push({ name: x.name, dir: x.is_dir, size: x.is_dir ? null : count(x.size), modified: secs === null ? null : secs * 1000, lossy: x.name.includes(LOSSY), ...(type ? { type } : {}), ...(exec !== null ? { exec } : {}) });
+    const versions = x.is_dir ? null : count(x.revisions);
+    out.push({ name: x.name, dir: x.is_dir, size: x.is_dir ? null : count(x.size), modified: secs === null ? null : secs * 1000, lossy: x.name.includes(LOSSY), ...(versions ? { versions } : {}), ...(type ? { type } : {}), ...(exec !== null ? { exec } : {}) });
   }
   return out;
 }
@@ -258,7 +261,10 @@ const href = (q: Record<string, string>): string => {
  *  drawer's Open terminal here for its folder, which the person still confirms. Read once, then dropped (ReadActions). */
 export type PaneOpen = 'preview' | 'here';
 export const OPEN_KEY: Record<PaneKey, string> = { a: 'aopen', b: 'bopen' };
-export const paneOpenOf = (v: string | undefined): PaneOpen | null => (v === 'preview' || v === 'here' ? v : null);
+const AT_LINE = /^preview:([1-9]\d{0,6})$/;
+export const paneOpenOf = (v: string | undefined): PaneOpen | null => (v === 'here' ? v : v === 'preview' || AT_LINE.test(v ?? '') ? 'preview' : null);
+/** The line a preview was asked at (`aopen=preview:42`, from a link's `line=42`): it goes with the ask, so it is dropped with it. */
+export const openLineOf = (v: string | undefined): number | undefined => { const m = AT_LINE.exec(v ?? ''); return m ? Number(m[1]) : undefined; };
 /** A pane's exact computer (`acid` / `bcid`): a link that knows the computer's id (a chat's path link: the chat's bound
  *  computer) names it, and the pane resolves that id alone, never another computer with the same handle. It stays while
  *  the pane stays on that handle and goes with any move to another computer. */
@@ -268,14 +274,14 @@ const idOk = (v: string | null | undefined): v is string => !!v && /^[A-Za-z0-9_
 const nameOk = (v: string | undefined): v is string => !!v && v !== '.' && v !== '..' && !v.includes('/') && !v.includes('\0');
 
 /** `/files?computer=<handle>&path=<path>` (the computer page's link, and a chat's path link: `select=<name>` opens that
- *  row, `open=preview|here` asks the pane once, see PaneOpen) as pane A, or null when there is nothing to move. A link that
+ *  row, `open=preview|here` asks the pane once, see PaneOpen; `line=42` with a preview starts it there) as pane A, or null when there is nothing to move. A link that
  *  names the computer alone opens the folder the person last opened there, else its home folder; `path=/` is the top folder,
  *  and so is a row or an ask with no path. */
 export function startHref(search: Readonly<Record<string, string>>): string | null {
   const c = search.computer;
   if (!c) return null;
   // Pane A is replaced whole: its old computer, folder, view keys and ask go; pane B and the sort stay.
-  const drop = new Set<string>(['computer', 'path', 'select', 'open', 'cid', 'a', PATH_KEY.a, OPEN_KEY.a, ID_KEY.a, ...VIEW_KEYS.map((k) => 'a' + k)]);
+  const drop = new Set<string>(['computer', 'path', 'select', 'open', 'line', 'cid', 'win', 'a', PATH_KEY.a, OPEN_KEY.a, ID_KEY.a, ...VIEW_KEYS.map((k) => 'a' + k)]);
   const out: Record<string, string> = {};
   for (const [k, v] of Object.entries(search)) if (!drop.has(k)) out[k] = v;
   out.a = c;
@@ -288,7 +294,8 @@ export function startHref(search: Readonly<Record<string, string>>): string | nu
   if (sel) out.asel = sel;
   const ask = paneOpenOf(search.open);
   // Preview needs the row it opens; a folder's terminal needs none.
-  if (ask === 'here' || (ask === 'preview' && sel)) out[OPEN_KEY.a] = ask;
+  if (ask === 'here') out[OPEN_KEY.a] = ask;
+  else if (ask === 'preview' && sel) out[OPEN_KEY.a] = openLineOf(`preview:${search.line ?? ''}`) ? `preview:${search.line}` : ask;
   return href(out);
 }
 
@@ -300,7 +307,7 @@ export function paneHref(search: Readonly<Record<string, string>>, pane: PaneKey
   // The exact id stays only while the pane stays on the same handle and the move names no computer (a folder move); a
   // move that names one (paneTarget: by id for a handle two computers share, else null) replaces or drops it.
   const keepId = to.id === undefined && handle === search[pane];
-  const drop = new Set<string>([pane, PATH_KEY[pane], OPEN_KEY[pane], ...(keepId ? [] : [ID_KEY[pane]]), ...VIEW_KEYS.map((k) => pane + k)]);
+  const drop = new Set<string>([pane, PATH_KEY[pane], OPEN_KEY[pane], 'win', ...(keepId ? [] : [ID_KEY[pane]]), ...VIEW_KEYS.map((k) => pane + k)]);
   let placed = false;
   const place = () => {
     if (placed) return;
@@ -316,6 +323,13 @@ export function paneHref(search: Readonly<Record<string, string>>, pane: PaneKey
   }
   place();
   return href(out);
+}
+
+/** The address `to`, with the window `search` asks for, where the page itself moves on to the folder it opens with. A window
+ *  about a pane's own folder or file (files-a-..., files-b-...) is not kept: it was asked for another folder. */
+export function keepWindow(search: Readonly<Record<string, string>>, to: string): string {
+  const { win } = search;
+  return win && !/^files-[ab]-/.test(win) ? `${to}${to.includes('?') ? '&' : '?'}${new URLSearchParams({ win }).toString()}` : to;
 }
 
 /** A computer by its handle (name.last4), never by a bare id, and only while no other listed computer has the same

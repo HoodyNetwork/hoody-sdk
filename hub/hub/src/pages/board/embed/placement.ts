@@ -82,8 +82,7 @@ export const PLACEMENT: Readonly<Record<TileProgram, Placement>> = {
   notes: {
     sections: {
       opens: ['userId', 'nodeId', 'alias', 'modalNodeId'],
-      look: ['colorScheme', 'font'],
-      parts: ['sidebar', 'mode'],
+      look: ['colorScheme', 'font', 'sidebar', 'mode'],
     },
     advanced: [],
     pendingDesign: [],

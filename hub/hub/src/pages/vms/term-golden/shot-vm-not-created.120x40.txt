@@ -10,7 +10,7 @@
  Vault                 │    This VM was not created, so it has no settings.
                        │
 On atlas ▾             │
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

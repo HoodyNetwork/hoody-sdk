@@ -13,6 +13,7 @@ import { boot, R1, UID } from '@core/test/env';
 import type { Api } from './api';
 import { AiProvider, type AiCtx } from './parts/ctx';
 import { EndpointCreate, parseHolds } from './parts/EndpointStep';
+import lost_ from '@kit/states/lostAnswer.strings.en.json';
 import strings from './strings.en.json';
 
 const KEY = 'hub_ai_v1';
@@ -75,7 +76,7 @@ describe('a create hold with a long model list', () => {
     fireEvent.change(screen.getByLabelText(/^Address/), { target: { value: `${' '.repeat(600)}https://x.example/v1/ ` } });
     fireEvent.change(screen.getByLabelText(/^Models/), { target: { value: raw } });
     await userEvent.click(screen.getByRole('button', { name: strings['ep.add'] }));
-    expect(await screen.findByText(strings['ep.notConfirmed'])).toBeInTheDocument();
+    expect(await screen.findByText(lost_.title)).toBeInTheDocument();
     expect(customCreate).toHaveBeenCalledTimes(2);
     await settle();
     const stored = parseHolds(await storedForTests(KEY, R1));
@@ -86,7 +87,7 @@ describe('a create hold with a long model list', () => {
     expect([stored.c1?.plan.id, stored.c1?.plan.idem], 'the held plan is the one sent').toEqual([sentBody?.id, sentIdem]);
     view.unmount();
     render(step());
-    await waitFor(() => expect(screen.getByText(strings['ep.notConfirmed'])).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText(lost_.title)).toBeInTheDocument());
     expect(screen.getByLabelText(/^Models/), 'the form shows the held list').toHaveValue(names.join('\n'));
     await userEvent.click(screen.getByRole('button', { name: 'Check again' }));
     await waitFor(() => expect(provider, 'Check again reads the held plan, by its id').toHaveBeenCalledWith(sentBody?.id));

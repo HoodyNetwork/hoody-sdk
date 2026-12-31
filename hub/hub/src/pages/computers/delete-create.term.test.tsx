@@ -6,7 +6,9 @@
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
 import { act, focusedNode, queryAllByRole, queryAllByText, semanticsOf, type Role, type SemNode } from '../../term/prim/semantics';
+import { removeSends } from './fixtures';
 import strings from './strings.en.json';
+import { interpolate } from '@kit';
 
 let s: PageSession | null = null;
 afterEach(() => { s?.close(); s = null; });
@@ -31,29 +33,39 @@ const before = (key: string): string => key.split('{{')[0]!;
 
 test('120x40: Delete waits for the typed name, and Esc closes it with nothing deleted', async () => {
   s = await renderPage({ page: 'computers', path: '/computers', cols: 120, rows: 40 });
-  expect(await s.settle()).toContain('8 computers');
-  // The first row is atlas (as in opened.term.test.tsx).
-  await press(s, 'button', 'Row actions');
+  removeSends.length = 0;
+  const count = /\d+ computers/.exec(await s.settle())?.[0];
+  expect(count).toBeDefined();
+  await press(s, 'button', 'Row actions', queryAllByRole(tree(s), 'row', { name: /atlas/ })[0]);
   await press(s, 'menuitem' as Role, strings['menu.delete']);
-  const title = `${before(strings['delete.title'])}atlas`;
+  const title = strings['delete.title'].replace('{{name}}', 'atlas');
   expect(dialogs(s, 'alertdialog', title)).toHaveLength(1);
   expect(queryAllByText(tree(s), strings['delete.c1'])).not.toHaveLength(0);
   expect(queryAllByText(tree(s), strings['delete.c2'])).not.toHaveLength(0);
   // atlas keeps the agents' memory (its own agent says so), so the dialog names it too.
   await s.settle();
-  expect(queryAllByText(tree(s), strings['delete.c3'])).not.toHaveLength(0);
+  expect(queryAllByText(tree(s), interpolate(strings['delete.c3'], { name: 'atlas' }))).not.toHaveLength(0);
   // It opens on the typed field, never on the action.
   expect(focusedNode(tree(s))?.role).toBe('textbox');
   const go = () => queryAllByRole(dialogs(s!, 'alertdialog', title)[0]!.children, 'button', { name: strings['delete.go'] })[0];
   expect(go()).toBeDefined();
   expect(go()?.states.disabled).toBe(true);
-  await s.keys.type('atlas');
+  // Enter with nothing typed, and with a part of the name, deletes nothing.
+  await s.keys.press('enter');
+  await s.settle();
+  await s.keys.type('atla');
+  await s.keys.press('enter');
+  await s.settle();
+  expect(removeSends).toHaveLength(0);
+  expect(go()?.states.disabled).toBe(true);
+  await s.keys.type('s');
   await s.settle();
   expect(go()?.states.disabled).toBeUndefined();
   await s.keys.press('escape');
   await s.settle();
   expect(dialogs(s, 'alertdialog', title)).toHaveLength(0);
-  expect(s.frame).toContain('8 computers');
+  expect(s.frame).toContain(count!);
+  expect(removeSends).toHaveLength(0);
   clean(s);
 }, 240_000);
 

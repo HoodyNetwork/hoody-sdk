@@ -19,17 +19,16 @@ const appSection = (name: 'People' | 'Chats'): readonly ActStep[] => [
   { click: 'role=button[name="Setup"]' }, { click: `role=button[name="${name}"]` },
 ];
 
-// One address of Link and keys: a wide page opens its row's menu, a phone its line (the chat page's stands open there, so a
-// press on its address changes nothing).
-const DOOR = {
-  chat: 'css=#bot-link-addresses tr:has-text("Chat page") button[aria-label="Row actions"], [data-door="chat"] [dir="ltr"]',
-  openai: 'css=#bot-link-addresses tr:has-text("OpenAI-compatible") button[aria-label="Row actions"], [data-door="openai"] button[aria-expanded]',
-} as const;
+// The use of a link: segments on a wide page, a list on a phone. The browser's stands picked.
+const USE_OPENAI: readonly ActStep[] = [
+  { click: 'css=#bot-link-glance button[data-pick-field], #bot-link-glance [role="radio"]:has-text("OpenAI SDK")' },
+  { click: 'css=[role="dialog"] button:has-text("OpenAI SDK"), #bot-link-glance [role="radio"]:has-text("OpenAI SDK")' },
+];
 
 // Add of a ready-made Bot on atlas: its questions answered, then Add pressed.
 const ADD = '/ready/hoody/site-guard?drawer=add';
 const added = (...then: readonly ActStep[]): readonly ActStep[] => [
-  { fill: 'role=textbox[name=/^Which website/]', text: 'shop.example' }, { click: 'role=dialog >> role=button[name="Add"]' }, ...then,
+  { fill: 'role=textbox[name=/^Which website/]', text: 'my-app.example' }, { click: 'role=dialog >> role=button[name="Add"]' }, ...then,
 ];
 
 export default [
@@ -51,6 +50,10 @@ export default [
   { name: 'start-pending', state: 'startUnknown', act: [{ click: 'role=button[name="Start atlas"]' }, { waitFor: 'text=may have gone through' }, { click: 'role=button[name=/Check again/] >> visible=true' }, { waitFor: 'text=may have gone through' }] },
   { name: 'start-dismiss-confirm', state: 'startUnknown', act: [{ click: 'role=button[name="Start atlas"]' }, { waitFor: 'text=may have gone through' }, { click: 'role=button[name=/^Stop tracking/]' }, { waitFor: 'text=Stop tracking the change to atlas' }] },
   { name: 'list-partial', state: 'partial' },
+  // Scheduled runs that ended while nobody looked: the mark at each Bot, as cards and beside an open Bot (a terminal of 80 columns
+  // draws no list beside an open Bot, so the second names no text).
+  { name: 'list-reports', state: 'unseenReports', waitForText: 'Run failed', extra: ['1350-light', '390-dark'] },
+  { name: 'rail-reports', state: 'unseenReports', path: SEL },
   { name: 'read-stopped', state: 'readStopped', path: '?computer=c-atlas' },
   { name: 'read-starting', state: 'readStarting' },
   { name: 'read-attention', state: 'readAttention' },
@@ -86,7 +89,7 @@ export default [
   { name: 'list-privacy', state: 'chatsWaiting', extra: ['1350-light', '1350-dark', '390-dark'] },
   { name: 'list-error', state: 'error' },
   { name: 'list-loading', state: 'pending' },
-  { name: 'row-menu', path: '', click: "role=button[name='Row actions'] >> nth=2" },
+  { name: 'row-menu', path: '', click: "role=button[name='Row actions'] >> nth=1" },
   // The Bot: header, waiting card, tabs
   { name: 'bot-waiting-approve', state: 'waitingApprove', path: bot() },
   // A message waits behind the approval: the card and the Bot's row say so.
@@ -107,6 +110,7 @@ export default [
   { name: 'bot-idle', state: 'idle', path: bot() },
   { name: 'bot-working', state: 'working', path: bot() },
   { name: 'bot-paused', state: 'paused', path: bot() },
+  { name: 'bot-day-limit', state: 'dayLimit', path: bot() },
   { name: 'bot-needs-key', state: 'needsKey', path: bot() },
   { name: 'bot-auto-approve', state: 'autoApprove', path: bot() },
   // A Chief-like conversation in markdown (paragraphs, lists, code, a hidden key, HTML-looking text, Arabic).
@@ -170,11 +174,11 @@ export default [
   { name: 'key-secret', state: 'idle', path: bot('&tab=link&drawer=key'), click: 'Make key' },
   // Save as HTML with the new key, under its codes (web only: a terminal saves no file, so the hover makes it no terminal case).
   { name: 'key-save-html', state: 'idle', path: bot('&tab=link&drawer=key'), click: 'Make key', act: [{ hover: 'role=button[name="Save as HTML with this key"]' }], extra: ['390-dark'] },
-  { name: 'link-panic', state: 'idle', path: bot('&tab=link'), act: [{ click: 'css=#bot-link-addresses >> role=button[name="More actions"]' }, { click: 'role=menuitem[name=/Panic: turn the link off/]' }] },
-  { name: 'link-door', state: 'idle', path: bot('&tab=link'), act: [{ click: DOOR.openai }, { click: 'css=[role="menuitem"]:has-text("How to use the OpenAI-compatible address"), [data-door="openai"] button[aria-label^="How to use"]' }] },
-  { name: 'link-qr', state: 'idle', path: bot('&tab=link'), act: [{ click: DOOR.chat }, { click: 'css=[role="menuitem"]:has-text("How to use the Chat page address"), [data-door="chat"] button[aria-label^="How to use"]' }, { click: 'role=dialog >> role=button[name=/QR/i]' }] },
-  // The chat page row's menu: Save as HTML right after Open the chat page (web only, as key-save-html).
-  { name: 'link-save-html', state: 'idle', path: bot('&tab=link'), act: [{ click: DOOR.chat }, { hover: 'css=[role="menuitem"]:has-text("Save as HTML"), [data-door="chat"] button:has-text("Save as HTML")' }], extra: ['390-dark'] },
+  { name: 'link-panic', state: 'idle', path: bot('&tab=link'), act: [{ click: 'css=#bot-link-glance >> role=button[name="More actions"]' }, { click: 'role=menuitem[name=/Panic: turn the link off/]' }] },
+  { name: 'link-door', state: 'idle', path: bot('&tab=link'), act: [...USE_OPENAI, { click: 'css=[data-door="openai"] button[aria-label^="How to use"]' }] },
+  { name: 'link-qr', state: 'idle', path: bot('&tab=link'), act: [{ click: 'css=[data-door="chat"] button[aria-label^="How to use"]' },{ click: 'role=dialog >> role=button[name=/QR/i]' }] },
+  // Under the chat page's address: Save as HTML right after Open (web only, as key-save-html).
+  { name: 'link-save-html', state: 'idle', path: bot('&tab=link'), act: [{ hover: 'css=[data-door="chat"] button:has-text("Save as HTML")' }], extra: ['390-dark'] },
   // Chat apps
   { name: 'apps', state: 'idle', path: bot('&tab=apps') },
   { name: 'apps-none', state: 'noChannels', path: bot('&tab=apps') },
@@ -227,7 +231,7 @@ export default [
   { name: 'settings-behaviour', state: 'idle', path: bot('&settings=behaviour') },
   { name: 'settings-guardrails', state: 'idle', path: bot('&settings=guardrails') },
   { name: 'file-picture-card', state: 'botFilePicture', path: bot(), act: [{ waitFor: 'role=button[name="Open chart.png larger"]' }] },
-  { name: 'file-document-chip', state: 'botFileDocument', path: bot(), act: [{ waitFor: 'role=button[name="Download orders.csv"]' }] },
+  { name: 'file-document-chip', state: 'botFileDocument', path: bot(), act: [{ waitFor: 'role=button[name="Download errors.csv"]' }] },
   { name: 'file-expired-card', state: 'botFileExpired', path: bot(), waitForText: 'File expired' },
   // A conversation started before the lead had file tools: no attach, and the composer says a restart turns files on.
   { name: 'file-legacy-composer', state: 'botFilesLegacy', path: bot(), waitForText: 'Restarting the conversation turns them on' },
@@ -236,19 +240,20 @@ export default [
   { name: 'settings-files', state: 'botFiles', path: bot('&settings=files'), act: [{ waitFor: 'role=switch[name="Accept any file type from me"]' }] },
   // The Files tab: what a Bot shared, sixty of it, by task, none yet, copies kept no longer, its computer stopped, an old agent.
   { name: 'files-tab', state: 'shared', path: bot('&tab=files'), waitForText: 'banner.png' },
-  { name: 'files-tab-many', state: 'sharedMany', path: bot('&tab=files'), waitForText: 'shoe-green-12.png' },
+  { name: 'files-tab-many', state: 'sharedMany', path: bot('&tab=files'), waitForText: 'start-page-12.png' },
   { name: 'files-tab-none', state: 'sharedNone', path: bot('&tab=files'), waitForText: 'Ask for a first page' },
   { name: 'files-tab-lost', state: 'sharedLost', path: bot('&tab=files'), waitForText: 'old-banner.png' },
   { name: 'files-tab-stopped', state: 'sharedStopped', path: bot('&tab=files'), waitForText: 'banner.png' },
   { name: 'files-tab-old', state: 'sharedOld', path: bot('&tab=files'), waitForText: 'too old' },
   { name: 'settings-voice', state: 'idle', path: bot('&settings=voice') },
+  // Behaviour, at the old address of Advanced: the settings for programs are unfolded.
   { name: 'settings-advanced', state: 'idle', path: bot('&settings=advanced') },
-  // Helpers: as a new Bot has it (they use the Bot's model), with a model of their own, with a plan's model, and everything set under More for experts.
+  // Helpers: as a new Bot has it (they use the Bot's model), with a model of their own, with a plan's model, and with a model per task.
   { name: 'settings-helpers', state: 'idle', path: bot('&settings=workers'), extra: ['390-dark'] },
   { name: 'settings-helpers-own', state: 'workersOwn', path: bot('&settings=workers'), extra: ['390-dark'] },
   { name: 'settings-helpers-plan', state: 'workersClaude', path: bot('&settings=workers') },
   { name: 'settings-helpers-combined', state: 'workersCombined', path: bot('&settings=workers') },
-  { name: 'settings-helpers-experts', state: 'workersRouting', path: bot('&settings=workers'), act: [{ click: 'role=button[name=/^More for experts/]' }, { waitFor: 'role=button[name=/^Model for easy tasks/]' }] },
+  { name: 'settings-helpers-experts', state: 'workersRouting', path: bot('&settings=workers'), act: [{ waitFor: 'role=combobox[name=/^Model for easy tasks/]' }] },
   // Runs on: a Bot on Claude Code (haiku); one saved back to Hoody AI models whose conversation still runs on Claude Code; an agent too old to offer it;
   // the choice made on a Bot on Hoody AI models (the model field and what Claude Code needs there); a refused save.
   { name: 'settings-runs-claude', state: 'runsClaude', path: bot('&settings=runs'), extra: ['390-dark'] },
@@ -319,7 +324,7 @@ export default [
   { name: 'ready-add-proposed', state: 'readyProposed', path: ADD, act: [{ waitFor: 'text=The model proposed for this Bot' }] },
   { name: 'ready-add-two-computers', path: '/ready/hoody/backup-keeper?drawer=add', act: [{ waitFor: 'text=It needs 2 computers.' }] },
   { name: 'ready-add-alone', state: 'readyAlone', path: '/ready/hoody/backup-keeper?drawer=add', act: [{ waitFor: 'text=It needs a second computer' }], extra: ['390-dark'] },
-  { name: 'ready-add-field-error', path: ADD, act: [{ fill: 'role=textbox[name=/^Which website/]', text: 'my shop' }, { click: 'role=dialog >> role=button[name="Add"]' }, { waitFor: 'text=Enter a full web address' }] },
+  { name: 'ready-add-field-error', path: ADD, act: [{ fill: 'role=textbox[name=/^Which website/]', text: 'my app' }, { click: 'role=dialog >> role=button[name="Add"]' }, { waitFor: 'text=Enter a full web address' }] },
   { name: 'ready-add-working', state: 'readyWorking', path: ADD, act: added({ waitFor: 'text=Make the Bot' }) },
   { name: 'ready-add-unsure', state: 'readyUnsure', path: ADD, act: added({ waitFor: 'text=One step got no answer' }) },
   { name: 'ready-add-refused', state: 'readyRefused', path: ADD, act: added({ waitFor: 'text=Enter a full web address' }) },

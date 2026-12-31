@@ -5,7 +5,7 @@
 
  ─────────────────────────────────────────────────────────────────────────────█
  │ Ask production-build-runner-singapore-01 to…                           Ask █
- [Install or update coding agents] [↻ Start my apps after every restart]      █
+ [Install or update coding agents] [↻ Start my programs after every restart]  █
  [What is running on production-build-…?] [◷ Copy my home folder every night] █
  [Create a Bot that…]                                                         █
  ── Your computer ─────────────────────────────────────────────── View all › ─█

@@ -55,5 +55,7 @@
   "path.why.missing": "{{name}} has no such file or folder.",
   "path.why.refused": "{{name}} refused the check of this path.",
   "path.why.failed": "Couldn't check this path on {{name}}.",
-  "path.why.other": "On {{name}} this is not a file or folder."
+  "path.why.other": "On {{name}} this is not a file or folder.",
+  "mark.beside": "Open beside the chat",
+  "mark.newTab": "Open in a new tab"
 }

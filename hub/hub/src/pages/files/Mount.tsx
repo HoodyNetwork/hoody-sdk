@@ -15,7 +15,7 @@
 // its own WebClient service (part of desktop Windows, startup Manual, not started by default) and moves up to about
 // 50 MB by default; iOS Files' Connect to Server is SMB only; Ctrl+L opens the address bar on every GNOME Files; a click
 // in the empty area right of the path makes Dolphin's location bar editable. Commands use the kit CodeBlock lines: shown masked, Copy real.
-import { AddressText, AnatomySection, Button, CodeBlock, CopyButton, Dialog, Disclosure, Link, QrButton, Row, Stack, StepList, SubSection, SystemSteps, followPageLink, useGo, usePageLink, useStrings, webAddress, type MenuAction, type PageLink } from '@kit';
+import { AddressText, AnatomySection, Button, CodeBlock, CopyButton, Dialog, Disclosure, Link, QrButton, Row, RowNote, Stack, StepList, SubSection, SystemSteps, followPageLink, useGo, usePageLink, useStrings, webAddress, type MenuAction, type PageLink } from '@kit';
 import { maskAddress } from '@core';
 import { useState, type ReactNode } from 'react';
 import strings from './Mount.strings.en.json';
@@ -56,9 +56,9 @@ export function MountDialog({ name, url, pcHref, onClose }: { name: string; url:
   const t = useStrings(strings);
   const body = pcHref
     ? <>{t('mount.pc')} <Link href={pcHref} onPress={onClose}>{t('mount.pcLink')}</Link></>
-    : t('mount.lede');
+    : undefined;
   return (
-    <Dialog centered isOpen overlayId="files-mount" onOpenChange={(o) => { if (!o) onClose(); }} title={t('mount.title', { name })} body={body} size="xl" cancelLabel={t('mount.close')}>
+    <Dialog sign="laptop" centered isOpen overlayId="files-mount" onOpenChange={(o) => { if (!o) onClose(); }} title={t('mount.title', { name })} why={t('mount.lede')} body={body} size="xl" cancelLabel={t('mount.close')}>
       <MountSteps url={url} />
     </Dialog>
   );
@@ -81,13 +81,15 @@ export function DriveSection({ name, url }: { name: string; url: string }) {
 
 /** The network drive itself: the files address, the numbered steps for the system picked, and that the address is the
  *  key. The dialog's body and the section's. */
-function MountSteps({ url }: { url: string }) {
+export function MountSteps({ url, system }: { url: string; /** Chosen by whoever draws the steps; without it they ask. */ system?: 'mac' | 'windows' | 'linux' | 'phone' }) {
   const t = useStrings(strings);
   const davs = davsOf(url);
   const shown = maskAddress(url);
   const web = webAddress(url);
   return (
     <Stack>
+      {/* What this system gives (a Mac only reads); SystemSteps says it under its own choice. */}
+      {system ? <RowNote>{t(`mount.step.${system}`)}</RowNote> : null}
       <SubSection title={t('mount.addressLabel')} description={t('mount.key')}>
         <Row gap={1} wrap>
           <AddressText url={url} open name={t('mount.address')} />
@@ -96,7 +98,7 @@ function MountSteps({ url }: { url: string }) {
           <KeysLink />
         </Row>
       </SubSection>
-      <SystemSteps
+      {system === 'mac' ? <MacSteps /> : system === 'windows' ? <WindowsSteps /> : system === 'phone' ? <PhoneSteps /> : system === 'linux' ? (davs ? <LinuxSteps url={url} davs={davs} shown={shown} /> : null) : <SystemSteps
         label={t('mount.system')}
         systems={[
           { id: 'mac', label: t('mount.os.mac'), step: t('mount.step.mac'), more: <MacSteps /> },
@@ -104,7 +106,7 @@ function MountSteps({ url }: { url: string }) {
           { id: 'linux', label: t('mount.os.linux'), step: t('mount.step.linux'), more: davs ? <LinuxSteps url={url} davs={davs} shown={shown} /> : null },
           { id: 'phone', label: t('mount.os.phone'), step: t('mount.step.phone'), more: <PhoneSteps /> },
         ]}
-      />
+      />}
     </Stack>
   );
 }

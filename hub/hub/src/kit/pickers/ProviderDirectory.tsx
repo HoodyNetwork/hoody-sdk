@@ -19,16 +19,20 @@
 //     "Checked {age} ago. Couldn't check again." with Try again.
 import { providers } from '@core';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { SetRow, SetRows } from '../calm';
 import { Button, cx } from '../controls/Button';
 import { ListItemButton } from '../controls/ListItemButton';
 import { Band } from '../states/Band';
 import { useStrings } from '../strings';
-import { ModelPager } from './ModelListbox';
+import { ModelPager } from './ModelPager';
 import { PAGE, pageOf, pager, paged } from './modelPaging';
-import { howOf } from './modelViews';
+import { ageText, howOf } from './modelViews';
 import { usePickerFocus } from './pickerFocus.web';
 import { MembershipOptions, type Memberships } from './Memberships';
+import { ProviderFinder } from './ProviderFinder';
+import { isSearch, providerList } from './providerFind';
 import { ProviderMark } from './ProviderMark';
+import finderStrings from './ProviderFinder.strings.en.json';
 import strings from './ModelChooser.strings.en.json';
 import s from './ModelChooser.module.css';
 
@@ -73,6 +77,10 @@ export interface ProviderDirectoryProps {
   onPages?: (p: DirPages) => void;
   /** The evidence is an older answer kept after a failed read: the age band with Try again (`now`: the clock, tests). */
   stale?: { onRetry: () => void; now?: () => number };
+  /** Under the accounts and what needs attention: a search over every provider with a few well-known ones (ProviderFinder), then the
+   *  whole list and the other ways as quiet rows. The whole list opens in place, or `onAll` leads to the caller's own.
+   *  `query`: what is typed, where the caller keeps it; `endpointValue`: a few words beside the person's own endpoint. */
+  find?: { query?: { value: string; onChange: (query: string) => void }; onAll?: () => void; endpointValue?: string };
 }
 
 type T = ReturnType<typeof useStrings<typeof strings>>;
@@ -81,17 +89,13 @@ type Section = 'attention' | 'connected' | 'all';
 export type DirPages = Readonly<Record<Section, number>>;
 export const NO_PAGES: DirPages = { attention: 0, connected: 0, all: 0 };
 
+/** So many well-known ones stand under the search. */
+const FEW = 6;
+
 const nameOf = (p: DirProvider, word: string) => p.label || word;
 
-/** How long ago an answer came, in the chooser's words ("less than a minute", "5 min", "2 h"). */
-export function ageText(t: T, ms: number): string {
-  const min = Math.floor(ms / 60000);
-  if (min < 1) return t('age.now');
-  if (min < 60) return t('age.min', { count: min });
-  return t('age.hour', { count: Math.floor(min / 60) });
-}
-
-function stateWords(t: T, cat: providers.Catalogue | null, p: DirProvider, claudePlan: boolean, google?: boolean): string {
+/** What a provider needs, or how it stands, in words. */
+export function stateWords(t: T, cat: providers.Catalogue | null, p: DirProvider, claudePlan: boolean, google?: boolean): string {
   if (p.pay === 'included') return t('dir.included');
   if (p.state === 'not_checked') return t('dir.notChecked');
   if (p.state === 'stored') return t('dir.keyStored');
@@ -104,8 +108,11 @@ function stateWords(t: T, cat: providers.Catalogue | null, p: DirProvider, claud
 export const dirControlId = (base: string, kind: 'setup' | 'open' | 'row', providerId: string): string => `${base}-${kind}-${providerId.replace(/[^\w-]/g, '_')}`;
 
 /** Group providers by availability and setup state. */
-export function ProviderDirectory({ accounts: given, computer, evidence, purpose, verb, current, defaultSpec, offer, hasClaudePlan: claudePlan = false, hasGoogleAccount, providerWord, onSetup, onOpen, onOtherWay, locked, idBase = 'mc-dir', pages: givenPages, onPages, stale }: ProviderDirectoryProps) {
+export function ProviderDirectory({ accounts: given, computer, evidence, purpose, verb, current, defaultSpec, offer, hasClaudePlan: claudePlan = false, hasGoogleAccount, providerWord, onSetup, onOpen, onOtherWay, locked, idBase = 'mc-dir', pages: givenPages, onPages, stale, find }: ProviderDirectoryProps) {
   const t = useStrings(strings);
+  const tf = useStrings(finderStrings);
+  const [typed, setTyped] = useState('');
+  const [wholeList, setWholeList] = useState(false);
   const word = providerWord ?? t('mc.provider');
   const whole = useMemo(() => providers.directory(evidence, { purpose, verb, current, defaultSpec, offer }), [evidence, purpose, verb, current, defaultSpec, offer]);
   // A key that is stored but was never checked has no row beside its card, so the card says that it is there.
@@ -124,6 +131,21 @@ export function ProviderDirectory({ accounts: given, computer, evidence, purpose
   const others = (rows: DirProvider[]) => rows.filter((p) => !carded.includes(p.id));
   const dir = { ...whole, connected: others(whole.connected), suggested: others(whole.suggested), all: others(whole.all) };
   const cat = evidence.catalogue.state === 'ok' ? evidence.catalogue.value.cat : null;
+  const placed = carded.join(' ');
+  const attends = dir.attention.map((p) => p.id).join(' ');
+  const list = useMemo(() => {
+    const l = find ? providerList(evidence, placed.split(' '), purpose) : null;
+    // One that needs attention has its card above: only a search offers it a second time.
+    const free = (p: DirProvider) => !attends.split(' ').includes(p.id);
+    return l && { ...l, known: l.known.filter(free), rest: l.rest.filter(free) };
+  }, [!find, evidence, placed, purpose, attends]); // eslint-disable-line react-hooks/exhaustive-deps -- only whether there is a search
+  const query = find?.query ?? { value: typed, onChange: setTyped };
+  // Another computer has its own list: what was searched on the last one is no question here.
+  const at = evidence.scope.computer;
+  const [seenAt, setSeenAt] = useState(at);
+  if (seenAt !== at) { setSeenAt(at); setTyped(''); setWholeList(false); }
+  /** The way to the whole list: where it holds more than the few that stand here. */
+  const toWhole = !!list && list.all.length > 0 && !wholeList && !isSearch(query.value) && list.connected.length + list.rest.length > Math.min(FEW, list.known.length);
   const [own, setOwn] = useState<DirPages>(NO_PAGES);
   const pages = givenPages ?? own;
   const setPages = onPages ?? setOwn;
@@ -135,6 +157,10 @@ export function ProviderDirectory({ accounts: given, computer, evidence, purpose
   useLayoutEffect(() => {
     if (focusAsk) pf.toFirst(`${idBase}-rows-${focusAsk.section}`, 'button:not([disabled])');
   }, [focusAsk, idBase, pf]);
+  // The row that opened the whole list is gone: its search field takes the focus.
+  useLayoutEffect(() => {
+    if (wholeList) pf.toFirst(`${idBase}-find`, 'input');
+  }, [wholeList, idBase, pf]);
   const setPage = (k: Section, total: number, size: number, page: number) => {
     const pg = pager(total, size, page);
     setPages({ ...pages, [k]: pg.page });
@@ -208,24 +234,8 @@ export function ProviderDirectory({ accounts: given, computer, evidence, purpose
   const allTitle = t('dir.allCount', { count: dir.all.length });
   const allRows = pageOf(dir.all, PAGE.all, pages.all);
 
-  return (
-    <div ref={rootRef} className={cx(s.browser, s.directory)}>
-      {accounts && <MembershipOptions accounts={accounts} computer={computer} locked={locked} />}
-      {stale && evidence.catalogue.state === 'ok' && (
-        <Band
-          tone="warn"
-          size="table"
-          actions={
-            <Button variant="secondary" size="sm" onPress={stale.onRetry}>
-              {t('read.retry')}
-            </Button>
-          }
-        >
-          {t('read.age', { age: ageText(t, (stale.now ?? Date.now)() - evidence.at) })}
-        </Band>
-      )}
-      {!dir.available && <p className={s.state}>{t('dir.unavailable')}</p>}
-      {section('attention', t('dir.attention'), dir.attention, PAGE.attention, true)}
+  const lists = (
+    <>
       {section('connected', t('dir.connected'), dir.connected, PAGE.connected)}
       {section('suggested', t('dir.suggested'), dir.suggested, PAGE.suggested)}
       {dir.all.length > 0 && (
@@ -257,6 +267,10 @@ export function ProviderDirectory({ accounts: given, computer, evidence, purpose
           {pagerOf('all', t('dir.all'), dir.all.length, PAGE.all)}
         </section>
       )}
+    </>
+  );
+  const ways = (
+    <>
       {dir.other.length > 0 && (
         <section className={s.section} aria-labelledby={`${idBase}-h-other`}>
           <h4 id={`${idBase}-h-other`} className={s.sectionTitle}>
@@ -274,6 +288,44 @@ export function ProviderDirectory({ accounts: given, computer, evidence, purpose
           {locked && <p className={s.state}>{t('save.wait')}</p>}
         </section>
       )}
+    </>
+  );
+
+  return (
+    <div ref={rootRef} className={cx(s.browser, s.directory)}>
+      {accounts && <MembershipOptions accounts={accounts} computer={computer} locked={locked} />}
+      {stale && evidence.catalogue.state === 'ok' && (
+        <Band
+          tone="warn"
+          size="table"
+          actions={
+            <Button variant="secondary" size="sm" onPress={stale.onRetry}>
+              {t('read.retry')}
+            </Button>
+          }
+        >
+          {t('read.age', { age: ageText(t, (stale.now ?? Date.now)() - evidence.at) })}
+        </Band>
+      )}
+      {!dir.available && <p className={s.state}>{t('dir.unavailable')}</p>}
+      {section('attention', t('dir.attention'), dir.attention, PAGE.attention, true)}
+      {!find && lists}
+      {!find && ways}
+      {find && list && (
+        <div id={`${idBase}-find`}>
+          <ProviderFinder list={list} {...(wholeList ? {} : { few: FEW })} query={query.value} onQuery={query.onChange} how={(p) => stateWords(t, cat, p, claudePlan, hasGoogleAccount)} providerWord={word}
+            locked={locked} idOf={(id) => dirControlId(idBase, 'row', id)} onPick={onSetup} {...(dir.other.includes('endpoint') ? { onEndpoint: () => onOtherWay('endpoint') } : {})} />
+        </div>
+      )}
+      {find && (toWhole || dir.other.length > 0) && (
+        <SetRows label={t('dir.other')}>
+          {toWhole && list && <SetRow id="all" label={tf('all', { n: list.all.length })} value="" inside isDisabled={locked} onPress={find.onAll ?? (() => setWholeList(true))} />}
+          {dir.other.map((way) => (
+            <SetRow key={way} id={way} label={way === 'endpoint' ? t('dir.endpoint') : t('dir.claude')} value={way === 'endpoint' ? find.endpointValue ?? '' : ''} isDisabled={locked} onPress={() => onOtherWay(way)} />
+          ))}
+        </SetRows>
+      )}
+      {find && locked && <p className={s.state}>{t('save.wait')}</p>}
       <div role="status" aria-live="polite" className={s.srOnly}>
         {live}
       </div>

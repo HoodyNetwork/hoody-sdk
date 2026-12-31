@@ -10,7 +10,7 @@ import { type ReactElement, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { boot } from '@core/test/env';
 import { Switch } from '../forms/fields';
-import { Select } from '../forms/more';
+import { NumberField, Select } from '../forms/more';
 import { ConfirmDialog, Dialog } from './Overlays';
 
 vi.mock('../states/Toast', () => ({ showToast: () => 'k', closeToast: () => undefined }));
@@ -80,14 +80,14 @@ describe('focus never opens on a control hidden from people', () => {
     render(<WithSelect />);
     await frames();
     expect(active()?.tagName).toBe('BUTTON');
-    expect(active()?.getAttribute('aria-haspopup')).toBe('listbox');
+    expect(active()).toHaveAttribute('data-pick-field');
     expect(active()?.closest('[aria-hidden="true"]')).toBeNull();
   });
 
   it('a Select alone opens on its button too', async () => {
     render(<WithSelect field={false} />);
     await frames();
-    expect(active()?.getAttribute('aria-haspopup')).toBe('listbox');
+    expect(active()).toHaveAttribute('data-pick-field');
   });
 
   it('the rescue (the focused control goes away) never lands on the hidden <select>', async () => {
@@ -113,7 +113,7 @@ describe('focus never opens on a control hidden from people', () => {
       fireEvent.click(hide);
     });
     await frames();
-    expect(active()?.getAttribute('aria-haspopup')).toBe('listbox');
+    expect(active()).toHaveAttribute('data-pick-field');
     expect(active()?.closest('[aria-hidden="true"]')).toBeNull();
   });
 });
@@ -256,6 +256,22 @@ describe('Enter that is not a confirm', () => {
     await frames();
     await enter(screen.getByRole('textbox', { name: 'Name' }));
     expect(onPrimary).not.toHaveBeenCalled();
+  });
+
+  it('Enter in a number field presses the primary too, with the number that was just typed', async () => {
+    const got: number[] = [];
+    function Port() {
+      const [port, setPort] = useState(Number.NaN);
+      return (
+        <Dialog isOpen onOpenChange={() => undefined} title="Open" primaryLabel="Open" onPrimary={() => got.push(port)}>
+          <NumberField label="Number" value={port} onChange={setPort} />
+        </Dialog>
+      );
+    }
+    render(<Port />);
+    await frames();
+    await userEvent.type(screen.getByRole('textbox', { name: 'Number' }), '42{Enter}');
+    expect(got).toEqual([42]);
   });
 
   it('a field inside its own form submits that form, never the dialog primary', async () => {

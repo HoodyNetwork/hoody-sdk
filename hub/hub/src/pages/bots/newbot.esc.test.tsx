@@ -7,11 +7,11 @@ import { act, render, screen, userEvent, waitFor, within } from '@app/testing';
 import { CoreQueryProvider } from '@core';
 import { bump } from '@core/ctx';
 import kitStrings from '@kit/overlays/strings.en.json';
-import pickStrings from '@kit/pickers/ModelPick.strings.en.json';
 import { describe, expect, it, vi } from 'vitest';
 import type * as Data from './data';
 import { registerTargets, type Change, type Computer, type NewBotResult, type NewBotVars } from './data';
-import { NewBotDrawer } from './parts/NewBotDrawer';
+import { openMore, openMoreModels } from './newbot.testkit';
+import { NewBotWindow } from './parts/newbot2/NewBotWindow';
 import strings from './strings.en.json';
 
 // The drawer takes its computer's create from data.ts (useCreateBot): these cases hand it the stub instead.
@@ -29,13 +29,15 @@ async function mount() {
   h.create = create;
   closes = 0;
   registerTargets([{ id: atlas.id, project_id: 'p-1', server_name: atlas.server }]);
-  const ui = <NewBotDrawer open onClose={() => (closes += 1)} computers={[atlas]} realms={[]} bots={[]} models={[]} offer={undefined} initialComputer="c1" onOpenBot={() => undefined} />;
+  const ui = <NewBotWindow open onClose={() => (closes += 1)} computers={[atlas]} realms={[]} bots={[]} models={[]} offer={undefined} initialComputer="c1" onOpenBot={() => undefined} />;
   const router = createRouter({ routeTree: createRootRoute({ component: () => ui }), history: createMemoryHistory({ initialEntries: ['/bots'] }) });
   await act(async () => {
     render(<CoreQueryProvider><RouterProvider router={router} /></CoreQueryProvider>);
     await router.load();
   });
-  return screen.findByRole('dialog', { name: strings['newBot.title'] });
+  const d = await screen.findByRole('dialog', { name: strings['newBot.title'] });
+  await openMore(d);
+  return d;
 }
 const nameBox = (d: HTMLElement) => within(d).getByRole('textbox', { name: strings['newBot.name'] });
 async function typeName(d: HTMLElement, name: string) {
@@ -47,8 +49,7 @@ describe('New Bot: Escape', () => {
   it('in the model chooser goes back to the form: the drawer stays and the typed name with it', async () => {
     const d = await mount();
     await typeName(d, 'quiet-heron');
-    await userEvent.click(await within(d).findByRole('button', { name: pickStrings['row.more'] }, { timeout: 8000 }));
-    const chooser = await screen.findByRole('dialog', { name: strings['newBot.model.pick'] });
+    const chooser = await openMoreModels();
     await waitFor(() => expect(chooser.contains(document.activeElement)).toBe(true));
     await userEvent.keyboard('{Escape}');
     expect(closes).toBe(0);
@@ -63,8 +64,7 @@ describe('New Bot: Escape', () => {
       it(`in the model chooser, ${typed ? 'with a typed name' : 'with nothing typed'}, New Bot closes when the context ends (${reason})`, async () => {
         const d = await mount();
         if (typed) await typeName(d, 'quiet-heron');
-        await userEvent.click(await within(d).findByRole('button', { name: pickStrings['row.more'] }, { timeout: 8000 }));
-        await screen.findByRole('dialog', { name: strings['newBot.model.pick'] });
+        await openMoreModels();
         act(() => { bump('late'); });
         expect(closes).toBe(0);
         act(() => { bump(reason); });

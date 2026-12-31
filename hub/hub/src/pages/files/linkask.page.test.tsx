@@ -46,6 +46,21 @@ describe("a chat path link's ask", () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  it('a line starts the preview there, with the way to the top; past the end it is the whole file', async () => {
+    const { router, unmount } = await renderPage(page, { path: link('/srv/app', { select: 'server.js', open: 'preview', line: '5' }) });
+    const d = await screen.findByRole('dialog', { name: /server\.js/ }, { timeout: 5000 });
+    expect(await within(d).findByText(fill(strings['preview.fromLine'], { line: '5' }))).toBeInTheDocument();
+    await waitFor(() => expect(within(d).getByRole('figure').textContent).toMatch(/^const server = /));
+    await waitFor(() => expect(router.state.location.search).not.toHaveProperty('aopen'));
+    await userEvent.click(within(d).getByRole('button', { name: strings['preview.fromTop'] }));
+    await waitFor(() => expect(within(d).getByRole('figure').textContent).toMatch(/^import http/));
+    unmount();
+    await renderPage(page, { path: link('/srv/app', { select: 'server.js', open: 'preview', line: '900' }) });
+    const e = await screen.findByRole('dialog', { name: /server\.js/ }, { timeout: 5000 });
+    await waitFor(() => expect(within(e).getByRole('figure').textContent).toMatch(/^import http/));
+    expect(within(e).queryByText(fill(strings['preview.fromLine'], { line: '900' }))).toBeNull();
+  });
+
   it("asks Open with's Open terminal here for the folder, which still waits for the person", async () => {
     const { router } = await renderPage(page, { path: link('/srv/app', { open: 'here' }) });
     // Open with's own title for it names the folder ("Terminal in “app”"). Open with is its own chunk, loaded on first
@@ -248,7 +263,7 @@ describe("a chat path link's ask", () => {
     const label = fill(strings['pick.label'], { pane: strings['pane.a'] });
     await userEvent.click(within(pane).getByRole('button', { name: `${strings['pick.placeholder']} ${label}` }));
     const list = await screen.findByRole('dialog', { name: label });
-    const twins = within(list).getAllByText('atlas');
+    const twins = within(list).getAllByRole('option', { name: /^atlas\b/ });
     expect(twins).toHaveLength(2);
     await userEvent.click(twins[1]!);
     await waitFor(() => expect(router.state.location.search).toMatchObject({ a: 'atlas.00a1', acid: TWIN }));

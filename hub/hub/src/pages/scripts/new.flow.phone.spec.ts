@@ -25,13 +25,13 @@ async function footerTop(page: Page): Promise<number> {
 test('at 390, scrolled to the end, the step\'s last control is wholly above the footer', async ({ page }) => {
   await toWhat(page);
   await page.getByRole('textbox', { name: strings['flow.what.describe'] }).fill(LONG);
-  const last = page.getByRole('button', { name: strings[`new.ex.${EXAMPLES[EXAMPLES.length - 1]!}`] });
+  const last = page.getByRole('button', { name: strings['flow.what.moreExamples'] });
   // Scroll every scroller to its end, as a person swiping all the way down.
   await page.mouse.move(195, 400);
   for (let i = 0; i < 12; i++) await page.mouse.wheel(0, 600);
   await page.waitForTimeout(150);
   const box = await last.boundingBox();
-  expect(box, 'the last example is drawn').toBeTruthy();
+  expect(box, 'More ideas is drawn').toBeTruthy();
   expect(box!.y + box!.height, 'above the footer').toBeLessThanOrEqual(await footerTop(page));
 });
 
@@ -54,10 +54,13 @@ test('at 390, every control reached with Tab is brought into view above the foot
   await box.fill(LONG);
   await box.focus();
   const footer = page.getByRole('button', { name: strings['flow.continue'] }).locator('xpath=ancestor::*[contains(@class,"wizardFooter")][1]');
-  // Tab on from the description through the examples: each stop is checked where it lands, before the next key.
-  for (const id of EXAMPLES) {
+  // Tab on from the description through the other ways, the examples and More ideas: each stop is checked where it lands,
+  // before the next key.
+  for (const id of ['flow.what.ideaCard', 'flow.what.writeCard', ...EXAMPLES.slice(0, 3).map((x) => `new.ex.${x}` as const), 'flow.what.moreExamples'] as const) {
+    const chip = page.getByRole('button', { name: strings[id] });
     await page.keyboard.press('Tab');
-    const chip = page.getByRole('button', { name: strings[`new.ex.${id}`] });
+    // The box's own controls (the model, Send) come first.
+    for (let i = 0; i < 4 && id === 'flow.what.ideaCard' && !(await chip.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press('Tab');
     await expect(chip).toBeFocused();
     await page.waitForTimeout(100);
     const b = await chip.boundingBox();

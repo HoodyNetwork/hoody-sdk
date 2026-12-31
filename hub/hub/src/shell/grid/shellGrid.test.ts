@@ -21,14 +21,15 @@ interface Row {
 const HEIGHT = 900;
 const px = (s: string) => Number.parseFloat(s);
 
+/** The px of each track. The side bar and the top bar name the size they have where no look sets one; where one does, it counts. */
 function resolve(tracks: string[], measured: number[], total: number, v: Row['vars']): number[] {
   const fixed = tracks.map((t, i) => {
     if (t === 'minmax(0, 1fr)') return null;
     if (t === '0') return 0;
     if (t === 'auto') return measured[i] ?? 0;
-    if (t === 'var(--sidebar-w)') return px(v.sidebarW);
+    if (t === 'var(--sidebar-w, 242px)') return px(v.sidebarW);
     if (t === 'var(--sidebar-w-collapsed)') return px(v.railW);
-    if (t === 'var(--topbar-h)') return px(v.topbarH);
+    if (t === 'var(--topbar-h, 60px)') return px(v.topbarH);
     if (t === 'var(--dock-cur)') return px(v.dockCur);
     throw new Error(`unknown track ${t}`);
   });
@@ -79,7 +80,7 @@ describe('the renderer: tiers, precedence and the parts outside the grid', () =>
     const off = shellGrid(fullShell(), 'desktop', S());
     expect(on.areas).toBe(off.areas);
     expect(on.cols).toEqual(['var(--sidebar-w-collapsed)', 'minmax(0, 1fr)', '0']);
-    expect(off.cols).toEqual(['var(--sidebar-w)', 'minmax(0, 1fr)', '0']);
+    expect(off.cols).toEqual(['var(--sidebar-w, 242px)', 'minmax(0, 1fr)', '0']);
     expect(shellGrid(fullShell(), 'phone', S({ rail: true }))).toEqual(shellGrid(fullShell(), 'phone', S()));
   });
   it('the dock track is var(--dock-cur) only open + push + no focus', () => {

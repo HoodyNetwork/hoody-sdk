@@ -1,6 +1,6 @@
 /* The inline options panel: its title is a group heading, a step above the field labels under it; its actions close
    the form under a rule. */
-.panelTitle { margin: 0; font: var(--t-group); color: var(--hx-ink); }
+.panelTitle { margin: 0; font: var(--t-group); color: var(--hx-title); }
 .panelFoot { padding-block-start: var(--sp-3); border-block-start: var(--bw) solid var(--hx-line); }
 .strip { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); padding: var(--sp-2) var(--sp-3); border-block-end: var(--bw) solid var(--hx-line); font: var(--t-small); color: var(--hx-muted); }
 

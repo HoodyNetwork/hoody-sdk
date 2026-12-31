@@ -1,16 +1,19 @@
 // Vitest: Referral credit as a ledger. Available is the one big amount; On hold, Reversed and Owed are rows of
 // the kit Ledger named "Credit details", whose amount is its own cell (end-aligned, tabular numerals), each the API's
-// string as usdText shows it, never computed. The hold and refund hint stays visible with the release day in On hold's
-// note. Withdrawal is a fact under the ledger (a Referrer) or the section's Withdraw… action (a Creator).
+// string as usdText shows it, never computed. On hold's note carries the release day and the way to the answer that explains
+// the hold, reviews and refunds. Withdrawal is a fact under the ledger (a Referrer) or the section's Withdraw… action (a Creator).
 import { describe, expect, it } from 'vitest';
 import { renderPage, screen, within } from '@app/testing';
+import { answerLines } from '@kit/layouts/faq.testing';
+import { MEMBER } from './fixtures';
+import { releaseDay } from './logic';
 import page from './page';
 import strings from './strings.en.json';
 
 const T = 8000;
 const ledger = async (state?: string) => {
   await renderPage(page, { path: '/referrals', ...(state ? { state } : {}) });
-  await screen.findByText(strings['credit.available'], undefined, { timeout: T });
+  await screen.findByText(strings['credit.n.ready'], undefined, { timeout: T });
   return document.querySelector(`dl[aria-label="${strings['credit.ledger']}"]`) as HTMLElement;
 };
 const row = (dl: HTMLElement, term: string) => within(dl).getByText(term, { selector: 'dt' }).parentElement as HTMLElement;
@@ -28,20 +31,19 @@ describe('Referral credit ledger', () => {
     expect(within(dl).queryByText(strings['credit.owed'], { selector: 'dt' })).toBeNull();
   });
 
-  it('a release day: the date, the hold and refund hint, and the "Why credit is held" FAQ peek, all under On hold', async () => {
+  it('a release day: the date and "Why credit is held" under On hold, whose answer says that a review or a refund can change it', async () => {
     const dl = await ledger();
     const hold = row(dl, strings['credit.pending']);
-    expect(within(hold).getByText('Next credit due Dec 3')).toBeInTheDocument();
-    expect(within(hold).getByText(strings['credit.releaseNote'], { exact: false })).toBeInTheDocument();
-    expect(within(hold).getByText(strings['credit.holdWhy'])).toBeInTheDocument();
+    expect(within(hold).getByText(`Next credit due ${releaseDay(MEMBER.next_release_at)}`)).toBeInTheDocument();
+    expect(within(hold).getByRole('link', { name: strings['credit.holdWhy'] }).getAttribute('href')).toMatch(/faq-hold$/);
+    expect(answerLines(strings['faq.hold.a'])).toContain('A review can delay it, and refunds can take it back');
   });
 
-  it('on hold without a release date: no date line, but the hold and refund hint and its FAQ peek stay', async () => {
+  it('on hold without a release date: no date line, but the way to the answer stays', async () => {
     const dl = await ledger('heldNoDate');
     const hold = row(dl, strings['credit.pending']);
     expect(amountOf(hold)).toHaveTextContent(/^\$8\.00$/);
     expect(within(hold).queryByText(/Next credit due/)).toBeNull();
-    expect(within(hold).getByText(strings['credit.releaseNote'], { exact: false })).toBeInTheDocument();
     expect(within(hold).getByText(strings['credit.holdWhy'])).toBeInTheDocument();
   });
 
@@ -82,14 +84,14 @@ describe('Referral credit ledger', () => {
   ])('Available (%s) shows %s whole as its own stat, never muted', async (state, text) => {
     await ledger(state);
     const credit = document.getElementById('referral-credit') as HTMLElement;
-    const caption = within(credit).getByText(strings['credit.available']);
+    const caption = within(credit).getByText(strings['credit.n.ready']);
     // The stat: the smallest box around the caption that holds a value before it.
     let stat: HTMLElement | null = caption.parentElement;
     while (stat && stat !== credit && stat.firstElementChild?.contains(caption)) stat = stat.parentElement;
     expect(stat && stat !== credit).toBe(true);
     const value = stat!.firstElementChild as HTMLElement;
     expect(value.textContent).toBe(text);
-    expect(stat!.textContent).toBe(`${text}${strings['credit.available']}`);
+    expect(stat!.textContent).toBe(`${text} ${strings['credit.n.ready']}`);
     expect(value.className).not.toMatch(/muted/);
     if (state === 'oddMoney') expect(within(credit).queryByText(/Next credit due/)).toBeNull();
   });

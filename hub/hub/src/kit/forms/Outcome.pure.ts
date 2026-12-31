@@ -65,8 +65,8 @@ export function useCheck(onCheck: CheckFn | undefined, checking?: boolean): [boo
  * person is elsewhere. Shown again, the toast it opened closes once the place shows the outcome inline (`inline`: false
  * while the place renders without it, a branch with no outcome line) or the outcome is no longer unknown, so it never
  * closes with the unknown left nowhere; a later hide replaces it rather than adding a second one.
- * `subject`: what the change was to ("the alias of Production"); the toast's title names it (Toast.tsx copy policy).
- * Without one the title is the kit's bare "This may have gone through" (listed as known copy in states/Toast.calls.test.ts).
+ * `subject`: what the change was to ("the alias of Production"); the toast's first sentence names it. The title is the one
+ * every missing answer has, "This may have gone through" (listed as known copy in states/Toast.calls.test.ts).
  * Returns `settled()`: the place proved the outcome and is about to go (a pick that closes it): no toast opens when
  * it goes, and one it opened closes. Called at once, before the place goes, since an effect may not run first.
  */
@@ -138,8 +138,9 @@ export function usePendingToast(outcome: OutcomeLike | null, onCheck: CheckFn | 
         // again that proved the outcome, shut()), the context watch goes with it.
         const id = showToast({
           tone: 'unknown',
-          title: named ? t('outcome.toastTitleOf', { subject: named }) : t('outcome.toastTitle'),
-          body: t('outcome.toastBody'),
+          title: t('outcome.toastTitle'),
+          // The words of the bar in the window (states/LostAnswer): what was sent, then what Check again does.
+          body: [named ? t('outcome.toastTitleOf', { subject: named }) : t('outcome.toastBody'), check ? t('outcome.toastOnly') : ''].filter(Boolean).join(' '),
           ...(check ? { action: { label: t('outcome.check'), onAction: () => check() } } : {}),
           ...(facts ? { details: facts } : {}),
         });

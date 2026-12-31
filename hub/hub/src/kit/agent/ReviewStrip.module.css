@@ -47,20 +47,34 @@
   display: inline-flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--sp-1) var(--sp-2);
+  gap: var(--sp-1) var(--sp-4);
   min-inline-size: 0;
+  overflow-x: clip;
   color: var(--hx-muted);
   font-variant-numeric: tabular-nums;
 }
 
+/* The dot stands in the gap before a fact: one that starts a line has it outside the box, where it is cut off. */
+.meta > * { position: relative; }
+
 .meta > * + *::before {
   content: '·' / '';
-  margin-inline-end: var(--sp-2);
+  position: absolute;
+  inset-inline-start: calc(-1 * var(--sp-4));
+  inline-size: var(--sp-4);
+  text-align: center;
 }
 
 .note { margin: 0; color: var(--hx-muted); }
 
 .stopNote { margin: 0; color: var(--hx-ink); }
+
+.doors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  padding-block-start: var(--sp-1);
+}
 
 .end {
   display: inline-flex;
@@ -94,7 +108,7 @@
   gap: var(--sp-1) var(--sp-2);
 }
 
-.findingTitle { color: var(--hx-ink); font: var(--t-body-strong); }
+.findingTitle { color: var(--hx-title); font: var(--t-body-strong); }
 
 .where { color: var(--hx-muted); font: var(--t-mono); }
 

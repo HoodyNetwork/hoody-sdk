@@ -1,0 +1,15 @@
+{
+  "docs": "Baca selengkapnya di dokumentasi",
+  "http": "Semuanya HTTP",
+  "http.tip": "Setiap terminal, file, desktop, dan aplikasi di komputer Anda memiliki alamat web sendiri. Anda yang menentukan siapa yang dapat membukanya.",
+  "api": "API dan SDK lengkap",
+  "api.tip": "Buat komputer, jalankan perintah, dan baca file dari kode Anda sendiri, dengan HTTP API, TypeScript SDK, atau CLI.",
+  "agents": "Siap untuk agen",
+  "agents.tip": "Claude Code, Codex, dan agen Anda sendiri dapat bekerja di komputer Anda, dengan Hoody Skill, CLI, atau SDK.",
+  "root": "Linux dengan root",
+  "root.tip": "Setiap komputer adalah mesin Linux dengan hak penuh. Instal apa pun yang Anda mau, termasuk Docker.",
+  "folders": "Berbagi folder antar komputer",
+  "folders.tip": "Pakai folder dari satu komputer di komputer lain. Hanya untuk paket berbayar dan server fisik.",
+  "pay": "Kartu atau kripto",
+  "pay.tip": "Anda mengisi dompet dengan kartu atau kripto. Perpanjangan diambil dari sana dan tidak pernah ditagihkan ke kartu Anda. Free tidak memerlukan kartu."
+}

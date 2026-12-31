@@ -21,6 +21,8 @@
 //     adds a Bot tile {project, computer, realm, bot}; then "External address": "Web address" (a web tile is tied to no computer) and, for a
 //     running computer, "Connect over SSH". Their forms go back to this step. Last, under the list: "Apps", the apps
 //     launcher itself (below).
+//   - Steps 1 and 2 are one scroll with a list of its parts beside it (PickerRail): the programs, the apps, the pages of the
+//     Hub (no computer needed), the Bots, and what comes from outside. Typed words are looked for in all of them.
 //   - Step 3 lists the sessions known for that computer and program (on any Board or in recents, at least program-1),
 //     "New session" (the next free number) and "Open by number" (a form with the number, prefilled with that
 //     next number, and an optional name; the tile is exactly the number typed, within sessionNumber.ts's rules; a
@@ -75,26 +77,36 @@
 //     PUBLISHER.NAME and an optional name. Either adds a code tile (code-1) on the extension-only view through the
 //     catalogue's own checks (extensionParams), named after the extension (its NAME part for a typed id). Nothing is
 //     installed from here. A computer that stops while the list is open says so; the typed form stays.
-import { AnatomySection, CardGrid, PickCard, SideTabs, StatusPill, SubSection, Tabs, useIsPhone, useMedia } from '@kit';
+import { AnatomySection, CardGrid, PickCard, StatusPill, SubSection, type TilePage, useIsPhone, useMedia } from '@kit';
+import { ComputerPick } from '../../../kit/pick';
+import { PickerRail, type RailPart } from './PickerRail';
+import { RowCard, ShotCard, type ShotName } from './Shot';
 import { TileMark } from './TileMark';
+import { programSigns } from './programSigns';
+import { sessionName } from './tileInfo.pure';
 import { FrameBody } from './FrameBody';
-import { FreePlanAvailability, Band, Button, ComputerLetter, ComputerStatePill, useComputerChoice, useComputerStateWord, useComputerStateWords, EmptyState, ErrorState, formatRelative, Icon, lazyPanel, matchesSearch, Notice, NumberField, Outcome, SearchField, Skeleton, TextField, showToast, useContributions, type IconName, openOutside as openInBrowser } from '@kit';
+import { SignText, FreePlanAvailability, Band, Button, ComputerLetter, ComputerStatePill, useComputerChoice, useComputerStateWord, useComputerStateWords, EmptyState, ErrorState, formatRelative, Icon, lazyPanel, matchesSearch, Notice, NumberField, SearchField, Skeleton, TextField, showToast, useContributions, usePageTiles, type IconName, openOutside as openInBrowser, type PixelSignName } from '@kit';
 import { useConversationList } from '@kit';
-import { BOARD_BROWSER_IDS, computerShownState, computerState, type ComputerShownState, errorInfo, useComputerBots, useRealms } from '@core';
-import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode, type Ref } from 'react';
+import { BOARD_BROWSER_IDS, botKeyOf, capture, computerShownState, computerState, type ComputerShownState, errorInfo, useComputerBots, useRealms } from '@core';
+import { useCallback, useId, useInsertionEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type Ref } from 'react';
 import { githubKey, loadLauncher, type FindOutcome, type Placement } from '../../apps/links';
 import { idTail } from '../../ai/links';
+import { links as botLinks } from '../../bots/links';
+import { links as computerLinks } from '../../computers/links';
+import { hubPageTile } from '../hubPage.pure';
 import { convTile, convTileUrl, hubOrigin, newConvTile, openTile } from '../links';
 import { CATALOG, oneSession, startView, TILE_PROGRAMS, type TileProgram } from '../embed/catalog';
 import { handleOf, type BoardComputer } from '../computers';
 import { useComputerExtras } from '../extras';
 import { nextFree, sshOfSession, useLiveSessions, type SshTo, type TermSession } from '../termSessions';
 import { notesLink, useNotebooks, useNotesPages, type Notebook } from '../notesPages';
-import { extensionParams, useCodeExtensions } from '../codeExtensions';
+import { extensionIdOf, extensionParams, useCodeExtensions } from '../codeExtensions';
 import { cleanName, NAME_MAX, webUrl, type Tile, type TileRef } from '../model/boards';
 import { numberProblem, sessionMax } from '../sessionNumber';
+import { tileOfPlace } from './AppsLine';
 import { BrowserForm } from './BrowserForm';
-import { browserUp, startBrowser } from './browserStart';
+import { prepareBrowser } from './prepareBrowser';
+import { browserUp } from './browserStart';
 import { OUTSIDE_BROWSER, framedHere, openOutside, outsideHost } from './outside';
 import { VmCard, vmRowDesc } from './VmCard';
 import type { OnDirty } from './formDirty';
@@ -102,6 +114,7 @@ import { SshForm, type SshPrefill } from './SshForm';
 import type { Power } from './lifecycle';
 import { HeldCard, type HeldFromLink } from './Tile';
 import { TileCard } from './TileCard';
+import { ComputerStart } from './ComputerStart';
 import { NotesNew } from './NotesNew';
 import { useT, type T } from './text';
 import s from './board.module.css';
@@ -125,7 +138,8 @@ export interface PickerProps {
   onBoard: readonly TileRef[];
   /** The canonical links (links.ts convTileUrl) of the chats on that Board: a listed chat among them reads "On this Board". */
   onBoardChats?: readonly string[];
-  start?: { step: PickerStep; computer?: string; program?: TileProgram; ssh?: SshPrefill };
+  /** `tab`: the way it opens on. `app`: an app of that computer to open at once (its key on the Apps page's shelf). */
+  start?: { step: PickerStep; computer?: string; program?: TileProgram; ssh?: SshPrefill; tab?: 'bots' | 'apps' | 'pages'; app?: string };
   /** The selected realm's name, or null in All realms (the no-computers text). */
   realmName: string | null;
   /** Goes to the Computers page; null when this load cannot get there. */
@@ -138,14 +152,16 @@ export interface PickerProps {
   power?: (c: BoardComputer | null) => Power | null;
   /** The page that sent a held change, as the tiles link it (computerLinks.ts). */
   heldFrom?: (pw: Power | null, c: BoardComputer | null) => HeldFromLink | null;
-  /** The host is the wide Add a program dialog: a computer's kinds stand in a rail beside their groups. Left out (a
-   * narrower dialog): they are a strip over them. */
-  roomy?: boolean;
+  /** The computer the page is on: the picker opens on what it offers, and its dropdown chooses another. Left out (or
+   *  not in the list): the picker asks for the computer first. */
+  current?: string | undefined;
   /** Removing one Recent entry and clearing them all. Left out: Recent shows picks only. */
   onRecent?: { drop: (t: TileRef) => void; clear: () => void };
   /** A form of several fields (SSH, a browser with options, a new page) was filled in, or is no longer: what holds the picker open asks
    *  before it closes. One function for as long as the picker shows. */
   onDirty?: OnDirty;
+  /** A missing coding agent was given to the computer's agent to install: what holds the picker closes, so that chat is seen. */
+  onInstall?: () => void;
 }
 
 /** A pick's view the person did not choose: `startView`, the program's start view, which the picker gives every pick of
@@ -153,6 +169,16 @@ export interface PickerProps {
  *  (a Notes page, the whole Notes app, an extension, a Recent pick as kept). */
 export interface PickHow { startView?: true }
 
+/** The Hub pages people add most, in named groups, each with its picture and one short line; the others follow them. With no
+ *  computer chosen, the page of all computers stands where the chosen one's page would. */
+const PAGE_GROUPS = [
+  { id: 'computer', pages: ['computers', 'logs', 'files', 'schedules'] },
+  { id: 'work', pages: ['home', 'notes', 'mail', 'browsers'] },
+  { id: 'account', pages: ['account', 'billing', 'notifications', 'keys'] },
+] as const satisfies readonly { id: string; pages: readonly string[] }[];
+const PAGE_SHOT: Readonly<Record<string, ShotName>> = {
+  this: 'computer', computers: 'computer', logs: 'logs', files: 'files', schedules: 'schedules', home: 'home', notes: 'notes', mail: 'mail', browsers: 'browsers', account: 'account', billing: 'billing', notifications: 'notifications', keys: 'keys',
+};
 /** The programs a tile can open, each with the view a new tile starts on: one with none is not offered. */
 const OFFERED = TILE_PROGRAMS.flatMap((p) => { const view = startView(CATALOG, p); return view === undefined ? [] : [{ program: p, view }]; });
 // A Browser pick uses the full display. Its tile menu opens the kit’s Fit and Viewport controls.
@@ -160,18 +186,36 @@ const viewOf = (p: TileProgram): string | undefined => OFFERED.find((o) => o.pro
 
 const PROGRAM_ICON: Record<TileProgram, IconName> = { terminal: 'terminal', display: 'display', files: 'kit-files', browser: 'browser', code: 'kit-code', sqlite: 'kit-sqlite', notes: 'kit-notes' };
 
-/** `state` marks a computer's row: the Hub's computer row (its letter in `color`, `desc` where it runs, its state in words). */
-interface Row { id: string; name: string; meta?: string; state?: ComputerShownState; desc?: string; icon?: IconName; color?: string; act: () => void; remove?: () => void; kit?: boolean }
-/** The kinds a computer's step shows one at a time ('all': every kind's hits while searching). */
-type BrowseTab = 'all' | 'programs' | 'ports' | 'bots' | 'addresses' | 'apps' | 'recent' | 'github';
-const BROWSE_ICON: Record<BrowseTab, IconName> = { all: 'search', programs: 'programs', ports: 'port', bots: 'bot', addresses: 'link', apps: 'apps', recent: 'history', github: 'github' };
-interface Group { title?: string; rows: Row[]; cat?: BrowseTab; key?: string }
+/** `state` marks a computer's row, whose `id` is "c:" and the computer's own: the Hub's computer row (its letter in `color`, `desc` where it runs, its state in words). */
+interface Row { id: string; name: string; meta?: string; state?: ComputerShownState; desc?: string; icon?: IconName; color?: string; act: () => void; remove?: () => void; kit?: boolean; sign?: PixelSignName; bot?: string; /** The line of its small card, where `desc` is a sentence; null: none. */ short?: string | null; /** A Hub page's group. */ part?: string }
+/** A computer's step is one list; only From GitHub (the library and any repository's address) is a place of its own.
+ *  'bots', 'apps' and 'pages' are where a caller wants the list to open. */
+type BrowseTab = 'list' | 'bots' | 'apps' | 'pages' | 'github';
+/** The parts of the one scroll, as the list beside it names them. */
+const SECTIONS = ['programs', 'computers', 'apps', 'pages', 'bots', 'more'] as const;
+type Section = (typeof SECTIONS)[number];
+const SECTION_OF: Readonly<Record<string, Section>> = { kit: 'programs', recent: 'programs', computers: 'computers', pages: 'pages', bots: 'bots', more: 'more', ports: 'more', scripts: 'more' };
+const sectionOf = (g: { key?: string | undefined }): Section | undefined => (g.key === undefined ? undefined : SECTION_OF[g.key]);
+/** `cat` marks a group of a computer's one list. */
+interface Group { title?: string; rows: Row[]; cat?: true; key?: string }
 
-export function Picker({ computers, failed, complete = true, error, onRetry, recents, known, onBoard, onBoardChats, start, realmName, onComputers, onPick, programsOnly = false, power, heldFrom, onRecent, roomy, onDirty }: PickerProps) {
+/** The programs as cards with a picture, the ones people put on a Board most first. */
+const SHOT_ORDER: readonly ShotName[] = ['browser', 'terminal', 'agent', 'display', 'code', 'files', 'notes', 'sqlite'];
+const shotOf = (id: string): ShotName | undefined => SHOT_ORDER.find((n) => id === 'p:' + n);
+const shotRank = (id: string) => { const i = SHOT_ORDER.findIndex((n) => id === 'p:' + n); return i < 0 ? SHOT_ORDER.length : i; };
+
+export function Picker({ computers, failed, complete = true, error, onRetry, recents, known, onBoard, onBoardChats, start, realmName, onComputers, onPick, programsOnly = false, power, heldFrom, onRecent, current, onDirty, onInstall }: PickerProps) {
   const t = useT();
   const listId = useId();
   const [step, setStep] = useState<PickerStep>(start?.step ?? 'computer');
   const [computerId, setComputerId] = useState<string | undefined>(start?.computer);
+  // Opened with no start of its own: the page's computer, as soon as the list holds it, once.
+  const [auto, setAuto] = useState(!start && !programsOnly);
+  if (auto && step === 'computer' && current !== undefined && computers?.some((c) => c.id === current)) {
+    setAuto(false);
+    setComputerId(current);
+    setStep('program');
+  }
   const [program, setProgram] = useState<TileProgram | undefined>(start?.program);
   // Web address and Connect over SSH opened from step 2: the handle of the computer they were opened from,
   // kept as picked (not looked up again), so their crumbs and Back return there and SSH runs from that computer
@@ -182,7 +226,16 @@ export function Picker({ computers, failed, complete = true, error, onRetry, rec
   const [appKey, setAppKey] = useState(0);
   const [q, setQ] = useState('');
   const [cursor, setCursor] = useState(0);
-  const [tab, setTab] = useState<BrowseTab>('programs');
+  const [tab, setTab] = useState<BrowseTab>(start?.tab ?? 'list');
+  // The part of the scroll being read (PickerRail), and the scrolling box.
+  const [section, setSection] = useState<string | undefined>(start?.tab);
+  const scrollBox = useRef<HTMLDivElement>(null);
+  // From GitHub opens at its top, wherever the scroll stood; Back finds the part again (PickerRail).
+  useLayoutEffect(() => { if (tab === 'github' && scrollBox.current) scrollBox.current.scrollTop = 0; }, [tab]);
+  const [shelfCount, setShelfCount] = useState<{ on: string; count: number } | null>(null);
+  const onShelf = useCallback((count: number) => { if (computerId !== undefined) setShelfCount({ on: computerId, count }); }, [computerId]);
+  // The app the caller asked for: the launcher opens it once and empties this.
+  const askedApp = useRef(start?.app);
   const [appCounts, setAppCounts] = useState<{ apps: number; recent: number; ready: number | null; outcome: FindOutcome; q: string } | null>(null);
   // From GitHub: the repository its Ready step shows (a pasted address's, or the one picked in the library).
   const [ghKey, setGhKey] = useState<string | undefined>(undefined);
@@ -191,7 +244,6 @@ export function Picker({ computers, failed, complete = true, error, onRetry, rec
   const [ghText, setGhText] = useState('');
   const [ghCount, setGhCount] = useState<number | null>(null);
   const browseEl = useRef<HTMLDivElement>(null);
-  const railVariant = !!roomy;
   const phone = useMedia('(max-width: 639px)');
   // A phone's full-screen sheet (the kit's own judgement): the frame takes its whole height.
   const sheet = useIsPhone();
@@ -230,7 +282,7 @@ export function Picker({ computers, failed, complete = true, error, onRetry, rec
   const chatRealm = selectedRealm === 'all' ? 'global' : selectedRealm;
   const convAt = step === 'conv' && running && computer ? { project: computer.project_id, id: computer.id, name: computer.name, ...(computer.server_name ? { server: computer.server_name } : {}) } : null;
   const convs = useConversationList(convAt, chatRealm);
-  const go = (next: PickerStep) => { if (step === 'app') setAppKey((k) => k + 1); setStep(next); setCursor(0); setTab('programs'); setQ(''); setUrl(''); setLabel(''); setTried(false); };
+  const go = (next: PickerStep) => { askedApp.current = undefined; setSection(undefined); if (step === 'app') setAppKey((k) => k + 1); setAuto(false); setStep(next); setCursor(0); setTab('list'); setGhKey(undefined); setQ(''); setUrl(''); setLabel(''); setTried(false); };
 
   // An ssh session picked by number keeps its destination (host, user and port as the computer lists them), so the
   // tile is gated like one made by Connect over SSH. An ssh session the computer lists without a user cannot be
@@ -246,23 +298,7 @@ export function Picker({ computers, failed, complete = true, error, onRetry, rec
     browserStarting.current = true;
     void (async () => {
       try {
-        const up = await browserUp(c, session);
-        if (!stillOpen.current) return;
-        const label = t('tile.name', { program: p, session });
-        if (up === null) showToast({ title: t('browser.readFailed', { name: label }), tone: 'info' });
-        if (up === 'down') {
-          const result = await startBrowser(c, session, { start: true, showBrowser: true, noViewport: true });
-          if (!stillOpen.current) return;
-          if (result !== 'started') {
-            const check = { label: t('outside.check'), onAction: () => browserUp(c, session).then((u) => u === 'up') };
-            if ('pending' in result) showToast({
-              title: t('browser.unknown', { name: label }),
-              tone: 'unknown' /* noDetails: the browser's start receipt did not arrive */,
-              action: check,
-            });
-            else showToast({ title: t('browser.pickFailed', { name: label }), tone: 'error', details: errorInfo(result.cause), action: check });
-          }
-        }
+        await prepareBrowser(c, session, () => stillOpen.current, t);
         if (stillOpen.current) place();
       } finally {
         browserStarting.current = false;
@@ -316,6 +352,7 @@ export function Picker({ computers, failed, complete = true, error, onRetry, rec
     if (outsideBusy) return;
     const { host, pc } = to;
     setOutsideBusy(true);
+    const from = capture();
     void openOutside(pc, raw).then((r) => {
       setOutsideBusy(false);
       const tile: TileRef = { project: pc.project_id, computer: pc.id, program: 'browser', session: OUTSIDE_BROWSER, view: viewOf('browser')!, ...(name ? { name } : {}) };
@@ -327,13 +364,14 @@ export function Picker({ computers, failed, complete = true, error, onRetry, rec
         showToast({
           title: r.pending === 'start' ? t('outside.pending.start', v) : t('outside.pending.open', v),
           tone: 'unknown' /* noDetails: the answer was lost on its way back; there is no rejection to show */,
-          action: { label: t('outside.check'), onAction: () => browserUp(pc, OUTSIDE_BROWSER).then((u) => u === 'up') },
+          action: { from, label: t('outside.check'), onAction: () => browserUp(pc, OUTSIDE_BROWSER).then((u) => u === 'up') },
         });
         place(tile);
         return;
       }
-      // Nothing opened: the web tile's card is placed, and the toast opens the address in a new tab of this browser.
-      const newTab = { label: t('tile.openNew'), onAction: () => { openInBrowser(raw); } };
+      // Nothing opened: the web tile's card is placed, and the toast opens the address in a new tab of this browser. That
+      // reaches no computer and no realm, so its button stays after a switch.
+      const newTab = { from: 'any' as const, label: t('tile.openNew'), onAction: () => { openInBrowser(raw); } };
       showToast(r.cause !== undefined
         ? {
           title: r.failed === 'read' ? t('outside.failed.read', v) : r.failed === 'start' ? t('outside.failed.start', v) : t('outside.failed.open', v),
@@ -350,29 +388,52 @@ export function Picker({ computers, failed, complete = true, error, onRetry, rec
     });
   };
   // A launch, once answered: its terminal or display as a program tile, its web page as an http port tile.
-  const placeApp = (p: Placement) => {
-    if (!computer) return;
-    if (p.kind === 'port') onPick({ project: computer.project_id, computer: computer.id, protocol: 'http', port: p.port, ...(p.path ? { path: p.path } : {}) });
-    else pickTile(computer, p.kind, p.session);
+  const placeApp = (p: Placement, _key: string, app?: string) => {
+    if (computer) onPick(tileOfPlace(computer, p, app), p.kind !== 'port' && viewOf(p.kind) !== undefined ? { startView: true } : undefined);
   };
 
   const stateWord = useComputerStateWord();
   const choice = useComputerChoice();
   // Where a computer runs, its server's name included.
   const placeOf = (c: BoardComputer) => choice(c).place ?? '';
+  // Every page of the Hub this load has, as a tile of its own; the chosen computer's page first. Where the page goes on from
+  // there (a Bot's chat, one computer's log) is chosen in the tile, which remembers it.
+  const hubPages = usePageTiles()?.pages;
+  const pageRows = (on: BoardComputer | null): Row[] => {
+    const row = (id: string, name: string, path: string, sign: PixelSignName, desc: string, part?: string): Row[] => {
+      const tile = hubPageTile(hubOrigin(), path, name);
+      return tile ? [{ id: 'l:' + id, name, desc, sign, act: () => onPick(tile), ...(part === undefined ? { short: null } : { part }) }] : [];
+    };
+    const list = hubPages ?? [];
+    const own = on && list.some((x) => x.id === 'computers') ? row('this', on.name, computerLinks.item(handleOf(on)), 'computer', t('picker.page.this'), 'computer') : [];
+    const named = PAGE_GROUPS.flatMap((g) => g.pages.flatMap((id) => (id === 'computers' && own.length ? [] : list.filter((x) => x.id === id).map((x) => ({ x, part: g.id })))));
+    const rest = list.filter((x) => !named.some((n) => n.x === x));
+    return [
+      ...own,
+      ...named.flatMap(({ x, part }) => row(x.id, x.title, x.path, x.sign, t('picker.page.' + x.id), part)),
+      ...rest.flatMap((x: TilePage) => row(x.id, x.title, x.path, x.sign, t('picker.pageAny'))),
+      // Searched, the page of each Bot of the computer counts too (its own settings open there).
+      ...(q.trim() && on && list.some((x) => x.id === 'bots') ? (bots.bots ?? []).flatMap((b) => row(`bot-${b.realm}~${b.id}`, b.name, botLinks.item(botKeyOf(on.id, b.realm, b.id)), 'bot', t('picker.pageBot'))) : []),
+    ];
+  };
   const groups = useMemo((): Group[] => {
+    // Both first steps offer these: an address typed into the search, and the tiles used last on any computer.
+    const typed: Group[] = typedUrl ? [{ key: 'typed', cat: true, title: t('picker.web'), rows: [{ id: 'u:typed', name: outsideTo(typedUrl) ? t('picker.openOutside', { host: outsideTo(typedUrl)!.host, computer: outsideTo(typedUrl)!.pc.name }) : t('picker.openUrl', { url: typedUrl }), icon: 'link' as IconName, act: () => openWeb(typedUrl) }] }] : [];
+    const rec = q ? [] : recents.slice(0, 5).filter((r) => computers?.some((c) => c.id === r.computer));
+    const recent: Group[] = rec.length ? [{ key: 'recent', cat: true, title: t('picker.recent'), rows: [
+      ...rec.map((r): Row => ({ id: 'r:' + r.computer + r.program + r.session, name: sessionName(t, r.program, r.session), desc: t('tile.label', { name: t('program.' + r.program), computer: nameOf(r.computer) }), icon: PROGRAM_ICON[r.program], sign: programSigns[r.program], act: () => onPick(r), ...(onRecent ? { remove: () => onRecent.drop(r) } : {}) })),
+      // Clear is an option of the list (a listbox holds options only), after the picks.
+      ...(onRecent ? [{ id: 'r:clear', name: t('picker.recentClear'), icon: 'trash' as IconName, act: () => onRecent.clear() }] : []),
+    ] }] : [];
     if (step === 'computer') {
       const list = (computers ?? []).filter((c) => matchesSearch([c.name], q));
-      const rec = q ? [] : recents.slice(0, 5).filter((r) => computers?.some((c) => c.id === r.computer));
+      const pages: Group = { key: 'pages', cat: true, title: t('picker.pages'), rows: programsOnly ? [] : pageRows(null).filter((r) => matchesSearch([r.name, r.desc ?? ''], q)) };
       return [
-        ...(typedUrl ? [{ key: 'typed', title: t('picker.web'), rows: [{ id: 'u:typed', name: outsideTo(typedUrl) ? t('picker.openOutside', { host: outsideTo(typedUrl)!.host, computer: outsideTo(typedUrl)!.pc.name }) : t('picker.openUrl', { url: typedUrl }), icon: 'link' as IconName, act: () => openWeb(typedUrl) }] }] : []),
-        ...(rec.length ? [{ key: 'recent', title: t('picker.recent'), rows: [
-          ...rec.map((r): Row => ({ id: 'r:' + r.computer + r.program + r.session, name: t('tile.name', { program: r.program, session: r.session }), desc: t('tile.label', { name: t('program.' + r.program), computer: nameOf(r.computer) }), icon: PROGRAM_ICON[r.program], act: () => onPick(r), ...(onRecent ? { remove: () => onRecent.drop(r) } : {}) })),
-          // Clear is an option of the list (a listbox holds options only), after the picks.
-          ...(onRecent ? [{ id: 'r:clear', name: t('picker.recentClear'), icon: 'trash' as IconName, act: () => onRecent.clear() }] : []),
-        ] }] : []),
+        ...typed,
+        ...recent,
         { key: 'computers', title: q ? t('picker.computersOf', { n: list.length, count: computers?.length ?? 0 }) : t('picker.computersCount', { count: computers?.length ?? 0 }), rows: list.map((c) => ({ id: 'c:' + c.id, name: c.name, state: computerShownState(c), meta: stateWord(computerShownState(c)), desc: placeOf(c), ...(c.color ? { color: c.color } : {}), kit: true, act: () => { setComputerId(c.id); go('program'); } })) },
-        // With no computer to choose, a web tile (tied to none) is still a pick here; otherwise it is at step 2.
+        // A page of the Hub needs no computer. With none to choose, a web tile (tied to none) is a pick here too; otherwise it is at step 2.
+        pages,
         ...(!programsOnly && !computers?.length ? [{ key: 'other', title: t('picker.other'), rows: [{ id: 'o:web', name: t('picker.web'), desc: t('picker.webDesc'), icon: 'link' as IconName, act: () => { setExtFrom(null); go('link'); } }] }] : []),
       ];
     }
@@ -443,44 +504,46 @@ export function Picker({ computers, failed, complete = true, error, onRetry, rec
       // A program with one instance per computer (files, sqlite) has no sessions: picking it finishes (<program>-1).
       // Agent: the computer's conversations (step 'conv'), never a program tile; only while a provider can list chats.
       const agentRow: Row[] = !programsOnly && computer && convs.available ? [{ id: 'p:agent', name: t('program.agent'), desc: t('program.agent.desc'), icon: 'agent', act: () => { setProgram(undefined); go('conv'); } }] : [];
-      const progs = { rows: [...agentRow, ...OFFERED.map(({ program: p }) => ({ id: 'p:' + p, name: t('program.' + p), desc: t('program.' + p + '.desc'), icon: PROGRAM_ICON[p], act: () => {
+      const progs = { rows: [...agentRow, ...OFFERED.map(({ program: p }) => ({ id: 'p:' + p, name: t('program.' + p), desc: t(!programsOnly && (p === 'files' || p === 'notes') ? 'picker.here.' + p : 'program.' + p + '.desc'), icon: PROGRAM_ICON[p], act: () => {
         if (p === 'notes' && computer && !programsOnly) { setProgram(p); go('notes'); }
         else if (oneSession(CATALOG, p) && computer) pickTile(computer, p, 1);
         else { setProgram(p); go('session'); }
       } }))] };
+      if (!programsOnly) progs.rows.sort((a, b) => shotRank(a.id) - shotRank(b.id));
       if (!computer) return [progs];
       const at = { project: computer.project_id, computer: computer.id };
       // This computer's Bots once read (none while reading; a failed read is one Try again row, never "no Bots").
       const botRows: Row[] = !botsOf ? [] : bots.failed
         ? [{ id: 'q:retry', name: t('picker.botsFailed'), desc: t('picker.botsRetry'), icon: 'reload' as IconName, act: bots.retry }]
-        : (bots.bots ?? []).map((b) => ({ id: 'q:' + b.realm + '~' + b.id, name: b.name, desc: t('picker.botDesc'), icon: 'hoody-bots' as IconName, act: () => onPick({ ...at, realm: b.realm, bot: b.id }) }));
+        : (bots.bots ?? []).map((b) => ({ id: 'q:' + b.realm + '~' + b.id, name: b.name, desc: t('picker.botDesc'), icon: 'hoody-bots' as IconName, bot: b.name, short: null, act: () => onPick({ ...at, realm: b.realm, bot: b.id }) }));
       const ports = extras.ports ?? [];
       const scripts = extras.scripts ?? [];
       const isRunning = computerState(computer.status) === 'running';
-      // More: one of the editor's extensions on its own (a running computer); Virtual machine: what this
-      // computer's server allows, running or not, nothing launches from it yet. (The chats are under Agent.)
+      // Something else: a web address, ssh to another host and a program from GitHub (a running computer), one of the
+      // editor's extensions on its own (a running computer), and Virtual machine: what this computer's server allows,
+      // running or not, nothing launches from it yet. (The chats are under Agent.)
       const more: Row[] = programsOnly ? [] : [
-        ...(isRunning ? [{ id: 'a:extension', name: t('picker.extension'), desc: t('picker.extensionDesc'), icon: 'extension' as IconName, act: () => { setProgram(undefined); go('extension'); } }] : []),
-        { id: 'a:vm', name: t('picker.vm'), desc: vmRowDesc(computer.vm, t), icon: 'hoody-kit' as IconName, act: () => { setProgram(undefined); go('vm'); } },
-      ];
-      const external: Row[] = programsOnly ? [] : [
-        { id: 'o:web', name: t('picker.web'), desc: t('picker.webDesc'), icon: 'link' as IconName, act: () => { setExtFrom(handleOf(computer)); go('link'); } },
+        { id: 'o:web', name: t('picker.web'), desc: t('picker.webDesc'), short: t('picker.short.web'), icon: 'link' as IconName, act: () => { setExtFrom(handleOf(computer)); go('link'); } },
         // ssh runs from a running computer: this one, chosen in the form.
-        ...(isRunning ? [{ id: 'o:ssh', name: t('picker.ssh'), desc: t('picker.sshDesc'), icon: 'terminal' as IconName, act: () => { setExtFrom(handleOf(computer)); go('ssh'); } }] : []),
+        ...(isRunning ? [{ id: 'o:ssh', name: t('picker.ssh'), desc: t('picker.sshDesc'), short: t('picker.short.ssh'), icon: 'terminal' as IconName, act: () => { setExtFrom(handleOf(computer)); go('ssh'); } }] : []),
+        ...(appsLive ? [{ id: 'gh:open', name: t('browse.tab.github'), desc: t('browse.github.pick'), short: t('picker.short.github'), icon: 'github' as IconName, act: () => { setQ(''); setCursor(0); setGhKey(undefined); setTab('github'); } }] : []),
+        ...(isRunning ? [{ id: 'a:extension', name: t('picker.extension'), desc: t('picker.extensionDesc'), short: t('picker.short.extension'), icon: 'extension' as IconName, act: () => { setProgram(undefined); go('extension'); } }] : []),
+        { id: 'a:vm', name: t('picker.vm'), desc: vmRowDesc(computer.vm, t), short: t('picker.short.vm'), icon: 'hoody-kit' as IconName, act: () => { setProgram(undefined); go('vm'); } },
       ];
       // The one search field of this step keeps the rows whose name or line has the words (the Apps search them too).
       const all: Group[] = [
-        programsOnly ? progs : { ...progs, title: t('picker.kit'), cat: 'programs', key: 'kit' },
-        { title: t('picker.more'), rows: more, cat: 'programs', key: 'more' },
-        { title: t('picker.ports'), cat: 'ports', key: 'ports', rows: ports.map((x) => ({ id: 'h:' + x.port, name: t('tile.port', { port: x.port }), desc: x.name || t('picker.portDesc'), icon: 'port' as IconName, act: () => onPick({ ...at, protocol: 'http' as const, port: x.port }) })) },
-        { title: t('picker.scripts'), cat: 'ports', key: 'scripts', rows: scripts.map((path) => ({ id: 'x:' + path, name: path, desc: t('picker.scriptDesc'), icon: 'scripts' as IconName, act: () => onPick({ ...at, protocol: 'exec' as const, port: 1, path }) })) },
-        { title: t('picker.bots'), rows: botRows, cat: 'bots', key: 'bots' },
-        { title: t('picker.external'), rows: external, cat: 'addresses', key: 'external' },
+        programsOnly ? progs : { ...progs, title: t('picker.kit'), cat: true, key: 'kit' },
+        ...(programsOnly ? [] : recent),
+        { title: t('picker.pages'), rows: programsOnly ? [] : pageRows(computer), cat: true, key: 'pages' },
+        { title: t('picker.bots'), rows: botRows, cat: true, key: 'bots' },
+        { title: t('picker.more'), rows: more, cat: true, key: 'more' },
+        { title: t('picker.ports'), cat: true, key: 'ports', rows: ports.map((x) => ({ id: 'h:' + x.port, name: t('tile.port', { port: x.port }), desc: x.name || t('picker.portDesc'), icon: 'port' as IconName, act: () => onPick({ ...at, protocol: 'http' as const, port: x.port }) })) },
+        { title: t('picker.scripts'), cat: true, key: 'scripts', rows: scripts.map((path) => ({ id: 'x:' + path, name: path, desc: t('picker.scriptDesc'), short: null, icon: 'scripts' as IconName, act: () => onPick({ ...at, protocol: 'exec' as const, port: 1, path }) })) },
       ];
       // A GitHub address in the field: installing that repository is the first result (a running computer's launcher).
       const repo = appsLive ? githubKey(q) : null;
-      const fromGitHub: Group = { title: t('browse.tab.github'), cat: 'github', key: 'github', rows: repo ? [{ id: 'gh:address', name: t('browse.github.install', { repo }), desc: t('browse.github.installDesc', { computer: computer.name }), icon: 'github' as IconName, act: () => { setQ(''); setCursor(0); setGhText(''); setGhKey(repo); setTab('github'); } }] : [] };
-      return q ? [fromGitHub, ...all.map((g) => ({ ...g, rows: g.rows.filter((r) => matchesSearch([r.name, r.desc ?? ''], q)) }))] : all;
+      const fromGitHub: Group = { title: t('browse.tab.github'), cat: true, key: 'github', rows: repo ? [{ id: 'gh:address', name: t('browse.github.install', { repo }), desc: t('browse.github.installDesc', { computer: computer.name }), icon: 'github' as IconName, act: () => { setQ(''); setCursor(0); setGhText(''); setGhKey(repo); setTab('github'); } }] : [] };
+      return q ? [...typed, fromGitHub, ...all.map((g) => ({ ...g, rows: g.rows.filter((r) => matchesSearch([r.name, r.desc ?? ''], q)) }))] : all;
     }
     if (!computer || !program) return [{ rows: [] }];
     const mine = (x: TileRef) => x.computer === computer.id && x.program === program;
@@ -493,15 +556,15 @@ export function Picker({ computers, failed, complete = true, error, onRetry, rec
       key: 'sessions',
       title: t('picker.sessions'),
       rows: [
-        ...sessions.map((n) => ({ id: 's:' + n, name: t('tile.name', { program, session: n }), desc: factsLine(facts.get(n)), icon: PROGRAM_ICON[program], meta: onBoard.some((x) => mine(x) && x.session === n) ? t('picker.onBoard') : undefined, act: () => pickTile(computer, program, n, undefined, facts.get(n)?.sshTo) })),
-        ...(next === null ? [] : [{ id: 's:new', name: t('picker.newSession'), desc: t('picker.newSessionDesc', { name: t('tile.name', { program, session: next }) }), icon: 'plus' as IconName, act: () => pickTile(computer, program, next) }]),
+        ...sessions.map((n) => ({ id: 's:' + n, name: sessionName(t, program, n), desc: factsLine(facts.get(n)), icon: PROGRAM_ICON[program], sign: programSigns[program], meta: onBoard.some((x) => mine(x) && x.session === n) ? t('picker.onBoard') : undefined, act: () => pickTile(computer, program, n, undefined, facts.get(n)?.sshTo) })),
+        ...(next === null ? [] : [{ id: 's:new', name: t(program === 'display' ? 'picker.newDesktop' : 'picker.newSession'), desc: t('picker.newSessionDesc', { name: sessionName(t, program, next) }), icon: 'plus' as IconName, act: () => pickTile(computer, program, next) }]),
         // A new browser with options: a running computer only, and a number the Board may start.
         ...(program === 'browser' && running && !programsOnly && browserNext(computer.id) !== null ? [{ id: 's:browser', name: t('picker.newBrowser'), desc: t('picker.newBrowserDesc'), icon: 'sliders' as IconName, act: () => go('browser') }] : []),
         ...(programsOnly ? [] : [{ id: 's:named', name: t('picker.byNumber'), desc: t('picker.byNumberDesc'), icon: 'pen' as IconName, act: () => { go('name'); setNum(next ?? 1); } }]),
       ],
     }];
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step, computers, q, recents, known, onBoard, onBoardChats, computer, program, t, extras.ports, extras.scripts, botsOf, bots.bots, bots.failed, bots.retry, programsOnly, live, notebooks.rows, notebook, notesPages.pages, notesPages.hasMore, notesPages.failed, running, codeExt.rows, convs.available, convs.rows, convs.failed, convs.retry, convs.more, convs.moreFailed, convs.loadMore, appsLive, chatRealm]);
+  }, [step, computers, q, recents, known, onBoard, onBoardChats, computer, program, t, extras.ports, extras.scripts, botsOf, bots.bots, bots.failed, bots.retry, programsOnly, live, notebooks.rows, notebook, notesPages.pages, notesPages.hasMore, notesPages.failed, running, codeExt.rows, convs.available, convs.rows, convs.failed, convs.retry, convs.more, convs.moreFailed, convs.loadMore, appsLive, chatRealm, hubPages]);
 
   // The next free session number, for "New session" and the named form: after every number the Boards, the recents
   // and the computer's live sessions hold (termSessions nextFree); null when none is left.
@@ -547,7 +610,7 @@ export function Picker({ computers, failed, complete = true, error, onRetry, rec
     if (nameBad) return;
     if (step === 'link') { if (urlOk) openWeb(urlOk, named || undefined); }
     // A typed extension id, named after its NAME part unless the person named it.
-    else if (step === 'extensionId') { const id = url.trim(); if (computer && extensionParams(id)) pickExtension(computer, id, named || id.slice(id.indexOf('.') + 1)); }
+    else if (step === 'extensionId') { const id = extensionIdOf(url); if (computer && extensionParams(id)) pickExtension(computer, id, named || id.slice(id.indexOf('.') + 1)); }
     else if (step === 'notesLink') { const ids = linkIds(); if (ids && computer) pickPage(computer, ids.userId, ids.nodeId, named || ''); }
     // A typed number that is a live ssh session keeps its destination, as picking its row does.
     else if (computer && program) { if (!numBad()) pickTile(computer, program, num, named || undefined, (live ?? []).find((x) => x.n === num)?.sshTo); }
@@ -582,11 +645,16 @@ export function Picker({ computers, failed, complete = true, error, onRetry, rec
   const onGitHub = merged && tab === 'github' && appsLive && !q.trim();
   const searched = step === 'computer' || step === 'page' || step === 'extension' || merged;
   // Entering the page step (from the notebook list, which had the focus) or the extension step puts the focus in its
-  // search field, once: typing then searches. The computer step keeps the focus where the picker's host put it.
+  // search field, once: typing then searches. So does the program step where the apps lead it: its first tile is an app that
+  // is still being read. A phone gets no keyboard for it. The computer step keeps the focus where the picker's host put it.
   const searchEl = useRef<HTMLDivElement | null>(null);
+  const appsFirst = merged && appsLive && (tab === 'list' || tab === 'apps') && !phone;
+  const appsLead = useRef(appsFirst);
+  // Before the field's ref below runs in the same commit (a layout effect would come after it).
+  useInsertionEffect(() => { appsLead.current = appsFirst; });
   const focusSearch = useCallback((el: HTMLDivElement | null) => {
     searchEl.current = el;
-    if (el && (step === 'page' || step === 'extension') && !el.contains(document.activeElement)) el.querySelector('input')?.focus();
+    if (el && (step === 'page' || step === 'extension' || step === 'program' && appsLead.current) && !el.contains(document.activeElement)) el.querySelector('input')?.focus();
   }, [step]);
   const computerRows = groups.some((g) => g.rows.some((r) => r.id.startsWith('c:')));
   const at = Math.min(cursor, Math.max(0, rows.length - 1));
@@ -645,9 +713,10 @@ export function Picker({ computers, failed, complete = true, error, onRetry, rec
     }
     if (gridStep) {
       const inSearch = !!searchEl.current?.contains(e.target as Node);
-      const first = () => browseEl.current?.querySelector<HTMLElement>('[data-card-key]');
+      const first = () => [...browseEl.current?.querySelectorAll<HTMLElement>('[data-card-key]') ?? []].find((x) => !x.closest('[hidden]'));
       if (inSearch && e.key === 'ArrowDown') { e.preventDefault(); first()?.focus(); }
-      else if (inSearch && e.key === 'Enter') { e.preventDefault(); first()?.click(); }
+      // Enter takes the first find; with nothing looked for it chooses nothing.
+      else if (inSearch && e.key === 'Enter') { e.preventDefault(); if (q.trim() || (onGitHub && ghText.trim())) first()?.click(); }
       else if (inSearch && e.key === 'Backspace' && q === '' && merged && !(onGitHub && ghText !== '')) { e.preventDefault(); back(); }
       // The sessions step has no search field: Backspace on a tile goes back a step, as on a list.
       else if (framedS && e.key === 'Backspace') { e.preventDefault(); back(); }
@@ -673,7 +742,7 @@ export function Picker({ computers, failed, complete = true, error, onRetry, rec
       if (!computer) return prog ?? t('picker.program');
       return step !== 'program' && prog ? t('picker.crumbProgram', { computer: computer.name, program: prog }) : computer.name;
     })(),
-    session: t('picker.session'),
+    session: t(program === 'display' ? 'picker.desktops' : 'picker.session'),
     link: t('picker.web'),
     name: t('picker.byNumber'),
     browser: t('picker.browserStep'),
@@ -690,7 +759,8 @@ export function Picker({ computers, failed, complete = true, error, onRetry, rec
     conv: t('program.agent'),
   };
   // The way here only: the steps a pick may still ask for are not named ahead (an app, a Bot or a page has no session).
-  const crumbs = order.slice(0, order.indexOf(step) + 1).map((k): [PickerStep, string] => [k, crumbLabel[k]]);
+  // Past a computer's step the way starts at that computer: its dropdown there chooses another one.
+  const crumbs = order.slice(0, order.indexOf(step) + 1).filter((k) => programsOnly || k !== 'computer' || step === 'computer' || !order.includes('program')).map((k): [PickerStep, string] => [k, crumbLabel[k]]);
   // Focus on the views that are a notice in place of a list or form: the
   // Virtual machine card, a computer gone from under an app, its extensions or a new browser, a stopped computer's
   // browser, an app's computer not running, the chooser without its list, and a list read again (its Try again went
@@ -781,15 +851,14 @@ export function Picker({ computers, failed, complete = true, error, onRetry, rec
                   // A listbox option: picked by click or by Enter from the panel's key handler.
                   // eslint-disable-next-line jsx-a11y/click-events-have-key-events
                   <li key={r.id} id={listId + r.id} role="option" aria-selected={i === at} aria-keyshortcuts={r.remove ? 'Delete' : undefined} aria-describedby={r.remove ? removeHint : undefined} className={s.option} onClick={r.act} onPointerMove={() => i !== at && setCursor(i)}>
-                    {r.icon && <TileMark icon={r.icon} />}
                     {r.state && <ComputerLetter name={r.name} color={r.color} />}
                     <span className={s.optionText}>
-                      <span className={s.optionName}>{r.name}</span>
+                      <span className={s.optionName}><SignText cut sign={r.icon ? { icon: r.icon } : undefined}>{r.name}</SignText></span>
                       {r.desc && <span className={s.optionDesc}>{r.desc}</span>}
                       {/* A computer's row: the Hoody Kit programs by name (the row's step lists them). */}
                       {r.kit && <span className={`${s.optionDesc} ${s.optionProgs}`} aria-hidden="true">{kitLine}</span>}
                     </span>
-                    {r.state ? <ComputerStatePill state={r.state} columnLabels={stateWords} /> : r.meta && <span className={s.optionMeta}>{r.meta}</span>}
+                    {r.state ? <ComputerStatePill state={r.state} id={r.id.slice(2)} columnLabels={stateWords} /> : r.meta && <span className={s.optionMeta}>{r.meta}</span>}
                     {/* The pointer's remove; keys use Delete on the option (an option holds no button). */}
                     {r.remove && <span className={s.optionRemove} aria-hidden="true" onClick={(e) => { e.stopPropagation(); r.remove?.(); }}><Icon name="x" /></span>}
                   </li>
@@ -802,14 +871,11 @@ export function Picker({ computers, failed, complete = true, error, onRetry, rec
     );
   };
 
-  // A computer's step: the kinds as tabs (or a rail), the open kind's groups as section cards of tiles. While
-  // searching, "Results" holds every kind's hits and each kind's tab its own.
+  // A computer's step: every kind's groups under one another, the list of the kinds beside them.
   const searching = q.trim() !== '';
-  const ownOf = (c: BrowseTab) => mainGroups.filter((g) => g.cat === c);
-  const nOf = (c: BrowseTab) => ownOf(c).reduce((k, g) => k + g.rows.length, 0);
+  const botN = mainGroups.find((g) => g.key === 'bots')?.rows.length ?? 0;
   const appN = appsLive ? appCounts?.apps ?? 0 : 0;
-  const recentN = appsLive ? appCounts?.recent ?? 0 : 0;
-  const ownN = nOf('programs') + nOf('ports') + nOf('bots') + nOf('addresses') + nOf('github');
+  const ownN = mainGroups.filter((g) => g.cat).reduce((k, g) => k + g.rows.length, 0);
   // How far the search for the words got, for the sentence an empty Results says: the computer's ports and scripts
   // and its Bots (when asked), and the apps' own outcome for the words now in the field.
   // An outcome judged for other words than the field's (the launcher reports a render later) is still looking.
@@ -818,24 +884,35 @@ export function Picker({ computers, failed, complete = true, error, onRetry, rec
   const noneLooking = ownLooking || appOutcome === 'looking';
   const noneIncomplete = extras.read === 'failed' || extras.read === 'partial' || (!!botsOf && bots.failed) || appOutcome === 'unanswered' || appOutcome === 'partial';
   const noneShort = appOutcome === 'short';
-  const kinds = ([
-    { id: 'all', count: ownN + appN, show: searching },
-    { id: 'programs', count: nOf('programs'), show: !searching || nOf('programs') > 0 },
-    // Apps and From GitHub stand right after Programs: in view at once on a phone's strip too.
-    { id: 'apps', count: appN, show: appsAt && (!searching || appN > 0) },
-    { id: 'github', count: 0, show: appsLive && !searching },
-    { id: 'ports', count: nOf('ports'), show: nOf('ports') > 0 },
-    { id: 'bots', count: nOf('bots'), show: nOf('bots') > 0 },
-    { id: 'addresses', count: nOf('addresses'), show: nOf('addresses') > 0 },
-    { id: 'recent', count: recentN, show: recentN > 0 && !searching },
-  ] as { id: BrowseTab; count: number; show: boolean }[]).filter((k) => k.show);
-  // The launcher alone (an app's Options, a launch): the rail keeps the kinds the step showed.
-  const kindsAtStep = useRef(kinds);
-  if (step === 'program') kindsAtStep.current = kinds;
-  const railKinds = step === 'program' ? kinds : kindsAtStep.current;
-  const cur: BrowseTab = kinds.some((k) => k.id === tab) ? tab : kinds[0]?.id ?? 'programs';
-  const browseShow: 'apps' | 'recent' | 'all' | 'github' = cur === 'recent' ? 'recent' : cur === 'all' ? 'all' : cur === 'github' ? 'github' : 'apps';
-  const appsShown = cur === 'apps' || cur === 'recent' || cur === 'all' || cur === 'github';
+  const browseShow: 'all' | 'github' = tab === 'github' && appsLive && !searching ? 'github' : 'all';
+  // What the frame lists: every part, and for typed words the finds of the part being read first.
+  const catGroups = mainGroups.filter((g) => g.cat);
+  const partOf = (g: Group): Section | undefined => (framed1 && g.key === 'recent' ? 'computers' : sectionOf(g));
+  const orderedGroups = searching && section !== undefined ? [...catGroups.filter((g) => partOf(g) === section), ...catGroups.filter((g) => partOf(g) !== section)] : catGroups;
+  const partNames: Record<Section, string> = { programs: 'picker.kit', computers: 'picker.computersPart', apps: 'picker.apps', pages: 'picker.pages', bots: 'picker.bots', more: 'picker.more' };
+  const botsReading = merged && !!botsOf && !bots.failed && bots.bots === undefined;
+  const railParts = !(merged || framed1) || browseShow === 'github' ? [] : SECTIONS.flatMap((id): Omit<RailPart, 'sign'>[] => {
+    const label = t(partNames[id]);
+    if (id === 'apps') {
+      if (!merged || (searching && !(appsLive && appCounts?.q === q && appN > 0))) return [];
+      return [{ id, label, count: searching ? appN : appsLive && shelfCount?.on === computerId ? shelfCount?.count : undefined }];
+    }
+    // The tiles used last stand with the programs or the computers; they are not counted among them.
+    const count = mainGroups.filter((g) => g.key !== 'recent' && partOf(g) === id).reduce((k, g) => k + g.rows.length, 0);
+    // Not read yet, or opened for them where there are none (botsNote): the part stands without a number. A failed read is
+    // a row to try again, never one Bot.
+    if (id === 'bots' && botsOf && (bots.failed ? !searching || count > 0 : !searching && !count && (botsReading || tab === 'bots'))) return [{ id, label }];
+    return count ? [{ id, label, count }] : [];
+  });
+  // A part this computer does not have is never the one being read.
+  const readPart = railParts.some((x) => x.id === section) ? section : railParts[0]?.id;
+  const partSigns: Record<Section, PixelSignName> = { programs: 'terminal', computers: 'computer', apps: 'apps', pages: 'board', bots: 'bot', more: 'web' };
+  // The group of one computer's pages carries that computer's name.
+  const pageGroupName = (id: string) => (id !== 'computer' ? t('picker.pages.' + id) : merged && computer ? computer.name : t('picker.pages.computers'));
+  // Among finds the list stands in their order: what the computer has itself, then the apps.
+  const findAt = (id: string) => (id === 'apps' ? Infinity : orderedGroups.findIndex((g) => partOf(g) === id));
+  const drawnParts = (searching ? [...railParts].sort((a, b) => (findAt(a.id) === findAt(b.id) ? 0 : findAt(a.id) - findAt(b.id))) : railParts).map((x) => ({ ...x, sign: partSigns[x.id as Section] }));
+  const rail = railParts.length > 1 ? <PickerRail key={computerId ?? 'none'} label={t('picker.ways')} parts={drawnParts} box={scrollBox} at={readPart} onAt={setSection} start={readPart} searching={searching} /> : null;
 
   // launch. One keyed element in the same fragment slot for both steps, so the launcher (and a launch it follows)
   // survives the change of step.
@@ -847,13 +924,17 @@ export function Picker({ computers, failed, complete = true, error, onRetry, rec
               target={{ project: { id: computer.project_id }, container: { id: computer.id, server_name: computer.server_name } }}
               onPlaced={placeApp}
               q={q}
-              cards={framed ? { show: browseShow, mark: (icon) => <TileMark icon={icon} />, letter: (name) => <TileMark name={name} />, grid: s.browseGrid ?? '', onCounts: setAppCounts, gh: ghKey, onGh: setGhKey, ghText, onGhText: setGhText, onLibraryCount: setGhCount, toGitHub: () => { setGhKey(undefined); setTab('github'); } } : undefined}
-              onDetail={(open) => setStep((now) => (open ? (now === 'program' ? 'app' : now) : now === 'app' ? 'program' : now))}
+              cards={framed ? { show: browseShow, asked: askedApp, onInstall, mark: (icon) => <TileMark icon={icon} />, letter: (name) => <TileMark name={name} />, grid: (searching ? s.browseGrid : s.rowGrid) ?? '', card: searching ? undefined : (c) => <RowCard mark={c.mark} name={c.title} words={c.words} />, onShelf, onCounts: setAppCounts, gh: ghKey, onGh: setGhKey, ghText, onGhText: setGhText, onLibraryCount: setGhCount, toGitHub: () => { setGhKey(undefined); setTab('github'); } } : undefined}
+              onDetail={(open) => { setAuto(false); setStep((now) => (open ? (now === 'program' ? 'app' : now) : now === 'app' ? 'program' : now)); }}
             />
           ) : (
-            // A held lifecycle change (a Stop, Pause or Restart whose answer was lost) is shown before any launch,
-            // running or not. At step 'app' the card is the step's notice (the focus rules above).
-            <div ref={step === 'app' ? noticeEl : undefined}><AppStart computer={computer} power={appPower} heldFrom={heldFrom ?? null} t={t} /></div>
+            // A held lifecycle change (a Stop, Pause or Restart whose answer was lost) is shown before any launch. At step
+            // 'app' the card is the step's notice (the focus rules above). A computer that is not running says so once, at
+            // the top of the window with its Start (computerStart); here only what the apps need it for.
+            running && appPower?.pending && appPower.heldOp
+              ? <div ref={step === 'app' ? noticeEl : undefined}><HeldCard power={appPower} name={computer.name} computer={computer.name} actions={null} t={t} heldFrom={heldFrom?.(appPower, computer) ?? null} /></div>
+              // Under the window's own line about the computer it is a quiet sentence, never a second box.
+              : step !== 'app' ? <p className={s.browseHint}>{t(appsWait(computer, appPower))}</p> : <Notice>{t(appsWait(computer, appPower))}</Notice>
           )}
         </div>
       ) : null;
@@ -876,15 +957,15 @@ export function Picker({ computers, failed, complete = true, error, onRetry, rec
         ))}
       </nav>
   );
-  const searchBox = searched && !(step === 'computer' && (unread || (computers !== null && computers.length === 0))) && (
-        <div ref={focusSearch} className={s.pickerSearch}>
+  const searchBox = searched && !(step === 'computer' && !q && (programsOnly || !hubPages?.length) && (unread || (computers !== null && computers.length === 0))) && (
+        <div ref={focusSearch} className={s.pickerSearch} data-dialog-first={appsFirst ? '' : undefined}>
         <SearchField
           label={onGitHub ? t('browse.github.search') : t(step === 'page' ? 'picker.searchPages' : step === 'extension' ? 'picker.searchExtensions' : merged ? (appsLive ? 'picker.searchPrograms' : 'picker.searchProgramsOnly') : 'picker.search')}
           placeholder={onGitHub ? t(phone ? 'browse.github.examplePhone' : 'browse.github.example') : t(step === 'page' ? 'picker.searchPages' : step === 'extension' ? 'picker.searchExtensions' : merged ? (appsLive ? (phone ? 'picker.searchProgramsPhone' : 'picker.searchPrograms') : 'picker.searchProgramsOnly') : 'picker.search')}
           value={onGitHub ? ghText : q}
           // On From GitHub the one field is the library's box: typing returns from a repository's Ready step to the
           // library, which the words search.
-          onChange={(v) => { if (onGitHub) { setGhText(v); setGhKey(undefined); return; } if (v.trim() && !q.trim()) setTab('all'); if (!v.trim() && tab === 'all') setTab('programs'); setQ(v); setCursor(0); }}
+          onChange={(v) => { if (onGitHub) { setGhText(v); setGhKey(undefined); return; } setQ(v); setCursor(0); }}
           // The steps drawn as tiles have no list for the field to drive (their grid keeps its own focus).
           aria-controls={!onGitHub && !gridStep && rows.length > 0 ? listId : undefined}
           aria-activedescendant={onGitHub || gridStep ? undefined : activeId}
@@ -893,22 +974,60 @@ export function Picker({ computers, failed, complete = true, error, onRetry, rec
         </div>
       );
   const tileCard = (r: Row) => (
-    <PickCard title={r.name} mark={<TileMark icon={r.icon} name={r.name} />} end={r.meta ? <StatusPill>{r.meta}</StatusPill> : undefined} note={r.desc} />
+    <PickCard title={r.name} mark={<TileMark icon={r.icon} name={r.name} sign={r.sign} bot={r.bot} />} end={r.meta ? <StatusPill plain>{r.meta}</StatusPill> : undefined} note={r.desc} />
   );
+  // Another computer for the same list: the words stay, a launch or a repository of the old one goes.
+  const chooseComputer = (id: string) => {
+    if (id === computerId) return;
+    if (searching && scrollBox.current) scrollBox.current.scrollTop = 0; // other finds
+    askedApp.current = undefined; // it was asked for on the other one
+    setAuto(false);
+    setComputerId(id);
+    setAppKey((k) => k + 1);
+    setGhKey(undefined);
+    setTab('list');
+    setCursor(0);
+  };
+  // A computer that is not running: said at the top of its steps, with its Start.
+  const startAt = step === 'program' || step === 'app' || step === 'session' || step === 'notes';
+  const computerStart = startAt && computer && !running && !programsOnly ? (
+    <ComputerStart
+      key={computer.id}
+      computer={computer}
+      power={power?.(computer) ?? null}
+      heldFrom={heldFrom?.(power?.(computer) ?? null, computer) ?? null}
+      onReady={onRetry}
+      hostRef={step === 'app' ? noticeEl : undefined}
+    />
+  ) : null;
   const headBar = (
     <div className={s.browseHead}>
-      {crumbsNav}
-      {searchBox}
-      {/* What the field reaches, while nothing is typed: the programs one press installs, and any GitHub repository. */}
-      {onGitHub ? (
+      {merged ? (
+        <>
+          {/* The step's title for the keys: the dropdown shows the computer's name. */}
+          <span ref={head} tabIndex={-1} className={s.srOnly} aria-current="step" onBlur={() => { parked.current = false; }}>{computer?.name ?? t('picker.program')}</span>
+          <div className={s.browseTop}>
+            {onGitHub
+              ? <Button variant="ghost" icon="arrow-left" onPress={() => { setGhKey(undefined); setTab('list'); }} aria-label={t('picker.back', { step: computer?.name ?? t('picker.program') })}>{t('picker.backStep')}</Button>
+              : <ComputerPick label={t('picker.on')} className={s.browseComputer} computers={computers?.map((c) => choice(c))} value={computerId} onChange={chooseComputer} status={failed ? { error, onRetry } : undefined} />}
+            {searchBox}
+          </div>
+        </>
+      ) : (
+        <>
+          {crumbsNav}
+          {searchBox}
+        </>
+      )}
+      {computerStart}
+      {/* What the field reaches: the library, and any GitHub repository. */}
+      {onGitHub && (
         <p className={s.browseHint} data-browse-hint>{githubKey(ghText) ? t('browse.github.isAddress') : ghCount ? t('browse.github.hint', { count: ghCount }) : t('browse.github.hintPlain')}</p>
-      ) : merged && appsLive && !q.trim() ? (
-        <p className={s.browseHint} data-browse-hint>{appCounts?.ready ? t('browse.hint', { count: appCounts.ready }) : t('browse.hintPlain')}</p>
-      ) : null}
+      )}
     </div>
   );
   // What the first step says in place of its computers (still reading, not read, none, no match).
-  const computersNote = step !== 'computer' ? null : computers === null && !failed ? <Skeleton rows={3} /> : unread ? (
+  const computersNote = step !== 'computer' || (q && !unread && !computerRows && mainGroups.some((g) => g.key === 'pages')) ? null : computers === null && !failed ? <Skeleton rows={3} /> : unread ? (
     <div ref={noticeEl}><ErrorState error={error} title={t('picker.failed')} onRetry={onRetry} size="sm" /></div>
   ) : computers !== null && !computerRows ? (q ? (
     failed ? <ErrorState error={error} title={t('picker.failed')} onRetry={onRetry} size="sm" /> : (
@@ -927,48 +1046,71 @@ export function Picker({ computers, failed, complete = true, error, onRetry, rec
       action={onComputers ? <Button variant="secondary" onPress={onComputers}>{t('picker.goComputers')}</Button> : undefined}
     /></FreePlanAvailability>
   )) : null;
-  // The first step in the frame: the computers as tiles in one section card, Recent in a second.
-  const computersFrame = () => {
-    const body = (
-      <FrameBody role="region" label={t('picker.computer')}>
-        {computersNote}
-        {mainGroups.map((g) => {
-          const tiles = g.rows.filter((r) => r.id !== 'r:clear');
-          const clear = g.rows.find((r) => r.id === 'r:clear');
+  // One group of tiles under its name: the computers, the programs with their pictures, Recent with its Clear, the rest.
+  const groupCards = (g: Group, focusKey?: string) => {
+    const tiles = g.rows.filter((r) => r.id !== 'r:clear');
+    const clear = g.rows.find((r) => r.id === 'r:clear');
+    // With nothing typed: a picture over the name for the programs and the pages people add most, else a small sign beside it.
+    const calm = !searching && g.key !== 'computers';
+    const shotFor = (r: Row): ShotName | undefined => (!calm ? undefined : g.key === 'kit' ? shotOf(r.id) : r.part !== undefined ? PAGE_SHOT[r.id.slice(2)] : undefined);
+    const grid = (label: string, items: Row[], key?: string) => (
+      <CardGrid
+        className={!calm ? s.browseGrid : items.some(shotFor) ? s.shotGrid : s.rowGrid}
+        label={label}
+        items={items}
+        focusKey={key}
+        keyOf={(r) => r.id}
+        textOf={(r) => [r.name, r.meta, r.desc, r.kit ? kitLine : '', r.remove ? t('picker.recentRemoveHint') : ''].filter(Boolean).join(', ')}
+        onPick={(k) => items.find((r) => r.id === k)?.act()}
+        renderCard={(r) => {
+          const shot = shotFor(r);
+          if (shot) return <ShotCard shot={shot} name={r.name} words={g.key === 'kit' ? t('first.' + shot) : r.desc} />;
+          const mark = r.state ? <ComputerLetter name={r.name} color={r.color} size="lg" /> : <TileMark icon={r.icon} name={r.name} sign={r.sign} bot={r.bot} />;
+          if (calm) return <RowCard mark={mark} name={r.name} words={r.short === undefined ? r.desc : r.short} />;
           return (
-            <SubSection
-              key={g.key}
-              title={g.key === 'computers' ? g.title ?? '' : t('browse.count', { title: g.title ?? '', count: tiles.length })}
-              actions={clear ? { secondary: [{ id: 'clear', label: t('picker.recentClearShort'), name: t('picker.recentClear'), icon: 'trash', onPress: clear.act }] } : undefined}
-            >
-              {/* Delete on a Recent tile removes it (a tile holds no button). */}
-              {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions */}
-              <div onKeyDown={(e) => { if (e.key !== 'Delete') return; const k = (e.target as HTMLElement).closest<HTMLElement>('[data-card-key]')?.dataset.cardKey; const r = tiles.find((x) => x.id === k); if (r?.remove) { e.preventDefault(); r.remove(); } }}>
-                <CardGrid
-                  className={s.browseGrid}
-                  label={g.title ?? ''}
-                  items={tiles}
-                  keyOf={(r) => r.id}
-                  textOf={(r) => [r.name, r.meta, r.desc, r.kit ? kitLine : '', r.remove ? t('picker.recentRemoveHint') : ''].filter(Boolean).join(', ')}
-                  onPick={(k) => tiles.find((r) => r.id === k)?.act()}
-                  renderCard={(r) => (
-                    <PickCard
-                      title={r.name}
-                      mark={r.state ? <ComputerLetter name={r.name} color={r.color} size="lg" /> : r.icon ? <TileMark icon={r.icon} /> : <TileMark name={r.name} />}
-                      end={r.state ? <ComputerStatePill state={r.state} /> : r.meta ? <StatusPill>{r.meta}</StatusPill> : undefined}
-                      line={r.kit ? r.desc : undefined}
-                      note={r.kit ? kitLine : r.desc}
-                    />
-                  )}
-                />
-              </div>
-            </SubSection>
+            <PickCard
+              title={r.name}
+              mark={mark}
+              end={r.state ? <ComputerStatePill state={r.state} id={r.id.slice(2)} /> : r.meta ? <StatusPill>{r.meta}</StatusPill> : undefined}
+              line={r.kit ? r.desc : undefined}
+              note={r.kit ? kitLine : r.desc}
+            />
           );
-        })}
-      </FrameBody>
+        }}
+      />
     );
-    return body;
+    // The Hub's pages in their named groups, the others after them.
+    const pageGroups = g.key === 'pages' && calm
+      ? [...PAGE_GROUPS.map((x) => ({ id: x.id as string, title: pageGroupName(x.id), rows: tiles.filter((r) => r.part === x.id) })), { id: 'rest', title: t('picker.pages.rest'), rows: tiles.filter((r) => r.part === undefined) }].filter((x) => x.rows.length)
+      : null;
+    return (
+      <div key={g.key} data-group={g.key} data-section={partOf(g)}>
+        <SubSection
+          title={g.title ?? ''}
+          actions={clear ? { secondary: [{ id: 'clear', label: t('picker.recentClearShort'), name: t('picker.recentClear'), icon: 'trash', onPress: clear.act }] } : undefined}
+        >
+          {/* Delete on a Recent tile removes it (a tile holds no button). */}
+          {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions */}
+          <div onKeyDown={(e) => { if (e.key !== 'Delete') return; const k = (e.target as HTMLElement).closest<HTMLElement>('[data-card-key]')?.dataset.cardKey; const r = tiles.find((x) => x.id === k); if (r?.remove) { e.preventDefault(); r.remove(); } }}>
+            {pageGroups
+              ? <div className={s.pageGroups}>{pageGroups.map((x) => <div key={x.id}><p className={s.pageGroup} aria-hidden="true">{x.title}</p>{grid(x.title, x.rows, focusKey)}</div>)}</div>
+              : grid(g.title ?? '', tiles, focusKey)}
+          </div>
+        </SubSection>
+      </div>
+    );
   };
+  // The first step in the frame: the tiles used last, then the computers.
+  const computersFrame = () => (
+    <div key="computers" className={s.browseMain}>
+      {rail}
+      <FrameBody role="region" label={t('picker.computer')} boxRef={scrollBox}>
+        {computersNote}
+        {computerRows && !searching ? <p className={s.browseHint}>{t('picker.botsWhere')}</p> : null}
+        {mainGroups.map((g) => groupCards(g))}
+      </FrameBody>
+    </div>
+  );
   // A program's sessions, or the ways to add Notes, in the frame: one section card of tiles. Sessions: the sessions
   // first, then New session (and a new browser with options) and Open by number; its count names the sessions only.
   // The first tile takes the focus as the step opens.
@@ -976,7 +1118,7 @@ export function Picker({ computers, failed, complete = true, error, onRetry, rec
     const g = mainGroups[0];
     const tiles = g?.rows ?? [];
     const sessions = step === 'session';
-    const name = sessions ? t('picker.sessions') : t('picker.notesHow');
+    const name = sessions ? t(program === 'display' ? 'picker.desktops' : 'picker.sessions') : t('picker.notesHow');
     const n = tiles.filter((r) => r.id !== 's:new' && r.id !== 's:browser' && r.id !== 's:named').length;
     return (
         <FrameBody role="region" label={name}>
@@ -989,16 +1131,26 @@ export function Picker({ computers, failed, complete = true, error, onRetry, rec
     );
   };
   const browse = () => {
-    const shown = step === 'app' ? [] : cur === 'all' ? mainGroups.filter((g) => g.cat) : ownOf(cur);
-    const pick = (id: BrowseTab) => { if (step === 'app') { setAppKey((k) => k + 1); setStep('program'); } setGhKey(undefined); setTab(id); };
-    const body = (
-      <FrameBody role="region" label={t('browse.tab.' + cur)}>
-        {shown.map((g, gi) => (
-          <AnatomySection key={g.key} id={'pick-' + g.key} title={t('browse.count', { title: g.title ?? '', count: g.rows.length })}>
-            <CardGrid className={s.browseGrid} label={g.title ?? ''} items={g.rows} focusKey={gi === 0 ? g.rows[0]?.id : undefined} keyOf={(r) => r.id} textOf={(r) => [r.name, r.desc].filter(Boolean).join(', ')} renderCard={tileCard} onPick={(k) => g.rows.find((r) => r.id === k)?.act()} />
-          </AnatomySection>
-        ))}
-        <div className={s.browseApps} hidden={!appsShown && step !== 'app'}>{apps}</div>
+    const shown = step === 'app' || browseShow === 'github' ? [] : orderedGroups;
+    // The tile that takes the focus as the step opens: the first of the part asked for, else the first program. With the apps
+    // still to be read, the search field has it.
+    const first = searching || appsFirst || tab === 'apps' ? undefined : shown.find((g) => partOf(g) === (tab === 'pages' || tab === 'bots' ? tab : 'programs'));
+    const own = shown.map((g) => groupCards(g, g === first ? g.rows[0]?.id : undefined));
+    const appCards = apps && <div key="apps" className={s.browseApps} data-section="apps">{apps}</div>;
+    // Its Bots are still read, or it was opened for them and this computer has none.
+    const botsNote = step === 'program' && !searching && botsOf && !botN && shown.length > 0 && (botsReading || tab === 'bots')
+      ? <div key="bots-note" data-section="bots">{botsReading ? <Skeleton rows={3} /> : <EmptyState size="sm" title={t('picker.noBots', { computer: botsOf.name })} />}</div>
+      : null;
+    // The apps follow the programs; for typed words they come after what this computer has itself, which is there at once.
+    // One array of keyed parts: the launcher, and a launch it follows, survives its moves.
+    const afterPrograms = shown.filter((g) => partOf(g) === 'programs').length;
+    const beforeMore = shown.filter((g) => partOf(g) !== 'more').length;
+    const body = searching ? [...own, appCards] : [...own.slice(0, afterPrograms), appCards, ...own.slice(afterPrograms, beforeMore), botsNote, ...own.slice(beforeMore)];
+    return (
+      <div key="browse" className={s.browseMain}>
+      {rail}
+      <FrameBody role="region" label={browseShow === 'github' ? t('browse.tab.github') : t('picker.ways')} boxRef={scrollBox}>
+        {body}
         {step === 'program' && searching && ownN + appN === 0 && (!appsLive || appCounts !== null) && (
           // "No program named" only once every place was searched for these words: the computer's own lists answered,
           // and the apps' search (outcome) reached its end in full. Before that it is still looking; a place that did
@@ -1013,21 +1165,7 @@ export function Picker({ computers, failed, complete = true, error, onRetry, rec
           />
         )}
       </FrameBody>
-    );
-    const label = (k: { id: BrowseTab; count: number }) => t('browse.tab.' + k.id);
-    if (railVariant && !phone) {
-      return (
-          <div className={s.browseRail}>
-            <SideTabs<BrowseTab> label={t('browse.kinds')} items={railKinds.map((k) => ({ id: k.id, icon: BROWSE_ICON[k.id], label: searching ? t('browse.tabCount', { label: label(k), count: k.count }) : label(k) }))} value={step === 'app' ? 'apps' : cur} onChange={pick} />
-            {body}
-          </div>
-      );
-    }
-    return (
-        <div className={s.browseTabs}>
-          <Tabs<BrowseTab> label={t('browse.kinds')} items={railKinds.map((k) => ({ id: k.id, label: label(k), ...(searching ? { badge: String(k.count) } : {}) }))} value={step === 'app' ? 'apps' : cur} onChange={pick} />
-          {body}
-        </div>
+      </div>
     );
   };
 
@@ -1062,7 +1200,7 @@ export function Picker({ computers, failed, complete = true, error, onRetry, rec
         running ? (
           <BrowserForm computer={computer} taken={[1, ...browsersOn(computer.id)]} max={BOARD_BROWSER_IDS[1]} onPick={onPick} onBack={back} mayFocus={opening} onDirty={onDirty} />
         ) : (
-          <TileCard hostRef={noticeEl} icon="computer" title={t('browser.stoppedTitle')} body={t('browser.stopped', { computer: computer.name })} actions={<Button variant="ghost" onPress={back}>{t('picker.backStep')}</Button>} />
+          <TileCard hostRef={noticeEl} icon="stop" title={t('browser.stoppedTitle')} body={t('browser.stopped', { computer: computer.name })} actions={<Button variant="ghost" onPress={back}>{t('picker.backStep')}</Button>} />
         )
       ) : step === 'ssh' ? (
         <SshForm computers={computers} failed={failed} complete={complete} onRetry={onRetry} prefill={extFrom === null && start?.step === 'ssh' ? start.ssh : undefined} {...(extFrom !== null && computerId !== undefined ? { fromId: computerId } : {})} taken={terminalsOn} onPick={onPick} onBack={back} mayFocus={opening} onDirty={onDirty} />
@@ -1105,7 +1243,7 @@ export function Picker({ computers, failed, complete = true, error, onRetry, rec
               value={url}
               onChange={setUrl}
               mono
-              errorMessage={tried && !extensionParams(url.trim()) ? t('picker.extensionIdBad') : undefined}
+              errorMessage={tried && !extensionParams(extensionIdOf(url)) ? t('picker.extensionIdBad') : undefined}
             />
           )}
           {step === 'link' && (
@@ -1170,7 +1308,7 @@ export function Picker({ computers, failed, complete = true, error, onRetry, rec
               action={onComputers ? <Button variant="secondary" onPress={onComputers}>{t('picker.goComputers')}</Button> : undefined}
             /></FreePlanAvailability>
           ))}
-          {list(mainGroups, listId, crumbs[order.indexOf(step)]![1])}
+          {list(mainGroups, listId, crumbLabel[step])}
           {/* The Delete instruction the Recent options and the search field point to (aria-describedby); Recent is at this step only. */}
           {rows.some((r) => r.remove) && <span id={removeHint} className={s.srOnly}>{t('picker.recentRemoveHint')}</span>}
         </>
@@ -1188,7 +1326,7 @@ export function Picker({ computers, failed, complete = true, error, onRetry, rec
       onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) inside.current = false; }}
     >
       {inFrame ? (
-        <div ref={browseEl} className={s.browse} data-sheet={sheet ? '' : undefined}>
+        <div ref={browseEl} className={s.browse} data-sheet={sheet ? '' : undefined} data-few={framedS ? '' : undefined} data-list={rail ? (merged && !computerStart ? 'whole' : 'under') : undefined}>
           {headBar}
           {frameRest ? (
             <FrameBody>
@@ -1212,29 +1350,13 @@ export function Picker({ computers, failed, complete = true, error, onRetry, rec
 function GoneCard({ failed, error, complete, onRetry, text, t, onAgain, hostRef }: { failed: boolean; error: unknown; complete: boolean; onRetry: () => void; text: string; t: T; onAgain: () => void; hostRef?: Ref<HTMLDivElement> }) {
   const again = <Button variant="secondary" onPress={onAgain}>{t('picker.appChooseAgain')}</Button>;
   if (failed) return <TileCard hostRef={hostRef} note={<ErrorState error={error} title={t('picker.failed')} onRetry={onRetry} size="sm" />} actions={again} />;
-  return <TileCard hostRef={hostRef} icon="computer" title={t(complete ? 'picker.goneTitle' : 'picker.uncheckedTitle')} body={text} actions={again} />;
+  return <TileCard hostRef={hostRef} icon="not-found" title={t(complete ? 'picker.goneTitle' : 'picker.uncheckedTitle')} body={text} actions={again} />;
 }
 
-/** Launch an app on a computer that is not running: its Start or Resume as the Board's tiles offer it (lifecycle.ts),
- *  or why apps cannot launch there; a held change shows the tiles' card (Check again, the warned Dismiss). The first
- *  button takes the keys when the focus was lost (the picker's notice rule). The picker shows the launcher once the Board's read sees the computer running. */
-function AppStart({ computer, power, heldFrom, t }: { computer: BoardComputer; power: Power | null; heldFrom: ((pw: Power | null, c: BoardComputer | null) => HeldFromLink | null) | null; t: T }) {
-  if (power?.pending && power.heldOp) {
-    return <HeldCard power={power} name={computer.name} computer={computer.name} actions={null} t={t} heldFrom={heldFrom?.(power, computer) ?? null} />;
-  }
-  const vars = { computer: computer.name };
-  const paused = String(computer.status ?? '').toLowerCase() === 'paused';
-  const card = (title: string, body: string, actions?: ReactNode) => <TileCard icon="computer" title={title} body={body} actions={actions || undefined} />;
+/** What the apps wait for on a computer that is not running. */
+const appsWait = (computer: BoardComputer, power: Power | null): string => {
   const state = computerState(computer.status);
-  if (state === 'stopped') {
-    if (power?.busy) return card(t(paused ? 'tile.resumingTitle' : 'tile.startingTitle', vars), t('picker.appStarting'));
-    return card(t(paused ? 'tile.pausedTitle' : 'tile.stoppedTitle', vars), t(paused ? 'picker.appResume' : 'picker.appStart'), (power?.outcome || power?.op) && (
-      <>
-        {power.outcome && <Outcome outcome={power.outcome} />}
-        {power.op && <Button variant="primary" onPress={power.run}>{t(power.op === 'resume' ? 'tile.resume' : 'tile.start')}</Button>}
-      </>
-    ));
-  }
-  if (state === 'starting') return card(t('tile.startingTitle', vars), t('picker.appStarting'));
-  return card(t('tile.attentionTitle', vars), t('picker.appCannot'));
-}
+  if (state === 'stopped' && power?.busy && !power.pending) return 'picker.appStarting';
+  if (state === 'stopped') return String(computer.status ?? '').toLowerCase() === 'paused' ? 'picker.appResume' : 'picker.appStart';
+  return state === 'starting' ? 'picker.appStarting' : 'picker.appCannot';
+};

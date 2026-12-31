@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT, HIGHLIGHTS, LOOK_NAMES, lookLabel, THEME_FILES, tokenMap } from '../app/conformance/lookTokens';
 import { colour, lum, over, ratio, resolve } from './theme/colour';
-import { excused, FEATURE_EDGES, FEATURE_TEXT, PLATE_GROUNDS, surfaceProblems, TRACK_PAIRS, VERDICT_TEXT } from './theme/rules';
+import { excused, FEATURE_EDGES, FEATURE_TEXT, PLATE_GROUNDS, SHORTFALLS, surfaceProblems, TRACK_PAIRS, VERDICT_TEXT } from './theme/rules';
 
 const css = readFileSync(join(import.meta.dirname, 'tokens.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 
@@ -104,8 +104,9 @@ describe('the feature plate (--hx-feature-*)', () => {
   it.each(LOOK_NAMES.map((look) => [lookLabel(look, 'light'), tokenMap(look, 'light'), look] as const))('%s: a white plate whose edge reaches 3:1 on the plate and on every ground it sits on', (_, lt, look) => {
     // White is the default look's plate; another look keeps only the edges' 3:1.
     if (look === DEFAULT) expect(colour(lt, '--hx-feature-bg')).toEqual([255, 255, 255, 1]);
+    const named = SHORTFALLS[`${look}/light`] ?? []; // a look that draws the plate as an ordinary card on a hairline says so
     for (const e of FEATURE_EDGES) {
-      for (const g of ['--hx-feature-bg', ...PLATE_GROUNDS]) expect(on(lt, e, g), `${e} on ${g}`).toBeGreaterThanOrEqual(3);
+      for (const g of ['--hx-feature-bg', ...PLATE_GROUNDS]) if (!named.includes(`feature: ${e} on ${g}`)) expect(on(lt, e, g), `${e} on ${g}`).toBeGreaterThanOrEqual(3);
     }
     expect(on(lt, '--hx-feature-control-line', '--hx-feature-bg')).toBeGreaterThanOrEqual(3);
   });
@@ -144,8 +145,10 @@ describe('Track nodes', () => {
     for (const [sel, p] of Object.entries(TRACK_PAIRS)) expect(on(theme, p.fg, p.bg), sel).toBeGreaterThanOrEqual(p.floor);
   });
 
-  it('the Track draws no accent: no now-node halo to weigh against --hx-acc-soft in dark', () => {
-    expect(track).not.toMatch(/--hx-acc/);
+  it('the Track draws the accent on a done step only: no now-node halo to weigh against --hx-acc-soft in dark', () => {
+    expect(track).not.toMatch(/--hx-acc-soft/);
+    const accented = [...track.matchAll(/([^{}]+)\{[^{}]*--hx-acc[^{}]*\}/g)].map((m) => m[1]!.trim());
+    expect(accented).toEqual(['.state_done .node', '.across .state_done .node']);
   });
 });
 

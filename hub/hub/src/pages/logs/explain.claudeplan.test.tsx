@@ -12,6 +12,7 @@ import type { CatalogueReader } from '@core/providers/read';
 import type { Outcome, Settled } from '@core/providers/types';
 import type { CatalogueReads, PlanRead } from '@kit';
 import chooser from '@kit/pickers/ModelChooser.strings.en.json';
+import setup from '@kit/pickers/ProviderSetup.strings.en.json';
 import { createExplainFlow } from './explain-flow';
 import { claudeRealmOf, type Call } from './explain';
 import { ExplainDrawer } from './parts/ExplainDrawer';
@@ -24,15 +25,15 @@ const refused = (code: string): Settled<unknown> => ({ ok: false, err: { kind: '
 const st = (state: string) => ({ state, via: 'stored_key', methods: ['api_key'], alternatives: {}, output_cap: true, shares_with: [] });
 const A: Target = { project: { id: 'p1' }, container: { id: 'c1', server_name: 'sv1' } };
 const FREE = providers.FREE;
-const PLAN_WORDS = (chooser as Record<string, string>)['dir.how.anthropic']!;
+const PLAN_WORDS = (setup as Record<string, string>)['ps.how.plan']!;
 
 const reads = (): CatalogueReads => ({
   catalogue: {
     providers: () => Promise.resolve(ok({ providers: [
-      { id: 'hoody-ai', prefix: 'hoody-ai/', display_name: 'Hoody AI', status: st('ready') },
-      { id: 'anthropic', prefix: 'anthropic/', display_name: 'Anthropic', status: st('needs_key') },
+      { id: 'hoody-ai', prefix: 'hoody-ai/', display_name: 'Hoody AI', model_count: 1, status: st('ready') },
+      { id: 'anthropic', prefix: 'anthropic/', display_name: 'Anthropic', model_count: 1, status: st('needs_key') },
     ] })),
-    models: (q: { ready?: boolean } = {}) => Promise.resolve(ok({ models: q.ready ? [{ spec: FREE }] : [{ spec: FREE, display_name: 'Hoody Free' }, { spec: 'anthropic/claude-sonnet', display_name: 'Claude Sonnet' }] })),
+    models: (q: { ready?: boolean } = {}) => Promise.resolve(ok({ models: q.ready ? [{ spec: FREE, display_name: 'Hoody Free' }] : [{ spec: FREE, display_name: 'Hoody Free' }, { spec: 'anthropic/claude-sonnet', display_name: 'Claude Sonnet' }] })),
     auth: () => Promise.resolve(ok({ auth: { ready: false, api_key_stored: false } })),
   } as unknown as CatalogueReader,
 });
@@ -60,9 +61,13 @@ async function directory(realm: string | null, answer: Settled<unknown>) {
   const plan: PlanRead = (_t, _c, r) => { asked.push(r); return Promise.resolve(answer); };
   render(<Host realm={realm} plan={plan} />);
   await flush();
-  await userEvent.click(screen.getByRole('button', { name: strings['explain.model.change'] }));
+  await userEvent.click(document.querySelector<HTMLElement>('[data-explain-model] button')!);
   await flush();
-  await userEvent.click(screen.getByRole('button', { name: 'Set up a provider' }));
+  await userEvent.click(screen.getByRole('button', { name: /^All models/ }));
+  await userEvent.click(screen.getByRole('button', { name: 'Connect a provider' }));
+  await screen.findByRole('dialog', { name: 'Connect a provider' });
+  await flush();
+  await userEvent.click(screen.getByRole('radio', { name: chooser['mc.account.claude'] }));
   await flush();
   return asked;
 }
@@ -74,7 +79,7 @@ beforeEach(() => {
 });
 
 describe('Explain: the Claude plan in Anthropic\'s setup words', () => {
-  it('the agent lists Claude Code: Anthropic says "Claude plan or API key"; the read was made in Explain\'s realm', async () => {
+  it('the agent lists Claude Code: the setup names the plan beside the key; the read was made in Explain\'s realm', async () => {
     const asked = await directory('global', LISTS);
     expect(asked).toEqual(['global']);
     expect(screen.getAllByText(new RegExp(PLAN_WORDS)).length).toBeGreaterThan(0);

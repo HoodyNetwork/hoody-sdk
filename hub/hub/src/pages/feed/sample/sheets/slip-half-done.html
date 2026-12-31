@@ -2,91 +2,86 @@
 <html lang="en" data-sheet>
 <head>
 <meta charset="utf-8">
-<title>Bicycle workshop</title>
+<title>my-app 2 changes</title>
 <style>
-  html { margin: 0; padding: 0; background: #888; }
+  * { box-sizing: border-box; }
   body {
-    margin: 0;
-    width: 794px;
-    height: 1123px;
-    box-sizing: border-box;
-    padding: 48px 52px;
-    overflow: hidden;
-    background: #f6ecd6;
-    color: #1d2a44;
-    font-family: Arial, Helvetica, sans-serif;
-    position: relative;
-    display: flex;
-    flex-direction: column;
+    margin: 0; width: 794px; height: 1123px; overflow: hidden;
+    display: flex; flex-direction: column;
+    background: #fffaf0; color: #132039; font-family: Arial, Helvetica, sans-serif;
+    --ink: #69239d;
   }
-  .head {
-    flex: none;
-    background: #d8402a;
-    color: #f6ecd6;
-    margin: -48px -52px 0;
-    padding: 40px 52px 136px;
-    box-sizing: border-box;
-    position: relative;
+  header {
+    flex: none; height: 396px; padding: 0 52px;
+    display: flex; flex-direction: column; justify-content: center;
+    background: var(--ink); color: #fffaf0; position: relative;
   }
-  .top { font-size: 24px; font-weight: bold; margin: 0 0 14px 0; line-height: 1.15; }
-  h1 {
-    margin: 0;
-    font-size: 112px;
-    line-height: 0.88;
-    font-weight: 900;
-    text-transform: uppercase;
-    letter-spacing: -2px;
-    width: 690px;
-  }
-  .sub {
-    margin: 22px 0 0;
-    font-size: 24px;
-    font-weight: bold;
-    width: 310px;
-    line-height: 1.15;
-  }
-  svg.art { position: absolute; right: 20px; bottom: 10px; width: 360px; height: 225px; }
-  .prices { margin-top: 26px; flex: none; }
-  .row {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    border-bottom: 5px solid #1d2a44;
-    padding: 8px 0 4px;
-  }
-  .row .n { font-size: 38px; font-weight: bold; white-space: nowrap; }
-  .row .n small { display: block; font-size: 22px; font-weight: bold; }
-  .row .p { font-size: 74px; font-weight: 900; color: #d8402a; line-height: 1; white-space: nowrap; }
-  .row .p small { font-size: 28px; font-weight: bold; }
-  .foot {
-    margin-top: auto;
-    background: #1d2a44;
-    color: #f6ecd6;
-    margin-left: -52px;
-    margin-right: -52px;
-    margin-bottom: -48px;
-    padding: 24px 52px 28px;
-    flex: none;
-  }
-  .foot .hours { font-size: 28px; font-weight: bold; line-height: 1.2; }
-  .foot .addr { font-size: 24px; margin-top: 8px; line-height: 1.25; }
+  h1 { margin: 0; font-size: 64px; line-height: 1; font-weight: 900; letter-spacing: -3px; text-transform: none; }
+  header p { margin: 16px 0; font-size: 28px; font-weight: bold; }
+  svg.art { position: absolute; right: 32px; top: 50%; transform: translateY(-50%); width: 280px; height: 240px; }
+  footer { margin: auto 52px 46px; padding-top: 22px; border-top: 5px solid; font-size: 26px; font-weight: bold; }
+  section { margin: 0 52px; padding-top: 28px; min-height: 148px; flex: none; }
+  section + section { border-top: 3px solid; }
+  section:last-child { flex: 1; margin-bottom: 48px; }
+  h2 { margin: 0; font-size: 42px; color: var(--ink); }
+  section p { margin: 8px 0 0; font-size: 28px; }
 </style>
 </head>
 <body>
-  <div class="head">
-    <div class="top">Know someone with an old bike?</div>
-    <h1>Bicycle <span>workshop</span></h1>
-    <p class="sub">I repair old bikes, mostly steel. No e-bikes.</p>
-    <svg class="art" viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg">
-      <circle cx="80" cy="170" r="65" fill="none" stroke="#f6ecd6" stroke-width="14"/>
-      <circle cx="320" cy="170" r="65" fill="none" stroke="#f6ecd6" stroke-width="14"/>
-      <circle cx="80" cy="170" r="10" fill="#f2b632"/>
-      <circle cx="320" cy="170" r="10" fill="#f2b632"/>
-      <path d="M80 170 L160 170 L130 90 Z M160 170 L250 90 L130 90 M250 90 L320 170 M160 170 L250 90" fill="none" stroke="#1d2a44" stroke-width="14" stroke-linejoin="round" stroke-linecap="round"/>
-      <path d="M250 90 L240 55 M215 50 L265 50 M130 90 L122 65 M105 62 L145 62" fill="none" stroke="#1d2a44" stroke-width="14" stroke-linecap="round"/>
-      <circle cx="160" cy="170" r="20" fill="#f2b632" stroke="#1d2a44" stroke-width="8"/>
+  <header>
+    <h1>What is new<br>in my-app 2</h1>
+    <svg class="art" viewBox="0 0 14 12" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <rect x="6" y="0" width="2" height="2" fill="#ffcf51"/>
+      <rect x="5" y="1" width="1" height="1" fill="#ffcf51"/>
+      <rect x="8" y="1" width="1" height="1" fill="#ffcf51"/>
+      <rect x="4" y="2" width="2" height="2" fill="#fffaf0"/>
+      <rect x="6" y="2" width="1" height="1" fill="#fffaf0"/>
+      <rect x="7" y="2" width="1" height="1" fill="#fffaf0"/>
+      <rect x="8" y="2" width="2" height="2" fill="#fffaf0"/>
+      <rect x="6" y="3" width="1" height="1" fill="#132039"/>
+      <rect x="7" y="3" width="1" height="1" fill="#132039"/>
+      <rect x="4" y="4" width="1" height="1" fill="#fffaf0"/>
+      <rect x="5" y="4" width="1" height="1" fill="#132039"/>
+      <rect x="6" y="4" width="2" height="2" fill="#86e6dc"/>
+      <rect x="8" y="4" width="1" height="1" fill="#132039"/>
+      <rect x="9" y="4" width="1" height="1" fill="#fffaf0"/>
+      <rect x="4" y="5" width="1" height="1" fill="#fffaf0"/>
+      <rect x="5" y="5" width="1" height="1" fill="#132039"/>
+      <rect x="8" y="5" width="1" height="1" fill="#132039"/>
+      <rect x="9" y="5" width="1" height="1" fill="#fffaf0"/>
+      <rect x="4" y="6" width="2" height="2" fill="#fffaf0"/>
+      <rect x="6" y="6" width="1" height="1" fill="#132039"/>
+      <rect x="7" y="6" width="1" height="1" fill="#132039"/>
+      <rect x="8" y="6" width="2" height="2" fill="#fffaf0"/>
+      <rect x="3" y="7" width="1" height="1" fill="#86e6dc"/>
+      <rect x="6" y="7" width="2" height="2" fill="#fffaf0"/>
+      <rect x="10" y="7" width="1" height="1" fill="#86e6dc"/>
+      <rect x="2" y="8" width="2" height="2" fill="#86e6dc"/>
+      <rect x="4" y="8" width="1" height="1" fill="#fffaf0"/>
+      <rect x="5" y="8" width="1" height="1" fill="#fffaf0"/>
+      <rect x="8" y="8" width="1" height="1" fill="#fffaf0"/>
+      <rect x="9" y="8" width="1" height="1" fill="#fffaf0"/>
+      <rect x="10" y="8" width="2" height="2" fill="#86e6dc"/>
+      <rect x="4" y="9" width="1" height="1" fill="#132039"/>
+      <rect x="5" y="9" width="1" height="1" fill="#132039"/>
+      <rect x="6" y="9" width="1" height="1" fill="#132039"/>
+      <rect x="7" y="9" width="1" height="1" fill="#132039"/>
+      <rect x="8" y="9" width="1" height="1" fill="#132039"/>
+      <rect x="9" y="9" width="1" height="1" fill="#132039"/>
+      <rect x="2" y="10" width="1" height="1" fill="#86e6dc"/>
+      <rect x="5" y="10" width="1" height="1" fill="#ffcf51"/>
+      <rect x="6" y="10" width="2" height="2" fill="#ffcf51"/>
+      <rect x="8" y="10" width="1" height="1" fill="#ffcf51"/>
+      <rect x="11" y="10" width="1" height="1" fill="#86e6dc"/>
     </svg>
-  </div>
-
-  </body>
+  </header>
+  <section>
+    <h2>List filters</h2>
+    <p>Choose Open to hide completed tasks.</p>
+  </section>
+  <section>
+    <h2>Due dates</h2>
+    <p>Set a date from the task menu.</p>
+  </section>
+</body>
 </html>

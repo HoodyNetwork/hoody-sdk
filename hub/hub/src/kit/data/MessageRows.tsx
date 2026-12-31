@@ -85,6 +85,8 @@ function directionOf(words: string): 'ltr' | 'rtl' | undefined {
 
 /** A message row's second line, quiet: at most two lines of words, the whole of them in the opened message. */
 export function MessageLine({ whole, endsIn, children }: MessageLineProps) {
+  // No words, no line: the title then stands in the middle of its row.
+  if (children === '') return null;
   // Plain words keep their own direction, on the line itself, so the "…" of a cut line stands at their end; parts (a
   // path, an address) bring theirs and stand in the page's, unless they end in a text that may be cut.
   const words = endsIn ?? (typeof children === 'string' ? children : undefined);

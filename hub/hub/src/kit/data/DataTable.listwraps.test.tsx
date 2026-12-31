@@ -87,13 +87,13 @@ describe('DataTable column meta listWraps', () => {
   it('the CSS lets a marked field grow and wrap, keeping the hit height on a line with controls', () => {
     const css = readFileSync(path.join(import.meta.dirname, 'DataTable.module.css'), 'utf8');
     const rule = (sel: string) => new RegExp(`${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{([^}]*)\\}`).exec(css)?.[1] ?? '';
-    expect(rule('.listMeta > .listItem[data-meta-wraps]')).toMatch(/height:\s*auto/);
+    // No rule sets a fixed height on a field, so a marked one is as tall as its lines.
+    for (const [, sel, body] of css.matchAll(/([^{}]*\.listItem[^{}]*)\{([^{}]*)\}/g)) if (/\.listItem(\[[^\]]*\]|:not\([^)]*\))*\s*$/.test(sel!)) expect(body, sel).not.toMatch(/(^|[;\s])(height|block-size):\s*(?!auto)/);
     // A run with no break point breaks anywhere (the browser spec measures it).
     expect(rule('.listMeta > .listItem[data-meta-wraps]')).toMatch(/overflow-wrap:\s*anywhere/);
     expect(rule('.listMeta > .listItem[data-meta-wraps]')).toMatch(/white-space:\s*normal/);
-    const ctl = rule(".listMeta:has(button, a[href], [role='button']) > .listItem[data-meta-wraps]");
-    expect(ctl).toMatch(/min-height:\s*var\(--meta-hit\)/);
-    expect(ctl).toMatch(/(^|[^-])height:\s*auto/);
+    const ctl = rule(".listMeta:has(button, a[href], [role='button']) > .listItem");
+    expect(ctl).toMatch(/min-block-size:\s*var\(--meta-hit\)/);
     // The value flows as text (atoms wrap whole between each other); the label wraps instead of being cut.
     expect(rule('.listMeta > .listItem[data-meta-wraps] > .listValue')).toMatch(/display:\s*block/);
     expect(rule('.listMeta > .listItem[data-meta-wraps] > .listLabel')).toMatch(/overflow:\s*visible/);

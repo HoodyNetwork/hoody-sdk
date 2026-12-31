@@ -1,5 +1,5 @@
- ▐━┓ HOODY HUB            Programs                               ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  ‹ Programs  Esc
+ ▐━┓ HOODY HUB            Programs & apps                        ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Programs & apps  Esc
  Computers             │  JupyterLab  ● Check needed                                                                [⋯]
  Files                 │  Web ·  8 minutes ago
  Bots                  │
@@ -10,7 +10,7 @@
  Vault                 │
                        │  Web address
 On atlas ▾             │  https://18888-atlas.example.invalid/lab  [copy]
-▌Programs              │
+▌Programs & apps       │
  Schedules             │  ▸ Details
  Scripts               │
  Logs                  │  ─────────────────────────────────────────────────────────────────────────────────────────────

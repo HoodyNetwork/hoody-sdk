@@ -1,5 +1,6 @@
 {
   "state.running": "En marche",
+  "state.silent": "Pas de réponse",
   "state.starting": "Démarrage",
   "state.stopped": "À l’arrêt",
   "state.paused": "En pause",
@@ -7,5 +8,16 @@
   "state.unknown": "État inconnu",
   "state.expired": "Expiré",
   "state.gone": "N’existe plus",
-  "state.reinstalled": "Serveur réinstallé"
+  "state.reinstalled": "Serveur réinstallé",
+  "says.running": "L’ordinateur est en marche",
+  "says.starting": "L’ordinateur démarre",
+  "says.restarting": "L’ordinateur redémarre",
+  "says.stopping": "L’ordinateur s’arrête",
+  "says.stopped": "L’ordinateur est à l’arrêt",
+  "says.paused": "L’ordinateur est en pause",
+  "says.failed": "L’ordinateur est en échec",
+  "says.unknown": "L’état de l’ordinateur est inconnu",
+  "says.expired": "L’ordinateur a expiré",
+  "says.gone": "L’ordinateur n’existe plus",
+  "says.reinstalled": "Le serveur de l’ordinateur a été réinstallé"
 }

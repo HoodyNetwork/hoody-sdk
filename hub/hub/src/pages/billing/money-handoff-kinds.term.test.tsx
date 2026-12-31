@@ -33,19 +33,21 @@ function tree(): SemNode[] {
   return semanticsOf({ root: r.root, stdin: r.stdin });
 }
 
-// The fixture's subscriptions (fixtures.ts SUBS): ...4b02 is fra-7, on hold (Pay now); ...4b01 is n12 on Small (Upgrade).
+// The fixture's subscriptions (fixtures.ts SUBS): ...4b02 is fra-7, on hold (Pay now); ...4b01 is n12 on Plus (Upgrade).
+// The sample the page opens on has no ...4b01 (n12 is a whole machine there), so Upgrade names the state that has it.
 const PAY = '/billing?checkout=pay&sub=a1b2c3d4e5f60718293a4b02';
 const UPGRADE = '/billing?checkout=upgrade&sub=a1b2c3d4e5f60718293a4b01&plan=fam-pro';
+const UPGRADE_FX = 'many';
 
 const NEW_AT_120 = [
-  { what: 'pay for a server on hold', path: PAY, action: 'Confirm payment' },
-  { what: 'upgrade a server', path: UPGRADE, action: 'Upgrade and pay' },
+  { what: 'pay for a server on hold', path: PAY, fx: null, action: 'Confirm payment' },
+  { what: 'upgrade a server', path: UPGRADE, fx: UPGRADE_FX, action: 'Upgrade and pay' },
 ] as const;
 
 for (const c of NEW_AT_120) {
   test(`live terminal, ${c.what}: the web Hub's address and no payment action`, async () => {
     setLiveGate(GATE);
-    s = await renderPage({ page: 'billing', path: c.path, fx: null, cols: 120, rows: 40 });
+    s = await renderPage({ page: 'billing', path: c.path, fx: c.fx, cols: 120, rows: 40 });
     const raw = await s.settle();
     const box = boxRows(raw);
     expect(box.join(' ')).toContain(REASON);
@@ -55,7 +57,7 @@ for (const c of NEW_AT_120) {
   }, 180_000);
 
   test(`no live gate, ${c.what}: drawn as on the web (its payment action, no hand-off)`, async () => {
-    s = await renderPage({ page: 'billing', path: c.path, fx: null, cols: 120, rows: 40 });
+    s = await renderPage({ page: 'billing', path: c.path, fx: c.fx, cols: 120, rows: 40 });
     const frame = flat(await s.settle());
     expect(frame).toContain(c.action);
     expect(frame).not.toContain('made in the web Hub');
@@ -63,18 +65,18 @@ for (const c of NEW_AT_120) {
 }
 
 const AT_80 = [
-  { what: 'buy a plan', path: '/billing?checkout=buy&plan=fam-plus', action: 'Buy Plus for' },
-  { what: 'pay for a server on hold', path: PAY, action: 'Confirm payment' },
-  { what: 'upgrade a server', path: UPGRADE, action: 'Upgrade and pay' },
-  { what: 'rent', path: '/billing?checkout=rent&item=mkt_sin_m&days=30', action: 'Confirm and pay' },
-  { what: 'reserve', path: '/billing?checkout=reserve&item=mkt_sin_m&days=30', action: 'Confirm and pay' },
-  { what: 'add funds', path: '/billing?sheet=funds', action: 'Continue to payment' },
+  { what: 'buy a plan', path: '/billing?checkout=buy&plan=fam-plus', fx: null, action: 'Buy Plus for' },
+  { what: 'pay for a server on hold', path: PAY, fx: null, action: 'Confirm payment' },
+  { what: 'upgrade a server', path: UPGRADE, fx: UPGRADE_FX, action: 'Upgrade and pay' },
+  { what: 'rent', path: '/billing?checkout=rent&item=mkt_sin_m&days=30', fx: null, action: 'Confirm and pay' },
+  { what: 'reserve', path: '/billing?checkout=reserve&item=mkt_sin_m&days=30', fx: null, action: 'Confirm and pay' },
+  { what: 'add funds', path: '/billing?sheet=funds', fx: null, action: 'Continue to payment' },
 ] as const;
 
 for (const c of AT_80) {
   test(`80x24, live terminal, ${c.what}: the whole reason, Copy link, no payment action`, async () => {
     setLiveGate(GATE);
-    s = await renderPage({ page: 'billing', path: c.path, fx: null, cols: 80, rows: 24 });
+    s = await renderPage({ page: 'billing', path: c.path, fx: c.fx, cols: 80, rows: 24 });
     const raw = await s.settle();
     // The hand-off is the first thing in the step's body, or in the foot when a plan is bought: its reason is on the
     // first screen, whole, at 80x24.
@@ -85,7 +87,7 @@ for (const c of AT_80) {
   }, 180_000);
 
   test(`80x24, no live gate, ${c.what}: its payment action is on the first screen`, async () => {
-    s = await renderPage({ page: 'billing', path: c.path, fx: null, cols: 80, rows: 24 });
+    s = await renderPage({ page: 'billing', path: c.path, fx: c.fx, cols: 80, rows: 24 });
     const frame = flat(await s.settle());
     expect(frame).toContain(c.action);
     expect(frame).not.toContain('made in the web Hub');

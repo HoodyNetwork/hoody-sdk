@@ -18,8 +18,8 @@
 @media (width < 600px) {
   :root[data-hx-look][data-hx-theme] {
     --tabs-h: 44px;
-    --topbar-h: 48px;
-    --t-title: 650 22px/28px var(--font-head);
+    --topbar-h: var(--topbar-phone);
+    --t-title: var(--t-title-phone);
     --t-display: 650 28px/32px var(--font-head);
     --pad-card-y: var(--sp-3);
     --pad-drawer: var(--sp-4);
@@ -58,6 +58,15 @@
   --sh-tog: 0 0 #0000;
   --sh-control: 0 0 #0000;
   --sh-surface: 0 0 #0000;
+  --sh-action: 0 0 #0000;
+  --sh-topbar: 0 0 #0000;
+  --sh-far: 0 0 #0000;
+  --sh-dock: 0 0 #0000;
+  --sh-lift: 0 0 #0000;
+  --sh-here: 0 0 #0000;
+  --menu-depth: none;
+  --more-below: 0 0 0 0;
+  --more-above: 0 0 0 0;
   --dur-0: 0ms;
   --dur-1: 0ms;
   --dur-2: 0ms;

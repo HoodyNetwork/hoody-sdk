@@ -4,16 +4,19 @@
 // and so on is an ordinary Hub change: sent once, never again by itself, and one whose answer was lost is held until a
 // fresh read proves it. Answers to cards are the one exception: they go through the deck's outbox (deck.ts), which sends
 // a lost one again with its own key.
-import { alive, api, capture, defineMutation, defineQuery, hostEnv, newKey, onAuthPurge, outcomeOf, useCore, useCurrentComputer, versionRoute, type HubError, type MutationDef, type Target } from '@core';
+import { alive, api, capture, defineMutation, defineQuery, hostEnv, newKey, onAuthPurge, outcomeOf, queryClient, useCore, useCurrentComputer, versionRoute, type HubError, type MutationDef, type Target } from '@core';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { capFeedAsks, useFeedAsksAt } from '@kit/feedAsks';
+import { settleSent } from '../bots/links';
 import type { Begun } from './begun';
 import { forgetRead } from './checksOut';
-import { ASK_AHEAD, createDeck, type Deck, type DeckState, type Outgoing, type Sent } from './deck';
+import { forgetNotices } from './parts/notices';
+import { ASK_AHEAD, createDeck, filesDone, type Deck, type DeckState, type Outgoing, type Sent } from './deck';
 import { forget, forgetAll, mayGo, noteShown, read, useBegun, waiting, wasShown, write } from './keep';
 import { canMeasure, forgetMeasured, notBefore, type ToMeasure } from './measured';
 import { createNews } from './news';
 import { forgetTyped } from './own';
-import { answeredOf, contentOf, feedOf, feedsCapOf, feedsOf, fileContentOf, madeListOf, modelChoicesOf, pageOf, placesOf, refusedOf, switchedOf, type FeedsCap, type Switched } from './parse';
+import { answeredOf, contentOf, feedOf, feedsCapOf, feedsOf, fileContentOf, madeListOf, modelChoicesOf, oneCardOf, pageOf, placesOf, refusedOf, switchedOf, type FeedsCap, type Switched } from './parse';
 import { routes } from './routes';
 import { forgetTried } from './tried';
 import { isToldTo } from './work';
@@ -29,6 +32,9 @@ export interface At {
   /** Account, computer and realm in one word: what a deck belongs to. */
   key: string;
 }
+
+/** The computer and realm of a question in the address (?win=): two computers can have a Feed under one id. */
+export const spotOf = (at: At): string => `${at.target.container.id.slice(-12)}.${at.realm}`;
 
 /** A Feed lives in one realm, and the agent takes no "all" here. With All realms shown it is Global, as for a new Bot
  *  (pages/bots/data.ts newBotRealm): an account without a realm has no other. */
@@ -65,7 +71,7 @@ export function useNewFeeds(): readonly Begun[] {
 // ── reads ─────────────────────────────────────────────────────────────────────────
 
 const capQ = defineQuery<unknown, FeedsCap>(versionRoute, { select: feedsCapOf, staleTime: 300_000, keepFailed: true }); // a "no" is not kept: useAccess
-const switchQ = defineQuery<unknown, Switched>(routes.switch, { select: switchedOf,staleTime: 60_000, keepFailed: true });
+const switchQ = defineQuery<unknown, Switched>(routes.switch, { select: switchedOf, staleTime: 60_000, keepFailed: true });
 const feedsQ = defineQuery<unknown, Feed[]>(routes.list, { input: into, select: feedsOf, staleTime: 15_000, keepFailed: true });
 const mapQ = defineQuery<unknown, Place[], string>(routes.map, { input: (feed) => ({ ...into(), params: { feed } }), select: placesOf });
 const madeQ = defineQuery<unknown, Made[], string>(routes.made, { input: (feed) => ({ ...into(), params: { feed } }), select: madeListOf });
@@ -81,6 +87,9 @@ export interface FileAt { feed: string; card: string; point: number; n: number; 
 /** What is being made for the answer `point`, as it was when it had this `sum`. */
 export interface MakingAt { feed: string; point: number; sum: string }
 const choicesQ = defineQuery<unknown, ModelChoice[]>(routes.modelChoices, { input: into, select: modelChoicesOf, staleTime: 60_000 });
+/** A card from before this visit, for "Earlier cards". */
+const cardQ = defineQuery<unknown, Card, { feed: string; card: string }>(routes.card, { input: (p) => ({ ...into(), params: p }), select: oneCardOf });
+export const usePastCard = (feed: string, card: string) => cardQ.use({ feed, card });
 /** One waiting card of a Feed, for Home's row. */
 const firstCardQ = defineQuery<unknown, Card | null, string>(routes.cards, { input: (feed) => ({ ...into(), params: { feed }, query: { ahead: 1 } }), select: (v) => pageOf(v).cards[0] ?? null, staleTime: 30_000 });
 
@@ -101,8 +110,9 @@ export function useOlderAgent(): { isOlder: boolean; again: () => void } {
 }
 
 /** Whether this computer has Feeds: its agent says it can, and they are switched on. */
-export function useAccess(enabled = true): Access {
+export function useAccess(enabled = true, mode?: 'page'): Access {
   const cap = capQ.use(undefined, { enabled });
+  useEarlyReads(mode === 'page' && enabled && cap.isPending);
   const can = cap.data !== undefined && cap.data !== 'none';
   // "Too old" ends with a restart, so a "no" from before is asked again by whoever comes to the page.
   const { refetch } = cap;
@@ -117,7 +127,57 @@ export function useAccess(enabled = true): Access {
   return on.data === 'unread' ? { state: 'unread', retry: () => void on.refetch() } : { state: on.data };
 }
 
-export const useFeeds = (enabled = true) => feedsQ.use(undefined, { enabled });
+// Only the full page needs both reads on arrival. Leave the ordinary observers disabled until
+// their checks pass. A refusal of a speculative request must not stick under keepFailed.
+function useEarlyReads(enabled: boolean) {
+  const scope = useCore();
+  useEffect(() => {
+    if (!enabled) return;
+    for (const read of [switchQ, feedsQ]) {
+      const { queryKey, queryFn, select } = read.options(undefined, scope);
+      if (typeof queryFn !== 'function') continue;
+      const state = queryClient.getQueryState(queryKey);
+      if (state && (state.status !== 'pending' || state.fetchStatus !== 'idle')) continue;
+      void queryClient.fetchQuery({
+        queryKey,
+        queryFn: async (ctx) => {
+          const raw = await queryFn(ctx);
+          // fetchQuery stores the wire answer without running the observer's parser.
+          // An unreadable early answer must not become a cached success.
+          select?.(raw);
+          return raw;
+        },
+      }).catch((error: unknown) => {
+        // Reset only this refusal. If the checks passed in the meantime, the active
+        // observer immediately asks again. Otherwise the read waits for that observer.
+        if (queryClient.getQueryState(queryKey)?.error === error) {
+          void queryClient.resetQueries({ queryKey, exact: true });
+        }
+      });
+    }
+  }, [scope, enabled]);
+}
+
+// A list already on its way can still contain a deleted Feed. Its id can be reused, so remember the creation time as well.
+let removed = new Set<string>();
+const watchers = new Set<() => void>();
+function watchRemoved(tell: () => void): () => void {
+  watchers.add(tell);
+  return () => { watchers.delete(tell); };
+}
+const instance = (at: At, feed: Feed): string => JSON.stringify([at.key, feed.id, feed.createdAt]);
+
+export function useFeeds(enabled = true) {
+  const at = useAt();
+  const list = feedsQ.use(undefined, { enabled });
+  const gone = useSyncExternalStore(watchRemoved, () => removed);
+  const data = useMemo(() => at === 'none' || !gone.size ? list.data : list.data?.filter((f) => !gone.has(instance(at, f))), [at, list.data, gone]);
+  // Answered here or beside a Bot: Home's number in the menu does not go on counting it.
+  const open = data?.filter((f) => f.state !== 'new' && f.counts.waiting > 0).length;
+  const place = useFeedAsksAt();
+  useEffect(() => { if (open !== undefined) capFeedAsks(place, open); }, [place, open]);
+  return { ...list, data };
+}
 /** The list as the computer has it now, asked for from here; null when no such answer came. For a change that is sent as a whole
  *  list: a read that was given up hands back what was there before, without an error. */
 export const feedsNow = async (): Promise<Feed[] | null> => (await feedsQ.readFresh(undefined, { own: true }))?.data ?? null;
@@ -182,6 +242,11 @@ export const madeOf = (feeds: readonly Feed[], a: Asked): Feed | undefined => fe
 
 interface OfPlace { feed: string; place: string }
 interface OfMade { feed: string; made: string }
+/** A Feed that is started. `problem`: since when it stood still then (Problem.at), null where it did not. */
+interface Started { feed: string; problem: number | null }
+export const startOf = (f: Pick<Feed, 'id' | 'problem'>): Started => ({ feed: f.id, problem: f.problem?.at ?? null });
+/** One that stands still counts as running all along: there a start shows only by its problem, which is gone or a newer one. */
+export const hasStarted = ({ problem }: Started, f: Pick<Feed, 'state' | 'problem'>): boolean => f.state === 'running' && (problem === null || f.problem?.at !== problem);
 
 export const changes = {
   enable: defineMutation<boolean>(routes.setSwitch, {
@@ -214,10 +279,10 @@ export const changes = {
     lockKey: (feed) => feed, proves: (feed, [l]) => shows<Feed[]>(l, (all) => !all.some((f) => f.id === feed)),
   }),
   /** The only call that begins cost. */
-  start: defineMutation<string>(routes.start, {
-    page: 'feed', input: (feed) => ({ ...into(), params: { feed } }), reads: [feedsQ],
-    // Not that all is well: what stood still before can stand still again at once.
-    lockKey: (feed) => feed, proves: (feed, [l]) => inList(l, feed as string, (f) => f.state === 'running'),
+  start: defineMutation<Started>(routes.start, {
+    page: 'feed', input: ({ feed }) => ({ ...into(), params: { feed } }), reads: [feedsQ],
+    lockKey: ({ feed }) => feed, identity: ({ feed, problem }) => ({ feed, problem }),
+    proves: (id, [l]) => inList(l, (id as Started).feed, (f) => hasStarted(id as Started, f)),
   }),
   pause: defineMutation<string>(routes.pause, {
     page: 'feed', input: (feed) => ({ ...into(), params: { feed } }), reads: [feedsQ],
@@ -367,8 +432,8 @@ function deckFor(at: At, feed: string): Deck {
     later,
     send(out: Outgoing) {
       if (out.type === 'undo') return sent(() => api(routes.undo, { ...to, params: { feed }, body: { key: out.key }, recovers: true }), (raw) => ({ card: null, page: pageOf(raw) }));
-      const { kind, choice, text, reason, instead } = out.press;
-      return answer(out.card, out.key, { kind, ...(choice ? { choice } : {}), ...(text ? { text } : {}), ...(reason ? { reason } : {}), ...(instead ? { instead } : {}), revision: out.revision });
+      const { kind, choice, text, files, reason, instead } = out.press;
+      return answer(out.card, out.key, { kind, ...(choice ? { choice } : {}), ...(text ? { text } : {}), ...(files?.length ? { files: files.map((f) => f.id) } : {}), ...(reason ? { reason } : {}), ...(instead ? { instead } : {}), revision: out.revision });
     },
     ask: (card, key, revision) => answer(card, key, { kind: 'unsure', revision }),
     save: (s) => write(lies, s),
@@ -382,8 +447,11 @@ function deckFor(at: At, feed: string): Deck {
     } : {}),
   }, read(lies));
   decks.set(key, deck);
+  deck.subscribe(settleFiles);
   return deck;
 }
+/** The files of an answer are kept for as long as it can come back, whichever Feed or page is on the screen meanwhile. */
+const settleFiles = (): void => settleSent((card) => [...decks.values()].some((d) => filesDone(d.state(), card)));
 
 /** The key of the answer to this card that is on its way. Only the sample asks (fixtures.ts): core does not hand it a call's key. */
 export const keyOut = (card: string): string | undefined => [...decks.values()].flatMap((d) => d.state().outbox).findLast((o) => o.type === 'answer' && o.card.id === card)?.key;
@@ -392,10 +460,13 @@ export const keyOut = (card: string): string | undefined => [...decks.values()].
 export function dropDecks(): void {
   for (const d of decks.values()) d.stop();
   decks.clear();
+  settleSent(() => true);
+  removed = new Set();
   forgetAll();
   forgetTyped();
   askedSums.clear();
   forgetRead();
+  forgetNotices();
   forgetTried();
   forgetMeasured();
 }
@@ -411,11 +482,16 @@ export function useWaitingAnswers(at: At, open: boolean): void {
 }
 
 /** A deleted Feed's deck. */
-export function dropDeck(at: At, feed: string): void {
-  const key = JSON.stringify([at.key, feed]);
-  decks.get(key)?.stop();
+export function dropDeck(at: At, feed: Feed): void {
+  removed = new Set(removed).add(instance(at, feed));
+  const key = JSON.stringify([at.key, feed.id]);
+  const deck = decks.get(key);
+  const { given, unfiled, stock } = deck?.state() ?? { given: {}, unfiled: {}, stock: [] };
+  settleSent((card) => card in given || card in unfiled || stock.some((c) => c.id === card));
+  deck?.stop();
   decks.delete(key);
   forget({ key, computer: at.target.container.id });
+  for (const tell of watchers) tell();
 }
 
 /** Whether the page is seen and the browser has a connection. */

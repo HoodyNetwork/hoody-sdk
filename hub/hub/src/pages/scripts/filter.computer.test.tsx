@@ -61,8 +61,14 @@ describe('Scripts: the Computer filter', () => {
   it('a link that names B, then a pick in the filter: the link shows B in the top bar, the pick filters and changes nothing there', async () => {
     const rules = [reply(containersRoute, answers.ok({ data: { computers: [A, B], pagination: { totalPages: 1 } } }), { when: (q) => q.query.include_expired !== 'true' })];
     const r = await renderPage(page, { state: 'colours', realm: 'all', rules, path: `/scripts?computer=${encodeURIComponent(computerSel(B))}` });
-    await waitFor(() => expect(r.router.state.location.search).not.toHaveProperty('computer'), { timeout: 12_000 });
+    await waitFor(() => expect(r.router.state.location.search).toHaveProperty('computer', computerHandle(B)), { timeout: 12_000 });
     expect(shown()).toBe(B.id);
+    await waitFor(() => expect(ofComputer(B)).toBeGreaterThan(0));
+    expect(ofComputer(A)).toBe(0);
+    // One press shows every computer's scripts again.
+    await userEvent.click(within(document.querySelector<HTMLElement>('[data-chip="computer"]')!).getAllByRole('button').at(-1)!);
+    await waitFor(() => expect(ofComputer(A)).toBeGreaterThan(0));
+    expect(r.router.state.location.search).not.toHaveProperty('computer');
     await pick(A.name);
     await waitFor(() => expect(ofComputer(B)).toBe(0));
     expect(ofComputer(A)).toBeGreaterThan(0);

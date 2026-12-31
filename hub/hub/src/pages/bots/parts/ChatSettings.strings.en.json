@@ -1,0 +1,11 @@
+{
+  "settings_one": "{{count}} setting",
+  "settings_other": "{{count}} settings",
+  "changed_one": "{{count}} changed",
+  "changed_other": "{{count}} changed",
+  "entries_one": "{{count}} entry",
+  "entries_other": "{{count}} entries",
+  "look": "Look at this",
+  "push.tasks": "About tasks",
+  "push.wrong": "When something goes wrong"
+}

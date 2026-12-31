@@ -1,16 +1,16 @@
 {
-  "add": "Ajouter un Skill",
+  "add": "Nouveau Skill",
   "way.own": "L’écrire vous-même",
   "way.own.line": "Un nom, à quoi il sert et les instructions.",
   "way.link": "Coller un lien",
-  "way.link.line": "Vers un Skill sur GitHub, skills.sh ou un site web. Vous le lisez avant de l’ajouter.",
+  "way.link.line": "Récupérez un Skill sur GitHub, skills.sh ou un site web. Vous le lisez avant de l’ajouter.",
   "way.hub": "En trouver un dans le Skill Hub",
-  "way.hub.line": "Des Skills publiés par d’autres personnes. Vous en lisez un avant de l’installer.",
-  "way.import": "Récupérer depuis Claude ou Codex",
+  "way.hub.line": "Des Skills publiés par d’autres personnes, chacun à lire avant de l’installer.",
+  "way.import": "Récupérer des Skills de Claude, Codex",
   "way.import.line": "Copie les Skills qu’ils conservent déjà sur cet ordinateur.",
   "way.write": "En faire écrire un",
   "way.write.line": "Démarre un nouveau chat avec un agent qui écrit des Skills avec vous.",
   "empty.title": "Aucun Skill ici pour le moment",
-  "empty.body": "Un Skill apprend une tâche aux agents, comme remplir un PDF.",
+  "empty.body": "Un Skill apprend une tâche aux agents, comme rédiger des notes de version à partir des modifications fusionnées.",
   "empty.hint": "Ou placez un dossier contenant un fichier SKILL.md sous ~/.hoody/skills sur l’ordinateur."
 }

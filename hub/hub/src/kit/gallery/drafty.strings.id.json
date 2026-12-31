@@ -1,5 +1,7 @@
 {
   "title": "Langkah di panel",
+  "thread.you": "Anda",
+  "thread.support": "Dukungan",
   "steps.label": "Cara mengizinkan Bot membaca pesan grup",
   "where.app": "Di aplikasi chat",
   "where.here": "Kembali ke sini",
@@ -75,7 +77,5 @@
   "f.run.primary": "Salin perintah",
   "t.steps.label": "Cara menonaktifkan privasi",
   "t.steps.restart": "Restart aplikasi ini",
-  "t.steps.restart.note": "Agen membaca pengaturan saat aplikasi dimulai.",
-  "thread.you": "Anda",
-  "thread.support": "Dukungan"
+  "t.steps.restart.note": "Agen membaca pengaturan saat aplikasi dimulai."
 }

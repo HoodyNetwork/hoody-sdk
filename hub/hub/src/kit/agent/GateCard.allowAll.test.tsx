@@ -4,15 +4,19 @@
 // agent's own unit (the tool). The risk chip says the agent's class in words, and shows nothing for a call the agent gave no
 // class ("unknown"); a tool the card has no words for is named.
 import { fireEvent, render, screen } from '@testing-library/react';
+import type { ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { GateAllowAll, GateCard, type CardProps, type GateView } from './GateCard';
+import { openMore } from './slim/openMore.testing';
 import strings from './Conversation.strings.en.json';
 import mode from './ApprovalMode.strings.en.json';
 
 const bash: GateView = { kind: 'confirm', risk: 'write', tool: 'bash', params: { command: 'npm install chart.js' }, offerSession: true };
 const props = (o: Partial<CardProps> = {}): CardProps => ({ gate: bash, pending: false, unknown: false, typing: true, onDecide: vi.fn(), onAnswer: vi.fn(), onCheck: vi.fn(), ...o });
 const all = () => screen.queryByRole('button', { name: mode['am.card.all'] });
-const withHost = (p: CardProps, ask: (() => void) | null) => render(<GateAllowAll.Provider value={ask}><GateCard {...p} /></GateAllowAll.Provider>);
+/** The card, with what stands behind More open. */
+const draw = (card: ReactElement) => { const r = render(card); openMore(); return r; };
+const withHost = (p: CardProps, ask: (() => void) | null) => draw(<GateAllowAll.Provider value={ask}><GateCard {...p} /></GateAllowAll.Provider>);
 
 describe('Allow everything on the card', () => {
   it('asks the host and decides nothing itself', () => {
@@ -24,7 +28,7 @@ describe('Allow everything on the card', () => {
     expect(p.onDecide).not.toHaveBeenCalled();
   });
   it('is not shown where no host offers it (the Board, the dock, a Bot), or while the host does not', () => {
-    const { unmount } = render(<GateCard {...props()} />);
+    const { unmount } = draw(<GateCard {...props()} />);
     expect(all()).toBeNull();
     unmount();
     withHost(props(), null);
@@ -55,15 +59,15 @@ describe('Allow everything on the card', () => {
 
 describe('what "for this session" covers', () => {
   it('a command: every later command in this chat', () => {
-    render(<GateCard {...props()} />);
+    draw(<GateCard {...props()} />);
     expect(screen.getByText(mode['am.card.session.bash'])).toBeTruthy();
   });
   it('another tool: that tool, by name', () => {
-    render(<GateCard {...props({ gate: { ...bash, tool: 'delete_file', params: { path: '/a' } } })} />);
+    draw(<GateCard {...props({ gate: { ...bash, tool: 'delete_file', params: { path: '/a' } } })} />);
     expect(screen.getByText(mode['am.card.session.tool'].replaceAll('{{tool}}', 'delete_file'))).toBeTruthy();
   });
   it('not said where the session choice is not offered', () => {
-    render(<GateCard {...props({ gate: { ...bash, offerSession: false } })} />);
+    draw(<GateCard {...props({ gate: { ...bash, offerSession: false } })} />);
     expect(screen.queryByText(mode['am.card.session.bash'])).toBeNull();
   });
 });
@@ -89,7 +93,7 @@ describe('the risk chip and the tool', () => {
   });
   it('a tool the card has no words for is named beside "Use a tool"', () => {
     render(<GateCard {...props({ gate: { ...bash, tool: 'mcp__files__move', params: {} } })} />);
-    expect(screen.getByText(strings['agent.act.tool'])).toBeTruthy();
+    expect(screen.getByText(`${strings['agent.act.tool']}?`)).toBeTruthy();
     expect(screen.getByText('mcp__files__move')).toBeTruthy();
   });
 });

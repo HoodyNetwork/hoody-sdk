@@ -3,17 +3,13 @@
 import { describe, expect, it } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { aliasProblem, suggestAliasName, validAlias } from './logic';
+import { links } from './links';
 import page from './page';
 import strings from './strings.en.json';
 
 async function openAlias() {
-  await renderPage(page, { path: '/computers?sel=atlas.00a1&tab=advanced' });
-  // A test may open the page a second time (the first mount stays in the document): the newest table.
-  const table = (await screen.findAllByRole('table', { name: strings['ports.title'] }, { timeout: 8000 })).at(-1) as HTMLElement;
-  // The 3000 row's own button: the section's "Create alias" (no port chosen) comes first on the page.
-  const row = (await within(table).findByText('3000', { selector: 'td, td *' })).closest('tr') as HTMLElement;
-  await userEvent.click(within(row).getByRole('button', { name: strings['alias.make'] }));
-  return screen.findByRole('dialog');
+  await renderPage(page, { path: links.alias('atlas.00a1', 3000) });
+  return screen.findByRole('dialog', undefined, { timeout: 20_000 });
 }
 const nameBox = (d: HTMLElement) => within(d).getByRole('textbox', { name: strings['aliasd.name'] }) as HTMLInputElement;
 
@@ -38,7 +34,7 @@ describe('computers: making an alias', () => {
     await new Promise((r) => setTimeout(r, 900));
     d = await openAlias();
     await userEvent.clear(nameBox(d));
-    await userEvent.type(nameBox(d), 'my-shop');
+    await userEvent.type(nameBox(d), 'my-demo');
     await userEvent.keyboard('{Escape}');
     expect((await screen.findAllByText(/discard/i, {}, { timeout: 3000 })).length).toBeGreaterThan(0);
   });

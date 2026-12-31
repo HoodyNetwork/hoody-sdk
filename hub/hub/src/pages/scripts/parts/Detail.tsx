@@ -2,8 +2,11 @@
 // drawn by the kit's DetailPage. Try it and the assistant ("Fix with the assistant" when it is failing) are the pane's footer
 // (DetailActions, the page's ListDetailPage `detailFooter`); on Code, where the code can be written, the detail's own save bar
 // (Discard, Save) holds them instead.
-import { Band, Button, CodeBlock, ComputerLink, DetailFooter, DetailPage, EmptyState, InfoTip, RestartLine, RowNote, Stack, usePageShortcuts, useSearchParam, useStrings } from '@kit';
-import { useCallback, useEffect, useState } from 'react';
+import { BackButton, Band, Button, CodeBlock, ComputerLink, DetailFooter, DetailPage, EmptyState, InfoTip, RestartLine, RowNote, Stack, useFieldAboveFoot, usePageShortcuts, useSearchParam, useStrings } from '@kit';
+import { DetailHeader, InfoTip as Tip, PixelSign, useContainerNarrow } from '@kit';
+import { hostEnv } from '@core';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { AssistantLine, Bench, HowItRuns, type BenchView } from './Bench';
 import { useFailures, useScriptsTarget } from '../data';
 import { pageFaq } from '../faq';
 import { itemKey, writable } from '../logic';
@@ -21,6 +24,7 @@ import { TestTab, formIn, type TestForm, type TestForms } from './TestTab';
 import { AiDrawer } from './AiDrawer';
 import { canWriteCode, useEditor, type DraftStore, type UnsavedCode } from './useEditor';
 import s from './parts.module.css';
+import b from './Bench.module.css';
 
 const TABS = ['overview', 'code', 'test', 'settings'] as const;
 
@@ -37,6 +41,8 @@ export interface DetailProps {
   onUnsaved?: (key: string, now: UnsavedCode | null) => void;
   /** Try it and the assistant's drawer, shared with the pane footer the page draws (useDetailAsks). */
   asks?: DetailAsks;
+  /** The page's questions, drawn in the head of the web's bench. */
+  questions?: ReactNode;
 }
 
 /** The script's own actions, shared by the detail and the pane footer the page draws (ListDetailPage `detailFooter`): the pending
@@ -94,12 +100,14 @@ export function DetailActions({ item, comp, asks }: { item: ScriptItem; comp: Co
 }
 
 /** Show the selected script and keep edits with the script they belong to. */
-export function Detail({ item, comp, onChanged, onDeleted, drafts, forms, onUnsaved, asks: given }: DetailProps) {
+export function Detail({ item, comp, onChanged, onDeleted, drafts, forms, onUnsaved, asks: given, questions }: DetailProps) {
   const t = useStrings(strings);
   const { byId } = pageFaq(t);
+  const phone = useContainerNarrow(520);
   const [tabParam, setTab] = useSearchParam('tab');
   const tab = (TABS as readonly string[]).includes(tabParam ?? '') ? (tabParam as (typeof TABS)[number]) : 'overview';
   const [aiParam, setAi] = useSearchParam('ai');
+  const windowRoute = useSearchParam('win');
   // The page passes the asks its footer shares; a detail drawn alone keeps its own.
   const own = useDetailAsks(itemKey(item));
   const asks = given ?? own;
@@ -137,16 +145,30 @@ export function Detail({ item, comp, onChanged, onDeleted, drafts, forms, onUnsa
   const w = writable(item, comp.caps);
   const canAi = w === 'ok' && comp.agent.writer;
 
+  // On the web the script is one bench (parts/Bench.tsx); the terminal keeps the tabs. The bench's assistant folds to a line.
+  const web = hostEnv().browserPage === true;
+  // A field pressed while half out of view at the edge of the bench's panel comes wholly into view (Code has its own, CodeTab.tsx).
+  const fieldInView = useFieldAboveFoot<HTMLDivElement>(undefined, { within: ':scope' });
+  const [folded, setFolded] = useState(false);
+  const openAi = () => { setFolded(false); setAiOpen(true); setTab(undefined, { replace: true }); };
+  // `?ai=1` opens the assistant wherever the link points: on the web it stands with the code, so that view comes with it.
   useEffect(() => {
-    if (aiParam === '1') {
-      setAiOpen(true);
-      setAi(undefined, { replace: true });
-    }
-  }, [aiParam, setAi, setAiOpen]);
+    if (aiParam !== '1') return;
+    setAiOpen(true);
+    if (web) { setFolded(false); setTab(undefined, { replace: true }); }
+    setAi(undefined, { replace: true });
+  }, [aiParam, setAi, setAiOpen, setTab, web]);
 
   usePageShortcuts([
-    ...TABS.map((id, i) => ({ key: String(i + 1), label: t(`tab.${id}` as never), run: () => setTab(i === 0 ? undefined : id, { replace: true }) })),
-    { key: 'f', label: t('ai.primary'), run: () => setAiOpen(true), enabled: canAi },
+    ...(web
+      ? [
+          { key: '1', label: t('tab.code'), run: () => setTab(undefined, { replace: true }) },
+          { key: '2', label: t('bench.results'), run: () => setTab('overview', { replace: true }) },
+          { key: '3', label: t('tab.settings'), run: () => setTab('settings', { replace: true }) },
+          { key: '4', label: t('bench.run'), run: asks.openTry },
+        ]
+      : TABS.map((id, i) => ({ key: String(i + 1), label: t(`tab.${id}` as never), run: () => setTab(i === 0 ? undefined : id, { replace: true }) }))),
+    { key: 'f', label: t('ai.primary'), run: () => (web ? openAi() : setAiOpen(true)), enabled: canAi },
   ]);
 
   const address = comp.origin ? `${comp.origin}${item.pattern}` : item.pattern;
@@ -156,6 +178,12 @@ export function Detail({ item, comp, onChanged, onDeleted, drafts, forms, onUnsa
   // save never take another's focus.
   const saveBar = detailOwnsFooter(item, comp, tab);
   const showSaveControls = ed.dirty && ed.out?.kind !== 'pending';
+  const saveControls = showSaveControls ? (
+    <>
+      <Button key="discard" size="sm" variant="ghost" onPress={ed.discard} isDisabled={ed.locked}>{t('code.discard')}</Button>
+      <Button key="save" size="sm" variant="primary" icon="check" shortcut="Mod+S" aria-keyshortcuts="" busy={ed.busy} isDisabled={ed.locked} onPress={() => void ed.save()}>{t('code.save')}</Button>
+    </>
+  ) : null;
   const footer = saveBar ? (
     <DetailFooter {...(ed.out && ed.out.kind !== 'done' ? { body: <InlineOutcome out={ed.out} what="save" onCheck={() => ed.check()} checking={ed.checking} onDismiss={ed.dismiss} onForce={ed.force} /> } : {})}>
       {objectActions(t as never, item, comp, asks)}
@@ -174,6 +202,64 @@ export function Detail({ item, comp, onChanged, onDeleted, drafts, forms, onUnsa
     </DetailFooter>
   ) : undefined;
 
+  // A window of the results (a link, a run, a removal) opens over the results, whatever the middle showed.
+  const winAsked = windowRoute[0];
+  const resultsAsked = !!winAsked && (winAsked === 'public-link' || winAsked === 'run-script' || winAsked.startsWith('remove-link-'));
+  useEffect(() => {
+    if (web && resultsAsked && tabParam !== 'overview') setTab('overview', { replace: true });
+  }, [web, resultsAsked, tabParam, setTab]);
+
+  const menu = [
+    ...(item.served ? [{ id: 'copy', label: t(item.dynamic ? 'menu.copyPattern' : 'menu.copy'), icon: 'copy' as const, copy: address, onAction: () => undefined }] : []),
+    { id: 'delete', label: t('menu.delete'), icon: 'trash' as const, tone: 'danger' as const, onAction: askDelete },
+  ];
+  const notice = w === 'managed' ? <Band size="table">{t('notice.managed', { template: item.managed?.template ?? '' })}</Band> : w === 'old' && comp.instances !== null ? <Band size="table"><RestartLine computer={comp} onReady={onChanged}>{t('notice.old')}</RestartLine></Band> : w === 'old' || w === 'unknown' ? <OwnerHeld comp={comp} onChanged={onChanged} old={w === 'old'} /> : undefined;
+  const overview = <Stack gap={4}><OverviewTab bench={web} windowRoute={windowRoute} item={item} comp={comp} onChanged={onChanged} linkFaq={byId.publicLink} onSetSchedule={openSchedule} onOpenSettings={w === 'ok' ? () => setTab('settings', { replace: true }) : undefined} onRunNow={() => runScript(item)} runShown={runShown} /><RunIt quiet={web} item={item} comp={comp} /></Stack>;
+  const settings = <SettingsTab key={itemKey(item)} item={item} comp={comp} onChanged={onChanged} onDeleted={() => { ed.forget(); onDeleted(); }} askDelete={deleteAsk} onAsked={() => setDeleteAsk(0)} secretsFaq={byId.secrets} settingsFaq={byId.settingsAtTop} focusSchedule={schedAsk} onScheduleFocused={() => setSchedAsk(0)} />;
+
+  if (web) {
+    const view: BenchView = tabParam === 'settings' ? 'settings' : tabParam === 'overview' || resultsAsked ? 'results' : 'code';
+    const show = (v: BenchView) => setTab(v === 'code' ? undefined : v === 'results' ? 'overview' : 'settings', { replace: true });
+    return (
+      <Bench
+        head={<>
+          {/* The page's questions, while a script is open: their "?" stands in this head, the start page's head is away. */}
+          {questions}
+          <DetailHeader
+            // On a phone the name needs the room: no sign, as on every page there.
+            leading={phone ? undefined : <PixelSign name="scripts" />}
+            title={item.name}
+            // On a phone the state goes to the line under the name: beside it, name, state, "?" and "..." do not fit.
+            status={phone ? undefined : <span className={b.whole}><StatusChip status={item.status} /></span>}
+            meta={<>
+              {phone ? <span className={b.whole}><StatusChip status={item.status} /></span> : null}
+              <span className={s.mono}>
+                <Tip text={item.routeTip ?? ''} subject={item.served ? item.pattern : t('route.notServed')}>{item.served ? <bdi dir="ltr">{item.pattern}</bdi> : t('route.notServed')}</Tip>
+              </span>
+            </>}
+            menu={menu}
+          />
+        </>}
+        notice={notice}
+        view={view}
+        onView={show}
+        failed={item.failed ?? 0}
+        save={saveControls}
+        assistant={canAi ? (
+          <>
+            {ed.out && ed.out.kind !== 'done' ? <div className={s.outcomeLine}><InlineOutcome out={ed.out} what="save" onCheck={() => ed.check()} checking={ed.checking} onDismiss={ed.dismiss} onForce={ed.force} /></div> : null}
+            {view === 'code' && (!aiOpen || folded) ? <AssistantLine failing={item.status === 'failing'} waiting={aiOpen} onOpen={openAi} /> : null}
+            <AiDrawer inline={{ folded: folded || view !== 'code', onFold: setFolded, lead: !ed.dirty }} isOpen={aiOpen} onClose={() => setAiOpen(false)} item={item} comp={comp} current={ed.text} readFailed={ed.file.isError} failure={failures.data?.[0]} canUse={!ed.locked} onUse={(code) => { if (ed.setText(code)) show('code'); }} />
+          </>
+        ) : ed.out && ed.out.kind !== 'done' ? <div className={s.outcomeLine}><InlineOutcome out={ed.out} what="save" onCheck={() => ed.check()} checking={ed.checking} onDismiss={ed.dismiss} onForce={ed.force} /></div> : null}
+        run={(answerAt) => <TestTab bench answerAt={answerAt} quiet={ed.dirty || (aiOpen && !folded && view === 'code')} windowRoute={windowRoute} key={itemKey(item)} item={item} comp={comp} focusSend={tryIt} onSendFocused={asks.sendFocused} form={testForm} />}
+        facts={<HowItRuns item={item} comp={comp} onSchedule={openSchedule} onSettings={() => show('settings')} onLinks={() => show('results')} />}
+      >
+        {view === 'code' ? <CodeTab bench windowRoute={windowRoute} item={item} comp={comp} ed={ed} /> : <div ref={fieldInView}>{view === 'results' ? overview : settings}</div>}
+      </Bench>
+    );
+  }
+
   return (
     <>
       <DetailPage
@@ -190,16 +276,13 @@ export function Detail({ item, comp, onChanged, onDeleted, drafts, forms, onUnsa
             </span>
           ),
         }}
-        menu={[
-          ...(item.served ? [{ id: 'copy', label: t(item.dynamic ? 'menu.copyPattern' : 'menu.copy'), icon: 'copy' as const, copy: address, onAction: () => undefined }] : []),
-          { id: 'delete', label: t('menu.delete'), icon: 'trash' as const, tone: 'danger' as const, onAction: askDelete },
-        ]}
-        notice={w === 'managed' ? <Band size="table">{t('notice.managed', { template: item.managed?.template ?? '' })}</Band> : w === 'old' && comp.instances !== null ? <Band size="table"><RestartLine computer={comp} onReady={onChanged}>{t('notice.old')}</RestartLine></Band> : w === 'old' || w === 'unknown' ? <OwnerHeld comp={comp} onChanged={onChanged} old={w === 'old'} /> : undefined}
+        menu={menu}
+        notice={notice}
         tabs={[
-          { id: 'overview', label: t('tab.overview'), content: <Stack gap={4}><OverviewTab item={item} comp={comp} onChanged={onChanged} linkFaq={byId.publicLink} onSetSchedule={openSchedule} onOpenSettings={w === 'ok' ? () => setTab('settings', { replace: true }) : undefined} onRunNow={() => runScript(item)} runShown={runShown} /><RunIt item={item} comp={comp} /></Stack> },
-          { id: 'code', label: t('tab.code'), content: <CodeTab item={item} comp={comp} ed={ed} /> },
-          { id: 'test', label: t('tab.test'), content: <TestTab key={itemKey(item)} item={item} comp={comp} focusSend={tryIt} onSendFocused={asks.sendFocused} form={testForm} /> },
-          { id: 'settings', label: t('tab.settings'), content: <SettingsTab key={itemKey(item)} item={item} comp={comp} onChanged={onChanged} onDeleted={() => { ed.forget(); onDeleted(); }} askDelete={deleteAsk} onAsked={() => setDeleteAsk(0)} secretsFaq={byId.secrets} settingsFaq={byId.settingsAtTop} focusSchedule={schedAsk} onScheduleFocused={() => setSchedAsk(0)} /> },
+          { id: 'overview', label: t('tab.overview'), content: overview },
+          { id: 'code', label: t('tab.code'), content: <CodeTab windowRoute={windowRoute} item={item} comp={comp} ed={ed} /> },
+          { id: 'test', label: t('tab.test'), content: <TestTab windowRoute={windowRoute} key={itemKey(item)} item={item} comp={comp} focusSend={tryIt} onSendFocused={asks.sendFocused} form={testForm} /> },
+          { id: 'settings', label: t('tab.settings'), content: settings },
         ]}
         footer={footer}
       />
@@ -214,7 +297,7 @@ export function Gone({ onBack, typed }: { onBack: () => void; typed?: () => stri
   // The editor hands its text over only as it goes, after this was first drawn: read once this stands.
   const [text, setText] = useState<string>();
   useEffect(() => setText(typed?.()), [typed]);
-  const back = <Button onPress={onBack}>{t('detail.backList')}</Button>;
+  const back = <BackButton onPress={onBack}>{t('detail.backList')}</BackButton>;
   if (text === undefined) return <EmptyState icon="not-found" title={t('detail.gone')} body={t('detail.goneBody')} action={back} />;
   return (
     <DetailPage header={{ title: t('detail.gone'), subtitle: t('detail.goneBody'), actions: back }}>

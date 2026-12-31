@@ -59,7 +59,7 @@ async function fillField(user: ReturnType<typeof userEvent.setup>, dialog: HTMLE
     return user.type(box, value);
   }
   await user.click(within(dialog).getByRole('button', { name: new RegExp(strings['contact.f.country']) }));
-  await user.type(await screen.findByRole('textbox', { name: 'Search…' }), value);
+  await user.type(await screen.findByRole('combobox', { name: /^Search:/ }), value);
   await user.click(await screen.findByRole('option', { name: new RegExp(`\\(${value}\\)`) }));
 }
 const OWNER: [keyof typeof strings, string][] = [
@@ -202,7 +202,7 @@ describe('a domain past renewing shows no renewal, and the owner-email band is f
     await renderPage(page, { path: '/domains?show=all', rules: [reply(routes.domains, () => ok({ items: [gone, ada()], next_cursor: null }))] });
     const row = (await screen.findByText('old-press.dev', undefined, { timeout: 20000 })).closest('tr, [role="row"]') as HTMLElement;
     expect(within(row).queryByText(/Auto-renews/)).toBeNull();
-    expect(within(row).queryByText(strings['portfolio.autoOff'])).toBeNull();
+    expect(row.textContent).not.toContain(strings['portfolio.autoOff']);
     const live = screen.getByText('ada.dev').closest('tr, [role="row"]') as HTMLElement;
     expect(within(live).getByText(/Auto-renews/)).toBeTruthy();
   });
@@ -224,7 +224,8 @@ describe('the list walk follows pages that moved', () => {
       const last = pageRows[pageRows.length - 1];
       return ok({ items: pageRows, next_cursor: last && after + pageRows.length < rows.length ? last.id : null });
     });
-    await renderPage(page, { path: '/domains?show=all', rules: [rule] });
+    // The own domains alone: the free and the short addresses of the account stand in the same list.
+    await renderPage(page, { path: '/domains?show=all&kind=own', rules: [rule] });
     await screen.findByText('n5-site.dev', undefined, { timeout: 20000 });
     rows = [row(1), row(2), row(3), row(9), row(4), row(5)];
     await act(() => invalidate(['domains']));
@@ -252,7 +253,7 @@ describe('a record in the way changed elsewhere needs a new choice', () => {
   it('the same record id with a new value on the next read: Replace the record resets to Keep it', async () => {
     let value = '192.0.2.44';
     const rules = [reply(routes.records, () => ok({ items: [rawRec(20, 'A', 'www', value)], zone_version: 3, etag: 'zone:v3' }))];
-    await renderPage(page, { state: 'apexRedirect', path: '/domains/acme-storefront.com?tab=point', rules });
+    await renderPage(page, { state: 'apexRedirect', path: '/domains/acme-staging.com?tab=point', rules });
     const user = userEvent.setup();
     const radio = async () => (await screen.findByRole('radio', { name: named(say('point.replaceChoice_one')) }, { timeout: 20000 })) as HTMLInputElement;
     await user.click(await radio());

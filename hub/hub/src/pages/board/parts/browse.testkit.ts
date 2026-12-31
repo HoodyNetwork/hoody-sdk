@@ -1,45 +1,18 @@
-// Test helpers for Add a program's computer step: its rows are tiles (grid rows) under one kind at a time, the kinds
-// in a rail (a strip on a phone). A tile is looked for in the open kind first, then in each other kind in turn, so a
-// test names the tile it presses and not where it sits.
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+// Test helpers for Add a program's computer step: its rows are tiles (grid rows) in groups under one another, each under its name.
+// The computer is chosen in the head's own field.
+import { screen, waitFor } from '@testing-library/react';
+import type { UserEvent } from '@testing-library/user-event';
 import strings from '../strings.en.json';
 
-const S = strings as Record<string, string>;
 type Name = string | RegExp;
 
-/** The kinds' rail (or strip). */
-export const kindsRail = () => screen.queryByRole('group', { name: S['browse.kinds'] }) ?? screen.queryByRole('tablist', { name: S['browse.kinds'] });
-const kindButtons = () => {
-  const rail = kindsRail();
-  return rail ? [...within(rail).queryAllByRole('button'), ...within(rail).queryAllByRole('tab')] : [];
-};
-/** The kinds' names, in order. */
-export const kindNames = () => kindButtons().map((b) => b.textContent ?? '');
-/** Open a kind by its name. */
-export function toKind(name: Name) {
-  const b = kindButtons().find((x) => (typeof name === 'string' ? x.textContent === name : name.test(x.textContent ?? '')));
-  if (!b) throw new Error(`no kind ${String(name)}: ${kindNames().join(', ')}`);
-  fireEvent.click(b);
-}
-// The picker's own kinds (the launcher's Apps and Recent are opened by name: toKind).
-const OWN = ['browse.tab.all', 'browse.tab.programs', 'browse.tab.ports', 'browse.tab.bots', 'browse.tab.addresses'].map((k) => S[k]!);
-const ownKinds = () => kindButtons().filter((b) => OWN.some((w) => (b.textContent ?? '').startsWith(w)));
-/** The tile of that name: in the open kind, else the first of the picker's own kinds that has it (which is left open). */
-export function queryTile(name: Name): HTMLElement | null {
-  const here = screen.queryByRole('row', { name });
-  if (here) return here;
-  for (let i = 0; i < ownKinds().length; i++) {
-    const b = ownKinds()[i];
-    if (!b) continue;
-    fireEvent.click(b);
-    const found = screen.queryByRole('row', { name });
-    if (found) return found;
-  }
-  return null;
-}
+const groups = () => [...document.querySelectorAll<HTMLElement>('[data-group]')];
+/** The names of the groups shown, in order. */
+export const groupNames = () => groups().map((g) => g.querySelector('h2, h3, h4, h5')?.textContent ?? '');
+export const queryTile = (name: Name): HTMLElement | null => screen.queryAllByRole('row', { name })[0] ?? null;
 export function tile(name: Name): HTMLElement {
   const found = queryTile(name);
-  if (!found) throw new Error(`no tile ${String(name)} in ${ownKinds().map((b) => b.textContent).join(', ') || 'no kinds'}`);
+  if (!found) throw new Error(`no tile ${String(name)} in ${groupNames().join(', ') || 'no groups'}`);
   return found;
 }
 export async function findTile(name: Name, timeout = 4000): Promise<HTMLElement> {
@@ -47,7 +20,23 @@ export async function findTile(name: Name, timeout = 4000): Promise<HTMLElement>
   await waitFor(() => { found = tile(name); }, { timeout, interval: 200 });
   return found!;
 }
-/** The names of the tiles the open kind shows, in order. */
+/** The names of the tiles shown, in order. */
 export const tileNames = () => screen.queryAllByRole('row').map((r) => r.getAttribute('aria-label') ?? r.textContent ?? '');
-/** The titles of the open kind's section cards, in order. */
+/** The titles of the counted section cards, in order. */
 export const cardTitles = () => screen.queryAllByRole('heading').map((h) => h.textContent ?? '').filter((x) => / · \d+$/.test(x));
+
+/** The head's field: the computer the step is about. Null while Add a tile is closed. */
+export const queryComputerField = (): HTMLElement | null => screen.queryAllByRole('button', { name: new RegExp(strings['picker.on']) }).find((b) => b.closest('[role="dialog"]')) ?? null;
+export async function findComputerField(): Promise<HTMLElement> {
+  let found: HTMLElement | null = null;
+  await waitFor(() => { found = queryComputerField(); if (!found) throw new Error('Add a tile shows no computer field'); });
+  return found!;
+}
+/** The step is about this computer: it opens on one by itself, another is chosen in the field. */
+export async function onComputer(user: UserEvent, name: string): Promise<void> {
+  const field = await findComputerField();
+  if (field.textContent?.includes(name)) return;
+  await user.click(field);
+  await user.click(await screen.findByRole('option', { name: new RegExp(name) }));
+  await waitFor(() => { if (!queryComputerField()?.textContent?.includes(name)) throw new Error(`the field does not say ${name}`); });
+}

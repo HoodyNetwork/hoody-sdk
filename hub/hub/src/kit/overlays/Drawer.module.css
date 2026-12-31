@@ -1,4 +1,4 @@
-/* Drawer: the modal side panel (head bar, scrolling body, foot bar), full screen below 600 px. A viewport-level overlay,
+/* Drawer: the modal side panel (head bar, scrolling body, foot bar), a bottom sheet below 600 px. A viewport-level overlay,
    so its queries key on the viewport, never a container. Two greys: the bars on --drawer-bar-bg, the body on
    --drawer-body-bg. Its chrome (bar rules, title, scrim exit) is the Dialog's, the Sheet's and the menu tray's. */
 .scrim {
@@ -6,6 +6,11 @@
   inset: 0;
   z-index: var(--z-drawer);
   background: var(--hx-scrim);
+}
+
+/* Opened from inside a Dialog: on the Dialog's layer and, mounted later, above it. */
+.scrim[data-over-dialog] {
+  z-index: var(--z-modal);
 }
 
 .scrim[data-entering] {
@@ -21,6 +26,7 @@
   --pane-inset: 0px;
   --drawer-bar-bg: var(--bar-bg);
   --drawer-body-bg: var(--hx-raised);
+  --tabs-sticky-bg: var(--drawer-body-bg);
   --ring-gap: var(--drawer-body-bg);
   --search-max-w: none;
   --search-grow: 1;
@@ -30,10 +36,10 @@
   /* A phone's open keyboard: the drawer is sized to the visible viewport while the keyboard shows. */
   inset-block-start: var(--panel-vv-top, 0);
   inset-block-end: 0;
-  inset-inline-end: 0;
+  inset-inline-end: var(--hub-side);
   display: flex;
   height: var(--drawer-vv-h, var(--panel-vv-h, auto));
-  width: min(var(--drawer-md), calc(100vw - var(--sidebar-w-collapsed)));
+  width: min(var(--drawer-md), calc(var(--hub-w) - var(--sidebar-w-collapsed)));
   background: var(--drawer-body-bg);
   box-shadow: var(--sh-drawer);
   outline: none;
@@ -44,7 +50,7 @@
    after the content, so a head's or body's fill never covers it; it takes no presses. */
 :root[data-hx-theme='dark'] .drawer::after {
   position: absolute;
-  inset-block: 0;
+  inset-block: var(--window-cut);
   inset-inline-start: 0;
   border-inline-start: var(--bw) solid var(--hx-line-2);
   content: '';
@@ -61,7 +67,7 @@
 
 /* A width the person set (Drawer.tsx, --drawer-w): it replaces the size's, and stays inside the viewport less the rail. */
 .sized {
-  width: min(var(--drawer-w), calc(100vw - var(--sidebar-w-collapsed)));
+  width: min(var(--drawer-w), calc(var(--hub-w) - var(--sidebar-w-collapsed)));
 }
 
 /* height="fit" (Drawer.tsx): a short form's panel is as tall as its content, docked to the top corner; past the viewport's
@@ -69,14 +75,74 @@
    start. A long message field keeps a full-height editor with a stable footer. Desktop only: below 600 px Drawer.tsx never sets it, and the phone block below would win anyway. */
 @media (width >= 600px) {
   .fit:not(:has([data-long-text])) {
-    inset-block-end: auto;
+    /* A short window is a whole sheet of its own: free on every side, so its stepped corners show. */
+    inset-block: calc(var(--panel-vv-top, 0px) + var(--sp-3)) auto;
+    inset-inline-end: calc(var(--hub-side) + var(--sp-3));
     height: auto;
-    max-block-size: var(--drawer-vv-h, var(--panel-vv-h, 100dvh));
-    border-block-end: var(--bw) solid var(--hx-line-2);
+    max-block-size: calc(var(--drawer-vv-h, var(--panel-vv-h, 100dvh)) - 2 * var(--sp-3));
   }
 
   .fit:not(:has([data-long-text])) .body {
     flex: 0 1 auto;
+  }
+}
+
+/* A window in the middle (windowPlace.ts): the page shows around it, it is as tall as its content, and only its body scrolls. */
+@media (width >= 600px) {
+  .middle {
+    inset: 0;
+    inset-block-start: var(--panel-vv-top, 0);
+    height: fit-content;
+    max-block-size: calc(var(--drawer-vv-h, var(--panel-vv-h, 100dvh)) - 2 * var(--sp-6));
+    margin: auto;
+  }
+
+  .middle.form { width: min(704px, calc(100vw - 2 * var(--sp-4))); }
+  .middle.wide { width: min(var(--drawer-lg), calc(100vw - 2 * var(--sp-4))); }
+
+  .middle .body {
+    flex: 0 1 auto;
+  }
+
+  /* A window with a rail of sections keeps one size while its sections change. It takes what the screen gives: 640 px high and as
+     wide as a wide window on a small one, up to 85 % of the height and 1100 px of width where there is room. */
+  .middle:has([data-panel-sections]) {
+    height: min(max(640px, 85dvh), 900px, calc(100dvh - 2 * var(--sp-6)), var(--sections-height, 900px));
+    width: min(clamp(var(--drawer-lg), 68.75vw, 1100px), calc(100vw - 2 * var(--sp-4)));
+  }
+
+  .middle:has([data-panel-sections]) .body {
+    flex: 1;
+  }
+
+  /* Each section is a page of settings (windowPlace.ts ROOMY): most of the height, up to 1200 px of width, and a menu wide enough
+     for what each section is set to. */
+  .middle.roomy:has([data-panel-sections]) {
+    --section-rail-w: var(--rail-w);
+
+    height: min(var(--sections-height, 960px), calc(100dvh - 2 * var(--sp-6)));
+    width: min(clamp(var(--drawer-lg), 80vw, 1200px), calc(100vw - 2 * var(--sp-4)));
+  }
+
+  /* Its sections are mostly short (windowPlace.ts LOW): one height that holds the head, the whole menu and a usual section; a long
+     one scrolls inside. Only said here: the two rules above take it where the window has sections. */
+  .middle.low { --sections-height: 600px; }
+  .middle.roomy.low { --sections-height: 672px; }
+
+  .drawer.middle[data-entering] { animation: popUp var(--window-enter) var(--ease-out); }
+  .drawer.middle[data-exiting] { animation: fadeIn var(--dur-exit) linear reverse; }
+  :root[data-hx-theme='dark'] .drawer.middle::after { content: none; }
+}
+
+/* A form of two columns (WindowColumns.tsx) is wider where both keep a readable width; the same in Dialog.module.css. */
+@media (width >= 900px) {
+  .middle:has([data-window-broad]) { width: min(1040px, calc(100vw - 2 * var(--sp-4))); }
+}
+
+@keyframes popUp {
+  from {
+    opacity: 0;
+    transform: translateY(var(--window-rise));
   }
 }
 
@@ -148,7 +214,7 @@
    arrow's and the ×'s boxes hang outward by their glyph's inset (the one offset here), so the drawn arrow starts and
    the drawn × ends exactly where the body's content does. */
 .head {
-  --ring-gap: var(--drawer-bar-bg);
+  --ring-gap: var(--window-head);
 
   /* A head icon button: the kit's md IconButton box (Button.module.css .iconOnly) around a 16 px glyph on its 24 grid. */
   --head-line: var(--lh-box-heading);
@@ -170,7 +236,7 @@
   padding-block: max(var(--sp-3), var(--head-overhang));
   padding-inline: var(--pad-drawer);
   border-block-end: var(--bw) solid var(--pop-sep); /* the one bar rule of every overlay */
-  background: var(--drawer-bar-bg);
+  background: var(--window-head);
 }
 
 .head[data-lead] {
@@ -205,7 +271,7 @@
   margin: 0;
   min-inline-size: 0;
   overflow-wrap: anywhere;
-  color: var(--hx-ink);
+  color: var(--hx-title);
   font: var(--t-heading);
   letter-spacing: var(--tracking-title);
   white-space: normal;
@@ -257,6 +323,15 @@
   padding: var(--surface-inset);
   padding-inline-end: var(--body-end);
   overscroll-behavior: contain;
+}
+
+/* A form's own foot in the body (FormFooter) runs to the window's edge as the window's foot does: no room is kept for a
+   bar beside it. A form taller than the window has the bar there, in the same room as in every other window
+   (data-body-scrolls, usePanelViewport), so its fields are as wide with a bar and without one. */
+[data-window-frame] .body:has([data-form-foot]):not([data-body-scrolls]) {
+  --body-end: var(--surface-inset);
+
+  scrollbar-gutter: auto;
 }
 
 /* The rail stays against the header. Its content column owns the usual insets. */
@@ -424,6 +499,23 @@
     padding-inline: var(--pad-surface);
   }
 
+  /* The arrow's box overhangs its line up to the edge of this low head, which cuts what stands out, and the window's corner cuts a
+     little more: its ring is drawn well inside the box. High contrast has its own outline (Button.module.css), at the same place. */
+  .head .lead[data-focus-visible] {
+    position: relative;
+    box-shadow: none;
+    outline-offset: -7px;
+  }
+
+  .head .lead[data-focus-visible]::after {
+    position: absolute;
+    inset: calc(5px - var(--bw));
+    border-radius: var(--r-1);
+    box-shadow: var(--focus-ring-inset);
+    content: '';
+    pointer-events: none;
+  }
+
   .head:has(.subtitle) {
     min-block-size: var(--sp-10);
   }
@@ -530,6 +622,7 @@
   --pane-inset: 0px;
   --drawer-bar-bg: var(--hx-card);
   --drawer-body-bg: var(--hx-card);
+  --tabs-sticky-bg: var(--drawer-body-bg);
   --ring-gap: var(--drawer-body-bg);
   --group-control-h: var(--ctl-h);
   --focus-ring: 0 0 0 2px var(--ring-gap), 0 0 0 4px var(--hx-focus);
@@ -570,8 +663,9 @@
   overscroll-behavior: auto;
 }
 
-/* A field brought into view (focus, Tab) stops clear of the sticky footer. */
-.inline .body :is(input, textarea, select, button, [tabindex]) {
+/* A button, link, switch or checkbox brought into view (focus, Tab) stops clear of the sticky footer. The typing fields left out here
+   are those useFieldAboveFoot follows (`fields` in layouts/fieldAboveFoot.ts): keep both lists the same. */
+.inline .body :is(input, button, a, [tabindex]):not(:where(textarea, select, input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="file"], [type="range"]))) {
   scroll-margin-block-end: calc(var(--inline-foot-h, 0px) + var(--sp-2));
 }
 
@@ -585,6 +679,13 @@
   min-block-size: 0;
   border-end-start-radius: var(--r-2);
   border-end-end-radius: var(--r-2);
+}
+
+/* The discard question stands where the person pressed: the line on top is enough, a ring would lie over the card's
+   own frame. */
+.inline .ask[data-attention] {
+  animation: none;
+  box-shadow: inset 0 var(--bw-2) 0 var(--hx-warn-fill);
 }
 
 @container drawer-inline (width < 480px) {
@@ -607,4 +708,107 @@
   .inline .outcome:empty {
     display: none;
   }
+}
+
+.surface {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
+  min-inline-size: 0;
+  clip-path: var(--window-silhouette);
+  background: var(--drawer-body-bg);
+}
+
+.surface:has(> [data-window-head]) {
+  container: window / inline-size;
+}
+
+.head[data-window-head] {
+  background: var(--window-ground);
+  isolation: isolate;
+}
+
+@media (height > 650px) and (forced-colors: none) {
+  @container (width >= 360px) {
+    .head[data-window-head]:has([data-window-art]):not(:where([data-panel-short] *)) {
+      grid-template-areas: 'title art trail' 'sub art trail';
+      grid-template-columns: minmax(0, 1fr) auto auto;
+    }
+
+    .head[data-window-head][data-lead]:has([data-window-art]):not(:where([data-panel-short] *)) {
+      grid-template-areas: 'lead title art trail' '. sub art trail';
+      grid-template-columns: auto minmax(0, 1fr) auto auto;
+    }
+  }
+}
+
+/* The picture can reach behind the close button: it keeps a ground of its own there. A window inside the page draws no
+   picture, so its button has none. */
+.head[data-window-head][data-window-pictured]:not([data-drawer-inline] > *) .trail > :last-child {
+  background: var(--window-haze);
+}
+
+/* A phone: the title as large as a page's (kit/look), so it stands in one line beside the picture. While a keyboard is
+   open the fields get the room: the sentence and the quiet fact step back until it closes. */
+@media (width < 600px) {
+  .title {
+    font-size: 20px;
+    line-height: 28px;
+  }
+
+  /* The window is as tall as its content (PhoneSheet.module.css): the body counts with its own height, and takes what a
+     taller step before it left. */
+  .body {
+    flex: 1 1 auto;
+  }
+
+  [data-panel-short] .head {
+    min-block-size: 52px;
+    padding-block: var(--sp-1);
+  }
+
+  [data-panel-short] .subtitle,
+  [data-panel-short] .foot > [data-window-safe] {
+    display: none;
+  }
+}
+
+.outcome:has([data-window-safe]) {
+  flex-direction: column;
+  gap: var(--sp-1);
+  align-items: start;
+}
+
+/* The quiet fact stands above a form's own buttons on a phone and at their start in a window. What the form itself has to
+   say (what is missing, how the last send ended) takes its place there. */
+.foot:has(> [data-window-safe]) {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+
+@media (width >= 600px) {
+  .foot:has(> [data-window-safe]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+  }
+
+  /* One place for all: it counts only while the foot is a grid (above), so it needs no :has() of its own. */
+  .foot.foot > * {
+    grid-area: 1 / 1;
+  }
+
+  .foot > [data-window-safe] {
+    justify-self: start;
+    max-inline-size: 50%;
+  }
+
+  .foot:has(> [data-outcome], > * > [role='status']) > [data-window-safe] {
+    display: none;
+  }
+}
+
+@container drawer-inline (width < 560px) {
+  .inline .head [data-window-art] { display: none; }
 }

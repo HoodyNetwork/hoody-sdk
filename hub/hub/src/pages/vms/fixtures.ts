@@ -71,7 +71,7 @@ const caps = {
     ],
   },
   misc: { kvm_vm: { used: 3, ceiling: 16 }, kvm_vcpu: { used: 8, ceiling: 64 }, kvm_memslot: null },
-  provisioning, storage: { free_bytes: 410 * GIB },
+  provisioning, storage: { free_bytes: 188 * GIB },
 };
 
 /** The capabilities answer of a bare-metal computer, as the VM program writes it: no memory limit is set, which it sends
@@ -198,7 +198,7 @@ export function world(s: WorldSpec = {}): FixtureRule[] {
     reply(routes.templates, logged('templates', answers.ok([{ id: 'debian-13', disk_bytes: 4 * GIB }, { id: 'ubuntu-24-04', disk_bytes: 5 * GIB }]))),
     reply(routes.vms, logged('vms', s.list ?? answers.ok(vms.map(summary)))),
     reply(routes.vm, logged('vm', (req) => {
-      const d = vms.find((v) => req.path.endsWith(`/vms/${String(v.name)}`));
+      const d = [...vms, { name: 'replica', vm_id: '0195c0de00000041', state: 'Running', run: 'a1b2c3d400000041', seq: 12, spec: spec() } as Row].find((v) => req.path.endsWith(`/vms/${String(v.name)}`));
       return d ? answers.ok(d) : notFound;
     })),
     // The image, snapshot and log rules over their defaults, so every state answers those reads. The two makers are

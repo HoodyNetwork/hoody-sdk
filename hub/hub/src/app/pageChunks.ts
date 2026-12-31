@@ -6,6 +6,7 @@
 // tests or in the one-file Hub (no map there), in a framed Hub (its sensitive pages must load nothing: shell/preload.ts
 // framedRefused; a framed page is left alone whatever its page), or when the address names no page.
 import type { PageManifest } from '@kit/page';
+import { pageOfHash } from './pageOfHash';
 
 /** The id of the data block (vite.config.mts PAGE_CHUNKS_ID: change both together). */
 export const PAGE_CHUNKS_ID = 'hub-page-chunks';
@@ -39,13 +40,6 @@ export function readPageChunks(doc: Document = document): PageChunks | null {
   }
 }
 
-/** The page the hash address names (the router's splat routes: the page path itself or below it; `/` is Home). */
-export function pageOfHash(pages: readonly PageManifest[], hash: string): PageManifest | undefined {
-  const path = (hash.split('#')[1] ?? '').split('?')[0] || '/';
-  if (path === '/') return pages.find((p) => p.id === 'home') ?? pages.find((p) => p.nav) ?? pages[0];
-  return pages.find((p) => path === p.path || path.startsWith(`${p.path}/`));
-}
-
 function framed(): boolean {
   try {
     return window.self !== window.top;
@@ -54,25 +48,49 @@ function framed(): boolean {
   }
 }
 
-/** Fetch, without running, the view files of the page the address names. Returns the hrefs it asked for. */
-export function preloadFirstPage(pages: readonly PageManifest[], doc: Document = document): string[] {
-  if (framed()) return [];
+/** Files asked for at once: while the menu is not there yet, and after. A browser opens six connections to one host over
+ *  HTTP/1.1, so two stay free for the session's own reads, which the menu waits for. */
+export const FIRST_FILES = { beforeMenu: 4, after: 6 } as const;
+
+/** Fetch, without running, the view files of the page the address names, a few at a time. It ends when the person goes to
+ *  another page. */
+export function preloadFirstPage(pages: readonly PageManifest[], doc: Document = document): void {
+  if (framed()) return;
   const map = readPageChunks(doc);
-  const page = map && pageOfHash(pages, doc.defaultView?.location.hash ?? '');
-  const list = page ? map.pages[page.id] : undefined;
-  if (!map || !list) return [];
-  const asked: string[] = [];
-  for (const n of list) {
-    const href = map.base + map.files[n]!;
-    const link = doc.createElement('link');
-    const css = href.endsWith('.css');
-    link.rel = css ? 'preload' : 'modulepreload';
-    if (css) link.as = 'style';
-    // The same request mode as Vite's loader (crossorigin=""), so the browser reuses the response.
-    link.crossOrigin = '';
-    link.href = href;
-    doc.head.appendChild(link);
-    asked.push(href);
-  }
-  return asked;
+  const here = () => pageOfHash(pages, doc.defaultView?.location.hash ?? '')?.id;
+  const id = here();
+  const left = (map && id !== undefined ? map.pages[id] : undefined)?.map((n) => map!.base + map!.files[n]!) ?? [];
+  let running = 0;
+  const next = () => {
+    const most = doc.querySelector('nav a[href]') ? FIRST_FILES.after : FIRST_FILES.beforeMenu;
+    while (running < most && left.length > 0 && here() === id) {
+      const link = linkFile(doc, left.shift()!);
+      if (!link) continue;
+      running++;
+      const done = () => { running--; next(); };
+      link.addEventListener('load', done, { once: true });
+      link.addEventListener('error', done, { once: true });
+    }
+  };
+  next();
+}
+
+export function alreadyLinked(doc: Document, href: string): boolean {
+  const absolute = new URL(href, doc.baseURI).href;
+  return !!doc.querySelector('link[href="' + href + '"],link[href="' + absolute + '"]');
+}
+
+function linkFile(doc: Document, href: string): HTMLLinkElement | null {
+  if (alreadyLinked(doc, href)) return null;
+  const link = doc.createElement('link');
+  const css = href.endsWith('.css');
+  link.rel = css ? 'preload' : 'modulepreload';
+  if (css) link.as = 'style';
+  // Match Vite's request mode so the browser can reuse the response.
+  link.crossOrigin = '';
+  // Behind every read of the session and of the page itself.
+  link.fetchPriority = 'low';
+  link.href = href;
+  doc.head.appendChild(link);
+  return link;
 }

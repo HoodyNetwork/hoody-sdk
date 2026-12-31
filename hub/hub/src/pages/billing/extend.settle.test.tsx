@@ -11,6 +11,7 @@ import { EXTEND_LOCK, extendHolds } from './extend.data';
 import { saidHolds } from './extend-logic';
 import { EXT_N12, extendSent, resetExtendFixture } from './fixtures';
 import page from './page';
+import lost from '@kit/states/lostAnswer.strings.en.json';
 import ext from './parts/ExtendDialog.strings.en.json';
 
 const T = { timeout: 20000 };
@@ -95,7 +96,8 @@ async function releaseElsewhere() {
 }
 
 async function stopTracking(d: HTMLElement) {
-  await userEvent.click(within(d).getByRole('button', { name: /Stop tracking/ }));
+  await userEvent.click(within(d).getByRole('button', { name: lost.more }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: /Stop tracking/ }));
   const warn = await screen.findByRole('alertdialog', undefined, T);
   await userEvent.click(within(warn).getByRole('button', { name: /Stop tracking it/ }));
 }
@@ -113,7 +115,7 @@ afterEach(() => {
 });
 
 describe('Extend rental: settling a freed hold', { timeout: 90_000 }, () => {
-  it('a freed hold whose read fails stays unknown with the confirm locked; once the read works, Check again says it went through', async () => {
+  it('a freed hold whose read fails stays unknown with no confirm offered; once the read works, Check again says it went through', async () => {
     const { router } = await renderPage(page, { state: 'extend-funded', path: PATH, rules: apiRules() });
     let d = await dlg();
     await press(d);
@@ -133,14 +135,14 @@ describe('Extend rental: settling a freed hold', { timeout: 90_000 }, () => {
     api.failGet = true;
     await releaseElsewhere();
     await wait(500);
-    const b = await confirm(d);
-    expect(isOff(b)).toBe(true);
+    // Nothing that sends is offered while the outcome is unknown.
+    expect(within(d).queryByRole('button', { name: ext['ext.confirm'] })).toBeNull();
     expect(within(d).getByText(ext['ext.unknown'])).toBeInTheDocument();
-    // A press with the read working again and a send that would succeed: still nothing is sent.
+    // The read working again and a send that would succeed: still nothing is sent by itself, and no confirm comes back.
     api.failGet = false;
     api.post = 'done';
-    fireEvent.click(b);
     await wait(500);
+    expect(within(d).queryByRole('button', { name: ext['ext.confirm'] })).toBeNull();
     expect(extendSent).toHaveLength(1);
     await userEvent.click(await within(d).findByRole('button', { name: /Check again/ }, T));
     await waitFor(() => expect(extendedToasts()).toHaveLength(1), T);
@@ -179,7 +181,8 @@ describe('Extend rental: settling a freed hold', { timeout: 90_000 }, () => {
     await press(d);
     await within(d).findByText(ext['ext.unknown'], undefined, T);
     expect(body(0).additional_days).toBe(90);
-    await userEvent.click(within(d).getByRole('button', { name: /Stop tracking/ }));
+    await userEvent.click(within(d).getByRole('button', { name: lost.more }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: /Stop tracking/ }));
     const warn = await screen.findByRole('alertdialog', undefined, T);
     await userEvent.click(within(warn).getByRole('button', { name: /Stop tracking it/ }));
     await within(d).findByText(fill(ext['ext.notYet'], { server: 'Swift Otter', date: day(Date.parse(api.end)) }), undefined, T);
@@ -227,7 +230,8 @@ describe('Extend rental: settling a freed hold', { timeout: 90_000 }, () => {
     await within(d).findByText(ext['ext.unknown'], undefined, T);
     await waitFor(() => expect(extendHolds(EXT_N12)).toHaveLength(1), T);
     landLate();
-    await userEvent.click(within(d).getByRole('button', { name: /Stop tracking/ }));
+    await userEvent.click(within(d).getByRole('button', { name: lost.more }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: /Stop tracking/ }));
     const warn = await screen.findByRole('alertdialog', undefined, T);
     await userEvent.click(within(warn).getByRole('button', { name: /Stop tracking it/ }));
     await waitFor(() => expect(extendedToasts()).toHaveLength(1), T);

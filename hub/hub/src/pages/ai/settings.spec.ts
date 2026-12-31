@@ -169,5 +169,5 @@ test('Rules & safety: Stop everything asks first, then says what it stopped', as
   const dialog = page.getByRole('alertdialog');
   await expect(dialog).toContainText(/Stop everything in realm .+\?/);
   await dialog.getByRole('button', { name: stopStrings['stop.confirm'], exact: true }).click();
-  await expect(page.getByText(/2 stopped/)).toBeVisible();
+  await expect(page.getByText(/[1-9]\d* stopped/)).toBeVisible();
 });

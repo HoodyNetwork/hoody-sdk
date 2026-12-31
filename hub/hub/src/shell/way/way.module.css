@@ -1,0 +1,97 @@
+.back {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  inline-size: var(--back);
+  block-size: 40px;
+}
+
+.go,
+.none {
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  block-size: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--hx-ink);
+  outline: none;
+}
+
+.go { cursor: pointer; }
+.back:is(:hover, [data-open]) .go { background: var(--hx-hover); }
+
+.none {
+  color: var(--hx-muted);
+  opacity: 0.45;
+}
+
+/* The list opens by holding the arrow or a right click; its own small button is for the keyboard and shows only there. */
+.more {
+  position: absolute;
+  z-index: 1;
+  inset-block: 0;
+  inset-inline-start: 100%;
+  display: grid;
+  place-items: center;
+  inline-size: 24px;
+  padding: 0;
+  border: 0;
+  background: var(--hx-bg);
+  color: var(--hx-ink);
+  opacity: 0;
+  pointer-events: none;
+  cursor: pointer;
+  outline: none;
+}
+
+.more[data-focus-visible] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.go[data-focus-visible],
+.more[data-focus-visible],
+.row[data-focus-visible] {
+  outline: 2px solid var(--hx-focus);
+  outline-offset: -2px;
+}
+
+.list {
+  margin: 0;
+  padding: 0 0 var(--sp-2);
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-3);
+  inline-size: 100%;
+  min-block-size: 44px;
+  padding-inline: var(--sp-4);
+  border: 0;
+  background: transparent;
+  color: var(--hx-ink);
+  font: var(--t-body);
+  text-align: start;
+  cursor: pointer;
+  outline: none;
+}
+
+.row[data-hovered] { background: var(--menu-hover); }
+.row bdi {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row small {
+  color: var(--hx-muted);
+  font: var(--t-small, var(--t-body));
+}
+
+.forward { border-block-end: 1px solid var(--hx-line); }

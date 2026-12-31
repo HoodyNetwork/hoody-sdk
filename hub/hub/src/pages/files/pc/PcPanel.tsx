@@ -12,44 +12,25 @@
 // ~/hoody/ (logic mountFolderName: a name or leaf that could leave it gives the id tail instead), and a pane A path that
 // is not one the page opens, or holds a ' or a control character, gets no folder-only line (logic mountPathOk).
 // Layout: kit sections only.
-import { AddressText, AnatomySection, Band, Button, ChoiceCards, CodeBlock, ComputerLink, CopyButton, Disclosure, Facts, QrButton, Row, RowNote, SegmentedControl, SettingGroup, SettingRow, Stack, cliCommand, currentPlatformHosts, maskId, systemOfAgent, useSearch, useSearchParam, useStrings, webAddress, type CodeLine, type Fact, type IconName } from '@kit';
-import { hostEnv, maskAddress } from '@core';
+import { AddressText, AnatomySection, Band, Button, ChoiceCards, CodeBlock, ComputerLink, CopyButton, Disclosure, Facts, QrButton, Row, RowNote, SegmentedControl, SettingGroup, SettingRow, Stack, cliCommand, currentPlatformHosts, systemOfAgent, useSearch, useSearchParam, useStrings, useWindow, webAddress, type CodeLine, type Fact, type IconName } from '@kit';
+import { Area, Rows, ThingRow } from '@kit/look';
+import { hostEnv, maskAddress, useCurrentComputer } from '@core';
 import { useMemo, useState } from 'react';
 import { DriveSection, MountDialog } from '../Mount';
 import { useComputerById } from '../byId';
 import { filesAddress, useCanChange, type FilesComputer, type FilesComputers } from '../data';
-import { mountFolderName, mountPathOk, paneNamed, panesOf, partsOf } from '../logic';
+import { paneGiven, paneHref, paneNamed, panesOf } from '../logic';
 import mountStrings from '../Mount.strings.en.json';
 import type { FirstPane } from '../viewmode';
+import { CLI_INSTALL, NPX, SDK_IMPORT, SDK_INSTALL, WAYS, mountLinesOf, sdkOf, shareLinesOf, wayOf, type Way } from './lines';
+import { PcGuide } from './PcGuide';
 import strings from './pc.strings.en.json';
 
-/** A shell word: as is when it needs no quoting, else in single quotes. */
-export const sh = (w: string): string => (/^[A-Za-z0-9_./:@%+=,-]+$/.test(w) ? w : `'${w.replace(/'/g, `'\\''`)}'`);
-/** One command line shown with the masked id and copied with the whole one. */
-const cmd = (caption: string, shown: string, copy: string): CodeLine => ({ caption, code: shown, copy });
-
-/** The ways to use a computer's files from a PC, in the order the choice shows them. The first is the default: it
- *  leaves the URL clean. */
-export const WAYS = ['folder', 'drive', 'share', 'code'] as const;
-export type Way = (typeof WAYS)[number];
 /** Each way's mark in the choice: a folder, a drive on the network, a folder that goes up, code. */
 const WAY_ICON: Record<Way, IconName> = { folder: 'files', drive: 'server', share: 'upload', code: 'scripts' };
-/** The way the URL names; the first when it names none or one that does not exist. */
-export const wayOf = (v: string | undefined): Way => WAYS.find((w) => w === v) ?? WAYS[0];
-
-/** Every way to get the hoody command (the SDK's README, "Ways to use Hoody"). */
-export const CLI_INSTALL = {
-  unix: 'curl -fsSL https://install.hoody.com | sh',
-  windows: 'irm https://install.hoody.com/install.ps1 | iex',
-  npm: 'npm install -g hoody-sdk',
-} as const;
 /** The install picker's choices, in order. */
 export const CLI_METHODS = ['unix', 'windows', 'npm', 'npx'] as const;
 export type CliMethod = (typeof CLI_METHODS)[number];
-/** Without installing: this stands where a line says hoody. */
-export const NPX = 'npx hoody-sdk';
-/** The package in a project (the SDK's README, "Install the package"). */
-export const SDK_INSTALL = { npm: 'npm install hoody-sdk', bun: 'bun add hoody-sdk' } as const;
 export const SDK_MANAGERS = ['npm', 'bun'] as const;
 export type SdkManager = (typeof SDK_MANAGERS)[number];
 
@@ -58,20 +39,37 @@ export function PcPanel({ computers, first = 'only' }: { computers: FilesCompute
   const search = useSearch();
   const canChange = useCanChange();
   const [wayParam, setWay] = useSearchParam('way');
+  // How many steps of which way are done ("folder-2"): another way starts at its first step.
+  const [stepParam, setStep] = useSearchParam('step');
   // The computer pane A shows, found as Browse finds it: a link may name one by id that is not among the rows Files read.
   const url = panesOf(search).a;
   const listed = paneNamed(computers, url);
   const byId = useComputerById(url.id && !listed && computers.rows !== null ? url.id : null);
-  const c = listed ?? byId.computer ?? undefined;
+  // An address that names none (the menu's own line) is about the top bar's computer, as the page's head says.
+  const top = useCurrentComputer()?.container.id;
+  const own = !url.handle && !url.id ? computers.rows?.find((x) => x.id === top) : undefined;
+  const c = listed ?? byId.computer ?? own;
   const wayOptions = useMemo(
     () => WAYS.map((w) => ({ value: w, icon: WAY_ICON[w], name: t(`way.${w}`, { name: c?.name ?? '' }), line: t(`way.${w}.what`, { name: c?.name ?? '' }) })),
     [t, c?.name],
   );
   if (!c && url.id && !byId.settled) return <AnatomySection id="files-pc-way" title={t('way.title')} state={{ kind: 'loading', rows: 4 }}>{null}</AnatomySection>;
+  if (!c && hostEnv().browserPage === true && computers.rows?.length) return (
+    <Area id="files-pc-pick" title={t('pick.here')}>
+      <Rows label={t('pick.here')}>
+        {computers.rows.map((x) => <ThingRow key={x.id} name={x.name} colour={x.color ?? null} {...(x.city ? { place: { country: x.country, name: x.city } } : {})} href={paneHref(search, 'a', paneGiven(computers, x, '/'))} />)}
+      </Rows>
+    </Area>
+  );
   if (!c) return <AnatomySection id="files-pc-pick" title={t('pick.title')} description={first === 'left' ? t('pick.bodyLeft') : first === 'from' ? t('pick.bodyFrom') : t('pick.body')} />;
   const address = filesAddress(c);
   const way = wayOf(typeof wayParam === 'string' ? wayParam : undefined);
   const name = c.name;
+  const [stepWay, stepCount] = (stepParam ?? '').split('-');
+  const done = stepWay === way && /^\d$/.test(stepCount ?? '') ? Number(stepCount) : 0;
+  const choose = (w: Way) => setWay(w === WAYS[0] ? undefined : w);
+  // The web has a guide of its own; the sections below are the terminal's.
+  if (hostEnv().browserPage === true) return <PcGuide key={c.id} c={c} path={own ? '/' : url.path ?? '/'} canChange={canChange} address={address} way={way} onWay={choose} step={done} onStep={(n) => setStep(n > 0 ? `${way}-${n}` : undefined, { replace: true })} />;
   return (
     <Stack>
       <AnatomySection id="files-pc-way" title={t('way.title')} description={t('way.body')} note={t('notOffered')}>
@@ -80,7 +78,7 @@ export function PcPanel({ computers, first = 'only' }: { computers: FilesCompute
           label={t('way.title')}
           options={wayOptions}
           value={way}
-          onChange={(w) => setWay(w === WAYS[0] ? undefined : w)}
+          onChange={choose}
         />
       </AnatomySection>
       {way === 'drive' ? (
@@ -101,7 +99,7 @@ export function PcPanel({ computers, first = 'only' }: { computers: FilesCompute
         <>
           <Install step={1} />
           <Needs c={c} step={2} fuse />
-          <MountLines c={c} path={panesOf(search).a.path ?? '/'} canChange={canChange} address={address} />
+          <MountLines c={c} path={own ? '/' : url.path ?? '/'} canChange={canChange} address={address} />
         </>
       )}
       <About c={c} address={address} canChange={canChange} drive={way === 'drive'} />
@@ -183,47 +181,11 @@ function Needs({ c, step, fuse }: { c: FilesComputer; step: number; fuse?: boole
   );
 }
 
-/** The CLI by the files address: its folder on the PC and its mount line. */
-const ADDRESS_DIR = './hoody';
-const byAddress = (u: string): string => `hoody mount ${u} ${ADDRESS_DIR}`;
-
 function MountLines({ c, path, canChange, address }: { c: FilesComputer; path: string; canChange: boolean; address: string }) {
   const t = useStrings(strings);
-  const id = c.id, m = maskId(c.id);
-  const tail = c.id.slice(-4);
-  const dir = `~/hoody/${sh(mountFolderName(c.name, tail))}`;
-  // The folder-only lines: only for a path the page opens, with no ' and no control character (logic mountPathOk).
-  const leaf = mountPathOk(path) ? partsOf(path).at(-1) : undefined;
-  const both = (caption: string, rest: string, at = '') => cmd(caption, `hoody mount ${m}${at} ${rest}`, `hoody mount ${id}${at} ${rest}`);
-  const readOnly = both(t('mount.readOnly'), `${dir} --read-only`);
-  const folderDir = leaf ? `~/hoody/${sh(mountFolderName(leaf, tail))}` : '';
-  // The folder-only mount has its own PC folder: its unmount lines name it (the whole computer's would not find it).
-  const folderOff: CodeLine[] = leaf && folderDir !== dir ? [
-    { caption: t('mount.unmountFolder', { folder: leaf }), code: `hoody unmount ${folderDir}` },
-    { caption: t('mount.forceFolder', { folder: leaf }), code: `hoody unmount ${folderDir} --force` },
-  ] : [];
-  const whole = both(t('mount.whole'), dir);
-  const folder = leaf ? both(t('mount.folder', { folder: leaf }), folderDir, `:${sh(path)}`) : undefined;
-  const unmount: CodeLine = { caption: t('mount.unmount'), code: `hoody unmount ${dir}` };
-  // Three lines first: the session's own mount (read-only first when it cannot change files), the folder in pane A (or
-  // read-only), and unmount; every other variant is folded below.
-  const second = canChange ? folder ?? readOnly : whole;
-  const first = canChange ? whole : readOnly;
-  const lines: CodeLine[] = [first, second, unmount];
-  const more: CodeLine[] = [
-    ...[readOnly, whole, ...(folder ? [folder] : [])].filter((l) => !lines.includes(l)),
-    both(t('mount.background'), `${dir} --background`),
-    { caption: t('mount.list'), code: 'hoody mount --list' },
-    { caption: t('mount.force'), code: `hoody unmount ${dir} --force` },
-    ...folderOff,
-    // By the files address: no sign-in, the address is the key; masked on
-    // screen, copied whole.
-    ...(address ? [
-      { caption: t('address.mount'), code: byAddress(maskAddress(address)), copy: byAddress(address) },
-      { caption: t('address.unmount'), code: `hoody unmount ${ADDRESS_DIR}` },
-    ] : []),
-  ];
-  const quoted = [...lines, ...more].some((l) => (l.copy ?? l.code).includes(`'\\''`));
+  // Three lines first: the session's own mount, the folder in pane A (or read-only), and unmount; the rest is folded below.
+  const { dir, first, second, stop, more, quoted } = mountLinesOf(t, c, path, canChange, address);
+  const lines: CodeLine[] = [first, second, stop];
   return (
     <AnatomySection
       id="files-pc-mount"
@@ -244,16 +206,10 @@ function MountLines({ c, path, canChange, address }: { c: FilesComputer; path: s
 
 function ShareLines({ c, canChange }: { c: FilesComputer; canChange: boolean }) {
   const t = useStrings(strings);
-  const id = c.id, m = maskId(c.id);
-  const start = cmd(t('share.start'), `hoody -c ${m} share ~/Projects/site`, `hoody -c ${id} share ~/Projects/site`);
-  const readOnly = cmd(t('share.readOnly'), `hoody -c ${m} share ~/Projects/site --read-only`, `hoody -c ${id} share ~/Projects/site --read-only`);
   // One of the two shares runs, never both: each has a box of its own, so no Copy all puts the writable one after the
   // read-only one.
-  const [first, second] = canChange ? [start, readOnly] : [readOnly, start];
-  const after: CodeLine[] = [
-    { caption: t('share.list'), code: 'hoody share list' },
-    { caption: t('share.stop'), code: 'hoody share stop site' },
-  ];
+  const { first, second, list, stop } = shareLinesOf(t, c, canChange);
+  const after: CodeLine[] = [list, stop];
   return (
     <AnatomySection
       id="files-pc-share"
@@ -271,11 +227,7 @@ function ShareLines({ c, canChange }: { c: FilesComputer; canChange: boolean }) 
   );
 }
 
-/** The Hoody SDK way: hoody-sdk/mount takes the files
- *  address (kitUrl), shown masked, copied whole. */
-const SDK_IMPORT = "import { mount } from 'hoody-sdk/mount';";
-const sdkOf = (u: string): string => `await mount({ kitUrl: '${u}', localPath: './hoody' });`;
-
+/** The Hoody SDK way: the files address is shown masked, copied whole. */
 function SdkLines({ name, address }: { name: string; address: string }) {
   const t = useStrings(strings);
   return (
@@ -299,7 +251,7 @@ function SdkLines({ name, address }: { name: string; address: string }) {
 function About({ c, address, canChange, drive }: { c: FilesComputer; address: string; canChange: boolean; drive: boolean }) {
   const t = useStrings(strings);
   const tm = useStrings(mountStrings);
-  const [mounting, setMounting] = useState(false);
+  const [mounting, setMounting] = useWindow('files-mount');
   const web = webAddress(address);
   const facts: Fact[] = [
     { label: t('atGlance.computer'), value: <Row gap={2} align="center"><ComputerLink name={c.name} id={c.id} /><CopyButton text={c.id} label={t('atGlance.copyId')} /></Row> },
@@ -308,9 +260,9 @@ function About({ c, address, canChange, drive }: { c: FilesComputer; address: st
     ...(address ? [] : [{ label: t('atGlance.address'), value: t('atGlance.noAddress') }]),
   ];
   return (
-    <AnatomySection id="files-pc-glance" title={t('atGlance.title')} description={t('atGlance.body')}>
+    <AnatomySection id="files-pc-glance" title={t('atGlance.title', { name: c.name || t('computer.this') })} description={t('atGlance.body')}>
       <Stack>
-        <Facts layout="grid" columns={3} items={facts} label={t('atGlance.title')} />
+        <Facts layout="grid" columns={3} items={facts} label={t('atGlance.title', { name: c.name || t('computer.this') })} />
         {address && !drive ? (
           <SettingGroup label={t('atGlance.address')}>
             <SettingRow

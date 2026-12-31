@@ -48,15 +48,19 @@ export function usePlanStep({ member, view, known, models, read }: PlanStepInput
   const key = waits ? `${member}|${view?.doneAt ?? 0}|${round}` : '';
   const now = useNow(waits, 1_000);
   const [since, setSince] = useState({ key, at: now });
-  if (since.key !== key) setSince({ key, at: now });
+  // Not `now`: in the draw that turns the clock on it is still the time of the opening, and a sign-in just done would read as late.
+  if (since.key !== key) setSince({ key, at: Date.now() });
   const past = since.key === key ? Math.max(0, now - since.at) : 0;
   const newest = useRef(read);
   useEffect(() => { newest.current = read; });
-  // The page reads once by itself when the sign-in is done: the next one follows after the first gap.
+  // The sign-in panel may have closed by the time the job finishes.
   const last = useRef({ key: '', at: 0 });
   useEffect(() => {
     if (key === '' || known) return;
-    if (last.current.key !== key) last.current = { key, at: now };
+    if (last.current.key !== key) {
+      last.current = { key, at: now };
+      newest.current();
+    }
     // Half a tick less, so that a clock that ticks a moment early does not make it wait one tick more.
     else if (past < PLAN_STEP.endMs && now - last.current.at >= (past < PLAN_STEP.lateMs ? PLAN_STEP.everyMs : PLAN_STEP.lateEveryMs) - 500) {
       last.current.at = now;
@@ -65,7 +69,7 @@ export function usePlanStep({ member, view, known, models, read }: PlanStepInput
   }, [key, known, now, past]);
   const look = () => {
     setRound((n) => n + 1);
-    newest.current();
+    if (known) newest.current();
   };
   if (member === null) return null;
   if (view?.at === 'working' && view.doing === 'update') return { at: 'updating', member, look };

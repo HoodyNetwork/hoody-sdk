@@ -1,0 +1,17 @@
+{
+  "from": "보내는 곳",
+  "to": "청구 대상",
+  "to.receipt": "결제자",
+  "to.credit": "크레딧 대상",
+  "number": "번호",
+  "number.copy": "번호 복사",
+  "payment.copy": "결제 복사",
+  "issued": "{{date}} 발행",
+  "period": "{{from}}~{{to}}",
+  "way": "{{name}} 열기",
+  "way.server": "서버 열기",
+  "way.reservation": "예약 열기",
+  "print": "인쇄",
+  "open": "미결제 · {{date}} 발행",
+  "pay": "지금 결제"
+}

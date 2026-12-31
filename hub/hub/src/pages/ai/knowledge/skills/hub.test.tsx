@@ -57,7 +57,7 @@ async function openPreview(o: SkillOpts = {}) {
   await within(drawer()).findByRole('button', { name: new RegExp(strings['hub.package']) });
   return router;
 }
-const readBtn = (name = 'changelog') => within(drawer()).getByRole('button', { name: fill(strings['hub.read'], { name }) });
+const readBtn = (name = 'changelog') => within(drawer()).getByText(name).closest<HTMLElement>('[data-row-opens]')!;
 const installBtn = () => within(drawer()).getByRole('button', { name: strings['hub.install'] });
 
 afterEach(() => {

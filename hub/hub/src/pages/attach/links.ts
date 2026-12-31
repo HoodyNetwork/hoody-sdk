@@ -6,6 +6,8 @@ export { typeOfName, type AttachHost } from './AttachComputerDialog';
 export type { OnReading } from './reading';
 export { noteFileName } from './AttachNotesDialog';
 export { AttachUrlDialog, urlFile } from './AttachUrlDialog';
+/** The files of a box on the page of a thing, and their words. */
+export { forgetBoxFiles, useBoxFiles, type BoxFiles } from './useBoxFiles';
 export { fileAtOf, fileFrom, fromOf, type FileAt } from './attachOrigin';
 export * from './attachUrl';
 /** The dialogs' words, for the tests of the pages that open them. */

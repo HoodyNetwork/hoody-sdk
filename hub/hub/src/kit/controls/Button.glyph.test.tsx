@@ -77,36 +77,31 @@ describe('a glyph button', () => {
     );
     const svg = glyphOf(screen.getByRole('button', { name: 'Go' }))!.querySelector('svg')!;
     expect(svg.getAttribute('data-px')).toBe('arrow');
-    // The kit's own chevron on its 24 grid, as a stroke in the label's ink: never the pixel arrow (viewBox 0 0 8 14).
-    expect(svg.getAttribute('viewBox')).toBe('0 0 24 24');
+    // The kit's own chevron on its 16 grid, a line in the label's ink.
+    expect(svg.getAttribute('viewBox')).toBe('0 0 16 16');
     expect([svg.getAttribute('width'), svg.getAttribute('height')]).toEqual(['14', '14']);
-    expect(svg.querySelectorAll('path')).toHaveLength(1);
-    expect(svg.querySelector('path')!.getAttribute('d')).toBe('m9 5 7 7-7 7');
-    expect(svg.querySelector('path')!.getAttribute('d')).toBe(document.querySelector('svg.icon path')!.getAttribute('d'));
-    expect(svg.querySelector('path')).not.toHaveAttribute('fill');
-    expect(svg).toHaveClass('px', 'pxSmooth', 'stroke');
+    expect(svg.innerHTML).toBe(document.querySelector('svg.icon')!.innerHTML);
+    expect(svg).toHaveClass('px', 'pxSmooth');
     expect(svg).toHaveAttribute('aria-hidden', 'true');
     expect(svg).toHaveAttribute('data-px-mirror');
   });
 
-  it('a menu button\'s glyph is the smooth chevron pointing down; the plus and the $ keep their pixel shapes at their own size', () => {
+  it('a menu button\'s glyph is the smooth chevron pointing down; the plus and the $ are lines of the same size', () => {
     render(
       <>
         <Button iconEnd="chevron-down">Menu</Button>
         <Button chipIcon="plus">Add</Button>
         <Button variant="primary" chipIcon="dollar">Pay</Button>
+        <Icon name="chevron-down" label="Menu icon" />
+        <Icon name="plus" label="Add icon" />
       </>,
     );
     const px = (name: string) => glyphOf(screen.getByRole('button', { name }))!.querySelector('svg')!;
     const box = (el: Element) => [el.getAttribute('viewBox'), el.getAttribute('width'), el.getAttribute('height')];
-    expect(box(px('Menu'))).toEqual(['0 0 24 24', '14', '14']);
-    expect(px('Menu').querySelector('path')!.getAttribute('d')).toBe('m5 9 7 7 7-7');
-    expect(px('Menu')).toHaveClass('pxSmooth');
-    expect(box(px('Add'))).toEqual(['0 0 10 10', '10', '10']);
-    expect(box(px('Pay'))).toEqual(['0 0 10 14', '10', '14']);
-    for (const name of ['Add', 'Pay']) {
-      expect(px(name)).not.toHaveClass('pxSmooth');
-      expect(px(name).querySelector('path')!.getAttribute('fill')).toBe('currentColor');
+    for (const name of ['Menu', 'Add']) expect(px(name).innerHTML, name).toBe(screen.getByRole('img', { name: `${name} icon` }).innerHTML);
+    for (const name of ['Menu', 'Add', 'Pay']) {
+      expect(box(px(name)), name).toEqual(['0 0 16 16', '14', '14']);
+      expect(px(name).querySelector('path'), name).not.toBeNull();
     }
   });
 

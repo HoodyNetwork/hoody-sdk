@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { renderPage, screen, userEvent, within } from '@app/testing';
 import { heldChanges } from '@core';
 import { DEFAULT_FORM, type CreateForm, check } from './create-logic';
+import { nameField } from './create.testkit';
 import { computers } from './fixtures';
 import page from './page';
 import strings from './strings.en.json';
@@ -33,10 +34,9 @@ describe('create: the name rand', () => {
   });
   it('the drawer shows the words and sends nothing', async () => {
     await renderPage(page, { state: 'pendingOps' });
-    await screen.findByRole('table', {}, { timeout: 8000 });
-    await userEvent.click(screen.getAllByRole('button', { name: strings['action.get'] })[0]!);
+    await userEvent.click((await screen.findAllByRole('button', { name: strings['action.get'] }, { timeout: 8000 }))[0]!);
     const d = await screen.findByRole('dialog');
-    const name = within(d).getByLabelText(strings['field.name']);
+    const name = nameField(d);
     await userEvent.clear(name);
     await userEvent.type(name, 'RAND');
     await userEvent.click(within(d).getByRole('button', { name: strings['create.go'] }));
@@ -49,10 +49,9 @@ describe('create: a lost answer is proved only by a computer the list did not sh
   it('a name the project already lists stays held after Check again: the listed computer proves nothing', async () => {
     const atlas = computers.find((c) => c.name === 'atlas')!;
     await renderPage(page, { state: 'pendingOps' });
-    await screen.findByRole('table', {}, { timeout: 8000 });
-    await userEvent.click(screen.getAllByRole('button', { name: strings['action.get'] })[0]!);
+    await userEvent.click((await screen.findAllByRole('button', { name: strings['action.get'] }, { timeout: 8000 }))[0]!);
     const d = await screen.findByRole('dialog');
-    const name = within(d).getByLabelText(strings['field.name']);
+    const name = nameField(d);
     await userEvent.clear(name);
     await userEvent.type(name, 'atlas');
     await userEvent.click(within(d).getByRole('button', { name: strings['create.go'] }));

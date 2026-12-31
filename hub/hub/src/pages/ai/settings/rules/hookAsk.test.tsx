@@ -11,7 +11,8 @@ import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { queryClient, useCurrentComputer, useRealms } from '@core';
 import { boot, calls, onFetch, settle } from '@core/test/env';
-import { provideActiveConversations, type ActiveConversationProvider, type StartOpts, type StartPhase, type StartState, type Starter } from '@kit';
+import { interpolate, provideActiveConversations, type ActiveConversationProvider, type StartOpts, type StartPhase, type StartState, type Starter } from '@kit';
+import sessionWords from '@kit/agent/SessionTab.strings.en.json';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 // The provider's own create body (through @ask/io, the pages' one way into src/ask), to prove what this start sends.
 import { createBody } from '@ask/io';
@@ -77,7 +78,40 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); provideActiveConversations(null); });
 
+function expectHookBody(opts: StartOpts, model?: string) {
+  expect(createBody(R1, 'c1', { ...opts, helperGates: true })).toEqual({
+    realm: R1, computer: 'c1', agent: HOOKS_AGENT, tool_mode: 'standard', dir_scope: 'home',
+    approval: { mode: 'always' }, helper_gates: true, expected_binding: { realm: R1, computer: 'c1' },
+    ...(model ? { model } : {}),
+  });
+}
+
 describe('hooks: write it with the Agent', () => {
+  it('follows a changed default until a person picks one', async () => {
+    let model = '';
+    onFetch((c) => new URL(c.url, 'https://hub.test').pathname.endsWith('/agent/agents')
+      ? { status: 200, body: { items: [{ name: 'general', is_configured_default: true, model }] } }
+      : { status: 404, body: {} });
+    const dlg = await show();
+    await within(dlg).findByRole('button', { name: /^Hoody Free\b.*Model$/ });
+    model = 'openai/gpt-5';
+    await act(async () => { await queryClient.invalidateQueries(); });
+    await within(dlg).findByRole('button', { name: /gpt-5\b.*Model$/i });
+    await userEvent.type(ask(dlg), 'Log changes');
+    await userEvent.click(start(dlg));
+    expectHookBody(starts[0]!.opts, model);
+  });
+
+  it.each(['openai/gpt-5', ''])('uses the computer default %s only when known', async (model) => {
+    onFetch((c) => new URL(c.url, 'https://hub.test').pathname.endsWith('/agent/agents') ? { status: 200, body: { items: [{ name: 'general', is_configured_default: true, model }] } } : { status: 404, body: {} });
+    const dlg = await show();
+    await userEvent.type(ask(dlg), 'Log changes');
+    await userEvent.click(start(dlg));
+    expectHookBody(starts[0]!.opts, model || 'hoody-ai/hoody-free');
+    expect(starts).toEqual([{ text: hookMessage('Log changes', 'user'), opts: {
+      agent: HOOKS_AGENT, model: model || 'hoody-ai/hoody-free', strict: true, askFirst: true, from: 'hooks',
+    } }]);
+  });
   it('the first message is a fixed sentence, then the words as typed (trimmed)', () => {
     expect(hookMessage('  Log every shell command  ', 'project')).toBe('Add one new hook to the shared hooks of this folder. Keep every other hook as it is. What it should do: Log every shell command');
     expect(hookMessage('Log every shell command', 'user')).toBe('Add one new hook to my hooks for every folder in this realm. Keep every other hook as it is. What it should do: Log every shell command');
@@ -85,6 +119,7 @@ describe('hooks: write it with the Agent', () => {
 
   it('a folder: saved in the folder\'s shared hooks by default; Start sends once, the shown text, on the hooks editor, in that folder, asking first', async () => {
     const dlg = await show(FOLDER);
+    expect(within(dlg).getByRole('button', { name: new RegExp(`^${interpolate(sessionWords['st.computerDefault'], { computer: 'atlas' })}\\b.*Model$`) })).toBeVisible();
     await userEvent.type(ask(dlg), 'Log every shell command');
     // The exact first message is shown as its own section, not folded away.
     expect(within(dlg).getByRole('group', { name: strings['ask.exact'] })).toBeInTheDocument();
@@ -114,6 +149,7 @@ describe('hooks: write it with the Agent', () => {
     await userEvent.type(ask(dlg), 'Tell me when a chat ends');
     await userEvent.click(start(dlg));
     await flush();
+    expectHookBody(starts[0]!.opts);
     expect(starts).toEqual([{ text: hookMessage('Tell me when a chat ends', 'user'), opts: { agent: HOOKS_AGENT, strict: true, askFirst: true, from: 'hooks' } }]);
   });
 

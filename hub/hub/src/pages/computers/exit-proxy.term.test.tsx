@@ -1,8 +1,8 @@
 // A computer's exit IP in a terminal: each choice in "Use another exit…" draws its own fields under it (the kit
 // RadioGroup `reveal`). Before the terminal drew the reveal, the drawer opened on "Your own proxy" with no host, port,
 // user or password field anywhere, and "Use this exit" stayed off with no reason: an exit could not be set at all.
-//  1. With no exit set, the drawer opens on "Your own proxy" with its fields; nothing is sent by opening it.
-//  2. "Another computer of yours" swaps them for its own content (the picker, or why no computer can be one).
+//  1. With no exit set, the window opens on the choice, "Your own proxy" picked; Next shows its fields, and sends nothing.
+//  2. Back, then "Another computer of yours": its own step (the picker), or why no computer can be one.
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
 import { act, queryAllByRole, semanticsOf, type Role, type SemNode } from '../../term/prim/semantics';
@@ -27,9 +27,8 @@ async function press(role: Role, name: string | RegExp): Promise<void> {
   await s!.settle();
 }
 function clean(): void {
-  expect(s!.failures).toEqual([]);
-  expect(s!.trapsAt).toEqual([]);
-  expect(s!.placeholders.rendered).toEqual([]);
+  const bad = [...s!.failures.map((f) => f.message.slice(0, 300)), ...s!.trapsAt, ...s!.placeholders.rendered.map((x) => JSON.stringify(x))];
+  if (bad.length) throw new Error(bad.join(' | '));
 }
 const NONE = ex['exit.computer.none'].split('{{')[0]!;
 
@@ -40,14 +39,22 @@ for (const [cols, rows] of [[120, 40], [80, 24]] as const) {
     clean();
     await press('button', ex['exit.change']);
     expect((await find('radio', ex['exit.pick.proxy'])).states.checked).toBe(true);
+    // The choice first, its boxes on the next step.
+    expect(all('textbox', ex['exit.form.host']).length).toBe(0);
+    await press('button', ex['exit.next']);
     expect(all('textbox', ex['exit.form.host']).length).toBe(1);
     expect(all('textbox', ex['exit.form.port']).length).toBe(1);
     expect(all('textbox', ex['exit.form.user']).length).toBe(1);
     expect(says(ex['exit.form.password'])).toBe(true);
+    await press('button', ex['exit.back']);
     await press('radio', ex['exit.pick.computer']);
     expect((await find('radio', ex['exit.pick.computer'])).states.checked).toBe(true);
     expect(all('textbox', ex['exit.form.host']).length).toBe(0);
-    expect(says(ex['exit.computer.label']) || says(NONE)).toBe(true);
+    // Its own step holds the picker; with no computer to leave through, the choice says so and there is no next step.
+    if (!says(NONE)) {
+      await press('button', ex['exit.next']);
+      expect(says(ex['exit.computer.label'])).toBe(true);
+    }
     clean();
   }, 180_000);
 }

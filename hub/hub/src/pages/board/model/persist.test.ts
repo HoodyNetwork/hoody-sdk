@@ -104,6 +104,10 @@ describe('stored Boards', () => {
     expect(parseTile({ ...t, ssh })).toEqual({ ...t, ssh });
     const { computer: tc, ...tRest } = t;
     expect(toStored({ ...freshRealm(seq()), recents: [{ ...t, ssh } as TileRef] }).recents[0]).toEqual({ ...tRest, computer: tc, ssh });
+    // How its first connection went is kept with it; anything but a plain yes is not one.
+    expect(parseTile({ ...t, ssh: { ...ssh, own: true } })).toEqual({ ...t, ssh: { ...ssh, own: true } });
+    expect(toStored({ ...freshRealm(seq()), recents: [{ ...t, ssh: { ...ssh, own: true } } as TileRef] }).recents[0]).toMatchObject({ ssh: { ...ssh, own: true } });
+    expect(parseTile({ ...t, ssh: { ...ssh, own: 'root' } })).toEqual({ ...t, ssh });
     for (const bad of [{ ...ssh, host: '-oProxyCommand=x' }, { ...ssh, host: ' db.example.com' }, { ...ssh, user: '' }, { ...ssh, port: 0 }, { ...ssh, port: '22' }, { host: 'h', user: 'u' }, 'ops@h', null])
       expect(parseTile({ ...t, ssh: bad })).toBeNull();
     expect(parseTile({ ...t, program: 'display', ssh })).toBeNull();

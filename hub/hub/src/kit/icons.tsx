@@ -4,163 +4,48 @@
 // a round shape. At 16 px a line is 1.33 px: keep two lines about 4 units apart (centre to centre) and look at the icon at
 // that size, or they close into one. Icons are decorative by default (aria-hidden); give the control around them a label, or pass `label` for a standalone meaningful icon.
 import type { ReactElement } from 'react';
-import { HUB_MARK_VIEW_BOX, HUB_MARK_PATH } from './hubMark.pure';
+import { HOODY_SIGN_PATH, HUB_MARK_VIEW_BOX, HUB_MARK_PATH } from './hubMark.pure';
+import { actionInside, hasAction, hasSign, signInside } from './pro/HandSign';
+import { ICON_FOR } from './pro/signs/names';
 import s from './icons.module.css';
 
-const STROKE = {
-  home: <path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z" />,
-  board: <path d="M3 3h18v18H3zM12 3v18M3 14h9M12 9h9" />,
-  computer: <path d="M3 4h18v12H3zM8 20h8M12 16v4" />,
-  server: <path d="M3 4h18v6H3zM3 14h18v6H3zM7 7h.01M7 17h.01" />,
-  // A stack of plates: data that is kept (memory, storage). The program SQLite has its own mark (`kit-sqlite`).
-  database: <path d="M7 3h10l2 2v14l-2 2H7l-2-2V5zM5 9h14M5 15h14" />,
-  bot: <path d="M4 7h16v13H4zM12 3v4M9 12v2M15 12v2M9 17h6" />,
-  /** A speech bubble: a conversation (the agent's chat), not a chat platform's mark. */
-  message: <path d="M4 5h16v11h-9l-4 3.5V16H4z" />,
-  // A forward slash: the composer's "/" commands.
-  slash: <path d="M15 4 9 20" />,
-  camera: <path d="M3 8h4l2-3h6l2 3h4v11H3zM11 10h2l2 2v2l-2 2h-2l-2-2v-2z" />,
-  // A folder. The program Files has its own mark (`kit-files`).
-  files: <path d="M3 5h7l2 2h9v12H3z" />,
-  key: <path d="M5 8h4l2 2v4l-2 2H5l-2-2v-4zM11 12h10v4M17 12v3" />,
-  wallet: <path d="M19 10V6H3v14h16v-4M3 6l13-3v3M14 10h7v6h-7z" />,
-  market: <path d="M3 9h18l-1.5-5h-15zM5 9v11h14V9M9 20v-6h6v6" />,
-  account: <path d="M10 3h4l2 2v4l-2 2h-4L8 9V5zM4 21v-3l3-3h10l3 3v3" />,
-  bell: <path d="M6 17V9l4-5h4l4 5v8l2 2H4zM10 22h4" />,
-  mail: <path d="M3 5h18v14H3zM3 5l9 8 9-8" />,
-  // Mail's own marks: a tray (the inbox), a paper plane (send), the reply, reply-all and forward arrows (each bends
-  // back from its point, so it mirrors right to left), and a paperclip (an attachment).
-  inbox: <path d="M3 4h18v16H3zM3 13h5l1 3h6l1-3h5" />,
-  send: <path d="M21 3 3 10l7 3 3 8zM21 3 10 13" />,
-  reply: <path d="M9 6 4 11l5 5M4 11h12l4 4v4" />,
-  'reply-all': <path d="M8 6l-5 5 5 5M13 6l-5 5 5 5M8 11h9l3 3v5" />,
-  forward: <path d="m15 6 5 5-5 5M20 11H8l-4 4v4" />,
-  paperclip: <path d="M18 7v10l-4 4h-2l-4-4V5l2-2h2l2 2v11" />,
-  scripts: <path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16" />,
-  // The AI sign: the same star as `sparkle`, so AI has one sign everywhere.
-  ai: <path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" />,
-  apps: <path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z" />,
-  notes: <path d="M5 3h10l4 4v14H5zM15 3v4h4M9 12h6M9 16h4" />,
-  // Files' kinds (the Icons view): a page with a folded corner, plain or marked.
-  file: <path d="M6 3h8l4 4v14H6zM14 3v4h4" />,
-  'file-image': <path d="M6 3h8l4 4v14H6zM14 3v4h4M9.5 17l2.5-3 2.5 3zM10 9h.01" />,
-  'file-code': <path d="M6 3h8l4 4v14H6zM14 3v4h4M10 12l-2 2.5 2 2.5M14 12l2 2.5-2 2.5" />,
-  'file-archive': <path d="M6 3h8l4 4v14H6zM14 3v4h4M10.5 7h.01M10.5 11h.01M10.5 15v2" />,
-  schedules: <path d="M4 5h16v15H4zM4 10h16M8 3v4M16 3v4M9 15h2" />,
-  programs: <path d="M4 4h16v16H4zM4 9h16M8 13l2 2-2 2M12 17h4" />,
-  guide: <path d="M8 3h8l5 5v8l-5 5H8l-5-5V8zM9.5 10V8h5v3L12 13v1M12 17h.01" />,
-  settings: <path d="M9 3h6v3h3v3h3v6h-3v3h-3v3H9v-3H6v-3H3V9h3V6h3zM10 10h4v4h-4z" />,
-  qr: <path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h.01M21 14h.01M17.5 17.5h.01M14 21h.01M21 21h.01" />,
-  // A video camera: a body and its lens (the Board's Broadcast).
-  video: <path d="M3 6h12v12H3zM15 10l6-3v10l-6-3" />,
-  share: <path d="M16 3h5v5h-5zM3 9.5h5v5H3zM16 16h5v5h-5zM8 11l8-4.5M8 13l8 4.5" />,
-  globe: <path d="M8 3h8l5 5v8l-5 5H8l-5-5V8zM3 12h18M12 3 8 8v8l4 5M12 3l4 5v8l-4 5" />,
-  realm: <path d="M12 3 3 8l9 5 9-5zM3 13l9 5 9-5M3 18l9 5 9-5" />,
-  search: <path d="M8 4h5l4 4v5l-4 4H8l-4-4V8zM15.5 15.5 21 21" />,
-  plus: <path d="M12 4v16M4 12h16" />,
-  minus: <path d="M4 12h16" />,
-  maximize: <path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" />,
-  minimize: <path d="M20 10h-6V4M14 10l7-7M4 14h6v6M10 14l-7 7" />,
-  check: <path d="m4 12 5 5L20 6" />,
-  x: <path d="M5 5l14 14M19 5 5 19" />,
-  external: <path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6" />,
-  'chevron-right': <path d="m9 5 7 7-7 7" />,
-  'chevron-left': <path d="m15 5-7 7 7 7" />,
-  'chevron-down': <path d="m5 9 7 7 7-7" />,
-  'chevron-up': <path d="m5 15 7-7 7 7" />,
-  'chevrons-up-down': <path d="m7 9 5-5 5 5M7 15l5 5 5-5" />,
-  'arrow-up': <path d="M12 20V4M5 11l7-7 7 7" />,
-  'arrow-down': <path d="M12 4v16M5 13l7 7 7-7" />,
-  'arrow-left': <path d="M20 12H4M11 5l-7 7 7 7" />,
-  'arrow-right': <path d="M4 12h16M13 5l7 7-7 7" />,
-  pen: <path d="M4 20h4L19 9l-4-4L4 16z" />,
-  dots: <path strokeWidth="3.5" d="M4.5 12h.01M12 12h.01M19.5 12h.01" />,
-  'dots-vertical': <path d="M12 5h.01M12 12h.01M12 19h.01" />,
-  copy: <path d="M9 9h12v12H9zM5 15H3V3h12v2" />,
-  reload: <path d="M20 9l-5-5H9L4 9v6l5 5h6l5-5M20 3v6h-6" />,
-  filter: <path d="M3 5h18l-7 8v6l-4 2v-8z" />,
-  sliders: <path d="M3 7h18M3 17h18M14 4v6M8 14v6" />,
-  columns: <path d="M3 4h18v16H3zM9 4v16M15 4v16" />,
-  warn: <path d="M12 3 22 21H2zM12 10v5M12 18h.01" />,
-  info: <path d="M8 3h8l5 5v8l-5 5H8l-5-5V8zM12 11v6M12 7.5h.01" />,
-  help: <path d="M8 3h8l5 5v8l-5 5H8l-5-5V8zM9.5 10V8h5v3L12 13v1M12 17h.01" />,
-  error: <path d="M8 3h8l5 5v8l-5 5H8l-5-5V8zM12 7v6M12 16.5h.01" />,
-  'check-circle': <path d="M8 3h8l5 5v8l-5 5H8l-5-5V8zM8 12l3 3 5-6" />,
-  clock: <path d="M8 3h8l5 5v8l-5 5H8l-5-5V8zM12 7v5l3 2" />,
-  calendar: <path d="M4 5h16v16H4zM4 10h16M8 3v4M16 3v4" />,
-  eye: <path d="M2 12l6-6h8l6 6-6 6H8zM10 10h4v4h-4z" />,
-  'eye-off': <path d="M2 12l6-6h8l6 6-6 6H8zM4 3l17 18" />,
-  lock: <path d="M5 11h14v10H5zM8 11V6l2-2h4l2 2v5M12 15v2" />,
-  trash: <path d="M4 7h16M12 11.5v5M6 7l1 14h10l1-14M9 7V4h6v3" />,
-  sun: <path d="M10 8h4l2 2v4l-2 2h-4l-2-2v-4zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1 1M18 18l1 1M5 19l1-1M18 6l1-1" />,
-  moon: <path d="M11 3v6l4 4h6l-3 6-4 2H9l-6-6v-5l2-4z" />,
-  menu: <path d="M3 6h18M3 12h18M3 18h18" />,
-  'sidebar-left': <path d="M3 4h18v16H3zM9 4v16" />,
-  'panel-right': <path d="M3 4h18v16H3zM15 4v16" />,
-  // A window with one pane, and the same window split into two side by side (a view of one or two panes).
-  'pane-single': <path d="M3 4h18v16H3zM3 8h18" />,
-  'pane-split': <path d="M3 4h18v16H3zM3 8h18M12 8v12" />,
-  command: <path d="M9 9V4H4v5h16V4h-5v16h5v-5H4v5h5z" />,
-  logout: <path d="M15 4h5v16h-5M10 16l-4-4 4-4M6 12h11" />,
-  play: <path d="M7 4v16l13-8z" />,
-  stop: <path d="M6 6h12v12H6z" />,
-  pause: <path d="M5 5h5v14H5zM14 5h5v14h-5z" />,
-  download: <path d="M12 4v12M6 10l6 6 6-6M4 20h16" />,
-  upload: <path d="M12 20V8M6 14l6-6 6 6M4 4h16" />,
-  link: <path d="M10 8H6l-3 3v2l3 3h4M14 8h4l3 3v2l-3 3h-4M8.5 12h7" />,
-  ip: <path d="M9 3h6l4 4v6l-7 8-7-8V7zM9.5 7.5v5M12.5 12.5v-5h3v3h-3" />,
-  flag: <path d="M5 21V4M5 4h12l-2 4 2 4H5" />,
-  dock: <path d="M3 4h18v16H3zM14 4v16M16.5 8h2M16.5 11h2" />,
-  star: <path d="M12 3l2.7 5.9 6.3.7-4.7 4.3 1.3 6.3-5.6-3.2-5.6 3.2 1.3-6.3L3 9.6l6.3-.7z" />,
-  sparkle: <path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" />,
-  // A seedling: a stem in the ground with two leaves, the upper one larger. The Free plan's mark.
-  sprout: <path d="M12 21v-9M12 12V8l3-3h4v4l-3 3zM12 16H9l-3-3v-3h3l3 3M8 21h8" />,
-  grip: <path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" />,
-  // One meaning, one icon. A socket (a network port), a small table (DNS records; `globe` is a domain name, `link` a web
-  // address), a pin (where a server stands), a shield (the firewall and its rules), a list of steps that runs (a
-  // workflow), a magnifier with a cross (a thing that is not here any more: never a warning), an hourglass (a wait: starting,
-  // reading, not confirmed yet; `clock` is a time), a clock turned back (recent things, older versions, bringing one back),
-  // a graduation cap (skills), an open book (what the AI knows), a puzzle piece (an extension), a window with room for one
-  // more beside it or below it (split a tile), a bug, a present (referrals), an at sign (email addresses), a dial (how much
-  // of an allowance is used), a bolt (speed: Performance mode), a laptop and a phone (the devices you signed in on;
-  // `computer` is a Hoody computer).
-  port: <path d="M4 20V10h4V5h8v5h4v10zM9 16v4M15 16v4" />,
-  dns: <path d="M3 4h18v16H3zM3 9h18M9 9v11M12 13h6M12 16.5h4" />,
-  place: <path d="M9 3h6l4 4v6l-7 8-7-8V7zM10 8h4v4h-4z" />,
-  shield: <path d="M12 3l8 3v7l-8 8-8-8V6z" />,
-  workflow: <path d="M4 6h16M4 12h5M4 18h5M13 11v9l8-4.5z" />,
-  'not-found': <path d="M7.5 3h6L18 7.5v6L13.5 18h-6L3 13.5v-6zM16 16l5 5M8.5 8.5l4 4M12.5 8.5l-4 4" />,
-  hourglass: <path d="M5 3h14M5 21h14M7 3v4l5 5-5 5v4M17 3v4l-5 5 5 5v4" />,
-  history: <path d="M4 9l5-5h6l5 5v6l-5 5H9l-5-5M4 3v6h6M12 8v4l3 2" />,
-  skill: <path d="M12 4 2 9l10 5 10-5zM6 11.5V17l6 2.5 6-2.5v-5.5M22 9v6" />,
-  book: <path d="M12 6 3 4v14l9 2 9-2V4zM12 6v14" />,
-  extension: <path d="M4 8h5V4h5v4h5v5h2v4h-2v4H4v-4h3v-4H4z" />,
-  'split-right': <path d="M3 4h8v16H3zM15 12h6M18 9v6" />,
-  'split-down': <path d="M3 3h18v8H3zM9 18h6M12 15v6" />,
-  bug: <path d="M8 9h8v8l-2 3h-4l-2-3zM9 9V6l1-1h4l1 1v3M8 13H4M20 13h-4M8 17l-3 3M16 17l3 3M8 10 5 7M16 10l3-3" />,
-  gift: <path d="M3 8h18v4H3zM5 12v9h14v-9M12 8v13M12 8 9 3 6 5l1 3M12 8l3-5 3 2-1 3" />,
-  at: <path d="M9 9h6v6H9zM15 9v6h5V8l-5-5H9L3 9v6l6 6h8" />,
-  gauge: <path d="M4 19v-6l5-7h6l5 7v6M12 15l4-5" />,
-  bolt: <path d="M13 3 5 14h6l-1 7 9-11h-6z" />,
-  devices: <path d="M20 6V4H3v11h8M2 20h9M15 10h7v11h-7zM18 18h1" />,
-} satisfies Record<string, ReactElement>;
+const LINE = {
+  home: true, board: true, computer: true, server: true, database: true, bot: true, message: true, slash: true, camera: true, files: true, key: true,
+  wallet: true, market: true, account: true, bell: true, mail: true, inbox: true, send: true, reply: true, 'reply-all': true, forward: true,
+  paperclip: true, scripts: true, ai: true, apps: true, notes: true, file: true, 'file-image': true, 'file-code': true, 'file-archive': true,
+  schedules: true, programs: true, guide: true, settings: true, qr: true, video: true, share: true, globe: true, realm: true, search: true,
+  plus: true, minus: true, maximize: true, minimize: true, check: true, x: true, external: true, 'chevron-right': true, 'chevron-left': true,
+  'chevron-down': true, 'chevron-up': true, 'chevrons-up-down': true, 'arrow-up': true, 'arrow-down': true, 'arrow-left': true, 'arrow-right': true,
+  pen: true, dots: true, 'dots-vertical': true, copy: true, reload: true, filter: true, sliders: true, columns: true, warn: true, info: true,
+  help: true, error: true, 'check-circle': true, clock: true, calendar: true, eye: true, 'eye-off': true, lock: true, trash: true, sun: true,
+  moon: true, menu: true, 'sidebar-left': true, 'panel-right': true, 'pane-single': true, 'pane-split': true, command: true, logout: true, play: true,
+  stop: true, pause: true, download: true, upload: true, link: true, ip: true, flag: true, dock: true, star: true, 'star-filled': true, sparkle: true, sprout: true,
+  grip: true, port: true, dns: true, place: true, shield: true, workflow: true, 'not-found': true, hourglass: true, history: true, skill: true,
+  book: true, extension: true, 'split-right': true, 'split-down': true, bug: true, gift: true, at: true, gauge: true, bolt: true, devices: true,
+  'computer-copy': true,
+} as const;
+
+/** A name of the Hub's own things: its drawing is the sign that ICON_FOR names (kit/pro/signs/names.ts). */
+const OWN = <></>;
 
 // The website's two Hub icons (brand/icons/hoody-icon-hub.svg, hoody-icon-host.svg), filled on a 16 grid with their
 // parts cut out (evenodd), in currentColor: `logo` the Hub mark (kit/hubMark.pure.ts), `host` a machine (a screen bay
 // over a split base: "Rent servers", "No servers yet"). The stroke `server` rack stays for computers and endpoints.
+// `hoody` is Hoody's own H, for what comes from Hoody (its news, its ready-made skills); `logo` only for the Hub itself.
 const FILLED = {
   logo: <path fillRule="evenodd" d={HUB_MARK_PATH} />,
+  hoody: <path fillRule="evenodd" d={HOODY_SIGN_PATH} />,
   host: <path fillRule="evenodd" d="M1 1h14v9H1zm2 2v5h10V3zM1 12h9v3H1zm11 0h3v3h-3z" />,
   // The pages the brand set has no icon for, drawn to stand beside it in the side bar: solid shapes on the same 16 grid,
   // whole pixels where the shape allows. A house, a letter, a web page with a name and its dot, a padlock, a present, a speech sign with a question mark, the
   // feed sign. The Files page takes the official mark of the program Files (`page-files`, below with the programs).
-  'page-home': <path d="M8 0 0 7v9h6v-5h4v5h6V7z" />,
-  'page-mail': <path d="M0 2h16v1.8L8 9.6 0 3.8zM0 6.2l8 5.8 8-5.8V14H0z" />,
-  'page-domains': <path fillRule="evenodd" d="M0 1h16v14H0zM2 3v1h2V3zM5 3v1h2V3zM2 6v7h12V6zM4 7h1v2h3v1H5v1H4zM8 10h1v1H8zM5 11h3v1H5zM10 10h2v2h-2z" />,
-  'page-vault': <path fillRule="evenodd" d="M3 6V5a5 5 0 0 1 10 0v1h2v10H1V6zM5 6h6V5a3 3 0 0 0-6 0zM7 9v4h2V9z" />,
-  'page-referrals': <path d="M0 4h7v4H0zM9 4h7v4H9zM1 9h6v7H1zM9 9h6v7H9zM8 3 5 0H3v3zM8 3l3-3h2v3z" />,
-  'page-support': <path fillRule="evenodd" d="M0 0h16v13H8l-4 3v-3H0zM5 2v2h4v1H7v3h2V7h2V2zM7 9v2h2V9z" />,
-  'page-feed': <path d="M0 12h4v4H0zM0 0a16 16 0 0 1 16 16h-3A13 13 0 0 0 0 3zM0 6a10 10 0 0 1 10 10H7A7 7 0 0 0 0 9z" />,
+  'page-home': OWN,
+  'page-mail': OWN,
+  'page-domains': OWN,
+  'page-vault': OWN,
+  'page-referrals': OWN,
+  'page-support': OWN,
+  'page-feed': OWN,
 } satisfies Record<string, ReactElement>;
 
 // The Hoody brand icons for pages (sidebar, palette, bottom bar), from the website's 16 px set
@@ -168,25 +53,25 @@ const FILLED = {
 // on a 16 grid, so they are pixel-sharp at --icon-md, and filled with currentColor so they follow the theme. The
 // Hoody mark (hoody-ai-agent) is its red square with the white parts cut out (evenodd).
 const BRAND = {
-  'hoody-ai-agent': <path fillRule="evenodd" d="M0 0h16v16H0zM14 2H12V9H14V2ZM4 2H2V9H4V2ZM12 11V9H4V11H12ZM4 11H2V14H4V11ZM14 11H12V14H14V11Z" />,  // ai-agent-16px.svg
-  'hoody-virtual-server': <><path d="M8 0C10.22 0 12.18 1.42 12.86 3.43C14.64 3.8 16 5.34 16 7.2C16 9.34 14.17 11 12 11H4C1.83 11 0 9.34 0 7.2C0 5.34 1.36 3.8 3.14 3.43C3.82 1.42 5.78 0 8 0ZM8 2.12C6.53 2.12 5.28 3.19 5.07 4.56L5 5.05L4.94 5.49L3.94 5.47C2.93 5.49 2.15 6.27 2.15 7.2C2.15 8.14 2.98 9 4 9H12.04C13.05 9 13.85 8.14 13.85 7.2C13.85 6.75 13.66 6.32 13.33 5.99C13 5.67 12.56 5.48 12.08 5.47L12.04 5.47L12.02 5.48L12.01 5.48L11.06 5.5L10.93 4.56C10.72 3.18 9.47 2.12 8 2.12Z" /><path d="M16 16H0V12H16V16ZM2 13V15H4V13H2Z" /></>,  // vitual-server-16px.svg
-  'hoody-services': <><path d="M2 3H5V0H2H0V16H2H5V13H2V3Z" /><path d="M14 0H11V3H14V13H11V16H14H16V0H14Z" /><path d="M5.5 11C6.88 11 8 9.88 8 8.5C8 7.12 6.88 6 5.5 6C4.12 6 3 7.12 3 8.5C3 9.88 4.12 11 5.5 11Z" /><path d="M13 6L9 8.5L13 11V6Z" /></>,  // services-16px.svg
-  'hoody-canvas': <path d="M2.42 16V13.58H0V11.91H2.42V8.84H0V7.16H2.42V4.09H0V2.42H2.42V0H4.09V2.42H7.16V0H8.84V2.42H11.91V0H13.58V2.42H16V4.09H13.58V7.16H16V8.84H13.58V11.91H16V13.58H13.58V16H11.91V13.58H8.84V16H7.16V13.58H4.09V16H2.42ZM4.09 11.91H7.16V8.84H4.09V11.91ZM8.84 11.91H11.91V8.84H8.84V11.91ZM4.09 7.16H7.16V4.09H4.09V7.16ZM8.84 7.16H11.91V4.09H8.84V7.16Z" />,  // canvas-16px.svg
-  'hoody-private-key': <path d="M4.36 10.33C4.97 10.33 5.48 10.11 5.91 9.65C6.33 9.2 6.55 8.65 6.55 8C6.55 7.35 6.33 6.8 5.91 6.35C5.48 5.89 4.97 5.67 4.36 5.67C3.76 5.67 3.24 5.89 2.82 6.35C2.39 6.8 2.18 7.35 2.18 8C2.18 8.65 2.39 9.2 2.82 9.65C3.24 10.11 3.76 10.33 4.36 10.33ZM4.36 12.67C3.15 12.67 2.12 12.21 1.27 11.31C0.42 10.4 0 9.3 0 8C0 6.7 0.42 5.6 1.27 4.69C2.12 3.79 3.15 3.33 4.36 3.33C5.35 3.33 6.2 3.63 6.94 4.23C7.67 4.82 8.18 5.56 8.47 6.44H14.56L16 7.98L13.45 11.09L11.64 9.56L10.18 11.11L8.73 9.56H8.47C8.17 10.49 7.64 11.24 6.89 11.81C6.14 12.38 5.3 12.67 4.36 12.67Z" />,  // private-key-16px.svg
-  'hoody-ai': <><path d="M16 0H13V9H16V0Z" /><path d="M3 0H0V9H3V0Z" /><path d="M3 12H0V16H3V12Z" /><path d="M16 12H13V16H16V12Z" /><path d="M8 4C8 4 8 10 2 10C2 10 8 10 8 16C8 16 8 10 14 10C14 10 8 10 8 4Z" /></>,  // ai-16px.svg
-  'hoody-notes': <path d="M12.31 9.08C12.18 9.21 12.02 9.28 11.84 9.29L7.27 9.54C7.16 9.55 7.05 9.54 6.95 9.5C6.84 9.47 6.75 9.41 6.67 9.33C6.59 9.25 6.53 9.16 6.5 9.05C6.46 8.95 6.45 8.84 6.46 8.73L6.71 4.12C6.72 3.94 6.79 3.77 6.92 3.65L9.15 1.45H0.73C0.53 1.45 0.35 1.53 0.21 1.67C0.08 1.8 0 1.99 0 2.18V15.27C0 15.47 0.08 15.65 0.21 15.79C0.35 15.92 0.53 16 0.73 16H13.82C14.01 16 14.2 15.92 14.33 15.79C14.47 15.65 14.55 15.47 14.55 15.27V6.85L12.31 9.08ZM10.79 7.88L8.73 8C8.63 8 8.53 7.99 8.44 7.95C8.35 7.92 8.27 7.86 8.2 7.8C8.14 7.73 8.08 7.65 8.05 7.56C8.01 7.47 8 7.37 8 7.27L8.12 5.21C8.12 5.03 8.19 4.87 8.31 4.74L12.86 0.2C12.92 0.14 13 0.08 13.08 0.05C13.16 0.01 13.25 -0.01 13.35 -0.01C13.44 -0.01 13.53 0.01 13.61 0.05C13.69 0.08 13.77 0.14 13.83 0.2L15.8 2.17C15.86 2.23 15.92 2.31 15.95 2.39C15.99 2.47 16.01 2.56 16.01 2.65C16.01 2.75 15.99 2.84 15.95 2.92C15.92 3 15.86 3.08 15.8 3.14L11.26 7.69C11.13 7.81 10.97 7.88 10.79 7.88Z" />,  // hoody-notes-16px.svg
-  'hoody-code': <><path d="M3 3H8V0H2H0V2V8H3V3Z" /><path d="M13 8V13H8V16H14H16V14V8H13Z" /><path d="M13 1L1 13L3 15L4 14L15 3L13 1Z" /></>,  // code-16px.svg
-  'hoody-cron': <path d="M6.87 0.02H11.44V1.54H6.87V0.02ZM14.51 4.88L15.6 3.79L14.52 2.71L13.43 3.81C12.23 2.85 10.75 2.32 9.22 2.3C7.68 2.29 6.19 2.79 4.98 3.72L6.06 4.82C6.96 4.17 8.04 3.83 9.15 3.83L9.16 3.83V9.14L12.93 12.92C12.19 13.67 11.24 14.18 10.2 14.39C9.17 14.6 8.09 14.49 7.12 14.09C6.14 13.69 5.31 13 4.72 12.13C4.13 11.25 3.82 10.22 3.82 9.16H6.1L3.06 6.11L0.01 9.16H2.29C2.29 10.26 2.55 11.34 3.06 12.31C3.56 13.28 4.29 14.12 5.18 14.76C6.07 15.39 7.11 15.8 8.19 15.96C9.28 16.11 10.38 16 11.42 15.64C12.45 15.28 13.38 14.67 14.13 13.88C14.89 13.08 15.44 12.11 15.74 11.06C16.04 10.01 16.09 8.9 15.87 7.82C15.66 6.75 15.19 5.74 14.51 4.88Z" />,  // hoody-cron-16px.svg
-  'hoody-logs': <path d="M4.37 12.43C4.6 12.43 4.8 12.35 4.97 12.19C5.13 12.03 5.21 11.83 5.21 11.6C5.21 11.36 5.13 11.16 4.97 11C4.81 10.84 4.61 10.76 4.38 10.76C4.14 10.76 3.94 10.84 3.78 11C3.62 11.15 3.54 11.35 3.54 11.59C3.54 11.82 3.62 12.02 3.78 12.19C3.94 12.35 4.13 12.43 4.37 12.43ZM4.37 8.84C4.6 8.84 4.8 8.76 4.97 8.6C5.13 8.44 5.21 8.24 5.21 8C5.21 7.77 5.13 7.57 4.97 7.41C4.81 7.24 4.61 7.16 4.38 7.16C4.14 7.16 3.94 7.24 3.78 7.4C3.62 7.56 3.54 7.76 3.54 8C3.54 8.23 3.62 8.43 3.78 8.59C3.94 8.76 4.13 8.84 4.37 8.84ZM4.37 5.24C4.6 5.24 4.8 5.16 4.97 5C5.13 4.85 5.21 4.65 5.21 4.41C5.21 4.18 5.13 3.98 4.97 3.81C4.81 3.65 4.61 3.57 4.38 3.57C4.14 3.57 3.94 3.65 3.78 3.81C3.62 3.97 3.54 4.17 3.54 4.4C3.54 4.64 3.62 4.84 3.78 5C3.94 5.16 4.13 5.24 4.37 5.24ZM6.88 12.43H12.46V10.76H6.88V12.43ZM6.88 8.84H12.46V7.16H6.88V8.84ZM6.88 5.24H12.46V3.57H6.88V5.24ZM1.93 16C1.4 16 0.94 15.81 0.56 15.44C0.19 15.06 0 14.6 0 14.07V1.93C0 1.4 0.19 0.94 0.56 0.56C0.94 0.19 1.4 0 1.93 0H14.07C14.6 0 15.06 0.19 15.44 0.56C15.81 0.94 16 1.4 16 1.93V14.07C16 14.6 15.81 15.06 15.44 15.44C15.06 15.81 14.6 16 14.07 16H1.93ZM1.93 14.07H14.07V1.93H1.93V14.07Z" />,  // logs-16px.svg
-  'hoody-balance': <path d="M1.94 13.43V7.19H3.71V13.43H1.94ZM7.12 13.43V7.19H8.88V13.43H7.12ZM0 16V14.04H16V16H0ZM12.29 13.43V7.19H14.06V13.43H12.29ZM0 6.57V4.03L8 0L16 4.03V6.57H0Z" />,  // balance-16px.svg
-  'hoody-account': <path d="M1.71 13.02C2.6 12.29 3.59 11.75 4.67 11.39C5.75 11.04 6.86 10.86 8 10.86C9.14 10.86 10.25 11.03 11.33 11.38C12.41 11.73 13.4 12.28 14.29 13.02V1.71H1.71V13.02ZM8.01 9.71C8.95 9.71 9.76 9.38 10.43 8.71C11.1 8.04 11.43 7.23 11.43 6.28C11.43 5.33 11.09 4.52 10.42 3.86C9.75 3.19 8.94 2.86 7.99 2.86C7.05 2.86 6.24 3.19 5.57 3.86C4.9 4.53 4.57 5.34 4.57 6.29C4.57 7.24 4.91 8.05 5.58 8.71C6.25 9.38 7.06 9.71 8.01 9.71ZM0 16V0H16V16H0ZM8 8C7.52 8 7.12 7.83 6.79 7.5C6.45 7.17 6.29 6.76 6.29 6.29C6.29 5.81 6.45 5.4 6.79 5.07C7.12 4.74 7.52 4.57 8 4.57C8.48 4.57 8.88 4.74 9.21 5.07C9.55 5.4 9.71 5.81 9.71 6.29C9.71 6.76 9.55 7.17 9.21 7.5C8.88 7.83 8.48 8 8 8ZM2.88 14.29H13.12C12.39 13.73 11.59 13.31 10.71 13.01C9.84 12.72 8.94 12.57 8 12.57C7.06 12.57 6.16 12.72 5.3 13.01C4.43 13.31 3.63 13.73 2.88 14.29Z" />,  // account-16px.svg
-  'hoody-overview': <path d="M0 14V0H14V8.42C13.76 8.29 13.52 8.18 13.27 8.07C13.02 7.97 12.76 7.88 12.5 7.81V4.5H7.75V7.85C7.26 8.01 6.81 8.2 6.39 8.43C5.96 8.66 5.56 8.93 5.19 9.25H1.5V12.5H2.85C2.97 12.78 3.09 13.04 3.23 13.28C3.37 13.52 3.51 13.76 3.67 14H0ZM1.5 7.75H6.25V4.5H1.5V7.75ZM1.5 3H12.5V1.5H1.5V3ZM10.25 16C9.01 16 7.87 15.7 6.81 15.09C5.76 14.49 4.99 13.62 4.5 12.5C4.99 11.38 5.76 10.51 6.81 9.91C7.87 9.3 9.01 9 10.25 9C11.49 9 12.63 9.3 13.69 9.91C14.74 10.51 15.51 11.38 16 12.5C15.51 13.62 14.74 14.49 13.69 15.09C12.63 15.7 11.49 16 10.25 16ZM10.25 14.5C11.06 14.5 11.83 14.33 12.55 14C13.27 13.67 13.85 13.17 14.29 12.5C13.85 11.83 13.27 11.33 12.55 11C11.83 10.67 11.06 10.5 10.25 10.5C9.44 10.5 8.67 10.67 7.95 11C7.23 11.33 6.65 11.83 6.21 12.5C6.65 13.17 7.23 13.67 7.95 14C8.67 14.33 9.44 14.5 10.25 14.5ZM10.25 13.75C9.9 13.75 9.61 13.63 9.36 13.39C9.12 13.14 9 12.85 9 12.5C9 12.15 9.12 11.86 9.36 11.61C9.61 11.37 9.9 11.25 10.25 11.25C10.6 11.25 10.89 11.37 11.14 11.61C11.38 11.86 11.5 12.15 11.5 12.5C11.5 12.85 11.38 13.14 11.14 13.39C10.89 13.63 10.6 13.75 10.25 13.75Z" />,  // overview-16px.svg
-  'hoody-docs': <><path d="M0 4.01V14.31C0 14.78 0.18 15.17 0.53 15.5C0.88 15.83 1.3 16 1.79 16H3.4V14.31H1.79V4.96H5.26V1.69H11.01V5H12.8V1.69C12.8 1.22 12.63 0.83 12.28 0.5C11.93 0.17 11.5 0 11.01 0H4.25L0 4.01Z" /><path d="M6 6h2v5H6z" /><path d="M6 13h2v3H6z" /><path d="M14 6h2v5H14z" /><path d="M8 11h6v2H8z" /><path d="M14 13h2v3H14z" /></>,  // docs-16px.svg
-  'hoody-notifications': <path fillRule="evenodd" d="M2.52 5.53C2.52 4.06 3.1 2.66 4.12 1.62C5.15 0.58 6.55 0 8 0C9.45 0 10.85 0.58 11.88 1.62C12.9 2.66 13.48 4.06 13.48 5.53V8.5L14.91 11.38C14.97 11.51 15.01 11.66 15 11.8C14.99 11.95 14.95 12.1 14.87 12.22C14.79 12.35 14.69 12.45 14.56 12.52C14.43 12.6 14.29 12.63 14.14 12.63H11.03C10.86 13.31 10.47 13.91 9.92 14.34C9.37 14.77 8.69 15 8 15C7.31 15 6.63 14.77 6.08 14.34C5.53 13.91 5.14 13.31 4.97 12.63H1.86C1.71 12.63 1.57 12.6 1.44 12.52C1.31 12.45 1.21 12.35 1.13 12.22C1.05 12.1 1.01 11.95 1 11.8C0.99 11.66 1.03 11.51 1.09 11.38L2.52 8.5V5.53ZM6.64 12.63C6.78 12.87 6.98 13.07 7.22 13.21C7.45 13.35 7.73 13.42 8 13.42C8.27 13.42 8.55 13.35 8.78 13.21C9.02 13.07 9.22 12.87 9.36 12.63H6.64ZM8 1.58C6.96 1.58 5.97 2 5.23 2.74C4.5 3.48 4.08 4.48 4.08 5.53V8.5C4.08 8.74 4.03 8.99 3.92 9.2L3 11.05H13L12.08 9.2C11.97 8.99 11.92 8.74 11.92 8.5V5.53C11.92 4.48 11.5 3.48 10.77 2.74C10.03 2 9.04 1.58 8 1.58Z" />,  // notifications-16px.svg
-  'hoody-marketplace': <path d="M0.89 2.75V1H15.11V2.75H0.89ZM0.89 15V9.75H0V8L0.89 3.62H15.11L16 8V9.75H15.11V15H13.33V9.75H9.78V15H0.89ZM2.67 13.25H8V9.75H2.67V13.25ZM1.82 8H14.18L13.64 5.38H2.36L1.82 8Z" />,  // marketplace-16px.svg
-  'hoody-kit': <path d="M14.6 3.68L8.33 0L2.07 3.68L8.33 7.35L14.6 3.68ZM1.33 4.97V12.32L7.6 16V8.65L1.33 4.97ZM9.07 16L15.33 12.32V4.97L9.07 8.65V16Z" />,  // kit-16px.svg
-  'hoody-api': <path d="M8 4L9.41 5.41L11.08 3.75L8 0.67L4.92 3.75L6.59 5.41L8 4ZM4 8L5.41 6.59L3.75 4.92L0.67 8L3.75 11.08L5.41 9.41L4 8ZM12 8L10.59 9.41L12.25 11.08L15.33 8L12.25 4.92L10.59 6.59L12 8ZM8 12L6.59 10.59L4.92 12.25L8 15.33L11.08 12.25L9.41 10.59L8 12Z" />,  // api-16px.svg
-  'hoody-network': <path d="M2.96 16C2.14 16 1.44 15.71 0.87 15.13C0.29 14.55 0 13.85 0 13.03C0 12.21 0.29 11.51 0.87 10.93C1.45 10.36 2.15 10.07 2.97 10.07C3.17 10.07 3.36 10.09 3.55 10.13C3.75 10.17 3.93 10.22 4.1 10.3L6.87 7.51V5.7C6.32 5.47 5.87 5.11 5.54 4.62C5.2 4.14 5.03 3.58 5.03 2.97C5.03 2.14 5.32 1.44 5.9 0.87C6.48 0.29 7.18 0 8 0C8.82 0 9.52 0.29 10.1 0.87C10.68 1.45 10.97 2.14 10.97 2.96C10.97 3.58 10.8 4.13 10.46 4.62C10.12 5.11 9.68 5.47 9.13 5.7V7.51L11.9 10.3C12.07 10.22 12.26 10.17 12.45 10.13C12.64 10.09 12.83 10.07 13.03 10.07C13.85 10.07 14.55 10.36 15.13 10.94C15.71 11.52 16 12.22 16 13.04C16 13.86 15.71 14.56 15.13 15.13C14.55 15.71 13.85 16 13.03 16C12.21 16 11.51 15.71 10.93 15.13C10.36 14.55 10.07 13.85 10.07 13.03C10.07 12.83 10.09 12.64 10.13 12.45C10.17 12.25 10.22 12.07 10.3 11.9L8 9.61L5.7 11.9C5.78 12.07 5.83 12.25 5.87 12.44C5.91 12.63 5.93 12.83 5.93 13.03C5.93 13.86 5.64 14.56 5.06 15.13C4.48 15.71 3.78 16 2.96 16ZM2.66 13.74C2.86 13.74 3.02 13.67 3.16 13.54C3.3 13.4 3.37 13.23 3.37 13.03C3.37 12.84 3.3 12.67 3.16 12.53C3.02 12.39 2.86 12.33 2.66 12.33C2.46 12.33 2.3 12.39 2.16 12.53C2.02 12.67 1.95 12.84 1.95 13.03C1.95 13.23 2.02 13.4 2.16 13.54C2.3 13.67 2.46 13.74 2.66 13.74ZM13.19 14.05C13.38 14.05 13.55 13.98 13.69 13.84C13.83 13.7 13.89 13.54 13.89 13.34C13.89 13.14 13.83 12.98 13.69 12.84C13.55 12.7 13.38 12.63 13.19 12.63C12.99 12.63 12.82 12.7 12.69 12.84C12.55 12.98 12.48 13.14 12.48 13.34C12.48 13.54 12.55 13.7 12.69 13.84C12.82 13.98 12.99 14.05 13.19 14.05ZM8.15 3.37C8.35 3.37 8.52 3.3 8.65 3.16C8.79 3.02 8.86 2.86 8.86 2.66C8.86 2.46 8.79 2.3 8.65 2.16C8.52 2.02 8.35 1.95 8.15 1.95C7.96 1.95 7.79 2.02 7.65 2.16C7.51 2.3 7.44 2.46 7.44 2.66C7.44 2.86 7.51 3.02 7.65 3.16C7.79 3.3 7.96 3.37 8.15 3.37Z" />,  // network-16px.svg
+  'hoody-ai-agent': OWN,
+  'hoody-virtual-server': OWN,
+  'hoody-services': OWN,
+  'hoody-canvas': OWN,
+  'hoody-private-key': OWN,
+  'hoody-ai': OWN,
+  'hoody-notes': OWN,
+  'hoody-code': OWN,
+  'hoody-cron': OWN,
+  'hoody-logs': OWN,
+  'hoody-balance': OWN,
+  'hoody-account': OWN,
+  'hoody-overview': OWN,
+  'hoody-docs': OWN,
+  'hoody-notifications': OWN,
+  'hoody-marketplace': OWN,
+  'hoody-kit': OWN,
+  'hoody-api': OWN,
+  'hoody-network': OWN,
   // The GitHub mark for the SDK link: GitHub's own 16 px mark (Primer Octicons 19.42.0, mark-github-16.svg, MIT), unchanged.
   github: <path d="M6.766 11.328c-2.063-.25-3.516-1.734-3.516-3.656 0-.781.281-1.625.75-2.188-.203-.515-.172-1.609.063-2.062.625-.078 1.468.25 1.968.703.594-.187 1.219-.281 1.985-.281.765 0 1.39.094 1.953.265.484-.437 1.344-.765 1.969-.687.218.422.25 1.515.046 2.047.5.593.766 1.39.766 2.203 0 1.922-1.453 3.375-3.547 3.64.531.344.89 1.094.89 1.954v1.625c0 .468.391.734.86.547C13.781 14.359 16 11.53 16 8.03 16 3.61 12.406 0 7.984 0 3.563 0 0 3.61 0 8.031a7.88 7.88 0 0 0 5.172 7.422c.422.156.828-.125.828-.547v-1.25c-.219.094-.5.156-.75.156-1.031 0-1.64-.562-2.078-1.609-.172-.422-.36-.672-.719-.719-.187-.015-.25-.093-.25-.187 0-.188.313-.328.625-.328.453 0 .844.281 1.25.86.313.452.64.655 1.031.655s.641-.14 1-.5c.266-.265.47-.5.657-.656" />,
 } satisfies Record<string, ReactElement>;
@@ -195,7 +80,7 @@ const BRAND = {
 // (its bot symbol): a filled square with a "b" cut out (evenodd), unchanged on
 // its own 24 grid and filled with currentColor. Agents keep the Hoody mark (hoody-ai-agent).
 const BRAND_24 = {
-  'hoody-bots': { box: '0 0 24 24', body: <path fillRule="evenodd" d="M0 0H24V24H0ZM17 20H7V17H17V20ZM7 10H17V13H7V17H4V4H7V10ZM20 17H17V13H20V17Z" /> },
+  'hoody-bots': { box: '0 0 16 16', body: OWN },
   // The Google mark for "Continue with Google" (beside the github mark above): Simple Icons 16.37.0 icons/google.svg
   // (CC0-1.0; source https://partnermarketinghub.withgoogle.com), unchanged on its own 24 grid and in one colour, the same
   // path the AI provider list draws (pickers/providerLogos.ts).
@@ -257,6 +142,8 @@ const DISTRO = {
 // source's own grid, filled with currentColor (the one-colour version) so it follows the theme. Codex CLI is OpenAI's, so
 // it takes OpenAI's mark. Pages reuse these names, never a local copy, and never a drawn lookalike.
 const AGENT = {
+  // Hoody Free among the makers' models: Hoody's AI mark in every look, where `hoody-ai` is the look's sign for AI.
+  'free-model': { box: '0 0 16 16', body: <><path d="M16 0H13V9H16V0Z" /><path d="M3 0H0V9H3V0Z" /><path d="M3 12H0V16H3V12Z" /><path d="M16 12H13V16H16V12Z" /><path d="M8 4C8 4 8 10 2 10C2 10 8 10 8 16C8 16 8 10 14 10C14 10 8 10 8 4Z" /></> },
   // Claude: Simple Icons 16.15.0 claude.svg (CC0-1.0; source claude.ai), unchanged.
   claude: { box: '0 0 24 24', body: <path d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z" /> },
   // OpenAI: Simple Icons 13.21.0 openai.svg (CC0-1.0; source openai.com/brand), unchanged. Later Simple Icons releases
@@ -264,6 +151,8 @@ const AGENT = {
   openai: { box: '0 0 24 24', body: <path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z" /> },
   // Google Gemini: Simple Icons 16.15.0 googlegemini.svg (CC0-1.0; source gemini.google.com), unchanged.
   gemini: { box: '0 0 24 24', body: <path d="M11.04 19.32Q12 21.51 12 24q0-2.49.93-4.68.96-2.19 2.58-3.81t3.81-2.55Q21.51 12 24 12q-2.49 0-4.68-.93a12.3 12.3 0 0 1-3.81-2.58 12.3 12.3 0 0 1-2.58-3.81Q12 2.49 12 0q0 2.49-.96 4.68-.93 2.19-2.55 3.81a12.3 12.3 0 0 1-3.81 2.58Q2.49 12 0 12q2.49 0 4.68.96 2.19.93 3.81 2.55t2.55 3.81" /> },
+  // Cursor: Simple Icons 16.15.0 cursor.svg (CC0-1.0; source cursor.com/brand), unchanged.
+  cursor: { box: '0 0 24 24', body: <path d="M11.503.131 1.891 5.678a.84.84 0 0 0-.42.726v11.188c0 .3.162.575.42.724l9.609 5.55a1 1 0 0 0 .998 0l9.61-5.55a.84.84 0 0 0 .42-.724V6.404a.84.84 0 0 0-.42-.726L12.497.131a1.01 1.01 0 0 0-.996 0M2.657 6.338h18.55c.263 0 .43.287.297.515L12.23 22.918c-.062.107-.229.064-.229-.06V12.335a.59.59 0 0 0-.295-.51l-9.11-5.257c-.109-.063-.064-.23.061-.23" /> },
   // OpenCode: its own mark, sst/opencode packages/ui/src/assets/favicon/favicon.svg (MIT), both shapes unchanged on its
   // 512 grid, the view cut to the mark (the favicon's dark square is its background, left out). The inner block, grey in
   // the source, is the current colour at half strength.
@@ -283,18 +172,17 @@ const AGENT = {
 // currentColor; Tunnel and Egress are the outlines of the source's lines, 2.4 wide there. Never a drawn lookalike, and never for a thing
 // that is not the program: a folder is `files`, a document `notes`, a clock time `clock`. The five that no thing shares a
 // word with keep their plain name.
-const FILES_MARK = <path d="M32 0H18L15 3H3L0 5V9V11L2 9H15L18.98 4.98H32V0ZM32 8V29L29 32H3L0 29V14L3 11H17L20 8H32ZM19 16H7L5 18V26L7 28H25L27 26V13H22L19 16Z" />;
 const PROGRAM = {
-  agent: { box: '2 2 24 24', body: <path d="M4.375 4.375h3.5v10.5h-3.5zM4.375 18.375h3.5v5.25h-3.5zM20.125 4.375h3.5v10.5h-3.5zM7.875 14.875h12.25v3.5h-12.25zM20.125 18.375h3.5v5.25h-3.5z" /> },
-  terminal: { box: '0 0 32 32', body: <path d="M11.5 29.11L18.57 22.04L22.11 18.5L18.57 14.96L11.5 7.89L7.96 11.43L15.04 18.5L7.96 25.57L11.5 29.11ZM32 24H22V29H32V24ZM0 0H32V5H5V32H0Z" /> },
-  display: { box: '0 0 32 32', body: <path d="M16 24L7 32H24.51L16 24ZM0 0V24H10.38L16 19H5V5H27V19H16L21.32 24H32V0H0Z" /> },
-  browser: { box: '0 0 32 32', body: <path d="M16 6.63C17.55 6.63 19.08 6.76 20.57 7.01C19.43 4.76 17.86 2.84 16 1.41C14.14 2.84 12.57 4.76 11.43 7.01C12.92 6.76 14.45 6.63 16 6.63ZM16 24.91C14.45 24.91 12.92 24.78 11.43 24.53C12.57 26.78 14.14 28.7 16 30.13C17.86 28.7 19.43 26.78 20.57 24.53C19.08 24.78 17.55 24.91 16 24.91ZM18.49 0.21C20.7 2.17 22.48 4.74 23.64 7.71C26.42 8.53 28.98 9.79 31.16 11.46C29.5 5.63 24.58 1.18 18.49 0.21ZM31.75 15.38C29.92 13.39 27.44 11.77 24.56 10.68C24.94 12.31 25.14 14.01 25.14 15.77C25.14 17.53 24.94 19.24 24.56 20.86C27.45 19.77 29.92 18.14 31.75 16.16C31.75 16.03 31.75 15.9 31.75 15.77C31.75 15.64 31.75 15.51 31.75 15.38ZM22.62 15.77C22.62 13.67 22.3 11.67 21.71 9.81C19.91 9.38 17.99 9.15 16 9.15C14.01 9.15 12.09 9.38 10.29 9.81C9.7 11.67 9.38 13.68 9.38 15.77C9.38 17.86 9.7 19.87 10.29 21.73C12.09 22.16 14.01 22.39 16 22.39C17.99 22.39 19.91 22.16 21.71 21.73C22.3 19.87 22.62 17.86 22.62 15.77ZM31.16 20.08C28.98 21.75 26.42 23.01 23.64 23.83C22.48 26.79 20.7 29.36 18.49 31.33C24.58 30.36 29.5 25.91 31.16 20.08ZM13.51 31.33C11.3 29.37 9.52 26.79 8.36 23.83C5.58 23.01 3.02 21.75 0.84 20.08C2.5 25.91 7.42 30.36 13.51 31.33ZM0.84 11.46C3.02 9.79 5.58 8.53 8.36 7.71C9.52 4.75 11.3 2.18 13.51 0.21C7.42 1.18 2.5 5.63 0.84 11.46ZM0.25 15.38C0.25 15.51 0.25 15.64 0.25 15.77C0.25 15.9 0.25 16.03 0.25 16.16C2.08 18.15 4.56 19.77 7.44 20.86C7.06 19.23 6.86 17.53 6.86 15.77C6.86 14.01 7.06 12.3 7.44 10.68C4.55 11.77 2.08 13.4 0.25 15.38Z" /> },
-  logs: { box: '0 0 32 32', body: <path d="M2 5h4v4H2zM9 5h21v4H9zM2 14h4v4H2zM9 14h15v4H9zM2 23h4v4H2zM9 23h19v4H9z" /> },
+  agent: { box: '0 0 16 16', body: OWN },
+  terminal: { box: '0 0 16 16', body: OWN },
+  display: { box: '0 0 16 16', body: OWN },
+  browser: { box: '0 0 16 16', body: OWN },
+  logs: { box: '0 0 16 16', body: OWN },
   // The page Files in the menus: the program's mark at the full size of the page marks around it (MARGIN below).
-  'page-files': { box: '0 0 32 32', body: FILES_MARK },
-  'kit-files': { box: '0 0 32 32', body: FILES_MARK },
-  'kit-code': { box: '0 0 32 32', body: <><path d="M15 0H5H0V5V15H5V5H15V0Z" /><path d="M17 32H27H32V27V17H27V27H17V32Z" /><path d="M30.1223 6.1185L25.8797 1.87585L2.56639 25.1892L6.80903 29.4318L30.1223 6.1185Z" /></> },
-  'kit-notes': { box: '0 0 32 32', body: <path d="M24.6109 18.1519C24.3674 18.4105 24.0345 18.5665 23.68 18.5883L14.5455 19.0828C14.3259 19.1057 14.104 19.0792 13.896 19.0054C13.688 18.9316 13.499 18.8123 13.343 18.6562C13.1869 18.5002 13.0676 18.3112 12.9938 18.1032C12.92 17.8952 12.8935 17.6733 12.9164 17.4537L13.4109 8.23193C13.4327 7.87742 13.5887 7.54454 13.8473 7.30102L18.2982 2.9083H1.45455C1.06878 2.9083 0.698807 3.06154 0.426026 3.33432C0.153246 3.6071 0 3.97707 0 4.36284V30.5447C0 30.9304 0.153246 31.3004 0.426026 31.5732C0.698807 31.846 1.06878 31.9992 1.45455 31.9992H27.6364C28.0221 31.9992 28.3921 31.846 28.6649 31.5732C28.9377 31.3004 29.0909 30.9304 29.0909 30.5447V13.701L24.6109 18.1519ZM21.5855 15.7665L17.4545 15.9992C17.2613 16.0074 17.0685 15.9754 16.8883 15.9053C16.7081 15.8351 16.5445 15.7282 16.4077 15.5915C16.271 15.4547 16.1641 15.2911 16.0939 15.1109C16.0238 14.9307 15.9918 14.7379 16 14.5447L16.2327 10.4137C16.2389 10.0673 16.3737 9.73547 16.6109 9.48284L25.7164 0.406477C25.8415 0.273514 25.9925 0.16756 26.1601 0.0951364C26.3277 0.0227129 26.5083 -0.0146484 26.6909 -0.0146484C26.8735 -0.0146484 27.0541 0.0227129 27.2217 0.0951364C27.3893 0.16756 27.5403 0.273514 27.6655 0.406477L31.5927 4.33375C31.7257 4.45887 31.8316 4.60988 31.9041 4.77747C31.9765 4.94507 32.0139 5.12572 32.0139 5.3083C32.0139 5.49087 31.9765 5.67152 31.9041 5.83912C31.8316 6.00671 31.7257 6.15772 31.5927 6.28284L22.5164 15.3883C22.2637 15.6255 21.9319 15.7603 21.5855 15.7665Z" /> },
+  'page-files': { box: '0 0 16 16', body: OWN },
+  'kit-files': { box: '0 0 16 16', body: OWN },
+  'kit-code': { box: '0 0 16 16', body: OWN },
+  'kit-notes': { box: '0 0 16 16', body: OWN },
   'kit-sqlite': { box: '0 0 32 32', body: <path d="M16.2 22.58C15.49 22.58 14.92 22.83 14.48 23.32C14.04 23.81 13.82 24.55 13.82 25.54C13.82 26.53 14.04 27.29 14.48 27.79C14.92 28.29 15.48 28.54 16.15 28.54C16.4 28.54 16.64 28.5 16.86 28.42C16.51 28.19 16.15 28.01 15.79 27.88L16.28 26.89C16.85 27.09 17.4 27.38 17.91 27.77C18.13 27.51 18.3 27.19 18.41 26.82C18.52 26.45 18.58 26.02 18.58 25.54C18.58 24.55 18.36 23.81 17.92 23.32C17.48 22.83 16.91 22.58 16.2 22.58ZM0 18V32H32V18H0ZM10.01 28.71C9.74 29.14 9.35 29.46 8.85 29.67C8.35 29.88 7.73 29.98 6.98 29.98C5.89 29.98 5.06 29.73 4.48 29.23C3.9 28.73 3.55 28 3.44 27.04L5.13 26.88C5.23 27.45 5.44 27.86 5.75 28.13C6.06 28.4 6.48 28.53 7.01 28.53C7.57 28.53 7.99 28.41 8.27 28.18C8.55 27.95 8.69 27.67 8.69 27.35C8.69 27.15 8.63 26.97 8.51 26.83C8.39 26.69 8.18 26.56 7.89 26.46C7.69 26.39 7.22 26.26 6.5 26.08C5.57 25.85 4.92 25.57 4.54 25.23C4.01 24.76 3.75 24.18 3.75 23.5C3.75 23.06 3.87 22.65 4.12 22.27C4.37 21.89 4.73 21.6 5.19 21.4C5.65 21.2 6.22 21.1 6.88 21.1C7.96 21.1 8.77 21.34 9.31 21.81C9.85 22.28 10.14 22.91 10.17 23.7L8.44 23.78C8.37 23.34 8.21 23.02 7.96 22.83C7.71 22.64 7.35 22.54 6.86 22.54C6.37 22.54 5.96 22.64 5.68 22.85C5.5 22.98 5.4 23.16 5.4 23.38C5.4 23.58 5.49 23.76 5.66 23.9C5.88 24.08 6.41 24.28 7.25 24.47C8.09 24.66 8.72 24.88 9.12 25.09C9.52 25.3 9.84 25.59 10.07 25.96C10.3 26.33 10.41 26.79 10.41 27.33C10.41 27.82 10.27 28.28 10 28.71H10.01ZM20.04 30.69C19.78 30.61 19.52 30.5 19.27 30.37C19.22 30.34 18.83 30.09 18.12 29.61C17.56 29.86 16.93 29.98 16.25 29.98C14.93 29.98 13.9 29.59 13.15 28.81C12.4 28.03 12.03 26.94 12.03 25.53C12.03 24.12 12.41 23.04 13.15 22.26C13.89 21.48 14.92 21.09 16.2 21.09C17.48 21.09 18.48 21.48 19.23 22.26C19.98 23.04 20.35 24.13 20.35 25.53C20.35 26.27 20.25 26.92 20.04 27.49C19.88 27.92 19.63 28.34 19.29 28.74C19.72 29.04 20.18 29.29 20.68 29.47L20.04 30.69ZM28.31 29.83H22.26V21.31H23.99V28.38H28.3V29.83H28.31ZM0 0V7H32V0H0ZM5 5H3V3H5V5ZM9 5H7V3H9V5ZM0 9V16H32V9H0ZM5 14H3V12H5V14ZM9 14H7V12H9V14Z" /> },
   'kit-exec': { box: '0 0 32 32', body: <><path d="M27 0H5V5H27V0Z" /><path d="M5 5H0V10H5V5Z" /><path d="M32 5H27V10H32V5Z" /><path d="M27 27H5V32H27V27Z" /><path d="M32 22H27V27H32V22Z" /><path d="M5 22H0V27H5V22Z" /><path d="M21.84 9H10.17V23H21.84V9Z" /></> },
   'kit-cron': { box: '0 0 32 32', body: <path d="M13.7463 0.0332031H22.8892V3.08082H13.7463V0.0332031ZM29.0134 9.76882L31.1985 7.58368L29.0438 5.42901L26.8602 7.61263C24.4676 5.69565 21.5011 4.63668 18.4354 4.60518C15.3697 4.57369 12.382 5.57149 9.9505 7.43892L12.1143 9.6332C13.9222 8.34936 16.0836 7.65731 18.301 7.65225L18.3162 7.65377V18.29L25.8636 25.845C24.3736 27.342 22.4728 28.363 20.402 28.7786C18.3312 29.1943 16.1836 28.986 14.2314 28.1799C12.2791 27.3739 10.61 26.0066 9.43561 24.2511C8.26118 22.4956 7.63427 20.431 7.63431 18.3189H12.2057L6.1105 12.2237L0.0152588 18.3189H4.58669C4.58461 20.5104 5.10775 22.6705 6.11226 24.6182C7.11678 26.5659 8.57343 28.2445 10.3602 29.5134C12.1469 30.7823 14.2118 31.6045 16.3817 31.9112C18.5516 32.2179 20.7634 32.0001 22.8318 31.2761C24.9003 30.5521 26.7651 29.3429 28.27 27.7499C29.775 26.1569 30.8763 24.2264 31.4816 22.1202C32.087 20.014 32.1788 17.7934 31.7493 15.6444C31.3199 13.4954 30.3817 11.4806 29.0134 9.76882Z" /> },
@@ -309,9 +197,9 @@ const PROGRAM = {
   'kit-egress': { box: '0 0 24 24', body: <path d="M1.8 1.8H11.2V4.2H4.2V19.8H19.8V12.8H22.2V22.2H1.8zM12.8 1.8H22.2V11.2H19.8V4.2H12.8zM21 1.303L22.697 3 12 13.697 10.303 12z" /> },
 } satisfies Record<string, { box: string; body: ReactElement }>;
 
-export type IconName = keyof typeof STROKE | keyof typeof FILLED | keyof typeof BRAND | keyof typeof BRAND_24 | keyof typeof CHAT | keyof typeof DISTRO | keyof typeof AGENT | keyof typeof PROGRAM;
+export type IconName = keyof typeof LINE | keyof typeof FILLED | keyof typeof BRAND | keyof typeof BRAND_24 | keyof typeof CHAT | keyof typeof DISTRO | keyof typeof AGENT | keyof typeof PROGRAM;
 
-export const ICON_NAMES = [...Object.keys(STROKE), ...Object.keys(FILLED), ...Object.keys(BRAND), ...Object.keys(BRAND_24), ...Object.keys(CHAT), ...Object.keys(DISTRO), ...Object.keys(AGENT), ...Object.keys(PROGRAM)] as IconName[];
+export const ICON_NAMES = [...Object.keys(LINE), ...Object.keys(FILLED), ...Object.keys(BRAND), ...Object.keys(BRAND_24), ...Object.keys(CHAT), ...Object.keys(DISTRO), ...Object.keys(AGENT), ...Object.keys(PROGRAM)] as IconName[];
 
 export interface IconProps {
   /** Name from the kit icon set. */
@@ -346,21 +234,37 @@ const TONE_CLASS: Record<IconTone, string | undefined> = {
  *  themselves, all at the full size. */
 const MARGIN: ReadonlySet<string> = new Set(['terminal', 'display', 'browser', 'kit-files', 'kit-code', 'kit-notes', 'kit-sqlite', 'kit-exec', 'kit-cron', 'kit-curl', 'kit-daemon', 'kit-notifications']);
 
+/** The sizes of an icon in px (icons.module.css). */
+const PX_OF = { sm: 14, md: 16, lg: 20 } as const;
+
 /** Icons that point along the reading direction: they point the other way in a right-to-left language. */
-const MIRRORED: ReadonlySet<string> = new Set(['chevron-right', 'chevron-left', 'arrow-left', 'arrow-right', 'send', 'reply', 'reply-all', 'forward', 'workflow']);
+const MIRRORED: ReadonlySet<string> = new Set(['chevron-right', 'chevron-left', 'arrow-left', 'arrow-right', 'send', 'reply', 'reply-all', 'forward']);
 
 /** Draw a named kit icon at the requested size and tone. */
 export function Icon({ name, size = 'md', label, tone, className }: IconProps) {
   const chat = (CHAT as Record<string, { box: string; body: ReactElement }>)[name] ?? (BRAND_24 as Record<string, { box: string; body: ReactElement }>)[name] ?? (DISTRO as Record<string, { box: string; body: ReactElement }>)[name] ?? (AGENT as Record<string, { box: string; body: ReactElement }>)[name] ?? (PROGRAM as Record<string, { box: string; body: ReactElement }>)[name];
   const brand = chat?.body ?? (BRAND as Record<string, ReactElement>)[name];
   const filled = brand ?? (FILLED as Record<string, ReactElement>)[name];
-  const body = filled ?? (STROKE as Record<string, ReactElement>)[name];
+  // A thing has the Hub's own sign, the same in every place.
+  const thing = ICON_FOR[name] ?? (!filled && !hasAction(name) && hasSign(name) ? name : undefined);
+  const hand = thing === undefined ? undefined : signInside(thing, PX_OF[size]);
+  if (hand) {
+    return (
+      <svg viewBox={hand.viewBox} className={[s.icon, s[size], s.sharp, hand.className, tone && TONE_CLASS[tone], className].filter(Boolean).join(' ')} data-sign={thing} aria-hidden={label ? undefined : true} role={label ? 'img' : undefined} aria-label={label} focusable="false">
+        {hand.body}
+      </svg>
+    );
+  }
+  const act = filled ? undefined : actionInside(name);
+  const body = filled ?? act?.body;
   const cls = [s.icon, s[size], filled ? s.filled : s.stroke, MARGIN.has(name) && s.margin, tone && TONE_CLASS[tone], className].filter(Boolean).join(' ');
   return (
     <svg
-      viewBox={chat?.box ?? (brand ? '0 0 16 16' : filled ? HUB_MARK_VIEW_BOX : '0 0 24 24')}
+      viewBox={act?.viewBox ?? chat?.box ?? (brand ? '0 0 16 16' : filled ? HUB_MARK_VIEW_BOX : '0 0 24 24')}
       className={cls}
       data-icon-mirror={MIRRORED.has(name) ? '' : undefined}
+      // A press on it leads back: the list it returns to stands where it was left (shell/way/way.ts).
+      data-icon-back={name === 'arrow-left' || name === 'chevron-left' ? '' : undefined}
       aria-hidden={label ? undefined : true}
       role={label ? 'img' : undefined}
       aria-label={label}
@@ -371,24 +275,18 @@ export function Icon({ name, size = 'md', label, tone, className }: IconProps) {
   );
 }
 
-/**
- * A button's end glyphs, each drawn at its own size. `arrow` and `down` are the kit's smooth chevrons (the top bar
- * menus' chevron: the 24-grid stroke icon, 14 px), `arrow` pointing to the end. The others are pixel icons on the
- * website's 2 px grid at 1 unit = 1 px, filled with currentColor, about 10 px. Only directional ones mirror
- * right-to-left. An end icon maps to its glyph through PX_FROM_ICON.
- */
+/** A button's end glyphs, 14 px: which action each one draws. Only the directional ones mirror right-to-left. An end icon maps to
+ *  its glyph through PX_FROM_ICON. */
 const PX = {
-  arrow: { box: [14, 14], stroke: 'chevron-right', mirror: true },
-  external: { box: [10, 10], d: 'M4 0H10V6H8V2H4V0ZM6 2H8V4H6V2ZM4 4H6V6H4V4ZM2 6H4V8H2V6ZM0 8H2V10H0V8Z', mirror: true },
-  up: { box: [14, 14], stroke: 'arrow-up', mirror: false },
-  down: { box: [14, 14], stroke: 'chevron-down', mirror: false },
-  plus: { box: [10, 10], d: 'M4 0H6V4H10V6H6V10H4V6H0V4H4V0Z', mirror: false },
-  // A microphone (Talk): the head, its cradle and the stand.
-  mic: { box: [14, 14], d: 'M4 0H10V8H4ZM0 4H2V8H0ZM12 4H14V8H12ZM2 8H4V10H2ZM10 8H12V10H10ZM4 10H10V12H4ZM6 12H8V14H6Z', mirror: false },
-  // A check (CopyButton variant="primary" while copied): a staircase short leg and long leg.
-  check: { box: [10, 8], d: 'M0 4H2V6H0ZM2 6H4V8H2ZM4 4H6V6H4ZM6 2H8V4H6ZM8 0H10V2H8Z', mirror: false },
-  // A dollar sign (Add funds): the S on its stem.
-  dollar: { box: [10, 14], d: 'M4 0H6V2H4ZM2 2H10V4H2ZM0 4H2V6H0ZM4 4H6V6H4ZM2 6H8V8H2ZM4 8H6V10H4ZM8 8H10V10H8ZM0 10H8V12H0ZM4 12H6V14H4Z', mirror: false },
+  arrow: { draws: 'chevron-right', mirror: true },
+  external: { draws: 'external', mirror: true },
+  up: { draws: 'arrow-up', mirror: false },
+  copy: { draws: 'copy', mirror: false },
+  down: { draws: 'chevron-down', mirror: false },
+  plus: { draws: 'plus', mirror: false },
+  mic: { draws: 'mic', mirror: false },
+  check: { draws: 'check', mirror: false },
+  dollar: { draws: 'dollar', mirror: false },
 } as const;
 
 export type PxIconName = keyof typeof PX;
@@ -397,24 +295,21 @@ export type PxIconName = keyof typeof PX;
  *  both end-pointing icons draw it). */
 export const PX_FROM_ICON: Partial<Record<IconName, PxIconName>> = { 'arrow-up': 'up', 'arrow-right': 'arrow', 'chevron-right': 'arrow', external: 'external', 'chevron-down': 'down', plus: 'plus' };
 
-/** Draw the trailing glyph at the native size of its artwork. */
+/** Draw the trailing glyph of a button. */
 export function PxIcon({ name, className }: { name: PxIconName; className?: string }) {
-  const glyph: { box: readonly [number, number]; mirror: boolean; d?: string; stroke?: keyof typeof STROKE } = PX[name];
-  const { box, mirror } = glyph;
-  // A chevron glyph is the kit's own stroke icon on its 24 grid, smooth; a pixel glyph is drawn 1 unit = 1 px, crisp.
-  const smooth = glyph.stroke !== undefined;
+  const { draws, mirror } = PX[name], act = actionInside(draws);
   return (
     <svg
-      viewBox={smooth ? '0 0 24 24' : `0 0 ${box[0]} ${box[1]}`}
-      width={box[0]}
-      height={box[1]}
-      className={[s.px, smooth && s.pxSmooth, smooth && s.stroke, className].filter(Boolean).join(' ')}
+      viewBox={act?.viewBox}
+      width={14}
+      height={14}
+      className={[s.px, s.pxSmooth, className].filter(Boolean).join(' ')}
       aria-hidden="true"
       focusable="false"
       data-px={name}
       data-px-mirror={mirror ? '' : undefined}
     >
-      {glyph.stroke !== undefined ? STROKE[glyph.stroke] : <path d={glyph.d} fill="currentColor" />}
+      {act?.body}
     </svg>
   );
 }

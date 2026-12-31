@@ -1,0 +1,13 @@
+{
+  "answer.photo": "Fotoğraf seç",
+  "answer.file": "Dosya seç",
+  "answer.sending": "Gönderiliyor, {{n}}/{{of}}: {{name}}",
+  "answer.failed": "{{name}} gönderilmedi. Yanıtınız burada bekliyor.",
+  "answer.failedWhy": "{{name}} gönderilmedi. {{why}}",
+  "answer.halted": "Yanıtınız henüz gönderilmedi: bu karttan ayrıldığınızda gönderme durdu. Yeniden gönderin.",
+  "answer.notYet": "Yanıtınız henüz gönderilmedi. Kontrol edip yeniden gönderin.",
+  "answer.onlyPhotos": "{{name}} bir fotoğraf değil ve bu soru fotoğraf istiyor. Yanıtınızı göndermek için dosyayı kaldırın.",
+  "answer.empty": "Fotoğraf ekleyin veya bir yanıt yazın.",
+  "answer.emptyFile": "Dosya ekleyin veya bir yanıt yazın.",
+  "answer.away": "Bot’a ulaşılamadığı için şu anda dosya eklenemiyor. Yine de yazıyla yanıtlayabilirsiniz."
+}

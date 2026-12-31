@@ -1,0 +1,8 @@
+{
+  "folder": "Folder",
+  "unread": "This folder can't be read now, so nothing can be put in it.",
+  "made": "{{name}} was created in {{folder}} on {{computer}}",
+  "going": "{{name}} goes to {{folder}} on {{computer}}",
+  "waits": "{{name}} waits: too many downloads are running on {{computer}}. This tab sends it again by itself.",
+  "unsure": "{{name}} may be on its way to {{folder}} on {{computer}}. Look there before you send it again."
+}

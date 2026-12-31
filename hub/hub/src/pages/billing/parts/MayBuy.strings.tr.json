@@ -1,0 +1,8 @@
+{
+  "both": "Bu oturumla sunucu satın alınamaz. Erişim anahtarını size veren kişiden “Abonelik satın alma” ve “Sunucu kiralama” izinlerini isteyin. Anahtar sizinse hesabınızla oturum açın.",
+  "plan": "Bu oturumla Plus veya Pro satın alınamaz. Erişim anahtarını size veren kişiden “Abonelik satın alma” iznini isteyin. Anahtar sizinse hesabınızla oturum açın.",
+  "machine": "Bu oturumla fiziksel sunucu kiralanamaz. Erişim anahtarını size veren kişiden “Sunucu kiralama” iznini isteyin. Anahtar sizinse hesabınızla oturum açın.",
+  "extend": "Bu oturumla kiralama süresi uzatılamaz. Erişim anahtarını size veren kişiden “Kiralama süresini uzatma” iznini isteyin. Anahtar sizinse hesabınızla oturum açın.",
+  "pay": "Bu oturumla sunucular için ödeme yapılamaz. Erişim anahtarını size veren kişiden “Abonelik satın alma” iznini isteyin. Anahtar sizinse hesabınızla oturum açın.",
+  "signOut": "Oturumu kapat"
+}

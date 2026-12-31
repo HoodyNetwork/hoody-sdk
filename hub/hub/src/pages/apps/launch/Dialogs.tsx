@@ -3,6 +3,7 @@
 //   - options 'drawer' (default): Options in its own drawer; with `optionsBack` it replaces another drawer's body.
 //   - options 'inline': the place shows OptionsPanel itself (a panel inside a dialog opens no drawer).
 import { ConfirmDialog } from '@kit';
+import { useLinkWho } from '../../computers/links';
 import type { OpenOpts } from '../parts/live';
 import { OptionsDrawer } from '../parts/OptionsDrawer';
 import { confirmShare, type Apps } from './useApps';
@@ -16,18 +17,19 @@ export const openWithOptions = (a: Apps) => (o: OpenOpts) => {
 
 export function AppsDialogs({ a, options: frame = 'drawer', optionsBack }: { a: Apps; options?: 'drawer' | 'inline'; optionsBack?: () => void }) {
   const { t, options, share, stopping, dismissing, snap } = a;
+  const who = useLinkWho(a.cid, null, share !== null);
   return (
     <>
       {options && frame === 'drawer' ? <OptionsDrawer item={options.item} onClose={() => a.setOptions(null)} onOpen={openWithOptions(a)} {...(optionsBack ? { onBack: optionsBack } : {})} /> : null}
-      <ConfirmDialog overlayId="apps-share" confirmIcon="share"
+      <ConfirmDialog sign="folder" overlayId="apps-share" confirmIcon="share"
         isOpen={share !== null}
         onOpenChange={(o) => !o && a.setShare(null)}
         title={share ? t('share.title', { name: share.item.name }) : ''}
-        body={t('share.body')}
+        body={<>{t('share.body', { computer: a.computer })} {who}</>}
         confirmLabel={t('share.go')}
         onConfirm={() => confirmShare(a)}
       />
-      <ConfirmDialog overlayId="apps-stop" confirmIcon="stop"
+      <ConfirmDialog sign="apps" overlayId="apps-stop" confirmIcon="stop"
         isOpen={stopping !== null}
         onOpenChange={(o) => !o && a.setStopping(null)}
         title={stopping ? t('stop.title', { name: stopping.name }) : ''}
@@ -36,7 +38,7 @@ export function AppsDialogs({ a, options: frame = 'drawer', optionsBack }: { a: 
         busy={a.stopPending || (stopping !== null && snap.patches.get(stopping.key)?.busy === 'stop')}
         onConfirm={() => stopping && void a.stop(stopping)}
       />
-      <ConfirmDialog overlayId="apps-dismiss" confirmIcon="x"
+      <ConfirmDialog sign="clock" overlayId="apps-dismiss" confirmIcon="x"
         isOpen={dismissing !== null}
         onOpenChange={(o) => !o && a.setDismissing(null)}
         title={dismissing ? t('dismiss.title', { name: dismissing.name }) : ''}

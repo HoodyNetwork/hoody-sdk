@@ -2,7 +2,7 @@
 // whole; afterwards it says where the file is, with Undo. What needs a look first (an answer was changed since, another version lies
 // there, a file with this name) is settled under Made, where both texts can be seen: the button leads there then. What the Bot made
 // lies where the Bot works, so its cards have no such button.
-import { Button, Icon, TextButton, useStrings } from '@kit';
+import { Button, SignText, TextButton, useStrings } from '@kit';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { changes, refreshMade, useChange } from '../data';
 import { refusedOf } from '../parse';
@@ -17,6 +17,8 @@ export interface PutInProps {
   feed: Feed;
   made: Made;
   all: readonly Made[];
+  /** It was in the folder and was taken out again, and the agent has put its card away: from here on it is dealt with under Made. */
+  isOut: boolean;
   /** Whether a press on this card counts by now. */
   stands: () => boolean;
   /** The pressed button goes away: the keyboard stays on this card. */
@@ -26,7 +28,7 @@ export interface PutInProps {
   onSettings: () => void;
 }
 
-export function PutIn({ feed, made, all, stands, onStay, onOpen, onSettings }: PutInProps) {
+export function PutIn({ feed, made, all, isOut, stands, onStay, onOpen, onSettings }: PutInProps) {
   const t = useStrings(strings);
   const ts = useStrings(pageStrings);
   const putIn = useChange(changes.putIn);
@@ -63,9 +65,10 @@ export function PutIn({ feed, made, all, stands, onStay, onOpen, onSettings }: P
       onStay();
       void takeOut.run(is);
     };
-    return row(<><span className={s.putDone}><Icon name="check" size="sm" />{where(ts('made.isIn', { path: made.putInPath }))}</span><TextButton busy={takeOut.running} aria-label={t('line.undoWhat', { answer: t('put.do') })} onPress={back}>{t('line.undo')}</TextButton></>);
+    return row(<><SignText sign={{ icon: 'check' }}>{where(ts('made.isIn', { path: made.putInPath }))}</SignText><TextButton busy={takeOut.running} aria-label={t('line.undoWhat', { answer: t('put.do') })} onPress={back}>{t('line.undo')}</TextButton></>);
   }
   if (made.state !== 'draft') return null;
+  if (isOut) return row(<>{where(t('put.isOut'))}<TextButton onPress={onOpen}>{t('put.openMade')}</TextButton></>);
   if (!feed.folder) return row(<>{where(ts('made.noFolder'))}{toSettings}</>);
   const needsLook = made.stale || made.since.length > 0 || newestFor(made.id, all) !== undefined || lyingFor(made, all, feed.folder) !== undefined;
   const press = (): void => {

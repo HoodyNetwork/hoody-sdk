@@ -30,10 +30,10 @@
   "extract.taken": "Ora c'è una cartella con questo nome. Il campo mostra il primo nome disponibile.",
   "extract.unread": "Impossibile verificare la cartella. Riprova.",
   "extract.noName": "Nessun nome disponibile per la cartella. Scrivine uno.",
-  "extract.off": "L'estrazione è disattivata su questo computer",
+  "extract.off": "L'estrazione è disattivata su {{name}}",
   "extract.checking": "Verifica della disponibilità dell'estrazione",
   "extract.offTop": "Non puoi estrarre un archivio nella cartella principale. Prima spostalo in un'altra cartella.",
-  "extract.changesOff":"Le modifiche sono disattivate in questa sessione dell'Hub.",
+  "extract.changesOff": "Le modifiche sono disattivate in questa sessione dell'Hub.",
   "extract.done_one": "Estrazione completata: {{count}} file in {{dest}}.",
   "extract.done_many": "Estrazione completata: {{count}} file in {{dest}}.",
   "extract.done_other": "Estrazione completata: {{count}} file in {{dest}}.",
@@ -54,5 +54,14 @@
   "held.extract": "L'estrazione di {{name}} in {{dest}} potrebbe essere avvenuta. Controlla la cartella.",
   "held.stop": "Smetti di seguire",
   "held.stopTitle": "Vuoi smettere di seguire l'estrazione?",
-  "held.stopBody": "L'Hub smette di verificare. L'estrazione potrebbe essere avvenuta. Controlla in {{dest}}."
+  "held.stopBody": "L'Hub smette di verificare. L'estrazione potrebbe essere avvenuta. Controlla in {{dest}}.",
+  "extract.running_one": "{{count}} file finora.",
+  "extract.running_many": "{{count}} file finora.",
+  "extract.running_other": "{{count}} file finora.",
+  "extract.stop": "Ferma",
+  "extract.stopping": "Arresto in corso…",
+  "extract.stopFailed": "Impossibile fermarla. Riprova.",
+  "extract.stopped": "L'estrazione di {{name}} è stata fermata.",
+  "extract.stoppedClean": "Non è stato conservato nulla.",
+  "held.running": "Estrazione di {{name}} in {{dest}}."
 }

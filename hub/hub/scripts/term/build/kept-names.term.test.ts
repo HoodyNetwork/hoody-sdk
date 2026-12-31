@@ -4,7 +4,7 @@ import { afterAll, describe, expect, test } from 'bun:test';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { KEPT_NAMES, KEPT_NAMES_SOURCE } from './kept-names';
+import { KEPT_NAMES, KEPT_NAMES_SOURCE, TERM_KEPT_NAMES } from './kept-names';
 import { newLedger, STYLE_TABLES_MODULE, termBuildPlugin } from './plugin';
 import { transformContext } from '../loader';
 import { termResolver } from '../resolve';
@@ -41,9 +41,13 @@ describe('names kept from the minifier', () => {
 
   test('none is handed out in the ship build, and the branch is not in the bundle', async () => {
     // The control: without the build's own module the same program has them.
-    expect((await bundle('control', false)).match(alone)).not.toBeNull();
+    const short = new RegExp(`(?<![\\w$])(?:${TERM_KEPT_NAMES.join('|')})(?![\\w$])`);
+    const control = await bundle('control', false);
+    expect(control.match(alone)).not.toBeNull();
+    expect(control).toMatch(short);
     const text = await bundle('kept', true);
     expect(text.length).toBeGreaterThan(MANY * 20);
     expect(text.match(alone)).toBeNull();
+    expect(text).not.toMatch(short);
   }, 180_000);
 });

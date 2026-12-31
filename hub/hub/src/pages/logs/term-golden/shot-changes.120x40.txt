@@ -1,20 +1,20 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Logs                                                                    [Use with your agent]
- Computers             │  6 changes.
- Files                 │
- Bots                  │  ( ) Everything  ( ) Visits  ( ) Bots  (•) Changes  ( ) Scripts  ( ) Programs [More ▾]
- Email               3 │  │ ● SG atlas · █ Personal ▾ When: 1 hour                                        [Refresh] [⋯]
- Domains               │
- Board                 │    Time     Result   From    What happened
- Demo                  │    ── Today ──
- Vault                 │  ▌ 08:35:00          Changes Computer started
-                       │    06:25:00          Changes Computer renamed
-On atlas ▾             │    04:15:00          Changes Realm assigned
- Programs              │    02:05:00          Changes SSH key replaced
- Schedules             │    ── Yesterday ──
- Scripts               │    23:55:00          Changes Computer stopped
-▌Logs                  │    21:45:00          Changes Program started
- Tunnels               │
+ Computers             │  What happened on this computer, newest first.
+ Files                 │  6 changes.
+ Bots                  │
+ Email               3 │  ( ) Everything  ( ) Visits  ( ) Bots  (•) Changes  ( ) Scripts  ( ) Programs [More ▾]
+ Domains               │  │ ● SG atlas · █ Personal ▾ When: 1 hour                                        [Refresh] [⋯]
+ Board                 │
+ Demo                  │    Time     Result   From    What happened
+ Vault                 │    ── Today ──
+                       │  ▌ 08:35:00          Changes Computer started
+On atlas ▾             │    06:25:00          Changes Computer renamed
+ Programs & apps       │    04:15:00          Changes Realm assigned
+ Schedules             │    02:05:00          Changes SSH key replaced
+ Scripts               │    ── Yesterday ──
+▌Logs                  │    23:55:00          Changes Computer stopped
+ Tunnels               │    21:45:00          Changes Program started
  Notes                 │
  AI    Waiting for you │
  VMs                   │

@@ -1,0 +1,19 @@
+{
+  "title": "Serahkan tugas, jawab saat ditanya",
+  "why": "Agen mengerjakan langkah-langkahnya dan kembali saat membutuhkan Anda.",
+  "list": "Tiga tugas",
+  "one": "Pindahkan aplikasi ke React 19",
+  "one.line": "Dua formulir rusak. Tulis ulang?",
+  "two": "Tambahkan login dengan GitHub",
+  "two.line": "Langkah 3 dari 5",
+  "three": "Percepat pemuatan halaman awal",
+  "three.line": "Dari 4,1 menjadi 1,6 detik",
+  "waits": "Menunggu Anda",
+  "works": "Sedang dikerjakan",
+  "done": "Selesai",
+  "step.list": "Cari yang rusak karena versi baru",
+  "step.safe": "Perbarui yang lainnya",
+  "step.tests": "Jalankan tes di browser sungguhan",
+  "answer.go": "Tulis ulang",
+  "answer.leave": "Biarkan saja"
+}

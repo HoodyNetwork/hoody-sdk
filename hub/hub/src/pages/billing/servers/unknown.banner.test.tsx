@@ -1,14 +1,14 @@
-// Vitest: a rent or reserve core never heard back on shows once, in the banner of Plans & billing, in the Bare
-// metal view too (one UnknownBands list; the Market has no bands of its own). Read from core's own records with
+// Vitest: a rent or reserve core never heard back on shows once, in the banner of the Servers page
+// (one UnknownBands list). Read from core's own records with
 // the real core and Billing's live reader: one band per purchase with Check again opening its checkout in check mode;
 // another account's records show none; another tab's end clears it; a failed list still shows it.
 /* eslint-disable no-restricted-globals -- the test plays core's retained purchases: the browser storage they live in */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fixtureWorld } from '@core';
 import { act, renderPage, screen, userEvent } from '@app/testing';
+import words from '../lineup/strings.en.json';
 import page from '../page';
 import billingStrings from '../strings.en.json';
-import strings from './strings.en.json';
 
 // The page reads unknown purchases from core here, as a live page does (the fixture pages read a stand-in store).
 vi.mock('../data', async (orig) => {
@@ -48,7 +48,7 @@ const seed = async (reserves: unknown[], rents: unknown[] = []) => {
 };
 const up = async (state?: string) => {
   const r = await renderPage(page, { path: '/billing?view=servers', ...(state ? { state } : {}) });
-  await screen.findByRole('radio', { name: strings['tab.listings'] });
+  await screen.findByRole('button', { name: 'Get Plus' }, { timeout: 10_000 });
   return r;
 };
 const titled = (title: string) => billingStrings['band.unknownTitle'].replace('{{title}}', title);
@@ -62,7 +62,7 @@ afterEach(() => {
 describe('a bare-metal purchase that may have gone through', () => {
   it('none: no band', async () => {
     await up();
-    await screen.findByRole('table', { name: strings['tab.listings'] });
+    await screen.findByRole('list', { name: words.table });
     expect(bands()).toHaveLength(0);
   });
 
@@ -72,7 +72,7 @@ describe('a bare-metal purchase that may have gone through', () => {
     expect(await screen.findByText(titled('Frankfurt pre-order'))).toBeInTheDocument();
     expect(screen.getByText(billingStrings['band.unknownBody'])).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: billingStrings['buy.checkAgain'] }));
-    expect(router.state.location.pathname).toBe('/billing');
+    expect(router.state.location.pathname).toBe('/plans');
     expect(router.state.location.search).toMatchObject({ checkout: 'reserve', item: 'o01', days: '30', check: 'true' });
   });
 
@@ -120,11 +120,13 @@ describe('a bare-metal purchase that may have gone through', () => {
     expect(screen.getByRole('button', { name: billingStrings['buy.checkAgain'] })).toBeInTheDocument();
   });
 
-  it('the band sits in the page banner, above both panes: a selected listing keeps it', async () => {
+  it('the band sits in the page banner, above everything for sale: an opened machine keeps it', async () => {
     await renderPage(page, { path: '/billing?view=servers&sel=l01' });
-    await screen.findByRole('button', { name: strings['buy.rent'] });
+    await screen.findByRole('button', { name: words.getThis }, { timeout: 10_000 });
     await seed([reserve(1)]);
     const band = await screen.findByText(titled('Offer 1'));
-    expect(band.closest('[data-kit-banner], [class*="banner"]')).not.toBeNull();
+    const offers = screen.getByRole('button', { name: 'Get Plus' });
+    expect(band.compareDocumentPosition(offers) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(band.closest('#plans, #machines')).toBeNull();
   });
 });

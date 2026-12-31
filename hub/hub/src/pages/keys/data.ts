@@ -142,6 +142,7 @@ const computerQ = defineQuery<
       name?: string;
       ssh_hostname?: string;
       ssh_public_key?: string | null;
+      ssh_key_installed_at?: string | null;
     };
   },
   TopComputer | null,
@@ -162,6 +163,7 @@ const computerQ = defineQuery<
         : d.ssh_public_key === null
           ? { ssh_public_key: "" }
           : {}),
+      ...(typeof d.ssh_key_installed_at === "string" ? { ssh_key_installed_at: d.ssh_key_installed_at } : {}),
     };
   },
 });
@@ -245,10 +247,11 @@ const NO_COMPUTER = {
   refetch: async () => ({ data: null, error: null }),
 };
 
-/** The computer the top bar shows (data null: none picked). */
-export function useTopComputer() {
-  const target = useCurrentComputer();
-  const q = computerQ.use(target?.container.id ?? "", { enabled: !!target });
+/** The computer the top bar shows (data null: none picked), or the one `id` names. */
+export function useTopComputer(id?: string) {
+  const top = useCurrentComputer()?.container.id;
+  const target = id ?? top;
+  const q = computerQ.use(target ?? "", { enabled: !!target });
   return (target ? q : NO_COMPUTER) as typeof q;
 }
 

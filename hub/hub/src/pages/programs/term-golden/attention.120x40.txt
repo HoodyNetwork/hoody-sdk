@@ -1,16 +1,16 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Programs                                               [Use with your agent]   + New program
- Computers             │  2 programs on atlas · 0 running · ✗ 2 need a look
- Files                 │   Running programs   Apps   Ports & aliases
- Bots                1 │  ━━━━━━━━━━━━━━━━━━───────────────────────────────────────────────────────────────────────────
- Email               3 │
- Domains               │  / Search programs          (•) Any  ( ) Running 0  ( ) Stopped 0  ( ) Problems 2
- Board                 │  2 programs  [↻ Refresh]
- Demo                  │
- Vault                 │      Name                                   State                  Ports
-                       │  ▌   ! nightly-sync                         ✗ Ended with an error  —                         ⋯
-On atlas ▾             │      ! worker                               ✗ Not working          —                         ⋯
-▌Programs              │
+ Home                  │  Programs & apps               [Use with your agent]  [Open an app]  + Keep a program running
+ Computers             │  Apps open when you need them. Programs stay on in the background.
+ Files                 │  2 programs on atlas · 0 running · ✗ 2 need a look
+ Bots                1 │   Background programs   Apps   Ports & aliases
+ Email               3 │  ━━━━━━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────────────────────
+ Domains               │
+ Board                 │  / Search programs          (•) Any  ( ) Running 0  ( ) Stopped 0  ( ) Problems 2
+ Demo                  │  2 programs  [↻ Refresh]
+ Vault                 │
+                       │      Name                                   State                  Ports
+On atlas ▾             │  ▌   ! nightly-sync                         ✗ Ended with an error  —                         ⋯
+▌Programs & apps       │      ! worker                               ✗ Not working          —                         ⋯
  Schedules             │
  Scripts               │
  Logs                  │

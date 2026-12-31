@@ -1,15 +1,16 @@
 // The tiles' host: joins a dashboard's tiles with their sources (core), their buttons and the questions before them. The page
 // here and Home use the same one, so a tile does the same wherever it stands.
 // - Only a press reaches press(): a stop or restart asks first, everything else goes at once, a preview sends nothing.
-import type { OwnConnection, OwnConnections } from '@core';
+import { useCore, type OwnConnection, type OwnConnections } from '@core';
 import { asksFirst, useDashboardActions } from '@core/dashboardActions';
 import { useDashboardSources, type Behind } from '@core/dashboardSources';
-import { choicesOf, ConfirmDialog, ConnectLine, DashboardTile, useDestinationHref, useStrings, type ActionId, type OwnEntry, type TileAct, type TileDoc, type TileSources } from '@kit';
-import { useState, type ReactNode } from 'react';
+import { choicesOf, ConfirmDialog, ConnectLine, DashboardTile, useDestinationHref, useStrings, type useSearchParam, type ActionId, type OwnEntry, type TileAct, type TileDoc, type TileSources } from '@kit';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Choose, type ChooseProps } from './Choose';
 import strings from './strings.en.json';
 
 export interface TileHostInput {
+  windowRoute?: ReturnType<typeof useSearchParam>;
   tiles: readonly TileDoc[];
   own: readonly OwnEntry[];
   connections: OwnConnections;
@@ -49,7 +50,7 @@ function askersOf(tiles: readonly TileDoc[], sources: TileSources): ReadonlyMap<
   return out;
 }
 
-export function useTileHost({ tiles, own, connections, connect, ask, behind, again, everConnected }: TileHostInput): TileHost {
+export function useTileHost({ windowRoute, tiles, own, connections, connect, ask, behind, again, everConnected }: TileHostInput): TileHost {
   const t = useStrings(strings);
   const open = useDestinationHref();
   const actions = useDashboardActions();
@@ -57,9 +58,73 @@ export function useTileHost({ tiles, own, connections, connect, ask, behind, aga
   // A tile that shows an example asks for nothing itself, so no other tile points to it.
   const askers = askersOf(tiles.filter((x) => !data.showsExample(x)), data.sources);
   const examples = askersOf(tiles.filter(data.showsExample), data.sources);
-  const [choosing, setChoosing] = useState<Choosing | null>(null);
-  const [asked, setAsked] = useState<Asked | null>(null);
-  const [forget, setForget] = useState<Forget | null>(null);
+  const [local, setLocal] = useState<string>();
+  const win = windowRoute ? windowRoute[0] : local;
+  const setWin = windowRoute?.[1];
+  const show = useCallback((name?: string, replace = false) => {
+    if (setWin) setWin(name, { replace: replace || !name, keepScroll: true, gone: replace || !name });
+    else setLocal(name);
+  }, [setWin]);
+  const [sequence, setSequence] = useState<Choosing | null>(null);
+  const choose = (ids: string[]) => {
+    setSequence({ ids, at: 0 });
+    show(`connect-${ids[0]}`);
+  };
+  const entry = connect && own.find((e) => win === `connect-${e.id}` && (behind === undefined || behind === 'read'));
+  const choosing = entry && sequence?.ids[sequence.at] === entry.id ? sequence : null;
+  const close = (chose?: OwnConnection): void => {
+    if (choosing && chose && choosing.at + 1 < choosing.ids.length) {
+      const at = choosing.at + 1;
+      setSequence({ ids: choosing.ids, at, computer: chose.computer });
+      show(`connect-${choosing.ids[at]}`, true);
+    } else {
+      setSequence(null);
+      show();
+    }
+  };
+
+  // Only a button in the drawn document may open a question. Its address names the entry and
+  // operation. The connection and the particular hold stay in memory, never in that address.
+  const core = useCore();
+  const button = connect && win && tiles.flatMap((tile) => 'actions' in tile ? tile.actions.buttons : [])
+    .find((b) => win === `confirm-${b.do}-${b.on}` || win === `forget-${b.do}-${b.on}`);
+  const forgetting = win?.startsWith('forget-') === true;
+  const readQuestion = (id: string, act: ActionId, forget: boolean) => {
+    const reading = data.sources.button(id, act);
+    if (reading.s !== 'ok' || reading.v.last === 'busy') return null;
+    if (forget ? !reading.v.held?.here : !asksFirst(act)) return null;
+    const target = data.targetOf(id, act, forget);
+    if (!target) return null;
+    const identity = JSON.stringify([core.account, core.realm, core.gen, target.connection, target.target?.project.id,
+      target.target?.container.id, target.range, reading.v.name, reading.v.held?.id]);
+    return { identity, value: reading.v };
+  };
+  const question = button ? readQuestion(button.on, button.do, forgetting) : null;
+  const identity = question?.identity;
+  type Binding = { win: string; identity: string };
+  const pressed = useRef<Binding | null>(null);
+  const [bound, setBound] = useState<Binding | null>(null);
+  const same = bound !== null && bound.win === win;
+  const changed = bound !== null && bound.win === win && bound.identity !== identity;
+  useEffect(() => {
+    const opening = pressed.current;
+    if (opening && opening.win === win) pressed.current = null;
+    if (changed || (opening && opening.win === win && opening.identity !== identity)) show();
+    else if (!same && win && identity) setBound({ win, identity });
+    else if (!same && bound) setBound(null);
+  }, [bound, changed, identity, same, win, show]);
+  const askBefore = (id: string, act: ActionId, hold?: string) => {
+    const q = readQuestion(id, act, hold !== undefined);
+    if (!q || q.value.held?.id !== hold) return;
+    const name = `${hold === undefined ? 'confirm' : 'forget'}-${act}-${id}`;
+    pressed.current = { win: name, identity: q.identity };
+    show(name);
+  };
+  const current = same && !changed ? question?.value : null;
+  const asked: Asked | null = button && current && !forgetting
+    ? { own: button.on, act: button.do, name: current.name, computer: current.computer ?? '' } : null;
+  const forget: Forget | null = button && current?.held?.here && forgetting
+    ? { own: button.on, act: button.do, hold: current.held.id } : null;
 
   const go = (id: string, act: ActionId): void => {
     const at = data.targetOf(id, act);
@@ -68,23 +133,17 @@ export function useTileHost({ tiles, own, connections, connect, ask, behind, aga
   const onAct = (a: TileAct): void => {
     switch (a.act) {
       case 'again': if (behind === 'failed') again?.(); else data.again(a.own); return;
-      case 'choose': setChoosing({ ids: [a.own], at: 0 }); return;
+      case 'choose': choose([a.own]); return;
       case 'ask': ask?.(a.own); return;
       case 'check': { const at = data.targetOf(a.own, a.do, true); if (at) actions.check(a.own, a.do, at); return; }
-      case 'forget': setForget({ own: a.own, act: a.do, hold: a.hold }); return;
-      case 'do': {
-        if (!asksFirst(a.do)) { go(a.own, a.do); return; }
-        const b = data.sources.button(a.own, a.do);
-        if (b.s === 'ok') setAsked({ own: a.own, act: a.do, name: b.v.name, computer: b.v.computer ?? '' });
-      }
+      case 'forget': askBefore(a.own, a.do, a.hold); return;
+      case 'do':
+        if (asksFirst(a.do)) askBefore(a.own, a.do);
+        else go(a.own, a.do);
+        return;
     }
   };
 
-  const entry = choosing ? own.find((e) => e.id === choosing.ids[choosing.at]) : undefined;
-  // A choice that is made leads to the next one still open; closing the question ends them all.
-  const close = (chose?: OwnConnection): void => {
-    setChoosing((c) => (c && chose && c.at + 1 < c.ids.length ? { ids: c.ids, at: c.at + 1, computer: chose.computer } : null));
-  };
   const waits = askers.size > 0 || examples.size > 0;
   const bare = connect !== undefined && waits && own.every((e) => connections[e.id] === undefined);
   const later = connect === undefined && waits;
@@ -102,7 +161,7 @@ export function useTileHost({ tiles, own, connections, connect, ask, behind, aga
         waitsFor={(id) => { const by = askers.get(id); return by && by.id !== tile.id ? by.title : undefined; }}
       />
     ),
-    line: needs.length > 0 ? <ConnectLine text={t(bare && askers.size > 0 ? 'connect.line' : 'connect.examples', { list: needs.map((e) => e.says).join(' · ') })} onConnect={() => setChoosing({ ids: needs.map((e) => e.id), at: 0 })} />
+    line: needs.length > 0 ? <ConnectLine text={t(bare && askers.size > 0 ? 'connect.line' : 'connect.examples', { list: needs.map((e) => e.says).join(' · ') })} onConnect={() => choose(needs.map((e) => e.id))} />
       : later ? <ConnectLine text={t('connect.later')} /> : null,
     lineAt: needs.length > 0 || later ? tiles.find(about)?.id : undefined,
     folded: new Set(bare ? tiles.filter((x) => !data.showsExample(x) && choicesOf(x, data.sources).length > 0).map((x) => x.id) : []),
@@ -116,10 +175,10 @@ export function useTileHost({ tiles, own, connections, connect, ask, behind, aga
         onChoose: (to) => connect(entry.id, to),
       },
       asked,
-      onAsked: (yes) => { setAsked(null); if (yes && asked) go(asked.own, asked.act); },
+      onAsked: (yes) => { show(); if (yes && asked) go(asked.own, asked.act); },
       forgets: forget !== null,
       onForget: (yes) => {
-        setForget(null);
+        show();
         if (!yes || !forget) return;
         const at = data.targetOf(forget.own, forget.act, true);
         if (at) actions.dismiss(forget.own, forget.act, at, forget.hold);
@@ -150,6 +209,7 @@ export function TileQuestions({ questions: { choice, asked, onAsked, forgets, on
       {asked && (
         <ConfirmDialog
           overlayId="dashboards-ask"
+          sign={program ? 'terminal' : 'computer'}
           isOpen
           onOpenChange={(is) => { if (!is) onAsked(false); }}
           title={stop ? t(program ? 'ask.stop.program' : 'ask.stop.computer', about) : t(program ? 'ask.restart.program' : 'ask.restart.computer', about)}
@@ -162,6 +222,7 @@ export function TileQuestions({ questions: { choice, asked, onAsked, forgets, on
       {forgets && (
         <ConfirmDialog
           overlayId="dashboards-forget"
+          sign="shield"
           isOpen
           onOpenChange={(is) => { if (!is) onForget(false); }}
           title={t('ask.forget.title')}

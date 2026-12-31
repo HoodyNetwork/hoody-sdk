@@ -1,20 +1,20 @@
-/* CountBadge: a count in a small square-cornered box, as tall as a key cap (--kbd-h), in mono digits that do not shift
+/* CountBadge: a count in a small square-cornered box, as tall as every count (--count-size), in mono digits that do not shift
    as the number changes. Neutral is quiet (fill and muted ink); accent is the highlight with its own ink. */
 .badge {
   display: inline-block;
   flex: none;
   box-sizing: border-box;
-  min-inline-size: var(--kbd-h);
-  block-size: var(--kbd-h);
+  min-inline-size: var(--count-size);
+  block-size: var(--count-size);
   padding: var(--label-pad) var(--sp-1);
-  border-radius: var(--r-1);
+  border-radius: var(--r-chip);
   background: var(--count-bg, var(--hx-fill));
   color: var(--count-ink, var(--hx-muted-text));
   font-family: var(--font-mono);
   font-size: var(--fs-xs);
   font-weight: var(--fw-medium);
   font-variant-numeric: tabular-nums;
-  line-height: var(--kbd-h);
+  line-height: var(--count-size);
   text-align: center;
   text-box: var(--label-box);
   white-space: nowrap;

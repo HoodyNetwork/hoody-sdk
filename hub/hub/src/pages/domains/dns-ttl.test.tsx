@@ -1,5 +1,5 @@
 // Vitest: a record's cache time (TTL) on the DNS tab, and an ending with no grace period on Prices and at checkout.
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { reply, type FixtureAnswer, type FixtureRequest, type FixtureRule } from '@core';
 import { table } from './data';
@@ -14,6 +14,7 @@ import strings from './strings.en.json';
 afterEach(() => {
   cleanup();
   resetFixtureServer();
+  vi.unstubAllGlobals();
 });
 
 const ok = (data: unknown, status = 200): FixtureAnswer => ({ status, body: { statusCode: status, message: 'OK', data } });
@@ -450,17 +451,24 @@ describe('an ending with no grace period', () => {
     expect(noLateRenewal({ graceDays: null })).toBe(false);
   });
 
-  it('Prices: grace 0 and no restore read Not offered; grace 30 with no late price yet reads Not available yet', async () => {
+  it('Prices: grace 0 and no restore fee name neither; grace 30 with no late price yet reads Not available yet', async () => {
     const rules = [reply(routes.tlds, () => ok({ items: [
       tld('de', { grace_days: 0, post_expiry_renew_cents: null, restore_cents: null }),
       tld('com', { post_expiry_renew_cents: null, restore_cents: 9999 }),
     ] }))];
+    // A wide table keeps the two fees after expiry behind its view menu; the list of a narrow one says them in the row.
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(private cb: (e: { contentRect: { width: number } }[]) => void) {}
+      observe() { this.cb([{ contentRect: { width: 390 } }]); }
+      unobserve() {}
+      disconnect() {}
+    });
     await renderPage(page, { path: '/domains/tlds', rules });
     const de = rowOf(await screen.findByText('.de'));
-    // the late renewal and the restore: both not offered
-    expect(within(de).getAllByText(strings['price.notOffered']).length).toBe(2);
+    // Neither fee exists: the row names neither.
+    expect(de).not.toHaveTextContent(strings['price.lateLabel']);
+    expect(de).not.toHaveTextContent(strings['price.restoreLabel']);
     const com = rowOf(screen.getByText('.com'));
-    expect(within(com).queryByText(strings['price.notOffered'])).toBeNull();
-    expect(within(com).getAllByText(strings.notYet).length).toBeGreaterThan(0);
+    expect(com).toHaveTextContent(`${strings['price.lateLabel']}: ${strings.notYet} · ${strings['price.restoreLabel']}: $99.99`);
   });
 });

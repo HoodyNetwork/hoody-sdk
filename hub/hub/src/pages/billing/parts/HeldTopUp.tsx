@@ -14,6 +14,7 @@ import { usd } from '../logic';
 import type { Word } from '../types';
 import { Band, type T, say } from './Bits';
 import { resendSentence } from './Resend';
+import { useQuestion } from './Questions';
 import { moneyActionInline } from './rowMoney';
 import s from './parts.module.css';
 import strings from './Funds.strings.en.json';
@@ -87,9 +88,6 @@ function HeldTopUpActions({ t, held, banned, onStalled, stalledAfter }: { t: T; 
   const topup = useTopUp();
   const [checking, setChecking] = useState(false);
   const [word, setWord] = useState<Word | null>(null);
-  const [ask, setAsk] = useState(false);
-  const [askResend, setAskResend] = useState(false);
-  const [resendShown, setResendShown] = useState<TopUpShown | null>(null);
   const [refused, setRefused] = useState(false);
   const restored = !topup.loading && topup.pending?.key === held.key;
   useEffect(() => {
@@ -127,6 +125,10 @@ function HeldTopUpActions({ t, held, banned, onStalled, stalledAfter }: { t: T; 
     }
   };
   const itemDisabled = checking || sending || !restored;
+  const { open: ask, setOpen: setAsk, shown: forgetting } = useQuestion('forget', !itemDisabled && !!topup.forget, () => held.key);
+  const { open: askResend, setOpen: setAskResend, shown } = useQuestion('resend', !itemDisabled && !banned, (): TopUpShown | null =>
+    topup.pending ? { key: topup.pending.key, method: topup.pending.method, amount: topup.pending.amount } : null);
+  const resendShown = shown?.v;
   const disabledReason = itemDisabled ? (sending ? t('band.sendingBody') : t('top.checking')) : undefined;
   const menuItems: MenuList = [
     ...(!banned
@@ -139,7 +141,6 @@ function HeldTopUpActions({ t, held, banned, onStalled, stalledAfter }: { t: T; 
             isDisabled: itemDisabled,
             ...(disabledReason ? { disabledReason } : {}),
             onAction: () => {
-              setResendShown(topup.pending ? { key: topup.pending.key, method: topup.pending.method, amount: topup.pending.amount } : null);
               setAskResend(true);
             },
           },
@@ -163,8 +164,9 @@ function HeldTopUpActions({ t, held, banned, onStalled, stalledAfter }: { t: T; 
   return (
     <>
       <ConfirmDialog
+        sign="wallet"
         overlayId="billing-held-topup-forget"
-        isOpen={ask}
+        isOpen={ask && forgetting?.v === held.key}
         onOpenChange={setAsk}
         title={t('top.forgetTitle')}
         body={t('top.forgetBody')}
@@ -173,13 +175,14 @@ function HeldTopUpActions({ t, held, banned, onStalled, stalledAfter }: { t: T; 
         tone="danger"
         onConfirm={() => {
           // Only after this confirm: core drops its held record and sends nothing. Refused (still being sent, another key): said.
-          const ok = topup.forget?.() !== false;
+          const ok = forgetting?.v === held.key && topup.forget?.() === true;
           if (ok) noteTopUpEnded(held.key);
           setRefused(!ok);
           setAsk(false);
         }}
       />
       <ConfirmDialog
+        sign="wallet"
         overlayId="billing-resend-held-topup"
         isOpen={askResend}
         onOpenChange={setAskResend}
@@ -213,7 +216,6 @@ function HeldTopUpActions({ t, held, banned, onStalled, stalledAfter }: { t: T; 
                     isDisabled={itemDisabled}
                     disabledReason={disabledReason}
                     onPress={() => {
-                      setResendShown(topup.pending ? { key: topup.pending.key, method: topup.pending.method, amount: topup.pending.amount } : null);
                       setAskResend(true);
                     }}
                   >

@@ -1,0 +1,14 @@
+{
+  "settings_one": "{{count}} impostazione",
+  "settings_many": "{{count}} impostazioni",
+  "settings_other": "{{count}} impostazioni",
+  "changed_one": "{{count}} modifica",
+  "changed_many": "{{count}} modifiche",
+  "changed_other": "{{count}} modifiche",
+  "entries_one": "{{count}} voce",
+  "entries_many": "{{count}} voci",
+  "entries_other": "{{count}} voci",
+  "look": "Dai un'occhiata",
+  "push.tasks": "Sulle attività",
+  "push.wrong": "Quando qualcosa va storto"
+}

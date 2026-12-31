@@ -10,7 +10,7 @@
  Vault                 │  │   memory…
                        │  ─────────────────────────────────────────────────────────────────────────────────────────────
 On atlas ▾             │
- Programs              │  Agents remember what they learn                                                      [■ on ]
+ Programs & apps       │  Agents remember what they learn                                                      [■ on ]
  Schedules             │  Applies to every agent in realm Personal on atlas. Turning it off deletes nothing.
  Scripts               │
  Logs                  │  Memory of ⓘ                                                   (•) Realm Personal  ( ) Global

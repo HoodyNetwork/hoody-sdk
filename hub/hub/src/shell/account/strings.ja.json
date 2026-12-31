@@ -1,0 +1,14 @@
+{
+  "you": "あなたのアカウント",
+  "balance": "残高 {{amount}}",
+  "hub": "このHub",
+  "looks": "外観",
+  "developers": "開発者",
+  "help": "ヘルプ",
+  "docs": "ドキュメント",
+  "hoody": "Hoody",
+  "news": "最新情報",
+  "leave": "Hubを離れる",
+  "sdk": "SDK",
+  "file": "Hubをダウンロード (.html)"
+}

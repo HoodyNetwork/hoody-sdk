@@ -57,7 +57,8 @@ describe('the way back to the Feed', () => {
 
 describe('a Bot opened from the Feed', () => {
   it('has the way back beside its approval, and still after the answer', async () => {
-    await open('&from=feed&feed=card-7', 'waitingApprove');
+    // (With a task's request behind it, that one would stand there next, with a Deny of its own.)
+    await open('&from=feed&feed=card-7', 'waitingApproveOnly');
     await chief();
     expect(back()?.getAttribute('href')).toMatch(/\/feed\?feed=card-7$/);
     const deny = await screen.findByRole('button', { name: new RegExp(`^${agent['agent.deny']}`) });
@@ -76,6 +77,11 @@ describe('a Bot opened from the Feed', () => {
     const { router } = await open('&computer=c-atlas&from=feed&feed=card-7');
     await chief();
     expect(back()).not.toBeNull();
+    // An open Bot has no list beside it: the way to another one is All Bots, by its Back.
+    await userEvent.click(screen.getByRole('button', { name: 'Back to list' }));
+    await waitFor(() => expect(search(router).sel).toBeUndefined());
+    expect(search(router)).toMatchObject({ computer: 'c-atlas' });
+    expect(search(router)).not.toHaveProperty('from');
     const other = await waitFor(() => {
       const row = [...document.querySelectorAll<HTMLElement>('tr[data-row-id^="c-atlas~"]')].find((r) => r.dataset['rowId'] !== CHIEF);
       expect(row).toBeTruthy();

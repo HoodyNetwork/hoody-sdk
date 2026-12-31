@@ -20,9 +20,9 @@ for (const [cols, rows] of [[80, 24], [120, 40]] as const) {
     const f = s.frame;
     const lines = f.split('\n');
     const at = (w: string): number => lines.findIndex((l) => l.includes(w));
-    // Open, with a divider between the computers and "+ Get a computer": the row right above it is a rule.
+    // Open, with a divider between the computers and "+ New computer": the row right above it is a rule.
     expect(at('All computers'), f).toBeGreaterThan(0);
-    const get = at('+ Get a computer');
+    const get = at('+ New computer');
     expect(get, f).toBeGreaterThan(0);
     expect(lines[get - 1], f).toMatch(/─{20,}/);
     const r0 = (s as unknown as { renderer: { root: Parameters<typeof layoutFaults>[0] } }).renderer;

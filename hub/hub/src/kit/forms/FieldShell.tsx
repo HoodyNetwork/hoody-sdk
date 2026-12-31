@@ -6,6 +6,7 @@
 import type { ReactNode } from 'react';
 import { FieldError, Label, Text } from 'react-aria-components';
 import { cx } from '../controls/Button';
+import { saysTheSame } from './described';
 import f from './fields.module.css';
 
 /** The field's visible label, above the control. Renders nothing without one (the field is then named by aria-label). */
@@ -24,11 +25,12 @@ export interface FieldNotesProps {
   invalid?: boolean;
 }
 
-/** The lines under the control: the description, then the error. */
+/** The lines under the control: the description, then the error. An error that only repeats the description takes its
+ *  place (described.ts saysTheSame). */
 export function FieldNotes({ description, errorMessage, reserveError, invalid }: FieldNotesProps) {
   return (
     <>
-      {description && (
+      {description && !saysTheSame(description, errorMessage) && (
         <Text data-field-note="" slot="description" className={f.description}>
           {description}
         </Text>

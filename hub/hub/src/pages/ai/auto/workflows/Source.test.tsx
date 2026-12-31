@@ -136,21 +136,20 @@ describe('what each workflow offers', () => {
     expect(await offered('edit')).toBe(false);
     expect((await menuNames()).some((n) => n.startsWith(strings.edit))).toBe(false);
   });
-  it('shipped: never Delete; Hide and Show again while the agent does not say which it is, saying what hiding does', async () => {
+  it('shipped: never Delete; while the agent does not say whether it is hidden, one entry asks', async () => {
     show({ system: true });
     expect(await offered('danger.delete')).toBe(false);
     expect(await offered('danger.reset')).toBe(false);
-    expect(await offered('danger.hide')).toBe(true);
-    expect(await offered('danger.show')).toBe(true);
-    await userEvent.click(screen.getByRole('button', { name: 'More actions' }));
-    expect(screen.getByRole('menuitem', { name: itemName('danger.hide') })).toHaveAccessibleDescription(strings['danger.hideHint']);
-    await userEvent.keyboard('{Escape}');
-    expect(screen.queryByText(strings['danger.hideHint'])).toBeNull();
+    expect(await offered('danger.hide')).toBe(false);
+    expect(await offered('danger.show')).toBe(false);
+    await choose('danger.who');
+    await userEvent.click(await screen.findByRole('button', { name: strings['danger.show'] }));
+    expect(f.q.hides.map((h) => h.hidden)).toEqual([false]);
   });
   it('shipped and changed: Reset to shipped and Hide, never Delete', async () => {
     show({ system: true, customized: true });
     expect(await offered('danger.reset')).toBe(true);
-    expect(await offered('danger.hide')).toBe(true);
+    expect(await offered('danger.who')).toBe(true);
     expect(await offered('danger.delete')).toBe(false);
   });
   it("a project's own: Edit only", async () => {
@@ -181,7 +180,9 @@ describe('the editor', () => {
     expect(save()).toBeDisabled();
   });
 
-  it('Edit source opens the Definition fold and puts the cursor in the editor once the source is read', async () => {
+  it('Edit source opens the Definition fold and puts the cursor in the editor once the source is read, and all of it comes into view', async () => {
+    const into: Element[] = [];
+    Element.prototype.scrollIntoView = function (this: Element) { into.push(this); };
     show();
     const fold = screen.getByRole('button', { name: strings.disclosure });
     expect(fold).toHaveAttribute('aria-expanded', 'false');
@@ -191,6 +192,12 @@ describe('the editor', () => {
     await act(async () => { f.q.gets[0]!(doc(DEF, 'r1')); });
     await settle();
     expect(document.activeElement).toBe(editor());
+    expect(into.some((el) => el.contains(editor()) && el.contains(save()))).toBe(true);
+    // Once per press: a later draw moves nothing.
+    const moved = into.length;
+    await type(`${text(DEF)} `);
+    expect(into).toHaveLength(moved);
+    delete (Element.prototype as Partial<Element>).scrollIntoView;
   });
 
   it("the fold's own button closes it; typed text is asked about first, and the source is read again when reopened", async () => {
@@ -358,7 +365,7 @@ describe('Delete, Reset, Hide', () => {
     show({ system: true, customized: true });
     await choose('danger.reset');
     const dlg = await screen.findByRole('alertdialog').catch(() => screen.getByRole('dialog'));
-    expect(within(dlg).getByText(strings['danger.reset.body'])).toBeInTheDocument();
+    expect(within(dlg).getByText(words('danger.reset.body', { computer: 'atlas' }))).toBeInTheDocument();
     await userEvent.click(within(dlg).getByRole('button', { name: strings['danger.reset.confirm'] }));
     await act(async () => { f.q.removes[0]!(env('removed your customized "ship-fix"; the shipped version returns at the next restart')); });
     await settle();
@@ -386,7 +393,8 @@ describe('Delete, Reset, Hide', () => {
 
   it('Hide: once answered only the other choice is offered, so it can be undone here', async () => {
     show({ system: true });
-    await choose('danger.hide');
+    await choose('danger.who');
+    await userEvent.click(await screen.findByRole('button', { name: strings['danger.hide'] }));
     expect(f.q.hides[0]!.hidden).toBe(true);
     await act(async () => { f.q.hides[0]!.answer(ok({ status: 'ok', name: 'ship-fix', hidden: true, hidden_workflows: ['ship-fix'] })); });
     await settle();
@@ -464,14 +472,13 @@ describe('Delete, Reset, Hide', () => {
     await settle();
     expect(f.q.puts).toHaveLength(1);
     expect(btn('edit')).toHaveAttribute('aria-disabled', 'true');
-    expect(await heldItem('danger.hide')).toBe(true);
-    expect(await heldItem('danger.show')).toBe(true);
+    expect(await heldItem('danger.who')).toBe(true);
     await act(async () => { f.q.puts[0]!.answer(env('updated workflow "ship-fix"')); });
     await settle();
     await act(async () => { f.q.gets[1]!(doc({ ...DEF, summary: 'x', updated_at: 'now' }, 'r2')); });
     await settle();
     expect(btn('edit')).not.toHaveAttribute('aria-disabled', 'true');
-    expect(await heldItem('danger.hide')).toBe(false);
+    expect(await heldItem('danger.who')).toBe(false);
   });
 
   it('a delete or reset still out holds Edit source and the other changes, with a reason', async () => {
@@ -643,5 +650,51 @@ describe('the editor kept while its detail goes away', () => {
     show();
     await settle();
     expect(screen.queryByRole('textbox', { name: words('label', { name: 'ship-fix' }) })).toBeNull();
+  });
+
+  it.each(['danger.delete', 'danger.reset', 'danger.who'] as const)('%s asked on one computer: chosen another one, the question is gone and nothing goes there', async (kind) => {
+    const w = wf(kind === 'danger.delete' ? {} : { system: true, customized: true });
+    const el = () => <Shown workflow={w} computer="atlas" api={f.api} />;
+    const r = render(el());
+    await choose(kind);
+    expect(screen.queryAllByRole('alertdialog').length + screen.queryAllByRole('dialog').length).toBe(1);
+    await act(async () => { setTarget({ project: { id: 'p1' }, container: { id: 'c2', server_name: 'sv2' } }); });
+    r.rerender(el());
+    await settle();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    // Back on the first one it does not come up again by itself.
+    await act(async () => { setTarget({ project: { id: 'p1' }, container: { id: 'c1', server_name: 'sv1' } }); });
+    r.rerender(el());
+    await settle();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(f.q.removes.length + f.q.hides.length).toBe(0);
+  });
+
+  it('"Load theirs" asked on one computer: on another one with its own unsaved text the question is gone and the text stays', async () => {
+    const el = () => <Shown workflow={wf({})} computer="atlas" api={f.api} />;
+    const pick = async (id: string, server: string) => {
+      await act(async () => { setTarget({ project: { id: 'p1' }, container: { id, server_name: server } }); });
+      r.rerender(el());
+      await settle();
+    };
+    const r = render(el());
+    await openWith();
+    await type(text({ ...DEF, summary: 'on c1' }));
+    await pick('c2', 'sv2');
+    await userEvent.click(btn('edit')!);
+    await settle();
+    await act(async () => { f.q.gets[1]!(doc(DEF, 'r1')); });
+    await settle();
+    await type(text({ ...DEF, summary: 'on c2' }));
+    await userEvent.click(save());
+    await act(async () => { f.q.puts[0]!.answer(err('failed', { code: 'revision_conflict', status: 200, notApplied: true })); });
+    await settle();
+    await userEvent.click(screen.getByRole('button', { name: strings['conflict.reload'] }));
+    expect(screen.getByText(strings['reload.title'])).toBeInTheDocument();
+    await pick('c1', 'sv1');
+    expect(screen.queryByText(strings['reload.title'])).toBeNull();
+    expect(editor().value).toContain('on c1');
   });
 });

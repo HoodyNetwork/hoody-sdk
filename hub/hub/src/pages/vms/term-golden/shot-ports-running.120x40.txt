@@ -10,7 +10,7 @@
  Vault                 │  8080 → 80                                                                                 [⋯]
                        │    TCP
 On atlas ▾             │  2222 → 22                                                                                 [⋯]
- Programs              │    TCP
+ Programs & apps       │    TCP
  Schedules             │  A web link works when the VM serves HTTP there. Reach other services at localhost:<port>
  Scripts               │  inside the computer.
  Logs                  │

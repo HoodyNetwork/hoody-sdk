@@ -10,7 +10,7 @@
  Vault                 │  │ Build your own                                                                            █
                        │  │ Every link              Install the skill
 On atlas ▾             │  │ Bots                    Run one of these in the folder where you use your agent. The tool
- Programs              │  │ Tools                   asks which of your agents to add the skill to. A skill runs with
+ Programs & apps       │  │ Tools                   asks which of your agents to add the skill to. A skill runs with
  Schedules             │  │ Try this                your agent's full permissions. Read what you install; the Hoody
  Scripts               │  │ Realms                  skill is plain text.
  Logs                  │  │ Topics

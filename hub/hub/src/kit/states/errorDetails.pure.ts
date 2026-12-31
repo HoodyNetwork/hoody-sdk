@@ -103,6 +103,12 @@ export function pendingFacts(info: ErrorInfo | null | undefined): boolean {
   return info?.outcome === 'pending';
 }
 
+/** A read the Hub refused itself because this sign-in's access key may not have it: asked again it is refused again, so no
+ *  surface offers "Try again" for it, whatever its page hands in. */
+export function keyRefused(info: ErrorInfo | null | undefined): boolean {
+  return info?.outcome === 'not_sent' && (info.code === 'TOKEN_SESSION_REFUSED' || info.code === 'TOKEN_LACKS');
+}
+
 /**
  * The kind a surface shows: its own, except that facts saying pending make any kind but `done` pending. The whole
  * surface follows it (title, icon, actions, close, send lock), not only its sentence.

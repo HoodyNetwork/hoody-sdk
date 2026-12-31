@@ -61,7 +61,7 @@ export function ShellRow({ target, onChange }: { target: ShellTarget; onChange: 
             </Button>
           )}
           {onChange && !program && (
-            <Button variant="ghost" size="sm" onPress={onChange} aria-label={t('shell.changeFor', { name: target.name })}>
+            <Button size="sm" onPress={onChange} aria-label={t('shell.changeFor', { name: target.name })}>
               {t('shell.change')}
             </Button>
           )}

@@ -1,9 +1,10 @@
-// Keys page: the API keys and Shared access tabs carry their count badges whichever tab is open, so no badge
-// vanishes when the person switches tabs.
-import { describe, expect, it } from 'vitest';
+// Keys page, narrow window: the Shared access tab carries its count badge whichever tab is open, so it does not vanish when
+// the person switches tabs. The API keys tab has none.
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { renderPage, screen, userEvent } from '@app/testing';
 import page from './page';
 import strings from './strings.en.json';
+import { narrowWindow } from './testNarrow';
 
 const tab = (name: string) => screen.findByRole('tab', { name: new RegExp(`^${name}`) });
 const badgeOf = async (name: string) => {
@@ -11,18 +12,16 @@ const badgeOf = async (name: string) => {
   return el.textContent ?? '';
 };
 
+let wide = () => {};
+beforeEach(() => { wide = narrowWindow(); });
+afterEach(() => wide());
+
 describe('keys: tab badges on every tab', () => {
-  it('the API keys count shows on the SSH and Shared access tabs too', async () => {
+  it('the API keys tab has no number: it would count all keys, while the list opens on the active ones and says how many', async () => {
     await renderPage(page);
-    // The count as the API keys tab draws it once its list is in.
-    await screen.findByRole('tab', { name: new RegExp(`${strings['tab.keys']}.*\\d`) }, { timeout: 8000 });
-    const onKeys = (await badgeOf(strings['tab.keys'])).replace(/\D/g, '');
-    expect(onKeys).not.toBe('');
-    for (const other of [strings['tab.ssh'], strings['tab.shared']]) {
-      await userEvent.click(await tab(other));
-      await screen.findByRole('tab', { name: new RegExp(`${strings['tab.keys']}.*\\d`) }, { timeout: 8000 });
-      expect((await badgeOf(strings['tab.keys'])).replace(/\D/g, '')).toBe(onKeys);
-    }
+    await screen.findByRole('row', { name: /ci-deploy/ }, { timeout: 8000 });
+    expect(await badgeOf(strings['tab.keys'])).toBe(strings['tab.keys']);
+    expect(screen.getByText(/^\d+ keys(?:, \d+ shares?)?$/)).toBeInTheDocument();
   }, 40000);
 
   it('the Shared access count shows on the API keys and SSH tabs once the list is in', async () => {

@@ -1,0 +1,78 @@
+.notices {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+/* The storage at the foot of the entries: over the card's whole width. */
+.room {
+  flex: 1 1 100%;
+  min-inline-size: 0;
+}
+
+.areas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 352px;
+  gap: 28px;
+}
+
+.areas[data-open] {
+  grid-template-columns: 300px minmax(0, 1fr);
+}
+
+/* Beside an opened entry the list is as high as its rows, not as the four cards. */
+.areas[data-open] > .entries {
+  align-self: start;
+}
+
+.entries,
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  min-inline-size: 0;
+}
+
+.entries > :first-child,
+.side > :last-child {
+  flex: 1;
+}
+
+.table {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-inline-size: 0;
+  padding-block-end: var(--sp-3);
+}
+
+/* The table runs to the area's edges; its tools keep the area's text edge. */
+:root .table > [data-table-frame][data-density][data-dataview] {
+  --list-bar-inset: var(--sp-4);
+}
+
+/* The area's own edge closes the list. */
+:root .table tbody > tr:last-child,
+:root .table tbody > tr:last-child > td {
+  border-block-end: 0;
+}
+
+@container content (width < 760px) {
+  .entries,
+  .side {
+    display: contents;
+  }
+
+  .use {
+    order: 1;
+  }
+
+  .areas,
+  .areas[data-open] {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-5);
+  }
+
+  .areas[data-open] .entries {
+    display: none;
+  }
+}

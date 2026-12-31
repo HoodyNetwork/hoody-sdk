@@ -18,6 +18,7 @@ import { OwnDirection } from './OwnDirection';
 import { latinDir } from './latinDir';
 import { Meter } from '../widgets/Widgets';
 import { factControls, factsPlan, type Fact } from './Display.pure';
+import { SignText, type RowSign } from './SignText';
 import { softBreaks } from './softBreaks';
 import s from './Display.module.css';
 
@@ -66,7 +67,7 @@ const worded = (words: ReactNode): ReactNode => (isPlain(words) ? <span classNam
 export function StatusPill({ tone = 'neutral', dot, live, icon, children, className, tip, wrap, fullWidth, columnLabels, quiet, plain }: StatusPillProps) {
   const word = tip ? <InfoTip text={tip} subject={plainText(children)}>{children}</InfoTip> : quiet ? children : worded(children);
   return (
-    <span className={cx(quiet ? s.rowNote : s.pill, s[tone], (wrap || fullWidth || columnLabels) && s.pillWrap, fullWidth && s.pillFull, className)}>
+    <span data-row-note={quiet ? '' : undefined} data-unsigned={plain && !dot && !icon ? '' : undefined} className={cx(quiet ? s.rowNote : s.pill, s[tone], (wrap || fullWidth || columnLabels) && s.pillWrap, fullWidth && s.pillFull, className)}>
       {(dot ?? (!icon && !quiet && !plain)) && <span className={cx(s.dot, live && s.dotLive)} aria-hidden="true" />}
       {icon && <Icon name={icon} size="sm" />}
       {columnLabels?.length ? (
@@ -114,6 +115,7 @@ export function StatusToggle({ onPress, isPressed, isDisabled, className, 'aria-
 export type TagTone = 'neutral' | 'ok' | 'warn' | 'accent' | 'mark';
 
 export type TagProps = {
+  sign?: RowSign;
   /** `accent` only for the one thing to look at ("Recommended"); `warn` for a gap ("Needs a key"). */
   tone?: TagTone;
   /** Extra class for the component root. */
@@ -143,12 +145,13 @@ export function SrOnly({ children }: { children: ReactNode }) {
 /** A label on a row ("Included", "Your key", "Current"): quiet metadata, framed only when removable. A state
  * that changes on its own (running, failed) is a StatusPill instead. With `onRemove` it is a value
  * the person picked (a label on a key, a region in a filter) and carries its own remove button. */
-export function Tag({ tone = 'neutral', children, className, onRemove, tip, wrap }: TagProps) {
+export function Tag({ tone = 'neutral', children, className, onRemove, tip, wrap, sign }: TagProps) {
+  const words = sign ? <SignText sign={sign}>{children}</SignText> : children;
   const label = tip ? (
     <InfoTip text={tip} subject={plainText(children)}>
-      {children}
+      {words}
     </InfoTip>
-  ) : worded(children);
+  ) : worded(words);
   // data-hx-tag: a text surface that holds Tags inline (an EmptyState body) spaces its lines for them.
   if (!onRemove) return <span className={cx(s.tag, s[`tag_${tone}`], wrap && s.tagWrap, className)} data-hx-tag="">{label}</span>;
   return (
@@ -165,6 +168,7 @@ function TagRemove({ label, onRemove }: { label: string; onRemove: () => void })
 }
 
 export interface RowNoteProps {
+  sign?: RowSign;
   /** One Hub-written sentence about the row ("Couldn't confirm it stopped"). */
   children: ReactNode;
   /** Placement in the cell only (a page lines it up with its controls); the look is the kit's. */
@@ -175,15 +179,22 @@ export interface RowNoteProps {
    *  the whole text in children: CSS does the cutting. Somebody's own words or a path stand in one `<bdi>`, which is then the
    *  whole note: it reads in its own direction and is cut at its own end, at the cell's start edge in either direction. */
   cut?: boolean;
+  /** With `cut`: where it would wrap whole without hover (a touch phone), it has two lines. Only for words that the thing's own page
+   *  shows whole (what a role or a skill is for), never for a reason or a failure. */
+  brief?: boolean;
 }
 
 /** A muted sentence in a table row's cell (the row's item meta): it wraps inside the cell, so a narrow column or
  * larger text never pushes it past the cell's edge (with `cut`, one line ending in an ellipsis). A state that changes
  * on its own is a StatusPill (one short word, never wraps); a label is a Tag. */
-export function RowNote({ children, className, cut }: RowNoteProps) {
+export function RowNote({ children, className, cut, brief, sign }: RowNoteProps) {
   // `dir="auto"` goes by the element's own text and passes over a <bdi> inside it: somebody's words stand in the box itself.
   const own = cut && isValidElement<{ children?: ReactNode }>(children) && children.type === 'bdi' ? children.props.children : undefined;
-  return <span className={cx(s.rowNote, cut && s.rowNoteCut, className)} dir={own === undefined ? undefined : 'auto'}>{own ?? children}</span>;
+  return (
+    <span data-row-note="" className={cx(s.rowNote, cut && s.rowNoteCut, cut && brief && s.rowNoteBrief, className)} dir={own === undefined ? undefined : 'auto'}>
+      {sign ? <SignText sign={sign}>{own ?? children}</SignText> : own ?? children}
+    </span>
+  );
 }
 
 export interface MonogramProps {
@@ -519,8 +530,9 @@ export interface ContextLineProps {
   realm?: { name: string; color?: RealmColor; href?: string };
   /** The computer: a state dot in `tone`, its name, and `state` as the dot's spoken text. */
   computer?: { name: string; tone?: Tone; state?: string; href?: string };
-  /** The server: a flag (a country code, its emoji or a kit flag element) and its name. */
-  server?: { name: string; flag?: ReactNode; href?: string };
+  /** The server: a flag (a country code, its emoji or a kit flag element) and its name. `place`: what the flag says of
+   *  where it stands (kit placeLine); without it the flag says the country, where the name does not. */
+  server?: { name: string; flag?: ReactNode; place?: string; href?: string };
   /** Extra class for the component root. */
   className?: string;
 }
@@ -567,10 +579,10 @@ export function ContextLine({ realm, computer, server, className }: ContextLineP
       href: server.href,
       node: (
         <>
-          {/* The kit's flag beside its text (CountryFlag: --gap-dot, the flag decorative: the name says where); a flag
+          {/* The kit's flag beside its text (CountryFlag: --gap-dot; the flag says the place the name does not); a flag
               element a caller passes sits --gap-dot from the name through the link's own gap. */}
           {server.flag === undefined || typeof server.flag === 'string' ? (
-            <CountryFlag code={server.flag}>
+            <CountryFlag code={server.flag} place={server.place}>
               <bdi className={s.ctxText}>{server.name}</bdi>
             </CountryFlag>
           ) : (

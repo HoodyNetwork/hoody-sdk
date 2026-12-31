@@ -1,0 +1,8 @@
+{
+  "folder": "Der Ordner {{folder}} lässt sich nicht lesen. Den Fragen fehlt vielleicht, was darin steht.",
+  "folder.do": "Ordner prüfen",
+  "level": "„{{level}}“ zählt nicht: {{model}} denkt nicht auf dieser Stufe.",
+  "level.do": "Stufe wählen",
+  "level.model": "Anderes Modell wählen",
+  "ok": "OK"
+}

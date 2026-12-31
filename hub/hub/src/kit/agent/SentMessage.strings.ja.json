@@ -1,5 +1,9 @@
 {
   "sent.you": "自分",
+  "sent.bot": "あなたのBot",
+  "sent.through": "{{bot}}経由",
+  "sent.chat": "別のチャット",
+  "sent.system": "Hoody",
   "sent.agent": "エージェント",
   "sent.atSent": "送信：{{when}}",
   "sent.atAnswered": "回答：{{when}}",

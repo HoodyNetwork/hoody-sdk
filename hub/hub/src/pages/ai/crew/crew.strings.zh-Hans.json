@@ -1,0 +1,18 @@
+{
+  "kit.model": "模型",
+  "kit.computer": "电脑",
+  "kit.agent": "角色",
+  "kit.agentTip": "角色说明智能体在此聊天中擅长什么，以及可以使用哪些工具。",
+  "kit.folder": "文件夹",
+  "kit.approvals": "审批",
+  "kit.all": "全部选项",
+  "acc.left": "剩余 {{pct}}%",
+  "acc.week": "本周",
+  "acc.hours": "5 小时",
+  "acc.leftName": "{{pool}}：剩余 {{pct}}%，{{when}} 重置",
+  "more.title": "在文件夹中继续",
+  "more.none": "你聊天时所用的文件夹会列在这里。",
+  "shelf.label": "在 {{computer}} 上",
+  "shelf.files": "文件",
+  "shelf.folder": "更改"
+}

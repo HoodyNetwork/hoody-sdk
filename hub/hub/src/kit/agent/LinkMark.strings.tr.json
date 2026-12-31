@@ -55,5 +55,7 @@
   "path.why.missing": "{{name}} bilgisayarında böyle bir dosya veya klasör yok.",
   "path.why.refused": "{{name}} bilgisayarı bu yolun kontrol edilmesini reddetti.",
   "path.why.failed": "Bu yol {{name}} bilgisayarında kontrol edilemedi.",
-  "path.why.other": "Bu yol {{name}} bilgisayarında bir dosyaya veya klasöre işaret etmiyor."
+  "path.why.other": "Bu yol {{name}} bilgisayarında bir dosyaya veya klasöre işaret etmiyor.",
+  "mark.beside": "Sohbetin yanında aç",
+  "mark.newTab": "Yeni sekmede aç"
 }

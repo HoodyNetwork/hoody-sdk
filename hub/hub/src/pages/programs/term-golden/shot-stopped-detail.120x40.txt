@@ -1,6 +1,6 @@
- ▐━┓ HOODY HUB            Programs                               ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  ‹ Programs  Esc
- Computers             │  web  ● Stopped                                                           + Launch an app  [⋯]
+ ▐━┓ HOODY HUB            Programs & apps                        ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Programs & apps  Esc
+ Computers             │  web  ● Stopped                                                             + Open an app  [⋯]
  Files                 │
  Bots                  │  ── At a glance ──────────────────────────────────────────────────────────────────────────────
  Email               3 │  Kind      Your program
@@ -10,9 +10,9 @@
  Vault                 │
                        │
 On atlas ▾             │  ── Ports ────────────────────────────────────────────────────────────────────────────────────
-▌Programs              │  3000 · Stopped                                                                            [⋯]
+▌Programs & apps       │  3000 · Stopped                                                                            [⋯]
  Schedules             │    Not running yet
- Scripts               │    Aliases  shop-front
+ Scripts               │    Aliases  my-app-web
  Logs                  │
  Tunnels               │
  Notes                 │  ── Sandbox ───────────────────────────────────────────────────────────────── [Edit sandbox] ─

@@ -89,9 +89,10 @@ describe('fouc.js: Performance mode before the first paint', () => {
     // The digest covers the rest of fouc.js byte for byte;
     // a change to any other line of that file changes it (last: the look block, which draws a stored hub_look_v1
     // when it is in fouc.js's own `looks` list, held to shell/looks.ts by app/conformance.looks.test.ts, and the first
-    // of that list, the default, for anything but a stored hoody; a look joining that list changes it too). The reset lines (?hub-theme=default skips the saved look and accent;
-    // shell/reset.tx.test.tsx) are part of it.
-    expect(createHash('sha256').update(rest).digest('hex')).toBe('f88061cf84c47929776e7e38de2f05f14d64b8bd9354936e6df0610b4640f075');
+    // of that list, the default, for anything but a stored hoody; a look joining that list changes it too; and the grounds of
+    // the look objects, which a person's own colors keep in hub_look_ground_v1). The reset lines (?hub-theme=default skips the
+    // saved look and accent; shell/reset.tx.test.tsx) are part of it.
+    expect(createHash('sha256').update(rest).digest('hex')).toBe('4bed771512b675d375780ae1bee9b4e8e7a2810352ebfe3dc5fa16bfada90199');
   });
 });
 

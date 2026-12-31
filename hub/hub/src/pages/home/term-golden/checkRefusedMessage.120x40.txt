@@ -10,7 +10,7 @@
  Vault                 │                                                                                              █
                        │  [Open Support]                                                                              █
 On this computer       │                                                                                              █
- Programs              │  Prefer a paid server?                                                                       █
+ Programs & apps       │  Prefer a paid server?                                                                       █
  Schedules             │                                                                                              █
  Scripts               │  Linux desktop · Terminal · Files · Bots · AI · Web addresses                                █
  Logs                  │                                                                                              █

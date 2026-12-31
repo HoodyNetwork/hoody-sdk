@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Plans & Billing                                                   Wallet $120.00   Add funds
+ Home                  │  Billing                                                      Wallet $120.00  [⋯]   Add funds
  Computers             │  Manage your servers, check your balance and track AI usage.
  Files                 │
- Bots                  │   Plans   Bare metal   Wallet & usage   Documents
- Email               3 │  ─────────────────────━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────
- Domains               │
- Board                 │  ┌───────────────────────────────────────────┐  ┌───────────────────────────────────────────┐█
- Demo                  │  │                                           │  │ Next renewals and end dates               │█
- Vault                 │  │    Available balance                      │  │                                           │█
-                       │  │   $120.00                                 │  │ T Tokyo Workshop                          │█
-On atlas ▾             │  │                                           │  │   Rental ends Nov 14, 2026                │█
- Programs              │  │   Pays for servers and domains. Bonus     │  │                                           │█
- Schedules             │  │   and Referral credit normally pay for    │  │ Manage servers and renewals               │█
- Scripts               │  │   servers only.                           │  │                                           │█
- Logs                  │  │   Review AI usage Your reservations       │  │                                           │█
- Tunnels               │  └───────────────────────────────────────────┘  └───────────────────────────────────────────┘█
- Notes                 │                                                                                              █
+ Bots                2 │   Wallet & usage   Plans   Bare metal   Documents
+ Email               3 │  ━━━━━━━━━━━━━━━━─────────────────────────────────────────────────────────────────────────────
+ Addresses             │
+ Apps                  │                                                                                              █
+ Board                 │    ▪ Available balance                            ◷ Next renewals and end dates              █
+ Browsers              │    $120.00                                        Manage servers and renewals                █
+ Demo                  │                                                                                              █
+ Vault                 │    Pays for servers and domains. Bonus and        ▪ Tokyo Workshop                           █
+                       │    Referral credit normally pay for servers       Rental ends Nov 14, 2026                   █
+On atlas ▾             │    only.                                                                                     █
+ Programs              │                                                                                              █
+ Schedules             │    Review AI usage Your reservations                                                         █
+ Scripts               │                                                                                              █
+ Logs                  │                                                                                              █
+ Tunnels               │                                                                                              █
+ Notes                 │  Your servers                                                          How to cancel a server█
  AI    Waiting for you │                                                                                              █
- VMs                   │  Your servers                                                          How to cancel a server█
-                       │  With auto-renew on, a bare-metal server renews from your wallet, never your card. If it is  █
-                       │  off or the balance is too low, the rental ends unless you extend it.                        █
-                       │                                                                                              █
-                       │  / Search                   Filters ▾                                   1 server  [↻ Refresh]█
+ VMs                   │  / Search                   Filters ▾                                   1 server  [↻ Refresh]█
                        │                                                                                              █
                        │    JP Tokyo Workshop                                               ● Active [Extend rental] ⋯█
-Account                │    Bare metal · Tokyo · Rental ends Nov 14, 2026 · $35.00 every 30 days                      █
-▌Plans & Billing       │     · [□ off] Auto-renew off                                                                 █
- Referrals             │     · It ends on the date shown unless you extend the rental. Adding funds alone doesn't     █
- Keys and tokens       │       extend it.                                                                             █
- API                   │                                                                                              █
- Notifications      26 │                                                                                              █
- Account               │                                                                                              ▀
-                       │  AI usage & limits
- + Rent servers        │  Computers on the same server share its Hoody AI allowance. Where the allowance comes from
- Guide                 │
- Support             2 │                                                         1 server  [↻ Refresh]  View options ▾
+                       │    Bare metal · Tokyo · Rental ends Nov 14, 2026 · $35.00 every 30 days                      █
+                       │     · [□ off] Auto-renew off                                                                 █
+Account                │     · It ends on the date shown unless you extend the rental. Adding funds alone doesn't     █
+▌Billing               │       extend it.                                                                             █
+ Referrals             │                                                                                              █
+ Keys and tokens       │
+ API                   │  With auto-renew on, a bare-metal server renews from your wallet, never your card. If it is
+ Notifications      16 │  off or the balance is too low, the rental ends unless you extend it.
+ Account               │
                        │
-hub.example.test       │    T Tokyo Workshop · Bare metal
+ + Rent servers        │  AI usage & limits
+ Guide                 │  Computers on the same server share its Hoody AI allowance. Where the allowance comes from
+ Support             2 │
+                       │  Tokyo Workshop has AI allowance left.
+hub.example.test       │  Read Nov 11, 2026, 9:00 AM
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

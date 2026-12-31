@@ -1,12 +1,14 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
- Home                  │ Buy a plan                                                                           [× Close]
+ Home                  │ ▪ Buy a plan                                                                         [× Close]
  Computers             │ Plus
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Bots                  │
+ Bots                2 │
  Email               3 │ │ ✗ Purchase not completed
- Domains               │ │   The purchase didn't go through. Nothing was charged.
- Board                 │
- Demo                  │ Reference  op_9…zz71 [copy]
+ Addresses             │ │   The purchase didn't go through. Nothing was charged.
+ Apps                  │
+ Board                 │ Reference  op_9…zz71 [copy]
+ Browsers              │
+ Demo                  │
  Vault                 │
                        │
 On atlas ▾             │
@@ -22,14 +24,12 @@ On atlas ▾             │
                        │
                        │
                        │
-                       │
-                       │
 Account                │
-▌Plans & Billing       │
+▌Billing               │
  Referrals             │
  Keys and tokens       │
  API                   │
- Notifications      26 │
+ Notifications      17 │
  Account               │
                        │
  + Rent servers        │

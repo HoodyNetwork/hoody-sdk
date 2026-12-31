@@ -7,6 +7,7 @@ import { answers, bootFixtureCore, chooseComputer, computerHandle, fixtureWorld,
 import { QueryClientProvider } from '@tanstack/react-query';
 // eslint-disable-next-line no-restricted-imports -- a test harness for the page, not page code
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, Outlet, RouterProvider } from '@tanstack/react-router';
+import { formatTime } from '@kit';
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -46,7 +47,25 @@ async function open(o: WriteOpts = {}, keep = false) {
 const settle = async (ms = 60) => { await act(async () => { await new Promise((r) => setTimeout(r, ms)); }); };
 async function commitPush(user: ReturnType<typeof userEvent.setup>, op: 'write.commitPush' | 'write.commit' = 'write.commitPush', message = MSG) {
   await user.type(screen.getByRole('textbox', { name: strings['write.message'] }), message);
-  await user.click(screen.getByRole('button', { name: strings[op] }));
+  await user.click(op === 'write.commit' ? await commitItem(user) : screen.getByRole('button', { name: strings[op] }));
+}
+/** "Commit" alone stands behind the dots beside Commit and push. */
+async function commitItem(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('button', { name: strings['write.commitMore'] }));
+  return screen.findByRole('menuitem', { name: new RegExp(`^${strings['write.commit']}`) });
+}
+async function commitWaits(user: ReturnType<typeof userEvent.setup>) {
+  expect(await commitItem(user)).toHaveAttribute('aria-disabled', 'true');
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(screen.queryByRole('menuitem')).toBeNull());
+}
+/** What a suggestion sends and costs stands behind the sign beside it. */
+async function suggestSays(user: ReturnType<typeof userEvent.setup>, model: string) {
+  const sign = await screen.findByRole('button', { name: `About ${strings['write.suggestAbout']}` });
+  await user.click(sign);
+  await screen.findByText(fill(strings['write.suggestHelp'], { model }));
+  await user.click(sign);
+  await waitFor(() => expect(screen.queryByText(fill(strings['write.suggestHelp'], { model }))).toBeNull());
 }
 const band = () => screen.getAllByRole('alert').concat(screen.queryAllByRole('status')).find((e) => e.hasAttribute('data-outcome'))!;
 const button = (name: string) => screen.getByRole('button', { name });
@@ -54,6 +73,35 @@ afterEach(() => {
   cleanup();
   queryClient.clear();
   forgetMessages();
+  sessionStorage.clear();
+});
+
+describe('Commit: a message being written', () => {
+  it('stands there again after a look at another page; committed, it is gone, also for the next visit', async () => {
+    const user = userEvent.setup();
+    const box = () => screen.getByRole('textbox', { name: strings['write.message'] });
+    await open();
+    await user.type(box(), MSG);
+    cleanup();
+    await open({}, true);
+    expect(box()).toHaveValue(MSG);
+    expect(writes()).toHaveLength(0);
+    await user.click(screen.getByRole('button', { name: strings['write.commitPush'] }));
+    await screen.findByText(strings['write.commit.created']);
+    expect(box()).toHaveValue('');
+    cleanup();
+    await open({}, true);
+    expect(box()).toHaveValue('');
+  });
+  it('a sign-out takes it away: what the tab no longer keeps does not come back', async () => {
+    const user = userEvent.setup();
+    await open();
+    await user.type(screen.getByRole('textbox', { name: strings['write.message'] }), MSG);
+    cleanup();
+    sessionStorage.clear();
+    await open({}, true);
+    expect(screen.getByRole('textbox', { name: strings['write.message'] })).toHaveValue('');
+  });
 });
 
 describe('Commit and push: the answer table', () => {
@@ -139,13 +187,24 @@ describe('Commit and push: the answer table', () => {
     expect(band().textContent).toContain(strings['write.step.failed']);
     expect(band().textContent).not.toContain('CONFLICT');
   });
-  it('409 detached_head with committed:true: created, push not run (the code named), do not commit again', async () => {
+  it('409 detached_head with committed:true: created, push not run (the reason in words), do not commit again', async () => {
     const user = userEvent.setup();
     await open({ commitPush: agentError(409, 'detached_head', { committed: true }) });
     await commitPush(user);
     await screen.findByText(strings['write.commit.created']);
-    screen.getByText(fill(strings['write.notRunCode'], { code: 'detached_head' }));
+    screen.getByText(strings['write.why.detached']);
     screen.getByText(strings['write.doNotCommitAgain']);
+  });
+  it('committed, then the push refused: the changes and the branch are read again, so nothing committed stays listed as changed', async () => {
+    const user = userEvent.setup();
+    await open({ commitPush: agentError(409, 'unsafe_push_destination', { committed: true }) });
+    const reads = (path: string) => sent.filter((r) => r.path.endsWith(path)).length;
+    await waitFor(() => expect(reads('/github/diff')).toBeGreaterThan(1));
+    const before = [reads('/github/status'), reads('/github/diff')];
+    await commitPush(user);
+    await screen.findByText(strings['write.why.notGitHub']);
+    await waitFor(() => expect(reads('/github/status')).toBeGreaterThan(before[0]!));
+    await waitFor(() => expect(reads('/github/diff')).toBeGreaterThan(before[1]!));
   });
   it('503 timed_out with committed:true: created, push unknown (partly done); held: no commit, no Sync, nothing resent', async () => {
     const user = userEvent.setup();
@@ -155,11 +214,11 @@ describe('Commit and push: the answer table', () => {
     screen.getByText(strings['write.commit.created']);
     screen.getByText(strings['write.push.unknown']);
     expect(button(strings['write.commitPush'])).toBeDisabled();
-    expect(button(strings['write.commit'])).toBeDisabled();
+    await commitWaits(user);
     expect(button(strings['write.sync'])).toBeDisabled();
     // The checks: the local status, labelled, and the branch on GitHub.
     await screen.findByText(/^Local view, as of the last fetch at /);
-    expect(await screen.findByRole('link', { name: strings['write.branchLink'] })).toHaveAttribute('href', 'https://github.com/ada/shop/tree/main');
+    expect(await screen.findByRole('link', { name: strings['write.branchLink'] })).toHaveAttribute('href', 'https://github.com/ada/my-app/tree/main');
     await settle(200);
     expect(writes()).toHaveLength(1);
   });
@@ -221,7 +280,7 @@ describe('Commit (without push)', () => {
     await open({ commit: answers.lost(10) });
     await commitPush(user, 'write.commit');
     await screen.findByText(fill(strings['write.title.unknown'], { op: strings['write.op.commit'] }));
-    expect(button(strings['write.commit'])).toBeDisabled();
+    await commitWaits(user);
     await user.click(within(band()).getByRole('button', { name: /check again/i }));
     await user.click(await screen.findByRole('button', { name: strings['write.itIsMine'] }));
     await screen.findByText(fill(strings['write.title.done'], { op: strings['write.op.commit'] }));
@@ -321,21 +380,47 @@ describe('Suggest a message', () => {
   it('uses Hoody Free when no default agent model is configured, names it before sending, and fills the message', async () => {
     const user = userEvent.setup();
     await open();
-    await screen.findByText(new RegExp(fill(strings['write.suggestHelp'], { model: 'hoody-ai/hoody-free' }).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+    await suggestSays(user, 'Hoody Free');
     await user.click(button(strings['write.suggest']));
     await waitFor(() => expect(screen.getByRole('textbox', { name: strings['write.message'] })).toHaveValue(MSG));
-    screen.getByText(fill(strings['write.suggested'], { model: 'hoody-ai/hoody-free', cost: strings['write.cost.free'] }));
+    screen.getByText(fill(strings['write.suggested'], { model: 'Hoody Free', cost: strings['write.cost.free'] }));
     expect(writes().map((r) => [r.path, r.body])).toEqual([['/github/commit/suggest-message', { model: 'hoody-ai/hoody-free' }]]);
   });
   it('uses the configured default agent\'s model; a lost answer changes nothing and is not sent again', async () => {
     const user = userEvent.setup();
     await open({ agents: answers.ok({ items: [{ name: 'general', model: 'openai/gpt-5', is_configured_default: true }] }), suggest: answers.lost(10) });
-    await screen.findByText(new RegExp('openai/gpt-5'));
+    await suggestSays(user, 'GPT-5');
     await user.click(button(strings['write.suggest']));
     await screen.findByText(strings['write.suggestFailed']);
     expect(screen.getByRole('textbox', { name: strings['write.message'] })).toHaveValue('');
     await settle(200);
     expect(writes().map((r) => r.body)).toEqual([{ model: 'openai/gpt-5' }]);
+  });
+  it('the message box takes the rows its words need, from two to eight', async () => {
+    const { messageRows } = await import('./Commit');
+    expect(['', 'Fix the port', 'feat: read server port from PORT environment variable\n\nFall back to 8080 when PORT is unset or not a valid port number, and log the actual port on startup.', 'a\n'.repeat(30)].map(messageRows)).toEqual([2, 2, 6, 8]);
+  });
+  it('a model at its limit: says so, when it works again if the agent named a time, and never the provider\'s own words', async () => {
+    const user = userEvent.setup();
+    const limited = (more: object) => ({ status: 429, body: { code: 'rate_limited', message: 'RAW PROVIDER TEXT', details: {}, ...more } });
+    await open({ suggest: limited({}) });
+    await user.click(button(strings['write.suggest']));
+    await screen.findByText(strings['write.suggestLimited']);
+    cleanup();
+    // A 429 that is not the agent's own says nothing about the model.
+    await open({ suggest: { status: 429, body: { message: 'RAW PROVIDER TEXT' } } });
+    await user.click(button(strings['write.suggest']));
+    await screen.findByText(strings['write.suggestFailed']);
+    cleanup();
+    await open({ suggest: limited({ retry_after_seconds: 222 }) });
+    const before = Date.now();
+    await user.click(button(strings['write.suggest']));
+    const [start, end] = strings['write.suggestLimitedAt'].split('{{time}}') as [string, string];
+    const line = await screen.findByText((s) => s.startsWith(start) && s.endsWith(end));
+    const times = [before, Date.now()].map((ms) => formatTime(ms + 222_000));
+    expect(times).toContain(line.textContent!.slice(start.length, -end.length));
+    expect(screen.queryByText(/RAW PROVIDER TEXT/)).toBeNull();
+    expect(screen.getByRole('textbox', { name: strings['write.message'] })).toBeEnabled();
   });
   it('the box waits with the suggestion, so nothing typed meanwhile is written over', async () => {
     const user = userEvent.setup();
@@ -408,7 +493,7 @@ describe('the model and the answer as the page reads them', () => {
   });
   it('an unreadable agent list: Suggest names Hoody Free', async () => {
     await open({ agents: answers.pending5xx() });
-    await screen.findByText(new RegExp(fill(strings['write.suggestHelp'], { model: 'hoody-ai/hoody-free' }).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+    await suggestSays(userEvent.setup(), 'Hoody Free');
   });
   it('a pending result: no code and no details is a lost answer; push_failed, git_command_failed and sync_step_failed are 502s; any other code an unknown 5xx', () => {
     expect(replyOf({ outcome: 'pending' })).toEqual({ kind: 'lost' });

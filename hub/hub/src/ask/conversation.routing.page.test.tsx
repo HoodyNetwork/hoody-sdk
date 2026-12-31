@@ -48,6 +48,7 @@ import { askActiveConversations, liveDeps, openActive, type ActiveDeps } from '.
 import { resetRegistryForTests } from './registry';
 import AiTab from '../pages/ai/tab';
 import { chatRules, chatWorld, type ChatWorld } from '../pages/ai/parts/fixtures.chats';
+import { openMore } from '@kit/agent/slim/openMore.testing';
 import kc from '@kit/agent/Conversation.strings.en.json';
 import sv from '@kit/agent/SessionView.strings.en.json';
 import mode from '@kit/agent/ApprovalMode.strings.en.json';
@@ -135,7 +136,7 @@ async function openCedarChat(calls: CallMeta[] = [], cedarAgent: Record<string, 
 }
 const log = () => within(screen.getByRole('log'));
 const SLOW = { timeout: 8000 };
-const cardOnCedar = () => screen.findByRole('heading', { level: 3, name: kc['agent.allowTitleOn'].replace('{{computer}}', 'cedar') }, SLOW);
+const cardOnCedar = () => screen.findByRole('heading', { level: 3, name: `${kc['agent.act.bash']} on cedar?` }, SLOW);
 /** The card's Allow once, once the chat may decide (the card draws while the engine still reads the chat's state: disabled then). */
 const allowOnce = async () => {
   const b = () => screen.getByRole('button', { name: new RegExp(kc['agent.allowOnce']) });
@@ -176,6 +177,7 @@ describe('a chat of another computer, on the real provider: every operation reac
     await openCedarChat(calls);
     await cardOnCedar();
     await allowOnce();
+    act(() => openMore());
     const all = () => screen.getByRole('button', { name: mode['am.card.all'] });
     await waitFor(() => expect(all()).toBeEnabled(), SLOW);
     await act(async () => { fireEvent.click(all()); });

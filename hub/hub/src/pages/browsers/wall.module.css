@@ -1,0 +1,112 @@
+/* The wall of live browsers. */
+
+.wall { display: grid; gap: var(--sp-4); min-inline-size: 0; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2) var(--sp-4); min-block-size: 44px; }
+.stopping { display: grid; gap: var(--sp-1); max-block-size: 240px; margin: 0 0 var(--sp-3); padding: 0; overflow: auto; list-style: none; }
+.stopping li { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); min-block-size: 32px; border-block-end: 1px solid var(--hx-line); }
+.bar[data-picked] { box-sizing: border-box; padding: 6px var(--sp-2) 6px var(--sp-4); background: color-mix(in srgb, var(--hx-blue) 8%, var(--hx-card)); border-radius: var(--r-1); color: var(--hx-ink); font: 400 14px/20px var(--font-text); }
+.acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+/* As high as the switches beside them. */
+.bar:not([data-picked]) .acts > button { min-block-size: 44px; }
+
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-4); margin: 0; padding: 0; list-style: none; }
+.tiles[data-size="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tiles[data-size="16"] { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-3); }
+
+/* The card with the stepped corners is the kit's (Surface); its line is its ::before. */
+.tile { container-type: inline-size; min-inline-size: 0; }
+.card { display: flex; flex-direction: column; block-size: 100%; box-sizing: border-box; padding: 1px; }
+.tile[data-doing="waits"] .card::before { background: var(--hx-line-strong); }
+.tile[data-ticked] .card::before { background: var(--hx-blue); }
+
+/* What is open, where it runs, and at the end what the browser is: one line, and in a narrow tile the place goes under the title.
+   The computer's name comes before a long proxy, which gives way: its card has all of it. Its ground and its press are the kit's (SurfaceBar). */
+.head { display: grid; grid-template: "lead site signs" auto ". place signs" auto / auto fit-content(62%) minmax(0, 1fr); align-items: center; column-gap: 10px; min-block-size: 48px; padding: 6px var(--sp-3); }
+.site { grid-area: site; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.place { display: grid; grid-area: place; min-inline-size: 0; }
+.place + * { grid-area: signs; justify-self: end; max-inline-size: 100%; }
+/* Filled: an empty square here was taken for a second tick. */
+.rest { flex: none; inline-size: 8px; block-size: 8px; background: var(--hx-line-strong); }
+.name { display: grid; flex: 1 1 auto; min-inline-size: 0; }
+.site, .name strong { color: var(--hx-title); font: 600 14px/18px var(--font-text); }
+.sizeWord, .place, .name span { color: var(--hx-muted-text); font: 400 13px/18px var(--font-text); }
+/* The tick takes the lamp's place while the person points at the tile: the title's line ends with what the browser is (Signs.tsx). */
+.lead { display: grid; grid-area: lead; place-items: center; inline-size: 12px; }
+.lead > * { grid-area: 1 / 1; }
+.tick { flex: none; }
+.tiles:not([data-several]) > .tile:not(:hover, :focus-within, [data-ticked]) .tick { opacity: 0; }
+.lead > :not(.tick) { visibility: var(--lead-sign, visible); }
+.tiles[data-several] > .tile, .tile[data-ticked] { --lead-sign: hidden; }
+@media (hover: hover) { .tile:is(:hover, :focus-within) { --lead-sign: hidden; } }
+/* A finger does not hover: there "Choose several" brings the ticks. */
+@media (hover: none) { .tiles:not([data-several]) .tick { display: none; } }
+
+.screen { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-block: 1px solid var(--hx-line); background: var(--hx-bg); }
+.live { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.live > * { flex: 1 1 auto; }
+/* Small.tsx: a normal screen, scaled down to its frame. */
+.small { position: relative; min-block-size: 0; overflow: hidden; }
+.small > div { position: absolute; inset-block-start: 0; left: 0; display: flex; flex-direction: column; transform-origin: 0 0; }
+.small > div > * { flex: 1 1 auto; }
+.paused, .say, .age { color: var(--hx-muted-text); font: 400 13px/18px var(--font-text); }
+.paused { margin: 0; }
+.live > img { inline-size: 100%; block-size: 100%; object-fit: cover; object-position: 0 0; }
+.say strong { color: var(--hx-title); font-weight: 600; }
+.say { display: grid; place-content: center; justify-items: center; gap: var(--sp-1); margin: 0; padding: var(--sp-3); text-align: center; }
+/* A picture of the page before: only its colors are left, under the words. */
+.live > img[data-old] { filter: blur(12px); opacity: 0.4; }
+.live > img + .say { position: absolute; inset: 0; }
+/* How old a picture is, while the person points at it. */
+.age { position: absolute; inset-block-end: 8px; inset-inline-end: 8px; padding: var(--sp-1) var(--sp-2); pointer-events: none; }
+.age, .none { border: 1px solid var(--hx-line); border-radius: var(--r-1); background: var(--hx-card); }
+.tile:not(:hover, :focus-within) .age { display: none; }
+
+/* Its computer is off or the browser does not run: the desktop's wallpaper alone, the line below says why. */
+.say[data-screen] { position: relative; }
+.cover { position: absolute; inset: 0; inline-size: 100%; border: 0; background: none; cursor: pointer; }
+.cover:hover { background: color-mix(in srgb, var(--hx-ink) 6%, transparent); }
+.cover:focus-visible { outline: 2px solid var(--hx-focus); outline-offset: -2px; }
+/* Under the words in the middle, above the cover: it is pressed by itself. */
+.again { position: absolute; inset-block-end: 12px; left: 50%; transform: translateX(-50%); }
+
+.foot { display: flex; align-items: center; gap: var(--sp-1); min-block-size: 48px; padding: var(--sp-1) var(--sp-2) var(--sp-1) var(--sp-3); }
+.who { display: grid; flex: 1 1 auto; min-inline-size: 0; font: 400 13px/18px var(--font-text); }
+.who > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A task's name is a link in here: it ends with dots, not in the middle of a letter. */
+.who > span:has(> button) { display: flex; }
+.foot .who > span > button[data-text-button] { display: block; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who strong { color: var(--hx-ink); font-weight: 500; }
+.who span { color: var(--hx-muted-text); }
+
+/* The tile itself is wide enough for one line at the top and one at the foot. */
+@container (width >= 480px) {
+  .head, .tile:is(:hover, :focus-within) .head { grid-template: "lead site place signs" auto / auto fit-content(36%) fit-content(44%) minmax(0, 1fr); column-gap: var(--sp-3); min-block-size: 44px; }
+  .who { display: flex; align-items: center; }
+  .who > strong { flex: none; }
+  .who > strong:not(:last-child)::after { padding-inline: var(--sp-2); color: var(--hx-muted-text); content: "·" / ""; }
+  .who > span { min-inline-size: 0; }
+}
+
+.none { display: grid; justify-items: center; gap: var(--sp-2); padding: var(--sp-10) var(--sp-4); color: var(--hx-ink); font: 400 14px/20px var(--font-text); text-align: center; }
+.none strong { font: 600 18px/26px var(--font-text); }
+.other { margin: 0; color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); }
+.pages { display: flex; align-items: center; justify-content: center; gap: var(--sp-3); color: var(--hx-muted-text); font: 400 13px/18px var(--font-text); }
+
+/* The window that starts several. */
+.counts { display: grid; gap: var(--sp-1); max-block-size: 220px; margin: 0; padding: 0; overflow: auto; list-style: none; }
+.counts li { padding-inline: var(--sp-1); display: grid; grid-template-columns: minmax(0, 1fr) 132px; align-items: center; gap: var(--sp-3); min-block-size: 48px; }
+.counts .name span { white-space: normal; }
+/* What holds a name's card (kit/thing) draws nothing: the name stays as `strong` has it. */
+.counts .name strong span { color: inherit; font: inherit; white-space: inherit; }
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-4); }
+.results { display: grid; gap: var(--sp-1); margin: 0; padding: 0; list-style: none; font: 400 13px/20px var(--font-text); }
+
+@container content (width < 860px) {
+  .tiles, .tiles[data-size] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@container content (width < 560px) {
+  .tiles, .tiles[data-size] { grid-template-columns: minmax(0, 1fr); }
+  .tiles[data-size="16"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pair { grid-template-columns: minmax(0, 1fr); }
+}

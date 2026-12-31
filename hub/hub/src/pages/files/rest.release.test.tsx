@@ -46,7 +46,7 @@ async function cut(state = 'folderCutFirst') {
   const pane = await screen.findByRole('region', { name: strings['pane.a'] });
   const r = await within(await within(pane).findByRole('table', { name: fill(strings['table.label'], { name: 'atlas' }) })).findByRole('row', { name: /projects/ });
   await userEvent.click(within(r).getByRole('button', { name: /actions|more/i }));
-  await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${ts['action.copy']}`) }));
+  await userEvent.click(await screen.findByRole('menuitem', { name: /^Copy to .*tmp/ }));
   const d = await screen.findByRole('dialog');
   const first = within(d).getByRole('button', { name: ts['copy.primary'] });
   await waitFor(() => expect(first).toBeEnabled());
@@ -176,7 +176,7 @@ describe('Copy the rest: the held copy is not let go', () => {
     const pane = await screen.findByRole('region', { name: strings['pane.a'] });
     const r = await within(await within(pane).findByRole('table', { name: fill(strings['table.label'], { name: 'atlas' }) })).findByRole('row', { name: /projects/ });
     await userEvent.click(within(r).getByRole('button', { name: /actions|more/i }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${ts['action.copy']}`) }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: /^Copy to .*tmp/ }));
     let d = await screen.findByRole('dialog');
     const first = within(d).getByRole('button', { name: ts['copy.primary'] });
     await waitFor(() => expect(first).toBeEnabled());

@@ -38,6 +38,9 @@ describe('kit text surfaces keep a written line break', () => {
     ['overlays/Dialog.module.css', 'body'],
     ['controls/Disclosure.module.css', 'description'],
     ['forms/more.module.css', 'optionDesc'],
+    ['pick/Pick.module.css', 'line'],
+    ['pick/Pick.module.css', 'reason'],
+    ['pick/Pick.module.css', 'note'],
     ['overlays/Drawer.module.css', 'subtitle'],
   ])('%s .%s keeps line breaks and still wraps', (file, sel) => {
     const r = rule(file, sel);
@@ -80,10 +83,10 @@ describe('kit text surfaces keep a written line break', () => {
   it.each([
     ['First line.\nSecond line.', 2],
     ['One plain sentence that wraps as before.', 1],
-  ])('.optionDesc of an open Select option: %j reaches it whole', async (text, lines) => {
+  ])('.line of an open Select option: %j reaches it whole', async (text, lines) => {
     render(<Select label="Plan" options={[{ value: 'a', label: 'Small', description: text }]} value="a" onChange={() => undefined} />);
     await userEvent.setup().click(screen.getByRole('button', { name: /Plan/ }));
-    const node = within(screen.getByRole('option', { name: /Small/ })).getByText((_, el) => /optionDesc/.test(el?.className ?? ''));
+    const node = within(await screen.findByRole('option', { name: /Small/ })).getByText((_, el) => el?.className === 'line');
     expect(node.textContent).toBe(text);
     expect(node.querySelector('br')).toBeNull();
     expect(node.textContent!.split('\n')).toHaveLength(lines);

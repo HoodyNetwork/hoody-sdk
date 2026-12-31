@@ -23,15 +23,15 @@ export function Reread(_: { onPress: () => void; busy: boolean }): ReactNode {
   return null;
 }
 
-/** Go to Home, where the web holds what each free-server state can do and starts the check. `primary`: Home is the
- *  main way (the check is the next step, or a claim waits there). Absent `onHome`: this load serves no Home. */
+/** Go to Plans, whose top holds what each free-server state can do and starts the check (useOut.ts). `primary`: that is the
+ *  main way (the check is the next step, or a claim waits there). Absent `onHome`: this load has no such page. */
 export function HomeWay({ primary, onHome }: { kind: ZeroKind; primary: boolean; onHome?: () => void }): ReactNode {
   const t = useStrings(strings);
   if (!onHome) return null;
-  return <Button variant={primary ? 'primary' : 'secondary'} onPress={onHome}>{t('zero.home')}</Button>;
+  return <Button variant={primary ? 'primary' : 'secondary'} onPress={onHome}>{t('zero.plans')}</Button>;
 }
 
-/** Where the free-server check is done, beside the state. Nothing on the web: Home starts it (HomeWay). */
+/** Where the free-server check is done, beside the state. Nothing on the web: Plans starts it (HomeWay). */
 export function CheckHandoff(_: { kind: ZeroKind }): ReactNode {
   return null;
 }

@@ -21,9 +21,12 @@
   gap: var(--sp-2);
 }
 
+.picture { flex: none; }
+
 .singleName {
+  flex: 1;
   font: var(--t-group);
-  color: var(--hx-ink);
+  color: var(--hx-title);
 }
 
 /* The marks are information inside a provider card (the person picks on the provider's page), never buttons. */
@@ -91,6 +94,12 @@
   font-family: var(--font-head);
 }
 
+/* The picked amount is a selection: blue, as the way to pay above it. */
+.amount.amount [aria-pressed='true'] {
+  --plate: color-mix(in srgb, var(--hx-blue) 6%, var(--hx-card));
+  --plate-line: var(--hx-blue);
+}
+
 .summary {
   container: funds / inline-size;
 }
@@ -104,6 +113,7 @@
 .sheet, .receipt {
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%);
 }
+.receipt { padding: var(--sp-3) var(--sp-4); }
 .sheet:dir(rtl), .receipt:dir(rtl) {
   clip-path: polygon(0 0, 100% 0, 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut)));
 

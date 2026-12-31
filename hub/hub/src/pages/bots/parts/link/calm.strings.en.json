@@ -1,0 +1,21 @@
+{
+  "address": "Its address",
+  "name": "Name in the address",
+  "sites": "Other websites (CORS)",
+  "on": "May call it",
+  "off": "May not call it",
+  "files.yes": "Can send files",
+  "files.no": "Can't send files",
+  "where": "Where and until when",
+  "anyIp": "any IP",
+  "ips_one": "{{count}} IP",
+  "ips_other": "{{count}} IPs",
+  "more": "More",
+  "moreWhat": "Files, where and until when it works, notes",
+  "means": "What it can and can't do",
+  "never": "never ends",
+  "until": "until {{date}}",
+  "notes": "Notes",
+  "none": "None",
+  "written": "Written"
+}

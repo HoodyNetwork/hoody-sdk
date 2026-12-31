@@ -1,0 +1,197 @@
+/* What the shared look has no part for: the address, the message, twelve months of blocks, the road between two levels. */
+/* Between the cards: 28 px, 20 on a phone, as in the shared look. */
+.blocks { display: flex; flex-direction: column; gap: 28px; min-width: 0; }
+
+@media (width < 768px) {
+  .blocks { gap: var(--sp-5); }
+}
+
+.address,
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+/* Under the QR code in its sheet: the two buttons share the width of the code. */
+.qrActs { display: flex; gap: var(--sp-2); }
+.qrActs > * { flex: 1 1 0; justify-content: center; }
+
+.codeLine {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+  margin: 0 0 var(--sp-2);
+  font: var(--t-body);
+  color: var(--hx-muted-text);
+}
+
+.codeLine code {
+  font: 600 15px/20px var(--font-mono);
+  color: var(--hx-ink);
+}
+
+.url {
+  flex: 1 1 18rem;
+  display: flex;
+  align-items: center;
+  min-inline-size: 0;
+  min-block-size: 44px;
+  padding: var(--sp-1) var(--sp-3);
+  background: var(--hx-bg);
+  border: var(--bw) solid var(--hx-line);
+  font: 500 13px/20px var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+/* Blocks inside an area */
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  margin-block-start: var(--sp-2);
+  padding-block: var(--sp-4) var(--sp-2);
+  border-block-start: var(--bw) solid var(--hx-line);
+}
+
+.blockHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.blockHead > :not(h3) {
+  flex: none;
+  inline-size: auto;
+}
+
+.sub,
+.here {
+  margin: 0;
+  font: var(--t-group);
+  color: var(--hx-title);
+}
+
+.message {
+  margin: 0;
+  max-inline-size: 64ch;
+  min-block-size: 2lh;
+  font: 400 15px/22px var(--font-text);
+  color: var(--hx-ink);
+  text-wrap: pretty;
+}
+
+.say {
+  margin: 0;
+  font: var(--t-body);
+  color: var(--hx-dim);
+}
+
+.small,
+.caption {
+  font: var(--t-small);
+  color: var(--hx-muted-text);
+}
+
+.caption {
+  margin: var(--sp-3) 0 0;
+}
+
+.folds {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--sp-4);
+  align-items: start;
+  margin-block-start: auto;
+  padding-block-start: var(--sp-3);
+  border-block-start: var(--bw) solid var(--hx-line);
+}
+
+.folds > a {
+  padding-block: var(--sp-2);
+}
+
+.halves {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: var(--sp-7);
+  align-items: start;
+}
+
+.end {
+  margin-block-start: auto;
+}
+
+/* Before joining */
+.steps {
+  display: grid;
+  gap: var(--sp-5);
+  margin: 0;
+  padding: var(--sp-2) 0 0;
+  list-style: none;
+}
+
+.step {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: var(--sp-4);
+  align-items: center;
+}
+
+/* The road from one level to the next */
+.road {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stop {
+  position: relative;
+  display: grid;
+  gap: var(--sp-half);
+  padding-inline-start: var(--sp-8);
+  padding-block-end: var(--sp-5);
+}
+
+.stop::before {
+  position: absolute;
+  inset-inline-start: 4px;
+  inset-block-start: 8px;
+  inline-size: 16px;
+  block-size: 16px;
+  content: "";
+  background: var(--hx-card);
+  border: 4px solid var(--hx-line-strong);
+}
+
+.stop[data-here]::before {
+  background: var(--hx-blue);
+  border-color: var(--hx-ink);
+}
+
+.stop:not(:last-child)::after {
+  position: absolute;
+  inset-inline-start: 10px;
+  inset-block: 28px -4px;
+  inline-size: 4px;
+  content: "";
+  background: repeating-linear-gradient(180deg, var(--hx-line-strong) 0 4px, transparent 4px 8px);
+}
+
+.figure {
+  font: 600 26px/32px var(--font-text);
+  letter-spacing: -.035em;
+  font-variant-numeric: tabular-nums;
+  color: var(--hx-ink);
+}
+
+@container content (width < 700px) {
+  .halves {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-4);
+  }
+}

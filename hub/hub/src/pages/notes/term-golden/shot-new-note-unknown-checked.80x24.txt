@@ -13,7 +13,7 @@
      B Bac│ ◷ This may have gone through                           █ │ ago   ⋯█
  ▾ boreali│ Not confirmed yet. It may still arrive, or it may not  █ │        █
      S Sta│ have gone through. Keep the Hub open until it is       █ │ ago   ⋯█
-     C Cus│ confirmed. Once the Hub is closed it can no longer     █ │ ago   ⋯█
+     U Use│ confirmed. Once the Hub is closed it can no longer     █ │ ago   ⋯█
      L Lau│ check this note, so it could be created twice.         █ │ ago   ⋯█
      O Ope│                                                        █ │       ⋯█
    cedar T│ [Check again]                                          █ │        █

@@ -1,6 +1,6 @@
 // Realm and computer switchers and the account menu in the top bar.
-import { type CSSProperties, type KeyboardEvent, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
-import { Autocomplete, Button as AriaButton, Dialog, Header, Heading, type Key, Link, Menu, MenuItem, MenuSection, MenuTrigger, Modal, ModalOverlay, Popover, Separator, SubmenuTrigger, Text, useFilter, useLocale } from 'react-aria-components';
+import { type CSSProperties, type KeyboardEvent, type ReactElement, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
+import { Autocomplete, Button as AriaButton, Dialog, Header, Heading, type Key, Link, Menu, MenuItem, MenuSection, MenuTrigger, Modal, ModalOverlay, Popover, Separator, Text, useFilter } from 'react-aria-components';
 import { useCan } from '@core';
 import { useRealmCap } from '@core/realms';
 import { isStandalone, servedHubUrl } from '@core/origin';
@@ -13,10 +13,10 @@ import { flagged } from '@kit/format';
 import { SR_ONLY } from '@kit/controls/SrOnly';
 import { IconButton } from '@kit/controls/Button';
 import { ComputerLetter, ComputerStatePill, useComputerStateWord, useComputerStateWords } from '@kit/data/ComputerRow';
-import { RowNote } from '@kit/data/Display';
+import { RowNote, StatusPill } from '@kit/data/Display';
 import { SearchField } from '@kit/forms/fields';
 import { Icon, type IconName } from '@kit/icons';
-import { useMedia } from '@kit/media';
+import { LookPopover } from '@kit/look/LookRow';
 import { menuFooterSectionClass, menuSearchClass } from '@kit/overlays/Menu';
 import { InfoTip } from '@kit/overlays/InfoTip';
 import { menuFooterClass } from '@kit/overlays/MenuFooter';
@@ -26,17 +26,23 @@ import { useKeyshortcuts } from '@kit/keyshortcuts';
 import { labelInNameProps } from '@kit/labelInName';
 import { usePerf } from '@kit/perf';
 import perfStrings from '@kit/perf.strings.en.json';
+import { useComputerPower } from '@kit/pick/useComputerPower';
 import { SEARCH_ABOVE } from '@kit/pickers/PickerPanel';
 import { Spinner } from '@kit/states/States';
 import { makeT, useStrings } from '@kit/strings';
-import kitStrings from '@kit/strings.en.json';
 import { chromeHidden, restoreChrome } from './chrome';
-import { initials, type ShellComputer, shownStateOf, switchTarget, useShellData } from './context';
+import { initials, type ShellComputer, shownStateOf, switchTarget, useComputerLight, useShellData } from './context';
+import { useWindow } from '@kit/overlays/useWindow';
+import { TopBarParts } from './TopBarParts';
+import { RealmHelp } from './RealmHelp';
+import helpStrings from './realmHelp.strings.en.json';
 import { shownRealmName } from './realmName';
+import { SheetComputer, SheetWords } from './SheetComputer';
 import { type PageLink, usePageLink, useServedPage, useServedPageLink } from './pageLinks';
 import { OFFERED, type LookName } from './looks';
 import { useShellPrefs } from './prefs';
-import { SOCIAL } from './publicLinks';
+import accountStrings from './account/strings.en.json';
+import { HOODY_DOCS, HOODY_NEWS, SOCIAL } from './publicLinks';
 import { OPEN_REALM } from './realmParam';
 import { useRenameRealms } from './RenameRealms';
 import strings from './strings.en.json';
@@ -48,12 +54,26 @@ import { useThemePreviewLive } from '@core/themeApply';
 import { endThemePreview, usePreviewTheme } from './themePreview';
 import { resetHref, useResetLoad } from './resetLoad';
 import { canKeepPick, canWriteReadyTheme, checkAgain, choosePageOnly, switchAgain, switchReadyTheme, undoThemeChange, useThemeSwitch, type SwitchRow } from './themeSwitch';
+import mark from '@kit/overlays/rowMark.module.css';
 import s from './Switchers.module.css';
+import { useSwitchHere } from './way/way';
+import barStrings from './bar/strings.en.json';
+
+/** The word for a restart, start or stop pressed in this Hub: the list learns of it later than the page that sent it. */
+function useRestartWord(computer?: ShellComputer) {
+  const power = useComputerPower();
+  const state = shownStateOf(computer);
+  const goesOn = computer && power.going(computer.id, state);
+  // A start that the list knows of too is said by the state's own word.
+  return goesOn && !(goesOn === 'start' && state === 'starting') ? power.word(goesOn) : null;
+}
 
 /** The name includes a confirmed state even when the narrow layout only draws its mark. */
 function ComputerState({ computer, id }: { computer?: ShellComputer; id: string }) {
   const state = shownStateOf(computer);
-  return state ? <ComputerStatePill state={state} wordId={id} wordClassName={s.stateText} /> : null;
+  const restart = useRestartWord(computer);
+  if (restart) return <StatusPill tone="info" dot><span id={id} className={s.stateText}>{restart}</span></StatusPill>;
+  return state ? <ComputerStatePill state={state} id={computer?.id} wordId={id}wordClassName={s.stateText} /> : null;
 }
 
 /** Where a listed computer runs, under its name: the country's flag, the city and the server's name. */
@@ -67,20 +87,30 @@ function ComputerPlace({ computer: c }: { computer: ShellComputer }) {
 function RowState({ computer, wordId, hidden }: { computer: ShellComputer; wordId?: string; hidden?: boolean }) {
   const states = useComputerStateWords(useShellData().computers.map(shownStateOf));
   const state = shownStateOf(computer);
+  const restart = useRestartWord(computer);
   if (!state) return null;
-  return <span className={s.running} aria-hidden={hidden || undefined}><ComputerStatePill state={state} columnLabels={states} wordId={wordId} /></span>;
+  return <span className={s.running} aria-hidden={hidden || undefined}>{restart
+    ? <StatusPill tone="info" dot columnLabels={states}><span id={wordId}>{restart}</span></StatusPill>
+    : <ComputerStatePill state={state} id={computer.id} columnLabels={states} wordId={wordId} />}</span>;
 }
 
 /** `link` with a query or hash added. */
 const withTail = (link: PageLink | null, tail: string): PageLink | null => (link ? { kind: 'hub', href: link.href + tail } : null);
 /** The computers page's Get a computer drawer (its `?get=1`). Null while this load hides Computers, and for a
  *  session that cannot create one (a token session never has the account capability; the drawer would not open). */
-const useGetComputerLink = (): PageLink | null => {
+export const useGetComputerLink = (): PageLink | null => {
   const link = withTail(usePageLink('computers'), '?get=1');
+  return useCan('account') ? link : null;
+};
+/** The plans' Get a server, which leads back to this page. Null where Get a computer is null for the same reasons. The
+ *  address is read where the link is drawn, in an open list, so a switcher does not follow every step of the page. */
+export const useGetServerLink = (): PageLink | null => {
+  const link = withTail(usePageLink('billing'), `?view=plans&get=servers&from=${encodeURIComponent(window.location.hash.slice(1) || '/overview')}`);
   return useCan('account') ? link : null;
 };
 /** The menu key of Get a computer (computer ids are hex: no clash). */
 const GET = 'hub:get-computer';
+const GET_SERVER = 'hub:get-server';
 /** The menu key of All computers: no computer shown. */
 const ALL = 'hub:all-computers';
 /** The menu key of Try again: read the computer list again after a read that failed. */
@@ -173,7 +203,7 @@ const NO_MATCH = 'hub:no-realm-match';
 const useNewRealmLink = (canSwitch: boolean): string | null => {
   const realms = useServedPageLink('realms');
   const can = useCan('account');
-  return realms && can && canSwitch ? realms.href : null;
+  return realms && can && canSwitch ? '/realms/new' : null;
 };
 
 /** The Realm limit as the realm menu shows it, for a session that may make realms: the use beside New realm ("1/5",
@@ -256,8 +286,18 @@ function RealmCount({ n }: { n: number }) {
   );
 }
 
+/** What can be done with realms besides choosing one (the top bar's realm list, bar/RealmPart.tsx); null: not offered here. */
+export function useRealmActions() {
+  const data = useShellData();
+  const share = useShareRealmLink(data.realms.find((r) => r.id === data.realmId)?.id);
+  const create = useNewRealmLink(!!data.setRealm);
+  const rename = useRenameRealms();
+  const limit = useRealmLimit();
+  return { share: data.realms.length ? share : null, create, rename: data.realms.length ? rename : null, limit };
+}
+
 /** Opens the realm menu with the current selection and realm actions. */
-export function RealmSwitcher() {
+export function RealmSwitcher({ trail = false, part, windowClass }: { trail?: boolean; /** The class of a part of the top bar's one field, in place of the trigger's own look; windowClass: of the list under it. */ part?: string; windowClass?: string } = {}) {
   const t = useStrings(strings);
   const data = useShellData();
   const current = data.realms.find((r) => r.id === data.realmId);
@@ -308,7 +348,8 @@ export function RealmSwitcher() {
     setQuery('');
   };
   // An account with no realm yet still gets the menu when it can make one.
-  if (data.realms.length === 0 && !newLink) return null;
+  const empty = data.realms.length === 0 && !newLink;
+  if (empty && !trail) return null;
   // While core checks a picked realm, the trigger keeps the realm the page shows (page actions still go there),
   // takes a busy mark, and its name says where the Hub is going. react-aria's Button passes no aria-busy, and
   // isPending would block it: a newer pick supersedes the running switch. The menu keeps the realm shown.
@@ -319,7 +360,7 @@ export function RealmSwitcher() {
   // row (virtual focus) React Aria would otherwise spend every Escape on the fixed selection and the menu could not close.
   const menu = (
     <Menu
-      className={s.menu}
+      className={cx(s.menu, mark.menu)}
       aria-label={t('top.realm')}
       selectionMode="single"
       selectedKeys={new Set([data.realmId])}
@@ -421,15 +462,18 @@ export function RealmSwitcher() {
       <AriaButton
         id={selfId}
         ref={keys}
-        className={cx(s.trigger, s.realmPart)}
+        data-topbar-picker=""
+        className={part ?? cx(s.trigger, s.realmPart)}
+        isDisabled={empty}
         {...labelInNameProps({ shownId, selfId, label })}
         data-hub-switch="realm"
+        data-realm-pending={trail && !current && data.realmId !== 'all' ? '' : undefined}
       >
         {current ? <span className={cx(s.realmDot, current.color && `rc-${current.color}`)} aria-hidden="true" /> : <Icon name="realm" size="sm" />}
         <span id={shownId} className={cx(s.triggerText, s.realmName)}>{shownRealmName(data, t('top.realmAll'), t('top.realmThis'))}</span>
         {going ? <SwitchBusy /> : <Icon name="chevron-down" size="sm" className={s.caret} />}
       </AriaButton>
-      <Popover className={s.popover} placement="bottom start">
+      <Popover className={cx(s.popover, windowClass)} placement="bottom start">
         {searchable ? (
           // The search row is the popover's first child, so it stays at the top of the scrolling list; the Menu keeps
           // its keys (arrows, Enter) through the field, and the first Escape clears the field, the next one closes.
@@ -464,14 +508,45 @@ export function RealmSwitcher() {
   );
 }
 
+/** Registers the computer switcher on screen, so Alt+C and a page's "Pick a computer" open it; in focus mode the chrome
+ *  comes back first. */
+export function useSwitcherOpener(shows: boolean): void {
+  useEffect(() => {
+    if (!shows) return undefined;
+    let frame = 0;
+    const off = addOpener(() => {
+      if (!chromeHidden()) return openVisibleSwitcher();
+      restoreChrome();
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(openVisibleSwitcher);
+    });
+    return () => {
+      off();
+      cancelAnimationFrame(frame);
+    };
+  }, [shows]);
+}
+
+/** Drawn by the open menu only, so its address is the one of now. */
+function GetServerItem() {
+  const t = useStrings(barStrings);
+  const link = useGetServerLink();
+  return link && <MenuItem id={GET_SERVER} href={link.href} className={s.item} textValue={t('computer.getServer')}>
+    <Icon name="host" size="sm" />
+    <span className={s.itemText}>{t('computer.getServer')}</span>
+  </MenuItem>;
+}
+
 /** Opens the computer menu and handles unavailable lists. */
-export function ComputerSwitcher() {
+export function ComputerSwitcher({ trail = false }: { trail?: boolean } = {}) {
   const t = useStrings(strings);
   const data = useShellData();
+  const lightOf = useComputerLight();
   const getLink = useGetComputerLink();
   const tk = useStrings(overlayStrings);
   const word = useComputerStateWord();
   const current = data.computers.find((c) => c.id === data.computerId);
+  const restart = useRestartWord(current);
   const any = data.computers.length > 0;
   // A list the shell does not know is never "No computers yet": it reads as loading, or as not loaded with Try
   // again. Listed computers win (a read of a known list running again). Try again, and the loading after it, keep
@@ -502,7 +577,7 @@ export function ComputerSwitcher() {
       cancelAnimationFrame(frame);
     };
   }, [shows]);
-  if (!shows) return null;
+  if (!shows && !trail) return null;
   const all = any && data.clearComputer !== undefined;
   const onAction = (k: Key) => {
     // Get a computer is a link (its href): nothing to do here.
@@ -517,22 +592,27 @@ export function ComputerSwitcher() {
   const realm = data.realmId === 'all' ? undefined : data.realms.find((r) => r.id === data.realmId);
   const place = current && flagged(current.flag, current.location);
   const location = [realm?.name, place].filter((f): f is string => !!f);
-  const state = shownStateOf(current);
+  const state = lightOf(shownStateOf(current), current?.id);
   const known = state !== undefined;
-  const facts = current ? [current.name, ...location, ...(state ? [word(state)] : [])] : [];
+  const facts = current ? [current.name, ...location, ...(state ? [restart ?? word(state)] : [])] : [];
   const trigger = (
     <AriaButton
       id={selfId}
+      data-topbar-picker=""
       className={cx(s.trigger, s.computerPart)}
+      isDisabled={!shows}
       {...labelInNameProps({ shownId: known ? `${textId} ${textId}-state` : textId, selfId, label: t('top.computer') })}
       aria-describedby={current && location.length ? tipId : undefined}
       ref={keys}
       data-hub-switch="computer"
     >
-      {current && <ComputerLetter name={current.name} color={current.color} />}
-      {current?.flag && (
+      {trail && state && <span className={s.stateDot} data-state={restart ? 'starting' : state}>
+        <span className={SR_ONLY} id={`${textId}-state`}>{restart ?? word(state)}</span>
+      </span>}
+      {!trail && current && <ComputerLetter name={current.name} color={current.color} />}
+      {!trail && current?.flag && (
         <span className={s.flag} aria-hidden="true">
-          <CountryFlag code={current.flag} />
+          <CountryFlag code={current.flag} quiet />
         </span>
       )}
       {/* Its own direction (dir="auto"), so a Latin name cut short in a right-to-left page loses its end, not its start. */}
@@ -541,7 +621,7 @@ export function ComputerSwitcher() {
           t(read === 'loading' ? 'top.computerLoading' : read === 'unknown' ? 'top.computerNotLoaded' : !any ? 'top.computerNoneYet' : data.computerId ? 'top.computerUnlisted' : 'top.computerAll')}
       </span>
       {known && ' '}
-      <ComputerState computer={current} id={`${textId}-state`} />
+      {!trail && <ComputerState computer={current} id={`${textId}-state`} />}
       {read === 'loading' ? <ListBusy /> : <Icon name="chevron-down" size="sm" className={s.caret} />}
       {current && (
         <span id={tipId} className={SR_ONLY}>
@@ -563,7 +643,7 @@ export function ComputerSwitcher() {
             none is: a shown computer missing from the list checks nothing); Get a computer sits in the footer, a section
             without selection: a plain item. */}
         <Menu
-          className={s.menu}
+          className={cx(s.menu, mark.menu)}
           aria-label={t('top.computer')}
           selectionMode="single"
           selectedKeys={new Set([data.computerId ?? ALL])}
@@ -620,6 +700,7 @@ export function ComputerSwitcher() {
                 <Icon name="plus" size="sm" />
                 <span className={s.itemText}>{t('top.getComputer')}</span>
               </MenuItem>
+              <GetServerItem />
             </MenuSection>
           )}
         </Menu>
@@ -640,8 +721,12 @@ function LockNowItem({ label }: { label: string }) {
   );
 }
 
-/** Each look's name in the Style rows (shell/looks.ts). */
+/** Each look's name, beside the Look row (shell/looks.ts). */
 const LOOK_LABEL = {
+  objects: 'look.objects',
+  precise: 'look.precise',
+  ink: 'look.ink',
+  tonal: 'look.tonal',
   hoody: 'look.hoody',
   console: 'look.console',
   paper: 'look.paper',
@@ -652,88 +737,8 @@ const LOOK_LABEL = {
 } as const satisfies Record<LookName, keyof typeof strings>;
 /** The account menu's rows are outlines, as Billing and Performance mode: a page's solid mark stays with the side bar. */
 const PAGE_ROW_ICON: Readonly<Record<string, IconName>> = { support: 'message', keys: 'key', vault: 'lock' };
-/** Each look's icon in the Style rows, so their names line up with the theme rows' (an icon before each name). */
-const LOOK_ICON = {
-  hoody: 'logo',
-  console: 'terminal',
-  paper: 'notes',
-  aurora: 'sprout',
-  swiss: 'columns',
-  studio: 'pen',
-  fresh: 'globe',
-} as const satisfies Record<LookName, IconName>;
-/** A look row's menu key: the look's name behind a prefix, so it never meets the account menu's own keys. */
-const LOOK_ITEM = 'look-';
-/** The menu key of the Style row (it opens the looks) and of the in-place list's Back row. */
-const STYLE = 'style';
-const STYLE_BACK = 'style-back';
-/** A token's length in px as the page draws it (kit/tokens.css); NaN when it is not drawn or not a px length. */
-function tokenPx(name: string): number {
-  const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-  return /^\d+(\.\d+)?px$/.test(v) ? parseFloat(v) : NaN;
-}
-/**
- * Where the looks open in place of the menu's rows rather than in a submenu beside it: below the width of the account
- * menu (--popover-w) and the submenu (--popover-w-sm) side by side, with a --sp-5 margin at each window edge (640 px
- * with today's tokens); a submenu there would overlap the menu or be cut off. A phone is inside it. Read from the
- * tokens the two menus are drawn with, in px as they are, so it moves with them and not with the browser's font size
- * (an em query would). None of them is a token a look sets (kit/theme/geometry.ts KEPT_GEOMETRY). Where they are not
- * drawn (no stylesheet), a query that never matches: the submenu.
- */
-function styleInPlaceQuery(): string {
-  if (typeof document === 'undefined' || typeof getComputedStyle !== 'function') return 'not all';
-  const need = tokenPx('--popover-w') + tokenPx('--popover-w-sm') + 2 * tokenPx('--sp-5');
-  return Number.isFinite(need) ? `(width < ${need}px)` : 'not all';
-}
-
-/** The looks, one checked row each (the current one carries the check), for the Style submenu and the in-place list. */
-function LookRows({ current }: { current: LookName }) {
-  const t = useStrings(strings);
-  return OFFERED.map((look) => (
-    <MenuItem key={look} id={LOOK_ITEM + look} className={s.item} textValue={t(LOOK_LABEL[look])}>
-      <Icon name={LOOK_ICON[look]} size="sm" />
-      <span className={s.itemText}>{t(LOOK_LABEL[look])}</span>
-      {current === look && (
-        <span className={s.check}>
-          <Icon name="check" size="sm" />
-        </span>
-      )}
-    </MenuItem>
-  ));
-}
-
-/**
- * The Style submenu's looks, drawn when the submenu opens. The focus goes into them (React Aria's own autoFocus, landing
- * on the checked look), so Escape closes the looks alone and the arrows move through them: for a press, and for a
- * hover's open unless a key was pressed after the hover began and the focus is on another row (its open comes 200 ms
- * late). Then the focus goes back to that row once React Aria's popover has taken it, and React Aria closes the looks
- * (a focus on another row of the menu closes an open submenu). A key's open is React Aria's own (it focuses the looks).
- */
-function StyleSubmenu({ byPress, keyedSinceHover, current, onPick }: { byPress: boolean; keyedSinceHover: boolean; current: LookName; onPick: (keys: 'all' | Set<Key>) => void }) {
-  const t = useStrings(strings);
-  // Read once, as the looks open: where the focus is then, and whether the keys moved it since the hover began.
-  const [opened] = useState(() => {
-    const at = typeof document === 'undefined' ? null : document.activeElement;
-    const onStyle = at instanceof HTMLElement && at.dataset.key === STYLE;
-    const keysMoved = !byPress && !onStyle && keyedSinceHover && at instanceof HTMLElement && !!at.closest('[role="menu"]');
-    return { at: keysMoved ? at : null, focusIn: !keysMoved };
-  });
-  useEffect(() => {
-    const at = opened.at;
-    if (!at) return;
-    const id = window.setTimeout(() => {
-      if (at.isConnected && document.activeElement !== at) at.focus();
-    }, 0);
-    return () => window.clearTimeout(id);
-  }, [opened]);
-  const focusIn = opened.focusIn;
-  return (
-    // eslint-disable-next-line jsx-a11y/no-autofocus -- a submenu takes the focus it was opened for, as a key gives it
-    <Menu className={s.menu} aria-label={t('account.style')} autoFocus={focusIn ? 'first' : undefined} selectionMode="single" disallowEmptySelection selectedKeys={[LOOK_ITEM + current]} onSelectionChange={onPick}>
-      <LookRows current={current} />
-    </Menu>
-  );
-}
+/** The menu key of the Look row: it opens the looks (kit/look) where the menu stood. */
+const LOOK_ROW = 'look';
 
 /** Collects account links, preferences and session actions in one menu. */
 // ---- the Theme rows (under Appearance; web only, the terminal draws Full natively) ----
@@ -799,7 +804,7 @@ function ThemeRows() {
       >
         <Header className={s.menuHead}>{t('readyTheme.head')}</Header>
         {rows.map((r) => (
-          <MenuItem key={r.id} id={READY_KEY + r.id} className={s.item} textValue={r.label} isDisabled={sw.busy || previewing}>
+          <MenuItem key={r.id} id={READY_KEY + r.id} className={cx(s.item, mark.ofMenu)} textValue={r.label} isDisabled={sw.busy || previewing}>
             <Icon name={r.icon} size="sm" />
             {/* The line under the name, not beside it: beside, a long translation left the name one letter wide on a phone. */}
             <span className={s.itemText}>
@@ -818,7 +823,7 @@ function ThemeRows() {
       </MenuSection>
       {status && (
         <MenuSection aria-label={t('readyTheme.head')}>
-          <MenuItem id="theme-row" className={s.item} textValue={status.text} isDisabled={!status.act} onAction={status.act ?? undefined} data-hub-theme-row={status.kind}>
+          <MenuItem id="theme-row" className={cx(s.item, mark.ofMenu)} textValue={status.text} isDisabled={!status.act} onAction={status.act ?? undefined} data-hub-theme-row={status.kind}>
             <Icon name={status.icon} size="sm" />
             <span className={s.itemText}>{status.text}</span>
           </MenuItem>
@@ -842,7 +847,7 @@ function OwnThemeReset() {
     window.location.assign(resetHref());
   };
   return (
-    <MenuItem id="reset-theme" className={s.item} textValue={t('palette.resetTheme')} onAction={reset}>
+    <MenuItem id="reset-theme" className={cx(s.item, mark.ofMenu)} textValue={t('palette.resetTheme')} onAction={reset}>
       <Icon name="reload" size="sm" />
       <span className={s.itemText}>{t('palette.resetTheme')}</span>
     </MenuItem>
@@ -880,6 +885,11 @@ function themeStatus(row: SwitchRow | null, busy: boolean, t: Translate<typeof s
   return null;
 }
 
+/** The rows of a build with ready-made or own themes, here and in account/PersonMenu.tsx; nothing in any other build. */
+export function AccountThemes(): ReactElement | null {
+  return <>{__HUB_READY_THEMES__ && <ThemeRows />}{__HUB_DESIGNER__ && <OwnThemeReset />}</>;
+}
+
 /** The AI row of a menu whose bar has no AI button. `note`: what the button says beside its word (a chat that waits for an
  *  answer, how many run). While the menu is closed the bar says beside its button that a chat waits (TopBar.tsx). */
 export interface AskRow {
@@ -891,91 +901,29 @@ export interface AskRow {
  *  way to Skills / SDK, whose button its bar has no room for: one row to the guide's section. `onSearch`, `ask` and
  *  `context`: one row each, the first ones, for the search, AI, and the realm and the computer, in a design whose bar leaves
  *  them out; the last opens PhoneContext's sheet. */
-export function AccountMenu({ onOpenShortcuts, compact, social, skills, context, onSearch, ask }: { onOpenShortcuts?: () => void; compact?: boolean; social?: boolean; skills?: boolean; context?: boolean; onSearch?: () => void; ask?: AskRow }) {
+interface AccountMenuProps {
+  onOpenShortcuts?: () => void;
+  compact?: boolean;
+  social?: boolean;
+  skills?: boolean;
+  context?: boolean;
+  onSearch?: () => void;
+  ask?: AskRow;
+  parts?: { actions: boolean; brand: boolean };
+}
+
+/** The account menu of a design with the classic top bar (TopBar.tsx). The Hub's own is account/PersonMenu.tsx. */
+export function AccountMenu({ onOpenShortcuts, compact, social, skills, context, onSearch, ask, parts }: AccountMenuProps) {
   const t = useStrings(strings);
-  const tkit = useStrings(kitStrings);
+  const ta = useStrings(accountStrings);
+  const anchor = useRef<HTMLButtonElement>(null);
+  // The looks (shell/looks.ts) sit behind one Look row under Appearance, naming the current look: it closes the menu and opens
+  // the choice Home has too (kit/look), with a small picture of each look, on every width.
+  const [looks, setLooks] = useState(false);
   const data = useShellData();
   const prefs = useShellPrefs();
   const perf = usePerf();
   const tp = useStrings(perfStrings);
-  const { direction } = useLocale();
-  // The looks (shell/looks.ts) sit behind one Style row under Appearance, naming the current look. On a wide window it
-  // opens React Aria's submenu beside the menu (ArrowRight, Enter or a hover open it; ArrowLeft or Escape close it and
-  // focus the Style row again). A narrow one (styleInPlaceQuery, phones too) has no room beside the menu: the row swaps
-  // the menu's rows for a Back row and the looks, in the same popover; Back, Escape or ArrowLeft (ArrowRight right to
-  // left) swap them back and focus Style.
-  const [inPlaceQuery] = useState(styleInPlaceQuery);
-  const inPlace = useMedia(inPlaceQuery);
-  const [pane, setPane] = useState<'menu' | 'style'>('menu');
-  // A window that turns wide or narrow while the menu is open starts again from the menu's rows (a list opened in place
-  // is not shown again when it turns narrow once more).
-  const [paneWidth, setPaneWidth] = useState(inPlace);
-  // The row the rows drawn next take focus on: Back when the looks come in, Style when the menu comes back.
-  const focusNext = useRef<string | null>(null);
-  if (paneWidth !== inPlace) {
-    setPaneWidth(inPlace);
-    // The looks were in place: the menu's rows come back on Style (else React Aria's first focus of the menu drawn
-    // again, its first or last row, would stand).
-    if (pane === 'style') focusNext.current = STYLE;
-    setPane('menu');
-  }
-  const stylePane = inPlace && pane === 'style';
-  const paneRef = useRef<HTMLDivElement>(null);
-  const styleNameId = useId();
-  // Whether a key was pressed in the menu since a hover on the Style row began (StyleSubmenu: a hover's late open).
-  const [keyedSinceHover, setKeyedSinceHover] = useState(false);
-  useEffect(() => {
-    const key = focusNext.current;
-    if (key === null) return;
-    focusNext.current = null;
-    // After React Aria's own first focus of the rows drawn again (no autoFocus: the effect moves it, as kit menus do).
-    const id = window.setTimeout(() => paneRef.current?.querySelector<HTMLElement>(`[data-key="${key}"]`)?.focus(), 0);
-    return () => window.clearTimeout(id);
-  }, [stylePane]);
-  // A window turning narrow or wide with the menu open swaps the submenu for the in-place row (or the list for the
-  // menu's rows) and drops the focus with the rows it was on: it goes back to the Style row, so the keys still work.
-  // (On the first draw the menu is closed: no rows, nothing to do.)
-  useEffect(() => {
-    const id = window.setTimeout(() => {
-      const box = paneRef.current;
-      if (!box) return;
-      const at = document.activeElement;
-      if (at && at !== document.body && box.contains(at)) return;
-      box.querySelector<HTMLElement>(`[data-key="${STYLE}"]`)?.focus();
-    }, 0);
-    return () => window.clearTimeout(id);
-  }, [inPlace]);
-  const showLooks = () => {
-    focusNext.current = STYLE_BACK;
-    setPane('style');
-  };
-  const showMenu = () => {
-    focusNext.current = STYLE;
-    setPane('menu');
-  };
-  const pickLook = (keys: 'all' | Set<Key>) => {
-    const k = keys === 'all' ? undefined : [...keys][0];
-    const look = typeof k === 'string' && k.startsWith(LOOK_ITEM) ? OFFERED.find((l) => LOOK_ITEM + l === k) : undefined;
-    if (look) prefs.setLook(look);
-  };
-  const backKey = direction === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
-  const openKey = direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
-  // The in-place list's keys: Escape and the back arrow go back to the menu instead of closing it; on the Style row the
-  // forward arrow opens the list, as the submenu's does.
-  const onPaneKey = (e: KeyboardEvent<HTMLElement>) => {
-    if (!keyedSinceHover) setKeyedSinceHover(true);
-    if (!inPlace) return;
-    const onStyle = e.target instanceof HTMLElement && e.target.dataset.key === STYLE;
-    if (pane === 'style' && (e.key === 'Escape' || e.key === backKey)) {
-      e.preventDefault();
-      e.stopPropagation();
-      showMenu();
-    } else if (pane === 'menu' && onStyle && e.key === openKey) {
-      e.preventDefault();
-      e.stopPropagation();
-      showLooks();
-    }
-  };
   const initial = initials(data.account?.name);
   // Each entry is a link (its href, routed by the Hub); a page this load hides has no entry.
   const settingsLink = usePageLink('account');
@@ -992,7 +940,13 @@ export function AccountMenu({ onOpenShortcuts, compact, social, skills, context,
   const demo = useServedPage('demo');
   const own = [keys, vault, demo].filter((p) => !!p);
   const hasOwn = !!settingsLink || !!billingLink || !!earnLink || own.length > 0;
-  const hasHelp = !!connectLink || !!support || !!social;
+  /** A place of Hoody's outside the Hub, in a new tab. */
+  const outside = (id: string, href: string, icon: IconName, label: string) => (
+    <MenuItem key={id} id={id} href={href} target="_blank" rel="noopener noreferrer" className={s.item} textValue={label}>
+      <Icon name={icon} size="sm" />
+      <span className={s.itemText}>{label}</span>
+    </MenuItem>
+  );
   /** A served page's own row: its nav label and icon. */
   const pageRow = (page: NonNullable<typeof support>) => {
     const label = makeT(page.strings)(page.nav?.label ?? page.title);
@@ -1010,81 +964,30 @@ export function AccountMenu({ onOpenShortcuts, compact, social, skills, context,
     else if (k === CONTEXT) openComputerSwitcher();
     else if (k === SEARCH_ROW) onSearch?.();
     else if (k === ASK_ROW) ask?.onPress();
+    else if (k === LOOK_ROW) setLooks(true);
     else if (k === 'lock') lockNow();
     else if (k === 'keys') onOpenShortcuts?.();
   };
-  // The Style row: the current look's icon and name, and the chevron of a row that opens more rows. Named "Style" (so
-  // is the submenu it opens, named by its row), the look's name its description (muted, as a row's second line is).
-  // In a submenu React Aria marks it as opening a menu; in place it says so itself, and opens the list on a press (a row
-  // marked so runs no menu action: React Aria leaves it to the submenu).
-  const styleRowParts = (
-    <>
-      <Icon name={LOOK_ICON[prefs.look]} size="sm" />
-      <span className={s.itemText}>{t('account.style')}</span>
-      <Text slot="description" className={cx(s.itemSub, s.itemValue)}>
-        {t(LOOK_LABEL[prefs.look])}
-      </Text>
-      <Icon name="chevron-right" size="sm" tone="muted" />
-    </>
-  );
-  // Whether a press opened the submenu (a click, a tap or a key; StyleSubmenu puts the focus in the looks for one). A
-  // hover starting on the row forgets an earlier press. Each press draws the looks afresh (`n`, their key), so a press
-  // on looks a hover already opened still puts the focus in them.
-  const [stylePress, setStylePress] = useState({ n: 0, on: false });
-  const styleRow = inPlace ? (
-    <MenuItem id={STYLE} className={s.item} aria-label={t('account.style')} textValue={t('account.style')} aria-haspopup="menu" aria-expanded="false" onPress={showLooks}>
-      {styleRowParts}
-    </MenuItem>
-  ) : (
-    <MenuItem id={STYLE} className={s.item} aria-label={t('account.style')} textValue={t('account.style')} onPress={() => setStylePress((p) => ({ n: p.n + 1, on: true }))} onHoverStart={() => {
-      setKeyedSinceHover(false);
-      setStylePress((p) => (p.on ? { n: p.n, on: false } : p));
-    }}>
-      {styleRowParts}
-    </MenuItem>
-  );
-  // The in-place list of looks, in place of the menu's rows: Back first, then the looks under the Style title. Named
-  // Style by a hidden line (the menu trigger would name it Account menu).
-  const lookList = (
-    <Menu key="style" className={s.menu} aria-labelledby={styleNameId} onAction={(k) => { if (k === STYLE_BACK) showMenu(); }}>
-      <MenuItem id={STYLE_BACK} className={s.item} textValue={tkit('action.back')} shouldCloseOnSelect={false}>
-        <Icon name="chevron-left" size="sm" />
-        <span className={s.itemText}>{tkit('action.back')}</span>
-      </MenuItem>
-      <MenuSection selectionMode="single" disallowEmptySelection selectedKeys={[LOOK_ITEM + prefs.look]} onSelectionChange={pickLook}>
-        <Header className={s.menuHead}>{t('account.style')}</Header>
-        <LookRows current={prefs.look} />
-      </MenuSection>
-    </Menu>
-  );
   return (
-    <MenuTrigger onOpenChange={(open) => { if (!open) setPane('menu'); }}>
+    <>
+    <MenuTrigger>
       {/* Where the bar has no switchers this button stands in for them: the focus of a cancelled realm switch lands here. */}
-      <AriaButton className={s.avatarBtn} aria-label={t('top.account')}>
+      <AriaButton ref={anchor} className={cx(s.avatarBtn)} aria-label={t('top.account')}>
         <span className={s.avatar} aria-hidden="true" data-hub-switch={context ? 'menu' : undefined}>
           {initial}
         </span>
         {!compact && <Icon name="chevron-down" size="sm" />}
       </AriaButton>
       <Popover className={cx(s.popover, s.accountPop)} placement="bottom end">
-        {/* The rows' own box (no box of its own on the page: display contents), for the in-place list's keys and focus. */}
-        <div ref={paneRef} className={s.pane} onKeyDownCapture={onPaneKey}>
-        {stylePane && (
-          <span id={styleNameId} hidden>
-            {t('account.style')}
-          </span>
-        )}
-        {stylePane && lookList}
         {/* The name/email head opens Account: the menu's first item, named by the name and
             described by the email. A load that hides Account keeps it a plain heading above the menu. */}
-        {!stylePane && data.account && !settingsLink && (
+        {data.account && !settingsLink && (
           <div className={s.accountHead}>
             <strong className={s.accountName}>{data.account.name}</strong>
             {data.account.detail && <span className={s.itemSub}>{data.account.detail}</span>}
           </div>
         )}
-        {!stylePane && (
-        <Menu key="menu" className={s.menu} aria-label={t('top.account')} onAction={onAction}>
+        <Menu className={cx(s.menu, mark.menu)} aria-label={t('top.account')} onAction={onAction}>
           {data.account && settingsLink && (
             <MenuItem id="head" href={settingsLink.href} className={cx(s.item, s.accountHeadItem)} textValue={data.account.name}>
               <span className={s.avatar} aria-hidden="true">{initial}</span>
@@ -1099,75 +1002,6 @@ export function AccountMenu({ onOpenShortcuts, compact, social, skills, context,
             </MenuItem>
           )}
           {data.account && settingsLink && <Separator className={s.separator} />}
-          {/* What the bar of this design leaves out, each with the key that opens it from anywhere. */}
-          {onSearch && (
-            <MenuItem id={SEARCH_ROW} className={s.item} textValue={t('top.search')}>
-              <Icon name="search" size="sm" />
-              <Text slot="label" className={s.itemText}>{t('top.search')}</Text>
-              <Shortcut keys="Mod+K" aria-hidden />
-            </MenuItem>
-          )}
-          {ask && (
-            <MenuItem id={ASK_ROW} className={s.item} textValue={t('top.ask')}>
-              <Icon name="sparkle" size="sm" />
-              <Text slot="label" className={s.itemText}>{t('top.ask')}</Text>
-              {ask.note && <Text slot="description" className={cx(s.itemSub, s.itemValue)}>{ask.note}</Text>}
-              <Shortcut keys="Mod+J" aria-hidden />
-            </MenuItem>
-          )}
-          {/* The realm and the computer, naming the one shown as the phone's chip does (a computer, else the realm). */}
-          {switches && (
-            <MenuItem id={CONTEXT} className={s.item} textValue={t('top.context')}>
-              <Icon name="realm" size="sm" />
-              <Text slot="label" className={s.itemText}>{t('top.context')}</Text>
-              <Text slot="description" className={cx(s.itemSub, s.itemValue)}>
-                {data.computers.find((c) => c.id === data.computerId)?.name ?? shownRealmName(data, t('top.realmAll'), t('top.realmThis'))}
-              </Text>
-            </MenuItem>
-          )}
-          {(switches || onSearch || ask) && <Separator className={s.separator} />}
-          {settingsLink && (
-            <MenuItem id="settings" href={settingsLink.href} className={s.item}>
-              <Icon name="account" size="sm" />
-              <span className={s.itemText}>{t('account.settings')}</span>
-            </MenuItem>
-          )}
-          {billingLink && (
-            <MenuItem id="billing" href={billingLink.href} className={s.item}>
-              <Icon name="wallet" size="sm" />
-              <span className={s.itemText}>{t('account.billing')}</span>
-            </MenuItem>
-          )}
-          {earnLink && (
-            <MenuItem id="earn" href={earnLink.href} className={s.item} textValue={t('account.earn')}>
-              <Icon name="gift" size="sm" />
-              <span className={s.itemText}>{t('account.earn')}</span>
-            </MenuItem>
-          )}
-          {own.map(pageRow)}
-          {/* What belongs to the account stands first; how to connect and where to ask follow in a block of their own. */}
-          {hasOwn && hasHelp && <Separator className={s.separator} />}
-          {connectLink && (
-            <MenuItem id="connect" href={connectLink.href} className={s.item} textValue={t('account.connect')}>
-              <Icon name="link" size="sm" />
-              <span className={s.itemText}>{t('account.connect')}</span>
-            </MenuItem>
-          )}
-          {skillsLink && (
-            <MenuItem id="skills" href={skillsLink.href} className={s.item} textValue={t('account.skills')}>
-              <Icon name="skill" size="sm" />
-              <span className={s.itemText}>{t('account.skills')}</span>
-            </MenuItem>
-          )}
-          {support && pageRow(support)}
-          {/* Hoody on X and GitHub, only while the bar has no room for their marks; each opens in a new tab. */}
-          {social && SOCIAL.map((x) => (
-            <MenuItem key={x.id} id={`social-${x.id}`} href={x.href} target="_blank" rel="noopener noreferrer" className={s.item} textValue={t(x.label)}>
-              <Icon name={x.icon} size="sm" />
-              <span className={s.itemText}>{t(x.label)}</span>
-            </MenuItem>
-          ))}
-          {(hasOwn || hasHelp) && <Separator className={s.separator} />}
           {/* The theme: one of Light, Dark and System, framed as chosen (System when nothing is saved). Three tiles in one
               row; the arrow keys still go through them one by one, as through the menu's other items. */}
           <MenuSection
@@ -1195,24 +1029,87 @@ export function AccountMenu({ onOpenShortcuts, compact, social, skills, context,
               <span>{t('theme.system')}</span>
             </MenuItem>
           </MenuSection>
+          {/* What the bar of this design leaves out, each with the key that opens it from anywhere. */}
+          {onSearch && (
+            <MenuItem id={SEARCH_ROW} className={s.item} textValue={t('top.search')}>
+              <Icon name="search" size="sm" />
+              <Text slot="label" className={s.itemText}>{t('top.search')}</Text>
+              <Shortcut keys="Mod+K" aria-hidden />
+            </MenuItem>
+          )}
+          {ask && (
+            <MenuItem id={ASK_ROW} className={s.item} textValue={t('top.ask')}>
+              <Icon name="sparkle" size="sm" />
+              <Text slot="label" className={s.itemText}>{t('top.ask')}</Text>
+              {ask.note && <Text slot="description" className={cx(s.itemSub, s.itemValue)}>{ask.note}</Text>}
+              <Shortcut keys="Mod+J" aria-hidden />
+            </MenuItem>
+          )}
+          {/* The realm and the computer, naming the one shown as the phone's chip does (a computer, else the realm). */}
+          {switches && (
+            <MenuItem id={CONTEXT} className={s.item} textValue={t('top.context')}>
+              <Icon name="realm" size="sm" />
+              <Text slot="label" className={s.itemText}>{t('top.context')}</Text>
+              <Text slot="description" className={cx(s.itemSub, s.itemValue)}>
+                {data.computers.find((c) => c.id === data.computerId)?.name ?? shownRealmName(data, t('top.realmAll'), t('top.realmThis'))}
+              </Text>
+            </MenuItem>
+          )}
+          {(switches || onSearch || ask) && <Separator className={s.separator} />}
+          {/* The look (shell/looks.ts): one row with the current look's name, after what the bar leaves out. Shown once there is a
+              look besides the default. Web only: the terminal's menu has no theme or Look rows. */}
+          {OFFERED.length > 1 && (
+            <MenuItem id={LOOK_ROW} className={s.item} aria-label={t('account.style')} textValue={t('account.style')}>
+              <Icon name="sliders" size="sm" />
+              <span className={s.itemText}>{t('account.style')}</span>
+              <Text slot="description" className={cx(s.itemSub, s.itemValue)}>
+                {t(LOOK_LABEL[prefs.look])}
+              </Text>
+              <Icon name="chevron-right" size="sm" tone="muted" />
+            </MenuItem>
+          )}
+          {settingsLink && (
+            <MenuItem id="settings" href={settingsLink.href} className={s.item}>
+              <Icon name="account" size="sm" />
+              <span className={s.itemText}>{t('account.settings')}</span>
+            </MenuItem>
+          )}
+          {billingLink && (
+            <MenuItem id="billing" href={billingLink.href} className={s.item}>
+              <Icon name="wallet" size="sm" />
+              <span className={s.itemText}>{t('account.billing')}</span>
+            </MenuItem>
+          )}
+          {earnLink && (
+            <MenuItem id="earn" href={earnLink.href} className={s.item} textValue={t('account.earn')}>
+              <Icon name="gift" size="sm" />
+              <span className={s.itemText}>{t('account.earn')}</span>
+            </MenuItem>
+          )}
+          {own.map(pageRow)}
+          {/* What belongs to the account stands first; how to connect and where to ask follow in a block of their own. */}
+          {hasOwn && <Separator className={s.separator} />}
+          {connectLink && (
+            <MenuItem id="connect" href={connectLink.href} className={s.item} textValue={t('account.connect')}>
+              <Icon name="link" size="sm" />
+              <span className={s.itemText}>{t('account.connect')}</span>
+            </MenuItem>
+          )}
+          {skillsLink && (
+            <MenuItem id="skills" href={skillsLink.href} className={s.item} textValue={t('account.skills')}>
+              <Icon name="skill" size="sm" />
+              <span className={s.itemText}>{t('account.skills')}</span>
+            </MenuItem>
+          )}
+          {support && pageRow(support)}
+          {outside('docs', HOODY_DOCS, 'book', ta('docs'))}
+          {outside('news', HOODY_NEWS, 'sparkle', ta('news'))}
+          {/* Hoody on X and GitHub, only while the bar has no room for their marks. */}
+          {social && SOCIAL.map((x) => outside(`social-${x.id}`, x.href, x.icon, t(x.label)))}
+          <Separator className={s.separator} />
           {/* The account's ready-made theme (Full Hub, Simple) and its one status row (ThemeRows above); none in a Hub
               built without ready-made themes (__HUB_READY_THEMES__ off: the menu is a Hub's that never had them). */}
-          {__HUB_READY_THEMES__ && <ThemeRows />}
-          {__HUB_DESIGNER__ && <OwnThemeReset />}
-          {/* The look (shell/looks.ts): one Style row under the theme rows, naming the current look (Hoody when nothing
-              is saved); it opens the offered looks, the current one checked. Shown once there is a look besides the
-              default. Web only: the terminal's menu has no theme or Style rows. */}
-          {OFFERED.length > 1 &&
-            (inPlace ? (
-              styleRow
-            ) : (
-              <SubmenuTrigger>
-                {styleRow}
-                <Popover className={s.popover}>
-                  <StyleSubmenu key={stylePress.n} byPress={stylePress.on} keyedSinceHover={keyedSinceHover} current={prefs.look} onPick={pickLook} />
-                </Popover>
-              </SubmenuTrigger>
-            ))}
+          <AccountThemes />
           {/* Performance mode: a checkbox item, on or off for this browser; a toast says which. */}
           <MenuSection
             selectionMode="multiple"
@@ -1237,10 +1134,14 @@ export function AccountMenu({ onOpenShortcuts, compact, social, skills, context,
             <span className={s.itemText}>{t('account.signOut')}</span>
           </MenuItem>
         </Menu>
-        )}
-        </div>
+        {/* These parts have their own triggers, outside the menu's keyboard collection. */}
+        {parts && <div className={s.resources}>
+          <TopBarParts {...parts} />
+        </div>}
       </Popover>
     </MenuTrigger>
+    <LookPopover anchor={anchor} isOpen={looks} onOpenChange={setLooks} placement="bottom end" />
+    </>
   );
 }
 
@@ -1250,17 +1151,24 @@ export function AccountMenu({ onOpenShortcuts, compact, social, skills, context,
  * Tapping opens a full-screen sheet with two sections, Realm then Computer.
  * `inMenu`: a design whose bar has no switchers. No chip then, at any width: the sheet alone, opened by the account
  * menu's row, by a page's Pick a computer and by Alt+R and Alt+C; on a window wider than a phone it is a panel at the side.
+ * `alone`: no other switcher is mounted beside the chip, so the chip itself answers a page's Pick a computer.
  */
-export function PhoneContext({ inMenu = false }: { inMenu?: boolean }) {
-  const t = useStrings(strings);
+export function PhoneContext({ inMenu = false, alone = false }: { inMenu?: boolean; alone?: boolean }) {
+  const t = useStrings(strings), help = useStrings(helpStrings);
   const data = useShellData();
   const uid = useId();
   const shownId = useId();
   const selfId = useId();
-  const [open, setOpen] = useState(false);
+  const switching = useSwitchHere();
+  const [local, setLocal] = useState(false);
+  const [linked, setLinked] = useWindow('context');
+  const open = local || linked;
+  const setOpen = linked ? setLinked : setLocal;
   // The realm whose list Try again last read again from this sheet.
   const [retriedIn, setRetriedIn] = useState<string | null>(null);
   const getLink = useGetComputerLink();
+  const serverLink = useGetServerLink();
+  const barWord = useStrings(barStrings);
   const realm = data.realms.find((r) => r.id === data.realmId);
   const computer = data.computers.find((c) => c.id === data.computerId);
   // Without a computer the chip names the realm, by the top bar's one rule (shownRealmName): never "All realms" for a
@@ -1292,6 +1200,8 @@ export function PhoneContext({ inMenu = false }: { inMenu?: boolean }) {
     opens.current = openSheet;
   });
   useEffect(() => (inMenu && shows ? addOpener(() => opens.current(), true) : undefined), [inMenu, shows]);
+  // Offered to pages only where the sheet has a computer, a way to one, or a list to read again.
+  useSwitcherOpener(alone && !inMenu && (data.computers.length > 0 || !!getLink || !!(listRead && data.retryComputers)));
   if (!shows) return null;
   const retryHere = () => {
     setRetriedIn(data.realmId);
@@ -1302,7 +1212,7 @@ export function PhoneContext({ inMenu = false }: { inMenu?: boolean }) {
     setOpen(false);
   };
   const pick = (fn: ((id: string) => void) | undefined, id: string) => {
-    fn?.(id);
+    switching(() => fn?.(id));
     setOpen(false);
   };
   return (
@@ -1320,7 +1230,7 @@ export function PhoneContext({ inMenu = false }: { inMenu?: boolean }) {
           {computer && <ComputerLetter name={computer.name} color={computer.color} className={s.chipLetter} />}
           {computer?.flag && (
             <span className={s.flag} aria-hidden="true">
-              <CountryFlag code={computer.flag} />
+              <CountryFlag code={computer.flag} quiet />
             </span>
           )}
           <span id={shownId} dir="auto" className={cx(s.triggerText, s.computerName)}>{computer?.name ?? realmName}</span>
@@ -1340,6 +1250,7 @@ export function PhoneContext({ inMenu = false }: { inMenu?: boolean }) {
             </header>
             <div className={s.sheetBody}>
               <h3 className={s.menuHead}>{t('top.realm')}</h3>
+              <RealmHelp sheet onFollow={() => setOpen(false)} />
               <ul className={s.sheetList}>
                 {data.setRealm && data.realms.length > 0 && (
                   <li>
@@ -1352,18 +1263,21 @@ export function PhoneContext({ inMenu = false }: { inMenu?: boolean }) {
                 )}
                 {data.realms.map((r) => {
                   const counted = typeof r.computers === 'number';
+                  // A shared access has one realm and no list to count from: nothing is on its way, so nothing is said.
+                  const uncounted = !counted && !!data.setRealm;
                   return (
                     <li key={r.id}>
                       <AriaButton
                         className={cx(s.sheetItem, r.id === data.realmId && s.sheetCurrent)}
                         aria-current={r.id === data.realmId ? 'true' : undefined}
-                        aria-labelledby={counted ? `${uid}-n-${r.id}` : undefined}
-                        aria-describedby={counted ? `${uid}-c-${r.id}` : undefined}
+                        aria-labelledby={`${uid}-n-${r.id}`}
+                        aria-describedby={counted || uncounted ? `${uid}-c-${r.id}` : undefined}
                         onPress={() => pick(data.setRealm, r.id)}
                       >
                         <span className={cx(s.realmDot, r.color && `rc-${r.color}`)} aria-hidden="true" />
-                        <span className={s.itemText} id={`${uid}-n-${r.id}`}>
-                          {r.name}
+                        <span className={s.itemText}>
+                          <span id={`${uid}-n-${r.id}`}>{r.name}</span>
+                          {uncounted && <span className={s.itemSub} id={`${uid}-c-${r.id}`}>{help('uncounted')}</span>}
                         </span>
                         {counted && (
                           <span className={s.itemCount} id={`${uid}-c-${r.id}`}>
@@ -1398,7 +1312,7 @@ export function PhoneContext({ inMenu = false }: { inMenu?: boolean }) {
                       className={cx(s.sheetItem, !data.computerId && s.sheetCurrent)}
                       aria-current={data.computerId ? undefined : 'true'}
                       onPress={() => {
-                        data.clearComputer?.();
+                        switching(() => data.clearComputer?.());
                         setOpen(false);
                       }}
                     >
@@ -1409,20 +1323,14 @@ export function PhoneContext({ inMenu = false }: { inMenu?: boolean }) {
                   </li>
                 )}
                 {data.computers.map((c) => (
-                  <li key={c.id}>
+                  <SheetComputer key={c.id} computer={c}>
                     <AriaButton
                       className={cx(s.sheetItem, c.id === data.computerId && s.sheetCurrent)} aria-current={c.id === data.computerId ? 'true' : undefined} onPress={() => pick(data.setComputer, c.id)}>
                       <ComputerLetter name={c.name} color={c.color} />
-                      <span className={s.itemText}>
-                        <span>{c.name}</span>
-                        {c.location && ' '}
-                        <ComputerPlace computer={c} />
-                      </span>
-                      {' '}
-                      <RowState computer={c} />
+                      <SheetWords computer={c} />
                       {c.id === data.computerId && <Icon name="check" size="sm" className={s.check} />}
                     </AriaButton>
-                  </li>
+                  </SheetComputer>
                 ))}
                 {listRead === 'loading' && (
                   <li className={s.sheetNote}>
@@ -1453,6 +1361,14 @@ export function PhoneContext({ inMenu = false }: { inMenu?: boolean }) {
                     <Link className={s.sheetItem} href={getLink.href} onPress={getComputer}>
                       <Icon name="plus" size="sm" />
                       <span className={s.itemText}>{t('top.getComputer')}</span>
+                    </Link>
+                  </li>
+                )}
+                {getLink && serverLink && (
+                  <li>
+                    <Link className={s.sheetItem} href={serverLink.href} onPress={getComputer}>
+                      <Icon name="host" size="sm" />
+                      <span className={s.itemText}>{barWord('computer.getServer')}</span>
                     </Link>
                   </li>
                 )}

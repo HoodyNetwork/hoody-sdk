@@ -10,8 +10,8 @@
 // Computers are each one section holding one table. A section shows at most one Band: several things to say at once
 // are its sentences, each in its own span (tests and readers find each sentence whole).
 import { computerShownState, useCan, useCore } from '@core';
-import { AnatomySection, Band, Button, ComputerStatePill, createColumnHelper, DataTable, Disclosure, Drawer, EmptyState, ErrorState, Facts, Row, RowNote, Stack, statusPillMetrics, Tabs, Tag, useComputerStateWord, useStrings, Verdict, VerdictMark, type Fact, type RowActionEntry, type SectionState, openOutside } from '@kit';
-import { useEffect, useState } from 'react';
+import { AnatomySection, Band, Button, ComputerStatePill, createColumnHelper, DataTable, Disclosure, Drawer, EmptyState, ErrorState, Facts, PixelSign, Row, Stack, statusPillMetrics, Tabs, Tag, useComputerStateWord, useStrings, VerdictMark, type Fact, type PixelSignName, type RowActionEntry, type SectionState, openOutside } from '@kit';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useMembers, useProjectComputerList, useProjectRules } from '../data';
 import strings from '../strings.en.json';
 import type { Computer, Project } from '../types';
@@ -19,20 +19,24 @@ import { summaryOf } from './access.logic';
 import accStrings from './AccessDrawer.strings.en.json';
 import { AccessDrawer, RulesSummaryText, useExplainProject } from './AccessDrawer';
 import { WhoList } from './AccessSites';
+import { FactRow, FactRows } from './TabRows';
+import { Answer } from './WhoTable';
+import s from './parts.module.css';
 import { DOCS_PERMISSIONS, OutsideTag } from './Bits';
 import { bucket } from '../logic';
 import { Line } from './PartBits';
 import { ProjectPeople } from './ProjectPeople';
 import { ProjectRulesChange, type RulesDoing } from './ProjectRulesChange';
-import { counts, LEVEL_LINES, LEVEL_TAGS, LEVELS, mayChangeRules, myLevel, type Own, ownOf, peopleOf, projectFact, projectMode, type ProjectComputer, rosterWhole, rulesReadProblem, sourceOf, type Level } from './projectPerms.logic';
+import { counts, LEVEL_LINES, LEVEL_TAGS, LEVELS, levelsFor, mayChangeRules, myLevel, type Own, ownOf, peopleOf, projectFact, projectMode, type ProjectComputer, rosterWhole, rulesReadProblem, sourceOf, type Level } from './projectPerms.logic';
 
 export type PermsTab = 'overview' | 'rules' | 'people' | 'computers';
 
-export function ProjectPerms({ project, computers = [], tab: startTab = 'overview', onDeleteExpired, onClose }: {
+export function ProjectPerms({ project, computers = [], tab: startTab = 'overview', onTabChange, onDeleteExpired, onClose }: {
   project: Project | null;
   /** The project's computers this page holds (for the Agent snapshot only: never a count or a completeness claim). */
   computers?: readonly Computer[];
   tab?: PermsTab;
+  onTabChange?: (tab: PermsTab) => void;
   /** Opens the page's delete dialog for an expired computer of the Computers tab (absent: no Delete there). */
   onDeleteExpired?: (c: Computer) => void;
   onClose: () => void;
@@ -45,6 +49,8 @@ export function ProjectPerms({ project, computers = [], tab: startTab = 'overvie
   const account = useCan('account');
   const uid = useCore().account;
   const [tab, setTab] = useState<PermsTab>(startTab);
+  // "Add a person" of the Overview: People opens with its form.
+  const [addNow, setAddNow] = useState(false);
   // Each opening starts on the tab it was opened for.
   useEffect(() => {
     if (project) setTab(startTab);
@@ -77,40 +83,56 @@ export function ProjectPerms({ project, computers = [], tab: startTab = 'overvie
       });
   const readsFailed = [rulesState === 'failed' ? rules : null, peopleState === 'failed' ? roster : null].filter((q) => q !== null);
 
-  const glance: Fact[] = [
-    {
+  const glance: Array<{ sign: PixelSignName; label: string; value: ReactNode }> = [
+    // No project rules is said with the answer.
+    ...(rulesNone ? [] : [{
+      sign: 'list' as const,
       label: t('pp.ov.fact.rules'),
       value: rulesState === 'key' ? t('pp.rules.cantRead.key')
         : rulesState === 'level' ? t('pp.rules.cantRead.level')
         : rulesState === 'failed' ? t('pp.fact.rules.failed')
         : !doc ? t('pp.ov.fact.reading')
-        : rulesNone ? t('pp.ov.rules.none')
         // Read straight from the document (no AI), and never counted: a computer's own rules keep their own answer.
-        : <><RulesSummaryText rules={doc} project="no" subject="project" /> {t('pp.ov.rules.noCounts')}</>,
-    },
-    {
+        : <RulesSummaryText rules={doc} project="no" subject="project" />,
+    }]),
+    // Each person's level; nobody else, or not known, is the answer over the facts already.
+    ...(roster.data && people?.length && peopleState === 'ok' ? [{
+      sign: 'account' as const,
       label: t('pp.ov.fact.people'),
-      value: peopleState === 'key' ? t('pp.fact.people.key')
-        : peopleState === 'failed' ? t('pp.fact.people.failed')
-        : peopleState === 'loading' || !roster.data || !people ? t('pp.ov.fact.reading')
-        : people.length === 0 && rosterWhole(roster.data) ? t('pp.ov.people.none')
-        : people.length === 0 ? t('pp.ov.people.uncounted')
-        : `${t(rosterWhole(roster.data) ? 'pp.fact.people' : 'pp.fact.peopleAtLeast', { count: people.length })}: ${levelCounts(people, t)}`,
-    },
-    { label: t('pp.ov.fact.computers'), value: computersFact(account, list, t) },
-    { label: t('pp.ov.fact.realms'), value: t('pp.ov.realms.value') },
+      value: `${t(rosterWhole(roster.data) ? 'pp.fact.people' : 'pp.fact.peopleAtLeast', { count: people.length })}: ${levelCounts(people, t)}`,
+    }] : []),
+    { sign: 'computer', label: t('pp.ov.fact.computers'), value: computersFact(account, list, t) },
+    { sign: 'office', label: t('pp.ov.fact.realms'), value: t('pp.ov.realms.value') },
   ];
 
+  // Who is in, in one sentence. A list not read whole never says "only".
+  const whole = !!roster.data && rosterWhole(roster.data);
+  const count = people?.length ?? 0;
+  const whoIsIn = peopleState === 'key' ? t('pp.fact.people.key')
+    : peopleState === 'failed' ? t('pp.fact.people.failed')
+    : peopleState === 'loading' ? t('pp.ov.fact.reading')
+    : count === 0 ? (!whole ? t('pp.ov.people.uncounted') : mine === 'owner' ? t('pp.ov.who.only', { name: project.name }) : t('pp.ov.people.none'))
+    // Whose project it is isn't known: the count alone.
+    : mine === 'unknown' ? t(whole ? 'pp.fact.people' : 'pp.fact.peopleAtLeast', { count })
+    : t(!whole ? 'pp.ov.who.atLeast' : mine === 'owner' ? 'pp.ov.who.you' : 'pp.ov.who.others', { count, name: project.name });
+  const mayAdd = peopleState === 'ok' && levelsFor(mine).length > 0;
+
   const overview = (
+    <Stack gap={3}>
+    <div className={s.whoIsIn}>
+      {/* Being in the project is one way in; with no project rules, the addresses may be open to anybody: said right under it. */}
+      <Answer sign="account" label={t('pp.ov.who')} next={rulesNone ? t('pp.ov.rules.none') : undefined}>{whoIsIn}</Answer>
+      {mayAdd ? <Button variant="primary" icon="plus" onPress={() => { setAddNow(true); setTab('people'); onTabChange?.('people'); }}>{t('pp.add')}</Button> : null}
+    </div>
     <AnatomySection
       id="pp-glance"
       title={t('pp.ov.glance')}
-      // What the Agent is given (a privacy promise), shown with its action only.
-      {...(explain.action ? { promise: t('pp.ov.explainPromise') } : {})}
+      // What a computer's own rules keep: known once the project's rules are read.
+      {...(doc && !rulesNone ? { info: t('pp.ov.rules.noCounts') } : {})}
       actions={{
-        // Secondary: the facts are what this tab is for, the Agent only words them.
-        ...(explain.action ? { secondary: [explain.action] } : {}),
-        menu: [{ id: 'how', label: t('pp.ov.how'), icon: 'external', onAction: () => openOutside(DOCS_PERMISSIONS) }],
+        // In the menu: the facts are what this tab is for, the Agent only words them. What it is given (a privacy promise)
+        // stands under the action.
+        menu: [...(explain.action ? [{ id: 'explain', label: explain.action.label, icon: 'sparkle' as const, description: t('pp.ov.explainPromise'), onAction: explain.action.onPress }] : []), { id: 'how', label: t('pp.ov.how'), icon: 'external', onAction: () => openOutside(DOCS_PERMISSIONS) }],
       }}
       // Undefined when no band shows: an empty fragment is truthy and the section would draw an empty notices box.
       notices={peopleState === 'key' || peopleState === 'failed' || rulesState === 'failed' || explain.notice ? (
@@ -127,10 +149,11 @@ export function ProjectPerms({ project, computers = [], tab: startTab = 'overvie
       ) : undefined}
       state={{ kind: 'ready' }}
     >
-      {/* What a project does, in a sentence, under the facts: they come first. */}
-      <Facts items={glance} columns={1} label={t('pp.ov.glance')} />
-      <RowNote>{t('pp.ov.lede')}</RowNote>
+      <FactRows flat label={t('pp.ov.glance')}>
+        {glance.map((x) => <FactRow key={x.label} lead={<PixelSign name={x.sign} size={24} />} name={x.label}>{x.value}</FactRow>)}
+      </FactRows>
     </AnatomySection>
+    </Stack>
   );
 
   const editableRules = account && !!doc && projectMode(doc) !== 'advanced' && mayChangeRules(mine);
@@ -139,9 +162,9 @@ export function ProjectPerms({ project, computers = [], tab: startTab = 'overvie
       {!doc && rulesState === 'failed' ? (
         <ErrorState size="compact" error={rules.error} title={t('pp.rules.error')} onRetry={() => void rules.refetch()} />
       ) : (
-        <Verdict tone="state" label={t('pp.rules.now')}>
+        <Answer sign={rulesDoing === 'saving' ? 'clock' : offAt >= 0 ? 'lock' : 'list'} label={t('pp.rules.now')}>
           {rulesDoing === 'saving' ? tt('acc.saving') : rulesSentence}
-        </Verdict>
+        </Answer>
       )}
       <AnatomySection
         id="pp-rules"
@@ -153,7 +176,7 @@ export function ProjectPerms({ project, computers = [], tab: startTab = 'overvie
         state={{ kind: 'ready' }}
       >
         <Stack gap={3}>
-          {doc && !rulesNone && !editableRules ? <WhoList rules={doc} label={t('pp.rules.facts')} /> : null}
+          {doc && !rulesNone && !editableRules ? <WhoList rules={doc} label={t('pp.rules.facts')} beside="inherits" /> : null}
           {/* The choices only over a document that is one of the four Hub modes, for whoever may change it, or once they
               ask to replace another one; a send's tracking stays mounted whatever the latest read says (failed, or set
               elsewhere). */}
@@ -166,7 +189,7 @@ export function ProjectPerms({ project, computers = [], tab: startTab = 'overvie
   const peopleTab = (
     <Stack gap={3}>
       {peopleState === 'ok' && roster.data ? (
-        <ProjectPeople project={project} roster={roster.data} mine={mine} onRead={() => roster.refetch()} />
+        <ProjectPeople key={addNow ? 'add' : 'list'} startAdding={addNow} project={project} roster={roster.data} mine={mine} onRead={() => roster.refetch()} />
       ) : (
         <AnatomySection
           id="pp-people"
@@ -182,11 +205,11 @@ export function ProjectPerms({ project, computers = [], tab: startTab = 'overvie
   );
 
   return (
-    <Drawer overlayId="computers-project-perms" resizeKey="computers-project-perms" isOpen onOpenChange={(o) => !o && onClose()} title={t('pp.title', { name: project.name })} subtitle={project.outside ? <OutsideTag /> : undefined} size="md">
-      <Tabs
+    <Drawer sign="projects" why={t('pp.ov.lede')} overlayId="computers-project-perms" resizeKey="computers-project-perms" isOpen onOpenChange={(o) => !o && onClose()} title={t('pp.title', { name: project.name })} subtitle={project.outside ? <OutsideTag /> : undefined} size="md">
+      <Tabs<PermsTab>
         label={t('pp.title', { name: project.name })}
         value={tab}
-        onChange={setTab}
+        onChange={(next) => { setAddNow(false); setTab(next); onTabChange?.(next); }}
         items={[
           { id: 'overview', label: t('pp.tab.overview'), content: overview },
           { id: 'rules', label: t('pp.tab.rules'), content: rulesTab },
@@ -272,7 +295,7 @@ function ProjectComputers({ project, account, owner, list, projectHas, onDeleteE
       id: 'state',
       header: t('pp.cx.col.state'),
       meta: { size: 'fit', fitMetrics: statusPillMetrics(true), minWidth: 100, list: 'status', label: t('pp.cx.col.state'), fitText: (r: ProjectComputer) => stateWord(computerShownState(r)) },
-      cell: (x) => <ComputerStatePill state={computerShownState(x.row.original)} />,
+      cell: (x) => <ComputerStatePill state={computerShownState(x.row.original)} id={x.row.original.id} />,
     }),
     col.display({
       id: 'by',

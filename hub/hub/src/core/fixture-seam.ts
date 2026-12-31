@@ -98,15 +98,40 @@ export function fixtureChats(computerId: string): readonly FixtureChatSeed[] {
 
 /** What a fixture fake agent answers for: the sessions it holds, its approval mode, and the pictures a message of one was sent with
  *  (by the id its record gives each: the bytes and their type, or null for one it does not have). */
-type FixtureAgent = { knows(sid: string): boolean; peek?(sid: string): { yolo: boolean }; approvalsTaken?(sid: string): boolean; picture?(sid: string, id: string): { bytes: Uint8Array; media: string } | null };
+type FixtureAgent = { started?(): readonly FixtureStart[]; doing?(sid: string): FixtureDoing | null; stop?(sid: string, key: string): unknown; onDoing?: () => void; knows(sid: string): boolean; peek?(sid: string): { yolo: boolean }; approvalsTaken?(sid: string): boolean; picture?(sid: string, id: string): { bytes: Uint8Array; media: string } | null };
 const agents = new Set<FixtureAgent>();
+const agentOn = new WeakMap<FixtureAgent, string>();
 /** A fixture fake agent registers itself (ask/registry.ts) so fixture routes can answer for the sessions it holds. */
-export function addFixtureAgent(o: FixtureAgent): void {
-  if (__HUB_FIXTURES__) agents.add(o);
+export function addFixtureAgent(o: FixtureAgent, computerId = ''): void {
+  if (!__HUB_FIXTURES__) return;
+  agents.add(o);
+  agentOn.set(o, computerId);
+  o.onDoing = () => { onDoing?.(); };
+}
+/** A chat begun in this window: what its create asked for, its first message, and whether it works now. */
+export interface FixtureStart { id: string; at: number; ask: string; working: boolean; body: { cwd?: string; agent?: string; model?: string; effort?: string; backend?: 'acp'; delegated_agent?: 'claude' | 'antigravity'; model_settings?: { thinking: { effort: string } } } }
+/** The chats begun in this window on a computer: the page's lists name them beside their own. */
+export function fixtureStarts(computerId: string): readonly FixtureStart[] {
+  return [...agents].flatMap((o) => (agentOn.get(o) === computerId ? o.started?.() ?? [] : []));
 }
 /** Forgets every registered fixture agent (ask/registry.ts resetRegistryForTests): one of an earlier test must not answer for a
  *  session the next test's own agent holds. */
 export function forgetFixtureAgents(): void { agents.clear(); }
+let onDoing: (() => void) | null = null;
+/** The page fixtures hear of every event of a fixture fake agent's chats, so their lists are read again when one waits, works or rests. */
+export function onFixtureAgentDoing(f: () => void): void {
+  if (__HUB_FIXTURES__) onDoing = f;
+}
+export type FixtureDoing = 'waiting' | 'running' | 'idle';
+/** What a chat does now at the fixture fake agent of this computer; null while nothing happened in it, or when none there holds it. */
+export function fixtureAgentDoing(computerId: string, sid: string): FixtureDoing | null {
+  for (const o of agents) { const d = agentOn.get(o) === computerId ? o.doing?.(sid) : null; if (d) return d; }
+  return null;
+}
+/** Stops a chat at the fixture fake agents of this computer that hold it, so its own page shows it stopped too. */
+export function fixtureAgentStop(computerId: string, sid: string): void {
+  for (const o of agents) if (agentOn.get(o) === computerId && o.knows(sid)) void o.stop?.(sid, `sample-stop-${sid}-${Date.now()}`);
+}
 /** A picture a fixture fake agent keeps for a message of this session (a message sent here with pictures), else null. */
 export function fixtureAgentPicture(sid: string, id: string): { bytes: Uint8Array; media: string } | null {
   for (const o of agents) { const p = o.picture?.(sid, id); if (p) return p; }

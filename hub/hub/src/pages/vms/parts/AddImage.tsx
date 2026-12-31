@@ -1,8 +1,10 @@
 // Add an image from a link: the form, its one send and what is held of it. The Images view and the New VM form (over it) use the
 // same one. The rules of a send are the Images view's (Images.tsx): sent once, a lost answer is held, no read proves it.
 import { isFramed, refusal, useRunner, type HeldChange, type Target } from '@core';
-import { Band, Combobox, Drawer, Form, FormFooter, TextField, useStrings } from '@kit';
+import { ActionMenu, Band, Drawer, Form, FormFooter, TextField, useShellData, useStrings } from '@kit';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { PlaceLine } from '../../../kit/path/PlaceLine';
+import { useVmWindow } from './VmWindows';
 import type { Host } from '../data';
 import { IMAGES_LOCK, imagesHeldBy, useAddDownload, useCatalogue, type AddVars } from '../images';
 import { imageErrKey, imageReasonKey, linkCheck, shaCheck, type Download, type ImageReasonKey } from '../images-logic';
@@ -24,11 +26,12 @@ export interface ImageAdder {
 }
 
 /** `onSent`: the send was answered or held, so the downloads are worth reading; with the download it started, when the answer named it. */
-export function useAddImage(host: Host, onSent: (started: Download | null) => void): ImageAdder {
+export function useAddImage(host: Host, onSent: (started: Download | null) => void, key: 'installer' | 'image' | null): ImageAdder {
   const t = useStrings(strings);
   const ready = host.state.kind === 'ready';
   const target = host.target;
   const computer = target?.container.id ?? '';
+  const color = useShellData().computers.find((x) => x.id === computer)?.color;
   const framed = isFramed();
   const pick = useCallback((i: Record<string, unknown>) => computer !== '' && i.computer === computer && typeof i.site === 'string', [computer]);
   // A held add is named again by its site alone: the link itself is never kept.
@@ -39,9 +42,11 @@ export function useAddImage(host: Host, onSent: (started: Download | null) => vo
   const [adding, setAdding] = useState(false);
   const [url, setUrl] = useState('');
   const [sha, setSha] = useState('');
-  const [system, setSystem] = useState<string | undefined>(undefined);
   const [reason, setReason] = useState<ImageReasonKey | null>(null);
-  const catalogue = useCatalogue(ready && adding);
+  const catalogue = useCatalogue(ready && adding && key !== null);
+  useEffect(() => {
+    if (key === null) setAdding(false);
+  }, [key]);
 
   // Nothing kept from another computer.
   const reset = add.reset;
@@ -49,7 +54,6 @@ export function useAddImage(host: Host, onSent: (started: Download | null) => vo
     setAdding(false);
     setUrl('');
     setSha('');
-    setSystem(undefined);
     setReason(null);
     reset();
   }, [computer, reset]);
@@ -67,7 +71,6 @@ export function useAddImage(host: Host, onSent: (started: Download | null) => vo
         setAdding(false);
         setUrl('');
         setSha('');
-        setSystem(undefined);
         onSent((r.data as Download | null | undefined) ?? null);
       } else if (r.outcome === 'pending') {
         // Held: the drawer closes and the page shows it, with the list to look at.
@@ -81,16 +84,20 @@ export function useAddImage(host: Host, onSent: (started: Download | null) => vo
   const options = useMemo(
     () => (catalogue.data?.choices ?? []).map((c) => {
       const full = c.variant ? t('images.add.system.variant', { name: c.name, variant: c.variant }) : c.name;
-      return { value: c.url, label: c.live ? t('images.add.system.live', { name: full }) : full };
+      return { id: c.url, icon: 'computer' as const, label: c.live ? t('images.add.system.live', { name: full }) : full, onAction: () => setUrl(c.url) };
     }),
     [catalogue.data, t],
   );
-  const systemHelp = catalogue.isError ? t('images.add.system.unread') : catalogue.data && options.length === 0 ? t('images.add.system.none') : t('images.add.system.help');
+  // Under the link: the system its link belongs to once one is picked, or why there is no list to pick from.
+  const linkHelp = options.find((o) => o.id === url)?.label
+    ?? (catalogue.isError ? t('images.add.system.unread') : catalogue.data && options.length === 0 ? t('images.add.system.none') : t('images.add.url.help'));
   // A refusal's own sentence where the page has one; the kit's words for the rest. Details ride on `error`.
   const refused = add.outcome?.kind === 'failed' ? imageErrKey('add', add.outcome.code) : null;
 
   const panel = (
     <Drawer
+      sign="disk"
+      why={t('images.about', { name: host.name || t('computer.this') })}
       overlayId="vms-images-add"
       resizeKey="vms-images-add"
       isOpen={adding && ready && !add.held}
@@ -98,7 +105,7 @@ export function useAddImage(host: Host, onSent: (started: Download | null) => vo
       title={t('images.add.title')}
       size="sm" height="fit"
       dirty={(url.trim() !== '' || sha.trim() !== '') && !add.held && !add.busy}
-      guardParams={['view']}
+      guardParams={['view', 'new', 'win']}
       footer={
         <FormFooter
           dirty={url.trim() !== ''}
@@ -118,19 +125,15 @@ export function useAddImage(host: Host, onSent: (started: Download | null) => vo
       }
     >
       <Form onSubmit={send} busy={add.busy}>
-        <Combobox
-          label={t('images.add.system')}
-          options={options}
-          value={system}
-          onChange={(v) => { setSystem(v); setUrl(v); }}
-          description={systemHelp}
-          isDisabled={options.length === 0}
-        />
+        {host.name ? <PlaceLine computer={{ name: host.name, color }} /> : null}
+        {/* One question, one field: a link typed or pasted, or a system picked from the list in the field, which writes its maker's link. */}
         <TextField
           label={t('images.add.url')}
           value={url}
-          onChange={(v) => { setUrl(v); if (v !== system) setSystem(undefined); }}
-          description={t('images.add.url.help')}
+          onChange={setUrl}
+          placeholder="https://"
+          suffix={options.length > 0 ? <ActionMenu items={options} label={t('images.add.system')} icon="chevron-down" size="sm" placement="bottom end" /> : undefined}
+          description={linkHelp}
           errorMessage={link === 'invalid' ? t('images.add.url.invalid') : undefined}
           inputMode="url"
         />
@@ -147,5 +150,8 @@ export function useAddImage(host: Host, onSent: (started: Download | null) => vo
   );
 
   const off = framed ? t('images.why.framed') : add.busy ? t('images.why.busy') : add.held ? t('images.why.held') : undefined;
-  return { add, adding, open: () => setAdding(true), off, reason, panel };
+  const open = () => setAdding(true);
+  useVmWindow(adding ? key : null, () => setAdding(false), (value) =>
+    value === key && ready && !off ? open : undefined);
+  return { add, adding, open, off, reason, panel };
 }

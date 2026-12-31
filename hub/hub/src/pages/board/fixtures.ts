@@ -34,10 +34,14 @@ import { buyerFixtures } from '@core';
 // Boards themselves live in this browser's storage, not in the API: shots and tests seed them through core's prefs.
 import { FIXTURE_REALM, answers, boardFixtureRoute, computerLifecycleRoute, containersRoute, defineFixtures, fixtureWorld, programRoutes, reply } from '@core';
 import { scriptList } from './extras';
+import { openToAll } from '../computers/fixtures.links';
+import { processRules, resetProcesses } from './fixtures.processes';
+import { makeSsh, madeSsh, resetSshDemo, sshAsks } from './quick/fixtures';
+import { shownRoute } from './shownTerminal';
 import { SESSIONS_PATH } from './termSessions';
 
 // Computer colours are API data the Board shows, not Hub colours (an exception in exceptions.ts).
-const COLOURS: Readonly<Record<string, string>> = { atlas: '#3B82F6', borealis: '#f59e0b', cedar: 'red;x:url()', dune: '#abc', ember: '#EF4444', fjord: '#10B981', granite: '#FFFFFF', harbor: '#111111' };
+const COLOURS: Readonly<Record<string, string>> = { atlas: '#3B82F6', borealis: '#10B981', cedar: '#F59E0B', dune: '#EF4444', ember: '#84CC16', fjord: '#64748B', granite: '#14B8A6', harbor: '#F97316' };
 const coloured = () => fixtureWorld.computers.map((c) => ({ ...c, color: COLOURS[c.name] }));
 
 const NEEDS_LOOK: Readonly<Record<string, string>> = { cedar: 'expired', fjord: 'failed', borealis: 'suspended' };
@@ -62,30 +66,32 @@ const vmServers = () =>
     .filter((c) => c.realm_ids.includes(FIXTURE_REALM))
     .map((c) => (c.name in VM_SERVERS ? { ...c, server: { ...c.server, ...VM_SERVERS[c.name] } } : c));
 const extras = [
+  ...openToAll,
   reply(programRoutes.overview, answers.ok({
     programs: [
-      { id: 1, name: 'shop', status: 'running', instances: [{ port: 3000, status: 'running' }] },
-      { id: 2, name: 'api', status: 'running', port_range: { start: 8080, end: 8081 }, instances: [{ port: 8080, status: 'running' }, { port: 8081, status: 'running' }] },
+      { id: 1, name: 'my-app', status: 'running', instances: [{ port: 3000, status: 'running' }] },
+      { id: 2, name: 'my-app-api', status: 'running', port_range: { start: 8080, end: 8081 }, instances: [{ port: 8080, status: 'running' }, { port: 8081, status: 'running' }] },
       { id: 3, name: 'hoody-terminal', hoody_kit: true, status: 'running', instances: [{ port: 7681, status: 'running' }] },
     ],
   })),
-  reply(scriptList, answers.ok({ scripts: [{ path: 'default/1/index.ts' }, { path: 'default/1/orders/list.ts' }, { path: 'default/1/orders/[id].ts' }] })),
+  reply(scriptList, answers.ok({ scripts: [{ path: 'default/1/index.ts' }, { path: 'default/1/builds/list.ts' }, { path: 'default/1/builds/[id].ts' }] })),
 ];
 
 const sessionsRoute = boardFixtureRoute('terminal', 'GET', SESSIONS_PATH);
 const ago = (s: number) => Math.floor(Date.now() / 1000) - s;
 const BASH1_INC = 'a'.repeat(32);
-const bash1 = () => ({ id: '1', terminal_id: '1', shell: '/bin/bash', is_active: true, daemon_program: false, is_ephemeral: false, is_ssh: false, client_count: 1, last_activity: ago(120), cwd: '/home/user', ssh_host: null, ssh_user: null, ssh_port: null, incarnation: BASH1_INC });
-// The ssh sessions Connect over SSH made in this run (the default state lists them after terminal-1, as the terminal
-// would): resetFixtureSessions() forgets them (page tests, before each test).
-const made = new Map<number, Record<string, unknown>>();
+/** Where terminal-1 is: the folder its sample screen shows in the prompt (page tests move it). */
+export const bash1At = { folder: '/home/user/orbit' };
+const bash1 = () =>({ id: '1', terminal_id: '1', shell: '/bin/bash', is_active: true, daemon_program: false, is_ephemeral: false, is_ssh: false, client_count: 1, last_activity: ago(120), cwd: bash1At.folder, ssh_host: null, ssh_user: null, ssh_port: null, incarnation: BASH1_INC });
+// The ssh sessions Connect over SSH made in this run (quick/fixtures.ts) are listed after terminal-1 in the default state, as the
+// terminal would: resetFixtureSessions() forgets them (page tests, before each test).
 // terminal-1 ended by Change shell and not started again: not listed, and an exclusive create there goes through.
 let bash1Ended = false;
 // A browser start was answered in this run: DevTools reads answer from then on (the fixtures cannot tell browser numbers apart).
 let browserStarted = false;
 // The addresses outside links sent to a browse this run, in order.
 export const browsed: string[] = [];
-export function resetFixtureSessions(): void { made.clear(); bash1Ended = false; browserStarted = false; browsed.length = 0; }
+export function resetFixtureSessions(): void { resetSshDemo(); bash1Ended = false; bash1At.folder = '/home/user/orbit'; browserStarted = false; browsed.length = 0; }
 const shellChange = [
   // As the terminal: the DELETE ends terminal-1 only while it runs the shell named, and an exclusive create on
   // terminal-1 is refused until it has ended (so a change that skipped the ending could not start the new shell).
@@ -98,16 +104,16 @@ const shellChange = [
   reply(boardFixtureRoute('terminal', 'POST', '/api/v1/terminal/create'), (req) => {
     const b = (req.body ?? {}) as Record<string, unknown>;
     const n = Number(b.terminal_id);
-    if (b.exclusive === true && (made.has(n) || (n === 1 && !bash1Ended))) return { status: 409, body: { success: false, code: 'SESSION_EXISTS', error: 'session exists' } };
-    if (typeof b.ssh_host === 'string' && !made.has(n)) {
-      made.set(n, { id: String(n), terminal_id: String(n), shell: 'bash', is_active: true, daemon_program: false, is_ephemeral: false, is_ssh: true, client_count: 0, last_activity: ago(1), cwd: '/home/user', ssh_host: b.ssh_host, ssh_user: b.ssh_user, ssh_port: b.ssh_port });
-    }
+    if (b.exclusive === true && (madeSsh.has(n) || (n === 1 && !bash1Ended))) return { status: 409, body: { success: false, code: 'SESSION_EXISTS', error: 'session exists' } };
+    makeSsh(b);
     if (n === 1) bash1Ended = false;
     return { status: 200, body: { success: true, incarnation: 'b'.repeat(32) } };
   }),
 ];
-const sessions = [reply(sessionsRoute, () => ({ status: 200, body: [...(bash1Ended ? [] : [bash1()]), ...made.values()] })), ...shellChange];
-const moreSessions = reply(sessionsRoute, () => ({
+// The picker's one read and the head's repeated one (shownTerminal.ts) ask the same thing: the same rows answer both.
+const listed = (answer: () => { status: 200; body: Record<string, unknown>[] }) => [reply(sessionsRoute, answer), reply(shownRoute, answer)];
+const sessions = [...listed(() => ({ status: 200, body: [...(bash1Ended ? [] : [bash1()]), ...madeSsh.values()] })), ...shellChange, ...sshAsks];
+const moreSessions = listed(() => ({
   status: 200,
   body: [
     bash1(),
@@ -131,6 +137,7 @@ export const NOTES_USER = 'a1b2c3d4e5f6a7b8c9d0e1f2';
 export const NOTES_TEAM = 'b1b2c3d4e5f6a7b8c9d0e1f2';
 export const NOTES_ROADMAP = 'c1b2c3d4e5f6a7b8c9d0e1f2';
 const notes = [
+  reply(boardFixtureRoute('notes', 'GET', '/api/v1/notes/capabilities'), answers.ok({ hasNotebook: true })),
   reply(boardFixtureRoute('notes', 'GET', '/api/v1/notes/notebooks'), answers.ok({
     notebooks: [
       { id: NOTES_TEAM, name: 'Team', user: { id: NOTES_USER, role: 'owner' }, status: 1 },
@@ -181,13 +188,14 @@ export default defineFixtures({
   states: {
     buyer: buyerFixtures('buyer'),
     eligible: buyerFixtures('eligible'),
+    inLine: buyerFixtures('inLine'),
     availabilityUnread: buyerFixtures('availabilityUnread'),
-    default: [powerOk, ...extras, ...sessions, ...notes, ...browsers, browse, codeExtensions],
+    default: [powerOk, ...extras, ...sessions, ...processRules, ...notes, ...browsers, browse, codeExtensions],
     browserUp: [powerOk, ...extras, ...sessions, ...notes, browserUp, browse],
     browserReadFailed: [powerOk, ...extras, ...sessions, reply(boardFixtureRoute('browser', 'GET', '/api/v1/browser/devtools-url'), answers.refused(500, 'SERVER_ERROR')), browse],
     browserStartPending: [powerOk, ...extras, ...sessions, reply(boardFixtureRoute('browser', 'GET', '/api/v1/browser/start'), answers.pending5xx()), browsers[1]!, browse],
     browsePending: [powerOk, ...extras, ...sessions, browserUp, reply(browseRoute, (req) => { browsed.push(req.query.url ?? ''); return answers.pending5xx(); })],
-    sessions: [powerOk, ...extras, moreSessions, ...shellChange],
+    sessions: [powerOk, ...extras, ...moreSessions, ...shellChange],
     sessionsFailed: [powerOk, ...extras, reply(sessionsRoute, answers.refused(500, 'SERVER_ERROR')), ...shellChange],
     failed: [reply(containersRoute, answers.refused(500, 'SERVER_ERROR'))],
     slow: [reply(containersRoute, answers.slow({ data: { computers: [] } }, 600000))],
@@ -217,6 +225,7 @@ export default defineFixtures({
  *  forgets the last one. Every fixture module with memory exports this name (pages/fixture-memory.term.test.ts). */
 export function resetFixtureServer(): void {
   resetFixtureSessions();
+  resetProcesses();
   listDown = false;
   holdList.wait = null;
 }

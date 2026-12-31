@@ -4,6 +4,7 @@
 // fields, the public-link choice) is what the leave guard names (dirty).
 import type { Binding } from '../data';
 import { addressOk } from '../logic';
+import type { TimeRead } from './readTime';
 
 export type Way = 'ai' | 'idea' | 'write';
 export type StepId = 'what' | 'where' | 'build' | 'fill' | 'write' | 'check' | 'live';
@@ -23,6 +24,10 @@ export interface Draft {
   routeTouched: boolean;
   /** Five-field cron (UTC); null = only when its address is called. */
   schedule: string | null;
+  /** What the chosen model read about the time in this very description (readTime.ts). */
+  timeRead?: { text: string; got: TimeRead };
+  /** The person chose when it runs themselves: their choice stands over anything read. */
+  timeSet?: boolean;
   link: boolean;
   /** False after a restore until the person confirms the link choice (it cannot be recovered): Check and Live wait for it. */
   linkAcknowledged: boolean;

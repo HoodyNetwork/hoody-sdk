@@ -22,7 +22,7 @@ async function cutCopy(state: string, count = 3) {
   await renderPage(page, { path: `/files?a=atlas.00a1&ap=${enc('/home/ada')}&b=atlas.00a1&bp=${enc('/tmp')}`, state });
   const r = await row(/projects/);
   await userEvent.click(within(r).getByRole('button', { name: /actions|more/i }));
-  await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${ts['action.copy']}`) }));
+  await userEvent.click(await screen.findByRole('menuitem', { name: /^Copy to .*tmp/ }));
   const d = await screen.findByRole('dialog');
   const go = within(d).getByRole('button', { name: ts['copy.primary'] });
   await waitFor(() => expect(go).toBeEnabled());

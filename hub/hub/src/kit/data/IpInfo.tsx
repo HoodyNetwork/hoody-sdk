@@ -6,6 +6,7 @@ import { type ReactNode, useMemo } from 'react';
 import { Dialog as AriaDialog, DialogTrigger, Popover as AriaPopover } from 'react-aria-components';
 import { IconButton, cx } from '../controls/Button';
 import { CountryFlag } from '../controls/CountryFlag';
+import { frameEdge } from '../hubFrame';
 import { hubLocale } from '../lang';
 import { useStrings } from '../strings';
 import { CopyButton } from './Ids';
@@ -105,7 +106,7 @@ export function IpInfo({ details: d, note, flags = 'auto', className }: IpInfoPr
       {/* The kit IconButton: its look, ring and coarse reach; the details are its tooltip body and, pressed, a popover. */}
       <DialogTrigger>
         <IconButton icon="info" size="sm" label={label} tooltip={<div className={s.tip}>{body}</div>} tooltipPlacement="top" />
-        <AriaPopover placement="bottom start" offset={8} className={cx(pop.popover, pop.sm)}>
+        <AriaPopover data-window-frame="popup" placement="bottom start" offset={8} {...frameEdge()} className={cx(pop.popover, pop.sm)}>
           <AriaDialog className={pop.dialog} aria-label={label}>
             {body}
           </AriaDialog>

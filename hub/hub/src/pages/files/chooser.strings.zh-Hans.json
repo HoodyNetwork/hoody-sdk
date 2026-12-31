@@ -1,4 +1,6 @@
 {
+  "chooser.make.failed": "无法创建文件夹。请重试。",
+  "chooser.make.unsure": "文件夹可能已创建。重试前先找一下。",
   "chooser.off.stopped": "已停止。启动电脑后即可读取文件。",
   "chooser.off.starting": "仍在启动。电脑运行后即可读取文件。",
   "chooser.off.attention": "需要到“电脑”页面查看其状态，目前无法读取文件。",

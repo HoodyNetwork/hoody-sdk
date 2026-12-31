@@ -13,7 +13,10 @@ import { systemOfAgent as systemOf } from '@kit';
 import page from './page';
 import strings from './Mount.strings.en.json';
 import files from './strings.en.json';
+import guide from './pc/guide.strings.en.json';
 import pcs from './pc/pc.strings.en.json';
+import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
+import type { ReactElement } from 'react';
 
 const S = vi.hoisted(() => ({ went: [] as string[], keys: true }));
 vi.mock('@core', async (orig) => {
@@ -52,14 +55,19 @@ function clip() {
 const world = (name: string) => fixtureWorld.computers.find((c) => c.name === name)!;
 /** What the core helper gives for this world computer's files program (the sentinel above, every argument in it). */
 const addressOf = (name: string) => { const c = world(name); return `https://${c.project_id}-${c.id}-files-1.${c.server_name}.example.test`; };
-/** The Mount entry of the Use from your PC tab (the one entry in Files), for the tab's computer. */
-const pcMount = async () => {
-  await screen.findByRole('heading', { level: 1, name: pcs['tab.pc'] });
-  return screen.findByRole('button', { name: strings['mount.short'] }, { timeout: 8000 });
-};
-async function openPanel(name = 'atlas', handle = 'atlas.00a1', realm?: string) {
-  await renderPage(page, { path: links.pc(handle), ...(realm ? { realm } : {}) });
-  await userEvent.click(await pcMount());
+/** The menu entry as a plain button, as Connect on a computer's page has it (from links.ts). */
+function Entry(p: { name: string; url: string }) {
+  const mount = useMountEntry(p);
+  return <>{mount.entries.map((e) => <button key={e.id} type="button" onClick={() => e.onAction?.()}>{e.label}</button>)}{mount.dialog}</>;
+}
+const routed = (node: ReactElement) => (
+  <RouterProvider router={createRouter({ routeTree: createRootRoute({ component: () => node }), history: createMemoryHistory({ initialEntries: ['/'] }) })} />
+);
+const entry = () => screen.findByRole('button', { name: strings['mount.action'] }, { timeout: 8000 });
+/** The window, opened from that entry with the files address of a world computer. */
+async function openPanel(name = 'atlas') {
+  render(routed(<Entry name={name} url={addressOf(name)} />));
+  await userEvent.click(await entry());
   return screen.findByRole('dialog', { name: fill(strings['mount.title'], { name }) });
 }
 
@@ -99,9 +107,29 @@ describe('Files: Mount on your device', () => {
     expect(written.at(-1)).toBe(`davs://${want.slice('https://'.length)}`);
   });
 
-  it("the tab's panel carries the tab's computer, and closing gives focus back to its button", async () => {
+  // Use from your PC has no window of its own any more: its second way is the drive, in place.
+  it("Use from your PC, a network drive: the page computer's address, what the chosen system gives, and its steps", async () => {
     S.keys = true;
-    const d = await openPanel('granite', 'granite.0107', 'all');
+    await renderPage(page, { path: `${links.pc('granite.0107')}&way=drive`, realm: 'all' });
+    await screen.findByRole('heading', { level: 1, name: pcs['tab.pc'] });
+    const copy = await screen.findByRole('button', { name: copyAddress }, { timeout: 8000 });
+    clip();
+    await userEvent.click(copy);
+    expect(written.at(-1)).toBe(addressOf('granite'));
+    for (const os of ['windows', 'mac', 'phone', 'linux'] as const) {
+      await userEvent.click(screen.getByRole('button', { name: new RegExp(guide.system) }));
+      await userEvent.click(await screen.findByRole('option', { name: guide[`system.${os}`] }));
+      // A Mac only reads the drive: said before the steps, not found out after them.
+      expect(await screen.findByText(strings[`mount.step.${os}`])).toBeInTheDocument();
+      for (const row of ROWS[os]) expect(screen.getByText(strings[row])).toBeInTheDocument();
+    }
+    expect(screen.queryByText(strings['mount.step.mac'])).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  }, 40_000);
+
+  it("the window carries its entry's computer, and closing gives focus back to the entry", async () => {
+    S.keys = true;
+    const d = await openPanel('granite');
     clip();
     await userEvent.click(within(d).getByRole('button', { name: copyAddress }));
     expect(written.at(-1)).toBe(addressOf('granite'));
@@ -109,7 +137,7 @@ describe('Files: Mount on your device', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     // Focus comes back after the close, not in it: React Aria's focus scope restores it on an animation frame and the kit's
     // own return checks on timers (kit/overlays/shared.ts), so wait for it: a synchronous check lost that race under load.
-    const mount = await pcMount();
+    const mount = await entry();
     await waitFor(() => expect(mount).toHaveFocus());
   });
 
@@ -279,13 +307,7 @@ describe('Files: Mount on your device', () => {
     S.keys = true;
   });
 
-  // The menu entry as a plain button. Rendered alone (no router): with Keys not served and no PC tab link the panel needs
-  // no navigation.
-  function Entry(p: { name: string; url: string }) {
-    const mount = useMountEntry(p);
-    return <>{mount.entries.map((e) => <button key={e.id} type="button" onClick={() => e.onAction?.()}>{e.label}</button>)}{mount.dialog}</>;
-  }
-
+  // Without a router: with Keys not served and no PC tab link the panel needs no navigation.
   it('the Connect entry (from links.ts) opens the same panel, and there is none without an address', async () => {
     S.keys = false;
     const url = 'https://sentinel-beef-files-1.example.test';

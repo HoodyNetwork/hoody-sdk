@@ -1,20 +1,20 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Bots                                                 [Use with your agent]  [Ready-made Bots]
- Computers             │  Start a computer to bring its Bots online.
- Files                 │
-▌Bots                  │  !  ▾ 6 computers are stopped.
- Email               3 │       atlas: This computer is stopped.                                     Start this computer
- Domains               │       daring-jaguar: This computer is stopped.                             Start this computer
- Board                 │       daring-puffin: This computer is stopped.                             Start this computer
- Demo                  │       sunny-panda: This computer is stopped.                               Start this computer
- Vault                 │       fresh-raven: This computer is stopped.                               Start this computer
-                       │       quick-stork: This computer is stopped.                               Start this computer
-On atlas ▾             │
- Programs              │
- Schedules             │  · None of your computers is running
- Scripts               │    Choose a computer to see its Bots or create a new one.
- Logs                  │
- Tunnels               │
+ Computers             │  Bots control Agents. Write to a Bot, and its agents do the work on your
+ Files                 │  computer.
+▌Bots                  │  Start a computer to bring its Bots online.
+ Email               3 │
+ Domains               │  !  ▾ 6 computers are stopped.
+ Board                 │       atlas: This computer is stopped.                                     Start this computer
+ Demo                  │       daring-jaguar: This computer is stopped.                             Start this computer
+ Vault                 │       daring-puffin: This computer is stopped.                             Start this computer
+                       │       sunny-panda: This computer is stopped.                               Start this computer
+On atlas ▾             │       fresh-raven: This computer is stopped.                               Start this computer
+ Programs & apps       │       quick-stork: This computer is stopped.                               Start this computer
+ Schedules             │
+ Scripts               │
+ Logs                  │  · None of your computers is running
+ Tunnels               │    Choose a computer to see its Bots or create a new one.
  Notes                 │
  AI    Waiting for you │
  VMs                   │

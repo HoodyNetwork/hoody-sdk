@@ -4,6 +4,7 @@
 import type { agent } from '@core';
 import type { StringKey } from '../strings';
 import { clean, scrubSecrets, shownText } from './code';
+import { int, money } from './Usage.pure';
 import type strings from './SessionView.strings.en.json';
 
 export type ReviewKey = StringKey<typeof strings>;
@@ -36,7 +37,38 @@ export function reasonKey(r: agent.ReviewReport): ReviewKey | null {
   if (!r.reason) return null;
   // The headline already says it in full.
   if (r.reason === 'auto_review_nothing_to_review' && r.status === 'refused') return 'review.reason.auto_review_nothing_to_review';
+  // "What it found is listed" only over a list: a review that broke off with nothing reported changed nothing either.
+  // Where the agent may have acted all the same, noteKeys says that alone: neither sentence is true then.
+  if (r.findings.length === 0 && (r.reason === 'auto_review_failed' || r.reason === 'auto_review_budget' || r.reason === 'auto_review_no_verdict')) return r.effectsMayHaveOccurred ? null : `review.reason.${r.reason}.none`;
   return isReasonCode(r.reason) ? (`review.reason.${r.reason}` as ReviewKey) : 'review.reason.other';
+}
+
+/** The agent's codes for what broke a review off (rate_limit ... bad_reply); each has words here. */
+export const REVIEW_CAUSE_CODES = ['rate_limit', 'context_overflow', 'timeout', 'network', 'provider', 'auth', 'refusal', 'bad_reply'] as const;
+
+/** What broke the review off, in words; null when the agent did not say or this Hub does not know the code. */
+export function causeKey(r: agent.ReviewReport): ReviewKey | null {
+  const code = REVIEW_CAUSE_CODES.find((c) => c === r.cause);
+  return code ? `review.cause.${code}` : null;
+}
+
+/** The model whose allowance ended the review, while it is used up: its public name ('' when the agent gave none) and until when. */
+export function usedUp(r: agent.ReviewReport, now: number): { name: string; until: number } | null {
+  if (r.cause !== 'rate_limit' || r.retryAt === undefined || r.retryAt <= now) return null;
+  // With an answer of the reviewer there, it was the model that checks the findings.
+  return { name: (r.reason === 'auto_review_failed' ? r.reviewer : r.verifier ?? r.reviewer) ?? '', until: r.retryAt };
+}
+
+/** A review that began and did not come to a result: worth asking for again. */
+export function unfinished(r: agent.ReviewReport): boolean {
+  return (r.status === 'incomplete' && r.reason !== 'auto_review_max_rounds' && r.reason !== 'auto_review_no_progress') || (r.status === 'interrupted' && r.reason !== null);
+}
+
+/** What the review used: its price when one was reported (never part of the answer's own), else its tokens, which the agent counts
+ *  only where no price came. */
+export function spentLine(r: agent.ReviewReport): ReviewLine | null {
+  if (r.spent.usd > 0) return { key: 'review.cost', vars: { cost: money(r.spent.usd) } };
+  return r.spent.tokens > 0 ? { key: 'review.tokens', vars: { n: int.format(r.spent.tokens) } } : null;
 }
 
 /** The report's first line. */
@@ -66,9 +98,11 @@ export function countLines(r: agent.ReviewReport): ReviewLine[] {
   return COUNT_ORDER.filter((k) => r.counts[k] > 0).map((k) => ({ key: `review.c.${k}` as ReviewKey, vars: { n: r.counts[k] } }));
 }
 
-/** The facts under the counts, each a whole sentence. */
-export function noteKeys(r: agent.ReviewReport): ReviewKey[] {
+/** The facts under the counts, each a whole sentence. `told`: what broke the review off is said already (usedUp). */
+export function noteKeys(r: agent.ReviewReport, told = false): ReviewKey[] {
   const out: ReviewKey[] = [];
+  const cause = causeKey(r);
+  if (cause && !told) out.push(cause);
   if (r.partialCoverage && r.status !== 'clean') out.push('review.partial');
   if (r.fixSent) out.push('review.fixSent');
   else if (r.effectsMayHaveOccurred && r.status !== 'clean') out.push('review.effects');

@@ -151,6 +151,7 @@ function Sample({ state }: { state: State }) {
             value={value}
             rules={rules}
             purpose="bot"
+            connect={{ onEnd: () => setChosen(t('chosen.none')) }}
             onChoose={(c) => {
               if (c.kind === 'model') setValue(c.spec);
               setChosen(c.kind === 'model' ? c.spec : t('chosen.inherit'));

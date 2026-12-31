@@ -1,0 +1,67 @@
+.name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap-dot);
+  max-inline-size: 100%;
+  border-radius: var(--r-1);
+  color: inherit;
+  vertical-align: top;
+  cursor: pointer;
+  outline: none;
+}
+
+.words {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.name > svg {
+  flex: none;
+  color: var(--hx-muted-text);
+}
+
+.name:hover > svg,
+.name[aria-expanded='true'] > svg {
+  color: var(--hx-ink);
+}
+
+.name:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+
+@media (forced-colors: active) {
+  .name:focus-visible {
+    outline: var(--bw-2) solid Highlight;
+    outline-offset: 2px;
+  }
+}
+
+/* The words are cut inside the name, so the heading itself hides nothing: it would cut the ring around the name. NameOpens marks it. */
+:is(h1, h2)[data-name-opens] {
+  min-inline-size: 0;
+  overflow: visible;
+}
+
+.sign {
+  display: flex;
+  flex: none;
+}
+
+/* A button in it (the way back) has a cursor of its own. */
+.mark {
+  cursor: pointer;
+}
+
+/* A finger reaches 44 px, without the head growing. */
+@media (pointer: coarse) {
+  .name {
+    position: relative;
+  }
+
+  .name::after {
+    content: '';
+    position: absolute;
+    inset: min(0px, calc((100% - var(--touch-min)) / 2)) 0;
+  }
+}

@@ -4,7 +4,7 @@ import { render } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { renderPage, screen, userEvent, waitFor } from '@app/testing';
+import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import page from '../page';
 import homeStrings from '../strings.en.json';
 import { WidgetFrame } from './WidgetFrame';
@@ -25,27 +25,16 @@ describe('Home card menus', () => {
     for (const f of ['WidgetFrame.tsx', 'RealmsCard.tsx', 'ShortcutsCard.tsx', 'QuickActions.tsx']) expect(src(f), f).not.toMatch(/\bmenu=/);
   });
 
-  it('Customize hides and brings back the cards that lost their menu (Start something, Shortcuts)', async () => {
+  // A theme's screen has those cards, and there Customize hides and brings them back (arrangement.test.tsx).
+  it('Customize offers no switch for a card this page does not draw (Start something, Shortcuts)', async () => {
     await renderPage(page, { path: '/home?customize=1' });
-    const sw = (title: string) => screen.findByRole('switch', { name: title });
-    const card = (title: string) => screen.queryByRole('heading', { level: 2, name: title });
-    const done = async () => {
-      await userEvent.click(screen.getByRole('button', { name: homeStrings['customize.done'] }));
-      await waitFor(() => expect(screen.queryByRole('dialog', { name: homeStrings['customize.title'] })).toBeNull());
-    };
-    // Contributed cards share this switch and hideWidget (view.tsx); this test page has none, so Home's own two stand in.
-    const titles = [homeStrings['actions.title'], homeStrings['keys.title']];
-    for (const title of titles) {
-      expect(await sw(title)).toBeChecked();
-      await userEvent.click(await sw(title));
-      expect(await sw(title)).not.toBeChecked();
+    const drawer = await screen.findByRole('dialog', { name: homeStrings['customize.title'] });
+    for (const title of [homeStrings['actions.title'], homeStrings['keys.title']]) {
+      expect(within(drawer).queryByRole('switch', { name: title }), title).toBeNull();
+      expect(screen.queryByRole('heading', { name: title }), title).toBeNull();
     }
-    await done();
-    for (const title of titles) await waitFor(() => expect(card(title)).toBeNull());
-    await userEvent.keyboard('c');
-    for (const title of titles) await userEvent.click(await sw(title));
-    await done();
-    for (const title of titles) expect(await screen.findByRole('heading', { level: 2, name: title })).toBeTruthy();
+    await userEvent.click(within(drawer).getByRole('button', { name: homeStrings['customize.done'] }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: homeStrings['customize.title'] })).toBeNull());
   });
 
   it('Start here and URL cards keep their menu', () => {

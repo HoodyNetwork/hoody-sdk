@@ -1,0 +1,23 @@
+{
+  "how": "كيف تريد استخدام {{provider}} على {{computer}}؟",
+  "line": "على خطة {{provider}} الخاصة بك",
+  "install.title": "تثبيت {{program}} مرة واحدة",
+  "install.why.claude": "يعمل Claude على {{computer}} عبر Claude Code. وهو غير مثبّت هناك بعد.",
+  "install.why.antigravity": "يعمل Gemini على {{computer}} عبر Antigravity، برنامج Google الخاص. وهو غير مثبّت هناك بعد.",
+  "install.go": "ثبّته على {{computer}}",
+  "install.then": "يستغرق ذلك بضع دقائق. بعد ذلك تسجّل دخولك هنا.",
+  "install.byHand": "لا يستطيع Hub تثبيته هنا. ثبّت {{program}} في الطرفية على {{computer}}، ثم تحقق مجددًا.",
+  "install.terminal": "افتح الطرفية",
+  "install.how": "طريقة تثبيت {{program}}",
+  "update.title": "تحديث Claude Code",
+  "update.why": "إصدار Claude Code على {{computer}} قديم جدًا.",
+  "update.go": "حدّثه على {{computer}}",
+  "myself": "نفّذ ذلك بنفسك",
+  "myself.why": "نفّذ هذا الأمر في الطرفية على {{computer}}، ثم تحقق مجددًا.",
+  "command": "الأمر",
+  "check": "تحقق مجددًا",
+  "import": "استخدم تسجيل الدخول الموجود على {{computer}}",
+  "terms": "شروط Anthropic",
+  "program.claude": "Claude Code",
+  "program.antigravity": "Antigravity"
+}

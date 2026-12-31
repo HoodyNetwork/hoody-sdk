@@ -18,6 +18,7 @@ import { registerTargets, SAY_LOCK, viewOf, type Computer } from './data';
 import type * as Data from './data';
 import type { FilePolicy } from './files.logic';
 import { Say } from './parts/Say';
+import { interpolate } from '@kit';
 import strings from './strings.en.json';
 
 vi.mock('./voice/TalkHost', () => ({ useTalkSlots: () => ({ notes: [] }) }));
@@ -120,16 +121,16 @@ describe('the way out of a refusal', () => {
     await give(view.container, from());
     await inBox('a.txt');
     await act(async () => { view.rerender(chat({}, {}, { computers: [computer('c1', 'atlas'), computer('c2', 'beta', 'stopped')] })); });
-    await press(strings['list.stoppedComputer.start']);
+    await press(interpolate(strings['list.stoppedComputer.start'], { computer: 'beta' }));
     expect(start.run).toHaveBeenCalledWith({ computerId: 'c2' });
     // A start that did not go through is said where it was pressed.
     expect(screen.queryByText(kitForms['outcome.failedShort'])).toBeNull();
     start.run.mockResolvedValueOnce({ outcome: 'failed' });
-    await press(strings['list.stoppedComputer.start']);
+    await press(interpolate(strings['list.stoppedComputer.start'], { computer: 'beta' }));
     expect(await screen.findByText(kitForms['outcome.failedShort'])).toBeInTheDocument();
     // It runs again: nothing is chosen anew, and Send is free.
     await act(async () => { view.rerender(chat({}, {}, { computers: [computer('c1', 'atlas'), computer('c2', 'beta')] })); });
-    expect(screen.queryByRole('button', { name: strings['list.stoppedComputer.start'] })).toBeNull();
+    expect(screen.queryByRole('button', { name: interpolate(strings['list.stoppedComputer.start'], { computer: 'beta' }) })).toBeNull();
     expect(box()?.textContent).toContain('a.txt');
   });
   it('the rules changed under a file that stands in the box: the Files settings open', async () => {

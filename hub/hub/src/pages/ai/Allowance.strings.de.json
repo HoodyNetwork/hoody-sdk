@@ -6,6 +6,7 @@
   "empty.reading": "Noch kein Serverkontingent anzuzeigen.",
   "empty.owned": "Das KI-Kontingent wird für jeden deiner Server angezeigt.",
   "servers": "Deine Server",
+  "again": "Erneut lesen",
   "label": "Kontingent deiner Server für Hoody AI",
   "col.server": "Server",
   "count_one": "{{count}} Server",
@@ -35,8 +36,8 @@
   "aiu.pct": "{{pct}} %",
   "aiu.laneTitle": "{{name}}: {{words}}",
   "aiu.unavailable": "Die Nutzungsdaten lassen sich gerade nicht abrufen.",
+  "aiu.retry": "Erneut versuchen",
   "aiu.noAccess": "Für diese Anmeldung wird die KI-Nutzung nicht angezeigt.",
   "aiu.throttle": "Zu oft abgefragt. Versuche es in einer Minute erneut.",
-  "aiu.loadErr": "Deine KI-Nutzungsdaten konnten nicht abgerufen werden.",
-  "aiu.retry": "Erneut versuchen"
+  "aiu.loadErr": "Deine KI-Nutzungsdaten konnten nicht abgerufen werden."
 }

@@ -4,6 +4,7 @@ import { blockIds, CURRENT } from '../v3/catalogue';
 import { buildFull } from '../v3/documents';
 import { conform } from '../v3/read';
 import { inputOf } from './ServedSync';
+import { MOVED } from '../../../shell/navDoc';
 import { destinationOf, readServedInput, resetServedInput, servedFor, servedNow, setServedInput, UNKNOWN_INPUT, widgetPageOf, type ServedInput } from './served';
 
 // The Hub's own page manifests, found as app/pages.ts finds them (the demo page is a dev fixture).
@@ -23,7 +24,8 @@ describe('mapping coverage: every catalogue id has its Hub place', () => {
     let navs = 0;
     let commands = 0;
     for (const id of CURRENT.destinationIds) {
-      const at = destinationOf(id);
+      // A place that became a page of its own is found there (shell/navDoc.ts).
+      const at = destinationOf(MOVED[id] ?? id, { ...CURRENT, pageIds: [...CURRENT.pageIds, 'plans'] });
       expect(at, id).not.toBeNull();
       const m = MANIFESTS.get(at!.page);
       expect(m, id).toBeDefined();

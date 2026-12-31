@@ -1,16 +1,16 @@
 {
-  "add": "スキルを追加",
+  "add": "新規スキル",
   "way.own": "自分で書く",
   "way.own.line": "名前、用途、指示を入力します。",
   "way.link": "リンクを貼り付ける",
-  "way.link.line": "GitHub、skills.sh、ウェブサイトにあるスキルのリンクです。追加する前に内容を読めます。",
+  "way.link.line": "GitHub、skills.sh、ウェブサイトからスキルを取得します。追加する前に内容を読めます。",
   "way.hub": "Skill Hubで探す",
-  "way.hub.line": "ほかの人が公開したスキルです。インストールする前に内容を読めます。",
-  "way.import": "ClaudeまたはCodexから取り込む",
+  "way.hub.line": "ほかの人が公開したスキルです。インストールする前にそれぞれの内容を読めます。",
+  "way.import": "Claude、Codexのスキルを取り込む",
   "way.import.line": "このコンピューターにすでにあるスキルをコピーします。",
   "way.write": "書いてもらう",
   "way.write.line": "スキルを一緒に書くエージェントとの新しいチャットを始めます。",
   "empty.title": "ここにはまだスキルがありません",
-  "empty.body": "スキルは、PDFの記入など、1つのタスクのやり方をエージェントに教えます。",
+  "empty.body": "スキルは、マージされた変更からリリースノートを書くなど、1つのタスクのやり方をエージェントに教えます。",
   "empty.hint": "SKILL.mdを含むフォルダーを、コンピューターの~/.hoody/skillsに置くこともできます。"
 }

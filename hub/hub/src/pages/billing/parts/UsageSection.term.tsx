@@ -3,16 +3,19 @@
 // rest of the row) and the percent, right-aligned. A lane without a bar says its words where the bar starts, cut at the
 // end when the row is too narrow. The web's lanes grid (a label column, `display: contents` rows and a state that spans
 // two tracks) has no flex form: drawn by the compat runtime the name, bar and percent ran together and overlapped.
-import { Band, Button, createColumnHelper, DataTable, EmptyState, ErrorState, FaqLink, Meter, Skeleton, useDataView, useGo } from '@kit';
+import { Band, Button, createColumnHelper, DataTable, EmptyState, ErrorState, FaqLink, Meter, Skeleton, useDataView, useGo, useStrings } from '@kit';
 import { Box, Text, padCells, widestCells } from '@term/prim';
 import { useMemo } from 'react';
 import { useServerKinds, usePlans, useSubs, useUsage, usageError } from '../data';
-import { aiUsage, LANES, laneLevel, laneWords, type LaneReading, type UsageRow } from '../logic';
+import { aiUsage, asOf, LANES, laneLevel, laneWords, type LaneReading, type UsageRow } from '../logic';
 import { links } from '../links';
 import { usePlace } from '../pagelinks';
 import type { RawUsage } from '../types';
 import { useFreePlanStatus } from '@core';
 import { pageFaq } from '../faq';
+import { readAt } from '../usage/first.pure';
+import words from '../usage/strings.en.json';
+import { firstWords } from '../usage/words';
 import { ServerMark } from './ServerMark';
 import { Section, type T, say } from './Bits';
 import type * as Web from './UsageSection';
@@ -53,6 +56,23 @@ function Lanes({ t, lanes }: { t: T; lanes: readonly LaneReading[] }) {
           </Box>
         );
       })}
+    </Box>
+  );
+}
+
+/** What the web's page says first: the allowance that is used up or runs low, when it drops back, and when all this was
+ *  read. One's own AI plan stands beside it; the ways to a bigger server are on the cards. */
+function First({ rows }: { rows: readonly UsageRow[] }) {
+  const w = useStrings(words);
+  const models = usePlace('ai');
+  const { sentence, then, own } = firstWords(w, rows);
+  const time = asOf(readAt(rows));
+  return (
+    <Box dir="column" shrink={0}>
+      <Text bold>{sentence}</Text>
+      {then && <Text>{then}</Text>}
+      {time && <Text colour="muted">{w('readAt', { time })}</Text>}
+      {own && models && <Box dir="row" shrink={0}><Button size="sm" onPress={models.open}>{w('own')}</Button></Box>}
     </Box>
   );
 }
@@ -184,6 +204,7 @@ export const UsageSection: typeof Web.UsageSection = ({ t, banned }) => {
           />
         ) : (
           <>
+            <First rows={view.servers} />
             <DataTable<UsageRow>
               label={t('aiu.title')}
               view={rowsView}

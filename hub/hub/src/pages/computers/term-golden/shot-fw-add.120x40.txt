@@ -10,7 +10,7 @@
  Vault                 │ ( ) Allow                                                                                    █
                        │                                                                                              █
 On atlas ▾             │ ─────────────────────────────────────────────────────────────────────────────────────────────█
- Programs              │ Which traffic                                                                                █
+ Programs & apps       │ Which traffic                                                                                █
  Schedules             │                                                                                              █
  Scripts               │ Protocol                                                                                     █
  Logs                  │ │ TCP ▾                                                                                      █

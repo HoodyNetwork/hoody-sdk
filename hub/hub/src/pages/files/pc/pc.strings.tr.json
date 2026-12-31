@@ -1,5 +1,7 @@
 {
+  "computer.this": "bu bilgisayar",
   "tab.pc": "Bilgisayarınızdan kullanın",
+  "pick.here": "Hangi bilgisayarın dosyaları?",
   "pick.title": "Göz at bölümünde bilgisayar seçin",
   "pick.body": "Bu sekme, orada seçtiğiniz bilgisayar için komutları gösterir.",
   "pick.bodyLeft": "Bu sekme, orada sol bölmede seçtiğiniz bilgisayar için komutları gösterir.",
@@ -49,7 +51,7 @@
   "need.windows": "WinFsp. Windows'ta bağlama komutu ön planda çalışır.",
   "need.linux.label": "Linux",
   "need.linux": "fuse3",
-  "atGlance.title": "Bu bilgisayar hakkında",
+  "atGlance.title": "{{name}} hakkında",
   "atGlance.computer": "Bilgisayar",
   "atGlance.copyId": "Bilgisayar kimliğini kopyala",
   "atGlance.address": "Dosyaların adresi",

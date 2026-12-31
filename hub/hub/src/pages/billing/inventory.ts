@@ -5,6 +5,8 @@ import type { KindsRead, ServerKinds } from './data';
 import { blockOf, choicesOf, rentalOf, serverDisplayName, shortBy, type ExtendRental } from './extend-logic';
 import type { MetalRenew } from './renew-logic';
 import { cents, day, subRows, type SubRow } from './logic';
+import type { Beside } from './domains.pure';
+import { missingOf } from './parts/Statement.pure';
 import type { RawPlan, RawSub, RawUsage, Word } from './types';
 
 const hex = /^[a-f0-9]{24}$/i;
@@ -21,7 +23,11 @@ export interface RentalServer {
   rental: ExtendRental | null;
   /** The server is on hold. A rental carries its own status; this is for a free server, which has no rental. */
   held?: boolean;
+  /** Its disks together in GB, and the speed of its network in Mbit/s; absent where the list does not tell. */
+  diskGb?: number;
+  mbps?: number;
 }
+const above0 = (x: unknown): number | undefined => (typeof x === 'number' && Number.isFinite(x) && x > 0 ? x : undefined);
 
 /** Preserve servers with missing billing fields. A free tier doesn't need a rental
  * end or even a rental id. A malformed list cannot establish an empty account. */
@@ -55,6 +61,8 @@ export function rentalServers(raw: unknown): KindsRead {
     const metal = s.is_vm === false && !isFree && (x.is_free_tier === false || x.is_free_tier === undefined);
     const rental = metal && x.id !== id && (x.status === 'active' || x.status === 'hold') ? rentalOf(item) : null;
     const country = stringOrEmpty(s.country);
+    const specs = record(s.specs);
+    const diskGb = above0(record(specs.disks).total_gb ?? specs.disk_gb), mbps = above0(record(specs.network).bandwidth_mbps);
     servers.push({
       serverId: id,
       presentation: { ...rentalPresentation(item), kind: isFree ? 'free' : metal ? 'dedicated' : rentalPresentation(item).kind },
@@ -64,12 +72,15 @@ export function rentalServers(raw: unknown): KindsRead {
       kind: isFree ? 'free' : metal ? 'metal' : 'unpriced',
       rental,
       ...(isFree && x.status === 'hold' ? { held: true } : {}),
+      ...(diskGb ? { diskGb } : {}),
+      ...(mbps ? { mbps } : {}),
     });
   }
   return { kinds, free, freeUsed, servers, incomplete };
 }
 
-export type PlanRow = SubRow & { kind: 'plan'; unknownSetting: boolean; short: number };
+/** `stopAt`: not renewed, and its computers still run until then (the API's hold_stop_at). */
+export type PlanRow = SubRow & { kind: 'plan'; unknownSetting: boolean; short: number; stopAt?: string };
 type OtherRow = Pick<SubRow, 'id' | 'host' | 'country' | 'place' | 'tone' | 'chip' | 'dates' | 'price' | 'priceCents' | 'paidThrough'> & {
   kind: RentalServer['kind'];
   rentalId: string | null;
@@ -97,7 +108,8 @@ function otherRow(s: RentalServer, spendable: number | null, now: number): Other
   const renewPrice = renew && renew.priceCents !== null && renew.termDays !== null && !paused
     ? { cents: renew.priceCents, word: { k: 'servers.renewPrice', v: { count: renew.termDays, price: cents(renew.priceCents) } } as Word }
     : null;
-  // The first wallet attempt; once it has passed (the API retries until the end), the end date, as the API says it.
+  // The day the money leaves: the first wallet attempt, a day before the end. Once it has passed (the API retries until the
+  // end), the end date.
   const attemptMs = renew?.nextAt ? Date.parse(renew.nextAt) : NaN;
   const renewDate = renewing && rental ? (attemptMs > now ? renew.nextAt! : rental.rentalEnd) : null;
   const dates: Word | null = renewDate
@@ -135,6 +147,8 @@ export function inventory(
   usage: RawUsage | undefined,
   spendable: number | null,
   now: number,
+  /** What else the same wallet pays (domains). */
+  beside?: Beside,
 ) {
   const names = new Map<string, string>();
   const list = usage?.servers;
@@ -167,6 +181,7 @@ export function inventory(
       priceTag: unknownSetting ? null : r.priceTag,
       dates: unknownSetting && r.dates ? { k: 'subs.paidUntil', v: r.dates.v } : r.dates,
       short: r.renewable && charge != null ? shortBy(charge, spendable) : 0,
+      ...(r.stopSoon && sub.hold_stop_at ? { stopAt: sub.hold_stop_at } : {}),
     };
   });
   const seen = new Set(planRows.map((r) => r.serverId));
@@ -183,15 +198,30 @@ export function inventory(
   serverDisplays(unmatched).forEach(({ label }, i) => {
     rows.push(otherRow({ serverId: unmatched[i]!.id, name: label, kind: 'unpriced', rental: null, country: null, place: null }, null, now));
   });
-  return { rows, planRows, usageIncomplete };
+  // Each server alone may be covered while all of them together are not.
+  const missing = missingOf(rows, spendable, now, beside);
+  return { rows: rows.map((r) => (missing.has(r.id) ? { ...r, short: missing.get(r.id)! } : r)), planRows, usageIncomplete };
+}
+
+// A dedicated server may renew before its rental ends. After that attempt
+// the row names the end date instead, until the next rentals read.
+export function serverDate(row: ServerRow, now: number): number {
+  if (row.kind === 'plan' && row.pay && row.deleteAt) return Date.parse(row.deleteAt);
+  if (row.kind === 'metal' && row.dates?.k === 'servers.renewsOn' && row.renew?.nextAt) {
+    const at = Date.parse(row.renew.nextAt);
+    if (at > now) return at;
+  }
+  return row.paidThrough ? Date.parse(row.paidThrough) : Number.MAX_SAFE_INTEGER - 1;
 }
 
 /** Default order for the kit table. Unpaid and stopped servers precede
  * deadlines, with the earliest date first and free servers last. */
-export function attention(row: ServerRow): number {
+export function attention(row: ServerRow, now = Date.now()): number {
+  if (row.kind === 'plan' && (row.stopSoon || row.unknownSetting || (row.renewOn && row.short > 0))) return 0;
+  if (row.kind === 'metal' && row.renew?.on && row.short > 0) return 0;
   if ((row.kind === 'plan' && row.pay) || (row.kind !== 'plan' && row.chip.k === 'subs.chipOnHold') || (row.kind === 'metal' && row.tone === 'warn')) return 0;
   if (row.kind === 'free') return Number.MAX_SAFE_INTEGER;
   // An ended plan keeps its old paid-through date; it needs nothing, so it goes after every live deadline.
   if (row.kind === 'plan' && row.tone === 'muted') return Number.MAX_SAFE_INTEGER - 1;
-  return row.paidThrough ? Date.parse(row.paidThrough) : Number.MAX_SAFE_INTEGER - 1;
+  return serverDate(row, now);
 }

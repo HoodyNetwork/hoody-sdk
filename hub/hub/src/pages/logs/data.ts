@@ -1,7 +1,7 @@
 // The logs page's data. The controller reads everything through `LogsApi` (api.ts): core's declared routes in the
 // Hub (`coreApi`), the fixture world in dev, shots and tests (`fixtureApi`, chosen by `__HUB_FIXTURES__`). The
 // controller and the pure rules do not know which.
-import { computerStanding, computerState, fixtureComputer, fixtureModeActive, partitioned, useCurrentComputer, pageFixtures } from '@core';
+import { computerStanding, computerState, fixtureComputer, fixtureModeActive, justStarted, partitioned, useCurrentComputer, pageFixtures } from '@core';
 import { useShellData, type ShellData } from '@kit';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { coreApi, type LogsApi } from './api';
@@ -78,7 +78,7 @@ export function useLogs(computer: Computer | null | undefined, api: LogsApi | nu
     if (!computer || !api) { setLogs(null); return; }
     const deps: Deps = {
       api, computer, initial, prefs: prefStore(computer.id), t,
-      visible: pageVisible, online: browserOnline, fileOrigin: fileOriginPage,
+      visible: pageVisible, online: browserOnline, fileOrigin: fileOriginPage, starting: () => justStarted(computer.id),
     };
     const l = createLogs(deps);
     setLogs(l);

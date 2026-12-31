@@ -10,7 +10,7 @@
  Vault                 │  ─────━━━━━━━━━━━━━━━━━━━─────────────────────────────────────────────────────────────────────
                        │  ── At a glance ───────────────────────────────────────────────────── [View access rules ›] ─█
 On atlas ▾             │    ✓ Who can open  Access rules apply                                                        █
- Programs              │      Ports         2 web · 1 other · 2 system ports not shown                                █
+ Programs & apps       │      Ports         2 web · 1 other · 2 system ports not shown                                █
  Schedules             │      Aliases       1                                                                         █
  Scripts               │                                                                                              █
  Logs                  │    The access rule of atlas decides who can open its web addresses and aliases, the same for █
@@ -21,7 +21,7 @@ On atlas ▾             │    ✓ Who can open  Access rules apply            
                        │  Every port a program listens on; only web ports get an address on the                       █
                        │  internet.                                                                                   █
                        │        3000 node                                                       ● Web   [Create alias]█
-                       │        https://••••  [copy] · Aliases  shop                                                  █
+                       │        https://••••  [copy] · Aliases  my-app                                                █
                        │                                                                                              █
                        │        5432 postgres                                                   ● Other               █
 Account                │        No web address                                                                        █
@@ -34,7 +34,7 @@ Account                │        No web address                                
                        │  ── Aliases ────────────────────────────────────────────────────────────────  Create alias  ─█
  + Rent servers        │  Short addresses that point to a web port, under the same access rule as                     █
  Guide                 │  the computer.                                                                               █
- Support             2 │        shop                                                Port 3000  [Use your own domain] ⋯█
-                       │        https://shop.example.test  [copy]                                                     █
+ Support             2 │        my-app                                              Port 3000  [Use your own domain] ⋯█
+                       │        https://my-app.example.test  [copy]                                                   █
 hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

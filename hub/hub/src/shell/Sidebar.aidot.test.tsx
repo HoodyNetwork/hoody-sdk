@@ -2,12 +2,13 @@
 // waits for the person the AI entry shows a dot on the rail and the waiting words in the open list.
 // Its name says so ("AI, waiting for you", starting with the label drawn: Label in Name).
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, screen } from '@testing-library/react';
+import { render } from './oneColumn.testkit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PageManifest } from '@kit/page';
 import { ShellDataProvider } from './context';
 import { PagesProvider } from './pageLinks';
-import { Sidebar } from './Sidebar';
+import { Sidebar } from './oneColumn.testkit';
 
 const ask = vi.hoisted(() => ({ waiting: false }));
 vi.mock('../ask', async (importActual) => ({ ...(await importActual<object>()), useAskWaiting: () => ask.waiting }));

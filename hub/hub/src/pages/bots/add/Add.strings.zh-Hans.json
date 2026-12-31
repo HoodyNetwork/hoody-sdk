@@ -7,6 +7,7 @@
   "conv.add.url.desc": "将网页作为文件",
   "conv.add.url.noComputer": "网页由此 Bot 所在的电脑读取，而目前无法从这里连接到该电脑。",
   "add.note": "单个文件最大 {{max}}。图片可以更大，会自动缩小。目前不会发送任何内容。",
+  "add.notePdf": "单个文件最大 {{max}}。PDF 和图片可以更大，其中图片会自动缩小。目前不会发送任何内容。",
   "add.large": "“{{name}}”太大。单个文件最大 {{max}}。请用自己的话让 Bot 在 {{computer}} 上打开它。",
   "add.reach.realm": "不在此 Bot 的领域内",
   "add.reach.list": "不在此 Bot 允许使用的电脑列表中。你可以在 Bot 的设置中更改。",

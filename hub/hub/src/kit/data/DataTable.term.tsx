@@ -59,7 +59,7 @@ import { tableMark } from '../../term/prim/TableCheck';
 import { NameStartCtx } from './listRow';
 import { FlushHostCtx } from '../states/flushHost';
 import { ErrorDetails } from '../states/ErrorDetails';
-import { errorSentence, useErrorInfo } from '../states/errorDetails.pure';
+import { errorSentence, keyRefused, useErrorInfo } from '../states/errorDetails.pure';
 import stateStrings from '../states/strings.en.json';
 import { useFieldLock } from '../forms/lock';
 import type { BoxRenderable, MouseEvent, ScrollBoxRenderable } from '../../term/prim/otui';
@@ -231,7 +231,7 @@ function FirstReadError({ label, errorBody, error, onRetry }: { label: string; e
   return (
     // The kit's state block, as ErrorState draws a failed read anywhere else.
     <StateBlock tone="error" sem={{ role: 'alert' }} title={label} body={typeof why === 'string' ? <Text colour="muted">{why}</Text> : why}
-      actions={onRetry ? <Word as="button" label={t('action.retry')} onPress={onRetry} /> : null}
+      actions={onRetry && !keyRefused(info) ? <Word as="button" label={t('action.retry')} onPress={onRetry} /> : null}
       after={info ? <ErrorDetails error={error} /> : null} />
   );
 }
@@ -246,7 +246,7 @@ function StaleBand({ error, onRetry }: { error: unknown; onRetry?: () => void })
     <Box dir="column" shrink={0}>
       <Box dir="row" gap={2} shrink={0}>
         <Text colour="warn">{'! '}{t('table.staleData')}</Text>
-        {onRetry && <Word label={t('action.retry')} onPress={onRetry} colour="blueText" />}
+        {onRetry && !keyRefused(info) && <Word label={t('action.retry')} onPress={onRetry} colour="blueText" />}
       </Box>
       {info && <Text colour="muted">{errorSentence(info, undefined, ts)}</Text>}
       {info && <ErrorDetails error={error} />}
@@ -381,7 +381,7 @@ function MenuPanel({ lines, onClose }: { lines: readonly Line[]; onClose: () => 
 function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
   const view = props.view;
   const {
-    label, columns, onRetry, errorBody, empty, emptySpec, noMatch, searchParam = 'q', searchText, countLabel, onActiveChange, selectable, bulkActions,
+    label, columns, onRetry, errorBody, empty, emptySpec, noMatch, noMatchFurther, searchParam = 'q', searchText, countLabel, onActiveChange, selectable, bulkActions,
     actions, toolbarEnd, markAll, toolbarActions, toolbarNote, presentChoice, onRefresh, storageKey, initialSort, noViewMenu, selectInToolbar,
     presentation = 'auto', groupBy: ownGroupBy, groups: ownGroups, collapsedGroups, onCollapsedGroupsChange,
     renderExpanded, canExpand, pageParam = 'page', totalOrder = 'first', loadingMore, fill: fillProp, bare, openRow: openAsk, onRowOpened, rowMark,
@@ -433,7 +433,7 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
   const sortParam = view ? false : (props.sortParam ?? (bare ? false : 'sort'));
   const [sortUrl, setSortUrl] = useSearchParam(sortParam || '__nosort');
   const [pageUrl, setPageUrl] = useSearchParam(pageSize ? pageParam : '__nopage');
-  const listOnly = useMemo(() => new Set(columns.filter((c) => c.meta?.table === false).map((c) => colId(c as ColumnDef<T, unknown>)).filter((x): x is string => x !== undefined)), [columns]);
+  const listOnly = useMemo(() => new Set(columns.filter((c) => c.meta?.table === false || c.meta?.lineOf).map((c) => colId(c as ColumnDef<T, unknown>)).filter((x): x is string => x !== undefined)), [columns]);
   const knownIds = useMemo(() => new Set(columns.map((c) => colId(c as ColumnDef<T, unknown>)).filter((x): x is string => x !== undefined && !listOnly.has(x))), [columns, listOnly]);
   const [sortLocal, setSortLocal] = useState<SortingState>(initialSort ?? []);
   const viewSort = view?.sort;
@@ -627,7 +627,7 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
     const cols: TermColumn[] = [];
     for (const c of leafs) {
       const meta = (c.columnDef.meta ?? {}) as Meta;
-      if (visibility[c.id] === false || meta.table === false) continue;
+      if (visibility[c.id] === false || meta.table === false || meta.lineOf) continue;
       const tc: TermColumn = { id: c.id, priority: meta.priority ?? 2, pinned: Boolean(meta.pinned), width: meta.width, minWidth: meta.minWidth, grow: meta.grow, size: meta.size, label: headerLabel(c.columnDef as ColumnDef<T, unknown>), sortable: c.getCanSort(), maxWidth: meta.maxWidth, fitPad: fitPadOf(meta) };
       if (meta.tip) tc.tip = true;
       if (cutOf(meta) === 'never') tc.never = true;
@@ -790,7 +790,7 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
   // Cards are drawn as list rows here; a card leaves out its `card: false` columns (the web's cards do): a page's card
   // markup already holds what they show (Computers' name cell draws the dot its list-only lead column draws).
   const cardsAsRows = presentation === 'cards';
-  const listLayout = useMemo(() => planList(leafs.filter((c) => visibility[c.id] !== false && !(cardsAsRows && c.columnDef.meta?.card === false)).map((c) => ({ id: c.id, role: c.columnDef.meta?.list, priority: c.columnDef.meta?.priority ?? 2, pinned: Boolean(c.columnDef.meta?.pinned), wraps: c.columnDef.meta?.listWraps === true }))), [leafs, visibility, cardsAsRows]);
+  const listLayout = useMemo(() => planList(leafs.filter((c) => visibility[c.id] !== false && !c.columnDef.meta?.lineOf &&!(cardsAsRows && c.columnDef.meta?.card === false)).map((c) => ({ id: c.id, role: c.columnDef.meta?.list, priority: c.columnDef.meta?.priority ?? 2, pinned: Boolean(c.columnDef.meta?.pinned), wraps: c.columnDef.meta?.listWraps === true }))), [leafs, visibility, cardsAsRows]);
   const leadCells = leadCellsOf(marked, showChecks, indent > 0 || (asList && listLayout.lead !== undefined));
   // A list row is its name line, plus its meta line only when it has one (a row with nothing to say there is one line
   // tall), plus one blank line only in normal density on a tall terminal (more than 30 rows; never at 80x24).
@@ -1081,7 +1081,7 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
   } else if (matchedCount === 0 && (filtered || (allCount > 0 && !switched))) {
     state = (
       <Box dir="column" padY={1}>
-        <StateBlock tone="empty" title={noMatch ?? t('table.noMatch')} actions={<Word as="button" label={t('table.clearFilters')} onPress={clearAll} />} />
+        <StateBlock tone="empty" title={noMatch ?? t('table.noMatch')} actions={<>{noMatchFurther ? <Word as="button" label={noMatchFurther.label} onPress={noMatchFurther.onPress} /> : null}<Word as="button" label={t('table.clearFilters')} onPress={clearAll} /></>} />
       </Box>
     );
   } else if (matchedCount === 0 && switched) {
@@ -1156,7 +1156,7 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
         viewLines.push({ id: 'h:cols', label: t('table.columns'), head: true });
         for (const c of hideable) viewLines.push({ id: `col:${c.id}`, label: headerLabel(c.columnDef as ColumnDef<T, unknown>) || c.id, check: 'box', on: visibility[c.id] !== false, onPick: () => { colsChosen.current = true; setVisibility((v) => ({ ...v, [c.id]: v[c.id] === false })); } });
       }
-      if (selectable && asList && !pick && !selectInBar) viewLines.push({ id: 'select', label: listChecks ? tt('select.stop') : tt('select.start'), onPick: selectToggle });
+      if (selectable && asList && !pick && !selectInBar) viewLines.push({ id: 'select', label: listChecks ? tt('select.stop') : props.selectLabel ?? tt('select.start'), onPick: selectToggle });
     }
   }
   const viewAnchor = useAnchor();
@@ -1642,6 +1642,7 @@ function RowViewOf<T>({ x, ri, cursor, picked, active, mark, menuAt, lines, ctx 
     const cells = new Map(row.getVisibleCells().map((c) => [c.column.id, c] as const));
     return (
       <Box dir="column" shrink={0}>
+        {/* Every cell starts on the row's first line: centred beside a two-line cell, a value reads as the next row's. */}
         <Box dir="row" height={lines} bg={bg} raw={hover.raw} boxRef={semRef} onPress={() => ctx.onClick(ri, row)}>
           {bar}{check}{lead}{chevron}
           {ctx.shown.map((c) => {
@@ -1676,6 +1677,8 @@ function ListRow<T>({ x, ri, ctx, bg, hoverRaw, semRef, bar, check, lead, chevro
   const [tailDrawn, setTailDrawn] = useState(false);
   const lookAtTail = (): void => setTailDrawn(drawsText(tailBox.current));
   useEffect(lookAtTail);
+  // The most of its row a tail, or a rail's status, takes. Less in a rail whose rows carry both, or an action with a word.
+  const share = ctx.rail && ((tailDrawn && status !== undefined) || ctx.actionsWidth > 2) ? '33%' : '50%';
   const meta = L.meta.map((id) => byId.get(id)).filter((c): c is Cell<T, unknown> => c !== undefined);
   const foot = ctx.footCols.map((id) => byId.get(id)).filter((c): c is Cell<T, unknown> => c !== undefined);
   const part = (c: Cell<T, unknown>, colour: Colour, bold = false) => {
@@ -1739,17 +1742,18 @@ function ListRow<T>({ x, ri, ctx, bg, hoverRaw, semRef, bar, check, lead, chevro
         <Box dir="row" height={1}>
           {bar}{check}{lead}{chevron}
           {/* The lead (a state mark) never gives up a cell to a long status: every row's name starts at the same column. */}
-          {leadCell && [<Box key="lead" dir="row" shrink={0}><DefaultInk colour="muted">{renderColumnCell(leadCell)}</DefaultInk></Box>, sep('l')]}
+          {leadCell && [<Box key="lead" dir="row" minWidth={1} justify="center" shrink={0}><DefaultInk colour="muted">{renderColumnCell(leadCell)}</DefaultInk></Box>, sep('l')]}
           <Box dir="row" grow={1} shrink={1} clip drops boxRef={primaryBox}>
             {/* A card's title may stack lines (name; project); drawn as a one-row list name they lie on that row. */}
             <NameStartCtx.Provider value={nameRef}><FlatLine off={!ctx.cardsAsRows}>{primary && part(primary, 'ink', true)}</FlatLine></NameStartCtx.Provider>
           </Box>
           {/* The web's .listTail: beside the name's box, muted. Half the row at most, then it is cut with "…": the names of
-              a computer's realms must not take the computer's own name off the row. */}
-          {tailCell && <Box key="tail" dir="row" shrink={0} maxWidth={tailDrawn ? '50%' : 0} clip drops pad={{ left: tailDrawn ? 1 : 0 }}><Box dir="row" shrink={tailDrawn ? 1 : 0} boxRef={tailBox} onSize={lookAtTail}><DefaultInk colour="muted">{part(tailCell, 'muted')}</DefaultInk></Box></Box>}
+              a computer's realms must not take the computer's own name off the row. Up to there it stays whole and the name is cut. */}
+          {tailCell && <Box key="tail" dir="row" shrink={0} maxWidth={tailDrawn ? share : 0} clip drops pad={{ left: tailDrawn ? 1 : 0 }}><Box dir="row" shrink={tailDrawn ? 1 : 0} boxRef={tailBox} onSize={lookAtTail}><DefaultInk colour="muted">{part(tailCell, 'muted')}</DefaultInk></Box></Box>}
           {/* The statuses of a list start on one column (the widest drawn so far, STATUS_ALIGN_MAX cells at most, so one
-              long status never takes the names' room); a rail's list is too narrow to give its names up for it. */}
-          {status && [sep('st'), <Box key="status" dir="row" shrink={0} clip drops {...(ctx.rail ? {} : { minWidth: Math.min(ctx.statusW, STATUS_ALIGN_MAX) })}><Box dir="row" shrink={0} boxRef={statusBox} {...(ctx.rail ? {} : { onSize: (w: number) => ctx.onStatusW(row.id, w) })}>{part(status, 'muted')}</Box></Box>]}
+              long status never takes the names' room). A rail's list keeps no such column: there a status takes
+              its share of the row at most, as the tail does. */}
+          {status && [sep('st'), <Box key="status" dir="row" clip drops {...(ctx.rail ? { shrink: 0, maxWidth: share } : { shrink: 1000, minWidth: Math.min(ctx.statusW, STATUS_ALIGN_MAX) })}><Box dir="row" shrink={ctx.rail ? 1 : 0} boxRef={statusBox} {...(ctx.rail ? {} : { onSize: (w: number) => ctx.onStatusW(row.id, w) })}>{part(status, 'muted')}</Box></Box>]}
           {actionsCell}
         </Box>
         {/* Under the name text, in the dim tone; no line at all when nothing in it draws (the parts stay mounted but

@@ -1,0 +1,23 @@
+{
+  "example": "例",
+  "plans": "プランを見る",
+  "check": "Freeを利用できるか確認",
+  "claim": "無料のサーバーを受け取る",
+  "ended": "最後のサーバーの利用期間が終了しました。",
+  "price": "{{plan}}、{{price}}/月",
+  "month": "{{price}}/月",
+  "fact.computers": "コンピューター{{n}}台",
+  "fact.disk": "ストレージ {{n}} GB",
+  "fact.ram": "メモリ {{n}} GB",
+  "now": "サーバーなしで使えるもの",
+  "now.ready": "すぐ使えるBot",
+  "now.ready.why": "何ができるか見てみる",
+  "now.mail": "メール",
+  "now.mail.why": "受信用のメールボックス1つ",
+  "now.domain": "ドメインを探す",
+  "now.domain.why": "空いている名前を確認",
+  "now.board": "ボード",
+  "now.board.why": "Webページを並べて表示",
+  "now.vault": "パスワード",
+  "now.vault.why": "あなたとエージェントのために保管"
+}

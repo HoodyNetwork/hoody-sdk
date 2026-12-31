@@ -13,6 +13,7 @@ import type * as DataModule from './extend.data';
 import { EXTEND_LOCK, extendHolds } from './extend.data';
 import { EXT_N12, extendSent, resetExtendFixture } from './fixtures';
 import page from './page';
+import lost from '@kit/states/lostAnswer.strings.en.json';
 import ext from './parts/ExtendDialog.strings.en.json';
 
 const T = { timeout: 20000 };
@@ -104,7 +105,8 @@ async function releaseElsewhere() {
 }
 
 async function stopTracking(d: HTMLElement) {
-  await userEvent.click(within(d).getByRole('button', { name: /Stop tracking/ }));
+  await userEvent.click(within(d).getByRole('button', { name: lost.more }));
+  await userEvent.click(await screen.findByRole('menuitem', { name: /Stop tracking/ }));
   const warn = await screen.findByRole('alertdialog', undefined, T);
   await userEvent.click(within(warn).getByRole('button', { name: /Stop tracking it/ }));
 }

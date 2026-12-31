@@ -98,7 +98,7 @@ describe('Tabs, editable', () => {
       const rtl = await glyphs();
       expect(rtl.right).toHaveAttribute('aria-disabled', 'true');
       expect(rtl.left).not.toHaveAttribute('aria-disabled', 'true');
-      // The icon mirrors right to left (kit Icon), so the glyph drawn for "left" is the other arrow, mirrored once.
+      // The menu's sign mirrors right to left (overlays/MenuSign), so the one drawn for "left" is the other arrow, mirrored once.
       expect(rtl.leftArt).toBe(ltr.rightArt);
       expect(rtl.rightArt).toBe(ltr.leftArt);
       expect(rtl.left.querySelector('svg')).toHaveAttribute('data-icon-mirror');

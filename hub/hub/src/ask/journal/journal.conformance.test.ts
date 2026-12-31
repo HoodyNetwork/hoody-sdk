@@ -389,7 +389,7 @@ const IO_SITES: Record<string, number> = {
   "ask/registry.ts::type@Parameter::io: AgentIO": 1,
   "ask/registry.ts::value@CallExpression::ios.set(k, io)": 1,
   "ask/registry.ts::value@CallExpression::keepIO(k, slot, io)": 2,
-  "ask/registry.ts::value@CallExpression::readActivity(sharedIO(k, a.slot, a.target), recs)": 1,
+  "ask/registry.ts::value@CallExpression::readActivity(sharedIO(k, a.slot, a.target), recs, cards)": 1,
   "ask/registry.ts::value@ExpressionStatement::io = ioFor(slot, target);": 1,
   "ask/registry.ts::value@NewExpression::new AskEngine(slot, io, journal.view(ref.computer, ref.realm, ref.sid), realClock, { sid: ref.sid, j": 1,
   "ask/registry.ts::value@NewExpression::new AskEngine(slot, io, store, realClock, { journal: { j: journal, handle }, usage, conversations })": 1,
@@ -402,7 +402,7 @@ const IO_SITES: Record<string, number> = {
   // pages/apps/github/GitHubPane.tsx
   "pages/apps/github/GitHubPane.tsx::value@CallExpression::GitHubRun.resume(liveIO(on), { computer: on.container.id, account: core.account, realm: core.realm, ": 1,
   "pages/apps/github/GitHubPane.tsx::value@CallExpression::GitHubRun.resume(liveIO(run.on), { computer: run.on.container.id, account: run.account, realm: core.": 1,
-  "pages/apps/github/GitHubPane.tsx::value@NewExpression::new GitHubRun(liveIO(on), { computer: on.container.id, account: core.account, realm: core.realm, adm": 1,
+  "pages/apps/github/GitHubPane.tsx::value@NewExpression::new GitHubRun(liveIO(on), { ...pick, computer: on.container.id, account: core.account, realm: core.r": 1,
   // pages/apps/github/run.ts
   "pages/apps/github/run.ts::import@NamedImports::{ AgentIO, StreamHandlers }": 1,
   "pages/apps/github/run.ts::type@Parameter::io: AgentIO": 2,

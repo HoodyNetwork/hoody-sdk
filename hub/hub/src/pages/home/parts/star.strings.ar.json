@@ -1,0 +1,11 @@
+{
+  "wait": "أثناء الانتظار، امنح SDK نجمة على GitHub",
+  "go": "امنح نجمة",
+  "name": "امنح نجمة على GitHub",
+  "named_zero": "امنح نجمة على GitHub، {{n}} نجمة",
+  "named_one": "امنح نجمة على GitHub، {{n}} نجمة",
+  "named_two": "امنح نجمة على GitHub، {{n}} نجمة",
+  "named_few": "امنح نجمة على GitHub، {{n}} نجوم",
+  "named_many": "امنح نجمة على GitHub، {{n}} نجمة",
+  "named_other": "امنح نجمة على GitHub، {{n}} نجمة"
+}

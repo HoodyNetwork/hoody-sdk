@@ -1,42 +1,39 @@
-// Computers | Servers | Projects are the page's view tabs under the header's subtitle, like every other tabbed page:
-// never a switch on the title line. A tab opens its view; the open view's tab is the selected one, also with a computer
-// open beside the list.
-import { describe, expect, it } from 'vitest';
-import { renderPage, screen, userEvent, within } from '@app/testing';
+// All computers, by server and by project are one page in several orders: one head, with no tabs under it. The order is a
+// choice on the page, and the two addresses from before (/computers/servers, /computers/projects) open theirs.
+import { afterEach, describe, expect, it } from 'vitest';
+import { act, renderPage, screen, userEvent, waitFor } from '@app/testing';
 import page from './page';
+import order from './parts/inside/all/strings.en.json';
 import strings from './strings.en.json';
 
-async function viewTabs() {
-  return screen.findByRole('tablist', { name: strings['views.label'] }, { timeout: 20000 });
+const LONG = { timeout: 20000 };
+/** The order the page shows: the words on its choice. */
+const choice = (word: string) => screen.findByRole('button', { name: (n) => n.includes(word) }, LONG);
+
+function expectOneHead() {
+  expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual([strings.title]);
+  expect(screen.queryByRole('tablist', { name: strings['views.label'] })).toBeNull();
 }
 
-/** The tab bar sits after the header (so under its subtitle), never inside the header's title line. */
-function expectUnderHeader(bar: HTMLElement) {
-  const title = screen.getByRole('heading', { level: 1, name: strings.title });
-  const header = title.closest('header') as HTMLElement;
-  expect(header).not.toBeNull();
-  expect(header.contains(bar)).toBe(false);
-  expect(header.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  expect(screen.queryByRole('radio', { name: strings['views.servers'] })).toBeNull();
-}
+describe('computers: one head for every order', () => {
+  afterEach(() => localStorage.clear());
 
-describe('computers: the view tabs', () => {
-  it('sit under the subtitle, Computers selected, and Servers opens the servers view', async () => {
-    await renderPage(page, { path: '/computers' });
-    const bar = await viewTabs();
-    expectUnderHeader(bar);
-    expect(within(bar).getByRole('tab', { name: strings['views.computers'] })).toHaveAttribute('aria-selected', 'true');
-    await userEvent.click(within(bar).getByRole('tab', { name: strings['views.servers'] }));
-    const after = await viewTabs();
-    expect(within(after).getByRole('tab', { name: strings['views.servers'] })).toHaveAttribute('aria-selected', 'true');
-    expect(await screen.findByText(strings['subtitle.servers'], {}, { timeout: 20000 })).toBeInTheDocument();
-    expectUnderHeader(after);
+  it.each([
+    ['/computers', order['sort.server']],
+    ['/computers/servers', order['sort.server']],
+    ['/computers/projects', order['sort.project']],
+  ])('%s: the head once, no tabs, "%s" chosen', async (path, word) => {
+    await renderPage(page, { path });
+    expect(await choice(word)).toBeInTheDocument();
+    expectOneHead();
   }, 60000);
 
-  it('stay under the subtitle with a computer open beside the list', async () => {
-    await renderPage(page, { path: '/computers?sel=atlas.00a1' });
-    const bar = await viewTabs();
-    expect(within(bar).getByRole('tab', { name: strings['views.computers'] })).toHaveAttribute('aria-selected', 'true');
-    expectUnderHeader(bar);
+  it('another order from the address of projects leads back to the page, in that order', async () => {
+    const r = await renderPage(page, { path: '/computers/projects' });
+    await userEvent.click(await choice(order['sort.project']));
+    await act(async () => { await userEvent.click(await screen.findByRole('option', { name: (n) => n.includes(order['sort.used']) }, LONG)); });
+    await waitFor(() => expect(r.router.state.location.pathname).toBe('/computers'));
+    expect(await choice(order['sort.used'])).toBeInTheDocument();
+    expectOneHead();
   }, 60000);
 });

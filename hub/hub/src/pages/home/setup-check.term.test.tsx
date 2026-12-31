@@ -44,7 +44,7 @@ test('invited, ahead of stock, the phone step: the line, the terminal line, no p
     expect(says(strings['setup.check.terminal'])).toBe(true);
     // The line is a hand-off: the web Hub's own address is on the screen, with the key that copies it.
     expect(s!.frame).toContain('https://hub.example.test/');
-    expect(s!.frame).toContain('#/home');
+    expect(s!.frame).toContain('#/overview');
     expect(pressable(handoff['handoff.copy'])).toBe(true);
     expect(says(strings['setup.check.whyAsk'])).toBe(kind === 'checkPhone');
     noCheckPress();

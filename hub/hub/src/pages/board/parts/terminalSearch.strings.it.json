@@ -1,0 +1,14 @@
+{
+  "menu": "Cerca nell'output…",
+  "title": "Cerca in Terminale {{n}}",
+  "find": "Trova nell'output",
+  "hint": "Cerca in tutto ciò che il terminale conserva ancora, non solo in ciò che è sullo schermo.",
+  "lines_one": "{{count}} riga.",
+  "lines_many": "{{count}} righe, dalla più recente.",
+  "lines_other": "{{count}} righe, dalla più recente.",
+  "newest": "Sono visibili le {{count}} più recenti.",
+  "cut": "Ce ne sono altre e le più recenti potrebbero mancare. Digita più lettere per trovarle.",
+  "part": "Non è stato possibile cercare in tutte le righe. Prova con altre parole.",
+  "none": "Nessuna riga contiene queste parole.",
+  "unread": "Impossibile cercare in Terminale {{n}}."
+}

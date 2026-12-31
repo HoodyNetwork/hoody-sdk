@@ -10,7 +10,7 @@
  Vault                 │  ▌ P Personal                                                                      ● Default ⋯
                        │      Ada Example · ada@example.com · CA Canada
 On atlas ▾             │
- Programs              │    A Acme client                                                                             ⋯
+ Programs & apps       │    A Acme client                                                                             ⋯
  Schedules             │      Ada Example · domains@example.com · FR France
  Scripts               │
  Logs                  │    L Lab                                                                                     ⋯

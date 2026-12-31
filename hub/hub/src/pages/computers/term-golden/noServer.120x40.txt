@@ -8,31 +8,31 @@
  Board                 │
  Demo                  │  / Search computers         Filters ▾
  Vault                 │  8 computers  [ ] Show usage  [Ask the Agent]  [↻ Refresh]  View options ▾
+                       │  atlas can take a new version. Later
+On atlas ▾             │
+ Programs & apps       │  ▌ █ atlas · Home base  Current   New version                                     ● Running  ⋯
+ Schedules             │     █ Personal  · Swift Otter · —
+ Scripts               │
+ Logs                  │    █ borealis · Acme staging                                                      ● Running  ⋯
+ Tunnels               │     █ Acme client  · DE Bright Lynx · Frankfurt · 2 vCPU · 4 GB RAM
+ Notes                 │
+ AI                    │    █ cedar · Home base                                                            ● Stopped  ⋯
+ VMs                   │     █ Personal  · Swift Otter · —
                        │
-On atlas ▾             │  ▌ █ atlas · Home base  Current                                                   ● Running  ⋯
- Programs              │     █ Personal  · Swift Otter · —
- Schedules             │
- Scripts               │    █ borealis · Acme storefront                                                   ● Running  ⋯
- Logs                  │     █ Acme client  · DE Bright Lynx · Frankfurt · 2 vCPU · 4 GB RAM
- Tunnels               │
- Notes                 │    █ cedar · Home base                                                            ● Stopped  ⋯
- AI                    │     █ Personal  · Swift Otter · —
- VMs                   │
                        │    █ dune · Experiments                                                           ● Starting ⋯
                        │     █ Lab  · US Vivid Hawk · Ashburn · 1 vCPU · 2 GB RAM
                        │
-                       │    █ ember · Acme storefront                                                      ✗ Failed   ⋯
+                       │    █ ember · Acme staging                                                         ✗ Failed   ⋯
                        │     █ Acme client  · DE Bright Lynx · Frankfurt · 2 vCPU · 4 GB RAM
-                       │
-Account                │    █ fjord · Home base                                                            ● Paused   ⋯
- Plans & Billing       │     █ Personal  · US Vivid Hawk · Ashburn · 1 vCPU · 2 GB RAM
- Referrals             │
- Keys and tokens       │    █ granite · Acme storefront                                                    ● Running  ⋯
- API                   │     █ Acme client  · SG Swift Otter · Singapore · 4 dedicated cores · 16 GB RAM
- Notifications      26 │
- Account               │    █ harbor · Experiments                                                         ● Running  ⋯
-                       │     █ Lab  · US Vivid Hawk · Ashburn · 1 vCPU · 2 GB RAM
- + Rent servers        │
+Account                │
+ Plans & Billing       │    █ fjord · Home base                                                            ● Paused   ⋯
+ Referrals             │     █ Personal  · US Vivid Hawk · Ashburn · 1 vCPU · 2 GB RAM
+ Keys and tokens       │
+ API                   │    █ granite · Acme staging                                                       ● Running  ⋯
+ Notifications      26 │     █ Acme client  · SG Swift Otter · Singapore · 4 dedicated cores · 16 GB RAM
+ Account               │
+                       │    █ harbor · Experiments                                                         ● Running  ⋯
+ + Rent servers        │     █ Lab  · US Vivid Hawk · Ashburn · 1 vCPU · 2 GB RAM
  Guide                 │
  Support             2 │
                        │

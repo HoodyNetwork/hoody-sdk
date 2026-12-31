@@ -2,7 +2,7 @@
  ‹ Schedules  Esc
  Nightly backup  ✓ Worked                                                  [⋯]█
  Command                                                                      █
- Schedule  Every day at 02:00                                                 █
+ Schedule  Every day at 02:00 UTC+8                                           █
                                                                               █
  Status                              [■ on ]                                  █
                                                                               █

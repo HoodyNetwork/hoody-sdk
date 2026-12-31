@@ -19,13 +19,14 @@ import { currentAccount, type Tri } from './journal';
 
 export type { ClearKey };
 /** A Clear plan: each candidate's identity at the time of the check, which is the session the server read answered for. */
-export interface ClearPlan { account: string; slot: { p: string; c: string; r: string }; gen: number; keys: readonly ClearKey[] }
+export interface ClearPlan { account: string; slot: { p: string; c: string; r: string | null }; gen: number; keys: readonly ClearKey[] }
 
 /** What Clear needs from the engine and the registry. */
 export interface ClearEnv {
   account: string;
   handle: string;
-  slot: { p: string; c: string; r: string };
+  /** `r` null: the list holds the conversations of every realm on that computer. */
+  slot: { p: string; c: string; r: string | null };
   /** The conversation this engine shows now. */
   current: string | undefined;
   j: Journal;
@@ -41,7 +42,7 @@ const finished = (ph: string): boolean => ph === 'completed' || ph === 'gone';
 export function stillClearable(env: ClearEnv, rec: AskRecord): boolean {
   const { j, account, handle } = env;
   if (currentAccount() !== account) return false;
-  if (rec.p !== env.slot.p || rec.c !== env.slot.c || rec.r !== env.slot.r) return false;
+  if (rec.p !== env.slot.p || rec.c !== env.slot.c || (env.slot.r !== null && rec.r !== env.slot.r)) return false;
   if (rec.k1 === env.current || !rec.s) return false;
   if (rec.w || rec.kw?.length || rec.k3?.length || (rec.da && Object.keys(rec.da).length) || (rec.u && rec.u === rec.t)) return false;   // old evidence in the stored record itself
   if (j.dockPendingKeys(account).has(rec.k1)) return false;

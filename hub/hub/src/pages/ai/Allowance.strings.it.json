@@ -6,6 +6,7 @@
   "empty.reading": "Ancora nessuna quota del server da mostrare.",
   "empty.owned": "La quota AI è mostrata per ogni server di tua proprietà.",
   "servers": "I tuoi server",
+  "again": "Leggi di nuovo",
   "label": "Quote di Hoody AI dei tuoi server",
   "col.server": "Server",
   "count_one": "{{count}} server",
@@ -36,8 +37,8 @@
   "aiu.pct": "{{pct}}%",
   "aiu.laneTitle": "{{name}}: {{words}}",
   "aiu.unavailable": "Impossibile leggere i dati ora.",
+  "aiu.retry": "Riprova",
   "aiu.noAccess": "I dati di utilizzo dell'AI non sono visibili in questa sessione.",
   "aiu.throttle": "Troppe richieste di lettura. Riprova tra un minuto.",
-  "aiu.loadErr": "Impossibile leggere i dati di utilizzo dell'AI.",
-  "aiu.retry": "Riprova"
+  "aiu.loadErr": "Impossibile leggere i dati di utilizzo dell'AI."
 }

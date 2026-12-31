@@ -6,7 +6,7 @@ import { providers } from '@core';
 import { describe, expect, it } from 'vitest';
 import type { BotView, Lead } from './data';
 import { failedOnPlan } from './logic';
-import { botModelLabel, helperOptions, modelRolesOf, ordinaryNow, ordinaryRestart, resolveBotModel, restartState } from './models.logic';
+import { blindModel, botModelLabel, helperOptions, modelRolesOf, ordinaryNow, ordinaryRestart, resolveBotModel, restartState } from './models.logic';
 
 type Evidence = providers.Evidence;
 
@@ -57,13 +57,29 @@ describe('the model a Bot that follows the AI page answers with', () => {
   });
 });
 
+describe('a model that cannot be shown pictures', () => {
+  const row = (spec: string, pictures?: boolean, source: 'provider' | 'fusion' = 'provider') => ({
+    spec, label: spec.split('/')[1]!, provider: spec.split('/')[0]!, providerLabel: '', source, ready: 'ready' as const, computerDefault: false, ...(pictures === undefined ? {} : { pictures }),
+  });
+  const rows = [row('a/words', false), row('a/pair', true, 'fusion'), row('b/eyes', true), row('a/eyes', true), row('a/silent'), row('c/words', false)];
+  it('is named, with one of the same provider that can', () => {
+    expect(blindModel(rows, 'a/words')).toEqual({ name: 'words', other: 'eyes' });
+  });
+  it('is named alone when its provider has none that can', () => {
+    expect(blindModel(rows, 'c/words')).toEqual({ name: 'words' });
+  });
+  it('nothing is said of one that can, of one the list says nothing about, and of one not in the list', () => {
+    for (const spec of ['b/eyes', 'a/silent', 'x/none', '', null, undefined]) expect(blindModel(rows, spec)).toBeNull();
+  });
+});
+
 describe('the label is never blank', () => {
   it('own: the model name', () => {
-    expect(botModelLabel('openai/gpt-5', null, WORDS)).toBe('gpt-5');
+    expect(botModelLabel('openai/gpt-5', null, WORDS)).toBe('GPT-5');
   });
   it('inherited and resolved: its name, from the AI page', () => {
     expect(botModelLabel('', { botModel: '' }, WORDS)).toBe('Hoody Free (AI page)');
-    expect(botModelLabel('', { botModel: 'openai/gpt-5-mini' }, WORDS)).toBe('gpt-5-mini (AI page)');
+    expect(botModelLabel('', { botModel: 'openai/gpt-5-mini' }, WORDS)).toBe('GPT-5 mini (AI page)');
   });
   it('inherited and unresolved: the Bots default words', () => {
     expect(botModelLabel('', null, WORDS)).toBe('Bots default (AI page)');

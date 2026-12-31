@@ -1,0 +1,12 @@
+{
+  "said": "Ucapan terakhir",
+  "started": "Dimulai",
+  "since.needs": "Menunggu sejak",
+  "since.done": "Diam sejak",
+  "runs": "Dikerjakan oleh",
+  "hoody": "Hoody",
+  "model": "Model",
+  "computer": "Komputer",
+  "workflow": "Alur kerja terakhir",
+  "waits_other": "{{count}} permintaan"
+}

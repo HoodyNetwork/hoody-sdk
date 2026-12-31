@@ -1,78 +1,115 @@
 // The lines around the card: the head and the tabs of a wide page, the one top line of a phone, the note below the card
 // (what the last answer led to) and the line that says what runs or stands still now.
-import { ActionMenu, Button, IconButton, Tabs, TextButton, Tooltip, hubLanguage, hubLocale, useNow, useRowFit, useStrings, type MenuEntry, type RowNeed } from '@kit';
-import { useRef, type ReactNode } from 'react';
+import { ActionMenu, Button, IconButton, Link, TextButton, Tooltip, hubLanguage, hubLocale, useNow, useRowFit, useStringParts, useStrings, type MenuEntry, type RowNeed } from '@kit';
+import { PageLead } from '../../../kit/look';
+import { useRef, type ReactElement, type ReactNode } from 'react';
 import { dayName, type Last } from '../away';
 import { sinceThen } from '../back';
-import type { FeedBots } from '../bots';
 import { useChecksOut } from '../checksOut';
-import { useNewFeeds } from '../data';
+import { useNewFeeds, type At } from '../data';
 import type { DeckState, Outgoing, Press, Seen } from '../deck';
-import type { FeedSheet } from '../links';
+import { links, type FeedSheet } from '../links';
 import { money } from '../money';
 import { ledLine } from '../led';
 import { useMended } from '../mended';
 import { useLines, useRoom } from '../room';
-import { LAST, WISHES, backKey, oneStop, saidShort, untilWhen, type Key } from '../words';
+import { useService } from '../service';
+import { LAST, VIA, WISHES, backKey, botWorks, oneStop, saidShort, untilWhen, type Key } from '../words';
 import { newestOf } from '../stage';
 import type { Feed, Item, Made, Place, Problem, Undone } from '../types';
 import { hasNewer, newestFor } from '../versions';
 import strings from '../strings.en.json';
 import s from '../feed.module.css';
 import { BetaTag } from './BetaTag';
+import d from './Desk.module.css';
 import first from './First.strings.en.json';
+import { useBegunActions, useFeedMenu, type FeedGone } from './SettingsSheet';
+import { useNotice } from './notices';
 import { Said } from './Said';
 import tips from './Tips.strings.en.json';
-import { Faces } from './What';
 
 // ── a wide page: its name, what counts for the whole Feed, one tab per Feed ─────────
 
 export interface HeadProps {
+  at: At;
+  onGone: FeedGone;
+  onClear?: (drop: boolean) => void;
+  busy?: boolean;
+  canReset?: boolean;
+  /** Something is there to be thrown away, or there is a place to go back to. */
+  canDrop?: boolean;
   feeds: readonly Feed[];
   current: string;
   onFeed: (id: string) => void;
   /** `bot`: goes on with the new Feed that is begun for this Bot. */
   onNewFeed: (bot?: string) => void;
-  /** The new Feed whose questions are open, by the Bot it is begun for ('' for none): it has its tab already. */
+  /** The new Feed whose questions are open, by the Bot it is begun for ('' for none). */
   making?: string;
-  /** The names of the Bots, for their marks on the tabs. */
-  bots?: FeedBots | undefined;
-  /** What the open Feed does, under the page's name (What.tsx). */
-  what?: ReactNode;
   children?: ReactNode;
 }
 
-/** Before a Bot's id: the tab of the new Feed that is begun for it. */
+/** Before a Bot's id: the new Feed that is begun for it. */
 const MAKING = '~new~';
 
-export function Head({ feeds, current, onFeed, onNewFeed, making, bots, what, children }: HeadProps) {
+/** The head of a Feed that is not started, as that of one that runs: the other Feeds are behind its name, for below it the Bots are the
+ *  tabs, and two rows of tabs would say nothing about which belongs to which. */
+export function Head({ at, onGone, onClear, busy, canReset, canDrop, feeds, current, onFeed, onNewFeed, making, children }: HeadProps) {
   const t = useStrings(strings);
   const tf = useStrings(first);
-  const begun = useNewFeeds();
+  const { begun, clear } = useBegunActions(at);
   const news = making === undefined || begun.some((b) => b.bot === making) ? begun : [...begun, { bot: making, said: [] }];
-  const badge = (f: Feed): ReactNode => (f.state === 'new' ? <span className={s.small}>{t('top.notStarted')}</span> : f.bots.length > 0 && bots ? <Faces feed={f} bots={bots} /> : null);
+  const { rows, dialog } = useFeedMenu(at, onGone, feeds);
+  const open = feeds.find((f) => f.id === current);
+  const works = open !== undefined && botWorks(open);
+  const menu = (id: string): MenuEntry[] => {
+    const feed = feeds.find((f) => f.id === id);
+    if (feed) return rows(feed);
+    const item = news.find((b) => `${MAKING}${b.bot}` === id);
+    if (!item) return [];
+    const reset = (drop: boolean): void => {
+      if (item.bot === making) onClear?.(drop);
+      else {
+        clear(item.bot);
+        if (!drop) onNewFeed(item.bot);
+      }
+    };
+    const locked = item.bot === making && !!busy;
+    return [
+      { id: 'restart', label: t('set.over'), icon: 'reload', isDisabled: locked || (item.bot === making && !canReset), onAction: () => reset(false) },
+      { id: 'drop', label: tf('drop'), icon: 'trash', isDisabled: locked || (item.bot === making && !canDrop), onAction: () => reset(true) },
+    ];
+  };
+  const here = making === undefined ? current : `${MAKING}${making}`;
+  const name = making === undefined ? open?.name ?? '' : t('top.newFeed');
+  const entries = menu(here);
+  const others: MenuEntry[] = [
+    ...feeds.filter((f) => f.id !== here).map((f): MenuEntry => ({
+      id: f.id, label: f.name, icon: 'page-feed', onAction: () => onFeed(f.id),
+      ...(f.state === 'new' ? { description: t('top.notStarted') } : f.counts.waiting > 0 ? { description: t('top.waits', { count: f.counts.waiting }) } : {}),
+    })),
+    ...news.filter((b) => b.bot !== making).map(({ bot, said }): MenuEntry => ({ id: `${MAKING}${bot}`, label: tf('begunNew', { n: said.length }), icon: 'plus', onAction: () => onNewFeed(bot) })),
+    ...(making === undefined ? [{ id: 'new', label: tf('choose'), icon: 'plus', onAction: () => onNewFeed() } satisfies MenuEntry] : []),
+  ];
   return (
     <>
-      <div className={s.head}>
-        <div className={s.titles}>
-          {/* The page's own h1 is CanvasPage's, for the shell's focus; this is the same word to see. */}
-          <span className={s.pageName}><span className={s.title} aria-hidden="true">{t('title')}</span><BetaTag /></span>
-          {what}
-        </div>
-        {children}
-      </div>
-      <div className={s.feeds}>
-        <Tabs
-          label={t('top.feeds')}
-          value={making === undefined ? current : `${MAKING}${making}`}
-          onChange={(id) => { if (id.startsWith(MAKING)) onNewFeed(id.slice(MAKING.length)); else onFeed(id); }}
-          items={[
-            ...feeds.map((f) => ({ id: f.id, label: f.name, ...(badge(f) ? { badge: badge(f) } : {}) })),
-            ...news.map(({ bot, said }) => ({ id: `${MAKING}${bot}`, label: t('top.newFeed'), badge: <span className={s.small}>{said.length > 0 ? tf('begun', { n: said.length }) : t('top.notStarted')}</span> })),
-          ]}
-          {...(making === undefined ? { after: <IconButton icon="plus" label={t('top.newFeed')} onPress={() => onNewFeed()} /> } : {})}
-        />
-      </div>
+      <PageLead
+        title={t('title')} scene="feed"
+        why={<>{!others.length && making === undefined && <span className={d.whose} data-literal="">{name}</span>}{t(works ? 'desk.lead' : 'desk.leadAlone')}<span className={d.beta}><BetaTag about={t('what')} /></span></>}
+        more={(
+          <>
+            {children}
+            {others.length > 0 && (
+              <ActionMenu label={t('top.feeds')} items={others} placement="bottom end"
+                trigger={<Button chip={false} literal={making === undefined} shrink iconEnd="chevron-down">{name}</Button>} />
+            )}
+            {entries.some((x) => x !== '-' && !('isDisabled' in x && x.isDisabled)) && (
+              <ActionMenu label={t('set.more')} title={name} titleIsData={making === undefined} placement="bottom end" items={entries}
+                trigger={<IconButton icon="dots" label={t('set.more')} />} />
+            )}
+          </>
+        )}
+      />
+      {dialog}
     </>
   );
 }
@@ -120,14 +157,14 @@ export function TopLine({ feed, needs, things, others, onSheet, onFeed, onNewFee
     '-',
     ...others.map((f): MenuEntry => ({ id: `feed-${f.id}`, label: f.name, icon: 'page-feed', onAction: () => onFeed(f.id) })),
     ...begun.map(({ bot, said }): MenuEntry => ({ id: `begun-${bot}`, label: tf('begunNew', { n: said.length }), icon: 'plus', onAction: () => onNewFeed(bot) })),
-    ...(begun.some((b) => b.bot === (forBot ?? '')) ? [] : [{ id: 'new', label: t('top.newFeed'), icon: 'plus' as const, onAction: () => onNewFeed() }]),
+    ...(begun.some((b) => b.bot === (forBot ?? '')) ? [] : [{ id: 'new', label: tf('choose'), icon: 'plus' as const, onAction: () => onNewFeed() }]),
     ...(needsStart(feed) ? [{ id: 'go-on', label: t('top.goOn'), icon: 'play' as const, onAction: onGoOn }]
       : feed.state === 'running' ? [{ id: 'pause', label: t('top.pause'), icon: 'pause' as const, onAction: onPause }] : []),
   ];
   return (
     <div className={s.top} role="group" data-bare-words="" aria-label={t('top.label')}>
       <span ref={name} className={s.name}>
-        <ActionMenu label={t('top.menu', { name: feed.name })} title={feed.name} titleIsData placement="bottom start" items={items} trigger={<Button variant="ghost" iconEnd="chevron-down" literal shrink aria-label={t('top.menu', { name: feed.name })}>{feed.name}</Button>} />
+        <ActionMenu label={t('top.menu', { name: feed.name })} about={{ name: feed.name, sign: 'feed' }} title={feed.name} titleIsData placement="bottom start" items={items} trigger={<Button variant="ghost" iconEnd="chevron-down" literal shrink aria-label={t('top.menu', { name: feed.name })}>{feed.name}</Button>} />
         {roomy && <BetaTag />}
       </span>
       {/* One of the two has room beside the name. How many of the things are new stands in the menu. */}
@@ -159,55 +196,76 @@ export function useStanding(of: StandingOf): Standing | null {
   const t = useStrings(strings);
   const { state } = of;
   const mended = useMended(of.feed);
+  const service = useService(of.feed, of.backAgain === true);
   const now = useNow(of.feed.problem?.until != null, 30_000);
   const checks = useChecksOut(of.feed, t);
+  const notice = useNotice(of.feed, { folder: of.onFolder ?? of.onSettings, level: of.onSettings });
   const count = state.stock.length + (state.shown?.type === 'card' ? 1 : 0);
   const answers = state.outbox.filter((o) => o.type === 'answer');
   if (!state.connected) return quiet(answers.length > 0 ? t('stand.offlineWaits', { count: answers.length }) : t('stand.offline', { count }));
   // Nothing stands still for it, so whatever does goes before it.
   const noChecks = checks && !checks.isRead ? quiet(`${checks.text} ${t('checks.skip')}`, <TextButton onPress={checks.done}>{t('checks.ok')}</TextButton>) : null;
-  const stands = whatStands(of, mended, count, now, t) ?? (of.feed.state === 'running' ? noChecks : null);
+  const goesOn = noChecks ?? (notice && quiet(notice.text, notice.button));
+  const stands = whatStands(of, mended, count, now, t, service === null ? '' : t(VIA[service])) ?? (of.feed.state === 'running' ? goesOn : null);
   const refused = answers.filter(cameBack).length;
   if (refused === 0) return stands;
   const waits = t('stand.waiting', { count: refused });
-  return stands ? { ...stands, more: [stands.more, waits].filter(Boolean).join(' ') } : quiet(waits);
+  return stands ? { ...stands, more: [stands.more, waits].filter(Boolean).join(' ') } : { ...quiet(waits), isSentAgain: true };
 }
 
 export interface Standing {
   /** `stopped`: nothing new is written until somebody mends it. `paused`: the same, and nothing is wrong. `quiet`: it goes on by
    *  itself, or there is nothing to do. */
   look: 'stopped' | 'paused' | 'quiet';
-  /** What it is, in a few words; '' for a quiet line. */
-  words: string;
+  /** The sentence can include the way to the open questions. */
+  words: string | ReactElement;
   /** The same for the smallest width, where the words can be longer than two lines. */
   short?: string;
   /** More about it, where there is room for it. */
   more: string;
   /** The one thing to do now: it mends the cause, or, once that is gone, lets the Feed go on. */
   button: ReactNode;
+  /** The search belongs under the empty Feed, even when no questions remain on the Map. */
+  search?: ReactNode;
   /** That button lets the Feed go on. Where it does not, "Go on" stands at the top of the page: a model that was changed before
    *  a reload is not known to this page, and a Feed that stands still never says Pause. */
   starts: boolean;
+  /** All it says is that the agent did not take an answer yet, and that the answer goes out again. */
+  isSentAgain?: true;
 }
+/** The Hub's signs of a state, one meaning each. */
+export type Sign = 'works' | 'needs' | 'failed' | 'off' | 'soon' | 'unsure';
+/** With a button only the person can mend it. What is quiet goes on by itself or has nothing to say. */
+export const signOf = ({ look, button }: Standing): Sign | null => (look === 'paused' ? 'off' : look === 'quiet' ? null : button ? 'needs' : 'failed');
 const quiet = (more: string, button: ReactNode = null): Standing => ({ look: 'quiet', words: '', more, button, starts: false });
 
-interface StandingOf { feed: Feed; state: DeckState; busy: boolean; backAgain: boolean; onStart: () => void; onSettings: () => void; onSignIn: (() => void) | null }
+interface StandingOf { feed: Feed; state: DeckState; busy: boolean; backAgain: boolean | null; onMap: () => void; onStart: () => void; onSettings: () => void; onSignIn: (() => void) | null; onNewFeed?: () => void;
+  /** To the folder in the settings; `onSettings` goes to the model. */
+  onFolder?: () => void;
+  /** The Bot that still has something of the person's; '' where none has. */
+  atWork?: string }
 
 /** What the agent does not take up again by itself: the person mends it, or not, and says Go on. */
 const NEEDS_START: ReadonlySet<string> = new Set(['used_up', 'signed_out', 'daily_limit', 'feed_model_missing', 'other']);
 export const needsStart = (feed: Feed): boolean => feed.state === 'paused' || (feed.problem !== null && NEEDS_START.has(feed.problem.code));
 
+/** What the agent allows a day where the person set no amount (`set.limit.autoHelp` names it). */
+const LIMIT_USD = 0.5;
+
+/** The number stays with its noun, wherever the row ends. */
+const joined = (says: string): string => says.replace(/(\p{N}) (?=\p{L})/u, '$1\u00a0');
+
 /** One button at a time: what mends the cause, and "Go on" only once that is gone, for before it the Feed would stop again at
- *  the same place. */
-function whatStands({ feed, state, busy, backAgain, onStart, onSettings, onSignIn }: StandingOf, mended: boolean, count: number, now: number, t: T): Standing | null {
+ *  the same place. `service`: the name of the AI service it is about; '' where that is not known (service.ts). */
+function whatStands({ feed, state, busy, backAgain, onMap, onStart, onSettings, onSignIn, onNewFeed, atWork }: StandingOf, mended: boolean, count: number, now: number, t: T, service: string): Standing | null {
   const problem = problemNow(feed, state);
   const press = (key: Key, run: () => void, isBusy = false): ReactNode => <Button size="sm" chip={false} busy={isBusy} onPress={run}>{t(key)}</Button>;
-  const cards = count > 0 ? t('stand.cards', { count }) : '';
+  const cards = count > 0 ? joined(t('stand.cards', { count })) : '';
   const goOn = press('stand.paused.do', onStart, busy);
   const stopped = (words: string, button: ReactNode, more = cards): Standing => ({ look: 'stopped', words, more, button, starts: button === goOn });
   const model = press('stand.model.do', onSettings);
   // The person's own pause goes before a trouble of the agent's: "Go on" ends it, and what is still wrong is said again then.
-  if (feed.state === 'paused') return { look: 'paused', words: t('stand.paused'), more: cards, button: goOn, starts: true };
+  if (feed.state === 'paused') return { look: 'paused', words: t('stand.paused'), more: [atWork ? t('stand.pausedWorks', { bot: atWork }) : '', cards].filter(Boolean).join(' '), button: goOn, starts: true };
   if (!problem) return null;
   const { code, until, message } = problem;
   // The agent does not look by itself whether the time it named is past.
@@ -215,45 +273,73 @@ function whatStands({ feed, state, busy, backAgain, onStart, onSettings, onSignI
   const time = until === null ? '' : untilWhen(until, now);
   switch (code) {
     case 'used_up':
-      if (isPast) return { ...stopped(t('stand.usedUpPast', { time }), goOn), short: t('stand.mended') };
+      if (isPast) return { ...stopped(service ? t('stand.namedUsedUpPast', { service, time }) : t('stand.usedUpPast', { time }), goOn), short: t('stand.mended') };
       if (mended) return stopped(t('stand.mended'), goOn);
-      return until === null ? { ...stopped(t('stand.usedUp'), model), short: t('stand.usedUpShort') }
-        : { ...stopped(t('stand.usedUpUntil', { time }), model), short: t('stand.usedUpUntilShort', { time }) };
+      return until === null ? { ...stopped(service ? t('stand.namedUsedUp', { service }) : t('stand.usedUp'), model), short: t('stand.usedUpShort') }
+        : { ...stopped(service ? t('stand.namedUsedUpUntil', { service, time }) : t('stand.usedUpUntil', { time }), model), short: t('stand.usedUpUntilShort', { time }) };
     case 'signed_out':
+      // Nobody knows yet, for a moment: then nothing is said, rather than what was true before somebody signed in.
+      if (backAgain === null) return stopped('', null, '');
       // Where the sign-ins cannot be opened from here, another model is the other way.
-      return backAgain ? stopped(t('stand.signedIn'), goOn) : stopped(t('stand.signedOut'), onSignIn ? press('stand.signedOut.do', onSignIn) : model);
+      return backAgain ? stopped(service ? t('stand.namedSignedIn', { service }) : t('stand.signedIn'), goOn) : stopped(service ? t('stand.namedSignedOut', { service }) : t('stand.signedOut'), onSignIn ? press('stand.signedOut.do', onSignIn) : model);
     case 'daily_limit': {
       if (mended || isPast) return stopped(t('stand.mended'), goOn);
       // No time stands there: the price of the model is not known, so no new day helps, and "Go on today" does not either.
       if (until === null) return stopped(t('stand.noPrice'), model, t('stand.noPriceMore'));
       const amount = feed.today.limitUsd ?? 0;
-      return { ...stopped(amount > 0 ? t('stand.limit', { amount: money(amount, t) }) : t('stand.limitPlain'), press('stand.limit.do', onStart, busy)), short: t('stand.limitShort'), starts: true };
+      // Each press allows the plain amount once more, and today's own holds what earlier presses allowed.
+      const more = feed.settings.limit === 'amount' ? feed.settings.limitUsd : LIMIT_USD;
+      const go = amount > 0 ? <Button size="sm" chip={false} busy={busy} onPress={onStart}>{t('stand.limit.doUpTo', { amount: money(more, t) })}</Button> : press('stand.limit.do', onStart, busy);
+      return { ...stopped(amount > 0 ? t('stand.limit', { amount: money(amount, t) }) : t('stand.limitPlain'), go, [cards, botWorks(feed) ? t('stand.limitBots') : ''].filter(Boolean).join(' ')), short: t('stand.limitShort'), starts: true };
     }
     case 'feed_model_missing': return mended ? stopped(t('stand.mended'), goOn) : stopped(t('stand.model'), model);
     // Why is known to the agent alone, in English: that a sign-in is over, say, which no new try mends.
     case 'ask_failed': return stopped(t('stand.askFailed'), press('stand.askFailed.do', onStart, busy), message !== '' && hubLanguage() === 'en' ? message : cards);
-    // The Map is full: trying again does not help, so there is no button.
-    case 'too_many': return stopped(t('stand.tooMany'), null, t('stand.tooManyMore'));
+    // The Map is full: trying again does not help, a new Feed does.
+    case 'too_many': return stopped(t('stand.tooMany'), onNewFeed ? press('stand.tooMany.do', onNewFeed) : null, t('stand.tooManyMore'));
     case 'busy': return quiet(t('stand.busy'));
     // No failure: the model has nothing more to ask. The way on is the same call as Start.
     case 'nothing_new': {
       const { open } = feed.counts;
-      return quiet(open > 0 ? t('stand.nothingNewOpen', { count: open }) : t('stand.nothingNew'), <TextButton busy={busy} onPress={onStart}>{t('stand.nothingNew.do')}</TextButton>);
+      return {
+        ...quiet(''),
+        words: open > 0 ? <OpenQuestions feed={feed.id} count={open} onMap={onMap} /> : '',
+        search: <TextButton busy={busy} onPress={onStart}>{t('stand.nothingNew.do')}</TextButton>,
+      };
     }
     // A trouble this page has no word for: nobody can say here what mends it, so trying again is the one way there is.
     case 'other': return stopped(message !== '' && hubLanguage() === 'en' ? message : t('stand.failed'), goOn);
   }
 }
 
+// A normal click opens the local sheet, also beside a Bot. A new tab has its own address.
+// The translations keep the number with its noun with a no-break space, as joined does for plain text.
+function OpenQuestions({ feed, count, onMap }: { feed: string; count: number; onMap: () => void }) {
+  const t = useStrings(strings);
+  const parts = useStringParts(strings);
+  const map = (
+    <span onClickCapture={(e) => {
+      if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      onMap();
+    }}>
+      <Link href={links.sheet(feed, 'map')} underlined>{t('stand.map')}</Link>
+    </span>
+  );
+  return parts('stand.nothingNewOpen', { count, map });
+}
+
 /** What stands still: a dot, a few dark words and one framed button. More is said where two lines have room for it, and where
  *  they have none for the words either, their shortest form. Who hears the page hears all of it at every width. */
-function Stands({ standing: { look, words, short, more, button } }: { standing: Standing }) {
+function Stands({ standing }: { standing: Standing }) {
+  const { look, words, short, more, button } = standing;
+  const sign = words || more ? signOf(standing) : null;
   const el = useRef<HTMLSpanElement>(null);
   /** 1: without what is more; 2: the shortest form. A quiet line goes on by itself and may be long. */
-  const cut = useLines(el, look === 'quiet' ? 0 : short ? 2 : 1, `${words} ${more}`);
+  const cut = useLines(el, look === 'quiet' ? 0 : short ? 2 : 1, `${typeof words === 'string' ? words : ''} ${more}`);
   return (
     <>
-      {look !== 'quiet' && <i className={s.standDot} aria-hidden="true" />}
+      {sign && <i className={s.standDot} data-sign={sign} aria-hidden="true" />}
       <span ref={el} className={s.standText}>
         {cut < 2 ? words : <><span aria-hidden="true">{short}</span><span className={s.srOnly}>{words}</span></>}
         {more && <span className={cut > 0 ? s.srOnly : s.standMore}>{words && ' '}{more}</span>}

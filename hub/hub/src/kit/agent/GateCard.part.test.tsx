@@ -7,6 +7,7 @@ import modes from './ApprovalMode.strings.en.json';
 import strings from './Conversation.strings.en.json';
 import { GateAllowAll, GateCard, type CardProps } from './GateCard';
 import { withGateArm } from './gateArm';
+import { openMore } from './slim/openMore.testing';
 
 let restore = () => {};
 beforeEach(() => { restore = withGateArm(0); vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} }); });
@@ -30,6 +31,7 @@ describe('a card without the whole call', () => {
     const read = vi.fn();
     const c = draw({ part: { text: 'Only the beginning', ways: [{ label: 'Read it again', onPress: read }] } });
     expect(screen.getByText('Only the beginning')).toBeTruthy();
+    openMore();
     for (const name of [strings['agent.allowOnce'], strings['agent.allowSession'], modes['am.card.all']]) expect(button(name).disabled, name).toBe(true);
     button(strings['agent.deny']).focus();
     fireEvent.keyDown(button(strings['agent.deny']), { key: 'y' });

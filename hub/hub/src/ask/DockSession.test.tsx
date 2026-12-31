@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { bootFixtureCore, queryClient } from '@core';
 import type { ActiveSource, ConvSnapshot } from '@kit';
+import { agentStartText } from '@kit/ask';
 import { can, type CapFacts } from '@kit/agent/capability';
 import { createShellJobStops } from '@kit/agent/shellJobStop';
 import { emptyConv } from './conv';
@@ -27,8 +28,8 @@ const stops = (items: unknown[]) => {
   void st.refresh();
   return st;
 };
-function fake(blocks: ConvSnapshot['blocks'], o: { jobs?: unknown[] } = {}): Fake {
-  const s = snap(blocks);
+function fake(blocks: ConvSnapshot['blocks'], o: { jobs?: unknown[]; gates?: ConvSnapshot['gates'] } = {}): Fake {
+  const s: ConvSnapshot = { ...snap(blocks), gates: o.gates ?? [] };
   const takeBack = vi.fn(() => ({ k: 'text', text: 'my message' }));
   const x: Fake = { released: 0, takeBack, source: null as unknown as ActiveSource };
   x.source = {
@@ -56,6 +57,17 @@ describe('DockSessionView', () => {
     await act(async () => { await Promise.resolve(); });
     expect(screen.getByRole('log', { name: 'Conversation' })).toBeTruthy();
     expect(screen.getByText('Fix the tests')).toBeTruthy();
+  });
+
+  it('two requests at once stand as one card with its place, as in the AI page\'s chat', async () => {
+    boot();
+    const gate = (id: string, command: string) => ({ key: id, ref: { id, generation: 1 }, gate: { kind: 'confirm', risk: 'exec', tool: 'bash', params: { command } }, helper: false, addressing: false, held: null, decision: null });
+    provide(fake([{ k: 'user', key: 'u1', text: 'Add a chart', at: 1 }], { gates: [gate('a', 'npm install chart.js'), gate('b', 'npm run build')] as unknown as ConvSnapshot['gates'] }));
+    const { container } = render(<View />);
+    await act(async () => { await Promise.resolve(); });
+    expect(container.querySelectorAll('[data-ask-gate]')).toHaveLength(1);
+    expect(screen.getByText('1 of 2')).toBeTruthy();
+    expect(container.textContent).not.toContain('npm run build');
   });
 
   it('a hook that holds the agent keeps its card, its one link is to the hooks in the AI settings, and the plain line is not drawn twice', async () => {
@@ -132,5 +144,19 @@ describe('DockSessionView', () => {
     await act(async () => { await Promise.resolve(); });
     fireEvent.click(screen.getByRole('button', { name: 'Check again' }));
     expect(eng.checkOutcome).toHaveBeenCalledTimes(1);
+  });
+
+  it('two waiting messages are told apart by the words a person typed, without the page text sent along', async () => {
+    boot();
+    provide(fake([{ k: 'user', key: 'u0', text: 'go', at: 1 }]));
+    const msg = (id: string, words: string) => ({ id, key: id, text: agentStartText(words, 'Read it with: hoody notes', { contextLabel: 'Pricing' })!, at: 1, via: 'turn', state: 'queued' });
+    const conv = { ...emptyConv('s1'), users: { a: msg('a', 'Shorten it'), b: msg('b', 'Add a price') }, loose: ['a', 'b'] };
+    const snapshot = { conv, gates: [], users: {} } as any;
+    const eng = { getSnapshot: () => snapshot, subscribe: () => () => undefined, journaled: false } as any;
+    render(<DockSessionView source={current!.source} eng={eng} conv={REF} host={{ computer: 'atlas', realm: 'global' }} typing={false} empty={null} onTakeBack={() => undefined} fallback={null} />);
+    await act(async () => { await Promise.resolve(); });
+    expect(screen.getByText('Shorten it')).toBeTruthy();
+    expect(screen.getByText('Add a price')).toBeTruthy();
+    expect(screen.queryByText(/hoody notes/)).toBeNull();
   });
 });

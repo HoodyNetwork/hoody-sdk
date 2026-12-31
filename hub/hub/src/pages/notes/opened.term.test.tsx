@@ -19,7 +19,10 @@ test('row menu: Open note opens the note\'s own address whole', async () => {
   const opened: string[] = [];
   s = await renderPage({ page: 'notes', path: '/notes', cols: 140, rows: 60, openExternal: (u) => { opened.push(u); } });
   await s.settle();
-  act(all('button', 'Row actions')[0]!, 'press');
+  // By its row, which another note may stand above.
+  const row = all('row', /Weekly plan/);
+  expect(row).toHaveLength(1);
+  act(queryAllByRole(row, 'button', { name: 'Row actions' })[0]!, 'press');
   await s.settle();
   const [item] = all('menuitem' as Role, strings['action.openNote']);
   expect(item).toBeDefined();

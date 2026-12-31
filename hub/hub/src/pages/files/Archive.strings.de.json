@@ -28,10 +28,10 @@
   "extract.taken": "Inzwischen gibt es einen Ordner mit diesem Namen. Der nächste freie Name ist eingetragen.",
   "extract.unread": "Der Ordner ließ sich nicht prüfen. Versuche es erneut.",
   "extract.noName": "Kein freier Ordnername. Gib einen Namen ein.",
-  "extract.off": "Entpacken ist auf diesem Computer deaktiviert",
+  "extract.off": "Entpacken ist auf {{name}} deaktiviert",
   "extract.checking": "Prüft, ob Entpacken aktiviert ist",
   "extract.offTop": "Im obersten Ordner lassen sich Archive nicht entpacken. Verschiebe das Archiv zuerst in einen Ordner.",
-  "extract.changesOff":"Änderungen sind in dieser Hub-Sitzung deaktiviert.",
+  "extract.changesOff": "Änderungen sind in dieser Hub-Sitzung deaktiviert.",
   "extract.done_one": "{{count}} Datei nach {{dest}} entpackt.",
   "extract.done_other": "{{count}} Dateien nach {{dest}} entpackt.",
   "extract.skipped_one": "{{count}} Eintrag wurde nicht entpackt.",
@@ -47,5 +47,13 @@
   "held.extract": "{{name}} wurde möglicherweise nach {{dest}} entpackt. Sieh im Ordner nach.",
   "held.stop": "Nicht weiterverfolgen",
   "held.stopTitle": "Entpacken nicht weiterverfolgen?",
-  "held.stopBody": "Der Hub prüft den Vorgang nicht weiter. Möglicherweise wurde das Archiv entpackt. Sieh in {{dest}} nach."
+  "held.stopBody": "Der Hub prüft den Vorgang nicht weiter. Möglicherweise wurde das Archiv entpackt. Sieh in {{dest}} nach.",
+  "extract.running_one": "Bisher {{count}} Datei.",
+  "extract.running_other": "Bisher {{count}} Dateien.",
+  "extract.stop": "Anhalten",
+  "extract.stopping": "Wird angehalten…",
+  "extract.stopFailed": "Anhalten hat nicht geklappt. Versuche es noch einmal.",
+  "extract.stopped": "Das Entpacken von {{name}} wurde angehalten.",
+  "extract.stoppedClean": "Nichts davon wurde behalten.",
+  "held.running": "{{name}} wird nach {{dest}} entpackt."
 }

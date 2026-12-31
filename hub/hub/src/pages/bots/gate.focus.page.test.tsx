@@ -6,6 +6,7 @@ import type * as Fixtures from '@app/fixtures';
 import { useSyncExternalStore } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BotView } from './data';
+import { ALL_BOTS } from './list.testkit';
 import page from './page';
 import S from './strings.en.json';
 import K from '@kit/agent/Conversation.strings.en.json';
@@ -122,19 +123,19 @@ describe('the approval card and the keyboard', () => {
   });
 
   it('opening a waiting Bot from the list with the pointer puts the keyboard on its card', async () => {
-    await renderPage(page, { state: 'waitingApprove', path: '/bots' });
+    await renderPage(page, { state: 'waitingApprove', path: ALL_BOTS });
     await userEvent.click(await listRow());
     await waitFor(async () => expect(await card()).toHaveFocus());
   });
 
   it('opening a waiting Bot from the list with Enter puts the keyboard on its card', async () => {
-    await renderPage(page, { state: 'waitingApprove', path: '/bots' });
+    await renderPage(page, { state: 'waitingApprove', path: ALL_BOTS });
     (await listRow()).focus();
     await userEvent.keyboard('{Enter}');
     await waitFor(async () => expect(await card()).toHaveFocus());
   });
 
-  it.each([['the chat', ''], ['another tab', '&tab=work']])('w goes to the waiting card from anywhere on the page (%s), and decides nothing', async (_where, tab) => {
+  it.each([['the chat', ''], ['another tab', '&tab=work&wview=list']])('w goes to the waiting card from anywhere on the page (%s), and decides nothing', async (_where, tab) => {
     await renderPage(page, { state: 'waitingApprove', path: `${at}${tab}` });
     // Another tab names the request in one line; the card is in Messages, which `w` opens.
     if (tab) {
@@ -285,6 +286,24 @@ describe('the approval card and the keyboard', () => {
     const stop = screen.getByRole('button', { name: 'Stop Chief' });
     stop.focus();
     act(() => W.replace('gate-3'));
+    await settle();
+    expect(stop).toHaveFocus();
+  });
+
+  it('once the last card is decided, the keyboard goes on to the message box; focus held elsewhere stays', async () => {
+    // Its one card: beside a task that waits too, the keyboard would go to that one.
+    await renderPage(page, { state: 'waitingApproveOnly', path: at });
+    await card();
+    const once = await allow();
+    act(() => once.focus());
+    await userEvent.keyboard('{Shift}');
+    act(() => { W.hidden = true; W.replace(''); });
+    await waitFor(() => expect(`${document.activeElement?.outerHTML.slice(0, 160)} dock ${document.querySelectorAll('[data-say-dock] textarea').length} cards ${screen.queryAllByRole('region').map((e) => e.getAttribute('aria-label')).join()}`).toMatch(/^<textarea/));
+    act(() => { W.hidden = false; W.replace(''); });
+    await card();
+    const stop = screen.getByRole('button', { name: 'Stop Chief' });
+    act(() => stop.focus());
+    act(() => { W.hidden = true; W.replace(''); });
     await settle();
     expect(stop).toHaveFocus();
   });

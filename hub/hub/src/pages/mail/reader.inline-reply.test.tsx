@@ -10,6 +10,7 @@ import { answers, api, newKey, reply } from '@core';
 import overlayStrings from '@kit/overlays/strings.en.json';
 import { MB_MAIN, world } from './fixtures';
 import { dataOf } from './logic';
+import { mailMenu } from './list.testkit';
 import page from './page';
 import { routes } from './routes';
 import strings from './strings.en.json';
@@ -64,8 +65,6 @@ describe('a reply written under the conversation', { timeout: 30_000 }, () => {
     await waitFor(async () => expect((await items()).length).toBe(before + 1), WAIT);
     const list = screen.getByRole('list', { name: strings['reader.thread'] });
     expect(within(list).getAllByText(words)).toHaveLength(1);
-    // The header counts it.
-    expect(await screen.findByText(strings['reader.count_other'].replace('{{count}}', '8'), undefined, WAIT)).toBeInTheDocument();
   });
 
   it('picking another email while the reply holds words asks first; Keep editing keeps them', async () => {
@@ -77,7 +76,7 @@ describe('a reply written under the conversation', { timeout: 30_000 }, () => {
     // An earlier email's folded row: opening it would end the reply.
     const first = (await items())[0]!;
     await user.click(within(first).getByRole('button'));
-    expect(await screen.findByText(overlayStrings.discardAsk, undefined, WAIT)).toBeInTheDocument();
+    expect(await screen.findByText(strings['compose.discardReply'], undefined, WAIT)).toBeInTheDocument();
     expect(r.router.state.location.search).not.toHaveProperty('m');
     await user.click(screen.getByRole('button', { name: overlayStrings.keepEditing }));
     expect((screen.getByRole('textbox', { name: new RegExp(`^${strings['compose.body']}`) }) as HTMLTextAreaElement).value).toBe('Half a thought');
@@ -149,9 +148,7 @@ describe('a reply sent from here keeps its state', { timeout: 30_000 }, () => {
     const before = (await items()).length;
     await user.click(await screen.findByRole('button', { name: replyTo('reports@lab.example.test') }, WAIT));
     // While it is written, More offers neither Reply all nor Forward (the answers wait, as the byline Reply does).
-    // The reader's own ⋯ (its header is the last one with a More actions button).
-    const heads = [...document.querySelectorAll('header')].filter((h) => within(h as HTMLElement).queryAllByRole('button', { name: /more|actions|⋯/i }).length > 0);
-    await user.click(within(heads.at(-1) as HTMLElement).getAllByRole('button', { name: /more|actions|⋯/i })[0]!);
+    await mailMenu();
     await screen.findByRole('menuitem', { name: strings['reader.eml'] }, WAIT);
     expect(screen.queryByRole('menuitem', { name: strings['reader.forward'] })).toBeNull();
     await user.keyboard('{Escape}');
@@ -216,7 +213,7 @@ describe('the form under the conversation keeps its place', { timeout: 30_000 },
     await waitFor(async () => expect((await items()).length).toBe(before + 1), WAIT);
     const box = screen.getByRole('textbox', { name: new RegExp(`^${strings['compose.body']}`) }) as HTMLTextAreaElement;
     expect(box.value).toBe('Half a thought');
-    expect(screen.queryByText(overlayStrings.discardAsk)).toBeNull();
+    expect(screen.queryByText(strings['compose.discardReply'])).toBeNull();
     // The email it answers (Lab's) is still the open one: its own words, not the newer email's.
     const openCard = () => document.querySelector('[role="listitem"][aria-current="true"]')?.textContent ?? '';
     expect(openCard()).toContain('Small change');
@@ -250,6 +247,30 @@ describe('the form under the conversation keeps its place', { timeout: 30_000 },
       clock.mockReturnValue(t0 + 700);
       fireEvent.click(screen.getByRole('button', { name: many('reader.archiveMany_other', 4) }));
       await waitFor(() => expect(r.router.state.location.search).not.toHaveProperty('sel'), WAIT);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it('an email in Spam: a press on Block sender just after the form closed blocks nobody; a press after that does', async () => {
+    const user = userEvent.setup();
+    const blocked: unknown[] = [];
+    const rule = reply(routes.senderRuleAdd, (q) => { blocked.push(q.body); return answers.refused(500, 'SERVER_ERROR'); });
+    await renderPage(page, { path: `/mail?group=0&box=spam&sel=${MB_MAIN}/m0018`, rules: [rule] });
+    const block = () => screen.findByRole('button', { name: strings['reader.blockSender'] }, WAIT);
+    await block();
+    await user.click(await screen.findByRole('button', { name: /^Reply to / }, WAIT));
+    await screen.findByRole('textbox', { name: new RegExp(`^${strings['compose.body']}`) }, WAIT);
+    const t0 = Date.now();
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(t0);
+    try {
+      await user.keyboard('{Escape}');
+      fireEvent.click(await block());
+      await new Promise((ok) => setTimeout(ok, 300));
+      expect(blocked).toEqual([]);
+      clock.mockReturnValue(t0 + 700);
+      fireEvent.click(await block());
+      await waitFor(() => expect(blocked).toHaveLength(1), WAIT);
     } finally {
       clock.mockRestore();
     }

@@ -8,5 +8,7 @@ export const links = {
   notices: '/notifications/notices',
   notice: (id: string) => `/notifications/notices?sel=${encodeURIComponent(id)}`,
   learn: '/notifications/learn',
+  /** The two emails one can switch off (Account, Emails). */
+  emailSwitches: '/account?section=emails',
   learnSection: (id: 'kinds' | 'where' | 'browser' | 'phone') => `/notifications/learn#${id}`,
 } as const;

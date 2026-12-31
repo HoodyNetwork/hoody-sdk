@@ -60,7 +60,7 @@ describe('records', () => {
   const raw = { id: 'd1', status: 'downloading', filename: 'a.iso', directory: '/tmp', current_size: 10, expected_size: 40, progress_percentage: 25, start_time: 5, url: 'https://e.x/?token=SECRET', error_message: 'SECRET' };
   it('recordOf keeps the page fields and never the link or the program text', () => {
     const r = recordOf(raw)!;
-    expect(r).toEqual({ id: 'd1', status: 'downloading', filename: 'a.iso', directory: '/tmp', fileSize: null, current: 10, expected: 40, percent: 25, startedAt: 5, endedAt: null });
+    expect(r).toEqual({ id: 'd1', status: 'downloading', filename: 'a.iso', directory: '/tmp', fileSize: null, current: 10, expected: 40, percent: 25, startedAt: 5, endedAt: null, sha256: null, why: null });
     expect(JSON.stringify(r)).not.toContain('SECRET');
   });
   it('a row without a status or starting is running; unknown status, no id or not an object is null', () => {

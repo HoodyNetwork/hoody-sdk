@@ -101,6 +101,48 @@ describe('logs controller: a read told to slow down', () => {
     return { l, seen };
   };
 
+  describe('a computer that has just been started', () => {
+    const gone = { status: 502, code: 'BAD_GATEWAY' };
+    const open = (api: LogsApi, clock: Clock, starting: boolean): Logs => {
+      const l = createLogs({ api, computer, initial: DEFAULT_VIEW, prefs: store(), t, visible: () => true, online: () => true, clock, starting: () => starting });
+      l.setView(DEFAULT_VIEW);
+      return l;
+    };
+
+    it('reads again by itself and says that it is still starting, never that it failed', async () => {
+      const clock = handClock();
+      const l = open(apiOf('many', { list: (n) => (n === 1 ? gone : null) }), clock, true);
+      const mid = await until(l, (x) => !!x.starting);
+      expect(mid).toMatchObject({ loading: true, err: null, chgFailed: false });
+      clock.tick(1_500);
+      const end = await until(l, (x) => !x.loading);
+      expect(end).toMatchObject({ starting: false, err: null, chgFailed: false });
+      expect(end.items.length).toBeGreaterThan(0);
+      l.dispose();
+    });
+
+    it('says the failure when it lasts', async () => {
+      const clock = handClock();
+      const l = open(apiOf('many', { list: () => gone, stats: () => gone }), clock, true);
+      for (const ms of [1_500, 3_000, 6_000, 10_000]) {
+        await until(l, (x) => !!x.starting);
+        expect(l.get().err).toBeNull();
+        clock.tick(ms);
+        await settle();
+      }
+      const end = await until(l, (x) => !!x.err);
+      expect(end).toMatchObject({ loading: false, starting: false });
+      l.dispose();
+    });
+
+    it('a computer that has been running says it at once', async () => {
+      const l = open(apiOf('many', { list: () => gone }), handClock(), false);
+      const end = await until(l, (x) => !!x.err);
+      expect(end.starting).toBe(false);
+      l.dispose();
+    });
+  });
+
   it('the counts told to slow down while the list answers: never waiting', async () => {
     const clock = handClock();
     const { l, seen } = start(apiOf('many', { stats: () => ({ status: 429, retryAfterMs: 5_000 }) }), clock);

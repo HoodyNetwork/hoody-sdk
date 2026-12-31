@@ -135,9 +135,10 @@ test('a stopped row starts inline and shows its outcome', async ({ page }) => {
 test('the row menu opens from the keyboard and from the button', async ({ page }) => {
   await gotoHub(page, '/computers');
   await rows(page).filter({ hasText: 'borealis' }).getByRole('button', { name: /actions|row/i }).first().click(); // reason: the row has the hover icons' menu and the dots button; either opens the menu
-  await expect(page.getByRole('menuitem', { name: strings['menu.makeCurrent'] })).toBeVisible();
+  const switchItem = page.getByRole('menuitem', { name: strings['menu.makeCurrent'].replace('{{name}}', 'borealis') });
+  await expect(switchItem).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('menuitem', { name: strings['menu.makeCurrent'] })).toBeHidden();
+  await expect(switchItem).toBeHidden();
 });
 
 test('j/k then Enter opens the detail and Escape closes it', async ({ page }) => {

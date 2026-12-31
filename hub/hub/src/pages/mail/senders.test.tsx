@@ -6,6 +6,7 @@ import { cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/te
 import { fixtureWorld } from '@core';
 import { world } from './fixtures';
 import page from './page';
+import lanes from './parts/Lanes.strings.en.json';
 import strings from './strings.en.json';
 
 const WAIT = { timeout: 8000 };
@@ -20,12 +21,24 @@ describe('Senders with no mailbox: create one first', () => {
       expect(create.getAttribute('aria-disabled')).not.toBe('true');
       // Create mailbox is the one accent: the header offers no add button beside it, and no role the
       // person does not lack is named.
-      expect(screen.queryByRole('button', { name: strings[list ? 'senders.addOptout' : 'senders.addBlock'] })).toBeNull();
+      expect(screen.queryByRole('button', { name: list ? lanes['optout.add'] : strings['senders.addBlock'] })).toBeNull();
       expect(document.body.textContent).not.toContain(strings['role.needDelete']);
       expect(document.body.textContent).not.toContain(strings['role.needEdit']);
       cleanup();
     });
   }
+});
+
+describe('the unsubscribed', () => {
+  it('the button and its window say what they do, and the list says why addresses are dotted out', async () => {
+    await renderPage(page, { path: '/mail/senders?list=optout' });
+    const add = await screen.findByRole('button', { name: lanes['optout.add'] }, WAIT);
+    expect(await screen.findByText(/keeps only the first letter and the domain/, undefined, WAIT)).toBeInTheDocument();
+    await userEvent.click(add);
+    const d = await screen.findByRole('dialog', { name: new RegExp(lanes['optout.add']) }, WAIT);
+    expect(within(d).getByRole('button', { name: lanes['optout.go'] })).toBeInTheDocument();
+    cleanup();
+  });
 });
 
 describe('Senders with no mailbox here, at the mailbox limit', () => {
@@ -48,7 +61,7 @@ describe('Senders add drawer', () => {
     expect(within(d).getByText(strings['senders.applyAll'])).toBeInTheDocument();
     const field = within(d).getByRole('textbox', { name: strings['senders.address'] });
     expect(field).toHaveAttribute('placeholder', strings['senders.placeholderAddress']);
-    const add = within(d).getByRole('button', { name: strings['senders.addGo'] });
+    const add = within(d).getByRole('button', { name: strings['senders.blockGo'] });
     expect(add.getAttribute('aria-disabled')).toBe('true');
     expect(within(d).getAllByText(strings['need.address']).length).toBeGreaterThan(0);
     await user.type(field, 'a@');
@@ -69,9 +82,9 @@ describe('Senders add drawer', () => {
     expect(field).toHaveAttribute('placeholder', strings['senders.placeholderDomain']);
     expect(within(d).getAllByText(strings['need.domain']).length).toBeGreaterThan(0);
     await user.type(field, 'nodot');
-    expect(within(d).getByRole('button', { name: strings['senders.addGo'] }).getAttribute('aria-disabled')).toBe('true');
+    expect(within(d).getByRole('button', { name: strings['senders.blockGo'] }).getAttribute('aria-disabled')).toBe('true');
     await user.type(field, '.example');
-    await waitFor(() => expect(within(d).getByRole('button', { name: strings['senders.addGo'] }).getAttribute('aria-disabled')).not.toBe('true'));
+    await waitFor(() => expect(within(d).getByRole('button', { name: strings['senders.blockGo'] }).getAttribute('aria-disabled')).not.toBe('true'));
     cleanup();
   });
 

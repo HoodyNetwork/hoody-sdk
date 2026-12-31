@@ -3,7 +3,9 @@
 // save); a lost answer is "may have gone through" with Check again and the warned Stop tracking, never a resend; a change the
 // menu holds for the same chat locks the section here too; a refusal is said in plain words.
 import { boot, calls, onFetch, TARGET, type Reply } from '@core/test/env';
-import { can, type Capability, type CapFacts, type ConversationSource, type ConvSnapshot } from '@kit';
+import { can, interpolate, type Capability, type CapFacts, type ConversationSource, type ConvSnapshot } from '@kit';
+// eslint-disable-next-line no-restricted-imports -- provide the computer list in the test
+import { ShellDataProvider } from '@shell/context';
 import type { Settled } from '@core/providers/types';
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -58,6 +60,13 @@ async function pick(label: string, option: string) {
 }
 
 describe('reading', () => {
+  it('names the chat computer when its settings turn review off', async () => {
+    const h = helpers(() => state({ ...AR, source: 'settings', allowed: false }));
+    render(<ShellDataProvider value={{ realms: [], realmId: 'global', computers: [{ id: TARGET.container.id, name: 'atlas' }] }}>
+      <ChatSettings target={TARGET} session="s-1" realm="global" source={source()} helpersApi={h} reviewApi={reviews()} reviewAttempts={ra} helpersAttempts={ha} />
+    </ShellDataProvider>);
+    expect(await screen.findByText(interpolate(menu['autoReview.src.settings'], { computer: 'atlas' }))).toBeInTheDocument();
+  });
   it('one state read shows what decides each setting; nothing to save until something changes', async () => {
     const h = helpers();
     show(h);

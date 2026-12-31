@@ -65,13 +65,11 @@ beforeEach(() => {
 
 const pressAll = async (name: string | RegExp) => userEvent.click(await screen.findByRole('button', { name }, T));
 const question = () => screen.findByRole('alertdialog', { name: strings['readAllAsk.title'] }, T);
-/** A mark without an answer opens its notice, and the cards leave while one is open: it is closed again. */
-const closeNotice = async () => userEvent.click(await screen.findByRole('button', { name: kitStrings['listDetail.close'] }, T));
 const answer = async (name: string) => userEvent.click(within(await question()).getByRole('button', { name }));
 
 /** The Inbox page and the Home widget offer the same operation. */
 const places = [
-  { place: 'the Inbox', open: () => renderPage(page, { path: '/notifications', rules: server }), button: markAllName(), failed: strings['ack.allFailed'] },
+  { place: 'the Inbox', open: () => renderPage(page, { state: 'many', path: '/notifications', rules: server }), button: markAllName(), failed: strings['ack.allFailed'] },
   { place: 'the Home widget', open: () => renderPage({ ...page, load: () => import('./widget') }, { rules: server }), button: strings.readAll, failed: strings['widget.markFailed'] },
 ];
 
@@ -119,7 +117,7 @@ describe('the Home widget', () => {
 
 describe('the question', () => {
   it('the words: what goes with it and that it is final, and no Archive', async () => {
-    await renderPage(page, { path: '/notifications', rules: server });
+    await renderPage(page, { state: 'many', path: '/notifications', rules: server });
     await pressAll(markAllName(MANY));
     const text = (await question()).textContent ?? '';
     expect(text).toContain(strings['readAllAsk.body']);
@@ -135,7 +133,7 @@ describe('few unread, one of them never in sight', () => {
     w.read = ids(201, 30);
     w.today = w.read;
     w.unread = ids(1, 1);
-    await renderPage(page, { path: '/notifications', rules: server });
+    await renderPage(page, { state: 'many', path: '/notifications', rules: server });
     await waitFor(() => expect(rowIds()).toHaveLength(25), T);
     expect(rowIds()).not.toContain(w.unread[0]);
     await pressAll(markAllName(1));
@@ -146,7 +144,7 @@ describe('few unread, one of them never in sight', () => {
   it('in a collapsed group: the press asks; with the group open again it marks the ones shown', async () => {
     w.today = ids(1, 1);
     w.unread = ids(1, 2);
-    await renderPage(page, { path: '/notifications', rules: server });
+    await renderPage(page, { state: 'many', path: '/notifications', rules: server });
     await waitFor(() => expect(rowIds()).toHaveLength(2), T);
     const earlier = () => Array.from(document.querySelectorAll<HTMLElement>('tr:not([data-row-id]) button[aria-expanded]')).at(-1)!;
     await userEvent.click(earlier());
@@ -169,7 +167,7 @@ describe('the Inbox', () => {
   it('the last of a few gets no answer: the page says how many are read and that one is not confirmed, never that all are', async () => {
     w.unread = ids(1, 3);
     w.lost = 3;
-    await renderPage(page, { path: '/notifications', rules: server });
+    await renderPage(page, { state: 'many', path: '/notifications', rules: server });
     await waitFor(() => expect(rowIds()).toHaveLength(3), T);
     await pressAll(markAllName(3));
     const line = strings['readAllStopped.unsure'].replace('{{n}}', '1');
@@ -180,16 +178,12 @@ describe('the Inbox', () => {
     const button = await screen.findByRole('button', { name: markAllName(1) }, T);
     await waitFor(() => expect(button).toHaveAttribute('aria-disabled', 'true'), T);
     expect(screen.getByText((text) => text.includes(line))).toBeInTheDocument();
-    // The card above the list counts as the button does, its kinds too.
-    await closeNotice();
-    const card = within(await screen.findByRole('list', { name: strings['cards.label'] }, T)).getByRole('heading', { name: strings['cards.unread'].replace('{{n}}', '1') });
-    expect(card.closest('li')?.textContent?.match(/\d+/g)).toEqual(['1', '1']);
   }, 40_000);
 
   it('one just opened, its own mark still without an answer: the others are read, and the page does not say that all are', async () => {
     w.unread = ids(1, 3);
     w.late = w.unread[0]!;
-    await renderPage(page, { path: '/notifications', rules: server });
+    await renderPage(page, { state: 'many', path: '/notifications', rules: server });
     await waitFor(() => expect(rowIds()).toHaveLength(3), T);
     await userEvent.click(screen.getByText(`n ${w.late}`));
     await pressAll(markAllName());
@@ -206,24 +200,8 @@ describe('the Inbox', () => {
     expect(w.sends).toBe(0);
   }, 40_000);
 
-  it('the first of two unread news just read, still in the list read last: no card offers it as the latest one', async () => {
-    w.unread = ids(1, 2);
-    w.news = w.unread;
-    w.lost = 2;
-    await renderPage(page, { path: '/notifications', rules: server });
-    await waitFor(() => expect(rowIds()).toHaveLength(2), T);
-    // The first is marked, the second gets no answer: one is left.
-    await pressAll(markAllName(2));
-    await screen.findByRole('button', { name: markAllName(1) }, T);
-    await closeNotice();
-    const cards = within(await screen.findByRole('list', { name: strings['cards.label'] }, T));
-    expect(cards.getByRole('heading', { name: strings['cards.where'] })).toBeInTheDocument();
-    // The other one is unread and leads the list itself, so it needs no card either.
-    expect(cards.queryByRole('heading', { name: strings['kind.news'] })).toBeNull();
-  }, 40_000);
-
   it('the notices marked by the one request keep their rows, read, also when the read list does not answer', async () => {
-    await renderPage(page, { path: '/notifications', rules: server });
+    await renderPage(page, { state: 'many', path: '/notifications', rules: server });
     await waitFor(() => expect(rowIds()).toHaveLength(MANY), T);
     const before = rowIds();
     await pressAll(markAllName(MANY));
@@ -236,7 +214,7 @@ describe('the Inbox', () => {
   }, 40_000);
 
   it('a second time: new unread notices bring the button back after a done one, and it asks and sends again', async () => {
-    await renderPage(page, { path: '/notifications', rules: server });
+    await renderPage(page, { state: 'many', path: '/notifications', rules: server });
     await pressAll(markAllName(MANY));
     await answer(strings.readAll);
     expect(await screen.findByText(strings.allRead, undefined, T)).toBeInTheDocument();

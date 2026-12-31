@@ -10,7 +10,7 @@
  Vault                 │     How do I add a domain?                Networking      9 days ago  · Closed
                        │   • Computer will not start after resize  Computers       9 days ago  ! Waiting for you
 On atlas ▾             │                                                                                    [Load more]
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

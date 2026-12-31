@@ -100,9 +100,9 @@ describe('kit/layouts/anatomy registries', () => {
   it('equal the detector default plus AnatomySection notices, ActionBar as actions content, the DetailHeader slots, the banners, PlanCard, the Composer Talk slots, the list-detail panes, the overlay and banner props, the RailPane handle, the menu trigger, the tab strip controls, the pick cards and the Session tab extra pane', () => {
     const loaded = A.loadRegistry(join(import.meta.dirname));
     const base = structuredClone(A.DEFAULT_REGISTRY);
-    expect(loaded.slots.AnatomySection).toEqual({ notices: 'notices' });
     expect(loaded.slots.DetailHeader).toEqual({ title: 'header-text', status: 'header-text', meta: 'header-text', actions: 'header-actions', tools: 'header-actions' });
-    expect(loaded.slotTypes.actions).toEqual([...base.slotTypes.actions!, 'ActionBar']);
+    expect(loaded.slotTypes.actions).toEqual([...base.slotTypes.actions!, 'ActionBar', 'OutLink']);
+    expect(loaded.slots.OutLink).toEqual({ more: 'actions' });
     expect(loaded.slots.PanelFrame).toEqual({ actions: 'actions', tabs: 'panel-tabs', footer: 'panel-status' });
     expect(loaded.slotTypes['panel-tabs']).toEqual(['Tabs']);
     expect(loaded.slotTypes['panel-status']).toEqual(['StatusLine']);
@@ -133,7 +133,9 @@ describe('kit/layouts/anatomy registries', () => {
     expect(loaded.slots.DangerConfirm).toEqual({ titleMark: 'mark', body: 'inline-text' });
     expect(loaded.slots.ConfirmEffect).toEqual({ note: 'inline-text' });
     // A settings row's end takes the actions, the Pause and Stop controls, or a state with no control here; SettingSwitch keeps the plain actions.
-    expect(loaded.slots.SettingRow).toEqual({ ...base.slots.SettingRow, actions: 'row-end' });
+    expect(loaded.slots.SettingRow).toEqual({ ...base.slots.SettingRow, info: 'row-help', actions: 'row-end' });
+    expect(loaded.slots.SettingSwitch).toEqual({ ...base.slots.SettingSwitch, info: 'row-help' });
+    expect(loaded.slotTypes['row-help']).toEqual(['RealmHelp', 'ProjectHelp', 'Popover']);
     expect(loaded.slotTypes['row-end']).toEqual([...loaded.slotTypes.actions!, 'StatusPill', 'PauseControl', 'StopAllButton']);
     expect(loaded.slots.OutcomeBanner).toEqual({ ...base.slots.OutcomeBanner, body: 'inline-text' });
     // A Drawer's foot `reason` is words or the one line that leads to what is missing, `primaryOnPhone` the open step's primary the foot mirrors under 600 px.
@@ -172,7 +174,8 @@ describe('kit/layouts/anatomy registries', () => {
     // The text list is the detector default plus the kit's ComputerLink and RestartLine; a cell takes every text part, RowNote, CellLines,
     // MarkCell (a leading mark before the words), ProviderMark (an AI account's row names its provider after the provider's mark) and ScaleBar (a plan beside the others) and SrOnly (words only a screen reader gets, beside a row's mark).
     expect(loaded.slotTypes.text).toEqual([...base.slotTypes.text!, 'ComputerLink', 'RestartLine']);
-    expect(loaded.slotTypes.cell).toEqual([...loaded.slotTypes.text!, 'RowNote', 'CellLines', 'MarkCell', 'StateRow', 'IconMark', 'ProviderMark', 'ScaleBar', 'SrOnly', 'ComputerLetter', 'ComputerStatePill', 'UnreadMark', 'SpeedBars']);
+    expect(loaded.slotTypes.empty).toEqual([...base.slotTypes.empty!, 'ShutOutState']);
+    expect(loaded.slotTypes.cell).toEqual([...loaded.slotTypes.text!, 'RowNote', 'CellLines', 'MarkCell', 'StateRow', 'IconMark', 'ProviderMark', 'ScaleBar', 'SrOnly', 'ComputerLetter', 'ComputerStatePill', 'UnreadMark', 'SpeedBars', 'FoldCommand']);
     expect(loaded.slots.CellLines).toEqual({ children: 'cell' });
     expect(loaded.slots.MarkCell).toEqual({ mark: 'cell', children: 'cell', after: 'cell' });
     expect(loaded.slots.StateRow).toEqual({ name: 'cell', state: 'inline-text', facts: 'text', children: 'cell' });
@@ -184,9 +187,8 @@ describe('kit/layouts/anatomy registries', () => {
     expect(loaded.slots.SessionView).toEqual({ empty: 'empty', limitOffer: 'limit-offer' });
     expect(loaded.slots.ConversationView!.limitOffer).toBe('limit-offer');
     expect(loaded.slotTypes['limit-offer']).toEqual(['ContinueOnHoody']);
-    // What connects the chosen row of a form's list of models, right under it.
-    expect(loaded.slots.ModelRows).toEqual({ under: 'row-setup' });
-    expect(loaded.slotTypes['row-setup']).toEqual(['PlanSignIn', 'RowSetup']);
+    // What connects the chosen model, right under its field.
+    expect(loaded.slotTypes['row-setup']).toEqual(['PlanSignIn', 'PlanWindow', 'RowSetup', 'RowWindow']);
     // The Session tab's `extra`: the host's own sections of the chat's settings, a list-detail pane's parts.
     expect(loaded.slots.SessionTab).toEqual({ extra: 'pane' });
     expect(loaded.slots.FeaturePlate).toEqual({ identity: 'plate-identity', tools: 'plate-tools', footer: 'plate-footer' });
@@ -202,11 +204,23 @@ describe('kit/layouts/anatomy registries', () => {
     expect(loaded.slotTypes['pick-card']).toEqual(['PickCard']);
     // A hover card: its one body, and in it a state. It holds nothing pressable.
     expect(loaded.slots.HoverCard).toEqual({ card: 'hover-card' });
-    expect(loaded.slots.HoverCardBody).toEqual({ status: 'card-tag' });
+    expect(loaded.slots.HoverCardBody).toEqual({ status: 'card-tag', sign: 'hover-card-sign' });
     expect(loaded.slotTypes['hover-card']).toEqual(['HoverCardBody']);
+    expect(loaded.slotTypes['hover-card-sign']).toEqual(['Face', 'ComputerMark', 'Icon']);
     // A TextField's prefix and suffix sit inside the field's border: words, a small mark, or one compact control.
     expect(loaded.slots.TextField).toEqual({ prefix: 'field-affix', suffix: 'field-affix' });
     expect(loaded.slotTypes['field-affix']).toEqual(['IconButton', 'ActionMenu', 'StatusPill', 'Tag', 'Icon', 'Spinner', 'Kbd']);
+    // Beside a section's title: a sentence behind its "?", or the one shared realm help.
+    expect(loaded.slots.AnatomySection).toEqual({ notices: 'notices', info: 'title-help' });
+    expect(loaded.slots.SubSection).toEqual({ info: 'title-help' });
+    expect(loaded.slotTypes['title-help']).toEqual(['RealmHelp']);
+    // A picker and what stands around it: a help with its own "?", the picker itself, and the last line of its list.
+    expect(loaded.slots.PickField).toEqual({ help: 'field-help', children: 'picked' });
+    expect(loaded.slotTypes['field-help']).toEqual(['RealmHelp', 'ProjectHelp']);
+    expect(loaded.slotTypes.picked).toEqual(expect.arrayContaining(['PickerPanel', 'RealmPick', 'ComputerPick', 'PlainPick']));
+    expect(loaded.slots.PickerPanel).toEqual({ renderCreate: 'list-create' });
+    expect(loaded.slotTypes['list-create']).toEqual(['Row', 'Button', 'RealmHelp']);
+    expect(loaded.slotTypes['list-create-row']).toEqual(['Button', 'RealmHelp']);
     // A ticket's stub (CutFrame footer): its one action, or a Row with the action and its tip.
     expect(loaded.slots.CutFrame).toEqual({ footer: 'ticket-footer' });
     expect(loaded.slotTypes['ticket-footer']).toEqual(['CopyButton', 'Button', 'Row']);
@@ -236,6 +250,11 @@ describe('kit/layouts/anatomy registries', () => {
     rest.slots.ConversationView = base.slots.ConversationView!;
     for (const k of ['toolbar', 'toolbar-note', 'card', 'expanded', 'cell', 'conv-usage', 'conv-session', 'conv-reviews']) delete rest.slotTypes[k];
     delete rest.slots.AnatomySection;
+    delete rest.slots.SubSection;
+    delete rest.slots.PickField;
+    delete rest.slots.PickerPanel;
+    for (const k of ['title-help', 'row-help', 'field-help', 'picked', 'list-create', 'list-create-row']) delete rest.slotTypes[k];
+    rest.slots.SettingSwitch = base.slots.SettingSwitch!;
     delete rest.slots.DetailHeader;
     delete rest.slots.ListDetailPage;
     delete rest.slots.PlanCard;
@@ -265,7 +284,7 @@ describe('kit/layouts/anatomy registries', () => {
     delete rest.slots.CardGrid;
     delete rest.slots.TextField;
     delete rest.slotTypes['field-affix'];
-    for (const k of ['card-mark', 'card-tag', 'card-text', 'pick-card', 'hover-card']) delete rest.slotTypes[k];
+    for (const k of ['card-mark', 'card-tag', 'card-text', 'pick-card', 'hover-card', 'hover-card-sign']) delete rest.slotTypes[k];
     delete rest.slots.HoverCard;
     delete rest.slots.HoverCardBody;
     delete rest.slotTypes['menu-trigger'];
@@ -289,6 +308,7 @@ describe('kit/layouts/anatomy registries', () => {
     delete rest.slotTypes['panel-tabs'];
     delete rest.slotTypes['panel-status'];
     delete rest.slots.HeaderReadout;
+    delete rest.slots.OutLink;
     delete rest.slotTypes['page-actions'];
     delete rest.slotTypes['voice-mic'];
     delete rest.slotTypes['voice-bar'];
@@ -297,6 +317,7 @@ describe('kit/layouts/anatomy registries', () => {
     rest.slotTypes.notices = base.slotTypes.notices!;
     rest.slotTypes.actions = base.slotTypes.actions!;
     rest.slotTypes.text = base.slotTypes.text!;
+    rest.slotTypes.empty = base.slotTypes.empty!;
     rest.slotTypes.surface = rest.slotTypes.surface!.filter((n: string) => !['RailNav', 'RailFoot', 'PauseControl'].includes(n));
     expect(rest).toEqual(base);
   });

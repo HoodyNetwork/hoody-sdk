@@ -1,12 +1,16 @@
-// Vitest: the Chat apps tab is one card: a line of counts (apps, people, chats) and one row per app (logo, name, state, what it
-// needs), after a row for the groups that ask to join.
-// A row's most urgent fix is its inline action, else Manage; Manage, any further fixes and Remove (last, danger, confirmed)
-// sit in its menu. The head holds Add a chat app, Pause all (Resume all while paused) and, in its menu, Settings for all
-// chat apps. Each change the tab sends is recorded at the fixture source's mutation.
+// Vitest: the Chat apps place: a head with a line of counts (apps, people, chats) and one card per app (mark, name, state, who uses
+// it, what it needs), then a card that adds one.
+// A card's one button is its most urgent fix, else Open; Manage (when the button is a fix), any further fixes and Remove (last,
+// danger, confirmed) sit in its menu. The head's menu holds Pause all and Settings for all chat apps; while paused, Resume all is a
+// button in the head. Each change the tab sends is recorded at the fixture source's mutation.
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import type * as Fixtures from '@app/fixtures';
 import page from './page';
+import cardWords from './parts/apps/apps.strings.en.json';
+import { APP_PLACES } from './appPlaces';
+import guide from './parts/apps/guide.strings.en.json';
+import pages from './parts/apps/pages.strings.en.json';
 import rowWords from './parts/TabRow.strings.en.json';
 import strings from './strings.en.json';
 
@@ -55,8 +59,10 @@ const CHIEF = 'c-atlas~a1b2c3d4e5f60718293a4b5c~chief';
 const apps = (state?: string) => renderPage(page, { state, path: `/bots?sel=${encodeURIComponent(CHIEF)}&tab=apps` });
 const sectionOf = async (title: string) => within((await screen.findByRole('heading', { name: title })).closest('section') as HTMLElement);
 const headOf = async (title: string) => within((await screen.findByRole('heading', { name: title })).closest('header') as HTMLElement);
-const table = async () => within(await screen.findByRole('table', { name: strings['apps.table'].replace('{{name}}', 'Chief') }));
-const rowOf = async (label: string) => within((await table()).getByRole('row', { name: new RegExp(label) }));
+const LIST = strings['apps.table'].replace('{{name}}', 'Chief');
+const cardEl = async (label: string) => within(await screen.findByRole('list', { name: LIST })).getByRole('heading', { name: label }).closest('li') as HTMLElement;
+const cardOf = async (label: string) => within(await cardEl(label));
+const menuOf = async (label: string) => userEvent.click((await cardOf(label)).getByRole('button', { name: cardWords.menuFor.replace('{{name}}', label) }));
 const fill = (s: string, v: Record<string, string | number>) => Object.entries(v).reduce((a, [k, x]) => a.replace(`{{${k}}}`, String(x)), s);
 const sent = (action: string) => W.sent.filter((x) => x.vars.action === action);
 
@@ -102,68 +108,61 @@ describe('At a glance', () => {
 
   it('is not shown without apps', async () => {
     await apps('noChannels');
-    await screen.findByText(strings['chan.empty']);
+    await screen.findByRole('list', { name: strings['chan.empty'] });
     expect(screen.queryByRole('heading', { name: strings['apps.glance.title'] })).toBeNull();
-    expect(screen.queryByRole('table', { name: strings['apps.table'].replace('{{name}}', 'Chief') })).toBeNull();
+    expect(screen.queryByRole('list', { name: LIST })).toBeNull();
   });
 });
 
-describe('the Apps table', () => {
-  it('has one row per app: its logo and name, its state once, its people and chats, and what it needs in a sentence; the ones that need the person first', async () => {
+describe('the cards', () => {
+  it('has one card per app: its mark and name, who the Bot is there, its state once, who uses it, what it needs in a sentence, one button; the ones that need the person first', async () => {
     await apps();
-    const t = await table();
     const want = [
-      // Nobody owning it is its state and what it needs: said once. It cannot work until then, so it leads; nobody uses it yet, so
-      // it has no counts.
-      { label: 'Team workspace', kind: 'slack', state: rowWords.noOwner, counts: '', needs: '' },
-      { label: 'Support chat', kind: 'telegram', state: strings['chan.state.running'], counts: '3 people2 chats', needs: strings['flow.wait.privacy'] },
-      { label: 'Community server', kind: 'discord', state: strings['chan.state.paused'], counts: '1 person1 chat', needs: '' },
+      // Nobody owning it is its state and what it needs: said once. It cannot work until then, so it leads.
+      { label: 'Team workspace', kind: 'slack', who: 'my-app', state: rowWords.noOwner, uses: '', needs: '', go: cardWords.connectOwner },
+      { label: 'Support chat', kind: 'telegram', who: '@atlas_support_bot', state: strings['chan.state.running'], uses: '3 people · 2 chats', needs: strings['flow.wait.privacy'], go: cardWords.fix },
+      { label: 'Community server', kind: 'discord', who: '@atlas-bot', state: strings['chan.state.paused'], uses: '1 person · 1 chat', needs: '', go: cardWords.open },
     ] as const;
-    const rows = want.map((w) => t.getByRole('row', { name: new RegExp(w.label) }));
+    const cards = await Promise.all(want.map((w) => cardEl(w.label)));
     want.forEach((w, i) => {
-      const mark = within(rows[i]!).getByRole('img', { name: strings[`chan.kind.${w.kind}`] });
-      const line = mark.parentElement!;
-      // rule 19: the app's own mark at the row's start, once, right before the connection's name, the first of the row's words (they
-      // are one box beside the mark)
-      expect(mark.nextElementSibling?.firstElementChild?.textContent).toBe(w.label);
-      expect(line.querySelector('[data-row-state]')?.textContent).toBe(w.state);
-      expect(line.textContent).toBe(`${w.label}${w.state}${w.counts}${w.needs}`);
+      expect(within(cards[i]!).getByRole('img', { name: strings[`chan.kind.${w.kind}`] })).toBeInTheDocument();
+      // The space stands between Telegram's @name and its copy button.
+      expect(cards[i]!.textContent).toBe(`${w.label}${w.who}${w.kind === 'telegram' ? ' ' : ''}${w.state}${w.uses}${w.needs}${w.go}`);
+      expect(within(cards[i]!).getAllByRole('button')).toHaveLength(w.kind === 'telegram' ? 3 : 2); // its one button, its menu, and the copy of the @name
     });
-    expect(rows[0]!.compareDocumentPosition(rows[1]!) & rows[1]!.compareDocumentPosition(rows[2]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    // the drawer's People and Chats stay the only buttons of those names
-    expect(t.queryAllByRole('button', { name: /^(People|Chats)$/ })).toEqual([]);
+    expect([...document.querySelectorAll('[data-app-card]')]).toEqual(cards);
   });
 
-  it("a row's fix is its inline action and opens the drawer where it is fixed; Manage is then in the row menu", async () => {
+  it("a card's fix is its button and opens the drawer where it is fixed; Manage is then in its menu", async () => {
     await apps();
-    const slack = await rowOf('Team workspace');
-    expect(slack.queryByRole('button', { name: strings['chan.manage'] })).toBeNull();
-    await userEvent.click(slack.getByRole('button', { name: strings['flow.wait.go.owner'] }));
+    await menuOf('Team workspace');
+    expect(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['chan.manage']}`) })).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click((await cardOf('Team workspace')).getByRole('button', { name: new RegExp(`^${cardWords.connectOwner}`) }));
     const d = await screen.findByRole('dialog', { name: fill(strings['chan.manageTitle'], { name: 'Team workspace' }) });
-    expect(within(d).getByRole('button', { name: strings['chan.ownerCode'] })).toBeInTheDocument();
+    expect(within(d).getByRole('button', { name: guide['owner.get'] })).toBeInTheDocument();
   });
 
   it('a group asking to join: Review opens the drawer on Chats', async () => {
     await apps('channelGroupAsks');
-    await rowOf('Support chat');
-    // Its own row over the apps, with its answer.
-    const asks = within(document.querySelector<HTMLElement>('[data-app-asks="ch-tg"]')!);
-    expect(asks.getByText(fill(strings['flow.wait.requested_one'], { count: 1 }))).toBeInTheDocument();
-    await userEvent.click(asks.getByRole('button', { name: strings['flow.wait.go.requested'] }));
+    const card = await cardOf('Support chat');
+    expect(card.getByText(fill(strings['flow.wait.requested_one'], { count: 1 }))).toBeInTheDocument();
+    await userEvent.click(card.getByRole('button', { name: new RegExp(`^${cardWords.review}`) }));
     const d = await screen.findByRole('dialog', { name: fill(strings['chan.manageTitle'], { name: 'Support chat' }) });
     expect(await within(d).findByRole('table', { name: /Chats of/ })).toBeInTheDocument();
   });
 
-  it('a row with nothing to fix has Manage inline, opening Setup', async () => {
+  it('a card with nothing to fix has Open, opening its settings: five pages in the menu, the first one open', async () => {
     await apps();
-    await userEvent.click((await rowOf('Community server')).getByRole('button', { name: strings['chan.manage'] }));
+    await userEvent.click((await cardOf('Community server')).getByRole('button', { name: new RegExp(`^${cardWords.open}`) }));
     const d = await screen.findByRole('dialog', { name: fill(strings['chan.manageTitle'], { name: 'Community server' }) });
-    expect(within(d).getByRole('region', { name: strings['chan.rail.setup'] })).toBeInTheDocument();
+    for (const place of APP_PLACES) expect(within(d).getByRole('button', { name: pages[place] })).toBeInTheDocument();
+    for (const row of ['row.people', 'row.chats', 'row.reads'] as const) expect(within(d).getByRole('button', { name: guide[row] })).toBeInTheDocument();
   });
 
-  it('the row menu: Manage first, Remove last and danger; Remove asks first and sends only on the confirmation', async () => {
+  it('the menu: Manage first, Remove last and danger; Remove asks first and sends only on the confirmation', async () => {
     await apps();
-    await userEvent.click((await rowOf('Support chat')).getByRole('button', { name: 'Row actions' }));
+    await menuOf('Support chat');
     const items = await screen.findAllByRole('menuitem');
     expect(items[0]?.textContent).toContain(strings['chan.manage']);
     expect(items.at(-1)?.textContent).toContain(strings['chan.remove']);
@@ -176,7 +175,7 @@ describe('the Apps table', () => {
 
   it('Cancel on the Remove question sends nothing', async () => {
     await apps();
-    await userEvent.click((await rowOf('Team workspace')).getByRole('button', { name: 'Row actions' }));
+    await menuOf('Team workspace');
     await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['chan.remove']}`) }));
     const dlg = await screen.findByRole('alertdialog');
     await userEvent.click(within(dlg).getByRole('button', { name: /Cancel/ }));
@@ -186,7 +185,7 @@ describe('the Apps table', () => {
   it("a new Remove question starts clean: an earlier failure is not shown on it", async () => {
     await apps('channelChangeFailed');
     const ask = async () => {
-      await userEvent.click((await rowOf('Team workspace')).getByRole('button', { name: 'Row actions' }));
+      await menuOf('Team workspace');
       await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['chan.remove']}`) }));
       return screen.findByRole('alertdialog');
     };
@@ -200,19 +199,19 @@ describe('the Apps table', () => {
 });
 
 describe('the Apps head', () => {
-  it('Add a chat app is the primary and opens the add drawer', async () => {
+  it('the last card adds an app: a press on one opens the steps of that app', async () => {
     await apps();
-    const head = await headOf(strings['chan.title']);
-    await userEvent.click(head.getByRole('button', { name: strings['chan.add'] }));
-    expect(await screen.findByRole('dialog', { name: fill(strings['chan.addTitle'], { name: 'Chief' }) })).toBeInTheDocument();
+    await userEvent.click((await cardOf(cardWords['add.title'])).getByRole('button', { name: 'Set up Telegram' }));
+    expect(await screen.findByRole('dialog', { name: fill(guide.steps, { app: 'Telegram' }) })).toBeInTheDocument();
   });
 
-  it('Pause all sends paused: true; its menu opens Settings for all chat apps', async () => {
+  it("the head's menu: Pause all sends paused: true; Settings for all chat apps opens them", async () => {
     await apps();
     const head = await headOf(strings['chan.title']);
-    await userEvent.click(head.getByRole('button', { name: strings['chan.pauseAll'] }));
+    await userEvent.click(head.getByRole('button', { name: cardWords.menuAll }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: strings['chan.pauseAll'] }));
     await waitFor(() => expect(W.sent.filter((x) => x.key === 'channelsPause').map((x) => x.vars.paused)).toEqual([true]));
-    await userEvent.click(head.getByRole('button', { name: 'More actions' }));
+    await userEvent.click(head.getByRole('button', { name: cardWords.menuAll }));
     await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['set.bot.open']}`) }));
     expect(await screen.findByRole('dialog', { name: strings['set.bot.title'] })).toBeInTheDocument();
   });
@@ -225,9 +224,47 @@ describe('the Apps head', () => {
 
   it('with no apps: each app has its own Set up, and no Add a chat app beside them', async () => {
     await apps('noChannels');
-    await screen.findByText(strings['chan.empty']);
+    await screen.findByRole('list', { name: strings['chan.empty'] });
     expect(screen.getAllByRole('button', { name: /^Set up / })).toHaveLength(3);
-    expect(screen.queryByRole('button', { name: strings['chan.add'] })).toBeNull();
-    expect(screen.queryByRole('button', { name: strings['chan.pauseAll'] })).toBeNull();
+    expect(screen.queryByRole('heading', { name: cardWords['add.title'] })).toBeNull();
+    // Nothing to pause: the head has no menu, only the (?).
+    expect((await headOf(strings['chan.title'])).getAllByRole('button').map((x) => x.getAttribute('aria-label'))).toEqual([strings['apps.help.label']]);
+  });
+
+  it('with no apps: under the cards, what one can do there, three pictures with their words and nothing to press', async () => {
+    await apps('noChannels');
+    const cards = await screen.findByRole('list', { name: strings['chan.empty'] });
+    const uses = screen.getByRole('list', { name: cardWords['uses.title'] });
+    expect(cards.compareDocumentPosition(uses) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(uses).getAllByRole('listitem').map((x) => x.textContent)).toEqual(
+      (['phone', 'group', 'done'] as const).map((k) => `${cardWords[`uses.${k}`]}${cardWords[`uses.${k}.say`]}`),
+    );
+    expect([...uses.querySelectorAll('[data-illus]')].map((x) => x.getAttribute('data-illus'))).toEqual(['newbot', 'people', 'done']);
+    expect(within(uses).queryByRole('button')).toBeNull();
+  });
+
+  it('with no apps: who may write and what it costs stand right under the cards, then an example chat that is a picture', async () => {
+    await apps('noChannels');
+    const cards = await screen.findByRole('list', { name: strings['chan.empty'] });
+    expect(screen.getAllByRole('term').map((x) => [x.textContent, x.nextElementSibling?.textContent])).toEqual(
+      (['who', 'cost'] as const).map((k) => [cardWords[`facts.${k}`], cardWords[`facts.${k}.say`]]),
+    );
+    const chat = screen.getByText(cardWords['try.title']).closest('figure')!;
+    const facts = screen.getAllByRole('term')[0]!;
+    expect(cards.compareDocumentPosition(facts) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(facts.compareDocumentPosition(chat) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const drawn = chat.querySelector('[data-app="telegram"]')!;
+    expect(drawn).toHaveAttribute('aria-hidden', 'true');
+    for (const w of [cardWords['try.you'], cardWords['try.asks'], cardWords['try.wants'], 'git\u00a0push', cardWords['try.once'], cardWords['try.deny']]) expect(drawn.textContent).toContain(w);
+    // Its two decisions are drawn, not there to be pressed: the three Set up stay the only buttons under the head.
+    expect(chat.querySelector('button, a, [tabindex]')).toBeNull();
+  });
+
+  it('with an app connected, all of it is gone', async () => {
+    await apps();
+    await cardEl('Support chat');
+    expect(screen.queryByRole('heading', { name: cardWords['uses.title'] })).toBeNull();
+    expect(screen.queryByText(cardWords['facts.who'])).toBeNull();
+    expect(screen.queryByText(cardWords['try.title'])).toBeNull();
   });
 });

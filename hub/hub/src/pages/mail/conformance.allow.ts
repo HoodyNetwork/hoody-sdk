@@ -46,11 +46,9 @@ export const allow: PageAllow = {
   'ui.kitClass': {
     'parts/Compose.tsx overlay:mail-compose': 2, // Kit component positioned via a page layout class.
     'parts/Reader.tsx': 4, // Kit component positioned via a page layout class.
-    'parts/MailboxRail.tsx': 1, // Kit component positioned via a page layout class (the rail's mailbox links).
   },
   'ui.pageLook': {
     'parts/Compose.module.css': 2, // Page CSS applies theme surface, border, or type tokens to bespoke layout parts.
-    'parts/MailList.module.css': 12, // Page CSS applies theme surface, border, or type tokens to bespoke layout parts.
     'parts/Reader.module.css': 14, // Page CSS applies theme surface, border, or type tokens to bespoke layout parts.
   },
   'ui.rawUrl': {

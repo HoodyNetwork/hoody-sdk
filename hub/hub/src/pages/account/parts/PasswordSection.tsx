@@ -1,5 +1,5 @@
-// Password: one setting row (its state, its action). On the web it is a line of the Security card (view.tsx puts it in the
-// card's SettingGroup), in the terminal a section of its own. The change itself is a drawer. When a change may have gone
+// Password: one setting row (its state, its action). On the web it is a line of the Security tab (view.tsx puts it in the
+// tab's SettingGroup), in the terminal a section of its own. The change itself is a drawer. When a change may have gone
 // through, the action opens the drawer's read-back. An account with no password (a GitHub or Google sign-up, for one) cannot change
 // one: its row offers the mail whose link sets the first password and says where to look once Hoody took the request.
 // Only a profile that says so counts: one that omits it (an older API) or failed to load keeps Change password.
@@ -9,6 +9,7 @@ import { useChangePassword, useProfile } from '../data';
 import strings from '../strings.en.json';
 import { useOpLock } from './locks';
 import { useMailAsk } from './mailAsk';
+import row from './SignInRow.module.css';
 
 /** Account password status row and action (Change password, Set a password, or Check again). */
 export function PasswordSection({ onOpen }: { onOpen: () => void }) {
@@ -63,12 +64,17 @@ export function PasswordSection({ onOpen }: { onOpen: () => void }) {
   const hasPassword = web && !held && !profile.error && me?.hasPassword === true;
   return (
     <SettingRow
+      className={web ? row.short : undefined}
       label={t('pw.row')}
       data-place="password"
-      help={t('pw.rowHelp')}
-      actions={<Button onPress={onOpen}>{t(held ? 'check.again' : 'pw.change')}</Button>}
-    >
-      {hasPassword ? <StatusPill tone="ok">{t('state.set')}</StatusPill> : null}
-    </SettingRow>
+      // On the web the state stands under the name and the sentence behind the "i": one line a row, one edge for the buttons.
+      help={web ? (hasPassword ? <StatusPill tone="ok">{t('state.set')}</StatusPill> : undefined) : t('pw.rowHelp')}
+      info={web ? t('pw.rowHelp') : undefined}
+      actions={
+        <Button {...(web ? { size: 'sm' as const, chip: false } : {})} onPress={onOpen}>
+          {t(held ? 'check.again' : 'pw.change')}
+        </Button>
+      }
+    />
   );
 }

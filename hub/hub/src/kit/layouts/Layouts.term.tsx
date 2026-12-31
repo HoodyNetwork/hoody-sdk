@@ -169,7 +169,7 @@ function DetailGrid({ aside, state, empty, children }: { aside?: ReactNode; stat
 const BODY_MIN_ROWS = 4;
 
 /** Terminal DetailPage — organise a record, its sections and an optional facts rail. */
-export const DetailPage = (<K extends string = string>({ header, views, banner: givenBanner, notice: givenNotice, tabs: givenTabs, tabParam = 'tab', aside: givenAside, menu, footer: givenFooter, faq: givenQuestions, onSelectQuestions, state, empty, children: givenChildren, arrangement, blocks }: Web.DetailPageProps<K>) => {
+export const DetailPage = (<K extends string = string>({ header, views, banner: givenBanner, notice: givenNotice, tabs: givenTabs, tabParam = 'tab', aside: givenAside, menu, menuLabel, footer: givenFooter, faq: givenQuestions, onSelectQuestions, state, empty, children: givenChildren, arrangement, blocks }: Web.DetailPageProps<K>) => {
   // A theme's arrangement orders the tabs and leaves slots out as on the web (annotate.ts).
   const banner = keepSlot(givenBanner, 'banner', arrangement, blocks);
   const notice = keepSlot(givenNotice, 'notice', arrangement, blocks);
@@ -204,16 +204,18 @@ export const DetailPage = (<K extends string = string>({ header, views, banner: 
   const [foot, onFoot] = useBoxSize();
   const footH = footer ? (foot?.height ?? 0) + 1 : 0;
   const short = region !== null && region.height - (top?.height ?? 0) - footH < BODY_MIN_ROWS;
+  const more = menu?.length ? <ActionMenu items={menu} label={menuLabel} /> : undefined;
   const head = pane ? (
     <DetailHeader
       title={header.title}
       status={header.meta}
       meta={header.subtitle}
-      actions={header.primary ? <>{header.actions}<PrimaryButton action={header.primary} quiet={header.primaryQuiet} /></> : header.actions}
-      menu={menu}
+      actions={header.primary ? <>{header.search}{header.actions}{more}<PrimaryButton action={header.primary} quiet={header.primaryQuiet} /></> : header.search ? <>{header.search}{header.actions}</> : header.actions}
+      menu={header.primary ? undefined : menu}
+      menuLabel={menuLabel}
     />
   ) : (
-    <PageHeader {...header} actions={<>{header.actions}{menu && menu.length > 0 && <ActionMenu items={menu} />}</>} />
+    <PageHeader {...header} menu={more} />
   );
   // A page of its own stops at the web's content cap (a pane takes the room its split gives); the body's scroll owner
   // keeps the whole width. The tab bar stays put (the web's sticky tabs); the open tab's body scrolls under it.
@@ -684,7 +686,7 @@ function StepItem({ n, label, name = label, state, onPress }: { n: number; label
   return (
     <Box dir="row" boxRef={ref} shrink={0} {...hover} onPress={onPress ? () => { f.focus(); onPress(); } : undefined}>
       <Text colour={state === 'current' ? 'ink' : 'muted'} bold={state === 'current'} {...focusInk(f.focused)}>
-        {state === 'done' ? <Text colour="ok">✓</Text> : state === 'current' ? GLYPH.current : ' '}{n} {label}{'  '}
+        {state === 'done' ? <Text colour="acc">✓</Text> : state === 'current' ? GLYPH.current : ' '}{n} {label}{'  '}
       </Text>
     </Box>
   );

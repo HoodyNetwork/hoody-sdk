@@ -23,15 +23,18 @@ const SRC = join(import.meta.dirname, '..');
 /** Drawers that name their value while their write runs too, and why the person has to wait there. */
 const HOLDS: Readonly<Record<string, string>> = {
   'pages/mail/parts/Hooks.tsx overlay:mail-hook-new': 'the answer of its create carries the signing secret, shown once',
+  'pages/billing/parts/ExtendDialog.tsx overlay:billing-extend-rental': 'it charges the wallet, and whether it did is said in this window',
+  'pages/billing/parts/TermSwitchDialog.tsx overlay:billing-term-switch': 'it changes what the next renewal charges, and whether it did is said in this window',
+  'pages/files/places/ChangeKey.tsx overlay:files-storage-key': 'whether it was saved is said in this window',
+  'pages/files/places/FolderSettings.tsx overlay:files-folder-settings': 'whether it was saved is said in this window',
+  'pages/files/storage/AddStorage.tsx overlay:files-storage-connect': 'whether it was saved is said in this window',
 };
 /** Drawers whose opener or guard the scan cannot read, and what opens them. */
-const UNREAD: Readonly<Record<string, string>> = {};
-/** Drawers the page's state opens that no address of the page takes away, although the scan finds a value around them. */
-const STAYS: Readonly<Record<string, string>> = {
-  'pages/ai/auto/workflows/New.tsx overlay:ai-workflow-new': 'drawn in both views at the same place, so a change of `view` leaves it as it is',
-  'pages/board/parts/BoardView.tsx overlay:board-change-tile': 'on Home the Board is drawn only with a computer, and `setup` only counts for an account without one, so a change of it leaves the Board as it is',
-  'pages/board/options/Panel.tsx overlay:board-options-panel': 'only a program has these options, and only a port\'s view reads `page` (withViewPage), so a change of it leaves a program\'s view as it is',
+const UNREAD: Readonly<Record<string, string>> = {
+  'pages/board/quick/Host.tsx overlay:board-ssh-server': 'a store of its own opens it over any page (kit/quick/ssh), and it is drawn beside the page: no address of the page takes it away',
 };
+/** Drawers the page's state opens that no address of the page takes away, although the scan finds a value around them. */
+const STAYS: Readonly<Record<string, string>> = {};
 
 const holdsOn = (d: DirtyDrawer): boolean => (d.opener === 'address' || d.under.length > 0) && d.busy && d.guard !== null && d.guard.always;
 const lost = (d: DirtyDrawer): readonly string[] => (Object.hasOwn(STAYS, d.key) ? [] : unguarded(d));
@@ -71,6 +74,12 @@ describe('the scan', () => {
       'pages/x/view.tsx': page('  const row = useOpenRow(rows);\n  return row && <Drawer overlayId="x-row" isOpen dirty={typed} />;', "import { useOpenRow } from './open';\n"),
     };
     expect(unguarded(one(files))).toEqual(['row']);
+  });
+
+  it("the kit's window in the address (useWindow) is the value `win`", () => {
+    const d = one({ 'pages/x/view.tsx': page("  const [open, setOpen] = useWindow('new');\n  return open && <Drawer overlayId=\"x-new\" isOpen dirty={typed} />;", "import { useWindow } from '@kit';\n") });
+    expect(d.opener).toBe('address');
+    expect(unguarded(d)).toEqual(['win']);
   });
 
   it('a state that an effect empties when the value goes is opened by the value', () => {
@@ -166,7 +175,8 @@ describe('the drawers of the Hub', () => {
     const files = new Map<string, string>();
     for (const f of readdirSync(join(SRC, 'pages'), { recursive: true, encoding: 'utf8' })) {
       const p = `pages/${f.split(sep).join('/')}`;
-      if (!/\.tsx?$/.test(p) || /\.(test|spec|scenario|fixture|d)\.tsx?$/.test(p) || /\/fixtures[^/]*\.tsx?$/.test(p) || !web(p)) continue;
+      // A harness mounts a part for the tests alone.
+      if (/\/harness[^/]*\.tsx$/.test(p) || !/\.tsx?$/.test(p) || /\.(test|spec|scenario|fixture|d)\.tsx?$/.test(p) || /\/fixtures[^/]*\.tsx?$/.test(p) || !web(p)) continue;
       files.set(p, readFileSync(join(SRC, p), 'utf8'));
     }
     all = dirtyDrawers(files);
@@ -176,8 +186,10 @@ describe('the drawers of the Hub', () => {
     expect(all.length).toBeGreaterThan(60);
     const known = ['pages/mail/parts/Compose.tsx overlay:mail-compose', 'pages/support/parts/NewTicket.tsx overlay:support-new', 'pages/vault/parts/EditDrawer.tsx overlay:vault-edit'];
     expect(all.filter((d) => known.includes(d.key)).map((d) => `${d.key} ${d.opener}`)).toEqual(known.map((k) => `${k} address`));
-    // By the page's state, in a tab, in the open item, and in a tab of the open item.
-    const inside = { 'pages/computers/parts/Firewall.tsx overlay:computers-firewall-drawer': ['sel', 'tab'], 'pages/mail/parts/Reader.tsx overlay:mail-reader-report': ['sel'], 'pages/vms/parts/Ports.tsx overlay:vms-ports-edit': ['tab'] };
+    // By the page's state, in the open item.
+    const inside = { 'pages/computers/parts/Firewall.tsx overlay:computers-firewall-drawer': ['sel'], 'pages/bots/parts/link/KeyAccess.tsx overlay:bots-link-keys-choose': ['sel'], 'pages/programs/parts/EditProgram.tsx overlay:programs-edit': ['sel'] };
+    // By the kit's window in the address (useWindow).
+    expect(all.find((d) => d.key === 'pages/browsers/StartMany.tsx overlay:browsers-start')).toMatchObject({ opener: 'address', params: ['win'] });
     expect(Object.fromEntries(all.filter((d) => Object.hasOwn(inside, d.key)).map((d) => [d.key, d.held]))).toEqual(inside);
   });
 

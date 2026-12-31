@@ -1,0 +1,17 @@
+{
+  "title": "你和智能体共用的笔记",
+  "why": "在这里写一条，你电脑上的智能体就能阅读并补充。",
+  "list": "三条笔记",
+  "one": "第 2 版计划",
+  "one.line": "智能体补充了未决事项",
+  "two": "我们如何部署",
+  "two.line": "你的智能体开始前会先读它",
+  "three": "想法",
+  "three.line": "由你撰写",
+  "point.search": "在所有项目中搜索",
+  "point.import": "从 GitHub 导入",
+  "point.docs": "编写文档",
+  "added": "由智能体添加",
+  "point.large": "用大文件测试导入",
+  "point.errors": "说明导入失败时该怎么做"
+}

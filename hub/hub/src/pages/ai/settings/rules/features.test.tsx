@@ -92,25 +92,21 @@ describe('agent features: the read', () => {
     expect(screen.queryByText(/show_thinking/)).toBeNull();
   });
 
-  it('in another realm CLAUDE.md and AGENTS.md show no value and no switch, and name the realm; account rotation stays a switch', async () => {
+  it('in another realm CLAUDE.md and AGENTS.md say that it is set per realm, without a value or a switch; account rotation stays a switch', async () => {
     const work = fixtureWorld.realms[0]!;
     await show({ realm: work.id });
     expect(await screen.findByRole('switch', { name: strings['f.account_rotation'] })).toBeInTheDocument();
     expect(screen.getAllByRole('switch')).toHaveLength(1);
-    for (const k of ['read_agents_md', 'read_claude_md']) {
-      const r = rowOf(k);
-      // At the row's end, where the other rows have their switch.
-      expect(within(r).getByText(strings['perRealm.pill']).closest('[data-sg-actions]')).not.toBeNull();
-      expect(within(r).getByText(new RegExp(`Chats in ${work.name} use ${work.name}'s own setting`))).toBeInTheDocument();
-      expect(within(r).queryByText(strings.on)).toBeNull();
-      expect(within(r).queryByText(strings.off)).toBeNull();
-    }
+    for (const k of ['f.read_agents_md', 'f.read_claude_md'] as const) expect(screen.getByText(strings[k])).toBeInTheDocument();
+    expect(screen.getAllByText(strings['perRealm.pill'])).toHaveLength(2);
+    expect(screen.getAllByText(strings.perRealm.replaceAll('{{realm}}', work.name), { exact: false })).toHaveLength(2);
   });
 
-  it('All realms: the two rows say each realm has its own setting', async () => {
+  it('All realms: the two rows say that each realm has its own setting', async () => {
     await show({ realm: 'all' });
     await screen.findByRole('switch', { name: strings['f.account_rotation'] });
-    expect(within(rowOf('read_claude_md')).getByText(strings.perRealmAll, { exact: false })).toBeInTheDocument();
+    expect(screen.getAllByText(strings['perRealm.pill'])).toHaveLength(2);
+    expect(screen.getAllByText(strings.perRealmAll, { exact: false })).toHaveLength(2);
   });
 
   it.each([
@@ -252,8 +248,10 @@ describe('agent features: a change', () => {
   it('the CLAUDE.md / AGENTS.md help says a folder may still override it, account rotation\'s does not', async () => {
     await show({ realm: 'global' });
     await screen.findAllByRole('switch');
-    expect(within(rowOf('read_claude_md')).getByText(strings.folderMayOverride, { exact: false })).toBeInTheDocument();
-    expect(within(rowOf('account_rotation')).queryByText(strings.folderMayOverride, { exact: false })).toBeNull();
+    // Behind the row's "i"; account rotation has none.
+    expect(within(rowOf('account_rotation')).queryAllByRole('button')).toHaveLength(0);
+    await userEvent.setup().click(within(rowOf('read_claude_md')).getByRole('button'));
+    expect(await screen.findByText(strings.folderMayOverride)).toBeInTheDocument();
   });
 
   const titlesRow = (v: boolean): Row => ({ name: 'session_titles', value: v, default: true, set: !v, writable: true });

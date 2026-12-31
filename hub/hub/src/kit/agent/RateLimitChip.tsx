@@ -7,7 +7,9 @@
 // window has reset it shows nothing. The host gives the held reading (null when there is none: not a Claude Code chat, or
 // no frame yet) and mounts the chip only on a Claude Code chat.
 import { useEffect, useState } from 'react';
+import { hostEnv } from '@core';
 import { StatusPill, type Tone } from '../data/Display';
+import { formatTime } from '../format';
 import { hubLocale } from '../lang';
 import { useStrings } from '../strings';
 import { rateLimitBand, rateLimitBlocked, rateLimitNextChange, rateLimitPercent, rateLimitViewAt, type RateLimitBand, type RateLimitReading, type RateLimitView } from './rateLimit';
@@ -42,13 +44,14 @@ function nextWake(reading: RateLimitReading | null, nowMs: number): number | nul
   return midnight === null ? reset : Math.min(reset, midnight);
 }
 
-/** A reset instant in the viewer's time: "16:40" today, "Mon 16:40" on another day; '' when none was sent
- *  (as the TUI formats it). */
+/** A reset instant in the viewer's time: the clock today, with its weekday on another day; '' when none was sent. In a browser with
+ *  the clock every other time of the Hub has ("4:40 PM", "16:40": kit/format formatTime), in a terminal as the TUI formats it. */
 export function rateLimitResetText(resetsAt: number, nowMs: number): string {
   if (resetsAt <= 0) return '';
   const at = new Date(resetsAt * 1000);
   // Built per call, not at load: kit modules do nothing at load (kitpure.conformance.test.ts).
   const today = at.toDateString() === new Date(nowMs).toDateString();
+  if (hostEnv().browserPage === true) return today ? formatTime(at) : new Intl.DateTimeFormat(hubLocale(), { weekday: 'short', hour: 'numeric', minute: '2-digit' }).format(at);
   return new Intl.DateTimeFormat(hubLocale(), { ...(today ? {} : { weekday: 'short' as const }), hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(at);
 }
 

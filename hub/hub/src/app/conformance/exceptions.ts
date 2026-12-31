@@ -40,9 +40,21 @@ export const EXCEPTIONS: readonly LintException[] = [
     by: 'maintainers',
   },
   {
+    path: 'kit/botBody.tsx',
+    rules: ['hub/no-raw-color'],
+    why: "the silver, the glass and the yellow of the drawn Bot are those of its painted picture (kit/botart/body.webp), the same in every look",
+    by: 'maintainers',
+  },
+  {
     path: 'kit/data/DataTable.module.css',
     rules: ['hub/no-raw-duration'],
     why: 'the refresh bar sweep (1100ms linear, one 30% bar crossing the table top) has no motion role with its rhythm; reduced motion already shows a still bar (animation: none)',
+    by: 'maintainers',
+  },
+  {
+    path: 'kit/data/FilterWindow.module.css',
+    rules: ['hub/blue-only-link-focus'],
+    why: 'in the filter window what is chosen (its box, its row, its value under the kind) stands in the accent of the look, and nothing else there does',
     by: 'maintainers',
   },
   {
@@ -85,6 +97,12 @@ export const EXCEPTIONS: readonly LintException[] = [
     path: 'kit/gallery/view.tsx',
     rules: ['hub/no-raw-color'],
     why: "a computer's colour is API data the gallery shows, not a Hub colour",
+    by: 'maintainers',
+  },
+  {
+    path: 'kit/look/lookPieces.ts',
+    rules: ['hub/no-raw-color'],
+    why: 'a look is shown beside others, and a page holds the tokens of the drawn one alone; lookPieces.test.ts reads each value against the stylesheets',
     by: 'maintainers',
   },
   {
@@ -188,13 +206,6 @@ export const EXCEPTIONS: readonly LintException[] = [
     by: 'maintainers',
   },
   {
-    path: 'pages/files/Extract.tsx',
-    rules: ['ui.folderField'],
-    why: "'New folder' names a folder to create inside the chosen destination, not a folder path to browse to",
-    by: 'design review',
-    sites: ['ExtractDialog'],
-  },
-  {
     path: 'pages/mail/fixtures.ts',
     rules: ['hub/no-raw-color'],
     why: 'a project colour is API data (the projects answer carries a hex colour) the sharing picker shows, not a Hub colour',
@@ -247,6 +258,8 @@ export const NON_VISUAL_KIT_EXPORTS: readonly string[] = [
   'GateComputer', // a context: the computer that GateCard names in its heading when set; it draws nothing
   'GateAsker', // a context: who asks on the card below it (a Bot's task), which GateCard names in its heading when set; it draws nothing
   'GatePlace', // a context: where the card below it stands (its place in the row, the ask to go to it), read by GateCard; it draws nothing
+  'TipSign', // a context: the sign of the line a tip stands in, which the tip draws beside its name (kit/overlays/TipParts.tsx); it draws nothing
+  'UnsavedIn', // a context: a page that shows other pages in it hears through it that one holds unsaved words; it draws nothing
   'GateDrafts', // a context: the host's store of what a person wrote on waiting cards and did not send; it draws nothing
   'GateDraftKey', // a context: the request the card below stands for in that store; it draws nothing
   'SourceGate', // draws only GateCard, joined to its conversation's source; no parts of its own (kit/agent/SessionView.test.tsx, pages/bots/asks.pane.test.tsx)
@@ -254,4 +267,8 @@ export const NON_VISUAL_KIT_EXPORTS: readonly string[] = [
   'OwnLook', // a plain box that sets a theme's colours for what it wraps; it draws nothing of its own
   'NavGuard', // holds Back and a way out for the drawer's own step that is open; it draws nothing
   'Beside', // marks the form in it as opened over another drawer; it draws only that form (kit/pickers/useAdding.test.tsx)
+  'ComputerHover', // draws only the words it wraps; their card is ThingHover's, filled with what the shell knows (kit/thing/computer.test.tsx)
+  'ServerHover', // draws only the words it wraps, as ComputerHover (kit/thing/server.test.tsx)
+  'RealmHover', // draws only the words it wraps, as ComputerHover (kit/thing/hovers.test.tsx)
+  'MailboxHover', // draws only the words it wraps, as ComputerHover (kit/thing/hovers.test.tsx)
 ];

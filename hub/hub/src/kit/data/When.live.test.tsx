@@ -2,7 +2,7 @@
 //   - the words are the kit's formatRelative at every age, the switch-overs where formatRelative has them
 //   - the screen shows the words (a label puts them in a phrase); a screen reader reads the dated phrase (dateLabel
 //     around the full date and time) instead; the <time> carries the moment and the full date on hover
-//   - the words keep themselves current: every second under 45 s, every minute under 22 h, then hourly, and only the
+//   - the words keep themselves current: every second under a minute, every minute under 30 days, then hourly, and only the
 //     <time> re-renders (the parent's render count does not move)
 //   - another moment in the same mounted place reads its own age at once (never the last moment's clock sample)
 //   - clock skew: up to five minutes ahead reads "now"; further ahead shows the dated phrase (never "in 10 minutes",
@@ -30,18 +30,18 @@ describe('When.pure: the words of a past moment', () => {
   it('are formatRelative of its age, with its switch-overs (seconds, minutes, hours, days, months, years)', () => {
     const at = (age: number) => pastWords(NOW - age, NOW);
     expect(at(0)).toBe('now');
-    expect(at(44 * S)).toBe('44 seconds ago');
-    expect(at(45 * S)).toBe('1 minute ago');
-    expect(at(44 * M)).toBe('44 minutes ago');
-    expect(at(45 * M)).toBe('1 hour ago');
-    expect(at(21 * H)).toBe('21 hours ago');
-    expect(at(22 * H)).toBe('yesterday');
+    expect(at(59 * S)).toBe('59 seconds ago');
+    expect(at(60 * S)).toBe('1 minute ago');
+    expect(at(59 * M)).toBe('59 minutes ago');
+    expect(at(60 * M)).toBe('1 hour ago');
+    expect(at(23 * H)).toBe('23 hours ago');
+    expect(at(24 * H)).toBe('1 day ago');
     expect(at(2 * D)).toBe('2 days ago');
     expect(at(29 * D)).toBe('29 days ago');
-    expect(at(30 * D)).toBe('last month');
+    expect(at(30 * D)).toBe('1 month ago');
     expect(at(90 * D)).toBe('3 months ago');
     expect(at(364 * D)).toBe('12 months ago');
-    expect(at(365 * D)).toBe('last year');
+    expect(at(365 * D)).toBe('1 year ago');
     expect(at(3 * 365 * D)).toBe('3 years ago');
   });
 
@@ -57,12 +57,12 @@ describe('When.pure: the words of a past moment', () => {
     expect(pastWords(NOW + 3 * M, NOW)).not.toMatch(/^in /);
   });
 
-  it('the cadence: every second under 45 s, every minute under 22 h, hourly after; a moment not shown yet each minute', () => {
+  it('the cadence: every second under a minute, every minute under 30 days, hourly after; a moment not shown yet each minute', () => {
     expect(pastCadence(0)).toBe(S);
-    expect(pastCadence(44 * S)).toBe(S);
-    expect(pastCadence(45 * S)).toBe(M);
-    expect(pastCadence(22 * H - 1)).toBe(M);
-    expect(pastCadence(22 * H)).toBe(H);
+    expect(pastCadence(M - 1)).toBe(S);
+    expect(pastCadence(M)).toBe(M);
+    expect(pastCadence(30 * D - 1)).toBe(M);
+    expect(pastCadence(30 * D)).toBe(H);
     expect(pastCadence(400 * D)).toBe(H);
     expect(pastCadence(null)).toBe(M);
   });
@@ -82,7 +82,7 @@ describe('When live="past" on the web', () => {
     const { container } = render(<When at={at} live="past" label={created} dateLabel={createdOn} />);
     const el = container.querySelector('time');
     expect(el?.getAttribute('datetime')).toBe('2026-11-12T15:55:00.000Z');
-    expect(el?.getAttribute('title')).toBe(formatDateTime(at));
+    expect(el?.hasAttribute('title'), 'the browser draws no tip of its own').toBe(false);
     expect(shown(container)).toBe('Created 5 minutes ago');
     // The date has its own sentence: the relative label is never wrapped around a date.
     expect(spoken(container)).toBe(`Created on ${formatDateTime(at)}`);
@@ -97,14 +97,14 @@ describe('When live="past" on the web', () => {
     expect(spoken(container)).toBe(formatDateTime(NOW - 3 * H));
   });
 
-  it('keeps itself current: seconds each second, then each minute, then each hour past 22 hours', () => {
+  it('keeps itself current: seconds each second, then each minute, days too', () => {
     const every = vi.spyOn(globalThis, 'setInterval');
     const { container } = render(<When at={NOW} live="past" />);
     expect(shown(container)).toBe('now');
     act(() => void vi.advanceTimersByTime(S));
     expect(shown(container)).toBe('1 second ago');
-    act(() => void vi.advanceTimersByTime(43 * S));
-    expect(shown(container)).toBe('44 seconds ago');
+    act(() => void vi.advanceTimersByTime(58 * S));
+    expect(shown(container)).toBe('59 seconds ago');
     act(() => void vi.advanceTimersByTime(S));
     expect(shown(container)).toBe('1 minute ago');
     // Now on the minute cadence: a few seconds more change nothing, the next minute does.
@@ -115,13 +115,12 @@ describe('When live="past" on the web', () => {
     act(() => void vi.advanceTimersByTime(3 * H));
     expect(shown(container)).toBe('3 hours ago');
     expect(every.mock.calls.at(-1)?.[1]).toBe(M);
-    // Past 22 hours the words count days: one timer, now hourly.
-    act(() => void vi.advanceTimersByTime(20 * H));
-    expect(shown(container)).toBe('yesterday');
+    // From 24 hours on the words count days, on the same one timer.
+    act(() => void vi.advanceTimersByTime(21 * H));
+    expect(shown(container)).toBe('1 day ago');
     expect(vi.getTimerCount()).toBe(1);
-    expect(every.mock.calls.at(-1)?.[1]).toBe(H);
-    // The hourly tick still moves the words: past 36 hours they read two days.
-    act(() => void vi.advanceTimersByTime(13 * H));
+    expect(every.mock.calls.at(-1)?.[1]).toBe(M);
+    act(() => void vi.advanceTimersByTime(24 * H));
     expect(shown(container)).toBe('2 days ago');
     expect(vi.getTimerCount()).toBe(1);
     every.mockRestore();
@@ -146,13 +145,13 @@ describe('When live="past" on the web', () => {
   });
 
   it('another moment in the same place reads its own age at once, never the last moment\'s clock sample', () => {
-    // An hour-cadence moment, then 50 minutes with no tick, then a different hour-cadence moment in the same mounted
-    // place (another computer opened): its words are from the time now, not from the first one's last sample.
-    const { container, rerender } = render(<When at={NOW - 36 * H + M} live="past" />);
-    expect(shown(container)).toBe('yesterday');
+    // A moment, then 50 minutes with no tick (a tab asleep), then a different moment in the same mounted place (another
+    // computer opened): its words are from the time now, not from the first one's last sample.
+    const { container, rerender } = render(<When at={NOW - 48 * H + M} live="past" />);
+    expect(shown(container)).toBe('1 day ago');
     vi.setSystemTime(NOW + 50 * M);
-    rerender(<When at={NOW + 50 * M - 36 * H - M} live="past" />);
-    // Its age at the time now is 36 h 1 min: "2 days ago" (at the old sample it would be 35 h 11 min, "yesterday").
+    rerender(<When at={NOW + 50 * M - 48 * H - M} live="past" />);
+    // Its age at the time now is 48 h 1 min: "2 days ago" (at the old sample it would be 47 h 11 min, "1 day ago").
     expect(shown(container)).toBe('2 days ago');
     expect(vi.getTimerCount()).toBe(1);
   });
@@ -160,13 +159,13 @@ describe('When live="past" on the web', () => {
   it('under StrictMode: one timer while mounted, none after', () => {
     const { container, unmount } = render(
       <StrictMode>
-        <When at={NOW - 22 * H + 30 * S} live="past" />
+        <When at={NOW - 24 * H + 30 * S} live="past" />
       </StrictMode>,
     );
-    expect(shown(container)).toBe('22 hours ago');
+    expect(shown(container)).toBe('23 hours ago');
     expect(vi.getTimerCount()).toBe(1);
     act(() => void vi.advanceTimersByTime(M));
-    expect(shown(container)).toBe('yesterday');
+    expect(shown(container)).toBe('1 day ago');
     expect(vi.getTimerCount()).toBe(1);
     unmount();
     expect(vi.getTimerCount()).toBe(0);

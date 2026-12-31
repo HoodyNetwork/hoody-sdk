@@ -5,21 +5,21 @@ import words from './OpenApps.strings.en.json';
 import { openApps, type ChatAppsRead } from './openApps';
 
 export function OpenApps({ apps, onChange }: { apps: ChatAppsRead; onChange: (id: string) => void }) {
-  const t = useStrings(strings);
-  const w = useStrings(words);
+  const t = useStrings(words);
+  const bots = useStrings(strings);
   const { open, unread } = openApps(apps);
   return (
     <>
       {open.map((a) => {
-        const kind = t(`chan.kind.${a.kind}`);
+        const kind = bots(`chan.kind.${a.kind}`);
         const app = a.label === '' ? kind : `${kind} (${a.label})`;
         return (
-          <Band key={a.id} tone="warn" live="off" size="table" /* noDetails: the app's own setting, nothing was refused */ actions={<TextButton aria-label={w('goFor', { app })} onPress={() => onChange(a.id)}>{w('go')}</TextButton>}>
-            {w(a.way, { app })}
+          <Band key={a.id} tone="warn" live="off" size="table" /* noDetails: the app's own setting, nothing was refused */ actions={<TextButton aria-label={t('goFor', { app })} onPress={() => onChange(a.id)}>{t('go')}</TextButton>}>
+            {t(a.way, { app })}
           </Band>
         );
       })}
-      {unread && <Band tone="warn" live="off" size="table" /* noDetails: the Chat apps tab shows the failed read itself */>{w('unread')}</Band>}
+      {unread && <Band tone="warn" live="off" size="table" /* noDetails: the Chat apps tab shows the failed read itself */>{t('unread')}</Band>}
     </>
   );
 }

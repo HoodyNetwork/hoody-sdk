@@ -4,6 +4,7 @@ import { afterEach, beforeAll } from 'vitest';
 import { keepsWords, press, typed } from '@app/testing.kept';
 import { cleanup } from '@app/testing';
 import run from './auto/workflows/Run.strings.en.json';
+import calm from './calm.strings.en.json';
 import memory from './knowledge/memory/Memory.strings.en.json';
 import page from './page';
 
@@ -17,7 +18,7 @@ const PROJECT = `${MEMORY}?project=${encodeURIComponent('v1:5h0p')}`;
 const FLOWS = '/ai/auto/workflows';
 
 keepsWords(page, [
-  { what: 'a new memory', at: PROJECT, without: MEMORY, title: memory['create.title'], enter: () => press('button', memory['create.new']), ...typed(new RegExp(`^${memory['edit.content']}`)) },
+  { what: 'a new memory', at: PROJECT, without: MEMORY, title: memory['create.title'], enter: () => press('button', memory['create.new']), ...typed(calm['memory.what']) },
   {
     what: 'a memory being edited', at: `${PROJECT}&sel=m1`, without: PROJECT, title: memory['edit.title'],
     enter: () => press('button', memory.edit), ...typed(new RegExp(`^${memory['edit.content']}`)),

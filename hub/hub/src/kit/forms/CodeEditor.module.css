@@ -11,7 +11,7 @@
   min-height: 0;
   border: var(--bw) solid var(--hx-line);
   border-radius: var(--r-2);
-  background: var(--hx-input-bg);
+  background: var(--field-bg);
 }
 
 /* The textarea fills the frame, so the frame draws its ring; a focused toolbar button draws its own. */
@@ -295,6 +295,13 @@
 /* Narrow: the shortcut chips go, the words stay (the toolbar keeps one line). */
 @container code-editor (width < 600px) {
   .tools [class*="shortcut"] {
+    display: none;
+  }
+}
+
+/* A phone has no Tab key; with a keyboard on it Ctrl+M still changes what Tab does. */
+@media (width < 640px) {
+  .tools > .tabWay {
     display: none;
   }
 }

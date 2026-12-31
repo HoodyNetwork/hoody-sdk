@@ -8,17 +8,25 @@ import { useMemo, useSyncExternalStore } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetUnknownCheckouts } from './data';
 import type * as Data from './data';
+import { PAY } from './order/order.testing';
+import order from './order/strings.en.json';
 import page from './page';
 import strings from './strings.en.json';
 
 const HELD = 'a1b2c3d4e5f60718293a4b02';
 const ctl = vi.hoisted(() => {
   const subs = new Set<() => void>();
-  const c = { fails: false, days: null as null | readonly (number | null)[], kept: null as null | { key: string; title: string; target: Record<string, unknown> }, resent: 0, version: 0 };
+  const c = { fails: false, empty: false, days: null as null | readonly (number | null)[], kept: null as null | { key: string; title: string; target: Record<string, unknown> }, resent: 0, version: 0 };
   return {
     c,
     fail(v: boolean) {
       c.fails = v;
+      c.version++;
+      for (const f of subs) f();
+    },
+    /** The next read answers, without a single server in it. */
+    empty(v: boolean) {
+      c.empty = v;
       c.version++;
       for (const f of subs) f();
     },
@@ -41,7 +49,7 @@ vi.mock('./data', async (orig) => {
         const data =
           days && q.data
             ? { ...q.data, subs: q.data.subs.map((s: any, i: number) => ({ ...s, delete_at: days[i] === null ? undefined : new Date(Date.now() + days[i]! * 86_400_000).toISOString() })) }
-            : q.data;
+            : ctl.c.empty && q.data ? { ...q.data, subs: [] } : q.data;
         // As TanStack: a failed refresh keeps the rows it had.
         return { ...q, data, ...(ctl.c.fails ? { isError: true, error: new Error('read failed') } : {}) } as typeof q;
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -64,6 +72,7 @@ vi.mock('./data', async (orig) => {
 beforeEach(() => resetUnknownCheckouts());
 afterEach(() => {
   ctl.c.fails = false;
+  ctl.c.empty = false;
   ctl.c.days = null;
   ctl.c.kept = null;
   ctl.c.resent = 0;
@@ -76,28 +85,28 @@ describe('several servers on hold', () => {
   };
   it('the band names the three deleted first, the first of all first, wherever they stand in the list', async () => {
     ctl.c.days = [6, 5, 4, 1.5, 3];
-    await renderPage(page, { state: 'held-5', path: '/billing' });
+    await renderPage(page, { state: 'held-5', path: '/billing?view=documents' });
     expect(await lines()).toEqual(['Workshop 4', 'Workshop 5', 'Workshop 3']);
     expect(document.querySelector('[data-band="held-server"]')).toHaveTextContent('2 more servers are held');
   });
   it('one with no known deletion time comes after those with one', async () => {
     ctl.c.days = [null, 5, 4, 3, 2];
-    await renderPage(page, { state: 'held-5', path: '/billing' });
+    await renderPage(page, { state: 'held-5', path: '/billing?view=documents' });
     expect(await lines()).toEqual(['Workshop 5', 'Workshop 4', 'Workshop 3']);
   });
 });
 
 describe('a payment that went through', () => {
   const pay = async () => {
-    await renderPage(page, { path: `/billing?view=wallet&checkout=pay&sub=${HELD}` });
+    await renderPage(page, { state: 'many', path: `/billing?view=wallet&checkout=pay&sub=${HELD}` });
     const dialog = await screen.findByRole('dialog');
-    await within(dialog).findByRole('button', { name: strings['subs.payConfirm'] }, { timeout: 20_000 });
+    await within(dialog).findByRole('button', { name: PAY.pay }, { timeout: 20_000 });
     await userEvent.click(within(dialog).getByRole('checkbox'));
-    await userEvent.click(within(dialog).getByRole('button', { name: strings['subs.payConfirm'] }));
+    await userEvent.click(within(dialog).getByRole('button', { name: PAY.pay }));
     await waitFor(() => expect(charged()).toBeInTheDocument(), { timeout: 20_000 });
   };
   /** The drawer's receipt line. */
-  const charged = () => within(screen.getByRole('dialog')).getByText(/^Charged \$10\.00/);
+  const charged = () => within(screen.getByRole('dialog')).getByText(/^Charged \$25\.00/);
   /** The payments listed under "Receipts this visit", behind the drawer. */
   const receipts = () => document.querySelectorAll(`dl[aria-label="${strings['story.receipts']}"] dt`);
 
@@ -129,9 +138,9 @@ describe('a payment that went through', () => {
   it('the list read fails while the payment is out: "Paying" stays, with no Close over a request that is out', async () => {
     await renderPage(page, { state: 'send-slow', path: `/billing?view=wallet&checkout=pay&sub=${HELD}` });
     const dialog = await screen.findByRole('dialog');
-    await within(dialog).findByRole('button', { name: strings['subs.payConfirm'] }, { timeout: 20_000 });
+    await within(dialog).findByRole('button', { name: PAY.pay }, { timeout: 20_000 });
     await userEvent.click(within(dialog).getByRole('checkbox'));
-    await userEvent.click(within(dialog).getByRole('button', { name: strings['subs.payConfirm'] }));
+    await userEvent.click(within(dialog).getByRole('button', { name: PAY.pay }));
     const paying = () => within(screen.getByRole('dialog')).getByText(strings['mkt.posting']);
     await waitFor(() => expect(paying()).toBeInTheDocument(), { timeout: 20_000 });
     act(() => ctl.fail(true));
@@ -147,9 +156,9 @@ describe('a payment that went through', () => {
   it('a kept payment opened from the band whose server is listed: its answer shows the receipt, not "settled"', async () => {
     await renderPage(page, { state: 'send-unknown-resolves', path: `/billing?view=wallet&checkout=pay&sub=${HELD}` });
     const first = await screen.findByRole('dialog');
-    await within(first).findByRole('button', { name: strings['subs.payConfirm'] }, { timeout: 20_000 });
+    await within(first).findByRole('button', { name: PAY.pay }, { timeout: 20_000 });
     await userEvent.click(within(first).getByRole('checkbox'));
-    await userEvent.click(within(first).getByRole('button', { name: strings['subs.payConfirm'] }));
+    await userEvent.click(within(first).getByRole('button', { name: PAY.pay }));
     await within(first).findByRole('button', { name: strings['buy.checkAgain'] }, { timeout: 20_000 });
     await userEvent.click(within(within(first).getByRole('button', { name: strings['buy.checkAgain'] }).closest('footer') as HTMLElement).getByRole('button', { name: strings['action.close'] }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), { timeout: 20_000 });
@@ -165,6 +174,43 @@ describe('a payment that went through', () => {
     expect(within(screen.getByRole('dialog')).getByText(strings['buy.alreadyTitle'])).toBeInTheDocument();
     expect(screen.queryByText(strings['held.settledTitle'])).toBeNull();
   }, 90_000);
+
+  // A plan or a machine just bought: the order window's own receipt, "Paid" with the amount.
+  const paidStep = () => {
+    const step = within(screen.getByRole('dialog')).getByText(order['done.paid']).closest('li')!;
+    expect(step).toHaveAttribute('data-state', 'done');
+    return step.textContent ?? '';
+  };
+  const reviewAgain = () => within(screen.getByRole('dialog')).queryByRole('checkbox');
+  it.each([
+    ['a plan', 'checkout=buy&plan=plan-pro-v2&exact=1', PAY.buy],
+    ['a machine', 'checkout=rent&item=l02&days=30', PAY.rent],
+  ])('%s just bought: "Paid" and its amount stay when the reads after it fail, come back, or come back empty', async (_, query, name) => {
+    await renderPage(page, { path: `/billing?view=plans&${query}` });
+    const dialog = await screen.findByRole('dialog');
+    const tick = await within(dialog).findByRole('checkbox', undefined, { timeout: 20_000 });
+    await userEvent.click(tick);
+    await userEvent.click(within(dialog).getByRole('button', { name }));
+    await waitFor(() => expect(paidStep()).toMatch(/\$\d/), { timeout: 20_000 });
+    const said = paidStep();
+    for (const step of [() => ctl.fail(true), () => ctl.fail(false), () => ctl.empty(true), () => ctl.fail(true)]) {
+      act(step);
+      expect(paidStep()).toBe(said);
+      expect(reviewAgain(), 'the order to pay is not offered again').toBeNull();
+      expect(screen.queryByText(strings['buy.loadErr'])).toBeNull();
+    }
+  }, 60_000);
+
+  it('a server seen ready stays ready when the next read fails or no longer lists it', async () => {
+    await renderPage(page, { state: 'after-ready', path: '/billing?view=plans&checkout=buy&plan=plan-pro-v2&exact=1' });
+    const ready = () => within(screen.getByRole('dialog')).getByText(order['done.ready']).closest('li')!;
+    await waitFor(() => expect(ready()).toHaveAttribute('data-state', 'done'), { timeout: 20_000 });
+    for (const step of [() => ctl.fail(true), () => ctl.empty(true), () => ctl.fail(false)]) {
+      act(step);
+      expect(ready()).toHaveAttribute('data-state', 'done');
+      expect(paidStep()).toMatch(/\$\d/);
+    }
+  }, 60_000);
 
   it('before anything was paid, a list that cannot be read still says so (control)', async () => {
     ctl.c.fails = true;

@@ -7,16 +7,17 @@
 // not verified yet offers its verification mail again (once: the row then says where to look, and a refusal says its
 // wait), and Change email waits for it with its reason, since the server refuses a change until then. A profile that
 // could not be read says why. A value that is not set is drawn muted, never like a real name.
-import { Button, ConfirmDialog, ErrorState, Monogram, RowNote, Skeleton, StatusPill, formatDate, useStrings, SettingGroup, SettingRow } from '@kit';
+import { Button, ConfirmDialog, ErrorState, RowNote, Skeleton, StatusPill, formatDate, useStrings, SettingGroup, SettingRow } from '@kit';
 import { useEffect, useState, type ReactNode } from 'react';
 import { hostEnv, keepsChanges, onBump, type HeldRow } from '@core';
 import { cancelFromIn, emailCancelProves, emailKey, pressContext, useArmedHolds, useEmailCancel, useEmailStart, useProfile, useRename } from '../data';
 import { DismissNote } from './DismissNote';
-import { ProfileFacts, ProfileUsername } from './ProfileFacts';
+import { ProfileFacts, ProfileIdentity, ProfileUsername } from './ProfileFacts';
 import strings from '../strings.en.json';
 import { locks, releaseOp, stillOut, useOpLock } from './locks';
 import { useMailAsk } from './mailAsk';
 import m from './Mono.module.css';
+import p from './Profile.module.css';
 
 export interface ProfileSectionProps {
   onRename: () => void;
@@ -138,12 +139,22 @@ export function ProfileSection({ onRename, onEmail, onSay }: ProfileSectionProps
       {t(web ? 'lock.change' : full)}
     </Button>
   );
-  const aliasRow = (
+  const shown = me.alias || me.username;
+  const aliasRow = web ? (
+    <div className={p.who}>
+      {shown && <span className={p.face} aria-hidden="true">{[...shown][0]?.toUpperCase()}</span>}
+      <span className={p.names}>
+        <bdi className={p.name}>{shown || t('p.none')}</bdi>
+      </span>
+      <span className={p.rename}>{held ? <Button onPress={onRename}>{t('check.again')}</Button> : change('p.rename', onRename)}</span>
+      <ProfileIdentity me={me} none={none} />
+    </div>
+  ) : (
     <SettingRow
       label={t('p.alias')}
       actions={held ? <Button onPress={onRename}>{t('check.again')}</Button> : change('p.rename', onRename)}
     >
-      {!me.alias ? none : <span className={m.line}>{web && <Monogram name={me.alias} size="md" tint="teal" />}<bdi>{me.alias}</bdi></span>}
+      {!me.alias ? none : <bdi>{me.alias}</bdi>}
     </SettingRow>
   );
   const emailHelp = unverified
@@ -155,11 +166,21 @@ export function ProfileSection({ onRename, onEmail, onSay }: ProfileSectionProps
     : undoOpen
       ? t('e.undoOpen', { date: formatDate(me.undoUntil as string) })
       : undefined;
+  const address = me.email ? (
+    <span className={web ? m.mail : m.line}>
+      <bdi>{me.email}</bdi>
+      {/* Not verified waits for the person: the yellow "!" on the web. */}
+      <StatusPill tone={me.emailVerified ? 'ok' : web ? 'accent' : 'warn'}>{t(me.emailVerified ? 'p.verified' : 'p.unverified')}</StatusPill>
+    </span>
+  ) : (
+    none
+  );
   const emailRow = (
     <SettingRow
       label={t('p.email')}
       // The row's one sentence while unverified or inside the email-change undo window.
-      help={emailHelp}
+      // On the web the address stands under the row's name, as the name above it does.
+      help={web ? <>{address}{emailHelp && <span>{emailHelp}</span>}</> : emailHelp}
       outcome={unverified && verify.refused ? { kind: 'failed' } : undefined}
       // noDetails: the ask answers with a typed outcome only (too many asks, a fault); there is no rejection to show.
       detail={unverified ? (verify.refused ?? undefined) : undefined}
@@ -179,15 +200,15 @@ export function ProfileSection({ onRename, onEmail, onSay }: ProfileSectionProps
         )
       }
     >
-      {me.email ? (
-        <span className={m.line}>
-          <bdi>{me.email}</bdi>
-          <StatusPill tone={me.emailVerified ? 'ok' : 'warn'}>{t(me.emailVerified ? 'p.verified' : 'p.unverified')}</StatusPill>
-        </span>
-      ) : (
-        none
-      )}
+      {web ? null : address}
     </SettingRow>
+  );
+  // The link in the new mailbox waits for the person: the yellow "!" on the web.
+  const waiting = typeof me.pendingEmail === 'string' && (
+    <span className={web ? m.mail : m.line}>
+      <StatusPill tone={web ? 'accent' : 'warn'} icon={web ? undefined : 'hourglass'}>{t('e.waitingPill')}</StatusPill>
+      <bdi>{me.pendingUntil ? t('e.waiting', { email: me.pendingEmail, date: formatDate(me.pendingUntil) }) : me.pendingEmail}</bdi>
+    </span>
   );
   const pendingEmailRow = cancelHeld ? (
     <SettingRow
@@ -232,17 +253,14 @@ export function ProfileSection({ onRename, onEmail, onSay }: ProfileSectionProps
       <SettingRow
         label={t('e.title')}
         // What Change email (still offered on the row above) does while this one waits.
-        help={t('e.waitingHelp')}
+        help={web ? <>{waiting}<span>{t('e.waitingHelp')}</span></> : t('e.waitingHelp')}
         actions={
           <Button chip={false} busy={cancel.running} onPress={() => void runCancel()}>
             {t('e.cancel')}
           </Button>
         }
       >
-        <span className={m.line}>
-          <StatusPill tone="warn" icon="hourglass">{t('e.waitingPill')}</StatusPill>
-          <bdi>{me.pendingUntil ? t('e.waiting', { email: me.pendingEmail, date: formatDate(me.pendingUntil) }) : me.pendingEmail}</bdi>
-        </span>
+        {web ? null : waiting}
       </SettingRow>
     )
   );

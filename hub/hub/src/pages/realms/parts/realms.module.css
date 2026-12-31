@@ -1,0 +1,90 @@
+/* The realms page. Surfaces, rows and tiles are the kit's (kit/look); here only what a realm adds: its colour. */
+
+.square {
+  flex: none;
+  box-sizing: border-box;
+  inline-size: 20px;
+  block-size: 20px;
+  border-radius: var(--r-swatch);
+  background: var(--realm, var(--hx-muted-fill));
+  box-shadow: inset 0 0 0 1px var(--hx-swatch-ring);
+}
+
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 28px; margin: 0; padding: 0; list-style: none; }
+.cards > li { display: flex; min-inline-size: 0; }
+.cards > li > * { flex: 1 1 auto; }
+
+/* The realm's colour before its name: the head of its Area makes room for it. It stands in the column of the signs below
+   it, and the name in the column of their names. */
+.room > div:first-of-type { position: relative; padding-inline-start: calc(var(--area-edge) + var(--sp-6) + var(--sp-3)); }
+
+.room > div:first-of-type::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 16px;
+  inset-inline-start: calc(var(--area-edge) + (var(--sp-6) - 20px) / 2);
+  box-sizing: border-box;
+  inline-size: 20px;
+  block-size: 20px;
+  border-radius: var(--r-swatch);
+  background: var(--realm, var(--hx-muted-fill));
+  box-shadow: inset 0 0 0 1px var(--hx-swatch-ring);
+}
+
+.quiet { margin: 0; color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); }
+.bots { margin-inline-start: auto; }
+.head { display: flex; align-items: center; gap: var(--sp-4); }
+.now { flex: none; margin-inline-start: auto; color: var(--hx-ink); font: 600 14px/20px var(--font-text); }
+
+/* Colour squares in one row, as in the chosen window. */
+.colours { display: flex; flex-direction: column; gap: 6px; min-inline-size: 0; }
+.coloursLabel { color: var(--hx-ink); font: 600 13px/18px var(--font-text); }
+.swatches { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); min-block-size: 44px; }
+
+.swatch {
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: var(--r-swatch);
+  background: var(--realm);
+  box-shadow: inset 0 0 0 1px var(--hx-swatch-ring);
+  cursor: pointer;
+  outline: none;
+}
+
+.swatch[data-selected] { box-shadow: 0 0 0 2px var(--hx-card), 0 0 0 4px var(--hx-ink); }
+.swatch[data-focus-visible] { outline: 2px solid var(--hx-focus); outline-offset: 5px; }
+.swatch[data-disabled] { opacity: .5; cursor: default; }
+
+/* A finger gets 44 px round each square, and none reaches into the next. */
+@media (pointer: coarse) {
+  .swatches { gap: var(--sp-4); }
+  .swatch { position: relative; }
+  .swatch::after { position: absolute; inset: -8px; content: ""; }
+}
+
+.pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-5); }
+
+@container (width >= 520px) {
+  .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.form { display: flex; flex-direction: column; gap: var(--sp-6); container-type: inline-size; }
+.field { display: flex; flex-direction: column; gap: 6px; min-inline-size: 0; }
+.fieldLabel { margin: 0; color: var(--hx-ink); font: 600 14px/20px var(--font-text); }
+
+/* The picked computers by name, close under their field. */
+.withNames { display: flex; flex-direction: column; gap: var(--sp-2); min-inline-size: 0; }
+.picked { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-1); min-inline-size: 0; }
+.picked > ul { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); margin: 0; padding: 0; list-style: none; }
+.picked li { min-inline-size: 0; color: var(--hx-ink); font: 400 14px/20px var(--font-text); overflow-wrap: anywhere; }
+
+/* What still holds a realm, and how each computer of a move stands. */
+.list { display: flex; flex-direction: column; margin: 0; padding: 0; border: 1px solid var(--hx-line); border-radius: var(--r-1); list-style: none; }
+.list > li { display: flex; align-items: center; gap: var(--sp-3); min-block-size: 44px; padding: var(--sp-1) var(--sp-3); color: var(--hx-ink); font: 400 14px/20px var(--font-text); }
+.list > li + li { border-block-start: 1px solid var(--hx-line-2); }
+.list > li > b { font-weight: 600; }
+.list > li > :last-child { margin-inline-start: auto; }
+
+@media (forced-colors: active) {
+  .square, .swatch, .room > div:first-of-type::before { forced-color-adjust: none; }
+}

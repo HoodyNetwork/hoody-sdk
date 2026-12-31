@@ -74,7 +74,11 @@ describe("share panel (QR code and agent prompt)", () => {
       .getAllByRole("heading")
       .map((h) => h.textContent);
     expect(heads.indexOf(strings["share.can"])).toBeGreaterThan(-1);
-    expect(heads.indexOf(strings["share.limits"])).toBeGreaterThan(heads.indexOf(strings["share.can"]));
+    // When it ends is one question under its own label, after what they can do and before the optional details.
+    const can = within(d).getByRole("heading", { name: strings["share.can"] });
+    const limits = within(d).getByRole("group", { name: strings["share.limits"] });
+    expect(can.compareDocumentPosition(limits) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(limits.compareDocumentPosition(within(d).getByRole("heading", { name: strings["share.advanced"] })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // Visible at once, nothing to open first.
     const see = await within(d).findByRole("radio", { name: new RegExp(`^${strings["share.start.see"]}`) });
     expect(see).toBeVisible();

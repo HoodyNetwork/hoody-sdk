@@ -1,0 +1,4 @@
+/* Who can buy, where a limited access key can't. In a notice it reads like the notice's own words. */
+.cannot { max-inline-size: 72ch; margin: 0; color: var(--hx-ink); font: 400 15px/22px var(--font-text); }
+.cannot > p { display: inline; margin: 0; font: inherit; }
+[data-band] .cannot { font: inherit; }

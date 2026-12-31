@@ -10,7 +10,7 @@
  Vault                 │  │ ✓ Credit pays for servers; Creators may ask to withdraw it                               │█
                        │  │ How long you earn from each person                                                       │█
 On atlas ▾             │  │ When credit becomes usable                                                               │█
- Programs              │  │                                                                                          │█
+ Programs & apps       │  │                                                                                          │█
  Schedules             │  │  Join…                                                                                   │█
  Scripts               │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
  Logs                  │                                                                                              █

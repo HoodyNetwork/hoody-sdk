@@ -1,7 +1,7 @@
 // Every request the logs page may make, declared once. Nothing leaves the page except through a
 // route declared here (core refuses anything else unsent). Every logs kit is
 // `<kit>-1` on the computer; kit reads carry no credentials, the agent's own rows do (core decides).
-import { defineRoute, providers } from '@core';
+import { defineRoute, programRoutes, providers } from '@core';
 import { FILTER_KEYS } from './rules';
 import { completionOk, LIMITS } from './explain';
 
@@ -25,7 +25,8 @@ export const routes = {
     stream: { id: 512 * KIB, noId: 4 * MIB }, maxBytes: 64 * MIB,
   }),
   // the computer's daemon: program list and one program's output
-  programs: defineRoute({ method: 'GET', path: '/api/v1/daemon/programs', scope: 'kit', kit: 'daemon', index: 1, maxBytes: 4 * MIB }),
+  programs: programRoutes.list,
+  programsOverview: defineRoute({ method: 'GET', path: '/api/v1/daemon/programs/overview', scope: 'kit', kit: 'daemon', index: 1, maxBytes: 4 * MIB }),
   programLogs: defineRoute({
     method: 'GET', path: '/api/v1/daemon/programs/:id/logs', scope: 'kit', kit: 'daemon', index: 1,
     query: ['type', 'lines', 'port'], maxBytes: 4 * MIB,

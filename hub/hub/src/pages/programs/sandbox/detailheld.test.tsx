@@ -16,6 +16,7 @@ import page from '../page';
 import { Detail } from '../parts/Detail';
 import { SANDBOX_LOCK } from './data';
 import { sandboxRulesFor, statusFor, type SandboxWorld } from './fixtures';
+import { limitField } from './limitField.testkit';
 import { noteSession, putNote, resetSandboxNotesForTests } from './notes';
 import strings from './strings.en.json';
 import type * as Nav from '@kit/nav';
@@ -75,7 +76,7 @@ function expectOn() {
 async function addMemory() {
   await userEvent.click(await screen.findByRole('button', { name: t('sb.add') }));
   const d = await screen.findByRole('dialog');
-  await userEvent.type(within(d).getByRole('textbox', { name: t('sb.ed.maxMemory') }), '64M');
+  await userEvent.type(await limitField(d), '64M');
   await userEvent.click(within(d).getByRole('button', { name: t('sb.ed.save') }));
 }
 

@@ -3,9 +3,10 @@
 // nothing). This page's own held change keeps both (held-footer.test.tsx, held.test.tsx).
 import { defineMutation, fixtureWorld } from '@core';
 import { describe, expect, it } from 'vitest';
-import { act, renderPage, screen, userEvent, within } from '@app/testing';
+import { act, renderPage, screen, within } from '@app/testing';
 import page from './page';
 import { routes } from './routes';
+import { pressKey } from './ssh.testing';
 import strings from './strings.en.json';
 
 describe('computers: a held change another page sent', () => {
@@ -19,8 +20,7 @@ describe('computers: a held change another page sent', () => {
       page: 'keys',
     });
     await act(async () => { expect((await keys.run({ id: atlas.id })).outcome).toBe('pending'); });
-    const open = await screen.findByRole('button', { name: new RegExp(`^(${strings['ssh.key.replace']}|${strings['ssh.key.set']})$`) }, { timeout: 8000 });
-    await userEvent.click(open);
+    await pressKey('atlas');
     const dlg = await screen.findByRole('dialog');
     const keysName = strings['held.from.keys'];
     expect(await within(dlg).findByText(strings['held.elsewhere'].replace('{{page}}', keysName))).toBeInTheDocument();

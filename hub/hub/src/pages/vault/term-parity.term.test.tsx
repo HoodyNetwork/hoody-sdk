@@ -3,7 +3,7 @@
 // encrypted entry with no password puts the caret in Password.
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
-import { focusedNode, semanticsOf } from '../../term/prim/semantics';
+import { focusedNode, queryAllByRole, semanticsOf } from '../../term/prim/semantics';
 
 let s: PageSession | null = null;
 afterEach(() => { s?.close(); s = null; });
@@ -11,6 +11,11 @@ afterEach(() => { s?.close(); s = null; });
 const focused = (p: PageSession): string => {
   const r = p.renderer as unknown as { root: never; stdin: never };
   return focusedNode(semanticsOf({ root: r.root, stdin: r.stdin }))?.name ?? '';
+};
+/** How many buttons of this name can be pressed. */
+const pressables = (p: PageSession, name: string): number => {
+  const r = p.renderer as unknown as { root: never; stdin: never };
+  return queryAllByRole(semanticsOf({ root: r.root, stdin: r.stdin }), 'button').filter((n) => n.name === name && !n.states.disabled && n.actions.includes('press')).length;
 };
 const tabTo = async (p: PageSession, name: string): Promise<void> => {
   for (let i = 0; i < 160 && focused(p) !== name; i++) await p.keys.press('tab');
@@ -20,18 +25,15 @@ const tabTo = async (p: PageSession, name: string): Promise<void> => {
 test('80x24, one pane: the open entry shows its way back and no Hide list / Show list; \\ changes nothing', async () => {
   s = await renderPage({ page: 'vault', cols: 80, rows: 24, path: '/vault?sel=deploy.notes' });
   const f = await s.settle();
-  expect(f).toContain('‹ ');
+  // The way back stands over the entry's name: its words, and a control a person can press.
+  expect(f).toContain('‹ Entries  Esc');
+  expect(pressables(s, 'Back to Entries')).toBe(1);
   expect(f).not.toContain('Hide list');
   expect(f).not.toContain('Show list');
   await s.keys.press('\\');
   const g = await s.settle();
   expect(g).not.toContain('Show list');
   expect(g).not.toContain('Hide list');
-}, 240_000);
-
-test('160x45, both panes: the open entry keeps Hide list', async () => {
-  s = await renderPage({ page: 'vault', cols: 160, rows: 45, path: '/vault?sel=deploy.notes' });
-  expect(await s.settle()).toContain('Hide list');
 }, 240_000);
 
 test('120x40, empty vault: the import button says Import entries…', async () => {

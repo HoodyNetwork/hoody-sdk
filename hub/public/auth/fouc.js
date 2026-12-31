@@ -27,7 +27,7 @@
   // (hub_theme_v1 light|dark|system; missing or anything else is system, the default: the device's
   // prefers-color-scheme) and data-hx-hl, the accent set (hub_hl_v1; yellow, the
   // default, sets no attribute) and data-hx-look, the look picked under Style (hub_look_v1; nothing saved, or
-  // anything that is no look on offer, is studio, the default; hoody sets no attribute). Set here so the first paint
+  // anything that is no look on offer, is objects, the default; hoody sets no attribute). Set here so the first paint
   // already has them; the Hub then follows a change of the device's scheme while the choice is system
   // (hub/src/shell/prefs.ts).
   var ht = null, hl = null, lk = null;
@@ -46,8 +46,28 @@
   if (/^(mint|sky|coral|lilac|chalk)$/.test(hl || '')) d.setAttribute('data-hx-hl', hl);
   // The looks a built Hub offers that have a stylesheet, the default first (OFFERED of hub/src/shell/looks.ts: a look
   // joins with its stylesheet; one held back while it is redone, HELD_LOOKS, is not drawn here either). hoody has none.
-  var looks = ['studio', 'console', 'paper', 'aurora', 'swiss'];
-  if (lk !== 'hoody') d.setAttribute('data-hx-look', lk && looks.indexOf(lk) >= 0 ? lk : looks[0]);
+  var looks = ['objects', 'precise', 'ink', 'tonal', 'studio', 'console', 'paper', 'aurora', 'swiss'];
+  // Those that stand on studio (SKINS there): drawn with studio's name, and their own in data-hx-skin.
+  var skins = ['objects', 'precise', 'ink', 'tonal'];
+  if (lk !== 'hoody') {
+    if (!lk || looks.indexOf(lk) < 0) lk = looks[0];
+    d.setAttribute('data-hx-look', skins.indexOf(lk) >= 0 ? 'studio' : lk);
+    if (skins.indexOf(lk) >= 0) d.setAttribute('data-hx-skin', lk);
+  }
+  // A person's own colors for the look objects (hub/src/kit/look/tuneSheet.ts): the grounds of the first frame, kept in
+  // hub_look_ground_v1 as six colors with a space between: page, strip and fill for light, then for dark; anything else is
+  // ignored, and the look's stylesheet has the default's. Only the first paint has them from here, the Hub takes them off
+  // again when it draws the colors itself. Left out by a reset, like the look.
+  if (lk === 'objects' && !reset) {
+    var gr = '';
+    try { gr = localStorage.getItem('hub_look_ground_v1') || ''; } catch (e) {}
+    if (/^#[0-9a-f]{6}( #[0-9a-f]{6}){5}$/.test(gr)) {
+      gr = gr.split(' ').slice(ht === 'light' ? 0 : 3);
+      d.style.setProperty('--hx-bg', gr[0]);
+      d.style.setProperty('--strip-bg', gr[1]);
+      d.style.setProperty('--hx-fill', gr[2]);
+    }
+  }
 
   // Performance mode (hub/src/kit/perf.ts): hub_perf_v1 "1" sets data-hx-perf="on" before the first paint.
   // ?perf=1 / ?perf=0 (exactly) on any address stores or clears it first, then leaves the address (only that param;

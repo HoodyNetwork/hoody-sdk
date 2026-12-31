@@ -232,6 +232,11 @@ export function byLocale<T>(make: (locale: string) => T): () => T {
   };
 }
 
+/** The `hour` option of a clock time with a day or seconds beside it, as the language itself writes a short time: "9:05 AM"
+ *  in English, "09:05" in German. Asked of the language, so no list of languages is kept here. */
+export const hourDigits = (locale: string): 'numeric' | '2-digit' =>
+  new Intl.DateTimeFormat(locale, { timeStyle: 'short', timeZone: 'UTC' }).formatToParts(Date.UTC(2026, 0, 1, 9, 5)).find((p) => p.type === 'hour')?.value.length === 1 ? 'numeric' : '2-digit';
+
 // Made on first use (a module-level byLocale call would run at load: kitpure.conformance.test.ts).
 let naturalCollator: (() => Intl.Collator) | undefined;
 /** The one natural order of names in the Hub's language: numeric parts by value ("web-2" < "web-10"), case and accents

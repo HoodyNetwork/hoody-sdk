@@ -1,0 +1,11 @@
+{
+  "has": "Ausstattung",
+  "made": "Bei der Erstellung gewählt.",
+  "colour.pick": "Farbe von {{name}} ändern: {{colour}}",
+  "colour.other": "Andere Farbe",
+  "name.save": "Speichern",
+  "name.cancel": "Abbrechen",
+  "up.tip": "Läuft seit",
+  "up.for": "seit {{duration}}",
+  "up.about": "Wie lange er schon läuft"
+}

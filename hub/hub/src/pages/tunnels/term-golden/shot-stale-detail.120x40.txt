@@ -10,7 +10,7 @@
  Vault                 │  Programs on this computer use this address to reach the service on your device. The address
                        │  is private.
 On atlas ▾             │
- Programs              │  127.0.0.1:6379 [copy]
+ Programs & apps       │  127.0.0.1:6379 [copy]
  Schedules             │
  Scripts               │
  Logs                  │  Session

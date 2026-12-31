@@ -218,6 +218,37 @@ export function reachOf(r: Pick<AgentRow, 'tools' | 'strict' | 'mcpTools'>, cat:
   return b.names.every((n) => ro.get(n) === true) ? 'read' : 'acts';
 }
 
+/** What a role may do, taken from its list: `does` in this order, `more` other tools that can change things. `added`: without strict the
+ *  agent adds workflows and the role's skills to any list; `skills` and `servers` (MCP tools): all, those its file names, or none. Only
+ *  for a role with a list; every tool, the default set and none are said as such (reachOf). */
+export type Does = 'read' | 'web' | 'look' | 'edit' | 'run' | 'help' | 'workflows';
+type Share = 'all' | 'some' | 'none';
+export interface May { does: Does[]; more: number; added: boolean; skills: Share; servers: Share }
+const DOES: readonly Does[] = ['read', 'web', 'look', 'edit', 'run', 'help', 'workflows'];
+const DOES_BY: Readonly<Record<string, Does>> = {
+  write_file: 'edit', write_minified_file: 'edit', edit_file: 'edit', edit_minified_file: 'edit', delete_file: 'edit',
+  bash: 'run', spawn_agent: 'help', review_with_panel: 'help', run_workflow: 'workflows',
+};
+/** Tools the agent has in no catalogue: other coding agents, run on the computer. */
+const OUTSIDE: ReadonlySet<string> = new Set(['run_codex', 'run_gemini', 'run_opencode']);
+const shareOf = (named: AgentRow['skills'], open: boolean): Share => (named === null ? (open ? 'all' : 'none') : named.length > 0 ? 'some' : 'none');
+export function mayOf(r: Pick<AgentRow, 'tools' | 'strict' | 'mcpTools' | 'skills'>, cat: readonly CatalogTool[]): May {
+  const ro = new Map(cat.map((t) => [t.name, t.readOnly]));
+  const names = new Set(r.tools ?? []);
+  const does = new Set<Does>();
+  let more = 0;
+  for (const name of names) {
+    // Said by `skills` and, without strict, with what every such role gets. Waiting for a command starts none.
+    if (name === 'skill' || name === 'bash_job_wait' || (name === 'run_workflow' && !r.strict)) continue;
+    const known = DOES_BY[name];
+    if (known) does.add(known);
+    else if (ro.get(name) === true) does.add(categoryOf(name) === 'coding' ? 'read' : categoryOf(name) === 'web' ? 'web' : 'look');
+    // The agent leaves out a name it does not know.
+    else if (ro.has(name) || OUTSIDE.has(name)) more += 1;
+  }
+  return { does: DOES.filter((d) => does.has(d)), more, added: !r.strict, skills: !r.strict || names.has('skill') ? shareOf(r.skills, true) : 'none', servers: shareOf(r.mcpTools, !r.strict) };
+}
+
 /** Would saving these ticks change what the agent holds? Compared as what the save writes (not as ticks): a strict agent on
  *  Hoody's default tools and one with `tools: none` both start with nothing ticked, but only one of them holds none. */
 export function wouldChange(r: Pick<AgentRow, 'tools' | 'strict'>, s: ToolsSave, cat: readonly CatalogTool[]): boolean {

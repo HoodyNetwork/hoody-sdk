@@ -3,14 +3,16 @@
 // address).
 
 
-/** The launcher in the Apps tab's URL: `launch=1` is the find drawer open, `launchq` the words typed in, `gh`
- *  From GitHub's Ready step (GH_PARAM below). AppsSection
- *  reads these keys and every link here writes them; nothing else spells them. */
+/** "Run a program" (launch/run/RunWindow), the one window that starts something on a computer: `?win=run` on Programs, with
+ *  the way in (`way`: github, image, command; none: an app), `launchq` the words typed for an app and `gh` a GitHub project.
+ *  Programs' run/Run.tsx reads these keys and every link here writes them; nothing else spells them. */
+export const RUN_WIN = 'run';
+export const RUN_WAY = 'way';
+/** The key of the launcher before that window (`launch=1`): an old address still opens it. */
 export const LAUNCH_PARAM = 'launch';
 export const LAUNCH_Q = `${LAUNCH_PARAM}q`;
-/** The launcher's keys as search params: for a place on Programs that opens it in its own Apps tab ("Run an app"),
- *  and for links.find. Words only when there are some. */
-export const launchSearch = (q?: string): Record<string, string> => ({ [LAUNCH_PARAM]: '1', ...(q ? { [LAUNCH_Q]: q } : {}) });
+/** The window's keys as search params. Words only when there are some. */
+export const launchSearch = (q?: string): Record<string, string> => ({ win: RUN_WIN, ...(q ? { [LAUNCH_Q]: q } : {}) });
 /** From GitHub's Ready step in the launcher: `gh=` names a library program by its
  *  id or any repository by its address after github.com (github/ready.ts reads it back strictly). A program, never words
  *  typed in the box. */
@@ -18,15 +20,20 @@ export const GH_PARAM = 'gh';
 const query = (p: Record<string, string>): string => Object.entries(p).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
 
 export const links = {
-  list: '/programs?tab=apps',
-  /** Launch an app: the Apps tab with the launcher open, nothing typed in. */
-  launch: `/programs?tab=apps&${query(launchSearch())}`,
-  /** The open apps, one selected (its short key). */
-  app: (key: string) => `/programs?tab=apps&appsel=${encodeURIComponent(key)}`,
-  /** Launch an app, with a query typed in. */
-  find: (q: string) => `/programs?tab=apps&${query(launchSearch(q))}`,
-  /** Launch an app on From GitHub's Ready step for a library program's id or an address after github.com. */
-  github: (key: string) => `/programs?tab=apps&${query({ ...launchSearch(), [GH_PARAM]: key })}`,
+  /** Every app opened on the computer. */
+  list: '/apps?app=opened',
+  /** Run a program, nothing chosen yet. Put the computer in front of it (`&computer=`), or make it the current one first. */
+  launch: `/programs?${query(launchSearch())}`,
+  /** The same window on another way in. */
+  run: (way: 'app' | 'github' | 'image' | 'command') => `/programs?${query({ ...launchSearch(), ...(way === 'app' ? {} : { [RUN_WAY]: way }) })}`,
+  /** One opened app (its short key). */
+  app: (key: string) => `/apps?app=${encodeURIComponent(`run:${key}`)}`,
+  /** Run a program with an app's name typed in. */
+  find: (q: string) => `/programs?${query(launchSearch(q))}`,
+  /** Run a program with a Docker image's name typed in. */
+  image: (q: string) => `/programs?${query({ ...launchSearch(q), [RUN_WAY]: 'image' })}`,
+  /** Run a program on a GitHub project, for a library program's id or an address after github.com. */
+  github: (key: string) => `/programs?${query({ ...launchSearch(), [GH_PARAM]: key })}`,
 } as const;
 
 /** The launcher for other pages, loaded on demand (pages import only links.ts): Programs' Apps tab (AppsSection),

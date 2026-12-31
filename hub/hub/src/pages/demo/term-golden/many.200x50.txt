@@ -10,7 +10,7 @@
  Vault                 │    J juniper-1                                 ✗ Failed              Ben Okafor                                      Oct 19, 2026, 9:00 PM                         7.3 GB   ⋯█
                        │    C cinder-2                                  ✗ Failed              Chen Wei                                        Oct 18, 2026, 10:00 AM                         11 GB   ⋯█
 On atlas ▾             │    H harbor-2                                  ✗ Failed              Dara Novak                                      Oct 16, 2026, 11:00 PM                         15 GB   ⋯█
- Programs              │    A atlas-3                                   ✗ Failed              Ana Ruiz                                        Oct 15, 2026, 12:00 PM                         18 GB   ⋯█
+ Programs & apps       │    A atlas-3                                   ✗ Failed              Ana Ruiz                                        Oct 15, 2026, 12:00 PM                         18 GB   ⋯█
  Schedules             │    F fjord-3                                   ✗ Failed              Ben Okafor                                      Oct 14, 2026, 1:00 AM                          22 GB   ⋯█
  Scripts               │    K kestrel-3                                 ✗ Failed              Chen Wei                                        Oct 12, 2026, 2:00 PM                          26 GB   ⋯█
  Logs                  │    D delta-4                                   ✗ Failed              Dara Novak                                      Oct 11, 2026, 3:00 AM                          29 GB   ⋯█

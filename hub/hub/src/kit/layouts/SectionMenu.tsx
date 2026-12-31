@@ -4,9 +4,11 @@
 // A caller changes the look only through these hooks, set on its own element (its phone strip sets them in its own
 // query; never a class on the list or an item). Each default is the rail look, and each is set by a caller:
 //   --section-menu-flow          list direction (column). Both strips: row.
+//   --section-menu-wrap          white-space of an item (normal: a long name goes on in the next line). Both strips: nowrap.
 //   --section-menu-gap           gap between items (0). Both strips: --sp-half.
 //   --section-menu-marks         1 draws the rail and the current bar; 0 drops both and evens the padding. Both strips: 0.
 //   --section-menu-row           item height (34 px, at least the touch minimum). SettingsPage strip 32 px, Guide strip 32 px (at least the touch minimum).
+//   --section-menu-shift         start margin of the list in a look that draws no rail (0). A card: the item's padding back.
 //   --section-menu-current-line  colour of a 2 px line under the current item (transparent). Both strips: --hx-selected-bar.
 // sectionmenu.hooks.test.ts holds the defaults and the callers to this list.
 import { type ComponentPropsWithRef, type ReactNode, useId } from 'react';
@@ -14,6 +16,8 @@ import { Focusable } from 'react-aria-components';
 import { Icon, type IconName, type IconTone } from '../icons';
 import { useRouter as useAriaRouter } from 'react-aria/private/utils/openLink';
 import { anchorProps, cx } from '../controls/Button';
+import { PixelSign, type PixelSignName } from '../PixelSign';
+import display from '../data/Display.module.css';
 import { Monogram } from '../data/Display';
 import { Tooltip } from '../overlays/Popover';
 import s from './SectionMenu.module.css';
@@ -24,7 +28,11 @@ export function SectionMenuList({ className, ...rest }: ComponentPropsWithRef<'d
 }
 
 interface ItemLook {
+  /** The leading pixel sign takes precedence over the icon and monogram. */
+  pixel?: PixelSignName;
   icon?: IconName;
+  /** A drawing of its own in the sign's place, before all of them (a tool in its colours, look/ToolSign). Decoration. */
+  figure?: ReactNode;
   summary?: string;
   state?: string;
   /** The section in view: the ink bar and semibold text. The caller still sets aria-current. */
@@ -58,9 +66,10 @@ export type SectionMenuItemProps =
 /** One section: a button (SettingsPage scrolls to it) or, given href, a link (the Guide's anchors). */
 export function SectionMenuItem(props: SectionMenuItemProps) {
   const detailId = useId();
-  const { current, className, children, icon, summary, state, chevron = true, iconTone, monogram, tail, sign, shown, ...rest } = props;
+  const { current, className, children, pixel, icon, figure, summary, state, chevron = true, iconTone, monogram, tail, sign, shown, ...rest } = props;
   const detail = state || summary;
-  const detailed = !!(icon || detail || monogram || sign || shown);
+  const lead = figure ?? (pixel ? <PixelSign name={pixel} className={display.rowPixel} /> : icon ? <Icon name={icon} tone={iconTone} /> : monogram && <Monogram {...monogram} />);
+  const detailed = !!(lead || detail || sign || shown);
   const mark = shown === 'mark';
   const short = mark || shown === 'brief';
   const words = shown === 'brief' ? tail : undefined;
@@ -69,12 +78,15 @@ export function SectionMenuItem(props: SectionMenuItemProps) {
   const label = mark && typeof children === 'string' ? children : undefined;
   const content = detailed ? (
     <>
-      {icon ? <Icon name={icon} {...(iconTone ? { tone: iconTone } : {})} /> : monogram && <Monogram {...monogram} />}
+      {mark && lead && <span className={cx(display.rowSign, s.lead)}>{lead}</span>}
       {/* Left out of sight, the detail still describes the item (aria-describedby reads a hidden element). */}
       {mark ? (detail && <span id={detailId} hidden>{detail}</span>) : (
-        <span className={s.words}>
-          <span>{children}</span>
-          {detail && <span id={detailId} data-summary={detail} aria-hidden="true" hidden={short} className={cx(s.detail, state && s.state)}>{detail}</span>}
+        <span className={cx(display.signText, s.menuBody)}>
+          {lead && <span className={cx(display.rowSign, s.lead)}>{lead}</span>}
+          <span className={s.words}>
+            <span className={s.said}>{children}</span>
+            {detail && <span id={detailId} data-summary={detail} aria-hidden="true" hidden={short} className={cx(s.detail, state && s.state)}>{detail}</span>}
+          </span>
         </span>
       )}
       {(words || sign) && (
@@ -85,7 +97,7 @@ export function SectionMenuItem(props: SectionMenuItemProps) {
       )}
       {rest['aria-expanded'] !== undefined ? <Icon name={rest['aria-expanded'] ? 'chevron-up' : 'chevron-down'} size="sm" /> : (current || chevron === 'always') && chevron && !mark && <Icon name="chevron-right" size="sm" />}
     </>
-  ) : children;
+  ) : <span className={s.menuBody}>{children}</span>;
   const more = { className: cls, 'aria-describedby': describedBy, ...(label !== undefined ? { 'aria-label': label } : {}), ...(shown ? { 'data-shown': shown } : {}) };
   const item = typeof rest.href === 'string'
     ? <LinkItem {...rest} {...more}>{content}</LinkItem>

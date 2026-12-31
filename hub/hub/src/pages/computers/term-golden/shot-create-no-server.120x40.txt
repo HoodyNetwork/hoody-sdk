@@ -10,7 +10,7 @@
  Vault                 │ Colour                                    ( ) ██ Coral  ( ) ██ Turquoise  ( ) ██ Sky blue
                        │                                           ( ) ██ Sage  ( ) ██ Cream  ( ) ██ Plum
 On this computer       │                                           ( ) ██ Mint  (•) ██ Sunflower
- Programs              │                                           Hex code
+ Programs & apps       │                                           Hex code
  Schedules             │                                           │ #F7DC6F                      ████
  Scripts               │
  Logs                  │ Where it runs                             i You have no server yet

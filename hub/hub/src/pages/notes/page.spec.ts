@@ -112,7 +112,7 @@ test('a computer\'s header is one line: its name and count, and Open Notes at th
     await expect(table(page)).not.toHaveAttribute('data-group-header', 'stacked');
     const header = table(page).locator('tbody tr').filter({ has: page.getByRole('button', { name: /^atlas \d/i }) });
     const box = async (l: ReturnType<Page['locator']>) => (await l.boundingBox())!;
-    const name = await box(header.getByRole('button', { name: /atlas/i }));
+    const name = await box(header.getByRole('button', { name: /^atlas \d/i }));
     const open = await box(header.getByRole('button', { name: new RegExp(`^${strings['action.openNotes']}`) })); // a new-tab link drawn as a button
     // New note lives once in the page header, never duplicated in every computer group header.
     await expect(header.getByRole('button', { name: strings['action.new'] })).toHaveCount(0);
@@ -174,7 +174,7 @@ test('a computer\'s header with a state sentence: its actions keep the name\'s l
   }
 });
 
-test('New note adds a note, closes, and opens that note beside the list', async ({ page }) => {
+test('New note opens the full editor and Show list reveals the selected row', async ({ page }) => {
   await gotoHub(page, '/notes');
   await expect(dataRows(page).first()).toBeVisible(); // the first row stands for "the rows loaded"
   await newNote(page).click()
@@ -184,6 +184,9 @@ test('New note adds a note, closes, and opens that note beside the list', async 
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page).toHaveURL(new RegExp(`[?&]sel=${ATLAS}(~|%7E)[0-9a-f]{22}08`));
   await expect(page.getByRole('button', { name: strings['action.openNoteTab'] })).toBeVisible();
+  await expect(page).toHaveURL(/[?&]list=0/);
+  await expect(table(page)).toBeHidden();
+  await page.getByRole('button', { name: kit['listDetail.showList'] }).click();
   // The list was read again: the new note is a row, selected, and on screen.
   const row = table(page).locator('tbody tr[data-row-id]', { hasText: 'Q4 plan' });
   await expect(row).toHaveAttribute('aria-selected', 'true');

@@ -22,7 +22,8 @@ describe('FakeOptions.seed', () => {
   it('the default seed makes the AI page\'s fixture chats, by their ids, with no clock run', async () => {
     const a = agent();
     const list = await a.sessions(REALM);
-    expect(list.items.map((x: any) => x.id).sort()).toEqual(['s-compact', 's-old', 's-think', 's-today', 's-wait']);
+    // (beside the rich conversations of fake.chats.json and the agents in browsers of fake.browsers.json)
+    expect(list.items.map((x: any) => x.id)).toEqual(expect.arrayContaining(['s-compact', 's-old', 's-think', 's-today', 's-wait', 'c-running', 'w-release']));
     expect(list.items.find((x: any) => x.id === 's-old')).toMatchObject({ first_message: 'Plan the backup job' });
   });
   it('s-old is at rest: two turns ended (the second failed), its transcript holds both prompts and the tools', async () => {
@@ -38,12 +39,12 @@ describe('FakeOptions.seed', () => {
     expect(text).toContain('write_file');
     expect(text).toContain('hook_held');
   });
-  it('s-today and s-wait: the last turn runs, parked at a confirm the state names', async () => {
+  it('s-wait and s-today: the last turn runs; s-wait is parked at a confirm the state names, s-today works', async () => {
     const a = agent();
-    for (const sid of ['s-today', 's-wait']) {
+    for (const [sid, waits] of [['s-wait', true], ['s-today', false]] as const) {
       const st: any = await a.state(sid);
       expect(st.current_turn_id, sid).toBeTruthy();
-      expect(JSON.stringify(st), sid).toContain('confirm');
+      expect(JSON.stringify(st).includes('confirm'), sid).toBe(waits);
     }
     expect((await a.turns('s-today')).turns.map((t: any) => t.state)).toContain('completed');
   });
@@ -66,14 +67,14 @@ describe('FakeOptions.seed', () => {
     expect(bs.some((b: any) => b.k === 'hooks')).toBe(true);
     expect(w.agent.log.filter((x) => x[0] === 'turn' || x[0] === 'command')).toHaveLength(0);
   });
-  it('a pinned engine opens s-today: its last turn is followed, parked at the confirm', async () => {
+  it('a pinned engine opens s-wait: its last turn is followed, parked at the confirm', async () => {
     w = world({ pace: 260, seed: scripts.seed });
-    const eng = w.pinned('s-today');
+    const eng = w.pinned('s-wait');
     eng.open();
     await w.flush(3000);
     const snap = eng.getSnapshot();
     expect(C.running(C.current(snap.conv))).toBe(true);
-    expect(JSON.stringify(snap)).toContain('npm');
+    expect(JSON.stringify(snap)).toContain('./deploy.sh');
   });
   it.each([['s-compact', 'compacting'], ['s-think', 'thinking']] as const)('a pinned engine opens %s: its last turn runs and the working row reads %s', async (sid, work) => {
     w = world({ pace: 260, seed: scripts.seed });

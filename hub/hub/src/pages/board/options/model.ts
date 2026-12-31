@@ -322,8 +322,6 @@ export const PANELS: Readonly<Record<TileProgram, Panel>> = {
       { id: 'look', rows: [
         { kind: 'seg', id: 'colorScheme', key: 'notes.scheme', choices: [ch(null, 'scheme.system'), ch('light', 'scheme.light'), ch('dark', 'scheme.dark')] },
         { kind: 'select', id: 'font', key: 'notes.font', choices: [DEF, ...['ibm-plex-mono', 'cascadia-code', 'fira-code', 'hack', 'inconsolata', 'intel-one-mono', 'iosevka', 'jetbrains-mono', 'meslo-lgs', 'roboto-mono', 'source-code-pro', 'ubuntu-mono'].map((v) => ch(v, 'ffont.' + v))] },
-      ] },
-      { id: 'parts', rows: [
         { kind: 'switch', id: 'sidebar', key: 'notes.sidebar', defaultOn: true, write: 'hidden' },
         { kind: 'seg', id: 'mode', key: 'notes.mode', choices: [ch(null, 'notes.mode.app'), ch('readonly', 'notes.mode.readonly'), ch('readwrite', 'notes.mode.readwrite')] },
       ] },

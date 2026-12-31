@@ -4,6 +4,13 @@
   gap: var(--sp-2);
 }
 
+.said {
+  margin: 0;
+  max-inline-size: 72ch;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
 .pair {
   display: grid;
   align-items: start;

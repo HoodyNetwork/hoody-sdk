@@ -36,12 +36,13 @@
 //   - A generation bump also clears TanStack's mutation cache (a change's variables can hold secrets).
 //   - A route with idem gets a fresh key per run (newKey); `idem` on the result names it.
 import {
-  QueryClient, QueryClientProvider, hashKey, onlineManager, useMutation, useQueries, useQuery, type Query, type QueryKey, type UseQueryOptions, type UseQueryResult,
+  QueryClient, QueryClientProvider, hashKey, notifyManager, onlineManager, useMutation, useQueries, useQuery, type Query, type QueryKey, type UseQueryOptions, type UseQueryResult,
 } from '@tanstack/react-query';
 import { createElement, useCallback, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { MANY_READS, answersTogether } from './answersTogether';
 import { api, outcomeOf, realmScopedRoute, type HubError, type Outcome } from './api';
 import { alive, capture, onBump, snapshot, subscribe, type CoreSnapshot, type Ctx, type Target } from './ctx';
-import { busyOf, changeContext, changeOwner, complete, declareAcrossRealms, declareExplicitRealm, type Compat, declareDefinition, discard, foreignLock, guarded, heldByOther, heldInstance, heldOfBase, heldRowBy, holdOfLock, identityOfLock, isBusy, isPending, lockBase, pendingMark, pendingOf, realmScoped, refusalOf, refusingHold, release, senderOfLock, subscribeChanges, type HeldByOther, type HeldChange, type HeldFrom, type HeldRow, type Refusal } from './changes';
+import { busyOf, changeContext, changeOwner, complete, declareAcrossRealms, declareExplicitRealm, type Compat, declareDefinition, discard, foreignLock, guarded, heldByOther, heldInstance, type Leave, heldOfBase, heldRowBy, holdOfLock, identityOfLock, isBusy, isPending, lockBase, pendingMark, pendingOf, realmScoped, refusalOf, refusingHold, release, senderOfLock, subscribeChanges, type HeldByOther, type HeldChange, type HeldFrom, type HeldRow, type Refusal } from './changes';
 import { agentRealm, newKey } from './kit';
 import type { CallInput, Route } from './routes';
 
@@ -50,6 +51,9 @@ import type { CallInput, Route } from './routes';
 export function CoreQueryProvider({ children }: { children?: ReactNode }) {
   return createElement(QueryClientProvider, { client: queryClient }, children);
 }
+
+// In a large account, where drawing an answer is slow, those that follow are drawn together.
+notifyManager.setScheduler(answersTogether(undefined, () => queryClient.getQueryCache().getAll().length >= MANY_READS));
 
 /** The one QueryClient (the app provides it with QueryClientProvider). */
 export const queryClient = new QueryClient({
@@ -84,6 +88,18 @@ onBump((_reason, g) => {
   queryClient.removeQueries({ predicate: (q) => stale(q.queryKey) });
   queryClient.getMutationCache().clear();
 });
+
+/** Drops every answer no mounted reader holds: at a lock, what earlier pages read goes. One still on its way (a change may be
+ *  waiting for it) is dropped when it lands, unless a reader took it or `still` says no by then. */
+export function forgetUnseen(still: () => boolean): void {
+  const cache = queryClient.getQueryCache();
+  for (const q of cache.getAll()) {
+    if (q.queryKey[0] !== PREFIX || q.getObserversCount() > 0) continue;
+    if (q.state.fetchStatus === 'idle') { cache.remove(q); continue; }
+    const drop = () => { if (still() && q.getObserversCount() === 0) cache.remove(q); };
+    q.promise?.then(drop, drop);
+  }
+}
 
 /** The core snapshot for React: account, realm, gen, target, identity, switching, loggingOut. */
 export function useCore(): CoreSnapshot {
@@ -563,8 +579,9 @@ export interface MutationResult<R> {
 export interface MutationDef<V, R> {
   readonly route: Route;
   /** Runs the change once under the context captured now, with the unknown-outcome lock of these variables (BUSY,
-   *  READ_BACK_FIRST, key reuse). Never rejects: the outcome says what happened. */
-  run(vars: V): Promise<MutationResult<R>>;
+   *  READ_BACK_FIRST, key reuse). Never rejects: the outcome says what happened. `leave`: the caller can withdraw the
+   *  press until it has left (changes.ts Leave). */
+  run(vars: V, leave?: Leave): Promise<MutationResult<R>>;
   /** Re-reads the declared reads under the current context (an agent/kit read only for the computer of
    *  `vars`, default the current one) and frees, by its proves verdict, this definition's own changes that were
    *  pending when it began. True only when none failed, one answered fresh, and what it looked at (the change of
@@ -627,7 +644,8 @@ export interface MutationDef<V, R> {
 }
 
 export interface MutationHook<V, R> {
-  run(vars: V): Promise<MutationResult<R>>;
+  /** `leave`: as in MutationDef.run. */
+  run(vars: V, leave?: Leave): Promise<MutationResult<R>>;
   readonly outcome: RunOutcome;
   readonly data?: R;
   readonly error?: HubError;
@@ -912,19 +930,19 @@ export function defineMutation<V = void, R = unknown>(route: Route<R, unknown>, 
     const refused = (code: string, heldFrom?: HeldFrom | null): MutationResult<R> => ({ outcome: 'not_sent', error: { kind: 'not_sent', notSent: true, code }, ...(heldFrom !== undefined ? { heldFrom } : {}) });
     // The press's account is no longer shown (p.who): nothing was sent and no lock was touched, as api's stale.
     const staleRun = (): MutationResult<R> => ({ outcome: 'stale', error: { kind: 'not_sent', stale: true, notSent: true } as HubError });
-    async function send(p: Press, digest: string): Promise<MutationResult<R>> {
+    async function send(p: Press, digest: string, leave?: Leave): Promise<MutationResult<R>> {
       const bytes = p.bytes ? await p.bytes() : undefined;
       // The key a route that takes one is sent with, stored with the hold before the send (guarded's firstKey).
       const first = r.idem && p.input ? p.input.idem || newKey() : undefined;
-      const res = await guarded(p.scope, digest, (replayKey) => once(p, replayKey), { base, target: p.target, realm: p.realm, by: sender, across: compat.across, ...(page ? { page } : {}), ...(o.lockKey ? { identity: p.shown } : {}) }, bytes, first, p.who, compat);
+      const res = await guarded(p.scope, digest, (replayKey) => once(p, replayKey), { base, target: p.target, realm: p.realm, by: sender, across: compat.across, ...(page ? { page } : {}), ...(o.lockKey ? { identity: p.shown } : {}) }, bytes, first, p.who, compat, false, leave);
       if (res.outcome === 'stale' && !('error' in res)) return staleRun();
       return 'code' in res && !('error' in res) ? refused(res.code, (res as Refusal).heldFrom) : (res as MutationResult<R>);
     }
-    function run(vars: V): Promise<MutationResult<R>> {
+    function run(vars: V, leave?: Leave): Promise<MutationResult<R>> {
       const p = press(vars);
       // An invalid press (its input or lockKey threw) is refused before any lookup or admission: its digest names nothing.
       if (!p.input) return Promise.resolve(refused(p.refusal ?? 'INPUT_INVALID'));
-      return varsDigest(p.ident).then((d) => send(p, d).then((res) => {
+      return varsDigest(p.ident).then((d) => send(p, d, leave).then((res) => {
         // The held send's scope, computer and realm (refusingHold), never the press's.
         const h = res.error?.code === 'READ_BACK_FIRST' ? refusingHold(p.scope, d, compat) : null;
         if (h) void readBackOne(h.scope, d, h.target as Target | null, h.realm);
@@ -989,7 +1007,7 @@ export function defineMutation<V = void, R = unknown>(route: Route<R, unknown>, 
       try { account = changeOwner(); } catch { return []; }
       return heldOfBase(base).filter((h) => h.hold !== undefined && (o.acrossRealms || readsRealm(r, h.realm, o.explicitRealm))).map((h) => Object.freeze({ hold: h.hold as string, key: h.key, at: h.at, identity: h.identity, target: h.target, account, by: heldRowBy(h, sender) }));
     }
-    interface Sent { readonly p: Press; readonly d: string }
+    interface Sent { readonly p: Press; readonly d: string; readonly leave?: Leave }
     // What TanStack holds for a send: a number, never the press (its variables and input may hold a secret,
     // and a mutation keeps its variables while the send is out). The press waits here, per definition, for
     // exactly that send, and goes when it settles.
@@ -1012,7 +1030,7 @@ export function defineMutation<V = void, R = unknown>(route: Route<R, unknown>, 
       const sentRef = useRef(new Map<string, string>());
       // The press is hashed once, here; the TanStack mutation gets only its number (sends).
       const m = useMutation<MutationResult<R>, never, number>({
-        mutationFn: async (n: number) => { const s = sends.get(n); return s ? send(s.p, s.d) : refused('INPUT_INVALID'); },
+        mutationFn: async (n: number) => { const s = sends.get(n); return s ? send(s.p, s.d, s.leave) : refused('INPUT_INVALID'); },
         retry: false,
       });
       const [state, setState] = useState<RunOutcome>('idle');
@@ -1033,7 +1051,7 @@ export function defineMutation<V = void, R = unknown>(route: Route<R, unknown>, 
       // Being sent, the same way: an explicitRealm change in flight on the current computer, in any realm, runs here too.
       const explicitBusy = (): boolean => !!o.explicitRealm && busyOf(base).some((c) => idsOf(c.target as Target | null) === idsOf(snapshot().target));
       const busy = useSyncExternalStore(subscribeScope, () => isBusy(cur(), undefined, compat) || (!!lastRef.current && isBusy(lastRef.current.scope, lastRef.current.digest)) || explicitBusy(), () => false);
-      const runHook = useCallback(async (vars: V): Promise<MutationResult<R>> => {
+      const runHook = useCallback(async (vars: V, leave?: Leave): Promise<MutationResult<R>> => {
         const p = press(vars);
         if (!p.input) return refused(p.refusal ?? 'INPUT_INVALID');
         const d = await varsDigest(p.ident);
@@ -1047,7 +1065,7 @@ export function defineMutation<V = void, R = unknown>(route: Route<R, unknown>, 
         setState('running');
         setResult(undefined);
         const n = ++sendSeq;
-        sends.set(n, { p, d });
+        sends.set(n, { p, d, ...(leave ? { leave } : {}) });
         let res: MutationResult<R>;
         try { res = await m.mutateAsync(n); } finally { sends.delete(n); }
         m.reset();

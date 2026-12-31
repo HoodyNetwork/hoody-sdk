@@ -10,7 +10,7 @@
  Vault                 │ │ ! Delete projects?                                           Esc × │
                        │ │ ────────────────────────────────────────────────────────────────── │      Kind ↑
 On atlas ▾             │ │ It is deleted from atlas.                                          │3 AM  Folder           ⋯
- Programs              │ │                                                                    │3 AM  Folder           ⋯
+ Programs & apps       │ │                                                                    │3 AM  Folder           ⋯
  Schedules             │ │ • Folder: /home/ada                                                │3 AM  Folder           ⋯
  Scripts               │ │ • Everything inside the folder is deleted too. The Hub can't count │3 AM  Text document    ⋯
  Logs                  │ │ it first.                                                          │3 AM  File             ⋯

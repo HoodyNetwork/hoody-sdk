@@ -1,10 +1,10 @@
 // "This computer is too old for this": the question before anything is sent, how it goes, and every honest end.
 import { act, cleanup, render, screen, userEvent, within } from '@app/testing';
-import { answers, beginRestart, bootFixtureCore, computerLifecycleRoute, fixtureSession, followRestart, reply, resetRestarts, RESTART_ASK_MS, RESTART_DOWN, RESTART_LOOK_MS, versionRoute, type FixtureAnswer, type FixtureRule, type Target } from '@core';
-import type { ReactNode } from 'react';
+import { api, computerStatsRoute, useKnownVersion, knownVersion, queryClient, capture, answers, beginRestart, bootFixtureCore, computerLifecycleRoute, fixtureSession, followRestart, reply, resetRestarts, RESTART_ASK_MS, RESTART_DOWN, RESTART_LOOK_MS, versionRoute, type FixtureAnswer, type FixtureRule, type Target } from '@core';
+import { useState, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ShellDataProvider, type ShellData } from '../../shell/context';
-import { RestartFrame, RestartLine, RestartReason, useRestartComputer } from './RestartComputer';
+import { NewVersionLine, RestartFrame, RestartLine, RestartReason, useRestartComputer } from './RestartComputer';
 
 const ID = '2'.repeat(24);
 const target: Target = { project: { id: '1'.repeat(24) }, container: { id: ID, server_name: 'sg-1' } };
@@ -47,7 +47,112 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+function Version() {
+  const fact = useKnownVersion(ID);
+  return fact ? <NewVersionLine computer={computer} target={target} fact={fact} /> : null;
+}
+
+describe('the version line', () => {
+  const programs = { running_version: '20261224-101112', available_version: '20261228-124500', update_ready: true };
+  const read = () => api(computerStatsRoute, { params: { id: ID } });
+
+  it('after 31 minutes a failed recheck still permits exactly one confirmed restart', async () => {
+    let reads = 0;
+    await boot([reply(computerStatsRoute, () => ++reads === 1 ? answers.ok({ data: { hoody_programs: programs } }) : answers.refused(500, 'SERVER_ERROR'))]);
+    await read();
+    show(<Version />);
+    // Side by side, so not the look for the end of a sentence: under a finger its margins pull a button over its neighbours.
+    for (const name of ['Restart atlas', 'Later']) expect(screen.getByRole('button', { name })).not.toHaveClass('sentence');
+    vi.setSystemTime(Date.now() + 31 * 60_000);
+    await press('Restart atlas');
+    expect(await screen.findByRole('alertdialog')).toBeVisible();
+    expect(reads).toBe(2);
+    expect(sent).toEqual([]);
+    await confirm();
+    expect(await screen.findByText('Restarting atlas')).toBeVisible();
+    expect(screen.queryByText(/This opens by itself/)).toBeNull();
+    await vi.waitFor(() => expect(sent).toEqual(['restart']));
+  });
+
+  it('closes the open question without sending when fresh stats say atlas is current', async () => {
+    let ready = true;
+    await boot([reply(computerStatsRoute, () => answers.ok({ data: { hoody_programs: { ...programs, update_ready: ready } } }))]);
+    await read();
+    show(<Version />);
+    await press('Restart atlas');
+    expect(await screen.findByRole('alertdialog')).toBeVisible();
+    ready = false;
+    await act(async () => { await read(); });
+    await vi.waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    expect(screen.queryByText('New version ready.')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Restart atlas' })).toBeNull();
+    expect(sent).toEqual([]);
+  });
+
+  it('keeps an older line’s own words and restart action when no update is waiting', async () => {
+    await boot([reply(computerStatsRoute, answers.ok({ data: { hoody_programs: { ...programs, update_ready: false } } }))]);
+    await read();
+    show(<RestartLine computer={computer} target={target}>Too old for voice.</RestartLine>);
+    expect(screen.getByText('Too old for voice.')).toBeVisible();
+    expect(screen.queryByText(/brings the latest version/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Restart atlas' })).toBeVisible();
+  });
+
+  function PutAway() {
+    const fact = useKnownVersion(ID);
+    const [asked, setAsked] = useState(0);
+    return <><button type="button" onClick={() => setAsked((n) => n + 1)}>menu row</button>{fact && <NewVersionLine band asked={asked} computer={computer} target={target} fact={{ ...fact, later: true }} />}</>;
+  }
+  const putAway = async () => {
+    await boot([reply(computerStatsRoute, answers.ok({ data: { hoody_programs: programs } }))]);
+    await read();
+    show(<PutAway />);
+    expect(screen.queryByText(/to update it/)).toBeNull();
+    await press('menu row');
+    await confirm();
+  };
+
+  it('put away, asked from the menu, and the computer does not answer: the band says that it waits, and takes the press back', async () => {
+    agent = 'down';
+    await putAway();
+    expect(await screen.findByText(/The restart goes out as soon as it answers\./)).toBeVisible();
+    await press('Cancel');
+    expect(screen.queryByText(/The restart goes out as soon as it answers\./)).toBeNull();
+    agent = 'old';
+    await asks(3);
+    expect(sent).toEqual([]);
+  });
+
+  it('put away, asked from the menu, and refused: the band says so with the way on, and the row asks again after it', async () => {
+    answer = () => answers.refused(409, 'CONFLICT');
+    await putAway();
+    expect(await screen.findByText('atlas was not restarted. Nothing changed.')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Later' })).toBeNull();
+    await press('Check again');
+    await vi.waitFor(() => expect(screen.queryByText('atlas was not restarted. Nothing changed.')).toBeNull());
+    await asks(2);
+    await press('menu row');
+    expect(await screen.findByRole('alertdialog')).toBeVisible();
+  });
+
+  it('shows no words or actions for stats from an older API', async () => {
+    await boot([reply(computerStatsRoute, answers.ok({ data: { started_at: '2024-12-24T10:12:00Z' } }))]);
+    await read();
+    show(<Version />);
+    expect(screen.queryByText('New version ready.')).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+});
+
 describe('the question', () => {
+  it('a line without its own words keeps the original explanation when no fact is known', async () => {
+    expect(knownVersion(ID)).toBeUndefined();
+    show(<RestartLine computer={computer} target={target} />);
+    expect(screen.getByText('A restart brings the latest version.')).toBeVisible();
+    await press('Restart atlas');
+    expect(await screen.findByRole('alertdialog')).toHaveTextContent('Restarting brings the latest version.');
+    expect(sent).toEqual([]);
+  });
   it('nothing is sent without it; "Not now" leaves all as it was', async () => {
     show(frame());
     expect(screen.getByText('A restart brings the latest version.')).toBeVisible();
@@ -85,11 +190,99 @@ describe('the question', () => {
   it('names what works there now', async () => {
     show(<Line works="Chief" />);
     await press('Restart atlas');
-    expect(within(await screen.findByRole('alertdialog')).getByText(/Chief is working now\. That work stops\./)).toBeVisible();
+    expect(within(await screen.findByRole('alertdialog')).getByText('This stops work in progress: Chief.')).toBeVisible();
   });
 });
 
 describe('while it goes on', () => {
+  it.each(['old', 'new', 'silent', 'closed', 'cancelled'])('the frame waits before sending and the agent is %s', async (result) => {
+    agent = 'down';
+    const ready = vi.fn();
+    const owner = show(frame(ready));
+    await press('Restart atlas');
+    await confirm();
+    expect(await screen.findByText("The computer isn't answering right now. The restart goes out as soon as it answers.")).toBeVisible();
+    expect(screen.getByText('Waiting for atlas')).toBeVisible();
+    expect(screen.queryByText(/Restarting/)).toBeNull();
+    expect(sent).toEqual([]);
+    if (result === 'cancelled') {
+      await press('Cancel');
+      expect(screen.getByRole('button', { name: 'Restart atlas' })).toBeVisible();
+      agent = 'old';
+      await asks(3);
+      expect(sent).toEqual([]);
+      return;
+    }
+    if (result === 'closed') {
+      show(<Line />);
+      owner.unmount();
+      agent = 'old';
+      await asks(3);
+      expect(screen.getByRole('button', { name: 'Restart atlas' })).toBeVisible();
+      expect(sent).toEqual([]);
+      return;
+    }
+    if (result === 'silent') {
+      await later(120_000);
+      expect(screen.getByText('Nothing was sent.')).toBeVisible();
+      expect(screen.queryByText(/hasn't come back/)).toBeNull();
+      expect(sent).toEqual([]);
+      await press('Try again');
+    } else {
+      agent = result === 'new' ? 'new' : 'old';
+      await asks();
+    }
+    if (result === 'new') {
+      await later(5_000);
+      expect(ready).toHaveBeenCalledTimes(1);
+      expect(screen.queryByText(/Restarting/)).toBeNull();
+      expect(sent).toEqual([]);
+    } else {
+      await vi.waitFor(() => expect(sent).toEqual(['restart']));
+      expect(screen.getByText('Restarting atlas')).toBeVisible();
+      expect(ready).not.toHaveBeenCalled();
+    }
+  });
+
+  it('a busy computer is watched without calling it silent or promising a send', async () => {
+    answer = () => answers.refused(409, 'COMPUTER_OPERATION_IN_PROGRESS');
+    show(frame());
+    await press('Restart atlas');
+    await confirm();
+    expect(await screen.findByRole('button', { name: /Waiting/ })).toBeVisible();
+    expect(screen.queryByText(/isn't answering|goes out/)).toBeNull();
+    // The word stands under the page's own title and on the button, not in place of the title.
+    expect(screen.getByText('Too old for the Feed.')).toBeVisible();
+    expect(screen.getByRole('status')).toHaveTextContent('Another change to atlas is still in progress.');
+    await asks(4);
+    expect(sent).toEqual(['restart']);
+  });
+
+  it('somebody restarted it while the press waited for the lock between the tabs: it says so, sends nothing, and the place opens', async () => {
+    let started = Date.now() - 3_600_000;
+    await boot([reply(computerStatsRoute, () => answers.ok({ data: { started_at: new Date(started).toISOString(), started_at_exact: true, hoody_programs: null } }))]);
+    const real = navigator.locks;
+    let free: () => void = () => undefined;
+    const gate = new Promise<void>((r) => { free = r; });
+    const request = (...a: unknown[]): Promise<unknown> => gate.then(() => (real.request as unknown as (...x: unknown[]) => Promise<unknown>).apply(real, a));
+    Object.defineProperty(navigator, 'locks', { configurable: true, writable: true, value: { request } });
+    try {
+      const onReady = vi.fn();
+      show(<Line onReady={onReady} />);
+      await press('Restart atlas');
+      await confirm();
+      await later(30_000);
+      expect(sent).toEqual([]);
+      started = Date.now() - 10_000;
+      free();
+      expect(await screen.findByText(/atlas has already restarted\./, {}, { timeout: 5_000 })).toBeVisible();
+      agent = 'new';
+      await asks(2);
+      await vi.waitFor(() => expect(onReady).toHaveBeenCalledTimes(1));
+      expect(sent).toEqual([]);
+    } finally { free(); Object.defineProperty(navigator, 'locks', { configurable: true, writable: true, value: real }); }
+  });
+
   it('the frame says how far it is, then the place is called once and opens', async () => {
     const onReady = vi.fn();
     show(frame(onReady));
@@ -234,6 +427,57 @@ describe('the ends', () => {
     expect(screen.queryByRole('button', { name: 'Restart atlas' })).toBeNull();
     expect(onReady).not.toHaveBeenCalled();
   });
+  describe('started here, and stopped again within ten minutes', () => {
+    const BLAME = 'atlas is up to date with its server, and the server needs an update. Contact support.';
+    const at = (lifecycle: 'running' | 'stopped' | 'starting') => (
+      <ShellDataProvider value={{ realms: [], realmId: 'r1', computers: [{ id: ID, name: 'atlas', running: lifecycle === 'running', lifecycle }] }}>{frame()}</ShellDataProvider>
+    );
+    /** The start goes through, the computer is up, and the list says so. */
+    const started = async (comes: 'old' | 'new') => {
+      const { rerender } = render(at('stopped'));
+      await press('Start atlas');
+      agent = 'down';
+      await asks(RESTART_DOWN);
+      agent = comes;
+      await asks(4);
+      rerender(at('running'));
+      await later(15_000);
+      expect(sent).toEqual(['start']);
+      return rerender;
+    };
+
+    it('it can be started again, and the second start is really sent', async () => {
+      const rerender = await started('new');
+      rerender(at('stopped'));
+      expect(screen.queryByText(BLAME)).toBeNull();
+      await press('Start atlas');
+      expect(await screen.findByText('Starting atlas')).toBeVisible();
+      await vi.waitFor(() => expect(sent).toEqual(['start', 'start']));
+      await asks(4);
+      rerender(at('running'));
+      await later(15_000);
+      expect(screen.queryByRole('button', { name: 'Start atlas' })).toBeNull();
+    });
+    it('up and still too old: the server is named, with no other start or restart; stopped, it can be started', async () => {
+      const rerender = await started('old');
+      expect(screen.getByText(BLAME)).toBeVisible();
+      expect(screen.queryByRole('button', { name: /^(?:Start|Restart) atlas$/ })).toBeNull();
+      rerender(at('stopped'));
+      expect(screen.queryByText(BLAME)).toBeNull();
+      expect(screen.getByRole('button', { name: 'Start atlas' })).toBeVisible();
+      rerender(at('running'));
+      expect(screen.getByText(BLAME)).toBeVisible();
+    });
+    it('somebody else starts it then: it is starting, the server is not blamed, and nothing is sent', async () => {
+      const rerender = await started('old');
+      rerender(at('stopped'));
+      await later(100);
+      rerender(at('starting'));
+      expect(await screen.findByText('Starting atlas')).toBeVisible();
+      expect(screen.queryByText(BLAME)).toBeNull();
+      expect(sent).toEqual(['start']);
+    });
+  });
   it('words about something that is over (a launch that failed): past after the restart, and the server is not blamed', async () => {
     show(<RestartLine computer={computer} target={target} saidAt={Date.now()}>It did not open</RestartLine>);
     expect(screen.getByText('It did not open. A restart brings the latest version.')).toBeVisible();
@@ -270,6 +514,14 @@ describe('the ends', () => {
     expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(await screen.findByText('Starting atlas')).toBeVisible();
     await vi.waitFor(() => expect(sent).toEqual(['start']));
+    // The last step, while its place opens: still a start.
+    agent = 'down';
+    await asks(RESTART_DOWN);
+    agent = 'new';
+    await asks();
+    expect(screen.getByRole('button', { name: /Checking/ })).toBeVisible();
+    expect(screen.getByText('Starting atlas')).toBeVisible();
+    expect(screen.queryByText('Restarting atlas')).toBeNull();
   });
 });
 
@@ -284,4 +536,27 @@ describe('under a finger, at the end of a sentence', () => {
     show(<RestartLine only="button" computer={computer} target={target} />);
     expect(at()).not.toHaveClass('sentence');
   });
+});
+
+it('the question combines only named active work on this computer and caps the list at three', async () => {
+  const { account, realm, gen } = capture();
+  const put = (page: string, key: string, data: unknown, computerId = ID) => {
+    queryClient.setQueryData(['hub', account, realm, gen, 'src', page, key, null, [target.project.id, computerId], null], data);
+  };
+  put('bots', 'computerBots', { items: [
+    { id: 'a', realm, name: 'Chief', turn_running: true },
+    { id: 'b', realm, name: 'Idle', turn_running: false },
+    { id: 'c', realm, name: 'Elsewhere', turn_running: true, owned_elsewhere: true },
+  ] });
+  put('ai', 'chats.sessions', { sessions: [
+    ...['Notes', 'Draft', 'Outline', 'Budget'].map((name) => ({ id: name, realm, name, state: 'running' })),
+    { id: 'z', realm, name: 'Closed', state: 'closed' },
+  ] });
+  put('ai', 'chats.sessions', { sessions: [{ id: 'x', realm, name: 'Other', state: 'running' }] }, '3'.repeat(24));
+  show(<Line />);
+  await press('Restart atlas');
+  const question = await screen.findByRole('alertdialog');
+  for (const name of ['Chief', 'Notes', 'Draft', 'and 2 more']) expect(question).toHaveTextContent(name);
+  expect(question).not.toHaveTextContent(/Idle|Elsewhere|Closed|Other|Outline|Budget/);
+  expect(sent).toEqual([]);
 });

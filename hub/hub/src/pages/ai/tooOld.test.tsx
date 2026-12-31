@@ -6,6 +6,7 @@ import type { ShellData } from '@kit';
 import restart from '@kit/states/RestartComputer.strings.en.json';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import agentWords from './agents/strings.en.json';
+import calm from './calm.strings.en.json';
 import { links } from './links';
 import page from './page';
 import strings from './strings.en.json';
@@ -51,11 +52,11 @@ beforeEach(() => {
 afterEach(() => resetRestarts());
 
 it.each([
-  ['Claude Code', `${strings['cc.agent_update']}.`],
-  ['Antigravity', `${strings['agy.agent_update']}.`],
-])('%s: the state says so with "Restart atlas" once, and asks first', async (_name, own) => {
+  ['claude', `${strings['cc.agent_update']}.`],
+  ['antigravity', `${strings['agy.agent_update']}.`],
+])('%s, its settings open: the state says so with "Restart atlas" once, and asks first', async (section, own) => {
   T.says = { acp: { status: 'ok', report: { agents: [old('claude'), old('antigravity')] } } };
-  await open(links.list);
+  await open(`${links.list}?section=${section}`);
   const line = await placeOf(own);
   expect(restarts(line)).toEqual(['Restart atlas']);
   await press(await ask(line), 'Not now');
@@ -90,6 +91,7 @@ const create = async (): Promise<HTMLElement> => {
     return screen.getByRole('dialog', { name: agentWords['create.open'] });
   }, { ...slow, interval: 500 });
   await userEvent.type(within(form).getByRole('textbox', { name: new RegExp(`^${agentWords['create.name']}`) }), 'team-notes');
+  await userEvent.type(within(form).getByRole('textbox', { name: new RegExp(`^${calm.what}`) }), 'Write the notes of the week');
   await press(form, agentWords['create.submit']);
   return form;
 };

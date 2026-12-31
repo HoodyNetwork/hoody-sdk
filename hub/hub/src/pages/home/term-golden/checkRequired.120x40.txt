@@ -10,7 +10,7 @@
  Vault                 │  ── Your free server check is ready ─────────────────────────────────────────────────────────█
                        │  Free servers are available. Complete a short check to get in line for                       █
 On this computer       │  one.                                                                                        █
- Programs              │                                                                                              █
+ Programs & apps       │                                                                                              █
  Schedules             │  ⇗ A short check in a browser is needed to claim your free server. Open                      █
  Scripts               │  the Hub in a browser and sign in.                                                           █
  Logs                  │  [c Copy link] [r QR code]                                                                   █

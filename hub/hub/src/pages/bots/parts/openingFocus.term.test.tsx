@@ -17,7 +17,7 @@ afterEach(() => { t?.renderer.destroy(); t = null; undo?.(); undo = null; });
 
 let ctl: FocusControl | null = null;
 let approvalComes: () => void = () => {}, begin: () => void = () => {};
-function Bot({ log }: { log: string[] }) {
+function Bot({ log, card = false }: { log: string[]; card?: boolean }) {
   ctl = useFocusControl();
   const [gate, setGate] = useState(false);
   approvalComes = () => setGate(true);
@@ -28,7 +28,7 @@ function Bot({ log }: { log: string[] }) {
   const f = useFocusable({ editor: true, onKey: (k) => { if (k.name === 'return') log.push('sent'); return k.name === 'return'; } });
   const box = useRef<HTMLTextAreaElement | null>(null);
   box.current = { focus: () => { log.push('box'); f.focus({ quiet: true }); } } as unknown as HTMLTextAreaElement;
-  useOpeningFocus(box, 'c1~r1~chief', begun ? over : undefined, gate);
+  useOpeningFocus(box, 'c1~r1~chief', begun ? over : undefined, gate, card ? () => log.push('card') : undefined);
   return (
     <Box dir="column">
       <Pressable onPress={() => log.push('stop')}>{() => <Text>[Stop]</Text>}</Pressable>
@@ -36,8 +36,8 @@ function Bot({ log }: { log: string[] }) {
     </Box>
   );
 }
-const draw = async (log: string[], active = true): Promise<void> => {
-  t = await drawTest(<FocusRoot active={active}><Bot log={log} /></FocusRoot>, { width: 30, height: 6 });
+const draw = async (log: string[], active = true, card = false): Promise<void> => {
+  t = await drawTest(<FocusRoot active={active}><Bot log={log} card={card} /></FocusRoot>, { width: 30, height: 6 });
 };
 const opened = async (): Promise<void> => { begin(); await new Promise((r) => setTimeout(r, 200)); await t!.settle(); };
 const enter = async (): Promise<void> => { t!.mockInput.pressEnter(); await t!.settle(); };
@@ -48,6 +48,20 @@ test('nothing else has the keyboard: the box takes it', async () => {
   await opened();
   expect(log).toEqual(['box']);
   expect(ctl!.inField()).toBe(true);
+});
+
+test('a request waits: its card is asked to take the keyboard, once, and the box stays out', async () => {
+  const log: string[] = [];
+  await draw(log, true, true);
+  await opened();
+  expect(log).toEqual(['card']);
+});
+
+test('a request waits, but the page does not have the keys: the card is not asked', async () => {
+  const log: string[] = [];
+  await draw(log, false, true);
+  await opened();
+  expect(log).toEqual([]);
 });
 
 test('the page does not have the keys: the box stays out', async () => {

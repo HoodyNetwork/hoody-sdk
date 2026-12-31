@@ -97,7 +97,7 @@
   "a.updating_todo": "Updating the to-do list",
   "a.asking_helper": "Handing work to a helper",
   "a.waiting_helper": "Waiting for a helper",
-  "a.waiting_you": "Waiting for you",
+  "a.waiting_you": "Needs you",
   "a.sending_message": "Sending a message",
   "a.looking_at_notes": "Looking at its notes",
   "a.saving_notes": "Saving what it learned",

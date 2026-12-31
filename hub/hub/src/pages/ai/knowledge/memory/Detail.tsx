@@ -9,15 +9,17 @@
 // A failed read wins over what was read before: a 404 shows the record missing, any other failure says the shown
 // record may be out of date and turns Edit and Delete off (the held controls stay).
 import {
-  Band, Button, ConfirmDialog, DetailPage, Disclosure, Drawer, EmptyState, ErrorState, Facts, FormFooter, Outcome, Row, Select, Skeleton,
-  SubSection, TextField, formatDateTime, formatPercent, useStrings, type Fact,
+  Band, Button, ConfirmDialog, Disclosure, Drawer, EmptyState, ErrorState, Facts, FormFooter, FormSection, NumberTextField, Outcome, Row, Skeleton,
+  TextField, formatDateTime, formatPercent, useDrawerParam, useStrings, type Fact,
 } from '@kit';
+import { Choose as Select, Pair } from '../../place/Choose';
+import { Opened as DetailPage, Part as SubSection } from '../../place/Place';
 import { refusal } from '@core';
 import { useEffect, useRef, useState } from 'react';
+import { ActionLink, useActionLink } from '../../auto/actionLink';
 import { type MemoryAt, useDelete, useEdit, useMemoryStatus, useOtherDeleteThan, useRecord, useSuccessors, writable } from './data';
 import { MAX_TTL_DAYS, MEMORY_TIERS, MEMORY_TYPES, deleteProved, editShownBy, heldEditKey, editable, editProblem, listOf, strengthOf, type EditFields, type Kind, type MemoryRecord } from './logic';
 import { StrengthBar } from './Library';
-import { FormBlock } from '../../parts/raw';
 import strings from './Memory.strings.en.json';
 import s from './Memory.module.css';
 
@@ -32,7 +34,7 @@ export interface DetailProps {
   kind: Kind;
   id: string;
   realm: string;
-  /** The project's name for words ("shop"), or the realm-wide scope's. */
+  /** The project's name for words ("my-app"), or the realm-wide scope's. */
   place: string;
   /** Closes the record (it was not found). */
   onGone: () => void;
@@ -50,17 +52,25 @@ export function Detail({ at, project, kind, id, realm, place, onGone, onMoved }:
   // Another delete of this store out or held (deletes of one store run one at a time, so a second delete of a record
   // the first may have deleted is never sent): this record's Delete waits, and says why.
   const inMany = useOtherDeleteThan(at, project, kind, id);
-  const [editing, setEditing] = useState(false);
+  const [win, openDrawer, closeDrawer] = useDrawerParam('win');
+  const editing = win === 'edit-memory';
   // The edit form's draft lives here, not in the form: the form moves when a read finds the record gone (it then stays
   // open beside the missing state), and a remount must not lose what the person wrote.
   const [draft, setDraft] = useState<Draft | null>(null);
-  const openEdit = (r: MemoryRecord) => { setDraft(draftOf(r)); setEditing(true); };
-  const closeEdit = () => { setEditing(false); setDraft(null); };
+  const closeEdit = () => { if (editing) closeDrawer(); };
   const [asking, setAsking] = useState(false);
   const rec = q.data;
   const delHeld = del.outcome?.kind === 'pending';
   const editHeld = edit.outcome?.kind === 'pending';
   const busy = edit.busy || del.busy || delHeld || editHeld;
+  useActionLink('delete-', !!rec, (action) => {
+    if (action === 'memory' && !q.error && rec?.latest !== false && writable(at) && !busy && !inMany) setAsking(true);
+  });
+
+  useEffect(() => {
+    if (!editing) setDraft(null);
+    else if (!draft && rec && !q.error && rec.latest !== false && editable(kind) && writable(at) && !busy) setDraft(draftOf(rec));
+  }, [editing, draft, rec, q.error, kind, at, busy]);
 
   // The new version a saved edit answered, opened once the edit form has closed (an open, changed form guards
   // against leaving it).
@@ -115,8 +125,8 @@ export function Detail({ at, project, kind, id, realm, place, onGone, onMoved }:
 
   const notice = (
     <>
-      {delHeld && <Held text={t(del.elsewhere ? 'del.heldElsewhere' : 'del.held')} readOnly={del.elsewhere !== null} onCheck={checkDelete} onDismiss={del.dismiss} />}
-      {editHeld && <Held text={t(heldEditKey(edit.held, Boolean(edit.elsewhere), rec))} readOnly={edit.elsewhere !== null} onCheck={checkEdit} onDismiss={edit.dismiss} />}
+      {delHeld && <Held action="delete" text={t(del.elsewhere ? 'del.heldElsewhere' : 'del.held')} readOnly={del.elsewhere !== null} onCheck={checkDelete} onDismiss={del.dismiss} />}
+      {editHeld && <Held action="edit" text={t(heldEditKey(edit.held, Boolean(edit.elsewhere), rec))} readOnly={edit.elsewhere !== null} onCheck={checkEdit} onDismiss={edit.dismiss} />}
       {del.outcome && del.outcome.kind !== 'pending' && <Outcome outcome={del.outcome} doneText={t('del.done')} error={refusal(del.outcome)} />}
       {proved && !del.outcome && <Outcome outcome={{ kind: 'done' }} doneText={t('del.done')} /* noDetails: a proved delete, not a rejection */ />}
       {inMany && !busy && writable(at) && <Band tone="neutral" size="table" /* noDetails: a delete waiting for another, nothing refused */>{t('del.waits')}</Band>}
@@ -188,7 +198,7 @@ export function Detail({ at, project, kind, id, realm, place, onGone, onMoved }:
       </SubSection>
       {canWrite && (
         <Row>
-          {editable(kind) && <Button size="sm" icon="pen" isDisabled={busy || blocked !== null} onPress={() => openEdit(rec)}>{t('edit')}</Button>}
+          {editable(kind) && <Button size="sm" icon="pen" isDisabled={busy || blocked !== null} onPress={() => openDrawer('edit-memory')}>{t('edit')}</Button>}
           <Button size="sm" icon="trash" isDisabled={busy || inMany || blocked !== null} onPress={() => setAsking(true)}>{t('del')}</Button>
         </Row>
       )}
@@ -197,9 +207,9 @@ export function Detail({ at, project, kind, id, realm, place, onGone, onMoved }:
           <Facts items={more} layout="spec" featured={0} />
         </Disclosure>
       )}
-      <ConfirmDialog
+      <ConfirmDialog sign="memory"
         overlayId="ai-memory-delete"
-        isOpen={asking && blocked === null && !inMany && canWrite}
+        isOpen={asking && !busy && blocked === null && !inMany && canWrite}
         onOpenChange={setAsking}
         title={t('del.title')}
         body={t('del.body')}
@@ -349,14 +359,14 @@ function EditDrawer({ rec, kind, blocked, draft, onDraft, runner, onSend, onChec
     if (mustShow) setMore(true);
   }, [mustShow]);
   return (
-    <Drawer overlayId="ai-memory-edit" resizeKey="ai-memory-edit"
+    <Drawer sign="memory" overlayId="ai-memory-edit" resizeKey="ai-memory-edit"
       isOpen
       onOpenChange={(o) => !o && !runner.busy && onClose()}
       title={t('edit.title')}
-      subtitle={t('edit.lede')}
+      why={t('edit.lede')}
       size="md"
       dirty={dirty && !held && !runner.busy}
-      guardParams={['project', 'wide', 'sel']}
+      guardParams={['project', 'wide', 'sel', 'win']}
       footer={
         held ? undefined : (
           <FormFooter
@@ -383,35 +393,39 @@ function EditDrawer({ rec, kind, blocked, draft, onDraft, runner, onSend, onChec
       {held ? (
         <Held text={t(heldEditKey(runner.held, Boolean(runner.elsewhere), rec))} readOnly={runner.elsewhere !== null} onCheck={onCheck} onDismiss={runner.dismiss} />
       ) : (
-        <div className={s.form}>
-          {/* The draft stays; Save waits until the record reads again as the latest version. */}
-          {blocked && <Band tone={blocked === 'older' ? 'neutral' : 'warn'} size="table" /* noDetails: the page's band carries the read's error */>{t(BLOCKED_TEXT[blocked])}</Band>}
-          {conflict && !blocked && (
-            <Band
-              tone="warn"
-              size="table"
-              /* noDetails: the footer carries the refusal and its Details */
-              actions={<Button size="sm" busy={reloading} onPress={() => { setReloading(true); void onReload().finally(() => setReloading(false)); }}>{t('edit.reload')}</Button>}
-            >
-              {t('edit.conflict')}
-            </Band>
-          )}
-          <TextField label={t('edit.content')} value={content} onChange={(v) => edit('content', v)} multiline rows={8} errorMessage={problem === 'empty' ? t('edit.empty') : undefined} />
+        <>
+          <FormSection label={t('edit.title')}>
+            {/* The draft stays; Save waits until the record reads again as the latest version. */}
+            {blocked && <Band tone={blocked === 'older' ? 'neutral' : 'warn'} size="table" /* noDetails: the page's band carries the read's error */>{t(BLOCKED_TEXT[blocked])}</Band>}
+            {conflict && !blocked && (
+              <Band
+                tone="warn"
+                size="table"
+                /* noDetails: the footer carries the refusal and its Details */
+                actions={<Button size="sm" busy={reloading} onPress={() => { setReloading(true); void onReload().finally(() => setReloading(false)); }}>{t('edit.reload')}</Button>}
+              >
+                {t('edit.conflict')}
+              </Band>
+            )}
+            <TextField label={t('edit.content')} value={content} onChange={(v) => edit('content', v)} multiline rows={8} errorMessage={problem === 'empty' ? t('edit.empty') : undefined} />
+          </FormSection>
           {memory && (
-            <Select label={t('edit.type')} value={type === '' ? undefined : type} onChange={(v) => edit('type', v)} options={choices(MEMORY_TYPES, rec.type, t)} />
-          )}
-          {memory && (
-            <Select
-              label={t('edit.strength')}
-              description={t('edit.strengthHelp')}
-              value={strength === '' ? undefined : strength}
-              onChange={(v) => edit('strength', strengthOf(Number(v)) === null ? '' : v)}
-              options={Array.from({ length: 10 }, (_, i) => ({ value: String(i + 1), label: String(i + 1) }))}
-            />
+            <FormSection title={t('create.sec.recall')}>
+              <Pair>
+                <Select label={t('edit.type')} value={type === '' ? undefined : type} onChange={(v) => edit('type', v)} options={choices(MEMORY_TYPES, rec.type, t)} />
+                <Select
+                  label={t('edit.strength')}
+                  description={t('edit.strengthHelp')}
+                  value={strength === '' ? undefined : strength}
+                  onChange={(v) => edit('strength', strengthOf(Number(v)) === null ? '' : v)}
+                  options={Array.from({ length: 10 }, (_, i) => ({ value: String(i + 1), label: String(i + 1) }))}
+                />
+              </Pair>
+            </FormSection>
           )}
           {memory && (
             <Disclosure title={t('edit.more')} isExpanded={more || mustShow} onExpandedChange={(v) => setMore(v || mustShow)}>
-              <FormBlock className={s.form}>
+              <FormSection label={t('edit.more')}>
                 <TextField label={t('edit.concepts')} value={concepts} onChange={(v) => edit('concepts', v)} multiline rows={3} />
                 <TextField label={t('edit.files')} value={files} onChange={(v) => edit('files', v)} multiline rows={3} mono />
                 <Select label={t('edit.tier')} value={tier === '' ? undefined : tier} onChange={(v) => edit('tier', v)} options={choices(MEMORY_TIERS, rec.tier, t)} />
@@ -426,16 +440,16 @@ function EditDrawer({ rec, kind, blocked, draft, onDraft, runner, onSend, onChec
                   ]}
                 />
                 {expiry === 'days' && (
-                  <TextField label={t('edit.days')} value={days} onChange={(v) => setExpiry('days', v)} inputMode="numeric" errorMessage={daysBad && days.trim() !== '' ? t('edit.daysBad', { max: String(MAX_TTL_DAYS) }) : undefined} />
+                  <NumberTextField label={t('edit.days')} minValue={1} maxValue={MAX_TTL_DAYS} value={days} onChange={(v) => setExpiry('days', v)} errorMessage={daysBad && days.trim() !== '' ? t('edit.daysBad', { max: String(MAX_TTL_DAYS) }) : undefined} />
                 )}
-              </FormBlock>
+              </FormSection>
             </Disclosure>
           )}
-          {lesson && <TextField label={t('edit.context')} value={context} onChange={(v) => edit('context', v)} multiline rows={3} />}
-          {lesson && (
-            <TextField label={t('edit.confidence')} value={confidence} onChange={(v) => edit('confidence', v)} inputMode="decimal" errorMessage={problem === 'confidence' ? t('edit.confidenceBad') : undefined} />
-          )}
-        </div>
+          {lesson && <FormSection label={t('edit.context')}>
+            <TextField label={t('edit.context')} value={context} onChange={(v) => edit('context', v)} multiline rows={3} />
+            <NumberTextField label={t('edit.confidence')} unit="%" decimals={2} minValue={0} maxValue={100} value={confidence} onChange={(v) => edit('confidence', v)} errorMessage={problem === 'confidence' ? t('edit.confidenceBad') : undefined} />
+          </FormSection>}
+        </>
       )}
     </Drawer>
   );
@@ -443,7 +457,7 @@ function EditDrawer({ rec, kind, blocked, draft, onDraft, runner, onSend, onChec
 
 /** A held change: what may have gone through, Open it (when `onOpen`: a record that shows it), Check again (reads
  *  only) and Stop waiting behind a question (its body `dismissBody`, by default a record's). */
-export function Held({ text, readOnly, onCheck, onDismiss, onOpen, dismissBody }: { text: string; readOnly: boolean; onCheck: () => Promise<boolean>; onDismiss: () => Promise<boolean>; onOpen?: () => void; dismissBody?: string }) {
+export function Held({ action, text, readOnly, onCheck, onDismiss, onOpen, dismissBody }: { action?: string; text: string; readOnly: boolean; onCheck: () => Promise<boolean>; onDismiss: () => Promise<boolean>; onOpen?: () => void; dismissBody?: string }) {
   const t = useStrings(strings);
   const [checking, setChecking] = useState(false);
   const [asked, setAsked] = useState(false);
@@ -463,7 +477,10 @@ export function Held({ text, readOnly, onCheck, onDismiss, onOpen, dismissBody }
       >
         {text}
       </Band>
-      <ConfirmDialog
+      {action && <ActionLink prefix={`record-${action}-`} review={(what) => {
+        if (what === 'stop' && !checking && !readOnly) setAsked(true);
+      }} />}
+      <ConfirmDialog sign="memory"
         overlayId="ai-memory-detail-dismiss"
         isOpen={asked && !readOnly}
         onOpenChange={setAsked}

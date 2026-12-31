@@ -4,8 +4,9 @@ import { hostEnv } from '@core';
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import s from './board.module.css';
 
-export function FrameBody({ label, role, children }: { label?: string; role?: 'region'; children: ReactNode }) {
-  const box = useRef<HTMLDivElement>(null);
+export function FrameBody({ label, role, boxRef, children }: { label?: string; role?: 'region'; boxRef?: RefObject<HTMLDivElement | null>; children: ReactNode }) {
+  const own = useRef<HTMLDivElement>(null);
+  const box = boxRef ?? own;
   const below = useMoreBelow(box);
   return (
     <div ref={box} className={s.browseBody} role={role} aria-label={label}>

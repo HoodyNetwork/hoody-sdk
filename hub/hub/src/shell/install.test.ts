@@ -10,6 +10,7 @@ import standaloneHtml from '../standalone/hub.html?raw';
 import { describe, expect, it } from 'vitest';
 import { tokenMap } from '../app/conformance/lookTokens';
 import { siblingPath } from '../core/test/monorepo';
+import { colour, hex } from '../kit/theme/colour';
 import { DEFAULT_LOOK } from './looks';
 
 const PWA = join(__dirname, '../../../public/auth/pwa/');
@@ -26,7 +27,7 @@ const manifest = (): Manifest => JSON.parse(readFileSync(`${PWA}manifest.webmani
 const head = new DOMParser().parseFromString(indexHtml, 'text/html').head;
 const metas = (name: string) => [...head.querySelectorAll<HTMLMetaElement>(`meta[name="${name}"]`)];
 /** The default look's page ground, which the page a new visitor gets stands on: light, then dark. */
-const grounds = (['light', 'dark'] as const).map((mode) => tokenMap(DEFAULT_LOOK, mode).get('--hx-bg')?.toLowerCase());
+const grounds = (['light', 'dark'] as const).map((mode) => { const tokens = tokenMap(DEFAULT_LOOK, mode); return hex(colour(tokens, '--hx-bg')); });
 
 /** Width and height from a PNG's IHDR, or null when the bytes are not a PNG. */
 function pngSize(bytes: Buffer): [number, number] | null {

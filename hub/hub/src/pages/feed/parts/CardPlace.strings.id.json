@@ -1,0 +1,10 @@
+{
+  "place.unnamed": "sebuah komputer",
+  "place.permissions": "Buka izin {{computer}}",
+  "place.ports": "Buka port {{computer}}",
+  "place.network": "Buka jaringan {{computer}}",
+  "place.connect": "Buka cara terhubung ke {{computer}}",
+  "place.programs": "Buka program di {{computer}}",
+  "place.whole": "Tampilkan seluruh alamat",
+  "place.less": "Sembunyikan alamat"
+}

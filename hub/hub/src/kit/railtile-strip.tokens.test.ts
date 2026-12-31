@@ -101,7 +101,10 @@ describe('rail tiles (kit RailNav)', () => {
     const r = rule(rail, '.navItem[aria-current]');
     expect(r).toMatch(/border:\s*var\(--bw\)\s+solid\s+var\(--hx-rail-tile-now-line\)/);
     expect(r).toMatch(/background:\s*var\(--hx-selected\)/);
-    expect(r).toMatch(/border-inline-start:\s*var\(--bw-notice\) solid var\(--hx-selected-bar\)/);
+    // The bar is drawn as the side menu draws its own (Sidebar.module.css .current::before).
+    const bar = rule(rail, '.navItem[aria-current]::before');
+    expect(bar).toMatch(/inline-size:\s*var\(--bw-notice\)/);
+    expect(bar).toMatch(/background:\s*var\(--hx-selected-bar\)/);
   });
 });
 

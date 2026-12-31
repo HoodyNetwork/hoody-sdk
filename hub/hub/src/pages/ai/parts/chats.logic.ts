@@ -13,8 +13,8 @@
 //   an older agent's row takes them from the Bot delegate reads.
 // - A gate page that left gates out (`meta.omitted`) or a total beyond what is loaded says "and more" (the group pages).
 
-import { gatesOf, noteMark, sessionAnswerOf, sessionOf, sessionsOf, stringOrEmpty as str, type ChatGate, type ChatGatePage, type ChatOrigin, type ChatSession, type ChatSessionPage } from '@core';
-import { byLocale, formatRelative } from '@kit';
+import { chatWaits, gatesOf, noteMark, sessionAnswerOf, sessionOf, sessionsOf, stringOrEmpty as str, type ChatGate, type ChatGatePage, type ChatOrigin, type ChatSession, type ChatSessionPage } from '@core';
+import { formatRelative } from '@kit';
 import { chatTitle } from '@kit/pure';
 
 // The list reads' parse is core's (core/chat-lists.ts: the shell's chat-attention observer reads the same queries).
@@ -44,6 +44,8 @@ export interface ChatRow {
   sid: string;
   realm: string;
   title: string;
+  /** The first line of the chat's first message, at most 120 characters, as its row gives it. */
+  first?: string;
   cwd: string;
   /** The agent the chat runs on, when its row names one. */
   agent?: string;
@@ -51,6 +53,10 @@ export interface ChatRow {
   claude: boolean;
   /** An Antigravity chat (its tag says so; `claude` is false). */
   agy?: true;
+  /** The model it runs on (`<provider>/<model>`), when its row names one. */
+  model?: string;
+  /** The computer it works on, when its row names one (core ChatSession). */
+  on?: string;
   /** The name of the Bot this chat is a delegate of ('' when its Bot cannot be named here). */
   bot?: string;
   /** That Bot, as the chat's own row names it (a current agent's row; the open chat's header leads to it). */
@@ -60,7 +66,7 @@ export interface ChatRow {
   when?: string;
   /** needs you, running, or for a chat left running (core chat-attention notes): 'ended' once idle ("Turn ended": idle
    *  follows a failed turn too, so never "finished") and 'closed' once closed; null otherwise. */
-  mark: 'needs' | 'running' | 'ended' | 'closed' | null;
+  mark: 'needs' | 'running' | 'ended' | 'closed' | 'notDecided' | null;
   /** The row carried its own state: no state read is made for it. */
   rowState: boolean;
   /** All computers: the computer the chat is on (container id) and its handle; absent on one computer's list. */
@@ -120,7 +126,6 @@ export function listed(s: Session, botSessions: ReadonlySet<string>): boolean {
   return !!s.firstMessage?.trim();
 }
 
-const DAY = 86_400_000;
 /** Local midnight `back` calendar days before the day of `t` (a day across a clock change is 23 or 25 hours). */
 const midnight = (t: number, back = 0): number => {
   const d = new Date(t);
@@ -139,23 +144,9 @@ export function dayGroup(at: number | null, now: number): Exclude<ChatGroup, 'ne
   return 'older';
 }
 
-const relFmt = byLocale((l) => new Intl.RelativeTimeFormat(l, { numeric: 'auto' }));
-
-/** The row's time in words, by the SAME calendar days as dayGroup, so a row in Yesterday reads "yesterday" and one in
- *  Last 7 days reads "N days ago" (kit formatRelative counts elapsed hours: 26 h before 01:35 is "yesterday" there while
- *  its calendar day is two days back). Today: seconds, minutes or hours, never a day. Older: formatRelative. */
-export function whenLabel(at: number | null, now: number): string {
-  if (at === null) return '';
-  const g = dayGroup(at, now);
-  if (g === 'today') {
-    const diff = (at - now) / 1000, abs = Math.abs(diff);
-    if (abs < 45) return relFmt().format(Math.round(diff), 'second');
-    if (abs < 2700) return relFmt().format(Math.round(diff / 60), 'minute');
-    return relFmt().format(Math.round(diff / 3600), 'hour');
-  }
-  if (g === 'yesterday' || g === 'week') return relFmt().format(-Math.round((midnight(now) - midnight(at)) / DAY), 'day');
-  return formatRelative(at, now);
-}
+/** The row's time in words, by the Hub's one count of time, so it names the same number as the menu's "1d". It counts hours, the groups
+ *  count days of the calendar: "23 hours ago" and "1 day ago" both stand under Yesterday, and neither contradicts it. */
+export const whenLabel = (at: number | null, now: number): string => (at === null ? '' : formatRelative(Math.min(at, now), now));
 
 export interface RowsInput {
   sessions: readonly Session[];
@@ -171,6 +162,8 @@ export interface RowsInput {
   /** Chats left running while their turn ran (core chat-attention notes): key → the state their last read said (used
    *  only where the row carries none). */
   noted?: ReadonlyMap<string, string | undefined>;
+  /** Whether this chat is open here and asks something now, which its list may not have heard yet. */
+  asks?: (key: string) => boolean;
 }
 
 /** The list's rows: listed sessions once each, with their group, mark and tags. A chat a gate waits in is in "Needs
@@ -194,7 +187,7 @@ export function chatRows(i: RowsInput): ChatRow[] {
     const at = s.lastAt ?? s.startedAt;
     // A current agent's row says itself whether it waits, runs and which Bot it works for; an older agent's row has the reads.
     const b9 = s.state !== undefined;
-    const needs = waiting.has(key) || s.pendingGate;
+    const needs = waiting.has(key) || chatWaits(s) || !!i.asks?.(key);
     const state = b9 ? s.state : i.states.get(key);
     const bot = b9 ? (s.origin ? botName(s.origin) : undefined) : i.delegates.get(key);
     out.push({
@@ -202,16 +195,19 @@ export function chatRows(i: RowsInput): ChatRow[] {
       sid: s.id,
       realm: s.realm,
       title: titleOf(s),
+      ...(s.firstMessage ? { first: s.firstMessage } : {}),
       cwd: s.cwd,
       ...(s.agent ? { agent: s.agent } : {}),
       at,
       claude: s.claude,
       ...(s.agy ? { agy: true as const } : {}),
+      ...(s.model ? { model: s.model } : {}),
+      ...(s.on ? { on: s.on } : {}),
       bot,
       ...(b9 && s.origin ? { origin: s.origin } : {}),
       group: needs ? 'needs' : dayGroup(at, i.now),
       when: whenLabel(at, i.now),
-      mark: needs ? 'needs' : state === 'running' ? 'running' : i.noted?.has(key) ? noteMark(state ?? i.noted.get(key)) : null,
+      mark: needs ? 'needs' : s.cardStatus === 'not_decided' ? 'notDecided' : state === 'running' ? 'running' : i.noted?.has(key) ? noteMark(state ?? i.noted.get(key)) : null,
       rowState: b9,
     });
   }

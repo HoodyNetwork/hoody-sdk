@@ -19,8 +19,7 @@ const isText = (v: unknown): v is string => typeof v === 'string';
 function topicOf(v: unknown): Topic | null {
   if (!has(v) || !isText(v.name)) return null;
   if (v.kind === 'folder' && isText(v.path)) return { kind: 'folder', name: v.name, path: v.path, at: typeof v.at === 'number' ? v.at : null };
-  if (v.kind === 'address') return { kind: 'address', name: v.name };
-  return v.kind === 'bot' && isText(v.id) ? { kind: 'bot', name: v.name, id: v.id } : null;
+  return v.kind === 'chat' && typeof v.at === 'number' ? { kind: 'chat', name: v.name, at: v.at } : null;
 }
 
 /** Reads what was stored. Where one answer is not whole, none counts: the questions after it rest on it. */
@@ -31,6 +30,8 @@ export function saidOf(raw: readonly unknown[]): Said[] | null {
     if (v.choice === null) return [{ text: v.text, own: true, choice: null }];
     const { choice: c } = v;
     if (!has(c) || !isText(c.id) || !isText(c.text)) return [];
+    // Older versions offered addresses and Bots. Their words still count, but they no longer add a Bot to the Feed.
+    if (has(c.topic) && (c.topic.kind === 'address' || c.topic.kind === 'bot')) return [{ text: v.text, own: true, choice: null }];
     const topic = topicOf(c.topic);
     return [{ text: v.text, own: false, choice: { id: c.id, text: c.text, sub: isText(c.sub) ? c.sub : '', ...(topic ? { topic } : {}) } }];
   });

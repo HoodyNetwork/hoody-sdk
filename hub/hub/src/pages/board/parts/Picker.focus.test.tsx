@@ -27,7 +27,8 @@ const picker = (p: Partial<PickerProps>) => (
 );
 /** The current step's name in the crumbs: the one target the focus moves to. */
 const stepTitle = () => document.querySelector<HTMLElement>('[aria-current="step"]');
-const firstCrumb = () => screen.getAllByRole('button', { name: /^Back to / })[0]!;
+/** The first control of the head: the first crumb, or at a computer's own step the field that names the computer. */
+const firstCrumb = () => screen.queryAllByRole('button', { name: /^Back to / })[0] ?? screen.getByRole('button', { name: new RegExp(S['picker.on']!) });
 const settle = () => act(async () => { await new Promise((x) => setTimeout(x, 0)); });
 /** The first control of the open step's form (BrowserForm and SshForm focus it when they open). */
 const formFirst = async () => { await screen.findAllByRole('textbox'); return document.querySelector('form')!.querySelector<HTMLElement>('input, button')!; };
@@ -182,7 +183,7 @@ describe("the control that held the focus went away: the notice's first button t
 
 describe('a read never pulls the focus to the list or the form from a crumb (their focus runs when they open)', () => {
   const steps: [string, Partial<PickerProps>, () => Promise<HTMLElement>][] = [
-    ["the program step's first tile", { start: { step: 'program', computer: 'c1' } }, async () => (await screen.findAllByRole('row'))[0]!], // the step's first tile
+    ["the program step's search field", { start: { step: 'program', computer: 'c1' } }, () => screen.findByRole('searchbox')],
     ["the web page form's first field", { start: { step: 'link' } }, async () => (await screen.findAllByRole('textbox'))[0]!],
     // These two forms draw their own first control (a select, a computer choice): their focus must also run only when they open.
     ["the browser form's first control", { start: { step: 'browser', computer: 'c1' } }, formFirst],
@@ -272,7 +273,10 @@ describe('a control removed by its own press or by a read never leaves the focus
 
   it("the notebooks' Try again is pressed: the title holds the focus while they read, then the next Try again takes it", async () => {
     const user = userEvent.setup();
-    bootFixtureCore({ rules: [reply(boardFixtureRoute('notes', 'GET', '/api/v1/notes/notebooks'), () => answers.refused(500, 'internal-error'))] });
+    bootFixtureCore({ rules: [
+      reply(boardFixtureRoute('notes', 'GET', '/api/v1/notes/capabilities'), answers.ok({ hasNotebook: true })),
+      reply(boardFixtureRoute('notes', 'GET', '/api/v1/notes/notebooks'), () => answers.refused(500, 'internal-error')),
+    ] });
     render(picker({ start: { step: 'notebook', computer: 'c1' } }));
     expect(await screen.findByText(S['picker.notebooksFailed']!)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Try again' }));
@@ -284,6 +288,7 @@ describe('a control removed by its own press or by a read never leaves the focus
   it("a notebook's pages Try again is pressed: its search field takes the focus while they read again", async () => {
     const user = userEvent.setup();
     bootFixtureCore({ rules: [
+      reply(boardFixtureRoute('notes', 'GET', '/api/v1/notes/capabilities'), answers.ok({ hasNotebook: true })),
       reply(boardFixtureRoute('notes', 'GET', '/api/v1/notes/notebooks'), () => answers.ok({ notebooks: [{ id: NOTES_TEAM, name: 'Team', user: { id: 'a1b2c3d4e5f6a7b8c9d0e1f2', role: 'owner' }, status: 1 }] })),
       reply(boardFixtureRoute('notes', 'GET', `/api/v1/notes/notebooks/${NOTES_TEAM}/nodes`), () => answers.refused(500, 'internal-error')),
     ] });
@@ -307,9 +312,10 @@ describe('a control removed by its own press or by a read never leaves the focus
 
   it('the Computer crumb is pressed: the computer step, which takes no focus itself, gets it on its title', async () => {
     const user = userEvent.setup();
-    render(picker({ start: { step: 'program', computer: 'c1' } }));
-    await waitFor(async () => expect((await screen.findAllByRole('row'))[0]).toHaveFocus());
-    await user.click(firstCrumb());
+    // The forms that begin at all the computers have that crumb.
+    render(picker({ start: { step: 'link' } }));
+    await waitFor(async () => expect((await screen.findAllByRole('textbox'))[0]).toHaveFocus());
+    await user.click(screen.getByRole('button', { name: 'Back to ' + S['picker.allComputers'] }));
     expect(await screen.findByRole('row', { name: /^atlas/ })).toBeInTheDocument();
     await waitFor(() => expect(stepTitle()).toHaveFocus());
   });
@@ -342,6 +348,7 @@ describe('a step whose computer is not there (still reading, or gone) keeps a lo
   it("a notebook's computer is gone while its pages are open and the Notes crumb is pressed: the notes step gets it on its title", async () => {
     const user = userEvent.setup();
     bootFixtureCore({ rules: [
+      reply(boardFixtureRoute('notes', 'GET', '/api/v1/notes/capabilities'), answers.ok({ hasNotebook: true })),
       reply(boardFixtureRoute('notes', 'GET', '/api/v1/notes/notebooks'), () => answers.ok({ notebooks: [{ id: NOTES_TEAM, name: 'Team', user: { id: 'a1b2c3d4e5f6a7b8c9d0e1f2', role: 'owner' }, status: 1 }] })),
       reply(boardFixtureRoute('notes', 'GET', `/api/v1/notes/notebooks/${NOTES_TEAM}/nodes`), () => answers.ok({ nodes: [{ id: 'c1b2c3d4e5f6a7b8c9d0e1f2', type: 'page', name: 'Roadmap', rootId: 'x', parentId: 'x' }], total: 1 })),
     ] });

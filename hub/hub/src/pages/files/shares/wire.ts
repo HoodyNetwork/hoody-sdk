@@ -22,6 +22,8 @@ export interface ShareRow {
   readonly expiresAt: number | null;
   /** False when the answer gave no clear end (absent or not finite seconds): the share may already have expired. */
   readonly expiryKnown: boolean;
+  /** When the share was last set, in ms; null or absent when the answer does not say. */
+  readonly setAt?: number | null;
 }
 
 export interface ShareList {
@@ -69,11 +71,12 @@ export function shareRowOf(raw: unknown): ShareRow | null {
   // null is the API's "no end"; only finite seconds are an end. Anything else (absent, a string, NaN) is not known.
   const expiresAt = typeof raw.expires_at === 'number' && Number.isFinite(raw.expires_at) ? raw.expires_at : null;
   const expiryKnown = raw.expires_at === null || expiresAt !== null;
+  const setAt = Date.parse(str(raw.updated_at) ?? str(raw.created_at) ?? '');
   return {
     id, sourceComputerId, sourcePath, mountPath, targetType: targetType as 'computer' | 'project',
     targetComputerId: targetType === 'computer' ? targetComputerId : null,
     targetProjectId: targetType === 'project' ? targetProjectId : null,
-    mode, enabled, status, statusMessage: str(raw.status_message), expiresAt, expiryKnown,
+    mode, enabled, status, statusMessage: str(raw.status_message), expiresAt, expiryKnown, setAt: Number.isNaN(setAt) ? null : setAt,
   };
 }
 

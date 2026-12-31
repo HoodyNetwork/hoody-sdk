@@ -1,7 +1,8 @@
 // Fake-API states of the scripts page for hub:dev, hub:shots, tests and specs.
 // Keys are the ones data.ts reads. Per-script maps are keyed by the selection id `<computer handle>~<path>`.
+import { openToAll } from '../computers/fixtures.links';
 import { defineFixtures, type StateOpen } from '@app/fixtures';
-import { agentSignInRoutes, answers, computerHandle, computerReadRoute, fixtureSession, fixtureWorld, projectReadRoute, reply, worldColours, type DraftRecord, type FixtureAnswer, type ScriptAsk } from '@core';
+import { agentSignInRoutes, answers, computerHandle, computerReadRoute, fixtureSession, fixtureWorld, projectReadRoute, providers, reply, worldColours, type DraftRecord, type FixtureAnswer, type ScriptAsk } from '@core';
 import { itemId, ROOT } from './logic';
 import { routes as R } from './routes';
 import type { Alias, CompScripts, DeletedEntry, EnvKeys, Failure, Instance, ScriptFile, ScriptRow, Summary, TestsDoc, Usage, Version } from './types';
@@ -35,8 +36,8 @@ const DEFS: Def[] = [
     code: body(['// @label Weather lookup', '// @description Current weather for a city.', 'export default async function (request: Request) {', '  const city = new URL(request.url).searchParams.get("city") ?? "Singapore";', '  const res = await fetch(`https://wttr.in/${encodeURIComponent(city)}?format=j1`);', '  return Response.json(await res.json());', '}']),
   },
   {
-    path: 'orders/[id].ts', label: 'Order status', description: 'Look up one order by its id.', key: true, oldLine: true, calls: 1290, failed: 61, last: 'failed',
-    code: body(['// @label Order status', `// @token ${KEY}`, 'export default async function (request: Request, { params }: { params: { id: string } }) {', '  const order = await sharedState.get(`order:${params.id}`);', '  if (!order) return new Response("not found", { status: 404 });', '  return Response.json(order);', '}']),
+    path: 'builds/[id].ts', label: 'Build status', description: 'Look up one build by its id.', key: true, oldLine: true, calls: 1290, failed: 61, last: 'failed',
+    code: body(['// @label Build status', `// @token ${KEY}`, 'export default async function (request: Request, { params }: { params: { id: string } }) {', '  const build = await sharedState.get(`build:${params.id}`);', '  if (!build) return new Response("not found", { status: 404 });', '  return Response.json(build);', '}']),
   },
   {
     path: 'daily-digest.ts', label: 'Daily digest', description: 'Writes a summary of the day.', schedule: '0 8 * * *', calls: 30, failed: 0, last: 'ok',
@@ -60,7 +61,7 @@ const DEFS: Def[] = [
   },
 ];
 
-const FAILURE_PATH = 'orders/[id].ts';
+const FAILURE_PATH = 'builds/[id].ts';
 
 function build(def: Def[], handle: string): { rows: ScriptRow[]; summary: Record<string, Summary>; files: Record<string, ScriptFile> } {
   const rows: ScriptRow[] = [];
@@ -95,7 +96,7 @@ const b = build(DEFS, mh);
 // Exec folder 3 of atlas (the page at ?exec=3): its own scripts, beside folder 1's (which that page never shows).
 const F3 = 'default/3/';
 const F3_DEFS: Def[] = [
-  { path: 'inventory.ts', label: 'Inventory count', description: 'Counts what is left in the shop.', calls: 57, failed: 0, last: 'ok', code: body(['// @label Inventory count', 'export default function () {', '  return Response.json({ left: 12 });', '}']) },
+  { path: 'open-bugs.ts', label: 'Open bug count', description: 'Counts open bugs in my-app.', calls: 57, failed: 0, last: 'ok', code: body(['// @label Open bug count', 'export default function () {', '  return Response.json({ open: 12 });', '}']) },
   { path: 'reports/weekly.ts', label: 'Weekly report', description: 'A short report every Monday.', schedule: '0 9 * * 1', calls: 4, failed: 0, last: 'ok', code: body(['// @label Weekly report', '// @schedule 0 9 * * 1', 'export default function () {', '  return new Response("report");', '}']) },
 ];
 const b3 = ((): ReturnType<typeof build> => {
@@ -112,15 +113,17 @@ const instances: Record<string, Instance> = {
   [`${ROOT}notify.ts`]: { path: `${ROOT}notify.ts`, template: 'webhook-to-notification', state: 'active', elsewhere: false, hasToken: true, aliasId: null },
   [`${ROOT}daily-digest.ts`]: { path: `${ROOT}daily-digest.ts`, template: 'scheduled-ai-digest', state: 'active', elsewhere: true, hasToken: false, aliasId: null },
 };
+// Still kept, so always some days ahead of today.
+const inDays = (n: number): string => new Date(Date.now() + n * 86_400_000).toISOString();
 const deleted: DeletedEntry[] = [
-  { path: `${ROOT}scratch.ts`, version: 4, retainedUntil: '2026-11-18T14:25:00Z' },
-  { path: `${ROOT}legacy/report.ts`, version: 9, retainedUntil: '2026-11-02T07:40:00Z' },
+  { path: `${ROOT}scratch.ts`, version: 4, retainedUntil: inDays(26) },
+  { path: `${ROOT}legacy/report.ts`, version: 9, retainedUntil: inDays(9) },
 ];
 
 const atlasComp: CompScripts = {
   id: atlasId, name: atlas, handle: mh, state: 'on', serverName: 'n12', realmIds: ['f1f1f1f1f1f1f1f1f1f1f1f1'], origin: 'https://atlas-exec-1.cloud.example.test', err: null,
   caps: CAPS_ALL, agent: AGENT, rows: b.rows, summary: b.summary, instances, deleted,
-  aliases: [alias(1, '/weather'), alias(2, '/orders/42'), alias(3, '/health', { enabled: false })],
+  aliases: [alias(1, '/weather'), alias(2, '/builds/42'), alias(3, '/health', { enabled: false })],
 };
 
 const oldId = 'c0a7150000000000000000b2';
@@ -131,7 +134,7 @@ const oldComp: CompScripts = {
   caps: CAPS_OLD, agent: { templates: false, writer: false, guardedDelete: false }, rows: ob.rows, summary: {}, instances: {}, aliases: [], deleted: null,
 };
 const offComp: CompScripts = {
-  id: 'c0a7150000000000000000c3', name: 'cedar', handle: computerHandle({ name: 'cedar', id: 'c0a7150000000000000000c3' }), state: 'off', serverName: 'n12', realmIds: ['f1f1f1f1f1f1f1f1f1f1f1f1'], origin: '', err: null,
+  id: 'c0a7150000000000000000c3', name: 'cedar', handle: computerHandle({ name: 'cedar', id: 'c0a7150000000000000000c3' }), state: 'off', projectId: fixtureWorld.computer('cedar').project_id, serverName: 'n12', realmIds: ['f1f1f1f1f1f1f1f1f1f1f1f1'], origin: '', err: null,
   caps: null, agent: { templates: false, writer: false, guardedDelete: false }, rows: [], summary: {}, instances: {}, aliases: [], deleted: null,
 };
 const privComp: CompScripts = {
@@ -159,9 +162,9 @@ const usages: Record<string, Usage> = Object.fromEntries(DEFS.filter((d) => d.ca
 
 const failures: Record<string, Failure[]> = {
   [itemId(mh, ROOT + FAILURE_PATH)]: [
-    { executionId: 'ex_01HZ8', status: 500, receivedAt: '2026-10-23T03:41:00Z', error: 'TypeError: order.items is undefined' },
+    { executionId: 'ex_01HZ8', status: 500, receivedAt: '2026-10-23T03:41:00Z', error: 'TypeError: build.steps is undefined' },
     { executionId: 'ex_01HZ7', status: 404, receivedAt: '2026-10-23T02:12:00Z', error: 'not found' },
-    { executionId: 'ex_01HZ6', status: 500, receivedAt: '2026-10-22T21:30:00Z', error: 'TypeError: order.items is undefined' },
+    { executionId: 'ex_01HZ6', status: 500, receivedAt: '2026-10-22T21:30:00Z', error: 'TypeError: build.steps is undefined' },
   ],
 };
 
@@ -169,10 +172,10 @@ const versions: Record<string, Version[]> = Object.fromEntries(
   DEFS.map((d) => [
     itemId(mh, ROOT + d.path),
     [
-      // The computer's answer: an opaque id per kept copy, newest first, with what replaced it and its size.
-      { version: 'h-mh1q2w3e-0a1b2c3d', revision: 'r3', savedAt: '2026-10-22T09:12:00Z', replacedBy: 'write', size: 1834 },
-      { version: 'h-mgxk7p2a-4e5f6a7b', revision: 'r2', savedAt: '2026-10-19T16:40:00Z', replacedBy: 'restore', size: 1790 },
-      { version: 'h-mgq9d4s1-8c9d0e1f', revision: 'r1', savedAt: '2026-10-15T08:00:00Z', replacedBy: 'magic-comments', size: 1202 },
+      // The computer's answer: an opaque id per kept copy, newest first, with what replaced it and its size. A copy is kept 30 days.
+      { version: 'h-mh1q2w3e-0a1b2c3d', revision: 'r3', savedAt: inDays(-2), replacedBy: 'write', size: 1834 },
+      { version: 'h-mgxk7p2a-4e5f6a7b', revision: 'r2', savedAt: inDays(-5.3), replacedBy: 'restore', size: 1790 },
+      { version: 'h-mgq9d4s1-8c9d0e1f', revision: 'r1', savedAt: inDays(-12.1), replacedBy: 'magic-comments', size: 1202 },
     ] satisfies Version[],
   ]),
 );
@@ -182,7 +185,7 @@ const olderFiles: Record<string, ScriptFile> = Object.fromEntries(Object.entries
 
 const envKeys: EnvKeys = {
   files: [
-    { scope: 'script', rel: 'default/1/orders/[id].env', exists: true, revision: 'e1', keys: [{ name: 'DB_URL' }, { name: 'STRIPE_KEY' }] },
+    { scope: 'script', rel: 'default/1/builds/[id].env', exists: true, revision: 'e1', keys: [{ name: 'DB_URL' }, { name: 'STRIPE_KEY' }] },
     { scope: 'folder', rel: 'default/1/.env', exists: true, revision: 'e2', keys: [{ name: 'REGION' }] },
     { scope: 'computer', exists: false, revision: null, keys: [] },
   ],
@@ -193,11 +196,11 @@ const envs: Record<string, EnvKeys> = Object.fromEntries(DEFS.map((d) => [itemId
 const testDoc: TestsDoc = {
   revision: 't1',
   cases: [
-    { id: 'c1', name: 'finds an order', method: 'GET', route: '/orders/42', expect: { status: 200 } },
-    { id: 'c2', name: 'unknown order is 404', method: 'GET', route: '/orders/0', expect: { status: 404 } },
+    { id: 'c1', name: 'finds a build', method: 'GET', route: '/builds/42', expect: { status: 200 } },
+    { id: 'c2', name: 'unknown build is 404', method: 'GET', route: '/builds/0', expect: { status: 404 } },
   ],
 };
-const tests: Record<string, TestsDoc> = Object.fromEntries(DEFS.map((d) => [itemId(mh, ROOT + d.path), d.path.startsWith('orders') ? testDoc : { revision: null, cases: [] }]));
+const tests: Record<string, TestsDoc> = Object.fromEntries(DEFS.map((d) => [itemId(mh, ROOT + d.path), d.path.startsWith('builds') ? testDoc : { revision: null, cases: [] }]));
 
 // The computer's own field list (a subset of magic-comments/schema) and, per script, what magic-comments/read answers: a key reads
 // as the sentinel, never its value.
@@ -255,6 +258,11 @@ const validBad = { publishable: false, results: { syntax: { valid: false, error:
 const ok = (data?: unknown) => ({ outcome: 'done' as const, ...(data === undefined ? {} : { data }) });
 
 const mutations = {
+  // The times the sample model finds in a description; one without them names no time.
+  readTime: ok([
+    { repeat: 'hours', every: 1, words: 'Every hour' }, { repeat: 'hours', every: 1, words: 'every hour' },
+    { repeat: 'weekly', days: ['mon'], time: '09:30', words: 'Every Monday at 9:30' }, { repeat: 'other', words: 'Every evening' },
+  ]),
   validate: ok(validOk),
   resolve: ok({ matched: false }),
   write: ok({ revision: 'r-new', previousRevision: 'r3' }),
@@ -269,7 +277,7 @@ const mutations = {
   envUpdate: ok(),
   testsPut: ok({ revision: 't2' }),
   testsDelete: ok(),
-  runTest: ok({ status: 200, ms: 41, body: '{"id":"42","status":"shipped"}', headers: [['content-type', 'application/json'], ['x-execution-id', 'ex_42']], size: 30 }),
+  runTest: ok({ status: 200, ms: 41, body: '{"id":"42","status":"success"}', headers: [['content-type', 'application/json'], ['x-execution-id', 'ex_42']], size: 30 }),
   trigger: ok(),
   aiTurn: ok({
     reply: 'Summary: Adds a 404 for unknown cities.\n```ts\n// @label Weather lookup\nexport default async function (request: Request) {\n  const city = new URL(request.url).searchParams.get("city");\n  if (!city) return new Response("city is required", { status: 400 });\n  const res = await fetch(`https://wttr.in/${encodeURIComponent(city)}?format=j1`);\n  return Response.json(await res.json());\n}\n```\n',
@@ -282,8 +290,17 @@ const mutations = {
 
 // The kit's clock (health.now): a New script deploy reads it before it sends (deploy.ts sentAfter).
 const HEALTH = reply(R.health, answers.ok({ now: CAPS_ALL.now, features: ['revisions', 'history', 'env', 'executions', 'tests', 'publishable'] }));
+const LEVEL_MODELS = [{ spec: 'hoody-ai/hoody-free', display_name: 'Hoody Free' }, { spec: 'openai/gpt-5', display_name: 'GPT-5', efforts: ['low', 'medium', 'high'] }];
+const LEVEL_RULES = [
+  reply(providers.providerRoutes.version, answers.ok({ api_version: '1', supported: ['1'], available: ['1'], pinned_realm: null, capabilities: [{ name: providers.CAPS.sessionEffort, supported: true, available: true }] })),
+  reply(providers.providerRoutes.providers, answers.ok({ providers: [
+    { id: 'hoody-ai', prefix: 'hoody-ai/', display_name: 'Hoody AI', status: { state: 'ready', via: 'included', methods: [] } },
+    { id: 'openai', prefix: 'openai/', display_name: 'OpenAI', status: { state: 'ready', via: 'stored_key', methods: ['api_key'] } },
+  ] })),
+  reply(providers.providerRoutes.models, answers.ok({ models: LEVEL_MODELS })),
+];
 const base = {
-  rules: [HEALTH],
+  rules: [HEALTH, ...openToAll],
   overview: { data: overview },
   files: { data: b.files },
   usage: { data: usages },
@@ -346,6 +363,8 @@ export default defineFixtures({
   states: {
     /** Four computers: one ready with 7 scripts, one old kit (read-only), one off, one private. */
     many: base,
+    /** A current agent, and a model that takes thinking levels: New script shows the level beside the model. */
+    levels: { ...base, rules: [HEALTH, ...openToAll, ...LEVEL_RULES] },
     /** 70 scripts on one computer. */
     long: { ...base, overview: { data: longOverview } },
     loading: { ...base, overview: { pending: true } },
@@ -384,6 +403,8 @@ export default defineFixtures({
     pendingOps: { ...base, commentsCheck: ok({ current: {}, proposed: {}, changes: [], ignored: [] }), write: pend, restore: pend, comments: pend, remove: pend, removeManaged: pend, instantiate: pend, envUpdate: pend, testsPut: pend, testsDelete: pend },
     /** Every change is refused. */
     failedOps: { ...base, write: { outcome: 'failed' as const, code: 'REVISION_MISMATCH' }, comments: { outcome: 'failed' as const, code: 'BAD_REVISION' }, remove: { outcome: 'failed' as const, code: 'SCRIPT_BUSY' }, removeManaged: { outcome: 'failed' as const, code: 'SCRIPT_BUSY' }, envUpdate: { outcome: 'failed' as const, code: 'ENV_TOO_LARGE' } },
+    /** The agent does not answer at all: neither words nor ideas. */
+    agentSilent: { ...base, overview: { data: { computers: overview.computers.map((c) => (c === atlasComp ? { ...c, agent: { templates: false, writer: false, guardedDelete: false } } : c)) } }, aiTurn: { outcome: 'failed' as const, code: 'AGENT_DOWN' } },
     /** The writing assistant does not answer. */
     aiDown: { ...base, overview: { data: { computers: overview.computers.map((c) => (c === atlasComp ? { ...c, agent: { templates: true, writer: false, writerWhy: 'old' as const, guardedDelete: true } } : c)) } }, aiTurn: { outcome: 'failed' as const, code: 'AGENT_DOWN' } },
     /** The computer's agent is not signed in to this account: the assistant says so. */
@@ -431,7 +452,7 @@ export default defineFixtures({
     /** The store cannot be read. */
     buildsUnreadable: { ...base, builds: { data: { ...builds, asks: 'unreadable' } } },
     /** The test fails: the script answers a definitive 4xx (a 5xx is not a failure the page can be sure of: testPending). */
-    testFails: { ...base, runTest: ok({ status: 404, ms: 120, body: '{"error":"order not found"}', headers: [['content-type', 'application/json']], size: 27 }) },
+    testFails: { ...base, runTest: ok({ status: 404, ms: 120, body: '{"error":"build not found"}', headers: [['content-type', 'application/json']], size: 27 }) },
     /** The script answers 502: shown, but the request may not have run once, so it is held as a lost answer (as live). */
     testPending: { ...base, runTest: { outcome: 'pending' as const, code: 'HTTP_502', data: { status: 502, ms: 3020, body: 'Bad Gateway', headers: [['content-type', 'text/plain']], size: 11 } } },
     /** New script built from the sign-ups prompt: summary matches what was asked. */
@@ -450,5 +471,5 @@ export const stateOpens: Readonly<Record<string, StateOpen>> = {
   conflictInvalid: { path: '?sel=atlas.00a1~weather.ts&tab=code' },
   conflictRefused: { path: '?sel=atlas.00a1~weather.ts&tab=code' },
   conflictPending: { path: '?sel=atlas.00a1~weather.ts&tab=code' },
-  testPending: { path: '?sel=atlas.00a1~orders%2F%5Bid%5D.ts&tab=test' },
+  testPending: { path: '?sel=atlas.00a1~builds%2F%5Bid%5D.ts&tab=test' },
 };

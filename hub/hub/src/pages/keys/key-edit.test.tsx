@@ -17,9 +17,11 @@ import { catalogue, newForm, toBody } from "./logic";
 import { templates } from "./fixtures";
 import page from "./page";
 import strings from "./strings.en.json";
-import { findInspPane, inspFooter, inspMenuItems, inspMore, inspPane, pickInsp } from "./testInsp";
+import { findRight, openLimits } from "./testForm";
+import { findInspPane,inspFooter, inspMenuItems, inspMore, inspPane, openKey, pickInsp, railLine } from "./testInsp";
 import ipStrings from "@kit/forms/IpAllowlistField.strings.en.json";
 import kitStrings from "@kit/strings.en.json";
+import overlayStrings from "@kit/overlays/strings.en.json";
 import type { RawToken } from "./types";
 
 vi.mock("@kit", async (orig) => ({ ...(await orig<Record<string, unknown>>()), showToast: vi.fn() }));
@@ -30,16 +32,7 @@ const rowSaid = (row: HTMLElement) => ({
   short: within(row).queryByText(/^(May still go through|Couldn't read it|Can't be checked|Changed meanwhile)$/)?.textContent ?? null,
   full: within(row).queryByRole("status")?.textContent ?? null,
 });
-const openRow = async (name: RegExp) => {
-  await waitFor(
-    async () => {
-      const row = screen.getByRole("row", { name });
-      if (row.getAttribute("aria-selected") !== "true") await userEvent.click(row);
-      expect(screen.getByRole("row", { name })).toHaveAttribute("aria-selected", "true");
-    },
-    { timeout: 10000, interval: 300 },
-  );
-};
+const openRow = openKey;
 const openEdit = async (state = "default", name = /ci-deploy/) => {
   await renderPage(page, { state });
   await openRow(name);
@@ -47,6 +40,9 @@ const openEdit = async (state = "default", name = /ci-deploy/) => {
   return screen.findByRole("dialog", { name: /^Edit / });
 };
 const save = (d: HTMLElement) => within(d).getByRole("button", { name: strings["ed.go"] });
+/** The realms stand folded in one line that says them: open it. */
+const openRealms = async (d: HTMLElement = document.body) =>
+  userEvent.click(within(d).getByRole("button", { name: new RegExp(`^${strings["nk.works"]}`) }));
 const rename = async (d: HTMLElement, to: string) => {
   const f = within(d).getByLabelText(strings["nk.name"]);
   await userEvent.clear(f);
@@ -83,19 +79,22 @@ describe("keys: Edit", () => {
     await renderPage(page, { state: "sharedNamed" });
     await openRow(/ci-deploy/);
     expect(isOff(await screen.findByRole("button", { name: strings["act.editKey"] }))).toBe(false);
-    await openRow(/hoody-agent auto/);
-    await screen.findByRole("heading", { name: /hoody-agent auto/ });
+    await openRow(/^Agent /);
     expect(screen.queryByRole("button", { name: strings["act.editKey"] })).toBeNull();
-    await openRow(/hoody share defghijklmno Alex/);
-    await screen.findByRole("heading", { name: /hoody share/ });
+    await openRow(/^Shared with Alex/);
     expect(screen.queryByRole("button", { name: strings["act.editKey"] })).toBeNull();
   }, 40000);
 
-  it("opened as the key is, the save bar stays hidden and nothing is sent until something changes", async () => {
+  it("opened as the key is, Save stands in the foot but is off, and nothing is sent until something changes", async () => {
     const d = await openEdit();
     expect(within(d).getByLabelText(strings["nk.name"])).toHaveValue("ci-deploy");
-    expect(within(d).queryByRole("button", { name: strings["ed.go"] })).toBeNull();
-    expect(within(d.querySelector("footer")!).getByRole("button", { name: strings["action.close"] })).toBeInTheDocument();
+    expect(isOff(save(d))).toBe(true);
+    await userEvent.click(save(d));
+    expect(within(d.querySelector("footer")!).getByRole("button", { name: strings["action.cancel"] })).toBeInTheDocument();
+    // As short as New key: the realms, the rights and the limits are one line each, saying what is set.
+    for (const part of ["nk.works", "insp.rights", "nk.limitsTitle"] as const)
+      expect(within(d).getByRole("button", { name: new RegExp(`^${strings[part]}`) })).toHaveAttribute("aria-expanded", "false");
+    expect(within(d).getByRole("button", { name: new RegExp(`^${strings["nk.works"]}`) })).toHaveTextContent("Personal");
     expect(sent.edit).toBe(0);
   }, 30000);
 
@@ -113,6 +112,7 @@ describe("keys: Edit", () => {
 
   it("a guarded change says the 2FA code may be asked; Never sends null", async () => {
     const d = await openEdit();
+    await openLimits(d);
     await userEvent.click(within(d).getByRole("radio", { name: strings["nk.endsNever"] }));
     // The line is the footer's reason, beside Save, not a note in the form body.
     expect(within(d).getByText(strings["ed.guard"]).closest("[data-drawer-reason]")).not.toBeNull();
@@ -123,7 +123,10 @@ describe("keys: Edit", () => {
 
   it("a realm-limited key cannot be switched to all realms", async () => {
     const d = await openEdit();
-    expect(isOff(within(d).getByRole("radio", { name: new RegExp(strings["nk.all"]) }))).toBe(true);
+    await openRealms(d);
+    // Its realms stand there with the reason; the way that is not open to it is not offered.
+    expect(within(d).getByRole("checkbox", { name: "Personal" })).toBeChecked();
+    expect(within(d).queryByRole("radio", { name: new RegExp(strings["nk.all"]) })).toBeNull();
     expect(within(d).getByText(strings["ed.allLimited"])).toBeInTheDocument();
   }, 30000);
 
@@ -145,6 +148,7 @@ describe("keys: Edit", () => {
 
   it("a cancelled 2FA prompt sends nothing more and keeps the form as it was", async () => {
     const d = await openEdit("editOtp");
+    await openLimits(d);
     await userEvent.click(within(d).getByRole("radio", { name: strings["nk.endsNever"] }));
     await userEvent.click(save(d));
     await waitFor(() => expect(otpState().open).toBe(true));
@@ -161,7 +165,7 @@ describe("keys: Edit", () => {
     await rename(d, "ci-renamed");
     await userEvent.click(save(d));
     await waitFor(() => expect(screen.queryByRole("dialog", { name: /^Edit / })).toBeNull());
-    const row = () => screen.getByRole("row", { name: /ci-deploy/ });
+    const row = () => railLine(/ci-deploy/);
     expect(await within(row()).findByText(strings["state.unknown"])).toBeInTheDocument();
     // While it is held, the inspector's ONE OutcomeBanner holds Check again and Stop tracking, the footer hides,
     // Copy and Delete key… in the header's ⋯ are off, and nothing was sent twice.
@@ -199,27 +203,21 @@ describe("keys: Edit", () => {
     expect(sent.edit).toBe(1);
   }, 40000);
 
-  it("the inspector of an active key has no verdict, keeps Edit key… as its one primary in the footer, and Copy and Delete key… in the header's ⋯", async () => {
+  it("the pane of an active key has no verdict, holds Edit key… and Pause in its head, and Copy and Delete key… in the ⋯ there", async () => {
     await renderPage(page);
     await openRow(/ci-deploy/);
     const insp = await findInspPane();
     await screen.findByRole("heading", { name: "ci-deploy" });
     // An active key that can be edited here: the pill says it all, no verdict plate.
     expect(within(insp).queryByRole("group", { name: strings["insp.verdict"] })).toBeNull();
-    // The header holds no action button: only its ⋯ (before the pane's Close).
+    // The head, in this order: Edit key… and Pause, the ⋯, and the way back to the list.
     const more = inspMore("ci-deploy");
-    const header = more.closest("header") as HTMLElement;
-    expect(header).not.toBeNull();
-    expect(within(header).queryByRole("button", { name: strings["act.editKey"] })).toBeNull();
-    expect(within(header).queryByRole("button", { name: strings["act.pause"] })).toBeNull();
-    expect(within(header).queryByRole("button", { name: strings["act.copy"] })).toBeNull();
-    const close = within(header).getByRole("button", { name: kitStrings["listDetail.close"] });
-    expect(more.compareDocumentPosition(close) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    // The footer: Pause, then Edit key… as the pane's one primary.
-    const foot = inspFooter()!;
-    expect(within(foot).getAllByRole("button").map((b) => b.textContent)).toEqual([strings["act.pause"], strings["act.editKey"]]);
-    expect(within(foot).getByRole("button", { name: strings["act.editKey"] })).toHaveAttribute("data-variant", "primary");
-    expect(within(insp).getAllByRole("button").filter((b) => b.getAttribute("data-variant") === "primary")).toHaveLength(1);
+    const acts = inspFooter()!;
+    expect(within(acts).getAllByRole("button").map((b) => b.textContent)).toEqual([strings["act.editKey"], strings["act.pause"]]);
+    const back = within(insp).getByRole("button", { name: strings["action.back"] });
+    expect(acts.compareDocumentPosition(more) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(more.compareDocumentPosition(back) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(insp).queryByRole("button", { name: strings["act.copy"] })).toBeNull();
     // The ⋯: Copy with a new secret…, then Delete key… (it asks first), both on.
     const items = await inspMenuItems("ci-deploy");
     expect(items.map((i) => i.label)).toEqual([strings["act.copy"], strings["act.deleteKey"]]);
@@ -233,7 +231,7 @@ describe("keys: Edit", () => {
     const d = await screen.findByRole("dialog", { name: /^Edit / });
     await rename(d, "ci-renamed");
     await userEvent.click(save(d));
-    await within(screen.getByRole("row", { name: /ci-deploy/ })).findByText(strings["state.unknown"]);
+    await within(railLine(/ci-deploy/)).findByText(strings["state.unknown"]);
     view.unmount();
     await renderPage(page, { state: "editHeld" });
     const row = () => screen.getByRole("row", { name: /ci-deploy/ });
@@ -262,11 +260,9 @@ describe("keys: Edit", () => {
     const d = await openEdit("editHeld");
     await rename(d, "ci-renamed");
     await userEvent.click(save(d));
-    const row = () => screen.getByRole("row", { name: /ci-deploy/ });
+    const row = () => railLine(/ci-deploy/);
     await within(row()).findByText(strings["state.unknown"]);
-    await userEvent.click(within(row()).getByRole("button", { name: kitStrings["table.rowActions"] }));
-    const menu = await screen.findByRole("menu");
-    await userEvent.click(within(menu).getByRole("menuitem", { name: new RegExp(strings["dismiss.act"]) }));
+    await userEvent.click(within(inspPane()).getByRole("button", { name: strings["dismiss.act"] }));
     const ask = await screen.findByRole("alertdialog");
     expect(within(ask).getByText(strings["dismiss.bodyEdit"])).toBeInTheDocument();
     await userEvent.click(within(ask).getByRole("button", { name: strings["dismiss.go"] }));
@@ -285,14 +281,16 @@ describe("keys: Edit", () => {
     // Another tab renames the key; its answer is lost.
     await act(async () => void (await editRunner()({ id: ci.id, body: { alias: "from-a" } })));
     expect(sent.edit).toBe(1);
+    await openLimits(d);
     await userEvent.click(within(d).getByRole("radio", { name: strings["nk.endsNever"] }));
     await userEvent.click(save(d));
     expect(await within(d).findByText(strings["out.refused.KEY_BUSY"])).toBeInTheDocument();
     expect(sent.edit).toBe(1);
-    await userEvent.click(within(d).getByRole("button", { name: strings["ed.discard"] }));
-    await userEvent.click(await within(d.querySelector("footer")!).findByRole("button", { name: strings["action.close"] }));
+    // Cancel asks before it drops the change.
+    await userEvent.click(within(d.querySelector("footer")!).getByRole("button", { name: strings["action.cancel"] }));
+    await userEvent.click(await within(d).findByRole("button", { name: overlayStrings.discard }));
     await waitFor(() => expect(screen.queryByRole("dialog", { name: /^Edit / })).toBeNull());
-    const row = () => screen.getByRole("row", { name: /ci-deploy/ });
+    const row = () => railLine(/ci-deploy/);
     await within(row()).findByText(strings["state.unknown"]);
     const insp = inspPane();
     // A read showing this drawer's unsent change (no end) but not the other tab's name proves nothing.
@@ -330,12 +328,12 @@ describe("keys: Edit", () => {
 
   it("while Save is on its way, the rights and every field are locked", async () => {
     const d = await openEdit("editSlow");
+    const box = await findRight(d, "Delete computers");
     await rename(d, "ci-slow");
     // The edit's answer waits for the test, not a 1.5 s timer a loaded run can outlast.
     slowGate.hold();
     await userEvent.click(save(d));
     await waitFor(() => expect(slowGate.arrived).toBe(1));
-    const box = within(d).getByRole("checkbox", { name: /Delete computers/ });
     await waitFor(() => expect(isOff(box)).toBe(true));
     expect(isOff(within(d).getByLabelText(strings["nk.name"]))).toBe(true);
     act(() => slowGate.release());
@@ -343,9 +341,10 @@ describe("keys: Edit", () => {
     expect(editBodies).toEqual([{ alias: "ci-slow" }]);
   }, 30000);
 
-  it("the key's realms show as ticked when the realm list is not available", () => {
+  it("the key's realms show as ticked when the realm list is not available", async () => {
     const form = { ...newForm(undefined), worksIn: "pick" as const, picked: ["a".repeat(24)] };
     render(<KeyFields form={form} set={() => {}} errors={{}} cat={null} realms={undefined} realm="all" sending={false} edit={{ limited: true }} />);
+    await openRealms();
     expect(screen.getByRole("checkbox", { checked: true })).toBeInTheDocument();
     expect(screen.queryByText(strings["nk.noRealms"])).toBeNull();
   });
@@ -355,7 +354,7 @@ describe("keys: Edit", () => {
     await openRow(/ci-deploy/);
     // A hold from an older page records the key alone.
     await act(async () => void (await editRunner()({ id: ci.id, body: undefined as unknown as Record<string, never> })));
-    const row = () => screen.getByRole("row", { name: /ci-deploy/ });
+    const row = () => railLine(/ci-deploy/);
     await within(row()).findByText(strings["state.unknown"]);
     const insp = inspPane();
     editRead.row = { ...ci };
@@ -373,6 +372,7 @@ describe("keys: Edit", () => {
     await openRow(/ci-deploy/);
     await userEvent.click(await screen.findByRole("button", { name: strings["act.editKey"] }));
     const d = await screen.findByRole("dialog", { name: /^Edit / });
+    await openLimits(d);
     await rename(d, "ci-ip");
     const myIp = within(d).getByRole("button", { name: ipStrings["ipf.add"] });
     await userEvent.click(myIp);
@@ -397,9 +397,11 @@ describe("keys: Edit", () => {
     myIpGate.reset();
   }, 30000);
 
-  it("Add realm is off while Save is on its way", () => {
-    const form = { ...newForm(undefined), worksIn: "pick" as const, picked: ["a".repeat(24)] };
+  it("Add realm is off while Save is on its way", async () => {
+    // An id is typed: its fold stands open.
+    const form = { ...newForm(undefined), worksIn: "pick" as const, picked: ["a".repeat(24)], realmDraft: "b".repeat(24) };
     render(<KeyFields form={form} set={() => {}} errors={{}} cat={null} realms={undefined} realm="all" sending edit={{ limited: true }} />);
+    await openRealms();
     expect(isOff(screen.getByRole("button", { name: strings["nk.addGo"] }))).toBe(true);
   });
 
@@ -442,6 +444,7 @@ describe("keys: Edit", () => {
   it("an Add my IP result asked before a Save that was refused does not land in the form after it", async () => {
     myIpGate.reset();
     const d = await openEdit("editDupHeldIp");
+    await openLimits(d);
     await rename(d, "ci-taken");
     await userEvent.click(within(d).getByRole("button", { name: ipStrings["ipf.add"] }));
     const ips = within(d).getByLabelText(strings["nk.ips"]) as HTMLInputElement;

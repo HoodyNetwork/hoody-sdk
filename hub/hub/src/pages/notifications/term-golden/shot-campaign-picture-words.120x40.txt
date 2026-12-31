@@ -10,7 +10,7 @@
  Vault                 │
                        │  New servers in Frankfurt and Amsterdam this week. The full list is in our announcement:
 On atlas ▾             │  https://t.me/hoody/5
- Programs              │  Hoody on Telegram
+ Programs & apps       │  Hoody on Telegram
  Schedules             │
  Scripts               │   Hoody on Telegram
  Logs                  │

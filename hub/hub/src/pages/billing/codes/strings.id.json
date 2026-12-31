@@ -1,0 +1,20 @@
+{
+  "title": "Kode",
+  "line": "Kode yang menurunkan harga server",
+  "off": "Kode Anda {{code}} memberi diskon {{pct}}% untuk {{plans}}.",
+  "ready": "Kode Anda {{code}} siap digunakan.",
+  "keeps": "Kode ini berlaku otomatis saat Anda membeli server, dan harga bulanan yang lebih rendah tetap berlaku selama Anda mempertahankan paket itu.",
+  "none": "Saat ini Anda tidak memiliki kode yang dapat digunakan.",
+  "noneWhy": "Saat kami mengirimi Anda kode lewat email, misalnya untuk server Anda berikutnya, kode itu muncul di sini dan menurunkan harga secara otomatis.",
+  "plans": "Lihat paket",
+  "list": "Kode Anda",
+  "col.code": "Kode",
+  "col.state": "Status akhirnya",
+  "state.usable": "Siap digunakan",
+  "state.used": "Dipakai",
+  "state.usedOn": "Dipakai pada {{date}}",
+  "state.ended": "Berakhir",
+  "state.unavailable": "Tidak dapat dipakai saat ini",
+  "usable": "Kode Anda {{code}} ada di akun ini. Paket sudah menampilkan harganya.",
+  "failed": "Gagal membaca kode Anda."
+}

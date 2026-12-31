@@ -1,6 +1,6 @@
 // ConvHeader.term: the conversation's header in the terminal, in three rows:
 //   [Back to chats] Title, cut with an ellipsis ............ ● Running  <host actions>  [Details]
-//   atlas · Personal  ~/projects/shop  Reviewer  Hoody Free
+//   atlas · Personal  ~/projects/my-app  Reviewer  Hoody Free
 //   ──────────────────────────────────────────────────────────────────────────
 // The title is one line and gives way first; the status, the host's actions and Details are never cut. The meta line says
 // where the chat runs: computer · realm and the folder always (they wrap, they are never cut or dropped), the agent and the
@@ -63,7 +63,7 @@ export const ConvHeader: typeof Web.ConvHeader = ({ size, title, meta, detailsOp
               {meta.agentHref ? <Link href={meta.agentHref}>{text(meta.agent, 80)}</Link> : <Text colour="muted">{text(meta.agent, 80)}</Text>}
             </Box>
           )}
-          {!small && meta.model && !(model && onModel) && <Box shrink={1} sem={{ role: 'listitem' }}><Text colour="muted">{text(metaModelName(meta.model), 80)}</Text></Box>}
+          {!small && meta.model && !(model && onModel) && <Box shrink={1} sem={{ role: 'listitem' }}><Text colour="muted">{text(metaModelName(meta.model, t('head.model.unnamed')), 80)}</Text></Box>}
         </Box>
       )}
       {(owner || (model && onModel)) && (

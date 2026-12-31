@@ -1,17 +1,14 @@
 // A property test over the chat's turn reducer (logic.ts reduce, through conv.ts onTurn), the blocks it draws (conv.ts blocks), and
-// what Copy and the Markdown export take from them (source.ts blocksOf, exportMd.pure.ts). The Hub has no fast-check, so a seeded
+// what Copy takes from them (source.ts blocksOf). The Hub has no fast-check, so a seeded
 // generator writes one turn the way the agent sends it, then delivers it the way a page can see it: live, with a replay gap, a lost
 // stream, a reattach under a new incarnation whose backlog replays the turn (whole, or after an overflowed journal), receipts read
 // early or late or inside a recovery, follow-ups placed at their commit or later. Every chunk carries a token naming what it is:
 // A (accepted: the agent keeps it), R (a refused response: the provider's verdict), F (a filtered response the agent retried: a
 // verdict too), D (an attempt the agent redid), M (the agent's closing marker). After every step:
-//   1. no R or F text is in a reply drawn as finished (neither streaming nor unfinished), nor in an exported answer not marked
-//      unfinished;
+//   1. no R or F text is in a reply drawn as finished (neither streaming nor unfinished), including the kit blocks;
 //   2. no A text the page ever held is erased: it stays in the turn's text and is drawn (as the answer, or with the steps).
 // D and M text are free either way. A failure prints its seed and the delivery trace; single sequences are written out below.
 import { describe, expect, it } from 'vitest';
-import type { ConvSnapshot } from '@kit';
-import { exportMarkdown, type ExportWords } from '../pages/ai/parts/exportMd.pure';
 import * as C from './conv';
 import * as L from './logic';
 import { provenTurns, savedOf, transcript, turnIds } from './saved';
@@ -26,11 +23,6 @@ const OUTPUT_CONTINUE = 'output limit reached; continuing';
 const CANCEL_MARKER = '[response interrupted: cancelled by the user]';
 // What the agent keeps in the journal a page that attaches later replays: no stream_done, no agent_done.
 const ADMITTED = new Set(['event.stream_chunk', 'event.tool_call', 'event.tool_result', 'event.error', 'event.retry', 'event.command_committed']);
-const W: ExportWords = {
-  untitled: 'Untitled', you: 'You', assistant: 'Assistant', earlier: 'Earlier.', unfinished: 'UNFINISHED', cut: (n) => `Cut ${n}`,
-  attached: (n) => n, step: { ok: 'ok', failed: 'failed', running: 'running', unknown: 'unknown' },
-  decided: { once: 'o', session: 's', deny: 'd', answered: 'a', declined: 'x', elsewhere: 'e', notUsed: 'u', ended: 'n' },
-};
 
 function rng(seed: number) {
   let a = seed >>> 0;
@@ -271,8 +263,10 @@ class Page {
       if (repeat) this.problems.push(`accepted text drawn more than once ${when} | A${repeat[0]}. ${repeat[1]} times after ${at}: ${order.map((n) => 'A' + n).join(' ')}`);
       else if (answers.some((n, i) => i > 0 && n < answers[i - 1]!)) this.problems.push(`accepted text drawn out of order ${when} | after ${at}: ${answers.map((n) => 'A' + n).join(' ')}`);
     }
-    const md = exportMarkdown({ facts: {} as ConvSnapshot['facts'], title: 'x', gates: [], blocks: blocksOf(bs, { now: 1 }) }, W);
-    for (const sec of md.split('\n## ')) if (sec.startsWith(W.assistant) && !sec.includes(W.unfinished) && which(sec)) this.problems.push(`${which(sec)} exported as an answer ${when}${retry} | after ${at}`);
+    for (const b of blocksOf(bs, { now: 1 })) {
+      if (b.k === 'reply' && !b.streaming && !b.unfinished && which(b.text))
+        this.problems.push(`${which(b.text)} offered for Copy ${when}${retry} | after ${at}`);
+    }
     if (this.problems.length) this.problems.push(`segs ${JSON.stringify(t.s.segs)} rejectPending=${t.s.rejectPending} terminal=${t.s.terminal?.state ?? '-'} done=${t.s.done?.outcome ?? '-'}`);
   }
 }
@@ -455,7 +449,7 @@ function deliver(sc: Script, plan: Plan, twice = false): Page {
 
 /** The recovery sweep's checks at the end, of what must be shown, not only of what must not:
  *  - a completed turn whose last tool call this page saw live, and every event after it unlost: its final answer (every accepted token
- *    after that call) is drawn as the finished answer and exported whole, whatever an earlier gap withholds;
+ *    after that call) is drawn as the finished answer and available to copy whole, whatever an earlier gap withholds;
  *  - a turn that ended with every event received (each lost stretch came back) says nowhere that it could not check its answer. */
 function positive(p: Page, sc: Script, liveSeen: ReadonlySet<number>, everLost: ReadonlySet<number>): void {
   if (p.problems.length) return;
@@ -465,10 +459,9 @@ function positive(p: Page, sc: Script, liveSeen: ReadonlySet<number>, everLost: 
   if (t.s.terminal?.state === 'completed' && lastTool >= 0 && liveSeen.has(lastTool) && after.every((i) => !everLost.has(i))) {
     const want = after.flatMap((i) => sc.evs[i]!.kind === 'A' ? [String(sc.evs[i]!.data.text).trim()] : []);
     const finals = bs.flatMap((b) => b.k === 'reply' && b.final && !b.streaming && !b.unfinished ? [b.text] : []).join(' ');
-    const md = exportMarkdown({ facts: {} as ConvSnapshot['facts'], title: 'x', gates: [], blocks: blocksOf(bs, { now: 1 }) }, W);
-    const exported = md.split('\n## ').filter((x) => x.startsWith(W.assistant) && !x.includes(W.unfinished)).join(' ');
-    const missing = want.filter((x) => !finals.includes(x) || !exported.includes(x));
-    if (missing.length) p.problems.push(`a final answer received whole after a known boundary is not drawn finished and exported | ${missing.join(' ')} missing; segs ${JSON.stringify(t.s.segs)}`);
+    const copyable = blocksOf(bs, { now: 1 }).flatMap(b => b.k === 'reply' && !b.unfinished && !b.streaming ? [b.text] : []).join(' ');
+    const missing = want.filter((x) => !finals.includes(x) || !copyable.includes(x));
+    if (missing.length) p.problems.push(`a final answer received whole after a known boundary is not drawn finished and available to copy | ${missing.join(' ')} missing; segs ${JSON.stringify(t.s.segs)}`);
   }
   if (t.s.terminal && p.unseen.size === 0 && bs.some((b) => b.k === 'notice' && b.label === 'ask.uncheckedWithheld')) {
     p.problems.push(`a turn this page received whole still says it could not check its answer | segs ${JSON.stringify(t.s.segs)}`);
@@ -535,7 +528,7 @@ class Story {
 }
 const INTERRUPTED = '[response interrupted: cancelled by the user]';
 
-describe('the turn reducer, its blocks and export, over generated deliveries', () => {
+describe('the turn reducer, its blocks and Copy, over generated deliveries', () => {
   // ASK_PROP_SEEDS=19,36: only those seeds, each one's whole report and trace (to replay a failure; ASK_PROP_FILTERED=1 for the
   // filtered sweep's, ASK_PROP_SHAPES=1 for the shapes sweep's); ASK_PROP_RUNS: how many seeds.
   const only = (process.env.ASK_PROP_SEEDS ?? '').split(',').map(Number).filter((x) => x > 0);
@@ -612,7 +605,7 @@ describe('the turn reducer, its blocks and export, over generated deliveries', (
   });
   // Recovery as it really comes: long turns (filtered responses among them) with up to forty losses close together, replays with
   // their watermark, stale reads applied after more live frames (one lost past the watermark), recoveries that bring none of a stretch
-  // back; and, at the end, what must be shown: a final answer received whole after a known boundary is finished and exported, and a
+  // back; and, at the end, what must be shown: a final answer received whole after a known boundary is finished and available to copy, and a
   // turn received whole never says it could not check. ASK_PROP_RECOVERY=1 with ASK_PROP_SEEDS replays. `it.fails` while
   // some of these recoveries still break an invariant; ASK_PROP_SHOW=1 reports.
   (only.length ? it.skip : process.env.ASK_PROP_SHOW ? it : it.fails)('recovery: stale and partial replays, many losses, what must be shown', () => {

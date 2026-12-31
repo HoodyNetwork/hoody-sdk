@@ -1,0 +1,20 @@
+{
+  "title": "Kodlar",
+  "line": "Sunucu fiyatını düşüren kodlar",
+  "off": "{{code}} kodunuz {{plans}} için %{{pct}} indirim sağlar.",
+  "ready": "{{code}} kodunuz kullanıma hazır.",
+  "keeps": "Sunucu satın aldığınızda kendiliğinden uygulanır. Planı kullandığınız sürece daha düşük aylık fiyat geçerli kalır.",
+  "none": "Şu anda kullanabileceğiniz bir kod yok.",
+  "noneWhy": "Size örneğin bir sonraki sunucunuz için e-posta ile bir kod gönderdiğimizde burada görünür ve fiyatı kendiliğinden düşürür.",
+  "plans": "Planları gör",
+  "list": "Kodlarınız",
+  "col.code": "Kod",
+  "col.state": "Durumu",
+  "state.usable": "Kullanıma hazır",
+  "state.used": "Kullanıldı",
+  "state.usedOn": "{{date}} tarihinde kullanıldı",
+  "state.ended": "Sona erdi",
+  "state.unavailable": "Şu anda kullanılamıyor",
+  "usable": "{{code}} kodunuz bu hesapta. Planlar şimdiden bu kodla geçerli fiyatı gösteriyor.",
+  "failed": "Kodlarınız okunamadı."
+}

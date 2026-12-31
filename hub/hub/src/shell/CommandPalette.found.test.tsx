@@ -8,6 +8,7 @@ import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { PageManifest } from '@kit/page';
+import { foundRows } from './bar/find/rows.testkit';
 import { CommandPalette } from './CommandPalette';
 import { ShellDataProvider } from './context';
 
@@ -42,7 +43,7 @@ async function open(pages: readonly unknown[]) {
   await act(async () => {});
   return navigate;
 }
-const rows = () => screen.queryAllByRole('menuitem').map((e) => e.textContent).filter((x) => !x?.startsWith('Nothing found'));
+const rows = foundRows;
 
 describe('CommandPalette: a thing a page finds for the typed words', () => {
   it('typing an app name lists it with its computer, and Enter goes to the launcher with the name', async () => {

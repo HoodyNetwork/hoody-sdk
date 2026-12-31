@@ -10,7 +10,7 @@
  Vault                 │  At    /notes
                        │  On    atlas
 On atlas ▾             │  Runs  Only when its address is called
- Programs              │  Link  No public link
+ Programs & apps       │  Link  No public link
  Schedules             │  │ ✗ Not made: the address was just taken
 ▌Scripts               │  │   A script was saved at /notes on atlas after you checked it, so nothing was changed. Pick
  Logs                  │  │   another address.

@@ -7,17 +7,17 @@
  Domains               │
  Board                 │ ┃ /  Search models and providers
  Demo                  │
- Vault                 │ (•) Ready 3  ( ) Needs setup 4  ( ) All 7  Provider ▾  Can ▾  Window ▾  List price, input ▾
+ Vault                 │ (•) Ready 3  ( ) Needs setup  ( ) All  Provider ▾  Can ▾  Window ▾  List price, input ▾
                        │
 On atlas ▾             │ Use your own account
- Programs              │ ┌────────────────────────────┐ ┌────────────────────────────┐ ┌────────────────────────────┐
+ Programs & apps       │ ┌────────────────────────────┐ ┌────────────────────────────┐ ┌────────────────────────────┐
  Schedules             │ │ ( ) Claude                 │ │ ( ) Google                 │ │ ( ) OpenAI                 │
  Scripts               │ │     Sign in at Claude      │ │     Not set up yet         │ │     Sign in with ChatGPT   │
  Logs                  │ │     Claude models          │ │     Gemini models          │ │     OpenAI models          │
  Tunnels               │ └────────────────────────────┘ └────────────────────────────┘ └────────────────────────────┘
  Notes                 │ Answers run on your own plan, not on Hoody AI credit.
 ▌AI    Waiting for you │
- VMs                   │ 3 of 7 models
+ VMs                   │ 3 models
                        │
                        │  (•) Hoody Free ▂▄___ Current · Recommended
                        │

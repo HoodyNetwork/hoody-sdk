@@ -1,0 +1,8 @@
+{
+  "wait": "En attendant, une étoile GitHub à notre SDK ?",
+  "go": "Donner une étoile",
+  "name": "Donner une étoile sur GitHub",
+  "named_one": "Donner une étoile sur GitHub, {{n}} étoile",
+  "named_many": "Donner une étoile sur GitHub, {{n}} d’étoiles",
+  "named_other": "Donner une étoile sur GitHub, {{n}} étoiles"
+}

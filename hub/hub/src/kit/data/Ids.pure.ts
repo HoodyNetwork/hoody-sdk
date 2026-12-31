@@ -261,6 +261,17 @@ export function shellTokens(src: string, state: ShellState = SHELL_START): { tok
   return { tokens: out, state: { atCmd, assign, quote, comment, word: !edge, cont, plain, lost } };
 }
 
+/** Each line of a shell script read: an open quote goes on into the next line; a line ending in a continuing `\` goes on
+ *  as plain text (where the command stands is not sure); any other line starts a new command. */
+export function shellLineTokens(lines: readonly string[]): ShellToken[][] {
+  let st = SHELL_START;
+  return lines.map((line) => {
+    const r = shellTokens(line, st);
+    st = r.state.lost ? r.state : r.state.quote ? { ...r.state, comment: false, cont: false, plain: false } : r.state.cont ? { ...SHELL_START, atCmd: false, cont: false, plain: true } : SHELL_START;
+    return r.tokens;
+  });
+}
+
 /** The text a line copies, or undefined while it still holds a placeholder. */
 export function codeLineText(line: { code: string | readonly CodePart[]; copy?: string }): string | undefined {
   const parts = typeof line.code === 'string' ? [line.code] : line.code;

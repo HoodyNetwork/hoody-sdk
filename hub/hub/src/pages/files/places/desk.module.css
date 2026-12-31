@@ -1,0 +1,369 @@
+/* A working page: as high as the window, and its areas scroll, not the page. */
+.page.page {
+  block-size: 100%;
+  min-block-size: 0;
+  padding-block-end: var(--sp-4);
+}
+
+/* The desk: surfaces with stepped corners on the page's ground, one inset, all of one height. */
+.desk {
+  --inset: var(--sp-5);
+  --steps: var(--pro-card, var(--own-steps));
+  --own-steps: polygon(12px 0, calc(100% - 12px) 0, calc(100% - 12px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 12px, 100% 12px, 100% calc(100% - 12px), calc(100% - 4px) calc(100% - 12px), calc(100% - 4px) calc(100% - 4px), calc(100% - 12px) calc(100% - 4px), calc(100% - 12px) 100%, 12px 100%, 12px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 12px), 0 calc(100% - 12px), 0 12px, 4px 12px, 4px 4px, 12px 4px);
+
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  min-block-size: 0;
+}
+
+.desk[data-files-desk='side'] {
+  grid-template-columns: minmax(0, 1fr) var(--sp-4) var(--side);
+}
+
+/* A folder that cannot be shown (its computer is paused, it is gone, reading it failed) has nothing to put beside it. */
+.desk[data-files-desk='side'][data-nothing-beside] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.desk[data-files-desk='side'][data-nothing-beside] > :not(:first-child) {
+  display: none;
+}
+
+.desk[data-files-desk='wide'] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.desk[data-files-desk='wide'] > :not(aside) {
+  display: none;
+}
+
+/* The line is drawn as a shape of its own under the ground, so it follows the steps. */
+.area,
+.desk[data-files-desk='two'] :global(#files-pane-a),
+.desk[data-files-desk='two'] :global(#files-pane-b) {
+  position: relative;
+  isolation: isolate;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+
+.area::before,
+.area::after,
+.desk[data-files-desk='two'] :global(#files-pane-a)::before,
+.desk[data-files-desk='two'] :global(#files-pane-a)::after,
+.desk[data-files-desk='two'] :global(#files-pane-b)::before,
+.desk[data-files-desk='two'] :global(#files-pane-b)::after {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: color-mix(in srgb, var(--hx-ink) 17%, var(--hx-bg));
+  clip-path: var(--steps);
+  pointer-events: none;
+  content: '';
+}
+
+.area::after,
+.desk[data-files-desk='two'] :global(#files-pane-a)::after,
+.desk[data-files-desk='two'] :global(#files-pane-b)::after {
+  inset: 1px;
+  background: var(--hx-card);
+}
+
+.desk[data-files-desk='two'] :global(#files-pane-a):has([data-pane-active])::before,
+.desk[data-files-desk='two'] :global(#files-pane-b):has([data-pane-active])::before {
+  background: var(--hx-blue);
+}
+
+.desk[data-files-desk='two'] :global(#files-pane-a):has([data-pane-active])::after,
+.desk[data-files-desk='two'] :global(#files-pane-b):has([data-pane-active])::after {
+  inset: 2px;
+}
+
+.pair {
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+
+.scroll,
+.slot {
+  box-sizing: border-box;
+  block-size: 100%;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.scroll {
+  padding: var(--sp-2) var(--inset) var(--sp-4);
+}
+
+/* A page of its own (Add a place, Transfers) begins with its heading, not with a line of controls. */
+.scroll[data-page] {
+  padding-block-start: var(--inset);
+}
+
+.pair > .scroll {
+  padding: 0;
+}
+
+/* A page with surfaces of its own stands on the page's ground. */
+.area[data-open]::before,
+.area[data-open]::after {
+  content: none;
+}
+
+.area[data-open] > .scroll {
+  padding: 0;
+}
+
+/* Two folders: each is a surface of the full height and scrolls by itself. */
+@container content (width >= 600px) {
+  .pair > .scroll,
+  .pair > .scroll :has(:global(#files-pane-a)) {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--sp-3);
+    min-block-size: 0;
+    overflow: visible;
+  }
+
+  .pair > .scroll :has(> :global(#files-pane-a)) {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr);
+    gap: var(--sp-1);
+  }
+
+  .desk[data-files-desk='two'] :global(#files-pane-a) > section,
+  .desk[data-files-desk='two'] :global(#files-pane-b) > section {
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+}
+
+.desk[data-files-desk='two'] :global(#files-pane-a),
+.desk[data-files-desk='two'] :global(#files-pane-b) {
+  padding: var(--sp-2) var(--sp-4) var(--sp-1);
+}
+
+.grip {
+  display: grid;
+  justify-content: center;
+}
+
+/* The folder panel. */
+.panel {
+  display: flex;
+  box-sizing: border-box;
+  flex-direction: column;
+  gap: var(--sp-6);
+  min-block-size: 100%;
+  padding: var(--sp-4) var(--inset);
+}
+
+.panel h3 {
+  margin-block-end: var(--sp-1);
+  font: var(--t-group);
+}
+
+.panel p,
+.lookHead p {
+  margin: 0;
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+.panel .path {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+.path code {
+  overflow: hidden;
+  font: var(--t-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* What is off now is as quiet as its reason. */
+.panel li:has(.why) {
+  --hx-ink: var(--hx-muted-text);
+  --hx-title: var(--hx-ink);
+  --field-line-hover: var(--hx-ink);
+}
+
+/* Why something is off is read whole. */
+.why {
+  display: block;
+  white-space: normal;
+}
+
+.on {
+  padding-block-start: var(--sp-6);
+  border-block-start: var(--bw) solid var(--hx-line);
+}
+
+/* In every look but Studio each title stands on a shade of its own (kit/pro/pro.css), from edge to edge of the panel. */
+:global(:root:is(:not([data-hx-look="studio"]), [data-hx-skin])) .panel h3 {
+  margin: 0 calc(-1 * var(--inset)) var(--sp-2);
+  padding: var(--sp-3) var(--inset);
+}
+
+:global(:root:is(:not([data-hx-look="studio"]), [data-hx-skin])) .panel > :first-child > h3 {
+  margin-block-start: calc(-1 * var(--sp-4));
+}
+
+:global(:root:is(:not([data-hx-look="studio"]), [data-hx-skin])) .on {
+  padding-block-start: 0;
+  border-block-start: 0;
+}
+
+/* Where a row leads on: its room is always there, the arrow comes with the pointer or the keyboard. A finger sees it always. */
+.go {
+  display: flex;
+  opacity: 0;
+}
+
+.panel li:hover .go,
+.panel li:focus-within .go {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .go { opacity: 1; }
+}
+
+/* The look into a file. */
+.look {
+  display: flex;
+  box-sizing: border-box;
+  flex-direction: column;
+  gap: var(--sp-4);
+  min-block-size: 100%;
+  padding: var(--sp-4) var(--inset) var(--inset);
+}
+
+.lookHead {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-inline-size: 0;
+}
+
+.lookHead > div {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.lookHead h2 {
+  overflow: hidden;
+  font: var(--t-heading);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lookHead p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--sp-3);
+}
+
+.lookHead > span:last-child {
+  display: flex;
+  margin-inline-end: calc(-1 * var(--sp-2));
+}
+
+.lookBody {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: var(--sp-3);
+  min-inline-size: 0;
+}
+
+.lookBody img {
+  max-inline-size: 100%;
+  max-block-size: 60vh;
+  object-fit: contain;
+}
+
+/* A text as it is written keeps its ground down to the facts, however short it is. */
+.lookBody > figure {
+  flex: 1 0 auto;
+}
+
+.lookActs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  align-items: center;
+  min-inline-size: 0;
+}
+
+/* The other way to read the same file, at the end of the row. */
+.lookFlip {
+  margin-inline-start: auto;
+}
+
+.prose {
+  overflow-wrap: anywhere;
+}
+
+.csv {
+  overflow: auto;
+  border: var(--bw) solid var(--hx-line);
+}
+
+.csv table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font: var(--t-body);
+}
+
+.csv :is(th, td) {
+  padding: var(--sp-2) var(--sp-3);
+  border-block-end: var(--bw) solid var(--hx-line);
+  text-align: start;
+  white-space: nowrap;
+}
+
+.csv tr:last-child td {
+  border-block-end: 0;
+}
+
+.csv th {
+  background: var(--hx-hover);
+  font: var(--t-body-strong);
+}
+
+.csv [data-n] {
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+/* On a phone the page scrolls, not its surfaces. */
+@container content (width < 600px) {
+  .page.page {
+    block-size: auto;
+    min-block-size: 100%;
+  }
+
+  /* A long folder name is cut, the buttons stay beside it. */
+  .page.page > header {
+    flex-wrap: nowrap;
+  }
+
+  .desk {
+    --inset: var(--sp-4);
+
+    display: block;
+  }
+
+  .scroll {
+    block-size: auto;
+    overflow: visible;
+  }
+}

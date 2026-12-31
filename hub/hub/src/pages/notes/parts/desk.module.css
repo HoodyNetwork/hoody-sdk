@@ -1,0 +1,737 @@
+/* The desk: the page's head line over three surfaces (all notes, the note, what goes with it). A surface is a card with a 1 px line
+   and the stepped 4 px corners of the Hub's windows. */
+.room {
+  --steps: var(--pro-card, var(--own-steps));
+  --own-steps: polygon(12px 0, calc(100% - 12px) 0, calc(100% - 12px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 12px, 100% 12px, 100% calc(100% - 12px), calc(100% - 4px) calc(100% - 12px), calc(100% - 4px) calc(100% - 4px), calc(100% - 12px) calc(100% - 4px), calc(100% - 12px) 100%, 12px 100%, 12px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 12px), 0 calc(100% - 12px), 0 12px, 4px 12px, 4px 4px, 12px 4px);
+  --edge: color-mix(in srgb, var(--hx-ink) 17%, var(--hx-bg));
+
+  display: flex;
+  flex-direction: column;
+  block-size: 100%;
+  min-block-size: 0;
+}
+
+.head {
+  flex: none;
+  padding: var(--sp-2) var(--sp-6) 0;
+}
+
+/* On a phone the head stands where it stands on every other page, right below the bar. */
+@media (width < 768px) {
+  .head {
+    padding-block-start: 0;
+  }
+}
+
+.room .page {
+  flex: 1;
+  block-size: auto;
+  min-block-size: 0;
+}
+
+/* An account with no server: what Notes brings stands under the head like on every other page, not inside the list's card. The
+   list itself keeps its place where a server is there or on its way. */
+.pitched {
+  display: contents;
+}
+
+.pitched:has(> [data-server-pitch]) {
+  display: block;
+  flex: 1;
+  min-block-size: 0;
+  padding: var(--sp-6);
+  overflow-y: auto;
+}
+
+@media (width < 768px) {
+  .pitched:has(> [data-server-pitch]) {
+    padding: var(--sp-2) var(--sp-4) var(--sp-6);
+  }
+}
+
+/* The list stands on the white card: its head and its computers too, and "Title" over the names, past the notes' signs. */
+.room .page:not(.open) {
+  --list-ground: var(--hx-card);
+}
+
+.room .page:not(.open) thead th:first-child {
+  padding-inline-start: var(--sp-8);
+}
+
+.room .page.open {
+  --ld-sep: var(--sp-4);
+
+  padding: var(--sp-2) var(--sp-6) var(--sp-5);
+}
+
+/* The two panes of the kit's list and detail: the list is one surface, the detail holds two of its own. */
+.room .page.open section:has(+ [data-pane-edge]),
+.surface {
+  position: relative;
+  isolation: isolate;
+  background: none;
+}
+
+.room .page.open section:has(+ [data-pane-edge]) {
+  padding: var(--sp-2) var(--sp-3) var(--sp-2);
+}
+
+.room .page.open section:has(+ [data-pane-edge])::before,
+.room .surface::before {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: var(--edge);
+  clip-path: var(--steps);
+  content: '';
+}
+
+.room .page.open section:has(+ [data-pane-edge])::after,
+.room .surface::after {
+  position: absolute;
+  inset: 1px;
+  z-index: -1;
+  background: var(--hx-card);
+  clip-path: var(--steps);
+  content: '';
+}
+
+.room .page.open section:has(> [data-detail-scroll]) {
+  overflow: visible;
+  border: 0;
+  background: none;
+}
+
+.room .page.open [data-pane-edge]::before,
+.room .page.open [data-pane-edge]::after {
+  display: none;
+}
+
+/* The open note: the whole page is its sheet, from the menu to the window's edge. */
+.note {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
+  min-inline-size: 0;
+
+  /* Title, names and the line under the note start where the note's text starts: the Notes program keeps 68px in front of it
+     (16 + 12 + 40), and 92px from a frame of 1024px on. The frame stands 4px in on a wide page (parts.module.css). */
+  --column: 68px;
+}
+
+@container content (width >= 846px) {
+  .note {
+    --column: 72px;
+  }
+}
+
+@container content (width >= 1028px) {
+  .note {
+    --column: 96px;
+  }
+}
+
+/* The ground the note itself is told to stand on (kit/look/frameLook.ts): head and note are one sheet. */
+.room .note {
+  background: var(--hx-bg);
+}
+
+/* A phone: the page's own ground and inset, and one line for each thing. */
+.note:not(.room .note) {
+  --column: 0px;
+}
+
+/* One line over the note, never two: the title, then quietly where it is, when it changed and who was in it, then what one does with it. */
+.room .page.open .note > header {
+  flex: none;
+  box-sizing: border-box;
+  block-size: 48px;
+  min-block-size: 0;
+  padding: 0 var(--sp-6) 0 var(--column);
+  border: 0;
+  background: none;
+}
+
+.note:not(.room .note) > header {
+  min-block-size: 48px;
+  padding-block: 0;
+}
+
+.room .page.open .note > header h2,
+.note:not(.room .note) > header h2 {
+  flex: 0 1 auto;
+  font: 600 15px/24px var(--font-text);
+}
+
+/* What is said about the note gives way before its title does. */
+.note > header span:has(> .about) {
+  flex: 0 999 auto;
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+
+/* One row is seen. What has no room beside a long title falls whole into the next row, out of sight: never half a word or half a face. */
+.about {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  block-size: 32px;
+  min-inline-size: 0;
+  overflow: hidden;
+  column-gap: var(--sp-4);
+  padding-inline-start: var(--sp-2);
+  white-space: nowrap;
+}
+
+.about > * {
+  flex: none;
+  block-size: 32px;
+  max-inline-size: 100%;
+}
+
+.about > .where,
+.about > .did {
+  overflow: hidden;
+  line-height: 32px;
+  text-overflow: ellipsis;
+}
+
+/* The faces are taller than a word: the button's label is not trimmed to one. */
+.about > button :has(> .faces) {
+  display: flex;
+  overflow: visible;
+  text-box: normal;
+}
+
+.faces {
+  display: inline-flex;
+  align-items: center;
+  block-size: 20px;
+  gap: var(--sp-1);
+}
+
+.faces > * {
+  flex: none;
+}
+
+/* What would only be a cut word goes; Details has all of it. */
+@container content (width < 1040px) {
+  .note .about > .where {
+    display: none;
+  }
+}
+
+@container content (width < 960px) {
+  .note .about > button {
+    display: none;
+  }
+}
+
+@container content (width < 880px) {
+  .note .about > .did {
+    display: none;
+  }
+}
+
+@container content (width < 700px) {
+  .note > header .about {
+    display: none;
+  }
+}
+
+/* An older Notes has a bar of its own with the title and its gear. The Hub's controls stand in that bar, left of the gear, on a plate of
+   the Hub's own ground (the bar has the program's colours), and take no height: one head, and the note right under it. */
+.note[data-own-bar] {
+  position: relative;
+}
+
+/* Its page has a ground of its own: it starts at the pane's edge, without a strip of the Hub before it. */
+.note[data-own-bar] .sheet > div {
+  padding-inline-start: 0;
+}
+
+.note[data-own-bar] > header,
+.room .page.open .note[data-own-bar] > header {
+  position: absolute;
+  inset-block-start: 6px;
+  inset-inline: auto 56px;
+  z-index: var(--z-raised);
+  display: flex;
+  max-inline-size: calc(100% - 200px);
+  min-block-size: 0;
+  block-size: 40px;
+  padding: 0 var(--sp-1) 0 var(--sp-3);
+}
+
+/* The plate: the whole line beside the list, each end of it on a phone. */
+.note[data-own-bar] > header,
+.room .page.open .note[data-own-bar] > header,
+.note[data-own-bar]:not(.room .note) > header > div {
+  border-radius: var(--r-1);
+  background: var(--hx-bg);
+}
+
+/* The program knows no right-to-left: its title stays at the left and its gear at the right, whichever way the Hub reads. */
+.note[data-own-bar] > header:dir(rtl),
+.room .page.open .note[data-own-bar] > header:dir(rtl) {
+  inset-inline: 56px auto;
+}
+
+.room .note[data-own-bar] > header [data-detail-leading] {
+  margin-inline-start: 0;
+}
+
+/* On a phone the way back starts the bar, over the program's letter sign, and the rest ends it: the title stays free between them. */
+.note[data-own-bar]:not(.room .note) > header {
+  inset-inline: var(--sp-1) 56px;
+  justify-content: space-between;
+  max-inline-size: none;
+  min-block-size: 0;
+  padding: 0;
+  background: none;
+  pointer-events: none;
+}
+
+.note[data-own-bar]:not(.room .note) > header:dir(rtl) {
+  flex-direction: row-reverse;
+  inset-inline: 56px var(--sp-1);
+}
+
+.note[data-own-bar]:not(.room .note) > header > div {
+  flex: none;
+  block-size: 40px;
+  pointer-events: auto;
+}
+
+.note[data-own-bar]:not(.room .note) > header > div:first-child {
+  justify-content: center;
+  inline-size: 40px;
+}
+
+.note[data-own-bar]:not(.room .note) > header > div:first-child * {
+  margin: 0;
+}
+
+.note[data-own-bar] > header [data-unseen]:not(:focus-visible) {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  clip-path: inset(50%);
+}
+
+.sheet {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
+}
+
+.unknown {
+  color: var(--hx-muted);
+}
+
+/* Who wrote and who read, among the facts of Details: one under the other, over the whole width. */
+.hands {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: var(--sp-2);
+}
+
+.hands > .hand {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.hand a {
+  color: inherit;
+}
+
+.hand > small,
+.did,
+.where {
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+.person {
+  display: grid;
+  inline-size: 20px;
+  block-size: 20px;
+  background: var(--hx-blue);
+  color: var(--hx-card);
+  font: 600 12px/1 var(--font-text);
+  place-items: center;
+}
+
+/* What goes with the note */
+.side {
+  display: flex;
+  flex-direction: column;
+  padding-block-end: var(--sp-6);
+  gap: var(--sp-6);
+}
+
+.ask {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-self: center;
+  box-sizing: border-box;
+  inline-size: 100%;
+  padding: var(--sp-3) var(--column) var(--sp-4);
+  gap: var(--sp-2);
+}
+
+.askLine {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.ideas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+.ideasEnd {
+  display: inline-flex;
+  margin-inline-start: auto;
+  gap: var(--sp-1);
+}
+
+.idea {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r-1);
+  background: none;
+  color: var(--hx-ink);
+  font: var(--t-small);
+  gap: var(--sp-2);
+  cursor: pointer;
+}
+
+.idea:hover {
+  background: var(--hx-hover);
+}
+
+.part {
+  display: flex;
+  flex-direction: column;
+}
+
+.partName {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+  margin: 0;
+  font: var(--t-group);
+}
+
+.partCount,
+.facts dt {
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+
+
+
+.lives {
+  padding-block-start: var(--sp-5);
+  border-block-start: var(--bw) solid var(--hx-line);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-3);
+  margin: 0;
+}
+
+.facts dd {
+  margin: 0;
+  overflow: hidden;
+  font: var(--t-body-strong);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+
+/* The list's tools share one line with its search: the field takes what three small buttons leave. */
+.room .page.open [data-tools-rail] {
+  flex-wrap: nowrap;
+  gap: 0;
+}
+
+.room .page.open [data-tools-rail] [data-head-home] {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.room .page.open [data-tools-rail] > :not([data-head-home]) button {
+  inline-size: 36px;
+  min-inline-size: 0;
+  padding-inline: 0;
+}
+
+.room .page.open [data-tools-rail] > :not([data-head-home]) {
+  flex: none;
+  gap: 0;
+}
+
+/* Without an open note the list is the one surface, over the whole width. */
+.room .page:not(.open, :has(.blank)) {
+  position: relative;
+  isolation: isolate;
+  margin: var(--sp-2) var(--sp-6) var(--sp-5);
+  padding: var(--sp-2) var(--sp-3);
+}
+
+.room .page:not(.open, :has(.blank))::before,
+.room .page:not(.open, :has(.blank))::after {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: var(--edge);
+  clip-path: var(--steps);
+  content: '';
+}
+
+.room .page:not(.open, :has(.blank))::after {
+  inset: 1px;
+  z-index: -1;
+  background: var(--hx-card);
+}
+
+.room .page:has(.blank) {
+  padding: var(--sp-2) var(--sp-6) var(--sp-5);
+}
+
+/* No note yet: a small drawing, what it is and the one way on, on the page's own ground. */
+/* Without a note: New note, and under it what a note can do. */
+.first {
+  inline-size: 100%;
+}
+
+.blank {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-inline-size: 440px;
+  margin-inline: auto;
+  padding: var(--sp-6) 0;
+  text-align: center;
+}
+
+.blankTitle {
+  color: var(--hx-title);
+  margin: var(--sp-6) 0 var(--sp-2);
+  font: 600 22px/28px var(--font-text);
+  letter-spacing: -.03em;
+}
+
+.blankWhy {
+  color: var(--hx-muted);
+  font: var(--t-body);
+  text-wrap: pretty;
+}
+
+.blankActs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  margin-block-start: var(--sp-6);
+  gap: var(--sp-4);
+}
+
+.wait {
+  padding: var(--sp-6) var(--sp-9) 0;
+}
+
+.blankWhy > * {
+  align-items: center;
+  justify-items: center;
+  gap: 28px;
+}
+
+/* One pane: the line over the list, at the page's own edge. */
+.one > .head {
+  padding: var(--sp-2) var(--pad-page) 0;
+}
+
+@media (width < 768px) {
+  .one > .head {
+    padding-block-start: 0;
+  }
+}
+
+.note > .waitHead {
+  padding: 132px var(--column) 0;
+}
+
+@container content (width < 700px) {
+  .wait {
+    padding-inline: var(--sp-5);
+  }
+}
+
+/* The note alone on the page: no inset, no card. */
+.room .page.open[data-detail-alone] {
+  padding: 0;
+}
+
+.agent {
+  padding: var(--sp-4) var(--pad-page) var(--sp-6);
+}
+
+/* The computers that are not ready, in one line under the list. */
+.away {
+  padding: var(--sp-3) var(--pad-page) 0;
+}
+
+/* In the menu's panel */
+.menuList {
+  display: flex;
+  flex-direction: column;
+  padding: var(--sp-2) var(--sp-2) var(--sp-4);
+}
+
+.menuNote {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-block-size: var(--menu-row-h, 36px);
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r-1);
+  background: none;
+  color: var(--hx-ink);
+  font: var(--menu-row-font, var(--t-body));
+  text-align: start;
+  cursor: pointer;
+}
+
+.menuList > .menuNote {
+  margin-block-start: var(--sp-2);
+}
+
+.menuSwitch {
+  margin-block-start: var(--sp-2);
+}
+
+.menuNote > span {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.menuNote:hover {
+  background: var(--hx-hover);
+}
+
+.menuNote:focus-visible {
+  outline: 2px solid var(--hx-focus);
+  outline-offset: -2px;
+}
+
+.menuNote[aria-current] {
+  background: var(--nav-pick);
+  font: var(--t-body-strong);
+}
+
+.menuGroups {
+  margin-block-start: var(--sp-4);
+}
+
+.menuNote > .menuCount {
+  flex: none;
+  color: var(--hx-muted);
+  font: 500 13px/20px var(--font-text);
+}
+
+.menuState {
+  margin: 0;
+  padding: var(--sp-1) 10px;
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+/* A label over a dropdown, as the kit's fields have it. */
+.field {
+  display: grid;
+  gap: var(--gap-dot);
+}
+
+.field > span {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-box-small);
+}
+
+/* The four short ways on fit one line of a phone without their signs. */
+.note:not(.room .note) .idea svg {
+  display: none;
+}
+
+/* The way to all notes stands in the margin, so the title keeps the text's edge. */
+.room .note > header [data-detail-leading] {
+  margin-inline-start: max(-52px, calc(var(--sp-6) - var(--column)));
+}
+
+/* When it changed, and the Bot that did it. */
+.changed {
+  display: inline-flex;
+  gap: var(--sp-2);
+  align-items: center;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.changed > * {
+  flex: none;
+}
+
+/* Its name beside its picture where nothing hovers: elsewhere the picture's tip says it. A long one is cut, never the time. */
+.changed > .byBot {
+  display: none;
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (width < 768px) {
+  .changed > .byBot {
+    display: block;
+  }
+}
+
+/* The last used notes stand apart from the list by place. */
+.menuGroups > section + [data-tree] {
+  margin-block-start: var(--sp-4);
+}
+
+/* Who can read the note after the move: one line is kept, so the window doesn't jump when the answer comes. */
+.who {
+  min-block-size: 24px;
+  margin: 0;
+  font: var(--t-body);
+}
+
+/* A note of another notebook, read in the Hub: as wide as a text is read. */
+.read {
+  min-inline-size: 0;
+  max-inline-size: 840px;
+}

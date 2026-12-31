@@ -10,10 +10,10 @@
  Vault                 │                ┌─ To: computer ───────────────────────────────────────────────────────────────┐
                        │  / Search      │ ┃ /  Find a computer                                                         │
 On atlas ▾             │                │  (•) A atlas               SG Singapore · Swift Otter  █ Personal  ● Running │
- Programs              │    [ ] Name    │  ( ) C cedar               SG Singapore · Swift Otter  █ Personal  ● Stopped │
+ Programs & apps       │    [ ] Name    │  ( ) C cedar               SG Singapore · Swift Otter  █ Personal  ● Stopped │
  Schedules             │    [ ] Folder b│  ( ) F fjord               US Ashburn · Vivid Hawk     █ Personal  ● Paused  │
- Scripts               │    [ ] Folder c└──────────────────────────────────────────────────────────────────────────────┘
- Logs                  │    [ ] Folder etc                                     Oct 21, 2025, 6:13 AM    Folder        ⋯
+ Scripts               │    [ ] Folder c│ New computer                                                                 │
+ Logs                  │    [ ] Folder e└──────────────────────────────────────────────────────────────────────────────┘
  Tunnels               │    [ ] Folder home                                    Oct 20, 2025, 6:13 AM    Folder        ⋯
  Notes                 │    [ ] Folder root                                    Oct 19, 2025, 6:13 AM    Folder        ⋯
  AI    Waiting for you │    [ ] Folder srv                                     Oct 18, 2025, 6:13 AM    Folder        ⋯

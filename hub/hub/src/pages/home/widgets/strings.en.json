@@ -1,6 +1,6 @@
 {
   "add.title": "Add a web widget",
-  "add.body": "Show a web page on Home. Pages at a Hoody computer's address show inside the card; other sites get a button that opens them in a new tab.",
+  "add.body": "Show a web page as a card on this page. Pages at a Hoody computer's address show inside the card; other sites get a button that opens them in a new tab.",
   "add.url": "Address",
   "add.urlPlaceholder": "https://",
   "add.name": "Name (optional)",
@@ -18,7 +18,7 @@
   "toast.notKept": "This change to your web widgets couldn't be saved in this browser.",
   "card.frame": "Web widget: {{name}}",
   "card.blocked": "This site can't be shown here.",
-  "card.blockedBody": "Only pages at a Hoody computer's address show inside Home. Open this one in a new tab.",
+  "card.blockedBody": "Only pages at a Hoody computer's address show inside a card. Open this one in a new tab.",
   "card.slow": "Still loading. Some sites don't allow being shown inside other pages.",
   "card.open": "Open in a new tab",
   "menu.open": "Open {{name}} in a new tab",
@@ -34,7 +34,7 @@
   "rename.hint": "Leave it empty to show the site's address.",
   "rename.save": "Rename",
   "remove.title": "Remove this widget?",
-  "remove.body": "{{name}} and its address are removed from Home in this realm.",
+  "remove.body": "{{name}} and its address are removed from this page in this realm.",
   "remove.confirm": "Remove",
-  "order.list": "Cards on Home"
+  "order.list": "Cards on this page"
 }

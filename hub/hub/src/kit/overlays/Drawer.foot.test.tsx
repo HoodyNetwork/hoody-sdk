@@ -28,7 +28,7 @@ describe('Drawer reason line', () => {
     );
     const foot = footer() as HTMLElement;
     const reason = within(foot).getByText('Paste a key first.');
-    expect(reason).toHaveAttribute('data-drawer-reason');
+    expect(reason.closest('[data-drawer-reason]')).not.toBeNull();
     const add = within(foot).getByRole('button', { name: 'Add key' });
     expect(reason.compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });

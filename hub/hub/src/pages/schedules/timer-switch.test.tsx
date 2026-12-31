@@ -26,7 +26,7 @@ describe('an agent timer in the inspector', () => {
   });
 
   it('the list row has the switch too, on and usable, outside the inspector', async () => {
-    await renderPage(page, { state: 'act-pending', path: `/schedules?sel=${encodeURIComponent(TIMER)}` });
+    await renderPage(page, { state: 'act-pending', path: `/schedules?view=all&sel=${encodeURIComponent(TIMER)}` });
     const inspector = await screen.findByRole('region', { name: 'Details' });
     const sw = await within(inspector).findByRole('switch', { name: pause });
     const name = sw.getAttribute('aria-label')!;

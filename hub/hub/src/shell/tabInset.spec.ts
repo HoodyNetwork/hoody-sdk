@@ -341,9 +341,16 @@ const measure = (page: Page): Promise<Measured> =>
     // Where the first tab's box starts with the strip at its start. A narrow strip keeps its open tab in view (Tabs
     // scrolls it back whenever its edges change), so nothing is scrolled: the strip's scroll offset is added back,
     // and the start chevron it shows while scrolled is taken off (it sits before the scroller in the strip's flow).
+    // A tab that stands flush with the page's own edge (--tab-bleed, kit/controls/joined.module.css) starts there on purpose:
+    // what has to stand at the title's inset is then its word, so its padding counts too. In a card the tab starts inside the
+    // card's own line (--tab-start-line: 0px), and it is that line that stands at the inset.
     const atStart = (tab: Element) => {
       const scroller = tab.closest('[role=tablist]')?.parentElement;
-      const edge = (t: Element) => t.getBoundingClientRect().left;
+      const style = getComputedStyle(tab);
+      const bleeds = Number.parseFloat(style.getPropertyValue('--tab-bleed')) > 0;
+      const inCard = !bleeds && Number.parseFloat(style.getPropertyValue('--tab-start-line')) === 0;
+      const pad = bleeds ? Number.parseFloat(style.paddingInlineStart) || 0 : inCard ? -(Number.parseFloat(style.getPropertyValue('--bw')) || 1) : 0;
+      const edge = (t: Element) => t.getBoundingClientRect().left + pad;
       if (!scroller || !/auto|scroll/.test(getComputedStyle(scroller).overflowX)) return edge(tab);
       const strip = scroller.parentElement ?? scroller;
       return edge(tab) + scroller.scrollLeft - (scroller.getBoundingClientRect().left - strip.getBoundingClientRect().left);

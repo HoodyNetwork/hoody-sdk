@@ -10,17 +10,17 @@
  Vault                 │ │ The helpers it starts     │   (•) Hoody Free
                        │ │ Helpers                   │       Included
 On atlas ▾             │ │ Guardrails and limits     │   ( ) Claude
- Programs              │ │                           │       Your Claude plan
+ Programs & apps       │ │                           │       Your Claude plan
  Schedules             │ │                           │   ( ) Gemini
  Scripts               │ │ Advanced                  │       Your Google account
  Logs                  │                             │   ( ) ChatGPT
  Tunnels               │                             │       Your ChatGPT account
- Notes                 │                             │
- AI    Waiting for you │                             │   Its helpers use this model too. Change in Helpers
- VMs                   │                             │   ▸ Which model should I pick?
+ Notes                 │                             │   More models
+ AI    Waiting for you │                             │
+ VMs                   │                             │   Its helpers use this model too. Change in Helpers
+                       │                             │   ▸ Which model should I pick?
                        │                             │
                        │                             │
-                       │
                        │
                        │
                        │

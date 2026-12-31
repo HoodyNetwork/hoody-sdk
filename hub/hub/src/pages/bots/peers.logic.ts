@@ -8,8 +8,9 @@ import type { BotPeerErrorCode, BotPeerStep, BotPeerView } from './peers.sdk';
 export type PeerDirection = 'out' | 'in';
 
 /** What a row says about a permission. `waiting_hosts`: switched on, Hoody's servers are still taking the change.
- *  `messaging_off`: one of the two Bots has messaging off, so the permission rests until it is on again. */
-export type PeerRowState = 'active' | 'paused' | 'half_finished' | 'waiting_hosts' | 'messaging_off' | 'unusable' | 'bot_gone' | 'unknown';
+ *  `messaging_off`: one of the two Bots has messaging off, so the permission rests until it is on again.
+ *  `working`: this page is setting it up right now (rowsWithWork). */
+export type PeerRowState = 'working' | 'active' | 'paused' | 'half_finished' | 'waiting_hosts' | 'messaging_off' | 'unusable' | 'bot_gone' | 'unknown';
 
 /** The plain reason a row gives with its state (a key of `peers.reason.*`). */
 export type PeerReason =
@@ -62,8 +63,8 @@ export interface PeerRow {
   state: PeerRowState;
   reason: PeerReason | null;
   sessions?: BotPeerView['sessions'];
-  /** A half-finished pair: the step it stopped at. */
-  step: BotPeerStep | null;
+  /** A half-finished pair: the step it stopped at. One being set up: the step under way. */
+  step: PeerStep | null;
   /** Switched on, and the answering Bot's link does not work yet (rowsWithLinkWaits). */
   link?: LinkWait;
   actions: readonly PeerAction[];
@@ -197,6 +198,7 @@ export function peerRows(views: readonly BotPeerView[], uid: string, names: Read
 
 /** The tone of a row's state pill. */
 export const PEER_TONE: Readonly<Record<PeerRowState, 'ok' | 'neutral' | 'warn' | 'danger'>> = {
+  working: 'neutral',
   active: 'ok',
   paused: 'neutral',
   half_finished: 'warn',
@@ -342,6 +344,14 @@ export const rowsWithLinkWaits = (rows: readonly PeerRow[], waits: ReadonlyMap<s
   rows.map((r) => {
     const link = r.state === 'active' ? waits.get(r.id) : undefined;
     return link === undefined ? r : { ...r, state: link === 'failed' ? 'unusable' : 'waiting_hosts', link };
+  });
+
+/** The rows with the pairs this page is setting up (`work`, by pair id: the step under way, null between two): a list read
+ *  meanwhile calls such a pair half-finished, which it is not. */
+export const rowsWithWork = (rows: readonly PeerRow[], work: ReadonlyMap<string, PeerStep | null>): PeerRow[] =>
+  rows.map((r) => {
+    const step = work.get(r.id);
+    return step === undefined ? r : { ...r, state: 'working', reason: null, step, link: undefined };
   });
 
 /** The steps a pairing shows, in order. Finish checks both Bots first, then makes a fresh key (reissue_key) in place of

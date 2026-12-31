@@ -79,10 +79,9 @@ async function anew(p: PageSession): Promise<void> {
     await p.keys.press('enter');
   }
 }
-/** The box ticked, then Enter on Buy and twice more at once. */
+/** The box as it opens, ticked; then Enter on Buy and twice more at once. */
 async function buy(p: PageSession, payments: () => number): Promise<void> {
   await tabTo(p, /^I understand/);
-  await p.keys.press('space');
   expect(focused(p)?.states.checked).toBe(true);
   await tabTo(p, /^Buy Plus for /);
   expect(payments()).toBe(0);
@@ -94,19 +93,27 @@ const flat = (p: PageSession): string => p.frame.replace(/\s+/g, ' ');
 
 for (const size of SIZES) {
   test(`${size.join('x')}: Enter twice and then held on a plan's button opens the checkout and does nothing in it`, async () => {
-    const { p, payments } = await open('/billing', size);
+    const { p, payments } = await open('/billing?view=plans', size);
     await tabTo(p, /^Choose Plus$/);
     now += 500;
     await atOnce(p, 2);
     const at = focused(p)?.name;
-    expect(flat(p)).toContain('You pay now');
+    // The checkout's foot, in view at every size: the priced button. The price block itself stands under the list of
+    // locations, which fills the first screen of 80x24.
+    const review = (): void => {
+      expect(flat(p)).toContain('Buy Plus for $10.00');
+    };
+    review();
     await hold(p);
-    // Still the same checkout, the box unticked, the focus where the checkout put it.
-    expect(flat(p)).toContain('You pay now');
+    // Still the same checkout, the box as it opened, the focus where the checkout put it.
+    review();
     expect(focused(p)?.name).toBe(at);
     expect(focused(p)?.name).not.toMatch(/^Buy /);
     await tabTo(p, /^I understand/);
-    expect(focused(p)?.states.checked).not.toBe(true);
+    expect(focused(p)?.states.checked).toBe(true);
+    // The box scrolled into view brings the price above it.
+    expect(flat(p)).toContain('You pay now');
+    review();
     expect(payments()).toBe(0);
   });
 
@@ -160,7 +167,7 @@ test('80x24, the live terminal: no Buy in the checkout, and Enter twice, held an
   let direct = 0;
   const gate: LiveGate = { direct: () => { direct += 1; return Promise.reject(Object.assign(new Error('not sent'), { kind: 'not_sent', notSent: true })); } };
   setLiveGate(gate);
-  const { p, payments, lookups } = await open('/billing', SIZES[0]);
+  const { p, payments, lookups } = await open('/billing?view=plans', SIZES[0]);
   await tabTo(p, /^Choose Plus$/);
   now += 500;
   await atOnce(p, 2);

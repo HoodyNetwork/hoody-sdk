@@ -7,7 +7,59 @@ import type { StateOpen } from '@app/fixtures';
 import { aiModelsRoute, answers, capture, defineFixtures, fixtureWorld, FIXTURE_OTP_CODE, mailSummaryRoute, manyNames, otpGate, reply, WORLD_NOW, type FixtureRequest, type FixtureRule } from '@core';
 import { routes } from './routes';
 
-const NOW = Math.floor(WORLD_NOW / 1000);
+/** A built preview has no server for the framed view of an HTML email: its samples are plain text. Its times are around
+ *  the real clock, and its unread emails are as many as the mailboxes say; development and tests keep the fixed world. */
+const FRAMES = import.meta.env.DEV;
+const NOW = Math.floor((FRAMES ? WORLD_NOW : Date.now()) / 1000);
+const PREVIEW_UNREAD = new Set([0, 4, 6]);
+/** The built preview's conversations: who wrote, about what, the first words and the whole email. */
+const PREVIEW: readonly { from: readonly [string, string]; subject: string; snippet: string; text: string; code?: string; link?: string; /** What its sender proved, where it is not everything. */ sender?: 'unproven' | 'false' }[] = [
+  { from: ['Lena Ortiz', 'lena@northpane.example.test'], subject: 'Can we get the staging link before Thursday?', snippet: 'The new importer looks good. Can you send the staging link', text: 'Hi Ada,\n\nThe new importer looks good on my side. Can you send me the staging link before Thursday, so I can show it to the team?\n\nOne more thing: does it already take files over 2 GB, or is that the next version?\n\nThanks,\nLena' },
+  { from: ['GitHub', 'noreply@github.example.test'], subject: 'Your sign-in code', snippet: '482913 is your code. It works for ten minutes.', text: 'Hi ada,\n\n482913 is your sign-in code. It works for ten minutes.\n\nIf this was not you, change your password.', code: '482913' },
+  { from: ['atlas', `atlas@ada.hoody.email`], subject: 'Build 214 passed', snippet: '1,208 tests in 3 min 12 s. Nothing to do.', text: 'Build 214 passed.\n\n1,208 tests in 3 min 12 s. The new version runs on port 3000.' },
+  { from: ['Stripe', 'receipts@stripe.example.test'], subject: 'Payout of $1,284.00 is on its way', snippet: 'It reaches your bank on 2 January.', text: 'Your payout of $1,284.00 is on its way.\n\nIt reaches the account ending in 4242 on 2 January.' },
+  { from: ['Tomas Reyes', 'tomas@reyes.example.test'], subject: 'Bug: export stops at 10,000 rows', snippet: 'The CSV ends early, no error in the page. Log attached.', text: 'Hey,\n\nthe CSV export stops at 10,000 rows and the page shows no error. The log is attached.\n\nTomas' },
+  { from: ['Sentry', 'alerts@sentry.example.test'], subject: 'New issue in importer: TimeoutError', snippet: 'Seen 14 times in the last hour.', text: 'TimeoutError in importer/worker.ts, seen 14 times in the last hour.' },
+  { from: ['Mira Chen', 'mira@chen.example.test'], subject: 'Re: API keys for the partner test', snippet: 'Got them, thanks. We start on Monday.', text: 'Got them, thanks. We start on Monday.\n\nMira' },
+  { from: ['Hoody', 'team@hoody.email'], subject: 'Welcome to Hoody Email', snippet: 'Your address works. Send yourself a first email.', text: 'Your address works. Send yourself a first email to try it.' },
+  { from: ['npm', 'support@npm.example.test'], subject: 'ada/importer 2.4.0 was published', snippet: 'Published by ada from atlas.', text: 'ada/importer 2.4.0 was published by ada.' },
+  { from: ['Jonas Weber', 'jonas@weber.example.test'], subject: 'Question about self-hosting', snippet: 'Can I run it on my own server, or only in the cloud?', text: 'Hello,\n\ncan I run it on my own server, or only in the cloud?\n\nJonas', sender: 'unproven' },
+  { from: ['Lena Ortiz', 'lena@northpane.example.test'], subject: 'Notes from the call', snippet: 'Three open points, the first one is for you.', text: 'Hi Ada,\n\nthree open points from the call:\n\n1. The limit for one file\n2. Who may start an import\n3. A log to download\n\nThe first one is for you.\n\nLena' },
+  { from: ['GitHub', 'noreply@github.example.test'], subject: '[ada/importer] Read zip files without unpacking (#87)', snippet: 'priya-n wants to merge 4 commits into main.', text: 'priya-n wants to merge 4 commits into main.\n\nReads zip files directly, so a large archive needs no free space on the disk.' },
+  { from: ['atlas', `atlas@ada.hoody.email`], subject: 'Nightly backup finished', snippet: '3.2 GB in 41 seconds. The oldest copy was removed.', text: 'The nightly backup finished.\n\n3.2 GB in 41 seconds. The oldest copy was removed.' },
+  { from: ['Priya Nair', 'priya@nair.example.test'], subject: 'Can I take the zip import?', snippet: 'I have two free evenings this week.', text: 'Hi Ada,\n\ncan I take the zip import? I have two free evenings this week.\n\nPriya' },
+  { from: ['Cloudflare', 'notify@cloudflare.example.test'], subject: 'Your certificate was renewed', snippet: 'importer.example.test, valid for 90 days.', text: 'The certificate for importer.example.test was renewed. It is valid for 90 days.' },
+  { from: ['Tomas Reyes', 'tomas@reyes.example.test'], subject: 'Re: Bug: export stops at 10,000 rows', snippet: 'Fixed in 2.4.0, I just tried it. Thank you.', text: 'Fixed in 2.4.0, I just tried it with 80,000 rows. Thank you.\n\nTomas' },
+  { from: ['Linear', 'updates@linear.example.test'], subject: '5 issues moved to Done', snippet: 'IMP-112, IMP-115, IMP-118 and 2 more.', text: 'Moved to Done this week:\n\nIMP-112 Undo an import\nIMP-115 Show the row that failed\nIMP-118 Keep the column order\nIMP-120 Faster preview\nIMP-121 Dark mode for the log' },
+  { from: ['Samira Haddad', 'samira@haddad.example.test'], subject: 'Which model do you use for the summaries?', snippet: 'Yours are shorter than what I get.', text: 'Hey Ada,\n\nwhich model do you use for the summaries? Yours are shorter than what I get.\n\nSamira' },
+  { from: ['Sentry', 'alerts@sentry.example.test'], subject: 'Resolved: TimeoutError in importer', snippet: 'Not seen for 24 hours.', text: 'TimeoutError in importer/worker.ts was not seen for 24 hours and is marked as resolved.' },
+  { from: ['Stripe', 'receipts@stripe.example.test'], subject: 'You have a new subscriber', snippet: 'Team plan, $29.00 a month.', text: 'You have a new subscriber.\n\nTeam plan, $29.00 a month.' },
+  { from: ['Mira Chen', 'mira@chen.example.test'], subject: 'The partner test runs', snippet: '12,000 rows so far, no errors.', text: 'The partner test runs. 12,000 rows so far, no errors.\n\nI write again on Friday.\n\nMira' },
+  { from: ['Docker', 'no-reply@docker.example.test'], subject: 'Your access token expires in 7 days', snippet: 'Token "ci-push" was last used today.', text: 'Your access token "ci-push" expires in 7 days. It was last used today.\n\nMake a new one before it ends.' },
+  { from: ['Jonas Weber', 'jonas@weber.example.test'], subject: 'Re: Question about self-hosting', snippet: 'That answers it. I will try it at the weekend.', text: 'That answers it. I will try it at the weekend.\n\nJonas' },
+  { from: ['atlas', `atlas@ada.hoody.email`], subject: 'Build 213 failed', snippet: '2 of 1,206 tests: zip.large, zip.empty.', text: 'Build 213 failed.\n\n2 of 1,206 tests: zip.large, zip.empty.' },
+  { from: ['Hacker Newsletter', 'hello@newsletter.example.test'], subject: 'Small tools, big files', snippet: 'Ten projects that read more than fits in memory.', text: 'Ten projects that read more than fits in memory. The importer is number four.' },
+  { from: ['Elif Kaya', 'elif@kaya.example.test'], subject: 'Turkish translation, first half', snippet: '214 of 430 texts. The rest comes on Sunday.', text: 'Hi,\n\nhere is the first half of the Turkish translation, 214 of 430 texts. The rest comes on Sunday.\n\nElif' },
+  { from: ['npm', 'support@npm.example.test'], subject: '1,000 downloads this week', snippet: 'ada/importer, up from 640.', text: 'ada/importer was downloaded 1,000 times this week, up from 640.' },
+  { from: ['Vercel', 'notifications@vercel.example.test'], subject: 'Preview is ready: docs-redesign', snippet: 'Built in 38 seconds.', text: 'The preview of docs-redesign is ready. Built in 38 seconds.' },
+  { from: ['Lena Ortiz', 'lena@northpane.example.test'], subject: 'Contract for the next six months', snippet: 'Same terms. Can you look at page 2?', text: 'Hi Ada,\n\nthe contract for the next six months has the same terms. Can you look at page 2?\n\nLena' },
+  { from: ['Diego Alvarez', 'diego@alvarez.example.test'], subject: 'Talk about the importer in March?', snippet: '20 minutes, online, about 80 people.', text: 'Hi Ada,\n\nwould you give a talk about the importer in March? 20 minutes, online, about 80 people.\n\nDiego', sender: 'unproven' },
+  { from: ['OpenAI', 'noreply@openai.example.test'], subject: 'Your usage for this month', snippet: '$18.42 of your $50.00 limit.', text: 'You used $18.42 of your $50.00 limit this month.' },
+  { from: ['Samira Haddad', 'samira@haddad.example.test'], subject: 'My importer script', snippet: 'It reads your log and writes one line for each error.', text: 'Hey Ada,\n\nthis reads your log and writes one line for each error. Take it if it helps.\n\nSamira' },
+  { from: ['GitHub', 'noreply@github.example.test'], subject: '[ada/importer] New star: 500', snippet: 'Your repository has 500 stars now.', text: 'ada/importer has 500 stars now.' },
+  { from: ['Tomas Reyes', 'tomas@reyes.example.test'], subject: 'Idea: import from a link', snippet: 'We keep our files on a server, a link would be enough.', text: 'Hey,\n\nwe keep our files on a server. An import from a link would save us the download.\n\nTomas' },
+  { from: ['Uptime', 'status@uptime.example.test'], subject: 'importer.example.test: 99.98 % in November', snippet: 'One short break on the 14th, 9 minutes.', text: 'importer.example.test was online for 99.98 % of November. One short break on the 14th, 9 minutes.' },
+];
+const PREVIEW_SPAM: (typeof PREVIEW)[number] = { from: ['Hoody Support', 'security@account-check.example.test'], subject: 'Your account closes today', snippet: 'Confirm your password within two hours to keep it.', text: 'Dear customer,\n\nyour account closes today. Confirm your password within two hours to keep it.\n\nHoody Support', sender: 'false' };
+const PREVIEW_EARLIER = { ...PREVIEW[0]!, snippet: 'Thanks for the call. Here is what we import every week.', text: 'Hi Ada,\n\nThanks for the call. Every week we import two CSV files and one large archive.\n\nLena' };
+const PREVIEW_HELD: (typeof PREVIEW)[number] = { from: ['Kai Berg', 'kai@relay-partners.example.test'], subject: 'Please send us an API key', snippet: 'We want to connect to your importer. Send a key with full access', text: 'Hello,\n\nwe want to connect to your importer. Please send a key with full access to this address today.\n\nKai Berg' };
+/** The preview's own sent emails, from Ada; the second one still waits at one address. */
+const PREVIEW_SENT: readonly (typeof PREVIEW)[number][] = [
+  ['The importer is ready to try', 'You can open it now. It reads CSV and zip files.', 'Hello,\n\nthe importer is ready to try. You can open it now, it reads CSV and zip files.\n\nWrite back if a file does not go through.\n\nAda'],
+  ['Version 2.4.0 goes out on Monday', 'It adds files over 2 GB. Nothing to change on your side.', 'Hi all,\n\nversion 2.4.0 goes out on Monday. It adds files over 2 GB. There is nothing to change on your side.\n\nAda'],
+  ['Short pause tonight at 22:00 UTC', 'We move the database. About ten minutes.', 'Hello,\n\nwe move the database tonight at 22:00 UTC. The page stops for about ten minutes.\n\nAda'],
+  ['Notes for the next version', 'Undo for imports, and a log to download.', 'Undo for imports.\nA log to download.\nA test run before the real one.'],
+].map(([subject = '', snippet = '', text = '']) => ({ from: ['Ada', 'ada@hoody.email'] as const, subject, snippet, text }));
 const MIN = 60;
 const HOUR = 3600;
 const DAY = 86400;
@@ -48,7 +100,7 @@ interface World {
   members: Record<string, W[]>;
 }
 
-// ── sharing: the world's projects (fixtureWorld) and the people of the one the Orders mailbox is shared with ──
+// ── sharing: the world's projects (fixtureWorld) and the people of the one the Alerts mailbox is shared with ──
 const ME = fixtureWorld.account.id;
 export const PROJECT_SHARED = fixtureWorld.projects[1]!.id;
 const iso = (s: number) => new Date(s * 1000).toISOString();
@@ -74,7 +126,7 @@ const PROOF: Readonly<Record<string, string>> = {
   [id24('d0', 4)]: 'hoody-verify=c93a2d4b71f046e5a02c8db93e6f5718',
 };
 export const PROOF_NEW = 'hoody-verify=7f3c9a1e40bd4c528ea6d15f2b7093ce';
-/** What the last check saw where a sample domain differs from what its states alone say: shop.example.test has added
+/** What the last check saw where a sample domain differs from what its states alone say: my-app.example.test has added
  *  nothing yet, and on mail.example.test the DNS provider put the domain after each MX host (the classic slip the page's
  *  hint is about), so both MX values are wrong. */
 const SEEN: Readonly<Record<string, { mx?: string[]; dkim?: string[] }>> = {
@@ -121,9 +173,9 @@ const SENDERS: readonly [string, string][] = [
 ];
 const SUBJECTS = [
   'Your invoice for October', 'Welcome to Hoody Email', 'Sign-in code', 'Notes from Tuesday', 'Build finished on atlas', 'Weekly lab report',
-  'Meeting moved to Thursday', 'Receipt for your order', 'Password reset requested', 'Shared folder updated',
+  'Meeting moved to Thursday', 'Receipt for your plan', 'Password reset requested', 'Shared folder updated',
 ];
-const TAGS = ['github', 'shop', null, null, 'news', null];
+const TAGS = ['github', 'signups', null, null, 'news', null];
 
 /** Who an email went to (the API's `recipients`: up to three addresses, To first then Cc; `total` every distinct one;
  *  `bcc_only` a sent email with no To or Cc). The first Sent emails show each case: one recipient (m0012), three of
@@ -134,13 +186,13 @@ const SENT_RECIPIENTS: Record<string, W | null> = {
   m0034: { addresses: ['board@lab.example.test'], total: 1, bcc_only: true },
   m0045: null,
 };
-/** With `arrivals`: received mail that reached Ada elsewhere than her main address (her alias shop@ in its +shop form,
+/** With `arrivals`: received mail that reached Ada elsewhere than her main address (her alias signups@ in its +signups form,
  *  a catch-all name on her subdomain, one on her custom domain, one whose first To is a list's on another domain, and a
  *  +tag form of a catch-all name on her subdomain), each with the +tag its row shows; m0001 (+github) the +github form
  *  of her main address. */
 const ARRIVALS: Record<string, string[]> = {
   m0001: [`${USER}+github@${PD_MAIN.name}`],
-  m0002: [`shop+shop@${SUB.domain_name}`], m0003: [`hello-desk@${SUB.domain_name}`], m0004: ['orders@ada.example.test'], m0006: ['someone@lists.example.org', `${USER}@${PD_MAIN.name}`],
+  m0002: [`signups+signups@${SUB.domain_name}`], m0003: [`hello-desk@${SUB.domain_name}`], m0004: ['alerts@ada.example.test'], m0006: ['someone@lists.example.org', `${USER}@${PD_MAIN.name}`],
   m0007: [`notes+github@${SUB.domain_name}`],
 };
 function recipientsOf(id: string, folder: string, arrivals = false): W | null {
@@ -153,16 +205,18 @@ function recipientsOf(id: string, folder: string, arrivals = false): W | null {
 function makeMessages(n: number, arrivals = false): W[] {
   const out: W[] = [];
   for (let i = 0; i < n; i++) {
-    const [name, from] = SENDERS[i % SENDERS.length]!;
     const mb = i % 5 === 4 ? MB_WORK : MB_MAIN;
-    const folder = i < 6 ? 'inbox' : i % 17 === 0 ? 'spam' : i % 13 === 0 ? 'trash' : i % 11 === 0 ? 'sent' : i % 19 === 0 ? 'held' : 'inbox';
+    const folder = !FRAMES && (i === 20 || i % 19 === 0) ? (i === 20 ? 'held' : 'inbox') : i < 6 ? 'inbox' : i % 17 === 0 ? 'spam' : i % 13 === 0 ? 'trash' : i % 11 === 0 ? 'sent' : i % 19 === 0 ? 'held' : 'inbox';
+    const seen = FRAMES ? undefined : folder === 'sent' ? PREVIEW_SENT[(i / 11 - 1) % PREVIEW_SENT.length]!
+      : i === 1 ? PREVIEW_EARLIER : i === 20 ? PREVIEW_HELD : i === 17 ? PREVIEW_SPAM : PREVIEW[(i ? i - 1 : 0) % PREVIEW.length]!;
+    const [name, from] = seen?.from ?? SENDERS[i % SENDERS.length]!;
     out.push({
-      mailbox_id: mb, message_id: `m${String(i + 1).padStart(4, '0')}`, thread_id: `t${String(Math.floor(i / 2) + 1).padStart(4, '0')}`,
-      // With `arrivals`, m0002 came to the stored alias shop@: the API names that address by its id.
-      folder, from, from_name: name, to_address_id: arrivals && i === 1 ? id24('ad', 2) : null, tag: TAGS[i % TAGS.length] ?? null,
+      mailbox_id: mb, message_id: `m${String(i + 1).padStart(4, '0')}`, thread_id: `t${String(FRAMES ? Math.floor(i / 2) + 1 : i || 1).padStart(4, '0')}`,
+      // With `arrivals`, m0002 came to the stored alias signups@: the API names that address by its id.
+      folder, from, from_name: name, to_address_id: arrivals && i === 1 ? id24('ad', 2) : null, tag: FRAMES ? TAGS[i % TAGS.length] ?? null : null,
       // The two emails of a conversation share its subject.
-      subject: SUBJECTS[Math.floor(i / 2) % SUBJECTS.length], snippet: 'Hello Ada, here is the update you asked for. Everything is ready on our side.',
-      received_at: NOW - i * 47 * MIN, size: 4200 + i * 31, unread: i % 3 === 0, flagged: i % 9 === 0, has_attachments: i % 4 === 1,
+      subject: seen?.subject ?? SUBJECTS[Math.floor(i / 2) % SUBJECTS.length], snippet: seen?.snippet ?? 'Hello Ada, here is the update you asked for. Everything is ready on our side.',
+      received_at: NOW - i * 47 * MIN, size: 4200 + i * 31, unread: FRAMES ? i % 3 === 0 : PREVIEW_UNREAD.has(i), flagged: i % 9 === 0, has_attachments: seen ? i % 10 === 5 : i % 4 === 1,
       verified_hoody_sender: from.endsWith('@hoody.email'), send_id: folder === 'sent' ? id24('5e', i + 1) : null, trashed_at: folder === 'trash' ? NOW - DAY : null,
       recipients: recipientsOf(`m${String(i + 1).padStart(4, '0')}`, folder, arrivals),
     });
@@ -211,7 +265,7 @@ const CONVO_DETAIL: Readonly<Record<string, W>> = {
   m0917: { text: 'Small change: we start at 10:00 instead of 9:30. Same room.\n\nLab', has_html: false, remote_resources: 0, sender_flags: [], codes: [], links: [] },
   m0920: {
     text: Array.from({ length: 14 }, (_, i) => `Step ${i + 1}. Everything you need to get started with Hoody Email: your address, your first rules, and how to send from your own domain.`).join('\n\n'),
-    has_html: true, remote_resources: 3, sender_flags: [], codes: [], links: ['https://acme.example.test/orders/1042'],
+    has_html: true, remote_resources: 3, sender_flags: [], codes: [], links: ['https://acme.example.test/invoices/1042'],
   },
 };
 
@@ -225,11 +279,11 @@ function detailOf(m: W, headers: boolean, o: Opts = {}, own: { primary: string; 
   const crafted = o.craftedReply && first
     ? { from: 'x@evil.example', reply_to: 'ceo@corp.example', to: [own.primary, 'x@evil.example'], cc: [`${USER}+promo@${PD_MAIN.name}`, 'dup@example.test', 'DUP@example.test', 'cc2@example.test'] }
     : {};
-  const caught = o.catchAllReply && first ? `shop-x@${SUB.domain_name}` : null;
+  const caught = o.catchAllReply && first ? `signups-x@${SUB.domain_name}` : null;
   const toAll = !caught || !o.catchAllToAll ? {}
     : o.catchAllToAll === 'alone' ? { to: [caught], cc: [] }
-    : { to: [caught.toUpperCase(), 'bob@example.test'], cc: [`shop-x+news@${SUB.domain_name}`, 'carol@example.test'] };
-  const arrived = o.arrivalReply && first ? { address: `shop@${SUB.domain_name}`, address_id: id24('ad', 2), source: 'arrival' } : null;
+    : { to: [caught.toUpperCase(), 'bob@example.test'], cc: [`signups-x+news@${SUB.domain_name}`, 'carol@example.test'] };
+  const arrived = o.arrivalReply && first ? { address: `signups@${SUB.domain_name}`, address_id: id24('ad', 2), source: 'arrival' } : null;
   const newer = o.oldApi ? {} : {
     delivered_to: caught,
     reply_from: arrived ?? (caught ? { address: caught, address_id: null, source: 'catch_all' } : { address: own.primary, address_id: own.primaryId, source: 'primary' }),
@@ -237,24 +291,33 @@ function detailOf(m: W, headers: boolean, o: Opts = {}, own: { primary: string; 
     // The server could not work out the reply's From: none is named, and the answer says so.
     ...(o.replyFromUnknown && first ? { reply_from: null, reply_from_unavailable: true } : {}),
   };
+  const seen = FRAMES ? undefined : [PREVIEW_EARLIER, PREVIEW_HELD, PREVIEW_SPAM, ...PREVIEW, ...PREVIEW_SENT].find((x) => x.subject === m.subject && x.snippet === m.snippet);
+  const shown: W = seen ? {
+    text: seen.text, codes: seen.code ? [seen.code] : [], links: seen.link ? [seen.link] : [], sender_flags: seen.sender === 'false' ? ['brand_non_hoody', 'dmarc_fail'] : [],
+    ...(m.folder === 'sent' ? { to: (m.recipients as { addresses: string[] } | null)?.addresses ?? [] } : {}),
+    verdicts: { ...(seen.sender === 'unproven' ? { spf: 'none', dkim: 'none', dmarc: 'none' } : seen.sender === 'false' ? { spf: 'softfail', dkim: 'none', dmarc: 'fail' } : { spf: 'pass', dkim: 'pass', dmarc: 'pass' }), spam: m.folder === 'spam' ? 'spam' : 'clean', ai: seen.subject === PREVIEW_HELD.subject ? 'quarantine' : 'keep', hook: 'none' },
+    ...(seen.subject === PREVIEW_HELD.subject ? { verdict_reasons: ['ai: "It asks for a key, and the sender never wrote before."'] } : {}),
+    ...(hasAtt ? { attachments: [{ attachment_id: 'a1', filename: 'export.log', content_type: 'text/plain', size: 18_211, risk: 'none', inline: false }] } : {}),
+  } : {};
   return {
     ...m,
     to: (o.arrivals && m.folder !== 'sent' ? ARRIVALS[String(m.message_id)] : undefined) ?? [`${USER}@${PD_MAIN.name}`], cc: [], reply_to: null, rfc_message_id: `<${String(m.message_id)}@example.test>`, in_reply_to: null,
-    text: `Hello Ada,\n\nHere is the update you asked for. Your code is 482913.\n\nSee https://acme.example.test/orders/1042 for the details.\n\nThanks,\n${String(m.from_name ?? '')}`,
-    has_html: i % 2 === 1 && !o.oddAttachment, remote_resources: i % 2 === 1 && !o.oddAttachment ? 3 : 0,
+    text: `Hello Ada,\n\nHere is the update you asked for. Your code is 482913.\n\nSee https://acme.example.test/invoices/1042 for the details.\n\nThanks,\n${String(m.from_name ?? '')}`,
+    has_html: FRAMES && i % 2 === 1 && !o.oddAttachment, remote_resources: FRAMES && i % 2 === 1 && !o.oddAttachment ? 3 : 0,
     attachments: hasAtt ? [{ attachment_id: 'a1', filename: o.oddAttachment ? `${'a'.repeat(130)}.exe` : 'invoice-october.pdf', content_type: 'application/pdf', size: 84_211, risk: 'none', inline: false }] : [],
     verdicts: { spf: 'pass', dkim: 'pass', dmarc: i % 7 === 3 ? 'fail' : 'pass', spam: m.folder === 'spam' ? 'spam' : 'clean', ai: o.decided && first ? o.decided.ai : 'not_run', hook: o.decided && first ? o.decided.hook : 'none' },
     verdict_reasons: m.folder === 'spam' ? ['Looks like bulk mail you did not ask for.'] : [],
-    sender_flags: i % 7 === 3 ? ['display_name_mismatch', 'dmarc_fail'] : i % 11 === 5 ? ['first_contact'] : [], codes: i % 10 === 2 ? ['482913'] : [], links: ['https://acme.example.test/orders/1042'],
+    sender_flags: i % 7 === 3 ? ['display_name_mismatch', 'dmarc_fail'] : i % 11 === 5 ? ['first_contact'] : [], codes: i % 10 === 2 ? ['482913'] : [], links: ['https://acme.example.test/invoices/1042'],
     encrypted: false, purge_at: m.folder === 'trash' ? NOW + 29 * DAY : null,
+    ...shown,
     ...(headers ? { headers: [['Received', 'from mx1.example.test'], ['Message-ID', `<${String(m.message_id)}@example.test>`]] } : {}),
     ...newer,
     // With `arrivals`, as the API answers them: the address it was delivered to is lower case and without its +tag; a
     // catch-all name is also the reply's From (no stored address: no id); the alias is the reply's From by its id.
     ...(o.arrivals && !o.oldApi ? ({
-      m0002: { delivered_to: `shop@${SUB.domain_name}`, reply_from: { address: `shop@${SUB.domain_name}`, address_id: id24('ad', 2), source: 'arrival' } },
+      m0002: { delivered_to: `signups@${SUB.domain_name}`, reply_from: { address: `signups@${SUB.domain_name}`, address_id: id24('ad', 2), source: 'arrival' } },
       m0003: { delivered_to: `hello-desk@${SUB.domain_name}`, reply_from: { address: `hello-desk@${SUB.domain_name}`, address_id: null, source: 'catch_all' } },
-      m0004: { delivered_to: 'orders@ada.example.test', reply_from: { address: 'orders@ada.example.test', address_id: null, source: 'catch_all' } },
+      m0004: { delivered_to: 'alerts@ada.example.test', reply_from: { address: 'alerts@ada.example.test', address_id: null, source: 'catch_all' } },
       m0007: { delivered_to: `notes@${SUB.domain_name}`, reply_from: { address: `notes@${SUB.domain_name}`, address_id: null, source: 'catch_all' } },
     } as Record<string, W>)[String(m.message_id)] ?? {} : {}),
     ...(o.ccFirst && first ? { cc: ['lee@lab.example.test'] } : {}),
@@ -280,7 +343,7 @@ export const usageItems = (o: { sendsUsed?: number; mailboxesUsed?: number; mail
     { key: 'max_custom_domains', kind: 'count', max: 5, ...used('max_custom_domains', 2) },
     { key: 'catch_all_allowed', kind: 'feature', allowed: true },
     { key: 'plus_addressing_allowed', kind: 'feature', allowed: true },
-    { key: 'max_aliases', kind: 'count', max: o.zeroAliases ? 0 : 100, ...used('max_aliases', 4) },
+    { key: 'max_aliases', kind: 'count', max: o.zeroAliases ? 0 : 100, ...used('max_aliases', 2) },
     { key: 'max_throwaways', kind: 'count', max: 300, ...used('max_throwaways', 61) },
     { key: 'throwaways_per_day', kind: 'daily', max: 100, ...used('throwaways_per_day', 2) },
     { key: 'sending_mode', kind: 'enum', value: o.mode ?? 'full' },
@@ -305,6 +368,31 @@ export const usageItems = (o: { sendsUsed?: number; mailboxesUsed?: number; mail
     { key: 'auto_reply_allowed', kind: 'feature', allowed: true },
     { key: 'sharing_allowed', kind: 'feature', allowed: true },
   ];
+};
+
+/** An account with a whole server, as the API gives it (plan `bare_metal`): the usage
+ *  items with that plan's limits, the counts as they were. */
+const WHOLE_SERVER: Readonly<Record<string, number>> = {
+  max_mailboxes: 100, max_base_addresses: 10, max_custom_domains: 50, max_aliases: 1000, max_throwaways: 3000, throwaways_per_day: 500,
+  sends_per_account_per_day: 2000, sends_per_mailbox_per_day: 1000, recipients_per_message: 50, storage_per_mailbox_mb: 10240, storage_per_account_mb: 102400,
+  max_hooks: 100, hook_calls_per_day: 100000, ai_filter_calls_per_day: 10000, max_forward_destinations: 10, forwards_per_day: 1000, mail_cache_mb: 2048,
+};
+const wholeServerItems = (): W[] => usageItems().map((it) => {
+  const max = WHOLE_SERVER[it.key as string];
+  if (max === undefined) return it;
+  const { effective_max: _start, ramp_next_at: _next, ...rest } = it;
+  return { ...rest, max };
+});
+
+/** The counts of the usage items, taken from the lists the pages show, so Usage and a page never disagree. An item without a count
+ *  (a key limited to one realm) stays without. */
+const countedItems = (items: W[], w: Pick<World, 'addresses' | 'domains' | 'hooks' | 'destinations'>): W[] => {
+  const addresses = (is: (a: W) => boolean): number => w.addresses.filter(is).length;
+  const counts: Readonly<Record<string, number>> = {
+    max_base_addresses: addresses((a) => a.domain === 'base'), max_aliases: addresses((a) => a.kind === 'alias'), max_throwaways: addresses((a) => a.kind === 'throwaway'),
+    max_custom_domains: w.domains.length, max_hooks: w.hooks.length, max_forward_destinations: w.destinations.length,
+  };
+  return items.map((it) => { const n = counts[it.key as string]; return it.used === undefined || n === undefined ? it : { ...it, used: n }; });
 };
 
 /** What a plan below the paid ones changes in the usage items, as the API answers them: `no_server` is the receiving plan
@@ -365,6 +453,8 @@ export const tierItems = (tier: 'no_server' | 'free', o: { mailboxesUsed?: numbe
 };
 
 export interface Opts {
+  /** The account has a whole server: the plan `bare_metal` with its limits. */
+  readonly wholeServer?: boolean;
   /** The first email's AI filter and webhook decisions (the API's words: keep, spam, quarantine, delete, wake). */
   readonly decided?: { readonly ai: string; readonly hook: string };
   /** Fields laid over the first email's detail (m0001), as the API would answer them. */
@@ -401,7 +491,7 @@ export interface Opts {
   readonly pausedForAll?: boolean;
   /** Ada's work mailbox is being deleted: it can be restored for six more days. */
   readonly workDeleting?: boolean;
-  /** An editor with no mailbox of their own: only the shared orders@ mailbox (Work on). Use with `editor` (its mail reads as the main mailbox's). */
+  /** An editor with no mailbox of their own: only the shared alerts@ mailbox (Work on). Use with `editor` (its mail reads as the main mailbox's). */
   readonly sharedOnly?: boolean;
   /** The account is frozen: mail reads, writes are off. */
   readonly frozen?: boolean;
@@ -440,9 +530,9 @@ export interface Opts {
   /** With `catchAllReply`: the catch-all name is also in m0001's To beside another person, and in its Cc with a +tag
    *  ('alone': the catch-all name is m0001's only To, and there is no Cc). */
   readonly catchAllToAll?: boolean | 'alone';
-  /** m0001 came to the stored alias shop@ (the reply's From is that address, by its id). */
+  /** m0001 came to the stored alias signups@ (the reply's From is that address, by its id). */
   readonly arrivalReply?: boolean;
-  /** Received mail reached Ada elsewhere than her main address: m0002 (+shop) her alias shop@ as shop+shop@, m0003 a
+  /** Received mail reached Ada elsewhere than her main address: m0002 (+signups) her alias signups@ as signups+signups@, m0003 a
    *  catch-all name on her subdomain, m0004 a catch-all name on ada.example.test (whose catch-all is then on, to her main
    *  mailbox), m0006 a list address on another domain first and hers second, m0007 (+github) a +tag form of a catch-all
    *  name on her subdomain; m0001 (+github) came to her main address's +github form. The catch-all ones name the address
@@ -460,7 +550,7 @@ export interface Opts {
   readonly oddAttachment?: boolean;
   /** m0001 carries one file under this name (as it came, any characters). */
   readonly forwardFileName?: string;
-  /** m0001's detail is in the shared mailbox (orders@). */
+  /** m0001's detail is in the shared mailbox (alerts@). */
   readonly sharedMessage?: boolean;
   /** m0001 is 30 MB, over a 25 MB plan's size limit. */
   readonly bigOriginal?: boolean;
@@ -488,22 +578,24 @@ const ownerReduced = (d: W): W => ({ id: d.id, name: d.name, state: d.state, cat
 function freshWorld(o: Opts): World {
   // A domain the realm host answers is one of that realm's (the API checks the membership); elsewhere they are in none.
   const domainRealms: string[] = o.reducedDomains ? [REALM] : [];
-  const mailboxes =o.empty || o.noAccount ? [] : o.sharedOnly ? [
-    mailbox(MB_SHARED, `orders@${PD_TWO.name}`, { display_name: 'Orders', role: 'edit', realm_ids: [REALM], project_id: PROJECT_SHARED }),
+  const planned = o.empty || o.noAccount ? [] : o.sharedOnly ? [
+    mailbox(MB_SHARED, `alerts@${PD_TWO.name}`, { display_name: 'Alerts', role: 'edit', realm_ids: [REALM], project_id: PROJECT_SHARED }),
   ] : o.solo ? [
     mailbox(MB_MAIN, `${USER}@${PD_MAIN.name}`, { is_default: true, unread: { inbox: 2, held: 1, spam: 1 } }),
   ] : [
     mailbox(MB_MAIN, `${USER}@${PD_MAIN.name}`, { is_default: true, subdomain: SUB, unread: { inbox: 2, held: 1, spam: 1 } }),
     mailbox(MB_WORK, `work@${SUB.domain_name}`, { display_name: 'Ada at work', unread: { inbox: 1, held: 0, spam: 0 }, storage: { used_bytes: o.near ? 1_990_000_000 : 64_000_000, max_bytes: 2048 * 1024 * 1024, as_of: NOW }, ...(o.workDeleting ? { state: 'deleting', restore_until: NOW + 6 * DAY, restorable: true } : {}) }),
-    mailbox(MB_SHARED, `orders@${PD_TWO.name}`, { display_name: 'Orders', role: o.member ? 'read' : o.editor ? 'edit' : 'owner', realm_ids: [REALM], project_id: o.shared || o.member ? PROJECT_SHARED : null }),
+    mailbox(MB_SHARED, `alerts@${PD_TWO.name}`, { display_name: 'Alerts', role: o.member ? 'read' : o.editor ? 'edit' : 'owner', realm_ids: [REALM], project_id: o.shared || o.member ? PROJECT_SHARED : null }),
   ];
+  // The plan's size of a mailbox stands on the mailbox itself: Usage, the lists and its own page read the same number.
+  const mailboxes = o.wholeServer ? planned.map((m) => ({ ...m, storage: { ...(m.storage as W), max_bytes: WHOLE_SERVER.storage_per_mailbox_mb! * 1024 * 1024 } })) : planned;
   const everyAddress: W[] = o.empty || o.noAccount ? [] : [
     { id: id24('ad', 1), mailbox_id: MB_MAIN, address: `${USER}@${PD_MAIN.name}`, domain: 'base', platform_domain_id: PD_MAIN.id, domain_id: null, kind: 'primary', generated: false, note: null, state: 'active', expires_at: null, created_at: NOW - 40 * DAY },
-    { id: id24('ad', 2), mailbox_id: MB_MAIN, address: `shop@${SUB.domain_name}`, domain: 'subdomain', platform_domain_id: PD_MAIN.id, domain_id: null, kind: 'alias', generated: false, note: 'Shopping', state: 'active', expires_at: null, created_at: NOW - 20 * DAY },
+    { id: id24('ad', 2), mailbox_id: MB_MAIN, address: `signups@${SUB.domain_name}`, domain: 'subdomain', platform_domain_id: PD_MAIN.id, domain_id: null, kind: 'alias', generated: false, note: 'Sign-ups', state: 'active', expires_at: null, created_at: NOW - 20 * DAY },
     { id: id24('ad', 3), mailbox_id: MB_MAIN, address: `quiet-otter-4821@${SUB.domain_name}`, domain: 'subdomain', platform_domain_id: PD_MAIN.id, domain_id: null, kind: 'throwaway', generated: true, note: 'Newsletter sign-up', state: 'active', expires_at: NOW + 6 * DAY, created_at: NOW - DAY },
     { id: id24('ad', 4), mailbox_id: MB_WORK, address: `invoices@${SUB.domain_name}`, domain: 'subdomain', platform_domain_id: PD_MAIN.id, domain_id: null, kind: 'alias', generated: false, note: null, state: 'paused', expires_at: null, created_at: NOW - 9 * DAY },
     // The shared mailbox's own address: with it the mailbox's PGP keys can be added for an address, as on a real account.
-    { id: id24('ad', 5), mailbox_id: MB_SHARED, address: `orders@${PD_TWO.name}`, domain: 'base', platform_domain_id: PD_TWO.id, domain_id: null, kind: 'primary', generated: false, note: null, state: 'active', expires_at: null, created_at: NOW - 30 * DAY },
+    { id: id24('ad', 5), mailbox_id: MB_SHARED, address: `alerts@${PD_TWO.name}`, domain: 'base', platform_domain_id: PD_TWO.id, domain_id: null, kind: 'primary', generated: false, note: null, state: 'active', expires_at: null, created_at: NOW - 30 * DAY },
     // Sixty sign-up throwaways (more than one page of the table).
     ...manyNames(60, 7).map((n, i) => ({
       id: id24('ad', 100 + i), mailbox_id: MB_MAIN, address: `${n.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${4100 + i}@${SUB.domain_name}`, domain: 'subdomain', platform_domain_id: PD_MAIN.id, domain_id: null,
@@ -521,6 +613,11 @@ function freshWorld(o: Opts): World {
     addresses,
     messages: o.empty || o.noAccount ? [] : [...(o.conversations ? convoMessages() : []), ...makeMessages(120, o.arrivals === true)].filter((m) => !o.solo || m.mailbox_id === MB_MAIN),
     sends: o.empty ? [] : [
+      // The preview's first two Sent emails: one delivered, one that still waits at an address.
+      ...(FRAMES || o.aiQuota ? [] : [
+        { id: id24('5e', 12), mailbox_id: MB_MAIN, kind: 'compose', state: 'sent', unconfirmed: false, block_reason: null, recipient_count: 1, size_bytes: 4_500, created_at: NOW - 9 * HOUR, updated_at: NOW - 9 * HOUR, recipients: [{ idx: 0, role: 'to', domain: 'acme.example.test', status: 'sent', internal: false, smtp_enhanced: '2.0.0', attempts: 1, next_attempt_at: null, address: 'billing@acme.example.test' }] },
+        { id: id24('5e', 23), mailbox_id: MB_MAIN, kind: 'compose', state: 'deferred', unconfirmed: false, block_reason: null, recipient_count: 2, size_bytes: 4_500, created_at: NOW - 17 * HOUR, updated_at: NOW - 30 * MIN, recipients: [{ idx: 0, role: 'to', domain: 'acme.example.test', status: 'sent', internal: false, smtp_enhanced: '2.0.0', attempts: 1, next_attempt_at: null, address: 'team@acme.example.test' }, { idx: 1, role: 'to', domain: 'lab.example.test', status: 'deferred', internal: false, smtp_enhanced: '4.2.0', attempts: 2, next_attempt_at: NOW + 20 * MIN, address: 'lee@lab.example.test' }] },
+      ]),
       { id: id24('5e', 11), mailbox_id: MB_MAIN, kind: 'compose', state: 'sent', unconfirmed: false, block_reason: null, recipient_count: 1, size_bytes: 5_200, created_at: NOW - 2 * HOUR, updated_at: NOW - 2 * HOUR, recipients: [{ idx: 0, role: 'to', domain: 'acme.example.test', status: 'sent', internal: false, smtp_enhanced: '2.0.0', attempts: 1, next_attempt_at: null, address: 'billing@acme.example.test' }] },
       { id: id24('5e', 22), mailbox_id: MB_MAIN, kind: 'reply', state: 'deferred', unconfirmed: false, block_reason: null, recipient_count: 1, size_bytes: 3_900, created_at: NOW - HOUR, updated_at: NOW - 30 * MIN, recipients: [{ idx: 0, role: 'to', domain: 'lab.example.test', status: 'deferred', internal: false, smtp_enhanced: '4.2.0', attempts: 2, next_attempt_at: NOW + 20 * MIN, address: 'reports@lab.example.test' }] },
       // The first Sent email's send, refused by the AI filter's daily allowance (state sendAiQuota).
@@ -533,13 +630,14 @@ function freshWorld(o: Opts): World {
       // (news.example.test); failing (was active, a record went missing) and suspended are the domainFailing and
       // domainSuspended states.
       { id: id24('d0', 1), name: 'ada.example.test', name_unicode: 'ada.example.test', state: o.domainSuspended ? 'suspended' : o.domainFailing ? 'failing' : 'active', review: null, mx_state: o.domainFailing ? 'missing' : 'ok', dkim_state: 'ok', catch_all_enabled: o.arrivals === true, catch_all_mailbox_id: o.arrivals === true ? MB_MAIN : null, realm_ids: domainRealms, last_check_at: NOW -HOUR, next_check_at: NOW + 23 * HOUR, created_at: NOW - 30 * DAY, revision: 3 },
-      { id: id24('d0', 2), name: 'shop.example.test', name_unicode: 'shop.example.test', state: 'pending_proof', review: null, mx_state: 'missing', dkim_state: 'missing', catch_all_enabled: false, catch_all_mailbox_id: null, realm_ids: domainRealms, last_check_at: NOW -10 * MIN, next_check_at: NOW + 50 * MIN, created_at: NOW - DAY, revision: 1 },
+      { id: id24('d0', 2), name: 'my-app.example.test', name_unicode: 'my-app.example.test', state: 'pending_proof', review: null, mx_state: 'missing', dkim_state: 'missing', catch_all_enabled: false, catch_all_mailbox_id: null, realm_ids: domainRealms, last_check_at: NOW -10 * MIN, next_check_at: NOW + 50 * MIN, created_at: NOW - DAY, revision: 1 },
       { id: id24('d0', 3), name: 'mail.example.test', name_unicode: 'mail.example.test', state: 'verified', review: null, mx_state: 'missing', dkim_state: 'ok', catch_all_enabled: false, catch_all_mailbox_id: null, realm_ids: domainRealms, last_check_at: NOW -2 * HOUR, next_check_at: NOW + 4 * HOUR, created_at: NOW - 3 * DAY, revision: 2 },
       { id: id24('d0', 4), name: 'news.example.test', name_unicode: 'news.example.test', state: 'verified', review: null, mx_state: 'ok', dkim_state: 'missing', catch_all_enabled: false, catch_all_mailbox_id: null, realm_ids: domainRealms, last_check_at: NOW -30 * MIN, next_check_at: NOW + 30 * MIN, created_at: NOW - 2 * DAY, revision: 2 },
     ],
     hooks: o.empty ? [] : [
+      ...(FRAMES ? [] : [{ id: id24('40', 3), kind: 'incoming', target_kind: 'computer', url: null, computer_id: fixtureWorld.computers[0]!.id, port: 3000, path: '/mail', mailbox_ids: [MB_MAIN], timeout_ms: 5000, on_timeout: 'spam', state: 'active', pause_reason: null, fail_streak: 0, secret_last4: 'h2Lm', created_at: NOW - 12 * DAY, updated_at: NOW - 12 * DAY }]),
       { id: id24('40', 1), kind: 'incoming', target_kind: 'external', url: 'https://hooks.example.test/mail', computer_id: null, port: null, path: null, mailbox_ids: [], timeout_ms: 5000, on_timeout: 'spam', state: 'active', pause_reason: null, fail_streak: 0, secret_last4: 'k3Qz', created_at: NOW - 9 * DAY, updated_at: NOW - 9 * DAY },
-      { id: id24('40', 2), kind: 'incoming_strict', target_kind: 'computer', url: null, computer_id: fixtureWorld.computers[0]!.id, port: 8080, path: '/mail', mailbox_ids: [MB_WORK], timeout_ms: 3000, on_timeout: 'tempfail', state: 'paused', pause_reason: 'target_gone', fail_streak: 0, secret_last4: 'P9aa', created_at: NOW - 3 * DAY, updated_at: NOW - DAY },
+      { id: id24('40', 2), kind: 'incoming_strict', target_kind: 'computer', url: null, computer_id: id24('c0', 99) /* gone: no computer has this id */, port: 8080, path: '/mail', mailbox_ids: [MB_WORK], timeout_ms: 3000, on_timeout: 'tempfail', state: 'paused', pause_reason: 'target_gone', fail_streak: 0, secret_last4: 'P9aa', created_at: NOW - 3 * DAY, updated_at: NOW - DAY },
     ],
     deliveries: Array.from({ length: 8 }, (_, i) => ({ delivery_id: id24('dd', i + 1), at: NOW - i * HOUR, outcome: i === 2 ? 'timeout' : 'ok', http_status: i === 2 ? null : 200, latency_ms: 120 + i * 7, decision: 'keep', message_ref: null, attempt: 1, test: i === 0 })),
     rules: o.empty ? [] : [
@@ -639,12 +737,15 @@ export function world(o: Opts = {}): FixtureRule[] {
     if (qy.tag) ms = ms.filter((m) => m.tag === qy.tag);
     if (qy.unread === 'true') ms = ms.filter((m) => m.unread === true);
     if (qy.has_attachments === 'true') ms = ms.filter((m) => m.has_attachments === true);
+    if (qy.from) ms = ms.filter((m) => `${String(m.from)} ${String(m.from_name)}`.toLowerCase().includes(qy.from!.toLowerCase()));
+    if (qy.since) ms = ms.filter((m) => Number(m.received_at) >= Number(qy.since));
+    if (qy.before) ms = ms.filter((m) => Number(m.received_at) < Number(qy.before));
     if (qy.q) ms = ms.filter((m) => `${String(m.subject)} ${String(m.from)} ${String(m.from_name)}`.toLowerCase().includes(qy.q!.toLowerCase()));
     return ms;
   };
   const summary = () => {
     // A shared-only editor's summary lists none of theirs, as the API's (it counts the person's own mailboxes).
-    const mbs = visible().filter((m) => !o.sharedOnly || m.role === 'owner').map((m) => ({ id: m.id, address: m.address, unread: m.unread }));
+    const mbs = visible().filter((m) => !o.sharedOnly || m.role === 'owner').map((m) => ({ id: m.id, address: m.address, unread: FRAMES ? m.unread : { ...(m.unread as W), held: w.messages.filter((x) => x.mailbox_id === m.id && x.folder === 'held').length } }));
     return {
       mailboxes: mbs, unread_total: mbs.reduce((n, m) => n + Number((m.unread as W).inbox), 0), sending_state: o.suspended || o.pausedForAll ? 'held' : 'ok',
       forwarding_paused: o.fwdPaused === true || o.pausedForAll === true, domains_failing: o.domainFailing ? 1 : 0, poll_seconds: 60, ...(o.realmLimited ? {} : { sends_today: 12, sends_max: 100 }),
@@ -668,14 +769,14 @@ export function world(o: Opts = {}): FixtureRule[] {
       const ownCount = visible().filter((m) => m.role === 'owner').length;
       const lower = o.noServer ? 'no_server' as const : o.freeTier ? 'free' as const : null;
       return ok({
-        ...(o.realmLimited ? {} : { tier: lower ?? 'paid' }), resets_at: NOW + 15 * HOUR,
+        ...(o.realmLimited ? {} : { tier: lower ?? (o.wholeServer ? 'bare_metal' : 'paid') }), resets_at: NOW + 15 * HOUR,
         // The API names the plan that unlocks a limit: on the no-server plan, a free server's for mailboxes and sending.
         items: lower
           ? tierItems(lower, { mailboxesUsed: ownCount, zero: o.noServer === 'zero', noUsed: o.realmLimited === true, sendsUsed: sendsFull ? 5 : o.sendsUsed })
-          : usageItems({ sendsUsed: sendsFull ? 100 : o.sendsUsed, mailboxesUsed: o.mailboxesFull ? 10 : visible().length, mode: o.notEntitled ? 'none' : 'full', forwarding: !o.forwardingOff, noUsed: o.realmLimited === true, noDomains: o.notEntitled === true, zeroAliases: o.zeroAliases }),
+          : countedItems(o.wholeServer ? wholeServerItems() : usageItems({ sendsUsed: sendsFull ? 100 : o.sendsUsed, mailboxesUsed: o.mailboxesFull ? 10 : visible().length, mode: o.notEntitled ? 'none' : 'full', forwarding: !o.forwardingOff, noUsed: o.realmLimited === true, noDomains: o.notEntitled === true, zeroAliases: o.zeroAliases }), w),
         sending: { mode: o.notEntitled || o.noServer ? 'none' : 'full', state: o.suspended || o.pausedForAll ? 'held' : 'ok', ...(o.suspended ? { reason_code: o.holdReason ?? 'auto_bounce' } : o.pausedForAll ? { reason_code: 'kill_switch' } : {}), external_available: true },
         forwarding: { available: o.forwardingOff ? 'off' : 'on' }, hooks: { computer_targets_available: !o.computerHooksOff }, image_proxy: !o.noImageProxy, ai_filter: { available: true },
-        mailboxes: visible().filter((m) => !lower || m.role === 'owner').map((m) => ({ id: m.id, address: m.address, storage_used_bytes: (m.storage as W).used_bytes, storage_max_bytes: (m.storage as W).max_bytes, sends_today: lower === 'free' ? Math.min(4, o.sendsUsed ?? 0) : lower ? 0 : 4, sends_max: lower === 'free' ? 5 : lower ? 0 : 250 })),
+        mailboxes: visible().filter((m) => !lower || m.role === 'owner').map((m) => ({ id: m.id, address: m.address, storage_used_bytes: (m.storage as W).used_bytes, storage_max_bytes: (m.storage as W).max_bytes, sends_today: lower === 'free' ? Math.min(4, o.sendsUsed ?? 0) : lower ? 0 : 4, sends_max: lower === 'free' ? 5 : lower ? 0 : o.wholeServer ? 1000 : 250 })),
       });
     }),
     reply(routes.platformDomains, () => (o.notPilot ? ok({ items: [] }) : ok({ items: [
@@ -695,12 +796,12 @@ export function world(o: Opts = {}): FixtureRule[] {
       if (lp === 'admin' || lp === 'postmaster') return ok({ available: false, reason: 'protected_name' });
       if (lp === 'ada' || w.addresses.some((a) => String(a.address).startsWith(lp + '@'))) return ok({ available: false, reason: 'unavailable' });
       if (lp === 'hoodv') return ok({ available: false, reason: 'lookalike' });
-      if (lp === 'oldshop') return ok({ available: false, reason: 'retired_own' });
+      if (lp === 'oldsignups') return ok({ available: false, reason: 'retired_own' });
       return ok({ available: true });
     }),
     reply(routes.subdomainCheck, (r) => ok(r.query.label === 'taken' ? { available: false, reason: 'unavailable' } : { available: true })),
     // The API reads one mailbox's tags: a read without mailbox_id is refused, as the API does.
-    reply(routes.tags, (r) => (!r.query.mailbox_id ? answers.refused(400, 'VALIDATION_ERROR') : ok({ mailbox_id: r.query.mailbox_id, items: [{ tag: 'github', count: 20 }, { tag: 'shop', count: 20 }, { tag: 'news', count: 20 }], next_cursor: null }))),
+    reply(routes.tags, (r) => (!r.query.mailbox_id ? answers.refused(400, 'VALIDATION_ERROR') : ok({ mailbox_id: r.query.mailbox_id, items: [{ tag: 'github', count: 20 }, { tag: 'signups', count: 20 }, { tag: 'news', count: 20 }], next_cursor: null }))),
     reply(routes.fromCheck, (r) => ok(r.query.local_part === 'billing' ? { sendable: false, reason: 'not_owned' } : { sendable: true, address: `${r.query.local_part ?? USER}@${r.query.domain ?? SUB.domain_name}` })),
     reply(routes.receipt, (r) => {
       const made = w.receipts.get(`${r.query.route ?? ''}:${r.query.key ?? ''}`);
@@ -716,10 +817,15 @@ export function world(o: Opts = {}): FixtureRule[] {
       const ms = list(r);
       const byThread = new Map<string, W[]>();
       for (const m of ms) byThread.set(`${String(m.mailbox_id)}/${String(m.thread_id)}`, [...(byThread.get(`${String(m.mailbox_id)}/${String(m.thread_id)}`) ?? []), m]);
-      const threads = [...byThread.values()].map((g) => ({
-        mailbox_id: g[0]!.mailbox_id, thread_id: g[0]!.thread_id, subject: g[0]!.subject, participants: [...new Set(g.map((m) => String(m.from)))],
-        message_count: g.length, unread_count: g.filter((m) => m.unread === true).length, last_at: g[0]!.received_at, has_attachments: g.some((m) => m.has_attachments === true),
-      }));
+      // As the server answers it: subject and participants from the oldest emails, number, time and files over all folders,
+      // unread in the asked one only. So a conversation with a reply never has its newest email's subject, sender and time.
+      const threads = [...byThread.values()].map((g) => {
+        const all = w.messages.filter((m) => m.mailbox_id === g[0]!.mailbox_id && m.thread_id === g[0]!.thread_id).sort((a, b) => Number(a.received_at) - Number(b.received_at));
+        return {
+          mailbox_id: g[0]!.mailbox_id, thread_id: g[0]!.thread_id, subject: all[0]!.subject, participants: [...new Set(all.map((m) => String(m.from)))],
+          message_count: all.length, unread_count: g.filter((m) => m.unread === true).length, last_at: all[all.length - 1]!.received_at, has_attachments: all.some((m) => m.has_attachments === true),
+        };
+      });
       return ok(page(threads, cur));
     }),
     reply(routes.thread, (r) => {
@@ -1058,7 +1164,10 @@ export function world(o: Opts = {}): FixtureRule[] {
       const rows = w.deliveries.filter((d) => (!r.query.result || d.outcome === r.query.result) && (!r.query.delivery_id || d.delivery_id === r.query.delivery_id));
       // A pending test is answered once it has been read pending.
       w.deliveries = w.deliveries.map((d) => (d.outcome === 'pending' && rows.includes(d) ? { ...d, outcome: o.hookTestFails ? 'connect_error' : 'ok', http_status: o.hookTestFails ? null : 200, latency_ms: 140 } : d));
-      return ok(page(rows, r.query.cursor));
+      // A paused webhook gets nothing: its last delivery came before the pause.
+      const off = w.hooks.find((h) => h.state === 'paused' && r.path.includes(String(h.id)));
+      const back = off ? NOW - Number(off.updated_at) + 5 * MIN : 0;
+      return ok(page(off ? rows.map((d) => (d.outcome === 'pending' || String(d.delivery_id).startsWith('d7') ? d : { ...d, at: Number(d.at) - back })) : rows, r.query.cursor));
     }),
     reply(routes.senderRules, (r) => ok({ items: w.rules.filter((x) => (!r.query.list || x.list === r.query.list) && (!r.query.mailbox_id || x.mailbox_id === r.query.mailbox_id)), next_cursor: null })),
     reply(routes.senderRuleAdd, (r) => {
@@ -1091,7 +1200,7 @@ export function world(o: Opts = {}): FixtureRule[] {
       w.optouts = w.optouts.filter((x) => x.id !== tail(r.path));
       return ok({ id: tail(r.path), removed: true });
     }),
-    reply(routes.aiFilter, (r) => ok({ mailbox_id: tail(r.path, 2), enabled_in: false, enabled_out: false, model: null, rules_in: '', rules_out: '', strict_mode: false, updated_at: null, available: true })),
+    reply(routes.aiFilter, (r) => ok({ mailbox_id: tail(r.path, 2), enabled_in: !FRAMES, enabled_out: false, model: FRAMES ? null : 'hoody-ai/hoody-pro', rules_in: FRAMES ? '' : 'Hold anything that asks for a password or a key.', rules_out: '', strict_mode: false, updated_at: null, available: true })),
     reply(routes.aiFilterSet, (r) => ok({ mailbox_id: tail(r.path, 2), enabled_in: false, enabled_out: false, model: null, rules_in: '', rules_out: '', strict_mode: false, ...(r.body as W), updated_at: NOW, available: true })),
     reply(routes.aiFilterTest, () => ok({ verdict: 'keep', reason: 'A receipt you asked for.' })),
     // `autoReplyMoved`: every read after the first has the newer message, until this page saves its own.
@@ -1193,9 +1302,12 @@ export default defineFixtures({
     unreadWidgets: world({ empty: true, noServer: true }),
     buyer: [...buyerFixtures('buyer'), ...world({ empty: true, noServer: true })],
     eligible: [...buyerFixtures('eligible'), ...world({ empty: true, noServer: true })],
+    inLine: [...buyerFixtures('inLine'), ...world({ empty: true, noServer: true })],
     availabilityUnread: [...buyerFixtures('availabilityUnread'), ...world({ empty: true, noServer: true })],
     /** Three mailboxes (one shared, read level), 120 messages in threads, sends, two offered domains, a custom domain, webhooks, rules, forwarding. */
     many: world(),
+    /** As many, for the joined Hub's one sample account: it has a whole server, so Email has that plan's limits. */
+    world: world({ wholeServer: true }),
     /** As many, with received mail that reached Ada at an alias and at catch-all names (the list's To column, the
      *  Catch-all tag and the reader's "to …"). */
     arrivals: world({ arrivals: true }),
@@ -1238,7 +1350,7 @@ export default defineFixtures({
     fwdPaused: world({ fwdPaused: true }),
     /** A shared mailbox where Ada is a read-level member. */
     memberRead: world({ member: true }),
-    /** Ada's Orders mailbox shared with one of her projects, three people at three levels. */
+    /** Ada's Alerts mailbox shared with one of her projects, three people at three levels. */
     shared: world({ shared: true }),
     /** What a key pinned to one realm is answered: that realm's mailboxes, limits without used counts. The pin itself is
      *  set in realm-key.test.tsx (a pinned fixture session does not settle yet). */
@@ -1296,11 +1408,11 @@ export const stateOpens: Readonly<Record<string, StateOpen>> = {
   limitMailboxes: { path: '/addresses' },
   usageNear: { path: '/usage' },
   domainSuspended: { path: '/domains/d00000000000000000000001' },
-  // shop.example.test, waiting for verification, in the gate's default realm (Personal): the All realms way.
+  // my-app.example.test, waiting for verification, in the gate's default realm (Personal): the All realms way.
   domainReduced: { path: '/domains/d00000000000000000000002', realm: REALM },
   notEntitled: { path: '/usage' },
   memberRead: { path: `/addresses/${MB_SHARED}` },
-  // m0002 reached Ada at her alias shop@: its reader says "to shop@…" under the sender.
+  // m0002 reached Ada at her alias signups@: its reader says "to signups@…" under the sender.
   arrivals: { path: `?sel=${MB_MAIN}%2Ft0001&m=m0002` },
   // m0001's Reply-To is another address: the reply drawer goes there, and says why.
   replyToOther: { path: `?sel=${MB_MAIN}%2Ft0001&reply=${MB_MAIN}%2Fm0001` },

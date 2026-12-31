@@ -1,16 +1,16 @@
  ≡  ▐━┓ HOODY  Scripts  ! AI needs you     ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  ‹ Scripts  Esc
- Order status  ✗ Failing                                                    [⋯]
- /orders/:id  ·  atlas
+ Build status  ✗ Failing                                                    [⋯]
+ /builds/:id  ·  atlas
   Overview   Code   Test   Settings
  ━━━━━━━━━━────────────────────────────────────────────────────────────────────
                                                                               █
  Address pattern                                                              █
  People and programs call your script at this address.                        █
- https://atlas-exec-1.cloud.example.test/orders/:id [copy] ⓘ                  ▀
+ https://atlas-exec-1.cloud.example.test/builds/:id [copy] ⓘ                  ▀
 
  Computer  atlas                         Schedule  None
- File      orders/[id].ts                Key       Protected
+ File      builds/[id].ts                Key       Protected
 
 
  Last 24 hours                                         [Open failures in Logs]

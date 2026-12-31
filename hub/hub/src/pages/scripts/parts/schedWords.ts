@@ -11,6 +11,9 @@ const DAY_KEYS = ['when.day.0', 'when.day.1', 'when.day.2', 'when.day.3', 'when.
 /** The expression as the kit compares it: trimmed, single spaces. */
 export const cronOf = (cron: unknown): string => (typeof cron === 'string' ? cron.trim().replace(/\s+/g, ' ') : '');
 
+/** The words name the hour of the day ("Every day at 8:00"), so a next run within a day needs no second time beside them. */
+export const saysHour = (cron: unknown): boolean => ['daily', 'weekdays', 'weekly', 'monthly'].includes(recognise('exec', cronOf(cron)).k);
+
 export function schedText(t: Translate<typeof strings>, cron: unknown): string | null {
   const e = cronOf(cron);
   if (!e) return null;

@@ -145,11 +145,24 @@ const noRawColor = {
 const BOX_ALLOW = Object.freeze({
   'pages/ai/agents/Tools.tsx': Object.freeze({ boxes: 1, why: "debt: a local filter over the agent's tool checklist (beside its on/off segments), not a DataTable list yet" }),
   'pages/ai/knowledge/skills/Hub.tsx': Object.freeze({ boxes: 1, why: 'a query sent to the remote skill hub on submit, not a filter over loaded rows' }),
+  'pages/ai/parts/PanelChat.tsx': Object.freeze({ boxes: 1, why: 'only hands the words to ChatsMenu, which holds the chats and finds in them; this file has no rows' }),
+  'pages/api/Overview.tsx': Object.freeze({ boxes: 1, why: 'Enter opens the list of endpoints with the words; the overview itself has no rows to filter' }),
   'pages/apps/launch/FindPane.tsx': Object.freeze({ boxes: 1, why: "debt: the launcher catalogue's search over its sectioned groups (recent, agents, GitHub), not a DataTable list" }),
+  'pages/apps/launch/run/AppWay.tsx': Object.freeze({ boxes: 1, why: 'the field that takes the name of an app or a GitHub address: a value of the form, which also picks the way to run it' }),
+  'pages/apps/launch/run/GitHubForm.tsx': Object.freeze({ boxes: 1, why: 'the field that takes a GitHub address or words: a value of the form, not a filter over rows' }),
+  'pages/apps/view.tsx': Object.freeze({ boxes: 2, why: "the shelf's search over the opened apps, the known apps and the GitHub library, and the library page's own: ranked results from three sources" }),
   'pages/board/parts/Picker.tsx': Object.freeze({ boxes: 1, why: "debt: the hand-built picker's combobox input; it goes with the Picker move to the kit PickerPanel" }),
+  'pages/board/parts/TerminalSearch.tsx': Object.freeze({ boxes: 1, why: "words sent to the computer, which searches the terminal's text; the lines found are its answer" }),
+  'pages/bots/one/PhoneList.tsx': Object.freeze({ boxes: 1, why: 'only hands the words to ChatsMenu, which holds the chats and finds in them; this file has no rows' }),
+  'pages/bots/ready/Everyone.tsx': Object.freeze({ boxes: 1, why: 'a question that is answered by the best Bots in order, own and ready-made ones; Enter opens the first, and the words stay in the address' }),
+  'pages/browsers/AddressBar.tsx': Object.freeze({ boxes: 1, why: "the browser's address line: shows where it is and takes where to go, no search over rows" }),
   'pages/computers/parts/RealmsLine.tsx': Object.freeze({ boxes: 1, why: 'a short read-only realm list inside a popover, shown from SEARCH_FROM entries only, not a list page' }),
   'pages/files/Find.tsx': Object.freeze({ boxes: 1, why: 'a file find sent to the computer on submit, not a filter over loaded rows' }),
   'pages/logs/view.tsx': Object.freeze({ boxes: 1, why: "the logs stream's query in the toolbar: read by the server for each source, not a filter over a DataTable's rows" }),
+  'pages/guide/parts/Reference.tsx': Object.freeze({ boxes: 1, why: 'a question about the guide: the answers come from its texts (useAnswers), the parts shown before are no rows it filters' }),
+  'pages/programs/run/Store.tsx': Object.freeze({ boxes: 1, why: 'one search over three sources of tiles (apps, agents, the GitHub library with its own ranking), not one list of rows' }),
+  'pages/support/parts/Desk.tsx': Object.freeze({ boxes: 1, why: 'the question to support: answers take the place of the tickets while it is typed, and New ticket takes its words' }),
+  'pages/tools/Question.tsx': Object.freeze({ boxes: 1, why: 'a question over all tools and settings, answered from the search index; its words stay in the address' }),
 });
 
 /** A file's path relative to hub/src ('pages/x/y.tsx'), or '' outside it. */

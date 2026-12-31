@@ -1,16 +1,16 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Bots                                                                    [Use with your agent]
- Computers             │  Answer requests, follow tasks and choose who can reach your Bots.
- Files                 │
-▌Bots                  │  !  atlas: This computer is stopped.                                       Start this computer
- Email               3 │
- Domains               │  / Search                   Filters (1) ▾                  0 Bots  [↻ Refresh]  View options ▾
- Board                 │
+ Computers             │  Bots control Agents. Write to a Bot, and its agents do the work on your
+ Files                 │  computer.
+▌Bots                  │
+ Email               3 │  !  atlas: This computer is stopped.                                       Start this computer
+ Domains               │
+ Board                 │  / Search                   Filters (1) ▾                  0 Bots  [↻ Refresh]  View options ▾
  Demo                  │
- Vault                 │  · atlas is stopped, so there are no Bots to list
-                       │    [Clear filters]
-On atlas ▾             │
- Programs              │
+ Vault                 │
+                       │  · atlas is stopped, so there are no Bots to list
+On atlas ▾             │    [Clear filters]
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

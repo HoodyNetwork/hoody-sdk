@@ -25,7 +25,7 @@ describe('programs with no computer shown', () => {
     expect(sent).toEqual([]);
   });
 
-  it.each([['stopped', 'cedar', strings['st.title.stopped']], ['paused', 'fjord', 'fjord is paused']])('a %s computer shows its state and its programs are not read (no polling of a daemon that does not run)', async (status, name, title) => {
+  it.each([['stopped', 'cedar', 'cedar is off'], ['paused', 'fjord', 'fjord is paused']])('a %s computer shows its state and its programs are not read (no polling of a daemon that does not run)', async (status, name, title) => {
     const { queryClient: qc } = await renderPage(page);
     const picked = fixtureWorld.computers.find((c) => c.name === name);
     if (picked?.status !== status) throw new Error(`no ${status} ${name}`);

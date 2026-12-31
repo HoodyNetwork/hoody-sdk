@@ -1,6 +1,6 @@
- ▐━┓ HOODY HUB            Programs                               ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  ‹ Programs  Esc
- Computers             │  shards-wide  ● Stopped                                                  [+ Launch an app] [⋯]
+ ▐━┓ HOODY HUB            Programs & apps                        ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Programs & apps  Esc
+ Computers             │  shards-wide  ● Stopped                                                    [+ Open an app] [⋯]
  Files                 │
  Bots                  │  ── At a glance ─────────────────────────────────────────────────────────────────────────────█
  Email               3 │  Kind      Your program                                                                      █
@@ -10,7 +10,7 @@
  Vault                 │                                                                                              █
                        │                                                                                              █
 On atlas ▾             │  ── Ports ──────────────────────────────────────────────────────────────────  Start a port  ─█
-▌Programs              │  0 of 40 ports running                                                                       █
+▌Programs & apps       │  0 of 40 ports running                                                                       █
  Schedules             │  9100 · Not started                                                                       [⋯]█
  Scripts               │    Not running yet                                                                           █
  Logs                  │  9101 · Not started                                                                       [⋯]█

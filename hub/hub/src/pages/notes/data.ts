@@ -2,13 +2,15 @@
 // coreApi (api() to its Notes program). Under the fixture transport (hub:dev, hub:shots, tests) the same hooks
 // answer from fixtures.ts. The rules are in logic.ts, the New note flow in flows.ts.
 import { computerState, containersRoute, coreSource, fixtureModeActive, pageFixtures, stringOrEmpty as str, useComputersAll, wholeFirstPage } from '@core';
+import { aboutEnded } from '@kit/askAboutEnded';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Api, NotesApi } from './api';
 import { coreApi } from './coreApi';
 import { fixtureApiOf } from './fixtureApiSeam';
 import { MAX_COMPUTERS } from './logic';
+import { aboutId } from './parts/noteView';
 import { presentOf } from './remove';
-import type { Computer, Loaded } from './types';
+import type { Computer, Loaded, Section } from './types';
 
 const rec = (x: unknown): Record<string, unknown> => (x && typeof x === 'object' ? (x as Record<string, unknown>) : {});
 
@@ -19,7 +21,7 @@ export function toComputers(raw: unknown): Computer[] {
   for (const r of rows.map(rec)) {
     const id = str(r.id);
     if (!id) continue;
-    out.push({ id, projectId: str(r.project_id), name: str(r.name) || id, ...(str(r.server_name) ? { serverName: str(r.server_name) } : {}), state: computerState(r.status), ...(typeof r.color === 'string' ? { color: r.color } : {}) });
+    out.push({ id, projectId: str(r.project_id), name: str(r.name) || id, ...(str(r.server_name) ? { serverName: str(r.server_name) } : {}), state: computerState(r.status), ...(typeof r.color === 'string' ? { color: r.color } : {}), ...(str(rec(r.server).country) ? { country: str(rec(r.server).country) } : {}) });
   }
   return out;
 }
@@ -93,7 +95,9 @@ export function useLinkedComputer(id: string | undefined, first: readonly Comput
   return { computer: undefined, pending, failed, error: failed ? (all.failed ? all.error : NOT_COMPLETE) : undefined, retry: all.retry };
 }
 
-export const useApi = (): NotesApi => useMemo(() => (fixtureModeActive() ? fixtureApiOf() : coreApi()), []);
+/** The Notes reads outside of a render: for a list that asks for notes only once it is opened. */
+export const notesApi = (): NotesApi => (fixtureModeActive() ? fixtureApiOf() : coreApi());
+export const useApi = (): NotesApi => useMemo(notesApi, []);
 
 /** The computers whose Notes the page reads: the first MAX_COMPUTERS, in the list's order. */
 export const shownOf = (all: readonly Computer[] | undefined): Computer[] => (all ?? []).slice(0, MAX_COMPUTERS);
@@ -114,9 +118,10 @@ const keyOf = (list: readonly Computer[]): string => list.map(readKey).join(',')
 
 /** Whether Notes says that a note the list does not hold is not there: its own "not found" for that very note (presentOf). Read
  *  once for each note opened (`computer` undefined: nothing to ask). No answer, and any other answer, is false: the note's own
- *  page then shows what it has. */
-export function useNoteGone(api: NotesApi, computer: Computer | undefined, nb: string | undefined, id: string): boolean {
+ *  page then shows what it has. `entry`: it is there, and an entry of a table, which this page neither moves nor deletes. */
+export function useNoteGone(api: NotesApi, computer: Computer | undefined, nb: string | undefined, id: string): { gone: boolean; entry: boolean } {
   const [gone, setGone] = useState<string | null>(null);
+  const [entry, setEntry] = useState<string | null>(null);
   const key = computer && nb !== undefined ? `${readKey(computer)}|${nb}|${id}` : null;
   const at = useRef(computer);
   at.current = computer;
@@ -124,10 +129,52 @@ export function useNoteGone(api: NotesApi, computer: Computer | undefined, nb: s
     const c = at.current;
     if (key === null || !c || nb === undefined) return;
     let on = true;
-    void api.present(c, nb, id).then((r) => { if (on && presentOf(r, id) === 'gone') setGone(key); });
+    void api.present(c, nb, id).then((r) => {
+      if (!on) return;
+      const said = presentOf(r, id);
+      if (said === 'there' && r.ok && (r.body as { type?: unknown }).type === 'record') setEntry(key);
+      if (said !== 'gone') return;
+      aboutEnded(aboutId(c.id, id));
+      setGone(key);
+    });
     return () => { on = false; };
   }, [api, key, nb, id]);
-  return key !== null && gone === key;
+  return { gone: key !== null && gone === key, entry: key !== null && entry === key };
+}
+
+export interface Sections {
+  /** A computer's sections by name; undefined while they are not read, or could not be. */
+  of(id: string | undefined): readonly Section[] | undefined;
+  /** One made just now, until the next read has it. */
+  add(c: Computer, section: Section): void;
+}
+
+/** The sections of every computer whose Notes answered, read behind its notes and again with them. */
+export function useSections(shown: readonly Computer[], loads: Readonly<Record<string, Loaded>>, api: Api, enabled: boolean): Sections {
+  const [lists, setLists] = useState<Record<string, { nb: string; list: readonly Section[] }>>({});
+  const readFor = useRef(new Map<string, Loaded>());
+  const alive = useRef(false);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+  useEffect(() => {
+    if (!enabled || !api.sections) return;
+    for (const c of shown) {
+      const l = loads[c.id];
+      if (l?.state !== 'ok' || !l.me || readFor.current.get(c.id) === l) continue;
+      const me = l.me;
+      readFor.current.set(c.id, l);
+      void api.sections(c, me).then((list) => {
+        if (list && alive.current && readFor.current.get(c.id) === l) setLists((p) => ({ ...p, [c.id]: { nb: me.notebookId, list } }));
+      });
+    }
+  }, [shown, loads, api, enabled]);
+  return useMemo(() => ({
+    of: (id) => {
+      const l = id === undefined ? undefined : loads[id];
+      const got = id === undefined ? undefined : lists[id];
+      return got && l?.state === 'ok' && l.me?.notebookId === got.nb ? [...got.list].sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id)) : undefined;
+    },
+    add: (c, section) => setLists((p) => { const was = p[c.id]; return was && !was.list.some((x) => x.id === section.id) ? { ...p, [c.id]: { ...was, list: [...was.list, section] } } : p; }),
+  }), [lists, loads]);
 }
 
 /** Each running computer's Notes, read once when the list arrives and again on request. */

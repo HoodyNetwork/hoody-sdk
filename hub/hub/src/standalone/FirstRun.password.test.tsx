@@ -60,7 +60,7 @@ describe('password sign-in on the one-file Hub', () => {
     await open();
     expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual(['Sign in']);
     expect(screen.getByRole('main')).toBeInTheDocument();
-    expect(document.title).toBe('Sign in — Hoody');
+    expect(document.title).toBe('Sign in · Hoody');
     // The primary is the form's own submit button, the next control after the password field.
     const submit = screen.getByRole('button', { name: /^Sign in$/ });
     expect(submit.closest('form')).toBe(screen.getByLabelText(/^Password/).closest('form'));
@@ -302,7 +302,7 @@ describe('password sign-in on the one-file Hub', () => {
     await press(/^Other ways to sign in/);
     await press(/^Use an access key$/);
     expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual(['Sign in with an access key']);
-    expect(document.title).toBe('Sign in with an access key — Hoody');
+    expect(document.title).toBe('Sign in with an access key · Hoody');
     expect(screen.queryByLabelText(/^Password/)).toBeNull();
     expect(screen.getByLabelText(/^Access key/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^Check the key$/ })).toHaveAttribute('type', 'submit');

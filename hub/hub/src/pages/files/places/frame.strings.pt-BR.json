@@ -1,4 +1,5 @@
 {
+  "show.columns": "Colunas",
   "to.copy": "Copiar para…",
   "to.move": "Mover para…",
   "to.copyTitle": "Copiar {{name}} para qual pasta?",
@@ -9,6 +10,8 @@
   "to.moveMany_one": "Mover {{count}} item para qual pasta?",
   "to.moveMany_many": "Mover {{count}} de itens para qual pasta?",
   "to.moveMany_other": "Mover {{count}} itens para qual pasta?",
+  "to.choose": "Escolher {{name}}",
+  "to.chooseNone": "Escolher",
   "to.here": "Já está nesta pasta. Abra outra.",
   "to.inside": "Uma pasta não pode ir para dentro dela mesma. Abra outra.",
   "to.deep": "Esta pasta está em um nível profundo demais para receber algo. Abra outra.",
@@ -20,9 +23,19 @@
   "odd.lossy": "O nome tem um caractere corrompido.",
   "odd.title": "Não dá para abrir aqui",
   "odd.name": "O Hub não consegue abrir nomes com {{sign}}.",
-  "odd.alias": "O programa de arquivos interpreta o nome como um comando.",
+  "odd.alias": "O Hub não consegue abrir uma pasta com este nome.",
   "odd.deep": "Está a mais de 8 pastas de profundidade, fundo demais para abrir aqui.",
   "odd.long": "O caminho é longo demais para abrir aqui.",
   "odd.rename": "Renomear em um terminal",
-  "odd.outside": "Abrir em uma guia própria"
+  "odd.outside": "Abrir em uma guia própria",
+  "odd.tab": "Nova guia",
+  "made.copied": "{{name}} copiado para {{folder}}",
+  "made.moved": "{{name}} movido para {{folder}}",
+  "made.copiedMany_one": "{{count}} item copiado para {{folder}}",
+  "made.copiedMany_many": "{{count}} itens copiados para {{folder}}",
+  "made.copiedMany_other": "{{count}} itens copiados para {{folder}}",
+  "made.movedMany_one": "{{count}} item movido para {{folder}}",
+  "made.movedMany_many": "{{count}} itens movidos para {{folder}}",
+  "made.movedMany_other": "{{count}} itens movidos para {{folder}}",
+  "made.open": "Abrir pasta"
 }

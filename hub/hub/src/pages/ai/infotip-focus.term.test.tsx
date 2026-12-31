@@ -19,8 +19,8 @@ const loops = () => s!.errors.filter((e) => e.includes('Maximum update depth'));
 test('AI agents: Tab through every InfoTip in the list; each shows its tip, keeps the focus, no update loop', async () => {
   s = await renderPage({ page: 'ai', cols: 120, rows: 40 });
   await s.settle();
-  for (let i = 0; i < 160 && !(focused()?.role === 'link' && focused()?.name === 'Agents'); i++) await s.keys.press('tab');
-  expect(focused()?.name).toBe('Agents');
+  for (let i = 0; i < 160 && !(focused()?.role === 'link' && focused()?.name === 'Agent roles'); i++) await s.keys.press('tab');
+  expect(focused()?.name).toBe('Agent roles');
   await s.keys.press('enter');
   await s.settle();
   const tips = new Set<string>();

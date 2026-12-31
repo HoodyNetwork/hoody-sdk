@@ -1,0 +1,12 @@
+{
+  "work": "IA et Bots",
+  "schedules": "Planifications",
+  "browsers": "Navigateurs",
+  "programs": "Programmes",
+  "vms": "VM",
+  "scripts": "Scripts",
+  "moreSchedules": "Il y en a peut-être d’autres. Certaines planifications n’ont pas pu être lues.",
+  "morePrograms": "Il y en a peut-être d’autres. Ouvrez l’ordinateur pour voir tout ce qui est en cours d’exécution.",
+  "manage": "Paramètres et accès",
+  "manageTip": "Paramètres, accès, stockage et versions enregistrées"
+}

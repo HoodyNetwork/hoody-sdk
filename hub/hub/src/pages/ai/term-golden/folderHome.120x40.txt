@@ -10,7 +10,7 @@
  Vault                 │
                        │ Details
 On atlas ▾             │ │ What an agent has to know to do it: where to look, what to change, how to check it.
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

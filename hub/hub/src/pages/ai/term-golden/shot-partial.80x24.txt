@@ -3,22 +3,22 @@
  ▌Models & keys   Connections & MCP   Rules & hooks
  atlas › Models & keys
  Models & keys                                            + Connect an account
+ Choose which AI answers on this computer, and connect your own accounts.
  atlas uses Hoody Free for everything.
+ New version ready. Restart atlas Later
  ‹ 2   Your own plans   Hoody AI allowance   Spending   Advanced   Questions
  ─────━━━━━━━━━━━━━━━━─────────────────────────────────────────────────────────
  ── Your own plans ───────────────────────────────────────────────────────────
  Sign in with your own Claude, Google or ChatGPT account. Its models can
  then answer on your own plan, not on Hoody AI credit.
- ✗ Could not read Claude · [Try again]                                        ▄
+ ✗ Could not read Claude · [Try again]                                        █
                                                                               █
- ✗ Could not read Antigravity · [Try again]                                   █
-                                                                              ▀
+ ✗ Could not read Antigravity · [Try again]
+
  ─────────────────────────────────────────────────────────────────────────────
 
  ChatGPT on this computer                              [Sign in with ChatGPT]
  Not signed in to ChatGPT
 
  ── Hoody AI allowance ───────────────────────────────────────────────────────
- Each server you own has its own Hoody AI allowance, shared by every
- computer on it.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

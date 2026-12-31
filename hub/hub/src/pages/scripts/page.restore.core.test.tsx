@@ -42,7 +42,7 @@ describe('the Code tab on core\'s real read source', () => {
     expect(historyReads()[0]!.url).toMatch(/[?&]version=2(&|$)/);
     expect(historyReads()[0]!.url).toContain('path=');
 
-    await act(async () => { fireEvent.click(within(dialog).getByRole('button', { name: (n, el) => n === strings['versions.close'] && !el.hasAttribute('data-dialog-close') })); await flush(); });
+    await act(async () => { fireEvent.click(within(dialog).getByRole('button', { name: (n, el) => n === 'Cancel' && !el.hasAttribute('data-dialog-close') })); await flush(); });
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(restoreVersion).not.toHaveBeenCalled();
     expect(historyReads()).toHaveLength(1);

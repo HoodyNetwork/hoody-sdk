@@ -2,13 +2,14 @@
 // replaces it as a unit), or null to remove it. The Hub's checks mirror the daemon's published rules only; the
 // daemon's own 400 text is shown as it said it. Refusals stay in the drawer, where the person fixes them; a save
 // that reached the computer (saved, saved but not applied, may have gone through) closes it and the panel shows it.
-import type { Target } from '@core';
+import { hostEnv, type Target } from '@core';
 import {
   Band,
   Button,
   ConfirmDialog,
   Drawer,
   Outcome,
+  RowNote,
   SettingGroup,
   SettingRow,
   Spinner,
@@ -52,11 +53,14 @@ export interface SentOutcome {
 }
 
 export interface SandboxEditorProps {
+  /** An address asked for the Remove question (?win=sandbox-remove). */
+  askRemoveOnOpen?: boolean;
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   name: string;
   id: string;
   target: Target;
+  computer: string;
   /** The stored block the editor starts from (the status read's `configured`). */
   stored: SandboxBlock | null;
   enabled: boolean;
@@ -71,7 +75,7 @@ export interface SandboxEditorProps {
 }
 
 /** Mount it only while open (the panel does): each opening starts from the block shown at that moment. */
-export function SandboxEditor({ isOpen, onOpenChange, name, id, target, stored, enabled, host, blocked, blockedNow, onSent }: SandboxEditorProps) {
+export function SandboxEditor({ isOpen, askRemoveOnOpen, onOpenChange, name, id, target, computer, stored, enabled, host, blocked, blockedNow, onSent }: SandboxEditorProps) {
   const t = useStrings(strings);
   // The block this opening replaces: the one shown when it opened, moved only by the fresh read before a send
   // (when another change replaced it meanwhile, the person sees the new one and presses Save again).
@@ -82,7 +86,8 @@ export function SandboxEditor({ isOpen, onOpenChange, name, id, target, stored, 
   const [facts, setFacts] = useState<ProgramFacts | null | 'loading'>('loading');
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState<SaveOutcome | null>(null);
-  const [askRemove, setAskRemove] = useState(false);
+  const [askRemove, setAskRemove] = useState(!!askRemoveOnOpen && !!stored && !blocked);
+  const [askCut, setAskCut] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
   // The preset last used, answered beside its Use: on a phone the fields it changed are below the fold. Any field
   // edit afterwards clears it (the form no longer just holds the preset).
@@ -169,10 +174,14 @@ export function SandboxEditor({ isOpen, onOpenChange, name, id, target, stored, 
     if (problems.length || unsupported.length) return;
     // A form that restricts nothing would be stored as absent: that is the Remove button's job (its own confirm).
     if (!restrictsNow) return;
+    // The computer takes no network for a program that names no port, also one that answers on a port all the same (a
+    // website). Nobody takes their own site offline by one press: asked once, when this save is what cuts it off.
+    if (form.mode === 'none' && start.form.mode !== 'none') return setAskCut(true);
     void send(block);
   };
 
   const canSend = !busy && !blocked && unsupported.length === 0;
+  const onSaveWords = !restrictsNow ? (base ? t('sb.ed.noopRemove') : t('sb.ed.noop')) : enabled ? t('sb.ed.restart') : t('sb.ed.restartOff');
 
   return (
     <Drawer overlayId="programs-sandbox-editor" resizeKey="programs-sandbox-editor"
@@ -192,8 +201,8 @@ export function SandboxEditor({ isOpen, onOpenChange, name, id, target, stored, 
       }
     >
       <Stack gap={4}>
-        {/* What a save does here: the drawer's one plate. */}
-        <PanelSummary icon="lock" label={t('sb.ed.verdict')} value={!restrictsNow ? (base ? t('sb.ed.noopRemove') : t('sb.ed.noop')) : enabled ? t('sb.ed.restart') : t('sb.ed.restartOff')} />
+        {/* What a save does here: one quiet line under the fields on the web, the drawer's one plate in a terminal. */}
+        {hostEnv().browserPage === true ? null : <PanelSummary icon="lock" label={t('sb.ed.verdict')} value={onSaveWords} />}
         {facts === 'loading' && <Spinner label={t('sb.ed.loading')} />}
         {/* One Band: what stops a save, or what the Hub could not read; its tone is the worst of them. */}
         {(unsupported.length > 0 || programProblems.length > 0 || facts === null) && (
@@ -212,6 +221,8 @@ export function SandboxEditor({ isOpen, onOpenChange, name, id, target, stored, 
         )}
 
         <SandboxFields
+          whole
+          end={<RowNote>{onSaveWords}</RowNote>}
           form={form}
           known={known}
           used={used}
@@ -225,7 +236,7 @@ export function SandboxEditor({ isOpen, onOpenChange, name, id, target, stored, 
             setRefusal(null);
             setUsed(pr);
           }}
-          inboundNote={host?.firewall === 'degraded' && owesInbound(block) ? <Band tone="warn">{t('sb.ed.hostFirewall')}</Band> : undefined}
+          inboundNote={host?.firewall === 'degraded' && owesInbound(block) ? <Band tone="warn">{t('sb.ed.hostFirewall', { name: computer || t('computer.thisStart') })}</Band> : undefined}
         />
 
         {/* Removal is never the accent: it is the last row, in the danger tone, and keeps its confirm. Fields this Hub
@@ -244,6 +255,18 @@ export function SandboxEditor({ isOpen, onOpenChange, name, id, target, stored, 
             />
           </SettingGroup>
         )}
+        <ConfirmDialog overlayId="programs-sandbox-cut"
+          isOpen={askCut}
+          onOpenChange={setAskCut}
+          title={t('sb.ed.cutT', { name })}
+          body={t('sb.ed.cutBody', { name })}
+          confirmLabel={t('sb.ed.cutGo')}
+          tone="danger"
+          onConfirm={() => {
+            setAskCut(false);
+            void send(block);
+          }}
+        />
         <ConfirmDialog overlayId="programs-sandbox-remove" confirmIcon="trash"
           isOpen={askRemove}
           onOpenChange={setAskRemove}

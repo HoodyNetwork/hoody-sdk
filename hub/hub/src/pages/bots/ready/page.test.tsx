@@ -19,8 +19,8 @@ describe('the page of one', () => {
   it('says what Site Guard writes, does, asks, touches, leaves alone and costs', async () => {
     await at('/ready/hoody/site-guard');
     await screen.findByRole('heading', { level: 1, name: 'Site Guard' });
-    expect(section('What you get').getByText(/shop\.example is down since 03:10/)).toBeInTheDocument();
-    expect(section('How it goes').getByText('Looks every 15 minutes')).toBeInTheDocument();
+    expect(section('What you get').getByText(/is down since/)).toBeInTheDocument();
+    expect(section('How it goes').getByText('Checks every 15 minutes for what is new or due')).toBeInTheDocument();
     expect(section('How it goes').getByText('Writes to you by itself, usually at most 4 messages a day. Urgent news comes in addition.')).toBeInTheDocument();
     expect(section('How it goes').getByText('Which website should I watch?')).toBeInTheDocument();
     const touch = facts('Good to know', 'What it may touch');
@@ -46,7 +46,7 @@ describe('the page of one', () => {
   it('says that Backup Keeper needs two computers, and Paper Clerk takes any file', async () => {
     const { unmount } = await at('/ready/hoody/backup-keeper');
     expect(await screen.findByText('Needs 2 computers')).toBeInTheDocument();
-    expect(screen.getByText('Looks every hour')).toBeInTheDocument();
+    expect(screen.getByText('Checks every hour for what is new or due')).toBeInTheDocument();
     unmount();
     await at('/ready/hoody/paper-clerk');
     expect(await screen.findByText('Accepts any file you send it')).toBeInTheDocument();

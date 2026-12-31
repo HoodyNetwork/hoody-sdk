@@ -10,20 +10,20 @@
  Vault                 │ The folder is fixed when the chat
                        │ starts. Access to the home folder or the
 On atlas ▾             │ whole computer is fixed at the first
- Programs              │ turn.
+ Programs & apps       │ turn.
  Schedules             │
  Scripts               │ Approvals                                 (•) Default  ( ) Ask every time
- Logs                  │ This chat starts with Allow everything
- Tunnels               │ on: it approves actions for you, though
- Notes                 │ some can still ask. Turn it off in the
-▌AI    Waiting for you │ chat, or pick Ask every time here.
- VMs                   │
+ Logs                  │ This chat tries to start with Allow
+ Tunnels               │ everything on: it then approves actions
+ Notes                 │ for you, though some can still ask. Turn
+▌AI    Waiting for you │ it off in the chat, or pick Ask every
+ VMs                   │ time here.
+                       │
                        │ Automatic review                                                                      [□ off]
                        │ The chat agent's own setting applies: off unless the agent turns it on.
                        │
                        │
                        │ ▸ What never asks, even with Ask every time?
-                       │
 Account                │
  Plans & Billing       │
  Referrals             │

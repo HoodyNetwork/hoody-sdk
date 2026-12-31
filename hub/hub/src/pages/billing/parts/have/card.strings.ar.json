@@ -1,0 +1,13 @@
+{
+  "cores_zero": "{{n}} أنوية",
+  "cores_one": "الأنوية: {{n}}",
+  "cores_two": "الأنوية: {{n}}",
+  "cores_few": "{{n}} أنوية",
+  "cores_many": "{{n}} نواة",
+  "cores_other": "{{n}} نواة",
+  "vcpu": "vCPU: {{n}}",
+  "memory": "ذاكرة RAM بسعة {{size}}",
+  "disk": "مساحة تخزين {{size}}",
+  "net": "شبكة {{speed}}، مضمونة",
+  "open": "افتح الخادم"
+}

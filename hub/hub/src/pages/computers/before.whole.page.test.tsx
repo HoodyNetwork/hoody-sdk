@@ -7,6 +7,8 @@
 import { CoreQueryProvider, answers, computersPage, containersRoute, heldChanges, reply, type FixtureRule } from '@core';
 import { act, renderHook, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { describe, expect, it } from 'vitest';
+import { cardOf } from './cards.testing';
+import { nameField } from './create.testkit';
 import { computers } from './fixtures';
 import { handleOf } from './logic';
 import page from './page';
@@ -36,10 +38,10 @@ describe.each([
     const atlas = named('atlas');
     await renderPage(page, { state: 'pendingOps', rules: [listRule] });
     topBar();
-    await screen.findByRole('table', {}, { timeout: 30000 });
+    await cardOf('atlas'); // the list is read: All computers opens as cards
     await userEvent.click(screen.getAllByRole('button', { name: strings['action.get'] })[0]!);
     const d = await screen.findByRole('dialog');
-    const name = within(d).getByLabelText(strings['field.name']);
+    const name = nameField(d);
     await userEvent.clear(name);
     await userEvent.type(name, 'atlas');
     await userEvent.click(within(d).getByRole('button', { name: strings['create.go'] }));
@@ -92,7 +94,7 @@ const twoEntries = () => {
 const pressCreate = async () => {
   await userEvent.click(screen.getAllByRole('button', { name: strings['action.get'] })[0]!);
   const d = await screen.findByRole('dialog');
-  const name = within(d).getByLabelText(strings['field.name']);
+  const name = nameField(d);
   await userEvent.clear(name);
   await userEvent.type(name, 'atlas');
   await userEvent.click(within(d).getByRole('button', { name: strings['create.go'] }));
@@ -107,7 +109,7 @@ describe("computers: `before` follows the page's own answer, not the top bar's p
     const { rule } = twoEntries();
     await renderPage(page, { state: 'pendingOps', rules: [rule] });
     topBar();
-    await screen.findByRole('table', {}, { timeout: 30000 });
+    await cardOf('atlas'); // the list is read: All computers opens as cards
     expect((await pressCreate())?.before).toEqual(computers.map((c) => c.id));
   }, 60000);
 
@@ -115,7 +117,7 @@ describe("computers: `before` follows the page's own answer, not the top bar's p
     const { own, rule } = twoEntries();
     const { queryClient } = await renderPage(page, { state: 'pendingOps', rules: [rule] });
     const bar = topBar();
-    await screen.findByRole('table', {}, { timeout: 30000 });
+    await cardOf('atlas'); // the list is read: All computers opens as cards
     await waitFor(() => expect(bar.result.current.data?.complete).toBe(true), { timeout: 8000 });
     // Refresh: every read on screen answers again; the page's own read now a short page that names a later page, the
     // top bar's page 1 still one page.

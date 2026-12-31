@@ -56,12 +56,18 @@ const chips = scenarios('FilterChips', FilterChips, {
   ],
 });
 
+// The web's button opens one window with every filter and its choices side by side; the terminal's opens a list of the
+// filters, each with its own menu.
+const inWindow = { platform: 'web', why: 'one window shows every filter with its choices' } as const;
+const inMenus = { platform: 'term', why: 'each filter opens its own menu' } as const;
+
 const button = scenarios('FiltersButton', FiltersButton, {
   ignored: {},
   unsupported: { iconOnly: 'look only: the count shows either way' },
   cases: [
     {
       name: 'opens every filter; a pick inside reports the value',
+      only: inMenus,
       props: (s) => ({ filters: [state(s)] }),
       steps: [{ press: { role: 'button', name: 'Filters', exact: false } }, { press: { role: 'button', name: 'State', exact: false } }, { press: { role: 'menuitemradio', name: 'Stopped' } }],
       expect: { calls: { onChange: [['stopped']] } },
@@ -69,8 +75,32 @@ const button = scenarios('FiltersButton', FiltersButton, {
     {
       name: 'its Clear filters clears through onClearAll',
       props: (s) => ({ filters: [state(s, 'running')], onClearAll: s.fn('onClearAll') }),
+      only: inMenus,
       steps: [{ press: { role: 'button', name: 'Filters', exact: false } }, { press: { role: 'button', name: 'Clear filters', exact: false } }],
       expect: { calls: { onClearAll: 1 } },
+    },
+    {
+      name: 'the window names every filter with its choices; a pick reports the value',
+      only: inWindow,
+      props: (s) => ({ filters: [state(s), kind(s)] }),
+      steps: [
+        { press: { role: 'button', name: 'Filters', exact: false } },
+        { expect: { nodes: [{ target: { role: 'tab', name: 'State', exact: false } }, { target: { role: 'tab', name: 'Kind', exact: false } }] } },
+        { click: { role: 'option', name: 'Stopped' } },
+      ],
+      expect: { calls: { onChange: [['stopped']], onKind: 0 } },
+    },
+    {
+      name: 'the window clears through onClearAll, and offers it only while a filter is set',
+      only: inWindow,
+      props: (s) => ({ filters: [state(s, 'running')], onClearAll: s.fn('onClearAll') }),
+      steps: [
+        { press: { role: 'button', name: 'Filters', exact: false } },
+        { press: { role: 'button', name: 'Clear all' } },
+        { expect: { calls: { onClearAll: 1 } } },
+        { rerender: { filters: [state({ fn: () => () => undefined })] } },
+      ],
+      expect: { nodes: [{ target: { role: 'button', name: 'Clear all' }, absent: true }] },
     },
   ],
 });

@@ -1,19 +1,22 @@
 // Transfers' rows: each thing on its way or held becomes one row of the Transfers
-// table: Computer, What, Item → folder, Progress, State. The reads and the per-row state (a Cancel being asked, a Check
+// table. Progress sits under the item. The reads and the per-row state (a Cancel being asked, a Check
 // again's answer, the warned Stop tracking) live in small components that draw nothing but their dialogs and put their
 // row into one RowStore; the table draws the store. Rows keep the band's rules exactly (link/LinkBand.tsx): a download
 // whose answer was lost is "Outcome unknown" with Check again (which reads by id; resends only from the tab that has
 // the link), never failed; Stop tracking is warned and frees only the hold shown; a Cancel whose answer is lost still
 // follows the download by its id.
+import { useShowAllRealms } from '@app/PickRealm';
+import { useHeldQuestion } from '../questionAddress';
 import { useLayoutEffect, useState, useSyncExternalStore } from 'react';
-import { useStrings, type RowAction, type RowActionEntry, type Tone } from '@kit';
-import { useCanChange, type FilesComputer } from '../data';
+import { hubLocale, useStrings, type RowAction, type RowActionEntry, type Tone } from '@kit';
+import type { ExtractRun } from '../archive';
+import { stopExtract, useCanChange, wasStopped, type FilesComputer } from '../data';
 import { displayName, parentOf, partsOf } from '../logic';
 import { cancel, cancelRunning, check, forget, waitsUntil, type HeldLink, type LinkEntry } from '../link/data';
 import { progressOf } from '../link/LinkBand';
 export { progressOf } from '../link/LinkBand';
 import { CHECK_WORDS, StopLink, folderName, setNote, useNote } from '../link/LinkBand';
-import { unsentWords } from '../link/LinkDialog';
+import { unsentWords } from '../link/unsent';
 import type { LinkRecord } from '../link/logic';
 import linkStrings from '../link/link.strings.en.json';
 import { useBrowse } from '../reach/reach';
@@ -23,17 +26,17 @@ import strings from './transfers.strings.en.json';
 type T = ReturnType<typeof useStrings<typeof strings>>;
 
 
-export type RowState = 'sending' | 'waiting' | 'running' | 'elsewhere' | 'unknown' | 'done' | 'missing' | 'unchecked' | 'failed' | 'cancelled' | 'notSent';
-export type RowWhat = 'download' | 'copy' | 'move' | 'rename' | 'delete' | 'mkdir' | 'change';
+export type RowState = 'sending' | 'waiting' | 'running' | 'extracting' | 'stopping' | 'elsewhere' | 'unknown' | 'done' | 'missing' | 'unchecked' | 'failed' | 'cancelled' | 'notSent';
+export type RowWhat = 'download' | 'extract' | 'copy' | 'move' | 'rename' | 'delete' | 'mkdir' | 'change';
 /** Which "At a glance" count a state adds to: an unknown outcome is never counted as one that did not finish. */
 export const GLANCE_OF: Readonly<Record<RowState, 'moving' | 'unknown' | 'failed' | null>> = {
-  sending: 'moving', waiting: 'moving', running: 'moving', elsewhere: 'moving',
+  sending: 'moving', waiting: 'moving', running: 'moving', extracting: 'moving', stopping: 'moving', elsewhere: 'moving',
   unknown: 'unknown',
   failed: 'failed', missing: 'failed', notSent: 'failed',
   done: null, unchecked: null, cancelled: null,
 };
 export const STATE_TONE: Readonly<Record<RowState, Tone>> = {
-  sending: 'info', waiting: 'warn', running: 'info', elsewhere: 'info', unknown: 'warn',
+  sending: 'info', waiting: 'warn', running: 'info', extracting: 'info', stopping: 'info', elsewhere: 'info', unknown: 'warn',
   done: 'ok', missing: 'danger', unchecked: 'warn', failed: 'danger', cancelled: 'neutral', notSent: 'danger',
 };
 
@@ -124,6 +127,7 @@ export function LinkEntryRow({ c, e, rec, retry, away, put, order }: { c: FilesC
   const lt = useStrings(linkStrings);
   const tr = useStrings(reachStrings);
   const browse = useBrowse();
+  const all = useShowAllRealms();
   const [stopping, setStopping] = useState(false);
   const canChange = useCanChange();
   const name = displayName(e.state === 'done' || e.state === 'missing' || e.state === 'unchecked' ? (e.savedAs ?? e.filename) : e.filename);
@@ -132,7 +136,7 @@ export function LinkEntryRow({ c, e, rec, retry, away, put, order }: { c: FilesC
   // A download that ended leads to the folder it went into, its file marked where it is known to be there; or says why not.
   const ended = (state: RowState, detail: string, select?: string): TransferRow => ({
     ...base, state, detail: [detail, away ? tr(`why.${away}`, { name: c.name }) : ''].filter(Boolean).join(' '),
-    actions: [...(away ? [] : [{ id: 'browse', label: tr('browse.name', { name }), short: tr('browse'), inline: true, onAction: () => browse(c, e.folder, select) }]), clear],
+    actions: [...(away ? (away === 'elsewhere' && all ? [{ id: 'allRealms', label: all.label, inline: true, onAction: all.press }] : []) : [{ id: 'browse', label: tr('browse.name', { name }), short: tr('browse'), inline: true, onAction: () => browse(c, e.folder, select) }]), clear],
   });
   let row: TransferRow | null;
   switch (e.state) {
@@ -158,7 +162,8 @@ export function LinkEntryRow({ c, e, rec, retry, away, put, order }: { c: FilesC
     case 'missing': row = ended('missing', t('detail.missing')); break;
     case 'unchecked': row = ended('unchecked', t('detail.unchecked')); break;
     case 'gone': row = ended('unknown', t('detail.gone', { computer: c.name, folder: base.to })); break;
-    case 'failed': row = { ...base, state: 'failed', actions: [clear] }; break;
+    // The computer's own message may quote the link with its secrets, so the row says what to look at instead.
+    case 'failed': row = { ...base, state: 'failed', detail: t('detail.failed', { computer: c.name }), actions: [clear] }; break;
     case 'cancelled': row = { ...base, state: 'cancelled', actions: [clear] }; break;
     case 'refused': case 'busy': case 'notSent':
       row = { ...base, state: 'notSent', detail: unsentWords(lt, { id: e.id, state: e.state, ...(e.code ? { code: e.code } : {}) }, c.name), actions: [clear] };
@@ -177,6 +182,7 @@ export function HeldLinkRow({ c, held, put, order }: { c: FilesComputer; held: H
   const lt = useStrings(linkStrings);
   const note = useNote(held.hold.id);
   const [stopping, setStopping] = useState(false);
+  useHeldQuestion('link', stopping, () => setStopping(false));
   const [checking, setChecking] = useState(false);
   const m = held.meta;
   const key = `held:${held.hold.id}`;
@@ -204,6 +210,33 @@ export function HeldLinkRow({ c, held, put, order }: { c: FilesComputer; held: H
   }
   usePut(put, key, row);
   return stopping ? <StopLink c={c} held={held} onClose={() => setStopping(false)} /> : null;
+}
+
+/** An archive the computer is extracting now, whoever started it. Stop asks the computer; the row goes when the run does. `own`: this
+ *  tab waits for its answer and says there how it ended. */
+export function ExtractRow({ c, r, own, put, order }: { c: FilesComputer; r: ExtractRun; own: boolean; put: RowStore['put']; order: string }) {
+  const t = useStrings(strings);
+  const [asked, setAsked] = useState<'asked' | 'failed' | null>(null);
+  const canChange = useCanChange();
+  const name = displayName(partsOf(r.archive).at(-1) ?? r.archive);
+  const stop = () => {
+    setAsked('asked');
+    void stopExtract(c, r).then((ok) => {
+      // Nobody here waits for this run's answer, so its "stopped here" mark must not wait for a later run into the same folder.
+      if (!own) wasStopped(c, r.dest);
+      if (!ok) setAsked('failed');
+    });
+  };
+  const key = `extract:${c.id}:${r.id}`;
+  const stopping = asked === 'asked' || r.stopping === true;
+  const files = t('progress.files', { count: r.files, shown: r.files.toLocaleString(hubLocale()) });
+  usePut(put, key, {
+    key, order, computer: c.name, what: 'extract', item: name, to: folderName(c, r.dest),
+    progress: { pct: r.pct ?? null, words: r.pct === undefined ? files : `${r.pct}% · ${files}` },
+    state: stopping ? 'stopping' : 'extracting', detail: asked === 'failed' ? t('detail.stopFailed') : '',
+    actions: stopping ? [] : [{ id: 'stop', label: t('act.stop', { name }), short: t('act.stop.short'), inline: true, onAction: stop, ...off(!canChange) }],
+  });
+  return null;
 }
 
 /** A download running on a shown computer that this tab does not follow. Cancel asks the computer to stop it; once

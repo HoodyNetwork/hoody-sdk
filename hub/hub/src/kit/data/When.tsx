@@ -1,6 +1,7 @@
 // When formats a timestamp and exposes its full date for inspection.
 import { SR_ONLY } from '../controls/SrOnly';
 import { formatDateTime, formatRelative } from '../format';
+import { useHoverTip } from '../overlays/hoverTip';
 import { usePastWords } from './When.live';
 import s from './When.module.css';
 
@@ -11,7 +12,7 @@ export interface WhenProps {
   text?: string;
   /**
    * `'past'`: a moment that has happened (a computer's creation). Its relative words keep themselves current: only
-   * this part re-renders, every second while they count seconds, every minute under 22 hours, then every hour
+   * this part re-renders, every second while they count seconds, every minute under 30 days, then every hour
    * (When.pure.ts). A moment up to five minutes ahead of this device's clock (clock skew) reads as now, never
    * "in 3 minutes"; one further ahead shows its full date and time (`dateLabel`) until it is within those five
    * minutes. Screen readers get the full date and time in place of the relative words (the words stay on screen,
@@ -48,11 +49,12 @@ export function When({ at, text, live, label, dateLabel, carded = false }: WhenP
       </time>
     );
   }
-  return (
-    <time className={s.when} dateTime={d.toISOString()} title={formatDateTime(d)}>
-      {text ?? formatRelative(d)}
-    </time>
-  );
+  return <Dated at={d} words={text ?? formatRelative(d)} />;
+}
+
+function Dated({ at, words }: { at: Date; words: string }) {
+  const { on, tip } = useHoverTip<HTMLTimeElement>(formatDateTime(at));
+  return <><time className={s.when} dateTime={at.toISOString()} {...on}>{words}</time>{tip}</>;
 }
 
 type Phrase = ((words: string) => string) | undefined;
@@ -65,10 +67,14 @@ function LivePast({ at, label, dateLabel }: { at: Date; label: Phrase; dateLabel
   // The screen shows the relative words (the dated phrase while the moment is too far ahead for them); a screen reader
   // reads the dated phrase instead (one reading, not both).
   const shown = words === null ? dated : label ? label(words) : words;
+  const { on, tip } = useHoverTip<HTMLTimeElement>(full);
   return (
-    <time className={s.when} dateTime={at.toISOString()} title={full}>
-      <span aria-hidden="true">{shown}</span>
-      <span className={SR_ONLY}>{dated}</span>
-    </time>
+    <>
+      <time className={s.when} dateTime={at.toISOString()} {...on} aria-description={undefined}>
+        <span aria-hidden="true">{shown}</span>
+        <span className={SR_ONLY}>{dated}</span>
+      </time>
+      {tip}
+    </>
   );
 }

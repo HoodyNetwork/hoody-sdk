@@ -19,8 +19,8 @@
 // row no PUT of which went out reads "Not sent". A row is "saved" only when the read-back list shows this import's
 // write id ("Confirmed saved"); before that it is "sent". The result shows in the dialog only (rows and the summary, no
 // toast); a dialog closed before it shows reports through the page band. Both use these words.
-import { Band, Button, Checkbox, Dialog, Facts, FileButton, ItemList, OutcomeBanner, Row, SecretInput, Stack, SubSection, TextButton, Track, TrackStep, Verdict, keepUnits, useStrings, type ActionSpec, type Fact, type ItemProps, type Tone } from '@kit';
-import { capture, type HubError } from '@core';
+import { BackButton, Band, Checkbox, Dialog, Facts, FileButton, FormSection, ItemList, OutcomeBanner, Row, SecretInput, Stack, SubSection, TextButton, Track, TrackStep, Verdict, keepUnits, useStrings, type ActionSpec, type Fact, type ItemProps, type Tone } from '@kit';
+import { capture, hostEnv, type HubError } from '@core';
 import { useEffect, useRef, useState } from 'react';
 import { canEncrypt } from '../crypto';
 import { checkHold, currentEpoch, importReadBack, keepLeftImportReport, moveEpoch, onEpochMove, readListFresh, runImport, useVaultHolds, type CheckResult, type ImportEnd, type ImportStep } from '../data';
@@ -34,7 +34,7 @@ import {
   type ImportParse,
   type ImportRow,
 } from '../importEnv';
-import { looksEncrypted, type Partition, type SeenEncrypted } from '../logic';
+import { GLOBAL, looksEncrypted, type Partition, type SeenEncrypted } from '../logic';
 import strings from '../strings.en.json';
 import { changeText, useCountdown, type T } from './words';
 
@@ -525,13 +525,13 @@ export function ImportDialog({ isOpen, onOpenChange, partition, partitionName, s
     </SubSection>
   );
   const sourceBody = (
-    <Stack gap={3}>
+    <FormSection label={t('import.step.source')}>
       <SecretInput label={t('import.paste')} description={t('import.pasteDesc')} value={text} onChange={setText} resetKey={partition} multiline rows={6} />
       <Row>
         <FileButton label={t('import.file')} icon="upload" accept=".env,text/plain" onFiles={(f) => void pick(f)} />
       </Row>
       {problem && <Band tone="warn" /* noDetails: the refusal's category and a line number or a count only */>{problemText(problem)}</Band>}
-    </Stack>
+    </FormSection>
   );
   const previewBody = (
     <Stack gap={3}>
@@ -556,23 +556,25 @@ export function ImportDialog({ isOpen, onOpenChange, partition, partitionName, s
             }
           : undefined,
       )}
-      <Checkbox
-        isSelected={encrypt}
-        onChange={(on) => {
-          setEncrypt(on);
-          setPassword('');
-          setRepeat('');
-          setPwRefused(null);
-        }}
-        label={t('import.encrypt')}
-        description={locked.length > 0 ? t('import.encryptOver', { names: lockedNames }) : t('import.encryptDesc')}
-      />
-      {encrypt && (
-        <>
-          <SecretInput label={t('import.password')} value={password} onChange={setPassword} errorMessage={pwErr} resetKey={partition} />
-          <SecretInput label={t('import.repeat')} value={repeat} onChange={setRepeat} errorMessage={repeatErr} resetKey={partition} />
-        </>
-      )}
+      <FormSection title={t('edit.protection')}>
+        <Checkbox
+          isSelected={encrypt}
+          onChange={(on) => {
+            setEncrypt(on);
+            setPassword('');
+            setRepeat('');
+            setPwRefused(null);
+          }}
+          label={t('import.encrypt')}
+          description={locked.length > 0 ? t('import.encryptOver', { names: lockedNames }) : t('import.encryptDesc')}
+        />
+        {encrypt && (
+          <>
+            <SecretInput label={t('import.password')} value={password} onChange={setPassword} errorMessage={pwErr} resetKey={partition} />
+            <SecretInput label={t('import.repeat')} value={repeat} onChange={setRepeat} errorMessage={repeatErr} resetKey={partition} />
+          </>
+        )}
+      </FormSection>
     </Stack>
   );
   // Under the result's sentence, the one line that says why the run ended early or waits. A row that may have gone
@@ -626,11 +628,13 @@ export function ImportDialog({ isOpen, onOpenChange, partition, partitionName, s
   return (
     <Dialog
       overlayId="vault-import"
+      sign="lock"
+      why={hostEnv().browserPage !== true ? undefined : `${(runFor?.partition ?? partition) === GLOBAL ? t('win.global') : t('win.realm', { name })}${step === 'source' ? ` ${t('import.body')}` : ''}`}
       isOpen={isOpen}
       onOpenChange={(open) => {
         if (!open) onOpenChange(false);
       }}
-      title={t('import.title', { partition: name })}
+      title={hostEnv().browserPage === true ? t('import.titleAll') : t('import.title', { partition: name })}
       size="lg"
       cancelLabel={phase === 'running' || phase === 'done' ? t('import.close') : undefined}
       primaryLabel={phase === 'input' ? t('import.read') : phase === 'preview' ? t('import.send', { count: plan.length }) : phase === 'running' ? t('import.stop') : undefined}
@@ -645,7 +649,7 @@ export function ImportDialog({ isOpen, onOpenChange, partition, partitionName, s
           id="source"
           state={step === 'source' ? 'now' : 'done'}
           name={t('import.step.source')}
-          {...(step === 'source' || step === 'preview' ? { why: t('import.body') } : {})}
+          {...(hostEnv().browserPage !== true && step !== 'result' ? { why: t('import.body') } : {})}
           {...(step === 'source' ? {} : { result: t('import.step.sourceResult', { count: rows.length }) })}
         >
           {step === 'source' ? sourceBody : undefined}
@@ -655,7 +659,7 @@ export function ImportDialog({ isOpen, onOpenChange, partition, partitionName, s
           state={step === 'source' ? 'later' : step === 'preview' ? 'now' : 'done'}
           name={t('import.step.preview')}
           {...(step === 'result' ? { result: t('import.step.previewResult', { count: plan.length }) } : {})}
-          {...(step === 'preview' ? { why: t('import.step.previewWhy'), foot: { secondary: <Button onPress={goBack}>{t('import.back')}</Button> } } : {})}
+          {...(step === 'preview' ? { why: t('import.step.previewWhy'), foot: { secondary: <BackButton onPress={goBack}>{t('import.back')}</BackButton> } } : {})}
         >
           {step === 'preview' ? previewBody : undefined}
         </TrackStep>

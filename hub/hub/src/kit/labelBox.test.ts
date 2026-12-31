@@ -37,7 +37,8 @@ describe('the label trim', () => {
       const at = d.parent!.parent as postcss.AtRule;
       set.push(`${d.prop} in @${at.name} ${at.params}`);
     });
-    const where = '@supports (text-box: trim-both cap alphabetic) and (block-size: calc(1lh - 1cap))';
+    // Firefox says it can and leaves a box with `overflow: hidden` untrimmed: padded too, every label would be too tall.
+    const where = '@supports (text-box: trim-both cap alphabetic) and (block-size: calc(1lh - 1cap)) and (not (-moz-appearance: none))';
     expect(set).toEqual([`--label-box in ${where}`, `--label-pad in ${where}`]);
   });
 });

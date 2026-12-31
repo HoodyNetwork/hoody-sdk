@@ -5,30 +5,30 @@
  Bots                  │
  Email               3 │  / Search                        Computer ▾                                                                                              40 notes  [↻ Refresh]  View options ▾
  Domains               │
- Board                 │      Title                                                                Section                                                                               Changed ↓
+ Board                 │      Title                                                              Section                                                                                 Changed ↓
  Demo                  │  ▾ atlas · 10  Open Notes ⇗                                                                                                                                                  █
- Vault                 │  ▌   B Backup schedule                                                    Work                                                                             10 minutes ago   ⋯█
-                       │      R Release notes                                                      Personal                                                                            3 hours ago   ⋯█
-On atlas ▾             │      C Customer feedback                                                  Projects                                                                            6 hours ago   ⋯█
- Programs              │      L Launch timeline                                                    Work                                                                               10 hours ago   ⋯█
- Schedules             │      O Open questions                                                     Personal                                                                           13 hours ago   ⋯█
- Scripts               │      S Schema changes                                                     Projects                                                                           16 hours ago   ⋯█
- Logs                  │      I Index review                                                       Work                                                                               19 hours ago   ⋯█
- Tunnels               │      W Weekly plan                                                        Personal                                                                              yesterday   ⋯█
-▌Notes                 │      D Deploy checklist                                                   Projects                                                                              yesterday   ⋯█
- AI    Waiting for you │      R Reading list                                                       Work                                                                                  yesterday   ⋯█
+ Vault                 │  ▌   B Backup schedule                                                  Work                                                                               10 minutes ago   ⋯█
+                       │      R Release notes                                                    Personal                                                                              3 hours ago   ⋯█
+On atlas ▾             │      U User feedback                                                    Projects                                                                              6 hours ago   ⋯█
+ Programs & apps       │      L Launch timeline                                                  Work                                                                                 10 hours ago   ⋯█
+ Schedules             │      O Open questions                                                   Personal                                                                             13 hours ago   ⋯█
+ Scripts               │      S Schema changes                                                   Projects                                                                             16 hours ago   ⋯█
+ Logs                  │      I Index review                                                     Work                                                                                 19 hours ago   ⋯█
+ Tunnels               │      W Weekly plan                                                      Personal                                                                                yesterday   ⋯█
+▌Notes                 │      D Deploy checklist                                                 Projects                                                                                yesterday   ⋯█
+ AI    Waiting for you │      R Reading list                                                     Work                                                                                    yesterday   ⋯█
  VMs                   │                                                                                                                                                                              █
                        │  ▾ borealis · 10  Open Notes ⇗                                                                                                                                               █
-                       │      L Launch timeline                                                    Work                                                                             10 minutes ago   ⋯█
-                       │      O Open questions                                                     Personal                                                                            3 hours ago   ⋯█
-                       │      S Schema changes                                                     Projects                                                                            6 hours ago   ⋯█
-                       │      I Index review                                                       Work                                                                               10 hours ago   ⋯█
-                       │      W Weekly plan                                                        Personal                                                                           13 hours ago   ⋯█
-                       │      D Deploy checklist                                                   Projects                                                                           16 hours ago   ⋯█
-                       │      R Reading list                                                       Work                                                                               19 hours ago   ⋯█
-                       │      M Meeting notes                                                      Personal                                                                              yesterday   ⋯█
-                       │      T Trip ideas                                                         Projects                                                                              yesterday   ⋯█
-                       │      B Backup schedule                                                    Work                                                                                  yesterday   ⋯█
+                       │      L Launch timeline                                                  Work                                                                               10 minutes ago   ⋯█
+                       │      O Open questions                                                   Personal                                                                              3 hours ago   ⋯█
+                       │      S Schema changes                                                   Projects                                                                              6 hours ago   ⋯█
+                       │      I Index review                                                     Work                                                                                 10 hours ago   ⋯█
+                       │      W Weekly plan                                                      Personal                                                                             13 hours ago   ⋯█
+                       │      D Deploy checklist                                                 Projects                                                                             16 hours ago   ⋯█
+                       │      R Reading list                                                     Work                                                                                 19 hours ago   ⋯█
+                       │      M Meeting notes                                                    Personal                                                                                yesterday   ⋯█
+                       │      T Trip ideas                                                       Projects                                                                                yesterday   ⋯█
+                       │      B Backup schedule                                                  Work                                                                                    yesterday   ⋯█
                        │                                                                                                                                                                              █
                        │    cedar This computer is stopped. Computers                                                                                                                                 █
                        │                                                                                                                                                                              █
@@ -39,12 +39,12 @@ Account                │    ember This computer needs attention before its not
  Referrals             │    fjord This computer is stopped. Computers                                                                                                                                 ░
  Keys and tokens       │                                                                                                                                                                              ░
  API                   │  ▾ granite · 10  Open Notes ⇗                                                                                                                                                ░
- Notifications      26 │      C Customer feedback                                                  Work                                                                             10 minutes ago   ⋯░
- Account               │      L Launch timeline                                                    Personal                                                                            3 hours ago   ⋯░
-                       │      O Open questions                                                     Projects                                                                            6 hours ago   ⋯░
- + Rent servers        │      S Schema changes                                                     Work                                                                               10 hours ago   ⋯░
- Guide                 │      I Index review                                                       Personal                                                                           13 hours ago   ⋯░
- Support             2 │      W Weekly plan                                                        Projects                                                                           16 hours ago   ⋯░
-                       │      D Deploy checklist                                                   Work                                                                               19 hours ago   ⋯░
-hub.example.test       │      R Reading list                                                       Personal                                                                              yesterday   ⋯░
+ Notifications      26 │      U User feedback                                                    Work                                                                               10 minutes ago   ⋯░
+ Account               │      L Launch timeline                                                  Personal                                                                              3 hours ago   ⋯░
+                       │      O Open questions                                                   Projects                                                                              6 hours ago   ⋯░
+ + Rent servers        │      S Schema changes                                                   Work                                                                                 10 hours ago   ⋯░
+ Guide                 │      I Index review                                                     Personal                                                                             13 hours ago   ⋯░
+ Support             2 │      W Weekly plan                                                      Projects                                                                             16 hours ago   ⋯░
+                       │      D Deploy checklist                                                 Work                                                                                 19 hours ago   ⋯░
+hub.example.test       │      R Reading list                                                     Personal                                                                                yesterday   ⋯░
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

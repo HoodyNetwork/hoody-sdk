@@ -18,9 +18,19 @@ describe('termRates', () => {
     expect(r.get(30)).toEqual({ days: 30, perMonthCents: 9990, savePercent: null });
     // 56943 / 180 x 30 = 9490.5, rounded half up; 1 - 3.1635 / 3.33 = exactly 5%.
     expect(r.get(180)).toEqual({ days: 180, perMonthCents: 9491, savePercent: 5 });
-    // 107892 / 365 x 30 = 8867.8; 1 - 295.59 / 333 = 11.23%: 11.
-    expect(r.get(365)).toEqual({ days: 365, perMonthCents: 8868, savePercent: 11 });
+    // 107892 / 365 x 30 = 8867.8. The saving is hoody.com's: against twelve payments of 30 days, 1 - 107892 / 119880 = exactly 10%.
+    expect(r.get(365)).toEqual({ days: 365, perMonthCents: 8868, savePercent: 10 });
     expect(words(9491, 5)).toEqual(['$94.91 / month', 'Save 5%']);
+  });
+
+  it('a year is counted as twelve times 30 days for the percent alone: its price per month stays', () => {
+    // hoody.com's price list: $69.90 for 30 days, $398.43 for 180, $754.92 for 365.
+    const r = termRates([term(30, 6990), term(180, 39843), term(365, 75492)]);
+    expect([r.get(180)?.savePercent, r.get(365)?.savePercent]).toEqual([5, 10]);
+    expect(r.get(365)?.perMonthCents).toBe(6205); // 75492 / 365 x 30 = 6204.8
+    // Two years are twenty-four; 366 days are not a year.
+    expect(termRates([term(30, 1000), term(730, 21600)]).get(730)?.savePercent).toBe(10);
+    expect(termRates([term(30, 1000), term(366, 10980)]).get(366)?.savePercent).toBe(10);
   });
 
   it('no discount: the same daily rate everywhere shows no saving', () => {

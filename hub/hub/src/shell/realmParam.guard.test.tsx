@@ -1,6 +1,7 @@
 // A link asking for another realm on the path already shown, while that page holds work a switch would lose: the page
 // stays drawn (its switch guard registered) until core asks, so the leave question names that work. Stay keeps the
 // page as it was; a link to another path still waits as before.
+import '@app/fixtures';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import { act, cleanup, render, screen } from '@testing-library/react';

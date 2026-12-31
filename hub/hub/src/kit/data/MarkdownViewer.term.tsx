@@ -104,7 +104,7 @@ export const MarkdownViewer: typeof Web.MarkdownViewer = ({ label, source, loadi
                     label={name}
                     code={text}
                     wrap
-                    lang="plain" // reason: a document's raw view is its text as written
+                    lang="markdown"
                   />
                 )}
               </Box>

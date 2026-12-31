@@ -2,10 +2,10 @@
  ‹ Bots  Esc
  │ ▸ Advanced details
 
- │ i Asked for your OK · Garden costs ·  ! Waiting for you        19 days ago
- │ edit_file: /home/user/garden-costs.csv
+ │ i Asked for your OK · Server costs ·  ! Waiting for you        19 days ago
+ │ edit_file: /home/user/server-costs.csv
  ┌─ ! Needs you ─────────────────────────────────────────────────────────────┐
- │  Chief wants to run a command  (write)                                    │
+ │  Chief wants to run a command  (Changes things)                           │
  │                                                                           │
  │ Shell [copy]                                                              │
  │  npm install && npm run build                                             │
@@ -17,7 +17,7 @@
  ┌───────────────────────────────────────────────────────────────────────────┐█
  │ Message the Bot                                                           │█
  └───────────────────────────────────────────────────────────────────────────┘█
-                                    Write a message first.  [⇗ Talk]  [Send ↵]█
+ [+]                                Write a message first.  [⇗ Talk]  [Send ↵]█
  If you send a message now, the waiting step won't run. The Bot can ask again.█
                                                                               █
                                                                               █

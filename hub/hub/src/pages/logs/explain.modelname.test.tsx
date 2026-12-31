@@ -30,15 +30,15 @@ describe('Explain drawer model name', () => {
 
   it('explain_unlisted_pick_with_no_name_shows_generic_word', () => {
     render(<ExplainDrawer t={t} flow={flowOf({ pick: 'hoody-ai/x', label: '', rows: [], ready: 'unknown', note: 'unlisted' })} onClose={() => {}} />);
-    const b = modelLine().querySelector('b');
+    const b = modelLine().querySelector('bdi');
     expect(b?.textContent).toBe(strings['explain.model.noName']);
   });
 
   it('a listed pick keeps its own name; an unnamed listed pick keeps its numbered name', () => {
     render(<ExplainDrawer t={t} flow={flowOf({ pick: 'p/a', label: 'Alpha', rows: [{ spec: 'p/a', label: 'Alpha', ready: 'ready', price: null }], ready: 'ready' })} onClose={() => {}} />);
-    expect(modelLine().querySelector('b')?.textContent).toBe('Alpha');
+    expect(modelLine().querySelector('bdi')?.textContent).toBe('Alpha');
     cleanup();
     render(<ExplainDrawer t={t} flow={flowOf({ pick: 'p/b', label: '', rows: [{ spec: 'p/b', label: '', ready: 'ready', price: null }], ready: 'ready' })} onClose={() => {}} />);
-    expect(modelLine().querySelector('b')?.textContent).toBe(strings['explain.model.unnamed'].replace('{{n}}', '1'));
+    expect(modelLine().querySelector('bdi')?.textContent).toBe(strings['explain.model.unnamed'].replace('{{n}}', '1'));
   });
 });

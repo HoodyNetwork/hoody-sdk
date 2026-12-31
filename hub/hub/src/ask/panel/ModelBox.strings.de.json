@@ -1,0 +1,15 @@
+{
+  "box.model": "Modell",
+  "box.default": "{{name}}, Standardmodell",
+  "box.busy": "Die KI arbeitet gerade. Was du hier wählst, gilt ab deiner nächsten Nachricht.",
+  "box.waits": "Es wartet auf deine Antwort. Was du hier wählst, gilt danach.",
+  "box.later": "Ändert sich nach dieser Antwort",
+  "box.comes": "Dieser Chat behält seinen Agenten, {{name}}. Die Unterhaltung kommt mit.",
+  "box.fresh": "Dieser Chat behält seinen Agenten, {{name}}. Der neue startet leer.",
+  "box.goOn": "In einem neuen Chat mit {{name}} fortfahren",
+  "box.saving": "Modell wird gewechselt …",
+  "box.failed": "Das Modell ließ sich nicht wechseln. Versuche es erneut.",
+  "box.refused": "Die Antwort läuft noch, daher wurde das Modell nicht gewechselt. Versuche es danach erneut.",
+  "box.unproven": "Das Modell wurde möglicherweise gewechselt.",
+  "box.check": "Erneut prüfen"
+}

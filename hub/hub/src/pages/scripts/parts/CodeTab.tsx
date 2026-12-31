@@ -2,9 +2,10 @@
 // editor, and the versions kept are a 320 px side panel. Below 600 px the editor is read only.
 // The code is coloured by its file's language, and the editor's toolbar copies it and saves it as a file. The assistant
 // is the header's button, which shows on this tab too.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { hostEnv, save } from '@core';
-import { Band, Button, CodeEditor, CopyButton, EmptyState, ErrorState, IconButton, ItemList, OutcomeBanner, RestartLine, Skeleton, SubSection, TextButton, formatBytes, formatDateTime, formatRelative, useStrings } from '@kit';
+import { Band, Button, CodeEditor, CopyButton, EmptyState, ErrorState, IconButton, ItemList, OutcomeBanner, RestartLine, Skeleton, SubSection, TextButton, formatBytes, formatDateTime, formatRelative, useFieldAboveFoot, useStrings } from '@kit';
+import { windowMember, type WindowRoute } from './windowRoute';
 import strings from '../strings.en.json';
 import type { CompScripts, ScriptItem, Version } from '../types';
 import { ChangeBanner } from './Bits';
@@ -12,6 +13,7 @@ import { VersionPreview } from './VersionPreview';
 import type { EditorState } from './useEditor';
 import { olderSaidAbove, readOnlyNote, readOnlyText } from './readOnly';
 import s from './parts.module.css';
+import b from './Bench.module.css';
 
 /** The most a script saved as a file may weigh; a longer one is refused and a banner over the editor says so. */
 export const CODE_SAVE_MAX = 4 * 1024 * 1024;
@@ -34,13 +36,26 @@ export function codeFileName(path: string): string {
   return path.split('/').pop() || path;
 }
 
-export function CodeTab({ item, comp, ed }: { item: ScriptItem; comp: CompScripts; ed: EditorState }) {
+/** `bench`: the editor fills the middle of the bench, and the versions open under it from its own button. */
+export function CodeTab({ windowRoute, item, comp, ed, bench = false }: { bench?: boolean; windowRoute?: WindowRoute; item: ScriptItem; comp: CompScripts; ed: EditorState }) {
   const t = useStrings(strings);
   // The version being read before it is restored (null: none).
   const [preview, setPreview] = useState<{ version: string | number; at: string } | null>(null);
+  const [requested, consume] = windowRoute ?? [];
+  useEffect(() => {
+    if (!requested?.startsWith('version-') || !consume || ed.versions.isPending || ed.file.isPending) return;
+    const target = windowMember(ed.versions.data ?? [], (v) => String(v.version), requested.slice('version-'.length));
+    consume(undefined, { replace: true, keepScroll: true });
+    if (!target || !comp.caps?.history || ed.versions.isError || ed.file.isError || !ed.file.data) return;
+    if (target.revision !== undefined && target.revision === ed.file.data.revision) return;
+    setPreview({ version: target.version, at: formatDateTime(target.savedAt) });
+  }, [requested, consume, ed.versions.data, ed.versions.isPending, ed.versions.isError, ed.file.data, ed.file.isPending, ed.file.isError, comp.caps?.history]);
   const [unsaved, setUnsaved] = useState(false);
-  if (ed.file.isPending) return <Skeleton rows={8} />;
-  if (ed.file.isError || !ed.file.data || ed.text === null) return <ErrorState onRetry={() => void ed.file.refetch()} size="sm" />;
+  const [versionsOpen, setVersionsOpen] = useState(false);
+  // The bench has no form footer: the line being written stays above the phone's bar (the scroll padding of the box around it).
+  const lineInView = useFieldAboveFoot<HTMLDivElement>(undefined, { within: ':scope' });
+  if (ed.file.isPending) return <div className={bench ? b.scrollBody : undefined}><Skeleton rows={8} /></div>;
+  if (ed.file.isError || !ed.file.data || ed.text === null) return <div className={bench ? b.scrollBody : undefined}><ErrorState onRetry={() => void ed.file.refetch()} size="sm" /></div>;
   const readOnly = !ed.canWrite || ed.locked;
   const problems = ed.verdict?.verdict === 'needs_fix' ? ed.verdict.errors.map((e) => ({ line: e.line ?? null, message: e.message })) : [];
 
@@ -54,6 +69,7 @@ export function CodeTab({ item, comp, ed }: { item: ScriptItem; comp: CompScript
     <>
       <CopyButton text={text} label={t('code.copy')} exact />
       {files ? <IconButton size="sm" icon="download" label={t('code.download')} onPress={download} /> : null}
+      {bench && comp.caps?.history ? <IconButton size="sm" icon="history" label={t('versions.title')} pressed={versionsOpen} onPress={() => setVersionsOpen((v) => !v)} /> : null}
     </>
   );
 
@@ -61,8 +77,9 @@ export function CodeTab({ item, comp, ed }: { item: ScriptItem; comp: CompScript
   const readOnlyWhy = readOnlyText(t, readOnlyFor);
 
   return (
-    <div className={s.codeGrid}>
-      <div className={s.codeMain}>
+    <div className={bench ? b.code : s.codeGrid}>
+      <div ref={bench ? lineInView : undefined} className={bench ? b.code : s.codeMain}>
+        <div className={bench ? b.codeNotes : s.codeMain}>
         {!ed.canWrite && !olderSaidAbove(item, comp) ? (
           <Band size="table">
             {readOnlyFor.title === 'code.oldKit' ? <RestartLine computer={comp}>{readOnlyWhy}</RestartLine> : readOnlyWhy}
@@ -90,16 +107,19 @@ export function CodeTab({ item, comp, ed }: { item: ScriptItem; comp: CompScript
         {ed.note ? <OutcomeBanner kind={ed.note.kind} title={ed.note.text} attempt={ed.note} onDismiss={ed.note.kind === 'pending' ? undefined : () => ed.setNote(null)} /> : null}
         <ChangeBanner out={ed.out?.kind === 'failed' ? ed.out : null} what="save" onDismiss={ed.dismiss} />
         {unsaved ? <OutcomeBanner kind="failed" title={t('code.downloadRefused')} onDismiss={() => setUnsaved(false)} /* noDetails: no request was made; the code is over the size the browser is given as one file */ /> : null}
-        <CodeEditor value={ed.text} onChange={ed.setText} label={t('code.label')} readOnly={readOnly} problems={problems} onSave={() => void ed.save()} lang={codeLangOf(item.path)} tools={tools} />
+        </div>
+        <CodeEditor {...(bench ? { className: b.editor, rows: 8 } : {})} value={ed.text} onChange={ed.setText} label={t('code.label')} readOnly={readOnly} problems={problems} onSave={() => void ed.save()} lang={codeLangOf(item.path)} tools={tools} />
+        <div className={bench ? b.codeNotes : s.codeMain}>
         {ed.verdict?.verdict === 'ready' && ed.verdict.missing.length > 0 ? <Band size="table">{t('code.willInstall', { names: ed.verdict.missing.join(', ') })}</Band> : null}
         {ed.dirty && ed.changes.length > 0 ? (
           <SubSection title={t('code.worthKnowing')} state={{ kind: 'ready' }}>
             <ItemList label={t('code.worthKnowing')} items={ed.changes.map((c) => ({ id: c.code, title: t(`change.${c.code}` as never, { detail: c.detail ?? '' }) }))} />
           </SubSection>
         ) : null}
+        </div>
       </div>
-      {comp.caps?.history ? (
-        <aside className={s.versions} aria-label={t('versions.title')}>
+      {comp.caps?.history && (!bench || versionsOpen) ? (
+        <aside className={bench ? b.versions : s.versions} aria-label={t('versions.title')}>
           <SubSection title={t('versions.title')} description={t('versions.body')} state={{ kind: 'ready' }}>
             {ed.versions.isPending ? (
               <Skeleton rows={3} />

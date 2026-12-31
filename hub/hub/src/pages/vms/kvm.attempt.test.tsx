@@ -7,6 +7,7 @@
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { computersList, fixtureWorld, heldChanges, lifecycleLock } from '@core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { interpolate } from '@kit';
 import kitStrings from '@kit/strings.en.json';
 // fixtures.ts first: it imports fixtures.kvm and calls its states(), so it must start the cycle.
 import './fixtures';
@@ -24,6 +25,7 @@ vi.mock('@core', async (orig) => {
 
 const WAIT = { timeout: 10000 };
 const ATLAS = fixtureWorld.current.id;
+const SWITCH = interpolate(strings['kvm.switch'], { name: 'atlas' });
 const HELD = strings['kvm.held.on'].replaceAll('{{name}}', 'atlas');
 
 beforeEach(() => {
@@ -36,7 +38,7 @@ beforeEach(() => {
 describe('This computer: the held KVM change', () => {
   it('another send of the change held in its place closes the open Stop tracking question, and nothing is freed', async () => {
     await renderPage(page, { state: 'kvm-lost' });
-    await userEvent.click(await screen.findByRole('switch', { name: strings['kvm.switch'] }, WAIT));
+    await userEvent.click(await screen.findByRole('switch', { name: SWITCH }, WAIT));
     expect(await screen.findByText(HELD, undefined, WAIT)).toBeInTheDocument();
     const first = heldChanges(lifecycleLock.lock)[0]!.hold!;
     await userEvent.click(screen.getByRole('button', { name: kitStrings['held.dismiss'] }));
@@ -59,7 +61,7 @@ describe('This computer: the held KVM change', () => {
 
   it('the same hold redrawn keeps the question, and its confirm stops tracking that send', async () => {
     await renderPage(page, { state: 'kvm-lost' });
-    await userEvent.click(await screen.findByRole('switch', { name: strings['kvm.switch'] }, WAIT));
+    await userEvent.click(await screen.findByRole('switch', { name: SWITCH }, WAIT));
     expect(await screen.findByText(HELD, undefined, WAIT)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: kitStrings['held.dismiss'] }));
     const dialog = await screen.findByRole('alertdialog', { name: kitStrings['held.dismissTitle'] }, WAIT);

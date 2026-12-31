@@ -32,7 +32,7 @@ describe('attachApi', () => {
     const r = await attachApi(TARGET).acquire('s1', R1);
     expect(reqs[0]!.url).toBe(`${AGENT}/sessions/s1/attachments?realm=${R1}`);
     expect(reqs[0]!.init.method).toBe('POST');
-    expect(r.ok && leaseOf(r.body, 0)).toEqual({ id: 'L1', expiresAt: Date.parse('2026-10-27T17:30:00Z') });
+    expect(r.ok && leaseOf(r.body, Date.parse('2026-10-27T17:20:00Z'))).toEqual({ id: 'L1', expiresAt: Date.parse('2026-10-27T17:30:00Z') });
   });
   it('the call goes to the conversation\'s own realm, not the page\'s', async () => {
     page();
@@ -86,6 +86,18 @@ describe('leaseOf with an expiry that cannot be used', () => {
     expect(leaseOf({ lease_id: 'L1' }, now)?.expiresAt).toBe(now + 120000);
     expect(leaseOf({ lease_id: 'L1', expires_at: 'soon' }, now)?.expiresAt).toBe(now + 120000);
     expect(leaseOf({ expires_at: '2026-10-27T17:01:00Z' }, now)).toBeNull();
+  });
+  it('an expiry further ahead than the agent holds (a clock behind the agent) counts as the agent\'s hold of 15 minutes', () => {
+    const now = Date.parse('2026-10-27T17:00:00Z');
+    expect(leaseOf({ lease_id: 'L1', expires_at: '2026-10-27T17:14:59Z' }, now)?.expiresAt).toBe(now + 899000);
+    expect(leaseOf({ lease_id: 'L1', expires_at: '2026-10-27T17:15:03Z' }, now)?.expiresAt).toBe(now + 900000);
+    expect(leaseOf({ lease_id: 'L1', expires_at: '2026-10-27T17:45:00Z' }, now)?.expiresAt).toBe(now + 900000);
+    expect(leaseOf({ lease_id: 'L1', expires_at: '2026-12-31T17:15:00Z' }, now)?.expiresAt).toBe(now + 900000);
+  });
+  it('an expiry only seconds ahead (a clock ahead by almost the whole hold) is the default hold', () => {
+    const now = Date.parse('2026-10-27T17:00:00Z');
+    expect(leaseOf({ lease_id: 'L1', expires_at: '2026-10-27T17:00:01Z' }, now)?.expiresAt).toBe(now + 120000);
+    expect(leaseOf({ lease_id: 'L1', expires_at: '2026-10-27T17:00:59Z' }, now)?.expiresAt).toBe(now + 120000);
   });
 });
 

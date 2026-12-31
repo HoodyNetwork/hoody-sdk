@@ -19,7 +19,7 @@ export function VersionPreview({ id, version, at, current, canRestore, onRestore
   const changes = old === undefined ? [] : changesOf(current, old);
   const changed = d && !d.tooBig ? d.ops.filter((o) => o.t !== ' ') : [];
   return (
-    <Dialog
+    <Dialog sign="scripts"
       overlayId="scripts-version-preview"
       isOpen
       onOpenChange={(o) => { if (!o) onClose(); }}
@@ -31,7 +31,6 @@ export function VersionPreview({ id, version, at, current, canRestore, onRestore
       primaryLabel={t('versions.restoreThis')}
       primaryDisabled={blocked}
       onPrimary={() => { if (blocked) return; onRestore(); onClose(); }}
-      cancelLabel={t('versions.close')}
     >
       {read.isPending ? <Skeleton rows={4} /> : null}
       {read.isError ? <ErrorState size="sm" onRetry={() => void read.refetch()} /> : null}
@@ -55,6 +54,7 @@ export function VersionPreview({ id, version, at, current, canRestore, onRestore
               wrap
               exact
               lang="diff"
+              diffOf="ts"
               label={t('versions.diff')}
               code={changed.slice(0, SHOWN).map((o) => `${o.t} ${o.line}`).join('\n') + (changed.length > SHOWN ? `\n${t('versions.more', { n: String(changed.length - SHOWN) })}` : '')}
             />

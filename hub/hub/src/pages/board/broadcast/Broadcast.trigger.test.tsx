@@ -1,7 +1,7 @@
-// The Broadcast button: a quiet icon button with the video icon, named Broadcast (its tooltip says
-// so), still the Popover's trigger; it sits in the Board strip's end group beside Focus, before Add a program.
+// The Broadcast button: a quiet button with the video icon and its word, on a narrow Board the icon alone; its tooltip says
+// Broadcast, still the Popover's trigger; it sits in the Board strip's end group beside Focus, before Add a program.
 import { bootFixtureCore, CoreQueryProvider } from '@core';
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -15,17 +15,19 @@ const mount = async () => {
 };
 
 describe('the Broadcast button', () => {
-  it('is named Broadcast, drawn as the kit video icon with no words beside it, and framed as its neighbours', async () => {
+  it('is named Broadcast, drawn with the video sign and its one word, which a narrow Board leaves out, and framed as its neighbours', async () => {
     const b = await mount();
     expect(b).toHaveAccessibleName('Broadcast');
-    expect(b.textContent).toBe('');
-    expect(b.className).toMatch(/iconOnly/);
+    expect(b.textContent).toBe('Broadcast');
+    expect(within(b).getByText('Broadcast').className).toMatch(/word/);
+    expect(readFileSync(join(import.meta.dirname, 'trigger.module.css'), 'utf8')).toMatch(/@container \(inline-size < \d+px\) \{\s*\.word \{\s*display: none;/);
     expect(b.className).toMatch(/secondary/);
     expect(b.className).not.toMatch(/primary|ghost/);
-    // The video icon: a camera body and its lens, not the share glyph.
+    // The video sign, not the share glyph.
     const svg = b.querySelector('svg');
     expect(svg).not.toBeNull();
-    expect(svg?.querySelector('path')?.getAttribute('d')).toBe('M3 6h12v12H3zM15 10l6-3v10l-6-3');
+    expect(svg).toHaveAttribute('data-sign', 'video');
+    expect(svg?.querySelector('path')).not.toBeNull();
   });
 
   it('still opens the panel, with the keyboard too', async () => {

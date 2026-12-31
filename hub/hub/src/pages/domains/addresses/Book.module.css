@@ -1,0 +1,15 @@
+/* The rows of the free addresses, in the form of the Addresses list. */
+.host { font: 600 16px/22px var(--font-text); overflow-wrap: anywhere; }
+.behind { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; min-inline-size: 0; }
+.behind b { font-weight: 600; overflow-wrap: anywhere; }
+/* What it opens always has the second line: with only the words that fit beside the name there, the rows were uneven. */
+.behind > :last-child:not(:first-child) { flex: 0 0 100%; min-inline-size: 0; }
+.state { display: inline-flex; align-items: center; gap: var(--sp-2); color: var(--hx-ink); font: 500 14px/20px var(--font-text); }
+.fix { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-2); }
+/* How much of each limit is used, side by side over the list's width; a wait under them. */
+.left { display: grid; gap: var(--sp-2); min-inline-size: 0; }
+.left li > * { background: var(--hx-card); }
+.wait { color: var(--hx-muted-text); }
+/* On a phone: the state, what it opens, then the one button a state needs, each on a line of its own in every row. */
+.under { display: grid; justify-items: start; gap: var(--sp-2); min-inline-size: 0; }
+.under > span:first-child { display: grid; justify-items: start; gap: var(--sp-half); min-inline-size: 0; }

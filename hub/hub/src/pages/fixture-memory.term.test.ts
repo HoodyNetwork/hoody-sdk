@@ -21,7 +21,7 @@ const EXEMPT: Record<string, string> = {
   'notes/fixtureApiSeam.ts': 'the installed factory, set once at load',
   'tunnels/fixtures.ts': 'closed empties itself at the first read of each session (req.n === 1)',
   'files/ro.fixtures.ts': 'findAsked is reset by files/fixtures.ts resetFixtureServer',
-  'bots/fixtures.ts': 'offersRead only counts in a browser page, where each load starts anew; the terminal always reads the first name',
+  'files/thumbs.fixtures.ts': 'drawn is a memo of twelve constant pictures',
 };
 
 function fixtureFiles(dir: string, out: string[] = []): string[] {

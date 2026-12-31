@@ -2,13 +2,10 @@
 // (optional ones included) and returns a typed value, or null when the answer does not fit (read as unknown, never
 // guessed). The types hold no raw fields. Times on the wire are whole Unix seconds; here they are ms since the epoch.
 
-// ── small readers ──
-type Obj = Record<string, unknown>;
-const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
-const str = (v: unknown): string | null => (typeof v === 'string' ? v : null);
+import { bool, isObj, num, oneOrOther, str } from './summary';
+
+// ── small readers ── (the others are in summary.ts)
 const optStr = (v: unknown): string | null | undefined => (v === undefined ? undefined : v === null ? null : typeof v === 'string' ? v : undefined);
-const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
-const bool = (v: unknown): boolean | null => (typeof v === 'boolean' ? v : null);
 /** Unix seconds → ms; null for anything else. */
 const secs = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v * 1000 : null);
 const strList = (v: unknown): string[] | null => (Array.isArray(v) && v.every((x) => typeof x === 'string') ? (v as string[]) : null);
@@ -22,11 +19,6 @@ function nullable<T>(v: unknown, read: (x: unknown) => T | null): T | null | und
 /** One of a closed set, else null. */
 function oneOf<T extends string>(v: unknown, set: readonly T[]): T | null {
   return typeof v === 'string' && (set as readonly string[]).includes(v) ? (v as T) : null;
-}
-/** One of a list the API may grow: a value this page does not know yet reads as `other` (a generic row), so a new
- *  value never breaks the page; anything but a string is still malformed (null). */
-function oneOrOther<T extends string>(v: unknown, set: readonly T[]): T | 'other' | null {
-  return typeof v !== 'string' ? null : (set as readonly string[]).includes(v) ? (v as T) : 'other';
 }
 /** A list answer `{items, next_cursor}` whose every row parses; null when the envelope or any row does not. */
 export interface Paged<T> {
@@ -303,39 +295,8 @@ export function sendingMode(u: Usage | null | undefined): SendingMode | null {
   return typeof v === 'string' && (MODES as readonly string[]).includes(v) ? (v as SendingMode) : (u?.sending.mode ?? null);
 }
 
-// ── summary ──
-export interface Summary {
-  readonly mailboxes: readonly { readonly id: string; readonly address: string | null; readonly inbox: number; readonly held: number; readonly spam: number }[];
-  readonly unreadTotal: number;
-  readonly sendsToday?: number;
-  readonly sendsMax?: number;
-  readonly held: boolean;
-  readonly forwardingPaused: boolean;
-  readonly domainsFailing: number;
-}
-export function parseSummary(raw: unknown): Summary | null {
-  if (!isObj(raw) || !Array.isArray(raw.mailboxes)) return null;
-  const total = num(raw.unread_total);
-  const state = oneOrOther(raw.sending_state, ['ok', 'held'] as const);
-  const fp = bool(raw.forwarding_paused);
-  const df = num(raw.domains_failing);
-  if (total === null || state === null || fp === null || df === null) return null;
-  const mailboxes = [];
-  for (const m of raw.mailboxes) {
-    if (!isObj(m) || !isObj(m.unread)) return null;
-    const id = str(m.id);
-    const address = m.address === null ? null : str(m.address);
-    const inbox = num(m.unread.inbox), held = num(m.unread.held), spam = num(m.unread.spam);
-    if (id === null || (m.address !== null && address === null) || inbox === null || held === null || spam === null) return null;
-    mailboxes.push({ id, address, inbox, held, spam });
-  }
-  const st = raw.sends_today === undefined ? undefined : num(raw.sends_today);
-  const sm = raw.sends_max === undefined ? undefined : num(raw.sends_max);
-  if (st === null || sm === null) return null;
-  // A total that disagrees with its own rows is a contradiction: unknown.
-  if (mailboxes.reduce((n, m) => n + m.inbox, 0) !== total) return null;
-  return { mailboxes, unreadTotal: total, held: state === 'held', forwardingPaused: fp, domainsFailing: df, ...(st !== undefined ? { sendsToday: st } : {}), ...(sm !== undefined ? { sendsMax: sm } : {}) };
-}
+// ── summary ── (a file of its own: the menu's count needs nothing else of this one)
+export { parseSummary, type Summary } from './summary';
 
 // ── account ──
 export interface Subdomain {
@@ -626,6 +587,8 @@ export interface MessageRow {
   readonly size: number;
   readonly unread: boolean;
   readonly flagged: boolean;
+  /** A conversation's row: its newest email's id, once the emails themselves were read (MailList.tsx withPreviews). */
+  readonly newestId?: string;
   readonly attachments: boolean;
   readonly verified: boolean;
   readonly sendId: string | null;
@@ -743,6 +706,7 @@ export interface MessageDetail extends MessageRow {
   /** The person's own address the email arrived at, when the API names it (a catch-all name has no stored address, so
    *  only this says it is theirs): a Reply all never goes back to it. Older API: absent. */
   readonly deliveredTo?: string;
+  /** An answer a Bot wrote for this email and left for the person to send. No API names one yet: absent today. */
 }
 /** Where a reply's From comes from: the address the email arrived at, a catch-all name on the owner's own domain, or the mailbox's main address. */
 export interface ReplyFrom {
@@ -1219,9 +1183,10 @@ export function blockedKey(reason: string | null | undefined): 'send.blocked.ai_
 export function sendTone(s: SendState): 'ok' | 'warn' | 'danger' | 'neutral' | 'info' {
   switch (s) {
     case 'sent': return 'ok';
-    case 'deferred': case 'partially_failed': case 'held': return 'warn';
+    case 'partially_failed': case 'held': return 'warn';
     case 'bounced': case 'blocked': case 'failed': return 'danger';
-    case 'queued': case 'submitting': return 'info';
+    // Hoody tries again by itself: under way like a queued one, nothing asks for the person.
+    case 'queued': case 'submitting': case 'deferred': return 'info';
     default: return 'neutral';
   }
 }
@@ -1606,6 +1571,8 @@ export interface AutoReply {
   readonly endsAt: number | null;
   readonly onceDays: number;
 }
+/** How many days the same sender may wait for the next auto-reply. */
+export const ONCE_DAYS = { min: 1, max: 365 } as const;
 export function parseAutoReply(r: unknown): AutoReply | null {
   if (!isObj(r)) return null;
   const e = bool(r.enabled), subject = str(r.subject), body = str(r.body_text), once = num(r.once_per_sender_days);

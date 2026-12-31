@@ -10,7 +10,7 @@
  Vault                 │ │ Attach a web page                                            Esc × │
                        │ │ ────────────────────────────────────────────────────────────────── │
 On atlas ▾             │ │ This chat’s computer reads the page, not the Hub. Nothing is sent  │
- Programs              │ │ yet.                                                               │
+ Programs & apps       │ │ yet.                                                               │
  Schedules             │ │                                                                    │
  Scripts               │ │ Web address                                                        │
  Logs                  │ │ ┃  https://example.com/article                                     │
@@ -24,14 +24,14 @@ On atlas ▾             │ │ This chat’s computer reads the page, not the 
                        │ └────────────────────────────────────────────────────────────────────┘
                        │  ▸ 3 steps ✗ Failed
                        │
-Account                │  This conversation got too long for the model. Start a new one, or pick a model that can hold
- Plans & Billing       │  more.
- Referrals             │
- Keys and tokens       │  Open AI models
+Account                │  ✗ This conversation got too long for the model. Start a new one, or pick a model that can
+ Plans & Billing       │  hold more.
+ Referrals             │  [Open AI models]
+ Keys and tokens       │  [⋯]
  API                   │
- Notifications      26 │  ▸ Original message
+ Notifications      26 │
  Account               │
-                       │  [Copy] [⋯]
+                       │
  + Rent servers        │
  Guide                 │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
  Support             2 │  │ Message your agent on atlas…                                                              │

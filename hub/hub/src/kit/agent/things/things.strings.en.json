@@ -1,0 +1,21 @@
+{
+  "thing.open": "Open {{name}}",
+  "thing.kind.note": "Note",
+  "thing.kind.file": "File",
+  "thing.kind.computer": "Computer",
+  "thing.kind.program": "Program",
+  "thing.what": "What it is",
+  "thing.on": "On",
+  "thing.press": "Press",
+  "thing.pressBeside": "Opens beside the chat",
+  "thing.pressPage": "Opens its page",
+  "thing.openWord": "Open",
+  "thing.what.show": "What changed",
+  "thing.what.hide": "Hide",
+  "thing.added": "Added to {{name}}",
+  "thing.nameless": "A note was changed",
+  "thing.more": "More for {{name}}",
+  "thing.page": "Open on its own page",
+  "thing.copy": "Copy link",
+  "thing.below": "Named here:"
+}

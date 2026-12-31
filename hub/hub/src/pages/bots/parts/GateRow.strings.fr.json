@@ -1,7 +1,7 @@
 {
   "gateRow.ok": "A demandé votre accord",
   "gateRow.question": "Vous a posé une question",
-  "gateRow.end.open": "Action requise",
+  "gateRow.end.open": "A besoin de vous",
   "gateRow.end.gone": "N’est plus en attente",
   "gateRow.end.approved": "Autorisé une fois",
   "gateRow.end.allowed_session": "Autorisé pour cette session",

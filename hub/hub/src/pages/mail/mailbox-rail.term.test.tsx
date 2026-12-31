@@ -11,6 +11,7 @@ import { renderPage, type PageSession } from '../../../scripts/term/render';
 import { Box, FocusRoot } from '../../term/prim';
 import { act, queryAllByRole, semanticsOf, type SemNode } from '../../term/prim/semantics';
 import { drawTest } from '../../term/prim/testing';
+import { MB_WORK } from './fixtures';
 import type { Mailbox } from './logic';
 import { MailboxRail } from './parts/MailboxRail';
 
@@ -46,6 +47,17 @@ test('a mailbox line keeps its mark, its address and its unread count apart, and
   await until(() => row('ada@').includes('▌'));
   expect(row('ada@'), s.frame).toMatch(/^ *▌A ada@hoody\.email +2 *$/);
   expect(links(ADA)[0]!.states.current, s.frame).toBe('page');
+}, 240_000);
+
+test('a mailbox being deleted is left out, and stays while its mail is open', async () => {
+  s = await renderPage({ page: 'mail', fx: 'workDeleting', cols: 120, rows: 40, path: '/mail' });
+  await until(() => links(/^ada@/).length > 0);
+  expect(links(/^ada@/).length, s.frame).toBe(1);
+  expect(links(/^work@/).length, s.frame).toBe(0);
+  s.close();
+  s = await renderPage({ page: 'mail', fx: 'workDeleting', cols: 120, rows: 40, path: `/mail?mb=${MB_WORK}` });
+  await until(() => links(/^work@/).length > 0);
+  expect(links(/^work@/)[0]?.states.current, s.frame).toBe('page');
 }, 240_000);
 
 /** A router around the rail alone (its lines are links); nothing is routed. */

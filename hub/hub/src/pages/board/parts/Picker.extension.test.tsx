@@ -45,13 +45,13 @@ async function toExtensions(user: ReturnType<typeof userEvent.setup>, computer =
 afterEach(() => { cleanup(); });
 
 describe('VS Code extension in the add menu', () => {
-  it('sits first in "More" of a running computer', async () => {
+  it('stands under Something else of a running computer, and reads nothing before it is pressed', async () => {
     boot();
     const user = userEvent.setup();
     render(picker({}));
     await user.click(screen.getByRole('row', { name: /atlas/ }));
     const more = within(screen.getByRole('grid', { name: S['picker.more'] })).getAllByRole('row').map((o) => o.getAttribute('aria-label') ?? '');
-    expect(more[0]).toMatch(new RegExp('^' + S['picker.extension']));
+    expect(more.filter((x) => x.startsWith(S['picker.extension']!))).toHaveLength(1);
     expect(reads).toBe(0);
   });
 
@@ -182,7 +182,7 @@ describe('VS Code extension in the add menu', () => {
     expect(within(crumbs).getByRole('button', { name: /atlas/ })).toBeInTheDocument();
     expect(within(crumbs).getByText(S['picker.extensionStep']!)).toHaveAttribute('aria-current', 'step');
     await user.keyboard('{Backspace}');
-    await waitFor(() => expect(screen.getByRole('heading', { name: new RegExp('^' + S['picker.more'] + ' · \\d+$') })).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole('heading', { name: S['picker.more'] })).toBeInTheDocument());
   });
 
   it('a computer that stops while the list is open says so; the typed form stays', async () => {

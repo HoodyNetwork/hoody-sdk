@@ -1,0 +1,44 @@
+/* The corner is the look's (CardEdge.module.css): nested in a card it is the plain border, rounded as the look says. */
+.card,
+.row { --card-edge: var(--hx-line); display: grid; block-size: 100%; box-sizing: border-box; background: var(--hx-card); border: 1px solid var(--card-edge); border-radius: var(--r-card); overflow: clip; cursor: pointer; }
+.card { align-content: start; padding: 0 0 var(--sp-3); }
+.row { grid-template-columns: 28px minmax(0, 1fr); align-items: center; gap: 10px; min-block-size: 52px; padding: 6px 10px; }
+.mark { display: grid; place-items: center; inline-size: 28px; block-size: 28px; overflow: hidden; }
+.mark > *,
+.mark svg { max-inline-size: 28px; max-block-size: 28px; }
+.lines { display: grid; min-inline-size: 0; }
+.rowName { display: -webkit-box; overflow: hidden; color: var(--hx-title); font: 600 14px/18px var(--font-text); overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+.rowWords { display: -webkit-box; overflow: hidden; color: var(--hx-muted-text); font: 400 13px/18px var(--font-text); overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+.frame { display: block; margin-block-end: 10px; border-block-end: 1px solid var(--hx-line); overflow: hidden; }
+.name { padding-inline: var(--sp-3); color: var(--hx-title); font: 600 15px/20px var(--font-text); }
+.words { padding-inline: var(--sp-3); color: var(--hx-muted-text); font: 400 13px/18px var(--font-text); }
+.shot { display: block; inline-size: 100%; aspect-ratio: 2 / 1; }
+
+.card[data-hovered],
+.row[data-hovered] { --card-edge: var(--hx-link); }
+
+/* Outermost, the edge draws the ring along the corner; nested it is the inset one. */
+.card:not([data-card-cut])[data-focus-visible],
+.row:not([data-card-cut])[data-focus-visible] { box-shadow: var(--focus-ring-inset); }
+
+/* The picture's own colours: the terminal and the editor are dark in both themes, everything else follows the theme. */
+.night { fill: #14151d; }
+.nightUp { fill: #20222e; }
+.pale { fill: #d9ddd6; }
+.dim { fill: #656d7a; }
+.mint { fill: #7fc79a; }
+.iris { fill: #9d96e8; }
+.lamp { fill: #e6ee2f; }
+.paper { fill: light-dark(#fff, #262936); }
+.band { fill: light-dark(#eef1f0, #1e212c); }
+.line { fill: light-dark(#d5dad8, #3b4050); }
+.grey { fill: light-dark(#c3cac8, #565d6f); }
+.ink { fill: light-dark(#2b2f38, #e2e5e8); }
+.wash { fill: light-dark(#e5edfb, #2a3550); }
+.blue { fill: light-dark(#4f7fd6, #7ba2ec); }
+.teal { fill: light-dark(#8fcac8, #4f9a9a); }
+.tealDeep { fill: light-dark(#4f9c9d, #357376); }
+.sky { fill: light-dark(#bcd4ee, #2b3b5e); }
+.hill { fill: light-dark(#8eb0d4, #20304f); }
+.leaf { fill: light-dark(#6aa97c, #6fb487); }
+.ok { fill: light-dark(#4da16c, #6fbf8c); }

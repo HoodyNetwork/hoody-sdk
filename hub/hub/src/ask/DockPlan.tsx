@@ -4,11 +4,12 @@
 import { agent, plan } from '@core';
 import type { ConvSnapshot, SignInTurn } from '@kit';
 import { signInKeyOf } from '@kit/agent/source';
-import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { lazyPanel } from '@kit/lazyPanel';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { targetOf, type AskEngine } from './engine';
 
 /** The panel loads without the AI page's parts: this one comes when a turn stopped on a plan. */
-const PlanEnded = lazy(() => import('../pages/ai/parts/PlanEnded').then((m) => ({ default: m.PlanEnded })));
+const PlanEnded = lazyPanel(() => import('../pages/ai/parts/PlanEnded'), 'PlanEnded');
 
 /** What the agent said of one chat. `on`: the plan it runs on and its model's name, null for none (or when it could not be read). */
 interface Said { chat: string; on: { member: plan.PlanMember; model: string } | null }
@@ -45,8 +46,6 @@ export function useDockSignIn(eng: AskEngine | null, sid: string, snap: ConvSnap
   const { on } = said;
   if (on === null) return undefined;
   return (turn) => (
-    <Suspense fallback={null}>
-      <PlanEnded member={on.member} target={target} realm={realm} computer={slot?.name ?? ''} model={on.model} turn={turn} onFill={onFill} onward={onward} />
-    </Suspense>
+    <PlanEnded member={on.member} target={target} realm={realm} computer={slot?.name ?? ''} model={on.model} turn={turn} onFill={onFill} onward={onward} />
   );
 }

@@ -1,5 +1,5 @@
-// A new Bot starts with Allow everything On, and its state is always on the page as a button named by the setting and its state
-// ("Allow everything · Off"). The button opens the setting (Settings > Behaviour); it never changes it. The state is On or Off only
+// A new Bot starts with Allow everything On, and its state is always on the page as a button with the words of every chat
+// ("Ask when needed", "Allow everything"). The button opens the setting (Settings > Behaviour); it never changes it. The state is On or Off only
 // when the Bot says so and every open task agrees; a task that has not confirmed, or a read without the tasks, is Mixed or Unknown,
 // never Off, and a change whose answer was lost is Unconfirmed. A task's approval card opens the same setting (work.open.test).
 import { fireEvent, render, screen } from '@app/testing';

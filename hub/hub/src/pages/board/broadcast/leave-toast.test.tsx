@@ -13,6 +13,7 @@ import { alias, live, rig } from './test/rig';
 import strings from './strings.en.json';
 
 const toasts: Array<{ title: string; body?: string; tone?: string; action?: unknown }> = [];
+vi.mock('../../computers/linkWho', () => ({ useLinkWho: () => 'who' }));
 vi.mock('@kit', async (orig) => ({ ...(await orig<Record<string, unknown>>()), showToast: (c: (typeof toasts)[number]) => { toasts.push(c); return 'toast-1'; } }));
 
 const box = { id: 'c1', name: 'cedar', project_id: 'p1', server_name: 'sv1', status: 'running' };

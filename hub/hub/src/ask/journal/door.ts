@@ -311,8 +311,8 @@ function ticketOf(a: readonly unknown[]): Rec | null {
  *  interface without this list: the guard hands out these names and nothing else. */
 const MEMBERS: Record<keyof AgentIO, true> = {
   health: true, version: true, authStatus: true, probe: true, signIn: true, sessions: true, create: true, attach: true, turn: true,
-  turns: true, receipt: true, command: true, interrupt: true, stop: true, commandGet: true, withdraw: true, acpDefault: true, planAgents: true, planOn: true, planDone: true, createKeyGet: true, createKeyRetire: true, turnByKey: true,
-  turnKeyRetire: true, commandByKey: true, commandKeyRetire: true, state: true, claudeCode: true, delegated: true, replay: true, transcript: true, confirm: true, answer: true,
+  turns: true, receipt: true, command: true, interrupt: true, stop: true, commandGet: true, withdraw: true, acpDefault: true, agents: true, planAgents: true, planOn: true, planDone: true, createKeyGet: true, createKeyRetire: true, turnByKey: true,
+  turnKeyRetire: true, commandByKey: true, commandKeyRetire: true, state: true, cardStatus: true, claudeCode: true, delegated: true, replay: true, transcript: true, confirm: true, answer: true,
   approval: true, yolo: true, cancel: true, reviewReports: true, cancelTask: true, stream: true, computer: true, start: true, alive: true, replaceLogin: true, signInState: true, owner: true,
 };
 /** The engine's only io. A journaled method needs its ticket and a matching call; every other member of AgentIO passes through,
@@ -473,7 +473,10 @@ export class Door {
       if (!own || own.m || !r.written || !sameValue(own, r.written)) return abort('notKept');
       if ('gate' in r.op && r.op.gate) {
         const op = r.op;
-        const other = sc.entries.some((e) => e.k !== op.key && (e.kind === 'decision' || e.kind === 'answer' || e.kind === 'message') && e.s === op.sid && e.r === op.r && e.g === op.gate);
+        // An older approval can still be unproven. A missing generation still blocks a second decision.
+        const other = sc.entries.some((e) => e.k !== op.key && (e.kind === 'decision' || e.kind === 'answer' || e.kind === 'message') &&
+          e.s === op.sid && e.r === op.r && e.g === op.gate &&
+          (op.route !== 'confirm' || e.kind !== 'decision' || e.gn === undefined || e.gn === op.gen));
         if (other) return abort('decided');
       }
       // Admitted before the chat's marker was written (another tab's settlement while this waited for a lock): it never leaves.

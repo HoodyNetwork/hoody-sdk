@@ -6,6 +6,9 @@ export { default as catalog } from './embed/catalog.ui.json';
 export { computerOf } from './computers';
 export type { BotTile as BoardBotTile } from './model/boards';
 export { default as boardStrings } from './strings.en.json';
+export { default as outputStrings } from './output/output.strings.en.json';
 export type { FrameHandle } from './parts/Frame';
 export { Tile, type TileProps } from './parts/Tile';
 export { infoFor, type InfoCtx } from './parts/tileInfo';
+// What the window "Connect to an SSH server" asks, for a page it opens over.
+export { sshBeside } from './quick/fixtures';

@@ -18,6 +18,7 @@
 // The AI helper's export is the agent's own file (`helperExport`): downloaded as it is, kept only when it
 // ends with a valid end line.
 import { utf8Bytes } from '@core/pure';
+import { blankText } from './address';
 import { helperExportPath, LIMITS as READ_LIMITS, type Predicate, type Row } from './rules';
 import { HubLogsScrub as S } from './scrub';
 
@@ -249,8 +250,8 @@ export interface ProgramExport extends WriterSummary { filename: string }
 /** program output: one snapshot, made plain and scrubbed as one text (stripSnapshot: window-edge rules included), one record per line, never timed; it always ends partial.
  *  Lines are written oldest first, so a file that fills would lose the NEWEST ones: more lines than the cap keeps the newest, and a file that
  *  fills by size is refused whole (throws `{ code: 'too_large' }`: nothing is saved). txt opens with a header line, JSONL carries the note on the first record. */
-export function programExport(snapshot: string, o: { format: Format; program: string; port?: number | null; channel: string; nowMs: number }): ProgramExport {
-  const text = S.stripSnapshot(snapshot), lines = text === '' ? [] : text.split('\n'), comp = str(o.program) + (o.port ? ':' + o.port : '');
+export function programExport(snapshot: string, o: { format: Format; program: string; port?: number | null; channel: string; nowMs: number; /** Web addresses as they are: without it the values behind "?" and "#" are left out. */ addresses?: boolean }): ProgramExport {
+  const plain = S.stripSnapshot(snapshot), text = o.addresses ? plain : blankText(plain),lines = text === '' ? [] : text.split('\n'), comp = str(o.program) + (o.port ? ':' + o.port : '');
   if (lines.length && lines[lines.length - 1] === '') lines.pop();
   if (lines.length > READ_LIMITS.programLines) lines.splice(0, lines.length - READ_LIMITS.programLines);
   // The read asks for the program's last programLines lines: the file holds as many, so none of the newest is cut.
@@ -271,7 +272,7 @@ export interface HelperExport { parts: Blob[]; bytes: number; name: string; rows
 export type Download = (path: string, o: { maxBytes: number; validateEnd: (tail: Uint8Array) => boolean; signal?: AbortSignal }) => Promise<{ parts: Blob[]; bytes: number }>;
 
 /** the AI helper's export of P (helperExportPath): the bounded download (8 MiB) as caller logs. Kept only when the download ends with a valid end line (tailEnd) and its rows equal the lines before it (validateEnd on the whole file); otherwise, or past the bound, it rejects {code: 'unfinished'} and no file is made. Other refusals pass through. Once o.alive is false or o.signal aborts - during the download or while the file is read - it rejects {code: 'cancelled'} and nothing is kept. */
-export async function helperExport(P: Predicate, o: { format?: string; download: Download; signal?: AbortSignal; alive?: () => boolean; nowMs?: number }): Promise<HelperExport> {
+export async function helperExport(P: Predicate, o: { format?: string; download: Download; signal?: AbortSignal; alive?: () => boolean; nowMs?: number; /** As in programExport. */ addresses?: boolean }): Promise<HelperExport> {
   const format: Format = o.format === 'jsonl' ? 'jsonl' : 'txt';
   const path = helperExportPath(P, { format });
   if (!path) throw { code: 'ROUTE_NOT_ALLOWED', notSent: true };
@@ -288,5 +289,6 @@ export async function helperExport(P: Predicate, o: { format?: string; download:
   if (dead()) throw { code: 'cancelled' };
   const sum = validateEnd(text, format);
   if (!sum) throw { code: 'unfinished' };
-  return { parts: r.parts, bytes: r.bytes, name: filename('helper', format, o.nowMs ?? Date.now()), rows: sum.rows, gap: sum.gap, partial: sum.partial, format };
+  const kept = o.addresses ? text : blankText(text), same = kept === text;
+  return { parts: same ? r.parts : [new Blob([kept])], bytes: same ? r.bytes : utf8Bytes(kept), name: filename('helper', format, o.nowMs ?? Date.now()), rows: sum.rows, gap: sum.gap, partial: sum.partial, format };
 }

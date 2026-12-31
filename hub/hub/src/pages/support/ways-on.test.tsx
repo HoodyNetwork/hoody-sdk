@@ -16,7 +16,9 @@ import kit from '@kit/strings.en.json';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearCloseWaits, REREAD_MS } from './data';
 import { T_LONG, T_OPEN, T_WAITING, requestLog } from './fixtures';
+import { answers, reply } from '@core';
 import page from './page';
+import { routes } from './routes';
 import strings from './strings.en.json';
 import kitStates from '@kit/states/strings.en.json';
 
@@ -118,7 +120,7 @@ it('at the message cap the footer starts a follow-up, and is the filled button',
   await userEvent.click(screen.getByRole('button', { name: strings['action.send'] }));
   const follow = await screen.findByRole('button', { name: strings['action.followUp'] }, T);
   expect(variantOf(follow)).toBe('primary');
-  expect(variantOf(screen.getByRole('button', { name: strings['action.new'] }))).not.toBe('primary');
+  expect(screen.queryByRole('button', { name: strings['action.new'] })).toBeNull();
 });
 
 it('New ticket about this opens New ticket for a follow-up of this ticket', { timeout: 30000 }, async () => {
@@ -174,6 +176,18 @@ for (const [state, body] of [['member', strings['access.member']], ['noPermissio
     expect(signOut).toHaveBeenCalledTimes(1);
   });
 }
+
+// The list may still stand while one ticket is refused: the ticket's own place has the same button.
+it('a ticket this session may not open offers Sign out too', async () => {
+  const signOut = vi.fn();
+  await renderPage(page, {
+    path: `/support?sel=${OPEN_ID}`, shell: { realms: [], realmId: 'all', computers: [], signOut },
+    rules: [reply(routes.get, answers.refused(403, 'INSUFFICIENT_PERMISSIONS'))],
+  });
+  expect(await screen.findByText(strings['access.token'], undefined, T)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: kitStates['recipe.noAccess.signOut'] }));
+  expect(signOut).toHaveBeenCalledTimes(1);
+});
 
 it('a list whose unread count could not be read says which tickets it is about', async () => {
   await renderPage(page, { state: 'badgePartial', path: '/support' });

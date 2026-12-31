@@ -3,16 +3,18 @@
 // on another computer, so a file there is read by the Hub and carried); Mention a file… writes the path into the draft. Both
 // attach dialogs hand a File to the composer's own add path, so a picked file or note becomes the same chip, under the same limits, and rides the
 // same send (Draft.images, Draft.files) as an uploaded one. A read that fails, or a note that is too long, attaches nothing.
-import { agent, answers, bootFixtureCore, chooseComputer, fixtureWorld, providers, queryClient, reply } from '@core';
+import { agent, answers, bootFixtureCore, chooseComputer, fixtureWorld, providers, queryClient, reply, type Target } from '@core';
 import { can, provideActiveConversations, type ActiveConversationProvider, type ActiveSource, type CapFacts, type ConvSnapshot, type Draft, type SendOutcome, type ShellData } from '@kit';
 // eslint-disable-next-line no-restricted-imports -- the shell's data provider, a test harness for the computer name, not page code
 import { ShellDataProvider } from '@shell/context';
 // eslint-disable-next-line no-restricted-imports -- a router harness for the tab's routes, not page code
-import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
+import { createMemoryHistory, createRootRoute, createRoute, createRouter, Outlet, RouterProvider } from '@tanstack/react-router';
 // eslint-disable-next-line no-restricted-imports -- a test harness for the view, not page code
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import '@app/fixtures';
 import { attach } from '@ask/io';
 import type * as FilesLinks from '../../files/links';
 import type * as NotesLinks from '../../notes/links';
@@ -24,13 +26,15 @@ import { resetAttemptsForTests } from '@kit/agent/convComposer';
 import kc from '@kit/agent/Conversation.strings.en.json';
 import ks from '@kit/show/Show.strings.en.json';
 import sv from '@kit/agent/SessionView.strings.en.json';
+import mention from '@kit/mention/strings.en.json';
+import { AttachDialogs, useAttachSources, type AttachDialogsShown } from './attachSources';
 import strings from './Conversation.strings.en.json';
 
 const atlas = fixtureWorld.computers[0]!;
 const HANDLE = `atlas.${atlas.id.slice(-4)}`;
 const PERSONAL = fixtureWorld.realms[0]!.id;
 const SID = 's-today';
-const FOLDER = '/home/ada/projects/shop';
+const FOLDER = '/home/ada/projects/my-app';
 const shell: ShellData = { realms: [], realmId: PERSONAL, computers: [{ id: atlas.id, name: 'atlas', running: true }] as ShellData['computers'] };
 
 // ── The Files page's reads, as its links hand them on: folder listings by path, and one file's bytes ──────────────────────────
@@ -150,7 +154,10 @@ async function open(h: Fake, first: ReturnType<typeof reply>[] = []) {
   provideActiveConversations(h.p);
   bootFixtureCore({ rules: [...first, ...chatRules({ onSend: () => undefined }), reply(agent.usageRoutes.session, () => answers.ok({ items: [], totals: null, next_after_id: 0, has_more: false }))] });
   act(() => chooseComputer(atlas));
-  const router = createRouter({ routeTree: createRootRoute({ component: AiTab }), history: createMemoryHistory({ initialEntries: [`/ai/c/${SID}?computer=${HANDLE}&realm=${PERSONAL}`] }) });
+  // The tab on a route of its own, as the app has it: opening the menu changes the address's parameters and stays on the page.
+  const root = createRootRoute({ component: Outlet });
+  const routeTree = root.addChildren([createRoute({ getParentRoute: () => root, path: 'ai/$', component: AiTab })]);
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: [`/ai/c/${SID}?computer=${HANDLE}&realm=${PERSONAL}`] }) });
   await act(async () => {
     render(<ShellDataProvider value={shell}><main id="hub-main"><QueryClientProvider client={queryClient}><RouterProvider router={router} /></QueryClientProvider></main></ShellDataProvider>);
     await router.load();
@@ -166,9 +173,14 @@ const settle = async () => { await act(async () => { await new Promise((r) => se
 
 async function openMenu() {
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: kc['agent.add'] })); });
-  return within(screen.getByRole('menu')).getAllByRole('menuitem');
+  return within(await screen.findByRole('menu', undefined, { timeout: 5000 })).getAllByRole('menuitem');
 }
-type Source = 'conv.add.computer' | 'conv.add.notes' | 'conv.add.mention';
+const itemOf = (items: HTMLElement[], words: string) => {
+  const found = items.filter((i) => i.textContent?.includes(words));
+  expect(found).toHaveLength(1);
+  return found[0]!;
+};
+type Source = 'conv.add.computer' | 'conv.add.notes';
 const label = (key: Source) => strings[key].replace('…', '');
 async function choose(key: Source) {
   const items = await openMenu();
@@ -201,11 +213,11 @@ beforeEach(() => {
   vi.spyOn(URL, 'createObjectURL').mockImplementation(() => `blob:t/${++n}`);
   vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
   files.listings = {
-    '/': [dirE('home')], '/home': [dirE('ada')], '/home/ada': [dirE('projects')], '/home/ada/projects': [dirE('shop')],
+    '/': [dirE('home')], '/home': [dirE('ada')], '/home/ada': [dirE('projects')], '/home/ada/projects': [dirE('my-app')],
     [FOLDER]: [dirE('src'), fileE('notes.txt', 18), fileE('shot.png', PNG.length), fileE('huge.bin', 64 * 1024 * 1024), fileE('long.log', 200 * 1024), fileE('blank.txt', 4)],
-    [`${BETA}:/`]: [dirE('srv')], [`${BETA}:/srv`]: [fileE('app.log', 12), fileE('my notes.md', 9)],
+    [`${BETA}:/home`]: [dirE('srv')], [`${BETA}:/home/srv`]: [fileE('app.log', 12), fileE('my notes.md', 9)],
   };
-  files.bytes = { [`${FOLDER}/blank.txt`]: utf8('  \n\n'), [`${FOLDER}/notes.txt`]: utf8('line one\nline two\n'), [`${FOLDER}/shot.png`]: PNG, [`${BETA}:/srv/app.log`]: utf8('started ok\n') };
+  files.bytes = { [`${FOLDER}/blank.txt`]: utf8('  \n\n'), [`${FOLDER}/notes.txt`]: utf8('line one\nline two\n'), [`${FOLDER}/shot.png`]: PNG, [`${BETA}:/home/srv/app.log`]: utf8('started ok\n') };
   files.read = [];
   files.fresh = [];
   // eslint-disable-next-line no-restricted-globals -- the kit chooser keeps its recent places itself; each test starts with none
@@ -229,30 +241,26 @@ afterEach(() => {
 
 describe('the add menu of the AI tab composer', () => {
   // "Show my screen" is one row here: this test's browser cannot share a screen, so it tells how to paste one (kit/show/Show.test.tsx).
-  it('has exactly seven items in order: Upload files…, Show my screen, Screenshot of a display, From a computer…, Notes…, From a URL…, Mention a file…', async () => {
+  it('has exactly eight items, in the order a Bot\'s has: this device, a computer, notes, the screen, a display, a URL, "@"; then the commands', async () => {
     await open(fake());
     const items = await openMenu();
-    expect(items).toHaveLength(7);
-    expect(items[0]!.textContent).toContain(kc['agent.addUpload']);
-    expect(items[1]!.textContent).toContain(ks['way.picture']);
-    expect(items[2]!.textContent).toContain(kc['agent.shot.item']);
-    expect(items[3]!.textContent).toContain(strings['conv.add.computer']);
-    expect(items[4]!.textContent).toContain(strings['conv.add.notes']);
-    expect(items[5]!.textContent).toContain(strings['conv.add.url']);
-    expect(items[6]!.textContent).toContain(strings['conv.add.mention']);
+    expect(items.map((x) => x.textContent)).toEqual([kc['agent.addUpload'], strings['conv.add.computer'], strings['conv.add.notes'], ks['way.picture'],
+      kc['agent.shot.item'], strings['conv.add.url'], mention.at, kc['agent.slash']].map((label) => expect.stringContaining(label)));
     for (const i of items) expect(i.getAttribute('aria-disabled')).not.toBe('true');
   });
 
   it('while the chat takes no files, the file sources stay in the menu, disabled with the composer\'s own reason; a mention is text, so it stays on', async () => {
     await open(fake(CLOSED));
     const items = await openMenu();
-    expect(items).toHaveLength(7);
+    expect(items).toHaveLength(8);
+    expect(items[6]!.textContent).toContain(mention.at);
+    expect(items[7]!.textContent).toContain(kc['agent.slash']);
     expect(items[6]!.getAttribute('aria-disabled')).not.toBe('true');
     for (const i of items.slice(1, 6)) expect(i.getAttribute('aria-disabled')).toBe('true');
     // One reason for all is said once in the menu, and is each item's description for a screen reader.
     expect(screen.getByRole('menu').textContent).toContain(sv['sv.why.closed']);
     for (const i of items.slice(1, 6)) expect(i).toHaveAccessibleDescription(expect.stringContaining(sv['sv.why.closed']));
-    await act(async () => { fireEvent.click(items[4]!); });
+    await act(async () => { fireEvent.click(itemOf(items, label('conv.add.notes'))); });
     expect(screen.queryByRole('dialog', { name: strings['conv.add.notes.title'] })).toBeNull();
   });
 
@@ -262,10 +270,9 @@ describe('the add menu of the AI tab composer', () => {
       reply(providers.providerRoutes.providers, () => ({ status: 200, body: { status: 'ok', providers: [{ id: 'hoody-ai', prefix: 'hoody-ai/' }] } })),
       reply(providers.providerRoutes.models, () => ({ status: 200, body: { status: 'ok', models } })),
     ]);
-    // The head writes the name as the list has it ("hoody-free" without a list): once it stands there, the list is read.
-    await screen.findByRole('button', { name: /^Model: Hoody Free/ }, { timeout: 5000 });
-    const row = (await openMenu())[1]!;
-    expect(row.textContent).toContain(ks['way.picture']);
+    // The message box writes the name as the list has it ("hoody-free" without a list): once it stands there, the list is read.
+    await waitFor(() => expect(document.querySelector('[data-model-box]')).toHaveTextContent('Hoody Free'), { timeout: 5000 });
+    const row = itemOf(await openMenu(), ks['way.picture']);
     expect(row.textContent!.includes(ks.blind)).toBe(said);
     expect(row.getAttribute('aria-disabled')).not.toBe('true');
   });
@@ -273,7 +280,8 @@ describe('the add menu of the AI tab composer', () => {
   it('while a turn runs every source stays on: a file is prepared for the next message at any time', async () => {
     await open(fake(RUNNING));
     const items = await openMenu();
-    expect(items).toHaveLength(7);
+    expect(items).toHaveLength(8);
+    expect(items[7]!.textContent).toContain(kc['agent.slash']);
     for (const i of items) expect(i.getAttribute('aria-disabled')).not.toBe('true');
   });
 
@@ -283,9 +291,10 @@ describe('the add menu of the AI tab composer', () => {
     await act(async () => { fireEvent.change(input, { target: { files: ['a', 'b', 'c'].map((n) => new File([`${n}\n`], `${n}.txt`, { type: 'text/plain' })) } }); });
     await waitFor(() => expect(chips()).toHaveLength(3));
     const items = await openMenu();
-    expect(items[3]!.getAttribute('aria-disabled')).not.toBe('true');
-    expect(items[4]!.getAttribute('aria-disabled')).toBe('true');
-    expect(items[4]!.textContent).toContain(strings['conv.add.notes.full'].replace('{{max}}', String(attach.TXT_MAX)));
+    expect(itemOf(items, label('conv.add.computer')).getAttribute('aria-disabled')).not.toBe('true');
+    const notesItem = itemOf(items, label('conv.add.notes'));
+    expect(notesItem.getAttribute('aria-disabled')).toBe('true');
+    expect(notesItem.textContent).toContain(strings['conv.add.notes.full'].replace('{{max}}', String(attach.TXT_MAX)));
   });
 });
 
@@ -373,7 +382,7 @@ describe('From a computer…', () => {
     await open(h);
     const d = await choose('conv.add.computer');
     expect(within(d).getByRole('button', { name: /atlas.*Computer$/ })).toBeTruthy();
-    expect(within(d).getByText('shop')).toHaveAttribute('aria-current', 'location');
+    expect(within(d).getByText('my-app')).toHaveAttribute('aria-current', 'location');
     expect(attachButton(d)).toBeDisabled();
     await press(fileRow(d, 'notes.txt'));
     await pressAttach(d);
@@ -408,12 +417,12 @@ describe('From a computer…', () => {
     await press(fileRow(d, 'app.log'));
     await pressAttach(d);
     await waitFor(() => expect(chips()).toHaveLength(1));
-    expect(files.read).toEqual([{ computer: BETA, path: '/srv/app.log', maxBytes: expect.any(Number) }]);
-    expect(chips()[0]!.textContent).toContain('from beta:/srv/app.log');
+    expect(files.read).toEqual([{ computer: BETA, path: '/home/srv/app.log', maxBytes: expect.any(Number) }]);
+    expect(chips()[0]!.textContent).toContain('from beta:/home/srv/app.log');
     await type('Why did it stop?');
     await pressSend();
     // What the agent gets is the file's text: it has no way to open a path on another computer by name.
-    expect(lastDraft(h).files).toEqual([{ name: 'app.log', text: 'started ok\n', from: 'beta:/srv/app.log' }]);
+    expect(lastDraft(h).files).toEqual([{ name: 'app.log', text: 'started ok\n', from: 'beta:/home/srv/app.log' }]);
     expect(lastDraft(h).text).toBe('Why did it stop?');
   });
 
@@ -466,7 +475,7 @@ describe('From a computer…', () => {
     const panel = await waitFor(() => screen.getByRole('dialog', { name: 'Computer' }));
     expect(within(panel).getByText('Stopped. Start it to read its files.')).toBeTruthy();
     await press(within(panel).getByText('Ada'));
-    expect(within(d).getByText('shop')).toHaveAttribute('aria-current', 'location');
+    expect(within(d).getByText('my-app')).toHaveAttribute('aria-current', 'location');
     expect(files.read).toEqual([]);
   });
 
@@ -539,43 +548,77 @@ describe('From a computer…', () => {
     expect(typeOfName('a.PNG')).toBe('image/png');
     expect(typeOfName('notes.md')).toBe('text/markdown');
     expect(typeOfName('Makefile')).toBe('text/plain');
-    expect(startPath('/home/ada/projects/shop')).toBe('home/ada/projects/shop/');
+    expect(startPath('/home/ada/projects/my-app')).toBe('home/ada/projects/my-app/');
     expect(startPath('/')).toBe('');
   });
 });
 
-describe('Mention a file…', () => {
-  const mentionButton = (d: HTMLElement) => within(d).getByRole('button', { name: strings['conv.add.mention.do'] });
-  it('a file on the chat\'s own computer is written as the agent\'s "@" mention; nothing is read or sent', async () => {
+describe('Mention something, in the chat\'s menu', () => {
+  it('writes "@" into the message and opens its list; a file too large to attach is named with its computer and path, and nothing is read', async () => {
     const h = fake();
     await open(h);
     await type('Look at');
-    const d = await choose('conv.add.mention');
+    const items = await openMenu();
+    await press(itemOf(items, mention.at));
+    const list = await screen.findByRole('listbox', { name: mention.list }, { timeout: 5000 });
+    // While its list is open the message box is a combobox.
+    expect(screen.getByRole('combobox', { name: kc['agent.composer'] })).toHaveValue('Look at @');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await press(await within(list).findByRole('option', { name: /huge\.bin/ }, { timeout: 5000 }));
+    expect(box().value).toBe('Look at @huge.bin ');
+    expect(h.send).not.toHaveBeenCalled();
+    await pressSend();
+    await waitFor(() => expect(h.send).toHaveBeenCalledTimes(1));
+    expect(lastDraft(h).text).toContain('Look at @huge.bin');
+    expect(lastDraft(h).text).toContain(`= file on computer atlas (${atlas.id}) path "${FOLDER}/huge.bin"`);
+    expect(files.read).toEqual([]);
+  });
+});
+
+// The terminal's message box has no item for "@" in its menu, so there the window that picks a file stays.
+describe('Mention a file…, for a box without an item for "@"', () => {
+  const written = vi.fn();
+  const place = { target: { project: { id: 'p-atlas' }, container: { id: atlas.id, server_name: 'node-a' } } as unknown as Target, cwd: FOLDER };
+  const noFiles = () => undefined;
+  function Menu() {
+    const [shown, show] = useState<AttachDialogsShown | null>(null);
+    const { menu } = useAttachSources({ chat: SID, refused: '', at: place, textRoom: 3, onAddFiles: noFiles, onInsert: written, show });
+    const item = menu.find((m) => m.label === strings['conv.add.mention']);
+    return <><button type="button" onClick={() => { void item?.onAction?.(); }}>{item?.label}</button><AttachDialogs show={shown} /></>;
+  }
+  async function chooseFile() {
+    written.mockClear();
+    bootFixtureCore({ rules: [] });
+    act(() => chooseComputer(atlas));
+    render(<ShellDataProvider value={shell}><QueryClientProvider client={queryClient}><Menu /></QueryClientProvider></ShellDataProvider>);
+    await press(screen.getByRole('button', { name: strings['conv.add.mention'] }));
+    return waitFor(() => screen.getByRole('dialog', { name: strings['conv.add.mention.title'] }));
+  }
+  const mentionButton = (d: HTMLElement) => within(d).getByRole('button', { name: strings['conv.add.mention.do'] });
+  it('a file on the chat\'s own computer is written as the agent\'s "@" mention; nothing is read', async () => {
+    const d = await chooseFile();
     await press(fileRow(d, 'notes.txt'));
     await press(mentionButton(d));
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(box().value).toBe(`Look at @${FOLDER}/notes.txt `);
+    expect(written.mock.calls).toEqual([[`@${FOLDER}/notes.txt`]]);
     expect(files.read).toEqual([]);
-    expect(h.send).not.toHaveBeenCalled();
   });
 
   it('a file on another computer is written with that computer\'s name, quoted when its path holds a space', async () => {
-    await open(fake());
-    const d = await choose('conv.add.mention');
+    const d = await chooseFile();
     await pickComputer(d, 'beta');
     await press(fileRow(d, 'srv'));
     await press(fileRow(d, 'my notes.md'));
     await press(mentionButton(d));
-    expect(box().value).toBe('@"/srv/my notes.md" (on the computer "beta") ');
+    expect(written.mock.calls).toEqual([['@"/home/srv/my notes.md" (on the computer "beta")']]);
     expect(files.read).toEqual([]);
   });
 
   it('a file too large to attach can still be mentioned', async () => {
-    await open(fake());
-    const d = await choose('conv.add.mention');
+    const d = await chooseFile();
     expect(fileRow(d, 'huge.bin').getAttribute('aria-disabled')).not.toBe('true');
     await press(fileRow(d, 'huge.bin'));
     await press(mentionButton(d));
-    expect(box().value).toBe(`@${FOLDER}/huge.bin `);
+    expect(written.mock.calls).toEqual([[`@${FOLDER}/huge.bin`]]);
   });
 });

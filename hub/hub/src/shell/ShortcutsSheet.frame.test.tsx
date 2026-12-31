@@ -14,7 +14,7 @@ describe('the keyboard shortcuts sheet', () => {
     const heading = within(d).getByRole('heading', { name: strings['keys.title'] });
     const line = heading.nextElementSibling as HTMLElement | null;
     expect(line).not.toBeNull();
-    expect(line!.tagName).toBe('P');
+    expect(line!.tagName).toBe('DIV');
     expect(line!.textContent).toBe(strings['keys.sub']);
     expect(line).toBeVisible();
     expect(d.getAttribute('aria-describedby')).toBe(line!.id);

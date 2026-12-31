@@ -9,6 +9,7 @@ import type { ReactNode } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Channel } from './data';
 import { GroupHowTo } from './parts/ChatFlow';
+import { drawnForTerminal } from './chatApp.testing';
 import { resetCodesForTests } from './codes';
 import page from './page';
 import strings from './strings.en.json';
@@ -17,6 +18,8 @@ beforeAll(async () => {
   await import('./view');
 }, 30000);
 afterEach(() => resetCodesForTests());
+// The browser's own steps are in apps.guide.page.test.tsx.
+drawnForTerminal();
 
 const KEY = 'c-atlas~a1b2c3d4e5f60718293a4b5c~chief';
 const S = strings as Record<string, string>;
@@ -48,7 +51,7 @@ describe('how a group joins, as steps', () => {
     expect(r).toHaveLength(3);
     expect(r[0]).toHaveTextContent(strings['flow.group.add.slack']);
     // The bind row: the command with the mention, as a CodeLine with its own copy button.
-    const code = within(r[1]!).getByText(`!bind ${strings['flow.group.atBot']}`);
+    const code = within(r[1]!).getByText('!bind @atlas');
     expect(code.tagName).toBe('CODE');
     expect(within(r[1]!).getByRole('button')).toBeInTheDocument();
     expect(r[1]).toHaveTextContent(strings['flow.group.bindWho']);
@@ -67,8 +70,10 @@ describe('how a group joins, as steps', () => {
     expect(within(r[0]!).getByText(strings['flow.group.privacyButton']).tagName).toBe('STRONG');
     expect(r[0]).toHaveTextContent(strings['flow.group.privacyNote']);
     expect(r[1]).toHaveTextContent(strings['flow.group.addRow.telegram']);
-    expect(within(r[1]!).getByText('@atlas_support_bot').tagName).toBe('CODE');
-    expect(within(r[2]!).getByText('/bind').tagName).toBe('CODE');
+    // The name opens the Bot in Telegram, and can be copied to be searched for there.
+    expect(within(r[1]!).getByText('@atlas_support_bot').closest('a')?.getAttribute('href')).toBe('https://t.me/atlas_support_bot');
+    expect(within(r[1]!).getByRole('button')).toBeInTheDocument();
+    expect(within(r[2]!).getByText('/bind@atlas_support_bot').tagName).toBe('CODE');
     expect(within(steps(d)).getByText(strings['flow.group.where.app'])).toBeInTheDocument();
   });
 
@@ -121,7 +126,7 @@ describe('how a group joins, as steps', () => {
     const d = await chats('channelGroupModeUnknown', 'ch-tg');
     const band = within(d).getByText(fill(strings['flow.group.modeUnknown'], { setting: S['set.n.group_mode'] ?? '' }));
     expect(band.closest('[role=status]')).not.toBeNull();
-    expect(within(d).queryByText('/bind')).toBeNull();
+    expect(within(d).queryByText(/^\/bind/)).toBeNull();
     expect(within(d).queryByText(strings['flow.group.approveRow'])).toBeNull();
   });
 });
@@ -154,12 +159,12 @@ describe('GroupHowTo on its own', () => {
     expect(link).toHaveAttribute('href', 'https://discord.com/oauth2/authorize?client_id=1');
   });
 
-  it('Telegram: a 64-character bot name keeps the add row to one short line; the name is a CodeLine in its note', async () => {
-    const name = 'a'.repeat(64);
+  it('Telegram: a 64-character bot name keeps the add row to one short line; the name is a link in its note', async () => {
+    const name = 'k'.repeat(64); // no hex letter: a link hides a long run of those, it may be an id
     await draw(<GroupHowTo channel={app({ identity: { name: 'Long', username: name, inviteUrl: '' } })} />);
     const r = within(screen.getByRole('group', { name: strings['flow.group.steps'] })).getAllByRole('listitem');
     expect(r[1]!.children[1]?.firstElementChild?.textContent).toBe(strings['flow.group.addRow.telegram']);
-    expect(within(r[1]!).getByText(`@${name}`).tagName).toBe('CODE');
+    expect(within(r[1]!).getByText(`@${name}`).closest('a')?.getAttribute('href')).toBe(`https://t.me/${name}`);
   });
 
   it('bind turned off: a warn Band says so with Open Settings, and there is no bind row', async () => {

@@ -3,13 +3,13 @@
 // press; and a sign-out leaves nothing of it for the next account in the same process, sends still waiting included.
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 /* eslint-disable no-restricted-globals -- a reload keeps the hold in browser storage: the test copies it across and starts each case empty */
-import { cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { cleanup, screen, userEvent, waitFor, within } from '@app/testing';
 import { bump, setIdentity } from '@core/ctx';
 import { runAuthPurge } from '@core/realm';
 import { resetFiles } from '../fixtures';
 import page from '../page';
-import ps from '../places/strings.en.json';
 import strings from '../strings.en.json';
+import { MORE, closeLink, renderPage, rowFor, rowsNow, toTransfers } from '../transfers/testing';
 import xs from '../transfers/transfers.strings.en.json';
 import us from '../Upload.strings.en.json';
 import { endBusyWaitsForTest, heldLinks, resetLinksForTest, setBusyWaitsForTest } from './data';
@@ -37,17 +37,13 @@ async function press(d: HTMLElement): Promise<void> {
   await waitFor(() => expect(go).toBeEnabled());
   await userEvent.click(go);
 }
-const rowNow = (): HTMLElement | null => screen.queryByText('big.iso → tmp')?.closest<HTMLElement>('[role="row"], tr') ?? null;
-async function rowOf(timeout = 8000): Promise<HTMLElement> {
-  await screen.findByText('big.iso → tmp', {}, { timeout });
-  const row = rowNow();
-  if (!row) throw new Error('no row');
-  return row;
-}
+/** Pressed, taken, and the window closed. */
+async function sendIt(d: HTMLElement): Promise<void> { await press(d); await closeLink(d); }
+const rowNow =(): HTMLElement | null => rowsNow('big.iso')[0] ?? null;
+const rowOf = (timeout = 8000): Promise<HTMLElement> => rowFor('big.iso', timeout);
 const rowSays = (state: string): Promise<void> => waitFor(async () => { expect(within(await rowOf(1000)).getByText(state)).toBeInTheDocument(); }, { timeout: 12_000 });
-const toTransfers = async (): Promise<void> => userEvent.click(within(await screen.findByRole('navigation', { name: ps.list })).getByRole('link', { name: new RegExp(`^${xs['tab.transfers']}`) }));
 async function clearRow(): Promise<void> {
-  await userEvent.click(within(await rowOf()).getByRole('button', { name: /More actions|Row actions/ }));
+  await userEvent.click(within(await rowOf()).getByRole('button', { name: MORE }));
   await userEvent.click(await screen.findByRole('menuitem', { name: fill(xs['act.clear'], p) }));
 }
 
@@ -76,7 +72,7 @@ describe('a refusal the dialog has said', () => {
 describe('a followed download the computer has no record of any more', () => {
   it('is over, says where to look, and goes with Clear', async () => {
     await renderPage(page, { path: at(), state: 'linkRunning' });
-    await press(await openDialog());
+    await sendIt(await openDialog());
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     await toTransfers();
     await rowSays(xs['state.running']);
@@ -93,7 +89,7 @@ describe('a download a 429 left unsent', () => {
   it('one Clear takes it off the list', async () => {
     setBusyWaitsForTest([HELD_WAIT]);
     await renderPage(page, { path: at(), state: 'linkBusyAlways' });
-    await press(await openDialog());
+    await sendIt(await openDialog());
     await toTransfers();
     await rowSays(xs['state.waiting']);
     await waitFor(() => expect(heldLinks()[0]?.hold.inFlight).toBeFalsy());
@@ -123,7 +119,7 @@ describe('after a sign-out in the same process (the terminal keeps one)', () => 
   };
   it('the next account does not see the last one\'s downloads', async () => {
     await renderPage(page, { path: at(), state: 'linkRunning' });
-    await press(await openDialog());
+    await sendIt(await openDialog());
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(linkSends).toHaveLength(1);
     signOutAndIn();
@@ -136,7 +132,7 @@ describe('after a sign-out in the same process (the terminal keeps one)', () => 
   it('a send that was waiting for its turn is never sent', async () => {
     setBusyWaitsForTest([HELD_WAIT]);
     await renderPage(page, { path: at(), state: 'linkBusy' });
-    await press(await openDialog());
+    await sendIt(await openDialog());
     await toTransfers();
     await rowSays(xs['state.waiting']);
     expect(linkSends).toHaveLength(1);

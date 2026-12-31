@@ -1,0 +1,10 @@
+/* New VM on the web: short fields share a line and stand below each other where there is no room. */
+.pair,
+.sizes {
+  display: grid;
+  align-items: start;
+  gap: var(--sp-4);
+}
+
+.pair { grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); }
+.sizes { grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); }

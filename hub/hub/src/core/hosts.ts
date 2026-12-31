@@ -80,6 +80,18 @@ export function routingNode(row: { readonly server_name?: unknown } | null | und
   return typeof n === 'string' ? n : '';
 }
 
+/** A computer a request can be sent to: its server is named. */
+export interface AddressedTarget extends Target {
+  readonly container: { readonly id: string; readonly server_name: string };
+}
+
+/** The Target of a computer row, the one way to make it: null while the row names no project or withholds its server, since a
+ *  call to it would be refused unsent (kit.ts admit). A Target put together from an id alone is never sent. */
+export function targetOfRow(row: { readonly id: string; readonly project_id?: unknown; readonly server_name?: unknown } | null | undefined): AddressedTarget | null {
+  const project = row?.project_id, node = routingNode(row);
+  return row && row.id && typeof project === 'string' && project && node ? { project: { id: project }, container: { id: row.id, server_name: node } } : null;
+}
+
 /** Builds the URL for an exposed port. */
 export function buildPortUrl(project: Target['project'] | null | undefined, container: Target['container'] | null | undefined, protocol: string, port: number | string): string {
   return portUrlOn(proxyDomain(), project, container, protocol, port);

@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { AgentSource, type AgentSourceProps } from './Source';
 import type { Refusal, Settled, SourceApi } from './sourceApi';
+import { interpolate } from '@kit';
 import strings from './Source.strings.en.json';
 
 const ok = (b: unknown): Settled => ({ ok: true, body: b });
@@ -297,6 +298,7 @@ describe('Reset to shipped and Delete', () => {
     await show({ onDeleted });
     await press(words('danger.delete'));
     const confirm = screen.getByRole('button', { name: words('danger.delete.confirm') });
+    expect(screen.getByRole('alertdialog')).toHaveTextContent(interpolate(strings['danger.delete.consequence1'], { computer: 'atlas' }));
     expect(confirm.hasAttribute('disabled')).toBe(true);
     await userEvent.type(within(screen.getByRole('alertdialog')).getByRole('textbox'), 'helper');
     await press(words('danger.delete.confirm'));

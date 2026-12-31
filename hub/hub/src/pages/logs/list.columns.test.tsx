@@ -40,9 +40,10 @@ describe('LogList rows', () => {
     const { container } = render(<LogList {...props} snap={snap([visit(7, '203.0.113.7', 4200)], 'visits')} />);
     expect(container.querySelector('[class*="columns"]')).toBeNull();
     const row = container.querySelector('button[data-key="k7"]') as HTMLElement;
-    expect(row.textContent).toContain('Files: tried to open');
+    // One verb for every request, however it went.
+    expect(row.textContent).toContain(`Files${table['row.received']}GET /files/a.txt`);
     expect(row.textContent).toContain('Too many requests');
-    expect(row.textContent).toContain('GET 429 /files/a.txt');
+    expect(row.textContent).toContain('429');
     expect(row.textContent).toContain('203.0.113.7');
     expect(row.textContent).toContain('4.2 s');
     expect(row.textContent).not.toContain('Visits');
@@ -53,13 +54,14 @@ describe('LogList rows', () => {
     const { container } = render(<LogList {...props} snap={snap([visit(1), bot], 'everything')} />);
     const k1 = container.querySelector('button[data-key="k1"]') as HTMLElement;
     const kb = container.querySelector('button[data-key="kb"]') as HTMLElement;
-    expect(k1.textContent).toContain('Files: opened');
-    expect(k1.textContent).toContain('GET 200 /files/a.txt');
-    expect(k1.textContent).toContain('Visits');
+    expect(k1.textContent).toContain(`Files${table['row.received']}GET /files/a.txt`);
+    expect(k1.textContent).toContain('200');
+    // A request says by itself that it is a visit; only a line without one names its source.
+    expect(k1.textContent).not.toContain('Visits');
     expect(k1.textContent).toContain('12 ms');
     expect(k1.textContent).not.toContain('OK');
     expect(container.textContent).not.toContain('token_ref');
-    expect(kb.textContent).toContain('Bot call: support');
+    expect(kb.textContent).toContain('Bot callsupport');
     expect(kb.textContent).not.toContain('/bots/support');
   });
 

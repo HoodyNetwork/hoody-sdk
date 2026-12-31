@@ -228,8 +228,8 @@ describe('drag Files rows onto a folder', () => {
     const dt = await dragFrom('a', 'notes.txt');
     const b = await pane('b');
     const area = await frameOf('b');
-    // The folder bar's path: the crumb of the folder above the one it shows.
-    const bar = within(b).getAllByRole('link', { name: 'ada' })[0]!;
+    // The folder bar's path: the piece of the folder above the one it shows.
+    const bar = within(within(b).getByRole('list', { name: 'Path' })).getByRole('link', { name: 'ada' });
     fire(bar, 'dragover', dt);
     expect(dt.dropEffect).toBe('copy');
     expect(hint()).toBe(fill(strings['drop.copyKey'], { what: 'notes.txt', folder: 'projects', key: 'Ctrl' }));
@@ -243,7 +243,7 @@ describe('drag Files rows onto a folder', () => {
     fire(bar, 'drop', dt);
     const d = await screen.findByRole('dialog');
     expect(within(d).getByRole('heading', { name: fill(ts['copy.title'], { name: 'notes.txt' }) })).toBeInTheDocument();
-    expect(within(d).getByText(/ \/home\/ada\/projects\/notes\.txt$/)).toBeInTheDocument();
+    expect(within(d).getByTitle('/home/ada/projects/notes.txt')).toBeInTheDocument();
     expect(sentChanges).toEqual([]);
     endDrag(dt);
   });

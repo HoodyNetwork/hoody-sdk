@@ -1,4 +1,6 @@
 {
+  "chooser.make.failed": "The folder could not be made. Try again.",
+  "chooser.make.unsure": "The folder may have been made. Look for it before you try again.",
   "chooser.off.stopped": "Stopped. Start it to read its files.",
   "chooser.off.starting": "Still starting. Its files can be read once it runs.",
   "chooser.off.attention": "Its state needs a look in Computers, so its files can't be read.",

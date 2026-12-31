@@ -10,7 +10,7 @@
  Vault                 │    Upload files or make a new folder to start. The
                        │    system's folders are in the top folder.
 On atlas ▾             │    [Go to the top folder]
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

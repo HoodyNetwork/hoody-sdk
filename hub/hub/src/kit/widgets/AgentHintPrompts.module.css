@@ -18,7 +18,7 @@
 
 .part [data-hub-heading] {
   margin: 0;
-  color: var(--hx-ink);
+  color: var(--hx-title);
   font: var(--t-group);
 }
 
@@ -43,9 +43,10 @@
   border-color: var(--hx-line-strong);
 }
 
+/* As the tiles of our other windows: a blue frame and a blue tick. */
 .card[data-selected] {
-  border-color: var(--hx-ink);
-  background: var(--hx-selected);
+  border-color: var(--hx-blue);
+  background: color-mix(in srgb, var(--hx-blue) 6%, var(--hx-card));
 }
 
 .card:has(.radio:focus-visible) {
@@ -72,23 +73,13 @@
   opacity: 0;
 }
 
-.hoody,
 .taskMark {
   display: grid;
   flex: none;
   place-items: center;
-  inline-size: var(--sp-8);
-  block-size: var(--sp-8);
-  border: var(--bw) solid var(--hx-line);
-  border-radius: var(--r-1);
-  background: var(--hx-card);
+  inline-size: var(--sp-6);
+  block-size: var(--sp-6);
   color: var(--hx-ink);
-}
-
-.hoody {
-  border-color: var(--hx-ink);
-  background: var(--hx-ink);
-  color: var(--hx-card);
 }
 
 /* The marks people know their own agent by: bare, so they do not look like buttons. */
@@ -113,7 +104,7 @@
 }
 
 .name {
-  color: var(--hx-ink);
+  color: var(--hx-title);
   font: var(--t-group);
 }
 
@@ -136,9 +127,14 @@
   inline-size: var(--sp-5);
   block-size: var(--sp-5);
   border-radius: var(--r-round);
-  background: var(--hx-ink);
+  background: var(--hx-blue);
   color: var(--hx-card);
   inset-block-start: calc(var(--sp-4) + (var(--sp-8) - var(--sp-5)) / 2);
+}
+
+.card:not([data-selected]) .tick {
+  border: var(--bw) solid var(--hx-field-line);
+  background: none;
 }
 
 .fix {
@@ -223,7 +219,7 @@
   display: grid;
   gap: var(--sp-3);
   padding: 0 var(--sp-4) var(--sp-4);
-  padding-inline-start: calc(var(--sp-4) + var(--sp-8) + var(--sp-3));
+  padding-inline-start: calc(var(--sp-4) + var(--sp-6) + var(--sp-3));
 }
 
 .prompt {

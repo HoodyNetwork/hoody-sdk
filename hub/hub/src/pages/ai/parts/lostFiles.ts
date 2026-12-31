@@ -3,6 +3,8 @@
 // themselves were. Files are not carried over: a send still on its way when the box goes may have taken them, and a file that came
 // back could be sent twice.
 //   - It follows the chat's sends itself, whether this page shows the chat or not: a Board tile of the same chat sends too.
+//   - A reload of the tab loses them too: the kept draft knows that there were some (filesStand).
+import { filesStand, filesWereHere } from '@kit/agent/convComposer';
 import { attemptsOf, subscribeAttempts, type SendAttempt } from './conversationAttempts';
 
 /** `gone`: files in no message, said. `out`: only files of a message still on its way when the box went; they are gone only if that one
@@ -40,8 +42,17 @@ export const lostFiles = {
     chats.set(target, { k: others || send?.k !== 'sending' ? 'gone' : 'out', send });
     tell();
   },
+  /** Files stand at the box now, or none does. */
+  stand: filesStand,
   /** Said now? */
-  shown: (target: string): boolean => chats.get(target)?.k === 'gone',
+  shown: (target: string): boolean => {
+    // Read while the box is drawn, so nobody is told: this answer is the first one there is.
+    if (filesWereHere(target) && !chats.has(target)) {
+      chats.set(target, { k: 'gone', send: attemptsOf(target).send });
+      off ??= subscribeAttempts(follow);
+    }
+    return chats.get(target)?.k === 'gone';
+  },
   /** Read, or files were added again. Files still on their way are not said yet, so nothing ends that. */
   drop: (target: string): void => { if (chats.get(target)?.k === 'gone') { chats.delete(target); tell(); } },
   subscribe: (fn: () => void): (() => void) => { readers.add(fn); return () => { readers.delete(fn); }; },

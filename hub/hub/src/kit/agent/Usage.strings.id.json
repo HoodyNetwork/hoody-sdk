@@ -21,6 +21,7 @@
   "cache.pct": "{{pct}}% dari token prompt",
   "cost.atLeast": "Minimal {{cost}}",
   "model.title": "Per model",
+  "model.table": "Permintaan model, token, dan biaya",
   "model.col.model": "Model",
   "model.col.requests": "Request",
   "model.col.tokens": "Token masuk / keluar",
@@ -59,6 +60,5 @@
   "req.err.bad_tool_args": "argumen alat tidak valid",
   "req.err.unknown": "kesalahan tidak diketahui",
   "speech_other": "Ucapan: {{count}} panggilan, {{cost}}",
-  "side_other": "Pertanyaan tambahan: {{count}} panggilan, {{cost}}",
-  "model.table": "Permintaan model, token, dan biaya"
+  "side_other": "Pertanyaan tambahan: {{count}} panggilan, {{cost}}"
 }

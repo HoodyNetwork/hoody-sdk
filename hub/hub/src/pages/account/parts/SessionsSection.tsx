@@ -2,7 +2,8 @@
 // all but this one. This browser's own session is never ended from here (signing out does that). The block opens
 // with this browser's address as the Hoody API sees it, the address IP allow lists take.
 import { hostEnv } from '@core';
-import { Button, DataTable, EmptyState, ErrorState, FilterChips, Icon, IpInfo, Row, SettingGroup, SettingRow, Spinner, StatusPill, Tag, When, createColumnHelper, formatRelative, useDataView, useSearchParam, useStrings } from '@kit';
+import { Button, DataTable, EmptyState, ErrorState, SignText, IpInfo, SettingRow, Spinner, StatusPill, Tag, When, createColumnHelper, formatRelative, useDataView, useSearchParam, useStrings } from '@kit';
+import { useContentNarrow } from '@kit/media';
 import { useEffect, useMemo } from 'react';
 import { type Session, useMyAddress, useSessionPages } from '../data';
 import { type SessionRow, cleanLabel, knownEndReason, knownMethod, otherActiveCount, sessionRows } from '../logic';
@@ -18,9 +19,14 @@ const WHERE_MAX_W = 360;
 /** The device column's least width so tabular layouts retain key columns at desktop widths. */
 const DEVICE_MIN_W = 140;
 
+/** Up to this many sessions show without a search field. */
+const FEW = 10;
+
 export interface SessionsSectionProps {
   onEnd: (row: Session) => void;
   onEndOthers: () => void;
+  /** The card around the list carries "End all other sessions" in its head. */
+  ownHead?: boolean;
 }
 
 /** Copy and guidance share the address read. A failed refresh never leaves a stale address on screen. */
@@ -30,8 +36,9 @@ function MyAddress() {
   const q = useMyAddress();
   const address = q.error ? null : q.data;
   const help = t('s.ip.info');
-  const row = (
+  return (
     <SettingRow
+      data-row-of="my-address"
       label={t('s.ip.label')}
       info={address && web ? undefined : help}
       wide
@@ -48,21 +55,17 @@ function MyAddress() {
       ) : q.isPending ? (
         <Spinner label={t('s.ip.reading')} />
       ) : (
-        <Row wrap>
-          <Icon name="warn" size="sm" tone="warn" />
-          <bdi>{t('s.ip.failed')}</bdi>
-        </Row>
+        <SignText sign={{ icon: 'warn', tone: 'warn' }}><bdi>{t('s.ip.failed')}</bdi></SignText>
       )}
     </SettingRow>
   );
-  // On the web one row of the card's table: the address stands in the state column of the page's other cards.
-  return web ? <SettingGroup>{row}</SettingGroup> : row;
 }
 
 /** Active and ended sign-in sessions list with this browser's address and session revocation triggers. */
-export function SessionsSection({ onEnd, onEndOthers }: SessionsSectionProps) {
+export function SessionsSection({ onEnd, onEndOthers, ownHead }: SessionsSectionProps) {
   const t = useStrings(strings);
   const web = hostEnv().browserPage === true;
+  const [narrowRef, narrow] = useContentNarrow(760);
   // The view's own URL key for the required Active | Ended filter; it picks which list is loaded.
   const [stateParam] = useSearchParam('state');
   const kind = stateParam === 'ended' ? 'ended' : 'active';
@@ -75,7 +78,6 @@ export function SessionsSection({ onEnd, onEndOthers }: SessionsSectionProps) {
     if (hasMore && !loadingMore && loaded < MAX_PAGES) more();
   }, [hasMore, loadingMore, loaded, more]);
   const others = q.sessions ? otherActiveCount(q.sessions) : 0;
-  const hasRows = (rows?.length ?? 0) > 0;
 
   const columns = useMemo(() => {
     // The words a cell draws, shared by the cell and its 'fit' measure.
@@ -96,16 +98,9 @@ export function SessionsSection({ onEnd, onEndOthers }: SessionsSectionProps) {
           <span className={m.line}>
             <bdi>{c.getValue()}</bdi>
             {c.row.original.tag && <Tag>{c.row.original.tag}</Tag>}
-            {!web && c.row.original.session.current && <Tag tone="mark">{t('s.this')}</Tag>}
+            {c.row.original.session.current && (web ? <StatusPill tone="ok" dot>{t('s.this')}</StatusPill> : <Tag tone="mark">{t('s.this')}</Tag>)}
           </span>
         ),
-      }),
-      // On the web row list, "This browser" sits on line 1 as a body-font dot+word status pill.
-      col.display({
-        id: 'this',
-        header: t('s.this'),
-        meta: { list: 'status', table: false },
-        cell: (c) => (c.row.original.session.current ? <StatusPill tone="ok" dot>{t('s.this')}</StatusPill> : null),
       }),
       col.accessor((r) => r.session.method, {
         id: 'method',
@@ -182,7 +177,7 @@ export function SessionsSection({ onEnd, onEndOthers }: SessionsSectionProps) {
     getRowId: (r) => r.session.id,
     search: (r) => [r.device, r.tag ?? '', r.session.lastIp ?? '', r.session.lastCountry ?? '', countryName(r.session.lastCountry)],
     sort: '-when',
-    pageSize: web ? 6 : 50,
+    pageSize: web ? 8 : 50,
     more: true,
     filters: [
       {
@@ -212,21 +207,15 @@ export function SessionsSection({ onEnd, onEndOthers }: SessionsSectionProps) {
     ) : undefined;
   return (
     <>
-      <MyAddress />
-      {/* The switch chooses a source, including when search has no matches. Give it a permanent place
-          above search so the two session lists stay one press away even on a phone. */}
-      {web && (
-        <Row justify="between" wrap>
-          <FilterChips filters={view.chips} />
-          {endAction}
-        </Row>
-      )}
+      {web ? <span ref={narrowRef} hidden /> : <MyAddress />}
       <DataTable
         label={t('s.title')}
-        view={web ? { ...view, chips: [] } : view}
+        view={view}
         columns={columns}
-        presentation={web ? 'list' : 'auto'}
-        search={web && !hasRows ? false : t('s.search')}
+        // On a phone two columns would be left: a row of two lines says all of it.
+        presentation={web && narrow ? 'list' : 'auto'}
+        // A handful is read at a glance: the search comes with the eleventh.
+        search={web && (rows?.length ?? 0) <= FEW && !view.q ? false : t('s.search')}
         onRetry={() => void q.refetch()}
         onRefresh={() => void q.refetch()}
         countLabel={(n) => t('count.sessions', { count: n })}
@@ -237,7 +226,8 @@ export function SessionsSection({ onEnd, onEndOthers }: SessionsSectionProps) {
         onRowAction={(r) => {
           if (r.canEnd) onEnd(r.session);
         }}
-        toolbarEnd={web ? undefined : endAction}
+        // A suspended account's page has no card head to carry it (AccountTabs).
+        toolbarEnd={ownHead && web ? undefined : endAction}
         actions={(r) =>
           r.canEnd
             ? [
@@ -246,7 +236,10 @@ export function SessionsSection({ onEnd, onEndOthers }: SessionsSectionProps) {
                   label: t('s.endNamed', { device: r.device }),
                   icon: 'logout',
                   tone: 'danger',
-                  ...(web ? {} : { hover: true }),
+                  opens: true,
+                  // The one thing a row offers stands in it, as on the page's first view; on a phone it would take a line of
+                  // its own in every row, so it waits behind "..." there.
+                  ...(web && narrow ? {} : web ? { inline: true, short: t('s.end'), icon: undefined, tone: undefined } : { hover: true }),
                   onAction: () => onEnd(r.session),
                 },
               ]
@@ -255,6 +248,8 @@ export function SessionsSection({ onEnd, onEndOthers }: SessionsSectionProps) {
         empty={<EmptyState icon="devices" size={web ? 'compact' : 'sm'} title={t(kind === 'active' ? 's.noneActive' : 's.noneEnded')} />}
       />
       {q.moreError && <ErrorState size="sm" title={t('s.moreFailed')} error={q.moreError} onRetry={() => void q.refetch()} />}
+      {/* For IP allow lists, not for reading the table: it stands under it. */}
+      {web && <div className={m.under}><MyAddress /></div>}
     </>
   );
 }

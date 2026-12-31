@@ -7,6 +7,7 @@
 // | 3 | The tile leads to its page | 'a tile name opens its page' |
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
+import { showEveryCard } from './allCards.testing';
 import strings from './strings.en.json';
 
 let s: PageSession | null = null;
@@ -14,13 +15,14 @@ afterEach(() => { s?.close(); s = null; });
 const BODIES = ['actions.bot.body', 'actions.board.body', 'actions.script.body', 'actions.schedule.body'] as const;
 const flat = (f: string): string => f.replace(/[│┃║┌┐└┘─]/g, ' ').replace(/\s+/g, ' ');
 
-// 80 columns on a tall screen: at 80x24 the card's second line of tiles is below the fold.
-for (const [cols, rows] of [[80, 50], [120, 40], [160, 45], [240, 67]] as const) {
+// Tall screens: what needs the person stands first, so the card's second line of tiles is below the fold at 80x24 and 120x40.
+for (const [cols, rows] of [[80, 70], [120, 60], [160, 60], [240, 67]] as const) {
   test(`${cols}x${rows}: every tile meaning is whole`, async () => {
-    s = await renderPage({ page: 'home', cols, rows });
+    s = await renderPage({ page: 'home', cols, rows, afterBoot: showEveryCard });
     const frame = s.frame;
     const lines = frame.split('\n');
-    const y = lines.findIndex((l) => l.includes('New Bot'));
+    const card = lines.findIndex((l) => l.includes('Start something'));
+    const y = lines.findIndex((l, i) => i > card && l.includes('New Bot'));
     expect(y).toBeGreaterThan(-1);
     // .quick's padding under the card title: one empty row between the title and the first tiles.
     expect(lines[y - 2]).toContain('Start something');

@@ -10,7 +10,7 @@
  Vault                 │  Keys that work in Personal. Show all realms
                        │
 On atlas ▾             │    Name ↑                                                                                Works in                    Ends                     State
- Programs              │  ▌ C ci-deploy                                                                           Personal                    Jan 20, 2027             ● Active                       ⋯
+ Programs & apps       │  ▌ C ci-deploy                                                                           Personal                    Jan 20, 2027             ● Active                       ⋯
  Schedules             │      Developer · Only from 203.0.113.7/32
  Scripts               │    H hoody-agent auto 7f3a                                                               All realms                  No end date              ● Active                       ⋯
  Logs                  │      Full · Agent sign-in · Can make keys

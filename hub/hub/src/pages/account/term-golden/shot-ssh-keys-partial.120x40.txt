@@ -10,7 +10,7 @@
  Vault                 │  Only the first 100 computers in this realm are listed. Open Computers to see the rest.
                        │
 On atlas ▾             │    Computer ↑        Key
- Programs              │    atlas             ED25519 …AcctKey1
+ Programs & apps       │    atlas             ED25519 …AcctKey1
  Schedules             │                      ada@laptop
  Scripts               │    borealis          · No key
  Logs                  │    cedar             RSA …lyCedar9

@@ -1,0 +1,13 @@
+{
+  "back": "{{name}}(으)로 돌아가기",
+  "pick": "터미널",
+  "n": "터미널 {{n}}",
+  "new": "새 터미널",
+  "shell": "셸",
+  "elsewhere": "다른 폴더에서 새 터미널",
+  "ssh": "ssh {{to}}",
+  "in": "{{folder}}의 {{what}}",
+  "used": "사용: {{when}}",
+  "ended": "셸 종료됨",
+  "viewers_other": "{{count}}명이 보는 중"
+}

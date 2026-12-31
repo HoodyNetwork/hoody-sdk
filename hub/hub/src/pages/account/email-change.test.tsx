@@ -7,6 +7,7 @@ import { emailCancelProves, emailStartProves, profileOf } from './data';
 import { emailErrorKey, emailProblem } from './logic';
 import { checkTarget } from './parts/EmailSheet';
 import { locks } from './parts/locks';
+import { takePrefill } from '../support/links';
 import page from './page';
 import kitStrings from '@kit/strings.en.json';
 import kitStates from '@kit/states/strings.en.json';
@@ -132,9 +133,12 @@ describe('email change: rules before sending', () => {
   });
 });
 
+/** The view that holds the email row. */
+const PROFILE = '/account?section=profile';
+
 describe('email change drawer', () => {
   it('the email row opens the drawer, kept in the URL; it asks no code of its own (core\'s prompt does, with 2FA on)', async () => {
-    const { router } = await renderPage(page);
+    const { router } = await renderPage(page, { path: PROFILE });
     await userEvent.click(await screen.findByRole('button', { name: strings['e.change'] }, { timeout: 8000 }));
     const dialog = await openDialog();
     expect(router.state.location.search).toMatchObject({ sheet: 'email' });
@@ -294,7 +298,7 @@ describe('email change drawer', () => {
 
 describe('a waiting or recent email change on the profile', () => {
   it('shows the waiting address with its expiry, and Cancel says it was cancelled', async () => {
-    await renderPage(page, { state: 'email-waiting' });
+    await renderPage(page, { state: 'email-waiting', path: PROFILE });
     const text = interpolate(strings['e.waiting'], { email: 'ada.new@example.com', date: formatDate('2026-10-24T03:00:00Z') });
     expect(await screen.findByText(text, {}, { timeout: 8000 })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: strings['e.cancel'] }));
@@ -302,7 +306,7 @@ describe('a waiting or recent email change on the profile', () => {
   });
 
   it('a cancel whose outcome is unknown turns into Check again (nothing is sent twice)', async () => {
-    await renderPage(page, { state: 'email-cancel-pending' });
+    await renderPage(page, { state: 'email-cancel-pending', path: PROFILE });
     await userEvent.click(await screen.findByRole('button', { name: strings['e.cancel'] }, { timeout: 8000 }));
     await waitFor(() => expect(screen.queryByRole('button', { name: strings['e.cancel'] })).not.toBeInTheDocument());
     expect(screen.getAllByRole('button', { name: strings['check.again'] }).length).toBeGreaterThan(0);
@@ -311,7 +315,7 @@ describe('a waiting or recent email change on the profile', () => {
   it('while the last change can be undone, Change email is off and the page says until when', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-10-29T03:00:00Z'));
-    await renderPage(page, { state: 'email-undo' });
+    await renderPage(page, { state: 'email-undo', path: PROFILE });
     expect(await screen.findByText(interpolate(strings['e.undoOpen'], { date: formatDate('2026-10-30T03:00:00Z') }), {}, { timeout: 8000 })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: strings['e.change'] })).toBeDisabled();
   });
@@ -319,7 +323,7 @@ describe('a waiting or recent email change on the profile', () => {
   it('when the undo window ends on an open page, Change email turns back on without a reload', async () => {
     vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'], shouldAdvanceTime: true });
     vi.setSystemTime(new Date('2026-10-30T02:59:50Z'));
-    await renderPage(page, { state: 'email-undo' });
+    await renderPage(page, { state: 'email-undo', path: PROFILE });
     expect(await screen.findByRole('button', { name: strings['e.change'] }, { timeout: 8000 })).toBeDisabled();
     await act(async () => {
       vi.setSystemTime(new Date('2026-10-30T03:00:01Z'));
@@ -334,7 +338,7 @@ describe('a waiting or recent email change on the profile', () => {
     // can turn the button on.
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-10-30T02:00:00Z'));
-    await renderPage(page, { state: 'email-undo' });
+    await renderPage(page, { state: 'email-undo', path: PROFILE });
     expect(await screen.findByRole('button', { name: strings['e.change'] }, { timeout: 8000 })).toBeDisabled();
     vi.setSystemTime(new Date('2026-10-30T03:00:01Z'));
     holdOp('name');
@@ -342,7 +346,7 @@ describe('a waiting or recent email change on the profile', () => {
   });
 
   it('a cancel whose outcome is unknown keeps its row even when the profile shows nothing waiting; with no press to judge by, Check again lets the row go without saying it was cancelled', async () => {
-    await renderPage(page);
+    await renderPage(page, { path: PROFILE });
     await screen.findByRole('button', { name: strings['e.change'] }, { timeout: 8000 });
     // Another mount's cancel: this tab never pressed it, so it does not know the address it was pressed under.
     holdOp('emailCancel');
@@ -354,7 +358,7 @@ describe('a waiting or recent email change on the profile', () => {
   });
 
   it('an inconclusive cancel check offers a warned Start over, after which Cancel can be pressed again', async () => {
-    await renderPage(page, { state: 'email-cancel-pending' });
+    await renderPage(page, { state: 'email-cancel-pending', path: PROFILE });
     await userEvent.click(await screen.findByRole('button', { name: strings['e.cancel'] }, { timeout: 8000 }));
     await userEvent.click(await screen.findByRole('button', { name: strings['check.again'] }));
     expect(await screen.findByText(new RegExp(esc(strings['check.dismissWarn'].slice(0, 30))))).toBeInTheDocument();
@@ -367,9 +371,16 @@ describe('a waiting or recent email change on the profile', () => {
   });
 
   it('the profile no longer sends people to support for an email change', async () => {
-    await renderPage(page);
+    await renderPage(page, { path: PROFILE });
     expect(await screen.findByText(strings['p.supportNote'], {}, { timeout: 8000 })).toBeInTheDocument();
     expect(strings['p.supportNote']).not.toMatch(/email/i);
+  });
+
+  it('deleting the account: Contact support leaves a draft with its subject for the New ticket window', async () => {
+    takePrefill();
+    await renderPage(page, { path: PROFILE });
+    await userEvent.click(await screen.findByRole('button', { name: strings['p.deleteAsk'] }, { timeout: 8000 }));
+    expect(takePrefill()).toEqual({ category: 'account', subject: strings['p.deleteSubject'] });
   });
 });
 

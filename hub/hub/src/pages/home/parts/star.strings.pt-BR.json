@@ -1,0 +1,8 @@
+{
+  "wait": "Enquanto espera, nos dê uma estrela no GitHub",
+  "go": "Dar uma estrela",
+  "name": "Dar uma estrela no GitHub",
+  "named_one": "Dar uma estrela no GitHub, {{n}} estrela",
+  "named_many": "Dar uma estrela no GitHub, {{n}} de estrelas",
+  "named_other": "Dar uma estrela no GitHub, {{n}} estrelas"
+}

@@ -9,8 +9,8 @@
  Demo                  │  Changes apply when the VM next starts.                                                      █
  Vault                 │  ── Size ────────────────────────────────────────────────────────────────────────────────────█
                        │                                                                                              █
-On atlas ▾             │  Memory (GiB)                            │ [−] 4                    [+]                      █
- Programs              │  About 8 GiB is free for VMs now.                                                            █
+On atlas ▾             │  Memory (GB)                             │ [−] 4                    [+]                      █
+ Programs & apps       │  About 8 GiB is free for VMs now.                                                            █
  Schedules             │                                                                                              █
  Scripts               │  CPUs                                    │ [−] 2                    [+]                      █
  Logs                  │  Sets how many virtual processors the                                                        █

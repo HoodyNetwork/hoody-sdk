@@ -3,19 +3,19 @@
  atlas · Personal  /home/ada
  [Hoody Free ▂▄___]
 ─────┌────────────────────────────────────────────────────────────────────┐─────
- │ Ru│ Attach a web page                                            Esc × │
+ [Cop│ Attach a web page                                            Esc × │
      │ ────────────────────────────────────────────────────────────────── │
- ✦ Ag│ yet.                                                               │
- ▸ 3 │                                                                  █ │
-     │ Web address                                                      █ │
- This│ │ https://example.com/long-page                                  █ │
- mode│                                                                  █ │
-     │ Attach it as a file                                              █ │    ▄
- Open│ (•) As Markdown  ( ) As it is                                    █ │    █
-     │ The main text, cleaned up by a hidden browser. Best for articles █ │    █
- ▸ Or│ and docs.                                                        █ │    █
-     │                                                                  █ │    █
- [Cop│ ! This page is longer than 24 KB of text, the most one message   █ │    █
+     │ yet.                                                               │
+ │ Yo│                                                                  █ │
+ │ Ru│ Web address                                                      █ │
+     │ │ https://example.com/long-page                                  █ │
+ ✦ Ag│                                                                  █ │    ▄
+ ▸ 3 │ Attach it as a file                                              █ │    █
+     │ (•) As Markdown  ( ) As it is                                    █ │    █
+ ✗ Th│ The main text, cleaned up by a hidden browser. Best for articles █ │    █
+ mode│ and docs.                                                        █ │    █
+ [Ope│                                                                  █ │    █
+ [⋯] │ ! This page is longer than 24 KB of text, the most one message   █ │    █
      │   file holds. You can attach the first 24 KB; the rest is left   █ │    █
  ┌───│   out.                                                           █ │───┐
  │ Me│                                                                    │   │

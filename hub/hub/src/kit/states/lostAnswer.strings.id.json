@@ -1,0 +1,10 @@
+{
+  "title": "Tindakan ini mungkin berhasil",
+  "sent": "Permintaan Anda sudah dikirim, tetapi tidak ada jawaban.",
+  "only": "“Periksa lagi” hanya melihat dan tidak mengirim apa pun.",
+  "check": "Periksa lagi",
+  "resend": "Kirim ulang permintaan yang sama",
+  "resendIn": "Kirim lagi dalam {{s}} dtk",
+  "once": "Mengirim lagi tidak akan membuat Anda ditagih dua kali.",
+  "more": "Lainnya untuk permintaan ini"
+}

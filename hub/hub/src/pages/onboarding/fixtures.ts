@@ -56,6 +56,7 @@ export default defineFixtures({
   states: {
     buyer: none('unavailable'),
     eligible: none('invite', { full: true }),
+    inLine: none('waiting', { full: true }),
     availabilityUnread: none('invite', { partial: true }),
     replacing: none('replacing'),
     paidReserved: none('paidReserved'),

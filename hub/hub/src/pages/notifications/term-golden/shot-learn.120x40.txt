@@ -10,7 +10,7 @@
  Vault                 │  Hoody writes a notice when something happens to your account.                            █
                        │  Computers, servers and storage                                                           █
 On atlas ▾             │  A new computer is running, or a computer failed to start. · Hub                          █
- Programs              │  Computers expired. · Hub                                                                 █
+ Programs & apps       │  Computers expired. · Hub                                                                 █
  Schedules             │  A server rental was confirmed or extended, is ending soon, or went into its hold period. █
  Scripts               │  ✓ Hub and email                                                                          █
  Logs                  │  A server order is ready, is running late, or was refunded. ✓ Hub and email               █

@@ -11,6 +11,7 @@ import head from '@kit/agent/ConvHeader.strings.en.json';
 import conv from '@kit/agent/Conversation.strings.en.json';
 import { chatLink } from './links';
 import paneStrings from './parts/Pane.strings.en.json';
+import exportWords from '@kit/agent/ChatExport.strings.en.json';
 import menu from './parts/ConvMenu.strings.en.json';
 import words from './parts/Conversation.strings.en.json';
 // eslint-disable-next-line no-restricted-imports -- the shell's own button label, read by a whole-Hub test
@@ -120,10 +121,17 @@ for (const width of [1440, 390]) {
       expect(overlaps(bb, (await header.getByRole('button', { name, exact: true }).boundingBox())!), `the menu button does not cover ${name}`).toBe(false);
     }
     await noSideScroll(page);
+    // Export has its own button where there is room, and is in the menu at every width.
+    const download = header.getByRole('button', { name: exportWords.open, exact: true });
+    if (await download.count() > 0) {
+      await topmost(page, download, 'Export in the header');
+      const eb = (await download.boundingBox())!;
+      expect(eb.x + eb.width).toBeLessThanOrEqual(bb.x + 0.5);
+      expect(overlaps(eb, (await title.boundingBox())!)).toBe(false);
+    } else expect(width).toBeLessThan(700);
     await button.click();
-    for (const name of [menu['menu.rename'], menu['menu.export']]) {
-      await topmost(page, page.getByRole('menuitem', { name: new RegExp(name) }), `${name} in the open menu`);
-    }
+    await topmost(page, page.getByRole('menuitem', { name: new RegExp(menu['menu.rename']) }), 'Rename in the open menu');
+    await expect(page.getByRole('menuitem', { name: new RegExp(menu['menu.export']) })).toHaveCount(1);
     await noSideScroll(page);
   });
 }

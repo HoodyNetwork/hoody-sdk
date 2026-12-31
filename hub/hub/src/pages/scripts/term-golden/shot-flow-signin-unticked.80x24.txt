@@ -3,13 +3,13 @@
  ✓1 What it does  ▌2 Where it answers   3 Build it   4 Check it
   5 Make it live
  ──────────────────────────────────────────────────────────────────────────────
- │     called                         │ │     It also runs by itself at the  │
  │     It runs each time someone or a │ │     times you set, and still       │
  │     program calls its address.     │ │     answers its address.           │
  └────────────────────────────────────┘ └────────────────────────────────────┘
  [□ off] Also make a public link
          Once the script is live, make a link anyone can open. Off by default.
- The assistant works through the agent on atlas, and that agent isn't signed  █
+ Model [Hoody Free ▾]
+ The assistant works through the agent on atlas, and that agent isn't signed  ▄
  in yet.                                                                      █
                                                                               █
                                                                               █

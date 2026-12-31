@@ -1,0 +1,8 @@
+{
+  "folder": "{{folder}} klasörü okunamıyor, bu yüzden sorularda içindekiler eksik kalabilir.",
+  "folder.do": "Klasörü kontrol et",
+  "level": "“{{level}}” geçerli değil: {{model}} bu düzeyde düşünmüyor.",
+  "level.do": "Düzey seç",
+  "level.model": "Başka bir model seç",
+  "ok": "Tamam"
+}

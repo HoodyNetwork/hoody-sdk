@@ -1,0 +1,92 @@
+/* Storage & snapshots: the time line leads; the disk and the downloads stand beside it. */
+.column { gap: 28px; min-inline-size: 0; }
+.line { display: grid; margin: 0; padding: 0; list-style: none; }
+.point { position: relative; display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; gap: var(--sp-1) var(--sp-4); min-block-size: 64px; padding-block: 10px; }
+/* The line runs from the middle of the first point to the middle of the last. */
+.point::before { position: absolute; inset-block: 0; inset-inline-start: 9px; inline-size: 2px; background: var(--hx-line); content: ""; }
+.point:first-child::before { inset-block-start: 50%; }
+.point:last-child::before { inset-block-end: 50%; }
+.point:only-child::before { display: none; }
+.mark { position: relative; z-index: 1; display: grid; place-items: center; inline-size: 20px; block-size: 20px; }
+.mark::after { inline-size: 10px; block-size: 10px; background: color-mix(in srgb, var(--hx-ink) 55%, var(--hx-card)); content: ""; }
+.now .mark::after { inline-size: 14px; block-size: 14px; background: var(--hx-acc); outline: 2px solid var(--hx-ink); outline-offset: -2px; }
+.what { display: grid; gap: var(--sp-half); min-inline-size: 0; }
+.what strong { overflow-wrap: anywhere; font: 600 14px/20px var(--font-text); }
+.facts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-half) var(--sp-5); color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); }
+.acts { display: flex; align-items: center; gap: var(--sp-2); }
+.head { display: flex; flex-wrap: wrap; gap: 0 14px; }
+.notes:empty { display: none; }
+.disk { display: grid; gap: var(--sp-3); }
+.disk strong { font: 600 24px/32px var(--font-text); letter-spacing: -.035em; }
+.legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--sp-1) var(--sp-4); color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); }
+/* On its way: three dots, one after the other. */
+.wait { display: flex; align-items: center; gap: 5px; color: var(--hx-muted-text); font: 400 14px/32px var(--font-text); }
+.wait i { inline-size: 5px; block-size: 5px; background: currentColor; animation: wait 1.2s steps(2) infinite; }
+.wait i:first-of-type { margin-inline-start: var(--sp-1); }
+.wait i:nth-of-type(2) { animation-delay: .2s; }
+.wait i:nth-of-type(3) { animation-delay: .4s; }
+@keyframes wait { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .wait i { animation: none; } }
+/* A part that brings a head of its own, on the ground and the measures of an Area. */
+.card {
+  --edge: 16px;
+  --steps: var(--pro-card, var(--own-steps));
+  --own-steps: polygon(12px 0, calc(100% - 12px) 0, calc(100% - 12px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 12px, 100% 12px, 100% calc(100% - 12px), calc(100% - 4px) calc(100% - 12px), calc(100% - 4px) calc(100% - 4px), calc(100% - 12px) calc(100% - 4px), calc(100% - 12px) 100%, 12px 100%, 12px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 12px), 0 calc(100% - 12px), 0 12px, 4px 12px, 4px 4px, 12px 4px);
+
+  position: relative;
+  isolation: isolate;
+  min-inline-size: 0;
+  padding: 0 var(--edge) var(--edge);
+}
+.card::before, .card::after { position: absolute; z-index: -1; inset: 0; background: color-mix(in srgb, var(--hx-ink) 17%, var(--hx-bg)); clip-path: var(--steps); content: ""; }
+.card::after { inset: 1px; background: var(--hx-card); }
+/* One yellow button on the page: Take snapshot. */
+.card [data-variant="primary"] { border-color: var(--hx-line); background: transparent; color: var(--hx-ink); box-shadow: none; }
+.card [data-variant="primary"] svg { color: var(--hx-ink); }
+.card :is(h2, h3, h4) { font: 600 16px/24px var(--font-text) !important; letter-spacing: -.02em !important; }
+.card section > header { align-items: flex-start !important; min-block-size: 52px; padding: 14px 0 var(--sp-2) !important; border: 0 !important; background: none !important; }
+/* A head with a button gives it 12 px above, as the button has beside it (the same in Download folders, `.tall`). */
+.card section > header:has(button) { align-items: center !important; padding-block-start: var(--sp-3) !important; }
+.tall > :nth-child(2) { padding-block-start: var(--sp-4); }
+/* In every look but Studio the first title stands on a shade of its own (data-own-title, kit/pro/pro.css): equal room above and
+   below what is in it, 8 px, also for the field of 44 px in Download folders. */
+:global(:root:is(:not([data-hx-look="studio"]), [data-hx-skin])) .card > :first-child > section:first-of-type > header { padding-block: var(--sp-2) !important; }
+:global(:root:is(:not([data-hx-look="studio"]), [data-hx-skin])) .tall > :nth-child(2) { padding-block-start: var(--sp-2); }
+:global(:root:is(:not([data-hx-look="studio"]), [data-hx-skin])) .tall .pick { margin-block: var(--sp-1); }
+.card section > header p { font: 400 14px/20px var(--font-text) !important; }
+.shares { border-block-start: 1px solid var(--hx-line); }
+.shares section > header { min-block-size: 0; padding-block-end: var(--sp-1) !important; }
+.shares section > [data-parts] { padding-block-start: 0 !important; }
+.column { display: flex; flex-direction: column; }
+.pick { inline-size: 148px; }
+.folders { display: grid; margin: 0; padding: 0; list-style: none; }
+.folder { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto auto; align-items: center; gap: 0 10px; min-block-size: 48px; }
+.folder + .folder { border-block-start: 1px solid var(--hx-line); }
+.path { overflow-wrap: anywhere; font: 400 14px/20px var(--font-mono); }
+.said { grid-column: 2 / -1; padding-block-end: 10px; color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); }
+@media (hover: hover) {
+  .remove { opacity: 0; }
+  .folder:is(:hover, :focus-within) .remove { opacity: 1; }
+}
+@container content (width >= 1100px) { .card { --edge: 20px; } }
+/* Names and lines are whole. */
+.lines li > span:nth-child(2) > * { overflow: visible; overflow-wrap: anywhere; white-space: normal; }
+.waits { border-block-start: 1px solid var(--hx-line); }
+/* One under the other: the disk and the downloads come before the storage from elsewhere. */
+@container content (width < 860px) {
+  .column { display: contents; }
+  .card { order: 1; }
+}
+@container content (width < 600px) {
+  /* The button goes under the lines, the menu stays at the name. */
+  .lines li > span:last-child { display: contents; }
+  .lines li > span:last-child > * { position: relative; z-index: 1; grid-column: 2 / 6; justify-self: start; }
+  .lines li > span:last-child > :last-child { grid-column: 6; grid-row: 1; justify-self: end; }
+  .card section > header > :nth-child(2) { margin-block-start: var(--sp-1); }
+  /* The mark stands at the name, and the line ends there. */
+  .mark { align-self: start; margin-block-start: 1px; }
+  .point:first-child::before { inset-block-start: 20px; }
+  .point:last-child::before { inset-block-end: auto; block-size: 20px; }
+  .point { grid-template-columns: 20px minmax(0, 1fr); }
+  .acts { grid-column: 2; }
+}

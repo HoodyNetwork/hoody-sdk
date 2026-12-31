@@ -250,6 +250,7 @@
 
   --hx-acc-edge: var(--hx-acc-press); /* the light edge is too dark for a card's side bar here */
   --hx-acc-soft: #3d285a;
+  --ask-bg: var(--hx-acc-soft);
   --hx-count-line: var(--hx-acc-edge);
   --hx-mark-lit: var(--hx-acc);
 

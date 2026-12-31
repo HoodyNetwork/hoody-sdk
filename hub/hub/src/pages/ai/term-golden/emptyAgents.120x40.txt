@@ -10,7 +10,7 @@
  Vault                 │    chat with it, or ask a Bot's helper to work as it.
                        │
 On atlas ▾             │     + New agent
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

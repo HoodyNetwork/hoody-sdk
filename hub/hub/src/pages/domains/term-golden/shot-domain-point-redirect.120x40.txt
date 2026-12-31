@@ -10,7 +10,7 @@
  Vault                 │  Web address        https://www.ada.dev ⇗  [copy]
                        │  Port               3000
 On atlas ▾             │  State              ● Active
- Programs              │  The domain itself  Sends ada.dev to www.ada.dev
+ Programs & apps       │  The domain itself  Sends ada.dev to www.ada.dev
  Schedules             │
  Scripts               │  ── Change where it points ───────────────────────────────────────────────────────────────────
  Logs                  │  Connect www.ada.dev to a program on one of your computers.

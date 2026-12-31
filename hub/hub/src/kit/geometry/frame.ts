@@ -55,7 +55,7 @@ export const FRAME_FIXED = {
   /** What the overlaying dock (768-1279) always leaves of the page beside the sidebar. */
   overlayPageMin: 288,
   /** The dock's width while the person has not set one: push at desktop / wide, the overlay at tablet. */
-  dockDefault: { tablet: 400, desktop: 360, wide: 400 },
+  dockDefault: { tablet: 420, desktop: 420, wide: 420 },
 } as const;
 
 const LIST_MIN = 280;

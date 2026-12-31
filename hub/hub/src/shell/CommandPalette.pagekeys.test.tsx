@@ -4,6 +4,7 @@ import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } fr
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { PageManifest } from '@kit/page';
+import barStrings from './bar/strings.en.json';
 import { CommandPalette } from './CommandPalette';
 import { usePageShortcuts } from './pageShortcuts';
 import { ShortcutsSheet } from './ShortcutsSheet';
@@ -30,6 +31,8 @@ describe('page keys in the palette and the sheet', () => {
       const run = vi.fn();
       const onOpenChange = vi.fn();
       await mount(<><Page run={run} /><CommandPalette pages={pages} isOpen onOpenChange={onOpenChange} /></>);
+      // With nothing typed, the page's own keys stand under the kind that lists pages and settings.
+      fireEvent.click(screen.getByRole('button', { name: barStrings['find.scope.pages'] }));
       const item = screen.getByRole('menuitem', { name: /New thing/ });
       expect(screen.queryByRole('menuitem', { name: /Hidden one/ })).toBeNull();
       expect(screen.getByText('This page')).toBeInTheDocument();

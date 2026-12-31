@@ -3,38 +3,29 @@
 // the next key's.
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, renderPage, screen, waitFor } from "@app/testing";
-import userEvent from "@testing-library/user-event";
 import { resetChanges } from "@core/changes";
 import page from "./page";
-import { inspPane } from "./testInsp";
+import { inspPane, openKey } from "./testInsp";
 
 afterEach(() => {
   cleanup();
   resetChanges();
 });
 
-const open = async (name: RegExp) =>
-  waitFor(
-    async () => {
-      const row = screen.getByRole("row", { name });
-      if (row.getAttribute("aria-selected") !== "true") await userEvent.click(row);
-      expect(screen.getByRole("row", { name })).toHaveAttribute("aria-selected", "true");
-    },
-    { timeout: 10000, interval: 300 },
-  );
+const open = openKey;
 
 describe("the key pane per open key", () => {
   it("another key's pane is a new pane: the earlier key's title is gone, not renamed", async () => {
     await renderPage(page, {});
     await open(/ci-deploy/);
     const first = await waitFor(() => {
-      const h = inspPane().querySelector("h2[data-hub-title]");
+      const h = inspPane().querySelector("h2");
       expect(h?.textContent).toMatch(/ci-deploy/);
       return h!;
     }, { timeout: 8000 });
     await open(/sdk-readonly/);
     const second = await waitFor(() => {
-      const h = inspPane().querySelector("h2[data-hub-title]");
+      const h = inspPane().querySelector("h2");
       expect(h?.textContent).toMatch(/sdk-readonly/);
       return h!;
     }, { timeout: 8000 });

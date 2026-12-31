@@ -7,3 +7,8 @@
 export function describedProps(description: unknown): object {
   return { description: description ? true : undefined };
 }
+
+/** A help line and an error that say the same, but for the point at the end: the field then draws the error alone, in the
+ *  help's place, so the one line turns red and nothing is said twice. */
+export const saysTheSame = (description: unknown, error: unknown): boolean =>
+  typeof description === 'string' && typeof error === 'string' && description.trim().replace(/[.。]$/, '') === error.trim().replace(/[.。]$/, '');

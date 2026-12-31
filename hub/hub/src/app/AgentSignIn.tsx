@@ -6,6 +6,7 @@ export type { SignInComp, Reread, SignInShown, AgentSignInState } from './AgentS
 import { AGENT_SIGN_OUT, type SignInComp, type Reread, type SignInShown, type AgentSignInState } from './AgentSignIn.pure';
 import { alive, capture, type SignInResult } from '@core';
 import { useId, type ReactNode } from 'react';
+import { usePickRealm } from './PickRealm';
 import strings from './agentSignIn.strings.en.json';
 import s from './AgentSignIn.module.css';
 
@@ -75,6 +76,12 @@ const SIGN_OUT_SHOWN = new RegExp(AGENT_SIGN_OUT.split(' ').map((word) => `(?:\u
 export function withSignOut(text: string): ReactNode {
   const found = SIGN_OUT_SHOWN.exec(text);
   return !found ? text : <>{text.slice(0, found.index)}<Code wholeWords>{AGENT_SIGN_OUT}</Code>{text.slice(found.index + found[0].length)}</>;
+}
+
+/** No realm is chosen: the realms to pick from. `atTop`: the words where none can be pressed here. */
+function WhichRealm({ computer, atTop }: { computer: string; atTop: string }) {
+  const pick = usePickRealm(computer);
+  return <Band tone="neutral" live="off" actions={pick?.way}>{pick?.signIn ?? atTop}</Band>;
 }
 
 /** The box, the note for why the agent cannot work for the place, and what a press or Check again found. Its own row.
@@ -163,7 +170,7 @@ export function AgentSignIn({ comp, state, place = 'writer', button = '', myself
     if (why === 'login' && !state.offered) return <Band tone="neutral" live="off">{t(!own && myself ? 'signin.sharedMyself' : 'signin.shared')}</Band>;
     if (pageNote) return pageNote;
     // Signed out with no realm chosen where the place needs one: the box stays, and this says why the press cannot go yet.
-    if (state.box && comp.agentRealm === null) return <Band tone="neutral" live="off">{t(own ? 'signin.pickRealm.own' : 'signin.pickRealm')}</Band>;
+    if (state.box && comp.agentRealm === null) return <WhichRealm computer={comp.id} atTop={t(own ? 'signin.pickRealm.own' : 'signin.pickRealm')} />;
     return null;
   };
   const note = noteNow();

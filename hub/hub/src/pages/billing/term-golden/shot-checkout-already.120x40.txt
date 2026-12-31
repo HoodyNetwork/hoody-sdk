@@ -1,14 +1,16 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
- Home                  │ Buy a plan                                                                           [× Close]
+ Home                  │ ▪ Buy a plan                                                                         [× Close]
  Computers             │ Plus
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Bots                  │
- Email               3 │   ✓ Done
- Domains               │   This already went through earlier
- Board                 │   This request was already made on Nov 10, 2026 and charged $10.00 then. Nothing new was
- Demo                  │   charged now.
+ Bots                2 │
+ Email               3 │ ✓ Done
+ Addresses             │ This already went through earlier
+ Apps                  │ This request was already made on Nov 10, 2026 and charged $10.00 then. Nothing new was charged
+ Board                 │ now.
+ Browsers              │
+ Demo                  │ DE Your new server is in Frankfurt, Germany.
  Vault                 │
-                       │   DE Your new server is in Frankfurt, Germany.
+                       │
 On atlas ▾             │
  Programs              │
  Schedules             │
@@ -22,14 +24,12 @@ On atlas ▾             │
                        │
                        │
                        │
-                       │
-                       │
 Account                │
-▌Plans & Billing       │
+▌Billing               │
  Referrals             │
  Keys and tokens       │
  API                   │
- Notifications      26 │
+ Notifications      17 │
  Account               │
                        │
  + Rent servers        │

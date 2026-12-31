@@ -10,7 +10,7 @@
  Vault                 │  │ ✓ │ ! End all other sessions?                          Esc × │                        │█
                        │  │ i │ ──────────────────────────────────────────────────────── │               [Review] │█
 On atlas ▾             │  └───│ Other browsers and devices are signed out.               │────────────────────────┘█
- Programs              │      │                                                          │                         ▀
+ Programs & apps       │      │                                                          │                         ▀
  Schedules             │  ── P│                       [Cancel]  [End all other sessions] │─────────────────────────
  Scripts               │      └──────────────────────────────────────────────────────────┘
  Logs                  │  Display name                               Ada                     [Change display name]

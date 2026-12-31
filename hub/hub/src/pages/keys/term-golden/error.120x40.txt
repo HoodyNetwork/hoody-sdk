@@ -10,7 +10,7 @@
  Vault                 │  ✗ Keys and tokens
                        │    The server had a problem. Try again in a moment.
 On this computer       │    [Try again]
- Programs              │    ▸ Details
+ Programs & apps       │    ▸ Details
  Schedules             │
  Scripts               │
  Logs                  │

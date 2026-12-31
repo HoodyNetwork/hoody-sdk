@@ -94,11 +94,15 @@ export interface PickRow {
   realms: string[];
   /** The computer's colour as the API keeps it: drawn only through the kit's ComputerMark, which normalises it. */
   color?: string;
+  /** The country code of its server's place, for the flag. */
+  country?: string;
 }
 
 
 // realmSetOf: core's (computer-proofs.ts), one strict reader for every page that records or proves a realm-set change.
 export { realmSetOf };
+
+const countryOf = (c: Record<string, unknown>): string => str((c.server as { country?: unknown } | null | undefined)?.country);
 
 /** The picker rows from the API's computers: deduplicated, deleting ones and ones whose realms are unreadable
  *  (realmSetOf) left out, sorted by name. */
@@ -111,7 +115,7 @@ export function rowsOf(list: readonly unknown[]): PickRow[] {
     const realms = realmSetOf(c.realm_ids);
     if (!realms) continue;
     seen.add(c.id);
-    out.push({ id: c.id, name: str(c.name) || maskId(c.id), project: str(c.project_alias) || str(c.project_name), server: computerPlace(c), status: str(c.status), ...(c.server_expired === true ? { expired: true } : {}), realms, ...(typeof c.color === 'string' ? { color: c.color } : {}) });
+    out.push({ id: c.id, name: str(c.name) || maskId(c.id), project: str(c.project_alias) || str(c.project_name), server: computerPlace(c), status: str(c.status), ...(c.server_expired === true ? { expired: true } : {}), realms, ...(typeof c.color === 'string' ? { color: c.color } : {}), ...(countryOf(c) ? { country: countryOf(c) } : {}) });
   }
   return out.sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()) || (a.id < b.id ? -1 : 1));
 }
@@ -166,8 +170,8 @@ export interface EngineState {
 }
 
 /** What a write answered. 'unknown': the answer was lost or unclear (may have gone through); `hold` names the
- *  hold core keeps for that send. */
-export type WriteResult = { outcome: 'done' } | { outcome: 'unknown'; hold?: string } | { outcome: 'failed'; code?: string; notSent?: boolean; error?: unknown } | { outcome: 'stale' };
+ *  hold core keeps for that send, `other`: it is another page's send, and this one sent nothing. */
+export type WriteResult = { outcome: 'done' } | { outcome: 'unknown'; hold?: string; other?: true } | { outcome: 'failed'; code?: string; notSent?: boolean; error?: unknown } | { outcome: 'stale' };
 
 export interface Io {
   /** Write the name (core setRealmAlias: read the map, write the whole map). */

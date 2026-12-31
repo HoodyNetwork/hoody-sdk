@@ -1,0 +1,19 @@
+/* The frame of the first page in a browser: its room. How its cards look is the look's own matter. */
+div.root[data-page-body] {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  max-inline-size: none;
+  padding-inline: min(var(--pad-page), var(--sp-6)); /* the edges of every other page, however wide the window is */
+}
+
+/* The same room between all blocks of the page. */
+.root > [data-flow] {
+  row-gap: var(--sp-6);
+}
+
+@container content (width < 700px) {
+  .root > [data-flow] {
+    row-gap: var(--sp-5);
+  }
+}

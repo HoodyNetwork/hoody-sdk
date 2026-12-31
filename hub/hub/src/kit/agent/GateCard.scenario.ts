@@ -7,17 +7,19 @@
 import { createElement as h } from 'react';
 import { scenarios } from '../scenario-types';
 import { CardBody, CardFrame, CardHead, DecidedLine, GateCard, type CardProps } from './GateCard';
-import { GATE_ARM } from './gateArm';
+import { withGateArm } from './gateArm';
 import strings from './Conversation.strings.en.json';
+import slim from './slim/slim.strings.en.json';
 import kitStrings from '../strings.en.json';
 
-const GATE = { kind: 'confirm' as const, risk: 'restarts a service', tool: 'bash', params: { command: 'systemctl --user restart web' }, offerSession: true };
+const GATE = { kind: 'confirm' as const, risk: 'high', tool: 'bash', params: { command: 'systemctl --user restart web' }, offerSession: true };
 const base = (s: { fn(n: string): (...a: unknown[]) => void }): CardProps => ({
   gate: GATE, pending: false, unknown: false, typing: false,
   onDecide: s.fn('onDecide'), onAnswer: s.fn('onAnswer'), onCheck: s.fn('onCheck'),
 });
-/** Arming off: shared cases press at once (a scenario cannot wait). The arming window has its own term case. */
-const armed = (ms: number) => (C: (p: CardProps) => ReturnType<typeof GateCard>, p: CardProps) => { GATE_ARM.ms = ms; return h(C, p); };
+/** Arming off, the longer window of a card that follows another one too: shared cases press at once (a scenario cannot wait). The
+ *  arming window has its own term case. */
+const armed = (ms: number) => (C: (p: CardProps) => ReturnType<typeof GateCard>, p: CardProps) => { withGateArm(ms); return h(C, p); };
 
 const card = scenarios('GateCard', GateCard, {
   ignored: {
@@ -46,10 +48,24 @@ const card = scenarios('GateCard', GateCard, {
       expect: { calls: { onDecide: [['once']] } },
     },
     {
-      name: 'Allow for this session decides session',
+      name: 'terminal: Allow for this session decides session',
+      only: { platform: 'term', why: 'the terminal shows it in the row of answers; the web keeps it behind More choices (the case below)' },
       props: (s) => base(s),
       mount: armed(0),
       steps: [{ press: { role: 'button', name: strings['agent.allowSession'] } }],
+      expect: { calls: { onDecide: [['session']] } },
+    },
+    {
+      name: 'web: Allow for this session stands behind More choices, which decides nothing, and decides session',
+      only: { platform: 'web', why: 'the terminal shows it in the row of answers (the case above)' },
+      props: (s) => base(s),
+      mount: armed(0),
+      steps: [
+        { expect: { nodes: [{ target: { role: 'button', name: strings['agent.allowSession'] }, absent: true }] } },
+        { press: { role: 'button', name: slim['gate.more'] } },
+        { expect: { calls: { onDecide: 0 } } },
+        { press: { role: 'button', name: strings['agent.allowSession'] } },
+      ],
       expect: { calls: { onDecide: [['session']] } },
     },
     {
@@ -127,7 +143,8 @@ const card = scenarios('GateCard', GateCard, {
       covers: ['typing'],
       only: { platform: 'term', why: 'the y/n letter keys are a terminal shortcut' },
       props: (s) => ({ ...base(s), typing: true }),
-      mount: armed(0),
+      // A minute after the case before it: a card that comes within 10 s of one that had the keyboard takes it over, typing or not.
+      mount: (C, p) => { withGateArm(0, () => performance.now() + 60_000); return h(C, p); },
       steps: [{ key: 'y' }],
       expect: { calls: { onDecide: 0 }, focused: null },
     },

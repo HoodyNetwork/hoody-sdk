@@ -6,6 +6,11 @@
   "upgrade": "Upgrade",
   "rentSearch": "rent servers bare metal market",
   "accountSearch": "profile account settings",
+  "styleNamed": "Look: {{name}}",
+  "styleSearch": "theme style look appearance colors colours icons",
+  "darkSearch": "dark mode theme night",
+  "lightSearch": "light mode theme white bright",
+  "systemSearch": "system theme automatic",
   "referralSearch": "referrals earn affiliates",
   "help": "Help and services"
 }

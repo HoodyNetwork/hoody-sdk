@@ -1,0 +1,20 @@
+{
+  "menu": "Perintah dari program...",
+  "title": "Perintah yang dikirim ke Terminal {{n}}",
+  "hint": "Perintah yang dikirim program ke terminal ini, dari yang terbaru. Yang Anda ketik sendiri tidak tercantum, dan perintah lama dihapus.",
+  "none": "Belum ada program yang mengirim perintah ke terminal ini akhir-akhir ini. Yang Anda ketik sendiri tidak tercantum di sini.",
+  "unread": "Perintah di Terminal {{n}} tidak dapat dibaca.",
+  "state.waiting": "Menunggu",
+  "state.running": "Berjalan",
+  "state.ok": "Selesai",
+  "state.code": "Kode keluar {{code}}",
+  "state.timeout": "Waktu habis",
+  "state.stopped": "Berhenti",
+  "state.notRun": "Tidak berjalan",
+  "state.unknown": "Hasil tidak diketahui",
+  "printed": "Keluaran perintah",
+  "printed.none": "Tidak menghasilkan keluaran.",
+  "printed.notYet": "Belum menghasilkan keluaran.",
+  "printed.cut": "Keluarannya melebihi batas yang disimpan terminal. Sisanya hilang.",
+  "printed.unread": "Keluarannya tidak dapat dibaca. Terminal mungkin sudah menghapusnya."
+}

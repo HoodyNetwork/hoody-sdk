@@ -10,31 +10,31 @@
  Vault                 │  ─────━━━━━━━━━━━━━───────────────────────────────────────────────────────────────────────────
                        │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
 On atlas ▾             │  │ ACCESS                                                                                   │█
- Programs              │  │ Now: rules set outside the Hub decide who can open the programs.                         │█
+ Programs & apps       │  │ Now: rules set outside the Hub decide who can open the programs.                         │█
  Schedules             │  │ Its project has access rules too.                                                        │█
  Scripts               │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
  Logs                  │                                                                                              █
  Tunnels               │  ── Who can open its programs ─────────────────────────────────────────── [✦ Ask the Agent] ─█
  Notes                 │  This covers the computer's programs opened through their web addresses:                     █
  AI    Waiting for you │  terminal, files, display and the others.                                                    █
- VMs                   │  hub-my-ip                                                                                   █
-                       │    IP range 203.0.113.7/32 · every program, Logs                                             █
-                       │  Everyone else                                                                               █
-                       │    Kept out                                                                                  █
+ VMs                   │  Only you (your IP, 203.0.113.7)                                                             █
+                       │    Can open: everything                                                                      █
                        │  This computer's own rules say:                                                              █
                        │  Only members of hub-my-ip can open the programs, and only what its rule allows. Everyone    █
-                       │  else is kept out.                                                                           ▀
-Account                │  Its project has access rules too. They can let more people in, ask for a password, or switch
- Plans & Billing       │  the addresses off, so these rules alone don't tell who gets in.
- Referrals             │  ▸ Why can't I change these here?
- Keys and tokens       │  Change them with the Hoody API
- API                   │
- Notifications      26 │
- Account               │  ── Where these rules come from ──────────────────────────────────────── [Open permissions] ─
-                       │  Its project Home base has access rules.
- + Rent servers        │  This computer keeps its own answer for everyone not in a group and inherits the project's
- Guide                 │  groups and rules.
- Support             2 │
-                       │
-hub.example.test       │  ── Use only the project's rules ───────────────────────────────────── [Use project rules…] ─
+                       │  else is kept out.                                                                           █
+                       │  Its project has access rules too. They can let more people in, ask for a password, or switch█
+                       │  the addresses off, so these rules alone don't tell who gets in.                             █
+Account                │  ▸ Why can't I change these here?
+ Plans & Billing       │  Change them with the Hoody API
+ Referrals             │
+ Keys and tokens       │
+ API                   │  ── Where these rules come from ──────────────────────────────────────── [Open permissions] ─
+ Notifications      26 │  Its project Home base has access rules.
+ Account               │  This computer keeps its own answer for everyone not in a group and inherits the project's
+                       │  groups and rules.
+ + Rent servers        │
+ Guide                 │
+ Support             2 │  ── Use only the project's rules ───────────────────────────────────── [Use project rules…] ─
+                       │  Removes this computer's own rules. The project's rules then decide
+hub.example.test       │  alone. Right now they say:
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

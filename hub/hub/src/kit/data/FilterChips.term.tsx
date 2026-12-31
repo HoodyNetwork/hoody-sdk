@@ -3,7 +3,7 @@
 // options toggle; a range filter takes From / To and Apply. FiltersButton folds every chip into one "Filters (n)" panel.
 import { useContext, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import type * as Web from './FilterChips';
-import { Box, Text, TextInput, useBoxSize, useFocusable, useFocusControl, type Focusable, type Key } from '../../term/prim';
+import { Box, Text, useBoxSize, useFocusable, useFocusControl, type Focusable, type Key } from '../../term/prim';
 import { focusMark } from '../../term/prim/FocusInk';
 import { gutterText, PickerFace } from '@term/kit';
 import { cellWidth } from '../../term/prim/TableCells';
@@ -13,6 +13,8 @@ import { mergeRefs, useSem, type Sem } from '../../term/prim/semantics';
 import type { BoxRenderable } from '../../term/prim/otui';
 import { SegmentedControl } from '../controls/SegmentedControl';
 import { rowNeed } from '../controls/termSegmented';
+import { NumberField } from '../forms/more';
+import { numberFits } from '../forms/numberWords';
 import { useStrings } from '../strings';
 import kitStrings from '../strings.en.json';
 import chipStrings from './FilterChips.strings.en.json';
@@ -27,14 +29,15 @@ const isPress = (k: Key) => k.name === 'return' || k.name === 'linefeed' || k.na
 
 /** The focus handle's ref plus what the node is for the semantics tree (role, name, states): as the web's ARIA. */
 function useNamed(f: Focusable, sem: Sem): (node: unknown) => void {
-  const semRef = useSem(sem, { role: sem.role, focus: f, disabled: sem.disabled });
+  const semRef = useSem(sem, { role: sem.role, focus: f });
   return useMemo(() => mergeRefs<unknown>(f.ref, semRef), [f.ref, semRef]);
 }
 
 /** A focusable line of the chip panel; `first` takes the focus when the panel opens. `at` is its place in the panel's
  *  `list`: a focus move re-renders only the lines it changes, so a line writes its own place, never appends. `under` is a
- *  sentence about the choice: on its own line under the label (as on the web), so it never takes the label's cells. */
-function Opt({ label, on, mark, first, onPick, onClose, list, at, hint, under, role = 'button' }: { label: string; on?: boolean; mark?: string; first?: boolean; onPick: () => void; onClose: () => void; list: Focusable[]; at: number; hint?: string; under?: string; role?: 'button' | 'menuitemradio' | 'menuitemcheckbox' }) {
+ *  sentence about the choice: on its own line under the label (as on the web), so it never takes the label's cells. `off`: it
+ *  waits (drawn faint, said as disabled) and keeps its place for the keys. */
+function Opt({ label, on, off, mark, first, onPick, onClose, list, at, hint, under, role = 'button' }: { label: string; on?: boolean; off?: boolean; mark?: string; first?: boolean; onPick: () => void; onClose: () => void; list: Focusable[]; at: number; hint?: string; under?: string; role?: 'button' | 'menuitemradio' | 'menuitemcheckbox' }) {
   const f = useFocusable({
     onKey: (k) => {
       if (isPress(k)) { onPick(); return true; }
@@ -47,9 +50,9 @@ function Opt({ label, on, mark, first, onPick, onClose, list, at, hint, under, r
     },
   });
   list[at] = f;
-  const ref = useNamed(f, role === 'button' ? { role, name: label } : { role, name: label, checked: on === true });
+  const ref = useNamed(f, role === 'button' ? { role, name: label, disabled: off } : { role, name: label, checked: on === true });
   useEffect(() => { if (first) f.focus(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const name = <Text colour={f.focused ? 'ink' : 'muted'} bold={on}>{label}</Text>;
+  const name = <Text colour={off ? 'faint' : f.focused ? 'ink' : 'muted'} bold={on}>{label}</Text>;
   return (
     <Box dir="row" boxRef={ref} onPress={() => { f.focus(); onPick(); }} bg={f.focused ? 'selected' : undefined} gap={1}>
       <TableMark colour="focus" width={2}>{gutterText(f.focused ? 'cursor' : 'none')}</TableMark>
@@ -94,35 +97,57 @@ function Panel({ f, onClose }: { f: FilterChip; onClose: () => void }) {
   );
 }
 
+/** A range may be of prices or sizes: decimals go in also where it names no step (FilterRange.tsx). */
+const DECIMALS: Intl.NumberFormatOptions = { maximumFractionDigits: 3 };
+
 function RangePanel({ f, onClose }: { f: FilterChip; onClose: () => void }) {
   const t = useStrings(chipStrings);
   const v = parsed(f);
-  const [min, setMin] = useState(v?.kind === 'range' && v.min !== undefined ? String(v.min) : '');
-  const [max, setMax] = useState(v?.kind === 'range' && v.max !== undefined ? String(v.max) : '');
+  const [min, setMin] = useState(v?.kind === 'range' ? v.min : undefined);
+  const [max, setMax] = useState(v?.kind === 'range' ? v.max : undefined);
   const list: Focusable[] = [];
-  // The web NumberField's commit rule (rangeEnd): the filter's bounds and step hold here too; an empty end stays open.
-  const apply = (from: string, to: string) => {
-    f.onChange(formatFilter({ kind: 'range', min: rangeEnd(from, f.range), max: rangeEnd(to, f.range) }));
+  // As on the web (FilterRange.tsx): a number outside the bounds stays as typed and says so, and the filter waits for one
+  // inside; an empty end stays open.
+  const inside = (n: number | undefined) => numberFits(n ?? Number.NaN, f.range?.min, f.range?.max);
+  const fits = inside(min) && inside(max);
+  // Both ends as typed last, ahead of the render: keys of both fields and Enter can come in one read.
+  const now = useRef({ min, max });
+  const apply = () => {
+    const at = now.current;
+    if (!inside(at.min) || !inside(at.max)) return;
+    f.onChange(formatFilter({ kind: 'range', min: rangeEnd(at.min, f.range), max: rangeEnd(at.max, f.range) }));
     onClose();
   };
-  // Enter in a field applies the text that field's editor holds, not this render's: keys that arrive in one burst (a
-  // paste ending in a newline, fast typing) reach Enter before a re-render (NumberField's rule, more.term.tsx).
+  const end = (which: 'min' | 'max', value: number | undefined, set: (n: number | undefined) => void) => {
+    const take = (n: number) => { now.current[which] = Number.isFinite(n) ? n : undefined; set(now.current[which]); };
+    // Each key is taken as it is typed (onTyped): a press on Apply moves the focus and applies in one go, before a render.
+    return (
+      <Box grow={1} minWidth={23} raw={{ flexBasis: 0 }}>
+        <NumberField label={t(`range.${which}`)} value={value ?? Number.NaN} onChange={take} onTyped={take} onEnter={apply} formatOptions={DECIMALS} minValue={f.range?.min} maxValue={f.range?.max} step={f.range?.step} />
+      </Box>
+    );
+  };
   return (
     <Box dir="column" border borderColour="line" bg="card" padX={1}>
       <Text colour="faint">{f.label}</Text>
-      <Box dir="row" gap={1}><Text colour="muted">{t('range.min')}</Text><TextInput value={min} onChange={setMin} onSubmit={(typed) => apply(typed, max)} width={10} /></Box>
-      <Box dir="row" gap={1}><Text colour="muted">{t('range.max')}</Text><TextInput value={max} onChange={setMax} onSubmit={(typed) => apply(min, typed)} width={10} /></Box>
+      {/* Side by side: one above the other they push Apply off an 80x24 screen in the folded Filters panel. */}
+      <Box dir="row" gap={1} wrap>
+        {end('min', min, setMin)}
+        {end('max', max, setMax)}
+      </Box>
       <Box dir="row" gap={2}>
         <Opt list={list} at={0} label={t('range.any')} onPick={() => { f.onChange(undefined); onClose(); }} onClose={onClose} />
-        <Opt list={list} at={1} label={t('range.apply')} onPick={() => apply(min, max)} onClose={onClose} />
+        <Opt list={list} at={1} label={t('range.apply')} off={!fits} onPick={apply} onClose={onClose} />
       </Box>
     </Box>
   );
 }
 
 /** One chip: its name and value, a × that clears it, its options under it while open. */
-/** The options panel's width: its longest option (with its mark and count) or the line under Any, and frame, 24 to 52 cells. */
+/** The options panel's width: its longest option (with its mark and count) or the line under Any, and frame, 24 to 52 cells.
+ *  A range's two number fields stand side by side in 56: each number between its − and +. */
 function panelWidth(f: FilterChip): number {
+  if (f.kind === 'range') return 56;
   const words = f.options.map((o) => cellWidth(o.label) + (o.count !== undefined ? String(o.count).length + 1 : 0));
   // ▸ and the radio mark (6), a space before the count, the layer frame and padding (6).
   return Math.max(24, Math.min(52, Math.max(cellWidth(f.label), cellWidth(f.anyDescription ?? ''), ...words) + 14));

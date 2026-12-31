@@ -34,13 +34,17 @@ import { Button, cx, IconButton } from '../controls/Button';
 import { Heading } from '../layouts/anatomy/Heading';
 import { type OutcomeInput, isUnknown } from '../outcome';
 import { InfoLine, plainText } from '../overlays/InfoTip';
+import { focusNamed } from './focusNamed';
 import { FormStateProvider, useFormState } from './lock';
 import { type CheckFn, Outcome, useDoneFlash, useOutcome, useOutcomeFacts, usePendingToast } from './Outcome';
 import { Switch } from './fields';
 import { useStrings } from '../strings';
 import type { ErrorWordsOptions } from '../states/errorWords';
 import strings from './forms.strings.en.json';
+import { useSettingsForm } from './SettingsForm.context';
 import s from './SettingGroup.module.css';
+import form from './SettingsForm.module.css';
+import { LabelLine } from './LabelAction';
 import { actionsGoUnder, dataAttrs, fieldLineShort, fieldTrackShort, labelTrackShort } from './SettingGroup.pure';
 
 // The pure rules live in SettingGroup.pure.ts (shared with the terminal); their names stay importable from here.
@@ -118,10 +122,11 @@ function foldInset(wrap: HTMLElement): number {
   return Math.max(0, Math.min(px(getComputedStyle(fold).paddingInlineStart), fold.clientWidth - wrap.clientWidth));
 }
 
-function useLabelFloor(ref: RefObject<HTMLDivElement | null>, variant: SettingGroupVariant, crowded: 'under' | 'stack') {
+/** Not in a SettingsForm (`off`): its rows have one shape, and their width alone decides what goes under the name. */
+function useLabelFloor(ref: RefObject<HTMLDivElement | null>, variant: SettingGroupVariant, crowded: 'under' | 'stack', off: boolean) {
   useLayoutEffect(() => {
     const group = ref.current;
-    if (!group || typeof ResizeObserver === 'undefined') return;
+    if (off || !group || typeof ResizeObserver === 'undefined') return;
     const wrap = group.parentElement;
     if (!wrap) return;
     const judge = () => {
@@ -146,7 +151,9 @@ function useLabelFloor(ref: RefObject<HTMLDivElement | null>, variant: SettingGr
       const fixed = (r: HTMLElement) => r.classList.contains(s.switchRow ?? '') || r.classList.contains(s.noValue ?? '');
       const under = variant === 'field' && crowded === 'under' && !lineShort && actionsGoUnder({ ...m, kept: actionWidth(group, fixed) });
       if (wrap.hasAttribute('data-sg-under') !== under) wrap.toggleAttribute('data-sg-under', under);
-      const short = (fold > 0 && lineShort) || (!under && labelTrackShort(m));
+      // In a window a field's label stands over it at every width, so two fields fit beside each other.
+      const inWindow = variant === 'field' && wrap.closest('[data-window-kind]') !== null;
+      const short = inWindow || (fold > 0 && lineShort) || (!under && labelTrackShort(m));
       if (wrap.hasAttribute('data-stack') !== short) wrap.toggleAttribute('data-stack', short);
       // Only stacked rows share a line between the value and its actions. A switch stays with its label.
       if (!short && !lineShort) {
@@ -189,20 +196,22 @@ function useLabelFloor(ref: RefObject<HTMLDivElement | null>, variant: SettingGr
       ro.disconnect();
       mo?.disconnect();
     };
-  }, [ref, variant, crowded]);
+  }, [ref, variant, crowded, off]);
 }
 
 /** Group settings that share a heading and row layout. */
 export function SettingGroup({ variant = 'value', title, tone = 'default', label, labelledBy, 'aria-describedby': describedBy, crowdedActions = 'under', children, className }: SettingGroupProps) {
   const ref = useRef<HTMLDivElement>(null);
-  useLabelFloor(ref, variant, crowdedActions);
+  const inForm = useSettingsForm() !== null;
+  const c = inForm ? form : s;
+  useLabelFloor(ref, variant, crowdedActions, inForm);
   const titleId = useId();
   const by = labelledBy ?? (title && !label ? titleId : undefined);
   const named = Boolean(label || by);
   return (
-    <div className={cx(s.wrap, variant === 'field' && s.fieldWrap, tone === 'danger' && s.dangerWrap, className)} data-setting-group={variant} data-sg-tone={tone === 'danger' ? 'danger' : undefined}>
+    <div className={cx(c.wrap, variant === 'field' && !inForm && s.fieldWrap, tone === 'danger' && c.dangerWrap, className)} data-setting-group={variant} data-sg-tone={tone === 'danger' ? 'danger' : undefined}>
       {title && <Heading id={titleId}>{title}</Heading>}
-      <div ref={ref} className={cx(s.group, variant === 'field' && s.field)} role={named ? 'group' : undefined} aria-label={label} aria-labelledby={by} aria-describedby={describedBy}>
+      <div ref={ref} className={cx(c.group, variant === 'field' && !inForm && s.field)} role={named ? 'group' : undefined} aria-label={label} aria-labelledby={by} aria-describedby={describedBy}>
         <SettingGroupContext.Provider value={{ variant }}>{children}</SettingGroupContext.Provider>
       </div>
     </div>
@@ -236,6 +245,8 @@ export interface SettingIds {
 }
 
 export interface GroupRowProps {
+  /** A quiet action at the end of the label's own line (`<LabelAction>`). */
+  labelAction?: ReactNode;
   /** Keep a fact and its actions with the label, wrapping them together when space runs out. */
   fact?: boolean;
   /** Label that identifies this control. */
@@ -248,6 +259,10 @@ export interface GroupRowProps {
   info?: string | ReactElement;
   /** `start`: the label sits at the top of the row, for a tall control (a list, a multi-line field). Default: centred. */
   align?: 'start';
+  /** In a SettingsForm: the control under its name, over the whole width (SettingRow `below`). */
+  below?: boolean;
+  /** In a SettingsForm: it belongs to the row above it (SettingRow `dependent`). */
+  dependent?: boolean;
   /** The value (value groups) or the control (field groups); a function receives the row's ids for aria wiring. */
   children?: ReactNode | ((ids: SettingIds) => ReactNode);
   /** Identifier of the control labelled by this row. */
@@ -373,7 +388,9 @@ function RevealEditor({ reveal, ids, editorId, onClose }: { reveal: SettingRevea
 }
 
 /** One row in group mode: SettingRow and SettingSwitch render this inside a SettingGroup. */
-export function GroupRow({ label, fact, help, code, info, children, htmlFor, labelId, outcome, error, detail, errorWords, onCheck, onStop, actions, tone = 'default', className, control, reveal, reset, align, ...rest }: GroupRowProps) {
+export function GroupRow({ label, labelAction, fact, help, code, info, children, htmlFor, labelId, outcome, error, detail, errorWords, onCheck, onStop, actions, tone = 'default', className, control, reveal, reset, align, below = false, dependent = false, ...rest }: GroupRowProps) {
+  const inForm = useSettingsForm() !== null;
+  const c = inForm ? form : s;
   const parent = useFormState();
   const o = useOutcome(outcome);
   const doneShown = useDoneFlash(o);
@@ -395,6 +412,7 @@ export function GroupRow({ label, fact, help, code, info, children, htmlFor, lab
   const editorId = useId();
   const opener = useRef<HTMLButtonElement>(null);
   const rowRef = useRef<HTMLDivElement>(null);
+  const valueRef = useRef<HTMLDivElement>(null);
   const refocus = useRef(false);
   const revealShown = Boolean(reveal) && !open;
   const showActions = (Boolean(actions) || revealShown) && !pending;
@@ -422,43 +440,46 @@ export function GroupRow({ label, fact, help, code, info, children, htmlFor, lab
   // The reset cell stays in the action cell whenever the row has one; a pending outcome hides it like the actions.
   const resetShown = Boolean(reset?.shown) && !pending;
   const hasAction = Boolean(control) || showActions || Boolean(reset);
-  const nameCls = cx(s.name, tone === 'danger' && s.danger);
+  const nameCls = cx(c.name, tone === 'danger' && c.danger);
   return (
-    <div {...dataAttrs(rest)} ref={rowRef} tabIndex={reveal ? -1 : undefined} className={cx(s.row, fact && s.fact, control && s.switchRow, !hasValue && s.noValue, align === 'start' && s.rowStart, className)} data-sg-row="" data-sg-reset-only={reset && !showActions && !control ? '' : undefined}>
-      <div className={s.label}>
+    <div {...dataAttrs(rest)} ref={rowRef} tabIndex={reveal ? -1 : undefined} className={cx(c.row, fact && !inForm && s.fact, control && c.switchRow, !hasValue && c.noValue, align === 'start' && c.rowStart, inForm && below && form.below, inForm && dependent && form.dependent, className)} data-sg-row="" data-sg-reset-only={reset && !showActions && !control ? '' : undefined}>
+      <div className={c.label}>
+        <LabelLine action={labelAction}>
         <InfoLine tip={info} subject={plainText(label)}>
           {htmlFor ? (
             <label id={nameId} className={nameCls} htmlFor={htmlFor}>
               {label}
             </label>
           ) : (
-            <span id={nameId} className={nameCls}>
+            // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- a native label's click; keys reach the field itself
+            <span id={nameId} className={nameCls} onClick={(e) => focusNamed(e, valueRef.current)}>
               {label}
             </span>
           )}
         </InfoLine>
+        </LabelLine>
         {help && (
-          <span id={helpBase} className={s.help}>
+          <span id={helpBase} className={c.help}>
             {help}
           </span>
         )}
         {code && (
-          <code className={s.code} data-sg-code="">
+          <code className={c.code}data-sg-code="">
             <bdi dir="ltr">{code}</bdi>
           </code>
         )}
       </div>
       <FormStateProvider value={locked === parent.locked && !(parent.fieldsFree && (isUnknown(o) || pending)) ? parent : { ...parent, locked, fieldsFree: false }}>
-        {hasValue && <div className={s.value}>{value}</div>}
+        {hasValue && <div ref={valueRef} className={c.value}>{value}</div>}
         {hasAction && (
-          <div className={s.action} data-sg-action="">
+          <div className={c.action} data-sg-action="">
             {control && (
-              <div className={s.control} data-sg-control="">
+              <div className={c.control} data-sg-control="">
                 {control(ids)}
               </div>
             )}
             {(showActions || reset) && (
-              <div className={s.actions} data-sg-actions="" data-act-slot="">
+              <div className={c.actions} data-sg-actions="" data-act-slot="">
                 {showActions && (typeof actions === 'function' ? actions(ids) : actions)}
                 {showActions && revealShown && reveal && (
                   <Button ref={opener} size="sm" variant="ghost" aria-expanded={false} aria-controls={editorId} onPress={() => setOpen(true)} isDisabled={locked} literal={reveal.literal} data-sg-opener="">
@@ -466,7 +487,7 @@ export function GroupRow({ label, fact, help, code, info, children, htmlFor, lab
                   </Button>
                 )}
                 {reset && (
-                  <span className={cx(s.reset, !resetShown && s.resetHidden)} data-sg-reset={resetShown ? 'shown' : 'hidden'} aria-hidden={resetShown ? undefined : true}>
+                  <span className={cx(c.reset, !resetShown && c.resetHidden)} data-sg-reset={resetShown ? 'shown' : 'hidden'} aria-hidden={resetShown ? undefined : true}>
                     <IconButton icon="reload" size="sm" label={reset.label} onPress={reset.onPress} isDisabled={locked || !resetShown} />
                   </span>
                 )}
@@ -475,7 +496,7 @@ export function GroupRow({ label, fact, help, code, info, children, htmlFor, lab
           </div>
         )}
       </FormStateProvider>
-      {o && (o.kind !== 'done' || doneShown) && <Outcome outcome={o} onCheck={onCheck} onStop={onStop} doneText={t('form.saved')} wrap error={error} detail={detail} errorWords={errorWords} className={s.outcome} />}
+      {o && (o.kind !== 'done' || doneShown) && <Outcome outcome={o} onCheck={onCheck} onStop={onStop} doneText={t('form.saved')} wrap error={error} detail={detail} errorWords={errorWords} className={c.outcome} />}
       {reveal && open && (
         <FormStateProvider value={locked === parent.locked && !(parent.fieldsFree && (isUnknown(o) || pending)) ? parent : { ...parent, locked, fieldsFree: false }}>
           <RevealEditor
@@ -523,6 +544,8 @@ export interface SettingSwitchProps {
   onStop?: () => void;
   /** Row-level actions after the switch (a Reset, an overflow Menu); hidden while the outcome is pending. */
   actions?: ReactNode;
+  /** In a SettingsForm: it belongs to the row above it (SettingRow `dependent`). */
+  dependent?: boolean;
   /** Semantic treatment of the content. */
   tone?: 'default' | 'danger';
   /** Extra class for the component root. */

@@ -11,6 +11,79 @@
   white-space: pre-wrap;
 }
 
+/* The filter's words on a phone, with the count of what waits beside another state. */
+.shown {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-inline-size: 0;
+}
+
+/* On the button's corner: from the words over the button's own room. */
+.shownWaits {
+  position: absolute;
+  inset-block-start: -20px;
+  inset-inline-end: -22px;
+}
+
+.shownRow {
+  display: flex;
+  min-inline-size: 0;
+}
+
+.shownWords {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shownCount {
+  flex: none;
+  padding-inline-start: var(--sp-1);
+}
+
+/* The head's last step: words and count give way before the page's title does. What has no room goes to a second line, which is not
+   shown: first the words (with less than 32 px left for them), then the count, and the sign stands alone. The empty first item keeps
+   the first line where it is. The count of what waits, at the corner, always stays. */
+[data-step="2"] .shownRow {
+  flex-flow: row-reverse wrap;
+  align-content: flex-start;
+  align-items: center;
+  justify-content: flex-end;
+  block-size: 20px;
+  overflow: hidden;
+}
+
+[data-step="2"] .shownFirst {
+  flex: none;
+  inline-size: 0;
+  block-size: 20px;
+}
+
+[data-step="2"] .shownWords {
+  flex: 1 1 32px;
+  order: 1;
+  padding-inline-start: calc(var(--sp-1) + var(--sp-half));
+}
+
+/* The room between sign and words belongs to the words here, so the sign alone stands in the middle. */
+[data-step="2"] .shownCount {
+  padding-inline-start: calc(var(--sp-1) + var(--sp-half));
+}
+
+/* The page without a server; what stands there otherwise keeps its own place. On a phone it stands clear of the tabs. */
+.pitched {
+  display: contents;
+}
+
+@media (width < 768px) {
+  .pitched:has(> [data-server-pitch]) {
+    display: block;
+    flex: none;
+    padding-block-start: var(--sp-3);
+  }
+}
+
 .entries {
   display: grid;
   gap: var(--sp-3);

@@ -1,11 +1,11 @@
 {
-  "bots_one": "Your Bot {{bots}} asks, you tap an answer, and drafts appear.",
-  "bots_other": "Your Bots {{bots}} ask, you tap an answer, and drafts appear.",
+  "bots_one": "Your Bot {{bots}} asks, you tap an answer, and it does the work.",
+  "bots_other": "Your Bots {{bots}} ask, you tap an answer, and they do the work.",
   "nobody": "Small questions come, you tap an answer, and drafts appear.",
-  "short_one": "Your Bot {{bots}} asks, you tap, drafts appear.",
-  "short_other": "Your Bots {{bots}} ask, you tap, drafts appear.",
-  "many_one": "Your Bot asks, you tap, drafts appear.",
-  "many_other": "Your {{count}} Bots ask, you tap, drafts appear.",
+  "short_one": "Your Bot {{bots}} asks, you tap, it does the work.",
+  "short_other": "Your Bots {{bots}} ask, you tap, they do the work.",
+  "many_one": "Your Bot asks, you tap, it does the work.",
+  "many_other": "Your {{count}} Bots ask, you tap, they do the work.",
   "shortNobody": "You tap an answer, drafts appear.",
   "more_one": "{{count}} more",
   "more_other": "{{count}} more"

@@ -1,0 +1,7 @@
+{
+  "out": "{{model}}, {{computer}} üzerinde bağlı değil; bu yüzden burada {{free}} ile başlanır.",
+  "gone": "{{model}}, {{computer}} üzerinde yok; bu yüzden burada {{free}} ile başlanır.",
+  "cant": "{{model}} burada kullanılamaz; bu yüzden {{free}} ile başlanır.",
+  "connect": "Bağla",
+  "another": "Başka bir model seç"
+}

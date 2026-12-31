@@ -1,10 +1,11 @@
 // Playwright: the Referrals page on fixtures: the sidebar's Account group leads here after Billing,
 // Copy link copies the API's link, Row 1 puts Referral credit beside Your referral link (stacked on phone),
-// custom codes sit in SettingRows with a frameless ⋯ menu for Retire…, large balances stay whole inside
+// custom codes sit in SettingRows with a ⋯ menu for Retire…, large balances stay whole inside
 // their card, and a phone stacks every section with no sideways scroll. The cross-page tests need the whole
 // Hub (HUB_PAGE unset or '*'); a referrals-only server skips them.
 import { expect, test, type Page } from '@playwright/test';
 import { gotoHub, noSideScroll } from '@app/e2e';
+import { answerLines } from '../../kit/layouts/faq.testing';
 import strings from './strings.en.json';
 
 const ONLY = process.env.HUB_PAGE === 'referrals';
@@ -35,9 +36,9 @@ test.describe('wide', () => {
     const levels = page.locator('#referral-levels');
     await expect(levels.getByText('5%')).toBeVisible();
     await expect(levels.getByText(strings['path.now'])).toBeVisible();
-    // Row 1 at 1440: Referral credit left, Your referral link right, tops level.
+    // Row 1 at 1440: Your referral link first, then Referral credit, tops level.
     const { credit, links } = await rowOne(page);
-    expect(links.x).toBeGreaterThanOrEqual(credit.x + credit.width);
+    expect(credit.x).toBeGreaterThanOrEqual(links.x + links.width);
     expect(Math.abs(credit.y - links.y)).toBeLessThanOrEqual(1);
     await page.getByRole('button', { name: strings['link.copyMain'], exact: true }).click();
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(LINK);
@@ -94,7 +95,7 @@ test.describe('phone', () => {
     const { credit, links } = await rowOne(page);
     expect(Math.abs(credit.x - links.x)).toBeLessThanOrEqual(1);
     expect(Math.abs(credit.width - links.width)).toBeLessThanOrEqual(1);
-    expect(links.y).toBeGreaterThanOrEqual(credit.y + credit.height);
+    expect(credit.y).toBeGreaterThanOrEqual(links.y + links.height);
     await noSideScroll(page);
   });
 
@@ -220,7 +221,7 @@ test.describe('questions', () => {
       await expect(dialog.getByText(strings['join.creditOnly'])).toBeVisible();
       const link = dialog.getByRole('link', { name: strings['join.how'] });
       await link.click();
-      await expect(page.getByRole('dialog').getByText(strings['faq.rate.a'])).toBeVisible();
+      for (const line of answerLines(strings['faq.rate.a'])) await expect(page.getByRole('dialog').getByText(line)).toBeVisible();
       await page.screenshot({ animations: 'disabled', path: info.outputPath('join-peek.png') });
       await page.keyboard.press('Escape');
       await expect(page.getByRole('dialog')).toHaveCount(0);

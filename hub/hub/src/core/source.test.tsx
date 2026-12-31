@@ -835,6 +835,19 @@ describe('coreSource under fixtures', () => {
     const h = harness(() => src.useQuery<string[]>('computers'));
     expect(h.current().data).toEqual(['from-fixture']);
   });
+  it('refuses a read of a named computer without its server, as the real one is refused unsent', () => {
+    bootFixtureCore();
+    queryClient.clear();
+    const fb = { useQuery: () => ({ data: ['from-fixture'], isSuccess: true, isError: false }), useMutation: () => ({}) } as unknown as FallbackSource;
+    type At = { id: string; server_name: string | undefined };
+    const vms = defineRoute({ method: 'GET', path: '/api/v1/vms', scope: 'kit', kit: 'vm', index: 1 });
+    const src = coreSource('vms', { reads: { list: { route: vms, input: (c: At) => ({ target: { project: { id: 'p1' }, container: c } }) } } }, fb);
+    const named: At = { id: 'c1', server_name: 'node-1' }, bare: At = { id: 'c1', server_name: undefined };
+    expect(harness(() => src.useQuery<string[], At>('list', named)).current().data).toEqual(['from-fixture']);
+    const refused = harness(() => src.useQuery<string[], At>('list', bare)).current();
+    expect(refused).toMatchObject({ data: undefined, isError: true, error: { kind: 'not_sent', code: 'NO_KIT_URL' } });
+    expect(harness(() => src.useQueries<string[], At>('list', [named, bare])).current().map((q) => q.isError)).toEqual([false, true]);
+  });
   it("without a fallback, core's fixture rules answer the table's routes", async () => {
     const t = bootFixtureCore();
     queryClient.clear();

@@ -3,17 +3,19 @@
 // to that row's computer: Turn on KVM, or, when it is on, Open VMs (that computer becomes the current one) with Turn off
 // KVM in its menu. A computer that cannot run VMs offers nothing and says why. A kind of server that is not known shows
 // nothing: it is never called shared.
-import { chooseComputer, isFramed, useComputersAll } from '@core';
+import { chooseComputer, hostEnv, isFramed, useComputersAll } from '@core';
 import {
   AnatomySection, Band, Button, ComputerLink, createColumnHelper, DataTable, EmptyState, HeldBand, StatusPill, useDataView, useGo,
-  useStrings, type RowActionEntry, type SectionState, type Tone,
+  useStringParts, useStrings, type RowActionEntry, type SectionState, type Tone,
 } from '@kit';
+import { ComputerNames } from '@kit/thing';
 import { useMemo } from 'react';
 import { kvmFactsOfRow, useKvmFlow, type KvmTarget } from '../kvm';
 import { kvmAction, type KvmAction, type KvmFacts } from '../kvm-logic';
 import { links } from '../links';
 import strings from '../strings.en.json';
 import { heldKey, KvmDialog, KvmOutcome } from './KvmSection';
+import s from './KvmLine.module.css';
 
 interface KvmRow { readonly target: KvmTarget; readonly action: KvmAction; readonly row: unknown }
 
@@ -82,7 +84,7 @@ export function KvmTab() {
       col.accessor((r) => stateOf(r.target.facts.status), {
         id: 'state',
         header: t('kvm.col.state'),
-        meta: { width: '130px', priority: 3, list: false },
+        meta: { width: '130px', priority: 3, list: 'meta' },
         cell: (c) => {
           const st = stateOf(c.row.original.target.facts.status);
           return <StatusPill tone={STATE_TONE[st]} dot>{t(`kvm.status.${st}`)}</StatusPill>;
@@ -101,11 +103,11 @@ export function KvmTab() {
     if (flow.startOffered(target)) out.push({ id: 'start', label: t('kvm.tab.startFor', { name }), short: t('kvm.start'), isDisabled: framed, ...(framed ? { disabledReason: t('kvm.why.framed') } : {}), onAction: () => flow.start(target) });
     if (action.kind !== 'turn') return out;
     if (action.want) {
-      out.push({ id: 'on', label: t('kvm.tab.onFor', { name }), short: t('kvm.tab.on'), isDisabled: off !== undefined, ...(off ? { disabledReason: off } : {}), onAction: () => flow.press(target) });
+      out.push({ id: 'on', label: t('kvm.tab.onFor', { name }), short: t('kvm.tab.on'), onPoint: true, isDisabled: off !== undefined, ...(off ? { disabledReason: off } : {}), onAction: () => flow.press(target) });
       return out;
     }
     out.push({
-      id: 'open', label: t('kvm.tab.openFor', { name }), short: t('kvm.tab.open'),
+      id: 'open', label: t('kvm.tab.openFor', { name }), short: t('kvm.tab.open'), inline: true,
       onAction: () => { chooseComputer(r.row as Parameters<typeof chooseComputer>[0]); go(links.list); },
     });
     out.push({ id: 'off', label: t('kvm.tab.offFor', { name }), opens: true, isDisabled: off !== undefined, ...(off ? { disabledReason: off } : {}), onAction: () => flow.press(target) });
@@ -157,8 +159,7 @@ export function KvmTab() {
         );
       })}
       {refused.map((r) => <KvmOutcome key={r.target.id} flow={flow} id={r.target.id} name={r.target.name} />)}
-      <DataTable
-        density="compact"
+      {hostEnv().browserPage === true ? <KvmRows rows={rows} actions={actions} /> : <DataTable
         label={t('kvm.tab.label')}
         columns={columns}
         view={view}
@@ -169,8 +170,42 @@ export function KvmTab() {
         countLabel={(n) => t('kvm.tab.count', { count: n })}
         storageKey="vms-kvm"
         empty={<EmptyState icon="computer" title={t('kvm.tab.empty')} />}
-      />
-      <KvmDialog flow={flow} />
+      />}
+      <KvmDialog flow={flow} targets={rows.map((row) => row.target)} />
     </AnatomySection>
+  );
+}
+
+const RANK: Record<Exclude<KvmWord, null>, number> = { on: 0, off: 1, no: 2 };
+
+/** On the web: one line per computer that can run VMs, now or once KVM is on, with what one can do; the others in a sentence. */
+function KvmRows({ rows, actions }: { rows: readonly KvmRow[]; actions: (r: KvmRow) => readonly RowActionEntry[] }) {
+  const t = useStrings(strings);
+  const tp = useStringParts(strings);
+  if (!rows.length) return <EmptyState icon="computer" title={t('kvm.tab.empty')} />;
+  const shared = rows.filter((r) => r.action.kind === 'blocked' && r.action.reason === 'shared');
+  const own = rows.filter((r) => !shared.includes(r)).map((r) => ({ r, word: wordOf(r.target.facts, r.action) }))
+    .sort((a, b) => (a.word ? RANK[a.word] : 3) - (b.word ? RANK[b.word] : 3) || a.r.target.name.localeCompare(b.r.target.name));
+  return (
+    <>
+      <ul className={s.rows} aria-label={t('kvm.tab.label')}>
+        {own.map(({ r, word }) => {
+          const st = stateOf(r.target.facts.status);
+          return (
+            <li key={r.target.id} className={s.row}>
+              <ComputerLink name={r.target.name} id={r.target.id} variant="nav" cut />
+              <span className={s.kvm}>{word && <>KVM <StatusPill tone={WORD_TONE[word]} dot>{r.action.kind === 'blocked' ? t(`kvm.pill.no.${r.action.reason}`) : t(`kvm.pill.${word}`)}</StatusPill></>}</span>
+              <StatusPill tone={STATE_TONE[st]} dot>{t(`kvm.status.${st}`)}</StatusPill>
+              <span className={s.acts}>
+                {actions(r).filter((a) => a !== '-').map((a) => (
+                  <Button key={a.id} size="sm" variant={a.id === 'off' ? 'ghost' : 'secondary'} aria-label={a.label} isDisabled={a.isDisabled} disabledReason={a.disabledReason} onPress={() => { void a.onAction?.(); }}>{'short' in a && a.short ? a.short : t('kvm.tab.off')}</Button>
+                ))}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      {shared.length > 0 && <p className={s.line}>{tp('kvm.line.shared', { names: <ComputerNames computers={shared.map((r) => r.target)} /> })}</p>}
+    </>
   );
 }

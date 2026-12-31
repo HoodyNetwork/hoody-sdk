@@ -1,6 +1,6 @@
 {
   "add.title": "웹 위젯 추가",
-  "add.body": "홈에 웹페이지를 표시해요. Hoody 컴퓨터 주소의 페이지는 카드 안에 표시돼요. 다른 사이트에는 새 탭에서 여는 버튼이 표시돼요.",
+  "add.body": "이 페이지에 웹페이지를 카드로 표시해요. Hoody 컴퓨터 주소의 페이지는 카드 안에 표시돼요. 다른 사이트에는 새 탭에서 여는 버튼이 표시돼요.",
   "add.url": "주소",
   "add.urlPlaceholder": "https://",
   "add.name": "이름(선택 사항)",
@@ -18,7 +18,7 @@
   "toast.notKept": "웹 위젯 변경 사항을 이 브라우저에 저장하지 못했어요.",
   "card.frame": "웹 위젯: {{name}}",
   "card.blocked": "이 사이트는 여기에 표시할 수 없어요.",
-  "card.blockedBody": "홈 안에는 Hoody 컴퓨터 주소의 페이지만 표시돼요. 이 사이트는 새 탭에서 여세요.",
+  "card.blockedBody": "카드 안에는 Hoody 컴퓨터 주소의 페이지만 표시돼요. 이 사이트는 새 탭에서 여세요.",
   "card.slow": "아직 불러오는 중이에요. 일부 사이트는 다른 페이지 안에 표시되는 것을 허용하지 않아요.",
   "card.open": "새 탭에서 열기",
   "menu.open": "{{name}} 새 탭에서 열기",
@@ -34,7 +34,7 @@
   "rename.hint": "비워 두면 사이트 주소가 표시돼요.",
   "rename.save": "이름 변경",
   "remove.title": "이 위젯을 제거할까요?",
-  "remove.body": "이 렐름의 홈에서 {{name}} 항목과 그 주소를 제거해요.",
+  "remove.body": "이 렐름의 이 페이지에서 {{name}} 항목과 그 주소를 제거해요.",
   "remove.confirm": "제거",
-  "order.list": "홈의 카드"
+  "order.list": "이 페이지의 카드"
 }

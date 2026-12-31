@@ -39,9 +39,9 @@ test('narrow: the page list carries the Email count', async () => {
   await s.settle();
   await s.keys.press('[');
   await s.settle();
-  // The list opens on the current page (Notes): Home takes it to the top, where Email is.
-  await s.keys.press('home');
-  const f = await s.settle();
+  // The list opens on the current page, and Email stands below what 24 rows show: down until it is there.
+  let f = s.frame;
+  for (let i = 0; i < 30 && !/Email\s+\d+/.test(f); i++) { await s.keys.press('down'); f = await s.settle(); }
   expect(f, f).toMatch(/Email\s+\d+/);
 }, 240_000);
 

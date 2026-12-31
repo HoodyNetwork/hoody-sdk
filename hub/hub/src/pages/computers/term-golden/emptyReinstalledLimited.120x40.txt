@@ -10,7 +10,7 @@
  Vault                 │    the account owner's.
                        │
 On this computer       │
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

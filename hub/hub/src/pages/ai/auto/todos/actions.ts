@@ -21,6 +21,11 @@
 //     proposal the same proposal, still pending by the closed-set parser and before its expires_at; Cancel run the same
 //     lease session (its run). The agent takes no expected session on cancel-run, so a run that ends and is replaced
 //     between that read and the send can still be the one cancelled.
+//   - A person's moves: done, drop and ready are a PATCH of the state, delete is archive (the agent's only delete: it keeps the record
+//     out of every list and removes it later; there is no way back). Each names the revision read just before it, and the agent
+//     refuses all of them while a worker holds the TODO. Send back is two sends: the words as a comment first, because the next worker
+//     reads the thread's texts and never a move's reason, then ready. Where the comment is in but the move is not, that is said, and
+//     the next send finds the same words there and sends only the move.
 //   - None of these is keyed: a lost answer is never sent again. A lost deny settles when the proposal reads denied;
 //     a lost approve is never settled done from a read: 'approved' is provisional (the agent puts a proposal back to
 //     pending when its worker fails to start), so it is shown as what the TODO reads
@@ -36,6 +41,9 @@ export const actionRoutes = {
   cancelRun: defineRoute({ method: 'POST', path: '/todos/:id/cancel-run', scope: 'agent', realm: 'realm' }),
   approve: defineRoute({ method: 'POST', path: '/todos/:id/proposals/:pid/approve', scope: 'agent', realm: 'realm' }),
   deny: defineRoute({ method: 'POST', path: '/todos/:id/proposals/:pid/deny', scope: 'agent', realm: 'realm' }),
+  move: defineRoute({ method: 'PATCH', path: '/todos/:id', scope: 'agent', realm: 'realm', body: ['revision', 'state'] }),
+  archive: defineRoute({ method: 'POST', path: '/todos/:id/archive', scope: 'agent', realm: 'realm', body: ['revision'] }),
+  comment: defineRoute({ method: 'POST', path: '/todos/:id/messages', scope: 'agent', realm: 'realm', body: ['text'] }),
 } as const;
 
 type Rec = Record<string, unknown>;
@@ -76,6 +84,12 @@ export interface Seen {
   /** The TODO's state and content revision (content_rev: field and state edits, not timeline, lease or proposals). */
   state: string;
   contentRev: string;
+  /** The TODO's own revision, which a move must name; null when the read carries none (then no move is sent). */
+  revision: number | null;
+  /** Archived: deleted for a person. */
+  gone: boolean;
+  /** What persons wrote since the last run ended. */
+  said: string[];
   proposals: Record<string, { status: PState; expiresAt: string; rev: string }>;
   /** run_start / run_end entries, oldest first. */
   runs: Array<{ kind: 'run_start' | 'run_end'; ts: string; outcome: string; body: string; session: string }>;
@@ -94,15 +108,21 @@ export function seenOf(raw: unknown, id: string): Seen | null {
     if (r && str(r.id)) proposals[str(r.id)] = { status: proposalState(r.status), expiresAt: str(r.expires_at), rev: num(r.todo_revision) };
   }
   const runs: Seen['runs'] = [];
+  let said: string[] = [];
   for (const e of Array.isArray(t.timeline) ? t.timeline : []) {
     const r = rec(e);
     const kind = str(r?.kind);
+    if (r && kind === 'comment' && str(rec(r.actor)?.kind) === 'human') said.push(str(r.body).trim());
+    if (kind === 'run_end') said = [];
     if (r && (kind === 'run_start' || kind === 'run_end')) runs.push({ kind, ts: str(r.ts), outcome: str(rec(r.meta)?.outcome), body: str(r.body), session: str(rec(r.meta)?.session) });
   }
   return {
     lease: l ? { acquiredAt: str(l.acquired_at), expiresAt: str(l.expires_at), session: str(l.session_id) } : null,
     state: str(t.state),
     contentRev: num(t.content_rev),
+    revision: typeof t.revision === 'number' && Number.isSafeInteger(t.revision) ? t.revision : null,
+    gone: t.tombstone === true,
+    said,
     proposals,
     runs,
   };
@@ -114,6 +134,9 @@ export interface TodoApi {
   cancelRun(): Promise<Settled>;
   approve(pid: string): Promise<Settled>;
   deny(pid: string): Promise<Settled>;
+  move(state: MovedTo, revision: number): Promise<Settled>;
+  archive(revision: number): Promise<Settled>;
+  comment(text: string): Promise<Settled>;
 }
 
 /** The calls for TODO `id` in `realm`, all under `ctx` (the context the action was taken in). */
@@ -128,12 +151,35 @@ export function todoApi(id: string, realm: string, ctx: Ctx): TodoApi {
     cancelRun: () => call(actionRoutes.cancelRun as Route, at({ id }), true),
     approve: (pid) => call(actionRoutes.approve as Route, at({ id, pid }), true),
     deny: (pid) => call(actionRoutes.deny as Route, at({ id, pid }), true),
+    move: (state, revision) => call(actionRoutes.move as Route, { ...at({ id }), body: { revision, state } }, true),
+    archive: (revision) => call(actionRoutes.archive as Route, { ...at({ id }), body: { revision } }, true),
+    comment: (text) => call(actionRoutes.comment as Route, { ...at({ id }), body: { text } }, true),
   };
 }
 
 // ---- evidence ----
 
-export type Action = 'run' | 'cancelRun' | 'approve' | 'deny';
+/** What a person decides about a TODO no worker holds. */
+export type Move = 'done' | 'drop' | 'ready' | 'sendBack' | 'remove';
+export type Action = 'run' | 'cancelRun' | 'approve' | 'deny' | Move;
+export type MovedTo = 'done' | 'dropped' | 'ready';
+
+/** The states each move is taken from, as the agent allows them; finished work goes back to ready with words (sendBack). */
+const MOVE_FROM: Readonly<Record<Move, readonly string[]>> = {
+  done: ['inbox', 'ready', 'blocked', 'review'],
+  drop: ['inbox', 'ready', 'blocked', 'review'],
+  ready: ['blocked', 'done', 'dropped'],
+  sendBack: ['review'],
+  remove: ['inbox', 'ready', 'blocked', 'review', 'done', 'dropped'],
+};
+const MOVE_TO: Readonly<Record<Exclude<Move, 'remove'>, MovedTo>> = { done: 'done', drop: 'dropped', ready: 'ready', sendBack: 'ready' };
+export const isMove = (a: Action): a is Move => Object.hasOwn(MOVE_FROM, a);
+/** May a TODO in this state take the move (while no worker holds it)? */
+export const takes = (a: Move, state: string): boolean => MOVE_FROM[a].includes(state);
+/** May a TODO in this state be run? The agent refuses finished and stuck work until it is back in To do. */
+export const runs = (state: string): boolean => state === 'inbox' || state === 'ready';
+/** The TODO a move on the page is for, as it stands there: the store sends nothing when its own read shows another one. */
+export const moveIdent = (contentRev: string, state: string): string => `move\n${contentRev}\n${state}`;
 
 /** How the agent's run_start names a run a person asked for (todos.run). */
 export const RUN_TRIGGER = '(todos.run RPC)';
@@ -178,20 +224,25 @@ const CLOSED = ['done', 'dropped'];
  *  worker holds; a proposal, its id and the revision it was made against while it is pending and before its
  *  expires_at on a TODO no worker holds; Cancel run, the lease's worker session. */
 export function identOf(a: Action, pid: string, seen: Seen, now: number): string | null {
+  if (seen.gone) return null;
+  if (isMove(a)) return seen.lease || seen.revision === null || !takes(a, seen.state) ? null : moveIdent(seen.contentRev, seen.state);
   if (CLOSED.includes(seen.state)) return null;
   switch (a) {
     case 'run':
-      return seen.lease ? null : `run\n${seen.contentRev}\n${seen.state}`;
+      return seen.lease || !runs(seen.state) ? null : `run\n${seen.contentRev}\n${seen.state}`;
     case 'cancelRun':
       return seen.lease?.session ? `cancel\n${seen.lease.session}` : null;
     case 'approve':
     case 'deny': {
       const p = seen.proposals[pid];
       if (!pid || seen.lease || !p || p.status !== 'pending' || past(p.expiresAt, now)) return null;
-      return `proposal\n${pid}\n${p.rev}`;
+      return proposalIdent(pid, p.rev);
     }
   }
 }
+
+/** The proposal a yes on the page is for, as it stands there: the store sends nothing when its own read shows another one. */
+export const proposalIdent = (pid: string, rev: string): string => `proposal\n${pid}\n${rev}`;
 
 /** A Run's lost answer, observed: the newest run_start for a person's run request since the send (less skew). Shown
  *  for what it is; it never settles the Run. */
@@ -227,6 +278,14 @@ export function verdict(a: Action, pid: string, seen: Seen, run: string): 'made'
       const r = runOf(seen, run);
       return r?.end?.outcome === 'cancelled' && r.named ? 'made' : 'unknown';
     }
+    // The state asked for is what the person wanted, whoever set it; any other state proves nothing (the request may still arrive).
+    case 'done':
+    case 'drop':
+    case 'ready':
+    case 'sendBack':
+      return !seen.gone && seen.state === MOVE_TO[a] ? 'made' : 'unknown';
+    case 'remove':
+      return seen.gone ? 'made' : 'unknown';
   }
 }
 
@@ -240,8 +299,11 @@ export interface ActionView {
   pid: string;
   refusal: Refusal | null;
   /** Nothing was sent: the read before the send failed ('readFailed'), showed no run to cancel ('noRun'), or showed
-   *  the TODO no longer as it was when the action was confirmed ('changed'). */
-  notSent: 'readFailed' | 'noRun' | 'changed' | null;
+   *  the TODO no longer as it was when the action was confirmed ('changed'). 'words': of a send back, the words are in the TODO
+   *  and the move was not made. */
+  notSent: 'readFailed' | 'noRun' | 'changed' | 'words' | null;
+  /** What the person is writing for a send back; it stays until that is done. */
+  words: string;
   /** Approve/deny, unknown: the proposal's status in the last read. */
   proposalNow: PState | null;
   /** A read ruled the action out (the proposal was decided the other way meanwhile). */
@@ -259,7 +321,7 @@ export interface ActionView {
   /** Settled from a read, not an answer: told as what the TODO shows, never as this request's answer. */
   fromRead: boolean;
 }
-const IDLE: ActionView = { phase: 'idle', action: null, pid: '', refusal: null, notSent: null, proposalNow: null, ruledOut: false, observed: null, reading: false, answered: false, ended: null, runSeen: null, fromRead: false };
+const IDLE: ActionView = { phase: 'idle', action: null, pid: '', words: '', refusal: null, notSent: null, proposalNow: null, ruledOut: false, observed: null, reading: false, answered: false, ended: null, runSeen: null, fromRead: false };
 
 export interface ActionStore {
   view(): ActionView;
@@ -268,6 +330,8 @@ export interface ActionStore {
    *  still offers the action with identity `expect` (identOf at the confirm's open; null: whatever it offers now, for
    *  an unconfirmed Deny). A cancel binds its run from that read. */
   run(a: Action, pid: string, expect: string | null): Promise<void>;
+  /** The words of a send back. */
+  write(words: string): void;
   /** Reads the TODO (the store's own, never another); settles an unsure action only on a sight bound to it. Never
    *  sends it again. */
   check(): Promise<void>;
@@ -283,13 +347,26 @@ export interface ActionStore {
   readonly ctx: Ctx;
 }
 
-export function createActionStore(o: { api: TodoApi; ctx?: Ctx; now?: () => number }): ActionStore {
+const timesSaid = (seen: Seen, text: string): number => seen.said.filter((x) => x === text).length;
+
+export function createActionStore(o: { api: TodoApi; ctx?: Ctx; now?: () => number; /** A move was answered. */ moved?: () => void }): ActionStore {
   const ctx = o.ctx ?? capture();
   const now = o.now ?? Date.now;
   let v: ActionView = IDLE;
   let sentAt = 0;
   /** Cancel run: the worker session whose run it cancels, read just before the send. */
   let runId = '';
+  /** Send back: the move itself was sent, not only the words. */
+  let moveSent = false;
+  /** Send back: how often the TODO held these words before they were sent, and the words of it that are known to be in. */
+  let saidBefore = 0;
+  let stored: string | null = null;
+  /** What a move that was made leaves of the words: nothing once they went along, or the TODO is deleted. */
+  const spent = (a: Action): Partial<ActionView> => {
+    if (a !== 'sendBack' && a !== 'remove') return {};
+    stored = null;
+    return { words: '' };
+  };
   /** Each operation's number: a result that comes back after the person moved on is dropped. */
   let gen = 0;
   const subs = new Set<() => void>();
@@ -302,6 +379,13 @@ export function createActionStore(o: { api: TodoApi; ctx?: Ctx; now?: () => numb
    *  the read saw. */
   const judge = (seen: Seen) => {
     const a = v.action!;
+    // Only the words were out: the TODO holds them once more than before, or nothing is known. Where it stands proves nothing about them.
+    if (a === 'sendBack' && !moveSent) {
+      const text = v.words.trim();
+      if (timesSaid(seen, text) <= saidBefore) return set({ reading: false, observed: 'same' });
+      stored = text;
+      return set({ phase: 'refused', notSent: 'words', reading: false, observed: null, refusal: null });
+    }
     const run = a === 'cancelRun' ? runOf(seen, runId) : null;
     const ended = run?.end ? { outcome: run.end.outcome, body: run.end.body, named: run.named } : null;
     const said = verdict(a, v.pid, seen, runId);
@@ -312,7 +396,37 @@ export function createActionStore(o: { api: TodoApi; ctx?: Ctx; now?: () => numb
     }
     // An answered cancel read back cancelled is the answer's own outcome; anything else settled by a read is told as
     // what the TODO shows.
-    set({ phase: said === 'made' ? 'done' : 'refused', ruledOut: said === 'not', fromRead: !v.answered, reading: false, observed: null, refusal: null, ended, runSeen: null });
+    set({ ...(said === 'made' ? spent(a) : {}), phase: said === 'made' ? 'done' : 'refused', ruledOut: said === 'not', fromRead: !v.answered, reading: false, observed: null, refusal: null, ended, runSeen: null });
+  };
+  /** A move, after the read before it showed the TODO as it was pressed for. */
+  const sendMove = async (a: Move, before: Seen, id: string, g: number) => {
+    let seen = before;
+    if (a === 'sendBack') {
+      const text = v.words.trim();
+      // Only words this store sent are left out the second time: the same words by somebody else, or before the last run, are not these.
+      if (stored !== text || !seen.said.includes(text)) {
+        saidBefore = timesSaid(seen, text);
+        const c = await o.api.comment(text);
+        if (g !== gen) return;
+        if (!c.ok) return set({ phase: c.err.kind === 'pending' ? 'unsure' : 'refused', refusal: c.err });
+        stored = text;
+        const after = await o.api.read();
+        if (g !== gen) return;
+        if (!after || identOf(a, '', after, now()) !== id) return set({ phase: 'refused', notSent: 'words' });
+        seen = after;
+      }
+    }
+    moveSent = true;
+    const r = a === 'remove' ? await o.api.archive(seen.revision!) : await o.api.move(MOVE_TO[a], seen.revision!);
+    if (g !== gen) return;
+    if (r.ok) {
+      set({ phase: 'done', refusal: null, ...spent(a) });
+      // Also when the person has left the TODO meanwhile: the list they are on shows the move.
+      return o.moved?.();
+    }
+    if (r.err.kind === 'pending') return set({ phase: 'unsure', refusal: r.err });
+    // Of a send back the words are in; a move that named an older revision changed nothing.
+    set({ phase: 'refused', refusal: r.err, notSent: a === 'sendBack' ? 'words' : r.err.code === 'todo_conflict' ? 'changed' : null });
   };
   return {
     ctx,
@@ -321,15 +435,17 @@ export function createActionStore(o: { api: TodoApi; ctx?: Ctx; now?: () => numb
       subs.add(fn);
       return () => void subs.delete(fn);
     },
-    holds: () => busy(),
+    holds: () => busy() || v.words.trim() !== '',
+    write: (words) => { if (!busy()) set({ words }); },
     identify: async (a, pid) => {
       const seen = await o.api.read();
       return seen ? identOf(a, pid, seen, now()) : null;
     },
     run: async (a, pid, expect) => {
-      if (busy() || ((a === 'approve' || a === 'deny') && !pid)) return;
+      if (busy() || ((a === 'approve' || a === 'deny') && !pid) || (a === 'sendBack' && !v.words.trim())) return;
       const g = ++gen;
-      set({ ...IDLE, phase: 'running', action: a, pid });
+      moveSent = false;
+      set({ ...IDLE, words: v.words, phase: 'running', action: a, pid });
       const before = await o.api.read();
       if (g !== gen) return;
       if (!before) return set({ phase: 'refused', notSent: 'readFailed' });
@@ -338,6 +454,7 @@ export function createActionStore(o: { api: TodoApi; ctx?: Ctx; now?: () => numb
       if (id === null || (expect !== null && id !== expect)) return set({ phase: 'refused', notSent: 'changed' });
       runId = before.lease?.session ?? '';
       sentAt = now();
+      if (isMove(a)) return sendMove(a, before, id, g);
       const r = a === 'run' ? await o.api.run() : a === 'cancelRun' ? await o.api.cancelRun() : a === 'approve' ? await o.api.approve(pid) : await o.api.deny(pid);
       if (g !== gen) return;
       if (!r.ok && r.err.kind === 'pending') return set({ phase: 'unsure', refusal: r.err });
@@ -369,12 +486,12 @@ export function createActionStore(o: { api: TodoApi; ctx?: Ctx; now?: () => numb
     forget: () => {
       if (v.phase !== 'unsure') return;
       gen++;
-      set(IDLE);
+      set({ ...IDLE, words: v.words });
     },
     clear: () => {
       if (v.phase !== 'done' && v.phase !== 'refused') return;
       gen++;
-      set(IDLE);
+      set({ ...IDLE, words: v.words });
     },
   };
 }

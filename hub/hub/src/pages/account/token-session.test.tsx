@@ -19,7 +19,8 @@ describe('account in a shared-access session', () => {
 
   it('an account session still shows the settings', async () => {
     await renderPage(page, { path: '/account' });
-    expect((await screen.findAllByText(strings['p.title'])).length).toBeGreaterThan(0);
+    // The first view, under the name the menu has for it.
+    expect(await screen.findByRole('heading', { level: 1, name: strings['access.tab'] })).toBeInTheDocument();
     expect(screen.queryByText(strings['token.title'])).toBeNull();
   });
 });

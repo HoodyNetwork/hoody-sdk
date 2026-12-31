@@ -10,7 +10,7 @@
  Vault                 │
                        │ │ ✗ Not finished yet
 On atlas ▾             │ │   The Bot is made. Still missing: watch.ts, accepting any file, the first message.
- Programs              │ │   Go on continues where it stopped. It never makes a second Bot.
+ Programs & apps       │ │   Go on continues where it stopped. It never makes a second Bot.
  Schedules             │ │   [Open the Bot]  [Add another one instead]
  Scripts               │
  Logs                  │

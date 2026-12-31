@@ -6,12 +6,12 @@
 //     with `keepalive`, nothing new is taken, and the demand is remembered by the handles.
 //   - pageshow (a back/forward-cache return, and the first load, where it does nothing) and resume (thawed): resume().
 //     The demand that is still there takes leases again.
-//   - A change of account (core's bump `account`, `signout`, `logout`): reset(). The leases are dropped LOCALLY and no
+//   - A change of account (core's bump `account`, `signout`, `logout`, or the end of a terminal session): reset(). The leases are dropped LOCALLY and no
 //     DELETE goes out: the old account's identity may already be gone, a release under the wrong identity is the riskier
 //     act, and a lease only keeps a chat open, so the agent's TTL ends an orphan. Every old handle goes dead; surfaces of the
 //     new account track their own. A switch of realm or computer is not a change of account: a ref carries its own target.
 //   - Each call to wireLeases() adds its listeners once; the returned function removes them (tests).
-import { hostEnv, onBump as coreOnBump } from '@core';
+import { endsSession, hostEnv, onBump as coreOnBump } from '@core';
 import type { LeaseManager } from './lease';
 
 type Target = Pick<EventTarget, 'addEventListener' | 'removeEventListener'>;
@@ -42,6 +42,6 @@ export function wireLeases(m: LeaseManager, w: LeaseWiring = {}): () => void {
   on(win, 'pageshow', back);
   on(doc, 'freeze', leave);
   on(doc, 'resume', back);
-  offs.push((w.onBump ?? coreOnBump)((reason) => { if (ACCOUNT_BUMPS.has(reason)) m.reset(); }));
+  offs.push((w.onBump ?? coreOnBump)((reason) => { if (ACCOUNT_BUMPS.has(reason) || endsSession(reason)) m.reset(); }));
   return () => { for (const off of offs.splice(0)) off(); };
 }

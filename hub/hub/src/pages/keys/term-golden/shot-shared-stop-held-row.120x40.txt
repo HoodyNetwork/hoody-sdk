@@ -10,8 +10,8 @@
  Vault                 │
                        │    Shared with ↓             Realm          Ends               State              Actions
 On atlas ▾             │      Access link             Personal       Nov 14, 2026       ● Not confirmed    [⋯]
- Programs              │      Created today
- Schedules             │      Access link             Personal       Tomorrow 05:00 AM  ● Ending soon      [⋯]
+ Programs & apps       │      Created today
+ Schedules             │      Access link             Personal       Tomorrow 5:00 AM   ● Ending soon      [⋯]
  Scripts               │      Created yesterday
  Logs                  │
  Tunnels               │  ▸ Questions  7

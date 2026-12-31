@@ -2,10 +2,11 @@
 // the API, so a Bot deleted before its link would leave a live link no page shows: the link goes first, each step
 // is sent once, and the Bot is deleted only when no link of it is left.
 import { answers, bootFixtureCore, outcomeOf, reply, type FixtureRequest } from '@core';
-import { renderPage, screen, userEvent, within } from '@app/testing';
+import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { DELETE_BOT_CODES, ROUTES, botLinkIds, deleteBotFlow, registerTargets } from './data';
 import page from './page';
+import feed from './parts/InFeed.strings.en.json';
 import strings from './strings.en.json';
 
 beforeAll(async () => {
@@ -241,5 +242,16 @@ describe('Delete Bot, the confirm', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: strings['danger.deleteGo'] }));
     expect(await within(dialog).findByText(strings['danger.delete.BOT_LINK_OWNER_ONLY'])).toBeInTheDocument();
     expect(screen.getByRole('alertdialog', { name: /Delete Chief/ })).toBeInTheDocument();
+  });
+
+  it('a delete stopped at an earlier Bot\'s link has the way to it: the dialog closes and Link and keys opens', async () => {
+    await open('deleteLinkOther');
+    const dialog = await screen.findByRole('alertdialog', { name: /Delete Chief/ });
+    await userEvent.type(within(dialog).getByRole('textbox'), 'Chief');
+    await userEvent.click(within(dialog).getByRole('button', { name: strings['danger.deleteGo'] }));
+    expect(await within(dialog).findByText(strings['danger.delete.BOT_LINK_OTHER'])).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: feed['visited.go'] }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    expect(await screen.findByRole('tab', { name: new RegExp(strings['tab.link']), selected: true })).toBeInTheDocument();
   });
 });

@@ -10,7 +10,7 @@
  Vault                 │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
                        │  │ ! atlas expired on Nov 2, 2026: its server ended or was reinstalled. Nothing can start it █
 On atlas ▾             │  │   again.                                                                                  █
- Programs              │                                                                                              █
+ Programs & apps       │                                                                                              █
  Schedules             │  ── Open on atlas ───────────────────────────────────────────────────────────────────────────█
  Scripts               │    Terminal   Desktop   Files   Browser                                                      █
  Logs                  │    Agent   Website   SSH: Connect ›                                                          █

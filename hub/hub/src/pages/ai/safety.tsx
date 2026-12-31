@@ -9,31 +9,39 @@
 // several realms) the top of the page asks for one, once: one press switches the shell's realm (its own switch, so its
 // checks apply). Without a shell switch (a pinned session) it says where to pick one. Stop stays in its place, off, with
 // the reason.
-import { agent, isRealmOrGlobal, realmLabel, useCurrentComputer, useRealms, type Target } from '@core';
+import { agent, isRealmOrGlobal, realmLabel, useCurrentComputer, type Target } from '@core';
 import {
-  AnatomySection, Band, Button, ComputerRequired, createPauseStore, createStopRun, DetailPage, PauseControl, Row, SettingGroup, SettingRow, StopAllButton,
-  StopAllResult, usePauseDescription, usePauseView, useShellData, useStrings, type PauseStore,
+  AnatomySection, Band, Button, ComputerRequired, createPauseStore, createStopRun, EmptyState, Faq, PauseControl, RealmHelp, SettingGroup, SettingRow, StopAllButton,
+  StopAllResult, usePauseDescription, usePauseView, useStrings, type PauseStore,
 } from '@kit';
+import { LookPage, PageLead } from '@kit/look';
 import { useEffect, useMemo } from 'react';
 import { useAiRealm } from './aiRealm';
 import { pageFaq } from './faq';
+import { namedAnswers } from './faqNamed';
 import { liveTarget } from './liveTarget';
 import { useAiPause } from './parts/Pane';
+import { usePickRealm } from '@app/PickRealm';
 import AgentFeatures from './settings/rules/Features';
 import { RulesAndHooks } from './settings/rules/Settings';
+import { useSettingsTabs } from './settings/SettingsTabs';
+import sc from './settings/rules/Sentence.module.css';
+import ruleStrings from './settings/rules/strings.en.json';
 import strings from './strings.en.json';
 
 export function SafetyView({ computer }: { computer: string }) {
   const t = useStrings(strings);
   const target = useCurrentComputer();
   const { items } = pageFaq(t);
-  const header = { title: t('rules.title'), subtitle: t('rules.subtitle') };
+  const tabs = useSettingsTabs();
   // No computer: nothing is read, and the page says how to get or pick one.
   if (!target) return <ComputerRequired state="none" header={{ title: t('rules.title') }} body={t('rules.noComputer')} />;
   return (
-    <DetailPage header={header} faq={{ items, on: 'rules', appearance: 'panel' }}>
+    <LookPage>
+      <PageLead title={t('rules.title')} sign="shield" why={t('rules.subtitle')} tabs={tabs} />
       <Controls key={`${target.project.id}\u0000${target.container.id}`} target={target} computer={computer} />
-    </DetailPage>
+      <Faq faq={{ items, answers: namedAnswers(t, computer), on: 'rules',appearance: 'panel' }} titleLevel={2} />
+    </LookPage>
   );
 }
 
@@ -73,28 +81,16 @@ function Controls({ target, computer }: { target: Target; computer: string }) {
  *  can switch (the list known and not empty); else the words alone. Each button is named by the name it shows. */
 function PickRealm() {
   const t = useStrings(strings);
-  const setRealm = useShellData().setRealm;
-  const rows = useRealms().rows ?? [];
-  const pick = setRealm && rows.length > 0;
+  const pick = usePickRealm();
   return (
     <AnatomySection
       id="ai-rules-realm"
+      headless
       // The realms are the shell's own list, already read: the buttons, or the words alone.
       state={{ kind: 'ready' }}
-      title={t('rules.checked.allRealms.title')}
-      description={t(pick ? 'rules.checked.allRealms.bodyPick' : 'rules.checked.allRealms.body')}
+      title={t('rules.title')}
     >
-      {pick && (
-        <div role="group" aria-label={t('rules.checked.allRealms.pick')}>
-          <Row gap={2} wrap>
-            {rows.map((r) => (
-              <Button key={r.id} variant="secondary" size="sm" icon="realm" literal onPress={() => setRealm(r.id)}>
-                {'text' in r.name ? r.name.text : r.id.slice(0, 8)}
-              </Button>
-            ))}
-          </Row>
-        </div>
-      )}
+      <EmptyState icon="realm" size="sm" title={t('rules.checked.allRealms.title')} body={<>{t(pick ? 'rules.checked.allRealms.bodyPick' : 'rules.checked.allRealms.body')} <RealmHelp /></>} action={pick?.way} />
     </AnatomySection>
   );
 }
@@ -115,12 +111,13 @@ function PauseRefused({ store }: { store: PauseStore }) {
 }
 
 /** Emergency controls, at the foot of the page: the two controls that act now, each
- *  with its words in view. Pause all holds every agent on the computer (the store above: the pane foot's, or the page's own);
- *  its description is the kit's one text, shown as the row's help and read as the button's description. Stop ends what runs
+ *  with one short line in view and the whole of it behind its "i". Pause all holds every agent on the computer (the store
+ *  above: the pane foot's, or the page's own); its line is read as the button's description. Stop ends what runs
  *  in the realm shown (a run per realm: a new realm gets a new run, the old one is reset); under All realms it stays, off,
  *  with the reason. A refused pause and a stop's report follow the group. Both are in the rail's gear too. */
 function Emergency({ pause, target, realm, computer }: { pause: PauseStore; target: Target; realm: string; computer: string }) {
   const t = useStrings(strings);
+  const short = useStrings(ruleStrings);
   const one = isRealmOrGlobal(realm);
   // One run per realm (the old one reset), and the button and its result keyed by the realm:
   // a confirm opened in realm A closes when the realm changes, so it never confirms realm B's run.
@@ -137,16 +134,19 @@ function Emergency({ pause, target, realm, computer }: { pause: PauseStore; targ
   const where = computer || t('rules.pause.thisComputer');
   const pauseHelp = usePauseDescription(where);
   return (
-    <AnatomySection id="ai-emergency" title={t('rules.emergency.title')} description={t('rules.emergency.body')} state={{ kind: 'ready' }}>
+    <AnatomySection id="ai-emergency" title={t('rules.emergency.title')} state={{ kind: 'ready' }}>
+      <div className={sc.inset}>
       <SettingGroup label={t('rules.emergency.title')}>
         <SettingRow
           label={t('rules.pause.row', { computer: where })}
-          help={pauseHelp}
-          actions={({ helpId }) => <PauseControl store={pause} computer={computer} {...(helpId ? { describedBy: helpId } : {})} />}
+          help={short('now.pause')}
+          info={pauseHelp}
+          actions={({ helpId }) => <PauseControl framed store={pause} computer={computer} {...(helpId ? { describedBy: helpId } : {})} />}
         />
         <SettingRow
           label={run ? t('rules.stop.row', { realm: name }) : t('rules.stop.rowAll')}
-          help={t('rules.stop.help')}
+          help={short('now.stop')}
+          info={`${t('rules.stop.help')} ${short('now.keeps')}`}
           actions={run ? (
             <StopAllButton key={realm} run={run} realm={name} computer={computer} />
           ) : (
@@ -157,6 +157,7 @@ function Emergency({ pause, target, realm, computer }: { pause: PauseStore; targ
       </SettingGroup>
       <PauseRefused store={pause} />
       {run && <StopAllResult key={realm} run={run} realm={name} />}
+      </div>
     </AnatomySection>
   );
 }

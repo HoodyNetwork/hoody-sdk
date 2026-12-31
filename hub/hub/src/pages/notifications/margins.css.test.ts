@@ -56,11 +56,11 @@ describe('Inbox CSS: the unread dot is the kit message row', () => {
   it('draws no dot of its own', () => {
     expect(inbox.some(([sels]) => sels.some((s) => /\.dot\b/.test(s)))).toBe(false);
   });
-  it('draws no severity colour of its own: the icon takes the kit Icon tone', () => {
+  it('draws no severity colour of its own: the sign says the kind', () => {
     expect(inbox.some(([sels]) => sels.some((x) => /\.sev[A-Z]|\.readSev/.test(x)))).toBe(false);
-    // The row's icon is the notice's kind, in a kit Icon tone: the level's when it shows one, quiet once read.
-    expect(read('parts/Inbox.tsx')).toMatch(/return kindMark\(KIND_ICON\[kind\], showsLevel\(n\) \? \(quiet \? QUIET_TONE\[levelTone\(n\)\] : levelTone\(n\)\) : quiet \? 'muted' : 'ink', /);
-    expect(read('parts/noticeBits.tsx')).toMatch(/return <Icon name=\{icon\} tone=\{tone\} size="sm" label=\{label\} \/>;/);
+    // The row's sign is the notice's kind, one of our drawn signs, and its name is read out.
+    expect(read('parts/Inbox.tsx')).toMatch(/return kindMark\(SIGN\[kind\], t\(`kind\.\$\{kind\}`\)\);/);
+    expect(read('parts/noticeBits.tsx')).toMatch(/return <><PixelSign name=\{sign\} size=\{20\} \/>\{label && <SrOnly>\{label\}<\/SrOnly>\}<\/>;/);
   });
   it('bold and quiet titles are the kit message row’s, none of its own', () => {
     expect(inbox.some(([sels]) => sels.some((x) => /[uU]nread|\.read/.test(x)))).toBe(false);

@@ -11,11 +11,11 @@ import s from './LiveMark.module.css';
 export interface LiveMarkProps {
   /** Who the picture is about works now. */
   on: boolean;
-  /** The picture's side: `sm` 20 px (beside a message), `md` 24 px (a list row), `lg` 32 px (a header, a bar's plate). The
-   *  pixels stand on its 2 px grid. */
-  size?: 'sm' | 'md' | 'lg';
-  /** The picture's plate has a Bot mark's cut corner: the pixels keep to it. */
-  cut?: boolean;
+  /** The picture's side: `sm` 20 px (beside a message), `md` 24 px (a small list row), `row` 28 px (a row of the Bots'
+   *  list), `lg` 32 px (a header, a bar's plate). The pixels stand on its 2 px grid. */
+  size?: 'sm' | 'md' | 'row' | 'lg';
+  /** The picture is a Bot (kit/botBody.tsx): the pixels walk on its screen, round its sign, never beside its body. */
+  bot?: boolean;
   /** The picture. */
   children: ReactNode;
 }
@@ -24,10 +24,10 @@ export interface LiveMarkProps {
 const RUN = [1, 1, 0.85, 0.65, 0.4, 0.2] as const;
 
 /** A picture, alive while `on` (see the head of this file). */
-export function LiveMark({ on, size = 'sm', cut = false, children }: LiveMarkProps) {
+export function LiveMark({ on, size = 'sm', bot = false, children }: LiveMarkProps) {
   const seen = usePageSeen(on);
   return (
-    <span className={cx(s.mark, size === 'md' && s.md, size === 'lg' && s.lg)} data-live-mark={on ? '' : undefined} data-cut={cut ? '' : undefined}>
+    <span className={cx(s.mark, size === 'md' && s.md, size === 'row' && s.row, size === 'lg' && s.lg)} data-live-mark={on ? '' : undefined} data-bot={bot ? '' : undefined}>
       {children}
       {on && seen && (
         <span className={s.track} aria-hidden="true">

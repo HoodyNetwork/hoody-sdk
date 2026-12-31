@@ -4,13 +4,13 @@ import { useStrings } from '../strings';
 import strings from './SessionView.strings.en.json';
 import s from './SessionView.module.css';
 
-export function RetryDialog({ confirm, close }: { confirm: () => Promise<unknown>; close: () => void }) {
+export function RetryDialog({ computer, confirm, close }: { computer: string | undefined; confirm: () => Promise<unknown>; close: () => void }) {
   const t = useStrings(strings);
   return <ConfirmDialog
     isOpen
     onOpenChange={open => { if (!open) close(); }}
     title={t('sv.retryConfirmTitle')}
-    body={t('sv.retryConfirmBody')}
+    body={t('sv.retryConfirmBody', { computer: computer?.trim() || t('computer.thisStart') })}
     bodyClassName={s.failureFrame}
     actionsClassName={s.failureActions}
     confirmLabel={t('sv.retry')}

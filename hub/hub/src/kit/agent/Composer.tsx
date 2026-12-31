@@ -19,7 +19,7 @@
 // The "@" menu: with `mention`, while the caret is in an "@" token that starts the draft or follows whitespace, the
 // entries of the folder it names (relative to the chat's folder, which it never leaves) show in the same menu; a folder goes one
 // level down, a file writes "@path ". An "@" inside a word or a path is plain text.
-import { isValidElement, useEffect, useId, useLayoutEffect, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent, type ReactElement, type ReactNode, type RefObject } from 'react';
+import { isValidElement, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent, type ReactElement, type ReactNode, type RefObject } from 'react';
 import { Button, IconButton, cx } from '../controls/Button';
 import { Shortcut } from '../controls/Kbd';
 import { TextButton } from '../controls/Link';
@@ -27,21 +27,37 @@ import { askPlain } from '../ask';
 import { Switch } from '../forms/fields';
 import { OWN_WORDS, framePress } from '../forms/framePress';
 import { ErrorDetails } from '../states/ErrorDetails';
-import { Icon } from '../icons';
+import { Icon, type IconName } from '../icons';
 import { Spinner } from '../states/Spinner';
 import { formatNumber } from '../format';
 import { ActionMenu, type MenuAction } from '../overlays/Menu';
 import { useStrings } from '../strings';
+import kitStrings from '../strings.en.json';
+import { useContainerNarrow } from '../media';
+import { useIsPhone } from '../overlays/shared';
 import { AttachChip, AttachList } from './AttachChips';
+import { ChatDrop } from '../drop/ChatDrop';
+import { BoxEdge } from './BoxEdge';
+import { useBoxHeight, type BoxSide } from './boxHeight';
 import { useDisplayShot, type ComposerScreenshot } from './DisplayShot';
 import { useShow, type ShowPlace } from '../show/Show';
 import { useGateSend } from './gateSend';
+import { useGrowBox } from './growBox';
 import { PickComputer } from './PickComputer';
 export type { ComposerScreenshot } from './DisplayShot';
 import { SlashMenu, slashRowId } from './SlashMenu';
 import { mentionAt, mentionInsert, mentionMatches, mentionSplit, type ComposerMention } from './mention';
 import { slashActive, slashMatches, slashNewName, slashRunOf, slashTyped, slashWith, SLASH_BACK_MS, type ComposerSlash, type SlashBack, type SlashCommand } from './slash';
 import { windowLeft } from './takesText';
+import { MentionChips } from '../mention/MentionChip';
+import { MentionMenu, mentionRowId } from '../mention/MentionMenu';
+import { mentionsIn, mentionsPacked } from '../mention/mention.pure';
+import { useMentionBox, useMentionLost, type MentionHost } from '../mention/useMentionBox';
+import mentionStrings from '../mention/strings.en.json';
+import { SentBefore, type SentHost } from '../chat/before/SentBefore';
+import { useWalk } from '../chat/before/useWalk';
+import beforeStrings from '../chat/before/strings.en.json';
+import before from '../chat/before/before.module.css';
 import strings from './Conversation.strings.en.json';
 import s from './Conversation.module.css';
 
@@ -85,6 +101,8 @@ export interface ComposerNote {
   /** Drawn inside the box, as its first line, in the quiet colour (a `warn` note keeps a small warning mark), instead of
    *  loose above it: a note that holds only while something waits (the Bots page's decline). */
   attached?: boolean;
+  /** Its sign, before the words; in the deck the note is then a strip of its own on the box's upper edge (a message that waits). */
+  mark?: IconName;
 }
 
 export interface ComposerProps {
@@ -166,6 +184,11 @@ export interface ComposerProps {
   slash?: ComposerSlash | null;
   /** The "@" menu's folder reads (the chat's folder, from the host). Absent or null: "@" is plain text. */
   mention?: ComposerMention | null;
+  /** "@" for files, notes and more of every computer the chat may use (kit/mention). Takes the place of `mention`: its list, its keys, the
+   *  chips over the words, and "Mention something" in the add menu. The host sends the draft with mentionsPacked. */
+  mentions?: MentionHost | null;
+  /** This box takes the place of a smaller one the person is writing in: an "@" at the caret opens its list at once (kit/chat/AtBox.tsx). */
+  goesOn?: boolean;
   /** More places to add files from, after Upload files in the add button's menu (the AI chat: a computer, Notes). Each item opens the
    *  host's own picker, whose files come back through the host. Absent or empty: the add button opens the file picker itself. Needs
    *  `onAddFiles`: a composer that takes no files has no add button. */
@@ -193,35 +216,74 @@ export interface ComposerProps {
    *  at most one small control before them in `tools` (no add, "/" or approval switch; the Bots page's chat box: ThinkLevel). While Talk is on its
    *  bar takes a slim line of its own under the draft. */
   inline?: boolean;
+  /** A card waits for the person. On a phone the box is then one row, as `inline`, so that the card's buttons are on screen: the draft,
+   *  "More actions", which opens the box with all its controls until no card waits, and Send. A person who is writing as the card
+   *  arrives keeps the open box until they leave it. */
+  resting?: boolean;
+  /** The chat's one place of control: the words on top over the whole width, and under them one row that never wraps (add, the host's
+   *  `tools`, Send at its end; `data-deck-row`). Notes stand inside the box, "/" is in the add menu too. */
+  deck?: boolean;
+  /** The deck's edge a person drags to make the box higher (BoxEdge.tsx): the side it grows to. Absent: the box only grows with its words.
+   *  Never on a phone. */
+  edge?: BoxSide | undefined;
+  /** What Send does now, where that is not simply sending ("Steer now" while a turn runs). */
+  sendLabel?: string;
+  /** The deck's Send says this beside its arrow while something is written, where sending has more than one meaning ("Send now"). */
+  sendWord?: string;
+  /** The other time to send this draft (after the running turn): a button before Send while something is written, and Alt+Enter. */
+  later?: { label: string; description?: string; isDisabled?: boolean; onPress: () => void } | null;
+  /** The deck's row has no room for every button: `later` stands first among the other ways to send. */
+  folded?: boolean;
+  /** A next message the host offers: shown in the empty box, Tab writes it there. It is never sent by itself. */
+  suggest?: string | null;
+  /** The messages sent before: the clock beside the add button, and Up in the empty box (kit/chat/before). Absent or null: neither. */
+  before?: SentHost | null;
 }
+
+/** How long after the person left the open box it goes down to one row: longer than a tap, so that no button moves away under it. */
+const REST_AFTER_MS = 400;
 
 /** The longest a "/" draft waits for the host's command list before it sends as typed. */
 export const SLASH_HOLD_MS = 4000;
-
-/** Sets the draft's height to its text's. The box around the composer keeps its height while the text is measured: with the draft at
- *  one row for that moment, the thread above would be taller and the browser would cut its scroll up, a line for each line of the
- *  draft. Never the composer's own box: on a phone the `plate` one is a grid whose rows stretch the draft to fill it. */
-function fitToText(el: HTMLTextAreaElement) {
-  const around = el.parentElement?.parentElement;
-  if (around) around.style.minHeight = `${around.offsetHeight}px`;
-  el.style.height = 'auto';
-  el.style.height = `${el.scrollHeight}px`;
-  if (around) around.style.minHeight = '';
-}
 
 /** Collect a message and its attachments and expose the available send actions. */
 export function Composer(p: ComposerProps) {
   const t = useStrings(strings);
   const { draft, inputRef } = p;
+  const kt = useStrings(kitStrings);
+  const box = useRef<HTMLDivElement>(null);
+  const frame = useRef<HTMLDivElement>(null);
+  const narrow = useContainerNarrow(600, frame);
+  // `writing`: a card came while the person was in the box; `opened`: they asked for the controls.
+  const [tools, setTools] = useState<'full' | 'writing' | 'compact' | 'opened'>('full');
+  const rest = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useLayoutEffect(() => {
+    setTools(!p.resting ? 'full' : box.current?.contains(document.activeElement) ? 'writing' : 'compact');
+    return () => clearTimeout(rest.current);
+  }, [p.resting]);
+  // Left for one of the card's own buttons, the box stays as it is: the person sees what they press.
+  const restLater = () => {
+    clearTimeout(rest.current);
+    rest.current = setTimeout(() => {
+      const at = document.activeElement;
+      if (!box.current?.contains(at) && !at?.closest('[data-ask-gate] *')) setTools((was) => (was === 'writing' ? 'compact' : was));
+    }, REST_AFTER_MS);
+  };
+  const compact = !p.deck && p.resting && narrow && tools === 'compact';
+  const offered = p.suggest && draft === '' ? p.suggest : null;
+  const bt = useStrings(beforeStrings);
+  const walk = useWalk(p.before, draft, p.setDraft);
+  const clock = p.before && <SentBefore host={p.before} onTake={walk.take} box={inputRef} />;
   // A blur while the window loses focus keeps typing (windowLeft); when the window comes back, typing ends unless focus
   // really returned to the field, so the flag never stays set for a field the person did not come back to.
   const onTyping = useRef(p.onTyping);
   onTyping.current = p.onTyping;
+  const closeAt = useRef<() => void>(() => undefined);
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const back = () => {
       clearTimeout(timer);
-      timer = setTimeout(() => { if (document.activeElement !== inputRef.current) onTyping.current(false); }, 0);
+      timer = setTimeout(() => { if (document.activeElement !== inputRef.current) { onTyping.current(false); closeAt.current(); } }, 0);
     };
     window.addEventListener('focus', back);
     return () => {
@@ -233,16 +295,20 @@ export function Composer(p: ComposerProps) {
   const noteId = useId();
   const idOf = (key: string) => `${noteId}-${key}`;
   const describedBy = p.notes.filter((x) => x.describes).map((x) => idOf(x.key)).join(' ') || undefined;
-  const n = composerCount(composerPlain(draft));
+  // What the "@" name goes with the message, so it counts.
+  const known = p.mentions?.known;
+  const n = composerCount(known && known.size > 0 ? mentionsPacked(composerPlain(draft), mentionsIn(draft, known)) : composerPlain(draft));
   const over = n > p.max;
   const fileRef = useRef<HTMLInputElement>(null);
   const shot = useDisplayShot(p.screenshot, p.onAddFiles);
   const show = useShow(p.show ?? p.screenshot, p.onAddFiles, inputRef);
-  const notes = [...p.notes, ...(shot.note ? [shot.note] : []), ...(show.note ? [show.note] : [])];
+  const lost: ComposerNote | null = useMentionLost(p.mentions, draft);
+  const notes = [...p.notes, ...(lost ? [lost] : []), ...(shot.note ? [shot.note] : []), ...(show.note ? [show.note] : [])].map((x) => (p.deck ? { ...x, attached: true } : x));
   const theirs = p.addMenu ?? [];
-  // The picture's items come first, or after the host's item it names (ShowPlace `after`).
-  const after = p.show ? p.show.after : undefined;
-  const showAt = after === undefined ? 0 : theirs.findIndex((x) => x.id === after) + 1;
+  // One order in every chat: files (this device, a computer, notes), the picture's items, a web page. The picture's items stand after the
+  // host's item it names (ShowPlace `after`), else after its notes; first where the host has neither.
+  const after = (p.show ? p.show.after : undefined) ?? 'notes';
+  const showAt = theirs.findIndex((x) => x.id === after) + 1;
   const addMenu = [...theirs.slice(0, showAt), ...show.items, ...(shot.item ? [shot.item] : []), ...theirs.slice(showAt)];
   // The "/" menu: opened only by a "/" into an empty draft (or the button), shown while the draft is one command being typed.
   const [slashOn, setSlashOn] = useState(false);
@@ -331,7 +397,34 @@ export function Composer(p: ComposerProps) {
   const [mentionIdx, setMentionIdx] = useState(0);
   const mentionId = useId();
   const pendingCaret = useRef<number | null>(null);
-  const token = p.mention && !slashShown && !isValidElement(p.talk) ? mentionAt(draft, caret) : null;
+  const field = useMemo(() => ({
+    focus: () => inputRef.current?.focus({ preventScroll: true }),
+    caretTo: (to: number) => inputRef.current?.setSelectionRange(to, to),
+    caret: () => inputRef.current?.selectionStart ?? null,
+  }), [inputRef]);
+  const at = useMentionBox({ host: p.mentions, draft, setDraft: p.setDraft, blocked: slashShown || isValidElement(p.talk), field });
+  closeAt.current = at.close;
+  useEffect(() => {
+    const el = inputRef.current;
+    if (p.goesOn && el && el === document.activeElement) at.onCaret(el.value, el.selectionStart);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, where the box begins
+  }, []);
+  // From the add menu: the page can't take the focus until that menu is gone, and the menu gives it back to its button then. The "@" is
+  // written after both.
+  const startAt = useRef(at.start);
+  startAt.current = at.start;
+  const startAfterMenu = () => {
+    let frames = 60, clear = 0;
+    const go = () => {
+      // The page was left meanwhile: nothing is written into a draft nobody sees.
+      if (!inputRef.current) return;
+      clear = document.querySelector('[role="menu"]') || inputRef.current?.closest('[inert], [aria-hidden="true"]') ? 0 : clear + 1;
+      if (frames-- > 0 && clear < 3) requestAnimationFrame(go); else startAt.current();
+    };
+    requestAnimationFrame(go);
+  };
+  const mt =useStrings(mentionStrings);
+  const token = p.mention && !p.mentions && !slashShown && !isValidElement(p.talk) ? mentionAt(draft, caret) : null;
   const mentionShown = token !== null && token.start !== mentionShut;
   const split = mentionShown ? mentionSplit(token.query) : null;
   const inside = split !== null && split !== 'outside' ? split : null;
@@ -379,7 +472,6 @@ export function Composer(p: ComposerProps) {
     const tk = mentionAt(v, at);
     if (mentionShut !== null && (!tk || tk.start !== mentionShut)) setMentionShut(null);
   };
-  const [dropping, setDropping] = useState(false);
   // Send disables itself when the draft clears, so a press on it hands focus to the draft box (never to the page).
   // A draft that names a host command ("/trim 3") is the host's to carry out, never text for the agent; one the host declines (run
   // answers false) is sent as typed, under the usual rule.
@@ -415,6 +507,10 @@ export function Composer(p: ComposerProps) {
   // never sent as text, and a "/" draft waits for the list.
   const holdWhy = t('agent.slashHold');
   const sendMenu = p.sendMenu?.map((i) => (listHold ? { ...i, isDisabled: true, disabledReason: holdWhy, onAction: () => {} } : { ...i, onAction: () => { if (!ranHost() && maySend()) i.onAction(); } }));
+  const later = draft === '' ? null : p.later;
+  const onLater = () => { later?.onPress(); inputRef.current?.focus({ preventScroll: true }); };
+  const inMenu: MenuAction[] = [...(p.deck && p.folded && later ? [{ id: 'later', label: later.label, icon: 'clock' as const, isDisabled: later.isDisabled, onAction: onLater }] : []), ...(sendMenu ?? [])];
+  const ways = inMenu.length > 0 && (!p.deck || draft !== '') && <ActionMenu items={inMenu} icon="chevron-down" placement="top end" label={t('agent.sendMenu')} />;
   const sendsOf = (x: ComposerNote) => x.sends && (
     <TextButton
       literal
@@ -430,22 +526,8 @@ export function Composer(p: ComposerProps) {
     e.preventDefault();
     p.onAddFiles(files);
   };
-  const hasFiles = (e: DragEvent) => !!p.onAddFiles && [...e.dataTransfer.types].includes('Files');
-  const onDragOver = (e: DragEvent<HTMLDivElement>) => {
-    if (!hasFiles(e)) return;
-    e.preventDefault();
-    e.dataTransfer.dropEffect = 'copy';
-    if (!dropping) setDropping(true);
-  };
-  const onDragLeave = (e: DragEvent<HTMLDivElement>) => {
-    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropping(false);
-  };
-  const onDrop = (e: DragEvent<HTMLDivElement>) => {
-    if (!hasFiles(e)) return;
-    e.preventDefault();
-    setDropping(false);
-    p.onAddFiles?.([...e.dataTransfer.files]);
-  };
+  // Dropped anywhere on the conversation (ChatDrop); the person goes on writing.
+  const onDropped = (files: readonly File[]) => { p.onAddFiles?.(files); inputRef.current?.focus({ preventScroll: true }); };
   // The Enter that picked a command or a file, still held down: its repeats neither send what it picked nor pick again.
   const pickHeld = useRef(false);
   const onKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -469,6 +551,15 @@ export function Composer(p: ComposerProps) {
         return;
       }
     }
+    if (p.mentions && !(e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229)) {
+      const el = e.currentTarget;
+      if (at.onKey({ key: e.key, shift: e.shiftKey, mod: e.altKey || e.metaKey || e.ctrlKey, selection: el.selectionStart !== el.selectionEnd })) {
+        e.preventDefault();
+        if (e.key === 'Escape') e.stopPropagation();
+        if (e.key === 'Enter') pickHeld.current = true;
+        return;
+      }
+    }
     if (mentionShown && token && !(e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229)) {
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setMentionShut(token.start); return; }
       if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !(e.shiftKey || e.altKey || e.ctrlKey || e.metaKey) && entries.length > 0) {
@@ -482,6 +573,21 @@ export function Composer(p: ComposerProps) {
         pickMention(mActive);
         return;
       }
+    }
+    // In a message of several lines the arrows move through its lines first.
+    const { value, selectionStart: from, selectionEnd: to } = e.currentTarget;
+    const atEdge = !(e.key === 'ArrowUp' ? value.slice(0, from) : e.key === 'ArrowDown' ? value.slice(to) : '').includes('\n');
+    if (p.before && atEdge && from === to &&!(e.shiftKey || e.altKey || e.metaKey || e.ctrlKey) && !(e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) && walk.onKey(e.key)) {
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
+    // Tab takes the offered message into the empty box; the next Tab leaves the box as ever.
+    if (offered && e.key === 'Tab' && !(e.shiftKey || e.altKey || e.metaKey || e.ctrlKey)) { e.preventDefault(); p.setDraft(offered); return; }
+    if (p.later && e.key === 'Enter' && e.altKey && !e.nativeEvent.isComposing) {
+      e.preventDefault();
+      if (!e.repeat && draft !== '' && !p.later.isDisabled) p.later.onPress();
+      return;
     }
     if (e.key === 'Escape' && p.onEmptyEscape) {
       // Composing (Safari reports keyCode 229): the IME cancels its own composition; nothing above hears this Escape.
@@ -498,25 +604,11 @@ export function Composer(p: ComposerProps) {
     e.preventDefault();
     send(e.repeat);
   };
-  // Grows with its text, 1-8 rows (the CSS caps it at 40 % of the dock). Measured again when the box changes width: a box first laid
-  // out narrow (a frame still settling, a phone layout switching in) would otherwise keep the height its text had at that width.
-  useLayoutEffect(() => {
-    const el = inputRef.current;
-    if (el) fitToText(el);
-  }, [draft, inputRef]);
-  useEffect(() => {
-    const el = inputRef.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
-    let width = -1;
-    const ro = new ResizeObserver((entries) => {
-      const w = entries[entries.length - 1]?.contentRect.width ?? 0;
-      if (w === width) return;
-      width = w;
-      fitToText(el);
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [inputRef]);
+  // Grows with its text, 1-8 rows (the CSS caps it at 40 % of the dock), until a person gives it a height of its own.
+  const phone = useIsPhone();
+  const edge = p.deck && !phone ? p.edge : undefined;
+  const own = useBoxHeight(inputRef, edge);
+  useGrowBox(inputRef, draft, own);
   const armed = p.auto?.shown === true;
   const live = isValidElement(p.talk);
   const rowRef = useRef<HTMLDivElement>(null);
@@ -548,7 +640,7 @@ export function Composer(p: ComposerProps) {
     icon: 'arrow-up',
     variant: p.sendQuiet || sendOff ? 'secondary' : 'primary',
     // The reason the button waits is its description (reachable while it is disabled), never its name.
-    label: t('agent.send'),
+    label: p.sendLabel ?? t('agent.send'),
     description: (listHold ? t('agent.slashHold') : p.sendWhy) || undefined,
     shortcut: p.sendWhy || listHold ? undefined : t('agent.sendKey'),
     isDisabled: sendOff,
@@ -575,8 +667,9 @@ export function Composer(p: ComposerProps) {
     return (
       // A note that describes the box gives it its words only: its action ("Don't send") is a control of its own, never run on
       // into the description.
-      <p key={x.key} id={x.describes && !(x.end || x.sends || details || x.busy || x.attached) ? idOf(x.key) : undefined} className={cls} role={role}>
+      <p key={x.key} id={x.describes && !(x.end || x.sends || details || x.busy || x.attached) ? idOf(x.key) : undefined} className={cls} role={role} data-strip={x.mark && p.deck ? '' : undefined}>
         {x.busy && <Spinner />}
+        {x.mark && <Icon name={x.mark} size="sm" className={s.noteMark} />}
         {x.attached && (x.warn || x.consequence) && !x.busy
           ? <Icon name="warn" size="sm" tone="warn" className={s.noteMark} />
           : x.consequence && <Icon name="warn" size="sm" />}
@@ -588,24 +681,37 @@ export function Composer(p: ComposerProps) {
       </p>
     );
   };
-  const plus = p.onAddFiles && (addMenu.length > 0 || p.addOff
+  // The deck has no "/" button: the add menu names it.
+  const slashItem: MenuAction[] = p.deck && p.slash ? [{ id: 'slash', label: t('agent.slash'), icon: 'slash', ...(composerPlain(draft) !== '' ? { isDisabled: true, disabledReason: t('agent.slashEmptyOnly') } : {}), onAction: openSlash }] : [];
+  const mentionItem: MenuAction[] = p.mentions && !live ? [{ id: 'mention', label: mt('at'), icon: 'computer', onAction: startAfterMenu }] : [];
+  const plus = p.onAddFiles && (addMenu.length > 0 || slashItem.length > 0 || mentionItem.length > 0 || p.addOff
     ? <ActionMenu
         items={[
           ...(p.addOff?.cure ? [p.addOff.cure] : []),
           { id: 'upload', label: p.uploadLabel ?? t('agent.addUpload'), icon: 'upload', description: p.attachLabel ? undefined : t('agent.attach'), ...(p.addOff ? { isDisabled: true, disabledReason: p.addOff.why } : {}), onAction: () => fileRef.current?.click() },
           ...addMenu,
+          ...mentionItem,
+          ...slashItem,
         ]}
         icon="plus" size="sm" placement="top start" label={p.attachLabel ?? t('agent.add')}
       />
     : <IconButton icon="plus" size="sm" label={p.attachLabel ?? t('agent.attach')} onPress={() => fileRef.current?.click()} />);
   return (
-    <div className={cx(s.composerWrap, p.flush && s.composerFlush)} onDragOver={onDragOver} onDragLeave={onDragLeave} onDrop={onDrop}>
+    <div ref={box} className={cx(s.composerWrap, p.flush && s.composerFlush)}
+      onBlur={(e) => { if (tools === 'writing' && !e.currentTarget.contains(e.relatedTarget)) restLater(); }}>
+      <ChatDrop box={box} {...(p.onAddFiles ? { onFiles: onDropped } : {})} {...(p.addOff ? { why: p.addOff.why } : {})} hasUsualLimits={p.addOff === undefined} />
       {notes.filter((x) => !x.attached).map(noteOf)}
       {live && p.captions}
-      <div {...framePress(inputRef)} className={cx(s.composer, p.plate && s.plate, p.inline && s.inline, p.flash && s.flash, dropping && s.dropping)}>
+      {/* `data-box` is how kit/agent/slim draws the full form in a narrow chat; `deck` has a narrow form of its own. */}
+      <div ref={frame} {...framePress(inputRef)} data-box={p.deck ? undefined : p.inline || compact ? 'row' : p.plate ? 'plate' : 'full'} className={cx(s.composer, p.plate && s.plate, (p.inline || compact) && s.inline, compact && s.resting,
+        p.deck && s.deck, p.flash && s.flash)} data-fit={p.deck ? 'stacked' : undefined} data-choice={p.deck && draft !== '' && (p.later || p.sendWord) ? '' : undefined} data-written={p.deck && draft !== '' ? '' : undefined}>
+        {edge && <BoxEdge input={inputRef} at={edge} own={own} />}
         {notes.filter((x) => x.attached).map(noteOf)}
+        {compact && counter}
         {slashShown && <SlashMenu id={slashId} label={t('agent.slashList')} rows={slashRows} end={slashEnds} active={active} note={slashNote} onPick={pickAt} onActive={setSlashAt} />}
         {mentionShown && <SlashMenu id={mentionId} label={t('agent.mentionList')} rows={mentionRows} active={mActive} note={mentionNote} onPick={pickMention} onActive={setMentionIdx} />}
+        {at.shown && <MentionMenu id={at.id} trail={at.list.trail} rows={at.list.entries} active={at.active} note={at.list.note} busy={at.list.busy} onPick={at.pick} onActive={(i) => at.setActive(i)} onBack={at.back} />}
+        <MentionChips list={at.chips} onRemove={at.remove} />
         {p.attachments.length > 0 && (
           <AttachList label={t('agent.attList')}>
             {p.attachments.map((a) => (
@@ -624,18 +730,21 @@ export function Composer(p: ComposerProps) {
         <textarea
           ref={inputRef}
           className={s.input}
+          data-own-height={own > 0 ? '' : undefined}
           rows={1}
           value={draft}
-          placeholder={p.placeholder}
+          placeholder={offered ?? p.placeholder}
           aria-label={p.label ?? t('agent.composer')}
           aria-describedby={describedBy}
-          aria-controls={slashCount > 0 ? slashId : mentionShown && entries.length > 0 ? mentionId : undefined}
-          aria-activedescendant={slashShown && active >= 0 ? slashRowId(slashId, active) : mentionShown && entries.length > 0 ? slashRowId(mentionId, mActive) : undefined}
-          onChange={(e) => { onCaret(e.target.value, e.target.selectionStart ?? e.target.value.length); setMentionIdx(0); onDraft(e.target.value); }}
-          onSelect={(e) => onCaret(e.currentTarget.value, e.currentTarget.selectionStart)}
+          // Said only while the "@" list stands: a plain box is no list box.
+          {...(at.shown && at.list.entries.length > 0 ? { role: 'combobox', 'aria-expanded': true, 'aria-autocomplete': 'list' as const } : {})}
+          aria-controls={slashCount > 0 ? slashId : at.shown && at.list.entries.length > 0 ? at.id : mentionShown && entries.length > 0 ? mentionId : undefined}
+          aria-activedescendant={slashShown && active >= 0 ? slashRowId(slashId, active) : at.shown && at.list.entries.length > 0 ? mentionRowId(at.id, at.active) : mentionShown && entries.length > 0 ? slashRowId(mentionId, mActive) : undefined}
+          onChange={(e) => { const to = e.target.selectionStart ?? e.target.value.length; onCaret(e.target.value, to); at.onCaret(e.target.value, to); setMentionIdx(0); onDraft(e.target.value); }}
+          onSelect={(e) => { onCaret(e.currentTarget.value, e.currentTarget.selectionStart); at.onCaret(e.currentTarget.value, e.currentTarget.selectionStart); }}
           onKeyDown={onKey}
           onFocus={() => { p.onTyping(!!draft); if (Date.now() < menuBack.current) setSlashOn(true); }}
-          onBlur={() => { if (!windowLeft()) { p.onTyping(false); setSlashOn(false); if (token) setMentionShut(token.start); } }}
+          onBlur={() => { if (!windowLeft()) { p.onTyping(false); setSlashOn(false); if (token) setMentionShut(token.start); at.close(); } }}
           onInput={() => p.onTyping(true)}
           onPaste={onPaste}
         />
@@ -672,12 +781,13 @@ export function Composer(p: ComposerProps) {
               </span>
             )}
           </div>
-        ) : <div ref={rowRef} className={s.actionRow} onFocus={onRowFocus} onBlur={onRowBlur}>
-          <span className={cx(s.actionStart, p.tools !== undefined && !p.auto && s.actionFit)}>
-            {plus}
-            {p.slash && (
+        ) : <div ref={rowRef} className={s.actionRow} data-box-row={p.deck ? undefined : ''} data-deck-row={p.deck ? '' : undefined} onFocus={onRowFocus} onBlur={onRowBlur}>
+          {!compact && <span data-box-start={p.deck ? undefined : ''} className={cx(s.actionStart, p.tools !== undefined && !p.auto && s.actionFit)}>
+            {p.deck ? <span className={s.deckAdd}>{plus}{clock && <span className={s.deckBefore} data-box-before="">{clock}</span>}</span> : <>{plus}{clock}</>}
+            {p.slash && !p.deck && (
               <IconButton
                 icon="slash"
+                data-slash=""
                 size="sm"
                 label={t('agent.slash')}
                 description={composerPlain(draft) === '' ? undefined : t('agent.slashEmptyOnly')}
@@ -692,20 +802,31 @@ export function Composer(p: ComposerProps) {
                 {p.auto.shown === null && <span className={s.autoOn}>{t('agent.autoNotKnown')}</span>}
               </span>
             )}
-            {p.tools}
-          </span>
-          <span className={s.actionEnd}>
-            {counter}
-            {p.stop && <Button variant="secondary" chip={false} icon="stop" busy={p.stop.busy} onPress={p.stop.onPress}>{t('agent.stop')}</Button>}
-            {p.slash && !slashShown && !mentionShown && !counter && !sendProps.isDisabled && sendProps.shortcut && (
+            {p.deck
+              ? <span className={s.deckTools} data-deck-tools="">{offered && <button type="button" className={s.deckTab} tabIndex={-1} aria-label={offered} onClick={() => { p.setDraft(offered); inputRef.current?.focus({ preventScroll: true }); }}><span className={s.deckKey}>{t('agent.tab')}</span><span className={s.deckTap}>{t('agent.use')}</span></button>}{p.tools}</span>
+              : p.tools}
+          </span>}
+          <span className={s.actionEnd} data-box-end="">
+            {compact && <IconButton icon="dots" more label={kt('action.more')} aria-expanded={false} onPress={() => setTools('opened')} />}
+            {!compact && counter}
+            {!compact && p.stop && <Button variant="secondary" chip={false} icon="stop" busy={p.stop.busy} onPress={p.stop.onPress}>{t('agent.stop')}</Button>}
+            {later && !(p.deck && p.folded) && (
+              <Button variant="secondary" chip={false} {...(p.deck ? { icon: 'clock' as const } : {})} isDisabled={later.isDisabled} aria-keyshortcuts="Alt+Enter" onPress={onLater}>{later.label}</Button>
+            )}
+            {!compact && !p.deck && p.slash && !slashShown && !mentionShown && !counter && !sendProps.isDisabled && sendProps.shortcut && (
               <Shortcut keys={sendProps.shortcut} className={s.sendHint} aria-hidden />
             )}
-            {p.mic}
-            <IconButton {...sendProps} />
-            {sendMenu && sendMenu.length > 0 && <ActionMenu items={sendMenu} icon="chevron-down" placement="top end" label={t('agent.sendMenu')} />}
+            {!compact && p.mic}
+            {/* In the deck the other ways to send stand before Send, so that it does not move as they come. */}
+            {p.deck && ways}
+            {p.deck && p.sendWord && draft !== ''
+              ? <Button variant={sendProps.variant} chip={false} icon="arrow-up" literal aria-label={sendProps.label} aria-keyshortcuts="Enter" isDisabled={sendOff} disabledReason={sendProps.description} onPress={sendProps.onPress}>{p.sendWord}</Button>
+              : <IconButton {...sendProps} />}
+            {!p.deck && ways}
           </span>
         </div>}
         {p.below}
+        {p.before && <span aria-live="polite" className={before.spoken}>{walk.on ? bt('walk') : ''}</span>}
       </div>
       {shot.dialog}
       {show.dialog}

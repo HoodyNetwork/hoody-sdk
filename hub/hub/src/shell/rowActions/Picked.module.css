@@ -1,0 +1,43 @@
+/* The box stands where the computer's square is, so nothing moves. */
+.box {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  display: grid;
+  place-items: center;
+  inline-size: 34px;
+  opacity: 0;
+}
+
+.box:is([data-any], [data-key-within]),
+:hover > .box {
+  opacity: 1;
+}
+
+/* A finger never presses a box it cannot see: there it comes once the row's menu has chosen the first one. */
+@media (hover: none) {
+  .box:not([data-any]) {
+    display: none;
+  }
+}
+
+.bar {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-half);
+  margin-block-start: var(--sp-2);
+  padding: 6px var(--sp-1) 6px var(--sp-3);
+  border: 1px solid var(--hx-line-strong);
+  border-radius: var(--r-1);
+  background: var(--hx-raised);
+}
+
+.count {
+  flex: 1;
+  color: var(--hx-ink);
+  font: 560 13px/20px var(--font-text);
+  white-space: nowrap;
+}

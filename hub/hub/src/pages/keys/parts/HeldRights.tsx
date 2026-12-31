@@ -12,7 +12,7 @@ export function HeldRights({ paths }: { readonly paths: readonly string[] }) {
       {paths.map((p) => (
         <li key={p}>
           <bdi>{rightName(t, p)}</bdi>
-          <RowNote>{rightKind(p) === 'read' ? t('insp.markRead') : t('insp.markWrite')}</RowNote>
+          {rightKind(p) === 'read' ? <RowNote>{t('insp.markRead')}</RowNote> : <strong>{t('insp.markWrite')}</strong>}
         </li>
       ))}
     </ul>

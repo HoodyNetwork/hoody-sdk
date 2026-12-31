@@ -1,12 +1,32 @@
-/* The VM's screen: a frame that keeps a monitor's shape inside the section and never grows past the window. */
+/* The VM's screen fills the kit's live view, which keeps a monitor's shape. */
 .box {
+  position: relative;
+  background: var(--mon-glass);
   inline-size: 100%;
-  aspect-ratio: 16 / 10;
-  min-block-size: 240px;
-  max-block-size: 78vh;
+  block-size: 100%;
+}
+
+/* As high as the window leaves under the tab's own rows, so the bar at its foot stays in sight. */
+.live { --live-high: max(320px, calc(100dvh - 468px)); }
+
+/* The sample Hub only: a machine that waits for its login. */
+.console { position: absolute; inset: 0; margin: 0; padding: var(--sp-5); color: var(--mon-ink); background: var(--mon-glass); font: 400 14px/20px var(--font-mono); text-align: start; }
+
+/* What it says while the screen takes long, over the frame. */
+.slow { position: absolute; inset-block-start: 0; inset-inline: 0; z-index: var(--z-raised); }
+
+/* Until the screen shows: what the place is for, in its middle. */
+.wait {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: var(--mon-ink);
 }
 
 .frame {
+  position: relative;
   inline-size: 100%;
   block-size: 100%;
   border: 0;

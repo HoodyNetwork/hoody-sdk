@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]
- Plans & Billing            ! Wallet $42.50  Low · 1 unpaid server   Add funds
+ Billing               ! Wallet $42.50  Low · 1 unpaid server  [⋯]  [Add funds]
  Manage your servers, check your balance and track AI usage.
-  Plans   Bare metal   Wallet & usage   Documents
- ────┌────────────────────────────────────────────────────────────────────┐────
- │ ✗ │ Change billing term                                          Esc × │ow]
- ┌───│ ────────────────────────────────────────────────────────────────── │──┐█
- │   │ Server      Swift Otter                                            │  │█
- │   │ Plan        Plus                                                   │  │█
- │   │ Paid until  Nov 22, 2026                                           │  │▀
- │   │ Nothing is charged today. Your choice applies at renewal.          │  │
- │   │                                                                    │  │
- │   │ Billing term                                                       │  │
- │   │ │ Yearly ▾                                                         │  │
- │   │                                                                    │  │
- │   │                                         [Close]   Schedule switch  │  │
- │   └────────────────────────────────────────────────────────────────────┘  │
- └────────────────────────────────────┘  └───────────────────────────────────┘
+  Wallet & usage   Plans   Bare metal   Documents
+ ━━━━┌────────────────────────────────────────────────────────────────────┐────
+ │ ! │ ◷ Change billing term                                        Esc × │ow
+     │ ────────────────────────────────────────────────────────────────── │   █
+   ▪ │ Nothing is charged today. Your choice applies at renewal.          │   █
+   $4│ Server      Swift Otter                                            │   █
+     │ Plan        Plus                                                   │
+   Pa│ Paid until  Nov 22, 2026                                           │
+   Bo│                                                                    │
+   pa│ Billing term                                                       │
+     │ │ Yearly ▾                                                         │
+   Re│                                                                    │
+     │                                        [Cancel]   Schedule switch  │
+     └────────────────────────────────────────────────────────────────────┘
 
 
  Your servers                                           How to cancel a server
- Auto-renew is free to turn on. With it on, a plan renews from your wallet,
- never your card. If it is off or the balance is too low, a paid plan's server
+
+ / Search               Filters ▾                       6 servers  [↻ Refresh]
+   DE Bright Lynx                           ✗ On hold                [Pay now]
  Page shortcuts paused

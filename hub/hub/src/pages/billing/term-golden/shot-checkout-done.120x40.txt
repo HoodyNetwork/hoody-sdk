@@ -1,14 +1,16 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
- Home                  │ Buy a plan                                                                           [× Close]
+ Home                  │ ▪ Buy a plan                                                                         [× Close]
  Computers             │ Plus
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Bots                  │
- Email               3 │   ✓ Done
- Domains               │   Plus is yours
- Board                 │   Charged $10.00 to your wallet on Nov 11, 2026.
- Demo                  │   Paid until Dec 11, 2026.
+ Bots                2 │
+ Email               3 │ ✓ Done
+ Addresses             │ Plus is yours
+ Apps                  │ Charged $10.00 to your wallet on Nov 11, 2026.
+ Board                 │ Paid until Dec 11, 2026.
+ Browsers              │
+ Demo                  │ FR Your new server is in France.
  Vault                 │
-                       │   DE Your new server is in Frankfurt, Germany.
+                       │
 On atlas ▾             │
  Programs              │
  Schedules             │
@@ -22,14 +24,12 @@ On atlas ▾             │
                        │
                        │
                        │
-                       │
-                       │
 Account                │
-▌Plans & Billing       │
+▌Billing               │
  Referrals             │
  Keys and tokens       │
  API                   │
- Notifications      26 │
+ Notifications      17 │
  Account               │
                        │
  + Rent servers        │

@@ -1,0 +1,5 @@
+/* A line with a short name and a short state: its button stands beside the name in a narrow card too. The shared row keeps
+   200 px for a name and would put it below. */
+.short.short.short > :first-child {
+  flex-basis: 112px;
+}

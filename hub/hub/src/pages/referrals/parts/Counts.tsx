@@ -1,37 +1,31 @@
-// The three independent totals retain the API's privacy bands. Real numbers stand out
-// while word bands ("Fewer than 3", "None yet") stay in calm body font; the privacy
-// caption appears only when at least one row shows a band.
-import { AnatomySection, RowNote, SettingGroup, SettingRow } from '@kit';
+// The three independent totals retain the API's privacy bands: "Fewer than 3", in the same words as the note under
+// them, which appears only when at least one total is a band.
+import { SrOnly } from '@kit';
+import { Reading, Readings, Term } from '@kit/look';
 import { bandWords, type Me } from '../logic';
+import s from './look.module.css';
 import type { T } from './types';
 
-/** Real numbers in primary ink; word bands ("Fewer than 3", "None yet") in muted body font. */
+/** A band as it is said everywhere: "Fewer than 3" in words. Nobody yet is the figure 0, "None yet" for a screen reader. */
 export function BandValue({ t, value }: { t: T; value: string | null }) {
   const band = bandWords(value);
-  const text = t(band.k, band.v);
-  if (band.k === 'band.n') return <bdi>{text}</bdi>;
-  return <RowNote><bdi>{text}</bdi></RowNote>;
+  if (band.k !== 'band.none') return <bdi>{t(band.k, band.v)}</bdi>;
+  return <><bdi aria-hidden="true">{t('band.n', { n: '0' })}</bdi><SrOnly>{t(band.k)}</SrOnly></>;
 }
 
-/** Show each total with its definition and keep the privacy note beside any masked counts. Only Paying has more to say than
- *  its line does, so only Paying has a tip. */
 export function Counts({ t, me }: { t: T; me: Me }) {
-  const rows: { id: string; label: string; hint: string; tip?: string; value: string | null }[] = [
-    { id: 'signedUp', label: t('counts.signedUp'), hint: t('counts.signedUpHint'), value: me.counts.signedUp },
-    { id: 'paying', label: t('counts.paying'), hint: t('counts.payingHint'), tip: t('tip.paying'), value: me.counts.paying },
-    { id: 'active', label: t('counts.active'), hint: t('counts.activeHint'), value: me.counts.active },
+  const rows = [
+    { id: 'signedUp', label: t('counts.n.signedUp'), tip: t('counts.signedUpHint'), value: me.counts.signedUp },
+    { id: 'paying', label: t('counts.n.paying'), tip: t('tip.paying'), value: me.counts.paying },
+    { id: 'active', label: t('counts.n.active'), tip: t('counts.activeHint'), value: me.counts.active },
   ];
-  const hasBand = rows.some((r) => bandWords(r.value).k === 'band.few');
   return (
-    <AnatomySection id="referral-people" headingStyle="feature" title={t('counts.label')} state={{ kind: 'ready' }}>
-      <SettingGroup>
-        {rows.map((r) => (
-          <SettingRow key={r.id} fact label={r.label} {...(r.tip ? { info: r.tip } : {})} help={r.hint}>
-            <BandValue t={t} value={r.value} />
-          </SettingRow>
-        ))}
-      </SettingGroup>
-      {hasBand && <RowNote>{t('counts.caption')}</RowNote>}
-    </AnatomySection>
+    <div role="group" aria-label={t('counts.label')}>
+      {/* A real number leads; "Fewer than 3" is a line of text beside it. */}
+      <Readings line>
+        {rows.map((r) => <Reading key={r.id} size={bandWords(r.value).k === 'band.few' ? 'quiet' : 'md'} value={<BandValue t={t} value={r.value} />} label={<Term tip={r.tip}>{r.label}</Term>} />)}
+      </Readings>
+      {rows.some((r) => bandWords(r.value).k === 'band.few') && <p className={s.caption}>{t('counts.caption')}</p>}
+    </div>
   );
 }

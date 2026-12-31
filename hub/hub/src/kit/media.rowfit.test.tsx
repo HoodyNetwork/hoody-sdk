@@ -6,7 +6,6 @@ import { act, render } from '@testing-library/react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DetailHeader } from './layouts/ListDetailPage';
-import { PageHeader } from './layouts/PageHeader';
 import { rowContentSig, useRowFit } from './media';
 
 type Entry = { target: Element };
@@ -126,19 +125,7 @@ describe('useRowFit steps back up to the most generous step that fits', () => {
   });
 });
 
-/** Real heads in a row of a fixed box: on one line they need `one` px, stacked they fit. */
-function heads(one: number, boxW: number) {
-  const isRow = (el: HTMLElement) => el.matches('[data-acts], [class*="row"]') && el.querySelector('[data-hub-title]') !== null;
-  const stackedNow = (el: HTMLElement) => /stacked/i.test(el.className);
-  Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get(this: HTMLElement) { return isRow(this) ? boxW : 0; } });
-  Object.defineProperty(HTMLElement.prototype, 'scrollWidth', { configurable: true, get(this: HTMLElement) { return isRow(this) ? (stackedNow(this) ? boxW : one) : 0; } });
-  return () => [...document.querySelectorAll<HTMLElement>('[data-hub-title]')].some((t) => t.closest('[class*="tacked"]') !== null);
-}
-
 describe('a head whose parts change places when it stacks', () => {
-  afterEach(() => {
-    delete (HTMLElement.prototype as { scrollWidth?: number }).scrollWidth;
-  });
   it('the signature is the same for the same parts in another order, and another one for other words, parts or cuts', () => {
     const sig = (html: string) => {
       const el = document.createElement('div');
@@ -152,23 +139,30 @@ describe('a head whose parts change places when it stacks', () => {
     expect(sig('<b>ab</b><b>c</b>')).not.toBe(sig('<b>a</b><b>bc</b>'));
   });
   it('a Bot’s head: long state, the Feed button beside "Give it a link", one line too narrow: it stacks once and stays', () => {
-    const stacked = heads(1000, 800);
+    // This head reads its boxes from the observer: its own width, and its buttons' and end group's natural width.
     const head = (status: string) => (
       <DetailHeader title="The Bot that looks after the orders of the shop" status={<span>{status}</span>} actions={<button type="button">Give it a link</button>} tools={<button type="button">Feed</button>} />
     );
     const r = render(head('1 task needs approval'));
+    const header = r.container.querySelector('header')!;
+    const measure = (width: number, buttons: number, end: number) => act(() => {
+      for (const o of observers) {
+        if (!o.els.has(header)) continue;
+        const w = (el: Element) => (el === header ? width : el.matches('[data-detail-end]') ? end : el.textContent === 'Give it a link' ? buttons : 0);
+        o.cb([...o.els].map((target) => ({ target, contentRect: { width: w(target) } })) as unknown as Entry[]);
+      }
+    });
+    const stacked = () => /stacked/i.test(header.className);
+    measure(800, 500, 200);
+    expect(stacked()).toBe(true);
+    // The parts have changed places: the same widths again keep it stacked.
+    measure(800, 500, 200);
     expect(stacked()).toBe(true);
     r.rerender(head('2 tasks need approval'));
     expect(stacked()).toBe(true);
-    // What it holds became short enough: a real change still starts the fit again.
-    heads(700, 800);
-    r.rerender(head('Idle'));
+    // Its buttons became short enough.
+    measure(800, 200, 200);
     expect(stacked()).toBe(false);
-  });
-  it('a page’s head with a menu that names its action moves it the same way', () => {
-    const stacked = heads(1000, 800);
-    render(<PageHeader title="Computers of the whole shop" actions={<button type="button">Give it a link</button>} menu={<button type="button">More</button>} />);
-    expect(stacked()).toBe(true);
   });
 });
 

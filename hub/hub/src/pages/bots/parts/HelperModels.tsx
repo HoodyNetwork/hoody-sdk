@@ -1,16 +1,17 @@
-// Settings > Helpers, "More for experts": what a person may set beside the helpers' one model. Every part is kit setting rows, for
-// the SettingGroup its caller puts around them; each says in one sentence what it changes, with an example. The fields are the page's
+// Settings > Helpers: what a person may set beside the helpers' one model. Every part is kit setting rows, for
+// the SettingGroup its caller puts around them; each says in one sentence what it changes. The fields are the page's
 // Helpers form (the footer saves them with the rest of the section); nothing here sends anything.
 //   PerTask       one model for easy tasks and one for hard ones (the agent's routing)
 //   SecondModel   another model the Bot may hand a task to (both kinds of model allowed)
 //   HelperAgents  what an agent is, and which agents of the AI page a helper may work as
 // How hard the helpers think stands in their model's row (helperThink), or under "the Bot's own model" (HelperLevel), not among these.
-import { plan, type agent, type providers } from '@core';
-import { Band, Combobox, Link, modelLevels, PickerPanel, Select, SettingRow, SettingSwitch, ThinkLevelField, ThinkLevelSelect, usePageLink, useStrings, type Option, type PickerItem, type ThinkLevelLineProps } from '@kit';
+import { plan, providers, type agent } from '@core';
+import { Band, Link, modelLevels, PickerPanel, Select, SettingRow, SettingSwitch, ThinkLevelField, ThinkLevelSelect, usePageLink, useStrings, type PickerItem, type ThinkLevelLineProps } from '@kit';
 import { links as ai } from '../../ai/links';
 import { specLabel, WORKER_EFFORTS, type HelperAgents as Agents, type ModelRow, type WorkerEffort } from '../data';
 import { helpersSecond, helpersWithSecond, workersBackend, type RoutingForm, type WorkersForm } from '../logic';
 import strings from '../strings.en.json';
+import { RowModel } from './BotModel';
 import agentStrings from './HelperAgents.strings.en.json';
 
 type T = ReturnType<typeof useStrings<typeof strings>>;
@@ -22,12 +23,8 @@ export const nameOf = (models: readonly ModelRow[], spec: string): string => pla
  * The ordinary models a helper may run on: the computer's own, never an ensemble (the agent refuses those), the held one kept
  * when unlisted. A row listed only because another field holds it (heldOnly) is not offered here.
  */
-function ordinaryOptions(models: readonly ModelRow[], held: string): Option[] {
-  const rows = models.filter((m) => m.source !== 'fusion' && !m.spec.startsWith('fusion/') && (!m.heldOnly || m.spec === held));
-  const out: Option[] = rows.map((m) => ({ value: m.spec, label: m.label || specLabel(m.spec), group: m.providerLabel || m.provider }));
-  if (held && !out.some((o) => o.value === held)) out.unshift({ value: held, label: nameOf(models, held) });
-  return out;
-}
+const ordinary = (models: readonly ModelRow[], held: string): ModelRow[] =>
+  models.filter((m) => m.source !== 'fusion' && !m.spec.startsWith('fusion/') && (!m.heldOnly || m.spec === held));
 
 /** The thinking levels of an ordinary model, as the computer lists them; none where it does not say. */
 const levelsOf = (models: readonly ModelRow[], spec: string): readonly agent.Effort[] => models.find((m) => m.spec === spec)?.efforts ?? [];
@@ -50,26 +47,27 @@ function Tier({ tier, form, onChange, models, disabled, problem, t }: Omit<PerTa
   // A level already held stays in the list so it can be taken away; one the model refuses comes back as the field's own refusal
   // (routing.<tier>.thinking).
   const levels = levelsOf(models, v.model);
-  const thinking = levels.length > 0 || v.thinking !== '';
   const mine = problem?.tier === tier ? problem.field : undefined;
+  const leftover = mine === 'thinking' || (levels.length === 0 && v.thinking !== '');
   const modelError = mine === 'model' ? (v.model.trim() === '' ? t('routing.pickModel') : t('routing.refused.model')) : mine === 'fusion' ? t('routing.noFusion') : undefined;
   return (
     <>
-      <SettingRow label={t(`routing.${tier}`)}>
-        <Combobox
-          aria-label={t(`routing.${tier}`)}
-          options={ordinaryOptions(models, v.model)}
+      <SettingRow dependent label={t(`routing.${tier}`)}>
+        <RowModel
+          label={t(`routing.${tier}`)}
+          models={ordinary(models, v.model)}
           value={v.model || undefined}
+          nameOf={(spec) => nameOf(models, spec)}
           placeholder={t('routing.choose')}
-          emptyText={t('routing.noModels')}
           isDisabled={disabled}
-          errorMessage={modelError}
-          // A new model starts on its own default thinking: a level the old model took may be one the new one refuses (as the AI page's effort).
-          onChange={(model) => onChange({ ...form, [tier]: { model, thinking: model === v.model ? v.thinking : '' } })}
+          error={modelError}
+          level={v.thinking}
+          onPick={(model, level) => onChange({ ...form, [tier]: { model, thinking: WORKER_EFFORTS.find((e) => e === level) ?? '' } })}
         />
       </SettingRow>
-      {thinking && (
-        <SettingRow label={t(`routing.${tier}.thinking`)}>
+      {/* The level stands in the model's list. A row of its own only for one that was refused, or that this model has no list for: it can be taken away there. */}
+      {leftover && (
+        <SettingRow dependent label={t(`routing.${tier}.thinking`)}>
           <ThinkLevelSelect
             aria-label={t(`routing.${tier}.thinking`)}
             levels={levels}
@@ -113,9 +111,8 @@ export function PerTask({ suggest, ...p }: PerTaskProps) {
   );
 }
 
-/** The Select values that are no model (a model's spec always holds a '/'). */
-const NONE = 'none';
-const AI_PAGE = 'ai-page';
+/** A plan's model as this page's row. */
+const planRow = (m: { spec: string; label: string }): ModelRow => ({ spec: m.spec, label: m.label, provider: providers.prefixOf(m.spec), providerLabel: '', ready: 'ready', source: 'provider', computerDefault: false });
 
 interface SecondProps {
   form: WorkersForm;
@@ -131,28 +128,22 @@ interface SecondProps {
 export function SecondModel({ form, onChange, models, plans, disabled }: SecondProps) {
   const t = useStrings(strings);
   const second = helpersSecond(form);
-  const offered: Option[] = workersBackend(form) === 'acp' ? ordinaryOptions(models, second ?? '') : plans.map((m) => ({ value: m.spec, label: m.label }));
-  const held = second === null ? NONE : second === '' ? AI_PAGE : second;
-  const options: Option[] = [
-    { value: NONE, label: t('helpers.second.none') },
-    ...(held === AI_PAGE ? [{ value: AI_PAGE, label: t('helpers.aiPage') }] : []),
-    ...(second && !offered.some((o) => o.value === second) ? [{ value: second, label: nameOf(models, second) }] : []),
-    ...offered,
-  ];
+  const offered = workersBackend(form) === 'acp' ? ordinary(models, second ?? '') : plans.map(planRow);
+  // The list has one choice that is no model: no second one. "The AI page's model" ('') can only be held, so it is the field's words then.
   return (
     <SettingRow label={t('helpers.second')} help={t('helpers.second.help')}>
-      {(ids) => (
-        <Select
-          aria-label={t('helpers.second')}
-          aria-describedby={ids.helpId}
-          options={options}
-          value={held}
-          isDisabled={disabled}
-          onChange={(v) => {
-            if (v !== held) onChange(helpersWithSecond(form, v === NONE ? null : v));
-          }}
-        />
-      )}
+      <RowModel
+        label={t('helpers.second')}
+        models={offered}
+        value={second === '' ? undefined : second ?? ''}
+        nameOf={(spec) => nameOf(models, spec)}
+        unset={t('helpers.second.none')}
+        placeholder={t('helpers.aiPage')}
+        isDisabled={disabled}
+        onPick={(v) => {
+          if (second === '' || v !== (second ?? '')) onChange(helpersWithSecond(form, v === '' ? null : v));
+        }}
+      />
     </SettingRow>
   );
 }
@@ -245,7 +236,7 @@ export function HelperAgents({ agents, anyAgent, onAnyAgent, picked, onPicked, e
         isDisabled={disabled}
       />
       {!anyAgent && (
-        <SettingRow label={t('agents.label')} info={ta('default')}>
+        <SettingRow below dependent label={t('agents.label')} info={ta('default')}>
           <Band tone="warn" /* noDetails: a read that failed or a pick the form cannot send, not a rejection */ attach={<PickerPanel label={t('agents.label')} mode="multi" items={items} value={[...picked]} onChange={onPicked} emptyText={t('agents.none')} isDisabled={disabled} />}>
             {note}
           </Band>

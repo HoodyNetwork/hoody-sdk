@@ -1,0 +1,13 @@
+{
+  "answer.photo": "Pilih foto",
+  "answer.file": "Pilih file",
+  "answer.sending": "Mengirim {{n}} dari {{of}}: {{name}}",
+  "answer.failed": "{{name}} tidak terkirim. Jawaban Anda menunggu di sini.",
+  "answer.failedWhy": "{{name}} tidak terkirim. {{why}}",
+  "answer.halted": "Jawaban Anda belum terkirim: pengiriman berhenti saat Anda meninggalkan kartu ini. Kirim lagi.",
+  "answer.notYet": "Jawaban Anda belum terkirim. Periksa, lalu kirim lagi.",
+  "answer.onlyPhotos": "{{name}} bukan foto, sedangkan pertanyaan ini meminta foto. Lepas file ini untuk mengirim jawaban Anda.",
+  "answer.empty": "Tambahkan foto atau tulis jawaban.",
+  "answer.emptyFile": "Tambahkan file atau tulis jawaban.",
+  "answer.away": "File tidak bisa ditambahkan saat ini karena Bot tidak dapat dihubungi. Anda tetap bisa menjawab dengan kata-kata."
+}

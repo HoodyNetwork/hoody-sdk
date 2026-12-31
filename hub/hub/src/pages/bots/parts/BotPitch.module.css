@@ -1,0 +1,93 @@
+/* A piece of a Bot's chat, on the chat's own ground and plates (kit/chat/bubbles.module.css), and the Bot at its computer beside it. */
+.scene {
+  display: grid;
+  gap: var(--sp-4);
+  align-items: end;
+}
+
+.talk {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  min-inline-size: 0;
+  font: var(--t-body);
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+.who strong {
+  color: var(--hx-ink);
+  font-weight: var(--fw-medium);
+}
+
+.mine {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.mine > span { padding: calc(var(--sp-2) + var(--sp-half)) calc(var(--sp-3) + var(--sp-half)); }
+
+.picture {
+  display: block;
+  inline-size: 100%;
+  max-inline-size: 220px;
+  block-size: auto;
+  margin-inline-start: auto;
+}
+
+@container content (width >= 1000px) {
+  .scene { grid-template-columns: minmax(0, 1fr) 190px; }
+}
+
+/* Six rows of a night: the state stays at the end of its row, where a list of this width would put it under the line. */
+.night { min-inline-size: 0; }
+
+@container rows (320px <= width < 520px) {
+  .night li[data-two] > :first-child { grid-row: 1; }
+  .night li[data-two] > :nth-child(2) { grid-column: 2; }
+  .night li[data-two] > :last-child { grid-column: 3; grid-row: 1; margin-inline-start: var(--sp-3); }
+}
+
+/* On a phone the state stands under the line; the row without anything to see goes. */
+@container rows (width < 320px) {
+  .night li:nth-child(5) { display: none; }
+}
+
+/* A wide page: the chat or the list at the start, the computer it works on takes the rest. */
+.split {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(360px, 2fr) minmax(0, 3fr);
+  min-inline-size: 0;
+}
+
+.pane {
+  box-sizing: border-box;
+  min-block-size: 0;
+  padding: var(--sp-5);
+  overflow: hidden;
+  border-inline-end: var(--bw) solid var(--hx-line);
+}
+
+.talk.pane { background: var(--chat-ground); }
+
+/* What the bubbles leave of the height is the Bot's: it stands at the lower edge and gets smaller before it is cut. */
+.pane .picture {
+  flex: 0 1 auto;
+  inline-size: auto;
+  min-block-size: 0;
+  max-block-size: 190px;
+  margin-block-start: auto;
+  object-fit: contain;
+}
+
+.agents {
+  display: grid;
+  align-content: start;
+}

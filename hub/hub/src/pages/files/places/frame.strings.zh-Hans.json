@@ -1,10 +1,13 @@
 {
+  "show.columns": "列",
   "to.copy": "复制到…",
   "to.move": "移动到…",
   "to.copyTitle": "将 {{name}} 复制到哪个文件夹？",
   "to.moveTitle": "将 {{name}} 移动到哪个文件夹？",
   "to.copyMany_other": "将 {{count}} 个项目复制到哪个文件夹？",
   "to.moveMany_other": "将 {{count}} 个项目移动到哪个文件夹？",
+  "to.choose": "选择 {{name}}",
+  "to.chooseNone": "选择",
   "to.here": "它已在此文件夹中。请打开其他文件夹。",
   "to.inside": "文件夹不能放入自身。请打开其他文件夹。",
   "to.deep": "此文件夹层级过深，无法放入内容。请打开其他文件夹。",
@@ -16,9 +19,15 @@
   "odd.lossy": "名称中有损坏的字符。",
   "odd.title": "无法在此打开",
   "odd.name": "Hub 无法打开含有 {{sign}} 的名称。",
-  "odd.alias": "文件程序会将其名称当作命令。",
+  "odd.alias": "Hub 无法打开此名称的文件夹。",
   "odd.deep": "位于 8 层文件夹以下，太深，无法在此打开。",
   "odd.long": "路径太长，无法在此打开。",
   "odd.rename": "在终端中重命名",
-  "odd.outside": "在单独的标签页中打开"
+  "odd.outside": "在单独的标签页中打开",
+  "odd.tab": "新标签页",
+  "made.copied": "已将 {{name}} 复制到 {{folder}}",
+  "made.moved": "已将 {{name}} 移动到 {{folder}}",
+  "made.copiedMany_other": "已将 {{count}} 个项目复制到 {{folder}}",
+  "made.movedMany_other": "已将 {{count}} 个项目移动到 {{folder}}",
+  "made.open": "打开文件夹"
 }

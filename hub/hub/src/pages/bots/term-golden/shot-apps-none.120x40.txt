@@ -3,14 +3,14 @@
  Computers             │  Chief  ! 1 task needs approval · 1 working                                     [Settings] [⋯]
  Files                 │  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off
 ▌Bots                  │
- Email               3 │   Messages 1 waiting   Tasks · 2   Chat apps ○Telegram ○Slack ○Discord   Link and keys
- Domains               │  ─────────────────────────────────━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━───────────────────────
- Board                 │    │ ◆ Chief waits for your OK: Run a command that changes files in the shop reposi… [Show]
+ Email               3 │   Messages 1 waiting   Tasks · 2   Files   Chat apps ○○○   Link and keys
+ Domains               │  ─────────────────────────────────────────━━━━━━━━━━━━━━━─────────────────────────────────────
+ Board                 │    │ ◆ Chief waits for your OK: Run a command that changes files in the my-app repo… [Show]
  Demo                  │
  Vault                 │    ── Chat apps ────────────────────────────────────────────────────────────────────────   ─
                        │    Let people talk to this Bot from the chat apps they already use.
 On atlas ▾             │    ── No chat apps yet ─────────────────────────────────────────────────────────────────────
- Programs              │
+ Programs & apps       │
  Schedules             │    Telegram                                                                        [Set up]
  Scripts               │    A bot made with BotFather.
  Logs                  │

@@ -1,0 +1,16 @@
+{
+  "back": "رجوع إلى {{name}}",
+  "forward": "تقدّم إلى {{name}}",
+  "hint": "رجوع إلى {{name}}. اضغط مطولًا لعرض آخر الأماكن.",
+  "list": "حيث كنت",
+  "open": "اعرض آخر الأماكن",
+  "program.terminal": "طرفية {{computer}}",
+  "program.display": "سطح مكتب {{computer}}",
+  "program.other": "برنامج على {{computer}}",
+  "said.computer": "عدت إلى {{computer}}.",
+  "said.realm": "عدت إلى {{realm}}.",
+  "said.both": "عدت إلى {{computer}}، في {{realm}}.",
+  "realm.all": "كل المجالات",
+  "realm.every": "كل المجالات",
+  "computer.every": "كل الأجهزة"
+}

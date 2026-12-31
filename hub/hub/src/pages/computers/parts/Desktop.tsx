@@ -2,7 +2,7 @@
 // (DesktopFrame.tsx DesktopWindow): a head that names the desktop, says how it is and what the tab is for, a strip of
 // tools, then the screen. The frame's address is only
 // the one the Hub builds itself (urls.ts desktopUrl, the same core portAddress as Connect's rows), never a server
-// field, with no token. Beside it: the desktop switcher (only when the computer lists more than desktop 1), the
+// field, with no token. Beside it: the desktop switcher (what is open on each, and New desktop last), the
 // environment picker, Reload desktop, Stop desktop, Open in a new tab (the same address) and Put on Board (the display
 // the desktop opens). What it shows is only what the Hub can know: a stopped computer shows no frame; until the frame's
 // load event a skeleton covers it (a cross-origin frame cannot be read, so "loaded" means only that something loaded);
@@ -16,21 +16,31 @@
 // shows now). Both steps are needed: the desktop's address starts a desktop only with its session, so a session left
 // behind would make the next open wait for a display nobody starts. A display already gone counts as stopped; busy
 // and refused stop nothing; a lost answer stays unknown, and nothing is sent again until the person presses Stop
-// again, which the banner says is safe (a stopped display answers that it is not running). The environment a desktop
-// runs is never guessed: the picker says "Not reported" until the Hub opened the desktop with a choice.
-import { chooseComputer, COMPUTER_LOGIN, reachOf, useChangesVersion, useCurrentComputer, type Outcome } from '@core';
-import { ActionMenu, Band, Button, ConfirmDialog, IconButton, LinkButton, OutcomeBanner, Row, Spinner, StateBody, UnreachableState, useGo, usePageLink, usePageVisible, useStrings, type Tone } from '@kit';
+// again, which the banner says is safe (a stopped display answers that it is not running).
+//
+// The environment (Xfce, MATE) always stands beside the desktop's name. It is never guessed: it is the one this tab opened the desktop
+// with, else the one the computer's process list shows on its display (data.ts useRunningEnvs); as long as neither says it, the field
+// invites with the names. A desktop that was never opened is not started by looking at it: the first choice stands in its place.
+import { COMPUTER_LOGIN, computerColor, reachOf, useChangesVersion, type Outcome } from '@core';
+import { ActionMenu, Band, Button, ConfirmDialog, IconButton, LinkButton, OutcomeBanner, Row, Spinner, StateBody, UnreachableState, hubLocale, useGo, usePageLink, usePageVisible, useStrings, type MenuList, type Tone } from '@kit';
+import { useWakeWord } from '@kit/pick/useWakeWord';
+import { useWindowRequest } from './DetailView.windows';
 import { useEffect, useRef, useState } from 'react';
 import { links as appsLinks } from '../../apps/links';
-import { BoardAddButton } from '../../board/links';
-import { heldDesktopSend, readDesktopShell, sendingDesktopSend, subjectOf, useDesktopEnd, useDesktopEnvs, useDesktops, useDisplayStop } from '../data';
-import { DESKTOP_ENVS_FALLBACK, desktopDisplay, desktopFrameAllow, stopUndecided, type DesktopEnv } from '../desktop';
+import { BoardAddButton, useBoardAddEntry } from '../../board/links';
+import { heldDesktopSend, readDesktopShell, sendingDesktopSend, subjectOf, useDesktopEnd, useDesktopEnvs, useDesktops, useDisplayStop, useMissingEnvs, useRunningEnvs } from '../data';
+import { DESKTOP_ENVS_FALLBACK, desktopDisplay, desktopFrameAllow, isDesktopNumber, stopUndecided, type DesktopEnv } from '../desktop';
 import { bucket, withoutKit } from '../logic';
+import { useAsCurrent } from './elsewhere';
 import { noStartReason } from './menu';
 import strings from '../strings.en.json';
 import type { Computer } from '../types';
 import { desktopUrl, desktopViewerUrl } from '../urls';
-import { DesktopFrame, DesktopPick, DesktopStage, DesktopWindow } from './DesktopFrame';
+import { DesktopFrame, DesktopPick, DesktopStage, DesktopWindow } from './inside/desktop/DesktopScreen';
+import { EnvPick, FirstDesktop } from './inside/desktop/EnvPick';
+import desk from './inside/desktop/strings.en.json';
+import { takePicture, useLastPicture, useSavePicture } from './inside/overview/picture';
+import { useDesktopsSeen } from './inside/overview/reads';
 import s from './parts.module.css';
 import { computerKey, forgetComputer, nextFrame, patchSlot, readSelected, readSlot, rememberedDesktops, setSelected, slotEpoch, tick, useSlotsVersion } from './desktopSlots';
 import { asUnknown } from './runner';
@@ -54,8 +64,17 @@ type Phase =
   // it); absent when none was held.
   | { k: 'reopened'; over?: string }
   | { k: 'listed' };
+/** Nothing remembered yet. `asks`: the computer is being asked whether this desktop is open. `first`: it is not. */
+type Shown = Phase | { k: 'asks' } | { k: 'first' };
+/** A desktop that opens has its environment after some seconds: asked again this often, for this long. */
+const LOOK_MS = 3000;
+const LOOK_FOR_MS = 60_000;
+/** While a desktop is shown, how often it is asked whether somebody changed the environment elsewhere. */
+const SEE_MS = 15_000;
 // The head's state for a desktop that shows no frame (a framed one says its own: opening, open, slow).
-const STATE: Record<Exclude<Phase['k'], 'live'>, { word: 'desktop.state.stopping' | 'desktop.state.off' | 'desktop.state.kept' | 'desktop.state.unknown' | 'desktop.state.unfinished' | 'desktop.state.maybe'; tone: Tone }> = {
+const STATE: Record<Exclude<Shown['k'], 'live'>, { word: 'desktop.state.opening' | 'desktop.state.notRunning' | 'desktop.state.stopping' | 'desktop.state.off' | 'desktop.state.kept' | 'desktop.state.unknown' | 'desktop.state.unfinished' | 'desktop.state.maybe'; tone: Tone }> = {
+  asks: { word: 'desktop.state.opening', tone: 'neutral' },
+  first: { word: 'desktop.state.notRunning', tone: 'neutral' },
   stopping: { word: 'desktop.state.stopping', tone: 'neutral' },
   off: { word: 'desktop.state.off', tone: 'neutral' },
   busy: { word: 'desktop.state.kept', tone: 'warn' },
@@ -80,22 +99,25 @@ const refused = (r: Sent, status: number, code: string): boolean => r.outcome ==
  *  Not known counts as not own. */
 export function Desktop({ c, own, canStart, onStart }: { c: Computer; own: boolean; canStart: boolean; onStart: () => void }) {
   const t = useStrings(strings);
+  const wake = useWakeWord();
   const running = bucket(c.status) === 'running';
   // Open an app lives on the Programs page, which acts on the current computer: this one is made current first.
   const go = useGo();
-  const current = useCurrentComputer();
+  const asCurrent = useAsCurrent(c);
   const programsServed = usePageVisible('programs');
   const programsLink = usePageLink('programs');
   const openApp = () => {
-    if (!programsLink) return;
-    if (current?.container.id !== c.id) chooseComputer(c);
-    if (programsLink.kind === 'hub') go(appsLinks.launch);
+    if (programsLink) asCurrent.first(() => { if (programsLink.kind === 'hub') go(appsLinks.launch); });
   };
   // Without the Hoody Kit there is no desktop and no program to ask about one.
   const noDesktop = withoutKit(c);
   const desktopsQ = useDesktops(c, running && !noDesktop);
   const listed = desktopsQ.data;
   const envsQ = useDesktopEnvs(c, running && !noDesktop);
+  const td = useStrings(desk);
+  const seenOn = useDesktopsSeen(c.id, running && !noDesktop);
+  /** The desktop made here just now: until it stands, its screen says so. */
+  const [made, setMade] = useState<number | null>(null);
   const [asking, setAsking] = useState<Asking>(null);
   useSlotsVersion();
   useChangesVersion();
@@ -104,6 +126,10 @@ export function Desktop({ c, own, canStart, onStart }: { c: Computer; own: boole
   const ck = computerKey(c);
   const n = readSelected(ck) ?? 1;
   const setN = (d: number) => setSelected(ck, d);
+  const display = desktopDisplay(n);
+  const last = useLastPicture(c, display, running);
+  const onPicture = useSavePicture(c, display);
+  const [board] = useBoardAddEntry()(subjectOf(c), { program: 'display', session: display });
   // The desktop shown, and every desktop this tab remembers a state for, stay in the switcher even when the list no
   // longer has them (a stopped desktop's session ended): Start is reached through it.
   const desktops = [...new Set([...(listed ?? [1]), n, ...rememberedDesktops(ck)])].sort((a, b) => a - b);
@@ -115,14 +141,21 @@ export function Desktop({ c, own, canStart, onStart }: { c: Computer; own: boole
   // over either, claimed with its own token); what core showed is kept
   // (the first effect below), so once it answers elsewhere the desktop is never framed here again without a press:
   // Check again reads its session then. Otherwise as remembered; with nothing remembered (a first visit, a reload, a
-  // computer seen restarting) the desktop is framed.
+  // computer seen restarting) a desktop that is open is framed, and one that is not waits for the first choice.
   const stopOut = sendingDesktopSend('computer.desktopStop', c.id, n) || sendingDesktopSend('computer.desktopEnd', c.id, n);
   const heldStop = !!heldDesktopSend('computer.desktopStop', c.id, n);
   const heldEnd = heldDesktopSend('computer.desktopEnd', c.id, n);
   const endSeen = (slot.phase?.k === 'reset' || slot.phase?.k === 'reopened') && slot.phase.over === heldEnd;
   const claim: Phase | null =
     slot.phase?.k === 'stopping' ? null : stopOut || heldStop ? { k: 'unknown' } : heldEnd && !endSeen ? { k: 'reset', known: false, held: true, over: heldEnd } : null;
-  const phase: Phase = claim ?? slot.phase ?? { k: 'live', gen: 0 };
+  const isOpenThere = !desktopsQ.sessions || desktopsQ.sessions.includes(n) || !!seenOn?.has(n);
+  // Never framed while the question is out: a frame starts a desktop nobody opened.
+  const phase: Shown = claim ?? slot.phase ?? (desktopsQ.isLoading ? { k: 'asks' } : isOpenThere ? { k: 'live', gen: 0 } : { k: 'first' });
+  // Framed once, a desktop stays framed: a later answer without it never takes it away.
+  const isFound = !claim && !slot.phase && phase.k === 'live' && running && !noDesktop;
+  useEffect(() => {
+    if (isFound) patchSlot<Phase>(ck, n, { phase: { k: 'live', gen: 0 } });
+  }, [ck, n, isFound]);
   const setPhase = (d: number, p: Phase, inc?: string | null, epoch?: string) => patchSlot<Phase>(ck, d, { phase: p, gen: tick(), ...(inc !== undefined ? { inc } : {}) }, epoch);
   // A not-reset claim always differs from what is remembered (its hold is not the remembered one's).
   const keep = claim && (claim.k === 'reset' || slot.phase?.k !== claim.k) ? claim : null;
@@ -162,7 +195,8 @@ export function Desktop({ c, own, canStart, onStart }: { c: Computer; own: boole
       live = false;
     };
   }, [hint, ck, n, slot.gen, listedInc]);
-  const envs = envsQ.data ?? DESKTOP_ENVS_FALLBACK;
+  const missing = useMissingEnvs(c, running && !noDesktop && envsQ.isError);
+  const envs = envsQ.data ?? DESKTOP_ENVS_FALLBACK.map((e) => (missing.has(e.id) ? { ...e, installed: false } : e));
   // A program without the listing answers 404 (today's): the fallback list, silently. Any other failure says so.
   // The desktops list failed with nothing read: said, never only desktop 1 with nothing said. No answer at
   // all is the shared not-reachable line (and the environments' band, the same cause, steps aside).
@@ -171,8 +205,28 @@ export function Desktop({ c, own, canStart, onStart }: { c: Computer; own: boole
   // The same for a computer that asks for a login: the first line says it, with Sign in.
   const asksLogin = [desktopsQ.error, envsQ.error].every((e) => (e as { code?: unknown } | null)?.code === COMPUTER_LOGIN);
   const listDown = !desktopsUnreachable && !(desktopsFailed && asksLogin) && envsQ.isError && (envsQ.error as { status?: number } | null)?.status !== 404;
-  const env = phase.k === 'live' ? phase.env : slot.chosen;
+  const [gaveUp, setGaveUp] = useState('');
+  const look = phase.k === 'live' && phase.env === undefined ? `${ck}#${n}#${phase.gen}` : '';
+  const [every, setEvery] = useState<number | false>(false);
+  const ranOn = useRunningEnvs(c, running && !noDesktop, every).get(n);
+  const isLooking = look !== '' && ranOn === undefined && gaveUp !== look;
+  const isLive = phase.k === 'live';
+  useEffect(() => { setEvery(isLooking ? LOOK_MS : isLive ? SEE_MS : false); }, [isLooking, isLive]);
+  // What this tab opened stands until the computer was seen running it. From then on the computer's word counts: somebody may
+  // change it from another browser.
+  const opened = phase.k === 'live' && phase.env !== undefined ? `${ck}#${n}#${phase.gen}#${phase.env}` : '';
+  const [stood, setStood] = useState('');
+  const isThere = opened !== '' && phase.k === 'live' && ranOn === phase.env;
+  useEffect(() => { if (isThere) setStood(opened); }, [isThere, opened]);
+  useEffect(() => {
+    if (!look) return undefined;
+    const id = setTimeout(() => setGaveUp(look), LOOK_FOR_MS);
+    return () => clearTimeout(id);
+  }, [look]);
+  const env = phase.k === 'live' ? (stood === opened ? ranOn ?? phase.env : phase.env ?? ranOn) : slot.chosen;
   const url = desktopUrl(c, n, phase.k === 'live' ? phase.env : undefined);
+  // Loaded again, or opened in a tab of its own: with the one it runs now, not the one this tab once opened. The frame that stands keeps its address.
+  const envNow = phase.k !== 'live' ? undefined : opened !== '' && stood === opened ? env : phase.env;
 
   // Stop desktop N, then open it with `reopen` (a switch) or leave it stopped (undefined). `again`: the person pressed
   // Stop again on a banner that said the last answer was lost, so the sends core still holds for this desktop are
@@ -183,6 +237,8 @@ export function Desktop({ c, own, canStart, onStart }: { c: Computer; own: boole
     const ep = slotEpoch(ck);
     const was = desktopsQ.incs[d] ?? null;
     const set = (p: Phase, inc: string | null = was) => setPhase(d, p, inc, ep);
+    // Started again, it comes back as it was; the new choice counts once the display is gone.
+    if (env !== undefined) patchSlot<Phase>(ck, d, { chosen: env }, ep);
     set({ k: 'stopping' });
     if (again) {
       const hs = heldDesktopSend('computer.desktopStop', c.id, d);
@@ -197,6 +253,7 @@ export function Desktop({ c, own, canStart, onStart }: { c: Computer; own: boole
       set(undecided(r1) ? { k: 'unknown' } : refused(r1, 409, 'DISPLAY_BUSY') ? { k: 'busy' } : { k: 'failed', error: r1 });
       return;
     }
+    if (reopen !== undefined) patchSlot<Phase>(ck, d, { chosen: reopen }, ep);
     // The display is gone; its session is ended only as the list shows it now, and only that shell. A list that does
     // not answer or does not read, or a session whose shell it cannot name, leaves the reset undone (said so).
     const shell = await readDesktopShell(subjectOf(c), d);
@@ -235,19 +292,57 @@ export function Desktop({ c, own, canStart, onStart }: { c: Computer; own: boole
     setPhase(n, sh.listed ? { k: 'listed' } : { k: 'off' }, sh.listed ? sh.incarnation : null, ep);
   };
 
-  const show = (d: number, e?: string) => setPhase(d, { k: 'live', gen: nextFrame(), ...(e !== undefined ? { env: e } : {}) });
+  const show = (d: number, e?: string) => {
+    setMade(null);
+    setPhase(d, { k: 'live', gen: nextFrame(), ...(e !== undefined ? { env: e } : {}) });
+  };
+
+  const openFirst = (id: string) => {
+    show(n, id);
+    setMade(n);
+  };
+
+  // Opening a desktop's address starts it (desktop.ts), so a new one is the lowest number nobody uses, with its first choice. Only over a
+  // list that was read: else "New desktop" could open one that is there already. Nor one whose terminal is a plain shell: it would never start.
+  let free = 1;
+  while (desktops.includes(free) || desktopsQ.taken.includes(free) || seenOn?.has(free)) free++;
+  const add = listed && isDesktopNumber(free) ? { label: td('new'), onPress: () => setN(free) } : undefined;
+  // Under each desktop: what is open on it, and at the row's end who looks at it, where the computer says so.
+  const optionOf = (d: number) => {
+    const on = readSlot<Phase>(ck, d).phase?.k === 'off' ? 'off' : seenOn?.get(d);
+    const line = on === 'off' ? t('desktop.state.off') : !on ? undefined : on.windows.length ? new Intl.ListFormat(hubLocale(), { style: 'short', type: 'unit' }).format(on.windows.slice(0, 3)) : td('nothing');
+    return {
+      value: String(d),
+      label: t('desktop.n', { n: d }),
+      ...(line ? { description: line } : {}),
+      ...(on && on !== 'off' && on.viewers > 0 ? { aside: { text: td('viewers', { count: on.viewers }) } } : {}),
+    };
+  };
 
   const pickEnv = (id: string) => {
     const e = envs.find((x) => x.id === id);
     if (!e || e.installed === false) return;
     if (phase.k === 'live') {
-      if (phase.env !== id) setAsking({ kind: 'switch', env: e });
+      if (env !== id) setAsking({ kind: 'switch', env: e });
+      return;
+    }
+    if (phase.k === 'first') {
+      openFirst(id);
       return;
     }
     patchSlot<Phase>(ck, n, { chosen: id });
   };
 
-  if (noDesktop) return <StateBody state={{ kind: 'notHere', icon: 'info', title: t('desktop.noKit'), body: t('desktop.noKit.body') }} />;
+  useWindowRequest('desktop-', running && !noDesktop && (desktopsQ.isPending || envsQ.isPending), (request) => {
+    if (noDesktop || !running || !url || asking || phase.k !== 'live') return;
+    if (request === `stop.${n}`) setAsking({ kind: 'stop' });
+    else {
+      const next = envs.find((e) => request === `switch.${n}.${e.id}`);
+      if (next) pickEnv(next.id);
+    }
+  });
+
+  if (noDesktop) return <StateBody state={{ kind: 'notHere', icon: 'info', title: t('desktop.noKit', { name: c.name || t('computer.this') }), body: t('desktop.noKit.body') }} />;
   if (!running) {
     return (
       <DesktopWindow name={t('desktop.n', { n })} lead={t('desktop.lead.away', { name: c.name })} state={{ word: t('desktop.state.notRunning'), tone: 'neutral' }}>
@@ -260,7 +355,7 @@ export function Desktop({ c, own, canStart, onStart }: { c: Computer; own: boole
               body: canStart ? t('desktop.stopped.body') : noStartReason(c, t),
               // The quieter one: the computer's own Start, in its header, is the decisive one.
               quiet: true,
-              action: canStart ? { id: 'desktop-computer-start', label: t('menu.start'), icon: 'play', onPress: onStart } : undefined,
+              action: canStart ? { id: 'desktop-computer-start', label: wake(bucket(c.status)), icon: 'play', onPress: onStart } : undefined,
             }}
           />
         </DesktopStage>
@@ -270,13 +365,8 @@ export function Desktop({ c, own, canStart, onStart }: { c: Computer; own: boole
   if (!desktopUrl(c, n)) return <StateBody state={{ kind: 'notHere', icon: 'info', title: t('desktop.noAddress'), body: t('desktop.noAddress.body') }} />;
 
   const busy = phase.k === 'stopping';
-  const envOptions = envs.map((e) => ({
-    value: e.id,
-    label: e.label,
-    ...(e.installed === false ? { isDisabled: true, description: t('desktop.env.notInstalled') } : {}),
-  }));
   const stopAgain = (
-    <Button size="sm" variant="secondary" icon="stop" onPress={() => void stopDesktop(n, undefined, true)}>
+    <Button size="sm" variant="secondary" chip={false}icon="stop" onPress={() => void stopDesktop(n, undefined, true)}>
       {t('desktop.stopAgain')}
     </Button>
   );
@@ -292,6 +382,11 @@ export function Desktop({ c, own, canStart, onStart }: { c: Computer; own: boole
       </>
     ) : undefined;
 
+  const menu: MenuList = [
+    ...(programsServed && programsLink ? [{ id: 'open-app', label: t('prog.launchApp'), icon: 'apps' as const, ...asCurrent.off, onAction: openApp }] : []),
+    { id: 'stop', label: t('desktop.stop'), icon: 'stop', tone: 'danger', opens: true, onAction: () => setAsking({ kind: 'stop' }) },
+  ];
+
   return (
     <DesktopWindow
       name={t('desktop.n', { n })}
@@ -299,42 +394,35 @@ export function Desktop({ c, own, canStart, onStart }: { c: Computer; own: boole
       state={phase.k === 'live' ? 'frame' : { word: t(STATE[phase.k].word), tone: STATE[phase.k].tone }}
       fill={phase.k === 'live'}
       switcher={
-        desktops.length > 1 ? (
+        desktops.length > 1 || add ? (
           <DesktopPick
             bare
             label={t('desktop.pick')}
             value={String(n)}
             isDisabled={busy}
             onChange={(v) => setN(Number(v))}
-            options={desktops.map((d) => ({ value: String(d), label: t('desktop.n', { n: d }) }))}
+            options={desktops.map(optionOf)}
+            add={add}
           />
         ) : undefined
       }
-      env={<DesktopPick label={t('desktop.env')} value={env} placeholder={t('desktop.env.unknown')} isDisabled={busy} onChange={pickEnv} options={envOptions} />}
+      env={<EnvPick envs={envs} value={env} isDisabled={busy || phase.k === 'asks'} onChange={pickEnv} />}
       reload={
         phase.k === 'live' ? (
-          <IconButton size="toolbar" variant="ghost" icon="reload" label={t('desktop.reload')} onPress={() => show(n, phase.env)} />
+          <IconButton size="toolbar" variant="ghost" icon="reload" label={t('desktop.reload')} onPress={() => show(n, envNow)} />
         ) : undefined
       }
       open={
         phase.k === 'live' ? (
-          <LinkButton href={url} iconEnd="external">
+          <LinkButton href={desktopUrl(c, n, envNow)} iconEnd="external">
             {t('desktop.open')}
           </LinkButton>
         ) : undefined
       }
-      board={<BoardAddButton size="toolbar" computer={subjectOf(c)} program="display" session={desktopDisplay(n)} what={t('desktop.n', { n })} />}
+      board={<BoardAddButton size="toolbar" computer={subjectOf(c)} program="display" session={desktopDisplay(n)} what={t('desktop.n', { n })} {...asCurrent.off} />}
       // Stop ends the desktop's apps: in the ⋯ menu, last in the tools, never beside Reload. It still asks first; the
       // banners' own Stop (a desktop that may still be open) stay where they are.
-      more={
-        phase.k === 'live' ? (
-          <ActionMenu
-            size="toolbar"
-            label={t('desktop.more', { n })}
-            items={[...(programsServed && programsLink ? [{ id: 'open-app', label: t('prog.launchApp'), icon: 'apps' as const, onAction: openApp }] : []), { id: 'stop', label: t('desktop.stop'), icon: 'stop', tone: 'danger', opens: true, onAction: () => setAsking({ kind: 'stop' }) }]}
-          />
-        ) : undefined
-      }
+      more={phase.k === 'live' ? <ActionMenu size="toolbar" label={t('desktop.more', { n })} items={menu} /> : undefined}
       notes={notes}
       frameSays={desktopsFailed && asksLogin}
     >
@@ -342,7 +430,17 @@ export function Desktop({ c, own, canStart, onStart }: { c: Computer; own: boole
         // Keyed on the address, the reload count and the clipboard grant: another desktop, environment or a reload is a
         // new frame with its own loading and slow states, and a frame's allow list counts only when it loads, so a grant
         // that changes (the project's owner read late, or changed) is a new frame too.
-        <DesktopFrame key={`${url}#${phase.gen}#${own ? 'own' : 'other'}`} url={url} allow={desktopFrameAllow([url, desktopViewerUrl(c, n)], { clipboardRead: own })} title={t('desktop.frame', { name: c.name, n })} />
+        <DesktopFrame key={`${url}#${phase.gen}#${own ? 'own' : 'other'}`} url={url} allow={desktopFrameAllow([url, desktopViewerUrl(c, n)], { clipboardRead: own })} title={t('desktop.frame', { name: c.name, n })} says={made === n ? td('making', { n, name: c.name }) : undefined}
+          // The bar at the desktop's foot. A terminal draws the same tools in the row above (DesktopWindow).
+          view={{
+            address: desktopUrl(c, n, envNow), color: computerColor(c), last, onPicture, onPause: () => void takePicture(c, display).catch(() => undefined),
+            onBoard: board?.onAction, boardOff: asCurrent.why, moreLabel: t('desktop.more', { n }),
+            more: [{ id: 'reload', label: t('desktop.reload'), icon: 'reload', onAction: () => show(n, envNow) }, ...menu],
+          }} />
+      ) : phase.k === 'asks' ? (
+        <DesktopStage><Spinner /></DesktopStage>
+      ) : phase.k === 'first' ? (
+        <DesktopStage><FirstDesktop n={n} envs={envs} onOpen={openFirst} /></DesktopStage>
       ) : phase.k === 'stopping' ? (
         <DesktopStage>
           <Row wrap align="end">
@@ -370,7 +468,7 @@ export function Desktop({ c, own, canStart, onStart }: { c: Computer; own: boole
           body={
             <span className={s.row}>
               {t('desktop.busy.body')}
-              <Button size="sm" variant="secondary" onPress={() => void stopDesktop(n)}>
+              <Button size="sm" variant="secondary" chip={false}onPress={() => void stopDesktop(n)}>
                 {t('desktop.tryAgain')}
               </Button>
               <Button size="sm" variant="ghost" onPress={() => show(n)}>
@@ -387,7 +485,7 @@ export function Desktop({ c, own, canStart, onStart }: { c: Computer; own: boole
           body={
             <span className={s.row}>
               {t('desktop.failed.body')}
-              <Button size="sm" variant="secondary" onPress={() => void stopDesktop(n)}>
+              <Button size="sm" variant="secondary" chip={false}onPress={() => void stopDesktop(n)}>
                 {t('desktop.tryAgain')}
               </Button>
               <Button size="sm" variant="ghost" onPress={() => show(n)}>
@@ -405,7 +503,7 @@ export function Desktop({ c, own, canStart, onStart }: { c: Computer; own: boole
             <span className={s.row}>
               {t(stopOut ? 'desktop.unknown.onWay' : heldStop ? 'desktop.unknown.body' : 'desktop.unknown.check')}
               {stopOut || heldStop ? null : (
-                <Button size="sm" variant="secondary" icon="reload" onPress={() => void checkAgain()}>
+                <Button size="sm" variant="secondary" chip={false}icon="reload" onPress={() => void checkAgain()}>
                   {t('desktop.checkAgain')}
                 </Button>
               )}
@@ -434,7 +532,7 @@ export function Desktop({ c, own, canStart, onStart }: { c: Computer; own: boole
           body={
             <span className={s.row}>
               {t(phase.k === 'reopened' ? 'desktop.reopened.body' : phase.k === 'listed' ? 'desktop.listed.body' : 'desktop.replaced.body')}
-              <Button size="sm" variant="secondary" onPress={() => show(n)}>
+              <Button size="sm" variant="secondary" chip={false}onPress={() => show(n)}>
                 {t('desktop.show')}
               </Button>
               <Button size="sm" variant="ghost" icon="stop" onPress={() => setAsking({ kind: 'stop' })}>
@@ -444,7 +542,7 @@ export function Desktop({ c, own, canStart, onStart }: { c: Computer; own: boole
           }
         />
       )}
-      <ConfirmDialog overlayId="computers-desktop-confirm-dialog"
+      <ConfirmDialog sign="screen" overlayId="computers-desktop-confirm-dialog"
         isOpen={asking !== null}
         onOpenChange={(o) => !o && setAsking(null)}
         tone="danger"

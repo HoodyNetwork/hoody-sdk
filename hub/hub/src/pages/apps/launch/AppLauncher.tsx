@@ -24,13 +24,16 @@
 //   - With `q` (the Board's Add a program step, where this panel sits under the computer's own programs): the host
 //     draws the one search field and gives its words; Find draws none. `onDetail` tells the host when the panel shows
 //     something other than Find (an app's Options, or a launch being followed), so the host shows the panel alone.
+//   - With `only` (an app pressed on the Apps page or in the line of an empty Board) the panel is the tile itself: that one app
+//     is asked for once and followed there, with no list around it that a second press could land on.
 import type { Target } from '@core';
 import type { IconName } from '@kit';
 import type { ReactNode } from 'react';
 import { Button, LinkButton, OutcomeBanner, Notice, SecretField, useStrings } from '@kit';
 import { useEffect, useRef, useState } from 'react';
 import { agentById } from '../agents';
-import { heldOpen, type Item } from '../logic';
+import { useCatalog } from '../data';
+import { findView, heldOpen, type Item } from '../logic';
 import { tileFits } from '../parts/board';
 import { LaunchProgress } from '../parts/LaunchProgress';
 import { useArrival } from '../parts/arrival';
@@ -39,13 +42,17 @@ import { ops } from '../parts/ops';
 import { launchOf } from '../parts/words';
 import strings from '../strings.en.json';
 import { OptionsPanel } from '../parts/OptionsDrawer';
+import { AppLogo } from '../shelf/AppLogo';
+import { shelfOf } from '../shelf/things';
 import { AgentGuide } from './AgentsPane';
+import { BoardAppsCards } from './BoardApps';
 import { AppsDialogs, openWithOptions } from './Dialogs';
 import { FindPane, type FindView } from './FindPane';
 import type { FindOutcome } from './findOutcome';
 import l from './launch.module.css';
 import { planFor, toLaunch } from './openWith/plan';
-import { placementOf, type Placement } from './placement';
+import { placesOf } from './placed';
+import type { Placement } from './placement';
 import { useApps, type Apps } from './useApps';
 
 /** The host shows the launcher's parts as section cards of tiles (the Board's Add a program): which part, the host's
@@ -57,6 +64,11 @@ export interface LauncherCards {
   letter: (name: string) => ReactNode;
   /** The host's class for a grid of tiles (its column width). */
   grid: string;
+  /** With nothing typed: the host's own small card for an app, a mark beside its name and one short line (how it stands, or
+   *  what it is). Left out: the cards of the finds. */
+  card?: ((c: { title: string; mark: ReactNode; words: ReactNode }) => ReactNode) | undefined;
+  /** How many apps stand on the shelf, once they are listed. */
+  onShelf?: ((count: number) => void) | undefined;
   /** `ready`: how many programs the catalogue installs in one press, with nothing typed (null: not known now). */
   /** `outcome`: how far the search of the words now in the field got (findOutcome), so the host claims "nothing
    *  found" only once every place answered for them; `q`: the words that outcome was judged for (a host whose field
@@ -72,15 +84,46 @@ export interface LauncherCards {
   ghText?: string | undefined;
   onGhText?: ((text: string) => void) | undefined;
   onLibraryCount?: ((count: number) => void) | undefined;
+  /** The app to open right away (its key on the shelf), asked for before the launcher was there. It is emptied once it was
+   *  pressed, so a way back never opens it again: the host keeps it for as long as its window is open. */
+  asked?: { current: string | undefined } | undefined;
+  /** An Install was given to the computer's agent: the host closes its window, so the chat that opens is seen. */
+  onInstall?: (() => void) | undefined;
 }
+
+/** One app, opened in the Board's tile that was made for it: no list and no search, only this app and how far it is. */
+export interface OnlyApp {
+  /** Its key on the shelf, or `run:<key>` for one opened app. */
+  app: string;
+  /** Its name, '' when it is not known yet. */
+  name: string;
+  /** The computer's name. */
+  computer: string;
+  /** When it was pressed. */
+  since: number;
+  /** It was pressed in this Hub (or runs already). Without that, a link alone, the tile offers Open. */
+  opens: boolean;
+  /** It is listed as a launch now: the host asks for that one from here on, never for another copy. */
+  onListed: (key: string) => void;
+  /** Its name, once it is known here and `name` was ''. */
+  onName: (name: string) => void;
+  /** The person wants the list of apps: the host shows its own. */
+  onAll: () => void;
+  /** Nothing is on its way any more (a question was closed, or the app is not here): the tile is free again. */
+  onEnd: () => void;
+}
+/** So long nothing is on its way before the tile is given up: an answer and what follows it are not one draw. */
+const ENDS_MS = 300;
 
 export interface AppLauncherProps {
   cards?: LauncherCards | undefined;
+  /** Only this app, in a tile of its own. */
+  only?: OnlyApp | undefined;
   /** The computer the app runs on (a Board tile's computer). */
   target: Target;
   /** The launch has a place to show (a terminal, a display or a web port). Called at most once per launch, with the
    *  key of the launch this panel follows (Open with's Launch an app here takes that launch, never one at the place). */
-  onPlaced: (p: Placement, key: string) => void;
+  onPlaced: (p: Placement, key: string, name?: string) => void;
   /** Launch an app here: the folder every Open from this panel runs in (absolute, from Files). */
   cwd?: string;
   /** The words of the host's own search field: Find searches them and draws no field of its own. */
@@ -112,7 +155,7 @@ export function useHere(a: Apps, cwd: string | undefined, target: Target): Apps 
   return { ...a, open, launch, latest };
 }
 
-export function AppLauncher({ target, onPlaced, cwd, q: hostQ, onDetail, cards }: AppLauncherProps) {
+export function AppLauncher({ target, onPlaced, cwd, q: hostQ, onDetail, cards, only }: AppLauncherProps) {
   const t = useStrings(strings);
   // The launch this panel follows: listed by this panel's Open, or the earlier one that held it.
   const [following, setFollowing] = useState<{ key: string; held: boolean } | null>(null);
@@ -129,7 +172,7 @@ export function AppLauncher({ target, onPlaced, cwd, q: hostQ, onDetail, cards }
     nav: {
       selected: following?.key,
       select: () => undefined,
-      onListed: (key) => setFollowing({ key, held: false }),
+      onListed: (key) => { setFollowing({ key, held: false }); only?.onListed(key); },
       onHeld: (key) => setFollowing({ key, held: true }),
       follow: (key) => setFollowing({ key, held: true }),
     },
@@ -138,28 +181,69 @@ export function AppLauncher({ target, onPlaced, cwd, q: hostQ, onDetail, cards }
   const run = row ? a.snap.runs.get(row.key) : undefined;
   const code = row ? a.snap.patches.get(row.key)?.accessCode : undefined;
   const arrival = useArrival(row?.key);
-  const p = row ? placementOf(row, run, isOpening(row.key)) : {};
+  const p = row ? placesOf(a, row) : {};
   const detail = !!a.options || !!(following && row);
   useEffect(() => {
     onDetail?.(detail);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per change of what the panel shows
   }, [detail]);
+  // `only` from a link alone comes without a name: it is looked up, and the host is told, so the tile's head says it too.
+  const catalog = useCatalog('', target);
+  const onlyName = !only ? '' : only.name || a.rows.find((r) => `run:${r.key}` === only.app)?.name
+    || shelfOf(findView('', catalog.data ?? [], {}).list).find((x) => x.key === only.app)?.name || '';
+  useEffect(() => {
+    if (only && !only.name && onlyName) only.onName(onlyName);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per name
+  }, [onlyName]);
+  // `only`: the one app is asked for once (BoardAppsCards empties `asked` as it presses it), after a press here or before.
+  const [since, setSince] = useState(only?.opens ? only.since : 0);
+  const [begun, setBegun] = useState(false);
+  const [heldUp, setHeldUp] = useState<'looking' | 'said' | null>(null);
+  const [asked] = useState(() => {
+    let key = only?.app;
+    return { get current() { return key; }, set current(x: string | undefined) { key = x; if (x === undefined) setBegun(true); } };
+  });
+  const ended = !!only && begun && !row && !a.options && !a.share && heldUp === null && !a.pressed({ id: only.app });
+  useEffect(() => {
+    if (!ended) return;
+    const timer = setTimeout(() => only?.onEnd(), ENDS_MS);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per end
+  }, [ended]);
   // The Board's own host check (parts/board.ts tileFits, shared with the Apps list's Put on Board).
   const fits = (to: Placement | undefined): boolean => !!to && tileFits(target, to);
   const place = (to: Placement, key: string) => {
     if (placed.current.has(key)) return;
     placed.current.add(key);
-    onPlaced(to, key);
+    onPlaced(to, key, a.rows.find((r) => r.key === key)?.name);
   };
   // This panel's own launch, answered, with a place and no code to copy first: placed at once. A launch that asks
   // for a code (even once the code is wiped) or one followed through an earlier held Open waits for Add.
-  const auto = !a.options && row && following && !following.held && fits(p.now) && !row.asksCode ? p.now : null;
+  // In a tile of its own (`only`) one that was opened a moment ago needs no Add either: the tile was made for it.
+  const auto = !a.options && row && following && (only || !following.held) && fits(p.now) && !row.asksCode ? p.now : null;
   const autoKey = auto && row ? `${row.key}|${JSON.stringify(auto)}` : '';
   useEffect(() => {
     if (auto && row) place(auto, row.key);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per launch and place
   }, [autoKey]);
 
+  if (only && (a.options || !following || !row)) {
+    const name = onlyName;
+    return (
+      <OneApp app={only.app} name={name}>
+        {a.options ? <OptionsPanel item={a.options.item} onClose={() => a.setOptions(null)} onOpen={openWithOptions(a)} /> : since === 0 ? (
+          <div className={l.oneActs}><Button variant="primary" onPress={() => setSince(Date.now())}>{t('act.open')}</Button></div>
+        ) : (
+          <>
+            {heldUp === 'said' ? null : <LaunchProgress row={{ name, state: 'starting', startedAt: since, urls: {} }} status={name ? t('launcher.opening', { name }) : t('hold.loading')} />}
+            <BoardAppsCards hidden a={a} target={target} computer={only.computer} grid="" asked={asked} onPlaced={place} onHeldUp={setHeldUp} />
+            {heldUp === 'said' ? <div className={l.oneActs}><Button variant="ghost" size="sm" onPress={only.onAll}>{t('launcher.back')}</Button></div> : null}
+          </>
+        )}
+        <AppsDialogs a={a} options="inline" />
+      </OneApp>
+    );
+  }
   if (a.options || !following || !row) {
     // Options inline: this panel sits in the Board's dialog, which opens no drawer.
     return (
@@ -167,7 +251,7 @@ export function AppLauncher({ target, onPlaced, cwd, q: hostQ, onDetail, cards }
         {a.options ? (
           <OptionsPanel item={a.options.item} onClose={() => a.setOptions(null)} onOpen={openWithOptions(a)} />
         ) : (
-          <FindPane a={a} target={target} variant="list" initialQ={hostQ ?? q} onQuery={setQ} view={cards?.show === 'github' ? 'github' : view} onView={setView} cwd={cwd} search={hostQ === undefined} cards={cards} optionsFirst={optionsFirst} onOptionsFirst={setOptionsFirst} {...(cards?.onGh ? { gh: cards.gh, onGh: cards.onGh } : {})} />
+          <FindPane a={a} target={target} variant="list" initialQ={hostQ ?? q} onQuery={setQ} view={cards?.show === 'github' ? 'github' : view} onView={setView} cwd={cwd} search={hostQ === undefined} cards={cards} onPlaced={place} optionsFirst={optionsFirst} onOptionsFirst={setOptionsFirst} {...(cards?.onGh ? { gh: cards.gh, onGh: cards.onGh } : {})} />
         )}
         <AppsDialogs a={a} options="inline" />
       </div>
@@ -176,7 +260,7 @@ export function AppLauncher({ target, onPlaced, cwd, q: hostQ, onDetail, cards }
 
   const busy = a.snap.patches.get(row.key)?.busy;
   const back = (
-    <Button variant="ghost" size="sm" onPress={() => setFollowing(null)}>
+    <Button variant="ghost" size="sm" onPress={() => (only ? only.onAll() : setFollowing(null))}>
       {t('launcher.back')}
     </Button>
   );
@@ -326,11 +410,25 @@ export function AppLauncher({ target, onPlaced, cwd, q: hostQ, onDetail, cards }
       </>
     );
   }
-  return (
-    <div className={l.panel}>
+  const inside = (
+    <>
       {body}
       {a.noteOf(row) === 'stopFailed' ? <Notice>{t('note.stopFailed')}</Notice> : null}
       <AppsDialogs a={a} options="inline" />
+    </>
+  );
+  return only ? <OneApp app={row.catalogId ?? row.agent ?? only.app} name={row.name}>{inside}</OneApp> : <div className={l.panel}>{inside}</div>;
+}
+
+/** The tile of one app that is opening: its logo, and under it how far it is. */
+function OneApp({ app, name, children }: { app: string; name: string; children: ReactNode }) {
+  return (
+    <div className={l.hold} role="group" aria-label={name || undefined}>
+      <div className={l.one}>
+        <AppLogo names={[app.replace(/^agent:/, ''), name]} size={64} />
+        <p className={l.title}>{name}</p>
+        {children}
+      </div>
     </div>
   );
 }

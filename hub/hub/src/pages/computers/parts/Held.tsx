@@ -2,7 +2,7 @@
 // resends) and a warned Dismiss. Used in place of a fresh form while core holds the change.
 import type { HeldFrom } from '@core';
 import { Band, Button, ConfirmDialog, PageLinkTo, StateBody, usePageVisible, useStrings } from '@kit';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import strings from '../strings.en.json';
 
 // The kinds whose send makes something: sending one again makes a second one. Any other is a change, repeated.
@@ -27,7 +27,10 @@ export function Held({
   elsewhere,
   onCheck,
   onDismiss,
+  more,
 }: {
+  /** Another way on, before Check again (Force stop beside a Stop nobody answered). */
+  more?: ReactNode;
   kind: 'create' | 'copy' | 'remove' | 'rename' | 'colour' | 'realms' | 'ssh' | 'aliasCreate' | 'aliasRemove' | 'redeem' | 'run' | 'lifecycle' | 'projectCreate' | 'projectUpdate' | 'projectRemove' | 'makeDefault';
   name: string;
   /** The band's sentence, for a part that keeps its own words (it then takes the place of `held.<kind>`). */
@@ -53,6 +56,8 @@ export function Held({
       <Band
         tone="warn"
         size="table"
+        // This band says it: the shell then leaves its own message in the corner away.
+        held={!elsewhere}
         actions={
           elsewhere ? (
             from && fromServed ? (
@@ -62,6 +67,7 @@ export function Held({
             )
           ) : (
             <>
+              {more}
               {dismissOnly ? null : <Button size="sm" onPress={() => void onCheck()} busy={checking}>{t('held.check')}</Button>}
               {onDismiss && <Button size="sm" variant="ghost" onPress={() => setAsked({ go: onDismiss })}>{t('held.dismiss')}</Button>}
             </>
@@ -82,6 +88,8 @@ export function HeldCreate({ name, onCheck, onDismiss }: { name: string; onCheck
   const [asked, setAsked] = useState<Asked | null>(null);
   return (
     <>
+      {/* The mark of a lost answer said here (as Band's `held`): the shell leaves its own message in the corner away. */}
+      <span hidden data-outcome="pending" />
       <StateBody
         state={{
           kind: 'notHere',

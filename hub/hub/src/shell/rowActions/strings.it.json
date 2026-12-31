@@ -1,0 +1,19 @@
+{
+  "choose": "Scegli più elementi",
+  "choose.not": "Non sceglierlo",
+  "choose.range": "Tieni premuto Shift per scegliere un intervallo",
+  "choose.named": "Scegli {{name}}",
+  "bar": "Computer scelti",
+  "chosen": "{{count}} scelti",
+  "snapshot": "Crea uno snapshot di ciascuno",
+  "restart": "Riavvia {{count}}",
+  "start": "Avvia {{count}}",
+  "stop": "Ferma {{count}}",
+  "none.run": "Nessuno è in esecuzione",
+  "lost": "Questo menu non si è caricato",
+  "lost.body": "Controlla la connessione, poi premi di nuovo.",
+  "lost.reload": "Ricarica la pagina",
+  "realm": "Aggiungi a un'area",
+  "more": "Altro per i computer scelti",
+  "clear": "Non sceglierne nessuno"
+}

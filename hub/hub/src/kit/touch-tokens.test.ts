@@ -91,16 +91,17 @@ describe('who takes the touch minimum', () => {
     expect(rule, 'a :where(.button:not(.iconOnly, .xs)) rule').not.toBeNull();
     expect(insideCoarse(button, rule!.index!), 'only on a coarse pointer').toBe(true);
     expect(rule![1]).toMatch(/min-block-size:\s*var\(--touch-min\)/);
-    // The width minimum is the button's whole words on every pointer (its own rule, outside the coarse block); the
+    // The width is the button's whole words on every pointer, at most its row (its own rules, outside the coarse block); the
     // label's floor (a calc of --touch-min, one per padding) keeps a one-letter button 44 wide, and a bubble (its words
     // wrap) keeps the plain 44.
     expect(rule![1]).not.toMatch(/min-inline-size/);
     const words = /(?:^|\n):where\(\.button:not\(\.iconOnly, \.bubble\)\)\s*\{([^}]*)\}/.exec(button);
     expect(words, 'the whole-words rule').not.toBeNull();
     expect(insideCoarse(button, words!.index!), 'every pointer').toBe(false);
-    expect(words![1]).toMatch(/min-inline-size:\s*max-content/);
-    // Each padding has its floor, inside the coarse block: md and sm pad --btn-pad a side (sm has no padding of its
-    // own), a toolbar control --sp-3, xs --sp-1.
+    expect(words![1]).toMatch(/max-inline-size:\s*100%/);
+    expect(button).toMatch(/:where\(\.button:not\(\.iconOnly, \.bubble\) > \.label\)\s*\{\s*inline-size:\s*max-content;/);
+    // Each padding has its floor, inside the coarse block: md pads --btn-pad a side, sm --sp-2, a toolbar control
+    // --sp-3, xs --sp-1.
     const floor = (sel: string, pad: string) => {
       const m = new RegExp(`:where\\(${sel.replace(/[.()]/g, '\\$&')}:not\\(\\.iconOnly\\) > \\.label\\)\\s*\\{\\s*min-inline-size:\\s*calc\\(var\\(--touch-min\\) - 2 \\* var\\(${pad}\\)\\);`).exec(button);
       expect(m, `the ${sel} label floor for ${pad}`).not.toBeNull();
@@ -109,7 +110,11 @@ describe('who takes the touch minimum', () => {
     const padOf = (sel: string) => button.match(new RegExp(`(?:^|\\n)${sel.replace(/\./g, '\\.')}\\s*\\{([^}]*)\\}`))?.[1] ?? '';
     floor('.button', '--btn-pad');
     expect(padOf('.button')).toMatch(/padding-inline:\s*var\(--btn-pad\);/);
-    expect(padOf('.sm'), 'sm keeps the default padding, so the default floor').not.toMatch(/padding/);
+    // The small button's floor leaves its border out as well: label, padding and border make exactly --touch-min.
+    expect(button).toMatch(/\n\.button\.sm:not\(\.iconOnly\)\s*\{\s*padding-inline:\s*var\(--sp-2\);/);
+    const small = /:where\(\.button\.sm:not\(\.iconOnly\) > \.label\)\s*\{\s*min-inline-size:\s*calc\(var\(--touch-min\) - 2 \* var\(--sp-2\) - 2 \* var\(--bw\)\);/.exec(button);
+    expect(small, 'the small label floor for --sp-2').not.toBeNull();
+    expect(insideCoarse(button, small!.index), 'small: only on a coarse pointer').toBe(true);
     floor('.button.toolbar', '--sp-3');
     expect(padOf('.button.toolbar')).toMatch(/padding-inline:\s*var\(--sp-3\);/);
     // xs draws 24 and takes the rest of its press from ::after, so it has no height minimum (the rule above leaves it
@@ -117,17 +122,23 @@ describe('who takes the touch minimum', () => {
     floor('.button.xs', '--sp-1');
     expect(padOf('.xs')).toMatch(/padding-inline:\s*var\(--sp-1\);/);
     // No other Button rule takes it: an icon-only button must not grow past --icon-hit. The uses are the rule's
-    // height, the bubble's width, one label floor per padding, a shrink button's box width (coarse only, so a squeezed
+    // height, a group's taller plate, the bubble's width, the width of a button without words, one label floor per padding, a shrink button's box width (coarse only, so a squeezed
     // slot cuts the label, never the press), and xs's press reach: --xs-press-out, the kit token's own sum taken from
     // the box as drawn (--plate-h, which is --ctl-h-xs for xs), which its two ::after insets read.
     const floors = button.match(/> \.label\)\s*\{\s*min-inline-size:\s*calc\(var\(--touch-min\)/g)?.length ?? 0;
     expect(floors).toBeGreaterThanOrEqual(3);
-    expect(button.match(/var\(--touch-min\)/g)?.length).toBe(4 + floors);
+    expect(button.match(/var\(--touch-min\)/g)?.length).toBe(6 + floors);
     expect(padOf('.xs')).toMatch(/--plate-h:\s*var\(--group-control-h, var\(--ctl-h-xs\)\);/);
     expect(padOf('.xs')).toMatch(/--xs-press-out:\s*max\(0px, calc\(\(var\(--touch-min\) - var\(--plate-h\)\) \/ 2 \+ var\(--bw\)\)\);/);
     expect(button.match(/--xs-press-out\s*:/g)?.length, 'the reach is set once, on xs').toBe(1);
     expect(button.match(/inset-(?:block|inline): calc\(-1 \* var\(--xs-press-out\)\);/g)?.length, "xs's two ::after insets").toBe(2);
-    for (const m of button.matchAll(/([^{}]+)\{[^{}]*min-(?:block|inline)-size:\s*var\(--touch-min\)/g)) expect([':where(.button:not(.iconOnly, .xs))', ':where(.button.bubble)', '.shrink']).toContain(m[1]!.replace(/\/\*[\s\S]*?\*\//g, '').trim());
+    for (const m of button.matchAll(/([^{}]+)\{[^{}]*min-(?:block|inline)-size:\s*var\(--touch-min\)/g)) expect([':where(.button:not(.iconOnly, .xs))', ':where(.button.bubble)', ':where(.button:not(.iconOnly, .xs, .bubble, [data-words]))', '.shrink']).toContain(m[1]!.replace(/\/\*[\s\S]*?\*\//g, '').trim());
+  });
+
+  it('a button without words is --touch-min wide on a coarse pointer: its rule stands after the whole-words width, which would win otherwise', () => {
+    const at = button.indexOf(':where(.button:not(.iconOnly, .xs, .bubble, [data-words]))');
+    expect(at).toBeGreaterThan(button.indexOf('\n:where(.button:not(.iconOnly, .bubble))'));
+    expect(insideCoarse(button, at)).toBe(true);
   });
 
   it('a strip button pads --sp-3 a side and has the label floor for that padding, so a one-letter strip button is 44 wide on a coarse pointer', () => {
@@ -155,7 +166,8 @@ describe('who takes the touch minimum', () => {
 
   it("a button's height is its plate height, floored by the Button itself on a coarse pointer: no height formula, no request knob", () => {
     const base = button.match(/(?:^|\n)\.button\s*\{([^}]*)\}/)![1]!;
-    expect(base).toMatch(/block-size:\s*var\(--plate-h\);/);
+    const words = /(?:^|\n):where\(\.button:not\(\.iconOnly, \.bubble\)\)\s*\{([^}]*)\}/.exec(button)![1]!;
+    expect(words).toMatch(/min-block-size:\s*var\(--plate-h\);/);
     expect(base).toMatch(/--plate-h:\s*var\(--group-control-h, var\(--btn-h\)\);/);
     expect(block(tokens, ':root').get('--btn-h')).toBe('var(--ctl-h)');
     // The size tokens are fine-pointer heights that no pointer rule changes; the retired knobs are gone.
@@ -175,11 +187,12 @@ describe('who takes the touch minimum', () => {
     expect(rule![1]).toMatch(/min-inline-size:\s*var\(--touch-min\)/);
   });
 
-  it('a stacked PageHeader keeps the minimum for its word buttons (its own min-width 0 would drop it), coarse only', () => {
+  it('a narrow PageHeader keeps the minimum for its word buttons (its own min-inline-size 0 would drop it), coarse only', () => {
     const header = read('layouts/PageHeader.module.css');
-    const rule = header.match(/\.stacked \.actions > :is\(\[data-variant\], \[data-text-button\]\)\s*\{([^}]*)\}/);
-    expect(rule, 'the stacked word-button rule').not.toBeNull();
-    expect(rule![1]).toMatch(/min-width:\s*min\(var\(--touch-min\), 100%\)/);
+    expect(header, 'the narrow row lets its actions shrink').toMatch(/\n {2}\.actions > \* \{\s*min-inline-size: 0;/);
+    const rule = header.match(/\.actions > :is\(\[data-variant\], \[data-text-button\]\)\s*\{([^}]*)\}/);
+    expect(rule, 'the word-button rule').not.toBeNull();
+    expect(rule![1]).toMatch(/min-inline-size:\s*min\(var\(--touch-min\), 100%\)/);
     expect(insideCoarse(header, rule!.index!)).toBe(true);
   });
 
@@ -205,7 +218,12 @@ describe('who takes the touch minimum', () => {
     expect(insideCoarse(more, coarseRadio!.at)).toBe(true);
     expect(coarseRadio!.body).toMatch(/min-block-size:\s*var\(--touch-min\)/);
     // No hit area outside the box: the toggles grow; none of their parts carries a touch extension, and no raw 44.
-    for (const [name, css] of [['fields', fields], ['more', more]] as const) {
+    // The one pseudo part a toggle draws is the tick of a picked card: 5 by 8 px inside its 16 px dot, no hit area.
+    const TICK = '.radioCard[data-selected] .radioDot::after';
+    const tick = rule(more, TICK);
+    expect(tick, 'the tick of a picked card').not.toBeNull();
+    for (const d of ['inset-block-start: 3px;', 'inset-inline-start: 6px;', 'inline-size: 5px;', 'block-size: 8px;']) expect(tick!.body).toContain(d);
+    for (const [name, css] of [['fields', fields], ['more', more.replace(TICK, '')]] as const) {
       expect(css.match(/\.(?:box|track|thumb|radioDot)::(?:before|after)/g), `${name}: no pseudo hit area on a toggle part`).toBeNull();
       expect(css, name).not.toMatch(/\b44px\b/);
     }

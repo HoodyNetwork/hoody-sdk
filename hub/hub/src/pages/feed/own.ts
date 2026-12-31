@@ -1,31 +1,64 @@
-// What somebody is writing in "In my words", per card: it is still there after a look at a Bot's page or another tab of the
-// right frame, and back. In this tab's memory only, and gone with the account (data.ts dropDecks). What is written in Settings
-// needs no such place: it is saved when one leaves its field.
+// What somebody is writing in an answer field, per card: it is still there after a look at a Bot's page or another tab of the
+// right frame, and back, and gone with the account (data.ts dropDecks). A reload of the tab finds the answer to a card again
+// (core/words.ts), but not the first questions of a Feed, which begin anew then, nor words about one result. What is written in
+// Settings needs no such place: it is saved when one leaves its field.
+import { capture, words } from '@core';
 import type { Making } from './types';
 
 const typed = new Map<string, string>();
+/** The cards whose words of before a reload were looked for: once each. */
+const looked = new Set<string>();
+const placeOf = (card: string): string => `feed:${card}`;
+const listeners = new Set<() => void>();
+export function watchTyped(tell: () => void): () => void {
+  listeners.add(tell);
+  return () => { listeners.delete(tell); };
+}
+
+/** The first answer determines the follow-up questions. They share a prefix so Start over can also clear words left behind by Back. */
+export const beginPrefix = (key: string, bot: string): string => `begin/${JSON.stringify([key, bot])}/`;
+
+/** Whether anything is written there. A field that was emptied again, or opened and left empty, holds nothing. */
+export const isWritten = (prefix: string): boolean => [...typed].some(([key, value]) => key.startsWith(prefix) && value.trim() !== '');
+
+/** Takes away what is written there. The answer brings it back; null: there was nothing. */
+export function takeTyped(prefix: string): (() => void) | null {
+  const had = isWritten(prefix);
+  const saved = [...typed].filter(([key]) => key.startsWith(prefix));
+  for (const [key] of saved) keepTyped(key, null);
+  return had ? () => { for (const [key, value] of saved) keepTyped(key, value); } : null;
+}
 /** Which result of a finished card the open field is about: its number. */
 const about = new Map<string, number>();
 /** Words about a result, by its card and number. They stay when the field is closed, until they were sent. */
 const aside = new Map<string, string>();
 const nameOf = (card: string, point: number): string => JSON.stringify([card, point]);
 
-export const typedFor = (card: string): string | null => typed.get(card) ?? null;
+export function typedFor(card: string): string | null {
+  if (!looked.has(card)) {
+    looked.add(card);
+    const back = typed.has(card) ? undefined : words.wordsKept(capture().account, placeOf(card))?.words;
+    if (back) typed.set(card, back);
+  }
+  return typed.get(card) ?? null;
+}
 export const typedAbout = (card: string): number | undefined => about.get(card);
 /** null: closed or sent, nothing is kept. `point`: the result the words are about. */
 export function keepTyped(card: string, text: string | null, point?: number): void {
   about.delete(card);
-  if (text === null) {
-    typed.delete(card);
-    return;
-  }
-  typed.set(card, text);
-  if (point === undefined) return;
+  if (text === null) typed.delete(card);
+  else typed.set(card, text);
+  looked.add(card);
+  words.keepWords(capture().account, placeOf(card), point === undefined && !card.startsWith('begin/') ? text ?? '' : '');
+  if (card.startsWith('begin/')) for (const tell of listeners) tell();
+  if (text === null || point === undefined) return;
   about.set(card, point);
   aside.set(nameOf(card, point), text);
 }
 /** The field about this result opens, with the words begun there before. */
 export const openTyped = (card: string, point: number): void => keepTyped(card, aside.get(nameOf(card, point)) ?? '', point);
+/** The words are on their way: here they stay until they were taken, and a reload does not find them. Changed after that: `keepTyped` again. */
+export const onTheirWay = (card: string): void => words.dropWords(capture().account, placeOf(card));
 /** The words were taken: nothing of them is kept. */
 export function sentTyped(card: string): void {
   const point = about.get(card);
@@ -39,9 +72,9 @@ export function sentTyped(card: string): void {
 export interface Begun { text: string; making: Making; place: number; sent?: { key: string; known: readonly string[] } }
 const begun = new Map<string, Begun>();
 export const begunFor = (feed: string): Begun | null => begun.get(feed) ?? null;
-export function keepBegun(feed: string, words: Begun | null): void {
-  if (words === null) begun.delete(feed);
-  else begun.set(feed, words);
+export function keepBegun(feed: string, now: Begun | null): void {
+  if (now === null) begun.delete(feed);
+  else begun.set(feed, now);
 }
 
 /** The cards whose sheet has come closer to its gap: it does so once. */
@@ -60,7 +93,7 @@ export const halfOf = (feed: string, point: number): Half | null => {
 export const keepHalf = (feed: string, half: Half): void => { halves.set(feed, half); };
 
 export function forgetTyped(): void {
-  for (const kept of [typed, about, aside, begun, closer, halves]) kept.clear();
+  for (const kept of [typed, looked, about, aside, begun, closer, halves]) kept.clear();
 }
 
 /** What is written on the Map lies here too, by its question behind one name per Feed. This gives the question begun last. */

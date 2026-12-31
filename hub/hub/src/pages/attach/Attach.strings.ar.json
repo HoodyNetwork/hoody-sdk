@@ -1,7 +1,7 @@
 {
   "conv.add.attach": "أرفق",
   "conv.add.computer.title": "إرفاق ملفات من جهاز كمبيوتر",
-  "conv.add.computer.note": "يقرأ كل ملف مرة واحدة ويضاف إلى هذه الرسالة. لا يرسل شيء بعد. يمكنك إرفاق صور بحجم يصل إلى {{img}} وملفات نصية بعدد أقصاه {{texts}} وحجم {{text}} لكل ملف.",
+  "conv.add.computer.note": "لم يُرسل شيء بعد. صور بحجم يصل إلى {{img}}، وملفات نصية بعدد أقصاه {{texts}} وحجم {{text}} لكل ملف.",
   "conv.add.computer.chatFolder": "مجلد هذه الدردشة",
   "conv.add.computer.why.folder": "أصبح {{name}} مجلدا. اختر ملفا منه.",
   "conv.add.computer.why.missing": "لم يعد {{name}} في ذلك المجلد.",
@@ -47,6 +47,7 @@
   "conv.add.notes.unread_few": "تعذرت قراءة ملاحظات {{count}} أجهزة كمبيوتر قيد التشغيل.",
   "conv.add.notes.unread_many": "تعذرت قراءة ملاحظات {{count}} جهاز كمبيوتر قيد التشغيل.",
   "conv.add.notes.unread_other": "تعذرت قراءة الملاحظات من بعض الأجهزة قيد التشغيل. عددها: {{count}}.",
+  "conv.add.notes.unreadOn": "تعذرت قراءة الملاحظات على {{computer}}.",
   "conv.add.notes.retry": "حاول مجددًا",
   "conv.add.notes.failed": "تعذرت قراءة ملاحظة، فلم يرفق شيء.",
   "conv.add.url.title": "إرفاق صفحة ويب",

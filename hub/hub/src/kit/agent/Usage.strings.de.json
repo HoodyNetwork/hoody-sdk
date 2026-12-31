@@ -21,6 +21,7 @@
   "cache.pct": "{{pct}} % der Prompt-Token",
   "cost.atLeast": "Mindestens {{cost}}",
   "model.title": "Nach Modell",
+  "model.table": "Modellanfragen, Tokens und Kosten",
   "model.col.model": "Modell",
   "model.col.requests": "Anfragen",
   "model.col.tokens": "Token rein/raus",
@@ -61,6 +62,5 @@
   "speech_one": "Sprache: {{count}} Aufruf, {{cost}}",
   "speech_other": "Sprache: {{count}} Aufrufe, {{cost}}",
   "side_one": "Nebenfragen: {{count}} Aufruf, {{cost}}",
-  "side_other": "Nebenfragen: {{count}} Aufrufe, {{cost}}",
-  "model.table": "Modellanfragen, Tokens und Kosten"
+  "side_other": "Nebenfragen: {{count}} Aufrufe, {{cost}}"
 }

@@ -1,6 +1,9 @@
 // Vitest: a row's Restart promises a new access code only to an app that asks for one. A terminal app such as htop
 // has no code: its menu entry is plain Restart. JupyterLab asks for a code: its entry says Restart gets a new one.
-import { renderPage, screen, userEvent, within } from '@app/testing';
+import { screen, userEvent, within, renderPage as renderAny } from '@app/testing';
+import { onMany } from './launch/renderMany';
+
+const renderPage = onMany(renderAny);
 import { describe, expect, it } from 'vitest';
 import { harness as page } from './launch/harness';
 import strings from './strings.en.json';

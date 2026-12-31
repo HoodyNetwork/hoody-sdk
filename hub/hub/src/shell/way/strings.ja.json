@@ -1,0 +1,16 @@
+{
+  "back": "{{name}}に戻る",
+  "forward": "{{name}}に進む",
+  "hint": "{{name}}に戻ります。長押しすると最近の場所を表示します。",
+  "list": "前にいた場所",
+  "open": "最近の場所を表示",
+  "program.terminal": "{{computer}}のターミナル",
+  "program.display": "{{computer}}のデスクトップ",
+  "program.other": "{{computer}}のプログラム",
+  "said.computer": "{{computer}}に戻りました。",
+  "said.realm": "{{realm}}に戻りました。",
+  "said.both": "{{realm}}の{{computer}}に戻りました。",
+  "realm.all": "すべてのレルム",
+  "realm.every": "すべてのレルム",
+  "computer.every": "すべてのコンピューター"
+}

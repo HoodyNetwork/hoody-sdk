@@ -87,13 +87,13 @@ describe('CommandPalette Enter', () => {
     expect(navigate.mock.calls[0]?.[0]).toMatchObject({ href: '/ai?section=spending' });
   });
 
-  it('an empty field has no active row', async () => {
+  it('a field emptied again: at most the first row is active, never one of the typed list', async () => {
     await open();
     await userEvent.keyboard('S{Backspace}');
-    expect(active()).toBeNull();
+    expect([null, screen.getAllByRole('menuitem')[0]!.id]).toContain(active());
   });
 
-  it('a palette closed and opened again starts on an empty field with every row', async () => {
+  it('a palette closed and opened again starts on an empty field, without the rows of the last search', async () => {
     let setOpen: (v: boolean) => void = () => {};
     function Host() {
       const [isOpen, set] = useState(true);
@@ -114,6 +114,9 @@ describe('CommandPalette Enter', () => {
     act(() => setOpen(false));
     act(() => setOpen(true));
     expect(screen.getByRole('searchbox')).toHaveValue('');
-    expect(screen.getByRole('menuitem', { name: 'Other' })).toBeTruthy();
+    expect(screen.queryByRole('menuitem', { name: /^Spend/ })).toBeNull();
+    await userEvent.click(screen.getByRole('searchbox'));
+    await userEvent.keyboard('Other');
+    expect(screen.getAllByRole('menuitem', { name: /^Other/ }).length).toBeGreaterThan(0);
   });
 });

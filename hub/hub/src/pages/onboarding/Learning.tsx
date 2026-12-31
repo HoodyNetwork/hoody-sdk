@@ -1,6 +1,7 @@
 // Onboarding tour cards and optional questions section.
 import { useEffect, useId, useRef, useState } from 'react';
 import { ActionCards, Button, Heading, Meter, Row, RowNote, Stack, Widget, motionOff, useNow, usePerf, useStrings, type ActionCard } from '@kit';
+import { Area } from '@kit/look';
 import { hostEnv } from '@core';
 import type { AnswersLine, AskBlock } from './askCard';
 import strings from './strings.en.json';
@@ -42,25 +43,32 @@ export function Tour({ topics, page, onPage }: { topics: ActionCard[]; page: num
   const runs = playing && !still;
   const turn = () => onPage(1 - page);
   const cards = topics.slice(page * 4, page * 4 + 4);
+  const turns = (
+    <Row wrap align="center">
+      {runs && <TurnBar key={page} label={t('tour.next')} held={over || inside} onTurn={turn} />}
+      {!still && (
+        <Button size="sm" variant="ghost" icon={playing ? 'pause' : 'play'} onPress={() => { if (!playing) turn(); setPlaying(!playing); }}>
+          {t(playing ? 'tour.pause' : 'tour.play')}
+        </Button>
+      )}
+      <Button size="sm" chip={page ? false : undefined} icon={page ? 'arrow-left' : undefined} iconEnd={page ? undefined : 'arrow-right'} onPress={() => { turn(); setPlaying(false); }}>
+        {t(page ? 'tour.previous' : 'tour.more')}
+      </Button>
+    </Row>
+  );
+  const list = (
+    <div className={`${s.tasks} ${s.topics}`} data-tour-topics="" onPointerEnter={() => setOver(true)} onPointerLeave={() => setOver(false)} onFocus={() => setInside(true)} onBlur={() => setInside(false)}>
+      <ActionCards label={t('cards.label')} cards={cards} equal />
+    </div>
+  );
+  if (hostEnv().browserPage === true) return <Area title={t('cards.label')} sign="book" action={turns}>{list}</Area>;
   return (
     <Stack gap={3}>
       <Row justify="between" wrap>
-        <Heading>{t('cards.label')}</Heading>
-        <Row wrap align="center">
-          {runs && <TurnBar key={page} label={t('tour.next')} held={over || inside} onTurn={turn} />}
-          {!still && (
-            <Button size="sm" variant="ghost" icon={playing ? 'pause' : 'play'} onPress={() => { if (!playing) turn(); setPlaying(!playing); }}>
-              {t(playing ? 'tour.pause' : 'tour.play')}
-            </Button>
-          )}
-          <Button size="sm" chip={page ? false : undefined} icon={page ? 'arrow-left' : undefined} iconEnd={page ? undefined : 'arrow-right'} onPress={() => { turn(); setPlaying(false); }}>
-            {t(page ? 'tour.previous' : 'tour.more')}
-          </Button>
-        </Row>
+        <Heading sign={{ pixel: 'book' }}>{t('cards.label')}</Heading>
+        {turns}
       </Row>
-      <div data-tour-topics="" onPointerEnter={() => setOver(true)} onPointerLeave={() => setOver(false)} onFocus={() => setInside(true)} onBlur={() => setInside(false)}>
-        <ActionCards label={t('cards.label')} cards={cards} equal />
-      </div>
+      {list}
     </Stack>
   );
 }
@@ -81,7 +89,7 @@ function Question({ ask }: { ask: AskBlock }) {
       <Stack gap={3}>
         <Stack gap={1}>
           <RowNote>{ask.place}</RowNote>
-          <Heading id={title}>{ask.title}</Heading>
+          <Heading id={title} sign={{ pixel: 'chat' }}>{ask.title}</Heading>
           {ask.hint && <div id={hint}><RowNote>{ask.hint}</RowNote></div>}
         </Stack>
         {ask.children({ title, hint: ask.hint ? hint : undefined })}
@@ -93,15 +101,15 @@ function Question({ ask }: { ask: AskBlock }) {
 }
 
 /** Optional onboarding questions card and saved answers summary. */
-export function Questions({ ask, answers }: { ask?: AskBlock; answers?: AnswersLine }) {
+export function Questions({ ask, answers, inline }: { ask?: AskBlock; answers?: AnswersLine; inline?: boolean }) {
   if (!ask && !answers) return null;
-  return (
-    <Widget size="l" fit tall>
+  const content = (
+    <>
       {ask && <Question ask={ask} />}
       {answers && (
         <div data-load-answers="">
           <Stack gap={3}>
-            <Row justify="between" wrap><Heading>{answers.label}</Heading>{answers.edit}</Row>
+            <Row justify="between" wrap><Heading sign={{ pixel: 'list' }}>{answers.label}</Heading>{answers.edit}</Row>
             {answers.rows ? (
               <Row gap={4} wrap>
                 {answers.rows.map((row) => (
@@ -117,6 +125,7 @@ export function Questions({ ask, answers }: { ask?: AskBlock; answers?: AnswersL
           </Stack>
         </div>
       )}
-    </Widget>
+    </>
   );
+  return inline ? content : <Widget size="l" fit tall>{content}</Widget>;
 }

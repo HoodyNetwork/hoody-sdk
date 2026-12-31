@@ -12,6 +12,7 @@ import type { ReactNode } from 'react';
 import { RouterProvider } from 'react-aria-components';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PageManifest } from '@kit/page';
+import type * as Core from '@core';
 import type * as CoreShell from '@core/shell';
 
 const eng = vi.hoisted(() => ({
@@ -25,7 +26,10 @@ const eng = vi.hoisted(() => ({
   setLocked(v: boolean) { this.locked = v; for (const l of [...this.lockListeners]) l(); },
 }));
 
-vi.mock('@core', () => ({ useCan: () => true, useCore: () => ({ identity: null }) }));
+vi.mock('@core', async (orig) => {
+  const real = await orig<typeof Core>();
+  return { ...real, useCan: () => true, useCore: () => ({ ...real.useCore(), identity: null }) };
+});
 vi.mock('@core/shell', async (orig) => {
   const real = await orig<typeof CoreShell>();
   const { useSyncExternalStore } = await import('react');
@@ -41,6 +45,7 @@ vi.mock('@core/shell', async (orig) => {
   };
 });
 
+import barStrings from './bar/strings.en.json';
 import { CommandPalette } from './CommandPalette';
 import { ShellDataProvider } from './context';
 import { useGlobalKeys } from './keys';
@@ -159,6 +164,8 @@ describe('Lock now', () => {
       render(<TanRouter router={router} />);
       await router.load();
     });
+    // The commands stand in the part "Pages and settings".
+    if (isOpen) await act(async () => { fireEvent.click(screen.getByText(barStrings['find.scope.pages'])); });
     return onOpenChange;
   }
 

@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { GateCard, type CardProps, type GateView } from './GateCard';
+import { openMore } from './slim/openMore.testing';
 import strings from './Conversation.strings.en.json';
 import kit from '../strings.en.json';
 import { HUB_LANGUAGE_KEY } from '../lang';
@@ -72,6 +73,7 @@ describe('GateCard: Y and N answer only with focus inside the card', () => {
   it('Y and N typed into the reason field are text, not decisions', () => {
     const p = props({});
     render(<GateCard {...p} />);
+    openMore();
     fireEvent.click(screen.getByRole('button', { name: strings['agent.addReason'] }));
     fireEvent.keyDown(screen.getByRole('textbox'), { key: 'y' });
     expect(p.onDecide).not.toHaveBeenCalled();
@@ -368,6 +370,7 @@ describe('GateCard: keys, arrival focus and the reason field', () => {
   it('Y and N count only on Allow once and Deny: not on the command\'s Copy, on Add a reason or on any other control of the card', () => {
     const p = props({ gate: { ...gate, tool: 'bash', params: { command: 'rm -rf build' }, offerSession: true } });
     const { container } = render(<GateCard {...p} />);
+    openMore();
     const deny = screen.getByRole('button', { name: new RegExp(`^${strings['agent.deny']}`) });
     const others = Array.from(container.querySelectorAll<HTMLElement>('button, a[href], input')).filter((el) => el !== allow() && el !== deny);
     expect(others.length).toBeGreaterThan(2);
@@ -389,6 +392,7 @@ describe('GateCard: keys, arrival focus and the reason field', () => {
   it('Add a reason moves focus into the reason field, which Deny then sends', async () => {
     const p = props({});
     render(<GateCard {...p} />);
+    openMore();
     fireEvent.click(screen.getByRole('button', { name: strings['agent.addReason'] }));
     const field = screen.getByRole('textbox', { name: strings['agent.reason'] });
     await waitFor(() => expect(document.activeElement).toBe(field));
@@ -491,6 +495,7 @@ describe('GateCard: focus stays on the pressed decision while it is pending', ()
   it('Deny pressed: while its decision is pending it keeps focus and the other choices are disabled', () => {
     const p = props({ gate: { ...gate, offerSession: true } });
     const { rerender } = render(<GateCard {...p} />);
+    openMore();
     const deny = () => screen.getByRole('button', { name: new RegExp(strings['agent.deny']) }) as HTMLButtonElement;
     deny().focus();
     fireEvent.click(deny());
@@ -532,7 +537,7 @@ describe('GateCard: saving a workflow reads as that', () => {
   ] } } };
   it('says what it does, that it replaces nothing, that saving does not run it, and each step, above the JSON', () => {
     render(<GateCard {...props({ gate: save })} />);
-    expect(screen.getByText(strings['agent.act.workflow'])).toBeTruthy();
+    expect(screen.getByRole('heading', { name: `${strings['agent.act.workflow']}?` })).toBeTruthy();
     expect(screen.getByText('billing')).toBeTruthy();
     expect(screen.getByText('Run the checks')).toBeTruthy();
     expect(screen.getByText(strings['agent.workflow.new'])).toBeTruthy();
@@ -583,7 +588,7 @@ describe('GateCard: saving a workflow reads as that', () => {
   it('a save it cannot read still says what it is, and still decides', () => {
     const p = props({ gate: { ...save, params: { name: 'b', definition: { steps: 'odd' } } } });
     render(<GateCard {...p} />);
-    expect(screen.getByText(strings['agent.act.workflow'])).toBeTruthy();
+    expect(screen.getByRole('heading', { name: `${strings['agent.act.workflow']}?` })).toBeTruthy();
     expect(screen.queryByText(strings['agent.workflow.noRun'])).toBeNull();
     fireEvent.click(allow());
     expect(p.onDecide).toHaveBeenCalledWith('once');
@@ -656,7 +661,7 @@ describe('GateCard: saving a workflow reads as that', () => {
   });
   it('another tool is still a tool', () => {
     render(<GateCard {...props({ gate: { ...save, tool: 'read_workflow' } })} />);
-    expect(screen.getByText(strings['agent.act.tool'])).toBeTruthy();
-    expect(screen.queryByText(strings['agent.act.workflow'])).toBeNull();
+    expect(screen.getByRole('heading', { name: `${strings['agent.act.tool']}?` })).toBeTruthy();
+    expect(screen.queryByText(`${strings['agent.act.workflow']}?`)).toBeNull();
   });
 });

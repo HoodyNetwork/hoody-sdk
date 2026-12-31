@@ -126,17 +126,27 @@ describe('agent scope: the named agent URL and the transport', () => {
     expect(buildPortUrl(p, c, 'terminal', 15001)).toBe(`https://${p.id}-${c.id}-t-15001.s.${PROXY}`);
     expect(buildPortUrl(p, c, 'terminal', 9999)).toBe(`https://${p.id}-${c.id}-terminal-9999.s.${PROXY}`);
   });
-  it('credentials omitted (the browser never asks for a login by itself); no Authorization or X-Hoody-* header; no-store; redirects not followed', async () => {
+  it('credentials omitted (the browser never asks for a login by itself); no Authorization or X-Hoody-* header; redirects not followed', async () => {
     boot({ realm: R1 });
     let init: RequestInit | undefined;
     const real = globalThis.fetch;
     globalThis.fetch = ((u: string, i: RequestInit) => { init = i; return real(u, i); }) as typeof fetch;
     await api(opRoute('POST', '/bots'), { body: { x: 1 } });
     expect(init?.credentials).toBe('omit');
-    expect(init?.cache).toBe('no-store');
     expect(init?.redirect).toBe('manual');
     const names = Object.keys(init?.headers as object).map((k) => k.toLowerCase());
     expect(names.filter((k) => k === 'authorization' || k.startsWith('x-hoody-'))).toEqual([]);
+  });
+  it('a change, with or without a body, leaves the cache mode at its default, so the browser keeps the preflight; every read is no-store', async () => {
+    boot({ realm: R1 });
+    const modes: Array<[string | undefined, RequestCache | undefined]> = [];
+    const real = globalThis.fetch;
+    globalThis.fetch = ((u: string, i: RequestInit) => { modes.push([i.method, i.cache]); return real(u, i); }) as typeof fetch;
+    await api(opRoute('POST', '/bots'), { body: { x: 1 } });
+    await api(opRoute('POST', '/bots'));
+    await api(opRoute('DELETE', '/bots/:id'), { params: { id: 'b1' } });
+    await api(opRoute('GET', '/bots'));
+    expect(modes).toEqual([['POST', 'default'], ['POST', 'default'], ['DELETE', 'default'], ['GET', 'no-store']]);
   });
   it('GET /bots?realm=all falls back once to the plain listing on 400 realm_scope_unsupported', async () => {
     boot({ realm: 'all' });

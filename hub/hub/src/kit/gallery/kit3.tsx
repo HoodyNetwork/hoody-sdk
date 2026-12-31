@@ -17,6 +17,7 @@ import { GlancePieces } from './glance';
 import { WorkCellsPieces } from './workCells';
 import { LedgerPieces } from './ledger';
 import { PurchasePieces } from './purchase';
+import { DiagramSpecimen } from './diagram';
 import { DraftyPieces } from './drafty';
 import { IpInfoPieces } from './ipInfo';
 import { ComputerPickerPieces } from './computerPicker';
@@ -53,10 +54,10 @@ import s from './kit3.module.css';
 // PathField's made-up folders (gallery only), read after a short wait like a computer's folder.
 const TREE: Record<string, PathEntry[]> = {
   '': [{ name: 'projects', dir: true }, { name: 'notes.md', dir: false }, { name: '.config', dir: true }],
-  'projects/': [{ name: 'shop', dir: true }, { name: 'blog', dir: true }, { name: 'README.md', dir: false }],
-  'projects/shop/': [{ name: 'src', dir: true }, { name: 'package.json', dir: false }],
+  'projects/': [{ name: 'my-app', dir: true }, { name: 'blog', dir: true }, { name: 'README.md', dir: false }],
+  'projects/my-app/': [{ name: 'src', dir: true }, { name: 'package.json', dir: false }],
   'projects/blog/': [],
-  'projects/shop/src/': [{ name: 'index.ts', dir: false }],
+  'projects/my-app/src/': [{ name: 'index.ts', dir: false }],
   '.config/': [{ name: 'hoody', dir: true }],
   '.config/hoody/': [],
 };
@@ -80,7 +81,7 @@ function useSampleReads(broken = false): PathReads {
 function PathSpecimen() {
   const t = useKit3Strings();
   const [folder, setFolder] = useState('projects/');
-  const [file, setFile] = useState('projects/shop/missing.ts');
+  const [file, setFile] = useState('projects/my-app/missing.ts');
   const [bad, setBad] = useState('');
   const folders = useSampleReads();
   const files = useSampleReads();
@@ -287,6 +288,8 @@ export function Kit3Pieces() {
       <AnatomySection id="node-link" title={t('nodelink.title')}>
         {/* NodeLink: an entity with more links than the drawing holds (the over-limit line), and a long name. Press a neighbour to move. */}
         <div data-gallery="node-link"><NodeLinkSpecimen /></div>
+        {/* Diagram: a box and what hangs on it, each in another state. */}
+        <div data-gallery="diagram"><DiagramSpecimen /></div>
       </AnatomySection>
       <AnatomySection id="problem-list" title={t('problems.title')}>
         {/* ProblemList: a code check's diagnostics; with onJump each row with a line is a press, without it plain rows. */}

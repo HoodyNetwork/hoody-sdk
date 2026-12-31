@@ -6,9 +6,14 @@ import { act, renderPage, render, screen, userEvent, waitFor, within } from '@ap
 import { useState } from 'react';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { ROUTES, channelChangeCall, channelOf, registerTargets, type Change, type Channel, type ChannelChange, type ChannelSettings, type ChannelVars, type ChatRow } from './data';
+import { openPart, openPlace, openSetting } from './chatApp.testing';
 import { ChatsSection as ChatsBody } from './parts/ChatChats';
 import { emptyDraft as noDraft } from './parts/ChatSettings';
+import cardWords from './parts/apps/apps.strings.en.json';
+import guide from './parts/apps/guide.strings.en.json';
+import pages from './parts/apps/pages.strings.en.json';
 import openWords from './parts/ChatOpen.strings.en.json';
+import calmWords from './parts/ChatSettings.strings.en.json';
 import { AllAppsSettings, ChangeFailed, ChannelSettingsSection, draftDirty, emptyDraft, refusalDetail, useSettingsSave } from './parts/ChatSettings';
 import page from './page';
 import { mount } from './routed';
@@ -35,7 +40,7 @@ const tableRow = (n: number): HTMLElement => within(screen.getByRole('table')).g
 const KEY = 'c-atlas~a1b2c3d4e5f60718293a4b5c~chief';
 const open = async (state: string | undefined, app = 'ch-tg') => {
   await renderPage(page, { state, path: `/bots?sel=${encodeURIComponent(KEY)}&tab=apps&app=${app}` });
-  await userEvent.click(await screen.findByRole('button', { name: strings['chan.rail.settings'] }));
+  await openPart('settings');
 };
 
 const eff = (e: Record<string, [unknown, string]>) => Object.fromEntries(Object.entries(e).map(([k, [value, source]]) => [k, { value, source }]));
@@ -83,7 +88,13 @@ function Section({ ch, change }: { ch: Channel; change: Change<ChannelChange, Ch
 }
 const save = () => screen.getByRole('button', { name: strings['set.save'] });
 const querySave = () => screen.queryByRole('button', { name: strings['set.save'] });
-const openPushEvents = async () => userEvent.click(screen.getByRole('button', { name: /^\d+ of \d+ on$/ }));
+/** A setting is one closed row that says its name and its value; the main ones stand first. */
+const closedRow = (label: string) => screen.getAllByRole('button').find((b) => b.hasAttribute('aria-expanded') && b.querySelector(':scope > span')?.textContent === label) as HTMLElement;
+const rowNamed = (n: string) => closedRow(strings[`set.n.${n}` as keyof typeof strings]);
+/** The part of an opened row that holds its control. */
+const bodyOf = (n: string) => document.getElementById(rowNamed(n).getAttribute('aria-controls') ?? '') as HTMLElement;
+const openRow = async (n: string) => { if (rowNamed(n).getAttribute('aria-expanded') !== 'true') await userEvent.click(rowNamed(n)); };
+const openPushEvents = async () => openRow('push_events');
 const openChatSettings = async (row: HTMLElement) => {
   await userEvent.click(within(row).getByRole('button', { name: 'Row actions' }));
   await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['set.chat.open']}`) }));
@@ -91,16 +102,20 @@ const openChatSettings = async (row: HTMLElement) => {
 /** Settings for all chat apps is an item of the Apps head menu. */
 const openAllApps = async () => {
   const head = (await screen.findByRole('heading', { name: strings['chan.title'] })).closest('header') as HTMLElement;
-  await userEvent.click(within(head).getByRole('button', { name: 'More actions' }));
+  await userEvent.click(within(head).getByRole('button', { name: cardWords.menuAll }));
   await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['set.bot.open']}`) }));
 };
-/** Support chat's row has a fix inline (the privacy note), so its Manage is in the row menu. */
-const manageSupport = async () => {
-  const row = await screen.findByRole('row', { name: /Support chat/ });
-  await userEvent.click(within(row).getByRole('button', { name: 'Row actions' }));
-  await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['chan.manage']}`) }));
+/** Support chat's card opens its window; openPart goes on from wherever it opened. */
+const manageSupport = async () => { await userEvent.click(await screen.findByRole('button', { name: /: Support chat$/ })); };
+/** A new chat app up to its token. */
+const toToken = async () => {
+  await userEvent.click(await screen.findByRole('button', { name: /^Telegram/ }));
+  await userEvent.click(await screen.findByRole('button', { name: guide['telegram.make.next'] }));
 };
-const openAll = async () => userEvent.click(screen.getByRole('button', { name: new RegExp(strings['set.all']) }));
+/** A group of All settings is a closed row too; in it, one setting. */
+const groupNamed = (g: string) => closedRow(strings[`set.g.${g}` as keyof typeof strings]);
+const openGroup = async (g: string) => { await waitFor(() => expect(groupNamed(g)).toBeDefined()); await userEvent.click(groupNamed(g)); };
+const openAll = async (n = 'max_parts', g = 'Format') => { await openGroup(g); await openRow(n); };
 
 type Seen = { method: string; path: string; body: unknown };
 function capture(route: (typeof ROUTES)[keyof typeof ROUTES]): Seen[] {
@@ -153,9 +168,12 @@ describe('the Bot-wide settings', () => {
     render(<AllAppsSettings settings={botView} change={change} />);
     await userEvent.click(screen.getByRole('button', { name: strings['set.bot.open'] }));
     const dlg = within(await screen.findByRole('dialog', { name: strings['set.bot.title'] }));
+    await openGroup('Advanced');
+    await openRow('hide_secrets');
+    expect(within(bodyOf('hide_secrets')).getByText(strings['set.readOnlyCli'])).toBeInTheDocument();
+    expect(rowNamed('max_channels')).toHaveTextContent(/4$/);
+    await openRow('max_channels');
     expect(dlg.getByRole('textbox', { name: new RegExp(strings['set.n.max_channels']) })).toHaveValue('4');
-    const hide = dlg.getByText(strings['set.n.hide_secrets']).closest('[data-sg-row]') as HTMLElement;
-    expect(within(hide).getByText(strings['set.readOnlyCli'])).toBeInTheDocument();
     expect(dlg.queryByText(strings['set.n.dm_policy'])).toBeNull();
     const primary = dlg.getByRole('button', { name: strings['set.save'] });
     expect(primary).toBeDisabled();
@@ -172,30 +190,30 @@ describe('what the form shows', () => {
   it('the main controls show the values in force, in words', async () => {
     const { change } = stub();
     render(<Section ch={channel} change={change} />);
-    expect(screen.getByRole('button', { name: new RegExp(strings['set.n.dm_policy']) })).toHaveTextContent(strings['set.v.dm_policy.owner']);
-    expect(screen.getByRole('button', { name: new RegExp(strings['set.n.gate_deciders']) })).toHaveTextContent(strings['set.v.gate_deciders.named']);
+    expect(rowNamed('dm_policy')).toHaveTextContent(strings['set.v.dm_policy.owner']);
+    expect(rowNamed('gate_deciders')).toHaveTextContent(strings['set.v.gate_deciders.named']);
     await openPushEvents();
     expect(screen.getByRole('checkbox', { name: strings['set.v.push_events.report'] })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: strings['set.v.push_events.gate'] })).not.toBeChecked();
   });
 
-  it('says where a value comes from, and offers the default only for one set here', async () => {
+  it('offers the default only for a value set here, which says where it comes from', async () => {
     const { change } = stub();
     render(<Section ch={channel} change={change} />);
-    const decider = screen.getByText(strings['set.n.gate_deciders']).closest('[data-sg-row]') as HTMLElement;
-    expect(within(decider).getByText(strings['set.from.channel'])).toBeInTheDocument();
-    expect(within(decider).getByRole('button', { name: strings['set.reset'] })).toBeInTheDocument();
-    const dm = screen.getByText(strings['set.n.dm_policy']).closest('[data-sg-row]') as HTMLElement;
-    expect(within(dm).getByText(strings['set.from.default'])).toBeInTheDocument();
-    expect(within(dm).queryByRole('button', { name: strings['set.reset'] })).toBeNull();
+    await openRow('gate_deciders');
+    expect(within(bodyOf('gate_deciders')).getByRole('button', { name: strings['set.reset'] })).toBeInTheDocument();
+    await openRow('dm_policy');
+    expect(within(bodyOf('dm_policy')).queryByRole('button', { name: strings['set.reset'] })).toBeNull();
+    // One row is open at a time.
+    expect(rowNamed('gate_deciders')).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('direct messages open to anyone: the row says what a stranger can do, as soon as it is picked and while it is in force', async () => {
     const { calls, change } = stub();
     const { unmount } = render(<Section ch={channel} change={change} />);
-    const row = () => screen.getByText(strings['set.n.dm_policy']).closest('[data-sg-row]') as HTMLElement;
     const pick = async (value: 'owner' | 'allowlist' | 'pairing' | 'open') => {
-      await userEvent.click(within(row()).getByRole('button', { name: new RegExp(strings['set.n.dm_policy']) }));
+      await openRow('dm_policy');
+      await userEvent.click(within(bodyOf('dm_policy')).getByRole('button', { name: new RegExp(strings['set.n.dm_policy']) }));
       await userEvent.click(await screen.findByRole('option', { name: strings[`set.v.dm_policy.${value}`] }));
     };
     expect(screen.queryByText(openWords.warn)).toBeNull();
@@ -204,7 +222,10 @@ describe('what the form shows', () => {
       expect(screen.queryByText(openWords.warn)).toBeNull();
     }
     await pick('open');
-    expect(within(row()).getByText(openWords.warn)).toBeInTheDocument();
+    expect(screen.getAllByText(openWords.warn)).toHaveLength(1);
+    // It stands under the row, so closing the row does not hide it.
+    await userEvent.click(rowNamed('dm_policy'));
+    expect(rowNamed('dm_policy')).toHaveAttribute('aria-expanded', 'false');
     expect(screen.getAllByText(openWords.warn)).toHaveLength(1);
     expect(calls).toHaveLength(0);
     await pick('owner');
@@ -213,7 +234,26 @@ describe('what the form shows', () => {
 
     const inForce: Channel = { ...channel, view: { ...channel.view, effective: { ...channel.view.effective, dm_policy: { value: 'open', source: 'channel' } } } };
     render(<Section ch={inForce} change={change} />);
-    expect(within(row()).getByText(openWords.warn)).toBeInTheDocument();
+    expect(rowNamed('dm_policy')).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByText(openWords.warn)).toBeInTheDocument();
+  });
+
+  it('any group chat: the row says it too, and with direct messages open as well it stands there once', async () => {
+    const { change } = stub();
+    const pick = async (name: 'dm_policy' | 'group_mode', option: string) => {
+      await openRow(name);
+      await userEvent.click(within(bodyOf(name)).getByRole('button', { name: new RegExp(strings[`set.n.${name}`]) }));
+      await userEvent.click(await screen.findByRole('option', { name: option }));
+    };
+    render(<Section ch={channel} change={change} />);
+    await pick('group_mode', strings['set.v.group_mode.allowlist']);
+    expect(screen.queryByText(openWords.warn)).toBeNull();
+    await pick('group_mode', strings['set.v.group_mode.open']);
+    expect(screen.getAllByText(openWords.warn)).toHaveLength(1);
+    await pick('dm_policy', strings['set.v.dm_policy.open']);
+    expect(screen.getAllByText(openWords.warn)).toHaveLength(1);
+    // It moved up, to the first of the two rows.
+    expect(screen.getByText(openWords.warn).compareDocumentPosition(rowNamed('group_mode')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('All settings lists the rest by group, with read-only rows marked and the agent notes beside their setting', async () => {
@@ -221,19 +261,20 @@ describe('what the form shows', () => {
     render(<Section ch={channel} change={change} />);
     await openAll();
     expect(screen.getByRole('group', { name: strings['set.g.Format'] })).toBeInTheDocument();
-    const hide = screen.getByText(strings['set.n.hide_secrets']).closest('[data-sg-row]') as HTMLElement;
-    expect(within(hide).getByText(strings['set.readOnlyCli'])).toBeInTheDocument();
-    expect(within(hide).queryByRole('switch')).toBeNull();
-    const mention = screen.getByText(strings['set.n.mention_only']).closest('[data-sg-row]') as HTMLElement;
-    // The note is the row's help: the switch is described by it, and the app it names carries its mark.
-    // Read through aria-describedby's text: the note holds the @BotFather link, and jsdom (no layout) computes a link as a
-    // block, so the computed description would read "@BotFather ," where a browser reads "@BotFather,".
-    const sw = within(mention).getByRole('switch');
-    const described = (sw.getAttribute('aria-describedby') ?? '').split(/\s+/).map((id) => document.getElementById(id)?.textContent ?? '').join(' ');
-    expect(described).toContain(named(strings['set.note.telegram_privacy_on']));
-    expect(markOf(mention, 'telegram')).not.toBeNull();
-    // The note names @BotFather as a link to its chat.
-    expect(within(mention).getByRole('link', { name: '@BotFather' })).toHaveAttribute('href', 'https://t.me/BotFather');
+    await openAll('hide_secrets', 'Advanced');
+    expect(within(bodyOf('hide_secrets')).getByText(strings['set.readOnlyCli'])).toBeInTheDocument();
+    expect(within(bodyOf('hide_secrets')).queryByRole('switch')).toBeNull();
+    // A closed group with a warning in it says to look.
+    expect(groupNamed('Access')).toHaveTextContent(calmWords.look);
+    await openGroup('Access');
+    // The note stands under the closed row, the app it names carries its mark, and @BotFather is a link to its chat.
+    const access = screen.getByRole('group', { name: strings['set.g.Access'] });
+    expect(rowNamed('mention_only')).toHaveAttribute('aria-expanded', 'false');
+    expect(access.textContent).toContain(named(strings['set.note.telegram_privacy_on']));
+    expect(markOf(access, 'telegram')).not.toBeNull();
+    expect(within(access).getByRole('link', { name: '@BotFather' })).toHaveAttribute('href', 'https://t.me/BotFather');
+    await openRow('mention_only');
+    expect(within(bodyOf('mention_only')).getByRole('switch', { name: strings['set.n.mention_only'] })).toBeInTheDocument();
   });
 
   it('a Telegram-only row is absent on Slack', async () => {
@@ -241,6 +282,7 @@ describe('what the form shows', () => {
     render(<Section ch={{ ...channel, kind: 'slack' }} change={change} />);
     await openAll();
     expect(screen.queryByText(strings['set.n.parse_mode'])).toBeNull();
+    await openGroup('Limits');
     expect(screen.getByText(strings['set.n.connection_opens_per_hour'])).toBeInTheDocument();
   });
 });
@@ -283,10 +325,10 @@ describe('what Save sends', () => {
   it('use the default is sent as null and says so before it is saved', async () => {
     const { calls, change } = stub();
     render(<Section ch={channel} change={change} />);
-    const decider = screen.getByText(strings['set.n.gate_deciders']).closest('[data-sg-row]') as HTMLElement;
-    await userEvent.click(within(decider).getByRole('button', { name: strings['set.reset'] }));
-    expect(within(decider).getByText(strings['set.willDefault'])).toBeInTheDocument();
-    expect(within(decider).queryByRole('button', { name: strings['set.reset'] })).toBeNull();
+    await openRow('gate_deciders');
+    await userEvent.click(within(bodyOf('gate_deciders')).getByRole('button', { name: strings['set.reset'] }));
+    expect(within(bodyOf('gate_deciders')).getByText(strings['set.willDefault'])).toBeInTheDocument();
+    expect(within(bodyOf('gate_deciders')).queryByRole('button', { name: strings['set.reset'] })).toBeNull();
     await userEvent.click(save());
     await waitFor(() => expect(calls).toHaveLength(1));
     expect(calls[0]?.settings).toEqual({ gate_deciders: null });
@@ -377,7 +419,8 @@ describe('what Save sends', () => {
   it('the home chat is chosen among direct messages and approved groups and sent beside the other changes', async () => {
     const { calls, change } = stub();
     render(<Section ch={channel} change={change} />);
-    await userEvent.click(screen.getByRole('button', { name: new RegExp(strings['set.n.home_chat']) }));
+    await openRow('home_chat');
+    await userEvent.click(within(bodyOf('home_chat')).getByRole('button', { name: new RegExp(strings['set.n.home_chat']) }));
     await userEvent.click(await screen.findByRole('option', { name: 'Team' }));
     await openPushEvents();
     await userEvent.click(screen.getByRole('checkbox', { name: strings['set.v.push_events.gate'] }));
@@ -414,7 +457,7 @@ describe('the chat settings dialog', () => {
     const rows = within(screen.getByRole('table')).getAllByRole('row').slice(1);
     await openChatSettings(rows[1] as HTMLElement);
     const dlg = within(await screen.findByRole('dialog', { name: /Settings for Team/ }));
-    expect(dlg.getByText(strings['set.n.format'])).toBeInTheDocument();
+    expect(dlg.getAllByText(strings['set.n.format'])[0]).toBeInTheDocument();
     expect(dlg.queryByText(strings['set.n.dm_policy'])).toBeNull();
     expect(dlg.getByText(strings['set.from.chat'])).toBeInTheDocument();
     const primary = dlg.getByRole('button', { name: strings['set.save'] });
@@ -427,26 +470,35 @@ describe('the chat settings dialog', () => {
 });
 
 describe('on the page', () => {
-  it('the Settings section carries the form beside rename, on and remove, hiding Save until dirty', async () => {
+  it('approvals by people with the right: the page leads to where the right is given', async () => {
     await open(undefined);
-    expect(await screen.findByRole('textbox', { name: strings['chan.name.label'] })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: new RegExp(strings['set.n.dm_policy']) })).toBeInTheDocument();
+    const d = within(await openPlace('approvals'));
+    await userEvent.click(d.getByRole('button', { name: pages.deciders }));
+    expect(await screen.findByRole('table', { name: strings['chan.people.list'].replace('{{name}}', 'Support chat') })).toBeInTheDocument();
+  }, 60_000);
+
+  it('the switch and the pencil stand in the head, and renaming is a change of its own', async () => {
+    await open(undefined);
+    const d = within(await screen.findByRole('dialog'));
+    expect(d.getByRole('switch', { name: pages.on.replace('{{name}}', 'Support chat') })).toBeChecked();
+    await userEvent.click(d.getByRole('button', { name: pages.rename }));
+    const ask = within(await screen.findByRole('dialog', { name: pages['rename.title'] }));
+    const name = ask.getByRole('textbox', { name: strings['chan.name.label'] });
+    expect(name).toHaveValue('Support chat');
+    expect(name).toHaveAccessibleDescription(strings['chan.name.help']);
+    expect(ask.getByRole('button', { name: strings['chan.name.save'] })).toBeDisabled();
+    await userEvent.type(name, ' two');
+    await userEvent.click(ask.getByRole('button', { name: strings['chan.name.save'] }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: pages['rename.title'] })).toBeNull());
+    // Nothing of it waits for the window's Save.
     expect(querySave()).toBeNull();
   }, 60_000);
 
-  it('rename and on are rows of one group, remove is alone in the last group, and Save and Discard appear in the drawer foot on edit', async () => {
+  it('Save and Discard appear in the drawer foot on edit', async () => {
     await open(undefined);
-    const app = within(await screen.findByRole('group', { name: strings['chan.set.app'] }));
-    expect(app.getByRole('textbox', { name: strings['chan.name.label'] })).toHaveAccessibleDescription(strings['chan.name.help']);
-    expect(app.getByRole('switch', { name: strings['chan.enabled'].replace('{{name}}', 'Support chat') })).toBeChecked();
-    const danger = screen.getByRole('group', { name: strings['chan.set.remove'] });
-    expect(within(danger).getByRole('button', { name: strings['chan.remove'] })).toBeEnabled();
-    expect(within(danger).getByText(strings['chan.removeBody'])).toBeInTheDocument();
-    const groups = screen.getAllByRole('group').filter((g) => g.closest('[data-setting-group]'));
-    expect(groups.at(-1)).toBe(danger);
     // Clean form hides the save footer; an edit reveals Discard, Save and the unsaved status line in the drawer foot.
     expect(querySave()).toBeNull();
-    await openPushEvents();
+    await openSetting('push_events');
     await userEvent.click(screen.getByRole('checkbox', { name: strings['set.v.push_events.gate'] }));
     const foot = screen.getByRole('button', { name: strings['set.save'] }).closest('footer') as HTMLElement;
     expect(foot).not.toBeNull();
@@ -455,20 +507,20 @@ describe('on the page', () => {
     expect(within(foot).getByText(strings['set.unsaved'])).toBeInTheDocument();
   }, 60_000);
 
-  it('the foot is the Settings section\'s alone', async () => {
+  it('a change waits while another page is open, the menu says where, and one Save sends them all; a list of people or chats has no Save', async () => {
     await open(undefined);
-    await screen.findByRole('textbox', { name: strings['chan.name.label'] });
-    await openPushEvents();
+    await openSetting('push_events');
     await userEvent.click(screen.getByRole('checkbox', { name: strings['set.v.push_events.gate'] }));
-    await screen.findByRole('button', { name: strings['set.save'] });
-    await userEvent.click(screen.getByRole('button', { name: strings['chan.rail.chats'] }));
+    await openPlace('answers');
+    expect(save()).toBeEnabled();
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: pages.updates })).toHaveTextContent(strings['chan.edited']);
+    await openPart('chats');
     await waitFor(() => expect(screen.queryByRole('button', { name: strings['set.save'] })).toBeNull());
   }, 60_000);
 
   it('a lost answer holds the form and says the change may have gone through', async () => {
     await open('channelChangePending');
-    await screen.findByRole('textbox', { name: strings['chan.name.label'] });
-    await openPushEvents();
+    await openSetting('push_events');
     await userEvent.click(await screen.findByRole('checkbox', { name: strings['set.v.push_events.gate'] }));
     await userEvent.click(screen.getByRole('button', { name: strings['set.save'] }));
     expect(await screen.findAllByText(strings['chan.maybe'])).not.toHaveLength(0);
@@ -504,7 +556,7 @@ describe('a chat as the agent reports it', () => {
     expect(within(mention).getByRole('switch')).not.toBeChecked();
     expect(within(mention).getByText(strings['set.from.chat'])).toBeInTheDocument();
     expect(within(mention).getByRole('button', { name: strings['set.reset'] })).toBeInTheDocument();
-    const style = dlg.getByText(strings['set.n.reply_style']).closest('[data-sg-row]') as HTMLElement;
+    const style = dlg.getAllByText(strings['set.n.reply_style']).map((x) => x.closest('[data-sg-row]')).find(Boolean) as HTMLElement;
     expect(within(style).getByRole('button')).toHaveTextContent(strings['set.v.reply_style.thread']);
     await userEvent.click(within(mention).getByRole('switch'));
     await userEvent.click(dlg.getByRole('button', { name: strings['set.save'] }));
@@ -593,6 +645,7 @@ describe('closing a dialog that holds changes', () => {
     const { change } = stub();
     render(<AllAppsSettings settings={botView} change={change} />);
     await userEvent.click(screen.getByRole('button', { name: strings['set.bot.open'] }));
+    await openAll('max_channels', 'Advanced');
     const field = await screen.findByRole('textbox', { name: new RegExp(strings['set.n.max_channels']) });
     await userEvent.clear(field);
     await userEvent.type(field, '6');
@@ -629,19 +682,17 @@ describe('closing a dialog that holds changes', () => {
 });
 
 describe('one Bot at a time', () => {
-  // (Leaving a Bot with browser Back while its Bot-wide dialog holds a typed change drops that change without asking: the dialog
-  // belongs to the Bot's own tab. The drawer's own guard does cover its drafts, see below.)
   it('a Bot-wide change typed for one Bot does not follow the person to the next Bot', async () => {
     const { router } = await renderPage(page, { state: 'channelsBoth', path: `/bots?sel=${encodeURIComponent(KEY)}&tab=apps` });
     await openAllApps();
+    await openAll('max_channels', 'Advanced');
     const field = await screen.findByRole('textbox', { name: new RegExp(strings['set.n.max_channels']) });
     await userEvent.clear(field);
     await userEvent.type(field, '6');
     // Behind the modal the list is inert: go to the next Bot the way Back does, through the URL.
-    await act(async () => {
-      await router.navigate({ href: `/bots?sel=${encodeURIComponent('c-atlas~a1b2c3d4e5f60718293a4b5c~support')}&tab=apps` });
-    });
-    expect(await screen.findByRole('row', { name: /Support chat/ })).toBeInTheDocument();
+    // The typed change is asked about first; that navigation does not settle until it is answered, so it is not awaited.
+    act(() => { void router.navigate({ href: `/bots?sel=${encodeURIComponent('c-atlas~a1b2c3d4e5f60718293a4b5c~support')}&tab=apps` }); });
+    await userEvent.click(await screen.findByRole('button', { name: strings['set.discardAsk.go'] }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: strings['set.bot.title'] })).toBeNull());
   }, 60_000);
 });
@@ -650,6 +701,7 @@ describe('a Bot-wide change whose answer was lost', () => {
   it('is still held, with Check again and a warned Dismiss, on the chat apps list once its dialog is closed', async () => {
     await renderPage(page, { state: 'channelChangePending', path: `/bots?sel=${encodeURIComponent(KEY)}&tab=apps` });
     await openAllApps();
+    await openAll('max_channels', 'Advanced');
     const field = await screen.findByRole('textbox', { name: new RegExp(strings['set.n.max_channels']) });
     await userEvent.clear(field);
     await userEvent.type(field, '6');
@@ -666,17 +718,26 @@ describe('a Bot-wide change whose answer was lost', () => {
 });
 
 describe('the drawer guards what is typed', () => {
-  it('an unsaved new name asks before the drawer closes', async () => {
+  it('a new name typed asks before its window closes', async () => {
     await open(undefined);
-    const name = await screen.findByRole('textbox', { name: strings['chan.name.label'] });
-    await userEvent.type(name, ' two');
+    await userEvent.click(screen.getByRole('button', { name: pages.rename }));
+    await userEvent.type(await screen.findByRole('textbox', { name: strings['chan.name.label'] }), ' two');
+    await userEvent.keyboard('{Escape}');
+    expect(await screen.findByText('Discard changes?')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: strings['chan.name.label'] })).toHaveValue('Support chat two');
+  }, 60_000);
+
+  it('an unsaved setting asks before the drawer closes', async () => {
+    await open(undefined);
+    await openSetting('push_events');
+    await userEvent.click(screen.getByRole('checkbox', { name: strings['set.v.push_events.gate'] }));
     await userEvent.keyboard('{Escape}');
     expect(await screen.findByText('Discard changes?')).toBeInTheDocument();
   }, 60_000);
 
   it('a value still refused counts as unsaved too', async () => {
     await open(undefined);
-    await userEvent.click(await screen.findByRole('button', { name: new RegExp(strings['set.all']) }));
+    await openSetting('max_parts');
     const field = await screen.findByRole('textbox', { name: new RegExp(strings['set.n.max_parts']) });
     await userEvent.clear(field);
     await userEvent.type(field, '99');
@@ -686,9 +747,8 @@ describe('the drawer guards what is typed', () => {
 
   it('an untouched drawer closes without asking', async () => {
     await open(undefined);
-    await screen.findByRole('textbox', { name: strings['chan.name.label'] });
     await userEvent.keyboard('{Escape}');
-    await waitFor(() => expect(screen.queryByRole('textbox', { name: strings['chan.name.label'] })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   }, 60_000);
 });
 
@@ -840,7 +900,7 @@ describe('the drawer guards a chat dialog draft', () => {
   it('leaving the page with a value typed in a chat dialog asks first', async () => {
     const { router } = await renderPage(page, { state: undefined, path: `/bots?sel=${encodeURIComponent(KEY)}&tab=apps` });
     await manageSupport();
-    await userEvent.click(await screen.findByRole('button', { name: strings['chan.rail.chats'] }));
+    await openPart('chats');
     const chats = await screen.findByRole('table', { name: /Chats of/ });
     await openChatSettings(within(chats).getAllByRole('row')[1] as HTMLElement);
     const dlg = within(await screen.findByRole('dialog', { name: /Settings for/ }));
@@ -856,7 +916,7 @@ describe('the drawer guards a chat dialog draft', () => {
   it('a chat dialog closed with its changes discarded leaves the drawer clean', async () => {
     await renderPage(page, { state: undefined, path: `/bots?sel=${encodeURIComponent(KEY)}&tab=apps` });
     await manageSupport();
-    await userEvent.click(await screen.findByRole('button', { name: strings['chan.rail.chats'] }));
+    await openPart('chats');
     const chats = await screen.findByRole('table', { name: /Chats of/ });
     await openChatSettings(within(chats).getAllByRole('row')[1] as HTMLElement);
     const dlg = within(await screen.findByRole('dialog', { name: /Settings for/ }));
@@ -865,34 +925,37 @@ describe('the drawer guards a chat dialog draft', () => {
     await userEvent.click(await screen.findByRole('button', { name: strings['set.discardAsk.go'] }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: /Settings for/ })).toBeNull());
     await userEvent.keyboard('{Escape}');
-    await waitFor(() => expect(screen.queryByRole('button', { name: strings['chan.rail.chats'] })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(screen.queryByText('Discard changes?')).toBeNull();
   }, 60_000);
 });
 
 describe('names the agent would refuse', () => {
-  it('a chat app name over 64 characters keeps Save off and says so', async () => {
+  it('a chat app name over 64 characters keeps Rename off and says so', async () => {
     await open(undefined);
+    await userEvent.click(screen.getByRole('button', { name: pages.rename }));
     const name = await screen.findByRole('textbox', { name: strings['chan.name.label'] });
     await userEvent.clear(name);
     await userEvent.click(name);
     await userEvent.paste('n'.repeat(65));
-    expect(screen.getByRole('button', { name: strings['set.save'] })).toBeDisabled();
+    // The pencil in the window's head has the same name: this is the small window's own button.
+    const save = () => within(name.closest<HTMLElement>('[role="dialog"]')!).getByRole('button', { name: strings['chan.name.save'] });
+    expect(save()).toBeDisabled();
     expect(screen.getByText(strings['chan.nameTooLong'].replace('{{max}}', '64'))).toBeInTheDocument();
     await userEvent.clear(name);
     await userEvent.paste('n'.repeat(64));
-    expect(screen.getByRole('button', { name: strings['set.save'] })).toBeEnabled();
+    expect(save()).toBeEnabled();
   }, 60_000);
 
   it('a name over 64 characters keeps a new chat app from being connected, and says so', async () => {
     await renderPage(page, { state: undefined, path: `/bots?sel=${encodeURIComponent(KEY)}&tab=apps&app=new` });
-    await userEvent.click(await screen.findByRole('button', { name: strings['ui.next'] }));
+    await toToken();
     await userEvent.type(await screen.findByLabelText(strings['chan.token']), '123456:abc');
     await userEvent.click(screen.getByRole('button', { name: new RegExp(strings['chan.addFlow.options']) }));
     const label = screen.getByRole('textbox', { name: strings['chan.label'] });
     await userEvent.click(label);
     await userEvent.paste('n'.repeat(65));
-    expect(screen.getByRole('button', { name: new RegExp(strings['chan.connect']) })).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getAllByRole('button', { name: new RegExp(`^${strings['chan.connect']}`) }).some((b) => b.getAttribute('aria-disabled') === 'true')).toBe(true);
     expect(screen.getByText(strings['chan.nameTooLong'].replace('{{max}}', '64'))).toBeInTheDocument();
     await userEvent.clear(label);
     await userEvent.paste('n'.repeat(64));
@@ -901,7 +964,7 @@ describe('names the agent would refuse', () => {
 
   it('the connect step keeps the name and the webhook choice under a closed Options fold', async () => {
     await renderPage(page, { state: undefined, path: `/bots?sel=${encodeURIComponent(KEY)}&tab=apps&app=new` });
-    await userEvent.click(await screen.findByRole('button', { name: strings['ui.next'] }));
+    await toToken();
     const fold = await screen.findByRole('button', { name: new RegExp(strings['chan.addFlow.options']) });
     expect(fold).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByRole('textbox', { name: strings['chan.label'] })).toBeNull();
@@ -915,7 +978,7 @@ describe('names the agent would refuse', () => {
 
   it('the name field of a new chat app says it is a name in this Hub, as the settings one does', async () => {
     await renderPage(page, { state: undefined, path: `/bots?sel=${encodeURIComponent(KEY)}&tab=apps&app=new` });
-    await userEvent.click(await screen.findByRole('button', { name: strings['ui.next'] }));
+    await toToken();
     await userEvent.click(await screen.findByRole('button', { name: new RegExp(strings['chan.addFlow.options']) }));
     const label = await screen.findByRole('textbox', { name: 'Name in this Hub' });
     expect(label).toHaveAccessibleDescription('Only you see it. It tells this chat app apart in the list.');
@@ -930,7 +993,7 @@ describe('an ID list being typed', () => {
   it('keeps the line break typed after the only ID, so the next ID is a second entry and the first is not replaced', async () => {
     const { calls, change } = stub();
     render(<Section ch={withBlocked(['123'])} change={change} />);
-    await openAll();
+    await openAll('blocked_users', 'Access');
     expect(field()).toHaveValue('123');
     await userEvent.type(field(), '{Enter}');
     // the list still reads as the agent's: nothing to save, but the typed break stays where it was typed
@@ -946,7 +1009,7 @@ describe('an ID list being typed', () => {
   it('keeps a comma the same way', async () => {
     const { calls, change } = stub();
     render(<Section ch={withBlocked(['123'])} change={change} />);
-    await openAll();
+    await openAll('blocked_users', 'Access');
     await userEvent.type(field(), ',');
     expect(field()).toHaveValue('123,');
     await userEvent.type(field(), '456');
@@ -958,7 +1021,7 @@ describe('an ID list being typed', () => {
   it('still follows the agent when the list moves under text that only reads as the old list', async () => {
     const { change } = stub();
     const { rerender } = render(<Section ch={withBlocked(['123'])} change={change} />);
-    await openAll();
+    await openAll('blocked_users', 'Access');
     await userEvent.type(field(), '{Enter}');
     expect(field()).toHaveValue('123\n');
     rerender(<Section ch={withBlocked(['123', '777'])} change={change} />);

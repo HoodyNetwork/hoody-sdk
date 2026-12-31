@@ -7,8 +7,9 @@
 // unlocked account to this send (logic.ts retryProves, redeemProves), so a Check again could only show the same
 // "may have gone through": the band says so and offers only the warned Stop tracking of the send it shows (never a
 // band with no action). A send of the Computers page is shown read-only, with a link there.
-import { useCan } from '@core';
-import { Band, ConfirmDialog, OutcomeBanner, TextButton, followPageLink, useGo, usePageLink, useStopQuestion, useStrings } from '@kit';
+import { hostEnv, useCan } from '@core';
+import { Band, ConfirmDialog, OutcomeBanner, TextButton, followPageLink, useGo, usePageLink, useSearchParam, useStopQuestion, useStrings } from '@kit';
+import { useEffect, useRef, useState } from 'react';
 import strings from '../strings.en.json';
 import { useRedeemInvite, useRetrySetup } from '../data';
 import { links as computers } from '../../computers/links';
@@ -23,6 +24,13 @@ export function HeldSetup() {
   const computersLink = usePageLink('computers');
   const retry = useRetrySetup(none);
   const redeem = useRedeemInvite(none);
+  const [win] = useSearchParam('win');
+  // An arriving link may ask only about a hold already present on arrival. A later send
+  // can reuse the same address, so never carry that opening over to the next band.
+  const [arrival] = useState(() => ({
+    retry: account && win === 'stop-tracking-retry' && retry.locked ? retry.holds[0] : undefined,
+    redeem: account && win === 'stop-tracking-redeem' && redeem.locked ? redeem.holds[0] : undefined,
+  }));
   if (!account) return null;
   // Another page's send is shown only when none is ours (core's held(): this page's sends and any with no sender).
   const elsewhere = retry.holds.length === 0 && redeem.holds.length === 0 && ((retry.locked && retry.heldBy === 'other') || (redeem.locked && redeem.heldBy === 'other'));
@@ -40,8 +48,8 @@ export function HeldSetup() {
   const redeemHold = redeem.locked ? redeem.holds[0] : undefined;
   return (
     <>
-      {retryHold !== undefined && <HeldSetupRow key={retryHold} which="retry" hold={retryHold} dismiss={retry.dismiss} />}
-      {redeemHold !== undefined && <HeldSetupRow key={redeemHold} which="redeem" hold={redeemHold} dismiss={redeem.dismiss} />}
+      {retryHold !== undefined && <HeldSetupRow key={retryHold} arrived={arrival.retry === retryHold} which="retry" hold={retryHold} dismiss={retry.dismiss} />}
+      {redeemHold !== undefined && <HeldSetupRow key={redeemHold} arrived={arrival.redeem === redeemHold} which="redeem" hold={redeemHold} dismiss={redeem.dismiss} />}
     </>
   );
 }
@@ -60,27 +68,41 @@ export function ClaimOutcome({ retry }: { retry: ReturnType<typeof useRetrySetup
 }
 
 /** One held send: the sentence and its own warned Stop tracking, bound to its hold token. */
-function HeldSetupRow({ which, hold, dismiss }: { which: 'retry' | 'redeem'; hold: string; dismiss: (hold: string) => Promise<boolean> }) {
+function HeldSetupRow({ which, hold, dismiss, arrived }: { arrived: boolean; which: 'retry' | 'redeem'; hold: string; dismiss: (hold: string) => Promise<boolean> }) {
   const t = useStrings(strings);
+  const [win, setWin] = useSearchParam('win');
+  const web = hostEnv().browserPage === true;
+  const address = `stop-tracking-${which}`;
+  const close = () => { if (web) setWin(undefined, { replace: true, keepScroll: true }); };
   const stop = useStopQuestion(`${which}\n${hold}`, true);
+  const onArrival = useRef(arrived);
+  useEffect(() => {
+    if (!onArrival.current) return;
+    onArrival.current = false;
+    if (web && win === address) stop.ask(() => dismiss(hold));
+  }, [address, dismiss, hold, stop, web, win]);
   return (
     <>
       <OutcomeBanner
         /* noDetails: a send whose answer was lost, not a rejection; this band sends nothing and holds no error */
         kind="pending"
         body={t(which === 'retry' ? 'setup.retryUnclear' : 'setup.redeemUnclear')}
-        onDismiss={() => stop.ask(() => dismiss(hold))}
+        onDismiss={() => {
+          stop.ask(() => dismiss(hold));
+          if (web) setWin(address, { keepScroll: true });
+        }}
         dismissWarned
       />
       <ConfirmDialog
         overlayId="home-setup-dismiss"
-        isOpen={stop.open}
-        onOpenChange={(open) => !open && stop.close()}
+        sign="server"
+        isOpen={stop.open && (!web || win === address)}
+        onOpenChange={(open) => { if (!open) { stop.close(); close(); } }}
         title={t('setup.dismiss.title')}
         body={t('setup.dismiss.body')}
         confirmLabel={t('setup.dismiss.confirm')}
         tone="danger"
-        onConfirm={stop.confirm}
+        onConfirm={() => { stop.confirm(); close(); }}
       />
     </>
   );

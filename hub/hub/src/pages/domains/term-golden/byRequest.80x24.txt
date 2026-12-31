@@ -1,6 +1,6 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Domains › acme-storefront.com
- acme-storefront.com  ● Active
+ Domains › acme-staging.com
+ acme-staging.com  ● Active
  Auto-renews Dec 4, 2026
  │ @ Confirm the owner email by Nov 20, 2026 (9 Send it again  Contact support
  │   days left), or the domain stops working
@@ -8,7 +8,7 @@
  │   o**@example.com.
   Overview   DNS   Point at a computer   Orders   Transfer
  ────────────────────────────────────────────────━━━━━━━━━━────────────────────
- ── Transfer · acme-storefront.com ───────────────────────────────────────────█
+ ── Transfer · acme-staging.com ──────────────────────────────────────────────█
  ─────────────────────────────────────────────────────────────────────────────█
                                                                               █
  Transfer lock                       ● Managed by Hoody                       █

@@ -1,8 +1,8 @@
 {
   "chat": "{{bot}} sohbeti",
   "chatUnnamed": "Bir Bot'un sohbeti",
-  "task": "{{bot}} için görev",
-  "taskUnnamed": "Bir Bot için görev",
+  "task": "{{bot}} için",
+  "taskUnnamed": "Bir Bot için",
   "gone": "Bu sohbetin Bot'u silindi",
   "unread": "Bu sohbetin Bot'u şu anda okunamıyor",
   "elsewhere": "Bu sohbetin Bot'u başka bir grupta"

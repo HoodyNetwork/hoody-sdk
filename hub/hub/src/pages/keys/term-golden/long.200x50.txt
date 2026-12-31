@@ -10,7 +10,7 @@
  Vault                 │  Keys that work in Personal. Show all realms                                                                                                                                 █
                        │                                                                                                                                                                              █
 On atlas ▾             │    Name ↑                                                                               Works in                    Ends                     State                           █
- Programs              │  ▌ B backup-2                                                                           All realms                  No end date              ● Active                       ⋯█
+ Programs & apps       │  ▌ B backup-2                                                                           All realms                  No end date              ● Active                       ⋯█
  Schedules             │      Full · Can make keys                                                                                                                                                    █
  Scripts               │    B backup-3                                                                           All realms                  Dec 11, 2026             ● Active                       ⋯█
  Logs                  │      Full · Can make keys                                                                                                                                                    █

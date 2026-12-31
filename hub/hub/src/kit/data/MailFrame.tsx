@@ -20,7 +20,7 @@
 //   text part (links made clickable) and "Open formatted view in a new tab"; it mints nothing until that press.
 // - The terminal draws the text part and a hand-off (MailFrame.term.tsx).
 import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react';
-import { isStandalone } from '@core';
+import { alive, capture, isStandalone } from '@core';
 import { Button } from '../controls/Button';
 import { ExtLink, webAddress } from '../controls/Link';
 import { ErrorState, Spinner } from '../states/States';
@@ -118,13 +118,17 @@ function useOpenTab(mint: () => Promise<string>) {
     setOpening(true);
     setBlocked(false);
     setReady(null);
+    const from = capture();
     mint().then(
       (url) => {
         if (live.current) { setOpening(false); setReady(url); }
       },
       (error: unknown) => {
         if (live.current) setOpening(false);
-        showErrorToast(t('openFailed'), error, { retry: { label: t('tryAgain'), onAction: open }, change: false });
+        // After a switch of realm the email is gone from the page, and a link that did come would not be shown either (`live`). A read
+        // under way is refused because of the switch itself, so nothing went wrong and nothing is said.
+        if (!alive(from)) return;
+        showErrorToast(t('openFailed'), error, { retry: { from, label: t('tryAgain'), onAction: open }, change: false });
       },
     );
   };

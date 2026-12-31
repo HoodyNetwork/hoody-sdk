@@ -11,6 +11,9 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { badgeCount, homeCanTake, homeLack, lostSend, setupSteps, waitingOf } from './chatFlow';
 import { homeListFields } from './parts/HomeField.term';
 import { homeListFields as webHomeListFields } from './parts/HomeField';
+import guide from './parts/apps/guide.strings.en.json';
+import pages from './parts/apps/pages.strings.en.json';
+import { openPlace } from './chatApp.testing';
 import { resetCodesForTests } from './codes';
 import { ROUTES, channelChangeCall, channelOf, homeInForce, logOf, registerTargets, type BotView, type Change, type Channel, type ChannelChange, type ChannelSettings, type ChannelVars } from './data';
 import page from './page';
@@ -224,7 +227,7 @@ describe('the owner code and the home chat', () => {
       await router.load();
     });
     const d = await screen.findByRole('dialog');
-    await userEvent.click(within(d).getByRole('button', { name: strings['chan.ownerCode'] }));
+    await userEvent.click(within(d).getByRole('button', { name: guide['owner.get'] }));
     return calls.find((c) => c.action === 'ownerCode');
   };
 
@@ -480,30 +483,30 @@ describe('the apps list and Setup', () => {
 
   it('on the page: the list names the wait, Setup says why and names the automatic home', async () => {
     await renderPage(page, { state: 'channelHomeMissing', path: `/bots?sel=${encodeURIComponent(KEY)}&tab=apps` });
-    expect(await screen.findByRole('row', { name: (n) => n.includes(strings['flow.wait.home']) })).toBeInTheDocument();
+    expect((await screen.findByText(strings['flow.wait.home'])).closest('[data-app-card]')).toHaveAttribute('data-app-card', 'ch-tg');
   }, 60_000);
 
-  it('Setup with no home: the verdict says updates are not sent', async () => {
+  it('with no home: the window says that updates go nowhere, with the button to choose where', async () => {
     await renderPage(page, { state: 'channelHomeMissing', path: `/bots?sel=${encodeURIComponent(KEY)}&tab=apps&app=ch-tg` });
     const d = await screen.findByRole('dialog');
-    expect(await within(d).findByText(strings['setup.mark.home'])).toBeInTheDocument();
-    expect(await within(d).findByText(strings['setup.why.homeMissing'])).toBeInTheDocument();
-    // Settings: the agent's note in words, as a warning (only home_chat_default is calm).
-    await userEvent.click(within(d).getByRole('button', { name: strings['chan.rail.settings'] }));
+    expect(await within(d).findByRole('button', { name: guide['do.home'] })).toBeInTheDocument();
+    expect(within(d).getByRole('button', { name: pages.updates })).toHaveTextContent(pages['updates.nowhere']);
+    // The button leads to the choice itself: the agent's note in words, as a warning (only home_chat_default is calm).
+    await userEvent.click(within(d).getByRole('button', { name: guide['do.home'] }));
     const note = await within(d).findByText(strings['set.note.home_chat_missing']);
     expect(note.closest('[class*="warn"]')).not.toBeNull();
   }, 60_000);
 
-  it('Setup and Settings with the automatic home: "Ana (automatic)", and the agent\'s note in words', async () => {
+  it('the window and its Settings with the automatic home: Ana, chosen by itself, and the agent\'s note in words', async () => {
     await renderPage(page, { state: 'channelHomeAuto', path: `/bots?sel=${encodeURIComponent(KEY)}&tab=apps&app=ch-tg` });
     const d = await screen.findByRole('dialog');
-    expect(await within(d).findByText(fill(strings['setup.result.homeAuto'], { chat: 'Ana' }))).toBeInTheDocument();
-    await userEvent.click(within(d).getByRole('button', { name: strings['chan.rail.settings'] }));
+    expect(await within(d).findByRole('button', { name: pages.updates })).toHaveTextContent(fill(pages['updates.to'], { chat: 'Ana' }));
+    await openPlace('updates');
     const note = await within(d).findByText(strings['set.note.home_chat_default']);
     // The automatic home is how the setting works out, not a fault: the note's band is neutral.
     expect(note.closest('[class*="neutral"]')).not.toBeNull();
     expect(note.closest('[class*="warn"]')).toBeNull();
-    expect(within(d).getAllByText(fill(strings['set.home.auto'], { chat: 'Ana' })).length).toBeGreaterThan(0);
+    expect(within(d).getByRole('button', { name: new RegExp(strings['set.n.home_chat']) })).toHaveTextContent('Ana');
   }, 60_000);
 });
 

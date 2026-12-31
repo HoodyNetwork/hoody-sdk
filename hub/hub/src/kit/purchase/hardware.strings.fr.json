@@ -1,0 +1,16 @@
+{
+  "processor": "Processeur",
+  "processor.cores_one": "{{count}} cœur",
+  "processor.cores_many": "{{count}} cœurs",
+  "processor.cores_other": "{{count}} cœurs",
+  "memory": "RAM",
+  "memory.speed": "{{memory}}, {{mhz}} MHz",
+  "drives": "Disques",
+  "network": "Réseau",
+  "network.guaranteed": "{{speed}} garanti",
+  "network.unlimited": "Trafic sans quota",
+  "network.traffic": "{{n}} To de trafic par mois",
+  "network.ipv4_one": "{{count}} adresse IPv4",
+  "network.ipv4_many": "{{count}} adresses IPv4",
+  "network.ipv4_other": "{{count}} adresses IPv4"
+}

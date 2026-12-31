@@ -17,6 +17,7 @@ import { Meter } from '../widgets/Widgets';
 import { pieces } from '../layouts/termParts';
 import { useStrings } from '../strings';
 import kitStrings from '../strings.en.json';
+import { SignText } from './SignText';
 import { ComputerMark } from './ComputerMark';
 import { factControls, type Fact } from './Display.pure';
 import { CopyButton, IdChip } from './Ids';
@@ -102,13 +103,18 @@ const TAG_BG: Colour = 'raised';
 const tagMono = (): boolean => colourTier() === 'mono';
 const tagWords = (s: string): string => (tagMono() ? `(${s})` : ` ${s} `);
 
-function InlineTag({ tone = 'neutral', children }: Parameters<typeof Web.Tag>[0]): ReactElement {
-  return <Text colour={TAG_TONE[tone]} bg={TAG_BG}>{tagWords(plainText(children))}</Text>;
+function InlineTag({ tone = 'neutral', children, sign }: Parameters<typeof Web.Tag>[0]): ReactElement {
+  if (!sign) return <Text colour={TAG_TONE[tone]} bg={TAG_BG}>{tagWords(plainText(children))}</Text>;
+  return (
+    <Text colour={TAG_TONE[tone]} bg={TAG_BG}>
+      {tagMono() ? '(' : ' '}<SignText sign={sign}>{plainText(children)}</SignText>{tagMono() ? ')' : ' '}
+    </Text>
+  );
 }
 
-function BoxTag({ tone = 'neutral', children, onRemove, tip }: Parameters<typeof Web.Tag>[0]): ReactElement {
+function BoxTag({ tone = 'neutral', children, onRemove, tip, sign }: Parameters<typeof Web.Tag>[0]): ReactElement {
   const kt = useStrings(idStrings);
-  const words = typeof children === 'string' || typeof children === 'number' ? tagWords(String(children)) : null;
+  const words = !sign && (typeof children === 'string' || typeof children === 'number') ? tagWords(String(children)) : null;
   const [room, setRoom] = useState<number | null>(null);
   // A tip (what the tag means) makes the words an InfoTip, as on the web.
   const said = (w: ReactNode) => (tip ? <InfoTip text={tip} subject={plainText(children)}><Words node={w} colour={TAG_TONE[tone]} bg={TAG_BG} /></InfoTip> : <Words node={w} colour={TAG_TONE[tone]} bg={TAG_BG} />);
@@ -142,7 +148,7 @@ function BoxTag({ tone = 'neutral', children, onRemove, tip }: Parameters<typeof
     return <Box shrink={1} minWidth={0} maxWidth="100%">{tip ? <InfoTip text={tip} subject={plainText(children)}>{lines}</InfoTip> : lines}</Box>;
   }
   if (words === null || onRemove) {
-    const p = plain(children);
+    const p = sign ? null : plain(children);
     return (
       <Box dir="row" shrink={0}>
         {p !== null ? said(tagWords(p)) : (
@@ -151,7 +157,9 @@ function BoxTag({ tone = 'neutral', children, onRemove, tip }: Parameters<typeof
           // where the row around it stretches (a setting row as tall as its label and help): the tint was four rows deep
           // under " █ Personal " (Get a computer > Realm).
           <Box dir="row" shrink={0} alignSelf="start" bg={tagMono() ? undefined : TAG_BG}>
-            <Text colour={TAG_TONE[tone]} bg={TAG_BG}>{tagMono() ? '(' : ' '}</Text>{said(children)}<Text colour={TAG_TONE[tone]} bg={TAG_BG}>{tagMono() ? ')' : ' '}</Text>
+            <Text colour={TAG_TONE[tone]} bg={TAG_BG}>{tagMono() ? '(' : ' '}</Text>
+            {said(sign ? <SignText sign={sign}><Words node={children} colour={TAG_TONE[tone]} bg={TAG_BG} /></SignText> : children)}
+            <Text colour={TAG_TONE[tone]} bg={TAG_BG}>{tagMono() ? ')' : ' '}</Text>
           </Box>
         )}
         {onRemove && (
@@ -191,10 +199,14 @@ function SrWords({ words }: { words: string }) {
 // A note of words is one run of text. A note that also holds something to press ("Kept by Hoody" with its reason behind
 // it, a link, a button, an id) draws its words as text and each such part beside them: a box inside a run of text ends
 // the page. Where the note itself stands inside a run, only its words can be drawn.
-export const RowNote: typeof Web.RowNote = ({ children }) => {
+export const RowNote: typeof Web.RowNote = ({ children, sign }) => {
   const inText = useInText();
   const ps = pieces(children);
   const words = ps.every(isWords);
+  if (sign) {
+    const content = inText ? safeShown(plainText(children)) : words ? <Text colour="muted">{children}</Text> : <WordsAndParts of={ps} />;
+    return <OneLine off><SignText sign={sign} tone="note">{content}</SignText></OneLine>;
+  }
   if (inText && !words) return <Text colour="muted">{safeShown(plainText(children))}</Text>;
   return <OneLine off>{words ? <Text colour="muted">{children}</Text> : <WordsAndParts of={ps} />}</OneLine>;
 };
@@ -217,7 +229,7 @@ function isWords(x: ReactNode): boolean {
     case ExtLink: return q.secret !== true && !secretShape(q.url ?? '') && !holdsId(q.url ?? '');
     case Meter: return q.size !== 'fill';
     case Tag: case StatusPill: return !q.tip && !q.onRemove;
-    case Text: case RowNote: case CountryFlag: return inside();
+    case Text: case SignText: case RowNote: case CountryFlag: return inside();
     case Dom: return typeof q.tag === 'string' && RUN_TAGS.has(q.tag) && q.onClick === undefined && inside();
     default: return false;
   }

@@ -5,10 +5,12 @@
 // A hook the agent turned off for hidden characters says so, with the class it named; its only change is Delete, by its place
 // in the file (hooks.ts placeDeleteBody). Every hook text this section paints passes markHidden, so no hidden character is drawn raw.
 import {
-  Band, Button, CardScope, CellLines, ConfirmEffect, createColumnHelper, DataTable, Dialog, EmptyState, ErrorState, hubDir, Icon, MarkCell, OutcomeBanner, RestartLine, RowNote, Select, SettingGroup,
-  SettingRow, Skeleton, softBreaks, Stack, StatusPill, TextButton, useDataView, useStopQuestion, useStringParts, useStrings, Widget, type RowActionEntry,
+  AnatomySection, Band, Button, CardScope, CellLines, ConfirmEffect, createColumnHelper, DataTable, Dialog, EmptyState, ErrorState, FoldCommand, hubDir, Icon, IconButton, MarkCell, OutcomeBanner, RestartLine, RowNote, Select, SettingGroup,
+  SettingRow, Skeleton, softBreaks, Stack, StatusPill, Switch, TextButton, useDataView, useStopQuestion, useStringParts, useStrings, Widget, type RowActionEntry,
 } from '@kit';
+import { namesOf, NO_TOOL, toolWords } from './toolList';
 import { hostEnv, isRealmOrGlobal } from '@core';
+import { useRowWindows, useSettingsWindow } from '../useSettingsWindow';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useSettingsHold } from './data';
 import { useFeatures } from './features.data';
@@ -23,9 +25,13 @@ import { LEAD, LIST_NAME, TABLE_NAME } from '../../auto/nameColumns';
 import { whenShown } from './Rules';
 import { usePlace } from './Place';
 import type { RuleScope } from './logic';
+import aiStrings from '../../strings.en.json';
 import strings from './Hooks.strings.en.json';
 import editStrings from './HookEdit.strings.en.json';
 import { HookEdit } from './HookEdit';
+import { FEW_LINES, HookSentence, Sentences } from './Sentence';
+import { useSearched } from '../searched';
+import sc from './Sentence.module.css';
 import { agentScopes, HookAskDialog, HookHowDialog } from './HookAsk';
 
 type T = ReturnType<typeof useStrings<typeof strings>>;
@@ -60,8 +66,10 @@ export interface HooksSectionProps {
 }
 
 /** The hooks of the place chosen under the rules (Place.tsx). */
-export function HooksSection({ computer }: HooksSectionProps) {
+export function HooksSection({ computer: name }: HooksSectionProps) {
   const t = useStrings(strings);
+  const ai = useStrings(aiStrings);
+  const computer = name || ai('name.computer');
   const { realm } = usePlace();
   // The section is a Widget: its states (loading, empty, error) come from the kit's state renderer inside it, never from the legacy Section.
   return isRealmOrGlobal(realm) ? <HooksBody computer={computer} /> : <Widget size="l" title={t('title')} description={t('description', { computer })}>{null}</Widget>;
@@ -81,7 +89,10 @@ function HooksBody({ computer }: { computer: string }) {
   useEffect(() => { setRes(null); }, [placeKey]);
   const block = list.read?.block ?? null;
   return (
-    <Widget size="l" tall title={t('title')} description={t('description', { computer })}>
+    // In a box of its own: two of these cards straight after each other get the kit's joining line, which cuts into the first one's frame.
+    <div>
+    <AnatomySection id="ai-hooks" title={t('title')} info={t('description', { computer })} state={{ kind: 'ready' }}>
+      <div className={sc.inset}>
       <Stack gap={4}>
         <HeldNotice change={change} t={t} />
         {at === null ? (
@@ -91,16 +102,20 @@ function HooksBody({ computer }: { computer: string }) {
           <ErrorState size="sm" /* noDetails: the settings session keeps only its failure's kind, worded here */ title={t('session.title')} body={word(t, `session.${list.sessionError.kind.toUpperCase()}`)} onRetry={list.sessionError.kind === 'scope' ? undefined : list.openAgain} />
         ) : list.error ? (
           <ErrorState size="compact" title={t('loadFailed')} error={list.error} onRetry={list.reload} />
-        ) : list.loading ? (
-          <Skeleton variant="table" rows={3} columns={3} />
-        ) : list.unreadable || block === null ? (
-          <ErrorState size="sm" /* noDetails: the agent answered, in a form this page cannot read */ title={t('unreadable.title')} body={t('unreadable.body')} onRetry={list.reload} />
-        ) : (
+        ) : null}
+        {/* What failed stands above the hooks read last. They stay, and with them a hook that is being written over them. */}
+        {at === null ? null : block !== null ? (
           <Listing key={placeKey} at={at} block={block} hold={hold} change={change} t={t} res={res} setRes={setRes} reload={list.reload} computer={computer} fresh={list.fresh} />
+        ) : list.sessionError || list.error ? null : list.loading ? (
+          <Skeleton variant="table" rows={3} columns={3} />
+        ) : (
+          <ErrorState size="sm" /* noDetails: the agent answered, in a form this page cannot read */ title={t('unreadable.title')} body={t('unreadable.body')} onRetry={list.reload} />
         )}
         <SelfTrust />
       </Stack>
-    </Widget>
+      </div>
+    </AnatomySection>
+    </div>
   );
 }
 
@@ -116,13 +131,13 @@ function SelfTrust() {
   const f = q.isError ? undefined : q.data?.find((r) => r.name === 'hooks_agent_self_trust');
   if (!f) return null;
   return (
-    <SettingGroup label={ft('f.hooks_agent_self_trust')}>
+    <div className={sc.flat}><SettingGroup label={ft('f.hooks_agent_self_trust')}>
       <SettingRow
         label={ft('f.hooks_agent_self_trust')}
         help={ft('f.hooks_agent_self_trust.help')}
         actions={<StatusPill tone={f.value ? 'ok' : 'neutral'} dot>{f.value ? ft('on') : ft('off')}</StatusPill>}
       />
-    </SettingGroup>
+    </SettingGroup></div>
   );
 }
 
@@ -144,7 +159,7 @@ export function HeldNotice({ change, t }: { change: HookChange; t: T }) {
         onDismiss={() => stop.ask(() => change.stopWaiting(held))}
         dismissWarned
       />
-      <ConfirmEffect
+      <ConfirmEffect sign="bolt"
         isOpen={stop.open}
         onOpenChange={(o) => { if (!o) stop.close(); }}
         title={t('stop.title')}
@@ -175,21 +190,22 @@ const hookText = (text: string, kind: 'command' | 'name'): ReactNode => softBrea
 
 type Dlg = { kind: 'delete'; row: Row } | { kind: 'disable' } | { kind: 'how' } | { kind: 'ask' } | { kind: 'edit'; row: Row | null } | { kind: 'trust'; review: Review } | null;
 
+/** A hook's tools as a list in words; a pattern that is more than names as it is stored. */
+const toolsShown = (matcher: string, words = false): string => namesOf(matcher)?.map((n) => (words ? toolWords(n) : n)).join(', ') ?? markHidden(matcher);
 const scopeLabel = (s: RuleScope | null, t: T): string => (s === null ? t('scope.unknown') : word(t, `scope.${s}`));
 const eventLabel = (e: string, t: T): string => { const k = `event.${e}`; return k in strings ? word(t, k) : markHidden(e); };
-/** The events that are not about a tool: with no tool named, "(any tool)" would say nothing there. */
-const NO_TOOL: ReadonlySet<string> = new Set(['Notification', 'PreCompact', 'SessionEnd', 'SessionStart', 'Stop', 'SubagentStart', 'SubagentStop', 'UserPromptSubmit']);
 /** A list of tools inside a sentence. On a right-to-left page it is a run of its own (U+2066 … U+2069, as kit/strings.ts writes
  *  them): broken over two lines, its last "|" otherwise goes to the line's other end. */
-const toolsText = (matcher: string): string => (hubDir() === 'rtl' && hostEnv().browserPage === true ? `\u2066${markHidden(matcher)}\u2069` : markHidden(matcher));
-const whenText = (h: Pick<HookRow, 'event' | 'matcher'>, t: T): string => (h.matcher === '' && NO_TOOL.has(h.event)
+const toolsText = (matcher: string, words: boolean): string => (hubDir() === 'rtl' && hostEnv().browserPage === true ? `\u2066${toolsShown(matcher, words)}\u2069` : toolsShown(matcher, words));
+/** `words`: the list's sentence says the agent's own tool names in words; a question or a review shows them as stored. */
+const whenText = (h: Pick<HookRow, 'event' | 'matcher'>, t: T, words = false): string => (h.matcher === '' && NO_TOOL.has(h.event)
   ? eventLabel(h.event, t)
-  : t('when', { event: eventLabel(h.event, t), matcher: h.matcher === '' ? t('any') : toolsText(h.matcher) }));
+  : t('when', { event: eventLabel(h.event, t), matcher: h.matcher === '' ? t('any') : toolsText(h.matcher, words) }));
 /** `whenText` as the When column shows it, breaking inside a long list of tools; there the list is an element, so a copy of the
  *  cell holds no invisible marks. */
 const whenShownAs = (h: Pick<HookRow, 'event' | 'matcher'>, t: T, tp: TP): ReactNode => (h.matcher !== '' && hubDir() === 'rtl' && hostEnv().browserPage === true
-  ? tp('when', { event: eventLabel(h.event, t), matcher: <bdi dir="ltr">{softBreaks(markHidden(h.matcher))}</bdi> })
-  : softBreaks(whenText(h, t)));
+  ? tp('when', { event: eventLabel(h.event, t), matcher: <bdi dir="ltr">{softBreaks(toolsShown(h.matcher, true))}</bdi> })
+  : softBreaks(whenText(h, t, true)));
 /** The words for a class the agent named; one it does not know is "a character". */
 const CLASSES: Readonly<Record<string, string>> = { 'control character': 'class.control', 'bidi control character': 'class.bidi', 'zero-width character': 'class.zeroWidth', 'soft hyphen': 'class.softHyphen' };
 const classWord = (cls: string, t: T): string => word(t, Object.prototype.hasOwnProperty.call(CLASSES, cls) ? CLASSES[cls]! : 'class.unknown');
@@ -227,12 +243,21 @@ function Listing({ at, block, hold, change, t, res, setRes, reload, computer, fr
   // too, and its dialog opens on the first of them.
   const killOnScopes = useMemo(() => kills.filter((sc) => block.files.find((f) => f.scope === sc)?.setsDisableAll === true), [kills, block]);
   const anyKillOn = killOnScopes.length > 0;
-  const openKill = () => { if (anyKillOn && !killOn) setKillScope(killOnScopes[0]!); setDlg({ kind: 'disable' }); };
+  const showKill = () => { if (anyKillOn && !killOn) setKillScope(killOnScopes[0]!); setDlg({ kind: 'disable' }); };
   const killOff = kills.length === 0 || waiting || !hold;
+  const openKill = useSettingsWindow('hooks-switch', dlg?.kind === 'disable', !killOff && !dlg, showKill, () => setDlg(null));
+  const openTrust = useSettingsWindow('hooks-trust', dlg?.kind === 'trust', !dlg && block.trust.state === 'pending' && !waiting && !!hold && !!review,
+    () => { if (review) setDlg({ kind: 'trust', review }); }, () => setDlg(null));
   // Add hook…, from the toolbar or, with no hook, from the table's empty state.
   const addOff = waiting || !hold || kills.length === 0;
   // Add asks how first: with the Agent (a chat that writes it) or by hand (the hook editor).
-  const openAdd = () => { setDlg({ kind: 'how' }); };
+  const openAdd = useSettingsWindow('hook-add', dlg?.kind === 'how', !addOff && !dlg,
+    () => setDlg({ kind: 'how' }), () => setDlg(null));
+  const canChoose = !addOff && (!dlg || dlg.kind === 'how');
+  const openAsk = useSettingsWindow('hook-ask', dlg?.kind === 'ask', canChoose && agentScopes(kills, cwd !== undefined).length > 0,
+    () => setDlg({ kind: 'ask' }), () => setDlg(null));
+  const openWrite = useSettingsWindow('hook-write', dlg?.kind === 'edit' && !dlg.row, canChoose,
+    () => setDlg({ kind: 'edit', row: null }), () => setDlg(null));
 
   /** One guarded write. The page hold banner shows a pending one; a definite answer is shown here. */
   const act = useCallback(async (v: { scope: RuleScope; op: 'toggle' | 'delete' | 'disable_all' | 'trust'; hook?: ReturnType<typeof refOf>; place?: HookPlace; disabled?: boolean; value?: boolean; review?: Review }): Promise<'done' | 'held' | 'refused'> => {
@@ -267,8 +292,8 @@ function Listing({ at, block, hold, change, t, res, setRes, reload, computer, fr
         return (
           <MarkCell mark={<Icon name="bolt" size="sm" />}>
             <CellLines>
-              {h.label ? hookText(h.label, 'name') : hookText(h.command, 'command')}
-              {h.label && <RowNote>{hookText(h.command, 'command')}</RowNote>}
+              {h.label ? hookText(h.label, 'name') : <FoldCommand text={markHidden(h.command)}>{hookText(h.command, 'command')}</FoldCommand>}
+              {h.label && <RowNote><FoldCommand text={markHidden(h.command)}>{hookText(h.command, 'command')}</FoldCommand></RowNote>}
             </CellLines>
           </MarkCell>
         );
@@ -281,8 +306,8 @@ function Listing({ at, block, hold, change, t, res, setRes, reload, computer, fr
         return (
           <MarkCell gutter={false}>
             <CellLines>
-              {h.label ? hookText(h.label, 'name') : hookText(h.command, 'command')}
-              {h.label && <RowNote>{hookText(h.command, 'command')}</RowNote>}
+              {h.label ? hookText(h.label, 'name') : <FoldCommand inList text={markHidden(h.command)}>{hookText(h.command, 'command')}</FoldCommand>}
+              {h.label && <RowNote><FoldCommand inList text={markHidden(h.command)}>{hookText(h.command, 'command')}</FoldCommand></RowNote>}
             </CellLines>
           </MarkCell>
         );
@@ -325,11 +350,16 @@ function Listing({ at, block, hold, change, t, res, setRes, reload, computer, fr
         id: 'toggle', label: t(row.hook.disabled ? 'turnOn' : 'turnOff'), icon: row.hook.disabled ? 'play' : 'pause', isDisabled: changeOff, ...changeReason,
         onAction: () => { if (row.scope) void act({ scope: row.scope, op: 'toggle', hook: refOf(row.hook), disabled: !row.hook.disabled }); },
       },
-      { id: 'edit', label: et('row.edit'), icon: 'pen', isDisabled: changeOff, ...changeReason, onAction: () => { setDlg({ kind: 'edit', row }); } },
+      { id: 'edit', onPoint: true, label: et('row.edit'), icon: 'pen', isDisabled: changeOff, ...changeReason, onAction: () => { setDlg({ kind: 'edit', row }); } },
       { id: 'delete', label: t('delete'), icon: 'trash', tone: 'danger', isDisabled: delOff, ...delReason, onAction: () => { setDlg({ kind: 'delete', row }); } },
     ];
   };
+  // Commands and matchers stay off the address. Repeated events still open from their own row.
+  const windowActions = useRowWindows('hook', ['edit', 'delete'], rows,
+    (row) => cwd === undefined && row.scope ? `${row.scope}.${row.hook.event}` : null, actions,
+    dlg?.kind === 'delete' || (dlg?.kind === 'edit' && !!dlg.row), () => setDlg(null));
   const view = useDataView({ rows, columns, getRowId: (r: Row) => r.id, search: searchOf, param: 'hooks', pageSize: 6, more: true });
+  const searched = useSearched(view.q);
   // A hidden-characters hook has its own band (with the classes named), not the generic read-only one.
   // Each reason a row cannot be changed (or, for a hook the agent turned off, deleted) once, in words; a hidden hook's own state has its band.
   const readOnly = useMemo(() => [...new Set(rows.flatMap((r) => [r.why ?? r.editWhy, r.del && !r.del.ok ? r.del.why : undefined]).filter((w): w is NoChange => w !== undefined && w !== 'hidden'))], [rows]);
@@ -346,7 +376,7 @@ function Listing({ at, block, hold, change, t, res, setRes, reload, computer, fr
       )}
       {block.stale && <Band tone="neutral" size="table">{t('stale')}</Band>}
       {block.trust.state === 'pending' && (
-        <Band tone="warn" size="table" /* noDetails: the agent's own trust state */ actions={<TextButton isDisabled={waiting || !hold || !review} onPress={() => { if (review) setDlg({ kind: 'trust', review }); }}>{t('trust.action')}</TextButton>}>
+        <Band tone="warn" size="table" /* noDetails: the agent's own trust state */ actions={<TextButton isDisabled={waiting || !hold || !review} onPress={openTrust}>{t('trust.action')}</TextButton>}>
           {t('trust.pending', { reason: block.trust.reason ? ` (${block.trust.reason})` : '' })}
         </Band>
       )}
@@ -354,13 +384,43 @@ function Listing({ at, block, hold, change, t, res, setRes, reload, computer, fr
       {block.warnings.slice(0, 3).map((w) => <Band key={w} tone="warn" size="table" /* noDetails: the agent's own warning about a file, not a rejection */>{t('warnings', { text: w.slice(0, 500) })}</Band>)}
       {res?.outcome === 'done' && <OutcomeBanner kind="done" /* noDetails: a success, nothing was rejected */ title={t('done')} onDismiss={() => setRes(null)} />}
       {res && res.outcome !== 'done' && dlg === null && <ResBanner res={res} t={t} onDismiss={() => setRes(null)} />}
-      <CardScope>
+      {rows.length > 0 && rows.length <= FEW_LINES && !searched ? (
+        <>
+          <Sentences label={t('title')}>
+            {rows.map((row) => {
+              const h = row.hook;
+              const acts = windowActions(row);
+              const turn = acts.find((a) => a !== '-' && a.id === 'toggle');
+              const cond = h.whenBad ? t('when.unreadable') : h.when.length > 0 ? t('when.line', { atoms: whenShown(h.when.map(markHidden)) }) : '';
+              return (
+                <HookSentence
+                  key={row.id}
+                  text={markHidden(h.label || h.command)}
+                  when={whenShownAs(h, t, tp)}
+                  {...(h.label ? { name: hookText(h.label, 'name') } : {})}
+                  command={<FoldCommand quiet text={markHidden(h.command)}>{hookText(h.command, 'command')}</FoldCommand>}
+                  {...(cond || showWhere ? { more: [cond, showWhere ? scopeLabel(row.scope, t) : ''].filter(Boolean).join(' · ') } : {})}
+                  state={h.agentOff !== '' ? stateOf(row, t) : t(h.disabled ? 'state.off' : 'state.on')}
+                  control={turn && turn !== '-' ? <Switch label={`${turn.label}: ${markHidden(h.label || h.command)}`} labelHidden isSelected={!h.disabled && h.agentOff === ''} isDisabled={turn.isDisabled} {...(turn.disabledReason ? { disabledReason: turn.disabledReason } : {})} onChange={() => turn.onAction()} /> : null}
+                  actions={acts}
+                  opens="edit"
+                />
+              );
+            })}
+          </Sentences>
+          <div className={sc.acts}>
+            <Button variant="secondary" icon="plus" isDisabled={addOff} onPress={openAdd}>{et('toolbar.add')}</Button>
+            <Button variant="secondary" isDisabled={killOff} onPress={openKill}>{t(anyKillOn ? 'enableAll' : 'disableAll')}</Button>
+            <IconButton icon="reload" label={t('again')} onPress={reload} />
+          </div>
+        </>
+      ) : <CardScope>
         <DataTable<Row>
           fill={false}
           label={t('title')}
           columns={columns}
           view={view}
-          actions={actions}
+          actions={windowActions}
           onRefresh={reload}
           noViewMenu
           presentation="auto"
@@ -370,11 +430,11 @@ function Listing({ at, block, hold, change, t, res, setRes, reload, computer, fr
           // With no hook the kit draws only this state, no toolbar: the first hook is added from here.
           // The kill switch is not offered here: with the switch off there is nothing for it to stop, and with it on the all-off
           // note above carries "Turn hooks back on…".
-          empty={<EmptyState size="sm" icon="bolt" title={t('empty.title')} body={t('empty.body')} action={<Button icon="plus" isDisabled={addOff} onPress={openAdd}>{t('add')}</Button>} />}
+          empty={<EmptyState size="sm" icon="bolt" title={t('empty.title')} body={t('empty.body', { computer })} action={<Button icon="plus" isDisabled={addOff} onPress={openAdd}>{t('add')}</Button>} />}
         />
-      </CardScope>
+      </CardScope>}
       {dlg?.kind === 'disable' && killScope !== '' && (
-        <Dialog
+        <Dialog sign="bolt"
           isOpen
           overlayId="ai-hooks-switch"
           onOpenChange={(o) => { if (!o) { setRes(null); setDlg(null); } }}
@@ -403,7 +463,7 @@ function Listing({ at, block, hold, change, t, res, setRes, reload, computer, fr
         />
       )}
       {dlg?.kind === 'delete' && (
-        <ConfirmEffect
+        <ConfirmEffect sign="bolt"
           isOpen
           onOpenChange={(o) => { if (!o) setDlg(null); }}
           title={t('del.title')}
@@ -424,7 +484,7 @@ function Listing({ at, block, hold, change, t, res, setRes, reload, computer, fr
           }}
         />
       )}
-      {dlg?.kind === 'how' && <HookHowDialog computer={computer} agentOff={agentScopes(kills, cwd !== undefined).length === 0} localByHand={cwd !== undefined && kills.includes('local')} onAgent={() => { setDlg({ kind: 'ask' }); }} onSelf={() => { setDlg({ kind: 'edit', row: null }); }} onClose={() => { setDlg(null); }} />}
+      {dlg?.kind === 'how' && <HookHowDialog computer={computer} agentOff={agentScopes(kills, cwd !== undefined).length === 0} localByHand={cwd !== undefined && kills.includes('local')} onAgent={openAsk} onSelf={openWrite} onClose={() => { setDlg(null); }} />}
       {dlg?.kind === 'ask' && <HookAskDialog at={at} computer={computer} scopes={kills} onClose={() => { setDlg(null); }} />}
       {dlg?.kind === 'edit' && hold && !dlg.row?.editWhy && <HookEdit at={at} hold={hold} block={block} change={change} computer={computer} hook={dlg.row?.hook ?? null} onClose={() => { setDlg(null); }} reload={reload} fresh={fresh} />}
     </Stack>

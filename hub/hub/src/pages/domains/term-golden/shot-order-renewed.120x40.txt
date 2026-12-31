@@ -10,7 +10,7 @@
  Vault                 │  Charged   $16.99
                        │
 On atlas ▾             │
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

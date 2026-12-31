@@ -156,7 +156,21 @@ describe('DataTable draws the split: nothing drawn is repeated in ⋯', () => {
     const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'DataTable.module.css'), 'utf8');
     expect(css).toMatch(/@media \(pointer: coarse\), \(hover: none\) \{\s*\.rowActions \{\s*display: none;/);
     const reveal = css.slice(0, css.indexOf('opacity: 1;', css.indexOf('.tr:hover .rowActions')));
-    expect(reveal).toContain(".tr:has([data-row-menu] [aria-expanded='true']) .rowActions");
+    expect(reveal).toContain('.tr.tr[data-menu-open] .rowActions');
+  });
+
+  it('a row says that its ⋯ is open for as long as it is, and only that row', async () => {
+    setCoarse(false);
+    render(<DataTable label="Things" presentation="table" data={DATA} columns={COLUMNS} getRowId={(r) => r.id} actions={() => entries()} />);
+    const row = rowOf();
+    expect(row).not.toHaveAttribute('data-menu-open');
+    const menu = await openMenu(row);
+    await vi.waitFor(() => expect(row).toHaveAttribute('data-menu-open'));
+    expect(row).toHaveAttribute('data-holds-open');
+    expect(document.querySelectorAll('tr[data-menu-open]')).toHaveLength(1);
+    fireEvent.keyDown(menu, { key: 'Escape' });
+    await vi.waitFor(() => expect(row).not.toHaveAttribute('data-menu-open'));
+    expect(row).not.toHaveAttribute('data-holds-open');
   });
 
   it('list: no hover icons are drawn; they are listed in ⋯ once', async () => {

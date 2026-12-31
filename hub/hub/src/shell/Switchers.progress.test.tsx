@@ -4,6 +4,7 @@
 // has run SWITCH_SHOW_MS, and never once the generation moved under it with no switch started since. A run is keyed
 // on core's switchRevision, which every started switch moves (mocked here: `pick` is core's beginSwitch as the
 // shell sees it, the revision moved and `switching` set).
+import '@app/fixtures'; // the shell reads the sample data
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -13,6 +14,7 @@ import type * as CoreShell from '@core/shell';
 import { ShellDataProvider, type ShellData, useShellData } from './context';
 import { LiveShellData, SWITCH_SHOW_MS } from './live';
 import { PhoneContext, RealmSwitcher } from './Switchers';
+import { render as renderInHub } from './testing/inHub';
 
 let rev = 0;
 vi.mock('@core/shell', async (orig) => ({ ...(await orig<typeof CoreShell>()), switchRevision: () => rev }));
@@ -27,7 +29,7 @@ const C = 'c'.repeat(24);
 const base: ShellData = { realms: [{ id: A, name: 'Alpha', color: 'red' }, { id: B, name: 'Beta', color: 'blue' }], realmId: A, computers: [], setRealm: () => undefined };
 
 const at = (data: Partial<ShellData>) =>
-  render(
+  renderInHub(
     <ShellDataProvider value={{ ...base, ...data }}>
       <RealmSwitcher />
       <PhoneContext />

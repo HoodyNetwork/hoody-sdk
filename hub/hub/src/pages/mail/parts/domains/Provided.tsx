@@ -4,13 +4,18 @@
 // domain it belongs to, with one line on what reaches it (any name with catch-all on, else only the addresses made).
 // A plain list (no search, filter or sort), so the kit ItemList; Manage and New address lead to Addresses, where
 // both live.
-import { AnatomySection, ItemList, useStrings, type ItemProps } from '@kit';
+import { AnatomySection, Button, ItemList, useGo, useStrings, type ItemProps } from '@kit';
+import { Area, Rows, ThingRow } from '@kit/look';
+import { hostEnv } from '@core';
 import type { Address, MailAccount, PlatformDomain } from '../../logic';
 import { links } from '../../links';
+import lists from './Lists.module.css';
 import strings from './Domains.strings.en.json';
 import { addressesOn } from './summary';
 
-export function ProvidedDomains({ domains, error, account, addresses, onRetry }: {
+export function ProvidedDomains({ domains, error, account, addresses, onRetry, onNew }: {
+  /** Opens "New mailbox" over this page; without it the button leads to Addresses, which says why none can be made. */
+  onNew?: (() => void) | undefined;
   domains: readonly PlatformDomain[] | undefined;
   error: unknown;
   account: MailAccount | undefined;
@@ -18,6 +23,7 @@ export function ProvidedDomains({ domains, error, account, addresses, onRetry }:
   onRetry: () => void;
 }) {
   const t = useStrings(strings);
+  const go = useGo();
   // Nothing offered (not on the activation pilot, or every domain retired): the section stays away rather than empty.
   if (domains !== undefined && domains.length === 0) return null;
   const count = (name: string): string | undefined => {
@@ -54,6 +60,24 @@ export function ProvidedDomains({ domains, error, account, addresses, onRetry }:
     };
     return [row, mine];
   });
+  // On the web the same rows as the person's own domains above.
+  if (hostEnv().browserPage === true && domains !== undefined) return (
+    <Area title={t('provided.title')} note={t('provided.desc')}>
+      <div className={lists.provided}>
+      <Rows label={t('provided.title')}>
+        {domains.map((pd) => (
+          <ThingRow key={pd.id} sign="mail" name={pd.name} line={meta(pd.isDefault ? t('provided.kindDefault') : null, pd.name)?.join(' · ')}
+            state={pd.usable ? { tone: 'on', label: t('provided.ready') } : { tone: 'off', label: t(`provided.reason.${pd.reason ?? 'other'}`) }}
+            actions={pd.usable ? <Button size="sm" variant="secondary" chip={false} aria-label={t('provided.newAddressName', { domain: pd.name })} onPress={onNew ?? (() => go(links.newMailbox))}>{t('provided.newAddress')}</Button> : undefined} />
+        ))}
+        {sub !== null && (
+          <ThingRow sign="mail" name={sub.domainName} line={`${t('provided.sub')} · ${t(account?.catchAll ? 'provided.subAny' : 'provided.subOnly')}`} state={{ tone: 'on', label: t('provided.ready') }}
+            actions={<Button size="sm" variant="secondary" chip={false} aria-label={t('provided.manageName', { domain: sub.domainName })} onPress={() => go(links.addresses)}>{t('provided.manage')}</Button>} />
+        )}
+      </Rows>
+      </div>
+    </Area>
+  );
   return (
     <AnatomySection
       id="mail-provided"

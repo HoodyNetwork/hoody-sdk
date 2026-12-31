@@ -14,6 +14,36 @@ describe('programModel', () => {
     expect(m.rows[0]).toMatchObject({ key: 'prog:7', id: '7', state: 'running', port: 8080, up: 5, scope: 'yours' });
     expect(m.counts).toMatchObject({ total: 1, running: 1 });
   });
+  // Hoody's Files on a real computer, some minutes after it was last used: how it ended stands beside its port only.
+  const files = (o: Record<string, unknown> = {}, ends: (number | null)[] = [0]) => programModel(ov([prog({
+    name: 'hoody-files', hoody_kit: true, lazy_load: true, status: 'exited', last_result: null, port_range: { start: 78, end: 77 + ends.length },
+    instances: ends.map((exit_code, i) => ({ port: 78 + i, status: 'exited', last_result: exit_code === null ? null : { exit_code, final: true, ended_at: 1798616708000 } })), ...o,
+  })]))!.rows[0]!;
+  it('one that starts with its first request and ended well rests: no fault, nothing to look at', () => {
+    expect(files()).toMatchObject({ state: 'idle', attention: false, exitCode: null });
+    expect(files().parts[0]).toMatchObject({ state: 'idle', can: { start: true, stop: false } });
+    expect(files({ lazy_load: false })).toMatchObject({ state: 'finished', attention: false, parts: [{ state: 'finished' }] });
+  });
+  it('one that rests proves a stop, of the whole and of its port; not while another port runs or cannot be told', () => {
+    expect([programProof('stop', files(), null), programProof('stop', files(), 78), programProof('start', files(), 78)]).toEqual([true, true, false]);
+    const mixed = (status: string) => files({ status: 'running', instances: [{ port: 78, status: 'exited', last_result: { exit_code: 0, final: true } }, { port: 79, status }] });
+    expect(programProof('stop', mixed('running'), null)).toBe(false);
+    expect(programProof('stop', files({}, [0, null]), null)).toBe(false);
+  });
+  it('the last stop is the newest one of its ports', () => {
+    const at = (ended_at: number, port: number) => ({ port, status: 'exited', last_result: { exit_code: 0, final: true, ended_at } });
+    expect(files({ instances: [at(100, 78), at(300, 79), at(200, 80)] }).stop).toMatchObject({ at: 300 });
+  });
+  it('one that ended badly says so with its code, also when another port of it ended well', () => {
+    expect(files({}, [3])).toMatchObject({ state: 'ended', attention: true, exitCode: 3 });
+    expect(files({}, [0, 3])).toMatchObject({ state: 'ended', exitCode: 3 });
+  });
+  it('a port that does not say how it ended: nobody can tell', () => {
+    expect(files({}, [null])).toMatchObject({ state: 'unknown' });
+    expect(files({}, [0, null])).toMatchObject({ state: 'unknown' });
+    expect(files({ instances: [{ port: 78, status: 'exited', last_result: { exit_code: 0, final: false } }] })).toMatchObject({ state: 'unknown' });
+    expect(files({ instances: [] })).toMatchObject({ state: 'unknown' });
+  });
   it('names are cleaned of control characters and bounded', () => {
     const m = programModel(ov([prog({ name: 'a\u0000b‮  c' + 'x'.repeat(200) })]))!;
     expect(m.rows[0]!.name.startsWith('ab c')).toBe(true);

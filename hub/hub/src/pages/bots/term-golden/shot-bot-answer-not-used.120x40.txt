@@ -3,14 +3,14 @@
  Computers             │  Chief  ● Waiting for you                                            [Settings] [Details] [⋯]
  Files                 │  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off
 ▌Bots                  │
- Email               3 │   Messages 1 waiting   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys
+ Email               3 │   Messages 1 waiting   Tasks · 2   Files   Chat apps !!‖   Link and keys
  Domains               │  ━━━━━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────────────────────
  Board                 │
  Demo                  │                                                           Direct message 19 days ago [Copy]
  Vault                 │                                            Do that, but ask me before restarting anything.
                        │
 On atlas ▾             │    Chief 19 days ago [Copy]
- Programs              │    Understood. I will change the limit and ask before any restart.
+ Programs & apps       │    Understood. I will change the limit and ask before any restart.
  Schedules             │    ┌──────────────────────────────────────────────────────────────────────────────────────┐
  Scripts               │    │ Your answer was not used, this question was already answered                         │
  Logs                  │    │ Which branch should I deploy from: main or release?                                  │
@@ -22,7 +22,7 @@ On atlas ▾             │    Chief 19 days ago [Copy]
                        │    │  Chief asks for your OK                                                              │
                        │    │ For the task: Draft reply to a reader                                                │
                        │    │                                                                                      │  █
-                       │    │ Run a command that changes files in the shop repository                              │  █
+                       │    │ Run a command that changes files in the my-app repository                            │  █
                        │    │ [Deny n]  [Allow once y]  Add a reason                                               │  █
 Account                │    │ ▸ Why am I asked?                                                                    │  █
  Plans & Billing       │    │ The live conversation is unavailable                                                 │  █
@@ -33,7 +33,7 @@ Account                │    │ ▸ Why am I asked?                           
  Account               │    ┌──────────────────────────────────────────────────────────────────────────────────────┐  █
                        │    │ Message the Bot                                                                      │  █
  + Rent servers        │    └──────────────────────────────────────────────────────────────────────────────────────┘  █
- Guide                 │                                                  Write a message first.  [⇗ Talk]  [Send ↵]  █
+ Guide                 │    [+]                                           Write a message first.  [⇗ Talk]  [Send ↵]  █
  Support             2 │    Sending skips the Bot's question.                                                         █
                        │                                                                                              █
 hub.example.test       │                                                                                              █

@@ -47,7 +47,7 @@ export function listedChoice(c: ShellComputer, realm?: ComputerChoice['realm'] |
 
 /** `(row, extra) => ComputerChoice`: the state every computer row shows (core computerShownState), place as
  *  "city · server", the country's flag, the computer's colour. `extra` adds the realm, a value other than the id, or why a row is off. */
-export function useComputerChoice(): (row: ComputerChoiceRow, extra?: { id?: string; realm?: { name: string; color?: RealmColor }; disabledReason?: string }) => ComputerChoice {
+export function useComputerChoice(): (row: ComputerChoiceRow, extra?: { id?: string; realm?: { id?: string; name: string; color?: RealmColor }; disabledReason?: string }) => ComputerChoice {
   const word = useComputerStateWord();
   // One function for as long as the language stands: a page that makes its rows from it keeps them between renders.
   return useCallback((row, extra) => {
@@ -60,6 +60,7 @@ export function useComputerChoice(): (row: ComputerChoiceRow, extra?: { id?: str
     const flag = countryFlag(row.country);
     return {
       id: extra?.id ?? row.id,
+      ...(extra?.id !== undefined && extra.id !== row.id ? { computer: row.id } : {}),
       name: row.name,
       running: shown === 'running',
       shown,
@@ -67,6 +68,7 @@ export function useComputerChoice(): (row: ComputerChoiceRow, extra?: { id?: str
       stateKind: KIND[shown],
       ...(place ? { place } : {}),
       ...(city ? { city } : {}),
+      ...(facts.id && row.server_expired !== true ? { serverId: facts.id } : {}),
       ...(flag ? { flag } : {}),
       ...(typeof row.color === 'string' ? { color: row.color } : {}),
       ...(extra?.realm ? { realm: extra.realm } : {}),

@@ -3,7 +3,7 @@
  The folders on your computers.
   Browse   Storage   Transfers   Use from your PC
  ━━━━━━━━──────────────────────────────────────────────────────────────────────
- [Up one folder] │ ● SG atlas · █ Personal ▾ /
+ [Up one folder] │ ● SG atlas · █ Personal ▾ / › home › user
 
  ✗ Couldn't read this folder
    The read didn't finish, so this folder's contents aren't known.

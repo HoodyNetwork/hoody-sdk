@@ -10,7 +10,7 @@
  Vault                 │    their names.
                        │
 On this computer       │     Open Projects   [Rent a server]
- Programs              │
+ Programs & apps       │
  Schedules             │  │ ! We couldn't read your servers, so we can't tell whether one has room for [↻ Check again]
  Scripts               │  │   a new computer.
  Logs                  │

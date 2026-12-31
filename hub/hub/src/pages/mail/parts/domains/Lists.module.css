@@ -1,0 +1,13 @@
+/* The two lists of Domains are two grids: with the same tracks their states stand under each other. The state's track
+   holds the longest state word there is ("Einrichtung unvollständig", "Configuration incomplète"). The last two tracks
+   hold the time (own domains) or the button (Hoody's), so both ends take the same room. On a narrow list the kit's own
+   form stays. */
+@container rows (width >= 520px) {
+  .own ul {
+    grid-template-columns: auto minmax(0, 1fr) minmax(204px, auto) 0 minmax(188px, auto) 12px;
+  }
+
+  .provided ul {
+    grid-template-columns: auto minmax(0, 1fr) minmax(204px, auto) 0 0 minmax(200px, auto);
+  }
+}

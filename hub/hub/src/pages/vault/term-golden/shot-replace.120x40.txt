@@ -10,7 +10,7 @@
 ▌Vault                 │ Hidden as you type. Use Show what you typed to check it.
                        │
 On atlas ▾             │ ──────────────────────────────────────────────────────────────────────────────────────────
- Programs              │ Value protection
+ Programs & apps       │ Value protection
  Schedules             │
  Scripts               │ (•) Plain
  Logs                  │     Stored as entered, readable by your tools and agents.

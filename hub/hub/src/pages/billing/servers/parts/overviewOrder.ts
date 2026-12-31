@@ -1,5 +1,4 @@
-// Where the Listings tab draws "why a whole machine" and the instant footnote: above the list on the web, where the
-// list keeps a usable height of its own below them. The terminal draws overviewOrder.term.ts.
+// Web shows capacity and availability before the list. The terminal keeps all benefits after it.
 export const OVERVIEW_FIRST: boolean = true;
 
 /** Inventory comes first. On a miss the invitation follows Clear filters. */

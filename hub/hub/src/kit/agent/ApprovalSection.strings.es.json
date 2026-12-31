@@ -1,12 +1,13 @@
 {
   "ap.title": "Aprobaciones",
   "ap.mode": "Cuándo pregunta",
+  "ap.compare": "Comparar modos de aprobación",
   "ap.default": "Predeterminado",
   "ap.defaultDesc": "Pregunta cuando una acción requiere tu intervención. Lo que permitas en este chat, tus reglas y tus hooks pueden dejar que se ejecuten acciones sin preguntar.",
   "ap.strict": "Preguntar siempre",
   "ap.strictShort": "Pregunta antes de ejecutar comandos, cambiar archivos, hacer solicitudes web que modifican algo, actuar en la computadora, usar imágenes o enviar notificaciones. Los ayudantes, tus hooks y los servidores MCP quedan desactivados.",
   "ap.why.q": "¿Qué acciones se ejecutan sin preguntar, incluso con Preguntar siempre?",
-  "ap.why.a": "Leer, buscar y usar tareas no requiere confirmación. Tampoco hace falta confirmar para guardar en la memoria ni para editar los pendientes.",
+  "ap.why.a": "Leer, buscar y usar tareas nunca requiere confirmación. Tampoco la requiere guardar en la memoria ni editar la lista de tareas.",
   "ap.why.more": "Todo lo que cambia con Preguntar siempre",
   "ap.locked": "Lo fija la política de esta computadora.",
   "ap.busy": "El agente está trabajando o esperando tu respuesta. Cambia las aprobaciones cuando termine esta respuesta.",
@@ -20,11 +21,10 @@
   "ap.policyLocked": "Lo fija la política de esta computadora, así que no se puede cambiar aquí.",
   "ap.yolo": "Permitir todo",
   "ap.yoloOn": "Activado. Las acciones que pedirían tu aprobación se ejecutan sin preguntar, salvo cuando el agente mismo compra algo con tu billetera. Las reglas de denegación siguen teniendo prioridad y las preguntas siguen esperando tu respuesta.",
+  "ap.yoloNow": "Ya puedes cambiar este ajuste.",
   "ap.yoloOff": "Desactivado. El agente pregunta antes de ejecutar las acciones que requieren tu aprobación.",
   "ap.yoloConfirmTitle": "¿Permitir todo en este chat?",
   "ap.yoloConfirmBody": "El agente de {{computer}} ejecutará todas las acciones de este chat en tu nombre y sin preguntarte primero: comandos, cambios y eliminaciones de archivos, y algunas acciones que normalmente se reservan para una persona. Aún pregunta antes de comprar algo él mismo con tu billetera. Los programas y scripts que inicia no están incluidos. Las reglas de denegación siguen teniendo prioridad. Las preguntas, los hooks que piden permiso y los servidores de herramientas conectados que piden confirmación en cada llamada siguen esperando tu respuesta.",
   "ap.yoloConfirmGo": "Permitir todo",
-  "ap.yoloRefused": "Permitir todo está desactivado mientras las aprobaciones estén en Preguntar siempre o estén bloqueadas.",
-  "ap.compare": "Comparar modos de aprobación",
-  "ap.yoloNow": "Ya puedes cambiar este ajuste."
+  "ap.yoloRefused": "Permitir todo está desactivado mientras las aprobaciones estén en Preguntar siempre o estén bloqueadas."
 }

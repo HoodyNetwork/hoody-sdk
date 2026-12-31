@@ -31,5 +31,7 @@
   "tl.max.line": "Am sorgfältigsten, langsamsten und teuersten.",
   "tl.why.waits": "Beantworte zuerst die wartende Anfrage. Eine Änderung ginge jetzt verloren.",
   "tl.why.fixed": "Beim Start dieses Chats festgelegt, daher bleibt es für diesen Chat so.",
+  "tl.why.old": "Der Hoody Agent auf diesem Computer ist dafür zu alt. Aktualisiere ihn zuerst.",
+  "tl.why.unread": "Noch ist nicht bekannt, welche Stufen fürs Nachdenken dieses Modell hat.",
   "tl.why.unproven": "Die letzte Änderung ist vielleicht angekommen. Sieh in den Details unter „Sitzung“ nach."
 }

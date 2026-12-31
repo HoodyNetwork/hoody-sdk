@@ -17,7 +17,7 @@ import {
   type RemoveResult,
   type SetResult,
 } from '@core';
-import { Band, Button, Checkbox, Drawer, DrawerCancel, OutcomeBanner, SecretInput, SegmentedControl, SettingSwitch, SubSection, Why, useNow, useStrings, useWipeOn, type Translate } from '@kit';
+import { Band, Button, Checkbox, Drawer,OutcomeBanner, SecretInput, SegmentedControl, SettingSwitch, SubSection, Why, useNow, useStrings, useWipeOn, type Translate } from '@kit';
 import { useRef, useState } from 'react';
 import { pageFaq } from '../faq';
 import type { LockSheetMode } from '../logic';
@@ -277,6 +277,13 @@ export function LockSheet({ mode, onClose, onDone }: LockSheetProps) {
       focusOnError
     />
   );
+  // As in every window: the button waits for a field that is still empty, and the foot names it. What is typed is checked
+  // by the press.
+  const missing = running ? null
+    : mode !== 'lock-set' && current === '' ? t('lock.err.current')
+      : mode === 'lock-remove' || !needsNew ? null
+        : pass === '' ? t(replacing ? 'lock.err.newAgain' : 'lock.need.pass')
+          : again === '' ? t('lock.need.again') : null;
   const title = t(mode === 'lock-set' ? 'lock.setTitle' : mode === 'lock-change' ? 'lock.changeTitle' : 'lock.removeTitle');
 
   return (
@@ -294,13 +301,11 @@ export function LockSheet({ mode, onClose, onDone }: LockSheetProps) {
       dirty={Boolean(current || pass || again)}
       {...(running ? {} : { guardParams: ['sheet'] })}
       busy={running}
-      footer={
-        <>
-          <DrawerCancel />
-          <Button variant={mode === 'lock-remove' ? 'secondary' : 'primary'} tone={mode === 'lock-remove' ? 'danger' : 'default'} type="submit" form={FORM} busy={running}>
-            {mode === 'lock-set' ? t('lock.setSave') : mode === 'lock-change' ? t('lock.changeSave') : t('lock.removeSave')}
-          </Button>
-        </>
+      {...(missing ? { reason: missing, reasonIcon: 'info' as const } : {})}
+      primary={
+        <Button variant={mode === 'lock-remove' ? 'secondary' : 'primary'} tone={mode === 'lock-remove' ? 'danger' : 'default'} type="submit" form={FORM} busy={running} isDisabled={missing !== null} {...(missing ? { disabledReason: missing } : {})}>
+          {mode === 'lock-set' ? t('lock.setSave') : mode === 'lock-change' ? t('lock.changeSave') : t('lock.removeSave')}
+        </Button>
       }
     >
       {topBanner && <div className={s.banner}><OutcomeBanner kind="failed" title={topBanner.title} body={topBanner.body} /* noDetails: the engine answers with a kind, never an error */ /></div>}

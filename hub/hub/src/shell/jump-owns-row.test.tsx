@@ -3,6 +3,7 @@
 // terminal and no script's test. The letter alone runs the row's action: after the jump took its letter, and once the
 // jump's time is over.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { queryClient } from '@core';
 import type { PageManifest } from '@kit/page';
 import { act, cleanup, fireEvent, render, renderPage, waitFor } from '@app/testing';
 import schedules from '../pages/schedules/page';
@@ -33,25 +34,29 @@ afterEach(() => {
 });
 
 const CASES = [
-  { name: 'Schedules, g p', page: schedules, letter: 'p', to: '/programs' },
-  { name: 'Computers, g t', page: computers, letter: 't', to: '/scripts' },
-  { name: 'Scripts, g t', page: scripts, letter: 't', to: '/scripts' },
+  // Schedules opens on what comes next; its table is the view that lists every schedule.
+  { name: 'Schedules, g p', page: schedules, path: '/schedules?view=all', letter: 'p', to: '/programs' },
+  { name: 'Computers, g t', page: computers, path: '/computers', letter: 't', to: '/scripts' },
+  { name: 'Scripts, g t', page: scripts, path: '/scripts', letter: 't', to: '/scripts' },
 ] as const;
 
-describe.each(CASES)('$name', ({ page, letter, to }) => {
+describe.each(CASES)('$name', ({ page, path, letter, to }) => {
   async function open() {
-    const r = await renderPage(page);
+    const r = await renderPage(page, { path });
     render(<ShellKeys />);
     const row = await waitFor(() => {
-      const x = document.querySelector<HTMLElement>('[data-row-id]');
+      // Computers opens as tiles: there the name's link has the focus, and only one that runs has a terminal.
+      const x = document.querySelector<HTMLElement>(page === computers ? '[data-row-id][data-light="on"] > a' : '[data-row-id]');
       if (!x) throw new Error('no row yet');
       return x;
     }, { timeout: 30_000 });
+    // What a page still reads after its first row may add a line of its own.
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0), { timeout: 30_000 });
     act(() => row.focus());
     expect(document.activeElement).toBe(row);
     const press = (key: string) => fireEvent.keyDown(document.activeElement ?? document.body, { key });
-    /** What the row's action would move: the page's text, its address, a window it opens. */
-    const shown = () => JSON.stringify([document.body.textContent, r.router.state.location.href, opened.mock.calls.length]);
+    /** What the row's action would move: the page's text (not on Computers, whose tiles read on by themselves), its address, a window it opens. */
+    const shown = () => JSON.stringify([page === computers ? '' : document.body.textContent, r.router.state.location.href, opened.mock.calls.length]);
     return { press, shown };
   }
 

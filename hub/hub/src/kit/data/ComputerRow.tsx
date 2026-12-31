@@ -1,45 +1,28 @@
-// A computer looks the same everywhere: its letter in its colour, its name, its state in words. ComputerRow is that row,
+// A computer looks the same everywhere: its sign in its colour, its name, its state in words. ComputerRow is that row,
 // ComputerRows a list of them (on a card, in a section); a picker, a menu or a table that draws its own rows takes the
-// same pieces, ComputerLetter and ComputerStatePill, so no page words a state or colours a letter itself.
+// same pieces, ComputerLetter (the sign) and ComputerStatePill, so no page words a state or draws a computer itself.
 //   - The state is always said, running included, at the row's end with its dot.
 //   - `place` (the server's name) belongs wherever a person chooses between computers; leave it out where the page
 //     already names the server.
-//   - The letter is decoration: the name beside it carries the identity.
-import type { CSSProperties, ReactNode } from 'react';
-import { computerColor, type ComputerShownState, type RealmColor } from '@core';
-import { cx } from '../controls/Button';
+//   - The sign is decoration: the name beside it carries the identity.
+import type { ReactNode } from 'react';
+import type { ComputerShownState } from '@core';
+import { useComputerLight } from '../../shell/context';
+import { ComputerHover } from '../controls/ComputerHover';
 import { CountryFlag } from '../controls/CountryFlag';
 import { Link } from '../controls/Link';
-import { ComputerMark } from './ComputerMark';
 import { COMPUTER_STATE_TONE, useComputerStateWord, useComputerStateWords, type ComputerRowItem } from './ComputerRow.pure';
-import { Monogram, StatusPill } from './Display';
+import { ComputerSign } from './ComputerSign';
+import { StatusPill } from './Display';
 import s from './ComputerRow.module.css';
 
 export { useComputerStateWord, useComputerStateWords } from './ComputerRow.pure';
 export type { ComputerRowItem } from './ComputerRow.pure';
 
-/** A pale family tint for the letter. The precise colour stays on its corner, greys and custom colours included. */
-function family(hex: string | null): RealmColor | undefined {
-  if (!hex) return undefined;
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
-  const high = Math.max(r, g, b);
-  const span = high - Math.min(r, g, b);
-  if (span < 16) return undefined;
-  const hue = ((high === r ? (g - b) / span : high === g ? (b - r) / span + 2 : (r - g) / span + 4) + 6) % 6;
-  if (hue < 0.3 || hue >= 5.7) return 'red';
-  if (hue < 1.25) return 'orange';
-  if (hue < 2.65) return 'green';
-  if (hue < 3.25) return 'teal';
-  if (hue < 4.2) return 'blue';
-  return hue < 4.95 ? 'purple' : 'pink';
-}
-
 export interface ComputerLetterProps {
-  /** The computer's name; only its first letter is drawn. */
+  /** The computer's name, which stands beside the sign. A terminal draws its first letter where there is no colour. */
   name: string;
-  /** The computer's colour as the API or a list gives it; anything that is not a hex colour draws the letter alone. */
+  /** The computer's colour as the API or a list gives it; anything that is not a hex colour draws the sign in grey. */
   color?: string | null;
   /** md = 24 px (a row, a menu, a picker), lg = 36 px (the head of a card). */
   size?: 'md' | 'lg';
@@ -47,22 +30,17 @@ export interface ComputerLetterProps {
   className?: string;
 }
 
-/** A computer's letter in its colour. Decorative: the computer's name always sits beside it. The letter is a picture, drawn
- *  by the style and no text of the page: a button that holds it is still named by the words it shows ("atlas", never
- *  "A atlas"; WCAG 2.5.3), and a copied row does not start with "Aatlas". */
-export function ComputerLetter({ name, color, size = 'md', className }: ComputerLetterProps) {
-  const letter = Array.from(name.trim())[0]?.toUpperCase() ?? '';
-  return (
-    <span className={cx(s.letter, className)} data-letter={letter} style={{ '--computer-letter': JSON.stringify(letter) } as CSSProperties} aria-hidden="true">
-      <Monogram name="" size={size} tint={family(computerColor({ color: color ?? undefined }))} />
-      <span className={s.corner}><ComputerMark color={color} size={size === 'lg' ? 'md' : 'sm'} /></span>
-    </span>
-  );
+/** A computer's sign in its colour (ComputerSign), at a row's size. A picture and no text of the page: a button that holds it
+ *  is named by the words it shows, and a copied row starts with the name. */
+export function ComputerLetter({ color, size = 'md', className }: ComputerLetterProps) {
+  return <ComputerSign color={color} size={size === 'lg' ? 36 : 24} className={className} />;
 }
 
 export interface ComputerStatePillProps {
   /** The computer's state (core computerShownState). */
   state: ComputerShownState;
+  /** Its id: the pill then says by itself when a running computer gives no answer. Always give it where the id is known. */
+  id?: string | undefined;
   /** The dot sends out a slow pulse while the computer runs (the Computers page's own list). One that is starting does so in
    *  every list, asked or not: that state ends by itself. */
   live?: boolean;
@@ -77,10 +55,11 @@ export interface ComputerStatePillProps {
 }
 
 /** A computer's state: its dot and its one word. */
-export function ComputerStatePill({ state, live, columnLabels, fullWidth, wordId, wordClassName }: ComputerStatePillProps) {
-  const word = useComputerStateWord()(state);
+export function ComputerStatePill({ state, id, live, columnLabels, fullWidth, wordId, wordClassName }: ComputerStatePillProps) {
+  const light = useComputerLight()(state, id);
+  const word = useComputerStateWord()(light);
   return (
-    <StatusPill tone={COMPUTER_STATE_TONE[state]} dot live={state === 'starting' || (live && state === 'running')} columnLabels={columnLabels} fullWidth={fullWidth}>
+    <StatusPill tone={COMPUTER_STATE_TONE[light]} dot live={light === 'starting' || (live && light === 'running')}columnLabels={columnLabels} fullWidth={fullWidth}>
       {wordId || wordClassName ? <span id={wordId} className={wordClassName}>{word}</span> : word}
     </StatusPill>
   );
@@ -99,18 +78,19 @@ export function ComputerRow(props: ComputerRowProps) {
 }
 
 /** The row itself. `states`: the words of the list it stands in, so every row's state starts in one line. */
-function Line({ computer: c, actions, states }: ComputerRowProps & { states?: readonly string[] }) {
+function Line({ computer: c, actions, states, id }: ComputerRowProps & { states?: readonly string[]; id?: string }) {
   const name = <bdi className={s.name}>{c.name}</bdi>;
+  const link = c.href && <Link variant="plain" className={s.link} href={c.href}>{name}</Link>;
   return (
     <span className={s.row} data-computer-row="">
       <ComputerLetter name={c.name} color={c.color} />
       <span className={s.words}>
-        {c.href ? <Link variant="plain" className={s.link} href={c.href}>{name}</Link> : name}
+        {link ? id ? <ComputerHover id={id} name={c.name}>{link}</ComputerHover> : link : name}
         {/* A space keeps the words apart in the text tools read; a flex box draws none. */}
         {c.place ? <>{' '}<span className={s.place}>{c.flag ? <CountryFlag code={c.flag}>{c.place}</CountryFlag> : <bdi>{c.place}</bdi>}</span></> : null}
       </span>
       {' '}
-      <span className={s.state}><ComputerStatePill state={c.state} columnLabels={states} /></span>
+      <span className={s.state}><ComputerStatePill state={c.state} id={id} columnLabels={states} /></span>
       {actions ? <span className={s.actions} data-row-actions="">{actions}</span> : null}
     </span>
   );
@@ -131,7 +111,7 @@ export function ComputerRows({ label, computers, among }: ComputerRowsProps) {
   const states = useComputerStateWords(among ?? computers.map((c) => c.state));
   return (
     <ul className={s.rows} aria-label={label}>
-      {computers.map(({ id, ...c }) => <li key={id}><Line computer={c} states={states} /></li>)}
+      {computers.map(({ id, ...c }) => <li key={id}><Line id={id} computer={c} states={states} /></li>)}
     </ul>
   );
 }

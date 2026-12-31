@@ -8,7 +8,7 @@ import { keys, resetFixtureServer } from './fixtures';
 import page from './page';
 import { routes } from './routes';
 import strings from './strings.en.json';
-import { inspPane, pickInsp } from './testInsp';
+import { inspPane, openKey, pickInsp } from './testInsp';
 
 const T = { timeout: 8000 };
 const w = { gone: false, sent: 0, answer: () => undefined as void };
@@ -32,16 +32,8 @@ afterEach(() => {
   resetFixtureServer();
 });
 
-const open = (name: RegExp) =>
-  waitFor(
-    async () => {
-      const row = screen.getByRole('row', { name });
-      if (row.getAttribute('aria-selected') !== 'true') await userEvent.click(row);
-      expect(screen.getByRole('row', { name })).toHaveAttribute('aria-selected', 'true');
-    },
-    { timeout: 10000, interval: 300 },
-  );
-const paneTitle = () => inspPane().querySelector('h2[data-hub-title]')?.textContent ?? '';
+const open = openKey;
+const paneTitle = () => inspPane().querySelector('h2')?.textContent ?? '';
 const answered = async () => {
   await act(async () => void w.answer());
   await waitFor(() => expect(screen.queryByRole('row', { name: /ci-deploy/ })).toBeNull(), { timeout: 10000 });

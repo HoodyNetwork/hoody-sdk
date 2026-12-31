@@ -17,13 +17,13 @@ export type MemoryHere = 'yes' | 'no' | 'unknown';
  *  within a moment would only be noise. */
 export const MEMORY_ANSWER_MS = 1500;
 
-/** Yes only for the asked realm, and only when the computer serves it from its own disk: `leader` naming this computer
- *  as the host, or `local` (a store of its own). No only when it names another computer that serves it. Anything else
+/** Yes only for the asked realm, and only when the memory is on this computer's own disk: `leader` naming this computer
+ *  as the host, the same host behind an access rule that keeps its own agent out, or `local` (a store of its own). No only when it names another computer that serves it. Anything else
  *  (still being chosen, not served, another realm, no such answer) says nothing about this disk. */
 export function memoryIsHere(raw: unknown, at: { id: string; realm: string }): MemoryHere {
-  const d = (raw as { datahost?: unknown } | null | undefined)?.datahost as { realm?: unknown; state?: unknown; host?: unknown } | null | undefined;
+  const d = (raw as { datahost?: unknown } | null | undefined)?.datahost as { realm?: unknown; state?: unknown; host?: unknown; reason_code?: unknown } | null | undefined;
   if (!d || typeof d !== 'object' || !at.id || d.realm !== at.realm) return 'unknown';
-  if (d.state === 'local' || (d.state === 'leader' && d.host === at.id)) return 'yes';
+  if (d.state === 'local' || ((d.state === 'leader' || d.reason_code === 'access_rule') && d.host === at.id)) return 'yes';
   const other = typeof d.host === 'string' && d.host !== '' && d.host !== at.id;
   return other && (d.state === 'leader' || d.state === 'follower') ? 'no' : 'unknown';
 }

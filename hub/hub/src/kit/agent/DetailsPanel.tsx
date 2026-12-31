@@ -13,9 +13,11 @@ import { Band } from '../states/Band';
 import { EmptyState } from '../states/States';
 import { HeadingBelow } from '../layouts/anatomy/Heading';
 import { SubSection } from '../layouts/anatomy/Section';
+import { usePagesOf } from '../pick/usePagesOf';
 import { useStrings } from '../strings';
 import { CodeBlock } from '../data/Ids';
 import { clean, kitLang, scrubSecrets } from './code';
+import { useLinkHost, worksAtHome } from './linkHost';
 import { needsWhat } from './NeedsBar';
 import type { ConvSnapshot, EditView, GateEntry } from './source';
 import needsStrings from './NeedsBar.strings.en.json';
@@ -57,6 +59,8 @@ export interface DetailsPanelProps {
   onTab?: (t: DetailsTab) => void;
   /** Brings that gate's card in the conversation to the person (Activity's Show). Absent: no Show. */
   onShowGate?: (g: GateEntry) => void;
+  /** Inside a panel of the host's: no head of its own, and no Edits (the host shows them itself). */
+  inside?: boolean;
 }
 
 const has = (x: ReactNode): boolean => x !== undefined && x !== null && x !== false;
@@ -78,6 +82,7 @@ function Activity({ snapshot, extra, onShowGate }: { snapshot: ConvSnapshot; ext
   const t = useStrings(strings);
   const n = useStrings(needsStrings);
   const m = snapshot.meta;
+  const pages = usePagesOf();
   const waiting = snapshot.gates.filter((g) => g.decision === null);
   const sending = snapshot.gates.filter((g) => g.decision === 'sending');
   const unsure = snapshot.gates.filter((g) => g.decision === 'unknown');
@@ -119,8 +124,8 @@ function Activity({ snapshot, extra, onShowGate }: { snapshot: ConvSnapshot; ext
           <Facts
             layout="spec" columns={1}
             items={[
-              { label: t('det.computer'), value: metaText(m.computer, 80) },
-              { label: t('det.realm'), value: metaText(m.realm, 80) },
+              { label: t('det.computer'), value: metaText(m.computer, 80), href: pages.computer({ name: m.computer }) },
+              { label: t('det.realm'), value: metaText(m.realm, 80), href: pages.realm({ name: m.realm }) },
               ...(m.folder ? [{ label: t('det.folder'), value: metaText(m.folder, 200), mono: true }] : []),
               ...(m.agent ? [{ label: t('det.agent'), value: m.agentHref ? <Link href={m.agentHref}>{metaText(m.agent, 80)}</Link> : metaText(m.agent, 80) }] : []),
               ...(m.model ? [{ label: t('det.model'), value: metaText(m.model, 80) }] : []),
@@ -140,6 +145,7 @@ function EditRow({ e }: { e: EditView }) {
   const t = useStrings(strings);
   const [open, setOpen] = useState(false);
   const lang = kitLang('', e.path);
+  const toFiles = worksAtHome(useLinkHost()) ? e.open : undefined;
   return (
     <li className={s.edit} data-edit-row>
       <div className={s.row}>
@@ -154,10 +160,10 @@ function EditRow({ e }: { e: EditView }) {
           {e.computer && t('det.editOn', { computer: clean(e.computer, 80).text })}
         </p>
       )}
-      {(e.diff || e.open) && (
+      {(e.diff || toFiles) && (
         <div className={s.editActions}>
           {e.diff && <TextButton onPress={() => setOpen((x) => !x)} aria-expanded={open}>{t(open ? 'det.editHide' : 'det.editShow')}</TextButton>}
-          {e.open && <Link href={e.open} variant="nav">{t('det.editFiles')}</Link>}
+          {toFiles && <Link href={toFiles} variant="nav">{t('det.editFiles')}</Link>}
         </div>
       )}
       {open && e.diff && (
@@ -198,12 +204,12 @@ function Edits({ edits, more = 0 }: { edits: readonly EditView[]; more?: number 
 }
 
 /** Show the selected conversation’s details and activity. */
-export function DetailsPanel({ snapshot, onClose, activityExtra, session, usage, reviews, tab, onTab, onShowGate }: DetailsPanelProps) {
+export function DetailsPanel({ snapshot, onClose, activityExtra, session, usage, reviews, tab, onTab, onShowGate, inside }: DetailsPanelProps) {
   const t = useStrings(strings);
   const [own, setOwn] = useState<DetailsTab>(readTab);
   const shown: { id: DetailsTab; content: ReactNode }[] = [
     { id: 'activity', content: <Activity snapshot={snapshot} extra={activityExtra} onShowGate={onShowGate} /> },
-    { id: 'edits', content: <Edits edits={snapshot.edits ?? []} more={snapshot.editsMore} /> },
+    ...(inside ? [] : [{ id: 'edits' as const, content: <Edits edits={snapshot.edits ?? []} more={snapshot.editsMore} /> }]),
     ...(has(session) ? [{ id: 'session' as const, content: session }] : []),
     ...(has(usage) ? [{ id: 'usage' as const, content: usage }] : []),
     ...(has(reviews) ? [{ id: 'reviews' as const, content: reviews }] : []),
@@ -212,8 +218,8 @@ export function DetailsPanel({ snapshot, onClose, activityExtra, session, usage,
   const open = shown.some((x) => x.id === wanted) ? wanted : 'activity';
   const pick = (v: DetailsTab) => { setOwn(v); writeTab(v); onTab?.(v); };
   return (
-    <div className={s.root} data-details-panel>
-      <DetailHeader className={s.inspector} title={t('det.title')} actions={<IconButton icon="x" label={t('det.close')} onPress={onClose} />} />
+    <div className={s.root} {...(inside ? {} : { 'data-details-panel': '' })}>
+      {!inside && <DetailHeader className={s.inspector} title={t('det.title')} actions={<IconButton icon="x" label={t('det.close')} onPress={onClose} />} />}
       <Tabs
         label={t('det.tabs')}
         className={s.tabs}

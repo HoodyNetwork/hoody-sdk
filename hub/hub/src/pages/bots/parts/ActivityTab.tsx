@@ -3,31 +3,60 @@ import { BackgroundWork, type BackgroundWorkProps } from './BackgroundWork';
 import { BotMark } from './BotMark';
 import { BotNameCard, MessageTimeCard } from './MessageCards';
 import { hostEnv, plan } from '@core';
-import { ActivityLine, Band, Button, CardScope, CHAT_SLOTS, ChatNames, Drawer, IconButton, Row, StatusLine, SrOnly, Checkbox, Disclosure, EmptyState, ErrorState, Facts, focusCard, Icon, ItemList, JumpToNewest, Link, MessageCopy, NeedsBar, PanelFrame, Prose, Skeleton, Spinner, StatusPill, SubSection, TextButton, Tooltip, When, hideSecrets, useIsPhone, useKeptPlace, useRouteRendered, useSearchParam, useSteadyPhase, useStrings, StatusSlot, useNow, usePageShortcuts, type GateEntry, type NeedsBarProps } from '@kit';
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FocusEvent, type MutableRefObject, type ReactNode } from 'react';
+import {
+  ActivityLine, answersSeen, Band, Button, CardScope, CHAT_SLOTS, ChatNames, chatRows, ComputerLink, Row, StatusLine, SrOnly, Disclosure, EmptyState, ErrorState, Facts, focusCard, Icon,
+  GateDock, ItemList, JumpToNewest, Link, MessageCopy, NeedsBar, NotifyHint, Prose, SignText, Skeleton, Spinner, StatusPill, SubSection, TextButton, Tooltip, When, hideSecrets,
+  useElementWidth, useIsPhone, useKeptPlace, useRouteRendered, useSearchParam, useSteadyPhase, useStrings, StatusSlot, useNow, usePageShortcuts, watchCardInput, keepCardControl, cardSettles, type GateEntry, type NeedsBarProps,
+  useLevelName, MentionChips, mentionsUnpacked, useShellData, useStringParts,
+} from '@kit';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent, type MutableRefObject, type ReactNode } from 'react';
 import { ordinaryNow, specLabel } from '../models.logic';
 import { useBotModelLabel, useBotModelSpec, type BotRow, type BotView, type BotLink, type Delegate, type LogPage, type LogRow } from '../data';
-import { activityBotName, agyFailKeys, claudeFailOf, claudeNeverRan, claudeSessionOf, isCombined, isTaskUpdate, knownCauseOf, leadAgentOf, leadAgentWaiting, leadModelNow, leadModelWaiting, leadNow, leadWaiting, messageText, plainLine, scrubSecrets, senderLine, updatedSince, voiceMarkParts, withoutWentAgain, type RowPlace, type SettingsSection } from '../logic';
+import { activityBotName, agyFailKeys, claudeFailOf, claudeNeverRan, claudeSessionOf, isCombined, isTaskUpdate, knownCauseOf, leadAgentOf, leadAgentWaiting, leadModelNow, leadModelWaiting, leadNow, leadWaiting, messageText, plainLine, scrubSecrets, senderWho, updatedSince, voiceMarkParts, withoutWentAgain, type RowPlace, type SettingsSection } from '../logic';
+import { answersOf, cameFrom, type Answers, type CameFrom } from '../cameFrom';
+import { MessageFrom } from './MessageFrom';
+import { botLinks } from '../links';
 import strings from '../strings.en.json';
 import { ownChoice, stripChannelTag } from '../channelLog';
-import { atEnd, barRoomOf, bringTopIntoView, cardSeen, cardStartIn, fitThread, headOver, hearReaderInput, isScrollOf, keepRowInPlace, lowPaneOf, moveHead, noteHeard, noteSeen, observeLogResize, onAnyScroll, onEnd, onScreenOf, ownFocus, readerMovedRecently, readingAt, rowTopIn, scrollerOf, SHOW_GAP, toEnd, visibleOf, waitingIn } from './activityScroll';
+import { FOLLOW_LINE, atEnd, barRoomOf, bringTopIntoView, cardSeen, cardStartIn, fitThread, headOver, hearReaderInput, isScrollOf, keepRowInPlace, lowPaneOf, moveHead, noteHeard, noteSeen, observeLogResize, onAnyScroll, onEnd, onScreenOf, ownFocus, readerMovedRecently, readingAt, rowTopIn, scrollerOf, SHOW_GAP, toEnd, visibleOf, waitingIn } from './activityScroll';
 import { followsAfter, readerMovedUp } from './readerScroll';
 import type { LineTarget } from '../activityState';
 import type { TaskFacts } from '../taskAbout.logic';
 import { TaskAbout } from './TaskAbout';
 import { ChatBoxProvider, type ChatBoxHandle } from './chatBox';
+import { BotEmpty, useFailedNote } from './BotStop';
 import { usePlanCard, type UseFree } from './PlanCard';
 import { useLiveLine } from './liveLine';
 import type { PeerMark } from '../peers.logic';
+import { LinkCheck } from './LinkCheck';
 import { PeerLine, usePeerLabel } from './PeerRow';
 import { notesInDock } from './paneLayout';
-import { FileCards } from './FileCards';
+import { FileCards, HeldFiles } from './FileCards';
 import { FeedSide, InFeedLine, InFeedRow } from './InFeed';
-import { PanelEdge, PanelOpener, usePanelWidth } from './PanelEdge';
-import { lastAuthor, spaceOf, type RowSpace } from './activityRhythm';
-import { backgroundWordsOf } from '../task.logic';
+import { UpdateRow, UpdateSide, type Update } from './place/UpdateSide';
+import { botTalk } from '@kit/chat/bot';
+import { dayLineOf, newRun } from '@kit/chat/dayLine';
+import { useFootPress } from '@kit/chat/footPress';
+import { Outline } from '@kit/chat/Outline';
+import { MAY } from '@kit/chat/shape';
+import type { SideChat } from '@kit/chat/side/read.pure';
+import { SideEdge, SidePanel, type SideHost } from '@kit/chat/side/SidePanel';
+import { useSidePanel, type Side } from '@kit/chat/side/useSidePanel';
+import { ChatEdges } from '@kit/chat/width/ChatWidth';
+import { ChatLinkHost, useLinkHost, type ChatHost } from '@kit/agent/linkHost';
+import { outlineOf, resultsOf, stoppedOf } from './outline.pure';
+import { PanelOpener, usePanelWidth } from './PanelEdge';
+import { authorOf, lastAuthor, spaceOf, type RowSpace } from './activityRhythm';
+import { backgroundWordsOf, panelOrderOf } from '../task.logic';
 import { backgroundWords, taskTitle } from './taskWords';
-import type { SentNow } from './Say';
+import type { Leaving, SentNow } from './Say';
+import { rowOfSent, usePassing } from './passingRows';
+import { keepsChatPlace, noteChatPlace, toChatPlace } from '@kit/agent/chatPlace';
+import { chatRowsAtEnd, letWordsGo, selectsIn } from '@kit/agent/chatRows';
+import { glideOf, handUp } from '@kit/agent/glide';
+import { Late } from '@kit/agent/Late';
+import { usePaced } from '@kit/agent/pace';
+import { followKeys } from '@kit/keyWithin';
 import { ReportEnding, TaskReport } from './TaskReport';
 import { toldLater, withoutCard } from './gateRow.pure';
 import gateStrings from './GateRow.strings.en.json';
@@ -57,29 +86,18 @@ const RUNTIME_TONE: Record<LogRow['kind'], '' | 'warn' | 'bad'> = {
 
 type T = ReturnType<typeof useStrings<typeof strings>>;
 
-/** Who sent a message and the door; a chat app's logo sits right before the app's name. A row of an exchange with
- *  another Bot says which Bot asked instead (PeerLine). */
-function SenderLine({ line, peer }: { line?: ReturnType<typeof senderLine>; peer?: LogRow & { peer: PeerMark } }) {
-  return (
-    <span className={s.sender} data-peer-line={peer ? '' : undefined}>
-      {peer ? (
-        <PeerLine row={peer} />
-      ) : (
-        line && (
-          <>
-            {line.before}
-            {line.mark && (
-              <>
-                <Icon name={line.mark} size="sm" className={s.senderMark} />
-                {line.door}
-              </>
-            )}
-            {line.after}
-          </>
-        )
-      )}
-    </span>
-  );
+/** Who sent a message; where it came from stands beside it (MessageFrom). A row of an exchange with another Bot says which Bot
+ *  asked instead (PeerLine). */
+function SenderLine({ name, unsaid = false, peer }: { name?: string; /** The reader's own words, written here: on the web their side and their plate say it, and the name is for a screen reader. */ unsaid?: boolean; peer?: LogRow & { peer: PeerMark } }) {
+  if (unsaid && hostEnv().browserPage === true) return <SrOnly>{name}</SrOnly>;
+  return<span className={s.sender} data-peer-line={peer ? '' : undefined}>{peer ? <PeerLine row={peer} /> : <bdi>{name}</bdi>}</span>;
+}
+
+/** The writer's name: the reader's own messages say "You", also from the terminal and by voice; a program its key's name. */
+function writerName(t: T, row: LogRow, from: CameFrom | null): string {
+  const who = senderWho(row.sender?.who ?? '');
+  if (who.name) return who.key ? t('sender.key', { name: who.name }) : who.name;
+  return !from || from.own ? t('log.kind.user') : t('from.someone');
 }
 
 /** A runtime row's task place, with its chat's Hub path: null when this load cannot open the chat. */
@@ -105,6 +123,10 @@ const ROW_MAX = 300;
  *  apart from another Bot's. */
 function RuntimeRow({ row, place, facts, claudeSession, agyLead = false, grouped = false, space, reading = false, botId = '', told = false }: { /** A later row says how this row's request ended, or that Claude Code was updated since this one asked for it (updatedSince). */ told?: boolean; row: LogRow; place?: RowPlaceView | null; facts?: TaskFacts; claudeSession?: string | null; agyLead?: boolean; grouped?: boolean; space?: RowSpace; reading?: boolean; botId?: string }) {
   const t = useStrings(strings);
+  const tp = useStringParts(strings);
+  // The log knows its computer by name only: the sign and the link stand where the person has exactly one of that name.
+  const same = useShellData().computers.filter((c) => c.name === place?.session);
+  const on = same.length === 1 ? same[0] : undefined;
   const g = useStrings(gateStrings);
   const peerLabel = usePeerLabel();
   const fail = row.kind === 'error' ? claudeFailOf(row.errorCode, Boolean(claudeSession) && row.sessionId === claudeSession) : null;
@@ -148,7 +170,7 @@ function RuntimeRow({ row, place, facts, claudeSession, agyLead = false, grouped
     ? t(row.say.key, 'setting' in row.say ? { setting: t(`set.n.${row.say.setting}`) } : undefined)
     : plainLine(words, ROW_MAX);
   return (
-    <li className={`${s.runtime} ${tone === 'warn' ? s.runtimeWarn : ''} ${tone === 'bad' ? s.runtimeBad : ''} ${grouped ? s.runtimeGrouped : ''}`} data-seq={row.seq} data-kind={row.kind} data-tone={tone || undefined} data-space={space}>
+    <li data-chat-row={reading ? '' : undefined} data-foot-host={reading ? '' : undefined} data-waiting={gate?.end === 'open' ? '' : undefined} className={`${s.runtime} ${tone === 'warn' ? s.runtimeWarn : ''} ${tone === 'bad' ? s.runtimeBad : ''} ${grouped ? s.runtimeGrouped : ''}`} data-seq={row.seq} data-kind={row.kind} data-tone={tone || undefined} data-space={space}>
       {/* The tone on the Icon itself: a colour inherited from the row (the web's CSS) does not reach a terminal glyph. */}
       <Icon name={tone === 'bad' ? 'error' : tone === 'warn' ? 'warn' : 'info'} size="sm" className={s.runtimeIcon} {...(tone === 'bad' ? { tone: 'danger' as const } : tone === 'warn' ? { tone: 'warn' as const } : {})} />
       <span className={s.runtimeHead}>
@@ -164,7 +186,7 @@ function RuntimeRow({ row, place, facts, claudeSession, agyLead = false, grouped
           title
         )}
         {place && ' · '}
-        {place && <span className={s.runtimePlace}>{placeText(t, place)}</span>}
+        {place && <span className={s.runtimePlace}>{on && place.runs === null ? tp('log.place.here', { computer: <ComputerLink name={on.name} id={on.id} variant="quiet" dots={false} /> }) : placeText(t, place)}</span>}
         {/* The helper's card: its model, since when it works, its steps, its computer (read on the web only). */}
         {reading && place && facts && <>{' '}<TaskAbout facts={facts} /></>}
         {report?.state && <>{' · '}<ReportEnding state={report.state} /></>}
@@ -193,8 +215,8 @@ function RuntimeRow({ row, place, facts, claudeSession, agyLead = false, grouped
 }
 
 // One model fact. While a change waits for restart, keep the actual conversation and the saved choice distinct.
-function modelFact(t: T, bot: BotView, label: string, spec: string): string {
-  const direct = bot.provider.ready === 'needs_key' ? t('about.model.needsKey', { model: label, provider: bot.provider.label }) : label;
+function modelFact(t: T, bot: BotView, label: string, spec: string, computer: string): string {
+  const direct = bot.provider.ready === 'needs_key' ? t('about.model.needsKey', { model: label, provider: bot.provider.label, computer }) : label;
   const lead = bot.lead;
   if (!lead) return direct;
   // A plan's model by its one name, as every list and card says it.
@@ -209,12 +231,12 @@ function modelFact(t: T, bot: BotView, label: string, spec: string): string {
     : current;
 }
 
-const SECTION_ROWS = ['model', 'behaviour', 'workers', 'guardrails', 'voice', 'advanced'] as const;
+const SECTION_ROWS = ['model', 'behaviour', 'workers', 'guardrails', 'voice'] as const;
 
-function summaryLine(t: T, section: typeof SECTION_ROWS[number], bot: BotView, modelLabel: string, modelSpec: string): string {
+function summaryLine(t: T, section: typeof SECTION_ROWS[number], bot: BotView, modelLabel: string, modelSpec: string, computer: string): string {
   switch (section) {
     case 'model':
-      return modelFact(t, bot, modelLabel, modelSpec);
+      return modelFact(t, bot, modelLabel, modelSpec, computer);
     case 'behaviour':
       return bot.yoloUnknown ? t('allow.chipUnknown') : bot.yolo ? t('about.behaviour.auto') : t('about.behaviour.ask');
     case 'workers':
@@ -227,10 +249,11 @@ function summaryLine(t: T, section: typeof SECTION_ROWS[number], bot: BotView, m
       return t('about.guardrails', { count: bot.guardrails.length, mode: t(`guard.mode.${bot.guardrailCheck}`) });
     case 'voice':
       return bot.speech.config ? t('voice.rail.custom') : t('voice.rail.default');
-    case 'advanced':
-      return t('advanced.rail');
   }
 }
+
+/** So many open tasks stand in Details, those that wait first; the tab Tasks has all of them. */
+const RAIL_TASKS = 5;
 
 interface RailProps {
   bot: BotView;
@@ -248,21 +271,22 @@ interface RailProps {
   tasks?: readonly Delegate[];
   /** Opens the message form for a task; without it the tasks are only listed. */
   onMessageTask?: (task: Delegate) => void;
-  /** Opens the tab "Feed" at the Feed that was pressed; without it there is no such row. */
+  /** Opens the Feed that was pressed, beside the conversation or in its tab; without it there is no such row. */
   onFeed?: ((feed: string) => void) | undefined;
 }
 
 /** The Details rail: four groups under the kit's quiet group heading (SubSection `eyebrow`), one rule and one gap between
  *  each: Bot information (last active, the masked id with its Copy), Open tasks, Access (the link, the chat apps) and
  *  Settings, one openable row per section (its name, its current value under it, a chevron) that opens that section. */
-function Rail({ bot, row, link, onOpenSettings, onGiveLink, onOpenLink, onOpenApps, appsPaused, tasks, onMessageTask, onFeed }: RailProps) {
+function Rail({ computer, bot, row, link, onOpenSettings, onGiveLink, onOpenLink, onOpenApps, appsPaused, tasks, onMessageTask, onFeed }: RailProps & { computer: string }) {
   // A working link with its visitors off answers only the owner's other Bots: said instead of "Active".
   const linkPrivate = link?.status === 'active' && link.visitors === false;
   const t = useStrings(strings);
-  const running = tasks?.filter((d) => d.state !== 'closed');
+  const running = tasks && panelOrderOf(tasks.filter((d) => d.state !== 'closed'));
   const modelLabel = useBotModelLabel(bot.key, bot);
   const modelSpec = useBotModelSpec(bot.key, bot);
-  const apps = row.chatApps?.map((k) => CHAT_SLOTS[k]).join(' ');
+  const levelName = useLevelName();
+  const apps =row.chatApps?.map((k) => CHAT_SLOTS[k]).join(' ');
   const access = linkPrivate ? t('link.private') : link ? t(`link.status.${link.status}`) : t('link.status.none');
   return (
     <div className={s.rail}>
@@ -286,7 +310,7 @@ function Rail({ bot, row, link, onOpenSettings, onGiveLink, onOpenLink, onOpenAp
           ) : (
             <ItemList
               label={t('rail.tasks')}
-              items={running.map((d) => {
+              items={running.slice(0, RAIL_TASKS).map((d) => {
                 // The title comes from the agent: outside text, scrubbed and cut like every other row.
                 const title = plainLine(scrubSecrets(d.title), 80);
                 return {
@@ -297,6 +321,7 @@ function Rail({ bot, row, link, onOpenSettings, onGiveLink, onOpenLink, onOpenAp
               })}
             />
           )}
+          {running.length > RAIL_TASKS && <Link variant="nav" href={botLinks.tab(bot.key, 'work')} iconEnd="chevron-right">{t('place.allTasks')}</Link>}
         </SubSection>
       )}
       <SubSection title={t('details.reach')} headingStyle="eyebrow">
@@ -317,7 +342,7 @@ function Rail({ bot, row, link, onOpenSettings, onGiveLink, onOpenLink, onOpenAp
             <Row justify="between" wrap>
               <span className={s.help}>{t('tab.apps')}</span>
               <TextButton literal onPress={onOpenApps} aria-label={t('details.appsOpen')}>
-                {appsPaused ? t('details.appsPaused') : apps ? <span><ChatNames text={apps} /></span> : t('details.appsNone')}
+                {appsPaused ? t('details.appsPaused') : apps ? <span className={s.railNames}><ChatNames text={apps} /></span> : t('details.appsNone')}
               </TextButton>
             </Row>
           )}
@@ -330,7 +355,9 @@ function Rail({ bot, row, link, onOpenSettings, onGiveLink, onOpenLink, onOpenAp
           label={t('rail.settings')}
           items={SECTION_ROWS.map((r) => {
             const section = t(`about.${r}`);
-            const value = summaryLine(t, r, bot, modelLabel, modelSpec);
+            const fact = summaryLine(t, r, bot, modelLabel, modelSpec, computer);
+            // How hard it thinks stands beside its model, where one is set (the agent keeps none a model does not take).
+            const value = r === 'model' && bot.effort ? `${fact} · ${levelName(bot.effort)}` : fact;
             return { id: r, title: section, meta: [value] as const, name: t('rail.openSection', { section, value }), onOpen: () => onOpenSettings(r) };
           })}
         />
@@ -347,7 +374,7 @@ function voiceMarkText(t: T, voice: NonNullable<LogRow['voice']>): string {
 }
 
 /** One row of a log: a message bubble, or a runtime line (the Activity log and the archive draw rows the same way). */
-type FileBot = { key: string; uid: string; editable: boolean };
+type FileBot = { key: string; uid: string; editable: boolean; /** The folder it works in; '' while not known. */ folder?: string };
 
 /** `clock`: the step the row's relative time stands in (whenStep). A row's "5 seconds ago" is worked out as it draws, so a row
  *  is drawn again when the step moves on, never frozen at the time it was first drawn. */
@@ -356,15 +383,25 @@ type FileBot = { key: string; uid: string; editable: boolean };
  *  which sets the space above it. The Board tile and the archive draw neither.
  *  `waits`: the person's message the Bot has not taken up yet, said under its words. `facts`: the row's helper, for its card; one
  *  object while nothing in it changed. */
-type LogItemProps = { waits?: boolean; botName?: string; fileBot?: FileBot; row: LogRow; place?: RowPlaceView | null; facts?: TaskFacts; claudeSession?: string | null; agyLead?: boolean; grouped?: boolean; clock?: number; reading?: boolean; space?: RowSpace; /** A later row says how this row's request ended (gateRow.pure.ts toldLater). */ told?: boolean };
+type LogItemProps = { waits?: boolean; botName?: string; fileBot?: FileBot; row: LogRow; place?: RowPlaceView | null; facts?: TaskFacts; claudeSession?: string | null; agyLead?: boolean; grouped?: boolean; clock?: number; reading?: boolean; space?: RowSpace; /** A later row says how this row's request ended (gateRow.pure.ts toldLater). */ told?: boolean;
+  /** Where the messages came from that this answer answers (cameFrom.ts). */ answers?: Answers;
+  /** passingRows: the element's key, the reply being written, the message on its way, and a row that came while the thread was on screen. */
+  rowKey?: string; live?: 'on' | 'done'; leaving?: Leaving; fresh?: boolean;
+  /** The files it was sent with, while its row names none yet. */
+  sentFiles?: Leaving['files'];
+  /** Read on the web: an answer that came soon after the Bot's one over it goes on under the same name. */
+  goesOn?: boolean;
+  /** Read on the web: the quiet line over this row, where another day begins (kit dayLine.ts). */
+  day?: string | null };
 const WHEN_STEP_MS = 5000;
 /** The step a row's relative time stands in at `now` (kit formatRelative: seconds, here in fives, then minutes, hours, days). It
  *  moves on only when the words do, so the old rows of a long thread are not drawn again every few seconds. */
 const whenStep = (at: string, now: number): number => {
   const diff = Date.parse(at) - now;
   const age = Math.abs(diff);
-  const step = age < 45_000 ? WHEN_STEP_MS : age < 2_700_000 ? 60_000 : age < 79_200_000 ? 3_600_000 : 86_400_000;
-  return Number.isFinite(diff) ? step + Math.round(diff / step) : 0;
+  const step = age < 60_000 ? WHEN_STEP_MS : age < 3_600_000 ? 60_000 : age < 86_400_000 ? 3_600_000 : 86_400_000;
+  // (The words round down, as here.)
+  return Number.isFinite(diff) ? step + Math.floor(age / step) : 0;
 };
 
 /** Flat objects (a row's place, the file Bot) made anew on each render of the log: equal when every field is. */
@@ -373,43 +410,77 @@ const sameFlat = <O extends object>(a: O | null | undefined, b: O | null | undef
 
 const sameItem = (a: LogItemProps, b: LogItemProps): boolean =>
   a.row === b.row && a.clock === b.clock && a.botName === b.botName && a.claudeSession === b.claudeSession && a.agyLead === b.agyLead && a.grouped === b.grouped
-  && a.told === b.told && a.reading === b.reading && a.space === b.space && a.waits === b.waits && a.facts === b.facts && sameFlat(a.place, b.place) && sameFlat(a.fileBot, b.fileBot);
+  && a.told === b.told && a.answers?.id === b.answers?.id && a.reading === b.reading && a.space === b.space && a.waits === b.waits && a.facts === b.facts && a.rowKey === b.rowKey && a.live === b.live && a.leaving === b.leaving && a.sentFiles === b.sentFiles && a.fresh === b.fresh && a.goesOn === b.goesOn && a.day === b.day && sameFlat(a.place, b.place) && sameFlat(a.fileBot, b.fileBot);
 
 /** Memoized (sameItem): the log draws again on every token of a live reply (`tail`), and a row whose props did not change is
  *  not drawn again. */
-export const LogItem = memo(function LogItem({ row: r, place, facts, claudeSession, agyLead, botName, fileBot, grouped = false, reading = false, space, waits = false, told = false }: LogItemProps) {
+export const LogItem = memo(function LogItem({ row: r, place, facts, claudeSession, agyLead, botName, fileBot, grouped = false, reading = false, space, waits = false, told = false, answers, live, leaving, sentFiles, fresh = false, goesOn = false }: LogItemProps) {
   const t = useStrings(strings);
   const own = r.kind === 'user' && !r.peer;
-  const files = r.files === null || !!r.files?.length;
+  const from = useMemo(() => (own ? cameFrom(r) : null), [own, r]);
+  // The reader's own words, written here: their side says whose they are, and the foot says when. A message from elsewhere (a chat
+  // app, a voice, another person) keeps its line. The first of the Bot's answers that came together says who speaks, and when; the
+  // next ones say it to a screen reader, and by their foot when.
+  const plain = reading && own && !from && !r.voice && !r.sender?.who;
+  const quiet = plain || (reading && !r.peer && goesOn);
+  const time = reading && (!own || plain) ? Date.parse(r.at) : undefined;
+  const linked = useLinkHost() !== null;
+  const files = r.files === null || !!r.files?.length || !!sentFiles;
   // Copy writes what the row shows: its words as written (a key the prose hides stays hidden), then its files' names. Read on
   // the web it sits in the space under the message (pane.module.css says where that is too little); else in its sender line.
   // Kept while the words are the same: every row draws again when `clock` moves, and the scan for keys reads the whole text.
-  const words = r.kind === 'user' || r.kind === 'bot' ? messageText(r.text) : '';
-  const copied = useMemo(() => [hideSecrets(words), ...(r.files ?? []).map((f) => f.name)].filter(Boolean).join('\n'), [r, words]);
+  // The list of what a message mentions goes with it for the Bot; here its mentions stand under the words.
+  const sent = useMemo(() => (own ? mentionsUnpacked(r.text) : null), [own, r.text]);
+  // An answer that was stopped ends with a line of the agent's own about it: said in the page's words below. Not looked for while it
+  // is written: the Bot can quote such a line and go on.
+  const { words: said, stopped } = useMemo(() => (r.kind === 'bot' && live !== 'on' ? stoppedOf(r.text) : { words: r.text, stopped: false }), [r.kind, r.text, live]);
+  // A reply that is written while the person looks on comes at an even pace (kit pace.ts), and its row takes it over as it stands. Only
+  // what is shown is cleaned and scanned, not the whole text with every piece.
+  const written = usePaced(sent ? sent.words + sent.rest : said, live === 'on', live !== undefined);
+  const words = useMemo(() => (r.kind === 'user' || r.kind === 'bot' ? messageText(written.text) : ''), [r.kind, written.text]);
+  // (A reply still being written has no Copy yet: its words are not scanned with every piece.)
+  const growing = live !== undefined || !written.whole;
+  const copied = useMemo(() => (growing ? '' : [hideSecrets(words), ...(r.files ?? sentFiles ?? []).map((f) => f.name)].filter(Boolean).join('\n')), [r, sentFiles, words, growing]);
+  const sending = leaving?.state === 'out' && <StatusLine>{t('say.sending')}</StatusLine>;
   return r.kind === 'user' || r.kind === 'bot' ? (
     // Read on the web the row keeps the interface's direction (its sender line and its plate at the column's start edge)
     // and the kit sets the words' own (Prose presentation); elsewhere the row takes its text's direction, as before.
-    <li className={`${s.bubble} ${own ? s.bubbleUser : s.bubbleBot}`} dir={reading ? undefined : 'auto'} data-seq={r.seq} data-peer={r.peer ? (r.peer.dir ?? 'unknown') : undefined} data-space={space} data-copy-host="">
+    <li data-chat-row={reading ? '' : undefined} data-ask-key={reading && own ? r.seq : undefined} data-mine={own ? '' : undefined} data-chat={own ? undefined : 'reply'} data-waiting={waits ? '' : undefined} className={`${s.bubble} ${own ? s.bubbleUser : s.bubbleBot}`} dir={reading ? undefined : 'auto'} data-seq={r.seq} data-peer={r.peer ? (r.peer.dir ?? 'unknown') : undefined} data-space={space} data-goes-on={goesOn ? '' : undefined} data-only-files={reading && files && !r.text ? '' : undefined} data-copy-host="" data-fresh={fresh ? '' : undefined} data-leaving={leaving?.state} data-live-reply={live === undefined ? undefined : live === 'done' ? 'done' : ''} aria-busy={live === 'on' ? true : undefined}>
       {/* A row of an exchange with another Bot is drawn on the Bot side whatever its role, and says so in place of the sender line. */}
-      <div className={s.byline}>
+      <div className={`${s.byline} ${quiet ? s.quietByline : ''}`}>
         {r.peer ? <SenderLine peer={{ ...r, peer: r.peer }} /> : r.kind === 'user'
-          ? <SenderLine line={senderLine((k, p) => t(k as never, p), r.sender)} />
-          : <bdi className={s.author}><BotNameCard name={botName || t('activity.bot')}>{botName ? <BotMark name={botName} size="reply" /> : <Icon name="hoody-bots" size="sm" />}{botName || t('activity.bot')}</BotNameCard></bdi>}
-        <span className={s.time}>{r.kind === 'user' && r.voice && !r.peer ? `${voiceMarkText(t, r.voice)} · ` : ''}<MessageTimeCard at={r.at} /></span>
+          ? <SenderLine name={writerName(t, r, from)} unsaid={!r.sender?.who && (!from || (from.own && !!r.voice))} />
+          : <bdi className={s.author}><BotNameCard name={botName || t('activity.bot')}><SignText sign={botName ? { bot: botName } : { icon: 'hoody-bots' }}>{botName || t('activity.bot')}</SignText></BotNameCard></bdi>}
+        {/* A recording says it in words, with its length ("Phone call · 0:12"). */}
+        {from && !r.voice && <MessageFrom from={[from]} />}
+        {answers && <MessageFrom from={answers.from} answer />}
+        <span className={s.time}>{r.kind === 'user' && r.voice && !r.peer ? `${voiceMarkText(t, r.voice)} · ` : ''}{live === undefined && !quiet && <MessageTimeCard at={r.at} />}</span>
         {!reading && <MessageCopy text={copied} at="line" />}
       </div>
       {/* A message of files only has no text line. */}
       {/* Read on the web: the kit draws the prose (the person's on its own plate), the row only bounds it. */}
       {r.text && (
-        <div className={reading ? s.reading : s.message} dir={reading ? undefined : 'auto'}>
-          <Prose text={words} presentation={reading ? (own ? 'sent' : 'reply') : undefined} />
-          {/* In the words' box: as a row of its own it would take the space files have under the words. */}
-          {reading && !files && <MessageCopy text={copied} at="under" />}
+        <div className={reading ? s.reading : s.message} data-over-files={reading && files && copied ? '' : undefined} dir={reading ? undefined : 'auto'}>
+          {(words || !stopped) && <Prose text={words} caret={live === 'on' || !written.whole} marks={linked && r.kind === 'bot' && live === undefined} presentation={reading ? (own ? 'sent' : 'reply') : undefined} />}
+          {stopped && written.whole && <p className={s.help}>{t('log.kind.provider')}</p>}
+          {r.check && live === undefined && written.whole && <LinkCheck answers={r.check} words={r.text} />}
+          {/* In the words' box, right under them, also where files follow (data-over-files keeps its room). */}
+          {reading && live === undefined && <MessageCopy text={copied} at="under" end={own} time={time} />}
         </div>
       )}
-      {files && <FileCards files={r.files ?? null} bot={fileBot} />}
+      {sent && <MentionChips list={sent.list} />}
+      {sentFiles ? <HeldFiles files={sentFiles} /> : files && <FileCards files={r.files ?? null} bot={fileBot} />}
       {waits && <WaitsNote />}
-      {reading && files && <MessageCopy text={copied} at="under" />}
+      {/* Words are there at once, so for them only when it lasts; files take their time, so from the press on. */}
+      {sending && (sentFiles ? sending : <Late>{sending}</Late>)}
+      {leaving?.state === 'failed' && (
+        <div className={s.notGone} role="alert">
+          <span>{t('say.notSent')}</span>
+          {leaving.again && <TextButton isDisabled={leaving.why !== undefined} disabledReason={leaving.why} onPress={() => leaving.again?.()}>{t('action.tryAgain')}</TextButton>}
+          <TextButton onPress={() => leaving.edit?.()}>{t('ui.edit')}</TextButton>
+        </div>
+      )}
+      {reading && files && !r.text && <MessageCopy text={copied} at="under" end={own} time={time} />}
     </li>
   ) : (
     <RuntimeRow row={r} place={place} facts={facts} claudeSession={claudeSession} agyLead={agyLead === true} grouped={grouped} space={space} reading={reading} botId={fileBot?.uid} told={told} />
@@ -468,9 +539,20 @@ function useSteppedReply(text: string, done: boolean): string {
 
 /** A stretch of the log's rows, handed to React as one: a render of a long log compares the rows' props here, without an element for
  *  each row. Only a part with something new in it goes on to its rows, and of those only the new ones are drawn (LogItem). */
-const LogPart = memo(function LogPart({ rows }: { rows: readonly LogItemProps[] }) {
-  return <>{rows.map((props) => <LogItem key={props.row.seq} {...props} />)}</>;
-}, (a, b) => a.rows.length === b.rows.length && a.rows.every((x, i) => sameItem(x, b.rows[i]!)));
+const LogPart = memo(function LogPart({ rows, decided }: { rows: readonly LogItemProps[]; decided?: ReactNode }) {
+  // The decision stands right above the reply being written, else after the rows: the same element before that reply comes and with it.
+  const at = decided ? rows.findIndex((r) => r.live) : -1;
+  const items = rows.flatMap((props, i) => {
+    const key = props.rowKey ?? props.row.seq;
+    return [
+      ...(i === at ? [<li key="decided">{decided}</li>] : []),
+      ...(props.day ? [<li key={`day:${key}`} className={s.dayLine} data-day="">{props.day}</li>] : []),
+      <LogItem key={key} {...props} />,
+    ];
+  });
+  if (decided && at < 0) items.push(<li key="decided">{decided}</li>);
+  return <>{items}</>;
+}, (a, b) => a.decided === b.decided && a.rows.length === b.rows.length && a.rows.every((x, i) => sameItem(x, b.rows[i]!)));
 /** The part a row stands in comes from its own number, so it never changes: a row that moved to another part would be another
  *  element, with its opened report and the keyboard gone. */
 const PART_ROWS = 25;
@@ -481,13 +563,16 @@ const partOf = (seq: number): number => Math.floor(seq / PART_ROWS);
  *  does it say so where the conversation's line does (`lined`): there its head is the saved message's from the start. */
 function LiveReply({ text, botName, reading = false, done = false, lined = false }: { text: string; botName?: string; reading?: boolean; done?: boolean; lined?: boolean }) {
   const t = useStrings(strings);
-  const shown = useSteppedReply(text, done);
+  // As in its row (LogItem).
+  const { words, stopped } = useMemo(() => (done ? stoppedOf(text) : { words: text, stopped: false }), [text, done]);
+  const shown = useSteppedReply(words, done);
   const prose = useMemo(() => <Prose text={messageText(shown)} caret={!done} presentation={reading ? 'reply' : undefined} />, [shown, done, reading]);
   return (
     <div className={`${s.bubble} ${s.bubbleBot}`} dir={reading ? undefined : 'auto'} role="group" aria-label={t('activity.liveReply')} data-live-reply={done ? 'done' : ''}>
-      <bdi className={s.author}>{botName ? <BotMark name={botName} size="reply" /> : <Icon name="hoody-bots" size="sm" />}{botName ? (done || lined ? botName : t('activity.replying', { name: botName })) : t('activity.bot')}</bdi>
+      <bdi className={s.author}><SignText sign={botName ? { bot: botName } : { icon: 'hoody-bots' }}>{botName ? (done || lined ? botName : t('activity.replying', { name: botName })) : t('activity.bot')}</SignText></bdi>
       <div className={reading ? s.reading : undefined} dir={reading ? undefined : 'auto'}>
-        {prose}
+        {(words || !stopped) && prose}
+        {stopped && <p className={s.help}>{t('log.kind.provider')}</p>}
       </div>
     </div>
   );
@@ -499,6 +584,8 @@ export interface LineWork {
   tasks?: readonly Delegate[] | undefined;
   busyCount?: number | undefined;
   turnAt?: number | null;
+  /** The Bot's name, for the line that says it reads the message. */
+  bot?: string;
 }
 /** What the line says: the words with the name in them, the muted facts after them, what they leave out of the tasks (the
  *  opener's label), since when it goes on (null: no time, as nothing works), and the one task they name. */
@@ -515,7 +602,7 @@ export interface LineSaid {
 
 /** The line's words, from what activityState says. One task at work is named, and the time is its own; more are counted beside
  *  the words. While the reply is written, or a Stop is on its way, no task is named (a Stop leaves the tasks running). */
-export function lineWords(t: T, l: LineTarget, work: LineWork = {}): LineSaid {
+export function lineWords(t: T, l: LineTarget, work: LineWork = {}, computer?: string): LineSaid {
   const bg = backgroundWordsOf(work.tasks, work.busyCount);
   const all = bg ? backgroundWords(bg, t) : '';
   const say = (words: string, more = ''): LineSaid => ({ words, name: null, meta: null, more, since: null });
@@ -530,7 +617,7 @@ export function lineWords(t: T, l: LineTarget, work: LineWork = {}): LineSaid {
       if (l.why) return say(t(l.why === 'stopped' ? 'line.stopped' : 'line.paused'));
       return say(t(l.work ? 'line.unreachableWork' : 'line.unreachable'));
     case 'reconnecting':
-      return say(t('line.reconnecting'));
+      return say(t('line.reconnecting', { computer: computer || t('plan.computer') }));
     case 'queued':
       return say(t('line.queued', { count: l.count ?? 1 }));
     case 'waiting':
@@ -543,6 +630,8 @@ export function lineWords(t: T, l: LineTarget, work: LineWork = {}): LineSaid {
   // The Bot is idle itself: a task that waits on the person comes first, and with it nothing is timed; so does a count alone.
   if (l.k === 'tasks' && bg && (waiting > 0 || bg.kind === 'active')) return { ...say(all), meta };
   const atWork = work.tasks?.filter((d) => d.state === 'working') ?? [];
+  // The person's message has just arrived: that comes before the task that was at work already.
+  if (l.reading) return { ...say(t('line.reading', { name: work.bot || t('activity.bot') }), waits || (atWork.length > 0 ? t('line.tasks', { count: atWork.length }) : '')), ...asks, meta, since: work.turnAt ?? null };
   const begun = atWork.map((d) => Date.parse(d.startedAt)).filter(Number.isFinite);
   const first = begun.length > 0 ? Math.min(...begun) : null;
   const one = l.k !== 'writing' && atWork.length === 1 ? atWork[0] : undefined;
@@ -576,6 +665,8 @@ interface LogProps {
   botName?: string;
   /** Opens the archive (the Activity tab only; a Board tile has none). */
   onOpenArchive?: () => void;
+  /** Export, beside Archive (the Activity tab only). */
+  exporter?: ReactNode;
   page: LogPage | undefined;
   loading: boolean;
   error: boolean;
@@ -594,14 +685,20 @@ interface Props extends RailProps, LogProps {
   onUseFree?: UseFree;
   /** The Details panel is open (the header's Details button; `?details=1`). */
   details?: boolean;
-  detailsSheet?: boolean;
+  /** What stands in the panel beside the talk besides Details: the programs and files of the Bot's computer (null while it does not
+   *  answer), the folder it works in, and a tab the address asks for. */
+  panel?: { host: SideHost | null; folder: string; computers: readonly { readonly id: string; readonly name: string }[]; asked?: string | undefined;
+    /** What the links in its answers are read against: its computer and realm, and the way to a page of the Hub. */
+    links?: TalkHost | undefined };
   /** Closes the Details panel (its Close button; the keyboard goes back to the header's Details button). */
   onDetails?: (open: boolean) => void;
-  /** Opens the tab "Feed" at the Feed that was pressed; without it nothing is said of Feeds here. */
+  /** Opens the Feed that was pressed, beside the conversation or in its tab; without it nothing is said of Feeds here. */
   onFeed?: (feed: string) => void;
+  /** The restart its computer waits for, where nothing beside this tab says it: on top of the open panel, else over the message box. */
+  update?: Update | null;
   /** The Feed stands beside the conversation, in the place of Details: the one it shows ('': none was named), the word that another
-   *  one was chosen in it, and its Close. */
-  side?: { feed: string; onFeed: (feed: string) => void; onClose: () => void } | undefined;
+   *  one was chosen in it, the way to the tab "Feed", and its Close. */
+  side?: { feed: string; onFeed: (feed: string) => void; onTab: (feed: string) => void; onClose: () => void } | undefined;
   /** Filled with the log's reveal (FollowProps.revealRef): the host brings the panel it opened on screen. */
   revealRef?: MutableRefObject<((el: HTMLElement | null) => void) | null>;
   /** The composer (Say): the Bot's own conversation, docked at the bottom of the tab under the log and the rail, held at the
@@ -615,7 +712,9 @@ interface Props extends RailProps, LogProps {
   decided?: ReactNode;
   /** The pane's notices when they are drawn in the dock (paneLayout notesInDock), above the chat box. */
   notes?: ReactNode;
-  /** What the card waits on, for the Waiting-for-you bar in the dock while no part of the card is in sight. */
+  /** Why the Bot stands still, right over its chat box (BotStop, StateNote): its computer is off or not reachable, or it is paused. */
+  stopped?: ReactNode;
+  /** What the card waits on, for the Waiting-for-you bar in the dock. */
   waiting?: GateEntry | null;
   /** The same in the bar's words: who waits, for what, and how many wait in all. */
   waitingFor?: Pick<NeedsBarProps, 'who' | 'count'>;
@@ -644,8 +743,12 @@ interface Props extends RailProps, LogProps {
   onStopTask?: (sessionId: string) => void;
   /** The message the Bot has taken and not begun (Say onSent, `queued`): it says so itself, in the thread. */
   waits?: SentNow | null;
+  /** The person's messages on their way (Say onLeaving): in the thread from the press on. */
+  leaving?: readonly Leaving[];
   /** When the Bot took the person's last message (epoch ms); null for none now. Their own message brings the thread to its newest. */
   saidAt?: number | null;
+  /** The tip about browser alerts may come `now` (the Bot works), or `never` again in this visit: a request needs its room. */
+  alertTip?: 'now' | 'never';
 }
 
 /** Counts the thread boxes drawn: each mount of the tab gets its own restoration id (below). The id also carries this
@@ -654,24 +757,47 @@ interface Props extends RailProps, LogProps {
 let threadMounts = 0;
 const threadDoc = Math.random().toString(36).slice(2, 10);
 
-export function ActivityTab({ page, loading, error, errorDetail, onRetry, onLoadOlder, loadingOlder, olderFailed, onOpenArchive, composer, tail, tailDone, placeOf, taskFacts, card, onAskCard, decided, notes, waiting, waitingFor, working, line, turnAt = null, work, onStop, onStopTask, waits = null, saidAt = null, details = false, detailsSheet = false, onDetails, onFeed, side, revealRef, computerName, onUseFree, bot, ...rail }: Props) {
+type TalkHost = Pick<ChatHost, 'chat' | 'realm' | 'openHub' | 'boardAdd'>;
+/** The links and paths in the Bot's answers, as in every chat: an address of a computer by its name, opened beside the talk. */
+function TalkLinks({ links, beside, ask, children }: { links: TalkHost | undefined; beside: Side['show']; ask: ((text: string) => void) | undefined; children: ReactNode }) {
+  return links ? <ChatLinkHost value={{ ...links, beside, ...(ask ? { ask } : {}) }}>{children}</ChatLinkHost> : children;
+}
+
+export function ActivityTab({ page,loading, error, errorDetail, onRetry, onLoadOlder, loadingOlder, olderFailed, onOpenArchive, exporter, composer, tail, tailDone, placeOf, taskFacts, card, onAskCard, decided, notes, stopped, waiting, waitingFor, working, line, turnAt = null, work, onStop, onStopTask, waits = null, leaving, saidAt = null, details = false, panel: sidePanel, onDetails, onFeed, update = null, side, revealRef, computerName, onUseFree, alertTip, bot, ...rail }: Props) {
   const t = useStrings(strings);
   const [tasks, setTasks] = useSearchParam('tasks');
-  const log = { page, loading, error, errorDetail, onRetry, onLoadOlder, loadingOlder, olderFailed, onOpenArchive };
+  const log = { page, loading, error, errorDetail, onRetry, onLoadOlder, loadingOlder, olderFailed, onOpenArchive, exporter };
   // The log follows the newest row only while the reader is at the end (ActivityLog); scrolled up, the dock offers the way
-  // back, and while no part of the card is in sight it names what waits (kit NeedsBar: Show brings the card, it decides nothing).
+  // back, and when the card or its answers are out of sight it names what waits (kit NeedsBar: Show brings the card, it decides nothing).
   const [behind, setBehind] = useState(false);
   const [cardSeen, setCardSeen] = useState(true);
   // Whether the line at the thread's end is in sight: out of it, the dock's way back says what it says (never both).
   const [lineSeen, setLineSeen] = useState(true);
+  // The tip takes a row above the page. It comes once, while the reader is at the newest message, and stays until they answer it:
+  // coming and going with the Bot's work, it moved the page twice with every message.
+  const [tip, setTip] = useState<'here' | 'never'>();
+  if (alertTip === 'never' && tip !== 'never') setTip('never');
+  // Not with the message that was just sent: a short answer needs no alert, and a row over the page would move it all at that moment.
+  const tipDue = alertTip === 'now' && !tip && lineSeen;
+  // A Bot that is at work as it is opened: at once, with the rest of the page.
+  const [openedAtWork] = useState(alertTip === 'now');
+  if (tipDue && openedAtWork) setTip('here');
+  useEffect(() => {
+    if (!tipDue) return undefined;
+    const id = setTimeout(() => setTip((x) => x ?? 'here'), TIP_AFTER_MS);
+    return () => clearTimeout(id);
+  }, [tipDue]);
   const jump = useRef<(() => void) | null>(null);
   const showCard = useRef<(() => void) | null>(null);
   // The chat box's input (Say fills it): Jump to newest puts the keyboard there.
   const chatBox = useRef<ChatBoxHandle | null>(null);
   // The Bot's plan cannot answer: its sign-in ends the thread, in place of the failed row. A request that waits on the person
   // comes first.
-  const planCard = usePlanCard(bot, page?.rows, computerName ?? t('plan.computer'), chatBox, onUseFree);
-  const endCard = card ?? planCard.card ?? undefined;
+  const toModel = () => rail.onOpenSettings('model');
+  const planCard = usePlanCard(bot, page?.rows, computerName ?? t('plan.computer'), chatBox, onUseFree, toModel);
+  // Any other failed run: what happened and Try again at the chat box, in place of its row, unless the computer itself is why nothing can go.
+  const failed = useFailedNote(bot, page?.rows, chatBox, card != null || planCard.card !== null || planCard.note != null || stopped != null, toModel);
+  const atBox = stopped ?? (card ? undefined : planCard.note ?? failed.note);
   // Live updates unavailable, or a read that failed under a log already shown: with the pane's notices in the dock, this
   // one goes there too (it was under the log's head, off the first screen of a thread that opens at its end).
   // Also keep reconnection in sight on web when the thread opens at its latest message.
@@ -679,7 +805,7 @@ export function ActivityTab({ page, loading, error, errorDetail, onRetry, onLoad
   const lined = line !== undefined;
   // The one message that waits says so itself: the line does not count it too.
   const drawn = line && waits && line.queued === 1 ? { ...line, queued: 0 } : line;
-  const plain = drawn && !(waits && drawn.k === 'queued' && drawn.count === 1) ? lineWords(t, drawn, { tasks: work?.tasks, busyCount: work?.busyCount, turnAt }) : null;
+  const plain = drawn && !(waits && drawn.k === 'queued' && drawn.count === 1) ? lineWords(t, drawn, { tasks: work?.tasks, busyCount: work?.busyCount, turnAt, bot: activityBotName(bot) }, computerName) : null;
   const { said, left } = useLiveLine(plain, { bot: bot.uid, tasks: work?.tasks, log: page?.rows, seen: lineSeen });
   // The named task's card stands on the line for as long as the line names that task.
   const lineFacts = said?.task ? taskFacts?.get(said.task.sessionId) : undefined;
@@ -693,13 +819,21 @@ export function ActivityTab({ page, loading, error, errorDetail, onRetry, onLoad
   // its frame. Named after what it stops.
   const stopTask = !onStop && onStopTask && line?.k === 'tasks' ? said?.task : undefined;
   const stop = onStop ?? (stopTask && onStopTask ? () => onStopTask(stopTask.sessionId) : undefined);
-  const inspector = details && web && !detailsSheet;
-  const facts = details && <Rail bot={bot} {...rail} onFeed={onFeed} />;
+  const inspector = details === true && web;
+  const facts = details && <Rail computer={computerName || t('plan.computer')} bot={bot} {...rail} onFeed={onFeed} />;
+  // The question in sight says itself that the Bot waits, and which of how many: the line keeps to what still works, and Stop.
+  const atCard = web && !!card && cardSeen && line?.k === 'waiting';
+  const tasksOn = atCard ? backgroundWordsOf(work?.tasks, work?.busyCount) : null;
+  const stillWorks = !tasksOn || (tasksOn.kind === 'tasks' && tasksOn.bg.working === 0) ? '' : backgroundWords(tasksOn.kind === 'tasks' ? { kind: 'tasks', bg: { ...tasksOn.bg, waiting: 0 } } : tasksOn, t);
   const needsShown = !!card && !!waiting && !cardSeen;
   const awayWords = said ? [said.words, said.more].filter((w) => w !== '').join(' · ') : '';
   const away = said && !lineSeen && line?.k !== 'waiting' ? { mark: picture, words: awayWords, name: t('line.jump', { line: awayWords }) } : null;
   // The bar's Show, and its key: the card into view and the keyboard on it, not on an answer.
-  const showWaiting = () => { showCard.current?.(); cardMoved.current?.(); onAskCard?.(); };
+  const showWaiting = () => {
+    const onBox = root.current?.querySelector<HTMLElement>(':scope > [data-say-dock] > [data-gate-dock]');
+    if (onBox) focusCard(onBox); else showCard.current?.();
+    cardMoved.current?.(); onAskCard?.();
+  };
   usePageShortcuts([{ key: 'w', label: t('shortcut.waiting'), run: showWaiting, enabled: !!card && !!waiting }]);
   // On a phone the thread scrolls in its own box: the tab takes the height left on screen (activityScroll.ts fitThread).
   const root = useRef<HTMLDivElement>(null);
@@ -747,10 +881,48 @@ export function ActivityTab({ page, loading, error, errorDetail, onRetry, onLoad
   // What stands beside the conversation, its width, and the line one reads kept in its place as it comes and goes.
   const beside = inspector ? 'details' : side && web ? 'feed' : null;
   const panel = usePanelWidth(root, beside);
+  const rows = page?.rows;
+  const chat = useMemo<SideChat>(() => ({
+    kind: 'bot', key: bot.key, place: { computer: computerName ?? '', folder: sidePanel?.folder ?? '' }, edits: [], can: { files: MAY }, working: bot.turnRunning,
+    // Only its answers are read here: an address of a computer that it names can be looked at.
+    talk: botTalk((rows ?? []).filter((r) => r.kind === 'bot'), { text: (r) => r.text, from: () => null, line: () => null }),
+  }), [bot.key, bot.turnRunning, computerName, sidePanel?.folder, rows]);
+  const room = useElementWidth(root, web);
+  const openSide = useCallback((open: boolean) => onDetails?.(open), [onDetails]);
+  const sideState = useSidePanel({ chat, room, open: inspector, onOpen: openSide, asked: sidePanel?.asked });
+  const fills = inspector && sideState.fills;
+  // What waits for the person stands on the message box, whole from its first drawing (kit GateDock), as in an agent's chat. Without a
+  // box here, and in a terminal, it ends the conversation.
+  const docked = web && !!composer && !fills && card != null && card !== false;
+  const endCard = docked ? undefined : card ?? planCard.card ?? undefined;
+  // One function for as long as the tab stands: the rows of the log are not drawn again for it.
+  const showBeside = useRef(sideState.show);
+  showBeside.current = sideState.show;
+  const openBeside = useCallback<Side['show']>((what) => showBeside.current(what), []);
+  const addWords = useCallback((text: string) => { chatBox.current?.fill?.(text); }, []);
   useKeptPlace(root, beside ?? 'alone');
+  // The person's own messages, each with where it stands, to jump to (the outline of every chat), and the talk cut down to its results.
+  const threadRef = useRef<HTMLDivElement>(null);
+  const open = card ? 'needs' as const : working || (tail != null && !tailDone) ? 'running' as const : null;
+  const waitsRow = web && rows && waits ? rowOfSent(rows, waits)?.seq ?? null : null;
+  const asked = useMemo(() => {
+    if (!web || !rows) return [];
+    return outlineOf(rows, { open, queued: waitsRow }, (x) => hideSecrets(messageText(x)));
+  }, [web, rows, open, waitsRow]);
+  const outlined = asked.length > 2 && !fills;
+  const [brief, setBrief] = useState<Brief>({ on: false });
+  const isBrief = brief.on && outlined;
+  const showBrief = useCallback((on: boolean) => setBrief((was) => {
+    if (was.on === on) return was;
+    const el = threadRef.current, edge = (el?.getBoundingClientRect().top ?? 0) + 80;
+    const at = Array.from(el?.querySelectorAll('[data-ask-key]') ?? []).findLast((x) => x.getBoundingClientRect().top <= edge)?.getAttribute('data-ask-key') ?? '';
+    return { on, at: on ? '' : at };
+  }), []);
   return (
-    <div ref={root} className={s.activity} data-activity="" data-inspecting={beside !== null || undefined} data-feeding={beside === 'feed' || undefined} style={beside ? panel.style : undefined}>
-      <div className={s.thread} data-scroll-restoration-id={restoreId}>
+    <div ref={root} className={s.activity} data-activity="" data-file-zone="" data-end-card={endCard != null ? '' : undefined} data-inspecting={(beside !== null && !fills) || undefined} data-side-fills={fills || undefined} data-feeding={beside === 'feed' || undefined} style={beside === 'details' ? { '--panel-w': `${sideState.width}px` } as CSSProperties : beside ? panel.style : undefined}>
+      {tip === 'here' && <NotifyHint kind="bot" />}
+      {outlined && <div className={s.outline} data-outline-lane=""><Outline log={threadRef} items={asked} short={isBrief} onShort={showBrief} /></div>}
+      <div ref={threadRef} className={s.thread} data-thread="" data-scroll-restoration-id={restoreId} inert={fills}>
         {details && !web && (
           <aside className={s.details} data-details-panel="" aria-label={t('rail.details')} tabIndex={-1}>
             <SubSection title={t('rail.details')} actions={{ secondary: [{ id: 'details-close', label: t('details.closeShort'), name: t('details.close'), icon: 'x', dismiss: true, onPress: () => onDetails?.(false) }] }}>
@@ -758,10 +930,11 @@ export function ActivityTab({ page, loading, error, errorDetail, onRetry, onLoad
             </SubSection>
           </aside>
         )}
+        <TalkLinks links={web ? sidePanel?.links : undefined} beside={openBeside} ask={composer ? addWords : undefined}>
         <ActivityLog
           {...log}
           botName={activityBotName(bot)}
-          fileBot={{ key: bot.key, uid: bot.uid, editable: bot.caps.botExpect }}
+          fileBot={{ key: bot.key, uid: bot.uid, editable: bot.caps.botExpect, folder: sidePanel?.folder ?? '' }}
           claudeSession={claudeSessionOf(bot)}
           agyLead={bot.lead?.sessionAgent === 'antigravity'}
           hideTasks={tasks === 'hide'}
@@ -777,7 +950,7 @@ export function ActivityTab({ page, loading, error, errorDetail, onRetry, onLoad
           line={lined ? (
             <div {...(web ? { onFocus: onLineFocus, onBlur: onLineBlur } : {})}>
               <ActivityLine
-                words={said?.words ?? null}
+                words={atCard ? null : said?.words ?? null}
                 name={said?.name}
                 tone={line?.tone}
                 mark={picture}
@@ -786,71 +959,72 @@ export function ActivityTab({ page, loading, error, errorDetail, onRetry, onLoad
                 meta={said?.meta}
                 moreFirst={!!said?.asks}
                 // Always there on the web (its status region says the end of the work); a terminal draws its label or nothing.
-                more={work && (web || !!said?.more) ? <BackgroundWork {...work} label={(phone && said?.asks) || (said?.more ?? '')} lineSays={said !== null} /> : null}
+                more={work && (web || !!said?.more) && !(atCard && !stillWorks) ? <BackgroundWork {...work} onStopTask={onStopTask} calm={atCard} label={atCard ? stillWorks : (phone && said?.asks) || (said?.more ?? '')} lineSays={said !== null} /> : null}
                 // The named task's card (web), then Stop.
                 about={web && lineFacts ? <TaskAbout facts={lineFacts} /> : null}
-                end={stop ? <Button size="sm" variant="ghost" onPress={stop} aria-label={t('line.stopName', { name: stopTask ? taskTitle(stopTask, t) : name })} data-line-end="" data-bare-words="">{t('bot.stop')}</Button> : undefined}
+                end={stop ? <Button size="sm" variant="secondary" chip={false} icon="stop" onPress={stop} aria-label={t('line.stopName', { name: stopTask ? taskTitle(stopTask, t) : name })} data-line-end="" data-bare-words="">{t('bot.stop')}</Button> : undefined}
               />
             </div>
           ) : undefined}
           lineSays={said !== null}
           onLineSeen={setLineSeen}
           waits={waits}
+          leaving={leaving}
           waitingRow={waits && <WaitingMessage sent={waits} reading={web} />}
           card={endCard}
-          standsFor={card ? null : planCard.standsFor}
+          standsFor={card || (stopped && planCard.note) ? null : planCard.standsFor ?? failed.standsFor}
           cardFor={card && waiting ? waiting.ref.id : null}
           decided={decided}
           lagBand={!lagDocked}
           onBehind={setBehind}
           onCardSeen={setCardSeen}
           jumpRef={jump}
+          placeId={web && !isBrief ? bot.key : undefined}
           chatBox={chatBox}
           showCardRef={showCard}
           revealRef={revealRef}
           followRef={follow}
           saidAt={saidAt}
           reading={web}
+          brief={brief}
+          isBrief={isBrief}
         />
+        </TalkLinks>
       </div>
       {inspector && (
         <aside className={s.inspector} data-details-panel="" aria-label={t('rail.details')} tabIndex={-1}>
-          <PanelEdge width={panel} of="details" onClose={() => onDetails?.(false)} />
-          <PanelFrame
-            title={t('rail.details')}
-            actions={<IconButton icon="x" label={t('details.close')} onPress={() => onDetails?.(false)} />}
-          >
-            {facts}
-          </PanelFrame>
+          <SideEdge side={sideState} />
+          {update && !fills && <UpdateSide inPanel update={update} />}
+          <SidePanel chat={chat} side={sideState} host={sidePanel?.host ?? null} computers={sidePanel?.computers} about={<div className={s.sideFacts}>{facts}</div>}
+            onRemark={composer ? (words) => chatBox.current?.fill?.(words) : undefined} />
         </aside>
       )}
-      {details && web && detailsSheet && (
-        <Drawer overlayId="bots-details-drawer" resizeKey="bots-details" size="sm" title={t('rail.details')} subtitle={bot.name}
-          isOpen onOpenChange={(open) => onDetails?.(open)}>
-          <div data-details-panel="">{facts}</div>
-        </Drawer>
-      )}
-      {side && beside === 'feed' && <FeedSide key={bot.key} botKey={bot.key} feed={side.feed} width={panel} onFeed={side.onFeed} onTab={() => onFeed?.(side.feed)} onClose={side.onClose} />}
-      {web && !details && beside === null && !detailsSheet && onDetails && <PanelOpener onOpen={() => onDetails(true)} />}
+      {side && beside === 'feed' && <FeedSide key={bot.key} botKey={bot.key} feed={side.feed} width={panel} onFeed={side.onFeed} onTab={() => side.onTab(side.feed)} onClose={side.onClose} />}
+      {web && !details && beside === null && onDetails && <PanelOpener onOpen={() => onDetails(true)} />}
       {/* Keep the composer last in the tab order, aligned with the thread beside the inspector. */}
       {composer && (
-        <div className={s.sayDock} data-say-dock="">
+        <div className={s.sayDock} data-say-dock="" inert={fills}>
+          {/* What waits for an answer comes first, then the restart, then the Feed. */}
+          {needsShown && waiting && <NeedsBar gates={[waiting]} {...waitingFor} onShow={showWaiting} flush={web} />}
+          {update && !inspector && <UpdateRow update={update} />}
           {/* Beside the conversation the Feed says all of this itself. */}
           {onFeed && beside !== 'feed' && <InFeedLine botKey={bot.key} onOpen={onFeed} />}
           {notes}
           {lagDocked && <LagBand page={page} error={error} onRetry={onRetry} />}
           {/* On the web the dock sets the gaps between its rows: its bars sit flush in the column, and Jump to newest draws
               the hairline that ends the transcript unless the Waiting-for-you bar above it already does. */}
-          {needsShown && waiting && <NeedsBar gates={[waiting]} {...waitingFor} onShow={showWaiting} flush={web} />}
           {/* While the line at the thread's end is out of sight, the same button says what it says and leads there: the Bot's
               work is always said in one place, never in two. (A waiting card has its own bar, above.) */}
           {(behind || away) && <JumpToNewest onPress={() => jump.current?.()} flush={web} rule={!needsShown} {...(away ? { line: away } : {})} />}
+          {atBox}
+          {docked && <GateDock narrow={phone}>{card}</GateDock>}
           <ChatBoxProvider value={chatBox}>{composer}</ChatBoxProvider>
           {!lined && lagDocked && page?.live === 'reconnecting' && (
             <StatusPill tone="warn" dot>{t('activity.live.reconnecting')}</StatusPill>
           )}
         </div>
       )}
+      {web && !fills && <ChatEdges className={s.edges} />}
     </div>
   );
 }
@@ -861,7 +1035,20 @@ export { bringTopIntoView } from './activityScroll';
  * The log column alone: the Activity tab's (task updates hidden through the page URL) and a Board tile's (tile.tsx,
  * hidden in the tile's own state, never the host page's URL).
  */
+/** Whether only the results are read, and where the log then stands: at a message, or ('') at its start. */
+interface Brief { on: boolean; at?: string }
+
+const NONE_LEAVING: readonly Leaving[] = [];
+/** How long the Bot works before the tip about browser alerts comes. */
+const TIP_AFTER_MS = 10_000;
+/** How long after its rows are there a thread is still opening: it stands at its end, and nothing is seen to move there. */
+const OPENING_MS = 700;
 interface FollowProps {
+  /** The person's messages on their way (Say): drawn in the log from the press on. */
+  leaving?: readonly Leaving[];
+  brief?: Brief;
+  /** Only the results are drawn: each message of the person's with its last answer. */
+  isBrief?: boolean;
   /** Draw the live-updates band under the log's head (default); false when the host draws it elsewhere (its dock). */
   lagBand?: boolean;
   /** A turn runs: with no reply text yet, a working row ends the thread. */
@@ -882,10 +1069,12 @@ interface FollowProps {
   decided?: ReactNode;
   /** Whether the reader is behind: scrolled up when something new arrived at the end (the host shows Jump to newest). */
   onBehind?: (behind: boolean) => void;
-  /** Whether any part of the card is in sight above the dock (the host shows the Waiting-for-you bar when none is). */
+  /** Whether enough of the card is in sight above the dock to do without Show. */
   onCardSeen?: (seen: boolean) => void;
   /** Filled with the host's Jump to newest: to the end of the scroll, the keyboard on the chat box. */
   jumpRef?: MutableRefObject<(() => void) | null>;
+  /** The chat whose reading place is kept while the person is elsewhere (the web's Messages page). */
+  placeId?: string | undefined;
   /** The chat box's input, where Jump to newest puts the keyboard (the Activity tab's; a Board tile has none). */
   chatBox?: MutableRefObject<ChatBoxHandle | null>;
   /** Filled with the host's Show (NeedsBar): the card into view and the keyboard on it. */
@@ -907,19 +1096,25 @@ interface FollowProps {
   lined?: boolean;
 }
 
-export function ActivityLog({ botName, fileBot, page, loading, error, errorDetail, onRetry, onLoadOlder, loadingOlder, olderFailed, hideTasks, onHideTasks, onOpenArchive, composer, tail, tailDone = false, placeOf, taskFacts, working, line, lineSays = false, onLineSeen, waits = null, waitingRow, card, decided, lagBand = true, lined = false, onBehind, onCardSeen, jumpRef, chatBox, showCardRef, revealRef, followRef, saidAt = null, claudeSession = null, agyLead = false, reading = false, standsFor = null, cardFor = null }: LogProps & FollowProps & { /** The id of the request whose card is `card`: its open row is not said twice. */ cardFor?: string | null; /** The row the card stands in place of (PlanCard): not said twice. */ standsFor?: number | null; agyLead?: boolean; fileBot?: FileBot; hideTasks: boolean; onHideTasks: (hide: boolean) => void; composer?: ReactNode; tail?: string | null; tailDone?: boolean; placeOf?: (row: LogRow) => RowPlaceView | null; taskFacts?: ReadonlyMap<string, TaskFacts>; /** The Bot's current Claude Code conversation (logic.ts claudeSessionOf), for the words of its rows. */ claudeSession?: string | null }) {
+export function ActivityLog({ botName, fileBot, page, loading, error, errorDetail, onRetry, onLoadOlder, loadingOlder, olderFailed, hideTasks, onHideTasks, onOpenArchive, exporter, composer, tail, tailDone = false, placeOf, taskFacts, working, line, lineSays = false, onLineSeen, waits = null, waitingRow, card, decided, lagBand = true, lined = false, onBehind, onCardSeen, jumpRef, placeId, chatBox, showCardRef, revealRef, followRef, saidAt = null, claudeSession = null, agyLead = false, reading = false, brief, isBrief = false, standsFor = null, cardFor = null, leaving = NONE_LEAVING }: LogProps & FollowProps & { /** The id of the request whose card is `card`: its open row is not said twice. */ cardFor?: string | null; /** The row the card stands in place of (PlanCard): not said twice. */ standsFor?: number | null; agyLead?: boolean; fileBot?: FileBot; hideTasks: boolean; onHideTasks: (hide: boolean) => void; composer?: ReactNode; tail?: string | null; tailDone?: boolean; placeOf?: (row: LogRow) => RowPlaceView | null; taskFacts?: ReadonlyMap<string, TaskFacts>; /** The Bot's current Claude Code conversation (logic.ts claudeSessionOf), for the words of its rows. */ claudeSession?: string | null }) {
   const t = useStrings(strings);
   // No timer of its own: the time at this render (a row's relative time moves on with the log's renders, whenStep).
   const now = useNow(false);
   const colRef = useRef<HTMLDivElement>(null);
+  useFootPress(colRef, reading);
   const cardRef = useRef<HTMLDivElement>(null);
   const pageRows = page?.rows;
   const rows = useMemo(() => pageRows && withoutWentAgain(pageRows), [pageRows]);
+  const answered = useMemo(() => answersOf(pageRows), [pageRows]);
   const kept = hideTasks && rows ? rows.filter((r) => !isTaskUpdate(r.kind)) : rows;
   // The failed row the card at the end stands in place of (PlanCard) is not said twice.
   const unsaid = standsFor !== null ? kept?.filter((r) => r.seq !== standsFor) : kept;
-  const shown = useMemo(() => unsaid && withoutCard(unsaid, cardFor), [unsaid, cardFor]);
-  const told = useMemo(() => new Set([...toldLater(shown ?? []), ...updatedSince(shown ?? [])]), [shown]);
+  const logged = useMemo(() => unsaid && withoutCard(isBrief ? resultsOf(unsaid) : unsaid, cardFor), [unsaid, cardFor, isBrief]);
+  // Read on the web the reply being written stands in the log itself, and a decision just made right above it.
+  const inLog = reading && !isBrief;
+  const pass = usePassing(reading && !isBrief && page !== undefined, logged, leaving, inLog && tail ? tail : null, tailDone);
+  const shown = pass.rows;
+  const told = useMemo(() => new Set([...toldLater(logged ?? []), ...updatedSince(logged ?? [])]), [logged]);
   const hidden = (rows?.length ?? 0) - (kept?.length ?? 0);
   const firstSeq = shown?.[0]?.seq ?? null;
   const lastSeq = shown?.[shown.length - 1]?.seq ?? null;
@@ -936,12 +1131,13 @@ export function ActivityLog({ botName, fileBot, page, loading, error, errorDetai
   const replyAt = tail ? -1 : replyAtWas === -1 ? Date.now() : replyAtWas;
   if (replyAt !== replyAtWas) setReplyAt(replyAt);
   const settling = replyAt > 0 && Date.now() - replyAt < REPLY_SETTLE_MS;
-  const [, settled] = useState(0);
+  // A timer that fires before this clock is there (`n` changed, still settling) waits again: else the row stays away.
+  const [n, settled] = useState(0);
   useEffect(() => {
     if (!settling) return undefined;
-    const id = setTimeout(() => settled((n) => n + 1), Math.max(0, replyAt + REPLY_SETTLE_MS - Date.now()));
+    const id = setTimeout(() => settled((x) => x + 1), Math.max(0, replyAt + REPLY_SETTLE_MS - Date.now()) + 1);
     return () => clearTimeout(id);
-  }, [settling, replyAt]);
+  }, [settling, replyAt, n]);
   const workingShown = useSteadyPhase(workingRow && !settling ? WORKING : null, workingLine, !!tail || hasCard);
   // The follow rule (the kit's, SessionView): the log lives in the page's one scroll. It opens at the end; while the reader
   // is at the end (within a line) it follows anything new at the end (a row, the live reply growing, the working row, the
@@ -960,6 +1156,7 @@ export function ActivityLog({ botName, fileBot, page, loading, error, errorDetai
     onBehind?.(b);
   }, [onBehind]);
   const lineRef = useRef<HTMLDivElement>(null);
+  const pressed = useRef(false);
   const measureCard = useCallback(() => {
     const el = waitingIn(cardRef.current);
     const row = lineRef.current;
@@ -970,39 +1167,135 @@ export function ActivityLog({ botName, fileBot, page, loading, error, errorDetai
     // The line counts as in sight while its middle is: the dock's button that stands in for it takes room of its own, which
     // only moves the line further out, so the two never take turns. No height: not laid out yet, as the card below.
     const at = row?.getBoundingClientRect();
-    if (at && at.height > 0) onLineSeen?.((at.top + at.bottom) / 2 > v.top && (at.top + at.bottom) / 2 < v.bottom);
-    if (!el || !onCardSeen) return;
+    // (A log that follows its end has the line in sight: what is drawn on the way there, or not placed yet, is not out of it.)
+    if (at && at.height > 0) onLineSeen?.((wasEnd.current && !el && !placed.current && !lowPaneOf(colRef.current)) ||(at.top + at.bottom) / 2 > v.top && (at.top + at.bottom) / 2 < v.bottom);
+    if (!el || !onCardSeen || pressed.current) return;
     const b = el.getBoundingClientRect();
     // A card with no height is not laid out yet (the terminal lays out at its next frame, after this is first asked):
     // its place says nothing, so what was known stands until a measure that sees it. Reading it as off screen drew the
     // "Waiting for you" strip for some frames on every open, under a card in full view.
     if (b.height === 0) return;
     const sc = scrollerOf(colRef.current);
-    onCardSeen(cardSeen(b, v, barRoomOf(colRef.current), sc ? sc.scrollHeight - sc.clientHeight - sc.scrollTop : 0));
-  }, [onCardSeen, onLineSeen]);
+    const below = sc ? sc.scrollHeight - sc.clientHeight - sc.scrollTop : 0;
+    const room = barRoomOf(colRef.current);
+    if (!reading) { onCardSeen(cardSeen(b, v, room, below)); return; }
+    const tab = colRef.current?.closest('[data-activity]');
+    const writing = tab?.querySelector(':scope > [data-say-dock] textarea:focus') != null;
+    const head = headOver(colRef.current);
+    const covered = head && sc ? Math.max(0, sc.getBoundingClientRect().top + head - v.top) : 0;
+    onCardSeen(cardSeen(b, v, room, below, (space) => answersSeen(el, { top: space.top + covered, bottom: space.bottom }, writing, hostEnv().browserPage === true ? window.innerHeight : 0)));
+  }, [onCardSeen, onLineSeen, reading]);
+  useEffect(() => {
+    if (hasCard && onCardSeen && reading) return watchCardInput(measureCard, pressed);
+    return undefined;
+  }, [hasCard, onCardSeen, measureCard, reading]);
   // To the newest content: the thread's end, or the start of a waiting card that the end would cut (cardStartIn), so that what
   // it asks is read before its buttons. The log puts each card there once, and again while it still stands there (its box or the
   // rows above changed size); a reader who scrolls on, down to its buttons, is left there.
-  const placed = useRef<{ card: Element | null; top: number } | null>(null);
-  const toLatest = useCallback((sc: HTMLElement) => {
+  const placed = useRef<{ card: Element | null; top: number; left?: boolean } | null>(null);
+  const control = useRef<ReturnType<typeof keepCardControl>>(null);
+  const keepControl = useCallback((sc: HTMLElement, remember = false) => {
+    const end = cardRef.current;
+    const active = end?.ownerDocument?.activeElement;
+    if (!end || !active || (!remember && !control.current && !end.contains(active))) { control.current = null; return false; }
+    const card = waitingIn(end);
+    const col = colRef.current;
+    const start = cardStartIn(col, sc, card);
+    const asking = card?.querySelector('[data-ask-gate]') ?? null;
+    const answers = start !== null && (remember ? sc.scrollTop > start + 1
+      : !!control.current && placed.current?.card === asking && !!placed.current.left);
+    const view = visibleOf(col);
+    control.current = card && view ? keepCardControl(sc, card, remember || start === null ? null : control.current, end, answers,
+      { top: view.top + headOver(col), bottom: view.bottom }) : null;
+    if (control.current && !control.current.keep && placed.current) placed.current.left = false;
+    if (!control.current?.keep || !card || start === null) return false;
+    placed.current = { card: asking, top: start, left: true };
+    if (sc.scrollTop >= start - 1) wasEnd.current = true;
+    noteSeen(last, sc);
+    setBehind(control.current.behind);
+    return true;
+  }, [setBehind]);
+  const stoodHere = useCallback(() => {
+    const was = placed.current;
+    return wasEnd.current && (!was || (!was.left && Math.abs(last.current.top - was.top) <= 1));
+  }, []);
+  const [glide] = useState(glideOf);
+  /** The card the log was last brought to its end with. */
+  const askedLast = useRef<Element | null>(null);
+  const cardWentAt = useRef(0);
+  /** The log's width at its last move: at a new one its rows are laid out anew, which is no move to show. */
+  const wide = useRef(0);
+  const openedAt = useRef(0);
+  const [turned] = useState(cardSettles);
+  const settles = useCallback((sc: HTMLElement) => turned(sc, stoodHere() || !!control.current?.keep) &&!readerMovedRecently(), [turned, stoodHere]);
+  const toLatest = useCallback((sc: HTMLElement, restore = settles(sc)) => {
+    const card = waitingIn(cardRef.current);
+    const start = cardStartIn(colRef.current, sc, card);
+    const before = last.current, col = colRef.current;
+    const asking = card?.querySelector('[data-ask-gate]') ?? null;
+    // A card that just came: the talk glides up for it, as for a new row, and the card comes along. It glides back when the card goes,
+    // also while the dock's own line about it goes a moment later.
+    const came = asking !== null && asking !== askedLast.current;
+    if (asking === null && askedLast.current !== null) cardWentAt.current = Date.now();
+    const went = asking === null && Date.now() - cardWentAt.current < OPENING_MS;
+    askedLast.current = asking;
+    // The eye sees the way (kit glide.ts), never in the thread's first moments, at a new size, or under a card that stands.
+    const showWay = () => {
+      if (!reading || !col) return;
+      if (before.height <= 0 || !openedAt.current || Date.now() - openedAt.current <= OPENING_MS) { wide.current = sc.clientWidth; glide.note(sc, col, col.querySelector('ol')); return; }
+      // A short talk stands on the message box, and moves with it as the box grows or shrinks.
+      const stands = before.top === 0 && sc.scrollTop === 0 && wide.current === sc.clientWidth;
+      wide.current = sc.clientWidth;
+      if (!(came || went || (!card && (stands || before.client === sc.clientHeight)))) glide.note(sc, col, col.querySelector('ol'));
+      else glide.from(sc, col, sc.scrollTop - before.top, sc.clientHeight, col.querySelector('ol'));
+    };
+    if (start === null) {
+      placed.current = null;
+      toEnd(sc, col);
+      showWay();
+      if (control.current) keepControl(sc, true);
+      return;
+    }
+    const was = placed.current;
+    // No move of the reader's: a log that got taller ends earlier, and the browser cuts its place to that end; at a new width the
+    // rows above are drawn anew, and the place moves along with the card.
+    if (was && was.card === asking && (was.left || (!restore && Math.abs(sc.scrollTop - start) > 1
+      && Math.abs(sc.scrollTop - Math.min(was.top, sc.scrollHeight - sc.clientHeight)) > 1))) return;
+    sc.scrollTop = start;
+    placed.current = { card: asking, top: sc.scrollTop };
+    showWay();
+    if (control.current) keepControl(sc, true);
+  }, [glide, keepControl, reading, settles]);
+  // A hand that moves the log up ends a glide that still runs, where it stands.
+  const read = page !== undefined;
+  useLayoutEffect(() => { if (read && !openedAt.current) openedAt.current = Date.now(); }, [read]);
+  useEffect(() => {
+    const sc = scrollerOf(colRef.current);
+    if (!sc || !reading) return undefined;
+    const off = handUp(sc, () => {
+      const by = glide.stop();
+      if (by < 1) return;
+      sc.scrollTop -= by;
+      noteSeen(last, sc);
+      wasEnd.current = false;
+    });
+    return () => { off(); glide.stop(); };
+  }, [glide, read, reading]);
+  /** The reader is at that card's start or below it, which counts as the end. */
+  const atCard = (sc: HTMLElement, remember = false) => {
     const card = waitingIn(cardRef.current);
     const start = cardStartIn(colRef.current, sc, card);
     if (start === null) {
-      placed.current = null;
-      toEnd(sc, colRef.current);
-      return;
+      if (remember) placed.current = null;
+      return false;
     }
-    const asking = card?.querySelector('[data-ask-gate]') ?? null;
-    const was = placed.current;
-    // A log that got taller ends earlier, and the browser cuts its place to that end: no move of the reader's.
-    if (was && was.card === asking && Math.abs(sc.scrollTop - Math.min(was.top, sc.scrollHeight - sc.clientHeight)) > 1) return;
-    sc.scrollTop = start;
-    placed.current = { card: asking, top: sc.scrollTop };
-  }, []);
-  /** The reader is at that card's start or below it, which counts as the end. */
-  const atCard = (sc: HTMLElement) => {
-    const start = cardStartIn(colRef.current, sc, waitingIn(cardRef.current));
-    return start !== null && sc.scrollTop >= start - 1;
+    if (sc.scrollTop < start - 1) return false;
+    // A reader up the thread when the request arrived may have gone straight to its buttons.
+    if (remember) {
+      const asking = card?.querySelector('[data-ask-gate]') ?? null;
+      if (placed.current?.card !== asking) placed.current = { card: asking, top: start, left: Math.abs(sc.scrollTop - start) > 1 };
+    }
+    return true;
   };
   // Load older: the first row's place on screen before the older rows arrive, restored once they are drawn above it. The
   // place follows the reader's own scrolls while the rows are on their way (onScroll), so a restore only ever undoes the
@@ -1073,10 +1366,49 @@ export function ActivityLog({ botName, fileBot, page, loading, error, errorDetai
   // The box that scrolls the log, as its last scroll or resize found it (below): looking for it reads the style of every element
   // above the log, which a new row or a token of a reply need not wait for.
   const scRef = useRef<HTMLElement | null>(null);
+  // Asked once, as the tab mounts: only a whole talk that was not left further up opens at its end.
+  const [rowsAtEnd] = useState(() => (placeId === undefined || keepsChatPlace(placeId) ? null : chatRowsAtEnd((by, sc) => {
+    // Rows out of sight got their real heights: the log stands where it stood, a move of the reader's not heard yet stays theirs, and
+    // the eye has no way to see (glide).
+    const col = colRef.current;
+    if (!col) return;
+    const at = placed.current;
+    if (at && Math.abs(last.current.top - at.top) <= 1) placed.current = { ...at, top: at.top + by };
+    last.current = { ...last.current, top: last.current.top + by, height: sc.scrollHeight };
+    glide.note(sc, col, col.querySelector('ol'));
+  })));
   const scroller = useCallback(() => (scRef.current?.isConnected ? scRef.current : scrollerOf(colRef.current)), []);
+  // Back in a chat that was left further up (kit chatPlace.ts). While its rows are still being sized it is put there again.
+  const cameBack = useRef(false);
+  const goBack = useCallback((sc: HTMLElement): boolean => {
+    const at = placeId ? toChatPlace(placeId, sc) : null;
+    if (!at) return false;
+    wasEnd.current = false;
+    placed.current = null;
+    noteSeen(last, sc);
+    setBehind(at.news);
+    moveHead(colRef.current, sc, null);
+    return true;
+  }, [placeId, setBehind]);
+  // Words of the log are being selected: it stands still, and what comes meanwhile waits behind the button, as after a scroll up.
+  const keepWords = useCallback((sc: HTMLElement): boolean => {
+    // (Exactly the end, not a line's leeway: a reply grows by one line at a time.)
+    if (!wasEnd.current || onEnd(sc) || !selectsIn(colRef.current)) return false;
+    wasEnd.current = false;
+    placed.current = null;
+    noteSeen(last, sc);
+    setBehind(true);
+    return true;
+  }, [setBehind]);
   useLayoutEffect(() => {
     const sc = scroller();
     if (!sc) return;
+    if (keepControl(sc) || keepWords(sc)) { measureCard(); return; }
+    // The first rows of a chat that was left further up: it opens there again, else at its end.
+    if (!cameBack.current && lastSeq !== null) {
+      cameBack.current = true;
+      if (goBack(sc)) { measureCard(); return; }
+    }
     // Followed while the reader is at the end, and again once the log ends where they stand (its content got shorter).
     if (wasEnd.current || onEnd(sc)) {
       toLatest(sc);
@@ -1089,8 +1421,48 @@ export function ActivityLog({ botName, fileBot, page, loading, error, errorDetai
       moveHead(colRef.current, sc, null);
     }
     measureCard();
-  }, [lastSeq, tailLen, workingShown.phase, hasCard, setBehind, measureCard, toLatest, scroller]);
+  }, [lastSeq, tailLen, workingShown.phase, hasCard, waits?.at, setBehind, measureCard, toLatest, scroller, keepControl, keepWords, goBack]);
+  useLayoutEffect(() => {
+    if (!placeId) return undefined;
+    const sc = scroller();
+    // Not before the log has been put at its place: rows just read stand at the top for a moment, which is nobody's place.
+    return () => { if (cameBack.current) noteChatPlace(placeId, sc?.isConnected ? sc : null); };
+  }, [placeId, read, scroller]);
+  // Results open at their start; back in the whole talk it stands at the message that was read.
+  useLayoutEffect(() => {
+    const sc = scroller();
+    if (!sc || brief?.at === undefined) return;
+    const to = brief.at === '' ? null : colRef.current?.querySelector(`[data-ask-key="${CSS.escape(brief.at)}"]`);
+    placed.current = null;
+    sc.scrollTop = to ? sc.scrollTop + to.getBoundingClientRect().top - sc.getBoundingClientRect().top - 60 : 0;
+    noteSeen(last, sc);
+    wasEnd.current = atEnd(sc);
+    setBehind(!wasEnd.current);
+  }, [brief, scroller, setBehind]);
   useEffect(() => hearReaderInput(), []);
+  const restorePlace = useCallback((sc: HTMLElement) => {
+    if (!keepControl(sc)) {
+      toLatest(sc, true);
+      noteSeen(last, sc);
+      setBehind(false);
+    }
+    measureCard();
+  }, [keepControl, toLatest, setBehind, measureCard]);
+  // Swapping the request's details can cut the place to a shorter end and grow past it again. Before the scroll event,
+  // go by where the log stood last time, while we can still tell that the reader hadn't left.
+  useEffect(() => {
+    const card = cardRef.current;
+    if (!card || hostEnv().browserPage !== true || typeof MutationObserver === 'undefined') return;
+    const observer = new MutationObserver(() => {
+      if (placing.current || !wasEnd.current || readerMovedRecently()) return;
+      // A new request can take the old one's place without changing the size of the box.
+      if (!stoodHere() && (!placed.current?.card || card.contains(placed.current.card))) return;
+      const sc = scroller();
+      if (sc) restorePlace(sc);
+    });
+    observer.observe(card, { childList: true, subtree: true, characterData: true });
+    return () => observer.disconnect();
+  }, [hasCard, stoodHere, scroller, restorePlace]);
   // How far the reader has moved down since they last moved up: the head goes after a few px, not on a finger's tremble.
   const downBy = useRef(0);
   // Which element scrolls the log can change while it is drawn: below the layout's phone breakpoint the detail area stops
@@ -1110,28 +1482,57 @@ export function ActivityLog({ botName, fileBot, page, loading, error, errorDetai
       }
       if (scRef.current !== sc) {
         scRef.current = sc;
-        placed.current = null;
+        if (!control.current?.keep) placed.current = null;
         noteSeen(last, sc);
+      }
+      // At a new width the buttons can move even if the scroll event reports the same place.
+      const cut = control.current?.keep && sc.scrollTop < last.current.top && onEnd(sc) && !readerMovedRecently();
+      if ((settles(sc) || cut) && wasEnd.current && !placing.current && (control.current?.keep || sc.scrollTop !== last.current.top)) {
+        restorePlace(sc);
+        return;
       }
       // The reader moving up leaves the end; a move the browser made because a size changed does not (followsAfter), and the
       // next change (the box's resize, a new row) takes the log back to the end.
-      const inCard = atCard(sc);
+      const inCard = atCard(sc, true);
       wasEnd.current = inCard || followsAfter(wasEnd.current, last.current, sc, readerMovedRecently);
       // The log's own moves are noted already (noteSeen), so what is left here is the reader's.
       const up = readerMovedUp(last.current, sc, { input: readerMovedRecently });
+      // The log got shorter under a reader at its end (a decided card folds): the browser put it at its new end, and the eye sees the way.
+      const was = last.current, list = colRef.current;
+      if (reading && list && wasEnd.current && sc.scrollTop < was.top && was.client === sc.clientHeight && sc.scrollHeight < was.height - FOLLOW_LINE
+        && Math.abs(was.height - sc.scrollHeight - (was.top - sc.scrollTop)) <= 2 && openedAt.current > 0 && Date.now() - openedAt.current > OPENING_MS) {
+        glide.from(sc, list, sc.scrollTop - was.top, sc.clientHeight, list.querySelector('ol'));
+      }
       downBy.current = up ? 0 : downBy.current + Math.max(0, sc.scrollTop - last.current.top);
       moveHead(colRef.current, sc, up ? 'up' : downBy.current > SHOW_GAP ? 'down' : null);
       noteHeard(last, sc);
-      if (inCard || (wasEnd.current && atEnd(sc))) setBehind(false);
+      if (!keepControl(sc, true) && (inCard || (wasEnd.current && atEnd(sc)))) setBehind(false);
       const a = anchor.current;
       const top = a ? rowTopIn(colRef.current, a.seq) : undefined;
       if (a && top !== undefined && a.seq === firstSeqRef.current) a.top = top;
       measureCard();
     };
     return onAnyScroll(onScroll);
-  }, [setBehind, measureCard]);
+  }, [setBehind, measureCard, keepControl, settles, restorePlace, glide, reading]);
   // Content that changes size after it is drawn (fonts, wrapping, the dock's own bars) moves the end and the card: at the end
-  // the log stays there, and whether the card is in sight is asked again.
+  // the log stays there, and whether the card is in sight is asked again. (`hasRows`: the list of rows itself is watched too.)
+  const hasRows = page !== undefined && (page.rows.length > 0 || (shown?.length ?? 0) > 0);
+  // The message box drawn anew in one step leaves the thread taller for a moment. Safari cuts the place then, and the sizes are
+  // the same again when the scroll is told, so it would read as the reader's own move up.
+  useEffect(() => {
+    const dock = colRef.current?.closest('[data-activity]')?.querySelector<HTMLElement>(':scope > [data-say-dock]');
+    if (!dock || hostEnv().browserPage !== true || typeof MutationObserver === 'undefined') return;
+    const observer = new MutationObserver(() => {
+      const sc = scroller();
+      if (!sc || placing.current || !wasEnd.current || readerMovedRecently()) return;
+      const up = last.current.top - sc.scrollTop;
+      // By no more than all of the box is high, as it was or as it is (a request in it can be higher than what is left of the thread).
+      const high = dock.offsetHeight + Math.max(0, sc.clientHeight - last.current.client);
+      if (up > 1 && up <= Math.max(sc.clientHeight / 2, high)) restorePlace(sc);
+    });
+    observer.observe(dock, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [hasRows, scroller, restorePlace]);
   useEffect(() => {
     const col = colRef.current;
     if (!col) return undefined;
@@ -1142,9 +1543,11 @@ export function ActivityLog({ botName, fileBot, page, loading, error, errorDetai
       if (sc && scRef.current !== sc) {
         // Another element scrolls the log now (a resize across the breakpoint): its own place is the one to follow from.
         scRef.current = sc;
-        placed.current = null;
+        if (!control.current?.keep) placed.current = null;
         noteSeen(last, sc);
       }
+      if (sc && (keepControl(sc) || keepWords(sc))) { measureCard(); return; }
+      if (sc && cameBack.current && !wasEnd.current && Date.now() - openedAt.current < OPENING_MS && !readerMovedRecently() && goBack(sc)) { measureCard(); return; }
       // Also when the end has come to where the reader stands (the chat box got shorter).
       if (sc && (wasEnd.current || onEnd(sc))) {
         toLatest(sc);
@@ -1155,7 +1558,7 @@ export function ActivityLog({ botName, fileBot, page, loading, error, errorDetai
       } else moveHead(colRef.current, sc, null);
       measureCard();
     });
-  }, [setBehind, measureCard, toLatest]);
+  }, [hasRows, setBehind, measureCard, toLatest, keepControl, keepWords, goBack]);
   // A task's report opened or folded by the reader (TaskReport): what they read stays where it is, so a log at its end is not
   // followed to its new end. Folded back to the end, it is followed again. `placing`: the new sizes are not laid out yet.
   const keepPlace = useCallback<KeepPlace>((change, foot = null) => {
@@ -1174,8 +1577,14 @@ export function ActivityLog({ botName, fileBot, page, loading, error, errorDetai
   const toNewest = useCallback((): boolean => {
     const sc = scroller();
     if (!sc) return false;
-    placed.current = null;
-    toLatest(sc);
+    letWordsGo(colRef.current);
+    if (placed.current?.left && cardRef.current?.nextElementSibling?.matches('[data-waiting-message]')) {
+      control.current = null;
+      toEnd(sc, colRef.current);
+    } else {
+      placed.current = null;
+      toLatest(sc);
+    }
     noteSeen(last, sc);
     wasEnd.current = true;
     setBehind(false);
@@ -1188,8 +1597,16 @@ export function ActivityLog({ botName, fileBot, page, loading, error, errorDetai
   useLayoutEffect(() => {
     if (saidAt === null || saidAt === saidSeen.current) return;
     saidSeen.current = saidAt;
-    toNewest();
+    if (!control.current?.keep || control.current.field !== document.activeElement) toNewest();
   }, [saidAt, toNewest]);
+  // At the press already, where the thread draws it from then on.
+  const lastLeft = leaving.at(-1)?.id ?? 0;
+  const leftSeen = useRef(lastLeft);
+  useLayoutEffect(() => {
+    if (lastLeft <= leftSeen.current) return;
+    leftSeen.current = lastLeft;
+    if (!control.current?.keep || control.current.field !== document.activeElement) toNewest();
+  }, [lastLeft, toNewest]);
   if (jumpRef) {
     jumpRef.current = () => {
       if (!toNewest()) return;
@@ -1200,9 +1617,11 @@ export function ActivityLog({ botName, fileBot, page, loading, error, errorDetai
   if (followRef) {
     followRef.current = () => {
       const sc = scrollerOf(colRef.current);
-      if (!sc || !wasEnd.current || readerMovedUp(last.current, sc, { input: readerMovedRecently })) return;
-      toLatest(sc);
-      noteSeen(last, sc);
+      if (sc && !keepControl(sc) && !keepWords(sc) && wasEnd.current &&!readerMovedUp(last.current, sc, { input: readerMovedRecently })) {
+        toLatest(sc);
+        noteSeen(last, sc);
+      }
+      if (hasCard) measureCard();
     };
   }
   if (revealRef) {
@@ -1275,6 +1694,7 @@ export function ActivityLog({ botName, fileBot, page, loading, error, errorDetai
       }
       if (r.top < top + SHOW_GAP || r.bottom > view.bottom - SHOW_GAP) {
         sc.scrollTop += (r.top + r.bottom - top - view.bottom) / 2;
+        if (cardRef.current?.contains(target)) keepControl(sc, true);
       }
     });
   }
@@ -1289,41 +1709,54 @@ export function ActivityLog({ botName, fileBot, page, loading, error, errorDetai
   const live = page?.live;
   // What ends the rows shown: the reply being written, the working row and the waiting card start a turn after the person's
   // message and belong to anything else (activityRhythm.ts).
+  const lastRow = shown?.at(-1);
+  const endsInMessage = lastRow && authorOf(lastRow) !== 'task';
   const after = reading ? lastAuthor(shown) : null;
-  // The waiting message's own row: the person's newest since it was sent; null until the thread has it.
-  const waitsAt = waits ? (shown?.findLast((r) => r.kind === 'user' && !r.peer && r.seq > waits.after)?.seq ?? null) : null;
+  // The waiting message's own row, never that of another one sent before it; null until the thread has it.
+  const waitsAt = waits && shown ? rowOfSent(shown, waits)?.seq ?? null : null;
 
   const parts: { id: number; rows: LogItemProps[] }[] = [];
+  /** The message over this row; the task rows between two messages belong to the first. */
+  let said: LogRow | undefined;
   shown?.forEach((r, i) => {
     const before = shown[i - 1];
+    const goesOn = reading && r.kind === 'bot' && !r.peer && said?.kind === 'bot' && !said.peer && !newRun(Date.parse(r.at), Date.parse(said.at));
+    if (r.kind === 'bot' || r.kind === 'user') said = r;
     let part = parts.at(-1);
-    if (!part || partOf(r.seq) > part.id) parts.push(part = { id: partOf(r.seq), rows: [] });
+    const mark = pass.markOf?.(r);
+    // A row that began as a passing one stays in the stretch it was first drawn in: in another it would be another element.
+    const id = mark?.part ?? (mark?.leaving || mark?.live ? part?.id : undefined) ?? partOf(r.seq);
+    if (!part || id > part.id) parts.push(part = { id, rows: [] });
+    if (mark && mark.part === null && (mark.leaving || mark.live)) pass.drawn(mark.key, part.id);
     part.rows.push({
+      ...(mark ? { rowKey: mark.key, live: mark.live, leaving: mark.leaving, sentFiles: mark.files, fresh: mark.fresh } : {}),
       row: r, clock: whenStep(r.at, now), botName, fileBot, place: placeOf?.(r), facts: r.sessionId ? taskFacts?.get(r.sessionId) : undefined, claudeSession, agyLead,
-      told: told.has(r.seq), grouped: r.kind === 'channel' && before?.kind === 'channel', waits: r.seq === waitsAt, ...(reading ? { reading, space: spaceOf(before, r) } : {}),
+      told: told.has(r.seq), answers: answered.get(r.seq), grouped: r.kind === 'channel' && before?.kind === 'channel', waits: r.seq === waitsAt, ...(reading ? { reading, space: spaceOf(before, r), goesOn, day: dayLineOf(Date.parse(r.at), before ? Date.parse(before.at) : undefined, now) } : {}),
     });
   });
+  // Where the log itself holds the reply being written, it holds the decision above it too, from its first moment on.
+  const decidedIn = inLog ? (parts.find((p) => p.rows.some((r) => r.live)) ?? parts.at(-1))?.id : undefined;
 
   return (
     <ReportPlace.Provider value={keepPlace}>
       <div ref={colRef} className={s.logCol} data-reading={reading ? '' : undefined} data-last={after ?? undefined}>
-        <div className={s.logHead} data-log-head="" onFocus={reading ? headFocused : undefined}>
+        <div className={s.logHead} data-log-head="" onFocus={reading ? (e) => { followKeys(e); headFocused(); } : undefined}>
           <SrOnly><h3>{t('activity.title')}</h3></SrOnly>
           {!lined && live && live !== 'no_stream' && (lagBand || live !== 'reconnecting') && (
             <StatusPill tone={live === 'up_to_date' ? 'ok' : 'warn'} dot>
               {t(`activity.live.${live}`)}
             </StatusPill>
           )}
-          {page && page.rows.length > 0 && (
-            <Checkbox label={t('activity.hideTasks')} isSelected={hideTasks} onChange={pressHideTasks} />
-          )}
+          {/* One hand: every act of this line is a quiet word with its sign; the one that stays on keeps its plate. */}
+          <div className={s.logActs}>
+            {page && page.rows.length > 0 && (
+              <Button variant="ghost" size="sm" icon={hideTasks ? 'eye-off' : 'eye'} pressed={hideTasks} onPress={() => pressHideTasks(!hideTasks)}>{t('activity.hideTasks')}</Button>
+            )}
+            {onOpenArchive && <Button variant="ghost" size="sm" icon="file-archive" onPress={onOpenArchive}>{t('archive.open')}</Button>}
+            {exporter}
+          </div>
           {hidden > 0 && <span className={s.help}>{t('activity.tasksHidden', { count: hidden })}</span>}
           {page && page.archiveRows > 0 && <span className={s.logArchive}>{t('activity.archive', { count: page.archiveRows })}</span>}
-          {onOpenArchive && (
-            <TextButton icon="file-archive" onPress={onOpenArchive}>
-              {t('archive.open')}
-            </TextButton>
-          )}
         </div>
         {lagBand && <LagBand page={page} error={error} onRetry={onRetry} />}
         {loading && <Skeleton rows={6} />}
@@ -1334,15 +1767,17 @@ export function ActivityLog({ botName, fileBot, page, loading, error, errorDetai
             </CardScope>
           </div>
         )}
-        {page && page.rows.length === 0 && !tail && !workingRow && !workingShown.phase && !hasCard && !lineSays && !waits && (
+        {page && page.rows.length === 0 && !tail && !workingRow && !workingShown.phase && !hasCard && (!lineSays || (reading && !!chatBox)) && !waits && leaving.length === 0 && (
           <div className={s.centeredState}>
             <CardScope>
               {/* "Write it below" only where there is a chat box below (a Board tile has none). */}
-              <EmptyState size="sm" icon="logs" title={t(chatBox ? 'activity.start' : 'activity.empty')} body={t(chatBox ? 'activity.startBody' : 'activity.emptyBody')} />
+              {reading && chatBox
+                ? <BotEmpty name={botName ?? ''} chatBox={chatBox} />
+                : <EmptyState size="sm" icon="logs" title={t(chatBox ? 'activity.start' : 'activity.empty')} body={t(chatBox ? 'activity.startBody' : 'activity.emptyBody')} />}
             </CardScope>
           </div>
         )}
-        {page && page.rows.length > 0 && (
+        {page && (page.rows.length > 0 || (shown?.length ?? 0) > 0) && (
           <>
             {page.hasOlder && (
               <div className={s.older}>
@@ -1352,13 +1787,13 @@ export function ActivityLog({ botName, fileBot, page, loading, error, errorDetai
                 {olderFailed && <span className={s.help}>{t('activity.olderFailed')}</span>}
               </div>
             )}
-            <ol className={s.log} aria-label={t('activity.title')} onFocus={(e) => revealControl(e.target)} data-reading={reading ? '' : undefined}>
-              {parts.map(({ id, rows }) => <LogPart key={id} rows={rows} />)}
+            <ol ref={!reading ? undefined : rowsAtEnd ?? chatRows} className={s.log} data-ends-message={endsInMessage ? '' : undefined} aria-label={t('activity.title')} onFocus={(e) => revealControl(e.target)} data-reading={reading ? '' : undefined}>
+              {parts.map(({ id, rows }) => <LogPart key={id} rows={rows} decided={id === decidedIn ? decided : undefined} />)}
             </ol>
           </>
         )}
-        {decided}
-        {tail ? <LiveReply botName={botName} text={tail} reading={reading} done={tailDone} lined={lined} /> : workingShown.phase ? (
+        {!(page && decidedIn !== undefined) && decided}
+        {tail && !(inLog && page) ? <LiveReply botName={botName} text={tail} reading={reading} done={tailDone} lined={lined} /> : workingShown.phase ? (
           <StatusSlot leaving={workingShown.leaving} data-working-slot="">
             <div className={s.working}>
               <Spinner label={t('activity.working')} />
@@ -1367,7 +1802,19 @@ export function ActivityLog({ botName, fileBot, page, loading, error, errorDetai
           </StatusSlot>
         ) : null}
         {card != null && (
-          <div ref={cardRef} className={s.cardEnd} data-card-end="">
+          <div ref={cardRef} className={s.cardEnd} data-card-end=""
+            onFocus={e => {
+              if (hostEnv().browserPage === true && e.target.matches('button, [role="button"]') && e.target.matches(':focus-visible')) {
+                e.target.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+                revealControl(e.target);
+              }
+              const sc = scroller();
+              if (sc) keepControl(sc, true);
+            }}
+            onBlur={() => {
+              const sc = scroller();
+              if (sc) keepControl(sc, true);
+            }}>
             {card}
           </div>
         )}

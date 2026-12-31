@@ -16,7 +16,7 @@ import { commerce } from '@core';
 import { readPage } from '@core/session';
 import type { LifecycleConfig } from '@core/shell';
 import type { PageManifest } from '@kit/page';
-import { segment, SIGNIN_VIEW, signInViewOf } from './pageLinks';
+import { segment, servesPath, SIGNIN_VIEW, signInViewOf } from './pageLinks';
 import { isResetLoad, readResetParam, RESET_KEY, RESET_VALUE } from './resetLoad';
 
 const SIGN_IN = new Set(['/auth/login', '/auth/2fa']);
@@ -80,7 +80,7 @@ export function returnRouteOf(raw: string | null, pages: readonly PageManifest[]
   if (r.route.length > RETURN_MAX || !/^\/[a-z]/.test(r.route) || /\p{Cc}/u.test(r.route)) return null;
   // A reset load was asked for once, by the link; the flag itself travels in the query (resetLoad.ts).
   const route = readResetParam(`/#${r.route}`).href.slice(2);
-  return pages.some((p) => segment(p.path) === segment(route)) ? route : null;
+  return servesPath(pages, route) ? route : null;
 }
 
 /** When a stored record was written (`at`); 0 for none, or one that cannot be read. */

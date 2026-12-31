@@ -6,6 +6,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { PageManifest } from '@kit/page';
+import { foundRows } from './bar/find/rows.testkit';
 import { CommandPalette } from './CommandPalette';
 import { ShellDataProvider, type ShellData } from './context';
 
@@ -30,7 +31,7 @@ async function open() {
   await userEvent.click(screen.getByRole('searchbox'));
   await act(async () => {});
 }
-const rows = () => screen.queryAllByRole('menuitem').map((e) => e.textContent);
+const rows = foundRows;
 
 describe('CommandPalette: a mailbox under its page', () => {
   it('"orders email" lists the mailbox, marked with its page', async () => {

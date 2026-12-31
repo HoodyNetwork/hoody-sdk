@@ -27,7 +27,11 @@ vi.mock('@core', async (orig) => {
     useCurrentComputer: () => ({ project: { id: 'p1' }, container: { id: 'c9', server_name: 's' } }),
     coreSource: () => ({
       heldBy: () => undefined,
+      // Try again reads the other computers again too; they stay unread here.
+      invalidate: async () => undefined,
       useMutation: () => ({ pending: false, isPending: false, mutateAsync: async () => ({ outcome: 'done' as const }), held: () => [], holdOf: async () => '', complete: async () => false, discard: async () => false, settle: async () => true }),
+      // The realm's other computers: still being read, throughout.
+      useQueries: (_key: string, asks: readonly unknown[]) => asks.map(() => ({ isPending: true, isError: false, status: 'pending', dataUpdatedAt: 0, errorUpdatedAt: 0 })),
       useQuery: (key: string, _p: unknown, o?: { enabled?: boolean }) =>
         useQuery({
           queryKey: world.keyOf(key),

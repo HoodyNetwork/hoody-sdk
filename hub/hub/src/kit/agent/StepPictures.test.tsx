@@ -25,7 +25,7 @@ const view = (reader: StepPictureReader | null) => {
   const source = { kind: 'session', ref: { computer: 'atlas.1234', realm: 'global', sid: 's' }, snapshot: () => s, subscribe: () => () => {}, watch: () => {}, can: (a: Action) => can(a, facts) } as unknown as ConversationSource;
   return render(<StepPictureHost value={reader}><SessionView source={source} size="l" /></StepPictureHost>);
 };
-const openTrail = () => fireEvent.click(screen.getByRole('button', { name: /^1 step/ }));
+const openTrail = () => fireEvent.click(screen.getByRole('button', { name: /^Worked in 1 step/ }));
 const stepButton = () => within(screen.getAllByRole('listitem')[0]!).getAllByRole('button')[0]!;
 
 let made: string[] = [], gone: string[] = [];

@@ -1,7 +1,7 @@
 {
   "gateRow.ok": "请求你的同意",
   "gateRow.question": "向你提问",
-  "gateRow.end.open": "等待你处理",
+  "gateRow.end.open": "需要你处理",
   "gateRow.end.gone": "已不再等待",
   "gateRow.end.approved": "已允许一次",
   "gateRow.end.allowed_session": "已在此会话中允许",

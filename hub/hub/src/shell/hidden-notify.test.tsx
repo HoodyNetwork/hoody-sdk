@@ -1,8 +1,10 @@
 // A load that hides Notifications has no inbox to open, so nothing in the shell offers one:
 // no top-bar bell or unread badge, no notification hint whose Set up would only dismiss itself, and no
 // browser alert whose click could open nothing. Served, each one is there.
+import '@app/fixtures'; // the bell reads the lists of its window
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
-import { act, render, screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
+import { render } from './menu.testkit';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fixtureWorld } from '@core';

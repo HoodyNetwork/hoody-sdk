@@ -7,6 +7,7 @@ import { cx } from '../controls/Button';
 import { Link } from '../controls/Link';
 import { StatusPill, type Tone } from '../data/Display';
 import { Icon, type IconName } from '../icons';
+import { FigureWords } from '../data/FigureWords';
 import { InfoLine, plainText } from '../overlays/InfoTip';
 import { useStrings } from '../strings';
 import { scaleSteps } from './ScaleBar.pure';
@@ -118,21 +119,34 @@ export interface WidgetStatProps {
   chart?: ReactNode;
   /** What the number means, behind an icon-form InfoTip after the caption (the number stays plain). */
   tip?: string;
-  /** The value is the one line a whole card is about, in words (the setup card): its own type size, --t-setup. */
+  /** The value is the one line a whole card is about, in words (the setup card): its own type size, --t-setup, the caption under it. */
   words?: boolean;
+  /** A second figure, on its own line under the card's first one: smaller and quieter, so the two are never read as one. */
+  quiet?: boolean;
+  /** How much of a limit the figure is, 0 to 100 ("12 of 100"): a thin bar under it. The figure says it in words. */
+  used?: number;
 }
 
-/** A widget headline number with its caption and an optional sparkline: the one stat a Widget card leads with. Use the
- *  data family's StatTile (one labelled stat in a tile) or StatStrip (up to five stats above a table) instead when the
- *  number sits on a page outside a Widget card. */
-export function WidgetStat({ value, caption, tone = 'neutral', chart, tip, words }: WidgetStatProps) {
+const FIGURE_TONE: Partial<Record<Tone, 'good' | 'warn' | 'bad'>> = { ok: 'good', warn: 'warn', danger: 'bad' };
+
+/** A widget headline number and what it counts, read as one phrase on one line ("3 unread"), with an optional sparkline: the
+ *  one stat a Widget card leads with. A second one is `quiet` and stands under it, never beside it. Use the data family's
+ *  StatTile (one labelled stat in a tile) or StatStrip (up to five stats above a table) instead when the number sits on a
+ *  page outside a Widget card. */
+export function WidgetStat({ value, caption, tone = 'neutral', chart, tip, words, quiet, used }: WidgetStatProps) {
   return (
     <div className={s.stat}>
       <div className={s.statText}>
-        <span className={cx(s.value, words && s.words, s[`t_${tone}`])}>{value}</span>
-        <InfoLine tip={tip} subject={plainText(caption)}>
-          <span className={s.caption}>{caption}</span>
-        </InfoLine>
+        {words ? (
+          <>
+            <span className={cx(s.value, s.words, s[`t_${tone}`])}>{value}</span>
+            <InfoLine tip={tip} subject={plainText(caption)}><span className={s.caption}>{caption}</span></InfoLine>
+          </>
+        ) : (
+          <FigureWords value={value} size={quiet ? 'quiet' : 'lead'} {...(FIGURE_TONE[tone] ? { tone: FIGURE_TONE[tone] } : {})}
+            words={<InfoLine tip={tip} subject={plainText(caption)}><span>{caption}</span></InfoLine>} />
+        )}
+        {used !== undefined && <span className={s.limit} aria-hidden="true"><Meter size="fill" value={used} label="" /></span>}
       </div>
       {chart && <div className={s.chart}>{chart}</div>}
     </div>

@@ -1,0 +1,185 @@
+/* The look of every tip and small card that explains something: one sheet for Tooltip, hoverTip, titleTips, InfoTip, HoverCard and the
+   read-out of a chart. A small card: the sign and the name on their own ground, the words below, dots in the last corner, and a step of
+   pixels that points at the word. Two sizes: a name (one short line, --u 2px) and an explanation (--u 3px).
+   The library writes --trigger-anchor-point ("12px 40px"), the point of the edge that is next to the word; the others do the same.
+   :root:root: it stands over the parts' own modules and the frame each look gives a window (kit/skins.css). */
+
+:root:root :is([role='tooltip'], [data-title-tip], [data-tp-window], [data-hover-card], [data-chart-tip]) {
+  --u: 3px;
+  --tp-frame: color-mix(in srgb, var(--hx-ink) 34%, var(--pop-bg));
+  --tp-corner: 8px;
+  --tp-corner-in: calc(var(--tp-corner) - var(--bw)); /* inside the line */
+}
+
+:root:root :is([role='tooltip'], [data-title-tip]):not([data-tp-card]) {
+  --u: 2px;
+}
+
+:root:root :is([role='tooltip'], [data-title-tip], [data-tp-window], [data-hover-card], [data-chart-tip])[data-placement][data-placement] {
+  border: 1px solid var(--tp-frame);
+  border-radius: var(--tp-corner);
+  background: var(--pop-bg);
+}
+
+/* ── The step that points at the word: three rows of pixels, drawn once, turned to each side ───────────── */
+
+/* The point is measured from the outer edge, the step is placed from the inner one: 1px is the line between them. */
+:root:root :is([role='tooltip'], [data-title-tip], [data-tp-window], [data-hover-card], [data-chart-tip])[data-placement]::after {
+  position: absolute;
+  inset: 0 auto auto 0;
+  inline-size: calc(6 * var(--u));
+  block-size: calc(3 * var(--u));
+  margin: var(--tp-y) 0 0 var(--tp-x);
+  background:
+    linear-gradient(var(--tp-frame) 0 0) 50% 0 / 100% var(--u) no-repeat,
+    linear-gradient(var(--tp-frame) 0 0) 50% var(--u) / calc(4 * var(--u)) var(--u) no-repeat,
+    linear-gradient(var(--tp-frame) 0 0) 50% calc(2 * var(--u)) / calc(2 * var(--u)) var(--u) no-repeat;
+  translate: var(--trigger-anchor-point, 50% 0);
+  rotate: var(--tp-turn, 0deg);
+  pointer-events: none;
+  content: "";
+}
+
+:root:root :is([role='tooltip'], [data-title-tip], [data-tp-window], [data-hover-card], [data-chart-tip])[data-placement='top'] {
+  --tp-x: calc(-3 * var(--u) - 1px);
+  --tp-y: -1px;
+}
+
+:root:root :is([role='tooltip'], [data-title-tip], [data-tp-window], [data-hover-card], [data-chart-tip])[data-placement='bottom'] {
+  --tp-x: calc(-3 * var(--u) - 1px);
+  --tp-y: calc(-3 * var(--u) - 1px);
+  --tp-turn: 180deg;
+}
+
+:root:root :is([role='tooltip'], [data-title-tip], [data-tp-window], [data-hover-card], [data-chart-tip])[data-placement='left'] {
+  --tp-x: calc(-1.5 * var(--u) - 1px);
+  --tp-y: calc(-1.5 * var(--u) - 1px);
+  --tp-turn: -90deg;
+}
+
+:root:root :is([role='tooltip'], [data-title-tip], [data-tp-window], [data-hover-card], [data-chart-tip])[data-placement='right'] {
+  --tp-x: calc(-4.5 * var(--u) - 1px);
+  --tp-y: calc(-1.5 * var(--u) - 1px);
+  --tp-turn: 90deg;
+}
+
+/* The read-out of a chart stands beside its line, always at the same height. */
+:root:root [data-chart-tip][data-placement]::after {
+  translate: 0 22px;
+}
+
+:root:root [data-chart-tip][data-placement='left']::after {
+  --tp-x: calc(1px - 1.5 * var(--u));
+
+  inset: 0 auto auto 100%; /* the card's right side in every language: 'left' is where the card stands */
+}
+
+/* ── Size and words ─────────────────────────────────────────────────────── */
+:root:root :is([role='tooltip'], [data-title-tip], [data-tp-window])[data-placement] {
+  position: absolute;
+  box-sizing: border-box;
+  max-inline-size: min(calc(100vw - 16px), 320px);
+  overflow: visible;
+  box-shadow: none;
+  color: var(--hx-ink);
+  filter: var(--menu-depth); /* it follows the step; the performance switch empties it */
+  text-wrap: pretty;
+}
+
+:root:root :is([role='tooltip'], [data-title-tip])[data-placement] {
+  min-block-size: 26px;
+  padding: calc(var(--sp-1) - var(--sp-px)) var(--sp-2);
+  font: var(--t-small);
+  font-weight: var(--fw-semibold);
+}
+
+:root:root [role='tooltip'][data-tp-card][data-placement],
+:root:root [data-tp-window][data-placement] {
+  padding: 0;
+  font: var(--t-body);
+}
+
+/* A key beside a card stands as far from its edge as the words. */
+:root:root [data-tp-card] > kbd {
+  margin-inline-end: var(--sp-3);
+}
+
+/* ── The card: head, words, dots ───────────────────────────────────────────── */
+:root:root :is([data-tp-window] > [role='dialog'], [data-tp-parts]) {
+  position: relative;
+  display: grid;
+  justify-items: start;
+  gap: var(--sp-2);
+  box-sizing: border-box;
+  inline-size: max-content;
+  min-inline-size: 200px;
+  max-inline-size: min(300px, calc(100vw - 18px));
+  padding: 0 0 calc(var(--sp-3) + var(--sp-half));
+  color: inherit;
+  mask-image: none;
+}
+
+:root:root :is([data-tp-window] > [role='dialog'], [data-tp-parts])::after {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-end: 0;
+  inline-size: 46px;
+  block-size: 26px;
+  border-end-end-radius: var(--tp-corner-in);
+  background: radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--hx-ink) 34%, transparent) 1px, transparent 1.2px) 0 0 / 5px 5px;
+  mask-image: linear-gradient(315deg, currentcolor 10%, transparent 70%);
+  content: "";
+  pointer-events: none;
+}
+
+:root:root :is([data-tp-window] > [role='dialog'], [data-tp-parts]):dir(rtl)::after {
+  mask-image: linear-gradient(45deg, currentcolor 10%, transparent 70%);
+}
+
+:root:root [data-tp-name] {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  box-sizing: border-box;
+  inline-size: 100%;
+  padding: calc(var(--sp-2) - var(--sp-px)) var(--sp-3);
+  border-block-end: 1px solid var(--pop-sep);
+  border-radius: var(--tp-corner-in) var(--tp-corner-in) 0 0;
+  background: var(--window-head);
+  font: var(--t-body-strong);
+}
+
+:root:root [data-tp-sign] {
+  display: grid;
+  flex: none;
+}
+
+:root:root [data-tp-title] {
+  min-inline-size: 0;
+}
+
+:root:root :is([data-tp-window] > [role='dialog'], [data-tp-parts]) > :not([data-tp-name]) {
+  padding-inline: var(--sp-3);
+}
+
+/* Without a name the words need the room the head would give. */
+:root:root :is([data-tp-window='bare'] > [role='dialog'], [data-tp-parts='bare']) {
+  min-inline-size: 0;
+  padding-block-start: var(--sp-2);
+}
+
+:root:root :is([data-tp-window], [data-tp-parts]) p {
+  margin: 0;
+}
+
+@media (forced-colors: active) {
+  :root:root :is([role='tooltip'], [data-title-tip], [data-tp-window], [data-hover-card], [data-chart-tip])[data-placement][data-placement] {
+    border: 2px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+  }
+
+  :root:root :is([role='tooltip'], [data-title-tip], [data-tp-window], [data-hover-card], [data-chart-tip])[data-placement]::after {
+    content: none;
+  }
+}

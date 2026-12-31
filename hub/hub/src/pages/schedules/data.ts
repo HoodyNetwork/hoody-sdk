@@ -1,10 +1,11 @@
 // The schedules page's data: its routes, queries and mutations, declared in one place.
 // Under the fixture transport (hub:dev, hub:shots, tests) the hooks read and write through core's pageFixtures; live, they
 // call the computer's own endpoints (live.ts, live-act.ts), with the same names and types.
-import { api, capture, fixtureModeActive, hostEnv, recordOrEmpty, useCore, useCurrentComputer, version, pageFixtures, type ComputerStanding } from '@core';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { api, capture, computersPage, fixtureModeActive, onBump, keepsChanges, runningTargets, type Target, type UnseenReports, hostEnv, recordOrEmpty, useCore, useCurrentComputer, version, pageFixtures, type ComputerStanding } from '@core';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useShellData } from '@kit';
 import type { OutcomeKind } from '@kit';
+import { scheduleCountsAgain } from '../computers/links';
 import { type Call, loadSchedules, type OnceKnown } from './live';
 import { type Act, needsSignIn, type NewWeb, type RawSchedules, type SchedRow, tookMs } from './logic';
 import { askTime, liveAct, liveDismiss, liveDismissSave, liveHold, liveHoldSave, liveSave, liveSettle, liveSettleSave } from './live-act';
@@ -34,8 +35,22 @@ const useFxMutation = <T, V>(key: string) => (__HUB_FIXTURES__ && fixtureModeAct
 
 /** The id of the selected computer ('' when none): what ends every held change when it changes. */
 export function useComputerKey(): string {
-  return useCurrentComputer()?.container.id ?? '';
+  const id = useCurrentComputer()?.container.id ?? '';
+  const sample = useSampleComputer();
+  return sample || id;
 }
+
+/** Sample data only: the sample computer a press on its row has moved to (the sample shell itself stays where it is). '' live. */
+let sampleComputer = '';
+const sampleListeners = new Set<() => void>();
+export function showSampleComputer(id: string): boolean {
+  if (!__HUB_FIXTURES__ || !fixtureModeActive()) return false;
+  sampleComputer = id;
+  for (const l of sampleListeners) l();
+  return true;
+}
+const listenSample = (l: () => void) => { sampleListeners.add(l); return () => { sampleListeners.delete(l); }; };
+const useSampleComputer = (): string => useSyncExternalStore(listenSample, () => sampleComputer, () => '');
 
 /** The selected computer. `data` null: none chosen. With none chosen, `read` says whether that is known (a computer
  *  list not known never reads as none): 'loading' while the list is read, 'unknown' when the read failed, absent once
@@ -50,6 +65,8 @@ export interface ComputerRead {
  *  chosen, as live. */
 function useComputerFixture(): ComputerRead {
   const q = source!.useQuery<Computer | null>('computer');
+  const other = useSampleRead();
+  if (other) return { data: { name: other.name, status: 'running' } };
   if (q.data !== undefined) return { data: q.data };
   return { data: null, read: q.isFetching || !q.error ? 'loading' : 'unknown', retry: () => q.refetch() };
 }
@@ -174,14 +191,110 @@ function useSchedulesLive(enabled: boolean) {
   }, [load, id, enabled]);
   const shown = state.key === key ? state : { data: undefined, error: null, pending: !!id };
   // Asked for (the person's Refresh, or after a change), not the poll: what was saved meanwhile elsewhere is read too.
-  const refetch = useCallback(() => { saved.current = null; return load(); }, [load]);
+  // The number in the left menu is read again with it.
+  const refetch = useCallback(() => { saved.current = null; if (id) scheduleCountsAgain(id); return load(); }, [load, id]);
   return { data: shown.data, isPending: shown.pending, error: shown.data ? null : shown.error, refetch };
 }
-const useSchedulesFixture = () => source!.useQuery<RawSchedules>('schedules');
+function useSchedulesFixture() {
+  const q = source!.useQuery<RawSchedules>('schedules');
+  const other = useSampleRead();
+  return other ? { data: other.raw, isPending: false, error: null, refetch: q.refetch } : q;
+}
 /** `enabled`: the computer shown is running (default true). A stopped one is neither read nor polled (live). */
 export function useSchedules(enabled = true): { data: RawSchedules | undefined; isPending: boolean; error: unknown; refetch: () => Promise<{ data?: RawSchedules | undefined }> } {
   // eslint-disable-next-line react-hooks/rules-of-hooks
   return fixtureModeActive() ? useSchedulesFixture() : useSchedulesLive(enabled);
+}
+
+// ── The other computers ────────────────────────────────────────────────────────────
+
+/** The same list of another computer, in full: nothing of the page's own read changes with it. */
+function readSchedulesOf(target: Target, signal: AbortSignal): Promise<RawSchedules> {
+  const ctx = capture(target);
+  const call: Call = (name, input = {}) => api(READ[name], { ...input, index: 1, ctx, signal } as never);
+  return loadSchedules(call, () => version(target, { ctx, signal })).then((raw) => ({ ...raw, computer: target.container.id }));
+}
+
+/** One other running computer: its schedules, 'failed' when it did not answer, null while it is read. */
+export interface OtherRead { id: string; name: string; color?: string; flag?: string; raw: RawSchedules | 'failed' | null }
+export interface Others { list: readonly OtherRead[]; /** Reads them again. */ again: () => void; reports: UnseenReports | undefined }
+
+interface SampleOthers { list: readonly (OtherRead & { raw: RawSchedules })[]; colours: Readonly<Record<string, string>>; reports?: UnseenReports }
+/** The sample computer moved to, or undefined on the page's own (and live). */
+function useSampleRead(): (OtherRead & { raw: RawSchedules }) | undefined {
+  const id = useSampleComputer();
+  const q = source!.useQuery<SampleOthers>('others');
+  return id ? q.data?.list.find((x) => x.id === id) : undefined;
+}
+
+/** What each computer said, for a minute: moving to one of them reads no other again. */
+const heard = new Map<string, { at: number; raw: RawSchedules | 'failed' }>();
+const HEARD_MS = 60_000;
+/** Computers asked at the same time. */
+const AT_ONCE = 3;
+onBump((reason) => { if (!keepsChanges(reason)) heard.clear(); });
+
+/** Every other running computer of the shell's list, read once when the page opens and on Refresh, never on a timer. */
+function useOthersLive(): Others {
+  const s = useCore();
+  const shell = useShellData();
+  const here = useComputerKey();
+  const rows = computersPage.use(undefined, { enabled: false }).data?.rows;
+  const targets = useMemo(() => runningTargets(rows).filter((t) => t.container.id !== here), [rows, here]);
+  const scope = `${s.account ?? ''}\u0001${s.realm}`;
+  const ids = targets.map((t) => t.container.id).join(' ');
+  const [, draw] = useState(0);
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const ctl = new AbortController();
+    const queue = targets.filter((t) => { const h = heard.get(`${scope}\u0001${t.container.id}`); return !h || Date.now() - h.at > HEARD_MS; });
+    const next = async (): Promise<void> => {
+      for (let t = queue.shift(); t && !ctl.signal.aborted; t = queue.shift()) {
+        const id = t.container.id;
+        const raw = await readSchedulesOf(t, ctl.signal).catch(() => 'failed' as const);
+        if (ctl.signal.aborted) return;
+        heard.set(`${scope}\u0001${id}`, { at: Date.now(), raw });
+        draw((n) => n + 1);
+      }
+    };
+    for (let i = 0; i < AT_ONCE; i++) void next();
+    return () => ctl.abort();
+  // The ids stand for the targets: the same computers on another render are no reason to ask again.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scope, ids, tick]);
+  const again = useCallback(() => { heard.clear(); setTick((n) => n + 1); }, []);
+  return {
+    list: targets.map((t) => {
+      const c = shell.computers.find((x) => x.id === t.container.id);
+      return { id: t.container.id, name: c?.name ?? '', ...(c?.color ? { color: c.color } : {}), ...(c?.flag ? { flag: c.flag } : {}), raw: heard.get(`${scope}\u0001${t.container.id}`)?.raw ?? null };
+    }),
+    again,
+    reports: shell.reports,
+  };
+}
+function useOthersFixture(): Others {
+  const here = useComputerKey();
+  const own = source!.useQuery<RawSchedules>('schedules');
+  const q = source!.useQuery<SampleOthers>('others');
+  const target = useCurrentComputer();
+  const page = source!.useQuery<Computer | null>('computer');
+  const all = q.data?.list ?? [];
+  const home = target && own.data && page.data && here !== target.container.id ? [{ id: target.container.id, name: page.data.name, raw: own.data, flag: 'SG', ...(q.data?.colours[page.data.name] ? { color: q.data.colours[page.data.name]! } : {}) }] : [];
+  return { list: [...home, ...all.filter((x) => x.id !== here)], again: () => undefined, reports: q.data?.reports };
+}
+export function useOthers(): Others {
+  // eslint-disable-next-line react-hooks/rules-of-hooks
+  return fixtureModeActive() ? useOthersFixture() : useOthersLive();
+}
+/** The colour and flag of the computer shown, beside its name in every row. */
+export function usePlaceHere(id: string, name: string): { color?: string; flag?: string } {
+  const c = useShellData().computers.find((x) => x.id === id);
+  // eslint-disable-next-line react-hooks/rules-of-hooks -- fixed for the life of a page, as useComputer
+  const q = __HUB_FIXTURES__ && fixtureModeActive() ? source!.useQuery<SampleOthers>('others').data : undefined;
+  const sample = q?.list.find((x) => x.id === id);
+  const color = c?.color ?? sample?.color ?? q?.colours[name];
+  const flag = c?.flag ?? sample?.flag;
+  return { ...(color ? { color } : {}), ...(flag ? { flag } : {}) };
 }
 
 /** Starts the web request program of the selected computer: its first request starts it, so its list is asked, a read that

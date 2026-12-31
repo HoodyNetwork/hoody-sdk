@@ -4,8 +4,9 @@
 // its images are not fetched (MarkdownViewer's rule). Every other file is a plain row (its path and kind): the agent returns
 // only SKILL.md (`/skills/source` takes the skill's folder, never a file in it) and Files has no deep link (`links.file`),
 // so there is nothing to open it with yet (a disabled Open would be a dead end).
-import { Band, Button, codeLangOfPath, Drawer, ItemList, MarkdownViewer, Stack, SubSection, useStrings, type ItemProps } from '@kit';
-import { useState } from 'react';
+import { Band, Button, codeLangOfPath, Drawer, ItemList, MarkdownViewer, Stack, useWindow, useStrings, type ItemProps } from '@kit';
+import type { ReactNode } from 'react';
+import { Part as SubSection } from '../../place/Place';
 import { type SkillsAt, useSkillSource } from './data';
 import type { SkillRow } from './logic';
 import strings from './strings.en.json';
@@ -33,9 +34,10 @@ function kindOf(path: string): Kind {
   return /\.(md|markdown)$/i.test(path) ? 'md' : 'other';
 }
 
-export function SkillFiles({ row, at, computer }: { row: SkillRow; at: SkillsAt; computer: ShownComputer | undefined }) {
+/** `children`: what stands under the files in the same block (the technical details). */
+export function SkillFiles({ row, at, computer, children }: { row: SkillRow; at: SkillsAt; computer: ShownComputer | undefined; children?: ReactNode }) {
   const t = useStrings(strings);
-  const [reading, setReading] = useState(false);
+  const [reading, setReading] = useWindow('skill-file');
   // Stopped only when the shell says so; an unknown state (no record, or no running flag) is not called stopped.
   const stopped = computer !== undefined && computer.name !== '' && computer.running === false;
   const stoppedReason = stopped ? t('files.stopped', { computer: computer.name }) : undefined;
@@ -63,7 +65,8 @@ export function SkillFiles({ row, at, computer }: { row: SkillRow; at: SkillsAt;
       state={{ kind: 'ready' }}
     >
       <ItemList label={t('files.title')} items={items} />
-      <SkillMdReader row={row} at={at} t={t} isOpen={reading} onOpenChange={setReading} />
+      {children}
+      <SkillMdReader row={row} at={at} t={t} isOpen={reading && !stopped} onOpenChange={setReading} />
     </SubSection>
   );
 }
@@ -73,7 +76,7 @@ export function SkillFiles({ row, at, computer }: { row: SkillRow; at: SkillsAt;
  *  (the header's close, Esc and the phone's back arrow close it). */
 function SkillMdReader({ row, at, t, isOpen, onOpenChange }: { row: SkillRow; at: SkillsAt; t: T; isOpen: boolean; onOpenChange: (o: boolean) => void }) {
   return (
-    <Drawer overlayId="ai-skill-read" resizeKey="ai-skill-read" isOpen={isOpen} onOpenChange={onOpenChange} title={t('files.readTitle', { name: row.name })} subtitle={t('files.readSub')} size="md">
+    <Drawer sign="book" overlayId="ai-skill-read" resizeKey="ai-skill-read" isOpen={isOpen} onOpenChange={onOpenChange} title={t('files.readTitle', { name: row.name })} why={t('files.readSub')} size="md">
       {isOpen && <SkillMd row={row} at={at} t={t} />}
     </Drawer>
   );

@@ -39,7 +39,7 @@
 }
 
 /* A started Feed scrolls (parts/Run.module.css): its scroll area reaches to the page's edges, and so does its scrollbar. */
-.page:has(> .shown > [data-feed-run] > [data-feed-cards]) {
+.page:has(> .shown > [data-feed-run] [data-feed-cards]) {
   padding: 0;
 }
 
@@ -169,13 +169,6 @@
   block-size: 14px;
 }
 
-.whatBot > svg {
-  inline-size: 14px;
-  block-size: 14px;
-  margin-inline-end: var(--sp-1);
-  vertical-align: -2px;
-}
-
 .faces {
   display: inline-flex;
   align-items: center;
@@ -197,19 +190,24 @@
   min-block-size: 0;
 }
 
-/* It begins where the page's name does. Its height is the same in both: whether the page is wide also follows from its height. */
+/* It begins where the page's name does. Its height is the same in both: whether the page is wide also follows from its height.
+   So both leave its words and realms the same width: what the wide one takes at the start, it gives back at the end. */
 .realmLine {
   flex: none;
+  flex-wrap: wrap;
   padding: var(--sp-2) var(--sp-4) 0;
 }
 
 .all:has(> .page[data-wide]) > .realmLine {
-  padding-inline: var(--sp-6);
+  padding-inline: var(--sp-6) calc(2 * var(--sp-4) - var(--sp-6));
 }
 
-.feeds {
-  flex: none;
-  margin-block-start: var(--sp-2);
+/* On a phone the words take two lines beside the realm: a row of its own for it covered the last buttons of the card. A long name
+   still goes below. By the window and not by the page, whose width rule follows from this height. */
+@media (width < 600px) {
+  .realmLine[data-feed-realm] > span:first-child {
+    flex: 1 1 160px;
+  }
 }
 
 .small {
@@ -309,8 +307,7 @@
   flex: none;
   inline-size: 8px;
   block-size: 8px;
-  border-radius: var(--r-round);
-  background: var(--hx-ok);
+  background: var(--sign-works);
 }
 
 .nowText {
@@ -339,6 +336,37 @@
   font: var(--t-body);
 }
 
+/* The question is the row's one press: it reaches over the whole row. */
+.mapRow {
+  position: relative;
+}
+
+.mapOpen.mapOpen {
+  justify-content: start;
+  padding: 0;
+  min-block-size: 0;
+  color: var(--hx-ink);
+  font: var(--t-body-strong);
+  text-align: start;
+  text-decoration: none;
+  white-space: normal;
+}
+
+.mapOpen::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.mapRow:has(.mapOpen:hover) .mapOpen {
+  text-decoration: underline;
+}
+
+.mapBack {
+  position: relative;
+  z-index: 1;
+}
+
 .mapText {
   display: flex;
   flex: 1 1 160px;
@@ -353,8 +381,11 @@
   font: var(--t-small);
 }
 
-/* A Feed that stands still until somebody does something says so in dark words with a dot before them; where something is wrong,
-   on the kit's warning ground. Never higher than its line: longer words are left out (room.ts useLines). */
+/* A pause and a quiet line have a ring. A problem has the warning dot and the kit's warning ground. */
+:is(.now, .stand)[data-look='quiet'] {
+  color: var(--hx-ink);
+}
+
 .now:is([data-look='stopped'], [data-look='paused']),
 .stand:is([data-look='stopped'], [data-look='paused']) {
   color: var(--hx-ink);
@@ -375,47 +406,16 @@
 
 .standDot {
   flex: none;
-  inline-size: 8px;
-  block-size: 8px;
-  border-radius: var(--r-round);
-  background: var(--hx-muted);
+  inline-size: var(--sp-2);
+  block-size: var(--sp-2);
 }
 
-[data-look='stopped'] > .standDot {
-  background: var(--hx-warn-fill);
-}
+.standDot[data-sign='needs'] { background: var(--sign-needs); }
+.standDot[data-sign='failed'] { background: var(--sign-failed); }
+.standDot[data-sign='off'] { background: var(--sign-off); }
 
 .standMore {
   font-weight: var(--fw-regular);
-}
-
-/* The Bot is in no Feed: the panel beside its conversation scrolls by itself. */
-.besideNone {
-  box-sizing: border-box;
-  block-size: 100%;
-  overflow-y: auto;
-  padding: var(--edge);
-}
-
-.besideHead {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-1);
-}
-
-.besideHead :is(h2, h3) {
-  font: var(--t-section);
-}
-
-.besideArt {
-  padding-block-end: var(--sp-3);
-}
-
-/* With little height the Feeds one can choose come before the drawing. */
-@container feedpage (height < 620px) {
-  .besideArt {
-    display: none;
-  }
 }
 
 /* Hardly any height: the line below the card goes, unless it says what the last press led to. */
@@ -554,6 +554,20 @@
   touch-action: auto;
 }
 
+/* The field and all suggestions scroll together when there is too little height for them beside the draft. */
+.page[data-wide] .place[data-scrolls] {
+  overflow: auto;
+}
+
+.place[data-scrolls] :is(.move, .card, .body) {
+  flex: none;
+}
+
+.page[data-narrow] .place[data-scrolls] {
+  flex: none;
+  overflow: visible;
+}
+
 .place:focus-visible {
   box-shadow: var(--focus-ring-inset);
 }
@@ -585,22 +599,12 @@
 
 .mark {
   flex: none;
-  inline-size: 24px;
-  block-size: 24px;
-}
-
-.page[data-low] .mark {
-  inline-size: 16px;
-  block-size: 16px;
 }
 
 .whoName {
   flex: 0 1 auto;
   min-inline-size: 0;
-  overflow: hidden;
   font-weight: var(--fw-semibold);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .whoArea {
@@ -617,8 +621,7 @@
   inline-size: 8px;
   block-size: 8px;
   margin-inline-end: var(--sp-2);
-  border-radius: var(--r-round);
-  background: var(--hx-warn-fill);
+  background: var(--sign-needs);
 }
 
 .body {
@@ -661,6 +664,10 @@
 /* Less height than the measures need: the text takes what the answers and the last row leave, so these are never cut. */
 .page[data-tiny] .say {
   min-block-size: 0;
+}
+
+.page[data-tiny] .place[data-scrolls] .body:not([data-opening]) .say {
+  min-block-size: calc(var(--say-h) - var(--sp-2));
 }
 
 /* A part that scrolls asks for the finger only while something of it is cut. */
@@ -945,7 +952,7 @@
 
 /* ── the keyboard of a phone lies over the page ──
    The question, the field and its buttons share what is left; what stands around them is there again after it. */
-.page[data-typing] :is(.head, .feeds, .top, .whatLine, .note) {
+.page[data-typing] :is(.head, .top, .whatLine, .note) {
   display: none;
 }
 
@@ -1063,16 +1070,6 @@
   overflow-wrap: anywhere;
 }
 
-/* The groups of Settings: a line between two of them, no titles. */
-.setGroup {
-  padding-block: var(--sp-5);
-  border-block-end: var(--bw) solid var(--hx-line);
-}
-
-.setGroup:first-child {
-  padding-block-start: 0;
-}
-
 .setMore {
   padding-block-start: var(--sp-3);
 }
@@ -1108,12 +1105,6 @@
   padding-block: var(--sp-6);
 }
 
-/* The sentence of a card beside a Bot's conversation. */
-.sideText {
-  color: var(--hx-muted);
-  font: var(--t-body);
-}
-
 .pagePicture {
   display: block;
   inline-size: 100%;
@@ -1140,4 +1131,42 @@
 .homeGo {
   color: var(--hx-link);
   font-weight: var(--fw-medium);
+}
+
+/* The opening question has its own field above the answers, even in a shallow window. */
+.page .body[data-opening] {
+  display: flex;
+  --answer-h: var(--sp-9);
+  --field-textarea-min-h: var(--sp-10);
+}
+
+.page .body[data-opening] .say {
+  min-block-size: 0;
+  overflow: visible;
+}
+
+.page .body[data-opening] .answers {
+  align-self: stretch;
+  min-block-size: 0;
+  max-block-size: none;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+}
+
+.page .body[data-opening] .answers:not([data-many]) .answer {
+  flex-flow: column;
+  align-items: stretch;
+}
+
+.proceed {
+  display: flex;
+  justify-content: flex-end;
+  padding-block-start: var(--sp-2);
+}
+
+.or {
+  padding-block: var(--sp-3) var(--sp-2);
+  color: var(--hx-muted);
+  font: var(--t-small);
 }

@@ -1,0 +1,22 @@
+{
+  "address": "Su dirección",
+  "name": "Nombre en la dirección",
+  "sites": "Otros sitios web (CORS)",
+  "on": "Pueden llamarla",
+  "off": "No pueden llamarla",
+  "files.yes": "Puede enviar archivos",
+  "files.no": "No puede enviar archivos",
+  "where": "Dónde y hasta cuándo",
+  "anyIp": "cualquier IP",
+  "ips_one": "{{count}} IP",
+  "ips_many": "{{count}} IP",
+  "ips_other": "{{count}} IP",
+  "more": "Más",
+  "moreWhat": "Archivos, dónde y hasta cuándo funciona, notas",
+  "means": "Qué puede y qué no puede hacer",
+  "never": "nunca termina",
+  "until": "hasta el {{date}}",
+  "notes": "Notas",
+  "none": "Ninguno",
+  "written": "Escrito"
+}

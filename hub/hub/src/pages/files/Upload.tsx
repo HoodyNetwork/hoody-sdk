@@ -1,30 +1,33 @@
 // Upload reviews the plan, follows the batch and keeps uncertain uploads available for a read-only check.
+import { useHeldQuestion } from './questionAddress';
 import { Band, Button, Dialog, formatBytes, IconButton, ItemList, Outcome, RadioGroup, Row, RowNote, Spinner, Stack, TextButton, useIsPhone, useStrings } from '@kit';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { uploadBlocks, useCanChange, useFolder, useHeldOn, useUploadsOn, type FilesComputer, type HeldUpload } from './data';
 import { displayName, joinPath, partsOf } from './logic';
-import { useInFrame } from './places/frame';
 import { useWriteOff } from './places/off';
-import transferStrings from './Transfer.strings.en.json';
+import { usePlaceChoice } from './places/placeChoice';
+import { useDrive, Where } from './places/Where';
+import { WherePick } from './places/WherePick';
 import { MAX_UNKNOWN, planOf, sendName, type Choice, type PlanRow } from './upload';
 import { batchEnd, forgetItems, forgetNote, setBackground, useBatch, useBatches, useCheckNotes, useUpload, type Batch, type Item } from './uploadRun';
 import { ResultBand } from './reach/reach';
 import reachStrings from './reach/strings.en.json';
 import strings from './Upload.strings.en.json';
+import { filesIn, pathOfPick, type FolderFiles } from './uploadFolders';
 
 type T = ReturnType<typeof useStrings<typeof strings>>;
 const folderName = (c: { name: string }, folder: string) => (folder === '/' ? c.name : displayName(folder));
 
 /** The toolbar's Upload: a button that opens the browser's file picker (several files). */
-export function UploadButton({ compact, isDisabled, disabledReason, onFiles }: { compact: boolean; isDisabled: boolean; disabledReason?: string; onFiles: (files: readonly File[]) => void }) {
+export function UploadButton({ compact, primary, isDisabled, disabledReason, onFiles }: { compact: boolean; primary?: boolean; isDisabled: boolean; disabledReason?: string; onFiles: (files: readonly File[]) => void }) {
   const reason = disabledReason ? { disabledReason } : {};
   const t = useStrings(strings);
   const input = useRef<HTMLInputElement>(null);
   return (
     <>
       {compact
-        ? <IconButton variant="secondary" icon="upload" label={t('action.upload')} isDisabled={isDisabled} {...reason} onPress={() => input.current?.click()} />
-        : <Button icon="upload" isDisabled={isDisabled} {...reason} onPress={() => input.current?.click()}>{t('action.upload')}</Button>}
+        ? <IconButton variant={primary ? 'primary' : 'secondary'} icon="upload" label={t('action.upload')} isDisabled={isDisabled} {...reason} onPress={() => input.current?.click()} />
+        : <Button variant={primary ? 'primary' : 'secondary'} icon="upload" chipIcon="up" isDisabled={isDisabled} {...reason} onPress={() => input.current?.click()}>{t('action.upload')}</Button>}
       <input
         ref={input}
         hidden
@@ -107,30 +110,44 @@ function progressOf(b: Batch) {
   return { done: fin.length, count: b.items.length, bytes: fin.reduce((a, x) => a + x.size, 0), total: b.items.reduce((a, x) => a + x.size, 0) };
 }
 
-/** The Upload dialog: the plan, then the batch it started. `taken`: the names the folder lists now. `folders`: how many folders
- *  were dropped with the files; they are not sent, and the plan says so. `onOpenFolder`: goes to the folder the files went into,
- *  given only when that is not the one shown (a drop on a folder's row). */
-export function UploadDialog({ c, folder, files, folders = 0, onOpenFolder, onClose }: { c: FilesComputer; folder: string; files: readonly File[]; folders?: number; onOpenFolder?: (() => void) | undefined; onClose: () => void }) {
+/** The Upload dialog: the plan, then the batch it started. `taken`: the names the folder lists now. `folders`: the
+ *  folders dropped with the files; what is in them is read first and goes with its paths. `onOpenFolder`: goes to the folder the files went into,
+ *  given only when that is not the one shown (a drop on a folder's row). `c` and `folder`: the place it opens with; another one can be
+ *  chosen until it starts. */
+export function UploadDialog({ c: first, folder: goal, files: loose, folders, onOpenFolder: openGoal, onClose }: { c: FilesComputer; folder: string; files: readonly File[]; folders?: readonly FileSystemEntry[]; onOpenFolder?: (() => void) | undefined; onClose: () => void }) {
   const t = useStrings(strings);
   const tr = useStrings(reachStrings);
   const up = useUpload();
   const canChange = useCanChange();
-  // Beside the places list the dialog says which computer the files go to, whole path and all, and stops when nothing may go there.
-  const framed = useInFrame();
-  const tw = useStrings(transferStrings);
-  const off = useWriteOff(c)(folder);
+  // The dialog says which computer the files go to, whole path and all (WherePick), and stops when nothing may go there.
+  const at = usePlaceChoice(first, goal);
+  const { c, folder, off } = at;
+  const onOpenFolder = at.moved ? at.open : openGoal;
   // The names the folder holds now (the folder shown, or the folder a drop on its row named): the plan waits for them.
-  const listing = useFolder(c, folder, true);
-  const entries = listing.isError ? undefined : listing.data?.entries;
+  const listing = useFolder(c, folder, !at.waiting);
+  const entries = at.waiting || listing.isError ? undefined : listing.data?.entries;
   const taken = useMemo(() => (entries ?? []).map((e) => e.name), [entries]);
   const [choice, setChoice] = useState<Choice>('keep');
-  const plan = useMemo(() => planOf(folder, taken, files.map((f) => ({ name: f.name, size: f.size })), choice), [folder, taken, files, choice]);
+  const [found, setFound] = useState<FolderFiles | null>(null);
+  const reading = !!folders?.length && !found;
+  useEffect(() => {
+    if (!folders?.length) return;
+    let gone = false;
+    void filesIn(folders, () => gone).then((x) => { if (!gone) setFound(x); });
+    return () => { gone = true; };
+  }, [folders]);
+  const files = useMemo(() => (found ? [...found.files, ...loose] : loose), [found, loose]);
+  const plan = useMemo(() => planOf(folder, taken, files.map((f) => ({ name: pathOfPick(f), size: f.size })), choice), [folder, taken, files, choice]);
   const [batchId, setBatchId] = useState<string | undefined>();
   const [starting, setStarting] = useState(false);
   const batch = useBatch(batchId);
   const where = folderName(c, folder);
+  // The whole path stands right below the title (Where).
+  const drive = useDrive(c, folder);
+  const short = drive?.path === folder ? drive.name : folderName(c, partsOf(folder).at(-1) ?? '/');
   const picks = plan.rows.flatMap((r) => { const as = sendName(r, choice); return as ? [{ as, file: files[r.i]! }] : []; });
   const anyTaken = plan.rows.some((r) => r.taken && !r.bad);
+  const takenFolders = anyTaken && plan.rows.every((r) => !r.taken || r.name.includes('/'));
   const bad = plan.rows.filter((r) => r.bad).length;
 
   // The batch is in this tab's store from the press on (before its hold is admitted); start() answers only when it
@@ -156,15 +173,16 @@ export function UploadDialog({ c, folder, files, folders = 0, onOpenFolder, onCl
     const close = () => { onClose(); if (!running) forgetItems(shown.id, ['refused', 'taken']); };
     const leads = !running && onOpenFolder && shown.items.some((x) => x.state === 'done');
     return (
-      <Dialog centered overlayId="files-upload-progress"
+      <Dialog sign="folder" centered overlayId="files-upload-progress"
         isOpen
         onOpenChange={(open) => { if (!open) close(); }}
-        title={t('title', { folder: where })}
+        title={t('title', { folder: short })}
         size="lg"
         cancelLabel={t('close')}
         {...(running ? { primaryLabel: t('cancel'), primaryVariant: 'secondary' as const, primaryChip: false, onPrimary: () => up.cancel(shown.id) } : leads ? { primaryLabel: tr('browse'), primaryIcon: 'files' as const, onPrimary: () => { close(); onOpenFolder(); } } : {})}
       >
         <Stack>
+          <Where c={c} folder={folder} />
           {running
             ? <Row gap={2}><Spinner /><span>{t('progress', { done: String(p.done), count: p.count, bytes: formatBytes(p.bytes), total: formatBytes(p.total) })}</span></Row>
             : <p>{resultWords(t, shown)}</p>}
@@ -181,29 +199,32 @@ export function UploadDialog({ c, folder, files, folders = 0, onOpenFolder, onCl
     );
   }
 
-  const onlyFolders = folders > 0 && !files.length;
-  const problem = off ?? (listing.isError ? t('problem.unlisted') : onlyFolders ? t('bad.folders') : plan.problem ? t(`problem.${plan.problem}`) : null);
+  // `off` stands in the row of the place already.
+  const problem = off ? null : (listing.isError ? t('problem.unlisted') : reading ? null : !files.length && found?.empty ? t('folders.nothing') : plan.problem ? t(`problem.${plan.problem}`) : null);
   return (
-    <Dialog centered overlayId="files-upload"
+    <Dialog sign="folder" centered overlayId="files-upload"
       isOpen
       onOpenChange={(open) => { if (!open) onClose(); }}
-      title={t('title', { folder: where })}
+      title={t('title', { folder: short })}
       size="lg"
       primaryIcon="upload"
       primaryLabel={t('primary', { count: picks.length })}
       onPrimary={() => void start()}
-      primaryDisabled={!!problem || !entries || !picks.length || !canChange || starting}
+      primaryDisabled={!!off || !!problem || reading || !entries || !picks.length || !canChange || starting}
       busy={starting}
+      // Never on the place's button, the window's first control: Enter would open its chooser.
+      initialFocus="cancel"
     >
       <Stack>
-        {framed ? <RowNote>{tw('where', { computer: c.name, path: displayName(folder) })}</RowNote> : null}
-        <p>{t('summary', { count: files.length, bytes: formatBytes(plan.bytes) })}{bad ? ` ${t('bad.count', { count: bad })}` : ''}</p>
+        <WherePick at={at} isDisabled={starting} />
+        {reading ? <Row gap={2}><Spinner /><span>{t('folders.reading')}</span></Row> : <p>{t('summary', { count: files.length, bytes: formatBytes(plan.bytes) })}{bad ? ` ${t('bad.count', { count: bad })}` : ''}</p>}
         {problem ? <Band tone="warn" size="table" /* noDetails: a limit of the plan, nothing was sent */>{problem}</Band> : null}
-        {folders > 0 && !onlyFolders ? <RowNote>{t('bad.folders')}</RowNote> : null}
+        {found?.empty && files.length ? <RowNote>{t('folders.empty')}</RowNote> : null}
+        {found?.unread ? <Band tone="warn" size="table" /* noDetails: the browser could not read them, nothing was sent */>{t('folders.unread', { count: found.unread })}</Band> : null}
         {anyTaken ? (
           <RadioGroup variant="cards" columns={2} orientation="vertical"
             label={t('taken.title', { folder: where })}
-            options={[{ value: 'keep' as const, label: t('choice.keep') }, { value: 'skip' as const, label: t('choice.skip') }]}
+            options={[{ value: 'keep' as const, label: t(takenFolders ? 'choice.keepFolder' : 'choice.keep') }, { value: 'skip' as const, label: t('choice.skip') }]}
             value={choice}
             onChange={(v) => setChoice(v as Choice)}
           />
@@ -289,6 +310,7 @@ function HeldUploadLine({ c, held }: { c: FilesComputer; held: HeldUpload }) {
   const stopping = asked !== null && asked.hold.incarnation === held.hold.incarnation && asked.hold.metaVersion === held.hold.metaVersion;
   if (asked !== null && !stopping) setAsked(null);
   const setStopping = (on: boolean) => setAsked(on ? held : null);
+  useHeldQuestion('upload', stopping, () => setStopping(false));
   // The last Check again decided nothing: a read failed ('read'), the folder holds none of the names now ('absent': no
   // proof, an upload still arriving may yet land), a file there is shorter than the one sent ('partial'), or a name holds other bytes ('other').
   const [failed, setFailed] = useState<false | 'read' | 'absent' | 'partial' | 'other'>(false);
@@ -351,7 +373,7 @@ function StopUploads({ c, held, onClose }: { c: FilesComputer; held: HeldUpload;
   const [busy, setBusy] = useState(false);
   const folder = held.meta ? folderName(c, held.meta.folder) : '/';
   return (
-    <Dialog centered overlayId="files-upload-stop"
+    <Dialog sign="folder" centered overlayId="files-upload-stop"
       isOpen
       onOpenChange={(open) => { if (!open) onClose(); }}
       title={t('stopTitle')}

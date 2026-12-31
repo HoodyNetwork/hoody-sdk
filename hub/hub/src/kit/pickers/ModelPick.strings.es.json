@@ -52,12 +52,12 @@
   "f.clear": "Borrar filtros",
   "none.title": "Ningún modelo coincide.",
   "none.all": "Buscar en todos los proveedores",
-  "star.add": "Agregar a favoritos: {{model}}",
-  "star.remove": "Quitar de favoritos: {{model}}",
+  "star.add": "Agregar {{model}} a favoritos",
+  "star.remove": "Quitar {{model}} de favoritos",
   "star.addShort": "Agregar a favoritos",
   "star.removeShort": "Quitar de favoritos",
   "stale_one": "{{count}} favorito no está en esta computadora.",
-  "stale_many": "{{count}} favoritos no están en esta computadora.",
+  "stale_many": "{{count}} de favoritos no están en esta computadora.",
   "stale_other": "{{count}} favoritos no están en esta computadora.",
   "stale.remove": "Quitar",
   "th.label": "Razonamiento",
@@ -82,6 +82,7 @@
   "row.claude": "Tu plan de Claude",
   "row.signClaude": "Iniciar sesión en Claude",
   "row.antigravity": "Tu plan de Google",
+  "row.signGoogle": "Iniciar sesión con Google",
   "row.chatgpt": "Tu plan de ChatGPT",
   "row.key": "Tu clave",
   "row.more": "Más modelos",
@@ -99,5 +100,5 @@
   "row.look": "Comprobar de nuevo",
   "row.why.unread": "Esta computadora no indicó si puede usar {{name}}. Pulsa para comprobarlo de nuevo.",
   "row.why.missing": "El programa de {{name}} aún no está instalado en esta computadora.",
-  "row.why.none":"El agente de esta computadora aún no ofrece {{name}}."
+  "row.why.none": "El agente de esta computadora aún no ofrece {{name}}."
 }

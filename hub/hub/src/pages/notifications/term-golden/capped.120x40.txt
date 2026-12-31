@@ -10,7 +10,7 @@
  Vault                 │
                        │  ▾ Needs you · 10                                                                            █
 On atlas ▾             │  ▌•   Computer atlas stopped                                   19 days ago [Open Computers] ⋯█
- Programs              │       ✗ Error  atlas stopped after running out of memory. Start it again from Computers, or  █
+ Programs & apps       │       ✗ Error  atlas stopped after running out of memory. Start it again from Computers, or  █
  Schedules             │       open the logs to see what happened.                                                    █
  Scripts               │                                                                                              █
  Logs                  │   •   Server cedar rental ends in 3 days                       19 days ago   [Open Billing] ⋯█

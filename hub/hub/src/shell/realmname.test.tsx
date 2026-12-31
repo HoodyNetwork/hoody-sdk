@@ -2,7 +2,7 @@
 // (shownRealmName): "All realms" only for that selection; a selected realm missing from the list (a deferred or failed
 // list read) shows the name core keeps for it (alias, else short id), else "This realm". Never "All realms" while
 // requests stay scoped to one realm, and never another realm's name.
-import { cleanup, render } from '@testing-library/react';
+import { cleanup } from '@testing-library/react';
 import { RouterProvider } from 'react-aria-components';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PageManifest } from '@kit/page';
@@ -11,6 +11,7 @@ import { shownRealmName } from './realmName';
 import { PagesProvider } from './pageLinks';
 import strings from './strings.en.json';
 import { PhoneContext, RealmSwitcher } from './Switchers';
+import { render } from './testing/inHub';
 
 // One realm has an alias core keeps (as a rename would set it); every other id goes to core's own realmLabel.
 const { ALIASED } = vi.hoisted(() => ({ ALIASED: '6b00000000000000000000aa' }));

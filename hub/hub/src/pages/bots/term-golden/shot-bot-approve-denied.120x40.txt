@@ -3,14 +3,14 @@
  Computers             │  Chief  ● Waiting for you                                            [Settings] [Details] [⋯]
  Files                 │  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off
 ▌Bots                  │
- Email               3 │   Messages 1 waiting   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys
+ Email               3 │   Messages 1 waiting   Tasks · 2   Files   Chat apps !!‖   Link and keys
  Domains               │  ━━━━━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────────────────────
  Board                 │    │ Task "Read deploy log" finished.
  Demo                  │
  Vault                 │                                                           Direct message 19 days ago [Copy]
-                       │                                      Can you check why the last deploy of the shop failed?
+                       │                                        Can you check why the last deploy of my-app failed?
 On atlas ▾             │
- Programs              │    Chief 19 days ago [Copy]
+ Programs & apps       │    Chief 19 days ago [Copy]
  Schedules             │    I opened a task to read the deploy log. It is working on it now.
  Scripts               │
  Logs                  │    │ i Update ·  Read deploy log  · on atlas                                   19 days ago
@@ -33,7 +33,7 @@ Account                │                                                      
  Account               │    ┌──────────────────────────────────────────────────────────────────────────────────────┐  █
                        │    │ Message the Bot                                                                      │  █
  + Rent servers        │    └──────────────────────────────────────────────────────────────────────────────────────┘  █
- Guide                 │                                                  Write a message first.  [⇗ Talk]  [Send ↵]  █
+ Guide                 │    [+]                                           Write a message first.  [⇗ Talk]  [Send ↵]  █
  Support             2 │    If you send a message now, the waiting step won't run. The Bot can ask again.             █
                        │                                                                                              █
 hub.example.test       │                                                                                              █

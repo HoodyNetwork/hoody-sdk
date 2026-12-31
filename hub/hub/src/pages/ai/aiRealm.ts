@@ -16,7 +16,7 @@
 //   - No current computer: the realm at the top ('all' under All realms), as before.
 //   - A page names this realm on every call it makes (the context's realm is 'all' under All realms, which a one-realm
 //     route refuses unsent).
-import { computersPage, useCurrentComputer, useRealms } from '@core';
+import { computersPageOf, containersRoute, defineQuery, useCurrentComputer, useRealms } from '@core';
 import { useMemo } from 'react';
 import { membershipOf, realmOf } from './logic';
 
@@ -27,7 +27,11 @@ export interface AiRealm {
   readonly deciding: boolean;
 }
 
-const rowOf = (rows: readonly unknown[] | undefined, id: string): Record<string, unknown> | undefined =>
+/** The request and cache entry of computersPage. A page swaps its loading state for the realm question when this read fails, and what
+ *  it draws there asks for the realm as well: a mount must not send the failed read again, or the two would take turns without end. */
+const listHere = defineQuery(containersRoute, { input: () => ({ query: { page: 1, limit: 100 } }), select: computersPageOf, staleTime: 30_000, readBack: 'own', keepFailed: true });
+
+const rowOf =(rows: readonly unknown[] | undefined, id: string): Record<string, unknown> | undefined =>
   rows?.find((r): r is Record<string, unknown> => !!r && typeof r === 'object' && (r as { id?: unknown }).id === id);
 
 /** The page's realm from the realm at the top, the current computer's id and the list's rows (see the contract). */
@@ -43,7 +47,7 @@ export function useAiRealm(): AiRealm {
   const target = useCurrentComputer();
   const id = target?.container.id ?? null;
   const on = selected === 'all' && id !== null;
-  const list = computersPage.use(undefined, { enabled: on });
+  const list = listHere.use(undefined, { enabled: on });
   // Rows kept from an earlier read after the last one failed prove nothing now: not told.
   const rows = on && !list.isError ? list.data?.rows : undefined;
   const deciding = on && rows === undefined && list.isPending;

@@ -48,6 +48,9 @@ test('"Sign in again" after a password change stays in the terminal: no trap', a
 
 test('the next render boots signed in again', async () => {
   s = await renderPage({ page: 'home', cols: 120, rows: 40 });
-  expect(await s.settle()).toContain('Good morning, Ada');
+  // The overview, with the person's own menu and what waits for them: no sign-in form.
+  const f = await s.settle();
+  expect(f).toContain('[Customize]');
+  expect(f).toContain('[A]');
   expect(s.failures).toEqual([]);
 }, 240_000);

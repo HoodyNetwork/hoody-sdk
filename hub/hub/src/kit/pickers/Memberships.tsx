@@ -10,7 +10,9 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Button } from '../controls/Button';
 import { ConfirmDialog } from '../overlays/Dialog';
 import { useStrings } from '../strings';
+import { Doors } from '../calm';
 import { AccountCards } from './AccountCards';
+import { ProviderMark } from './ProviderMark';
 import strings from './ModelChooser.strings.en.json';
 import s from './ModelChooser.module.css';
 
@@ -42,6 +44,8 @@ export interface Memberships {
   recheck?: () => void;
   /** The provider's API key, for a member whose sign-in this computer's agent cannot run. */
   onKey?: (member: Member) => void;
+  /** The place takes the provider's key and not its plan: the card names the key alone. */
+  keyOnly?: Partial<Record<Member, boolean>>;
   inheritOnly?: boolean;
   mode?: 'chat' | 'setup';
   detail?: ReactNode;
@@ -51,9 +55,15 @@ export interface Memberships {
   /** Each card is its provider's one place, for the account and for the API key (the heading says so); true: a key is there, which the
    *  card says while nobody is signed in. */
   keys?: Partial<Record<Account, boolean>>;
+  /** The accounts are the window's first question: drawn large, under these words; `extra`: what is known of an account beyond its
+   *  sign-in (its quota). */
+  lead?: { title: string; extra?: Partial<Record<Account, ReactNode>> };
 }
 
 type T = ReturnType<typeof useStrings<typeof strings>>;
+
+/** The large cards' order. */
+const DOORS: readonly Account[] = ['claude', 'chatgpt', 'antigravity'];
 
 export const memberOf = (provider: string): Member | undefined =>
   provider === 'anthropic' ? 'claude' : provider === 'google' ? 'antigravity' : undefined;
@@ -75,7 +85,7 @@ export function accountOption(t: T, value: Member, accounts: Memberships) {
   const icon = value === 'claude' ? 'claude' : 'google';
   return {
     value, icon, label: t(`mc.account.${value}`),
-    description: [state ? signLine(t, value, state, accounts.keys?.[value]) : '', tail].filter(Boolean).join('\n'),
+    description: [state && !accounts.keyOnly?.[value] ? signLine(t, value, state, accounts.keys?.[value]) : '', tail].filter(Boolean).join('\n'),
     isDisabled: state === 'checking' || (state === 'unavailable' && !accounts.onKey),
   } as const;
 }
@@ -174,7 +184,21 @@ export function MembershipOptions({ accounts, computer, locked, query = '', id }
   };
   return (
     <>
-      <AccountCards<Account>
+      {accounts.lead ? (
+        <Doors<Account>
+          title={accounts.lead.title}
+          items={DOORS.flatMap((id) => ordered.filter((o) => o.value === id)).map((o) => ({
+            id: o.value,
+            mark: <ProviderMark id={o.value === 'claude' ? 'claude' : o.value === 'antigravity' ? 'google' : 'openai'} name="" size="md" />,
+            name: o.value === 'chatgpt' ? 'ChatGPT' : t(`mc.account.title.${o.value}`),
+            lines: o.description.split('\n'),
+            ready: (o.value === 'chatgpt' ? state : accounts[o.value]) === 'signedIn' || accounts.keys?.[o.value] === true,
+            closed: locked || switching === 'saving' ? t('save.wait') : o.isDisabled ? o.description.split('\n')[0] : undefined,
+            extra: accounts.lead?.extra?.[o.value],
+          }))}
+          onOpen={choose}
+        />
+      ) : <AccountCards<Account>
         id={id}
         label={t('mc.accounts')}
         help={t(accounts.keys ? 'mc.accountsKeys' : 'mc.accountsHelp')}
@@ -182,7 +206,7 @@ export function MembershipOptions({ accounts, computer, locked, query = '', id }
         value={switching && showGpt ? 'chatgpt' : selected}
         isDisabled={locked || switching === 'saving'}
         onChange={choose}
-      />
+      />}
       {gpt?.api && showGpt && switching && login?.keyDefault && (
         <ConfirmDialog
           overlayId="model-openai-payment"

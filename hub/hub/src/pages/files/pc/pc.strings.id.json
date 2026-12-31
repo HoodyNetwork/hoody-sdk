@@ -1,5 +1,7 @@
 {
+  "computer.this": "komputer ini",
   "tab.pc": "Gunakan dari PC",
+  "pick.here": "File dari komputer mana?",
   "pick.title": "Pilih komputer di tab Telusuri",
   "pick.body": "Tab ini menampilkan perintah untuk komputer yang Anda pilih di sana.",
   "pick.bodyLeft": "Tab ini menampilkan perintah untuk komputer di sisi kiri tab tersebut.",
@@ -49,7 +51,7 @@
   "need.windows": "WinFsp. Di Windows, mount berjalan di latar depan.",
   "need.linux.label": "Linux",
   "need.linux": "fuse3",
-  "atGlance.title": "Tentang komputer ini",
+  "atGlance.title": "Tentang {{name}}",
   "atGlance.computer": "Komputer",
   "atGlance.copyId": "Salin ID komputer",
   "atGlance.address": "Alamat file",

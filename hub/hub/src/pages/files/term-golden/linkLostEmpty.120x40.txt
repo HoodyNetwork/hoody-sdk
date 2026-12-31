@@ -10,7 +10,7 @@
  Vault                 │
                        │     Show all realms
 On this computer       │
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

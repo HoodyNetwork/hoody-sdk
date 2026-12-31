@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Plans & Billing            ! Wallet $42.50  Low · 1 unpaid server  [Add funds]
- Your computers run on a server. A larger plan lets you run more of them
- or give each one more power.
-  Plans   Bare metal   Wallet & usage   Documents
- ━━━━━━━───────────────────────────────────────────────────────────────────────
- │ ✗ Bright Lynx: On hold — deleted in 6 days (Nov 17, 2026 UTC)     [Pay now]
- (•) Buy a new server  ( ) Upgrade a server 2  Manage servers and renewals    █
+ Billing               ! Wallet $42.50  Low · 1 unpaid server  [⋯]  [Add funds]
+ Manage your servers, check your balance and track AI usage.
+  Wallet & usage   Plans   Bare metal   Documents
+ ━━━━━━━━━━━━━━━━──────────────────────────────────────────────────────────────
+ │ ! Bright Lynx is on hold. Deleted after Nov 17, 2026 if not paid.  Pay now
                                                                               █
- ◷ Loading…                                                                   █
- ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                             █
- ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   ▀
- ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
- ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
- ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+   ▪ Available balance                     ◷ Next renewals and end dates      █
+   $42.50                                  Manage servers and renewals        █
+                                                                              ▀
+   Pays for servers and domains.           ▪ Tokyo Workshop
+   Bonus and Referral credit normally      Rental ends Nov 14, 2026
+   pay for servers only.
+                                           ▪ Swift Otter
+   Review AI usage Your reservations       Renews Nov 22, 2026     $10.00/mo
 
- Bare metal                               From $29.90/mo  [Browse machines →]
-   ▸ Your own physical server  Instant delivery
 
-  Free · $0/mo
-  Up to 3 computers · Your server Vivid Hawk stays on Free.        About Free
-  @ 3 mailboxes @hoody.email · 5 emails a day
 
+ Your servers                                           How to cancel a server
+
+ / Search               Filters ▾                       6 servers  [↻ Refresh]
+   DE Bright Lynx                           ✗ On hold                [Pay now]
+   Pro plan · Frankfurt, Germany · Unpaid since Oct 20, 2026 · $25.00/mo
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1,36 +1,36 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Bots                                                                    [Use with your agent]
- Computers             │  Answer requests, follow tasks and choose who can reach your Bots.
- Files                 │
-▌Bots                  │  !  ▾ 7 computers didn’t answer.                                         Retry failed requests
- Email               3 │       sunny-panda: No reply. Check    Open computer  Try again  Details
- Domains               │       your connection and that the
- Board                 │       computer is on.
- Demo                  │       fresh-raven: No reply. Check    Open computer  Try again  Details
- Vault                 │       your connection and that the
+ Computers             │  Bots control Agents. Write to a Bot, and its agents do the work on your
+ Files                 │  computer.
+▌Bots                  │
+ Email               3 │  !  ▾ 7 computers didn’t answer.                                         Retry failed requests
+ Domains               │       sunny-panda: No reply. Check    Open computer  Try again  Details
+ Board                 │       your connection and that the
+ Demo                  │       computer is on.
+ Vault                 │       fresh-raven: No reply. Check    Open computer  Try again  Details
+                       │       your connection and that the
+On atlas ▾             │       computer is on.
+ Programs & apps       │       quick-stork: No reply. Check    Open computer  Try again  Details
+ Schedules             │       your connection and that the
+ Scripts               │       computer is on.
+ Logs                  │       warm-hare: No reply. Check      Open computer  Try again  Details
+ Tunnels               │       your connection and that the
+ Notes                 │       computer is on.
+ AI    Waiting for you │       bold-weasel: No reply. Check    Open computer  Try again  Details
+ VMs                   │       your connection and that the
                        │       computer is on.
-On atlas ▾             │       quick-stork: No reply. Check    Open computer  Try again  Details
- Programs              │       your connection and that the
- Schedules             │       computer is on.
- Scripts               │       warm-hare: No reply. Check      Open computer  Try again  Details
- Logs                  │       your connection and that the
- Tunnels               │       computer is on.
- Notes                 │       bold-weasel: No reply. Check    Open computer  Try again  Details
- AI    Waiting for you │       your connection and that the
- VMs                   │       computer is on.
                        │       eager-cobra: No reply. Check    Open computer  Try again  Details
                        │       your connection and that the
                        │       computer is on.
                        │       proud-beaver: No reply. Check   Open computer  Try again  Details
                        │       your connection and that the
-                       │       computer is on.
-Account                │
+Account                │       computer is on.
  Plans & Billing       │
- Referrals             │  · No Bot lists available
- Keys and tokens       │    The Hub couldn’t check any of the running computers for Bots.
- API                   │
- Notifications      26 │  ▸ Questions  10
- Account               │
+ Referrals             │
+ Keys and tokens       │  · No Bot lists available
+ API                   │    The Hub couldn’t check any of the running computers for Bots.
+ Notifications      26 │
+ Account               │  ▸ Questions  10
                        │
  + Rent servers        │
  Guide                 │

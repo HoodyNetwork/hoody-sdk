@@ -5,7 +5,7 @@
 // Terminal: it has no Feed page, only the way to the browser (pages/feed/view.term.tsx), so the siblings draw nothing and read
 // none of these props (InFeed.term.tsx). The cases pin that nothing is drawn and nothing is called.
 import { scenarios } from '../../../kit/scenario-types';
-import { FeedSide, FeedTab, FeedToggle, InFeedLine, InFeedRow } from './InFeed';
+import { FeedSide, FeedTab, InFeedLine, InFeedRow } from './InFeed';
 import strings from './InFeed.strings.en.json';
 
 const NOT_DRAWN = 'the terminal draws no Feed at a Bot: its Feed page opens in the browser (InFeed.term.tsx)';
@@ -55,20 +55,6 @@ const tab = scenarios('FeedTab', FeedTab, {
   ],
 });
 
-const toggle = scenarios('FeedToggle', FeedToggle, {
-  ignored: { isOpen: NOT_DRAWN, onPress: NOT_DRAWN },
-  unsupported: {},
-  cases: [
-    {
-      name: 'the terminal draws no button for the side',
-      only: TERM,
-      props: (s) => ({ isOpen: false, onPress: s.fn('onPress') }),
-      steps: [],
-      expect: { calls: { onPress: 0 }, nodes: [...NOTHING], neverShown: [strings.row] },
-    },
-  ],
-});
-
 const side = scenarios('FeedSide', FeedSide, {
   ignored: { botKey: NOT_DRAWN, feed: NOT_DRAWN, width: NOT_DRAWN, onFeed: NOT_DRAWN, onTab: NOT_DRAWN, onClose: NOT_DRAWN },
   unsupported: {},
@@ -83,4 +69,4 @@ const side = scenarios('FeedSide', FeedSide, {
   ],
 });
 
-export default [line, row, tab, toggle, side];
+export default [line, row, tab, side];

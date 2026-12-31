@@ -10,7 +10,7 @@
  Vault                 │  51 computers  [ ] Show usage  [Ask the Agent]  [↻ Refresh]  View options ▾                  █
                        │                                                                                              █
 On lone-0 ▾            │  ▌ █ lone-0 ·  Current                                                           ● Running ⋯██
- Programs              │     █ Personal  · SG Swift Otter · Singapore · 4 dedicated cores · 8 GB RAM                 ██
+ Programs & apps       │     █ Personal  · SG Swift Otter · Singapore · 4 dedicated cores · 8 GB RAM                 ██
  Schedules             │                                                                                             ██
  Scripts               │    █ lone-1                                                                      ● Running ⋯██
  Logs                  │     █ Personal  · SG Swift Otter · Singapore · 4 dedicated cores · 8 GB RAM                 ██

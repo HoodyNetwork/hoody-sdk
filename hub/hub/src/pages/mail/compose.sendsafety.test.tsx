@@ -5,12 +5,13 @@ import { act, cleanup, renderPage, screen, userEvent, waitFor, within } from '@a
 import { reply } from '@core';
 import { MB_MAIN, MB_SHARED, tierItems, world } from './fixtures';
 import { actorLimitsApply, capAfterRead, capStillHit, heldEverywhere, heldFor, parseUsage, shownFileName, type DailyCapHit } from './logic';
+import { noPane, phone, replyButton } from './list.testkit';
 import page from './page';
 import { routes } from './routes';
 import strings from './strings.en.json';
 
 const WAIT = { timeout: 8000 };
-afterEach(() => cleanup());
+afterEach(() => { cleanup(); noPane(); });
 const sendBtn = (d: HTMLElement) => within(d).getByRole('button', { name: strings['compose.send'] });
 const isOn = (b: HTMLElement) => b.getAttribute('aria-disabled') !== 'true';
 const refused = (status: number, code: string, delayMs?: number, headers?: Record<string, string>) => ({ status, body: { statusCode: status, error: code, message: 'refused' }, ...(delayMs ? { delayMs } : {}), ...(headers ? { headers } : {}) });
@@ -18,7 +19,7 @@ const account = (dflt: string) => ({ status: 200, body: { statusCode: 200, messa
 
 async function newEmail(rules: ReturnType<typeof world>): Promise<HTMLElement> {
   await renderPage(page, { rules, path: '/mail?new=1' });
-  return screen.findByRole('dialog', { name: strings['compose.title'] }, WAIT);
+  return screen.findByRole('region', { name: strings['compose.title'] }, WAIT);
 }
 async function fillNew(d: HTMLElement): Promise<void> {
   const user = userEvent.setup();
@@ -47,9 +48,9 @@ describe('the mailbox a new email starts on', () => {
     const from = () => within(d).getAllByRole('button', { name: (n) => n.includes(strings['compose.from']) })[0]!.textContent;
     // Before the account names it, another mailbox stands there.
     await waitFor(() => expect(from()).toContain('@'), WAIT);
-    expect(from()).not.toContain('orders@');
+    expect(from()).not.toContain('alerts@');
     await act(async () => { open(); await gate; });
-    await waitFor(() => expect(from()).toContain('orders@'), WAIT);
+    await waitFor(() => expect(from()).toContain('alerts@'), WAIT);
   });
 });
 
@@ -75,7 +76,7 @@ describe('refusals that leave the draft editable', () => {
   it('a forward over the size limit: said kindly, the note stays editable', async () => {
     const user = userEvent.setup();
     await renderPage(page, { rules: [reply(routes.forward, refused(413, 'MAIL_MESSAGE_TOO_LARGE')), ...world()], path: `/mail?fwd=${MB_MAIN}/m0001` });
-    const d = await screen.findByRole('dialog', { name: strings['compose.forwardTitle'] }, WAIT);
+    const d = await screen.findByRole('region', { name: strings['compose.forwardTitle'] }, WAIT);
     await user.type(within(d).getByRole('textbox', { name: strings['compose.to'] }), 'pat@example.test, ');
     await waitFor(() => expect(isOn(sendBtn(d))).toBe(true), WAIT);
     await user.click(sendBtn(d));
@@ -88,7 +89,7 @@ describe('a mailbox shared with this person', () => {
   it('is held to this person\'s own plan too: with no sending in it, a reply from the shared mailbox cannot be sent', async () => {
     const user = userEvent.setup();
     await renderPage(page, { rules: world({ editor: true, notEntitled: true }), path: `/mail?reply=${MB_SHARED}/m0001` });
-    const d = await screen.findByRole('dialog', { name: strings['compose.replyTitle'] }, WAIT);
+    const d = await screen.findByRole('region', { name: strings['compose.replyTitle'] }, WAIT);
     const body = within(d).getByRole('textbox', { name: strings['compose.body'] });
     if (!body.hasAttribute('readonly')) await user.type(body, 'Thanks');
     await new Promise((r) => setTimeout(r, 300));
@@ -97,7 +98,7 @@ describe('a mailbox shared with this person', () => {
   it('a paid plan\'s editor replies from the shared mailbox as before', async () => {
     const user = userEvent.setup();
     await renderPage(page, { rules: world({ editor: true }), path: `/mail?reply=${MB_SHARED}/m0001` });
-    const d = await screen.findByRole('dialog', { name: strings['compose.replyTitle'] }, WAIT);
+    const d = await screen.findByRole('region', { name: strings['compose.replyTitle'] }, WAIT);
     await user.type(within(d).getByRole('textbox', { name: strings['compose.body'] }), 'Thanks');
     await waitFor(() => expect(isOn(sendBtn(d))).toBe(true), WAIT);
   });
@@ -115,7 +116,7 @@ describe('a mailbox shared with this person', () => {
     const from = () => within(d).getAllByRole('button', { name: (n) => n.includes(strings['compose.from']) })[0]!;
     await waitFor(() => expect(from().textContent).toContain('@'), WAIT);
     await user.click(from());
-    await user.click(await screen.findByRole('option', { name: (n) => n.startsWith('orders@') }, WAIT));
+    await user.click(await screen.findByRole('option', { name: (n) => n.startsWith('alerts@') }, WAIT));
     await fillNew(d);
     await user.click(sendBtn(d));
     await waitFor(() => expect(isOn(sendBtn(d))).toBe(false), WAIT);
@@ -142,7 +143,7 @@ describe('a mailbox shared with this person', () => {
     const from = () => within(d).getAllByRole('button', { name: (n) => n.includes(strings['compose.from']) })[0]!;
     await waitFor(() => expect(from().textContent).toContain('@'), WAIT);
     await user.click(from());
-    await user.click(await screen.findByRole('option', { name: (n) => n.startsWith('orders@') }, WAIT));
+    await user.click(await screen.findByRole('option', { name: (n) => n.startsWith('alerts@') }, WAIT));
     await fillNew(d);
     await user.click(sendBtn(d));
     // Refused, then the read shows 5 of 5: the person's own count, Send stays off.
@@ -160,7 +161,7 @@ describe('a mailbox shared with this person: size and daily count', () => {
   it('a forward is not held to this person\'s own size limit', async () => {
     const user = userEvent.setup();
     await renderPage(page, { rules: world({ editor: true, sharedMessage: true, bigOriginal: true }), path: `/mail?fwd=${MB_SHARED}/m0001` });
-    const d = await screen.findByRole('dialog', { name: strings['compose.forwardTitle'] }, WAIT);
+    const d = await screen.findByRole('region', { name: strings['compose.forwardTitle'] }, WAIT);
     await user.type(within(d).getByRole('textbox', { name: strings['compose.to'] }), 'pat@example.test, ');
     await waitFor(() => expect(isOn(sendBtn(d))).toBe(true), WAIT);
   });
@@ -170,7 +171,7 @@ describe('a mailbox shared with this person: size and daily count', () => {
     const from = () => within(d).getAllByRole('button', { name: (n) => n.includes(strings['compose.from']) })[0]!;
     await waitFor(() => expect(from().textContent).toContain('@'), WAIT);
     await user.click(from());
-    await user.click(await screen.findByRole('option', { name: (n) => n.startsWith('orders@') }, WAIT));
+    await user.click(await screen.findByRole('option', { name: (n) => n.startsWith('alerts@') }, WAIT));
     await fillNew(d);
     await user.click(sendBtn(d));
     await waitFor(() => expect(sendBtn(d)).toHaveAccessibleDescription(strings['compose.capFull']), WAIT);
@@ -183,11 +184,11 @@ describe('a mailbox shared with this person: size and daily count', () => {
 describe('the reader of a mailbox shared with this person', () => {
   it('turns Reply off with no sending in this person\'s own plan', async () => {
     await renderPage(page, { rules: world({ editor: true, notEntitled: true, sharedMessage: true }), path: `/mail?group=0&sel=${MB_SHARED}/m0001` });
-    const btn = await screen.findByRole('button', { name: strings['reader.reply'] }, WAIT);
+    const btn = await replyButton();
     await waitFor(() => expect(isOn(btn)).toBe(false), WAIT);
   });
   it('a receiving person who may only read the shared mailbox is told the role, not to get a free server', async () => {
-    // member: Read only on orders@ (it wins over editor; editor only lets the fixture find the mail there).
+    // member: Read only on alerts@ (it wins over editor; editor only lets the fixture find the mail there).
     await renderPage(page, { rules: world({ member: true, editor: true, noServer: true, sharedMessage: true }), path: `/mail?group=0&sel=${MB_SHARED}/m0001` });
     // Forward says the same reason as Reply (noSend), and its name is the plain word.
     const btn = await screen.findByRole('button', { name: strings['reader.forward'] }, WAIT);
@@ -198,7 +199,7 @@ describe('the reader of a mailbox shared with this person', () => {
   });
   it('offers Reply to a paid plan\'s editor', async () => {
     await renderPage(page, { rules: world({ editor: true, sharedMessage: true }), path: `/mail?group=0&sel=${MB_SHARED}/m0001` });
-    const btn = await screen.findByRole('button', { name: strings['reader.reply'] }, WAIT);
+    const btn = await replyButton();
     await waitFor(() => expect(isOn(btn)).toBe(true), WAIT);
   });
 });
@@ -213,16 +214,19 @@ describe('the person\'s own sending hold on a mailbox shared with them', () => {
     expect(isOn(sendBtn(d))).toBe(false);
     await waitFor(() => expect(fromOn(d)).toBe(true), WAIT);
     await user.click(fromBtn(d));
-    await user.click(await screen.findByRole('option', { name: (n) => n.startsWith('orders@') }, WAIT));
+    await user.click(await screen.findByRole('option', { name: (n) => n.startsWith('alerts@') }, WAIT));
     await fillNew(d);
   });
   it('any other hold stops the shared mailbox too: From is locked', async () => {
     const d = await newEmail(world({ editor: true, suspended: true }));
-    await waitFor(() => expect(fromBtn(d).textContent).toContain('@'), WAIT);
-    await waitFor(() => expect(fromOn(d)).toBe(false), WAIT);
+    // Nothing is written yet and nothing can be sent: From is a switched-off field like the others, no list to open.
+    const from = () => within(d).getByRole<HTMLInputElement>('textbox', { name: strings['compose.from'] });
+    await waitFor(() => expect(from().disabled).toBe(true), WAIT);
+    expect(from().value).toContain('@');
     expect(isOn(sendBtn(d))).toBe(false);
   });
-  it('the rail\'s Compose stays on under the low-pool pause with a shared mailbox, and is off without one', async () => {
+  it('a phone\'s Compose stays on under the low-pool pause with a shared mailbox, and is off without one', async () => {
+    phone();
     await renderPage(page, { rules: world({ editor: true, suspended: true, holdReason: 'pool_low' }), path: '/mail' });
     const on = await screen.findByRole('button', { name: strings['compose'] }, WAIT);
     await waitFor(() => expect(isOn(on)).toBe(true), WAIT);
@@ -233,11 +237,11 @@ describe('the person\'s own sending hold on a mailbox shared with them', () => {
   });
   it('the reader: Reply on a shared email under the low-pool pause, off on the person\'s own', async () => {
     await renderPage(page, { rules: world({ editor: true, suspended: true, holdReason: 'pool_low', sharedMessage: true }), path: `/mail?group=0&sel=${MB_SHARED}/m0001` });
-    const shared = await screen.findByRole('button', { name: strings['reader.reply'] }, WAIT);
+    const shared = await replyButton();
     await waitFor(() => expect(isOn(shared)).toBe(true), WAIT);
     cleanup();
     await renderPage(page, { rules: world({ editor: true, suspended: true, holdReason: 'pool_low' }), path: `/mail?group=0&sel=${MB_MAIN}/m0001` });
-    const own = await screen.findByRole('button', { name: strings['reader.reply'] }, WAIT);
+    const own = await replyButton();
     await waitFor(() => expect(isOn(own)).toBe(false), WAIT);
   });
   it('heldFor / heldEverywhere: only the low-pool pause leaves a shared mailbox free', () => {
@@ -275,7 +279,7 @@ describe('the forwarded email\'s file names', () => {
   it('are shown without bidi controls', async () => {
     const user = userEvent.setup();
     await renderPage(page, { rules: world({ forwardFileName: 'report‮fdp.exe' }), path: `/mail?fwd=${MB_MAIN}/m0001` });
-    const d = await screen.findByRole('dialog', { name: strings['compose.forwardTitle'] }, WAIT);
+    const d = await screen.findByRole('region', { name: strings['compose.forwardTitle'] }, WAIT);
     await user.click(await within(d).findByRole('button', { name: (n) => n.includes(strings['compose.original']) }, WAIT));
     expect(await within(d).findByText('reportfdp.exe', undefined, WAIT)).toBeInTheDocument();
     expect(d.textContent).not.toContain('‮');

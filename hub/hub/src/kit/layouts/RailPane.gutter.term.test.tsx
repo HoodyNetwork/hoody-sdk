@@ -20,12 +20,16 @@ for (const [cols, rows, edge] of [[80, 24, 0], [240, 67, 25]] as const) {
     s = await renderPage({ page: 'ai', cols, rows });
     const frame = await s.settle();
     const inset = edge + 1;
-    // No tab of the strip has a sign here; the two cells before the words stay.
-    expect(colOf(frame, /▌ {2}Chats/)).toBe(inset);
+    // The head starts with the list's title. The bar tells the open place's link from it.
+    expect(colOf(frame, /(?<!▌)\bChats\b/)).toBe(inset);
+    // The places are one row of links; the bar stands right before the open one's word.
+    expect(colOf(frame, /▌Chats/)).toBe(inset);
     expect(colOf(frame, /\/ Search/)).toBe(inset);
     expect(colOf(frame, /▾ Needs you/)).toBe(inset);
-    // The head's button draws its own one-cell pad before its words, as the kit button does everywhere.
-    expect(colOf(frame, /New chat/)).toBe(inset + 1);
+    // The way to a new chat, whole: a button at the end of the head beside a page; where the list is the whole screen the "ask"
+    // link under the places, which starts where everything else does. The computer beside the title says its name.
+    if (edge > 0) expect(colOf(frame, /Chats {2}\[atlas ▾\] {2}\[New chat\] +│/)).toBe(inset);
+    else expect(colOf(frame, /Ask anything, or describe a task…/)).toBe(inset);
     expect(s.failures).toEqual([]);
     expect(s.trapsAt).toEqual([]);
   }, 240_000);

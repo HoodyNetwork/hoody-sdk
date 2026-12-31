@@ -10,7 +10,7 @@
  Vault                 │ To                                                                                           █
                        │ Recipients are fixed on a reply.                                                             █
 On atlas ▾             │ billing@acme.example.test                                                                    █
- Programs              │                                                                                              █
+ Programs & apps       │                                                                                              █
  Schedules             │ Subject (read only)                                                                          █
  Scripts               │ │ Re: Your invoice for October                                                               █
  Logs                  │                                                                                              █

@@ -83,6 +83,8 @@ export function ruleOf(kit: RuleKit, w: When, shift: number): string | null {
     // The web program's rule may name its year, so it never comes back; a command's entry goes by itself instead (onceEnds).
     return kit === 'curl' ? `0 ${day} ${d.getUTCFullYear()}` : day;
   }
+  // The shift below would make a real minute of a 75.
+  if (!Number.isInteger(w.m) || w.m < 0 || w.m > 59) return null;
   const mins = w.h * 60 + w.m + shift / 60;
   const m = ((mins % 60) + 60) % 60;
   if (w.k === 'hourly') return toExpr(kit, { k: 'hourly', m });
@@ -117,7 +119,8 @@ export function firstRun(kit: RuleKit, w: When | null, now: number, c: Clocks): 
   if (w.k === 'reboot') return { at: null, k: 'start' };
   if (w.k === 'once') return w.once === null ? { at: null, k: 'none' } : w.once > now ? { at: w.once, k: 'at' } : { at: null, k: 'past' };
   const rule = ruleOf(kit, w, w.k === 'custom' ? 0 : shiftOf(c));
-  if (rule === null) return { at: null, k: w.k === 'monthly' ? 'day' : 'none' };
+  // A day no month has (40) is no time yet: the field says so itself.
+  if (rule === null) return { at: null, k: w.k === 'monthly' && w.dom >= 1 && w.dom <= 31 ? 'day' : 'none' };
   if (kit === 'curl' && w.k === 'custom') return { at: null, k: 'later' };
   if (c.program === null) return { at: null, k: 'ask', rule };
   // Without its seconds a web address's rule is the same five fields; the days by name are only this page's own spelling.

@@ -15,6 +15,8 @@ import { transport } from '@core/transport';
 import { bump, setRealm } from '@core/ctx';
 import { pin } from '@core/realm';
 import GitHubAccounts from './Accounts';
+import { interpolate } from '@kit';
+import { ShellDataProvider } from '@shell/context';
 import { codesWaiting, forgetLoggedOut, githubTable, pickAccountsPlace, useActivate, useDeviceLogin, useGitHubAt, useGitHubStatus, useLogin, useLogout } from './data';
 import { githubRules, type GitHubOpts } from './fixtures';
 import { computerRealms } from '../../realmRules.testing';
@@ -39,7 +41,9 @@ const realmsOfAtlas = (realm: string | undefined, own?: readonly string[]): Fixt
 async function mount() {
   const router = createRouter({ routeTree: createRootRoute({ component: GitHubAccounts }), history: createMemoryHistory({ initialEntries: ['/ai/connections'] }) });
   await act(async () => {
-    render(<QueryClientProvider client={queryClient}><RouterProvider router={router} /></QueryClientProvider>);
+    render(<ShellDataProvider value={{ realms: [], realmId: W1, computers: [{ id: ATLAS_ID, name: 'atlas' }] }}>
+      <QueryClientProvider client={queryClient}><RouterProvider router={router} /></QueryClientProvider>
+    </ShellDataProvider>);
     await router.load();
   });
 }
@@ -74,10 +78,10 @@ const seed3 = [
   { key: 'github.com/ada-work', host: 'github.com', login: 'ada-work', active: false },
   { key: 'github.com/ada-lab', host: 'github.com', login: 'ada-lab', active: false },
 ];
-// The accounts are a kit DataTable. A row is its table row; Use is its inline action and Log out an
+// A few accounts stand as a list, more as a table. Use is a row's inline action and Log out an
 // item of its ⋯ menu; an action held off is soft-disabled (focusable, aria-disabled, its reason on focus).
 const rowEl = (login: string): HTMLElement => {
-  const el = screen.getByText(login, { exact: true }).closest<HTMLElement>('[data-row-id]');
+  const el = screen.getByText(login, { exact: true }).closest<HTMLElement>('li, [data-row-id]');
   if (!el) throw new Error(`no row ${login}`);
   return el;
 };
@@ -90,7 +94,7 @@ async function closeMenu() {
 /** A row's ⋯ menu item (the menu opens first). */
 async function menuItem(r: HTMLElement, label: string) {
   await closeMenu();
-  await userEvent.click(within(r).getByRole('button', { name: kitStrings['table.rowActions'] }));
+  await userEvent.click(r.querySelector<HTMLElement>('[data-row-menu] button')!);
   return within(await screen.findByRole('menu')).getByRole('menuitem', { name: label });
 }
 const clickLogout = async (r: HTMLElement) => { await userEvent.click(await menuItem(r, strings['action.logout'])); };
@@ -152,7 +156,7 @@ describe('GitHub accounts: list', () => {
     expect(within(ada).getByText(strings['health.help.ok'])).toBeInTheDocument();
     const work = await row('ada-work');
     expect(within(work).queryByText(strings.active)).toBeNull();
-    expect(within(work).getByText(strings.notActive)).toBeInTheDocument();
+    expect(within(work).getByText(strings['may.later'])).toBeInTheDocument();
     expect(within(work).getByRole('button', { name: strings['action.use'] })).toBeInTheDocument();
     expect(within(ada).queryByRole('button', { name: strings['action.use'] })).toBeNull();
     expect(reads()).toHaveLength(1);
@@ -327,6 +331,7 @@ describe('GitHub accounts: add an account (device login)', () => {
   it('"Use it from now on" sends activate true', async () => {
     await show();
     const dlg = await openAdd();
+    expect(within(dlg).getByText(interpolate(strings['add.body'], { place: strings['place.inRealm'], computer: 'atlas' }))).toBeInTheDocument();
     await userEvent.click(within(dlg).getByRole('switch', { name: new RegExp(strings['add.activate']) }));
     await startAdd();
     await screen.findByText(fill(strings['add.done'], { login: 'ada-lab' }));
@@ -1051,16 +1056,16 @@ describe('GitHub accounts: Global accounts', () => {
 
 // Public text of this folder: none of the banned forms (the "Stop tracking" wording is the one used).
 describe('GitHub accounts is kit structure: no unstructured sections', () => {
-  it('one framed section with one h2; its one primary, Add, in the head; the place a choice in a setting group; the accounts a table', async () => {
+  it('one framed section with one h2; its one primary, Add, in the head; the place a choice with its explanation beside it; a few accounts stand as a list', async () => {
     await show({ seed: seed3 });
     await row('ada');
     const h = screen.getByRole('heading', { level: 2, name: strings.title });
     const frame = h.closest('section')!;
     expect(frame).not.toBeNull();
     expect(within(frame).getAllByRole('heading', { level: 2 })).toHaveLength(1);
-    expect(within(h.closest('header')!).getByRole('button', { name: strings['add.start'] })).toBeInTheDocument();
-    expect(within(frame).getByRole('radiogroup', { name: strings.place }).closest('[data-setting-group]')).not.toBeNull();
-    expect(rowEl('ada').closest('table')).not.toBeNull();
+    expect(within(h.parentElement!).getByRole('button', { name: strings['add.start'] })).toBeInTheDocument();
+    expect(within(frame).getByRole('radiogroup', { name: strings.place })).toBeInTheDocument();
+    expect(rowEl('ada').closest('ul')).toHaveAccessibleName(strings.title);
     // With an account there, nothing here is the page's accent: the add flow's own start is in its dialog.
     expect(frame.querySelectorAll('[data-variant="primary"]')).toHaveLength(0);
   });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { botFilesCapOf, logOf, sayAnswerOf } from './data';
-import { filePolicyOf, filePolicyPatch, fileRefOf, fileUsageOf, manifestOf, messageFits, receiptMatches, type FilePolicy } from './files.logic';
+import { allowedFile, filePolicyOf, filePolicyPatch, fileRefOf, fileUsageOf, kindCap, manifestOf, messageFits, receiptMatches, type FilePolicy } from './files.logic';
 import { imageSize, prepareFile } from './files.read';
 
 const MiB = 1024 * 1024;
@@ -38,9 +38,35 @@ describe('Bot attachment types', () => {
     ['report.pdf', '%PDF-1.7'],
     ['bytes.txt', new Uint8Array([0, 255])],
   ])('only keeps %s opaquely with the owner switch', async (name, content) => {
-    expect(await prepare(name, content)).toMatchObject({ reason: 'type', name });
-    expect(await prepare(name, content, { ...policy, any_type_owner: true })).toMatchObject({
+    // A picture that cannot be drawn here says so (files.drawn.test.ts).
+    expect(await prepare(name, content)).toMatchObject({ reason: /svg|WEBP|BM/.test(String(content)) ? 'undrawn' : 'type', name });
+    expect(await prepare(name, content,{ ...policy, any_type_owner: true })).toMatchObject({
       file: { kind: 'other', wire: { type: 'file', media_type: 'application/octet-stream' } },
+    });
+  });
+  it('takes a PDF by its first bytes up to the Bot’s limit, even above the text limit', async () => {
+    const rules = { ...policy, supported_kinds: ['pdf'], allowed_kinds: ['pdf'], max_file_bytes: MiB + 1 };
+    const pdf = new Uint8Array(rules.max_file_bytes);
+    pdf.set(new TextEncoder().encode('%PDF-1.7'));
+    expect(await prepare('scan.bin', pdf, rules)).toMatchObject({ file: { kind: 'pdf', wire: { type: 'file', media_type: 'application/pdf' } } });
+    expect(await prepare('scan.pdf', pdf, { ...rules, max_file_bytes: MiB })).toMatchObject({ reason: 'large' });
+    expect(kindCap('pdf', { ...rules, max_file_bytes: 11 * MiB })).toBe(10 * MiB);
+    expect(await prepare('notes.pdf', 'words', rules)).toMatchObject({ reason: 'kind' });
+    expect(await prepare('notes.pdf', ' %PDF-1.7', rules)).toMatchObject({ reason: 'type' });
+  });
+  it('names the PDF switch when PDF is off, also with any type on and for a large one', async () => {
+    const off = { ...policy, supported_kinds: ['pdf'] };
+    const large = new Uint8Array(3 * MiB);
+    large.set(new TextEncoder().encode('%PDF-1.7'));
+    for (const any_type_owner of [false, true]) {
+      expect(await prepare('scan.pdf', '%PDF-1.7', { ...off, any_type_owner })).toMatchObject({ reason: 'kind' });
+      expect(await prepare('scan.pdf', large, { ...off, any_type_owner })).toMatchObject({ reason: 'kind' });
+    }
+  });
+  it('sends an older agent a PDF only as an opaque file with any type on', async () => {
+    expect(await prepare('scan.pdf', '%PDF-1.7', { ...policy, allowed_kinds: ['pdf'] })).toMatchObject({ reason: 'type' });
+    expect(await prepare('scan.pdf', '%PDF-1.7', { ...policy, allowed_kinds: ['pdf'], any_type_owner: true })).toMatchObject({
+      file: { kind: 'other', wire: { media_type: 'application/octet-stream' } },
     });
   });
   it('refuses bad structured files, animated GIF, and a known disabled type', async () => {
@@ -135,7 +161,7 @@ describe('wire file evidence', () => {
     expect(fileRefOf(wire)).toMatchObject({ id: wire.id, ref: wire.ref, name: wire.name, state: wire.state, media: wire.media_type });
   });
   it.each([
-    ['id', 'some-file'], ['ref', 'f01'], ['name', '../chart.png'], ['media_type', 'image/webp'], ['kind', 'other'],
+    ['id', 'some-file'], ['ref', 'f01'], ['name', '../chart.png'], ['media_type', null], ['kind', ''], ['kind', 'other'],
     ['size', -1], ['width', 0], ['height', '90'], ['state', 'gone'],
   ])('marks the whole list unread when %s is malformed', (field, value) => {
     const row = { seq: 1, role: 'bot', text: '', files: [document, { ...picture, [field]: value }] };
@@ -177,9 +203,29 @@ describe('Bot file settings', () => {
     expect(botFilesCapOf({ capabilities: [{ ...cap, available: false }] })).toBe(false);
     expect(() => botFilesCapOf({ capabilities: [cap, { ...cap, available: false }] })).toThrow();
   });
+  it('keeps hologram in place when another setting is saved but never sends a file as hologram', () => {
+    const settings = { ...policy, allowed_kinds: ['csv', 'hologram', 'image'], supported_kinds: ['image', 'hologram', 'csv'] };
+    expect(filePolicyOf(settings)).toEqual(settings);
+    expect(filePolicyPatch({ ...settings, retention_days: 5 }, settings)).toEqual({ retention_days: 5 });
+    // @ts-expect-error The Hub cannot choose a kind it does not know.
+    expect(allowedFile('hologram', settings)).toBe(false);
+  });
+  it('never sends a PDF choice from a draft back to an older agent', () => {
+    const draft = { ...policy, supported_kinds: ['pdf'], allowed_kinds: [...policy.allowed_kinds, 'pdf'] };
+    expect(filePolicyPatch(draft, policy)).toBeUndefined();
+    expect(filePolicyPatch({ ...draft, allowed_kinds: ['csv', 'pdf'] }, policy)).toEqual({ allowed_kinds: ['csv'] });
+  });
+  it('takes a saved PDF off with the next change once the computer is back on an older agent, and not before', () => {
+    const saved = { ...policy, allowed_kinds: ['csv', 'pdf'] };
+    expect(filePolicyPatch(saved, saved)).toBeUndefined();
+    expect(filePolicyPatch({ ...saved, retention_days: 5 }, saved)).toEqual({ retention_days: 5, allowed_kinds: ['csv'] });
+  });
   it('applies only changed fields, rejects malformed settings, and keeps missing usage unknown', () => {
     expect(filePolicyOf(policy)).toEqual(policy);
-    expect(filePolicyOf({ ...policy, allowed_kinds: ['svg'] })).toBeUndefined();
+    for (const kinds of [[''], [42], ['x'.repeat(1024)], ['hologram', 'hologram']]) {
+      expect(filePolicyOf({ ...policy, allowed_kinds: kinds })).toBeUndefined();
+      expect(filePolicyOf({ ...policy, supported_kinds: kinds })).toEqual(policy);
+    }
     expect(filePolicyOf({ ...policy, retention_days: 91 })).toBeUndefined();
     expect(filePolicyPatch({ ...policy, any_type_owner: true, allowed_kinds: [...policy.allowed_kinds].reverse() }, policy)).toEqual({ any_type_owner: true });
     expect(fileUsageOf(undefined)).toBeUndefined();

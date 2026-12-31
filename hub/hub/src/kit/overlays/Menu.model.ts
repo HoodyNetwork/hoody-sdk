@@ -4,11 +4,14 @@
 import type { ReactElement } from 'react';
 import { copyText } from '../data/Ids';
 import type { IconName } from '../icons';
+import type { PixelSignName } from '../PixelSign';
 
 export interface MenuAction {
   id: string;
   label: string;
   icon?: IconName;
+  /** The large form ("+ New"): the thing's own sign, 32 px, instead of an icon. Give it to every entry of the menu or to none. */
+  sign?: PixelSignName;
   /** A small picture in the lead place instead of an icon (a `MenuThumb`). */
   picture?: ReactElement;
   /** Keyboard hint shown at the end of the row. */
@@ -17,8 +20,21 @@ export interface MenuAction {
   isDisabled?: boolean;
   /** The item opens a dialog or drawer: its label ends with "…" (added when missing). */
   opens?: boolean;
+  /** Choosing it keeps the menu open: it changes what the menu itself shows (a copy that then says Copied). */
+  stays?: boolean;
+  /** With `stays`: its answer is another list ("More"), drawn in its own order. Without it no entry of an open menu moves. */
+  relists?: boolean;
+  /** Its place in the list is meant: a long flat list never gathers it into a titled group (titledGroups). */
+  inPlace?: boolean;
   /** What it does, one short line under the label, enabled or not; a disabled item's `disabledReason` takes its place. */
   description?: string;
+  /** The description is a value (an id, an address): it stays on one line. */
+  oneLine?: boolean;
+  /** What a screen reader says for the row where the label shown leaves out what a press does ("Copy Project ID" for
+   *  "Project ID"). It holds the label. */
+  spoken?: string;
+  /** Its description is a warning: it stands whole, in the warning color. */
+  caution?: boolean;
   /** It opens a new tab: the row ends with the outside mark, and its description is read with those words. For an item
    *  with a `description` (the words have no other place). */
   external?: boolean;
@@ -26,8 +42,26 @@ export interface MenuAction {
   disabledReason?: string;
   /** Copy this text instead of acting: the item confirms inline ("Copied"), then the menu closes. */
   copy?: string;
+  /** Choosing it shows these entries in the menu's place, with a way back at the top (`listShown`): one row for a few small
+   *  things of one kind ("Copy", copyEntry.ts). The menu stays open; `onAction` is not called. */
+  list?: readonly PlainAction[];
+  /** In a `list`, on the web: what stands at the end of the row, on its one line, in place of the line under the label. */
+  value?: string;
+  /** With `value`: the whole of it, for the hover. */
+  valueTip?: string;
+  /** In a `list`: its small group. Groups stand between thin lines, in the order they first come; `name` is for a screen reader. */
+  part?: { id: string; name?: string };
+  /** In a `list`: it is the way to get what the row with this id lacks. The web draws both as one row, this one its button. */
+  wayOf?: string;
+  /** Made by `listShown`: the row is that way, and these are the words on its button. */
+  act?: string;
   /** An on/off choice: set it (true or false) to make the item a menuitemcheckbox; leave it out for a plain item. */
   checked?: boolean;
+  href?: string;
+  target?: string;
+  rel?: string;
+  // eslint-disable-next-line @typescript-eslint/consistent-type-imports -- the buttons import this model
+  onPress?: import('../controls/Button').ButtonProps['onPress'];
   /** Runs on choice; for a copy item, after a successful copy (pass `() => undefined` if nothing else happens). */
   onAction: () => void;
 }
@@ -68,6 +102,75 @@ export type MenuGroup =
 export type MenuList = readonly (MenuEntry | MenuGroup)[];
 
 const isGroup = (e: MenuEntry | MenuGroup): e is MenuGroup => e !== '-' && 'items' in e;
+
+/** The id of the row that leads from an entry's `list` back to the whole menu. */
+export const LIST_BACK = 'menu-list-back';
+/** What the menu shows while the `list` of entry `id` is open: the way back, then the list under the entry's own name.
+ *  Null when no such entry is there (any more), or it is off: then the menu itself shows. `parts` (the web): in its small groups,
+ *  the entry's name at the head of the menu instead, and a row that lacks something is one with the way to get it. */
+export function listShown(items: MenuList, id: string | null, back: string, parts = false): { items: MenuList; first: string | undefined; label: string } | null {
+  if (id === null) return null;
+  const all = items.flatMap((e): readonly MenuAction[] => (e === '-' ? [] : isGroup(e) ? e.items : [e]));
+  const of = all.find((e) => e.id === id);
+  if (!of?.list?.length || of.isDisabled) return null;
+  const way: PlainAction = { id: LIST_BACK, label: back, icon: 'arrow-left', stays: true, onAction: () => undefined };
+  return { items: [way, ...(parts ? listParts(id, of.list) : [{ id: `${id}-list`, label: of.label, items: of.list }])], first: of.list[0]?.id, label: of.label };
+}
+
+function listParts(id: string, list: readonly PlainAction[]): MenuGroup[] {
+  const groups = new Map<string, { id: string; name?: string; items: PlainAction[] }>();
+  for (const x of list) {
+    if (x.wayOf !== undefined) continue;
+    const to = list.find((w) => w.wayOf === x.id);
+    const row: PlainAction = to ? { id: x.id, label: x.label, act: to.label, spoken: `${x.label}, ${to.label}`, onAction: to.onAction } : x;
+    const key = x.part?.id ?? 'all';
+    const group = groups.get(key);
+    if (group) group.items.push(row);
+    else groups.set(key, { id: `${id}-${key}`, ...(x.part?.name ? { name: x.part.name } : {}), items: [row] });
+  }
+  return [...groups.values()];
+}
+
+/** What the menu is about, said at its head: the thing's sign, its name and one fact. */
+export interface MenuAbout {
+  name: string;
+  /** One fact, never two joined by a dot ("Running", "Changed 5 minutes ago"). */
+  fact?: string | ReactElement | undefined;
+  /** The thing's own sign (kit/PixelSign), or anything else up to 32 px (a computer's letter, a Bot's face). */
+  sign?: PixelSignName | undefined;
+  mark?: ReactElement | undefined;
+}
+
+/** From this many entries a flat list gets titles by itself. */
+const TITLES_FROM = 6;
+const SHARES = new Set<IconName>(['link', 'share', 'qr']);
+/** A long flat list gets two titled groups by itself: what hands the thing to somebody (links, copies), and what takes it along
+ *  (downloads, exports). Everything else keeps its place and its rules, before them. A list with groups of its own, or a short one, stays. */
+export function titledGroups(items: MenuList, words: { share: string; take: string }): MenuList {
+  if (items.some((e) => isGroup(e)) || items.filter((e) => e !== '-').length < TITLES_FROM) return items;
+  const kind = (e: MenuEntry | MenuGroup) => {
+    if (e === '-' || isGroup(e) || e.inPlace || e.tone === 'danger' || e.checked !== undefined) return undefined;
+    if (e.icon === 'download' || /^export/.test(e.id)) return 'take';
+    return e.copy !== undefined || (e.icon && SHARES.has(e.icon)) ? 'share' : undefined;
+  };
+  const of = (k: 'share' | 'take') => {
+    const found = items.filter((e) => kind(e) === k) as PlainAction[];
+    return found.length > 1 ? found : [];
+  };
+  const share = of('share');
+  const take = of('take');
+  if (!share.length && !take.length) return items;
+  const rest = items.filter((e) => !share.includes(e as PlainAction) && !take.includes(e as PlainAction));
+  return [...rest, ...(share.length ? [{ id: 'titled-share', label: words.share, items: share }] : []), ...(take.length ? [{ id: 'titled-take', label: words.take, items: take }] : [])];
+}
+
+/** One short line fits under an entry. What is longer shows its first sentence, if that fits, and waits as a whole behind the "i". */
+export function shortHelp(text: string): { line?: string; more: boolean } {
+  const wide = (x: string) => [...x].reduce((n, c) => n + (/[\u1100-\u11ff\u3000-\u9fff\uac00-\ud7af\uff00-\uffef]/.test(c) ? 1.9 : 1), 0) <= 42;
+  if (wide(text)) return { line: text, more: false };
+  const first = /^.+?(?:[.!?](?=\s)|[。！？])/.exec(text)?.[0];
+  return first && wide(first) ? { line: first, more: true } : { more: true };
+}
 
 /** One rendered section (exported for tests). Ids are the menu's own: `line` and note ids are what aria-describedby names. */
 export interface MenuSectionModel {
@@ -128,7 +231,8 @@ function tell(menuId: string, kind: string, text: string) {
 
 /** The rendered sections, in four ordered steps: each item's reason is resolved in its own group; danger
  *  items move to the danger area with their reason and their group's label or name; a section shows a note for a reason
- *  it shares (its group's note, or one reason of two or more disabled items) and each item says the rest on its own line;
+ *  it shares (its group's note, or one reason of two or more disabled items) unless an earlier section shows it already,
+ *  and each item says the rest on its own line;
  *  then each item's description ids name only lines that are rendered. Recomputed on every render. */
 export function menuSections(items: MenuList, menuId = 'menu'): MenuSectionModel[] {
   const sources: Source[] = [];
@@ -169,8 +273,10 @@ export function menuSections(items: MenuList, menuId = 'menu'): MenuSectionModel
     const stay = movable ? res.filter((r) => r.action.tone !== 'danger') : res;
     const moved = movable ? res.filter((r) => r.action.tone === 'danger') : [];
     if (src.legacy) {
+      // A run is named by its first entry, never by its place: one that comes in above it would draw all rows below anew, and a
+      // press on one of them would be lost.
       checkRuns(stay, isChecked).forEach((run, ri) =>
-        drafts.push({ key: [...src.key, ri], select: run[0] && isChecked(run[0]) ? 'many' : undefined, danger: false, lead: ri === 0, members: run }));
+        drafts.push({ key: ['e', run[0]?.action.id ?? ri],select: run[0] && isChecked(run[0]) ? 'many' : undefined, danger: false, lead: ri === 0, members: run }));
       if (moved.length) {
         if (!looseDanger) dangerSlots.push((looseDanger = []));
         looseDanger.push(...moved);
@@ -183,7 +289,7 @@ export function menuSections(items: MenuList, menuId = 'menu'): MenuSectionModel
   dangerSlots.forEach((slot, si) => {
     if (!Array.isArray(slot)) drafts.push({ ...slot, lead: si === 0 });
     else checkRuns(slot, isChecked).forEach((run, ri) =>
-      drafts.push({ key: ['d', ri], select: run[0] && isChecked(run[0]) ? 'many' : undefined, danger: true, lead: si === 0 && ri === 0, members: run }));
+      drafts.push({ key: ['d', run[0]?.action.id ?? ri],select: run[0] && isChecked(run[0]) ? 'many' : undefined, danger: true, lead: si === 0 && ri === 0, members: run }));
   });
 
   // A dev diagnostic, never thrown: the item still renders disabled.
@@ -201,6 +307,8 @@ export function menuSections(items: MenuList, menuId = 'menu'): MenuSectionModel
   // 3 and 4. Notes per rendered section, then each item's line and description ids. Lines ('l') and notes ('n') never
   // share an id: their prefixes differ, an item id is one encoded token, and a note's index comes before its section key.
   const lineId = (a: MenuAction) => `${menuId}-l-${encodeURIComponent(a.id)}`;
+  // A reason an earlier section shows as its note is not drawn again: the later items name that note.
+  const shown = new Map<string, MenuSectionModel['notes'][number] & { describes: string[] }>();
   return drafts.map((d, di) => {
     const noteId = (k: number) => `${menuId}-n${k}-${encodeURIComponent(keys[di] ?? '')}`;
     // A group note shows where a disabled item of this section took it; in the danger area it counts like an own reason.
@@ -208,10 +316,11 @@ export function menuSections(items: MenuList, menuId = 'menu'): MenuSectionModel
     const count = new Map<string, number>();
     for (const m of d.members) if (m.reason && m.reason.text !== explicit) count.set(m.reason.text, (count.get(m.reason.text) ?? 0) + 1);
     const noteTexts = [...(explicit !== undefined ? [explicit] : []), ...[...count].filter(([, n]) => n > 1).map(([t]) => t)];
-    const notes = noteTexts.map((text, k) => ({ id: noteId(k), text, describes: [] as string[] }));
+    const notes = noteTexts.filter((text) => !shown.has(text)).map((text, k) => ({ id: noteId(k), text, describes: [] as string[] }));
+    for (const n of notes) shown.set(n.text, n);
     const sectionItems = d.members.map((m) => {
       const a = m.action;
-      const note = m.reason ? notes.find((n) => n.text === m.reason?.text) : undefined;
+      const note = m.reason ? shown.get(m.reason.text) : undefined;
       if (m.reason && !note) {
         const line = { id: lineId(a), text: m.reason.text };
         return { action: a, line, describedBy: [line.id] };

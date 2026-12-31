@@ -3,8 +3,9 @@
 // in the pane, so a page that is left and opened again during a Stop still knows of it. No mark stands for longer than
 // STOPPING_MS from its last news (the confirm, or the Bot's answer that it took the Stop): a turn that runs on all the same can
 // be answered and stopped again.
-import { keepsChanges, onBump } from '@core';
+import { fixtureModeActive, keepsChanges, onBump } from '@core';
 import { useSyncExternalStore } from 'react';
+import { sampleStops } from './ready/sampleSeam';
 
 /** `taken`: the Bot answered that it took the Stop; false while the answer is out. */
 interface StopMark { readonly turn: string; readonly taken: boolean }
@@ -52,6 +53,7 @@ export function markStop(botKey: string, turn: string): (took: boolean) => void 
   return (took) => {
     const now = marks.get(botKey);
     if (took) {
+      if (__HUB_FIXTURES__ && fixtureModeActive()) sampleStops(botKey);
       if (!now || now.turn === turn) put(botKey, { turn, taken: true });
     } else if (!mine.taken) drop(botKey, mine);
   };

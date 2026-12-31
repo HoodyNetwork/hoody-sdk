@@ -1,6 +1,7 @@
 // The pick effect drops or re-picks a computer only from a read that has not failed since. After a good whole list, a refetch
 // whose body cannot be read leaves the old rows beside the error: a computer then chosen that those rows lack stays (the control
 // is live.realmtarget.test.tsx: from a good whole list it is re-picked).
+import '@app/fixtures'; // the shell reads the chats of the computer that runs (waitingChats.ts)
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, render, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -49,8 +50,10 @@ describe('LiveShellData: a target the retained rows lack, after a failed read', 
     });
     mount();
     await waitFor(() => expect(target()).not.toBeNull());
-    await act(async () => { await queryClient.refetchQueries(); });
-    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+    // Not waited for inside act: a read that starts another one in an effect would never end there.
+    act(() => void queryClient.refetchQueries());
+    await waitFor(() => expect(queryClient.getQueryCache().getAll().some((q) => q.state.errorUpdateCount > 0 || q.state.fetchFailureCount > 0), 'the second read failed').toBe(true), { timeout: 15_000 });
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0), { timeout: 15_000 });
     calls.choose = 0;
     calls.drop = 0;
     act(() => void chooseComputer(STALE));

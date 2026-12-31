@@ -1,0 +1,11 @@
+{
+  "back": "Volver a {{name}}",
+  "asks_one": "{{count}} grupo solicita unirse",
+  "asks_many": "{{count}} grupos solicitan unirse",
+  "asks_other": "{{count}} grupos solicitan unirse",
+  "asksSay_one": "{{count}} grupo solicita unirse.",
+  "asksSay_many": "{{count}} grupos solicitan unirse.",
+  "asksSay_other": "{{count}} grupos solicitan unirse.",
+  "answer": "Responder",
+  "rows": "Más sobre esta app de chat"
+}

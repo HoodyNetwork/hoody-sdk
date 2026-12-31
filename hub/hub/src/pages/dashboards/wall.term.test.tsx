@@ -9,11 +9,12 @@ afterEach(() => { s?.close(); s = null; });
 
 for (const [cols, rows] of [[80, 24], [120, 40]] as const) {
   test(`a dashboard for a wall opens in a terminal of ${cols} x ${rows}`, async () => {
-    s = await renderPage({ page: 'dashboards', path: '/dashboards/wall', cols, rows });
+    s = await renderPage({ page: 'dashboards', path: '/dashboards/room', cols, rows });
     const frame = await s.settle();
     expect(s.traps).toEqual([]);
     expect(s.failures).toEqual([]);
-    expect(frame).toContain('Shop wall');
-    expect(frame).toContain('Orders today');
+    // The sample with `place: 'screen'` that a terminal's list holds (fixtures.ts `room`): its name and one of its tiles.
+    expect(frame).toContain('Team room');
+    expect(frame).toContain('Visitors now');
   }, 60_000);
 }

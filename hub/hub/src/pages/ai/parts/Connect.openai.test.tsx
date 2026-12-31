@@ -27,7 +27,8 @@ function tree(caps: Record<string, boolean>, version: 'loading' | 'error' | 'ok'
     </AiProvider>
   );
 }
-const card = (d: HTMLElement) => within(d).getByRole('radio', { name: cards['mc.account.openai'] });
+/** The large card: its name and its lines are one button's words. */
+const card = (d: HTMLElement) => within(d).getByRole('button', { name: /^ChatGPT/ });
 
 beforeEach(() => boot());
 afterEach(() => { vi.restoreAllMocks(); resetAttempts(); });
@@ -36,38 +37,45 @@ describe('the OpenAI account card in the connect drawer', () => {
   it('an agent without the ChatGPT sign-in: the card says so and opens the API key', async () => {
     render(tree({}, 'ok'));
     const d = await screen.findByRole('dialog');
-    expect(card(d)).toHaveAccessibleDescription(expect.stringContaining(cards['mc.account.unavailable']));
+    expect(card(d)).toHaveTextContent(cards['mc.account.unavailable']);
     await userEvent.click(card(d));
     expect(await within(d).findByLabelText(/OpenAI API key/)).toBeInTheDocument();
     expect(within(d).queryByRole('radio', { name: new RegExp(`^${strings['connect.useChatgpt']}`) })).toBeNull();
   });
 
-  it('an agent with it (control): the card opens the ChatGPT sign-in', async () => {
+  it('an agent with it (control): the card asks account or key, nothing picked, like Claude\'s and Google\'s', async () => {
     render(tree({ provider_oauth_device: true }, 'ok'));
     const d = await screen.findByRole('dialog');
-    await waitFor(() => expect(card(d)).toHaveAccessibleDescription(expect.stringContaining(cards['mc.account.chatSign'])));
+    await waitFor(() => expect(card(d)).toHaveTextContent(cards['mc.account.chatSign']));
     await userEvent.click(card(d));
-    expect(await within(d).findByRole('radio', { name: new RegExp(`^${strings['connect.useChatgpt']}`) })).toBeChecked();
+    expect(await within(d).findByRole('radio', { name: new RegExp(`^${strings['connect.useChatgpt']}`) })).not.toBeChecked();
     expect(within(d).queryByLabelText(/OpenAI API key/)).toBeNull();
+    await userEvent.click(within(d).getByRole('radio', { name: new RegExp(`^${strings['connect.apikey']}`) }));
+    expect(await within(d).findByLabelText(/OpenAI API key/)).toBeInTheDocument();
+    expect(within(d).queryByRole('radiogroup')).toBeNull();
   });
 
   it('while the version is read the card is checking and takes no press; then it says what the agent can do', async () => {
     const r = render(tree({}, 'loading'));
     const d = await screen.findByRole('dialog');
-    expect(card(d)).toBeDisabled();
-    expect(card(d)).toHaveAccessibleDescription(expect.stringContaining(cards['mc.account.checking']));
-    expect(card(d)).not.toHaveAccessibleDescription(expect.stringContaining(cards['mc.account.unavailable']));
+    expect(card(d)).toHaveAttribute('aria-disabled', 'true');
+    expect(card(d)).toHaveTextContent(cards['mc.account.checking']);
+    expect(card(d)).not.toHaveTextContent(cards['mc.account.unavailable']);
+    await userEvent.click(card(d));
+    expect(within(d).queryByLabelText(/OpenAI API key/)).toBeNull();
     r.rerender(tree({}, 'ok'));
-    expect(card(d)).toBeEnabled();
-    expect(card(d)).toHaveAccessibleDescription(expect.stringContaining(cards['mc.account.unavailable']));
+    expect(card(d)).not.toHaveAttribute('aria-disabled');
+    expect(card(d)).toHaveTextContent(cards['mc.account.unavailable']);
   });
 
   it('when the version cannot be read the card says so with "Check again", never that the agent is too old; a press reads again', async () => {
     const reload = vi.fn();
     render(tree({}, 'error', reload));
     const d = await screen.findByRole('dialog');
-    expect(card(d)).toBeEnabled();
-    expect(card(d)).toHaveAccessibleDescription(`${cards['mc.account.unknown']}\n${cards['mc.account.retry']}`);
+    expect(card(d)).not.toHaveAttribute('aria-disabled');
+    expect(card(d)).toHaveTextContent(cards['mc.account.unknown']);
+    expect(card(d)).toHaveTextContent(cards['mc.account.retry']);
+    expect(card(d)).not.toHaveTextContent(cards['mc.account.unavailable']);
     await userEvent.click(card(d));
     expect(reload).toHaveBeenCalledTimes(1);
     expect(within(d).queryByLabelText(/OpenAI API key/)).toBeNull();

@@ -6,6 +6,7 @@ import { answers, botsListRoute, fixtureWorld, freeTierRoute, noteComputerOpened
 import { setAskForFixtures } from '@kit/ask';
 import { resetActionHolds } from '../data';
 import { sent } from '../fixtures';
+import now from '../now/strings.en.json';
 import page from '../page';
 import home from '../strings.en.json';
 import { onboardingStrings as started } from '../../onboarding/fixtures.links';
@@ -13,6 +14,8 @@ import { tourOpened } from '../view';
 import { useWidgetPrefs } from './useWidgetPrefs';
 import strings from './start.strings.en.json';
 import '../testWaits';
+
+vi.mock('../door', () => ({ withoutServer: () => false })); // the setup itself, behind the closed door (door.ts)
 
 vi.mock('@kit', async (orig) => {
   const kit = await orig<Record<string, unknown>>();
@@ -52,13 +55,17 @@ describe('a new account with its first computer', () => {
     await found();
     expect(stateOf()).toEqual(['done', 'now', 'later']);
     const [server, computer, bot] = steps();
-    expect(within(server!).getByRole('heading', { level: 3 })).toHaveAccessibleName(/ · Done$/);
+    // Each step has its heading; that one is done is said in words too, not only by its tick.
+    expect(steps().map((li) => within(li).getByRole('heading').textContent)).toEqual([strings.server, strings.computer, started['next.bot']]);
+    expect(server).toHaveTextContent(home['steps.status.done']);
+    expect(computer).not.toHaveTextContent(home['steps.status.done']);
     // The place stands once, also when the server's label holds it already.
     expect(server!.textContent!.split(atlas.server.city).length - 1).toBe(1);
     expect(computer).toHaveAttribute('aria-current', 'step');
     expect(computer).toHaveTextContent('atlas is running.');
     expect(within(computer!).getByRole('link', { name: 'Open atlas' }).getAttribute('href')).toMatch(/desktop/);
-    expect(bot).toHaveTextContent('After you opened atlas');
+    // The box above asks for the first Bot already: the step does not say that it has to wait.
+    expect(bot).toHaveTextContent(strings['bot.text']);
     expect(within(bot!).queryByRole('link')).toBeNull();
     expect(screen.getByText('1 of 3 done')).toBeInTheDocument();
   });
@@ -92,42 +99,43 @@ describe('a new account with its first computer', () => {
   it('has one primary button on the screen: the card’s, with the Ask strip there', async () => {
     await renderPage(page, { state: 'newAccount', realm: 'all' });
     await found();
-    await screen.findByRole('button', { name: home['ask.submit'] });
+    // No Bot yet: the strip offers to make the first one.
+    await screen.findByRole('button', { name: home['to.goNone'] });
     // The Welcome waits until this card is through or hidden (tour.test.tsx).
     expect(screen.queryByRole('button', { name: home['intro.hideLabel'] })).toBeNull();
     expect(primaries().map((e) => e.textContent)).toEqual(['Open atlas']);
   });
 
   // A real new account carries the marks Home stored while its computer was being made; the sample account has none.
-  it('an account Home saw from its first day has the Ask strip under the card too, while the Welcome waits', async () => {
+  it('an account Home saw from its first day has the question over the card too, while the Welcome waits', async () => {
     await renderPage(page, { state: 'newAccount', realm: 'all' });
     render(<Probe />);
     act(() => { prefs.setFlag('onboarding'); prefs.setFlag('toured'); });
     const card = await found();
     // The first-day title proves that Home reads the mark (the sample account has no name to welcome).
     expect(await screen.findByRole('heading', { level: 1, name: home['ready.title'].replace('{{name}}', atlas.name) })).toBeInTheDocument();
-    const ask = await screen.findByRole('button', { name: home['ask.submit'] });
-    expect(card.compareDocumentPosition(ask) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const ask = await screen.findByRole('button', { name: home['to.goNone'] });
+    expect(ask.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // The Welcome is known by its Hide: its first line says what the computer does (Welcome.tsx).
     expect(screen.queryByRole('button', { name: home['intro.hideLabel'] })).toBeNull();
     expect(primaries().map((e) => e.textContent)).toEqual(['Open atlas']);
-    // The card put away: the Welcome comes and takes the strip's place, as it always did.
+    // The card put away: the Welcome comes, and the question stays.
     act(() => prefs.setStartHidden(true));
     expect(await screen.findByRole('button', { name: home['intro.hideLabel'] })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: home['ask.submit'] })).toBeNull();
+    expect(screen.getByRole('button', { name: home['to.goNone'] })).toBeInTheDocument();
   });
 
   it('in one realm no Bot there says nothing of the account: no card for an account Home did not see from day one', async () => {
     await renderPage(page, { state: 'newAccount' });
-    await screen.findByText(home['actions.title']);
+    await screen.findByRole('list', { name: now.computers });
     await act(async () => { await new Promise((r) => setTimeout(r, 200)); });
     expect(list()).toBeNull();
   });
 
-  it('with the Welcome open the card stands above it, and the Welcome offers no second Open', async () => {
+  it('the Welcome, once asked for, stands above the card and offers no second Open', async () => {
     await renderPage(page, { state: 'newAccount', realm: 'all', path: '/home?intro=1' });
     const lead = await screen.findByText(home['intro.lead']);
-    expect((await found()).compareDocumentPosition(lead) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(lead.compareDocumentPosition(await found()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getAllByRole('link', { name: 'Open atlas' })).toHaveLength(1);
   });
 });
@@ -135,7 +143,7 @@ describe('a new account with its first computer', () => {
 describe('it never says more than is known', () => {
   it('a Bot list that does not answer: an account Home did not see from day one gets no card', async () => {
     await renderPage(page, { state: 'newAccount', realm: 'all', rules: [reply(botsListRoute, answers.refused(500, 'SERVER_ERROR'))] });
-    await screen.findByText(home['actions.title']);
+    await screen.findByRole('list', { name: now.computers });
     await act(async () => { await new Promise((r) => setTimeout(r, 200)); });
     expect(list()).toBeNull();
   });
@@ -184,10 +192,10 @@ describe('on the setup screen', () => {
   it('card and list never offer the same thing: the list under the panel holds only what works without a computer, none of it a step of the card', async () => {
     await renderPage(page, { state: 'waiting', realm: 'all' });
     await found();
-    const other = await waitFor(() => { const el = document.querySelector('[data-link-rows]'); expect(el).not.toBeNull(); return el as HTMLElement; }, { timeout: 10_000 });
-    expect(document.querySelectorAll('[data-link-rows]')).toHaveLength(1);
+    // One list of that name: findByRole fails on a second.
+    const other = await screen.findByRole('list', { name: started['do.title'] }, { timeout: 10_000 });
     const offered = within(other).getAllByRole('link').map((a) => a.textContent);
-    expect(offered).toContain(started['do.aiGuide']);
+    expect(offered).toEqual([started['do.mail'], started['do.domains']]);
     for (const title of [strings.server, strings.computer, started['next.bot']]) {
       expect(list()).toHaveTextContent(title);
       expect(offered).not.toContain(title);

@@ -91,7 +91,7 @@ describe('a registrar write whose outcome is unconfirmed may have changed someth
     await user.type(within(dialog).getByRole('textbox', { name: named(strings['ns.hostsLabel']) }), 'ns1.example.net{enter}ns2.example.net');
     await user.click(lastButton(dialog, strings['renew.save']));
     await user.click(within(await alert(say('ns.awayTitle', { name: 'ada.dev' }))).getByRole('button', { name: strings['ns.awayGo'] }));
-    expect((await screen.findAllByText('ns1.example.net', undefined, { timeout: 10000 })).length).toBeGreaterThan(0);
+    expect(await screen.findByText('ns1.example.net, ns2.example.net', undefined, { timeout: 10000 })).toBeTruthy();
     expect(screen.queryByText(named(strings['refusal.DOMAINS_TEMPORARILY_UNAVAILABLE']))).toBeNull();
   });
 });
@@ -399,15 +399,15 @@ describe('the owner\'s address', () => {
 
 describe('a domain in its grace period can be moved away', () => {
   it('expired: Unlock, the transfer code and Update address are offered', async () => {
-    await renderPage(page, { path: '/domains/borealis.shop?tab=transfer' });
+    await renderPage(page, { path: '/domains/borealis.dev?tab=transfer' });
     const unlock = await screen.findByRole('button', { name: strings['transfer.unlock'] }, { timeout: 20000 });
     expect(isOff(unlock)).toBe(false);
     expect(screen.getByRole('button', { name: strings['transfer.getCode'] })).toBeTruthy();
     cleanup();
-    await renderPage(page, { path: '/domains/borealis.shop?tab=transfer&code=1' });
-    expect(await screen.findByRole('dialog', { name: say('code.title', { name: 'borealis.shop' }) }, { timeout: 20000 })).toBeTruthy();
+    await renderPage(page, { path: '/domains/borealis.dev?tab=transfer&code=1' });
+    expect(await screen.findByRole('dialog', { name: say('code.title', { name: 'borealis.dev' }) }, { timeout: 20000 })).toBeTruthy();
     cleanup();
-    await renderPage(page, { path: '/domains/borealis.shop' });
+    await renderPage(page, { path: '/domains/borealis.dev' });
     expect(await screen.findByRole('button', { name: strings['owner.address'] }, { timeout: 20000 })).toBeTruthy();
   });
 });

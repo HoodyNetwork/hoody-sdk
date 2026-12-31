@@ -17,7 +17,8 @@ import { dismissal } from './journal';
 import { recsLockName } from './journal/locks';
 import { STOPPED_KEY, updateStore } from './journal/storage';
 import * as L from './logic';
-import { pickedLevel, pickLevel, pickModel } from './modelPick';
+import { forgetLastForTests, lastModel } from '@kit/pickers/lastModel';
+import { cannotRun, dropLevel, pickedLevel, pickedModel, pickModel, pickStandInLevel } from './modelPick';
 import strings from './strings.en.json';
 import { ACCOUNT, HANDLE, OTHER, REALM, settleReal, showAccount, slot, storedEntries, storedKeys, users, world, type World } from './accept/env';
 
@@ -108,6 +109,25 @@ describe('a start through the Starter', () => {
     s.release();
   });
 
+  it('files go with the first message, as with any message; one that cannot go starts nothing', async () => {
+    const r = await rig();
+    const s = open(r);
+    const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+    expect(s.start('Look', { ...HOODY, images: [{ name: 'a.png', mime: 'image/png', data: 'not base64!' }] })).toBe(false);
+    expect(s.start('Look', { ...HOODY, files: [{ name: 'big.txt', text: 'x'.repeat(100_000) }] })).toBe(false);
+    await settle();
+    expect(posts('create')).toHaveLength(0);
+    expect(s.start('Look', { ...HOODY, images: [{ name: 'a.png', mime: 'image/png', data: PNG }], files: [{ name: 'notes.txt', text: 'first line' }] })).toBe(true);
+    await settle(2000);
+    expect(s.state().phase.k).toBe('opened');
+    // The create names no file; the first turn carries both.
+    expect(bodies()[0]).not.toContain('notes.txt');
+    const turn = posts('turn')[0]![1] as unknown[];
+    expect(turn[1]).toContain('Look');
+    expect(turn[1]).toContain('first line');
+    expect(turn[3]).toEqual([expect.objectContaining({ name: 'a.png', media_type: 'image/png', data: PNG })]);
+  });
+
   it('askFirst goes through to the engine: that start is Off; the same start without it is On', async () => {
     const r = await rig();
     const s = open(r);
@@ -119,7 +139,7 @@ describe('a start through the Starter', () => {
   it('without askFirst the Starter leaves the default alone: On', async () => {
     const r = await rig();
     const s = open(r);
-    expect(s.start('Make a workflow', HOODY)).toBe(true);
+    expect(s.start('Make a workflow', { ...HOODY, strict: false })).toBe(true);
     await settle(2000);
     expect(s.state().phase.k).toBe('opened');
     expect(r.eng.getSnapshot().auto.on).toBe(true);
@@ -660,7 +680,7 @@ describe('the dock\'s own create (never follow_realm_backend)', () => {
       await settle(2500);
       expect(bodies()).toHaveLength(1);
       expect(bodies()[0]).toContain('"delegated_agent":"claude"');
-    } finally { pickModel(ACCOUNT, null); }
+    } finally { forgetLastForTests(); }
   });
   it('a message of the panel itself has none: it follows the pick', async () => {
     const r = await rig({ ...ON_CLAUDE, plans: { claude: { signedIn: false, on: true } } });
@@ -674,7 +694,7 @@ describe('the dock\'s own create (never follow_realm_backend)', () => {
       await settle(2500);
       expect(bodies()).toHaveLength(1);
       expect(bodies()[0]).not.toContain('delegated_agent');
-    } finally { pickModel(ACCOUNT, null); }
+    } finally { forgetLastForTests(); }
   });
   it('a state that cannot be read stops nobody: the create goes, and the agent decides', async () => {
     const r = await rig({ ...ON_CLAUDE, plans: 'fail' });
@@ -688,14 +708,37 @@ describe('the dock\'s own create (never follow_realm_backend)', () => {
     pickModel(ACCOUNT, 'claude-code/claude-opus-5-6');
     r.eng.send('Hello');
     await settle(1500);
-    pickModel(ACCOUNT, null);
+    forgetLastForTests();
     expect(posts('acpDefault')).toEqual([]);
     expect(bodies()).toEqual([dockBody(',"backend":"acp","delegated_agent":"claude","model":"claude-code/claude-opus-5-6"')]);
+  });
+  it('a computer that can\'t run it starts on its own default; one pressed there stays, and the choice is kept for the others', async () => {
+    const OPUS = 'claude-code/claude-opus-5-6';
+    await rig(ON_CLAUDE);
+    pickModel(ACCOUNT, OPUS);
+    cannotRun('c1', OPUS);
+    try {
+      expect(pickedModel(ACCOUNT, 'c1')).toBeNull();
+      expect(pickedModel(ACCOUNT, 'c2')).toBe(OPUS);
+      // A level for the default that stands in goes with it there, and makes it nobody's choice.
+      pickStandInLevel('c1', 'openai/gpt-5', 'high');
+      expect([pickedModel(ACCOUNT, 'c1'), pickedLevel(ACCOUNT, 'openai/gpt-5', 'c1')]).toEqual(['openai/gpt-5', 'high']);
+      expect(lastModel()?.spec).toBe(OPUS);
+      expect(pickedModel(ACCOUNT, 'c2')).toBe(OPUS);
+      // Refused there, the level goes from the one that stands in; the last choice keeps its own.
+      pickModel(ACCOUNT, OPUS, 'medium');
+      dropLevel(ACCOUNT, 'c1');
+      expect([pickedModel(ACCOUNT, 'c1'), pickedLevel(ACCOUNT, 'openai/gpt-5', 'c1'), lastModel()?.level]).toEqual(['openai/gpt-5', '', 'medium']);
+      dropLevel(ACCOUNT, 'c2');
+      expect(lastModel()?.level ?? '').toBe('');
+      pickModel(ACCOUNT, OPUS, '', '', 'c1');
+      expect(pickedModel(ACCOUNT, 'c1')).toBe(OPUS);
+    } finally { cannotRun('c1', null); forgetLastForTests(); }
   });
   it('the level picked beside that model goes with it, only to an agent that takes one, and never with another model', async () => {
     const OPUS = 'claude-code/claude-opus-5-6';
     // After the rig: its sign-in empties what was picked before it.
-    const pick = () => { pickModel(ACCOUNT, OPUS); pickLevel(ACCOUNT, OPUS, 'high'); };
+    const pick = () => pickModel(ACCOUNT, OPUS, 'high');
     try {
       const old = await rig(ON_CLAUDE);
       pick();
@@ -708,15 +751,14 @@ describe('the dock\'s own create (never follow_realm_backend)', () => {
       await settle(1500);
       expect(JSON.parse(bodies().at(-1)!)).toMatchObject({ model: OPUS, effort: 'high' });
       expect(pickedLevel(ACCOUNT, 'claude-code/claude-sonnet-5-6')).toBe('');
-    } finally { pickModel(ACCOUNT, null); pickLevel(ACCOUNT, OPUS, ''); }
+    } finally { forgetLastForTests(); }
   });
   const NO_LEVEL = { status: 400, code: 'unsupported_setting', details: { field: 'effort', efforts: ['low', 'medium'] } };
   it('a level the model does not have: the row says which it has, the pick is back on Default, and Send again goes without it', async () => {
     const OPUS = 'claude-code/claude-opus-5-6';
     try {
       const r = await rig({ ...ON_CLAUDE, caps: [...ON_CLAUDE.caps, 'session_effort'], createRefuse: NO_LEVEL });
-      pickModel(ACCOUNT, OPUS);
-      pickLevel(ACCOUNT, OPUS, 'high');
+      pickModel(ACCOUNT, OPUS, 'high');
       r.eng.send('Hello');
       await settle(1500);
       expect(lastUser(r.eng)).toMatchObject({ state: 'notSent', level: { efforts: ['low', 'medium'] } });
@@ -726,7 +768,7 @@ describe('the dock\'s own create (never follow_realm_backend)', () => {
       expect(bodies().map((b) => (JSON.parse(b) as { effort?: string }).effort)).toEqual(['high', undefined]);
       expect(lastUser(r.eng)).toMatchObject({ state: 'sent' });
       expect(lastUser(r.eng)!.level).toBeUndefined();
-    } finally { pickModel(ACCOUNT, null); pickLevel(ACCOUNT, OPUS, ''); }
+    } finally { forgetLastForTests(); }
   });
   it('the same for a start from New chat: the page is told that the level was refused, with the levels the model has', async () => {
     const r = await rig({ ...ON_CLAUDE, caps: [...ON_CLAUDE.caps, 'session_effort'], createRefuse: NO_LEVEL });
@@ -778,6 +820,27 @@ describe('the attach carries helper_gates', () => {
     expect(at).toHaveLength(1);
     expect((at[0]![1][0] as any).helper_gates).toBe(true);
     expect(posts('turn')).toHaveLength(1);
+  });
+  // The chat was to start Off, nothing could say so to it yet, and another window puts it On: its message goes only after Off.
+  it.each(['a start that wants Off', 'Off pressed before the first message'])('%s, handed back, then On elsewhere: Off is put first, also after that Off failed once', async (how) => {
+    const r = await rig({ createLost: true, caps: ['turn_idempotency', 'session_state', 'gate_envelope', 'computer_binding', 'approval_policy', 'decline_gate_id', 'timer_look'] });
+    const a = w!.agent as any, eng = r.eng;
+    if (how === 'a start that wants Off') eng.queueStart('One', () => undefined, undefined, true);
+    else { eng.setAuto(false); eng.send('One'); }
+    await settle(300);
+    eng.check(lastUser(eng)!.id);
+    await settle(600);
+    expect(lastUser(eng)).toMatchObject({ state: 'notSent', reason: 'ask.handedOff' });
+    a.ss.get(eng.record!.s!).yolo = true;
+    const real = a.yolo.bind(a);
+    a.yolo = (...x: unknown[]) => { a.yolo = real; a.log.push(['yolo', x]); return Promise.reject({ status: 422, code: 'bad_request' }); };
+    const left = () => a.log.filter((x: any) => x[0] === 'yolo' || x[0] === 'turn').map((x: any) => (x[0] === 'turn' ? 'turn' : x[1][1]));
+    eng.resend(lastUser(eng)!.id);
+    await settle(900);
+    expect(left()).toEqual([false]);
+    eng.resend(lastUser(eng)!.id);
+    await settle(900);
+    expect(left()).toEqual([false, false, 'turn']);
   });
   it('400 helper_gates_unavailable: a typed refusal, Not sent with its words, no retry without', async () => {
     const { r, u } = await handedBack({ helperGatesUnavailable: true });

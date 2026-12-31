@@ -19,7 +19,7 @@ import { startThemeSwitch, switchReadyTheme, switchState, undoThemeChange } from
 
 const LIST = 'hoody.hub-themes';
 const doc = (() => {
-  const r = readStored(JSON.stringify(dashboardExamples().find((e) => e.id === 'shop')!.doc));
+  const r = readStored(JSON.stringify(dashboardExamples().find((e) => e.id === 'app')!.doc));
   if (!r.ok) throw new Error(`${r.code} at ${r.path}`);
   return r;
 })();

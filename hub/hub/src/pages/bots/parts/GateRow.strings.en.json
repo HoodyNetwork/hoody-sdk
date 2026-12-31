@@ -1,7 +1,7 @@
 {
   "gateRow.ok": "Asked for your OK",
   "gateRow.question": "Asked you a question",
-  "gateRow.end.open": "Waiting for you",
+  "gateRow.end.open": "Needs you",
   "gateRow.end.gone": "No longer waiting",
   "gateRow.end.approved": "Allowed once",
   "gateRow.end.allowed_session": "Allowed for this session",

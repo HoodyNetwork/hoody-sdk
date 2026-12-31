@@ -1,8 +1,11 @@
 // Fake-API states of the account page for hub:dev, hub:shots, tests and specs.
 import { defineFixtures } from '@app/fixtures';
-import { fixtureSession, fixtureWorld, type LocalWipeWarning, type ScriptAsk } from '@core';
+import { answers, fixtureSession, fixtureWorld, reply, type FixtureAnswer, type LocalWipeWarning, type ScriptAsk } from '@core';
 import { qrMatrix, type IpDetails } from '@kit';
 import type { ComputerKey, ComputerKeys, HistoryEntry, HistoryPage, Profile, Session, SessionsPage, SetupSecrets, TwoFactor } from './data';
+import { keys as sampleKeys, managedShare, templates as keyTemplates } from '../keys/fixtures';
+import { routes as keyRoutes } from '../keys/routes';
+import type { RawToken } from '../keys/types';
 
 const profile: Profile = {
   id: fixtureWorld.account.id,
@@ -72,7 +75,10 @@ const odd: Record<number, Partial<Session>> = {
   9: { client: 'sdk', clientName: '', userAgent: 'node', method: 'password', keysMade: 3 },
   11: { client: 'unknown', clientName: '', userAgent: '' },
 };
-const active: Session[] = [session(0, { current: true, lastSeenAt: ago(0) }), ...Array.from({ length: 11 }, (_, i) => session(i + 1, odd[i + 1]))];
+// This browser and the devices of the last days are seen by today's clock; the others stay where they are: long unused.
+const seen = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
+const SEEN = [0, 25, 60 * 5, 60 * 9, 60 * 26, 60 * 75] as const;
+const active: Session[] = [session(0, { current: true, lastSeenAt: seen(0) }), ...Array.from({ length: 11 }, (_, i) => session(i + 1, { ...(SEEN[i + 1] === undefined ? {} : { lastSeenAt: seen(SEEN[i + 1] as number) }), ...odd[i + 1] }))];
 const REASONS = ['user_revoked', 'expired', 'password_changed', 'others_revoked', 'two_factor_changed', 'session_cap'] as const;
 const ended: Session[] = Array.from({ length: 6 }, (_, i) =>
   session(i + 20, { active: false, endedAt: ago(i * 400 + 90), endReason: REASONS[i % REASONS.length] ?? 'expired', endedHere: i === 0 }),
@@ -160,9 +166,23 @@ const wipeItems: LocalWipeWarning = {
   payments: 'settled',
 };
 // GET /ip as the page selects it (kit ipDetailsFrom): an address with its place.
-const myIp: IpDetails = { ip: '203.0.113.7', version: 4, city: 'Lisbon', region: 'Lisbon', country: 'PT', timezone: 'Europe/Lisbon' };
+const myIp: IpDetails = { ip: '203.0.113.24', version: 4, city: 'Singapore', region: 'Singapore', country: 'SG', timezone: 'Asia/Singapore' };
 const done = { outcome: 'done' as const };
+/** The Keys page's sample keys: a Pause or Resume pressed here shows in the next read. */
+const accessKeys: RawToken[] = [...sampleKeys.map((k) => ({ ...k })), managedShare(3, 40, { alias: 'hoody share defghijklmno Alex' })];
+const keyRules = [
+  reply(keyRoutes.templates, () => answers.ok({ data: keyTemplates })),
+  reply(keyRoutes.list, () => answers.ok({ data: accessKeys, truncated: false })),
+  reply(keyRoutes.setEnabled, (req): FixtureAnswer => {
+    const key = accessKeys.find((k) => req.path.includes(k.id));
+    if (!key) return { status: 404, body: { error: 'Not Found' } };
+    key.is_enabled = (req.body as { is_enabled?: boolean } | undefined)?.is_enabled === true;
+    return answers.ok({ data: key });
+  }),
+];
+
 const base = {
+  rules: keyRules,
   identity: { data: { banned: false } },
   profile: { data: profile },
   twofa: { data: on },

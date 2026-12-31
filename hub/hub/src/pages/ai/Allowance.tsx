@@ -20,6 +20,7 @@ import {
   SubSection,
   TextButton,
   followPageLink,
+  IconButton,
   useDataView,
   useGo,
   useLiveStatusOn,
@@ -27,6 +28,7 @@ import {
   useStrings,
   type SectionState,
 } from '@kit';
+import { Area } from '@kit/look';
 import { useMemo } from 'react';
 import { links as billing } from '../billing/links';
 import { useAllowance, type AllowanceServer } from './data';
@@ -38,6 +40,7 @@ import s from './Models.module.css';
 type T = ReturnType<typeof useStrings<typeof strings>>;
 const col = createColumnHelper<AllowanceServer>();
 // The table draws its own states (loading, error and empty).
+const PAGE = 6;
 const READY: SectionState = { kind: 'ready' };
 
 /** One lane of one server: its percent and bar, or its words when there is nothing to draw. */
@@ -85,7 +88,8 @@ function CreditBalance() {
 }
 
 /** Beside the allowance, since that is what its questions use: whether the Hub may ask the decision model for the Bots' short phrases. */
-function LiveStatusSetting({ t }: { t: T }) {
+export function LiveStatusSetting() {
+  const t = useStrings(strings);
   const [on, setOn] = useLiveStatusOn();
   return (
     <SettingGroup label={t('live.title')}>
@@ -96,6 +100,7 @@ function LiveStatusSetting({ t }: { t: T }) {
 
 export function AllowanceSection({ compact = false }: { compact?: boolean }) {
   const t = useStrings(strings);
+  const ai = useStrings(aiStrings);
   const read = useAllowance();
   const go = useGo();
   const wallet = usePageLink('billing');
@@ -149,12 +154,51 @@ export function AllowanceSection({ compact = false }: { compact?: boolean }) {
     columns,
     getRowId: (r: AllowanceServer) => r.id,
     param: 'allowance',
-    pageSize: 6,
+    pageSize: PAGE,
     more: true,
     isLoading: read.isPending,
     error: read.error ?? undefined,
   });
   const toPlans = () => (wallet?.kind === 'hub' ? go(billing.plans) : wallet && followPageLink(wallet, go));
+  const servers = read.data?.servers;
+  // A few servers compared: one line each, a column per kind of AI. No search and no toolbar: what they held stands in the head.
+  if (!compact) {
+    const few = !!servers && servers.length > 0 && servers.length <= PAGE && !read.error;
+    return (
+      <Area
+        title={ai('sec.allowance')}
+        // With no server the empty list says where the allowance comes from; the same twice says less.
+        note={read.data?.truncated ? <><span>{ai('sec.allowanceDescServer')}</span> <span>{t('truncated')}</span></> : servers?.length === 0 ? undefined : ai('sec.allowanceDescServer')}
+        tools={few ? <IconButton icon="reload" label={t('again')} isDisabled={read.isFetching} onPress={refetch} /> : undefined}
+        // The ways out stay whatever the list holds, also when it could not be read. With no server the list itself offers the plans.
+        // Below the list: beside the title they took a phone three lines.
+        foot={wallet ? (
+          <>
+            <Button variant="secondary" onPress={() => (wallet.kind === 'hub' ? go(billing.usage) : followPageLink(wallet, go))}>{t('wallet')}</Button>
+            {servers?.length !== 0 && <Button variant="secondary" onPress={toPlans}>{t('empty.plans')}</Button>}
+          </>
+        ) : undefined}
+      >
+        <DataTable
+          fill={false}
+          label={t('label')}
+          columns={columns}
+          view={view}
+          bare={few}
+          onRowAction={false}
+          onRefresh={refetch}
+          onRetry={refetch}
+          errorBody={read.error ? t(usageRefusal((read.error as { kind?: string } | null)?.kind)) : undefined}
+          countLabel={(n) => t('count', { count: n })}
+          empty={
+            <EmptyState size="sm" icon="ai" title={t('empty.reading')} body={t('empty.owned')} action={wallet ? <Button onPress={toPlans}>{t('empty.plans')}</Button> : undefined} />
+          }
+          noViewMenu
+          presentation="auto"
+        />
+      </Area>
+    );
+  }
   // `compact`: the account has no server, and the section stands under the page's own way to one, so its empty table
   // offers none.
   return (
@@ -212,7 +256,7 @@ export function AllowanceSection({ compact = false }: { compact?: boolean }) {
           <CreditBalance />
         </SettingRow>
       </SettingGroup>
-      <LiveStatusSetting t={t} />
+      <LiveStatusSetting />
     </>
   );
 }

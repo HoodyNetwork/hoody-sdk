@@ -1,0 +1,8 @@
+{
+  "skills_other": "{{count}} skill",
+  "skills.none": "Belum ada",
+  "instructions.one": "Satu teks untuk semua",
+  "memory.kept_other": "{{n}} diingat",
+  "memory.none": "Belum ada",
+  "memory.off": "Nonaktif"
+}

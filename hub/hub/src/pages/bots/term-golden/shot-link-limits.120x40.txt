@@ -10,7 +10,7 @@
  Vault                 │
                        │
 On atlas ▾             │ ── Limits ────────────────────────────────────────────────────────────────────────────────────
- Programs              │
+ Programs & apps       │
  Schedules             │ Calls per minute, each key                │ 60
  Scripts               │ 1 to 600
  Logs                  │

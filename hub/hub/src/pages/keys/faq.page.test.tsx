@@ -2,9 +2,9 @@
 // list); the New key drawer's realms and access Whys end with their answers (Edit renders the same KeyFields with the same
 // two props), and the made-share panel links to what to send. Inside a drawer the answer peeks over it (an overlay).
 import { describe, expect, it } from 'vitest';
-import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { answerLines } from '@kit/layouts/faq.testing';
 import kitStrings from '@kit/strings.en.json';
-import { openQuestions } from '@kit/layouts/faq.testkit';
 import { REALM_A } from './fixtures';
 import { links } from './links';
 import page from './page';
@@ -21,30 +21,33 @@ const peekOf = async () => {
 /** The peek holds the whole answer: every paragraph and list line, without the marks of the list and of the bold words. */
 const peeksAnswer = async (id: (typeof IDS)[number]) => {
   const peek = await peekOf();
-  for (const line of a(id).split('\n').filter(Boolean)) expect(peek).toHaveTextContent(line.replace(/^(- |\d\. )/, '').replace(/\*\*/g, ''));
+  for (const line of answerLines(a(id))) expect(peek).toHaveTextContent(line);
 };
 const listsAll = async () => {
-  // Each tab draws its own row, closed at first; opened, the questions stand closed under their headings.
-  await screen.findByRole('heading', { name: kitStrings['faq.title'] }, { timeout: 8000 });
-  openQuestions();
-  for (const id of IDS) expect(await screen.findByRole('button', { name: q(id) })).toHaveAttribute('aria-expanded', 'false');
+  // The head's "?" opens them; each question stands closed.
+  await userEvent.click(await screen.findByRole('button', { name: kitStrings['faq.title'] }, { timeout: 8000 }));
+  for (const id of IDS) {
+    const row = await screen.findByRole('button', { name: q(id) });
+    expect(row).toBeVisible();
+    expect(row).toHaveAttribute('aria-expanded', String(id === IDS[0]));
+  }
 };
 
 describe('keys questions', () => {
-  it('the API keys, SSH key and Shared access tabs each list the seven questions, closed, under "Questions"', async () => {
-    await renderPage(page, { realm: 'all' });
-    await listsAll();
-    await userEvent.click(await screen.findByRole('tab', { name: new RegExp(strings['tab.ssh']) }));
-    await listsAll();
-    await userEvent.click(await screen.findByRole('tab', { name: new RegExp(strings['tab.shared']) }));
-    await listsAll();
+  it('Keys, SSH keys and Shared access each hold the seven questions, closed, behind "Questions"', async () => {
+    for (const path of ['/keys', '/keys/ssh', '/keys/shared']) {
+      await renderPage(page, { realm: 'all', path });
+      await listsAll();
+      cleanup();
+    }
   }, 30000);
 
   it('New key: the realms Why ends with the realms answer, and the access Why with the rights answer', async () => {
     await renderPage(page, { realm: 'all' });
     await userEvent.click(await screen.findByRole('button', { name: strings['action.new'] }));
     const d = await screen.findByRole('dialog');
-    await userEvent.click(within(d).getByRole('button', { name: strings['nk.realmsMore'] }));
+    await userEvent.click(within(d).getByRole('radio', { name: new RegExp(`^${strings['nk.pick']}`) }));
+    await userEvent.click(await within(d).findByRole('button', { name: strings['nk.realmsMore'] }));
     await userEvent.click(within(d).getByRole('link', { name: q('realms') }));
     await peeksAnswer('realms');
     await userEvent.keyboard('{Escape}');

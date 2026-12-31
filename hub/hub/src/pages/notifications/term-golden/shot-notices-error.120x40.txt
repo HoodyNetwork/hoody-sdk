@@ -10,7 +10,7 @@
  Vault                 │  / Search                   Status ▾                               [↻ Refresh]  View options ▾
                        │
 On atlas ▾             │
- Programs              │  ✗ Notices about your servers
+ Programs & apps       │  ✗ Notices about your servers
  Schedules             │    The server had a problem. Try again in a moment.
  Scripts               │    [Try again]
  Logs                  │    ▸ Details

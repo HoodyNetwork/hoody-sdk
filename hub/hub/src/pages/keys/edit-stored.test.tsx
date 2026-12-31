@@ -14,6 +14,8 @@ import { catalogue, editDraft, editForm, heldLeaves, keptLeaves, keyMovedSince, 
 import { keyFacts } from "./parts/KeySummary";
 import page from "./page";
 import strings from "./strings.en.json";
+import { findRight, openLimits, realmIdField } from "./testForm";
+import { openKey } from "./testInsp";
 import type { RawToken, Tree } from "./types";
 
 const ID = "0123456789abcdef01234567";
@@ -31,27 +33,17 @@ const leaves = (tree: Tree | undefined, prefix = ""): string[] =>
     .sort();
 const openEdit = async (state = "default") => {
   await renderPage(page, { state });
-  await waitFor(async () => {
-    const row = screen.getByRole("row", { name: /ci-deploy/ });
-    if (row.getAttribute("aria-selected") !== "true") await userEvent.click(row);
-    expect(screen.getByRole("row", { name: /ci-deploy/ })).toHaveAttribute("aria-selected", "true");
-  }, { timeout: 10000, interval: 300 });
+  await openKey(/ci-deploy/);
   await userEvent.click(await screen.findByRole("button", { name: strings["act.editKey"] }));
   return screen.findByRole("dialog", { name: /^Edit / });
 };
 const save = (d: HTMLElement) => within(d).getByRole("button", { name: strings["ed.go"] });
-/** A right's box, its group opened when it is folded. */
-const box = async (d: HTMLElement, label: string) => {
-  let b = within(d).queryByRole("checkbox", { name: label });
-  if (!b)
-    for (const btn of within(d).queryAllByRole("button", { expanded: false }).filter((x) => !x.hasAttribute("aria-haspopup"))) {
-      await userEvent.click(btn);
-      b = within(d).queryByRole("checkbox", { name: label });
-      if (b) break;
-    }
-  if (!b) throw new Error(`no checkbox ${label}`);
-  return b;
+/** Edit folds the key's realms; the fold's line says which are set. */
+const openRealms = async (d: HTMLElement) => {
+  const fold = within(d).getByRole("button", { name: new RegExp(`^${strings["nk.works"]}`) });
+  if (fold.getAttribute("aria-expanded") !== "true") await userEvent.click(fold);
 };
+const box = findRight;
 const delegateBox = (d: HTMLElement) => within(d).getByRole("switch", { name: new RegExp(`^${strings["nk.delegate"]}`) });
 const pasteInto = async (el: HTMLElement, text: string) => {
   await userEvent.click(el);
@@ -198,6 +190,7 @@ describe("keys: Edit against the key as it is stored", () => {
   it("making keys taken away after Edit opened: Save sends nothing, the form shows the key as it is now, and Save again sends that", async () => {
     ci.permissions = withMake();
     const d = await openEdit();
+    await openLimits(d);
     expect(delegateBox(d)).toBeChecked();
     // Another session takes making keys away, and it lands.
     ci.permissions = ciPerms;
@@ -247,6 +240,7 @@ describe("keys: Edit against the key as it is stored", () => {
   it("a list read sent before the press does not answer the check: Save reads again on its own and sees the change", async () => {
     ci.permissions = withMake();
     const d = await openEdit();
+    await openLimits(d);
     expect(delegateBox(d)).toBeChecked();
     await userEvent.click(await box(d, "Create computers"));
     // A list read goes out while the key still makes keys, and is held on its way back.
@@ -269,7 +263,9 @@ describe("keys: Edit against the key as it is stored", () => {
 
   it("an id typed and not added, nothing else changed: Save reveals and refuses with the pending-realm error", async () => {
     const d = await openEdit();
-    await pasteInto(within(d).getByLabelText(strings["nk.add"]), ID);
+    await openRealms(d);
+    await userEvent.click(within(d).getByRole("button", { name: strings["nk.add"] }));
+    await pasteInto(realmIdField(d), ID);
     await userEvent.click(save(d));
     expect(await within(d).findByText(strings["e.realmDraft.pending"])).toBeInTheDocument();
     expect(sent.edit).toBe(0);
@@ -277,17 +273,19 @@ describe("keys: Edit against the key as it is stored", () => {
 
   it("a realm ticked and an id typed, then the name changed: Save still stops with the pending-realm error", async () => {
     const d = await openEdit();
-    const acme = within(d).getAllByText("Acme client").find((x) => x.closest("[role=option],label,[role=checkbox],[role=row]"));
+    await openRealms(d);
+    const acme =within(d).getAllByText("Acme client").find((x) => x.closest("[role=option],label,[role=checkbox],[role=row]"));
     if (!acme) throw new Error("no Acme client in the picker");
     await userEvent.click(acme);
-    await pasteInto(within(d).getByLabelText(strings["nk.add"]), ID);
+    await userEvent.click(within(d).getByRole("button", { name: strings["nk.add"] }));
+    await pasteInto(realmIdField(d), ID);
     await userEvent.type(within(d).getByLabelText(strings["nk.name"]), "-2");
     await userEvent.click(save(d));
     expect(await within(d).findByText(strings["e.realmDraft.pending"])).toBeInTheDocument();
     expect(sent.edit).toBe(0);
   }, 40000);
 
-  it("New key: a realm ticked and an id typed: footer meta says to add or clear it and Create sends nothing", async () => {
+  it("New key: a realm ticked and an id typed: the foot says to add or clear it and Create sends nothing", async () => {
     await renderPage(page);
     act(() => setRealm("global"));
     await screen.findByText("ci-deploy");
@@ -297,8 +295,10 @@ describe("keys: Edit against the key as it is stored", () => {
     await userEvent.click(within(d).getByRole("radio", { name: new RegExp(strings["nk.pick"]) }));
     const list = await within(d).findByRole("group", { name: strings["nk.pickList"] });
     await userEvent.click(within(list).getByRole("checkbox", { name: /Acme client/ }));
-    await waitFor(() => expect(footer(d)).toMatch(/Acme client/));
-    await pasteInto(within(d).getByLabelText(strings["nk.add"]), ID);
+    // The choice is said where it is made; the foot does not repeat it.
+    await waitFor(() => expect(within(list).getByRole("checkbox", { name: /Acme client/ })).toBeChecked());
+    await userEvent.click(within(d).getByRole("button", { name: strings["nk.add"] }));
+    await pasteInto(realmIdField(d), ID);
     await waitFor(() => expect(footer(d)).toContain(strings["e.realmDraft.pending"]));
     await userEvent.click(within(d).getByRole("button", { name: strings["nk.go"] }));
     expect(sent.create).toBe(0);

@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { renderPage, screen, userEvent, within } from '@app/testing';
 import { answers, reply } from '@core';
 import type * as Kit from '@kit';
+import pathWords from '@kit/path/path.strings.en.json';
 import type * as Fixtures from './fixtures';
 import page from './page';
 import { rootRoute } from './routes';
@@ -45,7 +46,9 @@ const table = async (side?: string) => within(await pane(side)).findByRole('tabl
 /** Put on Board in a pane's More menu (one pane: in the page's header, `side` left out): the menu is that pane's, so the item is plain "Put on Board". */
 async function barPut(side?: string) {
   await table(side);
-  await userEvent.click((side ? within(await pane(side)) : screen).getByRole('button', { name: new RegExp(`^${strings['action.more']}(?! actions)`) }));
+  // Two folders share the head's menu: it is about the one in use, so a press into a pane comes first.
+  if (side) await userEvent.click(within(await pane(side)).getByRole('searchbox'));
+  await userEvent.click(screen.getByRole('button', { name: new RegExp(`^${strings['action.more']}(?! actions)`) }));
   await userEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: 'Put on Board' }));
 }
 async function menuOf(name: RegExp, side?: string) {
@@ -65,7 +68,7 @@ describe('Files: Put on Board for one folder or file', () => {
     await renderPage(page, { path: at('/home/ada') });
     const menu = await menuOf(/\bprojects\b/);
     expect(S.went).toEqual([]);
-    await userEvent.click(within(menu).getByRole('menuitem', { name: 'Put on Board' }));
+    await userEvent.click(within(menu).getByRole('menuitem', { name: pathWords.board }));
     expect(added()).toEqual({ add: 'files-1', open: 'folder', at: '/home/ada/projects', cid: ATLAS });
   });
 
@@ -73,18 +76,27 @@ describe('Files: Put on Board for one folder or file', () => {
     S.went = [];
     await renderPage(page, { path: at('/home/ada') });
     const menu = await menuOf(/notes\.txt/);
-    await userEvent.click(within(menu).getByRole('menuitem', { name: 'Put on Board' }));
+    await userEvent.click(within(menu).getByRole('menuitem', { name: pathWords.board }));
     expect(added()).toEqual({ add: 'files-1', open: 'editor', at: '/home/ada/notes.txt', cid: ATLAS });
+  });
+
+  it('a PDF, which no tile can show, puts its folder there and says so', async () => {
+    S.went = [];
+    await renderPage(page, { path: at('/home/ada') });
+    const menu = await menuOf(/report\.pdf/);
+    expect(menu).toHaveTextContent(pathWords['board.folder.is']);
+    await userEvent.click(within(menu).getByRole('menuitem', { name: pathWords['board.folder'] }));
+    expect(added()).toEqual({ add: 'files-1', open: 'folder', at: '/home/ada', cid: ATLAS });
   });
 
   it('a name with a control character, or one the listing could not read, offers no Put on Board', async () => {
     S.went = [];
-    await renderPage(page, { path: at('/home/ada') });
+    await renderPage(page, { path: at('/home/ada'), state: 'many' });
     let menu = await menuOf(/bell/);
-    expect(within(menu).queryByRole('menuitem', { name: 'Put on Board' })).toBeNull();
+    expect(within(menu).queryByRole('menuitem', { name: pathWords.board })).toBeNull();
     await userEvent.keyboard('{Escape}');
     menu = await menuOf(/caf/);
-    expect(within(menu).queryByRole('menuitem', { name: 'Put on Board' })).toBeNull();
+    expect(within(menu).queryByRole('menuitem', { name: pathWords.board })).toBeNull();
     expect(S.went).toEqual([]);
   });
 
@@ -101,7 +113,7 @@ describe('Files: Put on Board for one folder or file', () => {
     S.went = [];
     await renderPage(page, { path: at('/') });
     const menu = await menuOf(/\bsrv\b/);
-    await userEvent.click(within(menu).getByRole('menuitem', { name: 'Put on Board' }));
+    await userEvent.click(within(menu).getByRole('menuitem', { name: pathWords.board }));
     expect(added()).toEqual({ add: 'files-1', open: 'folder', at: '/srv', cid: ATLAS });
     S.went = [];
     await userEvent.keyboard('{Escape}');
@@ -114,7 +126,7 @@ describe('Files: Put on Board for one folder or file', () => {
     await renderPage(page, { path: at('/'), state: 'rootFile' });
     const menu = await menuOf(/readme\.txt/);
     expect(S.went).toEqual([]);
-    await userEvent.click(within(menu).getByRole('menuitem', { name: 'Put on Board' }));
+    await userEvent.click(within(menu).getByRole('menuitem', { name: pathWords.board }));
     expect(added()).toEqual({ add: 'files-1', open: 'editor', at: '/readme.txt', cid: ATLAS });
   });
 
@@ -123,7 +135,7 @@ describe('Files: Put on Board for one folder or file', () => {
     await renderPage(page, { path: '/files?a=atlas.00a1&ap=%2Fsrv&b=atlas.00a1&bp=%2Fsrv' });
     const right = strings['pane.b'];
     const menu = await menuOf(/\bmedia\b/, right);
-    await userEvent.click(within(menu).getByRole('menuitem', { name: 'Put on Board' }));
+    await userEvent.click(within(menu).getByRole('menuitem', { name: pathWords.board }));
     expect(added()).toEqual({ add: 'files-1', open: 'folder', at: '/srv/media', cid: ATLAS });
   });
 
@@ -131,22 +143,22 @@ describe('Files: Put on Board for one folder or file', () => {
     S.went = [];
     await renderPage(page, { path: at('/srv/a/b/c/d/e/f/g') });
     const menu = await menuOf(/\bh\b/);
-    expect(within(menu).queryByRole('menuitem', { name: 'Put on Board' })).toBeNull();
+    expect(within(menu).queryByRole('menuitem', { name: pathWords.board })).toBeNull();
     await userEvent.keyboard('{Escape}');
     expect(S.went).toEqual([]);
   });
 
   it('a folder whose name holds % offers no Put on Board', async () => {
     S.went = [];
-    await renderPage(page, { path: at('/home/ada') });
+    await renderPage(page, { path: at('/home/ada'), state: 'many' });
     const menu = await menuOf(/odd%dir/);
-    expect(within(menu).queryByRole('menuitem', { name: 'Put on Board' })).toBeNull();
+    expect(within(menu).queryByRole('menuitem', { name: pathWords.board })).toBeNull();
     expect(S.went).toEqual([]);
   });
 
   it("the right pane's bar puts the right pane's folder, once", async () => {
     S.went = [];
-    await renderPage(page, { path: '/files?a=atlas.00a1&ap=%2Fsrv&b=atlas.00a1&bp=%2Fsrv%2Fapp' });
+    await renderPage(page, { path: '/files?a=atlas.00a1&ap=%2Fsrv&panes=two&b=atlas.00a1&bp=%2Fsrv%2Fapp' });
     const right = strings['pane.b'];
     await table(right);
     expect(S.went).toEqual([]);

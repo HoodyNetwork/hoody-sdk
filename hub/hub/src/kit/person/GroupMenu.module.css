@@ -1,0 +1,365 @@
+/* A menu in named groups (GroupMenu.tsx). Its head is a window's head in small: the planet in ink on the window's ground. */
+.head {
+  position: relative;
+  z-index: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-block-size: 88px;
+  padding: var(--sp-3) var(--sp-4);
+  overflow: hidden;
+  background: var(--bar-bg);
+  border-block-end: var(--bw) solid var(--pop-sep);
+}
+
+.planet {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-end: 0;
+  z-index: var(--z-thumb);
+  inline-size: 300px;
+  block-size: 112px;
+  background: url("../overlays/ink/planet-light.webp") right bottom / 300px 112px no-repeat;
+  image-rendering: pixelated;
+  mask-image: linear-gradient(90deg, transparent 28%, currentcolor 44%);
+}
+
+:global(:root[data-hx-theme="dark"]) .planet {
+  background-image: url("../overlays/ink/planet-dark.webp");
+}
+
+.planet:dir(rtl) {
+  scale: -1 1;
+}
+
+.who {
+  display: grid;
+  gap: var(--sp-half);
+  min-inline-size: 0;
+}
+
+.name {
+  overflow-wrap: anywhere;
+  font: var(--t-heading);
+}
+
+.detail {
+  overflow-wrap: anywhere;
+  color: var(--hx-muted-text);
+  font: var(--t-small);
+}
+
+/* Two columns, both beginning with a heading on the same line. The first group and the last two go across both. A fine line stands
+   between two groups; a heading has clearly more room above it than under it, so it belongs to the rows it names. */
+.menu {
+  columns: 2;
+  column-gap: var(--sp-6);
+  column-rule: var(--bw) solid var(--pop-sep);
+  padding: 0 var(--sp-3);
+  outline: none;
+}
+
+.pair,
+.line,
+.foot {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--sp-6);
+  column-span: all;
+  margin-inline: calc(-1 * var(--sp-3));
+  padding: 0 var(--sp-3) var(--sp-2);
+}
+
+.pair {
+  border-block-end: var(--bw) solid var(--pop-sep);
+}
+
+.line,
+.foot {
+  margin-block-start: var(--sp-2);
+  border-block-start: var(--bw) solid var(--pop-sep);
+}
+
+/* From the line between the columns to the menu's edge. */
+.rows:has(> .heading) {
+  margin-block-start: var(--sp-2);
+  margin-inline: calc(-1 * var(--sp-3));
+  padding-inline: var(--sp-3);
+  border-block-start: var(--bw) solid var(--pop-sep);
+}
+
+/* Four in a line, the third under the start of the right column. */
+.line {
+  --quarter: calc(25% - var(--sp-6) / 4);
+
+  grid-template-columns: var(--quarter) calc(var(--quarter) + var(--sp-6)) var(--quarter) var(--quarter);
+  column-gap: 0;
+}
+
+/* The arrow stands right after its word. */
+.line .end {
+  margin-inline-start: 0;
+}
+
+.foot {
+  margin-block-start: 0;
+  padding-block-start: var(--sp-2);
+}
+
+@media (width >= 768px) {
+  .rows.second {
+    margin-block-start: 0;
+    border-block-start: 0;
+    break-before: column;
+  }
+}
+
+/* The one kind of heading: in ink and bold, where the rows are plain. */
+.heading {
+  padding: var(--sp-4) var(--sp-2) var(--sp-1);
+  color: var(--hx-ink);
+  font: var(--t-small);
+  font-weight: var(--fw-bold);
+  break-after: avoid;
+}
+
+.pair > .heading,
+.tiles > .heading,
+.line > .heading {
+  grid-column: 1 / -1;
+}
+
+.tiles,
+.pictures {
+  display: grid;
+  gap: var(--sp-1);
+  break-inside: avoid;
+}
+
+.tiles {
+  grid-template-columns: repeat(3, minmax(min-content, 1fr));
+  padding: 0 var(--sp-2) var(--sp-2);
+}
+
+/* Over the tiles' own edge, with the grid's gap under it. */
+.tiles > .heading {
+  padding-inline: 0;
+}
+
+.pictures {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sp-2);
+  padding: var(--sp-half) var(--sp-2) var(--sp-3);
+}
+
+.item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+  min-block-size: max(36px, var(--touch-min));
+  padding: var(--sp-half) var(--sp-2);
+  border-radius: var(--r-1);
+  color: var(--hx-ink);
+  text-decoration: none;
+  break-inside: avoid;
+  cursor: pointer;
+  outline: none;
+}
+
+.item > svg {
+  flex: none;
+}
+
+/* The one row drawn as a button: at the end of the last line. */
+.save {
+  grid-column: 2;
+  justify-self: end;
+  padding-inline: var(--sp-3);
+  border: var(--bw) solid var(--hx-line);
+}
+
+.item[data-focused] {
+  background: var(--menu-hover);
+}
+
+/* The yellow mark of the row one is on, as in every menu (overlays/Menu.module.css). */
+.item[data-focused]::before { position: absolute; inset-block: var(--sp-2); inset-inline-start: 0; inline-size: 3px; background: var(--hx-acc); content: ""; }
+
+.item[data-focus-visible],
+.look[data-focus-visible] {
+  box-shadow: var(--focus-ring-inset);
+}
+
+.item[data-disabled] {
+  color: var(--hx-faint);
+  cursor: default;
+}
+
+.word {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.end,
+.value,
+.count {
+  margin-inline-start: auto;
+}
+
+.value {
+  color: var(--hx-muted-text);
+  font: var(--t-small);
+}
+
+.count {
+  color: var(--hx-muted-text);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.flag {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  inline-size: var(--icon-md);
+}
+
+/* A word is never broken in its middle: the tile with the longest one takes the room. */
+.tile {
+  gap: var(--sp-1);
+  justify-content: center;
+  padding-inline: var(--sp-1);
+  border: var(--bw) solid var(--hx-line);
+}
+
+.tile .word {
+  overflow-wrap: normal;
+}
+
+.tile[data-selected] {
+  border-color: var(--hx-ink);
+  background: var(--hx-selected);
+  font-weight: var(--fw-semibold);
+}
+
+.look {
+  position: relative;
+  display: grid;
+  align-items: center;
+  min-inline-size: 0;
+  min-block-size: var(--touch-min);
+  border-radius: var(--r-swatch);
+  cursor: pointer;
+  outline: none;
+}
+
+.look[data-selected] {
+  outline: var(--bw-2) solid var(--hx-selected-bar);
+  outline-offset: var(--bw);
+}
+
+/* Its name, under the picture the pointer or the keys are on. */
+.lookName {
+  position: absolute;
+  inset-block-start: calc(100% + var(--sp-1));
+  inset-inline-start: 50%;
+  z-index: var(--z-raised);
+  translate: -50%;
+  padding: var(--sp-half) var(--sp-2);
+  border-radius: var(--r-1);
+  background: var(--hx-ink);
+  color: var(--hx-on-ink);
+  font: var(--t-small);
+  white-space: nowrap;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.lookName:dir(rtl) {
+  translate: 50%;
+}
+
+/* A long name at either end stays inside the menu. */
+.look:first-child .lookName {
+  inset-inline-start: 0;
+  translate: none;
+}
+
+.look:last-child .lookName {
+  inset-inline: auto 0;
+  translate: none;
+}
+
+.look[data-hovered] .lookName,
+.pictures.pictures:not([data-pointed]) .look[data-focused] .lookName {
+  visibility: visible;
+}
+
+.look[data-focused]:not([data-selected]) {
+  outline: var(--bw) solid var(--hx-line-strong);
+  outline-offset: var(--bw);
+}
+
+/* A line of its own under the menu: beside its last rows there is not always room. */
+.parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+  padding: var(--sp-2) var(--sp-3);
+  border-block-start: var(--bw) solid var(--pop-sep);
+}
+
+.parts:not(:has(button, a)) {
+  display: none;
+}
+
+/* A phone: one column, the short rows two in a line; the head's words stand clear of the planet. */
+@media (width < 768px) {
+  .planet {
+    mask-image: linear-gradient(90deg, transparent 58%, currentcolor 70%);
+  }
+
+  .item kbd {
+    display: none;
+  }
+
+  /* The button keeps its words on one line; the row beside it gives way. */
+  .foot.withButton {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .save .word {
+    white-space: nowrap;
+  }
+
+  .menu {
+    columns: auto;
+    padding-inline: var(--sp-2);
+  }
+
+  .pair,
+  .line,
+  .rows:has(> .heading) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--sp-1);
+  }
+
+  /* A third row alone in its line has the whole width, for the long word it is in some languages. */
+  .rows > .heading,
+  .pair > :nth-child(4) {
+    grid-column: 1 / -1;
+  }
+
+  /* The line between two groups goes from edge to edge. */
+  .pair,
+  .line,
+  .foot,
+  .rows:has(> .heading) {
+    margin-inline: calc(-1 * var(--sp-2));
+    padding-inline: var(--sp-2);
+  }
+}

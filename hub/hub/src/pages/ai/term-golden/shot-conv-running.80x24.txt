@@ -1,6 +1,6 @@
  ≡  ▐━┓ HOODY  AI   ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]
- [Back to chats] Fix the failing checkout tests       ● Needs you [⋯] [Details]
- atlas · Personal  /home/ada/projects/shop
+ [Back to chats] Fix the failing sign-up tests        ● Needs you [⋯] [Details]
+ atlas · Personal  /home/ada/projects/my-app
  [Hoody Free ▂▄___]
 ────────────────────────────────────────────────────────────────────────────────
 
@@ -8,7 +8,7 @@
  ▸ 1 step ◌ Running
                                                                                ▄
  ┌─ ! Needs you ─────────────────────────────────────────────────────────────┐ █
- │  Allow this action on atlas?  Run a command (Can change files)            │ █
+ │  Allow this action on atlas?  Run a command (High risk)                   │ █
  │                                                                           │ █
  │ Shell [copy]                                                              │ ▀
  │  npm install chart.js                                                     │

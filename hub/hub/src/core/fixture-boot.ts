@@ -16,15 +16,18 @@ import { projectReadyTheme } from './hubReadyTheme';
 import { parseRealmCap, REALM_CAP_FIELD } from './realmLimit';
 import { hostEnv, localStore } from './host-env';
 import { bump, setIdentity } from './ctx';
+import { resetVersions } from './newVersion';
 import { resetComputer } from './computer';
 import { resetNotifications } from './notifications';
 import { resetMailSummary } from './mail-summary';
+import { resetReportsSeen } from './botReports';
 import { resetAnnouncements } from './announcements';
 import { resetOtp } from './otp';
 import { resetPrefs } from './prefs';
 import { hookPurge, PALETTE, realmsRoute, resetRealm, seedForFixtures, type RealmColor } from './realm';
 import { registryEntry } from './registry';
 import { resetSetup } from './setup';
+import { resetShutOut } from './shut-out';
 import { resetToken, seedCapsForFixtures } from './token';
 import { answers, FIXTURE_REALM, fixturesAllowed, reply, startFixtureMode, type FixtureOptions, type FixtureRule, type FixtureTransport } from './transport';
 import { defineRoute } from './routes';
@@ -66,7 +69,7 @@ function clearRegistered(): void {
 /** A page's fixture world with these realms (a long realm list, a realm picker's cap): the realm list core is booted
  *  with, its names (the world's, then `aliases`), and the list and alias reads for a later refresh. Put the rules in a
  *  page fixture state's rule list; the route stays core's own. */
-interface RealmsSpec { readonly ids: readonly string[]; readonly aliases: Readonly<Record<string, string>> }
+interface RealmsSpec { readonly ids: readonly string[]; readonly aliases: Readonly<Record<string, string>>; readonly usage?: Readonly<Record<string, { computers: number }>> }
 const realmsMarker = defineRoute<unknown>({ method: 'GET', path: '/__fixture/realms', scope: 'base' });
 const realmSpecs = new WeakMap<FixtureRule, RealmsSpec>();
 /** Builds the realm list used by preview sessions. */
@@ -79,6 +82,14 @@ export function realmsFixture(ids: readonly string[], aliases: Readonly<Record<s
     reply(realmsRoute, answers.ok({ data: { realm_ids: [...spec.ids], usage: usageOf(spec.ids) } })),
     aliasesReply(spec.aliases),
   ];
+}
+/** The world's own realms with these counts of computers (a realm left out: not known), for a state whose computers stand in
+ *  other realms than the world's. Names and colours stay the world's. */
+export function realmUsageFixture(usage: Readonly<Record<string, { computers: number }>>): FixtureRule[] {
+  const ids = fixtureWorld.realms.map((r) => r.id);
+  const marker = reply(realmsMarker, { status: 404, body: {} }, { when: () => false });
+  realmSpecs.set(marker, Object.freeze({ ids, aliases: worldAliases(), usage }));
+  return [marker, reply(realmsRoute, answers.ok({ data: { realm_ids: ids, usage } }))];
 }
 function usageOf(ids: readonly string[]): Record<string, { computers: number }> {
   const used = worldUsage();
@@ -105,7 +116,7 @@ export function bootFixtureCore(o: FixtureBootOptions = {}): FixtureTransport {
   // Before anything is cleared: on a live page this refuses and touches nothing.
   if (!fixturesAllowed()) throw new Error('FIXTURES_REFUSED: fixture mode on a live page');
   bump('fixture-boot');
-  resetRealm(); resetPrefs(); resetToken(); resetSetup(); resetOtp(); resetComputer(); resetNotifications(); resetMailSummary(); resetAnnouncements();
+  resetRealm(); resetPrefs(); resetToken(); resetSetup(); resetOtp(); resetComputer(); resetVersions(); resetNotifications(); resetMailSummary(); resetAnnouncements(); resetReportsSeen(); resetShutOut();
   if (!o.keepStorage) clearRegistered();
   for (const [k, v] of Object.entries(o.storage ?? {})) { try { localStore().setItem(k, v); } catch { /* storage unavailable */ } }
   const { rules, coreState, storage: _s, keepStorage: _k, ...rest } = o;
@@ -119,7 +130,7 @@ export function bootFixtureCore(o: FixtureBootOptions = {}): FixtureTransport {
   const realms = (rules ?? []).map((r) => realmSpecs.get(r)).find((x) => x !== undefined);
   seedForFixtures({
     list: realms ? [...realms.ids] : W.realms.map((r) => r.id),
-    usage: realms ? usageOf(realms.ids) : Object.fromEntries(W.realms.map((r) => [r.id, { computers: W.computers.filter((c) => c.realm_ids.includes(r.id)).length }])),
+    usage: realms ? { ...(realms.usage ?? usageOf(realms.ids)) } : Object.fromEntries(W.realms.map((r) => [r.id, { computers: W.computers.filter((c) => c.realm_ids.includes(r.id)).length }])),
     aliases: realms ? { ...realms.aliases } : Object.fromEntries(W.realms.map((r) => [r.id, r.name])),
     // The world's tints; a realmsFixture's other realms take the palette in turn (a long list reads as many realms).
     colors: {
@@ -129,7 +140,7 @@ export function bootFixtureCore(o: FixtureBootOptions = {}): FixtureTransport {
     // Dev and shots: the Realm limit `?realmcap=` names (none without it).
     cap: realms ? null : parseRealmCap({ [REALM_CAP_FIELD]: fixtureRealmCap() }),
   });
-  setIdentity({ id: W.account.id, username: W.account.username, email: W.account.email, banned: false });
+  setIdentity({ id: W.account.id, username: W.account.username, alias: W.account.name, email: W.account.email, banned: false });
   // The account's ready-made theme the address asks for (`?ready-theme=`, fixtures.ts), projected as live's boot
   // projects its /auth/me answer (lifecycle.ts): this boot sets the identity itself and reads no /auth/me. Without
   // the parameter nothing is projected, so every other fixture page boots as before.

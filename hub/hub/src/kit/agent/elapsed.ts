@@ -3,6 +3,8 @@
 import { useStrings } from '../strings';
 import strings from './SessionView.strings.en.json';
 
+export { useRunNow } from '../useNow';
+
 /** A running time as the step rows write theirs: seconds, then minutes and seconds, then hours and minutes, then days. */
 export function useElapsedWords(): (ms: number) => string {
   const t = useStrings(strings);

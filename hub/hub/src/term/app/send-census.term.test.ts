@@ -66,8 +66,9 @@ const SITES: Record<string, { has: Record<string, number>; family: string }> = {
   'core/upload.worker.ts': { has: { 'raw fetch': 1 }, family: 'the upload worker\'s own send: web only' },
   'core/boot-token.ts': { has: { 'script tag': 1 }, family: 'the web\'s boot-token producer script: web only (the terminal needs its own producer)' },
   'pages/api/logic.ts': { has: { 'raw fetch': 1 }, family: 'not a send: the text of a code sample the API page shows' },
+  'shell/preload.ts': { has: { 'raw fetch': 1 }, family: 'the web shell\'s read ahead of the Hub\'s own page files, from the file map in the page; a terminal has no such map and asks for none' },
   'shell/staleChunk.ts': { has: { 'raw fetch': 1 }, family: 'the web shell\'s stale-bundle check: web only' },
-  'kit/gallery/view.tsx': { has: { 'raw fetch': 1 }, family: 'the kit gallery: fixtures mode only' },
+  'kit/agent/exportHost.ts': { has: { worker: 1 }, family: 'the worker that writes a chat\'s export: only the Hub\'s own script file is loaded, the worker asks for nothing; web only (exportHost.term.ts has none)' },
   'kit/agent/live/rules.ts': { has: { 'raw fetch': 1 }, family: 'not a send: a name pattern that tells a web tool by its name' },
   'kit/agent/live/eval/run.ts': { has: { 'raw fetch': 1 }, family: 'the living line\'s own test tool, started by hand from a shell: no Hub, web or terminal, loads it' },
   'standalone/device.ts': { has: { 'raw fetch': 1 }, family: 'the one-file Hub\'s device-flow sign-in to the chosen Hoody: standalone web only' },
@@ -107,12 +108,12 @@ test('every send site is listed', () => {
 });
 
 test('the live entry reaches listed sites only', () => {
-  const reach = [...closureOf([path.join(SRC, 'term', 'entry.live.ts')])].map((f) => path.relative(SRC, f)).filter((f) => !f.startsWith('..') && !skip(f));
+  const reach = [...closureOf([path.join(SRC, 'term', 'entry.live.ts')])].map((f) => path.relative(SRC, f)).filter((f) => /\.tsx?$/.test(f) && !f.startsWith('..') && !skip(f)); // code only: a sample chat's text may quote a call
   expect(reach.length).toBeGreaterThan(100);
   const withSends = reach.filter((f) => Object.keys(found(path.join(SRC, f))).length > 0).sort();
   for (const f of withSends) expect(Object.keys(SITES), f).toContain(f);
   // What the terminal's own send policy must cover: every reached site whose family is a leg.
-  expect(withSends).toEqual(['core/api.ts', 'core/boot-token.ts', 'core/computer-login.ts', 'core/kit-io.ts', 'core/kit.ts', 'core/origin.ts', 'core/query.ts', 'core/realm.ts', 'core/token.ts', 'core/transport.ts', 'shell/staleChunk.ts', 'term/app/boot.live.ts', 'term/app/cli-client.ts', 'term/app/cli-http.ts', 'term/app/live-wire.ts', 'term/env/client-shared.ts', 'term/host-types.ts']);
+  expect(withSends).toEqual(['core/api.ts', 'core/boot-token.ts', 'core/computer-login.ts', 'core/kit-io.ts', 'core/kit.ts', 'core/origin.ts', 'core/query.ts', 'core/realm.ts', 'core/token.ts', 'core/transport.ts', 'shell/preload.ts', 'shell/staleChunk.ts', 'term/app/boot.live.ts', 'term/app/cli-client.ts', 'term/app/cli-http.ts', 'term/app/live-wire.ts', 'term/env/client-shared.ts', 'term/host-types.ts']);
 });
 
 test('entry.live wires the boot', () => {

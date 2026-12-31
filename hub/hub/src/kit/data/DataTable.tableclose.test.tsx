@@ -117,8 +117,10 @@ describe('DataTable: the slanted close', () => {
     const here = dirname(fileURLToPath(import.meta.url));
     const css = readFileSync(join(here, 'DataTable.module.css'), 'utf8');
     // One selector of the list: anything but a brace or a top-level comma (a comma inside :not(…) belongs to its selector).
-    const clear = /((?:\.wrap\[data-table-cut\](?:[^{,(]|\([^)]*\))*,\s*)*\.wrap\[data-table-cut\](?:[^{,(]|\([^)]*\))*)\{\s*padding-inline-end: var\(--table-cut-clear\);/.exec(css)?.[1] ?? '';
+    const clear = /((?:\.wrap\[data-table-cut\](?:[^{,(]|\([^)]*\))*,\s*)*\.wrap\[data-table-cut\](?:[^{,(]|\([^)]*\))*)\{\s*padding-inline-end: max\(var\(--sp-1\), var\(--table-cut-clear\)\);/.exec(css)?.[1] ?? '';
     for (const sel of ['> .footer', '.tr > .tdActions', '.list .tr > .listCell', '.groupNoteRow > td', '.groupRow.groupRowEnd > td']) expect(clear, sel).toContain(sel);
+    // The toolbar's last button ends on the line of the ⋯ below it.
+    expect(css).toMatch(/\.wrap\[data-table-cut\] \.toolbar,\n\.wrap\[data-table-cut\] \.toolbar\.toolbarStacked \{\s*padding-inline-end: var\(--table-cut-clear\);/);
     const edge = readFileSync(join(here, '../layouts/CardEdge.module.css'), 'utf8');
     const forced = /@media \(forced-colors: active\) \{([\s\S]*?)\n\}/.exec(edge)?.[1] ?? '';
     // Rounded by the look's own corner only: the card radius Fresh sets apart from --r-0 is dropped with the clip.

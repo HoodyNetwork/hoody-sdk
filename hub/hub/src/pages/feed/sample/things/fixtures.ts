@@ -15,7 +15,8 @@ header{display:flex;gap:28px;align-items:center;padding:22px 48px;border-bottom:
 main{padding:36px 48px;display:grid;gap:28px}h1{font-size:46px;line-height:1.1;letter-spacing:-1px}.big{font-size:58px;font-weight:700;letter-spacing:-2px}
 pre{font:17px/1.7 ui-monospace,monospace;padding:22px 26px;border-radius:10px;white-space:pre-wrap}.dark{background:#15181c;color:#e8eaed}.light{background:#f2f3f5;color:#15181c}
 .cmd{display:flex;justify-content:space-between;border:1px solid #cfd3d8;border-radius:8px;padding:14px 18px;font:17px ui-monospace,monospace}.cmd i{font-style:normal;color:#1f5fbf}p{color:#5b636e}.mid{text-align:center;justify-items:center}
-.row{display:flex;gap:24px;align-items:baseline;padding:16px 0;border-top:1px solid #e3e5e8}.row b{min-width:130px}.row span{color:#5b636e;margin-left:auto}.cols{display:grid;grid-template-columns:230px 1fr;gap:48px}nav{display:grid;gap:12px;align-content:start;color:#5b636e}nav b{color:#1f5fbf}.find{border:1px solid #cfd3d8;border-radius:8px;padding:12px 16px;color:#8a919b}h2{font-size:28px}`;
+.row{display:flex;gap:24px;align-items:baseline;padding:16px 0;border-top:1px solid #e3e5e8}.row b{min-width:130px}.row span{color:#5b636e;margin-left:auto}.cols{display:grid;grid-template-columns:230px 1fr;gap:48px}nav{display:grid;gap:12px;align-content:start;color:#5b636e}nav b{color:#1f5fbf}.find{border:1px solid #cfd3d8;border-radius:8px;padding:12px 16px;color:#8a919b}h2{font-size:28px}
+@media (prefers-color-scheme:dark){body{color:#e8eaed;background:#1b1f24}header{border-color:#363c44;color:#a9b0ba}header b{color:#fff}.dark{background:#0e1013}.light{background:#262b31;color:#e8eaed}.cmd,.find{border-color:#4a515b}.cmd i,nav b{color:#7db0ff}p,nav,.row span,.find{color:#a9b0ba}.row{border-color:#363c44}}`;
 const HEAD = '<header><b>my-cli</b><span>Docs</span><span>Price</span><span>GitHub</span></header>';
 const html = (body: string, more = ''): string => `<title>my-cli</title><style>${STYLE}${more}</style>${body}`;
 
@@ -36,7 +37,7 @@ export const demoOf = (demo: Page['demo']): Look => ({ kind: 'page', text: html(
 
 const row = (name: string, what: string, end = ''): string => `<div class="row"><b>${name}</b>${what}${end ? `<span>${end}</span>` : ''}</div>`;
 export const versionsHtml = (): string => html(`${HEAD}<main><h1>All versions</h1><div>${row('1.4.2', 'An error text that says what to do', 'November')}${row('1.4.0', 'my-cli env keeps your settings', 'October')}${row('1.3.0', 'deploy takes a folder', 'August')}${row('1.2.0', 'Logs of the last hour', 'May')}${row('1.0.0', 'The first one', 'January')}</div></main>`);
-export const statusHtml = (): string => html(`${HEAD}<main><h1>Online now</h1><div>${row('my-app', 'https://my-app.example', '2 hours ago')}${row('shop', 'https://shop.example', 'yesterday')}${row('blog', 'https://blog.example', '12 December')}</div><p>my-cli open leads to each of them.</p></main>`);
+export const statusHtml = (): string => html(`${HEAD}<main><h1>Online now</h1><div>${row('my-app', 'https://my-app.example', '2 hours ago')}${row('demo', 'https://demo.example', 'yesterday')}${row('blog', 'https://blog.example', '12 December')}</div><p>my-cli open leads to each of them.</p></main>`);
 /** `find`: how somebody finds a page in them. */
 export const docsHtml = (first: string, find: 'search' | 'list' | 'both'): string => {
   const list = `<nav>${find === 'list' ? '' : '<div class="find">Search the docs</div>'}${find === 'search' ? '' : `<b>${first}</b><div>Go back a version</div><div>Own addresses</div><div>Settings</div><div>Errors</div><div>All commands</div>`}</nav>`;

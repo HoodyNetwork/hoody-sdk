@@ -127,6 +127,12 @@ export function classifyRuntime(info: RawRuntime | null | undefined): RuntimeInf
   };
 }
 
+/** Whether a web address opens port n: what listens there says it; with nothing there, its number. */
+export function webPort(n: number, listeners: readonly Listener[] | undefined): boolean {
+  const l = listeners?.find((x) => x.port === n);
+  return l ? l.kind === 'web' : !NOT_WEB.has(n);
+}
+
 export type PortListening = 'web' | 'local' | 'other' | 'system' | 'none';
 
 /** What port n is on a computer, by its listeners. A system port is Hoody's own (never the person's site). */

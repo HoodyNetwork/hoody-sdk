@@ -2,16 +2,106 @@
   container-type: inline-size;
   block-size: 100%;
   overflow: auto;
+  /* The bar's room is kept, as in the shell's content area: the cards end on the same edge as on every page. */
+  scrollbar-gutter: stable;
 }
 
 .column {
   inline-size: min(100%, 1280px);
   margin-inline: auto;
-  padding: var(--sp-3) var(--pad-page);
+  padding: var(--sp-4) var(--pad-page) var(--sp-9);
+}
+
+/* 28 px between the page's parts, as on every page (kit/look). */
+.parts {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
 }
 
 .frame {
   container: arrival / inline-size;
+}
+
+/* The first tasks: wide enough for their whole names ("Find Terminal on your computer" is cut at 270px). */
+.tasks > ul {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+}
+
+.tasks > ul > li { flex-basis: min(100%, 300px); }
+
+/* The tour's four topics stand two by two, one under the other on a phone: never one alone in a row. */
+.tasks.topics > ul { grid-template-columns: repeat(auto-fill, minmax(max(min(100%, 300px), 34%), 1fr)); gap: var(--sp-2); }
+
+.frame > .hero[data-art="path"] {
+  row-gap: 28px;
+  padding: var(--sp-2) 0 var(--sp-3);
+}
+
+/* The way to the first computer, numbered, beside the words. */
+.path {
+  display: grid;
+  gap: var(--sp-4);
+  align-content: start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.path li {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  color: var(--hx-muted-text);
+  font: 400 15px/22px var(--font-text);
+}
+
+/* The step in hand has the ground and the larger name, so the done tiles never outshine it. The ground takes no room: the
+   numbers stay in one column. */
+.path li[aria-current] {
+  margin: calc(-1 * var(--sp-2));
+  padding: var(--sp-2);
+  border-radius: var(--r-card);
+  background: var(--hx-selected);
+  color: var(--hx-ink);
+  font-weight: 600;
+  font-size: 17px;
+}
+
+.path li[data-state="done"] {
+  color: var(--hx-ink);
+}
+
+.number {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  inline-size: 32px;
+  block-size: 32px;
+  border: 1px solid var(--hx-line-strong);
+  border-radius: var(--r-1);
+  font: 600 14px/20px var(--font-text);
+}
+
+.path li[data-state="done"] .number {
+  --icon-line-sm: 3;
+
+  border-color: var(--hx-acc-edge);
+  background: var(--hx-acc);
+  color: var(--hx-acc-ink);
+}
+
+.path li[aria-current] .number {
+  border-color: var(--hx-ink);
+  background: var(--hx-ink);
+  color: var(--hx-bg);
+}
+
+.path li[data-stopped] .number {
+  border-color: var(--hx-warn-text);
+  background: none;
+  color: var(--hx-warn-text);
 }
 
 .hero {
@@ -26,15 +116,35 @@
   grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
 }
 
-/* With the two paid offers in it the text column holds two cards side by side: more room for them, less for the art, which
-   keeps 252 px: the widest waiting picture (126 pixels) at two to one. */
+/* The servers on offer take the whole width and bring their own pictures. */
+.hero[data-art="offers"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* The numbered steps keep 252 px beside the servers on offer (arrival.tsx Path): a waiting picture never stands beside those. */
 @container arrival (width >= 760px) {
-  .hero[data-art]:has([data-offers]) {
+  .hero[data-art]:not([data-art="offers"]):has([data-offers]) {
     grid-template-columns: minmax(0, 2.3fr) minmax(252px, 1fr);
   }
+}
 
-  .hero[data-art="offers"]:has([data-offers]) {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+/* The picture of the step in hand (FirstPicture.tsx) at the card's end: only where words, steps and picture have room side by side,
+   and never higher than the four steps. The stages with a picture have no servers on offer in the card. */
+.stepPicture {
+  display: none;
+}
+
+@container arrival (width >= 860px) {
+  .hero[data-art="path"][data-pictured] {
+    grid-template-columns: minmax(0, 1.7fr) minmax(200px, 1fr) 204px;
+    column-gap: var(--sp-6);
+  }
+
+  .stepPicture {
+    display: grid;
+    place-items: center;
+    align-self: center;
+    block-size: 176px;
   }
 }
 
@@ -47,23 +157,94 @@
   text-wrap: pretty;
 }
 
+/* The words, their facts and the next step (Arrival facts, action): one row where the card is wide, so it stays low; under each
+   other where it is not. */
+.head {
+  container: head / inline-size;
+}
+
+/* Its own gap, no Stack or Row of the kit: the same three parts stand in a column, a grid or a row, by the width of this card. */
+.line {
+  display: grid;
+  gap: var(--sp-4);
+}
+
+.facts {
+  display: flex;
+  flex-flow: column;
+  gap: var(--sp-1) var(--sp-6);
+}
+
+@container head (width >= 600px) {
+  .line {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--sp-6);
+  }
+
+  .facts {
+    flex-flow: row wrap;
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+}
+
+/* The words keep their line length (.message); what is left over stands between the three, the step at the card's edge. Not narrower:
+   in a language with long words the title would stand in three lines. */
+@container head (width >= 1060px) {
+  .line {
+    display: flex;
+    justify-content: space-between;
+    column-gap: var(--sp-7);
+  }
+
+  .line > .message {
+    flex: 1 1 0;
+  }
+
+  .line > :not(.message) {
+    flex: none;
+  }
+
+  /* Beside the words two facts stand under each other until there is room for both in one row. In a language with long sentences they
+     take a second line, so that the title keeps its room. */
+  .line > .facts {
+    flex: 0 1 auto;
+    flex-flow: column;
+    max-inline-size: 40%;
+  }
+}
+
+@container head (width >= 1300px) {
+  .line > .facts {
+    flex-flow: row;
+  }
+}
+
+/* The picture at the end of the words and their buttons (Arrival picture), as high as they are; the words keep their line length. */
+.picture {
+  display: none;
+}
+
+@container arrival (width >= 960px) {
+  .pictured {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--sp-6);
+    align-items: center;
+  }
+
+  .picture {
+    display: block;
+  }
+}
+
 .art {
   display: grid;
   place-items: center;
   align-self: center;
   inline-size: min(100%, 390px);
   justify-self: center;
-}
-
-/* The two servers on offer, from the website's own objects: 390 px wide at twice its size, a clear ground, one file with
-   the shadow of each page ground (only the one in use is loaded). */
-.servers {
-  aspect-ratio: 780 / 720;
-  background: url("./assets/servers-day.webp") center / contain no-repeat;
-}
-
-:global(:root[data-hx-theme='dark']) .servers {
-  background-image: url("./assets/servers-night.webp");
 }
 
 /* Between the offers and the invite code (OrLine.tsx): with the column's own gap, more room on both sides of it than
@@ -77,89 +258,54 @@
   border-block-start: var(--bw) solid var(--hx-line);
 }
 
-/* What both offers come with (Included.tsx): one line of features between two hairlines, 48 px with them. */
-.view {
-  flex: 1;
-  min-inline-size: 0;
-  block-size: 46px;
-  overflow: hidden;
+/* What every server comes with (Included.tsx), under the offers: a name, then the words in as many rows as they need. */
+.included {
+  display: grid;
+  gap: var(--sp-3);
+  padding-block-start: var(--sp-4);
+  border-block-start: var(--bw) solid var(--hx-line);
 }
 
-.track,
-.calm {
-  display: flex;
-  block-size: 100%;
+.included > span {
+  color: var(--hx-muted-text);
+  font: var(--t-body);
 }
 
-.track {
-  inline-size: max-content;
+/* Past the line for a free server: a line over the paid ones, with as much room above it (the card's own gap and this) as below. */
+.past {
+  margin-block-start: var(--sp-2);
+  padding-block-start: var(--sp-6);
+  border-block-start: var(--bw) solid var(--hx-line);
+}
+
+/* The number's room, while there is none, stands behind the button: the button keeps its place beside the one before it. */
+.star {
+  display: contents;
+}
+
+.star [data-star-button] > [aria-hidden] {
+  order: 1;
 }
 
 .words {
   display: flex;
-  flex: none;
+  flex-wrap: wrap;
+  gap: var(--sp-3) var(--sp-6);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-/* The room stands before each feature, so every copy of the list is exactly as long as the others. */
 .words li {
   display: flex;
-  flex: none;
   align-items: center;
-  gap: var(--sp-2);
-  block-size: 100%;
-  padding-inline-start: var(--sp-7);
   white-space: nowrap;
 }
 
-/* Standing still by the person's own setting: from the text's edge, as many as fit whole; the next row is cut off. */
-.calm .words {
-  flex: 1;
-  flex-wrap: wrap;
-  column-gap: var(--sp-7);
-}
-
-.calm .words li {
-  padding: 0;
-}
-
-@container arrival (width < 760px) {
-  .view {
-    block-size: 42px;
-  }
-}
-
-/* On paper the line stands still, from its start, over as many rows as it needs, with nothing to press. */
-@media print {
-  .view {
-    block-size: auto;
-    mask-image: none !important;
-  }
-
-  .view ~ * {
-    display: none;
-  }
-
-  .track {
-    inline-size: auto;
-    transform: none !important;
-  }
-
-  .view .words {
-    flex: 1;
-    flex-wrap: wrap;
-    gap: var(--sp-2) var(--sp-7);
-  }
-
-  .view .words li {
-    block-size: auto;
-    padding: 0;
-  }
-
-  .track .words[aria-hidden] {
-    display: none;
+@media (width < 768px) {
+  .words {
+    gap: var(--sp-2) var(--sp-4);
+    font: var(--t-small);
   }
 }
 
@@ -181,23 +327,43 @@
   flex-wrap: wrap;
 }
 
-.detail {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: var(--sp-2);
+/* The step in hand and the done ones: the tiles of the numbered list, as high as the pills beside them. */
+.stageHere {
+  display: inline-flex;
   align-items: center;
-  overflow-wrap: anywhere;
+  gap: var(--sp-2);
+  color: var(--hx-ink);
+  font: var(--t-small);
+  font-weight: 600;
 }
 
-/* Where the two offers need the whole width, the picture of them goes. */
-@container arrival (width < 880px) {
-  .hero[data-art="offers"]:has([data-offers]) {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.stageHere[data-done] {
+  font-weight: 400;
+}
 
-  .servers {
-    display: none;
-  }
+.stageTile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  box-sizing: border-box;
+  inline-size: 20px;
+  block-size: 20px;
+  border: 1px solid var(--hx-ink);
+  border-radius: var(--r-1);
+  background: var(--hx-ink);
+  color: var(--hx-on-ink);
+}
+
+.stageHere[data-done] > .stageTile {
+  --icon-line-sm: 3;
+
+  border-color: var(--hx-acc-edge);
+  background: var(--hx-acc);
+  color: var(--hx-acc-ink);
+}
+
+.detail {
+  overflow-wrap: anywhere;
 }
 
 @container arrival (width < 760px) {
@@ -234,4 +400,55 @@
   flex: 1 1 210px;
   min-inline-size: 0;
   overflow-wrap: anywhere;
+}
+
+/* ── The page's other cards look like an Area of kit/look: stepped corners, one title size. ──
+   The questions or answers at the side, and the card that offers the Hub as an app. The box itself is the line, the
+   ground lies one pixel inside it; both are cut to the same steps. The first card too where it is no Area (the offers). */
+.parts.parts.parts.parts :is(aside, section[data-card-cut]):has([data-install], [data-load-answers], [data-load-ask], [data-arrival]) {
+  --steps: var(--pro-card, var(--own-steps));
+  --own-steps: polygon(12px 0, calc(100% - 12px) 0, calc(100% - 12px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 12px, 100% 12px, 100% calc(100% - 12px), calc(100% - 4px) calc(100% - 12px), calc(100% - 4px) calc(100% - 4px), calc(100% - 12px) calc(100% - 4px), calc(100% - 12px) 100%, 12px 100%, 12px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 12px), 0 calc(100% - 12px), 0 12px, 4px 12px, 4px 4px, 12px 4px);
+
+  position: relative;
+  isolation: isolate;
+  border: 1px solid transparent;
+  border-radius: 0;
+  background: color-mix(in srgb, var(--hx-ink) 17%, var(--hx-bg)) border-box;
+  clip-path: var(--steps);
+}
+
+.parts.parts.parts.parts :is(aside, section[data-card-cut]):has([data-install], [data-load-answers], [data-load-ask], [data-arrival])::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--hx-card);
+  clip-path: var(--steps);
+  content: '';
+  pointer-events: none;
+}
+
+.parts section[data-card-cut]:has([data-install], [data-load-answers], [data-load-ask], [data-arrival]) > [data-card-edge] {
+  display: none;
+}
+
+.parts.parts aside {
+  padding: 14px var(--sp-4) var(--sp-4);
+}
+
+/* Its head holds a button: the title stands at the height of the title beside it. */
+.parts.parts aside:not(:has([data-load-ask])) {
+  padding-block-start: 9px;
+}
+
+.parts.parts :is([data-load-answers], [data-load-ask], [data-install]) :is(h2, h3, h4) {
+  --sign-text-size: 20px;
+
+  color: var(--hx-title);
+  font: 600 16px/24px var(--font-text);
+  letter-spacing: -.02em;
+}
+
+/* The sign before the words. */
+.parts.parts :is([data-load-answers], [data-load-ask]) :is(h2, h3, h4) span > span:first-child:not(:last-child) {
+  margin-inline-end: var(--sp-2);
 }

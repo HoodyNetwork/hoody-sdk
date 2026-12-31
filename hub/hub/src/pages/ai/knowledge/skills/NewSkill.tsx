@@ -3,9 +3,12 @@
 // The agent makes a skill in two steps (make.ts): the folder with a placeholder, then the text. Both go out with one press. When
 // only the first arrived, the panel says so and keeps the text: the next press writes the text alone. An answer that got lost is
 // "may have gone through" and nothing is sent again.
+import { useActionLink } from '../../auto/actionLink';
 import { alive, capture, refusal } from '@core';
-import { Button, ConfirmDialog, Drawer, FormSection, Outcome, Row, RowNote, SettingGroup, SettingRow, TextButton, TextField, useStrings } from '@kit';
-import { useEffect, useRef, useState } from 'react';
+import { Lead, nameOf } from '../../../../kit/calm';
+import calmStrings from '../../calm.strings.en.json';
+import { Button, ConfirmDialog, Drawer, Outcome, Row, RowNote, SettingGroup, SettingRow, Stack, TextButton, TextField, useStrings } from '@kit';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import addStrings from './add.strings.en.json';
 import { useListBeforeSend } from './beforeSend';
 import { type SkillsAt, useSkills } from './data';
@@ -42,14 +45,18 @@ export function NewSkill({ at, computer, start, onKeep, onClose, onMade, onOpen,
   const ts = useStrings(linkStrings);
   const ta = useStrings(addStrings);
   const tl = useStrings(listStrings);
-  const [draft, setDraft] = useState<SkillDraft>(start?.draft ?? blankSkill());
+  const tc = useStrings(calmStrings);
+  const [typedDraft, setDraft] = useState<SkillDraft>(start?.draft ?? blankSkill());
   const [made, setMade] = useState<MadeAt | null>(start?.made ?? null);
-  // Where the cursor starts: in the name, or one field on when the words typed after "/" already are a good one.
-  const [toName] = useState(() => !skillNameOk(draft.name.trim()));
   const keep = useRef(onKeep);
   keep.current = onKeep;
-  useEffect(() => { keep.current?.({ draft, made }); }, [draft, made]);
+  useEffect(() => { keep.current?.({ draft: typedDraft, made }); }, [typedDraft, made]);
   const list = useSkills(at);
+  // Left empty, the name and the line about it come from the person's own text; both stand in their rows before anything is sent.
+  const names = useMemo(() => (list.data?.items ?? []).flatMap((r) => [r.name, r.relDir]), [list.data]);
+  const suggested = nameOf(typedDraft.text, names);
+  const firstLine = aboutLine(typedDraft.text.trim().split(/\n|(?<=[.!?])\s/)[0] ?? '').slice(0, 160);
+  const draft: SkillDraft = { ...typedDraft, name: typedDraft.name.trim() || suggested, about: aboutLine(typedDraft.about) || firstLine };
   const { reading, readList } = useListBeforeSend(list);
   const name = draft.name.trim();
   const create = useCreateSkill(at, name);
@@ -67,11 +74,11 @@ export function NewSkill({ at, computer, start, onKeep, onClose, onMade, onOpen,
   const heldWrite = write.outcome?.kind === 'pending';
   const busy = create.busy || write.busy || writing || reading;
   const locked = busy || heldCreate || heldWrite;
-  const typed = made !== null || draft.about.trim() !== '' || draft.text.trim() !== '';
+  const typed = made !== null || typedDraft.about.trim() !== '' || typedDraft.text.trim() !== '';
   // A link pasted as the name is no name with a fault: it leads to the skill behind it.
   const linked = !made && isSkillLink(name);
   const nameError = name === '' || linked ? '' : !skillNameOk(name) ? t('nameRule') : owner && !heldCreate ? t('nameTaken') : '';
-  const missing = (name === '' && t('need.name')) || (linked && ts('get')) || (nameError !== '' && t('need.nameFix')) || (aboutLine(draft.about) === '' && t('need.about')) || (draft.text.trim() === '' && t('need.text')) || '';
+  const missing = (draft.text.trim() === '' && t('need.text')) || (name === '' && t('need.name')) || (linked && ts('get')) || (nameError !== '' && t('need.nameFix')) || (aboutLine(draft.about) === '' && t('need.about')) || '';
 
   const finished = useRef(false);
   const finish = (m: MadeAt) => {
@@ -110,6 +117,8 @@ export function NewSkill({ at, computer, start, onKeep, onClose, onMade, onOpen,
   const save = async () => {
     if (sending.current || locked || missing) return;
     sending.current = true;
+    // What was suggested is the person's from here on: a list read after the send holds the name, and would suggest another.
+    setDraft((d) => ({ ...d, name, about: draft.about }));
     try {
       if (made) { await writeText(made); return; }
       const ctx = capture(at.target);
@@ -145,21 +154,24 @@ export function NewSkill({ at, computer, start, onKeep, onClose, onMade, onOpen,
             : undefined;
   const held = heldCreate ? 'create' as const : heldWrite ? 'write' as const : null;
   const mine = held === 'create' ? !create.elsewhere : held === 'write' ? !write.elsewhere : false;
+  useActionLink('new-skill-', true, (what) => {
+    if (what === 'stop' && held && mine) setStop(held);
+  }, 'confirm');
 
   return (
     <>
-      <Drawer
+      <Drawer sign="book"
         overlayId="ai-new-skill"
         resizeKey="ai-new-skill"
         isOpen
         onOpenChange={(open) => { if (!open) onClose(); }}
         title={t('title')}
-        subtitle={computer ? t('subtitle', { computer }) : t('subtitleHere')}
-        size="md"
+        why={computer ? t('subtitle', { computer }) : t('subtitleHere')}
+        size="md" height="fit"
         busy={busy}
         dirty={typed && !held}
         // Beside a chat its address says the computer and the realm: another one takes the chat and this form with it, so it asks.
-        {...(typed && !held && !busy ? { guardParams: ['computer', 'realm'] } : {})}
+        {...(typed && !held && !busy ? { guardParams: ['computer', 'realm', 'win'] } : {})}
         {...(made ? { discardText: t('leave', { name: made.relDir }), discardLabel: t('leaveGo') } : {})}
         reason={!held && missing ? missing : undefined}
         reasonAtField={nameError !== ''}
@@ -167,17 +179,17 @@ export function NewSkill({ at, computer, start, onKeep, onClose, onMade, onOpen,
         secondary={held && mine ? <Button onPress={() => setStop(held)}>{t('stop')}</Button> : undefined}
         outcome={outcome}
       >
-        <FormSection label={t('title')}>
-          <TextField label={t('name')} prefix="/" value={draft.name} maxLength={2048} onChange={(v) => set('name')(isSkillLink(v) ? v : v.slice(0, 64))} {...(linked && !locked ? { onEnter: () => onLink(name) } : {})} placeholder={t('nameExample')} errorMessage={nameError || undefined} isRequired isDisabled={locked || made !== null}
-            // eslint-disable-next-line jsx-a11y/no-autofocus -- the panel opens on the first field still to fill
-            autoFocus={toName} />
+        <Lead>
+          <TextField label={tc('skill.what')} value={draft.text} onChange={set('text')} placeholder={t('textExample')} multiline rows={6} isDisabled={locked}
+            // eslint-disable-next-line jsx-a11y/no-autofocus -- the window asks one thing
+            autoFocus />
+        </Lead>
+        <Stack gap={4}>
+          <TextField label={t('name')} prefix="/" value={typedDraft.name} maxLength={2048} onChange={(v) => set('name')(isSkillLink(v) ? v : v.slice(0, 64))} {...(linked && !locked ? { onEnter: () => onLink(name) } : {})} placeholder={suggested || t('nameExample')} errorMessage={nameError || undefined} isDisabled={locked || made !== null} />
           {linked && <Row><Button icon="link" isDisabled={locked} onPress={() => onLink(name)}>{ts('get')}</Button></Row>}
           {owner && !heldCreate && <RowNote><TextButton literal onPress={() => onOpen(owner.id)}>{t('openTaken', { name: owner.name })}</TextButton></RowNote>}
-          <TextField label={t('about')} value={draft.about} maxLength={1024} onChange={set('about')} placeholder={t('aboutExample')} isRequired isDisabled={locked}
-            // eslint-disable-next-line jsx-a11y/no-autofocus -- the panel opens on the first field still to fill
-            autoFocus={!toName} />
-          <TextField label={t('text')} value={draft.text} onChange={set('text')} placeholder={t('textExample')} multiline rows={7} isRequired isDisabled={locked} />
-        </FormSection>
+          <TextField label={t('about')} value={typedDraft.about} maxLength={1024} onChange={set('about')} placeholder={firstLine || t('aboutExample')} isDisabled={locked} />
+        </Stack>
         {onWay && !made && (
           <SettingGroup title={t('ways')}>
             <SettingRow label={ts('way')} actions={<Button size="sm" isDisabled={locked} aria-label={ts('way')} onPress={() => onLink('')}>{t('open')}</Button>} />
@@ -186,7 +198,7 @@ export function NewSkill({ at, computer, start, onKeep, onClose, onMade, onOpen,
           </SettingGroup>
         )}
       </Drawer>
-      <ConfirmDialog
+      <ConfirmDialog sign="book"
         overlayId="ai-new-skill-stop"
         isOpen={stop !== null && stop === held}
         onOpenChange={(open) => { if (!open) setStop(null); }}

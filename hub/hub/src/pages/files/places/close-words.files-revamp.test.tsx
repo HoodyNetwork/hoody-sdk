@@ -13,7 +13,7 @@ const ATLAS = fixtureWorld.computers.find((c) => c.name === 'atlas')!;
 const at = (place: string) => `/files?a=${computerHandle(ATLAS)}&place=${encodeURIComponent(place)}`;
 const OPEN = at(`m:mount_${'9a'.repeat(16)}`);
 const CLOSED = at(`b:${'5e'.repeat(8)}`);
-const STAY = /not uploaded yet stay on this computer/;
+const STAY = /not uploaded yet stay on atlas/;
 
 beforeEach(() => resetFiles());
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
@@ -44,6 +44,8 @@ describe('files that have not reached the service', () => {
   it('Remove, when the list of what waits can’t be read', async () => {
     await renderPage(page, { state: 'megaClosed', path: CLOSED, rules: rules(megaClosed, 'fail') });
     await failed();
-    expect(await asked('Remove…')).toMatch(STAY);
+    const body = await asked('Remove…');
+    expect(body).toContain('atlas forgets the keys for');
+    expect(body).toMatch(STAY);
   }, 20_000);
 });

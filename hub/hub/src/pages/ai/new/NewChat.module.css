@@ -1,41 +1,4 @@
-/* A new chat uses the reading width of an open conversation. */
-.page {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-3);
-  inline-size: min(100%, calc(760px + 2 * var(--pad-page)));
-  margin-inline: auto;
-  padding: var(--sp-6) var(--pad-page) var(--sp-5);
-  box-sizing: border-box;
-}
-
-@container content (width >= 760px) {
-  .page { padding-block-start: var(--sp-9); }
-}
-
 .composer { min-inline-size: 0; }
-
-/* When the kit flips above the trigger it pins the bottom. Reserve the shell bar at the other edge
-   (the Popover, PopoverBody and PopoverFooter control width, scrolling and the pinned footer). */
-.picker[data-placement='top'] { inset-block-start: calc(var(--topbar-h) + var(--sp-3)); }
-.pickNote {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-2);
-  color: var(--hx-muted);
-  font: var(--t-small);
-  overflow-wrap: anywhere;
-}
-
-.manage {
-  flex: none;
-  max-inline-size: 40%;
-}
-
-@media (pointer: coarse) {
-  .manage { display: flex; inline-size: fit-content; }
-}
 
 /* Keep the three choices beside Send. The composer moves + and / up next to the draft on phones.
    Long labels end in an ellipsis and the full accessible names stay on the buttons. */
@@ -151,7 +114,6 @@ button.sug:focus-visible { outline: none; box-shadow: var(--focus-ring-inset); }
 
   /* With a thinking level there are four chips: they get two lines, so none of their names is cut. */
   .four { flex-wrap: wrap; }
-  .page { padding-block: var(--sp-2); }
   .sug, .sugDaily { flex-direction: row; padding: var(--sp-3); }
   button.sug { padding-inline-end: var(--sp-8); }
   .symbols { align-self: flex-start; }

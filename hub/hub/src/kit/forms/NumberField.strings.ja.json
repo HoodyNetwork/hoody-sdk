@@ -1,0 +1,5 @@
+{
+  "number.between": "{{min}}〜{{max}}の数値を入力してください。",
+  "number.least": "{{min}}以上を入力してください。",
+  "number.most": "{{max}}以下を入力してください。"
+}

@@ -1,5 +1,5 @@
- ≡  ▐━┓ HOODY  Programs  ! AI needs you    ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- ‹ Programs  Esc
+ ≡  ▐━┓ HOODY  Programs & apps  !          ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ‹ Programs & apps  Esc
  sqlite-web  ● Check needed                                                 [⋯]
  Web ·  3 minutes ago
  │ ◷ Opening sqlite-web may have gone through

@@ -3,6 +3,7 @@
 // The list on the page can be older than the vault, so the press reads it again first: other names than the ones counted here
 // send nothing, the counts become the vault's own and the person decides again; a read that fails sends nothing either.
 // The result shows on the page: done (the list empties in place), a hold banner (pending), or a plain line.
+import { hostEnv } from '@core';
 import { DangerConfirm, useStrings } from '@kit';
 import { useEffect, useRef, useState } from 'react';
 import { clearPartition, readListFresh, type Change } from '../data';
@@ -41,6 +42,7 @@ export function ClearDialog({ isOpen, onOpenChange, partition, partitionName, ro
     opening.current++;
     setRead(null);
     setUnsent(null);
+    return () => { opening.current++; };
   }, [isOpen, partition]);
   const hoody = rows.filter((r) => isHoodyKey(r.key)).length;
   const consequences = [
@@ -63,22 +65,26 @@ export function ClearDialog({ isOpen, onOpenChange, partition, partitionName, ro
         return setUnsent('changed');
       }
       const c = await clearPartition(partition);
-      onOpenChange(false);
+      if (mine === opening.current) onOpenChange(false);
       onResult(c);
     } finally {
       setBusy(false);
     }
   };
+  const why = unsent ? t(unsent === 'changed' ? 'clear.changed' : 'clear.unread') : undefined;
+  // The web shows what goes and what stays in parts of their own; a terminal says it in the body.
+  const web = hostEnv().browserPage === true;
   const what = partition === GLOBAL ? t('clear.bodyGlobal') : t('clear.bodyRealm', { partition: partitionName });
   return (
     <DangerConfirm
       overlayId="vault-clear"
+      sign="lock"
       isOpen={isOpen}
       onOpenChange={onOpenChange}
-      title={t('clear.title', { partition: partitionName })}
-      body={unsent ? `${t(unsent === 'changed' ? 'clear.changed' : 'clear.unread')} ${what}` : what}
-      consequences={consequences}
-      consequenceIcons={['trash', ...(hoody ? ['settings' as const] : []), 'realm']}
+      title={t('clear.titleAll')}
+      {...(web
+        ? { why: partition === GLOBAL ? t('win.global') : t('win.realm', { name: partitionName }), body: why, lose: consequences, stays: t(partition === GLOBAL ? 'clear.staysGlobal' : 'clear.staysRealm') }
+        : { body: why ? `${why} ${what}` : what, consequences, consequenceIcons: ['trash' as const, ...(hoody ? ['settings' as const] : []), 'realm' as const] })}
       confirmText={partitionName}
       confirmLabel={t('clear.confirm')}
       busy={busy}

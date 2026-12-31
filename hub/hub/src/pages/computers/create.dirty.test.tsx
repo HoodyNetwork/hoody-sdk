@@ -5,6 +5,7 @@ import { isOff, renderPage, screen, userEvent, waitFor, within } from '@app/test
 import fo from '@kit/forms/forms.strings.en.json';
 import ov from '@kit/overlays/strings.en.json';
 import { expect, it } from 'vitest';
+import { nameField } from './create.testkit';
 import page from './page';
 import strings from './strings.en.json';
 
@@ -17,7 +18,7 @@ const offer = (d: HTMLElement) => within(d).findByRole('button', { name: new Reg
 
 it('a typed computer name: Cancel asks before discarding it', async () => {
   const d = await openCreate();
-  const name = within(d).getByLabelText(strings['field.name']) as HTMLInputElement;
+  const name = nameField(d);
   await userEvent.clear(name);
   await userEvent.type(name, 'my-own-name');
   await userEvent.click(within(d).getByRole('button', { name: fo['form.cancel'] }));

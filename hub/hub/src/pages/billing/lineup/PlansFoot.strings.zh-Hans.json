@@ -1,0 +1,15 @@
+{
+  "docs": "在文档中了解更多",
+  "http": "一切皆 HTTP",
+  "http.tip": "你电脑上的每个终端、文件、桌面和应用都有自己的网址。谁能打开由你决定。",
+  "api": "完整的 API 和 SDK",
+  "api.tip": "使用 HTTP API、TypeScript SDK 或 CLI，从你自己的代码中创建电脑、运行命令和读取文件。",
+  "agents": "可供智能体使用",
+  "agents.tip": "Claude Code、Codex 和你自己的智能体可以通过 Hoody Skill、CLI 或 SDK 在你的电脑上工作。",
+  "root": "带 root 的 Linux",
+  "root.tip": "每台电脑都是拥有完整权限的 Linux 机器。想装什么都行，包括 Docker。",
+  "folders": "在电脑之间共享文件夹",
+  "folders.tip": "在一台电脑上使用另一台电脑的文件夹。仅限付费方案和物理服务器。",
+  "pay": "银行卡或加密货币",
+  "pay.tip": "你可以用银行卡或加密货币为钱包充值。续费从钱包扣款，绝不会从你的银行卡扣款。Free 无需银行卡。"
+}

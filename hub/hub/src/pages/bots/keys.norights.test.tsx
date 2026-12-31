@@ -2,6 +2,7 @@
 // a right, no notice about full keys and nothing empty in their place. Where a key is made, one sentence says what it opens.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { cleanup, renderPage, screen, userEvent, within } from '@app/testing';
+import { jobField, openMore } from './newbot.testkit';
 import page from './page';
 import { withoutKeyRights } from './keys.norights.testing';
 import strings from './strings.en.json';
@@ -29,7 +30,7 @@ describe('no word about key rights where the API knows none', () => {
   it('the same look finds the words where the API does say what a key can do', async () => {
     putBack();
     await renderPage(page, { state: 'idle', path: `/bots?sel=${CHIEF}&tab=link` });
-    await screen.findAllByText('website widget');
+    await screen.findAllByText('my-app chat');
     expect(said(document.body)).toEqual(expect.arrayContaining([words['can.chat'], words['can.full']]));
     expect(document.querySelectorAll('[data-key-access]').length).toBeGreaterThan(0);
     cleanup();
@@ -40,7 +41,7 @@ describe('no word about key rights where the API knows none', () => {
     for (const state of ['idle', 'oldKeys']) {
       await renderPage(page, { state, path: `/bots?sel=${CHIEF}&tab=link` });
       await screen.findByText(strings['keys.new']);
-      await screen.findAllByText('website widget');
+      await screen.findAllByText('my-app chat');
       expect(said(document.body), state).toEqual([]);
       expect(document.querySelectorAll('[data-key-access]').length, state).toBe(0);
       cleanup();
@@ -61,6 +62,8 @@ describe('no word about key rights where the API knows none', () => {
   it('New Bot with a link and its first key', async () => {
     await renderPage(page, { state: 'idle', path: '/bots?drawer=new&initial=c-atlas' });
     const dialog = await screen.findByRole('dialog', { name: strings['newBot.title'] });
+    await userEvent.type(jobField(dialog), 'Read the build log');
+    await openMore(dialog);
     const sw = within(dialog).getByRole('switch', { name: strings['newBot.link'] });
     if (!(sw as HTMLInputElement).checked) await userEvent.click(sw);
     await userEvent.click(within(dialog).getByRole('button', { name: strings['newBot.create'] }));

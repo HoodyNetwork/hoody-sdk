@@ -6,11 +6,69 @@
   "kit/tiles/Tile.strings.en.json": {
     "open.page": "Open outside the Hub"
   },
+  "kit/agent/ChatExport.strings.en.json": {
+    "terminal": "You can save files in the web Hub."
+  },
+  "kit/chat/side/side.strings.en.json": {
+    "bench.newTab": "Open outside the Hub"
+  },
+  "kit/live/LiveView.strings.en.json": {
+    "window": "Open outside the Hub"
+  },
+  "kit/path/path.strings.en.json": {
+    "tab": "Open outside the Hub"
+  },
+  "pages/apps/shelf/strings.en.json": {
+    "tab": "Open outside the Hub",
+    "view.ready.web": "Opens as a web page and runs on {{computer}}"
+  },
+  "pages/billing/free/strings.en.json": {
+    "list.close": "You can quit the Hub.",
+    "check.elsewhere": "Open the web Hub to complete this check.",
+    "checkReview.body": "You'll see the result here. You can quit the Hub."
+  },
+  "pages/billing/parts/included/strings.en.json": {
+    "kit.line": "Open files, a terminal or an app as a web page, each at its own link."
+  },
+  "pages/bots/parts/newbot2/strings.en.json": {
+    "mail.realm": "A Bot in a realm can’t open your email. Choose “All realms” at the top of the page, then start the new Bot again."
+  },
+  "pages/computers/parts/inside/kit/strings.en.json": {
+    "do.tab": "Open outside the Hub",
+    "do.desktop": "Open desktop {{n}} outside the Hub"
+  },
+  "pages/computers/quick/strings.en.json": {
+    "all.goes": "You can close this. It goes on."
+  },
+  "pages/files/oneFile/oneFile.strings.en.json": {
+    "open": "Open outside the Hub"
+  },
+  "pages/files/places/frame.strings.en.json": {
+    "odd.outside": "Open outside the Hub",
+    "odd.tab": "Outside the Hub"
+  },
+  "pages/files/places/where.strings.en.json": {
+    "waits": "{{name}} waits: too many downloads are running on {{computer}}. The Hub sends it again by itself."
+  },
+  "pages/mail/strings.en.json": {
+    "newTab": "(opens outside the Hub)",
+    "faq.mailApps.a": "==No.== You read and write here, and in the web Hub on your phone too.\n\n- Mail programs that sign in with **IMAP, POP3 or SMTP** can't connect\n- With a **paid server**, new email can also go on to an address you already read elsewhere"
+  },
+  "pages/programs/run/strings.en.json": {
+    "way.command.line": "Stays on after you quit the Hub. You name it and pick its port next."
+  },
+  "pages/programs/runwin/docker/strings.en.json": {
+    "edit.changed": "{{name}} was changed elsewhere after you opened it, so nothing was sent. Close this and open Edit again."
+  },
+  "shell/bar/strings.en.json": {
+    "find.p.open": "Open the page outside the Hub"
+  },
   "pages/account/parts/myThemes.strings.en.json": {
     "state.newer": "Your themes were changed with a newer Hub. To change them here, quit the Hub, update it and start it again.",
     "err.newer": "It was made with a newer Hub. Quit the Hub, update it and start it again, then try again."
   },
   "pages/account/strings.en.json": {
+    "area.browser": "Kept on this device",
     "mail.unsure": "No answer came back. The email may be on its way: check your inbox. To ask again, quit the Hub and start it again.",
     "w.section": "This device",
     "ag.rowHelp": "How long an agent stays signed in from this device.",
@@ -60,22 +118,24 @@
     "value.encryptedNote": "Encrypted: its password never leaves this device.",
     "edit.encryptDesc": "Encrypted on this device before it is sent.",
     "import.encryptDesc": "Encrypted on this device before it is sent.",
-    "notSent.unwritable": "This entry's details nest too deeply for the Hub to send. Nothing was sent. Tick Change metadata to replace or remove them.",
-    "notSent.unwritableOwn": "This metadata nests too deeply for the Hub to send. Nothing was sent. Simplify it, or clear the field to save without it.",
-    "import.unwritable": "This entry's details nest too deeply for the Hub to send. Nothing was sent. Open the entry, change its metadata there, then import again.",
+    "notSent.unwritable": "This entry's details nest too deeply for the Hub to send. Nothing was sent. Tick Change details to replace or remove them.",
+    "notSent.unwritableOwn": "These details nest too deeply for the Hub to send. Nothing was sent. Simplify them, or clear the field to save without them.",
+    "import.unwritable": "This entry's details nest too deeply for the Hub to send. Nothing was sent. Open the entry, change its details there, then import again.",
     "faq.showValue.a": "Open the entry and press Show value or **Copy value**. An encrypted value asks for its password first, then is shown or copied decrypted.",
     "value.desc": "Read only on Show value or Copy; hiding it removes it from this page.",
     "value.stale": "The view changed while it was being read. Press Show value again.",
     "edit.valueDesc": "Hidden as you type. Use Show what you typed to check it.",
     "forbidden.body": "This login has no access to the vault of {{name}}. Ask the account owner, or leave the Hub, run hoody logout, and sign in with an account that has it.",
     "crypto.unavailable": "The Hub cannot encrypt or decrypt on this device.",
-    "edit.why.a": "A value is saved exactly as typed, line breaks included. Encrypting happens on this device; tools then need the password. Metadata is not encrypted.",
+    "edit.why.a": "A value is saved exactly as typed, line breaks included. Encrypting happens on this device; tools then need the password.",
     "value.why.a": "The value is read only when you press Show value or Copy; hiding it or closing the entry clears it. An encrypted value's password stays on this device.",
     "import.body": "Paste KEY=VALUE lines. The next step shows names only.",
     "subtitle": "Tokens, passwords and settings your tools and agents read by name. The list shows only names.",
     "export.saveRefused": "This device couldn't save the file. Nothing was saved. Try again."
   },
   "pages/keys/strings.en.json": {
+    "faq.agentKey.a": "==The sign-in of the Hoody agent on a computer.== With it, your Bots and agents use your account.\n\nDelete it, and they lose that access until you sign the agent in again. It also ends when you sign out of the Hub where it was made.",
+    "faq.password.a": "==No, the keys you made go on working==, also after you sign out. Pause or delete them here.\n\n- **Agent sign-in** ends when you sign out of the Hub where it was made\n- If your email address was never confirmed, a password reset deletes all keys",
     "share.allEmpty.body": "A share is for one realm. Choose a realm from the realm menu at the top (Alt+R), or pick one when you make it.",
     "mint.lateMade": "A key was made after you left the form. Its secret can't be shown; delete it under API keys if you don't need it.",
     "out.refused.NO_SCRUB": "The Hub could not load what it needs to show a key safely. Nothing was sent. Quit the Hub and start it again.",
@@ -239,7 +299,6 @@
     "noRealm": "Choose one realm from the realm menu at the top (Alt+R) to copy between its computers."
   },
   "pages/ai/new/NewChat.strings.en.json": {
-    "band.pickRealm": "Pick one realm from the realm menu at the top (Alt+R) to start a chat. A chat runs in one realm.",
     "send.prefsLocked": "Your saved choices could not be opened on this device. Choose approvals in Options to start."
   },
   "pages/ai/settings/connections/Mcp.strings.en.json": {
@@ -250,6 +309,7 @@
     "where.allRealms.body": "Each realm has its own settings. Choose one from the realm menu at the top (Alt+R) to see where its agents may work."
   },
   "pages/bots/strings.en.json": {
+    "menu.pinFailed": "This device couldn’t save your pinned Bots.",
     "newBot.realmGlobal": "All realms is selected, so this will be a Global Bot. For one realm, use the realm menu at the top (Alt+R).",
     "workers.refused.worker_delegated_agent": "The agent did not take Claude here. Open the page again and try again.",
     "workers.refused.worker_delegated_agent.agy": "The agent did not take Antigravity here. Open the page again and try again."
@@ -260,12 +320,14 @@
     "recipe.3.body": "Name a realm, then pick it from the realm menu at the top (Alt+R). Everything here follows it.",
     "recipe.4": "Jump to any page or setting",
     "recipe.4.body": "Press Ctrl+K and type part of its name.",
-    "realms.lede": "One realm per client, project or experiment. Pick a realm from the realm menu at the top (Alt+R) and every list and new thing follows it. Keys can be limited to one realm, so an agent you connect for a client sees only that client.",
+    "realms.lede": "One realm for staging, one for production. Pick a realm from the realm menu at the top (Alt+R) and every list and new thing follows it. Keys can be limited to one realm, so an agent you connect for staging sees only staging.",
     "top.sdk.desc": "Opens outside the Hub",
     "top.docs.desc": "Opens outside the Hub",
     "top.install.desc": "Opens outside the Hub"
   },
   "pages/realms/strings.en.json": {
+    "move.elsewhere": "Another page of this Hub or another Hub has an unfinished change of this computer's realms. Finish it there, then send this one again.",
+    "move.kept": "An earlier change of this computer's realms is still being tracked, and that could not be ended just now. Nothing more was sent. Try again in a moment, or close this and open it again.",
     "noSecure": "The Hub can't make a safe id for the realm on this device.",
     "items.elsewhereLabel": "Held on another page",
     "items.heldElsewhereHelp": "A Computers page, in this Hub or another, holds an earlier try for a computer here. Only that page can check or stop tracking it, so look at its realms there."
@@ -274,6 +336,7 @@
     "secretInput.pasteOrShow": "Type or paste"
   },
   "pages/files/strings.en.json": {
+    "action.view": "Open outside the Hub",
     "preview.note": "Download opens the file outside the Hub, or gives you its address to open."
   },
   "pages/files/Upload.strings.en.json": {
@@ -299,10 +362,12 @@
     "h.where.bell.h": "The count",
     "h.where.bell.more": "How the count works",
     "faq.bellInbox.q": "How do the count and the Inbox work?",
-    "faq.bellInbox.a": "The number beside Notifications in the sidebar counts your **unread** notices. Read ones stay in the Inbox; a reminder leaves when its date has passed.",
+    "faq.bellInbox.a": "The number beside Notifications in the sidebar counts your ==unread== notices.\n\nRead ones stay in the **Inbox**. A reminder leaves when its date has passed.",
     "faq.browser.a": "Pop-ups about new notices, **from the web Hub**. They never show the notice's message. The Hub in a terminal shows none.\n\nThey come while the Hub is the open tab in its window and you are working elsewhere."
   },
   "pages/computers/strings.en.json": {
+    "pp.ov.explainPromise": "Explain sends the Agent these rules and computers, never passwords or keys. If its answer differs, what is shown here is right.",
+    "pp.rules.stale": "These rules were changed somewhere else after they were read here. Nothing was changed here.",
     "access.unchecked.body": "We couldn't check who can reach {{name}} just now. Open the page again to try again.",
     "colour.tip": "This computer's colour. It marks the computer in tabs, lists and Boards. Press to change.",
     "desktop.listDown": "Couldn't read which desktops this computer has, so only the ones this Hub knows are listed.",
@@ -313,7 +378,8 @@
     "desktop.unknown.onWay": "A Stop is still on its way, maybe from another Hub. This changes when it answers.",
     "desktop.reopened.body": "It was started again after you stopped it here, maybe from another Hub or after the computer restarted. Show it, or stop it.",
     "zero.checkPhone.body": "One more step: please complete this check on a phone. Open the address below on your phone to do it.",
-    "current.help": "The computer picked in the top bar. Pages that work on one computer at a time work on it. This Hub keeps the choice until you quit it."
+    "current.help": "The computer picked in the top bar. Pages that work on one computer at a time work on it. This Hub keeps the choice until you quit it.",
+    "version.closeWarning": "If you close this, computers still waiting won't restart."
   },
   "pages/computers/snapshots/strings.en.json": {
     "zip.lede": "Each folder comes as one .zip, straight from {{name}}, downloaded outside the Hub.",
@@ -328,6 +394,7 @@
     "fw.held.elsewhere": "It was sent from another page of this Hub; it is settled there."
   },
   "pages/billing/strings.en.json": {
+    "mkt.rentAgainUnsaved": "The second request wasn't sent: this device couldn't save it. It isn't known yet whether the earlier one went through: look under Your servers and in your wallet before you pay again.",
     "buy.accountChanged": "You signed in to a different account in another Hub. Nothing was charged. Quit the Hub and start it again to continue.",
     "buy.adopted": "Nothing was sent: another Hub already sent a request for this and its outcome is unknown. Check that request, then confirm again.",
     "noLocks": "This device can't stop two Hubs from sending the same payment twice. Pay from the Hub on the web.",
@@ -376,8 +443,8 @@
     "key.notHeld": "Nothing was sent: this device could not keep track of the save. Try again in a moment."
   },
   "kit/agent/SessionView.strings.en.json": {
-    "sv.why.approver_elsewhere": "Approvals for this chat are held by another Hub.",
-    "sv.missing.approver": "this Hub's hold on the approvals"
+    "sv.wait.approver": "This chat waits for an approval that this Hub can't answer yet, so try again in a moment.",
+    "sv.why.approver_elsewhere": "Approvals for this chat are held by another Hub."
   },
   "kit/agent/Approver.strings.en.json": {
     "approver.elsewhere": "Approvals for this chat are held by another Hub.",
@@ -391,6 +458,7 @@
     "st.heldUntil": "Approvals for this chat are held by another Hub. You can take over when its hold runs out"
   },
   "kit/agent/LinkMark.strings.en.json": {
+    "mark.newTab": "Open outside the Hub",
     "mark.runTab": "Run it outside the Hub",
     "local.open": "Open outside the Hub"
   },
@@ -405,7 +473,8 @@
     "tile.openNew": "Open outside the Hub",
     "tile.screenshot": "Screenshot (outside the Hub)",
     "tile.rawPage": "Output as a page (outside the Hub)",
-    "tile.blockedBody": "{{host}} can't be shown inside the Hub. Open it outside the Hub, or copy its link."
+    "tile.blockedBody": "{{host}} can't be shown inside the Hub. Open it outside the Hub, or copy its link.",
+    "faq.myApp.a": "==Your app may forbid being shown inside another page.==\n\nPress **Open outside the Hub** on the tile. If it works there, your app sends X-Frame-Options or frame-ancestors: allow the Hub there."
   },
   "pages/notes/strings.en.json": {
     "action.openNote": "Open outside the Hub",

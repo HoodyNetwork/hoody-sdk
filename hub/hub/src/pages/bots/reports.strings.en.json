@@ -1,0 +1,12 @@
+{
+  "new": "New report",
+  "failed": "Run failed",
+  "title": "New from your Bots",
+  "one": "{{name}} has a new report.",
+  "oneFailed": "A scheduled run of {{name}} failed.",
+  "many_one": "{{count}} Bot has a new report.",
+  "many_other": "{{count}} Bots have new reports.",
+  "manyFailed_one": "{{count}} run failed.",
+  "manyFailed_other": "{{count}} runs failed.",
+  "open": "Open {{name}}"
+}

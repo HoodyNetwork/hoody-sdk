@@ -1,0 +1,15 @@
+{
+  "title": "Can't be read",
+  "note": "Files that were waiting to upload, but the computer can't read its record of them. What they are is unknown.",
+  "item": "Record {{n}}",
+  "why.damaged": "The record is damaged.",
+  "why.unreadable": "It couldn't be read just now. It may work later.",
+  "size": "The record's size is {{size}}.",
+  "go": "Delete…",
+  "ask": "Delete record {{n}} and its files?",
+  "lose": "Every file it kept on {{name}} is deleted. They may be the only copy of changes that never reached the service.",
+  "safe": "Nothing at the service changes. This can't be undone.",
+  "yes": "Delete",
+  "done": "Deleted",
+  "held": "A record that can't be read may have been deleted."
+}

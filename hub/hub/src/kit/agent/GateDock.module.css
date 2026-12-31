@@ -1,0 +1,55 @@
+/* The frame of a question that stands on the message box, in an agent's chat and in a Bot's: one shape with the box under it.
+   `--edge`: solid, the box's own line (Conversation.module.css --deck-line). */
+.dock {
+  --edge: color-mix(in srgb, var(--hx-ink) 34%, var(--hx-card));
+  --edge-w: var(--bw);
+
+  position: relative;
+  z-index: 0;
+  flex: 0 1 auto;
+  overflow-y: auto;
+  box-sizing: border-box;
+  inline-size: calc(100% - 2 * var(--conv-inset, 0px) - 10px);
+  max-inline-size: calc(var(--conversation-width) - 10px);
+  max-block-size: min(58cqb, 62dvh);
+  margin: calc(var(--notch) + var(--bw)) auto 0;
+  padding: var(--sp-3) 18px 14px;
+  background: var(--ask-bg); /* as the card has it in the log */
+  box-shadow:
+    var(--notch-start) var(--ask-bg), var(--notch-end) var(--ask-bg), var(--notch-top) var(--ask-bg),
+    var(--notch-start) var(--edge-w) var(--edge), var(--notch-end) var(--edge-w) var(--edge), var(--notch-top) var(--edge-w) var(--edge);
+  clip-path: inset(calc(-1 * (var(--notch) + var(--edge-w))) calc(-1 * (var(--notch) + var(--edge-w))) 0);
+}
+
+.dock[data-narrow] { padding: var(--sp-3) 14px 14px; }
+
+/* A look with corners of its own (kit/pro): round above, and cut off below, where the message box goes on. */
+:global(:root[data-hx-skin]) .dock {
+  border-radius: var(--list-nav-radius) var(--list-nav-radius) 0 0;
+  box-shadow: 0 0 0 var(--notch) var(--ask-bg), 0 0 0 calc(var(--notch) + var(--edge-w)) var(--edge);
+  clip-path: inset(calc(-1 * (var(--notch) + var(--edge-w))) calc(-1 * (var(--notch) + var(--edge-w))) -1px);
+}
+
+/* One outline around both: writing in the box or standing on the question, the line is the same all around. */
+:global([data-at-box]:has(+ [data-composer-lane] textarea:focus)) .dock,
+.dock:has(+ * textarea:focus) { --edge: var(--hx-blue); --edge-w: 2px; }
+.dock:has([data-ask-gate]:focus-visible) { --edge: var(--hx-ink); }
+
+/* A long command scrolls inside the dock; its answers stay in sight at the lower edge. What the card says besides (a line that comes and
+   goes, as while its approvals are fetched) stands over them: the dock grows upwards, so they never move for it. */
+.dock [data-gate-row] { position: sticky; z-index: 1; inset-block-end: -14px; padding-block: var(--sp-2) 14px; background: var(--ask-bg); }
+.dock [data-gate-row]:last-child { margin-block-end: -14px; }
+.dock [data-ask-gate]:has([data-gate-row]) { display: flex; flex-direction: column; }
+.dock [data-ask-gate] > :has([data-gate-row]) { order: 1; }
+.dock [data-ask-gate]:has([data-gate-row]) > [data-gate-besides] { margin-block: 0 var(--sp-2); }
+
+.dock [data-gate-key] + [data-gate-key] { margin-block-start: var(--sp-4); padding-block-start: var(--sp-4); border-block-start: 1px solid var(--hx-line); }
+.more { margin: 0 0 var(--sp-2); color: var(--hx-muted-text); font: var(--t-small); }
+.end { position: absolute; z-index: 1; inset-block-start: 7px; inset-inline-end: 12px; }
+@media (pointer: coarse) { .end { inset-block-start: 1px; } }
+
+/* The dock is the card's frame: the card itself (kit/agent GateCard, a Bot's too) has none here, whatever look the host puts around the chat. */
+.dock.dock.dock.dock [data-ask-gate] { padding: 0; border: 0; border-radius: 0; outline: none; background: transparent; box-shadow: none; animation: none; }
+
+.dock.dock.dock.dock [data-ask-gate]::before,
+.dock.dock.dock.dock [data-ask-gate]::after { content: none; }

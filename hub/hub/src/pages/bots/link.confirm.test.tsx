@@ -56,7 +56,7 @@ const open = () => renderPage(page, { path: `/bots?sel=${encodeURIComponent(CHIE
 describe('Panic and a key Revoke send only on their confirmation', () => {
   it('Panic: the dialog opens with nothing sent, Cancel sends nothing, the confirmation sends one panic', async () => {
     await open();
-    const head = (await screen.findByRole('heading', { name: strings['addr.title'] })).closest('header') as HTMLElement;
+    const head = (await screen.findByRole('heading', { name: strings['linkGlance.title'] })).closest('header') as HTMLElement;
     const openDialog = async () => {
       await userEvent.click(within(head).getByRole('button', { name: 'More actions' }));
       await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['panic.button']}`) }));
@@ -77,7 +77,7 @@ describe('Panic and a key Revoke send only on their confirmation', () => {
   it("a key's Revoke: the dialog opens with nothing sent, Escape sends nothing, the confirmation sends one revoke of that key", async () => {
     await open();
     const table = await screen.findByRole('table', { name: /^\d+ keys?$/ });
-    const row = within(table).getByRole('row', { name: /website widget/ });
+    const row = within(table).getByRole('row', { name: /my-app chat/ });
     const openDialog = async () => {
       await userEvent.click(within(row).getByRole('button', { name: 'Row actions' }));
       await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['key.revoke']}`) }));
@@ -94,7 +94,7 @@ describe('Panic and a key Revoke send only on their confirmation', () => {
     await waitFor(() => expect(W.sent).toHaveLength(1));
     expect(W.sent[0]?.key).toBe('keyChange');
     expect(W.sent[0]?.body).toMatchObject({ action: 'revoke' });
-    // The key of the row that was pressed (the fixture's website widget), not any key.
+    // The key of the row that was pressed (the fixture's my-app chat), not any key.
     expect(W.sent[0]?.body.keyId).toBe('k1a2b3c4d5e6');
   });
 });

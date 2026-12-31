@@ -21,6 +21,12 @@ export interface TableGroup {
   /** The names a phone shows in `tip`'s place, as nothing hovers there: one quiet line under the group's name, on a touch
    *  screen and a narrow inline header (under 600px) only. Empty: no line. */
   touchLine?: readonly string[];
+  /** The group is a computer: its square and flag stand with its name, on an inline header (`useServerTips` fills it). The
+   *  terminal draws the label alone. */
+  computer?: { /** Default: the label. */ name?: string | undefined; color?: string | undefined; flag?: string | undefined };
+  /** A small picture before the name of an inline header (the server a group of computers stands on). It repeats what the
+   *  words say, so it has no name of its own; the terminal draws none. */
+  picture?: ReactNode;
   /** Extra content after the count: status chips and short actions. On an inline header it keeps the name's line at
    *  every width (the label gives way, ending in an ellipsis), so keep it short; a sentence goes in `text`. */
   extra?: ReactNode;

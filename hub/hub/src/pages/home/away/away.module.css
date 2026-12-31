@@ -24,13 +24,17 @@
 
 .time,
 .quiet {
-  flex: none;
   margin: 0;
   color: var(--hx-muted);
   font: var(--t-small);
   font-variant-numeric: tabular-nums;
 }
 
+.quiet {
+  flex: none;
+}
+
+/* On a phone a day with its year gives way to what happened (.words asks for its room) and takes a second line. */
 .time {
   min-inline-size: 44px;
 }
@@ -58,7 +62,7 @@
 
 .words {
   display: flex;
-  flex: 1;
+  flex: 1 1 140px;
   flex-direction: column;
   min-inline-size: 0;
   color: var(--hx-muted);
@@ -67,7 +71,7 @@
 }
 
 .words strong {
-  color: var(--hx-ink);
+  color: var(--hx-title);
   font: var(--t-group);
 }
 

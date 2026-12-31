@@ -3,8 +3,10 @@
 import { describe, expect, it } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { lostReads } from './fixtures';
+import { findOpenedPlace } from './opened.testing';
 import page from './page';
 import strings from './strings.en.json';
+import readStrings from '@kit/data/GroupNotes.strings.en.json';
 import stateStrings from '@kit/states/strings.en.json';
 
 const REACH = /^atlas isn't reachable right now/;
@@ -13,7 +15,7 @@ const host = { ...page, load: () => import('./widget') };
 describe('computers: a computer that does not answer', () => {
   it('Programs tab: the not-reachable state with Try again, not the generic table error', async () => {
     await renderPage(page, { state: 'programsLost', path: '/computers?sel=atlas.00a1&tab=programs' });
-    const panel = await screen.findByRole('tabpanel', undefined, { timeout: 8000 });
+    const panel = await findOpenedPlace();
     const reach = await within(panel).findByText(REACH, undefined, { timeout: 8000 });
     expect(reach.closest('[data-reach="unreachable"]')).not.toBeNull();
     const retry = within(panel).getByRole('button', { name: 'Try again' });
@@ -70,11 +72,12 @@ describe('computers: a computer that does not answer', () => {
     await waitFor(() => expect(lostReads.programsDown).toBeGreaterThan(before));
   }, 30000);
 
-  it('widget: programs refused with a 403: the reason stays with the title (the computer\'s access settings)', async () => {
+  it('widget: programs refused with a 403: the reason stays with the title (the program on the computer said no)', async () => {
     await renderPage(host, { state: 'programsDenied' });
     const line = await screen.findByText((_, el) => el?.hasAttribute('data-computer-reads') === true && !!el.textContent?.includes(strings['widget.programsUnread']), undefined, { timeout: 8000 });
-    // The program on the computer refused: its access settings, never "sign in again" or a guessed owner.
-    expect(line.textContent).toContain('This computer’s access settings keep the Hub out.');
+    // A plain 403 is the program's own no: never the computer's access rules, "sign in again" or a guessed owner.
+    expect(line.textContent).toContain(readStrings['read.refused']);
+    expect(line.textContent).not.toContain('keep the Hub out');
     expect(line.textContent).not.toContain('Sign in again');
     expect(within(line).getByRole('button', { name: 'Details' })).toBeInTheDocument();
     expect(screen.queryByText(REACH)).toBeNull();

@@ -7,7 +7,7 @@ type T = Translate<typeof strings>;
 
 export function pageFaq(t: T): {
   items: FaqItem[];
-  byId: Record<'whatIsKey' | 'realms' | 'rights' | 'endsAndAddresses' | 'sshKey' | 'shareRealm' | 'shareMessage', FaqItem>;
+  byId: Record<'whatIsKey' | 'realms' | 'rights' | 'endsAndAddresses' | 'sshKey' | 'shareRealm' | 'shareMessage' | 'leaked' | 'password' | 'change' | 'agentKey' | 'sshOff', FaqItem>;
 } {
   const items = [
     { id: 'whatIsKey', q: t('faq.whatIsKey.q'), a: t('faq.whatIsKey.a'), group: t('faq.group.keys') },
@@ -17,6 +17,11 @@ export function pageFaq(t: T): {
     { id: 'shareRealm', q: t('faq.shareRealm.q'), a: t('faq.shareRealm.a'), group: t('faq.group.sharing') },
     { id: 'shareMessage', q: t('faq.shareMessage.q'), a: t('faq.shareMessage.a'), group: t('faq.group.sharing') },
     { id: 'sshKey', q: t('faq.sshKey.q'), a: t('faq.sshKey.a'), group: t('faq.group.ssh') },
+    { id: 'leaked', q: t('faq.leaked.q'), a: t('faq.leaked.a'), group: t('faq.group.keys') },
+    { id: 'password', q: t('faq.password.q'), a: t('faq.password.a'), group: t('faq.group.keys') },
+    { id: 'change', q: t('faq.change.q'), a: t('faq.change.a'), group: t('faq.group.keys') },
+    { id: 'agentKey', q: t('faq.agentKey.q'), a: t('faq.agentKey.a'), group: t('faq.group.keys') },
+    { id: 'sshOff', q: t('faq.sshOff.q'), a: t('faq.sshOff.a'), group: t('faq.group.ssh') },
   ];
   return {
     items,
@@ -28,6 +33,11 @@ export function pageFaq(t: T): {
       shareRealm: items[4]!,
       shareMessage: items[5]!,
       sshKey: items[6]!,
+      leaked: items[7]!,
+      password: items[8]!,
+      change: items[9]!,
+      agentKey: items[10]!,
+      sshOff: items[11]!,
     },
   };
 }

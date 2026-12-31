@@ -7,6 +7,7 @@ import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testin
 import { answers, freeTierRoute, queryClient, reply, setupFixtures, type FixtureRequest, type FixtureRule } from '@core';
 import availability from '@kit/states/strings.en.json';
 import kit from '@kit/strings.en.json';
+import { openList } from './create.testkit';
 import page from './page';
 import { routes } from './routes';
 import strings from './strings.en.json';
@@ -38,10 +39,13 @@ const quiet = () => waitFor(() => expect(queryClient.isFetching()).toBe(0), { ti
 /** The form that can be sent: the server is the chosen row of the server list, and Get computer can be pressed. (The
  *  server row's help text, or a Get computer that is switched off, stands without a chosen server too.) */
 const formWithServer = async (d: HTMLElement) => {
+  const servers = await openList(d, strings['field.server']);
   await waitFor(() => {
-    const servers = within(d).getByRole('radiogroup', { name: strings['field.server'] });
-    expect(within(servers).getAllByRole('radio')).toHaveLength(1);
-    expect(within(servers).getByRole('radio')).toBeChecked();
+    expect(within(servers).getAllByRole('option')).toHaveLength(1);
+    expect(within(servers).getByRole('option')).toHaveAttribute('aria-selected', 'true');
+  }, { timeout: 20000 });
+  await userEvent.keyboard('{Escape}');
+  await waitFor(() => {
     const go = within(d).getByRole('button', { name: strings['create.go'] });
     expect(go).toBeEnabled();
     expect(go).not.toHaveAttribute('aria-disabled', 'true');

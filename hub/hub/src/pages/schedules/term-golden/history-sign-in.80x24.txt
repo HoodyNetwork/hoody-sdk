@@ -7,7 +7,7 @@
    terminal. After that, scheduled hoody commands must name their computer    █
    with “-c”.                                                                 █
                                                                               █
- Schedule  Every day at 02:00                                                 █
+ Schedule  Every day at 02:00 UTC+8                                           █
                                                                               █
  Status                              [■ on ]                                  █
 

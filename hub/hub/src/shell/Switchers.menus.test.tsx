@@ -3,7 +3,7 @@
 // the phone sheet, never for a session that cannot create one; the account menu links Ways to connect (the guide's
 // #connect section). Shell menu footers: Share this realm and New realm, and Get a computer, sit in
 // a "Menu actions" footer that stays at the bottom of each menu; Rename realms ends the realm list.
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import userEvent from '@testing-library/user-event';
 import { RouterProvider } from 'react-aria-components';
@@ -17,9 +17,10 @@ import { Icon } from '@kit/icons';
 import supportStrings from '../pages/support/strings.en.json';
 import { PagesProvider } from './pageLinks';
 import { AccountMenu, ComputerSwitcher, PhoneContext, RealmSwitcher } from './Switchers';
+import { render } from './testing/inHub';
 
 let canAccount = true;
-vi.mock('@core', () => ({ useCan: (cap: string) => cap === 'account' && canAccount, computerColor: () => null }));
+vi.mock('@core', async (importOriginal) => ({ ...(await importOriginal<object>()), useCan: (cap: string) => cap === 'account' && canAccount, computerColor: () => null }));
 // Rename realms opens the provider's dialog; here only whether it is offered and opened matters.
 let renameOpen: (() => void) | null = null;
 vi.mock('./RenameRealms', () => ({ useRenameRealms: () => renameOpen }));
@@ -64,8 +65,8 @@ describe('computer menu: Get a computer', () => {
     expect(screen.getByRole('button', { name: / Computer$/ })).toHaveAttribute('data-hub-switch', 'computer');
     await openComputers();
     const items = menuItems();
-    expect(items.map((i) => i.textContent)).toEqual(['box-one ParisRunning', 'box-two OsloStopped','Get a computer']);
-    const get = screen.getByRole('menuitem', { name: 'Get a computer' });
+    expect(items.map((i) => i.textContent)).toEqual(['box-one ParisRunning', 'box-two OsloStopped','New computer']);
+    const get = screen.getByRole('menuitem', { name: 'New computer' });
     expect(get).toHaveAttribute('href', '/computers?get=1');
     await press(get);
     expect(navigate).toHaveBeenCalledWith('/computers?get=1', undefined);
@@ -82,7 +83,7 @@ describe('computer menu: Get a computer', () => {
   it('a hidden computers page: no Get a computer item, the computers still switch', async () => {
     mount(<ComputerSwitcher />, [pg('home')]);
     await openComputers();
-    expect(screen.queryByRole('menuitem', { name: 'Get a computer' })).toBeNull();
+    expect(screen.queryByRole('menuitem', { name: 'New computer' })).toBeNull();
     expect(screen.getByRole('menuitemradio', { name: 'box-one Paris' })).toBeInTheDocument();
   });
 
@@ -91,7 +92,7 @@ describe('computer menu: Get a computer', () => {
     mount(<ComputerSwitcher />, [pg('computers')]);
     await openComputers();
     await user.keyboard('{End}');
-    expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'Get a computer' }));
+    expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'New computer' }));
     await user.keyboard('{Enter}');
     expect(navigate).toHaveBeenCalledWith('/computers?get=1', undefined);
   });
@@ -101,7 +102,7 @@ describe('computer menu: Get a computer', () => {
     const trigger = screen.getByRole('button', { name: / Computer$/ });
     expect(trigger.textContent).toMatch(/No computers yet/);
     await press(trigger);
-    expect(menuItems().map((m) => m.textContent)).toEqual(['Get a computer']);
+    expect(menuItems().map((m) => m.textContent)).toEqual(['New computer']);
   });
 
   it('picking a computer switches to it and navigates nowhere', async () => {
@@ -117,7 +118,7 @@ describe('computer menu: Get a computer', () => {
     canAccount = false;
     mount(<ComputerSwitcher />, [pg('computers')]);
     await openComputers();
-    expect(screen.queryByRole('menuitem', { name: 'Get a computer' })).toBeNull();
+    expect(screen.queryByRole('menuitem', { name: 'New computer' })).toBeNull();
     expect(screen.getAllByRole('menuitemradio')).toHaveLength(2);
   });
 
@@ -132,9 +133,9 @@ describe('computer menu: Get a computer', () => {
     const setRealm = vi.fn();
     mount(<PhoneContext />, [pg('computers')], { setComputer, setRealm });
     await press(screen.getByRole('button', { name: / Realm and computer$/ }));
-    const link = screen.getByRole('link', { name: 'Get a computer' });
+    const link = screen.getByRole('link', { name: 'New computer' });
     const rows = Array.from(link.closest('ul')?.querySelectorAll('li') ?? []).map((li) => li.textContent);
-    expect(rows).toEqual(['box-one Paris Running', 'box-two Oslo Stopped','Get a computer']);
+    expect(rows.map((r) => r?.trim())).toEqual(['box-one Running Paris', 'box-two Stopped Oslo', 'New computer']);
     expect(link).toHaveAttribute('href', '/computers?get=1');
     await press(link);
     expect(navigate).toHaveBeenCalledWith('/computers?get=1', undefined);
@@ -147,14 +148,14 @@ describe('computer menu: Get a computer', () => {
     mount(<PhoneContext />, [pg('home')], { computers: [], computerId: undefined });
     const chip = screen.queryByRole('button', { name: / Realm and computer$/ });
     if (chip) await press(chip);
-    expect(screen.queryByRole('link', { name: 'Get a computer' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'New computer' })).toBeNull();
   });
 
   it('a token session\'s phone sheet offers no Get a computer', async () => {
     canAccount = false;
     mount(<PhoneContext />, [pg('computers')]);
     await press(screen.getByRole('button', { name: / Realm and computer$/ }));
-    expect(screen.queryByRole('link', { name: 'Get a computer' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'New computer' })).toBeNull();
   });
 });
 
@@ -214,12 +215,14 @@ describe('account menu: Support', () => {
     expect(navigate).toHaveBeenCalledWith('/support', undefined);
   });
 
-  it('a served support page alone: the item stands above its own separator, before Appearance', async () => {
+  /** The menu's rows, lines and groups in DOM order; the choices inside a group are not listed. */
+  const blocks = () => [...screen.getByRole('menu').querySelectorAll('[role="menuitem"], [role="separator"], [role="group"]')].map((e) => e.getAttribute('role') + (e.getAttribute('role') === 'menuitem' ? `:${e.textContent}` : ''));
+
+  it('a served support page alone: the item stands above its own separator, after Appearance and the look', async () => {
     mount(<AccountMenu />, [supportPage]);
     await press(screen.getByRole('button', { name: 'Account menu' }));
-    const menu = screen.getByRole('menu');
-    const rows = [...menu.querySelectorAll('[role="menuitem"], [role="separator"], [role="group"]')].map((e) => e.getAttribute('role') + (e.getAttribute('role') === 'menuitem' ? `:${e.textContent}` : ''));
-    expect(rows.slice(0, 3)).toEqual(['menuitem:Support', 'separator', 'group']);
+    expect(screen.getAllByRole('group')[0]).toHaveTextContent(/^Appearance/);
+    expect(blocks().slice(0, 6)).toEqual(['group', expect.stringMatching(/^menuitem:Look/), 'menuitem:Support', 'menuitem:Docs', "menuitem:What's new", 'separator']);
   });
 
   it('after Ways to connect, in the links block', async () => {
@@ -236,7 +239,7 @@ describe('account menu: Support', () => {
     // No row at all for it: not an unnamed one, and nothing that links /support.
     expect(document.querySelector('[role="menuitem"][href="/support"]')).toBeNull();
     expect(menuItems().filter((i) => !i.textContent?.trim()), 'no unnamed row').toEqual([]);
-    expect(menuItems()[0]?.textContent, 'the links block is only Ways to connect').toBe('Ways to connect');
+    expect(blocks().slice(0, 6), 'the links block has no other row').toEqual(['group', expect.stringMatching(/^menuitem:Look/), 'menuitem:Ways to connect', 'menuitem:Docs', "menuitem:What's new", 'separator']);
   });
 });
 
@@ -319,11 +322,11 @@ describe('menu footers', () => {
     mount(<ComputerSwitcher />, [pg('computers')], { computers: [], computerId: undefined, computersRead: 'unknown', retryComputers: vi.fn() });
     await press(screen.getByRole('button', { name: / Computer$/ }));
     const menu = screen.getByRole('menu');
-    expect(menuItems().map((i) => i.textContent)).toEqual(['Try again', 'Get a computer']);
+    expect(menuItems().map((i) => i.textContent)).toEqual(['Try again', 'New computer']);
     const foot = footerOf(menu);
     expect(foot.getAttribute('aria-label')).toBe('Menu actions');
     expect(foot.className).toContain(menuFooterClass);
-    expect(within(foot).getAllByRole('menuitem').map((r) => r.textContent)).toEqual(['Get a computer']);
+    expect(within(foot).getAllByRole('menuitem').map((r) => r.textContent)).toEqual(['New computer']);
   });
 
   it('computer menu: the loading line stays in the list, and without Get a computer there is no footer', async () => {
@@ -345,17 +348,18 @@ describe('menu footers', () => {
     expect(links.map((l) => l.textContent)).toEqual(['Share this realm…', 'New realm…']);
     expect(links[0]).toHaveAttribute('href', `/keys/shared?share=1&open_realm=${R2}`);
     expect(links[1]).toHaveAttribute('href', '/realms/new');
-    expect(within(foot).queryByRole('link', { name: 'Get a computer' })).toBeNull();
+    expect(within(foot).queryByRole('link', { name: 'New computer' })).toBeNull();
     const lists = screen.getByRole('dialog', { name: 'Realm and computer' }).querySelectorAll('ul');
-    expect(Array.from(lists[0]?.querySelectorAll('li') ?? []).map((li) => li.textContent)).toEqual(['All realms', 'Acme client', 'Personal', 'Rename realms…']);
-    expect(Array.from(lists[1]?.querySelectorAll('li') ?? []).map((li) => li.textContent)).toEqual(['box-one Paris Running', 'box-two Oslo Stopped','Get a computer']);
+    // These realms come without a count, and the row says so.
+    expect(Array.from(lists[0]?.querySelectorAll('li') ?? []).map((li) => li.textContent?.replace('Computers not counted yet', ''))).toEqual(['All realms', 'Acme client', 'Personal', 'Rename realms…']);
+    expect(Array.from(lists[1]?.querySelectorAll('li') ?? []).map((li) => li.textContent?.trim())).toEqual(['box-one Running Paris', 'box-two Stopped Oslo', 'New computer']);
   });
 
   it('phone sheet: Tab goes through the lists, then the footer; a footer link opens its page and closes the sheet', async () => {
     const user = userEvent.setup();
     mount(<PhoneContext />, [pg('keys'), realmsPage, pg('computers')], { realms, realmId: R2, setRealm: vi.fn() });
     await openSheet();
-    await act(async () => { screen.getByRole('link', { name: 'Get a computer' }).focus(); });
+    await act(async () => { screen.getByRole('link', { name: 'New computer' }).focus(); });
     await user.tab();
     expect(document.activeElement).toBe(screen.getByRole('link', { name: 'Share this realm…' }));
     await user.tab();

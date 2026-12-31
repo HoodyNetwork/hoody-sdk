@@ -113,16 +113,14 @@ describe('server panel: the renewal row is named for what it says', () => {
     expect(screen.queryByText(detail['sub.fact.ends'], { selector: 'dt' })).toBeNull();
   });
 
-  it('the Servers page: the column that holds "Renews …" and "Paid until …" has a header that fits both', async () => {
+  it('the Computers page, List: a server\'s line says "Renews …" itself, so no column over it has to fit every case', async () => {
     await renderPage(page, { path: '/computers/servers', state: 'paidHeld' });
-    await userEvent.click(await screen.findByRole('radio', { name: 'List' }, { timeout: 8000 }));
-    const table = await screen.findByRole('table', { name: strings['srv.title'] }, { timeout: 8000 });
-    const ends = await within(table).findByText(/^Paid until /, undefined, { timeout: 8000 });
-    expect(ends).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('radio', { name: 'List' }, { timeout: 20000 }));
+    const table = await screen.findByRole('table', undefined, { timeout: 20000 });
+    expect(await within(table).findByText(/^Renews /, undefined, { timeout: 8000 })).toBeInTheDocument();
     const headers = within(table).getAllByRole('columnheader').map((h) => h.textContent?.trim());
-    expect(headers).toContain(strings['srv.sub.renews']);
-    expect(headers).not.toContain('Renews');
-  });
+    expect(headers).not.toContain(strings['srv.sub.renews']);
+  }, 60000);
 });
 
 describe('server panel: a payment that is due is said once', () => {
@@ -132,7 +130,7 @@ describe('server panel: a payment that is due is said once', () => {
     serve();
     await mount(<ServerDetailDrawer server={server} computers={computers} subs={[owed]} isOpen onOpenChange={() => undefined} />);
     const d = await screen.findByRole('dialog', { name: 'Swift Otter' });
-    await waitFor(() => expect(d.querySelector('footer [data-drawer-reason]')?.textContent).toBe('Unpaid since Oct 20, 2026 · $12.00/mo'));
+    await waitFor(() => expect(d.querySelector('footer [data-drawer-reason]')?.textContent).toBe('Unpaid since Oct 20, 2026 · $12.00 a month'));
     expect((d.textContent ?? '').match(/Unpaid since/g)).toHaveLength(1);
     expect(screen.queryByText(detail['sub.fact.unpaidSince'], { selector: 'dt' })).toBeNull();
   });
@@ -144,7 +142,7 @@ describe('server panel: a payment that is due is said once', () => {
     const d = await screen.findByRole('dialog', { name: 'Swift Otter' });
     await screen.findByText(detail['sub.fact.unpaidSince'], { selector: 'dt' });
     expect(d.querySelector('footer')).toBeNull();
-    expect(valueOf(detail['sub.fact.unpaidSince'])).toBe('Oct 20, 2026 · $12.00/mo');
+    expect(valueOf(detail['sub.fact.unpaidSince'])).toBe('Oct 20, 2026 · $12.00 a month');
     expect((d.textContent ?? '').match(/Unpaid since/g)).toHaveLength(1);
   });
 });

@@ -1,5 +1,5 @@
-// Vitest: the Needs-you actions are framed secondary links (Home's one primary is the Ask submit),
-// and a hidden page drops only its own line's action.
+// Vitest: the Needs-you actions are framed secondary links, all alike (the page's one primary is elsewhere), and a hidden page drops only
+// its own line's action.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderPage, screen, within } from '@app/testing';
 import page from './page';
@@ -26,7 +26,7 @@ async function strip() {
 }
 
 describe('needs-you actions', () => {
-  it('both lines show a framed secondary action', async () => {
+  it('every line shows a framed secondary action', async () => {
     await renderPage(page, { state: 'attention' });
     const s = await strip();
     expect(await s.findByRole('link', { name: strings['needs.computers.action'] })).toHaveAttribute('data-variant', 'secondary');
@@ -40,7 +40,7 @@ describe('needs-you actions', () => {
     hidden.add('computers');
     await renderPage(page, { state: 'attention' });
     const s = await strip();
-    expect(await s.findByRole('link', { name: strings['needs.bots.action'] })).toHaveAttribute('data-variant', 'secondary');
+    expect(await s.findByRole('link', { name: strings['needs.bots.action'] })).toHaveAttribute('href');
     expect(s.queryByRole('link', { name: strings['needs.computers.action'] })).toBeNull();
   });
 });

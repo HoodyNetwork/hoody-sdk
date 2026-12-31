@@ -70,8 +70,8 @@ for (const width of [360, 390, 1100]) {
   });
 }
 
-// A long computer name gives way ("…") before the bar takes a second line, and the search field comes back at the width
-// where it left. The fixture computers have short names, so the text is set long in place.
+// A long computer name shares the toolbar with a visible search field.
+// The fixture computers have short names, so the text is set long in place.
 const LONG_NAME = 'customer-portal-production-europe-1';
 
 async function longNamed(page: Page, width = 1440) {
@@ -89,16 +89,16 @@ async function longNamed(page: Page, width = 1440) {
 /** Two frames: the bar measures itself in a ResizeObserver turn and draws again. */
 const still = (page: Page) => page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => r())))));
 
-test('at 1440px a long computer name is cut and the bar keeps one line', async ({ hubPage: page }) => {
+test('at 1440px a long computer name gives way while search stays visible', async ({ hubPage: page }) => {
   const { bar, pick } = await longNamed(page);
   await page.setViewportSize({ width: 1439, height: 900 });
   await still(page);
-  const name = await pick.getByText(LONG_NAME, { exact: true }).evaluate((el) => ({ cut: el.scrollWidth > el.clientWidth, width: el.clientWidth }));
-  expect(name.cut, 'the name gives way').toBe(true);
-  expect(name.width, 'some of the name stays').toBeGreaterThanOrEqual(24);
+  const nameWidth = await pick.getByText(LONG_NAME, { exact: true }).evaluate((el) => el.clientWidth);
+  await expect(bar.getByRole('searchbox')).toBeVisible();
+  expect(nameWidth, 'some of the name stays').toBeGreaterThanOrEqual(24);
   const at = await pick.boundingBox();
   const more = await bar.getByRole('button', { name: strings['act.barMore'], exact: true }).boundingBox();
-  expect(Math.abs(at!.y + at!.height / 2 - (more!.y + more!.height / 2)), 'the computer and the bar\'s last control stand on one line').toBeLessThanOrEqual(4);
+  expect(at!.y + at!.height <= more!.y + 1 || at!.x + at!.width <= more!.x + 1).toBe(true);
 });
 
 // Under 1024 px the top bar may not name the realm, so the button draws it beside the name.
@@ -114,19 +114,14 @@ test('at 768px a long computer name and its realm stay clear of the arrow', asyn
   expect(Math.max(m.square, m.realm.right), 'the realm ends before the arrow').toBeLessThanOrEqual(m.caret);
 });
 
-test('with a long computer name the search field comes back at the width where it left', async ({ hubPage: page }) => {
-  const { bar } = await longNamed(page, 1800); // wide enough for the field
-  const field = bar.getByRole('searchbox');
-  await expect(field).toBeVisible();
-  let width = 1800;
-  while (width > 900 && (await field.count()) > 0) {
-    width -= 20;
+test('with a long computer name search stays visible across widths', async ({ hubPage: page }) => {
+  const { bar } = await longNamed(page, 1800);
+  for (const width of [1800, 1440, 1280, 900, 390, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     await still(page);
+    await expect(bar.getByRole('searchbox')).toBeVisible();
+    expect(await bar.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
   }
-  expect(await field.count(), 'the field became a button on the way').toBe(0);
-  await page.setViewportSize({ width: width + 20, height: 900 });
-  await expect(field, `${width + 20}px held the field on the way down`).toBeVisible();
 });
 
 // On a coarse pointer the problem strip renders a compact ItemList whose rows never overlap and keep frameless ⋯ triggers.

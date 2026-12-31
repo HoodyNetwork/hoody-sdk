@@ -1,12 +1,13 @@
 // Playwright: the Tunnels page's flows on fixtures (run by hub:check --page tunnels). The six tagged tests are the
 // functional e2e every list page keeps (FUNCTIONAL RULE): ?q, a filter key, ?sort, ?page, and all of them across a
-// reload. Rows are grouped by session; group rows carry no data-row-id, so they never count as rows here.
+// reload. Rows are grouped by device; a device's head carries no data-row-id, so it never counts as a row here.
 import { type Page, expect, test } from '@playwright/test';
 import { expectLinkSearchDroppedOnReload, expectSearchStaysOutOfUrl, gotoHub } from '@app/e2e';
+import { linkWhoStrings as whoWords } from '../computers/fixtures.links';
 import strings from './strings.en.json';
 
-const table = (page: Page) => page.getByRole('table', { name: strings.title });
-const dataRows = (page: Page) => table(page).locator('tbody tr[data-row-id]');
+const table = (page: Page) => page.getByRole('group', { name: strings.title });
+const dataRows = (page: Page) => table(page).locator('li[data-row-id]');
 const S1 = 'S-4f2a9c1e-7b3d-4e21-9a55-0c1d2e3f4a51';
 
 test('@search the search box narrows the rows and never writes ?q', async ({ page }) => {
@@ -26,10 +27,11 @@ test('@filter the Shared as chip keeps only places inside this computer and show
   await gotoHub(page, '/tunnels');
   await expect(dataRows(page).nth(3)).toBeVisible();
   await page.getByRole('group', { name: 'Filters' }).getByRole('button', { name: strings['filter.kind'] }).click();
-  await page.getByRole('menuitemradio', { name: strings['kind.pull'] }).or(page.getByRole('menuitem', { name: strings['kind.pull'] })).click();
+  const pull = strings['kind.pull'].replace('{{name}}', 'atlas');
+  await page.getByRole('menuitemradio', { name: pull }).or(page.getByRole('menuitem', { name: pull })).click();
   await expect(page).toHaveURL(/[?&]kind=pull/);
   await expect.poll(() => dataRows(page).count()).toBe(3);
-  for (const row of await dataRows(page).all()) await expect(row).toContainText(strings['kind.pull']);
+  for (const row of await dataRows(page).all()) await expect(row).toContainText(pull);
 });
 
 test('@sort the Port sort action sorts the rows and keeps ?sort', async ({ page }) => {
@@ -57,6 +59,7 @@ test('@page the pager moves to page 2, keeps ?page and shows the next rows', asy
 });
 
 test('@reload chip, sort, page and the open row survive a reload, the search does not', async ({ page }) => {
+  const access = whoWords.anyone;
   // The link brings the search with the Kind chip, the sort, page 2 and the open row S1~51 (port 3050). The helper
   // proves the search is adopted and gone after the reload while every kept key keeps its value. The old text 'web' is
   // under the helper's 4 characters and is the kind label of every row: '3050' is the open row's port alone.
@@ -73,11 +76,11 @@ test('@reload chip, sort, page and the open row survive a reload, the search doe
       await expect(dataRows(page)).toHaveCount(10);
     },
     before: async () => {
-      await expect(page.getByText(strings['access.line'])).toBeVisible();
+      await expect(page.getByText(access)).toBeVisible();
     },
     after: async () => {
       await expect(page.getByRole('navigation', { name: 'Pages' })).toContainText('51');
-      await expect(page.getByText(strings['access.line'])).toBeVisible();
+      await expect(page.getByText(access)).toBeVisible();
     },
   });
 });
@@ -97,7 +100,7 @@ test('a row opens its inspector; Show reveals the connection address; Back close
   await gotoHub(page, '/tunnels');
   await dataRows(page).filter({ hasText: '127.0.0.1:6379' }).click();
   await expect(page).toHaveURL(/sel=/);
-  await expect(page.getByText(strings['pull.line'])).toBeVisible();
+  await expect(page.getByText(strings['pull.line'].replace('{{name}}', 'atlas'))).toBeVisible();
   await page.getByRole('button', { name: /^Show the connection address/ }).click();
   await expect(page.getByText('192.0.2.44')).toBeVisible();
   await page.goBack();

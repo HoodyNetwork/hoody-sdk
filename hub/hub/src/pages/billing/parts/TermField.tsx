@@ -1,8 +1,11 @@
 // A billing-term choice (Buy a plan's term, Change billing term's next term): each term by its name, with the offer it
-// carries (never a price: every amount comes from the quote under it). Up to TERM_RADIO_MAX terms show as radios, more
+// carries, and with the price its caller read for it (Change billing term: the switch quote's; the Buy drawer gives none,
+// its amounts stand under the choice). Up to TERM_RADIO_MAX terms show as radios, more
 // (and the terminal) as a Select. Buy a plan (`segments`) draws 2 to TERM_SEGMENTS_MAX terms as one segmented row, the
 // offer as each segment's second line, so the term and the money under it sit together; a Select from one more.
-import { ChoiceCards, type ChoiceCard, RowNote, SegmentedControl, Select, StatusPill, useFieldLock, useStrings } from '@kit';
+import { type FormTile, FormTiles } from './FormTiles';
+import { FormPick } from './FormPick';
+import { RowNote, SegmentedControl, StatusPill, useFieldLock, useStrings } from '@kit';
 import { type MutableRefObject, useEffect, useRef } from 'react';
 import { termName, termOffer } from '../logic';
 import type { BillingTerm } from '../types';
@@ -14,6 +17,8 @@ import { TERM_RADIO_MAX, TERM_SEGMENTS_MAX } from './termPicker';
 export interface TermChoice {
   term: Pick<BillingTerm, 'termMonths' | 'freeMonths' | 'discountPercent'>;
   mark?: string | null;
+  /** What the term costs, whole, as the API quoted it; none while it is not read. */
+  price?: string | null;
   /** The API refused this term (no longer sold): shown off, marked "No longer offered", never chosen. */
   gone?: boolean;
 }
@@ -40,7 +45,7 @@ export function TermField({ label, choices, value, onChange, description, focusR
   const wordsOf = (c: TermChoice): string[] => {
     if (c.gone) return [t('buy.termNoLonger')];
     const offer = termOffer(c.term);
-    return [c.mark, offer ? say(t, offer) : null].filter((x): x is string => !!x);
+    return [c.price, c.mark, offer ? say(t, offer) : null].filter((x): x is string => !!x);
   };
   const options = choices.map((c) => {
     const words = wordsOf(c);
@@ -63,7 +68,7 @@ export function TermField({ label, choices, value, onChange, description, focusR
     const on = Array.from(box.current?.querySelectorAll<HTMLInputElement>('input[type="radio"]') ?? []).filter((r) => !r.disabled);
     // Segments: the chosen one (or, when the row fell back to a Select for want of room, that Select's button).
     const seg = box.current?.querySelector<HTMLElement>('[aria-checked="true"], [data-selected="true"]') ?? box.current?.querySelector<HTMLElement>('button:not([disabled])') ?? null;
-    const el = look === 'radios' ? (on.find((r) => r.checked) ?? on[0]) : look === 'segments' ? seg : trigger.current;
+    const el = look === 'radios' ? (on.find((r) => r.checked) ?? on[0]) : (trigger.current ?? seg);
     // The choice comes into view first (a refusal's Band sits at the top; the field may be below it), then takes focus.
     el?.scrollIntoView?.({ block: 'nearest' });
     el?.focus();
@@ -104,22 +109,25 @@ export function TermField({ label, choices, value, onChange, description, focusR
         />
       </div>
     );
-  const cardOptions: ChoiceCard<string>[] = choices.map((c) => {
+  const cardOptions: FormTile<string>[] = choices.map((c) => {
     const offer = c.gone ? null : termOffer(c.term);
     return {
       value: String(c.term.termMonths),
       name: say(t, termName(c.term.termMonths)),
-      line: c.gone ? t('buy.termNoLonger') : c.mark ?? undefined,
+      line: c.gone ? t('buy.termNoLonger') : [c.price, c.mark].filter(Boolean).join(' · ') || undefined,
+      aside: offer ? { text: say(t, offer) } : undefined,
       cue: offer ? <StatusPill tone="ok" dot={false}>{say(t, offer)}</StatusPill> : undefined,
       isDisabled: c.gone,
     };
   });
   return look === 'radios' ? (
     <div ref={box}>
-      <ChoiceCards<string> label={label} value={String(value)} onChange={choose} options={cardOptions} isDisabled={disabled} />
+      <FormTiles<string> label={label} value={String(value)} onChange={choose} options={cardOptions} isDisabled={disabled} />
       {description && <RowNote>{description}</RowNote>}
     </div>
   ) : (
-    <Select label={label} value={String(value)} onChange={choose} options={options} description={description} isDisabled={disabled} triggerRef={trigger} />
+    <div ref={box}>
+      <FormPick label={label} value={String(value)} onChange={choose} options={options} description={description} isDisabled={disabled} triggerRef={trigger} />
+    </div>
   );
 }

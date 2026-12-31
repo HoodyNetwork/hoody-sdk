@@ -10,7 +10,7 @@
  Vault                 │                             │   │ ━━━━━━━━━━━━━━ ━━━━━━━━━━━━━ ┄┄┄┄┄┄┄┄┄┄┄┄┄ ┄┄┄┄┄┄┄┄┄┄┄┄┄ │
                        │                             │   └──────────────────────────────────────────────────────────┘
 On atlas ▾             │                             │
- Programs              │                             │    ✓  Connect the app                                   Paused
+ Programs & apps       │                             │    ✓  Connect the app                                   Paused
  Schedules             │                             │    ✓  Become its owner                                     Dee
  Scripts               │                             │   ┌──────────────────────────────────────────────────────────┐
  Logs                  │                             │   │  Optional                                                │

@@ -215,7 +215,8 @@ describe('the AI page on a chat asleep on the computer', () => {
     // second copy that could be sent too.
     expect(screen.queryByText(ask['ask.gone'])).toBeNull();
     expect(screen.queryByText(ask['ask.dormant'])).toBeNull();
-    expect(screen.getAllByText('still there?')).toEqual([box()]);
+    // What the box holds is checked above; the box has no text child of its own (kit/agent/growBox.ts), so any text found is such a copy.
+    expect(screen.queryAllByText('still there?').filter((x) => x !== box())).toEqual([]);
     fireEvent.change(box(), { target: { value: 'still there? copy' } });
     expect(box().value).toBe('still there? copy');
   });

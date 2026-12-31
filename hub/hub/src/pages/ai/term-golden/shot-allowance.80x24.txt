@@ -3,7 +3,9 @@
  ▌Models & keys   Connections & MCP   Rules & hooks
  atlas › Models & keys
  Models & keys                                            + Connect an account
+ Choose which AI answers on this computer, and connect your own accounts.
  atlas uses Hoody Free for everything.
+ New version ready. Restart atlas Later
  ‹ 2   Your own plans   Hoody AI allowance   Spending   Advanced   Questions
  ──────────────────────━━━━━━━━━━━━━━━━━━━━────────────────────────────────────
  ── Hoody AI allowance ───────────────────────────────────────────────────────
@@ -13,12 +15,10 @@
  Your servers
  / Search                             3 servers  [Wallet & usage]  [↻ Refresh]
    Server            Chat            Titles and quick checks Web search
-   Vivid Hawk         30% ███░░░░░    10% █░░░░░░░             0% ░░░░░░░░
-   Bright Lynx       100% ████████ ✗  80% ███████░ !          50% ████░░░░    ▄
-   Swift Otter                                                                █
-   Can't read it                                                              ▀
+   Vivid Hawk         30% ███░░░░░    10% █░░░░░░░             0% ░░░░░░░░    █
+   Bright Lynx       100% ████████ ✗  80% ███████░ !          50% ████░░░░    ▀
+   Swift Otter
+   Can't read it
    now.
    Try again
- ─────────────────────────────────────────────────────────────────────────────
-
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1,0 +1,17 @@
+{
+  "now": "{{name}}: se descuenta {{price}} de tu billetera en aproximadamente un minuto.",
+  "nowUnread": "{{name}}: se descuenta {{price}} de tu billetera en aproximadamente un minuto, si tiene saldo suficiente.",
+  "nowDue": "{{name}} vence ahora y cuesta {{price}}, que se paga desde tu billetera.",
+  "nowShort": "Te faltan {{amount}} en la billetera. El pago se realiza en cuanto esté el dinero.",
+  "nowMonth": "{{name}} cuesta {{price}} por el período completo y tu billetera tiene menos. Por eso se paga un mes ahora, {{month}}, y a partir de entonces se renueva cada mes.",
+  "keepTerm": "Para mantener el período más largo, agrega {{amount}} primero.",
+  "othersShort": "Te faltan {{amount}} en la billetera para todo lo que vence ahora, así que puede que otro pago se realice primero.",
+  "later": "{{name}}: no se cobra nada antes del {{date}}. A partir de entonces, tu billetera paga {{rate}} hasta que desactives la renovación automática.",
+  "laterNoDate": "{{name}}: tu billetera paga {{rate}} cada vez que termina el tiempo pagado, hasta que desactives la renovación automática.",
+  "laterShort": "Te faltan {{amount}} en la billetera para ese pago. Agrega ese monto antes de esa fecha.",
+  "after": "Después de eso, tu billetera paga {{rate}} hasta que desactives la renovación automática.",
+  "neverCard": "Nunca cobramos a tu tarjeta.",
+  "noPrice": "No se pudo leer cuánto cuesta {{name}}, así que la renovación automática sigue desactivada por ahora. No se cobra nada.",
+  "payNow": "Activar y pagar {{price}} ahora",
+  "on": "Activar"
+}

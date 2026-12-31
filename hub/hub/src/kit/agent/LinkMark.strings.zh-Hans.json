@@ -55,5 +55,7 @@
   "path.why.missing": "{{name}} 上没有此文件或文件夹。",
   "path.why.refused": "{{name}} 拒绝检查此路径。",
   "path.why.failed": "无法在 {{name}} 上检查此路径。",
-  "path.why.other": "{{name}} 上的此路径不指向文件或文件夹。"
+  "path.why.other": "{{name}} 上的此路径不指向文件或文件夹。",
+  "mark.beside": "在聊天旁打开",
+  "mark.newTab": "在新标签页中打开"
 }

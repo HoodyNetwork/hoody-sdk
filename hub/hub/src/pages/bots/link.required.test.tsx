@@ -14,6 +14,7 @@ import { CoreQueryProvider, bootFixtureCore } from '@core';
 import { useState, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { BotLink, BotView, Change, KeyFields, LinkKey, LinkOffer } from './data';
+import { openLinkRow } from './link.testkit';
 import { freeKeyName, keyNameTaken } from './logic';
 import { GiveLinkDrawer, KeyDrawer } from './parts/LinkDrawers';
 import strings from './strings.en.json';
@@ -49,7 +50,11 @@ function Give({ o, code, sent }: { o: LinkOffer | undefined; code?: string; sent
   } as unknown as Change<BotLink, Sent>;
   return <GiveLinkDrawer open onClose={() => undefined} bot={bot} offer={o} create={create} />;
 }
-const giveDialog = () => screen.findByRole('dialog', { name: strings['giveLink.title'] });
+const giveDialog = async () => {
+  const dlg = await screen.findByRole('dialog', { name: strings['giveLink.title'] });
+  await openLinkRow(dlg, 'name');
+  return dlg;
+};
 const createLink = (dlg: HTMLElement) => within(dlg).getByRole('button', { name: strings['giveLink.create'] });
 const labelBox = (dlg: HTMLElement) => within(dlg).getByRole('textbox', { name: strings['giveLink.labelField'] });
 

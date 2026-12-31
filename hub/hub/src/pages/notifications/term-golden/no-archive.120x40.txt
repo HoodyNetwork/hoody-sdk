@@ -10,7 +10,7 @@
  Vault                 │  ▌• Computer failed                                          14 minutes ago [Open Computers] ⋯
                        │     ✗ Error  ember on fra-7 entered FAILED state (host reported error). Try restarting it from
 On atlas ▾             │     Computers in the Hub.
- Programs              │
+ Programs & apps       │
  Schedules             │   • Server rental expiring soon                              2 hours ago      [Open Servers] ⋯
  Scripts               │     ! Warning  Your rental of fra-7 (Frankfurt) ends in 3 days. Renew before then to keep it
  Logs                  │     running.

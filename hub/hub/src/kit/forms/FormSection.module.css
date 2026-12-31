@@ -36,7 +36,7 @@
 [data-parts] .titled > .head {
   position: relative;
   isolation: isolate;
-  padding-block: var(--sp-2);
+  padding-block: var(--part-pad, var(--sp-2));
 }
 
 [data-parts] .titled > .head::before {
@@ -45,9 +45,10 @@
   position: absolute;
   z-index: var(--z-thumb);
   inset-block: 0;
-  inset-inline: calc(-1 * var(--part-bleed, var(--sp-2)));
+  inset-inline: calc(-1 * var(--part-out, var(--part-bleed, var(--sp-2))));
   border-block: var(--bw) solid var(--hx-line);
-  background: var(--hx-sec-bg);
+  border-block-end-width: var(--part-under, var(--bw));
+  background: var(--part-fill, var(--hx-sec-bg));
   pointer-events: none;
 }
 
@@ -71,7 +72,7 @@
 
 .head > [data-hub-heading] {
   margin: 0;
-  color: var(--hx-ink);
+  color: var(--hx-title);
   font: var(--t-group);
   overflow-wrap: anywhere;
   text-wrap: pretty;
@@ -114,6 +115,10 @@
     inset-block-end: 0;
     padding-block: var(--sp-3);
     background: var(--form-surface, var(--hx-raised));
+
+    /* A sticky part stops at the scroll box's own end padding: its fill covers that padding too, or the fields it
+       scrolled over come out again between it and the footer. A shadow adds no scroll height. */
+    box-shadow: 0 var(--surface-inset, var(--sp-6)) 0 var(--form-surface, var(--hx-raised));
   }
 
   /* While fields sit under the summary they fade out above its rule (the surface's fill to clear, over less than the

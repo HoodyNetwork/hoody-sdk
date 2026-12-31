@@ -13,11 +13,12 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { storageRules } from './fixtures';
 import { BEST_KNOWN, CHOICES, STORAGE_KINDS, choiceOf } from './providers';
 import { StorageTab, type StorageComputer } from './StorageTab';
+import { interpolate } from '@kit';
 import strings from './strings.en.json';
 
 const routed = (node: ReactElement) => <RouterProvider router={createRouter({ routeTree: createRootRoute({ component: () => node }), history: createMemoryHistory({ initialEntries: ['/'] }) })} />;
 const C = { id: 'c'.repeat(24), name: 'atlas', status: 'running', project_id: 'p'.repeat(24), server_id: 's'.repeat(24), server_name: 'n12' } as StorageComputer;
-const NAMES = ['Amazon S3', 'Google Drive', 'Dropbox', 'Microsoft OneDrive', 'Box', 'MEGA'];
+const NAMES = ['Google Drive', 'Dropbox', 'Microsoft OneDrive', 'MEGA', 'Amazon S3', 'Box'];
 
 afterEach(() => {
   cleanup();
@@ -43,7 +44,7 @@ describe('storage kinds', () => {
     const body = title.nextElementSibling as HTMLElement;
     expect(body.textContent?.replace(/\s+/g, ' ').trim()).toBe(`Works with ${NAMES.join(', ')} and ${more} more`);
     expect(body.querySelectorAll('[aria-hidden="true"]')).toHaveLength(0);
-    expect(screen.getByText(strings.lede)).toBeInTheDocument();
+    expect(screen.getByText(interpolate(strings.lede, { name: 'atlas' }))).toBeInTheDocument();
     expect(strings.lede).toMatch(/you have elsewhere/);
   });
 

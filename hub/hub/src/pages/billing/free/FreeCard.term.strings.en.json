@@ -1,0 +1,4 @@
+{
+  "check.reason": "The free-server check runs in a web browser. When it's done, press Check again.",
+  "check.what": "free-server check"
+}

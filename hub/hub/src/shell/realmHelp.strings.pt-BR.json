@@ -1,0 +1,11 @@
+{
+  "title": "O que é um realm?",
+  "own": "Uma visão separada",
+  "ownNote": "Você vê só os computadores, Bots e segredos dele.",
+  "one": "Um para staging",
+  "oneNote": "Separado da produção.",
+  "share": "Compartilhe um realm",
+  "shareNote": "A pessoa tem acesso a todos os computadores dele, não aos seus outros realms, ao cofre nem à carteira.",
+  "more": "Saiba mais",
+  "uncounted": "Computadores ainda não contados"
+}

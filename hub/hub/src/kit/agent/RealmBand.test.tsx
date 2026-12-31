@@ -54,6 +54,13 @@ describe('RealmBand words', () => {
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
+  it('an access rule that keeps the agent out is the reason, with its computer, the way to it and Try again', () => {
+    draw({ kind: 'rule', host: 'borealis' }, null, { action: <button type="button">Look at the rules</button> });
+    expect(text()).toBe('An access rule on borealis asks visitors for a login, and that keeps the agent out of the memory there. What is stored there is kept.');
+    expect(screen.getByRole('button', { name: 'Look at the rules' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: strings.retry })).toBeInTheDocument();
+  });
+
   it('any other failed read says memory cannot be reached, with Try again, and no on/off guess', () => {
     draw({ kind: 'unreachable' }, null);
     expect(text()).toBe('Cannot reach memory right now');

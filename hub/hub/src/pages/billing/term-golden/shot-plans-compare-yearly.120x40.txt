@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Plans & Billing                           ! Wallet $42.50  Low · 1 unpaid server  [Add funds]
+ Home                  │  Billing                              ! Wallet $42.50  Low · 1 unpaid server  [⋯]  [Add funds]
  Computers             │  Your computers run on a server. A larger plan lets you run more of them
  Files                 │  or give each one more power.
- Bots                  │
- Email               3 │   Plans   Bare metal   Wallet & usage   Documents
- Domains               │  ━━━━━━━──────────────────────────────────────────────────────────────────────────────────────
- Board                 │  │ ✗ Bright Lynx: On hold — deleted in 6 days (Nov 17, 2026 UTC)                    [Pay now]
- Demo                  │
- Vault                 │    Build larger projects in parallel.
-                       │    ▸ Everything in Pro
-On atlas ▾             │
- Programs              │  ───────────────────────────────────────────────────────────────────────────────────────────
- Schedules             │
- Scripts               │  Bare metal                                              From $29.90/mo  [Browse machines →]
- Logs                  │    ▸ Your own physical server  Instant delivery                                              █
- Tunnels               │                                                                                              █
- Notes                 │   Free · $0/mo Up to 3 computers · Your server Vivid Hawk stays on Free.          About Free █
- AI    Waiting for you │   @ 3 mailboxes @hoody.email · 5 emails a day                                                █
- VMs                   │                                                                                              █
-                       │  Without a server: 1 mailbox @hoody.email · receive only                                     █
-                       │                                                                                              █
-                       │  Included with every plan                                                                    █
-                       │                                                                                              █
-                       │                                                                                              █
-                       │    Full Linux computers           The Hoody Kit                 Bots you can share
-Account                │    Each with its own files        Built-in tools for you and    One link per Bot: people
-▌Plans & Billing       │    and network, running even      your AI, each at its own      chat on the web, agents
- Referrals             │    when you quit the Hub.         URL.                          call it by API or MCP.
+ Bots                2 │
+ Email               3 │   Wallet & usage   Plans   Bare metal   Documents
+ Addresses             │  ─────────────────━━━━━━━─────────────────────────────────────────────────────────────────────
+ Apps                  │  │ ! Bright Lynx is on hold. Deleted after Nov 17, 2026 if not paid.                 Pay now
+ Board                 │
+ Browsers              │  Manage servers and renewals
+ Demo                  │                                                                                              ▄
+ Vault                 │  Available in Germany, Finland, Singapore · Choose in checkout                               █
+                       │  Plus  ✦ Recommended · 2 on this plan                         $8.33 / month  [Choose Plus →] █
+On atlas ▾             │    $100.00 billed yearly  Usually $10.00 · 2 months free · Save $20.00                       █
+ Programs              │    3 vCPU · 6 GB memory · 75 GB disk · Network up to 50 Mbps                                 █
+ Schedules             │    Up to 12 computers · 5 mailboxes @hoody.email · 50 emails a day                           █
+ Scripts               │    Host a site or keep a bot running.                                                        █
+ Logs                  │    Best rate per computer if you use all the slots.                                          █
+ Tunnels               │    ▸ Everything in Plus                                                                      █
+ Notes                 │                                                                                              █
+ AI    Waiting for you │  ─────────────────────────────────────────────────────────────────────────────────────────── ▀
+ VMs                   │  Pro  Shared server · 2 on this plan                          $20.83 / month  [Choose Pro →]
+                       │    $250.00 billed yearly  Usually $25.00 · 2 months free · Save $50.00
+                       │    6 vCPU · 16 GB memory · 200 GB disk · Network up to 200 Mbps
+                       │    Up to 30 computers · 10 mailboxes @hoody.email · 250 emails a day
+                       │    Build larger projects in parallel.
+Account                │    ▸ Everything in Pro
+▌Billing               │
+ Referrals             │  ───────────────────────────────────────────────────────────────────────────────────────────
  Keys and tokens       │
- API                   │
- Notifications      26 │    Full SSH access                Sites & domains               Encryption on every host
- Account               │    SSH with your key, a           Host sites on your            Full-disk encryption is
-                       │    terminal on the web, or        computers. Connect your       always on, with keys held
- + Rent servers        │    the Hoody CLI.                 own domains, HTTPS            off the machine.
- Guide                 │                                   included.
- Support             2 │
+ API                   │  ▪ Free, $0 a month  Up to 3 computers  Your server Vivid Hawk stays on Free.
+ Notifications      17 │  @ 2 mailboxes @hoody.email · 5 emails a day
+ Account               │  About Free
                        │
-hub.example.test       │  Compare plans
+ + Rent servers        │  Bare metal                                              From $29.90/mo  [Browse machines →]
+ Guide                 │    ▸ Your own physical server  Instant delivery when in stock
+ Support             2 │
+                       │  ▾ Compare plans
+hub.example.test       │    Each server shares its memory, storage and processing power across its computers.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

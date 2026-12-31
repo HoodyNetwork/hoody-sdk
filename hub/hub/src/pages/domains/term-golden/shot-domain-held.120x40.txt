@@ -10,7 +10,7 @@
  Vault                 │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
                        │  Website      Connect www.ember-lab.com to a computer. · Point to a computer ›
 On atlas ▾             │  DNS records  Published · Manage DNS ›
- Programs              │  Email        Get email at this domain. · Set up email ›
+ Programs & apps       │  Email        Get email at this domain. · Set up email ›
  Schedules             │  Bots         Connect a Bot’s web app. · Open Bots ›
  Scripts               │
  Logs                  │  ── Renewal · Nameservers ────────────────────────────────────────────────────────────────────

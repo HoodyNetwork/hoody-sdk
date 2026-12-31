@@ -10,7 +10,7 @@
  Vault                 │
                        │  / Search servers                Filters ▾                                                                                                             12 servers  [↻ Refresh]
 On atlas ▾             │  Whole machines for you alone, from $29.90/month. [Share your specs]
- Programs              │
+ Programs & apps       │
  Schedules             │    Processor                Cores / threads  Location          RAM              Disk                                            Bandwidth  Delivery                    From
  Scripts               │  ▌ AMD Ryzen 9 5950X                16 / 32  DE Falkenstein    128 GB DDR4 ECC  2 × 512 GB NVMe                                  1 Gbit/s  Instant          $69 for 30 days
  Logs                  │    ✓ Featured ! 2 left

@@ -36,7 +36,7 @@
 /* stylelint-disable-next-line selector-attribute-quotes -- Drawing.tsx is a pure kit module: kitpure C0 takes attribute values unquoted */
 :root[data-hx-theme=dark] .drawing[data-drawing-bright] {
   --drawing-case: var(--hx-verdict-hatch);
-  --drawing-top: var(--hx-btn-line);
+  --drawing-top: var(--hx-field-line);
 }
 
 .screen {
@@ -48,8 +48,9 @@
   fill: var(--drawing-case, color-mix(in srgb, var(--hx-verdict-seg) 85%, var(--hx-ink)));
 }
 
+/* From the line of a field: it is a solid colour in every look, where a button's may be ink that shines through. */
 .top {
-  fill: var(--drawing-top, color-mix(in srgb, color-mix(in srgb, var(--hx-btn-line) 70%, var(--hx-verdict-seg)) 88%, var(--hx-ink)));
+  fill: var(--drawing-top, color-mix(in srgb, color-mix(in srgb, var(--hx-field-line) 70%, var(--hx-verdict-seg)) 88%, var(--hx-ink)));
 }
 
 .pale {
@@ -78,7 +79,7 @@
 }
 
 .line {
-  fill: var(--hx-btn-line);
+  fill: var(--hx-field-line);
 }
 
 /* One colour for each of several that stand together, and for what differs. */

@@ -2,26 +2,27 @@
  Home                  │   New chat                                │
  Computers             │  / Search        Filters ▾                │
  Files                 │  5 chats                                  │
- Bots                  │  (•) This computer  ( ) All computers     │                          What should we do?
+ Bots                  │  (•) This computer  ( ) All computers     │                   What should we do?
  Email               3 │  [↻ Refresh]                              │                   Give an agent a task on atlas, or just chat with a model. To use another
  Domains               │                                           │                   computer, pick it in the top bar.
  Board                 │  ▾ Needs you · 1                          │                   ■ Personal · ✓ atlas (Running) · SG Swift Otter
  Demo                  │        Deploy the staging site          ⋯ │
  Vault                 │        last month                         │
-                       │                                           │                   ┌─────────────────────────────────────────────────────────────────────────────────────────────┐
-On atlas ▾             │  ▾ Today · 2                              │                   │ Ask anything, or describe a task…                                                           │
- Programs              │        Fix the failing checkout tests   ⋯ │                   └─────────────────────────────────────────────────────────────────────────────────────────────┘
- Schedules             │        2 minutes ago                      │                   [+ Attach a file]  [/ Commands]  [General] [Hoody Free ▂▄___] [! Options]              [Send ↵]
- Scripts               │       Review the release notes          ⋯ │                   Enter send · Alt+Enter or Ctrl+J new line · / commands · PgUp scroll
- Logs                  │       3 hours ago ·  Claude               │
- Tunnels               │                                           │                   ┌─────────────────────────────┐ ┌─────────────────────────────┐ ┌─────────────────────────────┐
- Notes                 │  ▾ Yesterday · 1                          │                   │                             │ │                             │ │                             │
-▌AI    Waiting for you │       Answer the support ticket         ⋯ │                   │   ✓                         │ │   ✦                     →   │ │   →                         │
- VMs                   │       yesterday ·  Bot support-desk       │                   │   Work on this computer     │ │   Just chat                 │ │   Work in a folder          │
-                       │                                           │                   │   Give the agent a task     │ │   Ask questions and get     │ │   Pick a project folder:    │
-                       │  ▾ Older · 1                              │                   │   on atlas.                 │ │   answers.                  │ │   its chats, edits and      │
-                       │       Plan the backup job               ⋯ │                   │                             │ │                             │ │   repository in one         │
-                       │       last month                          │                   │                             │ │                             │ │   place.                    │
+                       │                                           │                   ! This chat tries to start with Allow everything on
+On atlas ▾             │  ▾ Today · 2                              │                   ┌─────────────────────────────────────────────────────────────────────────────────────────────┐
+ Programs & apps       │        Fix the failing sign-up tests    ⋯ │                   │ Ask anything, or describe a task…                                                           │
+ Schedules             │        2 minutes ago                      │                   └─────────────────────────────────────────────────────────────────────────────────────────────┘
+ Scripts               │       Review the release notes          ⋯ │                   [+ Attach a file]  [/ Commands]  [General] [Hoody Free ▂▄___] [! Options]              [Send ↵]
+ Logs                  │       3 hours ago ·  Claude               │                   Enter send · Alt+Enter or Ctrl+J new line · / commands · PgUp scroll
+ Tunnels               │                                           │
+ Notes                 │  ▾ Yesterday · 1                          │                   ┌─────────────────────────────┐ ┌─────────────────────────────┐ ┌─────────────────────────────┐
+▌AI    Waiting for you │       Answer the support ticket         ⋯ │                   │                             │ │                             │ │                             │
+ VMs                   │       yesterday ·  Bot support-desk       │                   │   ✓                         │ │   ✦                     →   │ │   →                         │
+                       │                                           │                   │   Work on this computer     │ │   Just chat                 │ │   Work in a folder          │
+                       │  ▾ Older · 1                              │                   │   Give the agent a task     │ │   Ask questions and get     │ │   Pick a project folder:    │
+                       │       Plan the backup job               ⋯ │                   │   on atlas.                 │ │   answers.                  │ │   its chats, edits and      │
+                       │       last month                          │                   │                             │ │                             │ │   repository in one         │
+                       │                                           │                   │                             │ │                             │ │   place.                    │
                        │                                           │                   │                             │ │                             │ │                             │
                        │                                           │                   └─────────────────────────────┘ └─────────────────────────────┘ └─────────────────────────────┘
                        │                                           │                   ┌─────────────────────────────────────────────────────────────────────────────────────────────┐
@@ -29,10 +30,9 @@ On atlas ▾             │  ▾ Today · 2                              │   
                        │                                           │                   │   Do it every day                                                                           │
                        │                                           │                   │   Ask your agent on atlas: "Schedule every morning at 8, check my backups and tell me if    │
                        │                                           │                   │   one failed".                                                                              │
-                       │                                           │                   │   Ask the agent New TODO                                                                    │
+                       │                                           │                   │   Ask the agent New schedule                                                                │
                        │                                           │                   │                                                                                             │
                        │                                           │                   └─────────────────────────────────────────────────────────────────────────────────────────────┘
-                       │                                           │
                        │                                           │
 Account                │                                           │
  Plans & Billing       │                                           │

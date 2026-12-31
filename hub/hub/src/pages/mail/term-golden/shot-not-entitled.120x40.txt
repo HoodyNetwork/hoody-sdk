@@ -1,6 +1,6 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  [✎ Compose]            │ Domains
- Computers             │     Mail                │ Receive email at any name on a domain you own.
+ Computers             │     Email               │ Receive email at any name on a domain you own.
  Files                 │   @ Addresses           │
  Bots                  │  ▌  Domains             │ ── Your domains ────────────────────────────────────────────────────
 ▌Email               3 │     Forwarding          │ · Not part of your plan
@@ -10,8 +10,8 @@
  Vault                 │                         │
                        │   Inboxes               │ ── Provided by Hoody ───────────────────────────────────────────────
 On atlas ▾             │   A ada@hoody.email  2  │ Hoody runs these domains: there are no records to add.
- Programs              │   A work@ada.hoody.… 1  │ hoody.email ✓ Ready                                    [New address]
- Schedules             │   O orders@hoodymail.…  │   The default · 1 address
+ Programs & apps       │   A work@ada.hoody.… 1  │ hoody.email ✓ Ready                                    [New address]
+ Schedules             │   A alerts@hoodymail.…  │   The default · 1 address
  Scripts               │                         │ ada.hoody.email · Your subdomain                            [Manage]
  Logs                  │                         │   Any name before @ reaches you
  Tunnels               │                         │ hoodymail.test · Not in your plan

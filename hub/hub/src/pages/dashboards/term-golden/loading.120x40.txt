@@ -3,17 +3,17 @@
  Computers             │  Your own pages, made by asking.
  Files                 │
  Bots                1 │  ── Your dashboards ──────────────────────────────────────────────────────────────────────────
- Email                 │  · My shop                                                                         In the menu
+ Email                 │  · My app                                                                          In the menu
  Domains               │  · Machines                                                                        In the menu
  Board                 │  · Easy Hub
- Demo                  │  · Shop counter                                                                    In the menu
- Vault                 │  · Shop day                                                                        In the menu
-                       │  · Shop wall                                                                  Without the menu
-On atlas ▾             │  · Pool entrance                                                              Without the menu
- Programs              │  · Shop of a friend                                                                In the menu
- Schedules             │  · Shop with examples                                                              In the menu
- Scripts               │  · Waiting room                                                               Without the menu
- Logs                  │  · Orders on the wall                                                         Without the menu
+ Demo                  │  · App counter                                                                     In the menu
+ Vault                 │  · App day                                                                         In the menu
+                       │  · App wall                                                                   Without the menu
+On atlas ▾             │  · Team room                                                                  Without the menu
+ Programs & apps       │  · A friend’s app                                                                  In the menu
+ Schedules             │  · App with examples                                                               In the menu
+ Scripts               │  · Build queue                                                                Without the menu
+ Logs                  │  · Sign-ups on the wall                                                       Without the menu
  Tunnels               │  · My websites                                                                     In the menu
  Notes                 │  · Websites                                                                        In the menu
  AI                    │

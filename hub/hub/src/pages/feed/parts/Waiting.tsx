@@ -3,12 +3,11 @@
 // it still costs nothing.
 //
 // What somebody says goes out with the number the thing had when they began to write. It can be finished, or be another one, by then.
-import { Heading, LeaveGuard, TextButton, useStrings } from '@kit';
+import { SignText, Heading, LeaveGuard, TextButton, useStrings } from '@kit';
 import { useId } from 'react';
 import type { Begun } from '../own';
 import { useRoom } from '../room';
 import type { Making, Ready } from '../types';
-import { Mark } from './Mark';
 import { LastRow, OwnButton, OwnWords, SendRow } from './OneCard';
 import { Real, useReady, type Thing } from './Real';
 import { Said } from './Said';
@@ -31,14 +30,13 @@ export interface WaitingProps {
   /** It is the one on the screen (OneCard.tsx). */
   isNear: boolean;
   isSending: boolean;
-  isNarrow: boolean;
   onWrite: (text: string | null) => void;
   onSend: (words: Begun) => void;
   /** Opens one of the finished things, large. */
   onOpen: (ready: Ready) => void;
 }
 
-export function Waiting({ feed, bot, making, thing, ready, begun, isNear, isSending, isNarrow, onWrite, onSend, onOpen }: WaitingProps) {
+export function Waiting({ feed, bot, making, thing, ready, begun, isNear, isSending, onWrite, onSend, onOpen }: WaitingProps) {
   const t = useStrings(strings);
   const id = useId();
   const { wide } = useRoom();
@@ -47,7 +45,7 @@ export function Waiting({ feed, bot, making, thing, ready, begun, isNear, isSend
   return (
     <div className={s.card} inert={!isNear} data-feed-waiting="" data-writing={begun ? '' : undefined} data-fills={thing?.kind === 'page' ? '' : undefined} role="group" aria-labelledby={id}>
       <LeaveGuard active={text.trim() !== ''} within="" />
-      <div className={s.who}><Mark name={bot} /><span className={s.whoName} data-literal="">{bot}</span><span className={s.whoIs}>{t('card.yourBot')}</span></div>
+      <div className={s.who}><SignText cut sign={{ bot }}><span data-literal="">{bot}</span></SignText><span className={s.whoIs}>{t('card.yourBot')}</span></div>
       <div className={s.main}>
         {thing && <Real show={thing} />}
         <div className={s.say}>
@@ -64,7 +62,7 @@ export function Waiting({ feed, bot, making, thing, ready, begun, isNear, isSend
       {begun && <OwnWords label={t('card.different')} text={text} onText={onWrite} onSend={send} />}
       {(begun !== null || making.can.includes('own')) && (
         <LastRow>
-          {begun ? <SendRow canSend={text.trim() !== ''} isBusy={isSending} onCancel={() => onWrite(null)} onSend={send} /> : <OwnButton isNarrow={isNarrow} onPress={() => onWrite('')} />}
+          {begun ? <SendRow canSend={text.trim() !== ''} isBusy={isSending} onCancel={() => onWrite(null)} onSend={send} /> : <OwnButton onPress={() => onWrite('')} />}
         </LastRow>
       )}
     </div>

@@ -1,11 +1,11 @@
 // Vitest: the AI tab's routes. Every exported link and every command lands on the right
 // screen; the models page's old links keep working; a conversation link is the Board's canonical reference; a folder
 // link opens the folder's page; Knowledge → Instructions has its own route.
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { loadFixtures } from '@app/fixtures';
 import { cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { convTileUrl, parseConvTileUrl } from '../board/links';
-import { chatLink, folderLink, links, tailOf, type ChatRef, type FolderRef } from './links';
+import { chatLink, folderLink, links, loopLink, tailOf, type ChatRef, type FolderRef } from './links';
 import { folderLinkOf, keyOfPath } from './folders/folder';
 import folderStrings from './folders/strings.en.json';
 import page from './page';
@@ -18,6 +18,7 @@ import agentStrings from './agents/strings.en.json';
 import loopStrings from './auto/loops/List.strings.en.json';
 import todoStrings from './auto/todos/List.strings.en.json';
 import wfStrings from './auto/workflows/strings.en.json';
+import runsStrings from './auto/workflows/Runs.strings.en.json';
 import { redirectOf, viewOf } from './tab';
 import { autoOf, knowledgeOf } from './parts/Pane';
 
@@ -46,24 +47,31 @@ beforeAll(async () => {
 
 const REF: ChatRef = { computer: 'atlas.a1b2', realm: 'global', sid: 'sess_01HX.y:z-9' };
 
-/** Renders the tab at `path` and waits until the Models & keys view shows; returns the router's final location. */
-async function landing(path: string) {
+/** Renders the tab at `path` and waits until it stands at its screen (Models & keys by default); returns the router's final location. */
+async function landing(path: string, at = '/ai/models') {
   // One page at a time: a test that lands several links unmounts the one before.
   cleanup();
   const r = await renderPage(page, { path });
-  await screen.findByText(strings['def.helper'], undefined, SLOW);
-  await waitFor(() => expect(r.router.state.location.pathname).toBe('/ai/models'), SLOW);
-  expect(screen.getAllByText(strings['models.title']).length).toBeGreaterThan(0);
+  await waitFor(() => expect(r.router.state.location.pathname).toBe(at), SLOW);
+  // An open window hides the page behind it from the roles, not from the text.
+  await waitFor(() => expect(document.querySelector('h1')).not.toBeNull(), SLOW);
+  if (at === '/ai/models') expect(screen.getAllByText(strings['models.title']).length).toBeGreaterThan(0);
   return r.router.state.location;
 }
 
-/** Renders the tab at `path` and waits until the AI pane shows; the route stays. */
+/** Renders the tab at `path` and waits until its screen shows; the route stays. */
 async function staying(path: string) {
   cleanup();
   const r = await renderPage(page, { path });
-  await screen.findByRole('navigation', { name: paneStrings['pane.label'] }, SLOW);
+  await screen.findAllByRole('heading', undefined, SLOW);
   return r;
 }
+
+// These tests draw the page without the Hub's menu, as with a folded one: once the menu has not come, AI's places stand in a row above
+// the page, and the screens inside Automations and Knowledge under the page's title.
+const places = () => screen.findByRole('list', { name: paneStrings['switch.label'] }, SLOW);
+const inside = (group: 'auto' | 'knowledge') => screen.findByRole('list', { name: paneStrings[`${group}.label`] }, SLOW);
+const hrefIn = (list: HTMLElement, name: string) => within(list).getByRole('link', { name }).getAttribute('href')?.replace(/^#/, '');
 
 describe('the tab, Models & keys and the old links', () => {
   it('names the tab AI, right after Home, and the models view Models & keys', () => {
@@ -84,7 +92,7 @@ describe('the tab, Models & keys and the old links', () => {
     expect(at.search).toMatchObject({ section: 'spending' });
   });
 
-  it('the tab and New chat show the AI pane and stay on their route', async () => {
+  it('the tab and New chat stay on their route', async () => {
     expect(links.tab).toBe('/ai');
     expect(links.newChat).toBe('/ai/new');
     for (const href of [links.tab, links.newChat]) {
@@ -95,9 +103,8 @@ describe('the tab, Models & keys and the old links', () => {
 
   it('an old /ai?connect= link opens the Connect drawer at that provider on Models & keys', async () => {
     await landing('/ai?connect=google');
-    await userEvent.click(await screen.findByRole('radio', { name: strings['connect.apikey'] }, SLOW));
-    const field = (await screen.findByLabelText(/^Google Gemini API key/,undefined, SLOW)) as HTMLInputElement;
-    expect(field.type).toBe('password');
+    // What stands in it depends on the account (Connect.plan.test.tsx): here only that it is that provider's window.
+    expect(await screen.findByRole('dialog', { name: strings['connect.titleFor'].replace('{{provider}}', 'Gemini') }, SLOW)).toBeInTheDocument();
   });
 
   it('old /ai?section= links keep their query and ?pick= opens the picker, on Models & keys', async () => {
@@ -130,24 +137,34 @@ describe('the tab, Models & keys and the old links', () => {
     for (const no of [undefined, 123456789012, '', 'b5c6', id, 'B5C6D7E8F9A0', 'b5c6d7e8f9ag']) expect(tailOf(no), String(no)).toBe('');
   });
 
-  it('a conversation link stays on its route with its computer and realm (the pane and the conversation both show)', async () => {
+  it('a loop link names its computer for certain where the id is known, and an unsafe part links nothing', () => {
+    const sel = (href: string) => new URLSearchParams(href.split('?')[1]).get('sel');
+    expect(loopLink(REF, 'loop_1')).toMatch(/^\/ai\/auto\/loops\?sel=/);
+    expect(sel(loopLink(REF, 'loop_1'))).toBe('atlas.a1b2~global/sess_01HX.y:z-9/loop_1');
+    expect(sel(loopLink({ ...REF, id: '65f0c1d2e3a4b5c6d7e8f9a0' }, 'loop_1'))).toBe('atlas.b5c6d7e8f9a0~global/sess_01HX.y:z-9/loop_1');
+    expect(loopLink(REF, '../x')).toBe('');
+    for (const bad of [{ ...REF, realm: '' }, { ...REF, sid: '' }, { ...REF, computer: 'a b' }, { ...REF, computer: 'a~b.a1b2' }]) expect(loopLink(bad, 'loop_1'), JSON.stringify(bad)).toBe('');
+  });
+
+  it('a conversation link stays on its route with its computer and realm', async () => {
     const r = await staying(chatLink(REF));
     expect(r.router.state.location.search).toMatchObject({ computer: REF.computer, realm: REF.realm });
   });
 
   // One test per command, so each page mount has its own timeout.
-  it.each(page.commands ?? [])('command $id lands on Models & keys with its query', async (c) => {
-    // The tab's own command (no `to`) opens the tab: the AI pane.
+  it.each(page.commands ?? [])('command $id lands on its screen with its query', async (c) => {
+    // The tab's own command (no `to`) opens the tab.
     if (!c.to) {
       expect((await staying(page.path)).router.state.location.pathname, c.id).toBe('/ai');
       return;
     }
     const to = c.to;
-    const at = await landing(to);
+    const at = await landing(to, to.split('?')[0]);
     const want = new URLSearchParams(to.split('?')[1] ?? '');
-    // The view reads ?connect and ?pick once and drops them as its drawer or picker opens; ?section stays.
-    for (const [k, v] of want) if (k !== 'connect' && k !== 'pick') expect(String((at.search as Record<string, unknown>)[k] ?? ''), `${c.id} ${k}`).toBe(v);
+    // The view reads ?connect, ?pick and ?new once and drops them as its drawer or picker opens; ?section stays.
+    for (const [k, v] of want) if (k !== 'connect' && k !== 'pick' && k !== 'new') expect(String((at.search as Record<string, unknown>)[k] ?? ''), `${c.id} ${k}`).toBe(v);
     if (want.has('connect') || want.has('pick')) expect(await screen.findByRole('dialog', undefined, SLOW)).toBeInTheDocument();
+    if (want.has('new')) expect(await screen.findByRole('dialog', { name: agentStrings['create.open'] }, SLOW)).toBeInTheDocument();
   });
 
   it('Knowledge → Skills shows at its own route, never moved to Models & keys', async () => {
@@ -178,18 +195,16 @@ describe('the tab, Models & keys and the old links', () => {
     expect(screen.queryByText(strings['def.helper'])).toBeNull();
   });
 
-  it("the pane's switcher and gear open the built screens at their own routes (never moved to Models & keys)", async () => {
-    cleanup();
-    const r = await renderPage(page, { path: '/ai' });
-    const nav = await screen.findByRole('list', { name: paneStrings['switch.label'] }, SLOW);
-    const hrefOf = (name: string) => within(nav).getByRole('link', { name }).getAttribute('href')?.replace(/^#/, '');
-    expect(hrefOf(paneStrings['switch.agents'])).toBe(links.agents);
-    expect(hrefOf(paneStrings['switch.auto'])).toBe(links.workflows);
-    expect(hrefOf(paneStrings['switch.knowledge'])).toBe(links.skills);
+  it('the row of places opens the built screens at their own routes (never moved to Models & keys)', async () => {
+    const r = await staying(links.agents);
+    const row = await places();
+    expect(hrefIn(row, paneStrings['switch.agents'])).toBe(links.agents);
+    expect(hrefIn(row, paneStrings['switch.auto'])).toBe(links.workflows);
+    expect(hrefIn(row, paneStrings['switch.knowledge'])).toBe(links.skills);
     for (const href of [links.agents, links.workflows, links.skills, links.connections, links.rules]) {
       expect(redirectOf(href.replace(/^\/ai\/?/, '').split('/'), {})).toBeNull();
     }
-    await userEvent.click(within(nav).getByRole('link', { name: paneStrings['switch.auto'] }));
+    await userEvent.click(within(row).getByRole('link', { name: paneStrings['switch.auto'] }));
     expect(await screen.findByRole('heading', { level: 1, name: wfStrings['wf.title'] }, SLOW)).toBeInTheDocument();
     expect(r.router.state.location.pathname).toBe(links.workflows);
   });
@@ -279,12 +294,11 @@ describe("a folder's page at /ai/f/<key>", () => {
     }
   });
 
-  it("a folder link shows the folder's page in the AI layout, Chats chosen in the pane, and stays on its route", async () => {
+  it("a folder link shows the folder's page in the AI layout, Chats marked among the places, and stays on its route", async () => {
     const r = await staying(folderLink(FOLDER));
     expect(await screen.findByRole('heading', { level: 1, name: 'shop' }, SLOW)).toBeTruthy();
     expect(screen.getByRole('region', { name: folderStrings['folder.label'].replace('{{name}}', 'shop') })).toBeTruthy();
-    const nav = screen.getByRole('navigation', { name: paneStrings['pane.label'] });
-    expect(within(nav).getByRole('link', { name: paneStrings['switch.chats'] })).toHaveAttribute('aria-current', 'page');
+    expect(within(await places()).getByRole('link', { name: paneStrings['switch.chats'] })).toHaveAttribute('aria-current', 'page');
     expect(r.router.state.location.pathname).toBe(SHOP);
     expect(r.router.state.location.search).toMatchObject({ computer: 'atlas.a1b2', realm: 'global' });
   });
@@ -310,11 +324,10 @@ describe('Knowledge → Instructions at /ai/knowledge/instructions', () => {
     expect(redirectOf(['knowledge', 'instructions', 'x'], {})).toBe('/ai/models');
   });
 
-  it('shows the Instructions screen at its own route, Knowledge chosen in the pane, never moved to Models & keys', async () => {
+  it('shows the Instructions screen at its own route, Knowledge marked among the places, never moved to Models & keys', async () => {
     const r = await staying(links.instructions);
     expect(await screen.findByRole('heading', { level: 1, name: instructionStrings.title }, SLOW)).toBeInTheDocument();
-    const nav = screen.getByRole('navigation', { name: paneStrings['pane.label'] });
-    expect(within(nav).getByRole('link', { name: paneStrings['switch.knowledge'] })).toHaveAttribute('aria-current', 'page');
+    expect(within(await places()).getByRole('link', { name: paneStrings['switch.knowledge'] })).toHaveAttribute('aria-current', 'page');
     expect(r.router.state.location.pathname).toBe('/ai/knowledge/instructions');
     expect(screen.queryByText(strings['def.helper'])).toBeNull();
   });
@@ -330,12 +343,11 @@ describe('Knowledge → Memory at /ai/knowledge/memory', () => {
     expect(redirectOf(['knowledge', 'memory', 'x'], {})).toBe('/ai/models');
   });
 
-  it('a deep link shows the Memory screen, Knowledge chosen in the pane and Memory in its index, never moved to Models & keys', async () => {
+  it('a deep link shows the Memory screen, Knowledge marked among the places and Memory in its index, never moved to Models & keys', async () => {
     const r = await staying(links.memory);
     await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: memoryStrings.title })).toBeInTheDocument(), SLOW);
-    const nav = screen.getByRole('navigation', { name: paneStrings['pane.label'] });
-    expect(within(nav).getByRole('link', { name: paneStrings['switch.knowledge'] })).toHaveAttribute('aria-current', 'page');
-    const index = within(nav).getByRole('list', { name: paneStrings['knowledge.label'] });
+    expect(within(await places()).getByRole('link', { name: paneStrings['switch.knowledge'] })).toHaveAttribute('aria-current', 'page');
+    const index = await inside('knowledge');
     expect(within(index).getByRole('link', { name: paneStrings['knowledge.memory'] })).toHaveAttribute('aria-current', 'page');
     expect(within(index).getByRole('link', { name: paneStrings['knowledge.skills'] })).not.toHaveAttribute('aria-current');
     expect(r.router.state.location.pathname).toBe('/ai/knowledge/memory');
@@ -344,12 +356,10 @@ describe('Knowledge → Memory at /ai/knowledge/memory', () => {
 
   it("Knowledge's index links each screen; the keyboard opens Memory from Skills", async () => {
     const r = await staying(links.skills);
-    const nav = screen.getByRole('navigation', { name: paneStrings['pane.label'] });
-    const index = await within(nav).findByRole('list', { name: paneStrings['knowledge.label'] }, SLOW);
-    const hrefOf = (name: string) => within(index).getByRole('link', { name }).getAttribute('href')?.replace(/^#/, '');
-    expect(hrefOf(paneStrings['knowledge.skills'])).toBe(links.skills);
-    expect(hrefOf(paneStrings['knowledge.instructions'])).toBe(links.instructions);
-    expect(hrefOf(paneStrings['knowledge.memory'])).toBe(links.memory);
+    const index = await inside('knowledge');
+    expect(hrefIn(index, paneStrings['knowledge.skills'])).toBe(links.skills);
+    expect(hrefIn(index, paneStrings['knowledge.instructions'])).toBe(links.instructions);
+    expect(hrefIn(index, paneStrings['knowledge.memory'])).toBe(links.memory);
     expect(within(index).getByRole('link', { name: paneStrings['knowledge.skills'] })).toHaveAttribute('aria-current', 'page');
     within(index).getByRole('link', { name: paneStrings['knowledge.instructions'] }).focus();
     await userEvent.tab();
@@ -361,14 +371,13 @@ describe('Knowledge → Memory at /ai/knowledge/memory', () => {
 
   it('the index shows only on Knowledge routes', async () => {
     await staying(links.workflows);
-    const nav = screen.getByRole('navigation', { name: paneStrings['pane.label'] });
-    expect(within(nav).queryByRole('list', { name: paneStrings['knowledge.label'] })).toBeNull();
+    await inside('auto');
+    expect(screen.queryByRole('list', { name: paneStrings['knowledge.label'] })).toBeNull();
   });
 });
 
-// Automations has an index as Knowledge does (Workflows · Loops · TODOs), in the pane beside
-// the screen and above it on a phone, so the switcher reaches Workflows, Loops and TODOs alike.
-describe('Automations index (Workflows · Loops · TODOs)', () => {
+// The screens inside Automations as links under the page's title, as Knowledge has them.
+describe('Automations index (Workflows · All runs · Loops · TODOs)', () => {
   it('names each entry as its screen titles itself', () => {
     expect(paneStrings['auto.workflows']).toBe(wfStrings['wf.title']);
     expect(paneStrings['auto.loops']).toBe(loopStrings.title);
@@ -376,41 +385,34 @@ describe('Automations index (Workflows · Loops · TODOs)', () => {
     expect(paneStrings['auto.label']).toBe(paneStrings['switch.auto']);
   });
 
-  it('on Workflows the pane lists Loops and TODOs; clicking TODOs opens the TODOs screen, marked as the current page', async () => {
+  const SCREENS_IN = [paneStrings['auto.workflows'], runsStrings['view.runs'], paneStrings['auto.loops'], paneStrings['auto.todos']];
+
+  it('on Workflows the index lists All runs, Loops and TODOs; clicking TODOs opens the TODOs screen, marked as the current page', async () => {
     const r = await staying(links.workflows);
-    const nav = screen.getByRole('navigation', { name: paneStrings['pane.label'] });
-    expect(within(nav).getByRole('link', { name: paneStrings['switch.auto'] })).toHaveAttribute('aria-current', 'page');
-    const index = await within(nav).findByRole('list', { name: paneStrings['auto.label'] }, SLOW);
-    const hrefOf = (name: string) => within(index).getByRole('link', { name }).getAttribute('href')?.replace(/^#/, '');
-    // Each entry: the screen's name, and under it one line that says what it is for (read out as its description, not its name).
-    expect(within(index).getAllByRole('link').map((a) => a.textContent)).toEqual([
-      paneStrings['auto.workflows'] + paneStrings['auto.workflows.sum'], paneStrings['auto.loops'] + paneStrings['auto.loops.sum'], paneStrings['auto.todos'] + paneStrings['auto.todos.sum'],
-    ]);
-    expect(within(index).getByRole('link', { name: paneStrings['auto.loops'] })).toHaveAccessibleDescription(paneStrings['auto.loops.sum']);
-    expect(hrefOf(paneStrings['auto.loops'])).toBe(links.loops);
-    expect(hrefOf(paneStrings['auto.todos'])).toBe(links.todos);
+    expect(within(await places()).getByRole('link', { name: paneStrings['switch.auto'] })).toHaveAttribute('aria-current', 'page');
+    const index = await inside('auto');
+    expect(within(index).getAllByRole('link').map((a) => a.textContent)).toEqual(SCREENS_IN);
+    expect(hrefIn(index, runsStrings['view.runs'])).toBe(`${links.workflows}?view=runs`);
+    expect(hrefIn(index, paneStrings['auto.loops'])).toBe(links.loops);
+    expect(hrefIn(index, paneStrings['auto.todos'])).toBe(links.todos);
     expect(within(index).getByRole('link', { name: paneStrings['auto.workflows'] })).toHaveAttribute('aria-current', 'page');
     await userEvent.click(within(index).getByRole('link', { name: paneStrings['auto.todos'] }));
     await waitFor(() => expect(r.router.state.location.pathname).toBe('/ai/auto/todos'), SLOW);
     expect(await screen.findByRole('heading', { level: 1, name: todoStrings.title }, SLOW)).toBeInTheDocument();
-    const after = within(screen.getByRole('navigation', { name: paneStrings['pane.label'] })).getByRole('list', { name: paneStrings['auto.label'] });
+    const after = await inside('auto');
     expect(within(after).getByRole('link', { name: paneStrings['auto.todos'] })).toHaveAttribute('aria-current', 'page');
     expect(within(after).getByRole('link', { name: paneStrings['auto.workflows'] })).not.toHaveAttribute('aria-current');
   });
 
   it('the keyboard opens Loops from the index', async () => {
     const r = await staying(links.todos);
-    const nav = screen.getByRole('navigation', { name: paneStrings['pane.label'] });
-    const index = await within(nav).findByRole('list', { name: paneStrings['auto.label'] }, SLOW);
-    within(index).getByRole('link', { name: paneStrings['auto.workflows'] }).focus();
+    const index = await inside('auto');
+    within(index).getByRole('link', { name: runsStrings['view.runs'] }).focus();
     await userEvent.tab();
     expect(within(index).getByRole('link', { name: paneStrings['auto.loops'] })).toHaveFocus();
     await userEvent.keyboard('{Enter}');
     await waitFor(() => expect(r.router.state.location.pathname).toBe('/ai/auto/loops'), SLOW);
     expect(await screen.findByRole('heading', { level: 1, name: loopStrings.title }, SLOW)).toBeInTheDocument();
-    // Focus stays on the entry it opened: the index is not drawn again around it, so the keyboard goes on from there.
-    const after = within(screen.getByRole('navigation', { name: paneStrings['pane.label'] })).getByRole('list', { name: paneStrings['auto.label'] });
-    expect(within(after).getByRole('link', { name: paneStrings['auto.loops'] })).toHaveFocus();
   });
 
   it('a Loops path with a query, or deeper, still marks Loops; off Automations no screen is marked', () => {
@@ -423,14 +425,44 @@ describe('Automations index (Workflows · Loops · TODOs)', () => {
 
   it('a Loops link with a query keeps Loops marked in the index', async () => {
     await staying(`${links.loops}?q=nightly`);
-    const nav = screen.getByRole('navigation', { name: paneStrings['pane.label'] });
-    const index = await within(nav).findByRole('list', { name: paneStrings['auto.label'] }, SLOW);
-    expect(within(index).getByRole('link', { name: paneStrings['auto.loops'] })).toHaveAttribute('aria-current', 'page');
+    expect(within(await inside('auto')).getByRole('link', { name: paneStrings['auto.loops'] })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('All runs is marked in place of Workflows while the runs show', async () => {
+    await staying(`${links.workflows}?view=runs`);
+    const index = await inside('auto');
+    expect(within(index).getByRole('link', { name: runsStrings['view.runs'] })).toHaveAttribute('aria-current', 'page');
+    expect(within(index).getByRole('link', { name: paneStrings['auto.workflows'] })).not.toHaveAttribute('aria-current');
+  });
+
+  describe('on a phone', () => {
+    const real = window.matchMedia;
+    beforeEach(() => {
+      window.matchMedia = ((query: string) => ({ matches: /max-width|width <|width <=/.test(query), media: query, onchange: null, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false })) as typeof window.matchMedia;
+      Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => 390 });
+    });
+    afterEach(() => { window.matchMedia = real; delete (HTMLElement.prototype as { clientWidth?: number }).clientWidth; });
+
+    it('the index is there at once, with no list of chats, and marks the screen shown', async () => {
+      await staying(links.workflows);
+      const index = await screen.findByRole('list', { name: paneStrings['auto.label'] }, { timeout: 2000 });
+      expect(screen.queryByRole('navigation', { name: paneStrings['pane.label'] })).toBeNull();
+      expect(within(index).getAllByRole('link').map((a) => a.textContent)).toEqual(SCREENS_IN);
+      expect(within(index).getByRole('link', { name: paneStrings['auto.workflows'] })).toHaveAttribute('aria-current', 'page');
+      await userEvent.click(within(index).getByRole('link', { name: paneStrings['auto.loops'] }));
+      await waitFor(() => expect(within(screen.getByRole('list', { name: paneStrings['auto.label'] })).getByRole('link', { name: paneStrings['auto.loops'] })).toHaveAttribute('aria-current', 'page'), SLOW);
+    });
+
+    it('a chat has neither index', async () => {
+      await staying(chatLink(REF));
+      expect(screen.queryByRole('list', { name: paneStrings['auto.label'] })).toBeNull();
+      expect(screen.queryByRole('list', { name: paneStrings['knowledge.label'] })).toBeNull();
+    });
   });
 
   it('the Automations index shows only on Automations routes', async () => {
     await staying(links.skills);
-    const nav = screen.getByRole('navigation', { name: paneStrings['pane.label'] });
-    expect(within(nav).queryByRole('list', { name: paneStrings['auto.label'] })).toBeNull();
+    await inside('knowledge');
+    expect(screen.queryByRole('list', { name: paneStrings['auto.label'] })).toBeNull();
   });
 });

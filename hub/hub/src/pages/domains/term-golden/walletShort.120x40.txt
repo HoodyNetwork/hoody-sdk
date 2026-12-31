@@ -10,7 +10,7 @@
  Vault                 │ How many years?                                                                              █
                        │                                                                                              █
 On atlas ▾             │ ┃ 1 year ▾                                                                                   █
- Programs              │                                                                                              █
+ Programs & apps       │                                                                                              █
  Schedules             │ ─────────────────────────────────────────────────────────────────────────────────────────────█
  Scripts               │                                                                                              █
  Logs                  │ Your wallet                                                          [Add funds] Check again █

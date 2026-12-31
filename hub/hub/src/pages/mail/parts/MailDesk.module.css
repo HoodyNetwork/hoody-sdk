@@ -1,0 +1,303 @@
+/* The mail and the desk beside it: two columns of surfaces that start and end together. */
+.split {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-6);
+  min-block-size: 0;
+}
+
+.withDesk {
+  grid-template-columns: minmax(0, 1fr) clamp(260px, 32%, 340px);
+}
+
+/* A phone has no place beside the mail: the desk is folded above it. */
+.split:has(> .fold) {
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: var(--sp-2);
+}
+
+/* The stepped pixel corners of every surface. */
+.main,
+.page {
+  --steps: var(--pro-card, var(--own-steps));
+  --own-steps: polygon(12px 0, calc(100% - 12px) 0, calc(100% - 12px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 12px, 100% 12px, 100% calc(100% - 12px), calc(100% - 4px) calc(100% - 12px), calc(100% - 4px) calc(100% - 4px), calc(100% - 12px) calc(100% - 4px), calc(100% - 12px) 100%, 12px 100%, 12px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 12px), 0 calc(100% - 12px), 0 12px, 4px 12px, 4px 4px, 12px 4px);
+  --edge: color-mix(in srgb, var(--hx-ink) 17%, var(--hx-bg));
+}
+
+.main {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+
+/* The line, then the card one pixel inside it, both cut in steps. */
+.main::before,
+.main::after {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--edge);
+  clip-path: var(--steps);
+  content: '';
+}
+
+.main::after {
+  inset: 1px;
+  background: var(--hx-card);
+}
+
+.main {
+  padding: var(--sp-2) var(--sp-4) var(--sp-3);
+}
+
+.folders {
+  flex: none;
+  margin-block-end: var(--sp-2);
+}
+
+.desk {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-6);
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow: hidden auto;
+  scrollbar-width: none;
+}
+
+.desk > section {
+  flex: none;
+}
+
+.desk > section:last-child {
+  flex: 1 0 auto;
+}
+
+.today {
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+.today strong,
+.first h2 {
+  color: var(--hx-title);
+}
+
+.today strong {
+  font: var(--t-group);
+}
+
+/* Held mail: one slim line on the selection's blue. */
+.held {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  inline-size: 100%;
+  min-block-size: 40px;
+  padding-inline: var(--sp-3);
+  border: 0;
+  border-radius: var(--r-1);
+  background: color-mix(in srgb, var(--hx-blue) 9%, var(--hx-card));
+  color: var(--hx-link);
+  font: var(--t-body-strong);
+  text-align: start;
+  cursor: pointer;
+}
+
+.held[data-focus-visible] {
+  outline: 2px solid var(--hx-focus);
+  outline-offset: -2px;
+}
+
+.held > span {
+  flex: 1;
+  text-wrap: balance;
+}
+
+.beside {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+
+/* The settings screens: every section stands on the same surface as the mail and the desk. */
+.page {
+  display: contents;
+}
+
+.page section[data-card-cut] {
+  position: relative;
+  isolation: isolate;
+  padding: var(--sp-3) var(--sp-4) var(--sp-4);
+  background: none;
+}
+
+.page:not(#hub-main) section[data-card-cut]::before,
+.page:not(#hub-main) section[data-card-cut]::after {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  inline-size: auto;
+  block-size: auto;
+  margin: 0;
+  border: 0;
+  background: var(--edge);
+  clip-path: var(--steps);
+  content: '';
+}
+
+.page:not(#hub-main) section[data-card-cut]::after {
+  inset: 1px;
+  background: var(--hx-card);
+}
+
+.page [data-card-edge] {
+  display: none;
+}
+
+@container ldpage (width < 560px) {
+  .main {
+    padding-inline: var(--sp-3);
+  }
+}
+
+@media (width < 768px) {
+  .page [data-head-slot='tools'],
+  .page [data-head-slot='tools'] [data-hub-search] {
+    flex: 1 1 100%;
+    inline-size: 100%;
+    max-inline-size: none;
+  }
+}
+
+/* A wide table's own search starts on its section's title. */
+.page section[data-card-cut]:not([data-list-home]) > [data-flush] {
+  margin-inline: calc(-1 * var(--sp-3));
+}
+
+/* Usage cards pad themselves. */
+.page[data-screen='usage'] section[data-card-cut] {
+  padding: var(--bw);
+}
+
+.page[data-screen='usage'] section[data-card-cut] > header {
+  background: none;
+}
+
+/* An address's settings use the width of the page. */
+.page.page div:has(> section[data-section][data-card-cut]) {
+  inline-size: 100%;
+  max-inline-size: none;
+}
+
+.start {
+  display: grid;
+  gap: var(--sp-7);
+}
+
+.first {
+  display: grid;
+  justify-items: start;
+  gap: var(--sp-2);
+  padding-block-start: var(--sp-4);
+}
+
+/* The mailbox stands beside the words, on a phone above them. */
+.first:has(> [data-empty-picture]) {
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--sp-6);
+}
+
+.first > [data-empty-picture] {
+  grid-row: 1 / span 3;
+  align-self: center;
+}
+
+@media (width < 768px) {
+  .first:has(> [data-empty-picture]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .first > [data-empty-picture] {
+    grid-row: auto;
+  }
+}
+
+.first h2,
+.first p {
+  margin: 0;
+}
+
+.first h2 {
+  font: var(--t-title-phone);
+}
+
+.first p {
+  max-inline-size: 440px;
+  color: var(--hx-muted);
+  font: var(--t-body);
+}
+
+.first > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  padding-block-start: var(--sp-2);
+}
+
+.next ul {
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+}
+
+.start .next ul {
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}
+
+/* An opened address, domain or webhook is titled like every other page, its list's name small and gray before it, as in the top bar. */
+.page:is([data-screen='mailbox'], [data-screen='domain'], [data-screen='hook']) h1[data-hub-title] {
+  font: 600 24px/32px var(--font-text);
+  letter-spacing: -.035em;
+}
+
+.page:is([data-screen='mailbox'], [data-screen='domain'], [data-screen='hook']) [data-head-row] > ol :is(a, span) {
+  color: var(--hx-muted-text);
+}
+
+.page:is([data-screen='mailbox'], [data-screen='domain'], [data-screen='hook']) [data-head-row] > ol {
+  gap: var(--sp-2);
+}
+
+/* The slash stands for the arrow. */
+.page:is([data-screen='mailbox'], [data-screen='domain'], [data-screen='hook']) [data-head-row] > ol svg {
+  display: none;
+}
+
+/* The cards of an opened address: apart and titled as everywhere. */
+.page[data-screen='mailbox'] :has(> [data-section]) {
+  gap: 28px;
+}
+
+.page[data-screen='mailbox'] h2[id^='hub-set-'] {
+  font: 600 16px/24px var(--font-text);
+  letter-spacing: normal;
+}
+
+/* Two short fields on one line (a name and its domain); below each other where there is no room. */
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  align-items: start;
+  gap: var(--sp-4);
+}
+
+/* Four short choices on a phone: two and two, none alone. */
+@media (width < 480px) {
+  .four.four {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

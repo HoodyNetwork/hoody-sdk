@@ -6,11 +6,11 @@
  Email               3 │
  Domains               │ My endpoint API key * (required)
  Board                 │ ┃
- Demo                  │ Enter your API key to continue. Stored on atlas only. It is never shown again.
+ Demo                  │ Required. Stored on atlas only. It is never shown again.
  Vault                 │
                        │ [Cancel]  Check and save
 On atlas ▾             │
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

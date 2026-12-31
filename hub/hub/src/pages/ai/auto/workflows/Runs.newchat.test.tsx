@@ -5,7 +5,9 @@
 // "may have been made" and sends nothing more; a lost Resume stays unsure and is never sent again.
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { LeaseHandle, LeaseManager, LeaseRef } from '@kit';
+import { interpolate, type LeaseHandle, type LeaseManager, type LeaseRef } from '@kit';
+// eslint-disable-next-line no-restricted-imports -- provide the computer list in the test
+import { ShellDataProvider } from '@shell/context';
 // eslint-disable-next-line no-restricted-imports -- a router harness for the kit's links and action bars, not page code (as Runs.test.tsx)
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import type { ReactElement } from 'react';
@@ -67,12 +69,15 @@ function leaseFake() {
   return { mgr, tracked };
 }
 function show(r: Run, f: ReturnType<typeof fake>, c: ReturnType<typeof chatIo>, l = leaseFake()) {
-  return inRouter(<RunDetail run={r} runs={[r]} makeApi={f.make} manager={l.mgr} newChatIo={c.io} adopt={() => {}} chatHref={(sid, realm) => `/chat/${realm}/${sid}`} />);
+  return inRouter(<ShellDataProvider value={{ realms: [], realmId: R1, computers: [{ id: 'c1', name: 'atlas' }] }}>
+    <RunDetail run={r} runs={[r]} makeApi={f.make} manager={l.mgr} newChatIo={c.io} adopt={() => {}} chatHref={(sid, realm) => `/chat/${realm}/${sid}`} />
+  </ShellDataProvider>);
 }
 const button = (name: string) => screen.queryByRole('button', { name });
 const confirm = (name: string, go = name) => {
   fireEvent.click(button(name)!);
   const dialog = screen.getByRole('alertdialog');
+  if (go === words('newChat.confirm')) expect(dialog).toHaveTextContent(interpolate(strings['newChat.body'], { name: 'atlas' }));
   fireEvent.click(Array.from(dialog.querySelectorAll('button')).find((b) => b.textContent === go)!);
 };
 /** The Resume in the run's own chat, refused because that chat is busy. */

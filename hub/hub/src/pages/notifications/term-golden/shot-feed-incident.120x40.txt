@@ -10,7 +10,7 @@
  Vault                 │
                        │  Follow it on https://status.hoody.com/incidents (unverified address: https://
 On atlas ▾             │  status.hoody.com.example.org/incidents).
- Programs              │  Open status.hoody.com/incidents
+ Programs & apps       │  Open status.hoody.com/incidents
  Schedules             │
  Scripts               │
  Logs                  │

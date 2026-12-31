@@ -10,7 +10,7 @@
  Vault                 │    [Try again]
                        │    ▸ Details
 On this computer       │
- Programs              │
+ Programs & apps       │
  Schedules             │
 ▌Scripts               │
  Logs                  │

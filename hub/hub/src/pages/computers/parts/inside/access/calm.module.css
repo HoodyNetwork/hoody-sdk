@@ -1,0 +1,166 @@
+.place { display: flex; flex-direction: column; gap: var(--sp-6); min-inline-size: 0; }
+
+/* One card, nothing boxed inside it: the sentence stands free, the choices are lines from edge to edge. */
+.programs.programs :global(#perm-who) { position: static; container-type: normal; margin: 0; border: 0; background: none; }
+
+/* The card says the title already: of the section's own head only its "i" stays, at the card's right edge. The title is
+   out of sight, not gone: a link to this section lands on it. */
+.programs :global(#perm-who) > header { position: absolute; z-index: 1; display: flex; flex-flow: row nowrap; align-items: center; inset-block-start: 4px; inset-inline-end: 12px; inline-size: auto; min-block-size: 44px; padding: 0; border: 0; background: none; }
+.programs :global(#perm-who) > header :is(h2, h3, h4) { position: absolute; inline-size: 1px; block-size: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.programs.programs [role="radiogroup"][data-joined] { border-inline: 0; border-radius: 0; border-block-end: 0; margin-inline: -15px; }
+.programs.programs [data-choice] { border-inline-end: 0; border-radius: 0; }
+/* The tick says which one is chosen: no bar beside it. */
+.programs.programs [data-choice][data-selected] { border-inline-start-color: transparent; }
+.programs.programs [data-choice] label { min-block-size: 48px; padding-block: var(--sp-2); padding-inline-end: 15px; }
+.programs [data-choice] [data-picture] > span { inline-size: 24px; block-size: 24px; }
+.programs [data-choice] [data-picture] svg { inline-size: 24px; block-size: 24px; }
+.programs.programs [data-choice]:not([data-selected]):hover { border-inline-start-color: transparent; }
+
+/* ── The rows of the other ways, each with its part under it ── */
+.ways > [data-flush] { gap: 0; }
+.rowHead { margin: 0; border-block-start: 1px solid var(--hx-line); font: inherit; }
+
+.row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto 16px;
+  gap: var(--sp-3);
+  align-items: center;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 44px;
+  padding: 6px var(--sp-4);
+  border: 0;
+  background: none;
+  color: var(--hx-ink);
+  font: 400 14px/20px var(--font-text);
+  text-align: start;
+  cursor: pointer;
+}
+
+.row:hover { background: var(--hx-hover); }
+.row[data-still] { background: none; color: var(--hx-muted-text); cursor: default; }
+.row:focus-visible { outline: 2px solid var(--hx-focus); outline-offset: -2px; }
+.row[aria-expanded="true"] .turn { transform: rotate(180deg); }
+.name { font-weight: 600; }
+.value { display: inline-flex; gap: var(--sp-2); align-items: center; text-align: end; }
+.turn { display: inline-flex; color: var(--hx-muted-text); }
+
+/* An opened part stands on the edge of its row's name; the kit's sections in it bring no frame, band or inset of their own. */
+.part { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); padding: var(--sp-1) var(--sp-4) var(--sp-6); }
+.part[hidden] { display: none; }
+.part.part section { min-inline-size: 0; margin: 0; border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; }
+.part.part section > header { padding: 0; border: 0; background: none; }
+.part.part section > header + div { padding-block-start: var(--sp-3); }
+.part.part section > :last-child { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); margin: 0; padding-inline: 0; padding-block-end: 0; }
+.part.part section > div:first-of-type:last-child { padding-block-start: 0; }
+
+.part.part section::after { content: none; }
+/* The exit in words, for a reader only: it takes no room. */
+.part [role="status"]:has(> :only-child) { margin-block-start: calc(-1 * var(--sp-4)); }
+/* The title is the row's: the "i" stands after the sentence, in its line. */
+.part :global(#net-firewall) > header > :first-child { flex-flow: row-reverse nowrap; gap: var(--sp-1); align-items: center; justify-content: flex-end; }
+/* Every "..." ends on the one right edge. */
+.part :global(#net-firewall) > header > :last-child { margin-inline-end: -14px; }
+.fact > button[aria-haspopup]:last-child { margin-inline-end: calc(-1 * var(--sp-2)); }
+
+/* One fact with its button: the key. */
+.fact { display: flex; gap: var(--sp-2) var(--sp-3); align-items: center; min-block-size: 44px; }
+.factWords { display: flex; flex: 1 1 0; flex-direction: column; min-inline-size: 0; }
+.factWords > .name { display: flex; gap: var(--sp-1); align-items: center; font: 600 14px/20px var(--font-text); }
+.quiet { margin: 0; color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); }
+
+/* SSH: one choice, and the frame of the chosen way on the same edges. */
+.sshWays { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); max-inline-size: 880px; }
+.sshHead { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); align-items: center; justify-content: space-between; }
+.sshFrame { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); border: 1px solid var(--hx-line-2); border-radius: var(--r-2); }
+.sshFrame[hidden] { display: none; }
+/* The one thing to do ends the frame, which is its line. */
+.sshFrame > .act.act { border-block-end: 0; margin-block-end: calc(-1 * var(--sp-2)); }
+/* An "i" follows the last word of its sentence, also where that wraps. Only there: a line with a state keeps its own order. */
+.sshFrame section p:has(> span + button) { display: block; }
+.sshFrame section p > span:has(+ button) { display: inline; }
+.sshFrame section p > span + button { margin-inline-start: var(--sp-1); vertical-align: middle; }
+.part[data-framed] > section { max-inline-size: 880px; }
+.part.part[data-framed] > section > header + div:last-child > :last-child { margin-block-end: var(--sp-3); }
+.part.part[data-framed] > section > header + div:last-child { box-sizing: border-box; margin-block-start: var(--sp-3); padding: var(--sp-3) var(--sp-4); border: 1px solid var(--hx-line-2); border-radius: var(--r-2); }
+.sshFoot { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-6); }
+
+/* Each command on one line behind its own words; its Copy shows with the pointer or the focus on that line. */
+@container content (width >= 760px) {
+  .sshCode ol { display: grid; grid-template-columns: fit-content(40%) minmax(0, 1fr); gap: 0 var(--sp-4); }
+  .sshCode ol > li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; }
+  .sshCode ol > li > :last-child { grid-column: 2; }
+}
+
+.sshCode ol > li button { opacity: 0; }
+.sshCode ol > li:only-child button { opacity: 1; }
+.sshCode ol > li:hover button { opacity: 1; }
+.sshCode ol > li:focus-within button { opacity: 1; }
+
+@media (hover: none) {
+  .sshCode ol > li button { opacity: 1; }
+}
+
+/* One thing to do as a row (ActRow). */
+.act {
+  display: grid;
+  grid-template-columns: 24px auto minmax(0, 1fr) 16px;
+  gap: var(--sp-3);
+  align-items: center;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 48px;
+  padding: var(--sp-2) 0;
+  border: 0;
+  border-block-start: 1px solid var(--hx-line-2);
+  background: none;
+  color: var(--hx-ink);
+  font: 400 14px/20px var(--font-text);
+  text-align: start;
+  cursor: pointer;
+}
+
+.act:last-child { border-block-end: 1px solid var(--hx-line-2); }
+.act:not([aria-disabled]):hover { background: var(--hx-hover); }
+.act:focus-visible { outline: 2px solid var(--hx-focus); outline-offset: -2px; }
+.act[aria-disabled] { color: var(--hx-muted-text); cursor: default; }
+.note { color: var(--hx-muted-text); text-align: end; overflow-wrap: anywhere; }
+
+/* The login this device keeps for the programs: under who opens them, parted by one line. */
+.login { margin-block-start: var(--sp-3); border-block-start: 1px solid var(--hx-line-2); }
+.login.login > dl > div { padding-inline: 0; column-gap: var(--sp-3); }
+.login.login dt > span { inline-size: 24px; min-inline-size: 24px; }
+
+/* The firewall's rules. */
+.rules { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-1); }
+.rulesHead { display: flex; gap: var(--sp-2); margin: 0; color: var(--hx-title); font: 600 14px/20px var(--font-text); }
+.count { color: var(--hx-muted-text); font-weight: 400; }
+
+/* Edit: its place is always kept, so nothing moves. */
+.onPoint { opacity: 0; }
+li:is(:hover, :focus-within) > * > .onPoint { opacity: 1; }
+
+@media (hover: none) {
+  .onPoint { display: none; }
+}
+
+@container content (width >= 760px) {
+  .part { padding-inline: 52px var(--sp-4); }
+}
+
+/* On a phone what holds now goes under the name. */
+@container content (width < 520px) {
+  .act { grid-template-columns: 24px minmax(0, 1fr) 16px; gap: 0 var(--sp-3); }
+  .act > .note { grid-column: 2; grid-row: 2; text-align: start; }
+  .act > .turn { grid-column: 3; grid-row: 1; }
+}
+
+/* From here the card's own inset is 20 px. */
+@container content (width >= 1100px) {
+  .row { padding-inline: var(--sp-5); }
+  .part { padding-inline: 56px var(--sp-5); }
+  .programs.programs [role="radiogroup"][data-joined] { margin-inline: -19px; }
+  .programs.programs [data-choice] label { padding-inline: 19px; }
+  .programs.programs [data-choice][data-selected] label { padding-inline-start: var(--sp-4); }
+}

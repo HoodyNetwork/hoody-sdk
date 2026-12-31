@@ -1,18 +1,18 @@
  ≡  ▐━┓ HOODY    !            ◆ Personal ▾  Computers not loaded ▾  [A]  ^K · ?
- Plans & Billing                                                     Add funds
+ Billing                                                       [⋯]   Add funds
  Manage your servers, check your balance and track AI usage.
-  Plans   Bare metal   Wallet & usage   Documents
- ─────────────────────━━━━━━━━━━━━━━━━─────────────────────────────────────────
- ┌───────────────────────────────────────────────────────────────────────────┐█
- │                                                                           │█
- │    Available balance                                                      │█
- │                                                                           │█
- │   ✗ Couldn't read your balances.                                          │█
- │     No answer from the server. Check your connection, then try again.     │█
- │     [Try again]                                                           │█
- │     ▸ Details                                                             │█
- │   Review AI usage Your reservations                                       │█
- └───────────────────────────────────────────────────────────────────────────┘▀
+  Wallet & usage   Plans   Bare metal   Documents
+ ━━━━━━━━━━━━━━━━──────────────────────────────────────────────────────────────
+                                                                              █
+   ▪ Available balance                                                        █
+                                                                              █
+   ✗ Couldn't read your balances.                                             █
+     No answer from the server. Check your connection, then try again.        █
+     [Try again]                                                              █
+     ▸ Details                                                                █
+                                                                              █
+   Review AI usage Your reservations                                          █
+                                                                              ▀
 
 
  Your servers

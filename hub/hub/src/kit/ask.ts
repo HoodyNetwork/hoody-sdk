@@ -3,13 +3,13 @@
 // dock is a full-screen sheet, a load never starts with it open (it would cover the page the link opened).
 import { useSyncExternalStore } from 'react';
 import { ASK_ENABLED, DOCK_MIN, DOCK_MAX, focusFn, askPlain, agentStartText } from './ask.pure';
-export { ASK_ENABLED, DOCK_MIN, DOCK_MAX, setAskFocus, ASK_MAX_TEXT, ASK_CONTEXT_MARK, ASK_REQUEST_MARK, ASK_LABEL_MAX, askPlain, splitAskContext, parseAskMessage, chatTitle, askStartRoom, agentStartText, unfinishedStart } from './ask.pure';
+export { ASK_ENABLED, DOCK_MIN, DOCK_MAX, setAskFocus, ASK_MAX_TEXT, ASK_CONTEXT_MARK, ASK_REQUEST_MARK, ASK_LABEL_MAX, askPlain, splitAskContext, parseAskMessage, splitAskMessages, askOwnWords, chatTitle, askStartRoom, agentStartText, unfinishedStart } from './ask.pure';
 export type { AskDraft, AskStartOutcome, AgentStart, AskMessage, AskStartNames } from './ask.pure';
 import type { AskDraft, AgentStart } from './ask.pure';
 import { alive, capture, chooseComputer, onBump } from '@core';
 import { hostEnv } from '../core/host-env';
 import { themePreviewLive } from '@core/themeApply';
-import { afterDockDrawn, focusDockControl, phoneNow } from './ask.web';
+import { afterDockDrawn, focusDockControl, panelAsked, phoneNow } from './ask.web';
 import { closeToast, showToast } from './states/Toast';
 import { makeT } from './strings';
 import kitStrings from './strings.en.json';
@@ -56,7 +56,7 @@ function read(): AskState {
   try {
     const raw = JSON.parse(hostEnv().local?.getItem(KEY) ?? '{}') as { open?: unknown; width?: unknown };
     const w = typeof raw.width === 'number' && raw.width >= DOCK_MIN && raw.width <= DOCK_MAX ? raw.width : undefined;
-    return { open: raw.open === true && !phoneNow(), width: w, draft: undefined };
+    return { open: (raw.open === true && !phoneNow()) || panelAsked() !== null, width: w, draft: undefined };
   } catch {
     return { open: false, width: undefined, draft: undefined };
   }
@@ -126,23 +126,30 @@ export function dropAskDraft(): void {
   d.onStart?.('notSent');
 }
 
+/** The same for one question only: another that took its place meanwhile stays. */
+export function dropThisDraft(d: AskDraft): void {
+  if (cur().draft === d) dropAskDraft();
+}
+
 /**
  * Starts a NEW Agent conversation with this question (and the page's context) and opens the panel on it, under
  * the same rules as Home's quick ask: the conversation open before stays in Recent, untouched, and is never
  * appended to; the text is sent once; 'unknown' means it may have gone through, never re-send it.
  * False (and onStart 'notSent') when the Agent is off, the message cannot be sent as asked (agentStartText), or
- * another start is still waiting to be taken, or no computer is given or shown. The start is always bound to its
+ * another start for this computer is still waiting to be taken, or no computer is given or shown. The start is always bound to its
  * computer (the given one, else the one shown now): only that computer's panel takes it, so a panel still showing
  * another computer leaves it alone.
  */
 export function startAgentConversation(o: AgentStart): boolean {
   const text = agentStartText(o.text ?? '', o.context, { title: o.title, contextLabel: o.contextLabel });
   if (!askOn() || !text) { o.onStart?.('notSent'); return false; }
-  if (cur().draft?.start) { o.onStart?.('notSent'); commit({ open: true }); return false; }
   const computer = o.computer ? o.computer.id : capture().target?.container.id;
-  if (!computer) { o.onStart?.('notSent'); commit({ open: true }); return false; }
+  const held = cur().draft;
+  if (!computer || (held?.start && (!held.computer || held.computer === computer))) { o.onStart?.('notSent'); commit({ open: true }); return false; }
+  // One that waits for another computer goes nowhere while this one is shown: its page hears so, and this one goes.
+  if (held?.start) dropAskDraft();
   if (o.computer) chooseComputer(o.computer);
-  commit({ open: true, draft: { text, source: o.source, start: true, onStart: o.onStart, computer, ...(o.model ? { model: o.model, level: o.level ?? '' } : {}) } });
+  commit({ open: true, draft: { text, source: o.source, start: true, onStart: o.onStart, computer, ...(o.model ? { model: o.model, level: o.level ?? '' } : {}), ...(o.realm ? { realm: o.realm } : {}), ...(o.images?.length ? { images: o.images } : {}), ...(o.files?.length ? { files: o.files } : {}) } });
   return true;
 }
 

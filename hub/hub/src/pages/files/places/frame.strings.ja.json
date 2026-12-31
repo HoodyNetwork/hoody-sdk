@@ -1,10 +1,13 @@
 {
+  "show.columns": "列",
   "to.copy": "コピー先を選ぶ…",
   "to.move": "移動先を選ぶ…",
   "to.copyTitle": "{{name}}をどのフォルダーにコピーしますか？",
   "to.moveTitle": "{{name}}をどのフォルダーに移動しますか？",
   "to.copyMany_other": "{{count}}個の項目をどのフォルダーにコピーしますか？",
   "to.moveMany_other": "{{count}}個の項目をどのフォルダーに移動しますか？",
+  "to.choose": "{{name}}を選択",
+  "to.chooseNone": "選択",
   "to.here": "すでにこのフォルダーにあります。別のフォルダーを開いてください。",
   "to.inside": "フォルダーをそのフォルダー自身の中には入れられません。別のフォルダーを開いてください。",
   "to.deep": "このフォルダーは階層が深すぎるため、何も入れられません。別のフォルダーを開いてください。",
@@ -16,9 +19,15 @@
   "odd.lossy": "名前に壊れた文字が含まれています。",
   "odd.title": "ここでは開けないもの",
   "odd.name": "Hubでは{{sign}}を含む名前を開けません。",
-  "odd.alias": "ファイルプログラムが名前をコマンドとして扱います。",
+  "odd.alias": "Hubではこの名前のフォルダーを開けません。",
   "odd.deep": "8階層より深い場所にあるため、ここでは開けません。",
   "odd.long": "パスが長すぎるため、ここでは開けません。",
   "odd.rename": "ターミナルで名前を変更",
-  "odd.outside": "専用のタブで開く"
+  "odd.outside": "専用のタブで開く",
+  "odd.tab": "新しいタブ",
+  "made.copied": "{{name}}を{{folder}}にコピーしました",
+  "made.moved": "{{name}}を{{folder}}に移動しました",
+  "made.copiedMany_other": "{{count}}個の項目を{{folder}}にコピーしました",
+  "made.movedMany_other": "{{count}}個の項目を{{folder}}に移動しました",
+  "made.open": "フォルダーを開く"
 }

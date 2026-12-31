@@ -6,8 +6,8 @@ import strings from './strings.en.json';
 async function openCommandForm(page: Page): Promise<void> {
   await gotoHub(page, '/schedules');
   await page.getByRole('button', { name: strings['action.new'] }).click();
-  await page.getByRole('dialog').getByRole('button', { name: new RegExp(`^${strings['nw.kind']}: `) }).click();
-  await page.getByRole('menuitemradio', { name: strings['kind.cron'], exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: new RegExp(`${strings['nw.kind']}$`) }).click();
+  await page.getByRole('option', { name: new RegExp(`^${strings['kind.cron']}`) }).click();
   await expect(page.getByRole('dialog').getByRole('textbox', { name: strings['nw.cmd'] })).toBeVisible();
   await expect(page.locator('[data-entering]'), 'the drawer has finished sliding in').toHaveCount(0);
 }

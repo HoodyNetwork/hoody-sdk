@@ -3,10 +3,11 @@
 // States: off, unread (the agent cannot read its settings file), old (the agent has no Feeds), none (no Feed yet), noModel (the same, and no sign-in is ready), noPrice (the
 // model's price is not known, so the limit holds all), keyAndPlan (today a plan covered a part, a key paid another), new (made, not started), running (default: just started),
 // played (a while in: decided, open and made things), writing (nothing waits, cards are being written), usedUp, dailyLimit,
-// signedOut, modelMissing, paused, offline (the connection goes after the first cards), waiting (answers get lost: press
+// signedOut, modelMissing, paused, offline (the connection goes after the first cards), unsent (answers get lost: press
 // three), rejected (a draft that was "Not for me"), stale (a draft made for an older answer), two (two Feeds), manyFeeds
 // (eight of them), suggested (suggested answers on every card), take, forYou, notice, eight (a question among eight places
-// with long values), fromBot (a Bot's own question), days (Questions a day: 0, 5, no limit), early and rests ("Answer by
+// with long values), fromBot (a Bot's own question), asksPhoto, asksPhotoOff, asksPhotoFails, asksFile, asksLink and asksHere (one that
+// asks for a photo or a file, or sends the person to a page), folderUnread and levelLost (what the Feed goes on without), days (Questions a day: 0, 5, no limit), early and rests ("Answer by
 // itself" not yet, and resting), nothingNew (the model has nothing more to ask), refusing (answers refused for a while),
 // clash (another file lies where a draft goes), away (back after six days, with a draft nobody has opened) and awayNothing (after nine, with nothing new), since (four matters were decided after a draft was ordered), suggesting and noSuggestion ("Not sure" is answered at once, and 1.5 s later
 // brings a suggested answer, or none), chief (the told story to try the Feed with, sample/chief/fixtures.ts), proposed(it brings one to start with, since nothing the person said points to one), checksOut (the quick checks of the day are used up), busy (no question came back, asked again by itself), askFailed (the same, and only
@@ -17,15 +18,18 @@
 // (one approval waits in each of these), visitors and visitorsUnread (a Bot open to visitors), failed (the list cannot be
 // read), agentOut (the computer's agent is not signed in to Hoody).
 import { defineFixtures } from '@app/fixtures';
-import { agentSignInRoutes, aliasRoutes, answers, botsListRoute, chatListRoutes, fixtureWorld, reply, versionRoute, type FixtureAnswer, type FixtureRequest, type FixtureRule } from '@core';
+import { agentSignInRoutes, aliasRoutes, answers, botsListRoute, chatListRoutes, fixtureWorld, hostEnv, reply, versionRoute, type FixtureAnswer, type FixtureRequest, type FixtureRule } from '@core';
 import { forgetInTab } from './keep';
 import { Chief } from './sample/chief/fixtures';
 import { Workshop, cardsOf, olderCard } from './sample/cards/fixtures';
+import { Deploy } from './sample/deploy/fixtures';
+import { BEFORE, Team } from './sample/team/fixtures';
 import { laidOf, type Laid } from './sample/laid/fixtures';
 import { EngineError, SAMPLE_CHOICES, SAMPLE_MODELS, SampleEngine, type SampleFeed } from './sampleEngine';
 import { botUrlsRoute } from './bots';
 import { keyOut } from './data';
 import { keepTyped } from './own';
+import { cardOf, workOf } from './parse';
 import { routes } from './routes';
 
 interface Server {
@@ -45,6 +49,22 @@ let era = 0;
 
 const LAUNCH = { name: 'CLI launch', goal: 'More people install my-cli', folder: '/home/user/my-cli', models: SAMPLE_MODELS.auto };
 
+/** `&keep=1` in the address: the sample computer keeps the models of its Feeds over a reload of the page, as a real one does. What lies
+ *  there is what the page sent. */
+const keepsAs = (name: string): string | null =>
+  (hostEnv().browserPage && hostEnv().session && new URLSearchParams(location.search).get('keep') === '1' ? `feed-sample-models ${name}` : null);
+function keepModels(name: string, { feeds }: SampleEngine): void {
+  const key = keepsAs(name);
+  if (key) hostEnv().session?.setItem(key, JSON.stringify(Object.fromEntries(feeds.map((f) => [f.wire.name, f.wire.settings.models]))));
+}
+function keptModels(name: string, { feeds }: SampleEngine): void {
+  const key = keepsAs(name);
+  const kept = JSON.parse((key && hostEnv().session?.getItem(key)) ?? '{}') as Record<string, unknown>;
+  for (const f of feeds) if (kept[String(f.wire.name)]) f.wire.settings.models = kept[String(f.wire.name)];
+}
+/** An agent from before the thinking levels names none, neither in a Feed nor at its sign-ins. */
+const noLevels = <V,>(v: V): V => JSON.parse(JSON.stringify(v, (k, x: unknown) => (k === 'questions_effort' || k === 'work_effort' || k === 'efforts' ? undefined : x))) as V;
+
 function serverOf(name: string, lead: Lead): Server {
   let s = servers.get(name);
   if (!s) {
@@ -52,6 +72,7 @@ function serverOf(name: string, lead: Lead): Server {
     s = made;
     servers.set(name, s);
     lead(s);
+    keptModels(name, s.engine);
     s.back = 0;
   }
   return s;
@@ -89,6 +110,16 @@ const played = (s: Server): SampleFeed => {
   const f = started(s);
   play(s, f, 11);
   return f;
+};
+/** A question a Bot put in itself, the first of all that wait, with what it asks for (wants, save_as, link), as the agent sends them. */
+const asksFor = (s: Server, card: Record<string, unknown>): void => {
+  const f = played(s);
+  const c = f.cards.find((x) => x.kind === 'question' && x.state === 'waiting');
+  if (!c) throw new Error('feed fixtures: no question');
+  f.wire.folder = '/home/user/my-cli';
+  Object.assign(c, { bot: 'release-notes', from: 'bot', why: '', place: '', rests_on: [], choices: [], suggested: null, can: ['choice', 'own', 'skip', 'ignore'], wants: '', save_as: '', link: '', ...card });
+  f.cards = [c, ...f.cards.filter((x) => x !== c)];
+  s.engine.bump(f);
 };
 /** A Feed whose last answer is `days` old, with one draft from the day after it and a question that waits. */
 const longAgo = (s: Server, days: number): SampleFeed => {
@@ -137,6 +168,7 @@ const front = (s: Server, f: SampleFeed, kind: string): void => {
 /** Bots besides those of the sample: a Feed takes eight. */
 const named = (names: readonly string[]): { id: string; name: string }[] => names.map((name) => ({ id: name.toLowerCase().replace(/[^a-z]+/gu, '-'), name }));
 const MORE_BOTS = named(['Issue desk', 'Newsletter', 'Screenshots', 'Bookkeeping', 'Docs search']);
+const TEAM = named(['Chief', 'Support', 'Ledger', 'Notes']);
 const LONG_BOTS = named(['Questions and bug reports', 'Newsletter for early adopters', 'Releases and changelogs', 'Screenshots and texts for the page', 'Prices and paid plans', 'Bookkeeping and invoices', 'Meetups and conference talks', 'Packages the tool depends on']);
 
 const twoFeeds: Lead = (s) => {
@@ -152,15 +184,30 @@ const withChief = (s: Server, name: string, goal: string): SampleFeed => {
   s.engine.start(id);
   return s.engine.feed(id);
 };
-const chief = (s: Server): SampleFeed => {
+const chief = (s: Server, laid?: Laid): SampleFeed => {
   const f = withChief(s, 'my-cli', 'More people use my-cli');
-  s.engine.tell(f, new Chief(), true);
+  const story = new Chief();
+  s.engine.tell(f, story, true);
+  if (laid) s.engine.lay(f, laid);
+  // The Map counts the answers that led to this moment, including those the Bot already knew yesterday.
+  const at = new Date(Date.now() - 14 * 3_600_000).toISOString();
+  const decided = (id: string, { question, value }: { question: string; value: string }): void => {
+    if (!value || f.places.some((p) => p.id === id)) return;
+    f.places.push({ id, area: f.wire.name, question, value, state: 'decided', bot: 'chief', card: '', rests_on: [], at, earlier: [] });
+  };
+  if (!laid || laid.over?.no_card) story.before.forEach((answer, i) => decided(`before_${i}`, answer));
+  for (const news of workOf(laid?.over?.work)?.sent ?? []) {
+    for (const item of news.items) if (item.what === 'decided') decided(item.id, item);
+  }
+  const card = cardOf(f.cards[0]);
+  for (const result of card?.outcomes ?? []) decided(`place_${result.point}`, result);
+  if (card?.goesOnFrom?.what === 'answer') decided(card.goesOnFrom.place, card.goesOnFrom);
   return f;
 };
-const workshop = (s: Server): SampleFeed => withChief(s, 'Bicycle workshop', 'More people bring their old bicycles');
+const workshop = (s: Server): SampleFeed => withChief(s, 'my-app', 'Make shared task lists easier to use');
 /** One moment, laid out by hand. */
 const lay = (s: Server, laid: Laid): void => {
-  s.engine.lay(chief(s), laid);
+  chief(s, laid);
   if (laid.typed !== undefined && typeof laid.card?.id === 'string') keepTyped(laid.card.id, laid.typed);
 };
 
@@ -182,7 +229,44 @@ const leads = {
   /** The story to try the Feed with (sample/chief/fixtures.ts): one Bot, new cards without an end, and each answer leads to something. */
   chief: (s) => { chief(s); },
   new: (s) => { s.engine.create(LAUNCH); },
+  /** The same, and its first Bot will do the work itself, as with an agent of today. */
+  newWorks: (s) => { s.engine.create(LAUNCH); s.engine.patch(String(s.engine.feeds[0]!.wire.id), { dispatch: 'auto' }); },
+  /** That Feed at its limit: the Bot goes on. */
+  limitWorks: (s) => { leads.dailyLimit!(s); s.engine.patch(String(s.engine.feeds[0]!.wire.id), { dispatch: 'auto' }); },
+  /** One Feed that runs, about a folder. */
+  blog: (s) => {
+    const { wire } = withChief(s, 'blog', 'blog\nA page people can open');
+    s.engine.patch(wire.id, { folder: '/home/user/blog' });
+  },
   running: (s) => { started(s); },
+  /** The same Feed as the whole Hub's sample tells it: Chief is in it too, and two of its questions are Chief's.
+   *  Support has a Feed of its own, about what its chat speaks of. */
+  crew: (s) => {
+    const f = started(s);
+    (f.wire.bots as string[]).push('scout', 'chief');
+    f.cards.filter((c) => c.state === 'waiting' && c.kind === 'question').slice(1, 3).forEach((c) => { c.bot = 'chief'; });
+    s.engine.bump(f);
+    s.back = 0;
+    const its = String(s.engine.create({ name: 'my-app deploys', goal: 'Every deploy of my-app goes through', folder: '/home/user/my-app', models: SAMPLE_MODELS.auto, bots: ['support'] }).id);
+    s.engine.start(its);
+    s.engine.tell(s.engine.feed(its), new Deploy());
+  },
+  /** Four Bots in one Feed: two ask, one has a draft from its answer, one is at work. */
+  team: (s) => {
+    const f = withChief(s, LAUNCH.name, LAUNCH.goal);
+    const its = f.script.filter((x) => x.place === 'where' || x.place === 'issues');
+    s.engine.tell(f, new Team());
+    f.wire.bots = TEAM.map((b) => b.id);
+    const others = its.map((x) => Object.assign(s.engine.put(f, x), { bot: 'support' }));
+    // Among the first ones that wait, so that its place names its question.
+    f.cards = [...f.cards.slice(0, 2), ...others, ...f.cards.slice(2).filter((c) => !others.includes(c))];
+    BEFORE.forEach(({ bot, question, value }, i) => {
+      f.places.push({ id: `before_${i}`, area: LAUNCH.name, question, value, state: 'decided', bot, card: '', rests_on: [], at: new Date(Date.now() - (BEFORE.length - i) * 600_000).toISOString(), earlier: [] });
+      const ready = f.told!.ready.find((x) => x.path === BEFORE[i]!.work.file);
+      if (ready) Object.assign(ready, { question, value });
+    });
+    s.engine.bump(f);
+  },
   played: (s) => { played(s); },
   writing: (s) => {
     const f = played(s);
@@ -190,7 +274,7 @@ const leads = {
     f.jobs = [];
     f.skips = 0;
     s.back = 0;
-    f.jobs.push({ kind: 'cards', title: 'New questions', made: '', since: Date.now(), until: Date.now() + 3_600_000 }, { kind: 'draft', title: 'Your landing page', made: 'landing.html', since: Date.now(), until: Date.now() + 3_600_000 });
+    f.jobs.push({ kind: 'cards', title: 'New questions', made: '', since: Date.now(), until: Date.now() + 3_600_000 }, { kind: 'draft', title: 'Your landing page', made: f.made.find((m) => m.file === 'landing.html')?.id ?? 'landing.html', since: Date.now(), until: Date.now() + 3_600_000 });
     s.engine.bump(f);
   },
   usedUp: stopped('used_up', at2140),
@@ -358,6 +442,16 @@ const leads = {
     f.asked.set('release-notes', 1);
     s.engine.bump(f);
   },
+  asksPhoto: (s) => { asksFor(s, { title: 'Can you add a photo of the error on your phone?', body: 'The report names no line, and a photo shows it.', wants: 'photo', save_as: 'reports/phone-error' }); },
+  asksPhotoOff: (s) => { asksFor(s, { title: 'Can you add a photo of the error on your phone?', body: 'The report names no line, and a photo shows it.', wants: 'photo', save_as: 'reports/phone-error' }); },
+  asksPhotoFails: (s) => { asksFor(s, { title: 'Can you add a photo of the error on your phone?', body: 'The report names no line, and a photo shows it.', wants: 'photo', save_as: 'reports/phone-error' }); },
+  /** Answers to press as well: the file goes along with the one that is pressed. */
+  asksFile: (s) => { asksFor(s, { title: 'Which log shall I read?', body: 'Add the file, or take the last one in the folder.', wants: 'file', save_as: 'logs/build', choices: [{ id: 'a', text: 'Read this file', sub: '' }, { id: 'b', text: 'Take the last one in the folder', sub: '' }] }); },
+  asksLink: (s) => { asksFor(s, { title: 'Did you allow my-cli in your GitHub account?', body: 'It needs your yes on this page before it can publish.', link: 'https://github.com/login/device', choices: [{ id: 'a', text: 'Yes, done', sub: '' }, { id: 'b', text: 'Not now', sub: '' }] }); },
+  asksHere: (s) => { asksFor(s, { title: 'Can you open port 8080 for the preview?', body: 'Only you can do it, on the page of this computer.', link: `/computers?sel=atlas.${(fixtureWorld.computers.find((x) => x.name === 'atlas')?.id ?? '').slice(-12)}&tab=ports`, choices: [{ id: 'a', text: 'It is open', sub: '' }] }); },
+  /** The Feed goes on without what stands in its folder, or without the level that was chosen. */
+  folderUnread: (s) => { const f = played(s); f.over = { unread: { folder: true, bots: [], since: new Date().toISOString() } }; s.engine.bump(f); },
+  levelLost: (s) => { const f = played(s); f.over = { effort_notes: [{ field: 'models.work_effort', asked: 'xhigh', efforts: ['low', 'medium', 'high'], message: 'xhigh does not count' }] }; s.engine.bump(f); },
   days: (s) => {
     const f = played(s);
     (f.wire.bots as string[]).push('scout');
@@ -425,19 +519,22 @@ const leads = {
 } as const satisfies Record<string, Lead>;
 
 /** `caps`: what this agent names of a Feed (parse.ts feedsCapOf). */
-const version = (...caps: readonly ('feeds' | 'feed_effort')[]): FixtureRule => reply(versionRoute, answers.ok({ api_version: '1', supported: ['1'], available: ['1'], pinned_realm: null, capabilities: caps.map((name) => ({ name, supported: true, available: true })) }));
+const version = (...caps: readonly ('feeds' | 'feed_effort' | 'bot_files')[]): FixtureRule => reply(versionRoute, answers.ok({ api_version: '1', supported: ['1'], available: ['1'], pinned_realm: null, capabilities: caps.map((name) => ({ name, supported: true, available: true })) }));
 
 type Row = Record<string, unknown>;
+/** The menu lists the Bots of all realms and computers. These answer in each of them, and are named there once: the others stand as served
+ *  elsewhere, except one that is said to wait. */
+const onceInMenu = (realm: number, req: FixtureRequest | undefined, more?: Row): Row => (more || (realm === 0 && (!req?.target || req.target.container.id === fixtureWorld.computers[0]?.id)) ? {} : { owned_elsewhere: true });
 /** The two Bots of the sample, and one that is in no Feed, in every realm of the fixture world. `more`: what else their rows say;
  *  `others`: Bots besides them. */
-const botsNow = (more: Record<string, Row> = {}, others: readonly { id: string; name: string }[] = []): FixtureAnswer => answers.ok({
-  items: fixtureWorld.realms.flatMap((r) => [{ id: 'support-desk', name: 'Support desk' }, { id: 'release-notes', name: 'Release notes' }, { id: 'scout', name: 'Scout' }, ...others]
-    .map((b) => ({ ...b, realm: r.id, pending_gate: null, ...more[b.id] }))),
+const botsNow = (more: Record<string, Row> = {}, others: readonly { id: string; name: string }[] = [], req?: FixtureRequest): FixtureAnswer => answers.ok({
+  items: fixtureWorld.realms.flatMap((r, i) => [{ id: 'support-desk', name: 'Support desk' }, { id: 'release-notes', name: 'Release notes' }, { id: 'scout', name: 'Scout' }, ...others]
+    .map((b) => ({ ...b, realm: r.id, pending_gate: null, ...onceInMenu(i, req, more[b.id]), ...more[b.id] }))),
 });
-const botsOf = (more: Record<string, Row> = {}, others: readonly { id: string; name: string }[] = []): FixtureRule => reply(botsListRoute, botsNow(more, others));
+const botsOf = (more: Record<string, Row> = {}, others: readonly { id: string; name: string }[] = []): FixtureRule => reply(botsListRoute, (req) => botsNow(more, others, req));
 /** Whoever sees the Feed for the first time is asked by a Bot of the project that the first answer is about. */
-const FIRST_BOTS: FixtureRule = reply(botsListRoute, answers.ok({
-  items: fixtureWorld.realms.flatMap((r) => [{ id: 'cli-helper', name: 'CLI helper' }, { id: 'release-notes', name: 'Release notes' }].map((b) => ({ ...b, realm: r.id, pending_gate: null }))),
+const FIRST_BOTS: FixtureRule = reply(botsListRoute, (req) => answers.ok({
+  items: fixtureWorld.realms.flatMap((r, i) => [{ id: 'cli-helper', name: 'CLI helper' }, { id: 'release-notes', name: 'Release notes' }].map((b) => ({ ...b, realm: r.id, pending_gate: null, ...onceInMenu(i, req) }))),
 }));
 const GATE: Row = { pending_gate: { gate_id: 'gate-1', tool: 'send_email' } };
 /** The public addresses of the account's Bots: those named here are open to visitors. */
@@ -466,6 +563,26 @@ const thingsOf = (any: boolean): FixtureRule[] => [
     { id: 'al-web', alias: 'acme-docs', url: 'https://acme-docs.hoody.link/', index: 3000, program: 'http', created_at: new Date(Date.now() - 26 * HOUR).toISOString() },
   ] : [] } })),
 ];
+/** Website Builder is in no Feed yet, and the Feed "blog" is Chief's (leads.blog). Nobody chatted in the blog's folder for months, and
+ *  the computer has one long address. `asked`: the names of what Website Builder worked on, the newest first. */
+const BUILDER_BOTS: FixtureRule = reply(botsListRoute, answers.ok({
+  items: fixtureWorld.realms.flatMap((r) => [{ id: 'chief', name: 'Chief' }, { id: 'website-builder', name: 'Website Builder' }].map((b) => ({ ...b, realm: r.id, pending_gate: null }))),
+}));
+const besideBlog = (asked: readonly string[]): FixtureRule[] => {
+  const realm = fixtureWorld.realms[0]!.id;
+  const row = (id: string, hours: number, more: Row): Row => ({ id, realm, cwd: '/home/user/blog', started_at: new Date(Date.now() - (hours + 1) * HOUR).toISOString(), last_request_at: new Date(Date.now() - hours * HOUR).toISOString(), state: 'idle', ...more });
+  const by = (bot: string): Row => ({ origin: { kind: 'bot', bot_id: bot, bot_uid: `u-${bot}`, realm, ref: 'work' } });
+  const items = [
+    ...asked.map((name, i) => row(`b-${i}`, 20 + i * 30, { name, ...by('website-builder') })),
+    row('c-1', 3, { name: 'Sort the inbox', ...by('chief') }), row('b-old', 40 * 24, { name: 'Move the old site', ...by('website-builder') }), row('f-1', 79 * 24, {}),
+  ];
+  return [
+    reply(chatListRoutes.sessions, answers.ok({ items, meta: { total: items.length } })),
+    reply(aliasRoutes.list, answers.ok({ data: { aliases: [
+      { id: 'al-long', alias: 'cloud-notebook', url: 'https://cloud-notebook.atlas.computers.example.test/', index: 3000, program: 'http', created_at: new Date(Date.now() - 90 * 24 * HOUR).toISOString() },
+    ] } })),
+  ];
+};
 
 const wait = (ms: number): Promise<void> => new Promise((done) => { setTimeout(done, ms); });
 
@@ -478,8 +595,8 @@ interface Around {
   open?: readonly string[] | null;
   /** What the agent says about its sign-ins. */
   choices?: unknown;
-  /** false: a computer with nothing on it yet. */
-  things?: boolean;
+  /** What is on the computer besides its Bots; false: nothing yet. */
+  things?: boolean | FixtureRule[];
   /** An agent that has Feeds and finishes nothing in them yet. */
   isOlder?: boolean;
 }
@@ -488,6 +605,7 @@ function rulesOf(name: string, lead: Lead, how: How = 'ok', enabled = true, arou
   const server = (): Server => serverOf(name, (s) => {
     s.engine.enabled = enabled;
     lead(s);
+    if (around.isOlder) for (const f of s.engine.feeds) f.wire.settings.models = noLevels(f.wire.settings.models);
   });
   const run = (req: FixtureRequest, make: (e: SampleEngine, id: string, req: FixtureRequest) => unknown): FixtureAnswer => {
     const { engine } = server();
@@ -512,9 +630,9 @@ function rulesOf(name: string, lead: Lead, how: How = 'ok', enabled = true, arou
   const again = (card: string): void => { server().rounds.set(card, (server().rounds.get(card) ?? 0) + 1); };
 
   return [
-    around.isOlder ? version('feeds') : version('feeds', 'feed_effort'),
+    around.isOlder ? version('feeds') : version('feeds', 'feed_effort', 'bot_files'),
     around.bots ?? botsOf(),
-    ...thingsOf(around.things ?? true),
+    ...(Array.isArray(around.things) ? around.things : thingsOf(around.things ?? true)),
     around.open === null ? reply(botUrlsRoute, answers.pending5xx(503)) : urlsOf(around.open ?? []),
     on(routes.setBot, (e, id, req) => e.setBot(id, part(req, 4), bodyOf(req))),
     on(routes.switch, (e) => ({ enabled: e.enabled })),
@@ -522,10 +640,14 @@ function rulesOf(name: string, lead: Lead, how: How = 'ok', enabled = true, arou
       e.enabled = bodyOf(req).enabled === true;
       return { enabled: e.enabled };
     }),
-    on(routes.modelChoices, () => around.choices ?? SAMPLE_CHOICES),
+    on(routes.modelChoices, () => around.choices ?? (around.isOlder ? noLevels(SAMPLE_CHOICES) : SAMPLE_CHOICES)),
     on(routes.list, (e) => e.list()),
     on(routes.create, (e, _id, req) => e.create(bodyOf(req))),
-    on(routes.update, (e, id, req) => e.patch(id, bodyOf(req))),
+    on(routes.update, (e, id, req) => {
+      const said = e.patch(id, bodyOf(req));
+      keepModels(name, e);
+      return said;
+    }),
     on(routes.remove, (e, id) => {
       e.remove(id);
       return {};
@@ -549,6 +671,11 @@ function rulesOf(name: string, lead: Lead, how: How = 'ok', enabled = true, arou
       while (mine === era && !gone() && Date.now() < until && !news()) await wait(200);
       if (gone()) return answers.lost();
       return run(req, (e, id) => e.cards(id, Number(req.query.ahead ?? 5), since, typeof req.query.bot === 'string' ? req.query.bot : undefined));
+    }),
+    on(routes.card, (e, id, req) => {
+      const card = e.feed(id).cards.find((c) => c.id === part(req, 4));
+      if (!card) throw new EngineError(404, 'card_not_found');
+      return structuredClone(card);
     }),
     lost(on(routes.answer, (e, id, req) => {
       const card = part(req, 4);
@@ -599,16 +726,20 @@ const waits_ = (name: string, lead: Lead, how?: How) => with_(name, lead, { bots
 const CHIEF = botsOf({}, [{ id: 'chief', name: 'Chief' }]);
 
 export default defineFixtures({
-  default: 'running',
+  default: 'crew',
   states: {
     running: state('running'),
+    crew: with_('crew', leads.crew, { bots: botsOf({}, [{ id: 'chief', name: 'Chief' }, { id: 'support', name: 'Support' }]) }),
+    team: with_('team', leads.team, { bots: botsOf({}, TEAM) }),
+    // The whole Hub's sample (app/fixtures.ts): its list of Bots has these four by the same names.
+    world: with_('team', leads.team, { bots: botsOf({}, TEAM) }),
     chief: with_('chief', leads.chief, { bots: CHIEF }),
     // The same with "Send my answers to the Bot" off, as every Feed is that an older agent has made.
     onlyAsks: with_('onlyAsks', (s) => { s.engine.patch(chief(s).wire.id, { dispatch: 'off' }); }, { bots: CHIEF }),
     // What the Bot can say about its work, one state each (sample/laid/fixtures.ts): outPage, outPicture, outText, outNothing,
     // outNotDone, outSaid, outThree, outChanged, outGone, outFrame, outLink, outNoAnswer, outAsks, outWorks, outStill, outHelps, outStopped, outSignedOut,
     // outLimit, outFailed, noCardFell, noCardNothing, noCardFailed, coming, goesOn.
-    // The sheets of a workshop (sample/cards/fixtures.ts): cards plays all of it; cardLook, cardChanged, cardFill, cardFilled, cardFillLong,
+    // The sheets of my-app (sample/cards/fixtures.ts): cards plays all of it; cardLook, cardChanged, cardFill, cardFilled, cardFillLong,
     // cardWaits, cardWaitsNoSheet and cardWaitsFirst are its moments, one state each. In cardGoesBack the slip is finished with words
     // that run over its edge: the page finds that out by itself, and it comes when it is right. cardFillAlone: nobody says where the gap is.
     // cardWords: a question with nothing to show. cardText: what is finished is a short text. cardSend: a letter on a question, with
@@ -621,14 +752,21 @@ export default defineFixtures({
     unread: { rules: [version('feeds', 'feed_effort'), reply(routes.switch, answers.ok({ enabled: false, unread: true }))] },
     old: { rules: [version()] },
     none: state('none'),
+    /** Home's calm day: no Feed has a question. The Bots are Home's own. */
+    calm: { rules: rulesOf('calm', leads.none, 'ok', false).filter((r) => r.route !== botsListRoute) },
     /** The same in a whole Hub: there `none` also means "no computer", which another page answers. */
     firstFeed: with_('none', leads.none, { bots: FIRST_BOTS }),
     /** The first Feed on a computer with nothing on it yet: no folder, no address, no Bot. */
     firstEmpty: with_('firstEmpty', leads.none, { bots: reply(botsListRoute, answers.ok({ items: [] })), things: false }),
+    /** Another new Feed, begun for Website Builder: `?begin=1&bot=website-builder`. In `blogAsked` it was asked for something before. */
+    blog: with_('blog', leads.blog, { bots: BUILDER_BOTS, things: besideBlog([]) }),
+    blogAsked: with_('blogAsked', leads.blog, { bots: BUILDER_BOTS, things: besideBlog(['Docs page for my CLI', 'blog', 'Dark mode on the landing page']) }),
     noModel: with_('noModel', leads.none, { choices: NONE_READY }),
     noPrice: state('noPrice'),
     keyAndPlan: state('keyAndPlan'),
     new: state('new'),
+    newWorks: state('newWorks'),
+    limitWorks: state('limitWorks'),
     played: state('played'),
     writing: state('writing'),
     usedUp: state('usedUp'),
@@ -639,7 +777,8 @@ export default defineFixtures({
     modelMissing: state('modelMissing'),
     paused: state('paused'),
     offline: state('offline', 'offline'),
-    waiting: state('waiting', 'answers_lost'),
+    /** Not `waiting`: in a whole Hub that is a new account without a computer (pages/onboarding). */
+    unsent: state('waiting', 'answers_lost'),
     refusing: state('refusing', 'answers_refused'),
     rejected: state('rejected'),
     stale: state('stale'),
@@ -651,6 +790,15 @@ export default defineFixtures({
     notice: state('notice'),
     eight: state('eight'),
     fromBot: state('fromBot'),
+    // The Bots page has states of these names, with the Bot's files switched on or off.
+    asksPhoto: state('asksPhoto'),
+    asksPhotoOff: state('asksPhotoOff'),
+    asksPhotoFails: state('asksPhotoFails'),
+    asksFile: state('asksFile'),
+    asksLink: state('asksLink'),
+    asksHere: state('asksHere'),
+    folderUnread: state('folderUnread'),
+    levelLost: state('levelLost'),
     days: state('days'),
     early: state('early'),
     rests: state('rests'),

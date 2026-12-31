@@ -10,6 +10,8 @@ import { answers, defineFixtures, fixtureSession, fixtureWorld, reply, utf8Bytes
 import { sdkVectors } from './crypto.vectors';
 import { ALIAS_KEY } from './logic';
 import { routes } from './routes';
+import { routes as keyRoutes } from '../keys/routes';
+import type { RawToken } from '../keys/types';
 
 export const REALM_A = (fixtureWorld.realms.find((r) => r.name === 'Personal') as { id: string }).id;
 export const REALM_B = (fixtureWorld.realms.find((r) => r.name === 'Acme client') as { id: string }).id;
@@ -78,6 +80,33 @@ const UNMARKED = seed({
 
 const EMPTY = seed({ '': { [ALIAS_KEY]: { value: aliasesJson() } } });
 
+const ago = (hours: number): string => new Date(Date.now() - hours * 3_600_000).toISOString();
+const readerKey = (n: number, over: Partial<RawToken>): RawToken => ({
+  id: n.toString(16).padStart(24, 'c'),
+  alias: `key-${n}`,
+  prefix: `hdy_c0${n}`,
+  realm_ids: [REALM_A],
+  allow_no_realm: false,
+  permissions: { computers: { read: true }, projects: { read: true }, resources: { vault: true } },
+  is_enabled: true,
+  expires_at: null,
+  ip_whitelist: [],
+  vault_access: true,
+  event_access: false,
+  delegation_depth: 0,
+  created_at: ago(24 * 40),
+  last_used_at: null,
+  last_used_ip: null,
+  ...over,
+});
+/** The access keys that can read the vault, with the names of the Keys page's sample keys. */
+const readerKeys = (): RawToken[] => [
+  readerKey(1, { alias: 'ci-deploy', last_used_at: ago(0.2), last_used_ip: '203.0.113.7' }),
+  readerKey(2, { alias: 'hoody-agent realm Personal', last_used_at: ago(3), last_used_ip: '203.0.113.9' }),
+  readerKey(3, { alias: 'laptop-cli', realm_ids: [REALM_A, REALM_B], last_used_at: ago(24 * 61) }),
+  readerKey(4, { alias: 'old-build-bot', is_enabled: false, last_used_at: ago(24 * 90) }),
+];
+
 const partitionOfReq = (req: FixtureRequest): string => req.query.realm_id ?? '';
 const keyOfReq = (req: FixtureRequest): string => {
   const last = req.path.split('/').pop() ?? '';
@@ -87,8 +116,9 @@ const keyOfReq = (req: FixtureRequest): string => {
     return last;
   }
 };
-/** A person's own themes (kit/theme/v3/kept.ts): core's rules keep them for the tab, so these rules never answer for them. */
-const isTheme = (req: FixtureRequest): boolean => partitionOfReq(req) === '' && keyOfReq(req).startsWith('hoody.hub-theme');
+/** A person's own themes (kit/theme/v3/kept.ts) and kept SSH servers: core's rules keep them for the tab, so these rules never
+ *  answer for them. */
+const isTheme = (req: FixtureRequest): boolean => partitionOfReq(req) === '' && /^hoody\.(hub-theme|ssh-servers$)/.test(keyOfReq(req));
 const isCores = (req: FixtureRequest): boolean => isTheme(req) || (partitionOfReq(req) === '' && keyOfReq(req) === ALIAS_KEY);
 const row = (p: string, key: string, e: Entry) => ({ key, realm_id: p, metadata: e.metadata, size_bytes: utf8Bytes(e.value), created_at: e.created_at, updated_at: e.updated_at });
 const notFound: FixtureAnswer = { status: 404, body: { error: 'Not Found' } };
@@ -217,9 +247,17 @@ function vaultRules(make: () => Vault, o: StateOpts = {}, name?: string): Fixtur
     vault().set(p, m);
     return m;
   };
+  const keys = readerKeys();
   const now = (): string => new Date().toISOString();
   const after = (applied: unknown): FixtureAnswer => o.appliedThen ?? answers.ok(applied);
   return [
+    reply(keyRoutes.list, () => answers.ok({ data: keys, truncated: false })),
+    reply(keyRoutes.setEnabled, (req) => {
+      const key = keys.find((k) => k.id === req.path.split('/').pop());
+      if (!key) return notFound;
+      key.is_enabled = (req.body as { is_enabled?: boolean } | undefined)?.is_enabled === true;
+      return answers.ok({ data: key });
+    }),
     reply(routes.list, (req) => {
       log(req);
       if (o.list) return o.list;

@@ -44,7 +44,7 @@ export function DayPicker({ selected, onChange, isDisabled }: DayPickerProps) {
   );
   return (
     <Fieldset label={t('e.days')}>
-      <Row gap={3} wrap>
+      <Row gap={3} wrap oneLine>
         {renderGroup(WEEKDAYS)}
         {renderGroup(WEEKEND)}
       </Row>

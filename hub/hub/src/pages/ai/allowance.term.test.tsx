@@ -8,10 +8,12 @@ type S = Awaited<ReturnType<typeof renderPage>>;
 let s: S | null = null;
 afterEach(() => { s?.close(); s = null; });
 
+// Tall enough for the whole page: from 140 columns on it stands beside the list of chats, narrower and so longer.
+const ROWS = 170;
 for (const cols of [80, 100, 140]) test(`allowance at ${cols} cols: each lane reads percent then bar on one row, no overdraw`, async () => {
-  s = await renderPage({ page: 'ai', path: '/ai/models', cols, rows: 110 });
+  s = await renderPage({ page: 'ai', path: '/ai/models', cols, rows: ROWS });
   for (let i = 0; i < 3; i++) await s.settle();
-  const faults = layoutFaults((s.renderer as unknown as { root: never }).root, { cols, rows: 110 });
+  const faults = layoutFaults((s.renderer as unknown as { root: never }).root, { cols, rows: ROWS });
   expect(faults.filter((f) => f.path.includes('AllowanceSection')).map((f) => `${f.kind} ${f.path} ${f.detail}`)).toEqual([]);
   const lines = s.frame.split('\n');
   // The table's row of that server: the line with its name and a reading.

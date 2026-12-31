@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Billing                             ! Wallet $42.50  Low · 8 unpaid servers  [⋯]   Add funds
+ Computers             │  Manage your servers, check your balance and track AI usage.
+ Files                 │
+ Bots                2 │   Wallet & usage   Plans   Bare metal   Documents
+ Email               3 │  ━━━━━━━━━━━━━━━━─────────────────────────────────────────────────────────────────────────────
+ Addresses             │  │ ! 8 servers are on hold. The first is deleted after Nov 17, 2026 if not paid.
+ Apps                  │  │   Workshop 1: deleted after Nov 17, 2026
+ Board                 │  │   Workshop 2: deleted after Nov 17, 2026
+ Browsers              │  │   Workshop 3: deleted after Nov 17, 2026
+ Demo                  │  │   5 more servers are held
+ Vault                 │
+                       │                                                                                              █
+On atlas ▾             │    ▪ Available balance                            ◷ Next renewals and end dates              █
+ Programs              │    $42.50                                         Manage servers and renewals                █
+ Schedules             │                                                                                              █
+ Scripts               │    Pays for servers and domains. Bonus and        ▪ Tokyo Workshop                           █
+ Logs                  │    Referral credit normally pay for servers       Rental ends Nov 14, 2026                   █
+ Tunnels               │    only.                                                                                     █
+ Notes                 │                                                                                              ▀
+ AI    Waiting for you │    Review AI usage Your reservations
+ VMs                   │
+                       │
+                       │
+                       │  Your servers
+                       │
+Account                │  / Search                   Filters ▾                                 12 servers  [↻ Refresh]
+▌Billing               │
+ Referrals             │    DE Workshop 1                                            ✗ On hold              [Pay now]█
+ Keys and tokens       │    Pro plan · Frankfurt, Germany · Unpaid since Oct 20, 2026 · $25.00/mo                    █
+ API                   │                                                                                             █
+ Notifications      17 │    DE Workshop 2                                            ✗ On hold              [Pay now]█
+ Account               │    Pro plan · Frankfurt, Germany · Unpaid since Oct 20, 2026 · $25.00/mo                    █
+                       │                                                                                             █
+ + Rent servers        │    DE Workshop 3                                            ✗ On hold              [Pay now]█
+ Guide                 │    Pro plan · Frankfurt, Germany · Unpaid since Oct 20, 2026 · $25.00/mo                    █
+ Support             2 │                                                                                             █
+                       │    DE Workshop 4                                            ✗ On hold              [Pay now]█
+hub.example.test       │    Pro plan · Frankfurt, Germany · Unpaid since Oct 20, 2026 · $25.00/mo                    █
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

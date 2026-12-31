@@ -27,7 +27,7 @@ describe('a stable search and filters for the data view', () => {
   it('the Inbox: typing a search re-renders it, the view keeps its search and filters', async () => {
     await renderPage(page, { path: '/notifications' });
     await screen.findByRole('table', {}, { timeout: 10000 });
-    await userEvent.type(await screen.findByRole('searchbox', undefined, { timeout: 10000 }), 'Pay');
+    await userEvent.type(await screen.findByRole('searchbox', undefined, { timeout: 10000 }), 'Payment');
     // The calls over one same list of rows (the largest such run: the Inbox while the search was typed): one search and
     // one filter list.
     const byRows = new Map<unknown, typeof seen.calls>();

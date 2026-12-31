@@ -10,7 +10,7 @@
  Vault                 │  Screen address                               https://••••  [copy]
                        │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
 On atlas ▾             │  │ ⇗ A VM's screen is a picture, and a terminal cannot draw it.                              │
- Programs              │  │ Open the screen on the web:                                                               │
+ Programs & apps       │  │ Open the screen on the web:                                                               │
  Schedules             │  │ https://hub.example.test/auth/home?realm=f1f1…f1f1&computer=c0a7…00a1#/vms                │
  Scripts               │  │ [c Copy link] [r QR code]                                                                 │
  Logs                  │  └───────────────────────────────────────────────────────────────────────────────────────────┘

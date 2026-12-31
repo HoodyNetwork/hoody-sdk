@@ -10,7 +10,7 @@ export default [
   { name: 'few', state: 'few' },
   { name: 'no-match', path: '?q=zzzz' },
   { name: 'empty', state: 'empty', extra: ['1350-light', '1350-dark', '390-dark'] },
-  { name: 'loading', state: 'loading', waitForText: 'This computer' },
+  { name: 'loading', state: 'loading', waitForText: 'Run VMs on atlas' },
   // The VM list read fails while the VM program answers what the computer can run.
   { name: 'error', state: 'error' },
   // A shared server: VMs cannot run here.
@@ -44,11 +44,11 @@ export default [
   { name: 'logs-read-error', state: 'logs-read-error', path: '/web-1?tab=logs', extra: ['390-dark'] },
   // The KVM switch and the KVM on computers view.
   { name: 'kvm-tab', state: 'kvm-tab', path: '?view=kvm', realm: 'all', waitForText: 'KVM on each computer', extra: ['390-dark'] },
-  { name: 'kvm-stopped', state: 'kvm-stopped', waitForText: 'Run VMs on this computer' },
-  { name: 'kvm-turned-on', state: 'kvm-stopped', waitForText: 'Run VMs on this computer', act: [{ click: 'role=switch[name="Run VMs on this computer"] >> xpath=ancestor::label[1]' }, { waitFor: 'text=Start it when you want to use VMs' }] },
-  { name: 'kvm-stop-first', state: 'kvm-running', waitForText: 'Run VMs on this computer', act: [{ click: 'role=switch[name="Run VMs on this computer"] >> xpath=ancestor::label[1]' }, { waitFor: 'text=Stop atlas to turn KVM on?' }] },
-  { name: 'kvm-held', state: 'kvm-lost', waitForText: 'Run VMs on this computer', act: [{ click: 'role=switch[name="Run VMs on this computer"] >> xpath=ancestor::label[1]' }, { waitFor: 'text=may have gone through' }] },
-  { name: 'kvm-refused', state: 'kvm-refused', waitForText: 'Run VMs on this computer', act: [{ click: 'role=switch[name="Run VMs on this computer"] >> xpath=ancestor::label[1]' }, { waitFor: 'text=This server cannot run VMs' }] },
+  { name: 'kvm-stopped', state: 'kvm-stopped', waitForText: 'Run VMs on atlas' },
+  { name: 'kvm-turned-on', state: 'kvm-stopped', waitForText: 'Run VMs on atlas', act: [{ click: 'role=switch[name="Run VMs on atlas"] >> xpath=ancestor::label[1]' }, { waitFor: 'text=Start it when you want to use VMs' }] },
+  { name: 'kvm-stop-first', state: 'kvm-running', waitForText: 'Run VMs on atlas', act: [{ click: 'role=switch[name="Run VMs on atlas"] >> xpath=ancestor::label[1]' }, { waitFor: 'text=Stop atlas to turn KVM on?' }] },
+  { name: 'kvm-held', state: 'kvm-lost', waitForText: 'Run VMs on atlas', act: [{ click: 'role=switch[name="Run VMs on atlas"] >> xpath=ancestor::label[1]' }, { waitFor: 'text=may have gone through' }] },
+  { name: 'kvm-refused', state: 'kvm-refused', waitForText: 'Run VMs on atlas', act: [{ click: 'role=switch[name="Run VMs on atlas"] >> xpath=ancestor::label[1]' }, { waitFor: 'text=This server cannot run VMs' }] },
   // Ports, Settings and Storage tabs.
   { name: 'ports-running', path: '/web-1?tab=ports', extra: ['390-dark'] },
   { name: 'ports-empty', path: '/win11?tab=ports' },
@@ -64,10 +64,10 @@ export default [
   { name: 'storage-share', path: '/files-1?tab=storage' },
   { name: 'storage-live', state: 'storage-live', path: '/web-1?tab=storage' },
   { name: 'storage-grow', path: '/win11?tab=storage', act: [{ click: 'Make the disk bigger' }, { waitFor: 'text=A disk only grows' }] },
-  { name: 'storage-full-held', state: 'storage-full-held', path: '/win11?tab=storage', act: [{ click: 'Make the disk bigger' }, { fill: 'role=textbox[name="New size (GiB)"]', text: '200' }, { press: 'Tab' }, { click: 'Make it bigger' }, { waitFor: 'text=not enough free disk' }] },
+  { name: 'storage-full-held', state: 'storage-full-held', path: '/win11?tab=storage', act: [{ click: 'Make the disk bigger' }, { fill: 'role=textbox[name="New size (GB)"]', text: '200' }, { press: 'Tab' }, { click: 'Make it bigger' }, { waitFor: 'text=not enough free disk' }] },
   { name: 'storage-live-held', state: 'storage-live-held', path: '/web-1?tab=storage', act: [DRIVE_MENU, { click: 'role=menuitem[name^="Change disc"]' }, { fill: 'role=combobox[name="Disc image on the computer"]', text: '/var/lib/hoody-vm/isos/debian-13-netinst.iso' }, { press: 'Tab' }, { click: 'Use this disc' }, { waitFor: 'text=may have reached' }] },
   { name: 'ports-busy', state: 'ports-busy', path: '/win11?tab=ports', act: [{ click: 'Open a port' }, { click: 'Add a port' }, { fill: 'role=textbox[name="Port 1 in the VM"]', text: '80' }, { press: 'Tab' }, { fill: 'role=textbox[name="Port 1 on the computer"]', text: '8080' }, { press: 'Tab' }, { click: 'Save ports' }, { waitFor: 'text=Another change of this VM is under way' }] },
-  { name: 'storage-busy', state: 'storage-busy', path: '/win11?tab=storage', act: [{ click: 'Make the disk bigger' }, { fill: 'role=textbox[name="New size (GiB)"]', text: '100' }, { press: 'Tab' }, { click: 'role=button[name^="Make it bigger"]' }, { waitFor: 'text=Another change of this VM is under way' }] },
+  { name: 'storage-busy', state: 'storage-busy', path: '/win11?tab=storage', act: [{ click: 'Make the disk bigger' }, { fill: 'role=textbox[name="New size (GB)"]', text: '100' }, { press: 'Tab' }, { click: 'role=button[name^="Make it bigger"]' }, { waitFor: 'text=Another change of this VM is under way' }] },
   { name: 'storage-nodrive', state: 'storage-live-nodrive', path: '/web-1?tab=storage', act: [DRIVE_MENU, { click: 'role=menuitem[name^="Insert a disc"]' }, { fill: 'role=combobox[name="Disc image on the computer"]', text: '/var/lib/hoody-vm/isos/debian-13-netinst.iso' }, { press: 'Tab' }, { click: 'Use this disc' }, { waitFor: 'text=This drive was empty when the VM started' }] },
   // The list's and a VM's power and delete.
   { name: 'vm-stopped', path: '/win11', waitForText: 'Starts with', extra: ['390-dark'] },

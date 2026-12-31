@@ -1,0 +1,21 @@
+{
+  "open": "Mensajes que enviaste",
+  "search": "Buscar tus mensajes",
+  "take": "Ponerlo en el cuadro: {{text}}",
+  "repeat": "Repetir",
+  "repeat.one": "Repetir: {{text}}",
+  "reading": "Leyendo tus últimos mensajes…",
+  "failed": "No se pudieron leer tus últimos mensajes.",
+  "again": "Reintentar",
+  "none": "Todavía no enviaste ningún mensaje aquí.",
+  "nothing": "No hay ningún mensaje con estas palabras.",
+  "files": "Se envió con {{names}}. Repetir envía solo el texto.",
+  "foot": "Pulsa un mensaje para cambiarlo primero.",
+  "here.line": "Repetir lo vuelve a enviar en este chat.",
+  "here.facts": "De nuevo en este chat",
+  "here.box": "Para repetir un mensaje, primero envía o borra lo que hay en el cuadro.",
+  "here.wait": "Repetir vuelve a funcionar cuando este chat pueda recibir un mensaje nuevo.",
+  "here.command": "Los comandos no se repiten. Púlsalo para ponerlo en el cuadro.",
+  "walk": "Un mensaje que enviaste. Arriba va a uno anterior, Abajo vuelve, Escape borra el cuadro.",
+  "starters": "Iniciar con un ejemplo"
+}

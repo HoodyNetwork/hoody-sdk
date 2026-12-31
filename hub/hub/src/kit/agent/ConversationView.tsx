@@ -172,7 +172,7 @@ export function ConversationView(p: ConversationViewProps) {
 
   return (
     // Focus events only note whether the person is typing; the div takes no input.
-    <div ref={sizeRef} className={s.root} data-size={size} onFocus={onFocus} onBlur={onBlur}>
+    <div ref={sizeRef} className={s.root} data-file-zone="" data-size={size} onFocus={onFocus} onBlur={onBlur}>
       <SplitLayout
         size={size}
         detailsOpen={detailsOpen}

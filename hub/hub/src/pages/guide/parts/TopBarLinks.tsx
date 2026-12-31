@@ -1,5 +1,5 @@
 // The Guide's top-bar part (manifest field topBar; the shell draws it before the account menu and hides it on the
-// phone): one "Skills / SDK" menu. Skills opens the Guide's Skills section; API opens the API page
+// phone): one "Connect" menu. Ways to connect and Skills open the Guide's sections; API opens the API page
 // when this load serves it; the other rows open in a new tab. On the phone the palette's "skills" command and the Guide index reach Skills, and the Guide's Connect
 // section has the install line, the SDK and the docs links; palette commands open Hub paths only, so they list no others.
 // "Download the Hub" saves the one-file Hub; the row shows only where this Hoody has the file (core hubFileUrl: never on
@@ -21,6 +21,7 @@ export default function TopBarLinks() {
   const api = usePageLink('api');
   const file = hubFileUrl();
   const items: MenuList = [
+    { id: 'connect', label: t('connect.pickDoor'), description: t('top.connect.desc'), icon: 'link', onAction: () => go(links.section('connect')) },
     { id: 'skills', label: t('top.skills'), description: t('top.skills.desc'), icon: 'skill', onAction: () => go(links.section('skills')) },
     { id: 'sdk', label: t('top.sdk'), description: t('top.sdk.desc'), icon: 'github', external: true, onAction: () => openOutside(SDK_REPO) },
     ...(api ? [{ id: 'api', label: t('top.api'), description: t('top.api.desc'), icon: 'hoody-api' as const, onAction: () => followPageLink(api, go) }] : []),
@@ -32,7 +33,7 @@ export default function TopBarLinks() {
   return (
     <ActionMenu
       items={items}
-      label={t('top.menu')}
+      label={t('connect.pickDoor')}
       placement="bottom end"
       trigger={
         <Button variant="ghost" iconEnd="chevron-down">

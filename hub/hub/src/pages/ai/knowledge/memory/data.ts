@@ -224,6 +224,14 @@ export function useMemoryAt(global = false): MemoryAt | null {
   return useMemo(() => (target && isRealmOrGlobal(realm) ? { target, realm } : null), [target, realm]);
 }
 
+/** Whether the Memory screen shows Global: its address asks for it (`realm=global`), or under All realms the computer is in no realm,
+ *  so Global is its own (aiRealm.ts). The screen and its shelf both ask here, so they never count two different stores. */
+export function useShowsGlobal(asked: unknown): boolean {
+  const { realm: page } = useAiRealm();
+  const all = useRealms().selected === 'all';
+  return asked === 'global' || (all && page === 'global');
+}
+
 /** Whether this session can read Global. A token session pinned to one realm cannot: its every agent call carries that
  *  realm whatever the page asks (core/kit.ts agentRealm), so its "Global" would read, and change, that realm. One pinned
  *  to every realm (an access key with no realm limit) sends the realm each call names, as an account session does. */
@@ -264,6 +272,8 @@ export const GRAPH_MAX = 5000;
 export const useGraph = (p: GraphAt | null) => source.useQuery<GraphPage, GraphAt | undefined>('memory.graph', p ?? undefined, { enabled: p !== null });
 export const useItems = (q: ItemsQuery | null, enabled: boolean) =>
   source.useQuery<ItemPage, ItemsQuery | undefined>('memory.items', q ?? undefined, { enabled: enabled && q !== null });
+/** The first pages of several stores at once, each cached as useItems caches it. */
+export const useItemPages = (qs: readonly ItemsQuery[]) => source.useQueries<ItemPage, ItemsQuery>('memory.items', [...qs], { enabled: true });
 export const useRecord = (p: ItemAt | null) =>
   source.useQuery<MemoryRecord & { at: { realm: string; project: string } }, ItemAt | undefined>('memory.item', p ?? undefined, { enabled: p !== null });
 

@@ -22,7 +22,9 @@
 //     never makes a hold pending again once it was released or removed meanwhile).
 //   - A sending stamp is renewed every SENDING_HEARTBEAT_MS while the send is out. One older than
 //     SENDING_STALE_MS belongs to a tab that died mid-send: its outcome is unknown, so it reads as pending
-//     (may have gone through), never as free.
+//     (may have gone through), never as free. A change declared `confirmable` (source.ts) names a browser lock in its
+//     stamp that its page holds: only such a send can be let go before that age, once its page is gone and the
+//     server confirmed its key (changes.ts letGoConfirmed).
 //   - A write goes over a clean read only. A corrupt store (some records unreadable) is never written over, and
 //     unreadable storage (readChangesState 'unreadable', not the same as empty) only by attempts.ts's step-back,
 //     with the list that admission itself wrote under the same lock. The one other exception is changes.ts's
@@ -79,8 +81,9 @@ export interface StoredChange {
    *  build's record (changes.ts converts it; never adopted). Any other value makes the record invalid (the store
    *  corrupt), so it never passes for this build's. */
   readonly fmt?: number;
-  /** A send of this change is out in tab `tab`, stamped (and renewed) at `at`. */
-  readonly sending?: { readonly tab: string; readonly at: number };
+  /** A send of this change is out in tab `tab`, stamped (and renewed) at `at`. `life`: the browser lock that page holds
+   *  while it is out (holdSendLife), only on a change declared `confirmable`; absent, the stamp's age alone counts. */
+  readonly sending?: { readonly tab: string; readonly at: number; readonly life?: string };
   /** attempts.ts only: the sender's plain metadata (never a secret). */
   readonly attempt?: unknown;
   /** attempts.ts only: set while an admission is being verified (its time). A record still carrying it past
@@ -283,6 +286,40 @@ export const recordSendOut = (r: StoredChange, now: number = Date.now()): boolea
  *  refuses): two tabs could both be admitted, or one could write back a list that drops the other's new hold. */
 export function changeStoreCoordinated(): boolean {
   try { return typeof (hostEnv().locks as { request?: unknown } | null)?.request === 'function'; } catch { return false; }
+}
+
+const LIFE = 'hub_send:';
+/** How long a press waits for that lock before it goes out without one. */
+export const LIFE_WAIT_MS = 1000;
+/** Holds one browser lock of its own from now until `end`, or until the browser ends this page: its name (`life`) goes
+ *  into the send's stamp, so another page can tell a page that is gone from one that is only slow (sendLifeEnded). A
+ *  hidden or frozen page keeps it. Null where that proves nothing: no locks, or a host that is no browser page (the
+ *  terminal's locks are one process's own). */
+export function holdSendLife(): Promise<{ readonly life: string; end(): void } | null> {
+  const life = newTab();
+  return new Promise((done) => {
+    let limit: ReturnType<typeof setTimeout> | undefined, late = false;
+    const none = (): void => { clearTimeout(limit); done(null); };
+    try {
+      const host = hostEnv();
+      if (host.browserPage !== true || !host.locks) { none(); return; }
+      // Nobody else asks for this name, so it is granted at once; a request that hangs all the same never holds the press.
+      limit = setTimeout(() => { late = true; none(); }, LIFE_WAIT_MS);
+      host.locks.request(LIFE + life, { mode: 'exclusive' }, () => {
+        clearTimeout(limit);
+        return late ? undefined : new Promise<void>((end) => done({ life, end }));
+      }).catch(none);
+    } catch { none(); }
+  });
+}
+/** True only when the page that held `life` is gone or has let it go: its lock is free now. False when it is held or
+ *  nothing can be told. */
+export async function sendLifeEnded(life: string): Promise<boolean> {
+  try {
+    const host = hostEnv();
+    if (host.browserPage !== true || !host.locks) return false;
+    return await host.locks.request(LIFE + life, { mode: 'exclusive', ifAvailable: true }, (lock) => lock !== null) === true;
+  } catch { return false; }
 }
 
 /** What a store-lock turn's conversion decided (changes.ts olderPlan): the converted list to store first (null:

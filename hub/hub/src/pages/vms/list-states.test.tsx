@@ -13,6 +13,7 @@ import { FX, requestLog } from './fixtures';
 import { hostFactsOf, hostState, refusedRead, vmsNotAllowed, type FactsRead } from './logic';
 import { linkFile, linkPlace, shortSha } from './images-logic';
 import page from './page';
+import { interpolate } from '@kit';
 import stateStrings from '@kit/states/strings.en.json';
 import strings from './strings.en.json';
 import it_ from './strings.it.json';
@@ -104,7 +105,10 @@ describe('the page', () => {
     await renderPage(page, { state: 'server-no' });
     expect(await screen.findByText(strings['list.empty.notAllowed'], undefined, WAIT)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: strings['create.open'] })).toBeNull();
-    expect(screen.queryByText(strings['list.empty.body'])).toBeNull();
+    expect(screen.queryByText(interpolate(strings['list.empty.body'], ATLAS))).toBeNull();
+    // The words name support, so the one button goes there: this server is rented already, another one is no answer.
+    expect(screen.getByRole('link', { name: 'Contact support' })).toHaveAttribute('href', expect.stringMatching(/\/support\?new=1$/));
+    expect(screen.queryByRole('link', { name: strings['st.shared.action'] })).toBeNull();
   });
 
   it('KVM not usable inside: folded into the KVM row with Open Computers', async () => {
@@ -148,13 +152,15 @@ describe('the page', () => {
 
 describe('the KVM view, the notices and the words', () => {
   it.each([
-    ['unreachable', 'st.unreachable', 'button', 'st.check'],
-    ['computer-stopped', 'st.stopped', 'link', 'st.openComputers'],
-  ] as const)('KVM view, %s: the notice keeps its way out (no list place there)', async (state, textKey, role, actKey) => {
+    ['unreachable', 'button', 'blocked.check.name'],
+    ['computer-stopped', 'link', 'st.openComputers'],
+  ] as const)('KVM on each computer, %s: a window over the page, which keeps its one way out under it', async (state, role, actKey) => {
     await renderPage(page, { state, path: '/vms?view=kvm' });
-    expect(await screen.findByText(say(textKey, ATLAS), undefined, WAIT)).toBeInTheDocument();
-    expect(document.querySelector('#vms-blocked')).toBeNull();
-    expect(screen.getAllByRole(role, { name: strings[actKey] }).length).toBe(1);
+    const over = await screen.findByRole('dialog', { name: strings['view.kvm'] }, WAIT);
+    expect(await within(over).findByRole('list', { name: strings['kvm.tab.label'] }, WAIT)).toBeInTheDocument();
+    const blocked = await waitFor(() => { const b = document.querySelector('#vms-blocked') as HTMLElement | null; expect(b).not.toBeNull(); return b!; }, WAIT);
+    // The page under the window is out of reach for a screen reader until it closes.
+    expect(within(blocked).getAllByRole(role, { name: strings[actKey], hidden: true })).toHaveLength(1);
   });
 
   it('a healthy VM list: the table frame is the first thing in the section, no empty notices box', async () => {

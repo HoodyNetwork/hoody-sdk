@@ -1,0 +1,13 @@
+{
+  "answer.photo": "选择照片",
+  "answer.file": "选择文件",
+  "answer.sending": "正在发送第 {{n}} 个，共 {{of}} 个：{{name}}",
+  "answer.failed": "{{name}} 未发送。你的回答保留在这里。",
+  "answer.failedWhy": "{{name}} 未发送。{{why}}",
+  "answer.halted": "你的回答尚未发送：你离开这张卡片时，发送已停止。请重新发送。",
+  "answer.notYet": "你的回答尚未发送。请检查后重新发送。",
+  "answer.onlyPhotos": "{{name}} 不是照片，而这个问题需要照片。请移除该文件后再发送回答。",
+  "answer.empty": "请添加照片或写下回答。",
+  "answer.emptyFile": "请添加文件或写下回答。",
+  "answer.away": "无法连接到 Bot，目前不能添加文件。你仍然可以用文字回答。"
+}

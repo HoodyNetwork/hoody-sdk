@@ -1,22 +1,22 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Plans & Billing           ! Wallet $250.00  Low · 1 unpaid server   Add funds
+ Billing                                            Wallet $250.00   Add funds
  Open a reservation for delivery details and a receipt.
-  Plans   Bare metal   Wallet & usage   Documents
- ────────━━━━━━━━━━━━──────────────────────────────────────────────────────────
- │ ✗ Bright Lynx: On hold — deleted in 6 days (Nov 17, 2026 UTC)     [Pay now]
+  Wallet & usage   Plans   Bare metal   Documents
+ ─────────────────────────━━━━━━━━━━━━─────────────────────────────────────────
  ( ) Rent a server  (•) Your reservations  Manage servers and renewals
- / Find an order        Filters ▾                   5 reservations  [↻ Refresh]
-   Server                               State
- ▌ Frankfurt XL                         · Pending                [View details]
-   DE Frankfurt, Germany
-   Ashburn XL                           ! 2 days late       [What happens next]
-   US Ashburn, United States
-   Singapore XL                         ✓ Delivered            [View computers]
-   SG Singapore
-   Frankfurt XL                         · Refunded               [View details]
-   DE Frankfurt, Germany
-   Tokyo L                              ✓ Delivered            [View computers]
-   JP Tokyo, Japan
+ · No reservations yet
+   When you reserve a server, its delivery status
+   and receipt will appear here.
+   [Rent a server]
+
+
+
+
+
+
+
+
+
 
 
 

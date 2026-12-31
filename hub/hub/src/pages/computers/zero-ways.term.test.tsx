@@ -34,8 +34,8 @@ test('the startable check states hand the check off: the reason, the address, Co
     const frame = await open(fx);
     const text = flat(frame);
     expect({ fx, reason: text.includes(strings['zero.check.handoffReason']) }, frame).toEqual({ fx, reason: true });
-    // The address opens Home's setup panel (?setup=1): a bare #/home in a named realm is the empty-realm view.
-    expect({ fx, place: text.replace(/ /g, '').includes('#/home?setup=1') }, frame).toEqual({ fx, place: true });
+    // The address asks for the free server's setup (?setup=1): a browser goes on to Plans with it, where the check stands.
+    expect({ fx, place: text.replace(/ /g, '').includes('#/overview?setup=1') }, frame).toEqual({ fx, place: true });
     expect({ fx, copy: all('button', handoff['handoff.copy']).length }, frame).toEqual({ fx, copy: 1 });
     expect({ fx, again: all('button', AGAIN).length, home: all('button', strings['zero.home']).length }, frame).toEqual({ fx, again: 1, home: 0 });
     // The phone step says where to open it, never "open it here and scan the code".
@@ -130,15 +130,16 @@ test('the state starts right under the tabs, and the first read says what it doe
   expect(flat(slow), slow).toContain(strings['zero.loading']);
 }, 240_000);
 
-test('no server at all: the title, what both come with, both offers, "or", then the code\'s title and field, on all three views', async () => {
+test('no server at all: the title, both offers, what both come with, "or", then the code\'s title and field, on all three views', async () => {
   for (const [fx, path] of [['empty', '/computers'], ['emptyNoServer', '/computers/servers'], ['emptyNoProject', '/computers/projects']] as const) {
     const frame = await open(fx, 120, 60, { page: 'computers', path });
     const nodes = tree();
     const at = (ok: (n: SemNode) => boolean): number => flatTree(nodes).findIndex(ok);
     const places = [
-      at((n) => n.name === 'Linux desktop · Terminal · Files · Bots · AI · Web addresses'),
       at((n) => n.name === offer['offer.shared.go']),
       at((n) => n.name === offer['offer.metal.go']),
+      // What both come with stands under the two offers (onboarding/Offers.tsx).
+      at((n) => n.name === 'Linux desktop · Terminal · Files · Bots · AI · Web addresses'),
       at((n) => n.name === offer['offer.or']),
       at((n) => n.role === 'heading' && n.name === offer['offer.codeTitle']),
       at((n) => n.role === 'textbox' && n.name === strings['zero.invite.label']),

@@ -51,7 +51,7 @@ describe('outgoing email stopped for everybody', () => {
 
   it('Compose: the same words, no way to support, and Send off with a reason that names nobody', { timeout: 40_000 }, async () => {
     await renderPage(page, { rules: world({ pausedForAll: true }), path: '/mail?new=1' });
-    const d = await screen.findByRole('dialog', { name: strings['compose.title'] }, WAIT);
+    const d = await screen.findByRole('region', { name: strings['compose.title'] }, WAIT);
     expect(await within(d).findByText(strings['sus.everyone'], undefined, WAIT)).toBeInTheDocument();
     expect(within(d).queryByRole('link', { name: strings['sus.ask'] })).toBeNull();
     const send = within(d).getByRole('button', { name: strings['compose.send'] });
@@ -61,7 +61,7 @@ describe('outgoing email stopped for everybody', () => {
   });
 
   it('a refusal says the same without blaming the account', () => {
-    for (const k of ['refusal.MAIL_SENDING_SUSPENDED', 'refusal.MAIL_FORWARDING_SUSPENDED'] as const) expect(strings[k], k).not.toMatch(/your account/i);
+    for (const k of ['refusal.MAIL_SENDING_SUSPENDED', 'refusal.MAIL_FORWARDING_SUSPENDED', 'refusal.MAIL_HOOKS_SUSPENDED'] as const) expect(strings[k], k).not.toMatch(/your account/i);
   });
 });
 

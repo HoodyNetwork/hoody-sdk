@@ -4,6 +4,9 @@ import { InfoTip, useStrings } from '@kit';
 import pageStrings from '../strings.en.json';
 import strings from './Tips.strings.en.json';
 
+/** Keep longer words from the Bot inline. A kit InfoTip takes at most 200 characters. */
+export const fitsTip = (text: string): boolean => text.length <= 200;
+
 /** What a Feed is, behind the sentence that says what this one does. */
 export function FeedTip() {
   const t = useStrings(strings);

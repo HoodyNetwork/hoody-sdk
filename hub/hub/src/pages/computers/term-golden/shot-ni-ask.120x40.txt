@@ -10,7 +10,7 @@
  Vault                 │  ────│ Block internet access for atlas?                   Esc × │─────────────────────────────
                        │  ✓ In│ ──────────────────────────────────────────────────────── │                            █
 On atlas ▾             │    Tr│ atlas can't open new connections to the internet.        │                            █
- Programs              │    Fi│                                                          │                            █
+ Programs & apps       │    Fi│                                                          │                            █
  Schedules             │      │ • Stops once open connections end: the AI agent, package │                            █
  Scripts               │      │ installs, updates and the exit proxy.                    │                            █
  Logs                  │  ── I│ • Keeps working: open connections and inbound traffic,   │── [Block internet access] ─█

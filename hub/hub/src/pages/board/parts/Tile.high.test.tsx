@@ -34,7 +34,8 @@ describe('a tile whose number no longer opens', () => {
     const onSession = vi.fn();
     const { container } = render(<Tile {...props(program, { onSession })} />);
     expect(container.querySelector('iframe')).toBeNull();
-    expect(screen.getByText(`${program}-15001 can't open any more`)).toBeInTheDocument();
+    // A display is called a desktop everywhere on the Board.
+    expect(screen.getByText(`${program === 'display' ? 'desktop' : program}-15001 can't open any more`)).toBeInTheDocument();
     expect(screen.getByText('Numbers above 9999 no longer open. Choose another session. Anything still running in this one ends when atlas restarts.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Change session' }));
     expect(onSession).toHaveBeenCalledTimes(1);

@@ -5,13 +5,17 @@
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { act, render, screen, userEvent, waitFor, within } from '@app/testing';
 import { answers, bootFixtureCore, containersRoute, CoreQueryProvider, reply } from '@core';
-import pickerStrings from '@kit/pickers/ComputerPicker.strings.en.json';
-import panelStrings from '@kit/pickers/PickerPanel.strings.en.json';
+import { said } from '@kit/layouts/faq.testing';
+import pickWords from '@kit/pick/strings.en.json';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type * as Data from './data';
 import { registerTargets, type Change, type Computer, type LinkOffer, type NewBotResult, type NewBotVars, type RealmInfo } from './data';
-import { NewBotDrawer } from './parts/NewBotDrawer';
+import lost$ from '@kit/states/lostAnswer.strings.en.json';
+import { createAnyway, jobField, openMore } from './newbot.testkit';
+import openWords from './parts/ChatOpen.strings.en.json';
+import { NewBotWindow } from './parts/newbot2/NewBotWindow';
+import words from './parts/newbot2/strings.en.json';
 import strings from './strings.en.json';
 
 // The drawer takes its computer's create from data.ts (useCreateBot): these cases hand it the stub instead.
@@ -30,19 +34,17 @@ async function mount(computers: Computer[], initialComputer?: string, currentCom
   h.create = create;
   runs.length = 0;
   registerTargets(computers.map((c) => ({ id: c.id, project_id: 'p-1', server_name: c.server })));
-  const ui = <NewBotDrawer open onClose={() => undefined} computers={computers} realms={REALMS} bots={[]} models={[]} offer={offer} initialComputer={initialComputer} currentComputer={currentComputer} onOpenBot={() => undefined} />;
+  const ui = <NewBotWindow open onClose={() => undefined} computers={computers} realms={REALMS} bots={[]} models={[]} offer={offer} initialComputer={initialComputer} currentComputer={currentComputer} onOpenBot={() => undefined} />;
   const router = createRouter({ routeTree: createRootRoute({ component: () => ui }), history: createMemoryHistory({ initialEntries: ['/bots'] }) });
   await act(async () => {
     render(<CoreQueryProvider><RouterProvider router={router} /></CoreQueryProvider>);
     await router.load();
   });
+  await openMore();
 }
-// Create judges the model first: this harness answers no model reads, so once the read settles as failed the
-// starting Hoody Free needs the person's say-so, and the second Create sends.
 async function createBot() {
-  await userEvent.click(screen.getByRole('button', { name: strings['newBot.create'] }));
-  await userEvent.click(await screen.findByRole('button', { name: strings['model.useAnyway'] }, { timeout: 8000 }));
-  await userEvent.click(screen.getByRole('button', { name: strings['newBot.create'] }));
+  await userEvent.type(jobField(), 'Read the build log');
+  await createAnyway();
   await waitFor(() => expect(runs).toHaveLength(1));
 }
 const trigger = () => screen.getByRole('button', { name: new RegExp(strings['picker.computer.label']) });
@@ -59,18 +61,17 @@ describe('New Bot: Auto-approve', () => {
     await userEvent.click(sw());
     expect(sw()).not.toBeChecked();
     expect(screen.getByText(`${strings['allow.newOff']} ${strings['allow.laterOff']}`)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: strings['newBot.create'] }));
+    await createAnyway();
     await waitFor(() => expect(runs.map((v) => v.yolo)).toEqual([true, false]));
   });
 
-  it('says beside Create Bot that it is on, for as long as it is, and the line leads to the switch', async () => {
+  it('says before Create Bot what the Bot may do, on or off, and the line leads to the switch', async () => {
     await mount([comp('c1', 'Atlas')], 'c1');
     const sw = screen.getByRole('switch', { name: strings['newBot.auto'] });
-    const line = () => screen.queryByRole('button', { name: strings['newBot.allIsOnGo'] });
-    expect(line()).toHaveTextContent(strings['newBot.allIsOn']);
-    // In the footer that always shows, right before its buttons.
+    const line = (rights = words['rights.all']) => screen.queryByRole('button', { name: words['rights.go'].replace('{{rights}}', rights) });
+    expect(line()).toHaveTextContent(words['rights.all']);
+    // In the footer that always shows, before its button.
     const create = screen.getByRole('button', { name: strings['newBot.create'] });
-    expect(line()!.parentElement!.parentElement!.contains(create)).toBe(true);
     expect(line()!.compareDocumentPosition(create) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await userEvent.click(line()!);
     await waitFor(() => expect(sw).toHaveFocus());
@@ -79,6 +80,7 @@ describe('New Bot: Auto-approve', () => {
     await userEvent.click(sw);
     expect(sw).not.toBeChecked();
     expect(line()).toBeNull();
+    expect(line(words['rights.asks'])).toHaveTextContent(words['rights.asks']);
   });
 
   it('turning it back On after Off names the effect first; Cancel leaves it Off', async () => {
@@ -113,20 +115,16 @@ describe('New Bot: the computer picker', () => {
       ]);
       await userEvent.click(trigger());
       const list = await screen.findByRole('dialog', { name: strings['picker.computer.label'] });
-      // The place stands under the name, with its flag, on as many lines as it needs (never cut, so no title repeats it).
-      expect(within(list).getByText('🇸🇬 Singapore · Swift Otter')).toBeVisible();
-      expect(within(list).getByText('🇸🇬 Server')).toBeInTheDocument();
+      // The place stands in the row; an internal server name never does.
+      const atlas = within(list).getByRole('option', { name: /^Atlas/ });
+      expect(atlas).toHaveTextContent('Singapore');
       expect(list).not.toHaveTextContent(/srv-c[12]/);
-      // More than one realm in the list: the realm is the group's heading, drawn once; its rows still say it to assistive tech.
-      const acme = within(list).getByRole('group', { name: 'Acme client' });
-      const atlas = within(acme).getByRole('radio', { name: /Atlas/ });
-      expect(atlas).toHaveAccessibleName(/Acme client/);
-      expect(within(atlas).getByText('Acme client')).toHaveClass(/srOnly/);
-      expect(within(list).queryByText('Cinder')).toBeNull();
-      expect(within(list).queryByText('Dune')).toBeNull();
-      await userEvent.type(within(list).getByRole('searchbox', { name: pickerStrings.search }), 'bor');
-      expect(within(list).queryByText('Atlas')).toBeNull();
-      await userEvent.click(within(list).getByText('Borealis'));
+      expect(list).toHaveTextContent('Acme client');
+      expect(within(list).queryByRole('option', { name: /Cinder|Dune/ })).toBeNull();
+      // Typing in the open list searches, also where the list is too short for a search box of its own.
+      await userEvent.keyboard('bor');
+      await waitFor(() => expect(within(list).queryByRole('option', { name: /^Atlas/ })).toBeNull());
+      await userEvent.click(within(list).getByRole('option', { name: /^Borealis/ }));
       expect(screen.queryByRole('dialog', { name: strings['picker.computer.label'] })).toBeNull();
       expect(trigger()).toHaveTextContent('Borealis');
       // The computer picked is the one the Bot is created on.
@@ -137,16 +135,14 @@ describe('New Bot: the computer picker', () => {
     }
   });
 
-  it('a realm with more computers than the page lists: the picker says that it can search only these', async () => {
+  it('a realm with more computers than the page lists: the picker says that the rest is missing', async () => {
     const rows = [{ id: 'c1' }, { id: 'c2' }];
     bootFixtureCore({ realm: 'all', rules: [reply(containersRoute, () => answers.ok({ data: { computers: rows, pagination: { total: 150, page: 1, limit: 100, totalPages: 2 } } }))] });
     try {
       await mount([comp('c1', 'Atlas'), comp('c2', 'Borealis')]);
       await userEvent.click(trigger());
       const list = await screen.findByRole('dialog', { name: strings['picker.computer.label'] });
-      expect(await within(list).findByText(new RegExp(panelStrings['pp.moreMissing'].replace('{{total}}', '2')))).toBeInTheDocument();
-      await userEvent.type(within(list).getByRole('searchbox', { name: pickerStrings.search }), 'zephyr');
-      expect(within(list).getByText(new RegExp(panelStrings['pp.noMatchPart'].replace('{{q}}', 'zephyr')))).toBeInTheDocument();
+      expect(await within(list).findByText(pickWords.moreMissing)).toBeInTheDocument();
     } finally {
       bootFixtureCore({});
     }
@@ -159,12 +155,11 @@ describe('New Bot: the computer picker', () => {
     expect(runs.map((v) => v.computerId)).toEqual(['c2']);
   });
 
-  it('with no running computer says so, and the model cannot be changed yet', async () => {
+  it('with no running computer says so, and no model is offered yet', async () => {
     await mount([comp('c3', 'Cinder', { state: 'stopped' })]);
     expect(screen.getByText(strings['newBot.host.none'])).toBeInTheDocument();
     expect(trigger()).toHaveTextContent(strings['picker.computer.placeholder']);
-    expect(screen.getByText(strings['newBot.model.needComputer'])).toBeInTheDocument();
-    expect(screen.queryByRole('radio')).toBeNull();
+    expect(screen.queryByRole('button', { name: new RegExp(words.model) })).toBeNull();
     expect(screen.getByRole('button', { name: strings['newBot.create'] })).toBeDisabled();
   });
 });
@@ -189,7 +184,7 @@ describe('New Bot: starts on the computer the top bar shows', () => {
     expect(screen.getByText(strings['newBot.host.notRunning'].replace('{{name}}', 'Cinder'))).toBeInTheDocument();
     // The line leaves once the person chooses.
     await userEvent.click(trigger());
-    await userEvent.click(within(await screen.findByRole('dialog', { name: strings['picker.computer.label'] })).getByText('Atlas'));
+    await userEvent.click(within(await screen.findByRole('dialog', { name: strings['picker.computer.label'] })).getAllByText('Atlas')[0]!);
     expect(trigger()).toHaveTextContent('Atlas');
     expect(screen.queryByText(/Choose another computer/)).toBeNull();
   });
@@ -216,7 +211,7 @@ describe('New Bot: starts on the computer the top bar shows', () => {
     function Host() {
       const [v, setV] = useState<{ computers: Computer[]; current: string }>({ computers: [], current: 'c2' });
       set = setV;
-      return <NewBotDrawer open onClose={() => undefined} computers={v.computers} realms={REALMS} bots={[]} models={[]} offer={undefined} currentComputer={v.current} onOpenBot={() => undefined} />;
+      return <NewBotWindow open onClose={() => undefined} computers={v.computers} realms={REALMS} bots={[]} models={[]} offer={undefined} currentComputer={v.current} onOpenBot={() => undefined} />;
     }
     const router = createRouter({ routeTree: createRootRoute({ component: Host }), history: createMemoryHistory({ initialEntries: ['/bots'] }) });
     await act(async () => {
@@ -228,7 +223,7 @@ describe('New Bot: starts on the computer the top bar shows', () => {
     await waitFor(() => expect(trigger()).toHaveTextContent('Borealis'));
     // The person picks Atlas; the top bar moving afterwards changes nothing here.
     await userEvent.click(trigger());
-    await userEvent.click(within(await screen.findByRole('dialog', { name: strings['picker.computer.label'] })).getByText('Atlas'));
+    await userEvent.click(within(await screen.findByRole('dialog', { name: strings['picker.computer.label'] })).getAllByText('Atlas')[0]!);
     act(() => set({ computers: list, current: 'c5' }));
     act(() => set({ computers: [...list, comp('c5', 'Ember')], current: 'c5' }));
     expect(trigger()).toHaveTextContent('Atlas');
@@ -281,6 +276,11 @@ describe('New Bot: Public link', () => {
     expect(screen.queryByText(/atlas-helper\.bot\.example\.test/)).toBeNull();
     // The address does not replace who can use it: only with a key; Create makes the first, whose secret appears once.
     expect(screen.getByText(strings['newbot.shared'])).toBeInTheDocument();
+    // What a holder of that key can ask the Bot for: said under the switch while the link is on, gone with it.
+    expect(screen.getByText(openWords.warn)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('switch', { name: strings['newBot.link'] }));
+    expect(screen.queryByText(openWords.warn)).toBeNull();
+    await userEvent.click(screen.getByRole('switch', { name: strings['newBot.link'] }));
     await createBot();
     expect(runs.map((v) => [v.withLink, v.label])).toEqual([[true, 'quiet-heron']]);
   });
@@ -294,20 +294,21 @@ describe('New Bot: Public link', () => {
       const [outcome, setOutcome] = useState('idle');
       suggest = setLabel;
       h.create = { ...create, outcome, run: async (v: NewBotVars) => { runs.push(v); setOutcome('pending'); setLabel('calm-otter'); return { outcome: 'pending' as const }; }, dismiss: () => setOutcome('idle') };
-      return <NewBotDrawer open onClose={() => undefined} computers={[comp('c1', 'Atlas')]} realms={REALMS} bots={[]} models={[]} offer={{ door: 'ready', suggestedLabel: label, zone: 'bot.example.test' }} initialComputer="c1" onOpenBot={() => undefined} />;
+      return <NewBotWindow open onClose={() => undefined} computers={[comp('c1', 'Atlas')]} realms={REALMS} bots={[]} models={[]} offer={{ door: 'ready', suggestedLabel: label, zone: 'bot.example.test' }} initialComputer="c1" onOpenBot={() => undefined} />;
     }
     const router = createRouter({ routeTree: createRootRoute({ component: Host }), history: createMemoryHistory({ initialEntries: ['/bots'] }) });
     await act(async () => {
       render(<CoreQueryProvider><RouterProvider router={router} /></CoreQueryProvider>);
       await router.load();
     });
+    await openMore();
     await userEvent.click(said());
     // Before the press the line follows the suggestion.
     act(() => suggest('brave-ibis'));
     expect(await screen.findByText(will('brave-ibis.bot.example.test'))).toBeInTheDocument();
     await createBot();
     expect(runs.map((v) => v.label)).toEqual(['brave-ibis']);
-    expect(await screen.findByText(strings['newBot.maybe'])).toBeInTheDocument();
+    expect(await screen.findByText(lost$.title)).toBeInTheDocument();
     expect(screen.getByText(will('brave-ibis.bot.example.test'))).toBeInTheDocument();
     expect(screen.queryByText(/calm-otter/)).toBeNull();
   });
@@ -334,12 +335,15 @@ describe('Auto-approve Off text promises no asking it cannot keep', () => {
   // Without "Allow everything" the agent asks for its file tools and a short list of dangerous commands; other commands just run.
   it('the Off words of Settings and New Bot name what asks, that rules can allow it, and that other commands run without asking and can change files', () => {
     for (const s of [strings['allow.settingOff'], strings['allow.newOff']]) {
-      expect(s).toMatch(/ask before their file tools change files and before some dangerous commands, unless your rules allow it/);
+      expect(s).toMatch(/ask before their file tools change files and before some dangerous commands/);
       expect(s).toMatch(/Other commands run without asking and can change files too/);
     }
+    // Settings says the part about rules in the tip beside the name; New Bot has no tip.
+    expect(strings['allow.newOff']).toMatch(/unless your rules allow it/);
+    expect(strings['allow.scope']).toMatch(/^Your rules can allow a step without asking\. Deny rules win/);
     // What a Bot is says how a new one starts; what Off means stands in the answer about Allow everything alone.
-    expect(strings['faq.whatIsBot.a']).toMatch(/A Bot you make yourself starts with Allow everything on: its tasks run without asking\./);
-    expect(strings['faq.autoApprove.a']).toMatch(/Turned off, file tool changes and some dangerous commands wait for your yes, unless your rules allow it\. Other commands run and can change files/);
+    expect(said(strings['faq.whatIsBot.a'])).toMatch(/A Bot you make yourself starts with Allow everything on: its tasks run without asking\./);
+    expect(said(strings['faq.autoApprove.a'])).toMatch(/Turned off: file tool changes and some dangerous commands wait for your yes, unless your rules allow it\. Other commands run and can change files/);
   });
   it('no short line promises to ask before every risky step', () => {
     for (const s of [strings['bot.autoApproveOff'], strings['about.behaviour.ask']]) expect(s).not.toMatch(/risky|dangerous|every|any/i);

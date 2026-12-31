@@ -1,0 +1,11 @@
+.strip { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-2); color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); }
+.one { display: flex; align-items: center; gap: var(--sp-2); min-block-size: 32px; padding: var(--sp-1) 10px; border: 1px solid var(--hx-line); border-radius: var(--r-1); background: transparent; color: var(--hx-ink); font: inherit; cursor: pointer; }
+.one:hover:not(:disabled) { background: var(--hx-hover); }
+.one:disabled { color: var(--hx-muted-text); cursor: default; }
+.one:focus-visible { outline: 2px solid var(--hx-focus); outline-offset: 2px; }
+.one b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.one + .off { margin-inline-start: var(--sp-1); }
+
+@media (pointer: coarse) {
+  .one { min-block-size: 44px; }
+}

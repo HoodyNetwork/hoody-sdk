@@ -15,6 +15,20 @@
   background: var(--hx-bg);
 }
 
+/* A phone's keyboard is open under a message box (writeRoom.ts): the shell is the part of the window that shows, and the bottom
+   bar, which would stand between the box and the keys, is away. */
+.shell[data-hub-writing] {
+  --shell-main-pad-end: 0px;
+
+  position: relative;
+  inset-block-start: var(--write-top);
+  height: var(--write-h);
+}
+
+.shell[data-hub-writing] .bottom {
+  display: none;
+}
+
 .sidebar {
   grid-area: side;
   z-index: var(--z-sidebar);
@@ -102,18 +116,6 @@
 
 .main:focus-visible {
   outline: none;
-}
-
-/* A page with questions (data-page-body, kit/layouts/Layouts.tsx; data-faq-title, Faq.tsx) may stand under a strip, or in
-   a stack of the page's own: it takes the height that is left here, so its questions stand at the bottom edge and never
-   past it. */
-.main:has(> [data-page-body] [data-faq-title], > * > [data-page-body] [data-faq-title]) {
-  display: flex;
-  flex-direction: column;
-}
-
-.main > :has(> [data-page-body] [data-faq-title]) {
-  flex: 1 0 auto;
 }
 
 /* A page that asks for the clear picture (kit/page.ts `wallpaper`): the look's thinner veil. */
@@ -316,7 +318,7 @@
 .previewReset {
   position: fixed;
   inset-block-end: var(--sp-3);
-  inset-inline-start: calc(var(--sidebar-w) + var(--sp-3));
+  inset-inline-start: calc(var(--hub-side) + var(--sidebar-w) + var(--sp-3));
   z-index: var(--z-toast);
   display: flex;
   background: var(--hx-bg);
@@ -339,14 +341,14 @@
 
   /* The button's room, only while a page draws its floating action button (the kit's Fab, portalled to the body with
      data-hub-fab): an open chat or any page without one keeps no empty band above the bar. */
-  :root:has([data-hub-fab]) {
+  :root[data-shell-fab] {
     --shell-fab-reserve: calc(var(--fab-h) + var(--sp-4));
     --shell-fab-drawn: 1;
   }
 
   /* Shrunk to its glyph while the person scrolls down, the button floats over the list and takes no band: the same room
      is the content's end padding, so the last row still ends above it. */
-  :root:has([data-hub-fab='small']) {
+  :root[data-shell-fab-small] {
     --shell-fab-drawn: 0;
   }
 
@@ -368,7 +370,7 @@
     inset-block: 0;
     inset-inline-start: 0;
     z-index: var(--z-drawer);
-    inline-size: min(var(--drawer-sm), 92vw);
+    inline-size: 100%;
     transform: translateX(-100%);
     visibility: hidden;
     transition:
@@ -387,6 +389,17 @@
     transition: transform var(--dur-enter) var(--ease-out);
   }
 
+  /* A drawer at rest is not displayed (regions.tsx useDrawerRests): its way in starts from here. */
+  @starting-style {
+    .moreOpen .sidebar {
+      transform: translateX(-100%);
+    }
+
+    :dir(rtl) .moreOpen .sidebar {
+      transform: translateX(100%);
+    }
+  }
+
   /* While a preview draws: Reset stands above the bottom bar, and the More drawer ends above Reset (54px, or 5rem with
      larger letters: Panel.module.css .bar counts the same), and above the Keep/Discard bar where there is one. */
   .previewReset {
@@ -399,12 +412,12 @@
     inset-block-end: calc(var(--bottom-nav-h) + var(--safe-bottom) + 2 * var(--sp-3) + max(54px, 5rem) + var(--shell-preview-bar, 0px));
   }
 
-  :root:has([data-hx-bottom-bar]) {
+  :root[data-shell-bottom-bar] {
     --shell-preview-bar: 10rem;
   }
 
   /* The page scrolls on past Reset and that bar, so its last lines can be read above them. */
-  :root:has([data-hub-preview]) {
+  :root[data-shell-preview] {
     --shell-main-pad-end: calc(var(--bottom-nav-h) + var(--safe-bottom) + 2 * var(--sp-3) + max(54px, 5rem) + var(--shell-preview-bar, 0px));
   }
 
@@ -420,6 +433,12 @@
   .dock_sheet .dock {
     position: fixed;
     inset: 0;
+  }
+
+  /* Fixed, it does not follow the shell over the keyboard: the same place and height. */
+  .dock_sheet[data-hub-writing] .dock {
+    inset-block: var(--write-top) auto;
+    height: var(--write-h);
   }
 }
 
@@ -504,7 +523,7 @@
   }
 
   /* Focus mode draws no bottom bar, so nothing is covered. */
-  :root:has(.focus) {
+  :root[data-shell-focus] {
     --shell-main-pad-end: 0px;
   }
 
@@ -514,7 +533,7 @@
 }
 
 /* While the action button is drawn at its full width (--shell-fab-drawn is 1) the scrollport ends above it: the room is a
-   margin. Without one, or with one shrunk to its glyph (0), this gives what .main's own rule gives. A number, not a `:root:has(…)` in front of this selector: that makes the browser work
+   margin. Without one, or with one shrunk to its glyph (0), this gives what .main's own rule gives. A number, not a document query in front of this selector: that makes the browser work
    out the whole page's styles again at each hover, in a menu too (app/conformance.openhas.test.ts). */
 @media (width < 768px) {
   .shell:not(.focus) .main:not(.canvas, .wizard) {

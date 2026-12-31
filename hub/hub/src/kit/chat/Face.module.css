@@ -1,0 +1,60 @@
+/* The face of a Bot (the head of its figure) and of an agent (a folder with its provider's mark): one place for the lamp. */
+.face {
+  --folder: light-dark(#cdd7df, #3b444c);
+  --folder-back: light-dark(#6f7f8c, #75838f);
+  --folder-light: light-dark(#e9eef2, #56626c);
+
+  position: relative;
+  display: inline-block;
+  flex: none;
+  inline-size: 20px;
+  block-size: 20px;
+}
+
+.face[data-size='32'] { inline-size: 32px; block-size: 32px; }
+.face[data-size='44'] { inline-size: 44px; block-size: 44px; }
+.face[data-size='96'] { inline-size: 96px; block-size: 96px; }
+.body { position: absolute; inset: 0; }
+.body > svg { display: block; inline-size: 100%; block-size: 100%; }
+
+/* The lamp stands in a gap cut out of the face, so it is clear on every ground: hovered, chosen, light, dark. */
+.face:not([data-state='rest']) .body { clip-path: polygon(0 0, 12px 0, 12px 8px, 20px 8px, 20px 20px, 0 20px); }
+.face[data-size='32']:not([data-state='rest']) .body { clip-path: polygon(0 0, 19px 0, 19px 13px, 32px 13px, 32px 32px, 0 32px); }
+.face[data-off] { filter: grayscale(1); opacity: 0.45; }
+
+.back { fill: var(--folder-back); }
+.front { fill: var(--folder); }
+.light { fill: var(--folder-light); }
+
+.mark { position: absolute; left: 4px; top: 7.5px; display: block; line-height: 0; color: var(--hx-ink); }
+.mark svg { display: block; padding: 0; inline-size: 11.5px; block-size: 11.5px; }
+.face[data-size='32'] .mark { left: 7px; top: 11.5px; }
+.face[data-size='32'] .mark svg { inline-size: 18px; block-size: 18px; }
+.mark[data-provider='claude'] { color: light-dark(#b9522f, #e88a68); }
+.mark[data-provider='google'] { color: light-dark(#2457d6, #8fb0ff); }
+
+/* A look with signs of its own (kit/pro): an agent is its provider's mark on a quiet tile, without a folder. */
+:global(:root[data-hx-skin]) .face:has(.mark):not([data-bare]) .body { border-radius: var(--face-radius); background: var(--hx-fill); box-shadow: inset 0 0 0 var(--bw) var(--hx-line); }
+:global(:root[data-hx-skin]) .face .mark { left: 4px; top: 4px; }
+:global(:root[data-hx-skin]) .face .mark svg { inline-size: 12px; block-size: 12px; }
+:global(:root[data-hx-skin]) .face[data-size='32'] .mark { left: 7px; top: 7px; }
+:global(:root[data-hx-skin]) .face[data-size='32'] .mark svg { inline-size: 18px; block-size: 18px; }
+
+.lamp { position: absolute; left: 13px; top: -1px; }
+.face[data-size='32'] .lamp { left: 21px; }
+
+/* In a quiet list its mark stands alone, and the lamp at its corner as on a Bot. */
+:global(:root) .face[data-bare][data-size] .mark { left: 2px; top: 2px; }
+:global(:root) .face[data-bare][data-size] .mark svg { inline-size: 16px; block-size: 16px; }
+.face[data-bare][data-size] .body { clip-path: none; }
+.face[data-bare] .lamp { left: 15px; top: -3px; }
+.face[data-bare]:not([data-state='rest']) .body { mask: radial-gradient(circle 5.5px at 19px 1px, transparent 96%, #000); }
+
+/* A Bot: the lamp stands beside the sign on its glass, never over it, in a round gap cut out of the body. */
+.face[data-kind='bot'][data-size] .body { clip-path: none; }
+.face[data-kind='bot'] .lamp { left: 15px; top: -3px; }
+.face[data-kind='bot'][data-size='32'] .lamp { left: 24px; top: -4px; }
+.face[data-kind='bot'][data-size='44'] .lamp { inset: -3px auto auto 34px; }
+.face[data-kind='bot']:not([data-state='rest']) .body { mask: radial-gradient(circle 5.5px at 19px 1px, transparent 96%, #000); }
+.face[data-kind='bot'][data-size='32']:not([data-state='rest']) .body { mask: radial-gradient(circle 7.5px at 30px 2px, transparent 96%, #000); }
+.face[data-kind='bot'][data-size='44']:not([data-state='rest']) .body { mask: radial-gradient(circle 7.5px at 40px 3px, transparent 96%, var(--hx-ink)); }

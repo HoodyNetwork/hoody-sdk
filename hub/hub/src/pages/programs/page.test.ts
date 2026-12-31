@@ -11,16 +11,12 @@ import strings from './strings.en.json';
 
 const overview = many;
 
-// The header summary names its computer as a link, so the sentence spans elements: match the whole text of the
-// header's context row (kit PageHeader: the <div> beside the title line in the title box, never clamped).
+// The sentence under the page's title; it may span elements, so it is the smallest one that holds the whole of it.
 function summaryLine(re: RegExp): HTMLElement;
 function summaryLine(re: RegExp, wait: true): Promise<HTMLElement>;
 function summaryLine(re: RegExp, wait?: true) {
   const m = (_: string, el: Element | null) =>
-    el?.tagName === 'DIV' &&
-    !el.querySelector('h1') &&
-    [...(el.parentElement?.children ?? [])].some((c) => c.firstElementChild?.matches('h1[data-hub-title]')) &&
-    re.test(el.textContent ?? '');
+    !!el && re.test(el.textContent ?? '') && ![...el.children].some((c) => re.test(c.textContent ?? ''));
   return wait ? screen.findByText(m) : screen.getByText(m);
 }
 
@@ -126,36 +122,37 @@ describe('programs page', () => {
 
   it('lists every program, names the computer the shell shows, and keeps system programs in a collapsed group', async () => {
     const first = await renderPage(page);
-    await screen.findByRole('row', { name: /web/ });
-    // System programs sit in one collapsed group row, counted in the header all the same.
+    await screen.findByText('web', { selector: 'article bdi' });
+    // System programs sit in one collapsed group row, counted all the same.
     expect(screen.queryByRole('row', { name: /hoody-agent/ })).toBeNull();
-    expect(summaryLine(/19 programs on atlas/)).toBeInTheDocument();
+    expect(summaryLine(/^11 running on atlas\./)).toBeInTheDocument();
+    expect(screen.getByText('19 programs')).toBeInTheDocument();
     first.unmount();
   });
 
-  it('the system group row opens to show the system programs, with its problem count', async () => {
+  it('the system group row opens to show the system programs; one of them that failed stands in sight, not folded away', async () => {
     await renderPage(page);
     const group = await screen.findByRole('button', { name: new RegExp(strings['group.system']) });
     expect(group).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.getByText('1 problem')).toBeInTheDocument();
+    expect(screen.getByRole('row', { name: /hoody-exec/ })).toBeInTheDocument();
     await userEvent.click(group);
     expect(await screen.findByRole('row', { name: /hoody-agent/ })).toBeInTheDocument();
   });
 
   it('opens a program with the keyboard and keeps the selection in the URL', async () => {
     const { router } = await renderPage(page);
-    await screen.findByRole('row', { name: /web/ });
-    const first = within(screen.getByRole('table', { name: strings.title })).getAllByRole('row')[1];
+    const first = (await screen.findByText('web', { selector: 'article bdi' })).closest('tr');
     if (!first) throw new Error('no data row');
     first.focus();
     await userEvent.keyboard('{Enter}');
     expect(router.state.location.search).toMatchObject({ sel: expect.stringMatching(/^prog:/) });
   });
 
-  it('shows the detail of a deep-linked program with its glance and its ports', async () => {
+  it('shows the detail of a deep-linked program with its address, its facts and its ports', async () => {
     await renderPage(page, { path: '/programs?sel=prog%3A2' });
     expect(await screen.findAllByLabelText(strings['detail.facts'])).not.toHaveLength(0);
-    expect(await screen.findByRole('heading', { name: strings['detail.glance'] })).toBeInTheDocument();
+    // In the opened program, not on its card in the list.
+    expect(screen.getAllByRole('link', { name: 'Open api' }).some((a) => !a.closest('article'))).toBe(true);
     expect(await screen.findByRole('list', { name: 'Ports of api' })).toBeInTheDocument();
   });
 
@@ -217,14 +214,14 @@ describe('programs page', () => {
     act(() => {
       chooseComputer({ id: other.id, project_id: other.project_id, status: other.status, server_name: other.server_name });
     });
-    await summaryLine(/\d+ programs on harbor/, true);
+    await summaryLine(/^\d+ running on harbor\./, true);
     await screen.findByRole('row', { name: /docs-preview/ });
     expect(screen.queryAllByText(strings['op.pendingRow'])).toHaveLength(0);
     expect(screen.getAllByRole('button', { name: 'Start docs-preview' })[0]).toBeEnabled();
     act(() => {
       chooseComputer({ id: atlas.id, project_id: atlas.project_id, status: atlas.status, server_name: atlas.server_name });
     });
-    await summaryLine(/\d+ programs on atlas/, true);
+    await summaryLine(/^\d+ running on atlas\./, true);
     await screen.findByRole('row', { name: /docs-preview/ });
     expect(await screen.findAllByText(strings['op.pendingRow'], {}, { timeout: 4000 })).not.toHaveLength(0);
     // Still held there: the details' Start is off with the reason, and so is the row's in its ⋯ menu.
@@ -246,7 +243,7 @@ describe('programs page', () => {
     act(() => {
       chooseComputer({ id: other.id, project_id: other.project_id, status: other.status, server_name: other.server_name });
     });
-    await summaryLine(/\d+ programs on harbor/, true);
+    await summaryLine(/^\d+ running on harbor\./, true);
     await screen.findByRole('button', { name: new RegExp(strings['group.system']) });
     expect(screen.queryByText('Restart hoody-agent?')).toBeNull();
   });
@@ -258,7 +255,7 @@ describe('programs page', () => {
     act(() => {
       chooseComputer({ id: cedar.id, project_id: cedar.project_id, status: cedar.status });
     });
-    expect(await screen.findByText(strings['st.title.stopped'])).toBeInTheDocument();
+    expect(await screen.findByText('cedar is off')).toBeInTheDocument();
     expect(screen.getByText(/cedar is not running/)).toBeInTheDocument();
   });
 
@@ -271,7 +268,7 @@ describe('programs page', () => {
     });
     expect(await screen.findByText('fjord is paused')).toBeInTheDocument();
     expect(screen.getByText(/^Resume it/)).toBeInTheDocument();
-    expect(screen.queryByText(strings['st.title.stopped'])).toBeNull();
+    expect(screen.queryByText('fjord is off')).toBeNull();
     expect(screen.queryByText(/is not running/)).toBeNull();
   });
 });

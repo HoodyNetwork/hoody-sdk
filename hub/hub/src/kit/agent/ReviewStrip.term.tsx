@@ -2,7 +2,7 @@
 // (ReviewStrip.pure): while it runs, what it does, the round, the reviewer and how long since this view saw it start; then the
 // report with its reason, counts and notes, and the findings behind a ▸ row (owner-facing). A review a person asked for has its own
 // Stop (the task's cancel through the active source); a lost answer says "This may have gone through" and offers only Check again.
-import { useMemo, useState, type ReactElement } from 'react';
+import { useContext, useMemo, useState, type ReactElement } from 'react';
 import type * as Web from './ReviewStrip';
 import { Box, Text } from '@term/prim';
 import { Pressable, focusInk } from '@term/kit';
@@ -10,8 +10,9 @@ import { Button } from '../controls/Button';
 import { useStrings } from '../strings';
 import { useNow } from '../useNow';
 import { useElapsedWords } from './elapsed';
-import { FINDING_STATUS_KEY, SEVERITY_KEY, countLines, elapsedMs, headline, noteKeys, reasonKey, reportTone, roundLine, runningKey, shownReport } from './ReviewStrip.pure';
-import { money } from './Usage.pure';
+import { FINDING_STATUS_KEY, SEVERITY_KEY, countLines, elapsedMs, headline, noteKeys, reasonKey, reportTone, roundLine, runningKey, shownReport, spentLine, unfinished, usedUp } from './ReviewStrip.pure';
+import { rateLimitResetText } from './RateLimitChip';
+import { ReviewDoors } from './reviewDoors';
 import { isActive, type ConversationSource } from './source';
 import { useWhy } from './why';
 import type { agent } from '@core';
@@ -54,7 +55,7 @@ function Running({ b, r, source }: { b: ReviewBlock; r: agent.ReviewProgress; so
         <Text bold>{t(runningKey(r))}</Text>
         {meta.length > 0 ? <Text colour="muted">{' · ' + meta.join(' · ')}</Text> : null}
       </Text>
-      {r.requested ? <StopRow taskId={r.taskId} stop={b.stop} source={source} /> : null}
+      {r.requested ? <StopRow taskId={r.taskId} stop={b.stop} source={source} /> : <Text colour="muted">{t('sv.underReview')}</Text>}
     </Box>
   );
 }
@@ -101,6 +102,10 @@ function Report({ r: parsed }: { r: agent.ReviewReport }): ReactElement {
   const head = headline(r);
   const reason = reasonKey(r);
   const tone = reportTone(r);
+  const used = spentLine(r);
+  const doors = useContext(ReviewDoors);
+  const now = useNow(r.retryAt !== undefined && r.retryAt > Date.now());
+  const limit = usedUp(r, now);
   const facts = [
     ...(r.round > 0 ? [t('review.rounds', { count: r.round })] : []),
     ...countLines(r).map((c) => t(c.key, c.vars)),
@@ -108,7 +113,7 @@ function Report({ r: parsed }: { r: agent.ReviewReport }): ReactElement {
   const meta = [
     ...(r.reviewer ? [t('review.reviewer', { name: r.reviewer })] : []),
     ...(r.verifier ? [t('review.verifier', { name: r.verifier })] : []),
-    ...(r.spent.usd > 0 ? [t('review.cost', { cost: money(r.spent.usd) })] : []),
+    ...(used ? [t(used.key, used.vars)] : []),
     ...(r.spent.wallMs > 0 ? [t('review.took', { time: time(r.spent.wallMs) })] : []),
   ];
   const foldable = r.findings.length > 0 || !!r.summary;
@@ -120,8 +125,9 @@ function Report({ r: parsed }: { r: agent.ReviewReport }): ReactElement {
         <Text bold>{t(head.key, head.vars)}</Text>
         {facts.length > 0 ? <Text colour="muted">{' · ' + facts.join(' · ')}</Text> : null}
       </Text>
+      {limit ? <Text colour="muted">{t('review.usedUp', { name: limit.name || t('review.usedUp.model'), time: rateLimitResetText(limit.until / 1000, now) })}</Text> : null}
       {reason ? <Text colour="muted">{t(reason)}</Text> : null}
-      {noteKeys(r).map((k) => <Text key={k} colour="muted">{t(k)}</Text>)}
+      {noteKeys(r, limit !== null).map((k) => <Text key={k} colour="muted">{t(k)}</Text>)}
       {meta.length > 0 ? <Text colour="faint">{meta.join(' · ')}</Text> : null}
       {foldable ? (
         <Pressable onPress={() => setOpen((v) => !v)} sem={{ role: 'button', name: title, expanded: open }}>
@@ -145,6 +151,13 @@ function Report({ r: parsed }: { r: agent.ReviewReport }): ReactElement {
             </Box>
           ))}
           {r.summary ? <Text colour="muted">{t('review.summary') + LABEL + r.summary}</Text> : null}
+        </Box>
+      ) : null}
+      {doors && doors.turnId === r.turnId && unfinished(r) ? (
+        <Box dir="row" gap={1} shrink={0} wrap>
+          {r.cause === 'rate_limit' ? <Button variant="secondary" size="sm" onPress={doors.other}>{t('review.other')}</Button> : null}
+          <Button variant={r.cause === 'rate_limit' ? 'ghost' : 'secondary'} size="sm" onPress={doors.again}>{t('review.again')}</Button>
+          {r.cause !== 'rate_limit' ? <Button variant="ghost" size="sm" onPress={doors.settings}>{t('review.settings')}</Button> : null}
         </Box>
       ) : null}
     </Box>

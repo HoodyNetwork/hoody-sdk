@@ -5,8 +5,6 @@
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 // eslint-disable-next-line no-restricted-imports -- a test harness, not page code
 import { QueryClientProvider } from '@tanstack/react-query';
-// eslint-disable-next-line no-restricted-imports -- a test harness: React Aria's links through the router, as the app's
-import { RouterProvider as AriaRouterProvider } from 'react-aria-components';
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { queryClient } from '@core';
@@ -15,11 +13,11 @@ import { pin } from '@core/realm';
 import { resetChatListsForTests } from '@core/chat-lists';
 import { setRealm } from '@core/ctx';
 import { interpolate } from '@kit';
-import { afterEach, beforeEach, describe, expect, it, onTestFinished } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { LoopsList } from './List';
 import strings from './List.strings.en.json';
 import editStrings from './Edit.strings.en.json';
-import whichStrings from '../Which.strings.en.json';
+import place from '../../place/place.strings.en.json';
 import aiStrings from '../../strings.en.json';
 import kitStrings from '@kit/strings.en.json';
 import { answerParts } from '../../faq.testing';
@@ -53,14 +51,10 @@ const crowd = (n: number) => { loops.push(...Array.from({ length: n }, (_, i) =>
 const flush = async () => {
   for (let i = 0; i < 20; i++) await act(async () => { await settle(); });
 };
-/** `follow`: a pressed link goes through the router, as in the app; without it a press leads nowhere. */
-async function show(o: { href?: boolean; at?: string; follow?: boolean } = {}) {
+async function show(o: { href?: boolean; at?: string } = {}) {
   const href = o.href === false ? undefined : (sid: string, realm: string) => `/ai/c/${realm}/${sid}`;
-  const list = () => <LoopsList computer="atlas" chatHref={href} />;
   const router = createRouter({
-    routeTree: createRootRoute({
-      component: o.follow ? () => <AriaRouterProvider navigate={(to) => void router.navigate({ href: to } as never)}>{list()}</AriaRouterProvider> : list,
-    }),
+    routeTree: createRootRoute({ component: () => <LoopsList computer="atlas" chatHref={href} /> }),
     history: createMemoryHistory({ initialEntries: [o.at ?? '/ai/auto/loops'] }),
   });
   await act(async () => {
@@ -133,10 +127,12 @@ describe('loops list', () => {
     expect(await screen.findByRole('dialog', { name: editStrings['new.title'] })).toBeInTheDocument();
   });
 
-  it('each row shows its chat: the title read in the row realm, linked when the host gives a link', async () => {
+  it('each loop names its chat, by the title read in its realm; the open one links it', async () => {
     await show();
-    const chat = await screen.findByRole('link', { name: 'Fix the failing checkout tests' });
-    expect(chat).toHaveAttribute('href', `/ai/c/${R1}/sess-1`);
+    expect(await screen.findByText('Fix the failing checkout tests')).toBeInTheDocument();
+    expect(screen.getByText('Nightly backup of /data')).toBeInTheDocument();
+    await userEvent.click(screen.getByText('Watch the backup job'));
+    await flush();
     expect(screen.getByRole('link', { name: 'Nightly backup of /data' })).toHaveAttribute('href', `/ai/c/${R2}/sess-2`);
     const reads = sessionCalls().map((c) => [path(c.url).split('/').pop(), realmOf(c.url) ?? c.headers['x-hoody-realm']]);
     expect(reads).toEqual(expect.arrayContaining([['sess-1', R1], ['sess-2', R2]]));
@@ -144,41 +140,32 @@ describe('loops list', () => {
     expect(calls.every((c) => c.method === 'GET')).toBe(true);
   });
 
-  // The Loops page draws this question itself, under the table: the link goes there and opens it. A small window with the same
-  // answer would say it twice. (Where the list cannot be read there are no questions under it: the last test of this group.)
-  it('the fold under the table tells a loop from a workflow and a TODO, and its link goes to their question on this page, open, with no small window', async () => {
-    // jsdom draws nothing: every connected element counts as drawn here.
-    const proto = HTMLElement.prototype as unknown as Record<string, unknown>;
-    const drawn = Object.getOwnPropertyDescriptor(proto, 'checkVisibility');
-    Object.defineProperty(proto, 'checkVisibility', { configurable: true, value: () => true });
-    onTestFinished(() => { if (drawn) Object.defineProperty(proto, 'checkVisibility', drawn); else delete proto['checkVisibility']; });
-    await show({ follow: true });
-    await userEvent.click(await screen.findByRole('button', { name: whichStrings.q }));
-    // Only what the agent's own rules say of a loop.
-    expect(screen.getByText(/^One request, repeated in a chat\. It ends when that chat closes .* after 50 times unless you change that\. At most 8 run at once on a computer\.$/)).toBeInTheDocument();
-    // The page's questions are one closed row; the link opens it and the question in it.
-    expect(screen.getByRole('button', { name: kitStrings['faq.title'] })).toHaveAttribute('aria-expanded', 'false');
-    await userEvent.click(await screen.findByRole('link', { name: whichStrings.more }));
-    await waitFor(() => expect(screen.getByRole('button', { name: aiStrings['faq.autoKinds.q'] })).toHaveAttribute('aria-expanded', 'true'));
-    // Each line of the answer is drawn once, and it is the page's.
-    for (const part of answerParts(aiStrings['faq.autoKinds.a'])) expect(part).toBeVisible();
-    expect(screen.queryByRole('dialog')).toBeNull();
+  it('the questions of the page tell a loop from a workflow and a TODO, one press away', async () => {
+    await show();
+    await userEvent.click(await screen.findByRole('button', { name: kitStrings['faq.title'] }));
+    // The first question stands open.
+    expect(await screen.findByRole('button', { name: aiStrings['faq.autoKinds.q'] })).toHaveAttribute('aria-expanded', 'true');
+    // Each line of the answer is drawn once, with the name of the computer shown.
+    for (const part of answerParts(interpolate(aiStrings['named.autoKinds'], { computer: 'atlas' }))) expect(part).toBeVisible();
   });
 
-  it('a chat that cannot be read shows a short id, and plain text without a host link', async () => {
+  it('a chat that cannot be read is never named by its id in the list, and is plain text without a host link', async () => {
     delete sessions['sess-2'];
     await show({ href: false });
     // No link in the table: never one to the chat.
     expect(within(await screen.findByRole('table', { name: strings.title })).queryAllByRole('link')).toHaveLength(0);
     expect(await screen.findByText('Fix the failing checkout tests')).toBeInTheDocument();
-    expect(screen.getByText(interpolate(strings['chat.unread'], { id: 'sess-2' }))).toBeInTheDocument();
+    const row2 = screen.getByText('Watch the backup job').closest('tr')!;
+    expect(row2).toHaveTextContent(strings['col.chat']);
+    expect(row2).not.toHaveTextContent('sess-2');
+    expect(row2).not.toHaveTextContent(strings['chat.untitled']);
   });
 
   it('a chat that has no title says so; it is not a chat that could not be read', async () => {
     sessions['sess-1'] = { status: 200, body: { session: { id: 'sess-1' } } };
     await show({ href: false });
     expect(await screen.findByText(strings['chat.untitled'])).toBeInTheDocument();
-    expect(screen.queryByText(interpolate(strings['chat.unread'], { id: 'sess-1' }))).toBeNull();
+    expect(screen.getByText('Check CI on main').closest('tr')!).not.toHaveTextContent(strings['col.chat']);
   });
 
   it('a paused loop says, when it is open, that its chat may close and the loop with it', async () => {
@@ -192,13 +179,14 @@ describe('loops list', () => {
     expect(within(screen.getByText('Check CI on main').closest('tr')!).getByText(words)).toBeInTheDocument();
   });
 
-  it('a row says how often, how far and its state in words; what it spent stands in the open loop', async () => {
+  it('a loop says how often, how far, what it spent and its state in words; the open one says it too', async () => {
     await show();
     const row1 = screen.getByText('Check CI on main').closest('tr')!;
     expect(within(row1).getByText('Every 30 minutes')).toBeInTheDocument();
-    expect(within(row1).getByText('7 of 50 runs')).toBeInTheDocument();
+    // The number stands large, its words quiet beside it.
+    expect(row1).toHaveTextContent('7 of 50 runs');
     expect(within(row1).getByText(strings['st.running'])).toBeInTheDocument();
-    expect(within(row1).queryByText('$0.04')).toBeNull();
+    expect(row1).toHaveTextContent(`${strings['col.spent']}: $0.04`);
     const row2 = screen.getByText('Watch the backup job').closest('tr')!;
     expect(within(row2).getByText('Every 5 minutes')).toBeInTheDocument();
     expect(within(row2).getByText(strings['st.paused'])).toBeInTheDocument();
@@ -279,7 +267,7 @@ describe('loops list', () => {
   });
 
   it.each([
-    ['an access rule (403)', { status: 403, body: { error: 'no', code: 'forbidden' } }, readStrings['read.locked']],
+    ['its agent\'s own no (403)', { status: 403, body: { error: 'no', code: 'forbidden' } }, readStrings['read.refused']],
     ['the computer\'s own password (401)', { status: 401, body: { error: { code: 'AUTH_REQUIRED' } } }, readStrings['read.password']],
   ])('a list the computer refused, %s: says so, never that the agent did not answer or that the Hub\'s sign-in ended', async (_what, answer, words) => {
     refuseList = answer;
@@ -356,11 +344,14 @@ describe('loops list', () => {
   it('a session answer that names no session is a chat not read, never an untitled one', async () => {
     sessions['sess-1'] = { status: 200, body: {} };
     await show({ href: false });
-    expect(await screen.findByText(interpolate(strings['chat.unread'], { id: 'sess-1' }))).toBeInTheDocument();
+    const row = (await screen.findByText('Check CI on main')).closest('tr')!;
+    // The other chat's name is there: the names were read, and this one was not.
+    expect(await screen.findByText('Nightly backup of /data')).toBeInTheDocument();
+    expect(row).toHaveTextContent(strings['col.chat']);
     expect(screen.queryByText(strings['chat.untitled'])).toBeNull();
   });
 
-  it('opening a loop shows its detail beside the list, with the selection in the URL', async () => {
+  it('opening a loop shows it alone on the page, with the selection in the URL', async () => {
     const router = await show();
     await userEvent.click(screen.getByText('Watch the backup job'));
     await flush();
@@ -388,8 +379,17 @@ describe('loops list', () => {
     expect(await screen.findByText(strings['d.notYet'])).toBeInTheDocument();
   });
 
-  it('a selected loop that is no longer listed says so', async () => {
+  it('a link from another page names the computer before the loop: the same loop opens', async () => {
+    await show({ at: `/ai/auto/loops?sel=${encodeURIComponent(`atlas.0000000000a1~${R2}/sess-2/loop_0000bbbb`)}` });
+    expect(await screen.findByRole('heading', { name: 'Watch the backup job' })).toBeInTheDocument();
+    expect(screen.queryByText(strings['d.notFound'])).toBeNull();
+  });
+
+  it('a selected loop that is no longer listed says so, and the arrow leads back to the list', async () => {
     await show({ at: `/ai/auto/loops?sel=${encodeURIComponent(`${R1}/sess-9/loop_gone`)}` });
     expect(await screen.findByText(strings['d.notFound'])).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: interpolate(place.back, { page: strings.title }) }));
+    expect(await screen.findByText('Check CI on main')).toBeInTheDocument();
+    expect(screen.queryByText(strings['d.notFound'])).toBeNull();
   });
 });

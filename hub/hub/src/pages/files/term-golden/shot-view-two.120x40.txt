@@ -10,7 +10,7 @@
  Vault                 │
                        │  / Search                   Kind ▾                        7 items  [↻ Refresh]  View options ▾
 On atlas ▾             │
- Programs              │    [ ] Name                                    Size  Modified               Kind ↑
+ Programs & apps       │    [ ] Name                                    Size  Modified               Kind ↑
  Schedules             │  ▌ [ ] Folder caf� · Can't act on this               Oct 21, 2025, 6:13 AM  Folder           ⋯
  Scripts               │    [ ] Folder odd%dir · Can't open here yet          Oct 22, 2025, 6:13 AM  Folder           ⋯
  Logs                  │    [ ] Folder projects                               Oct 23, 2025, 6:13 AM  Folder           ⋯

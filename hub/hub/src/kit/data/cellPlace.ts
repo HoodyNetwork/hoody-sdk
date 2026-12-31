@@ -10,6 +10,15 @@ export type CellPlace = 'table' | 'list';
 
 export const CellPlaceContext = createContext<CellPlace>('list');
 
+/** The second-line columns (ColumnMeta.lineOf) that stand in the table now. None in a list, a card, or anywhere else. */
+export const NO_LINES: ReadonlySet<string> = new Set();
+export const LineColumnsContext = createContext<ReadonlySet<string>>(NO_LINES);
+
+/** Whether the second-line column `id` (ColumnMeta.lineOf) stands: the cell it belongs to then leaves that line out. */
+export function useLineColumn(id: string): boolean {
+  return useContext(LineColumnsContext).has(id);
+}
+
 /** Where the cell being drawn sits (CellPlace). */
 export function useCellPlace(): CellPlace {
   return useContext(CellPlaceContext);

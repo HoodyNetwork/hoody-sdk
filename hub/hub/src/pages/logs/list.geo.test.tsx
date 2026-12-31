@@ -67,7 +67,7 @@ describe('LogList visitor countries', () => {
     await settle();
     expect(asked()).not.toContain(ipOf(500, 185));
     const box = container.querySelector('[role="region"]') as HTMLElement;
-    fireEvent.scroll(box, { target: { scrollTop: 500 * 52 } });
+    fireEvent.scroll(box, { target: { scrollTop: 500 * 40 } });
     await waitFor(() => expect(asked()).toContain(ipOf(500, 185)), { timeout: 5000 });
     expect(asked()).not.toContain(ipOf(300, 185));
   });

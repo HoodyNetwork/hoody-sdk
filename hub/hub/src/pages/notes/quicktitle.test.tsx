@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { formatDateTime } from '@kit';
 import overlayWords from '@kit/overlays/strings.en.json';
-import { renderPage, screen, userEvent, waitFor } from '@app/testing';
+import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import page from './page';
 import strings from './strings.en.json';
 
@@ -49,20 +49,21 @@ describe('New note quick title', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
-  it('it clears an earlier refusal of the empty title', async () => {
+  it('without a title Create waits and says why; the clock\'s title lets it go', async () => {
     await renderPage(page, {});
     await screen.findByRole('table', { name: strings.table }, { timeout: 8000 });
     await open();
-    await userEvent.click(await screen.findByRole('button', { name: strings['new.create'] }));
-    const field = (await screen.findByLabelText(strings['new.field'])) as HTMLInputElement;
-    await waitFor(() => expect(field.getAttribute('aria-invalid')).toBe('true'));
+    const create = await screen.findByRole('button', { name: strings['new.create'] });
+    expect(create).toHaveAttribute('aria-disabled', 'true');
+    expect(within(screen.getByRole('dialog')).getAllByText(strings['err.empty']).length).toBeGreaterThan(0);
     await userEvent.click(screen.getByRole('button', { name: strings['new.quickTitleName'] }));
-    await waitFor(() => expect(field.getAttribute('aria-invalid')).not.toBe('true'));
+    await waitFor(() => expect(create).not.toHaveAttribute('aria-disabled', 'true'));
+    expect(within(screen.getByRole('dialog')).queryByText(strings['err.empty'])).toBeNull();
   });
 
   it('while a send is out, the button cannot change the title', async () => {
     // A slow answer: the field stays on screen, disabled, while the create is out.
-    await renderPage(page, { latency: 'slow' });
+    await renderPage(page, { latency: 'slow', path: '/notes?all=1' });
     await screen.findByText('Weekly plan', {}, { timeout: 15000 }); // the computer's place for a new note is read
     await open();
     await userEvent.type(await screen.findByLabelText(strings['new.field'], {}, { timeout: 15000 }), 'Q4 plan');

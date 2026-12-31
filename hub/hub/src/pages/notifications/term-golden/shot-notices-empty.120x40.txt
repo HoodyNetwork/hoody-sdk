@@ -10,7 +10,7 @@
  Vault                 │
                        │  · No notices about your servers
 On atlas ▾             │    If Hoody needs to tell you about one of your servers, the notice shows
- Programs              │    here.
+ Programs & apps       │    here.
  Schedules             │
  Scripts               │
  Logs                  │

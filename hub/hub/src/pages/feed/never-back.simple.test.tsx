@@ -3,9 +3,11 @@
 // taken before the third answer comes in late: after the agent has confirmed that answer, and while the answer is still on its way.
 import { cryptIdleForTests } from '@core/cryptStore';
 import { answers, reply, type FixtureRequest } from '@core';
-import { renderPage, screen, userEvent, within } from '@app/testing';
-import { afterEach, beforeEach, expect, test } from 'vitest';
-import { dropDecks } from './data';
+import { act, renderPage, screen, userEvent, within } from '@app/testing';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { dropDecks, feedsNow, refreshFeeds } from './data';
+import { moreButton } from './testRig';
+import strings from './strings.en.json';
 import type { DeckState, Outgoing } from './deck';
 import { engineOf, resetFixtureServer } from './fixtures';
 import page from './page';
@@ -14,7 +16,7 @@ import type { Card, Feed, Work } from './types';
 import { onTheWay, workNow } from './work';
 
 beforeEach(() => { dropDecks(); resetFixtureServer(); });
-afterEach(async () => { dropDecks(); resetFixtureServer(); await cryptIdleForTests(); });
+afterEach(async () => { vi.restoreAllMocks(); dropDecks(); resetFixtureServer(); await cryptIdleForTests(); });
 
 const SOON = { timeout: 5000 };
 const sleep = (ms: number): Promise<void> => new Promise((r) => { setTimeout(r, ms); });
@@ -26,6 +28,8 @@ const door = (): { open: () => void; opened: Promise<void> } => {
   return { open: () => open(), opened };
 };
 
+/** The words of an answer. The picture of a version stands among the answers too, and a press on it only opens it. */
+const ANSWER = '[data-feed-answers] :is([data-variant="primary"], [data-variant="bubble"])';
 const now = (): HTMLElement => document.querySelector<HTMLElement>('[data-now]')!;
 interface Drawn { card: number; answered: number; onTheWay: number; line: string }
 const drawn = (): Drawn => {
@@ -62,7 +66,7 @@ test.each([['after the agent has confirmed the third answer', false], ['while th
   await renderPage(page, { state: 'chief', path: '/feed', rules });
   await expect.poll(() => document.querySelector('[data-now] [data-feed-answers] button') !== null, SOON).toBe(true);
   const press = async (n: number): Promise<void> => {
-    await userEvent.click(now().querySelector<HTMLElement>('[data-feed-answers] button')!);
+    await userEvent.click(now().querySelector<HTMLElement>(ANSWER)!);
     await expect.poll(() => drawn().card, SOON).toBe(n);
   };
   await press(1);
@@ -100,7 +104,7 @@ test('Undo counts from its press on, before the agent has said anything', async 
   await renderPage(page, { state: 'chief', path: '/feed', rules: [reply(routes.undo, async () => { await back.opened; return answers.ok(engineOf('chief')!.undo(engineOf('chief')!.feeds[0]!.wire.id, '')); })] });
   await expect.poll(() => document.querySelector('[data-now] [data-feed-answers] button') !== null, SOON).toBe(true);
   for (const n of [1, 2]) {
-    await userEvent.click(now().querySelector<HTMLElement>('[data-feed-answers] button')!);
+    await userEvent.click(now().querySelector<HTMLElement>(ANSWER)!);
     await expect.poll(() => drawn().card, SOON).toBe(n);
   }
   await expect.poll(() => drawn().line, SOON).toBe('2 things on their wayUndo');
@@ -134,4 +138,74 @@ test('what is on its way from here counts once, also while the agent names it al
   expect(of({}, [out('a'), back('a')])).toEqual(['idle', 0]);
   // With "Only ask me" the Bot hears of nothing by itself.
   expect(of({ state: 'off' }, [out('a')])).toEqual(['off', 0]);
+});
+
+test.each(['restart', 'delete'])('%s waits for confirmation and a late list cannot put the deleted Feed back', async (action) => {
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1200);
+  const removing = door(), confirm = door(), reading = door(), release = door();
+  const engine = () => engineOf('blog')!;
+  let hold = false;
+  let old: unknown = null;
+  const rules = [
+    reply(routes.list, async () => {
+      if (hold) {
+        hold = false;
+        reading.open();
+        await release.opened;
+      }
+      return answers.ok(old ?? engine().list());
+    }),
+    reply(routes.remove, async () => {
+      removing.open();
+      await confirm.opened;
+      engine().remove(engine().feeds[0]!.wire.id);
+      return answers.ok({});
+    }),
+  ];
+  const { router } = await renderPage(page, { state: 'blog', path: '/feed', rules });
+  await expect.poll(moreButton, SOON).not.toBeNull();
+  const restart = action === 'restart';
+  await userEvent.click(moreButton()!);
+  await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings[restart ? 'set.restart' : 'set.deleteDo']}`) }));
+  const dialog = await screen.findByRole('alertdialog');
+  expect(dialog).toHaveTextContent(strings[restart ? 'set.restartTitle' : 'set.deleteTitle'].replace('{{name}}', 'blog'));
+  expect(within(dialog).queryByRole('textbox')).toBeNull();
+  old = structuredClone(engine().list());
+  hold = true;
+  act(() => { refreshFeeds(); });
+  await reading.opened;
+  await userEvent.click(within(dialog).getByRole('button', { name: strings[restart ? 'set.over' : 'set.deleteDo'] }));
+  await removing.opened;
+  expect(router.history.location.href).toContain(`/feed?win=feed-${action}.${engine().feeds[0]!.wire.id}.`);
+  expect(document.querySelector('[data-feed-cards]')).not.toBeNull();
+  expect(engine().feeds).toHaveLength(1);
+  const previous = () => document.querySelector('[data-feed-cards]') !== null
+    || [...document.querySelectorAll('[data-feed-run] [role="tab"]')].some((tab) => tab.textContent.includes('blog'));
+  let left = false;
+  let returned = false;
+  const look = (): void => {
+    if (!previous()) left = true;
+    else if (left) returned = true;
+  };
+  const watch = new MutationObserver(look);
+  watch.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true });
+  try {
+    confirm.open();
+    await expect.poll(() => engine().feeds, SOON).toHaveLength(0);
+    // The change waits for the list that was on its way. That one still names the Feed, and so does every list read from here on.
+    release.open();
+    const field = await screen.findByRole('textbox', { name: strings['begin.words'] }, SOON);
+    expect(field).toHaveValue('');
+    if (restart) {
+      await expect.poll(() => router.state.location.search, SOON).toMatchObject({ bot: 'chief' });
+      expect(await screen.findByText('What should Chief work on?', undefined, SOON)).toBeVisible();
+    }
+    await act(async () => { await feedsNow(); });
+  } finally {
+    release.open();
+    watch.disconnect();
+  }
+  expect(left).toBe(true);
+  expect(returned || previous()).toBe(false);
+  expect(screen.getByRole('textbox', { name: strings['begin.words'] })).toHaveValue('');
 });

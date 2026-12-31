@@ -5,6 +5,7 @@
 import { computerByHandle } from '@core';
 import type { ViewRef } from '../links';
 import type { T } from './text';
+import { sessionName } from './tileInfo.pure';
 
 type S = (key: 'term.view.title', vars: { name: string; computer: string }) => string;
 
@@ -19,7 +20,7 @@ const listedOf = (handle: string, known: readonly ListedComputer[]): ListedCompu
 
 export function programViewTitle(target: ViewRef, t: T, s: S, known: readonly ListedComputer[]): string {
   const name = 'program' in target
-    ? t('tile.name', { program: target.program, session: target.session })
+    ? sessionName(t, target.program, target.session)
     : target.protocol === 'exec' ? t('tile.script') : t('tile.port', { port: target.port });
   const c = listedOf(target.handle, known);
   return c ? s('term.view.title', { name, computer: c.name }) : name;

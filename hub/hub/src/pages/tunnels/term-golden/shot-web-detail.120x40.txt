@@ -10,7 +10,7 @@
  Vault                 │
                        │
 On atlas ▾             │  Who can open
- Programs              │  Anyone with the address can open it, unless this computer's access settings say otherwise.
+ Programs & apps       │  Anyone with the address can open it, unless this computer's access settings say otherwise.
  Schedules             │
  Scripts               │  [Access settings] [Keys]
  Logs                  │

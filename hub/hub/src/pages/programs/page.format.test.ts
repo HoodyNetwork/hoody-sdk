@@ -1,18 +1,22 @@
 // Short range ports, relative end times, empty and old
 // states that offer the step that helps, the system confirm as a Dialog, Logs as a text action.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { fixtureWorld } from '@core';
+import { edgeWorld } from '@core/fixtures.edge';
+import { computersPage } from '@core/power';
+import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { opsStore } from './parts/ops';
 import page from './page';
+import { interpolate } from '@kit';
 import strings from './strings.en.json';
 
 describe('programs list: ports, end times and empty values', () => {
   beforeEach(() => opsStore.reset());
 
-  it('shows a range program\'s ports short: "8000-8003 · 2/3 up"', async () => {
+  it('says how many of a range program\'s ports run: "2 of 4 ports running"', async () => {
     await renderPage(page);
     const row = await screen.findByRole('row', { name: /api/ });
-    expect(within(row).getByText(/ · \d+\/\d+ up$/)).toBeInTheDocument();
+    expect(within(row).getByText(/^\d+ of \d+ ports running$/)).toBeInTheDocument();
   });
 
   it('the empty state links to the Guide', async () => {
@@ -28,9 +32,20 @@ describe('programs list: ports, end times and empty values', () => {
     expect(screen.queryByRole('button', { name: /Try again/ })).toBeNull();
   });
 
-  it('a computer whose access settings refuse the Hub says so (never "sign in again") and keeps Try again', async () => {
+  it('a computer whose access rules keep the Hub out says so (never "sign in again") and leads to the rules', async () => {
+    // The rules themselves say so too, as on a live Hub: only the proxy's own refusal is one of access rules (core/edgeCodes.ts).
+    const computers = fixtureWorld.computers.map((c) => ({ id: c.id, name: c.name }));
+    await renderPage(page, { edge: edgeWorld('six'), shell: { realms: [], realmId: 'all', computers, computerId: computers.find((c) => c.name === 'atlas')!.id } });
+    await act(async () => { await computersPage.fetch(); });
+    await waitFor(() => expect(document.body.textContent).toContain('Your access rules keep this Hub out of atlas.'), { timeout: 60_000 });
+    expect(screen.getByRole('button', { name: 'Look at the rules' })).toBeInTheDocument();
+    expect(screen.queryByText(/Sign in again/)).toBeNull();
+  }, 100_000);
+
+  it('a refusal by the program itself is not blamed on the access rules (nor on the sign-in) and keeps Try again', async () => {
     await renderPage(page, { state: 'private' });
-    expect(await screen.findByText(/access settings keep the Hub out/)).toBeInTheDocument();
+    expect(await screen.findByText(/The program on this computer doesn’t allow this\./)).toBeInTheDocument();
+    expect(screen.queryByText(/access (settings|rules)/i)).toBeNull();
     expect(screen.queryByText(/Sign in again/)).toBeNull();
     expect(screen.getByRole('button', { name: /Try again/ })).toBeInTheDocument();
   });
@@ -39,6 +54,7 @@ describe('programs list: ports, end times and empty values', () => {
     await renderPage(page, { path: '/programs?sel=prog%3A100' });
     await userEvent.click((await screen.findAllByRole('button', { name: 'Restart hoody-agent' }))[0] as HTMLElement);
     const dialog = await screen.findByRole('alertdialog');
+    expect(within(dialog).getByText(interpolate(strings['ask.body'], { name: 'hoody-agent', computer: 'atlas' }))).toBeInTheDocument();
     expect(within(dialog).getByText('Restart hoody-agent?')).toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: strings['ask.restartGo'] })).toBeInTheDocument();
   });
@@ -62,7 +78,8 @@ describe('programs list: ports, end times and empty values', () => {
 
   it("Reload is the list's own refresh (DataTable onRefresh), in its toolbar, not the page header", async () => {
     await renderPage(page);
-    const refresh = await screen.findByRole('button', { name: 'Refresh' });
+    // A program whose state can't be read has a Refresh of its own on its card.
+    const refresh = (await screen.findAllByRole('button', { name: 'Refresh' })).find((b) => !b.closest('article'))!;
     expect(refresh.closest('header')).toBeNull();
     // Same toolbar as the search box: their nearest shared box holds no table.
     const search = screen.getByRole('searchbox');
@@ -75,6 +92,7 @@ describe('programs list: ports, end times and empty values', () => {
     await renderPage(page, { path: '/programs?sel=prog%3A100' });
     await userEvent.click((await screen.findAllByRole('button', { name: 'Stop hoody-agent' }))[0] as HTMLElement);
     const dialog = await screen.findByRole('alertdialog');
+    expect(within(dialog).getByText(interpolate(strings['ask.body'], { name: 'hoody-agent', computer: 'atlas' }))).toBeInTheDocument();
     const go = within(dialog).getByRole('button', { name: strings['ask.stopGo'] });
     expect(go.className).not.toMatch(/danger/i);
   });
@@ -87,7 +105,7 @@ describe('programs list: ports, end times and empty values', () => {
     expect(screen.queryByRole('columnheader', { name: strings['col.kind'] })).toBeNull();
   });
 
-  it('a list row keeps the kind tag as its own field, not part of the name (the name truncates first, kind on line 2)', async () => {
+  it('a system program says its kind in the line under its name, not in the name', async () => {
     // A phone-wide layout: every observer reports 390 px.
     vi.stubGlobal(
       'ResizeObserver',
@@ -105,19 +123,19 @@ describe('programs list: ports, end times and empty values', () => {
       await userEvent.click(await screen.findByRole('button', { name: new RegExp(strings['group.system']) }));
       const name = await screen.findByText('hoody-agent');
       const row = name.closest('[role="row"], tr') as HTMLElement;
-      expect(within(row).getByText(strings.systemTag)).toBeInTheDocument();
-      const nameCell = name.closest('td, [class*="listPrimary"]') as HTMLElement;
-      expect(within(nameCell).queryByText(strings.systemTag)).toBeNull();
+      const kind = within(row).getByText(strings['kind.system']);
+      expect(name.contains(kind)).toBe(false);
+      expect(kind.closest('button, a')).toBeNull();
     } finally {
       vi.unstubAllGlobals();
     }
   });
 
-  it('the inspector has the kit detail header with its close button', async () => {
-    await renderPage(page, { path: '/programs?sel=prog%3A1' });
-    const close = await screen.findByRole('button', { name: 'Close details' });
-    await userEvent.click(close);
-    expect(screen.queryByRole('button', { name: 'Close details' })).toBeNull();
+  it('an opened program has the way back to the list, and it leads there', async () => {
+    const { router } = await renderPage(page, { path: '/programs?sel=prog%3A1' });
+    await userEvent.click(await screen.findByRole('button', { name: 'Back to list' }));
+    await waitFor(() => expect(router.state.location.search).not.toHaveProperty('sel'));
+    expect(screen.queryByRole('button', { name: 'Back to list' })).toBeNull();
   });
 
   it('a row whose press may have gone through shows Unsure in State and offers Check again in its ⋯ menu', async () => {

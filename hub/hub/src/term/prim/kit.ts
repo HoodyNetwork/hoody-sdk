@@ -10,7 +10,8 @@ export { useBodyKeys, useMoreBelow } from './bodyKeys';
 export { Compose, type ComposeHandle, type ComposeProps } from './Compose';
 export { NoTabStops, useFocusable, useKeys, isPressKey, useFocusControl, useFocusedNode, type Focusable, type Key, type KeyHandler, type FocusControl, type FocusId } from './focus';
 // Keys and pastes seen beside the focus: an approval card's waiting letter is called off by any other key, or by a paste.
-export { useKeySeen } from './Overlay';
+// `useGlobalKey`: the card's own way with Tab, which the focus would take before it; `useKeyScope`: whose keys they are.
+export { useGlobalKey, useKeyScope, useKeySeen } from './Overlay';
 export { usePasteText } from './FieldPaste';
 export { focusInk } from './FocusInk';
 export { useHoverFill } from './Hover';
@@ -39,3 +40,7 @@ export { useKeyHint, type KeyHint } from './hintScope';
 export { GLYPH, MEASURE, PAGE_STRIP_MIN, TAB_FRAME_CELLS, TAB_LEAD_CELLS, tabUnder, tabRuleText } from './look';
 // One press per read (a dialog's primary, the button of a drawer's primary slot).
 export { useOncePerRead } from './paint';
+// What holds the page's own table: that table takes the first focus.
+export { TableHome } from './TableHome';
+// Whose key `/` is: a search field's while one is drawn, else the commands' of a message box.
+export { openCommands, registerCommands, useSearchFieldPresent } from './searchPresence';

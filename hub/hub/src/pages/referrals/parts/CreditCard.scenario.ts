@@ -32,7 +32,7 @@ export default scenarios('CreditCard', CreditCard, {
   unsupported: {},
   cases: [
     {
-      name: 'a Referrer with credit on hold: the amounts as sent, the due day and the hint, no Withdraw',
+      name: 'a Referrer with credit on hold: the amounts as sent, the due day and why it is held, no Withdraw',
       props: { t, me: me({ available: '12.50', pending: '4.00', reversed: '0.00', owed: '0.00' }, '2026-12-01T00:00:00.000Z') },
       steps: [],
       expect: {
@@ -40,12 +40,20 @@ export default scenarios('CreditCard', CreditCard, {
           { target: { role: 'heading', name: 'Referral credit' } },
           { target: { text: '$12.50' } },
           { target: { text: '$4.00' } },
-          { target: { text: 'Processing or a review can make it arrive later; refunds can reduce or reverse credit.' } },
+          { target: { text: /^Next credit due / } },
+          { target: { role: 'link', name: 'Why credit is held' } },
           { target: { text: 'Withdrawals are for Creators.' } },
           { target: { text: 'Owed' }, absent: true },
           { target: { role: 'button', name: 'Withdraw…' }, absent: true },
         ],
       },
+    },
+    {
+      name: 'credit on hold: the hint itself stands under the amount',
+      only: { platform: 'term', why: 'the web says it in the answer behind "Why credit is held" (credit.test.tsx)' },
+      props: { t, me: me({ available: '12.50', pending: '4.00', reversed: '0.00', owed: '0.00' }, '2026-12-01T00:00:00.000Z') },
+      steps: [],
+      expect: { nodes: [{ target: { text: 'Processing or a review can make it arrive later; refunds can reduce or reverse credit.' } }] },
     },
     {
       name: 'owed above 0 shows its row and note',

@@ -2,7 +2,7 @@
 // band, both on the card's own ground, a new-tab mark, the accent edge on hover and on keyboard focus. Narrow: one
 // row per program with its actions on the right. The actions keep their names; their icons keep 3:1 on the card.
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { gotoHub, noSideScroll } from '@app/e2e';
+import { gotoHub, hubUrl, noSideScroll } from '@app/e2e';
 
 // No Agent cell: a conversation with a computer's agent is the Hub's own (AI), never an address.
 const PROGRAMS = ['Terminal', 'Desktop', 'Files', 'Browser'];
@@ -52,7 +52,8 @@ for (const theme of ['light', 'dark'] as const) {
   test(`launch strip at 1350, ${theme}`, async ({ page }) => {
     test.setTimeout(90_000);
     await page.setViewportSize({ width: 1350, height: 900 });
-    await gotoHub(page, '/home', { theme });
+    // A sized dashboard keeps the full-width launch strip. Default Home uses its narrow companion layout.
+    await page.goto(hubUrl('/home', { theme }).replace('/?', '/?fxfp=home:keys=m&'));
     const card = await strip(page);
     const tiles = PROGRAMS.map((n) => card.getByRole('button', { name: n, exact: true }));
     const [terminal, desktop] = [card.getByRole('button', { name: 'Terminal', exact: true }), card.getByRole('button', { name: 'Desktop', exact: true })];

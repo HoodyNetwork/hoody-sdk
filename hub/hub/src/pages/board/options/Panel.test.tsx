@@ -31,8 +31,21 @@ const press = async (el: Element) => {
 const wait = (ms = 30) => act(async () => new Promise((r) => window.setTimeout(r, ms)));
 const dialog = () => screen.getByRole('dialog');
 const saveButton = () => within(dialog()).getByRole('button', { name: 'Save' });
-const section = (name: string) => within(dialog()).getByRole('button', { name: new RegExp('^' + name) });
+/** A section's tab (terminal, display), the folded Advanced, or the title of a section that always stands open. */
+const section = (name: string) => {
+  const d = within(dialog()), at = { name: new RegExp('^' + name) };
+  return d.queryByRole('tab', at) ?? d.queryByRole('button', at) ?? d.getByRole('heading', at);
+};
+/** Save stands there and can't act: nothing changed. */
+const saveIsOff = () => {
+  expect(saveButton()).toHaveAttribute('aria-disabled', 'true');
+  expect(within(dialog()).getByText('Nothing changed yet')).toBeInTheDocument();
+};
 const row = (id: string) => dialog().querySelector(`[data-opt="${id}"]`) as HTMLElement;
+/** A row's list, closed: the button that opens it. */
+const list = (id: string) => row(id).querySelector('button[aria-expanded]') as HTMLElement;
+/** The colors drawn beside an option's name. */
+const squares = (option: HTMLElement) => option.querySelectorAll('span[style*="background-color"]');
 const type = async (el: Element, value: string) => {
   await act(async () => {
     fireEvent.change(el, { target: { value } });
@@ -50,13 +63,12 @@ const unmountAll = () => cleanup();
 const css = readFileSync(path.join(import.meta.dirname, 'options.module.css'), 'utf8');
 
 describe('the Options drawer', () => {
-  it('names the tile, hides the idle Save footer until a change, then says Save reloads it', async () => {
+  it('names the tile, says Save reloads it, and keeps Save off with its reason until a change', async () => {
     const onSave = vi.fn();
     render(<Host program="terminal" onSave={onSave} />);
     expect(within(dialog()).getByRole('heading', { name: 'Options for terminal-2' })).toBeInTheDocument();
     expect(within(dialog()).getByText('On atlas')).toBeInTheDocument();
-    expect(within(dialog()).queryByRole('button', { name: 'Save' })).toBeNull();
-    expect(within(dialog()).queryByText('Saving reloads terminal-2.')).toBeNull();
+    saveIsOff();
     await press(section('Text'));
     await type(within(dialog()).getByRole('textbox', { name: 'Font size' }), '18');
     expect(within(dialog()).getByText('Saving reloads terminal-2.')).toBeInTheDocument();
@@ -78,11 +90,11 @@ describe('the Options drawer', () => {
     const onSave = vi.fn();
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
     render(<Host program="terminal" params={{ cursorStyle: 'bar' }} onSave={onSave} />);
-    expect(section('Cursor')).toHaveAttribute('aria-current', 'true');
-    expect(section('Text')).not.toHaveAttribute('aria-current');
+    expect(section('Cursor')).toHaveAttribute('aria-selected', 'true');
+    expect(section('Text')).toHaveAttribute('aria-selected', 'false');
     await press(section('Text'));
-    expect(section('Cursor')).not.toHaveAttribute('aria-current');
-    expect(section('Text')).toHaveAttribute('aria-current', 'true');
+    expect(section('Cursor')).toHaveAttribute('aria-selected', 'false');
+    expect(section('Text')).toHaveAttribute('aria-selected', 'true');
     const size = within(dialog()).getByRole('textbox', { name: 'Font size' });
     await act(async () => {
       fireEvent.change(size, { target: { value: '18' } });
@@ -133,24 +145,23 @@ describe('the Options drawer', () => {
     await type(page, 'docs.example.com');
     expect(within(dialog()).getByText('Start with http:// or https://')).toBeInTheDocument();
     await press(section('Session'));
-    expect(section('Side panel')).not.toHaveAttribute('aria-current');
+    expect(section('Side panel')).toHaveAttribute('aria-selected', 'false');
     expect(within(dialog()).getByText('1 to fix')).toBeInTheDocument();
-    expect(saveButton()).toHaveAttribute('aria-disabled', 'true');
     await press(saveButton());
     await wait();
     expect(onSave).not.toHaveBeenCalled();
-    expect(section('Side panel')).toHaveAttribute('aria-current', 'true');
+    expect(section('Side panel')).toHaveAttribute('aria-selected', 'true');
     expect(document.activeElement).toBe(within(dialog()).getByRole('textbox', { name: 'Page' }));
   });
 
   it('an invalid desktop Width behind a collapsed Desktop: a Save press opens Desktop and focuses Width', async () => {
     const onSave = vi.fn();
     render(<Host program="display" params={{ override_width: '1280' }} onSave={onSave} />);
-    if (section('Desktop').getAttribute('aria-expanded') !== 'true') await press(section('Desktop'));
+    if (section('Desktop').getAttribute('aria-selected') !== 'true') await press(section('Desktop'));
     expect(within(dialog()).queryByRole('textbox', { name: 'Height' })).toBeNull(); // the catalogue refuses override_height
     await type(within(dialog()).getByRole('textbox', { name: 'Width' }), '1'.repeat(2047)); // over the 2048-character value limit
-    await press(section('Desktop'));
-    expect(section('Desktop')).toHaveAttribute('aria-expanded', 'false');
+    await press(section('Quality'));
+    expect(section('Desktop')).toHaveAttribute('aria-selected', 'false');
     await press(saveButton());
     await wait();
     expect(onSave).not.toHaveBeenCalled();
@@ -163,9 +174,8 @@ describe('the Options drawer', () => {
     await press(within(dialog()).getByRole('radio', { name: 'Search' }));
     // The folder starts at /; what to search for has no start value.
     expect(within(dialog()).getByRole('textbox', { name: 'Search in' })).toHaveValue('/');
-    expect(within(dialog()).queryByText('Enter a folder to search in')).toBeNull();
+    expect(within(dialog()).queryByText('Choose a folder to search in')).toBeNull();
     expect(within(dialog()).getByText('Enter what to search for')).toBeInTheDocument();
-    expect(saveButton()).toHaveAttribute('aria-disabled', 'true');
     await press(saveButton());
     expect(onSave).not.toHaveBeenCalled();
     await act(async () => {
@@ -185,10 +195,10 @@ describe('the Options drawer', () => {
       render(<Host program="files" view="root" onSave={onSave} />);
       await press(radio('A folder'));
       expect(box('Folder')).toHaveValue('/');
-      expect(within(dialog()).queryByText('Enter a folder for this view')).toBeNull();
+      expect(within(dialog()).queryByText('Choose a folder')).toBeNull();
       await press(radio('A file'));
       expect(box('File')).toHaveValue('');
-      expect(within(dialog()).getByText('Enter a file')).toBeInTheDocument();
+      expect(within(dialog()).getByText('Choose a file')).toBeInTheDocument();
       await press(saveButton());
       expect(onSave).not.toHaveBeenCalled();
       await press(radio('A folder'));
@@ -217,7 +227,7 @@ describe('the Options drawer', () => {
       await press(radio('A folder'));
       await type(box('Folder'), '');
       expect(box('Folder')).toHaveValue('');
-      expect(within(dialog()).getByText('Enter a folder for this view')).toBeInTheDocument();
+      expect(within(dialog()).getByText('Choose a folder')).toBeInTheDocument();
       await press(saveButton());
       expect(onSave).not.toHaveBeenCalled();
     });
@@ -227,7 +237,7 @@ describe('the Options drawer', () => {
       render(<Host program="code" view="root" onSave={onSave} />);
       await press(radio('A folder'));
       expect(box('Folder')).toHaveValue('/');
-      expect(within(dialog()).queryByText('Enter a folder for this view')).toBeNull();
+      expect(within(dialog()).queryByText('Choose a folder')).toBeNull();
       await press(radio('One extension'));
       expect(box('Folder (optional)')).toHaveValue('');
       await type(box('Extension'), 'ms-python.python');
@@ -258,10 +268,10 @@ describe('the Options drawer', () => {
       expect(onSave).toHaveBeenCalledWith({ view, params });
     });
 
-    it('a tile that already holds its folder opens unchanged: Save stays hidden until a change', () => {
+    it('a tile that already holds its folder opens unchanged: Save stays off until a change', () => {
       render(<Host program="files" view="folder" params={{ path: '/srv' }} onSave={() => undefined} />);
       expect(box('Folder')).toHaveValue('/srv');
-      expect(within(dialog()).queryByRole('button', { name: 'Save' })).toBeNull();
+      saveIsOff();
     });
 
     it('a tile saved with no view opens on the start view, not a view that needs a field it never had', () => {
@@ -277,25 +287,32 @@ describe('the Options drawer', () => {
     const onSave = vi.fn();
     render(<Host program="files" view="folder" params={{ path: '/srv', sort: 'size' }} onSave={onSave} />);
     expect(within(dialog()).getByRole('radio', { name: 'A folder' })).toBeChecked();
-    await press(within(dialog()).getByRole('button', { name: 'More' }));
-    await press(screen.getByRole('menuitem', { name: 'Reset all' }));
+    await press(within(dialog()).getByRole('button', { name: 'Reset all' }));
     expect(within(dialog()).getByRole('radio', { name: 'Root folder' })).toBeChecked();
     expect(onSave).not.toHaveBeenCalled();
     await press(saveButton());
     expect(onSave).toHaveBeenCalledWith({ view: 'root', params: {} });
   });
 
+  it('Reset all is there for a changed view alone, and goes with it', async () => {
+    render(<Host program="files" view="root" onSave={() => undefined} />);
+    expect(within(dialog()).queryByRole('button', { name: 'Reset all' })).toBeNull();
+    await press(within(dialog()).getByRole('radio', { name: 'A folder' }));
+    await press(within(dialog()).getByRole('button', { name: 'Reset all' }));
+    expect(within(dialog()).getByRole('radio', { name: 'Root folder' })).toBeChecked();
+    expect(within(dialog()).queryByRole('button', { name: 'Reset all' })).toBeNull();
+  });
+
   it('Notes: a Page needs your user id and the page id; the sidebar shows by default, and Edit writes the share mode', async () => {
     const onSave = vi.fn();
     render(<Host program="notes" view="home" onSave={onSave} />);
     await press(within(dialog()).getByRole('radio', { name: 'Page' }));
-    expect(within(dialog()).getByText('Enter your user id in the notebook')).toBeInTheDocument();
-    expect(within(dialog()).getByText('Enter a page id')).toBeInTheDocument();
+    expect(within(dialog()).getByText('Choose a notebook')).toBeInTheDocument();
+    expect(within(dialog()).getByText('Choose a page')).toBeInTheDocument();
     await act(async () => {
-      fireEvent.change(within(dialog()).getByRole('textbox', { name: 'Your user id in the notebook' }), { target: { value: 'a'.repeat(24) } });
-      fireEvent.change(within(dialog()).getByRole('textbox', { name: 'Page id' }), { target: { value: 'b'.repeat(24) } });
+      fireEvent.change(within(dialog()).getByRole('textbox', { name: 'Notebook' }), { target: { value: 'a'.repeat(24) } });
+      fireEvent.change(within(dialog()).getByRole('textbox', { name: 'Page' }), { target: { value: 'b'.repeat(24) } });
     });
-    await press(section('Page parts'));
     const side = within(dialog()).getByRole('switch', { name: 'Show the notebook sidebar' });
     expect(side).toBeChecked();
     await press(side);
@@ -317,7 +334,7 @@ describe('the Options drawer', () => {
 
   it('dirty close asks first, inline', async () => {
     render(<Host program="terminal" onSave={() => undefined} />);
-    expect(section('Session')).toHaveAttribute('aria-current', 'true');
+    expect(section('Session')).toHaveAttribute('aria-selected', 'true');
     await act(async () => {
       fireEvent.change(within(dialog()).getByRole('textbox', { name: 'Start in' }), { target: { value: '/srv' } });
     });
@@ -355,7 +372,7 @@ describe('the Options drawer', () => {
 });
 
 describe('display options of the catalogue', () => {
-  const open = async (name: string) => { if (section(name).getAttribute('aria-expanded') !== 'true') await press(section(name)); };
+  const open = async (name: string) => { if (section(name).getAttribute('aria-selected') !== 'true') await press(section(name)); };
 
   it('Fine-tune writes Fixed quality', async () => {
     const onSave = vi.fn();
@@ -389,7 +406,7 @@ describe('display options of the catalogue', () => {
     const onSave = vi.fn();
     render(<Host program="display" params={{ colorScheme: 'dark' }} onSave={onSave} />);
     await open('Look');
-    expect(within(row('colorScheme')).getByRole('radiogroup', { name: 'Colour scheme' })).toHaveAccessibleDescription(/System wins over Dark appearance/);
+    expect(within(row('colorScheme')).getByRole('radiogroup', { name: 'Color scheme' })).toHaveAccessibleDescription(/System wins over Dark appearance/);
     expect(row('theme')).not.toBeNull();
     await type(within(row('font')).getByRole('textbox', { name: 'Font' }), 'Inter;x');
     expect(within(dialog()).getByText('Use letters, digits, spaces, _ and - only')).toBeInTheDocument();
@@ -433,12 +450,12 @@ describe('display options of the catalogue', () => {
     expect(onSave).toHaveBeenLastCalledWith({ params: { readonly: true } });
   });
 
-  it('a stored tile the load kept whole shows no stale-options notice and hides Save until a change', () => {
+  it('a stored tile the load kept whole shows no stale-options notice and keeps Save off until a change', () => {
     const t = parseProgramTile({ project: 'p1a2b3', computer: 'c0ffee', program: 'display', session: 1, params: { readonly: true } });
     expect(t?.dropped).toBeUndefined();
     render(<Host program="display" params={t?.params} dropped={t?.dropped} onSave={() => undefined} />);
     expect(within(dialog()).queryByText('Some saved options no longer apply and will be removed when you save.')).toBeNull();
-    expect(within(dialog()).queryByRole('button', { name: 'Save' })).toBeNull();
+    saveIsOff();
   });
 
   it.each([[false], [true]])('a display saved with printing: %j opens like any other: no notice, no Save, no Printing row', async (printing) => {
@@ -448,7 +465,7 @@ describe('display options of the catalogue', () => {
     expect(t?.dropped).toBeUndefined();
     render(<Host program="display" params={saved} dropped={t?.dropped} onSave={() => undefined} />);
     expect(within(dialog()).queryByText('Some saved options no longer apply and will be removed when you save.')).toBeNull();
-    expect(within(dialog()).queryByRole('button', { name: 'Save' })).toBeNull();
+    saveIsOff();
     await open('Sharing');
     expect(row('file_transfer')).not.toBeNull();
     expect(row('printing')).toBeNull();
@@ -483,7 +500,7 @@ describe('display options of the catalogue', () => {
 describe('the panel: help lines and the phone layout', () => {
   it('every control is described by its help line (aria-describedby)', () => {
     render(<Host program="terminal" params={{ fontSize: 22, backgroundColor: '#000000' }} onSave={() => undefined} />);
-    expect(within(dialog()).getByRole('textbox', { name: 'Font size' })).toHaveAccessibleDescription('In pixels.');
+    expect(within(dialog()).getByRole('textbox', { name: 'Font size' })).toHaveAccessibleDescription(/In pixels\.$/);
   });
 
   it('a select row and a switch row are described too', async () => {
@@ -491,7 +508,7 @@ describe('the panel: help lines and the phone layout', () => {
     expect(within(row('clipboard')).getByRole('switch')).toHaveAccessibleDescription(/Copy and paste between this device/);
     unmountAll();
     render(<Host program="terminal" params={{ theme: { foreground: '#ffeeaa' } }} onSave={() => undefined} />);
-    expect(row('theme').querySelector('button[aria-haspopup]')).toHaveAccessibleDescription(/Colours for text, background, cursor/);
+    expect(list('theme')).toHaveAccessibleDescription(/Colors for text, background, cursor/);
   });
 
   it('a bad theme JSON marks the editor invalid and ties the error to it', async () => {
@@ -518,12 +535,12 @@ describe('the panel: help lines and the phone layout', () => {
     expect(row('fontSize')).toHaveAttribute('data-sg-row');
   });
 
-  it('on a phone a switch row (no label column) keeps its control before the reset', () => {
+  it('a changed switch row has no reset of its own: the switch goes back itself, and Reset all stands in the foot', () => {
     phone();
     render(<Host program="display" params={{ clipboard: false }} onSave={() => undefined} />);
-    const sw = within(row('clipboard')).getByRole('switch');
-    const reset = within(row('clipboard')).getByRole('button', { name: 'Back to default' });
-    expect(sw.compareDocumentPosition(reset) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(row('clipboard')).getByRole('switch')).not.toBeChecked();
+    expect(within(row('clipboard')).queryByRole('button', { name: 'Back to default' })).toBeNull();
+    expect(within(dialog()).getByRole('button', { name: 'Reset all' })).toBeInTheDocument();
   });
 
   it('on a wide drawer the reset stays after the control', () => {
@@ -556,28 +573,31 @@ describe('the panel: help lines and the phone layout', () => {
     expect(within(dialog()).queryByRole('textbox', { name: 'Theme JSON' })).toBeNull();
     unmount();
     render(<Host program="terminal" params={{ theme: { foreground: '#ffeeaa' } }} onSave={() => undefined} />);
-    await press(within(dialog()).getByRole('button', { name: 'More' }));
-    await press(screen.getByRole('menuitem', { name: 'Reset all' }));
+    await press(within(dialog()).getByRole('button', { name: 'Reset all' }));
     expect(within(dialog()).queryByRole('textbox', { name: 'Theme JSON' })).toBeNull();
   });
 
-  it('number fields take the catalogue bounds: the stepper starts at the minimum, a typed value is kept in range', async () => {
+  it('number fields take the catalogue bounds: the stepper starts at the minimum, a typed value stays as typed', async () => {
     render(<Host program="terminal" params={{ lineHeight: 2 }} onSave={() => undefined} />);
     const size = within(dialog()).getByRole('textbox', { name: 'Font size' });
     await press(within(row('fontSize')).getByRole('button', { name: 'Increase' }));
     expect(size).toHaveValue('8');
     await type(size, '100');
-    expect(size).toHaveValue('72');
+    expect(size).toHaveValue('100');
   });
 
-  it('a typed out-of-range value is clamped on commit, and Save sends exactly the clamped value shown', async () => {
+  it('a typed out-of-range value stays with one line that says the range, Save sends nothing until it fits, then exactly what is shown', async () => {
     const onSave = vi.fn();
     render(<Host program="terminal" params={{ lineHeight: 2 }} onSave={onSave} />);
     const size = within(dialog()).getByRole('textbox', { name: 'Font size' });
     await type(size, '100');
-    expect(size).toHaveValue('72');
-    expect(within(row('fontSize')).queryByText(/Use 8 to 72/)).toBeNull();
-    expect(saveButton()).not.toHaveAttribute('aria-disabled', 'true');
+    expect(size).toHaveValue('100');
+    expect(within(row('fontSize')).getAllByText(/8 to 72/)).toHaveLength(1);
+    await press(saveButton());
+    expect(onSave).not.toHaveBeenCalled();
+    expect(size).toHaveValue('100');
+    await type(size, '72');
+    expect(within(row('fontSize')).queryByText(/8 to 72/)).toBeNull();
     await press(saveButton());
     expect(onSave).toHaveBeenLastCalledWith({ params: { lineHeight: 2, fontSize: 72 } });
     unmountAll();
@@ -585,7 +605,10 @@ describe('the panel: help lines and the phone layout', () => {
     render(<Host program="terminal" params={{ lineHeight: 2 }} onSave={low} />);
     const again = within(dialog()).getByRole('textbox', { name: 'Font size' });
     await type(again, '2');
-    expect(again).toHaveValue('8');
+    expect(again).toHaveValue('2');
+    await press(saveButton());
+    expect(low).not.toHaveBeenCalled();
+    await type(again, '8');
     await press(saveButton());
     expect(low).toHaveBeenLastCalledWith({ params: { lineHeight: 2, fontSize: 8 } });
   });
@@ -613,12 +636,13 @@ describe('kit props', () => {
 
   it('theme presets show their colours, font presets are drawn in their font', async () => {
     render(<Host program="terminal" params={{ fontSize: 14 }} onSave={() => undefined} />);
-    if (!row('theme')) await press(section('Colours'));
-    await press(row('theme').querySelector('button[aria-haspopup]') as Element);
+    if (!row('theme')) await press(section('Colors'));
+    await press(list('theme'));
     const dracula = screen.getByRole('option', { name: 'Dracula' });
-    expect(dracula.querySelectorAll('[aria-hidden="true"] > span')).toHaveLength(3);
+    expect(squares(dracula)).toHaveLength(3);
     await act(async () => fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' }));
-    await press(row('fontFamily').querySelector('button[aria-haspopup]') as Element);
+    if (!row('fontFamily')) await press(section('Text'));
+    await press(list('fontFamily'));
     expect(within(screen.getByRole('option', { name: 'Fira Code' })).getByText('Fira Code').style.fontFamily).toMatch(/Fira Code/);
   });
 
@@ -660,9 +684,10 @@ describe('links and defaults', () => {
 
   it('display themes show three swatch colours each; Default shows none', async () => {
     render(<Host program="display" params={{ theme: 'nord' }} onSave={() => undefined} />);
-    await press(row('theme').querySelector('button[aria-haspopup]') as Element);
-    expect(screen.getByRole('option', { name: 'Nord' }).querySelectorAll('[aria-hidden="true"] > span')).toHaveLength(3);
-    expect(screen.getByRole('option', { name: /^Default/ }).querySelector('[aria-hidden="true"] > span')).toBeNull();
+    if (!row('theme')) await press(section('Look'));
+    await press(list('theme'));
+    expect(squares(screen.getByRole('option', { name: 'Nord' }))).toHaveLength(3);
+    expect(squares(screen.getByRole('option', { name: /^Default/ }))).toHaveLength(0);
   });
 });
 
@@ -732,16 +757,17 @@ describe('dropdowns', () => {
   it('the font list: Default first, says which fonts it means, presets sorted by name, Custom last', async () => {
     render(<Host program="terminal" params={{ fontSize: 14 }} onSave={() => undefined} />);
     if (!row('fontFamily')) await press(section('Text'));
-    await press(row('fontFamily').querySelector('button[aria-haspopup]') as Element);
-    const names = screen.getAllByRole('option').map((o) => o.querySelector('span > span')?.textContent ?? '');
-    expect(names).toEqual(['Default', 'Cascadia Code', 'Consolas', 'Fira Code', 'JetBrains Mono', 'Menlo', 'Ubuntu Mono', 'Custom…']);
+    await press(list('fontFamily'));
+    const names = screen.getAllByRole('option').map((o) => o.textContent ?? '');
+    const wanted = ['Default', 'Cascadia Code', 'Consolas', 'Fira Code', 'JetBrains Mono', 'Menlo', 'Ubuntu Mono', 'Custom…'];
+    expect(names.map((n, i) => (n.startsWith(wanted[i] ?? '?') ? wanted[i] : n))).toEqual(wanted);
     expect(screen.getAllByRole('option')[0]).toHaveTextContent('The first of Consolas, Liberation Mono, Menlo or Courier this device has');
   });
 
   it('encoding options say what WebP and Auto do', async () => {
     render(<Host program="display" params={{ encoding: 'png' }} onSave={() => undefined} />);
     if (!row('encoding')) await press(section('Quality'));
-    await press(row('encoding').querySelector('button[aria-haspopup]') as Element);
+    await press(list('encoding'));
     expect(screen.getByRole('option', { name: /^WebP/ })).toHaveTextContent('Keeps text sharp.');
     expect(screen.getByRole('option', { name: /^Auto/ })).toHaveTextContent('The server chooses; busy windows may switch to video, which can look blurry.');
   });

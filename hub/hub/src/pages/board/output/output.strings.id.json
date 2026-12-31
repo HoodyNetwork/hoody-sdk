@@ -1,0 +1,11 @@
+{
+  "row": "Keluaran aplikasi",
+  "whole": "Terminal lengkap",
+  "dismiss": "Sembunyikan keluaran aplikasi",
+  "title": "Keluaran {{name}}",
+  "again": "Coba lagi",
+  "say.loading": "Membuka terminal…",
+  "say.slow": "Terminal lama terbuka.",
+  "say.failed": "Terminal tidak dapat dijangkau saat ini.",
+  "say.ended": "Terminal ini sudah ditutup. Keluarannya sudah tidak ada."
+}

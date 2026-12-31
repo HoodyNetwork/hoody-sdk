@@ -465,8 +465,10 @@
 
     // ── 2. resolve ─────────────────────────────────────────────────────────
 
-    function resolveBody(req, launchTag) {
+    // `readyOnly`: only the starter catalogue is searched. The resolver otherwise waits for every source it has.
+    function resolveBody(req, launchTag, readyOnly) {
       var body = { app: req.app.trim(), launch_tag: launchTag, launch_env: 'separate' };
+      if (readyOnly) body.source_id = ['starter'];
       var sel = req.selector || {};
       if (typeof sel.kind === 'string') body.kind = sel.kind;
       if (typeof sel.os === 'string') body.os = sel.os;
@@ -846,7 +848,14 @@
 
       var launchTag = hex(random(8));
       progress(opts, { state: 'starting', phase: 'resolve' });
-      var a = await call(RUN, 'POST', '/api/v1/run/resolve', null, resolveBody(req, launchTag));
+      var a = await call(RUN, 'POST', '/api/v1/run/resolve', null, resolveBody(req, launchTag, req.catalog === true));
+      // The catalogue alone does not have it (or has another name there): every source is asked, as for any app.
+      // A resolve starts nothing, so asking twice is safe.
+      if (req.catalog === true && a.kind === 'answer' && (errCode(a.body) === 'NO_CANDIDATES' || errCode(a.body) === 'INVALID_SELECTOR')) {
+        scrubResolveAnswer(a.body);
+        if (opts.signal && opts.signal.aborted) return fail('cancelled', { notSent: true });
+        a = await call(RUN, 'POST', '/api/v1/run/resolve', null, resolveBody(req, launchTag, false));
+      }
       if (a.kind === 'refused') return fail('access_refused', { notSent: true });
       if (a.kind !== 'answer') return fail('unreachable', { notSent: true });
       // plan() copies the values it needs; the answer is scrubbed before any path leaves this branch.
@@ -1181,8 +1190,9 @@
       }
     }
 
+    // By the container's name, never its label: the label's text can differ between Hoody deployments.
     function dockerRead(tag) {
-      return 'docker ps -a --no-trunc --filter label=hoody.run.tag=' + tag + " --format '{{json .}}'";
+      return "docker ps -a --no-trunc --filter 'name=^/?hoody-run-" + tag + "$' --format '{{json .}}'";
     }
 
     // A raw one-shot command on terminal-0 as the session user. Returns its stdout text, or null

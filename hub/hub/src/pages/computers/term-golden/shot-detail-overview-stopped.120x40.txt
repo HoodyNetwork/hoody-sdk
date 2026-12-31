@@ -10,7 +10,7 @@
  Vault                 │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
                        │  ── Open on cedar ───────────────────────────────────────────────────────────────────────────█
 On atlas ▾             │    Terminal: Start   Desktop: Start   Files: Start   Browser: Start                          █
- Programs              │    Agent: Start   Website: Start   SSH: Connect ›                                            █
+ Programs & apps       │    Agent: Start   Website: Start   SSH: Connect ›                                            █
  Schedules             │                                                                                              █
  Scripts               │                                                                                              █
  Logs                  │  ── Status and usage ─────────────────────────────────────────────────── [□ off] Show usage ─█

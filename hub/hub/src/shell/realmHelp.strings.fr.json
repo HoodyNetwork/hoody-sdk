@@ -1,0 +1,11 @@
+{
+  "title": "Qu’est-ce qu’un espace ?",
+  "own": "Une vue séparée",
+  "ownNote": "Vous n’y voyez que ses ordinateurs, ses Bots et ses secrets.",
+  "one": "Un pour le staging",
+  "oneNote": "Séparé de la production.",
+  "share": "Partager un espace",
+  "shareNote": "La personne a accès à tous ses ordinateurs, pas à vos autres espaces, votre coffre-fort ni votre portefeuille.",
+  "more": "En savoir plus",
+  "uncounted": "Ordinateurs pas encore comptés"
+}

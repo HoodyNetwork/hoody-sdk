@@ -56,6 +56,78 @@ function visits(count: number, spanMin = 58, o: { burst?: number; burstAgoMin?: 
   return rows;
 }
 
+/** An hour with one real story: an app was started again after an edit, and from then on what it asks its database for fails; a missing
+ *  file and wrong passwords go on beside it. The page's own sample. */
+function storyHour(): Row[] {
+  const rows: Row[] = [];
+  const put = (min: number, serviceName: string, method: string, url: string, status: number, durationMs: number, ip = '93.184.216.34'): void => {
+    // As the proxy writes it: a program of Hoody's has a name, a person's own website only its address with the port.
+    const own = serviceName === 'api';
+    rows.push({ id: 0, tsMs: Math.round(NOW - min * MIN), level: status >= 500 ? 'error' : 'info', status, source: 'edge', kind: 'request', ...(own ? {} : { serviceName }), method, url: own ? `https://${'6f1d'.repeat(6)}-${'a27c'.repeat(6)}-http-8000.swift-otter.computers.hoody.com${url}` : url, durationMs, traceId: hex(rows.length, 32), clientIp: ip });
+  };
+  const calm: [string, string, string][] = [
+    ['api', 'GET', '/'], ['api', 'GET', '/api/projects'], ['api', 'GET', '/assets/app.js'], ['files', 'GET', '/list'], ['api', 'POST', '/api/events'],
+    ['terminal', 'GET', '/session'], ['api', 'GET', '/api/me'], ['notes', 'GET', '/api/v1/notes/notebooks'], ['agent', 'GET', '/api/v1/agent/sessions'], ['browser', 'GET', '/tab/1/screenshot'],
+  ];
+  for (let i = 0; i < 300; i++) {
+    const [service, method, url] = calm[(i * 7 + (i >> 3)) % calm.length] as [string, string, string];
+    // A little uneven, as real visits are.
+    put(59.5 - i * 0.197 + Math.sin(i * 1.7) * 0.6, service, method, url, 200, 8 + ((i * 37) % 160), `93.184.216.${1 + ((i * 13) % 40)}`);
+  }
+  for (let i = 0; i < 38; i++) put(21.2 - i * 0.3 - (i > 20 ? 6 : 0) + Math.sin(i) * 0.1, 'api', 'POST', '/api/search', 500, 2010 + i * 9, `93.184.216.${1 + ((i * 11) % 40)}`);
+  for (let i = 0; i < 9; i++) put(20.4 - i * 2.1, 'api', 'GET', '/api/projects/42/export?token=tok_9f8e7d6c5b4a', 502, 5003 + i, `93.184.216.${3 + i}`);
+  for (let i = 0; i < 12; i++) put(57 - i * 4.7, 'api', 'GET', '/favicon.ico', 404, 3, `93.184.216.${1 + i}`);
+  for (let i = 0; i < 7; i++) put(38.5 - i * 0.4, 'api', 'POST', '/login', 401, 41 + i, '203.0.113.77');
+  for (let i = 0; i < 3; i++) put(9 - i * 2.2, 'files', 'GET', '/download/build.zip', 404, 12, '93.184.216.9');
+  const kept = rows.filter((r) => r.tsMs < NOW);
+  kept.sort((a, b) => a.tsMs - b.tsMs).forEach((r, i) => { r.id = i + 1; });
+  return kept;
+}
+
+/** The day of the web addresses that open the port of `web`, before the story's hour: calm calls, a picture that is missing and a page that
+ *  failed for a while. The proxy writes the host the visitor used. */
+function addressDay(): Row[] {
+  const calls: [string, string, number, number][] = [['GET', '/', 200, 46], ['GET', '/style.css', 200, 6], ['GET', '/december', 200, 58], ['GET', '/feed.xml', 200, 21], ['GET', '/images/cover.png', 404, 4], ['GET', '/november', 200, 61], ['POST', '/subscribe', 200, 180]];
+  return Array.from({ length: 56 }, (_, i): Row => {
+    const failed = i > 35 && i < 39;
+    const [method, path, status, ms] = failed ? ['GET', '/december', 502, 5004] as const : calls[(i * 5 + (i >> 2)) % calls.length] as [string, string, number, number];
+    const host = i % 9 === 4 ? 'www.ada.dev' : 'release-notes.link.example';
+    return {
+      id: 0, tsMs: Math.round(NOW - (22.5 * 60 - i * 22.6 +Math.sin(i * 1.7) * 5) * MIN), level: failed ? 'error' : 'info', status, source: 'edge', kind: 'request', method, url: `https://${host}${path}`,
+      durationMs: ms + ((i * 37) % 24), traceId: hex(5000 + i, 32), clientIp: `93.184.216.${1 + ((i * 13) % 40)}`,
+    };
+  });
+}
+
+/** An afternoon at an app on a laptop, shared through a tunnel (Tunnels, port 5173): the calls to the computer's own address of that port. */
+function sharedPort(): Row[] {
+  const calls: [string, number][] = [['/', 34], ['/src/main.tsx', 12], ['/src/App.tsx', 9], ['/src/styles.css', 7], ['/api/draft', 88]];
+  return Array.from({ length: 20 }, (_, i): Row => {
+    const [path, ms] = calls[i % calls.length] as [string, number];
+    return {
+      id: 0, tsMs: Math.round(NOW - (380 - i * 11) * MIN), level: 'info', status: 200, source: 'edge', kind: 'request', method: 'GET', url: `https://${'6f1d'.repeat(6)}-${'a27c'.repeat(6)}-http-5173.swift-otter.computers.hoody.com${path}`,
+      durationMs: ms + ((i * 7) % 11), traceId: hex(7000 + i, 32), clientIp: '93.184.216.34',
+    };
+  });
+}
+
+/** A day of calls to one Bot's web address, under the id its link has on the Bots page (bots/fixtures.ts linkId): "chief", by a program with a key. */
+function chiefCalls(): Row[] {
+  return Array.from({ length: 24 }, (_, i): Row => {
+    const failed = i === 15 || i === 16;
+    return {
+      id: 0, tsMs: Math.round(NOW - (22 * 60 - i * 55) * MIN), level: failed ? 'error' : 'info', status: failed ? 502 : 200, source: 'edge', kind: 'request', serviceName: 'bots', method: i % 6 ? 'POST' : 'GET',
+      url: i % 6 ? '/v1/chat/completions' : '/v1/models', durationMs: i % 6 ? 1400 + ((i * 371) % 2600) : 38, traceId: hex(9000 + i, 32), clientIp: '93.184.216.34',
+      data: { bot_label: 'chief-my-app-bot', bot_door: 'openai', bot_exposure: 'bu_636869656600000000000000', bot_caller_name: 'my-app chat', bot_result: failed ? 'failed' : 'ok' },
+    };
+  });
+}
+
+/** The story's changes: the restart just before the failures, and two calm ones. */
+const storyChanges = ([[22, 'program.restarted'], [44, 'ssh_key.replaced'], [52, 'computer.started']] as const).map(([min, event_type], i) => ({
+  id: `chg${i + 21}`, created_at: new Date(NOW - min * MIN).toISOString(), event_type, resource_type: 'computer', resource_id: atlas.name,
+}));
+
 /** A healthy computer's hour with the Hub open: visits that went well, and three minutes ago the refusals Hoody's own programs gave
  *  their callers (a deleted note, comments not there yet) and visits whose caller left (499). None is a problem (rules.ts answered). */
 function refusals(): Row[] {
@@ -121,28 +193,80 @@ const helper = Array.from({ length: 24 }, (_, i) => ({
 }));
 
 const programs = [
-  { id: 1, name: 'web', port_range: undefined },
+  { id: 1, name: 'web', port_range: undefined, ready_port: 3000 },
   { id: 2, name: 'api', port_range: { start: 8000, end: 8003 } },
   { id: 3, name: 'worker', port_range: undefined },
-  { id: 4, name: 'hoody-terminal', port_range: undefined, hoody_kit: true },
-  { id: 5, name: 'hoody-exec', port_range: undefined, hoody_kit: true },
+  // The Programs page's sample programs, with their numbers: a program's log opened from there is that program's.
+  { id: 4, name: 'nightly-sync', port_range: undefined },
+  { id: 5, name: 'backup', port_range: undefined },
+  { id: 6, name: 'docs-preview', port_range: undefined },
+  { id: 7, name: 'report-builder', port_range: undefined },
+  { id: 8, name: 'legacy-cron', port_range: undefined },
+  { id: 9, name: 'mystery', port_range: undefined },
+  { id: 10, name: 'cron-sync', port_range: undefined },
+  { id: 100, name: 'hoody-agent', port_range: undefined, hoody_kit: true },
+  { id: 101, name: 'hoody-terminal', port_range: undefined, hoody_kit: true },
+  { id: 106, name: 'hoody-files', port_range: undefined, hoody_kit: true },
+  { id: 120, name: 'hoody-exec', port_range: undefined, hoody_kit: true },
 ];
+const endOf = (minutes: number, exit_code: number, failure?: string) => ({ final: true, exit_code, ended_at: NOW - minutes * MIN, ...(failure ? { failure } : {}) });
+const STANDS: Record<number, object> = {
+  3: { status: 'fatal', last_result: endOf(15, 1, 'launch_failed') },
+  4: { status: 'exited', last_result: endOf(120, 2) },
+  5: { status: 'exited', last_result: endOf(500, 0) },
+  6: { status: 'stopped' }, 7: { status: 'stopped' }, 8: { status: 'stopped', enabled: false }, 9: { status: 'unknown', states_known: false }, 10: { status: 'stopped' },
+  120: { status: 'fatal', last_result: endOf(5, 1) },
+};
+const programsOverview = { programs: programs.map((p) => ({ states_known: true, hoody_kit: false, instances: [], status: 'running', ...p, ...STANDS[p.id] })) };
 const programLogs: Record<string, string> = {
   '1:stdout': Array.from({ length: 60 }, (_, i) => `[${new Date(NOW - (60 - i) * 30_000).toISOString().slice(11, 19)}] GET /health 200 ${3 + (i % 5)}ms`).join('\n'),
   '1:stderr': 'warning: deprecated option "legacy_cache" ignored\nwarning: slow query (1.2 s)\n',
   '2:stdout': Array.from({ length: 40 }, (_, i) => `request ${i + 1} handled in ${10 + i} ms`).join('\n'),
-  '2:stderr': '',
+  '2:stderr': 'error: DATABASE_URL is empty after the restart\nerror: POST /api/search: could not reach the database at 127.0.0.1:5432\nerror: GET /api/projects/42/export: could not reach the database at 127.0.0.1:5432\n',
   '3:stdout': 'worker started\nwaiting for jobs\n',
   '3:stderr': Array.from({ length: 12 }, (_, i) => `error: job ${i + 40} failed: connection refused`).join('\n'),
-  '4:stdout': 'terminal server listening\n',
-  '4:stderr': '',
-  '5:stdout': 'exec server listening\n',
+  '4:stdout': 'nightly-sync started\nreading 1,204 records from the api\nwriting to the archive\n',
+  '4:stderr': 'warning: 3 records without a date, skipped\nerror: archive.db is locked by another process\nerror: could not write 1,201 records after 5 tries\nnightly-sync stopped with exit code 2\n',
+  '5:stdout': 'backup started\n412 files copied\nbackup finished\n',
   '5:stderr': '',
+  '6:stdout': 'building docs\npreview ready on port 4000\nstopped\n',
+  '6:stderr': '',
+  '7:stdout': 'waiting for the first report\n',
+  '7:stderr': '',
+  '8:stdout': 'legacy-cron: 4 jobs loaded\n',
+  '8:stderr': 'warning: this program is switched off\n',
+  '9:stdout': 'starting\n',
+  '9:stderr': '',
+  '10:stdout': 'cron-sync started\n4 schedules read\nstopped\n',
+  '10:stderr': '',
+  '100:stdout': 'agent server listening\n',
+  '100:stderr': '',
+  '101:stdout': 'terminal server listening\n',
+  '101:stderr': '',
+  '106:stdout': 'files server listening\n',
+  '106:stderr': '',
+  '120:stdout': 'exec server starting\n',
+  '120:stderr': 'error: the address is already in use\nexec server stopped with exit code 1\n',
 };
 const runs = {
   'deploy-site.sh': Array.from({ length: 14 }, (_, i) => ({
     executionId: `run${String(i + 1).padStart(4, '0')}`, receivedAt: new Date(NOW - (12 + i * 41) * MIN).toISOString(), method: 'POST', path: 'deploy-site.sh', status: i % 5 === 1 ? 500 : 200,
     durationMs: 4200 + i * 310, outcome: i % 5 === 1 ? 'failed' : 'ok', error: i % 5 === 1 ? 'exit status 2' : undefined,
+  })),
+  // The Schedules page's sample scripts: the log opened from a schedule is that script's.
+  'nightly-digest.ts': [{ executionId: 'dig0001', receivedAt: new Date(NOW - 180 * MIN).toISOString(), method: 'GET', path: 'nightly-digest.ts', status: 200, durationMs: 12_000, outcome: 'ok', error: undefined }],
+  'queue-drain.ts': Array.from({ length: 48 }, (_, i) => ({
+    executionId: `drn${String(i + 1).padStart(4, '0')}`, receivedAt: new Date(NOW - (6 + i * 10) * MIN).toISOString(), method: 'GET', path: 'queue-drain.ts', status: i === 0 ? 500 : 200,
+    durationMs: 8000 + ((i * 370) % 900), outcome: i === 0 ? 'failed' : 'ok', error: i === 0 ? 'exit status 1' : undefined,
+  })),
+  // The Scripts page's sample scripts: the calls of a day.
+  'daily-digest.ts': Array.from({ length: 30 }, (_, i) => ({
+    executionId: `day${String(i + 1).padStart(4, '0')}`, receivedAt: new Date(NOW - (22 + i * 46) * MIN).toISOString(), method: 'GET', path: 'daily-digest.ts', status: 200,
+    durationMs: 2100 + ((i * 430) % 1300), outcome: 'ok', error: undefined,
+  })),
+  'builds/[id].ts': Array.from({ length: 60 }, (_, i) => ({
+    executionId: `bld${String(i + 1).padStart(4, '0')}`, receivedAt: new Date(NOW - (2 + i * 23) * MIN).toISOString(), method: 'GET', path: 'builds/[id].ts', status: i % 21 === 0 ? 500 : 200,
+    durationMs: 120 + ((i * 37) % 210), outcome: i % 21 === 0 ? 'failed' : 'ok', error: i % 21 === 0 ? 'the build service did not answer' : undefined,
   })),
 };
 const runOutput = Object.fromEntries(runs['deploy-site.sh'].map((r, i) => [r.executionId, {
@@ -179,7 +303,7 @@ const providerRules: FixtureRule[] = [
     { id: 'hoody-ai', prefix: 'hoody-ai/', display_name: 'Hoody AI', status: st('ready') },
     { id: 'openai', prefix: 'openai/', display_name: 'OpenAI', status: st('needs_key') },
   ] })),
-  reply(providers.providerRoutes.models, (req: FixtureRequest) => answers.ok({ models: req.query.ready === 'true' ? [{ spec: FREE }] : models.items.map((m) => ({ spec: m.spec, display_name: m.display_name })) })),
+  reply(providers.providerRoutes.models, (req: FixtureRequest) => answers.ok({ models: req.query.ready === 'true' ? models.items.filter((m) => m.spec === FREE).map((m) => ({ spec: m.spec, display_name: m.display_name })) : models.items.map((m) => ({ spec: m.spec, display_name: m.display_name })) })),
 ];
 
 /**
@@ -208,7 +332,7 @@ const models7k: { readonly items: Model7k[] } = {
 
 function world(kit: Row[], extra: Partial<World> = {}): World {
   return {
-    kit, changes, account, helper, programs, programLogs, runs, runOutput, models, agents: { items: [{ name: 'general', is_configured_default: true }] }, complete: answer,
+    kit, changes, account, helper, programs, programsOverview, programLogs, runs, runOutput, models, agents: { items: [{ name: 'general', is_configured_default: true }] }, complete: answer,
     helperExport: '', delayMs: 120, ...extra,
   };
 }
@@ -219,8 +343,11 @@ const state = (w: World, computer: unknown = running, rules: FixtureRule[] = pro
 const atlasIs = (status: string): FixtureRule => reply(containersRoute, answers.ok({ data: { computers: W.computers.map((c) => (c.name === 'atlas' ? { ...c, status } : c)) } }));
 
 export default defineFixtures({
-  default: 'many',
+  default: 'story',
   states: {
+    // Line 300 is opened by its number in tests and pictures: it has to stay among the newest 200, the first page read.
+    story: state(world(merged([...addressDay(), ...sharedPort(), ...chiefCalls(), ...storyHour()]), { changes: storyChanges, liveEveryMs: 2500, liveMax: 40 })),
+    tenThousand: state(world(merged(visits(10_000, 58, { burst: 60 })), { delayMs: 30 })),
     many: state(world(many)),
     quiet: state(world(merged(visits(40)))),
     refusals: state(world(refusals(), { changes: [] })),

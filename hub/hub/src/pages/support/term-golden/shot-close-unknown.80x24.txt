@@ -3,7 +3,7 @@
  Invoice shows the wrong country                                            [⋯]
  Billing ◷ Waiting for support
  │ ◷ This ticket may have closed
- │   Still open when checked at 09:00 AM: the close may still land, or a reply
+ │   Still open when checked at 9:00 AM: the close may still land, or a reply
  │   opened it again.
  │   Check again only reads the ticket.
  │   ▸ Details

@@ -29,7 +29,10 @@
 //     would be dark on dark. Program frames keep the program ground.
 import { noteComputerOpened } from '@core';
 import { ProgramDoor } from '@kit';
+// reason: only the kit's look folder hands out the colors a framed program takes; Notes reads them from there too.
+import { useFrameLook } from '@kit/look';
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
+import { useHubScheme } from './scheme';
 import s from './board.module.css';
 
 export const FRAME_ALLOW = 'clipboard-read; clipboard-write; fullscreen; microphone; autoplay';
@@ -63,6 +66,10 @@ export interface FrameHandle {
 
 const originOf = (u: string): string => {
   try { return new URL(u).origin; } catch { return ''; }
+};
+
+const hearsScheme = (u: string): boolean => {
+  try { const q = new URL(u).searchParams; return q.has('embedderOrigin') && !q.has('colorScheme'); } catch { return false; }
 };
 
 /** The frame, once the browser can open its address (kit ProgramDoor). */
@@ -115,6 +122,19 @@ const FrameBody = forwardRef<FrameHandle, FrameProps>(function FrameBody({ src, 
       cb.current.register(null, '');
     };
   }, [src, foreign]);
+
+  // Files and SQLite take the Hub's light or dark by message (their address names this page as the one they may hear:
+  // embedderOrigin), so a change never loads them again. A scheme the person set for the tile stands in the address and stays.
+  const scheme = useHubScheme();
+  const look = useFrameLook();
+  useEffect(() => {
+    const node = el.current;
+    if (foreign || !node || !hearsScheme(src)) return;
+    const tell = () => node.contentWindow?.postMessage({ type: 'hoody-theme-update', colorScheme: scheme, look }, originOf(src));
+    if (seen.current?.loaded === src) tell();
+    node.addEventListener('load', tell);
+    return () => node.removeEventListener('load', tell);
+  }, [src, foreign, scheme, look]);
 
   // Only the active tile's frame is a tab stop: tabIndex on the iframe is that rule, not a widget.
   // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex

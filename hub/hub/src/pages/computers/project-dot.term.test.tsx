@@ -34,7 +34,7 @@ for (const [cols, rows] of [[80, 24], [120, 40]] as const) {
   test(`${cols}x${rows}: every project row starts with its colour swatch`, async () => {
     s = await renderPage({ page: 'computers', path: '/computers/projects', cols, rows });
     const lines = (await s.settle()).split('\n');
-    for (const name of ['Acme storefront', 'Experiments', 'Home base']) {
+    for (const name of ['Acme staging', 'Experiments', 'Home base']) {
       const row = lines.find((l) => l.includes(name) && !l.includes('computers ›')) ?? '';
       expect(row).toMatch(new RegExp(`█\\s{1,2}${name}`));
     }

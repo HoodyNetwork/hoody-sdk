@@ -1,6 +1,7 @@
 // Home widget "Your computer": the selected computer at a glance, with its five programs one click away.
-import { computerBeingMade, computerLifecycle, computersPage, reachOf, useChangesVersion } from '@core';
-import { ComputerReads, Button, EmptyState, ErrorState, OutcomeBanner, PageLinkTo, Row, RowNote, Skeleton, StatusPill, UnreachableState, compactFootprint, openOutside, useCardFootprint, usePageLink, useStrings, type IconName, type OutcomeKind } from '@kit';
+import { computerBeingMade, computerLifecycle, computersPage, hostEnv, reachOf, useChangesVersion } from '@core';
+import { ComputerLink, ComputerReads, Button, EmptyState, ErrorState, OutcomeBanner, PageLinkTo, Row, RowNote, ShutOutBand, Skeleton, StatusPill, UnreachableState, compactFootprint, openOutside, useCardFootprint, usePageLink, useShutOut, useStrings, type IconName, type OutcomeKind } from '@kit';
+import { Lamp } from '@kit/chat/Lamp';
 import { useEffect, useMemo, useState } from 'react';
 import { forgetCpuReads, subjectOf, useBotsHere, useCurrentComputerId, usePrograms } from './data';
 import { PROGRAMS, PROGRAM_ATTENTION, bucket, uptimeParts, type ProgramLink } from './logic';
@@ -11,7 +12,7 @@ import { computerKey, forgetComputer } from './parts/desktopSlots';
 import { FactSep } from './parts/FactSep';
 import { Held } from './parts/Held';
 import { ProgramStrip } from './parts/ProgramStrip';
-import { dismissShownLifecycle, lifecycleElsewhere, lifecycleHeldOf } from './parts/ops';
+import { dismissShownLifecycle, lifecycleElsewhere, lifecycleHeldOf, useWaking } from './parts/ops';
 import { asUnknown, useShownRealm } from './parts/runner';
 import { links } from './links';
 import { links as botsLinks } from '../bots/links';
@@ -48,6 +49,8 @@ export default function YourComputer() {
   // with a link here, and the widget shows the Computers page's (or Board's, Bots') read-only with a link there.
   const lifecycle = computerLifecycle.use({ page: 'home' });
   const bots = useBotsHere();
+  // The access rules keep this Hub out: no program is offered.
+  const shut = useShutOut(currentId ?? undefined);
   // The hold shown is the one Dismiss frees (lifecycleHeldOf, its token), the same one Computers shows.
   const realm = useShownRealm();
   const version = useChangesVersion();
@@ -58,6 +61,7 @@ export default function YourComputer() {
   // switch the next computer shows neither its busy Start nor its banner, and its late answer lands only there.
   const [sentAt, setSentAt] = useState<{ id: string; busy: boolean; outcome?: OutcomeKind } | null>(null);
   const sent = sentAt && sentAt.id === currentId ? sentAt : { busy: false, outcome: undefined };
+  const waking = useWaking({ id: c?.id ?? '', status: String(c?.status ?? '') });
   const settle = (id: string, next: { busy: boolean; outcome?: OutcomeKind } | null) =>
     setSentAt((cur) => (cur?.id === id ? (next ? { id, ...next } : null) : cur));
 
@@ -92,16 +96,17 @@ export default function YourComputer() {
       size="sm"
       variant="primary"
       icon="play"
-      busy={sent.busy}
+      busy={sent.busy || waking.waits}
       onPress={() => {
-        if (sent.busy || sent.outcome === 'pending' || held) return;
+        if (sent.busy || waking.waits || sent.outcome === 'pending' || held) return;
         const id = c.id;
         setSentAt({ id, busy: true });
+        const answered = waking.sending(start);
         void lifecycle
           .run({ id, op: start })
           .then((r) => asUnknown({ outcome: r.outcome as OutcomeKind, code: r.error?.code ?? undefined }).outcome)
           .catch(() => 'pending' as OutcomeKind)
-          .then((outcome) => settle(id, outcome === 'done' ? null : { busy: false, outcome }));
+          .then((outcome) => { answered(outcome === 'done'); settle(id, outcome === 'done' ? null : { busy: false, outcome }); });
       }}
     >
       {t(`menu.${start}`)}
@@ -124,12 +129,12 @@ export default function YourComputer() {
   // The compact form (a theme's xs or s footprint) keeps the computer and its state, then its main action: Start (or
   // Resume) when it is stopped, its programs when it runs (xs: Terminal alone; s: each program, one line). It leaves out
   // the server and uptime facts, the launch strip and the foot. Without a footprint the card is drawn as it always was.
-  const launch: readonly ProgramLink[] = compact && running ? (footprint === 'xs' ? ['terminal'] : PROGRAMS) : [];
+  const launch: readonly ProgramLink[] = compact && running && !shut ? (footprint === 'xs' ? ['terminal'] : PROGRAMS) : [];
 
   return (
     <div className={s.widget} data-compact={compact ? footprint : undefined}>
       <Row wrap gap={2}>
-        <strong>{c.name}</strong>
+        <strong><ComputerLink name={c.name} id={c.id} variant="quiet" dots={false} /></strong>
         <StatePill computer={c} />
         {/* FactSep draws nothing on the web (the row's gap and the facts' own shapes set them apart) and a middle dot
             in a terminal, where they are plain words in a row. */}
@@ -140,6 +145,9 @@ export default function YourComputer() {
       {banner}
       {noKit ? (
         <RowNote>{t('widget.noKit')}</RowNote>
+      ) : running && shut ? (
+        // In place of the programs: why none is offered, with the way on.
+        <ShutOutBand size="table" computer={c.id} />
       ) : compact ? (
         launch.length > 0 && (
           <Row wrap gap={2}>
@@ -158,12 +166,15 @@ export default function YourComputer() {
         <ProgramStrip computer={c} running={running} />
       )}
       {compact ? null : <div className={s.widgetFoot} data-card-foot="">
-        {noKit && b !== 'starting' ? null : running && programs.data ? (
+        {(noKit && b !== 'starting') || (running && shut) ? null : running && programs.data ? (
           // The link is the words; the pill beside it is a status of its own, not part of the link's underline. With no
           // Programs page to link to, neither shows (the pill would stand alone, with nothing to open).
           programsPage ? <span className={s.footLink}>
             <PageLinkTo page="programs" href={programsLinks.list} variant="inline">{t('widget.programs', { count: up })}</PageLinkTo>
-            {attention ? <StatusPill tone="warn">{t('widget.attention', { count: attention })}</StatusPill> : null}
+            {/* A terminal has no lamp: the pill's own warning mark stands there. */}
+            {attention ? hostEnv().browserPage
+              ? <StatusPill plain><Lamp state="needs" /> {t('widget.attention', { count: attention })}</StatusPill>
+              : <StatusPill tone="warn">{t('widget.attention', { count: attention })}</StatusPill> : null}
           </span> : null
         ) : !running ? (
           // Still starting (or being made): nothing to start, so it says it is on its way, never "Start …".

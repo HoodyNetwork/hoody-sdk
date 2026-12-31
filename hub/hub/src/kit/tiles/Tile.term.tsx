@@ -20,7 +20,7 @@ import { Meter, Sparkline, WidgetList, WidgetRow } from '../widgets/Widgets';
 import { shownOf } from './example.read';
 import { Missing } from './Missing';
 import { ownOf, pageOf, type Body, type Cell, type ComputerLine } from './tile.read';
-import { buttonLines, cellTime, changeWords, footWords, lateWords, levelWords, rowNeed, shareWords, STATE_TONE, stateSays, troubleWords, useTileStrings, type OnTileAct, type TileT } from './tile.words';
+import { buttonLines, cellTime, changeWords, footWords, lateWords, levelWords, rowNeed, shareWords, STATE_TONE, stateSays, troubleWords, useTileStrings, valueForm, type OnTileAct, type TileT } from './tile.words';
 
 export type { TileAct, TileProps, TileSources } from './Tile';
 
@@ -45,7 +45,7 @@ function BodyOf({ body, title, asTable, onAct, waitsFor }: { body: Body; title: 
       const line = body.line?.filter((v): v is number => v !== null) ?? [];
       return (
         <Box dir="column" shrink={0}>
-          <Text colour={body.look ? 'warn' : 'ink'} bold>{body.look ? `${TONE_MARK.warn} ` : ''}{figure(body.v, body.form)}</Text>
+          <Text colour={body.look ? 'warn' : 'ink'} bold>{body.look ? `${TONE_MARK.warn} ` : ''}{figure(body.v, valueForm(body))}</Text>
           {body.change && <Text colour={colour}>{body.change.by > 0 ? '▲ ' : body.change.by < 0 ? '▼ ' : ''}{changeWords(t, body)}</Text>}
           {line.length > 1 && <Sparkline points={line} label={t('line', { title })} />}
         </Box>
@@ -53,11 +53,11 @@ function BodyOf({ body, title, asTable, onAct, waitsFor }: { body: Body; title: 
     }
     case 'meter': {
       const most = figureInFull(body.most, body.form);
-      const value = figureInFull(body.v, body.form);
+      const value = figureInFull(body.v, valueForm(body));
       const share = shareWords(t, body);
       return (
         <Box dir="column" shrink={0}>
-          <Text><Text colour="ink" bold>{figure(body.v, body.form)}</Text>{body.form.as !== 'percent' && <Text colour="muted"> {t('meter.of', { most })}</Text>}</Text>
+          <Text><Text colour="ink" bold>{figure(body.v, valueForm(body))}</Text>{body.form.as !== 'percent' && <Text colour="muted"> {t('meter.of', { most })}</Text>}</Text>
           <Meter value={body.pct} tone={body.tone} size="fill" label={t('meter.label', { title, value, most })} words={levelWords(t, body)} />
           {share !== '' && <Text colour={body.tone === 'neutral' ? 'muted' : body.tone}>{body.tone === 'neutral' ? '' : `${TONE_MARK[body.tone]} `}{share}</Text>}
         </Box>

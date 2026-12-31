@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Billing                                                       [⋯]   Add funds
+ Manage your servers, check your balance and track AI usage.
+  Wallet & usage   Plans   Bare metal   Documents
+ ━━━━━━━━━━━━━━━━──────────────────────────────────────────────────────────────
+                                                                              █
+   ▪ Available balance                     ◷ Next renewals and end dates      █
+                                           Manage servers and renewals        █
+   ✗ Couldn't read your balances.                                             █
+     No answer from the server.            ▪ Tokyo Workshop
+     Check your connection, then try       Rental ends Nov 14, 2026
+     again.
+     [Try again]                           ▪ Swift Otter
+     ▸ Details                             Renews Nov 22, 2026     $10.00/mo
+
+   Review AI usage Your reservations
+
+
+
+ Your servers                                           How to cancel a server
+
+ / Search               Filters ▾                       5 servers  [↻ Refresh]
+   DE Bright Lynx                           ● Unpaid                         ⋯
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

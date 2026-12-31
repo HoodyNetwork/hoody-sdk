@@ -10,7 +10,7 @@
  Vault                 │
                        │  support-desk
 On atlas ▾             │    Its helpers may work as this agent.
- Programs              │
+ Programs & apps       │
  Schedules             │  ── Model and thinking ───────────────────────────────────────────────────────────────────────
  Scripts               │
  Logs                  │  Model                                        The chat's model                 [Change model]

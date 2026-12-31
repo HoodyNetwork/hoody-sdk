@@ -1,0 +1,269 @@
+/* CountTiles (data/CountTiles.tsx). The tiles of a row are as high as the one with the most lines. */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(var(--tiles), minmax(0, 1fr));
+  gap: var(--sp-2);
+  margin: 0;
+}
+
+.tiles > *,
+.tiles dd {
+  display: grid;
+  min-inline-size: 0;
+  margin: 0;
+}
+
+/* Keep Button's height and touch floor. The count already supplies most of a one-line button's height. */
+.tiles .press.press {
+  --plate: var(--hx-hover);
+  --plate-line: transparent;
+
+  justify-content: flex-start;
+  padding: var(--sp-px) var(--sp-4);
+  box-shadow: none;
+  text-align: start;
+}
+
+.tiles .press.press[data-hovered] {
+  --plate: var(--hx-selected);
+}
+
+/* stylelint-disable selector-attribute-quotes -- Pure kit selectors use unquoted identifiers. */
+.tiles .press.press[aria-pressed=true] {
+  --plate: var(--hx-tog-thumb);
+  --plate-line: var(--hx-tog-on-line);
+
+  box-shadow: var(--sh-control);
+}
+
+.tiles .press.press[data-pressed] {
+  --plate: var(--hx-selected);
+}
+
+.tiles .press.press[data-focus-visible] {
+  box-shadow: var(--focus-ring);
+}
+
+/* The note moves below first, then the words if their longest word no longer fits beside the count. */
+.face {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--sp-2);
+  min-block-size: var(--sp-7);
+  min-inline-size: 0;
+  overflow-wrap: normal;
+  white-space: normal;
+}
+
+/* The number itself identifies the counter. */
+.face > svg {
+  display: none;
+}
+
+.count {
+  flex: none;
+  color: var(--hx-ink);
+  font: var(--t-stat);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--tracking-title);
+  white-space: nowrap;
+}
+
+.words {
+  flex: 1 1 min-content;
+  max-inline-size: max-content;
+  color: var(--hx-muted);
+  font: var(--t-body);
+}
+
+.press[aria-pressed=true] .words {
+  color: var(--hx-ink);
+}
+
+/* Without this, Korean breaks between any two syllables. */
+.face:lang(ko) {
+  word-break: keep-all;
+}
+
+.note {
+  /* Leave the room formerly taken by the icon at the end so longer notes still wrap as a unit. */
+  margin-inline-end: var(--sp-5);
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+@container content (width < 960px) {
+  .note {
+    display: none;
+  }
+
+  .tiles .press.press {
+    padding-inline: var(--sp-3);
+  }
+}
+
+@media (forced-colors: active) {
+  .press[aria-pressed=true] .words {
+    text-decoration: underline;
+  }
+}
+
+/* The definition list and its buttons retain their accessible names and press states. */
+:root[data-hx-look=studio] .tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--list-part-gap);
+  border-block-end: var(--bw) solid var(--hx-line);
+}
+
+:root[data-hx-look=studio] .tiles > * {
+  max-inline-size: 100%;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+:root[data-hx-look=studio] .tiles .press.press {
+  min-block-size: max(var(--section-row-h), var(--touch-min));
+  min-inline-size: max(var(--section-row-h), var(--touch-min));
+  padding: 0 var(--sp-1);
+  border: 0;
+  border-block-end: var(--bw-2) solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--hx-muted);
+  box-shadow: none;
+}
+
+:root[data-hx-look=studio] .tiles .press.press[data-hovered] {
+  color: var(--hx-ink);
+}
+
+:root[data-hx-look=studio] .tiles .press.press[aria-pressed=true] {
+  border-block-end-color: var(--hx-ink);
+  color: var(--hx-ink);
+}
+
+:root[data-hx-look=studio] .tiles .press.press[data-focus-visible] {
+  box-shadow: var(--focus-ring-inset);
+}
+
+:root[data-hx-look=studio] .face {
+  min-block-size: 0;
+  gap: 0 var(--sp-1);
+  overflow-wrap: anywhere;
+}
+
+:root[data-hx-look=studio] .face :is(.words, .count) {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  color: inherit;
+  font: var(--t-list-counter);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: normal;
+  white-space: normal;
+}
+
+:root[data-hx-look=studio] .words {
+  order: -1;
+}
+
+:root[data-hx-look=studio] .note {
+  margin-inline-end: 0;
+}
+
+/* An inactive timeline (everything fits) leaves both lengths at zero. Inline scroll progress
+   starts at the reading edge, so only the direction of the gradient changes in RTL. */
+@property --tiles-start {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --tiles-end {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes tile-edges {
+  0% {
+    --tiles-start: 0px;
+    --tiles-end: var(--sp-7);
+  }
+
+  3%,
+  97% {
+    --tiles-start: var(--sp-7);
+    --tiles-end: var(--sp-7);
+  }
+
+  100% {
+    --tiles-start: var(--sp-7);
+    --tiles-end: 0px;
+  }
+}
+
+@container content (width < 760px) {
+  :root .tiles,
+  :root[data-hx-look=studio] .tiles {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: var(--sp-1);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .tiles > * {
+    flex: none;
+  }
+
+  .tiles .face {
+    flex-wrap: nowrap;
+    white-space: nowrap;
+  }
+
+  :root[data-hx-look=studio] .face :is(.words, .count) {
+    white-space: nowrap;
+  }
+
+  @supports (animation-timeline: scroll(self inline)) {
+    .tiles {
+      --tiles-direction: 90deg;
+
+      animation: tile-edges linear both;
+      animation-timeline: scroll(self inline);
+      mask-image: linear-gradient(var(--tiles-direction), transparent, var(--hx-ink) var(--tiles-start), var(--hx-ink) calc(100% - var(--tiles-end)), transparent);
+    }
+
+    .tiles:dir(rtl) {
+      --tiles-direction: 270deg;
+    }
+  }
+}
+
+@media (forced-colors: active) {
+  :root .tiles,
+  :root[data-hx-look=studio] .tiles {
+    display: flex;
+    flex-wrap: wrap;
+    overflow: visible;
+    animation: none;
+    mask-image: none;
+  }
+
+  .tiles > * {
+    max-inline-size: 100%;
+  }
+
+  .tiles .face,
+  :root[data-hx-look=studio] .face :is(.words, .count) {
+    flex-wrap: wrap;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  :root[data-hx-look=studio] .tiles .press.press[data-focus-visible] {
+    outline: var(--bw-2) solid Highlight;
+    outline-offset: calc(-1 * var(--bw-2));
+  }
+}

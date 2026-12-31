@@ -17,7 +17,7 @@ import { freeTierRoute } from '@core';
 // whose outcome is unknown is never resent under a new key (Check again only reads; a buy, pay, upgrade, reserve or
 // top-up is resent with the same key only after the person confirms "Send the same request again"; a rent, which has
 // none, is only read), and the key store is written and read back before the send.
-import { capture, commerce, useCore, commerceRules, coreSource, defineRoute, errorInfo, heldChanges, listingRules, noteDecisionsUsed, queryClient, sourceReads, useChangesVersion, type ErrorInfo, pageFixtures } from '@core';
+import { capture, commerce, useCore, commerceRules, coreSource, defineRoute, errorInfo, finishPaid, heldChanges, listingRules, notePaid, noteDecisionsUsed, queryClient, sourceReads, useChangesVersion, usePaidNotes, withPaid, type ErrorInfo, pageFixtures } from '@core';
 import { formatDate, formatDateTime } from '@kit';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from 'react';
 import {
@@ -32,7 +32,7 @@ import {
   quoteForListing,
 } from './checkout-logic';
 import { attemptQuote, attemptChange, purchaseChange, purchaseQuote, type QuoteEnv } from './checkout-live';
-import { centsFromUsd, methodsFor, normalizeAmount, paidServers, purchaseRow, refusedRange, spendOf, subHandle, topupErrorOf, topupWords } from './logic';
+import { cents, centsFromUsd, methodsFor, normalizeAmount, paidServers, purchaseRow, refusedRange, spendOf, subHandle, topupErrorOf, topupWords } from './logic';
 import { type MailPlans, parseMailPlans } from './mail-plans';
 import { purchaseStoresChanged, usePurchaseActivity } from './parts/FreeBadge.data';
 import { type Change, type SendData, purchasePhase, settleEvent } from './settle';
@@ -40,6 +40,7 @@ export type { Change } from './settle';
 import type { PaidRegion } from './plans-regions';
 import type { PlanCode, RawPlan, RawSub, RawUsage, ReturnState, SubsRead, SwitchQuote, TopUpMethod, Word } from './types';
 import { rentalServers, type RentalServer } from './inventory';
+import { drivesKnown } from './order/drives.pure';
 import { onStorage } from './data.web';
 import { marketBalanceChanged, reservationsChanged, useAccount } from './servers/data';
 
@@ -278,24 +279,62 @@ export interface Listing {
   place: string;
   /** Days offered. */
   terms: number[];
+  /** Days the data is kept after each term, by the term's days, then deleted; a term without a number is absent. */
+  holds?: Readonly<Record<string, number>>;
   /** Everything the listing says (core's listing facts: the Market's inspector shows the same list). */
   facts: readonly listingRules.ListingFact[];
   /** Delivered right after payment (the stock rail): the review carries the instant-delivery promise. */
   instant: boolean;
   /** How the disks come set up (core's diskLayout): What you get adds "RAID 0" and its tip; null or absent: nothing. */
   layout?: listingRules.DiskLayout | null;
+  /** Whether the row that was read says how many drives there are. false: the supplier doesn't say it, so the checkout has a
+   *  box of its own to tick for that. Absent: nothing was read about the drives, and the checkout takes no payment. */
+  drivesKnown?: boolean;
   /** The machine in words (core's machineLine), for the RAID 1 ticket. */
   machine?: string;
 }
 
-export const useSubs = () => source.useQuery<SubsRead>('subs');
+/** Samples only: what was paid in this tab. Its sample row would stay on hold for ever, so it counts as paid after a read too. */
+const samplePaid = new Set<string>();
+/** Samples only: what those payments cost, in cents. The sample's wallet (fixtures.ts) reads it; it goes with the page's reads. */
+export const SAMPLE_SPENT = ['billing-sample', 'spent'] as const;
+/** The plans, with what was paid or upgraded after they were read (core's paid.ts): no page offers that payment once more. */
+export const useSubs = () => {
+  const read = source.useQuery<SubsRead>('subs');
+  const notes = usePaidNotes();
+  const { data, dataUpdatedAt } = read;
+  const shown = useMemo(() => {
+    const kept = __HUB_FIXTURES__ && !!data?.subs.some((x) => samplePaid.has(x?.id) && x.state === 'held');
+    const subs = data && withPaid(data.subs, kept ? 0 : dataUpdatedAt, notes);
+    return data && subs !== data.subs ? { ...data, subs: subs as RawSub[] } : data;
+  }, [data, dataUpdatedAt, notes]);
+  return shown === data ? read : { ...read, data: shown } as typeof read;
+};
+/** A payment that went through and that the plans or the wallet don't show yet: they are being read (`updating`), or
+ *  that failed; `again` only reads. null: nothing is open. */
+export function usePaidOpen(): { ids: string[]; failed: boolean; again: () => void } | null {
+  const notes = usePaidNotes();
+  const subs = useSubs();
+  const balance = useBalance();
+  const open = Object.entries(notes).filter(([, n]) => !n.done);
+  const last = Math.max(0, ...open.map(([, n]) => n.at));
+  // A key that may pay but not read the wallet: there is no balance on the page to update.
+  const noWallet = balance.isError && errorInfo(balance.error).status === 403;
+  const late = [subs, ...(noWallet ? [] : [balance])].filter((r) => r.dataUpdatedAt < last);
+  const readAt = Math.min(subs.dataUpdatedAt, noWallet ? Infinity : balance.dataUpdatedAt);
+  useEffect(() => { if (open.length) finishPaid(readAt); }, [open.length, readAt]);
+  if (!late.length) return null;
+  return { ids: open.map(([id]) => id), failed: late.some((r) => r.isError && !r.isFetching), again: () => { for (const r of late) void r.refetch(); } };
+}
 export const usePlans = () => source.useQuery<RawPlan[]>('plans');
 /** The account's discount codes, read once `asked` (the Have a code? field). */
-export const usePlanCodes = (asked: boolean) => source.useQuery<PlanCode[]>('planCodes', undefined, { enabled: asked });
+/** Samples only (`order-code`): the code field opens by itself. */
+export const useCodeOpen: () => boolean = __HUB_FIXTURES__ ? () => source.useQuery<boolean>('codeOpen').data === true : () => false;
+export const usePlanCodes =(asked: boolean) => source.useQuery<PlanCode[]>('planCodes', undefined, { enabled: asked });
 /** What this account can buy at which price changed (a purchase used a code, a plan version was refused): the plans on
- *  sale are read again wherever they show. */
+ *  sale, and the machines in stock (a code may lower those), are read again wherever they show. */
 export function plansChanged(): void {
-  const mine = [sourceReads('billing', ['plans', 'planCodes']), sourceReads('onboarding', ['plans'])];
+  const mine = [sourceReads('billing', ['plans', 'planCodes']), sourceReads('onboarding', ['plans']), sourceReads('onboarding-market', ['stock']), sourceReads('market', ['stock'])];
   void queryClient.invalidateQueries({ predicate: (q) => mine.some((m) => m(q.queryKey)) }).catch(() => undefined);
 }
 /** The locations a server of this plan can be placed in, each with whether it has room now. Nothing is read without a plan. */
@@ -305,10 +344,16 @@ export const usePlansRegions = (planIds: readonly string[]) => source.useQueries
 export const useUsage = () => source.useQuery<RawUsage>('usage');
 export const useMailPlans = () => source.useQuery<MailPlans>('mailPlans');
 export const useBalance = () => source.useQuery<Balance>('balance');
+/** Whether the wallet pays for a domain is the API's own answer, given with the domain: with another balance it is asked anew. */
+function domainsCovered(): void {
+  const mine = sourceReads('billing', ['ownDomains']);
+  void queryClient.invalidateQueries({ predicate: (q) => mine(q.queryKey) }).catch(() => undefined);
+}
 /** The wallet changed (a purchase completed or was refused on funds, a credit verified): Billing's balance (the hook's
- *  own refetch, which a fixture page answers too) and Bare metal's (its own read, in cents) are both read again, never
- *  after their stale window or Bare metal's 30 s refresh. */
+ *  own refetch, which a fixture page answers too), Bare metal's (its own read, in cents) and the domains are read again,
+ *  never after their stale window or Bare metal's 30 s refresh. */
 export function walletChanged(balance: { refetch: () => unknown }): void {
+  domainsCovered();
   void balance.refetch();
   marketBalanceChanged();
 }
@@ -323,9 +368,10 @@ export interface WalletRead {
  * read has ended (answered or failed: the balance read itself says which). A read already out when the credit was
  * learned may have been answered before it, so its answer never counts: a first load in flight cannot be replaced (a
  * refetch joins it), so it is waited out and a second read is sent; a refresh in flight is replaced. Bare metal's
- * balance is read again too, as walletChanged does.
+ * balance and the domains are read again too, as walletChanged does.
  */
 export async function walletCredited(balance: WalletRead): Promise<void> {
+  domainsCovered();
   marketBalanceChanged();
   const read = async (cancelRefetch: boolean): Promise<{ isFetching?: unknown }> => {
     const r: unknown = await balance.refetch({ cancelRefetch });
@@ -366,13 +412,15 @@ export function placementChanged(): void {
 }
 /** A purchase that completed, wherever its completion was learned (the checkout's own answer or a held purchase's
  *  Check again or resend): the balances read again, the subscriptions read again, and for a reservation a mounted
- *  Reservations walk starts again (it polls only pending rows it already has). */
-export function purchaseChanged(kind: CheckoutKind, balance: { refetch: () => unknown }, subs: { refetch: () => unknown }): void {
+ *  Reservations walk starts again (it polls only pending rows it already has). `sub`: the plan that was paid or upgraded;
+ *  until the plans are read again, and if that read fails, no page offers its payment once more (useSubs). */
+export function purchaseChanged(kind: CheckoutKind, balance: { refetch: () => unknown }, subs: { refetch: () => unknown }, sub?: string | null): void {
+  if (sub && (kind === 'pay' || kind === 'upgrade')) notePaid(sub, kind);
   walletChanged(balance);
   void subs.refetch();
   placementChanged();
   // A purchase may have used a discount code: the next one has another price.
-  if (kind === 'buy') plansChanged();
+  if (kind === 'buy' || kind === 'rent') plansChanged();
   if (kind === 'reserve') reservationsChanged();
   if (kind === 'rent') {
     const rentals = sourceReads('billing', ['kinds', 'usage', 'extendRentals']);
@@ -419,7 +467,7 @@ const useListingFx = (kind?: 'rent' | 'reserve' | null, id?: string | null): Asy
 
 /** Where a verified top-up continues: the purchase it interrupted. null: nothing waits (live: core's readBuyResume / marketResume). */
 /** `pay.sub` is the subscription's whole id (core's resume record), which the link carries. */
-export type Resume = { kind: 'buy'; plan: string } | { kind: 'pay'; sub: string } | { kind: 'domain'; path: string; title: string } | { kind: 'market' } | null;
+export type Resume = { kind: 'buy'; plan: string } | { kind: 'pay'; sub: string } | { kind: 'domain'; path: string; title: string } | { kind: 'market'; offer?: boolean; item?: string; days?: number } | null;
 const useResumeFx = () => source.useQuery<Resume>('resume');
 
 /** The AI usage read's refusals in words (403 and 429; the fixture's bad_request stands for 429): core's rule, shared with the Servers cards. */
@@ -533,7 +581,9 @@ const useSwitchQuoteLive = (ask: SwitchAsk | null) =>
 /** Fixtures: a state's `switchQuotes` holds the API's switch quotes by term (months), parsed as the live read does. */
 const useSwitchQuoteFx = (ask: SwitchAsk | null): Async<SwitchQuote> => {
   const q = source.useQuery<Record<string, unknown>>('switchQuotes');
-  const raw = ask ? q.data?.[String(ask.term)] : undefined;
+  // A sample with several servers holds the quotes of each under its id.
+  const own = ask ? (q.data?.[ask.id] as Record<string, unknown> | undefined) ?? q.data : undefined;
+  const raw = ask ? own?.[String(ask.term)] : undefined;
   const data = ask && raw !== undefined ? commerceRules.parseSwitchQuote(raw, ask.id) : undefined;
   if (ask && q.data && (raw === undefined || data === null)) return { ...q, data: undefined, isError: true, isPending: false, error: new Error('BAD_QUOTE') } as unknown as Async<SwitchQuote>;
   return { ...q, data: data ?? undefined } as unknown as Async<SwitchQuote>;
@@ -664,6 +714,7 @@ export function resetUnknownCheckouts(): void {
   for (const u of unknownStore.get()) unknownStore.drop(u.key);
   topUpStore.set(null);
   endedHere.clear();
+  samplePaid.clear();
 }
 
 /** The kept request a resend dialog was opened for: it is sent only while the kept request is still exactly this.
@@ -824,9 +875,17 @@ function useCheckoutFx(kind: CheckoutKind, target: CheckoutTarget | null, title:
   const term = kind === 'buy' ? (target?.termMonths ?? 1) : 1;
   const termQuotes = source.useQuery<Record<string, commerce.AttemptQuote>>('quote.buyTerms');
   const priced = useMemo(() => {
-    const p0 = priceFrom(quote.data);
+    const base = priceFrom(quote.data);
+    // The one fixture quote is Plus's: another plan of the price list has its own price in the same lines.
+    const own = kind === 'buy' && item ? prices.data?.[`buy:${item}`]?.['1']?.[0] : undefined;
+    const p0 = base && own ? {
+      ...base,
+      chargeCents: own,
+      lines: base.lines.map((l) => (l.cents === base.chargeCents ? { ...l, cents: own } : l)),
+      notes: base.notes.map((n) => (n.k === 'co.renewsFromWallet' ? { ...n, v: { ...n.v, price: cents(own) } } : n)),
+    } : base;
     if (kind !== 'buy' || !p0) return p0;
-    const raw = termQuotes.data?.[String(term)];
+    const raw = termQuotes.data?.[`${item}:${term}`] ?? termQuotes.data?.[String(term)];
     const tq = raw ? attemptQuote('buy', raw, { generalCents: null, referralCents: 0, spendableCents: p0.balanceCents, server: '', termMonths: term }) : null;
     const wallet = p0.lines.filter((l) => l.label === 'buy.wallet' || l.label === 'buy.referral');
     const p = tq ? { ...p0, chargeCents: tq.chargeCents, lines: [...tq.lines, ...wallet], notes: tq.notes, blocked: tq.blocked ?? p0.blocked } : p0;
@@ -840,7 +899,7 @@ function useCheckoutFx(kind: CheckoutKind, target: CheckoutTarget | null, title:
       place: place ? { region: place.region, country: place.country, city: place.city } : null,
       ...(full ? { blocked: { k: 'loc.noRoomIn', v: { place: target?.regionName ?? '' } } as Word } : {}),
     };
-  }, [priceFrom, quote.data, kind, region, regionsFx.data, item, target?.regionName, term, termQuotes.data]);
+  }, [priceFrom, prices.data, quote.data, kind, region, regionsFx.data, item, target?.regionName, term, termQuotes.data]);
   const [state, dispatch] = useReducer(checkoutReducer, initialCheckout);
   const [renewOn, setRenewOn] = useState(false);
   const [renewAsk, setRenewAsk] = useState<number | null>(null);
@@ -860,6 +919,8 @@ function useCheckoutFx(kind: CheckoutKind, target: CheckoutTarget | null, title:
   stateRef.current = state;
   const targetRef = useRef(target);
   targetRef.current = target;
+  const readsRef = useRef<{ refetch: () => unknown }[]>([]);
+  readsRef.current = [useSubs(), useBalance()];
   const live = useRef(true);
   useEffect(() => {
     live.current = true;
@@ -899,7 +960,17 @@ function useCheckoutFx(kind: CheckoutKind, target: CheckoutTarget | null, title:
     (r: Change<SendData>, phase: 'send' | 'check') => {
       if (!live.current) return;
       // A fixture purchase lands where its quote said (the live answer's subscription names the place itself).
-      const placed = kind === 'buy' && r.outcome === 'done' && phase === 'send' ? { ...r, data: { ...r.data, place: stateRef.current.quote?.place ?? null } } : r;
+      // It costs what was shown, and only a plan makes a subscription, only a rent a rented server.
+      const quoted = stateRef.current.quote;
+      const placed = r.outcome === 'done' && phase === 'send' ? {
+        ...r,
+        data: {
+          ...r.data,
+          ...(kind === 'buy' ? { place: quoted?.place ?? null } : { sub: null }),
+          ...(kind === 'rent' ? {} : { serverId: null }),
+          ...(typeof r.data?.chargedCents === 'number' && !r.data.replayed && quoted ? { chargedCents: quoted.chargeCents } : {}),
+        },
+      } : r;
       const asked = r.outcome === 'failed' ? askedRenewOf(r.code, rec(r.data).auto_renew_price_cents) : undefined;
       if (asked !== undefined) {
         if (asked === null) setRenewOn(false);
@@ -907,6 +978,14 @@ function useCheckoutFx(kind: CheckoutKind, target: CheckoutTarget | null, title:
       }
       const e = namedRegionRefusal(settleEvent(kind, placed, phase), targetRef.current);
       if (e) dispatch(e);
+      // As live (purchaseChanged): what was paid is noted, then the plans and the wallet are read again.
+      const sub = targetRef.current?.subId;
+      if (sub && r.outcome === 'done' && (kind === 'pay' || kind === 'upgrade')) {
+        samplePaid.add(sub);
+        if (phase === 'send' && quoted) queryClient.setQueryData<number>(SAMPLE_SPENT, (n = 0) => n + quoted.chargeCents);
+        notePaid(sub, kind);
+        for (const read of readsRef.current) void read.refetch();
+      }
     },
     [kind],
   );
@@ -922,6 +1001,17 @@ function useCheckoutFx(kind: CheckoutKind, target: CheckoutTarget | null, title:
     }
     void confirmM.run().then((r) => settle(r, 'send'));
   }, [confirmM, settle, kind]);
+
+  // Samples only: a state that opens after the press (`after-*`), so what follows the payment has an address of its own.
+  const landed = source.useQuery<boolean>('landed').data === true;
+  const landedOnce = useRef(false);
+  useEffect(() => {
+    if (!landed || landedOnce.current || state.phase !== 'review') return;
+    landedOnce.current = true;
+    dispatch({ type: 'consent', on: true });
+    dispatch({ type: 'confirmed' });
+    void confirmM.run().then((r) => settle(r, 'send'));
+  }, [landed, state.phase, confirmM, settle]);
 
   const checkAgain = useCallback(() => {
     if (stateRef.current.phase !== 'unknown' && stateRef.current.phase !== 'not_found') return;
@@ -1304,8 +1394,14 @@ function useMarketRow(kind: 'rent' | 'reserve' | null, id: string | null): Read<
 
 export function useListingLive(kind?: 'rent' | 'reserve' | null, id?: string | null): Async<Listing | null> {
   const row = useMarketRow(kind ?? null, id ?? null);
+  const holds: Record<string, number> = {};
+  for (const d of row.data?.days ?? []) {
+    const kept = row.data ? commerceRules.quoteFor(row.data, d)?.holdDays : null;
+    if (typeof kept === 'number') holds[String(Number(d))] = kept;
+  }
   const data: Listing | null | undefined = row.data
     ? {
+        holds,
         kind: kind === 'reserve' ? 'reserve' : 'rent',
         id: row.data.id ?? '',
         name: row.data.name ?? '',
@@ -1314,6 +1410,7 @@ export function useListingLive(kind?: 'rent' | 'reserve' | null, id?: string | n
         facts: listingRules.listingFacts(row.data),
         instant: listingRules.isInstant(row.data),
         layout: listingRules.diskLayout(row.data),
+        drivesKnown: drivesKnown(row.data),
         machine: listingRules.machineLine(row.data),
       }
     : row.data === null && !row.isPending
@@ -1347,7 +1444,10 @@ export function useResumeLive(): Async<Resume> {
     if (b && typeof b.plan === 'string') return { kind: 'buy', plan: b.plan };
     if (b && typeof b.pay === 'string') return { kind: 'pay', sub: b.pay };
     if (b && typeof b.domain === 'string') return { kind: 'domain', path: b.domain, title: b.title ?? '' };
-    return commerce.marketResume() ? { kind: 'market' } : null;
+    const m = commerce.marketResume();
+    if (!m) return null;
+    const days = Number(m.days);
+    return m.id && Number.isSafeInteger(days) && days > 0 ? { kind: 'market', offer: m.kind === 'offer', item: m.id, days } : { kind: 'market' };
   }, [ends]);
 }
 const subHandleOf = subHandle;
@@ -1838,8 +1938,9 @@ export function useCheckoutLive(kind: CheckoutKind, target: CheckoutTarget | nul
         // check and the lock: nothing left this tab, but that earlier one may have gone through, so this is
         // "outcome unknown" with its Check again, the same as the early check in confirm(), never "nothing was charged".
         const e =
-          cur.notice === 'unresolvedReserve' || cur.notice === 'unresolvedRent'
-            ? ({ type: 'unknown', retryIn: 0 } as const)
+          // The same for a second rent that could not be sent: the first one's hold is still there.
+          cur.notice === 'unresolvedReserve' || cur.notice === 'unresolvedRent' || (kind === 'rent' && rentHeldFor(kind, target))
+            ? ({ type: 'unknown', retryIn: 0, ...(cur.notice === 'noLocks' ? { word: { k: 'noLocks' as const } } : cur.notice === 'storageFailed' && kind === 'rent' ? { word: { k: 'mkt.rentAgainUnsaved' as const } } : {}) } as const)
             : cur.notice === 'noLocks'
               ? ({ type: 'notSent', word: { k: 'noLocks' } } as const)
               // Storage could not keep the reserve's key or the rent's hold: the same words as confirm's early
@@ -1866,6 +1967,18 @@ export function useCheckoutLive(kind: CheckoutKind, target: CheckoutTarget | nul
       }
       // A read-back that finds nothing is "not confirmed", never a failure: the purchase may still exist.
       const e = settleEvent(kind, ch, purchasePhase(ph, ch), cur.retryIn);
+      // A second rent ("Rent again anyway") that was refused says nothing about the first one, which core still holds:
+      // the drawer stays on "may have gone through", never on "nothing was charged".
+      if (kind === 'rent' && cur.state === 'failed' && e && rentHeldFor(kind, target)) {
+        // Why it was refused is said where the person can act on it. A new price is kept, so the old one is not offered again.
+        const price = e.type === 'refused' ? (e.requote ?? null) : null;
+        const short = e.type === 'refused' && e.word.k === 'mkt.insufficient';
+        dispatch({ type: 'unknown', retryIn: 0, word: { k: price !== null ? 'mkt.rentAgainPrice' : short ? 'mkt.rentAgainShort' : 'mkt.rentAgainRefused' } });
+        walletChanged({ refetch: refetchBalance });
+        pm?.dismiss();
+        if (price !== null && days !== null) setRequote({ days: String(days), totalCents: price });
+        return;
+      }
       // A resend core's admission refused for want of a granted Web Lock (a Locks API that rejects): nothing was sent,
       // the outcome stays unknown, and the view says why.
       if (e) dispatch(e.type === 'unknown' && cur.notice === 'noLocks' ? { ...e, word: { k: 'noLocks' } } : e);
@@ -1880,6 +1993,10 @@ export function useCheckoutLive(kind: CheckoutKind, target: CheckoutTarget | nul
           setRequoteRental(typeof rc === 'number' ? { at: renewAt, cents: rc } : null);
         }
         // The renewal price was not confirmed: show the price the server asked for; the next Confirm confirms it.
+        // The price moved: a code of the account may have ended, so the machines say today's prices again. A code used up in
+        // the same second (SALE_CODE_STATE) names no new total: this purchase is priced from a fresh row.
+        if (kind === 'rent' && (e.requote != null || e.word.k === 'mkt.priceChangedNoQuote')) plansChanged();
+        if (cur.failure?.code === 'SALE_CODE_STATE') void row.refetch();
         const asked = askedRenewOf(cur.failure?.code, cur.failure?.renewCents);
         if (asked === null) setRenewOn(false);
         else if (asked !== undefined) setRenewAsk({ at: renewAt, cents: asked });
@@ -1894,7 +2011,7 @@ export function useCheckoutLive(kind: CheckoutKind, target: CheckoutTarget | nul
   usePurchaseActivity(phaseNow === 'posting' || phaseNow === 'reconciling' || phaseNow === 'checking' || phaseNow === 'unknown');
   useEffect(() => {
     if (phaseNow !== 'done' && phaseNow !== 'already') return;
-    purchaseChanged(kind, balance, subsRead);
+    purchaseChanged(kind, balance, subsRead, target?.subId);
     endResume(kind, target);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phaseNow]);
@@ -2098,7 +2215,7 @@ export function useCheckoutLive(kind: CheckoutKind, target: CheckoutTarget | nul
     // A kept callback (an earlier render's) may hold a machine the re-read has replaced and disposed: its confirm would
     // answer ok, send nothing and never settle, leaving the drawer posting. Only the current one.
     if (pm !== priceRef.current.pm || pm !== liveRef.current) return;
-    if (!pm || kind !== 'rent' || !s.quote || !rentPriceHeld(s.quote) || rentSendingFor(kind, target) || !(s.phase === 'not_found' || (s.phase === 'unknown' && s.stillUnknown))) return;
+    if (!pm || kind !== 'rent' || !s.quote || !rentPriceHeld(s.quote) || rentSendingFor(kind, target) || s.notice?.k === 'co.checkRented' || !(s.phase === 'not_found' || (s.phase === 'unknown' && s.stillUnknown))) return;
     dispatch({ type: 'rentAgain' });
     // As confirm: the ref moves now, so a second press in the same input batch finds the drawer posting and sends nothing.
     stateRef.current = checkoutReducer(stateRef.current, { type: 'rentAgain' });
@@ -2276,6 +2393,8 @@ export function useCheckoutLive(kind: CheckoutKind, target: CheckoutTarget | nul
       // closing and reopening gives a fresh idle machine, which restores the unknown view and offers it.
       snap?.state !== 'indeterminate' &&
       (state.phase === 'not_found' || (state.phase === 'unknown' && state.stillUnknown)) &&
+      // The last check saw this server rented by this account: there is nothing left to rent.
+      state.notice?.k !== 'co.checkRented' &&
       // A second rent is priced like a first one: none from a row that no longer prices the term, is being re-read, or
       // prices it differently from the quote shown.
       !!state.quote &&

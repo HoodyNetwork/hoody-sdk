@@ -73,10 +73,10 @@ describe('keys: Shared access keeps row actions on a narrow screen', () => {
       const menus = await menusOnceMeasured();
       expect(menus).toHaveLength(shares.length);
       for (const menu of menus) {
-        const line1 = menu.closest('.listLine1');
-        expect(line1).not.toBeNull();
-        expect(line1?.querySelector('.listPrimary')?.textContent).toBe(strings['share.linkRow']);
-        const items = Array.from(menu.closest('.listLines')?.querySelectorAll('.listMeta > .listItem') ?? []);
+        // The menu stands beside the two lines, in the same row.
+        const row = menu.closest('[data-row-id]')!;
+        expect(row.querySelector('.listLine1 .listPrimary')?.textContent).toBe(strings['share.linkRow']);
+        const items = Array.from(row.querySelectorAll('.listMeta > .listItem'));
         expect(items.some((i) => i.textContent?.includes('Personal'))).toBe(true);
         const ends = items.find((i) => i.querySelector('.listLabel')?.textContent === strings['share.colEnds']);
         expect(ends).toBeDefined();
@@ -99,7 +99,7 @@ describe('keys: Shared access keeps row actions on a narrow screen', () => {
       const menus = await menusOnceMeasured();
       expect(menus.length).toBeGreaterThan(0);
       for (const menu of menus) {
-        const items = Array.from(menu.closest('.listLines')?.querySelectorAll('.listMeta > .listItem') ?? []);
+        const items = Array.from(menu.closest('[data-row-id]')?.querySelectorAll('.listMeta > .listItem') ?? []);
         const ends = items.find((i) => i.querySelector('.listLabel')?.textContent === strings['share.colEnds']);
         expect(ends).toBeDefined();
         const id = menu.closest('[data-row-id]')?.getAttribute('data-row-id');

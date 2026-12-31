@@ -1,0 +1,663 @@
+/* The bench of one script, and the start page's two sides. The areas are the shared look's (@kit/look); only the middle, whose
+   head is the choice of view, draws the same stepped surface itself. */
+.surface {
+  --steps: var(--pro-card, var(--own-steps));
+  --own-steps: polygon(12px 0, calc(100% - 12px) 0, calc(100% - 12px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 12px, 100% 12px, 100% calc(100% - 12px), calc(100% - 4px) calc(100% - 12px), calc(100% - 4px) calc(100% - 4px), calc(100% - 12px) calc(100% - 4px), calc(100% - 12px) 100%, 12px 100%, 12px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 12px), 0 calc(100% - 12px), 0 12px, 4px 12px, 4px 4px, 12px 4px);
+
+  display: flex;
+  min-inline-size: 0;
+  min-block-size: 0;
+  padding: var(--sp-px);
+  background: color-mix(in srgb, var(--hx-ink) 17%, var(--hx-bg));
+  clip-path: var(--steps);
+}
+
+.inner {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-inline-size: 0;
+  min-block-size: 0;
+  background: var(--hx-card);
+  clip-path: var(--steps);
+}
+
+/* The views of the script: tabs in the card (the kit's joinedTabs.inCard), with a little room over them. */
+.views {
+  flex: 1;
+  min-block-size: 0;
+  padding-block-start: var(--sp-2);
+}
+
+.save {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding-inline-end: var(--sp-4);
+}
+
+/* Save's key works everywhere; its caps would push the views aside. */
+.save kbd {
+  display: none;
+}
+
+.free {
+  flex: 1;
+}
+
+/* The same page edge as every other page (LookPage). */
+.open {
+  --pad-page: 24px;
+}
+
+@media (width < 700px) {
+  .open {
+    --pad-page: 16px;
+  }
+}
+
+/* The pane around the bench is the page ground: its areas carry the frames. */
+.open section:has(> [data-detail-scroll]) {
+  --pane-inset: 0px;
+
+  border: 0;
+  background: transparent;
+}
+
+/* A state is one word: it never breaks inside. */
+.whole,
+.whole * {
+  overflow-wrap: normal;
+  white-space: nowrap;
+}
+
+/* Numbers end at their column's end; the address beside them starts at its own start. */
+.apart {
+  margin-inline-end: var(--sp-4);
+}
+
+.bench {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
+  min-inline-size: 0;
+}
+
+.head {
+  flex: none;
+}
+
+/* On a phone the name of the script is as large as every page's title there (kit/look .phoneRow). */
+@media (width < 768px) {
+  .head h2[data-hub-title][data-hub-title] { font-size: 20px; line-height: 28px; }
+}
+
+.notice {
+  flex: none;
+  padding: 0 var(--pane-inset, 0) var(--sp-3);
+}
+
+.grid {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-4);
+  min-block-size: 0;
+  padding: 0 var(--pane-inset, 0) var(--sp-4);
+}
+
+.middle {
+  min-block-size: 480px;
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  min-inline-size: 0;
+}
+
+.side > * {
+  flex: none;
+}
+
+@container content (width >= 860px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr) 352px;
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .middle {
+    min-block-size: 0;
+  }
+
+  .side {
+    overflow: auto;
+    scrollbar-width: thin;
+  }
+
+  /* The last area ends where the one beside it ends. */
+  .side > :last-child {
+    flex: 1 0 auto;
+  }
+}
+
+@container content (width >= 1080px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr) 380px;
+    column-gap: var(--sp-5);
+  }
+
+  .grid > .side {
+    gap: var(--sp-5);
+  }
+}
+
+.factGo:focus-visible,
+.askLine:focus-visible {
+  outline: 2px solid var(--hx-focus);
+  outline-offset: -2px;
+}
+
+/* Middle */
+.codeBody {
+  display: flex;
+  padding: 0;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
+  min-inline-size: 0;
+}
+
+.scrollBody {
+  flex: 1;
+  overflow: auto;
+  min-block-size: 0;
+  padding: var(--sp-4);
+}
+
+.askLine {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-3);
+  min-block-size: 52px;
+  padding-inline: var(--sp-4);
+  border: 0;
+  border-block-start: var(--sp-px) solid var(--hx-line);
+  background: none;
+  color: var(--hx-muted);
+  font: var(--t-body);
+  text-align: start;
+  cursor: text;
+}
+
+.askLine:hover {
+  background: var(--hx-hover);
+  color: var(--hx-ink);
+}
+
+.askWords {
+  flex: 1;
+}
+
+.askKey {
+  padding: 1px 6px;
+  border: var(--sp-px) solid var(--hx-line);
+  font: var(--t-mono);
+}
+
+.assistant {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-block-size: 0;
+  max-block-size: 68%;
+  border-block-start: var(--sp-px) solid var(--hx-line);
+}
+
+.assistant[hidden] {
+  display: none;
+}
+
+.assistantHead,
+.assistantFoot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4) 0;
+}
+
+.assistantBody {
+  overflow: auto;
+  min-block-size: 0;
+  padding: var(--sp-3) var(--sp-4);
+}
+
+.assistantFoot {
+  justify-content: flex-end;
+  padding-block: 0 var(--sp-3);
+}
+
+/* Facts: the hover ground is 12 px wider than the words. */
+.facts {
+  margin-inline: calc(-1 * var(--sp-3));
+}
+
+.fact {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-block-size: 44px;
+  padding-inline: var(--sp-3);
+  border-radius: var(--r-2);
+}
+
+.fact:hover {
+  background: var(--hx-hover);
+}
+
+.factLabel {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  color: var(--hx-muted);
+  font: var(--t-body);
+}
+
+.factGo {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+/* The whole row is pressed, its label's tooltip stays its own. */
+.factGo::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.factValue {
+  display: grid;
+  min-inline-size: 0;
+  font: var(--t-body-strong);
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+
+.factValue small {
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+.chev {
+  display: inline-block;
+  flex: none;
+  inline-size: 6px;
+  block-size: 6px;
+  border-block-start: 1.5px solid var(--hx-muted);
+  border-inline-end: 1.5px solid var(--hx-muted);
+  transform: rotate(45deg);
+}
+
+.chev:dir(rtl) {
+  transform: rotate(-45deg);
+}
+
+.computer {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.doors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  padding: 0 var(--sp-3) var(--sp-2);
+}
+
+/* Start page */
+.start {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--sp-4);
+  min-block-size: 0;
+  min-inline-size: 0;
+}
+
+.start > :first-child,
+.listArea:last-child {
+  grid-column: 1 / -1;
+}
+
+/* The table stands on the card, so what it paints as the page's ground is the card's. */
+.listArea {
+  --hx-bg: var(--hx-card);
+  --list-head-fill: var(--hx-card);
+
+  min-block-size: 0;
+}
+
+.listArea > :last-child {
+  min-block-size: 0;
+  padding-block-end: 0;
+}
+
+.sideLabel {
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+@container content (width >= 860px) {
+  .start {
+    grid-template-columns: minmax(0, 1fr) 328px;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 28px var(--sp-5);
+  }
+
+  .start .side {
+    gap: var(--sp-5);
+  }
+}
+
+/* Code on the bench: the editor fills the middle, frame against frame. */
+.code {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
+  min-inline-size: 0;
+}
+
+.codeNotes {
+  display: grid;
+  flex: none;
+  gap: var(--sp-2);
+}
+
+.codeNotes:not(:empty) {
+  padding: var(--sp-3) var(--sp-4);
+}
+
+.editor {
+  flex: 1;
+  border: 0;
+  border-radius: 0;
+}
+
+/* The keys still work; their caps would break the row in two beside the request. */
+.editor kbd {
+  display: none;
+}
+
+.versions {
+  flex: none;
+  overflow: auto;
+  max-block-size: 42%;
+  padding: var(--sp-3) var(--sp-4);
+  border-block-start: var(--sp-px) solid var(--hx-line);
+}
+
+.tableName {
+  /* As tall as the two lines the other cells may hold, so every row has one height. */
+  min-block-size: calc(2 * var(--lh-box-body));
+  justify-content: center;
+}
+
+.tableName > * {
+  max-inline-size: 100%;
+}
+
+.tableName > :first-child {
+  flex-wrap: nowrap;
+}
+
+.tableName [data-hx-tag] {
+  flex: none;
+}
+
+.tableName > :first-child > bdi {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+tr:focus-within .tableName > :first-child > bdi {
+  white-space: normal;
+}
+
+/* No pointer that rests on a name to show it whole. */
+@media (pointer: coarse), (hover: none) {
+  .tableName > :first-child > bdi {
+    white-space: normal;
+  }
+}
+
+@container content (width < 700px) {
+  /* Name and state share the first line; a long description ends in dots under them. */
+  .listName,
+  .phoneName {
+    inline-size: 100%;
+  }
+
+  .listArea [data-list-name]:has(.phoneName),
+  .listArea [data-list-name] :has(> .listName) {
+    flex: 1 1 auto;
+  }
+
+  .phoneState {
+    margin-inline-start: auto;
+  }
+
+  .listArea .listName > * {
+    max-inline-size: 100%;
+  }
+
+  .listArea .listName > :last-child:not(:first-child) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .askKey {
+    display: none;
+  }
+
+  .grid,
+  .start,
+  .side {
+    gap: var(--sp-3);
+  }
+}
+
+/* The start page, one column: what to make, then the scripts. */
+.start.start {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto;
+  gap: var(--sp-6);
+  flex: none;
+}
+
+.ask {
+  gap: var(--sp-3);
+  padding: var(--sp-5) var(--sp-5) var(--sp-4);
+}
+
+.ask h2 {
+  margin: 0;
+  font: 600 20px/28px var(--font-text);
+}
+
+/* In every look but Studio the title stands on a shade of its own (kit/pro/pro.css), from edge to edge of the card. */
+:global(:root:is(:not([data-hx-look="studio"]), [data-hx-skin])) .ask h2 {
+  --title-inset: 0;
+
+  margin: calc(-1 * var(--sp-5)) calc(-1 * var(--sp-5)) var(--sp-1);
+  padding: var(--sp-3) var(--sp-5);
+}
+
+.askMore {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.chip {
+  min-block-size: max(32px, var(--touch-min));
+  padding: var(--sp-1) var(--sp-3);
+  border: 1px solid var(--hx-line);
+  border-radius: var(--r-1);
+  background: none;
+  color: var(--hx-ink);
+  font: 400 14px/20px var(--font-text);
+  cursor: pointer;
+}
+
+.chip:hover {
+  background: var(--hx-hover);
+}
+
+.chip:focus-visible {
+  outline: 2px solid var(--hx-focus);
+  outline-offset: 1px;
+}
+
+/* The opened script: the call over everything, code and answer side by side. */
+.top {
+  flex: none;
+  margin: 0 var(--pane-inset, 0) var(--sp-4);
+}
+
+.call {
+  padding: var(--sp-4) var(--sp-5) var(--sp-3);
+}
+
+.strip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-block-start: 1px solid var(--hx-line);
+}
+
+.strip .fact {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--sp-half);
+  min-block-size: 60px;
+  padding: var(--sp-2) var(--sp-5);
+  border-radius: 0;
+}
+
+.strip .factLabel {
+  font-size: 13px;
+}
+
+.strip .factGo {
+  flex: none;
+  max-inline-size: 100%;
+}
+
+.strip .factValue {
+  text-align: start;
+}
+
+.strip .chev {
+  display: none;
+}
+
+.strip .doors {
+  position: relative;
+  z-index: 1;
+  padding: 0;
+}
+
+.answer {
+  min-block-size: 0;
+  overflow: hidden;
+}
+
+.answerBody {
+  display: grid;
+  align-content: start;
+  gap: var(--sp-5);
+  min-block-size: 0;
+}
+
+.answer > :last-child {
+  overflow: auto;
+}
+
+@container content (width >= 860px) {
+  .bench .grid {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+
+  .strip {
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  }
+
+  .strip .fact:last-child {
+    grid-column: span 2;
+  }
+
+  .strip .fact + .fact {
+    border-inline-start: 1px solid var(--hx-line-2);
+  }
+
+  .strip .fact:last-child {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-content: center;
+  }
+
+  .strip .fact:last-child .doors {
+    grid-row: 1 / 3;
+    grid-column: 2;
+    align-self: center;
+  }
+}
+
+@container content (width < 860px) {
+  .answer {
+    order: -1;
+  }
+}
+
+.strip .factGo {
+  justify-content: flex-start;
+}
+
+/* An empty row of the request (no outcome to say) takes no room. */
+.call div:empty {
+  display: none;
+}
+
+@container content (width < 860px) {
+  .strip .fact:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .chip:nth-of-type(3) {
+    display: none;
+  }
+
+  .start.start {
+    gap: var(--sp-4);
+  }
+}

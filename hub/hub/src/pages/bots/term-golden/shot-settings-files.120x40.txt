@@ -10,7 +10,7 @@
  Vault                 │ │▌Files                     │   ───────────────────────────────────────────────────────────  █
                        │ │ The helpers it starts     │                                                                █
 On atlas ▾             │ │ Helpers                   │   Accept files from me                               [■ on ]   █
- Programs              │ │ Guardrails and limits     │   Allow attachments in messages you send this Bot.             █
+ Programs & apps       │ │ Guardrails and limits     │   Allow attachments in messages you send this Bot.             █
  Schedules             │ │                           │                                                                █
  Scripts               │ │                           │   Accept any file type from me                       [□ off]   █
  Logs                  │ │ Advanced                  │   The Bot can give these files to its helpers, so              █
@@ -28,13 +28,13 @@ Account                │                             │   CSV                
  Plans & Billing       │                             │                                                                █
  Referrals             │                             │   JSON                                               [■ on ]   █
  Keys and tokens       │                             │                                                                █
- API                   │                             │   ▸ More for experts                                           █
- Notifications      26 │                             │     How big files may be, how long they stay, and pictures it  █
- Account               │                             │     can't see.                                                 █
-                       │                             │   ── File usage ─────────────────────────────────────────────  █
- + Rent servers        │                             │   Day (UTC)               Oct 23, 2026                         ▀
- Guide                 │                             │   Files today             3
- Support             2 │                             │   File data today         93 KB
-                       │                             │   Storage used            485 KB of 268 MB
-hub.example.test       │                             │   Turns with pictures     1
+ API                   │                             │   PDF                                                [■ on ]   █
+ Notifications      26 │                             │   The Bot gives a PDF to a helper to read.                     █
+ Account               │                             │
+                       │                             │   ▸ More for experts
+ + Rent servers        │                             │     How big files may be, how long they stay, and pictures it
+ Guide                 │                             │     can't see.
+ Support             2 │                             │   ── File usage ─────────────────────────────────────────────
+                       │                             │   Day (UTC)               Oct 23, 2026
+hub.example.test       │                             │   Files today             3
  Page shortcuts paused

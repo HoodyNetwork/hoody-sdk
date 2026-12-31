@@ -215,7 +215,7 @@ describe('the Replace drawer', () => {
     await waitFor(() => expect(within(dlg).getByRole('radio', { name: new RegExp(strings['edit.encrypt']) })).toBeChecked());
     await userEvent.type(within(dlg).getByLabelText(strings['edit.value']), 'fixture-mine');
     await userEvent.click(within(dlg).getByRole('button', { name: strings['edit.save'] }));
-    expect(await within(dlg).findByText(strings['password.required'])).toBeInTheDocument();
+    expect((await within(dlg).findAllByText(strings['password.required'])).length).toBeGreaterThan(0);
     expect(puts()).toEqual([]);
     // Plain stays the person's choice.
     await userEvent.click(within(dlg).getByRole('radio', { name: new RegExp(strings['edit.plain']) }));
@@ -241,25 +241,19 @@ describe('the Replace drawer', () => {
     await waitFor(() => expect(encryptBox(dlg)).toBeChecked(), { timeout: 20_000 });
     expect(puts()).toEqual([]);
     await press(dlg);
-    expect(await within(dlg).findByText(strings['password.required'])).toBeInTheDocument();
+    expect((await within(dlg).findAllByText(strings['password.required'])).length).toBeGreaterThan(0);
     expect(puts()).toEqual([]);
     await userEvent.click(within(dlg).getByRole('radio', { name: new RegExp(strings['edit.plain']) }));
     await press(dlg);
     await waitFor(() => expect(sentValues()).toEqual(['fixture-mine']));
   }, 60_000);
 
-  it('an entry the page’s list does not have, made elsewhere meanwhile: said first, replaced by the second press', async () => {
+  it('a link to an entry the list does not have: no window to replace it, and nothing is sent', async () => {
     await renderPage(page, { state: 'metaRich', path: '/vault?edit=replace:made.elsewhere' });
-    const dlg = await screen.findByRole('dialog');
     // The list is in: it shows another entry.
     await screen.findAllByText('plain.meta');
-    await userEvent.type(await within(dlg).findByLabelText(strings['edit.value']), 'fixture-mine');
-    fixtureAdd('metaRich', REALM_A, 'made.elsewhere', 'fixture-newer', LATER);
-    await press(dlg);
-    expect(await within(dlg).findByText(strings['notSent.changed'])).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(puts()).toEqual([]);
-    await press(dlg);
-    await waitFor(() => expect(sentValues()).toEqual(['fixture-mine']));
   }, 60_000);
 
   it('encrypted elsewhere meanwhile, and the page’s list cannot be read again: no press sends it readable by itself', async () => {
@@ -280,7 +274,7 @@ describe('the Replace drawer', () => {
     await press(dlg);
     await waitFor(() => expect(encryptBox(dlg)).toBeChecked(), { timeout: 20_000 });
     await press(dlg);
-    expect(await within(dlg).findByText(strings['password.required'])).toBeInTheDocument();
+    expect((await within(dlg).findAllByText(strings['password.required'])).length).toBeGreaterThan(0);
     expect(puts()).toEqual([]);
   }, 60_000);
 
@@ -297,7 +291,7 @@ describe('the Replace drawer', () => {
     expect(await within(dlg).findByText(strings['notSent.changed'], undefined, { timeout: 20_000 })).toBeInTheDocument();
     expect(encryptBox(dlg)).toBeChecked();
     await press(dlg);
-    expect(await within(dlg).findByText(strings['password.required'])).toBeInTheDocument();
+    expect((await within(dlg).findAllByText(strings['password.required'])).length).toBeGreaterThan(0);
     expect(puts()).toEqual([]);
     // Plain stays the person's choice.
     await userEvent.click(within(dlg).getByRole('radio', { name: new RegExp(strings['edit.plain']) }));

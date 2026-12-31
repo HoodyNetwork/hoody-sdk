@@ -1,0 +1,67 @@
+/* Transfers on the web: what moves, how far, how it stands; every row in the same columns, states and buttons at one right edge. */
+
+.rows {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1.4fr) minmax(0, 1fr) auto;
+  column-gap: var(--sp-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-4);
+  min-block-size: 80px;
+  padding-block: var(--sp-3);
+}
+
+.row + .row {
+  border-block-start: 1px solid var(--hx-line-2);
+}
+
+.words,
+.progress {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.progress {
+  gap: var(--sp-1);
+}
+
+.name {
+  color: var(--hx-title);
+  font: 600 16px/22px var(--font-text);
+  overflow-wrap: anywhere;
+}
+
+.line,
+.detail {
+  color: var(--hx-muted-text);
+  font: 400 14px/20px var(--font-text);
+}
+
+.end {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-3);
+}
+
+.detail {
+  grid-column: 2 / -1;
+  max-inline-size: 80ch;
+  margin: 0;
+}
+
+@container content (width < 700px) {
+  .rows { grid-template-columns: 32px minmax(0, 1fr); }
+  .progress:empty { display: none; }
+  .progress, .end { grid-column: 2; }
+  .end { flex-wrap: wrap; justify-content: flex-start; }
+}

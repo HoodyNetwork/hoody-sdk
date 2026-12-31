@@ -1,0 +1,185 @@
+/* A field and what it finds: in the menu's panel, and over the list on a phone. */
+.finds {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-1);
+  min-inline-size: 0;
+}
+
+/* The way to AI: one row like the others, on a ground of its own. */
+.ask {
+  display: grid;
+  min-inline-size: 0;
+  margin-block: var(--sp-2);
+  border: var(--bw) solid var(--hx-line);
+  border-radius: var(--r-2);
+  background: var(--hx-card);
+}
+
+.pick {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.askGo {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+  min-block-size: 48px;
+  padding: var(--sp-2) 10px;
+  border: 0;
+  border-radius: var(--r-2) var(--r-2) 0 0;
+  background: none;
+  color: var(--hx-ink);
+  font: var(--t-body);
+  text-align: start;
+  cursor: pointer;
+}
+
+.askSign,
+.askEnd {
+  flex: none;
+}
+
+.askWords {
+  display: grid;
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.askWords b {
+  font: var(--t-body-strong);
+}
+
+.askWords bdi {
+  overflow: hidden;
+  color: var(--hx-muted);
+  font: var(--t-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: var(--sp-1) 10px;
+  border-block-start: var(--bw) solid var(--hx-line);
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+.count {
+  margin: 0;
+  padding: 0 10px;
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+.list {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list > li {
+  min-inline-size: 0;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  inline-size: 100%;
+  min-inline-size: 0;
+  padding: var(--sp-2) 10px;
+  border: 0;
+  border-radius: var(--r-1);
+  background: none;
+  color: var(--hx-ink);
+  font: var(--t-body);
+  text-align: start;
+  cursor: pointer;
+}
+
+.askGo:hover,
+.row:hover {
+  background: var(--hx-hover);
+}
+
+.askGo:focus-visible,
+.row:focus-visible {
+  outline: var(--bw-2) solid var(--hx-focus);
+  outline-offset: -2px;
+}
+
+.row[aria-current] {
+  background: var(--nav-pick);
+}
+
+.title {
+  overflow: hidden;
+  font: var(--t-body-strong);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Two lines of the text at most, the words found in the first of them. */
+.line {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--hx-ink);
+  font: var(--t-small);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
+.kind {
+  color: var(--hx-muted);
+}
+
+.hit {
+  border-radius: 2px;
+  background: var(--hx-acc-soft);
+  color: inherit;
+  font-weight: var(--fw-semibold);
+}
+
+.place {
+  display: flex;
+  gap: var(--sp-2);
+  justify-content: space-between;
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+.place > bdi {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.place > span {
+  flex: none;
+}
+
+.quiet {
+  overflow-wrap: anywhere;
+  margin: 0;
+  padding: var(--sp-1) 10px;
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+/* On the page itself, where no menu stands beside it (a phone): the field over the list, the finds in its place. */
+.onPage {
+  max-inline-size: 640px;
+  padding: var(--sp-3) var(--pad-page);
+}

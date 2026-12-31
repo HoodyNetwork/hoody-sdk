@@ -33,10 +33,15 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode } from 'react';
 import { useCore } from '@core';
 import {
-  CONV_MAX, ChatLinkHost, Composer, ConfirmDialog, composerPlain, usePageLink, type LinkTarget, LinkButton, Row, SessionView, type SignInTurn, Spinner, StatusPill, TextButton, attemptTarget, attemptsOf, mainWaits, skippedQuestion, takeBackToDraft, useActiveConversationHold, useConvComposer, useEditing, useGo, useHeldQuestion,
+  CHAT_GROUND, CONV_MAX, ChatLinkHost, ConfirmDialog, composerCount, composerPlain, usePageLink, type LinkTarget, LinkButton, Row, SessionView, type SignInTurn, Spinner, StatusPill, TextButton, attemptTarget, attemptsOf, mainWaits, skippedQuestion, takeBackToDraft, useActiveConversationHold, useConvComposer, useEditing, useGo, useHeldQuestion,
   useRefuseStrayFiles, useSizeClass, useStrings, useWhy, type ActiveSource, type ComposerNote, type ConvRef, type ShownComputer, type Translate,
 } from '@kit';
+import { MessageBox } from '@kit/chat';
+import { mentionsKept } from '@kit/mention/mention.kept';
+import { beside } from '@kit/chat/before/before.pure';
+import { sentIn, useSentHere } from '@kit/chat/before/useSentHere';
 import { chatLink } from '../../ai/links';
+import { ownWords, useMentionHost, useMentionSource, withMentions } from '../../mention/links';
 import { linkBoardAddPath } from '../links';
 import type { BoardComputer } from '../computers';
 import boardStrings from '../strings.en.json';
@@ -70,7 +75,7 @@ export const ConvTile = forwardRef<FrameHandle, ConvTileProps>(function ConvTile
   useRefuseStrayFiles(!hidden);
   // The reply's links read against the tile's computer and its realm's list; Put on Board adds to this Board.
   const servesBoard = !!usePageLink('board');
-  const boardAdd = useMemo(() => (servesBoard && at ? (tg: LinkTarget) => linkBoardAddPath(at, tg) : undefined), [servesBoard, at]);
+  const boardAdd = useMemo(() => (servesBoard && at ? (tg: LinkTarget, runs: ShownComputer = at) => linkBoardAddPath(runs, tg) : undefined), [servesBoard, at]);
   // Ask the agent to fix it: into this chat's draft, the record the tile's composer and the AI tab share.
   const account = useCore().account ?? '';
   const ask = useCallback((text: string) => takeBackToDraft(attemptTarget(account, computer.id, conv.realm, conv.sid), text), [account, computer.id, conv.realm, conv.sid]);
@@ -86,7 +91,7 @@ export const ConvTile = forwardRef<FrameHandle, ConvTileProps>(function ConvTile
   }), []);
   return (
     <ChatTileRoot ref={root} kind="conv">
-      {hidden ? null : source ? <ChatLinkHost value={{ chat: at, realm: conv.realm, openHub: go, boardAdd, ask }}><Live source={source} conv={conv} computerId={computer.id} inside={inside} t={t} /></ChatLinkHost> : opening ? <div className={s.opening}><Spinner size="lg" label={t('conv.opening')} /></div> : fallback}
+      {hidden ? null : source ? <ChatLinkHost value={{ chat: at, sid: conv.sid, realm: conv.realm, openHub: go, boardAdd, ask }}><Live source={source} conv={conv} at={at} computerId={computer.id} inside={inside} t={t} /></ChatLinkHost> : opening ? <div className={s.opening}><Spinner size="lg" label={t('conv.opening')} /></div> : fallback}
     </ChatTileRoot>
   );
 });
@@ -95,18 +100,19 @@ export const ConvTile = forwardRef<FrameHandle, ConvTileProps>(function ConvTile
  *  the shell's and the Board's keys stand aside for anything typed in here (data-hub-keys="frame", shell keygate). */
 export const ChatTileRoot = forwardRef<HTMLDivElement, { kind: 'conv' | 'new'; children: ReactNode }>(function ChatTileRoot({ kind, children }, ref) {
   return (
-    <div ref={ref} className={s.root} data-hub-keys="frame" data-conv-tile={kind === 'conv' ? '' : undefined} data-new-conv-tile={kind === 'new' ? '' : undefined} tabIndex={-1}>
+    <div ref={ref} className={`${s.root} ${CHAT_GROUND}`} data-file-zone="" data-hub-keys="frame" data-conv-tile={kind === 'conv' ? '' : undefined} data-new-conv-tile={kind === 'new' ? '' : undefined} tabIndex={-1}>
       {children}
     </div>
   );
 });
 
-function Live({ source, conv, computerId, inside, t }: { source: ActiveSource; conv: ConvRef; computerId: string; inside: boolean; t: Translate<typeof strings> }) {
+function Live({ source, conv, at, computerId, inside, t }: { source: ActiveSource; conv: ConvRef; at: ShownComputer; computerId: string; inside: boolean; t: Translate<typeof strings> }) {
   const snap = useSyncExternalStore(source.subscribe, source.snapshot);
   const [sizeRef, size] = useSizeClass<HTMLDivElement>('s');
   const status = snap.meta?.status;
   const [typing, setTyping] = useState(false);
   useEffect(() => { source.watch('stream', inside ? 'focused' : 'visible'); }, [source, inside]);
+  useEffect(() => inside ? source.showChat?.() : undefined, [source, inside]);
   // Focus on a field that takes text (the composer, empty or not, or a gate's reason field) counts as typing too: the AI tab's
   // rule (useEditing, ConversationView), so a gate that arrives never pulls focus from it and turns the next key into a decision,
   // not even one that arrives while the window is in the background.
@@ -130,7 +136,7 @@ function Live({ source, conv, computerId, inside, t }: { source: ActiveSource; c
         <SessionView source={source} size={size} typing={!inside || typing || editing} stop={stop}
           {...(inAi === '' ? {} : { signIn: ({ again }: SignInTurn) => <Row gap={2} wrap><LinkButton href={inAi} size="sm">{tt('tile.openInAi')}</LinkButton>{again}</Row> })} />
       </div>
-      <TileComposer source={source} conv={conv} computerId={computerId} t={t} onTyping={setTyping} onStop={setStop} toLog={() => sizeRef.current?.querySelector<HTMLElement>('[role="log"]')?.focus({ preventScroll: true })} />
+      <TileComposer source={source} conv={conv} at={at} computerId={computerId} t={t} onTyping={setTyping} onStop={setStop} toLog={() => sizeRef.current?.querySelector<HTMLElement>('[role="log"]')?.focus({ preventScroll: true })} />
     </div>
   );
 }
@@ -139,14 +145,20 @@ type TileStop = NonNullable<ComponentProps<typeof SessionView>['stop']>;
 
 /** The dense composer: text only, Send and Stop from the source's own capability state, the kit's per-chat record. Stop is drawn
  *  by the transcript's working line (`onStop`), never in the message box. */
-function TileComposer({ source, conv, computerId, t, onTyping, onStop, toLog }: { source: ActiveSource; conv: ConvRef; computerId: string; t: Translate<typeof strings>; onTyping: (v: boolean) => void; onStop: (s: TileStop | null) => void; toLog: () => void }) {
+function TileComposer({ source, conv, at, computerId, t, onTyping, onStop, toLog }: { source: ActiveSource; conv: ConvRef; at: ShownComputer; computerId: string; t: Translate<typeof strings>; onTyping: (v: boolean) => void; onStop: (s: TileStop | null) => void; toLog: () => void }) {
   const why = useWhy();
+  const tt = useStrings(boardStrings);
   const account = useCore().account ?? '';
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
   // The same record as the AI tab's composer for this chat (attemptTarget): one send machine, wherever the chat is shown.
   const target = attemptTarget(account, computerId, conv.realm, conv.sid);
-  const c = useConvComposer(source, target);
+  // "@" too: words written on the AI tab with a mention in them leave from here with what it means.
+  const mentions = useMentionHost({ realm: conv.realm, draft: target, own: { id: at.id, name: at.name, project: at.project, server: at.server ?? '', folder: '' } });
+  const c = useConvComposer(useMentionSource(source, mentions), target);
   const { attempts: a, facts: f, cap, stopCap, stopHeld, held } = c;
+  // What "@" names is sent too, so it counts.
+  const tooLong = composerCount(withMentions(c.plain, mentions)) > CONV_MAX;
+  const canSendText = c.canSendText && !tooLong;
   const stopRef = useRef(c.stop);
   stopRef.current = c.stop;
   const stopOk = stopCap.ok;
@@ -165,6 +177,26 @@ function TileComposer({ source, conv, computerId, t, onTyping, onStop, toLog }: 
     setClear(null);
     post();
   };
+  // The clock: this chat's own messages. Not taken, a repeated one stays in the box with the reason, as any other.
+  const before = useSentHere(() => sentIn(source.snapshot()), {
+    isEmpty: c.plain.trim() === '' && (source.draftFiles?.() ?? []).length === 0,
+    isFree: c.action === 'send' && cap.ok && !held && !c.sending && f.gate === 'none' && !f.queued,
+    put: (raw, standing) => c.setDraft(beside(standing, mentionsKept.takenBack(target, raw, ownWords(raw), standing))),
+    send: (raw) => {
+      const words = mentionsKept.takenBack(target, raw, ownWords(raw), '');
+      setClear(null);
+      c.setDraft(words);
+      setRepeated(words);
+    },
+  });
+  // Sent once the box knows what it mentions.
+  const [repeated, setRepeated] = useState<string | null>(null);
+  useEffect(() => {
+    if (repeated === null) return;
+    setRepeated(null);
+    if (a.draft === repeated && canSendText && c.action === 'send') post();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once for each Repeat, on the facts of that moment
+  }, [repeated]);
   // Clear pressed: the chat as it is now decides, not as it was when the question opened. Only between turns, and never with the files
   // the chat's draft holds (the source would send them with it). The draft stays until the send takes it, so Cancel loses nothing.
   const doClear = () => {
@@ -178,8 +210,11 @@ function TileComposer({ source, conv, computerId, t, onTyping, onStop, toLog }: 
   const notes: ComposerNote[] = heldQ.note ? [heldQ.note] : [];
   if (clearing === 'wait') notes.push({ key: 'clear', text: t('conv.clear.wait'), warn: true, status: true });
   if (clearing === 'files') notes.push({ key: 'clear', text: t('conv.clear.files'), warn: true, status: true });
+  // A chat that sleeps while its approval waits, and could not be opened: the way to try once more stands with the reason.
+  const reopen = !cap.ok && f.asleep && source.snapshot().computer?.chat ? source.reopen : undefined;
+  if (reopen) notes.push({ key: 'reopen', text: why(cap), status: true, end: <TextButton onPress={() => reopen()}>{tt('tile.tryAgain')}</TextButton> });
   const sa = a.send, st = a.stop;
-  if (sa?.k === 'notSent') notes.push({ key: 'send', text: sa.why ?? t('conv.send.notSent'), warn: true, status: true, ...(sa.pick ? { pick: computerId } : {}), ...(c.notSentInBox ? { sends: { label: t('conv.send.again'), onPress: send } } : {}) });
+  if (sa?.k === 'notSent') notes.push({ key: 'send', text: sa.why ?? t('conv.send.notSent'), warn: true, status: true, ...(sa.pick ? { pick: computerId } : {}), ...(c.notSentInBox ? { sends: { label: t('conv.send.again'), onPress: send, isDisabled: tooLong } } : {}) });
   if (sa?.k === 'unresolved') notes.push({ key: 'send', text: t('conv.send.unresolved'), warn: true, status: true });
   if (sa?.k === 'unknown') notes.push({ key: 'send', text: t('conv.send.unknown'), warn: true, status: true, end: <TextButton onPress={c.dismiss}>{t('conv.send.dismiss')}</TextButton> });
   if (sa?.k === 'dismissed') notes.push({ key: 'send', text: t('conv.send.dismissed'), status: true });
@@ -188,17 +223,19 @@ function TileComposer({ source, conv, computerId, t, onTyping, onStop, toLog }: 
   if (st?.k === 'refused') notes.push({ key: 'stop', text: t('conv.stop.refused'), warn: true, status: true });
   return (
     <div className={s.composer}>
-      <Composer
+      <MessageBox
+        flush
         draft={a.draft}
         setDraft={c.setDraft}
         inputRef={inputRef}
         placeholder={t('conv.placeholder')}
         max={CONV_MAX}
-        canSend={c.canSendText}
+        mentions={mentions}
+        canSend={canSendText}
         onSend={send}
         gateId={heldQ.gateId}
         onGateHeld={heldQ.onGateHeld}
-        sendWhy={!cap.ok ? why(cap) : held ? t('conv.send.held') : ''}
+        sendWhy={reopen ? '' : !cap.ok ? why(cap) : held ? t('conv.send.held') : c.plain.trim() === '' ? tt('newConv.empty') : ''}
         sendQuiet={!cap.ok || held || mainWaits(f)}
         notes={notes}
         attachments={NO_ATT}
@@ -209,9 +246,10 @@ function TileComposer({ source, conv, computerId, t, onTyping, onStop, toLog }: 
         // Escape is the composer's while it is editing: a selection collapses, text keeps the tile, an empty composer
         // hands focus to the transcript; the key stops there, so Tile.tsx's own Escape (leave the tile) never hears it.
         onEmptyEscape={toLog}
+        before={before}
       />
       <ConfirmDialog
-        overlayId="board-conv-clear"
+        overlayId="board-conv-clear" sign="chat"
         isOpen={clearing === 'ask'}
         // Closes the question only: a note Clear itself just left (wait, files) stays.
         onOpenChange={(o) => { if (!o) setClear((x) => (x?.k === 'ask' ? null : x)); }}

@@ -71,19 +71,33 @@ const l = (o: Partial<Listing>): Listing => {
 };
 
 export const listings: Listing[] = [
-  l({ id: 'l01', name: 'Frankfurt L', disks: [{ count: 2, gb: 512, type: 'NVMe', iface: 'PCIe', model: 'Samsung PM9A1' }], featured: true, stockLeft: 2, terms: [term(30, 6900, null, 3), term(90, 18900, null, 7), term(365, 69000, null, 7)] }),
-  l({ id: 'l02', name: 'Frankfurt M', cores: 8, threads: 16, ramGb: 64, diskGb: 512, diskSummary: '512 GB NVMe', cpu: 'AMD Ryzen 7 3700X', cpuScore: 24000, stockLeft: 9, terms: [term(30, 3900), term(90, 10500), term(365, 38000)] }),
+  l({ id: 'l01', name: 'Falkenstein L', disks: [{ count: 2, gb: 512, type: 'NVMe', iface: 'PCIe', model: 'Samsung PM9A1' }], featured: true, stockLeft: 2, terms: [term(30, 6900, null, 3), term(90, 18900, null, 7), term(365, 69000, null, 7)] }),
+  l({ id: 'l02', name: 'Falkenstein M', cores: 8, threads: 16, ramGb: 64, diskGb: 512, diskSummary: '512 GB NVMe', cpu: 'AMD Ryzen 7 3700X', cpuScore: 24000, stockLeft: 9, terms: [term(30, 3900), term(90, 10500), term(365, 38000)] }),
   l({ id: 'l03', name: 'Tokyo L', country: 'JP', city: 'Tokyo', datacenter: 'Example DC 2', cpu: 'AMD EPYC 7502P', cores: 32, threads: 64, ramGb: 256, ramType: 'DDR4 ECC', ramMhz: 2933, diskGb: 19840, diskSummary: '2 x 1.92 TB NVMe + 2 x 8 TB HDD', disks: [{ count: 2, gb: 1920, type: 'NVMe', iface: 'PCIe', model: null }, { count: 2, gb: 8000, type: 'HDD', iface: 'SATA', model: 'Toshiba MG08' }], isVm: null, category: 'storage', ipv6: false, cpuScore: 56000, stockLeft: 1, deliveryHours: 0, terms: [term(30, 17900, 4900), term(90, 49900)] }),
-  l({ id: 'l04', name: 'Singapore M', country: 'SG', city: 'Singapore', datacenter: 'Example DC 3', cpu: 'Intel Xeon E-2288G', cores: 8, threads: 16, ramGb: 64, diskGb: 960, diskSummary: '2 x 480 GB SSD', cpuScore: 21000, cpuScoreType: 'passmark', bandwidthMbps: 500, trafficUnlimited: false, trafficTb: 20, deliveryHours: 2, terms: [term(30, 8900, null, 0), term(90, 24900, null, 0)] }),
+  l({ id: 'l04', name: 'Singapore M', country: 'SG', city: 'Singapore', datacenter: 'Example DC 3', cpu: 'Intel Xeon E-2288G', cores: 8, threads: 16, ramGb: 64, diskGb: 960, diskSummary: '2 x 480 GB SSD', cpuScore: 21000, cpuScoreType: 'passmark', bandwidthMbps: 500, trafficUnlimited: false, trafficTb: 20, terms: [term(30, 8900, null, 0), term(90, 24900, null, 0)] }),
   l({ id: 'l05', name: 'Ashburn M', country: 'US', city: 'Ashburn', region: 'Virginia', datacenter: 'Example DC 4', cpu: 'Intel Xeon Gold 6226R', cpuAlt: 'Xeon Cascade Lake 12C', cores: 12, threads: 24, ramGb: 96, diskGb: 1000, diskSummary: '1 TB NVMe', disks: [{ count: 1, gb: 1000, type: null, iface: null, model: null }], cpuScore: 29000, terms: [term(30, 7900), term(90, 21900), term(180, 41900)] }),
   l({ id: 'l06', name: 'Singapore S', country: 'SG', city: 'Singapore', datacenter: 'Example DC 5', cpu: 'Intel Core i5-13500', cores: 4, threads: 8, ramGb: 32, diskGb: 500, diskSummary: '500 GB NVMe', cpuScore: 17000, stockLeft: 12, terms: [term(30, 2990), term(90, 7900)] }),
   l({ id: 'l07', ramType: 'DDR5', name: 'Tokyo M', country: 'JP', city: 'Tokyo', datacenter: 'Example DC 6', cpu: 'AMD Ryzen 9 7950X', cores: 16, threads: 32, ramGb: 128, diskGb: 2000, diskSummary: '2 x 1 TB NVMe', cpuScore: 62000, stockLeft: 3, terms: [term(30, 11900), term(90, 32900), term(365, 119000)] }),
-  l({ id: 'l08', name: 'Frankfurt S', cpu: 'AMD Ryzen 7 5700X', cores: 8, threads: 16, ramGb: 64, diskGb: 1000, diskSummary: '2 x 500 GB NVMe', cpuScore: 25000, stockLeft: 6, terms: [term(30, 3400), term(90, 9400)] }),
+  l({ id: 'l08', name: 'Falkenstein S', cpu: 'AMD Ryzen 7 5700X', cores: 8, threads: 16, ramGb: 64, diskGb: 1000, diskSummary: '2 x 500 GB NVMe', cpuScore: 25000, stockLeft: 6, terms: [term(30, 3400), term(90, 9400)] }),
   l({ id: 'o01', kind: 'offer', cpuScoreType: null, name: 'Frankfurt XL', city: 'Frankfurt', datacenter: 'Example DC 7', cpu: 'AMD EPYC 7443P', cores: 24, threads: 48, ramGb: 256, diskGb: 3840, diskSummary: '2 x 1.92 TB NVMe', disks: [{ count: 2, gb: 1920, type: 'NVMe', iface: 'PCIe', model: 'Micron 7450' }], cpuScore: null, stockLeft: null, deliveryHours: 72, setupMinutes: 30, terms: [term(30, 14900, 2900, 14), term(90, 41900, null, 14)] }),
   l({ id: 'o02', kind: 'offer', cpuScoreType: null, name: 'Ashburn XL', country: 'US', city: 'Ashburn', datacenter: 'Example DC 8', cpu: 'AMD EPYC 9354P', cores: 32, threads: 64, ramGb: 512, diskGb: 7680, diskSummary: '4 x 1.92 TB NVMe', cpuScore: null, stockLeft: null, deliveryHours: 120, setupMinutes: null, terms: [term(30, 29900, 5900), term(90, 84900)] }),
   l({ id: 'o03', kind: 'offer', cpuScoreType: null, name: 'Singapore XL', country: 'SG', city: 'Singapore', datacenter: 'Example DC 9', cpu: 'Intel Xeon E-2386G', cores: 6, threads: 12, ramGb: 64, diskGb: 1000, diskSummary: '1 TB NVMe', cpuScore: null, stockLeft: 2, deliveryHours: 48, terms: [term(30, 6400, 1900)] }),
   l({ id: 'u01', name: 'Ashburn S', country: 'US', city: 'Ashburn', region: 'Virginia', datacenter: 'Example DC 10', terms: [], stockLeft: 0, cores: 2, threads: 4, ramGb: 4, diskGb: 80, diskSummary: '80 GB SSD', cpu: 'Intel Xeon E-2124', cpuScore: 8000, deliveryHours: null }),
 ];
+
+/** A code of the account that lowers the machines in stock by 5 %. */
+export const METAL_CODE = { code: 'METAL-4QX7-T2HN', state: 'usable' as const, usedAt: null };
+/** The stock as an account with that code reads it. Falkenstein M's own offer is cheaper today: its code lowers the renewals. */
+export const codedRows: Listing[] = listings.filter((x) => x.kind === 'stock').map((x) => ({
+  ...x,
+  terms: x.terms.map((y) => {
+    const listCents = y.priceCents ?? y.totalCents;
+    const renewCents = Math.round(listCents * 0.95);
+    const own = x.id === 'l02';
+    const priceCents = own ? Math.round(listCents * 0.8) : renewCents;
+    return { ...y, priceCents, totalCents: priceCents + (y.feeCents ?? 0), ...(own ? { sale: true } : {}), code: { percentOff: 5, listCents, renewCents, today: !own, name: METAL_CODE.code } };
+  }),
+}));
 
 const reservation = (o: Partial<Reservation> & { id: string }): Reservation => ({
   name: 'Frankfurt XL',
@@ -103,7 +117,7 @@ const reservation = (o: Partial<Reservation> & { id: string }): Reservation => (
 
 export const reservations: Reservation[] = [
   // Quoted when paid, before the offer's terms changed (the offer now holds 14 days, a $29 setup fee).
-  reservation({ id: 'r01', city: 'Frankfurt', country: 'DE', name: 'Frankfurt XL', quoted: { deliveryHours: 72, setupMinutes: 30, holdDays: 10, rentalCents: 15300, setupFeeCents: 2500 } }),
+  reservation({ id: 'r01', city: 'Frankfurt', country: 'DE', name: 'Frankfurt XL', bandwidthMbps: 1000, quoted: { deliveryHours: 72, setupMinutes: 30, holdDays: 10, rentalCents: 15300, setupFeeCents: 2500 } }),
   reservation({ id: 'r02', city: 'Ashburn', country: 'US', name: 'Ashburn XL', days: 90, paidCents: 84900, quoted: { deliveryHours: 72, setupMinutes: 30, holdDays: 14, rentalCents: 82000, setupFeeCents: 2900 }, cores: 32, ramGb: 512, diskGb: 7680, readyBy: NOW - 2 * DAY, createdAt: NOW - 9 * DAY }),
   reservation({ id: 'r03', city: 'Singapore', country: 'SG', name: 'Singapore XL', state: 'fulfilled', serverId: '64b0c0ffee0000000000a003', rentalId: '64b0c0ffee0000000000b003', quoted: { deliveryHours: 48, setupMinutes: 20, holdDays: 0, rentalCents: 6900, setupFeeCents: 1400 }, paidCents: 8300, cores: 6, ramGb: 64, diskGb: 1000, readyBy: NOW - 5 * DAY, createdAt: NOW - 8 * DAY }),
   reservation({ id: 'r04', city: 'Frankfurt', country: 'DE', name: 'Frankfurt XL', state: 'refunded', days: 90, paidCents: 41900, quoted: { deliveryHours: 72, setupMinutes: 30, holdDays: 14, rentalCents: 39000, setupFeeCents: 2900 }, readyBy: null, createdAt: NOW - 30 * DAY }),
@@ -118,6 +132,7 @@ function rawReservation(r: Reservation): Record<string, unknown> {
   if (r.cores !== null) snap.cpu_cores = r.cores;
   if (r.ramGb !== null) snap.ram_gb = r.ramGb;
   if (r.diskGb !== null) snap.disks = [{ capacity_gb: r.diskGb, count: 1 }];
+  if (r.bandwidthMbps) snap.bandwidth_mbps = r.bandwidthMbps;
   return {
     id: r.id,
     state: r.state,
@@ -236,6 +251,8 @@ export default defineFixtures({
   default: 'many',
   states: {
     many: { ...same },
+    /** The account's code lowers the machines in stock. */
+    coded: { ...same, stock: { data: codedRows } },
     long: { ...same, stock: { data: longStock } },
     /** The sample catalogue (catalogueRows): in stock only, long city names, $29.90 rows, one 7-day term. */
     catalogue: { ...same, stock: { data: catalogueRows }, offers: { data: [] } },
@@ -271,8 +288,8 @@ export default defineFixtures({
     'res-banned': { ...same, rules: reservationRules([], { answer: answers.refused(403, 'ACCOUNT_BANNED') }) },
     /** 450 reservations; the first read after page one is refused as suspended (a Load more), then they answer. */
     'res-more-banned': { ...same, rules: reservationRules(manyReservations, { later: answers.refused(403, 'ACCOUNT_BANNED'), laterTimes: 1 }) },
-    /** No reservations; the first read is refused as suspended, the next (a recheck, a return visit) never answers. */
-    'res-banned-then-hang': { ...same, rules: reservationRules([], { heads: [answers.refused(403, 'ACCOUNT_BANNED'), answers.slow({ data: [] }, 600_000)] }) },
+    /** No reservations; the first read is refused as suspended, every later one (a recheck, a return visit) never answers. */
+    'res-banned-then-hang': { ...same, rules: reservationRules([], { heads: [answers.refused(403, 'ACCOUNT_BANNED'), ...Array.from({ length: 20 }, () => answers.slow({ data: [] }, 600_000))] }) },
     /** No reservations; the first read is refused as suspended, then they answer. */
     'res-banned-once': { ...same, rules: reservationRules([], { heads: [answers.refused(403, 'ACCOUNT_BANNED')] }) },
     /** 450 reservations: the walk reads clean; core's poll of a pending row past page 0 (by id) is then refused as

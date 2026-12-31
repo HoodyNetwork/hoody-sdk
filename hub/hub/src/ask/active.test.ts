@@ -237,7 +237,7 @@ describe('readiness: the facts the table reads come from the live leases and the
     const { eng, sid } = await chat();
     const { d } = deps(w!, { lease: { phase: 'gone' } });
     const src = engineActive(handleOf(eng), REF(sid), host, d);
-    expect(src.can('send')).toEqual({ ok: false, reason: 'prerequisites', missing: ['attachment'] });
+    expect(src.can('send')).toEqual({ ok: false, reason: 'prerequisites', missing: ['attachmentGone'] });
     const before = (w!.agent as any).turns?.length;
     expect(await src.send({ text: 'hello' })).toEqual({ k: 'refused', code: 'prerequisites' });
     expect(users(eng).map((u) => u.text)).not.toContain('hello');

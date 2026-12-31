@@ -9,7 +9,7 @@
 // The agent sign-in is core's (signInAgent): the same key, refusals and proof as every other place that signs an
 // agent in; Ask never sends the bootstrap or holds the key itself. Its own status reads are noted in core
 // (noteAgentStatus), so they end core's hold on an unknown sign-in as every place's Check again does.
-import { agent, agentComputerOwner, alive, api, capture, defineRoute, noteAgentStatus, partitioned, plan, replaceAgentLogin, signInAgent, signInOffered, signInShared, signInUnsure, type Ctx, type Rank, type SignInResult, type Target, type Ticket, sessionStream } from '@core';
+import { agent, agentComputerOwner, alive, api, capture, defineRoute, noteAgentStatus, partitioned, plan, replaceAgentLogin, sessionAnswerOf, signInAgent, signInOffered, signInShared, signInUnsure, type ChatSession, type Ctx, type Rank, type SignInResult, type Target, type Ticket, sessionStream } from '@core';
 import type { WireImage } from './attach';
 import * as L from './logic';
 import { publishPauseFrame } from './pauseBus';
@@ -63,6 +63,8 @@ export const routes = {
   // journal ticket): a read changes nothing, a retire fences the key so nothing can ever be admitted with it (and never runs the request).
   // The realm's default backend: read right before the dock's create, only on an agent that reports acp_default.
   acpDefault: defineRoute({ method: 'GET', path: '/acp/default', scope: 'agent' }),
+  /** The realm's agents: which one is the default, and its model ('' = Hoody Free). */
+  agents: defineRoute({ method: 'GET', path: '/agents', scope: 'agent' }),
   createKeyGet: defineRoute({ method: 'GET', path: '/session-create-keys/:key', scope: 'agent' }),
   createKeyRetire: defineRoute({ method: 'POST', path: '/session-create-keys/:key/retire', scope: 'agent', body: [] }),
   turnByKey: defineRoute({ method: 'GET', path: '/sessions/:id/turns/by-key/:key', scope: 'agent' }),
@@ -151,6 +153,8 @@ export interface AgentIO {
   acpDefault(realm: string): Promise<unknown>;
   /** What the computer says of the person's plans in this realm (GET /acp/agents: signed in, on, startable). Read only. */
   planAgents(realm: string): Promise<unknown>;
+  /** The realm's agents (GET /agents), for the name of the model a new chat runs on while none is picked. Read only. */
+  agents(realm: string): Promise<unknown>;
   /** Switches a plan on for this realm. It repeats without harm, so it needs no key; asked only where the read says it is off. */
   planOn(member: plan.PlanMember, realm: string): Promise<unknown>;
   /** The plan was signed in to here (core plan job), and an answer asked for at `from` (epoch ms) that says it is not only lags behind
@@ -165,6 +169,8 @@ export interface AgentIO {
   commandByKey(sid: string, key: string, realm: string): Promise<unknown>;
   commandKeyRetire(sid: string, key: string, realm: string): Promise<unknown>;
   state(sid: string, realm: string): Promise<unknown>;
+  /** A sleeping chat's saved approval is named only on its session row. */
+  cardStatus(sid: string, realm: string): Promise<ChatSession['cardStatus']>;
   /** /state gives delivery timing. The session summary identifies the delegated agent. */
   claudeCode(sid: string, realm: string): Promise<boolean>;
   /** Whether the chat runs on another agent's plan (Claude Code or Antigravity), from the same summary. */
@@ -292,6 +298,7 @@ export function liveIO(target: Target): AgentIO {
     commandGet: (id, cmd, realm) => api(routes.commandGet, { ...base, ...realmOf(realm), params: { id, cmd } }),
     withdraw: (id, cmd, realm) => api(routes.withdraw, { ...base, ...realmOf(realm), params: { id, cmd }, body: {} }),
     acpDefault: (realm) => api(routes.acpDefault, { ...base, ...realmOf(realm) }),
+    agents: (realm) => api(routes.agents, { ...base, ...realmOf(realm) }),
     planAgents: (realm) => api(plan.planRoutes.acp, { ...base, ...realmOf(realm) }),
     planOn: (member, realm) => api(member === 'claude' ? plan.planRoutes.acpEnabled : plan.planRoutes.acpAgyEnabled, { ...base, ...realmOf(realm), body: { enabled: true } }),
     planDone: (member, realm, from) => {
@@ -307,6 +314,11 @@ export function liveIO(target: Target): AgentIO {
     turnKeyRetire: (id, key, realm) => api(routes.turnKeyRetire, { ...base, ...realmOf(realm), params: { id, key }, body: {} }),
     commandByKey: (id, key, realm) => api(routes.commandByKey, { ...base, ...realmOf(realm), params: { id, key } }),
     commandKeyRetire: (id, key, realm) => api(routes.commandKeyRetire, { ...base, ...realmOf(realm), params: { id, key }, body: {} }),
+    cardStatus: async (id, realm) => {
+      const row = sessionAnswerOf(await api(agent.agentRoutes.session, { ...base, ...realmOf(realm), params: sid(id) }));
+      if (!row || row.id !== id || (row.realm && row.realm !== realm)) throw new Error('Unexpected session');
+      return row.cardStatus;
+    },
     claudeCode: async (id, realm) => {
       const body = await api(agent.agentRoutes.session, { ...base, ...realmOf(realm), params: sid(id) });
       return agent.liveOf(id, { ok: true, body })?.fixed.backend === 'claude_code';

@@ -13,12 +13,12 @@ for (const [cols, rows] of [[120, 40], [160, 45], [80, 30]] as const) {
   test(`the Bot's header and tabs stay above its thread at ${cols}x${rows}`, async () => {
     s = await renderPage({ page: 'bots', path: PATH, cols, rows, settleMs: 3000 });
     const end = performance.now() + 30_000;
-    // Where the page is wide, the Bots list beside the pane also says "Chief ● Waiting for you", and it is drawn first. So
+    // Where the page is wide, the Bots list beside the pane also says "Chief ● Needs you", and it is drawn first. So
     // the pane's own header is the row right above the tab strip (only the pane has one), never just any row that says it.
     const read = (f: string): { lines: string[]; head: number; strip: number; composer: number } => {
       const lines = f.split('\n');
       const strip = lines.findIndex((l) => /Messages\s+.*Link and keys/.test(l));
-      const above = strip < 0 ? -1 : lines.slice(Math.max(0, strip - 4), strip).findIndex((l) => /Chief\s+● Waiting for you/.test(l));
+      const above = strip < 0 ? -1 : lines.slice(Math.max(0, strip - 4), strip).findIndex((l) => /Chief\s+● Needs you/.test(l));
       return { lines, strip, head: above < 0 ? -1 : Math.max(0, strip - 4) + above, composer: lines.findIndex((l) => l.includes('Message the Bot')) };
     };
     const ready = (f: string): boolean => { const r = read(f); return r.composer > 0 && r.head > 0; };
@@ -37,7 +37,7 @@ test('a short terminal (80x24) pins nothing: the thread\'s end is drawn, the hea
   const end = performance.now() + 30_000;
   while (!s.frame.includes('Message the Bot') && performance.now() < end) { await new Promise((r) => setTimeout(r, 250)); await s.settle(); }
   expect(s.frame).toContain('Message the Bot');
-  expect(/Chief\s+● Waiting for you/.test(s.frame), s.frame).toBe(false);
+  expect(/Chief\s+● Needs you/.test(s.frame), s.frame).toBe(false);
   expect(/Messages\s+.*Link and keys/.test(s.frame), s.frame).toBe(false);
   expect(s.trapsAt).toEqual([]);
 }, 180_000);

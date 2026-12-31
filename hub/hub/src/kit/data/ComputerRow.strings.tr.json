@@ -1,5 +1,6 @@
 {
   "state.running": "Çalışıyor",
+  "state.silent": "Yanıt yok",
   "state.starting": "Başlatılıyor",
   "state.stopped": "Durduruldu",
   "state.paused": "Duraklatıldı",
@@ -7,5 +8,16 @@
   "state.unknown": "Durum bilinmiyor",
   "state.expired": "Süresi doldu",
   "state.gone": "Artık yok",
-  "state.reinstalled": "Sunucu yeniden kuruldu"
+  "state.reinstalled": "Sunucu yeniden kuruldu",
+  "says.running": "Bilgisayar çalışıyor",
+  "says.starting": "Bilgisayar başlatılıyor",
+  "says.restarting": "Bilgisayar yeniden başlatılıyor",
+  "says.stopping": "Bilgisayar durduruluyor",
+  "says.stopped": "Bilgisayar durduruldu",
+  "says.paused": "Bilgisayar duraklatıldı",
+  "says.failed": "Bilgisayar başarısız oldu",
+  "says.unknown": "Bilgisayarın durumu bilinmiyor",
+  "says.expired": "Bilgisayarın süresi doldu",
+  "says.gone": "Bilgisayar artık yok",
+  "says.reinstalled": "Bilgisayarın sunucusu yeniden kuruldu"
 }

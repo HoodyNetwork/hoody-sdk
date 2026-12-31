@@ -1,15 +1,15 @@
 // "Waiting for you": one approval or question from the Bot: at the end of the Messages thread, directly above the chat box, and nowhere
 // else (the other tabs name it in one line, BotPane; a Board tile too, tile.tsx). It names the Bot that asks (kit GateAsker), so it reads
-// who, what, the call, the choices. The host's alert hint is its last line. It is the kit GateCard through the Bots adapter (model-adapters.ts gateViewOf, gateShowOf): Allow once [Y] and
+// who, what, the call, the choices. It is the kit GateCard through the Bots adapter (model-adapters.ts gateViewOf, gateShowOf): Allow once [Y] and
 // Deny [N] with Add a reason, or the question's answer; never a session choice, since a decision covers one call
 // (remember: false). A decision is sent once; a lost answer is the card's "may have gone through" with Check again,
 // which only reads back, never a second send. The card never takes focus by itself: the page owns that rule.
 import { DecidedLine, focusCard, GateAsker, GateCard as KitGateCard, OutcomeBanner, useStrings, type Answer, type GateAskerView, type GateChoice, type GatePart, type GateView } from '@kit';
 import { hostEnv } from '@core';
-import { forwardRef, useState, type ReactNode } from 'react';
+import { forwardRef, useState } from 'react';
 import { heldAttempt, messageWaitsKey, type BotView, type Change } from '../data';
 import { gateReadOf, type GateRead } from '../gateWhole';
-import { activityBotName, ANSWER_NOT_USED, decisionWasOurs, gateStateOf } from '../logic';
+import { activityBotName, ANSWER_NOT_USED, decisionWasOurs, gateStateOf, plainLine, scrubSecrets } from '../logic';
 import { gateShowOf, gateViewOf, type GateSent } from '../model-adapters';
 import strings from '../strings.en.json';
 import { ownFocus } from './activityScroll';
@@ -33,8 +33,6 @@ interface Props {
   onSent?: (v: GateSent) => void;
   /** Whether an answer counts now (kit useGateArm: not in the first moment after another gate's card); without it, always. */
   armed?: () => boolean;
-  /** The alert hint (NotifyHint): the card's last line. */
-  hint?: ReactNode;
   /** Why the card cannot be answered now (the browser is offline, the turn that asks is being stopped): its choices wait. */
   unavailable?: string | undefined;
   /** The question had taken another answer: the host keeps this one (KeptAnswer), since the card goes with its question. */
@@ -51,11 +49,15 @@ interface Props {
 }
 
 /** A decision on the Bot's approval and what the Bot does now: in the card's place, and in the thread once the card is gone
- *  (gate-sent.ts useDecided). */
-export function Decision({ kind }: { kind: 'once' | 'deny' }) {
+ *  (gate-sent.ts useDecided). A Deny that was sent with a reason says that reason instead (`botKey`: whose). */
+export function Decision({ kind, botKey }: { kind: 'once' | 'deny'; botKey: string }) {
   const t = useStrings(strings);
-  return <DecidedLine d={{ kind, tool: '', text: '' }} next={t(kind === 'once' ? 'gate.next.once' : 'gate.next.deny')} />;
+  const reason = kind === 'deny' ? denied.get(botKey) : undefined;
+  return <DecidedLine d={{ kind, tool: '', text: '' }} next={reason ? plainLine(scrubSecrets(reason), 200) : t(kind === 'once' ? 'gate.next.once' : 'gate.next.deny')} />;
 }
+
+/** The reason of the last Deny sent from this page, by Bot: the card that took it goes before the line that says it. In memory only. */
+const denied = new Map<string, string>();
 
 const nothing = () => {};
 /** What the person typed for a question that was already answered, in the place of its card until they close it. It sends nothing. */
@@ -67,7 +69,7 @@ export const KeptAnswer = forwardRef<HTMLDivElement, { gate: GateView; answer: A
   );
 });
 
-export const GateCard = forwardRef<HTMLDivElement, Props>(function GateCard({ bot, change, sent: heldSent, onSent, armed, hint, unavailable, onNotUsed, whole, onOpen, asked = 0, place }, ref) {
+export const GateCard = forwardRef<HTMLDivElement, Props>(function GateCard({ bot, change, sent: heldSent, onSent, armed, unavailable, onNotUsed, whole, onOpen, asked = 0, place }, ref) {
   const t = useStrings(strings);
   const gate = bot.gate;
   const [ownSent, setOwnSent] = useState<GateSent | null>(null);
@@ -79,6 +81,8 @@ export const GateCard = forwardRef<HTMLDivElement, Props>(function GateCard({ bo
   const send = (what: GateSent, v: { approve: boolean; reason?: string; answer?: string }) => {
     // A press that was already on its way when the choices were locked (a Stop confirmed, the browser offline) counts no more.
     if (busy || unavailable || armed?.() === false) return;
+    if (what === 'deny' && v.reason) denied.set(bot.key, v.reason);
+    else denied.delete(bot.key);
     setSent(what);
     void change.run(v).then((r) => {
       if (v.answer !== undefined && r.outcome === 'failed' && r.code === ANSWER_NOT_USED) onNotUsed?.(v.answer);
@@ -104,18 +108,19 @@ export const GateCard = forwardRef<HTMLDivElement, Props>(function GateCard({ bo
   if (show.k === 'decided') {
     return (
       <div ref={ref} className={s.gate} data-gate-wrap="">
-        {gate.type === 'confirm' && (show.kind === 'once' || show.kind === 'deny') ? <Decision kind={show.kind} /> : <DecidedLine d={{ kind: show.kind, tool: '', text: '' }} />}
-        {hint}
+        {gate.type === 'confirm' && (show.kind === 'once' || show.kind === 'deny') ? <Decision kind={show.kind} botKey={bot.key} /> : <DecidedLine d={{ kind: show.kind, tool: '', text: '' }} />}
       </div>
     );
   }
   const unknown = show.k === 'unknown';
   return (
-    <div ref={ref} className={s.gate} data-gate-wrap="" data-gate-waits="">
+    <div ref={ref} className={s.gate} data-gate-wrap="" data-gate-waits="" data-gate-reads={read?.k === 'loading' && !unknown && !busy && !unavailable ? '' : undefined}>
       {/* Why this call asks stands behind the card's "Why am I asked?". It also says Allow everything covers the Bot's tasks only, so a
           Bot that asks with it on is not a contradiction. */}
       <AskerProvider value={{ name: activityBotName(bot), why: t('allow.gateWhy'), ...(place ? { place } : {}) }}>
       <KitGateCard
+        // With its words: a conversation started anew counts from 1 again, so the number alone may be another one's.
+        request={`${bot.key}:${gate.id}:${gate.generation}:${gate.summary}`}
         gate={gateViewOf(gate, read ?? undefined)}
         {...(part ? { part } : {})}
         pending={!unknown && busy}
@@ -134,7 +139,6 @@ export const GateCard = forwardRef<HTMLDivElement, Props>(function GateCard({ bo
       />
       </AskerProvider>
       {show.k === 'open' && show.failed && <OutcomeBanner kind="failed" title={t('gate.failed')} />}
-      {hint}
     </div>
   );
 });

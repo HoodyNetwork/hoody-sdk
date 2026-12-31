@@ -1,36 +1,22 @@
-// Vitest: the closed row is the page's only fold, on a phone as on a wide screen: it says how many questions there are,
-// opening it brings all of them at once (no second "show the rest" button), and a link to any of them lands on it.
-import { createMemoryHistory, createRootRoute, createRouter, RouterProvider, useRouter } from '@tanstack/react-router';
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
+// Vitest: the questions on a phone. The panel fills the screen, so its arrow leads back to the page, also from an open answer.
+// The keyboard stays away: its keys would cover the questions. On a wide screen there is no arrow.
+import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { ReactNode } from 'react';
-import { RouterProvider as AriaRouterProvider } from 'react-aria-components';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { hubHref, hubNavigate } from '../../app/hrefs';
-import { Faq, FaqLink, type FaqItem } from './Faq';
-import { openQuestions } from './faq.testkit';
+import { Faq, type FaqItem } from './Faq';
+import { QuestionsSlot } from './headQuestions';
 
-const NAMES = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
-const items = (n: number): FaqItem[] => NAMES.slice(0, n).map((id) => ({ id, q: `Question ${id}?`, a: `Answer ${id}.` }));
-
-/** The Hub's links go through the router, as in the app. */
-function Bridge({ children }: { children: ReactNode }) {
-  const router = useRouter();
-  return (
-    <AriaRouterProvider navigate={(to) => hubNavigate(to, (href) => void router.navigate({ href } as never))} useHref={hubHref}>
-      {children}
-    </AriaRouterProvider>
-  );
-}
+const items: FaqItem[] = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'].map((id) => ({ id, q: `Question ${id}?`, a: `Answer ${id}.` }));
 
 /** The page at a viewport `width`: matchMedia answers the width queries against it. */
-async function mount(width: number, count: number, path = '/', above: ReactNode = null) {
+async function mount(width: number, path = '/') {
   vi.stubGlobal('matchMedia', (q: string) => {
     const m = /\(width\s*(<|>=)\s*(\d+)px\)/.exec(q);
     return { matches: m ? (m[1] === '<' ? width < Number(m[2]) : width >= Number(m[2])) : false, media: q, addEventListener: () => {}, removeEventListener: () => {} };
   });
   const router = createRouter({
-    routeTree: createRootRoute({ component: () => <Bridge>{above}<Faq faq={{ items: items(count) }} /></Bridge> }),
+    routeTree: createRootRoute({ component: () => <main><h1>Page</h1><QuestionsSlot /><Faq faq={{ items }} /></main> }),
     history: createMemoryHistory({ initialEntries: [path] }),
   });
   await act(async () => {
@@ -39,43 +25,34 @@ async function mount(width: number, count: number, path = '/', above: ReactNode 
   });
 }
 
-const buttons = () => within(document.getElementById('faq')!).getAllByRole('button').map((b) => b.textContent);
+const panel = () => screen.queryByRole('dialog', { name: 'Questions' });
+const press = (name: string) => userEvent.click(within(panel()!).getByRole('button', { name }));
 
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-});
+afterEach(() => vi.unstubAllGlobals());
 
-describe('Faq: one fold at every width', () => {
-  it.each([390, 768, 1440])('%d px: one closed row with the number; open, every question and no other button', async (width) => {
-    await mount(width, 8);
-    expect(buttons()).toEqual(['Questions']);
-    expect(document.getElementById('faq')).toHaveTextContent(/^Questions8/);
-    openQuestions();
-    expect(buttons()).toEqual(['Questions', ...items(8).map((i) => i.q)]);
+describe('the questions on a phone', () => {
+  it('an answer opens between the questions, and the arrow leads back to the page', async () => {
+    await mount(390);
+    await userEvent.click(screen.getByRole('button', { name: 'Questions' }));
+    await new Promise((r) => setTimeout(r, 450));
+    expect(document.activeElement).not.toBe(within(panel()!).getByRole('searchbox'));
+    await press('Question two?');
+    expect(panel()).toHaveTextContent('Answer two.');
+    expect(panel()).toHaveTextContent('Question one?');
+    await press('Back to the page');
+    await waitFor(() => expect(panel()).toBeNull());
   });
 
-  it('a phone: a link that names a question far down opens the row and the question', async () => {
-    await mount(390, 8, '/#faq-seven');
-    expect(buttons()).toHaveLength(9);
-    expect(screen.getByRole('button', { name: 'Question seven?' })).toHaveAttribute('aria-expanded', 'true');
+  it('a link to a question opens its answer among all the others', async () => {
+    await mount(390, '/#faq-seven');
+    await waitFor(() => expect(panel()).toHaveTextContent('Answer seven.'));
+    for (const i of items) expect(within(panel()!).getByRole('button', { name: i.q })).toBeInTheDocument();
   });
 
-  it('a phone: a link on the page to a question in the closed row opens it and lands, no peek', async () => {
-    // jsdom draws nothing: every connected element counts as drawn here.
-    const drawn = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'checkVisibility');
-    Object.defineProperty(HTMLElement.prototype, 'checkVisibility', { configurable: true, value: () => true });
-    try {
-      await mount(390, 8, '/', <FaqLink item={items(8)[6]!}>How seven works</FaqLink>);
-      expect(buttons()).toEqual(['Questions']);
-      await userEvent.click(screen.getByRole('link', { name: 'How seven works' }));
-      expect(screen.queryByRole('dialog')).toBeNull();
-      const seven = screen.getByRole('button', { name: 'Question seven?' });
-      await waitFor(() => expect(seven).toHaveFocus());
-      expect(seven).toHaveAttribute('aria-expanded', 'true');
-    } finally {
-      if (drawn) Object.defineProperty(HTMLElement.prototype, 'checkVisibility', drawn);
-      else delete (HTMLElement.prototype as unknown as Record<string, unknown>).checkVisibility;
-    }
+  it('a wide screen has no arrow, with an answer open neither', async () => {
+    await mount(1440);
+    await userEvent.click(screen.getByRole('button', { name: 'Questions' }));
+    await press('Question two?');
+    expect(within(panel()!).queryByRole('button', { name: 'Back to the page' })).toBeNull();
   });
 });

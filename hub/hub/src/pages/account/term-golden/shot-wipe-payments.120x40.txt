@@ -10,7 +10,7 @@
  Vault                 │  │ ✓ │ ! Remove this account's local data from this       Esc × │                        │█
                        │  │ i │   device?                                                │               [Review] │█
 On atlas ▾             │  └───│ ──────────────────────────────────────────────────────── │────────────────────────┘█
- Programs              │      │ │ ✗ Check Billing first                                  │                         ▀
+ Programs & apps       │      │ │ ✗ Check Billing first                                  │                         ▀
  Schedules             │  ── P│ │   A payment made on this device has no final answer    │─────────────────────────
  Scripts               │      │ │   yet. Check it in Billing first; local data can be    │
  Logs                  │  Disp│ │   removed once it is settled.                          │   [Change display name]

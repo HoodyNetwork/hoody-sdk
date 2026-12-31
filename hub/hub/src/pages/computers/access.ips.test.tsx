@@ -6,7 +6,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { accessSends, computers, resetAccess } from './fixtures';
-import { permissionsTesting, SLOW } from './permissions.testing';
+import { nowSays, permissionsTesting, SLOW } from './permissions.testing';
 import strings from './parts/AccessDrawer.strings.en.json';
 
 const { openPermissions } = permissionsTesting({ renderPage, screen, userEvent, waitFor });
@@ -40,7 +40,7 @@ describe('computers: Only these IPs (Permissions tab)', () => {
   beforeEach(() => resetAccess());
 
   it('two addresses: the confirm names both, nothing is sent before it, and the write holds one group per address', async () => {
-    const d = await openOn(THIRD, strings['acc.now.anyone']);
+    const d = await openOn(THIRD, nowSays('anyone', THIRD));
     const field = await pickList(d);
     expect(field.value).toBe('');
     await userEvent.type(field, `${HOME}, ${OFFICE}`);
@@ -61,13 +61,13 @@ describe('computers: Only these IPs (Permissions tab)', () => {
       },
     });
     expect(Object.keys((accessSends[0]!.body as { groups: object }).groups)).toHaveLength(2);
-    expect(d).toHaveTextContent(fill('acc.now.ips', { ips: `${HOME}, ${OFFICE}` }));
+    expect(d).toHaveTextContent(nowSays('ips', THIRD, `${HOME}, ${OFFICE}`));
     // The saved list is the choice now, and it is what the field shows.
     expect(within(d).getByRole('radio', { name: new RegExp(strings['acc.ips']) })).toBeChecked();
   }, 60000);
 
   it('from Only my IP the stored address is already in the list: adding an office keeps it', async () => {
-    const d = await openOn(ATLAS, fill('acc.now.myIp', { ip: HOME }));
+    const d = await openOn(ATLAS, nowSays('myIp', ATLAS, HOME));
     const field = await pickList(d);
     expect(field.value).toBe(HOME);
     // The stored address alone is no change: nothing to save yet.
@@ -84,7 +84,7 @@ describe('computers: Only these IPs (Permissions tab)', () => {
   }, 60000);
 
   it('replacing the stored address says which one goes, and that the caller\'s own address is left out', async () => {
-    const d = await openOn(ATLAS, fill('acc.now.myIp', { ip: HOME }));
+    const d = await openOn(ATLAS, nowSays('myIp', ATLAS, HOME));
     const field = await pickList(d);
     await userEvent.clear(field);
     await userEvent.type(field, OFFICE);
@@ -99,7 +99,7 @@ describe('computers: Only these IPs (Permissions tab)', () => {
   }, 60000);
 
   it('a refused entry is named and nothing can be saved: host bits, every address, IPv6', async () => {
-    const d = await openOn(THIRD, strings['acc.now.anyone']);
+    const d = await openOn(THIRD, nowSays('anyone', THIRD));
     const field = await pickList(d);
     await userEvent.type(field, '198.51.100.7/24 0.0.0.0/0 2001:db8::7');
     expect(d).toHaveTextContent(fill('acc.ips.err.host_bits', { entry: '198.51.100.7/24' }));
@@ -115,7 +115,7 @@ describe('computers: Only these IPs (Permissions tab)', () => {
   }, 60000);
 
   it('Add my IP puts the address the Hoody API sees into the list in one press, and sends nothing', async () => {
-    const d = await openOn(THIRD, strings['acc.now.anyone']);
+    const d = await openOn(THIRD, nowSays('anyone', THIRD));
     const field = await pickList(d);
     await userEvent.click(within(d).getByRole('button', { name: /Add my IP/ }));
     await waitFor(() => expect(field.value).toBe(HOME), SLOW);
@@ -125,7 +125,7 @@ describe('computers: Only these IPs (Permissions tab)', () => {
   }, 60000);
 
   it('a lost answer is held under the choice\'s name: the list and the choices lock, Check again only reads, nothing is sent twice', async () => {
-    const d = await openOn(THIRD, strings['acc.now.anyone'], 'accessLost');
+    const d = await openOn(THIRD, nowSays('anyone', THIRD), 'accessLost');
     const field = await pickList(d);
     await userEvent.type(field, `${HOME}, ${OFFICE}`);
     await confirmIn(await pressSave(d));
@@ -139,7 +139,7 @@ describe('computers: Only these IPs (Permissions tab)', () => {
   }, 60000);
 
   it('a lost answer that went through is freed only by a read holding exactly the list sent', async () => {
-    const d = await openOn(THIRD, strings['acc.now.anyone'], 'accessLostApplied');
+    const d = await openOn(THIRD, nowSays('anyone', THIRD), 'accessLostApplied');
     const field = await pickList(d);
     await userEvent.type(field, `${HOME}, ${OFFICE}`);
     await confirmIn(await pressSave(d));
@@ -147,7 +147,7 @@ describe('computers: Only these IPs (Permissions tab)', () => {
     // shows, runs the same read.
     const again = within(d).queryAllByRole('button', { name: strings['acc.held.check'] })[0];
     if (again) await userEvent.click(again).catch(() => undefined);
-    await within(d).findByText(fill('acc.now.ips', { ips: `${HOME}, ${OFFICE}` }), undefined, { timeout: 20000 });
+    await within(d).findByText(nowSays('ips', THIRD, `${HOME}, ${OFFICE}`), undefined, { timeout: 20000 });
     await waitFor(() => expect(within(d).queryByText(strings['acc.held.ips'])).toBeNull(), SLOW);
     expect(accessSends).toHaveLength(1);
   }, 60000);
@@ -164,14 +164,14 @@ describe('computers: Only these IPs (Permissions tab)', () => {
   }
 
   it('adding a key from Only my IP: the confirm names the address that stops getting in, and nothing is sent before it', async () => {
-    const d = await openOn(ATLAS, fill('acc.now.myIp', { ip: HOME }));
+    const d = await openOn(ATLAS, nowSays('myIp', ATLAS, HOME));
     const c = await startAdd(d, 'acc.p.addKey', 'ci');
     expect(c).toHaveTextContent(fill('acc.p.confirmAddrGo', { ips: HOME }));
     expect(accessSends).toHaveLength(0);
   }, 60000);
 
   it('from people or keys to the list: the confirm says the people and keys are removed', async () => {
-    const d = await openOn(THIRD, strings['acc.now.anyone']);
+    const d = await openOn(THIRD, nowSays('anyone', THIRD));
     await confirmInAdd(await startAdd(d, 'acc.p.addPerson', 'Ana Lopez'));
     // Three steps, each with a fresh read: over 8 s on a slow test machine.
     await within(document.body).findByText(strings['acc.now.people'], undefined, { timeout: 30000 });

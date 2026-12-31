@@ -1,7 +1,8 @@
 // The person's dashboards in the menu (shell/myMenu.ts): a row for each one with a page of its own, right after Home in the
 // first group, else at its end; the one that is open is the current row; without the switch the menu is as it was.
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
-import { act, cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, screen, within } from '@testing-library/react';
+import { render } from './oneColumn.testkit';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { KeptEntry } from '@kit/theme/v3/kept';
 import type { PageManifest } from '@kit/page';
@@ -9,7 +10,7 @@ import { ShellDataProvider } from './context';
 import { withDashboards } from './myMenu';
 import { drawnGroups, fullShellNav, type ShellNav } from './navDoc';
 import { PagesProvider } from './pageLinks';
-import { Sidebar } from './Sidebar';
+import { Sidebar } from './oneColumn.testkit';
 
 const kept = vi.hoisted(() => ({ state: { s: 'ready', busy: false, list: null as unknown } }));
 vi.mock('@core/hubThemes', async (real) => ({ ...(await real<object>()), hubThemes: () => kept.state, onHubThemes: () => () => undefined }));

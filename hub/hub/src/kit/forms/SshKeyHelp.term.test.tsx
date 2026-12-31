@@ -78,3 +78,7 @@ test('guessKeyOs is the web rule (darwin would read as Windows: the terminal map
   expect(guessKeyOs('MacIntel')).toBe('mac');
   expect(guessKeyOs('')).toBe('linux');
 });
+
+test('guessKeyOs without a platform names the system this terminal runs on, and asks no browser', () => {
+  expect(guessKeyOs()).toBe(process.platform === 'win32' ? 'windows' : process.platform === 'darwin' ? 'mac' : 'linux');
+});

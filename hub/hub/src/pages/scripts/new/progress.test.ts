@@ -140,8 +140,8 @@ describe('progress: retry, gate, start, elapsed', () => {
     expect(say(view(p).line)).toBe('Waiting for an approval in the agent');
     p = push(p, 2, 'gate_resolved', { kind: 'confirm', gate_id: 1 });
     expect(say(view(p).line)).toBe('Preparing the answer');
-    expect(say(view(start(), { phase: 'create' }).line)).toBe('Starting the assistant on atlas…');
-    expect(say(view(start(), { phase: 'turn' }).line)).toBe('Starting the assistant on atlas…');
+    expect(say(view(start(), { phase: 'create' }).line)).toBe('Starting the agent on atlas…');
+    expect(say(view(start(), { phase: 'turn' }).line)).toBe('Starting the agent on atlas…');
     expect(view(start(T), { phase: 'sent' }).line).toBeNull();
   });
 

@@ -28,10 +28,11 @@ const at = (lines: string[], what: string): number => lines.findIndex((l) => l.i
 test('80x24: everything that opens on atlas is on the first screen, above its facts', async () => {
   s = await open('/computers?sel=atlas.00a1', 80, 24);
   const lines = s.frame.split('\n');
-  for (const what of ['Terminal ⇗', 'Desktop ⇗', 'Files ⇗', 'Browser ⇗', 'Agent: New conversation ›', 'Website: Set up ›', 'SSH: Connect ›']) expect(at(lines, what), what).toBeGreaterThan(at(lines, 'Open on atlas'));
+  for (const what of ['Terminal ⇗', 'Desktop ⇗', 'Files ⇗', 'Browser ⇗', 'Agent: New chat ›', 'Website: Set up ›', 'SSH: Connect ›']) expect(at(lines, what), what).toBeGreaterThan(at(lines, 'Open on atlas'));
   expect(at(lines, 'SSH: Connect ›')).toBeLessThan(at(lines, 'Status and usage'));
-  // And its size is on the same screen.
-  for (const what of ['4 dedicated cores', '8 GB', '200 GB', 'atlas.ssh.cloud.example']) expect(at(lines, what), what).toBeGreaterThan(at(lines, 'Status and usage'));
+  // And its size is on the same screen (the head names the disk too: "12 GB of 200 GB").
+  const facts = lines.slice(at(lines, 'Status and usage') + 1);
+  for (const what of ['4 dedicated cores', '8 GB', '200 GB', 'atlas.ssh.cloud.example']) expect(at(facts, what), what).toBeGreaterThanOrEqual(0);
 }, 180_000);
 
 test('80x24: the list tabs are not drawn over an opened computer; Esc goes back to the list and to them', async () => {
@@ -45,9 +46,10 @@ test('80x24: the list tabs are not drawn over an opened computer; Esc goes back 
   expect(s.frame).not.toContain('Open on atlas');
 }, 180_000);
 
-test('120x40: the list tabs stay', async () => {
+test('120x40: the opened computer has the whole page here too, without the list tabs', async () => {
   s = await open('/computers?sel=atlas.00a1', 120, 40);
-  expect(queryAllByRole(tree(s), 'tab', { name: 'Servers' })).toHaveLength(1);
+  expect(s.frame).toContain('Open on atlas');
+  expect(queryAllByRole(tree(s), 'tab', { name: 'Servers' })).toHaveLength(0);
 }, 180_000);
 
 for (const [cols, rows] of [[80, 24], [120, 40]] as const) {
@@ -65,7 +67,7 @@ for (const [cols, rows] of [[80, 24], [120, 40]] as const) {
     // The widest label ("SSH command", 11 cells) and two cells.
     expect(valueAt[0]! - labelAt[0]!).toBe(13);
     // The state is said once, in the header.
-    expect(lines.filter((l) => /\bRunning\b/.test(l))).toHaveLength(1);
+    expect(lines.filter((l) => /\bRunning\b(?! since)/.test(l))).toHaveLength(1);
   }, 180_000);
 }
 
@@ -78,8 +80,13 @@ test('an expired computer says so once, with its date, above what would open', a
 }, 180_000);
 
 test('the size and the link to a bigger one read as two things', async () => {
-  s = await open('/computers?sel=harbor.0118', 80, 48);
+  // In the state `many` the free server has room left, so the link is the quiet one. On a full server (the shared
+  // world) it is the kit's worded button, whose brackets already part it from the size.
+  s = await open('/computers?sel=harbor.0118', 80, 48, 'many');
   expect(s.frame).toMatch(/CPU +1 vCPU · Get more power ›/);
+  s.close();
+  s = await open('/computers?sel=harbor.0118', 80, 48, 'world');
+  expect(s.frame, s.frame).toMatch(/CPU +1 vCPU · \[ ?Full: Get more power\]/);
 }, 180_000);
 
 test('nothing of the Overview is gone: its sections, its actions and its facts', async () => {
@@ -87,8 +94,17 @@ test('nothing of the Overview is gone: its sections, its actions and its facts',
   const t = tree(s);
   const has = (role: Role, name: string | RegExp) => expect(queryAllByRole(t, role, { name }).length, `${role} ${name}`).toBeGreaterThan(0);
   for (const h of ['Open on atlas', 'Status and usage', 'On atlas', 'Features', 'Access', 'Where it runs', 'Details']) has('heading', h);
-  for (const b of ['Terminal', 'Desktop', 'Files', 'Browser', 'Agent: New conversation', 'Website: Set up', 'SSH: Connect', 'Copy SSH command', 'Manage key']) has('button', b);
+  for (const b of ['Terminal', 'Desktop', 'Files', 'Browser', 'Agent: New chat', 'Website: Set up', 'SSH: Connect', 'Copy SSH command', 'Manage key']) has('button', b);
   for (const m of ['Terminal address', 'Desktop address', 'Files address', 'Browser address']) has('button', m);
   has('switch', 'Show usage');
   for (const words of ['Turn on Show usage to read CPU, memory and disk.', 'Your computers on this server share its cores, memory and disk.', 'Programs', 'Addresses']) expect(s.frame.replace(/\s+/g, ' ')).toContain(words);
 }, 240_000);
+
+test('the terminal Overview shows the exact start and the update with usage off', async () => {
+  s = await open('/computers?sel=atlas.00a1', 160, 80);
+  expect(s.frame).toContain('Running since');
+  expect(s.frame).toContain('Restart atlas to update it');
+  // The second sentence can wrap beside the buttons.
+  expect(s.frame).toContain('We highly recommend it.');
+  expect(s.frame).toContain('Later');
+}, 180_000);

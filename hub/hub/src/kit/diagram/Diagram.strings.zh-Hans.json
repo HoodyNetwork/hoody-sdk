@@ -1,0 +1,14 @@
+{
+  "started": "开始时间",
+  "group.needs": "需要你处理",
+  "group.works": "处理中",
+  "group.done": "暂时完成",
+  "finished_other": "{{count}} 个已完成的任务",
+  "below_other": "下方 {{count}} 个任务",
+  "all": "显示全部（{{count}}）",
+  "fewer": "收起",
+  "zoom": "{{pct}}%",
+  "zoomIn": "放大",
+  "zoomOut": "缩小",
+  "fit": "显示全部内容"
+}

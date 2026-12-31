@@ -1,0 +1,97 @@
+/* Held mail: one line each, the answer at its end. */
+.list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  gap: var(--sp-4) var(--sp-6);
+  align-items: center;
+  padding-block: var(--sp-3);
+}
+
+.row + .row {
+  border-block-start: var(--bw) solid var(--hx-line);
+}
+
+.words {
+  display: grid;
+  flex: 1;
+  gap: var(--sp-half);
+  min-inline-size: 0;
+}
+
+.who {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--sp-2);
+  align-items: baseline;
+  color: var(--hx-muted-text);
+  font: 400 13px/20px var(--font-text);
+  overflow-wrap: anywhere;
+}
+
+.who strong {
+  color: var(--hx-title);
+  font: 600 14px/20px var(--font-text);
+}
+
+.subject {
+  justify-self: start;
+  max-inline-size: 100%;
+  overflow: hidden;
+  color: var(--hx-ink);
+  font: 400 14px/20px var(--font-text);
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.subject:hover {
+  text-decoration: underline;
+}
+
+.why {
+  color: var(--hx-muted-text);
+  font: 400 13px/20px var(--font-text);
+}
+
+.why q {
+  color: var(--hx-ink);
+}
+
+.acts {
+  display: flex;
+  flex: none;
+  gap: var(--sp-2);
+  align-items: center;
+}
+
+.answer {
+  flex: none;
+  max-inline-size: 45%;
+  color: var(--hx-ok);
+  font: 500 13px/20px var(--font-text);
+}
+
+.row[data-done='blocked'] .answer,
+.row[data-done='spam'] .answer {
+  color: var(--hx-muted-text);
+}
+
+@media (width < 768px) {
+  .row {
+    flex-wrap: wrap;
+  }
+
+  .words {
+    flex-basis: 100%;
+  }
+
+  .answer {
+    max-inline-size: none;
+  }
+}

@@ -7,6 +7,7 @@ import { interpolate } from '@kit';
 import { aliasRoutes } from '@core';
 import type * as Core from '@core';
 import page from '../page';
+import { PLACE, pressInAddressMenu, SLOW, unfoldedRow, words } from '../place.testing';
 import { routes } from '../routes';
 import pageStrings from '../strings.en.json';
 import strings from './AliasEdit.strings.en.json';
@@ -43,23 +44,13 @@ vi.mock('@core', async (orig) => {
   };
 });
 
-const PORTS = '/computers?sel=atlas.00a1&tab=ports';
 const SHOP: WireAlias = { id: 'al1', alias: 'shop', url: 'https://shop.example.test', index: 3000, program: 'http', created_at: '2026-10-20T10:00:00Z' };
 const TERM: WireAlias = { id: 'al7', alias: 'my-term', url: 'https://my-term.example.test', index: 1, program: 'terminal', created_at: '2026-10-20T10:00:00Z' };
 
-const rowOf = (table: HTMLElement, cell: string) => {
-  const row = within(table).getByText(cell, { selector: 'td, td *' }).closest('tr');
-  if (!row) throw new Error(`no row ${cell}`);
-  return row as HTMLElement;
-};
-const aliasTable = () => screen.findByRole('table', { name: pageStrings['alias.title'] }, { timeout: 8000 });
-/** Opens Edit from the alias's row menu and returns the drawer. */
-const openEdit = async (name: string) => {
-  await renderPage(page, { path: PORTS });
-  const table = await aliasTable();
-  await waitFor(() => expect(within(table).getByText(name)).toBeInTheDocument());
-  await userEvent.click(within(rowOf(table, name)).getByRole('button', { name: 'Row actions' }));
-  await userEvent.click(await screen.findByRole('menuitem', { name: `${strings['edit.menu']}…` }));
+/** Opens Edit from the address's menu, in the row of the program it leads to, and returns the drawer. `web` listens on 3000. */
+const openEdit = async (name: string, row = 'web') => {
+  await renderPage(page, { path: PLACE });
+  await pressInAddressMenu(row, name, words['alias.edit']);
   return screen.findByRole('dialog', { name: interpolate(strings['edit.title'], { name }) });
 };
 const nameBox = (d: HTMLElement) => within(d).getByRole('textbox', { name: strings['edit.name'] }) as HTMLInputElement;
@@ -123,8 +114,10 @@ describe('computers: alias edit drawer', () => {
     await waitFor(() => expect(api.sends).toHaveLength(1));
     expect(api.sends[0]).toEqual({ id: 'al1', body: { alias: 'shop-two' } });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    const table = await aliasTable();
-    await waitFor(() => expect(within(table).getByText('shop-two')).toBeInTheDocument());
+    // Its menu carries the new name, and none the old one.
+    const menuOf = (name: string) => ({ name: words['address.more'].replace('{{name}}', name) });
+    await waitFor(async () => expect(within(await unfoldedRow('web')).getByRole('button', menuOf('shop-two'))).toBeInTheDocument(), SLOW);
+    expect(screen.queryByRole('button', menuOf('shop'))).toBeNull();
     expect(api.sends).toHaveLength(1);
   }, 40000);
 
@@ -155,13 +148,11 @@ describe('computers: alias edit drawer', () => {
     let skew = 0;
     const clock = vi.spyOn(Date, 'now').mockImplementation(() => now() + skew);
     try {
-      await renderPage(page, { path: PORTS });
-      const table = await aliasTable();
-      await waitFor(() => expect(within(table).getByText('shop')).toBeInTheDocument());
+      await renderPage(page, { path: PLACE });
+      await within(await unfoldedRow('web')).findByRole('button', { name: words['address.more'].replace('{{name}}', 'shop') }, SLOW);
       api.rows = [{ ...SHOP, index: 8080 }];
       skew = 20_000;
-      await userEvent.click(within(rowOf(table, 'shop')).getByRole('button', { name: 'Row actions' }));
-      await userEvent.click(await screen.findByRole('menuitem', { name: `${strings['edit.menu']}…` }));
+      await pressInAddressMenu('web', 'shop', words['alias.edit']);
       const d = await screen.findByRole('dialog', { name: interpolate(strings['edit.title'], { name: 'shop' }) });
       await retype(nameBox(d), 'shop-two');
       await waitFor(() => expect(portBox(d)).toHaveValue('8080'));
@@ -249,7 +240,7 @@ describe('computers: alias edit drawer', () => {
 
   it('an alias that goes to a Hoody program: no port field, the name can change', async () => {
     api.rows = [{ ...SHOP }, { ...TERM }];
-    const d = await openEdit('my-term');
+    const d = await openEdit('my-term', 'my-term');
     expect(nameBox(d)).toHaveValue('my-term');
     expect(within(d).queryByRole('textbox', { name: strings['edit.port'] })).toBeNull();
     expect(d).toHaveTextContent(interpolate(strings['edit.program'], { program: 'terminal' }));

@@ -24,14 +24,14 @@ const TREE: Record<string, Record<string, ChooserEntry[]>> = {
     '': [dir('home', 30), dir('srv', 12), dir('tmp', 0), file('.profile', 807, 90)],
     'home/': [dir('ada', 2)],
     'home/ada/': [dir('projects', 2), dir('.config', 40), file('notes.md', 1_240, 3), file('todo.txt', 212, 1)],
-    'home/ada/projects/': [dir('shop', 1), dir('site', 9)],
-    'home/ada/projects/shop/': [
+    'home/ada/projects/': [dir('my-app', 1), dir('site', 9)],
+    'home/ada/projects/my-app/': [
       dir('src', 1), dir('public', 6), file('README.md', 2_310, 4), file('package.json', 1_104, 2), file('server.ts', 8_420, 1),
-      file('screenshot-of-the-checkout-page-before-the-new-payment-step-2026-11-09.png', 412_000, 2),
-      file('orders-export.csv', 3_400_000, 5), file('.env.example', 96, 20), { name: 'latest.log', dir: false, size: 18_200, modified: AT, link: true },
+      file('screenshot-of-the-signup-page-before-the-new-verification-step-2026-11-09.png', 412_000, 2),
+      file('errors-export.csv', 3_400_000, 5), file('.env.example', 96, 20), { name: 'latest.log', dir: false, size: 18_200, modified: AT, link: true },
     ],
-    'home/ada/projects/shop/src/': [file('cart.ts', 4_100, 1), file('checkout.ts', 6_900, 1), file('index.ts', 640, 3)],
-    'home/ada/projects/shop/public/': [],
+    'home/ada/projects/my-app/src/': [file('form.ts', 4_100, 1), file('signup.ts', 6_900, 1), file('index.ts', 640, 3)],
+    'home/ada/projects/my-app/public/': [],
     'home/ada/projects/site/': [file('index.html', 5_300, 9)],
     'srv/': [dir('locked', 3)],
     'tmp/': [],
@@ -44,7 +44,7 @@ const TREE: Record<string, Record<string, ChooserEntry[]>> = {
     'var/log/': [file('syslog', 1_900_000, 0)],
   },
 };
-const TEXT = '# Shop\n\nThe storefront and its checkout.\n\n## Run it\n\n    bun install\n    bun run dev\n';
+const TEXT = '# My app\n\nThe app and its sign-up form.\n\n## Run it\n\n    bun install\n    bun run dev\n';
 const MAX = 1_000_000;
 
 function useFakeHost(t: T, single: boolean): Pick<FileChooserProps, 'reads' | 'computers' | 'places'> {
@@ -108,12 +108,12 @@ function Specimen({ state, onClose, onPicked }: { state: State; onClose: () => v
     onChoose: (p: readonly ChooserResult[]) => { onPicked(p); onClose(); },
   } as const;
   // One literal overlay id per state: each is its own overlay on this page.
-  if (state === 'files') return <FileChooser {...shared} overlayId="kit-fc-files" mode="files" start="home/ada/projects/shop/" accept={accept} limits={{ maxFiles: 3, note: t('limit') }} />;
+  if (state === 'files') return <FileChooser {...shared} overlayId="kit-fc-files" mode="files" start="home/ada/projects/my-app/" accept={accept} limits={{ maxFiles: 3, note: t('limit') }} />;
   if (state === 'folder') return <FileChooser {...shared} overlayId="kit-fc-folder" mode="folder" start="home/ada/projects/" home="home/ada/" />;
   if (state === 'any') return <FileChooser {...shared} overlayId="kit-fc-any" mode="any" start="home/ada/" />;
-  if (state === 'one') return <FileChooser {...shared} overlayId="kit-fc-one" mode="file" computerName="atlas" start="home/ada/projects/shop/src/" accept={acceptExtensions(['ts'], t('onlyTs'))} />;
+  if (state === 'one') return <FileChooser {...shared} overlayId="kit-fc-one" mode="file" computerName="atlas" start="home/ada/projects/my-app/src/" accept={acceptExtensions(['ts'], t('onlyTs'))} />;
   if (state === 'failed') return <FileChooser {...shared} overlayId="kit-fc-failed" mode="file" start="srv/locked/" />;
-  return <FileChooser {...shared} overlayId="kit-fc-file" mode="file" start="home/ada/projects/shop/" accept={accept} />;
+  return <FileChooser {...shared} overlayId="kit-fc-file" mode="file" start="home/ada/projects/my-app/" accept={accept} />;
 }
 
 export function FileChooserPieces() {

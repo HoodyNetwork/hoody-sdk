@@ -16,7 +16,7 @@ import type * as Web from './LogList';
 import { useIpLookup } from './useIpLookup';
 import { asTx, clockTime, dayLabel, formatDuration } from './words';
 import { Box, Text, useBoxSize, clipCells, padCells, registerList, widestCells } from '@term/prim';
-import { useFocusable, type Focusable, type Key } from '../../../term/prim';
+import { useFocusable, useTerminalSize, type Focusable, type Key } from '../../../term/prim';
 import { useSem } from '../../../term/prim/semantics';
 import { ScrollThumb, useListWindow } from '../../../term/prim/ListWindow';
 import { ClipText } from '../../../term/prim/TableClip';
@@ -24,6 +24,10 @@ import { TableMark } from '../../../term/prim/TableMark';
 
 export type { LogListProps } from './LogList';
 
+/** The rows a list shows at least, and the rows the page needs around it: its head, the time line and the list's own bar
+ *  above, Show older and the key line below. */
+const LEAST_ROWS = 10;
+const AROUND_ROWS = 36;
 /** The cursor bar's cells. */
 const LEAD = 2;
 /** A StatusPill with its dot draws "● word". */
@@ -57,7 +61,9 @@ export const LogList: typeof Web.LogList = ({ t, snap, selected, onSelect, onOld
   const cursor = Math.max(0, items.findIndex((x) => x.k === cursorKey));
   const heights = useMemo(() => items.map(() => 1), [items]);
   const [viewSize, onViewSize] = useBoxSize();
-  const w = useListWindow({ heights, cursor, view: viewSize?.height ?? 10 });
+  // The page scrolls, so nothing gives the list a height: it takes what a tall terminal has left under the time line.
+  const least = Math.min(items.length, Math.max(LEAST_ROWS, useTerminalSize().height - AROUND_ROWS));
+  const w = useListWindow({ heights, cursor, view: viewSize?.height ?? LEAST_ROWS });
 
   // Reading means scrolled away from the top or a row is open: Live rows wait behind the pill (as the web).
   useEffect(() => { onReading(w.top > 1 || selected !== undefined); }, [w.top, selected, onReading]);
@@ -247,7 +253,7 @@ export const LogList: typeof Web.LogList = ({ t, snap, selected, onSelect, onOld
         <Box dir="row" shrink={0}><Button size="sm" variant="secondary" busy={!!snap.newerBusy} onPress={showNewer}>{t('act.newer')}</Button></Box>
       )}
       {head}
-      <Box dir="row" grow={1} minHeight={0}>
+      <Box dir="row" grow={1} minHeight={least}>
         <Box
           dir="column"
           grow={1}

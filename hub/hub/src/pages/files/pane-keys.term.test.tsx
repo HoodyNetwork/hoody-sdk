@@ -5,7 +5,7 @@
 // | # | Panes | Focus | Key | Wants |
 // |---|---|---|---|---|
 // | 1 | A /srv/app, B /srv | B's list | Backspace | B shows / (etc), A still /srv/app (server.js) |
-// | 2 | A /srv/app, B /srv | B's list | Shift+N | "Make a folder in srv." (B's folder), never "in app." |
+// | 2 | A /srv/app, B /srv | B's list | Shift+N | "Full path /srv/…" (B's folder), never "/srv/app/" |
 // | 3 | A /srv/app alone | its list | Backspace | A shows /srv (media) |
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
@@ -64,9 +64,9 @@ test('two panes: Shift+N with pane B focused asks for a folder in pane B\'s fold
   act(b, 'focus');
   await p.settle();
   await p.keys.press('N');
-  await until(p, () => p.frame.includes('Make a folder in'));
-  expect(p.frame).toContain('Make a folder in srv.');
-  expect(p.frame).not.toContain('Make a folder in app.');
+  await until(p, () => p.frame.includes('Full path'));
+  expect(p.frame).toContain('Full path /srv/…');
+  expect(p.frame).not.toContain('Full path /srv/app/');
   expect(p.failures).toEqual([]);
 }, 120_000);
 

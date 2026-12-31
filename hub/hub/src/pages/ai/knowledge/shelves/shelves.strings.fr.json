@@ -1,0 +1,12 @@
+{
+  "skills_one": "{{count}} Skill",
+  "skills_many": "{{count}} Skills",
+  "skills_other": "{{count}} Skills",
+  "skills.none": "Aucun pour le moment",
+  "instructions.one": "Un seul texte pour tous",
+  "memory.kept_one": "{{n}} retenu",
+  "memory.kept_many": "{{n}} retenus",
+  "memory.kept_other": "{{n}} retenus",
+  "memory.none": "Rien pour le moment",
+  "memory.off": "Désactivé"
+}

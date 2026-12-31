@@ -42,7 +42,7 @@ afterEach(() => {
   fake.q = null;
 });
 const row = () => waitFor(() => {
-  const current = screen.getByText(S['s.ip.label']).closest<HTMLElement>('[data-sg-row]');
+  const current = screen.getByText(S['s.ip.label']).closest<HTMLElement>('[data-row-of="my-address"]');
   if (!current) throw new Error('Missing address row');
   return current;
 }, SLOW);
@@ -50,7 +50,7 @@ const row = () => waitFor(() => {
 describe('account: this browser\'s address, read states', () => {
   it('a failed refetch over an earlier answer shows the failure, not the older address', async () => {
     const refetch = vi.fn(async () => undefined);
-    await renderPage(page, { path: '/account' });
+    await renderPage(page, { path: '/account?section=sessions' });
     set({ data: ADDR, error: null, isPending: false, isFetching: false, refetch });
     expect(await within(await row()).findByText('198.51.100.9')).toBeInTheDocument();
     // TanStack keeps the last data when a later fetch fails: error and data are both set.
@@ -65,7 +65,7 @@ describe('account: this browser\'s address, read states', () => {
     const refetch = vi.fn(async () => {
       set({ data: ADDR, error: null, isPending: false, isFetching: false, refetch });
     });
-    await renderPage(page, { path: '/account' });
+    await renderPage(page, { path: '/account?section=sessions' });
     set({ data: undefined, error: new Error('server'), isPending: false, isFetching: false, refetch });
     const r = await row();
     await user.click(await within(r).findByRole('button', { name: S['sum.tryAgain'] }));
@@ -74,7 +74,7 @@ describe('account: this browser\'s address, read states', () => {
   });
 
   it('a pending read shows a labelled loader in the row, not a blank and not an address', async () => {
-    await renderPage(page, { path: '/account' });
+    await renderPage(page, { path: '/account?section=sessions' });
     set({ data: undefined, error: null, isPending: true, isFetching: true, refetch: async () => undefined });
     const r = await row();
     expect(within(r).getByRole('status', { name: S['s.ip.reading'] })).toBeInTheDocument();

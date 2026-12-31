@@ -12,6 +12,8 @@ import { renderPage, screen, userEvent, within } from '@app/testing';
 import type * as Fixtures from '@app/fixtures';
 import { SourceError } from '@core';
 import { LINK_DOORS_CLOSED, linkOfferOf, type LinkOffer } from './data';
+import { openLinkRow } from './link.testkit';
+import { openMore } from './newbot.testkit';
 import page from './page';
 import strings from './strings.en.json';
 
@@ -170,6 +172,7 @@ describe('the surfaces when Bot links are off', () => {
     expect(await within(dialog).findByText(offText)).toBeInTheDocument();
     expect(within(dialog).queryByText(strings['link.door.unsupported'])).toBeNull();
     noAddress(dialog);
+    await openLinkRow(dialog, 'name');
     await userEvent.type(within(dialog).getByLabelText(strings['giveLink.labelField']), 'my-bot-link');
     expect(within(dialog).getByRole('button', { name: strings['giveLink.create'] })).toBeDisabled();
   });
@@ -178,6 +181,7 @@ describe('the surfaces when Bot links are off', () => {
     Q.steps = ['ok'];
     await renderPage(page, { state: 'zoneUnknown', path: `${linkTab}&drawer=link` });
     const dialog = await screen.findByRole('dialog', { name: strings['giveLink.title'] });
+    await openLinkRow(dialog, 'name');
     await userEvent.type(within(dialog).getByLabelText(strings['giveLink.labelField']), 'my-bot-link');
     expect(within(dialog).getByRole('button', { name: strings['giveLink.create'] })).toBeEnabled();
   });
@@ -188,6 +192,7 @@ describe('the surfaces when Bot links are off', () => {
     const dialog = await screen.findByRole('dialog', { name: strings['newBot.title'] });
     const create = () => within(dialog).getByRole('button', { name: strings['newBot.create'] });
     expect(create()).toBeEnabled();
+    await openMore(dialog);
     await userEvent.click(within(dialog).getByRole('switch', { name: strings['newBot.link'] }));
     expect(await within(dialog).findByText(offText)).toBeInTheDocument();
     expect(within(dialog).queryByText(strings['link.door.unsupported'])).toBeNull();
@@ -199,6 +204,7 @@ describe('the surfaces when Bot links are off', () => {
     Q.steps = ['ok'];
     await renderPage(page, { state: 'zoneUnknown', path: '/bots?drawer=new&initial=c-atlas' });
     const dialog = await screen.findByRole('dialog', { name: strings['newBot.title'] });
+    await openMore(dialog);
     await userEvent.click(within(dialog).getByRole('switch', { name: strings['newBot.link'] }));
     expect(within(dialog).getByRole('button', { name: strings['newBot.create'] })).toBeEnabled();
   });

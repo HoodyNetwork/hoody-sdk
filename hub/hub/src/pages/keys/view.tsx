@@ -1,7 +1,7 @@
 // The keys page: three tabs (API keys, SSH key, Shared access) behind one route. A shared-access (token)
 // session never gets here in the shell; the limited state covers the page being opened anyway.
 import { EmptyState, LinkedComputerPage, matchScreen, useLinkedComputer, useStrings, useSubPath } from "@kit";
-import type { ComponentProps } from "react";
+import { useState, type ComponentProps } from "react";
 import { useIsAccount } from "./data";
 import { KeysTab } from "./parts/KeysTab";
 import { SharedTab } from "./parts/SharedTab";
@@ -31,7 +31,9 @@ export default function KeysPage() {
 function SshOfLink(p: ComponentProps<typeof SshTab>) {
   const t = useStrings(strings);
   const link = useLinkedComputer();
-  return link ? <LinkedComputerPage link={link} header={{ title: t("title"), subtitle: t("ssh.what") }} /> : <SshTab {...p} />;
+  const [linked, setLinked] = useState(false);
+  if (link && !linked) setLinked(true);
+  return link ? <LinkedComputerPage link={link} header={{ title: t("title"), subtitle: t("ssh.what") }} /> : <SshTab {...p} fromLink={linked} />;
 }
 
 /** Account sessions only: the counts read the key list, which a token session never asks for. Every tab shows both

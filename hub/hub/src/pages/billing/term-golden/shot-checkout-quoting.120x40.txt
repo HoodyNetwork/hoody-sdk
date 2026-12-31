@@ -1,35 +1,35 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
- Home                  │ Buy a plan                                                                           [× Close]
+ Home                  │ ▪ Buy a plan                                                                         [× Close]
  Computers             │ Plus
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Bots                  │
- Email               3 │   You buy
- Domains               │   Plus
- Board                 │   You’re adding a separate server. Your free server Vivid Hawk stays as it is.
- Demo                  │
- Vault                 │ Where should your server be?
-                       │ The location can't be changed later.
-On atlas ▾             │ (•) Automatic
- Programs              │     Hoody picks a location with room when you confirm.
- Schedules             │ ( ) DE Frankfurt, Germany
- Scripts               │ ( ) FI Helsinki, Finland
- Logs                  │ ( ) SG Singapore
- Tunnels               │ ( ) US New York, United States (unavailable)                                              Full
- Notes                 │
- AI    Waiting for you │ Checking the price…
- VMs                   │ ◷ Loading…
-                       │ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
-                       │ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+ Bots                2 │
+ Email               3 │ You buy
+ Addresses             │ Plus
+ Apps                  │ You’re adding a separate server. Your free server Vivid Hawk stays as it is.
+ Board                 │
+ Browsers              │ Where should your server be?
+ Demo                  │ The location can't be changed later.
+ Vault                 │ (•) Automatic
+                       │     Hoody picks a location with room when you confirm.
+On atlas ▾             │ ( ) DE Frankfurt, Germany
+ Programs              │ ( ) FI Helsinki, Finland
+ Schedules             │ ( ) SG Singapore
+ Scripts               │ ( ) US New York, United States (unavailable)                                              Full
+ Logs                  │
+ Tunnels               │ Checking the price…
+ Notes                 │ ◷ Loading…
+ AI    Waiting for you │ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+ VMs                   │ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
                        │ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
                        │
                        │
                        │
 Account                │
-▌Plans & Billing       │
+▌Billing               │
  Referrals             │
  Keys and tokens       │
  API                   │
- Notifications      26 │
+ Notifications      17 │
  Account               │
                        │
  + Rent servers        │

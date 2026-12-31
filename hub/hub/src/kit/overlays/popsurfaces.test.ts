@@ -32,11 +32,11 @@ function rule(file: string, sel: string): Map<string, string> | null {
   return null;
 }
 
-const BANDS: Array<[file: string, sel: string, fill: '--bar-bg' | '--pop-band', control: boolean]> = [
+const BANDS: Array<[file: string, sel: string, fill: '--bar-bg' | '--pop-band' | '--window-head' | '--window-band', control: boolean]> = [
   ['overlays/Dialog.module.css', '.buttons', '--bar-bg', true],
-  ['overlays/Popover.module.css', '.sheetHead', '--bar-bg', true],
+  ['overlays/Popover.module.css', '.sheetHead', '--window-head', true],
   ['overlays/Popover.module.css', '.sheetFoot', '--bar-bg', true],
-  ['overlays/Popover.module.css', '.flush > .title', '--pop-band', false],
+  ['overlays/Popover.module.css', '.flush > .title', '--window-band', false],
   ['forms/more.module.css', '.search', '--pop-band', true],
   ['forms/more.module.css', '.more', '--pop-band', false],
   ['pickers/PickerPanel.module.css', '.searchRow', '--pop-band', true],
@@ -59,9 +59,9 @@ describe('bars and bands', () => {
     expect(rule('overlays/Dialog.module.css', '.modal')?.get('border')).toBe('var(--bw) solid var(--pop-line)');
   });
   it('the dialog\'s head and foot, painted to its edge, take its corners: no square corner sticks out of a round frame', () => {
-    expect(rule('overlays/Dialog.module.css', '.modal')?.get('border-radius')).toBe('var(--r-2)');
+    expect(rule('overlays/Dialog.module.css', '.modal')?.get('border-radius')).toBe('var(--window-radius)');
     for (const [sel, side] of [['.head', 'start'], ['.buttons', 'end']] as const)
-      for (const end of ['start', 'end']) expect(rule('overlays/Dialog.module.css', sel)?.get(`border-${side}-${end}-radius`), `${sel} ${end}`).toBe('var(--r-2)');
+      for (const end of ['start', 'end']) expect(rule('overlays/Dialog.module.css', sel)?.get(`border-${side}-${end}-radius`), `${sel} ${end}`).toBe('var(--window-radius)');
   });
   it('every rule on a bar or band edge and every separator is --pop-sep; a scrolled dialog head shows the stronger line', () => {
     expect(rule('overlays/Menu.module.css', '.sep')?.get('background')).toBe('var(--pop-sep)');

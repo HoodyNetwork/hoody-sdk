@@ -1,5 +1,6 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Logs                                  [Use with your agent]   See what failed
+ What happened on this computer, newest first.
  1 event failed in the last hour.
  │ Everything ▾                                                        [More ▾]
  │ ● SG atlas · █ Personal ▾ Result ▾  When: 1 hour │ / Search
@@ -19,6 +20,5 @@
    08:12:00 ● OK     Visits GET 200 Files: opened /list                   16 ms
    08:11:00 ● OK     Visits GET 200 Files: opened /list                   15 ms
    08:10:00 ● OK     Visits GET 200 Files: opened /list                   14 ms
-
 
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

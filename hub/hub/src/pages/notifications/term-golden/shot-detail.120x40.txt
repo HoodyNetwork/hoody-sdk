@@ -10,7 +10,7 @@
  Vault                 │  see what happened.
                        │
 On atlas ▾             │   Open Computers
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

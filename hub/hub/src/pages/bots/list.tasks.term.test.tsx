@@ -19,8 +19,10 @@ for (const [cols, rows] of [[80, 24], [120, 40]] as const) {
     // The numbers under Bots, Need you, Working now and In chat apps.
     expect(lines[at + 1]).toMatch(/\b23\s+2\s+1\s+3\b/);
     // Chief comes first, with what waits and the button that answers it.
-    const chief = lines.findIndex((l) => /\bC Chief\b/.test(l));
-    expect(chief, 'Chief above Ledger').toBeLessThan(lines.findIndex((l) => /\bL Ledger\b/.test(l)));
+    // Between the mark letter and the name: one space, then the two cells kept for a lock (empty on a Bot that is not locked).
+    const chief = lines.findIndex((l) => /\bC {3}Chief\b/.test(l));
+    expect(chief, 'the row of Chief').toBeGreaterThan(-1);
+    expect(chief, 'Chief above Ledger').toBeLessThan(lines.findIndex((l) => /\bL {3}Ledger\b/.test(l)));
     expect(lines[chief]).toContain(strings['status.waiting']);
     expect(lines[chief]).toContain(strings['row.answer']);
     expect(lines[chief + 1]).toContain(ONE);

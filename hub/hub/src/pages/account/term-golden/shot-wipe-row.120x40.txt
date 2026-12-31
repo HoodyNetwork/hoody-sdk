@@ -10,7 +10,7 @@
  Vault                 │    Make, rename and remove the keys your tools sign in with.
                        │  Billing
 On atlas ▾             │    Your plan, balance and payments.
- Programs              │  Referrals
+ Programs & apps       │  Referrals
  Schedules             │    Your link, codes and Referral credit.
  Scripts               │  Notifications
  Logs                  │    Messages about your account, and browser alerts.

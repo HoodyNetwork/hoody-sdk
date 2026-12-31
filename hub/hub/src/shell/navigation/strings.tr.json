@@ -6,6 +6,11 @@
   "upgrade": "Yükselt",
   "rentSearch": "sunucu kiralama fiziksel sunucu bare metal pazar",
   "accountSearch": "profil hesap ayarlar",
+  "styleNamed": "Görünüm: {{name}}",
+  "styleSearch": "tema stil görünüm renkler theme style look colors simgeler icons",
+  "darkSearch": "karanlık mod koyu mod koyu tema gece modu dark mode theme night",
+  "lightSearch": "açık mod açık tema gündüz modu light mode theme",
+  "systemSearch": "tema otomatik system theme automatic",
   "referralSearch": "davetler kazanç ortaklık",
   "help": "Yardım ve hizmetler"
 }

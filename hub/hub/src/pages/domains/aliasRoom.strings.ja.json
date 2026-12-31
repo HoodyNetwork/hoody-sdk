@@ -1,0 +1,6 @@
+{
+  "room.serverOf": "{{server}}で{{used}} / {{max}}を使用中",
+  "room.serverMax": "{{server}}で最大{{max}}件",
+  "room.serverFull": "コンピューターのアドレス。{{server}}に残りはありません。1つ削除するか、より大きいプランを選んでください。",
+  "room.on": "コンピューターのアドレス。常に{{name}}のプログラムを開きます。"
+}

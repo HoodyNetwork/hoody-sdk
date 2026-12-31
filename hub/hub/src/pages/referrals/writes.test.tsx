@@ -9,6 +9,7 @@ import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } fr
 import { useEffect, useState, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, screen, userEvent, waitFor, within } from '@app/testing';
+import { said } from '@kit/layouts/faq.testing';
 import { useStrings } from '@kit';
 import { CHANGE_STORE_KEY } from '@core/change-store';
 import { reloadChangesForTests } from '@core/changes';
@@ -557,7 +558,7 @@ describe('Withdraw… sends nothing', () => {
     expect(screen.queryByRole('button', { name: strings['withdraw.action'] })).toBeNull();
     expect(screen.getByText(strings['withdraw.line'], { exact: false })).toBeInTheDocument();
     await user().click(screen.getByText(strings['withdraw.more']));
-    expect(await screen.findByText(strings['faq.withdraw.a'])).toBeInTheDocument();
+    expect(await screen.findByText((_, el) => el?.tagName === 'P' && el.textContent === said(strings['faq.withdraw.a']))).toBeInTheDocument();
     await act(() => settle());
     expect(calls.slice(before)).toEqual([]);
   });
@@ -574,7 +575,7 @@ describe('Withdraw… sends nothing', () => {
       expect(screen.queryByRole('dialog', { name: strings['withdraw.title'] })).toBeNull();
       await user().click(screen.getByRole('button', { name: strings['withdraw.action'] }));
       await user().click((await dialog()).getByText(strings['withdraw.more']));
-      expect(await screen.findByText(strings['faq.withdraw.a'])).toBeInTheDocument();
+      expect(await screen.findByText((_, el) => el?.tagName === 'P' && el.textContent === said(strings['faq.withdraw.a']))).toBeInTheDocument();
       await act(() => settle());
       expect(calls.slice(before)).toEqual([]);
     });

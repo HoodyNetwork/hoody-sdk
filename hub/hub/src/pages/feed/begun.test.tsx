@@ -53,6 +53,7 @@ const besideBot = async (state = 'besideNone', bot = SCOUT, rules: FixtureRule[]
         <h1>Bots</h1>
         <textarea aria-label="Message the Bot" />
         <button type="button" onClick={() => { setOpen(!open); setShown(bot); }}>{open ? 'Close the panel' : 'Open the panel'}</button>
+        <button type="button" onClick={() => setShown(`${bot}~new`)}>New Feed from the page</button>
         {open && <Beside target={shown} onTarget={setShown} />}
       </>
     );
@@ -81,7 +82,7 @@ describe('beside a Bot', () => {
     const before = router.state.location.href;
     await userEvent.type(chat(), 'half a line');
     await start();
-    expect(await screen.findByText(first.how, undefined, SLOW)).toBeVisible();
+    expect(await screen.findByText(first.choose, undefined, SLOW)).toBeVisible();
     expect(document.querySelector('[data-feed-note]')).toHaveTextContent(first.long);
     expect(target).toBe(`${SCOUT}~new`);
     // Pressed in here, so its keys act in here.
@@ -172,12 +173,13 @@ describe('beside a Bot', () => {
     expect(chat()).toHaveFocus();
   }, LONG);
 
-  it('one press throws it away', async () => {
+  it('Start over returns to an empty field and leaves no answers after reload', async () => {
     const { reload } = await besideBot();
     await start();
     await press(/^my-cli/);
-    await press(first.drop);
-    expect(await screen.findByRole('button', { name: said(strings.start, { bot: 'Scout' }) }, SLOW)).toBeVisible();
+    await press(pageStrings['set.over']);
+    expect(await screen.findByRole('textbox', { name: pageStrings['begin.words'] }, SLOW)).toHaveValue('');
+    expect(target).toBe(`${SCOUT}~new`);
     await reload();
     expect(await screen.findByRole('button', { name: said(strings.start, { bot: 'Scout' }) }, SLOW)).toBeVisible();
     expect(made()).toEqual([]);
@@ -185,15 +187,45 @@ describe('beside a Bot', () => {
 
   it('where other Feeds are: it stands in their list as not started, goes on from there, and can be thrown away there', async () => {
     await besideBot('beside');
-    await press(said(strings.startNew, { bot: 'Scout' }));
-    await press(/^my-cli/);
-    await press(said(strings.putTitle, { bot: 'Scout' }));
-    expect(await screen.findByText('New Feed, not started, 1 of 3', undefined, SLOW)).toBeVisible();
+    await press(said(strings.start, { bot: 'Scout' }));
+    await press(/^acme-api/);
+    await press(pageStrings['made.close']);
+    expect(await screen.findByText('New Feed, not started, 1 of 3 answered', undefined, SLOW)).toBeVisible();
     await press(pageStrings['top.goOn']);
     expect(await screen.findByRole('button', { name: first['need.page'] }, SLOW)).toBeVisible();
-    await press(said(strings.putTitle, { bot: 'Scout' }));
+    await press(pageStrings['made.close']);
     await press(first.drop);
-    expect(await screen.findByRole('button', { name: said(strings.startNew, { bot: 'Scout' }) }, SLOW)).toBeVisible();
+    expect(await screen.findByRole('button', { name: said(strings.start, { bot: 'Scout' }) }, SLOW)).toBeVisible();
+  }, LONG);
+
+  it('Close on the first question keeps the unfinished words for this Bot', async () => {
+    await besideBot('beside');
+    const begin = () => press(said(strings.start, { bot: 'Scout' }));
+    const field = () => screen.findByRole('textbox', { name: pageStrings['begin.words'] }, SLOW);
+    await begin();
+    await userEvent.type(await field(), 'Plan my release');
+    await press(pageStrings['made.close']);
+    await begin();
+    expect(await field()).toHaveValue('Plan my release');
+  }, LONG);
+
+  it('restarting beside another Bot asks the first Bot of the deleted Feed', async () => {
+    const host = 'computer~realm~release-notes';
+    await besideBot('besideOthers', host);
+    await expect.poll(moreButton, SLOW).not.toBeNull();
+    await userEvent.click(moreButton()!);
+    await userEvent.click(await screen.findByRole('menuitem', { name: pageStrings['set.restart'] }));
+    const dialog = within(await screen.findByRole('alertdialog'));
+    await userEvent.click(dialog.getByRole('button', { name: pageStrings['set.over'] }));
+    expect(await screen.findByText('What should Support desk work on?', undefined, SLOW)).toBeVisible();
+    expect(made('besideOthers')).toEqual([]);
+    expect(target).toBe(`${host}~new`);
+    expect(chat()).toBeVisible();
+    // Left, the next one is this Bot's again, also when the page around it opens it.
+    await press(pageStrings['made.close']);
+    await expect.poll(() => target, SLOW).toBe(host);
+    await userEvent.click(screen.getByRole('button', { name: 'New Feed from the page' }));
+    expect(await screen.findByText('What should Release notes work on?', undefined, SLOW)).toBeVisible();
   }, LONG);
 
   it('a Bot that is in a Feed: a new one begins in here too, and the menu names it', async () => {
@@ -202,12 +234,12 @@ describe('beside a Bot', () => {
     const menu = () => userEvent.click(moreButton()!);
     await expect.poll(onScreen, SLOW).not.toBeNull();
     await menu();
-    await userEvent.click(await screen.findByRole('menuitem', { name: pageStrings['top.newFeed'] }));
-    await press(/^my-cli/);
-    await press(said(strings.backTo, { feed: 'CLI launch' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: first.choose }));
+    await press(/^acme-api/);
+    await press(pageStrings['made.close']);
     await expect.poll(onScreen, SLOW).not.toBeNull();
     await menu();
-    await userEvent.click(await screen.findByRole('menuitem', { name: 'New Feed, not started, 1 of 3' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'New Feed, not started, 1 of 3 answered' }));
     expect(await screen.findByRole('button', { name: first['need.page'] }, SLOW)).toBeVisible();
     expect(router.state.location.href).toBe(before);
   }, LONG);
@@ -242,6 +274,17 @@ describe('on the Feed’s page', () => {
     expect(await opens(router)).toMatchObject({ sel: KEY, tab: 'feed', feed: String(made()[0]!.id) });
   }, LONG);
 
+  it('a resumed first Feed keeps its asking Bot after Start over clears its last answer', async () => {
+    const { reload } = await besideBot();
+    await start();
+    await press(/^my-cli/);
+    await screen.findByRole('button', { name: first['need.page'] }, SLOW);
+    await reload('/feed');
+    await press(pageStrings['set.over']);
+    expect(await screen.findByText('What should Scout work on?', undefined, SLOW)).toBeVisible();
+    expect(await screen.findByRole('textbox', { name: pageStrings['begin.words'] }, SLOW)).toHaveValue('');
+  }, LONG);
+
   it('Esc leads back like that press, but never while something is typed or a view is open', async () => {
     const { router, reload } = await besideBot('besideNone', KEY);
     await start();
@@ -266,13 +309,13 @@ describe('on the Feed’s page', () => {
 
   it('one that is begun stands in the menu with how far it is, and none but the Bot of this computer and realm has a way back', async () => {
     const { reload } = await besideBot('beside', KEY);
-    await press(said(strings.startNew, { bot: 'Scout' }));
-    await press(/^my-cli/);
+    await press(said(strings.start, { bot: 'Scout' }));
+    await press(/^acme-api/);
     await screen.findByRole('button', { name: first['need.page'] }, SLOW);
     await reload(`/feed?from=${encodeURIComponent('another~realm~scout')}`);
     await expect.poll(moreButton, SLOW).not.toBeNull();
     await userEvent.click(moreButton()!);
-    expect(await screen.findByRole('menuitem', { name: 'New Feed, not started, 1 of 3' })).toBeInTheDocument();
+    expect(await screen.findByRole('menuitem', { name: 'New Feed, not started, 1 of 3 answered' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Back to/ })).toBeNull();
   }, LONG);
 });
@@ -292,6 +335,13 @@ describe('where the answers lie', () => {
     act(() => keepBegun({ key: 'here', computer: HERE, bot: 'desk' }, [one, { text: 'By Friday', own: true, choice: null }]));
     act(() => keepBegun({ key: 'here', computer: HERE, bot: 'scout' }, []));
     expect(here.current.map((b) => [b.bot, b.said.length])).toEqual([['desk', 2]]);
+  });
+
+  it.each(['address', 'bot'])('an old %s is plain text and cannot add another Bot', (kind) => {
+    const text = kind === 'bot' ? 'Chief' : 'my-site.example';
+    const choice = { id: `${kind}:${text}`, text, sub: '', topic: { kind, name: text, id: 'chief' } };
+    const second = { text: 'Notes', own: true, choice: null };
+    expect(saidOf([{ text, own: false, choice }, second])).toEqual([{ text, own: true, choice: null }, second]);
   });
 
   it('what is not whole is not gone on with', () => {

@@ -1,0 +1,30 @@
+/* The signs at the end of a title's line. Two short lines, as high as the title and the place beside them. */
+.signs { display: inline-flex; flex: 0 1 auto; min-inline-size: 0; max-inline-size: 60%; }
+.signs .press { display: grid; justify-items: end; gap: var(--sp-half); min-inline-size: 0; max-inline-size: calc(100% + 8px); margin-inline: calc(-1 * var(--sp-1)); padding: 0 var(--sp-1); color: var(--hx-muted-text); font: var(--t-small); text-decoration: none; }
+.signs[data-row] { max-inline-size: 100%; }
+.signs[data-row] .press { display: inline-flex; align-items: center; gap: var(--sp-4); }
+.signs[data-row] .line:first-child { flex: none; flex-direction: row-reverse; }
+.signs .press:hover { color: var(--hx-ink); }
+.line { display: inline-flex; align-items: center; justify-content: end; gap: 6px; min-inline-size: 0; max-inline-size: 100%; min-block-size: 18px; }
+.line > :not(.address) { flex: none; }
+.line[data-known] { color: var(--hx-ink); }
+.mark { display: block; inline-size: 16px; block-size: 16px; }
+.quiet { white-space: nowrap; }
+.address { overflow: hidden; min-inline-size: 0; text-overflow: ellipsis; white-space: nowrap; }
+
+/* The same card in the window a press opens: its head reaches that window's edge. */
+.card { --card-y: var(--surface-inset); --card-x: var(--surface-inset); display: grid; gap: var(--sp-3); }
+
+/* In a wide tile all of it stands in the title's line. */
+@container (width >= 480px) {
+  .signs { max-inline-size: 100%; }
+  .signs:not([data-slim]) .press { display: inline-flex; align-items: center; gap: var(--sp-4); }
+  .signs:not([data-slim]) .line:first-child { flex: none; flex-direction: row-reverse; }
+}
+
+/* The bar of a Surface: a layer in the card's shape (--steps, look.module.css), whose lower end is behind what follows the bar. */
+.bar { position: relative; cursor: pointer; }
+.bar::before { position: absolute; z-index: -1; inset: 0 0 -32px; clip-path: var(--steps); background: var(--bar, none); content: ""; }
+.bar:hover { --bar: color-mix(in srgb, var(--hx-ink) 5%, transparent); }
+.bar[data-picked] { --bar: color-mix(in srgb, var(--hx-blue) 12%, transparent); }
+.bar[data-picked]:hover { --bar: color-mix(in srgb, var(--hx-blue) 18%, transparent); }

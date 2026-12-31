@@ -1,13 +1,14 @@
 // The page groups scroll above the fixed foot; the current page's row is kept in view there,
 // scrolling the groups alone and only as far as needed.
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, screen } from '@testing-library/react';
+import { render } from './oneColumn.testkit';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PageManifest } from '@kit/page';
 import { ShellDataProvider } from './context';
 import { PagesProvider } from './pageLinks';
-import { Sidebar } from './Sidebar';
+import { Sidebar } from './oneColumn.testkit';
 
 const pg = (id: string, title: string) => ({ id, path: `/${id}`, title, nav: {}, strings: { [title]: title }, status: 'ready' }) as unknown as PageManifest;
 const PAGES = [pg('home', 'Home'), pg('computers', 'Computers'), pg('bots', 'Bots'), pg('logs', 'Logs'), pg('keys', 'Keys'), pg('account', 'Account')];
@@ -17,7 +18,7 @@ function layout(rowTop: number, rowH = 40) {
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
     const at = (top: number, h: number) => ({ top, bottom: top + h, left: 0, right: 200, width: 200, height: h, x: 0, y: top, toJSON: () => ({}) }) as DOMRect;
     if (Array.from(this.children).some((c) => c.getAttribute('role') === 'group')) return at(100, 200);
-    if (this.tagName === 'LI' && this.querySelector('[aria-current="page"]')) return at(rowTop, rowH);
+    if (this.getAttribute('aria-current') === 'page') return at(rowTop, rowH);
     return at(0, 0);
   });
 }

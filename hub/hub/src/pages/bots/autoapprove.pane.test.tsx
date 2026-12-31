@@ -1,7 +1,8 @@
-// The Bot page itself carries the Allow everything button: it is in the header whatever the Bot's state, it names the setting and
+// The Bot page itself carries the Allow everything button: it is in the card of the head line ("About the Bot") whatever the Bot's state, it names the setting and
 // its state, and a press opens Settings > Behaviour with the switch focused, without changing it (the fixture Bot is Off).
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { describe, expect, it } from 'vitest';
+import { openAbout } from './about.testkit';
 import page from './page';
 import strings from './strings.en.json';
 
@@ -11,7 +12,7 @@ const open = (label: string) => `${label}. Open settings.`;
 describe('bots: the Bot pane shows Allow everything as a button that opens the setting', () => {
   it('shows the state in the header; a press opens Behaviour with the switch focused and Off still Off', async () => {
     const { router } = await renderPage(page, { path: `/bots?sel=${encodeURIComponent(CHIEF)}` });
-    const chip = await screen.findByRole('button', { name: open(strings['allow.chipOff']) });
+    const chip = await within(await openAbout()).findByRole('button', { name: open(strings['allow.chipOff']) });
     expect(chip).not.toHaveAttribute('aria-pressed');
     await userEvent.click(chip);
     expect(screen.queryByRole('alertdialog')).toBeNull();
@@ -26,7 +27,7 @@ describe('bots: the Bot pane shows Allow everything as a button that opens the s
     const { router } = await renderPage(page, { path: `/bots?sel=${encodeURIComponent(CHIEF)}` });
     const at = () => (router.history.location.state as { __TSR_index?: number }).__TSR_index;
     const section = () => (router.state.location.search as Record<string, unknown>).settings;
-    const chip = await screen.findByRole('button', { name: open(strings['allow.chipOff']) });
+    const chip = await within(await openAbout()).findByRole('button', { name: open(strings['allow.chipOff']) });
     const start = at();
     await userEvent.click(chip);
     const drawer = await screen.findByRole('dialog', { name: /Settings for/ });
@@ -39,9 +40,9 @@ describe('bots: the Bot pane shows Allow everything as a button that opens the s
     expect(at()).toBe(start);
   });
 
-  it('a task that has not confirmed Off reads Mixed in the header, never Off; a read without the tasks reads Unknown', async () => {
+  it('a task that has not confirmed Off reads Mixed in the card about the Bot, never Off; a read without the tasks reads Unknown', async () => {
     const { queryClient } = await renderPage(page, { path: `/bots?sel=${encodeURIComponent(CHIEF)}` });
-    await screen.findByRole('button', { name: open(strings['allow.chipOff']) });
+    await within(await openAbout()).findByRole('button', { name: open(strings['allow.chipOff']) });
     const q = queryClient.getQueryCache().findAll().find((x) => x.queryKey[2] === 'view' && CHIEF in ((x.state.data as Record<string, unknown> | undefined) ?? {}));
     expect(q).toBeDefined();
     const setBot = (patch: Record<string, unknown>) =>

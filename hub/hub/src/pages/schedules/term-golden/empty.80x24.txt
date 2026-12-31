@@ -1,10 +1,10 @@
  ≡  ▐━┓ HOODY                     ◆ Personal ▾  No computers yet ▾  [A]  ^K · ?
  Schedules                                           [Use with your agent]  [⋯]
+ Commands, web requests, scripts and agent tasks that run by themselves
+ at set times.
  · No schedules on atlas yet
    Run a command or a web request on a timer, like a nightly backup.
     + New schedule   How schedules work
-
-
 
 
 

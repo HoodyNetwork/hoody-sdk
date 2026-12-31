@@ -30,6 +30,8 @@ export type OperationId =
   | 'cancelEmailChange'
   | 'cancelMailSend'
   | 'cancelSubserverSubscription'
+  | 'changeComputerProxyPermissions'
+  | 'changeProjectProxyPermissions'
   | 'checkAddressAvailability'
   | 'checkDomainAvailability'
   | 'checkMailAddress'
@@ -511,7 +513,7 @@ export type OperationId =
   | 'waitlistJoin';
 
 /** sha256 of the sorted [operationId, METHOD, path] triples this file was generated from. */
-export const OPS_INPUT_SHA = 'a64e4a4c01161f566b7c09cfb9a7c1fa7f99f12cab6fe159a8b1cc0ee463c275';
+export const OPS_INPUT_SHA = '189c498b08c8ed11b80109e2d2f5a100eee5f68116d762f348e99d9a702cf5aa';
 
 type OpsTable = Readonly<Record<OperationId, readonly (readonly [OpMethod, string])[]>>;
 
@@ -542,6 +544,8 @@ const TABLE: OpsTable = {
   cancelEmailChange: [['DELETE', '/api/v1/users/me/email-change']],
   cancelMailSend: [['POST', '/api/v1/mail/sends/{id}/cancel']],
   cancelSubserverSubscription: [['POST', '/api/v1/subserver-subscriptions/{id}/cancel']],
+  changeComputerProxyPermissions: [['PATCH', '/api/v1/computers/{id}/proxy/permissions/groups']],
+  changeProjectProxyPermissions: [['PATCH', '/api/v1/projects/{id}/proxy/permissions/groups']],
   checkAddressAvailability: [['GET', '/api/v1/addresses/availability']],
   checkDomainAvailability: [['GET', '/api/v1/domains/check']],
   checkMailAddress: [['GET', '/api/v1/mail/addresses/check']],

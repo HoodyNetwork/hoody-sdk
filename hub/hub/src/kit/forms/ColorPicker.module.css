@@ -1,4 +1,4 @@
-/* ColorPicker: the label, then one line: the round swatches and the hex control, whose start is the
+/* ColorPicker: the label, then one line: the square swatches and the hex control, whose start is the
    browser picker's square. The control goes under the swatches only when the width runs out; the swatches wrap only
    when even they do not fit (phone width). A checked swatch gets an ink ring outside a gap, so it reads on light and
    dark colours. */
@@ -37,7 +37,7 @@
   width: var(--swatch);
   height: var(--swatch);
   border: var(--bw) solid var(--hx-line-strong);
-  border-radius: var(--r-round);
+  border-radius: var(--r-1); /* a square: the owner's window form, 29 December */
 }
 
 .swatch[data-hovered] .dot {
@@ -59,51 +59,11 @@
 
 .hex {
   flex: none;
+  inline-size: 184px;
+  max-inline-size: 100%;
 }
-
-/* Room for "#RRGGBB" in the mono face (the code's own input only: the square inside the field is an input too). */
-.hex input:not([type='color']) {
-  width: var(--field-hex-w);
-}
-
-/* The picker square inside the hex field's start: the colour in force, a click opens the browser's picker. */
-.any {
-  width: var(--swatch);
-  height: var(--swatch);
-  padding: 0;
-  cursor: pointer;
-  border: var(--bw) solid var(--hx-line-strong);
-  border-radius: var(--r-1);
-  background: none;
-}
-
-.any::-webkit-color-swatch-wrapper {
-  padding: 0;
-}
-
-.any::-webkit-color-swatch {
-  border: none;
-  border-radius: var(--r-1);
-}
-
-.any::-moz-color-swatch {
-  border: none;
-  border-radius: var(--r-1);
-}
-
-.any:disabled {
-  cursor: default;
-  opacity: var(--ctl-off-opacity);
-}
-
-.any:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
-}
-
 @media (forced-colors: active) {
-  .swatch[data-focus-visible],
-  .any:focus-visible {
+  .swatch[data-focus-visible] {
     outline: var(--bw-2) solid highlight;
     outline-offset: var(--bw-2);
   }

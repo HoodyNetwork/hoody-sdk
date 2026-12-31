@@ -1,64 +1,76 @@
-/* Studio · load after kit/tokens.css. Shared roles resolve against the active palette. */
+/* Studio · load after kit/tokens.css. Shared roles resolve against the active palette.
+   The default look: hoody.com's paper, ink, hairlines and soft rectangles, at a tool's sizes. The website's
+   own names stand beside the values that come from it. */
 :root[data-hx-look="studio"] {
-  /* Paper, copy, working surfaces */
-  --hx-bg: #f8f8f6;
+  /* Warm paper, near-black ink, white working surfaces */
+  --hx-bg: #f6f6f3; /* paper */
   --hx-card: #fff;
   --hx-raised: #fff;
-  --hx-fill: #efefeb;
-  --hx-sec-bg: var(--hx-fill);
+  --hx-fill: #ecece6; /* tint */
+  --hx-sec-bg: #f4f4f0; /* a group's or a card's head: a light step off the white rows */
   --hx-input-bg: var(--hx-card);
-  --hx-table-head-bg: var(--hx-bg);
+  --hx-table-head-bg: #fafaf8;
   --hx-ledger-head-bg: var(--hx-table-head-bg);
   --hx-grey: var(--hx-fill);
   --hx-tour-plate: var(--hx-fill);
-  --hx-ink: #191a1a;
+  --hx-ink: #141413; /* ink */
   --hx-on-ink: var(--hx-bg);
   --hx-heading: var(--hx-ink);
-  --hx-dim: #565754;
+  --hx-dim: #4f4f4a; /* copy */
 
   /* Under two washes (a pressed item inside a pressed or selected row) muted and faint read 4.5:1, or Hoody's own
      reading or above; faint keeps a lighter step of its own. */
-  --hx-muted-text: #5b5d5a;
-  --hx-faint: #636562;
-  --hx-muted-fill: #82847f;
+  --hx-muted-text: #5a5a54;
+  --hx-faint: #62625c; /* muted */
+  --hx-muted-fill: #80807a;
   --hx-do-text: var(--hx-ink);
   --hx-do-line: var(--hx-line-strong);
 
-  /* A paper wash keeps muted type readable even on the soft fill. */
-  --hx-hover: rgb(232 232 228 / 28%);
-  --hx-selected: rgb(232 232 228 / 48%);
-  --hx-press: rgb(25 26 26 / 9%);
-  --hx-scrim: rgb(25 26 26 / 36%);
-  --hx-line: #deded9;
-  --hx-line-2: #eaeae6;
-  --hx-line-strong: #888883;
+  /* Washes and lines are ink, thinned: they sit on paper and on a card alike. */
+  --hx-hover: rgb(20 20 19 / 4.2%);
+  --hx-selected: rgb(20 20 19 / 6%);
+  --hx-press: rgb(20 20 19 / 9%);
+  --hx-scrim: rgb(20 20 19 / 38%);
+  --hx-line: rgb(20 20 19 / 12%); /* hairline */
+  --hx-line-2: rgb(20 20 19 / 7.5%);
+  --hx-line-strong: rgb(20 20 19 / 30%);
   --hx-panel-line: var(--hx-line);
   --hx-rule: var(--hx-line);
   --hx-card-rail: var(--hx-fill);
   --hx-frame: var(--hx-ink);
-  --hx-field-line: #797b76;
+  --hx-field-line: #878780; /* a field keeps 3:1 beside its fill: the website has no forms of this kind */
   --hx-switch-line: var(--hx-field-line);
-  --hx-switch-off: var(--hx-line);
-  --hx-meter-track: var(--hx-line);
-  --hx-scroll-thumb: rgb(25 26 26 / 33%);
-  --hx-scroll-thumb-hover: rgb(25 26 26 / 66%);
+  --hx-switch-off: #dededa;
+  --hx-meter-track: #dededa;
+  --hx-scroll-thumb: rgb(20 20 19 / 33%);
+  --hx-scroll-thumb-hover: rgb(20 20 19 / 66%);
 
-  /* Quiet navigation. Use the site's inverse pill for the shell action. */
+  /* Opaque blue washes over paper also serve as the knockout colour of a collapsed row's count and dot.
+     The text matches --hx-blue-text in each palette. */
+  --sidebar-w: 242px;
+  --t-nav: 500 15px/1.2 var(--font-text);
   --hx-sidebar: var(--hx-bg);
   --bottom-nav-bg: var(--hx-bg);
   --nav-ink: var(--hx-ink);
-  --nav-text: var(--hx-dim);
+  --nav-text: var(--hx-ink);
   --nav-muted: var(--hx-muted);
   --nav-rule: var(--hx-line);
   --nav-hover: var(--hx-hover);
-  --nav-pick: var(--hx-fill);
-  --nav-pick-ink: var(--hx-ink);
+  --nav-pick: #ebeef4; /* 5% */
+  --nav-pick-ink: #1c44e2;
   --nav-pick-line: transparent;
-  --nav-pick-bar: var(--hx-selected-bar);
+  --nav-pick-bar: var(--hx-selected-bar); /* only in a menu of somebody's own; the menu with areas draws --here-* */
+  --nav-bar-inset: 6px;
   --nav-count-bg: var(--hx-fill);
   --nav-pick-count-bg: var(--hx-card);
+  --nav-machine-ground: var(--hx-bg);
+  --nav-group-line: transparent;
+  --nav-group-r: var(--r-1);
+  --nav-switch-plate: var(--hx-card);
+  --nav-switch-line: var(--hx-line);
+  --nav-switch-r: var(--r-1);
   --nav-rent-bg: var(--hx-ink);
-  --nav-rent-bg-hover: #373836;
+  --nav-rent-bg-hover: #32322f;
   --nav-rent-line: var(--nav-rent-bg);
   --nav-rent-line-hover: var(--nav-rent-bg-hover);
   --nav-rent-ink: var(--hx-on-ink);
@@ -68,17 +80,36 @@
   --dt-mark-bar-acc: var(--hx-selected-bar);
   --dt-mark-wash-acc: var(--hx-selected);
   --dt-mark-wash-ink: var(--hx-hover);
-  --hx-topbar-search-bg: var(--hx-fill);
+
+  /* The top bar: one well to search in, and pickers and buttons on a quiet plate of the page's tone. The plate says that
+     they can be pressed; a frame comes only under the pointer. */
+  --hx-topbar-bg: var(--hx-bg);
+  --hx-topbar-search-bg: var(--hx-card);
   --hx-topbar-pick-bg: var(--hx-bg);
+  --hx-topbar-pick-hover: var(--hx-hover);
+  --hx-topbar-split-line: transparent;
+  --hx-topbar-split-short: var(--hx-line-strong);
+  --topbar-pick-r: var(--r-1);
+  --hx-topbar-line: transparent; /* no control in the bar has a frame; the search field is seen by its fill */
+  --hx-topbar-btn-plate: var(--hx-bg);
+  --hx-topbar-btn-line: transparent;
+  --hx-topbar-btn-line-hover: var(--hx-line);
+  --sh-topbar: 0 0 #0000;
   --hx-plate-pick-text: var(--hx-ink);
+
+  /* A switch of views: a white plate lying in a tinted tray, its words in ink beside muted ones (3:1 between the two). */
   --hx-tog-track: var(--hx-fill);
+  --hx-tog-line: var(--hx-btn-line);
+  --tog-radius: var(--r-1);
   --hx-tog-thumb: var(--hx-card);
-  --hx-tog-on-line: var(--hx-line-strong);
+  --hx-tog-on-line: var(--hx-line);
+  --hx-tog-text: #65655f;
+  --tog-bar: 0px;
   --hx-bubble-plate: var(--hx-fill);
   --hx-tile-fill: var(--hx-card);
   --hx-rail-tile-text: var(--hx-dim);
   --hx-rail-tile-now-bg: var(--hx-fill);
-  --hx-rail-tile-now-line: var(--hx-line);
+  --hx-rail-tile-now-line: transparent;
   --hx-start-cell-line: var(--hx-line);
   --hx-faq-well: var(--hx-card);
   --hx-faq-border: var(--hx-line);
@@ -89,12 +120,12 @@
   /* Fixed Hoody lime. Override persisted highlights, including chalk's counter. */
   --hx-acc: #eeff22;
   --hx-brand-yellow: var(--hx-acc);
-  --hx-acc-ink: #000;
+  --hx-acc-ink: #141413;
   --hx-acc-text-on: var(--hx-acc-ink);
-  --hx-acc-hover: #e4f51b;
-  --hx-acc-press: #d3e40e;
+  --hx-acc-hover: #e0f012;
+  --hx-acc-press: #cede0a;
   --hx-acc-edge: #9da817;
-  --hx-acc-soft-lt: #ecece5;
+  --hx-acc-soft-lt: #ecece6;
   --hx-acc-soft: var(--hx-acc-soft-lt);
   --hx-count-line: var(--hx-acc-edge);
   --hx-tour-run-alt: var(--hx-acc-press);
@@ -107,31 +138,33 @@
   --hx-plan-edge: var(--hx-line);
 
   /* Blue is reserved for links, selection bars and focus. */
-  --hx-blue: #204dbe;
-  --hx-blue-hover: #123887;
+  --hx-blue: #2350ff; /* blue */
+  --hx-blue-hover: #1a3ed0;
 
   /* Blue written out, not read from --hx-blue (lint: only tokens.css may pass blue between tokens). */
-  --hx-blue-text: #204dbe;
-  --hx-focus: #204dbe;
-  --hx-selected-bar: #204dbe;
+  --hx-blue-text: #1c44e2; /* words in blue: a step under the website's, so a link still reads 4.5:1 in a pressed row */
+  --hx-focus: #2350ff;
+  --hx-selected-bar: #2350ff;
   --hx-blue-auth-meter: var(--hx-ok);
   --auth-meter-track: var(--hx-line);
   --hx-code-blue: #275d54;
   --hx-code-purple: #704189;
   --hx-code-pink: #943458;
-  --hx-app: #1c1d1f;
-  --hx-app-ink: #f6f6f2;
-  --hx-app-muted: #babbb9;
+  --hx-app: #1b1b19;
+  --hx-app-ink: #f2f2ee;
+  --hx-app-muted: #c4c4bf;
 
-  /* Buttons. The field and button outlines have a stronger edge than a card. */
+  /* Buttons: a white plate on a hairline with a little depth under it. The plate, the depth and its place say button; a
+     field, which is empty, keeps the stronger line. */
   --hx-btn-plate: var(--hx-card);
-  --hx-btn-plate-hover: var(--hx-fill);
-  --hx-btn-plate-press: #e3e4df;
+  --hx-btn-plate-hover: #f1f1ec;
+  --hx-btn-plate-press: #e5e5de;
   --hx-btn-text: var(--hx-ink);
   --hx-btn-icon: var(--hx-ink);
-  --hx-btn-line: #878883;
-  --hx-btn-line-hover: var(--hx-ink);
-  --hx-btn-primary-line: #7c860f;
+  --hx-btn-line: #c9c9c2; /* 1.4:1 on every ground (studio.test.ts) */
+  --hx-btn-line-hover: rgb(20 20 19 / 40%);
+  --hx-btn-more-line: var(--hx-btn-line);
+  --hx-btn-primary-line: rgb(20 20 19 / 8%);
   --hx-btn-pager-hover: var(--hx-fill);
   --hx-btn-danger-hover: var(--hx-danger-t);
 
@@ -141,11 +174,14 @@
   --hx-warn-fill: #e98530;
   --hx-warn-text: #894006;
   --hx-warn-t: #fff1e2;
+  --bw-notice: var(--bw);
+  --hx-notice-calm: transparent;
+  --hx-notice-danger: transparent;
   --hx-notice-line: var(--hx-line);
   --hx-notice-calm-bar: var(--hx-muted-fill);
-  --hx-notice-warn: var(--hx-warn-t);
+  --hx-notice-warn: transparent;
   --hx-notice-warn-line: #ebccaa;
-  --hx-notice-ok: var(--hx-ok-t);
+  --hx-notice-ok: transparent;
   --hx-notice-ok-line: #afdac1;
   --hx-notice-ok-bar: var(--hx-ok);
   --hx-stripe-gap: #412108;
@@ -160,69 +196,76 @@
   --hx-tag-bad-ink: var(--hx-danger);
   --hx-tag-neutral-bg: var(--hx-fill);
   --hx-tag-neutral-ink: var(--hx-dim);
-  --hx-tag-neutral-edge: var(--hx-line);
-  --hx-tag-neutral-dot: #81837f;
+  --hx-tag-neutral-edge: transparent;
+  --hx-tag-neutral-dot: #80807a;
   --hx-tag-edge-soft: var(--hx-line);
-  --hx-verdict-bg: #191a1a;
+  --hx-verdict-bg: #1b1b19;
   --hx-verdict-warn: #ffb46e;
   --hx-verdict-good: #82dfab;
   --hx-feature-good: var(--hx-ok);
   --hx-feature-accent: var(--hx-ink);
-  --hx-feature-edge: var(--hx-field-line);
-  --hx-feature-frame: var(--hx-field-line);
-  --hx-feature-tile-edge: var(--hx-field-line);
+  --hx-feature-edge: var(--hx-line); /* a white plate on paper, on a hairline like every card */
+  --hx-feature-frame: var(--hx-line);
+  --hx-feature-tile-edge: var(--hx-line);
+  --hx-feature-control-line: var(--hx-field-line);
 
-  /* Geist tightens as it grows. Preserve the kit's text and mono font stacks. */
+  /* Geist tightens as it grows. Preserve the kit's text and mono font stacks. Titles lead by size, names by weight, and
+     everything a person reads runs at the regular weight. */
   --font-head: var(--font-text);
   --fs-xs: 12px;
   --fs-sm: 13px;
-  --fs-md: 14px; /* every control's text (buttons, the top bar's pickers and search); reading text stays 15 px below.
+  --fs-md: 14px; /* Buttons and top bar pickers. Fields and reading text use 15 px.
                     At 15 px the Arabic top bar at 1440 cut the computer picker's state word. */
   --fs-bubble: 15px;
   --fs-lg: 16px;
   --fs-xl: 20px;
   --fs-2xl: 24px;
-  --fw-medium: 510;
-  --fw-semibold: 540; /* names in rows, strong words and controls: a step under the headings, still calm at 13 to 15 px */
-  --fw-head: 620;
-  --fw-bold: 620;
+  --fw-medium: 500;
+  --fw-semibold: 550; /* names in rows, strong words and controls: a step under the headings, still calm at 13 to 15 px */
+  --fw-head: 600;
+  --fw-bold: 610;
   --lh-box-body: 22px;
   --lh-box-small: 18px;
   --lh-box-heading: 28px;
-  --tracking-head: -0.055em;
+  --tracking-head: -0.05em;
   --tracking-title: -0.035em;
-  --t-display: 620 clamp(28px, 3.6vw, 52px)/1.06 var(--font-head); /* Home's greeting: the name always shows ("Good evening, Alexandria" whole from 768 px up, with room at 1280) */
-  --t-title: 620 clamp(26px, 3vw, 40px)/1.1 var(--font-head);
-  --t-heading: 600 22px/var(--lh-box-heading) var(--font-head);
-  --t-section: 580 18px/24px var(--font-head);
-  --t-group: 540 14px/22px var(--font-text);
+  --t-display: 600 clamp(30px, 3.6vw, 52px)/1.06 var(--font-head); /* Home's greeting: the name always shows ("Good evening, Alexandria" whole from 768 px up, with room at 1280) */
+  --t-title: 600 34px/1.14 var(--font-head);
+  --t-title-phone: 600 29px/1.14 var(--font-head);
+  --content-subtitle-max: 68ch;
+  --btn-weight: 520;
+  --field-size: 15px;
+  --t-heading: 600 24px/30px var(--font-head);
+  --t-section: 600 21px/1.25 var(--font-head);
+  --t-group: 550 14px/22px var(--font-text);
   --t-body: 400 15px/var(--lh-box-body) var(--font-text);
-  --t-body-strong: 540 15px/var(--lh-box-body) var(--font-text);
+  --t-body-strong: 550 15px/var(--lh-box-body) var(--font-text);
   --t-small: 400 var(--fs-sm)/var(--lh-box-small) var(--font-text);
-  --t-label: 510 13px/18px var(--font-text);
+  --t-label: 500 13px/18px var(--font-text);
   --t-mono: 450 13px/var(--lh-box-small) var(--font-mono);
-  --t-stat: 550 22px/28px var(--font-head);
-  --t-readout: 550 28px/34px var(--font-head);
-  --t-setup: 620 clamp(24px, 2vw + 14px, 28px)/1.2 var(--font-head);
-  --t-intro: 620 clamp(20px, 2vw + 12px, 26px)/1.27 var(--font-head);
+  --t-stat: 600 26px/32px var(--font-head);
+  --t-readout: 600 30px/36px var(--font-head);
+  --t-setup: 600 clamp(24px, 2vw + 14px, 28px)/1.2 var(--font-head);
+  --t-intro: 600 clamp(20px, 2vw + 12px, 26px)/1.27 var(--font-head);
   --t-card-lead: var(--t-section);
-  --t-step-now: 580 17px/24px var(--font-head);
+  --t-step-now: 600 17px/24px var(--font-head);
 
   /* One row height for the lists on Home's cards, and a button in a row that leaves room above and below it. */
   --widget-row-h: 40px;
   --widget-row-ctl: max(28px, var(--touch-min));
   --card-level-row: max(40px, calc(var(--touch-min) + var(--bw)));
 
-  /* 14px frames, 8px controls: a 28 to 44px button is a rounded plate, never a pill, and a chip has soft corners, not
-     round ends. Buttons keep the kit's cut corner, sizes and spacing: only kit/tokens.css sets a --btn-* token
-     (kit/controls/Button.glyph.css.test.ts); table rows keep the kit's height. */
-  --r-0: 14px;
+  /* The control and action share a corner. Panels take the larger radius. */
+  --r-0: 12px;
   --card-clip: clip; /* rounded cards and table frames clip inside their border (tokens.css) */
   --table-cut-shape: inset(0 round var(--r-card)); /* a table frame clips to its round corners, no cut (tokens.css) */
   --table-cut-shape-rtl: inset(0 round var(--r-card));
   --r-1: 8px;
-  --r-2: 14px;
+  --r-2: 12px;
   --r-action: var(--r-1); /* accent actions round as the controls do (tokens.css corner roles) */
+  --action-cut: 0;
+  --r-action-end: var(--r-action);
+  --r-chip: 7px;
   --r-swatch: 4px;
 
   /* The top bar's account button is a rounded plate: its letter tile, --sp-1 inside it, takes the plate's corner less
@@ -238,122 +281,221 @@
   --gap-section: var(--sp-5);
   --gap-between-sections: var(--sp-7);
   --gap-block: var(--sp-4);
-  --pad-card: var(--sp-6);
+  --pad-page: var(--sp-7);
+  --content-gutter-small: 18px;
+  --pad-card: var(--sp-5);
   --pad-card-y: var(--sp-5);
   --pad-row-x: var(--sp-4);
   --pad-row-y: var(--sp-3);
-  --topbar-h: 76px;
+  --topbar-h: 60px;
+  --topbar-phone: 56px;
   --brand-h: 32px;
-  --head-row-h: 48px;
+  --head-row-h: 44px;
   --th-h: 44px;
-  --section-row-h: 44px;
+  --section-row-h: 34px; /* never lower than the base look's */
   --kbd-h: 22px;
 
-  /* Flat controls and cards: only what floats has a shadow. */
-  --sh-control: 0 0 #0000;
+  /* Clearer, not more: no drawn object beside a title (the menu shows the page's pixel sign), and cards and a section of
+     settings stand on the paper without a frame around them (4 px of room for a card's focus ring). */
+  --head-art: 0px;
+  --head-art-phone: 0px;
+  --sign-edge: none;
+
+  /* A list stands on the paper between thin lines, without a frame or a ground of its own; the picked row is white with a
+     blue bar. */
+  --list-row-h: 44px;
+  --row-h-2line: 56px;
+  --row-h-2line-dense: 52px;
+  --list-part-gap: 14px;
+  --list-reading-width: 320px;
+  --list-progress-h: 5px;
+  --list-tile-radius: 12px;
+  --list-nav-radius: 8px;
+  --t-list-name: 550 16px/22px var(--font-text);
+  --t-list-group: 550 15px/22px var(--font-text);
+  --t-list-counter: 500 14px/20px var(--font-text);
+  --t-side-item: 500 15px/20px var(--font-text);
+  --t-open-name: 600 26px/32px var(--font-head);
+  --list-frame-line: transparent;
+  --list-frame-fill: transparent;
+  --list-frame-round: 0px;
+  --list-frame-shape: none;
+  --list-frame-shape-rtl: none;
+  --list-head-fill: var(--hx-bg);
+  --list-group-fill: var(--hx-bg);
+  --list-ring-gap: var(--hx-bg);
+  --list-bar-pad: var(--sp-1);
+  --list-bar-gap: var(--sp-3);
+  --list-bar-inset: var(--sp-1);
+  --list-bar-line: var(--hx-line);
+  --list-fade: 0px;
+  --list-pick: var(--hx-card);
+
+  /* Two steps of 4 px in every corner. */
+  --shape-card: polygon(12px 0, calc(100% - 12px) 0, calc(100% - 12px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 12px, 100% 12px, 100% calc(100% - 12px), calc(100% - 4px) calc(100% - 12px), calc(100% - 4px) calc(100% - 4px), calc(100% - 12px) calc(100% - 4px), calc(100% - 12px) 100%, 12px 100%, 12px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 12px), 0 calc(100% - 12px), 0 12px, 4px 12px, 4px 4px, 12px 4px);
+  --shape-pop: polygon(8px 0, calc(100% - 8px) 0, calc(100% - 8px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 8px, 100% 8px, 100% calc(100% - 8px), calc(100% - 4px) calc(100% - 8px), calc(100% - 4px) calc(100% - 4px), calc(100% - 8px) calc(100% - 4px), calc(100% - 8px) 100%, 8px 100%, 8px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 8px), 0 calc(100% - 8px), 0 8px, 4px 8px, 4px 4px, 8px 4px);
+  --shape-field: polygon(0 4px, 4px 4px, 4px 0, calc(100% - 4px) 0, calc(100% - 4px) 4px, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 4px calc(100% - 4px), 0 calc(100% - 4px));
+  --strip-bg: #eaeae4;
+  --strip-tile: #101010;
+  --strip-tile-over: #35352f;
+  --strip-tile-ink: #f6f6f1;
+  --here-bg: #dfe6fb;
+  --menu-line: #c6c8c1;
+  --menu-sep: #e4e4df;
+  --menu-hover: #e9e9e4;  --menu-depth: drop-shadow(0 1px 2px rgb(20 20 19 / 8%)) drop-shadow(0 12px 24px rgb(20 20 19 / 12%));
+  --me-bg: #e8eefc;
+  --me-line: #cfdbf6;
+
+  /* The signs of a state are those of kit/tokens.css. */
+  --list-wait-dot: var(--sign-needs);
+  --list-working-dot: var(--sign-works);
+  --form-line: transparent;
+  --form-fill: transparent;
+  --form-shape: none;
+  --form-overflow: visible;
+  --form-pad: 0px;
+  --form-cards-gap: var(--sp-9);
+  --cards-ground: transparent;
+  --cards-group-fill: var(--hx-bg);
+  --cards-inset: var(--sp-1);
+  --cards-bleed: var(--sp-1);
+  --cards-foot-fill: transparent;
+  --cards-foot-line: transparent;
+  --cards-frame-line: transparent;
+  --cards-frame-fill: transparent;
+  --cards-frame-round: 0px;
+  --cards-frame-shape: none;
+  --cards-frame-shape-rtl: none;
+  --cards-ring-gap: var(--hx-bg);
+  --cards-bar-line: transparent;
+  --cards-bar-pad: 0px;
+  --cards-bar-inset: 0px;
+  --col-line: transparent;
+
+  /* Only floating surfaces cast a substantial shadow. */
+  --sh-control: 0 1px 1px #00000008;
+  --sh-action: 0 0 #0000;
   --sh-surface: 0 0 #0000;
   --sh-feature-top: 0 0 #0000;
   --sh-feature-plate: 0 0 #0000;
   --sh-tog: 0 0 #0000;
-  --sh-2: 0 14px 30px -18px #1718192b, 0 3px 6px -4px #1b1c1c14;
+  --sh-2: 0 1px 2px #1414130d, 0 14px 30px -14px #14141333;
 
-  /* A floating panel (menu, tip, list, dialog, toast) lies close over the page: a short shadow, darkest at its lower edge, that ends
-     well inside the space around it. */
-  --sh-pop: 0 1px 2px #17181914, 0 10px 24px -8px #1718192e;
-  --sh-drawer: -1px 0 0 #17181924, -8px 0 24px -8px #1718192e;
-  --ease-out: cubic-bezier(.22,.7,.18,1);
+  /* A floating panel (menu, tip, list, dialog, toast): a close edge, then depth that ends inside the space around it. */
+  --sh-pop: 0 1px 2px #1414130d, 0 14px 30px -14px #1414133d, 0 30px 60px -34px #1414134d;
+  --sh-drawer: -1px 0 0 #1414131f, -14px 0 40px -14px #1414132e;
+  --ease-out: cubic-bezier(.22,.78,.2,1);
   --ease-in-out: var(--ease-out);
 
-  /* The lining: a woven pattern in the page's own tone, a 384px tile from the middle outwards, under a veil of the
-     page's ground that thickens down the page. The heights are smaller on a phone. How strong the pattern is stands in
-     one place, the opacity of the drawing's outer group (assets/lining); kit/wallpaper.test.ts measures the text on it. */
-  --page-wallpaper-clear:
-    linear-gradient(to bottom, rgb(248 248 246 / 0%) clamp(120px, 96px + 6vw, 150px), rgb(248 248 246 / 24%) clamp(340px, 279px + 15.7vw, 420px),
-      rgb(248 248 246 / 56%) clamp(620px, 498px + 31.4vw, 780px), rgb(248 248 246 / 78%) clamp(880px, 666px + 55vw, 1160px), rgb(248 248 246 / 86%) clamp(1120px, 845px + 70.6vw, 1480px)) 0 0 / 100% 100% no-repeat local,
-    var(--lining-day) 50% 0 / 384px 384px repeat local;
-  --page-light: var(--lining-day-lit) 50% 0 / 384px 384px repeat;
+  --page-wallpaper-clear: none;
+  --page-light: none;
 }
 
 :root[data-hx-look="studio"][data-hx-theme="dark"] {
-  --hx-bg: #18191a;
-  --hx-card: #252628;
-  --hx-raised: #2b2c2e;
-  --hx-fill: #202122;
-  --hx-input-bg: var(--hx-fill);
-  --hx-table-head-bg: var(--hx-fill);
-  --hx-ink: #f6f6f2;
-  --hx-dim: #babbb9;
-  --hx-muted-text: #adaeac;
+  /* Every ground, line and text of the night comes from kit/night.css. */
+  --strip-bg: var(--night-strip);
+  --strip-tile: #3b4048;
+  --strip-tile-over: #4a505a;
+  --strip-tile-ink: #f6f6f1;
+  --here-bg: var(--night-here);
+  --menu-line: var(--night-pop-line);
+  --menu-sep: var(--night-pop-sep);
+  --menu-hover: var(--night-pop-hover);  --menu-depth: drop-shadow(0 2px 3px color-mix(in srgb, var(--night-shade) 40%, transparent)) drop-shadow(0 14px 24px color-mix(in srgb, var(--night-shade) 50%, transparent));
+  --me-bg: var(--night-me);
+  --me-line: var(--night-me-line);
+  --hx-bg: var(--night-ground);
+  --hx-card: var(--night-card);
+  --hx-raised: var(--night-raised);
+  --hx-fill: var(--night-fill);
+  --hx-sec-bg: var(--night-fill);
+  --hx-input-bg: var(--hx-card);
+  --hx-table-head-bg: var(--night-fill);
+  --hx-ink: var(--night-ink);
+  --hx-dim: var(--night-dim);
+  --hx-muted-text: var(--night-muted);
   --hx-faint: var(--hx-muted-text);
-  --hx-muted-fill: #90928f;
-  --hx-hover: rgb(246 246 242 / 5%);
-  --hx-selected: rgb(246 246 242 / 7%);
-  --hx-press: rgb(246 246 242 / 9%);
-  --hx-scrim: rgb(0 0 0 / 58%);
-  --hx-line: #333536;
-  --hx-line-2: #303133;
-  --hx-line-strong: #6a6c6d;
-  --hx-frame: #919391;
-  --hx-field-line: #858785;
-  --hx-scroll-thumb: rgb(246 246 242 / 32%);
-  --hx-scroll-thumb-hover: rgb(246 246 242 / 64%);
-  --nav-pick: var(--hx-card);
+  --hx-muted-fill: var(--night-muted-fill);
+  --hx-hover: color-mix(in srgb, var(--night-ink) 5%, transparent);
+  --hx-selected: color-mix(in srgb, var(--night-ink) 8%, transparent);
+  --hx-press: color-mix(in srgb, var(--night-ink) 9%, transparent);
+  --hx-scrim: color-mix(in srgb, var(--night-shade) 46%, transparent);
+  --hx-line: color-mix(in srgb, var(--night-ink) 12%, transparent);
+  --hx-line-2: color-mix(in srgb, var(--night-ink) 7%, transparent);
+  --hx-line-strong: color-mix(in srgb, var(--night-ink) 28%, transparent);
+  --hx-frame: var(--night-frame);
+  --hx-field-line: var(--night-field);
+  --hx-switch-off: var(--night-off);
+  --hx-meter-track: var(--night-track);
+  --hx-scroll-thumb: color-mix(in srgb, var(--night-ink) 32%, transparent);
+  --hx-scroll-thumb-hover: color-mix(in srgb, var(--night-ink) 64%, transparent);
+  --nav-pick: var(--night-pick);
+  --nav-pick-ink: var(--night-blue);
   --nav-pick-count-bg: var(--hx-bg);
-  --nav-rent-bg-hover: #d9dad6;
-  --hx-tog-thumb: var(--hx-raised);
-  --hx-tog-on-line: var(--hx-muted-fill); /* the hairline is under 3:1 on this thumb */
+  --nav-rent-bg-hover: #d9d9d4;
+  --hx-topbar-search-bg: var(--hx-card);
+  --hx-tog-thumb: var(--night-plate-hover);
+  --hx-tog-text: var(--night-muted-fill);
   --hx-rail-tile-now-bg: var(--hx-raised);
   --hx-faq-well: var(--hx-fill);
-  --hx-acc-soft: #353735;
+  --hx-acc: var(--night-yellow);
+  --hx-acc-hover: var(--night-yellow-hover);
+  --hx-acc-press: var(--night-yellow-press);
+  --hx-acc-soft: var(--night-tint);
   --hx-count-line: var(--hx-acc-edge);
   --hx-mark-lit: var(--hx-brand-yellow);
-  --hx-blue: #98bdff;
-  --hx-blue-hover: #bfd5ff;
-  --hx-blue-text: #98bdff;
-  --hx-focus: #98bdff;
-  --hx-selected-bar: #98bdff;
+  --hx-blue: var(--night-blue);
+  --hx-blue-hover: #bccaff;
+  --hx-blue-text: var(--night-blue);
+  --hx-focus: var(--night-blue);
+  --hx-selected-bar: var(--night-blue);
   --hx-code-blue: #8ed7c2;
   --hx-code-purple: #c7a7ee;
   --hx-code-pink: #f3a2bf;
-  --hx-app: #121315;
-  --hx-btn-plate-hover: #303133;
-  --hx-btn-plate-press: #3b3c3e;
-  --hx-btn-line: #808280;
-  --hx-btn-primary-line: var(--hx-acc);
+  --hx-app: var(--night-ground);
+  --hx-btn-plate: var(--night-plate);
+  --hx-btn-plate-hover: var(--night-plate-hover);
+  --hx-btn-plate-press: var(--night-plate-press);
+  --hx-btn-line: var(--night-plate-line); /* no shadow helps at night: the line alone says "button" */
+  --hx-btn-line-hover: color-mix(in srgb, var(--night-ink) 43%, transparent);
+  --hx-btn-primary-line: rgb(20 20 19 / 8%);
+  --hx-do-pressed: color-mix(in srgb, var(--hx-do-text) 86%, var(--hx-bg));
+  --hx-r-purple: #b458ff; /* a step up from the day's: a realm's dot stays as clear on the soft night card */
   --hx-ok: #82dfab;
-  --hx-ok-t: #193428;
+  --hx-ok-t: var(--night-ok-ground);
   --hx-warn-fill: #ff9d49;
   --hx-warn-text: #ffb772;
-  --hx-warn-t: #392919;
+  --hx-warn-t: var(--night-warn-ground);
+  --hx-danger-text: #ffa996; /* red words read in a pressed or chosen row of a menu too */
+  --hx-danger-t: var(--night-bad-ground);
+  --hx-tag-bad-edge: var(--night-bad-line);
   --hx-tag-warn-dot: var(--hx-warn-fill);
-  --hx-notice-warn-line: #604326;
-  --hx-notice-ok-line: #2b5940;
+  --hx-notice-warn-line: var(--night-warn-line);
+  --hx-notice-ok-line: var(--night-ok-line);
   --hx-stripe-gap: #19140e;
-  --hx-tag-neutral-bg: #37393b;
-  --hx-tag-neutral-edge: var(--hx-line-strong);
-  --hx-verdict-bg: #111213;
-  --hx-verdict-edge: #999b99;
+  --hx-tag-neutral-bg: var(--night-tint);
+  --hx-panel-line: var(--night-plate-line);
+  --hx-verdict-bg: var(--night-strip);
+  --hx-verdict-edge: #9d9d97;
   --hx-verdict-ink: var(--hx-ink);
   --hx-verdict-muted: var(--hx-muted);
   --hx-verdict-next: var(--hx-dim);
   --hx-verdict-warn: var(--hx-warn);
   --hx-verdict-danger: var(--hx-danger);
   --hx-feature-good: var(--hx-verdict-good);
-  --hx-feature-edge: var(--hx-verdict-edge);
-  --hx-feature-frame: var(--hx-verdict-bg);
-  --hx-feature-tile-edge: var(--hx-panel-line);
-  --sh-2: 0 14px 30px -18px #0008, 0 3px 6px -4px #0004;
-  --sh-pop: 0 1px 2px #0006, 0 10px 26px -8px #000a;
-  --sh-drawer: -1px 0 0 #f1ecec1a, -8px 0 26px -8px #000a;
-  --page-wallpaper-clear:
-    linear-gradient(to bottom, rgb(24 25 26 / 0%) clamp(120px, 96px + 6vw, 150px), rgb(24 25 26 / 24%) clamp(340px, 279px + 15.7vw, 420px),
-      rgb(24 25 26 / 56%) clamp(620px, 498px + 31.4vw, 780px), rgb(24 25 26 / 78%) clamp(880px, 666px + 55vw, 1160px), rgb(24 25 26 / 86%) clamp(1120px, 845px + 70.6vw, 1480px)) 0 0 / 100% 100% no-repeat local,
-    var(--lining-night) 50% 0 / 384px 384px repeat local;
-  --page-light: var(--lining-night-lit) 50% 0 / 384px 384px repeat;
+  --sh-2: 0 1px 0 #ffffff0a, 0 16px 34px -16px color-mix(in srgb, var(--night-shade) 67%, transparent);
+  --sh-pop: 0 1px 0 #ffffff0a, 0 20px 44px -18px color-mix(in srgb, var(--night-shade) 80%, transparent);
+  --sh-drawer: -1px 0 0 var(--hx-line), -14px 0 40px -14px color-mix(in srgb, var(--night-shade) 80%, transparent);
+  --page-wallpaper-clear: none;
+  --page-light: none;
 
-  /* Flat at night too (a light-only value would win over tokens.css's dark ones); the lime square reads on its own. */
+  /* At night a dark shadow is not seen: a control stands off by its lighter plate, the yellow one needs no lower edge. */
   --hx-mark-needs-edge: transparent;
-  --sh-control: 0 0 #0000;
+  --sign-edge: #6b7396;
+  --list-pick: var(--hx-raised);
+  --list-wait-dot: var(--sign-needs);
+  --list-working-dot: var(--sign-works);
+  --sh-control: 0 1px 1px #00000008;
+  --sh-action: 0 0 #0000;
   --sh-surface: 0 0 #0000;
   --sh-feature-top: 0 0 #0000;
   --sh-feature-plate: 0 0 #0000;

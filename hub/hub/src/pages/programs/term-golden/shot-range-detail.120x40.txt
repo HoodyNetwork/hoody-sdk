@@ -1,6 +1,6 @@
- ▐━┓ HOODY HUB            Programs                               ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  ‹ Programs  Esc
- Computers             │  api  ● Running                                                          [+ Launch an app] [⋯]
+ ▐━┓ HOODY HUB            Programs & apps                        ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Programs & apps  Esc
+ Computers             │  api  ● Running                                                            [+ Open an app] [⋯]
  Files                 │
  Bots                  │  ── At a glance ──────────────────────────────────────────────────────────────────────────────
  Email               3 │  Kind      Your program
@@ -10,7 +10,7 @@
  Vault                 │
                        │
 On atlas ▾             │  ── Ports ───────────────────────────────────────────────────────────────────  Start a port  ─
-▌Programs              │  2 of 4 ports running
+▌Programs & apps       │  2 of 4 ports running
  Schedules             │  8000 ✓ Running                                                                            [⋯]
  Scripts               │  8001 ✓ Running                                                                            [⋯]
  Logs                  │    Aliases  api-two

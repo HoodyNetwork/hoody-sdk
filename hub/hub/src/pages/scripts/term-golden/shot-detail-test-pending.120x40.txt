@@ -1,7 +1,7 @@
  ▐━┓ HOODY HUB            Scripts                                ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  ‹ Scripts  Esc
- Computers             │  Order status  ✗ Failing                                                                   [⋯]
- Files                 │  /orders/:id  ·  atlas
+ Computers             │  Build status  ✗ Failing                                                                   [⋯]
+ Files                 │  /builds/:id  ·  atlas
  Bots                  │
  Email               3 │   Overview   Code   Test   Settings
  Domains               │  ──────────────────━━━━━━─────────────────────────────────────────────────────────────────────
@@ -10,7 +10,7 @@
  Vault                 │  Send one request to the script as it is saved, and see what it answers.
                        │
 On atlas ▾             │  Method  Address
- Programs              │  │ GET ▾ │ /orders/hub-probe
+ Programs & apps       │  │ GET ▾ │ /builds/hub-probe
  Schedules             │
 ▌Scripts               │  [▷ Send] ◷ The request may have gone through  [↻ Send again…]
  Logs                  │
@@ -27,10 +27,10 @@ On atlas ▾             │  Method  Address
 Account                │
  Plans & Billing       │
  Referrals             │  Saved tests
- Keys and tokens       │  finds an order                                                                 [Run test] [⋯]
- API                   │    GET /orders/42
- Notifications      26 │  unknown order is 404                                                           [Run test] [⋯]
- Account               │    GET /orders/0
+ Keys and tokens       │  finds a build                                                                  [Run test] [⋯]
+ API                   │    GET /builds/42
+ Notifications      26 │  unknown build is 404                                                           [Run test] [⋯]
+ Account               │    GET /builds/0
                        │
  + Rent servers        │
  Guide                 │

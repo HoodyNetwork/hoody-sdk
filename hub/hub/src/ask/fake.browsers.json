@@ -1,0 +1,61 @@
+[
+ {
+  "sid": "w-release",
+  "turns": [
+   {
+    "text": "Write the release notes for 2.4.0 on GitHub. Take them from the merged pull requests, and show me before you publish.",
+    "script": [
+     { "k": "text", "text": "I will read the merged pull requests first, then write the notes as a draft." },
+     { "k": "tool", "name": "bash", "summary": "$ curl -sf \"$KIT/browse?url=https%3A%2F%2Fgithub.com%2Focto-lab%2Fpaint-server&instanceGeneration=$GEN\"", "input": { "command": "curl -sf \"$KIT/browse?url=https%3A%2F%2Fgithub.com%2Focto-lab%2Fpaint-server&instanceGeneration=$GEN\"" } },
+     { "k": "tool", "name": "bash", "summary": "$ curl -s -X POST \"$KIT/action\" -H 'Content-Type: application/json' -d '{\"instanceGeneration\":\"'\"$GEN\"'\",\"action\":\"click\",\"target\":{\"role\":\"link\",\"name\":\"Pull requests\"}}'", "input": { "command": "curl" } },
+     { "k": "tool", "name": "bash", "summary": "$ curl -sf \"$KIT/markdown?instanceGeneration=$GEN\" -o pulls.md", "input": { "command": "curl" } },
+     { "k": "tool", "name": "bash", "summary": "$ curl -s -X POST \"$KIT/action\" -H 'Content-Type: application/json' -d '{\"instanceGeneration\":\"'\"$GEN\"'\",\"action\":\"click\",\"target\":{\"role\":\"link\",\"name\":\"Draft a new release\"}}'", "input": { "command": "curl" } },
+     { "k": "text", "text": "Nine changes went in since 2.3. Three matter to people who use it: the queue keeps its order after a restart, uploads can be paused, and the settings page loads twice as fast." },
+     { "k": "tool", "name": "bash", "summary": "$ curl -s -X POST \"$KIT/action\" -H 'Content-Type: application/json' -d '{\"instanceGeneration\":\"'\"$GEN\"'\",\"action\":\"fill\",\"target\":{\"label\":\"Release title\"},\"value\":\"2.4.0\"}'", "input": { "command": "curl" } },
+     { "k": "event", "type": "tool_call", "data": { "tool_id": "live-release-1", "name": "bash", "summary": "$ curl -s -X POST \"$KIT/action\" -H 'Content-Type: application/json' -d '{\"instanceGeneration\":\"'\"$GEN\"'\",\"action\":\"fill\",\"target\":{\"label\":\"Release notes\"},\"value\":\"...\"}'", "arguments": { "command": "curl" } } },
+     { "k": "hold" }
+    ]
+   }
+  ]
+ },
+ {
+  "sid": "w-docs",
+  "turns": [
+   {
+    "text": "Go through docs.hoody.com and list every link that leads nowhere.",
+    "script": [
+     { "k": "tool", "name": "bash", "summary": "$ curl -sf \"$KIT/browse?url=https%3A%2F%2Fdocs.hoody.com&instanceGeneration=$GEN\"", "input": { "command": "curl" } },
+     { "k": "text", "text": "184 links so far, two of them dead. I go on with the pages under Browsers." },
+     { "k": "event", "type": "tool_call", "data": { "tool_id": "live-docs-1", "name": "bash", "summary": "$ curl -sf \"$KIT/text?instanceGeneration=$GEN\"", "arguments": { "command": "curl" } } },
+     { "k": "hold" }
+    ]
+   }
+  ]
+ },
+ {
+  "sid": "w-issues",
+  "turns": [
+   {
+    "text": "Sort the new issues and merge what is ready. Ask me before each merge.",
+    "script": [
+     { "k": "tool", "name": "bash", "summary": "$ curl -sf \"$KIT/browse?url=https%3A%2F%2Fgithub.com%2Focto-lab%2Fpaint-server%2Fpull%2F318&instanceGeneration=$GEN\"", "input": { "command": "curl" } },
+     { "k": "tool", "name": "bash", "summary": "$ curl -sf -X POST \"$KIT/handoff\" -H 'Content-Type: application/json' -d '{\"instanceGeneration\":\"'\"$GEN\"'\",\"reason\":\"approval\",\"private\":true}'", "input": { "command": "curl" } },
+     { "k": "text", "text": "Pull request 318 is ready: all checks pass. Press Merge in the browser if you agree, then give control back." }
+    ]
+   }
+  ]
+ },
+ {
+  "sid": "w-prices",
+  "turns": [
+   {
+    "text": "Compare what a server with 64 GB costs at these five providers.",
+    "script": [
+     { "k": "tool", "name": "bash", "summary": "$ curl -sf \"$KIT/browse?url=https%3A%2F%2Fexample.org%2Fservers&instanceGeneration=$GEN\"", "input": { "command": "curl" } },
+     { "k": "tool", "name": "bash", "summary": "$ curl -sf -X POST \"$KIT/handoff\" -H 'Content-Type: application/json' -d '{\"instanceGeneration\":\"'\"$GEN\"'\",\"reason\":\"verification\",\"private\":true}'", "input": { "command": "curl" } },
+     { "k": "text", "text": "The fourth site shows a CAPTCHA. Please solve it in the browser and give control back; I have the other prices already." }
+    ]
+   }
+  ]
+ }
+]

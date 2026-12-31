@@ -1,6 +1,6 @@
 {
   "add.title": "Adicionar widget web",
-  "add.body": "Mostre uma página web no Início. Páginas no endereço de um computador do Hoody aparecem no cartão. Para outros sites, o cartão mostra um botão para abri-los em uma nova guia.",
+  "add.body": "Mostre uma página web como cartão nesta página. Páginas no endereço de um computador do Hoody aparecem no cartão. Para outros sites, o cartão mostra um botão para abri-los em uma nova guia.",
   "add.url": "Endereço",
   "add.urlPlaceholder": "https://",
   "add.name": "Nome (opcional)",
@@ -18,7 +18,7 @@
   "toast.notKept": "Não foi possível salvar esta alteração nos widgets web neste navegador.",
   "card.frame": "Widget web: {{name}}",
   "card.blocked": "Não é possível exibir este site aqui.",
-  "card.blockedBody": "Só páginas no endereço de um computador do Hoody aparecem dentro da página Início. Abra esta página em uma nova guia.",
+  "card.blockedBody": "Só páginas no endereço de um computador do Hoody aparecem dentro de um cartão. Abra esta página em uma nova guia.",
   "card.slow": "Ainda está carregando. Alguns sites não permitem a exibição dentro de outras páginas.",
   "card.open": "Abrir em nova guia",
   "menu.open": "Abrir {{name}} em nova guia",
@@ -34,7 +34,7 @@
   "rename.hint": "Deixe em branco para mostrar o endereço do site.",
   "rename.save": "Renomear",
   "remove.title": "Remover este widget?",
-  "remove.body": "Remover o widget retira {{name}} e seu endereço da página Início neste realm.",
+  "remove.body": "Remover o widget retira {{name}} e seu endereço desta página neste realm.",
   "remove.confirm": "Remover",
-  "order.list": "Cartões no Início"
+  "order.list": "Cartões nesta página"
 }

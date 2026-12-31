@@ -36,6 +36,8 @@ export interface RightsPickerProps {
   groupNote?: (paths: readonly string[]) => string;
   /** Kept for caller compatibility; groups always render as collapsible rows. */
   collapsible?: boolean;
+  /** Every group starts closed, also one that holds ticked rights: its row says how many (Edit key on the web). */
+  folded?: boolean;
   /** The words of a right (default: the API-key words). */
   name?: (path: string) => string;
   isDisabled?: boolean;
@@ -54,6 +56,7 @@ export function RightsPicker({
   count,
   groupNote,
   collapsible,
+  folded,
   name,
   isDisabled,
 }: RightsPickerProps) {
@@ -73,7 +76,7 @@ export function RightsPicker({
   // API keys (no `areas`) start collapsed except groups holding ticked rights; ShareDrawer (`areas`) starts open on desktop (`!collapsible`) and collapsed on narrow.
   const heldKeys = gs.filter((g) => g.paths.some((p) => ticked.includes(p))).map((g) => g.key);
   const [open, setOpen] = useState<readonly string[]>(() =>
-    areas && !collapsible ? gs.map((g) => g.key) : heldKeys,
+    folded ? [] : areas && !collapsible ? gs.map((g) => g.key) : heldKeys,
   );
   const [wasHeld, setWasHeld] = useState<readonly string[]>(heldKeys);
   if (heldKeys.join(",") !== wasHeld.join(",")) {
@@ -86,6 +89,7 @@ export function RightsPicker({
       {cat.templates.length > 0 && (
         <Select
           key={picks}
+          letters={false} // a choice replaces the rights ticked so far
           label={t("nk.from")}
           placeholder={t("nk.fromPh")}
           options={options}

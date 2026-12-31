@@ -1,6 +1,6 @@
 // Vitest: the Computers zero state. "Your first computer is being prepared" shows only with positive evidence:
-// a computer create of this browser still out or held. A realm with no computer and no setup record offers Create;
-// an unknown setup state says so with Check again. Never "being prepared" from a guess.
+// a computer create of this browser still out or held. A realm with no computer offers Create, and the claim while nobody
+// has claimed the account's free server; an unknown setup state says so with Check again. Never "being prepared" from a guess.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { reloadChangesForTests, resetChanges } from '@core/changes';
 import { renderPage, screen, userEvent, within } from '@app/testing';
@@ -9,8 +9,8 @@ import strings from './strings.en.json';
 import kitStrings from '@kit/strings.en.json';
 
 const PREPARING = 'Your first computer is being prepared';
-// The zero state's button: "Get a computer" (it no longer calls the next computer the first one).
-const CREATE_FIRST = 'Get a computer';
+// The zero state's button: "New computer" (it no longer calls the next computer the first one).
+const CREATE_FIRST = 'New computer';
 // The zero state's own button. The page header carries a button with the same words while the list is still
 // loading, so wait for the zero state's title first and then read the button that is on screen.
 const zeroCreate = async (): Promise<HTMLElement> => {
@@ -49,16 +49,11 @@ beforeEach(() => {
 });
 
 describe('computers zero state', () => {
-  it('the exact case: a realm with zero computers and no setup record shows Create, not "being prepared"', async () => {
+  it.each([['a realm', R1], ['all realms', 'all']])('%s with zero computers, no setup record and nothing claimed: the claim, not "being prepared", and no Create before it', async (_name, realm) => {
     mock.creating = false;
-    await renderPage(page, { state: 'emptyNone', realm: R1 });
-    expect(await zeroCreate()).toBeInTheDocument();
-    expect(screen.queryByText(PREPARING)).toBeNull();
-  });
-  it('all realms, nothing claimed: Create, not "being prepared"', async () => {
-    mock.creating = false;
-    await renderPage(page, { state: 'emptyNone', realm: 'all' });
-    expect(await zeroCreate()).toBeInTheDocument();
+    await renderPage(page, { state: 'emptyNone', realm });
+    expect(await screen.findByText(strings['zero.heldClaim.title'], undefined, { timeout: 8000 })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: CREATE_FIRST })).toBeNull();
     expect(screen.queryByText(PREPARING)).toBeNull();
   });
   it('a realm whose account owns its free server (already_claimed): Create, not "being prepared" (the free computer never lands in a realm)', async () => {
@@ -91,7 +86,7 @@ describe('computers zero state', () => {
   });
   it('an unattributed sending create row is no evidence: Create, not "being prepared"', async () => {
     mock.unattributed = true;
-    await renderPage(page, { state: 'emptyNone', realm: R1 });
+    await renderPage(page, { state: 'emptyClaimed', realm: R1 });
     expect(await zeroCreate()).toBeInTheDocument();
     expect(screen.queryByText(PREPARING)).toBeNull();
     mock.unattributed = false;
@@ -106,14 +101,14 @@ describe('computers zero state', () => {
   });
   it('a create sent in another realm is no evidence here: Create, not "being prepared" (the shown realm filters)', async () => {
     mock.creating = true; mock.realm = 'bbbbbbbbbbbbbbbbbbbbbbb2';
-    await renderPage(page, { state: 'emptyNone', realm: R1 });
+    await renderPage(page, { state: 'emptyClaimed', realm: R1 });
     expect(await zeroCreate()).toBeInTheDocument();
     expect(screen.queryByText(PREPARING)).toBeNull();
     mock.creating = false; mock.realm = R1;
   });
   it('a create held in another realm is no evidence here: Create, not "being prepared"', async () => {
     mock.held = true; mock.realm = 'bbbbbbbbbbbbbbbbbbbbbbb2';
-    await renderPage(page, { state: 'emptyNone', realm: R1 });
+    await renderPage(page, { state: 'emptyClaimed', realm: R1 });
     expect(await zeroCreate()).toBeInTheDocument();
     expect(screen.queryByText(PREPARING)).toBeNull();
     mock.held = false; mock.realm = R1;

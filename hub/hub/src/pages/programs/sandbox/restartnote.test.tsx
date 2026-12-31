@@ -18,6 +18,7 @@ import page from '../page';
 import { Detail } from '../parts/Detail';
 import { opsStore, type Op } from '../parts/ops';
 import { sandboxRulesFor, statusFor, type SandboxWorld } from './fixtures';
+import { limitField } from './limitField.testkit';
 import { sandboxRoutes as routes } from './routes';
 import { resetSandboxNotesForTests } from './notes';
 import strings from './strings.en.json';
@@ -60,7 +61,7 @@ const detail = (w: SandboxWorld, row?: ProgramRow) => detailWith(w, row).onAct;
 async function addMemory(value = '64M') {
   await userEvent.click(await screen.findByRole('button', { name: /^(Add|Edit) sandbox$/ }));
   const d = await screen.findByRole('dialog');
-  const field = within(d).getByRole('textbox', { name: t('sb.ed.maxMemory') });
+  const field = await limitField(d);
   await userEvent.clear(field);
   await userEvent.type(field, value);
   await userEvent.click(within(d).getByRole('button', { name: t('sb.ed.save') }));
@@ -281,7 +282,7 @@ describe('on the page', () => {
   it("Restart now on your own program asks, restarts it through the page's press, and the note closes when it is done", async () => {
     await renderPage(page, { state: 'many', path: '/programs?sel=prog%3A1' });
     await addMemory();
-    expect(await screen.findByText(t('sb.out.savedRunning', { name: 'web' }))).toBeVisible();
+    expect(await screen.findByText(t('sb.out.savedRunning', { name: 'web' }), undefined, { timeout: 8000 })).toBeVisible();
     await restartConfirmed();
     await waitFor(() => expect(screen.queryByText(t('sb.out.savedRunning', { name: 'web' }))).toBeNull(), { timeout: 8000 });
   });

@@ -25,6 +25,8 @@ const atlas = fixtureWorld.computers.find((c) => c.name === 'atlas')!;
 const cedar = fixtureWorld.computers.find((c) => c.name === 'cedar')!;
 const PROGRAMS = ['terminal', 'screen', 'files', 'browser'] as const;
 const tools = () => screen.findByRole('region', { name: strings['tools.title'] });
+/** The list of computers has answered: nothing on this section says so where none is picked. */
+const settled = () => act(async () => { await new Promise((r) => setTimeout(r, 500)); });
 /** The buttons that put a program on the Board, and the More programs card's menu of two. */
 const puts = (r: HTMLElement) => within(r).queryAllByRole('button', { name: /^(Put .* on|Add to) Board$/ });
 const MORE = [['code', 'code-1'], ['sqlite', 'sqlite-1']] as const;
@@ -103,23 +105,25 @@ describe('guide Tools: Put on Board on the program cards', () => {
   it('no Board served, or only the classic one: no Put on Board', async () => {
     hidden.add('board');
     await renderPage(page, { path: '/guide#tools' });
-    await screen.findByText(new RegExp(strings['links.http'].replace('.', '\\.')));
+    await screen.findByText(strings['tools.lede'].replace('{{computer}}', atlas.name));
     expect(puts(await tools())).toHaveLength(0);
     cleanup();
     hidden.clear();
     classic.add('board');
     await renderPage(page, { path: '/guide#tools' });
-    await screen.findByText(new RegExp(strings['links.http'].replace('.', '\\.')));
+    await screen.findByText(strings['tools.lede'].replace('{{computer}}', atlas.name));
     expect(puts(await tools())).toHaveLength(0);
   });
 
   it('no computer, or one whose addresses cannot be built: no Put on Board', async () => {
     await renderPage(page, { path: '/guide#tools', state: 'noComputer', computer: false });
-    await screen.findByText(strings['links.none']);
+    await tools();
+    await settled();
     expect(puts(await tools())).toHaveLength(0);
     cleanup();
     await renderPage(page, { path: '/guide#tools', state: 'badNode', computer: false });
-    await screen.findByText(strings['links.noAddress']);
+    await tools();
+    await settled();
     expect(puts(await tools())).toHaveLength(0);
   });
 });

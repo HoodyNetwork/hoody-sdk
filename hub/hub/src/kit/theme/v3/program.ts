@@ -159,7 +159,7 @@ function exampleFault(doc: Json, code: V3Code, path: string, at: RegExpExecArray
   if (code === 'range') return fault(WORDS.range!, !computer ? 'a number written without an exponent' : path.includes('/programs.') ? `a whole number from 0 to ${EXAMPLE_LIMITS.programs}` : 'a number from 0 to 100');
   if (code === 'shape') {
     if (whole) return fault('is not one object', computer ? `an object with the keys ${COMPUTER_WORDS.join(', ')}, those the tiles read` : 'one object, as the script would answer');
-    if (computer) return fault('has the wrong form', path.includes('/programs') && !path.includes('/programs.') ? `a list of at most ${EXAMPLE_LIMITS.rows} programs, each {"name":"Web shop","state":"fine"}` : 'a number');
+    if (computer) return fault('has the wrong form', path.includes('/programs') && !path.includes('/programs.') ? `a list of at most ${EXAMPLE_LIMITS.rows} programs, each {"name":"my-app-web","state":"fine"}` : 'a number');
     return fault('has the wrong form', v === null ? 'a value; a key without one is left out' : 'a list of objects with at least one row: a tile reads rows here');
   }
   return fault(WORDS[code] ?? NOT_PLAIN, `plain text, 1 to ${EXAMPLE_LIMITS.text} characters, no markup and no links`);
@@ -507,7 +507,7 @@ export function outline(document: Json, home = false): O {
 
 // ---------------------------------------------------------------- check, patch, examples
 
-/** What the tiles read, each once: "computers.running", "own-1.orders_today", "own-2 (computer): cpu". */
+/** What the tiles read, each once: "computers.running", "own-1.signups_today", "own-2 (computer): cpu". */
 function readsOf(v: Json | undefined, out: string[] = []): string[] {
   if (Array.isArray(v)) v.forEach((x) => readsOf(x, out));
   else if (isObj(v) && Array.isArray(v.rows) && Array.isArray(v.reads)) {
@@ -642,20 +642,20 @@ const sameDocument = (a: Json, b: Json): boolean => differences(a, b).length ===
 
 // ---------------------------------------------------------------- the catalogue in words
 
-const own = { from: 'own-1', field: 'orders_today' };
+const own = { from: 'own-1', field: 'signups_today' };
 // The words of an example stand for the person's own, as in a document: no language table holds them.
 const said = (text: string): O => ({ text });
 const titled = (title: string, does: O): O => ({ id: 'tile-1', title, ...does });
 const TILES: Readonly<Record<TileKind,{ means: string; sizes: SizeClass[]; example: Json }>> = {
-  number: { means: 'one big value; "before" shows the change against an earlier value, "line" a small curve of a course from old to new, without days or values (a chart has both), "better" which way is good; at full it is a strip, one line; "as":"money" needs "unit", ' + CURRENCY, sizes: ['s', 'm', 'l', 'full'], example: { reads: own, as: 'number', unit: '', before: { from: 'own-1', field: 'orders_yesterday' }, better: 'up', line: { from: 'own-1', field: 'orders_week' } } },
+  number: { means: 'one big value; "before" shows the change against an earlier value, "line" a small curve of a course from old to new, without days or values (a chart has both), "better" which way is good; at full it is a strip, one line; "as":"money" needs "unit", ' + CURRENCY, sizes: ['s', 'm', 'l', 'full'], example: { reads: own, as: 'number', unit: '', before: { from: 'own-1', field: 'signups_yesterday' }, better: 'up', line: { from: 'own-1', field: 'signups_week' } } },
   meter: { means: `a value of a maximum ("most"); "warn" and "danger" are percent of it. Name "most" for ${NO_FULL_LENGTH.join(', ')} and for an own field that is no percentage: they have no full length`, sizes: ['s', 'm'], example: { reads: { computer: 'own-2', reads: 'disk' }, warn: 80, danger: 90 } },
-  chart: { means: 'a line or bars of 1 to 3 lists of numbers; "labels" is a list of texts or times as long', sizes: ['m', 'l', 'full'], example: { form: 'bars', series: [{ name: '', reads: { from: 'own-1', field: 'orders_week' } }], labels: { from: 'own-1', field: 'week_days' } } },
-  table: { means: `rows of a list of objects, 1 to 6 columns, each naming a field of a row; m holds up to ${SHORT_TABLE} columns`, sizes: ['m', 'l', 'full'], example: { rows: { from: 'own-1', field: 'last_orders' }, columns: [{ head: 'Order', field: 'no' }, { head: 'Total', field: 'total', as: 'money', unit: 'EUR' }, { head: 'Time', field: 'at', as: 'time' }], show: 10 } },
+  chart: { means: 'a line or bars of 1 to 3 lists of numbers; "labels" is a list of texts or times as long', sizes: ['m', 'l', 'full'], example: { form: 'bars', series: [{ name: '', reads: { from: 'own-1', field: 'signups_week' } }], labels: { from: 'own-1', field: 'week_days' } } },
+  table: { means: `rows of a list of objects, 1 to 6 columns, each naming a field of a row; m holds up to ${SHORT_TABLE} columns`, sizes: ['m', 'l', 'full'], example: { rows: { from: 'own-1', field: 'signups' }, columns: [{ head: 'User', field: 'id' }, { head: 'Fee', field: 'fee', as: 'money', unit: 'EUR' }, { head: 'Time', field: 'at', as: 'time' }], show: 10 } },
   list: { means: 'rows with a name, a small text and a state: of the Hub, of a computer, or of an own list of objects: {"from","field","name"} and, if there, "small", "state", "link", each a field of a row; "link" holds an https address the row opens. A row starts nothing', sizes: ['s', 'm', 'l', 'full'], example: { rows: { hub: 'computers' }, show: 8 } },
   computers: { means: '1 to 8 computers the person names, or the websites on them, a row each: "name" as the person calls it, never a computer\'s name, and the same 1 to 3 values of its computer. One such tile in place of a box for each value. All computers of the person, with their state, are a list of {"hub":"computers"}', sizes: ['m', 'l', 'full'], example: { rows: [{ name: 'Greenhouse', computer: 'own-2' }, { name: 'Barn', computer: 'own-4' }], reads: ['state', 'disk'] } },
-  state: { means: 'one large word with a colour: fine, look or down, for a thing that can be all right or not; "says" an own field with a sentence that tells what is meant; at full a strip, one line', sizes: ['s', 'm', 'full'], example: { reads: { from: 'own-1', field: 'shop_state' }, says: { from: 'own-1', field: 'shop_says' } } },
+  state: { means: 'one large word with a colour: fine, look or down, for a thing that can be all right or not; "says" an own field with a sentence that tells what is meant; at full a strip, one line', sizes: ['s', 'm', 'full'], example: { reads: { from: 'own-1', field: 'app_state' }, says: { from: 'own-1', field: 'app_says' } } },
   note: { means: 'up to 400 characters of plain text the person gave; at full a strip', sizes: ['s', 'm', 'l', 'full'], example: said('Deliveries come on Tuesday.') },
-  links: { means: 'up to 8 links: "open" a place in the Hub, or "web" a public address without "https://"; from m on large buttons side by side', sizes: ['s', 'm', 'l', 'full'], example: { links: [{ name: 'Files', to: { open: 'files' } }, { name: 'Shop', to: { web: 'example.com/shop' } }] } },
+  links: { means: 'up to 8 links: "open" a place in the Hub, or "web" a public address without "https://"; from m on large buttons side by side', sizes: ['s', 'm', 'l', 'full'], example: { links: [{ name: 'Files', to: { open: 'files' } }, { name: 'App', to: { web: 'example.com/app' } }] } },
   frame: { means: 'a web page from the person\'s own computer, an "own" entry of the shape page', sizes: ['l', 'full'], example: { shows: 'own-3' } },
   actions: { means: '1 to 8 buttons: "do" is one of "buttons" below, "on" the own entry it is for. The Hub writes the words on them and asks before a stop or restart; nothing runs without a press; at full a strip', sizes: ['s', 'm', 'full'], example: { buttons: [{ do: 'computer.terminal', on: 'own-2' }, { do: 'computer.restart', on: 'own-2' }] } },
 };
@@ -707,7 +707,7 @@ function sources(): Json[] {
   return [
     ...rows(S.hubNumber, ['number', 'meter'], hub), ...rows(S.hubList, ['list'], hub), ...rows(S.hubState, ['state'], hub),
     ...rows(S.computerNumber, ['number', 'meter', 'computers'], computer), ...rows(S.computerList, ['list'], computer), ...rows(S.computerState, ['state', 'computers'], computer),
-    { id: 'own values', means: 'a field of the JSON answer of the person\'s script; "days.*.orders" is the orders of each item of days', fits: ['number', 'meter', 'chart', 'table', 'list', 'state'], write: { from: 'own-1', field: 'orders_today' } },
+    { id: 'own values', means: 'a field of the JSON answer of the person\'s script; "days.*.signups" gives the sign-ups for each day', fits: ['number', 'meter', 'chart', 'table', 'list', 'state'], write: { from: 'own-1', field: 'signups_today' } },
   ];
 }
 
@@ -720,10 +720,10 @@ export function catalogue(part?: string): O {
   switch ((part !== undefined && Object.hasOwn(PART_ALSO, part) ? PART_ALSO[part] : part) as Part | undefined) {
     case undefined: return { cv, parts: [...PARTS], holds: { ...PART_HOLDS } };
     case 'tiles': return { cv, part: 'tiles', items: TILE_KINDS.map((k) => ({ id: k, means: TILES[k].means, sizes: TILES[k].sizes, example: titled('Title', { [k]: TILES[k].example }) })), buttons: ACTION_IDS.map((id) => ({ do: id, means: ACTION_MEANINGS[id], on: ACTIONS[id] })), own: {
-      means: `what the tiles need from the person: "says", its name in 1 to 5 words, never over ${TILE_LIMITS.says} characters, as it stands inside a sentence ("shop orders", not "The orders of my shop"), and a shape; never an address`, shapes: SHAPES,
+      means: `what the tiles need from the person: "says", its name in 1 to 5 words, never over ${TILE_LIMITS.says} characters, as it stands inside a sentence ("app sign-ups", not "The sign-ups for my app"), and a shape; never an address`, shapes: SHAPES,
       every: `seconds between two readings, usually left out; only for ${OWN_READ.join(' and ')}: ${OWN_EVERY.join(', ')}`,
       examples: `"example" of an entry: what its tiles show, marked as an example, until the person connects it. For values one object as the script would answer, for a computer an object with the words its tiles read (state, cpu, disk ...); it has every field its tiles read, a list or table 2 to 4 rows. Small plausible values, made up or given by the person as examples, never taken from a real answer or a file. At most ${EXAMPLE_LIMITS.bytes} bytes, texts up to ${EXAMPLE_LIMITS.text} characters without links, no null`,
-      example: { id: 'own-1', says: 'shop orders', shape: 'values', example: { orders_today: 42, orders_week: [31, 28, 40, 35, 44, 39, 42] } },
+      example: { id: 'own-1', says: 'app sign-ups', shape: 'values', example: { signups_today: 42, signups_week: [31, 28, 40, 35, 44, 39, 42] } },
     } };
     case 'sources': return { cv, part: 'sources', items: sources() };
     case 'cards': return {

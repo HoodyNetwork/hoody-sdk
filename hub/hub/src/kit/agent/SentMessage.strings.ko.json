@@ -1,5 +1,9 @@
 {
   "sent.you": "나",
+  "sent.bot": "내 Bot",
+  "sent.through": "{{bot}}을(를) 통해",
+  "sent.chat": "다른 채팅",
+  "sent.system": "Hoody",
   "sent.agent": "에이전트",
   "sent.atSent": "보낸 시각: {{when}}",
   "sent.atAnswered": "답변 시각: {{when}}",

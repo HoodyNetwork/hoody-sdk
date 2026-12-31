@@ -10,7 +10,7 @@
  Vault                 │ │ Rename hosts-link                                            Esc × │
                        │ │ ────────────────────────────────────────────────────────────────── │      Kind ↑
 On atlas ▾             │ │ Give it a new name in ada.                                         │3 AM  Folder           ⋯
- Programs              │ │                                                                    │3 AM  Folder           ⋯
+ Programs & apps       │ │                                                                    │3 AM  Folder           ⋯
  Schedules             │ │ Name                                                               │3 AM  Folder           ⋯
  Scripts               │ │ ┃ hosts-old                                                        │3 AM  Text document    ⋯
  Logs                  │ │                                                                    │3 AM  File             ⋯

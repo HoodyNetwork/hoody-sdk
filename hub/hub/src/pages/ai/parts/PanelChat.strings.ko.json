@@ -1,0 +1,16 @@
+{
+  "panel.chats": "Bot 및 에이전트",
+  "panel.opening": "여는 중…",
+  "panel.make": "새로 만들기",
+  "panel.new": "새 채팅",
+  "panel.newSays": "에이전트가 폴더 하나에서 작업 하나를 해요",
+  "panel.newBot": "새 Bot",
+  "panel.newBotSays": "이름과 맡은 일이 있고 항상 켜져 있어요",
+  "panel.search": "채팅 및 Bot 검색",
+  "panel.show": "표시할 항목",
+  "panel.show.all": "전체",
+  "panel.show.bots": "Bot",
+  "panel.show.agents": "에이전트",
+  "panel.full": "전체 페이지로 열기",
+  "panel.close": "닫기"
+}

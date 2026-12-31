@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { attention, inventory, rentalServers } from './inventory';
-import { aiUsage, spendOf } from './logic';
+import { aiUsage, day, spendOf } from './logic';
 import type { RawSub, RawUsage } from './types';
 
 const now = Date.parse('2026-12-17T12:00:00Z');
@@ -72,9 +72,10 @@ describe('the account server list', () => {
       chip: { k: 'subs.chipActive' }, dates: { k: 'servers.ends' }, price: { k: 'servers.renewPrice', v: { count: 90, price: '$99.00' } },
       priceCents: 9900, short: 9899, renew: { on: false }, paused: false,
     });
-    // On, its first wallet attempt passed (the API retries until the end): the end date, never a date in the past.
-    const late = read([{ ...metal, ...renew, next_renewal_at: '2026-12-17T06:00:00Z' }]).rows[0]!;
-    expect(late.dates).toEqual({ k: 'servers.renewsOn', v: { date: read([metal]).rows[0]!.dates!.v!.date } });
+    // The day the money leaves (2026-12-18 here, a day before the end), and the end once that first attempt has passed.
+    expect(day(end)).not.toBe(day(next));
+    expect(read([{ ...metal, ...renew }]).rows[0]!.dates).toEqual({ k: 'servers.renewsOn', v: { date: day(next) } });
+    expect(read([{ ...metal, ...renew, next_renewal_at: '2026-12-17T06:00:00Z' }]).rows[0]!.dates).toEqual({ k: 'servers.renewsOn', v: { date: day(end) } });
     // On, its term no longer priced (nothing scheduled, nothing to accept): paused, no price, nothing due.
     expect(read([{ ...metal, ...renew, auto_renew_price_cents: null, next_renewal_at: null }]).rows[0]).toMatchObject({
       paused: true, tone: 'warn', price: null, priceCents: null, short: 0, dates: { k: 'servers.ends' },
@@ -133,5 +134,36 @@ describe('the account server list', () => {
     const ended = { ...plan, state: 'terminated', auto_renew: false, paid_through: '2026-09-01T00:00:00Z' };
     const rows = read([metal], [ended]).rows.sort((a, b) => attention(a) - attention(b));
     expect(rows.map((r) => r.kind)).toEqual(['metal', 'plan']);
+  });
+});
+
+describe('one wallet for several servers', () => {
+  const at = (iso: string, id: string, over: Partial<RawSub> = {}): RawSub => ({ ...plan, id, server_id: id, paid_through: iso, ...over });
+  const A = 'a1b2c3d4e5f60718293a4b0a', B = 'a1b2c3d4e5f60718293a4b0b', C = 'a1b2c3d4e5f60718293a4b0c';
+  const shorts = (subs: RawSub[], balance: number | null, data: unknown[] = []) =>
+    Object.fromEntries(read(data, subs, undefined, balance).rows.map((r) => [r.id, r.short]));
+
+  it('a renewal needs what the wallet lacks after the renewals before it', () => {
+    // $10 each, $15.00 in the wallet: the first is covered, the second lacks $5.00 on its day.
+    expect(shorts([at('2026-12-20T12:00:00Z', A), at('2026-12-24T12:00:00Z', B)], 1500)).toEqual({ [A]: 0, [B]: 500 });
+    expect(shorts([at('2026-12-20T12:00:00Z', A), at('2026-12-24T12:00:00Z', B)], 2000)).toEqual({ [A]: 0, [B]: 0 });
+  });
+
+  it('counts a monthly renewal each time it comes before the other, and a whole machine too', () => {
+    // A on Dec 20 and Jan 20, then B on Feb 1.
+    expect(shorts([at('2026-12-20T12:00:00Z', A), at('2027-02-01T12:00:00Z', B)], 1000)).toEqual({ [A]: 0, [B]: 2000 });
+    const renew = { auto_renew: true, auto_renew_term_days: 30, auto_renew_price_cents: 3500, auto_renew_needs_confirm: false, next_renewal_at: '2026-12-18T12:00:00Z' };
+    expect(shorts([at('2026-12-24T12:00:00Z', B)], 4000, [{ ...metal, ...renew }])).toEqual({ [`rental-${metal.id}`]: 0, [B]: 500 });
+  });
+
+  it('one that does not renew by itself takes nothing, and still says what it would need', () => {
+    expect(shorts([at('2026-12-20T12:00:00Z', A, { auto_renew: false }), at('2026-12-24T12:00:00Z', B)], 1000)).toEqual({ [A]: 0, [B]: 0 });
+    expect(shorts([at('2026-12-20T12:00:00Z', A), at('2026-12-24T12:00:00Z', B, { auto_renew: false })], 1000)).toEqual({ [A]: 0, [B]: 1000 });
+  });
+
+  it('two on the same moment each name the whole sum, one far ahead only its own, and an unread wallet nothing', () => {
+    expect(shorts([at('2026-12-20T12:00:00Z', A), at('2026-12-20T12:00:00Z', B)], 1000)).toEqual({ [A]: 1000, [B]: 1000 });
+    expect(shorts([at('2026-12-20T12:00:00Z', A), at('2027-11-20T12:00:00Z', C)], 1000)).toEqual({ [A]: 0, [C]: 0 });
+    expect(shorts([at('2026-12-20T12:00:00Z', A), at('2026-12-24T12:00:00Z', B)], null)).toEqual({ [A]: 0, [B]: 0 });
   });
 });

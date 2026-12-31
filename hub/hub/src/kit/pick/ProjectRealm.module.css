@@ -1,0 +1,31 @@
+/* The card that tells a project from a realm: the drawing, then each word behind its own mark from the drawing. */
+.drawing {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.word {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+}
+
+.mark {
+  flex: none;
+  width: 20px;
+  height: 16px;
+}
+
+.realm {
+  fill: var(--hx-line-2);
+  stroke: var(--hx-muted);
+  stroke-width: var(--bw);
+}
+
+/* The kit's own sign of a computer. */
+.computer { color: var(--hx-ink); }
+
+.projectA { fill: var(--hx-r-orange); }
+
+.projectB { fill: var(--hx-r-blue); }

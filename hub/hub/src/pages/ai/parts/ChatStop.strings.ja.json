@@ -1,0 +1,21 @@
+{
+  "failed.title": "この実行は失敗しました",
+  "failed.text": "完了する前に停止しました。",
+  "failed.step": "最後の手順（{{step}}）が失敗しました：{{why}}",
+  "failed.command": "最後の手順のコマンドが失敗しました：{{why}}",
+  "failed.show": "コマンドを表示",
+  "busy.title": "モデルから応答がありませんでした",
+  "limit.title": "プランの上限に達しました",
+  "limit.until": "{{at}}にまた使えるようになります。別のモデルなら今すぐ続けられます。",
+  "limit.noTime": "別のモデルなら今すぐ続けられます。",
+  "hoody.out": "{{server}}のHoody AIの利用枠を使い切りました。",
+  "hoody.until": "{{server}}のHoody AIの利用枠は{{at}}まで使い切っています。",
+  "hoody.more": "AIの利用枠を増やす",
+  "hoody.close": "このメモを閉じる",
+  "free.title": "プランの利用枠がまた使えるようになりました",
+  "free.text": "最後のメッセージには返答がありませんでした。",
+  "again": "再試行",
+  "fill": "もう一度書く",
+  "model": "モデルを変更",
+  "writing": "先に、入力中の内容を送信するか消去してください。"
+}

@@ -10,7 +10,7 @@
  Vault                 │
                        │  How to start
 On atlas ▾             │  ┌────────────────────────────┐ ┌─────────────────────────────┐ ┌────────────────────────────┐
- Programs              │  │                            │ │                             │ │                            │
+ Programs & apps       │  │                            │ │                             │ │                            │
  Schedules             │  │  (•) Describe it           │ │  ( ) Start from an idea     │ │  ( ) Write the code        │
 ▌Scripts               │  │  The assistant builds it   │ │  Ready-made scripts you     │ │      myself                │
  Logs                  │  │  from your words.          │ │  set up in a minute.        │ │  For when you already      │
@@ -21,11 +21,11 @@ On atlas ▾             │  ┌───────────────�
                        │  ┃ Count last week's sign-ups and send me the number
                        │
                        │
+                       │  Model [Hoody Free ▾]
                        │  Examples to start from
                        │  [Summarise a web page with AI] [Check my website every hour] [Post events to my team chat]
-                       │  [Turn messy text into clean data] [A to-do API that remembers]
-Account                │  [Answer questions from my files]
- Plans & Billing       │
+Account                │  [Turn messy text into clean data] [A to-do API that remembers]
+ Plans & Billing       │  [Answer questions from my files]
  Referrals             │
  Keys and tokens       │
  API                   │

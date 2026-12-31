@@ -1,0 +1,131 @@
+/* The page "New": the choice of the two, one line under it, and below what belongs to the chosen one. Both stand on the same column and
+   start at the same height, so a change of the choice moves nothing above the box. */
+.stage {
+  --conversation-width: var(--flow-block-max); /* the page's column (kit/look LookPage `form`), not the width chosen for the chats */
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  box-sizing: border-box;
+  inline-size: 100%;
+  /* The page's title has no line under it here: the choice takes that line's room. */
+  margin-block: calc(-1 * var(--sp-6)) var(--sp-6);
+}
+
+.top { display: grid; gap: var(--sp-2); min-inline-size: 0; }
+
+.kinds {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-3);
+}
+
+.kind {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-inline-size: 0;
+  min-block-size: 112px;
+  padding: 14px var(--sp-4);
+  border: 1px solid var(--hx-line-strong);
+  border-radius: var(--r-1);
+  background: var(--hx-card);
+  color: var(--hx-ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.kind:hover:not(:disabled) { border-color: var(--hx-blue-text); }
+
+.kind[aria-selected="true"] {
+  border-color: var(--hx-blue-text);
+  background: color-mix(in srgb, var(--hx-blue-text) 7%, var(--hx-card));
+  box-shadow: inset 0 0 0 1px var(--hx-blue-text);
+}
+
+.kind:focus-visible { outline: 2px solid var(--hx-focus); outline-offset: 2px; }
+.kind:disabled { cursor: default; }
+.kind:disabled:not([aria-selected="true"]) { opacity: .6; }
+
+.kindWords { display: grid; gap: var(--sp-half); min-inline-size: 0; }
+.kindWords > b,
+.ask { color: var(--hx-title); font-size: 18px; font-weight: 600; line-height: 24px; }
+.kindWords > b { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--sp-2); }
+.kindWords em { padding-inline: 6px; border-radius: var(--r-chip); background: var(--hx-acc); color: var(--hx-acc-ink); font-size: 12px; font-style: normal; font-weight: 600; line-height: 18px; }
+.kindWords > span { color: var(--hx-muted-text); font-size: 14px; line-height: 19px; text-wrap: pretty; }
+
+.line {
+  display: flex;
+  justify-content: flex-end;
+  min-block-size: 24px;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.diff {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 20px;
+  table-layout: fixed;
+}
+
+.diff th,
+.diff td { padding: var(--sp-2) var(--sp-3) var(--sp-2) 0; font-weight: 400; text-align: start; vertical-align: top; }
+.diff tr > :first-child { inline-size: 26%; color: var(--hx-muted-text); }
+.diff thead th { font-weight: 600; }
+.diff tbody tr { border-block-start: 1px solid var(--hx-line); }
+
+.ask { margin: 0; line-height: 26px; }
+.agent { display: flex; flex-direction: column; gap: var(--sp-4); min-inline-size: 0; }
+.talk { display: grid; gap: var(--sp-2); min-inline-size: 0; }
+
+/* The box brings its own inset for a reading column; here its edges are the column's. */
+.box { display: flex; min-inline-size: 0; }
+.box > * { flex: 1 1 auto; padding-inline: 0; }
+
+/* Room for three lines from the start: a longer example, or the first words, change nothing below. */
+.box.box.box textarea { min-block-size: 88px; }
+.box.box.box textarea::placeholder { white-space: normal; }
+
+/* Two quiet buttons under the box; their words start and end on the column's edges. */
+.under { display: flex; flex-wrap: wrap; justify-content: space-between; margin-block-start: calc(-1 * var(--sp-2)); }
+
+/* Web only: the terminal reads @supports as false. Its box and buttons have no inset to take back, so they would be cut at both edges. */
+@supports (overflow: clip) {
+  .box { margin-inline: calc(-1 * var(--sp-3)); }
+  .under { margin-inline: calc(-1 * var(--sp-2)); }
+}
+
+.home { display: contents; }
+.homeMore { display: none; }
+
+/* The agent's picture is as large as the Bot beside it. */
+.agent { flex: none; }
+
+@media (width < 768px) {
+  .stage { gap: var(--sp-3); margin-block: var(--sp-2) 0; }
+
+  /* The home folder is what everybody starts with: it is under More here, so the other words fit the box. */
+  .home { display: none; }
+  .homeMore { display: contents; }
+
+  /* So "Allow everything" and the model stand there in full at 390 px. */
+  .box.box.box button:has(svg) { padding-inline: var(--sp-1); }
+
+  /* "Use" for the shown example stands in the empty text's own room, above the row it belongs to: the box is as high with an example as
+     without. */
+  .box [data-deck-row] { position: relative; }
+  .box [data-deck-row] button[tabindex="-1"][aria-label] { position: absolute; inset-block-end: calc(100% + 8px); inset-inline-end: 4px; margin: 0; }
+}
+
+@media (width < 600px) {
+  .kinds { gap: var(--sp-2); }
+  .kind { flex-direction: column; align-items: flex-start; gap: 6px; min-block-size: 0; padding: var(--sp-3); }
+  .kind > :is(.agent, [data-bot-figure][data-size]) { inline-size: 44px; block-size: 44px; }
+  .diff tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .diff thead tr > :first-child { display: none; }
+  .diff tbody tr > :first-child { grid-column: 1 / -1; inline-size: auto; padding-block-end: 0; }
+}

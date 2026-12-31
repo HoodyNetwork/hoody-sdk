@@ -7,7 +7,7 @@
   flex-direction: column;
   min-height: 0;
   height: 100%;
-  background: var(--hx-bg);
+  background: var(--chat-ground, var(--hx-bg));
   color: var(--hx-ink);
 }
 
@@ -54,6 +54,16 @@
   padding: var(--sp-1) var(--sp-2);
   border-block-end: var(--bw) solid var(--hx-panel-line);
   background: var(--hx-card);
+}
+
+/* A phone: as high as the shell's bar (52 px), and the greeting begins under it. */
+@media (width < 768px) {
+  .dockBar {
+    --toolbar-h: 44px;
+    padding-block: 3px;
+  }
+
+  .column > .first { padding-block-start: var(--sp-2); }
 }
 
 .dockControls { flex: 1; }
@@ -164,17 +174,16 @@
 
 /* user message */
 .userWrap {
+  position: relative; /* its foot's containing block */
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   gap: var(--sp-2);
 }
 
-/* The bubble and its Copy beside it (kit MessageCopy): the bubble always leaves the icon's width free. */
 .userRow {
-  position: relative;
   min-inline-size: 0;
-  max-inline-size: calc(100% - var(--icon-hit));
+  max-inline-size: 80%;
 }
 
 .user {
@@ -189,10 +198,12 @@
   white-space: pre-wrap;
 }
 
-.user:has(> :only-child) {
-  color: var(--hx-on-ink);
-  background: var(--hx-ink);
-  border-color: var(--hx-ink);
+.userWrap[data-incoming] { align-items: flex-start; }
+
+.userWrap:not([data-incoming]) .user:has(> :only-child, > [data-sent-page]:last-child) {
+  border-color: var(--me-line);
+  background: var(--me-bg);
+  color: var(--hx-ink);
 }
 
 .userState {

@@ -8,12 +8,13 @@
 }
 
 .sectionHead, .usageName { display: grid; gap: var(--sp-1); }
-.sectionTitleRow, .cardLabel, .renewal, .steps, .footerLock {
+.sectionTitleRow, .renewal, .steps {
   display: flex;
   align-items: center;
   gap: var(--sp-2);
   min-inline-size: 0;
 }
+.renewal { gap: var(--sp-3); }
 
 .sectionTitleRow { justify-content: space-between; flex-wrap: wrap; }
 .sectionTitle { font: var(--t-stat); }
@@ -36,9 +37,6 @@
   align-items: stretch;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 282px), 1fr));
 }
-.walletOverview:has(> :only-child) {
-  grid-template-columns: minmax(0, min(100%, 440px));
-}
 
 .walletBand, .walletStats {
   padding: var(--sp-5);
@@ -50,7 +48,6 @@
 .walletBody { gap: var(--sp-2); }
 .cardLabel { font: var(--t-group); }
 .balance { font: var(--t-readout); font-weight: var(--fw-head); font-variant-numeric: tabular-nums; }
-.renewal { gap: var(--sp-3); }
 
 /* The amount stands on the card itself, its label on one line with the labels of the cards beside it. */
 .walletFace {
@@ -110,7 +107,6 @@
 .consent { padding-block-start: var(--sp-2); }
 .warnings, .factLines { padding-inline-start: var(--sp-4); display: grid; gap: var(--sp-1); }
 .factLines { list-style: none; padding: 0; }
-.outcomeText { max-inline-size: 68ch; }
 
 /* What an order is about, on the panel itself: its edges are the edges of the lists and fields under it. */
 .receiptHead {
@@ -131,3 +127,6 @@
 .receiptDetail { color: var(--hx-muted); font: var(--t-small); }
 .step { display: inline-flex; align-items: center; }
 .step + .step { border-inline-start: var(--sp-px) solid var(--hx-panel-line); padding-inline-start: var(--sp-2); }
+
+.usagePct[data-level="high"] { color: var(--hx-warn-text); }
+.usagePct[data-level="full"] { color: var(--hx-danger-text); }

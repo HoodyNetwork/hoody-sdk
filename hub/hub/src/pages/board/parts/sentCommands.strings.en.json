@@ -1,0 +1,20 @@
+{
+  "menu": "Commands from programs…",
+  "title": "Commands sent to Terminal {{n}}",
+  "hint": "Commands that programs sent to this terminal, newest first. What you type yourself is not listed, and old ones are removed.",
+  "none": "No program has sent a command to this terminal lately. What you type yourself is not listed here.",
+  "unread": "The commands of Terminal {{n}} could not be read.",
+  "state.waiting": "Waiting",
+  "state.running": "Running",
+  "state.ok": "Finished",
+  "state.code": "Exit code {{code}}",
+  "state.timeout": "Timed out",
+  "state.stopped": "Stopped",
+  "state.notRun": "Did not run",
+  "state.unknown": "Result not known",
+  "printed": "What it printed",
+  "printed.none": "It printed nothing.",
+  "printed.notYet": "It has printed nothing yet.",
+  "printed.cut": "It printed more than the terminal keeps. The rest is missing.",
+  "printed.unread": "What it printed could not be read. The terminal may have removed it."
+}

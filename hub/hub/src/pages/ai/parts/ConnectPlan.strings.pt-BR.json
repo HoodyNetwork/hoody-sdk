@@ -1,0 +1,23 @@
+{
+  "how": "Como você quer usar {{provider}} em {{computer}}?",
+  "line": "No seu próprio plano {{provider}}",
+  "install.title": "Instalar {{program}} uma vez",
+  "install.why.claude": "O Claude funciona em {{computer}} pelo Claude Code. Ele ainda não está instalado lá.",
+  "install.why.antigravity": "O Gemini funciona em {{computer}} pelo Antigravity, o programa próprio do Google. Ele ainda não está instalado lá.",
+  "install.go": "Instalar em {{computer}}",
+  "install.then": "Leva alguns minutos. Depois, o login continua aqui.",
+  "install.byHand": "O Hub não consegue instalá-lo aqui. Instale {{program}} em um terminal em {{computer}} e verifique de novo.",
+  "install.terminal": "Abrir terminal",
+  "install.how": "Como instalar {{program}}",
+  "update.title": "Atualizar Claude Code",
+  "update.why": "O Claude Code em {{computer}} é antigo demais.",
+  "update.go": "Atualizar em {{computer}}",
+  "myself": "Fazer por conta própria",
+  "myself.why": "Execute isto em um terminal em {{computer}} e verifique de novo.",
+  "command": "Comando",
+  "check": "Verificar de novo",
+  "import": "Usar o login que já existe em {{computer}}",
+  "terms": "Termos da Anthropic",
+  "program.claude": "Claude Code",
+  "program.antigravity": "Antigravity"
+}

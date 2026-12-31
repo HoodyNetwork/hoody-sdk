@@ -11,14 +11,20 @@
 // Replace sends the ids of the records in the way the page listed (replace_record_ids): the API deletes them only if they
 // are exactly the ones in the way now, else it refuses and deletes nothing, and the page lists the new set.
 import {
-  AnatomySection, Band, Beside, Button, Checkbox, ChoiceCards, ComputerPicker, ConfirmDialog, CopyField, Facts, Form, FormFooter, FormSection, HeldBand, LeaveGuard, NumberField, PickerField, Stack,
-  StaticTable, StatusPill, TextButton, focusSection, formatDateTime, useComputerChoice, useStrings,
+  artDomain, Band, Beside, Button, Checkbox, ChoiceCards, ConfirmDialog, CopyField, Drawing, Facts, Form, FormFooter, FormSection, HeldBand, LeaveGuard, NumberField, PickerField, Select, Stack,
+  StaticTable, StatusPill, TextButton, focusSection, formatDateTime, useComputerChoice, useStrings, useWindow,
 } from '@kit';
-import { computerPresentation, computerHref, computerSel, computersMore, useComputersAll } from '@core';
+import { computerPresentation, computerHref, computerSel, computersMore, hostEnv, useComputersAll } from '@core';
+import { Areas } from '@kit/look';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNewComputer } from '../../computers/links';
-import { invalidate, useLimits, useRecords, useTlds, useWrite, type PointVars, type UnpointVars } from '../data';
-import { abuseHeld, pointConflicts, recordData, rowRef, tldFor, type DnsRecord, type Domain, type PointAnswer, type RecordInput } from '../logic';
+import { useApps } from '../addresses/Fields';
+import { invalidate, useLimits, useRecords, useWrite, type PointVars, type UnpointVars } from '../data';
+import { abuseHeld, pointConflicts, recordData, rowRef, type DnsRecord, type Domain, type PointAnswer, type RecordInput } from '../logic';
+import { ComputerChoice, countryOf } from './ComputerChoice';
+import { Part } from './Part';
+import { NextSteps, PointLine } from './PointLine';
+import one from './PointLine.module.css';
 import strings from '../strings.en.json';
 import { RefusalBand, heldEntries, ofDomain, useFocusHandOff, useRefusal, type T } from './common';
 
@@ -62,7 +68,6 @@ export function PointTab({ d, readAt }: { d: Domain; readAt: number }) {
   const computers = useComputersAll();
   const choice = useComputerChoice();
   const records = useRecords(rowRef(d));
-  const tlds = useTlds();
   const limits = useLimits();
   const point = useWrite<PointVars, PointAnswer | null>('point');
   const unpoint = useWrite<UnpointVars>('unpoint');
@@ -73,15 +78,21 @@ export function PointTab({ d, readAt }: { d: Domain; readAt: number }) {
   ]);
   const waiting = held.length > 0;
   const rows = useMemo(
-    () => (computers.rows ?? []).filter((c) => isHex(c.id) && typeof c.name === 'string').map((c) => ({ id: c.id as string, name: c.name as string, status: c.status, placement: computerPresentation(c), ...(typeof c.server_name === 'string' ? { server_name: c.server_name } : {}) })),
+    () => (computers.rows ?? []).filter((c) => isHex(c.id) && typeof c.name === 'string').map((c) => ({ id: c.id as string, name: c.name as string, status: c.status, placement: computerPresentation(c), ...(typeof c.server_name === 'string' ? { server_name: c.server_name } : {}), ...countryOf(c) })),
     [computers.rows],
   );
-  const choices = useMemo(() => rows.map((r) => choice(r)), [rows, choice]);
+  // The flag of its place stands beside the city in the dropdown.
+  const choices = useMemo(() => rows.map(({ country, ...r }) => ({ ...choice(r), ...(country ? { country } : {}) })), [rows, choice]);
   const [computer, setComputer] = useState<string | undefined>(d.point?.computerId);
   // The port the point serves when the read says it; a new point starts at 80; a re-point the read says nothing about starts empty.
   const [port, setPort] = useState<number>(d.point ? (d.point.port ?? Number.NaN) : 80);
   // The port field says what is wrong once it was typed in (before that, the button's reason says it).
   const [portTyped, setPortTyped] = useState(false);
+  // "Another port" was chosen in the list of what runs there: the port is typed.
+  const [typing, setTyping] = useState(false);
+  // The computer the person just chose, until what runs there is read once: its first app's port is taken then. Null else, so
+  // no read that comes later, and no change made elsewhere, ever moves the port of a form.
+  const [fresh, setFresh] = useState<string | null>(null);
   // The computer it points to now is still the one chosen: its program and path are kept.
   const sameComputer = d.point !== null && computer === d.point.computerId;
   // The point serves a program without a port (the read says which, e.g. terminal-2): no port to ask for on that computer.
@@ -143,11 +154,13 @@ export function PointTab({ d, readAt }: { d: Domain; readAt: number }) {
     setComputer(now.computer);
     setPort(now.port);
     setPortTyped(false);
+    setTyping(false);
+    setFresh(null);
     return true;
   };
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `follow` is made anew in each render and reads only these
   useEffect(() => { follow(); }, [d.point, computer, port, apexPick, portBegan]);
-  const [asking, setAsking] = useState(false);
+  const [asking, setAsking] = useWindow('stop-pointing');
   const refusal = useRefusal();
   // The API refused with records in the way this page had not shown (its list was older): said so until the next point.
   const [named, setNamed] = useState(false);
@@ -170,11 +183,10 @@ export function PointTab({ d, readAt }: { d: Domain; readAt: number }) {
     if (answer && answerOutdated(answer, d.point, readAt, kept)) setAnswer(null);
   }, [d.point, answer, readAt, items, recordsAt]);
   // The stop dialog is bound to the point it was opened for.
-  const [askedFor, setAskedFor] = useState<string | null>(null);
+  const [askedFor, setAskedFor] = useState<string | null>(() => (asking ? d.point?.computerId ?? null : null));
   useEffect(() => {
     if (asking && (waiting || d.point === null || d.point.computerId !== askedFor)) setAsking(false);
-  }, [asking, waiting, d.point, askedFor]);
-  const tld = tldFor(d.name, tlds.data);
+  }, [asking, waiting, d.point, askedFor, setAsking]);
   const custom = d.nameservers?.mode === 'custom';
   const nameOf = (id: string) => rows.find((r) => r.id === id)?.name;
   // The records Point keeps (stored even on other nameservers): what to create there when no answer is on hand.
@@ -185,6 +197,30 @@ export function PointTab({ d, readAt }: { d: Domain; readAt: number }) {
   const portProblem = portOk ? undefined : Number.isNaN(port) ? t('point.off.portRequired') : t('point.off.port');
   // Pointing can't happen now (not active, paused, switched off): the fields rest too.
   const blocked = d.status !== 'active' || abuseHeld(d) || limits.data?.pointing === false;
+  const web = hostEnv().browserPage === true;
+  // While it is being registered the web page lets one choose already (nothing is sent before the domain is active).
+  const rests = point.running || (web && d.status === 'pending' ? abuseHeld(d) || limits.data?.pointing === false : blocked);
+  // The web apps that run on the chosen computer now, each with its port; any other port is typed.
+  const target = choices.find((c) => c.id === computer);
+  const { apps, reading: readingApps } = useApps(web && target ? { id: target.id, name: target.name, running: target.running === true, off: false, project: '', server: undefined, color: null } : undefined);
+  const app = typing ? undefined : apps.find((l) => l.port === port);
+  /** The person chose a computer. A port they typed stays. Else the computer it points to has its own port again, and another
+   *  one starts with the first app that runs there. */
+  const pick = (id: string | undefined) => {
+    setComputer(id);
+    if (portTyped) return;
+    setTyping(false);
+    const back = d.point !== null && id === d.point.computerId;
+    if (back) setPort(d.point?.port ?? Number.NaN);
+    setFresh(back || !web ? null : id ?? null);
+  };
+  useEffect(() => {
+    if (fresh === null || !target || readingApps) return;
+    setFresh(null);
+    const first = apps[0]?.port;
+    if (fresh !== computer || first === undefined || apps.some((l) => l.port === port)) return;
+    setPort(first);
+  }, [fresh, target, readingApps, apps, computer, port]);
   // A re-point that would send what the domain already points to changes nothing (and would only use up a try).
   const unchanged = d.point !== null && inWay.length === 0 && sameComputer && (portless || port === d.point.port) && apexMode === d.point.apex;
   const off =
@@ -195,6 +231,8 @@ export function PointTab({ d, readAt }: { d: Domain; readAt: number }) {
             : records.isPending ? t('dns.off.reading')
               : computer === undefined ? t('point.off.pick')
                 : !choices.some((c) => c.id === computer) ? t('point.off.notListed')
+                  // The port isn't shown yet, and the one still held belongs to the computer before: nothing is sent with it.
+                  : fresh !== null && readingApps ? t('one.point.reading')
                   : portProblem !== undefined ? portProblem
                     : locked.length > 0 ? t('point.off.locked')
                       : inWay.length > 0 && !replace ? t('point.off.inWay', { count: inWay.length })
@@ -204,6 +242,7 @@ export function PointTab({ d, readAt }: { d: Domain; readAt: number }) {
     if (off || computer === undefined) return;
     // Enter, with digits typed and taken back while another device pointed the domain elsewhere: the form shows that first.
     if (follow()) return;
+    setFresh(null);
     const prev = d.point ? { computerId: d.point.computerId, apex: d.point.apex, port: d.point.port } : null;
     const r = await point.run({
       domain: d.name, computerId: computer, port: portless ? null : port, apex: apexMode, replaceConflicts: replace, prev,
@@ -259,12 +298,12 @@ export function PointTab({ d, readAt }: { d: Domain; readAt: number }) {
   // The computer it points to, when this realm lists it (else it is in another realm, or gone).
   const pointedName = d.point ? nameOf(d.point.computerId) : undefined;
   const otherRealm = Boolean(d.point && pointedName === undefined && !computers.loading && !computers.failed);
-  const httpsOnly = (d.httpsOnly ?? tld?.httpsOnly) === true;
-  const tldLabel = `.${tld?.tld ?? d.tld ?? d.name.split('.').slice(1).join('.')}`;
   const discard = () => {
     setComputer(d.point?.computerId);
     setPort(d.point ? (d.point.port ?? Number.NaN) : 80);
     setPortTyped(false);
+    setTyping(false);
+    setFresh(null);
     setApex(null);
     setReplace(false);
     setNamed(false);
@@ -290,16 +329,72 @@ export function PointTab({ d, readAt }: { d: Domain; readAt: number }) {
   const changed = computer !== d.point?.computerId || !Object.is(port, d.point ? (d.point.port ?? Number.NaN) : 80) || (apexPick !== null && apexPick !== (d.point ? redirects : true)) || replace;
   const unsaved = changed && !waiting && !(answer !== null && readAt <= answer.at);
   const hasNotice = held.length > 0 || refusal.shown !== null || Boolean(answer?.until) || records.isError || locked.length > 0 || limits.data?.pointing === false || (custom && !(toCreate && toCreate.length > 0));
-  const adding = useNewComputer(setComputer);
-  return (
-    <>
-      <LeaveGuard active={unsaved} saving={point.running} params={TAB} />
-      <Beside panel={adding.panel} />
-      {d.point && (
-        <AnatomySection
+  const adding = useNewComputer(pick);
+  const computerField = (
+    <PickerField label={t('point.computer')} description={otherRealm ? t('point.otherRealm') : undefined}>
+      <ComputerChoice
+        label={t('point.computer')}
+        computers={computers.loading ? undefined : choices}
+        more={computersMore(computers)}
+        value={computer}
+        onChange={pick}
+        add={adding.add}
+        placeholder={t('point.pick')}
+        status={computers.failed ? { error: computers.error, onRetry: computers.retry } : undefined}
+        isDisabled={rests}
+      />
+    </PickerField>
+  );
+  const portField = portless ? null : (
+    <NumberField
+      width="sm"
+      label={t('point.port')}
+      description={web && target && !readingApps && apps.length === 0 ? t('one.point.none', { computer: target.name }) : t('point.portHelp')}
+      value={port}
+      inputRef={portBox}
+      onFocusChange={(on) => setPortBegan(on ? portBox.current?.value ?? '' : null)}
+      onChange={(v) => {
+        setPort(v);
+        setPortTyped(true);
+        setFresh(null);
+      }}
+      minValue={1}
+      maxValue={65535}
+      step={1}
+      formatOptions={WHOLE}
+      errorMessage={portTyped ? portProblem : undefined}
+      isDisabled={rests}
+    />
+  );
+  // The program by its name and port; its port alone where nothing is listed (a computer that is off, or nothing runs).
+  const appName = (l: (typeof apps)[number]) => (l.program ? t('one.point.app', { app: l.program, port: l.port }) : t('one.point.port', { port: l.port }));
+  const programField = portless ? <Facts layout="spec" columns={1} label={t('one.point.program')} items={[{ label: t('one.point.program'), value: d.point?.program ?? t('notYet'), mono: true }]} />
+    : (
+      // The port field keeps its place, and stays while it has the focus: digits typed in it are not lost when an app shows up.
+      <Stack gap={3}>
+        {target && !readingApps && apps.length === 0 ? null : <Select
+          label={t('one.point.program')}
+          placeholder={t(!target ? 'one.point.first' : 'one.point.reading')}
+          options={[...apps.map((l) => ({ value: String(l.port), label: appName(l) })), { value: 'other', label: t('one.point.other') }]}
+          value={!target || readingApps ? undefined : app ? String(app.port) : 'other'}
+          onChange={(v) => {
+            setTyping(v === 'other');
+            setFresh(null);
+            if (v === 'other') return;
+            setPort(Number(v));
+            // An app belongs to its computer: its port does not follow to another one, as a typed port does.
+            setPortTyped(false);
+          }}
+          isDisabled={rests || !target || readingApps}
+        />}
+        {(target && !readingApps && !app) || portBegan !== null ? portField : null}
+      </Stack>
+    );
+  const now = d.point && (
+        <Part
           id="domains-point-now"
           title={t('point.now')}
-          state={{ kind: 'ready' }}
+          sign="computer"
           actions={{
             secondary: [{
               // Quiet here: the red button is the one in its question.
@@ -329,10 +424,10 @@ export function PointTab({ d, readAt }: { d: Domain; readAt: number }) {
               },
             ]}
           />
-        </AnatomySection>
-      )}
-      {toCreate && toCreate.length > 0 && (
-        <AnatomySection id="domains-point-manual" title={t('point.manualTitle', { count: toCreate.length })} description={t('point.manualBody', { count: toCreate.length, name: d.name })} state={{ kind: 'ready' }}>
+        </Part>
+  );
+  const manualPart = toCreate && toCreate.length > 0 && (
+        <Part id="domains-point-manual" title={t('point.manualTitle', { count: toCreate.length })} description={t('point.manualBody', { count: toCreate.length, name: d.name })} sign="list">
           <Stack gap={4}>
             {toCreate.map((r, i) => (
               <Stack key={i} gap={2}>
@@ -341,14 +436,17 @@ export function PointTab({ d, readAt }: { d: Domain; readAt: number }) {
               </Stack>
             ))}
           </Stack>
-        </AnatomySection>
-      )}
-      <AnatomySection
+        </Part>
+  );
+  const main = (
+      <Part
         id="domains-point"
-        title={d.point ? t('point.again') : t('point.title')}
+        title={d.point ? t('point.again') : web ? t('one.point.title', { name: d.name }) : t('point.title')}
+        sign="web"
         description={!apexUnknown && !offered && !redirects ? t('point.wwwOnly', { name: d.name }) : t('point.description', { name: d.name })}
-        notices={hasNotice ? (
+        notices={hasNotice || (web && d.status === 'pending') ? (
           <>
+            {web && d.status === 'pending' ? <Band tone="neutral" icon="hourglass" /* noDetails: a state of the domain, not a failed request */>{t('one.point.wait', { name: d.name })}</Band> : null}
             {Array.from(held).map((h) => (
               <HeldBand key={h.key} text={h.text} readOnly={false} onCheck={h.check} onDismiss={h.stop} overlayId="domains-point-held-stop" inFlight={h.checking} dismissOnly={h.only} attempt={h.key} />
             ))}
@@ -372,44 +470,19 @@ export function PointTab({ d, readAt }: { d: Domain; readAt: number }) {
             {custom && !(toCreate && toCreate.length > 0) ? <Band tone="neutral" icon="info">{t('point.customNote')}</Band> : null}
           </>
         ) : undefined}
-        state={{ kind: 'ready' }}
       >
         <Form onSubmit={() => void send()} layout="bare" busy={point.running} lockFields={false}>
           <Stack gap={4}>
             <FormSection>
-              <PickerField label={t('point.computer')} description={otherRealm ? t('point.otherRealm') : undefined}>
-                <ComputerPicker
-                  label={t('point.computer')}
-                  computers={computers.loading ? undefined : choices}
-                  more={computersMore(computers)}
-                  value={computer}
-                  onChange={setComputer}
-                  add={adding.add}
-                  placeholder={t('point.pick')}
-                  status={computers.failed ? { error: computers.error, onRetry: computers.retry } : undefined}
-                  isDisabled={point.running || blocked}
+              {web ? (
+                <PointLine
+                  name={d.name}
+                  hasComputer={computer !== undefined}
+                  hasProgram={computer !== undefined && portOk}
+                  computer={computerField}
+                  program={programField}
                 />
-              </PickerField>
-              {portless ? null : (
-                <NumberField
-                  width="sm"
-                  label={t('point.port')}
-                  description={httpsOnly ? t('point.portHelpHttps', { tld: tldLabel }) : t('point.portHelp')}
-                  value={port}
-                  inputRef={portBox}
-                  onFocusChange={(on) => setPortBegan(on ? portBox.current?.value ?? '' : null)}
-                  onChange={(v) => {
-                    setPort(v);
-                    setPortTyped(true);
-                  }}
-                  minValue={1}
-                  maxValue={65535}
-                  step={1}
-                  formatOptions={WHOLE}
-                  errorMessage={portTyped ? portProblem : undefined}
-                  isDisabled={point.running || blocked}
-                />
-              )}
+              ) : <>{computerField}{portField}</>}
               {offered || redirects || apexUnknown ? (
                 // The limits could not be read: said under the box, with the way to read them again. The box stays the same
                 // one when they are in (an attached Band with nothing to say draws its field alone).
@@ -471,7 +544,26 @@ export function PointTab({ d, readAt }: { d: Domain; readAt: number }) {
             />
           </Stack>
         </Form>
-      </AnatomySection>
+      </Part>
+  );
+  return (
+    <>
+      <LeaveGuard active={unsaved} saving={point.running} params={TAB} />
+      <Beside panel={adding.panel} />
+      {web ? (
+        <div className={one.page}>
+          <Areas split="2-1">
+            {main}
+            {now || (
+              <Part id="domains-point-next" title={t('one.next.title')} sign="clock">
+                <div className={one.picture}><Drawing art={artDomain} /></div>
+                <NextSteps name={d.name} computer={target?.name} program={app ? app.program ?? t('one.point.port', { port: app.port }) : portOk && !portless ? t('one.point.port', { port }) : undefined} />
+              </Part>
+            )}
+          </Areas>
+          {manualPart}
+        </div>
+      ) : <>{now}{manualPart}{main}</>}
       <ConfirmDialog
         overlayId="domains-unpoint"
         tone="danger"

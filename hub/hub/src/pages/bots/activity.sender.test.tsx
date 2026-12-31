@@ -3,7 +3,7 @@
 import { renderPage, screen, within } from '@app/testing';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { logOf } from './data';
-import { DOORS, doorOf, senderLabel, senderWho } from './logic';
+import { DOORS, doorOf, senderWho } from './logic';
 import page from './page';
 import strings from './strings.en.json';
 
@@ -42,48 +42,30 @@ describe('door and sender', () => {
   });
 });
 
-describe('the line under a message', () => {
-  const t = (key: string, params?: Record<string, string>) => {
-    const text = (strings as Record<string, string>)[key];
-    return Object.entries(params ?? {}).reduce((acc, [k, v]) => acc.replace(`{{${k}}}`, v), text ?? key);
-  };
-  it('names the sender and the door, or only one of them, or says it was direct', () => {
-    expect(senderLabel(t, { via: 'telegram', who: 'Sam' })).toBe('Sam · Telegram');
-    expect(senderLabel(t, { via: 'openai', who: 'key:website widget' })).toBe('Key “website widget” · OpenAI-style link');
-    expect(senderLabel(t, { via: 'voice', who: '' })).toBe('Voice');
-    expect(senderLabel(t, { via: '', who: '' })).toBe('Direct message');
-    expect(senderLabel(t, null)).toBe('Direct message');
-    // A name with no door is shown alone: nothing says it came "directly".
-    expect(senderLabel(t, { via: '', who: 'Sam' })).toBe('Sam');
-  });
-  it('a door the page does not know is "Another door", and its name text stays plain', () => {
-    expect(senderLabel(t, { via: 'carrier-pigeon', who: '' })).toBe('Another door');
-    expect(senderLabel(t, { via: 'carrier-pigeon', who: 'Sam' })).toBe('Sam · Another door');
-    expect(senderLabel(t, { via: 'slack', who: '<img src=x onerror=alert(1)>' })).toBe('<img src=x onerror=alert(1)> · Slack');
-  });
-});
-
 describe('the Activity log names who sent each message', () => {
-  it('a chat app message shows the name and the app', async () => {
+  const rowOf = (el: HTMLElement) => el.closest('li') as HTMLElement;
+  it('a chat app message shows the name, and the app as its sign with the sentence', async () => {
     await open();
-    const l = await log();
-    expect((await l.findAllByText('Sam · Telegram')).length).toBeGreaterThan(0);
+    const row = rowOf((await (await log()).findAllByText('Sam'))[0]!);
+    expect(within(row).getByRole('button', { name: 'Sam wrote this in Telegram' })).toBeTruthy();
+    expect(row.querySelectorAll('[data-from="telegram"] svg')).toHaveLength(1);
   });
-  it('a message through a key shows the key and the door', async () => {
+  it('a message through a key shows the key, and says a program sent it', async () => {
     await open();
-    const l = await log();
-    expect((await l.findAllByText('Key “website widget” · OpenAI-style link')).length).toBeGreaterThan(0);
+    const row = rowOf((await (await log()).findAllByText('Key “my-app chat”'))[0]!);
+    expect(within(row).getByRole('button', { name: 'A program sent this with the key “my-app chat”' })).toBeTruthy();
   });
-  it('a message with no recorded door says it was direct', async () => {
+  it("the reader's own message from the Hub has no sign, and \"You\" is there for a screen reader", async () => {
     await open();
-    const l = await log();
-    expect((await l.findAllByText(strings['sender.direct'])).length).toBeGreaterThan(0);
+    const you = (await (await log()).findAllByText('You'))[0]!;
+    expect(you.className).toMatch(/sr/i);
+    expect(rowOf(you).querySelector('[data-from]')).toBeNull();
   });
-  it("the Bot's own replies carry no sender line", async () => {
+  it("the Bot's reply to a message with no recorded id says nothing of a door", async () => {
     await open();
     const l = await log();
-    const reply = (await l.findAllByText(/I opened a task to read the deploy log/))[0]!.closest('li') as HTMLElement;
-    expect(within(reply).queryByText(strings['sender.direct'])).toBeNull();
+    const reply = rowOf((await l.findAllByText(/I opened a task to read the deploy log/))[0]!);
+    expect(reply.querySelector('[data-from]')).toBeNull();
     expect(reply.textContent).not.toMatch(/ · /);
   });
 });

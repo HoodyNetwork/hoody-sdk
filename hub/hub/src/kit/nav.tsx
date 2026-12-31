@@ -28,15 +28,47 @@ export function useSearch(): Readonly<Record<string, string>> {
   return useLocationPart((l) => l.search as Record<string, string>);
 }
 
-/** One search parameter and its setter; `undefined` removes it. */
+// The history entry of the last move made with keepScroll. Kept here and not in the entry's own state: the router compares that
+// state too, so the same link pressed again would add an entry.
+let kept = '';
+const entryNow = (router: ReturnType<typeof useRouter> | undefined): string => {
+  const st = router?.history.location.state as { __TSR_key?: string; key?: string } | undefined;
+  return st?.__TSR_key ?? st?.key ?? '';
+};
+/** Makes a move with keepScroll and remembers its entry, also when a question about unsaved changes lets it through later. A move
+ *  to the place already shown makes no entry: its promise ends the wait. */
+function keeping(router: ReturnType<typeof useRouter> | undefined, go: () => Promise<void>): void {
+  const off = router?.history.subscribe(() => {
+    kept = entryNow(router);
+    off?.();
+  });
+  void Promise.resolve(go()).then(off, off);
+}
+/** Whether the move that made this entry asked to keep every scroller where it is: the shell's own reset (shell/way) heeds it, too. */
+export const keptScroll = (entry: string): boolean => entry !== '' && entry === kept;
+
+/** Whether the address is another page's by now, read when called: the page drawn stays whole and live until the next one has
+ *  loaded, so its late answer or a press on it can still come after the person left. What it would write then lands in the
+ *  next page's address, or takes the person back. The same rule as a table's own search (data/DataTableView.ts). */
+function useAddressGone(): () => boolean {
+  const router = useRouter({ warn: false }) as ReturnType<typeof useRouter> | undefined;
+  const hold = useContext(PageNavHoldContext);
+  return useCallback(
+    () => !!hold && (hold.hidden() || (!!hold.location && !!router && !hold.owns(router.parseLocation(router.history.location).pathname))),
+    [router, hold],
+  );
+}
+
+/** One search parameter and its setter; `undefined` removes it. The setter writes nothing once the person left the page. */
 export function useSearchParam(name: string): [SearchValue, (value: SearchValue, opts?: SetSearchOptions) => void] {
   const value = useLocationPart((l) => (l.search as Record<string, string | undefined>)[name]);
   const navigate = useNavigate();
-  const hold = useContext(PageNavHoldContext);
+  const router = useRouter({ warn: false }) as ReturnType<typeof useRouter> | undefined;
+  const gone = useAddressGone();
   const set = useCallback(
     (next: SearchValue, opts?: SetSearchOptions) => {
-      if (hold?.hidden()) return;
-      void navigate({
+      if (gone()) return;
+      const go = () => navigate({
         to: '.',
         search: ((prev: Record<string, string>) => {
           const out: Record<string, string> = { ...prev };
@@ -48,8 +80,10 @@ export function useSearchParam(name: string): [SearchValue, (value: SearchValue,
         resetScroll: opts?.keepScroll ? false : undefined,
         ...(opts?.gone ? { ignoreBlocker: true } : {}),
       });
+      if (opts?.keepScroll) keeping(router, go);
+      else void go();
     },
-    [name, navigate, hold],
+    [name, navigate, router, gone],
   );
   return [value, set];
 }
@@ -112,16 +146,21 @@ export function useFaqPush(): (id: string) => void {
 
 export type GoOptions = SetSearchOptions;
 
-/** Navigate to a hash path ('/bots?sel=x'). */
+/** Navigate to a hash path ('/bots?sel=x'). With `replace` a page puts its own address right: that is dropped once the person
+ *  left the page, where it would take them back and overwrite the step they made. */
 export function useGo(): (to: string, opts?: GoOptions) => void {
   const navigate = useNavigate();
+  const router = useRouter({ warn: false }) as ReturnType<typeof useRouter> | undefined;
   const hold = useContext(PageNavHoldContext);
+  const gone = useAddressGone();
   return useCallback(
     (to: string, opts?: GoOptions) => {
-      if (hold?.hidden()) return;
-      void navigate({ href: to, replace: opts?.replace ?? false, resetScroll: opts?.keepScroll ? false : undefined, ...(opts?.gone ? { ignoreBlocker: true } : {}) } as never);
+      if (opts?.replace ? gone() : hold?.hidden()) return;
+      const move = () => navigate({ href: to, replace: opts?.replace ?? false, resetScroll: opts?.keepScroll ? false : undefined, ...(opts?.gone ? { ignoreBlocker: true } : {}) } as never);
+      if (opts?.keepScroll) keeping(router, move);
+      else void move();
     },
-    [navigate, hold],
+    [navigate, router, hold, gone],
   );
 }
 

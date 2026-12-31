@@ -1,0 +1,37 @@
+/* Questions and answers, the last card of Plans. The sizes are those of the cards above it (parts/included/included.module.css). Only
+   the names of the groups and an open question stand out; one hand with the panel of the "?" (kit/layouts/Faq.module.css). */
+.card h2 { font-size: 20px; line-height: 28px; }
+.groups { padding-block: var(--sp-2) var(--sp-4); }
+.groups, .side { display: grid; align-content: start; gap: var(--sp-7); min-inline-size: 0; }
+.group { display: grid; grid-template-columns: minmax(0, 1fr); min-inline-size: 0; }
+.group h3 { margin: 0 0 var(--sp-2); color: var(--hx-title); font: 600 16px/24px var(--font-text); letter-spacing: -.01em; }
+.asks { min-inline-size: 0; }
+.one { --disclosure-title-weight: 400; border-block-start: 1px solid var(--hx-line); }
+.one[data-expanded] { --disclosure-title-weight: 500; }
+
+/* The whole row is the press and shows it under the pointer, its arrow at the end and on the axis of the words. */
+.one h4 button { flex-direction: row-reverse; align-items: center; justify-content: space-between; gap: var(--sp-3); inline-size: calc(100% + 2 * var(--sp-3)); margin-inline: calc(-1 * var(--sp-3)); padding: var(--sp-3); font: 400 16px/24px var(--font-text); }
+.one h4 button[data-hovered] { background: var(--hx-hover); }
+.one[data-expanded] h4 button { color: var(--hx-title); }
+.one h4 svg { margin: 0; transform: rotate(90deg); }
+.one.one[data-expanded] h4 svg { transform: rotate(-90deg); }
+.one.one[data-expanded] [data-disclosure-panel] { padding-block-start: 0; padding-inline-start: 0; }
+.answer { display: grid; justify-items: start; gap: var(--sp-2); padding-block-end: var(--sp-2); color: var(--hx-ink); font: 400 16px/24px var(--font-text); }
+.answer p { margin: 0; max-inline-size: 68ch; text-wrap: pretty; }
+.else { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); }
+
+/* The names stand in the column the comparison above has for its own, the questions where its values start. */
+@container content (900px <= width < 1550px) {
+  .group { grid-template-columns: 25% minmax(0, 900px); border-block-start: 1px solid var(--hx-line); }
+  .groups, .side { gap: 0; }
+  .groups { padding-block: 0 var(--sp-2); }
+  .side:first-child > .group:first-child { border-block-start: 0; }
+  .group h3 { margin: 0; padding-block: calc(var(--sp-3) + var(--sp-3)) 0; }
+  .asks { padding-block: var(--sp-3); padding-inline-start: var(--sp-3); }
+  .one:first-child { border-block-start: 0; }
+}
+
+/* Room for two columns of 700px and more: two groups in each, read downwards. An answer that opens moves only its own column. */
+@container content (width >= 1550px) {
+  .groups { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--sp-9); padding-block-start: var(--sp-3); }
+}

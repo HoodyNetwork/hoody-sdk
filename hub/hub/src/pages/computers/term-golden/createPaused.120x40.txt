@@ -10,7 +10,7 @@
  Vault                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
                        │
 On atlas ▾             │ Name                                      ┃ plucky-ruby-cobra   [Suggest another name]
- Programs              │ Keep this name or type your own.
+ Programs & apps       │ Keep this name or type your own.
  Schedules             │
  Scripts               │ Colour                                    ( ) ██ Coral  ( ) ██ Turquoise  ( ) ██ Sky blue
  Logs                  │                                           ( ) ██ Sage  ( ) ██ Cream  ( ) ██ Plum

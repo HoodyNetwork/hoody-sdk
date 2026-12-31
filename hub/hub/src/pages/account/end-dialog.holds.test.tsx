@@ -531,7 +531,7 @@ describe("the page's pending notice and Stop tracking in one dialog", () => {
 describe("the page's pending notice on a fresh visit", () => {
   const notice = () => screen.queryAllByText(strings['err.pending']);
   const visit = async () => {
-    await renderPage(page, { path: '/account' });
+    await renderPage(page, { path: '/account?section=sessions' });
     await screen.findByRole('heading', { name: strings['s.title'] }, { timeout: 8000 });
   };
 

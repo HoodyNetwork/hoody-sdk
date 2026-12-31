@@ -10,7 +10,7 @@
  Vault                 │ │ Add a person to Support chat                                 Esc × │                     ⋯
                        │ │ ────────────────────────────────────────────────────────────────── │he Bot, Stop and steer
 On atlas ▾             │ │ Add someone by their ID in Telegram. They can then talk to the Bot │
- Programs              │ │ with the rights you pick.                                          │
+ Programs & apps       │ │ with the rights you pick.                                          │
  Schedules             │ │                                                                    │                     ⋯
  Scripts               │ │ User ID in Telegram                                                │
  Logs                  │ │ ┃                                                                  │
@@ -29,12 +29,12 @@ Account                │ │ ( ) Can steer                                    
  Referrals             │ │     The Bot then works for them as it does for you.                │
  Keys and tokens       │ │ (•) Can only talk                                                  │
  API                   │ │     Message the Bot without steering work or deciding approvals.   │
- Notifications      26 │ │                                                                    │
- Account               │ │                                             [Cancel]   Add person  │
+ Notifications      26 │ │     i Whoever can write to this Bot can ask it for things on your  │
+ Account               │ │       computer. Its helpers can read your files and saved chats    │
+                       │ │       and run commands, often without asking you. Don't open it to │
+ + Rent servers        │ │       strangers if they shouldn't see what is there.               │
+ Guide                 │ │                                                                    │
+ Support             2 │ │                                             [Cancel]   Add person  │
                        │ └────────────────────────────────────────────────────────────────────┘
- + Rent servers        │
- Guide                 │
- Support             2 │
-                       │
 hub.example.test       │
  Typing · page shortcuts paused

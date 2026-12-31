@@ -7,6 +7,7 @@ import { renderPage, screen, waitFor, within } from '@app/testing';
 import { resetFiles } from '../fixtures';
 import page from '../page';
 import { resetLinksForTest } from '../link/data';
+import { rowFor } from './testing';
 import xs from './transfers.strings.en.json';
 
 const sending: { attributed: boolean; identity: unknown }[] = [];
@@ -25,12 +26,19 @@ describe('Transfers: changes on their way', () => {
     const atlas = (await import('@core')).fixtureWorld.computers.find((c) => c.name === 'atlas')!;
     sending.push({ attributed: true, identity: { kind: 'copy', computer: atlas.id, name: 'atlas', path: '/home/ada/notes.txt', dest: '/tmp/notes.txt' } });
     await renderPage(page, { path: PATH, state: 'linkRunning' });
-    const row = (await screen.findByText('notes.txt → tmp')).closest('[role="row"], tr') as HTMLElement;
-    expect(within(row).getByText(xs['what.copy'])).toBeInTheDocument();
+    // "Copy to tmp on atlas".
+    const row = await rowFor('notes.txt', 8000, 'copy');
     expect(within(row).getByText(xs['state.sending'])).toBeInTheDocument();
-    expect(within(row).getByText('atlas')).toBeInTheDocument();
     await new Promise((r) => { setTimeout(r, 600); });
+    // Neither the line for one computer nor the picture's title, which is what an empty page says.
     expect(screen.queryByText(fill(xs.quiet, { computer: 'atlas' }))).toBeNull();
+    expect(screen.queryByText(xs['empty.title'])).toBeNull();
+  });
+
+  it('an address that names no computer reads the top bar\'s: what runs there is a row, never "Nothing is moving"', async () => {
+    await renderPage(page, { path: '/files?tab=transfers', state: 'linkMoving' });
+    await waitFor(() => expect(within(screen.getByRole('list', { name: xs.title })).getAllByRole('listitem').length).toBeGreaterThan(0), { timeout: 8000 });
+    expect(screen.queryByText(xs['empty.title'])).toBeNull();
   });
 
   it('a change core cannot attribute is said once, on no computer', async () => {
@@ -38,7 +46,8 @@ describe('Transfers: changes on their way', () => {
     await renderPage(page, { path: PATH, state: 'linkRunning' });
     expect(await screen.findByText(xs['sending.unknown'])).toBeInTheDocument();
     expect(await screen.findByText(fill(xs.quiet, { computer: 'atlas' }))).toBeInTheDocument();
-    // It is on its way, so it counts as moving at a glance.
-    await waitFor(() => expect(screen.getByText(xs['glance.moving'], { selector: 'dt' }).nextElementSibling?.textContent).toBe('1'));
+    // Something is on its way, so the page never says as a whole that nothing is.
+    expect(screen.getAllByText(xs['sending.unknown'])).toHaveLength(1);
+    expect(screen.queryByText(xs['empty.title'])).toBeNull();
   });
 });

@@ -10,7 +10,7 @@
  Vault                 │    Tell us what you need and we'll answer here.
                        │
 On this computer       │     + New ticket   How support works
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

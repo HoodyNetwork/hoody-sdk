@@ -43,7 +43,14 @@
   overflow-wrap: anywhere;
 }
 
-.name > [data-hub-heading] {
+.titleLine {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-inline-size: 0;
+}
+
+.titleLine > [data-hub-heading] {
   font: var(--t-heading);
   letter-spacing: var(--tracking-title);
 }

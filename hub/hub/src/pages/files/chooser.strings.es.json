@@ -1,4 +1,6 @@
 {
+  "chooser.make.failed": "No se pudo crear la carpeta. Vuelve a intentarlo.",
+  "chooser.make.unsure": "Es posible que la carpeta se haya creado. Búscala antes de volver a intentarlo.",
   "chooser.off.stopped": "Detenida. Iníciala para leer sus archivos.",
   "chooser.off.starting": "Todavía se está iniciando. Podrás leer sus archivos cuando esté en ejecución.",
   "chooser.off.attention": "Revisa su estado en Computadoras. Por ahora no se pueden leer sus archivos.",

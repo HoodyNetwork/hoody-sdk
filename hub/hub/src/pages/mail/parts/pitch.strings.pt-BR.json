@@ -1,0 +1,17 @@
+{
+  "title": "Responda por aqui também",
+  "why": "Sem servidor, sua caixa de correio recebe. Com um, ela também envia.",
+  "list": "Um e-mail e a resposta",
+  "one": "Mia: A API aceita webhooks?",
+  "one.line": "Recebido",
+  "one.at": "9:12",
+  "two": "Você: Sim, veja como adicionar um",
+  "two.line": "Enviado",
+  "two.at": "9:20",
+  "subject": "A API aceita webhooks?",
+  "question": "Quero saber quando um build termina. A API pode avisar meu servidor?",
+  "you": "Você",
+  "answer": "Sim. Adicione seu endereço em Webhooks, e cada build que terminar envia uma requisição para ele.",
+  "tile.domain": "E-mail em you@your-domain exige um plano pago",
+  "tile.forward": "Cópias para outros endereços exigem um plano pago"
+}

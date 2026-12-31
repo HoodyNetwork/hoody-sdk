@@ -1,0 +1,23 @@
+{
+  "example": "Example",
+  "plans": "See plans",
+  "check": "Check if you can get Free",
+  "claim": "Claim your free server",
+  "ended": "Your last server has ended.",
+  "price": "{{plan}}, {{price}} a month",
+  "month": "{{price}} a month",
+  "fact.computers": "{{n}} computers",
+  "fact.disk": "{{n}} GB storage",
+  "fact.ram": "{{n}} GB RAM",
+  "now": "Works without a server",
+  "now.ready": "Ready-made Bots",
+  "now.ready.why": "Look at what they do",
+  "now.mail": "Email",
+  "now.mail.why": "One mailbox that receives",
+  "now.domain": "Find a domain",
+  "now.domain.why": "See which names are free",
+  "now.board": "Board",
+  "now.board.why": "Web pages side by side",
+  "now.vault": "Passwords",
+  "now.vault.why": "Kept for you and your agents"
+}

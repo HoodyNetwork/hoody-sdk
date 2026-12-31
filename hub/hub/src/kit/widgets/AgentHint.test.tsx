@@ -545,8 +545,12 @@ describe('AgentHint: Set up', () => {
     await mount(<AgentHint page="notes" facts={F} />);
     const panel = await tab(await open(), 'setup');
     expect(panel).toHaveTextContent(strings['hint.setup.title']);
-    expect(panel).toHaveTextContent(strings['hint.setup.lead']);
-    expect(within(panel).getByRole('radio', { name: strings['hint.setup.kind.coding'] })).toBeChecked();
+    expect(panel).toHaveTextContent(strings['hint.setup.ownLead']);
+    expect(within(panel).getByRole('radio', { name: new RegExp(`^${strings['hint.setup.kind.coding']}`) })).toBeChecked();
+    // Whose agents take the skill: read, not pressed, since one command serves all of them.
+    const makers = within(panel).getByRole('list', { name: strings['hint.setup.works'] });
+    for (const name of ['Claude Code', 'Codex', 'Gemini CLI', 'OpenCode']) expect(makers).toHaveTextContent(name);
+    expect(within(makers).queryByRole('button')).toBeNull();
     for (const line of ['npx skills add https://hoody.com/SKILLS/SKILL.md', 'npx skills add HoodyNetwork/hoody-sdk']) expect(panel).toHaveTextContent(line);
     await act(async () => {
       fireEvent.click(within(panel).getByRole('button', { name: `Copy ${strings['hint.setup.cap.sdkSkill']}` }));
@@ -558,16 +562,26 @@ describe('AgentHint: Set up', () => {
   it('the agent picker shows that agent\'s way in and is remembered in this browser', async () => {
     const { unmount } = await mount(<AgentHint page="scripts" facts={F} />);
     let panel = await tab(await open(), 'setup');
-    await userEvent.click(within(panel).getByRole('radio', { name: strings['hint.setup.kind.cli'] }));
+    await userEvent.click(within(panel).getByRole('radio', { name: new RegExp(`^${strings['hint.setup.kind.cli']}`) }));
     expect(panel).toHaveTextContent('curl -fsSL https://install.hoody.com | sh');
     expect(panel).toHaveTextContent('hoody computers list');
     expect(readAgentKind()).toBe('cli');
-    await userEvent.click(within(panel).getByRole('radio', { name: strings['hint.setup.kind.chat'] }));
+    await userEvent.click(within(panel).getByRole('radio', { name: new RegExp(`^${strings['hint.setup.kind.chat']}`) }));
     expect(panel).toHaveTextContent('@https://hoody.com Connect to Hoody');
     unmount();
     await mount(<AgentHint page="bots" facts={F} />);
     panel = await tab(await open(), 'setup');
-    expect(within(panel).getByRole('radio', { name: strings['hint.setup.kind.chat'] })).toBeChecked();
+    expect(within(panel).getByRole('radio', { name: new RegExp(`^${strings['hint.setup.kind.chat']}`) })).toBeChecked();
+  });
+
+  it('leads on to a task: for Hoody Agent, which needs no setup, or for the person\'s own agent', async () => {
+    await mount(<AgentHint page="notes" facts={F} />);
+    const dialog = await open();
+    for (const [press, agent] of [['hint.setup.nextGo', 'hint.prompts.remoteLabel'], ['hint.setup.useHoody', 'hint.prompts.hoodyLabel']] as const) {
+      await userEvent.click(within(await tab(dialog, 'setup')).getByRole('button', { name: strings[press] }));
+      expect(within(dialog).getByRole('tab', { name: strings['hint.tab.prompts'] })).toHaveAttribute('aria-selected', 'true');
+      expect(within(dialog).getByRole('radio', { name: strings[agent] })).toBeChecked();
+    }
   });
 });
 
@@ -716,7 +730,7 @@ describe('AgentHint: hide on this page', () => {
       await mount(<AgentHint page="logs" facts={F} />);
       const dialog = await open();
       const panel = await tab(dialog, 'setup');
-      await userEvent.click(within(panel).getByRole('radio', { name: strings['hint.setup.kind.cli'] }));
+      await userEvent.click(within(panel).getByRole('radio', { name: new RegExp(`^${strings['hint.setup.kind.cli']}`) }));
       expect(panel).toHaveTextContent('hoody computers list');
       await userEvent.click(within(dialog).getByRole('button', { name: strings['hint.hide'] }));
       await vi.waitFor(() => expect(screen.queryByRole('button', { name: strings['hint.label'] })).not.toBeInTheDocument());

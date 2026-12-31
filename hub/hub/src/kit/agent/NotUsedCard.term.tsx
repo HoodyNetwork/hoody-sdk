@@ -3,14 +3,15 @@
 import { useEffect, useMemo, useRef } from 'react';
 import type * as Web from './NotUsedCard';
 import { Box } from '@term/prim';
-import { mergeRefs, useFocusable, useFocusControl, useSem, type Key } from '@term/kit';
-import { addWaitingCard } from './waitingCard.pure';
+import { mergeRefs, useFocusable, useFocusControl, useKeyScope, useSem, type Key } from '@term/kit';
+import { addWaitingCard, messageBox } from './waitingCard.pure';
 import { Button } from '../controls/Button';
 import { TextField } from '../forms/fields';
 import { useStrings } from '../strings';
 import kitStrings from '../strings.en.json';
 import { clean, scrubSecrets } from './code';
 import { CardBody, CardHead } from './GateCard';
+import { keysGoOn } from './GateCard.term';
 import { Prose } from './Reply';
 import strings from './Conversation.strings.en.json';
 
@@ -24,6 +25,7 @@ export const NotUsedCard: typeof Web.NotUsedCard = ({ typed, typing, onClose }) 
   const t = useStrings(strings);
   const kt = useStrings(kitStrings);
   const fc = useFocusControl();
+  const { scope, hasKeys } = useKeyScope();
   // The card itself: a place for the keyboard that is no Tab stop and presses nothing.
   const self = useFocusable({ tabStop: false, onKey: printed });
   useEffect(() => addWaitingCard(() => fc.active() && fc.containsFocus(self.ref.current)), [fc, self.ref]);
@@ -33,8 +35,10 @@ export const NotUsedCard: typeof Web.NotUsedCard = ({ typed, typing, onClose }) 
   useEffect(() => {
     if (!first.current) return;
     first.current = false;
+    // The question it stands for had the keyboard: it comes here, not to the message box.
+    if (keysGoOn(fc, hasKeys, () => messageBox(scope, self.ref.current))) { self.focus(); return; } // @guard:typing
     if (!typing && !fc.fieldInUse()) self.focus(); // @guard:typing
-  }, [typing, fc, self]);
+  }, [typing, fc, self, scope, hasKeys]);
   return (
     <Box dir="column" border borderColour={self.focused ? 'focus' : 'lineStrong'} padX={1} shrink={0} boxRef={boxRef}>
       <CardHead>{t('agent.d.notUsed')}</CardHead>

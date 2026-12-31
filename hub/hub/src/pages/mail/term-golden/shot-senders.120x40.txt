@@ -11,7 +11,7 @@
                        │   Inboxes               │ 1 sender  [↻ Refresh]  View options ▾
 On atlas ▾             │   A ada@hoody.email  2  │
  Programs & apps       │   A work@ada.hoody.… 1  │   Sender ↑                  Matches          Applies to
- Schedules             │   O orders@hoodymail.…  │ ▌ spam.example.test         Domain           All mailboxes         ⋯
+ Schedules             │   A alerts@hoodymail.…  │ ▌ spam.example.test         Domain           All mailboxes         ⋯
  Scripts               │                         │
  Logs                  │                         │
  Tunnels               │                         │

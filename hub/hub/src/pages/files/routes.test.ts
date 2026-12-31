@@ -10,10 +10,12 @@ const DOCUMENTED = [
   'PUT /api/v1/files/{path}', // putFile (an upload, create only)
   'GET /api/v1/files/realpath/{path}',
   'GET /api/v1/mounts',
+  'HEAD /api/v1/files/{path}', // the file's ETag, as GET answers it
+  'GET /api/v1/extractions', 'DELETE /api/v1/extractions/{id}',
 ];
 type R = { method: string; path: string; query: readonly string[] };
 const all = (): R[] => Object.values(routes).flatMap((v): unknown[] => (Array.isArray(v) ? v : [v])).filter((v): v is R => typeof v === 'object' && v !== null && 'path' in v);
-const template = (r: R) => `${r.method} ${r.path.replace(/\/\*parts$/, '/{path}')}`;
+const template = (r: R) => `${r.method} ${r.path.replace(/\/\*parts$/, '/{path}').replace(/:id$/, '{id}')}`;
 
 describe('files routes', () => {
   it('declares only documented operations', () => {

@@ -34,7 +34,8 @@ describe('Senders with no mailbox to pick', () => {
 describe('a realm view names the one step to every mailbox\'s rules', () => {
   it('the note points at Show all realms, never "open All realms and pick All mailboxes"', async () => {
     await renderPage(page, { path: '/mail/senders', shell: { ...REALM_VIEW, setRealm: () => undefined } });
-    await waitFor(() => expect(document.body.textContent ?? '').toMatch(/Rules for .+@.+ only\. Show all realms to see the rules for every mailbox\./), WAIT);
+    await waitFor(() => expect(document.body.textContent ?? '').toContain(strings['senders.hereNote']), WAIT);
+    expect(strings['senders.hereNote']).toContain('Show all realms');
     expect(document.body.textContent ?? '').not.toContain('pick All mailboxes');
     cleanup();
   });

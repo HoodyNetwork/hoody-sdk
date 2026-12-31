@@ -2,12 +2,14 @@
 // them. Moving to their own: Hoody's DNS stops serving the records (the change asks first, and lists after it the
 // records to create at their DNS provider); back to Hoody: the records are published again within minutes. A locked
 // domain is unlocked for the change and locked again; if it could not be locked again the answer says so.
-import { Band, Button, ChoiceCards, ConfirmDialog, CopyButton, Drawer, Facts, Form, FormSection, HeldBand, Stack, StaticTable, SubSection, TextField, useDrawerParam, useStrings } from '@kit';
+import { Band, Button, ChoiceCards, ConfirmDialog, CopyButton, Drawer, Form, FormSection, HeldBand, Stack, StaticTable, TextField, useDrawerParam, useStrings } from '@kit';
 import { useState } from 'react';
 import { invalidate, useWrite, type NameserversVars } from '../data';
 import { NS_MAX, NS_MIN, abuseHeld, nsHosts, nsProblem, recordData, type Domain, type NameserversAnswer, type RecordInput } from '../logic';
 import strings from '../strings.en.json';
+import { About } from './About';
 import { RefusalBand, heldFor, ofDomain, useRefusal } from './common';
+import s from './Domains.module.css';
 
 export function NameserversSection({ d, unset }: { d: Domain; unset: string }) {
   const t = useStrings(strings);
@@ -26,9 +28,19 @@ export function NameserversSection({ d, unset }: { d: Domain; unset: string }) {
   const [refusedLocked, setRefusedLocked] = useState(false);
   const refusedLockOff = refusedLocked && d.transferLock === false;
   return (
-    <SubSection
+    <About
+      sign="list"
       title={t('ov.nameservers')}
-      state={{ kind: 'ready' }}
+      // One's own: their names, which say more than "your own"; the way they are managed is with the details.
+      line={d.nameservers?.mode === 'custom' && d.nameservers.hosts.length > 0 ? d.nameservers.hosts.join(', ') : d.nameservers?.mode ? t(`ns.${d.nameservers.mode}`) : unset}
+      facts={
+        d.nameservers === null || d.nameservers.mode === null
+          ? [{ label: t('ov.nameservers'), value: unset }]
+          : [
+              { label: t('ns.managedBy'), value: t(`ns.${d.nameservers.mode}`) },
+              ...(d.nameservers.mode === 'custom' ? d.nameservers.hosts.map((h, i) => ({ label: t('ns.host', { n: i + 1 }), value: h, mono: true })) : []),
+            ]
+      }
       actions={active ? { secondary: [{ id: 'ns', label: t('ns.change'), icon: 'settings', opens: 'dialog', ...(paused ? { disabledReason: t('transfer.off.paused') } : held.length > 0 ? { disabledReason: t('ns.waiting') } : {}), onPress: () => openDrawer('1') }] } : undefined}
     >
       {held.map((h) => (
@@ -54,18 +66,6 @@ export function NameserversSection({ d, unset }: { d: Domain; unset: string }) {
       ) : refusedLockOff ? (
         <Band tone="warn" icon="warn" onDismiss={() => setRefusedLocked(false)} /* noDetails: what the domain reads now, not a failed request */>{t('ns.refusedLockOff')}</Band>
       ) : null}
-      <Facts
-        layout="spec"
-        label={t('ov.nameservers')}
-        items={
-          d.nameservers === null || d.nameservers.mode === null
-            ? [{ label: t('ov.nameservers'), value: unset }]
-            : [
-                { label: t('ns.managedBy'), value: t(`ns.${d.nameservers.mode}`) },
-                ...(d.nameservers.mode === 'custom' ? d.nameservers.hosts.map((h, i) => ({ label: t('ns.host', { n: i + 1 }), value: h, mono: true })) : []),
-              ]
-        }
-      />
       {active && !paused && open ? (
         <NameserversDrawer
           d={d}
@@ -79,7 +79,7 @@ export function NameserversSection({ d, unset }: { d: Domain; unset: string }) {
           onRefusedLocked={() => setRefusedLocked(true)}
         />
       ) : null}
-    </SubSection>
+    </About>
   );
 }
 
@@ -93,7 +93,7 @@ function ManualRecords({ records, relockFailed }: { records: readonly RecordInpu
       <Band tone={relockFailed ? 'warn' : 'ok'} icon={relockFailed ? 'warn' : 'check'} /* noDetails: what the change answered */>
         {relockFailed ? t('ns.manualRelockFailed') : t('ns.manual')}
       </Band>
-      <StaticTable
+      <div className={s.records}><StaticTable
         mono
         label={t('ns.manualTitle')}
         columns={[
@@ -114,7 +114,7 @@ function ManualRecords({ records, relockFailed }: { records: readonly RecordInpu
             ],
           };
         })}
-      />
+      /></div>
     </Stack>
   );
 }

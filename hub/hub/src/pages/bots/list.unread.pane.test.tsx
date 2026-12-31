@@ -11,6 +11,7 @@ import K from '@kit/strings.en.json';
 import kitStates from '@kit/states/strings.en.json';
 import type { Computer } from './data';
 import page from './page';
+import stop from './parts/BotStop.strings.en.json';
 import away from './parts/ComputerAway.strings.en.json';
 import S from './strings.en.json';
 
@@ -70,7 +71,7 @@ const SAID = [S['bot.loadError'], S['bot.gone'], away.gone, away.unsure, away.la
 const said = (pane: Awaited<ReturnType<typeof open>>) => SAID.filter((words) => pane.queryByText(words) !== null);
 
 describe('a Bot opened while its computer cannot be read', () => {
-  it.each([['no list of computers', 'noList'], ['no address for its computer', 'noAddress'], ['no address for its stopped computer', 'stoppedNoAddress']] as const)('%s: its page says so and tries again', async (_, how) => {
+  it.each([['no list of computers', 'noList'], ['no address for its computer', 'noAddress']] as const)('%s: its page says so and tries again', async (_, how) => {
     W.how = how;
     const pane = await open();
     expect(await pane.findByText(S['bot.loadError'])).toBeInTheDocument();
@@ -78,6 +79,15 @@ describe('a Bot opened while its computer cannot be read', () => {
     W.refetched = [];
     await press(pane, kitStates['state.retry']);
     expect(W.refetched).toContain('computers');
+  });
+
+  it('no address for its stopped computer: its page says at once that the computer is stopped, and starts it', async () => {
+    W.how = 'stoppedNoAddress';
+    const pane = await open();
+    expect(await pane.findByText(stop['off.title'].replace('{{computer}}', 'atlas'))).toBeInTheDocument();
+    expect(pane.getByText(stop['off.none'])).toBeInTheDocument();
+    expect(said(pane), 'no failure beside it').toEqual([]);
+    expect(pane.getByRole('button', { name: stop['off.start'].replace('{{computer}}', 'atlas') })).toBeEnabled();
   });
 
   it('control: the computer is read and the Bot is not yet: it waits, no error', async () => {

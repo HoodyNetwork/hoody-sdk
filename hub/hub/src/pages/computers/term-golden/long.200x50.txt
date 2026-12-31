@@ -7,39 +7,39 @@
  Domains               │  Computers 60 · 31 running · 17 stopped · 6 failed · 6 starting    Servers 3
  Board                 │
  Demo                  │  / Search computers              Filters ▾                                                          60 computers  [ ] Show usage  [Ask the Agent]  [↻ Refresh]  View options ▾
- Vault                 │
-                       │  ▌ █ atlas · Home base  Current                                                                                                                                  ● Running  ⋯█
-On atlas ▾             │     █ Personal  · SG Swift Otter · Singapore · 4 dedicated cores · 8 GB RAM                                                                                                  █
- Programs              │                                                                                                                                                                              █
- Schedules             │    █ borealis · Acme storefront                                                                                                                                  ● Running  ⋯█
- Scripts               │     █ Acme client  · DE Bright Lynx · Frankfurt · 2 vCPU · 4 GB RAM                                                                                                          █
- Logs                  │                                                                                                                                                                              █
- Tunnels               │    █ cedar · Home base                                                                                                                                           ● Stopped  ⋯░
- Notes                 │     █ Personal  · SG Swift Otter · Singapore · 2 dedicated cores · 4 GB RAM                                                                                                  ░
- AI    Waiting for you │                                                                                                                                                                              ░
- VMs                   │    █ dune · Experiments                                                                                                                                          ● Starting ⋯░
+ Vault                 │  atlas can take a new version. Restart… Later
+                       │
+On atlas ▾             │  ▌ █ atlas · Home base  Current   New version                                                                                                                    ● Running  ⋯█
+ Programs & apps       │     █ Personal  · SG Swift Otter · Singapore · 4 dedicated cores · 8 GB RAM                                                                                                  █
+ Schedules             │                                                                                                                                                                              █
+ Scripts               │    █ borealis · Acme staging                                                                                                                                     ● Running  ⋯█
+ Logs                  │     █ Acme client  · DE Bright Lynx · Frankfurt · 2 vCPU · 4 GB RAM                                                                                                          █
+ Tunnels               │                                                                                                                                                                              █
+ Notes                 │    █ cedar · Home base                                                                                                                                           ● Stopped  ⋯░
+ AI    Waiting for you │     █ Personal  · SG Swift Otter · Singapore · 2 dedicated cores · 4 GB RAM                                                                                                  ░
+ VMs                   │                                                                                                                                                                              ░
+                       │    █ dune · Experiments                                                                                                                                          ● Starting ⋯░
                        │     █ Lab  · US Vivid Hawk · Ashburn · 1 vCPU · 2 GB RAM                                                                                                                     ░
                        │                                                                                                                                                                              ░
-                       │    █ ember · Acme storefront                                                                                                                                     ✗ Failed   ⋯░
+                       │    █ ember · Acme staging                                                                                                                                        ✗ Failed   ⋯░
                        │     █ Acme client  · DE Bright Lynx · Frankfurt · 2 vCPU · 4 GB RAM                                                                                                          ░
                        │                                                                                                                                                                              ░
                        │    █ fjord · Home base                                                                                                                                           ● Paused   ⋯░
                        │     █ Personal  · US Vivid Hawk · Ashburn · 1 vCPU · 2 GB RAM                                                                                                                ░
                        │                                                                                                                                                                              ░
-                       │    █ granite · Acme storefront                                                                                                                                   ● Running  ⋯░
+                       │    █ granite · Acme staging                                                                                                                                      ● Running  ⋯░
                        │     █ Acme client  · SG Swift Otter · Singapore · 4 dedicated cores · 16 GB RAM                                                                                              ░
                        │                                                                                                                                                                              ░
                        │    █ harbor · Experiments                                                                                                                                        ● Running  ⋯░
                        │     █ Lab  · US Vivid Hawk · Ashburn · 1 vCPU · 2 GB RAM                                                                                                                     ░
                        │                                                                                                                                                                              ░
                        │    █ sleek-whale · Home base                                                                                                                                     ● Running  ⋯░
-                       │     █ Personal  · SG Swift Otter · Singapore · 1 dedicated core · 2 GB RAM                                                                                                   ░
-Account                │                                                                                                                                                                              ░
- Plans & Billing       │    █ daring-jaguar · Acme storefront                                                                                                                             ● Running  ⋯░
- Referrals             │     █ Acme client  · DE Bright Lynx · Frankfurt · 2 vCPU · 4 GB RAM                                                                                                          ░
- Keys and tokens       │                                                                                                                                                                              ░
- API                   │  1–50 of 60 ‹ ›
- Notifications      26 │
+Account                │     █ Personal  · SG Swift Otter · Singapore · 1 dedicated core · 2 GB RAM                                                                                                   ░
+ Plans & Billing       │                                                                                                                                                                              ░
+ Referrals             │    █ daring-jaguar · Acme staging                                                                                                                                ● Running  ⋯░
+ Keys and tokens       │     █ Acme client  · DE Bright Lynx · Frankfurt · 2 vCPU · 4 GB RAM                                                                                                          ░
+ API                   │                                                                                                                                                                              ░
+ Notifications      26 │  1–50 of 60 ‹ ›
  Account               │
                        │
  + Rent servers        │

@@ -25,8 +25,8 @@
 //     or an entry that cannot be read, is not absolute, holds a `.` or `..` part or lies outside `base`, makes the
 //     whole answer unreadable (null), never a shorter list. capped says the program's 1,000 limit was hit.
 import { openOutside } from '@kit';
-export { reservedWebdav, fileLink, THUMB_SIZE, THUMB_BYTES, ROW_THUMB_SIZE, ROW_THUMB_BYTES, TEXT_LINES, TEXT_BYTES, TEXT_ASK, TEXT_FIRST, textPreview, textPreviewOf, previewKind, imageDataUrl, escapeUnsafe, textOf, FIND_MAX_BYTES, FIND_CAP, findQuery, foundOf } from './ro.pure';
-export type { LinkKind, LinkComputer, PreviewKind, Found } from './ro.pure';
+export { reservedWebdav, fileLink, THUMB_SIZE, THUMB_BYTES, ROW_THUMB_SIZE, ROW_THUMB_BYTES, TEXT_LINES, TEXT_BYTES, TEXT_ASK, TEXT_FIRST, textPreview, textHitsOf, around, TEXT_HITS, TEXT_HITS_FILE, textPreviewOf, previewKind, imageDataUrl, escapeUnsafe, textOf, FIND_MAX_BYTES, FIND_CAP, findQuery, foundOf } from './ro.pure';
+export type { LinkKind, LinkComputer, PreviewKind, Found, TextHit } from './ro.pure';
 
 /** Opens a program link in a new tab without the Hub as opener or referrer: a download saves and the tab closes; a
  *  refusal shows there, never in place of the Hub. */

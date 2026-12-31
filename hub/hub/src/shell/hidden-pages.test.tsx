@@ -1,16 +1,23 @@
 // A page this load hides is unreachable from the shell: the palette, the shortcut list, the sidebar and the
 // bottom bar show nothing for it, and nothing links to another Hub.
+import '@app/fixtures'; // the bell reads the lists of its window
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
-import { act, render, renderHook, screen } from '@testing-library/react';
+import { act, renderHook, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { render } from './menu.testkit';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PageManifest } from '@kit/page';
+import { AreasBar } from './AreasStrip';
+import barStrings from './bar/strings.en.json';
 import { BottomNav } from './BottomNav';
 import { CommandPalette } from './CommandPalette';
 import { ShellDataProvider } from './context';
 import { PagesProvider } from './pageLinks';
 import { useShortcuts } from './shortcuts';
 import { Sidebar } from './Sidebar';
+import strings from './strings.en.json';
+import { TopBar } from './TopBar';
 
 const pg = (id: string, extra: Partial<PageManifest> = {}) =>
   ({ id, path: `/${id}`, title: id, strings: {}, status: 'ready', nav: { icon: 'apps', group: 'main' }, ...extra }) as unknown as PageManifest;
@@ -44,8 +51,12 @@ afterEach(() => vi.restoreAllMocks());
 describe('hidden pages from the shell', () => {
   it('the palette lists only served pages, and no command that points into a hidden page', async () => {
     await inRouter(<CommandPalette pages={SERVED} isOpen onOpenChange={() => {}} />);
+    // The part that lists every page and command at once.
+    await userEvent.click(screen.getByText(barStrings['find.scope.pages']));
     const items = screen.getAllByRole('menuitem');
-    expect(items).toHaveLength(3);
+    expect(items).toHaveLength(4);
+    // The SDK's repository is no page: it opens outside the Hub, whatever pages are served.
+    expect(screen.getByRole('menuitem', { name: strings['social.github'] })).toBeInTheDocument();
     // Page rows end with their g-jump keys (hidden from the accessible name).
     expect(screen.getByRole('menuitem', { name: 'home' })).toHaveTextContent(/^homegh$/);
     expect(screen.getByRole('menuitem', { name: 'notifications' })).toHaveTextContent(/^notificationsgn$/);
@@ -54,21 +65,27 @@ describe('hidden pages from the shell', () => {
 
   it('the shortcut list offers no g-jump to a hidden page', () => {
     const { result } = renderHook(() => useShortcuts(), { wrapper: ({ children }) => <PagesProvider pages={SERVED}>{children}</PagesProvider> });
-    const go = result.current.find((g) => g.id === 'go')?.rows.map((r) => r.keys.join(' '));
-    expect(go).toEqual(['g h', 'g n']);
+    const rows = result.current.find((g) => g.id === 'go')?.rows;
+    expect(rows?.map((r) => r.keys.join(' '))).toEqual(['g g', 'g h', 'g n']);
+    // g g names no page: it goes back to the last place.
+    expect(rows?.[0]?.label).toBe(strings['area.lastPlace']);
   });
 
-  it('the sidebar and the bottom bar show no hidden page', async () => {
+  it('the sidebar and the bottom bars show no hidden page, and the bell leads to Notifications', async () => {
     await inRouter(
       <>
+        <TopBar onOpenPalette={() => {}} onOpenShortcuts={() => {}} />
         <Sidebar pages={SERVED} collapsed={false} onToggleCollapsed={() => {}} onNavigate={() => {}} />
         <BottomNav pages={SERVED} onMore={() => {}} moreOpen={false} />
+        <AreasBar pages={SERVED} open={false} onOpen={() => {}} />
       </>,
     );
     const hrefs = screen.getAllByRole('link').map((a) => a.getAttribute('href'));
     expect(hrefs.some((h) => h?.startsWith('/computers'))).toBe(false);
     expect(hrefs.some((h) => h?.startsWith('/auth/'))).toBe(false);
-    expect(hrefs).toContain('/notifications');
+    // Notifications has no row in the menu: the bell's window leads to it.
+    await userEvent.click(screen.getByRole('button', { name: strings['top.notifications'] }));
+    expect(await screen.findByRole('link', { name: strings['top.allNotifications'] })).toHaveAttribute('href', '/notifications');
   });
 
 });

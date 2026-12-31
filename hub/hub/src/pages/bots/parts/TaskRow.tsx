@@ -2,13 +2,14 @@
 // open task, its state, and what it is doing; what it waits on is a sentence of its own. The computer is named only when it is
 // not the Bot's own, which the Bot's head already names. A long list on a wide page is a table with its columns; the terminal
 // keeps its own list.
-import { formatRelative, Link, StateRow, type Tone, type Translate } from '@kit';
+import { formatRelative, StateRow, type Tone, type Translate } from '@kit';
+import { TitleLink } from '@kit/chat/TitleLink';
 import type { Delegate } from '../data';
 import { taskLineOf } from '../task.logic';
 import type strings from '../strings.en.json';
 import { MadeNames } from './MadeOf';
 import type { TaskOpen } from './TaskCell';
-import { plainPress, taskLineWords, taskTitle } from './taskWords';
+import { taskLineWords, taskTitle } from './taskWords';
 
 interface Props {
   task: Delegate;
@@ -29,19 +30,9 @@ export function TaskRow({ task, t, state, elsewhere, open, now }: Props) {
   return (
     <StateRow
       icon="programs"
+      pixel="terminal"
       name={open ? (
-        <Link
-          variant="plain"
-          href={open.href}
-          aria-label={t('work.openOne', { title })}
-          onClick={(e) => {
-            if (!plainPress(e)) return;
-            e.preventDefault();
-            open.open();
-          }}
-        >
-          {title}
-        </Link>
+        <TitleLink href={open.href} title={title} name={t('work.openOne', { title })} onOpen={open.open} />
       ) : title}
       state={state.text}
       tone={state.tone}

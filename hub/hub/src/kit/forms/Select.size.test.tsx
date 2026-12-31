@@ -9,22 +9,22 @@ import { describe, expect, it } from 'vitest';
 import { Select } from './more';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const css = readFileSync(join(here, 'more.module.css'), 'utf8');
+const css = readFileSync(join(here, '../pick/Pick.module.css'), 'utf8');
 const OPTIONS = [
   { value: 'all', label: 'All' },
   { value: 'on', label: 'On' },
 ];
 
 describe('Select sizes', () => {
-  it('toolbar sets the toolbar class on the field root, md sets none', () => {
+  it('toolbar marks the field, md is the default', () => {
     const { rerender } = render(<Select label="Status" options={OPTIONS} value="all" onChange={() => undefined} size="toolbar" />);
-    expect(screen.getByRole('button', { name: /Status/ }).closest('[class*="select_toolbar"]')).not.toBeNull();
+    expect(screen.getByRole('button', { name: /Status/ })).toHaveAttribute('data-size', 'toolbar');
     rerender(<Select label="Status" options={OPTIONS} value="all" onChange={() => undefined} />);
-    expect(screen.getByRole('button', { name: /Status/ }).closest('[class*="select_toolbar"]')).toBeNull();
+    expect(screen.getByRole('button', { name: /Status/ })).toHaveAttribute('data-size', 'md');
   });
 
-  it('the toolbar trigger takes the toolbar control height', () => {
-    const rule = /\.select_toolbar \.selectBtn \{([^}]*)\}/.exec(css)?.[1] ?? '';
-    expect(rule).toMatch(/min-height: var\(--tb-ctl-h\)/);
+  it('the toolbar field takes the toolbar control height', () => {
+    const rule = /\.field\[data-size="toolbar"\] \{([^}]*)\}/.exec(css)?.[1] ?? '';
+    expect(rule).toMatch(/block-size: var\(--tb-ctl-h\)/);
   });
 });

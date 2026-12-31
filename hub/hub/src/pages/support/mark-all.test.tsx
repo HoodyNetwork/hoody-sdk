@@ -129,7 +129,7 @@ it('beside an open ticket every row has two lines: the subject alone, then statu
   await waitFor(() => expect(row(T_WAITING.id)).not.toBeNull(), T);
   const words = row(T_WAITING.id)?.textContent ?? '';
   expect(row(T_WAITING.id)?.querySelector('[data-message-fit]')?.textContent).toMatch(new RegExp(`^${strings['status.waitingYou']} .+`));
-  expect(row(T_WAITING.id)?.querySelector('[data-message-lead]')?.textContent).toContain(strings['category.computers']);
+  expect(row(T_WAITING.id)?.querySelector('[data-message-lead] [role="img"][title]')).toHaveAttribute('aria-label', strings['category.computers']);
   expect(row(T_WAITING.id)?.querySelector('[data-message-lead] [title]')).toHaveAttribute('title', strings['category.computers']);
   expect(row(T_WAITING.id)?.querySelector('[data-message-fit]')?.textContent).not.toContain(strings['category.computers']);
   expect(words.split(strings['status.waitingYou'])).toHaveLength(2);

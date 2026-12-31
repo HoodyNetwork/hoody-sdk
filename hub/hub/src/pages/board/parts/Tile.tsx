@@ -46,20 +46,27 @@
 //     or no account: the frame without clipboard-read (Frame.tsx FRAME_ALLOW_SHARED). A port, script or web tile never
 //     reads it.
 import { botKeyOf, computerColor, useOwnProject } from '@core';
-import { ActionMenu, Band, Button, ComputerMark, ConfirmDialog, CopyButton, IconButton, lazyPanel, LinkButton, Outcome, Popover, RealmChip, Tooltip, cx, pressClasses, useContributions, useMedia, type IconName, type MenuEntry } from '@kit';
+import { ActionMenu, BackButton, Band, Button, SignText, ConfirmDialog, CopyButton, IconButton, lazyPanel, LinkButton, Outcome, Popover, RealmChip, Tooltip, cx, pressClasses, tilePageAt, useContributions, useMedia, usePageTiles, type IconName, type MenuEntry } from '@kit';
 import { Suspense, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode, type Ref } from 'react';
 import { useT, type T } from './text';
 import s from './board.module.css';
 import { Frame, type FrameHandle, type FrameState } from './Frame';
 import type { Power } from './lifecycle';
+import { SamplePicture } from './Sample';
 import { SshGate } from './SshGate';
-import { cutMiddle, groupLabel, type TileInfo } from './tileInfo';
+import { browserTarget, cutMiddle, groupLabel, type TileInfo } from './tileInfo';
 import { ConvTile } from './ConvTile';
+import { HubPageTile, type PageHold } from './HubPageTile';
 import { NewConvTile } from './NewConvTile';
 import { TileCard } from './TileCard';
 import { framedHere, hostOf } from './outside';
+import { programSigns } from './programSigns';
 import { isBotTile, isPortTile, isProgramTile, isRetiredTile, isUrlTile, tileComputer, type BotTile, type ConvRef } from '../model/boards';
 import { loadLauncher, useLaunchHeld, type AnyTile, type HoldComputer, type Placement } from '../../apps/links';
+import { loadTileSigns } from '../../browsers/links';
+
+/** Which browser a browser tile shows: its maker, its proxy, and the rest on a card. */
+const BrowserSigns = lazyPanel(loadTileSigns, 'TileSigns', { fallback: null, failed: 'nothing' });
 
 const TileHold = lazyPanel(() => loadLauncher(), 'TileHold', { fallback: <div className={s.skeleton} aria-hidden="true"><i /><i /><i /></div> });
 
@@ -94,15 +101,19 @@ function BotView({ tile, fallback }: { tile: BotTile; fallback: ReactNode }) {
 export interface HeldFromLink { readonly name: string; readonly go: () => void }
 
 export interface TileProps {
+  modelWindow?: [boolean, (open: boolean) => void] | undefined;
   onLaunchPlaced?: ((place: Placement) => void) | undefined;
   info: TileInfo;
+  /** The top bar names the computer (and so the realm) of every tile here: the head leaves both out; the tile's own name keeps them. */
+  placeKnown?: boolean;
+  /** Every tile here is in one realm: the head leaves the realm out. */
+  realmKnown?: boolean;
   domId: string;
   style?: CSSProperties;
   active: boolean;
   maximised: boolean;
   /** Kept mounted but out of sight (maximise, one at a time): its session keeps running. */
-  hidden: boolean;
-  solo?: boolean;
+  hidden: boolean;  solo?: boolean;
   narrow: boolean;
   /** The keys go to this tile's program (the lock): the root carries data-hub-keys="frame", so the shell's
    *  global and page keys stand aside, and the header shows the lock and how to leave. */
@@ -150,12 +161,22 @@ export interface TileProps {
   onSession?: () => void;
   /** The header's extra content (the program view's Add to Board). */
   headExtra?: ReactNode;
+  /** Before the name: the way back of a phone's program view. Its other tools then stand in "…", so the name is whole. */
+  headBack?: ReactNode;
+  /** In place of the name: the field that names what is shown and chooses another one (the program view's terminals). */
+  headName?: ReactNode;
   /** A new conversation tile's chat was made: the Board turns the tile into its conversation tile. False: not changed. */
   onOpenedConv?: (ref: ConvRef, name: string) => boolean;
   /** A retired tile's Start a conversation (the tile becomes a new conversation tile); null or absent: not offered. */
   onRetiredStart?: (() => void) | null;
   /** A retired tile's Remove; absent: the card actions. */
   onRemove?: () => void;
+  /** A Hub page tile went to another place of its page. */
+  onPageMoved?: ((path: string) => void) | undefined;
+  /** A link in a Hub page tile opened another page in the Hub. */
+  onPageLeft?: ((path: string) => void) | undefined;
+  /** Filled by a Hub page tile: whether it holds words that would be lost, and its step back. */
+  pageHeld?: PageHold | undefined;
 }
 
 /** The stripe's colour: the computer's, normalised here again (the stripe is a style sink); none falls back in CSS. */
@@ -171,13 +192,16 @@ export function Tile(p: TileProps) {
   const coarse = useMedia('(pointer: coarse)');
   const head = useRef<HTMLDivElement>(null);
   const { info } = p;
+  const browser = browserTarget(info);
   // A live Bot tile has no frame: the Bots page's view is its body (loaded once drawn; Reload remounts it).
   const botLive = info.state === 'live' && isBotTile(info.tile);
   // A live conversation tile has no frame either: its body is the conversation itself (ConvTile), or the composer that
   // starts one (NewConvTile).
   const convLive = info.state === 'live' && (!!info.conv || !!info.newConv) && !!info.computer;
-  const live = (info.state === 'live' && !!info.url) || botLive || convLive;
-  const shown = botLive || convLive ? 'loaded' : p.frameState;
+  const hubPage = info.hub !== undefined;
+  const pages = usePageTiles()?.pages;
+  const live = (info.state === 'live' && !!info.url) || botLive || convLive || hubPage;
+  const shown = botLive || convLive || hubPage ? 'loaded' : p.frameState;
   const dot = live ? shown : 'stopped';
   // A program frame's clipboard grant: its project is the account's own (read once per project; see the contract).
   const programOn = info.state === 'live' && !!info.url && isProgramTile(info.tile) ? tileComputer(info.tile)?.project ?? '' : '';
@@ -193,24 +217,30 @@ export function Tile(p: TileProps) {
       className={cx(s.tile, p.active && s.active, p.hidden && s.hidden, p.solo && s.solo, p.narrow && s.narrow, p.inside && s.inside, pressClasses(p.pressed).card)}
       style={p.style}
       {...(p.hidden ? { inert: true, 'aria-hidden': true } : {})}
-      {...(p.inside ? { 'data-hub-keys': 'frame' } : {})}
+      // A page of the Hub is no program: the shell's own keys go on working in it (its own are kept by data-page-tile).
+      {...(p.inside && info.hub === undefined ? { 'data-hub-keys': 'frame' } : {})}
       {...(p.pressed === 'hold' ? { 'data-pressed': 'hold' } : p.pressed === 'press' ? { 'data-pressed': 'press' } : {})}
       onPointerDownCapture={p.onActivate}
       onPointerDown={p.onBodyPointerDown ? (e) => { if (e.currentTarget.contains(e.target as Node) && !head.current?.contains(e.target as Node)) p.onBodyPointerDown?.(e); } : undefined}
       onKeyDown={p.inside && p.onLeave ? (e) => { if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); p.onLeave?.(); } } : undefined}
     >
       {/* The header is the drag handle; a click on it (no drag) enters the program, its keyboard twins are the Board keys. */}
-      <div ref={head} className={cx(s.head, pressClasses(p.pressed).head)} style={pressClasses(p.pressed).headStyle} onPointerDown={p.onHeadPointerDown ? (e) => { if (head.current?.contains(e.target as Node)) p.onHeadPointerDown?.(e); } : undefined}>
+      <div ref={head} data-own-hold="" className={cx(s.head, pressClasses(p.pressed).head)} style={pressClasses(p.pressed).headStyle} onPointerDown={p.onHeadPointerDown ? (e) => { if (head.current?.contains(e.target as Node)) p.onHeadPointerDown?.(e); } : undefined}>
         <span className={s.stripe} aria-hidden="true" style={stripeStyle(info.color)} />
+        {p.headBack}
+        {p.headName}
         <span className={s.label}>
-          <span className={s.labelName}>{info.name}</span>
-          <span aria-hidden="true">·</span>
-          <ComputerMark color={info.color} className={s.labelMark} />
-          <span className={s.labelComputer}>{info.computerName}</span>
+          {!p.headName && <SignText cut weight="strong" sign={{ pixel: info.conv || info.newConv ? 'chat' : isBotTile(info.tile) ? 'bot' : isProgramTile(info.tile) ? programSigns[info.tile.program] : (info.hub !== undefined && pages && tilePageAt(pages, info.hub)?.sign) || 'web' }}>
+            {info.name}
+          </SignText>}
+          {info.computerName && !p.placeKnown && <>
+            {!p.headName && <span aria-hidden="true">·</span>}
+            <span className={s.labelComputer}><SignText cut sign={{ computer: info.color }}>{info.computerName}</SignText></span>
+          </>}
           {info.suffix && <span>{info.suffix.trim()}</span>}
         </span>
         {/* The realm chip takes at most half the head, so a long realm name never pushes the head's controls out. */}
-        {info.realm && (
+        {info.realm && !p.placeKnown && !p.realmKnown && (
           <span className={s.realmSlot}>
             <Popover
               label={t('tile.realm')}
@@ -226,28 +256,28 @@ export function Tile(p: TileProps) {
             </Popover>
           </span>
         )}
-        {/* Beside the title, not on it: a click on the header's text still enters the program. */}
-        {p.onSession && !p.narrow && (
-          <IconButton icon="chevrons-up-down" label={t('tile.sessionOf', { name: info.name })} size="sm" onPress={p.onSession} excludeFromTabOrder={!p.active} />
-        )}
         <span className={cx(s.dot, DOT_CLASS[dot])} role="img" aria-label={dotTip} />
+        {live && browser && <BrowserSigns computer={browser.computer} index={browser.session} />}
         {p.inside && (
           <span className={s.hint}>
             {['go', 'leave'].map((part) => (part === 'leave' || !coarse) && (
-              <span key={part}>{part === 'go' ? `${t('tile.keysGo')} ` : coarse ? t('tile.hintTouch') : info.parentKeys ? t('tile.leaveKeys') : t('tile.leaveTab')}</span>
+              <span key={part}>{part === 'go' ? `${t(info.hub !== undefined ? 'tile.keysPage' : 'tile.keysGo')} ` : coarse ? t('tile.hintTouch') : info.parentKeys ? t('tile.leaveKeys') : t('tile.leaveTab')}</span>
             ))}
           </span>
         )}
         <span className={s.actions}>
           {p.headExtra}
+          <span className={s.rest}>
+          {p.onSession && !p.narrow && <IconButton icon="chevrons-up-down" label={t('tile.sessionOf', { name: info.name })} size="sm" onPress={p.onSession} excludeFromTabOrder={!p.active} />}
           {p.onOptions && !p.narrow && (p.onSession || !!p.changed) && <OptionsButton p={p} t={t} />}
           {p.onMax && <IconButton icon={p.maximised ? 'minimize' : 'maximize'} label={p.maximised ? t('tile.restore') : t('tile.maximise')} shortcut={p.keys ? 'Z' : undefined} {...(p.keys && p.active ? { 'aria-keyshortcuts': 'Z' } : {})} size="sm" onPress={p.onMax} excludeFromTabOrder={!p.active} />}
-          <IconButton icon="reload" label={t('tile.reload')} shortcut={p.keys || p.solo ? 'R' : undefined} {...((p.keys || p.solo) && p.active ? { 'aria-keyshortcuts': 'R' } : {})} size="sm" onPress={p.onReload} isDisabled={!live} excludeFromTabOrder={!p.active} />
-          {info.shareUrl ? (
+          {!p.headBack && <IconButton icon="reload" label={t('tile.reload')} shortcut={p.keys || p.solo ? 'R' : undefined} {...((p.keys || p.solo) && p.active ? { 'aria-keyshortcuts': 'R' } : {})} size="sm" onPress={p.onReload} isDisabled={!live} excludeFromTabOrder={!p.active} />}
+          {info.shareUrl && !p.headBack ? (
             <Tooltip content={t('tile.openNew')}>
               <LinkButton href={info.shareUrl} variant="ghost" size="sm" icon="external" aria-label={t('tile.openNew')} />
             </Tooltip>
           ) : null}
+          </span>
           <ActionMenu plain items={p.menu} label={t('tile.menu')} size="sm" placement="bottom end" isOpen={p.menuOpen} onOpenChange={p.onMenuOpen} />
         </span>
       </div>
@@ -277,7 +307,9 @@ function OptionsButton({ p, t }: { p: TileProps; t: T }) {
 function body(p: TileProps, live: boolean, t: T, own: boolean | null): ReactNode {
   const { info } = p;
   const vars = { name: info.name, computer: info.computerName };
-  const card = (title: string, text: string, actions: ReactNode, icon: IconName = 'computer') => <TileCard icon={icon} title={title} body={text} actions={actions} />;
+  const card = (title: string, text: string, actions: ReactNode, icon: IconName = 'computer', screen = false) => <TileCard icon={icon} title={title} body={text} actions={actions} screen={screen} />;
+  /** The computer itself is off, starting or failed: the tile is its screen. */
+  const dark = (title: string, text: string, actions: ReactNode, icon?: IconName) => card(title, text, actions, icon, true);
   // The Agent app a Board kept from before: never framed; the card offers a conversation instead, or removing the tile.
   if (isRetiredTile(info.tile)) {
     return card(t('tile.retiredTitle'), t('tile.retiredBody', vars), (
@@ -316,6 +348,7 @@ function body(p: TileProps, live: boolean, t: T, own: boolean | null): ReactNode
         {foreign || own !== null ? (
           <Frame key={`${p.reloadKey}#${own === true ? 'own' : 'other'}`} ref={p.frameRef} foreign={foreign} page={foreign} clipboardRead={!foreign && own === true} src={info.url} title={info.title} inTabOrder={p.active && !p.hidden} onState={p.onFrameState} register={p.onRegister} />
         ) : null}
+        {__HUB_FIXTURES__ && <SamplePicture info={info} />}
         {p.frameState === 'loading' && (
           <div className={s.skeleton} aria-hidden="true">
             <i />
@@ -347,9 +380,7 @@ function body(p: TileProps, live: boolean, t: T, own: boolean | null): ReactNode
         )}
         {p.power?.pending && p.power.heldOp && <HeldCard power={p.power} name={info.name} actions={null} t={t} band heldFrom={p.heldFrom} />}
         <span className={s.back}>
-          <Button size="sm" variant="secondary" onPress={p.onBack}>
-            {t('tile.back')}
-          </Button>
+          <BackButton size="sm" onPress={p.onBack}>{t('tile.back')}</BackButton>
         </span>
       </>
     );
@@ -394,9 +425,16 @@ function body(p: TileProps, live: boolean, t: T, own: boolean | null): ReactNode
     // No way to turn it into the chat's tile (a Tile drawn outside the Board's view): a card, nothing to send from.
     return (
       <>
-        {p.onOpenedConv ? <NewConvTile key={`${p.reloadKey}|${info.tile?.tid ?? ''}|${info.computer.id}`} ref={p.frameRef} tile={info.tile?.tid ?? ''} computer={info.computer} realm={info.newConv.realm} onOpened={p.onOpenedConv} /> : card(t('tile.convUnavailableTitle'), t('tile.convUnavailableBody'), null, 'info')}
+        {p.onOpenedConv ? <NewConvTile modelWindow={p.modelWindow} key={`${p.reloadKey}|${info.tile?.tid ?? ''}|${info.computer.id}`} ref={p.frameRef} tile={info.tile?.tid ?? ''} computer={info.computer} realm={info.newConv.realm} onOpened={p.onOpenedConv} /> : card(t('tile.convUnavailableTitle'), t('tile.convUnavailableBody'), null, 'info')}
         {pw?.pending && pw.heldOp && <HeldCard power={pw} name={info.name} actions={null} t={t} band heldFrom={p.heldFrom} />}
       </>
+    );
+  }
+  // A page of the Hub: the page itself, drawn by the app.
+  if (info.hub !== undefined) {
+    return (
+      <HubPageTile key={`${p.reloadKey}|${info.tile?.tid ?? ''}`} ref={p.frameRef} path={info.hub} name={info.name} onMoved={(path) => p.onPageMoved?.(path)} onLeft={p.onPageLeft} held={p.pageHeld} active={p.active} hidden={p.hidden}
+        fallback={card(t('tile.pageGoneTitle'), t('tile.pageGoneBody'), p.cardActions, 'info')} />
     );
   }
   // A Bot tile while its computer runs: the Bots page's tile view (no frame, no address); a Hub without the Bots page
@@ -435,24 +473,24 @@ function body(p: TileProps, live: boolean, t: T, own: boolean | null): ReactNode
       );
     }
     case 'stopped': {
-      if (pw?.busy) return card(t(paused ? 'tile.resumingTitle' : 'tile.startingTitle', vars), t('tile.startingBody', vars), p.cardActions);
+      if (pw?.busy) return dark(t(paused ? 'tile.resumingTitle' : 'tile.startingTitle', vars), t('tile.startingBody', vars), p.cardActions, 'hourglass');
       const press = pw?.op ? (
         <Button variant={p.solo ? 'primary' : 'secondary'} onPress={pw.run}>
           {t(pw.op === 'resume' ? 'tile.resume' : 'tile.start')}
         </Button>
       ) : openComputers;
-      return card(t(paused ? 'tile.pausedTitle' : 'tile.stoppedTitle', vars), t(paused ? 'tile.pausedBody' : 'tile.stoppedBody', vars), (
+      return dark(t(paused ? 'tile.pausedTitle' : 'tile.stoppedTitle', vars), t(paused ? 'tile.pausedBody' : 'tile.stoppedBody', vars), (
         <>
           {pw?.outcome && <Outcome outcome={pw.outcome} />}
           {press}
           {p.cardActions}
         </>
-      ));
+      ), paused ? 'pause' : 'stop');
     }
     case 'starting':
-      return card(t('tile.startingTitle', vars), t('tile.startingBody', vars), p.cardActions);
+      return dark(t('tile.startingTitle', vars), t('tile.startingBody', vars), p.cardActions, 'hourglass');
     case 'attention':
-      if (raw === 'failed') return card(t('tile.failedTitle', vars), t('tile.failedBody'), <>{openComputers}{p.cardActions}</>, 'warn');
+      if (raw === 'failed') return dark(t('tile.failedTitle', vars), t('tile.failedBody'), <>{openComputers}{p.cardActions}</>, 'warn');
       if (raw === 'expired') return card(t('tile.expiredTitle', vars), t('tile.expiredBody', vars), <>{openBilling}{p.cardActions}</>, 'warn');
       if (raw === 'suspended') return card(t('tile.suspendedTitle', vars), t('tile.suspendedBody'), <>{openComputers}{p.cardActions}</>, 'warn');
       return card(t('tile.attentionTitle', vars), t('tile.attentionBody'), <>{openComputers}{p.cardActions}</>, 'warn');
@@ -463,6 +501,7 @@ function body(p: TileProps, live: boolean, t: T, own: boolean | null): ReactNode
             : info.computer ? t('tile.goneTitle', vars) : t('tile.goneTitleNoName'),
         info.why === 'unsure' ? t('tile.unsureBody') : info.why === 'renamed' ? t('tile.renamedBody') : t('tile.goneBody'),
         p.cardActions,
+        'not-found',
       );
     case 'unknown':
       return card(t('tile.unknownTitle', vars), t('tile.unknownBody'), (
@@ -583,7 +622,7 @@ function OwnHeld({ power, name, computer, t, band, title, actions, notSettled, o
         />
       )}
       <ConfirmDialog
-        overlayId="board-tile-held-dismiss"
+        overlayId="board-tile-held-dismiss" sign="shield"
         isOpen={warned !== null}
         onOpenChange={(o) => { if (!o) setWarned(null); }}
         title={t('tile.heldDismissTitle')}

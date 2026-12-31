@@ -65,10 +65,10 @@ describe('layoutChanges', () => {
   });
   it('they read as plain English', () => {
     expect(layoutChanges(N(ex[0]!.doc), FN).map(english)).toEqual([
-      'Home: cards in a dense grid', 'Home: 2 columns', 'Home: one part resized', 'Home: parts in a new order',
+      'AI & Bots: cards in a dense grid', 'AI & Bots: 2 columns', 'AI & Bots: one part resized', 'AI & Bots: parts in a new order',
     ]);
     expect(layoutChanges(N(ex[1]!.doc), FN).map(english)).toEqual([
-      'Background programs: a narrow list beside a large open item', 'Background programs: the open item takes the list\'s place', 'An open program: 2 parts moved',
+      'Programs: a narrow list beside a large open item', 'Programs: the open item takes the list\'s place', 'An open program: 2 parts moved',
     ]);
     expect(layoutChanges(N(ex[2]!.doc), FN).map(english)).toEqual(['The computers list: tighter spacing']);
   });
@@ -104,7 +104,7 @@ describe('layoutChanges', () => {
 
 describe('names, never ids', () => {
   it('refOf: a known name in the person’s table, else the id’s last part (never the key); plain values as they are', () => {
-    expect(refOf('#page.home', (k) => S[k])).toBe('Home');
+    expect(refOf('#page.home', (k) => S[k])).toBe('AI & Bots');
     expect(refOf('#page.mailx', () => undefined)).toBe('mailx');
     expect(refOf('simple', () => 'X')).toBe('simple');
   });

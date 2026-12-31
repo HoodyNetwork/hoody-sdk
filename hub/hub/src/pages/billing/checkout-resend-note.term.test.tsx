@@ -36,14 +36,15 @@ test('unknown after Check again: what sending again may charge is one muted sent
   const p = s;
   await p.settle();
   await tabTo(p, 'checkbox', /^I understand/);
-  await p.keys.press('space');
+  expect(focused(p)?.states.checked).toBe(true);
   await tabTo(p, 'button', /^Buy Plus for /);
   await p.keys.press('return');
-  await until(p, () => p.frame.includes("We couldn't confirm Plus"));
+  await until(p, () => p.frame.includes('This may have gone through'));
   await tabTo(p, 'button', /^Check again/);
   await p.keys.press('return');
   await until(p, () => p.frame.includes('If the first request arrived'));
-  expect(p.frame.replace(/[│\s]+/g, ' ')).toContain('Otherwise this one goes through now and charges up to $');
+  // Without the menu at the left: its names would stand between two lines of one sentence.
+  expect(p.frame.replace(/^.{23}│/gm, '').replace(/[│\s]+/g, ' ')).toContain('Otherwise this one goes through now and charges up to $');
   const spans = (p.renderer as unknown as { currentRenderBuffer: { getSpanLines(): { spans: Span[] }[] } }).currentRenderBuffer.getSpanLines().flatMap((l) => l.spans);
   const muted = [1, 3, 5].map((i) => parseInt((colour('muted') as string).slice(i, i + 2), 16));
   expect(spans.find((x) => x.text.includes('If the first request arrived'))?.fg.toInts().slice(0, 3)).toEqual(muted);

@@ -10,7 +10,7 @@
  Vault                 │  CPUs                                    │ [−] 4                    [+]
                        │  Sets how many virtual processors the
 On atlas ▾             │  VM can use.
- Programs              │                                                                                              █
+ Programs & apps       │                                                                                              █
  Schedules             │  ── Start and stop ──────────────────────────────────────────────────────────────────────────█
  Scripts               │                                                                                              █
  Logs                  │  Start with the computer                 [□ off]                                             █

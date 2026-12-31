@@ -5,10 +5,10 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { NumberField } from './more';
 
-function setup() {
+function setup(step?: number) {
   const user = userEvent.setup();
   const onChange = vi.fn();
-  render(<NumberField label="Count" onChange={onChange} />);
+  render(<NumberField label="Count" onChange={onChange} step={step} />);
   const box = screen.getByRole('textbox', { name: 'Count' }) as HTMLInputElement;
   return { user, onChange, box };
 }
@@ -23,8 +23,16 @@ describe('NumberField: typed text is read as the parser reads it', () => {
     expect(box.value).toBe('30');
   });
 
-  it('a point at the end: "12." is 12', async () => {
+  it('no point goes in where only whole numbers count', async () => {
     const { user, onChange, box } = setup();
+    await user.type(box, '2.5');
+    expect(box.value).toBe('25');
+    await user.tab();
+    expect(onChange).toHaveBeenLastCalledWith(25);
+  });
+
+  it('a point at the end, in a field with decimals: "12." is 12', async () => {
+    const { user, onChange, box } = setup(0.5);
     await user.type(box, '12.');
     expect(box.value).toBe('12.');
     expect(box).not.toHaveAttribute('aria-invalid', 'true');

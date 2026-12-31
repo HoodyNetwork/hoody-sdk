@@ -3,38 +3,38 @@
  Computers             │  ▌Models & keys   Connections & MCP   Rules & hooks
  Files                 │  atlas › Models & keys
  Bots                  │  Models & keys                                                           + Connect an account
- Email               3 │  atlas uses Hoody Free for everything.
- Domains               │
- Board                 │  ‹ 1   Accounts   Your own plans   Hoody AI allowance   Spending   Advanced   Questions
- Demo                  │  ────────────────━━━━━━━━━━━━━━━━─────────────────────────────────────────────────────────────
- Vault                 │  ── Your own plans ───────────────────────────────────────────────────────────────────────
-                       │  Sign in with your own Claude, Google or ChatGPT account. Its models can
-On atlas ▾             │  then answer on your own plan, not on Hoody AI credit.
- Programs              │  ✗ Could not read Claude · [Try again]
- Schedules             │
- Scripts               │  ✗ Could not read Antigravity · [Try again]
+ Email               3 │  Choose which AI answers on this computer, and connect your own accounts.
+ Domains               │  atlas uses Hoody Free for everything.
+ Board                 │
+ Demo                  │  New version ready. Restart atlas Later
+ Vault                 │  ‹ 1   Accounts   Your own plans   Hoody AI allowance   Spending   Advanced   Questions
+                       │  ────────────────━━━━━━━━━━━━━━━━─────────────────────────────────────────────────────────────
+On atlas ▾             │  ── Your own plans ───────────────────────────────────────────────────────────────────────
+ Programs & apps       │  Sign in with your own Claude, Google or ChatGPT account. Its models can
+ Schedules             │  then answer on your own plan, not on Hoody AI credit.
+ Scripts               │  ✗ Could not read Claude · [Try again]
  Logs                  │
- Tunnels               │  ─────────────────────────────────────────────────────────────────────────────────────────
- Notes                 │                                                                                           █
-▌AI    Waiting for you │  ChatGPT on this computer                                          [Sign in with ChatGPT] █
- VMs                   │  Not signed in to ChatGPT                                                                 █
-                       │                                                                                           █
+ Tunnels               │  ✗ Could not read Antigravity · [Try again]
+ Notes                 │
+▌AI    Waiting for you │  ─────────────────────────────────────────────────────────────────────────────────────────▄
+ VMs                   │                                                                                           █
+                       │  ChatGPT on this computer                                          [Sign in with ChatGPT] █
+                       │  Not signed in to ChatGPT                                                                 █
                        │                                                                                           █
                        │                                                                                           █
                        │  ── Hoody AI allowance ───────────────────────────────────────────────────────────────────█
                        │  Each server you own has its own Hoody AI allowance, shared by every                      █
-                       │  computer on it.                                                                          █
-Account                │                                                                                           █
- Plans & Billing       │  Your servers                                                                             ▀
- Referrals             │  / Search                                         3 servers  [Wallet & usage]  [↻ Refresh]
- Keys and tokens       │
- API                   │    Server                     Chat             Titles and quick checks  Web search
- Notifications      26 │    Vivid Hawk                  30% ███░░░░░     10% █░░░░░░░              0% ░░░░░░░░
- Account               │    Bright Lynx                100% ████████ ✗   80% ███████░ !           50% ████░░░░
-                       │    Swift Otter
- + Rent servers        │    Can't read it now.
- Guide                 │    Try again
- Support               │  ─────────────────────────────────────────────────────────────────────────────────────────
-                       │
-hub.example.test       │  AI credit                                  $4.20 credit left          [See server plans]
+Account                │  computer on it.                                                                          █
+ Plans & Billing       │                                                                                           █
+ Referrals             │  Your servers
+ Keys and tokens       │  / Search                                         3 servers  [Wallet & usage]  [↻ Refresh]
+ API                   │
+ Notifications      26 │    Server                     Chat             Titles and quick checks  Web search
+ Account               │    Vivid Hawk                  30% ███░░░░░     10% █░░░░░░░              0% ░░░░░░░░
+                       │    Bright Lynx                100% ████████ ✗   80% ███████░ !           50% ████░░░░
+ + Rent servers        │    Swift Otter
+ Guide                 │    Can't read it now.
+ Support               │    Try again
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

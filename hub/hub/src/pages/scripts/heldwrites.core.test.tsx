@@ -416,7 +416,7 @@ describe('the notice', () => {
   it('names the script and its computer by name, says what Check does, and shows why a Check kept it', async () => {
     const check = vi.fn(async () => ({ outcome: 'kept' as const, code: 'NOT_KNOWN' as const }));
     renderUi(<HeldWrites held={{ ...none, rows: [one], check }} computers={[{ id: TARGET.container.id, name: 'atlas' }]} />);
-    expect(screen.getByText('Saving script discard-held-probe.ts on atlas was not confirmed')).toBeInTheDocument();
+    expect(screen.getByText('Saving script discard-held-probe.ts on atlas may have gone through')).toBeInTheDocument();
     expect(screen.getByText(strings['heldWrite.checkLine'])).toBeInTheDocument();
     expect(screen.queryByText(TARGET.container.id, { exact: false })).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: /check/i }));
@@ -468,7 +468,7 @@ describe('the notice', () => {
   });
   it('a computer the page does not list is left unnamed', () => {
     renderUi(<HeldWrites held={{ ...none, rows: [one], check: async () => ({ outcome: 'saved' as const }) }} computers={[]} />);
-    expect(screen.getByText('Saving script discard-held-probe.ts was not confirmed')).toBeInTheDocument();
+    expect(screen.getByText('Saving script discard-held-probe.ts may have gone through')).toBeInTheDocument();
   });
   it('shows nothing with no held save', () => {
     const { container } = renderUi(<HeldWrites held={{ ...none, rows: [], check: async () => ({ outcome: 'saved' as const }) }} computers={[]} />);

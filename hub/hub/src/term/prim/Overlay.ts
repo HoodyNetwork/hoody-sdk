@@ -498,6 +498,17 @@ export function topKeySource(renderer: CliRenderer): unknown {
   return null;
 }
 
+/** The part of the screen the caller is drawn in: the page, a layer, or an entered surface (the Ask pane). `scope` is the same for
+ *  everything in it. `hasKeys`: the keys go there now: no layer stands over it, and an entered surface is entered. A scope's own
+ *  `active()` says so for the page only. */
+export function useKeyScope(): { scope: unknown; hasKeys: () => boolean } {
+  const { renderer, keyHandler } = useAppContext();
+  return useMemo(() => ({
+    scope: keyHandler as unknown,
+    hasKeys: () => renderer !== null && (topKeySource(renderer) ?? renderer.keyInput) === (keyHandler as unknown),
+  }), [renderer, keyHandler]);
+}
+
 /** A key handler that runs before any layer and the page (F6 into the toasts). Return true to take the key. */
 export function useGlobalKey(handler: (k: Key) => boolean): void {
   const stack = useStack();

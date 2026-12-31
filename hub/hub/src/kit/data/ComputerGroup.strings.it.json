@@ -1,0 +1,11 @@
+{
+  "start": "Avvia",
+  "restart": "Riavvia",
+  "update": "Aggiorna",
+  "away.off_one": "{{count}} computer non è in esecuzione",
+  "away.off_many": "{{count}} di computer non sono in esecuzione",
+  "away.off_other": "{{count}} computer non sono in esecuzione",
+  "away.mixed_one": "{{count}} computer non è pronto",
+  "away.mixed_many": "{{count}} di computer non sono pronti",
+  "away.mixed_other": "{{count}} computer non sono pronti"
+}

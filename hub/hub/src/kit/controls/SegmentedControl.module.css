@@ -2,7 +2,7 @@
    track's less the inset (its frame and padding), so the two curves run together in every look (tokens.css corner
    roles): square in the default look, whose 2 px track corner is smaller than the inset. */
 .track {
-  --segment-inner-r: max(0px, var(--r-2) - var(--bw) - var(--tog-pad));
+  --segment-inner-r: max(0px, var(--tog-radius) - var(--bw) - var(--tog-pad));
 
   display: inline-flex;
   align-items: center;
@@ -11,7 +11,7 @@
   padding-inline: var(--tog-pad);
   gap: var(--sp-half);
   border: var(--bw) solid var(--hx-tog-line);
-  border-radius: var(--r-2);
+  border-radius: var(--tog-radius);
   background: var(--hx-tog-track);
   vertical-align: middle;
 }
@@ -72,6 +72,29 @@
 .segment[data-hovered]:not([data-disabled]),
 .segment[data-pressed]:not([data-disabled]) {
   color: var(--hx-tog-ink);
+}
+
+/* A track that measures nothing (neither full nor fit="content") has no Select to turn into. Its options keep their
+   whole words: one that has no room left on the line goes to the next, and one longer than the whole track takes more
+   lines. The track itself gives way only to its container (max-width), never to what stands beside it, so a row wraps
+   the whole control before the control breaks its own line. */
+.track:not(.full, .content, .folder, .underline, .pricing) {
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+.track:not(.full, .content, .folder, .underline, .pricing) > .segment {
+  flex: none;
+  max-inline-size: 100%;
+  height: auto;
+  min-block-size: var(--tb-ctl-h);
+}
+
+.track:not(.full, .content, .folder, .underline, .pricing) > .segment > .label {
+  min-inline-size: 0;
+  overflow-wrap: break-word;
+  line-height: var(--lh-snug);
+  white-space: normal;
 }
 
 /* An icon-only option: a square the option's height, its icon centred. With a count it grows by the count. */
@@ -229,6 +252,7 @@
   padding: 0;
   gap: 0;
   border: 0;
+  border-radius: var(--tog-flush-radius);
   box-shadow: inset 0 0 0 var(--bw) var(--hx-tog-line);
 }
 
@@ -239,23 +263,28 @@
   line-height: var(--lh-box-body);
 }
 
+/* Its signs are squares of the bar's height, like the icon buttons beside them. */
+.folder .iconSegment:not(:has(.count)) {
+  width: max(var(--tb-ctl-h), var(--touch-min));
+}
+
 /* A folder's options reach the track's edges. Between options a corner is the thumb's, as in every other variant
    (square in the default look), so a chosen option is never square inside a round track; the first and the last take the
    track's own corner at its ends, so their fill and frame never paint past it. By the neighbouring OPTION, not the next
    element: a disabled option with a reason renders its hidden reason beside it. */
 .folder .segment:not(.segment ~ .segment) {
-  border-start-start-radius: var(--r-2);
-  border-end-start-radius: var(--r-2);
+  border-start-start-radius: var(--tog-flush-radius);
+  border-end-start-radius: var(--tog-flush-radius);
 }
 
 .folder .segment:not(:has(~ .segment)) {
-  border-start-end-radius: var(--r-2);
-  border-end-end-radius: var(--r-2);
+  border-start-end-radius: var(--tog-flush-radius);
+  border-end-end-radius: var(--tog-flush-radius);
 }
 
 /* A presentation switch shares the toolbar's control line. Its press ends at the tray edge. */
 .folder .segment[data-selected]:not([data-focus-visible]) {
-  box-shadow: inset 0 calc(-1 * var(--bw-2)) 0 var(--hx-selected-bar);
+  box-shadow: inset 0 calc(-1 * var(--tog-bar)) 0 var(--hx-selected-bar), var(--sh-tog);
 }
 
 .folder .segment[data-focus-visible] {
@@ -403,6 +432,21 @@
   box-shadow: inset 0 calc(-1 * var(--bw-2)) 0 var(--hx-selected-bar), var(--focus-ring-inset);
 }
 
+[data-hx-look='studio'] .segment[data-selected] {
+  font-weight: var(--btn-weight);
+}
+
+[data-hx-look='studio'] .underline .segment[data-selected] {
+  padding-block-end: 0;
+  border-block-end: var(--bw-2) solid currentcolor;
+  box-shadow: none;
+  font-weight: var(--fw-medium);
+}
+
+[data-hx-look='studio'] .underline .segment[data-selected][data-focus-visible] {
+  box-shadow: var(--focus-ring-inset);
+}
+
 /* The count: a small chip after the label, ink-filled on the chosen option. */
 .underline .count {
   display: inline-flex;
@@ -460,6 +504,10 @@
   color: var(--hx-tag-ok-ink);
 }
 
+:root[data-hx-skin] .pricing .badge {
+  border-radius: var(--r-chip);
+}
+
 .pricing .segment[data-selected] .badge {
   color: var(--hx-tag-ok-ink);
 }
@@ -502,24 +550,29 @@
   }
 }
 
-/* Content-sized counted sets have no select fallback. Tighten the gaps before
-   shortening any labels. Keep the touch floor and allow whole words to wrap. */
+/* Content-sized counted sets have no select fallback. Tighten the gaps first. An option is at least as wide as its
+   longest word and at most as wide as its text: names take a second line between words, never inside one, and an
+   option goes to the next line only when the words have no room beside each other. Keep the touch floor. */
 @container content (width < 600px) {
   .track:not(.full, .content, .underline):has(.count) {
     --tog-gap: var(--sp-1);
     --seg-pad-inline: var(--sp-1);
 
+    flex-flow: row wrap;
+    flex-shrink: 1;
     align-items: stretch;
   }
 
   .track:not(.full, .content, .underline):has(.count) .segment {
+    flex: 1 1 min-content;
+    max-inline-size: max-content;
     height: auto;
     min-block-size: var(--tb-ctl-h);
     font-size: var(--fs-sm);
   }
 
   .track:not(.full, .content, .underline):has(.count) .label {
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
     white-space: normal;
     line-height: var(--lh-snug);
   }

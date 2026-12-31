@@ -20,6 +20,7 @@ import {
   autoReviewAttempts as reviewStore, checkAutoReview, checkHelpers, helpersAttempts as helpersStore, readTicket, reviewRefusalKey, sendAutoReview, sendHelpers,
   type AutoReviewAttempt, type AutoReviewAttempts, type HelpersAttempt, type HelpersAttempts,
 } from './reviewAttempts';
+import { useComputerName } from '../useComputerName';
 import menuStrings from './ConvMenu.strings.en.json';
 import strings from './ChatSettings.strings.en.json';
 
@@ -73,6 +74,7 @@ export function ChatSettings({ target, session, realm, source, reviewApi, helper
 function ChatSettingsOf({ target, session, realm, source, reviewApi, helpersApi, reviewAttempts = reviewStore, helpersAttempts = helpersStore }: ChatSettingsProps) {
   const t = useStrings(strings);
   const tm = useStrings(menuStrings);
+  const computerName = useComputerName(target.container.id);
   useSyncExternalStore(reviewAttempts.subscribe, reviewAttempts.version, reviewAttempts.version);
   useSyncExternalStore(helpersAttempts.subscribe, helpersAttempts.version, helpersAttempts.version);
   useSyncExternalStore(source.subscribe, source.snapshot, source.snapshot);
@@ -336,7 +338,7 @@ function ChatSettingsOf({ target, session, realm, source, reviewApi, helpersApi,
       : rv.refusal === 'auto_review_refused_no_model' ? tm('review.err.noModel')
         : rv.refusal === 'auto_review_refused_lead' ? tm('review.err.lead')
           : rv.refusal === 'auto_review_refused_reviewer' ? tm('review.err.reviewer') : tm('review.err.other');
-  const srcLine = rv.source === 'settings' ? tm(own?.enabled === true ? 'autoReview.src.settings.chatOn' : 'autoReview.src.settings')
+  const srcLine = rv.source === 'settings' ? tm(own?.enabled === true ? 'autoReview.src.settings.chatOn' : 'autoReview.src.settings', { computer: computerName })
     : rv.source === 'session' ? tm(rv.enabled ? 'autoReview.src.session.on' : 'autoReview.src.session.off')
       : rv.source === 'agent' ? tm(rv.enabled ? 'autoReview.src.agent.on' : 'autoReview.src.agent.off') : tm('autoReview.src.default');
   const unsetNow = (value: string) => ({ value: '', label: t('cs.unsetNow', { value }) });
@@ -359,13 +361,13 @@ function ChatSettingsOf({ target, session, realm, source, reviewApi, helpersApi,
           onChange={(v) => editR({ enabled: v })}
           isDisabled={rLocked || (!rv.allowed && !baseOn)}
         />
-        <Select<string> label={t('review.rounds')} options={roundOptions} value={rounds} onChange={(v) => editR({ rounds: v })} isDisabled={rLocked} />
-        <Select<string> label={t('review.severity')} options={sevOptions} value={severity} onChange={(v) => editR({ severity: v })} isDisabled={rLocked} />
-        <Select<string> label={t('review.verify')} options={verifyOptions} value={verify} onChange={(v) => editR({ verify: v })} isDisabled={rLocked} />
         <Facts layout="spec" columns={1} items={[
           { label: t('review.cost'), value: capCost(rv.maxCostUsd) },
           { label: t('review.time'), value: t('review.time.value', { n: String(Math.round(rv.maxWallMs / 60000)) }) },
         ]} />
+        <Select<string> label={t('review.rounds')} options={roundOptions} value={rounds} onChange={(v) => editR({ rounds: v })} isDisabled={rLocked} />
+        <Select<string> label={t('review.severity')} options={sevOptions} value={severity} onChange={(v) => editR({ severity: v })} isDisabled={rLocked} />
+        <Select<string> label={t('review.verify')} options={verifyOptions} value={verify} onChange={(v) => editR({ verify: v })} isDisabled={rLocked} />
         {rChanged ? <Band tone="warn" size="table" /* noDetails: nothing was sent; the fresh settings are shown */>{t('cs.changed')}</Band> : null}
         <Button size="sm" variant="secondary" busy={prep === 'review'} isDisabled={rLocked || !rDirty} onPress={() => void saveReview()}>{t('cs.save')}</Button>
         {outcomeOf(rHeld, rShown, 'review')}

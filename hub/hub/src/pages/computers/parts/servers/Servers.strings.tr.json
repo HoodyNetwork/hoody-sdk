@@ -26,5 +26,5 @@
   "items_other": "{{count}} kayıt",
   "more_one": "ve {{count}} tane daha",
   "more_other": "ve {{count}} tane daha",
-  "peak": "{{lane}} · %{{pct}}"
+  "peak": "{{lane}} · %{{pct}} kullanılıyor"
 }

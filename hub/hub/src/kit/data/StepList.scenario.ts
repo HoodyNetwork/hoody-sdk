@@ -33,10 +33,10 @@ export default scenarios('StepList', StepList, {
       },
     },
     {
-      name: 'a place that can be opened shows its link',
+      name: 'a place that can be opened keeps its link and copies the whole address on Enter',
       props: { label: 'Steps', groups: [{ where: 'In Telegram', open: { label: 'Open @BotFather', url: 'https://t.me/BotFather' }, items: [{ text: 'Send the command' }] }] },
-      steps: [],
-      expect: { nodes: [{ target: { role: 'link', name: /Open @BotFather/ } }] },
+      steps: [{ press: { role: 'button', name: 'Copy link' } }],
+      expect: { copied: ['https://t.me/BotFather'], opened: 0, nodes: [{ target: { role: 'link', name: /Open @BotFather/ } }] },
     },
     {
       name: 'a row\'s control is whole and presses itself, once',

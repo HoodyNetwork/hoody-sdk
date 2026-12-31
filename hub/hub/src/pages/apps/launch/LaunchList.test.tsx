@@ -1,17 +1,23 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { screen, userEvent, waitFor, within, renderPage as renderAny } from '@app/testing';
+import { onMany } from './renderMany';
+
+const renderPage = onMany(renderAny);
 import { ops } from '../parts/ops';
 import strings from '../strings.en.json';
 import { harness } from './harness';
+import run from './run/strings.en.json';
+
+/** What a press on a row leaves in the window: the app in the button, ready to open. */
+const openName = (name: string) => run['run.openName'].replace('{{name}}', name);
 
 async function launcher() {
   await renderPage(harness, { path: '/apps?launch=1' });
-  const panel = await screen.findByRole('dialog', { name: strings['launch.title'] });
+  const panel = await screen.findByRole('dialog', { name: run['run.title'] });
+  await userEvent.click(await within(panel).findByRole('button', { name: run['run.all'] }));
   const catalog = await within(panel).findByRole('table', { name: strings['tab.find'] });
   const row = await within(catalog).findByRole('row', { name: /htop/ });
-  const primary = () => within(panel).queryByRole('button', { name: strings['pick.open'] });
-  expect(primary()).toBeNull();
-  return { panel, catalog, row, primary };
+  return { panel, catalog, row };
 }
 
 describe('Launcher list', () => {
@@ -56,52 +62,36 @@ describe('Launcher list', () => {
     expect(within(ready).queryByText(strings['src.catalogue'])).toBeNull();
   });
 
-  it('moves one choice across groups and clears it when the chosen group folds', async () => {
-    const { panel, catalog, row, primary } = await launcher();
-    const agent = within(panel).getByRole('row', { name: /Claude Code/ });
-    agent.focus();
-    await userEvent.keyboard(' ');
-    expect(agent).toHaveAttribute('aria-selected', 'true');
-    row.focus();
-    await userEvent.keyboard(' ');
-    expect(row).toHaveAttribute('aria-selected', 'true');
-    expect(agent).not.toHaveAttribute('aria-selected', 'true');
-    expect(primary()).not.toBeNull();
-    expect(primary()).not.toHaveAttribute('aria-disabled');
+  it('a folded group hides its apps and chooses nothing', async () => {
+    const { panel, catalog } = await launcher();
     await userEvent.click(within(catalog).getByRole('button', { name: /System monitors/ }));
-    await waitFor(() => expect(primary()).toBeNull());
-    expect(within(catalog).queryByRole('row', { name: /htop/ })).toBeNull();
+    await waitFor(() => expect(within(catalog).queryByRole('row', { name: /htop/ })).toBeNull());
+    expect(within(panel).queryByRole('button', { name: openName('htop') })).toBeNull();
     expect(ops.get().launches).toHaveLength(0);
   });
 
-  it('keeps the recovery menu independent of the choice', async () => {
-    const { panel, row } = await launcher();
-    row.focus();
-    await userEvent.keyboard(' ');
+  it('keeps the recovery menu of an app opened before', async () => {
+    const { panel } = await launcher();
     const held = within(panel).getByRole('row', { name: /sqlite-web/ });
     held.focus();
     await userEvent.keyboard('.');
     expect(await screen.findByRole('menuitem', { name: strings['act.check'] })).toBeInTheDocument();
     await userEvent.keyboard('{Escape}');
-    expect(row).toHaveAttribute('aria-selected', 'true');
     expect(ops.get().launches).toHaveLength(0);
   });
 
-  it.each(['a press', 'Enter', 'double click', 'Space, then Open app'])('starts the chosen app once with %s', async (gesture) => {
-    const { row, primary } = await launcher();
-    if (gesture === 'a press') {
-      await userEvent.click(row);
-    } else if (gesture === 'Enter') {
+  it.each(['a press', 'Enter', 'double click'])('%s on a row only chooses the app; the button opens it, once', async (gesture) => {
+    const { panel, row } = await launcher();
+    if (gesture === 'a press') await userEvent.click(row);
+    else if (gesture === 'Enter') {
       row.focus();
       await userEvent.keyboard('{Enter}');
-    } else if (gesture === 'double click') {
-      await userEvent.dblClick(row);
-    } else {
-      row.focus();
-      await userEvent.keyboard(' ');
-      expect(ops.get().launches).toHaveLength(0);
-      await userEvent.click(primary()!);
-    }
+    } else await userEvent.dblClick(row);
+    const open = await within(panel).findByRole('button', { name: openName('htop') });
+    // The list is gone, the app is chosen, and nothing was sent yet.
+    expect(within(panel).queryByRole('table', { name: strings['tab.find'] })).toBeNull();
+    expect(ops.get().launches).toHaveLength(0);
+    await userEvent.click(open);
     await waitFor(() => expect(ops.get().launches.map((app) => app.app)).toEqual(['htop']));
   });
 });

@@ -1,0 +1,7 @@
+{
+  "tip": "Dica: o SSH é opcional. Você também pode usar o terminal e o agente aqui mesmo no Hub.",
+  "terminal": "Abrir terminal",
+  "ask": "Perguntar ao agente",
+  "own": "Conecte-se pelo seu próprio cliente SSH.",
+  "one": "{{name}} aceita uma chave, e cada chave só vale para um computador."
+}

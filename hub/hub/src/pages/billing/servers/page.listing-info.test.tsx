@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 // eslint-disable-next-line no-restricted-imports -- a test harness for the inspector alone, not page code
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import type { ReactElement } from 'react';
-import { act, render, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { act, render, renderPage, screen, within } from '@app/testing';
 import { listingOf } from './data';
 import page from '../page';
 import { Detail } from './parts/Detail';
@@ -111,7 +111,7 @@ const STOCK_FIELDS: Record<string, { shows: string } | { reason: string }> = {
   'specs.disks.total_gb': { shows: '67.84 TB' },
   'specs.disks.summary': { reason: 'the API\'s own wording of the disk groups, shown instead only when the row lists no groups' },
   'specs.network.bandwidth_mbps': { shows: '10 Gbit/s' },
-  'specs.network.bandwidth_formatted': { reason: 'the same bandwidth, worded by the page' },
+  'specs.network.bandwidth_formatted': { reason: 'the same bandwidth, in words' },
   'specs.network.traffic_tb': { reason: 'null here: unlimited traffic shows instead' },
   'specs.network.traffic_unlimited': { shows: W['value.unlimited'] },
   'specs.additional.ipv4_count': { shows: '2' },
@@ -188,34 +188,13 @@ describe('every listing field', () => {
   });
 });
 
-describe('disk and RAM kinds on the row and in the inspector', () => {
-  const rowOf = async (name: string) => {
-    const table = await screen.findByRole('table', { name: strings['tab.listings'] }, { timeout: 20000 });
-    await waitFor(() => expect(within(table).getByText(name)).toBeInTheDocument(), { timeout: 10000 });
-    const listToggle = screen.queryByRole('radio', { name: 'List' });
-    if (listToggle && listToggle.getAttribute('aria-checked') !== 'true') await userEvent.click(listToggle);
-    return within(table).getByText(name).closest('tr') as HTMLElement;
-  };
-
-  it('each disk group\'s kind and the RAM type show on the row, sizes from 1000 GB in TB', async () => {
-    await renderPage(page, { path: '/billing?view=servers' });
-    const tokyo = await rowOf('AMD EPYC 7502P'); // l03
-    expect(within(tokyo).getByText('2 × 1.92 TB NVMe + 2 × 8 TB HDD')).toBeInTheDocument();
-    expect(within(tokyo).getByText('256 GB DDR4 ECC')).toBeInTheDocument();
-    const fra = await rowOf('AMD Ryzen 9 5950X'); // l01
-    expect(within(fra).getByText('2 × 512 GB NVMe')).toBeInTheDocument();
-    expect(within(fra).getByText('128 GB DDR4 ECC')).toBeInTheDocument();
-  });
-
-  it('the inspector of a mixed-disk listing lists each group with its kind, next to the order summary', async () => {
+describe('disk and RAM kinds of an opened machine', () => {
+  // The rows themselves, however long their disks: lineup/rent-list.test.tsx.
+  it('a machine with mixed disks lists each group with its kind, and the type and speed of its RAM', async () => {
     await renderPage(page, { path: '/billing?view=servers&sel=l03' });
-    expect(await screen.findByText('2 × 1.92 TB NVMe (PCIe)')).toBeInTheDocument();
-    expect(screen.getByText('2 × 8 TB HDD (SATA, Toshiba MG08)')).toBeInTheDocument();
-    expect(screen.getByText('DDR4 ECC')).toBeInTheDocument();
-    expect(screen.getByText('2,933 MHz')).toBeInTheDocument();
-    // The total is the summary's Storage box, said once.
-    expect(screen.getAllByText('19.84 TB')).toHaveLength(1);
-    expect(screen.getByText(strings['buy.total'])).toBeInTheDocument();
+    await screen.findByText('2 × 1.92 TB NVMe (PCIe)', undefined, { timeout: 20000 });
+    const machine = document.getElementById('row-machine:l03')!;
+    for (const part of ['2 × 8 TB HDD (SATA, Toshiba MG08)', '256 GB', 'DDR4 ECC', '2,933 MHz']) expect(machine).toHaveTextContent(part);
   });
 });
 
@@ -268,9 +247,11 @@ describe('the summary and the detail say each thing once, in full', () => {
     expect(stat(l, strings['stat.storage'])).toMatchObject({ value: '1\u00a0TB', detail: '2 × 500\u00a0GB NVMe' });
   });
 
-  it('traffic: the detail row is "Monthly traffic"; the summary groups a large number', () => {
-    expect(rowsOf(stock({ network: { traffic_tb: 20 } })).find((r) => r.value === '20\u00a0TB')?.label).toBe(W['fact.traffic']);
-    expect(stat(stock({ network: { bandwidth_mbps: 1000, traffic_tb: 1000 } }), strings['stat.bandwidth'])?.detail).toBe('1,000\u00a0TB traffic a month');
+  it('traffic: the detail row is "Monthly traffic", a large number grouped; the speed has a row of its own, no box', () => {
+    const l = stock({ network: { bandwidth_mbps: 1000, traffic_tb: 1000 } });
+    expect(rowsOf(l).find((r) => r.value === '1,000\u00a0TB')?.label).toBe(W['fact.traffic']);
+    expect(rowsOf(l).find((r) => r.value === '1\u00a0Gbit/s')?.label).toBe(W['fact.bandwidth']);
+    expect(stat(l, strings['stat.bandwidth'])).toBeUndefined();
   });
 
   it('search finds a stock listing by its top-level model when the hardware model is the one shown', () => {
@@ -321,7 +302,7 @@ describe('the summary and the detail say each thing once, in full', () => {
   });
 
   it('an odd number of summary boxes is drawn one per row on a narrow panel, never with an empty half', async () => {
-    // An offer with no bandwidth: CPU, Memory, Storage.
+    // CPU, Memory, Storage.
     const l = listingOf('offer', { id: 'o9', name: 'O', cpu_model: 'AMD EPYC 7443P', cpu_cores: 24, ram_gb: 256, disks: [{ count: 2, capacity_gb: 3840, type: 'ssd' }], pricing_rules: { '30': 14900 }, setup_fee_cents: 0 }, 0);
     expect(summaryStats(t, l)).toHaveLength(3);
     await mount(() => <Detail listing={l} term={l.terms[0] ?? null} onDays={() => {}} />);

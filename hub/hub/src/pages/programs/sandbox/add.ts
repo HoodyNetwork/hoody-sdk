@@ -178,7 +178,7 @@ export type AddOutcome =
 const SAVED_THEN = /^program (\d+) (?:saved but NOT applied|persisted but its configuration was NOT applied)/;
 const QUICK = /^quick_[0-9]{1,20}_[0-9]{1,10}$/;
 
-/** What a keep adds to its body (Advanced, sandbox), and the environment rows whose values are never shown. */
+/** What the form adds to the body (a keep: Advanced, sandbox; a run once: folder and variables), and the environment rows whose values are never shown. */
 export interface AddExtra {
   body: Record<string, unknown>;
   env: readonly EnvRow[];
@@ -219,7 +219,7 @@ export async function sendAdd(form: AddForm, target: Target, extra: AddExtra = N
   };
   try {
     if (mode === 'keep') take(await api(routes.add, { index: IDX, target, ctx, recovers: true, body: { ...addBody({ ...form, name }), ...extra.body } }));
-    else take(await api(routes.quickStart, { index: IDX, target, ctx, recovers: true, body: onceBody({ ...form, name }) }));
+    else take(await api(routes.quickStart, { index: IDX, target, ctx, recovers: true, body: { ...onceBody({ ...form, name }), ...extra.body } }));
   } catch (err) {
     const e = err as HubError;
     const o = outcomeOf(e, true);
@@ -234,7 +234,7 @@ export async function sendAdd(form: AddForm, target: Target, extra: AddExtra = N
     }
     const raw = rawText(e);
     const status = e?.status;
-    const said = shownText(raw ?? '', daemonText(e), mode === 'keep' ? extra.env : []);
+    const said = shownText(raw ?? '', daemonText(e), extra.env);
     const text = said ?? '';
     const withheld = said === null ? { withheld: true } : {};
     if (status === 413) {

@@ -22,7 +22,14 @@ const SLOW = { timeout: 20_000 };
 const say = (key: keyof typeof strings, vars: Record<string, string>) => Object.entries(vars).reduce((s, [k, v]) => s.replaceAll(`{{${k}}}`, v), strings[key] as string);
 const starts = (text: string) => new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`);
 const open = (state: string, path: string, rules: unknown[] = []) => renderPage(page, { path, state, rules: rules as never });
-const drawer = (name: string) => screen.findByRole('dialog', { name: starts(name) }, SLOW);
+/** A window by its title; the window of one address by the address it shows first. */
+const drawer = (name: string) => name.endsWith('.hoody.link')
+  ? waitFor(() => {
+    const d = screen.getByRole('dialog', { name: strings['edit.title'] });
+    expect(d).toHaveTextContent(`https://${name}/`);
+    return d;
+  }, SLOW)
+  : screen.findByRole('dialog', { name: starts(name) }, SLOW);
 /** What the browser keeps of the changes under this lock: every one counts against what one account may have waiting. */
 const stored = (lock: string) => (JSON.parse(localStorage.getItem('hub.v3.changes') ?? '[]') as unknown[]).filter((r) => JSON.stringify(r).includes(lock));
 /** Two presses before the page drew the first one. */
@@ -46,7 +53,7 @@ describe('a create that is lost', () => {
     const { form, go, label } = await filled([reply(routes.create, answers.pending5xx(502), { when: () => (tries += 1) < 4 })]);
     const user = userEvent.setup();
     await user.click(go);
-    const text = say('held.add', { host: `${label}.link.example` });
+    const text = say('held.add', { host: `${label}.hoody.link` });
     for (const n of [1, 2, 3]) {
       if (n > 1) await user.click(await again(form));
       await waitFor(() => {
@@ -56,7 +63,7 @@ describe('a create that is lost', () => {
       }, SLOW);
     }
     await user.click(await again(form));
-    await drawer(`${label}.link.example`);
+    await drawer(`${label}.hoody.link`);
     expect(screen.queryByText(text)).toBeNull();
     expect(stored('addresses.add')).toHaveLength(0);
   });
@@ -64,7 +71,7 @@ describe('a create that is lost', () => {
     let tries = 0;
     let found: string | null = null;
     const list = () => found === null ? answers.pending5xx(503) : answers.ok({ statusCode: 200, data: { next_cursor: null, addresses: [{
-      id: `ad_${'9'.repeat(24)}`, url: `https://${found}.link.example/`, domain: 'link.example', label: found, state: 'live', state_reason: null, frozen_reason: null, enabled: true, dns: 'ready',
+      id: `ad_${'9'.repeat(24)}`, url: `https://${found}.hoody.link/`, domain: 'hoody.link', label: found, state: 'live', state_reason: null, frozen_reason: null, enabled: true, dns: 'ready',
       target: { protocol: 'http', port: 3000 }, computer_id: fixtureWorld.computer('atlas').id, project_id: null, move: null, created_at: '2026-12-22T18:00:00.000Z', changed_at: '2026-12-22T18:00:00.000Z',
     }] } });
     const { form, go, label } = await filled([reply(routes.create, answers.pending5xx(502), { when: () => { tries += 1; return true; } }), reply(routes.list, list)]);
@@ -107,16 +114,16 @@ describe('a create that is lost', () => {
 it('lost changes of two addresses are two notices', async () => {
   await open('addressesHeld', '/domains/addresses');
   const user = userEvent.setup();
-  for (const name of ['corner-bakery', 'signup-form']) {
-    const row = (await screen.findByText(`${name}.link.example`, undefined, SLOW)).closest('tr') as HTMLElement;
+  for (const name of ['release-notes', 'signup-form']) {
+    const row = (await screen.findByText(`${name}.hoody.link`, undefined, SLOW)).closest('tr') as HTMLElement;
     await user.click(within(row).getByRole('button', { name: /Row actions/ }));
     // It opens a question, so the menu writes dots after its name.
     await user.click(await within(await screen.findByRole('menu', undefined, SLOW)).findByRole('menuitem', { name: starts(strings['act.off']) }, SLOW));
     await user.click(within(await screen.findByRole('alertdialog', undefined, SLOW)).getByRole('button', { name: strings['act.off'] }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull(), SLOW);
-    expect(await screen.findByText(say('held.set', { host: `${name}.link.example` }), undefined, SLOW)).toBeTruthy();
+    expect(await screen.findByText(say('held.set', { host: `${name}.hoody.link` }), undefined, SLOW)).toBeTruthy();
   }
-  for (const name of ['corner-bakery', 'signup-form']) expect(screen.getByText(say('held.set', { host: `${name}.link.example` }))).toBeTruthy();
+  for (const name of ['release-notes', 'signup-form']) expect(screen.getByText(say('held.set', { host: `${name}.hoody.link` }))).toBeTruthy();
 });
 
 describe('two presses in one moment', () => {
@@ -137,9 +144,9 @@ describe('two presses in one moment', () => {
     let answer = () => {};
     const held = new Promise<void>((r) => { answer = r; });
     let sent = 0;
-    await open('addresses', '/domains/addresses?address=corner-bakery.link.example', [reply(routes.remove, async () => { sent += 1; await held; return answers.ok({ statusCode: 200, data: {} }); })]);
-    await userEvent.click(within(await drawer('corner-bakery.link.example')).getByRole('button', { name: strings['act.delete'] }));
-    const q = await screen.findByRole('alertdialog', { name: say('delete.title', { host: 'corner-bakery.link.example' }) }, SLOW);
+    await open('addresses', '/domains/addresses?address=release-notes.hoody.link', [reply(routes.remove, async () => { sent += 1; await held; return answers.ok({ statusCode: 200, data: {} }); })]);
+    await userEvent.click(within(await drawer('release-notes.hoody.link')).getByRole('button', { name: strings['act.delete'] }));
+    const q = await screen.findByRole('alertdialog', { name: say('delete.title', { host: 'release-notes.hoody.link' }) }, SLOW);
     twice(within(q).getByRole('button', { name: strings['act.delete'] }));
     await waitFor(() => expect(sent).toBe(1), SLOW);
     await act(() => new Promise((r) => { setTimeout(r, 300); }));
@@ -153,11 +160,11 @@ describe('two presses in one moment', () => {
 
 it('a lost delete is proved also when the list is too long to be read to its end', async () => {
   const row = (n: number) => ({
-    id: `ad_${n.toString(16).padStart(24, '0')}`, url: `https://shop-number-${n}.link.example/`, domain: 'link.example', label: `shop-number-${n}`, state: 'live', state_reason: null, frozen_reason: null, enabled: true,
+    id: `ad_${n.toString(16).padStart(24, '0')}`, url: `https://shop-number-${n}.hoody.link/`, domain: 'hoody.link', label: `shop-number-${n}`, state: 'live', state_reason: null, frozen_reason: null, enabled: true,
     dns: 'ready', target: { protocol: 'http', port: 3000 }, computer_id: fixtureWorld.computer('atlas').id, project_id: null, move: null, created_at: '2026-12-22T18:00:00.000Z', changed_at: '2026-12-22T18:00:00.000Z',
   });
   let rows = Array.from({ length: PAGES_MAX * 100 + 2 }, (_, n) => row(n + 1));
-  await open('addresses', '/domains/addresses?address=shop-number-1.link.example', [
+  await open('addresses', '/domains/addresses?address=shop-number-1.hoody.link', [
     // The cursor names the last row before it, so a page starts elsewhere once one of the rows before it is gone.
     reply(routes.list, (req) => {
       const from = req.query.cursor ? rows.findIndex((r) => r.id === req.query.cursor) + 1 : 0;
@@ -171,12 +178,12 @@ it('a lost delete is proved also when the list is too long to be read to its end
     reply(routes.remove, () => { rows = rows.slice(1); return answers.pending5xx(502); }),
   ]);
   const user = userEvent.setup();
-  await user.click(within(await drawer('shop-number-1.link.example')).getByRole('button', { name: strings['act.delete'] }));
+  await user.click(within(await drawer('shop-number-1.hoody.link')).getByRole('button', { name: strings['act.delete'] }));
   await user.click(within(await screen.findByRole('alertdialog', undefined, SLOW)).getByRole('button', { name: strings['act.delete'] }));
-  const edit = await drawer('shop-number-1.link.example');
-  await within(edit).findByText(say('held.remove', { host: 'shop-number-1.link.example' }), undefined, SLOW);
+  const edit = await drawer('shop-number-1.hoody.link');
+  await within(edit).findByText(say('held.remove', { host: 'shop-number-1.hoody.link' }), undefined, SLOW);
   await user.click(within(edit).getByRole('button', { name: 'Check again' }));
-  await waitFor(() => expect(screen.queryByText(say('held.remove', { host: 'shop-number-1.link.example' }))).toBeNull(), SLOW);
+  await waitFor(() => expect(screen.queryByText(say('held.remove', { host: 'shop-number-1.hoody.link' }))).toBeNull(), SLOW);
   expect(stored('addresses.change')).toHaveLength(0);
 });
 

@@ -1,7 +1,8 @@
 // The terminal Hub's words when a message is refused because the turn in its way waits for the person (409 turn_in_flight with
 // details.pending_gate), drawn by the chat's own view. The rules and the web: busyWaits.test.tsx.
-import { expect, test } from 'bun:test';
+import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { SessionView } from '@kit/agent/SessionView';
+import { installShared, SHARED_NAMES } from '../core/session';
 import { Box, FocusRoot } from '../term/prim';
 import { drawTest } from '../term/prim/testing';
 import type { AgentIO } from './data';
@@ -11,6 +12,10 @@ import { engineSource } from './source';
 import strings from './strings.en.json';
 
 const GATE = { type: 'question', question: 'Which port?', options: ['80', '443'], question_id: 3 };
+
+// Core reads who is signed in from the stored session: here nobody.
+beforeAll(() => installShared(Object.fromEntries([...SHARED_NAMES, 'readAccessToken'].map((n) => [n, () => null])) as unknown as Parameters<typeof installShared>[0]));
+afterAll(() => installShared(null));
 
 test.each([
   ['the refusal names the question', { details: { pending_gate: GATE } }, strings['ask.busyWaits'], strings['ask.busy']],

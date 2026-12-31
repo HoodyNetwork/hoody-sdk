@@ -9,7 +9,7 @@ import { GONE } from '../api';
 import { planDefaultOf, type PlanDefault } from '../planDefault';
 import { askedAtOf, useAiApi, useBundleSource, useComputer, usePageReads, type Query } from '../data';
 import {
-  accountsOf, agyOf, botList, cap, CAPS, checkerOf, claudeHead, claudeOf, defaults, helperBackend, guarded, headline, list, parseVersion, problemOf, realmOf, rows, t, usable,
+  accountsOf, agyOf, botList, cap, CAPS, checkerOf, claudeHead, claudeOf, defaults, helperBackend, guarded, headline, list, ownModelBots, parseVersion, problemOf, realmOf, rows, usable,
   type Account,
 } from '../logic';
 import type { Antigravity, Catalogue, ClaudeCode, Checker, Defaults, Model, Obj, Outcome, Settled } from '../types';
@@ -80,7 +80,8 @@ export interface AiModel {
   checker: Checker | null;
   checkerChoices: unknown;
   guarded: Record<string, number>;
-  summary: string | null;
+  /** What it uses now, with the words given for the computer in it. */
+  summary: ((computer: string) => string) | null;
   problem: ReturnType<typeof problemOf>;
   /** `version`: the read `caps` comes from (what the computer's agent can do); while it loads, `caps` is empty and says nothing. */
   loads: { catalogue: Load; defaults: Load; accounts: Load; claude: Load; checker: Load; bots: Load; version?: Load };
@@ -161,7 +162,6 @@ export function useAiModel(): AiModel {
     const antigravity = agySaid && agyHere !== null ? plan.signedInHere(agySaid) : agySaid;
     const checker = !here || r.jev.isPending ? null : checkerOf(settled(r.jev), { realm, realmSettings: cap(caps, CAPS.jevRealm) });
     const u = d ? usable(d, cat, claude, antigravity) : null;
-    const name = comp.data?.name ?? t('name.computer');
     const computer = comp.data ? { id: comp.data.id, name: comp.data.name } : null;
     const accounts = cat && shown ? accountsOf(models, shown.providers) : null;
     const failed = bundle.error instanceof providers.CatalogueFailed ? bundle.error.err : bundle.isError ? GONE : null;
@@ -188,7 +188,7 @@ export function useAiModel(): AiModel {
       checker,
       checkerChoices: r.jevModels.data ?? null,
       guarded: botRowsAll ? guarded(botRowsAll) : {},
-      summary: d && cat ? headline({ ...d, ...(claude ? { helperBackend: helperBackend(claude, antigravity) } : {}) }, models, name, claudeHead(claude) === 'unready', claudeHead(antigravity) === 'unready') : null,
+      summary: d && cat ? (computer) => headline({ ...d, ...(claude ? { helperBackend: helperBackend(claude, antigravity) } : {}) }, models, computer, claudeHead(claude) === 'unready', claudeHead(antigravity) === 'unready', ownModelBots(d, botRowsAll)) : null,
       problem: u && d ? problemOf(u, d, models) : null,
       loads: {
         catalogue: catLoad(),

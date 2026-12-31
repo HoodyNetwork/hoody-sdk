@@ -1,0 +1,18 @@
+{
+  "skills_zero": "لا مهارات",
+  "skills_one": "مهارة واحدة",
+  "skills_two": "مهارتان",
+  "skills_few": "{{count}} مهارات",
+  "skills_many": "{{count}} مهارة",
+  "skills_other": "{{count}} مهارة",
+  "skills.none": "لا شيء بعد",
+  "instructions.one": "نص واحد للجميع",
+  "memory.kept_zero": "المحفوظ: {{n}}",
+  "memory.kept_one": "المحفوظ: {{n}}",
+  "memory.kept_two": "المحفوظ: {{n}}",
+  "memory.kept_few": "المحفوظ: {{n}}",
+  "memory.kept_many": "المحفوظ: {{n}}",
+  "memory.kept_other": "المحفوظ: {{n}}",
+  "memory.none": "لا شيء بعد",
+  "memory.off": "معطّل"
+}

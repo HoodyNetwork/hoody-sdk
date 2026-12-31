@@ -7,6 +7,7 @@
 //   - In a list the places start in one column and the states in another, whatever the names and words beside them.
 import type * as Web from './ComputerRow';
 import { computerColor } from '@core';
+import { useComputerLight } from '../../shell/context';
 import { Box, Text } from '../../term/prim';
 import { StatusCell, statusCells } from '../../term/prim/StatusCell';
 import { cellWidth } from '../../term/prim/TableCells';
@@ -24,11 +25,12 @@ export const ComputerLetter: typeof Web.ComputerLetter = ({ name, color }) =>
   computerColor({ color: color ?? undefined }) ? <ComputerMark color={color} /> : <Monogram name={name} />;
 
 /** Terminal ComputerStatePill — a computer's state as its mark and its one word. */
-export const ComputerStatePill: typeof Web.ComputerStatePill = ({ state, columnLabels, fullWidth }) => {
-  const word = useComputerStateWord()(state);
+export const ComputerStatePill: typeof Web.ComputerStatePill = ({ state, id, columnLabels, fullWidth }) => {
+  const light = useComputerLight()(state, id);
+  const word = useComputerStateWord()(light);
   // As wide as the list's widest word, so the marks stand in one column where the pill ends a row.
-  return columnLabels?.length ? <StatusCell tone={COMPUTER_STATE_TONE[state]} dot word={word} width={stateCells(columnLabels)} /> :
-    <StatusPill tone={COMPUTER_STATE_TONE[state]} dot fullWidth={fullWidth}>{word}</StatusPill>;
+  return columnLabels?.length ? <StatusCell tone={COMPUTER_STATE_TONE[light]} dot word={word} width={stateCells(columnLabels)} /> :
+    <StatusPill tone={COMPUTER_STATE_TONE[light]} dot fullWidth={fullWidth}>{word}</StatusPill>;
 };
 
 /** The cells a state takes with the longest of these words. */
@@ -41,7 +43,7 @@ const flagCells = (c: Web.ComputerRowProps['computer']) => (c.flag ? 3 : 0);
 
 /** One computer on one line. `columns`: those of the list it stands in; the place then stands before the state, at the
  *  widest place's start, and not right after the name. */
-function Line({ computer: c, actions, columns }: Web.ComputerRowProps & { columns?: Columns }) {
+function Line({ computer: c, actions, columns, id }: Web.ComputerRowProps & { columns?: Columns; id?: string }) {
   return (
     <Box dir="row" gap={1} shrink={0}>
       <Box shrink={0}><ComputerLetter name={c.name} color={c.color} /></Box>
@@ -54,7 +56,7 @@ function Line({ computer: c, actions, columns }: Web.ComputerRowProps & { column
         </Box>
       ) : null}
       <Box dir="row" grow={columns ? 0 : 1} justify={columns ? 'start' : 'end'} shrink={0} gap={2} minWidth={columns?.state}>
-        <ComputerStatePill state={c.state} />
+        <ComputerStatePill state={c.state} id={id} />
         {actions}
       </Box>
     </Box>
@@ -74,7 +76,7 @@ export const ComputerRows: typeof Web.ComputerRows = ({ label, computers, among 
   return (
     <Box dir="column" shrink={0} sem={{ role: 'list', ...(label ? { name: label } : {}) }}>
       {computers.map(({ id, ...c }) => (
-        <Box key={id} dir="column" shrink={0} sem={{ role: 'listitem' }}><Line computer={c} columns={columns} /></Box>
+        <Box key={id} dir="column" shrink={0} sem={{ role: 'listitem' }}><Line id={id} computer={c} columns={columns} /></Box>
       ))}
     </Box>
   );

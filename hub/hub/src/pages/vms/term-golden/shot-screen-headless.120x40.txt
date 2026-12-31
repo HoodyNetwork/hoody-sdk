@@ -10,7 +10,7 @@
  Vault                 │    This VM has no screen. Turn it on in Settings
                        │    while the VM is stopped.
 On atlas ▾             │
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

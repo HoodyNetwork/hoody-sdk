@@ -7,9 +7,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { createBody } from '@ask/io';
 import { setRealm } from '@core/ctx';
-import { boot, R1, R2 } from '@core/test/env';
-import { ASK_MAX_TEXT, provideActiveConversations, type ActiveConversationProvider, type StartAt, type StartDoor, type StartOpts, type StartPhase, type StartState, type Starter } from '@kit';
+import { boot, onFetch, R1, R2 } from '@core/test/env';
+import { ASK_MAX_TEXT, interpolate, provideActiveConversations, type ActiveConversationProvider, type StartAt, type StartDoor, type StartOpts, type StartPhase, type StartState, type Starter, useDrawerParam } from '@kit';
+import sessionWords from '@kit/agent/SessionTab.strings.en.json';
 import { createCreateAttempts } from './createAttempts';
 import { parseWorkflows } from './logic';
 import { NewWorkflow, type NewWorkflowProps } from './New';
@@ -77,7 +79,7 @@ const toAsk = () => screen.getByRole('radio', { name: words('new.mode.ask') });
 const isOff = (b: HTMLElement) => b.hasAttribute('disabled') || b.getAttribute('aria-disabled') === 'true';
 const offWith = (why: string) => { expect(isOff(write())).toBe(true); expect(write()).toHaveAccessibleDescription(why); };
 
-beforeEach(() => { boot({ realm: R1 }); closed = 0; puts.length = 0; });
+beforeEach(() => { boot({ realm: R1 }); onFetch(() => ({ status: 404, body: {} })); closed = 0; puts.length = 0; });
 afterEach(() => { cleanup(); provideActiveConversations(null); });
 
 describe('the drawer opens on asking', () => {
@@ -132,14 +134,61 @@ describe('the drawer opens on asking', () => {
   });
 });
 
+function expectWorkflowBody(opts: StartOpts, model?: string) {
+  expect(createBody(R1, 'c1', { ...opts, helperGates: true })).toEqual({
+    realm: R1, computer: 'c1', agent: 'workflow-editor', tool_mode: 'standard', dir_scope: 'home',
+    approval: { mode: 'default' }, helper_gates: true, expected_binding: { realm: R1, computer: 'c1' },
+    ...(model ? { model } : {}),
+  });
+}
+
 describe('the press', () => {
-  it('is one start, exactly: the first message, workflow-editor, not strict, Off for this start, New workflow\'s, no model, and no PUT', async () => {
+  it('keeps a choice made while the default is being read', async () => {
+    const f = fakeStarter();
+    let finish!: () => void;
+    const waiting = new Promise<void>((resolve) => { finish = resolve; });
+    onFetch(async (c) => {
+      if (new URL(c.url, 'https://hub.test').pathname.endsWith('/agent/agents')) {
+        await waiting;
+        return { status: 200, body: { items: [{ name: 'general', is_configured_default: true, model: 'openai/gpt-5' }] } };
+      }
+      return { status: 404, body: {} };
+    });
+    await mount();
+    await userEvent.click(screen.getByRole('button', { name: new RegExp(`^${interpolate(sessionWords['st.computerDefault'], { computer: 'box' })}\\b.*Model$`) }));
+    await userEvent.click(await screen.findByRole('option', { name: /^Hoody Free\b/ }));
+    await act(async () => finish());
+    await userEvent.type(askBox(), 'run my tests');
+    await userEvent.click(write());
+    expectWorkflowBody(f.log.starts[0]!.opts, 'hoody-ai/hoody-free');
+  });
+  it.each(['openai/gpt-5', ''])('shows and sends the computer default %s', async (model) => {
+    const f = fakeStarter();
+    onFetch((c) => {
+      const path = new URL(c.url, 'https://hub.test').pathname;
+      if (path.endsWith('/agent/agents')) return { status: 200, body: { items: [{ name: 'general', is_configured_default: true, model }] } };
+      if (path.endsWith('/providers')) return { status: 200, body: { providers: [{ id: 'openai', prefix: 'openai/', status: { state: 'ready', via: 'stored_key', methods: ['api_key'] } }] } };
+      if (path.endsWith('/models')) return { status: 200, body: { models: [{ spec: 'openai/gpt-5', display_name: 'GPT Five' }] } };
+      return { status: 404, body: {} };
+    });
+    await mount();
+    expect(await screen.findByRole('button', { name: model ? /^GPT Five\b.*Model$/ : /^Hoody Free\b.*Model$/ })).toBeVisible();
+    await userEvent.type(askBox(), 'run my tests');
+    await userEvent.click(write());
+    expectWorkflowBody(f.log.starts[0]!.opts, model || 'hoody-ai/hoody-free');
+    expect(f.log.starts).toEqual([{ text: firstMessage('run my tests'), opts: {
+      agent: 'workflow-editor', model: model || 'hoody-ai/hoody-free', strict: false, askFirst: true, from: 'workflow',
+    } }]);
+  });
+  it('is one start, exactly: the first message, workflow-editor, not strict, Off for this start, New workflow\'s, no model on a failed read, and no PUT', async () => {
     const f = fakeStarter();
     await mount();
+    expect(screen.getByRole('button', { name: new RegExp(`^${interpolate(sessionWords['st.computerDefault'], { computer: 'box' })}\\b.*Model$`) })).toBeVisible();
+    expect(screen.queryByRole('button', { name: /^Thinking:/ })).toBeNull();
     await userEvent.type(askBox(), '  run my tests ');
     await userEvent.click(write());
     expect(f.log.starts).toEqual([{ text: firstMessage('run my tests'), opts: { agent: 'workflow-editor', strict: false, askFirst: true, from: 'workflow' } }]);
-    expect(Object.keys(f.log.starts[0]!.opts)).not.toContain('model');
+    expectWorkflowBody(f.log.starts[0]!.opts);
     expect(puts).toEqual([]);
   });
   it('goes to the computer and realm the drawer opened on', async () => {
@@ -237,6 +286,35 @@ describe('the start\'s phases', () => {
     await userEvent.click(write());
     f.phase({ k: 'opened', ref: REF });
     await waitFor(() => expect(router.state.location.pathname).toBe(`/ai/c/${REF.sid}`));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+  it('its window kept in the address, as on the real page: the chat stays open, and Back leads to the list', async () => {
+    const f = fakeStarter();
+    const store = createCreateAttempts();
+    function Page() {
+      const [win, open, close] = useDrawerParam('win');
+      return win
+        ? <NewWorkflow computer="box" realm={null} listed={listed} onClose={close} onLeave={close} onCreated={() => {}} store={store} makeApi={makeApi} />
+        : <button type="button" onClick={() => open('new-workflow')}>New</button>;
+    }
+    // A browser's step back arrives a moment after it was asked for.
+    const history = createMemoryHistory({ initialEntries: [START] });
+    const step = history.back;
+    let late: (() => void) | undefined;
+    history.back = (o) => { late = () => step(o); };
+    const router = createRouter({ routeTree: createRootRoute({ component: Page }), history });
+    render(<QueryClientProvider client={new QueryClient()}><RouterProvider router={router as never} /></QueryClientProvider>);
+    await userEvent.click(await screen.findByRole('button', { name: 'New' }));
+    await waitFor(() => expect(screen.getByRole('dialog')).toBeInTheDocument());
+    await userEvent.type(askBox(), 'run my tests');
+    await userEvent.click(write());
+    f.phase({ k: 'opened', ref: REF });
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/ai/c/${REF.sid}`));
+    // A step back that was still on its way would have left the chat again by now.
+    act(() => late?.());
+    expect(router.state.location.pathname).toBe(`/ai/c/${REF.sid}`);
+    act(() => step());
+    await waitFor(() => expect(router.state.location.pathname).toBe(START));
     expect(screen.queryByRole('dialog')).toBeNull();
   });
   it('while a start is unresolved the source form stays shut: the chat opening would close it and drop what was typed there', async () => {

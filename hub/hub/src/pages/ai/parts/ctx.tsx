@@ -9,8 +9,8 @@ export interface AiCtx {
   env: Env;
   /** Refetch everything the page reads. */
   reload: () => void;
-  /** Opens the connect drawer, optionally at one provider, or at the endpoint form. */
-  connect: (providerId?: string, o?: { endpoint?: boolean }) => void;
+  /** Opens the connect drawer, optionally at one provider, at the endpoint form, or at the list of all providers. */
+  connect: (providerId?: string, o?: { endpoint?: boolean; all?: boolean }) => void;
   /** Jumps to a section. */
   goto: (id: string) => void;
 }

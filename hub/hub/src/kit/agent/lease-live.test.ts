@@ -221,6 +221,9 @@ describe('the page\'s one manager, leases()', () => {
     bump('signout');
     bump('logout');
     expect(reset).toHaveBeenCalledTimes(3);
+    // The end of a terminal session, whatever ended it: its chats are not kept open for the next one.
+    for (const end of ['term-quit', 'term-abort', 'term-error']) bump(end);
+    expect(reset).toHaveBeenCalledTimes(6);
     expect(leases()).toBe(p);
   });
 });

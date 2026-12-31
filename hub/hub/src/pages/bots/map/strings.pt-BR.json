@@ -1,0 +1,19 @@
+{
+  "switch": "Como as tarefas são mostradas",
+  "list": "Lista",
+  "map": "Mapa",
+  "label": "{{bot}} e as tarefas",
+  "last": "Última mensagem",
+  "failed": "O último fluxo de trabalho falhou",
+  "step": "Etapa {{at}} de {{of}}",
+  "nothingSaid": "Nenhuma mensagem ainda",
+  "answer": "Responder",
+  "openOf": "Abrir o chat de {{name}}",
+  "write": "Escrever",
+  "more_one": "Mais {{count}} pedido",
+  "more_many": "Mais {{count}} pedidos",
+  "more_other": "Mais {{count}} pedidos",
+  "empty": "Nenhuma tarefa ainda",
+  "emptyBody": "Escreva para {{bot}}. Cada tarefa iniciada aparece aqui, ligada por uma linha.",
+  "writeBot": "Escrever para {{bot}}"
+}

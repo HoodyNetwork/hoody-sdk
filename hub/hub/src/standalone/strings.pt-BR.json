@@ -211,7 +211,7 @@
   "up.resent": "Novo envio solicitado. O e-mail pode demorar alguns minutos.",
   "up.err.passwordRule": "A senha deve ter pelo menos 12 caracteres, no máximo 72 bytes UTF-8 e 3 de 4 classes de caracteres.",
   "up.err.invalid": "O Hoody não aceitou esses dados. Verifique o endereço e a senha e tente de novo.",
-  "up.err.domain": "O Hoody não aceita endereços deste provedor de e-mail. Use outro endereço.",
+  "up.err.domain": "Cadastre-se com um endereço de e-mail permanente. Serviços de e-mail temporário, de encaminhamento e de caixas de entrada automatizadas não são aceitos.",
   "up.err.paused": "O Hoody suspendeu a criação de contas por enquanto. Tente de novo mais tarde ou peça acesso pelo e-mail access@hoody.com.",
   "up.err.challenge": "A verificação expirou. Tente de novo.",
   "up.err.unavailable": "O Hoody não conseguiu criar a conta agora. Tente de novo daqui a pouco."

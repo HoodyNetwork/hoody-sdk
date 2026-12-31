@@ -10,7 +10,7 @@
  Vault                 │    a command.
                        │    Up one folder
 On atlas ▾             │
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

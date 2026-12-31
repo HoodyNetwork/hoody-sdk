@@ -20,7 +20,7 @@ export default scenarios('NoteFrame', loose(NoteFrame), {
     {
       name: 'a hand-off says why the note is not drawn here',
       only: TERM,
-      props: { src: 'https://example.com/note', title: 'Shopping', tabUrl: 'https://example.com/note', focus: true },
+      props: { src: 'https://example.com/note', title: 'Sign-ups', tabUrl: 'https://example.com/note', focus: true },
       mount: ((C: unknown, p: Record<string, unknown>) => atRoute(() => h(C as never, p), '/notes')) as never,
       steps: [],
       expect: { nodes: [{ target: { text: 'A note is a page of the Notes program, which a terminal cannot draw. The button above opens the note itself.' } }] },

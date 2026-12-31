@@ -1,0 +1,13 @@
+/* The picture of the Free part (FreeArt.tsx): on dotted ground that fades towards the words. It fills the place it is given. */
+.art { position: relative; display: grid; place-items: center; block-size: 100%; min-inline-size: 0; }
+.art::before {
+  position: absolute; inset: 0; content: '';
+  background: radial-gradient(var(--hx-line) 1px, transparent 1px) center / 14px 14px;
+  mask-image: linear-gradient(to right, #000 60%, transparent);
+}
+:dir(rtl) > .art::before { mask-image: linear-gradient(to left, #000 60%, transparent); }
+.machine { display: block; inline-size: 100%; block-size: auto; }
+
+@container billing (width < 745px) {
+  .art::before { mask-image: linear-gradient(to left, #000 60%, transparent); }
+}

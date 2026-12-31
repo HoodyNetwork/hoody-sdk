@@ -1,8 +1,8 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Programs                                                                [Use with your agent]
+ Home                  │  Programs & apps                                                         [Use with your agent]
  Computers             │  Open ports and aliases on atlas
- Files                 │   Running programs   Apps   Ports & aliases
- Bots                  │  ──────────────────────────━━━━━━━━━━━━━━━━━──────────────────────────────────────────────────
+ Files                 │   Background programs   Apps   Ports & aliases
+ Bots                  │  ─────────────────────────────━━━━━━━━━━━━━━━━━───────────────────────────────────────────────
  Email               3 │
  Domains               │  ── Open ports ───────────────────────────────────────────────────────────────────────────────
  Board                 │  Every port a program listens on. Web ports get an address you can open
@@ -10,7 +10,7 @@
  Vault                 │  ◷ Loading…
                        │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁               ▁▁▁▁▁▁▁▁▁▁         ▁▁▁▁▁▁▁            ▁▁▁▁▁▁▁▁
 On atlas ▾             │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                 ▁▁▁▁▁▁▁▁▁▁▁        ▁▁▁▁▁▁▁▁▁▁         ▁▁▁▁▁▁▁
-▌Programs              │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                  ▁▁▁▁▁▁▁▁▁          ▁▁▁▁▁▁▁▁▁▁▁        ▁▁▁▁▁▁▁▁▁▁
+▌Programs & apps       │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                  ▁▁▁▁▁▁▁▁▁          ▁▁▁▁▁▁▁▁▁▁▁        ▁▁▁▁▁▁▁▁▁▁
  Schedules             │
  Scripts               │  ── Aliases and domains ───────────────────────────────────────────────────── [Create alias] ─
  Logs                  │  Short addresses that point to a web port or a program. Each one can also

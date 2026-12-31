@@ -14,6 +14,7 @@ import { formatNumber } from '../format';
 import { useStrings } from '../strings';
 import { areaPath, axisLabels, barOffset, barWidth, chartData, linePath, nearest, placesOf, pointWords, reachOf, runsOf, scaleOf, scaleWords, CHART_POINTS_MAX, type ChartSeries } from './Chart.pure';
 import { axisUnit, figureInFull, PLAIN_FIGURE, type FigureForm } from './figures.pure';
+import corner from '../overlays/cutCorner.module.css';
 import strings from './Chart.strings.en.json';
 import s from './Chart.module.css';
 
@@ -48,6 +49,8 @@ export interface ChartProps {
 /** The width before it can be measured (a test without layout). */
 const UNMEASURED = 480;
 const LABEL_MOST = 96;
+/** A day with its year ("29 de dez. de 2026") is never cut: fewer of them are written instead. */
+const DAY_MOST = 160;
 const LABEL_GAP = 12;
 /** Room above the highest value and below the axis line for the end mark and half a number. */
 const PAD = 8;
@@ -123,7 +126,7 @@ export function Chart({ label, kind = 'line', series, times, labels, form, heigh
   const y = (v: number) => line(v / axis.one);
   const zero = line(Math.min(scale.to, Math.max(scale.from, 0)));
   const places = placesOf(data, w, bar !== null);
-  const under = axisLabels(words.axis, places, w, (x) => measure(x, letters || undefined) + 1, LABEL_MOST, LABEL_GAP);
+  const under = axisLabels(words.axis, places, w, (x) => measure(x, letters || undefined) + 1, data.times ? Math.min(DAY_MOST, w) : LABEL_MOST, LABEL_GAP);
   const point = at === null ? null : Math.min(at, data.n - 1);
   const tall = height + 2 * PAD;
 
@@ -222,7 +225,7 @@ export function Chart({ label, kind = 'line', series, times, labels, form, heigh
               })}
           </svg>
           {point !== null && (
-            <div className={s.tip} style={places[point]! > w / 2 ? { insetInlineEnd: w - places[point]! + LABEL_GAP } : { insetInlineStart: places[point]! + LABEL_GAP }} aria-hidden="true">
+            <div className={cx(s.tip, corner.cut)} data-chart-tip="" data-placement={(places[point]! > w / 2) === (document.documentElement.dir === 'rtl') ? 'right' : 'left'} style={places[point]! > w / 2 ? { insetInlineEnd: w - places[point]! + LABEL_GAP } : { insetInlineStart: places[point]! + LABEL_GAP }} aria-hidden="true">
               {mark && <span className={s.tipHead}>{mark.word}</span>}
               <span className={s.tipHead}>{words.full[point]}</span>
               {data.series.map((x, k) => (

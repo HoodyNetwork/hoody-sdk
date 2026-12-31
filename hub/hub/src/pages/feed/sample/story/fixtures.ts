@@ -287,7 +287,7 @@ export const CHAPTERS: readonly Chapter[] = [
   {
     id: 'address', tell: () => ask('my-cli.dev is free. Is that the address for the page?', [['Yes'], ['A shorter one'], ['It stays where it is']], {
       topic: 'offer',
-      starts: (r) => (r.id === 'c' ? null : r.id === 'a' ? { ms: 4000, done: 'my-cli.dev is not bought yet.', body: 'It costs 12 € a year, and I spend no money by myself.', file: '', text: '', needs: 'your yes in the chat' }
+      starts: (r) => (r.id === 'c' ? null : r.id === 'a' ? { ms: 4000, done: 'my-cli.dev is not bought yet.', body: 'It costs $12 a year, and I spend no money by myself.', file: '', text: '', needs: 'your yes in the chat' }
         : file('names.txt', 'Free today, each with .dev:\n\nmycli\ngetcli\nputcli', 'Three shorter names are free.', 'None of them is bought.')),
       heard: (r) => (r.id === 'a' ? ask('Once my-cli.dev is yours: what should the old address do?', [['Lead to the new one', 'old links keep working'], ['Stay as it is']], { topic: 'facts' })
         : r.id === 'c' ? ask('No new address for now. Is it the name, or is it only too early?', [['The name'], ['Too early']], { topic: 'offer' }) : null),
@@ -295,8 +295,8 @@ export const CHAPTERS: readonly Chapter[] = [
   },
   {
     id: 'remove', tell: () => ask('“my-cli remove” takes an app offline at once. What should it do first?', [['Nothing, but undo works for an hour'], ['Ask for the name of the app'], ['Ask yes or no']], {
-      show: terminal('$ my-cli remove shop', 'shop is offline.'),
-      starts: (r) => file('remove.txt', r.id === 'a' ? '$ my-cli remove shop\nshop is offline.\nUndo within an hour: my-cli open shop' : r.id === 'b' ? '$ my-cli remove shop\nType its name to go on: shop' : '$ my-cli remove shop\nTake shop offline? (yes/no)', '“remove” is careful now.', 'The tests try it on an app of their own.'),
+      show: terminal('$ my-cli remove demo', 'demo is offline.'),
+      starts: (r) => file('remove.txt', r.id === 'a' ? '$ my-cli remove demo\ndemo is offline.\nUndo within an hour: my-cli open demo' : r.id === 'b' ? '$ my-cli remove demo\nType its name to go on: demo' : '$ my-cli remove demo\nTake demo offline? (yes/no)', '“remove” is careful now.', 'The tests try it on an app of their own.'),
       heard: (r) => (r.id === 'a' ? ask('An hour to undo: should the logs say it too?', [['Yes, with the command'], ['No, once is enough']], { topic: 'facts' })
         : r.id === 'b' ? ask('It asks for the name, and a script cannot type. What then?', [['A word for it: --yes'], ['Scripts may not remove']], { topic: 'facts' }) : null),
     }),

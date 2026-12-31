@@ -24,8 +24,15 @@
   pointer-events: none;
 }
 
-/* A Bot mark's cut corner: 3 of its 16 units. */
-.mark[data-cut] > .track { clip-path: polygon(0 0, 100% 0, 100% 81.25%, 81.25% 100%, 0 100%); }
+/* A Bot: the way is its screen (kit/botArt.ts, `glass`), in whole pixels at each size, and the sign in its middle stays free. */
+.mark[data-bot] { --live-n: 7; }
+.mark[data-bot] > .track { inset: 2px; }
+.mark[data-bot].md { --live-n: 8; }
+.mark[data-bot].md > .track { inset: 3px; }
+.mark[data-bot].row > .track { inset: 3px 6px 9px; }
+.mark[data-bot].lg { --live-n: 8; }
+.mark[data-bot].lg > .track { inset: 3px 7px 11px; }
+.mark[data-bot] .px { inset: 0; }
 
 .mark:dir(rtl) > .track { transform: scaleX(-1); }
 

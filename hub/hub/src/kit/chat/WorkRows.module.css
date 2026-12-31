@@ -1,0 +1,126 @@
+/* Tasks in a small window (WorkRows): one row of two lines for each task, both cut at their
+   end, the time and the buttons always whole. The row's ground reaches past its words on both sides, inside the window. */
+.list {
+  display: flex;
+  flex-direction: column;
+  margin-block: calc(-1 * var(--sp-2)); /* the first row's words, not its ground, stand the window's distance from the head */
+  margin-inline: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Under a notice: the first row's ground begins where the notice ends. */
+.list:not(:first-child) { margin-block-start: 0; }
+
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-inline: calc(-1 * var(--sp-2));
+  padding: var(--sp-2);
+  border-radius: var(--r-1);
+}
+
+.row.row[data-pointed] { background: var(--hx-hover); }
+
+.sign {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--sp-4);
+  color: var(--hx-muted);
+}
+
+.words {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.open {
+  overflow: hidden;
+  color: var(--hx-ink);
+  font: var(--t-body-strong);
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  outline: none;
+}
+
+/* The whole row opens the task; its buttons lie above this. */
+.open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.open[data-focus-visible]::after {
+  border-radius: var(--r-1);
+  box-shadow: var(--focus-ring-inset);
+}
+
+@media (forced-colors: active) {
+  .open[data-focus-visible]::after {
+    outline: var(--bw-2) solid Highlight;
+    outline-offset: calc(-1 * var(--bw-2));
+  }
+}
+
+.line {
+  display: flex;
+  min-inline-size: 0;
+  color: var(--hx-muted);
+  font: var(--t-small);
+  white-space: nowrap;
+}
+
+.does {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.state { color: var(--hx-ink); }
+
+.since {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  white-space: pre;
+}
+
+.acts {
+  position: relative;
+  z-index: var(--z-raised);
+  display: flex;
+  flex: none;
+  gap: var(--sp-1);
+}
+
+/* The square of Stop without its word beside it: filled, since an empty one reads as a box to tick, and as large as the sign
+   beside it (it takes half of its icon's box). */
+.stop { --icon-md: 22px; }
+.stop svg { fill: currentcolor; }
+
+/* The place of a Stop that is not there: the signs stand under one another in every row. */
+.none { inline-size: max(var(--btn-h-sm), var(--touch-min)); }
+
+/* A title in a list or a table (TitleLink): two lines at most, by the width it has. */
+.two {
+  display: -webkit-box;
+  overflow: hidden;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+/* A finger's buttons bring their own room, so the words get it. */
+@media (pointer: coarse) {
+  .acts {
+    gap: 0;
+    margin-inline: calc(-1 * var(--sp-2));
+  }
+}

@@ -10,7 +10,7 @@
  Vault                 │ ███████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ 1 of 8█
                        │ █ design › ● Running                                                                         █
 On design ▾            │                                                                                              █
- Programs              │                                                                                              █
+ Programs & apps       │                                                                                              █
  Schedules             │ ── About this server ────────────────────────────────────────────────────────────────────────█
  Scripts               │ [Rename]                                                                                     █
  Logs                  │ ✓ Server name saved.                                                                         █

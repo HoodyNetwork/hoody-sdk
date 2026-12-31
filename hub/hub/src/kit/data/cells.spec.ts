@@ -34,7 +34,7 @@ for (const theme of ['light', 'dark'] as const)
         await expect(sec.getByRole('row').filter({ hasText: 'backup.tar' }).getByText('Starting', { exact: true })).toBeVisible();
         // Outcome unknown: the pill and the row's own inline Check again.
         const row = sec.getByRole('row').filter({ hasText: 'notes.md' });
-        await expect(row.getByText('Outcome unknown')).toBeVisible();
+        await expect(row.getByText('May have gone through')).toBeVisible();
         const check = row.getByRole('button', { name: 'Check again' });
         await expect(check).toBeVisible();
         await check.click();

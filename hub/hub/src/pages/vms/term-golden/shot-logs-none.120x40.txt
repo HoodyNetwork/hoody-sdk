@@ -10,7 +10,7 @@
  Vault                 │
                        │  Console
 On atlas ▾             │  · Nothing in this log yet
- Programs              │    Nothing in this log yet. It fills once the VM
+ Programs & apps       │    Nothing in this log yet. It fills once the VM
  Schedules             │    has run with it; refresh then.
  Scripts               │  Send a line to the console
  Logs                  │  │ ___________________________________________________________________________________________

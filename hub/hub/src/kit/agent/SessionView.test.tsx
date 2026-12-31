@@ -7,6 +7,7 @@ import { can, type Action, type CapFacts } from './capability';
 import type { ActiveSource, ConvSnapshot, ConversationSource } from './source';
 import { withGateArm } from './gateArm';
 import { SessionView } from './SessionView';
+import { openMore } from './slim/openMore.testing';
 
 const facts: CapFacts = {
   mode: 'read', backend: 'native', reach: 'ok', state: 'running', daemonPaused: false, approval: 'default', firstTurnStarted: true,
@@ -51,7 +52,7 @@ describe('SessionView draws the snapshot', () => {
   it('the step trail opens to its rows; a step of unknown outcome says it may have run, never failed', () => {
     render(<SessionView source={readSource(snap())} size="l" />);
     expect(screen.queryByText('npm run build')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: '2 steps · 4 s Done Outcome unknown' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Worked in 2 steps May have gone through' }));
     expect(screen.getByText('npm run build')).toBeTruthy();
     expect(screen.getByText('This step may have run.')).toBeTruthy();
     expect(screen.queryByText(/failed/i)).toBeNull();
@@ -64,20 +65,20 @@ describe('SessionView draws the snapshot', () => {
       { id: 'c', state: 'running', verb: 'Edit' }, { id: 'd', state: 'unknown', verb: 'Write' },
     ] }] });
     render(<SessionView source={readSource(marks)} size="l" />);
-    const btn = screen.getByRole('button', { name: '4 steps Running Failed Outcome unknown' });
+    const btn = screen.getByRole('button', { name: 'So far 4 steps, 1 failed May have gone through' });
     expect(btn.hasAttribute('aria-label')).toBe(false);
     expect(btn.getAttribute('aria-expanded')).toBe('false');
     fireEvent.click(btn);
     expect(btn.getAttribute('aria-expanded')).toBe('true');
-    expect(screen.getByRole('button', { name: '4 steps Running Failed Outcome unknown' })).toBe(btn);
+    expect(screen.getByRole('button', { name: 'So far 4 steps, 1 failed May have gone through' })).toBe(btn);
     const items = screen.getAllByRole('listitem').map((li) => li.textContent);
-    expect(items).toEqual(['DoneRun', 'FailedReadFailed', 'RunningEdit', 'Outcome unknownWriteOutcome unknown']);
+    expect(items).toEqual(['DoneRun', 'FailedReadFailed', 'RunningEdit', 'May have gone throughWriteMay have gone through']);
     expect(screen.getByRole('log').querySelector('[data-step="unknown"] [data-state="unknown"][aria-hidden="true"]')).toBeTruthy();
   });
   // The dock draws its trail toggle with the kit TextButton (ask/Column.tsx): the AI tab's is the same control, never a private button.
   it('the trail toggle is the kit TextButton, as in the dock', () => {
     render(<SessionView source={readSource(snap())} size="l" />);
-    const btn = screen.getByRole('button', { name: /^2 steps · 4 s/ });
+    const btn = screen.getByRole('button', { name: /^Worked in 2 steps/ });
     expect(btn.hasAttribute('data-text-button')).toBe(true);
     expect(btn.getAttribute('aria-expanded')).toBe('false');
   });
@@ -212,7 +213,7 @@ describe('gates on a read-only source', () => {
   it('a source missing a prerequisite says what is missing', () => {
     const s = snap({ gates: [gate] }, { mode: 'active', prereq: { journal: false, recovery: true, attachment: true, approver: 'notNeeded' } });
     render(<SessionView source={{ ...readSource(s), can: (a: Action) => can(a, s.facts) }} size="l" typing />);
-    expect(screen.getByText(/Sending is not ready yet: the record that keeps sends safe\./)).toBeTruthy();
+    expect(screen.getByText('Nothing is sent from here, because the Hub couldn\'t tell afterwards whether it arrived.')).toBeTruthy();
   });
 });
 
@@ -222,6 +223,14 @@ describe('gates on an active source', () => {
     render(<SessionView source={src} size="l" typing />);
     fireEvent.click(screen.getByRole('button', { name: /Allow once/ }));
     expect(src.decide).toHaveBeenCalledWith({ id: 'g1', generation: 3 }, { choice: 'once', reason: undefined });
+  });
+  it('an earlier Allowed once leaves a changed request visible and only the new request is answered', () => {
+    const next = { ...gate, key: 'g2', ref: { id: 'g2', generation: 4 } };
+    const src = activeSource(snap({ gates: [next] }));
+    render(<SessionView source={src} size="l" typing />);
+    expect(screen.getByText('Allowed once')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Allow once/ }));
+    expect(src.decide).toHaveBeenCalledWith(next.ref, { choice: 'once', reason: undefined });
   });
   it('one approval in the place of another: a press in the first moment, meant for the first, answers nothing', async () => {
     let now = 1000;
@@ -694,6 +703,7 @@ describe('reflow follows too, and a scrolled-up reader gets "Jump to newest"', (
   describe('keys a field consumes are not a reader leaving the end', () => {
     const open = () => {
       const x = setup({ gates: [gate] });
+      openMore();
       fireEvent.click(screen.getByRole('button', { name: /Add a reason/ }));
       return x;
     };
@@ -749,11 +759,14 @@ describe('reflow follows too, and a scrolled-up reader gets "Jump to newest"', (
     expect(log.scrollTop).toBe(560);
     expect(screen.queryByRole('button', { name: 'Jump to newest' })).toBeNull();
   });
-  it('a position a few pixels short of the end (within one line) follows; further than that does not', () => {
+  it('a move up of a few pixels holds the log; back at the end it follows; further up does not', () => {
     const { log, grow, push } = setup();
     push(); // to the end (scrollTop 400)
-    log.scrollTop = 390; fireEvent.scroll(log); // 10 px short
+    log.scrollTop = 390; fireEvent.scroll(log); // 10 px up, by the reader
     grow(600); push();
+    expect(log.scrollTop).toBe(390);
+    log.scrollTop = 500; fireEvent.scroll(log);
+    push();
     expect(log.scrollTop).toBe(500);
     log.scrollTop = 450; fireEvent.scroll(log); // 50 px short of the end 500 of the layout now
     grow(700); push();

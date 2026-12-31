@@ -6,7 +6,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useCurrentComputer, type Target } from '@core';
 import type { PageManifest } from '@kit';
-import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { act, screen, userEvent, waitFor, within, renderPage as renderAny } from '@app/testing';
+import { onMany } from './launch/renderMany';
+
+const renderPage = onMany(renderAny);
 import { fixtureStore } from '@app/fixtures';
 import { AppLauncher } from './launch/AppLauncher';
 import { harness } from './launch/harness';

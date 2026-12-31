@@ -1,0 +1,23 @@
+{
+  "example": "Contoh",
+  "plans": "Lihat paket",
+  "check": "Cek apakah Anda bisa mendapat Free",
+  "claim": "Klaim server gratis Anda",
+  "ended": "Masa aktif server terakhir Anda telah berakhir.",
+  "price": "{{plan}}, {{price}} per bulan",
+  "month": "{{price}} per bulan",
+  "fact.computers": "{{n}} komputer",
+  "fact.disk": "Penyimpanan {{n}} GB",
+  "fact.ram": "RAM {{n}} GB",
+  "now": "Bisa tanpa server",
+  "now.ready": "Bot siap pakai",
+  "now.ready.why": "Lihat apa yang mereka lakukan",
+  "now.mail": "Email",
+  "now.mail.why": "Satu kotak surat untuk menerima",
+  "now.domain": "Cari domain",
+  "now.domain.why": "Lihat nama yang masih tersedia",
+  "now.board": "Papan",
+  "now.board.why": "Halaman web berdampingan",
+  "now.vault": "Kata sandi",
+  "now.vault.why": "Disimpan untuk Anda dan agen Anda"
+}

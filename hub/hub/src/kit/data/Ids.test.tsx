@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { Activity } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Code, CodeBlock, CodeLine, CopyButton, IdChip, codeLineText, maskId } from './Ids';
 
@@ -73,6 +74,13 @@ describe('CodeBlock with lines', () => {
     // From the left on a right-to-left page too: its words are boxes of their own there.
     expect(code).toHaveAttribute('dir', 'ltr');
     expect(idsCss).toMatch(/\.codeWord\s*\{[^}]*display:\s*inline-block[^}]*max-inline-size:\s*100%/);
+  });
+
+  it('CodeBlock wholeWords: only a hyphenated word in Latin signs is one piece; the text stays exact', () => {
+    const text = 'خطة-العمل  read: notes get --notebook-id a1\nthen stop';
+    const { container } = render(<CodeBlock lang="plain" code={text} label="Sent" wrap wholeWords />);
+    expect(container.querySelector('pre')?.textContent).toBe(text);
+    expect([...container.querySelectorAll('.codeWord')].map((w) => w.textContent)).toEqual(['--notebook-id']);
   });
 
   // On a right-to-left page the first would be drawn as "* * * 2 0", another timer, and the second as "setprivacy/".
@@ -151,7 +159,7 @@ describe('CodeBlock with lines', () => {
     const rule = /\.placeholder\s*\{([^}]*)\}/.exec(idsCss)?.[1] ?? '';
     expect(rule).not.toMatch(/border|background|padding|--hx-acc/);
     expect(rule).toContain('font-style: italic');
-    expect(rule).toContain('var(--hx-code-purple)');
+    expect(rule).toContain('var(--hx-code-word)');
     expect(idsCss).toMatch(/\.placeholder::before\s*\{\s*content: "<"/);
     expect(idsCss).toMatch(/\.placeholder::after\s*\{\s*content: ">"/);
   });
@@ -334,4 +342,17 @@ describe('CopyButton', () => {
     expect(btn).toHaveClass('button', 'iconOnly', 'ghost');
     expect(btn, 'md is the kit default size: no sm class').not.toHaveClass('sm');
   });
+});
+
+it('"Copied" does not stand there for good on a page that was left right after the press', async () => {
+  const at = (mode: 'visible' | 'hidden') => <Activity mode={mode}><CopyButton text="abc" label="Copy it" /></Activity>;
+  const r = render(at('visible'));
+  const before = r.container.innerHTML.replace(/ style="[^"]*"/g, '');
+  await press('Copy it');
+  expect(written).toEqual(['abc']);
+  expect(r.container.innerHTML).not.toBe(before);
+  r.rerender(at('hidden'));
+  r.rerender(at('visible'));
+  await act(async () => { await Promise.resolve(); });
+  expect(r.container.innerHTML.replace(/ style="[^"]*"/g, '')).toBe(before);
 });

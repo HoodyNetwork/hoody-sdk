@@ -1,6 +1,6 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │ Connect an account                                                                   [× Close]
- Computers             │ Pick a provider. Your key stays on this computer.
+ Computers             │ Your key is saved on this Hoody computer.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │
  Email               3 │ Use your own account
@@ -10,7 +10,7 @@
  Vault                 │ │     Claude models          │ │     Gemini models          │ │     OpenAI models          │
                        │ └────────────────────────────┘ └────────────────────────────┘ └────────────────────────────┘
 On atlas ▾             │ Sign in, or use an API key. Hoody AI credit isn't used.
- Programs              │
+ Programs & apps       │
  Schedules             │ Connected
  Scripts               │
  Logs                  │  H   Hoody AI                                                                          [View]

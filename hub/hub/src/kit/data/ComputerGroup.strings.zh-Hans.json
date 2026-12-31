@@ -1,0 +1,7 @@
+{
+  "start": "启动",
+  "restart": "重启",
+  "update": "更新",
+  "away.off_other": "{{count}} 台电脑未在运行",
+  "away.mixed_other": "{{count}} 台电脑未就绪"
+}

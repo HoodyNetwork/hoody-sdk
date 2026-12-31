@@ -189,7 +189,9 @@ describe('presses that clear or wait', () => {
     await userEvent.click(await screen.findByRole('button', { name: strings['action.more'] }));
     await userEvent.click(await screen.findByRole('menuitem', { name: strings['action.clear'] }));
     const dlg = await screen.findByRole('alertdialog');
-    expect(dlg.textContent).not.toMatch(/Global stay/);
-    expect(dlg).toHaveTextContent('Every entry of Global is removed');
+    expect(dlg).toHaveTextContent(strings['clear.titleAll']);
+    // What stays: the realms' entries, never Global's own.
+    expect(dlg).toHaveTextContent(strings['clear.staysGlobal']);
+    expect(dlg).not.toHaveTextContent(strings['clear.staysRealm']);
   });
 });

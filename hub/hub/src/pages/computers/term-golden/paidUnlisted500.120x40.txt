@@ -10,7 +10,7 @@
  Vault                 │    SG Singapore
                        │    16 dedicated cores · 64 GB RAM · 1 TB disk
 On atlas ▾             │    3 computers ›
- Programs              │    ● Active
+ Programs & apps       │    ● Active
  Schedules             │    Renews Dec 10, 2026
  Scripts               │    AI USE
  Logs                  │    AI use can't be read for this server right now.

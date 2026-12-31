@@ -245,7 +245,7 @@ describe('a full contact book is said before the press', () => {
       await user.type(box, v);
     }
     await user.click(within(dialog).getByRole('button', { name: new RegExp(strings['contact.f.country']) }));
-    await user.type(await screen.findByRole('textbox', { name: 'Search…' }), 'CA');
+    await user.type(await screen.findByRole('combobox', { name: /^Search:/ }), 'CA');
     await user.click(await screen.findByRole('option', { name: /\(CA\)/ }));
     await user.click(within(dialog).getByRole('checkbox', { name: AGREE }));
     await user.click(lastButton(dialog, BUY));

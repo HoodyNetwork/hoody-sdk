@@ -1,0 +1,18 @@
+{
+  "started": "Avvio",
+  "group.needs": "Ha bisogno di te",
+  "group.works": "Al lavoro",
+  "group.done": "Finito per ora",
+  "finished_one": "{{count}} attività completata",
+  "finished_many": "{{count}} attività completate",
+  "finished_other": "{{count}} attività completate",
+  "below_one": "{{count}} attività sotto",
+  "below_many": "{{count}} attività sotto",
+  "below_other": "{{count}} attività sotto",
+  "all": "Mostra tutto ({{count}})",
+  "fewer": "Mostra meno",
+  "zoom": "{{pct}}%",
+  "zoomIn": "Ingrandisci",
+  "zoomOut": "Riduci",
+  "fit": "Mostra tutto"
+}

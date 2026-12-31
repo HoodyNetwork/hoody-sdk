@@ -58,7 +58,7 @@ describe('ghost actions rest on a transparent plate', () => {
     const ghost = rule(button, '.ghost');
     // The --words-* properties are set on a marked surface only (the next test); without them the plate is clear.
     expect(ghost.split(';').map((d) => d.trim()).filter(Boolean)).toEqual([
-      'color: var(--ghost-text, var(--hx-btn-text))',
+      'color: var(--ghost-text, var(--press-ink, var(--hx-btn-text)))',
       '--plate: var(--words-plate, transparent)',
       '--plate-line: var(--words-line, transparent)',
     ]);
@@ -68,14 +68,15 @@ describe('ghost actions rest on a transparent plate', () => {
     const base = rule(button, '.button');
     expect(decl(base, '--plate')).toBe('var(--hx-btn-plate)');
     expect(decl(base, '--plate-line')).toBe('var(--hx-btn-line)');
-    expect(decl(base, 'border-radius')).toBe('var(--r-1)');
+    expect(decl(base, 'border-radius')).toBe('var(--press-r, var(--r-1))');
     expect(decl(rule(button, '.button[data-hovered]'), '--plate')).toBe('var(--hx-btn-plate-hover)');
     expect(decl(rule(button, '.button[data-pressed]'), '--plate')).toBe('var(--hx-btn-plate-press)');
   });
 
   // Bare words read as text, not as a button: every surface that holds actions marks itself data-acts, and the kit draws
   // the secondary plate there. One rule, so no page frames a button by hand.
-  const FRAMED = '.ghost:where([data-acts] *):where([data-words]:not(.toolbar, .inStrip, .iconStart[aria-expanded], [data-bare-words], [data-bare-words] *))';
+  // The Studio looks leave bare words bare (their cards carry fewer frames).
+  const FRAMED = ".ghost:where([data-acts] *):not(:where([data-hx-look='studio'] *)):where([data-words]:not(.toolbar, .inStrip, .iconStart[aria-expanded], [data-bare-words], [data-bare-words] *))";
 
   it('its CSS: on a marked surface a ghost with words takes the secondary plate, line, hover and press', () => {
     const framed = rule(button, FRAMED);
@@ -101,7 +102,7 @@ describe('ghost actions rest on a transparent plate', () => {
       band: marks('kit/states/Band.tsx'),
       states: marks('kit/states/States.tsx'),
       tip: marks('shell/notify/NotifyHint.tsx'),
-    }).toEqual({ layouts: 5, section: 1, detail: 3, dialog: 1, drawer: 1, band: 1, states: 3, tip: 1 });
+    }).toEqual({ layouts: 5, section: 1, detail: 4, dialog: 1, drawer: 1, band: 1, states: 3, tip: 1 });
   });
 
   it('an underlined TextButton in an action slot takes the same small plate; in a sentence it stays underlined', () => {
@@ -118,7 +119,8 @@ describe('ghost actions rest on a transparent plate', () => {
   it('an icon button that is a setting row\'s own action has the three-dot\'s frame, hover and press included', () => {
     const IN_ROW = '.iconOnly.ghost:not(.more, .toolbar, .inStrip):where([data-sg-actions] > *)';
     const plate = (sel: string) => ['--plate', '--plate-line'].map((p) => decl(rule(button, sel), p));
-    expect(plate(IN_ROW)).toEqual(['var(--hx-btn-plate)', 'var(--hx-field-line)']);
+    expect(rule(tokens, ':root')).toContain('--hx-btn-more-line: var(--hx-field-line);');
+    expect(plate(IN_ROW)).toEqual(['var(--hx-btn-plate)', 'var(--hx-btn-more-line)']);
     expect(plate(IN_ROW)).toEqual(plate('.iconOnly.more'));
     expect(plate(`${IN_ROW}[data-hovered]`)).toEqual(['var(--hx-btn-plate-hover)', 'var(--hx-btn-line-hover)']);
     expect(plate(`${IN_ROW}[data-pressed]`)).toEqual(['var(--hx-btn-plate-press)', 'var(--hx-btn-line-hover)']);

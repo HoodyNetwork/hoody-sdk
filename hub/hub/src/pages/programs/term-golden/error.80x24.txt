@@ -1,11 +1,11 @@
  ≡  ▐━┓ HOODY    !            ◆ Personal ▾  Computers not loaded ▾  [A]  ^K · ?
- Programs                                                 [Use with your agent]
+ Programs & apps                                          [Use with your agent]
+ Apps open when you need them. Programs stay on in the background.
  On atlas
-  Running programs   Apps   Ports & aliases
- ━━━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────────
+  Background programs   Apps   Ports & aliases
+ ━━━━━━━━━━━━━━━━━━━━━─────────────────────────────────────────────────────────
  !  Couldn't read the programs on atlas.                     Try again  Details
     The server had a problem. Try again in a moment.
-
 
 
 

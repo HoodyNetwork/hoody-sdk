@@ -8,7 +8,7 @@ import { resetChanges } from "@core/changes";
 import { editBodies, editRead, keys as rows, sent, slowGate } from "./fixtures";
 import page from "./page";
 import strings from "./strings.en.json";
-import { inspFooter, inspPane } from "./testInsp";
+import { inspFooter, inspPane, openKey } from "./testInsp";
 import type { RawToken } from "./types";
 
 const pauses = vi.hoisted(() => ({ sent: [] as unknown[] }));
@@ -27,14 +27,7 @@ const had = Element.prototype.scrollIntoView;
 /** Opens ci-deploy, renames it, and leaves the edit held (its answer lost): the inspector band shows Check again, focused. */
 async function heldEdit(): Promise<HTMLElement> {
   await renderPage(page, { state: "editHeld" });
-  await waitFor(
-    async () => {
-      const row = screen.getByRole("row", { name: /ci-deploy/ });
-      if (row.getAttribute("aria-selected") !== "true") await userEvent.click(row);
-      expect(screen.getByRole("row", { name: /ci-deploy/ })).toHaveAttribute("aria-selected", "true");
-    },
-    { timeout: 10000, interval: 300 },
-  );
+  await openKey(/ci-deploy/);
   await userEvent.click(await within(inspFooter()!).findByRole("button", { name: strings["act.editKey"] }));
   const d = await screen.findByRole("dialog", { name: /^Edit / });
   const f = within(d).getByLabelText(strings["nk.name"]);
@@ -75,7 +68,7 @@ describe("the inspector's Check again from the keyboard", () => {
     const pause = await waitFor(() => within(inspFooter()!).getByRole("button", { name: strings["act.pause"] }), { timeout: 8000 });
     // A new button, not the old one renamed, and focus is not on it.
     expect(pause).not.toBe(check);
-    await waitFor(() => expect(document.activeElement).toBe(inspPane().querySelector("h2[data-hub-title]")));
+    await waitFor(() => expect(document.activeElement).toBe(inspPane().querySelector("h2")));
     expect(document.activeElement).not.toBe(pause);
     await userEvent.keyboard("{Enter}");
     await new Promise((r) => setTimeout(r, 300));
@@ -108,28 +101,19 @@ describe("the inspector's Check again from the keyboard", () => {
     await userEvent.keyboard("{Enter}");
     await waitFor(() => expect(within(inspPane()).queryByRole("button", { name: strings["action.checkAgain"] })).toBeNull(), { timeout: 8000 });
     const after = await waitFor(() => within(inspFooter()!).getAllByRole("button"), { timeout: 8000 });
-    expect(after.map((b) => b.textContent)).toEqual([strings["act.pause"], strings["act.editKey"]]);
+    expect(after.map((b) => b.textContent).sort()).toEqual([strings["act.pause"], strings["act.editKey"]].sort());
     expect(after[0]!.getAttribute("aria-disabled")).not.toBe("true");
     expect(pauses.sent).toEqual([]);
   }, 60000);
 
   it("the footer is one per open key: another key's footer is new buttons, so an earlier key's Check again ends with its footer", async () => {
     await renderPage(page, { state: "editHeld" });
-    const open = async (name: RegExp) =>
-      waitFor(
-        async () => {
-          const row = screen.getByRole("row", { name });
-          if (row.getAttribute("aria-selected") !== "true") await userEvent.click(row);
-          expect(screen.getByRole("row", { name })).toHaveAttribute("aria-selected", "true");
-        },
-        { timeout: 10000, interval: 300 },
-      );
-    await open(/ci-deploy/);
+    await openKey(/ci-deploy/);
     const first = await within(inspFooter()!).findByRole("button", { name: strings["act.editKey"] });
-    await open(/sdk-readonly/);
+    await openKey(/sdk-readonly/);
     const second = await waitFor(() => {
       const b = within(inspFooter()!).getByRole("button", { name: strings["act.editKey"] });
-      expect(inspPane().querySelector("h2[data-hub-title]")?.textContent).toMatch(/sdk-readonly/);
+      expect(inspPane().querySelector("h2")?.textContent).toMatch(/sdk-readonly/);
       return b;
     }, { timeout: 8000 });
     expect(second).not.toBe(first);

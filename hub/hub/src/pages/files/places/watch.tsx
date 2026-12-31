@@ -2,8 +2,8 @@
 // computers that run, one after the other, after the open one has answered, and again after a while. Nobody has to press for it,
 // and it says nothing by itself: the list has a line only while something waits (PlacesList.tsx), and Transfers names what could
 // not be checked (Unchecked).
-import { RowNote, Stack, useNow, useStrings } from '@kit';
-import { useCallback, useEffect, useState } from 'react';
+import { ComputerLink, RowNote, Stack, useNow, useStringParts, useStrings } from '@kit';
+import { Fragment, useCallback, useEffect, useState } from 'react';
 import type { FilesComputer, FilesComputers } from '../data';
 import type { Asked, Standing } from './places.pure';
 import { pageHidden } from './region.web';
@@ -52,15 +52,17 @@ function Ask({ c, computers, tell, onDone }: { c: FilesComputer; computers: File
 const NAMED = 6;
 /** Under Transfers: the computers that don't run, so that nobody can ask them about files that wait (`off`), and the computers and
  *  places that were asked and gave no answer. */
-export function Unchecked({ standing, off }: { standing: Standing; off: readonly string[] }) {
+export function Unchecked({ standing, off }: { standing: Standing; off: readonly FilesComputer[] }) {
   const t = useStrings(strings);
+  const tp = useStringParts(strings);
   const list = useNames(NAMED);
   const silent = [...standing.silent.map((x) => (x.place === undefined ? x.computer : t('up.at', { place: x.place, name: x.computer }))), ...standing.off];
   if (off.length + silent.length === 0) return null;
   return (
     <Stack gap={1}>
       {silent.length > 0 ? <RowNote>{t('up.silent', { names: list(silent) })}</RowNote> : null}
-      {off.length > 0 ? <RowNote>{t('up.off', { names: list(off) })}</RowNote> : null}
+      {/* Each name leads to its computer, where it can be started. */}
+      {off.length > 0 ? <RowNote>{tp('up.off', { count: off.length, names: off.length > NAMED ? list(off.map((x) => x.name)) : <>{off.map((x, i) => <Fragment key={x.id}>{i > 0 ? ', ' : null}<ComputerLink name={x.name} id={x.id} underlined /></Fragment>)}</> })}</RowNote> : null}
     </Stack>
   );
 }

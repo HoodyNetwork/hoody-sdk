@@ -123,7 +123,9 @@ for (const theme of ['light', 'dark'] as const) {
 
       const search = await read(tb.getByRole('searchbox'));
       expect.soft(search.height, `${theme} ${width}: search is 40 px`).toBe(40);
-      expectField(search, `${theme} ${width} search`, f);
+      // In a card the search is a shade off white (kit/tokens.css --field-on-card): its fill is read where it stands.
+      const typed = await tb.getByRole('searchbox').evaluate((el) => { const x = document.createElement('i'); x.style.backgroundColor = 'var(--field-bg)'; el.parentElement!.append(x); const c = getComputedStyle(x).backgroundColor; x.remove(); return c; });
+      expectField(search, `${theme} ${width} search`, { ...f, bg: typed });
 
       const chips = tb.locator('[role="group"][aria-label="' + kit['table.filters'] + '"] > [data-chip]');
       expect(await chips.count(), `${theme} ${width}: the demo toolbar shows its filter chips`).toBeGreaterThan(0);

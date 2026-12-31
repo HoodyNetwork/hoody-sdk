@@ -79,6 +79,71 @@ const endpointsLoaded = (page: Page) => expect(dataRows(page).first()).toBeVisib
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, permissions: ['clipboard-read', 'clipboard-write'] });
 
+for (const width of [1440, 1024, 390]) {
+  test(`setup signs sit beside their labels in equal columns (${width})`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await gotoHub(page, '/api');
+    const choices = page.getByRole('radiogroup', { name: strings['connect.ask'] });
+    await expect(choices.getByRole('radio')).toHaveCount(7);
+    const boxes = await choices.locator('label').evaluateAll((labels) => labels.map((label) => {
+      const box = label.getBoundingClientRect();
+      const sign = label.querySelector('svg')!.getBoundingClientRect();
+      const name = label.querySelector('b')!.getBoundingClientRect();
+      const note = label.querySelector('span')!.getBoundingClientRect();
+      return { width: box.width, top: box.top, fits: label.scrollWidth <= label.clientWidth && box.right <= innerWidth,
+        beside: sign.right <= name.left && note.top >= name.bottom && note.left === name.left };
+    }));
+    expect(boxes.every((b) => b.fits && b.beside && Math.abs(b.width - boxes[0]!.width) < 1)).toBe(true);
+    expect(new Set(boxes.map((b) => b.top)).size).toBe(width === 1440 ? 1 : width === 390 ? 4 : 2);
+  });
+}
+
+test('arrow keys select each setup with three vertically ordered instructions', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await gotoHub(page, '/api');
+  const radios = page.getByRole('radiogroup', { name: strings['connect.ask'] }).getByRole('radio');
+  const steps = page.locator('ol > li').filter({ has: page.locator('h4') });
+  await radios.first().focus();
+  const instructions = [
+    ['skill.step', 'key.title', 'try.prompt'],
+    ['chat.paste', 'chat.approve', 'chat.ask'],
+    ['cli.install', 'cli.login', 'run.title'],
+    ['sdk.install', 'key.title', 'run.title'],
+    ['key.title', 'http.next', 'http.request'],
+    ['mcp.bot', 'mcp.key', 'mcp.address'],
+    ['ai.base', 'ai.key', 'ai.try'],
+  ] as const;
+  for (const [i, titles] of instructions.entries()) {
+    if (i) await page.keyboard.press('ArrowDown');
+    await expect(radios.nth(i)).toBeChecked();
+    await expect(steps.locator('h4')).toContainText(titles.map((key) => strings[key]));
+    await expect(steps).toHaveCount(3);
+    const boxes = await steps.evaluateAll((rows) => rows.map((row) => {
+      const { top, bottom } = row.getBoundingClientRect();
+      return { top, bottom, trailing: bottom - row.lastElementChild!.getBoundingClientRect().bottom };
+    }));
+    expect(boxes[1]!.top).toBeGreaterThanOrEqual(boxes[0]!.bottom);
+    expect(boxes[2]!.top).toBeGreaterThanOrEqual(boxes[1]!.bottom);
+    expect(boxes[1]!.trailing).toBeLessThanOrEqual(20);
+  }
+});
+
+test('the install command fits one wide line and copies whole on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await gotoHub(page, '/api');
+  const install = page.getByRole('figure', { name: strings['agent.install'] });
+  const command = install.locator('pre');
+  await expect(command).toHaveText('npx skills add https://hoody.com/SKILLS/SKILL.md');
+  expect(await command.evaluate((el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    return range.getBoundingClientRect().height <= parseFloat(getComputedStyle(el).lineHeight);
+  })).toBe(true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await install.getByRole('button').click();
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(await command.textContent());
+});
+
 test('@search the search box narrows the endpoints and never writes ?q', async ({ page }) => {
   await gotoHub(page, '/api?view=endpoints');
   await endpointsLoaded(page);
@@ -100,8 +165,9 @@ test.describe('at desktop width', () => {
   test('@filter the service chip keeps one service and ?service', async ({ page }) => {
     await gotoHub(page, '/api?view=endpoints');
     await page.getByRole('button', { name: 'Filters', exact: true }).click();
-    await page.getByRole('dialog', { name: 'Filters' }).getByRole('button', { name: strings['filter.service'] }).click();
-    await page.getByRole('menuitemradio', { name: strings['svc.notes'] }).or(page.getByRole('menuitem', { name: strings['svc.notes'] })).click();
+    const box = page.getByRole('dialog', { name: 'Filters' });
+    await box.getByRole('tab', { name: strings['filter.service'] }).click();
+    await box.getByRole('option', { name: strings['svc.notes'], exact: true }).click();
     await expect(page).toHaveURL(/[?&]service=notes/);
     await expect.poll(() => endpointRows(page).count()).toBeGreaterThan(0);
     for (const row of await endpointRows(page).all()) await expect(row).toContainText(/notes/i);

@@ -7,7 +7,7 @@
  │   this realm belong to them. To rename or delete them, choose All realms.
  ▸ How projects work  Group work by client and choose who has access.
  / Search projects                      3 projects  [↻ Refresh]  More actions ▾
-   █ Acme storefront›  Not in this realm                                      ⋯
+   █ Acme staging›  Not in this realm                                         ⋯
    █   Acme client · 3 computers › · Only you · No project rules
    █ Experiments›  Not in this realm                                          ⋯
    █   Lab · 2 computers › · Only you · No project rules

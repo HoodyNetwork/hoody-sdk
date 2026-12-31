@@ -37,6 +37,11 @@ describe('a path in a reply', () => {
     await waitFor(() => expect(writeText).toHaveBeenCalledWith('/etc/nginx/nginx.conf'));
   });
 
+  it('is no box of its own: the words after a long path go on behind its last letter', () => {
+    draw('The file /home/user/projects/ringform/dist/assets/index-BfK29dLs8xQ.js is still the old one.');
+    expect(pathButton('/home/user/projects/ringform/dist/assets/index-BfK29dLs8xQ.js').tagName).toBe('SPAN');
+  });
+
   it('Enter opens it from the keyboard', async () => {
     draw('See ~/.bashrc');
     pathButton('~/.bashrc').focus();

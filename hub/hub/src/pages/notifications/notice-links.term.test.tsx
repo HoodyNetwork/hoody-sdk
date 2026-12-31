@@ -14,7 +14,7 @@ afterEach(() => { s?.close(); s = null; });
 
 test('a link in a notice is a control that opens its address outside the Hub', async () => {
   const opened: string[] = [];
-  s = await renderPage({ page: 'notifications', path: '/notifications?sel=4e0007000000000000000000', cols: 120, rows: 40, openExternal: (u) => { opened.push(u); } });
+  s = await renderPage({ page: 'notifications', fx: 'many', path: '/notifications?sel=4e0007000000000000000000', cols: 120, rows: 40, openExternal: (u) => { opened.push(u); } });
   const frame = await s.settle();
   const r = s.renderer as unknown as { root: never; stdin: never };
   const tree = semanticsOf({ root: r.root, stdin: r.stdin });

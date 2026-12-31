@@ -1,0 +1,12 @@
+{
+  "work": "AI & Bots",
+  "schedules": "Schedules",
+  "browsers": "Browsers",
+  "programs": "Programs",
+  "vms": "VMs",
+  "scripts": "Scripts",
+  "moreSchedules": "There may be more. Some schedules could not be read.",
+  "morePrograms": "There may be more. Open the computer to see all that runs.",
+  "manage": "Settings & access",
+  "manageTip": "Settings, access, storage and snapshots"
+}

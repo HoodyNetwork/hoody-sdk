@@ -1,19 +1,15 @@
 // The list of places: a line over it while files wait or did not get through somewhere, and none while nothing needs the person;
 // then the first computer (the one in the top bar) with everything that holds files on it and the way to add one, then the other
 // computers and what they share. What is open changes nothing in it but the mark on its row: a computer that is opened shows its own
-// places under its name, and keeps them while the page is open, so every place stays where it was. One quiet line says what each
-// place is; where something needs the person (files that did not get through, a folder that isn't working) that line says so
-// instead, in the warning colour, and a mark stands at the row's end.
-//   More than five places take one line each, the rest of it on hover and focus; what a row's name alone does not say (whose
-// folder it is, which of two alike, why it can't be opened) stays in sight. Folded, each place is its icon or letter alone.
+// places under its name, and keeps them while the page is open, so every place stays where it was.
+//   A rail row keeps its detail in a tip and its state at the end. On touch screens the detail stays under the name.
 //   A press goes to the files, or to the place's page when its files can't be opened now. Where the list has the page to itself (a
 // phone) every row that leads somewhere has an arrow, and the page scrolls it to its last row.
-import { IconButton, Row, RowNote, SectionMenuItem, SectionMenuList, Stack, useGo, useMedia, useSearch, useStrings, type RailNavItem, type SectionMenuItemProps } from '@kit';
-import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from 'react';
+import { IconButton, Row, RowNote, SectionMenuItem, SectionMenuList, Stack, useGo, useMedia, useSearch, useShutErrors, useStrings, type SectionMenuItemProps } from '@kit';
+import { useEffect, useMemo, type MouseEvent, type ReactNode } from 'react';
 import { isPaused, stateOf, type FilesComputer, type FilesComputers } from '../data';
 import { sharesUiOn } from '../shares/flag';
 import storageStrings from '../storage/strings.en.json';
-import transfersStrings from '../transfers/transfers.strings.en.json';
 import { WAITING, pageHref, placeHref, searchAt, tabHref, unsent, type Asked, type Place, type Standing } from './places.pure';
 import { uploadWords, useComputerPlaces, useNames, usePlaces, type PlacesRead } from './usePlaces';
 import strings from './strings.en.json';
@@ -22,9 +18,6 @@ import s from './places.module.css';
 type Shown = 'full' | 'brief' | 'mark';
 /** Whether a row that leads somewhere shows it (the kit's `chevron`). */
 type Arrow = 'always' | false;
-/** The most places whose second line stays under the name. */
-export const FULL_MAX = 5;
-
 /** A real link (a new tab, copy the address); a plain press stays in the page. */
 function useTo(): (href: string) => { href: string; onClick: (e: MouseEvent<HTMLAnchorElement>) => void } {
   const go = useGo();
@@ -48,20 +41,21 @@ export interface PlacesListProps {
   c: FilesComputer;
   read: PlacesRead;
   current: string | undefined;
-  /** Folded to a strip; `nav`: the page's two tabs, which the strip carries itself. */
+  /** Only the local rail can fold to a strip. */
   folded: boolean;
-  nav: readonly RailNavItem[];
+  hosted?: boolean;
   /** What each computer has said so far, how the uploads of all of them stand, and where a computer read here says it. */
   told: ReadonlyMap<string, Asked>;
   standing: Standing;
   tell: (a: Asked) => void;
+  /** What stands beside the list says itself why this computer could not be read. */
+  noticed: boolean;
   /** Folds or unfolds; absent where the list has the page to itself. */
   onFold?: () => void;
 }
 
-export function PlacesList({ anchor, opened, computers, c, read, current, folded, nav, told, standing, tell, onFold }: PlacesListProps) {
+export function PlacesList({ anchor, opened, computers, c, read, current, folded, hosted, told, standing, tell, noticed, onFold }: PlacesListProps) {
   const t = useStrings(strings);
-  const tt = useStrings(transfersStrings);
   const search = useSearch();
   const to = useTo();
   const rows = useMemo(() => {
@@ -71,30 +65,23 @@ export function PlacesList({ anchor, opened, computers, c, read, current, folded
   }, [computers.rows, anchor.id, c]);
   const others = useComputerPlaces(rows);
   const shownOnes = [anchor, ...opened.filter((x) => x.id !== anchor.id)];
-  // The row height changes once at most while storage is still being read: until then it stays as it was.
-  const listed = shownOnes.map((x) => told.get(x.id));
-  const count = listed.reduce((n, a) => n + (a?.places.length ?? 0), 0);
-  const settled = listed.every((a) => a && a.state !== 'reading');
-  const [brief, setBrief] = useState(false);
-  const many = count > FULL_MAX;
-  useEffect(() => { if (settled || many) setBrief(many); }, [settled, many]);
   // Where nothing hovers (a touch screen, a phone with the list alone) the second line has no other place to stand.
   const touch = useMedia('(hover: none)');
-  const shown: Shown = folded ? 'mark' : brief && onFold && !touch ? 'brief' : 'full';
+  const shown: Shown = folded ? 'mark' : (hosted || onFold) && !touch ? 'brief' : 'full';
   // With the page to itself each row leads to another page, and shows it.
-  const arrow = onFold ? false : 'always';
-  const group = (x: FilesComputer, more: ReactNode = null) => <Group key={x.id} c={x} computers={computers} read={x.id === c.id ? read : undefined} current={x.id === c.id ? current : undefined} shown={shown} arrow={arrow} open={c.id} tell={tell} more={more} />;
+  const arrow = hosted || onFold ? false : 'always';
+  const group = (x: FilesComputer, more: ReactNode = null) => <Group key={x.id} c={x} computers={computers} read={x.id === c.id ? read : undefined} current={x.id === c.id ? current : undefined} shown={shown} arrow={arrow} open={c.id} tell={tell} noticed={noticed} more={more} />;
   const about = [c, ...rows, anchor].find((x) => x.id === standing.about?.computer) ?? c;
   // Shared folders are the first computer's: they stand under its places, and their line does not change with what is open.
   const shares = told.get(anchor.id)?.shared;
   const sharedWords = shares ? [shares.received ? t('shared.gets', { count: shares.received, name: anchor.name }) : '', shares.given ? t('shared.gives', { count: shares.given, name: anchor.name }) : ''].filter(Boolean).join(', ') : '';
   const share = sharesUiOn() ? (
-    <SectionMenuItem {...to(pageHref(searchAt(search, c.id, anchor), 'shared'))} icon="share" chevron={arrow} shown={shown} {...nowAt(current === 'shared')} summary={sharedWords || t('shared.invite')}>
+    <SectionMenuItem {...to(pageHref(searchAt(search, c.id, anchor), 'shared'))} pixel="share" chevron={arrow} shown={shown} {...nowAt(current === 'shared')} summary={sharedWords || t('shared.invite')}>
       {t('shared')}
     </SectionMenuItem>
   ) : null;
   return (
-    <div className={folded ? s.strip : onFold ? s.places : s.alone} {...(onFold ? {} : { 'data-list-alone': '' })}>
+    <div className={folded ? s.strip : onFold ? s.places : s.alone} {...(hosted || onFold ? {} : { 'data-list-alone': '' })}>
       <Stack gap={folded ? 3 : 5} {...(folded ? { align: 'center' as const } : {})}>
         {folded && onFold ? <IconButton icon="sidebar-left" size="sm" label={t('unfold')} tooltipPlacement="end" onPress={onFold} /> : null}
         {unsent(standing) > 0 ? <div data-uploads=""><UploadsLine standing={standing} about={about} folded={folded} arrow={arrow} open={c.id} /></div> : null}
@@ -123,11 +110,6 @@ export function PlacesList({ anchor, opened, computers, c, read, current, folded
             </SectionMenuList>
           </Stack>
         ) : null}
-        {folded ? (
-          <SectionMenuList role="group" aria-label={tt('tabs.label')}>
-            {nav.map((x) => <SectionMenuItem key={x.id} {...to(x.href)} icon={x.icon} shown="mark" chevron={false} {...nowAt(x.current === true)} {...(x.mark ? { sign: { icon: 'upload' as const } } : {})}>{x.label}</SectionMenuItem>)}
-          </SectionMenuList>
-        ) : null}
       </Stack>
     </div>
   );
@@ -135,7 +117,7 @@ export function PlacesList({ anchor, opened, computers, c, read, current, folded
 
 /** One computer's places. It reads them itself unless the page has them already (`read`, for the computer that is open). `more`:
  *  a row about this computer's places as a whole, after them. */
-function Group({ c, computers, read: given, current, shown, arrow, open, tell, more }: { c: FilesComputer; computers: FilesComputers; read: PlacesRead | undefined; current: string | undefined; shown: Shown; arrow: Arrow; open: string; tell: (a: Asked) => void; more: ReactNode }) {
+function Group({ c, computers, read: given, current, shown, arrow, open, tell, noticed, more }: { c: FilesComputer; computers: FilesComputers; read: PlacesRead | undefined; current: string | undefined; shown: Shown; arrow: Arrow; open: string; tell: (a: Asked) => void; noticed: boolean; more: ReactNode }) {
   const t = useStrings(strings);
   const ts = useStrings(storageStrings);
   const search = useSearch();
@@ -143,6 +125,9 @@ function Group({ c, computers, read: given, current, shown, arrow, open, tell, m
   const own = usePlaces(c, computers, given ? 'nothing' : 'all');
   const read = given ?? own;
   const { asked, here, storage } = read;
+  // Access rules that keep the Hub out: where the notice stands beside the list, it says so. Once they let it in the storage is read again.
+  const [shut] = useShutErrors([storage === 'failed' ? read.error : null], read.retry);
+  const said = !!shut && !!given && noticed;
   useEffect(() => tell(asked), [tell, asked]);
   const alike = (p: Place) => p.kind === 'storage' && here.some((x) => x !== p && x.name === p.name);
   const stopped = stateOf(c) === 'stopped';
@@ -150,9 +135,10 @@ function Group({ c, computers, read: given, current, shown, arrow, open, tell, m
     <>
       <SectionMenuList role="group" aria-label={c.name}>
         {here.map((p) => <PlaceRow key={p.key} place={p} c={c} shown={shown} arrow={arrow} open={open} current={current === p.key} tail={alike(p)} />)}
-        {storage === 'failed' ? <SectionMenuItem icon="reload" shown={shown} summary={ts('held.check')} onClick={read.retry}>{t('unread', { name: c.name })}</SectionMenuItem> : null}
-        {more}
-        <SectionMenuItem {...to(pageHref(searchAt(search, open, c), 'add'))} icon="plus" chevron={arrow} shown={shown} summary={t('add.note')} {...nowAt(current === 'add')}>{t('add')}</SectionMenuItem>
+        {storage === 'failed' && !said ? <SectionMenuItem icon="reload" shown={shown} summary={ts('held.check')} onClick={read.retry}>{t('unread', { name: c.name })}</SectionMenuItem> : null}
+        {/* Both stand after the storage, so they come with it: a row a person aims at doesn't move down. */}
+        {storage === 'reading' ? null : more}
+        {storage === 'reading' ? null : <SectionMenuItem {...to(pageHref(searchAt(search, open, c), 'add'))} icon="plus" chevron={arrow} shown={shown} summary={t('add.note')} {...nowAt(current === 'add')}>{t('add')}</SectionMenuItem>}
       </SectionMenuList>
       {/* What brings the storage back; a computer that starts or needs attention says so in the folder beside the list. */}
       {shown !== 'mark' && (storage === 'reading' || stopped) ? <span className={s.edge}><RowNote>{!stopped ? t('reading', { name: c.name }) : isPaused(c) ? ts('paused.body') : t('asleep', { name: c.name })}</RowNote></span> : null}
@@ -165,12 +151,13 @@ function PlaceRow({ place: p, c, shown, arrow, open, current, tail = false }: { 
   const search = useSearch();
   const to = useTo();
   const own = p.kind === 'shared' || (p.kind === 'storage' && p.icon !== 'google');
-  const words = tail || p.kind === 'shared' || p.why ? p.loud || p.note : '';
+  const pixel: SectionMenuItemProps['pixel'] = p.kind === 'top' ? 'disk' : p.kind === 'home' ? 'homefolder' : p.kind === 'computer' ? 'computer' : undefined;
+  const words = p.loud || (tail || p.kind === 'computer' || p.kind === 'shared' || p.why || p.up.moving || p.up.busy ? p.note : '');
   const sign = signOf(p);
   return (
     <SectionMenuItem
       {...to(placeHref(searchAt(search, open, c), c, p))}
-      {...(own ? { monogram: { name: p.name, tintKey: p.tint } } : { icon: p.icon })}
+      {...(pixel ? { pixel } : own ? { monogram: { name: p.name, tintKey: p.tint } } : { icon: p.icon })}
       shown={shown}
       chevron={arrow}
       {...nowAt(current)}

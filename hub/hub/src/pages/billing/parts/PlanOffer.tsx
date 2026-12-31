@@ -1,74 +1,65 @@
-// One shared-plan offer card: header meta (recommendation or shared-server label plus ownership count), price and
-// billing note, 4-figure hardware strip (2x2 on phone), included limits, locations, and the single plan action. What it
-// says is worked out in PlanOffer.pure.ts, which the terminal's offer reads too.
-import { CountryFlag, CutFrame, Icon, InfoTip, Row, Stack } from '@kit';
+// One shared plan: its server and name with how many the account has, the price and how it is paid, four hardware
+// figures, the single plan action, what it is good for, then the included limits and locations. What it says is worked
+// out in PlanOffer.pure.ts, which the terminal's offer reads too.
+import { CountryFlag, Disclosure, SR_ONLY, SignText, InfoTip } from '@kit';
+import { Illustration } from '@kit/illus/Illustration';
 import { links as mailLinks } from '../../mail/links';
-import { Machine } from '../concept/Machine';
 import { type MailPlanLimits, emailTip, emailValue, ownDomainsIncluded } from '../mail-plans';
 import type { PlanRegion } from '../plans-regions';
 import type { T } from './Bits';
 import { OfferLine } from './OfferLine';
 import { offerFacts, offerPlaces, type PlanOfferProps } from './PlanOffer.pure';
-import s from '../concept/Showroom.module.css';
+import s from './look.module.css';
 
 export type { PlanOfferProps } from './PlanOffer.pure';
 
-export function PlanOffer({ t, plan, pick, owned, price, purpose, action, actionNote, layers, warning, reason, places, email }: PlanOfferProps) {
-  // The hardware is a strip of four figures under the price (an expert's first check): the number large, its unit
-  // small, a label under it.
-  const { title, eyebrow, figures, computers, ai, limits } = offerFacts(t, plan, { pick, owned });
+export function PlanOffer({ t, plan, pick, owned, price, purpose, action, actionNote, warning, reason, places, email }: PlanOfferProps) {
+  const { title, eyebrow, figures, computers, ai, limits } = offerFacts(t, plan, { pick, owned: null });
   return (
-    <CutFrame role="group" aria-label={title} className={pick ? s.feature : s.model} innerClassName={s.body} data-plan-id={plan.id}>
-      <div className={s.product}>
-        <div className={s.machine}><Machine layers={layers} lit={!!pick} /></div>
-        <div className={s.copy}>
-          <div className={s.eyebrow}><bdi>{eyebrow}</bdi></div>
-          <div className={s.name} role="heading" aria-level={3}><bdi>{title}</bdi></div>
-          <div className={s.rate}>
-            <bdi className={s.amount} dir="ltr">{price.amount}</bdi>
-            <bdi className={s.per}>{price.per}</bdi>
-          </div>
+    <div role="group" aria-label={title} className={s.plan} data-plan-id={plan.id}>
+      <div className={s.planHead}>
+        <Illustration name="server" px={44} />
+        <div className={s.planTitle}>
+          <span className={s.lead} data-pick={pick ? '' : undefined}><bdi>{eyebrow}</bdi></span>
+          <span className={s.planName} role="heading" aria-level={3}><bdi>{title}</bdi></span>
         </div>
       </div>
-      <div className={s.billing}>
-        {price.note && <div className={s.noteLine}><bdi>{price.note}</bdi></div>}
+      <div className={s.price}>
+        <bdi className={s.amount} dir="ltr">{price.amount}</bdi>
+        <bdi className={s.small}>{price.per}</bdi>
+      </div>
+      <div className={s.billed}>
+        {price.note && <bdi>{price.note}</bdi>}
         <OfferLine price={price} />
       </div>
-      {figures.length > 0 && (
-        <dl className={s.specStrip} aria-label={t('spec.label')}>
-          {figures.map((c) => (
-            <div key={c.id} className={s.specCell}>
-              <dt className={s.specLabel}>{c.label}</dt>
-              {/* "Up to" is a word of the page's language: it stands on that language's side of the figure, never inside its run. */}
-              <dd className={s.specValue}>
-                {c.prefix && <span className={s.specUnit}>{c.prefix} </span>}
-                <bdi dir="ltr">
-                  <span className={s.specFigure}>{c.figure}</span>
-                  {c.unit && <span className={s.specUnit}> {c.unit}</span>}
-                </bdi>
-              </dd>
-            </div>
-          ))}
-        </dl>
-      )}
-      <div className={s.details}>
-        <Stack gap={2}>
-          <bdi className={s.use}>{purpose}</bdi>
-          {computers !== null && <Row gap={2}><Icon name="computer" size="sm" /><bdi>{computers}</bdi></Row>}
-          {email && <EmailLine t={t} limits={email.limits} />}
-          {ai !== null && <Row gap={2}><Icon name="sparkle" size="sm" /><bdi>{ai}</bdi></Row>}
-          {limits.map((l) => <Row key={l.id} gap={2}><Icon name={l.icon} size="sm" /><bdi>{l.text}</bdi></Row>)}
-          {!!places?.length && <Places t={t} places={places} />}
-        </Stack>
+      <dl className={s.specs} aria-label={t('spec.label')}>
+        {figures.map((c) => (
+          <div key={c.id} className={s.spec}>
+            <dt>{c.label}</dt>
+            {/* "Up to" is a word of the page's language: it stands on that language's side of the figure, never inside its run. */}
+            <dd>{c.prefix && `${c.prefix} `}<bdi dir="ltr"><strong>{c.figure}</strong>{c.unit && ` ${c.unit}`}</bdi></dd>
+          </div>
+        ))}
+      </dl>
+      <div className={s.why}>
+        <bdi className={s.use}>{purpose}</bdi>
+        {reason && <bdi className={s.sentence}>{reason}</bdi>}
+        {warning && <bdi className={s.sentence}>{warning}</bdi>}
       </div>
-      <div className={s.rationale}>
-        {reason && <bdi>{reason}</bdi>}
-        {warning && <bdi>{warning}</bdi>}
+      <div>{action ?? <bdi className={s.sentence}>{actionNote ?? t('plans.notListed')}</bdi>}</div>
+      <div className={s.within}>
+        {computers !== null && <SignText sign={{ pixel: 'computer' }}><bdi>{computers}</bdi></SignText>}
+        {ai !== null && <SignText sign={{ pixel: 'ai' }}><bdi>{ai}</bdi></SignText>}
+        {!!places?.length && <Places t={t} places={places} />}
+        {owned && <SignText sign={{ pixel: 'server' }}><bdi>{owned}</bdi></SignText>}
+        <Disclosure title={t('offer.more')} level={3}>
+          <div className={s.moreLines}>
+            {email && <EmailLine t={t} limits={email.limits} />}
+            {limits.map((l) => <SignText key={l.id} sign={{ pixel: l.id === 'boturls' ? 'bot' : l.id === 'aliases' ? 'web' : 'disk' }}><bdi>{l.text}</bdi></SignText>)}
+          </div>
+        </Disclosure>
       </div>
-      <div className={s.cta}>
-        {action ?? <bdi className={s.nonAction}>{actionNote ?? t('plans.notListed')}</bdi>}
-      </div>
-    </CutFrame>
+    </div>
   );
 }
 
@@ -76,13 +67,12 @@ export function PlanOffer({ t, plan, pick, owned, price, purpose, action, action
 export function Places({ t, places }: { t: T; places: readonly PlanRegion[] }) {
   const { countries, label, count } = offerPlaces(t, places);
   return (
-    <Row gap={2} wrap>
-      <Icon name="place" size="sm" />
+    <SignText sign={{ pixel: 'map' }}>
       <span className={s.flags} role="img" aria-label={label}>
         {countries.map((c) => c.code && <CountryFlag key={c.code} code={c.code} label={c.names} />)}
-      </span>
+      </span>{' '}
       <bdi aria-hidden="true">{count}</bdi>
-    </Row>
+    </SignText>
   );
 }
 
@@ -98,8 +88,8 @@ export function EmailLine({ t, limits }: { t: T; limits: MailPlanLimits | undefi
   return (
     <>
       <div data-fact="email">
-        <Row gap={2}>
-          <Icon name="mail" size="sm" label={t('plans.email')} />
+        <SignText sign={{ pixel: 'mail' }}>
+          <span role="img" aria-label={t('plans.email')} className={SR_ONLY} />
           <bdi data-fact-value="">
             {limits ? (
               <InfoTip text={emailTip(limits, t)} subject={t('plans.email')} link={{ href: mailLinks.usage, label: t('plans.emailUsage') }}>
@@ -109,14 +99,13 @@ export function EmailLine({ t, limits }: { t: T; limits: MailPlanLimits | undefi
               '—'
             )}
           </bdi>
-        </Row>
+        </SignText>
       </div>
       {limits && ownDomainsIncluded(limits) && (
         <div data-fact="ownDomain">
-          <Row gap={2}>
-            <Icon name="at" size="sm" />
+          <SignText sign={{ pixel: 'web' }}>
             <bdi>{t('plans.emailOwnDomain')}</bdi>
-          </Row>
+          </SignText>
         </div>
       )}
     </>

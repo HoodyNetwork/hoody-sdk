@@ -3,10 +3,12 @@
 // realms (the shell's switch; none when the session is pinned to one realm) and Choose another computer.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderPage, screen, userEvent } from '@app/testing';
+import kitStates from '@kit/states/strings.en.json';
 import { computerReadFail } from './data';
 import { sent } from './fixtures';
 import page from './page';
 import strings from './strings.en.json';
+import { findSshSet, SSH_PATH } from './testSsh';
 
 const shell = vi.hoisted(() => ({ setRealm: vi.fn() as ((id: string) => void) | undefined }));
 vi.mock('@kit', async (orig) => {
@@ -23,8 +25,9 @@ afterEach(() => {
 });
 
 const openSsh = async (state: string, realm?: string) => {
-  await renderPage(page, { state, ...(realm !== undefined && { realm }) });
-  await userEvent.click(await screen.findByRole('tab', { name: new RegExp(strings['tab.ssh']) }));
+  await renderPage(page, { state, path: SSH_PATH, ...(realm !== undefined && { realm }) });
+  // The list names the computer all the same: pressed, its row says why it cannot be read.
+  await userEvent.click(await findSshSet());
 };
 const chooseLink = () => screen.getByRole('link', { name: strings['ssh.read.choose'] });
 
@@ -65,12 +68,16 @@ describe('keys: the SSH tab when the computer cannot be read', () => {
     expect(chooseLink()).toBeInTheDocument();
   }, 30000);
 
-  it('an ended sign-in says so', async () => {
-    await openSsh('sshReadSignin');
+  it('an ended sign-in says so, and Sign out stands right there', async () => {
+    const signOut = vi.fn();
+    await renderPage(page, { state: 'sshReadSignin', path: SSH_PATH, shell: { realms: [], realmId: 'all', computers: [], signOut } });
+    await userEvent.click(await findSshSet());
     expect(await screen.findByText(strings['ssh.read.signin.title'])).toBeInTheDocument();
     expect(screen.getByText(strings['ssh.read.signin.body'])).toBeInTheDocument();
     expect(screen.queryByText(strings['ssh.loadFailed'])).toBeNull();
     expect(screen.queryByRole('button', { name: /try again/i })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: kitStates['recipe.noAccess.signOut'] }));
+    expect(signOut).toHaveBeenCalledTimes(1);
   }, 30000);
 
   it('a computer that is no longer available (404) says so and offers another', async () => {
@@ -85,7 +92,8 @@ describe('keys: the SSH tab when the computer cannot be read', () => {
     expect(await screen.findByText(strings['ssh.read.server.title'])).toBeInTheDocument();
     const before = sent.computer;
     await userEvent.click(screen.getByRole('button', { name: /try again/i }));
-    expect(await screen.findByRole('button', { name: strings['ssh.replace'] })).toBeInTheDocument();
+    // Read, the field the press asked for opens.
+    expect(await screen.findByLabelText(strings['ssh.field'])).toBeInTheDocument();
     expect(sent.computer).toBe(before + 1);
   }, 30000);
 
@@ -93,7 +101,7 @@ describe('keys: the SSH tab when the computer cannot be read', () => {
     await openSsh('sshReadOffline');
     expect(await screen.findByText(strings['ssh.read.offline.title'])).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /try again/i }));
-    expect(await screen.findByRole('button', { name: strings['ssh.replace'] })).toBeInTheDocument();
+    expect(await screen.findByLabelText(strings['ssh.field'])).toBeInTheDocument();
   }, 30000);
 
   it('a refusal this page has no words for keeps the general line with Try again', async () => {
@@ -102,7 +110,13 @@ describe('keys: the SSH tab when the computer cannot be read', () => {
     expect(screen.getByRole('button', { name: /try again/i })).toBeInTheDocument();
   }, 30000);
 
-  it('the classifier reads core\'s error shapes: dead contexts and core\'s timeout are not the server\'s answer', () => {
+  it('an answer without the computer in it is said too, never a press that does nothing', async () => {
+    await openSsh('sshReadNothing');
+    expect(await screen.findByText(strings['ssh.loadFailed'])).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /try again/i })).toBeInTheDocument();
+  }, 30000);
+
+  it('the classifier reads core\'s error shapes:dead contexts and core\'s timeout are not the server\'s answer', () => {
     const one = 'a1b2c3d4e5f6a1b2c3d4e5f6';
     expect(computerReadFail({ status: 401, superseded: true }, one)).toBe('other');
     expect(computerReadFail({ stale: true }, one)).toBe('other');

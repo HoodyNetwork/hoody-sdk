@@ -2,8 +2,8 @@
 // computers, and the dialog reads the API's own count first (again just before sending) so it can say why.
 // Each change is sent once and shows its change outcome; one whose answer was lost is read back, never sent again.
 // Delete also names the people the project is shared with: they lose what its membership gave them.
-import { useCan, useCore } from '@core';
-import { Button, ColorPicker, ConfirmDialog, Drawer, FormFooter, normalizeHexColor, randomPresetColor, Stack, TextField, useStrings } from '@kit';
+import { hostEnv, useCan, useCore } from '@core';
+import { Button, ColorPicker, ConfirmDialog, Drawer, FormFooter, normalizeHexColor, randomPresetColor, FormSection, TextField, useStrings } from '@kit';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { countProjectComputers, idsBefore, keptBefore, pressRealm, PROJECT_READ_MS, projectGone, readRosterAll, useCreateProject, useHostRealm, useMembers, useRemoveProject, useUpdateProject } from '../data';
 import strings from '../strings.en.json';
@@ -98,11 +98,12 @@ export function ProjectDrawer({ isOpen, project, projects, onClose, onDone, onMa
     });
   };
   return (
-    <Drawer overlayId="computers-project" resizeKey="computers-project"
+    <Drawer sign="projects" overlayId="computers-project" resizeKey="computers-project"
+      guardParams={['win', 'psel']}
       isOpen={isOpen}
       onOpenChange={(o) => !o && onClose()}
       title={project ? t('projd.editTitle', { name: project.name }) : t('projd.newTitle')}
-      subtitle={t('projd.lede')}
+      why={t('projd.lede')}
       size="sm" height="fit"
       dirty={!held && (project ? !unchanged : clean !== '')}
       footer={
@@ -117,6 +118,7 @@ export function ProjectDrawer({ isOpen, project, projects, onClose, onDone, onMa
           reason={need}
           onCheck={async () => { await run.check(); onDone(); }}
           submitLabel={project ? t('projd.save') : t('projd.create')}
+          onCancel={onClose}
           onSubmit={submit}
         />
       }
@@ -131,7 +133,8 @@ export function ProjectDrawer({ isOpen, project, projects, onClose, onDone, onMa
           onDismiss={() => watch.dismiss(run.dismiss)}
         />
       ) : (
-        <Stack gap={4}>
+        // What holds for the whole new project stands above its fields: a drawer holds no loose text.
+        <FormSection {...(project ? {} : { description: t('projd.realmNote') })}>
           <TextField
             label={t('projd.name')}
             value={name}
@@ -145,9 +148,8 @@ export function ProjectDrawer({ isOpen, project, projects, onClose, onDone, onMa
             errorMessage={dupe ? t('projd.nameTaken') : tooLong ? t('projd.nameLong') : undefined}
             focusOnError
           />
-          {/* A new project's realm note rides the last field's description: a drawer holds no loose text. */}
-          <ColorPicker label={t('projd.color')} value={color} onChange={setColor} description={project ? t('projd.colorHelp') : [t('projd.colorHelp'), t('projd.realmNote')].join(' ')} />
-        </Stack>
+          <ColorPicker label={t('projd.color')} value={color} onChange={setColor} {...(project ? {} : { description: t('projd.colorHelp') })} />
+        </FormSection>
       )}
     </Drawer>
   );
@@ -284,12 +286,12 @@ export function DeleteProject({ project, onClose, onDone }: { project: Project |
     t('projx.body', { name })
   );
   return (
-    <ConfirmDialog overlayId="computers-project-delete"
+    <ConfirmDialog sign="projects" overlayId="computers-project-delete"
       isOpen={project !== null}
       onOpenChange={(o) => !o && onClose()}
       tone="danger"
       title={t('projx.title', { name })}
-      titleMark={<ProjectDot color={project?.color} />}
+      {...(hostEnv().browserPage === true ? {} : { titleMark: <ProjectDot color={project?.color} /> })}
       body={state}
       consequences={remove.held ? undefined : losers ? [losers] : peopleOut ? [t('pp.people.loading')] : undefined}
       consequenceIcons={['account']}

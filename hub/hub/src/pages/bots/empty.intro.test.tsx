@@ -7,6 +7,7 @@ import type { PageManifest } from '@kit/page';
 // eslint-disable-next-line no-restricted-imports -- the shell's link provider, a test harness for the link, not page code
 import { PagesProvider } from '@shell/pageLinks';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { ALL_BOTS } from './list.testkit';
 import { guideConnectTarget } from './logic';
 import page from './page';
 import { GuideConnectLink } from './parts/Bits';
@@ -21,7 +22,7 @@ const served = (...ids: string[]) => ids.map((id) => ({ id, path: `/${id}`, titl
 
 describe('the empty Bots page intro', () => {
   it('says what a Bot is in one line, then names the doors and the HTTP reach, in plain words', async () => {
-    await renderPage(page, { state: 'empty' });
+    await renderPage(page, { state: 'empty', path: ALL_BOTS });
     const body = await screen.findByText(/A Bot is an assistant/);
     expect(body.textContent).toBe(strings['empty.body']);
     const reach = await screen.findByText(/^Talk to it here/);
@@ -35,13 +36,13 @@ describe('the empty Bots page intro', () => {
   });
 
   it('the empty list holds the one New Bot: the header shows none while it does', async () => {
-    await renderPage(page, { state: 'empty' });
+    await renderPage(page, { state: 'empty', path: ALL_BOTS });
     await screen.findByText(/A Bot is an assistant/);
     expect(screen.getAllByRole('button', { name: strings['action.new'] })).toHaveLength(1);
   });
 
   it('"How to connect" opens the Guide Bots section in the Hub', async () => {
-    const { router } = await renderPage(page, { state: 'empty' });
+    const { router } = await renderPage(page, { state: 'empty', path: ALL_BOTS });
     await userEvent.click(await screen.findByRole('link', { name: strings['empty.connect'] }));
     expect(router.state.location.pathname).toBe('/guide');
     expect(router.state.location.hash).toBe('bots');

@@ -1,0 +1,21 @@
+{
+  "thing.open": "Buka {{name}}",
+  "thing.kind.note": "Catatan",
+  "thing.kind.file": "File",
+  "thing.kind.computer": "Komputer",
+  "thing.kind.program": "Program",
+  "thing.what": "Jenis",
+  "thing.on": "Di",
+  "thing.press": "Tekan",
+  "thing.pressBeside": "Dibuka di samping chat",
+  "thing.pressPage": "Membuka halamannya",
+  "thing.openWord": "Buka",
+  "thing.what.show": "Apa yang berubah",
+  "thing.what.hide": "Sembunyikan",
+  "thing.added": "Ditambahkan ke {{name}}",
+  "thing.nameless": "Sebuah catatan diubah",
+  "thing.more": "Lainnya untuk {{name}}",
+  "thing.page": "Buka di halaman terpisah",
+  "thing.copy": "Salin link",
+  "thing.below": "Disebutkan di sini:"
+}

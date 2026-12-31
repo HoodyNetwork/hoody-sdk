@@ -10,10 +10,10 @@
  Vault                 │
                        │ │ ◷ It may already have its first message
 On atlas ▾             │ │   Look into the chat. If this message is not there, send it yourself.
- Programs              │ │   [Add another one instead]
+ Programs & apps       │ │   [Add another one instead]
  Schedules             │
  Scripts               │ First message
- Logs                  │  Please watch my website https://shop.example.                                         [copy]
+ Logs                  │  Please watch my website https://my-app.example.                                       [copy]
  Tunnels               │
  Notes                 │
  AI    Waiting for you │

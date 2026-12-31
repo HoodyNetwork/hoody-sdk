@@ -85,9 +85,11 @@
   text-overflow: ellipsis;
 }
 
+/* Drawn after the time, which stands right by the words it measures. */
 .more {
   display: flex;
   flex: 0 9999 auto;
+  order: 1;
   min-inline-size: 0;
 }
 

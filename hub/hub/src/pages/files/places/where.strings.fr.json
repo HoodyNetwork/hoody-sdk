@@ -1,0 +1,8 @@
+{
+  "folder": "Dossier",
+  "unread": "Impossible de lire ce dossier pour le moment : rien ne peut donc y être placé.",
+  "made": "{{name}} : création effectuée dans {{folder}} sur {{computer}}",
+  "going": "{{name}} : envoi vers {{folder}} sur {{computer}}",
+  "waits": "{{name}} est en attente : trop de téléchargements sont en cours sur {{computer}}. Cet onglet relancera l’envoi tout seul.",
+  "unsure": "{{name}} est peut-être déjà en route vers {{folder}} sur {{computer}}. Vérifiez là-bas avant de relancer l’envoi."
+}

@@ -1,36 +1,36 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Plans & Billing                           ! Wallet $42.50  Low · 1 unpaid server   Add funds
+ Home                  │  Billing                              ! Wallet $42.50  Low · 1 unpaid server  [⋯]  [Add funds]
  Computers             │  Manage your servers, check your balance and track AI usage.
  Files                 │
- Bots                  │   Plans   Bare metal   Wallet & usage   Documents
- Email               3 │  ─────────────────────━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────
- Domains               │  │ ✗ Bright Lynx: On hold — deleted in 6 days (Nov 17, 2026 UTC)                    [Pay now]
- Board                 │
- Demo                  │  period ends.
- Vault                 │
-                       │  / Search                   Filters ▾                                  6 servers  [↻ Refresh]
+ Bots                2 │   Wallet & usage   Plans   Bare metal   Documents
+ Email               3 │  ━━━━━━━━━━━━━━━━─────────────────────────────────────────────────────────────────────────────
+ Addresses             │  │ ! Bright Lynx is on hold. Deleted after Nov 17, 2026 if not paid.                 Pay now
+ Apps                  │
+ Board                 │    Pro plan · Frankfurt, Germany · Unpaid since Oct 20, 2026 · $25.00/mo
+ Browsers              │
+ Demo                  │    Plus · 3 vCPU · 6 GB                                    ● Setting up                     ⋯
+ Vault                 │    Plus plan · Renews Dec 11, 2026 · $10.00/mo · [■ on ] Auto-renew on
+                       │     · Add $2.50 before this renewal.
 On atlas ▾             │
- Programs              │    DE Bright Lynx                                          ✗ On hold                [Pay now]
- Schedules             │    Pro plan · Frankfurt, Germany · Unpaid since Oct 20, 2026 · $25.00/mo
+ Programs              │    SG Swift Otter                                          ● Active               [Upgrade] ⋯
+ Schedules             │    Plus plan · Singapore · Renews Nov 22, 2026 · $10.00/mo · [■ on ] Auto-renew on
  Scripts               │
- Logs                  │    Plus · 3 vCPU · 6 GB                                    ● Setting up                     ⋯
- Tunnels               │    Plus plan · Renews Dec 11, 2026 · $10.00/mo · [■ on ] Auto-renew on
- Notes                 │
- AI    Waiting for you │    SG Swift Otter                                          ● Active               [Upgrade] ⋯█
- VMs                   │    Plus plan · Singapore · Renews Nov 22, 2026 · $10.00/mo · [■ on ] Auto-renew on           █
+ Logs                  │    SG Calm Falcon                                          ● Active               [Upgrade] ⋯
+ Tunnels               │    Pro plan · Singapore · Paid until Dec 5, 2026, then stops a day later · $25.00/mo         ▄
+ Notes                 │     · [□ off] Auto-renew off · Turn on auto-renew and add $17.50 to cover this renewal.      █
+ AI    Waiting for you │                                                                                              █
+ VMs                   │    JP Tokyo Workshop                                       ● Manual renewal   [Extend rental]█
+                       │    Bare metal · Tokyo · Rental ends Nov 14, 2026 · Up to $35.00 for 30 more days             █
+                       │     · It ends on the date shown unless you extend the rental. Adding funds alone doesn't     █
+                       │       extend it.                                                                             █
                        │                                                                                              █
-                       │    SG Calm Falcon                                          ● Active               [Upgrade] ⋯█
-                       │    Pro plan · Singapore · Paid until Dec 5, 2026, then stops a day later · $25.00/mo         █
-                       │     · [□ off] Auto-renew off                                                                 █
-                       │                                                                                              █
-                       │    JP Tokyo Workshop                                       ● Manual renewal   [Extend rental]█
-Account                │    Bare metal · Tokyo · Rental ends Nov 14, 2026 · Up to $35.00 for 30 more days             █
-▌Plans & Billing       │     · It ends on the date shown unless you extend the rental. Adding funds alone doesn't     █
- Referrals             │       extend it.                                                                             █
+Account                │    US Vivid Hawk                                           ● Free                            █
+▌Billing               │    Ashburn · No renewal needed · $0                                                          █
+ Referrals             │                                                                                              █
  Keys and tokens       │                                                                                              █
- API                   │    US Vivid Hawk                                           ● Free                            █
- Notifications      26 │    Ashburn · No renewal needed · $0                                                          █
- Account               │                                                                                              █
+ API                   │  Auto-renew is free to turn on. With it on, a plan renews from your wallet, never your card. █
+ Notifications      17 │  If it is off or the balance is too low, a paid plan's server stops one day after the paid   █
+ Account               │  period ends.                                                                                █
                        │                                                                                              █
  + Rent servers        │                                                                                              █
  Guide                 │  AI usage & limits                                                                           █

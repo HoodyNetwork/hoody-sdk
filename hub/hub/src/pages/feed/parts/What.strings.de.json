@@ -1,11 +1,11 @@
 {
-  "bots_one": "Dein Bot {{bots}} fragt, du wählst eine Antwort, und Entwürfe entstehen.",
-  "bots_other": "Deine Bots {{bots}} fragen, du wählst eine Antwort, und Entwürfe entstehen.",
+  "bots_one": "Dein Bot {{bots}} fragt, du wählst eine Antwort, und er erledigt die Arbeit.",
+  "bots_other": "Deine Bots {{bots}} fragen, du wählst eine Antwort, und sie erledigen die Arbeit.",
   "nobody": "Kleine Fragen kommen, du wählst eine Antwort, und Entwürfe entstehen.",
-  "short_one": "Dein Bot {{bots}} fragt, du wählst, Entwürfe entstehen.",
-  "short_other": "Deine Bots {{bots}} fragen, du wählst, Entwürfe entstehen.",
-  "many_one": "Dein Bot fragt, du wählst, Entwürfe entstehen.",
-  "many_other": "Deine {{count}} Bots fragen, du wählst, Entwürfe entstehen.",
+  "short_one": "Dein Bot {{bots}} fragt, du wählst, er erledigt die Arbeit.",
+  "short_other": "Deine Bots {{bots}} fragen, du wählst, sie erledigen die Arbeit.",
+  "many_one": "Dein Bot fragt, du wählst, er erledigt die Arbeit.",
+  "many_other": "Deine {{count}} Bots fragen, du wählst, sie erledigen die Arbeit.",
   "shortNobody": "Du wählst eine Antwort, Entwürfe entstehen.",
   "more_one": "{{count}} weiterer",
   "more_other": "{{count}} weitere"

@@ -2,8 +2,11 @@
 // Every secret below is a fixture value; no real credential is ever kept here.
 import {
   answers,
+  capture,
+  containersRoute,
   defineFixtures,
   fixtureWorld,
+  hostEnv,
   worldColours,
   reply,
   type FixtureAnswer,
@@ -82,6 +85,8 @@ const FULL: Tree = {
     read_account: true,
     create_tokens: true,
   },
+  // As the API's full_access template lists it: sending is in the catalogue, but Full never grants it.
+  mail: { read: true, manage: true, send: false },
   admin: { users: true },
 };
 
@@ -132,7 +137,7 @@ const keyRow = (n: number, over: Partial<RawToken>): RawToken => ({
   is_enabled: true,
   expires_at: null,
   ip_whitelist: [],
-  vault_access: false,
+  vault_access: true,
   event_access: true,
   delegation_depth: 0,
   created_at: iso(NOW - n * 9 * DAY),
@@ -147,6 +152,8 @@ export const keys: RawToken[] = [
     permissions: devRights,
     expires_at: iso(NOW + 70 * DAY),
     ip_whitelist: ["203.0.113.7/32"],
+    last_used_at: iso(NOW - 12 * 60000),
+    last_used_ip: "203.0.113.7",
   }),
   keyRow(2, {
     alias: "hoody-agent auto 7f3a",
@@ -155,12 +162,16 @@ export const keys: RawToken[] = [
       ...FULL,
       resources: { ...(FULL.resources as Tree), create_tokens: true },
     },
+    last_used_at: iso(NOW - 2 * 3600000),
+    last_used_ip: "203.0.113.24",
   }),
   keyRow(3, {
     alias: "hoody-agent realm Acme client",
     prefix: "hdy_a901",
     realm_ids: [REALM_B],
     allow_no_realm: false,
+    last_used_at: iso(NOW - 3 * DAY),
+    last_used_ip: "203.0.113.24",
   }),
   keyRow(4, {
     alias: "sdk-readonly",
@@ -174,6 +185,7 @@ export const keys: RawToken[] = [
     realm_ids: [REALM_A, REALM_B],
     allow_no_realm: false,
     is_enabled: false,
+    last_used_at: iso(NOW - 61 * DAY),
   }),
   keyRow(6, {
     alias: "old-build-bot",
@@ -296,8 +308,16 @@ const computer: TopComputer = {
   ssh_hostname: "atlas.ssh.cloud.example",
   ssh_public_key:
     "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFixtureKeyOnly0000000000000000000000000 ana@laptop",
+  ssh_key_installed_at: "2026-09-14T08:20:00.000Z",
 };
-const computerNoKey: TopComputer = { ...computer, ssh_public_key: "" };
+const computerNoKey: TopComputer = { id: computer.id, name: computer.name, ssh_hostname: "atlas.ssh.cloud.example", ssh_public_key: "" };
+/** What the sample world's computers hold for SSH: atlas and fjord a key, all others none. */
+const sshOf = (name: string): Pick<TopComputer, "ssh_hostname" | "ssh_public_key" | "ssh_key_installed_at"> => ({
+  ssh_hostname: `${name}.ssh.cloud.example`,
+  ssh_public_key: name === "atlas" ? computer.ssh_public_key
+    : name === "fjord" ? "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFixtureKeyOnly1111111111111111111111111 ana@desktop" : "",
+  ...(name === "atlas" ? { ssh_key_installed_at: computer.ssh_key_installed_at } : name === "fjord" ? { ssh_key_installed_at: "2026-11-03T15:05:00.000Z" } : {}),
+});
 
 const made = (
   alias: string,
@@ -340,6 +360,8 @@ interface Opts {
   computer?: TopComputer | null;
   /** The answers of the changes (default: done). */
   setEnabled?: Responder;
+  /** Pause and Resume really change the live list. */
+  liveEnabled?: boolean;
   update?: Responder;
   remove?: Responder;
   /** A key read by id (default: an end date only). */
@@ -500,6 +522,13 @@ export const shareComputersFixture = {
  *  to its own page's rule, whichever page's rules come first. */
 export const isRealmComputersRead = (req: { query: Readonly<Record<string, string>> }): boolean =>
   /^[0-9a-f]{24}$/.test(req.query.realm_id ?? "");
+/** The account's computer list while SSH keys is on screen. On any other page that read is its own rules' to answer. */
+const isSshListRead = (): boolean =>
+  // The terminal has no address bar; its SSH keys show one computer, not the list.
+  hostEnv().browserPage === true &&
+  (globalThis.location?.hash ?? "").startsWith("#/keys/ssh") &&
+  // The world of many computers brings its own list, keys included.
+  new URLSearchParams(globalThis.location?.search ?? "").get("fx") !== "long";
 /** GET /computers/:id is core's route (computerRuntimeRoute), which other pages answer too: the whole-Hub run composes
  *  every page's rules. Keys reads it without ?runtime, so a runtime read (Computers' runtime list, a chat's local
  *  address card) is never given Keys' answer, whichever page booted first. */
@@ -543,9 +572,12 @@ function state(o: Opts = {}): FixtureRule[] {
   // (web and terminal alike). States that pass their own list, create or remove keep their own answers.
   const live: RawToken[] = [...rows];
   let minted = 0;
+  // The SSH keys a save answered by the default responder put on a computer: the reads after it show them.
+  const sshNow = new Map<string, Pick<TopComputer, "ssh_public_key" | "ssh_key_installed_at">>();
   stateResets.push(() => {
     live.splice(0, live.length, ...rows);
     minted = 0;
+    sshNow.clear();
   });
   // Two-step code: the first two sends ask for it (the first is cancelled in the tests), then the retry with
   // the code is answered. (A code in the body is not visible to a page's rules yet.)
@@ -570,12 +602,27 @@ function state(o: Opts = {}): FixtureRule[] {
         }),
     ),
     reply(routes.templates, o.templates ?? done({ data: templates })),
-    reply(routes.computer, () => {
+    reply(routes.computer, (req) => {
       sent.computer++;
-      return done(
-        containerOf(o.computer === undefined ? computer : o.computer),
-      );
+      // Another computer of the sample world, chosen on the page: it answers for itself, without a key.
+      const other = o.computer === undefined
+        ? world.computers.find((c) => c.name !== "atlas" && req.path.includes((c as { id: string }).id)) as { id: string; name: string } | undefined
+        : undefined;
+      if (other) return done(containerOf({ id: other.id, name: other.name, ...sshOf(other.name), ...sshNow.get(other.id) }));
+      const own = o.computer === undefined ? computer : o.computer;
+      return done(containerOf(own && { ...own, ...sshNow.get(own.id) }));
     }, { when: isKeysComputerRead }),
+    // The SSH list: every computer of the realm shown, atlas as this state has it.
+    reply(containersRoute, () => {
+      const realm = capture().realm;
+      return done({
+        data: {
+          computers: world.computers
+            .filter((c) => realm === "all" || (c.realm_ids as readonly string[]).includes(realm ?? ""))
+            .map((c) => ({ ...c, color: worldColours[c.name], ...(c.name === "atlas" && o.computer ? o.computer : sshOf(c.name)), ...sshNow.get((c as { id: string }).id) })),
+        },
+      });
+    }, { when: isSshListRead }),
     reply(routes.myIp, done(o.myIp ?? MY_IP)),
     reply(routes.realmComputers, (req) => {
       shareComputersFixture.sent.push({ ...req.query });
@@ -585,7 +632,12 @@ function state(o: Opts = {}): FixtureRule[] {
     }, { when: isRealmComputersRead }),
     // A key read by id: a share's end date when the answer to its creation carried none.
     reply(routes.read, o.read ?? done({ data: { expires_at: iso(NOW + 7 * DAY) } })),
-    reply(routes.setEnabled, o.setEnabled ?? done()),
+    reply(routes.setEnabled, o.setEnabled ?? (o.liveEnabled ? (req) => {
+      const at = live.findIndex((r) => req.path.includes(r.id));
+      if (at < 0) return refused("NOT_FOUND", 404);
+      live[at] = { ...(live[at] as RawToken), ...(req.body as Partial<RawToken>) };
+      return done();
+    } : done())),
     reply(routes.update, o.update ?? editSent(() => done({ data: {} }))),
     reply(
       routes.remove,
@@ -598,7 +650,11 @@ function state(o: Opts = {}): FixtureRule[] {
           return done();
         }),
     ),
-    reply(routes.setSshKey, o.setSsh ?? done()),
+    reply(routes.setSshKey, o.setSsh ?? ((req) => {
+      const key = (req.body as { ssh_public_key?: string | null } | undefined)?.ssh_public_key ?? "";
+      sshNow.set(req.path.split("/").pop() ?? "", { ssh_public_key: key, ssh_key_installed_at: key ? iso(NOW) : undefined });
+      return done();
+    })),
     reply(
       routes.create,
       o.create ??
@@ -627,6 +683,20 @@ function state(o: Opts = {}): FixtureRule[] {
     ),
   ];
 }
+
+const inA = { realm_ids: [REALM_A], allow_no_realm: false };
+const madeKey = (n: number, alias: string, maker: number): RawToken =>
+  keyRow(n, { ...inA, alias, created_by_token_id: hex(maker), expires_at: iso(NOW + 5 * DAY) });
+/** Keys stopped from above, beside one that works (state makerStopped). */
+export const stoppedMakers: RawToken[] = [
+  keyRow(920, { ...inA, alias: "build-main", permissions: devRights, is_enabled: false }),
+  madeKey(921, "build-nightly", 920),
+  madeKey(922, "build-nightly-logs", 921),
+  keyRow(923, { ...inA, alias: "deploy-old", expires_at: iso(NOW - 3 * DAY) }),
+  madeKey(924, "deploy-preview", 923),
+  madeKey(925, "report-reader", 999),
+  keyRow(926, { ...inA, alias: "works-alone" }),
+];
 
 const withShares = (rows: RawToken[]) => [...many.slice(0, 7), ...rows];
 const teamShares = [
@@ -750,7 +820,7 @@ export default defineFixtures({
   default: "many",
   states: {
     /** Seven keys: full, template, some rights, agent sign-in, paused, expired, IP-limited. */
-    many: state(),
+    many: state({ rows: withShares([managedShare(3, 40, { alias: "hoody share defghijklmno Alex" })]), liveEnabled: true }),
     /** 60 keys for the long list. */
     long: state({ rows: many }),
     /** No key yet. */
@@ -758,7 +828,9 @@ export default defineFixtures({
     loading: state({ list: answers.slow(wire([]), 600_000) }),
     error: state({ list: refused("SERVER_ERROR", 500) }),
     /** The rights catalogue did not load: only Full is offered, Access reads unknown. */
-    noCatalogue: state({ templates: refused("SERVER_ERROR", 500) }),
+    /** Tests: no key reaches the vault. */
+    noVault: state({ rows: keys.map((k) => ({ ...k, vault_access: false })) }),
+    noCatalogue: state({templates: refused("SERVER_ERROR", 500) }),
     /** Tests: the catalogue answers with no rights at all, which is no catalogue to choose from. */
     emptyCatalogue: state({ templates: done({ data: [] }) }),
     /** Tests: the first share create is refused with a 400 whose code core does not keep, and the catalogue
@@ -1017,6 +1089,12 @@ export default defineFixtures({
         }),
       ],
     }),
+    /** Keys stopped from above: a paused maker with a key and that key's key, an ended maker with one, a deleted maker's. */
+    makerStopped: state({ rows: stoppedMakers, liveEnabled: true }),
+    /** Tests: the paused maker works in another realm only, so a realm's list leaves it out. */
+    makerElsewhere: state({ rows: stoppedMakers.map((r) => (r.alias === "build-main" ? { ...r, realm_ids: [REALM_B], allow_no_realm: false } : r)) }),
+    /** Tests: the same from a cut list: a maker that is not listed proves nothing. */
+    makerStoppedCut: state({ rows: stoppedMakers, truncated: true }),
     /** Tests: as copyUnnamedPending, the copy with its own end date. */
     copyUnnamedNewEnds: unnamedCopy(true),
     /** Tests: a named create may have gone through; the list from before it is cut; an old namesake is listed. */
@@ -1064,6 +1142,8 @@ export default defineFixtures({
     sshReadOffline: [reply(routes.computer, answers.lost(), { when: isKeysComputerRead, times: 1 }), ...state()],
     /** Reading the computer: a refusal this page has no words for (409). */
     sshReadOther: [reply(routes.computer, answers.refused(409, "CONFLICT"), { when: isKeysComputerRead }), ...state()],
+    /** Reading the computer: an answer without the computer in it. */
+    sshReadNothing: [reply(routes.computer, done({ data: { runtime_info: {} } }), { when: isKeysComputerRead }), ...state()],
     /** Tests: the computer holds no SSH key; the first save is refused, every later one may have gone through. */
     sshFailsThenHeld: [
       reply(routes.setSshKey, () => {

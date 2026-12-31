@@ -10,7 +10,7 @@
  Vault                 │     /var/log/shop grows by 2 GB a day.                                                       █
                        │     I would delete its logs older than 14 days (31 GB).                                      █
 On atlas ▾             │     Shall I?                                                                                 █
- Programs              │                                                                                              █
+ Programs & apps       │                                                                                              █
  Schedules             │                                                                                              █
  Scripts               │                                                                                              █
  Logs                  │  What it costs                                                                               █

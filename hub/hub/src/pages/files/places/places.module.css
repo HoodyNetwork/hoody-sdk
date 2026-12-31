@@ -12,6 +12,13 @@
   padding-inline: var(--rail-pad);
 }
 
+/* Cards below each other on one page: the step every page has. */
+.cards {
+  display: grid;
+  gap: 28px;
+  min-inline-size: 0;
+}
+
 /* The list with the page to itself: as tall as its rows, which the page scrolls, on the page's own inset. */
 .alone {
   min-inline-size: 0;
@@ -25,6 +32,54 @@
   flex-direction: column;
   min-inline-size: 0;
   padding-block-end: var(--sp-6);
+}
+
+/* What can be done with a place: its rows stand in the card itself, with no frame of their own. */
+.manage {
+  --sg-bw: 0px;
+  --sg-fill: transparent;
+  --sg-pad: 0px;
+}
+
+/* Files that wait: how many over why they are held. The reason is never cut. */
+.why {
+  display: flex;
+  white-space: normal;
+  flex-direction: column;
+}
+
+/* Two accounts at one service are told apart by the whole name: it breaks onto a second line, never cut. */
+.waits span:has(+ span > .why) {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+/* A service's own mark before its name, in a button: on the middle of the letters, without making the line taller. */
+.service {
+  margin-block: calc(-1 * var(--sp-1));
+  margin-inline-end: var(--sp-2);
+  vertical-align: 0;
+}
+
+/* The invitation to connect a service, below the files. */
+.invite {
+  margin-block-start: var(--sp-3);
+}
+
+.services {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+/* Rows whose name and line are sentences: they break, never cut. */
+.whole li > span > * {
+  white-space: normal;
+}
+
+/* A page of several surfaces: they stand apart on the page's ground. */
+.sheet[data-apart] {
+  gap: 28px;
 }
 
 /* On a phone the page box grows with what is in it, and its own room comes after the last row. */
@@ -54,4 +109,56 @@
 
 .headSlot:empty {
   display: none;
+}
+
+.frame {
+  display: flex;
+  flex-direction: column;
+  block-size: 100%;
+  min-block-size: 0;
+}
+
+.singleHead {
+  flex: none;
+  padding: var(--sp-3) var(--pad-page) 0;
+}
+
+.content,
+.pair,
+.browser {
+  min-inline-size: 0;
+  padding-inline: var(--pad-page);
+  padding-block-end: var(--sp-4);
+}
+
+.content {
+  padding-block-start: var(--sp-3);
+}
+
+/* In a folder the path bar already contains Up, every ancestor and the folder's actions.
+   Extend its rule to the rail while keeping the links on the same inset as the search. */
+:is(.browser, .pair) [data-tb-size='32'] > :has(> div > ol) {
+  min-block-size: var(--column-head-h);
+  padding-block: var(--sp-1);
+  border-block-end: var(--bw) solid var(--hx-line);
+}
+
+.browser [data-tb-size='32'] > :has(> div > ol) {
+  margin-inline: calc(-1 * var(--pad-page));
+  padding-inline: var(--pad-page);
+}
+
+@container content (width < 600px) {
+  .frame {
+    block-size: auto;
+  }
+
+  .singleHead > header:has(.headSlot) {
+    margin-block-end: 0;
+    padding-block-end: 0;
+  }
+
+  .singleHead:has(.headSlot) + .content {
+    padding-block-start: 0;
+  }
 }

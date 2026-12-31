@@ -3,7 +3,8 @@
 // search button (its words and key hint) and the sidebar's badged links ("Notifications 26 unread"). The shown words
 // must start the name (axe label-content-name-mismatch in the browser: shell/labelInName.spec.ts).
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider as TanstackRouter } from '@tanstack/react-router';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, screen } from '@testing-library/react';
+import { render } from './oneColumn.testkit';
 import type { ReactElement } from 'react';
 import { RouterProvider } from 'react-aria-components';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -11,8 +12,9 @@ import { flagged } from '@kit/format';
 import type { PageManifest } from '@kit/page';
 import { ShellDataProvider, type ShellData } from './context';
 import { PagesProvider } from './pageLinks';
-import { Sidebar } from './Sidebar';
+import { Sidebar } from './oneColumn.testkit';
 import { ComputerSwitcher, PhoneContext, RealmSwitcher } from './Switchers';
+import { render as inHub } from './testing/inHub';
 import { TopBar } from './TopBar';
 
 vi.mock('@core', async (importOriginal) => ({ ...(await importOriginal<Record<string, unknown>>()), useCan: () => true }));
@@ -34,7 +36,7 @@ const base: ShellData = {
 const words = (el: Element | null | undefined) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
 
 function mount(ui: ReactElement, data: Partial<ShellData> = {}) {
-  return render(
+  return inHub(
     <RouterProvider navigate={() => undefined}>
       <PagesProvider pages={[pg('computers'), pg('realms')]}>
         <ShellDataProvider value={{ ...base, ...data }}>{ui}</ShellDataProvider>
@@ -120,9 +122,14 @@ async function showRouted(ui: () => ReactElement, data: Partial<ShellData>) {
 describe('search button: its words and key hint', () => {
   it('names itself by what it shows, the key hint included', async () => {
     await showRouted(() => <PagesProvider pages={[pg('home')]}><TopBar onOpenPalette={() => {}} onOpenShortcuts={() => {}} /></PagesProvider>, {});
-    const btn = await screen.findByRole('button', { name: /^Search or jump to/ });
-    expect(btn).toHaveAccessibleName(words(btn));
-    expect(words(btn)).toMatch(/^Search or jump to… (Ctrl K|⌘K)$/);
+    const btn = await screen.findByRole('button', { name: /^Search or ask everything/ });
+    // A wide bar draws the whole words, a narrow one their first word alone; the name starts with both.
+    const drawn = Array.from(btn.querySelectorAll('span')).map(words).filter(Boolean);
+    expect(drawn.length).toBeGreaterThan(0);
+    const key = words(btn.querySelector('kbd'));
+    expect(key).toMatch(/^(Ctrl K|⌘K)$/);
+    expect(btn).toHaveAccessibleName(`Search or ask everything ${key}`);
+    for (const w of drawn) expect('Search or ask everything'.startsWith(w)).toBe(true);
   });
 });
 

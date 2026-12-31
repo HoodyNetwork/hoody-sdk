@@ -4,20 +4,21 @@ import type { LinkProps as AriaLinkProps } from 'react-aria-components';
 import { type ComposingKey, isComposing } from '../forms/ime';
 
 /**
- * `primary`: the one accent plate of a region. `secondary` (the default) and `ghost`: the grey plate; an icon-only
+ * `primary`: the one accent plate of a region. `ink`: the page's own action while another one holds the accent (the
+ * website's dark button); never two in one place. `secondary` (the default) and `ghost`: the quiet plate; an icon-only
  * ghost is frameless. `row`: a table row's main action, grey at rest and accent on the hovered or focused row, so a
  * table never stacks a column of accent buttons. `bubble`: Home's idea plate, a sentence, never in capitals.
  * `danger` and `dangerSolid` are retired spellings of `tone="danger"` (hub/retired-alias warns on them).
  */
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'dangerSolid' | 'row' | 'bubble';
+export type ButtonVariant = 'primary' | 'ink' | 'secondary' | 'ghost' | 'danger' | 'dangerSolid' | 'row' | 'bubble';
 /** `md`: a header, footer or dialog button. `sm`: a row or toolbar action. `xs`: a dense row's action; on a coarse
  *  pointer its press still reaches --touch-min, built in. `toolbar`: a table toolbar's control, as tall as the search
  *  field beside it. Heights are the --btn-h tokens; xs and toolbar never carry the end glyph. */
 export type ButtonSize = 'xs' | 'sm' | 'md' | 'toolbar';
 
 /** The variants that carry the end glyph. */
-export type ChipVariant = 'primary' | 'secondary';
-export const CHIP_VARIANTS: ReadonlySet<ButtonVariant> = new Set<ChipVariant>(['primary', 'secondary']);
+export type ChipVariant = 'primary' | 'ink' | 'secondary';
+export const CHIP_VARIANTS: ReadonlySet<ButtonVariant> = new Set<ChipVariant>(['primary', 'ink', 'secondary']);
 export const isChipVariant = (v: ButtonVariant): v is ChipVariant => CHIP_VARIANTS.has(v);
 
 /**

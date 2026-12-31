@@ -8,7 +8,9 @@ import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } fr
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ShellDataProvider } from '../../../shell/context';
 import { ReviewModel, type ReviewModelProps } from './ReviewModel';
 import strings from './FileSettings.strings.en.json';
 
@@ -17,32 +19,34 @@ const GPT = 'openai/gpt-5';
 const st = (state: string) => ({ state, via: 'stored_key', methods: ['api_key'], alternatives: {}, output_cap: true, shares_with: [] });
 
 /** `gate`: the computer says which providers it has only once it opens, so until then the chooser has read no models. */
-function boot(gate: Promise<void> = Promise.resolve()) {
+function boot(gate: Promise<void> = Promise.resolve(), openai = 'ready') {
   bootFixtureCore({
     rules: [
       reply(providers.providerRoutes.version, answers.ok({ api_version: '1', supported: ['1'], available: ['1'], pinned_realm: null })),
       reply(providers.providerRoutes.providers, () => gate.then(() => answers.ok({ providers: [
         { id: 'hoody-ai', prefix: 'hoody-ai/', display_name: 'Hoody AI', status: st('ready') },
-        { id: 'openai', prefix: 'openai/', display_name: 'OpenAI', status: st('ready') },
+        { id: 'openai', prefix: 'openai/', display_name: 'OpenAI', status: st(openai) },
         { id: 'fusion', prefix: 'fusion/', display_name: 'Model Fusion', status: st('ready') },
       ] }))),
-      reply(providers.providerRoutes.models, (req) => answers.ok({
-        models: req.query.ready === 'true'
-          ? [{ spec: FREE }, { spec: GPT }, { spec: 'hoody-ai/hoody-decide' }, { spec: 'fusion/team' }]
-          : [{ spec: FREE, display_name: 'Hoody Free' }, { spec: GPT, display_name: 'GPT-5' }, { spec: 'hoody-ai/hoody-decide', display_name: 'Hoody Decide' }, { spec: 'fusion/team', display_name: 'Team blend' }],
+      // All four are ready: the ready list and the whole list are the same rows.
+      reply(providers.providerRoutes.models, () => answers.ok({
+        models: [{ spec: FREE, display_name: 'Hoody Free' }, { spec: GPT, display_name: 'GPT-5' }, { spec: 'hoody-ai/hoody-decide', display_name: 'Hoody Decide' }, { spec: 'fusion/team', display_name: 'Team blend' }],
       })),
+      // Asked for by its name: what is not in the list is not there at all.
+      reply(providers.providerRoutes.modelOfTwo, () => answers.refused(404, 'not_found')),
     ],
   });
 }
 
-async function show(p: Partial<ReviewModelProps> = {}, gate?: Promise<void>) {
-  boot(gate);
+async function show(p: Partial<ReviewModelProps> = {}, gate?: Promise<void>, openai?: string) {
+  boot(gate, openai);
   const onPick = vi.fn();
   const onRefused = vi.fn();
   const onClose = vi.fn();
   const Page = () => {
     const target = useCurrentComputer();
-    return <ReviewModel member="reviewer_model" name="helper" value="" target={target} realm="global" onClose={onClose} onPick={onPick} onRefused={onRefused} {...p} />;
+    const [open, setOpen] = useState(true);
+    return <ShellDataProvider value={{ realms: [], realmId: 'r1', computers: target ? [{ id: target.container.id, name: 'atlas', running: true }] : [] }}><ReviewModel member="reviewer_model" name="helper" value="" target={target} realm="global" isOpen={open} isDisabled={false} onOpenChange={(to) => { setOpen(to); if (!to) onClose(); }} onPick={onPick} onRefused={onRefused} {...p} /></ShellDataProvider>;
   };
   const router = createRouter({ routeTree: createRootRoute({ component: Page }), history: createMemoryHistory({ initialEntries: ['/ai/agents/helper'] }) });
   await act(async () => {
@@ -121,7 +125,34 @@ describe('the review model chooser', () => {
     expect(onPick).toHaveBeenCalledExactlyOnceWith('verifier_model', '', false);
   });
   it('closed, it reads nothing and draws nothing', async () => {
-    await show({ member: null });
+    await show({ isOpen: false });
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+});
+
+describe('a chosen model that cannot be used on the computer (`warns`)', () => {
+  const ALONE = { warns: true, isOpen: false, value: GPT } as const;
+  const said = (key: 'review.model.off' | 'review.model.gone') => screen.queryByText(new RegExp(strings[key].split('{{computer}}').pop()!.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+  it('says that its provider is not connected before anything is saved', async () => {
+    await show(ALONE, undefined, 'needs_key');
+    await vi.waitFor(() => expect(said('review.model.off')).toBeInTheDocument());
+  });
+  it('says that the computer does not list it any more', async () => {
+    await show({ ...ALONE, value: 'elsewhere/old-model' });
+    await vi.waitFor(() => expect(said('review.model.gone')).toBeInTheDocument());
+    expect(said('review.model.off')).toBeNull();
+  });
+  it.each([['reviewer_model', 'review.auto.first.reviewer'], ['verifier_model', 'review.auto.first.checker']] as const)('beside the list stands how Automatic chooses: %s', async (member, first) => {
+    await show({ member });
+    const drawer = await screen.findByRole('dialog');
+    await userEvent.hover(await within(drawer).findByRole('option', { name: new RegExp(strings['review.auto']) }));
+    expect(await within(drawer).findByText(strings[first])).toBeInTheDocument();
+    expect(within(drawer).getByText(strings['review.auto.plan'])).toBeInTheDocument();
+  });
+  it('says nothing of a model that is ready, nor of Automatic', async () => {
+    await show(ALONE);
+    await act(async () => { await new Promise((r) => setTimeout(r, 300)); });
+    expect(said('review.model.off')).toBeNull();
+    expect(said('review.model.gone')).toBeNull();
   });
 });

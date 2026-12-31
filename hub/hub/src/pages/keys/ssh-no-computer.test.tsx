@@ -6,7 +6,8 @@ import { QueryClientProvider } from '@tanstack/react-query';
 // eslint-disable-next-line no-restricted-imports -- a router harness for the tab (its parts read the location), not page code
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { bootFixtureCore, queryClient } from '@core';
+import { bootFixtureCore, queryClient, reply, type FixtureAnswer, type FixtureRule } from '@core';
+import { containersRoute } from '@core/computer';
 import type { ShellData } from '@kit';
 import type { PageManifest } from '@kit/page';
 import type * as Nav from '@kit/nav';
@@ -19,6 +20,7 @@ import shellStrings from '@shell/strings.en.json';
 import { describe, expect, it, vi } from 'vitest';
 import { SshTab } from './parts/SshTab';
 import strings from './strings.en.json';
+import { findSshSet } from './testSsh';
 
 const go = vi.fn();
 vi.mock('@kit/nav', async (orig) => ({ ...(await orig<typeof Nav>()), useGo: () => go }));
@@ -26,8 +28,8 @@ vi.mock('@kit/nav', async (orig) => ({ ...(await orig<typeof Nav>()), useGo: () 
 const served = (...ids: string[]) => ids.map((id) => ({ id, path: `/${id}`, title: id, strings: {}, status: 'ready' }) as unknown as PageManifest);
 const shell = (d: Partial<ShellData>): ShellData => ({ realms: [], realmId: 'all', computers: [], ...d });
 
-async function open(d: Partial<ShellData>) {
-  bootFixtureCore({ rules: [], target: null });
+async function open(d: Partial<ShellData>, rules: FixtureRule[] = []) {
+  bootFixtureCore({ rules, target: null });
   queryClient.clear();
   const router = createRouter({ routeTree: createRootRoute({ component: SshTab }), history: createMemoryHistory({ initialEntries: ['/keys/ssh'] }) });
   await act(async () => {
@@ -43,17 +45,16 @@ async function open(d: Partial<ShellData>) {
 }
 
 describe('Keys > SSH key with no computer chosen', () => {
-  it('computers listed: the tab\'s own pick words and Open Computers', async () => {
+  it('computers there: the list shows them, with no word about picking one', async () => {
     await open({ computers: [{ id: 'c1', name: 'atlas' }] });
-    expect(await screen.findByText(strings['ssh.noComputer.title'])).toBeInTheDocument();
-    expect(screen.getByText(strings['ssh.noComputer.body'])).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: strings['ssh.noComputer.action'] })).toBeInTheDocument();
+    expect(await findSshSet()).toBeInTheDocument();
+    expect(screen.queryByText(strings['ssh.noComputer.title'])).toBeNull();
     expect(screen.queryByText(shellStrings['cr.empty.title'])).toBeNull();
   });
 
   it('no computer at all: "No computers yet" and one Get a computer to the Computers page\'s drawer', async () => {
     go.mockClear();
-    await open({});
+    await open({}, [reply(containersRoute, (): FixtureAnswer => ({ status: 200, body: { data: { computers: [] } } }))]);
     expect(await screen.findByText(shellStrings['cr.empty.title'])).toBeInTheDocument();
     expect(screen.queryByText(strings['ssh.noComputer.title'])).toBeNull();
     expect(screen.queryByRole('link', { name: strings['ssh.noComputer.action'] })).toBeNull();

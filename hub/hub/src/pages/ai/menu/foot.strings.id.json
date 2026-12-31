@@ -1,0 +1,15 @@
+{
+  "title": "Semua agen di {{computer}}",
+  "control": "Jeda / Stop",
+  "control.name": "Jeda atau hentikan agen",
+  "state.paused": "Dijeda",
+  "state.unsure": "Dijeda?",
+  "pause": "Jeda agen di {{computer}}",
+  "pause.help": "Agen menunggu sebelum langkah berikutnya",
+  "resume": "Lanjutkan agen di {{computer}}",
+  "again": "Periksa lagi",
+  "unsure.help": "Jawaban atas perubahan terakhir tidak sampai",
+  "unread.help": "Tidak dapat membaca apakah agen dijeda",
+  "stop": "Hentikan semua",
+  "stop.help": "Bertanya dulu kepada Anda"
+}

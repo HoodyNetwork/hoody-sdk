@@ -82,8 +82,9 @@ button.row:focus-visible {
   overflow-wrap: anywhere;
 }
 
-/* The node: an ink square with a tick when done, the number outlined while to do, a lighter outline when optional or
-   waiting (its tag or state word says which; never a dashed line, hub/no-dashed), hatched when the Hub cannot tell
+/* The node: a square in the highlight colour with an ink tick when done (every step list of the Hub marks a done step this
+   way: --hx-acc, --hx-acc-ink, --hx-acc-edge), an ink square for the step in hand, the number outlined while to do, a
+   lighter outline when optional or waiting (its tag or state word says which; never a dashed line, hub/no-dashed), hatched when the Hub cannot tell
    (never a tick). */
 .node {
   display: inline-flex;
@@ -109,14 +110,19 @@ button.row:focus-visible {
 }
 
 .state_done .node {
-  border-color: var(--hx-ink);
-  background: var(--hx-ink);
-  color: var(--hx-on-ink); /* --hx-frame is a mid grey in dark: a done mark read dimmer than the step still to do */
+  --icon-line-sm: 3; /* the tick is one step heavier on the bright tile */
+
+  border-color: var(--hx-acc-edge);
+  background: var(--hx-acc);
+  color: var(--hx-acc-ink);
 }
 
+/* An open step that waits (a delivery, a Bot being made) is the step in hand too. */
+:where(.open).state_wait .node,
 .state_now .node {
-  border-color: var(--hx-frame);
-  color: var(--hx-ink);
+  border-color: var(--hx-ink);
+  background: var(--hx-ink);
+  color: var(--hx-on-ink);
 }
 
 .tone_warn .node {
@@ -132,7 +138,7 @@ button.row:focus-visible {
 }
 
 .nodeOptional,
-.state_wait .node {
+.state_wait:not(.open) .node {
   border-color: var(--hx-plate-rule);
 }
 
@@ -175,7 +181,7 @@ button.row:focus-visible {
 
 .name {
   margin: 0;
-  color: var(--hx-ink);
+  color: var(--hx-title);
   font: var(--t-group);
   overflow-wrap: anywhere;
 }
@@ -356,9 +362,9 @@ button.row:focus-visible {
 }
 
 .across .state_done .node {
-  border-color: var(--hx-ok);
-  background: var(--hx-ok-t);
-  color: var(--hx-ok);
+  border-color: var(--hx-acc-edge);
+  background: var(--hx-acc);
+  color: var(--hx-acc-ink);
 }
 
 .across .head {

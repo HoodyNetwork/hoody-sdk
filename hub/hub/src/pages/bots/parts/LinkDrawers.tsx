@@ -1,16 +1,19 @@
 // The drawers behind the Link and keys tab: Give it a link, New key / Edit key, Limits and
 // websites, and Re-point. Each says its outcome in words and never resends an unknown send.
-import { Band, Button, ChoiceCards, ComputerLetter, useComputerChoice, useComputerStateWord, ConfirmDialog, DateField, EmptyState, FormSection, IconButton, OutcomeBanner, RowNote, SecretField, SettingGroup, SettingRow, SettingSwitch, Stack, TextButton, TextField, Drawer, Why, flagged, useStrings } from '@kit';
-import { parseAllowlist } from '@core';
+import { Band, Button, ChoiceCards, ComputerLetter, useComputerChoice, useComputerStateWord, ConfirmDialog, DateField, Disclosure, EmptyState, FormSection, IconButton, OutcomeBanner, RowNote, SecretField, SettingGroup, SettingRow, SettingSwitch, NumberTextField, Stack, TextButton, TextField, Drawer, Why, flagged, useDrawerParam, useStrings } from '@kit';
+import { hostEnv, parseAllowlist } from '@core';
+import { Lead, Pair, Shown, SetRow, SetRows } from '../../../kit/calm';
 import { useEffect, useRef, useState } from 'react';
 import { heldAttempt, holderNoteTooLong, keyNotesTooLong, type BotLink, type BotView, type Change, type Computer, type EditKeyFields, type KeyAccess, type KeyAccessCap, type KeyFields, type LinkKey, type LinkOffer, type MintResult } from '../data';
-import { LIMITS, MINT_LOCKED, expiryFromDate, followFields, followLimits, freeKeyName, keyNameOk, keyNameTaken, labelProblem, limitProblem, parseBotKey, previewUrl, sameLimit, settleField, settleLimit, type FieldsDraft, type LimitName } from '../logic';
+import { LIMITS, MINT_LOCKED, expiryFromDate, followFields, followLimits, freeKeyName, keyNameOk, keyNameTaken, keyStateOf, labelProblem, limitProblem, parseBotKey, previewUrl, sameLimit, settleField, settleLimit, type FieldsDraft, type LimitName } from '../logic';
 import { pageFaq } from '../faq';
 import strings from '../strings.en.json';
 import { useAnotherName, type RenewOffer } from './anotherName';
 import accessWords from './link/Access.strings.en.json';
-import { KeyAccessField, KeyFilesField, KeyOpens, MadeAccess } from './link/KeyAccess';
+import { KeyAccessField, KeyAccessMeans, KeyFilesField,KeyOpens, MadeAccess } from './link/KeyAccess';
 import words from './link/Link.strings.en.json';
+import calmStrings from './link/calm.strings.en.json';
+import reachWords from './place/reach.strings.en.json';
 import { DrawerFooter, dialogOutcome } from './Bits';
 import { botComputerChoice } from './computerRow';
 import { IpField } from './IpField';
@@ -40,6 +43,8 @@ export function GiveLinkDrawer({
   onDone?: () => void;
 }) {
   const t = useStrings(strings);
+  const tc = useStrings(calmStrings);
+  const tr = useStrings(reachWords);
   const { byId } = pageFaq(t);
   // What the person typed; null while the suggested name stands in the field.
   const [typed, setTyped] = useState<string | null>(null);
@@ -69,10 +74,10 @@ export function GiveLinkDrawer({
   const preview = offer ? previewUrl(unsure ? '' : typed ?? '', offer.zone, suggested) : '';
   const ready = offer?.door === 'ready';
   return (
-    <Drawer overlayId="bots-give-link-drawer" resizeKey="bots-give-link"
+    <Drawer sign="web" overlayId="bots-give-link-drawer" resizeKey="bots-give-link"
       isOpen={open}
       onOpenChange={(o) => !o && onClose()}
-      size="sm"
+      size="sm" height="fit"
       title={t('giveLink.title')}
       subtitle={t('giveLink.desc', { name: bot.name })}
       dirty={Boolean(typed)}
@@ -98,7 +103,7 @@ export function GiveLinkDrawer({
           note={
             <>
               {create.outcome === 'pending' && <OutcomeBanner kind="pending" title={t('giveLink.maybe')} body={t('giveLink.maybeBody')} attempt={heldAttempt(create)} onCheck={() => create.readBack()} onDismiss={() => create.dismiss()} />}
-              {create.outcome === 'failed' && <OutcomeBanner kind="failed" title={t('giveLink.failed')} body={refusedLabel ? t(refusedLabel === 'BOT_LABEL_TAKEN' ? 'label.err.taken' : 'label.err.reserved') : undefined} />}
+              {create.outcome === 'failed' && <OutcomeBanner kind="failed" title={t('giveLink.failed')} body={refusedLabel ? t(refusedLabel === 'BOT_LABEL_TAKEN' ? 'label.err.taken' : 'label.err.reserved') : create.code === 'BOT_URL_OWNER_ONLY' ? tr('notYours') : create.code === 'SERVER_BOT_URL_LIMIT' ? tr('full') : undefined} />}
             </>
           }
         />
@@ -108,35 +113,40 @@ export function GiveLinkDrawer({
         {/* No offer (its read is still on its way, or failed): Create link waits on it, so the same band says so. */}
         {offer?.door !== 'ready' && <Band size="table">{offer ? t(`link.door.${offer.door}`) : t('giveLink.unread')}</Band>}
         {offer?.door !== 'off' && (
-          <div role="group" aria-label={t('giveLink.previewLabel')} className={s.field}>
-            <RowNote>{t('giveLink.previewLabel')}</RowNote>
-            <div className={s.mono}>
-              {/* The address follows the name in the field: a change is announced, never interrupting. */}
-              {livePreview(offer?.zoneFrom === 'platform' && preview ? t('link.platformPreview', { url: preview }) : preview || t('link.noZone'))}
+          <Lead>
+            <div role="group" aria-label={t('giveLink.previewLabel')} className={s.field}>
+              <Shown>
+                {/* The address follows the name in the field: a change is announced, never interrupting. */}
+                {livePreview(offer?.zoneFrom === 'platform' && preview ? t('link.platformPreview', { url: preview }) : preview || t('link.noZone'))}
+              </Shown>
+              <RowNote>{t('giveLink.keyNext')}</RowNote>
             </div>
-            <RowNote>{t('giveLink.keyNext')}</RowNote>
-          </div>
+          </Lead>
         )}
-        <TextField
-          label={t('giveLink.labelField')}
-          description={t(another.none && ready ? 'giveLink.noOther' : 'giveLink.labelHelp')}
-          placeholder={suggested || undefined}
-          // The name that is sent, always: locked on it while a create runs or may have gone through.
-          value={unsure ? suggested : typed ?? suggested}
-          onChange={(v) => { another.drop(); setTyped(v); }}
-          // Left empty, the field takes the suggested name back.
-          onBlur={() => { if (typed === '') setTyped(null); }}
-          isDisabled={unsure}
-          mono
-          suffix={renewOffer && <IconButton icon="reload" size="sm" variant="ghost" label={t('newBot.reroll')} busy={another.asking} isDisabled={unsure || !ready} onPress={() => another.ask(name, () => setTyped(null))} />}
-          errorMessage={problem ? t(`label.err.${problem}`) : labelRefused ? t(refusedLabel === 'BOT_LABEL_TAKEN' ? 'label.err.taken' : 'label.err.reserved') : undefined}
-        />
-        <SettingGroup title={t('linkSet.browser')}>
-          <SettingSwitch label={t('giveLink.cors')} help={t('giveLink.corsHelp')} isSelected={cors} onChange={setCors} />
-        </SettingGroup>
-        <Why question={t('giveLink.corsWhy')} faq={{ item: byId.corsLimits, label: t('limits.more') }}>
-          {t('giveLink.corsWhyText')}
-        </Why>
+        <SetRows label={t('giveLink.title')}>
+          <SetRow id="name" label={tc('name')} value={unsure ? suggested : typed || suggested} problem={problem !== null || labelRefused || (another.none && ready)}>
+            <TextField
+              aria-label={t('giveLink.labelField')}
+              description={t(another.none && ready ? 'giveLink.noOther' : 'giveLink.labelHelp')}
+              placeholder={suggested || undefined}
+              // The name that is sent, always: locked on it while a create runs or may have gone through.
+              value={unsure ? suggested : typed ?? suggested}
+              onChange={(v) => { another.drop(); setTyped(v); }}
+              // Left empty, the field takes the suggested name back.
+              onBlur={() => { if (typed === '') setTyped(null); }}
+              isDisabled={unsure}
+              mono
+              suffix={renewOffer && <IconButton icon="reload" size="sm" variant="ghost" label={t('newBot.reroll')} busy={another.asking} isDisabled={unsure || !ready} onPress={() => another.ask(name, () => setTyped(null))} />}
+              errorMessage={problem ? t(`label.err.${problem}`) : labelRefused ? t(refusedLabel === 'BOT_LABEL_TAKEN' ? 'label.err.taken' : 'label.err.reserved') : undefined}
+            />
+          </SetRow>
+          <SetRow id="cors" label={tc('sites')} value={tc(cors ? 'on' : 'off')}>
+            <SettingSwitch label={t('giveLink.cors')} help={t('giveLink.corsHelp')} isSelected={cors} onChange={setCors} />
+            <Why question={t('giveLink.corsWhy')} faq={{ item: byId.corsLimits, label: t('limits.more') }}>
+              {t('giveLink.corsWhyText')}
+            </Why>
+          </SetRow>
+        </SetRows>
       </Stack>
     </Drawer>
   );
@@ -221,6 +231,7 @@ export function KeyDrawer({
   const t = useStrings(strings);
   const w = useStrings(words);
   const a = useStrings(accessWords);
+  const tc = useStrings(calmStrings);
   // The link this opening is bound to: the first link it sees while open (a deep link may open before the link is read:
   // it stays unbound until then), null while closed or unbound. A later link change is what the binding detects.
   const [openedOn, setOpenedOn] = useState<string | null>(null);
@@ -321,6 +332,12 @@ export function KeyDrawer({
   // The day the form showed when it opened: only a date the person changed is sent on an edit (the stored time is kept otherwise).
   const expiryTouched = expiry !== (editing?.expiresAt ? editing.expiresAt.slice(0, 10) : '');
   const expiryPast = expiryTouched && typeof exp === 'string' && Date.parse(exp) <= Date.now();
+  // What saving this end date does beyond the date itself: an expired key opens the link again (a paused one stays shut), and a
+  // key without a date lives on until somebody revokes it.
+  const revives = !!editing?.enabled && keyStateOf(editing, Date.now()) === 'expired';
+  const endSays = !editing || !expiryTouched || exp === undefined || expiryPast ? null
+    : exp === null ? (revives ? 'keyForm.againNever' : 'keyForm.expiresNever')
+      : revives ? 'keyForm.again' : null;
   const nameBad = !keyNameOk(name);
   const nameTaken = !nameBad && keyNameTaken(name, taken);
   const holderBad = holderNoteTooLong(holder.trim());
@@ -351,10 +368,10 @@ export function KeyDrawer({
     onClose();
   };
   return (
-    <Drawer overlayId="bots-link-key-drawer" resizeKey="bots-link-key"
+    <Drawer sign="key" overlayId="bots-link-key-drawer" resizeKey="bots-link-key"
       isOpen={open}
       onOpenChange={(o) => !o && close()}
-      size="md"
+      size="md" height="fit"
       title={secret ? t('secret.title', { name }) : forKey ? t('keyForm.editTitle') : t('keyForm.newTitle')}
       subtitle={secret ? w('reveal') : t('keyForm.desc')}
       dirty={!lost && (Boolean(secret) || name !== startName || rightEdited || filesEdited || ips !== (editing?.allowlist.join('\n') ?? '') || expiryTouched || notes !== (editing?.notes ?? '') || holder !== (editing?.holderNote ?? ''))}
@@ -400,6 +417,8 @@ export function KeyDrawer({
             }}
             note={
               <>
+                {/* Said beside Save, never only at the field. */}
+                {endSays && lost === null && act.outcome !== 'pending' && <Band tone="warn" size="table" /* noDetails: no refusal: what saving the changed end date does */>{t(endSays)}</Band>}
                 {act.outcome === 'pending' && <OutcomeBanner kind="pending" title={t(forKey ? 'keyForm.editMaybe' : 'keyForm.maybe')} body={t(forKey ? 'keyForm.editMaybeBody' : 'keyForm.maybeBody')} attempt={heldAttempt(act)} onCheck={() => act.readBack()} onDismiss={() => act.dismiss()} />}
                 {!forKey && (madeLost || noSecret) && act.outcome !== 'pending' && <Band tone="warn" /* noDetails: a proved mint has no rejection; the words say what to do */>{t('keyForm.madeLost')}</Band>}
                 {act.outcome === 'failed' && <OutcomeBanner kind="failed" title={t(forKey ? 'keyForm.editFailed' : 'keyForm.failed')} body={act.code === MINT_LOCKED ? t('keyForm.locked') : act.code === 'BOT_KEY_NAME_TAKEN' ? t('keyForm.nameTaken') : undefined} />}
@@ -416,7 +435,7 @@ export function KeyDrawer({
           <KeyShare key={issueKey(secret)} secret={secret.secret} url={url} />
         </Stack>
       ) : (
-        <Stack gap={0}>
+        <Stack gap={4}>
           {lost ? (
             <Band size="table">{t(lost === 'replaced' ? 'keyForm.replaced' : lost === 'gone' ? 'keyForm.gone' : 'keyForm.unread')}</Band>
           ) : (
@@ -436,20 +455,30 @@ export function KeyDrawer({
                   {t('keyForm.conflict', { name: f.word ? a(f.word) : t(f.label) })}
                 </Band>
               ))}
-              <FormSection>
-                <TextField label={t('keyForm.name')} description={t('keyForm.nameHelp')} value={name} onChange={setName} errorMessage={nameBad ? t('keyForm.nameBad') : nameTaken ? t('keyForm.nameTaken') : undefined} />
-                {!rights && !offered && <KeyOpens />}
-              </FormSection>
+              {!rights && !offered && <KeyOpens form />}
               {right && <KeyAccessField value={right} was={editing?.access} cap={accessCap} computerId={computerId} onChange={setAccess} locked={act.running} />}
-              {sends !== undefined && <KeyFilesField value={sends} onChange={(v) => setFiles(v ? 'on' : 'off')} locked={act.running} />}
-              <FormSection title={t('keyForm.sec.access')} description={t('keyForm.sec.accessHelp')}>
-                <IpField value={ips} onChange={setIps} locked={act.running} />
-                <DateField label={t('keyForm.expires')} description={t(editing ? 'keyForm.expiresHelp' : 'keyForm.expiresHelpNew')} value={expiry} onChange={setExpiry} errorMessage={exp === undefined ? t('keyForm.expiresBad') : expiryPast ? t('keyForm.expiresPast') : undefined} />
-              </FormSection>
-              <FormSection title={t('keyForm.sec.notes')}>
-                <TextField label={t('keyForm.notes')} description={t('keyForm.notesHelp')} multiline rows={3} value={notes} onChange={setNotes} errorMessage={notesBad ? t('keyForm.notesBad') : undefined} />
-                <TextField label={t('keyForm.holderNote')} description={t('keyForm.holderNoteHelp')} multiline rows={3} value={holder} onChange={setHolder} errorMessage={holderBad ? t('keyForm.holderBad') : undefined} />
-              </FormSection>
+              <TextField label={t('keyForm.name')} description={t('keyForm.nameHelp')} value={name} onChange={setName} errorMessage={nameBad ? t('keyForm.nameBad') : nameTaken ? t('keyForm.nameTaken') : undefined} />
+              {/* A new key needs none of these; a key being changed is opened for one of them. */}
+              <Disclosure key={editing?.id ?? 'new'} title={tc('more')} description={tc('moreWhat')} defaultExpanded={forKey}>
+              <SetRows label={t('keyForm.sec.access')}>
+                {right && hostEnv().browserPage === true && <SetRow id="means" label={tc('means')} value={a(right)}><KeyAccessMeans value={right} /></SetRow>}
+                {sends !== undefined && (
+                  <SetRow id="files" label={a('files.title')} value={tc(sends ? 'files.yes' : 'files.no')}>
+                    <KeyFilesField value={sends} onChange={(v) => setFiles(v ? 'on' : 'off')} locked={act.running} />
+                  </SetRow>
+                )}
+                <SetRow id="where" label={tc('where')} problem={parsed.errors.length > 0 || parsed.tooMany || exp === undefined || expiryPast}
+                  value={`${parsed.entries.length > 0 ? tc('ips', { count: parsed.entries.length }) : tc('anyIp')}, ${expiry ? tc('until', { date: expiry }) : tc('never')}`}>
+                  <RowNote>{t('keyForm.sec.accessHelp')}</RowNote>
+                  <IpField value={ips} onChange={setIps} locked={act.running} />
+                  <DateField label={t('keyForm.expires')} description={t('keyForm.expiresHelpNew')} value={expiry} onChange={setExpiry} errorMessage={exp === undefined ? t('keyForm.expiresBad') : expiryPast ? t('keyForm.expiresPast') : undefined} />
+                </SetRow>
+                <SetRow id="notes" label={tc('notes')} value={tc(notes.trim() || holder.trim() ? 'written' : 'none')} problem={notesBad || holderBad}>
+                  <TextField label={t('keyForm.notes')} description={t('keyForm.notesHelp')} multiline rows={2} value={notes} onChange={setNotes} errorMessage={notesBad ? t('keyForm.notesBad') : undefined} />
+                  <TextField label={t('keyForm.holderNote')} description={t('keyForm.holderNoteHelp')} multiline rows={2} value={holder} onChange={setHolder} errorMessage={holderBad ? t('keyForm.holderBad') : undefined} />
+                </SetRow>
+              </SetRows>
+              </Disclosure>
             </>
           )}
         </Stack>
@@ -498,20 +527,19 @@ export function LimitsDrawer({
   const [lim, setLim] = useState<Record<LimitName, string>>({ key_rpm: '', bot_rpm: '', key_concurrency: '', bot_concurrency: '' });
   // The delete confirm holds the id of the link it was opened over: a link deleted and made again elsewhere has another
   // id, and a delete sent then would remove that new link and burn its label for good.
-  const [deleting, setDeleting] = useState<string | null>(null);
+  const [question, askDelete, closeDelete] = useDrawerParam('win');
+  const deleting = open && question?.startsWith('bot-delete-link:') ? question.slice('bot-delete-link:'.length) : null;
   const deletingGone = deleting !== null && deleting !== link?.id;
   useEffect(() => {
     // Once no delete of its own is running, a confirm whose link is gone or replaced closes; Confirm sends nothing meanwhile.
-    if (deletingGone && !remove.running) setDeleting(null);
-  }, [deletingGone, remove.running]);
+    if (deletingGone && link && !remove.running) closeDelete();
+  }, [deletingGone, link, remove.running, closeDelete]);
   // A Save this opening sent that was refused (the change is shared with the tab's Turn link on and off: only this
   // drawer's own Save is said here). Forgotten when the drawer closes.
   const [refused, setRefused] = useState<{ code: string | undefined } | null>(null);
   useEffect(() => {
     if (!open) {
       setRefused(null);
-      // A delete confirm left open when the drawer went (Back, another Bot) never comes back on the next opening.
-      setDeleting(null);
     }
   }, [open]);
   // The form takes the link's values when the drawer opens, or when it shows another link. A refreshed read of the same
@@ -565,12 +593,12 @@ export function LimitsDrawer({
   const problems = LIMITS.map((l) => limitProblem(l.name, lim[l.name]));
   const bad = problems.some((p) => p !== null);
   return (
-    <Drawer overlayId="bots-link-limits-drawer" resizeKey="bots-link-limits"
+    <Drawer sign="shield" overlayId="bots-link-limits-drawer" resizeKey="bots-link-limits"
       isOpen={open && link !== null}
       onOpenChange={(o) => !o && onClose()}
       dirty={limitsEdited(link, cors, lim)}
       {...(patch.running ? {} : { guardParams: ['drawer'] })}
-      size="sm"
+      size="sm" height="fit"
       title={t('linkSet.title')}
       subtitle={t('linkSet.desc')}
       footer={
@@ -625,20 +653,20 @@ export function LimitsDrawer({
           </Band>
         ))}
         <SettingGroup variant="field" title={t('linkSet.limits')}>
-          {LIMITS.map((l, i) => (
-            <SettingRow key={l.name} label={t(`linkSet.lim.${l.name}`)} help={t('linkSet.range', { min: l.min, max: l.max })}>
-              {(ids) => (
-                <TextField
-                  aria-labelledby={ids.nameId}
-                  aria-describedby={ids.helpId}
-                  inputMode="numeric"
-                  value={lim[l.name]}
-                  onChange={(v) => setLim((cur) => ({ ...cur, [l.name]: v }))}
-                  errorMessage={problems[i] ? t('linkSet.rangeBad', { min: l.min, max: l.max }) : undefined}
-                />
-              )}
-            </SettingRow>
-          ))}
+          <Pair>
+            {LIMITS.map((l, i) => (
+              <NumberTextField
+                key={l.name}
+                label={t(`linkSet.lim.${l.name}`)}
+                description={t('linkSet.range', { min: l.min, max: l.max })}
+                minValue={l.min}
+                maxValue={l.max}
+                value={lim[l.name]}
+                onChange={(v) => setLim((cur) => ({ ...cur, [l.name]: v }))}
+                errorMessage={problems[i] ? t('linkSet.rangeBad', { min: l.min, max: l.max }) : undefined}
+              />
+            ))}
+          </Pair>
         </SettingGroup>
         <Why question={t('linkSet.why')} faq={{ item: byId.corsLimits, label: t('limits.more') }}>
           {t('linkSet.whyText')}
@@ -649,16 +677,16 @@ export function LimitsDrawer({
             help={t('linkSet.deleteHelp')}
             tone="danger"
             actions={
-              <Button tone="danger" icon="trash" busy={remove.running} onPress={() => { if (link) setDeleting(link.id); }}>
+              <Button tone="danger" icon="trash" busy={remove.running} onPress={() => { if (link) askDelete(`bot-delete-link:${link.id}`); }}>
                 {t('linkSet.deleteGo')}
               </Button>
             }
           />
         </SettingGroup>
-        <ConfirmDialog
+        <ConfirmDialog sign="web"
           overlayId="bots-link-limits-delete"
-          isOpen={open && deleting !== null}
-          onOpenChange={(o) => !o && setDeleting(null)}
+          isOpen={deleting !== null && (!deletingGone || remove.running)}
+          onOpenChange={(o) => !o && closeDelete()}
           title={t('linkSet.deleteTitle')}
           body={t('linkSet.deleteBody')}
           consequences={[t('linkSet.deletePairs')]}
@@ -667,7 +695,7 @@ export function LimitsDrawer({
           busy={remove.running}
           outcome={dialogOutcome(remove)}
           onCheck={() => remove.readBack()}
-          onConfirm={() => { if (deleting !== null && deleting === link?.id) void remove.run({ action: 'deleteLink' }).then((r) => r.outcome === 'done' && (setDeleting(null), onClose())); }}
+          onConfirm={() => { if (deleting !== null && deleting === link?.id) void remove.run({ action: 'deleteLink' }).then((r) => r.outcome === 'done' && onClose()); }}
         />
       </Stack>
     </Drawer>
@@ -701,10 +729,10 @@ export function RepointDrawer({
     if (open) setTarget(undefined);
   }, [open]);
   return (
-    <Drawer overlayId="bots-link-repoint-drawer" resizeKey="bots-link-repoint"
+    <Drawer sign="computer" overlayId="bots-link-repoint-drawer" resizeKey="bots-link-repoint"
       isOpen={open}
       onOpenChange={(o) => !o && onClose()}
-      size="sm"
+      size="sm" height="fit"
       title={t('repoint.title')}
       subtitle={t('repoint.desc', { name: bot.name })}
       footer={

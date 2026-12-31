@@ -1,6 +1,7 @@
 // The top bar follows a computer that is stopped or started from somewhere else (standingWatch.ts, mounted by LiveShellData),
 // end to end over core's calls: a page calls the computer, its answer disagrees with the shell's list, the list is read again,
 // and the API's word is what stands there.
+import '@app/fixtures'; // the shell reads the chats of the computer that runs (waitingChats.ts)
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';

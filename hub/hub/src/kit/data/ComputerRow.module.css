@@ -1,24 +1,5 @@
-/* A computer as one row: letter, name (and where it runs), state at the end. The row sizes itself from its own width, so
+/* A computer as one row: sign, name (and where it runs), state at the end. The row sizes itself from its own width, so
    it reads the same in a card, a section, a menu and a phone. */
-.letter {
-  position: relative;
-  display: inline-flex;
-  flex: none;
-  vertical-align: middle; /* beside a name in plain text (a table cell) */
-}
-
-/* The letter itself, in the monogram's own type and place. */
-.letter > [data-monogram]::before {
-  content: var(--computer-letter);
-}
-
-.corner {
-  position: absolute;
-  inset-block-end: calc(-1 * var(--sp-half));
-  inset-inline-end: calc(-1 * var(--sp-half));
-  display: flex;
-}
-
 .row {
   display: flex;
   align-items: center;
@@ -91,4 +72,32 @@
 
 .rows > li + li {
   border-block-start: var(--bw) solid var(--hx-line-2);
+}
+
+/* stylelint-disable selector-attribute-quotes -- Pure kit selectors use unquoted identifiers. */
+:root[data-hx-look=studio] .rows {
+  border-block: var(--bw) solid var(--hx-line);
+}
+
+:root[data-hx-look=studio] .rows > li + li {
+  border-block-start-color: var(--hx-line);
+}
+
+:root[data-hx-look=studio] .row {
+  gap: var(--list-part-gap);
+  min-block-size: var(--list-row-h);
+}
+
+:root[data-hx-look=studio] .row:has(.place) {
+  min-block-size: var(--row-h-2line);
+}
+
+:root[data-hx-look=studio] .name {
+  font: var(--t-list-name);
+}
+
+:root[data-hx-look=studio] .state {
+  flex-shrink: 1;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
 }

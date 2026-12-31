@@ -1,6 +1,6 @@
 {
   "add.title": "Web-Widget hinzufügen",
-  "add.body": "Zeige eine Webseite auf der Startseite an. Seiten unter der Adresse eines Hoody-Computers erscheinen direkt in der Karte. Für andere Websites zeigt die Karte einen Button, der die Seite in einem neuen Tab öffnet.",
+  "add.body": "Zeige eine Webseite als Karte auf dieser Seite an. Seiten unter der Adresse eines Hoody-Computers erscheinen direkt in der Karte. Für andere Websites zeigt die Karte einen Button, der die Seite in einem neuen Tab öffnet.",
   "add.url": "Adresse",
   "add.urlPlaceholder": "https://",
   "add.name": "Name (optional)",
@@ -18,7 +18,7 @@
   "toast.notKept": "Diese Änderung an deinen Web-Widgets ließ sich in diesem Browser nicht speichern.",
   "card.frame": "Web-Widget: {{name}}",
   "card.blocked": "Diese Website lässt sich hier nicht anzeigen.",
-  "card.blockedBody": "Nur Seiten unter der Adresse eines Hoody-Computers erscheinen direkt auf der Startseite. Öffne diese Seite in einem neuen Tab.",
+  "card.blockedBody": "Nur Seiten unter der Adresse eines Hoody-Computers erscheinen direkt in einer Karte. Öffne diese Seite in einem neuen Tab.",
   "card.slow": "Die Seite lädt noch. Manche Websites erlauben es nicht, sie in andere Seiten einzubetten.",
   "card.open": "In neuem Tab öffnen",
   "menu.open": "{{name}} in neuem Tab öffnen",
@@ -34,7 +34,7 @@
   "rename.hint": "Lass das Feld leer, um die Adresse der Website anzuzeigen.",
   "rename.save": "Umbenennen",
   "remove.title": "Dieses Widget entfernen?",
-  "remove.body": "{{name}} und die zugehörige Adresse werden von der Startseite in diesem Realm entfernt.",
+  "remove.body": "{{name}} und die zugehörige Adresse werden in diesem Realm von dieser Seite entfernt.",
   "remove.confirm": "Entfernen",
-  "order.list": "Karten auf der Startseite"
+  "order.list": "Karten auf dieser Seite"
 }

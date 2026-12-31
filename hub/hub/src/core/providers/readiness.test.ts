@@ -135,6 +135,16 @@ describe('readinessOf (evidence, spec): Claude Code rows', () => {
     expect(readinessOf(ev({ state: 'failed', err: { kind: 'failed', code: '', status: 503, retryAfter: null, details: {} } }), 'claude-code/opus')).toBe('unknown');
   });
 
+  it('Google\'s plan: with only its program missing it needs the sign-in, which installs it; an agent without the plan has none', () => {
+    const google = (value: object) => ev({ state: 'ok', value: { state: 'setup', models: [], efforts: [], google: { models: [], ...value } } } as never);
+    expect(readinessOf(google({ state: 'absent', missing: true }), 'antigravity')).toBe('needs_key');
+    expect(readinessOf(google({ state: 'absent', missing: true }), 'antigravity/gemini-pro')).toBe('needs_key');
+    expect(readinessOf(google({ state: 'absent' }), 'antigravity')).toBe('gone');
+    // Signed in to a moment ago, and the read that lags behind is taken as "not known" (kit usePlanSeen): never "needs the sign-in".
+    expect(readinessOf(google({ state: 'unknown', missing: true }), 'antigravity')).toBe('unknown');
+    expect(readinessOf(ev(set('setup')), 'antigravity')).toBe('unknown');
+  });
+
   it('catalogue specs read the catalogue part in the same order', () => {
     expect(readinessOf(ev(null), 'openai/gpt-5')).toBe('ready');
     expect(readinessOf(ev(null), 'nowhere/x')).toBe('gone');

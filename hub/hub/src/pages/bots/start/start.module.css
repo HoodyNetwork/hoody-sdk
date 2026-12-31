@@ -1,0 +1,70 @@
+/* The start of AI & Bots: the field, then at most three areas. */
+.field { display: flex; gap: var(--sp-2); min-inline-size: 0; }
+.field > .words { flex: 1 1 auto; min-inline-size: 0; }
+.field > .who { flex: none; inline-size: 220px; }
+
+.start { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
+.notices { display: flex; flex-direction: column; gap: var(--sp-2); }
+.notices:not(:has(*)) { display: none; }
+
+@container content (width >= 960px) {
+  /* What waits and, as high as it, what stands beside it. */
+  .start[data-two] { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+}
+
+/* ── What waits ── */
+.queue li[data-selected],
+.queue li[data-selected]:hover { border-color: var(--hx-blue); background: color-mix(in srgb, var(--hx-blue) 9%, var(--hx-card)); }
+
+/* Four stand two by two: never three and one wide one below them. */
+.queue > ul > li:first-child:nth-last-child(4),
+.queue > ul > li:first-child:nth-last-child(4) ~ li { flex-basis: calc(50% - 4px); }
+
+/* A long name takes a second line before it is cut. */
+.queue li :is(a, button) { white-space: normal; }
+/* The answer has the edge of the tile it belongs to, and holds all of it, the way to its conversation too. */
+.answer { box-sizing: border-box; min-inline-size: 0; padding: var(--sp-4); border: 1px solid var(--hx-blue); border-radius: var(--r-tile); background: var(--hx-card); }
+.answer:has([data-ask-gate]) { background: var(--ask-bg); } /* answered, it is quiet again */
+.whose { margin: 0 0 var(--sp-2); color: var(--hx-title); font: 600 14px/20px var(--font-text); overflow-wrap: anywhere; }
+.whose > .of { display: block; color: var(--hx-muted-text); font: 400 13px/18px var(--font-text); }
+
+/* Under its line on the overview it has no frame: the line is its head. */
+.answer[data-here] { padding: 0 0 var(--sp-3); border: 0; background: none; }
+.answer[data-here]:has([data-ask-gate]) { padding: var(--sp-3); border-radius: var(--r-1); background: var(--ask-bg); }
+
+/* One frame only: the question inside draws none of its own. */
+.answer [data-ask-gate] { padding: 0; border: 0; border-radius: 0; background: none; }
+.answer section[data-ask-gate]:not(:focus-visible) { --rim: transparent; }
+.answer section[data-acts] { --card-edge: transparent; border-color: transparent; background: none; }
+.answer section[data-acts] > [data-parts] { padding: 0; }
+
+/* The answer that leads keeps its colour while the whole command comes: paler, its words still read. */
+.answer [data-ask-gate] button[aria-keyshortcuts='Y']:is([data-disabled], [aria-disabled='true'], [data-standing]):not([data-pending]) {
+  --plate: color-mix(in srgb, var(--hx-acc) 55%, #fff);
+  --plate-line: color-mix(in srgb, var(--hx-acc) 70%, var(--hx-line-strong));
+
+  color: var(--hx-acc-ink);
+  opacity: 1;
+}
+
+.answer [data-ask-gate] button[aria-keyshortcuts='Y']:is([data-disabled], [aria-disabled='true'], [data-standing]):not([data-pending]) * { color: var(--hx-acc-ink); }
+.answer a { color: var(--hx-blue-text); }
+.answer .plainAsk a { color: var(--hx-ink); }
+.plainAsk { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-3) var(--sp-4); }
+.plainAsk > p { flex: 1 1 260px; margin: 0; color: var(--hx-ink); font: 400 14px/20px var(--font-text); }
+.quiet { margin: 0; color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); }
+
+/* ── What finished: the result has up to three lines ── */
+.result { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; max-inline-size: 92ch; white-space: normal; text-wrap: pretty; }
+.result[data-bad] { color: var(--hx-danger-text); }
+
+@container content (width < 700px) {
+  /* The phone's head pulls the page up behind its one line: with a field in it, the usual room comes back. */
+  .field { flex-wrap: wrap; margin-block-end: var(--sp-4); }
+  .field > .words { flex-basis: 100%; }
+  .field > .who { flex: 1 1 0; inline-size: auto; min-inline-size: 0; }
+  .start { gap: var(--sp-5); }
+
+  /* Two and two: the answer stays in sight. */
+  .queue > ul > li { flex-basis: 130px; gap: var(--sp-2); min-block-size: 52px; padding: 6px var(--sp-2); }
+}

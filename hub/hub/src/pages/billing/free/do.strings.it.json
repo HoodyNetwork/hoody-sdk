@@ -1,0 +1,11 @@
+{
+  "title": "Hoody è la tua nuova base, interamente gestibile dall’AI o dalle persone.",
+  "bots": "Bot attivi 24 ore su 24",
+  "bots.text": "Chiedi con parole tue: un Bot scrive codice ed esegue comandi, anche dopo che chiudi la scheda.",
+  "computers": "Computer nel cloud",
+  "computers.text": "Computer Linux con terminale, desktop e browser, da aprire da qualsiasi dispositivo.",
+  "web": "Le tue app online",
+  "web.text": "Metti online ciò che crei, con un indirizzo hoody.link gratuito o con il tuo dominio.",
+  "ai": "Con il tuo piano IA",
+  "ai.text": "I Bot e gli agenti di programmazione usano il tuo piano Claude o ChatGPT, oppure una chiave API."
+}

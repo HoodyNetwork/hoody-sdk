@@ -154,8 +154,9 @@ describe('joinRows', () => {
 });
 
 describe('read failures', () => {
-  it('401/403 is Not allowed; anything else is a failed read', () => {
-    expect(failOf({ status: 403 })).toBe('forbidden');
+  it('a 401, and a 403 of the computer\'s address, is Not allowed; anything else, a program\'s own 403 too, is a failed read', () => {
+    for (const code of ['ACCESS_DENIED', 'ACCESS_DENIED_BY_RULE']) expect(failOf({ status: 403, code })).toBe('forbidden');
+    for (const code of [undefined, null, 'FORBIDDEN']) expect(failOf({ status: 403, code })).toBe('failed');
     expect(failOf({ status: 401 })).toBe('forbidden');
     expect(failOf({ status: 503 })).toBe('failed');
     expect(failOf(new Unreadable('x'))).toBe('failed');

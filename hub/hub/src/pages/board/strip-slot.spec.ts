@@ -16,7 +16,11 @@ async function newBoards(page: Page, more: number) {
   const add = page.getByRole('button', { name: strings['board.new'], exact: true });
   for (let had = await tabs.count(), end = had + more; had < end; had++) {
     await expect(async () => {
-      if ((await tabs.count()) === had) await add.click();
+      // One Board: the + is a menu, and New Board a row of it.
+      const one = had === 1 && (await tabs.count()) === had;
+      if (one) await page.getByRole('button', { name: strings['board.plus'], exact: true }).click();
+      if (one) await page.getByRole('menuitem', { name: strings['board.new'] }).click();
+      else if ((await tabs.count()) === had) await add.click();
       await expect(tabs).toHaveCount(had + 1, { timeout: 2_000 });
     }).toPass({ timeout: 20_000 });
   }

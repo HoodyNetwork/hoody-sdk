@@ -7,6 +7,7 @@ import { Box, Text } from '../../../term/prim';
 import { Heading, HeadingLevel } from './Heading';
 import { useGroupMember } from './SectionGroup';
 import { StateBody } from './StateBody';
+import { InfoTip } from '../../overlays/InfoTip';
 import { ActionBar } from './ActionBar';
 import { TermSection } from './termSection';
 import { landAnchor } from '../termScroll';
@@ -39,7 +40,7 @@ export const AnatomySection: typeof Web.AnatomySection = ({ id, title, count, de
 };
 
 /** Terminal SubSection — group related content within the surrounding section. */
-export const SubSection: typeof Web.SubSection = ({ id, title, description, actions, state, empty, children }) => {
+export const SubSection: typeof Web.SubSection = ({ id, title, info, description, actions, state, empty, children }) => {
   const titleId = useId();
   // A tall terminal keeps one blank row between the description and the body it introduces, as under the page header
   // (SHORT_ROWS). A sub-section with no body (a title and a sentence over the sub-sections that follow it) keeps none:
@@ -50,7 +51,12 @@ export const SubSection: typeof Web.SubSection = ({ id, title, description, acti
     // A region named by its heading, as the web's <section aria-labelledby>.
     <Box dir="column" shrink={0} pad={{ top: 1 }} raw={id ? { id } : undefined} sem={{ role: 'region', labelledBy: titleId }}>
       <Box dir="row" wrap gapX={2} justify="between">
-        <Heading id={titleId}>{title}</Heading>
+        {info ? (
+          <Box dir="row" gapX={1} wrap>
+            <Heading id={titleId}>{title}</Heading>
+            {typeof info === 'string' ? <InfoTip text={info} subject={title} /> : info}
+          </Box>
+        ) : <Heading id={titleId}>{title}</Heading>}
         {actions && <ActionBar label={title} size="sm" {...actions} />}
       </Box>
       {description !== undefined && description !== null && <Inline>{description}</Inline>}

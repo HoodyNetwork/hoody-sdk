@@ -52,7 +52,7 @@ for (const [label, size, touch] of [
     for (const kind of ['programs', 'apps', 'all'] as const) {
       test(`${kind}: cards on one pair of edges, tiles in grid slots, marks in one place`, async ({ page }) => {
         await gotoHub(page, '/board');
-        await page.getByRole('button', { name: S['board.addProgram'] }).first().click(); // reason: the chips row's + (a phone, or a paged Board) has the same name, after the strip's or the empty slot's own
+        await page.getByRole('button', { name: S['board.addProgram'], exact: true }).first().click(); // reason: the chips row's + (a phone, or a paged Board) has the same name, after the strip's or the empty slot's own
         const d = page.getByRole('dialog').last();
         await d.getByRole('row', { name: /^atlas/ }).click();
         if (kind === 'apps') await d.locator('[data-side-tab="apps"], [role="tab"]').filter({ hasText: S['browse.tab.apps'] }).first().click();

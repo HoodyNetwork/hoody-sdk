@@ -4,13 +4,13 @@
 ▌Files                 │   Browse   Storage   Transfers   Use from your PC
  Bots                  │  ━━━━━━━━─────────────────────────────────────────────────────────────────────────────────────
  Email               3 │
- Domains               │  [Up one folder] │ ● SG atlas · █ Personal ▾ /
+ Domains               │  [Up one folder] │ ● SG atlas · █ Personal ▾ / › home › user
  Board                 │
  Demo                  │  ! atlas isn't reachable right now
  Vault                 │    This computer is stopped. Start it, then try
                        │    again.
 On atlas ▾             │    [↻ Try again]  Open in Computers  Details
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

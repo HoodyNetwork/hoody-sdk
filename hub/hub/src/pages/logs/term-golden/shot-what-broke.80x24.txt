@@ -1,10 +1,11 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Logs                                 [Use with your agent]   Show all results
+ What happened on this computer, newest first.
  55 events failed in the last hour.
  │ Everything ▾                                                        [More ▾]
  │ ● SG atlas · █ Personal ▾ Result: Failed only ×  When: 1 hour
  │ / Search                                          [□ off] Live [Refresh] [⋯]
- ! Problems jumped around Nov 11, 08:46 AM (40 in a short  [Around this moment]
+ ! Problems jumped around Nov 11, 8:46 AM (40 in a short   [Around this moment]
    span).
  Changes hidden while filtered
    Time     Result   From   What happened                                 Took
@@ -20,5 +21,4 @@
    08:46:39 ✗ Failed Visits GET 500 Files: tried to open …/report.pdf    1.1 s░
    08:46:38 ✗ Failed Visits GET 500 Files: tried to open …/report.pdf    1.1 s░
    08:46:37 ✗ Failed Visits GET 500 Files: tried to open …/report.pdf    1.1 s░
-   08:46:36 ✗ Failed Visits GET 500 Files: tried to open …/report.pdf    1.1 s░
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

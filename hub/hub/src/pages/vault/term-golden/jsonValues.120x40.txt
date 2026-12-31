@@ -10,7 +10,7 @@
 ▌Vault                 │  ▌ A app.config           · Not marked     Yours            69 B                19 days ago
                        │    B blank.value          · Not marked     Yours             0 B                19 days ago
 On atlas ▾             │    D deep.config          · Not marked     Yours           201 B                19 days ago
- Programs              │    G github-token         · Not marked     Yours            32 B                19 days ago
+ Programs & apps       │    G github-token         · Not marked     Yours            32 B                19 days ago
  Schedules             │
  Scripts               │
  Logs                  │

@@ -15,16 +15,17 @@ test('sign-in step at 120x40: after Open the toast leaves Back, the heading and 
   const sem = await import('../../term/prim/semantics');
   const tree = () => { const r = s!.renderer as unknown as { root: never; stdin: never }; return sem.semanticsOf({ root: r.root, stdin: r.stdin }); };
   const press = async (role: 'button' | 'link' | 'radio' | 'option', name: string | RegExp) => { sem.act(sem.getByRole(tree(), role, { name }), 'press'); await new Promise((r) => setTimeout(r, 150)); return s!.settle(); };
-  // The chooser opens on the ready models: Show: All lists the providers that need setup, and such a model's row opens
-  // its provider's setup step.
-  // The drawer takes the content pane, so the Show choice has the room to be drawn whole (its three segments).
-  await press('radio', 'All');
-  const before = await press('option', 'OpenRouter Auto');
+  // The list opens on a few models: "All models" lists those whose provider needs setup too, the search brings the row
+  // into view (a long list is cut), and such a model's row opens its provider's setup step in the connect drawer.
+  await press('button', /^All models/);
+  sem.act(sem.getByRole(tree(), 'searchbox', { name: 'Name, provider, what it is good at' }), 'setValue', 'OpenRouter Auto');
+  await s.settle();
+  const before = await press('radio', /^OpenRouter Auto /);
   const lines = before.split('\n');
   // What must stay readable: each such line of the drawer, as drawn before the toast (right-trimmed).
   const back = lines.find((l) => l.includes('[← Back to models]'));
   const heading = lines.filter((l) => l.includes('Set up OpenRouter')).at(-1);
-  // The step's two ways to connect (the chooser's Show choice above them is radios too, and is not the step's). They are
+  // The step's two ways to connect. They are
   // cards in two columns (ProviderSetup's RadioGroup variant="cards" columns={2}): at 120x40 both sit on one line, so
   // each way is looked for on its own, and the line(s) holding them must stay whole.
   const ways = [/\((•| )\) Sign in with OpenRouter/, /\((•| )\) Use an API key/].map((re) => lines.find((l) => re.test(l)));
@@ -36,7 +37,7 @@ test('sign-in step at 120x40: after Open the toast leaves Back, the heading and 
   const notes = [/Use your OpenRouter account\./, /Paid by your OpenRouter account\./].map((re) => lines.find((l) => re.test(l)));
   for (const n of notes) expect(n).toBeDefined();
   radios.push(...new Set(notes as string[]));
-  const open = sem.queryAllByRole(tree(), 'link').concat(sem.queryAllByRole(tree(), 'button')).find((n) => /^Open OpenRouter/.test(n.name))!;
+  const open = sem.getByRole(tree(), 'link', { name: 'Open OpenRouter' });
   sem.act(open, 'press');
   await new Promise((r) => setTimeout(r, 300));
   await s.releaseHeld();

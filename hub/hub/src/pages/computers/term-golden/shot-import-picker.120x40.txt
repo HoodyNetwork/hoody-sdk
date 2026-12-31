@@ -10,7 +10,7 @@
  Vault                 │      In Acme client
                        │  ( ) █ cedar                                                                         ● Stopped
 On this computer       │      In Personal
- Programs              │  ( ) █ ember                                                                         ✗ Failed
+ Programs & apps       │  ( ) █ ember                                                                         ✗ Failed
  Schedules             │      In Acme client
  Scripts               │  ( ) █ fjord                                                                         ● Paused
  Logs                  │      In no realm

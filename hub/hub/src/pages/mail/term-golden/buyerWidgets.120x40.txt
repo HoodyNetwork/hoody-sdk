@@ -1,6 +1,6 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  [✎ Compose]            │ Mail
- Computers             │  ▌  Mail                │
+ Home                  │  [✎ Compose]            │ Email
+ Computers             │  ▌  Email               │
  Files                 │   @ Addresses           │ │ i Receive only. Sending email needs a server.      [Get a server]
  Bots                  │     Domains             │ │ i you@your-domain, set up by your agent. ⓘ  [Use with your agent]
 ▌Email                 │     Forwarding          │ │   It can read and sort your email too.
@@ -10,7 +10,7 @@
  Vault                 │                         │   email right away.
                        │                         │
 On atlas ▾             │                         │    Create mailbox
- Programs              │                         │
+ Programs & apps       │                         │
  Schedules             │                         │
  Scripts               │                         │
  Logs                  │                         │

@@ -1,0 +1,18 @@
+{
+  "kit.model": "Modell",
+  "kit.computer": "Computer",
+  "kit.agent": "Rolle",
+  "kit.agentTip": "Eine Rolle legt fest, was der Agent in diesem Chat gut kann und welche Tools er verwenden darf.",
+  "kit.folder": "Ordner",
+  "kit.approvals": "Freigaben",
+  "kit.all": "Alle Optionen",
+  "acc.left": "Noch {{pct}} %",
+  "acc.week": "Diese Woche",
+  "acc.hours": "5 Stunden",
+  "acc.leftName": "{{pool}}: {{pct}} % übrig, Zurücksetzung: {{when}}",
+  "more.title": "In einem Ordner weitermachen",
+  "more.none": "Ordner, in denen du chattest, werden hier aufgelistet.",
+  "shelf.label": "Auf {{computer}}",
+  "shelf.files": "Dateien",
+  "shelf.folder": "Änderungen"
+}

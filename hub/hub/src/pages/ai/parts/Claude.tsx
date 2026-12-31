@@ -31,7 +31,7 @@
 // Code's sign-in, and no other code is sent meanwhile. The link watch goes on while the sign-in waits and reads
 // only what was printed since the command was last typed, so a command run again shows its new link, never the old.
 import { capture, hostEnv, plan as corePlan, useOwnProject } from '@core';
-import { Band, Button, ConfirmDialog, CopyButton, CopyField, Disclosure, EmptyState, ErrorState, formatDateTime, InlineActions, Meter, OutcomeBanner, RestartLine, Row, SettingGroup, SettingRow, Skeleton, Splitter, StatusLine, SubSection, TextButton, TextField, useStrings, type AnyAction } from '@kit';
+import { Band, Button, ConfirmDialog, CopyField, Disclosure, ErrorState, InlineActions, OutcomeBanner, OutLink, RestartLine, SettingGroup, SettingRow, Skeleton, Splitter, StatusLine, SubSection, TextButton, TextField, useStrings, type AnyAction } from '@kit';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type CSSProperties } from 'react';
 import { Frame, useInlineProgramUrls } from '../../board/links';
 import { isStale, type Api, type TermApi, type TermOwned } from '../api';
@@ -44,10 +44,11 @@ import { agyOf, claudeCard, claudeLoginOf, claudeOf, COMMANDS, type ClaudeCard }
 import strings from '../strings.en.json';
 import type { ModelAt } from '../modelHold';
 import { shownComputer } from '../shownGate';
-import type { AgyQuota } from '../acp';
+import { QuotaWindows } from '../models/PlanReadings';
 import type { ClaudeState } from '../types';
 import { ClaudeCopies, ClaudeTransfer } from '../models/claude/Transfer';
 import { useAi } from './ctx';
+import { ChooseRealm, RealmAbove } from '@app/PickRealm';
 import { failedUi, pendingUi, type Ui } from './outcome';
 import { setupCreates, setupKey, type SetupCreate } from './setupCreates';
 import s from './parts.module.css';
@@ -118,16 +119,12 @@ type LinkState = { phase: 'looking' | 'none' } | { phase: 'found'; url: string }
 function SignInLink({ url, primary }: { url: string; primary: boolean | undefined }) {
   const t = useStrings(strings);
   const [show, setShow] = useState(false);
-  const open = { id: 'signin-page', label: t('claude.linkOpen'), href: url, icon: 'external' } as const;
   return (
     <>
       <Disclosure title={t('claude.link')} isExpanded={show} onExpandedChange={setShow}>
         {show && <CopyField value={url} plain noCopy />}
       </Disclosure>
-      <Row gap={2} wrap>
-        {primary ? <InlineActions actions={[]} primary={open} /> : <InlineActions actions={[open]} />}
-        <CopyButton text={url} label={t('claude.linkCopy')} withLabel />
-      </Row>
+      <OutLink url={url} variant={primary ? 'primary' : 'secondary'} size="sm" gives={t('claude.link')}>{t('claude.linkOpen')}</OutLink>
     </>
   );
 }
@@ -572,21 +569,18 @@ function AgyStateWords({ state, verified, onReady }: { state: ClaudeState; verif
   }
 }
 
-/** One quota line of Antigravity's plan in words: the pool, its window, what is left and when it resets. */
-
-function quotaLine(t: ReturnType<typeof useStrings<typeof strings>>, q: AgyQuota): string {
-  const when = formatDateTime(q.resetsAt);
-  return q.window === 'weekly' ? t('agy.quotaWeekly', { pool: q.pool, pct: q.remainingPct, when }) : t('agy.quotaFiveHour', { pool: q.pool, pct: q.remainingPct, when });
-}
-
-/** The state row, its label the agent's own: each label a literal key (the Jump to index reads SettingRow labels). */
-function StatusRow({ agy, ...p }: { agy: boolean } & Partial<ComponentProps<typeof SettingRow>>) {
+/** The state row, its label the agent's own: each label a literal key (the Jump to index reads SettingRow labels, which
+ *  cannot know a computer). The row itself names the computer, unless it is given a label: in the connect window the group's
+ *  title names it and the label is the state in words. */
+function StatusRow({ agy, computer, ...p }: { agy: boolean; computer: string } & Partial<ComponentProps<typeof SettingRow>>) {
   const t = useStrings(strings);
-  return agy ? <SettingRow label={t('agy.status')} {...p} /> : <SettingRow label={t('claude.status')} {...p} />;
+  const named: Partial<ComponentProps<typeof SettingRow>> = { label: t(agy ? 'agy.on' : 'claude.on', { computer }), ...p };
+  return agy ? <SettingRow label={t('agy.status')} {...named} /> : <SettingRow label={t('claude.status')} {...named} />;
 }
 
 /** The actions of "Use for new chats" (as the card's `selAct` asks): use it, undo, turn it on, or check again. */
 interface UseActs {
+  computer: string;
   agy: boolean;
   selAct: ClaudeCard['selAct'];
   realm: boolean;
@@ -635,13 +629,13 @@ function UseRow({ sel, ...a }: { sel: ClaudeCard['sel'] } & UseActs) {
   return a.agy ? (
     <SettingRow
       label={t('agy.use')}
-      help={sel === null ? t('agy.useHint') : sel === 'claude.inUse' ? t('agy.inUse') : sel === 'claude.notReady' ? t('agy.notReady') : sel === 'claude.off' ? t('agy.off') : sel === 'claude.cantStart' ? t('agy.cantStart') : t('agy.needUpdate')}
+      help={sel === null ? t('agy.useHint', { computer: a.computer }) : sel === 'claude.inUse' ? t('agy.inUse') : sel === 'claude.notReady' ? t('agy.notReady') : sel === 'claude.off' ? t('agy.off') : sel === 'claude.cantStart' ? t('agy.cantStart') : t('agy.needUpdate')}
       actions={<UseActions {...a} />}
     />
   ) : (
     <SettingRow
       label={t('claude.use')}
-      help={sel === null ? t('claude.useHint') : sel === 'claude.inUse' ? t('claude.inUse') : sel === 'claude.notReady' ? t('claude.notReady') : sel === 'claude.off' ? t('claude.off') : sel === 'claude.cantStart' ? t('claude.cantStart') : t('claude.needUpdate')}
+      help={sel === null ? t('claude.useHint', { computer: a.computer }) : sel === 'claude.inUse' ? t('claude.inUse') : sel === 'claude.notReady' ? t('claude.notReady') : sel === 'claude.off' ? t('claude.off') : sel === 'claude.cantStart' ? t('claude.cantStart') : t('claude.needUpdate')}
       actions={<UseActions {...a} />}
     />
   );
@@ -888,7 +882,8 @@ function ClaudeBody({ copies = true, plan: planIn, agent = 'claude' }: { copies?
   // In the connect drawer (no copies): the rows are the plan step. Antigravity's section has neither.
   const plan = planIn ?? !copies;
   if (m.loads.claude === 'loading') return <Skeleton variant="rows" rows={2} />;
-  if (!cc) return <EmptyState size="sm" icon="realm" title={t('def.chooseRealm')} body={t('def.chooseRealmBody')} />;
+  // On the page "Which AI answers", above, asks for the realm; the connect drawer has only this.
+  if (!cc) return copies ? <RealmAbove body={t('def.chooseRealmBody')} /> : <ChooseRealm title={t('def.chooseRealm')} body={t('def.chooseRealmBody')} />;
   if (m.loads.claude === 'error' && cc.state === 'unknown') {
     return (
       <>
@@ -1125,7 +1120,9 @@ function ClaudeBody({ copies = true, plan: planIn, agent = 'claude' }: { copies?
     </>
   );
   // The "Use for new chats" row's actions (UseRow).
+  const computer = m.computer?.name || t('name.computer');
   const useActs: Omit<UseActs, 'selAct'> = {
+    computer,
     agy,
     realm: !!realm,
     primary: !!plan && step === null,
@@ -1146,8 +1143,9 @@ function ClaudeBody({ copies = true, plan: planIn, agent = 'claude' }: { copies?
       {/* This computer: Claude Code's state and whether chats use it. The typed setup and its commands follow the group.
           In the connect drawer the group is a section of its own, headed with the computer's name; its first row is the
           state in words, with the one action the state asks for as the step's primary. */}
-      <SettingGroup {...(plan ? { title: m.computer?.name ? t(agy ? 'agy.on' : 'claude.on', { computer: m.computer.name }) : t(agy ? 'agy.status' : 'claude.status') } : {})}>
+      <SettingGroup {...(plan ? { title: m.computer?.name ? t(agy ? 'agy.on' : 'claude.on', { computer }) : t(agy ? 'agy.status' : 'claude.status', { computer }) } : {})}>
         <StatusRow
+          computer={computer}
           agy={agy}
           {...(plan
             ? { label: <StateWords state={cc.state} verified={card.state === 'cc.signed_in_verified'} agent={agent} onReady={reload} /> }
@@ -1185,16 +1183,9 @@ function ClaudeBody({ copies = true, plan: planIn, agent = 'claude' }: { copies?
         {agy && agyQuota.length > 0 ? (
           <SettingRow
             label={t('agy.quota')}
-            // A bar of what is left per window, in the order of the words (each named by its own line: pool, window, what is
-            // left), then the words. Always the neutral tone: the kit's own reads a high value as a warning (a use), and its
-            // words would call what is left "high".
-            help={
-              <>
-                {Array.from(agyQuota).map((q, i) => <Meter key={i} value={q.remainingPct} size="sm" label={quotaLine(t, q)} tone="neutral" />)}{' '}
-                {t('agy.quotaLeft', { lines: agyQuota.map((q) => quotaLine(t, q)).join('; ') })}
-              </>
-            }
-          />
+          >
+            <QuotaWindows windows={agyQuota} />
+          </SettingRow>
         ) : null}
         {card.sel && (
           <UseRow sel={card.sel} {...useActs} selAct={card.selAct} />
@@ -1211,7 +1202,7 @@ function ClaudeBody({ copies = true, plan: planIn, agent = 'claude' }: { copies?
             {setupBody}
           </SubSection>
         ) : agy && (waiting || starting) && step === 'login' ? (
-          <SubSection title={how === 'import' ? t('agy.importTitle') : t('agy.typedTitle')} description={starting ? t('agy.opening') : how === 'import' ? t('agy.typedImport') : t('agy.typedLogin')}>
+          <SubSection title={how === 'import' ? t('agy.importTitle') : t('agy.typedTitle')} description={starting ? t('agy.opening') : how === 'import' ? t('agy.typedImport', { computer }) : t('agy.typedLogin')}>
             {setupBody}
           </SubSection>
         ) : (
@@ -1240,7 +1231,7 @@ function ClaudeBody({ copies = true, plan: planIn, agent = 'claude' }: { copies?
       )}
       {heldBanner ?? (ui && <OutcomeBanner kind={ui.kind} body={ui.message} />)}
       {agy && (
-        <ConfirmDialog
+        <ConfirmDialog sign="account"
           overlayId="ai-agy-signout"
           isOpen={askOut}
           onOpenChange={setAskOut}

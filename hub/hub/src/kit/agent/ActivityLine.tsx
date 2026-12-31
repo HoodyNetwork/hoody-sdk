@@ -9,8 +9,7 @@
 import type { ReactNode } from 'react';
 import { Icon } from '../icons';
 import { HoodyLoader } from '../states/HoodyLoader';
-import { useNow } from '../useNow';
-import { useElapsedWords } from './elapsed';
+import { useElapsedWords, useRunNow } from './elapsed';
 import { usePageSeen } from './pageSeen';
 import s from './ActivityLine.module.css';
 
@@ -100,7 +99,7 @@ function Words({ words, name }: { words: string; name?: string | null }) {
 /** The time since `since`. By itself, so a second that passes draws nothing else again; out of sight it stands still. A time from
  *  a clock well ahead of this one is not drawn. */
 function RunTime({ since }: { since: number }) {
-  const now = useNow(usePageSeen());
+  const now = useRunNow(usePageSeen());
   const time = useElapsedWords();
   const ran = now - since;
   if (!Number.isFinite(ran) || ran < -60_000) return null;

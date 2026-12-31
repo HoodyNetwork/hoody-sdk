@@ -1,7 +1,7 @@
 // Box lays out terminal children with flexbox in cell units.
 import * as React from 'react';
 import { cloneElement, createElement, Fragment, isValidElement, useEffect, useMemo, useRef, type ReactElement, type ReactNode, type Ref } from 'react';
-import { el, TextAttributes, type BoxRenderable, type MouseEvent } from './otui';
+import { el, isGap, TextAttributes, type BoxRenderable, type MouseEvent } from './otui';
 import { colour, fill, isTermDefault, plainInk, textColour, type Colour } from './tokens';
 import { ReversedRow, reverseCells, reversesRow, useReversed } from './ReverseRow';
 import { useDefaultInk } from './DefaultInk';
@@ -158,6 +158,7 @@ function BareText({ children }: { children: string }): ReactElement {
   if (fg !== undefined) props.fg = fg;
   if (bg !== undefined) props.bg = bg;
   if (attributes) props.attributes = attributes;
+  if (isGap(children)) props.minWidth = children.length;
   return el('text', props, children);
 }
 

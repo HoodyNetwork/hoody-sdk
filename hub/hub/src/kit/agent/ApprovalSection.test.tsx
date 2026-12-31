@@ -302,13 +302,13 @@ describe('ApprovalSection', () => {
     expect(W.sent).toEqual([]);
   });
 
-  it('the Auto-approve confirm is the red one (danger mark), not a plain confirm', async () => {
+  it('the Auto-approve confirm is the red one, not a plain confirm', async () => {
     const user = userEvent.setup();
     render(<Harness />);
     await waitFor(() => expect(yolo()).toBeInTheDocument());
     await user.click(yolo()!);
     const dlg = await screen.findByRole('alertdialog');
-    expect(dlg.querySelector('[class*="mark"]')).not.toBeNull();
+    expect(dlg.querySelector('[data-window-danger]')).not.toBeNull();
   });
 
   it('another conversation: an answer for the one before is dropped, whatever order the answers come in', async () => {

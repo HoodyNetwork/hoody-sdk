@@ -3,10 +3,6 @@
   color: var(--hx-muted);
 }
 
-.small {
-  font-size: var(--fs-sm);
-}
-
 .summary {
   display: flex;
   flex-direction: column;

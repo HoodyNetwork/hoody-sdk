@@ -38,6 +38,12 @@ async function openChoice(): Promise<HTMLElement> {
   await userEvent.click(screen.getByRole('button', { name }));
   return screen.findByRole('dialog', { name: strings['exit.form.title'] });
 }
+const next = () => userEvent.click(screen.getByRole('button', { name: strings['exit.next'] }));
+async function openBoxes(): Promise<HTMLElement> {
+  const d = await openChoice();
+  await next();
+  return d;
+}
 const go = () => screen.getByRole('button', { name: strings['exit.form.go'] });
 
 afterEach(() => {
@@ -62,7 +68,19 @@ describe('Use another exit: the footer says which box is missing', () => {
   it('your own proxy: host and port, then only the port, then nothing once both are filled', async () => {
     const sent = boot();
     const d = await openChoice();
-    // Opens on "Your own proxy" with both boxes empty: the button is off and the footer says what to enter.
+    // The choice comes first, with no box in it and nothing sent by going on.
+    expect(within(d).getByRole('radio', { name: new RegExp(strings['exit.pick.proxy']) })).toBeChecked();
+    expect(within(d).queryByLabelText(new RegExp(strings['exit.form.host']))).toBeNull();
+    await next();
+    expect(within(d).queryByRole('radio')).toBeNull();
+    // The boxes take the keyboard; the way back keeps what is typed in them.
+    expect(within(d).getByRole('group', { name: strings['exit.pick.proxy'] })).toHaveFocus();
+    await userEvent.type(within(d).getByLabelText(strings['exit.form.user'], { exact: false }), 'me');
+    await userEvent.click(within(d).getByRole('button', { name: strings['exit.back'] }));
+    expect(within(d).getByRole('radio', { name: new RegExp(strings['exit.pick.proxy']) })).toBeChecked();
+    await next();
+    expect(within(d).getByLabelText(strings['exit.form.user'], { exact: false })).toHaveValue('me');
+    // Both needed boxes empty: the button is off and the footer says what to enter.
     expect(go()).toBeDisabled();
     expect(screen.getByText(strings['exit.form.need.both'])).toBeInTheDocument();
     await userEvent.type(within(d).getByLabelText(new RegExp(strings['exit.form.host'])), 'proxy.example.com');
@@ -70,12 +88,12 @@ describe('Use another exit: the footer says which box is missing', () => {
     expect(screen.getByText(strings['exit.form.need.port'])).toBeInTheDocument();
     expect(screen.queryByText(strings['exit.form.need.both'])).toBeNull();
     // A bad value is said at its own field, not twice.
-    await userEvent.type(within(d).getByLabelText(new RegExp(strings['exit.form.port'])), '99999');
+    await userEvent.type(within(d).getByRole('textbox', { name: new RegExp(strings['exit.form.port']) }), '99999');
     expect(go()).toBeDisabled();
     expect(screen.getByText(strings['exit.form.port.bad'])).toBeInTheDocument();
     expect(screen.queryByText(strings['exit.form.need.port'])).toBeNull();
-    await userEvent.clear(within(d).getByLabelText(new RegExp(strings['exit.form.port'])));
-    await userEvent.type(within(d).getByLabelText(new RegExp(strings['exit.form.port'])), '1080');
+    await userEvent.clear(within(d).getByRole('textbox', { name: new RegExp(strings['exit.form.port']) }));
+    await userEvent.type(within(d).getByRole('textbox', { name: new RegExp(strings['exit.form.port']) }), '1080');
     expect(go()).toBeEnabled();
     for (const k of ['exit.form.need.both', 'exit.form.need.host', 'exit.form.need.port'] as const) expect(screen.queryByText(strings[k])).toBeNull();
     // Naming the box sends nothing.
@@ -84,16 +102,16 @@ describe('Use another exit: the footer says which box is missing', () => {
 
   it('your own proxy: Host and Port announce themselves as required; the optional login does not', async () => {
     boot();
-    const d = await openChoice();
+    const d = await openBoxes();
     expect(within(d).getByLabelText(new RegExp(strings['exit.form.host']))).toBeRequired();
-    expect(within(d).getByLabelText(new RegExp(strings['exit.form.port']))).toBeRequired();
+    expect(within(d).getByRole('textbox', { name: new RegExp(strings['exit.form.port']) })).toBeRequired();
     expect(within(d).getByLabelText(strings['exit.form.user'], { exact: false })).not.toBeRequired();
   });
 
   it('your own proxy: a port without a host names the host', async () => {
     boot();
-    const d = await openChoice();
-    await userEvent.type(within(d).getByLabelText(new RegExp(strings['exit.form.port'])), '1080');
+    const d = await openBoxes();
+    await userEvent.type(within(d).getByRole('textbox', { name: new RegExp(strings['exit.form.port']) }), '1080');
     expect(go()).toBeDisabled();
     expect(screen.getByText(strings['exit.form.need.host'])).toBeInTheDocument();
   });
@@ -102,11 +120,12 @@ describe('Use another exit: the footer says which box is missing', () => {
     const sent = boot();
     const d = await openChoice();
     await userEvent.click(within(d).getByRole('radio', { name: new RegExp(strings['exit.pick.computer']) }));
+    await next();
     expect(go()).toBeDisabled();
     expect(screen.getByText(strings['exit.computer.need'])).toBeInTheDocument();
     expect(screen.queryByText(strings['exit.form.need.both'])).toBeNull();
     await userEvent.click(within(d).getByRole('button', { name: new RegExp(strings['exit.computer.label']) }));
-    await userEvent.click(await screen.findByRole('radio', { name: /beacon/ }));
+    await userEvent.click(await screen.findByRole('option', { name: /beacon/ }));
     await waitFor(() => expect(go()).toBeEnabled());
     expect(screen.queryByText(strings['exit.computer.need'])).toBeNull();
     expect(sent).toHaveLength(0);

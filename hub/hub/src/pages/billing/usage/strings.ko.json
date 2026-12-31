@@ -1,0 +1,23 @@
+{
+  "full": "{{server}} 서버가 {{lane}} 허용량을 모두 사용했어요.",
+  "fullMany": "허용량 {{count}}개를 모두 사용했어요. 첫 번째는 {{server}} 서버의 {{lane}} 허용량이에요.",
+  "high": "{{server}} 서버가 {{lane}} 허용량의 {{pct}}%를 사용했어요.",
+  "room": "모든 서버에 AI 허용량이 남아 있어요.",
+  "roomOne": "{{server}} 서버에 AI 허용량이 남아 있어요.",
+  "roomRead": "읽을 수 있었던 모든 서버에 AI 허용량이 남아 있어요.",
+  "unread": "지금은 어떤 서버도 읽지 못했어요.",
+  "back": "{{time}}쯤 사용률이 다시 내려가요.",
+  "backFirst": "{{time}}쯤 이 사용률이 가장 먼저 다시 내려가요.",
+  "own": "내 AI 요금제 사용",
+  "lane.chat": "채팅",
+  "lane.decisions": "제목과 간단한 확인",
+  "lane.search": "웹 검색",
+  "lane.speech": "음성",
+  "lane.transcription": "음성 텍스트 변환",
+  "empty": "서버마다 자체 AI 허용량이 포함돼 있어요.",
+  "emptyWhy": "서버가 생기면 그 서버의 Bot과 코딩 에이전트가 얼마나 사용했는지(예: 채팅 허용량의 40%), 사용률이 언제 다시 내려가는지 여기에 표시돼요.",
+  "servers": "서버별 사용량",
+  "until": "{{time}}까지",
+  "notHere": "여기에 없음",
+  "readAt": "{{time}} 읽음"
+}

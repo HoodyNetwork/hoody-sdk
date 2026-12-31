@@ -2,18 +2,34 @@
 // only file other pages import from this folder: it re-exports every name here and keeps hubOrigin and tileConv (they
 // read this Hub's own origin through core).
 import { boardPairOn, pageOfLink, pairOnly, portPageOk, type Target } from '@core';
+import { boardPlace, fileAddress, keptPath, nameOf, type BoardPlace } from '@kit/path/links.pure';
+import { boardLinks } from '@kit/path/pages.pure';
 import { computersDomain } from './computers';
 import { CATALOG, isTileProgram, oneSession, startView, TILE_PROGRAMS, type TileProgram } from './embed/catalog';
 import type { EmbedValue } from './embed/build';
 import { storableParams, tileUrl } from './embed/options';
 import { SSH_HOST, SSH_USER } from './sshRules';
-import { cleanName, forKeyOk, webUrl, type ConvRef, type NewConvRef, type UrlTile } from './model/boards';
+import { cleanName, forKeyOk, NAME_MAX, webUrl, type ConvRef, type NewConvRef, type UrlTile } from './model/boards';
 
-export const links = {
-  board: '/board',
-  /** One Board of the current realm (an unknown id shows the active Board). */
-  boardById: (id: string) => `/board?b=${encodeURIComponent(id)}`,
-} as const;
+/** The page's own addresses, in the kit's light file: a page that only links here takes them there and loads nothing of the Board. */
+export const links = boardLinks;
+
+/** How long a press counts for a Board that is still on its way. */
+const PRESSED_MS = 30_000;
+let pressed = { href: '', at: 0, name: '' };
+/** Marks an app's link as pressed in this Hub: the Board then opens the app too. In memory only and for a short time, so a saved
+ *  or a sent address, a reload, or a later visit never starts a program. `name`: the app's, so its tile is named at once. */
+export function pressedApp(href: string, name = ''): string { pressed = { href, at: Date.now(), name }; return href; }
+/** The name that came with the press on this app's link, or ''. Read it before the press is taken. */
+export const pressedAppName = (computer: string, key: string): string => (pressed.href === links.app(computer, key) ? pressed.name : '');
+/** When this app's link was pressed here, once; 0 when it was not. */
+export function takePressedApp(computer: string, key: string): number {
+  const at = pressed.href === links.app(computer, key) ? pressed.at : 0;
+  pressed = { href: '', at: 0, name: '' };
+  return at;
+}
+/** Whether a press made then still counts. */
+export const pressCounts = (at: number): boolean => at > 0 && Date.now() - at < PRESSED_MS;
 
 /** What a Connect over SSH link fills in: the computer ssh runs from (its handle), the host, the user and
  *  the port. Never a password, a key or a command. */
@@ -250,10 +266,10 @@ export function tileHostFits(program: 'terminal' | 'display', session: number, t
 
 /** What a files or notes tile opens on, instead of the program's start view (Put on Board for one folder, file or
  *  note: Files' rows, Notes' rows): a folder or a file by its absolute path as Files shows it
- *  (Files' folder and editor views), or one Notes page by the viewer's user id in its notebook and its node id (Notes'
- *  node view). */
+ *  (Files' folder and editor views), a picture, sound or video at its own address (`page`: a web tile, fileTile), or one
+ *  Notes page by the viewer's user id in its notebook and its node id (Notes' node view). */
 export type BoardOpen =
-  | { readonly view: 'folder' | 'editor'; readonly path: string }
+  | BoardPlace
   | { readonly view: 'node'; readonly userId: string; readonly nodeId: string };
 
 /** Where another page puts a tile (Apps' Put on Board, Add to Board): a session of any tile program (a files or notes
@@ -298,14 +314,25 @@ export function openTile(program: TileProgram, o: BoardOpen): { view: BoardOpen[
     if (program !== 'notes' || !NOTES_ID.test(o.userId) || !NOTES_ID.test(o.nodeId)) return null;
     params = { userId: o.userId, nodeId: o.nodeId, sidebar: 'hidden' };
   } else {
-    if (program !== 'files' || (o.view !== 'folder' && o.view !== 'editor') || !o.path.startsWith('/') || /[\u0000-\u001f\u007f-\u009f]/.test(o.path)) return null;
+    if (program !== 'files' || (o.view !== 'folder' && o.view !== 'editor') || !o.path.startsWith('/') || /[\u0000-\u001f\u007f-\u009f]/.test(o.path) || keptPath(o.path)) return null;
     params = { path: o.path };
   }
   const kept = storableParams(CATALOG, program, o.view, params);
   return Object.entries(params).every(([k, v]) => kept[k] === v) ? { view: o.view, params: kept } : null;
 }
-/** Whether a tile of this program can open on this (openTile). */
-export const openFits = (program: TileProgram, o: BoardOpen): boolean => openTile(program, o) !== null;
+/** The web tile of a picture, sound or video of a computer: the file's own address at the computer's files program, built from the
+ *  computer's own row, never taken from a link. The frame asks for the computer's login as any program's does; nothing is made
+ *  public for it. Null for a file the Board's frame can't show, or one with no such address. */
+export function fileTile(c: { readonly id: string; readonly project_id: string; readonly server_name: string }, path: string): UrlTile | null {
+  if (!ownPage(path)) return null;
+  const url = webUrl(fileAddress({ id: c.id, project: c.project_id, server: c.server_name }, path, false, 'page'));
+  // Cut to a tile name's length, never through a character of two halves.
+  const name = cleanName(nameOf(path).slice(0, NAME_MAX).replace(/[\uD800-\uDBFF]$/, ''));
+  return url === null ? null : { url, ...(name ? { name } : {}) };
+}
+const ownPage = (path: string): boolean => path.startsWith('/') && !/[\u0000-\u001f\u007f-\u009f]/.test(path) && boardPlace(path, false).open.view === 'page';
+/** Whether a tile of this program can open on this (openTile, or a file's own address: fileTile). */
+export const openFits = (program: TileProgram, o: BoardOpen): boolean => (o.view === 'page' ? program === 'files' && ownPage(o.path) : openTile(program, o) !== null);
 
 // Program names are plain lowercase words with no regex metacharacters, so they join the pattern unescaped; a name with one would need escaping.
 const ADD_RE = new RegExp(`^(${[...TILE_PROGRAMS, 'port'].join('|')})-([1-9][0-9]{0,4})$`);
@@ -321,7 +348,8 @@ function boardKeyOf(k: unknown, label: unknown): BoardKey | null {
 }
 
 /** The Board putting one tile on its active Board, once: `/board?add=terminal-3&cid=<computer id>` (any tile program:
- *  files-1, browser-2, notes-1…; a files tile on one folder or file adds `&open=folder|editor&at=<path>`, a
+ *  files-1, browser-2, notes-1…; a files tile on one folder or file adds `&open=folder|editor&at=<path>`, a picture, sound or video
+ *  at its own address `&open=page&at=<path>`, a
  *  notes tile on one page `&open=node&user=<user id>&node=<node id>`), or `/board?add=port-8080&cid=<computer id>&path=<route>` (no path for
  *  `/`; `&page=<path, query and fragment>` where the route cannot say it whole), or `/board?add=terminal-new&cid=<computer id>` (a new terminal: the Board gives it the next free number,
  *  addNew.ts). The Board drops it from the address at once, then finds the computer by that exact id in the realm's
@@ -335,6 +363,8 @@ export function boardAddPath(target: Target, at: BoardAddAt): string {
   if (!portOk(n)) return '';
   if (at.kind !== 'port' && !addableSession(at.kind, n)) return '';
   if (at.kind !== 'port' && at.open && !openFits(at.kind, at.open)) return '';
+  // Its address must exist on this very computer, so the entry is never offered for a tile that can't be made.
+  if (at.kind !== 'port' && at.open?.view === 'page' && !fileTile({ id: cid, project_id: target.project.id, server_name: target.container.server_name ?? '' }, at.open.path)) return '';
   // A program board's link: `&for=<key>&label=<name>`, never with an opened file; '' when either is bad.
   const board = at.kind !== 'port' ? at.board : undefined;
   const key = board ? boardKeyOf(board.k, board.label) : null;
@@ -380,7 +410,7 @@ export function parseBoardAdd(q: Readonly<Record<string, unknown>>): BoardAddRef
     if (!opens) return board ? { cid, program, session: n, board } : { cid, program, session: n };
     const o: BoardOpen | null =
       open === 'node' && typeof user === 'string' && typeof node === 'string' && at === undefined ? { view: 'node', userId: user, nodeId: node }
-      : (open === 'folder' || open === 'editor') && typeof at === 'string' && user === undefined && node === undefined ? { view: open, path: at }
+      : (open === 'folder' || open === 'editor' || open === 'page') && typeof at === 'string' && user === undefined && node === undefined ? { view: open, path: at }
       : null;
     return o && openFits(program, o) ? { cid, program, session: n, open: o } : null;
   }
@@ -398,7 +428,7 @@ export function parseBoardAdd(q: Readonly<Record<string, unknown>>): BoardAddRef
  *  even its path: '' (Open in a new tab opens it). Switch off: the path alone when it is a route the Board stores (routeOk), else `/`. */
 export function linkBoardAddPath(
   chat: { readonly id: string; readonly project: string; readonly server?: string | undefined },
-  at: { readonly computer: string; readonly project: string; readonly family: 'program' | 'port'; readonly name: string; readonly n: string; readonly path?: string | undefined; readonly href?: string | undefined },
+  at: { readonly computer: string; readonly project: string; readonly family: 'program' | 'port'; readonly name: string; readonly n: string; readonly path?: string | undefined; readonly href?: string | undefined; readonly open?: BoardPlace | undefined },
 ): string {
   if (at.computer !== chat.id || at.project !== chat.project) return '';
   const n = Number(at.n);
@@ -415,5 +445,7 @@ export function linkBoardAddPath(
   }
   if (!isTileProgram(at.name)) return '';
   if ((at.name === 'terminal' || at.name === 'display') && !tileHostFits(at.name, n, { id: chat.id, project_id: chat.project, server_name: chat.server ?? '' })) return '';
+  // A folder or a text file in the editor: the files tile opens on it. A picture, sound or video: a web tile at its own address.
+  if (at.name === 'files' && at.open) return boardAddPath(target, { kind: 'files', session: n, open: at.open });
   return boardAddPath(target, { kind: at.name, session: n });
 }

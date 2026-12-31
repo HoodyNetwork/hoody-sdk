@@ -76,7 +76,10 @@ describe('useNotesPages / useNotebooks', () => {
   });
 
   it('an answer without its list is a failed read: notebooks fail (retry), and a later page keeps the pages and its offset', async () => {
-    bootFixtureCore({ rules: [reply(boardFixtureRoute('notes', 'GET', '/api/v1/notes/notebooks'), () => answers.ok({}))] });
+    bootFixtureCore({ rules: [
+      reply(boardFixtureRoute('notes', 'GET', '/api/v1/notes/capabilities'), answers.ok({ hasNotebook: true })),
+      reply(boardFixtureRoute('notes', 'GET', '/api/v1/notes/notebooks'), () => answers.ok({})),
+    ] });
     const books = renderHook(() => useNotebooks(computer), { wrapper });
     await waitFor(() => expect(books.result.current.rows).toBe('failed'));
     const offsets: number[] = [];
@@ -224,6 +227,7 @@ describe('useNotesPages / useNotebooks', () => {
     let fail = true;
     let reads = 0;
     bootFixtureCore({ rules: [
+      reply(boardFixtureRoute('notes', 'GET', '/api/v1/notes/capabilities'), answers.ok({ hasNotebook: true })),
       reply(boardFixtureRoute('notes', 'GET', '/api/v1/notes/notebooks'), () => { reads++; return fail ? answers.refused(500, 'SERVER_ERROR') : answers.ok({ notebooks: [{ id: ID('n'), name: 'N', user: { id: ID('u'), role: 'owner' } }] }); }),
     ] });
     const { result } = renderHook(() => useNotebooks(computer), { wrapper });

@@ -1,26 +1,27 @@
-// New key: the key's fields (KeyFields), and "This key" docked on the footer: the
-// body the press sends (draftBody), so the summary says what is made. The footer's reason names what still stops the
-// key (the name first). The result replaces the body: the key shown once, or the plain words for an unknown outcome.
+// New key: the key's fields (KeyFields). The footer's reason names what still stops the key (the name first), read
+// from the body the press sends (draftBody). The result replaces the body: the key shown once, or the plain words for an unknown outcome.
 // The secret is wiped on close.
-import { Button, Drawer, Form, RowNote, useStrings } from "@kit";
-import { useState } from "react";
+import { Button, Drawer, Form, SignText, useStrings } from "@kit";
+import { hostEnv } from "@core";
+import { useEffect, useRef, useState } from "react";
 import { useHasPassword } from "../data";
 import { pageFaq } from "../faq";
-import { draftBody, inRealmBody, newForm, RID, toBody } from "../logic";
+import { draftBody, holdsSet, inRealmBody, type KeySet, newForm, RID, toBody } from "../logic";
 import strings from "../strings.en.json";
 import type { Catalogue, NewKeyForm, Realm } from "../types";
 import { KeyFields } from "./KeyFields";
-import { keyFacts } from "./KeySummary";
 import { PROOF_FIELD_CODES, TRANSFER_RIGHT, TransferProof } from "./TransferProof";
 import { useMintFlow } from "./mint-flow";
 import { mintBanner, mintPhaseView, type MintFoot } from "./mint-phase";
-import { realmName, enterSubmits, type K } from "./words";
+import { enterSubmits, type K } from "./words";
 
 export interface NewKeyDrawerProps {
   realms: readonly Realm[] | undefined;
   /** 'all' or the realm the shell shows. */
   realm: string;
   cat: Catalogue | null;
+  /** Rights already ticked, for the page whose link opened the form (links.createFor). */
+  set?: KeySet | undefined;
   onClose: () => void;
   onChanged: () => void;
 }
@@ -29,12 +30,13 @@ export function NewKeyDrawer({
   realms,
   realm,
   cat,
+  set: ready,
   onClose,
   onChanged,
 }: NewKeyDrawerProps) {
   const t = useStrings(strings);
   const bound = RID.test(realm);
-  const [form, setForm] = useState<NewKeyForm>(() => newForm(realm));
+  const [form, setForm] = useState<NewKeyForm>(() => newForm(realm, ready));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [touched, setTouched] = useState(false);
   const flow = useMintFlow(cat, onChanged);
@@ -69,10 +71,17 @@ export function NewKeyDrawer({
   const phase = flow.phase;
   const sending = phase.kind === "sending";
   const shown = phase.kind === "shown";
+  // A press that a field stops goes to that field: it may stand far above the part in sight.
+  const fields = useRef<HTMLDivElement>(null);
+  const [missed, setMissed] = useState(0);
+  useEffect(() => {
+    if (missed > 0 && hostEnv().browserPage) fields.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+  }, [missed]);
   const submit = async () => {
-    const r = toBody(form, cat, Date.now());
+    const r =toBody(form, cat, Date.now());
     if (r.errors) {
       setErrors(r.errors);
+      setMissed((n) => n + 1);
       return;
     }
     setErrors({});
@@ -103,18 +112,13 @@ export function NewKeyDrawer({
     onClose();
   };
 
-  // Compact one-line summary in the footer (works · access · ends), keeping the body free of a sticky summary plate.
+  // Each choice is said once, where it is made: the foot repeats none of them.
   const draft = draftBody(form, cat, Date.now());
-  const summaryFacts = keyFacts(t, draft.body, { cat, realms, ends: form.ends, errors: draft.errors });
-  // No right ticked yet is the footer's reason, never one of its facts.
-  const footerMeta = (["works", "access", "ends"] as const)
-    .filter((id) => !(id === "access" && draft.errors.rights))
-    .map((id) => summaryFacts.find((f) => f.id === id)?.value)
-    .filter(Boolean)
-    .join(" · ");
-  // What still stops the key, in the form's order (the name first): the footer names it until a press marks the field.
+  // What still stops the key, in the form's order (the name first): the footer names it as long as it is so. In a terminal
+  // only until a press marks the field, which says the same there.
   const stop = ["name", "realms", "realmDraft", "date", "ips", "rights", "delegate"].find((f) => draft.errors[f]);
-  const stopShown = stop !== undefined && errors[stop] !== undefined;
+  const stopShown = stop !== undefined && errors[stop] !== undefined && !hostEnv().browserPage;
+  const nameless = form.name.trim() === "" && !sending && hostEnv().browserPage === true;
   const banner =
     flow.banner && flow.banner === answered && phase.kind === "form"
       ? undefined
@@ -124,9 +128,7 @@ export function NewKeyDrawer({
   let body;
   let foot: MintFoot = {};
   let title = t("nk.title");
-  let sub: string | undefined = bound
-    ? t("nk.madeIn", { realm: realmName(realms, realm) })
-    : t("nk.sub");
+  let sub: string | undefined = t("nk.sub");
   if (result) {
     body = result.body;
     foot = result.foot;
@@ -136,8 +138,12 @@ export function NewKeyDrawer({
     }
   } else {
     body = (
-      <div role="presentation" onKeyDown={enterSubmits(() => void submit())}>
+      <div ref={fields} role="presentation" onKeyDown={enterSubmits(() => void submit())}>
         <Form onSubmit={() => void submit()} busy={sending}>
+          {/* Only while it is true: another tick, and the list below speaks for itself. */}
+          {ready && holdsSet(form, cat, ready) ? (
+            <SignText sign={{ pixel: "mail" }}><b>{t(`nk.set.${ready}`)}</b>. {t("nk.setWhy")}</SignText>
+          ) : null}
           <KeyFields
             form={form}
             set={set}
@@ -167,10 +173,10 @@ export function NewKeyDrawer({
       dirty: touched,
       busy: sending,
       outcome: banner,
-      secondary: footerMeta ? <RowNote>{footerMeta}</RowNote> : undefined,
       ...(stop && !stopShown && !sending ? { reason: t(`e.${stop}.${draft.errors[stop]}` as K) } : {}),
       primary: (
-        <Button variant="primary" icon="key" busy={sending} onPress={() => void submit()}>
+        // As in every window: the button waits for the name while there is none. Anything typed is checked by the press.
+        <Button variant="primary" icon="key" busy={sending} isDisabled={nameless} {...(nameless ? { disabledReason: t("e.name.required") } : {})} onPress={() => void submit()}>
           {sending ? t("nk.sending") : t("nk.go")}
         </Button>
       ),
@@ -178,7 +184,7 @@ export function NewKeyDrawer({
   }
 
   return (
-    <Drawer overlayId="keys-new-drawer" resizeKey="keys-new"
+    <Drawer sign="key" overlayId="keys-new-drawer" resizeKey="keys-new"
       isOpen
       onOpenChange={request}
       title={title}
@@ -186,6 +192,7 @@ export function NewKeyDrawer({
       size={result ? "sm" : "md"}
       height={result ? "fit" : undefined}
       reasonIcon={foot.reason ? "info" : undefined}
+      {...(result ? {} : { safe: t("nk.later") })}
       {...foot}
       {...(shown
         ? { discardText: t("sh.closeAsk"), discardLabel: t("sh.closeNow") }

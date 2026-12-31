@@ -126,7 +126,6 @@ describe('the Download folders section holds its own explanations', () => {
       const d = await screen.findByRole('dialog');
       await userEvent.type(within(d).getByRole('combobox', { name: strings['zip.field'] }), `/srv/f${i}{Escape}`);
       await userEvent.click(within(d).getByRole('button', { name: strings['zip.add'] }));
-      await userEvent.keyboard('{Escape}');
       await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
       await waitFor(() => expect(within(section('zip')).getAllByText(`/srv/f${i}`, { exact: false }).length).toBeGreaterThan(0));
     }
@@ -135,14 +134,14 @@ describe('the Download folders section holds its own explanations', () => {
     expect(within(section('zip')).getByRole('button', { name: strings['zip.add'] })).toHaveAccessibleDescription(interpolate(strings['zip.full'], { max: MAX_FOLDERS }));
   }, 30000);
 
-  it('the picker says the top cannot be added, and past its depth that deeper folders are typed', async () => {
+  it('a folder deeper than the list reads can still be typed and added', async () => {
     bootFixtureCore({ rules: zipRules() });
     zip();
     await userEvent.click(await within(await drawn('zip')).findByRole('button', { name: strings['zip.add'] }));
     const d = await screen.findByRole('dialog');
-    await userEvent.click(within(d).getByRole('button', { name: strings['pick.open'] }));
-    expect(await within(d).findByText(strings['pick.top'])).toBeInTheDocument();
-    for (let i = 1; i <= MAX_DEPTH; i++) await userEvent.click(await within(d).findByRole('button', { name: `Open d${i}` }));
-    expect(await within(d).findByText(strings['pick.deep'])).toBeInTheDocument();
+    const deep = `/${Array.from({ length: MAX_DEPTH + 1 }, (_, i) => `d${i + 1}`).join('/')}`;
+    await userEvent.type(within(d).getByRole('combobox', { name: strings['zip.field'] }), `${deep}{Escape}`);
+    await userEvent.click(within(d).getByRole('button', { name: strings['zip.add'] }));
+    await waitFor(() => expect(within(section('zip')).getAllByText(deep, { exact: false }).length).toBeGreaterThan(0));
   }, 30000);
 });

@@ -1,4 +1,4 @@
-// Vitest: "Use from your PC". The tab shows hoody mount / hoody share commands for
+// Vitest: "Use from your PC" as the terminal's Hub shows it (the web has a guide of its own: pc.guide.test.tsx). The tab shows hoody mount / hoody share commands for
 // the computer pane A shows: its id masked on screen and copied whole; the read-only line first, with the line that the
 // CLI signs in on its own, for a session that cannot change files; the network-drive steps open the Mount panel (its
 // address masked); the Hoody SDK's mount (in this tab, not in the Mount dialog) shows the files
@@ -7,18 +7,19 @@
 // Disclosure. The tab asks what the person wants first (four ways, kept in the URL as way=) and shows only that way's
 // steps: install by every method (the script, PowerShell, npm, npx), what else the PC needs in the open, then the lines.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cliCommand, maskId, platformHosts } from '@kit';
+import { cliCommand, interpolate, maskId, platformHosts } from '@kit';
 import { computerRuntimeRoute, containersRoute, fixtureWorld, reply } from '@core';
+import { webHostEnv } from '@core/host-env';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { resetFiles } from '../fixtures';
 import { mountFolderName, mountPathOk } from '../logic';
 import page from '../page';
-import places from '../places/strings.en.json';
-import { CLI_INSTALL, NPX, SDK_INSTALL, WAYS, sh, wayOf } from './PcPanel';
+import { CLI_INSTALL, NPX, SDK_INSTALL, WAYS, sh, wayOf } from './lines';
 import ps from './pc.strings.en.json';
 import ms from '../Mount.strings.en.json';
 
 const ATLAS = fixtureWorld.computers.find((c) => c.name === 'atlas')!;
+const aboutAtlas = interpolate(ps['atGlance.title'], { name: ATLAS.name });
 /** The computer list with atlas renamed to `name` (the API sets no character rule on a rename). */
 const renamed = (name: string) => reply(containersRoute, () => ({ status: 200, body: { data: { computers: fixtureWorld.computers.map((c) => (c.id === ATLAS.id ? { ...c, name } : c)) } } }));
 const fill = (s: string, v: Record<string, string> = {}) => s.replace(/\{\{(\w+)\}\}/g, (_, k: string) => v[k] ?? '');
@@ -37,18 +38,17 @@ async function moreBlock(name = 'atlas') {
 }
 
 beforeEach(() => {
+  vi.spyOn(webHostEnv, 'browserPage', 'get').mockReturnValue(false);
   resetFiles();
   written.length = 0;
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: (s: string) => (written.push(s), Promise.resolve()) } });
 });
-afterEach(() => { written.length = 0; });
+afterEach(() => { vi.restoreAllMocks(); written.length = 0; });
 
 describe('Use from your PC', () => {
-  it('stands in the places list, in tab=pc; mount and share commands show the id masked and copy it whole', async () => {
-    const { router } = await renderPage(page, { path: '/files?a=atlas.00a1&ap=%2Fsrv%2Fapp' });
-    await userEvent.click(within(await screen.findByRole('navigation', { name: places.list }, { timeout: 20_000 })).getByRole('link', { name: new RegExp(`^${ps['tab.pc']}`) }));
-    await waitFor(() => expect(router.state.location.search).toMatchObject({ tab: 'pc' }));
-    const mount = await block(fill(ps['mount.label'], { name: 'atlas' }));
+  it('mount and share commands show the id masked and copy it whole', async () => {
+    const { router } = await renderPage(page, { path: '/files?a=atlas.00a1&ap=%2Fsrv%2Fapp&tab=pc' });
+    const mount = await screen.findByRole('figure', { name: fill(ps['mount.label'], { name: 'atlas' }) }, { timeout: 20_000 });
     expect(codes(mount)).toContain(`hoody mount ${maskId(ATLAS.id)} ~/hoody/atlas`);
     expect(codes(mount)).toContain(`hoody mount ${maskId(ATLAS.id)}:/srv/app ~/hoody/app`);
     expect(document.body.textContent).not.toContain(ATLAS.id);
@@ -104,7 +104,7 @@ describe('Use from your PC', () => {
 
   it('At a glance: Mount as a network drive opens the Mount panel with its address masked', async () => {
     await renderPage(page, { path: '/files?a=atlas.00a1&tab=pc' });
-    const glance = await screen.findByRole('region', { name: ps['atGlance.title'] }, { timeout: 20_000 });
+    const glance = await screen.findByRole('region', { name: aboutAtlas }, { timeout: 20_000 });
     await userEvent.click(within(glance).getByRole('button', { name: new RegExp(`^${ms['mount.short']}`) }));
     const d = await screen.findByRole('dialog');
     expect(within(d).getByText(fill(ms['mount.title'], { name: 'atlas' }))).toBeInTheDocument();
@@ -225,7 +225,7 @@ describe('Use from your PC', () => {
 
   it('At a glance names the computer, its access rules and what this session may do, with Copy computer ID and the masked files address', async () => {
     await renderPage(page, { path: '/files?a=atlas.00a1&tab=pc', state: 'tokenRead' });
-    const glance = await screen.findByRole('region', { name: ps['atGlance.title'] }, { timeout: 20_000 });
+    const glance = await screen.findByRole('region', { name: aboutAtlas }, { timeout: 20_000 });
     // a link to the computer (kit ComputerLink), so its server shows on hover and focus
     expect(within(glance).getByRole('link', { name: 'atlas' })).toBeInTheDocument();
     expect(glance.textContent).toContain(ps['atGlance.session.read']);
@@ -244,7 +244,7 @@ describe('Use from your PC', () => {
   for (const [state, key] of [['rules', 'atGlance.rules.set'], ['many', 'atGlance.rules.open']] as const) {
     it(`At a glance with access rules ${state === 'rules' ? 'set' : 'none'} says so, and only that`, async () => {
       await renderPage(page, { path: '/files?a=atlas.00a1&tab=pc', state });
-      const glance = await screen.findByRole('region', { name: ps['atGlance.title'] }, { timeout: 20_000 });
+      const glance = await screen.findByRole('region', { name: aboutAtlas }, { timeout: 20_000 });
       expect(glance.textContent).toContain(ps[key]);
       for (const other of (['atGlance.rules.set', 'atGlance.rules.open', 'atGlance.rules.unknown'] as const).filter((k) => k !== key)) expect(glance.textContent).not.toContain(ps[other]);
     }, 40_000);
@@ -252,7 +252,7 @@ describe('Use from your PC', () => {
 
   it('a session that can change files reads so At a glance', async () => {
     await renderPage(page, { path: '/files?a=atlas.00a1&tab=pc' });
-    const glance = await screen.findByRole('region', { name: ps['atGlance.title'] }, { timeout: 20_000 });
+    const glance = await screen.findByRole('region', { name: aboutAtlas }, { timeout: 20_000 });
     expect(glance.textContent).toContain(ps['atGlance.session.change']);
   }, 40_000);
 
@@ -275,16 +275,6 @@ describe('Use from your PC', () => {
     await userEvent.click(within(await block(ps['need.cliLabel'])).getByRole('button', { name: new RegExp(`Copy.*${ps['need.signIn']}`) }));
     await waitFor(() => expect(written.at(-1)).toBe('npx hoody-sdk login --web'));
     for (const k of ['need.rclone', 'need.mac', 'need.windows', 'need.linux', 'need.kit'] as const) expect(screen.getByText(ps[k])).toBeVisible();
-  }, 40_000);
-
-  it('Install: a Windows browser sees the PowerShell line first', async () => {
-    const ua = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Windows NT 10.0; Win64; x64)');
-    try {
-      await renderPage(page, { path: '/files?a=atlas.00a1&tab=pc' });
-      expect(codes(await block(ps['need.cliLabel']))[0]).toBe(CLI_INSTALL.windows);
-    } finally {
-      ua.mockRestore();
-    }
   }, 40_000);
 
   // The sign-in names the platform only off hoody.com, the npm CLI's default.
@@ -409,7 +399,7 @@ describe('Use from your PC: which way', () => {
     // no CLI step on this way, and the address shows once
     expect(screen.queryByRole('figure', { name: ps['need.cliLabel'] })).toBeNull();
     expect(screen.queryByRole('figure', { name: fill(ps['mount.label'], { name: 'atlas' }) })).toBeNull();
-    const about = screen.getByRole('region', { name: ps['atGlance.title'] });
+    const about = screen.getByRole('region', { name: aboutAtlas });
     expect(within(about).queryByRole('button', { name: /^Copy .*address/i })).toBeNull();
     expect(within(about).queryByRole('button', { name: new RegExp(`^${ms['mount.short']}`) })).toBeNull();
     // back to the first way: the URL is clean again

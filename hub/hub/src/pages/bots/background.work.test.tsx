@@ -6,9 +6,9 @@
 // known the panel says why and offers every task; the tooltip names three tasks at most. The header says the tasks in place of
 // Idle, and the Bot's row in the list says "2 active" (this agent does not count the waiting ones; one that does:
 // list.tasks.test.tsx). Once the work is done the
-// line goes, the header says Idle again, and the status region says nothing is at work.
+// line goes, and the status region says nothing is at work.
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
-import { localSetting } from '@core';
+import { fixtureWorld, localSetting } from '@core';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import page from './page';
 import strings from './strings.en.json';
@@ -45,35 +45,29 @@ describe("background work: on the conversation's line", () => {
     expect(button.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   }, 30000);
 
-  it('the header says the tasks in place of Idle', async () => {
+  it('while its tasks work the header never calls the Bot idle', async () => {
     await open('tasksBackground');
-    const head = await header();
-    await waitFor(() => expect(within(head).getByText(SUMMARY)).toBeInTheDocument());
-    expect(within(head).queryByText(strings['status.idle'])).toBeNull();
+    await trigger();
+    expect(within(await header()).queryByText(strings['status.idle'])).toBeNull();
   }, 30000);
 
-  it('the Bot\'s list row says its tasks are active (never Idle, never "needs approval": the list cannot tell)', async () => {
-    await open('tasksBackground');
-    await act(async () => void localSetting('hub.v3.table.present.bots').set('list'));
-    await screen.findByRole('heading', { level: 2, name: 'Chief' });
-    const rows = [...(document.querySelector('[data-rail]') as HTMLElement).querySelectorAll<HTMLElement>('td[class*="listCell"]')];
-    const chief = rows.find((td) => td.querySelector('[class*="listPrimary"]')?.textContent?.trim() === 'Chief') as HTMLElement;
-    expect(chief, 'the rail row of Chief').toBeDefined();
-    expect(chief.textContent).toContain(fill(strings['bg.short_other'], { count: '2' }));
+  it('the Bot\'s row in the list of all Bots says its tasks are active (never Idle, never "needs approval": the list cannot tell)', async () => {
+    await renderPage(page, { state: 'tasksBackground', path: '/bots?view=all' });
+    const chief = await within(await screen.findByRole('table', { name: strings.title })).findByRole('row', { name: /Chief/ });
     expect(chief.textContent).toContain(fill(strings['bg.active_other'], { count: '2' }));
     expect(chief.textContent).not.toContain(strings['status.idle']);
     expect(chief.textContent).not.toContain('approval');
   }, 30000);
 
-  it('nothing at work: no line, and the header says Idle', async () => {
+  it('nothing at work: no line', async () => {
     await open('tasksDone');
-    const head = await header();
-    await waitFor(() => expect(within(head).getByText(strings['status.idle'])).toBeInTheDocument());
+    await header();
+    await waitFor(() => expect(line()).not.toBeNull());
     expect(screen.queryByRole('button', { name: /Show open tasks$/ })).toBeNull();
     expect(line().textContent).toBe('');
   }, 30000);
 
-  it('when the work ends the line goes, the header says Idle and the status region says nothing is at work', async () => {
+  it('when the work ends the line goes and the status region says nothing is at work', async () => {
     const { queryClient } = await open('tasksBackground');
     await trigger();
     const region = tasksRegion();
@@ -85,7 +79,6 @@ describe("background work: on the conversation's line", () => {
     const data = q!.state.data as Record<string, Array<{ sessionId: string }>>;
     act(() => queryClient.setQueryData(q!.queryKey, { ...data, [CHIEF]: (data[CHIEF] ?? []).filter((d) => d.sessionId === 's-old') }));
     await waitFor(() => expect(screen.queryByRole('button', { name: /Show open tasks$/ })).toBeNull());
-    expect(within(await header()).getByText(strings['status.idle'])).toBeInTheDocument();
     // The same region (never remounted) says it once.
     expect(region.isConnected).toBe(true);
     await waitFor(() => expect(region.textContent).toBe(strings['bg.none']));
@@ -105,6 +98,24 @@ describe("background work: on the conversation's line", () => {
   }, 30000);
 });
 
+describe('a Bot with 30 agents', () => {
+  it('the panel lists eight at most, those that wait first, and leads to all of them', async () => {
+    const chief = `${fixtureWorld.computers[0]!.id}~${fixtureWorld.realms[0]!.id}~chief`;
+    await renderPage(page, { state: 'manyAgents', path: `/bots?sel=${encodeURIComponent(chief)}` });
+    await userEvent.click(await screen.findByRole('button', { name: /Show open tasks$/ }, { timeout: 15000 }));
+    const panel = await screen.findByRole('dialog', { name: strings['work.title'] });
+    const lead = strings['work.openOne'].split('{{title}}')[0] ?? '';
+    const rows = within(panel).getAllByRole('link').filter((a) => (a.getAttribute('aria-label') ?? '').startsWith(lead));
+    expect(rows).toHaveLength(8);
+    // The four that wait stand before those at work.
+    const states = within(panel).getAllByRole('listitem').map((x) => x.getAttribute('data-state'));
+    expect(states).toEqual([...Array(4).fill('waiting'), ...Array(4).fill('working')]);
+    // The sign alone says "at work" to the eye; it has the word for a screen reader. A waiting one says it in words.
+    expect(within(panel).getAllByText(strings['work.state.waiting'])).toHaveLength(4);
+    expect(within(panel).getByRole('link', { name: strings['bg.viewAll'] })).toHaveAttribute('href', expect.stringContaining('tab=work'));
+  }, 30000);
+});
+
 describe('background work: the panel', () => {
   it('lists every open task, the waiting one first, each with what it does and its ways to open', async () => {
     await open('tasksBackground');
@@ -113,20 +124,59 @@ describe('background work: the panel', () => {
     const list = within(panel).getByRole('list', { name: strings['work.title'] });
     const lead = strings['work.openOne'].split('{{title}}')[0] ?? '';
     const titles = within(list).getAllByRole('link').filter((a) => (a.getAttribute('aria-label') ?? '').startsWith(lead)).map((a) => a.textContent?.trim());
-    expect(titles).toEqual(['Deploy the staging site', 'Fix the failing checkout tests', 'Plan the backup job']);
-    // The waiting one: its request and Open in AI, named for its task. No button claims to review a given request: the title
-    // opens the task, whose own conversation shows what it waits on.
-    expect(panel.textContent).toContain('bash: ./deploy.sh staging');
+    expect(titles).toEqual(['Deploy the staging site', 'Fix the failing sign-up tests', 'Plan the backup job']);
+    // The waiting one: what it wants (a command is named, not written out) and Open in AI, named for its task. No button claims to
+    // review a given request: the title opens the task, whose own conversation shows what it waits on.
+    expect(panel.textContent).toContain(strings['work.asksCommand']);
     const ai = within(panel).getByRole('link', { name: fill(strings['bg.openAIName'], { title: 'Deploy the staging site' }) });
     expect(ai.getAttribute('href') ?? '').toContain('s-wait');
     expect(within(panel).queryAllByRole('button').filter((b) => /Review/.test(b.textContent ?? ''))).toEqual([]);
-    // The working one: its step (a command) with how long.
-    expect(panel.textContent).toContain(strings['work.step.command']);
+    // The working one: the workflow it runs, by its name.
+    expect(panel.textContent).toContain('fix-tests');
     // The idle one: its last report.
     expect(panel.textContent).toContain('the backup job runs every night at 02:00');
     // A row's title is a real link to the task's view.
     const row = within(list).getByRole('link', { name: fill(strings['work.openOne'], { title: 'Deploy the staging site' }) });
     expect(row.getAttribute('href') ?? '').toContain('wsel=s-wait');
+    // Stop stands at the two that can be stopped, not at the one whose work is done.
+    expect(within(panel).getAllByRole('button', { name: /^Stop / }).map((b) => b.getAttribute('aria-label'))).toEqual(['Deploy the staging site', 'Fix the failing sign-up tests'].map((name) => fill(strings['line.stopName'], { name })));
+  }, 30000);
+
+  it('Stop asks first, in the task itself: the panel closes and the question names the task', async () => {
+    const { router } = await open('tasksBackground');
+    await userEvent.click(await trigger());
+    const panel = await screen.findByRole('dialog', { name: strings['work.title'] });
+    await userEvent.click(within(panel).getByRole('button', { name: fill(strings['line.stopName'], { name: 'Fix the failing sign-up tests' }) }));
+    await waitFor(() => expect((router.state.location.search as Record<string, unknown>).wsel).toBe('s-today'));
+    expect(await screen.findByRole('button', { name: strings['work.stopGo'] })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: strings['work.title'] })).toBeNull();
+  }, 30000);
+
+  it('a task that ends while the panel is open keeps its row as finished, and the panel stays when nothing is at work', async () => {
+    const { queryClient } = await open('tasksBackground');
+    await userEvent.click(await trigger());
+    const panel = await screen.findByRole('dialog', { name: strings['work.title'] });
+    const q = queryClient.getQueryCache().findAll().find((x) => JSON.stringify(x.queryKey).includes('"delegates"') && JSON.stringify(x.state.data ?? null).includes('s-wait'));
+    const data = q!.state.data as Record<string, Array<{ sessionId: string }>>;
+    act(() => queryClient.setQueryData(q!.queryKey, { ...data, [CHIEF]: (data[CHIEF] ?? []).filter((d) => d.sessionId === 's-old') }));
+    await waitFor(() => expect(within(panel).getAllByRole('listitem').map((x) => x.getAttribute('data-state'))).toEqual(['idle', 'closed', 'closed']));
+    expect(within(panel).getAllByText(strings['work.state.closed'])).toHaveLength(2);
+    // Nothing at work any more: the panel is still there, with nothing to stop.
+    expect(panel.isConnected).toBe(true);
+    expect(within(panel).queryAllByRole('button', { name: /^Stop / })).toEqual([]);
+  }, 30000);
+
+  it('twelve tasks: eight stand here, with the one that failed right after the one that waits, its reason beside it', async () => {
+    await open('tasksTwelve');
+    await userEvent.click(await screen.findByRole('button', { name: /Show open tasks$/ }));
+    const panel = await screen.findByRole('dialog', { name: strings['work.title'] });
+    // Eight of the twelve, the count in the head, and the way to all of them.
+    expect(within(panel).getByRole('heading').textContent).toBe(`${strings['work.title']} 12`);
+    const rows = within(panel).getAllByRole('listitem');
+    expect(rows).toHaveLength(8);
+    expect(rows[0]!.textContent).toContain('Deploy the staging site');
+    expect(rows[1]!.textContent).toContain('Failed · the archive disk is full, nothing was moved');
+    expect(within(panel).getByRole('link', { name: strings['bg.viewAll'] })).toBeInTheDocument();
   }, 30000);
 
   it('the pointer resting on the line shows each task at work (title · what it does), not the idle one', async () => {
@@ -135,7 +185,7 @@ describe('background work: the panel', () => {
     const tip = await screen.findByRole('tooltip', {}, { timeout: 3000 });
     expect(tip.textContent).toContain(SUMMARY);
     expect(tip.textContent).toContain('Deploy the staging site');
-    expect(tip.textContent).toContain('Fix the failing checkout tests');
+    expect(tip.textContent).toContain('Fix the failing sign-up tests');
     expect(tip.textContent).not.toContain('Plan the backup job');
   }, 30000);
 

@@ -30,7 +30,7 @@ describe('Home Ask starter chips', () => {
       'Start my programs after every restart',
       'What is running on atlas?',
       'Copy my home folder every night',
-      'Create a Bot that…',
+      'Create a Bot',
     ]);
     expect(names).not.toContain('Build me a website');
   });
@@ -40,7 +40,7 @@ describe('Home Ask starter chips', () => {
     ['Start my programs after every restart', 'Make every program of mine that runs now start by itself after a restart. Ask me before you interrupt one.'],
     ['What is running on atlas?', "Which of my websites, apps, scripts and Bots are running on this computer, and is anything broken? One sentence is enough for Hoody's own programs."],
     ['Copy my home folder every night', 'Keep a nightly copy of my home folder on this computer. If that is already set up, tell me whether it has run and worked.'],
-    ['Create a Bot that…', 'Create a Bot that '],
+    ['Create a Bot', 'Create a Bot that '],
   ])('the chip "%s" fills the box with %j, the cursor at the end, and sends nothing', async (label, fill) => {
     render(<AskStrip name="atlas" />);
     await userEvent.setup().click(screen.getByRole('button', { name: label }));
@@ -60,7 +60,7 @@ describe('Home Ask starter chips', () => {
         'Install or update coding agents',
         'Start my programs after every restart',
         'Copy my home folder every night',
-        'Create a Bot that…',
+        'Create a Bot',
       ]);
       expect(list.textContent).not.toMatch(/\{\{|running on/);
     },
@@ -98,7 +98,7 @@ describe('Home Ask starter chips', () => {
   it('the Bots chip starts the sentence and leaves the cursor after it', async () => {
     render(<AskStrip name="atlas" />);
     const u = userEvent.setup();
-    await u.click(screen.getByRole('button', { name: 'Create a Bot that…' }));
+    await u.click(screen.getByRole('button', { name: 'Create a Bot' }));
     expect(box().value).toBe('Create a Bot that ');
     await waitFor(() => expect(box()).toHaveFocus());
     expect(box().selectionStart).toBe('Create a Bot that '.length);
@@ -111,7 +111,7 @@ describe('Home Ask starter chips', () => {
     render(<AskStrip name="atlas" />);
     const u = userEvent.setup();
     expect(screen.queryByText(strings['ask.unfinished'])).toBeNull();
-    await u.click(screen.getByRole('button', { name: 'Create a Bot that…' }));
+    await u.click(screen.getByRole('button', { name: 'Create a Bot' }));
     await waitFor(() => expect(box()).toHaveFocus());
     expect(box()).toHaveAccessibleDescription(strings['ask.unfinished']);
     const ask = screen.getByRole('button', { name: strings['ask.submit'] });
@@ -134,7 +134,7 @@ describe('Home Ask starter chips', () => {
 
   it('a computer that is not running says that, not that the sentence is unfinished', async () => {
     render(<AskStrip name="atlas" state="stopped" />);
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Create a Bot that…' }));
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Create a Bot' }));
     expect(box()).toHaveAccessibleDescription(strings['ask.state.stopped'].replace('{{name}}', 'atlas'));
     await userEvent.setup().type(box(), '{Enter}');
     expect(dock().isOpen).toBe(false);

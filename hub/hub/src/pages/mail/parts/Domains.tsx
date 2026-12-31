@@ -4,22 +4,29 @@
 // The list says per domain what is left and how many addresses use it, and under it the domains Hoody provides
 // (parts/domains/Provided.tsx). A domain's page leads with one plate (does it work, what is next), then its steps in the
 // docs' order (ownership, signing, mail), each record a card to copy from (parts/domains/Records.tsx).
+import { useSectionSlot } from './SectionStrip';
 import {
-  AnatomySection, artDomain, Band, Beside, Button, ConfirmDialog, DataTable, DetailPage, Drawer, Drawing, EmptyState, Facts, FormSection, Link, NoAccessState, PageLinkTo, Row, RowNote, Select, SettingGroup, SettingRow, SettingSwitch, StatusPill, SubSection,
-  TablePage, TextField, Track, TrackStep, createColumnHelper, fitWidth, formatRelative, showToast, statusPillMetrics, textWidth, useDataView, useDrawerParam, useDrawnType, useGo, useShellData, useStrings, type Tone,
+  IconButton, AnatomySection, artDomain, Band, Beside, Button, ConfirmDialog, DataTable, DetailPage, Drawer, Drawing, EmptyState, Facts, FormSection, InfoTip, Link, NoAccessState, PageLinkTo, Row, RowNote, SettingGroup, SettingRow, SettingSwitch, StatusPill, SubSection,
+  TextField, Track, TrackStep, createColumnHelper, fitWidth, formatRelative, lazyPanel, showToast, statusPillMetrics, textWidth, useContainerNarrow, useDataView, useDrawerParam, useDrawnType, useGo, useShellData, useStrings, type Tone,
 } from '@kit';
+import { Select } from './Choose';
 import { hostEnv } from '@core';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { source, useAllPages, useWrite } from '../data';
 import { DOMAIN_STATES, ROUTING_DOMAIN_STATES, allows, domainNameProblem, type Address, type Domain, type DomainState } from '../logic';
 import { links as supportLinks } from '../../support/links';
 import { links } from '../links';
+import { LeadPage } from './MailLead';
+import { Area, Rows, StateWord, ThingRow, type ThingState } from '@kit/look';
 import strings from '../strings.en.json';
 import { manageOff } from './access.pure';
 import { useNewMailbox } from './beside';
-import { HeldWrites, LimitBand, NEW_PARAM, NotIncluded, NotYetState, ShowAllRealms, StoppedBand, UpgradeButton, limitReason, mailNotYet, mailboxesOn, sameSet, tell, useMailCtx, when } from './common';
+import { HeldWrites, LimitBand, NEW_PARAM, NotIncluded, NotYetState, ShowAllRealms, StoppedBand, UpgradeButton, addDomainOff, mailNotYet, mailboxesOn, sameSet, tell, useMailCtx, when } from './common';
 import { useUpgrade } from './upgrade';
 import { useWhileShown } from './whileShown';
+import lane from './Lanes.module.css';
+import { useWayBackHead } from './PhoneBack';
+import lists from './domains/Lists.module.css';
 import local from './domains/Domains.strings.en.json';
 import { ProvidedDomains } from './domains/Provided';
 import { StepRecords } from './domains/Records';
@@ -27,9 +34,12 @@ import { DomainHelp } from './domains/Help';
 import { DomainSummary } from './domains/Summary';
 import { addressesOn, leftOf, needsSetup, recordsOf, stepStatesOf, type StepId } from './domains/summary';
 
+const NewMailbox = lazyPanel(() => import('./Addresses'), 'NewMailbox');
+
 const col = createColumnHelper<Domain>();
 // Verified is proved but not receiving yet (mail records missing): a warning, never read as done.
 const TONE: Record<DomainState | 'other', Tone> = { pending_proof: 'info', review: 'neutral', verified: 'warn', active: 'ok', failing: 'warn', lost: 'danger', suspended: 'danger', other: 'neutral' };
+const ROW_TONE: Record<DomainState | 'other', ThingState['tone']> = { pending_proof: 'wait', review: 'soon', verified: 'wait', active: 'on', failing: 'bad', lost: 'bad', suspended: 'bad', other: 'unsure' };
 
 /** Every address (the Addresses page's own read, shared), to count them by the name after @. Undefined until all are
  *  read, when a read failed, and when there are more than this page reads: a count of only the first ones is too small. */
@@ -40,6 +50,7 @@ function useWholeAddresses(): readonly Address[] | undefined {
 
 /** List account domains above the domains that come with the plan. */
 export function Domains() {
+  const context = useSectionSlot();
   const t = useStrings(strings);
   const tl = useStrings(local);
   const go = useGo();
@@ -48,6 +59,10 @@ export function Domains() {
   const list = useAllPages<Domain, undefined>('domains', undefined);
   const addresses = useWholeAddresses();
   const [adding, openAdd, closeAdd] = useDrawerParam('new');
+  // "New mailbox" at a domain Hoody provides opens over this page, and closing it stays here. It stands in the address like
+  // Add domain: Show all realms mounts the page again, and the form opens again with what was typed.
+  const newBox = ctx.canManage ? () => openAdd('mailbox') : undefined;
+  const newMailbox = adding === 'mailbox' ? <NewMailbox onClose={closeAdd} /> : null;
   const drawn = useDrawnType();
   const columns = useMemo(() => {
     const leftWords = (r: Domain): string => { const left = leftOf(r); return left === null ? '' : tl(`left.${left}`); };
@@ -81,20 +96,23 @@ export function Domains() {
         cell: (c) => leftWords(c.row.original),
       }),
       col.accessor((r) => (addresses === undefined ? -1 : addressesOn(addresses, r.name)), {
-        id: 'addresses', header: tl('col.addresses'), meta: { ...least.addresses, priority: 3, listLabel: true },
+        id: 'addresses', header: tl('col.addresses'), meta: { ...least.addresses, priority: 3, list: false },
         cell: (c) => countWords(c.row.original),
       }),
-      // As a list (a phone) line 2 names each value ("Catch-all: Off"), never a bare "Off".
-      col.accessor((r) => (r.catchAll ? 1 : 0), { id: 'catchAll', header: t('col.catchAll'), meta: { width: '110px', priority: 4, listLabel: true }, cell: (c) => (c.row.original.reduced ? '' : t(c.getValue() ? 'domain.on' : 'domain.off')) }),
+      // A phone's list says the state and what is left; the domain's own page says the rest.
+      col.accessor((r) => (r.catchAll ? 1 : 0), { id: 'catchAll', header: t('col.catchAll'), meta: { width: '110px', priority: 4, list: false }, cell: (c) => (c.row.original.reduced ? '' : t(c.getValue() ? 'domain.on' : 'domain.off')) }),
       col.accessor((r) => r.lastCheckAt ?? 0, { id: 'checked', header: t('col.checked'), meta: { width: '140px', priority: 4, listLabel: true }, cell: (c) => (c.getValue() ? formatRelative(c.getValue()) : '') }),
     ];
   }, [t, tl, addresses, list.data, drawn]);
+  const narrow = useContainerNarrow(560);
+  // A few domains are read at a glance: search and filter come with the ninth.
+  const few = hostEnv().browserPage === true && (list.data?.length ?? 0) < 9;
   const view = useDataView<Domain>({
     rows: list.data,
     columns,
     getRowId: (r) => r.id,
-    search: ['name'],
-    filters: [{ id: 'state', label: t('filter.state'), value: (r) => r.state, options: DOMAIN_STATES.map((s) => ({ value: s, label: t(`domain.state.${s}`) })) }],
+    search: few ? false : ['name'],
+    filters: few ? [] : [{ id: 'state', label: t('filter.state'), value: (r) => r.state, options: DOMAIN_STATES.map((s) => ({ value: s, label: t(`domain.state.${s}`) })) }],
     sort: 'name',
     pageSize: 6,
     more: true,
@@ -108,26 +126,40 @@ export function Domains() {
   // Email not offered to this account yet: the calm sentence under the title, no Add domain that could only be refused.
   if (mailNotYet(ctx))
     return (
-      <TablePage header={{ title: t('tab.domains'), subtitle: t('domain.subtitle') }}>
+      <LeadPage header={{ context, sign: 'web', title: t('tab.domains'), subtitle: t('domain.subtitle') }}>
         <NotYetState />
-      </TablePage>
+      </LeadPage>
     );
   // A plan without own domains still has the ones Hoody provides: match full card width with the section below.
   if (!allowed && none)
     return (
-      <TablePage header={{ title: t('tab.domains'), subtitle: t('domain.subtitle') }}>
-        <AnatomySection id="mail-domains-plan" title={t('domain.listTitle')} headless state={{ kind: 'ready' }}>
-          <NotIncluded feature="custom_domains_allowed" size="sm" />
-        </AnatomySection>
-        <ProvidedDomains domains={ctx.domains} error={ctx.domainsError} account={ctx.account} addresses={addresses} onRetry={ctx.refetchDomains} />
-      </TablePage>
+      <>
+        <LeadPage header={{ context, sign: 'web', title: t('tab.domains'), subtitle: t('domain.subtitle') }}>
+          <AnatomySection id="mail-domains-plan" title={t('domain.listTitle')} headless state={{ kind: 'ready' }}>
+            <NotIncluded feature="custom_domains_allowed" size="sm" />
+          </AnatomySection>
+          <ProvidedDomains domains={ctx.domains} error={ctx.domainsError} account={ctx.account} addresses={addresses} onRetry={ctx.refetchDomains} onNew={newBox} />
+        </LeadPage>
+        {newMailbox}
+      </>
     );
-  const off = !allowed ? t('ent.custom_domains_allowed.off') : ctx.realmLimited ? t('tok.realm') : (manageOff(t, ctx) ?? limitReason(t, ctx.usage, 'max_custom_domains'));
+  const off = addDomainOff(t, ctx);
+  // A handful is read as rows, what needs the person first; loading, a failure, none and many stay the table's.
+  const asRows = few && !none && list.data ? [...list.data].sort((a, b) => Number(needsSetup(leftOf(b))) - Number(needsSetup(leftOf(a))) || a.name.localeCompare(b.name)) : null;
+  const rowLine = (d: Domain): string => {
+    const left = leftOf(d), n = addresses === undefined ? 0 : addressesOn(addresses, d.name);
+    return [
+      left === null || left === 'nothing' ? '' : ['proof', 'mail', 'sign', 'mailSign'].includes(left) ? tl('row.toAdd', { what: tl(`left.${left}`) }) : tl(`left.${left}`),
+      // Not read, or more than the page reads: nothing is said, never "No address".
+      n > 0 ? tl('addr.count', { count: n }) : left === 'nothing' && addresses !== undefined ? tl('row.noAddress') : '',
+      d.catchAll && !d.reduced ? tl('row.catchAll') : '',
+    ].filter(Boolean).join(' · ');
+  };
   return (
     <>
-      <TablePage
+      <LeadPage
         // Add domain stays in the header (a phone's floating button would cover the rows).
-        header={{ title: t('tab.domains'), subtitle: t('domain.subtitle'), primaryAsFab: false, primary: none ? undefined : { label: t('domain.add'), icon: 'plus', glyph: 'plus', onPress: () => openAdd('1'), isDisabled: off !== undefined, disabledReason: off } }}
+        header={{ context, sign: 'web', title: t('tab.domains'), subtitle: t('domain.subtitle'), menu: few && !none ? <IconButton icon="reload" label={t('list.again')} onPress={() => void list.refetch()} /> : undefined, primaryAsFab: false, primary: none ? undefined : { label: t('domain.add'), icon: 'plus', glyph: 'plus', onPress: () => openAdd('1'), isDisabled: off !== undefined, disabledReason: off } }}
         notice={
           <>
             <StoppedBand />
@@ -137,14 +169,33 @@ export function Domains() {
             ) : ctx.realmLimited ? <Band tone="neutral" icon="info">{t('tok.realm')}</Band> : null}
             {/* Without own domains in the plan the band above already offers the upgrade. */}
             {allowed ? <LimitBand usage={ctx.usage} k="max_custom_domains" /> : null}
+            {/* A table says it itself; the few domains drawn as rows have no place of their own for it. */}
+            {asRows && list.error ? (
+              <Band tone="warn" error={list.error} actions={<Button size="sm" icon="reload" onPress={() => void list.refetch()}>{t('list.moreAgain')}</Button>}>{tl('list.old')}</Band>
+            ) : null}
             {list.capped === true ? <Band tone="neutral" icon="info">{t('list.capped', { count: list.data?.length ?? 0 })}</Band> : null}
           </>
         }
       >
-        {/* The section is the list's state home (the kit draws loading and failure there); flush, so the table is not boxed twice. */}
+        {asRows ? (
+          <Area title={t('domain.listTitle')}>
+            <div className={lists.own}>
+            <Rows label={t('domain.listTitle')}>
+              {asRows.map((d) => (
+                <ThingRow key={d.id} sign="web" name={d.name} line={rowLine(d) || undefined} href={`/mail/domains/${encodeURIComponent(d.id)}`}
+                  state={{ tone: ROW_TONE[d.state], label: t(`domain.state.${d.state}`) }}
+                  // On a phone the name and what is left come first; the time stands on the domain's own page.
+                  end={d.lastCheckAt && !narrow ? tl('row.checked', { when: formatRelative(d.lastCheckAt) }) : undefined} />
+              ))}
+            </Rows>
+            </div>
+          </Area>
+        ) : (
+        /* The section is the list's state home (the kit draws loading and failure there); flush, so the table is not boxed twice. */
         <AnatomySection id="mail-domains" title={t('domain.listTitle')} state={{ kind: 'ready' }} flush>
         <DataTable
           fill={false}
+          bare={few}
           label={t('tab.domains')}
           columns={columns}
           view={view}
@@ -164,9 +215,11 @@ export function Domains() {
           }
         />
         </AnatomySection>
-        <ProvidedDomains domains={ctx.domains} error={ctx.domainsError} account={ctx.account} addresses={addresses} onRetry={ctx.refetchDomains} />
-      </TablePage>
+        )}
+        <ProvidedDomains domains={ctx.domains} error={ctx.domainsError} account={ctx.account} addresses={addresses} onRetry={ctx.refetchDomains} onNew={newBox} />
+      </LeadPage>
       {adding === '1' && <AddDomain onClose={closeAdd} off={off} />}
+      {newMailbox}
     </>
   );
 }
@@ -210,10 +263,10 @@ function AddDomain({ onClose, off }: { onClose: () => void; off?: string }) {
     else onClose();
   }, [proved, provedId, onClose]);
   return (
-    <Drawer resizeKey="mail-domain-add" overlayId="mail-domain-add" size="sm" height="fit" isOpen onOpenChange={(o) => (o ? undefined : onClose())} title={t('domain.add')} subtitle={t('domain.subtitle')} dirty={name !== ''} busy={add.running}
+    <Drawer sign="web" safe={t('domain.safe')} resizeKey="mail-domain-add" overlayId="mail-domain-add" size="sm" height="fit" isOpen onOpenChange={(o) => (o ? undefined : onClose())} title={t('domain.add')} subtitle={t('domain.subtitle')} dirty={name !== ''} busy={add.running}
       {...(add.running ? {} : { guardParams: NEW_PARAM })}
       reasonIcon="info" reason={reason}
-      primary={<Button variant="primary" busy={add.running} isDisabled={!name || bad || held || off !== undefined} disabledReason={held ? t('held.create') : off ?? reason} onPress={() => void submit()}>{t('domain.addGo')}</Button>}
+      primary={<Button variant="primary" busy={add.running} isDisabled={!name || bad || held || off !== undefined} disabledReason={held ? t('held.create') : off ?? reason} onPress={() => void submit()}>{t('domain.add')}</Button>}
     >
       <HeldWrites write={add} text={t('held.create')} overlay="mail-dom-held" />
       <FormSection>
@@ -236,6 +289,9 @@ export function DomainDetail({ id }: { id: string }) {
   const check = useWrite<{ id: string; before: number | null }>('domainCheck');
   const setW = useWrite<{ id: string; catchAll?: boolean; target?: string | null }>('domainSet');
   const removeW = useWrite<{ id: string; withMailboxes?: boolean; mailboxIds?: readonly string[] }>('domainRemove');
+  const [removal, openRemoval, closeRemoval] = useDrawerParam('win');
+  const removing = removal === 'mail-remove-domain';
+  const phone = useContainerNarrow(560);
   // The addresses the removal confirm was opened (or last refreshed) with; null while it is closed.
   const [asked, setAsked] = useState<readonly string[] | null>(null);
   const [changed, setChanged] = useState(false);
@@ -246,6 +302,14 @@ export function DomainDetail({ id }: { id: string }) {
   // The mailboxes the API named as on the domain when it refused (MAIL_DOMAIN_IN_USE): the next confirm sends these.
   const [apiIds, setApiIds] = useState<readonly string[] | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  // Back also closes the question. Its server refusal belongs to this opening alone.
+  useEffect(() => {
+    if (removing) return;
+    setAsked(null);
+    setChanged(false);
+    setForceWith(false);
+    setApiIds(null);
+  }, [removing]);
   // The domain's mailboxes can sit in any realm: Remove is offered only where all of them show.
   const { realmId, setRealm } = useShellData();
   const allRealms = realmId === 'all';
@@ -264,8 +328,9 @@ export function DomainDetail({ id }: { id: string }) {
   // Loading or failed, the way back to the list stays (a phone shows no section strip on a domain's page, and its trail
   // folds to "‹ Domains", drawn only with an item after it).
   const crumbs = [{ label: t('tab.domains'), href: '/mail/domains' }, { label: t('domain.name') }];
-  if (q.isPending) return <DetailPage header={{ title: t('tab.domains'), breadcrumbs: crumbs }} state={{ kind: 'loading' }}>{null}</DetailPage>;
-  if (q.error || !q.data) return <DetailPage header={{ title: t('tab.domains'), breadcrumbs: crumbs }} state={{ kind: 'failed', error: q.error, onRetry: () => void q.refetch() }}>{null}</DetailPage>;
+  const wayBack = useWayBackHead(q.data ? [{ label: t('tab.domains'), href: '/mail/domains' }, { label: hostEnv().browserPage === true ? '/' : q.data.name, literal: true }] : crumbs, { name: t('tab.domains'), href: '/mail/domains' });
+  if (q.isPending) return <DetailPage className={lane.detail} header={{ title: t('tab.domains'), ...wayBack }} state={{ kind: 'loading' }}>{null}</DetailPage>;
+  if (q.error || !q.data) return <DetailPage className={lane.detail} header={{ title: t('tab.domains'), ...wayBack }} state={{ kind: 'failed', error: q.error, onRetry: () => void q.refetch() }}>{null}</DetailPage>;
   const d = q.data;
   const onIt = ctx.mailboxes && ctx.mailboxesComplete ? mailboxesOn(ctx.mailboxes, d.name) : undefined;
   const onItNow = (onIt ?? []).map((m) => m.address ?? '');
@@ -336,6 +401,8 @@ export function DomainDetail({ id }: { id: string }) {
     tell(t, t('domain.setFailed'), r, () => setW.check());
   };
   deliverTo.current = (made) => void setTargetTo(made);
+  const canRemove = manage && allRealms && d.state !== 'suspended';
+  if (removing && canRemove && asked === null && onIt !== undefined) setAsked(onItNow);
   const confirmRemove = async () => {
     // The set shown must be the set now: a mailbox that came or went since the confirm opened is shown again first.
     if (onIt === undefined) return;
@@ -362,22 +429,26 @@ export function DomainDetail({ id }: { id: string }) {
     }
     setForceWith(false);
     setApiIds(null);
-    setAsked(null);
-    setChanged(false);
     if (tell(t, t('domain.removeFailed'), r)) removed();
+    else closeRemoval();
   };
   return (
     <DetailPage
+      className={lane.detail}
       header={{
         title: d.name,
-        breadcrumbs: [{ label: t('tab.domains'), href: '/mail/domains' }, { label: d.name, literal: true }],
+        ...wayBack,
         // The state's word, and what it means on a press or a resting mouse (every state, the reduced view's too).
-        meta: <StatusPill tone={TONE[d.state]} dot tip={tl(`tip.${d.state}`)}>{t(`domain.state.${d.state}`)}</StatusPill>,
+        // On the web it has the sign the list gives it.
+        meta: hostEnv().browserPage === true
+          ? <StateWord tone={ROW_TONE[d.state]} label={<InfoTip text={tl(`tip.${d.state}`)} subject={t(`domain.state.${d.state}`)}>{t(`domain.state.${d.state}`)}</InfoTip>} />
+          : <StatusPill tone={TONE[d.state]} dot tip={tl(`tip.${d.state}`)}>{t(`domain.state.${d.state}`)}</StatusPill>,
         // Checking the records again is what a person comes back here to do: the page's one primary action, the accent
         // only while something is missing. A working domain (or one a check can't change) keeps it, quiet.
         primaryAsFab: false,
         primaryQuiet: d.state === 'active' || settled !== undefined,
-        primary: manage ? { label: t('domain.check'), icon: 'reload', onPress: () => void checkNow(), busy: check.running, isDisabled: settled !== undefined || waiting || check.held.length > 0, disabledReason: settled ?? (waiting ? t('wait.until', { when: when(waitUntil) }) : t('held.setting')) } : undefined,
+        // A phone's head folds a button with a sign to the sign alone; here it keeps its words.
+        primary: manage ? { label: t('domain.check'), ...(phone ? {} : { icon: 'reload' as const }), onPress: () => void checkNow(), busy: check.running, isDisabled: settled !== undefined || waiting || check.held.length > 0, disabledReason: settled ?? (waiting ? t('wait.until', { when: when(waitUntil) }) : t('held.setting')) } : undefined,
       }}
       banner={
         <>
@@ -394,7 +465,7 @@ export function DomainDetail({ id }: { id: string }) {
         </>
       }
       // Remove retires the domain's addresses: the page's menu, last, confirmed; never a button beside Check now.
-      menu={[{ id: 'remove', label: t('domain.remove'), icon: 'trash', tone: 'danger', isDisabled: !manage || !allRealms || onIt === undefined || d.state === 'suspended', disabledReason: removeOff, onAction: () => { setAsked(onItNow); setChanged(false); } }]}
+      menu={[{ id: 'remove', label: t('domain.remove'), icon: 'trash', tone: 'danger', opens: true, isDisabled: !manage || !allRealms || onIt === undefined || d.state === 'suspended', disabledReason: removeOff, onAction: () => openRemoval('mail-remove-domain') }]}
       state={{ kind: 'ready' }}
     >
       {/* One realm reads the domain's name, state and catch-all fields only (the API's reduced view of its owner; the
@@ -442,13 +513,13 @@ export function DomainDetail({ id }: { id: string }) {
           {firstToDo !== null && <RowNote>{t('domain.dnsHint', { domain: d.name })}</RowNote>}
           <DomainHelp d={d} setup={firstToDo !== null} />
           </AnatomySection>
-          <SubSection title={t('domain.catchAllTitle')} description={tl('catchAll.line')}>
+          <AnatomySection id="mail-domain-catchall" title={t('domain.catchAllTitle')} description={tl('catchAll.line')} state={{ kind: 'ready' }}>
           <SettingGroup variant="field">
             {/* The mailbox is picked first, then the switch: the picker is off while catch-all cannot be turned on
                 (a choice made then would be kept nowhere). */}
             {/* On one realm's view the mailbox it delivers to can be another realm's: said, so the empty picker is not read as none. */}
             <SettingRow label={t('domain.catchAllTarget')} help={d.catchAll && targetHidden && !allRealms ? t('domain.catchAllElsewhere') : t('domain.targetHelp')}>
-              <Select aria-label={t('domain.catchAllTarget')} value={chosen ?? undefined} isDisabled={!manage || setW.running || targets.length === 0 || (!d.catchAll && (!routes || catchAllOff))}
+              <Select letters={false} aria-label={t('domain.catchAllTarget')} value={chosen ?? undefined} isDisabled={!manage || setW.running || targets.length === 0 || (!d.catchAll && (!routes || catchAllOff))}
                 onChange={(v: string) => void setTargetTo(v)}
                 options={targets.map((m) => ({ value: m.id, label: m.address ?? '' }))} add={adding.add} />
             </SettingRow>
@@ -463,16 +534,16 @@ export function DomainDetail({ id }: { id: string }) {
           </SettingGroup>
           {/* Not part of the plan: the way to one it is part of, where this person can choose one. */}
           {manage && catchAllOff && !d.catchAll ? <Row><UpgradeButton /></Row> : null}
-          </SubSection>
+          </AnatomySection>
           {/* Remove is offered in All realms only: in one realm's view the way there, with why, as the page's last line. */}
           {manage && !allRealms && setRealm && d.state !== 'suspended' ? <Band tone="neutral" icon="info" actions={<ShowAllRealms />}>{t('domain.allRealmsNote')}</Band> : null}
         </>
       )}
-      <ConfirmDialog
+      <ConfirmDialog sign="web"
         overlayId="mail-domains-confirm-1"
         tone="danger"
-        isOpen={asked !== null}
-        onOpenChange={(o) => { if (!o) { setAsked(null); setChanged(false); setForceWith(false); setApiIds(null); } }}
+        isOpen={removing && canRemove && asked !== null}
+        onOpenChange={(o) => { if (!o) closeRemoval(); }}
         title={t('domain.removeTitle', { domain: d.name })}
         body={removeBody}
         consequences={onItNow}

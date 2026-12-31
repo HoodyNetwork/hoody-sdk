@@ -10,7 +10,7 @@
  Vault                 │                   Jan 20, 2027, 9:00 AM your time
                        │    Made           Nov 2, 2026
 On atlas ▾             │    Key            hdy_9e37…
- Programs              │    Works in       █ Personal [copy]
+ Programs & apps       │    Works in       █ Personal [copy]
  Schedules             │    In this realm  Computers Programs Shares
  Scripts               │    Allowed IPs    203.0.113.7/32
  Logs                  │

@@ -11,10 +11,11 @@ const alone = /^\d+ keys?$/;
 describe("keys: the count matches the active filter and search", () => {
   it("shows one consistent count on the whole list and after searching", async () => {
     // All realms: the web fixture's default realm (Personal) holds no expired key; old-build-bot works everywhere.
-    await renderPage(page, { realm: "all" });
+    // Many keys: a short list is read at a glance and has no search.
+    await renderPage(page, { realm: "all", state: "long" });
     expect((await screen.findAllByText(alone, {}, { timeout: 10000 })).length).toBeGreaterThan(0);
     expect(screen.queryByText(withExpired)).toBeNull();
-    await userEvent.type(screen.getAllByRole("searchbox")[0] as HTMLElement, "ci-deploy");
+    await userEvent.type((await screen.findAllByRole("searchbox", {}, { timeout: 10000 }))[0] as HTMLElement, "ci-deploy");
     expect((await screen.findAllByText(/^1 key$/, {}, { timeout: 10000 })).length).toBeGreaterThan(0);
     expect(screen.queryByText(withExpired)).toBeNull();
   });

@@ -10,7 +10,7 @@
  Vault                 │    20 GB
                        │
 On atlas ▾             │  Disc drives
- Programs              │  Drive 1                                                                                   [⋯]
+ Programs & apps       │  Drive 1                                                                                   [⋯]
  Schedules             │    /var/lib/hoody-vm/isos/debian-13.iso
  Scripts               │
  Logs                  │

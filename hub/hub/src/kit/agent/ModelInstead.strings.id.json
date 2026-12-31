@@ -1,0 +1,7 @@
+{
+  "out": "{{model}} belum terhubung di {{computer}}, jadi di sini dimulai dengan {{free}}.",
+  "gone": "{{model}} tidak tersedia di {{computer}}, jadi di sini dimulai dengan {{free}}.",
+  "cant": "{{model}} tidak bisa dipakai di sini, jadi dimulai dengan {{free}}.",
+  "connect": "Hubungkan",
+  "another": "Pilih model lain"
+}

@@ -10,7 +10,7 @@
  Vault                 │                             │   │ (•) Telegram                                             │
                        │                             │   │     A bot made with BotFather.                           │
 On atlas ▾             │                             │   │ ( ) Slack                                                │
- Programs              │                             │   │     An app in your workspace, with a bot token and an    │
+ Programs & apps       │                             │   │     An app in your workspace, with a bot token and an    │
  Schedules             │                             │   │     app token.                                           │
  Scripts               │                             │   │ ( ) Discord                                              │
  Logs                  │                             │   │     An application in the developer portal.              │

@@ -6,9 +6,9 @@
 // again re-reads the notice and settles nothing, Stop tracking (warned by the kit) frees only the hold shown, nothing is
 // sent again. The banner follows the requested notice id, so it shows while the notice is loading or cannot be read.
 // While this tab's own send waits for its answer the box is locked and Send reads busy, with no banner.
-import { SubSection, Button, ConfirmDialog, Drawer, Facts, Form, InfoTip, Notice, OutcomeBanner, Row, RowNote, Stack, StatusLine, StatusPill, TextButton, TextField, When, formatDateTime, formatNumber, formatTime, useStrings, type Fact, type SectionState } from '@kit';
+import { SubSection, Button, ConfirmDialog, Drawer, Facts, Form, InfoTip, LeaveGuard, Notice, OutcomeBanner, Row, RowNote, Stack, StatusLine, StatusPill, TextButton, TextField, When, formatDateTime, formatNumber, formatTime, useStrings, type Fact, type SectionState } from '@kit';
 import { alive, capture, hostEnv, useCore, type HeldAttempt } from '@core';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { checkReply, clearStopFailed, draftOf, sendReply, stopTracking, useAbuseNotice, useHeldReplies, useStopFailed, type ReplyResult } from '../abuse';
 import { REPLY_MAX, REPLY_MAX_LINE, REPLY_MAX_LINES, refusalKey, repliesLeft, replyFits, replySize, type AbuseNoticeDetail, type AbuseStatus } from '../abuseLogic';
 import strings from '../strings.en.json';
@@ -32,7 +32,18 @@ const isolate = (s: string): string => `\u2068${s}\u2069`;
 /** Not while this tab's own request is out: nothing is unknown yet. Another tab's send, a reload and a lost answer show it. */
 const answerOwed = (h: HeldAttempt): boolean => h.inFlight !== 'here';
 
-export function NoticeDrawer({ id, title, onClose }: { id: string | undefined; title: string | undefined; onClose: () => void }) {
+interface TalkProps {
+  id: string | undefined;
+  title: string | undefined;
+  onClose: () => void;
+  /** Under its row on the page, not in a window. */
+  inline?: boolean;
+}
+
+export const NoticeDrawer = (p: Omit<TalkProps, 'inline'>) => <NoticeTalk {...p} />;
+
+/** The notice, its messages and the reply box. */
+export function NoticeTalk({ id, title, onClose, inline = false }: TalkProps) {
   const t = useStrings(strings);
   const web = hostEnv().browserPage === true;
   const q = useAbuseNotice(id);
@@ -66,9 +77,20 @@ export function NoticeDrawer({ id, title, onClose }: { id: string | undefined; t
         : t('an.held.readFailed', { time: clock(reply.checked.at) });
   const refusalWords = reply.refusalKey === 'an.err.resolved' ? t('an.err.resolved') : reply.refusalKey === 'an.err.limit' ? t('an.err.limit') : reply.refusalKey === 'an.err.gone' ? t('an.err.gone') : undefined;
   // Send reply shows once the box holds a reply: an empty box offers no Send, and no greyed button or hint line.
-  const showSend = reply.offered && !reply.locked && !reply.needsText;
-  return (
+  // Under its row the button stands from the start and says what is missing; a window's foot shows it with the first word.
+  const showSend = reply.offered && !reply.locked && (inline || !reply.needsText);
+  const send = showSend ? (
+    <Button variant="primary" icon="send" onPress={() => void reply.submit()} isDisabled={!reply.canSend} {...(reply.needsText ? { disabledReason: t('an.reply.first') } : {})} busy={reply.busy}>
+      {t('an.reply.send')}
+    </Button>
+  ) : undefined;
+  const frame = (children: ReactNode) => (inline ? (
     <>
+      <LeaveGuard active={reply.dirty && !reply.sending} params={['sel']} />
+      {children}
+      {send && <Row gap={2}>{send}</Row>}
+    </>
+  ) : (
     <Drawer
       overlayId="notifications-notice"
       resizeKey="notifications-notice"
@@ -76,30 +98,31 @@ export function NoticeDrawer({ id, title, onClose }: { id: string | undefined; t
       onOpenChange={(o) => !o && onClose()}
       size="md"
       title={d?.title ?? title ?? t('an.drawerTitle')}
-      subtitle={d?.serverLabel ? t('an.about', { server: isolate(d.serverLabel) }) : undefined}
+      subtitle={d?.about === 'mail' ? t('an.mail') : d?.serverLabel ? t('an.about', { server: isolate(d.serverLabel) }) : undefined}
       cancel={t('an.close')}
       dirty={reply.dirty}
       {...(reply.sending ? {} : { guardParams: ['sel'] })}
       busy={reply.sending}
-      primary={
-        showSend ? (
-          <Button variant="primary" icon="send" onPress={() => void reply.submit()} isDisabled={!reply.canSend} busy={reply.busy}>
-            {t('an.reply.send')}
-          </Button>
-        ) : undefined
-      }
+      primary={send}
     >
+      {children}
+    </Drawer>
+  ));
+  return (
+    <>
+    {frame(<>
       {web ? (
         <>
           {/* The drawer's title names the notice, so its state and dates stand right under it, with no title of their own. */}
-          {d && (
+          {inline && d?.restriction === 'active' && <RowNote>{t(d.about === 'mail' ? 'an.mail.stays' : 'an.suspendedStays')}</RowNote>}
+          {d && !inline && (
             <NoticeHead>
               <Facts items={factsOf(t, d, true)} layout="line" label={t('an.factsLabel')} />
               {d.restriction === 'active' && (
                 <Notice level="warn" block>
                   <Row gap={2} wrap>
-                    {t('an.f.restriction')}
-                    {restrictionWords(t, 'active')}
+                    {t(d.about === 'mail' ? 'an.mail.pause' : 'an.f.restriction')}
+                    {restrictionWords(t, 'active', d.about)}
                   </Row>
                 </Notice>
               )}
@@ -172,7 +195,7 @@ export function NoticeDrawer({ id, title, onClose }: { id: string | undefined; t
           </Stack>
         </SubSection>
       )}
-    </Drawer>
+    </>)}
     <ConfirmDialog
       overlayId="notifications-notice-stop"
       isOpen={stopTarget !== null}
@@ -195,11 +218,12 @@ export function NoticeDrawer({ id, title, onClose }: { id: string | undefined; t
 const timeNode = (t: T, web: boolean) => (iso: string | null) =>
   iso ? (web ? <When at={iso} text={shortWhen(iso)} /> : formatDateTime(iso)) : t('an.timeUnknown');
 
-/** The linked suspension: its state, and while it is active that resolving the notice does not lift it. */
-const restrictionWords = (t: T, r: NonNullable<AbuseNoticeDetail['restriction']>) => (
+/** The linked suspension (of a server) or pause (of the email): its state, and while it is active that resolving the notice does not
+ *  lift it. */
+const restrictionWords = (t: T, r: NonNullable<AbuseNoticeDetail['restriction']>, about: AbuseNoticeDetail['about']) => (
   <>
     <StatusPill tone={r === 'active' ? 'danger' : 'neutral'}>{t(r === 'active' ? 'an.r.active' : 'an.r.lifted')}</StatusPill>
-    {r === 'active' && <RowNote>{t('an.restrictionMeta')}</RowNote>}
+    {r === 'active' && <RowNote>{t(about === 'mail' ? 'an.mail.stays' : 'an.restrictionMeta')}</RowNote>}
   </>
 );
 
@@ -208,7 +232,8 @@ function factsOf(t: T, d: AbuseNoticeDetail, web: boolean): Fact[] {
   const when = timeNode(t, web);
   return [
     // A named server is in the drawer's own subtitle ("About n12"): the fact stays only to say a name was not kept.
-    ...(d.serverLabel === null ? [{ label: t('an.f.server'), value: t('an.serverUnknown') }] : []),
+    // A notice about the email has no server at all.
+    ...(d.serverLabel === null && d.about === 'server' ? [{ label: t('an.f.server'), value: t('an.serverUnknown') }] : []),
     {
       label: t('an.f.status'),
       value: (
@@ -223,7 +248,7 @@ function factsOf(t: T, d: AbuseNoticeDetail, web: boolean): Fact[] {
     ...(d.resolvedAt && d.resolvedAt === d.updatedAt ? [] : [{ label: t('an.f.updated'), value: when(d.updatedAt) }]),
     ...(d.resolvedAt ? [{ label: t('an.f.resolved'), value: when(d.resolvedAt) }] : []),
     ...(d.restriction && !(web && d.restriction === 'active')
-      ? [{ label: t('an.f.restriction'), value: <Row gap={2} wrap>{restrictionWords(t, d.restriction)}</Row> }]
+      ? [{ label: t(d.about === 'mail' ? 'an.mail.pause' : 'an.f.restriction'), value: <Row gap={2} wrap>{restrictionWords(t, d.restriction, d.about)}</Row> }]
       : []),
   ];
 }

@@ -23,8 +23,9 @@ const opts = [
   { value: 'b', label: 'B' },
 ] as const;
 
-/** The field's root: the element that carries the kit's field (or search) class. */
-const rootOf = (el: HTMLElement): HTMLElement => el.closest(`.${f.field}, .${f.search}`) as HTMLElement;
+/** The field's root: the element that carries the kit's field (or search) class. A chooser's own button has a class called field too,
+ *  so there the root is asked for by its mark, around the label and the button. */
+const rootOf = (el: HTMLElement): HTMLElement => (el.closest('[data-field-control]') ?? el.closest(`.${f.field}, .${f.search}`)) as HTMLElement;
 const widthClassesOn = (el: HTMLElement) => WIDTH_CLASSES.filter((c) => el.classList.contains(c));
 
 describe('width on TextField, SearchField and Select', () => {

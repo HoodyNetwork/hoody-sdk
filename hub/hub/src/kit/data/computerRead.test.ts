@@ -26,10 +26,15 @@ describe('computer read reasons', () => {
     expect(readReason({ ...at, loginCause: 'platform_unavailable' }, 'reachable', 'program')).toBe('hoodyAway');
   });
 
-  it('never says "sign in again" for a refusal by a program on the computer: its access settings ask for a password or keep the Hub out', () => {
+  it('takes only the code of the address itself for an access rule: a program that refuses for itself is another reason', () => {
+    for (const code of ['ACCESS_DENIED', 'ACCESS_DENIED_BY_RULE']) expect(readReason({ ...failed, status: 403, code }, 'reachable', 'program')).toBe('locked');
+    for (const code of [null, 'FORBIDDEN', 'forbidden', 'INSUFFICIENT_PERMISSIONS']) expect(readReason({ ...failed, status: 403, code }, 'reachable', 'program')).toBe('refused');
+    // Rules that are saved and not in force yet are a moment to wait for, no service that fails.
+    expect(readReason({ ...failed, status: 503, code: 'ACCESS_RULES_PENDING' }, 'unreachable', 'program')).toBe('rulesPending');
+  });
+
+  it('never says "sign in again" for a refusal by a program on the computer', () => {
     expect(readReason({ ...failed, status: 401 }, 'reachable', 'program')).toBe('password');
-    expect(readReason({ ...failed, status: 403 }, 'reachable', 'program')).toBe('locked');
-    expect(readReason({ ...failed, status: 403, code: 'FORBIDDEN' }, 'reachable', 'program')).toBe('locked');
     // Only the Hoody API's own 401 is the Hoody sign-in; who refused unknown is never taken for it.
     expect(readReason({ ...failed, status: 401 }, 'reachable', 'hoody')).toBe('signIn');
     expect(readReason({ ...failed, status: 401 }, 'reachable', null)).toBe('password');

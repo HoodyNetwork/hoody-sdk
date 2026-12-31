@@ -3,25 +3,31 @@
 // shared-key session (which reads no people at all), adds nothing and blocks nothing: Delete still waits only for the
 // count. A list not
 // read whole says "at least"; while a lost delete is held the dialog names nobody.
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { fixtureWorld } from '@core';
 import { interpolate } from '@kit';
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { held, memberReads, memberServer, projectSends } from './fixtures';
 import page from './page';
+import all from './parts/inside/all/strings.en.json';
+import { allInSight, plateOf } from './projects.testing';
 import strings from './strings.en.json';
 
 const LAB = fixtureWorld.projects[2];
 if (!LAB) throw new Error('fixture project');
-const rowOf = async (name: string) => (await screen.findByText(name, { selector: 'strong' }, { timeout: 8000 })).closest('[data-row-id]') as HTMLElement;
 const deletes = () => projectSends.filter((x) => x.method === 'DELETE');
 
+let sight: (() => void) | undefined;
+afterEach(() => { sight?.(); sight = undefined; });
+
 async function openDelete(state: string, settled?: (row: HTMLElement) => Promise<unknown>) {
+  // The plate reads its people once it is in sight.
+  if (settled) sight = allInSight();
   const r = await renderPage(page, { path: '/computers/projects', state });
-  const row = await rowOf(LAB!.name);
-  // The list reads the same roster (its Permissions column): waiting for its fact there waits for the read to settle.
+  const row = await plateOf(LAB!.name);
+  // The plate reads the same roster (its line about people): waiting for its fact there waits for the read to settle.
   if (settled) await settled(row);
-  await userEvent.click(within(row).getByRole('button', { name: 'Row actions' }));
+  await userEvent.click(within(row).getByRole('button', { name: all['project.menu'].replace('{{name}}', LAB!.name) }));
   await userEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: new RegExp(strings['proj.delete']) }));
   const d = await screen.findByRole('alertdialog');
   await waitFor(() => expect(d).toHaveTextContent(interpolate(strings['projx.body'], { name: LAB!.name })));

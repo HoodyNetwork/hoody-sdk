@@ -6,6 +6,11 @@
   "upgrade": "Tingkatkan paket",
   "rentSearch": "sewa server khusus server fisik bare metal pasar",
   "accountSearch": "profil akun pengaturan",
+  "styleNamed": "Tampilan: {{name}}",
+  "styleSearch": "tema gaya tampilan warna theme style look colors ikon icons",
+  "darkSearch": "mode gelap tema gelap mode malam dark mode theme night",
+  "lightSearch": "mode terang tema terang light mode theme",
+  "systemSearch": "tema otomatis system theme automatic",
   "referralSearch": "rujukan penghasilan afiliasi",
   "help": "Bantuan dan layanan"
 }

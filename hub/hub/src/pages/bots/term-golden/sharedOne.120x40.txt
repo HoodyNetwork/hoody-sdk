@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Bots  Esc
+ Computers             │  Chief  ● Idle                                                                  [Settings] [⋯]
+ Files                 │  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off
+▌Bots                  │
+ Email               3 │   Messages   Tasks   Files   Chat apps !Telegram !Slack ‖Discord   Link and keys
+ Domains               │  ───────────────────━━━━━━━───────────────────────────────────────────────────────────────────
+ Board                 │
+ Demo                  │    ── Shared by Chief ──────────────────────────────────────────────────────────────────────
+ Vault                 │    What Chief made and did not share is not in this list.
+                       │      Name                           From the task          Computer    When ↓
+On atlas ▾             │      banner.png                     Build the start page   atlas       1 hour ago          ⋯
+ Programs & apps       │
+ Schedules             │
+ Scripts               │    ── Where it works ───────────────────────────────────────────────────────────────────────
+ Logs                  │    /home/ada/projects                                                          [Hoody Files]
+ Tunnels               │      Chief’s own folder · atlas
+ Notes                 │    /srv/my-app/public                                                          [Hoody Files]
+ AI    Waiting for you │      Build the start page · atlas
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

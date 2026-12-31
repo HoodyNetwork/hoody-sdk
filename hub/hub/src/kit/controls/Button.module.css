@@ -22,7 +22,6 @@
   align-items: center;
   justify-content: center;
   gap: var(--btn-gap);
-  block-size: var(--plate-h);
   padding-inline: var(--btn-pad);
 
   /* The frame is the transparent border showing the lower layer: the whole silhouette in the line colour, cut at
@@ -32,17 +31,16 @@
      the frame (--plate-cut-grow) with a soft outer edge (--plate-cut-soft): a band of exactly one line between two
      hard stops breaks up or vanishes on a plate of a fractional size or under browser zoom. */
   border: var(--bw) solid transparent;
-  border-radius: var(--r-1);
+  border-radius: var(--press-r, var(--r-1)); /* --press-r: a look whose buttons are rounder than its fields */
   background:
     linear-gradient(var(--plate-angle), transparent calc(var(--plate-cut-at) - 0.414 * var(--bw) + var(--plate-cut-grow)), var(--plate) calc(var(--plate-cut-at) - 0.414 * var(--bw) + var(--plate-cut-grow))) padding-box,
     linear-gradient(var(--plate-angle), transparent calc(var(--plate-cut-at) - var(--plate-cut-soft)), var(--plate-line) calc(var(--plate-cut-at) + var(--plate-cut-soft))) border-box;
   font-family: var(--font-text);
   font-size: var(--fs-md);
-  font-weight: var(--fw-semibold);
+  font-weight: var(--btn-weight);
   letter-spacing: var(--btn-tracking);
   text-transform: none;
   line-height: var(--lh-box-small);
-  white-space: nowrap;
   cursor: pointer;
   user-select: none;
 
@@ -92,14 +90,46 @@
   cursor: progress;
 }
 
-/* Touch: on a coarse pointer a button with words is at least --touch-min both ways, as its own box, so rows make room
-   for it and no consumer adds a floor. Icon-only buttons take --icon-hit (below). Zero specificity (:where), so a page's
-   own minimum still wins. The width floor sits on the label, one per padding, because the button's own width is its
-   whole words (the max-content rule below). A bubble wraps its words, so it takes the plain floor. An xs button draws
-   at its own height and takes the rest of its press from ::after, so it has no height floor. */
+/* A row wraps whole buttons: the label below asks for all its words on one line, so a row never counts on less.
+   Only a button wider than its row takes more lines (max-inline-size).
+   The height is fit-content, not auto: a row that stretches its items never stretches a button.
+   A page or variant can override each default. */
+:where(.button:not(.iconOnly, .bubble)) {
+  max-inline-size: 100%;
+  block-size: fit-content;
+  min-block-size: var(--plate-h);
+  white-space: normal;
+  text-align: center;
+}
+
+/* Wrap at word boundaries. A single long label keeps the button’s ellipsis. */
+:where(.button:not(.iconOnly, .bubble) > .label) {
+  inline-size: max-content;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+}
+
+/* Room above and below when the words take several lines. One line with it is still lower than the plate. An xs plate has none to give. */
+:where(.button:not(.iconOnly, .bubble, .xs)) {
+  padding-block: var(--sp-1);
+}
+
+/* The label gives way first. Icons and the end glyph keep their size. */
+:where(.button:not(.iconOnly, .bubble) > :not(.label)) {
+  flex: none;
+}
+
+/* The touch floor applies to every line count. The label supplies the width floor.
+   Icons use --icon-hit and xs extends its press area with ::after. */
 @media (pointer: coarse) {
   :where(.button:not(.iconOnly, .xs)) {
     min-block-size: var(--touch-min);
+  }
+
+  /* A group can set a taller plate. Bubbles size themselves by their padding. */
+  :where(.button:not(.iconOnly, .xs, .bubble)) {
+    min-block-size: max(var(--plate-h), var(--touch-min));
   }
 
   :where(.button.bubble) {
@@ -110,8 +140,8 @@
     min-inline-size: calc(var(--touch-min) - 2 * var(--btn-pad));
   }
 
-  /* A small button that is only its word at the end of a line (Stop): the floor counts its own, smaller padding. */
-  :where(.button.sm[data-bare-words]:not(.iconOnly) > .label) {
+  /* A small button: the floor counts its own, smaller padding. */
+  :where(.button.sm:not(.iconOnly) > .label) {
     min-inline-size: calc(var(--touch-min) - 2 * var(--sp-2) - 2 * var(--bw));
   }
 
@@ -128,12 +158,6 @@
   }
 }
 
-/* A button with words is never narrower than them, so a squeezed row wraps instead of cutting a label short. Zero
-   specificity: a page that sets its own minimum under a cap gets the ellipsis below, by its own choice. */
-:where(.button:not(.iconOnly, .bubble)) {
-  min-inline-size: max-content;
-}
-
 /* The label clips its overflow (one ellipsis), and a letter may reach past the words' own box: the tails and marks of
    Arabic letters do. So the clip stands one pixel off the words on every side: padding, taken back as margin, so nothing
    moves. A width set on the label is that of its words (content-box). */
@@ -146,32 +170,34 @@
   text-box: var(--label-box);
 }
 
-/* shrink: the label is data that may be cut. The button has no minimum and is at most its parent, so the label ends in
-   an ellipsis under a parent's cap (one class outweighs the zero-weight words minimum above); its icons and glyph keep
-   their box. The coarse touch floor is the label's own and stays. */
+/* A shrink label can give up space to its neighbours. It ends in an ellipsis, on one line at the plate's height. */
 .shrink {
   min-inline-size: 0;
   max-inline-size: 100%;
+  block-size: var(--plate-h);
+  white-space: nowrap;
 }
 
-/* `wrap`: the plate is as tall as its words need, at least one line of its size. */
+/* Explicit wrapping also works with shrink. */
 .button.wrapped {
   block-size: auto;
   white-space: normal;
-}
-
-:where(.button.wrapped) {
-  min-block-size: var(--plate-h);
-}
-
-.shrink > :not(.label) {
-  flex: none;
 }
 
 /* On a coarse pointer the shrink box keeps the touch target across: a squeezed slot cuts the label, never the press. */
 @media (pointer: coarse) {
   .shrink {
     min-inline-size: var(--touch-min);
+  }
+
+  /* A button drawn as only its icon (a link to a new tab) has no label to carry the width floor. */
+  :where(.button:not(.iconOnly, .xs, .bubble, [data-words])) {
+    min-inline-size: var(--touch-min);
+  }
+
+  /* The box has the floor, so its label needs none: beside an icon a second floor would push out of the plate. */
+  .shrink > .label {
+    min-inline-size: 0;
   }
 }
 
@@ -214,6 +240,11 @@
 
 .button.sm:not(.iconOnly) {
   padding-inline: var(--sp-2);
+}
+
+/* --press-room-sm: a look with round ends gives a small plate more room beside its words. Words without a plate keep theirs. */
+.button.sm:not(.iconOnly, .ghost) {
+  padding-inline: var(--press-room-sm, var(--sp-2));
 }
 
 .secondary .glyph {
@@ -262,24 +293,24 @@
 }
 
 .iconOnly.more {
-  --plate-line: var(--hx-field-line);
+  --plate-line: var(--hx-btn-more-line);
   --plate: var(--hx-btn-plate);
   color: var(--hx-ink);
 }
 
 /* --ghost-text: a place's own ink for its ghost buttons, at rest, hovered and pressed alike (the top bar). */
 .ghost {
-  color: var(--ghost-text, var(--hx-btn-text));
+  color: var(--ghost-text, var(--press-ink, var(--hx-btn-text)));
   --plate: var(--words-plate, transparent);
   --plate-line: var(--words-line, transparent);
 }
 
-/* Bare words are not a button. On a card, a panel, a dialog, a notice or a tip (the surface marks itself data-acts) a
+/* Outside Studio, on a card, a panel, a dialog, a notice or a tip (the surface marks itself data-acts) a
    borderless button with words is drawn as the secondary plate, whatever its page asked for. Four stay bare: a toolbar's
    and a strip's (they have their own frame), a title that opens its own part (a chevron before the words,
    aria-expanded), and a button inside a field or a line that is itself the frame (data-bare-words on it or around it).
    Zero specificity but for .ghost, so a page's own rule still wins. */
-.ghost:where([data-acts] *):where([data-words]:not(.toolbar, .inStrip, .iconStart[aria-expanded], [data-bare-words], [data-bare-words] *)) {
+.ghost:where([data-acts] *):not(:where([data-hx-look='studio'] *)):where([data-words]:not(.toolbar, .inStrip, .iconStart[aria-expanded], [data-bare-words], [data-bare-words] *)) {
   --words-plate: var(--hx-btn-plate);
   --words-line: var(--hx-btn-line);
   --words-plate-hover: var(--hx-btn-plate-hover);
@@ -297,6 +328,8 @@
 :where([data-variant='ghost'][data-words]) {
   --words-pad: var(--btn-pad);
 
+  /* What reaches past the edge comes on top of the row's width. */
+  max-inline-size: calc(100% + (var(--words-start, 0) + var(--words-end, 0)) * var(--words-out, 1) * var(--words-pad));
   margin-inline: calc(-1 * var(--words-start, 0) * var(--words-out, 1) * var(--words-pad)) calc(-1 * var(--words-end, 0) * var(--words-out, 1) * var(--words-pad));
 }
 
@@ -317,10 +350,18 @@
   --plate-cut-grow: 0px;
   --plate-cut-soft: 0px;
 
+  /* A look may draw the accent plate as a soft rectangle: no cut (--action-cut 0), its fourth corner round as the rest. */
+  --plate-cut-at: calc(var(--plate-cut) * 0.7071 * var(--action-cut));
+
   color: var(--hx-acc-ink);
   border-radius: var(--r-action);
-  border-end-end-radius: 0;
+  border-end-end-radius: var(--r-action-end);
   font-weight: var(--fw-bold);
+}
+
+/* The main action stands on its own depth; a focus ring takes its place, and an off button lies flat. */
+.primary:not([data-focus-visible], [data-disabled], [aria-disabled='true']) {
+  box-shadow: var(--sh-action);
 }
 
 .primary .glyph {
@@ -335,6 +376,24 @@
 .primary[data-pressed] {
   --plate: var(--hx-acc-press);
   --plate-line: var(--hx-btn-primary-line);
+}
+
+/* The page's own action while another one holds the accent: a plate of ink with the paper's words, a step lighter under the
+   pointer and when pressed. */
+.ink {
+  --plate: var(--hx-ink);
+  --plate-line: var(--hx-ink);
+
+  color: var(--hx-on-ink);
+}
+
+.ink:is([data-hovered], [data-pressed]) {
+  --plate: color-mix(in srgb, var(--hx-ink) 86%, var(--hx-on-ink));
+  --plate-line: color-mix(in srgb, var(--hx-ink) 86%, var(--hx-on-ink));
+}
+
+.ink[data-pressed] {
+  --plate: color-mix(in srgb, var(--hx-ink) 78%, var(--hx-on-ink));
 }
 
 /* Destructive actions use danger ink. The final confirmation uses a solid fill. */
@@ -360,6 +419,11 @@
   opacity: var(--hx-btn-off-opacity);
 }
 
+/* Its arrow goes with the words: the accent's dark ink is not seen on the dark theme's empty plate. */
+.primary:is([data-disabled], [aria-disabled='true']):not([data-pending]) .glyph {
+  color: inherit;
+}
+
 /* Keep the confirmation label legible in both themes. */
 .dangerSolid,
 .iconOnly.dangerSolid {
@@ -376,14 +440,11 @@
   color: var(--hx-danger-on);
 }
 
-.row[data-hovered] {
-  --plate: var(--hx-btn-plate-hover);
-}
-
 /* Conversational suggestions can wrap. */
 .button.bubble {
   --plate: var(--hx-bubble-plate);
   --plate-cut: var(--hx-bubble-cut);
+  --press-r: var(--bubble-r); /* a look with round ends: its words can stand in two lines here. Not set: the button's corner */
 
   position: relative;
   block-size: auto;
@@ -401,8 +462,7 @@
   text-transform: none;
   white-space: normal;
 
-  /* A long unbroken name (a computer's) wraps inside the plate, so an idea never grows wider than its row. */
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
 }
 
 /* The accent plate carries its own ink in both themes (the page ink on the accent would fail contrast on a dark page).
@@ -462,7 +522,7 @@
    buttons: it takes the three-dot's plate, so its frame, not its small glyph, ends on their edge. */
 .iconOnly.ghost:not(.more, .toolbar, .inStrip):where([data-sg-actions] > *) {
   --plate: var(--hx-btn-plate);
-  --plate-line: var(--hx-field-line);
+  --plate-line: var(--hx-btn-more-line);
   --plate-cut: var(--btn-cut-sm);
 
   color: var(--hx-ink);
@@ -568,8 +628,12 @@
 
   padding-inline: var(--sp-3);
   font-size: var(--fs-md);
-  font-weight: var(--fw-semibold);
+  font-weight: var(--btn-weight);
   letter-spacing: var(--btn-tracking);
+}
+
+[data-hx-look='studio'] .button.toolbar.primary {
+  font-weight: var(--fw-bold);
 }
 
 .button.toolbar.iconOnly {
@@ -653,22 +717,15 @@
   white-space: nowrap;
 }
 
-/* The kit tooltip's box. Tooltip, IconButton, Popover and Qr read this class by name: keep it here. */
+/* The kit tooltip's box. Tooltip, IconButton, Popover, Qr and the plain title= words (overlays/titleTips.ts) read this class by name: keep it here.
+   Only how its parts stand; its ground, frame and size are those of every tip (overlays/tipStyle.css). */
 .tooltip {
   display: inline-flex;
   align-items: center;
   gap: var(--sp-2);
-  max-width: 280px;
 
   /* A long name without a space or hyphen breaks instead of leaving the box. */
   overflow-wrap: anywhere;
-  padding: var(--sp-1) var(--sp-2);
-  border-radius: var(--r-1);
-  background: var(--hx-ink);
-  color: var(--hx-on-ink);
-  font-size: var(--fs-sm);
-  line-height: var(--lh-snug);
-  box-shadow: var(--sh-2);
   z-index: var(--z-tooltip);
 }
 
@@ -718,4 +775,10 @@
 .button.iconOnly.more[data-pressed] {
   --plate: var(--hx-btn-plate-press);
   --plate-line: var(--hx-btn-line-hover);
+}
+
+/* A standalone ghost stays bare even in a setting row or overflow slot. Joined controls share a frame. */
+[data-hx-look='studio'] .button.ghost:not(.inStrip, .pressed, [data-hovered], [data-pressed]) {
+  --plate: transparent;
+  --plate-line: transparent;
 }

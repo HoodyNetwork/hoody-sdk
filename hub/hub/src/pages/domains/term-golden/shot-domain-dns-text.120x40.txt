@@ -10,7 +10,7 @@
  Vault                 │   _dmarc 86400 TXT "v=DMARC1; p=quarantine"
                        │   api A 192.0.2.10
 On atlas ▾             │   api AAAA 2001:db8::10
- Programs              │   _sip._tcp SRV 10 5 5060 sip.example.net
+ Programs & apps       │   _sip._tcp SRV 10 5 5060 sip.example.net
  Schedules             │
  Scripts               │
  Logs                  │

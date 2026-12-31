@@ -8,8 +8,13 @@ const raw = (o: Record<string, unknown> = {}) => ({ id: 'todo_1', num: 1, title:
 const tab = (o: Record<string, unknown>) => todoRow(raw(o), NOW).tab;
 
 describe('todos: tabs', () => {
-  it('open: inbox, ready, blocked and review with nothing else going on', () => {
-    for (const state of ['inbox', 'ready', 'blocked', 'review']) expect(tab({ state })).toBe('open');
+  it('open: inbox, ready and blocked with nothing else going on', () => {
+    for (const state of ['inbox', 'ready', 'blocked']) expect(tab({ state })).toBe('open');
+  });
+  it('waiting for you: finished work nobody has checked, put off or not; not while a worker holds it', () => {
+    expect(tab({ state: 'review' })).toBe('waiting');
+    expect(tab({ state: 'review', wake_at: '2026-10-28T00:00:00Z' })).toBe('waiting');
+    expect(tab({ state: 'review', lease: { daemon_id: 'd' } })).toBe('running');
   });
   it('done: done and dropped, whatever else the row says', () => {
     expect(tab({ state: 'done', needs_human: true })).toBe('done');
@@ -92,6 +97,14 @@ describe('todos: list and thread', () => {
     expect(() => threadOf({ todo: { ...raw(), proposals: null } }, NOW)).toThrow();
     expect(() => threadOf({ todo: { ...raw(), proposals: {} } }, NOW)).toThrow();
     expect(() => threadOf({ todo: { ...raw(), proposals: [{ status: 'pending' }] } }, NOW)).toThrow();
+  });
+  it('a proposal that is one stored step carries its kinds and the agent\'s facts; a run carries none; odd ones never fail the read', () => {
+    const of = (o: Record<string, unknown>) => threadOf({ todo: { ...raw(), proposals: [{ id: 'p', status: 'pending', prompt: 'x', ...o }] } }, NOW).proposals[0]?.step;
+    expect(of({ action: 'run_step', step: { kinds: ['opens', 'later_kind', 'opens'], facts: [{ name: 'Why', value: 'this opens it' }, { name: 'Why' }, null, { name: 'n', value: ' ' }] } }))
+      .toEqual({ kinds: ['opens', 'later_kind'], facts: [{ name: 'Why', value: 'this opens it' }] });
+    expect(of({ action: 'run_step' })).toEqual({ kinds: [], facts: [] });
+    expect(of({ action: 'run_step', step: { kinds: 'opens', facts: {} } })).toEqual({ kinds: [], facts: [] });
+    expect(of({ action: 'run_worker', step: { kinds: ['opens'] } })).toBeUndefined();
   });
   it('a poll cursor must be an integer', () => {
     expect(cursorOf(7)).toBe(7);

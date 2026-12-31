@@ -2,7 +2,8 @@
 // ONE form: an exported `pageFaq(t)` that declares `const items = [ { id, q, a }, … ]` as a literal array and returns `{ items, byId }`. Every `q` is
 // `t('faq.<id>.q')`; every `a` is `t('faq.<id>.a')` or a conditional between such calls of the id's answer variants (`faq.<id>.a.<variant>`);
 // `byId` maps each id to its own `items[i]`. An item may name its screen (`on: '<screen>'`) and its heading
-// (`group: t('faq.group.<name>')`; every question of a screen has one, or none). The page's archetype root (Detail/Table/Settings/Dashboard/Wizard/ListDetail Page) is given the
+// (`group: t('faq.group.<name>')`; every question of a screen has one, or none), and the one place its answer
+// names (`action: { label: t('…'), href }`, or a conditional between that and undefined). The page's archetype root (Detail/Table/Settings/Dashboard/Wizard/ListDetail Page) is given the
 // builder's result once, as `faq={pageFaq(t)}` (or a name bound to it, or a conditional between that and nothing); a FaqLink or an overlay
 // `faq={{ item, label }}` names `byId.<id>` of the same builder. Anything else in faq.ts or at those sites is an offence, not a case to judge.
 // The source is read as a syntax tree. The length of the answers is the detector's job (layout.explain). `faqProblems` is pure so its own
@@ -204,7 +205,8 @@ function builderProblems(rel: string, src: string, table: Record<string, unknown
       if (props.has(k)) return void out.push(`${rel}: items[${i}] repeats the member ${k}`);
       props.set(k, p.initializer);
     }
-    if (props.size !== 3 + Number(props.has('on')) + Number(props.has('group')) || !props.has('id') || !props.has('q') || !props.has('a')) return void out.push(`${rel}: items[${i}] must hold exactly id, q and a (and on, the screen it is on; and group, its heading)`);
+    const more = ['on', 'group', 'action', 'near', 'useRich'].filter((k) => props.has(k)).length;
+    if (props.size !== 3 + more || !props.has('id') || !props.has('q') || !props.has('a')) return void out.push(`${rel}: items[${i}] must hold exactly id, q and a (and on, the screen it is on; group, its heading; action, the place its answer names; near, the part of the page it is about; and useRich, its answer in full)`);
     const idE = unparen(props.get('id')!);
     if (!ts.isStringLiteralLike(idE) || !ID.test(idE.text)) return void out.push(`${rel}: items[${i}] id must be a lower camelCase string literal`);
     const id = idE.text;
@@ -214,6 +216,22 @@ function builderProblems(rel: string, src: string, table: Record<string, unknown
     ons.set(id, on);
     ids.push(id);
     if (props.has('group') && !tCall(props.get('group')!, GROUP_KEY, 'group')) out.push(`${rel}: item '${id}' group must be t('faq.group.<name>')`);
+    // the id of a part of the page, as written there
+    const nearE = props.has('near') ? unparen(props.get('near')!) : null;
+    if (nearE && (!ts.isStringLiteralLike(nearE) || nearE.text === '')) out.push(`${rel}: item '${id}' near must be a string literal, the id of the part`);
+    // the answer in full stands in the page's faqRich.ts under the question's own id, so no question draws another one's
+    if (props.has('useRich') && unparen(props.get('useRich')!).getText() !== `rich.${id}`) out.push(`${rel}: item '${id}' useRich must be rich.${id}`);
+    // the one place an answer names, as a button under it: { label: t('…'), href }, or that and undefined by a condition
+    if (props.has('action')) {
+      const whole = unparen(props.get('action')!);
+      const nothing = (e: ts.Expression) => ts.isIdentifier(e) && e.text === 'undefined';
+      const sides = ts.isConditionalExpression(whole) ? [unparen(whole.whenTrue), unparen(whole.whenFalse)] : [whole];
+      const given = sides.filter((e) => !nothing(e));
+      const good = given.length === 1 && ts.isObjectLiteralExpression(given[0]!) && given[0].properties.length === 2
+        && given[0].properties.every((x) => ts.isPropertyAssignment(x) && (propName(x.name) === 'href' || (propName(x.name) === 'label' && tCall(x.initializer, /./, 'action label'))))
+        && new Set(given[0].properties.map((x) => (x.name ? propName(x.name) : ''))).size === 2;
+      if (!good) out.push(`${rel}: item '${id}' action must be { label: t('…'), href } or a conditional between that and undefined`);
+    }
     // a screen's questions stand under headings or none does (a question on 'link' stands on no screen)
     if (on !== 'link') (props.has('group') ? grouped : bare).set(on, id);
     else if (props.has('group')) out.push(`${rel}: item '${id}' is on 'link', where no heading is drawn: it takes no group`);
@@ -388,8 +406,12 @@ function faqKind(e: ts.Expression, c: Ctx, depth = 0): Kind {
   return 'foreign';
 }
 /** The FaqSpec's look (`appearance: 'quiet'`) or its screen (`on: 'rules'`): a string literal that holds no question, so it never makes
- *  items foreign. */
+ *  items foreign. So do the same answers with the computer's name in them (`answers: namedAnswers(t, computer)`). */
 function isLookProp(p: ts.ObjectLiteralElementLike): boolean {
+  if (ts.isPropertyAssignment(p) && propName(p.name) === 'answers') {
+    const e = unparen(p.initializer);
+    return ts.isCallExpression(e) && e.expression.getText() === 'namedAnswers';
+  }
   return ts.isPropertyAssignment(p) && (propName(p.name) === 'appearance' || propName(p.name) === 'on') && ts.isStringLiteral(unparen(p.initializer));
 }
 /** The screen a root's faq names: the literal `on` of its object, also as one arm of a conditional against nothing. '' when it names none. */
@@ -974,7 +996,11 @@ describe('page FAQ conformance: fixtures', () => {
     expect(faqProblems(with_({ 'pages/x/view.tsx': VIEW.replace('faq={{ items }}', "faq={{ items, appearance: 'quiet' }}") }))).toEqual([]);
   });
   const bad = (name: string, files: Record<string, string>, want: RegExp) => it(`mutant: ${name}`, () => expect(faqProblems(files).join('\n')).toMatch(want));
-  bad('a look that is not a literal', with_({ 'pages/x/view.tsx': VIEW.replace('faq={{ items }}', 'faq={{ items, appearance: look }}') }), /does not come from pages\/x\/faq\.ts/);
+  it('answers that name the computer shown are clean', () => {
+    expect(faqProblems(with_({ 'pages/x/view.tsx': VIEW.replace('faq={{ items }}', 'faq={{ items, answers: namedAnswers(t, computer) }}') }))).toEqual([]);
+  });
+  bad('answers written out in the view', with_({ 'pages/x/view.tsx': VIEW.replace('faq={{ items }}', "faq={{ items, answers: { rate: 'Free.' } }}") }), /does not come from pages\/x\/faq\.ts/);
+  bad('a look that is not a literal',with_({ 'pages/x/view.tsx': VIEW.replace('faq={{ items }}', 'faq={{ items, appearance: look }}') }), /does not come from pages\/x\/faq\.ts/);
 
   // the table
   bad('a question without an answer', with_({ 'pages/x/strings.en.json': T({ 'faq.rate.q': 'How?' }) }), /faq\.rate\.q has no faq\.rate\.a/);
@@ -1017,6 +1043,26 @@ describe('page FAQ conformance: fixtures', () => {
   bad('an empty heading', with_(GROUPED(PAY, PAY, { 'faq.group.pay': ' ' })), /faq\.group\.pay has an empty text/);
   bad('a heading with stars', with_(GROUPED(PAY, PAY, { 'faq.group.pay': '**Paying**' })), /no bold in it/);
   bad('a heading on a question no page draws', with_(GROUPED(PAY, `, on: 'link'${PAY}`)), /item 'late' is on 'link', where no heading is drawn/);
+
+  // the place an answer names
+  const LED = (action: string) => with_({ 'pages/x/faq.ts': FAQ_TS.replace("a: t('faq.rate.a')", `a: t('faq.rate.a'), action: ${action}`), 'pages/x/strings.en.json': T({ 'faq.rate.q': 'How is it paid?', 'faq.rate.a': 'In credit.', wallet: 'Wallet' }) });
+  it('an answer with the place it names, always or by a condition, is clean', () => {
+    expect(faqProblems(LED("{ label: t('wallet'), href: links.wallet }"))).toEqual([]);
+    expect(faqProblems(LED("one ? { label: t('wallet'), href: links.wallet } : undefined"))).toEqual([]);
+  });
+  bad('a place without an address', LED("{ label: t('wallet') }"), /item 'rate' action must be/);
+  bad('a place whose words are no text of the table', LED("{ label: 'Wallet', href: links.wallet }"), /item 'rate' action must be/);
+  bad('a place with more than a label and an address', LED("{ label: t('wallet'), href: links.wallet, onPress: go }"), /item 'rate' action must be/);
+  bad('two places by a condition', LED("one ? { label: t('wallet'), href: a } : { label: t('wallet'), href: b }"), /item 'rate' action must be/);
+
+  // the part of the page a question is about, and its answer in full
+  const FULL = (more: string) => with_({ 'pages/x/faq.ts': FAQ_TS.replace("a: t('faq.rate.a')", `a: t('faq.rate.a'), ${more}`) });
+  it('a question with the part it is about and its own answer in full is clean', () => {
+    expect(faqProblems(FULL("near: 'your-rates', useRich: rich.rate"))).toEqual([]);
+  });
+  bad('a part that is not written out', FULL('near: part'), /item 'rate' near must be a string literal/);
+  bad("another question's answer in full", FULL('useRich: rich.late'), /item 'rate' useRich must be rich\.rate/);
+  bad('a member nobody knows', FULL("hint: 'x'"), /items\[0\] must hold exactly id, q and a/);
 
   // the views
   bad('no view passing the builder', with_({ 'pages/x/view.tsx': 'export function V() { return <TablePage />; }' }), /no archetype page passes it/);
@@ -1296,6 +1342,9 @@ describe('page FAQ conformance: the source tree', () => {
     expect(targets.filter((x) => /(^|\/)pages(\/|$)/.test(x))).toEqual([]);
   });
   it('every page FAQ keeps the contract', () => {
-    expect(faqProblems(A.readTree(SRC))).toEqual([]);
+    // Thrown, not compared: a long list is cut short in a comparison, and each line names the file to repair.
+    const problems = faqProblems(A.readTree(SRC));
+    const files = [...new Set(problems.map((x) => x.split(': ')[0]))].map((f) => `${f} ${problems.filter((x) => x.startsWith(`${f}: `)).length}`);
+    if (problems.length) throw new Error(`${problems.length} places (${files.join(', ')}): ${[...new Set(problems)].join(' | ')}`);
   }, 600_000); // only against a hang: it parses every source file, 20 s here and over two minutes on a busy test computer
 });

@@ -1,5 +1,6 @@
 {
   "action.cancel": "キャンセル",
+  "mark.unread": "未読",
   "action.close": "閉じる",
   "action.back": "戻る",
   "action.next": "次へ",
@@ -57,7 +58,7 @@
   "breadcrumbs": "パンくずリスト",
   "page.notFound.title": "ページが見つかりません",
   "page.notFound.body": "このアドレスに一致するページがHubにありません。",
-  "page.notFound.home": "ホームへ移動",
+  "page.notFound.home": "「AIとBot」へ移動",
   "page.loadError": "ページを読み込めませんでした。少し待ってから再試行してください。",
   "page.framed.title": "このページを別のタブで開く",
   "page.framed.body": "Hubでは、このページを別のページ内に表示できません。",
@@ -119,6 +120,10 @@
   "select.search": "検索…",
   "select.more_other": "ほかに{{count}}件一致しました。入力して絞り込んでください。",
   "faq.title": "質問",
+  "faq.search": "回答を検索",
+  "faq.none": "この言葉を含む回答はありません。",
+  "faq.noneAsk": "この言葉を含む回答はありません。エージェントが答えられます。",
+  "faq.ask": "エージェントに聞く",
   "faq.peek": "回答",
   "upgrade.near": "残りわずか：{{label}}",
   "upgrade.full": "上限に到達：{{label}}",
@@ -129,6 +134,5 @@
   "held.elsewhere": "別のタブまたはページから送信されたため、追跡を停止できるのは送信元だけです。",
   "held.inFlight": "まだ応答を待っています。",
   "rule.met": "完了",
-  "rule.unmet": "未完了",
-  "mark.unread": "未読"
+  "rule.unmet": "未完了"
 }

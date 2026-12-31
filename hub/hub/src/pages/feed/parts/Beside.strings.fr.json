@@ -1,11 +1,8 @@
 {
   "none": "{{bot}} n’est encore dans aucun Fil",
-  "noneBody": "Dans un Fil, vos Bots vous posent de petites questions pendant que vous parlez ici. Vous touchez une réponse, et vos réponses deviennent des brouillons.",
+  "noneBody": "Dans un Fil, vos Bots vous posent de petites questions pendant que vous parlez ici. Vous touchez une réponse, et le Bot travaille à partir de celle-ci.",
   "start": "Démarrer un Fil avec {{bot}}",
   "startNew": "Démarrer un nouveau Fil avec {{bot}}",
-  "begin": "Démarrer",
-  "newFeed": "Un nouveau Fil",
-  "newHelp": "{{bot}} pose les questions",
   "putTitle": "Ajouter {{bot}} à un Fil",
   "put": "Ajouter",
   "putName": "Ajouter {{bot}} au Fil {{feed}}",

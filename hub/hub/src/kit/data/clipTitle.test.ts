@@ -2,9 +2,9 @@
 // country code in the title: a native tooltip is drawn in a system font, where the pair may not draw as a flag, and the
 // code keeps the country (no dangling separator). clipFacts leaves text only a screen reader hears out of both the cut
 // check and the shown text.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { SR_ONLY } from '../controls/SrOnly';
-import { clipFacts, clipTitleText } from './clipTitle';
+import { clearClipTitle, clipFacts, clipTitle, clipTitleText } from './clipTitle';
 
 const facts = (shown: string, over: Partial<Parameters<typeof clipTitleText>[0]> = {}) => ({ cut: true, owned: false, raw: shown, shown, ...over });
 
@@ -71,5 +71,23 @@ describe('clipFacts: text only a screen reader hears', () => {
     country.textContent = ', Canada';
     td.append(city, country);
     expect(clipTitleText(clipFacts(td))).toBeNull();
+  });
+});
+
+describe('clipTitle beside a part with a tip of its own', () => {
+  it('the cut cell gives its title away while the mouse rests on the flag, and has it again after', async () => {
+    const td = sized(document.createElement('td'), 60, 200);
+    const flag = sized(document.createElement('span'), 16, 16);
+    flag.textContent = '🇺🇸';
+    td.append(flag, ' a-long-server-name');
+    document.body.append(td);
+    clipTitle(td);
+    expect(td.title).toBe('US a-long-server-name');
+    flag.setAttribute('data-hover-tip', '');
+    await vi.waitFor(() => expect(td).not.toHaveAttribute('title'));
+    flag.removeAttribute('data-hover-tip');
+    await vi.waitFor(() => expect(td.title).toBe('US a-long-server-name'));
+    clearClipTitle(td);
+    td.remove();
   });
 });

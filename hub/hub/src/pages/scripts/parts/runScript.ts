@@ -2,13 +2,19 @@
 // Overview's Schedule card. One press sends one request under core's `exec.script.run` lock (keyed
 // by the path; Schedules presses the same lock), never resent; the toast tells what became of it.
 import { useGo, useStrings, showErrorToast, showToast } from '@kit';
-import { chooseComputer, computerSel, type Target } from '@core';
+import { alive, capture, chooseComputer, computerSel, type Ctx, type Target } from '@core';
 import { useScriptsTarget, useTrigger } from '../data';
 import { heldRunRelease, runsHref, runToastFor } from '../logic';
 import { ownHoldOf } from './ops';
 import strings from '../strings.en.json';
 
 export type RunScript = (i: { compId: string; compHandle: string; path: string }, bound?: Target) => void;
+
+/** Whether a switch of realm or account since `from` left this computer: it is not the one shown now either. */
+const left = (from: Ctx, target: Target): boolean => {
+  const now = capture();
+  return !alive(from) && (now.account !== from.account || now.target?.container.id !== target.container.id);
+};
 
 export function useRunScript(): RunScript {
   const t = useStrings(strings);
@@ -17,26 +23,33 @@ export function useRunScript(): RunScript {
   const scriptsTarget = useScriptsTarget();
   return run;
 
-  function run(i: { compId: string; compHandle: string; path: string }, bound?: Target): void {
+  function run(i: { compId: string; compHandle: string; path: string }, bound?: Target, from?: Ctx): void {
     // The computer this run is for, bound at the first press (the list shows the selected computer's scripts): Try again
     // sends to it even after the person switched computers.
     const target = bound ?? (scriptsTarget?.container.id === i.compId ? scriptsTarget : undefined);
     // Only to the script's own computer: with no target, core sends to the computer the shell
     // shows now, so a script whose computer is not that one (the shell switched while its page was open) is refused unsent.
-    if (!target) {
+    // So is a Try again pressed after a switch of realm or account that left the computer: `from` is where its run was pressed.
+    if (!target || (from && left(from, target))) {
       showToast({ title: t('run.failed'), tone: 'info', body: t('run.notShown') });
       return;
     }
+    // The toasts below outlive a switch of realm or account; their actions belong to the one the run was pressed in. Each
+    // action checks that by itself and says why nothing was sent, so its button stays (from: 'any').
+    const ctx = capture();
+    const elsewhere = (): void => { showToast({ title: t('run.runsElsewhere'), tone: 'info', body: t('run.runsElsewhereBody') }); };
     void trigger.mutateAsync({ compId: i.compId, path: i.path, ...(target ? { target } : {}) }).then(async (r) => {
       const k = runToastFor(r.outcome, r.code);
       // A refused or unsent run started nothing: Try again sends one new run (the press the person makes), to the same computer.
-      const again = { label: t('run.again'), onAction: () => run(i, target) };
+      const again = { from: 'any' as const, label: t('run.again'), onAction: () => run(i, target, ctx) };
       // No read proves a run: its runs are where its state shows (Logs, or the script's Overview for another folder), so a
       // run whose outcome is not known is read there. Logs names the run's computer in its own link. This page lists the
       // computer the shell shows, so another folder's script is opened on the run's computer (bound at the press): after a
       // switch the shell shows that computer again, and the script is found there, never read as gone from another list.
-      const log = { label: t('run.seeRuns'), onAction: () => {
+      const log = { from: 'any' as const, label: t('run.seeRuns'), onAction: () => {
         const href = runsHref(i.compHandle, i.path, computerSel({ id: i.compId, name: i.compHandle.slice(0, i.compHandle.lastIndexOf('.')) }));
+        // Never the computer of the realm left: it would become the one every page acts on.
+        if (left(ctx, target)) { elsewhere(); return; }
         if (target && href.startsWith('/scripts')) chooseComputer({ id: target.container.id, project_id: target.project.id, ...(target.container.server_name !== undefined ? { server_name: target.container.server_name } : {}) });
         go(href);
       } };
@@ -53,8 +66,11 @@ export function useRunScript(): RunScript {
       // Still checking an earlier run the kit holds: the one action is the warned Dismiss naming that hold (it frees it, so
       // the person can run again knowingly; the body sends them to its runs first). Without a hold it frees nothing, so the
       // action opens the runs instead.
-      const release = heldRunRelease(trigger, { compId: i.compId, path: i.path }, ownHoldOf(trigger, i.path, i.compId, r.hold));
-      showToast({ title: t('run.checking'), tone: 'unknown', body: t('run.checkingBody'), action: release ? { label: t('run.check'), onAction: release } : log /* noDetails: nothing was sent (the kit holds the earlier run); that run shows in the script's runs */ });
+      const free = heldRunRelease(trigger, { compId: i.compId, path: i.path }, ownHoldOf(trigger, i.path, i.compId, r.hold));
+      // After a switch that left the computer it frees nothing there and says where the runs can be read. Its answer (freed or not)
+      // goes back to the message, which closes only once it is freed.
+      const release = free && (() => (left(ctx, target) ? elsewhere() : free()));
+      showToast({ title: t('run.checking'), tone: 'unknown', body: t('run.checkingBody'), action: release ? { from: 'any', label: t('run.check'), onAction: release } : log /* noDetails: nothing was sent (the kit holds the earlier run); that run shows in the script's runs */ });
     });
   }
 }

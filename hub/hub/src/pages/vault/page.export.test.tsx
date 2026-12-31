@@ -64,7 +64,7 @@ const pwFields = (dlg: HTMLElement) => [
 describe('Export vault', () => {
   it('the More menu opens it: Encrypted by default, both password fields empty', async () => {
     const dlg = await openExport();
-    expect(dlg).toHaveTextContent('Export Personal');
+    expect(dlg).toHaveTextContent('Saves every entry of Personal in one file.');
     expect(within(dlg).getByRole('radio', { name: new RegExp('^' + strings['export.encrypted']) })).toBeChecked();
     expect(dlg).toHaveTextContent(strings['export.encryptedDesc']);
     for (const f of pwFields(dlg)) expect(f.value).toBe('');

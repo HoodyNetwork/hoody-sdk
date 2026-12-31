@@ -7,7 +7,8 @@ import { useLayoutEffect, useRef } from 'react';
 
 /** The open row and the box that scrolls it (the nearest one around it that scrolls up and down), or null. */
 function openRowIn(rowId: string): { row: HTMLElement; box: HTMLElement } | null {
-  const row = document.querySelector<HTMLElement>(`#hub-main [data-row-id="${CSS.escape(rowId)}"][aria-selected="true"]`);
+  // Its rows can be ticked, so aria-selected is the tick and aria-current the open row (kit DataTable).
+  const row = document.querySelector<HTMLElement>(`#hub-main [data-row-id="${CSS.escape(rowId)}"][aria-current="true"]`);
   for (let el = row?.parentElement ?? null; el && el.id !== 'hub-main'; el = el.parentElement) {
     const y = getComputedStyle(el).overflowY;
     if (y === 'auto' || y === 'scroll') return { row: row!, box: el };

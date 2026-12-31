@@ -53,6 +53,18 @@ describe('Column turn-menu slot', () => {
     expect(copies.filter((b) => !b.closest('[data-message-copy]'))).toHaveLength(2);
     expect(copies.filter((b) => b.closest('[data-message-copy]')), 'and one on each of the person\'s messages').toHaveLength(2);
   });
+  it('a finger reaches the foot: a press on an answer shows it, a press on the next one moves it there', () => {
+    show();
+    // The last answer stands a second time in the hidden region for screen readers.
+    const drawn = (text: string) => screen.getAllByText(text).find((x) => x.closest('[data-copy-host]'))!;
+    const hosts = ['First answer', 'Second answer'].map((x) => drawn(x).closest('[data-copy-host]')!);
+    const tap = (text: string) => drawn(text).dispatchEvent(Object.assign(new MouseEvent('click', { bubbles: true }), { pointerType: 'touch' }));
+    const shown = () => hosts.map((h) => h.hasAttribute('data-foot-shown'));
+    tap('First answer');
+    expect(shown()).toEqual([true, false]);
+    tap('Second answer');
+    expect(shown()).toEqual([false, true]);
+  });
   it('no turnMenu: nothing is drawn beside Copy, whatever the blocks carry', () => {
     stamp.on = true;
     show();

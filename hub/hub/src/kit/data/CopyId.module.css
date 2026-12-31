@@ -1,0 +1,34 @@
+/* CopyId: an id under a name, quiet until it is pointed at. */
+.root {
+  display: inline-flex;
+  align-items: center;
+}
+
+.root .press {
+  gap: var(--sp-1);
+  color: var(--hx-muted);
+}
+
+.root .press:hover,
+.root .press[data-focus-visible] {
+  color: var(--hx-ink);
+}
+
+/* The id and "Copied" share one place, so nothing beside them moves. */
+.words {
+  display: inline-grid;
+}
+
+.words > * {
+  grid-area: 1 / 1;
+  white-space: nowrap;
+}
+
+.id {
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+}
+
+.away {
+  visibility: hidden;
+}

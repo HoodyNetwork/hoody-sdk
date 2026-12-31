@@ -3,19 +3,17 @@
 import { hostEnv, proxyDomain, save, useAgentScopeFacts, useCurrentComputer, type Target } from '@core';
 import {
   AgentHint,
-  AnatomySection,
+  BackButton,
   Button,
   CodeBlock,
   createColumnHelper,
   currentPlatformHosts,
   DataTable,
   DetailPage,
-  Disclosure,
-  ExtLink,
   Facts,
   fitWidth,
+  LinkButton,
   ListDetailPage,
-  PageLinkTo,
   Row,
   RowNote,
   SegmentedControl,
@@ -28,34 +26,23 @@ import {
   useSearchParam,
   useSelection,
   useStrings,
+  useWindow,
   type Fact,
   type TableGroup,
 } from '@kit';
+import { Area } from '@kit/look';
 import { useEffect, useMemo, useState } from 'react';
 import type { Catalog, CatalogOp } from './catalog';
-import { links as guideLinks } from '../guide/links';
 import { links as keysLinks } from '../keys/links';
-import { Connect } from './Connect';
+import { Overview } from './Overview';
 import { useCatalog } from './data';
 import { OP_LIST_FILE, OP_LIST_MAX_BYTES, opListText } from './export';
-import { accountBase, jsKind, langsFor, PLACEHOLDER, snippet, type Lang, type Place } from './logic';
+import { jsKind, langsFor, PLACEHOLDER, snippet, type Lang, type Place } from './logic';
 import { groupKey, methodTone, serviceGroupId, serviceWord, summaryOf } from './words';
 import strings from './strings.en.json';
 
 type View = 'endpoints' | 'overview';
 const DOCS_ORIGIN = 'https://docs.hoody.com';
-const SDK_REPO = 'https://github.com/HoodyNetwork/hoody-sdk';
-const SDK_CHANGELOG = 'https://github.com/HoodyNetwork/hoody-sdk/blob/main/CHANGELOG.md';
-/** The OpenAPI description, in the public hoody-sdk repository on GitHub (the page of each file, and the raw address an
- *  importer takes) and as the published hoody-sdk package ships it (its exports map hoody-sdk/openapi.json and
- *  hoody-sdk/openapi.yaml to these files). No Hoody address serves the file itself. */
-const SPEC_GITHUB_JSON = 'https://github.com/HoodyNetwork/hoody-sdk/blob/main/generated/openapi.public.json';
-const SPEC_GITHUB_YAML = 'https://github.com/HoodyNetwork/hoody-sdk/blob/main/generated/openapi.public.yaml';
-const SPEC_RAW_JSON = 'https://raw.githubusercontent.com/HoodyNetwork/hoody-sdk/main/generated/openapi.public.json';
-const SPEC_RAW_YAML = 'https://raw.githubusercontent.com/HoodyNetwork/hoody-sdk/main/generated/openapi.public.yaml';
-const SPEC_INSTALL = 'npm install hoody-sdk';
-const SPEC_JSON = 'cp node_modules/hoody-sdk/generated/openapi.public.json openapi.json';
-const SPEC_YAML = 'cp node_modules/hoody-sdk/generated/openapi.public.yaml openapi.yaml';
 const col = createColumnHelper<CatalogOp>();
 /** What the endpoint search reads, made once: the data view keeps its search and filters stable (DataTableView.ts). */
 const searchOp = (o: CatalogOp) => [o.path, o.summary, o.id];
@@ -93,15 +80,16 @@ export default function ApiView() {
   const [saved, setSaved] = useState<'refused' | undefined>();
   // The API is the account's: its prompts name the selected realm, never one computer.
   const agentFacts = useAgentScopeFacts(null);
+  const [agentOpen, setAgentOpen] = useWindow('api-agent');
   const header = {
-    title: t('title'),
-    subtitle: view === 'overview' ? t('intro') : t('subtitle'),
+    title: t('nav'),
+    subtitle: t('subtitle'),
     // "Use with your agent" is the control every page places; then the catalog this page holds, public index fields
     // only (export.ts); never the spec file. Saving a file to the device is a web page's (core save): a terminal saves
     // none, so it has no such button.
     actions: (
       <>
-        <AgentHint page="api" facts={agentFacts} />
+        <AgentHint page="api" facts={agentFacts} {...(agentOpen && hostEnv().browserPage === true ? { isOpen: true, onOpenChange: setAgentOpen } : {})} />
         {view === 'endpoints' && catalog && hostEnv().browserPage === true && (
           <Button
             size="sm" icon="download" chip={false}
@@ -174,9 +162,9 @@ export default function ApiView() {
         out.push({
           id: serviceGroupId(k.service),
           label: serviceWord(t, k.service),
-          countLabel: t('group.counts', { resources: t('count.resources', { count: mine.length }), endpoints: t('list.count', { count: endpoints }) }),
+          countLabel: wide ? t('list.count', { count: endpoints }) : t('group.counts', { resources: t('count.resources', { count: mine.length }), endpoints: t('list.count', { count: endpoints }) }),
           extraEnd: wide,
-          extra: wide ? <RowNote>{preview.join(' · ')}</RowNote> : undefined,
+          extra: wide ? <Row gap={1}>{preview.map((name) => <Tag key={name}>{name}</Tag>)}</Row> : undefined,
           text: wide ? undefined : preview.join(' · '),
         });
       }
@@ -210,16 +198,14 @@ export default function ApiView() {
 
   if (view === 'overview') {
     return (
-      <DetailPage header={header} views={views}>
-        <Overview
-          catalog={catalog}
-          failed={read.failed}
-          retry={read.retry}
-          resume={!!selected || list.isFiltered}
-          realm={agentFacts.realm}
-          browse={() => setView('endpoints')}
-        />
-      </DetailPage>
+      <Overview
+        catalog={catalog}
+        failed={read.failed}
+        retry={read.retry}
+        resume={!!selected || list.isFiltered}
+        facts={agentFacts}
+        browse={() => setView('endpoints')}
+      />
     );
   }
 
@@ -271,7 +257,7 @@ export default function ApiView() {
         <DetailPage header={{
           title: t('detail.gone'),
           subtitle: t('detail.goneBody'),
-          actions: <Button onPress={() => select(undefined)}>{t('detail.backList')}</Button>,
+          actions: <BackButton onPress={() => select(undefined)}>{t('detail.backList')}</BackButton>,
         }} />
       )}
     />
@@ -320,128 +306,55 @@ function Endpoint({ catalog, op }: { catalog: Catalog; op: CatalogOp }) {
 
   return (
     <DetailPage
+      titleWraps
       header={{
-        title: `${op.method} ${op.path}`,
+        title: op.path,
+        leading: <Tag tone={methodTone(op.method)}>{op.method}</Tag>,
         subtitle: summaryOf(t, op),
         meta: op.deprecated ? <Tag>{t('detail.deprecated')}</Tag> : undefined,
-        actions:
-          program && current && langs.length > 0 ? (
-            <SegmentedControl
-              label={t('computer.label')}
-              items={[
-                { id: 'placeholder', label: t('computer.placeholder') },
-                { id: 'current', label: t('computer.mine') },
-              ]}
-              value={mine}
-              onChange={setMine}
-            />
-          ) : undefined,
       }}
     >
-      {lang && s && (
-        <AnatomySection id="call" headingStyle="feature" title={t('snip.label')} note={lang === 'url' ? t('snip.urlNote') : undefined}>
-          <SegmentedControl fullWidth label={t('snip.lang')} items={langs.map((l) => ({ id: l, label: langName(l) }))} value={lang} onChange={(l) => setLang(l === langs[0] ? undefined : l, { replace: true })} />
-          <CodeBlock
-            label={example}
-            header={example}
-            lang={lang === 'url' ? 'plain' : lang === 'python' ? 'python' : lang === 'js' ? 'js' : 'shell'} // reason: the URL is a link to open or share
-            code={s.code}
-            fullText={s.copy}
-            wrap
-          />
-        </AnatomySection>
-      )}
-      <AnatomySection
-        id="facts"
-        title={t('facts.title')}
-        actions={op.auth === 'account' && keys ? { secondary: [{ id: 'new-key', label: t('key.create'), href: keysLinks.create }] } : undefined}
-      >
-        <Facts layout="spec" columns={1} items={facts} label={t('facts.title')} />
-      </AnatomySection>
-    </DetailPage>
-  );
-}
-
-interface OverviewProps {
-  realm: ReturnType<typeof useAgentScopeFacts>['realm'];
-  catalog: Catalog | undefined;
-  failed: unknown;
-  retry: () => void;
-  resume: boolean;
-  browse: () => void;
-}
-
-/** The two kinds of address, how each is authorised, and where to read more. Keys is linked, never copied. */
-function Overview({ catalog, failed, retry, browse, realm, resume }: OverviewProps) {
-  const t = useStrings(strings);
-  const state = catalog ? ({ kind: 'ready' } as const) : failed ? ({ kind: 'failed', error: failed, onRetry: retry } as const) : ({ kind: 'loading' } as const);
-  return (
-    <Stack gap={4}>
-      <Connect realm={realm} browse={browse} />
-      <AnatomySection id="about" title={t('reference')} headless state={state}>
-        <Row wrap gap={4} justify="between">
-          {catalog && <Button literal iconEnd="arrow-right" chip={false} onPress={browse}>{resume ? t('browse.back') : t('browse', { ops: catalog.counts.ops })}</Button>}
-          <Row wrap gap={4}>
-            <PageLinkTo href={guideLinks.section('connect')}>{t('ways')}</PageLinkTo>
-            <PageLinkTo href={keysLinks.list}>{t('link.keys')}</PageLinkTo>
-            <ExtLink url={`${DOCS_ORIGIN}/`} look="nav">{t('link.docs')}</ExtLink>
-            <ExtLink url={SDK_REPO} look="nav">{t('link.sdk')}</ExtLink>
-            <ExtLink url={SDK_CHANGELOG} look="nav">{t('link.changelog')}</ExtLink>
-          </Row>
-        </Row>
-        <Stack gap={0}>
-          <Disclosure title={t('ov.title')}>
-            <RowNote>{t('ov.desc')}</RowNote>
-            {catalog && (
-              <Facts layout="spec" columns={1}
-                label={t('ov.title')}
+      <Stack gap={4}>
+        {lang && s && (
+          <Area
+            id="call"
+            sign="terminal"
+            title={t('snip.label')}
+            note={lang === 'url' ? t('snip.urlNote') : undefined}
+            action={program && current && (
+              <SegmentedControl
+                label={t('computer.label')}
                 items={[
-                  { label: t('fact.account'), value: t('fact.accountValue', { base: accountBase(catalog, currentPlatformHosts()) }) },
-                  { label: t('fact.programs'), value: t('fact.programsValue') },
-                  { label: t('fact.count'), value: t('fact.countValue', { ops: catalog.counts.ops, services: catalog.services.length }) },
+                  { id: 'placeholder', label: t('computer.placeholder') },
+                  { id: 'current', label: t('computer.mine') },
                 ]}
+                value={mine}
+                onChange={setMine}
               />
             )}
-          </Disclosure>
-          <Disclosure id="openapi" title={t('spec.title')}>
+          >
             <Stack gap={3}>
-              <RowNote>{t('spec.desc')}</RowNote>
-              {hostEnv().browserPage === true ? (
-                <Row wrap gap={4}>
-                  <ExtLink url={SPEC_GITHUB_JSON} look="nav">{t('spec.github.json')}</ExtLink>
-                  <ExtLink url={SPEC_GITHUB_YAML} look="nav">{t('spec.github.yaml')}</ExtLink>
-                </Row>
-              ) : (
-                <Facts layout="spec" columns={1}
-                  label={t('spec.github')}
-                  items={[
-                    { label: t('spec.github.json'), url: SPEC_GITHUB_JSON, wide: true },
-                    { label: t('spec.github.yaml'), url: SPEC_GITHUB_YAML, wide: true },
-                  ]}
-                />
-              )}
+              <SegmentedControl fullWidth label={t('snip.lang')} items={langs.map((l) => ({ id: l, label: langName(l) }))} value={lang} onChange={(l) => setLang(l === langs[0] ? undefined : l, { replace: true })} />
               <CodeBlock
-                label={t('spec.raw')}
-                lang="plain" // reason: two web addresses to paste into an importer, not code to run
-                lines={[
-                  { caption: t('spec.raw.json'), code: SPEC_RAW_JSON },
-                  { caption: t('spec.raw.yaml'), code: SPEC_RAW_YAML },
-                ]}
-              />
-              <CodeBlock
-                label={t('spec.pkg')}
-                prompt
-                lang="shell"
-                lines={[
-                  { caption: t('spec.cap.install'), code: SPEC_INSTALL },
-                  { caption: t('spec.cap.json'), code: SPEC_JSON },
-                  { caption: t('spec.cap.yaml'), code: SPEC_YAML },
-                ]}
+                label={example}
+                header={example}
+                lang={lang === 'url' ? 'plain' : lang === 'python' ? 'python' : lang === 'js' ? 'js' : 'shell'} // reason: the URL is a link to open or share
+                code={s.code}
+                fullText={s.copy}
+                wrap
               />
             </Stack>
-          </Disclosure>
-        </Stack>
-      </AnatomySection>
-    </Stack>
+          </Area>
+        )}
+        <Area
+          id="facts"
+          sign="book"
+          title={t('facts.title')}
+          action={op.auth === 'account' && keys && <LinkButton href={keysLinks.create} icon="key" chip={false}>{t('key.create')}</LinkButton>}
+        >
+          <Facts layout="spec" columns={1} items={facts} label={t('facts.title')} />
+        </Area>
+      </Stack>
+    </DetailPage>
   );
 }

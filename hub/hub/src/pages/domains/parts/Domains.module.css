@@ -4,7 +4,7 @@
   font-size: 1.24em;
   line-height: 1.35;
   font-weight: var(--fw-semibold);
-  color: var(--hx-ink);
+  color: var(--hx-title);
   overflow-wrap: anywhere;
 }
 
@@ -54,9 +54,11 @@
   padding-inline: var(--sp-5) var(--sp-9);
 }
 
+/* No least height: that is what lets the terminal shrink the field for a long line of names, so Check stays on the screen. */
 .query {
   flex: 1;
   min-inline-size: 0;
+  min-block-size: 0;
 }
 
 .tlds {
@@ -108,4 +110,29 @@
   .tld {
     padding: var(--sp-3) var(--sp-4);
   }
+}
+
+/* The web page's search: one large question, one large field. */
+.ask { margin: 0; color: var(--hx-title); font: 600 20px/28px var(--font-text); letter-spacing: -.02em; }
+.discover[data-large] { border: 0; background: transparent; }
+.discover[data-large] .entry { padding: var(--sp-2) 0 var(--sp-4); max-inline-size: 860px; }
+.endings { display: flex; min-inline-size: 0; }
+
+/* The buying window: how long, then whose. */
+.pair { --part-band: none; --part-pad: 0px; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-6); }
+/* The records to copy by hand: the copy button on the line of its text. */
+.records tbody :is(th, td) { vertical-align: middle; }
+/* Two short fields of one form on a line; below each other where there is no room. */
+.duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); align-items: start; gap: var(--sp-4); }
+/* What a row says, whole: on two lines where one is too short. */
+.whole { display: block; white-space: normal; }
+/* "About this name": beside what else hangs on the name, or the whole width when that is not shown. */
+.aboutPlace { display: grid; min-inline-size: 0; }
+.aboutPlace[data-alone] { grid-column: 1 / -1; }
+/* The search keeps one width, however wide the page is. */
+.discover[data-large] { grid-template-columns: minmax(0, 860px); justify-content: start; }
+/* A phone: the field over the whole width, Check below it as wide. */
+@container content (width < 520px) {
+  .discover[data-large] .asks { flex-direction: column; align-items: stretch; }
+  .discover[data-large] .asks .query { flex: none; }
 }

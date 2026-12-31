@@ -14,6 +14,7 @@ import { fixtureWorld } from '@core';
 import './fixtures';
 import { imageLog, resetImageFixtures } from './fixtures.images';
 import { kvmLog, resetKvmFixtures } from './fixtures.kvm';
+import { interpolate } from '@kit';
 import strings from './strings.en.json';
 
 let s: PageSession | null = null;
@@ -31,11 +32,11 @@ async function open(fx: string, view: 'images' | 'kvm' = 'images', cols = 120, r
   s = await renderPage({ page: 'vms', fx, path: `/vms?view=${view}`, cols, rows });
   return s.settle();
 }
-/** The row that starts with these words (after the cursor or current-row mark), in the table of this name. */
+/** The row that starts with these words (after the cursor or current-row mark and the row's sign), in the table of this name. */
 function row(table: string, starts: string): SemNode {
   const t = all('table', table)[0];
   expect(t).toBeDefined();
-  const r = flat(t!.children).find((n) => n.role === 'row' && n.name.replace(/^[›▌] /, '').startsWith(starts));
+  const r = flat(t!.children).find((n) => n.role === 'row' && n.name.replace(/^[›▌▪ ]+/, '').startsWith(starts));
   expect(r).toBeDefined();
   return r!;
 }
@@ -262,8 +263,8 @@ for (const [cols, rows] of [[120, 40], [80, 24]] as const) {
     const shared = flat(all('table', T)).find((n) => n.role === 'row' && n.name.includes(strings['host.server.shared']));
     expect(shared).toBeDefined();
     expect(flat(shared!.children).some((n) => n.role === 'button' && n.name === 'Row actions')).toBe(false);
-    // The VM list is not drawn in this view.
-    expect(frame).not.toContain(strings['host.title']);
+    // The current computer's own switch is not drawn in this view.
+    expect(frame).not.toContain(interpolate(strings['kvm.switch'], { name: 'atlas' }));
   }, 120_000);
 }
 

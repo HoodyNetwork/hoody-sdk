@@ -6,10 +6,11 @@
 // the same VM shows the new list, or the person stops tracking it.
 import { isFramed, portAddress } from '@core';
 import {
-  AnatomySection, Band, Button, Drawer, FormFooter, HeldBand, IconButton, ItemList, NumberField,
-  openOutside, Outcome, Row, Select, Stack, useStrings, type ItemProps, type MenuList, type Option,
+  AnatomySection, Button, Drawer, FormFooter, HeldBand, IconButton, ItemList, NumberField,
+  openOutside, Outcome, Row, RowNote, Select, Stack, useStrings, type ItemProps, type MenuList, type Option,
 } from '@kit';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useVmWindow } from './VmWindows';
 import type { Host } from '../data';
 import type { VmReady } from '../logic';
 import { vmCode } from '../logic';
@@ -53,6 +54,9 @@ export function Ports({ vm, host }: { vm: VmReady; host: Host }) {
   const gone = held?.gone === true;
   const reason = held?.own && ch.heldError ? heldReason(ch.heldError) : null;
   const edit = { id: 'ports-edit', label: t(ports.length ? 'ports.edit' : 'ports.open'), icon: ports.length ? ('pen' as const) : ('plus' as const), opens: 'dialog' as const, onPress: () => { ch.clearResult(); setOpen(true); }, ...(why ? { disabledReason: t(why) } : {}) };
+
+  useVmWindow(open ? 'ports' : null, () => setOpen(false), (key) =>
+    key === 'ports' && !why ? edit.onPress : undefined);
 
   const portItems = useMemo((): ItemProps[] => ports.map((p) => {
     const canWeb = hasWebLink(p) && target !== null;
@@ -179,6 +183,7 @@ function PortsDrawer({ vm, ch, floor, onClose }: { vm: VmReady; ch: VmChanges; f
 
   return (
     <Drawer
+      sign="plug"
       overlayId="vms-ports-edit"
       resizeKey="vms-ports"
       isOpen
@@ -188,10 +193,11 @@ function PortsDrawer({ vm, ch, floor, onClose }: { vm: VmReady; ch: VmChanges; f
       size="md" height="fit"
       dirty={dirty}
       busy={sending}
-      {...(sending ? {} : { guardParams: ['tab'] })}
+      {...(sending ? {} : { guardParams: ['tab', 'win'] })}
       footer={
         <FormFooter
           dirty={dirty}
+          explain
           busy={sending}
           submitLabel={t('ports.save')}
           submitDisabled={tried && toSend === null}
@@ -206,9 +212,9 @@ function PortsDrawer({ vm, ch, floor, onClose }: { vm: VmReady; ch: VmChanges; f
       }
     >
       <Stack gap={4}>
-        <Band tone="neutral" /* noDetails: facts about the computer, not a rejection */>
-          {rows.length === 0 ? t('ports.none') : t(floor.confirmed ? 'ports.floor' : 'ports.floor.unconfirmed', { floor: floor.floor })}
-        </Band>
+        <RowNote>
+          {rows.length === 0 ? t(vm.spec.ports.length > 0 ? 'ports.none' : 'ports.noneYet') : t(floor.confirmed ? 'ports.floor' : 'ports.floor.unconfirmed', { floor: floor.floor })}
+        </RowNote>
         {/* Locked while a Save is out: its answer may take the cursor to a refused port, never out of a field being typed in. */}
         <div className={css.ports}>
           {rows.map((r, i) => {

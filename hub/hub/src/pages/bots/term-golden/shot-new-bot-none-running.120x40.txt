@@ -10,7 +10,7 @@
  Vault                 │ No computer is running in this realm. Start
                        │ one, then come back.
 On atlas ▾             │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Programs              │ Which model answers you?
+ Programs & apps       │ Which model answers you?
  Schedules             │
  Scripts               │ Choose a computer first
  Logs                  │
@@ -24,17 +24,17 @@ On atlas ▾             │ ─────────────────
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
                        │
                        │ Allow everything                                                                      [■ on ]
-Account                │ This Bot’s tasks can run commands and change files without asking you. You can turn
- Plans & Billing       │ this off later in Settings → Behaviour.
- Referrals             │
- Keys and tokens       │ Public link                                                                           [□ off]
- API                   │ Gives this Bot its own address ending in .hoody.bot, for people and apps you give a
- Notifications      26 │ key.
- Account               │
+Account                │ This Bot’s tasks can run commands and change files without asking you. They ask
+ Plans & Billing       │ before they buy something with your wallet themselves. You can turn this off later
+ Referrals             │ in Settings → Behaviour.
+ Keys and tokens       │
+ API                   │ Public link                                                                           [□ off]
+ Notifications      26 │ Gives this Bot its own address ending in .hoody.bot, for people and apps you give a
+ Account               │ key.
                        │
  + Rent servers        │
  Guide                 │
- Support             2 │
-                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Support             2 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │ ! Allow everything is on
 hub.example.test       │                                                                          [Cancel]  Create Bot
  Page shortcuts paused

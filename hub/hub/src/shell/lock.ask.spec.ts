@@ -11,7 +11,7 @@ import strings from './strings.en.json';
 const UID = '64f0ada00000000000000001';
 const PASS = '482915';
 const TASK = 'Deploy the staging site';
-const BOT = '/bots?sel=c-atlas~a1b2c3d4e5f60718293a4b5c~chief&tab=work';
+const BOT = '/bots?sel=c-atlas~a1b2c3d4e5f60718293a4b5c~chief&tab=work&wview=list';
 test.describe.configure({ timeout: 180_000 });
 
 function record(): string {

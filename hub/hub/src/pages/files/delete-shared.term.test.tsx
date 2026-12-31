@@ -49,7 +49,7 @@ test('Delete inside a shared folder: says it is shared, and Delete stays off unt
   // The sentence wraps in the dialog: read the dialog's own cells, row by row, with the wrap folded back.
   const [x, y, w, hgt] = confirm()!.box;
   const said = frame.split('\n').slice(y, y + hgt).map((l) => [...l].slice(x + 1, x + w - 1).join('').trim()).join(' ').replace(/\s+/g, ' ');
-  expect(said).toContain(strings['delete.shared']);
+  expect(said).toContain(fill(strings['delete.shared'], { name: 'atlas' }));
   expect(del()?.states.disabled).toBe(true);
   expect(sentChanges).toEqual([]);
   // Part of the name keeps Delete off; the whole name arms the button that is there.

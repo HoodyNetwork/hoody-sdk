@@ -105,14 +105,14 @@ export interface BotChooser {
  * `planRealm`: the same realm where the list offers a plan's models as models like any other: they are read with the
  * catalogue, in the realm the Bot lives in (Global for a new Bot with All realms selected).
  */
-export function useBotChooser(computerId: string | undefined, computers: readonly Computer[], models: readonly ModelRow[], value: string, names: ModelNames, realm: string | null = null, planRealm: string | null = null): BotChooser {
+export function useBotChooser(computerId: string | undefined, computers: readonly Computer[], models: readonly ModelRow[], value: string, names: ModelNames, realm: string | null = null, planRealm: string | null = null, other: readonly string[] = []): BotChooser {
   const computer = chooserComputer(computerId, computers);
   const where = computer ? `${computer.row.project_id ?? ''}|${computer.id}|${computer.row.server_name ?? ''}` : '';
   // No read until the computers read registered the computer's address (chooserComputer is null until then): the
   // chooser's visit is its scope (account, realm, computer id), so a read sent before the address would stay failed.
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `where` is the target's identity
   const target = useMemo(() => (computerId && computer ? botTarget(computerId, computers) : null), [where]);
-  const catalogue = useModelCatalogue(target, planRealm !== null ? { claude: true, realm: planRealm, bot: true } : {});
+  const catalogue = useModelCatalogue(target, { wanted: [value, ...other], ...(planRealm !== null ? { claude: true, realm: planRealm, bot: true } : {}) });
   const claudePlan = useClaudePlan(target, realm);
   const { free, any } = names;
   const fb = useMemo(() => fallbackOf(models, value, { free, any }), [models, value, free, any]);

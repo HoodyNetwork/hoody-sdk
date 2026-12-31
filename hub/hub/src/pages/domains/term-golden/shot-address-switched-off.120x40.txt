@@ -1,16 +1,16 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
- Home                  │ summer-menu.link.example                                                             [× Close]
+ Home                  │ status-page.link.example                                                             [× Close]
  Computers             │ Addresses on link.example are switched off by Hoody for now. It stays
  Files                 │ off until you turn it on.
  Bots                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Email               3 │
-▌Domains               │ https://summer-menu.link.example/  [copy]
+▌Domains               │ https://status-page.link.example/  [copy]
  Board                 │
  Demo                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Vault                 │
                        │ State                                         ● Off
 On atlas ▾             │
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │ Computer
  Logs                  │ │ ● atlas ▾

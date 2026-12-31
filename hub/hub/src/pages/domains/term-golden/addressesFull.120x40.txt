@@ -10,11 +10,11 @@
  Vault                 │  1 of 1                 21                       8
                        │  Free with your plan    Of 25 in any 24 hours    Of 10 in any 30 days
 On atlas ▾             │
- Programs              │  ── Your free addresses ──────────────────────────────────────────────────────────────────────
+ Programs & apps       │  ── Your free addresses ──────────────────────────────────────────────────────────────────────
  Schedules             │  / Search addresses         State ▾                     1 address  [↻ Refresh]  View options ▾
  Scripts               │
  Logs                  │    Address                                      Opens                             State
- Tunnels               │  ▌ corner-bakery.link.example                   App on port 3000, on atlas        ● Live     ⋯
+ Tunnels               │  ▌ release-notes.link.example                   App on port 3000, on atlas        ● Live     ⋯
  Notes                 │
  AI    Waiting for you │  ── Good to know ─────────────────────────────────────────────────────────────────────────────
  VMs                   │  ▸ Who can open it?

@@ -4,10 +4,9 @@
 // sign-in in this browser). The number comes from the Hoody API, never from GitHub; without one the button shows its
 // words alone.
 import { useLayoutEffect } from 'react';
-import { formatNumber, StarButton, useStrings } from '@kit';
-import { useSdkStars } from '../data';
+import { formatNumber, StarButton, useHeadAction, useStrings } from '@kit';
+import { SDK_REPO, useSdkStars } from '../stars';
 import strings from '../strings.en.json';
-import { SDK_REPO } from './Welcome';
 
 /** `onGoing` (one function for the page's life) is called as the button goes, while it is still in the page. */
 export function StarOffer({ onFollowed, onGoing }: { onFollowed: () => void; onGoing: () => void }) {
@@ -15,12 +14,14 @@ export function StarOffer({ onFollowed, onGoing }: { onFollowed: () => void; onG
   useLayoutEffect(() => onGoing, [onGoing]);
   const stars = useSdkStars();
   const shown = stars === null ? undefined : formatNumber(stars);
+  const name = stars === null || shown === undefined ? t('star.name') : t('star.named', { count: stars, n: shown });
+  useHeadAction({ label: name, icon: 'star', href: SDK_REPO, onAction: () => { setTimeout(onFollowed, 0); } });
   return (
     <StarButton
       href={SDK_REPO}
       label={t('star.go')}
       count={shown}
-      name={stars === null || shown === undefined ? t('star.name') : t('star.named', { count: stars, n: shown })}
+      name={name}
       onPress={onFollowed}
     />
   );

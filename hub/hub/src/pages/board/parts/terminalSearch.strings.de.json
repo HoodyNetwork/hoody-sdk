@@ -1,0 +1,13 @@
+{
+  "menu": "Ausgabe durchsuchen …",
+  "title": "Terminal {{n}} durchsuchen",
+  "find": "In der Ausgabe suchen",
+  "hint": "Durchsucht alles, was das Terminal noch behält, nicht nur das, was auf dem Bildschirm zu sehen ist.",
+  "lines_one": "{{count}} Zeile.",
+  "lines_other": "{{count}} Zeilen, neueste zuerst.",
+  "newest": "Die neuesten {{count}} werden angezeigt.",
+  "cut": "Es gibt weitere, und die neuesten fehlen möglicherweise. Gib mehr Buchstaben ein, um sie zu finden.",
+  "part": "Nicht jede Zeile konnte durchsucht werden. Versuche andere Wörter.",
+  "none": "Keine Zeile enthält diese Wörter.",
+  "unread": "Terminal {{n}} konnte nicht durchsucht werden."
+}

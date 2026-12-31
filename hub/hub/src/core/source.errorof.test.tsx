@@ -7,7 +7,11 @@ import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as ApiModule from './api';
 
-const rejectWith = vi.hoisted(() => ({ value: {} as unknown, onAbort: false, aborted: false }));
+const rejectWith = vi.hoisted(() => {
+  // The set-up of all tests has loaded api.ts already, and a loaded module is not stood in for: this file loads its own.
+  vi.resetModules();
+  return { value: {} as unknown, onAbort: false, aborted: false };
+});
 vi.mock('./api', async (orig) => ({
   ...(await orig<typeof ApiModule>()),
   api: (_route: unknown, input: { signal: AbortSignal }) => (rejectWith.onAbort
@@ -32,6 +36,7 @@ async function errorFor(rejection: unknown): Promise<SourceError | null> {
   function Probe() { last = src.useQuery<unknown>('computers'); return null; }
   render(<Probe />, { wrapper: wrap });
   await act(async () => { for (let i = 0; i < 20; i++) await settle(); });
+  expect(last.status, 'the stand-in refused the read').toBe('error');
   return last.error;
 }
 

@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { act, fireEvent, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { CreateDrawer } from './parts/CreateDrawer';
+import { nameField, picker, pickOption, rowsOf } from './create.testkit';
 import { computers, copySends, projects } from './fixtures';
 import strings from './strings.en.json';
 import type { Server } from './types';
@@ -17,8 +18,8 @@ const src = computers[0]!;
 const A = sv(src.server_id ?? 's-a', 'paris-1', 'Swift Otter');
 const B = sv('s-b', 'paris-2', 'Bright Lynx');
 const C = sv('s-c', 'paris-3', 'Vivid Hawk');
-const servers = (d: HTMLElement) => within(within(d).getByRole('radiogroup', { name: strings['field.server'] }));
-const nameField = (d: HTMLElement) => within(d).getByLabelText(strings['field.name']) as HTMLInputElement;
+const servers = (d: HTMLElement) => rowsOf(d, strings['field.server']);
+const serverField = (d: HTMLElement) => picker(d, strings['field.server']);
 
 async function mount() {
   const Harness = () => {
@@ -37,7 +38,7 @@ async function mount() {
   await renderPage(p, { path: '/computers' });
   const d = await screen.findByRole('dialog', { name: strings['create.title'] }, { timeout: 30000 });
   await userEvent.click(within(within(d).getByRole('radiogroup', { name: strings['create.from'] })).getByRole('radio', { name: new RegExp(`^${esc(strings['create.fromCopy'])}`) }));
-  await userEvent.click(within(within(d).getByRole('radiogroup', { name: strings['create.copyFrom'] })).getByRole('radio', { name: new RegExp(`^${esc(src.name)}`) }));
+  await pickOption(d, strings['create.copyFrom'], src.name);
   await waitFor(() => expect(nameField(d).value).toBe(`${src.name}-copy`));
   return d;
 }
@@ -53,15 +54,14 @@ beforeEach(() => {
 describe('Copy form: the server list read again behind it', () => {
   it('only the source computer\'s own server is offered, and a longer list keeps it and the typed name', async () => {
     const d = await mount();
-    await waitFor(() => expect(servers(d).getByRole('radio', { checked: true })).toHaveTextContent('Swift Otter'));
+    await waitFor(() => expect(serverField(d)).toHaveTextContent('Swift Otter'));
     await userEvent.clear(nameField(d));
     await userEvent.type(nameField(d), 'my-own-name');
-    const opts = servers(d).getAllByRole('radio');
-    expect(opts.map((o) => o.textContent)).toEqual([expect.stringContaining('Swift Otter')]);
+    expect((await servers(d)).map((o) => o.text)).toEqual([expect.stringContaining('Swift Otter')]);
     await press('more-servers', 3);
     expect(nameField(d).value).toBe('my-own-name');
-    expect(servers(d).getByRole('radio', { checked: true })).toHaveTextContent('Swift Otter');
-    expect(servers(d).getAllByRole('radio')).toHaveLength(1);
+    expect(serverField(d)).toHaveTextContent('Swift Otter');
+    expect(await servers(d)).toEqual([expect.objectContaining({ on: true })]);
     await userEvent.click(within(d).getByRole('button', { name: strings['copyd.go'] }));
     await waitFor(() => expect(copySends.length).toBe(1));
     expect((copySends[0] as { target_server_id?: string }).target_server_id).toBe(A.id);
@@ -72,8 +72,8 @@ describe('Copy form: the server list read again behind it', () => {
     await userEvent.clear(nameField(d));
     await userEvent.type(nameField(d), 'my-own-name');
     await press('others-only', 2);
-    const opts = servers(d).getAllByRole('radio');
-    expect(opts.some((o) => /Bright Lynx|Vivid Hawk/.test(o.textContent ?? ''))).toBe(false);
+    const opts = await servers(d);
+    expect(opts.some((o) => /Bright Lynx|Vivid Hawk/.test(o.text))).toBe(false);
     expect(opts).toHaveLength(1);
     expect(nameField(d).value).toBe('my-own-name');
     await userEvent.click(within(d).getByRole('button', { name: strings['copyd.go'] }));

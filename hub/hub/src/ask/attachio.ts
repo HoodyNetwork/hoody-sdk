@@ -5,6 +5,7 @@
 import { hostEnv } from '@core';
 import * as A from './attach';
 import { objectUrl } from './objectUrl';
+import { ODD_HEAD, drawPicture, gifIsStill, oddPicture, unreadKind, type Draw } from './picture';
 
 export { objectUrl, revoke } from './objectUrl';
 
@@ -22,20 +23,40 @@ async function bytesOf(b: Blob): Promise<Uint8Array> {
   return new Uint8Array(await b.arrayBuffer());
 }
 
+const UNREAD = { sound: 'ask.attSound', video: 'ask.attVideo', office: 'ask.attOffice' } as const;
+
 /** At most this many files are read from one pick, paste or drop; the rest are named, never read. */
 export const BATCH_MAX = 10;
 
 /** Reads each file in order; never throws. `room`: how many more images and text files the draft takes. A file past
  *  it (or past BATCH_MAX) is refused by name before it is read, so a big pick never holds more than the draft can
  *  keep. */
-export async function readFiles(files: readonly File[], room: { imgs: number; texts: number } = { imgs: A.IMG_MAX, texts: A.TXT_MAX }, shrink: Shrink = canvasShrink): Promise<A.Prepared[]> {
+export async function readFiles(files: readonly File[], room: { imgs: number; texts: number } = { imgs: A.IMG_MAX, texts: A.TXT_MAX }, shrink: Shrink = canvasShrink, draw: Draw = drawPicture): Promise<A.Prepared[]> {
   const out: A.Prepared[] = [];
   let imgs = room.imgs, texts = room.texts;
   for (const [i, f] of files.entries()) {
     const name = A.safeName(f.name, 'file');
     if (i >= BATCH_MAX) { out.push({ ok: false, why: { key: 'ask.attSkipped', name } }); continue; }
     try {
-      const head = A.sniff(await bytesOf(f.slice(0, 16)));
+      const first = await bytesOf(f.slice(0, ODD_HEAD));
+      const head = A.sniff(first);
+      const odd = oddPicture(first, f.type);
+      const unread = unreadKind(first, name, f.type);
+      if (unread) { out.push({ ok: false, why: { key: UNREAD[unread], name } }); continue; }
+      // WebP goes as it is: the agent's chats and their models take it. A small SVG goes in as its own text, which the agent can work on.
+      if ((odd && odd !== 'webp' && !(odd === 'svg' && f.size <= A.TXT_BYTES)) || head === 'image/gif') {
+        if (imgs <= 0) { out.push({ ok: false, why: { key: 'ask.attImgMany', name } }); continue; }
+        if (f.size > READ_MAX) { out.push({ ok: false, why: { key: 'ask.attImgBig', name, size: f.size } }); continue; }
+        const still = head === 'image/gif' && f.size <= A.IMG_BYTES && gifIsStill(await bytesOf(f));
+        const drawn = still ? null : await draw(f, odd ?? 'gif', A.IMG_BYTES);
+        if (drawn) {
+          const p = A.prepare(nextId(), name, drawn.bytes, () => objectUrl(drawn.bytes, drawn.media));
+          if (p.ok) imgs--;
+          out.push(p);
+          continue;
+        }
+        if (!head) { out.push({ ok: false, why: { key: 'ask.attUndrawn', name } }); continue; }
+      }
       if (head && imgs <= 0) { out.push({ ok: false, why: { key: 'ask.attImgMany', name } }); continue; }
       if (!head && texts <= 0) { out.push({ ok: false, why: { key: 'ask.attTextMany', name } }); continue; }
       if (!head && f.size > A.TXT_BYTES) { out.push({ ok: false, why: { key: 'ask.attTextBig', name, size: f.size } }); continue; }

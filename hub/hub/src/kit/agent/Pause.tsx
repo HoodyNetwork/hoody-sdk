@@ -40,6 +40,9 @@ const readFailed = (v: PauseView): boolean => v.error?.of === 'read' && v.state 
 const NOT_RUNNING: readonly unknown[] = ['stopped', 'paused', 'starting', 'settingUp'];
 const notRunning = (v: PauseView): boolean => readFailed(v) && NOT_RUNNING.includes(edgeSays(v.error?.code.toUpperCase()));
 
+/** …because its access rules keep this Hub out: the page says that once, with the way out (data/ShutOut.tsx). */
+const keptOut = (v: PauseView): boolean => readFailed(v) && ['ACCESS_DENIED', 'ACCESS_DENIED_BY_RULE'].includes(v.error?.code.toUpperCase() ?? '');
+
 export interface PauseProps {
   /** Source of updates and available actions. */
   store: PauseStore;
@@ -50,10 +53,14 @@ export interface PauseProps {
   /** Running, no Pause button (through `usePauseToggle`); every
    *  other state (paused, may be paused, unread) still shows its strip and its way out. */
   quiet?: boolean;
+  /** Only the line of a refused change, in every state: beside a host's own button that says the state and has the way out. */
+  refusalOnly?: boolean;
   /** The id of the pause's description where the host shows it (a SettingRow's help with
    *  usePauseDescription's text): the Pause button is described by it, and the screen-reader copy here is left out, so
    *  the description is read once. Without it (the rail foot) the button keeps its own screen-reader description. */
   describedBy?: string;
+  /** A button with an edge, as high as the page's others: where pausing is one of the page's own actions. */
+  framed?: boolean;
 }
 
 /** The pause's one toggle: Pause while running, Resume while paused, null while the state is unknown (may be paused,
@@ -84,7 +91,7 @@ export function usePauseToggle(store: PauseStore): PauseToggle | null {
 }
 
 /** The pane foot: a Pause button; paused it turns warn, "Paused · turns wait at their next step", with Resume. */
-export function PauseControl({ store, computer, rail, quiet, describedBy }: PauseProps) {
+export function PauseControl({ store, computer, rail, quiet, refusalOnly, describedBy, framed }: PauseProps) {
   const t = useStrings(strings);
   const v = usePauseView(store);
   const toggle = usePauseToggle(store);
@@ -94,10 +101,11 @@ export function PauseControl({ store, computer, rail, quiet, describedBy }: Paus
   // Quiet (the rail's gear runs the toggle, Pause or Resume): a refused change is said here, at the foot that stays in
   // view, with the mapped sentence and Details, until the next change (a poll does not clear it); a page that mounts
   // the full control says it beside its own row.
-  const refusal = useErrorInfo(quiet && v.refused ? (v.refused.facts ?? v.refused) : null);
+  const refusal = useErrorInfo((quiet || refusalOnly) && v.refused ? (v.refused.facts ?? v.refused) : null);
   const refusalWords = refusal ? `${t('pause.refusedStrip')} ${errorSentence(refusal, undefined, ts)}` : null;
   // No element of its own (the terminal draws this file): the words and Details sit in the quiet foot's one span.
   const description = t('pause.description', { computer });
+  if (refusalOnly) return refusal ? <span className={`${s.foot} ${s.warn}`} data-pause="refused">{refusalWords}{' '}<ErrorDetails error={refusal} mode="button" /></span> : null;
   if (v.unsure) {
     return (
       <span className={`${s.foot} ${s.warn}`} data-pause="unsure">
@@ -107,7 +115,7 @@ export function PauseControl({ store, computer, rail, quiet, describedBy }: Paus
     );
   }
   // The pane's foot (quiet) leaves a computer that does not run to the page, which says how it stands: its empty slot only.
-  if (quiet && notRunning(v)) return <span className={s.foot} data-pause="off" />;
+  if (quiet && (notRunning(v) || keptOut(v))) return <span className={s.foot} data-pause="off" />;
   // An unknown state is neither running nor paused, so no Pause button until a read answers.
   if (readFailed(v)) {
     return (
@@ -139,7 +147,7 @@ export function PauseControl({ store, computer, rail, quiet, describedBy }: Paus
   }
   return (
     <span className={s.foot} data-pause="running">
-      <Button size="sm" variant="ghost" icon="pause" {...(rail ? { className: s.railPause } : {})} busy={toggle.busy} isDisabled={toggle.isDisabled} aria-describedby={describedBy ?? id} onPress={toggle.run}>
+      <Button size={framed ? 'md' : 'sm'} variant={framed ? 'secondary' : 'ghost'} icon="pause" {...(rail ? { className: s.railPause } : {})} busy={toggle.busy} isDisabled={toggle.isDisabled} aria-describedby={describedBy ?? id} onPress={toggle.run}>
         {toggle.busy ? t('pause.pausing') : t('pause.pause')}
       </Button>
       {!describedBy && <span id={id} className={SR_ONLY}>{description}</span>}
@@ -167,6 +175,7 @@ export function PauseBand({ store, computer }: PauseProps) {
       </Band>
     );
   }
+  if (keptOut(v)) return null;
   if (readFailed(v)) {
     return (
       <Band tone="warn" icon="pause" actions={<Button size="sm" variant="ghost" onPress={() => void store.refresh()}>{t('pause.tryAgain')}</Button>}>

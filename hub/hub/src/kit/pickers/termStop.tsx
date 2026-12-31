@@ -1,4 +1,4 @@
-// The terminal side of the pickers, shared by PickerPanel.term and ModelListbox.term (never imported by web code).
+// The terminal side of the pickers, for PickerPanel.term (never imported by web code).
 import { useLayoutEffect, useMemo, type ReactNode } from 'react';
 import { Box, isPressKey, useFocusChange, useFocusable, type Focusable, type Key } from '../../term/prim';
 import { mergeRefs, useSem, type Sem } from '../../term/prim/semantics';

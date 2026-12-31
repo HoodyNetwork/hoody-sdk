@@ -30,13 +30,14 @@ export const ProgressCell: typeof Web.ProgressCell = ({ name, ...p }) => {
 
 /** One line per part; an absent part makes no line. A tip makes the first line an InfoTip term, as on the web (the term
  *  form draws words only: a first line that is not words keeps its part, with the icon form after it). */
-export const CellLines: typeof Web.CellLines = ({ children, tip }) => {
+export const CellLines: typeof Web.CellLines = ({ children, tip, named }) => {
   let first = true;
   return (
     <Box dir="column" shrink={0}>
       {Children.map(children, (c: ReactNode) => {
         if (c === null || c === undefined || typeof c === 'boolean' || c === '') return null;
         const own = tip && first;
+        const below = named && !first;
         first = false;
         const words = typeof c === 'string' || typeof c === 'number';
         if (own) {
@@ -44,7 +45,7 @@ export const CellLines: typeof Web.CellLines = ({ children, tip }) => {
             ? <Box dir="row"><InfoTip text={tip.text} subject={tip.subject}>{String(c)}</InfoTip></Box>
             : <Box dir="row" gap={1}>{c}<InfoTip text={tip.text} subject={tip.subject} /></Box>;
         }
-        return <Box dir="row">{words ? <ClipText text={String(c)} /> : c}</Box>;
+        return <Box dir="row">{words ? <ClipText text={String(c)} {...(below ? { colour: 'muted' as const } : {})} /> : c}</Box>;
       })}
     </Box>
   );

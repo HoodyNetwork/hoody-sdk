@@ -1,0 +1,16 @@
+{
+  "back": "Back to {{name}}",
+  "forward": "Forward to {{name}}",
+  "hint": "Back to {{name}}. Hold for the last places.",
+  "list": "Where you were",
+  "open": "Show the last places",
+  "program.terminal": "Terminal of {{computer}}",
+  "program.display": "Desktop of {{computer}}",
+  "program.other": "A program of {{computer}}",
+  "said.computer": "Back on {{computer}}.",
+  "said.realm": "Back in {{realm}}.",
+  "said.both": "Back on {{computer}}, in {{realm}}.",
+  "realm.all": "all realms",
+  "realm.every": "All realms",
+  "computer.every": "All computers"
+}

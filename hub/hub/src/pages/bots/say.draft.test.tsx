@@ -20,6 +20,10 @@ const open = (id = 'chief', uid = 'bot-1') => {
   return screen.getByRole<HTMLTextAreaElement>('textbox', { name: strings['say.label'] });
 };
 const send = () => userEvent.click(screen.getByRole('button', { name: strings['say.send'] }));
+/** Holds back the answer to a message until the function given to `hold` is called; what the box reads (the list of computers) is answered at once. */
+const answerLater = (hold: (answer: () => void) => void) => onFetch((c) => (c.method === 'POST'
+  ? new Promise((r) => { hold(() => r({ status: 202, body: { message_id: 'msg-1', state: 'posted', turn_id: 'turn-1' } })); })
+  : { status: 200, body: { data: [] } }) as never);
 /** The answer comes, and the box has dealt with it: Send no longer says that it waits for the message before. However slow the computer. */
 const dealtWith = async (answer: () => void) => {
   await act(async () => { answer(); await new Promise((r) => setTimeout(r, 20)); });
@@ -101,7 +105,7 @@ describe('a half-typed message to a Bot', () => {
 
   it('changed and sent again while the first is on its way: the first answer does not take the new words', async () => {
     let answer: () => void = () => undefined;
-    onFetch(() => new Promise((r) => { answer = () => r({ status: 202, body: { message_id: 'msg-1', state: 'posted', turn_id: 'turn-1' } }); }) as never);
+    answerLater((a) => { answer = a; });
     await userEvent.type(open(), 'deploy it');
     await send();
     cleanup();
@@ -130,7 +134,7 @@ describe('a half-typed message to a Bot', () => {
 
   it('sent, it is gone, also when the answer comes after the Bot was closed; what was typed since stays', async () => {
     let answer: () => void = () => undefined;
-    onFetch(() => new Promise((r) => { answer = () => r({ status: 202, body: { message_id: 'msg-1', state: 'posted', turn_id: 'turn-1' } }); }) as never);
+    answerLater((a) => { answer = a; });
     await userEvent.type(open(), 'deploy it');
     await send();
     cleanup();

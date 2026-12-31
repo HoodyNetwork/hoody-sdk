@@ -6,5 +6,5 @@
   "things": "Everything made from your answers",
   "tone": "How your Bots word their questions.",
   "workOf": "work for your Bots",
-  "work": "This rule ends with your last Feed. Bots outside a Feed still answer other people, from what they know."
+  "work": "A Bot in the Feed answers nobody but you. Bots in no Feed still answer guests. It ends when you delete your last Feed or turn Feeds off."
 }

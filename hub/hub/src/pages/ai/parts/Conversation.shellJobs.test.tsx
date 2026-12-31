@@ -1,4 +1,4 @@
-// The open chat draws its shell jobs under Details → Activity → Running now from its active source's own store, and
+// The open chat draws its shell jobs in the side panel, under Details → Activity → Running now from its active source's own store, and
 // only while the store has a row to show, so "Nothing is running or waiting." stays right. The page's wrapper keeps the
 // operation (a wrapper that dropped it would hide the rows), and Stop on a row goes through that store, once per press.
 import { agent, answers, bootFixtureCore, chooseComputer, fixtureWorld, queryClient, reply } from '@core';
@@ -14,10 +14,11 @@ import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } fr
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import '@app/fixtures';
 import AiTab from '../tab';
 import { chatRules } from './fixtures.chats';
 import { resetAttemptsForTests } from '@kit/agent/convComposer';
-import head from '@kit/agent/ConvHeader.strings.en.json';
+import chatWords from '@kit/chat/chat.strings.en.json';
 import det from '@kit/agent/DetailsPanel.strings.en.json';
 import sj from '@kit/agent/ShellJobRows.strings.en.json';
 
@@ -92,7 +93,8 @@ async function open() {
     await router.load();
   });
   await screen.findByText('Round the cart total half up, please.');
-  fireEvent.click(screen.getByRole('button', { name: head['head.details'] }));
+  // The panel at the side, on the part of its Details that says what runs (a chat with changed files opens it on those).
+  fireEvent.click(screen.getByRole('button', { name: chatWords['chat.panel'] }));
   fireEvent.click(await screen.findByRole('tab', { name: det['det.tab.activity'] }));
   return document.querySelector('[data-details-panel]') as HTMLElement;
 }

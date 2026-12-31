@@ -10,7 +10,7 @@
  Vault                 │ ── Ab│ ! Force reboot Swift Otter?                        Esc × │────────────────────────────█
                        │ Plan │ ──────────────────────────────────────────────────────── │                            █
 On atlas ▾             │ Place│ Swift Otter restarts immediately. Running computers are  │                            █
- Programs              │ Statu│ not stopped first, so unsaved work in them is lost.      │                            █
+ Programs & apps       │ Statu│ not stopped first, so unsaved work in them is lost.      │                            █
  Schedules             │ Kind │                                                          │                            █
  Scripts               │ Hardw│ • 3 of your computers are on this server.                │                            █
  Logs                  │ Techn│ • Computers set to start automatically (the default)     │                  n12 [copy]█

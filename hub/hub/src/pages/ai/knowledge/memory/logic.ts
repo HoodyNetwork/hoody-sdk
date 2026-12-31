@@ -3,8 +3,9 @@
 // broken answer is never shown as an empty library.
 //
 // What the agent says:
-//   - getMemoryDataHost: {datahost:{realm, state, host, reason, self_id, can_use_self, hosts[{id, name, is_current,
-//     is_self}]}}, one of eight states, each a 200. A named realm whose memory is not connected on the
+//   - getMemoryDataHost: {datahost:{realm, state, host, reason, reason_code, reason_computer, self_id, can_use_self,
+//     hosts[{id, name, is_current, is_self}]}}, one of eight states, each a 200. reason_code access_rule names an
+//     access rule as the reason, on the computer reason_computer. A named realm whose memory is not connected on the
 //     agent answers 503 service_unavailable instead (the gateway's code for memory_realm_cold).
 //   - getMemoryStatus: `available` says whether a store resolved, `degraded` tells a fault from an off realm. The other
 //     reads answer an EMPTY page for a realm whose memory is off, so rows are shown
@@ -31,6 +32,8 @@ export interface DataHost {
   state: HostState;
   host: string;
   reason: string;
+  /** The id of the computer whose access rule keeps the agent out of the memory; '' when that is not the reason. */
+  ruleOn: string;
   canUseSelf: boolean;
   hosts: readonly HostRow[];
 }
@@ -97,6 +100,8 @@ export interface ProjectRow {
   observations: number;
   slots: number;
   updatedAt: string;
+  /** The id of the computer its folder is on, where the agent names one. */
+  computer?: string;
 }
 
 export interface ItemRow {
@@ -206,7 +211,7 @@ export function dataHostOf(raw: unknown): DataHost {
     if (!r || !str(r.id)) throw new Error('not a host');
     return { id: str(r.id), name: str(r.name), current: r.is_current === true, self: r.is_self === true };
   });
-  return { realm: str(d.realm), state, host: str(d.host), reason: str(d.reason), canUseSelf: d.can_use_self === true, hosts };
+  return { realm: str(d.realm), state, host: str(d.host), reason: str(d.reason), ruleOn: d.reason_code === 'access_rule' ? str(d.reason_computer) || str(d.host) : '', canUseSelf: d.can_use_self === true, hosts };
 }
 
 /** getMemoryStatus's answer. Throws when the three facts the page decides on are not booleans. */
@@ -235,7 +240,7 @@ export function statusOf(raw: unknown, realm: string): MemoryStatus {
   };
 }
 
-/** A folder's last name ("~/projects/shop" → "shop"); the key when there is no folder. */
+/** A folder's last name ("~/projects/my-app" → "my-app"); the key when there is no folder. */
 export function projectName(root: string, key: string): string {
   const parts = root.split(/[\\/]+/).filter(Boolean);
   return parts[parts.length - 1] || key;
@@ -258,6 +263,7 @@ export function projectsOf(raw: unknown): ProjectRow[] {
       key: r.key, root, name: r.key === '' ? '' : projectName(root, r.key),
       memories: count(r.memories), lessons: count(r.lessons), observations: count(r.observations), slots: count(r.slots),
       updatedAt: time(r.updated_at),
+      ...(str(r.computer) ? { computer: str(r.computer) } : {}),
     }];
   });
 }
@@ -659,19 +665,20 @@ export function libraryState(q: { data?: MemoryStatus; error?: { status: number 
 
 /** The band's view of where memory is kept, from the data-host read. */
 export function bandHost(q: { data?: DataHost; error?: { status: number | null } | null }, hostName: (h: DataHost) => string):
-  { kind: 'loading' } | { kind: 'cold' } | { kind: 'unreachable' } | { kind: 'state'; state: HostState; host: string } {
+  { kind: 'loading' } | { kind: 'cold' } | { kind: 'unreachable' } | { kind: 'rule'; host: string } | { kind: 'state'; state: HostState; host: string } {
   if (q.error) return { kind: failureOf(q.error) };
   if (!q.data) return { kind: 'loading' };
+  if (q.data.ruleOn) return { kind: 'rule', host: hostName(q.data) };
   return { kind: 'state', state: q.data.state, host: hostName(q.data) };
 }
 
-/** The serving host's name: the current host's alias, "this computer"'s own name for the agent's computer, else a
- *  short id (the agent could not name it). */
+/** The serving host's name (or that of the computer whose rule is the reason): its alias, "this computer"'s own name for
+ *  the agent's computer, else a short id (the agent could not name it). */
 export function hostName(d: DataHost, computer: string): string {
-  const cur = d.hosts.find((h) => h.current) ?? d.hosts.find((h) => h.id === d.host);
+  const cur = d.ruleOn ? d.hosts.find((h) => h.id === d.ruleOn) : d.hosts.find((h) => h.current) ?? d.hosts.find((h) => h.id === d.host);
   if (cur?.self || (d.state === 'leader' && !cur)) return computer;
   if (cur?.name) return cur.name;
-  const id = cur?.id || d.host;
+  const id = cur?.id || d.ruleOn || d.host;
   return id ? (id.length > 12 ? id.slice(0, 12) + '…' : id) : computer;
 }
 

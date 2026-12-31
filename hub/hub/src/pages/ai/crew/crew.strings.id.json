@@ -1,0 +1,18 @@
+{
+  "kit.model": "Model",
+  "kit.computer": "Komputer",
+  "kit.agent": "Peran",
+  "kit.agentTip": "Peran menentukan apa keahlian agen di chat ini dan alat apa yang boleh dipakainya.",
+  "kit.folder": "Folder",
+  "kit.approvals": "Persetujuan",
+  "kit.all": "Semua opsi",
+  "acc.left": "Sisa {{pct}}%",
+  "acc.week": "Minggu ini",
+  "acc.hours": "5 jam",
+  "acc.leftName": "{{pool}}: sisa {{pct}}%, direset {{when}}",
+  "more.title": "Lanjutkan di folder",
+  "more.none": "Folder tempat Anda melakukan chat tercantum di sini.",
+  "shelf.label": "Di {{computer}}",
+  "shelf.files": "File",
+  "shelf.folder": "Perubahan"
+}

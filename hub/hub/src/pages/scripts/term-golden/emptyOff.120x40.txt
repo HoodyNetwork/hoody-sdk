@@ -10,7 +10,7 @@
  Vault                 │    A script is a small program on one of your
                        │    computers. Write one, or ask the assistant to
 On atlas ▾             │    write it for you.
- Programs              │     + New script
+ Programs & apps       │     + New script
  Schedules             │    [Summarise text with AI] [Check a website and notify me]
 ▌Scripts               │    [A tiny note keeper]
  Logs                  │

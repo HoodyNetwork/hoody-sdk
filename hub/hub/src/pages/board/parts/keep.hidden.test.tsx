@@ -7,7 +7,7 @@ import userEvent from '@testing-library/user-event';
 import { Activity, useState, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PageNavHoldContext, type PageNavHold } from '@kit/nav';
-import { boardFixtureRoute, bootFixtureCore, computerLifecycleRoute, fixtureWorld, reply, answers, type FixtureAnswer } from '@core';
+import { boardFixtureRoute, bootFixtureCore, computerLifecycleRoute, CoreQueryProvider, fixtureWorld, reply, answers, type FixtureAnswer } from '@core';
 import type { BoardComputer } from '../computers';
 import { SESSIONS_PATH } from '../termSessions';
 import { Frame, SLOW_MS, type FrameState } from './Frame';
@@ -285,7 +285,8 @@ describe('kept Board: a Check again that settles while hidden lands on return (t
       ],
     });
     const props = { failed: false, onRetry: vi.fn(), taken: () => [], onPick: vi.fn(), onBack: vi.fn() };
-    const v = render(<Shown on><SshForm computers={[computer]} {...props} /></Shown>);
+    // With no computer at all the form also asks what the account can do next.
+    const v = render(<Shown on><SshForm computers={[computer]} {...props} /></Shown>, { wrapper: CoreQueryProvider });
     await user.type(screen.getByRole('textbox', { name: /Host/ }), 'db.example.com');
     await user.type(screen.getByRole('textbox', { name: /User/ }), 'ops');
     await user.click(screen.getByRole('button', { name: 'Connect' }));

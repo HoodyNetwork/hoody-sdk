@@ -71,8 +71,8 @@ export const allow: PageAllow = {
     'agents/Source.tsx overlay:ai-agent-source-forget': 1, // Scoped to this overlay by its literal overlayId.
     'auto/loops/Edit.tsx overlay:ai-loops-pause': 1,
     'auto/loops/List.tsx': 1,
+    'auto/todos/Thread.tsx': 2, // the lines beside the actions belong to different states of a to-do (what a run does, what a stopped or finished one is); all are counted, never all shown together
     'auto/workflows/Source.tsx': 4, // the Source disclosure and confirm text; sibling conditionals on exclusive conditions count once (the longest)
-    'auto/workflows/Source.tsx overlay:ai-wf-source-reset': 1, // Scoped to this overlay by its literal overlayId.
     'folders/Branches.tsx overlay:ai-folders-worktree-add': 1, // the Add worktree dialog's body and its three fields' help lines, 206 characters (budget 150)
     'folders/Commit.tsx': 1,
     'folders/Repository.tsx': 1,
@@ -94,16 +94,17 @@ export const allow: PageAllow = {
     'agents/AgentsView.tsx': 2, // the agent detail's gaps, and the Tools save bar's FormFooter props and its portal into the page's footer
     'agents/Model.tsx overlay:ai.agent.model': 1, // Dynamic or helper-composed text in this region is opaque to static counting.
     'agents/Overview.tsx': 1, // the Worth a look lines in their own SubSection: at most three sentences, each only when it applies, from an array of conditional spreads the rule cannot read
-    'agents/Tools.tsx': 1, // each tools group is a kit Disclosure, so its tool list's gap is counted in the fold's region
+    'agents/Tools.tsx': 5, // each tools group is a kit Disclosure, so its tool list's gap is counted in the fold's region; the page's own four are a call, a join, a map and a spread the rule cannot measure
     'auto/loops/Edit.tsx overlay:ai-loops-delete': 1,
     'auto/loops/Edit.tsx overlay:ai-loops-extend': 2,
     'auto/loops/Edit.tsx overlay:ai-loops-pause': 1,
     'auto/loops/Edit.tsx overlay:ai-loops-run': 1, // Run now on a loop paused after errors asks first: the same spread of its open state as the other confirms here
     'auto/loops/Edit.tsx overlay:ai-loops-restart': 2, // the Start again confirm body is one joined sentence list, as the end-time confirm (the same kit gap)
-    'auto/todos/Actions.tsx overlay:ai-todos-approve': 1,
+    'auto/todos/Actions.tsx overlay:ai-todos-approve': 2, // 1 -> 2: a stored step's confirm body is one joined sentence list (what the step does, its price, that a yes runs it now), as the loop's Start again (the same kit gap)
     'auto/todos/Actions.tsx overlay:ai-todos-cancel-run': 1,
     'auto/todos/Actions.tsx overlay:ai-todos-run': 1,
-    'auto/todos/Thread.tsx': 4,
+    'auto/todos/List.tsx': 21, // twenty sit in the shared place frame (place/Place.tsx: its tabs, members and state) that the rule cannot read; one is the map over the to-dos that left "Needs you" before what was pressed on them was settled: each says its title and what came of it
+    'auto/todos/Thread.tsx': 8, // maps over a to-do's messages, requests and actions, and properties the rule does not follow; the words in them are the to-do's own, as many as it has
     'auto/workflows/List.tsx': 1,
     'auto/workflows/RunResult.tsx': 1, // the run's named outputs, as many as the workflow names: the only words in the map are the one word "Empty", in the place of an output with nothing to show
     'auto/workflows/Source.tsx': 1, // the TheirsView diff rows
@@ -260,6 +261,7 @@ export const allow: PageAllow = {
     'agents/Source.tsx': 13,
     'agents/Tools.tsx': 4, // the tools fold's own text lines
     'Allowance.tsx': 1, // the phone list's limit name beside its reading (a <span> in the usage-limit row)
+    'auto/todos/Card.tsx': 3, // a card's own lines: its number, what it waits for, and that finished work is there to check; a card is no kit row with a description slot
     'auto/todos/Thread.tsx': 4,
     'auto/workflows/Source.tsx': 17,
     'folders/Repository.tsx': 5,
@@ -291,10 +293,10 @@ export const allow: PageAllow = {
     'auto/workflows/Source.module.css': 15,
     'folders/Repository.module.css': 8,
     'knowledge/memory/Admin.module.css': 2,
-    'new/NewChat.module.css': 21, // the ways-to-start strip's own look (DESIGN-AI-CHAT: three cut-frame starter cards, selected bar and check, the agent picker); the Options and Runs-on rules, the picker footer's hairline (kit PopoverFooter) and the head's emblem (24 -> 21: the page head's own object) are gone
+    'new/NewChat.module.css': 21, // the ways-to-start strip's own look (three cut-frame starter cards, selected bar and check, the agent picker); the Options and Runs-on rules, the picker footer's hairline (kit PopoverFooter) and the head's emblem (24 -> 21: the page head's own object) are gone
     'parts/Conversation.module.css': 1,
     'parts/Pane.module.css': 10,
-    'parts/parts.module.css': 5,
+    'parts/parts.module.css': 4,
     'settings/rules/Trust.module.css': 1,
   },
   'ui.rawControl': {

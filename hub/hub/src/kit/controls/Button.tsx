@@ -17,6 +17,7 @@ import {
 import { useRouter as useAriaRouter } from 'react-aria/private/utils/openLink';
 import { openTab } from '../../core/host-env';
 import { allowNextNavigation } from '../overlays/shared';
+import { TipParts } from '../overlays/TipParts';
 import { Icon, PxIcon, type IconName, type PxIconName } from '../icons';
 import { chipGlyph } from './chipGlyph';
 import { useKeyshortcuts } from '../keyshortcuts';
@@ -93,12 +94,9 @@ interface ButtonBaseProps extends Omit<AriaButtonProps, 'children' | 'className'
    * `literal` rule asks for it on data labels.
    */
   literal?: boolean;
-  /**
-   * The label is data that may be cut (a realm name in a narrow tile head): the button may get narrower than its words,
-   * down to its parent's width, and the label ends in an ellipsis. The touch floor stays (`data-shrink`).
-   */
+  /** Let the button narrow beside other controls. The label stays on one line with an ellipsis unless `wrap` is set. */
   shrink?: boolean;
-  /** The words may take more than one line and the plate grows with them (a suggestion written out). The caller gives the width. */
+  /** Allow the plate to grow with the words even when `shrink` is set. */
   wrap?: boolean;
   /**
    * The tooltip is the button's own accessible name (`aria-label`), so a page adds no tooltip text (for example
@@ -296,6 +294,9 @@ export function useReasonTip<T extends HTMLElement>(
   return { ref, el, open, setOpen };
 }
 
+/** The words of a control without the key or the count beside them. A control that marks no label is its label. */
+const labelOf = (el: Element | null) => (el?.querySelector('[data-btn-label], [data-tp-label]') ?? el)?.textContent?.trim();
+
 /**
  * The tooltip and description of a soft-disabled Button, LinkButton or TextButton, beside the control. The description is a
  * hidden sibling, never inside the control, or it would join the control's name. (IconButton has its own: its name is
@@ -315,8 +316,8 @@ export function ReasonTip({ reason, shown, id, open, setOpen, trigger, placement
       {/* Its own state and trigger, in place of those of a Tooltip the caller wraps the control in. */}
       <TooltipTriggerStateContext.Provider value={state}>
         <TooltipContext.Provider value={{ triggerRef: trigger }}>
-          <AriaTooltip placement={placement} offset={6} className={s.tooltip}>
-            {reason}
+          <AriaTooltip placement={placement} offset={11} className={s.tooltip} data-tp-card="">
+            <TipParts sign="lock" title={open ? labelOf(trigger.current) : undefined}>{reason}</TipParts>
           </AriaTooltip>
         </TooltipContext.Provider>
       </TooltipTriggerStateContext.Provider>
@@ -412,7 +413,7 @@ export function Button({
         <TooltipTrigger delay={TOOLTIP_DELAY_MS} closeDelay={0} isOpen={!!tipName && tip.open} onOpenChange={tip.setOpen}>
           {el}
           {tipName && (
-            <AriaTooltip placement="bottom" offset={6} className={s.tooltip}>
+            <AriaTooltip placement="bottom" offset={8} className={s.tooltip}>
               {tipName}
               {tipKeys && <Kbd>{tipKeys}</Kbd>}
             </AriaTooltip>
@@ -439,12 +440,9 @@ interface LinkButtonBaseProps extends Omit<AriaLinkProps, 'children' | 'classNam
    * `literal` rule asks for it on data labels.
    */
   literal?: boolean;
-  /**
-   * The label is data that may be cut (a realm name in a narrow tile head): the button may get narrower than its words,
-   * down to its parent's width, and the label ends in an ellipsis. The touch floor stays (`data-shrink`).
-   */
+  /** Let the button narrow beside other controls. The label stays on one line with an ellipsis unless `wrap` is set. */
   shrink?: boolean;
-  /** The words may take more than one line and the plate grows with them, as a Button's `wrap`. The caller gives the width. */
+  /** Allow the plate to grow with the words even when `shrink` is set. */
   wrap?: boolean;
   /** Why a disabled link cannot go anywhere (only read with `isDisabled`): it stays focusable, never navigates, and says why. */
   disabledReason?: string;
@@ -612,6 +610,17 @@ function useTooltipEscape() {
   return { open, setOpen, ref };
 }
 
+/** The last key pressed anywhere, until the pointer is used. */
+let lastKey = '';
+if (typeof window !== 'undefined') {
+  window.addEventListener('keydown', (e) => { lastKey = e.key; }, true);
+  for (const type of ['pointerdown', 'pointermove'] as const) window.addEventListener(type, () => { lastKey = ''; }, { capture: true, passive: true });
+}
+/** Focus that comes back from a closed menu or window: nobody went to this button, so its label would only cover what is beside
+ *  it, also where the pointer still rests. Once the pointer moves, or by Tab or an arrow, it shows. A button that is off always
+ *  says why, however the focus came. */
+export const cameBack = (): boolean => lastKey === 'Escape' || lastKey === 'Enter' || lastKey === ' ';
+
 /** Run an action from an icon with an accessible label. */
 export function IconButton({
   icon,
@@ -651,7 +660,7 @@ export function IconButton({
   const soft = softDisabled(description, isDisabled, busy);
   const { ref } = useSoftDisabled(soft, busy, isDisabled, keysRef, tip.setOpen, { aria: rest['aria-disabled'] });
   return (
-    <TooltipTrigger delay={TOOLTIP_DELAY_MS} closeDelay={0} isOpen={tip.open} onOpenChange={tip.setOpen}>
+    <TooltipTrigger delay={TOOLTIP_DELAY_MS} closeDelay={0} isOpen={tip.open} onOpenChange={(open) => { if (!open || isDisabled || !cameBack()) tip.setOpen(open); }}>
       <AriaButton
         {...rest}
         onKeyDown={passKeys(rest.onKeyDown)}
@@ -670,7 +679,7 @@ export function IconButton({
         {busy ? <ButtonSpinner /> : <Icon name={icon} />}
         {description && <span id={descId} className={s.srOnly}>{description}</span>}
       </AriaButton>
-      <AriaTooltip placement={tooltipPlacement} offset={6} className={s.tooltip}>
+      <AriaTooltip placement={tooltipPlacement} offset={description && tooltip === undefined ? 11 : 8} className={s.tooltip} data-tp-card={description && tooltip === undefined ? '' : undefined}>
         {tooltip !== undefined ? (
           // The body, then the reason under it in reading order (a column, not beside it in the tooltip's row).
           <span className={s.tipStack}>
@@ -678,7 +687,7 @@ export function IconButton({
             {description && <span>{description}</span>}
           </span>
         ) : description ? (
-          `${label}. ${description}`
+          <TipParts sign={isDisabled ? 'lock' : undefined} title={label}>{description}</TipParts>
         ) : (
           label
         )}

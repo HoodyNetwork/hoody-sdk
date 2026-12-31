@@ -22,7 +22,7 @@ function List({ rowTop, line, open = 'c|r/s-1' }: { rowTop: number; line: boolea
       >
         <div
           data-row-id="c|r/s-1"
-          aria-selected="true"
+          aria-current="true"
           ref={(row) => { if (row) row.getBoundingClientRect = () => ({ bottom: 100 + rowTop + ROW - (row.parentElement?.scrollTop ?? 0) }) as DOMRect; }}
         />
       </div>

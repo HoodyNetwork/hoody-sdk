@@ -10,8 +10,9 @@ import {
 import { chatListRoutes, resetChatListsForTests } from './chat-lists';
 import { bump, setTarget, snapshot, startLoggingOut } from './ctx';
 import { bootFixtureCore } from './fixture-boot';
+import { versionRoute } from './kit-io';
 import { queryClient, useCore } from './query';
-import { switchTo } from './realm';
+import { noteComputerRealms, switchTo } from './realm';
 import { answers, reply, type FixtureRequest, type FixtureRule } from './transport';
 import { fixtureWorld } from './world';
 
@@ -217,13 +218,58 @@ describe('useChatAttention: hidden reads, case by case', () => {
     observe([reply(chatListRoutes.gates, () => { realms.push(snapshot().realm); return answers.ok({ items: [], meta: { total: 0 } }); })]);
     await flush();
     expect(realms.length).toBe(1);
+    // A switch keeps the computer shown only where its last read row holds the new realm too: this one is in both.
+    noteComputerRealms([{ id: snapshot().target!.container.id, realm_ids: [PERSONAL, ACME] }]);
     await hide(true);
     await act(async () => { await switchTo(ACME); });
+    // The computer shown was one of the realm left: none is shown until one of the new realm is chosen (realm.ts), as its list does.
+    expect(snapshot().target).toBeNull();
+    const there = fixtureWorld.computers.find((c) => c.realm_ids.includes(ACME))!;
+    await act(async () => { setTarget({ project: { id: there.project_id }, container: { id: there.id, server_name: there.server_name } }); });
     await flush();
     expect(realms.length, 'no read after a realm switch while hidden').toBe(1);
     await hide(false);
     expect(realms.length).toBe(2);
     expect(realms[1]).toBe(ACME);
+  });
+
+  it('with chat_card_status, reads saved approvals by last activity without a note and counts each chat once', async () => {
+    const sent: FixtureRequest[] = [];
+    const row = (id: string, card_status: string) => ({ id, realm: PERSONAL, first_message: id, state: 'idle', card_status });
+    observe([
+      reply(versionRoute, answers.ok({ capabilities: [{ name: 'chat_card_status', supported: true, available: true }] })),
+      reply(chatListRoutes.gates, answers.ok({ items: [gate('both', PERSONAL)], meta: { total: 1 } })),
+      reply(chatListRoutes.sessions, (r) => {
+        sent.push(r);
+        return answers.ok({ items: [row('both', 'waiting'), row('saved', 'waiting'), row('late', 'not_decided'), row('unknown', 'other')] });
+      }),
+    ]);
+    await flush();
+    expect(sent.map((r) => r.query.order)).toEqual(['last_active']);
+    expect(attentionGates()?.gates.map((g) => g.sid)).toEqual(['both', 'saved']);
+  });
+
+  it.each([
+    { capabilities: [] },
+    { capabilities: [{ name: 'chat_card_status', supported: false, available: true }] },
+    { capabilities: [{ name: 'chat_card_status', supported: true, available: false }] },
+  ])('without chat_card_status ($capabilities), only notes trigger reads and saved cards do not count', async ({ capabilities }) => {
+    let n = 0;
+    observe([
+      reply(versionRoute, answers.ok({ capabilities })),
+      reply(chatListRoutes.gates, answers.ok({ items: [] })),
+      reply(chatListRoutes.sessions, () => {
+        n++;
+        return answers.ok({ items: [{ id: 'saved', realm: PERSONAL, first_message: 'Notes', state: 'idle', card_status: 'waiting' }] });
+      }),
+    ]);
+    await flush();
+    expect(n).toBe(0);
+    expect(attentionGates()?.gates).toEqual([]);
+    await act(async () => { noteLeftRunning(snapshot().account!, { computer: fixtureWorld.current.id, realm: PERSONAL, sid: 'saved' }); });
+    await flush();
+    expect(n).toBe(1);
+    expect(attentionGates()?.gates).toEqual([]);
   });
 
   it('the sessions read for noted chats: none while hidden, even after a generation bump; showing reads once', async () => {

@@ -131,7 +131,8 @@ describe('Get a computer: no project in the realm', () => {
     setMode('real');
     await renderPage(page, { path: '/computers' });
     const d = await openCreate();
-    expect(go(d)).not.toHaveAttribute('aria-disabled', 'true');
+    // The button is ready once the servers were read for this opening.
+    await waitFor(() => expect(go(d)).not.toHaveAttribute('aria-disabled', 'true'), { timeout: 8000 });
     await answer('empty');
     await waitFor(() => expect(within(d).getByRole('alert')).toHaveTextContent(strings['create.emptyRealm']));
     expect(go(d)).toHaveAttribute('aria-disabled', 'true');
@@ -149,7 +150,7 @@ describe('Get a computer: the project sent is the one shown', () => {
     await renderPage(page, { path: '/computers' });
     const d = await openCreate();
     await userEvent.click(projectButton(d));
-    await userEvent.click(await screen.findByRole('radio', { name: /^Gamma/ }));
+    await userEvent.click(await screen.findByRole('option', { name: /^Gamma/ }));
     await answer('ab');
     await waitFor(() => expect(within(d).getByText(strings['create.error.projectGone'])).toBeInTheDocument());
     expect(go(d)).toHaveAttribute('aria-disabled', 'true');
@@ -157,7 +158,7 @@ describe('Get a computer: the project sent is the one shown', () => {
     await settle();
     expect(rec.calls).toEqual([]);
     await userEvent.click(projectButton(d));
-    await userEvent.click(await screen.findByRole('radio', { name: /^Beta/ }));
+    await userEvent.click(await screen.findByRole('option', { name: /^Beta/ }));
     expect(go(d)).not.toHaveAttribute('aria-disabled', 'true');
     await userEvent.click(go(d));
     await vi.waitFor(() => expect(rec.calls).toHaveLength(1));

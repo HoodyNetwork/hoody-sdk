@@ -3,38 +3,38 @@
  Computers             │
  Files                 │
  Bots                  │
- Email               3 │         What should we do?
+ Email               3 │  What should we do?
  Domains               │  Give an agent a task on atlas, or just chat with a model. To use another
  Board                 │  computer, pick it in the top bar.
  Demo                  │  ■ Personal · ✓ atlas (Running) · SG Swift Otter
  Vault                 │
                        │
-On atlas ▾             │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
- Programs              │  │ Ask anything, or describe a task…                                                         │
- Schedules             │  └───────────────────────────────────────────────────────────────────────────────────────────┘
- Scripts               │  [+ Attach a file]  [/ Commands]  [General] [Hoody Free ▂▄___] [! Options]            [Send ↵]
- Logs                  │                ┌─ Choose an agent ────────────────────────────────────────────────────────────┐
- Tunnels               │  ┌─────────────│                                                                              │
- Notes                 │  │             │   On atlas. New chats remember your choice. Agents run by Hoody are          │
-▌AI    Waiting for you │  │   ✓         │   hidden.                                                                    │
- VMs                   │  │   Work on th│                                                                              │
+On atlas ▾             │  ! This chat tries to start with Allow everything on
+ Programs & apps       │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
+ Schedules             │  │ Ask anything, or describe a task…                                                         │
+ Scripts               │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+ Logs                  │  [+ Attach a file]  [/ Commands]  [General] [Hoody Free ▂▄___] [! Options]            [Send ↵]
+ Tunnels               │                ┌─ Choose an agent ────────────────────────────────────────────────────────────┐
+ Notes                 │  ┌─────────────│                                                                              │
+▌AI    Waiting for you │  │             │   On atlas. New chats remember your choice. Agents run by Hoody are          │
+ VMs                   │  │   ✓         │   hidden.                                                                    │
+                       │  │   Work on th│                                                                              │
                        │  │   Give the a│   Manage agents                                                              │
                        │  │   on atlas. │                                                                              │
                        │  │             │ / Search agents        Filters ▾                       3 agents  [↻ Refresh] │
                        │  │             │                                                                              │
                        │  │             │ ▾ Start here · 1                                                             │
-                       │  └─────────────│   (•)   Work on this computer                                                │
-Account                │  ┌─────────────│         Default · Current · Can act · The everyday working agent             │
- Plans & Billing       │  │             │                                                                              │
- Referrals             │  │   Do it ever│ ▾ Built in · 1                                                               │
- Keys and tokens       │  │   Ask your a│   ( )   reviewer                                                             │
- API                   │  │   if one fai│         Can act · Reviews a change before it ships                           │
- Notifications      26 │  │   Ask the ag│                                                                              │
- Account               │  │             │ ▾ Yours · 1                                                                  │
-                       │  └─────────────│   ( )   shop-support                                                         │
- + Rent servers        │                │         Chat only · Answers shop questions                                   │
- Guide                 │                │ ──────────────────────────────────────────────────────────────────────────── │
- Support             2 │                │ In use for this chat now.                               [Cancel]  Use agent  │
-                       │                └──────────────────────────────────────────────────────────────────────────────┘
-hub.example.test       │
- Page shortcuts paused
+Account                │  └─────────────│   (•)   Work on this computer                                                │
+ Plans & Billing       │  ┌─────────────│         Default · Current · Can act · The everyday working agent             │
+ Referrals             │  │             │                                                                              │
+ Keys and tokens       │  │   Do it ever│ ▾ Built in · 1                                                               │
+ API                   │  │   Ask your a│   ( )   reviewer                                                             │
+ Notifications      26 │  │   if one fai│         Can act · Reviews a change before it ships                           │
+ Account               │  │   Ask the ag│                                                                              │
+                       │  │             │ ▾ Yours · 1                                                                  │
+ + Rent servers        │  └─────────────│   ( )   my-app-support                                                       │
+ Guide                 │                │         Chat only · Answers my-app questions                                 │
+ Support             2 │                │ ──────────────────────────────────────────────────────────────────────────── │
+                       │                │ New agent                                                                    │
+hub.example.test       │                │ In use for this chat now.                               [Cancel]  Use agent  │
+ Page shortcuts paused                  └──────────────────────────────────────────────────────────────────────────────┘

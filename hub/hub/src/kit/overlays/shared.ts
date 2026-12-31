@@ -4,7 +4,7 @@
 // dirty-drawer navigation guard; and the keyboard reach of a body that scrolls (Drawer, Dialog). Dialog, Drawer, Sheet
 // (a Popover's phone sheet included) and the menu tray join the stack, return focus and close on a context end.
 import { useRouter } from '@tanstack/react-router';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { onBump } from '@core';
 import { useHiddenNow } from '../navhold';
 import { useMedia } from '../media';
@@ -14,6 +14,8 @@ export { afterFrames, pageTitle, useFocusReturn, useScrollReach } from './shared
 
 /** Overlays switch to their phone form below a 600 px viewport. */
 export const PHONE_QUERY = '(width < 600px)';
+
+export { POPOVER_OFFSET } from './placement';
 
 /** Choose the compact overlay layout for narrow displays. */
 export function useIsPhone(): boolean {
@@ -32,6 +34,34 @@ const open: Record<OverlayKind, number> = { drawer: 0, over: 0, dialog: 0, sheet
 /** How many overlays of a kind are open now (tests and the dev warning read it). */
 export function openCount(kind: OverlayKind): number {
   return open[kind];
+}
+
+/**
+ * Whether this overlay opened while a Dialog was open: it is drawn on the Dialog's layer then, above it because it is mounted
+ * later. Judged once as it opens. A Dialog that opens in the same commit registers itself in an effect, after this render, so
+ * the count is read again once that commit's effects have all run. A Dialog opened later is drawn above and changes nothing.
+ * `together` false: a Dialog of the same commit is this overlay's own question and stays above it (a Drawer restored with one open).
+ */
+export function useOpenedOverDialog(isOpen: boolean, together = true): boolean {
+  const openedOver = useRef(false);
+  const was = useRef(false);
+  if (isOpen && !was.current) openedOver.current = openCount('dialog') > 0;
+  was.current = isOpen;
+  const [foundLate, setFoundLate] = useState(false);
+  useEffect(() => {
+    if (!isOpen) {
+      setFoundLate(false);
+      return;
+    }
+    let alive = true;
+    queueMicrotask(() => {
+      if (alive && openCount('dialog') > 0) setFoundLate(true);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [isOpen]);
+  return openedOver.current || (together && foundLate);
 }
 
 const STACK_HINT: Record<OverlayKind, string> = {

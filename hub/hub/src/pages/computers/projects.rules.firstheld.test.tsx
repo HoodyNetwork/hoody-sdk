@@ -11,6 +11,7 @@ import { act, render, renderPage, screen, userEvent, within } from '@app/testing
 import { type ProjectRulesWrite, useSetProjectRules } from './data';
 import { projectPutNext, resetAccess } from './fixtures';
 import page from './page';
+import { openPerms } from './projects.testing';
 import strings from './strings.en.json';
 
 const first = fixtureWorld.projects[0]!;
@@ -28,10 +29,7 @@ beforeEach(() => resetAccess());
 describe('Projects: the first render of a held write', () => {
   it("the tab's own 412 is gone in the same commit that first shows another tab's held write", { timeout: 90000 }, async () => {
     await renderPage(page, { path: '/computers/projects', state: 'rulesChangeStale' });
-    const row = (await screen.findByText(first.name, { selector: 'strong' }, SLOW)).closest('[data-row-id]') as HTMLElement;
-    await userEvent.click(within(row).getByRole('button', { name: 'Row actions' }));
-    await userEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: new RegExp(strings['pp.open']) }));
-    const d = await screen.findByRole('dialog', { name: fill('pp.title', { name: first.name }) }, SLOW);
+    const d = await openPerms(first.name);
     await userEvent.click(within(d).getByRole('tab', { name: strings['pp.tab.rules'] }));
     await userEvent.click(within(await within(d).findByRole('radiogroup', { name: strings['pp.rules.choice'] }, SLOW)).getByRole('radio', { name: new RegExp(strings['pp.rules.c.private']) }));
     await userEvent.click(within(d).getByRole('button', { name: strings['pp.rules.save'] }));

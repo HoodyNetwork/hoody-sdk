@@ -1,6 +1,6 @@
 {
   "up.inviteOptional": "Einladungscodes gelten für den Tarif Free, sofern du berechtigt bist. Kostenpflichtige Tarife brauchen keinen.",
-  "doc.title": "{{title}} | Hoody",
+  "doc.title": "{{title}} · Hoody",
   "choice.other": "Diese Seite verwendet nicht den integrierten Hoody-Server. Sie meldet dich bei {{host}} an.",
   "choice.useDefault": "Integrierten Server verwenden",
   "choice.refused": "Dieser Link verweist auf einen Server, den diese Seite nicht verwendet. Die Seite meldet dich bei {{site}} an.",
@@ -88,7 +88,7 @@
   "key.promise.here": "Nur hier eingefügt",
   "key.promise.send": "Nur an Hoody gesendet",
   "key.realm": "Realm-ID",
-  "key.realmDescription": "Die 24 Zeichen lange ID des Realms (einer Gruppe von Computern), für das dieser Schlüssel gilt.",
+  "key.realmDescription": "Die 24 Zeichen lange ID des Realms, für das dieser Schlüssel gilt.",
   "key.check": "Schlüssel prüfen",
   "key.pick.multi": "Dieser Schlüssel öffnet {{n}} Realms. Wähle eines aus.",
   "key.pick.place": "Realm {{i}}",
@@ -211,7 +211,7 @@
   "up.resent": "E-Mail erneut angefordert. Es kann ein paar Minuten dauern, bis sie ankommt.",
   "up.err.passwordRule": "Das Passwort muss mindestens 12 Zeichen und höchstens 72 UTF-8-Bytes lang sein und Zeichen aus 3 von 4 Zeichenklassen enthalten.",
   "up.err.invalid": "Hoody hat diese Angaben nicht akzeptiert. Prüfe die Adresse und das Passwort und versuche es erneut.",
-  "up.err.domain": "Hoody akzeptiert keine Adressen dieses E-Mail-Anbieters. Verwende eine andere Adresse.",
+  "up.err.domain": "Registriere dich mit einer dauerhaften E-Mail-Adresse. Temporäre Adressen, Weiterleitungsdienste und automatisierte Postfächer werden nicht akzeptiert.",
   "up.err.paused": "Du kannst vorerst kein neues Hoody-Konto erstellen. Versuche es später erneut oder schreib an access@hoody.com, wenn du Zugang möchtest.",
   "up.err.challenge": "Prüfung abgelaufen. Versuche es erneut.",
   "up.err.unavailable": "Hoody konnte das Konto gerade nicht erstellen. Versuche es in Kürze erneut."

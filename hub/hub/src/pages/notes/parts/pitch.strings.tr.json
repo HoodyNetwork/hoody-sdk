@@ -1,0 +1,17 @@
+{
+  "title": "Ajanlarınızla paylaştığınız notlar",
+  "why": "Buraya bir not yazın; bilgisayarınızdaki bir ajan onu okuyup ekleme yapabilir.",
+  "list": "Üç not",
+  "one": "Sürüm 2 planı",
+  "one.line": "Bir ajan açık noktaları ekledi",
+  "two": "Nasıl dağıtım yapıyoruz",
+  "two.line": "Ajanlarınız başlamadan önce okur",
+  "three": "Fikirler",
+  "three.line": "Sizin yazdığınız",
+  "point.search": "Tüm projelerde arama",
+  "point.import": "GitHub’dan içe aktarma",
+  "point.docs": "Belgeleri yazma",
+  "added": "Bir ajan ekledi",
+  "point.large": "İçe aktarmayı büyük dosyalarla deneme",
+  "point.errors": "İçe aktarma başarısız olunca ne yapılacağını yazma"
+}

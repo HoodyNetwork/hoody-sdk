@@ -12,6 +12,8 @@ const RANK = (f: Need): number => (f.state === 'running' ? 0 : f.state === 'new'
 
 /** Stands in the place of a Feed's id while a new one is begun and not made yet. The agent gives no such id. */
 export const NEW = 'new';
+/** Stands in the same place for the example of a card: beside a Bot it is shown without reading anything. */
+export const EXAMPLE = 'example';
 
 /** `earlier`: the cards of this visit; the others are views of the Feed itself. */
 export type FeedSheet = 'earlier' | 'map' | 'made' | 'learned' | 'improve' | 'settings';
@@ -24,6 +26,8 @@ export const links = {
   begin: '/feed?begin=1',
   /** The same for one Bot: it is in the new Feed from the start. */
   beginWith: (bot: string) => `/feed?begin=1&bot=${encodeURIComponent(bot)}`,
+  /** What a Feed looks like, for whoever has none yet. */
+  example: '/feed?example=1',
   sheet: (feed: string, sheet: FeedSheet) => `/feed?feed=${encodeURIComponent(feed)}&sheet=${sheet}`,
   /** Only the card, without the Hub around it. Opening it changes nothing and starts nothing. */
   card: (feed: string) => `/feed?view=card&feed=${encodeURIComponent(feed)}`,

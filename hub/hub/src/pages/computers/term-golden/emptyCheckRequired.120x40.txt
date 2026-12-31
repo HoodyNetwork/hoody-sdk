@@ -10,7 +10,7 @@
  Vault                 │  [↻ Check again]
                        │
 On this computer       │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
- Programs              │  │ ⇗ The free-server check runs in a web browser. When it's done, press Check again.         │
+ Programs & apps       │  │ ⇗ The free-server check runs in a web browser. When it's done, press Check again.         │
  Schedules             │  │ Open the free-server check on the web:                                                    │
  Scripts               │  │ https://hub.example.test/auth/home?realm=f1f1…f1f1#/home?setup=1                          │
  Logs                  │  │ [c Copy link] [r QR code]                                                                 │

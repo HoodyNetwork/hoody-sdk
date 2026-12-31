@@ -9,6 +9,7 @@ import { interpolate } from '@kit';
 import { sshKeySends } from './fixtures';
 import { routes } from './routes';
 import page from './page';
+import { openKeyWindow } from './ssh.testing';
 import strings from './strings.en.json';
 
 // The kit's untouched-form line (kit/forms/forms.strings.en.json form.noChanges).
@@ -21,17 +22,16 @@ beforeEach(() => {
 
 async function openSsh(name: string, sel: string, opts: Record<string, unknown> = {}) {
   await renderPage(page, { path: `/computers?sel=${sel}&tab=connect`, ...opts });
-  await userEvent.click(await screen.findByRole('button', { name: /^(Replace key|Add a key)$/ }, { timeout: 8000 }));
-  return screen.findByRole('dialog', { name: interpolate(strings['sshd.title'], { name }) });
+  return openKeyWindow(name);
 }
 
 describe('computers: removing an SSH key', () => {
   it('Remove key asks first, then sends null (never an empty string), and the removal goes through', async () => {
     const d = await openSsh('atlas', 'atlas.00a1');
-    await userEvent.click(within(d).getByRole('button', { name: strings['sshd.remove'] }));
+    await userEvent.click(within(d).getByRole('button', { name: strings['sshd.turnOff'] }));
     // A question in its own dialog, not a mode of the drawer: nothing is sent until it is confirmed.
     const ask = await screen.findByRole('alertdialog', { name: strings['sshd.removeTitle'] });
-    expect(within(ask).getByText(interpolate(strings['sshd.removeBody'], { name: 'atlas' }))).toBeInTheDocument();
+    expect(within(ask).getByText(interpolate(strings['sshd.turnOffBody'], { name: 'atlas' }))).toBeInTheDocument();
     expect(sshKeySends).toHaveLength(0);
     await userEvent.click(within(ask).getByRole('button', { name: strings['sshd.removeGo'] }));
     await waitFor(() => expect(sshKeySends).toHaveLength(1));
@@ -50,7 +50,7 @@ describe('computers: removing an SSH key', () => {
 
   it('Cancel in the question sends nothing and keeps the drawer', async () => {
     const d = await openSsh('atlas', 'atlas.00a1');
-    await userEvent.click(within(d).getByRole('button', { name: strings['sshd.remove'] }));
+    await userEvent.click(within(d).getByRole('button', { name: strings['sshd.turnOff'] }));
     const ask = await screen.findByRole('alertdialog', { name: strings['sshd.removeTitle'] });
     await userEvent.click(within(ask).getByRole('button', { name: /^Cancel$/i }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
@@ -58,12 +58,14 @@ describe('computers: removing an SSH key', () => {
     expect(screen.getByRole('dialog', { name: interpolate(strings['sshd.title'], { name: 'atlas' }) })).toBeInTheDocument();
   });
 
-  it('the untouched form says why the save is off, and the current key shows its type and comment', async () => {
+  it('the untouched form finds no fault with its empty field, and the current key shows its name', async () => {
     const d = await openSsh('atlas', 'atlas.00a1');
     const save = within(d).getByRole('button', { name: /^(Replace key|Save key)$/ });
-    expect(save).toHaveAttribute('aria-disabled', 'true');
-    expect(save).toHaveAccessibleDescription(strings['sshd.needKey']);
-    expect(within(d).getByText(strings['sshd.currentLabel'], { selector: 'dt, dt *' })).toBeInTheDocument();
+    expect(save).toBeDisabled();
+    expect(within(d).queryByText(strings['sshd.needKey'])).toBeNull();
+    expect(within(d).queryByText(NO_CHANGES)).toBeNull();
+    expect(within(d).getByText('ada@laptop')).toBeInTheDocument();
+    expect(within(d).getByText(interpolate(strings['sshd.whenChange'], { name: 'atlas' }))).toBeInTheDocument();
   });
 });
 
@@ -71,7 +73,7 @@ describe('computers: removing an SSH key', () => {
 describe('computers: the SSH drawer while a change is out', () => {
   const footer = (d: HTMLElement) => d.querySelector('footer')?.textContent ?? '';
   async function confirmRemove(d: HTMLElement) {
-    await userEvent.click(within(d).getByRole('button', { name: strings['sshd.remove'] }));
+    await userEvent.click(within(d).getByRole('button', { name: strings['sshd.turnOff'] }));
     const ask = await screen.findByRole('alertdialog', { name: strings['sshd.removeTitle'] });
     await userEvent.click(within(ask).getByRole('button', { name: strings['sshd.removeGo'] }));
     await waitFor(() => expect(sshKeySends).toHaveLength(1));

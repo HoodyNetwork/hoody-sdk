@@ -69,6 +69,93 @@ describe('New workflow: Approve automatically stays Off for this start only', ()
     expect(seq(t.agent, sid)[0]).toBe('yolo:false');
     expect(seq(t.agent, sid)).not.toContain('yolo:true');
   });
+  it('a start that asks every time: no switch is ever sent, its approvals are read, and the next ordinary start is On again', async () => {
+    const t = await setup();
+    t.eng.queueStart('Clean up', () => undefined, { agent: 'general', strict: true });
+    await t.flush();
+    const sid = t.eng.record!.s!;
+    expect(seq(t.agent, sid)[0]).toBe('turn');
+    expect(seq(t.agent, sid).filter((x) => x.startsWith('yolo'))).toEqual([]);
+    expect(t.agent.log.some((x) => x[0] === 'approval' && x[1][0] === sid)).toBe(true);
+    expect(t.eng.getSnapshot().auto.err).toBe('');
+    start(t.eng, 'Back up my files daily');
+    await t.flush();
+    expect(seq(t.agent, t.eng.record!.s!)[0]).toBe('yolo:true');
+  });
+  it('a start that asks every time and wants Off besides: Off is put first, as for every chat', async () => {
+    const t = await setup();
+    t.eng.queueStart('Clean up', () => undefined, { agent: 'general', strict: true }, true);
+    await t.flush();
+    expect(seq(t.agent, t.eng.record!.s!).slice(0, 2)).toEqual(['yolo:false', 'turn']);
+  });
+  it.each(['approval_policy_active', 'approval_policy_locked'])('a start that asks every time goes ahead when Off is refused with %s', async (code) => {
+    const t = await setup();
+    failOnce(t.agent, 'yolo', { status: 409, code });
+    const told: StartOutcome[] = [];
+    t.eng.queueStart('Clean up', (o) => told.push(o), { agent: 'general', strict: true }, true);
+    await t.flush();
+    const sid = t.eng.record!.s!;
+    expect(seq(t.agent, sid)).toEqual(['yolo:false', 'turn']);
+    expect(told).not.toContain('notSent');
+    expect(t.agent.log.some((x) => x[0] === 'approval' && x[1][0] === sid)).toBe(true);
+    expect(t.eng.getSnapshot().auto.err).toBe('');
+  });
+  it('any other refusal of Off still stops a start that asks every time', async () => {
+    const t = await setup();
+    failOnce(t.agent, 'yolo', { status: 409, code: 'conflict' });
+    t.eng.queueStart('Clean up', () => undefined, { agent: 'general', strict: true }, true);
+    await t.flush();
+    expect(seq(t.agent, t.eng.record!.s!)).not.toContain('turn');
+  });
+  it.each([
+    ['is read as Off: it goes', 'always', false, true],
+    ['is read as On, asking only when needed, and Off is refused as locked: it stops', 'default', false, false],
+    ['cannot be read, and Off is refused as locked: it stops', 'always', true, false],
+  ] as const)('sent again to a chat that %s', async (_n, mode, unread, goes) => {
+    const t = await setup();
+    const a = t.agent as any;
+    a.o.approvalMode = 'always';
+    let code = 'conflict';
+    a.yolo = (sid: string, on: boolean) => { a.log.push(['yolo', [sid, on]]); return Promise.reject({ status: 409, code }); };
+    t.eng.queueStart('Clean up', () => undefined, { agent: 'general', strict: true }, true);
+    await t.flush();
+    const sid = t.eng.record!.s!;
+    const row = () => Object.values(t.eng.getSnapshot().conv.users)[0]!;
+    expect(row()).toMatchObject({ state: 'notSent', reason: 'ask.autoOffFailed' });
+    a.o.approvalMode = mode;
+    a.ss.get(sid).yolo = !goes;
+    if (unread) a.approval = () => Promise.reject({ status: 500, code: 'internal' });
+    code = 'approval_policy_locked';
+    t.eng.resend(row().id);
+    await t.flush();
+    // Read as Off: it goes. Otherwise Off is asked for again, and its refusal is what decides.
+    expect(seq(t.agent, sid)).toEqual(['yolo:false', goes ? 'turn' : 'yolo:false']);
+    if (!goes) expect(row()).toMatchObject({ state: 'notSent', reason: 'ask.autoOffFailed' });
+  });
+  it('a start that asks every time whose create was answered only to Check status: Off refused as locked stops it', async () => {
+    const t = await setup();
+    const a = t.agent as any, real = a.create.bind(a);
+    // The chat is made, its answer is lost.
+    a.create = (...x: unknown[]) => { a.create = real; return real(...x).then(() => Promise.reject({ status: 0, code: 'network' })); };
+    a.yolo = (sid: string, on: boolean) => { a.log.push(['yolo', [sid, on]]); return Promise.reject({ status: 409, code: 'approval_policy_locked' }); };
+    t.eng.queueStart('Clean up', () => undefined, { agent: 'general', strict: true }, true);
+    await t.flush();
+    const row = () => Object.values(t.eng.getSnapshot().conv.users)[0]!;
+    expect(row().state).toBe('unknown');
+    t.eng.check(row().id);
+    await t.flush();
+    const sid = t.eng.record!.s!;
+    expect(sid).toBeTruthy();
+    expect(seq(t.agent, sid)).toEqual(['yolo:false']);
+    expect(row()).toMatchObject({ state: 'unknown', reason: 'ask.autoOffUnchecked' });
+  });
+  it.each(['approval_policy_active', 'approval_policy_locked'])('an ordinary start still stops when Off is refused with %s', async (code) => {
+    const t = await setup();
+    failOnce(t.agent, 'yolo', { status: 409, code });
+    start(t.eng, 'Make a workflow', true);
+    await t.flush();
+    expect(seq(t.agent, t.eng.record!.s!)).not.toContain('turn');
+  });
   it('the next ordinary start on the same engine is On again', async () => {
     const t = await setup();
     start(t.eng, 'Make a workflow', true);

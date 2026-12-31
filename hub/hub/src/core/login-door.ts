@@ -10,7 +10,8 @@
 //     also while the Hub loads and no list came yet, where this browser remembers that the computer had no rules. What it
 //     does not know, waits for the list, which is on its way then.
 //   - The address is read first, with the login the Hub keeps for it: a wrong one is never handed over, and 'asks' says
-//     that the Hub has none that opens it (a frame then shows Sign in: kit states/ProgramDoor.tsx).
+//     that the Hub has none that opens it (a frame then shows Sign in: kit states/ProgramDoor.tsx). 'shut' says that the access
+//     rules let this Hub in with no login at all: noted for shut-out.ts, and the frame's place says why.
 //   - An address alone proves nothing: a project's login goes only to a computer the Hub knows to be in that project (its
 //     row, or a program of it that this login opened before), and nothing goes where a row names another project.
 //   - A program's page calls other programs of its computer (SIBLINGS): each is an address of its own to a browser, so each
@@ -71,10 +72,13 @@ function within<T>(ms: number, p: Promise<T>, late: T): Promise<T> {
     void p.catch(() => late).then((v) => { clearTimeout(timer); r(v); });
   });
 }
+/** What an address says before its page opens: 'asks' for a login the Hub does not have; 'shut': its access rules keep the Hub out
+ *  whatever login it has, so the page there would be the proxy's bare refusal. */
+export type DoorSays = 'open' | 'asks' | 'shut';
 /** One address: read, and the browser told what opens it. `left`: whoever waited may be gone, then nothing is told. */
-async function ready(p: LoginPlace, left: AbortSignal | undefined, sibling: boolean): Promise<'open' | 'asks'> {
+async function ready(p: LoginPlace, left: AbortSignal | undefined, sibling: boolean): Promise<DoorSays> {
   const l = await loginToHand(p, left, sibling);
-  if (l === 'asks') return 'asks';
+  if (l === 'asks' || l === 'shut') return l;
   const hand = l && !l.handed && !left?.aborted ? hostEnv().handLogin : undefined;
   if (l && hand) {
     const at = p.program.lastIndexOf('-');
@@ -84,17 +88,17 @@ async function ready(p: LoginPlace, left: AbortSignal | undefined, sibling: bool
   }
   return 'open';
 }
-/** Settles once the browser can open this address by itself; 'asks': it asks for a login the Hub does not have. */
-export async function openReady(url: string, signal?: AbortSignal): Promise<'open' | 'asks'> {
+/** Settles once the browser can open this address by itself, or with why it can't (DoorSays). */
+export async function openReady(url: string, signal?: AbortSignal): Promise<DoorSays> {
   const p = !signal?.aborted && doorNeeded(url) ? placeOf(url) : null;
   if (!p) return 'open';
-  const go = (x: LoginPlace): Promise<'open' | 'asks'> => ready(x, signal, x !== p).catch(() => 'open' as const);
+  const go = (x: LoginPlace): Promise<DoorSays> => ready(x, signal, x !== p).catch(() => 'open' as const);
   const others = new Map<string, Promise<unknown>>();
   const startOthers = (): void => { for (const x of siblingsOf(p)) if (!others.has(x.program) && loginKeptFor(x)) others.set(x.program, go(x)); };
   const main = go(p);
   startOthers();
   const found = await main;
-  if (found === 'asks') return found;
+  if (found !== 'open') return found;
   // The computer's row may have come only now, and the project's login with it.
   startOthers();
   // One that is still starting keeps nobody waiting.

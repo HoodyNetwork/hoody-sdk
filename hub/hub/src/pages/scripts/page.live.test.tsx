@@ -40,6 +40,9 @@ vi.mock('@core', async (orig) => {
     coreSource: () => ({
       heldBy: () => undefined,
       useMutation: () => ({}),
+      invalidate: () => Promise.resolve(),
+      // The realm's other computers: still being read, throughout.
+      useQueries: (_key: string, asks: readonly unknown[]) => asks.map(() => ({ isPending: true, isError: false, status: 'pending', dataUpdatedAt: 0, errorUpdatedAt: 0 })),
       useQuery: (key: string, _p: unknown, o?: { enabled?: boolean }) => {
         const id = useCur();
         return useQuery({

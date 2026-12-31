@@ -1,0 +1,33 @@
+/* The sandbox fields on the web: short fields share a line and stand below each other where there is no room. */
+.presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.pair,
+.thirds {
+  display: grid;
+  align-items: start;
+  gap: var(--sp-4);
+}
+
+/* A ready-made limit's name with its sign before it. */
+.cardName {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+/* The window's parts, never wider than the window: a long value is cut on its own line. */
+.window {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-6);
+}
+
+.window section { min-inline-size: 0; }
+
+/* Two beside each other and three beside each other, never one more. */
+.pair { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+.thirds { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }

@@ -1,5 +1,5 @@
 // A project shared with the signed-in account offers each action
-// the API allows the caller's level, nothing more. See: Permissions only; Work on: + Rename; Full control: + Delete,
+// the API allows the caller's level, nothing more. See: Permissions and Copy; Work on: + Rename; Full control: + Delete,
 // through the same counted dialog as the owner's (a member reads the project's computers too). For a member it says
 // to ask the owner when the API refuses or the count can't be read, and it reads their level again on the press,
 // bounded like a count. Just before DELETE the level the list reads then decides: a drop sends nothing. A level
@@ -7,16 +7,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fixtureWorld } from '@core';
 import { interpolate } from '@kit';
+import kit from '@kit/strings.en.json';
 import { act } from '@testing-library/react';
 import { isOff, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { PROJECT_READ_MS } from './data';
 import { countReads, countServer, held, memberReads, memberServer, projectCalls, projectSends, projectTrace, removeSends } from './fixtures';
 import page from './page';
+import { allInSight, openMenu, plateOf as rowOf } from './projects.testing';
+import all from './parts/inside/all/strings.en.json';
 import strings from './strings.en.json';
 import { linesOf } from './parts/projectPerms.logic';
 
 const LAB = fixtureWorld.projects[2]!;
-const rowOf = async (name: string) => (await screen.findByText(name, { selector: 'strong' }, { timeout: 8000 })).closest('[data-row-id]') as HTMLElement;
 const deletes = () => projectSends.filter((x) => x.method === 'DELETE');
 const level = (l: 'read' | 'edit' | 'delete') => strings[`pp.lvl.${l}`];
 const COUNT = `COUNT ${LAB.id}`;
@@ -28,11 +30,16 @@ async function menuOf(name: string) {
   await waitFor(() => expect(memberReads.length).toBeGreaterThan(0), { timeout: 8000 });
   // The Permissions column has settled: no '—' left for the people fact.
   await waitFor(() => expect(within(row).queryAllByText('—')).toHaveLength(0), { timeout: 8000 });
-  await userEvent.click(within(row).getByRole('button', { name: 'Row actions' }));
-  const menu = await screen.findByRole('menu');
+  const menu = await openMenu(name);
   return { row, menu, items: within(menu).getAllByRole('menuitem').map((m) => m.textContent ?? '') };
 }
 const named = (items: string[], keys: readonly (keyof typeof strings)[]) => items.map((x) => keys.map((k) => strings[k]).find((w) => x.includes(w)) ?? x);
+/** Each level's whole menu, in its order. Copy (the project's id and name) changes nothing, so every level has it. */
+const MENU = {
+  read: [strings['pp.open'], kit['action.copy']],
+  edit: [strings['pp.open'], strings['proj.rename'], kit['action.copy']],
+  delete: [strings['pp.open'], strings['proj.rename'], kit['action.copy'], strings['proj.delete']],
+};
 
 async function openDelete(state: string) {
   const r = await renderPage(page, { path: '/computers/projects', state });
@@ -56,6 +63,7 @@ beforeEach(() => {
   memberServer.fail = false;
   memberServer.holdNext = 0;
   countServer.holdNext = 0;
+  return allInSight();
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -74,7 +82,7 @@ describe('A shared project offers what the caller\'s level allows', () => {
   ] as const)('a member at %s gets only the actions it allows, the Shared with you tag and their own level', async (l, want) => {
     await renderPage(page, { path: '/computers/projects', state: `projectMember${l}` });
     const { row, items } = await menuOf(LAB.name);
-    expect(named(items, want)).toEqual(want.map((k) => strings[k]));
+    expect(named(items, want)).toEqual(MENU[l]);
     expect(within(row).getByText(strings['pp.shared'])).toBeInTheDocument();
     expect(within(row).getByText(interpolate(strings['pp.sharedLevel'], { level: level(l) }))).toBeInTheDocument();
   }, 40000);
@@ -84,28 +92,40 @@ describe('A shared project offers what the caller\'s level allows', () => {
     await renderPage(page, { path: '/computers/projects?pq=Shared%2055', state: 'projectManyShared' });
     const { row, items } = await menuOf('Shared 55');
     expect(within(row).getByText(interpolate(strings['pp.sharedLevel'], { level: level('read') }))).toBeInTheDocument();
-    expect(named(items, ['pp.open'])).toEqual([strings['pp.open']]);
+    expect(named(items, ['pp.open'])).toEqual(MENU.read);
   }, 60000);
 
   it('the members read for levels are the shown rows\' only, never the first 50 shared projects of the whole list', async () => {
-    // The search shows one row, the 55th shared project; the 54 others are not on screen.
-    await renderPage(page, { path: '/computers/projects?pq=Shared%2055', state: 'projectManyShared' });
-    const row = await rowOf('Shared 55');
-    await waitFor(() => expect(within(row).getByText(interpolate(strings['pp.sharedLevel'], { level: level('read') }))).toBeInTheDocument(), { timeout: 8000 });
-    await act(async () => { await settle(); });
-    expect([...new Set(memberReads)]).toEqual([`6b${'55'.padStart(22, '0')}`]);
+    // Scrolled to the 55th shared project: it alone is in sight, the 54 others are not on screen.
+    const saved = globalThis.IntersectionObserver;
+    class Eye {
+      constructor(private readonly tell: (e: { isIntersecting: boolean; target: Element }[]) => void) {}
+      observe(el: Element) { this.tell([{ isIntersecting: el.closest('header')?.textContent?.includes('Shared 55') ?? false, target: el }]); }
+      unobserve() {}
+      disconnect() {}
+    }
+    globalThis.IntersectionObserver = Eye as unknown as typeof IntersectionObserver;
+    try {
+      await renderPage(page, { path: '/computers/projects', state: 'projectManyShared' });
+      const row = await rowOf('Shared 55');
+      await waitFor(() => expect(within(row).getByText(interpolate(strings['pp.sharedLevel'], { level: level('read') }))).toBeInTheDocument(), { timeout: 8000 });
+      await act(async () => { await settle(); });
+      expect([...new Set(memberReads)]).toEqual([`6b${'55'.padStart(22, '0')}`]);
+    } finally {
+      globalThis.IntersectionObserver = saved;
+    }
   }, 60000);
 
   it('a Full control project filtered out, its level lowered meanwhile, shown again: no Rename or Delete from the old level while it is read again', async () => {
     const { queryClient } = await renderPage(page, { path: '/computers/projects', state: 'projectMemberdelete' });
     const before = await menuOf(LAB.name);
-    expect(named(before.items, ['pp.open', 'proj.rename', 'proj.delete'])).toEqual([strings['pp.open'], strings['proj.rename'], strings['proj.delete']]);
+    expect(named(before.items, ['pp.open', 'proj.rename', 'proj.delete'])).toEqual(MENU.delete);
     await userEvent.keyboard('{Escape}');
     // The search hides the project; its level drops to See meanwhile and the people lists are read again (another
     // project's change, say); the read for this one, once it is shown again, does not answer yet.
-    const box = screen.getByPlaceholderText(strings['proj.search']);
+    const box = screen.getByPlaceholderText(all.search);
     await userEvent.type(box, 'zzzz');
-    await waitFor(() => expect(screen.queryByText(LAB.name, { selector: 'strong' })).toBeNull(), { timeout: 8000 });
+    await waitFor(() => expect(screen.queryByRole('heading', { name: LAB.name })).toBeNull(), { timeout: 8000 });
     memberServer.level = { ada: 'read' };
     // Every people read from now on waits (the one for this project among them), until released below.
     memberServer.holdNext = 1000;
@@ -117,24 +137,23 @@ describe('A shared project offers what the caller\'s level allows', () => {
     await waitFor(() => expect(held.waiting).toBeGreaterThan(0), { timeout: 8000 });
     // The row keeps saying the last level it knew; only the actions wait for the answer.
     expect(within(row).getByText(interpolate(strings['pp.sharedLevel'], { level: level('delete') }))).toBeInTheDocument();
-    await userEvent.click(within(row).getByRole('button', { name: 'Row actions' }));
-    const menu = await screen.findByRole('menu');
+    const menu = await openMenu(LAB.name);
     const items = within(menu).getAllByRole('menuitem').map((m) => m.textContent ?? '');
-    expect(named(items, ['pp.open', 'proj.rename', 'proj.delete'])).toEqual([strings['pp.open']]);
+    expect(named(items, ['pp.open', 'proj.rename', 'proj.delete'])).toEqual(MENU.read);
     await userEvent.keyboard('{Escape}');
     // The read answers See: still only Open.
     memberServer.holdNext = 0;
     act(() => { held.release(); });
     await waitFor(() => expect(within(row).getByText(interpolate(strings['pp.sharedLevel'], { level: level('read') }))).toBeInTheDocument(), { timeout: 8000 });
     const after = await menuOf(LAB.name);
-    expect(named(after.items, ['pp.open', 'proj.rename', 'proj.delete'])).toEqual([strings['pp.open']]);
+    expect(named(after.items, ['pp.open', 'proj.rename', 'proj.delete'])).toEqual(MENU.read);
     expect(deletes()).toHaveLength(0);
   }, 60000);
 
   it('a refresh of their level that failed, read again and slow to answer while lowered: no Rename or Delete meanwhile', async () => {
     const { queryClient } = await renderPage(page, { path: '/computers/projects', state: 'projectMemberdelete' });
     const before = await menuOf(LAB.name);
-    expect(named(before.items, ['pp.open', 'proj.rename', 'proj.delete'])).toEqual([strings['pp.open'], strings['proj.rename'], strings['proj.delete']]);
+    expect(named(before.items, ['pp.open', 'proj.rename', 'proj.delete'])).toEqual(MENU.delete);
     await userEvent.keyboard('{Escape}');
     // A refresh fails: the level can't be read now (an unknown level, today's actions).
     memberServer.fail = true;
@@ -148,17 +167,16 @@ describe('A shared project offers what the caller\'s level allows', () => {
     act(() => { void queryClient.invalidateQueries(); });
     await waitFor(() => expect(memberReads.filter((id) => id === LAB.id).length).toBeGreaterThan(reads), { timeout: 8000 });
     await waitFor(() => expect(held.waiting).toBeGreaterThan(0), { timeout: 8000 });
-    await userEvent.click(within(before.row).getByRole('button', { name: 'Row actions' }));
-    const menu = await screen.findByRole('menu');
+    const menu = await openMenu(LAB.name);
     const items = within(menu).getAllByRole('menuitem').map((m) => m.textContent ?? '');
-    expect(named(items, ['pp.open', 'proj.rename', 'proj.delete'])).toEqual([strings['pp.open']]);
+    expect(named(items, ['pp.open', 'proj.rename', 'proj.delete'])).toEqual(MENU.read);
     await userEvent.keyboard('{Escape}');
     // The read answers See: still only Open.
     memberServer.holdNext = 0;
     act(() => { held.release(); });
     await waitFor(() => expect(within(before.row).getByText(interpolate(strings['pp.sharedLevel'], { level: level('read') }))).toBeInTheDocument(), { timeout: 8000 });
     const after = await menuOf(LAB.name);
-    expect(named(after.items, ['pp.open', 'proj.rename', 'proj.delete'])).toEqual([strings['pp.open']]);
+    expect(named(after.items, ['pp.open', 'proj.rename', 'proj.delete'])).toEqual(MENU.read);
     expect(deletes()).toHaveLength(0);
   }, 60000);
 
@@ -166,7 +184,7 @@ describe('A shared project offers what the caller\'s level allows', () => {
     await renderPage(page, { path: '/computers/projects', state: 'projectMemberUnknown' });
     const { row, items } = await menuOf(LAB.name);
     expect(within(row).getByText(strings['pp.shared'])).toBeInTheDocument();
-    expect(named(items, ['pp.open', 'proj.rename', 'proj.delete'])).toEqual([strings['pp.open'], strings['proj.rename'], strings['proj.delete']]);
+    expect(named(items, ['pp.open', 'proj.rename', 'proj.delete'])).toEqual(MENU.delete);
   }, 40000);
 
   it('projects the caller owns carry no tag and keep their facts', async () => {

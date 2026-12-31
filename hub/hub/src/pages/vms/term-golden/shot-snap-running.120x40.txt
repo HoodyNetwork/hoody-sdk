@@ -10,7 +10,7 @@
  Vault                 │  Shut the VM down first.
                        │  v1                                                                                        [⋯]
 On atlas ▾             │    20 GB · last year
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │  Move this VM
  Logs                  │  To move a VM to another computer, export a snapshot with the CLI.

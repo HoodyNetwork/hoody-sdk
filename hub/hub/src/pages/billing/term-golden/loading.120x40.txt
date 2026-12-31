@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                        ◆ Personal ▾  Loading computers… ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Plans & Billing                                                      Wallet ····  [Add funds]
- Computers             │  Your computers run on a server. A larger plan lets you run more of them
- Files                 │  or give each one more power.
+ Home                  │  Billing                                                         Wallet ····  [⋯]  [Add funds]
+ Computers             │
+ Files                 │  ( ) Wallet & usage  ( ) Plans  ( ) Bare metal  ( ) Documents
  Bots                  │
- Email                 │   Plans   Bare metal   Wallet & usage   Documents
- Domains               │  ━━━━━━━──────────────────────────────────────────────────────────────────────────────────────
- Board                 │
- Demo                  │  (•) Buy a new server  ( ) Upgrade a server  Manage servers and renewals                     █
- Vault                 │                                                                                              █
-                       │  ◷ Loading…                                                                                  █
-On this computer       │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                   █
- Programs              │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                         █
- Schedules             │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                                            █
- Scripts               │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                             █
- Logs                  │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁                            █
- Tunnels               │                                                                                              █
- Notes                 │  Bare metal                                              From $29.90/mo  [Browse machines →] █
- AI                    │    ▸ Your own physical server  Instant delivery                                              █
- VMs                   │                                                                                              █
-                       │   Free · $0/mo @ 3 mailboxes @hoody.email · 5 emails a day                        About Free █
-                       │                                                                                              █
-                       │  Without a server: 1 mailbox @hoody.email · receive only                                     █
-                       │                                                                                              █
-                       │  Included with every plan                                                                    █
-                       │                                                                                              █
-Account                │                                                                                              █
-▌Plans & Billing       │    Full Linux computers           The Hoody Kit                 Bots you can share           █
- Referrals             │    Each with its own files        Built-in tools for you and    One link per Bot: people     ▀
- Keys and tokens       │    and network, running even      your AI, each at its own      chat on the web, agents
- API                   │    when you quit the Hub.         URL.                          call it by API or MCP.
- Notifications       2 │
+ Email                 │  ◷ Loading…
+ Addresses             │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+ Apps                  │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+ Board                 │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+ Browsers              │
+ Demo                  │
+ Vault                 │
+                       │
+On this computer       │
+ Programs              │
+ Schedules             │
+ Scripts               │
+ Logs                  │
+ Tunnels               │
+ Notes                 │
+ AI                    │
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+Account                │
+▌Billing               │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications         │
  Account               │
-                       │    Full SSH access                Sites & domains               Encryption on every host
- + Rent servers        │    SSH with your key, a           Host sites on your            Full-disk encryption is
- Guide                 │    terminal on the web, or        computers. Connect your       always on, with keys held
- Support               │    the Hoody CLI.                 own domains, HTTPS            off the machine.
-                       │                                   included.
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support               │
+                       │
 hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

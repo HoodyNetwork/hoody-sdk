@@ -20,12 +20,13 @@ export const FirstUseState: typeof Web.FirstUseState = ({ icon, title, body, act
 );
 
 /** Terminal NoMatchState — explain an empty search result and offer a way to reset it. */
-export const NoMatchState: typeof Web.NoMatchState = ({ onClear, title, size = 'sm' }) => {
+export const NoMatchState: typeof Web.NoMatchState = ({ onClear, further, title, size = 'sm' }) => {
   const t = useStrings(stateStrings);
-  const action = size === 'compact'
-    ? <TextButton onPress={onClear}>{t('recipe.noMatch.clear')}</TextButton>
-    : <Button icon="x" onPress={onClear}>{t('recipe.noMatch.clear')}</Button>;
-  return <EmptyState icon="filter" title={title ?? t('recipe.noMatch.title')} body={t('recipe.noMatch.body')} action={action} size={size} />;
+  const clear = <TextButton onPress={onClear}>{t('recipe.noMatch.clear')}</TextButton>;
+  const action = further
+    ? <Button literal icon="search" onPress={further.onPress}>{further.label}</Button>
+    : size === 'compact' ? clear : <Button icon="x" onPress={onClear}>{t('recipe.noMatch.clear')}</Button>;
+  return <EmptyState icon="filter" title={title ?? t('recipe.noMatch.title')} body={t('recipe.noMatch.body')} action={action} secondary={further ? clear : undefined} size={size} />;
 };
 
 /** Terminal NoAccessState — explain why the current account cannot open the requested content. */

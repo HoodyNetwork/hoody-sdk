@@ -34,14 +34,15 @@ export const canResend = (u: C.UserMsg): boolean => u.state === 'notSent' && !!u
 /** "/clear" alone on one line, as the agent reads it (convComposer EXACT). */
 const CLEAR = /^\/clear[ \t]*$/u;
 
-/** Refusals that sending the same message again cannot help: its files (Edit fixes them), an auto-approve pick on a Strict chat, and a
- *  message taken back (its key keeps answering the withdrawn receipt: a changed message goes under a new key, through Edit). */
-const NO_RESEND: ReadonlySet<string> = new Set(['ask.attRefused', 'ask.autoTurnStrict', 'ask.withdrawn']);
+/** Refusals that sending the same message again cannot help: its files (Edit fixes them), an auto-approve pick on a Strict chat, a page
+ *  that is no more, and a message taken back (its key keeps answering the withdrawn receipt: a changed message goes under a new key,
+ *  through Edit). */
+const NO_RESEND: ReadonlySet<string> = new Set(['ask.attRefused', 'ask.autoTurnStrict', 'ask.withdrawn', 'ask.queuedNext.pageEnded']);
 
 /** Edit (take back): a Not sent message whose text can come back to the composer, when it carries files, was handed off or taken by
- *  another tab, or was taken back from the agent's queue (a plain refusal is fixed by Send again). */
+ *  another tab, went with a page that is no more, or was taken back from the agent's queue (a plain refusal is fixed by Send again). */
 export const canEdit = (u: C.UserMsg): boolean =>
-  u.state === 'notSent' && !!u.text && (fileCount(u) > 0 || u.reason === 'ask.handedOff' || u.reason === 'ask.takenElsewhere' || u.reason === 'ask.withdrawn');
+  u.state === 'notSent' && !!u.text && (fileCount(u) > 0 || u.reason === 'ask.handedOff' || u.reason === 'ask.takenElsewhere' || u.reason === 'ask.withdrawn' || u.reason === 'ask.queuedNext.pageEnded');
 
 /** A failure after which the same prompt must not go again (it runs out of room, has no model, or the policy changed). */
 export const RETRY_NEVER: ReadonlySet<string> = new Set(['ask.noModel', 'ask.policyChanged', 'ask.tooLong', 'ask.creditNeeded']);

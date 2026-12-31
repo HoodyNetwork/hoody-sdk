@@ -1,16 +1,16 @@
  ▐━┓ HOODY HUB                                        ◆ All realms ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Bots                                                 [Use with your agent]  [Ready-made Bots]
- Computers             │  Answer requests, follow tasks and choose who can reach your Bots.
- Files                 │
+ Computers             │  Bots control Agents. Write to a Bot, and its agents do the work on your
+ Files                 │  computer.
 ▌Bots                  │
  Email                 │
- Domains               │  · Get a server for your first Bot
- Board                 │    We couldn’t check Free plan availability.
- Demo                  │
- Vault                 │     Get a server   Try again
-                       │
+ Domains               │
+ Board                 │  · Get a server for your first Bot
+ Demo                  │    We couldn’t check Free plan availability.
+ Vault                 │
+                       │     Get a server   Try again
 On this computer       │
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

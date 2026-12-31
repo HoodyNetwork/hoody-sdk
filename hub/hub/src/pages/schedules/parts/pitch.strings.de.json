@@ -1,0 +1,14 @@
+{
+  "title": "Arbeit, die von selbst startet",
+  "why": "Befehle, Webanfragen und Aufgaben für Agenten laufen auf deinem Computer, wann du es festlegst.",
+  "list": "Was als Nächstes läuft",
+  "one": "Datenbank sichern und die Kopie ausprobieren",
+  "one.line": "Jede Nacht um 2 Uhr",
+  "one.next": "in 5 Stunden",
+  "two": "In echtem Browser auf der Website anmelden",
+  "two.line": "Jede Stunde. Schreibt dir bei einem Fehler",
+  "two.next": "in 12 Minuten",
+  "three": "Ein offenes Issue beheben, Pull Request senden",
+  "three.line": "Jeden Morgen um 6 Uhr",
+  "three.next": "in 9 Stunden"
+}

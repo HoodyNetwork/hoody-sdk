@@ -8,7 +8,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { agent } from '@core';
 import { can, type Action, type CapFacts } from './capability';
 import { ReviewStrip } from './ReviewStrip';
-import { REVIEW_REASON_CODES, reasonKey } from './ReviewStrip.pure';
+import { REVIEW_CAUSE_CODES, REVIEW_REASON_CODES, causeKey, reasonKey, usedUp } from './ReviewStrip.pure';
+import { ReviewDoors } from './reviewDoors';
 import { SessionView } from './SessionView';
 import strings from './SessionView.strings.en.json';
 import type { ActiveSource, ConvBlock, ConvSnapshot, ConversationSource, SendOutcome } from './source';
@@ -230,6 +231,50 @@ describe('ReviewStrip: the reason codes', () => {
       expect((strings as Record<string, string>)[key as string], code).toBeTruthy();
     }
   });
+  it('says what broke the review off, and nothing for a cause it does not know', () => {
+    const broke = (cause: string) => parse({ ...interrupted, reason: 'auto_review_failed', cause }) as agent.ReviewReport;
+    for (const code of REVIEW_CAUSE_CODES) expect((strings as Record<string, string>)[causeKey(broke(code)) as string], code).toBeTruthy();
+    for (const odd of ['unknown', 'a_new_one', 'Not A Code']) expect(causeKey(broke(odd)), odd).toBeNull();
+    render(<ReviewStrip b={block({ ...interrupted, reason: 'auto_review_failed', cause: 'rate_limit' })} />);
+    expect(screen.getByText(strings['review.cause.rate_limit'])).toBeTruthy();
+  });
+  describe('a used-up allowance', () => {
+    const NOW = new Date(2026, 11, 30, 19, 20).getTime(), BACK = new Date(2026, 11, 30, 20, 8).getTime();
+    const limited = { ...interrupted, status: 'incomplete', reason: 'auto_review_failed', cause: 'rate_limit', reviewer: 'Hoody Free', retry_at: new Date(BACK).toISOString() };
+    const at = new Date(BACK).toLocaleTimeString('en', { timeStyle: 'short' });
+    const doors = () => ({ turnId: 'turn_9', again: vi.fn(), settings: vi.fn(), other: vi.fn() });
+    it('names the model and the time, and offers another model first', () => {
+      vi.useFakeTimers({ now: NOW });
+      const d = doors();
+      render(<ReviewDoors.Provider value={d}><ReviewStrip b={block(limited)} /></ReviewDoors.Provider>);
+      expect(screen.getByText(`Hoody Free is used up until ${at}. Review with another model?`)).toBeTruthy();
+      expect(screen.queryByText(strings['review.cause.rate_limit'])).toBeNull();
+      expect(screen.getAllByRole('button').map((b) => b.textContent).filter((x) => x !== 'Findings (2)')).toEqual([strings['review.other'], strings['review.again']]);
+      fireEvent.click(screen.getByRole('button', { name: strings['review.other'] }));
+      expect([d.other, d.again, d.settings].map((f) => f.mock.calls.length)).toEqual([1, 0, 0]);
+      // The time is over while the card stands there: it no longer says that the model is used up.
+      act(() => { vi.advanceTimersByTime(BACK - NOW + 1000); });
+      expect(screen.queryByText(/is used up until/)).toBeNull();
+      expect(screen.getByText(strings['review.cause.rate_limit'])).toBeTruthy();
+    });
+    it('names the model that checks the findings when that one was at its limit', () => {
+      const r = parse({ ...limited, reason: 'auto_review_no_verdict', verifier: 'Hoody Pro' }) as agent.ReviewReport;
+      expect(usedUp(r, NOW)).toEqual({ name: 'Hoody Pro', until: BACK });
+      expect(usedUp(r, BACK)).toBeNull();
+    });
+    it('a time it cannot read is left out, and the review still counts', () => {
+      const r = parse({ ...limited, retry_at: 'soon' }) as agent.ReviewReport;
+      expect(r.retryAt).toBeUndefined();
+      expect(causeKey(r)).toBe('review.cause.rate_limit');
+    });
+    it('another cause keeps Review again and the settings', () => {
+      render(<ReviewDoors.Provider value={doors()}><ReviewStrip b={block({ ...limited, cause: 'network', retry_at: undefined })} /></ReviewDoors.Provider>);
+      expect(screen.queryByRole('button', { name: strings['review.other'] })).toBeNull();
+      // What it changes is said with it: the strip's own name.
+      const what = screen.getByRole('button', { name: strings['review.settings'] }).getAttribute('aria-describedby') ?? '';
+      expect(document.getElementById(what)?.getAttribute('aria-label')).toBe(strings['review.label']);
+    });
+  });
   it('reads a code this Hub does not know as a review that did not finish, never the code', () => {
     expect(reasonKey(report('auto_review_new_thing'))).toBe('review.reason.other');
   });
@@ -249,13 +294,12 @@ describe('SessionView: the review block', () => {
     expect(container.querySelectorAll('[data-k="author"]')).toHaveLength(1);
   });
 
-  it('marks an answer under review with one line, and an answer that stands with none', () => {
-    const reply = (more: Partial<Extract<ConvBlock, { k: 'reply' }>>) => ({ k: 'reply', key: 'r1', text: 'Done.', streaming: false, final: true, cost: null, at: 2, ...more }) as ConvBlock;
-    const { container, rerender } = render(<SessionView source={readOnly([reply({ underReview: true })])} size="l" />);
-    expect(container.querySelectorAll('[data-under-review]')).toHaveLength(1);
-    expect(screen.getByText(strings['sv.underReview'])).toBeTruthy();
-    rerender(<SessionView source={readOnly([reply({})])} size="l" />);
-    expect(container.querySelectorAll('[data-under-review]')).toHaveLength(0);
+  it('says that the answer may still change once, on the running card, and never above the answer', () => {
+    const reply = { k: 'reply', key: 'r1', text: 'Done.', streaming: false, final: true, cost: null, at: 2, underReview: true } as ConvBlock;
+    const { rerender } = render(<SessionView source={readOnly([reply])} size="l" />);
+    expect(screen.queryByText(strings['sv.underReview'])).toBeNull();
+    rerender(<SessionView source={readOnly([reply, { k: 'review', key: 'v1', review: parse(progress) }])} size="l" />);
+    expect(screen.getAllByText(strings['sv.underReview'])).toHaveLength(1);
   });
 });
 

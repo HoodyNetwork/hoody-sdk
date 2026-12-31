@@ -25,7 +25,9 @@ export const routes = {
   pause: defineRoute({ method: 'POST', path: `${FEED}/pause`, ...AGENT }),
   // The agent holds this one up to 25 s until something changes. `bot`: only the cards of this one, and never empty.
   cards: defineRoute({ method: 'GET', path: `${FEED}/cards`, ...AGENT, query: ['ahead', 'since', 'wait_seconds', 'bot'], timeoutMs: 40_000 }),
-  answer: defineRoute<unknown, Record<string, unknown>>({ method: 'POST', path: `${FEED}/cards/:card/answer`, ...AGENT, body: ['kind', 'choice', 'text', 'reason', 'instead', 'revision'], idem: true }),
+  /** One card, also one that was answered long ago. */
+  card: defineRoute({ method: 'GET', path: `${FEED}/cards/:card`, ...AGENT }),
+  answer: defineRoute<unknown, Record<string, unknown>>({ method: 'POST', path: `${FEED}/cards/:card/answer`, ...AGENT, body: ['kind', 'choice', 'text', 'files', 'reason', 'instead', 'revision'], idem: true }),
   /** One's own words about what is being made (`work.making`); `point`: the number it had when they were begun. */
   tellMaking: defineRoute<unknown, { point: number; text: string }>({ method: 'POST', path: `${FEED}/making/words`, ...AGENT, body: ['point', 'text'], idem: true }),
   /** What is being made, as far as it is, by the number of the answer it is made for. It answers as `file` does. */

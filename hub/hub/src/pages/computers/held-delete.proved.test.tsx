@@ -4,8 +4,8 @@
 // the dialog open with the typed name and an armed button: a press there would send a second delete for a computer
 // that is gone.
 import userEvent from '@testing-library/user-event';
-import { answers, containersRoute, reply, type FixtureRule } from '@core';
-import { describe, expect, it } from 'vitest';
+import { answers, containersRoute, reply, resetSettling, type FixtureRule } from '@core';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { act, cleanup, renderPage, screen, waitFor, within } from '@app/testing';
 import { computers, removeSends } from './fixtures';
 import { routes } from './routes';
@@ -25,6 +25,9 @@ const readOwn: FixtureRule = reply(routes.read, (r) => {
   const id = decodeURIComponent(r.path.split('/')[2] ?? '');
   return api.landed && api2.gone && removeSends.some((x) => x.id === id) ? answers.refused(404, 'NOT_FOUND') : answers.ok({ data: { id } });
 });
+
+// What was deleted in one test is there again in the next.
+beforeEach(() => resetSettling());
 
 describe('computers: a held delete of a live computer that went through', () => {
   it('Check again proves it from the list and closes the dialog; nothing is sent again', async () => {

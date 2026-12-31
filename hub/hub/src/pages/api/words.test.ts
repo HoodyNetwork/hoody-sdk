@@ -5,7 +5,7 @@ import strings from './strings.en.json';
 
 describe('API page words', () => {
   it('names endpoints, Keys and tokens and IDs as the Hub does', () => {
-    expect(strings['export.label']).toBe('Download the endpoint list (JSON)');
+    expect(strings['export.label']).toBe('Download list');
     expect(strings['link.keys']).toBe('Keys and tokens');
     expect(strings['auth.account']).toContain('from Keys and tokens.');
     expect(strings['fact.id']).toBe('Operation ID');

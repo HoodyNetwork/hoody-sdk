@@ -15,6 +15,7 @@ import { ChatsContext, type AiChats } from '../parts/Pane.pure';
 import menu from '../parts/ConvMenu.strings.en.json';
 import FolderPage from './FolderPage';
 import { folderRules, repoRules } from './fixtures';
+import home from './home/home.strings.en.json';
 import { folderKey } from './key';
 import strings from './strings.en.json';
 
@@ -22,8 +23,8 @@ const atlas = fixtureWorld.computers.find((c) => c.name === 'atlas')!;
 const borealis = fixtureWorld.computers.find((c) => c.name === 'borealis')!;
 const PERSONAL = atlas.realm_ids[0]!;
 const ACME = borealis.realm_ids[0]!;
-const SHOP = '/home/ada/projects/shop';
-const TITLE = 'Fix the failing checkout tests';
+const SHOP = '/home/ada/projects/my-app';
+const TITLE = 'Fix the failing sign-up tests';
 const fill = (s: string, v: Record<string, string>) => s.replace(/\{\{(\w+)\}\}/g, (_, k: string) => v[k] ?? '');
 const path = `/ai/f/${folderKey(SHOP)}?${new URLSearchParams({ computer: computerHandle(borealis), realm: ACME }).toString()}`;
 
@@ -68,8 +69,8 @@ describe("a folder page's chat Delete", () => {
     it(`${what}: the confirm names borealis, and the DELETE goes to borealis`, async () => {
       await open(o);
       await screen.findByRole('tablist', { name: strings['folder.tabs'] });
-      const row = (await screen.findByText(TITLE)).closest('tr') as HTMLElement;
-      await userEvent.click(within(row).getByRole('button', { name: 'Row actions' }));
+      const row = (await screen.findByText(TITLE)).closest('li') as HTMLElement;
+      await userEvent.click(within(row).getByRole('button', { name: fill(home['row.actions'], { name: TITLE }) }));
       await userEvent.click(await screen.findByRole('menuitem', { name: /Delete/ }));
       const d = await screen.findByRole('alertdialog');
       expect(d.textContent).toContain(fill(menu['delete.bodyOn'], { computer: 'borealis' }));

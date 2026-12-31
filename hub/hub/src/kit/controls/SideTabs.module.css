@@ -16,6 +16,8 @@
   padding-inline: var(--sp-4);
   border: 0;
   border-radius: 0;
+  border-start-end-radius: var(--r-chip); /* the tint's free end, as in the section menu */
+  border-end-end-radius: var(--r-chip);
   background: none;
   color: var(--hx-plate-text);
   font-family: var(--font-text);
@@ -55,6 +57,37 @@
 
 .row[data-picked][data-focus-visible] {
   box-shadow: inset var(--bar-offset, var(--plate-pick-bar)) 0 0 var(--hx-selected-bar), var(--focus-ring);
+}
+
+/* Keep the vertical arrow-key order. Each label has its own baseline. */
+[data-hx-look='studio'] .row {
+  min-block-size: var(--tabs-h);
+  padding-inline: 0;
+  border-inline-start: 0;
+  border-radius: 0;
+  border-block-end: var(--bw) solid var(--hx-line);
+  background: transparent;
+  color: var(--hx-muted);
+  line-height: var(--lh-snug);
+  overflow-wrap: anywhere;
+}
+
+[data-hx-look='studio'] .row:is([data-hovered], [data-picked]) {
+  color: var(--hx-ink);
+}
+
+[data-hx-look='studio'] .row[data-picked] {
+  border-block-end: var(--bw-2) solid currentcolor;
+  font-weight: var(--fw-medium);
+  box-shadow: none;
+}
+
+[data-hx-look='studio'] .row[data-picked][data-focus-visible] {
+  box-shadow: var(--focus-ring-inset);
+}
+
+[data-hx-look='studio'] .row > svg[aria-hidden='true'] {
+  display: none;
 }
 
 /* Forced colours replace the inset bar with a real start border. */

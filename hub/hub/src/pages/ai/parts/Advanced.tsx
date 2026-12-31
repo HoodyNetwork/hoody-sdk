@@ -5,7 +5,9 @@
 // never kept in this component: leaving Settings, a realm switch and back (the section is drawn again) or another tab
 // shows "may have gone through" with Check again, and the switch and the model stay off until a read-back shows the change
 // or the person stops tracking it after the kit's warning.
-import { Combobox, OutcomeBanner, RestartLine, Select, SettingGroup, SettingRow, SettingSwitch, Stack, useStrings } from '@kit';
+import { providers } from '@core';
+import { OutcomeBanner, RestartLine, SettingGroup, SettingRow, SettingSwitch, Stack, useStrings } from '@kit';
+import { ModelPick, type PickModel } from '@kit/pick';
 import { useMemo, useState } from 'react';
 import { checkChecker, sendChecker, stopChecker, useHeldChecker, type CheckerBody } from '../checkerHold';
 import { checkerWireRealm } from '../flows-checker';
@@ -17,17 +19,9 @@ import strings from '../strings.en.json';
 import { useAi } from './ctx';
 import { failedUi, pendingUi, type Ui } from './outcome';
 
-/** Past this many models the checker list is searchable. */
-const SEARCH_FROM = 8;
-
-type PickProps = { searchable: boolean; label: string; describedBy?: string; options: Array<{ value: string; label: string; description?: string }>; value: string; onChange: (v: string) => void; isDisabled: boolean };
-function CheckerPick({ searchable, label, describedBy, options, value, onChange, isDisabled }: PickProps) {
-  return searchable ? (
-    <Combobox aria-label={label} aria-describedby={describedBy} options={options} value={value} onChange={onChange} isDisabled={isDisabled} />
-  ) : (
-    <Select aria-label={label} aria-describedby={describedBy} options={options} value={value} onChange={onChange} isDisabled={isDisabled} />
-  );
-}
+/** A checker model as the Hub's one model list takes it; every one listed is usable, and none has a level here. */
+const checkerRow = (c: { spec: string; label: string }, own: string): PickModel =>
+  ({ spec: c.spec, label: c.label, providerId: providers.prefixOf(c.spec), providerLabel: '', ready: 'ready', source: 'provider', ...(c.spec === DECIDE ? { good: own } : {}) });
 
 /** Show exact model pins and account identifiers beside the checker controls. */
 export function AdvancedSection() {
@@ -144,14 +138,14 @@ export function AdvancedSection() {
         {chk && m.loads.checker !== 'error' && choices.length > 1 && guard && chk.enabled !== false && (
           <SettingRow label={t('adv.checkerModel')}>
             {({ helpId }) => (
-              <CheckerPick
+              <ModelPick
                 label={t('adv.checkerModel')}
-                describedBy={helpId || undefined}
-                options={orderChoices(choices).map((c) => (c.spec === DECIDE ? { value: c.spec, label: c.label, description: t('adv.decideDesc') } : { value: c.spec, label: c.label }))}
+                aria-describedby={helpId || undefined}
+                models={orderChoices(choices).map((c) => checkerRow(c, t('adv.decideDesc')))}
                 value={chk.model ?? DECIDE}
-                onChange={(v: string) => void apply({ model: v })}
+                levelBeside
+                onChange={(spec) => { if (spec !== (chk.model ?? DECIDE)) void apply({ model: spec }); }}
                 isDisabled={locked}
-                searchable={choices.length > SEARCH_FROM}
               />
             )}
           </SettingRow>

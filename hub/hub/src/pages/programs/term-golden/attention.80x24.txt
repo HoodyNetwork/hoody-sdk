@@ -1,14 +1,14 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Programs                                [Use with your agent]   + New program
+ Programs & apps
+ [Use with your agent]  [Open an app]  + Keep a program running
+ Apps open when you need them. Programs stay on in the background.
  2 programs on atlas · 0 running · ✗ 2 need a look
-  Running programs   Apps   Ports & aliases
- ━━━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────────
+  Background programs   Apps   Ports & aliases
+ ━━━━━━━━━━━━━━━━━━━━━─────────────────────────────────────────────────────────
  / Search programs      Filters ▾                       2 programs  [↻ Refresh]
  ▌   ! nightly-sync                                     ✗ Ended with an error ⋯
      ! worker                                                ✗ Not working    ⋯
        ✗ Problem
-
-
 
 
 

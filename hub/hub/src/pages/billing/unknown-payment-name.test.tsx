@@ -61,29 +61,31 @@ describe('a server payment that may have gone through', () => {
   }
 
   it('Check again still opens that server by its whole id, in check mode', async () => {
-    const { router } = await renderPage(page, { path: '/billing' });
+    const { router } = await renderPage(page, { state: 'many', path: '/billing' });
     await seed('hub_money_pending', [pay(LYNX)]);
     await userEvent.click(within(await band()).getByRole('button', { name: strings['buy.checkAgain'] }));
     await waitFor(() => expect(router.state.location.search).toMatchObject({ checkout: 'pay', sub: LYNX, check: 'true' }));
   });
 
   it('a server without a name of its own: its plan', async () => {
-    await renderPage(page, { path: '/billing' });
+    await renderPage(page, { state: 'many', path: '/billing' });
     await seed('hub_money_pending', [pay(UNNAMED)]);
     await waitFor(async () => expect(await title()).toMatch(/^The payment for Plus\b.* may have gone through\.$/));
   });
 
   it('a listed server with neither a name nor a plan: the sentence without a name, never "the payment for Paid"', async () => {
     fx.lynx = { server_name: null, server_display_name: null, region: null, plan_id: 'gone', plan: null };
-    await renderPage(page, { path: '/billing' });
-    await waitFor(() => expect(document.querySelector('[data-band="held-server"]')).not.toBeNull(), { timeout: 10_000 });
+    await renderPage(page, { state: 'many', path: '/billing?view=plans' });
+    // The list is read: the server on hold asks for its payment in its own place.
+    await screen.findByRole('button', { name: /^Pay now/ }, { timeout: 10_000 });
     await seed('hub_money_pending', [pay(LYNX)]);
     expect(await title()).toBe(strings['band.unnamedTitle']);
   });
 
   it("a server that is not in the list: the sentence without a name, though a listed one shares the id's ending", async () => {
-    await renderPage(page, { path: '/billing' });
-    await screen.findByText(/^Bright Lynx: On hold/);
+    await renderPage(page, { state: 'many', path: '/billing?view=plans' });
+    // The list is read: its server on hold asks for its payment.
+    await screen.findByRole('button', { name: 'Pay now for Bright Lynx' }, { timeout: 10_000 });
     await seed('hub_money_pending', [pay('f'.repeat(16) + LYNX.slice(-8))]);
     expect(await title()).toBe(strings['band.unnamedTitle']);
   });
@@ -91,13 +93,13 @@ describe('a server payment that may have gone through', () => {
 
 describe('another purchase that may have gone through', () => {
   it('a reservation kept without a name: the sentence without one', async () => {
-    await renderPage(page, { path: '/billing?view=servers' });
+    await renderPage(page, { state: 'many', path: '/billing?view=servers' });
     await seed('hub_market_pending', [reserve(null)]);
     expect(await title()).toBe(strings['band.unnamedTitle']);
   });
 
   it('one kept with its name keeps the words it had', async () => {
-    await renderPage(page, { path: '/billing?view=servers' });
+    await renderPage(page, { state: 'many', path: '/billing?view=servers' });
     await seed('hub_market_pending', [reserve('Frankfurt pre-order')]);
     expect(await title()).toBe(strings['band.unknownTitle'].replace('{{title}}', 'Frankfurt pre-order'));
   });

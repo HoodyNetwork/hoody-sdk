@@ -175,7 +175,7 @@ export const SearchField: typeof Web.SearchField = ({ placeholder, label, width,
   const [focused, setFocused] = useState(false);
   const clear = (): void => { setValue(''); rest.onClear?.(); };
   const cells = width ? FIELD_CELLS[width] : undefined;
-  // As the web's .search: without a width it grows to fill its row (flex: 1) between 200px and --search-max-w (360px),
+  // As the web's .search: without a width it grows to fill its row (flex: 1), from 200px on (--search-max-w sets no end there),
   // here 25 to 45 cells, so a placeholder like "Search models and providers" is not cut in a drawer.
   return (
     <Box dir="row" boxRef={box} {...(cells ? { width: cells, shrink: 0 } : width === 'full' ? { grow: 1 } : { grow: 1, shrink: 1, minWidth: SEARCH_MIN_CELLS, maxWidth: SEARCH_MAX_CELLS })}>

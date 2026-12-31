@@ -40,9 +40,13 @@ describe('listingFacts', () => {
       ['category', W['fact.category'], W['value.category.storage']],
       ['location', W['fact.location'], 'Helsinki, Finland'],
       ['delivery', W['fact.delivery'], W['promise.label']],
-      ['setup', W['fact.setup'], 'About 20 minutes'],
       ['stockLeft', W['fact.stockLeft'], W['value.stockLeft.none']],
     ]);
+  });
+
+  it('the setup is a fact of a pre-order only: one in stock is ready within the time its delivery promises', () => {
+    expect(val({ ...full, kind: 'offer' }, 'setup')).toBe('About 20 minutes');
+    expect(listingFacts(full).map((f) => f.key)).not.toContain('setup');
   });
 
   it('a row that says nothing: each fact reads "Not listed", never 0 or blank; no score or stock count is invented', () => {
@@ -143,7 +147,7 @@ describe('one-line words and the promise', () => {
     expect(instantPromise.label).toBe('Instant delivery*');
     expect(instantPromise.footnote).toBe(`*${W['promise.body']}`);
     expect(instantPromise.review).toBe(`Instant delivery*: ${W['promise.body']}`);
-    expect(W['promise.body']).toMatch(/5 seconds to 60 minutes.*voucher/);
+    expect(W['promise.body']).toMatch(/under 15 seconds.*longer than 60 minutes.*voucher/);
   });
 });
 

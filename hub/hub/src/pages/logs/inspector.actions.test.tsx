@@ -54,8 +54,9 @@ describe('Inspector actions', () => {
     const footerNames = within(footer()).getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent);
     expect(footerNames).toEqual([table['act.around'], table['act.explain']]);
     expect(within(header()).getByRole('button', { name: 'More actions' })).toBeTruthy();
-    // When, how long and where from: one quiet line under the title, said once.
-    expect(header().textContent).toMatch(/\d\d:\d\d.* · 12 ms · /);
+    // The title is the request; who answered, when, how long and where from: one quiet line under it, said once.
+    expect(header().textContent).toContain('GET /files/a.txt');
+    expect(document.body.textContent).toMatch(/Files · .*\d\d:\d\d.* · 12 ms · /);
     expect(document.body.textContent?.match(/ · 12 ms · /g)).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: table['act.explain'] }));
     expect(onExplain).toHaveBeenCalledTimes(1);
@@ -64,11 +65,24 @@ describe('Inspector actions', () => {
     expect(screen.queryByRole('navigation')).toBeNull();
   });
 
-  it('keeps the places and Copy for support in ⋯, this computer first, the copy last; each place runs its own handler', async () => {
+  it('where an agent can be asked, that is the primary, and Explain stays in ⋯', async () => {
+    const onExplain = vi.fn();
+    const onAgent = vi.fn();
+    const item = visit('/files/a.txt');
+    render(<><Inspector {...base} item={item} onExplain={onExplain} onAround={() => {}} /><div data-test-footer=""><InspectorFooter {...base} item={item} onExplain={onExplain} onAround={() => {}} onAgent={onAgent} /></div></>);
+    expect(within(footer()).getAllByRole('button').map((b) => b.textContent)).toEqual([table['act.around'], table['agent.look']]);
+    fireEvent.click(within(footer()).getByRole('button', { name: table['agent.look'] }));
+    expect(onAgent).toHaveBeenCalledWith(item);
+    await openMore();
+    await act(async () => { fireEvent.click(screen.getByRole('menuitem', { name: table['act.explain'] })); });
+    expect(onExplain).toHaveBeenCalledWith(item);
+  });
+
+  it('keeps Explain, the places and Copy for support in ⋯, the copy last; each place runs its own handler', async () => {
     const links = [place('computer', 'lk.computer'), place('bots', 'lk.bots'), place('programs', 'lk.programs')];
     renderPane({ ...base, item: visit('/files/a.txt'), onExplain: () => {}, onAround: () => {}, links });
     await openMore();
-    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual([table['lk.computer'], table['lk.bots'], table['lk.programs'], table['act.copy']]);
+    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual([table['act.explain'], table['lk.computer'], table['lk.bots'], table['lk.programs'], table['act.copy']]);
     for (const [i, label] of [[0, 'lk.computer'], [1, 'lk.bots'], [2, 'lk.programs']] as const) {
       if (!screen.queryByRole('menuitem', { name: table[label] })) await openMore();
       await act(async () => {
@@ -91,12 +105,12 @@ describe('Inspector actions', () => {
     expect(written).toEqual([line]);
   });
 
-  it('has only Copy for support in ⋯ and no Around for an AI helper line with no places', async () => {
+  it('has only Explain and Copy for support in ⋯ and no Around for an AI helper line with no places', async () => {
     renderPane({ ...base, item: helper, onExplain: () => {}, onAround: () => {} });
     expect(screen.queryByRole('button', { name: table['act.around'] })).toBeNull();
     expect(screen.getByRole('button', { name: table['act.explain'] })).toBeTruthy();
     await openMore();
-    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual([table['act.copy']]);
+    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual([table['act.explain'], table['act.copy']]);
   });
 
   it('shows a whole program address as a link with its ids masked, still copyable; a path stays text', () => {

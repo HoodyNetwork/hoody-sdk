@@ -18,7 +18,7 @@ export { edgeNoAnswer, edgeSays, type EdgeSays } from './edgeCodes';
 export { loginCauseOf, type LoginCause } from './loginCause';
 export { errorComputer, errorInfo, errorPage, isErrorInfo, sameComputer, setPageResolver, type ErrorInfo, type ErrorOutcome, type PageResolver } from './errors';
 export { defineQuery, defineMutation, queryClient, CoreQueryProvider, isOffline, readBeforeSend, refreshFresh, useCore, useEach, type FreshAnswer, type FreshRead, type QueryDef, type MutationDef, type MutationHook, type MutationResult, type RunOutcome } from './query';
-export { capture, alive, identityEpoch, onBump, type BumpReason, type Ctx, type Target, type CoreSnapshot } from './ctx';
+export { capture, alive, endsSession, identityEpoch, onBump, type BumpReason, type Ctx, type Target, type CoreSnapshot } from './ctx';
 export { isIdemKey, newKey, type Validators } from './kit';
 export { agentBaseFor, buildPortUrl, computerOfPortUrl, familyDomains, hostSegment, hostUnderFamily, maskAddress, openableAddress, portAddress, programName, proxyDomain, routingNode } from './hosts';
 // An embedded display viewer's frame (a computer's desktop, a VM's screen): one sandbox, feature list and slow line.
@@ -38,13 +38,17 @@ export { accountPref, prefsGeneration, accountForgets, useAccountForgets, useAcc
 export { forgetThisBrowser, cryptReady, onCryptForget, openBlob, overValueMax, pendingPrefWrites, sealBlob, unsavedAtSignOut, type SealedBlob, type WritesOutcome } from './cryptStore';
 export { can, capsOf, minimumHeld, useCan } from './token';
 export { suggestName, suggestedNameValid, NAME_MAX, type Rand } from './names';
+export { suggestBotName } from './botNames';
 // The object guards and record fallbacks (shape.ts): one helper per behaviour, a table test each. isoTime: the strict
 // reader of an API date-time (an impossible calendar date is refused, never rolled over).
 export { isRecord, isRecordOrArray, isPlainRecord, isoTime, recordOrEmpty, recordOrNull, recordOrUndefined, stringOrEmpty, type Rec } from './shape';
 export { hash53 } from './hash53';
 // The strict realm-set and SSH key readers behind the shared computer.realms / computer.ssh_key proofs.
 export { realmSetOf, realmSetProves, sshKeyBody, sshKeyIdentity, sshKeyPrint, sshKeyProves } from './computer-proofs';
-export { chooseComputer, chooseNoComputer, computerByHandle, computersByHandle, computerRealmsKnown, dropComputer, computerHandle, computerSel, handleOfSel, namesOneComputer, computerHref, pickComputer, rememberedComputerId, computerState, computerBeingMade,computerDisplayState, computerStanding, computerNeedsLook, containerRowOf, imageWords, useCurrentComputer, type ComputerRow, type ComputerState, type ComputerDisplayState, type ComputerStanding, type ContainerRowView, type DistroId, type ImageWords, type RealmRef } from './computer';
+export { chooseComputer, chooseNoComputer, computerByHandle, computersByHandle, computerRealmsKnown, dropComputer, computerHandle, computerSel, handleOfSel, namesOneComputer, computerHref, pickComputer, rememberedComputerId, computerState, computerBeingMade,computerDisplayState, computerStanding, computerNeedsLook, computerHoldsNothing, containerRowOf, imageWords, useCurrentComputer, type ComputerRow, type ComputerState, type ComputerDisplayState, type ComputerStanding, type ContainerRowView, type DistroId, type ImageWords, type RealmRef } from './computer';
+export { recentComputers, recentFirst } from './recentComputers';
+export { ID_KINDS, computerFinder, computersMeant, hubIsAbout, idFits, idIs, isPrivate, placeMeant, whatText, type FindableComputer, type IdKind, type Meant } from './whatText';
+export { hostOfUrl, rowMeans, whatHere } from './whatHere';
 export { computerShownState, type ComputerShownFacts, type ComputerShownState } from './computerShown';
 export { useRealms, realmsView, realmLabel, type RealmsView, type RealmRow, type RealmName } from './realms';
 export { useRealmCap, realmCapShown } from './realms';
@@ -54,9 +58,10 @@ export { agentScopeFacts, filterComputer, useAgentScopeFacts } from './agentScop
 // The one realm id check (24 lowercase hex) and realm scope check ('global' or one id): realm-id.ts.
 export { isRealmId, isRealmOrGlobal } from './realm-id';
 export { redeemedWithoutServer, parseFreePlan, policyChanged, readFreePlanStatus, useSharedPlacement, useFreePlanStatus, type FreePlanStatus, readSetupState, reinstalledOffers, paidPlaceable, paidSettingUp, liveRental, useSetupState, paidSetupPoll, retrySetupWait, claimRetryMinute, resetSetup, setupFixtures, accountContainersRoute, type SetupState, type SetupKind, type CheckKind, type SetupRoom } from './setup';
+export { useFreeCountries, countriesOf, freeCountriesRoute, freeCountriesFixture, FREE_COUNTRIES } from './freeCountries';
 // The one field core checks before a guarded agent call leaves: core-minted tickets (journal and approver lease), ticket.ts.
 export { claimTickets, resetTickets, type Need, type Ticket, type TicketBind, type TicketCall, type TicketIssuer, type TicketKind, type TicketSettled } from './ticket';
-export { run, download, downloadApi, uploadApi, postBytes, speechRoute, save, safeName, stream, upload, version, store, partitioned, stage, type ApiFile, type DownloadApiInput, type UploadApiInput, type RunAnswer, type PostBytesInput, type UploadAnswer, type UploadInput, type StreamState, type AgentVersion, type Partitioned, type StoreReset, type StorePut, type Tri, type StoreUpdate, type StoreUpdateFn, type Stage, type StageClose } from './kit-io';
+export { run, download, downloadApi, uploadApi, uploadAgent, postBytes, speechRoute, save, safeName, stream, upload, version, store, partitioned, stage, type ApiFile, type DownloadApiInput, type UploadApiInput, type RunAnswer, type PostBytesInput, type UploadAnswer, type UploadInput, type StreamState, type AgentVersion, type Partitioned, type StoreReset, type StorePut, type Tri, type StoreUpdate, type StoreUpdateFn, type Stage, type StageClose } from './kit-io';
 export { utf8Bytes } from './utf8';
 export { sha256Hex } from './sha256';
 export { resumableStream, type Resumable, type ResumeCursor, type ResumeInput, type ResumeState, type Resync } from './stream-resume';
@@ -66,20 +71,22 @@ export { botVoiceRoute, openSocket, type HubSocket, type SocketHandlers, type So
 export { sessionStream, MAX_MUX, type SessionStreamOptions } from './stream-mux';
 export { reachOf, type Reach } from './reachability';
 // The fixture seam: what live code asks of the fixture world while fixtures are on, without importing a fixture module.
-export { fixtureComputer, pageFixtures, fixtureErrorKind, fixtureLatency, installFixtureSeam, installFixtureChats, fixtureChats, addFixtureAgent, fixtureAgentApprovalsTaken, fixtureAgentKnows, fixtureAgentYolo, fixtureAgentPicture, type FixtureSeam, type FixtureChatSeed } from './fixture-seam';
+export { fixtureComputer, pageFixtures, fixtureErrorKind, fixtureLatency, installFixtureSeam, installFixtureChats, fixtureChats, addFixtureAgent, fixtureAgentApprovalsTaken, fixtureAgentKnows, fixtureAgentDoing, fixtureAgentStop, onFixtureAgentDoing, fixtureAgentYolo, fixtureAgentPicture, fixtureStarts, type FixtureSeam, type FixtureChatSeed, type FixtureStart } from './fixture-seam';
 // The chat lists the AI page and the shell's chat-attention observer share (one query key per read), and the chats
 // nobody is looking at: gates for the AI dot, and notes of chats left running (chat-attention.ts).
 export {
-  chatListRoutes, chatListReads, chatListRealm, chatPlace, markPinned, pinnedAt, onPinned, pinnedRev, sessionOf, sessionsOf, sessionAnswerOf, gatesOf, CHAT_SESSION_PAGE, CHAT_GATE_PAGE,
+  chatListRoutes, chatListReads, chatListRealm, chatPlace, markPinned, pinnedAt, onPinned, pinnedRev, chatWaits, sessionOf, sessionsOf, sessionAnswerOf, gatesOf, CHAT_SESSION_PAGE, CHAT_GATE_PAGE,
   type ChatListIn, type ChatSession, type ChatOrigin, type ChatGate, type ChatGatePage, type ChatSessionPage,
 } from './chat-lists';
+export { useChatWork, type ChatWorkAt, type WorkComputer } from './chat-work';
 export { attentionGates, onChatAttention, chatAttentionRev, useChatAttentionRev, noteLeftRunning, clearChatNote, chatNotes, useChatNotes, noteMark } from './chat-attention.pure';
 export type { AttentionGates, ChatNote } from './chat-attention.pure';
 export { chatTickedPlace } from './chat-attention';
 export { useVisible } from './chat-attention.web';
 // Bots: the one waiting rule and the list route (pages/bots imports both; the shell reads useBotsWaiting).
 export { noteComputerOpened, useComputerOpened, resetComputerOpened } from './computerOpened';
-export { runningTargets, useBotActivity, type BotActivity, botWaiting, botTasksWaiting, botAtLimit, botNeedsYou, useAnyBot, useBotsAwaitingDecision, refreshWaitingBot, botsListRoute, botGetRoute, botKeyOf, botIdOk, botRealmOk, parseBotList, parseComputerBots, computerBotsRead, noteBotTarget, useBotNamed, useComputerBots, type BotList, type BotNamed, type BotsAwaitingDecision, type ComputerBot, type WatchedBot } from './bots';
+export { botReportOf, sendReportSeen, noteReportSeen, resetReportsSeen, stillUnseen, useReportsSeenRev, type BotReport, type UnseenReport, type UnseenReports } from './botReports';
+export { useReportComputers, useUnseenReports, runningTargets, useBotActivity, type BotActivity, botWaiting, botTasksWaiting, botAtLimit, botNeedsYou, useAnyBot, useBotsAwaitingDecision, refreshWaitingBot, botsListRoute, botGetRoute, botKeyOf, botIdOk, botRealmOk, parseBotList, parseComputerBots, computerBotsRead, everyRealmBotsRead, noteBotTarget, useBotNamed, useComputerBots, type BotList, type BotNamed, type BotsAwaitingDecision, type ComputerBot, type WatchedBot } from './bots';
 export { FIXTURE_TARGET, FIXTURE_REALM, FIXTURE_UID } from './transport';
 // Commerce (Market, buy, wallet, subscriptions): the flows as `commerce.*` and the money rules as `commerceRules.*`;
 // the hooks and their types also by name.
@@ -92,6 +99,8 @@ export * as providers from './providers';
 // The model chooser's trip to the AI page and back: `handoff.*`.
 export * as handoff from './handoff';
 export type { Handoff, HandoffResult, HandoffDest, NewBotDraft, SettingsDraft } from './handoff';
+// The unsent words of a chat's box over a reload of the tab: `words.*`.
+export * as words from './words';
 // An agent conversation's settings (model, effort, reply length, auto-approve) and Claude Code's set: `agent.*`.
 export * as agent from './agent';
 // A person's own plan (Claude's, Google's) on a computer: signing in to it, switching it on, its models as rows of a list: `plan.*`.
@@ -131,6 +140,10 @@ export { agentHeld, onAgentBackoff, useAgentBackoffRev } from './agent-backoff';
 // A computer whose access settings ask for a user name and password: which one, the form, and the login the Hub uses there.
 export { doorAt, doorNeeded, openReady } from './login-door';
 export { changeLogin, COMPUTER_LOGIN, forgetLogin, loginCheckRoutes, loginLapsed, loginShown, loginWanted, onLoginSaved, openLogin, useLoginRev, type LoginPlace, type LoginShown } from './computer-login';
+// A document of access rules without its secrets, and why a computer's rules keep this Hub out (kit/data/ShutOut.tsx words it).
+export { accessRulesRoute, EVERYONE_RANGE, projectRulesRoute, rulesFrom, spanOf, type AccessRules, type Grant as RuleGrant, type Span } from './access-doc';
+export { askShutOut, onShutOut, probeShutOut, readShutOutAgain, shutOut, shutSuspect, shutWhole, useShutOutRev, type ShutGroup, type ShutKind, type ShutMay, type ShutOut } from './shut-out';
+export type { ShutWhere } from './shut-note';
 export { fixtureModeActive } from './transport';
 export { containersRoute } from './computer';
 // Ask's agent sign-in: the boot token for one bootstrap request; the one key mint route (Keys and the boot token).
@@ -144,7 +157,7 @@ export { agentComputerOwner, computerReadRoute, projectReadRoute, agentLoginOf, 
 // Whether a project is the signed-in account's own (a frame's clipboard-read grant): one shared read per project.
 export { projectOwnerOf, useOthersProject, useOwnProject } from './project-owner';
 // Setup routes, so page fixtures can answer them (rules match by route object), and the account read.
-export { redeemRoute, retrySetupRoute, freeTierRoute, serversRoute, setupLocks } from './setup';
+export { redeemRoute, retrySetupRoute, freeTierRoute, serversRoute, accountServersRoute, setupLocks } from './setup';
 export { startClaimCheck, openClaimCheck, reportNoPhone, useClaimCheck, claimCheckView, resetClaimCheck, claimCheckFixtures, claimStartRoute, claimPollRoute, claimNoPhoneRoute, type ClaimCheckPhase, type ClaimCheckView } from './claim-check';
 // One route object per endpoint (fixture rules match by route object): pages use these, never their own copy.
 export { versionRoute } from './kit-io';
@@ -154,6 +167,8 @@ export { setAlias as setRealmAlias, setTint as setRealmTint, load as loadRealms,
 // Shared locks: the pending changes another page sent (key, identity, computer), to read a receipt and settle.
 export { changeHoldRefs, changeHoldRefsIn, changesOverview, heldChanges, keepsChanges, mergeStoredChanges, nobodysHeld, sendingChanges, unresolvedChanges, useChangesVersion, type HeldByOther, type HeldChange, type HeldFrom, type HeldRow, type ForgetVerdict, type AttemptsForget, type ChangeOverview, type HoldRef, type SendingChange } from './changes';
 export { attemptFor, attemptStored, attemptsVersion, heldAttempts, heldAttemptsAnyAccount, holdAttempt, MAX_ATTEMPTS, subscribeAttempts, useAttemptsVersion, type AttemptHold, type HeldAttempt, type HoldCode, type HoldResult, type StoredHold } from './attempts';
+// Plans just paid or upgraded, until the pages have read them again: every page that shows plans passes them through withPaid.
+export { finishPaid, notePaid, usePaidNotes, withPaid, type PaidNote, type PaidNotes } from './paid';
 // The scripts writer's unsettled asks (hub.v3.script-asks): compare-and-set read/put/drop under the change-store lock.
 export { claimScriptAsk, dropScriptAsk, dropScriptAsks, putScriptAsk, readScriptAsks, subscribeScriptAsks, subscribeVersion as subscribeScriptAsksVersion, validScriptAsk, SCRIPT_ASKS_KEY, SCRIPT_ASKS_MAX, SCRIPT_ASKS_MAX_BYTES, SCRIPT_ASK_STR_MAX, type ScriptAsk, type ScriptAskPhase, type ScriptAskWrite } from './script-asks';
 // New script draft records (same key and lock): one per draft, compare-and-set (pages/scripts/new/records.ts).
@@ -178,7 +193,8 @@ export { hubApiBase } from './session';
 // The app-launch terminal band (ids up to 9999; a launch made before in the old band is still read and closed).
 export { BAND as RUN_BAND, inBand as inRunBand, inHeld as inRunHeld } from './run-open/index';
 export { computerIdOf, formatRunHandle, parseRunTarget, runOpenCodes, type OpenRequest, type RunHandle, type RunOpen, type RunProgress, type RunResult, type RunState } from './run-open/index';
-export { boardSend, boardFixtureRoute, BOARD_BROWSER_IDS, BOARD_IDS, BOARD_SHELLS, BROWSE_TIMEOUT_MS, outsideUrl, type BoardKit, type BoardSendOptions, type BoardTarget } from './run-open/board';
+export { boardSend, boardFixtureRoute, BOARD_BROWSER_IDS, BOARD_IDS, BOARD_SHELLS, BROWSE_TIMEOUT_MS, SSH_KEY_MAX, SSH_PASSWORD_MAX, SSH_PASSWORD_REFUSED, outsideUrl, type BoardKit, type BoardSendOptions, type BoardTarget } from './run-open/board';
+export { useProgramPorts } from './programPorts';
 // Daemon programs: the route table and the one program-change builder (Programs page and Computers tab).
 export { programRoutes, programLock, programOp, type ProgramAct, type ProgramOp, type ProgramOpInput, type ProgramRestartReceipt, type ProgramOverviewWire } from './programs';
 export {
@@ -195,8 +211,10 @@ export { ALL_PAGES_MAX, computersMore, useComputersAll, type ComputersAll } from
 // Every entry of any other list answered in pages (a chooser that must find each of them, a number that counts them all).
 export { defineWholeList, WHOLE_PAGES_MAX, type WholeList } from './whole-list';
 export { computerLifecycle, computerLifecycleRoute, computersList, computersPage, lifecycleLock, lifecycleProves, lifecycleVerdict, LIFECYCLE_OPS, type LifecycleOp, type LifecycleVars, type ComputerWire, type ComputerPage } from './power';
+// What the API confirmed and a list does not show yet: a row, a menu or a switch keeps saying it, never the old state again.
+export { LIFECYCLE, SETTLE, goneFrom, isGone, lookAgain, noteSending, resetSettling, settle, settledBy, settleGone, settleLifecycle, settlingOf, useSettling, type Settling } from './settling';
 // A computer whose programs are too old, restarted through that same change and followed until it is back (kit RestartComputer draws it).
-export { beginRestart, checkRestart, followRestart, offerRestart, resetRestarts, restartedSince, restartHeld, restartTaken, restartTaking, restartView, subscribeRestart, RESTART_ASK_MS, RESTART_ASKS, RESTART_DOWN, RESTART_LOOK_MS, RESTART_OLD, RESTART_STEADY, type RestartOp, type RestartView } from './restart';
+export { restartGroup, restartsApart, type RealmsOf, type GroupSkip, type GroupStep, beginRestart, cancelRestart, checkRestart, followRestart, restartLeave, restartListed, offerRestart, resetRestarts, justStarted, restartedSince, restartHeld, restartOff, restartSilent, restartTaken, restartTaking, restartView, subscribeRestart, watchRestart, RESTART_ASK_MS, RESTART_ASKS, RESTART_DOWN, RESTART_ENDS_MS, RESTART_LOOK_MS, RESTART_OFF_MS, RESTART_OLD, RESTART_STEADY, type RestartOp, type RestartView } from './restart';
 export { ALLOWLIST_MAX, IP_LOOKUP_MAX, appendIp, geoLookupIp, ipLookupRoute, ipv4Problem, myIpRoute, parseAllowlist, privateV4, type IpProblemCode, type ParsedAllowlist } from './ipv4';
 export { ipGeo, createIpGeo, parseLookup, type GeoDeps, type GeoState, type IpGeo } from './ipgeo';
 export { aliasRoutes, aliasLock, aliasList, aliasListRows, aliasListWhole, aliasRowsOf, aliasAtPort, customDomainRowsOf, CUSTOM_DOMAIN_REASONS, CUSTOM_DOMAIN_STATES, ALIAS_RE, aliasProblem, suggestAliasName, validAlias, type AliasRow, type CustomDomainReason, type CustomDomainRow, type CustomDomainState } from './aliases';
@@ -211,7 +229,7 @@ export { asUnknown, refusal, subjectOf, targetOf, useHeldChangeOf, useHeldOf, us
 export { computerColor } from './computerColor';
 // The Hub passcode: the per-tab lock engine. The lock host, the lock screen and the
 // Account section use these; only the engine writes the passcode record.
-export { bootGate, cancelPending, changeLock, checkIdle, checkPasscode, configureAppLock, isLocked, leaveTab, lockCount, lockNow, lockSettings, lockSupport, lockTab, lockView, noteInput, onLockChange, passcodeProblem, passcodeStored, removePasscode, setPasscode, startLockReceiver, useLocked, useLockVersion, IDLE_CHOICES, MAX_TRIES, type ChangeResult, type CheckResult, type IdleMin, type LockSettings, type LockView, type PasscodeProblem, type RemoveResult, type SetResult } from './applock';
+export { bootGate, cancelPending, changeLock, checkIdle, checkPasscode, configureAppLock, isLocked, leaveTab, lockCount, lockNow, locksByLeaving, lockSettings, lockSupport, lockTab, lockView, noteInput, onLockChange, passcodeProblem, passcodeStored, removePasscode, setPasscode, startLockReceiver, useLocked, useLockVersion, IDLE_CHOICES, MAX_TRIES, type ChangeResult, type CheckResult, type IdleMin, type LockSettings, type LockView, type PasscodeProblem, type RemoveResult, type SetResult } from './applock';
 export { installLockHost, lockHost } from './applock-host';
 export { LOCK_HOST_ID, LOCKED_ATTR } from './applock-host.pure';
 // Bots voice: Talk's one-tab lock and its take-over channel reach Web Locks and the tab channel through the host env.
@@ -227,12 +245,21 @@ export { homeCards, placedTiles, provideDashboards, useDashboard, useDashboards,
 // The readers and buttons themselves (dashboardSources, dashboardActions, ownData, ownChoices) are types only here: they load
 // with the page that draws tiles, never with the Hub's start.
 export type { DashboardData } from './dashboardSources';
-export { computerStatsRoute, scriptListRoute } from './sharedReads';
+export { useWorkAtRestart } from './bots';
+export { useKnownVersion, knownVersion, useNewVersion, useNewVersions, askVersions, forgetVersion, laterVersion, exactStart, type VersionFact } from './newVersion';
+export { computerStatsRoute, projectStatsRoute, scriptListRoute, serverRuntimeRoute } from './sharedReads';
+export { MEMORY_EVERY_MS, noteMemory, useRooms, useRoomOf, useRoomWatch, settleRooms, roomSaid, roomRound, resetRoomCheck, serverRooms, keepRoom, type RoomRow, type ServerRoom } from './room';
+export { diskLevel, memoryLevel, type MemoryReading, type RoomLevel } from './room.pure';
+export { computerServerFacts, hearServerSizes, keepPlans, resetServerFacts, serverSize, useServerFacts, useServerPlans, type PlanTrouble, type ServerFacts, type ServerPlan } from './serverFacts';
 export type { ActionTarget, DashboardActions } from './dashboardActions';
 export type { OwnConnection, OwnConnections } from './ownData';
 export type { ComputerChoice, OwnChoice } from './ownChoices';
 // The person's own themes and dashboards (behind __HUB_DESIGNER__), and which theme is on.
 export { bringThemeBack, deleteTheme, deleteThemeForGood, refreshHubThemes, renameTheme, repairThemes, startUsingTheme, themeFromFile, themeToFile, undoTheme, useHubThemes, type HubThemesState, type KeepWhy, type KeptAnswer, type ListedAnswer } from './hubThemes';
 export { pickTheme, useThemeOn, type ThemeOn } from './themeApply';
+// The servers over SSH the account keeps (Computers menu).
+export { forgetSshServer, KEPT_MAX, KEPT_NAME_MAX, keepSshServer, refreshSshServers, useSshServers, type KeptSsh, type SshKeptWhy, type SshServersState } from './sshServers';
 // The legal pages on Hoody's site (the plans page's lower links, the one-file Hub's sign-up).
 export { LEGAL } from './site';
+export { type AddressedTarget } from './hosts';
+export { targetOfRow } from './hosts';

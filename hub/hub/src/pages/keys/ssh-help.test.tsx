@@ -8,6 +8,7 @@ import { interpolate } from '@kit';
 import kitSsh from '@kit/forms/SshKeyHelp.strings.en.json';
 import page from './page';
 import strings from './strings.en.json';
+import { openSshField, SSH_PATH } from './testSsh';
 
 /** A key is pasted, as people do: one input event (typing ~100 characters one by one re-renders the page per key,
  *  which under host load alone outlasts the test timeout). */
@@ -17,8 +18,8 @@ const pasteInto = async (el: HTMLElement, text: string) => {
 };
 
 const openSsh = async () => {
-  await userEvent.click(await screen.findByRole('tab', { name: new RegExp(strings['tab.ssh']) }));
-  await userEvent.click(await screen.findByRole('button', { name: strings['ssh.set'] }));
+  await renderPage(page, { state: 'sshInUse', path: SSH_PATH });
+  await openSshField('set');
 };
 
 describe('keys: SSH key help', () => {
@@ -29,10 +30,8 @@ describe('keys: SSH key help', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it('a key made in the browser, once downloaded, goes in the field named for the computer and Save sends it (refused here: in use)', async () => {
-    await renderPage(page, { state: 'sshInUse' });
     await openSsh();
     await userEvent.click(screen.getByRole('button', { name: kitSsh['sshhelp.title'] }));
-    expect(screen.getByText(/this key's file is named hoody-atlas-[a-z0-9]{4}\./)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: kitSsh['sshhelp.make.go'] }));
     await userEvent.click(await screen.findByRole('button', { name: kitSsh['sshhelp.made.download'] }));
     await userEvent.click(screen.getByRole('button', { name: strings['ssh.save'] }));
@@ -41,7 +40,6 @@ describe('keys: SSH key help', () => {
   }, 30000);
 
   it('a key another computer uses: the banner says so and points to making a new one', async () => {
-    await renderPage(page, { state: 'sshInUse' });
     await openSsh();
     await pasteInto(screen.getByLabelText(strings['ssh.field']), 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeFixtureKeyOnly0000000000000000000000000 a@b');
     await userEvent.click(screen.getByRole('button', { name: strings['ssh.save'] }));

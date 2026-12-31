@@ -245,6 +245,7 @@ useKeys((k) => {
 | `restore(id)` | Gives the focus back to that id. Does nothing when it is gone or disabled. |
 | `moveFocus(1 \| -1)` | One Tab or Shift+Tab step. |
 | `moveRegion(1 \| -1)` | One F6 or Shift+F6 step. False when the scope has fewer than two regions. |
+| `tabInto(box)` | For a Tab of the person's that leads straight to a place: the first tab stop inside the box, a guarded action too. False when there is none. |
 | `focusFirst(within?)` | Focuses the first tab stop in reading order, inside a box when given. False when there is none. |
 | `containsFocus(box)` | True when the focused thing is drawn inside the box. |
 | `blur()` | Nothing has the focus afterwards. |

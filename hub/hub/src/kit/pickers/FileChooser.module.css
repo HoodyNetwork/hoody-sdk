@@ -21,12 +21,14 @@
   margin-block-end: var(--sp-3);
 }
 
+.topEnd { margin-inline-start: auto; }
+
 .grid {
   --fc-cols: minmax(0, 1fr) 76px 108px;
   --fc-list-h: min(44vh, 360px);
 
   display: grid;
-  grid-template-columns: 190px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-3) var(--sp-4);
   align-items: start;
   min-width: 0;
@@ -41,27 +43,12 @@
 .withPreview {
   --fc-cols: minmax(0, 1fr) 72px;
 
-  grid-template-columns: 190px minmax(0, 1fr) 198px;
+  grid-template-columns: minmax(0, 1fr) 240px;
 }
 
 /* With the preview beside it the list keeps name and size; the time is in the preview. */
 .withPreview .col_modified {
   display: none;
-}
-
-.side {
-  display: flex;
-  padding-inline-end: var(--sp-4);
-  border-inline-end: var(--bw) solid var(--hx-line);
-  flex-direction: column;
-  gap: var(--sp-3);
-  min-width: 0;
-}
-
-.sideGroup {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
 }
 
 .sideLabel {
@@ -72,39 +59,8 @@
   font: var(--t-group);
 }
 
-.sideLink {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  min-height: var(--ctl-h-sm);
-  padding: var(--sp-1) var(--sp-2);
-  border: 0;
-  border-radius: var(--r-1);
-  background: none;
-  color: var(--hx-ink);
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
-  outline: none;
-}
-
-.sideLink[data-hovered] {
-  background: var(--hx-hover);
-}
-
-.sideLink[data-current] {
-  background: var(--hx-selected);
-  box-shadow: inset var(--bw-2) 0 0 var(--hx-selected-bar);
-}
-
-.sideLink[data-focus-visible],
 .headCell[data-focus-visible] {
   box-shadow: var(--focus-ring);
-}
-
-.sideText {
-  min-inline-size: 0;
-  overflow-wrap: anywhere;
 }
 
 .main {
@@ -127,25 +83,6 @@
   align-items: center;
   gap: var(--sp-1);
   min-width: 0;
-}
-
-.crumbs {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-1);
-  min-width: 0;
-}
-
-.crumb {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-1);
-  min-width: 0;
-}
-
-.crumbSep {
-  color: var(--hx-muted);
 }
 
 .mono {
@@ -239,6 +176,7 @@
 }
 
 .row {
+  position: relative;
   display: grid;
   grid-template-columns: auto var(--fc-cols);
   align-items: center;
@@ -253,8 +191,11 @@
 
 .row[data-hovered],
 .row[data-focused] {
-  background: var(--pop-hover);
+  background: var(--menu-hover);
 }
+
+/* The yellow mark of the row one is on, as in every menu (overlays/Menu.module.css). */
+.row:is([data-hovered], [data-focused]):not([data-current], [data-chosen])::before { position: absolute; inset-block: var(--sp-2); inset-inline-start: 0; inline-size: 3px; background: var(--hx-acc); content: ""; }
 
 .row[data-focus-visible] {
   box-shadow: var(--focus-ring-inset);
@@ -340,8 +281,7 @@
 }
 
 .under {
-  padding: var(--sp-2) var(--sp-3);
-  background: var(--hx-table-head-bg);
+  padding-block: var(--sp-2);
   color: var(--hx-muted);
   font: var(--t-small);
 }
@@ -369,11 +309,11 @@
 }
 
 /* The words have the lines beside the icon to themselves; the actions stand under them, so nothing separates them. */
-.preview > .previewFailed > span:not([aria-hidden=true]) {
+.preview > .previewFailed > span:not([aria-hidden]) {
   flex: 1 1 60%;
 }
 
-.preview > .previewFailed > span[aria-hidden=true] {
+.preview > .previewFailed > span[aria-hidden] {
   display: none;
 }
 
@@ -440,8 +380,47 @@
     order: 1;
   }
 
+  /* The name, and why a file cannot be chosen, take the whole row; size and time stand on a line below it. */
+  .head {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: var(--sp-4);
+  }
+
   .row {
+    grid-template-columns: auto auto minmax(0, 1fr);
+    row-gap: 0;
     min-height: var(--touch-min);
+  }
+
+  .rowMain {
+    grid-column: 2 / -1;
+  }
+
+  .rowIcon {
+    align-self: start;
+    margin-block-start: 3px;
+  }
+
+  .rowCell {
+    grid-row: 2;
+    text-align: start;
+  }
+
+  .rowCell.col_size {
+    grid-column: 2;
+  }
+
+  .rowCell.col_modified {
+    grid-column: 3;
+  }
+
+  /* A folder has no size: its time starts the line. */
+  .rowCell:empty {
+    display: none;
+  }
+
+  .rowCell:empty + .rowCell {
+    grid-column: 2 / -1;
   }
 
   .preview {

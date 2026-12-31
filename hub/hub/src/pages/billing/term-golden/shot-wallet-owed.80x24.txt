@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Plans & Billing            ! Wallet $42.50  Low · 1 unpaid server   Add funds
+ Billing               ! Wallet $42.50  Low · 1 unpaid server  [⋯]  [Add funds]
  Manage your servers, check your balance and track AI usage.
-  Plans   Bare metal   Wallet & usage   Documents
- ─────────────────────━━━━━━━━━━━━━━━━─────────────────────────────────────────
- │ ✗ Bright Lynx: On hold — deleted in 6 days (Nov 17, 2026 UTC)     [Pay now]
- ┌────────────────────────────────────┐  ┌───────────────────────────────────┐█
- │                                    │  │ Next renewals and end dates       │█
- │    Available balance               │  │                                   │█
- │   $42.50                           │  │ T Tokyo Workshop                  │▀
- │                                    │  │   Rental ends Nov 14, 2026        │
- │   Pays for servers and domains.    │  │                                   │
- │   Bonus and Referral credit        │  │ S Swift Otter                     │
- │   normally pay for servers only.   │  │   Renews Nov 22, 2026             │
- │   Owed $3.00 (paid from new        │  │                                   │
- │   Referral credit)                 │  │ Manage servers and renewals       │
- │   Referrals                        │  │                                   │
- │   What these amounts are           │  │                                   │
- │   Review AI usage                  │  │                                   │
- │                                    │  │                                   │
- │   Your reservations                │  │                                   │
- └────────────────────────────────────┘  └───────────────────────────────────┘
+  Wallet & usage   Plans   Bare metal   Documents
+ ━━━━━━━━━━━━━━━━──────────────────────────────────────────────────────────────
+ │ ! Bright Lynx is on hold. Deleted after Nov 17, 2026 if not paid.  Pay now
+                                                                              █
+   ▪ Available balance                     ◷ Next renewals and end dates      █
+   $42.50                                  Manage servers and renewals        █
+
+   Pays for servers and domains.           ▪ Tokyo Workshop
+   Bonus and Referral credit normally      Rental ends Nov 14, 2026
+   pay for servers only.
+   Owed $3.00 (paid from new Referral      ▪ Swift Otter
+   credit)                                 Renews Nov 22, 2026     $10.00/mo
+   Referrals  What these amounts are
+
+   Review AI usage Your reservations
+
+
+
+ Your servers                                           How to cancel a server
 
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

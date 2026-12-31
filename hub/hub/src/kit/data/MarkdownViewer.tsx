@@ -135,7 +135,7 @@ export function MarkdownViewer({ label, source, loading, fileName, height = 'md'
                   label={name}
                   code={text}
                   wrap
-                  lang="plain" // reason: a document's raw view is its text as written
+                  lang="markdown"
                 />
               </div>
             )}

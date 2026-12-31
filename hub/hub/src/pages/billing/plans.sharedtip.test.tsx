@@ -4,6 +4,7 @@
 // priced 0 is no plan on sale), never a name match.
 import { renderPage, screen, userEvent, within } from '@app/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { askHref } from './getserver/offers.pure';
 import page from './page';
 import strings from './strings.en.json';
 
@@ -25,24 +26,20 @@ beforeEach(() => {
 });
 
 const T = strings as Record<string, string>;
-const cards = () => [...document.querySelectorAll<HTMLElement>('[data-section="plans"] [data-plan-id]')];
 
 describe('the Hardware tip says who shares the machine, per card', () => {
   it('paid catalogue plans (even one titled "Free") show paid-only sharing tip in Compare; the Free strip never says it', async () => {
-    await renderPage(page, {});
-    await screen.findByRole('group', { name: 'Alpha' }, { timeout: 15_000 });
-    expect(cards().map((c) => c.getAttribute('aria-label'))).toEqual(['Alpha', 'Free']);
-    const cmp = await screen.findByRole('region', { name: T['plans.cmp.title']! });
-    const sharedBtns = within(cmp).getAllByRole('button', { name: T['plans.cmp.shared']! });
-    expect(sharedBtns).toHaveLength(2);
-    for (const btn of sharedBtns) {
-      await userEvent.setup().click(btn);
-      expect(await screen.findByText(T['plans.sharedTipPaid']!)).toBeVisible();
-      await userEvent.setup().keyboard('{Escape}');
-    }
-    const plansSec = document.querySelector<HTMLElement>('[data-section="plans"]')!;
-    expect(plansSec.textContent).not.toContain(T['plans.sharedTipPaid']!);
-  });
+    await renderPage(page, { path: askHref({ need: 'servers', from: null, sub: null, step: 'details', pick: null, city: null, months: null, days: null }) });
+    const cmp = await screen.findByRole('dialog', {}, { timeout: 15_000 });
+    const tb = await within(cmp).findByRole('table', {}, { timeout: 15_000 });
+    expect([...tb.querySelectorAll('thead th[abbr]')].map((h) => h.getAttribute('abbr'))).toEqual(expect.arrayContaining(['Alpha', 'Free']));
+    // One cell may stand for both plans.
+    const sharedBtns = within(tb).getAllByRole('button', { name: T['plans.cmp.shared']! });
+    expect(sharedBtns.reduce((n, b) => n + b.closest('td')!.colSpan, 0)).toBe(2);
+    await userEvent.setup().click(sharedBtns[0]!);
+    expect(await screen.findByText(T['plans.sharedTipPaid']!)).toBeVisible();
+    expect(document.querySelector('[data-hub-page]')!.textContent).not.toContain(T['plans.sharedTipPaid']!);
+  }, 60_000);
 
   it('the words: the paid tip claims paid-only sharing and better quality; the Free tip claims neither', () => {
     const paid = T['plans.sharedTipPaid']!;

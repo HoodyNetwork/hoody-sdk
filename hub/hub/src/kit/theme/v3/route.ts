@@ -70,7 +70,7 @@ export function applyChange(url: RouteIn, c: RouteChange): RouteIn {
   return { search, sub };
 }
 
-/** The page consumes a one-shot key (Programs ?new=, newAsk.ts:33-42; Computers ?new= / ?get=,
+/** The page consumes a one-shot key (Programs ?new=, keep/Keep.tsx; Computers ?new= / ?get=,
  *  view.tsx:279-288). The change removes it and keeps the view on screen: when the key is what holds the view
  *  (it implies the page default under a theme whose default view is another one), the explicit marker is written in
  *  the same change, so the theme's view can't reopen. Under Full the change is the removal alone (today's URL). */

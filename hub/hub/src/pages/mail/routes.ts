@@ -116,7 +116,7 @@ export const routes = {
     method: 'GET', path: '/mail/messages', scope: 'realm',
     query: ['mailbox_id', 'folder', 'q', 'from', 'tag', 'unread', 'has_attachments', 'status', 'since', 'before', 'cursor', 'limit'], codes: ['MAIL_LIST_CHOOSE_MAILBOX', ...ANY],
   }),
-  threads: defineRoute({ method: 'GET', path: '/mail/threads', scope: 'realm', query: ['mailbox_id', 'folder', 'q', 'tag', 'unread', 'has_attachments', 'status', 'cursor'], codes: ['MAIL_LIST_CHOOSE_MAILBOX', ...ANY] }),
+  threads: defineRoute({ method: 'GET', path: '/mail/threads', scope: 'realm', query: ['mailbox_id', 'folder', 'q', 'from', 'tag', 'unread', 'has_attachments', 'status', 'since', 'before', 'cursor'], codes: ['MAIL_LIST_CHOOSE_MAILBOX', ...ANY] }),
   thread: defineRoute({ method: 'GET', path: '/mail/mailboxes/:id/threads/:tid', scope: 'realm', query: ['cursor'], codes: [...ANY] }),
   message: defineRoute({ method: 'GET', path: '/mail/mailboxes/:id/messages/:mid', scope: 'realm', query: ['include'], codes: [...ANY] }),
   /** a single-load render link; never read in a frame (core's framed lock). */
@@ -132,7 +132,7 @@ export const routes = {
   messageRestore: defineRoute({ method: 'POST', path: '/mail/mailboxes/:id/messages/:mid/restore', scope: 'realm', body: [], codes: ['MAIL_STORAGE_FULL', ...ANY] }),
   trashEmpty: defineRoute({ method: 'POST', path: '/mail/mailboxes/:id/trash/empty', scope: 'realm', body: [], codes: [...ANY] }),
   report: defineRoute({ method: 'POST', path: '/mail/mailboxes/:id/messages/:mid/report', scope: 'realm', body: ['kind', 'note'], codes: [...ANY] }),
-  exportStart: defineRoute({ method: 'POST', path: '/mail/mailboxes/:id/exports', scope: 'realm', idem: 'Idempotency-Key', body: ['folder', 'since', 'until'], codes: ['MAIL_EXPORT_RUNNING', ...IDEM, ...ANY] }),
+  exportStart: defineRoute({ method: 'POST', path: '/mail/mailboxes/:id/exports', scope: 'realm', idem: 'Idempotency-Key', body: ['folder', 'since', 'before'], codes: ['MAIL_EXPORT_RUNNING', ...IDEM, ...ANY] }),
   exports: defineRoute({ method: 'GET', path: '/mail/mailboxes/:id/exports', scope: 'realm', codes: [...ANY] }),
   exportOne: defineRoute({ method: 'GET', path: '/mail/exports/:id', scope: 'realm', codes: [...ANY] }),
   /** The raw message bytes. */
@@ -207,7 +207,7 @@ export const routes = {
   /** the answer holds the new secret once: a secret route keeps only the codes named here. */
   hookRotate: defineRoute({ method: 'POST', path: '/mail/hooks/:id/rotate-secret', scope: 'base', baseOnly: true, secret: true, body: ['otp_code'], codes: ['MAIL_HOOK_SECRET_ROTATING', ...OTP, ...ANY] }),
   /** 202 {delivery_id}. */
-  hookTest: defineRoute({ method: 'POST', path: '/mail/hooks/:id/test', scope: 'base', baseOnly: true, body: [], codes: [...LIMITS, ...ANY] }),
+  hookTest: defineRoute({ method: 'POST', path: '/mail/hooks/:id/test', scope: 'base', baseOnly: true, body: [], codes: ['MAIL_HOOKS_SUSPENDED', ...LIMITS, ...ANY] }),
   /** no bodies. */
   hookDeliveries: defineRoute({ method: 'GET', path: '/mail/hooks/:id/deliveries', scope: 'base', baseOnly: true, query: ['result', 'delivery_id', 'cursor'], codes: [...ANY] }),
 
@@ -218,7 +218,7 @@ export const routes = {
     codes: ['MAIL_FEATURE_UNAVAILABLE', ...LIMITS, ...ANY],
   }),
   /** a billed dry run. */
-  aiFilterTest: defineRoute({ method: 'POST', path: '/mail/mailboxes/:id/ai-filter/test', scope: 'realm', body: ['message_id'], codes: ['MAIL_FEATURE_UNAVAILABLE', ...LIMITS, ...ANY] }),
+  aiFilterTest: defineRoute({ method: 'POST', path: '/mail/mailboxes/:id/ai-filter/test', scope: 'realm', body: ['message_id'], codes: ['MAIL_HOOKS_SUSPENDED', 'MAIL_FEATURE_UNAVAILABLE', ...LIMITS, ...ANY] }),
   autoReply: defineRoute({ method: 'GET', path: '/mail/mailboxes/:id/auto-reply', scope: 'realm', codes: [...ANY] }),
   autoReplySet: defineRoute({
     method: 'PUT', path: '/mail/mailboxes/:id/auto-reply', scope: 'realm', body: ['enabled', 'subject', 'body_text', 'starts_at', 'ends_at', 'once_per_sender_days'],

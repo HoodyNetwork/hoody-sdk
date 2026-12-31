@@ -2,11 +2,14 @@
 import { useId, type ReactNode } from 'react';
 import { Heading, HeadingLevel } from './anatomy/Heading';
 import { cx } from '../controls/Button';
+import { InfoTip } from '../overlays/InfoTip';
 import s from './PanelFrame.module.css';
 
 export interface PanelFrameProps {
   /** Title shown above the content. */
   title: string;
+  /** What this is, in one or two sentences: behind the info sign right after the title, as a Section has it. */
+  info?: string;
   /** Secondary information alongside the title. */
   meta?: ReactNode;
   /** Controls associated with this content. */
@@ -28,13 +31,16 @@ export function PanelTabs({ children }: { children?: ReactNode }) {
 }
 
 /** A non-modal inspector. Its host owns placement, dismissal and focus return. */
-export function PanelFrame({ title, meta, actions, tabs, children, footer, className }: PanelFrameProps) {
+export function PanelFrame({ title, info, meta, actions, tabs, children, footer, className }: PanelFrameProps) {
   const id = useId();
   return (
     <section aria-labelledby={id} className={cx(s.frame, className)}>
       <header className={s.head}>
         <div className={s.name}>
-          <Heading id={id}>{title}</Heading>
+          <div className={s.titleLine}>
+            <Heading id={id}>{title}</Heading>
+            {info && <InfoTip text={info} subject={title} />}
+          </div>
           {meta && <div className={s.meta}>{meta}</div>}
         </div>
         {actions && <div className={s.actions}>{actions}</div>}

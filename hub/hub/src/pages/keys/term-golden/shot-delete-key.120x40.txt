@@ -9,15 +9,15 @@
  Demo                  │    En┌──────────────────────────────────────────────────────────┐
  Vault                 │      │ ! Delete ci-deploy?                                Esc × │
                        │    Ma│ ──────────────────────────────────────────────────────── │
-On atlas ▾             │    Ke│ Anything that uses ci-deploy stops working at once.      │
- Programs              │    Wo│                                                          │
- Schedules             │    In│ • This cannot be undone.                                 │
+On atlas ▾             │    Ke│ ci-deploy stops signing in at once. A computer without   │
+ Programs & apps       │    Wo│ access rules still opens for anybody who knows its       │
+ Schedules             │    In│ address.                                                 │
  Scripts               │    Al│                                                          │
- Logs                  │      │                                   [Cancel]  [Delete key] │
- Tunnels               │      └──────────────────────────────────────────────────────────┘
- Notes                 │    Rights
- AI    Waiting for you │    ▾ Computers  7 of 15
- VMs                   │      See computers         Read
+ Logs                  │      │ • This cannot be undone.                                 │
+ Tunnels               │      │ Access rules                                             │
+ Notes                 │    Ri│                                                          │
+ AI    Waiting for you │    ▾ │                                   [Cancel]  [Delete key] │
+ VMs                   │      └──────────────────────────────────────────────────────────┘
                        │      Change computers      Write
                        │      Start                 Write
                        │      Stop                  Write

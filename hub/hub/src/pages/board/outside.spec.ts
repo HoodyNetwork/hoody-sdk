@@ -14,7 +14,7 @@ const card = (page: Page) => page.getByRole('main').getByText(strings['tile.bloc
 async function openPicker(page: Page, w: number, state: string, theme: 'light' | 'dark') {
   await page.setViewportSize({ width: w, height: w === 390 ? 844 : 900 });
   await gotoHub(page, '/board', { state, theme });
-  await page.getByRole('button', { name: strings['board.addProgram'] }).first().click(); // reason: the chips row's + (a phone, or a paged Board) has the same name, after the strip's or the empty slot's own
+  await page.getByRole('button', { name: strings['board.addProgram'], exact: true }).first().click(); // reason: the chips row's + (a phone, or a paged Board) has the same name, after the strip's or the empty slot's own
   return page.getByRole('dialog').last();
 }
 

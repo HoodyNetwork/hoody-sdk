@@ -59,7 +59,7 @@ test('@perf under the switch: button, menu and drawer draw no shadow and do not 
   const btn = page.getByRole('button', { name: keys['action.new'], exact: true });
   await btn.hover();
   expect(await still(btn)).toEqual({ shadow: 'none', animation: 'none', transition: true });
-  await page.getByRole('button', { name: 'Account menu' }).click();
+  await page.getByRole('button', { name: 'Account menu', exact: true }).click();
   const menu = page.getByRole('menu', { name: 'Account menu' });
   await menu.waitFor();
   const pop = page.locator('[class*="__popover_"]').filter({ has: menu });
@@ -83,7 +83,7 @@ test('@perf ?perf=0 turns it off and the menu item shows it off; a shadow is dra
   await open(page, withPerf('/keys', '0'));
   expect(await page.evaluate(() => document.documentElement.hasAttribute('data-hx-perf'))).toBe(false);
   expect(page.url()).not.toContain('perf=');
-  await page.getByRole('button', { name: 'Account menu' }).click();
+  await page.getByRole('button', { name: 'Account menu', exact: true }).click();
   await expect(page.getByRole('menuitemcheckbox', { name: perf['perf.label'] })).toHaveAttribute('aria-checked', 'false');
   const pop = page.locator('[class*="__popover_"]').filter({ has: page.getByRole('menu', { name: 'Account menu' }) });
   expect((await still(pop)).shadow).not.toBe('none');
@@ -91,7 +91,7 @@ test('@perf ?perf=0 turns it off and the menu item shows it off; a shadow is dra
 
 test('@perf a focused toast keeps its focus ring (the toast adds the ring to its shadow token)', async ({ page }) => {
   await open(page, withPerf('/keys', '0'));
-  await page.getByRole('button', { name: 'Account menu' }).click();
+  await page.getByRole('button', { name: 'Account menu', exact: true }).click();
   await page.getByRole('menuitemcheckbox', { name: perf['perf.label'] }).click();
   await expect(page.locator('html')).toHaveAttribute('data-hx-perf', 'on');
   const toast = page.locator('[class*="__toast_"]').filter({ hasText: perf['perf.on'] });
@@ -156,7 +156,7 @@ test('@perf turning it on while a menu is leaving lets the menu go', async ({ pa
 
 test('@perf the account menu turns it on in place, with a toast', async ({ page }) => {
   await open(page, hubUrl('/keys'));
-  await page.getByRole('button', { name: 'Account menu' }).click();
+  await page.getByRole('button', { name: 'Account menu', exact: true }).click();
   await page.getByRole('menuitemcheckbox', { name: perf['perf.label'] }).click();
   await expect(page.getByText(perf['perf.on'], { exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.getAttribute('data-hx-perf'))).toBe('on');

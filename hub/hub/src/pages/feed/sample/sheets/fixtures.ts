@@ -1,4 +1,4 @@
-// Fixture data only: the sheets of paper of the sample, for a made-up bicycle workshop. Each is a whole page of its own, as a Bot writes
+// Fixture data only: the sheets of paper of the sample, for Ada’s app. Each is a whole page of its own, as a Bot writes
 // one (the files beside this one), and two of them are finished here: the notice with an answer in its gap, and the slip.
 import { escaped } from '../things/fixtures';
 import notice from './notice-with-gap.html?raw';
@@ -9,7 +9,7 @@ import slipHalfDone from './slip-half-done.html?raw';
 
 export { notice, priceList, signHoursFirst, signPricesFirst, slipHalfDone };
 
-/** How far down the notice its gap is. */
+/** The centre of the gap is (360 + 474 + 189 / 2) / 1123 of the way down. */
 export const NOTICE_GAP = 0.827;
 
 /** The notice as the Bot finishes it. A long answer takes several small lines. */
@@ -19,9 +19,12 @@ export function noticeWith(answer: string): string {
   return notice.replace('<mark>?</mark>', () => `<mark style="${style}">${escaped(answer)}</mark>`);
 }
 
-const ROWS = [['Tune-up', '45', ''], ['New chain and sprocket', '38', 'plus parts'], ['A flat tyre', '12', '']] as const;
-const REST = `<div class="prices">${ROWS.map(([name, price, more]) => `<div class="row"><span class="n">${name}${more && `<small>${more}</small>`}</span><span class="p">${price} <small>euro</small></span></div>`).join('')}</div>
-<div class="foot"><div class="hours">Tuesday to Friday 14 to 18, Saturday 10 to 13</div><div class="addr">Hafen street 12, in the yard behind the bakery</div></div>`;
+const ROWS = [
+  ['Shared links', 'Choose who can edit a list when you share it.'],
+  ['CSV export', 'Save the tasks on screen as a CSV file.'],
+] as const;
+const REST = ROWS.map(([title, detail]) => `  <section><h2>${title}</h2><p>${detail}</p></section>`).join('\n') +
+  `\n  <footer>https://my-app.example/releases/2</footer>\n`;
 export const slip = slipHalfDone.replace('</body>', () => `${REST}</body>`);
 /** The same with a last line that runs over the edge of the paper. */
-export const slipFaulty = slip.replace('in the yard behind the bakery', '<span style="white-space:nowrap">in the yard behind the bakery, second door on the left, please ring twice and wait</span>');
+export const slipFaulty = slip.replace('https://my-app.example/releases/2', '<span style="white-space:nowrap">https://my-app.example/releases/2 has the full list of changes and instructions for updating your app.</span>');

@@ -1,0 +1,14 @@
+{
+  "said": "Última fala",
+  "started": "Início",
+  "since.needs": "Aguarda desde",
+  "since.done": "Em repouso desde",
+  "runs": "Quem faz",
+  "hoody": "Hoody",
+  "model": "Modelo",
+  "computer": "Computador",
+  "workflow": "Último fluxo de trabalho",
+  "waits_one": "Pergunta a você",
+  "waits_many": "{{count}} pedidos",
+  "waits_other": "{{count}} pedidos"
+}

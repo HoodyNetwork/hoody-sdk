@@ -60,6 +60,17 @@ export interface ReadyBotDraft {
   /** What is said for each question: the typed text, the answer picked, the computer it is about. */
   said: Record<string, { text: string; pick?: string; computer?: string }>;
 }
+/** What a person wrote in New Bot, from the moment the Bot is made until it is known to have arrived as its first message
+ *  (pages/bots/firstWords.ts): a reload in between finds it again. */
+export interface FirstWordsDraft {
+  kind: 'firstWords';
+  botKey: string;
+  words: string;
+  /** They were on their way when this was written: whether they arrived is asked of the Bot, never assumed. */
+  sent: boolean;
+  /** Written on another page for a Bot that was there already: one message of many, not the first of a new Bot. */
+  later?: true;
+}
 /** A thinking level as a model picker drafts it ('' = the caller's default). */
 export type PickThinking = '' | 'off' | 'on' | 'low' | 'medium' | 'high' | 'xhigh' | 'max';
 /** The model a picker was choosing when the person left to set its provider up: handed back on return, then judged
@@ -69,7 +80,8 @@ export interface PickTrip {
   spec: string;
   thinking: PickThinking;
 }
-export type HandoffDest = 'endpoint' | 'claude' | 'connect';
+export type HandoffDraft = NewBotDraft | SettingsDraft | ReadyBotDraft | FirstWordsDraft;
+export type HandoffDest ='endpoint' | 'claude' | 'connect';
 export interface HandoffResult {
   status: 'done' | 'created' | 'left';
   provider?: string;
@@ -87,7 +99,7 @@ export interface Handoff {
   target: { computer: string; name: string };
   dest: HandoffDest;
   provider?: string;
-  draft?: NewBotDraft | SettingsDraft | ReadyBotDraft;
+  draft?: HandoffDraft;
   pick?: PickTrip;
   result?: HandoffResult;
 }
@@ -124,7 +136,7 @@ function parseReady(v: Record<string, unknown>): ReadyBotDraft | null {
   return { kind: 'readyBot', bot: v.bot, name: v.name, model: v.model, ...(v.level !== undefined ? { level: v.level as PickThinking } : {}), said };
 }
 
-function parseDraft(v: unknown): NewBotDraft | SettingsDraft | ReadyBotDraft | null {
+function parseDraft(v: unknown): HandoffDraft | null {
   if (!isRecord(v)) return null;
   if (v.kind === 'newBot') {
     const m = v.model;
@@ -141,6 +153,7 @@ function parseDraft(v: unknown): NewBotDraft | SettingsDraft | ReadyBotDraft | n
     if (!str(v.name, SHORT) || !str(v.role, SHORT) || !str(v.instructions, TEXT) || !str(v.rules, TEXT)) return null;
     return { kind: 'settings', botKey: v.botKey, uid: v.uid, revision: v.revision, name: v.name, role: v.role, instructions: v.instructions, rules: v.rules };
   }
+  if (v.kind === 'firstWords') return nonEmpty(v.botKey, SHORT) && nonEmpty(v.words, TEXT) && typeof v.sent === 'boolean' && (v.later === undefined || v.later === true) ? { kind: 'firstWords', botKey: v.botKey, words: v.words, sent: v.sent, ...(v.later ? { later: true } : {}) } : null;
   return v.kind === 'readyBot' ? parseReady(v) : null;
 }
 

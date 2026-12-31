@@ -1,11 +1,12 @@
 // A link may carry ?open_realm=<24-hex id> on any hub route, and the shell switches to it
 // (pages never switch the realm). The page under the link waits until the switch ends, so it never renders in the realm
 // left. A realm the list lacks is looked up once more (one made a moment ago); still unknown, a notice and no switch.
-// The param leaves the address with replace (other params and the hash stay; Back never repeats it) once the realm
+// The param leaves the address with replace (other params and the hash stay; Back never repeats the link) once the realm
 // shown is the one it names; otherwise it stays for the page to judge. A pinned token session and a malformed value
 // change nothing. The newest link owns the work: a newer link or leaving
 // cancels the older link's switch in core, a switch started elsewhere is told by core's switchRevision, load()'s own
 // fallback is not one, and a failure is the request's own (a later visit waits from its first render).
+import '@app/fixtures';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import { act, cleanup, render, screen } from '@testing-library/react';
@@ -142,6 +143,15 @@ const home = () => screen.queryByRole('heading', { level: 1, name: 'Home' });
 // The page area's wait (RealmWait); the switch line, not the wait itself, announces it.
 const waiting = () => document.querySelector('[data-hub-realm-wait]');
 const notice = () => ctl.toasts.find((x) => x.title.startsWith("Couldn't open realm ")) ?? null;
+/** Watches the two ways to leave for another address. The parts of an address are getters, which a spread leaves out. */
+const watchLeaving = () => {
+  const { hostname, href, origin, protocol, host, port, pathname, search } = window.location;
+  const { hash } = window.location;
+  const replace = vi.fn();
+  const assign = vi.fn();
+  vi.spyOn(window, 'location', 'get').mockReturnValue({ hostname, href, origin, protocol, host, port, pathname, search, replace, assign, hash } as unknown as Location);
+  return { replace, assign };
+};
 const deferred = () => {
   let done: (v: boolean) => void = () => {};
   const p = new Promise<boolean>((r) => (done = r));
@@ -361,7 +371,8 @@ describe('?open_realm=<id> on a hub route', () => {
     expect(again.state.location.search).toEqual({ open_realm: 'all' });
   });
 
-  it('works on any route, and Back never repeats it', async () => {
+  // The way back belongs to its places (way/way.ts): a step back shows the page in the realm it was left in.
+  it('works on any route, and Back never repeats it: it brings back the realm of the page before', async () => {
     const router = await open('/home');
     await act(async () => {
       await router.navigate({ href: `/other?open_realm=${ID}` } as never);
@@ -374,7 +385,9 @@ describe('?open_realm=<id> on a hub route', () => {
     });
     await settle();
     expect(router.state.location.pathname).toBe('/home');
-    expect(ctl.switches).toEqual([ID]);
+    expect(router.state.location.search).toEqual({});
+    expect(ctl.switches).toEqual([ID, 'all']);
+    expect(ctl.selected).toBe('all');
   });
 });
 
@@ -602,9 +615,7 @@ describe('older work never lands', () => {
   });
 
   it('a later visit to a hidden page\'s link that failed switches after the retry and never leaves the Hub', async () => {
-    const replace = vi.fn();
-    const assign = vi.fn();
-    vi.spyOn(window, 'location', 'get').mockReturnValue({ ...window.location, replace, assign } as Location);
+    const { replace, assign } = watchLeaving();
     const router = await open(`/home?open_realm=${NEW}`);
     await to(router, '/other');
     const endReload = reload();
@@ -623,9 +634,7 @@ describe('older work never lands', () => {
 // the realm it asks for; it never leaves for another Hub.
 describe('?open_realm= on a link to a hidden page', () => {
   it('waits for the switch, then stays in the Hub', async () => {
-    const replace = vi.fn();
-    const assign = vi.fn();
-    vi.spyOn(window, 'location', 'get').mockReturnValue({ ...window.location, replace, assign } as Location);
+    const { replace, assign } = watchLeaving();
     const d = deferred();
     ctl.switchTo = () => d.p;
     const router = await open(`/computers?open_realm=${ID}`);

@@ -45,8 +45,8 @@ for (const cols of [80, 120, 200] as const) {
     const r = s.renderer as unknown as { root: never; stdin: never };
     const flat = (ns: readonly SemNode[], out: SemNode[] = []): SemNode[] => { for (const n of ns) { out.push(n); flat(n.children, out); } return out; };
     const links = flat(semanticsOf({ root: r.root, stdin: r.stdin })).filter((n) => n.role === 'link' && n.name.startsWith(FOOT));
-    expect(links.map((n) => n.name)).toEqual([strings['widget.programs_other'].replace('{{count}}', '10')]);
-    expect(lines[foot]).toMatch(/Programs: 10 running +! 4 need a look/);
+    expect(links.map((n) => n.name)).toEqual([strings['widget.programs_other'].replace('{{count}}', '11')]);
+    expect(lines[foot]).toMatch(/Programs: 11 running +! 4 need a look/);
     expect(top).toBeGreaterThan(-1);
     expect(foot).toBeGreaterThan(top);
     const card = lines.slice(top, foot);
@@ -87,27 +87,28 @@ for (const [program, tile] of [['screen', 'display-1601'], ['terminal', 'termina
   }, 240_000);
 }
 
-// A computer whose server has no name: its facts line has no dot left hanging ("Running ·", "· ·").
-test('no server name: no dot stands alone on the facts line', async () => {
+// A computer whose server has no name: its facts line has no dot left hanging ("Running ·", "· ·"). The card looks the name up
+// by the server's id (parts/useServerName.ts), so the id is either gone or one the servers list does not hold.
+for (const [what, server_id] of [['no server id', undefined], ['an id no list holds', 'e'.repeat(24)]] as const) test(`no server name, ${what}: no dot stands alone on the facts line`, async () => {
   s = await renderPage({
     page: 'home', cols: 120, rows: 60, settleMs: 3000,
     wrapHoody: (inner) => async (method, url, body, opts, meta) => {
       const answer = await inner(method, url, body, opts, meta);
       const list = (answer as { data?: { computers?: Record<string, unknown>[] } } | undefined)?.data?.computers;
       if (method.toUpperCase() === 'GET' && /\/computers(\?|$)/.test(url) && Array.isArray(list)) {
-        return { ...(answer as object), data: { ...(answer as { data: object }).data, computers: list.map((c) => ({ ...c, server_name: undefined, server_display_name: undefined, server: undefined })) } };
+        return { ...(answer as object), data: { ...(answer as { data: object }).data, computers: list.map((c) => ({ ...c, server_id, server_name: undefined, server_display_name: undefined, server: undefined })) } };
       }
       return answer;
     },
   });
-  const frame = await until(s, (f) => f.includes(strings['widget.title']) && f.includes('Terminal'));
-  const lines = frame.split('\n');
-  const top = lines.findIndex((l) => l.includes(strings['widget.title']));
-  const facts = lines[top + 1] ?? '';
+  // The line under the card's title. Other cards of the page may say "Terminal" before this one has its computer.
+  const factsOf = (f: string) => { const lines = f.split('\n'), top = lines.findIndex((l) => l.includes(strings['widget.title'])); return top < 0 ? '' : lines[top + 1] ?? ''; };
+  // It runs, but without its server's name it has no address to be asked at: the state says so (useComputerLight).
+  const facts = factsOf(await until(s, (f) => factsOf(f).includes('No answer')));
   expect(facts).toContain('atlas');
-  expect(facts).toContain('Running');
+  expect(facts).toContain('No answer');
   expect(facts).not.toMatch(/·\s*·/);
-  expect(facts).not.toMatch(/Running\s*·\s*(│|$)/);
+  expect(facts).not.toMatch(/·\s*(│|$)/);
   expect(facts).not.toContain('n12');
   expect(facts).not.toContain('Swift Otter');
   expect(s.failures).toEqual([]);

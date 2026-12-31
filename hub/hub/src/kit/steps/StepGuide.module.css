@@ -1,0 +1,51 @@
+/* One step with its picture beside it, the finished ones as rows above. */
+.guide { container: step-guide / inline-size; display: grid; gap: var(--sp-4); }
+
+.done { display: grid; margin: 0; padding: 0; border-block-start: 1px solid var(--hx-line); list-style: none; }
+.done li { display: flex; align-items: center; gap: var(--sp-2); min-block-size: 36px; border-block-end: 1px solid var(--hx-line); color: var(--hx-muted); }
+.tick {
+  --icon-line-sm: 3;
+
+  display: grid;
+  flex: none;
+  place-items: center;
+  box-sizing: border-box;
+  inline-size: 20px;
+  block-size: 20px;
+  border: 1px solid var(--hx-acc-edge);
+  border-radius: var(--r-1);
+  background: var(--hx-acc);
+  color: var(--hx-acc-ink);
+}
+
+/* The room to press takes no place: the tick stands on the name's own line. */
+.doneName { margin-block: calc(-1 * var(--sp-1)); padding: var(--sp-1) 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.doneName:hover { color: var(--hx-ink); text-decoration: underline; }
+.doneName:focus-visible { outline: 2px solid var(--hx-focus); outline-offset: 2px; }
+
+.step { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-6); align-items: start; }
+.do { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--sp-4); min-inline-size: 0; }
+.head { display: grid; gap: var(--sp-1); }
+.head + .say { margin-block-start: calc(-1 * var(--sp-2)); }
+.count { margin: 0; color: var(--hx-muted); font: var(--t-small); }
+.title { margin: 0; color: var(--hx-title); font-size: var(--fs-2xl); font-weight: var(--fw-semibold); line-height: 28px; letter-spacing: var(--tracking-head); }
+.title:focus-visible { outline: 2px solid var(--hx-focus); outline-offset: 4px; }
+.title:focus:not(:focus-visible) { outline: none; }
+.say { margin: 0; font-size: var(--fs-lg); line-height: 22px; }
+.note { margin: 0; color: var(--hx-muted); }
+.waits { margin: 0; }
+.waits > span { white-space: normal; }
+
+.copy { display: flex; align-items: center; min-block-size: 44px; padding: var(--sp-1) var(--sp-3); border: 1px solid var(--hx-line); background: var(--hx-table-head-bg); font-size: var(--fs-lg); }
+.copy > * { flex: 1 1 0%; justify-content: space-between; min-inline-size: 0; }
+
+.acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); }
+
+.way { display: grid; gap: var(--sp-2); padding-block-start: var(--sp-4); border-block-start: 1px solid var(--hx-line); }
+.way h4 { margin: 0; font: var(--t-group); }
+.way p { margin: 0; }
+
+@container step-guide (width >= 560px) {
+  .step { grid-template-columns: minmax(0, 1fr) minmax(0, 288px); }
+  .step > .do:only-child { grid-column: 1 / -1; }
+}

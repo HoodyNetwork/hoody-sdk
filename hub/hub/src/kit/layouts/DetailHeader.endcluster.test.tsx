@@ -57,8 +57,11 @@ describe('DetailHeader end cluster', () => {
     inPane('side', <DetailHeader title="atlas" actions={<button type="button">Run</button>} menu={menu} />);
     const end = screen.getByRole('button', { name: /Close details/ }).parentElement!;
     expect(end.hasAttribute('data-detail-end')).toBe(true);
-    expect(end.firstElementChild).toBe(screen.getByRole('button', { name: /More actions/ }));
-    expect(end.lastElementChild).toBe(screen.getByRole('button', { name: /Close details/ }));
+    // Before the two stands the empty place of the pane's questions (its "?").
+    const [asked, ...rest] = end.children;
+    expect(asked).toHaveAttribute('data-head-questions');
+    expect(asked).toBeEmptyDOMElement();
+    expect(rest).toEqual([screen.getByRole('button', { name: /More actions/ }), screen.getByRole('button', { name: /Close details/ })]);
     expect(screen.getByRole('button', { name: 'Run' }).parentElement!.nextElementSibling).toBe(end);
   });
 
@@ -97,9 +100,11 @@ describe('DetailHeader end cluster', () => {
       return i < 0 ? '' : src.slice(i, src.indexOf('}', i));
     };
     expect(css).not.toMatch(/\.detail(End|Actions)\s*\{[^}]*order:/);
-    expect(at(css, '.detailNarrow:has(> .detailEnd) > .detailTitles')).toMatch(/flex: 1 1 0;/);
-    expect(at(css, '.detailNarrow:has(> .detailEnd) > .detailActions')).toMatch(/flex-basis: 100%;/);
-    expect(at(css, '.detailStacked .detailEnd')).toMatch(/align-self: flex-start;/);
+    // Two columns, the name and the end group; the buttons take the whole next row.
+    const wrapped = at(css, '\n.detailStacked,\n.detailNarrow');
+    expect(wrapped).toMatch(/display: grid;/);
+    expect(wrapped).toMatch(/grid-template-columns: minmax\(0, 1fr\) auto;/);
+    expect(at(css, '\n.detailStacked .detailActions,\n.detailNarrow .detailActions')).toMatch(/grid-column: 1 \/ -1;/);
   });
 
   it('an actions fragment that renders nothing leaves no empty actions box', () => {

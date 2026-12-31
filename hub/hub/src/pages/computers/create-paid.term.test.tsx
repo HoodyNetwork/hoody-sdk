@@ -146,8 +146,7 @@ test('120x40: a paid plan with a payment due: the drawer says to pay it in Billi
 test('120x40: Copy on a paid server with a payment due says why, never "No room"', async () => {
   s = await renderPage({ page: 'computers', path: '/computers?sel=borealis.00b2', cols: 120, rows: 40, fx: 'paidSlice' });
   await s.settle();
-  // The detail's own menu (the kit names it "More actions").
-  await press(s, 'button', 'More actions');
+  await press(s, 'button', strings['menu.actions'].replace('{{name}}', 'borealis'));
   await press(s, 'menuitem', strings['menu.copy']);
   await s.settle();
   expect(queryAllByRole(tree(s), 'dialog', { name: strings['copyd.title'].replace('{{name}}', 'borealis') }).length).toBeGreaterThan(0);

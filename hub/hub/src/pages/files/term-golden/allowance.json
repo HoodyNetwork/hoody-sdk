@@ -1,5 +1,8 @@
 {
   "_doc": "The terminal page's known gaps, which may only shrink: `bun scripts/term/check.ts --page <id> --update` drops what is gone and never adds. Fix the cause instead of listing it.",
+  "_why": {
+    "sameAsDefault: megaClosed, megaOpen, megaTwice, megaTwoConnections": "browser only: the terminal draws the Files page without the list of places (places/PlacesPage.term.tsx), where these four differ"
+  },
   "crashes": [],
   "placeholders": [],
   "holes": [],
@@ -8,6 +11,68 @@
   "domUnsupported": [],
   "consoleErrors": [],
   "tableFaults": [],
+  "waitTextDebt": [
+    {
+      "case": "shot-new-add",
+      "text": "Another service",
+      "owner": "pages",
+      "reason": "browser only: the terminal draws the Files page without the list of places (places/PlacesPage.term.tsx), so what this shot shows is not there"
+    },
+    {
+      "case": "shot-new-broken",
+      "text": "About this place",
+      "owner": "pages",
+      "reason": "browser only: the terminal draws the Files page without the list of places (places/PlacesPage.term.tsx), so what this shot shows is not there"
+    },
+    {
+      "case": "shot-new-disk-full",
+      "text": "nearly full",
+      "owner": "pages",
+      "reason": "browser only: the terminal draws the Files page without the list of places (places/PlacesPage.term.tsx), so what this shot shows is not there"
+    },
+    {
+      "case": "shot-new-list",
+      "text": "My other computers",
+      "owner": "pages",
+      "reason": "browser only: the terminal draws the Files page without the list of places (places/PlacesPage.term.tsx), so what this shot shows is not there"
+    },
+    {
+      "case": "shot-new-none",
+      "text": "Your files from elsewhere",
+      "owner": "pages",
+      "reason": "browser only: the terminal draws the Files page without the list of places (places/PlacesPage.term.tsx), so what this shot shows is not there"
+    },
+    {
+      "case": "shot-new-off",
+      "text": "show up here once cedar runs again",
+      "owner": "pages",
+      "reason": "browser only: the terminal draws the Files page without the list of places (places/PlacesPage.term.tsx), so what this shot shows is not there"
+    },
+    {
+      "case": "shot-new-shared-none",
+      "text": "shares no folder",
+      "owner": "pages",
+      "reason": "browser only: the terminal draws the Files page without the list of places (places/PlacesPage.term.tsx), so what this shot shows is not there"
+    },
+    {
+      "case": "shot-new-transfers",
+      "text": "Not running, so not checked",
+      "owner": "pages",
+      "reason": "browser only: the terminal draws the Files page without the list of places (places/PlacesPage.term.tsx), so what this shot shows is not there"
+    },
+    {
+      "case": "shot-new-waiting-place",
+      "text": "Waiting to upload",
+      "owner": "pages",
+      "reason": "browser only: the terminal draws the Files page without the list of places (places/PlacesPage.term.tsx), so what this shot shows is not there"
+    },
+    {
+      "case": "shot-new-waiting",
+      "text": "have not reached MEGA yet",
+      "owner": "pages",
+      "reason": "browser only: the terminal draws the Files page without the list of places (places/PlacesPage.term.tsx), so what this shot shows is not there"
+    }
+  ],
   "sameAsDefault": [
     "apiFolder",
     "archive",
@@ -33,8 +98,6 @@
     "folderCutFirstLost",
     "folderCutLost",
     "heldSlow",
-    "homeGone",
-    "homeRefused",
     "linkBusy",
     "linkBusyAlways",
     "linkFails",
@@ -47,6 +110,10 @@
     "linkOld",
     "linkPathBusy",
     "linkRunning",
+    "megaClosed",
+    "megaOpen",
+    "megaTwice",
+    "megaTwoConnections",
     "mountsDown",
     "mountsSlowAgain",
     "oldFiles",

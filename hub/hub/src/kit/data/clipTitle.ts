@@ -5,6 +5,7 @@
 import { holdsId, safeShown } from '../controls/Link';
 import { SR_ONLY } from '../controls/SrOnly';
 import { flagCode } from '../flag';
+import { tipAttribute } from '../overlays/titleTips';
 
 /** A host that is, or holds, one of these keeps no tooltip of its own: a control or a link names itself (a title over
  * it would read twice; ExtLink truncate shows its own tooltip), a secret link is a button that may show only what it
@@ -12,7 +13,8 @@ import { flagCode } from '../flag';
  * <time> with the full date) keeps that tooltip. The host and what is inside it only: an enclosing row button (Logs)
  * is not the host's. */
 const SELF_OWNERS = 'a, button, input, select, textarea, [role="link"], [role="button"], [role="switch"], [role="checkbox"], [role="radio"], [role="slider"], [aria-describedby]';
-const OWNERS = `${SELF_OWNERS}, [title]`;
+/** The last one: a part whose own tip (kit useHoverTip) the mouse is asking for right now. The title comes back when it leaves. */
+const OWNERS = `${SELF_OWNERS}, [title], [data-hover-tip]`;
 /** Holds the title this helper set, so it only ever changes or removes its own. */
 const MARK = 'data-clip-title';
 
@@ -87,7 +89,7 @@ export function clipFacts(host: HTMLElement): ClipFacts {
  * (or taken away) is theirs, and `settle` drops the stale marker. */
 function ownTitle(host: Element): boolean {
   const mine = host.getAttribute(MARK);
-  return mine !== null && host.getAttribute('title') === mine;
+  return mine !== null && host.getAttribute(tipAttribute()) === mine;
 }
 
 /** Forget a marker whose title is no longer ours, so that title is never changed or removed. */
@@ -98,13 +100,13 @@ function settle(host: Element): void {
 /** Set or take away `host`'s title from its facts of this moment. A title someone else set is never touched. */
 function update(host: HTMLElement): void {
   settle(host);
-  if (host.hasAttribute('title') && !ownTitle(host)) return;
+  if (host.hasAttribute(tipAttribute()) && !ownTitle(host)) return;
   const title = clipTitleText(clipFacts(host));
   if (title === null) {
-    if (ownTitle(host)) { host.removeAttribute('title'); host.removeAttribute(MARK); }
+    if (ownTitle(host)) { host.removeAttribute(tipAttribute()); host.removeAttribute(MARK); }
     return;
   }
-  if (host.getAttribute('title') !== title) host.setAttribute('title', title);
+  if (host.getAttribute(tipAttribute()) !== title) host.setAttribute(tipAttribute(), title);
   host.setAttribute(MARK, title);
 }
 
@@ -115,7 +117,7 @@ const watched = new WeakMap<Element, () => void>();
  * or description, a role, a link's href). Ownership is not watched live: it is
  * decided at pointerenter and again at every recheck, and a child that becomes an owner triggers one. The helper's own
  * title write on the host fires one recheck that changes nothing. */
-const RECHECK_ATTRS = ['class', 'style', 'hidden', 'title', 'aria-describedby', 'aria-labelledby', 'role', 'href'];
+const RECHECK_ATTRS = ['class', 'style', 'hidden', 'title', 'aria-describedby', 'aria-labelledby', 'role', 'href', 'data-hover-tip'];
 
 /** Recheck `host` whenever its content, its boxes or an owner attribute in it change, until `clearClipTitle`: a
  * ResizeObserver on the host and on every element in it (a part a breakpoint hides goes to 0 × 0), re-armed when its
@@ -155,7 +157,7 @@ export function clearClipTitle(host: Element): void {
   watched.delete(host);
   settle(host);
   if (!ownTitle(host)) return;
-  host.removeAttribute('title');
+  host.removeAttribute(tipAttribute());
   host.removeAttribute(MARK);
 }
 

@@ -6,6 +6,7 @@ import * as core from '@core';
 import { fixtureWorld } from '@core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderPage, screen, userEvent, within } from '@app/testing';
+import { REALMS, toPlace } from './create.testkit';
 import type * as Data from './data';
 import page from './page';
 import strings from './strings.en.json';
@@ -28,7 +29,8 @@ async function openMore(realm?: string) {
   await renderPage(page, { path: '/computers', ...(realm !== undefined && { realm }) });
   await userEvent.click(await screen.findByRole('button', { name: strings['action.get'] }, { timeout: 8000 }));
   const d = await screen.findByRole('dialog', { name: strings['create.title'] }, { timeout: 8000 });
-  await userEvent.click(within(d).getByRole('button', { name: new RegExp(`^${strings['create.more']}`) }));
+  await userEvent.click(within(d).getByRole('button', { name: strings['create.changeAll'] }));
+  await toPlace(d, REALMS);
   return d;
 }
 const box = (d: HTMLElement, name: string) => within(d).getByRole('checkbox', { name: new RegExp(`^${name}`) });
@@ -93,8 +95,8 @@ describe('Get a computer: the realm it is made in', () => {
     await userEvent.click(await screen.findByRole('button', { name: strings['action.get'] }, { timeout: 8000 }));
     const d = await screen.findByRole('dialog', { name: strings['create.title'] }, { timeout: 8000 });
     expectFixed(d, host!.name);
-    // Before More options: the fold is still closed.
-    expect(within(d).getByRole('button', { name: new RegExp(`^${strings['create.more']}`) })).toHaveAttribute('aria-expanded', 'false');
+    // In the first step: the second one is not open.
+    expect(within(d).queryByRole('group', { name: strings['create.mine'] })).toBeNull();
   }, 40000);
 
   it("a token session pinned to a realm locks the pin, which is where core sends the create", async () => {
@@ -122,6 +124,7 @@ describe('Get a computer: the realm it is made in', () => {
 
   it('the Note field says it is optional and who can read it', async () => {
     const d = await openMore();
+    await toPlace(d, strings['create.two.words']);
     const note = within(d).getByRole('textbox', { name: strings['create.comment'] });
     expect(note).toHaveAttribute('placeholder', strings['create.commentPlaceholder']);
     expect(note).toHaveAccessibleDescription(strings['create.commentHelp']);

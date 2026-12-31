@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, renderPage, screen, within } from '@app/testing';
 import { DESKTOP_SLOW_MS } from './desktop';
 import { computers } from './fixtures';
+import { findOpenedPlace, openedPlace } from './opened.testing';
 import page from './page';
 import { DesktopFrame, DesktopWindow } from './parts/DesktopFrame';
 import strings from './strings.en.json';
@@ -31,9 +32,9 @@ describe('computers: Desktop tab, slow', () => {
     const opens = screen.getAllByRole('link', { name: strings['desktop.open'] });
     expect(opens.length).toBe(2);
     for (const o of opens) expect(o).toHaveAttribute('href', desktopUrl(atlas, 1));
-    expect(within(screen.getByRole('tabpanel')).getByText(strings['desktop.slow.body'])).toBeInTheDocument();
+    expect(within(openedPlace()).getByText(strings['desktop.slow.body'])).toBeInTheDocument();
     // Taking long, never failed: the Hub cannot read the frame, so it claims nothing about the desktop.
-    expect(screen.getByRole('tabpanel').textContent ?? '').not.toMatch(/fail|error|cannot reach|can't reach/i);
+    expect(openedPlace().textContent ?? '').not.toMatch(/fail|error|cannot reach|can't reach/i);
   }, 30000);
 
   it('a frame that loads first never shows the note', async () => {
@@ -53,7 +54,7 @@ describe('computers: Desktop tab, slow', () => {
 describe('computers: Desktop tab, a computer that asks for a login', () => {
   it('says it once, in the desktop\'s place with Sign in: no line about lists that could not be read', async () => {
     await renderPage(page, { path: '/computers?sel=atlas.00a1&tab=desktop', state: 'login' });
-    const panel = await screen.findByRole('tabpanel');
+    const panel = await findOpenedPlace();
     expect(await within(panel).findByRole('button', { name: 'Sign in' }, { timeout: 8000 })).toBeInTheDocument();
     expect(within(panel).getAllByRole('button', { name: 'Sign in' })).toHaveLength(1);
     expect(within(panel).queryByText(strings['desktop.listDown'])).toBeNull();

@@ -1,5 +1,6 @@
 {
   "state.running": "稼働中",
+  "state.silent": "応答なし",
   "state.starting": "起動中",
   "state.stopped": "停止中",
   "state.paused": "一時停止中",
@@ -7,5 +8,16 @@
   "state.unknown": "状態不明",
   "state.expired": "期限切れ",
   "state.gone": "利用不可",
-  "state.reinstalled": "サーバー再インストール済み"
+  "state.reinstalled": "サーバー再インストール済み",
+  "says.running": "コンピューターは稼働中です",
+  "says.starting": "コンピューターは起動中です",
+  "says.restarting": "コンピューターは再起動中です",
+  "says.stopping": "コンピューターは停止処理中です",
+  "says.stopped": "コンピューターは停止中です",
+  "says.paused": "コンピューターは一時停止中です",
+  "says.failed": "コンピューターで障害が発生しました",
+  "says.unknown": "コンピューターの状態は不明です",
+  "says.expired": "コンピューターは期限切れです",
+  "says.gone": "コンピューターはもうありません",
+  "says.reinstalled": "コンピューターのサーバーが再インストールされました"
 }

@@ -1,6 +1,6 @@
- ≡  ▐━┓ HOODY  Programs  ! AI needs you    ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- ‹ Programs  Esc
- worker  ✗ Not working                                     + Launch an app  [⋯]
+ ≡  ▐━┓ HOODY  Programs & apps  !          ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ‹ Programs & apps  Esc
+ worker  ✗ Not working                                       + Open an app  [⋯]
  ✗ worker could not start. Its log usually says why.                      Logs█
                                                                               █
  ── At a glance ──────────────────────────────────────────────────────────────█

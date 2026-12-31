@@ -1,0 +1,12 @@
+{
+  "menu": "Cari di keluaran...",
+  "title": "Cari di Terminal {{n}}",
+  "find": "Cari di keluaran",
+  "hint": "Mencari di semua yang masih disimpan terminal, bukan hanya yang tampil di layar.",
+  "lines_other": "{{count}} baris, dari yang terbaru.",
+  "newest": "{{count}} terbaru ditampilkan.",
+  "cut": "Masih ada hasil lain, dan yang terbaru mungkin tidak tampil. Ketik lebih banyak huruf untuk menemukannya.",
+  "part": "Tidak semua baris dapat dicari. Coba kata lain.",
+  "none": "Tidak ada baris yang memuat kata-kata ini.",
+  "unread": "Tidak dapat mencari di Terminal {{n}}."
+}

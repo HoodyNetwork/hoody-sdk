@@ -11,7 +11,7 @@ const S = strings as Record<string, string>;
 /** A Board with a new terminal session on atlas, and one option saved on it (font size 18). */
 async function tileWithOption(page: Page, theme: 'light' | 'dark') {
   await gotoHub(page, '/board', { theme });
-  await page.getByRole('button', { name: S['board.addProgram'] }).first().click(); // reason: the chips row's + (a phone, or a paged Board) has the same name, after the strip's or the empty slot's own
+  await page.getByRole('button', { name: S['board.addProgram'], exact: true }).first().click(); // reason: the chips row's + (a phone, or a paged Board) has the same name, after the strip's or the empty slot's own
   const d = page.getByRole('dialog', { name: S['picker.title'] });
   await d.getByRole('row', { name: /^atlas/ }).click();
   await d.getByRole('row', { name: new RegExp('^' + S['program.terminal']) }).click();

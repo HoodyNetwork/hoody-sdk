@@ -41,7 +41,7 @@ describe('New note: Check again on a held create', () => {
     await waitFor(() => expect(props.onCreated).toHaveBeenCalled());
     expect(nbs).toEqual([NB_A]);
     // Opened as the person in that notebook, never as the current notebook's user.
-    expect(props.onCreated).toHaveBeenCalledWith(expect.objectContaining({ id: HELD.id }), UID_A);
+    expect(props.onCreated).toHaveBeenCalledWith(expect.objectContaining({ id: HELD.id }), UID_A, NB_A);
   });
 
   it('a hold kept with its notebook but without the person\'s id there is never read nor opened by a guess', async () => {
@@ -59,7 +59,7 @@ describe('New note: Check again on a held create', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Check again' }));
     await waitFor(() => expect(props.onCreated).toHaveBeenCalled());
     expect(nbs).toEqual([ME.notebookId]);
-    expect(props.onCreated).toHaveBeenCalledWith(expect.objectContaining({ id: HELD.id }), ME.userId);
+    expect(props.onCreated).toHaveBeenCalledWith(expect.objectContaining({ id: HELD.id }), ME.userId, ME.notebookId);
   });
 
   it('a create sent here holds the notebook and the person\'s id it went out under', async () => {

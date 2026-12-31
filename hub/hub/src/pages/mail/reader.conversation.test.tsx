@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { answers, api, reply } from '@core';
 import { MB_MAIN, MB_SHARED, MB_WORK, world } from './fixtures';
+import { listed, mailMenu, replyButton } from './list.testkit';
 import { dataOf, parseMessage } from './logic';
 import page from './page';
 import { routes } from './routes';
@@ -29,22 +30,14 @@ afterEach(() => cleanup());
 const msg = async (mb: string, mid: string) => parseMessage(dataOf(await api(routes.message, { params: { id: mb, mid } })));
 const titles = () => log.toasts.map((x) => x.title);
 const count = (key: string, n: number) => key.replace('{{count}}', String(n));
-// The open email's header, found by its Reply button, or by its subject: the person's own mail (from one of their
-// addresses) has no Reply once their addresses are read.
-async function readerMenu(user: ReturnType<typeof userEvent.setup>, subject?: string): Promise<void> {
+/** The opened email's "..." menu; `subject`: once this email is the one shown. */
+async function readerMenu(subject?: string): Promise<void> {
   if (subject !== undefined) await screen.findByRole('heading', { name: subject }, WAIT);
-  // The menu shows once the open email is read.
-  const more = await waitFor(async () => within(await readerHeader()).getAllByRole('button', { name: /more|actions|⋯/i })[0]!, WAIT);
-  await user.click(more);
+  // The menu holds what the email allows once it is read.
+  await screen.findAllByRole('button', { name: strings['reader.forward'] }, WAIT);
+  await mailMenu();
 }
-/** The pane's own header: the nearest one outside the conversation (each email has its own inside it). */
-async function readerHeader(): Promise<HTMLElement> {
-  const list = await screen.findByRole('list', { name: strings['reader.thread'] }, WAIT);
-  let head: Element | undefined;
-  for (let p = list.parentElement; p && !head; p = p.parentElement) head = [...p.querySelectorAll('header')].find((h) => !list.contains(h));
-  return head as HTMLElement;
-}
-/** A button of the open reader's footer (after any of the list's own). */
+/** A button of the opened email: a move in its bar, or an answer under it. */
 async function footerButton(name: string): Promise<HTMLElement> {
   return (await screen.findAllByRole('button', { name }, WAIT)).at(-1)!;
 }
@@ -56,10 +49,10 @@ const pause = (ms: number) => new Promise((res) => setTimeout(res, ms));
 describe('the conversation is read again after its marks, in batches the API takes', () => {
   it("an email the open conversation marked read loses its Unread pill", async () => {
     const r = await renderPage(page, { path: '/mail' });
-    await screen.findAllByRole('row', undefined, WAIT);
+    await listed();
     await api(routes.messageSet, { params: { id: MB_MAIN, mid: 'm0002' }, body: { read: false } as never });
     await go(r, `/mail?sel=${MB_MAIN}%2Ft0001`);
-    await screen.findByRole('button', { name: strings['reader.reply'] }, WAIT);
+    await replyButton();
     await waitFor(async () => expect((await msg(MB_MAIN, 'm0002'))?.unread).toBe(false), WAIT);
     await waitFor(() => expect(within(screen.getByRole('list', { name: strings['reader.thread'] })).queryByText(strings['col.unreadMark'])).toBeNull(), WAIT);
   });
@@ -99,12 +92,14 @@ describe('a paused account marks nothing', () => {
         reply(routes.batch, (q) => { batches.push(q.body); return answers.ok({ items: [], failed_groups: [] }); }),
       ],
     });
-    await screen.findAllByRole('row', undefined, WAIT);
+    await listed();
     // m0001 is unread, and t0001 holds it with m0002.
     await go(r, `/mail?sel=${MB_MAIN}%2Ft0001`);
-    await readerMenu(user);
+    await readerMenu();
     await screen.findByRole('menuitem', { name: strings['reader.eml'] }, WAIT);
     expect(screen.queryByRole('menuitem', { name: strings['reader.markUnread'] })).toBeNull();
+    // Nor in the bar, where it stands for an account that is not paused.
+    expect([...document.querySelectorAll('[data-read] button')].map((b) => b.getAttribute('aria-label'))).not.toContain(strings['reader.markUnread']);
     await pause(400);
     expect(sets).toEqual([]);
     expect(batches).toEqual([]);
@@ -145,8 +140,9 @@ describe('a move in a conversation takes every email of it in this folder', () =
 describe('another email with files shows in the conversation', () => {
   it('t0001 opens on m0001; m0002 has the file, so the conversation lists it with its attachment mark', async () => {
     await renderPage(page, { path: `/mail?sel=${MB_MAIN}%2Ft0001` });
-    await screen.findByRole('button', { name: strings['reader.reply'] }, WAIT);
-    expect(within(await readerHeader()).getByText(count(strings['reader.count_other'], 2))).toBeInTheDocument();
+    await replyButton();
+    // Both emails stand in the conversation.
+    expect(within(await screen.findByRole('list', { name: strings['reader.thread'] }, WAIT)).getAllByRole('listitem').length).toBeGreaterThanOrEqual(2);
     expect(await screen.findByRole('button', { name: new RegExp(strings['col.attMark']) }, WAIT)).toBeInTheDocument();
   });
 });
@@ -156,7 +152,7 @@ describe('Report and a block from Trash say what they did', () => {
     // The API recorded it (one it did not record says the move it was; reader.block.test.tsx).
     const r = await renderPage(page, { path: `/mail?sel=${MB_MAIN}%2Ft0001`, rules: [reply(routes.report, () => answers.ok({ data: { mailbox_id: MB_MAIN, message_id: 'm0001', folder: 'spam', reported: true } }))] });
     const user = userEvent.setup();
-    await readerMenu(user);
+    await readerMenu();
     await user.click(await screen.findByRole('menuitem', { name: new RegExp(strings['report.title']) }, WAIT));
     const d = (await screen.findByText(strings['report.body'], undefined, WAIT)).closest('[role="alertdialog"], [role="dialog"]') as HTMLElement;
     await user.click(within(d).getByRole('button', { name: strings['report.send'] }));
@@ -168,7 +164,7 @@ describe('Report and a block from Trash say what they did', () => {
     // m0014 is in Trash, from team@hoody.email.
     const user = userEvent.setup();
     await renderPage(page, { path: `/mail?group=0&box=trash&sel=${MB_MAIN}/m0014` });
-    await readerMenu(user);
+    await readerMenu();
     await user.click(await screen.findByRole('menuitem', { name: strings['reader.blockSender'] }, WAIT));
     await waitFor(() => expect(titles()).toContain(strings['reader.blocked'].replace('{{who}}', 'team@hoody.email')), WAIT);
   });
@@ -180,7 +176,7 @@ describe('the footer holds the way out, Move to Trash, Forward and Reply all', (
     // m0001 also went to a colleague, so Reply all is offered.
     await renderPage(page, { path: `/mail?group=0&sel=${MB_MAIN}/m0001`, rules: world({ ccFirst: true }) });
     for (const k of ['reader.archive', 'reader.trash', 'reader.forward', 'reader.replyAll'] as const) expect(await footerButton(strings[k])).toBeInTheDocument();
-    await readerMenu(user);
+    await readerMenu();
     await screen.findByRole('menuitem', { name: strings['reader.eml'] }, WAIT);
     for (const k of ['reader.archive', 'reader.trash'] as const) expect(screen.queryByRole('menuitem', { name: strings[k] })).toBeNull();
     expect(screen.getByRole('menuitem', { name: strings['reader.forward'] })).toBeInTheDocument();
@@ -194,8 +190,8 @@ describe('the footer holds the way out, Move to Trash, Forward and Reply all', (
     await renderPage(page, { path: `/mail?group=0&box=trash&sel=${MB_MAIN}/m0014` });
     expect(await footerButton(strings['reader.restore'])).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: strings['reader.trash'] })).toBeNull();
-    await readerMenu(user);
-    expect(await screen.findByRole('menuitem', { name: strings['reader.purge'] }, WAIT)).toBeInTheDocument();
+    await readerMenu();
+    expect(await screen.findByRole('menuitem', { name: `${strings['reader.purge']}…` }, WAIT)).toBeInTheDocument();
   });
 });
 
@@ -222,7 +218,7 @@ describe('paused or unplanned sending turns the answers off, with the reason', (
     it(`${state}: Reply, Reply all and Forward say "${strings[key]}"`, async () => {
       // The state's world, with m0001 also gone to a colleague so Reply all is offered.
       await renderPage(page, { rules: world({ [state]: true, ccFirst: true }), path: `/mail?group=0&sel=${MB_MAIN}/m0001` });
-      const replyBtn = await screen.findByRole('button', { name: strings['reader.reply'] }, WAIT);
+      const replyBtn = await replyButton();
       await waitFor(() => expect(replyBtn).toHaveAccessibleDescription(strings[key]), WAIT);
       expect(await footerButton(strings['reader.replyAll'])).toHaveAccessibleDescription(strings[key]);
       expect(await footerButton(strings['reader.forward'])).toHaveAccessibleDescription(strings[key]);
@@ -233,7 +229,7 @@ describe('paused or unplanned sending turns the answers off, with the reason', (
   for (const [what, opts, mb] of [['owned', { noServer: true, ccFirst: true }, MB_MAIN], ['shared', { noServer: true, editor: true, sharedMessage: true, ccFirst: true }, MB_SHARED]] as const) {
     it(`receive only, ${what} email: Reply, Reply all and Forward are off and say receive only`, async () => {
       await renderPage(page, { rules: world(opts), path: `/mail?group=0&sel=${mb}/m0001` });
-      const replyBtn = await screen.findByRole('button', { name: strings['reader.reply'] }, WAIT);
+      const replyBtn = await replyButton();
       await waitFor(() => expect(replyBtn).toHaveAccessibleDescription(strings['freeServer.receiveOnly']), WAIT);
       expect(replyBtn.getAttribute('aria-disabled')).toBe('true');
       expect(await footerButton(strings['reader.replyAll'])).toHaveAccessibleDescription(strings['freeServer.receiveOnly']);
@@ -257,11 +253,11 @@ describe('no Block on mail from one of the account\'s own addresses', () => {
   it('m0005 comes from atlas@ada.hoody.email: Block shows while it is someone else\'s, not once it is an alias here', async () => {
     const user = userEvent.setup();
     await renderPage(page, { path: `/mail?group=0&sel=${MB_WORK}/m0005` });
-    await readerMenu(user, 'Sign-in code');
+    await readerMenu('Sign-in code');
     expect(await screen.findByRole('menuitem', { name: strings['reader.blockSender'] }, WAIT)).toBeInTheDocument();
     cleanup();
     await renderPage(page, { path: `/mail?group=0&sel=${MB_WORK}/m0005`, rules: [reply(routes.addresses, () => answers.ok({ items: [alias], next_cursor: null }))] });
-    await readerMenu(user, 'Sign-in code');
+    await readerMenu('Sign-in code');
     await screen.findByRole('menuitem', { name: strings['reader.eml'] }, WAIT);
     await pause(200);
     expect(screen.queryByRole('menuitem', { name: strings['reader.blockSender'] })).toBeNull();

@@ -10,7 +10,7 @@
  Vault                 │ │ node, port 3000 ▾
                        │
 On atlas ▾             │ [ ] The app serves HTTPS itself
- Programs              │
+ Programs & apps       │
  Schedules             │ Name
  Scripts               │ │ amber-falcon-river-42                                                          [Random name]
  Logs                  │ amber-falcon-river-42.link.example is free.

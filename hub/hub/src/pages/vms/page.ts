@@ -17,5 +17,5 @@ export default definePage({
   sensitive: false,
   needs: { computer: 'required' },
   strings,
-  commands: [{ id: 'open', label: 'cmd.open', keywords: ['vm', 'virtual machine', 'kvm', 'windows', 'linux'] }],
+  commands: [{ id: 'open', label: 'cmd.open', keywords: ['vm', 'virtual machine', 'kvm', 'windows', 'linux'] }, { id: 'new', label: 'create.open', to: '/vms?new=1', icon: 'plus', keywords: ['virtual machine'] }],
 });

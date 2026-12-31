@@ -13,6 +13,7 @@ import kitStates from '@kit/states/strings.en.json';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { BY_REPLY, checkReply, gateStopForTests, replyLock, resetDraftsForTests, sendReply as send, stopTracking } from './abuse';
 import { NOTICE_OLDEST, NOTICE_OLDEST_TITLE, NOTICE_OPEN, NOTICE_PLAIN, NOTICE_RESOLVED, NOTICE_UNNAMED, abuseReplies, resetAbuseFixtures } from './fixtures';
+import { openTalk } from './inbox.testkit';
 import page from './page';
 import strings from './strings.en.json';
 
@@ -29,8 +30,12 @@ beforeEach(() => {
   resetAbuseFixtures();
 });
 
-const openNotice = (id: string, state?: string) => renderPage(page, { ...(state ? { state } : {}), path: `/notifications/notices?sel=${id}` });
-const drawer = async () => screen.findByRole('dialog', undefined, T);
+const openNotice = (id: string, state?: string) => renderPage(page, { state: state ?? 'many', path: `/notifications/notices?sel=${id}` });
+const drawer = openTalk;
+/** Under its row Send reply stands from the start and says what is missing; it can only be pressed once there is a reply. */
+const sendIsOff = () => expect(screen.getByRole('button', { name: strings['an.reply.send'] })).toHaveAttribute('aria-disabled', 'true');
+/** The resolved ones stand folded under the open ones. */
+const showResolved = async () => userEvent.click(await screen.findByRole('button', { name: /^Resolved, \d+/ }, T));
 const box = async () => screen.findByRole('textbox', { name: strings['an.reply.label'] }, T);
 
 async function sendReply(id: string, state: string, text: string) {
@@ -41,11 +46,37 @@ async function sendReply(id: string, state: string, text: string) {
 }
 
 describe('the list', () => {
-  it('lists the notices with their server and status, and offers the Notices tab', async () => {
-    await renderPage(page, { path: '/notifications/notices' });
+  it('lists the open notices with their server, and the resolved ones folded under them', async () => {
+    await renderPage(page, { state: 'many', path: '/notifications/notices' });
     expect(await screen.findAllByText('Outgoing spam reported from your server', undefined, T)).not.toHaveLength(0);
+    const fold = screen.getByRole('button', { name: /^Resolved, \d+/ });
+    expect(fold).toHaveAttribute('aria-expanded', 'false');
+    await showResolved();
+    expect(fold).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getAllByText(strings['an.status.resolved']).length).toBeGreaterThan(0);
-    expect(screen.getByRole('tab', { name: strings['h.tab.notices'] })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('?status= shows one half alone, says so, and Show all brings the other back', async () => {
+    await renderPage(page, { state: 'many', path: '/notifications/notices?status=resolved' });
+    expect(await screen.findByRole('button', { name: /^Resolved, \d+/ }, T)).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.queryByRole('list', { name: strings['an.wait'] })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: strings['an.showAll'] }));
+    expect(await screen.findByRole('list', { name: strings['an.wait'] }, T)).toBeInTheDocument();
+    expect(screen.queryByText(strings['an.onlyResolved'])).toBeNull();
+  });
+
+  it('?status=open leaves the resolved ones out', async () => {
+    await renderPage(page, { state: 'many', path: '/notifications/notices?status=open' });
+    expect(await screen.findByRole('list', { name: strings['an.wait'] }, T)).toBeInTheDocument();
+    expect(screen.getByText(strings['an.onlyOpen'], { exact: false })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Resolved, \d+/ })).toBeNull();
+  });
+
+  it('?q= searches the open ones too, and opens the resolved list', async () => {
+    await renderPage(page, { state: 'many', path: '/notifications/notices?q=zzzz' });
+    expect(await screen.findByRole('button', { name: /^Resolved, \d+/ }, T)).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('searchbox', { name: strings['an.find'] })).toHaveValue('zzzz');
+    expect(within(screen.getByRole('list', { name: strings['an.wait'] })).queryAllByRole('listitem')).toHaveLength(0);
   });
 
   it('more than one page (130 notices): every page is read; an older open notice past the newest 100 is found and opens', async () => {
@@ -72,8 +103,9 @@ describe('the list', () => {
   });
 
   it('a notice opened from the list and closed stays closed on Back', async () => {
-    const { router } = await renderPage(page, { path: '/notifications/notices' });
-    await userEvent.click((await screen.findAllByRole('row', { name: /Outgoing spam reported from your server/ }, T))[0]!);
+    const { router } = await renderPage(page, { state: 'many', path: '/notifications/notices' });
+    await showResolved();
+    await userEvent.click((await screen.findAllByRole('row', { name: /reported|report/i }, T))[0]!);
     await userEvent.click(within(await drawer()).getAllByRole('button', { name: 'Close' })[0]!);
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), T);
     await act(async () => { router.history.back(); await new Promise((r) => setTimeout(r, 300)); });
@@ -91,18 +123,19 @@ describe('the drawer', () => {
   it('an active linked suspension: the exact restriction sentence, and only what the owner answer holds', async () => {
     await openNotice(NOTICE_OPEN);
     const d = await drawer();
-    expect(await within(d).findByText(RESTRICTION, undefined, T)).toBeInTheDocument();
+    // Under its row the sentence names the suspension; the row says that the server is suspended.
+    expect(await within(d).findByText(strings['an.suspendedStays'], undefined, T)).toBeInTheDocument();
     expect(within(d).getByText(/We received a report about/)).toBeInTheDocument();
     expect(within(d).getByText('Thank you. Tell us when the mail queue is clean.')).toBeInTheDocument();
-    expect(within(d).getByText(strings['an.r.active'])).toBeInTheDocument();
+    expect(within(d).getByText(strings['an.suspended'])).toBeInTheDocument();
   });
 
   it('no linked suspension: no restriction sentence', async () => {
     await openNotice(NOTICE_PLAIN);
     const d = await drawer();
     await within(d).findByText(/We received a report about/, undefined, T);
-    expect(within(d).queryByText(RESTRICTION)).toBeNull();
-    expect(within(d).queryByText(strings['an.f.restriction'])).toBeNull();
+    expect(within(d).queryByText(strings['an.suspendedStays'])).toBeNull();
+    expect(within(d).queryByText(strings['an.suspended'])).toBeNull();
   });
 
   it('a lifted suspension: says lifted, no restriction sentence', async () => {
@@ -139,18 +172,18 @@ describe('a reply', () => {
     expect(heldAttempts(replyLock(NOTICE_PLAIN))).toHaveLength(0);
   });
 
-  it('an empty box offers no Send reply (no greyed button, no hint line); typing a reply brings it, on', async () => {
+  it('an empty box: Send reply is off, with no error line; typing a reply turns it on', async () => {
     await openNotice(NOTICE_PLAIN);
     await box();
-    expect(screen.queryByRole('button', { name: strings['an.reply.send'] })).toBeNull();
+    sendIsOff();
     expect(screen.queryByText(strings['an.reply.need'])).toBeNull();
     await userEvent.type(await box(), 'Fixed.');
     const send = await screen.findByRole('button', { name: strings['an.reply.send'] }, T);
     expect(send).toBeEnabled();
     expect(send).not.toHaveAttribute('aria-disabled', 'true');
-    // Emptied again: Send goes with the text.
+    // Emptied again: Send is off again.
     await userEvent.clear(await box());
-    await waitFor(() => expect(screen.queryByRole('button', { name: strings['an.reply.send'] })).toBeNull(), T);
+    await waitFor(sendIsOff, T);
   });
 
   it('a line past 2,000 characters: its own field error naming the max, Send off, nothing sent', async () => {
@@ -177,13 +210,13 @@ describe('a reply', () => {
     await waitFor(() => expect(abuseReplies).toHaveLength(1), T);
   });
 
-  it('a box of nothing but zero-width marks is empty: no Send reply, as for an empty box', async () => {
+  it('a box of nothing but zero-width marks is empty: Send reply stays off, as for an empty box', async () => {
     await openNotice(NOTICE_PLAIN);
     await userEvent.click(await box());
     await userEvent.paste('\u200b'.repeat(20));
-    await waitFor(() => expect(screen.queryByRole('button', { name: strings['an.reply.send'] })).toBeNull(), T);
+    await waitFor(sendIsOff, T);
     await userEvent.paste('Fixed.');
-    expect(await screen.findByRole('button', { name: strings['an.reply.send'] }, T)).toBeEnabled();
+    await waitFor(() => expect(screen.getByRole('button', { name: strings['an.reply.send'] })).not.toHaveAttribute('aria-disabled', 'true'), T);
   });
 
   it('refused (resolved meanwhile): its own words, nothing held, the text stays to copy', async () => {
@@ -288,7 +321,7 @@ describe('a reply whose outcome is unknown', () => {
     expect(abuseReplies).toHaveLength(1);
   });
 
-  it('Stop tracking in this tab empties the box: the freed reply is never offered again, no Send until a new reply is typed', async () => {
+  it('Stop tracking in this tab empties the box: the freed reply is never offered again, Send stays off until a new reply is typed', async () => {
     await sendReply(NOTICE_PLAIN, 'notice-reply-unknown', 'Fixed.');
     await screen.findByText(strings['an.held.known'], undefined, T);
     expect(screen.getByText(strings['an.held.sentLabel']).nextElementSibling).toHaveTextContent('Fixed.');
@@ -298,8 +331,8 @@ describe('a reply whose outcome is unknown', () => {
     await waitFor(() => expect(screen.queryByText(strings['an.held.known'])).toBeNull(), T);
     expect(await box()).not.toHaveAttribute('readonly');
     expect(await box()).toHaveValue('');
-    // Empty again: no Send reply until a new reply is typed.
-    expect(screen.queryByRole('button', { name: strings['an.reply.send'] })).toBeNull();
+    // Empty again: Send reply is off until a new reply is typed.
+    sendIsOff();
     expect(abuseReplies).toHaveLength(1);
   });
 
@@ -468,8 +501,7 @@ describe('an unsent draft', () => {
     await openNotice(NOTICE_PLAIN);
     await userEvent.type(await box(), 'Half written');
     const d = await drawer();
-    const close = within(d).getAllByRole('button', { name: strings['an.close'] }).find((b) => b.getAttribute('data-variant') === 'secondary');
-    await userEvent.click(close!);
+    await userEvent.click(within(d).getAllByRole('button', { name: new RegExp(`^${strings['an.close']}`) })[0]!);
     // The kit asks before discarding (its Discard button); nothing closed, the text is still there.
     await waitFor(() => expect(screen.getAllByRole('button').some((b) => /discard/i.test(b.textContent ?? ''))).toBe(true), T);
     expect(screen.getByRole('textbox', { name: strings['an.reply.label'] })).toHaveValue('Half written');

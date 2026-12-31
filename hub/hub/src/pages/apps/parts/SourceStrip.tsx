@@ -10,6 +10,7 @@ import { sourceWord } from './words';
 const TONE: Record<SourceStatus['state'], Tone> = { searching: 'info', done: 'ok', failed: 'danger', warming: 'warn' };
 
 export interface SourceStripProps {
+  computer?: string;
   view: FindResult;
   showAll: boolean;
   onToggleAll: () => void;
@@ -18,7 +19,7 @@ export interface SourceStripProps {
   toggle?: boolean;
 }
 
-export function SourceStrip({ view, showAll, onToggleAll, onRetry, toggle = true }: SourceStripProps) {
+export function SourceStrip({ computer = '', view, showAll, onToggleAll, onRetry, toggle = true }: SourceStripProps) {
   const t = useStrings(strings);
   const failed = view.statuses.filter((x) => x.state === 'failed').map((x) => x.source);
   return (
@@ -29,14 +30,14 @@ export function SourceStrip({ view, showAll, onToggleAll, onRetry, toggle = true
         </StatusPill>
       ) : null}
       {view.statuses.map((x) => (
-        <StatusPill key={x.source} tone={TONE[x.state]} dot>
+        <StatusPill wrap key={x.source} tone={TONE[x.state]} dot>
           {x.state === 'done'
-            ? t('src.count', { source: sourceWord(t, x.source), count: x.count })
+            ? t('src.count', { source: sourceWord(t, x.source, computer), count: x.count })
             : x.count > 0
               // A source that failed (rows kept from before) or is still getting ready can list rows: its count shows
               // with its words, so the chips still add up to the total.
-              ? t('src.countState', { source: sourceWord(t, x.source), count: x.count, state: t(`src.state.${x.state}` as 'src.state.failed') })
-              : t('src.chip', { source: sourceWord(t, x.source), state: t(`src.state.${x.state}` as 'src.state.failed') })}
+              ? t('src.countState', { source: sourceWord(t, x.source, computer), count: x.count, state: t(`src.state.${x.state}` as 'src.state.failed') })
+              : t('src.chip', { source: sourceWord(t, x.source, computer), state: t(`src.state.${x.state}` as 'src.state.failed') })}
         </StatusPill>
       ))}
       {failed.length > 0 ? (

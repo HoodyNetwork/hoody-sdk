@@ -1,7 +1,8 @@
 // One notification hint per screen. Setup and dismissal both remember the choice for this account.
-import { createContext, type ReactNode, useContext, useEffect, useId, useState, useSyncExternalStore } from 'react';
+import { createContext, type ReactNode, useContext, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { Button, IconButton, cx } from '@kit/controls/Button';
 import { Icon } from '@kit/icons';
+import { useContainerNarrow } from '@kit/media';
 import { useGo } from '@kit/nav';
 import { useStrings } from '@kit/strings';
 import { currentStatus, HINT_KINDS, hintSection, hintWanted, isHintKind, readList, setChoice, type HintKind, type SectionId } from '@core/shell';
@@ -36,7 +37,6 @@ export interface NotifyHintProps {
 
 /** Offer notification setup while the page has a reason to show it. */
 export function NotifyHint({ kind, onGo, className }: NotifyHintProps) {
-  const t = useStrings(strings);
   const go = useGo();
   const page = usePageLink('notifications');
   const uid = useShownUid();
@@ -74,18 +74,31 @@ export function NotifyHint({ kind, onGo, className }: NotifyHintProps) {
     if (onGo) onGo(section);
     else followPagePath(page, notifyPaths.learnSection(section), go);
   };
-  const hint = (
-    <div className={cx(s.hint, className)} role="note" data-acts="" data-hub-notify-hint={kind}>
-      <Icon name="bell" size="sm" className={s.icon} />
+  const hint = <HintBox kind={kind} plain={plain} className={className} onAct={act} onDone={done} />;
+  return kind === 'bot' && placeBotHint ? placeBotHint(hint) : hint;
+}
+
+/** One hint. A Bot's hint says less in a narrow place, and its own width decides, not the window's (a tile of the Board). A part of
+ *  its own, so that it measures itself when it appears. */
+function HintBox({ kind, plain, className, onAct, onDone }: { kind: HintKind; plain: boolean; className?: string; onAct: () => void; onDone: () => void }) {
+  const t = useStrings(strings);
+  const place = useRef<HTMLDivElement>(null);
+  // Its width with its padding, so the narrower padding of the short form changes nothing about it.
+  const tight = useContainerNarrow(600, place) && kind === 'bot';
+  return (
+    <div ref={place} className={cx(s.hint, tight && s.tight, className)} role="note" data-acts="" data-hub-notify-hint={kind}>
+      {!tight && <Icon name="bell" size="sm" className={s.icon} />}
       <span className={s.text}>
-        {t(`hint.${kind}`)}
+        {t(tight ? 'hint.bot.short' : `hint.${kind}`)}
         {!plain && HINT_KINDS[kind].account && ` ${t('hint.alertsToo')}`}
       </span>
-      <Button variant="ghost" size="sm" onPress={act}>
-        {t(plain ? 'hint.how' : 'hint.setup')}
-      </Button>
-      <IconButton icon="x" size="sm" label={t('hint.dismiss')} onPress={done} />
+      {/* `shrink` for its floor: a finger gets 44 px even for a word as short as the Arabic "Set up". The sentence gives way first, so no word is cut. */}
+      <span className={s.acts}>
+        <Button variant="ghost" size="sm" shrink onPress={onAct}>
+          {t(plain ? 'hint.how' : 'hint.setup')}
+        </Button>
+        <IconButton icon="x" size="sm" label={t('hint.dismiss')} onPress={onDone} />
+      </span>
     </div>
   );
-  return kind === 'bot' && placeBotHint ? placeBotHint(hint) : hint;
 }

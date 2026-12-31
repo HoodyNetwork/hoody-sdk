@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { renderPage, screen, userEvent, waitFor } from '@app/testing';
 import { answers, queryClient, reply, setupFixtures } from '@core';
 import availability from '@kit/states/strings.en.json';
+import { pitchStrings as pitch } from '../noserver/fixtures.links';
 import { links } from './links';
 import page from './page';
 import strings from './strings.en.json';
@@ -30,11 +31,10 @@ describe('computers zero state: a reinstalled server', () => {
     expect(screen.queryByText(strings['zero.expired.title'])).toBeNull();
   }, 30000);
 
-  it('Rent a server opens Bare metal', async () => {
+  it('Rent a server leads to Plans, without a window', async () => {
     const r = await renderPage(page, { state: 'emptyReinstalled', realm: R1 });
     await userEvent.click(await screen.findByRole('button', { name: strings['zero.capacity.rent'] }, { timeout: 8000 }));
-    await waitFor(() => expect(r.router.state.location.pathname).toBe('/billing'));
-    expect(r.router.state.location.search).toMatchObject({ view: 'servers' });
+    await waitFor(() => expect(r.router.state.location.href).toBe('/plans#plans'));
   }, 30000);
 
   it('with a server that has room: offers Projects and Get a computer, no Rent and no Renew', async () => {
@@ -70,10 +70,10 @@ describe('computers zero state: a reinstalled server', () => {
     expect(document.body.textContent).not.toContain('then create a new computer');
   }, 30000);
 
-  it('an expired account is unchanged: Renew, no Projects, no Rent and no Create', async () => {
+  it('an expired account: the plans and its servers, no Projects, no Rent and no Create', async () => {
     await renderPage(page, { state: 'emptyExpired', realm: R1 });
-    expect(await screen.findByText(strings['zero.expired.title'], undefined, { timeout: 8000 })).toBeInTheDocument();
-    expect(button(strings['zero.expired.renew'])).not.toBeNull();
+    expect(await screen.findByRole('link', { name: pitch.plans }, { timeout: 8000 })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: availability['availability.servers'] })).toBeInTheDocument();
     expect(button(strings['zero.reinstalled.projects'])).toBeNull();
     expect(button(strings['zero.capacity.rent'])).toBeNull();
     expect(button(strings['zero.empty.create'])).toBeNull();

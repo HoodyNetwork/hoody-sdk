@@ -4,6 +4,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { renderPage, screen, waitFor, within } from "@app/testing";
+import pick from "../../kit/pick/strings.en.json";
 import { REALM_A, REALM_B, createBodies } from "./fixtures";
 import { links } from "./links";
 import page from "./page";
@@ -128,10 +129,10 @@ describe("share advanced: the drawer", () => {
     await renderPage(page, { state: "shared", realm: "all", path: links.shareRealm() });
     const d = await screen.findByRole("dialog", {}, { timeout: 8000 });
     const list = within(d).getByRole("radiogroup", { name: strings["share.pickRealm"] });
-    // The label shows above the list and is what names it.
-    const named = document.getElementById(list.getAttribute("aria-labelledby") ?? "");
-    expect(named).toHaveTextContent(strings["share.pickRealm"]);
-    expect(named).toBeVisible();
+    // The label shows above the list, in the list's own name, with the "?" about realms beside it.
+    const label = within(d).getAllByText(strings["share.pickRealm"]).find((x) => x.hasAttribute("data-field-label"));
+    expect(label).toBeVisible();
+    expect(within(d).getByRole("button", { name: pick["realm.help"] })).toBeInTheDocument();
     expect(within(d).getByRole("button", { name: strings["share.review"] })).toBeDisabled();
     expect(within(d).getByText(strings["share.whyRealm"])).toBeInTheDocument();
     await userEvent.click(within(list).getByRole("radio", { name: /Acme client/ }));
@@ -143,7 +144,8 @@ describe("share advanced: the drawer", () => {
     const d = await openDrawer();
     const pressed = Date.now();
     await review(d);
-    expect(within(d).getByText(strings["share.noteTitle"])).toBeInTheDocument();
+    // One sentence first: who gets what until when, the time once.
+    expect(within(d).getByText(/^Anyone with the link gets “See only” access to .+ until .+, your time\.$/)).toBeInTheDocument();
     expect(within(d).getByText(strings["share.notePrograms"], { exact: false })).toBeInTheDocument();
     expect(within(d).getByText(strings["share.cant.keyEnds"])).toBeInTheDocument();
     await userEvent.click(within(d).getByRole("button", { name: strings["share.create"] }));

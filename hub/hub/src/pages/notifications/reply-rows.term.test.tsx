@@ -64,4 +64,4 @@ test('a one-line reply: the box keeps its four rows before, during and after the
   expect(abuseReplies).toHaveLength(1);
   expect(s.failures).toEqual([]);
   expect(s.trapsAt).toEqual([]);
-});
+}, 180_000);

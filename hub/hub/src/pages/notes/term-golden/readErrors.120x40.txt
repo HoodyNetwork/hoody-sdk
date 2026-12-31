@@ -10,7 +10,7 @@
  Vault                 │
                        │  ✗ Notes
 On atlas ▾             │    Notes couldn't be read on 4 computers.
- Programs              │    ▸ Details
+ Programs & apps       │    ▸ Details
  Schedules             │
  Scripts               │
  Logs                  │

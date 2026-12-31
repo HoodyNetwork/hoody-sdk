@@ -10,7 +10,7 @@
  Vault                 │ │ @
                        │ Empty or @ is ada.dev, www is www.ada.dev
 On atlas ▾             │
- Programs              │ Mail server
+ Programs & apps       │ Mail server
  Schedules             │ │ mx1.example.net
  Scripts               │ For example mx1.example.net
  Logs                  │

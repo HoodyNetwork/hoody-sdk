@@ -3,9 +3,12 @@
 // the form, its checks and what a change clears; this only draws and reports. Each part is a titled section:
 // the presets are setting rows, the advanced network part is its own section (never a disclosure inside one), and the
 // resource limits pair in two columns. `locked` (New program's) holds every control for a whole send.
-import { Band, Checkbox, RadioGroup, Row, RowNote, SettingGroup, SettingRow, Switch, SubSection, TextButton, TextField, useStrings, type StringKey } from '@kit';
+import { hostEnv } from '@core';
+import { Band, Checkbox, Row, RowNote, SettingGroup, SettingRow, Switch, SubSection, TextButton, TextField, useStrings, type StringKey } from '@kit';
 import type { ReactNode } from 'react';
+import { PickField, PickTiles } from '../../../kit/pick';
 import { presetBlocked, type Field, type Form, type Preset, type ProgramFacts } from './form';
+import { SandboxWeb, SandboxWindow } from './SandboxWeb';
 import strings from './strings.en.json';
 import s from './SandboxFields.module.css';
 
@@ -31,7 +34,14 @@ export interface SandboxFieldsProps {
   inboundNote?: ReactNode;
 }
 
-export function SandboxFields({ form, known, used, busy, set, errOf, onPreset, locked, inboundNote }: SandboxFieldsProps) {
+/** The web has its own, shorter arrangements of the same fields (SandboxWeb); a terminal keeps the list below. `whole`: they
+ *  are a window of their own (the Sandbox editor), not one part of a longer form; `end` stands under them there. */
+export function SandboxFields({ whole = false, end, ...props }: SandboxFieldsProps & { whole?: boolean; end?: ReactNode }) {
+  if (hostEnv().browserPage !== true) return <SandboxList {...props} />;
+  return whole ? <SandboxWindow {...props} presets={PRESETS} end={end} /> : <SandboxWeb {...props} presets={PRESETS} />;
+}
+
+function SandboxList({ form, known, used, busy, set, errOf, onPreset, locked, inboundNote }: SandboxFieldsProps) {
   const t = useStrings(strings);
   const connectOff = form.mode !== 'restricted' && form.connectPorts.trim() === '';
   const held = locked ? { isDisabled: true } : {};
@@ -92,35 +102,36 @@ export function SandboxFields({ form, known, used, busy, set, errOf, onPreset, l
       </SubSection>
 
       <SubSection title={t('sb.ed.network')}>
-        <RadioGroup
-          variant="cards"
-          orientation="vertical"
-          columns={2}
-          fullRow="full"
-          label={t('sb.ed.mode')}
-          value={form.mode}
-          onChange={set('mode')}
-          errorMessage={errOf('mode')}
-          {...held}
-          options={(['full', 'restricted', 'none'] as const).map((m) => ({
-            value: m,
-            label: t(`sb.ed.mode.${m}` as Key),
-            description: t(`sb.ed.mode.${m}.d` as Key),
-          }))}
-        />
-        <RadioGroup
-          label={t('sb.ed.bindMode')}
-          value={form.bindMode}
-          onChange={set('bindMode')}
-          variant="cards"
-          columns={2}
-          orientation="horizontal"
-          {...held}
-          options={[
-            { value: 'program', label: t('sb.ed.bindMode.program') },
-            { value: 'list', label: t('sb.ed.bindMode.list') },
-          ]}
-        />
+        <PickField label={t('sb.ed.mode')} errorMessage={errOf('mode')}>
+          {(field) => (
+            <PickTiles
+              {...field}
+              stacked
+              value={form.mode}
+              onChange={set('mode')}
+              {...held}
+              options={(['full', 'restricted', 'none'] as const).map((m) => ({
+                value: m,
+                label: t(`sb.ed.mode.${m}` as Key),
+                description: t(`sb.ed.mode.${m}.d` as Key),
+              }))}
+            />
+          )}
+        </PickField>
+        <PickField label={t('sb.ed.bindMode')}>
+          {(field) => (
+            <PickTiles
+              {...field}
+              value={form.bindMode}
+              onChange={set('bindMode')}
+              {...held}
+              options={[
+                { value: 'program', label: t('sb.ed.bindMode.program') },
+                { value: 'list', label: t('sb.ed.bindMode.list') },
+              ]}
+            />
+          )}
+        </PickField>
         {form.bindMode === 'list' && (
           <TextField
             label={t('sb.ed.bindPorts')}

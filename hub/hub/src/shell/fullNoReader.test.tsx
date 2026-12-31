@@ -1,5 +1,6 @@
 // A Hub without a theme draws its shell without reading a theme document: the strict reader and the resolver are not
 // called for Full, for a person the API says nothing about, or on a reset load. Simple is read once, when it is drawn.
+import '@app/fixtures';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import { act, cleanup, render, screen } from '@testing-library/react';
@@ -22,6 +23,7 @@ vi.mock('../ask', () => ({
   focusAsk: () => false,
   askHasFocus: () => false,
   useAskWaiting: () => false,
+  useOpenGates: () => new Set<string>(),
   useAskActivityLabel: () => ({ activity: null, label: '' }),
 }));
 

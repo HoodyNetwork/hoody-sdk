@@ -4,7 +4,7 @@
 // what may be run; a reading runs through execute-command, and each reboot through its own operation (no body). All three
 // share one lock per server, and nothing proves a lost answer (no `proves`: only the person's warned Dismiss frees it).
 import { renameCodes, renamed, renameInput, provesRename, type Rename } from './ServerDetail.rename';
-import { api, capture, alive, serverNameChanged, coreSource, defineRoute, serversRoute, type SourceTable } from '@core';
+import { api, capture, alive, serverNameChanged, coreSource, defineRoute, serverRuntimeRoute, serversRoute, type SourceTable } from '@core';
 import { commandsOf, identityOf, rebootStartedOf, requestBody, resultOf, type CommandList, type RebootKind, type RebootStarted, type RunResult, type RunVars } from './ServerDetail.commands.logic';
 import { oneFacts, pickFacts, runtimeOf, type ServerFacts, type ServerRuntime, type Who } from './ServerDetail.logic';
 
@@ -14,7 +14,7 @@ const routes = {
   one: defineRoute({ method: 'GET', path: '/servers/:id', scope: 'realm' }),
   rename: defineRoute({ method: 'PATCH', path: '/servers/:id/display-name', scope: 'realm',
     body: ['display_name', 'expected_version'], codes: renameCodes, keepDataOn: { NAME_NOT_ALLOWED: { reason: 'word' } } }),
-  runtime: defineRoute({ method: 'GET', path: '/rentals/:id/runtime', scope: 'base' }),
+  runtime: serverRuntimeRoute,
   commands: defineRoute({ method: 'GET', path: '/servers/:id/available-commands', scope: 'base' }),
   execute: defineRoute({ method: 'POST', path: '/servers/:id/execute-command', scope: 'base', body: ['command_id', 'parameters', 'wait'] }),
   rebootGraceful: defineRoute({ method: 'POST', path: '/servers/:id/reboot/graceful', scope: 'base' }),

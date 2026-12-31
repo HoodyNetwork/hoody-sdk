@@ -10,7 +10,7 @@
  Vault                 │   • Refund for the October charge                                                 Billing                                   9 days ago  · Closed
                        │     How do I add a domain?                                                        Networking                                9 days ago  · Closed
 On atlas ▾             │     Old question about bots                                                       Bots                                      9 days ago  · Closed for good
- Programs              │     <b>bold</b> **subject**                                                       Bug report                                9 days ago  ◷ Waiting for support
+ Programs & apps       │     <b>bold</b> **subject**                                                       Bug report                                9 days ago  ◷ Waiting for support
  Schedules             │     A ticket with many messages                                                   AI                                        9 days ago  ◷ Waiting for support
  Scripts               │
  Logs                  │

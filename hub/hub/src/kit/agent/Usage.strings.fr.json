@@ -21,6 +21,7 @@
   "cache.pct": "{{pct}} % des tokens du prompt",
   "cost.atLeast": "Au moins {{cost}}",
   "model.title": "Par modèle",
+  "model.table": "Requêtes aux modèles, jetons et coût",
   "model.col.model": "Modèle",
   "model.col.requests": "Requêtes",
   "model.col.tokens": "Tokens en entrée/sortie",
@@ -63,6 +64,5 @@
   "speech_other": "Parole : {{count}} appels, {{cost}}",
   "side_one": "Questions annexes : {{count}} appel, {{cost}}",
   "side_many": "Questions annexes : {{count}} d’appels, {{cost}}",
-  "side_other": "Questions annexes : {{count}} appels, {{cost}}",
-  "model.table": "Requêtes aux modèles, jetons et coût"
+  "side_other": "Questions annexes : {{count}} appels, {{cost}}"
 }

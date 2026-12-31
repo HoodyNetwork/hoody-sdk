@@ -1,35 +1,35 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
- Home                  │ Pay for a server                                                                     [× Close]
+ Home                  │ ▪ Pay for a server                                                                   [× Close]
  Computers             │ 1 Review │ 2 Confirm
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Bots                  │
+ Bots                2 │
  Email               3 │ Server
- Domains               │ Bright Lynx
- Board                 │ Pro
- Demo                  │
- Vault                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │ Charged now                                                                             $25.00
+ Addresses             │ Bright Lynx
+ Apps                  │ Plus
+ Board                 │
+ Browsers              │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Demo                  │ Charged now                                                                             $10.00
+ Vault                 │
+                       │ Wallet balance                                                                          $42.50
 On atlas ▾             │
- Programs              │ Wallet balance                                                                          $42.50
+ Programs              │ Your server starts again and is paid until Dec 11, 2026.
  Schedules             │
- Scripts               │ Your server starts again and is paid until Dec 11, 2026.
- Logs                  │
- Tunnels               │ [ ] I understand this purchase is not eligible for a customer-requested refund, and I agree to
- Notes                 │     the Terms of Service and Privacy Policy.
+ Scripts               │ [ ] I understand this purchase is not eligible for a customer-requested refund, and I agree to
+ Logs                  │     the Terms of Service and Privacy Policy.
+ Tunnels               │
+ Notes                 │
  AI    Waiting for you │
  VMs                   │
                        │
                        │
                        │
                        │
-                       │
-                       │
 Account                │
-▌Plans & Billing       │
+▌Billing               │
  Referrals             │
  Keys and tokens       │
  API                   │
- Notifications      26 │
+ Notifications      17 │
  Account               │
                        │
  + Rent servers        │

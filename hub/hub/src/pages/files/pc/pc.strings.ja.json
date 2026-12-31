@@ -1,5 +1,7 @@
 {
+  "computer.this": "このコンピューター",
   "tab.pc": "PCから使う",
+  "pick.here": "どのコンピューターのファイルですか？",
   "pick.title": "「参照」でコンピューターを選択",
   "pick.body": "このタブには、そこで選んだコンピューター用のコマンドが表示されます。",
   "pick.bodyLeft": "このタブには、そこで左側に選んだコンピューター用のコマンドが表示されます。",
@@ -49,7 +51,7 @@
   "need.windows": "WinFspが必要です。Windowsではマウントはフォアグラウンドで実行されます。",
   "need.linux.label": "Linux",
   "need.linux": "fuse3",
-  "atGlance.title": "コンピューターの概要",
+  "atGlance.title": "{{name}}の概要",
   "atGlance.computer": "コンピューター",
   "atGlance.copyId": "コンピューターIDをコピー",
   "atGlance.address": "ファイルのアドレス",

@@ -7,7 +7,7 @@ import type { Tile as TileDoc } from '../theme/v3/tiles';
 import { HomeTileBoard, TileBoard } from './TileBoard';
 
 const note = (id: string, title: string): TileDoc => ({ id, title, note: { text: title } });
-const TWO = [note('tile-1', 'Orders'), note('tile-2', 'Sales')];
+const TWO = [note('tile-1', 'Sign-ups'), note('tile-2', 'Revenue')];
 
 export default [
   scenarios('TileBoard', loose(TileBoard), {
@@ -19,10 +19,10 @@ export default [
     cases: [
       {
         name: 'the tiles under what leads them, each once',
-        props: { header: { title: 'Shop' }, tiles: TWO.map((tile) => ({ tile, size: 'm' })), lead: 'Nothing is connected yet.', draw: (tile: TileDoc) => h('p', null, `drawn ${tile.title}`) },
+        props: { header: { title: 'App' }, tiles: TWO.map((tile) => ({ tile, size: 'm' })), lead: 'Nothing is connected yet.', draw: (tile: TileDoc) => h('p', null, `drawn ${tile.title}`) },
         mount: (C, p, _s, html) => atRoute(() => h(C, { ...(p as Record<string, unknown>), draw: (tile: TileDoc) => (html as typeof h)('p', null, `drawn ${tile.title}`) } as never)),
         steps: [],
-        expect: { nodes: [{ target: { text: 'Nothing is connected yet.' } }, { target: { text: 'drawn Orders' } }, { target: { text: 'drawn Sales' } }] },
+        expect: { nodes: [{ target: { text: 'Nothing is connected yet.' } }, { target: { text: 'drawn Sign-ups' } }, { target: { text: 'drawn Revenue' } }] },
       },
     ],
   }),

@@ -2,9 +2,9 @@
 // page takes only these. No React, no I/O.
 import type { agent } from '@core';
 
-/** `outcome`: what the Bot made of answers, one result or several. No kind is about paying, publishing, writing to others or deleting:
- *  a Bot asks for the person's yes to those in its own chat. */
-export const CARD_KINDS = ['question', 'idea', 'result', 'notice', 'take', 'for_you', 'outcome'] as const;
+/** `outcome`: what the Bot made of answers, one result or several. `approval`: the Bot waits for the person's yes in its own chat, to pay,
+ *  publish, write to others or delete, say. The Feed itself takes no such yes: the card shows that very request (parts/ApprovalCard.tsx). */
+export const CARD_KINDS = ['question', 'idea', 'result', 'notice', 'take', 'for_you', 'outcome', 'approval'] as const;
 export type CardKind = (typeof CARD_KINDS)[number];
 
 export const SHOW_KINDS = ['page', 'picture', 'terminal', 'text'] as const;
@@ -157,7 +157,30 @@ export interface Card {
   goesOnFrom?: GoesOnFrom;
   /** The id of the answer its writer would take. Not `suggested`, which comes after "Not sure". */
   recommended?: string;
+  /** A question of the Bot that is answered with a photo or a file. */
+  wants?: (typeof WANTS)[number];
+  /** The page a question of the Bot sends the person to: an address of the web, or a page of a computer in the Hub. */
+  link?: CardLink;
+  /** Of the kind `approval`: what the Bot, or a task of it, waits for. */
+  approval?: Approval;
 }
+/** A request that waits in a conversation: `session` is the Bot's own (`helper` '') or that of the task `helper` names. The yes is given to
+ *  that conversation and never to the Feed. */
+export interface Approval {
+  session: string;
+  gate: string;
+  /** It asks for an answer, not for a yes. */
+  question: boolean;
+  helper: string;
+  tool: string;
+  /** In one line, without keys; `cut`: the conversation shows more. */
+  summary: string;
+  cut: boolean;
+  state: 'open' | 'ended';
+}
+export const WANTS = ['photo', 'file'] as const;
+export const HUB_TABS = ['permissions', 'ports', 'network', 'connect', 'programs'] as const;
+export type CardLink = { to: 'web'; url: string } | { to: 'hub'; path: string; computer: string; tab: (typeof HUB_TABS)[number] };
 
 export interface Progress {
   area: string;
@@ -274,6 +297,8 @@ export interface WorkItem {
   card?: string;
   /** What the Bot says about one it only noted. */
   note?: string;
+  /** The card on which it was answered, where the Bot had asked the question once more: `id` is then the place it was first asked under. */
+  askedAgain?: string;
 }
 /** `noted`: the Bot keeps it in mind, and says so in `note`. `later`: the same, and its question is open again. `ignored`: the person did not
  *  want the question the Bot had about it. */
@@ -322,6 +347,9 @@ export interface Work {
   /** Words for the person; ''. */
   trouble: string;
   waiting: WorkItem[];
+  /** What waits for the other Bots of the Feed, each about its own questions. Empty: the agent says that nothing does (or nothing in it
+   *  could be read). Missing: an older agent, which never says it, so nothing is known (work.ts stillWaits). */
+  forOthers?: WorkItem[];
   /** The newest first. */
   sent: SentNews[];
   /** How many answers wait, were sent or are being worked on; null: this agent does not count them. */
@@ -359,7 +387,13 @@ export interface Feed {
   /** The quick checks of today are used up and the Feed goes on without them; `until` null: nobody said until when. */
   checksOut: { until: number | null } | null;
   matchSmall: Match;
+  /** The opened folder is there and could not be read. */
+  folderUnread?: true;
+  /** The thinking levels that do not count, since the model does not take them. Missing: every one counts. */
+  levelNotes?: LevelNote[];
 }
+/** `row`: which of the two levels. `asked`: the level that was chosen, `takes`: those the model has, of the ones this page knows. */
+export interface LevelNote { row: 'small' | 'model'; asked: Effort; takes: Effort[] }
 
 export const UNDONE_WHATS = ['stopped', 'discarded', 'nothing'] as const;
 /** What went with an answer taken back: work that was still being written, a finished draft, or nothing. Stopped work comes

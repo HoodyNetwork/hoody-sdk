@@ -7,7 +7,8 @@
 //   - It lists the other Boards in strip order and "New Board" last. A Board with no room (MAX_SLOTS filled) and a new
 //     Board past MAX_BOARDS are shown disabled with the reason, so a choice the model would refuse is not offered; the
 //     model still checks both on the Boards as stored when the move commits.
-//   - Move is the one action; nothing is chosen at first, so Enter never moves to a Board the person did not pick.
+//   - Move is the one action; between several places nothing is chosen at first, so Enter never moves to a Board the person
+//     did not pick. With one free place (one Board alone, or the others full) it is chosen.
 import { Dialog, RadioGroup } from '@kit';
 import { useState } from 'react';
 import { boardSlots, MAX_BOARDS, MAX_SLOTS, type Board, type MoveTarget } from '../model/boards';
@@ -40,11 +41,14 @@ export function MoveTileDialog(p: {
     }),
     { value: NEW, label: t('move.newBoard'), isDisabled: noNew, description: noNew ? t('move.boardsFull', { n: MAX_BOARDS }) : t('move.newBoardHint', { name: capture?.name ?? '' }) },
   ];
-  const chosen = pick !== undefined && options.some((o) => o.value === pick && !o.isDisabled) ? pick : undefined;
+  const free = options.filter((o) => !o.isDisabled);
+  const asked = pick ?? (free.length === 1 ? free[0]!.value : undefined);
+  const chosen = asked !== undefined && options.some((o) => o.value === asked && !o.isDisabled) ? asked : undefined;
   const close = () => { setPick(undefined); p.onClose(); };
   return (
     <Dialog
-      overlayId="board-move-tile"
+      overlayId="board-move-tile" sign="projects"
+      why={t('move.why')}
       isOpen={!!capture}
       onOpenChange={(o) => { if (!o) close(); }}
       size="sm"

@@ -9,8 +9,11 @@ import { closeToast, showToast } from "@kit";
 import { renderPage, screen, waitFor } from "@app/testing";
 import userEvent from "@testing-library/user-event";
 import { resetChanges } from "@core/changes";
+import { bump } from "@core/ctx";
+import { toastActionOf } from "@kit/states/Toast.store";
 import page from "./page";
 import strings from "./strings.en.json";
+import { openKey } from "./testInsp";
 
 vi.mock("@kit", async (orig) => ({ ...(await orig<Record<string, unknown>>()), showToast: vi.fn(), closeToast: vi.fn() }));
 // The send's answer, per test (the rest of the data layer is the fixture world's), and every send made.
@@ -34,14 +37,7 @@ const shown = () => vi.mocked(showToast).mock.calls.map((c) => c[0]);
  *  paused key is reached through State: Paused in the address. */
 const pressToggle = async (name: RegExp, act: "act.pause" | "act.resume") => {
   const view = await renderPage(page, act === "act.resume" ? { path: "/keys?state=paused" } : {});
-  await waitFor(
-    async () => {
-      const row = screen.getByRole("row", { name });
-      if (row.getAttribute("aria-selected") !== "true") await userEvent.click(row);
-      expect(screen.getByRole("row", { name })).toHaveAttribute("aria-selected", "true");
-    },
-    { timeout: 10000, interval: 300 },
-  );
+  await openKey(name);
   await userEvent.click(await screen.findByRole("button", { name: strings[act] }));
   await waitFor(() => expect(answer.sent.length).toBe(1), { timeout: 10000 });
   return view;
@@ -114,9 +110,13 @@ describe("keys: the toast after Pause, per outcome", () => {
     answer.next = out;
     const view = await pauseFirstKey();
     view.unmount();
+    // Keys was left by a switch of realm: the way back belongs to the realm of the press, so the toast has none here.
+    bump("switch");
     release();
     await waitFor(() => expect(shown()).toHaveLength(1), { timeout: 10000 });
     expect(shown()[0]).toMatchObject({ tone, action: { label } });
+    expect(shown()[0]!.action!.from).toBeDefined();
+    expect(toastActionOf(shown()[0]!)).toBeUndefined();
     expect(shown()[0]!.action!.label).not.toBe(strings["action.tryAgain"]);
     expect(answer.sent).toHaveLength(1);
   });

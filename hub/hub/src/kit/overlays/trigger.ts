@@ -3,9 +3,10 @@
 import { cloneElement, isValidElement, type ReactElement } from 'react';
 
 export type Side = 'bottom' | 'top' | 'start' | 'end';
-export type Placement = 'bottom start' | 'bottom end' | 'bottom' | 'top' | 'top start' | 'top end' | 'start' | 'end';
+export type Placement = 'bottom start' | 'bottom end' | 'bottom' | 'top' | 'top start' | 'top end' | 'start' | 'end' | 'end top';
 
-/** React Aria placement → side and alignment ('bottom' alone is centred, as React Aria centres it). */
+/** React Aria placement → side and alignment ('bottom' alone is centred, as React Aria centres it). 'end top' is beside the
+ *  trigger from its first row on, which is where 'end' stands in cells too. */
 export function sideOf(placement: Placement): { side: Side; align: 'start' | 'end' | 'center' } {
   const [a, b] = placement.split(' ') as [string, string | undefined];
   const side: Side = a === 'top' ? 'top' : a === 'start' ? 'start' : a === 'end' ? 'end' : 'bottom';

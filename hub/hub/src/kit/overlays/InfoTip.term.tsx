@@ -20,6 +20,7 @@ import { Link, TextButton } from '../controls/Link';
 import { CopyButton } from '../data/Ids';
 import { useStrings } from '../strings';
 import strings from './InfoTip.strings.en.json';
+import { saysItsName } from './plainText.pure';
 import { Box, Pressable, Text, type Focusable } from '../../term/prim';
 import { cellWidth } from '../../term/prim/TableCells';
 import { Layer, useAnchor } from '../../term/prim/Overlay';
@@ -41,7 +42,7 @@ const TIP_ROWS_COLS = 50;
 export const plainText: typeof Web.plainText = (node: ReactNode): string => {
   if (typeof node === 'string' || typeof node === 'number') return String(node);
   if (Array.isArray(node)) return node.map(plainText).join('');
-  if (isValidElement<{ children?: ReactNode }>(node)) return plainText(node.props.children);
+  if (isValidElement<{ children?: ReactNode; name?: string }>(node)) return plainText(saysItsName.has(node.type as object) ? node.props.name : node.props.children);
   return '';
 };
 
@@ -165,4 +166,11 @@ export const InfoLine: typeof Web.InfoLine = ({ tip, subject, children }) => {
       {typeof tip === 'string' ? <InfoTip text={tip} subject={subject} /> : tip}
     </Box>
   );
+};
+
+
+export const TipLabel: typeof Web.TipLabel = ({ tip, children }) => {
+  if (!tip) return <>{children}</>;
+  const subject = plainText(children);
+  return <InfoTip subject={subject} title={subject} text={plainText(tip)}>{children}</InfoTip>;
 };

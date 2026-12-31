@@ -1,7 +1,7 @@
 // The working bar and the turn structure of SessionView. The bar is pinned under the transcript (never inside the log): it says what the
 // newest turn is doing (turnPhase) and holds the host's Stop. While a gate waits and the Needs-you bar is up, that bar carries Stop and
 // the working bar stays away, so one pinned row speaks at a time.
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { can, type Action, type CapFacts } from './capability';
 import type { ConvBlock, ConvSnapshot, ConversationSource, GateEntry } from './source';
@@ -36,12 +36,13 @@ describe('SessionView working bar', () => {
     expect(within(b).queryByRole('button')).toBeNull();
   });
 
-  it('the running step is in the log, and writing is announced while the caret is visible', () => {
+  it('the running step is named in the bar and counted in the log, and writing is announced while the caret is visible', () => {
     const r = render(<SessionView source={source(snap({ blocks: [user, running] }))} size="l" />);
     const log = within(screen.getByRole('log'));
-    expect(log.getByText('Run')).toBeTruthy();
-    expect(log.getByText('npm test')).toBeTruthy();
-    expect(within(bar()!).queryByText('npm test')).toBeNull();
+    expect(within(bar()!).getByText('Run')).toBeTruthy();
+    expect(within(bar()!).getByText('npm test')).toBeTruthy();
+    expect(log.getByRole('button', { name: /^So far 2 steps/ })).toBeTruthy();
+    expect(log.queryByText('npm test')).toBeNull();
     r.unmount();
     render(<SessionView source={source(snap({ blocks: [user, { k: 'reply', key: 'r', text: 'So', streaming: true, final: false, cost: null, at: null }] }))} size="l" />);
     // Copy on the person's message has a status line of its own, empty until it is pressed.
@@ -107,7 +108,10 @@ describe('SessionView working bar', () => {
   });
 
   it("catching up says so with its reason, from the host's own word, though the facts read loading", () => {
+    vi.useFakeTimers();
     render(<SessionView source={source(snap({ activity: { phase: 'catching_up' } }, { state: 'loading', turn: false }))} size="l" />);
+    act(() => { vi.advanceTimersByTime(1_600); });
+    vi.useRealTimers();
     expect(within(bar()!).getByText(strings['sv.work.catchingUp'])).toBeTruthy();
     expect(within(bar()!).getByText(strings['sv.work.catchingUpWhy'])).toBeTruthy();
     expect(within(bar()!).queryByRole('button')).toBeNull();
@@ -225,7 +229,7 @@ describe('SessionView turn structure', () => {
 
   it('a message says when it was sent, as a time element with the full date', () => {
     const { container } = render(<SessionView source={source(two)} size="l" />);
-    const times = [...container.querySelectorAll('time')];
+    const times = [...container.querySelectorAll('[data-author="you"] time')];
     expect(times).toHaveLength(2);
     expect(times[0]!.getAttribute('datetime')).toBe(new Date(Date.UTC(2026, 0, 2, 10, 42)).toISOString());
   });

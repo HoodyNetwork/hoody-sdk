@@ -4,6 +4,7 @@
 // still listed.
 import { useMemo } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { aboutHoldsId, aboutTime } from '@kit/askAboutEnded';
 import kit from '@kit/forms/forms.strings.en.json';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { fixtureWorld } from '@core';
@@ -91,12 +92,18 @@ describe('Notes: Delete note', () => {
   it('asks first, naming the note and its computer; Cancel sends nothing', async () => {
     await renderPage(page, {});
     const dialog = await pressDelete(/Weekly plan/);
-    expect(dialog.textContent).toContain(strings['delete.body'].replace('{{title}}', 'Weekly plan').replace('{{computer}}', 'atlas'));
+    expect(dialog.textContent).toContain(strings['delete.trash'].replace('{{title}}', 'Weekly plan').replace('{{computer}}', 'atlas'));
     expect(S.removes).toEqual([]);
     await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     await noDialog();
     expect(S.removes).toEqual([]);
     expect(await rowOf(/Weekly plan/)).toBeInTheDocument();
+  });
+
+  it('a Notes without a trash keeps the old warning: the note cannot be brought back', async () => {
+    await renderPage(page, { state: 'sectionRights' });
+    const dialog = await pressDelete(/Staging release notes/);
+    expect(dialog.textContent).toContain(strings['delete.body'].replace('{{title}}', 'Staging release notes').replace('{{computer}}', 'borealis'));
   });
 
   it('a note renamed since the list was read is asked about, and told of, by its name now', async () => {
@@ -110,7 +117,7 @@ describe('Notes: Delete note', () => {
     await userEvent.click(within(row).getByRole('button', { name: 'Row actions' }));
     await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['action.delete']}`) }));
     const dialog = await theDialog();
-    await waitFor(() => expect(dialog.textContent).toContain(strings['delete.body'].replace('{{title}}', 'Weekly plan, week 52').replace('{{computer}}', 'atlas')));
+    await waitFor(() => expect(dialog.textContent).toContain(strings['delete.trash'].replace('{{title}}', 'Weekly plan, week 52').replace('{{computer}}', 'atlas')));
     await userEvent.click(within(dialog).getByRole('button', { name: strings['delete.go'] }));
     await noDialog();
     expect(S.removes.map((x) => x[2])).toEqual([read]);
@@ -120,9 +127,11 @@ describe('Notes: Delete note', () => {
   it('Delete note sends one delete of that note; the note leaves the list and a toast says so', async () => {
     await renderPage(page, {});
     const dialog = await pressDelete(/Weekly plan/);
+    const taken = aboutTime();
     await userEvent.click(within(dialog).getByRole('button', { name: strings['delete.go'] }));
     await noDialog();
     expect(S.removes).toHaveLength(1);
+    expect(aboutHoldsId(`${atlas.id}~${S.removes[0]?.[2]}`, taken), 'a message to the AI panel no longer goes with it').toBe(false);
     expect(S.removes[0]?.[0]).toBe(atlas.id);
     expect(S.removes[0]?.[1]).toBe(NB);
     expect(S.removes[0]?.[2]).toMatch(/^[0-9a-z]{24}$/);

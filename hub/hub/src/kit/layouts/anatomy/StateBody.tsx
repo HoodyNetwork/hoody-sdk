@@ -5,6 +5,7 @@
 import type { ReactNode } from 'react';
 import { Button } from '../../controls/Button';
 import { ComputerReads } from '../../data/ComputerReads';
+import { ShutOutOr } from '../../data/ShutOut';
 import { Band } from '../../states/Band';
 import { EmptyState, ErrorState, Skeleton } from '../../states/States';
 import { useStrings } from '../../strings';
@@ -85,7 +86,8 @@ export function StateBody({ state, empty, primary, children }: StateBodyProps) {
     case 'failed':
       return <ErrorState size="sm" title={state.title} body={state.body} error={state.error} onRetry={state.onRetry} retrying={state.busy} />;
     case 'readFailed':
-      return <ComputerReads failures={state.failures} words={state.words} />;
+      // Nothing to show because the computers' access rules keep the Hub out: the empty place says so, with the way out.
+      return <ShutOutOr failures={state.failures}><ComputerReads failures={state.failures} words={state.words} /></ShutOutOr>;
     case 'notHere':
       return (
         <EmptyState
@@ -93,7 +95,7 @@ export function StateBody({ state, empty, primary, children }: StateBodyProps) {
           icon={state.icon}
           title={state.title}
           body={state.body}
-          action={state.action && <ActionControl action={state.action} variant={state.quiet ? 'secondary' : 'primary'} />}
+          action={state.way ?? (state.action && <ActionControl action={state.action} variant={state.quiet ? 'secondary' : 'primary'} />)}
           secondary={
             (state.second ?? state.learn) && (
               <>

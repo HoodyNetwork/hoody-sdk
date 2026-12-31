@@ -5,6 +5,7 @@
 import { renderPage, screen, userEvent, within } from '@app/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { fixtureRenewSends, renewChoice, renewSendOf } from './data';
+import { PAY } from './order/order.testing';
 import page from './page';
 import strings from './strings.en.json';
 
@@ -12,7 +13,7 @@ const timeout = { timeout: 20000 };
 const open = async (path: string, state?: string) => {
   await renderPage(page, { path: `/billing${path}`, ...(state ? { state } : {}) });
   const dialog = await screen.findByRole('dialog');
-  await within(dialog).findByRole('button', { name: /^(Confirm|Buy )/ }, timeout);
+  await within(dialog).findByRole('button', { name: /^Get / }, timeout);
   return dialog;
 };
 // The box's name is its label, with its sentence (the label holds both).
@@ -20,7 +21,7 @@ const box = (d: HTMLElement) => within(d).queryByRole('checkbox', { name: new Re
 const confirmIn = async (d: HTMLElement) => {
   const consent = within(d).getByRole('checkbox', { name: /I understand/ });
   if (!(consent as HTMLInputElement).checked) await userEvent.click(consent);
-  await userEvent.click(within(d).getByRole('button', { name: strings['mkt.confirmCta'] }));
+  await userEvent.click(within(d).getByRole('button', { name: PAY.reserve }));
 };
 
 beforeEach(() => {

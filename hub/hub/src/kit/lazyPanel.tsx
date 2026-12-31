@@ -16,6 +16,7 @@
 // statically. Call lazyPanel at module level, never in a render (each call is a new component).
 import { Component, type ComponentType, createElement, type ReactNode, Suspense, useEffect, useReducer, useState } from 'react';
 import { Button } from './controls/Button';
+import { comesAhead } from './lazyPanel.ahead';
 import { canReload, reloadPage } from './lazyPanel.reload';
 import ownStrings from './lazyPanel.strings.en.json';
 import { PanelWaits } from './lazyPanel.waits';
@@ -35,6 +36,8 @@ export interface LazyPanelOptions {
   closed?: (props: Readonly<Record<string, unknown>>) => boolean;
   /** `nothing`: a part the page is whole without (a hint, an offer) is left out when its code does not arrive. */
   failed?: 'say' | 'nothing';
+  /** `false`: the code comes with the first open only, never ahead of it: a large part that few people open. */
+  ahead?: boolean;
 }
 
 /** What `load()` rejected with, so that an error the panel's own code throws is told from code that did not arrive. */
@@ -173,5 +176,7 @@ export function lazyPanel<M extends PanelModule<K>, K extends string>(load: () =
   LazyPanel.displayName = `lazyPanel(${name})`;
   /** Start loading before the first open (a hover or focus on the control that opens it). */
   LazyPanel.preload = () => fetchModule().then(() => undefined);
+  // The shell asks for it once the page has come to rest, so that the first press does not wait for the network.
+  if (options.ahead !== false) comesAhead(() => (loading ? Promise.resolve() : LazyPanel.preload()));
   return LazyPanel as unknown as M[K] & { preload: () => Promise<void> };
 }

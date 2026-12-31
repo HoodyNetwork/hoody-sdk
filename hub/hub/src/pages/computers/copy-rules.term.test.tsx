@@ -31,8 +31,7 @@ for (const [cols, rows] of [[120, 40], [80, 24]] as const) {
     // atlas has a network setting here (a block), so both boxes are there.
     s = await renderPage({ page: 'computers', path: '/computers?sel=atlas.00a1', fx: 'netSettingBlocks', cols, rows });
     await s.settle();
-    // The detail's own menu (the kit names it "More actions").
-    await press('button', 'More actions');
+    await press('button', strings['menu.actions'].replace('{{name}}', 'atlas'));
     await press('menuitem', strings['menu.copy']);
     expect((await box('firewall')).states.checked).toBe(true);
     expect((await box('network')).states.checked).toBe(true);

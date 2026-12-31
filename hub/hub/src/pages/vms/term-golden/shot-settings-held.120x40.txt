@@ -5,12 +5,12 @@
  Bots                  │
  Email               3 │   Overview   Screen   Ports   Storage   Snapshots   Settings   Logs
  Domains               │  ──────────────────────────────────────────────────━━━━━━━━━━─────────────────────────────────
- Board                 │  Memory (GiB)                            │ [−] 4                    [+]
+ Board                 │  Memory (GB)                             │ [−] 4                    [+]
  Demo                  │  About 8 GiB is free for VMs now.
  Vault                 │
                        │  CPUs                                    │ [−] 4                    [+]
 On atlas ▾             │  Sets how many virtual processors the
- Programs              │  VM can use.                                                                                 █
+ Programs & apps       │  VM can use.                                                                                 █
  Schedules             │                                                                                              █
  Scripts               │  ── Start and stop ──────────────────────────────────────────────────────────────────────────█
  Logs                  │                                                                                              █

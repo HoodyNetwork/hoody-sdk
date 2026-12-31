@@ -1,7 +1,7 @@
 // Vitest: the Board never infers "not there" from rows that are not a proven whole list. A computer missing from the
 // rows of a read that failed since, or from a first page that is not the whole list (more pages), is unknown, never gone,
 // "doesn't match a computer here" or "nothing was added". A computer the rows do list stays what its row says.
-import { act, renderPage, screen, userEvent, waitFor } from '@app/testing';
+import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { answers, containersRoute, fixtureWorld, reply, type FixtureRule } from '@core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Catalog } from './embed/catalog';
@@ -11,6 +11,7 @@ import { resetBoardsForTests } from './data';
 import { resetFixtureSessions, setListDown } from './fixtures';
 import page from './page';
 import { infoFor, type InfoCtx, type RealmCtx } from './parts/tileInfo';
+import pick from '@kit/pick/strings.en.json';
 import strings from './strings.en.json';
 
 const toasts: Array<{ title: string }> = [];
@@ -102,6 +103,44 @@ describe('program view: rows that are not a proven whole list', () => {
   });
 });
 
+describe('Board: the ready Boards of a longer list', () => {
+  // Page 2 holds one computer more, or can't be read. How often it was asked for is counted.
+  async function openList(further: 'there' | 'refused') {
+    const asked = { further: 0 };
+    const list = reply(containersRoute, (r) => {
+      const first = Number(r.query.page ?? 1) === 1;
+      if (!first) asked.further++;
+      return !first && further === 'refused' ? answers.refused(500, 'SERVER_ERROR')
+        : answers.ok({ data: { computers: first ? fixtureWorld.computers : [{ ...atlas, id: 'c0a71500000000000000ffff', name: 'last-of-all' }], pagination: { totalPages: 2 } } });
+    }, { when: (r) => r.query.include_expired !== 'true' });
+    await renderPage(page, { state: 'flaky', rules: [list], path: '/board' });
+    expect(await screen.findByRole('heading', { name: t('start.title') })).toBeInTheDocument();
+    expect(await screen.findByText(t('start.on'))).toBeInTheDocument();
+    expect(screen.queryByText(t('picker.partial'))).toBeNull();
+    const u = userEvent.setup();
+    // An empty Board has no Layout menu: its own ready Boards open the window.
+    await u.click(await screen.findByRole('button', { name: new RegExp(t('ready.watch')) }));
+    const window = await screen.findByRole('dialog', { name: t('ready.title') });
+    expect(screen.queryByText(t('picker.partial'))).toBeNull();
+    await u.click(within(window).getByRole('button', { name: new RegExp(t('picker.computer')) }));
+    return asked;
+  }
+
+  it('say nothing about computers that were not read; the window\'s list reads them when it opens', async () => {
+    const asked = await openList('there');
+    expect(await screen.findByRole('option', { name: /last-of-all/ })).toBeInTheDocument();
+    expect(asked.further).toBeGreaterThan(0);
+    await waitFor(() => expect(screen.queryByText(pick.moreLoading)).toBeNull());
+    expect(screen.queryByText(pick.moreMissing)).toBeNull();
+  });
+
+  it('a further page that can\'t be read: the list says so at its end, with Try again', async () => {
+    await openList('refused');
+    expect(await screen.findByText(pick.moreMissing, {}, { timeout: 12_000 })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+  }, 30_000);
+});
+
 describe('Board: an Add link whose computer is not in rows that are not a proven whole list', () => {
   const link = `/board?add=terminal-3&cid=${atlas.id}`;
 
@@ -159,7 +198,7 @@ describe('Board: Add a tile on a first page that is not the whole list', () => {
     const r = await renderPage(page, { state: 'flaky', path: '/board' });
     await waitFor(() => expect(listQueries(r).length).toBeGreaterThan(0));
     act(() => { for (const q of listQueries(r)) put(r, q.queryKey, { data: { computers: others, pagination: { totalPages: 2 } } }); });
-    await user.click(await screen.findByRole('button', { name: /Add a tile/ }));
+    await user.click(await screen.findByRole('button', { name: 'Add a tile' }));
     await user.type(await screen.findByRole('searchbox'), 'zebra');
     // The empty search's state: no match for the words, and its body says only the first page was searched (never a
     // count of "your computers", which this first page is not).

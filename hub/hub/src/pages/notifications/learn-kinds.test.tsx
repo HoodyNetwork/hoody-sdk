@@ -1,25 +1,34 @@
-// Vitest: Get notified lists every kind of notice as a setting row (event, then where it goes) in one group per
-// kind, so "by email" is a value of the row, never a stray tag after a sentence.
+// Vitest: Get notified lists every kind of notice in its group, folded, and says for each one whether it is also emailed.
 import { describe, expect, it } from 'vitest';
-import { renderPage, screen, within } from '@app/testing';
+import { renderPage, screen, userEvent, within } from '@app/testing';
 import { GROUPS } from './logic';
 import page from './page';
 import strings from './strings.en.json';
 
 describe('Get notified: what you get notified about', () => {
-  it('each group is a named group of rows, and each row says where that notice goes', async () => {
+  it('each group opens to its kinds, and each kind says whether it goes to the Hub, by email and as a browser alert', async () => {
     await renderPage(page, { path: '/notifications/learn' });
-    await screen.findByRole('heading', { name: strings['h.kinds.h'] });
+    await screen.findByRole('heading', { name: strings['reach.what'] });
     for (const g of GROUPS) {
-      const group = await screen.findByRole('group', { name: strings[`h.group.${g.id}`] });
+      const group = screen.getByText(strings[`h.group.${g.id}`]).closest('details') as HTMLDetailsElement;
+      expect(group.open).toBe(false);
+      await userEvent.click(group.querySelector('summary')!);
+      expect(group.open).toBe(true);
+      expect([...group.querySelectorAll('[data-kind-row]')].map((r) => r.getAttribute('data-kind-row'))).toEqual([...g.items]);
       for (const item of g.items) {
-        const label = within(group).getByText(strings[`h.item.${item}`]);
-        const row = label.closest('[data-kind-row]');
-        expect(row, item).not.toBeNull();
-        const where = g.mail.includes(item) ? strings['h.goes.hubEmail'] : strings['h.goes.hub'];
-        expect(within(row as HTMLElement).getByText(where)).toBeInTheDocument();
+        const row = group.querySelector<HTMLElement>(`[data-kind-row="${item}"]`)!;
+        expect(within(row).getByText(strings[`h.name.${item}`])).toBeInTheDocument();
+        const said = within(row).getAllByText(new RegExp(`^(${strings['reach.yes']}|${strings['reach.no']})$`)).map((x) => x.textContent);
+        expect(said, item).toEqual([strings['reach.yes'], strings[g.mail.includes(item) ? 'reach.yes' : 'reach.no'], strings['reach.no']]);
       }
     }
+  });
+
+  it("News from Hoody has the same sign here as its notices have in the Inbox: Hoody's H, and no other group has it", async () => {
+    await renderPage(page, { path: '/notifications/learn' });
+    await screen.findByRole('heading', { name: strings['reach.what'] });
+    const withH = GROUPS.filter((g) => screen.getByText(strings[`h.group.${g.id}`]).closest('summary')!.querySelector('[data-sign="hoody"]'));
+    expect(withH.map((g) => g.id)).toEqual(['notices']);
   });
 
   it('the list names what Hoody really writes, and marks each kind that is also emailed', () => {

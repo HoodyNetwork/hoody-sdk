@@ -115,6 +115,12 @@ describe('focusSection', () => {
     expect(root.scrollTo).toHaveBeenCalledWith({ top: 2000 - VIEW });
   });
 
+  it('a section named by a plain heading: that one takes focus, not the heading of a part inside it', () => {
+    document.body.innerHTML = '<section id="s" aria-labelledby="own"><h2 id="own">Aliases</h2><section><h3 data-hub-heading>Part</h3></section></section>';
+    expect(focusSection('s')).toBe(true);
+    expect(document.activeElement).toBe(document.getElementById('own'));
+  });
+
   it('no page scroller: a plain focus; no section: false', () => {
     const { root, heading, focus } = lay({ at: 800, withRoot: false });
     expect(focusSection('s')).toBe(true);

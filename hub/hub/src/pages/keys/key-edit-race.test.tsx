@@ -15,7 +15,7 @@ import { routes } from "./routes";
 import { editBodies, liveGate, keys as rows, sent } from "./fixtures";
 import page from "./page";
 import strings from "./strings.en.json";
-import { pickInsp } from "./testInsp";
+import { openKey, pickInsp } from "./testInsp";
 import type { RawToken } from "./types";
 import type * as Data from "./data";
 
@@ -43,16 +43,7 @@ const data = await import("./data");
 
 const toasts = () => vi.mocked(showToast).mock.calls.map((c) => c[0].title);
 const ci = rows[0] as RawToken;
-const openRow = async (name: RegExp) => {
-  await waitFor(
-    async () => {
-      const row = screen.getByRole("row", { name });
-      if (row.getAttribute("aria-selected") !== "true") await userEvent.click(row);
-      expect(screen.getByRole("row", { name })).toHaveAttribute("aria-selected", "true");
-    },
-    { timeout: 10000, interval: 300 },
-  );
-};
+const openRow = openKey;
 // Lets React render the store change.
 const settle = (ms = 50) => new Promise((r) => setTimeout(r, ms));
 const openEdit = async (state: string) => {

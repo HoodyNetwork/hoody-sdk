@@ -5,14 +5,15 @@ import strings from './SessionView.strings.en.json';
 
 type Table = typeof strings;
 type WhyKey = Extract<keyof Table, `sv.why.${string}`>;
-type MissingKey = Extract<keyof Table, `sv.missing.${string}`>;
+const ORDER: readonly Prerequisite[] = ['attachmentGone', 'journal', 'recovery', 'attachment', 'approver'];
 
 /** The sentence for a refused capability (empty when it is allowed), over any translator of this file's table. */
 function sentence(t: Translate<Table>, c: Capability): string {
   if (c.ok) return '';
   if (c.reason === 'prerequisites') {
-    const what = (c.missing ?? []).map((m: Prerequisite) => t(`sv.missing.${m}` as MissingKey)).join(', ');
-    return t('sv.why.prerequisites', { what });
+    // One sentence, of what keeps it longest: what is gone does not come back by waiting.
+    const missing = c.missing ?? [];
+    return t(`sv.wait.${ORDER.find((m) => missing.includes(m)) ?? 'attachment'}`);
   }
   return t(`sv.why.${c.reason satisfies Reason}` as WhyKey);
 }

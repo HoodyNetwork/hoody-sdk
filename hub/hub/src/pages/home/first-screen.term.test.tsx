@@ -9,6 +9,7 @@ import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
 import computers from '../computers/strings.en.json';
 import steps from '../onboarding/strings.en.json';
+import { showEveryCard } from './allCards.testing';
 import start from './parts/start.strings.en.json';
 import strings from './strings.en.json';
 
@@ -43,14 +44,14 @@ test('80x24: Start here is on the first screen, with its three steps and Open at
 // The order, on a frame tall enough to hold every card.
 for (const cols of [80, 120] as const) {
   test(`${cols} columns: Start here stands above Your computer and the other cards`, async () => {
-    s = await renderPage({ page: 'home', fx: 'newAccount', cols, rows: 120, afterBoot: allRealms });
+    s = await renderPage({ page: 'home', fx: 'newAccount', cols, rows: 120, afterBoot: async () => { await allRealms(); await showEveryCard(); } });
     const frame = await s.settle();
     const steps = rowOf(frame, start.title);
     expect(steps).toBeGreaterThan(-1);
     expect(rowOf(frame, computers['widget.title'])).toBeGreaterThan(steps);
     for (const later of ['Bots', 'Billing', 'Notifications']) {
-      // A card's title stands after its left edge, in its top border, or in its titled rule.
-      const at = frame.split('\n').findIndex((l) => new RegExp(`(?:[│┃║]|┌─*|──) ${later}\\b`).test(l));
+      // A card's title stands after its left edge, in its top border, or in its titled rule, with its small sign before it.
+      const at = frame.split('\n').findIndex((l) => new RegExp(`(?:[│┃║]|┌─*|──) (?:▪ )?${later}\\b`).test(l));
       expect(at, later).toBeGreaterThan(-1);
       expect(at, later).toBeGreaterThan(steps);
     }

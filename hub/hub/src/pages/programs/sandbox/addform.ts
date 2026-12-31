@@ -26,6 +26,8 @@ export interface AddForm {
   policy: Policy;
   /** Start with the computer (boot). A program kept only. */
   boot: boolean;
+  /** Seconds the daemon waits at a Stop before it kills the program; left out: its own default. A program kept only. */
+  stopWait?: number;
 }
 
 /** The account Hoody computers run your own programs as. */
@@ -109,6 +111,7 @@ export function addBody(f: AddForm): Record<string, unknown> {
     user: f.user.trim(),
     autorestart: f.policy,
     boot: f.boot,
+    ...(f.stopWait ? { stop_wait_seconds: f.stopWait } : {}),
   };
   if (f.ports === 'one') body.ready_port = port(f.port);
   if (f.ports === 'range') {
@@ -118,7 +121,8 @@ export function addBody(f: AddForm): Record<string, unknown> {
   return body;
 }
 
-/** The run-once body (EphemeralProgramInput): no ports, no boot (a quick-start takes neither). */
+/** The run-once body (EphemeralProgramInput): no ports, no boot (a quick-start takes neither). Its folder and variables come
+ *  from the advanced part (advanced.ts forOnce). */
 export function onceBody(f: AddForm): Record<string, unknown> {
   const name = f.name.trim();
   return { command: f.command.trim(), user: f.user.trim(), autorestart: f.policy, ...(name ? { name } : {}) };

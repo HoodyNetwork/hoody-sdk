@@ -57,7 +57,8 @@ describe('Switch disabledReason', () => {
     render(<Host />);
     const sw = screen.getByRole('switch', { name: 'Start with the computer' });
     await user.click(sw);
-    await user.click(screen.getByText('Start with the computer'));
+    // The label's own words, not those in the head of the tip that shows now.
+    await user.click(screen.getByText('Start with the computer', { ignore: '[data-tp-title]' }));
     sw.focus();
     await user.keyboard(' ');
     await user.keyboard('{Enter}');

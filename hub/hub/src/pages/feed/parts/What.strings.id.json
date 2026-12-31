@@ -1,8 +1,8 @@
 {
-  "bots_other": "Bot Anda {{bots}} bertanya, Anda mengetuk jawaban, dan draf muncul.",
+  "bots_other": "Bot Anda {{bots}} bertanya, Anda mengetuk jawaban, dan mereka mengerjakannya.",
   "nobody": "Pertanyaan kecil datang, Anda mengetuk jawaban, dan draf muncul.",
-  "short_other": "Bot Anda {{bots}} bertanya, Anda menjawab, draf muncul.",
-  "many_other": "{{count}} Bot Anda bertanya, Anda menjawab, draf muncul.",
+  "short_other": "Bot Anda {{bots}} bertanya, Anda menjawab, mereka mengerjakannya.",
+  "many_other": "{{count}} Bot Anda bertanya, Anda menjawab, mereka mengerjakannya.",
   "shortNobody": "Anda mengetuk jawaban, draf muncul.",
   "more_other": "{{count}} lainnya"
 }

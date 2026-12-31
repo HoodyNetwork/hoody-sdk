@@ -4,8 +4,9 @@ import { cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Allowance } from './data';
-import { AllowanceSection } from './Allowance';
+import { AllowanceSection, LiveStatusSetting } from './Allowance';
 import strings from './Allowance.strings.en.json';
+import aiStrings from './strings.en.json';
 import { mount } from './agents/routed';
 
 const R = vi.hoisted(() => ({ q: null as unknown as { data?: Allowance; error: unknown; isPending: boolean; refetch: () => Promise<unknown> } }));
@@ -60,6 +61,7 @@ describe('the allowance of each server', () => {
     expect(within(spare).queryByRole('meter')).toBeNull();
     expect(within(spare).queryByText(/0%/)).toBeNull();
     expect(screen.getByText(strings.truncated)).toBeTruthy();
+    expect(screen.getByText(aiStrings['sec.allowanceDescServer'])).toBeTruthy();
     await userEvent.click(within(spare).getByRole('button', { name: strings['aiu.retry'] }));
     expect(refetch).toHaveBeenCalledTimes(1);
   });
@@ -67,18 +69,22 @@ describe('the allowance of each server', () => {
   it('no server: the empty state says where the allowance comes from', async () => {
     read({ data: { servers: [], truncated: false } });
     const { router } = await mount(<AllowanceSection />, '/ai/models');
-    const servers = screen.getByRole('region', { name: strings.servers });
-    expect(within(servers).getByText(strings['empty.reading'])).toBeTruthy();
-    // The way to a server sits beside the words (the empty table draws no toolbar): it opens the plans.
-    await userEvent.click(within(servers).getByRole('button', { name: strings['empty.plans'] }));
-    expect(router.state.location.href).toContain('/billing');
-    expect(router.state.location.href).toContain('view=plans');
+    expect(screen.getByText(strings['empty.reading'])).toBeTruthy();
+    // Said once: the sentence above the list is for an account that has a server.
+    expect(screen.getByText(strings['empty.owned'])).toBeTruthy();
+    expect(screen.queryByText(aiStrings['sec.allowanceDescServer'])).toBeNull();
+    // The way to a server sits beside the words, and only there: it opens the plans.
+    await userEvent.click(screen.getByRole('button', { name: strings['empty.plans'] }));
+    expect(router.state.location.href).toBe('/plans#plans');
   });
 
   it('a refused read says why in core\'s words and Try again reads again', async () => {
     read({ error: { kind: 'forbidden' } });
     await mount(<AllowanceSection />, '/ai/models');
     expect(screen.getByText(strings['aiu.noAccess'])).toBeTruthy();
+    // The ways to the wallet and the plans do not go with it.
+    expect(screen.getByRole('button', { name: strings.wallet })).toBeTruthy();
+    expect(screen.getByRole('button', { name: strings['empty.plans'] })).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: /try again/i }));
     expect(refetch).toHaveBeenCalled();
   });
@@ -86,8 +92,8 @@ describe('the allowance of each server', () => {
 
 describe('Live status', () => {
   it('is on by default, says what is sent and what never is, and keeps the person\'s choice in this browser', async () => {
-    read({ data: ALLOW });
-    await mount(<AllowanceSection />, '/ai/models');
+    // On the page it stands under Advanced.
+    await mount(<LiveStatusSetting />, '/ai/models');
     const box = () => screen.getByRole<HTMLInputElement>('switch', { name: strings['live.title'] });
     expect(box().checked).toBe(true);
     const group = screen.getByRole('group', { name: strings['live.title'] });
@@ -96,11 +102,11 @@ describe('Live status', () => {
     expect(box().checked).toBe(false);
     // Kept over a new visit, both ways.
     cleanup();
-    await mount(<AllowanceSection />, '/ai/models');
+    await mount(<LiveStatusSetting />, '/ai/models');
     expect(box().checked).toBe(false);
     await userEvent.click(box());
     cleanup();
-    await mount(<AllowanceSection />, '/ai/models');
+    await mount(<LiveStatusSetting />, '/ai/models');
     expect(box().checked).toBe(true);
   });
 });
@@ -108,16 +114,18 @@ describe('Live status', () => {
 describe('Add AI credit', () => {
   it('distinguishes AI credit from the wallet and links to server plans instead of offering a buy button', async () => {
     read({ data: ALLOW });
-    const { router } = await mount(<AllowanceSection />, '/ai/models');
-    // One line of the page, not a part with a title of its own.
+    // On the page the credit is a figure of Spending; the short form (an account without a server) keeps it as one line, no part with a title.
+    await mount(<AllowanceSection compact />, '/ai/models');
     expect(screen.queryByRole('heading', { name: strings['credit.title'] })).toBeNull();
     const credit = screen.getByRole('group', { name: strings['credit.title'] });
     expect(within(credit).getByText('$8.50 credit left')).toBeTruthy();
     expect(within(credit).getByText(strings['credit.separate'], { exact: false })).toBeTruthy();
     expect(within(credit).queryByRole('button', { name: new RegExp(strings['credit.button'], 'i') })).toBeNull();
-    await userEvent.click(within(credit).getByRole('button', { name: strings['empty.plans'] }));
-    expect(router.state.location.href).toContain('/billing');
-    expect(router.state.location.href).toContain('view=plans');
+    cleanup();
+    const { router } = await mount(<AllowanceSection />, '/ai/models');
+    expect(screen.queryByRole('button', { name: new RegExp(strings['credit.button'], 'i') })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: strings['empty.plans'] }));
+    expect(router.state.location.href).toBe('/plans#plans');
     expect(refetch).not.toHaveBeenCalled();
   });
 });

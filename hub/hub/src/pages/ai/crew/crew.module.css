@@ -1,0 +1,296 @@
+/* The AI page's own look (version D): the head line, the message box, "Set up this chat", AI's places and a chat's shelf. */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  box-sizing: border-box;
+  inline-size: 100%;
+}
+
+.said { position: absolute; }
+
+/* ── New without a computer ── */
+/* The same stepped corners as the areas (kit/look): the line, then the card one pixel inside it. */
+.surface {
+  --steps: var(--pro-card, var(--own-steps));
+  --own-steps: polygon(12px 0, calc(100% - 12px) 0, calc(100% - 12px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 12px, 100% 12px, 100% calc(100% - 12px), calc(100% - 4px) calc(100% - 12px), calc(100% - 4px) calc(100% - 4px), calc(100% - 12px) calc(100% - 4px), calc(100% - 12px) 100%, 12px 100%, 12px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 12px), 0 calc(100% - 12px), 0 12px, 4px 12px, 4px 4px, 12px 4px);
+
+  position: relative;
+  isolation: isolate;
+  min-inline-size: 0;
+}
+
+.surface::before,
+.surface::after { content: ''; position: absolute; z-index: -1; clip-path: var(--steps); }
+.surface::before { inset: 0; background: color-mix(in srgb, var(--hx-ink) 17%, var(--hx-bg)); }
+.surface::after { inset: 1px; background: var(--hx-card); }
+
+/* ── The person's plans, all equal ── */
+.brains {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sp-2);
+  margin: 0;
+  padding: var(--sp-1) var(--sp-4) var(--sp-4);
+  list-style: none;
+}
+
+.brains > li { display: grid; min-inline-size: 0; }
+.plate { background: var(--hx-card); }
+
+.brain {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+  padding: var(--sp-3);
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: var(--hx-ink);
+  font: var(--t-body);
+  text-align: start;
+  cursor: pointer;
+}
+
+.brain:hover:not(:disabled) { background: var(--hx-hover); }
+.brain:focus-visible { outline: none; box-shadow: var(--focus-ring-inset); }
+.brain:disabled { cursor: default; }
+
+.brainHead { display: flex; align-items: center; gap: var(--sp-2); }
+.brainName { display: grid; flex: 1 1 auto; min-inline-size: 0; }
+.brainName > * { overflow: hidden; min-inline-size: 0; text-overflow: ellipsis; white-space: nowrap; }
+.brainName > strong { font: var(--t-group); }
+
+.logo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
+  border-radius: var(--r-2);
+  background: var(--hx-fill);
+}
+
+.brainFoot { display: flex; align-items: flex-end; min-block-size: 28px; }
+.about { display: inline-flex; align-items: center; gap: var(--sp-1); color: var(--hx-muted); font: var(--t-small); }
+.state { color: var(--hx-muted); font: var(--t-body); }
+.left { display: grid; flex: 1 1 auto; gap: var(--sp-1); min-inline-size: 0; }
+.leftWords { display: flex; justify-content: space-between; gap: var(--sp-2); color: var(--hx-muted); font: var(--t-small); white-space: nowrap; }
+.leftWords > strong { color: var(--hx-title); font-weight: 600; }
+
+/* ── Carry on, and every day ── */
+.quiet { margin: 0; color: var(--hx-muted); font: var(--t-body); }
+.dailyActs { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-4); margin-block-start: var(--sp-3); }
+
+/* ── AI's five places, over the chat list: tabs joined to the page (the kit's joinedTabs) ── */
+.dockRow {
+  --tab-bleed: var(--sp-6); /* the first word starts where the page's words do */
+  --tab-start-line: 0px;
+
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  padding-block-start: var(--sp-1);
+  padding-inline-end: var(--sp-2);
+}
+
+.dock {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  padding-inline-end: max(var(--sp-2), var(--r-1)); /* room for the last tab's foot */
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: none;
+}
+
+.dock .dockItem {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 36px;
+  color: var(--hx-muted-text);
+  font: 500 13px/20px var(--font-text);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.dockMark { position: absolute; inset-block-start: 7px; inset-inline-end: 3px; inline-size: 8px; block-size: 8px; background: var(--sign-needs); }
+
+/* The list's own tools stand low with a mouse, so the first chat comes sooner. */
+.list { display: contents; }
+
+@media (pointer: fine) {
+  .list [data-tools-rail] { padding-block: var(--sp-1); }
+  .list [data-tools-rail] [data-hub-search],
+  .list [data-tools-rail] [data-hub-search] input { min-block-size: 36px; block-size: 36px; }
+}
+
+@media (pointer: coarse) {
+  .dock .dockItem { min-block-size: 44px; }
+}
+
+/* The list alone on the screen (a phone): the search is its sign until it is pressed or holds words. */
+.listAlone [data-tools-rail] [data-hub-search]:not(:focus-within, :has(input:not(:placeholder-shown))) {
+  flex: 0 0 44px;
+  inline-size: 44px;
+  min-inline-size: 44px;
+}
+
+.listAlone [data-tools-rail] [data-hub-search]:not(:focus-within) input::placeholder { color: transparent; }
+
+/* ── The phone's first screen: one large "ask" ── */
+.arrive { flex: none; padding: var(--sp-3) var(--sp-3) var(--sp-1); }
+.askBox { border: var(--bw) solid var(--hx-field-line); border-radius: var(--r-btn-wide); background: var(--field-bg); }
+
+.arrive .askField {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  box-sizing: border-box;
+  min-block-size: 52px;
+  padding: var(--sp-1) var(--sp-1) var(--sp-1) var(--sp-3);
+  color: var(--hx-muted-text);
+  font: 400 16px/22px var(--font-text);
+  text-decoration: none;
+}
+
+/* ── The other places: Agents, Automations, Knowledge, Settings ── */
+.inner { display: contents; }
+
+/* Lists as tall as what is left below the row of places (RailFrame `fill`); a phone scrolls as one document. */
+@container content (width >= 600px) {
+  .inner:not([data-ai-place='settings'], [data-ai-place='folder']) { display: flex; flex-direction: column; }
+  .inner:not([data-ai-place='settings'], [data-ai-place='folder']) > * { flex: 1 1 0; min-block-size: 0; }
+}
+
+.inner [data-head-mark] { inline-size: 24px; margin-inline-end: var(--sp-1); }
+.inner [data-head-mark] svg { inline-size: 24px; block-size: 24px; }
+.more { margin: 0; padding: var(--sp-2) var(--sp-4) 0; }
+
+/* Their titles as big as the Hub's other page heads. */
+.inner h1[data-hub-title] { font: 600 24px/32px var(--font-text); letter-spacing: -.035em; }
+
+/* Their list stands on the same stepped surface as an area: one ground for the tools, the groups and the rows. Beside an
+   opened row it is a column and needs none; in Settings the areas are the surface. */
+.inner [data-table-frame]:not([data-rail], [data-table-frame] *) {
+  /* The table's own words for its ground (kit tokens.css --list-*). */
+  --list-frame-line: transparent;
+  --list-frame-fill: transparent;
+  --list-head-fill: var(--hx-card);
+  --list-group-fill: var(--list-head-fill);
+  --list-bar-inset: var(--card-bar-inset, 12px);
+  --steps: var(--pro-card, var(--own-steps));
+  --own-steps: polygon(12px 0, calc(100% - 12px) 0, calc(100% - 12px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 12px, 100% 12px, 100% calc(100% - 12px), calc(100% - 4px) calc(100% - 12px), calc(100% - 4px) calc(100% - 4px), calc(100% - 12px) calc(100% - 4px), calc(100% - 12px) 100%, 12px 100%, 12px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 12px), 0 calc(100% - 12px), 0 12px, 4px 12px, 4px 4px, 12px 4px);
+
+  position: relative;
+  isolation: isolate;
+  padding: var(--sp-1) 1px var(--sp-3);
+}
+
+.inner[data-ai-place='settings'] [data-table-frame]:not([data-rail], [data-table-frame] *) { padding: 0; }
+.inner[data-ai-place='settings'] [data-table-frame]:not([data-rail], [data-table-frame] *)::before,
+.inner[data-ai-place='settings'] [data-table-frame]:not([data-rail], [data-table-frame] *)::after { display: none; }
+
+.inner [data-table-frame]:not([data-rail], [data-table-frame] *)::before,
+.inner [data-table-frame]:not([data-rail], [data-table-frame] *)::after { content: ''; position: absolute; z-index: -1; clip-path: var(--steps); pointer-events: none; }
+.inner [data-table-frame]:not([data-rail], [data-table-frame] *)::before { inset: 0; background: color-mix(in srgb, var(--hx-ink) 17%, var(--hx-bg)); }
+.inner [data-table-frame]:not([data-rail], [data-table-frame] *)::after { inset: 1px; background: var(--hx-card); }
+
+.inner [data-table-frame]:not([data-rail], [data-table-frame] *) tbody > tr:last-child > td { border-block-end: 0; }
+
+/* Settings: every card of the page is an area. */
+.inner[data-ai-place='settings'] section[data-card-cut]:not([data-card-cut] *) {
+  --steps: var(--pro-card, var(--own-steps));
+  --own-steps: polygon(12px 0, calc(100% - 12px) 0, calc(100% - 12px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 12px, 100% 12px, 100% calc(100% - 12px), calc(100% - 4px) calc(100% - 12px), calc(100% - 4px) calc(100% - 4px), calc(100% - 12px) calc(100% - 4px), calc(100% - 12px) 100%, 12px 100%, 12px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 12px), 0 calc(100% - 12px), 0 12px, 4px 12px, 4px 4px, 12px 4px);
+
+  position: relative;
+  isolation: isolate;
+  margin-block-start: 0;
+  padding-block-end: var(--sp-3);
+  border-color: transparent;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.inner[data-ai-place='settings'] section[data-card-cut]:not([data-card-cut] *) > [data-card-edge] { display: none; }
+.inner[data-ai-place='settings'] section[data-card-cut][id]:not([data-card-cut] *) > header { padding: var(--sp-3) var(--sp-4); }
+
+.inner[data-ai-place='settings'] section[data-card-cut]:not([data-card-cut] *)::before,
+.inner[data-ai-place='settings'] section[data-card-cut]:not([data-card-cut] *)::after { content: ''; position: absolute; z-index: -1; clip-path: var(--steps); pointer-events: none; }
+.inner[data-ai-place='settings'] section[data-card-cut]:not([data-card-cut] *)::before { inset: 0; background: color-mix(in srgb, var(--hx-ink) 17%, var(--hx-bg)); }
+.inner[data-ai-place='settings'] section[data-card-cut]:not([data-card-cut] *)::after { inset: 1px; background: var(--hx-card); }
+/* The Studio look draws its line between two sections on this same layer (Layouts.module.css): it would push the card's fill down. */
+.inner.inner[data-ai-place='settings'] section[data-card-cut]:not([data-card-cut] *)::after { margin: 0; border: 0; }
+.inner[data-ai-place='settings'] section[data-card-cut]:not([data-card-cut] *) > header { padding: var(--sp-3) var(--sp-4); border-block-end-color: transparent; background: none; }
+.inner[data-ai-place='settings'] section[data-card-cut] h2 { font: 600 16px/24px var(--font-text); letter-spacing: -.02em; }
+
+.plans .brainFoot:has(.about:empty) { display: none; }
+.brains.plans .brain { min-block-size: 0; }
+.section { display: grid; min-inline-size: 0; scroll-margin-block-start: var(--sp-4); }
+.part { padding-block-start: var(--sp-4); border-block-start: var(--bw) solid var(--hx-line); }
+.brains.plans { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 0; }
+
+.askField > span:first-child { flex: 1 1 auto; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.askGo { display: grid; flex: none; place-items: center; inline-size: 44px; block-size: 44px; border: var(--bw) solid var(--hx-btn-primary-line); border-radius: var(--r-btn-wide); background: var(--hx-acc); color: var(--hx-acc-ink); }
+
+/* ── An opened chat's shelf ── */
+.shelf {
+  display: flex;
+  flex: none;
+  align-items: center;
+  overflow-x: auto;
+  min-inline-size: 0;
+  margin-inline-start: var(--sp-2);
+  scrollbar-width: none;
+}
+
+.shelfDoor {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-block-size: 32px;
+  padding: 0 3px;
+  border: 0;
+  border-radius: var(--r-btn-wide);
+  background: transparent;
+  color: var(--hx-ink);
+  font: 500 13px/20px var(--font-text);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.shelfDoor:hover { background: var(--hx-hover); }
+.shelfDoor:focus-visible { outline: none; box-shadow: var(--focus-ring-inset); }
+
+/* ── Narrow ── */
+@container content (width < 760px) {
+  .page { gap: var(--sp-5); }
+  .dockRow { --tab-bleed: var(--sp-4); }
+  .brain { padding: 10px; }
+  .brains { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: var(--sp-1) var(--sp-3) var(--sp-3); }
+  /* A phone's list stands on the page's own ground, edge to edge, on every place alike. */
+  .inner [data-table-frame]:not([data-rail], [data-table-frame] *)::before,
+  .inner [data-table-frame]:not([data-rail], [data-table-frame] *)::after { display: none; }
+
+  .inner [data-table-frame]:not([data-rail], [data-table-frame] *) {
+    --list-head-fill: var(--hx-bg);
+    --card-bar-inset: 0px; /* no frame, so the search field stands on the edge of the lines */
+
+    padding-inline: 0;
+  }
+
+  .brains.plans { grid-template-columns: minmax(0, 1fr); padding: 0; }
+}
+
+@media (forced-colors: active) {
+  .brain:focus-visible { outline: 2px solid Highlight; outline-offset: -4px; }
+}

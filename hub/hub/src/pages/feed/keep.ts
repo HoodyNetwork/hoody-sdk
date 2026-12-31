@@ -148,6 +148,11 @@ export function wasShown({ key, computer }: Lies, name: string): boolean {
   return was !== undefined && isShown(was) && was.sheets.includes(name);
 }
 
+/** What "Later" and "Ignore" do is said until somebody has used one of them, in any Feed. */
+const WAYS = 'ways';
+export const noteWays = (computer: string): void => { if (!knowsWays(computer)) noteShown({ key: WAYS, computer }, [WAYS]); };
+export const knowsWays = (computer: string): boolean => wasShown({ key: WAYS, computer }, WAYS);
+
 /** The account left: nothing stays in memory. The storage empties itself at sign-out. */
 export function forgetAll(): void {
   kept.clear();
@@ -177,6 +182,13 @@ export function keepBegun({ key, computer, bot }: BegunAt, said: Answers): void 
   if (isShut || was) inTab.set(computer, isShut ? { ...others, [name]: said } : others);
   if (!isShut) change(computer, (doc) => (said.length > 0 ? { ...doc, [name]: said } : without(doc, name)));
   for (const tell of listeners) tell();
+}
+
+/** The answers there are at this moment, for a press that comes later than the last drawing. */
+export function begunNow({ key, computer, bot }: BegunAt): Answers {
+  const name = JSON.stringify([key, NEW, bot]);
+  const said = inTab.get(computer)?.[name] ?? stored().get(computer)[name];
+  return said !== undefined && isAnswers(said) ? said : [];
 }
 
 /** The new Feeds that lie in this tab are gone: the sample server begins anew (fixtures.ts). Not the stored ones: every sample

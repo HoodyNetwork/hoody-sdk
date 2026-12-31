@@ -1,0 +1,7 @@
+{
+  "lede": "Hier gespeichert, noch nicht beim Dienst.",
+  "none": "Keine ausstehenden Uploads.",
+  "files": "Dateien ansehen und herunterladen",
+  "since": "{{size}}, seit {{date}}",
+  "more": "Mehr zu {{name}}"
+}

@@ -4,9 +4,9 @@
  documentation.
   Connect   Endpoints
  ──────────━━━━━━━━━━━─────────────────────────────────────────────────────────
- / Search endpoints     Filters ▾                   1578 endpoints  [↻ Refresh]
- ▸ Agent · 27 resources · 426 endpoints Agent · Agents · Audio                █
- ▸ Account API · 42 resources · 461 endpoints Abuse Notices · Activity Logs ·…█
+ / Search endpoints     Filters ▾                   1604 endpoints  [↻ Refresh]
+ ▸ Agent · 27 resources · 434 endpoints Agent · Agents · Audio                █
+ ▸ Account API · 42 resources · 463 endpoints Abuse Notices · Activity Logs ·…█
  ▸ Browser · 8 resources · 80 endpoints Browser Interaction · Browser State ·…█
  ▸ Code · 4 resources · 11 endpoints extensions · health · static             █
  ▸ Cron · 4 resources · 16 endpoints crontab · entries · events               █
@@ -16,7 +16,7 @@
  ▸ Egress · 1 resource · 6 endpoints egress                                   █
  ▸ Exec · 21 resources · 84 endpoints Cache · Dependencies · Env              █
  ▸ Files · 15 resources · 127 endpoints Archives · Authentication · Backends  █
- ▸ Notes · 16 resources · 63 endpoints avatars · collaborators · comments     █
+ ▸ Notes · 19 resources · 79 endpoints avatars · changes · collaborators      █
  ▸ Notifications · 5 resources · 13 endpoints Health · Icons · Notifications  ░
  ▸ Pipe · 2 resources · 8 endpoints info · pipe                               ░
  ▸ Proxy logs · 1 resource · 3 endpoints logs                                 ░

@@ -10,7 +10,7 @@
  Vault                 │  │ ✓ │ ! End this session?                                Esc × │                        │█
                        │  │ i │ ──────────────────────────────────────────────────────── │               [Review] │█
 On atlas ▾             │  └───│ Firefox on Linux must sign in again.                     │────────────────────────┘█
- Programs              │      │                                                          │                         ▀
+ Programs & apps       │      │                                                          │                         ▀
  Schedules             │  ── P│                                          [Cancel]  [End] │─────────────────────────
  Scripts               │      └──────────────────────────────────────────────────────────┘
  Logs                  │  Display name                               Ada                     [Change display name]

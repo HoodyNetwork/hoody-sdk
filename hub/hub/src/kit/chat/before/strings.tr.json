@@ -1,0 +1,21 @@
+{
+  "open": "Gönderdiğiniz mesajlar",
+  "search": "Mesajlarınızda ara",
+  "take": "Kutuya koy: {{text}}",
+  "repeat": "Tekrarla",
+  "repeat.one": "Tekrarla: {{text}}",
+  "reading": "Son mesajlarınız okunuyor…",
+  "failed": "Son mesajlarınız okunamadı.",
+  "again": "Tekrar dene",
+  "none": "Burada henüz bir mesaj göndermediniz.",
+  "nothing": "Bu kelimeleri içeren mesaj yok.",
+  "files": "Bu mesaj {{names}} ile gönderildi. “Tekrarla” yalnızca metni gönderir.",
+  "foot": "Önce değiştirmek için bir mesaja basın.",
+  "here.line": "Tekrarla, mesajı bu sohbette yeniden gönderir.",
+  "here.facts": "Bu sohbette tekrar",
+  "here.box": "Bir mesajı tekrarlamak için önce kutudakini gönderin veya temizleyin.",
+  "here.wait": "Bu sohbet yeni mesaj alabildiğinde Tekrarla yeniden çalışır.",
+  "here.command": "Komutlar tekrarlanmaz. Kutuya yerleştirmek için komuta basın.",
+  "walk": "Gönderdiğiniz bir mesaj. Yukarı ok tuşu daha eski bir mesaja gider, Aşağı ok tuşu geri döner, Esc tuşu kutuyu temizler.",
+  "starters": "Bir örnekle başlayın"
+}

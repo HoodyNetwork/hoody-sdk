@@ -80,14 +80,14 @@ const lastPath = async (r: Page, path: string | undefined) => { await waitFor(()
 describe('each folder is asked for once, up to the last picture', () => {
   interface Row { readonly what: string; readonly state: string; readonly rules?: () => readonly FixtureRule[]; readonly asks: readonly string[]; readonly ends: string | undefined; readonly shows: string | RegExp }
   const rows: readonly Row[] = [
-    { what: 'the home folder the computer names', state: 'home', asks: ['/home/ada'], ends: '/home/ada', shows: 'notes.txt' },
-    { what: 'a named home folder that is not there', state: 'homeGone', asks: ['/home/nobody', '/home'], ends: '/home', shows: 'ada' },
-    { what: 'a named home folder that is refused', state: 'homeRefused', asks: ['/root', '/home/user', '/'], ends: undefined, shows: 'etc' },
+    { what: 'the home folder the computer names', state: 'home', asks: ['/home/user', '/home/ada'], ends: '/home/ada', shows: 'notes.txt' },
+    { what: 'a named home folder that is not there', state: 'homeGone', asks: ['/home/user', '/home/nobody', '/home'], ends: '/home', shows: 'ada' },
+    { what: 'a named home folder that is refused', state: 'homeRefused', asks: ['/home/user', '/root', '/'], ends: undefined, shows: 'etc' },
     { what: 'a computer that wants a sign-in', state: 'access', asks: ['/home/user'], ends: '/home/user', shows: /access rules|sign in/i },
     { what: 'a computer that does not answer', state: 'unreachable', asks: ['/home/user'], ends: '/home/user', shows: /try again/i },
     { what: 'a broken list, from an agent that names the top folder', state: 'notListing', rules: () => [agentSays(names('/'))], asks: ['/home/user'], ends: '/home/user', shows: /try again/i },
     { what: 'no folder there at all, the standard home named', state: 'home', rules: () => [agentSays(names('/home/user')), ...folderSays(null, answers.refused(404, 'NOT_FOUND'))], asks: ['/home/user', '/home', '/'], ends: '/home/user', shows: 'This folder isn\'t there any more.' },
-    { what: 'access rules that refuse every folder', state: 'rules', rules: () => [agentSays(names('/home/ada'))], asks: ['/home/ada'], ends: '/home/ada', shows: 'This computer\'s access rules keep the Hub out of its files.' },
+    { what: 'access rules that refuse every folder', state: 'rules', rules: () => [agentSays(names('/home/ada'))], asks: ['/home/user', '/home/ada'], ends: '/home/ada', shows: 'This computer\'s access rules keep the Hub out of its files.' },
     { what: 'a computer whose agent says nothing, without the standard home', state: 'many', asks: ['/home/user', '/'], ends: undefined, shows: 'etc' },
     { what: 'a server that fails', state: 'error', asks: ['/home/user'], ends: '/home/user', shows: /try again/i },
     { what: 'a list that is too big', state: 'tooBig', asks: ['/home/user'], ends: '/home/user', shows: /too many/i },
@@ -242,6 +242,7 @@ describe('a slow answer leads where a fast one does', () => {
     expect(search(r).ap).toBe('~');
     await at(r, '/home/ada', 'notes.txt');
     expect(words()).toEqual(['/srv/nope, where you were last, isn\'t there any more. Shown instead: /home/ada.']);
+    // The list of places had the home folder already, so the usual one is not asked for.
     expect(await asked()).toEqual(['/srv/nope', '/home/ada']);
   }, LONG);
 
@@ -252,7 +253,7 @@ describe('a slow answer leads where a fast one does', () => {
     expect(search(r).ap).toBe('~');
     await at(r, '/home/ada', 'notes.txt');
     expect(screen.queryByText(/^Still opening/)).toBeNull();
-    expect(await asked()).toEqual(['/home/ada']);
+    expect(await asked()).toEqual(['/home/user', '/home/ada']);
     slowListingOnce('/home/ada');
     await openAgain(r);
     await userEvent.click(await screen.findByRole('button', { name: 'Go to the top folder' }, { timeout: 5000 }));
@@ -270,6 +271,7 @@ describe('a slow answer leads where a fast one does', () => {
     await goTo(r, `${A}&ap=%7E`);
     await at(r, '/home/ada', 'notes.txt');
     expect(words()).toHaveLength(1);
+    // The list of places had the home folder already, so the usual one is not asked for.
     expect(await asked()).toEqual(['/srv/nope', '/home/ada']);
   }, LONG);
 });

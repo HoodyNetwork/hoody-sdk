@@ -1,6 +1,9 @@
 // Starting a workflow run from the Hub (money may be spent). A start opens a new chat and spends; the agent does not
 // deduplicate it (an Idempotency-Key is refused), so a start whose answer was lost is NEVER sent again: Check again reads
 // the run listing and only offers runs that may be it, never claimed by itself. A spending-limit refusal is named.
+import { capture, onPending } from '@core';
+import { R1, boot, calls, onFetch, type Call, type Reply } from '@core/test/env';
+import { formatDateTime } from '@kit';
 import { describe, expect, it } from 'vitest';
 import type { Param } from './logic';
 import type { Run } from './runs';
@@ -192,5 +195,41 @@ describe('workflowRunApi: calls only in the context the start belongs to', () =>
     const a = workflowRunApi('deploy', 'global');
     expect(await a.start({ inputs: {} }, null)).toEqual({ ok: false, err: { kind: 'not_sent', code: '', status: 0 } });
     expect(await a.list(null)).toEqual({ ok: false });
+  });
+});
+
+describe('the chat of a started run is titled by its workflow and the time, never by the note the agent writes into it', () => {
+  const NOW = Date.UTC(2026, 11, 30, 5, 7);
+  const started = async (answer: (c: Call) => Reply) => {
+    boot({ realm: R1 });
+    onFetch(answer);
+    const s = createRunStore({ api: workflowRunApi('deploy', R1), workflow: 'deploy', realm: R1, now: () => NOW });
+    await s.start({ inputs: {} }, capture());
+    await new Promise((r) => setTimeout(r, 0));
+    return s.view();
+  };
+  const ok: Reply = { status: 200, body: { session_id: 's1' } };
+  it('sent once, in the run\'s realm', async () => {
+    expect(await started((c) => (c.method === 'POST' ? ok : { status: 200, body: { status: 'ok', name: c.body.name } }))).toMatchObject({ phase: 'done', sessionId: 's1' });
+    expect(calls.map((c) => [c.method, new URL(c.url).pathname, new URL(c.url).searchParams.get('realm')])).toEqual([
+      ['POST', '/api/v1/agent/workflows/deploy/runs', R1], ['PATCH', '/api/v1/agent/sessions/s1', R1]]);
+    expect(calls[1]!.body).toEqual({ name: `deploy, ${formatDateTime(NOW)}` });
+  });
+  it('a title that is refused changes nothing about the run', async () => {
+    expect(await started((c) => (c.method === 'POST' ? ok : { status: 404, body: { code: 'session_not_found' } }))).toMatchObject({ phase: 'done', sessionId: 's1' });
+    expect(calls).toHaveLength(2);
+  });
+  it.each([['gets no readable answer', 502], ['is refused', 404]])('a title that %s raises no notice: the run did start, and nobody asked for the title', async (_n, status) => {
+    const said: unknown[] = [];
+    const off = onPending((e) => { said.push(e); });
+    try {
+      expect(await started((c) => (c.method === 'POST' ? ok : { status, body: {} }))).toMatchObject({ phase: 'done', sessionId: 's1' });
+      expect(calls.map((c) => c.method)).toEqual(['POST', 'PATCH']);
+      expect(said).toEqual([]);
+    } finally { off(); }
+  });
+  it('a start that was refused titles nothing', async () => {
+    expect(await started(() => ({ status: 409, body: { code: 'spend_cap' } }))).toMatchObject({ phase: 'refused' });
+    expect(calls).toHaveLength(1);
   });
 });

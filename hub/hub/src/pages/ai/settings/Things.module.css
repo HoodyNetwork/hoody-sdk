@@ -1,0 +1,28 @@
+/* A few connected things, large, one under the other. */
+.things { container: things / inline-size; margin: 0; padding: 0; list-style: none; }
+
+.thing { position: relative; display: flex; align-items: center; gap: var(--sp-5); min-block-size: 88px; box-sizing: border-box; margin-inline: calc(-1 * var(--sp-2)); padding: var(--sp-4) var(--sp-2); border-radius: var(--r-1); }
+.thing + .thing::before { content: ''; position: absolute; inset: 0 8px auto; border-block-start: 1px solid var(--hx-line-2); }
+.thing[data-opens]:hover { background: var(--hx-hover); }
+.thing:has(.open:focus-visible) { box-shadow: inset 0 0 0 2px var(--hx-focus); }
+
+.mark { display: grid; flex: none; place-items: center; inline-size: 48px; block-size: 48px; background: var(--hx-fill); color: var(--hx-ink); clip-path: var(--shape-field); }
+.mark > svg, .mark > span:not(.letter) { zoom: 1.4; }
+.letter { font: 600 22px/1 var(--font-text); }
+
+.words { display: grid; flex: 1 1 auto; gap: var(--sp-half); min-inline-size: 0; }
+.name, .open { color: var(--hx-title); font: 600 18px/26px var(--font-text); letter-spacing: -.01em; overflow-wrap: anywhere; text-align: start; }
+.open { justify-self: start; max-inline-size: 100%; padding: 0; border: 0; outline: none; background: none; cursor: pointer; }
+.open::after { content: ''; position: absolute; inset: 0; border-radius: var(--r-1); }
+.says { color: var(--hx-ink); font: 400 15px/22px var(--font-text); overflow-wrap: anywhere; }
+.where { color: var(--hx-muted); font: 400 14px/20px var(--font-text); overflow-wrap: anywhere; }
+
+.end { position: relative; z-index: 1; display: flex; flex: none; align-items: center; justify-content: flex-end; gap: var(--sp-3); pointer-events: none; }
+.end > * { pointer-events: auto; }
+.state { font: 400 15px/22px var(--font-text); }
+
+@container things (width < 620px) {
+  .thing { flex-wrap: wrap; gap: var(--sp-3); }
+  .words { flex-basis: calc(100% - 60px); }
+  .end { flex: 1 0 100%; justify-content: flex-start; padding-inline-start: 60px; }
+}

@@ -1,21 +1,21 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
  Home                  │  Bots                                                 [Use with your agent]  [Ready-made Bots]
- Computers             │  Start a computer to bring its Bots online.
- Files                 │
-▌Bots                  │   │ ◷ Starting atlas may have gone through
- Email               3 │   │   The server didn't confirm the result. Don't send it again: check the current state
- Domains               │   │   first.
- Board                 │   │   [Check again]  [Stop tracking]
- Demo                  │      ┌──────────────────────────────────────────────────────────┐
- Vault                 │      │ ! Stop tracking the change to atlas?               Esc × │
-                       │  · No│ ──────────────────────────────────────────────────────── │
-On atlas ▾             │    Ch│ The change may have gone through. If you stop tracking   │
- Programs              │      │ it, this page stops following it and lets you send       │
- Schedules             │    SG│ another. Check first if you are not sure.                │
- Scripts               │    DE│                                                          │
- Logs                  │    US│                                [Cancel]  [Stop tracking] │
- Tunnels               │      └──────────────────────────────────────────────────────────┘
- Notes                 │
+ Computers             │  Bots control Agents. Write to a Bot, and its agents do the work on your
+ Files                 │  computer.
+▌Bots                  │  Start a computer to bring its Bots online.
+ Email               3 │
+ Domains               │   │ ◷ Starting atlas may have gone through
+ Board                 │   │   The server didn't confirm the result. Don't send it again: check the current state
+ Demo                  │   │  ┌──────────────────────────────────────────────────────────┐
+ Vault                 │   │  │ ! Stop tracking the change to atlas?               Esc × │
+                       │      │ ──────────────────────────────────────────────────────── │
+On atlas ▾             │      │ The change may have gone through. If you stop tracking   │
+ Programs & apps       │  · No│ it, this page stops following it and lets you send       │
+ Schedules             │    Ch│ another. Check first if you are not sure.                │
+ Scripts               │      │                                                          │
+ Logs                  │    SG│                                [Cancel]  [Stop tracking] │
+ Tunnels               │    DE└──────────────────────────────────────────────────────────┘
+ Notes                 │    US cinder                                         [Start]
  AI    Waiting for you │
  VMs                   │
                        │

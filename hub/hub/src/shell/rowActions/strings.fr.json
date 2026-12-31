@@ -1,0 +1,19 @@
+{
+  "choose": "En choisir plusieurs",
+  "choose.not": "Ne pas le choisir",
+  "choose.range": "Maintenez la touche Maj enfoncée pour choisir une plage",
+  "choose.named": "Choisir {{name}}",
+  "bar": "Ordinateurs choisis",
+  "chosen": "{{count}} choisis",
+  "snapshot": "Enregistrer une version de chacun",
+  "restart": "Redémarrer {{count}}",
+  "start": "Démarrer {{count}}",
+  "stop": "Arrêter {{count}}",
+  "none.run": "Aucun n’est en marche",
+  "lost": "Ce menu n’a pas chargé",
+  "lost.body": "Vérifiez votre connexion, puis appuyez à nouveau.",
+  "lost.reload": "Recharger la page",
+  "realm": "Ajouter à un espace",
+  "more": "Plus d’actions pour les ordinateurs choisis",
+  "clear": "Ne rien choisir"
+}

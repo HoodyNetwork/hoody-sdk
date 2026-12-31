@@ -2,13 +2,14 @@
 // warned Stop tracking bound to the hold's incarnation. Never says failed and never offers to send again.
 // On the web this renders as a compact unframed pending block with one status line, details in an info tip, and actions
 // in a single row underneath (no hazard-striped box wedged into the reply footer). On the terminal it uses OutcomeBanner.
-import { Button, ConfirmDialog, InfoTip, LinkButton, OutcomeBanner, Row, RowNote, Stack, StatusPill, formatTime, useStopQuestion, useStrings } from '@kit';
+import { Button, ConfirmDialog, InfoTip, LinkButton, OutcomeBanner, Row, RowNote, SignText, Stack, StatusPill, formatTime, useStopQuestion, useStrings } from '@kit';
 export { answerOwed } from './Attempt.pure';
 import { hostEnv, type HeldAttempt } from '@core';
 import { useEffect, useState } from 'react';
 import { checkAgain, draftOf, stopTracking, useStopping, type CheckHint } from '../data';
 import { links } from '../links';
 import strings from '../strings.en.json';
+import s from './parts.module.css';
 
 // The check's time in the Hub language (kit formatTime: "—" for a time that does not read).
 const clock = (ms: number | string): string => formatTime(ms);
@@ -83,11 +84,21 @@ export function AttemptBanner({
   }
   const draftBody = showDraft ? draftOf(held.id)?.body : undefined;
   return (
-    <div data-outcome="pending" role="alert" /* role: inline unconfirmed-reply state, drawn in the thread */>
+    <div data-outcome="pending" role="alert" /* role: inline unconfirmed-reply state, drawn in the thread */ {...(draftBody ? { className: `${s.message} ${s.held}` } : {})}>
       <Stack gap={2}>
-        {draftBody && <RowNote>{draftBody}</RowNote>}
-        <Row gap={2} wrap align="center">
-          <StatusPill dot tone="warn">{t('send.notConfirmed')}</StatusPill>
+        {/* In the thread it is a message of yours like the ones above it, its edge dashed until it is confirmed. */}
+        {draftBody && (
+          <>
+            <div className={s.messageHead}>
+              <span className={s.author}><SignText sign={{ pixel: 'account' }}>{t('from.you')}</SignText></span>
+              <StatusPill dot tone="warn">{t('send.notConfirmed')}</StatusPill>
+            </div>
+            <div className={s.body} data-support-text="">{draftBody}</div>
+          </>
+        )}
+        {!draftBody && <StatusPill dot tone="warn">{t('send.notConfirmed')}</StatusPill>}
+        {/* The "i" stays beside its sentence, never on a line of its own. */}
+        <Row gap={2} align="center">
           <RowNote>{t('send.known')}</RowNote>
           <InfoTip text={t('send.checkStopTip')} subject={t('send.tipSubject')} />
         </Row>
@@ -119,6 +130,7 @@ export function AttemptBanner({
       </Stack>
       <ConfirmDialog
         overlayId="support-stop-tracking"
+        sign="headset"
         isOpen={question.open}
         onOpenChange={(o) => !o && question.close()}
         title={t('send.stopTitle')}

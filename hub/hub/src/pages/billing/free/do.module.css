@@ -1,0 +1,24 @@
+/* "What you can do with Hoody" (WhatYouCanDo.tsx): the page's own cards, four in a row, two by two, or one under the other. A card
+   with the width for it has its picture beside the sentence, so none is taller than it needs to be. Measured in the page's `billing`
+   container. */
+.do { min-inline-size: 0; margin-block-start: var(--sp-2); }
+.do > h2 { margin: 0 0 var(--sp-3); color: var(--hx-title); font: 600 20px/26px var(--font-text); letter-spacing: -.02em; text-wrap: balance; }
+.cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: var(--sp-5); }
+.thing { display: grid; grid-template-columns: 144px minmax(0, 1fr); align-items: center; gap: var(--sp-5); }
+.picture { display: flex; align-items: center; justify-content: center; min-inline-size: 0; block-size: 112px; }
+.picture img { display: block; block-size: auto; max-inline-size: 100%; }
+.thing p { margin: 0; color: var(--hx-ink); font: 400 15px/22px var(--font-text); text-wrap: pretty; }
+
+/* Four narrow cards: the picture over the sentence, all four on one floor. */
+@container billing (1000px <= width < 1700px) {
+  .thing { grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); }
+  .picture { align-items: flex-end; }
+}
+@container billing (width < 1000px) {
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container billing (width < 720px) {
+  .cards { grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); }
+  .thing { grid-template-columns: 104px minmax(0, 1fr); gap: var(--sp-4); }
+  .picture { block-size: 88px; }
+}

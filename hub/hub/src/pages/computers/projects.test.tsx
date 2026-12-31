@@ -9,42 +9,36 @@ import { pressOffline } from '@app/testing.offline';
 import { computers, projectSends } from './fixtures';
 import { handleOf } from './logic';
 import page from './page';
+import { openMenu as menuOf, plateOf as rowOf } from './projects.testing';
 import { routes } from './routes';
 import strings from './strings.en.json';
+import cp from '@kit/forms/ColorPicker.strings.en.json';
 import kitStates from '@kit/states/strings.en.json';
 
 const [HOME, ACME, LAB] = fixtureWorld.projects;
 if (!HOME || !ACME || !LAB) throw new Error('fixture projects');
-const rowOf = async (name: string) => (await screen.findByText(name, { selector: 'strong' }, { timeout: 8000 })).closest('[data-row-id]') as HTMLElement;
-const menuOf = async (name: string) => {
-  const row = await rowOf(name);
-  await userEvent.click(within(row).getByRole('button', { name: 'Row actions' }));
-  return screen.findByRole('menu');
-};
 
 beforeEach(() => {
   projectSends.length = 0;
 });
 
 describe('computers: projects', () => {
-  it('the switch opens Projects: each row has its count (a link to its computers), realm and the first-project tag', async () => {
-    await renderPage(page, { path: '/computers' });
-    await userEvent.click(await screen.findByRole('tab', { name: strings['views.projects'] }, { timeout: 8000 }));
+  it('by project: each stands in front of its own computers, with its realm and the first-project tag', async () => {
+    await renderPage(page, { path: '/computers/projects' });
     const home = await rowOf(HOME.name);
     expect(within(home).getByText(strings['proj.default'])).toBeInTheDocument();
-    const n = computers.filter((c) => c.project_id === HOME.id).length;
-    const link = within(home).getByRole('link', { name: new RegExp(interpolate(strings['count.computers_other'], { count: n })) });
-    expect(link.getAttribute('href')).toContain(`project=${encodeURIComponent(handleOf(HOME))}`);
-    expect(link.getAttribute('href')).not.toContain(HOME.id);
+    const own = home.parentElement as HTMLElement;
+    for (const c of computers.filter((x) => x.project_id === HOME.id)) expect(own).toHaveTextContent(c.name);
+    for (const c of computers.filter((x) => x.project_id === ACME.id)) expect(own).not.toHaveTextContent(c.name);
     expect(home).toHaveTextContent(fixtureWorld.realms.find((r) => r.id === HOME.realm)?.name ?? '');
   });
 
-  it('the count link lands on the computers list with that project picked', async () => {
+  it('a link that names a project shows only its computers', async () => {
     await renderPage(page, { path: `/computers?project=${encodeURIComponent(handleOf(ACME))}` });
     const inAcme = computers.filter((c) => c.project_id === ACME.id).map((c) => c.name);
     const other = computers.find((c) => c.project_id !== ACME.id)?.name ?? '';
     await screen.findAllByText(inAcme[0] ?? '', {}, { timeout: 8000 });
-    expect(screen.queryByText(other, { selector: 'strong' })).toBeNull();
+    expect(screen.queryByText(other)).toBeNull();
   });
 
   it('New project sends its name and colour once', async () => {
@@ -125,11 +119,12 @@ describe('computers: projects', () => {
     const rename = (v: unknown): unknown => Array.isArray(v) ? v.map(rename) : v && typeof v === 'object'
       ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, x === ACME.name && (k === 'alias' || k === 'name') ? 'Beta' : rename(x)])) : v;
     await act(async () => { for (const q of queryClient.getQueryCache().getAll()) if (JSON.stringify(q.state.data ?? null).includes(ACME.name)) queryClient.setQueryData(q.queryKey, rename(q.state.data)); });
-    await screen.findByText('Beta', { selector: 'strong' });
-    const hex = within(d).getAllByRole('textbox').find((x) => (x as HTMLInputElement).value.startsWith('#'));
-    if (!hex) throw new Error('no colour field');
+    await screen.findAllByText('Beta');
+    await userEvent.click(within(d).getByRole('button', { name: new RegExp(`${cp['cp.any']}$`) }));
+    const hex = within(await screen.findByRole('dialog', { name: cp['cp.any'] })).getByRole('textbox', { name: cp['cp.hex'] });
     await userEvent.clear(hex);
-    await userEvent.type(hex, '#123456');
+    await userEvent.type(hex, '#123456{Enter}');
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: cp['cp.any'] })).toBeNull());
     await userEvent.click(within(d).getByRole('button', { name: strings['projd.save'] }));
     await waitFor(() => expect(projectSends).toHaveLength(1));
     expect(projectSends[0]?.method).toBe('PUT');
@@ -413,9 +408,9 @@ describe('computers: projects', () => {
     expect(routes.project.scope).toBe('base');
   });
 
-  it("Overview: the Project fact links to the project's row", async () => {
-    await renderPage(page, { path: '/computers?sel=atlas.00a1' });
-    const link = await screen.findByRole('link', { name: HOME.name }, { timeout: 8000 });
+  it("Settings: the Project fact links to the project's row", async () => {
+    await renderPage(page, { path: '/computers?sel=atlas.00a1&tab=settings' });
+    const link = await screen.findByRole('link', { name: HOME.name }, { timeout: 15000 });
     expect(link.getAttribute('href')).toContain(`/computers/projects?psel=${encodeURIComponent(handleOf(HOME))}`);
   });
 });

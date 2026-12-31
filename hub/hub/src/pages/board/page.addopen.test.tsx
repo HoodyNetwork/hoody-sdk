@@ -9,6 +9,7 @@ import { BOARDS_KEY, resetBoardsForTests } from './data';
 import { resetFixtureSessions, setListDown } from './fixtures';
 import { boardAddPath, type BoardAddAt } from './links';
 import type { RealmBoards } from './model/boards';
+import { parseRealmBoards } from './model/persist';
 import page from './page';
 
 const toasts: Array<{ title: string }> = [];
@@ -54,6 +55,20 @@ describe('Board: an Add link that opens a files or notes tile on one place', () 
     await waitFor(async () => expect(await tiles()).toEqual([expect.objectContaining({ program: 'files', view: 'editor', params: { path: '/etc/app/config.yml' } })]));
   });
 
+  it('a picture: a web tile with the file\'s name, at the file\'s own address, in the frame of a web page', async () => {
+    await add({ kind: 'files', session: 1, open: { view: 'page', path: '/srv/my app/logo.png' } });
+    const f = await waitFor(() => { const x = document.querySelector('iframe[title^="logo.png"]'); expect(x).not.toBeNull(); return x!; });
+    await waitFor(() => expect(f.getAttribute('src')).toMatch(/^https:\/\/[^/]*-files-1\.[^/]+\/srv\/my%20app\/logo\.png$/));
+    expect(f.getAttribute('allow')).not.toContain('clipboard');
+    const kept = await tiles();
+    expect(kept).toEqual([expect.objectContaining({ name: 'logo.png', url: f.getAttribute('src') })]);
+    expect(kept[0]).not.toHaveProperty('program');
+    // Read back from storage as it was written.
+    const back = parseRealmBoards(JSON.parse(JSON.stringify(await storedForTests(BOARDS_KEY, FIXTURE_REALM))), Math.random, Date.now());
+    expect(JSON.stringify(back)).toContain(JSON.stringify(f.getAttribute('src')));
+    expect(toasts).toEqual([]);
+  });
+
   it('one note: the notes tile opens on its page, not on the Notes home, with the notebook sidebar hidden', async () => {
     await add({ kind: 'notes', session: 1, open: { view: 'node', userId: USER, nodeId: NODE } });
     const f = await screen.findByTitle(/^notes-1 on atlas/);
@@ -74,6 +89,9 @@ describe('Board: an Add link that opens a files or notes tile on one place', () 
     ['a folder for a notes tile', 'notes-1', 'open=folder&at=%2Fsrv'],
     ['a note for a files tile', 'files-1', `open=node&user=${USER}&node=${NODE}`],
     ['a relative path', 'files-1', 'open=folder&at=srv'],
+    ['a picture where the program answers itself', 'files-1', 'open=page&at=%2Fapi%2Fv1%2Flogo.png'],
+    ['a folder where the program answers itself', 'files-1', 'open=folder&at=%2Fapi%2Fv1'],
+    ['a PDF as a picture', 'files-1', 'open=page&at=%2Fsrv%2Fa.pdf'],
     ['a place without its value', 'files-1', 'open=editor'],
   ])('%s: nothing is added, a notice says so', async (_, add, q) => {
     const r = await renderPage(page, { path: `/board?add=${add}&cid=${atlas.id}&${q}` });

@@ -1,37 +1,37 @@
  ▐━┓ HOODY HUB                                          ◆ Personal ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Plans & Billing                                                    Wallet $42.50   Add funds
+ Home                  │  Billing                                                       Wallet $42.50  [⋯]   Add funds
  Computers             │  Manage your servers, check your balance and track AI usage.
  Files                 │
- Bots                  │   Plans   Bare metal   Wallet & usage   Documents
- Email                 │  ─────────────────────━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────
- Domains               │
- Board                 │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
- Demo                  │  │                                                                                           │
- Vault                 │  │    Available balance                                                                      │
-                       │  │   $42.50                                                                                  │
-On this computer       │  │                                                                                           │
- Programs              │  │   Pays for servers and domains. Bonus and Referral credit normally pay for servers        │
- Schedules             │  │   only.                                                                                   │
- Scripts               │  │   Review AI usage Your reservations                                                       │
- Logs                  │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+ Bots                  │   Wallet & usage   Plans   Bare metal   Documents
+ Email                 │  ━━━━━━━━━━━━━━━━─────────────────────────────────────────────────────────────────────────────
+ Addresses             │
+ Apps                  │
+ Board                 │    ▪ Available balance
+ Browsers              │    $42.50
+ Demo                  │
+ Vault                 │    Pays for servers and domains. Bonus and Referral credit normally pay for servers only.
+                       │
+On this computer       │    Review AI usage Your reservations
+ Programs              │
+ Schedules             │
+ Scripts               │
+ Logs                  │  Your servers
  Tunnels               │
  Notes                 │
- AI                    │  Your servers
- VMs                   │
-                       │
-                       │  · No servers to manage
-                       │    Compare the plans to get a server. A bare-metal order waiting for
+ AI                    │  · No servers to manage
+ VMs                   │    Compare the plans to get a server. A bare-metal order waiting for
                        │    delivery is listed on the Bare metal tab.
                        │
                        │     See plans
+                       │
 Account                │
-▌Plans & Billing       │
- Referrals             │  AI usage & limits
- Keys and tokens       │  Computers on the same server share its Hoody AI allowance. Where the allowance comes from
- API                   │
- Notifications         │  · No server allowance to show yet.
- Account               │    AI allowance is shown for each server you own.
-                       │    [↻ Refresh usage]
+▌Billing               │  AI usage & limits
+ Referrals             │  Computers on the same server share its Hoody AI allowance. Where the allowance comes from
+ Keys and tokens       │
+ API                   │  · No server allowance to show yet.
+ Notifications         │    AI allowance is shown for each server you own.
+ Account               │    [↻ Refresh usage]
+                       │
  + Rent servers        │
  Guide                 │
  Support               │

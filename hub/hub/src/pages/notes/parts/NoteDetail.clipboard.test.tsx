@@ -1,6 +1,8 @@
 // Vitest: an open note's frame may read this device's clipboard only when core says the note's computer's project
 // (`projectId`) is the signed-in account's own (useOwnProject true). Not own, or no project id: no clipboard-read. While
 // that is still read (null) no frame is drawn.
+// eslint-disable-next-line no-restricted-imports -- a router for a part rendered without its page (its side window reads the location), not page code
+import { createMemoryHistory, createRootRoute, createRouter, RouterContextProvider } from '@tanstack/react-router';
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as Core from '@core';
@@ -21,16 +23,23 @@ vi.mock('@core', async (orig) => ({
 }));
 
 const { NoteDetail } = await import('./NoteDetail');
-const { fixtureWorld } = await import('@core');
+const { CoreQueryProvider, fixtureWorld } = await import('@core');
 const { default: page } = await import('../page');
 const { default: strings } = await import('../strings.en.json');
+
+// The note's side window reads the address: a router for the part drawn without its page.
+const router = createRouter({ routeTree: createRootRoute(), history: createMemoryHistory({ initialEntries: ['/notes'] }) });
 
 const row: Row = {
   id: `${CID}~${'e'.repeat(24)}`, computerId: CID, computer: 'atlas', userId: 'f'.repeat(24),
   note: { id: 'e'.repeat(24), title: 'Plan', section: 'Work', at: null, hasBody: true }, title: 'Plan', section: 'Work', at: null,
 };
 const show = (projectId: string = PID) => {
-  const el = (id: string) => <NoteDetail row={row} base={BASE} projectId={id} onOpenTab={() => undefined} menu={[]} />;
+  const el = (id: string) => (
+    <RouterContextProvider router={router}>
+      <CoreQueryProvider><NoteDetail row={row} computer={{ id: CID, projectId: PID, name: 'atlas', state: 'running' }} nb={undefined} api={{} as never} base={BASE} projectId={id} onOpenTab={() => undefined} onOpenNote={() => undefined} menu={[]} /></CoreQueryProvider>
+    </RouterContextProvider>
+  );
   const v = render(el(projectId));
   return { again: () => v.rerender(el(projectId)) };
 };

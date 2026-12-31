@@ -20,6 +20,19 @@
   align-items: start;
 }
 
+/* In a thread Copy stands right after the words, and shows as a message's own does: while one points at the report or tabs to it. */
+.report[data-reading][data-beside] {
+  grid-template-columns: minmax(0, auto) auto;
+  justify-content: start;
+  column-gap: var(--sp-2);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .report[data-reading][data-beside]:not(:hover, :focus-within) > .foot {
+    opacity: 0;
+  }
+}
+
 .report[data-beside][data-ending] > :first-child {
   grid-column: 1 / -1;
 }

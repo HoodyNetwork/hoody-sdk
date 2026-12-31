@@ -140,10 +140,17 @@ function TrackRoot({ label, open, onOpen, onClose, defaultOpen, across = false, 
   return across ? <div className={s.acrossBox} data-track-across="">{list}</div> : list;
 }
 
+/** The tick of a done step, for a step list that draws its own tile: every list of the Hub marks a done step with an ink
+ *  tick on the highlight colour (--hx-acc, --hx-acc-ink, --hx-acc-edge, --icon-line-sm: 3). A terminal has no tile: the
+ *  tick itself takes the colour there. */
+export function StepTick() {
+  return <Icon name="check" size="sm" />;
+}
+
 function Node({ state, n, optional, inline }: { state: TrackState; n: number; optional?: boolean; inline?: boolean }) {
   return (
     <span className={cx(s.node, optional && s.nodeOptional, inline && s.nodeInline)} aria-hidden="true">
-      {state === 'done' ? <Icon name="check" size="sm" /> : state === 'unknown' ? null : <span className={s.nodeNumber}>{n}</span>}
+      {state === 'done' ? <StepTick /> : state === 'unknown' ? null : <span className={s.nodeNumber}>{n}</span>}
     </span>
   );
 }

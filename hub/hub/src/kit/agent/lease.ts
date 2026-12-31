@@ -84,6 +84,8 @@ export interface LeaseManager {
 }
 
 const BACKOFF = [1000, 2000, 5000, 10000] as const;
+/** setTimeout's longest wait (2^31 - 1 ms). Past it a timer fires at once, and a renew would follow a renew without end. */
+const MAX_WAIT = 2_147_483_647;
 
 interface H { need: Need; gone: boolean }
 interface S {
@@ -144,7 +146,7 @@ export function createLeaseManager(deps: LeaseDeps = {}): LeaseManager {
     clearTimer(s);
     const mine = epoch;
     s.timerKind = kind;
-    s.timer = setTimeout(() => { s.timer = null; s.timerKind = null; if (mine === epoch) tick(s); }, Math.max(0, ms));
+    s.timer = setTimeout(() => { s.timer = null; s.timerKind = null; if (mine === epoch) tick(s); }, Math.min(MAX_WAIT, Math.max(0, ms)));
   }
   /** Pinned, or about to lose its stream: no grace. */
   const urgent = (s: S) => s.cutting || [...s.hs].some((h) => h.need.pinned);

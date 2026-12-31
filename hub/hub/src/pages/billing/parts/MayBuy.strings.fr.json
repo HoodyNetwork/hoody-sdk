@@ -1,0 +1,8 @@
+{
+  "both": "Cette session ne permet pas d’acheter des serveurs. Demandez à la personne qui vous a donné la clé d’accès de cette session les autorisations « Acheter des abonnements » et « Louer des serveurs ». Si la clé est à vous, connectez-vous plutôt à votre compte.",
+  "plan": "Cette session ne permet pas d’acheter Plus ou Pro. Demandez à la personne qui vous a donné la clé d’accès de cette session l’autorisation « Acheter des abonnements ». Si la clé est à vous, connectez-vous plutôt à votre compte.",
+  "machine": "Cette session ne permet pas de louer des serveurs entiers. Demandez à la personne qui vous a donné la clé d’accès de cette session l’autorisation « Louer des serveurs ». Si la clé est à vous, connectez-vous plutôt à votre compte.",
+  "extend": "Cette session ne permet pas de prolonger des locations. Demandez à la personne qui vous a donné la clé d’accès de cette session l’autorisation « Prolonger des locations ». Si la clé est à vous, connectez-vous plutôt à votre compte.",
+  "pay": "Cette session ne permet pas de payer des serveurs. Demandez à la personne qui vous a donné la clé d’accès de cette session l’autorisation « Acheter des abonnements ». Si la clé est à vous, connectez-vous plutôt à votre compte.",
+  "signOut": "Se déconnecter"
+}

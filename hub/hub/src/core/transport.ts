@@ -23,7 +23,8 @@
 import { hostEnv } from './host-env';
 import { registryEntry } from './registry';
 import { bump, initCore, setIdentity, setRealm, setTarget, type Target } from './ctx';
-import { setProxyDomain } from './hosts';
+import { takeFirstRead } from './firstReads';
+import { programOf, setProxyDomain } from './hosts';
 import { API_BASE, installShared, readPage, shared, type ApiCallOpts, type AuthPurgeInfo, type HubErrorBase, type PageIdentity, type Shared, type StoredSession } from './session';
 import type { Route } from './routes';
 import { traceIdOf } from './trace-id';
@@ -37,6 +38,8 @@ export interface CallMeta {
   readonly body: unknown;
   /** Agent and kit legs: the computer the call goes to (Hoody API legs: absent). */
   readonly target?: Target | null;
+  /** Agent legs: the realm named in the address ('all' too). */
+  readonly realm?: string;
   /** Hoody API legs on an ifMatch route: the If-Match value sent. */
   readonly ifMatch?: string;
   /** Fixture legs: If-None-Match: * was sent (an etagMatch route's create-only write). */
@@ -67,11 +70,22 @@ export interface Transport {
   socket?(url: string, protocols: readonly string[], meta: CallMeta, on: SocketEvents): SocketLike;
   /** Set by fixtureTransport: answers come from fixture rules, never the network. */
   readonly fixture?: boolean;
+  /** Set by the terminal's sample account: a change to a computer's program is refused with this code before it counts as
+   *  sent (kit.ts). A refusal thrown by fetch() itself comes too late: by then the change reads as "may have gone through". */
+  readonly readOnly?: string;
+  /** Set by a fixtureTransport with an edge (FixtureEdge): the pages that read through their routes as on a live page, because
+   *  their keyed samples would answer in place of the computers. */
+  readonly livePages?: readonly string[];
 }
 
 const realTransport: Transport = {
   hoody(method, url, body, opts) {
-    return shared().apiCall(method, url, body === null ? undefined : body, null, undefined, opts);
+    const send = () => shared().apiCall(method, url, body === null ? undefined : body, null, undefined, opts);
+    // A read the page already sent while this program was loading (firstReads.ts); one that gave no answer is asked here.
+    const early = takeFirstRead(method, url, opts);
+    if (!early) return send();
+    opts.onSend?.();
+    return early.catch(send);
   },
   fetch(url, init) {
     return globalThis.fetch(url, init);
@@ -107,9 +121,10 @@ export function transport(): Transport {
   return current;
 }
 
-/** True while a fixture transport answers (hub:dev, hub:shots, bootFixtureCore); false on a live page. */
-export function fixtureModeActive(): boolean {
-  return __HUB_FIXTURES__ && current !== realTransport && current.fixture === true;
+/** True while a fixture transport answers (hub:dev, hub:shots, bootFixtureCore); false on a live page. With access rules in front
+ *  of the sample computers (livePages) the Hub behaves as live, but for a named page that is none of those. */
+export function fixtureModeActive(page?: string): boolean {
+  return __HUB_FIXTURES__ && current !== realTransport && current.fixture === true && (current.livePages === undefined || (page !== undefined && !current.livePages.includes(page)));
 }
 
 /** Install a transport (the fixture one, or a test's). null goes back to the real one. */
@@ -145,6 +160,8 @@ export interface FixtureRequest {
   readonly body: unknown;
   /** The computer an agent or kit call goes to (its resolved target); null for a Hoody API call. */
   readonly target: Target | null;
+  /** The realm an agent call names in its address ('all' too); absent where it names none. */
+  readonly realm?: string;
   /** The If-Match value an ifMatch route sent (absent otherwise). */
   readonly ifMatch?: string;
   /** '*' when the call sent If-None-Match: * (create only; absent otherwise). */
@@ -242,7 +259,16 @@ function abortError(): Error {
   try { return new DOMException('The operation was aborted.', 'AbortError'); } catch { const e = new Error('aborted'); e.name = 'AbortError'; return e; }
 }
 
+/** Stands before the rules of a fixture world (fixtures.edge.ts: access rules in front of its computers). null: the call goes on
+ *  to the rules. `program`: the host label the call goes to ("files-1"); `authorization`: the login it carries. */
+export interface FixtureEdge {
+  readonly livePages: readonly string[];
+  hoody(req: FixtureRequest): FixtureAnswer | null;
+  toProgram(req: FixtureRequest, program: string, authorization: string | null): FixtureAnswer | null;
+}
+
 export interface FixtureOptions {
+  edge?: FixtureEdge | null;
   /** Called for a late answer, right before it arrives (fixture mode wires the realm generation bump). */
   onLate?: () => void;
   /** Added to every answer's delay (the dev toolbar's latency). */
@@ -261,11 +287,13 @@ export function fixtureTransport(initial: readonly FixtureRule[], o: FixtureOpti
   let rules = initial;
   let extra = o.extraDelayMs || 0;
   let used = new Map<FixtureRule, number>();
+  const { edge } = o;
+  const askEdge = (meta: CallMeta): FixtureRequest => ({ route: meta.route, method: meta.method, path: meta.path, query: meta.query, body: meta.body, target: meta.target ?? null, ...(meta.ifMatch !== undefined ? { ifMatch: meta.ifMatch } : {}), n: 1 });
   async function answerFor(meta: CallMeta, signal?: AbortSignal | null): Promise<FixtureAnswer> {
     for (const r of rules) {
       if (r.route !== meta.route || r.socket) continue;
       const n = (used.get(r) || 0) + 1;
-      const req: FixtureRequest = { route: meta.route, method: meta.method, path: meta.path, query: meta.query, body: meta.body, target: meta.target ?? null, ...(meta.ifMatch !== undefined ? { ifMatch: meta.ifMatch } : {}), ...(meta.ifNoneMatch === '*' ? { ifNoneMatch: '*' as const } : {}), ...(meta.idem !== undefined ? { idem: meta.idem } : {}), n, ...(signal ? { signal } : {}) };
+      const req: FixtureRequest = { route: meta.route, method: meta.method, path: meta.path, query: meta.query, body: meta.body, target: meta.target ?? null, ...(meta.realm !== undefined ? { realm: meta.realm } : {}), ...(meta.ifMatch !== undefined ? { ifMatch: meta.ifMatch } : {}), ...(meta.ifNoneMatch === '*' ? { ifNoneMatch: '*' as const } : {}), ...(meta.idem !== undefined ? { idem: meta.idem } : {}), n, ...(signal ? { signal } : {}) };
       if (r.when && !r.when(req)) continue;
       if (r.times !== undefined && n > r.times) continue;
       used.set(r, n);
@@ -279,6 +307,7 @@ export function fixtureTransport(initial: readonly FixtureRule[], o: FixtureOpti
   }
   return {
     fixture: true,
+    ...(edge ? { livePages: edge.livePages } : {}),
     setRules(next) { rules = next; used = new Map(); },
     setExtraDelay(ms) { extra = Math.max(0, ms | 0); },
     async hoody(method, _url, body, opts, meta) {
@@ -286,7 +315,7 @@ export function fixtureTransport(initial: readonly FixtureRule[], o: FixtureOpti
       if (typeof opts.alive === 'function' && !opts.alive()) throw { status: 0, code: 'CANCELLED', cancelled: true } as HubErrorBase;
       // The body actually sent (a 2FA retry adds otp_code to it; an upload's bytes), not the one the call was built with.
       const sentBody = opts.rawBody !== undefined ? opts.rawBody : body === undefined ? meta.body : body;
-      const a = await answerFor({ ...meta, method, body: sentBody, ...(opts.ifNoneMatch === '*' ? { ifNoneMatch: '*' as const } : {}), ...(opts.idempotencyKey !== undefined ? { idem: opts.idempotencyKey } : {}) });
+      const a = edge?.hoody(askEdge({ ...meta, method, body: sentBody })) ?? await answerFor({ ...meta, method, body: sentBody, ...(opts.ifNoneMatch === '*' ? { ifNoneMatch: '*' as const } : {}), ...(opts.idempotencyKey !== undefined ? { idem: opts.idempotencyKey } : {}) });
       if (typeof opts.onSend === 'function') opts.onSend();
       await settle(a);
       if (a.network) throw new TypeError('Failed to fetch');
@@ -314,8 +343,9 @@ export function fixtureTransport(initial: readonly FixtureRule[], o: FixtureOpti
       const tid = traceIdOf(a.headers && a.headers['x-trace-id']);
       throw { status, code: (data && typeof data.error === 'string' && data.error) || null, data, retryAfter, ...(tid ? { traceId: tid } : {}) } as HubErrorBase;
     },
-    async fetch(_url, init, meta) {
-      const a = await answerFor(meta, init.signal);
+    async fetch(url, init, meta) {
+      const label = edge && meta.target ? programOf(url, meta.target) : null;
+      const a = (label === null ? null : edge?.toProgram(askEdge(meta), label, new Headers(init.headers).get('authorization'))) ?? await answerFor(meta, init.signal);
       await settle(a, init.signal);
       if (a.network) throw new TypeError('Failed to fetch');
       const status = a.status ?? 200;

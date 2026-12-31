@@ -1,5 +1,6 @@
 // VM page words that name the controls they point at, and never leave a sentence open.
 import { describe, expect, it } from 'vitest';
+import { interpolate } from '@kit';
 import strings from './strings.en.json';
 import { powerPlan } from './power-logic';
 
@@ -30,9 +31,9 @@ describe('VM page words', () => {
     // The take drawer is one explanation region: its subtitle and this rule stay within the 150-character budget.
     expect(S['snap.take.slow']!.length + S['snap.take.rule']!.length).toBeLessThanOrEqual(150);
     expect(S['create.error.nameInvalid']).toMatch(/63 characters\.$/);
-    expect(S['settings.err.memory']).toMatch(/GiB/);
+    expect(S['settings.err.memory']).toMatch(/ GB/);
     expect(S['create.preflight.listUnread']).toContain(S['create.go']);
-    expect(S['host.kvm']).toBe(S['kvm.switch']);
+    expect(S['host.kvm']).toBe(interpolate(strings['kvm.switch'], { name: strings['computer.this'] }));
   });
 
   it('cancelling a download says it was cancelled (the row stays, as cancelled)', () => {

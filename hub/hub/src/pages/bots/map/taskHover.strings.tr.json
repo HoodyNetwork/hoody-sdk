@@ -1,0 +1,13 @@
+{
+  "said": "Son sözü",
+  "started": "Başlatıldı",
+  "since.needs": "Bekleme başlangıcı",
+  "since.done": "Boşta kalma başlangıcı",
+  "runs": "Kim yapıyor",
+  "hoody": "Hoody",
+  "model": "Model",
+  "computer": "Bilgisayar",
+  "workflow": "Son iş akışı",
+  "waits_one": "Size soruyor",
+  "waits_other": "{{count}} istek"
+}

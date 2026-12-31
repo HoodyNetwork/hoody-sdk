@@ -11,6 +11,11 @@
   text-overflow: ellipsis;
 }
 
+/* No state, no sign: the place stays, so all titles stand on one edge. */
+.quiet > :first-child {
+  background: none;
+}
+
 @media (pointer: coarse) {
   .rowLink {
     display: flex;

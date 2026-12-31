@@ -1,0 +1,15 @@
+{
+  "box.model": "Model",
+  "box.default": "{{name}}, default model",
+  "box.busy": "It is working. What you pick here counts from your next message.",
+  "box.waits": "It waits for your answer. What you pick here counts after that.",
+  "box.later": "Changes when this reply ends",
+  "box.comes": "This chat keeps its agent, {{name}}. The conversation comes along.",
+  "box.fresh": "This chat keeps its agent, {{name}}. The new one starts empty.",
+  "box.goOn": "Continue in a new chat on {{name}}",
+  "box.saving": "Changing the model…",
+  "box.failed": "The model didn't change. Try again.",
+  "box.refused": "It is still working, so the model didn't change. Try again when this reply ends.",
+  "box.unproven": "The model may have changed.",
+  "box.check": "Check again"
+}

@@ -10,7 +10,7 @@
  Vault                 │  Free with your plan    Of 25 in any 24 hours    Of 10 in any 30 days
                        │
 On atlas ▾             │  ── Your free addresses ──────────────────────────────────────────────────────────────────────
- Programs              │
+ Programs & apps       │
  Schedules             │  · No free address yet
  Scripts               │    Pick an app on one of your computers and give it a short name anyone can
  Logs                  │    open.

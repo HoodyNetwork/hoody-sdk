@@ -3,8 +3,12 @@
 // current computer, so borealis offers the switch.
 import { describe, expect, it, vi } from 'vitest';
 import type * as Kit from '@kit';
+import { interpolate } from '@kit';
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { cardOf } from './cards.testing';
 import page from './page';
+import own from './parts/inside/all/strings.en.json';
+import quick from './quick/strings.en.json';
 import strings from './strings.en.json';
 
 const said = (name: string) => strings['said.current'].replace('{{name}}', name);
@@ -16,26 +20,29 @@ vi.mock('@kit', async (orig) => {
 
 describe('computers: Make current answers in place', () => {
   it('the detail and the row show Current; no toast', async () => {
-    await renderPage(page, { path: '/computers?sel=borealis.00b2' });
-    await userEvent.click(await screen.findByRole('button', { name: strings['menu.makeCurrent'] }, { timeout: 8000 }));
+    const { router } = await renderPage(page, { path: '/computers?sel=borealis.00b2' });
+    await userEvent.click(await screen.findByRole('button', { name: strings['menu.makeCurrent.short'] }, { timeout: 8000 }));
     expect(await screen.findByText(strings['current.label'], {}, { timeout: 8000 })).toBeInTheDocument();
-    await waitFor(() => expect(screen.queryByRole('button', { name: strings['menu.makeCurrent'] })).toBeNull());
-    const row = (await screen.findAllByRole('row')).find((r) => within(r).queryByText('borealis', { selector: 'h3, strong' }));
-    expect(row && within(row).getByText(strings['current.chip'])).toBeInTheDocument();
-    expect(w.toasts).toEqual([]);
+    await waitFor(() => expect(screen.queryByRole('button', { name: strings['menu.makeCurrent.short'] })).toBeNull());
     expect(screen.getAllByRole('status').some((x) => x.textContent === said('borealis'))).toBe(true);
-  }, 30000);
+    // Back in the list, its card says so too.
+    await act(async () => { router.history.push('/computers'); await router.load(); });
+    expect(within(await cardOf('borealis')).getByText(strings['current.chip'])).toBeInTheDocument();
+    expect(w.toasts).toEqual([]);
+  }, 40000);
 
   it('from the row menu by keyboard: focus goes back to the menu button and the result is read out; no toast', async () => {
     w.toasts.length = 0;
     await renderPage(page, { path: '/computers' });
-    await screen.findByText('borealis', { selector: 'h3, strong' }, { timeout: 8000 });
-    const row = (await screen.findAllByRole('row', {}, { timeout: 8000 })).find((r) => within(r).queryByText('borealis', { selector: 'h3, strong' }));
-    if (!row) throw new Error('borealis row');
-    const trigger = within(row).getByRole('button', { name: 'Row actions' });
+    const row = await cardOf('borealis');
+    const trigger = within(row).getByRole('button', { name: own['tile.menu'].replace('{{name}}', 'borealis') });
     act(() => trigger.focus());
     await userEvent.keyboard('{Enter}');
-    const item = await screen.findByRole('menuitem', { name: strings['menu.makeCurrent'] });
+    // The switch waits behind More, in the same menu.
+    const more = await screen.findByRole('menuitem', { name: quick.more }, { timeout: 8000 });
+    act(() => more.focus());
+    await userEvent.keyboard('{Enter}');
+    const item = await screen.findByRole('menuitem', { name: interpolate(strings['menu.makeCurrent'], { name: 'borealis' }) });
     // jsdom does not move focus with the menu's arrow keys: focus the item, then press Enter on it as a keyboard user.
     act(() => item.focus());
     expect(document.activeElement).toBe(item);

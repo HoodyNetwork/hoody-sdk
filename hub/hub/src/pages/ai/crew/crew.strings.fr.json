@@ -1,0 +1,18 @@
+{
+  "kit.model": "Modèle",
+  "kit.computer": "Ordinateur",
+  "kit.agent": "Rôle",
+  "kit.agentTip": "Un rôle définit les points forts de l’agent dans ce chat et les outils qu’il peut utiliser.",
+  "kit.folder": "Dossier",
+  "kit.approvals": "Approbations",
+  "kit.all": "Toutes les options",
+  "acc.left": "{{pct}} % restant",
+  "acc.week": "Cette semaine",
+  "acc.hours": "5 heures",
+  "acc.leftName": "{{pool}} : {{pct}} % restant, réinitialisation {{when}}",
+  "more.title": "Reprendre dans un dossier",
+  "more.none": "Les dossiers dans lesquels vous utilisez le chat s’affichent ici.",
+  "shelf.label": "Sur {{computer}}",
+  "shelf.files": "Fichiers",
+  "shelf.folder": "Modifications"
+}

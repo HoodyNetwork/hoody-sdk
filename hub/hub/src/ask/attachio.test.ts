@@ -41,6 +41,24 @@ describe('attachio.readFiles', () => {
     expect(reads).toEqual(['a.png', 'b.png', 'one.log']);
   });
 
+  it('a picture no model reads is drawn as one that is; one that cannot be drawn is refused by name; a small SVG stays text', async () => {
+    const asked: string[] = [];
+    const drawn = png(300);
+    const draw = async (_: Blob, kind: string) => { asked.push(kind); return kind === 'heic' ? null : { bytes: drawn, media: 'image/png' as const }; };
+    const bmp = new Uint8Array(200); bmp.set([0x42, 0x4d]);
+    const heic = new Uint8Array(200); heic.set([0, 0, 0, 24, ...txt('ftypheic')]);
+    const files = [
+      new File([bmp as BlobPart], 'scan.bmp', { type: 'image/bmp' }), new File([heic as BlobPart], 'phone.heic', { type: 'image/heic' }),
+      new File(['<svg xmlns="http://www.w3.org/2000/svg"/>'], 'mark.svg', { type: 'image/svg+xml' }), new File([png() as BlobPart], 'shot.png', { type: 'image/png' }),
+    ];
+    const [scan, phone, mark, shot] = await readFiles(files, { imgs: 4, texts: 3 }, noShrink, draw);
+    expect(asked).toEqual(['bmp', 'heic']);
+    expect(scan).toMatchObject({ ok: true, att: { kind: 'image', name: 'scan.bmp' } });
+    expect(phone).toEqual({ ok: false, why: { key: 'ask.attUndrawn', name: 'phone.heic' } });
+    expect(mark).toMatchObject({ ok: true, att: { kind: 'text', name: 'mark.svg' } });
+    expect(shot).toMatchObject({ ok: true, att: { kind: 'image', name: 'shot.png' } });
+  });
+
   it('a refused file does not use up room: the next one still fits', async () => {
     const reads: string[] = [];
     const broken = new Uint8Array(200); broken.set(PNG.slice(0, 8));

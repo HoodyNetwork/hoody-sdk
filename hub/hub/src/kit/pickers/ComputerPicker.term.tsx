@@ -27,7 +27,7 @@ import { CountryFlag } from '../controls/CountryFlag';
 import { ControlRow } from '../forms/termField';
 import { useFieldLock } from '../forms/lock';
 import { Popover } from '../overlays/Popover';
-import { useShellData } from '../../shell/context';
+import { useComputerLight, useShellData } from '../../shell/context';
 import { AddRow } from './AddRow';
 import { useStrings } from '../strings';
 import { PickerPanel, type PickerItem } from './PickerPanel';
@@ -140,7 +140,8 @@ export const ColourSquare: typeof Web.ColourSquare = ({ color }) => <FieldSwatch
 function Lead({ c }: { c: Web.ComputerChoice }) {
   const code = flagCode(c.flag);
   // The dot says what the state's word says: an expired server's computer may still report that it runs.
-  const running = c.shown ? c.shown === 'running' : c.running;
+  const light = useComputerLight()(c.shown, c.computer ?? c.id);
+  const running = light ? light === 'running' : c.running;
   return (
     <Box dir="row" gap={1} shrink={0}>
       <Text colour={running ? 'ok' : 'faint'}>{running ? '●' : '○'}</Text>
@@ -205,7 +206,7 @@ function Aside({ c, underRealm, columns }: { c: Web.ComputerChoice; underRealm?:
         </Box>
       ) : null}
       <Box shrink={0} minWidth={width}>
-        {c.shown ? <ComputerStatePill state={c.shown} /> : c.state ? <StatusPill tone={kindOf(c) === 'running' ? 'ok' : 'neutral'} dot>{c.state}</StatusPill> : null}
+        {c.shown ? <ComputerStatePill state={c.shown} id={c.computer ?? c.id} /> : c.state ? <StatusPill tone={kindOf(c) === 'running' ? 'ok' : 'neutral'} dot>{c.state}</StatusPill> : null}
       </Box>
     </Box>
   );
@@ -221,7 +222,8 @@ export const ComputerPicker: typeof Web.ComputerPicker = ({ label, computers, va
   const picked = computers?.find((c) => c.id === value);
   const groupWords = { notRunning: t('notRunning'), noRealm: t('noRealm') };
   const word = useComputerStateWord();
-  const wordOf = (c: Web.ComputerChoice) => (c.shown ? word(c.shown) : c.state);
+  const lightOf = useComputerLight();
+  const wordOf = (c: Web.ComputerChoice) => (c.shown ? word(lightOf(c.shown, c.computer ?? c.id)) : c.state);
   const rows = computers && arrangeComputers(computers, current, groupWords);
   const columns: Columns = {
     place: widest((computers ?? []).map((c) => cellWidth(placeOf(c)))),

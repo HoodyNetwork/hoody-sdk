@@ -9,16 +9,15 @@ import {
   Drawer,
   Facts,
   Icon,
+  IconButton,
   MarkCell,
   Monogram,
   RowNote,
   Stack,
   When,
-  artPeople,
   createColumnHelper,
   DataTable,
   DetailPage,
-  Drawing,
   EmptyState,
   ErrorState,
   Faq,
@@ -33,6 +32,7 @@ import {
   showToast,
   useDataView,
   useGo,
+  useLineColumn,
   useNow,
   useSearch,
   useSearchParam,
@@ -41,7 +41,10 @@ import {
   type OutcomeKind,
 } from "@kit";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { capture, servedHubUrl, useAttemptsVersion, useRealms as useCoreRealms } from "@core";
+import { Area } from "@kit/look";
+import { usePagesOf } from "@kit/pick";
+import { SharedStart, type FirstShare } from "./SharedStart";
+import { capture, hostEnv, servedHubUrl, useAttemptsVersion, useRealms as useCoreRealms } from "@core";
 import {
   anyChangePending,
   elsewhereOfChange,
@@ -83,7 +86,7 @@ import {
   mergeHeldOps,
 } from "../share-logic";
 import { links } from "../links";
-import { editProven, enabledProven, RID, type Body } from "../logic";
+import { editProven, enabledProven, endsNear, RID, type Body } from "../logic";
 import type { RawToken } from "../types";
 import strings from "../strings.en.json";
 import { DismissButton, DismissDialog } from "./Dismiss";
@@ -92,6 +95,8 @@ import { pageFaq } from "../faq";
 import { ShareDrawer } from "./ShareDrawer";
 import { ShareEditDrawer, type ShareSave } from "./ShareEditDrawer";
 import { outcomeText, realmName, stopScope } from "./words";
+import { KeysLook } from "./KeysLook";
+import look from "./KeysLook.module.css";
 import s from "./keys.module.css";
 
 /** A stop that may have gone through: this page's (`hold`: core's hold of that send; Check again or Dismiss free
@@ -121,6 +126,15 @@ const col = createColumnHelper<Share>();
 const shortDate = byLocale((locale) => new Intl.DateTimeFormat(locale, { dateStyle: "medium" }));
 const relativeDay = byLocale((locale) => new Intl.RelativeTimeFormat(locale, { numeric: "auto" }));
 
+/** "Yesterday", "3 days ago"; nothing for a time that cannot be read. */
+function daysAgo(made: string, today: number): string {
+  const day = dayOf(new Date(made));
+  if (!Number.isFinite(day)) return "";
+  // It stands alone in its cell, so it starts as a sentence does.
+  const said = relativeDay().format(day - today, "day");
+  return said.charAt(0).toLocaleUpperCase() + said.slice(1);
+}
+
 // Compare local calendar days. A daylight saving change can make consecutive midnights 23 or 25 hours apart.
 function dayOf(date: Date): number {
   return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / LAST_DAY;
@@ -137,6 +151,7 @@ export function SharedTab({ keysCount }: { keysCount?: number }) {
   const list = useKeyList();
   const freshList = useFreshList();
   const realms = useRealms();
+  const pages = usePagesOf();
   const { realm: sel } = useRealm();
   // The shell's own realm: "Show all realms" widens this page's list (sel), never what a share link may share.
   const shell = useCoreRealms().selected;
@@ -154,6 +169,8 @@ export function SharedTab({ keysCount }: { keysCount?: number }) {
   const [editing, setEditing] = useState<(Share & { readOnly?: boolean }) | null>(null);
   const [replacing, setReplacing] = useState<Share | null>(null);
   const [drawer, setDrawer] = useState(false);
+  // The access chosen on the empty page's tiles; the head's own button starts from See only.
+  const [first, setFirst] = useState<FirstShare>("see");
   const [dismissing, setDismissing] = useState<
     | { kind: "stop"; id: string; realm: string; held: Unsure }
     | { kind: "op"; row: Share; op: Unknown }
@@ -731,6 +748,7 @@ export function SharedTab({ keysCount }: { keysCount?: number }) {
   // The row actions as of this render, for cells built once per change of what they show.
   const rowActs = useRef({ toggleShare, checkShareOp, dismissShareOp });
   rowActs.current = { toggleShare, checkShareOp, dismissShareOp };
+  const web = hostEnv().browserPage === true;
   const cols = useMemo(() => shareColumns(bound), [bound]);
   const today = dayOf(new Date(useNow(rows.length > 0, 60_000)));
   // The end as a medium date (the exact time on hover and focus via <When>); a share ending within a day shows its time
@@ -758,8 +776,9 @@ export function SharedTab({ keysCount }: { keysCount?: number }) {
       col.accessor("made", {
         id: "made",
         header: t("share.colMade"),
-        meta: { ...cols.made, size: "fill", headerWraps: true, grow: 2, wraps: true, listWraps: true },
-        cell: (c) => {
+        meta: { ...cols.made, size: "fill", headerWraps: true, grow: 2, wraps: true, listWraps: true, fitText: (r: ShareListRow) => r.who || t("share.linkRow"), fitType: "group" as const, fitPad: 52 },
+        cell: function MadeCell(c) {
+          const beside = useLineColumn("created");
           const r = c.row.original;
           const made = dayOf(new Date(r.made));
           const canText = r.can ? t(`share.start.${r.can}`) : null;
@@ -767,22 +786,38 @@ export function SharedTab({ keysCount }: { keysCount?: number }) {
             <MarkCell mark={mark(r, "sm")}>
               <CellLines>
                 {r.who || t("share.linkRow")}
-                <RowNote>
-                  {canText ? `${canText} · ` : null}
+                {beside ? null : <RowNote>
+                  {canText && !web ? `${canText} · ` : null}
                   {Number.isFinite(made) ? (
                     <When at={r.made} text={t("share.madeDate", { date: relativeDay().format(made - today, "day") })} />
                   ) : null}
-                </RowNote>
+                </RowNote>}
               </CellLines>
             </MarkCell>
           );
         },
       }),
-      col.accessor((r) => realmName(realms, r.realm), {
+      // When it was made: a column where there is room, else the line under whom it is shared with.
+      ...(web ? [col.accessor((r) => r.made, {
+        id: "created",
+        header: t("share.colCreated"),
+        meta: { lineOf: "made", size: "fit" as const, fitText: (r: ShareListRow) => daysAgo(r.made, today) },
+        cell: (c) => {
+          const text = daysAgo(c.getValue(), today);
+          return text ? <When at={c.getValue()} text={text} /> : null;
+        },
+      })] : []),
+      ...(web ? [col.accessor((r) => (r.can ? t(`share.start.${r.can}`) : t("share.unmanaged")), {
+        id: "can",
+        header: t("share.can"),
+        meta: { size: "fill", priority: 1, list: "meta", listWraps: true, wraps: true },
+      })] : []),
+      // On the web the top bar names the one realm shown: the column stands only where several are listed.
+      ...(web && bound ? [] : [col.accessor((r) => realmName(realms, r.realm), {
         id: "realm",
         header: t("share.colRealm"),
         meta: { ...cols.realm, size: "fill", listWraps: true, wraps: true },
-      }),
+      })]),
       col.accessor((r) => r.ends ?? "", {
         id: "ends",
         header: t("share.colEnds"),
@@ -793,8 +828,15 @@ export function SharedTab({ keysCount }: { keysCount?: number }) {
           minWidth: endsFloor,
           wraps: true,
           fitText: endLabel,
+          // The lamp before a near end, and its heavier words.
+          ...(web ? { fitPad: 24, fitType: "strong" as const } : {}),
         },
-        cell: (c) => (c.getValue() ? <When at={c.getValue()} text={endLabel(c.row.original)} /> : t("share.unconfirmedEnd")),
+        cell: (c) => {
+          if (!c.getValue()) return t("share.unconfirmedEnd");
+          const when = <When at={c.getValue()} text={endLabel(c.row.original)} />;
+          // Marked as on the keys' list, by the same rule.
+          return web && endsNear({ endsAt: c.getValue(), state: "active" }, listNow) ? <StatusPill tone="accent">{when}</StatusPill> : when;
+        },
       }),
       col.display({
         id: "state",
@@ -963,7 +1005,7 @@ export function SharedTab({ keysCount }: { keysCount?: number }) {
         },
       }),
     ];
-  }, [t, cols, realms, unknown, ops, checkingIds, openStop, listNow, today, endLabel, endsFloor, canManage, openDetails, go]);
+  }, [t, web, bound, cols, realms, unknown, ops, checkingIds, openStop, listNow, today, endLabel, endsFloor, canManage, openDetails, go]);
   // Stable between renders (the kit's contract): the view searches again only when the realms' names change.
   const searchRow = useCallback(
     (r: (typeof rows)[number]) => [r.made, r.ends ?? "", realmName(realms, r.realm), r.who ?? ""],
@@ -980,6 +1022,9 @@ export function SharedTab({ keysCount }: { keysCount?: number }) {
     pageSize: 25,
   });
 
+  // A handful of shares is read at a glance: the table's tools come with the sixth.
+  // A list cut short keeps its count, which says that these are only the most recent ones.
+  const few = web && rows.length <= 5 && !dv.q && !list.data?.truncated;
   let body;
   if (list.isPending) body = <Skeleton variant="table" />;
   else if (list.error)
@@ -1038,12 +1083,23 @@ export function SharedTab({ keysCount }: { keysCount?: number }) {
           onRowAction={openDetails}
           onRetry={() => void list.refetch()}
           onRefresh={() => void list.refetch()}
-          empty={
+          {...(few ? { bare: true, fill: false } : {})}
+          empty={web && !list.data?.truncated && (bound || (realms ?? []).length > 0) ? (
+            <SharedStart
+              action={
+                <Button variant="primary" icon="share" onPress={() => setDrawer(true)}>
+                  {bound ? t("action.share") : t("share.titleAll")}
+                </Button>
+              }
+              onStart={(start) => {
+                setFirst(start);
+                setDrawer(true);
+              }}
+            />
+          ) : (
             <EmptyState
               icon="share"
-              size="md"
-              place="frame"
-              picture={<Drawing art={artPeople} />}
+              {...(web ? { size: "sm" as const } : { size: "md" as const, place: "frame" as const })}
               // A list cut short that shows no share does not say there is none: an older one may still be active.
               title={list.data?.truncated ? t("share.cutEmpty.title") : bound ? t("share.empty.title") : t("share.allEmpty.title")}
               body={list.data?.truncated ? t("share.truncated") : bound ? t("share.empty.body") : t("share.allEmpty.body")}
@@ -1055,7 +1111,7 @@ export function SharedTab({ keysCount }: { keysCount?: number }) {
                 ) : undefined
               }
             />
-          }
+          )}
           noMatch={t("share.noMatch")}
           countLabel={(n) =>
             list.data?.truncated ? t("share.countTruncated", { count: n }) : t("share.count", { count: n })
@@ -1077,9 +1133,14 @@ export function SharedTab({ keysCount }: { keysCount?: number }) {
     counts: { keys: keysCount, shared: list.data ? rows.length : undefined },
   });
 
-  return (
-    <DetailPage header={{ ...chrome.header, subtitle: t("share.tabIntro") }} views={chrome.views} banner={hasBanner(chrome.held) ? <KeysBanner held={chrome.held} /> : undefined}>
-      {body}
+  const page = (
+    <>
+      {web ? <Area
+        flush
+        sign="account"
+        title={t(list.data && !list.data.truncated && rows.length === 0 ? "share.titleAll" : "share.active")}
+        action={few && rows.length > 0 ? <IconButton icon="reload" label={t("share.reload")} busy={list.isFetching} onPress={() => void list.refetch()} /> : undefined}
+      ><div className={look.inset}>{body}</div></Area> : body}
       {/* Keep the questions one section gap below the list, even on a tall screen. */}
       <Faq faq={pageFaq(t)} />
       {editing && (!editing.readOnly ? (
@@ -1103,7 +1164,7 @@ export function SharedTab({ keysCount }: { keysCount?: number }) {
         >
           <Facts items={[
             { label: t("share.colMade"), value: editing.who || t("share.linkRow") },
-            { label: t("share.colRealm"), value: realmName(realms, editing.realm) },
+            { label: t("share.colRealm"), value: realmName(realms, editing.realm), href: pages.realm({ id: editing.realm, name: "" }) },
             { label: t("share.colCan"), value: editing.can ? t(`share.start.${editing.can}`) : t("share.unmanaged") },
             { label: t("share.colEnds"), value: editing.ends ? formatDateTime(editing.ends) : t("share.unconfirmedEnd") },
           ]} />
@@ -1128,9 +1189,11 @@ export function SharedTab({ keysCount }: { keysCount?: number }) {
           realms={realms}
           realm={linkRealm ?? (bound ? (sel as string) : "all")}
           preselect={preselect}
+          start={first}
           ledgerOf={(r) => ledgerFor(ACCOUNT, r)}
           onClose={() => {
             setDrawer(false);
+            setFirst("see");
             setPreselect(undefined);
             setLinkRealm(undefined);
           }}
@@ -1190,6 +1253,13 @@ export function SharedTab({ keysCount }: { keysCount?: number }) {
           </RowNote>
         )}
       </ConfirmDialog>
+    </>
+  );
+  return web ? (
+    <KeysLook chrome={chrome} why={t("share.tabIntro")}>{page}</KeysLook>
+  ) : (
+    <DetailPage header={{ ...chrome.header, subtitle: t("share.tabIntro") }} views={chrome.views} banner={hasBanner(chrome.held) ? <KeysBanner held={chrome.held} /> : undefined}>
+      {page}
     </DetailPage>
   );
 }

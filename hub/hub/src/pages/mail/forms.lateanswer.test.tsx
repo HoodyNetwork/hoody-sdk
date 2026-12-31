@@ -44,7 +44,7 @@ describe('a form left while its save is out', () => {
     const r = await renderPage(page, { path: '/mail/addresses?new=alias', shell: ALL, rules: [h.rule] });
     const alias = await form(strings['addr.newAlias']);
     await userEvent.type(typed(alias, strings['addr.local']), 'shop');
-    await press(alias, strings['addr.create']);
+    await press(alias, strings['addr.createAlias']);
     await h.out();
     await go(r, '/mail/addresses?new=mailbox');
     await userEvent.type(typed(await form(strings['addr.newMailbox']), strings['addr.local']), 'office');
@@ -58,7 +58,7 @@ describe('a form left while its save is out', () => {
     const r = await renderPage(page, { path: '/mail/addresses?new=alias', shell: ALL, rules: [h.rule] });
     const alias = await form(strings['addr.newAlias']);
     await userEvent.type(typed(alias, strings['addr.local']), 'shop');
-    await press(alias, strings['addr.create']);
+    await press(alias, strings['addr.createAlias']);
     await h.out();
     await go(r, '/mail/addresses?new=throwaway');
     await form(strings['addr.newThrowaway']);
@@ -72,7 +72,7 @@ describe('a form left while its save is out', () => {
     const r = await renderPage(page, { path: '/mail/senders?new=1', shell: ALL, rules: [h.rule] });
     const first = await form(strings['senders.addBlock']);
     await userEvent.type(typed(first, strings['senders.address']), 'one@example.test');
-    await press(first, strings['senders.addGo']);
+    await press(first, strings['senders.blockGo']);
     await h.out();
     await go(r, '/mail/senders');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), WAIT);

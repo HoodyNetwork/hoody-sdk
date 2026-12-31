@@ -11,6 +11,7 @@ import {
   RowNote,
   useStrings,
 } from "@kit";
+import { hostEnv } from "@core";
 import { useEffect, useRef, useState } from "react";
 import { useHasPassword, type Change } from "../data";
 import { pageFaq } from "../faq";
@@ -34,6 +35,7 @@ export interface EditKeyDrawerProps {
 
 export function EditKeyDrawer({ k, realms, cat: catNow, onClose, onSave }: EditKeyDrawerProps) {
   const t = useStrings(strings);
+  const web = hostEnv().browserPage === true;
   // The catalogue the form was opened with stays its catalogue: a key opened without one shows Full for whatever it
   // holds (locked), and a catalogue that loads later must not unlock a comparison made without it.
   const [cat] = useState(catNow);
@@ -150,17 +152,18 @@ export function EditKeyDrawer({ k, realms, cat: catNow, onClose, onSave }: EditK
       isOpen
       onOpenChange={(open) => !open && onClose()}
       title={t("ed.title", { name: k.name || t("unnamed") })}
-      subtitle={t("ed.sub")}
+      subtitle={t(web ? "ed.subWeb" : "ed.sub")}
       size="md"
       dirty={!nothing}
       busy={sending}
       outcome={outcome}
-      // Hide the unsaved-change bar while clean; when dirty, show the change count, Discard, Save changes, and 2FA note.
+      // Save always stands in the foot: off and saying why while clean; when dirty, with the change count and the 2FA note.
+      // On the web Cancel stays beside it and asks before it drops a change; the terminal has Discard there.
       reasonIcon={guardedEdit(groups) ? "lock" : undefined}
-      reason={guardedEdit(groups) ? t("ed.guard") : undefined}
-      cancel={nothing ? t("action.close") : false}
+      reason={guardedEdit(groups) ? t("ed.guard") : nothing ? t("ed.none") : web ? t("ed.unsaved", { count: dirtyCount }) : undefined}
+      cancel={web ? t("action.cancel") : nothing ? t("action.close") : false}
       secondary={
-        !nothing ? (
+        !nothing && !web ? (
           <Row gap={2} align="center" wrap>
             <div role="status">{/* reason: live count of unsaved changes */}
               <RowNote>{t("ed.unsaved", { count: dirtyCount })}</RowNote>
@@ -172,15 +175,15 @@ export function EditKeyDrawer({ k, realms, cat: catNow, onClose, onSave }: EditK
         ) : undefined
       }
       primary={
-        !nothing ? (
-          <Button
-            variant="primary"
-            busy={sending}
-            onPress={() => void submit()}
-          >
-            {sending ? t("ed.sending") : t("ed.go")}
-          </Button>
-        ) : undefined
+        <Button
+          variant="primary"
+          busy={sending}
+          isDisabled={nothing}
+          disabledReason={nothing ? t("ed.none") : undefined}
+          onPress={() => void submit()}
+        >
+          {sending ? t("ed.sending") : t("ed.go")}
+        </Button>
       }
     >
       <div role="presentation" onKeyDown={enterSubmits(() => void submit())}>

@@ -1,12 +1,4 @@
-// Forwarding: one letter goes on to two addresses.
+// Mail that is sent on.
 import type { Art } from '../shapes';
 
-export const artForward: Art = {
-  size: [55, 32],
-  mirror: true,
-  parts: [
-    { tone: 'front', d: '35 2 18 13 34 3 20 11 1 8 20 15 0 9 22 13 35 19 18 13 34 20 20 11' },
-    { tone: 'seam', d: '35 3 1 1 36 4 2 1 38 5 1 1 49 5 1 1 39 6 1 1 48 6 1 1 40 7 1 1 47 7 1 1 41 8 2 1 45 8 2 1 1 9 1 1 20 9 1 1 43 9 2 1 2 10 1 1 19 10 1 1 3 11 2 1 17 11 2 1 5 12 1 1 16 12 1 1 6 13 1 1 15 13 1 1 7 14 2 1 13 14 2 1 9 15 1 1 12 15 1 1 10 16 2 1 35 20 1 1 36 21 1 1 37 22 2 1 49 22 2 1 39 23 1 1 48 23 1 1 40 24 2 1 46 24 2 1 42 25 1 1 45 25 1 1 43 26 2 1' },
-    { tone: 'lit', d: '50 0 5 5 50 17 5 5' },
-  ],
-};
+export const artForward: Art = { size: [48, 48], parts: [], illus: 'mail' };

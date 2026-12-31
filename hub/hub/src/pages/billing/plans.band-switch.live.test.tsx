@@ -71,7 +71,7 @@ afterEach(() => {
   queryClient.clear();
 });
 
-const from = (): string | null => screen.queryByText('bare.from')?.parentElement?.textContent ?? null;
+const from = (): string | null => screen.queryByText('bare.n.lowest')?.parentElement?.textContent ?? null;
 const other = (): string => screen.getByTestId('other').textContent ?? '';
 /** The market reads mounted now, by their identity. */
 const marketReads = (): string[] =>

@@ -1,0 +1,147 @@
+.team {
+  margin-block: 6px 0;
+}
+
+.team ul {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sp-half) 0;
+  margin: 0;
+  padding: 0 var(--sp-half);
+  list-style: none;
+}
+
+.team li {
+  position: relative;
+  min-inline-size: 0;
+}
+
+/* Two classes: the menu resets its links with one (shell/AreasMenu.module.css), and which file comes last differs between the builds. */
+.team .tile {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: var(--sp-1);
+  padding: var(--sp-2) var(--sp-half) 6px;
+  border-radius: var(--r-1);
+  color: var(--hx-ink);
+  text-decoration: none;
+}
+
+.team .tile[data-hovered] {
+  background: var(--nav-hover, var(--hx-hover));
+}
+
+.team .tile[aria-current] {
+  background: var(--here);
+  color: var(--hx-link);
+}
+
+.name {
+  box-sizing: border-box;
+  overflow: hidden;
+  max-inline-size: 100%;
+  padding-inline: 1px; /* the last letter is drawn a little past its own width */
+  font: 500 12.5px/16px var(--font-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A Bot's name takes up to three lines, so that one of three words stands whole; the card beside it has every name whole. */
+.whole {
+  display: -webkit-box;
+  overflow-wrap: anywhere;
+  text-align: center;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+/* Why it needs the person. */
+.short {
+  overflow: hidden;
+  block-size: 14px;
+  max-inline-size: 100%;
+  margin-block-start: -3px;
+  color: var(--hx-muted);
+  font: 400 11.5px/14px var(--font-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lamp {
+  position: absolute;
+  inset-block-start: -5px;
+  inset-inline-end: -5px;
+}
+
+.count,
+.plus {
+  position: relative;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  inline-size: 24px;
+  block-size: 24px;
+  border: 1px solid var(--hx-line-strong);
+  color: var(--hx-muted);
+  font: 600 12.5px/16px var(--font-text);
+}
+
+.plus {
+  border-style: dashed;
+}
+
+/* A look with round corners rounds these two a little. */
+:global(:root[data-hx-skin]:not([data-hx-skin='ink'])) :is(.count, .plus) {
+  border-radius: var(--r-chip);
+}
+
+/* Always there, seen under the mouse or the keyboard (as .more in ChatsMenu.module.css). */
+.dots {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  pointer-events: none;
+}
+
+.dots button {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.hot .dots button,
+.team li .dots button:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@media (hover: hover) {
+  .team li:hover .dots button {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+/* A finger has the same on the Bot's page. */
+@media (hover: none) {
+  .team li .dots button {
+    display: none;
+  }
+}
+
+/* Beside the figure, never over it or its lamp; what can be pressed is wider than what is drawn, and reaches out of the figure's place. */
+.team li .dots button {
+  position: relative;
+  min-inline-size: 0;
+  inline-size: 16px;
+  padding: 0;
+}
+
+.team li .dots button::after {
+  position: absolute;
+  inset-block: 0;
+  inset-inline: 0 -8px;
+  min-block-size: 24px;
+  content: "";
+}

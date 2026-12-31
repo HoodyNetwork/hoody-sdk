@@ -4,9 +4,10 @@
 // The actions are the pane's: Explain (the one primary, last) with "Around this moment" beside it in the sticky footer
 // (InspectorFooter, ListDetailPage `detailFooter`), and the places ("This computer" first) plus "Copy for support" in
 // the header's ⋯: three buttons did not fit the pane's width and broke into two rows.
-import { Band, Button, CodeBlock, DetailBody, DetailFooter, DetailHeader, ErrorState, Facts, RowNote, Skeleton, Stack, StatusPill, SubSection, formatNumber, maskId, webAddress, type Fact } from '@kit';
+import { Band, Button, DetailBody, DetailFooter, DetailHeader, EndOutput, ErrorState, Facts, RowNote, Skeleton, Stack, StatusPill, SubSection, formatNumber, maskId, webAddress, type Fact } from '@kit';
+import { Fragment, type ReactNode } from 'react';
 import type { OutState } from '../controller';
-import { durationOf, outcomeOf, sourceOf, supportLine, techGroups, titleOf, toneOf, type BotRow, type DataItem } from '../logic';
+import { durationOf, leadOf, outcomeOf, sourceOf, supportLine, techGroups, titleOf, toneOf, type BotRow, type DataItem } from '../logic';
 import s from './Logs.module.css';
 import { asTx, formatDuration, shortClock, type T } from './words';
 
@@ -23,11 +24,16 @@ export interface InspectorProps {
   onRetryOut?: () => void;
   /** Where this row's computer, program, Bot or script live. */
   links?: ReadonlyArray<{ id: string; label: string; onPress: () => void }>;
+  /** The lines before and after this one (Nearby). */
+  nearby?: ReactNode;
+  /** The error lines of the program that answered a failed request (Wrote). */
+  wrote?: ReactNode;
 }
 
-export function Inspector({ t, kinds, item, out, onRetryOut, links }: InspectorProps) {
+export function Inspector({ t, kinds, item, out, onRetryOut, links, nearby, wrote, onExplain }: InspectorProps) {
   const tx = asTx(t);
   const o = outcomeOf(item);
+  const lead = leadOf(item);
   const d = durationOf(item);
   // The header names the outcome; its quiet line gives the time, duration and source.
   const src = t(`src.${sourceOf(item)}`);
@@ -42,10 +48,13 @@ export function Inspector({ t, kinds, item, out, onRetryOut, links }: InspectorP
   return (
     <div>
       <DetailHeader
-        title={titleOf(item, tx)}
-        {...(o === 'neutral' ? {} : { status: <StatusPill tone={tone} dot>{t(`out.${o}`)}</StatusPill> })}
-        meta={rest}
+        // A request is named by what was asked, as its row is; who answered it stands in the line below.
+        titleWraps
+        // A long address breaks before a "/", not inside a word.
+        title={lead ? [`${lead.method} `, ...lead.path.split(/(?=\/)/).map((x, i) => <Fragment key={i}>{i > 0 && <wbr />}{x}</Fragment>)] : titleOf(item, tx)}
+        {...(o === 'neutral' ? {} : { status: <span className={s.outcome}><StatusPill tone={tone} dot>{t(`out.${o}`)}</StatusPill></span> })}
         menu={[
+          { id: 'explain', label: t('act.explain'), icon: 'sparkle' as const, onAction: () => onExplain(item) },
           ...(computer ? [{ id: 'computer', label: computer.label, onAction: computer.onPress }] : []),
           ...(bots ? [{ id: 'bots', label: bots.label, onAction: bots.onPress }] : []),
           ...(programs ? [{ id: 'programs', label: programs.label, onAction: programs.onPress }] : []),
@@ -56,9 +65,12 @@ export function Inspector({ t, kinds, item, out, onRetryOut, links }: InspectorP
       />
       <DetailBody>
         <Stack gap={4}>
+          <RowNote>{lead ? `${titleOf(item, tx).split(': ')[0]} · ${rest}` : rest}</RowNote>
           {kinds ? <RowNote>{t('kinds', { count: kinds, n: formatNumber(kinds) })}</RowNote> : null}
           {item.row.truncated === true && <Band size="table" tone="warn" /* noDetails: says the row was cut short, not a failed request */>{t('row.bigWhy')}</Band>}
-          {item.kind === 'script' && <RunOutput t={t} out={out} onRetry={onRetryOut} />}
+          {item.kind === 'script' && <RunOutput key={item.k} t={t} out={out} onRetry={onRetryOut} />}
+          {wrote}
+          {nearby}
           {techGroups(item)
             .map((g) => ({ ...g, rows: g.rows.filter((r) => r.key !== 'time') }))
             .filter((g) => g.rows.length > 0)
@@ -73,11 +85,11 @@ export function Inspector({ t, kinds, item, out, onRetryOut, links }: InspectorP
   );
 }
 
-export type InspectorFooterProps = Pick<InspectorProps, 't' | 'item' | 'onAround' | 'onExplain'>;
+export type InspectorFooterProps = Pick<InspectorProps, 't' | 'item' | 'onAround' | 'onExplain'> & { onAgent?: ((it: DataItem) => void) | undefined };
 
-/** The pane's sticky footer: "Around this moment" (not for an AI helper line), then Explain, the one primary, last. Each
- *  button keeps its own key, so a row change never carries focus over. */
-export function InspectorFooter({ t, item, onAround, onExplain }: InspectorFooterProps) {
+/** The pane's sticky footer: "Around this moment" (not for an AI helper line), then the agent, the one primary, last (Explain where
+ *  no agent can be asked). Each button keeps its own key, so a row change never carries focus over. */
+export function InspectorFooter({ t, item, onAround, onExplain, onAgent }: InspectorFooterProps) {
   return (
     <div className={s.footerGroup} role="group" aria-label={t('act.group')}>
       <DetailFooter>
@@ -86,9 +98,9 @@ export function InspectorFooter({ t, item, onAround, onExplain }: InspectorFoote
             {t('act.around')}
           </Button>
         )}
-        <Button key="explain" variant="primary" icon="sparkle" onPress={() => onExplain(item)}>
-          {t('act.explain')}
-        </Button>
+        {onAgent
+          ? <Button key="agent" variant="primary" icon="agent" onPress={() => onAgent(item)}>{t('agent.look')}</Button>
+          : <Button key="explain" variant="primary" icon="sparkle" onPress={() => onExplain(item)}>{t('act.explain')}</Button>}
       </DetailFooter>
     </div>
   );
@@ -128,7 +140,7 @@ function RunOutput({ t, out, onRetry }: { t: T; out: OutState | undefined; onRet
   if (!out.out.lines.length) return <SubSection title={label} description={t('row.noOut')} />;
   return (
     <SubSection title={label}>
-      <CodeBlock code={out.out.text} label={label} wrap lang="ansi" />
+      <EndOutput code={out.out.text} label={label} />
     </SubSection>
   );
 }

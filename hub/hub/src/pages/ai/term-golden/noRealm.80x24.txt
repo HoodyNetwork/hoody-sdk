@@ -2,12 +2,12 @@
 
 
  What should we do?
+ Give an agent a task, or just chat with a model.
 
 
  · Pick a computer
    AI runs on one of your computers. Pick one in the top bar.
    [Pick a computer]
-
 
 
 

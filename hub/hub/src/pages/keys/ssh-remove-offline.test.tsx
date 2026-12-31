@@ -8,6 +8,7 @@ import * as C from '@core/changes';
 import page from './page';
 import { forgetKept } from './parts/SshTab';
 import strings from './strings.en.json';
+import { askSshRemove, findSshReplace, SSH_PATH } from './testSsh';
 import type * as Data from './data';
 
 const sent = vi.hoisted(() => [] as (string | null)[]);
@@ -27,9 +28,9 @@ beforeEach(() => {
 afterEach(() => { onlineManager.setOnline(true); });
 
 it('confirmed offline: it ends as not sent, stays so when the connection is back, and a new press removes the key', async () => {
-  await renderPage(page);
-  await userEvent.click(await screen.findByRole('tab', { name: new RegExp(strings['tab.ssh']) }));
-  await userEvent.click(await screen.findByRole('button', { name: strings['ssh.remove'] }, { timeout: 8000 }));
+  await renderPage(page, { path: SSH_PATH });
+  await findSshReplace();
+  await askSshRemove();
   const go = await screen.findByRole('button', { name: strings['ssh.rmGo'] });
   act(() => onlineManager.setOnline(false));
   await userEvent.click(go);

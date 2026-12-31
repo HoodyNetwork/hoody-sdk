@@ -44,10 +44,15 @@ export interface ChatSession {
   claude: boolean;
   /** A delegated chat on Antigravity (backend acp, delegated_agent antigravity); `claude` is false for it. */
   agy?: true;
+  /** The model it runs on, as `<provider>/<model>`; absent when the row names none. */
+  model?: string;
+  /** The computer it works on, when its row names one; the agent leaves its own computer out. */
+  on?: string;
   /** The run state (idle | running | parked | closed); undefined on an older agent's row, which carries none. */
   state?: string;
   /** An approval or question waits for a person in this chat. */
   pendingGate: boolean;
+  cardStatus?: 'waiting' | 'not_decided';
   /** The Bot that opened the chat (`ref` absent: the Bot's own session); null on any other chat. */
   origin: ChatOrigin | null;
 }
@@ -115,8 +120,12 @@ export function sessionOf(raw: unknown): ChatSession | null {
     lastAt: time(r.last_request_at),
     claude: r.backend_kind === 'acp' && r.delegated_agent !== 'antigravity',
     ...(r.backend_kind === 'acp' && r.delegated_agent === 'antigravity' ? { agy: true as const } : {}),
+    ...(str(r.model) ? { model: str(r.model) } : {}),
+    // `container_id`: the same in an older agent's row.
+    ...(str(r.computer_id) || str(r.container_id) ? { on: str(r.computer_id) || str(r.container_id) } : {}),
     ...(typeof r.state === 'string' ? { state: r.state } : {}),
     pendingGate: r.pending_gate === true,
+    ...(r.card_status === 'waiting' || r.card_status === 'not_decided' ? { cardStatus: r.card_status } : {}),
     origin: originOf(r.origin),
   };
 }
@@ -199,3 +208,8 @@ try { onTeardown(() => { if (pinnedPlaces.size) { pinnedPlaces.clear(); pinRev++
 
 /** Tests: forget every pinned place. */
 export function resetChatListsForTests(): void { pinnedPlaces.clear(); pinRev++; }
+
+/** A saved approval has no live reference until the chat opens. */
+export function chatWaits(row: ChatSession): boolean {
+  return row.pendingGate || row.state === 'parked' || row.cardStatus === 'waiting';
+}

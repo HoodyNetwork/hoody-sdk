@@ -1,5 +1,5 @@
 // The feed in the terminal (fixture state `feed`: notices as the platform words them). The same groups, fold and
-// places to go as on the web, and the feed starts at once: no cards above it.
+// places to go as on the web. Above the feed stand only the chats that wait for the person: no cards.
 //
 // | # | Behaviour | Test |
 // |---|---|---|
@@ -8,13 +8,14 @@
 // | 3 | News from Hoody draws its list lines as written, and its own link is its action | 'news' |
 // | 4 | At 80x24 the open notice covers the list, so Show each one closes it: the rows it made are what the person sees | 'show each one, one pane' |
 // | 5 | At 80x24 a row keeps its level and tags whatever the length of its title: they start its sentence, which wraps | 'level at 80 columns' |
-// | 6 | A notice for every account that the platform marked keeps its level, and files by its time | 'marked news' |
+// | 6 | A notice for every account that the platform marked keeps its level, and files by its time: it is not under "Needs you", nor in that filter | 'marked news' |
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
 import { frameShows } from '../../../scripts/term/wait-text';
 import { act, queryAllByRole, semanticsOf, type SemNode } from '../../term/prim/semantics';
 import { FEED, INCIDENT } from './fixtures';
 import ns from './strings.en.json';
+import ks from '../../kit/strings.en.json';
 
 let s: PageSession | null = null;
 afterEach(() => { s?.close(); s = null; });
@@ -45,13 +46,18 @@ test('groups and a fold', async () => {
   s = await renderPage({ page: 'notifications', fx: 'feed', cols: 120, rows: 40 });
   const frame = flat(await s.settle());
   const at = (text: string) => frame.indexOf(text);
-  expect(at(ns['period.needs'])).toBeGreaterThan(0);
-  expect(at('Computer failed')).toBeGreaterThan(at(ns['period.needs']));
-  expect(at(ns['period.today'])).toBeGreaterThan(at('Server rental expiring soon'));
-  expect(at('API token created')).toBeGreaterThan(at(ns['period.today']));
+  // The group headings with their counts: the same words also name the waiting chats above the list.
+  const needs = `${ns['period.needs']} · 2`;
+  const today = `${ns['period.today']} · 3`;
+  expect(at(needs)).toBeGreaterThan(0);
+  expect(at('Computer failed')).toBeGreaterThan(at(needs));
+  expect(at('Notice about one of your servers')).toBeGreaterThan(at('Computer failed'));
+  expect(at(today)).toBeGreaterThan(at('Notice about one of your servers'));
+  expect(at('API token created')).toBeGreaterThan(at(today));
   expect(frame).toContain(fill(ns['fold.count'], { n: 3 }));
   expect(rowsWith('API token created')).toHaveLength(1);
-  for (const lead of [ns['action.computers'], ns['action.servers'], ns['action.keys'], 'Release notes']) expect(frame).toContain(`[${lead}]`);
+  // The failed computer stands in a realm that is not shown: its row leads to the list over all realms, as on the web (feed.page.test.tsx).
+  for (const lead of [ns['action.computers'],ns['action.notices'], ns['action.keys'], 'Release notes']) expect(frame).toContain(`[${lead}]`);
   // No cards in a terminal: the feed has the lines.
   expect(frame).not.toContain(ns['cards.where']);
   expect(frame).not.toContain(ns['cards.showNeeds']);
@@ -96,8 +102,11 @@ test('show each one, one pane', async () => {
 }, 240_000);
 
 test('level at 80 columns', async () => {
-  s = await renderPage({ page: 'notifications', cols: 80, rows: 24 });
+  s = await renderPage({ page: 'notifications', fx: 'many', cols: 80, rows: 24 });
   const title = 'Server cedar rental ends in 3 days';
+  // The waiting chats stand above the list at this size: go to the row, as the arrow keys do, so that it is in view.
+  expect(await until(() => rowsWith(title).length > 0)).toBe(true);
+  act(rowsWith(title)[0]!, 'focus');
   expect(await until(() => flat(s!.frame).includes(title))).toBe(true);
   const lines = s.frame.split('\n');
   const at = lines.findIndex((l) => l.includes(title));
@@ -114,9 +123,20 @@ test('marked news', async () => {
   const frame = flat(s.frame);
   expect(frame).toContain(ns['sev.ERROR']);
   expect(frame).toContain(ns['kind.news']);
-  expect(frame).not.toContain(ns['period.needs']);
+  // "Needs you" stands once, over the waiting chats. The notice is not among them: it is in the list, under its search.
+  expect(frame.split(ns['period.needs'])).toHaveLength(2);
+  expect(frame).not.toContain(`${ns['period.needs']} ·`);
+  const list = frame.indexOf(`/ ${ks['search.label']}`);
+  expect(list).toBeGreaterThan(frame.indexOf(ns['period.needs']));
+  expect(frame.indexOf('Network incident in Frankfurt')).toBeGreaterThan(list);
   expect(rowsWith('Network incident in Frankfurt')[0]).toBeDefined();
   expect(INCIDENT).toBeTruthy();
+  expect(s.failures).toEqual([]);
+  s.close();
+  // The filter for what needs a look does not hold it either.
+  s = await renderPage({ page: 'notifications', fx: 'incident', path: '/notifications?look=1', cols: 80, rows: 24 });
+  expect(await until(() => shows(ks['table.noMatch']))).toBe(true);
+  expect(rowsWith('Network incident in Frankfurt')).toEqual([]);
   expect(s.failures).toEqual([]);
 }, 240_000);
 

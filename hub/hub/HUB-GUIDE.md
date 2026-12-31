@@ -167,6 +167,17 @@ Computer reads that failed: above rows that still work they are one notice, the 
 
 Debt rows (`layout.*` and `ui.*` in `pages/<id>/conformance.allow.ts` and `app/conformance/allow.shared.ts`) only shrink: a new offender fails, and a fixed site lowers its row in the same change.
 
+### How a page is built
+
+A page says what is on it. The shared parts say how it looks. So a page puts parts from `@kit` together and gives them words, data and actions; it sets no spacing, size, type or alignment of its own, and it hands no `className` to a shared part. When a part can't do what the page needs, the part gets it, for every page. `scripts/lint/page-rules.cjs` counts what pages still measure themselves, per file and per kind (`gap`, `padding-block`, `font`, …). A number may only fall: a new kind or a higher number stops `hub:check`, and taking one kind out doesn't pay for another. With `--page <id>` only that page is judged. A colour alone, a value that takes a setting back (`normal`, `static`, `0`) and a place or size worked out from data while the page runs (a tile, a bar, a frame) don't count. Where the part is known, the message gives two lines of code; a line marked `hint` is advice and never stops anything. Before you hand a page over, run `node hub/scripts/lint/page-rules.cjs --files <your files>`. Kit layout counts are advisory. For a part loaded on demand, use `lazyPanel(() => import('./parts/CodeSheet'), 'CodeSheet')` from `@kit` because new calls to React’s `lazy` stop the check even in the kit.
+
+Page builders don't edit the list, `page-rules.baseline.json`. A file you renamed or split is red under its new name until its numbers move; leave it and say so when you hand over. Whoever joins the changes does three things, in this order:
+1. Moves the rows of renamed or split files from the old name to the new one. The sum of a split file's rows stays what it was or falls.
+2. Runs `node hub/scripts/lint/page-rules.cjs --hub hub --against <the live hub folder>`. It finds a number raised by hand, which `hub:check` can't see. It follows a renamed file by itself; the new files of a split are named here too, and are right when their numbers left the old file.
+3. Lowers the list once with `--pages --lower`.
+
+An exception goes into `page-rules.exceptions.json` with a `path`, one `rule` and a `reason`, and only after a reader who didn't build the page has agreed to it.
+
 ### Forms in a dialog or a drawer
 
 A form with five or more fields is cut into `FormSection`s (`kit/forms/FormSection.tsx`), placed side by side as direct children of the form's column (the Dialog body, a `Stack gap={0}`, a `Form`):

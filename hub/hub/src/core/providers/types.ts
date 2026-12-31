@@ -19,6 +19,7 @@ export interface ProviderStatus {
 export interface RawProvider {
   id: string;
   prefix?: string;
+  model_count?: number;
   display_name?: string;
   custom?: boolean;
   status?: ProviderStatus;
@@ -58,12 +59,18 @@ export type Pay = 'included' | 'own_key' | 'plan' | 'ai_credit' | 'unknown';
 export interface CatProvider {
   id: string;
   prefix: string;
+  count?: number;
   label: string | null;
   custom: boolean;
   status: ProviderStatus | null;
 }
 
 export interface Catalogue {
+  /** Only a single-model 404 proves absence in a partial catalogue. */
+  gone?: ReadonlySet<string>;
+  readAt?: number;
+  more?: (provider?: string, fresh?: boolean) => Promise<Settled<unknown>>;
+  model?: (spec: string) => Promise<Settled<unknown>>;
   byPrefix: Record<string, CatProvider>;
   byId: Record<string, CatProvider>;
   models: RawModel[];

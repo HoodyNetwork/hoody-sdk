@@ -88,7 +88,7 @@ export function matchesFilters(r: Row, q: Record<string, string>): boolean {
   if (q.status && r.status !== Number(q.status)) return false;
   if (q.traceId && String(r.traceId || '').toLowerCase() !== q.traceId.toLowerCase()) return false;
   if (q.method && r.method !== q.method) return false;
-  if (q.botUrl && (r.data || {}).exposure_id !== q.botUrl) return false;
+  if (q.botUrl && (r.data || {}).bot_exposure !== q.botUrl) return false;
   return true;
 }
 

@@ -27,7 +27,7 @@ async function open(cols: number, rows: number, waiting: boolean, page = 'billin
 
 test('120x40: the AI row of the sidebar says it, and the top bar does not say it twice', async () => {
   const f = await open(120, 40, true);
-  expect(f).toMatch(/^ AI +Waiting for you │/m);
+  expect(f).toMatch(/^   AI +Waiting for you │/m);
   expect(f.split('\n')[0]).not.toMatch(WORDS);
 }, 180_000);
 
@@ -35,8 +35,9 @@ test('80x24: the top bar says it, and so does the AI row of the page list', asyn
   let f = await open(80, 24, true);
   expect(f.split('\n')[0]).toContain('! AI, waiting for you');
   await s!.keys.press('[');
-  for (let i = 0; i < 40 && !/▌ AI\b/.test(f); i++) { await s!.keys.press('up'); f = s!.frame; }
-  expect(f).toMatch(/▌ AI +Waiting for you/);
+  // The page AI, a step in below the area AI & Bots.
+  for (let i = 0; i < 40 && !/▌ +AI\b(?! &)/.test(f); i++) { await s!.keys.press('up'); f = s!.frame; }
+  expect(f).toMatch(/▌ +AI +Waiting for you/);
 }, 180_000);
 
 test('80x24 beside a page\'s name: the short words, whole, never the long ones cut', async () => {

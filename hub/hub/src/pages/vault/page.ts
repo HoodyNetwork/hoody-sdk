@@ -15,8 +15,8 @@ export default definePage({
   sensitive: true,
   strings,
   commands: [
-    { id: 'open', label: 'cmd.open' },
+    { id: 'open', label: 'cmd.open', keywords: ['password', 'passwords', 'saved', 'logins'] },
     // Opens the New entry form, not just the list.
-    { id: 'new', label: 'cmd.new', to: '/vault?edit=new', icon: 'plus' },
+    { id: 'new', label: 'cmd.new', to: '/vault?edit=new', icon: 'plus', keywords: ['password', 'save', 'secret'] },
   ],
 });

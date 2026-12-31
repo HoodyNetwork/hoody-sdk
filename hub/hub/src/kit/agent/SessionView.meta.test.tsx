@@ -1,6 +1,6 @@
 // One meta scheme for every message: who wrote it and when sit in the same place, the header row over the message, for
-// the person and for the Agent alike. A finished reply's time is in the Agent's header row of its turn (never alone in a
-// row under the answer); the reply's foot keeps its actions (Copy, the turn menu) and its cost. Turns are set apart by a
+// the person and for the Agent alike. That row is for a screen reader; the eye finds a finished reply's time in its foot, beside
+// its actions (Copy, the turn menu) and its cost. Turns are set apart by a
 // solid hairline, and the log is the containing block of everything in it (a visually hidden mark inside a long step
 // list is laid out in the log, not in the page behind it).
 import { readFileSync } from 'node:fs';
@@ -47,16 +47,17 @@ describe('one meta scheme for every message', () => {
     // A turn still running has no time yet: its header row says who, nothing else.
     expect(rows[3]?.querySelector('time')).toBeNull();
   });
-  it('no time alone under the answer: the foot keeps Copy and the cost', () => {
+  it('the foot of an answer holds Copy, the cost and when it was finished, with the full date when one points at it; the header row has the time too', () => {
     const { container } = render(<SessionView source={source(snap())} size="l" />);
     const reply = container.querySelector('[data-k="reply"]') as HTMLElement;
-    expect(reply.querySelector('time')).toBeNull();
-    const shown = new Date(ANSWERED).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    expect(reply.textContent).not.toContain(shown);
+    expect(reply.querySelector('[data-reply-foot] time')?.getAttribute('datetime')).toBe(new Date(ANSWERED).toISOString());
+    expect(reply.querySelector('[data-reply-foot] time')?.getAttribute('title')).toContain('2026');
+    const shown = new Date(ANSWERED).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    expect(reply.textContent).toContain(shown);
     expect(reply.querySelector('button')).not.toBeNull();
     expect(reply.textContent).toContain('$0.02');
-    // Every time in the log is in a header row.
-    for (const t of container.querySelectorAll('time')) expect(t.closest('[data-author]')).not.toBeNull();
+    // Every time in the log is in a header row or in a message's foot.
+    for (const t of container.querySelectorAll('time')) expect(t.closest('[data-author], [data-reply-foot], [data-message-copy]')).not.toBeNull();
   });
   it('the time says which it is: sent for the person, answered for the Agent', () => {
     const { container } = render(<SessionView source={source(snap())} size="l" />);
@@ -64,7 +65,7 @@ describe('one meta scheme for every message', () => {
     expect(rows[0]?.querySelector('time')?.getAttribute('title')).toMatch(/^Sent /);
     expect(rows[1]?.querySelector('time')?.getAttribute('title')).toMatch(/^Answered /);
   });
-  it('a turn with several finished replies keeps every time: the last in the header row, an earlier one in its own foot', () => {
+  it('a turn with several finished replies keeps every time, each in its own foot; the header row has the last', () => {
     const EARLIER = ANSWERED - 120_000;
     const { container } = render(<SessionView source={source(snap({ blocks: [
       { k: 'user', key: 'u1', text: 'List the files', at: ASKED },
@@ -72,21 +73,19 @@ describe('one meta scheme for every message', () => {
       { k: 'steps', key: 't1', label: '1 step', state: 'ok', rows: [{ id: 's1', state: 'ok', verb: 'Read' }] },
       { k: 'reply', key: 'r2', text: 'Three files.', streaming: false, final: true, cost: null, at: ANSWERED },
     ] } as Partial<ConvSnapshot>))} size="l" />);
-    const clock = (at: number) => new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const clock = (at: number) => new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
     expect(container.querySelector('[data-author="agent"] time')?.getAttribute('datetime')).toBe(new Date(ANSWERED).toISOString());
     const [first, last] = [...container.querySelectorAll('[data-k="reply"]')] as HTMLElement[];
     expect(first?.textContent).toContain(clock(EARLIER));
-    expect(last?.textContent).not.toContain(clock(ANSWERED));
+    expect(last?.textContent).toContain(clock(ANSWERED));
   });
 });
 
 describe('the column', () => {
   it('uses one rule with the same spacing for mouse and touch', () => {
     const turn = rule('.turn + .turn');
-    expect(turn).toMatch(/border-block-start:\s*var\(--bw\) solid var\(--hx-line\)/);
-    expect(turn).toMatch(/margin-block-start:\s*var\(--conv-gap-turn\)/);
-    expect(turn).toMatch(/padding-block-start:\s*var\(--conv-gap-group\)/);
-    expect(rule('.turn[data-section] + .turn')).toMatch(/border-block-start:\s*0/);
+    expect(turn).toMatch(/margin-block-start:\s*var\(--sp-5\)/);
+    expect(turn, 'space alone sets two turns apart, no line').not.toMatch(/border/);
     expect(css).not.toMatch(/data-foot|dashed|dotted/);
   });
   it('the log scrolls at the pane\'s edge and holds its own content; the thread inside it is the capped, centred column', () => {
@@ -107,7 +106,7 @@ describe('the column', () => {
     const NOTE = 'Reached the agent.';
     const copies = (o: Record<string, unknown>) => {
       const { container, unmount } = render(<SessionView source={source(snap({ blocks: [{ k: 'user', key: 'u', text: '', at: ASKED, note: { text: NOTE }, ...o }] as unknown as ConvSnapshot['blocks'] }))} size="l" />);
-      const out = { note: container.textContent?.includes(NOTE), copy: container.querySelectorAll('[data-message-copy]').length };
+      const out = { note: container.textContent?.includes(NOTE), copy: container.querySelectorAll('[data-message-copy] button').length };
       unmount();
       return out;
     };

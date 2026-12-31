@@ -1,5 +1,7 @@
 {
+  "computer.this": "questo computer",
   "tab.pc": "Accedi ai file dal PC",
+  "pick.here": "I file di quale computer?",
   "pick.title": "Scegli un computer in “Sfoglia”",
   "pick.body": "Questa scheda mostra i comandi per il computer che scegli lì.",
   "pick.bodyLeft": "Questa scheda mostra i comandi per il computer nel riquadro sinistro.",
@@ -49,7 +51,7 @@
   "need.windows": "WinFsp. Su Windows il montaggio resta in primo piano.",
   "need.linux.label": "Linux",
   "need.linux": "fuse3",
-  "atGlance.title": "Informazioni sul computer",
+  "atGlance.title": "Informazioni su {{name}}",
   "atGlance.computer": "Computer",
   "atGlance.copyId": "Copia ID del computer",
   "atGlance.address": "Indirizzo dei file",

@@ -10,7 +10,7 @@
  Vault                 │  ✗ The list of shares did not load
                        │    Couldn't load what's shared. Try again.
 On atlas ▾             │
- Programs              │    [Try again]
+ Programs & apps       │    [Try again]
  Schedules             │    ▸ Details
  Scripts               │
  Logs                  │  ▸ Questions  7

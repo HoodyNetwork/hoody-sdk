@@ -1,0 +1,7 @@
+{
+  "out": "{{model}} isn’t connected on {{computer}}, so this starts with {{free}}.",
+  "gone": "{{model}} isn’t available on {{computer}}, so this starts with {{free}}.",
+  "cant": "{{model}} can’t be used here, so this starts with {{free}}.",
+  "connect": "Connect",
+  "another": "Choose another model"
+}

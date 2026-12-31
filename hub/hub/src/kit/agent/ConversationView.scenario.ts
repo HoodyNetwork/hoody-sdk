@@ -45,7 +45,7 @@ export default scenarios('ConversationView', ConversationView, {
       covers: ['model', 'onModel'],
       props: (s) => demo(s, { model: { spec: 'openai/gpt-5', catalogue: null }, onModel: s.fn('onModel') }),
       mount,
-      steps: [{ press: { role: 'button', name: /^Model: openai\/gpt-5\./ } }],
+      steps: [{ press: { role: 'button', name: /^Model: GPT-5\./ } }],
       expect: { calls: { onModel: 1, onDetails: 0, decide: 0 } },
     },
     {

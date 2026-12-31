@@ -8,14 +8,19 @@ import { renderPage, type PageSession } from '../../../scripts/term/render';
 let s: PageSession | null = null;
 afterEach(() => { s?.close(); s = null; });
 
-/** Ticks the consent box and presses Confirm, as a person does at this size: the box is at the body's end. */
+/** Takes the tick away and gives it again, then presses Confirm, as a person does at this size: the box is at the body's end. */
 async function confirm(): Promise<{ before: string; after: string }> {
   await s!.settle();
   await s!.keys.press('end');
   const end = await s!.settle();
   const y = end.split('\n').findIndex((l) => l.includes('I understand'));
   expect(y).toBeGreaterThan(0);
+  expect(end).toContain('[x] I understand');
   await s!.click(end.split('\n')[y]!.indexOf('I understand') + 2, y);
+  const off = await s!.settle();
+  expect(off).toContain('[ ] I understand');
+  const at = off.split('\n').findIndex((l) => l.includes('I understand'));
+  await s!.click(off.split('\n')[at]!.indexOf('I understand') + 2, at);
   const before = await s!.settle();
   expect(before).toContain('[x] I understand');
   await s!.keys.press('tab');

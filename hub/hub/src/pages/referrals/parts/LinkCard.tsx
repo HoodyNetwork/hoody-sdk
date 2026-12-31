@@ -1,44 +1,22 @@
 // The public signup address is the API's, including its original query string.
 // Keep all ways to distribute it behind the same earning and active-code checks.
-// When not earning, every code (main and custom) lives in one "Your codes" card.
+// When not earning, every code (main and custom) stands in one list without links.
 import {
-  AnatomySection, Button, CopyButton, Disclosure, ExtLink, QrButton,
-  Row, RowNote, SettingRow, Stack, StatusPill, WidgetStat,
+  Button, CopyButton, Disclosure, ExtLink, InfoTip, LinkButton, Popover, QrButton, QrCode, QrPanel,
+  RowNote, Stack, StatusLine, qrMatrix, useIsPhone, useStrings, useWindow, useWipeOn, webAddress,
 } from '@kit';
-import { useState, type ReactNode } from 'react';
+import qrStrings from '@kit/qr/strings.en.json';
+import { useMemo, useState, type ReactNode } from 'react';
 import { MEDIA_KIT_URL } from '../links';
-import { CODE_RULES_URL, RULES_URL, type Code, type Me } from '../logic';
-import s from './parts.module.css';
+import { RULES_URL, type Me } from '../logic';
 import { CodeList } from './CodeList';
+import s from './look.module.css';
+import { Message } from './Message';
+import { Area } from '@kit/look';
 import type { T } from './types';
 
-function MainCodeRow({ t, c, copy }: { t: T; c: Code; copy: boolean }) {
-  const blocked = c.state === 'blocked';
-  return (
-    <SettingRow
-      label={c.code}
-      info={t('tip.code.main')}
-    >
-      {blocked ? (
-        <Row wrap>
-          <StatusPill plain dot tone="warn">{t('code.blocked')}</StatusPill>
-          <RowNote>{t('code.blockedNote')}</RowNote>
-        </Row>
-      ) : (
-        <Row wrap justify="between">
-          {copy && c.link && <ExtLink url={c.link} icon={false} />}
-          {copy && c.link && <CopyButton text={c.link} label={t('link.copyCode', { code: c.code })} />}
-        </Row>
-      )}
-    </SettingRow>
-  );
-}
-
-/** The most custom codes an account keeps active at once (the "of 3" of the counter, strings codes.active). */
-const MAX_ACTIVE_CODES = 3;
-
 /** The device share sheet for the link, where the browser has one. A sheet that does not open (no server request was
- *  made) is said beside the button, in the card, with Copy link next to it: `onFailed`. */
+ *  made) is said beside the button, in the card. */
 function NativeShare({ t, url, onFailed }: { t: T; url: string; onFailed: (failed: boolean) => void }) {
   const data = { url };
   if (typeof navigator === 'undefined' || typeof navigator.share !== 'function' || (navigator.canShare && !navigator.canShare(data))) return null;
@@ -54,35 +32,70 @@ function NativeShare({ t, url, onFailed }: { t: T; url: string; onFailed: (faile
   return <Button icon="share" chip={false} onPress={() => void share()}>{t('share.native')}</Button>;
 }
 
-function MainLink({ t, code, link }: { t: T; code: string; link: string }) {
-  const [shareFailed, setShareFailed] = useState(false);
+/** The address comes from the active code. The URL only selects the QR window. */
+function LinkQr({ url, name }: { url: string; name: string }) {
+  const t = useStrings(qrStrings);
+  const [open, setOpen] = useWindow('qr');
+  const [large, setLarge] = useState(false);
+  const phone = useIsPhone();
+  const matrix = useMemo(() => qrMatrix(url), [url]);
+  const change = (next: boolean) => {
+    setLarge(false);
+    setOpen(next);
+  };
+  useWipeOn(() => change(false), url, open);
+  if (!matrix) return <QrButton url={url} name={name} secret={false} />;
   return (
-    <Row gap={4} justify="between" wrap>
-      <div className={s.mainCode} translate="no">
-        <Stack gap={2}>
-          <WidgetStat value={code} caption={t('link.main')} tip={t('link.mainNote')} />
-          <ExtLink url={link} icon={false} />
+    <Popover
+      trigger={<Button icon="qr">{t('qr.button')}</Button>}
+      label={t('qr.title', { name })}
+      width={large ? 'form' : 'md'}
+      phone="sheet"
+      flush
+      isOpen={open}
+      onOpenChange={change}
+    >
+      {phone ? (
+        // The sheet already supplies its own title and close control.
+        <Stack>
+          <QrCode matrix={matrix} label={t('qr.codeLabel')} secret={false} />
+          <ExtLink url={url} icon={false} />
+          <div className={s.qrActs}>
+            <CopyButton variant="primary" text={url} label={t('qr.copy')} />
+            <LinkButton href={url} icon="external" isDisabled={!webAddress(url)}>{t('qr.open')}</LinkButton>
+          </div>
         </Stack>
-      </div>
-      <Row wrap>
-        <CopyButton variant="primary" text={link} label={t('link.copyMain')} />
-        <NativeShare t={t} url={link} onFailed={setShareFailed} />
-        <QrButton url={link} name={t('link.title')} secret={false} />
-        <span role="status" /* the share sheet's one-line hint, announced beside Copy link; no server outcome to show */>{shareFailed ? <RowNote>{t('share.failed')}</RowNote> : null}</span>
-      </Row>
-    </Row>
+      ) : (
+        <QrPanel
+          url={url}
+          name={name}
+          secret={false}
+          revealed
+          onRevealedChange={() => undefined}
+          variant={large ? 'large' : 'popover'}
+          onToggleLarge={() => setLarge((value) => !value)}
+          onClose={() => change(false)}
+        />
+      )}
+    </Popover>
   );
 }
 
-function Attribution({ t }: { t: T }) {
+function MainLink({ t, code, link }: { t: T; code: string; link: string }) {
+  const [shareFailed, setShareFailed] = useState(false);
   return (
-    <Disclosure title={t('share.how')}>
-      <Stack gap={2}>
-        <RowNote>{t('share.first')}</RowNote>
-        <RowNote>{t('share.browser')}</RowNote>
-        <RowNote>{t('share.exceptions')} <ExtLink url={RULES_URL}>{t('rules')}</ExtLink></RowNote>
-      </Stack>
-    </Disclosure>
+    <div>
+      <p className={s.codeLine}>
+        <InfoTip subject={t('link.main')} text={t('link.mainNote')}>{t('link.main')}</InfoTip>
+        <code dir="ltr" translate="no">{code}</code>
+      </p>
+      <div className={s.address}>
+        <div className={s.url} translate="no"><ExtLink url={link} icon={false} /></div>
+        <LinkQr url={link} name={t('link.title')} />
+        <NativeShare t={t} url={link} onFailed={setShareFailed} />
+      </div>
+      <StatusLine>{shareFailed ? t('share.failed') : null}</StatusLine>
+    </div>
   );
 }
 
@@ -93,75 +106,44 @@ interface LinkProps {
   noCustom: boolean;
   release?: (code: string, close?: () => void) => ReactNode;
   form?: ReactNode;
-  part?: 'main' | 'custom';
 }
 
-export function LinkCard({ t, me, copy, noCustom, release, form, part }: LinkProps) {
+/** `noCustom`, `release` and `form` are the terminal's: the web gives the own codes an area of their own (CodesCard). */
+export function LinkCard({ t, me, copy }: LinkProps) {
   const mains = me.codes.filter((c) => c.kind !== 'vanity');
-  const customs = me.codes.filter((c) => c.kind === 'vanity');
-  const active = customs.filter((c) => c.state === 'active').length;
-  const now = active === 0 ? t('codes.noneActive') : t('codes.active', { count: active });
-  // The API gives remaining capacity, not a history of retired codes.
-  const atActiveLimit = active >= MAX_ACTIVE_CODES;
-  const cantCreate = !copy || noCustom || atActiveLimit;
-  const unavailableLine = atActiveLimit ? t('codes.unavailableFull', { active: now }) : t('codes.unavailable');
-  const counter = !copy ? undefined
-    : noCustom || atActiveLimit ? unavailableLine
-    : me.vanityLeft !== null && me.vanityLeft > 0 ? t('codes.counter', { active: now, count: me.vanityLeft }) : now;
-  const featured = copy ? mains.findIndex((c) => c.state === 'active' && c.link !== null) : -1;
+  if (!copy) {
+    return (
+      <Area id="referral-link" sign="web" title={t('link.codes')} action={<ExtLink url={RULES_URL}>{t('rules')}</ExtLink>}>
+        <p className={s.say}>{t('link.notEarning')}</p>
+        {me.codes.length ? <CodeList t={t} codes={me.codes} copy={false} /> : <RowNote>{t('code.none')}</RowNote>}
+      </Area>
+    );
+  }
+  const main = mains.find((c) => c.state === 'active' && c.link !== null);
+  const otherMains = mains.filter((c) => c !== main);
   // Share material (the media kit) shows only with something to share: the account copies links and a code has one.
-  const media = copy && me.codes.some((c) => c.link && c.state !== 'blocked');
+  const media = me.codes.some((c) => c.link && c.state !== 'blocked');
   return (
-    <>
-      {part !== 'custom' && (
-        <AnatomySection
-          id="referral-link"
-          title={copy ? t('link.title') : t('link.codes')}
-          description={!copy ? t('link.notEarning') : undefined}
-          headingStyle="feature"
-          state={{ kind: 'ready' }}
-        >
-          {!me.codes.length && <RowNote>{t('code.none')}</RowNote>}
-          {!copy ? (
-            me.codes.length > 0 && <CodeList t={t} codes={me.codes} copy={false} />
-          ) : (
-            mains.length > 0 && (
-              <div id="referral-main">
-                {mains.map((c, i) => i === featured && c.link ? (
-                  <MainLink key={c.code} t={t} code={c.code} link={c.link} />
-                ) : (
-                  <MainCodeRow key={c.code} t={t} c={c} copy={copy} />
-                ))}
-              </div>
-            )
-          )}
-          {media && (
-            <div id="referral-media">
-              <Row wrap>
-                <ExtLink url={MEDIA_KIT_URL}>{t('media.link')}</ExtLink>
-                <RowNote>{t('share.media')}</RowNote>
-              </Row>
-            </div>
-          )}
-          {copy && <Attribution t={t} />}
-        </AnatomySection>
-      )}
-      {part !== 'main' && copy && (customs.length > 0 || form || noCustom) && (
-        <AnatomySection id="referral-custom" title={t('link.custom')} description={counter} headingStyle="feature" state={{ kind: 'ready' }}>
-          {customs.length > 0 && <CodeList t={t} codes={customs} copy={copy} release={release} />}
-          {!cantCreate && form && <div className={s.entry}>{form}</div>}
-          <Row gap={4} wrap>
-            <Disclosure title={t('tip.codeShape.subject')}>
-              <Stack gap={2}>
-                <RowNote>{t('tip.codeShape')}</RowNote>
-                <RowNote>{t('codes.rule.limits')} {t('codes.rule.retired')}</RowNote>
-                <RowNote>{t('codes.rule.refused')}</RowNote>
-              </Stack>
-            </Disclosure>
-            <ExtLink url={CODE_RULES_URL}>{t('codes.limits')}</ExtLink>
-          </Row>
-        </AnatomySection>
-      )}
-    </>
+    <Area
+      id="referral-link"
+      sign="web"
+      title={t('link.title')}
+      action={<ExtLink url={RULES_URL}>{t('rules')}</ExtLink>}
+    >
+      {!me.codes.length && <RowNote>{t('code.none')}</RowNote>}
+      {main?.link && <MainLink t={t} code={main.code} link={main.link} />}
+      {otherMains.length > 0 && <CodeList t={t} codes={otherMains} copy={copy} />}
+      {main?.link && <Message t={t} link={main.link} />}
+      <div className={s.folds}>
+        <Disclosure title={t('share.how')}>
+          <Stack gap={2}>
+            <RowNote>{t('share.first')}</RowNote>
+            <RowNote>{t('share.browser')}</RowNote>
+            <RowNote>{t('share.exceptions')} <ExtLink url={RULES_URL}>{t('rules')}</ExtLink></RowNote>
+          </Stack>
+        </Disclosure>
+        {media && <ExtLink url={MEDIA_KIT_URL}>{t('media.link')}</ExtLink>}
+      </div>
+    </Area>
   );
 }

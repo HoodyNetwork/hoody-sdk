@@ -1,0 +1,9 @@
+{
+  "back": "Back to {{name}}",
+  "asks_one": "{{count}} group asks to join",
+  "asks_other": "{{count}} groups ask to join",
+  "asksSay_one": "{{count}} group asks to join.",
+  "asksSay_other": "{{count}} groups ask to join.",
+  "answer": "Answer",
+  "rows": "More about this chat app"
+}

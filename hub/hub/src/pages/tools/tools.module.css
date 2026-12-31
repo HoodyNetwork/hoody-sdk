@@ -1,0 +1,38 @@
+/* The areas of the left menu in the menu's order: down the first column, then down the second. No card is cut. */
+.areas {
+  --areas-gap: 28px;
+
+  columns: 1;
+  column-gap: 28px;
+}
+
+/* The gap is inside what is never cut: a margin at the end of a column goes over to the top of the next one in Safari. */
+.areas > * {
+  break-inside: avoid;
+  padding-block-end: var(--areas-gap);
+}
+.areas > :last-child { padding-block-end: 0; }
+
+.page { --icon-hit: max(var(--ctl-h-compact), var(--touch-min)); }
+.page [data-opens] bdi { white-space: normal; overflow-wrap: anywhere; }
+.page [data-opens] a { display: block; white-space: normal; overflow-wrap: anywhere; }
+.flag { padding-inline-start: var(--sp-2); }
+
+.none {
+  margin: var(--sp-3) 0 0;
+  color: var(--hx-muted-text);
+  font: 400 14px/20px var(--font-text);
+}
+
+@container content (width >= 860px) {
+  .areas {
+    columns: 2;
+  }
+}
+
+@container content (width < 600px) {
+  .page { --icon-hit: var(--hit-narrow); }
+  .areas {
+    --areas-gap: 20px;
+  }
+}

@@ -1,6 +1,5 @@
 // A row change
-// that may have gone through offers Check again once per layout, the row's own (its Ports cell in a table, line 2
-// in a list row), never a second time in the row's ⋯ menu.
+// that may have gone through says Unsure on the program's card, and Check again stands once, in the card's ⋯ menu.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import page from './page';
@@ -34,9 +33,9 @@ function rowNow(name: string): HTMLElement {
 }
 
 describe.each([
-  ['phone', 390, true],
-  ['desktop', 1440, false],
-] as const)('Programs list, %s: Check again once per row', (_, width, list) => {
+  ['phone', 390],
+  ['desktop', 1440],
+] as const)('Programs list, %s: Check again once per row', (_, width) => {
   beforeEach(() => {
     layout.width = width;
   });
@@ -44,7 +43,6 @@ describe.each([
   it('a press that may have gone through: the row shows Unsure in State and offers Check again once in its ⋯ menu', async () => {
     await renderPage(page, { state: 'press-pending', path: '/programs' });
     await waitFor(() => rowNow('web'));
-    expect(screen.queryAllByRole('columnheader', { name: strings['col.ports'] }).length > 0).toBe(!list);
     const inline = within(rowNow('web')).queryByRole('button', { name: 'Restart web' });
     if (inline) {
       await userEvent.click(inline);

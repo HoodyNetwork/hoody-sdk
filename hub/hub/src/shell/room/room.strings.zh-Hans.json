@@ -1,0 +1,9 @@
+{
+  "low": "{{server}} 的磁盘快满了",
+  "low.body": "其所有电脑共剩约 {{free}}。",
+  "low.body.exact": "其所有电脑还剩 {{free}}。",
+  "full": "{{server}} 的磁盘已满",
+  "full.body": "其电脑上的程序可能无法再保存。",
+  "unnamed": "你的一台服务器",
+  "open": "查看解决方法"
+}

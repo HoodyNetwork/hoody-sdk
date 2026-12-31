@@ -1,0 +1,767 @@
+/* The overview by state, in two columns: the desk (the box for a message, and under it what waits for an answer) and one panel beside it with
+   what goes on without one: who works, what is finished, the computers. Every line is made the same way: a sign, a name, one grey line, one
+   thing at the end. In the desk they are large, in the panel small. */
+.now,
+.waits {
+  --mark: 32px; /* the square of a sign */
+  --rule: color-mix(in srgb, var(--hx-ink) 10%, transparent);
+  --lit: light-dark(color-mix(in srgb, var(--hx-acc) 26%, var(--hx-card)), color-mix(in oklab, var(--hx-acc) 9%, var(--hx-card)));
+  --lit-edge: light-dark(color-mix(in srgb, var(--hx-acc-edge) 55%, var(--hx-card)), color-mix(in oklab, var(--hx-acc) 34%, var(--hx-card)));
+}
+
+.now {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-6);
+  min-inline-size: 0;
+  color: var(--hx-ink);
+}
+
+/* ── A part and its title ── */
+.sect {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-block-size: 44px;
+}
+
+.head h2 {
+  margin: 0;
+  color: var(--hx-title);
+  font: var(--t-group);
+  font-size: var(--fs-lg);
+  white-space: nowrap;
+}
+
+.count {
+  box-sizing: border-box;
+  min-inline-size: var(--count-size);
+  padding-inline: var(--sp-1);
+  border-radius: var(--count-radius);
+  background: color-mix(in srgb, var(--hx-ink) 12%, var(--hx-card));
+  color: var(--hx-ink);
+  font: var(--count-font);
+  text-align: center;
+}
+
+.note {
+  overflow: hidden;
+  color: var(--hx-muted);
+  font: var(--t-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.way {
+  margin-inline-start: auto;
+}
+
+/* Its words end where the lines under it end. */
+.way > [aria-haspopup] {
+  margin-inline-end: calc(-1 * var(--sp-2));
+}
+
+/* Every title stands on a ground of its own, its lines on the card. The desk's list is a block with a frame, and what waits is the one with the
+   accent. (While nothing waits its part is there without a title, unseen: no frame.) */
+:is(.main, .waits) .sect:has(> .head) {
+  overflow: hidden;
+  padding: 0 var(--sp-4) var(--sp-1);
+  border: var(--bw) solid var(--edge);
+  border-radius: var(--r-card);
+  background: var(--hx-card);
+}
+
+.sect:has(> .head) {
+  --edge: var(--hx-panel-line);
+  --ground: light-dark(var(--hx-fill), color-mix(in srgb, var(--hx-ink) 6%, var(--hx-card)));
+
+  container: list / inline-size;
+}
+
+.sect[data-lit]:has(> .head) {
+  --edge: var(--lit-edge);
+  --ground: var(--lit);
+}
+
+.sect > .head {
+  margin-inline: calc(-1 * var(--sp-4));
+  padding-inline: var(--sp-4);
+  background: var(--ground);
+}
+
+.sect .rows > .row:first-child,
+.sect > .none {
+  border-block-start: 0;
+}
+
+.sect[data-lit] .count {
+  background: var(--hx-acc);
+  color: var(--hx-acc-ink);
+}
+
+/* ── The one row ── */
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* As high whatever is in it: a name alone stands in the middle of it. */
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  box-sizing: border-box;
+  min-inline-size: 0;
+  min-block-size: 56px;
+  padding-block: var(--sp-2);
+  border-block-start: var(--bw) solid var(--rule);
+}
+
+.mark {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--mark);
+  block-size: var(--mark);
+}
+
+/* A sign that is no face, in the square the faces of agents have. */
+.tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--mark);
+  block-size: var(--mark);
+  border-radius: var(--face-radius, var(--r-1));
+  background: var(--hx-fill);
+  box-shadow: inset 0 0 0 var(--bw) var(--hx-line);
+}
+
+.words {
+  display: grid;
+  flex: 1 1 0;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  min-inline-size: 0;
+}
+
+.top {
+  display: flex;
+  align-items: baseline;
+  min-inline-size: 0;
+  color: var(--hx-title);
+  font: var(--t-body-strong);
+}
+
+.top:has(a:hover) {
+  color: var(--hx-link);
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A name that is still being read. */
+.soonName {
+  display: inline-block;
+  inline-size: min(12em, 40cqi);
+  block-size: var(--sp-2);
+  border-radius: var(--r-1);
+  background: color-mix(in srgb, var(--hx-ink) 8%, transparent);
+}
+
+/* Cut in a box of its own, which has the direction of its language: also in an Arabic page an English name loses its end, not its beginning. */
+.name > bdi {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.detail {
+  display: flex;
+  column-gap: var(--sp-1);
+  min-inline-size: 0;
+  color: var(--hx-muted);
+  font: var(--t-small);
+  white-space: nowrap;
+}
+
+/* A link in it keeps the whole of its ring: the room for that is inside what is cut. */
+.at,
+.says {
+  overflow: hidden;
+  min-inline-size: 0;
+  margin: calc(-1 * var(--sp-1));
+  padding: var(--sp-1);
+  text-overflow: ellipsis;
+}
+
+.at {
+  flex: none;
+  max-inline-size: 60%;
+}
+
+/* The computer alone has the whole line. (Its box is wider than what holds it by the room for the ring.) */
+.at:only-child {
+  max-inline-size: calc(100% + 2 * var(--sp-1));
+}
+
+/* What stops, and when: two lines of it, the whole in its tip; all of it in a narrow list and under a finger, which has no tip (below). (No
+   room for a ring above and below: a third line would show in it.) */
+.detail[data-whole] .says {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  margin-block: 0;
+  padding-block: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.detail[data-code] {
+  font: var(--t-mono);
+}
+
+.row[data-tone="bad"] .detail {
+  color: var(--hx-danger);
+}
+
+.when {
+  flex: none;
+  color: var(--hx-muted);
+  font: var(--t-small);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* What waits says what it is: in a narrow list its name goes on in a second line. */
+@container list (width < 380px) {
+  .row[data-tone="waits"] .name {
+    white-space: normal;
+  }
+
+  .row[data-tone="waits"] .name > bdi {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .detail[data-whole] .says {
+    display: block;
+  }
+}
+
+/* A wide list has columns: the names in one, what is asked in the next. */
+@container list (width >= 760px) {
+  .main .words {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    column-gap: var(--sp-5);
+  }
+}
+
+.end {
+  flex: none;
+}
+
+/* Later and Restart: the last one stands under those of the other lines. In a narrow list they stand under each other, Restart first. */
+.two {
+  display: flex;
+  gap: var(--sp-1);
+}
+
+@container list (width < 480px) {
+  .two {
+    flex-direction: column-reverse;
+  }
+}
+
+/* Stop lies over the time (below): it takes no room. */
+.end:has(> .stop) {
+  display: contents;
+}
+
+/* The presses of a list have one width, so their edges make a line too. */
+.row[data-need] .end > :is(a, button),
+.two > :is(a, button),
+.waits [data-link-row] a [data-feed-go] {
+  justify-content: center;
+  min-inline-size: 72px;
+}
+
+/* What a press opened under a line: as wide as the list. */
+.row:has(> .below) {
+  flex-wrap: wrap;
+}
+
+.below {
+  flex: 1 0 100%;
+  min-inline-size: 0;
+}
+
+/* Stop comes up where one points or stands with the keys, over the time at the end of the line: nothing moves. Under a finger the line
+   has a menu instead (pieces.tsx TalkLine). */
+.stop {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  display: flex;
+  align-items: center;
+  padding-inline-start: var(--sp-3);
+  background: var(--hx-card);
+  opacity: 0;
+}
+
+.row:hover .stop {
+  opacity: 1;
+}
+
+.row:focus-within .stop {
+  opacity: 1;
+}
+
+/* It stands where the names do. */
+.more {
+  align-self: flex-start;
+  margin-block: var(--sp-1);
+  margin-inline-start: calc(var(--mark) + var(--sp-3) - var(--sp-1) - var(--sp-half));
+}
+
+.none {
+  margin: 0;
+  padding-block: var(--sp-3);
+  border-block-start: var(--bw) solid var(--rule);
+  color: var(--hx-muted);
+  font: var(--t-body);
+}
+
+/* ── The panel: one frame, its parts under each other, a rule between them ── */
+.side {
+  --mark: 20px;
+
+  overflow: hidden;
+  align-self: start;
+  min-inline-size: 0;
+  border: var(--bw) solid var(--hx-panel-line);
+  border-radius: var(--r-card);
+  background: var(--hx-card);
+}
+
+.side[hidden] {
+  display: none;
+}
+
+.side > .sect {
+  padding: 0 var(--sp-4) var(--sp-2);
+}
+
+.side > .sect + .sect {
+  border-block-start: var(--bw) solid var(--hx-panel-line);
+}
+
+.side .head {
+  margin-block-end: var(--sp-1);
+}
+
+.side .head h2 {
+  font-size: var(--fs-body, 14px);
+}
+
+.side .row {
+  min-block-size: 44px;
+  padding-block: var(--sp-1);
+  border-block-start: 0;
+}
+
+.side .tile {
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* ── What the Feed asks: lines like the others, not a frame in the frame ── */
+.waits [data-feed-rows] {
+  border-block-start: var(--bw) solid var(--rule);
+}
+
+.waits [data-feed-rows]:first-child {
+  border-block-start: 0;
+}
+
+/* Stronger than the frame a look draws around link rows, which these parts do without. */
+.now.now.now.now.now .waits [data-link-rows] {
+  display: grid;
+  grid-auto-flow: row;
+  grid-template-rows: none;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: visible; /* a sign may stand over its edge by 2 px */
+  border: 0;
+  background: none;
+  clip-path: none;
+}
+
+.now.now.now.now.now .waits [data-link-rows]::before {
+  display: none;
+}
+
+.now.now.now.now.now .waits [data-link-row] {
+  grid-area: auto;
+  margin: 0;
+  border: 0;
+  background: none;
+}
+
+.now.now.now.now.now .waits [data-link-row] + [data-link-row] {
+  border-block-start: var(--bw) solid var(--rule);
+}
+
+.now.now.now.now.now .waits [data-link-row]::before {
+  display: none;
+}
+
+.now.now.now.now.now .waits [data-link-row] > a {
+  display: grid;
+  grid-template-columns: var(--mark) minmax(0, 1fr) auto;
+  gap: 0 var(--sp-3);
+  align-items: center;
+  align-content: center;
+  box-sizing: border-box;
+  min-block-size: 56px;
+  padding: var(--sp-2) 0;
+}
+
+/* The sign in its square, as in the lines above it. */
+.now.now.now.now.now .waits [data-link-row] > a > svg:first-child {
+  box-sizing: border-box;
+  grid-area: 1 / 1 / span 2 / 1;
+  inline-size: var(--mark);
+  block-size: var(--mark);
+  padding: calc(var(--sp-1) + var(--bw));
+  border-radius: var(--face-radius, var(--r-1));
+  background: var(--hx-fill);
+  box-shadow: inset 0 0 0 var(--bw) var(--hx-line);
+}
+
+/* The whole line is the link and has its press: no arrow beside it. */
+.now.now.now.now.now .waits [data-link-row] > a > svg:last-child,
+.waits [data-link-row] a [data-feed-go] > svg {
+  display: none;
+}
+
+.waits [data-link-row] a > span,
+.waits [data-link-row] a > span > span:last-child:not(:first-child) {
+  display: contents;
+}
+
+.waits [data-link-row] a > span > span:first-child,
+.waits [data-link-row] a bdi {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.waits [data-link-row] a > span > span:first-child {
+  grid-area: 1 / 2;
+  color: var(--hx-title);
+  font: var(--t-body-strong);
+}
+
+.waits [data-link-row] a bdi {
+  grid-area: 2 / 2;
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+.waits [data-link-row] a [data-feed-go] {
+  display: inline-flex;
+  grid-area: 1 / 3 / span 2 / 3;
+  align-items: center;
+  box-sizing: border-box;
+  min-block-size: 24px;
+  padding-inline: var(--sp-2);
+  border-radius: var(--r-1);
+  background: light-dark(var(--hx-card), var(--hx-fill));
+  color: var(--hx-ink);
+  box-shadow: inset 0 0 0 var(--bw) var(--hx-line);
+  font: var(--t-small);
+  font-weight: var(--fw-semibold);
+}
+
+.waits [data-link-row] a:hover [data-feed-go] {
+  background: var(--hx-hover);
+}
+
+@container list (width >= 760px) {
+  .now.now.now.now.now .waits [data-link-row] > a {
+    /* The gaps of the other lines, as tracks: those are a table in a line, this is one grid. */
+    grid-template-columns: var(--mark) var(--sp-3) minmax(0, 2fr) var(--sp-5) minmax(0, 3fr) var(--sp-3) auto;
+    column-gap: 0;
+  }
+
+  .waits [data-link-row] a > span > span:first-child {
+    grid-area: 1 / 3;
+  }
+
+  .waits [data-link-row] a bdi {
+    grid-area: 1 / 5;
+  }
+
+  .waits [data-link-row] a [data-feed-go] {
+    grid-area: 1 / 7;
+  }
+
+  .now.now.now.now.now .waits [data-link-row] > a > svg:first-child {
+    grid-area: 1 / 1;
+  }
+}
+
+@media (hover: none) {
+  .stop {
+    opacity: 1;
+  }
+
+  .side .row {
+    min-block-size: 48px;
+  }
+
+  .detail[data-whole] .says {
+    display: block;
+  }
+
+  /* A finger opens a line anywhere on it; what else can be pressed in it lies above. */
+  .row a.name::after {
+    position: absolute;
+    inset: 0;
+    content: '';
+  }
+
+  .row :is(.end, .detail) :is(a, button) {
+    position: relative;
+    z-index: var(--z-raised);
+  }
+
+  /* The menu of a line is as high as a finger needs and lies over the line's own room: a line with a menu is as high as one without. */
+  .end:has(> [aria-haspopup]) {
+    display: flex;
+  }
+
+  .end [aria-haspopup] {
+    margin-block: calc(-1 * var(--sp-3));
+    margin-inline-end: calc(-1 * var(--sp-3));
+  }
+}
+
+/* ── The page: the desk, and the panel beside it ── */
+.page {
+  --between: var(--sp-4);
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--between);
+  min-inline-size: 0;
+}
+
+.main,
+.board {
+  display: flex;
+  flex-direction: column;
+  gap: var(--between);
+  min-inline-size: 0;
+}
+
+.ask {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  min-inline-size: 0;
+}
+
+.board[hidden] {
+  display: none;
+}
+
+/* The first steps stand beside or under each other by the width of this column (parts/steps.module.css). */
+.first {
+  container: steps / inline-size;
+  min-inline-size: 0;
+}
+
+/* The drawing (Band.tsx): what is in it stands on the upper edge of the box under it. As high as it is drawn, from its beginning on, and where
+   the page is narrower than it, it runs out. Its room is there from the first frame, the file comes into it. */
+.band {
+  direction: ltr; /* a drawing, not words: its beginning is on its left in every language */
+  overflow: hidden;
+  block-size: 176px;
+  margin-block-end: calc(-1 * var(--between));
+  pointer-events: none;
+  mask-image: linear-gradient(to right, var(--hx-ink) calc(100% - 56px), transparent);
+}
+
+.band > img {
+  display: block;
+  max-inline-size: none;
+}
+
+/* One column under the other: a phone, a narrow window. */
+@container content (width < 860px) {
+  .band {
+    display: none;
+  }
+}
+
+/* The box begins and ends where the list under it does. */
+.ask [data-ask-box] > div {
+  --conversation-width: 100cqi;
+
+  margin-inline: calc(-1 * var(--sp-6));
+}
+
+.ask [data-ask-box] [data-composer-lane] > div {
+  padding-block: 0;
+}
+
+/* The examples under it begin where its words do. */
+.ask.ask [data-ask-box] [data-ask-ideas] {
+  --box-out: var(--sp-6);
+
+  inline-size: auto;
+  margin-inline: var(--box-out);
+  padding-inline: var(--sp-2);
+}
+
+/* What is said under the box begins where the box does. (Empty, it is drawn as nothing.) */
+.ask.ask [data-ask-box] > div + :not(:empty) {
+  inline-size: auto;
+  margin-inline: 0;
+  padding-inline: var(--sp-4);
+}
+
+/* A box whose lines are still read. */
+.soon {
+  min-inline-size: 0;
+  padding: var(--sp-3) var(--sp-4);
+  border: var(--bw) solid var(--hx-panel-line);
+  border-radius: var(--r-card);
+  background: var(--hx-card);
+}
+
+/* Where the box for a message will stand, as high and as wide as it. */
+.soonAsk {
+  box-sizing: border-box;
+  min-block-size: 135px;
+}
+
+@container content (width < 540px) {
+  .ask [data-ask-box] > div {
+    margin-inline: calc(-1 * var(--sp-4));
+  }
+
+  .ask.ask [data-ask-box] [data-ask-ideas] {
+    --box-out: var(--sp-4);
+  }
+}
+
+/* Before the first computer nothing can be asked: the first steps lead. */
+.ask:empty,
+.first:empty,
+.main:not(:has(> :not(.ask:empty, .first:empty))),
+.page:not(:has(> .main > :not(.ask:empty, .first:empty))) {
+  display: none;
+}
+
+/* An example helps where nothing is there yet: with something that waits the page has its subject. */
+.main:has(> .board:not([data-calm])) [data-ask-ideas] {
+  display: none;
+}
+
+.board[data-calm] > .waits {
+  display: none;
+}
+
+.calm {
+  margin: 0;
+  color: var(--hx-muted);
+  font: var(--t-body);
+}
+
+@container content (width >= 860px) {
+  .page[data-has] {
+    grid-template-columns: minmax(0, 1.65fr) minmax(320px, 1fr);
+  }
+}
+
+@container content (width >= 1500px) {
+  .page {
+    --between: var(--sp-5);
+  }
+
+  .main .row .top,
+  .waits [data-link-row] a > span > span:first-child {
+    font-size: var(--fs-bubble);
+  }
+}
+
+/* What the Bots' programs have to say (a new version): a line at the foot of the computers. */
+.notices {
+  display: grid;
+  min-inline-size: 0;
+}
+
+.notices:not(:has(*)) {
+  display: none;
+}
+
+.now .notices [data-notice] {
+  padding: var(--sp-2) 0 var(--sp-1);
+  border: 0;
+}
+
+/* ── Before the first computer ── */
+.stack,
+.meanwhile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  min-inline-size: 0;
+}
+
+.fits:empty,
+.meanwhile:empty {
+  display: none;
+}
+
+/* The pictures of its panels stand a little larger than on the steps. */
+.before {
+  --k: 2.8;
+}
+
+@container content (width >= 1000px) {
+  .before {
+    grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
+    gap: var(--sp-6) var(--sp-7);
+    align-items: start;
+  }
+
+  .before > .meanwhile {
+    grid-area: 1 / 2;
+  }
+
+  .before:not(:has(> .meanwhile > *)) > .stack {
+    grid-column: 1 / -1;
+  }
+
+  .before > .fits {
+    grid-area: 2 / 1 / auto / -1;
+  }
+}

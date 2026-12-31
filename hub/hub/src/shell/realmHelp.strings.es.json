@@ -1,0 +1,11 @@
+{
+  "title": "¿Qué es un reino?",
+  "own": "Una vista separada",
+  "ownNote": "Ves solo sus computadoras, Bots y secretos.",
+  "one": "Uno para staging",
+  "oneNote": "Separado de producción.",
+  "share": "Comparte un reino",
+  "shareNote": "La persona tiene acceso a todas sus computadoras, no a tus otros reinos, tu bóveda ni tu billetera.",
+  "more": "Más información",
+  "uncounted": "Computadoras aún sin contar"
+}

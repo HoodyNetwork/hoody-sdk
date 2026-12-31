@@ -106,6 +106,7 @@ describe('attach: what the Agent panel sends with a message', () => {
   it('a text file must be UTF-8 text, not empty, at most 24 KiB', () => {
     expect(A.prepare('1', 'a.bin', new Uint8Array([0x61, 0, 0x62]), url)).toEqual({ ok: false, why: { key: 'ask.attNotText', name: 'a.bin' } });
     expect(A.prepare('1', 'a.txt', new Uint8Array([0xc3, 0x28]), url)).toEqual({ ok: false, why: { key: 'ask.attNotText', name: 'a.txt' } });
+    expect(A.prepare('1', 'plan.pdf', text('%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\n%%EOF'), url)).toEqual({ ok: false, why: { key: 'ask.attNotText', name: 'plan.pdf' } });
     expect(A.prepare('1', 'a.txt', text('  \n '), url)).toEqual({ ok: false, why: { key: 'ask.attEmpty', name: 'a.txt' } });
     expect(A.prepare('1', 'a.log', text('x'.repeat(A.TXT_BYTES + 1)), url)).toEqual({ ok: false, why: { key: 'ask.attTextBig', name: 'a.log', size: A.TXT_BYTES + 1 } });
     const ok = A.prepare('1', 'a.log', text('\uFEFFline one\nline two\n'), url);

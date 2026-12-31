@@ -7,6 +7,9 @@ import { act, renderHook, renderPage, screen, userEvent, waitFor, within } from 
 import { commerce, errorInfo } from '@core';
 import { errorText } from '@kit';
 import { endResume, useResumeLive } from './data';
+import { PAY, lineOf } from './order/order.testing';
+import lostAnswer from '@kit/states/lostAnswer.strings.en.json';
+import order from './order/strings.en.json';
 import page from './page';
 import { freeBadgeStateForTests, resetFreeBadgeForTests } from './parts/FreeBadge.data';
 import strings from './strings.en.json';
@@ -108,6 +111,8 @@ const row = (kind: 'stock' | 'offer') => ({
   featured: false,
   stockLeft: 3,
   deliveryHours: 1,
+  // One drive, said: a row that names none has a box of its own to tick before it can be bought (order/drives.test.tsx).
+  disks: [{ count: 1, gb: 960, type: 'SSD', iface: null, model: null }],
   days: ['30'],
   maps:
     kind === 'offer'
@@ -320,8 +325,14 @@ beforeEach(() => {
 });
 
 /** The one path that sends a kept request again: the drawer's or held view's confirmed resend. */
+/** The resend button stands there while Check again reads, but cannot be pressed until the answer is in. */
+async function pressResend(dialog: HTMLElement) {
+  await waitFor(() => expect(within(dialog).getByRole('button', { name: strings['co.resend'] })).toBeEnabled());
+  await userEvent.click(within(dialog).getByRole('button', { name: strings['co.resend'] }));
+}
+
 async function resendIn(dialog: HTMLElement) {
-  await userEvent.click(await within(dialog).findByRole('button', { name: strings['co.resend'] }));
+  await pressResend(dialog);
   const ask = await screen.findByRole('alertdialog', { name: strings['co.resendTitle'] });
   await userEvent.click(within(ask).getByRole('button', { name: strings['co.resendConfirm'] }));
 }
@@ -343,16 +354,16 @@ const reads = (word: string) =>
 async function openMarket(kind: 'rent' | 'reserve') {
   ({ queryClient: qc } = await renderPage(page, { path: `/billing?checkout=${kind}&item=mkt_sin_m&days=30` }));
   const dialog = await screen.findByRole('dialog');
-  const confirm = await within(dialog).findByRole('button', { name: strings['mkt.confirmCta'] });
+  const confirm = await within(dialog).findByRole('button', { name: PAY.rent });
   return { dialog, confirm };
 }
 
 async function send(dialog: HTMLElement, confirm: HTMLElement) {
   // Confirm is drawn, disabled, before the review: the box comes with the review. While the box is unticked Confirm is
   // the reasoned one (no action); ticking it draws the real Confirm in its place, so the button is read again by name.
-  const box = await within(dialog).findByRole('checkbox', { name: /^I understand/ });
-  await userEvent.click(box);
-  await userEvent.click(confirm.isConnected ? confirm : within(dialog).getByRole('button', { name: strings['mkt.confirmCta'] }));
+  const box = await within(dialog).findByRole<HTMLInputElement>('checkbox', { name: /^I understand/ });
+  if (!box.checked) await userEvent.click(box); // it opens ticked; after a refusal it does not
+  await userEvent.click(confirm.isConnected ? confirm : within(dialog).getByRole('button', { name: PAY.rent }));
 }
 
 describe('rent: an answer that is not known', () => {
@@ -362,7 +373,7 @@ describe('rent: an answer that is not known', () => {
     await push({ state: 'posting', rail: 'rent' });
     await push({ state: 'reconciling', rail: 'rent' });
     await push({ state: 'not-found', rail: 'rent' });
-    expect(await within(dialog).findByText(strings['mkt.notFoundTitle'])).toBeInTheDocument();
+    expect(await within(dialog).findByText(strings['mkt.notFoundMsg'])).toBeInTheDocument();
     expect(within(dialog).queryByText(strings['mkt.failedGeneric'])).toBeNull();
     expect(within(dialog).queryByRole('button', { name: strings['buy.retry'] })).toBeNull();
   });
@@ -373,7 +384,7 @@ describe('rent: an answer that is not known', () => {
     await renderPage(page, { path: '/billing?checkout=rent&item=mkt_sin_m&days=30' });
     const dialog = await screen.findByRole('dialog');
     const check = await within(dialog).findByRole('button', { name: /^check again$/i });
-    expect(within(dialog).queryByRole('button', { name: strings['mkt.confirmCta'] })).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: PAY.rent })).toBeNull();
     await userEvent.click(check);
     await waitFor(() => expect(fx.checkRent).toHaveBeenCalledTimes(1));
     expect(fx.created[0].confirm).not.toHaveBeenCalled();
@@ -522,28 +533,31 @@ describe('after a completed purchase', () => {
     await openMarket('reserve');
     commerce.setMarketResume({ kind: 'offer', id: 'mkt_sin_m' }, '30');
     const { result } = renderHook(() => useResumeLive());
-    await waitFor(() => expect(result.current.data).toEqual({ kind: 'market' }));
+    // With the machine and its days, so "Finish the order" opens that very order again.
+    const note = { kind: 'market', offer: true, item: 'mkt_sin_m', days: 30 };
+    await waitFor(() => expect(result.current.data).toEqual(note));
     // Another purchase that went through leaves this note alone.
     act(() => endResume('reserve', { item: 'another' }));
     await act(() => new Promise<void>((r) => setTimeout(r, 50)));
-    expect(result.current.data).toEqual({ kind: 'market' });
+    expect(result.current.data).toEqual(note);
     act(() => endResume('reserve', { item: 'mkt_sin_m' }));
     await waitFor(() => expect(result.current.data).toBeNull());
   });
 });
 
 describe.each([
-  ['buy', '?checkout=buy&plan=fam-plus', /^Buy Plus/],
-  ['pay', '?checkout=pay&sub=a1b2c3d4e5f60718293a4b02', strings['subs.payConfirm']],
-  ['upgrade', '?checkout=upgrade&sub=a1b2c3d4e5f60718293a4b01&plan=fam-pro', strings['up.confirm']],
+  ['buy', '?checkout=buy&plan=fam-plus', PAY.buy],
+  ['pay', '?checkout=pay&sub=a1b2c3d4e5f60718293a4b02', PAY.pay],
+  ['upgrade', '?checkout=upgrade&sub=a1b2c3d4e5f60718293a4b01&plan=fam-pro', PAY.upgrade],
 ])('%s after CHARGE_EXCEEDS_MAX', (_kind, search, name) => {
   it('reads the quote again, so the next Confirm never re-sends the stale ceiling', async () => {
-    await renderPage(page, { path: `/billing${search}` });
+    await renderPage(page, { state: 'many', path: `/billing${search}` });
     const dialog = await screen.findByRole('dialog');
     await within(dialog).findByRole('button', { name });
     await waitFor(() => expect(fx.att.quote).toHaveBeenCalled());
     const before = fx.att.quote.mock.calls.length;
-    await userEvent.click(within(dialog).getByRole('checkbox', { name: /^I understand/ }));
+    const box = within(dialog).getByRole<HTMLInputElement>('checkbox', { name: /^I understand/ });
+    if (!box.checked) await userEvent.click(box); // a purchase opens ticked, a payment for a server one has does not
     // Read Confirm after the tick: Buy a plan's closed-gate Confirm is a different (action-less) element.
     await userEvent.click(within(dialog).getByRole('button', { name }));
     await waitFor(() => expect(fx.att.confirm).toHaveBeenCalledTimes(1));
@@ -564,7 +578,7 @@ describe.each([
   });
 
   it('a late answer for the replaced attempt shows nothing: the drawer keeps the current attempt price', async () => {
-    await renderPage(page, { path: `/billing${search}` });
+    await renderPage(page, { state: 'many', path: `/billing${search}` });
     await screen.findByRole('dialog');
     await waitFor(() => expect(answers.length).toBe(1));
     await act(async () => { fx.api.again(); });
@@ -577,7 +591,7 @@ describe.each([
   });
 
   it('a price quoted for the replaced attempt never stands for the new one: no review, no Confirm, until its own quote', async () => {
-    await renderPage(page, { path: `/billing${search}` });
+    await renderPage(page, { state: 'many', path: `/billing${search}` });
     await screen.findByRole('dialog');
     await waitFor(() => expect(answers.length).toBe(1));
     await act(async () => { answers[0]!(priced(1000)); });
@@ -593,7 +607,7 @@ describe.each([
   });
 
   it('a send of the replaced attempt that comes back not sent never leaves its price and consent standing for the new one', async () => {
-    await renderPage(page, { path: `/billing${search}` });
+    await renderPage(page, { state: 'many', path: `/billing${search}` });
     await screen.findByRole('dialog');
     await waitFor(() => expect(answers.length).toBe(1));
     await act(async () => { answers[0]!(priced(1000)); });
@@ -623,7 +637,7 @@ describe.each([
   });
 
   it('a send of the replaced attempt that comes back refused never leaves its price for the new one; the new attempt is quoted again', async () => {
-    await renderPage(page, { path: `/billing${search}` });
+    await renderPage(page, { state: 'many', path: `/billing${search}` });
     await screen.findByRole('dialog');
     await waitFor(() => expect(answers.length).toBe(1));
     await act(async () => { answers[0]!(priced(1000)); });
@@ -659,7 +673,7 @@ describe.each([
     const fails: Array<(e: unknown) => void> = [];
     let n = 0;
     fx.quoteNext = () => new Promise((res, rej) => { n += 1; if (n === 2) fails.push(rej); else answers.push(res); });
-    await renderPage(page, { path: `/billing${search}` });
+    await renderPage(page, { state: 'many', path: `/billing${search}` });
     await screen.findByRole('dialog');
     await waitFor(() => expect(answers.length).toBe(1));
     await act(async () => { answers[0]!(priced(1000)); });
@@ -694,7 +708,7 @@ describe.each([
   ['upgrade', '?checkout=upgrade&sub=a1b2c3d4e5f60718293a4b01&plan=fam-pro'],
 ])('%s: Confirm sends only what the review shows', (_kind, search) => {
   it('a ceiling moved by a quote the review does not show yet: nothing sent', async () => {
-    await renderPage(page, { path: `/billing${search}` });
+    await renderPage(page, { state: 'many', path: `/billing${search}` });
     await screen.findByRole('dialog');
     await waitFor(() => expect(fx.api.state.quote?.chargeCents).toBe(1200));
     await act(async () => { fx.api.setConsent(true); });
@@ -707,7 +721,7 @@ describe.each([
   });
 
   it('a ceiling moved past the shown price, then the quote fails: nothing sent, the price error with its Retry', async () => {
-    await renderPage(page, { path: `/billing${search}` });
+    await renderPage(page, { state: 'many', path: `/billing${search}` });
     const dialog = await screen.findByRole('dialog');
     await waitFor(() => expect(fx.api.state.quote?.chargeCents).toBe(1200));
     await act(async () => { fx.api.setConsent(true); });
@@ -722,7 +736,7 @@ describe.each([
 
   it('a re-quote that lands while a second Confirm is out, then not sent: the new price with fresh consent, never a dead Confirm', async () => {
     const answers: Array<(v: unknown) => void> = [];
-    await renderPage(page, { path: `/billing${search}` });
+    await renderPage(page, { state: 'many', path: `/billing${search}` });
     await screen.findByRole('dialog');
     await waitFor(() => expect(fx.api.state.quote?.chargeCents).toBe(1200));
     const att = fx.att;
@@ -751,7 +765,7 @@ describe.each([
   });
 
   it('a replaced send that comes back not sent while the new attempt holds a kept request: its unknown outcome, never a review that resends it', async () => {
-    await renderPage(page, { path: `/billing${search}` });
+    await renderPage(page, { state: 'many', path: `/billing${search}` });
     await screen.findByRole('dialog');
     await waitFor(() => expect(fx.api.state.quote?.chargeCents).toBe(1200));
     const first = fx.att;
@@ -780,7 +794,7 @@ describe.each([
   ['upgrade', '?checkout=upgrade&sub=a1b2c3d4e5f60718293a4b01&plan=fam-pro'],
 ])('%s: a replaced attempt after its send', (_kind, search) => {
   it('a definite refusal drops the kept request the new attempt adopted: a fresh review, never "may have gone through"', async () => {
-    await renderPage(page, { path: `/billing${search}` });
+    await renderPage(page, { state: 'many', path: `/billing${search}` });
     await screen.findByRole('dialog');
     await waitFor(() => expect(fx.api.state.quote?.chargeCents).toBe(1200));
     const first = fx.att;
@@ -809,7 +823,7 @@ describe.each([
   });
 
   it('a definite refusal while the new attempt holds another request (another tab\'s, since dropped): its unknown outcome, no fresh review', async () => {
-    await renderPage(page, { path: `/billing${search}` });
+    await renderPage(page, { state: 'many', path: `/billing${search}` });
     await screen.findByRole('dialog');
     await waitFor(() => expect(fx.api.state.quote?.chargeCents).toBe(1200));
     const first = fx.att;
@@ -838,7 +852,7 @@ describe.each([
   });
 
   it('a Confirm between the replacement and the next render sends nothing on the earlier consent', async () => {
-    await renderPage(page, { path: `/billing${search}` });
+    await renderPage(page, { state: 'many', path: `/billing${search}` });
     await screen.findByRole('dialog');
     await waitFor(() => expect(fx.api.state.quote?.chargeCents).toBe(1200));
     await act(async () => { fx.api.setConsent(true); });
@@ -860,7 +874,7 @@ describe.each([
   ['upgrade', '?checkout=upgrade&sub=a1b2c3d4e5f60718293a4b01&plan=fam-pro'],
 ])('%s: the words follow the key this send really used', (_kind, search) => {
   it('a refusal, a same-price re-quote, a send replaced while out and refused: a fresh review, never "may have gone through"', async () => {
-    await renderPage(page, { path: `/billing${search}` });
+    await renderPage(page, { state: 'many', path: `/billing${search}` });
     await screen.findByRole('dialog');
     await waitFor(() => expect(fx.api.state.quote?.chargeCents).toBe(1200));
     const first = fx.att;
@@ -887,7 +901,7 @@ describe.each([
 
   it('a kept request adopted from the store: Confirm still shows its unknown outcome and sends nothing', async () => {
     fx.attPending = true;
-    await renderPage(page, { path: `/billing${search}` });
+    await renderPage(page, { state: 'many', path: `/billing${search}` });
     await screen.findByRole('dialog');
     await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
     await act(async () => { fx.api.setConsent(true); fx.api.confirm(); });
@@ -898,7 +912,7 @@ describe.each([
 
 describe('upgrade replaced by an upgrade to another plan while its send is out', () => {
   it('Check again reads the kept upgrade the unknown outcome belongs to, by its own plan', async () => {
-    await renderPage(page, { path: '/billing?checkout=upgrade&sub=a1b2c3d4e5f60718293a4b01&plan=fam-pro' });
+    await renderPage(page, { state: 'many', path: '/billing?checkout=upgrade&sub=a1b2c3d4e5f60718293a4b01&plan=fam-pro' });
     await screen.findByRole('dialog');
     await waitFor(() => expect(fx.api.state.quote?.chargeCents).toBe(1200));
     const first = fx.att;
@@ -931,7 +945,7 @@ describe('buying a plan: "Send the same request again" comes after every Check a
     await renderPage(page, { path: '/billing?checkout=buy&plan=fam-plus' });
     const dialog = await screen.findByRole('dialog');
     await waitFor(() => expect(fx.att.quote).toHaveBeenCalled());
-    await within(dialog).findByRole('button', { name: /^Buy Plus/ });
+    await within(dialog).findByRole('button', { name: PAY.buy });
     // The send stores its request, then its answer is lost.
     const lost = async () => { fx.attPending = true; return { ok: false, reason: 'unknown' }; };
     for (const a of fx.atts) a.confirm.mockImplementation(lost);
@@ -953,12 +967,12 @@ describe('buying a plan: "Send the same request again" comes after every Check a
 });
 
 describe.each([
-  ['buy', '?checkout=buy&plan=fam-plus', /^Buy Plus/],
-  ['pay', '?checkout=pay&sub=a1b2c3d4e5f60718293a4b02', strings['subs.payConfirm']],
-  ['upgrade', '?checkout=upgrade&sub=a1b2c3d4e5f60718293a4b01&plan=fam-pro', strings['up.confirm']],
+  ['buy', '?checkout=buy&plan=fam-plus', PAY.buy],
+  ['pay', '?checkout=pay&sub=a1b2c3d4e5f60718293a4b02', PAY.pay],
+  ['upgrade', '?checkout=upgrade&sub=a1b2c3d4e5f60718293a4b01&plan=fam-pro', PAY.upgrade],
 ])('%s: a Confirm kept across a replaced attempt', (_kind, search, name) => {
   it('sends nothing through the earlier attempt and leaves no posting; the newest Confirm sends once', async () => {
-    await renderPage(page, { path: `/billing${search}` });
+    await renderPage(page, { state: 'many', path: `/billing${search}` });
     const dialog = await screen.findByRole('dialog');
     await within(dialog).findByRole('button', { name });
     await waitFor(() => expect(fx.att.quote).toHaveBeenCalled());
@@ -981,7 +995,7 @@ describe.each([
   });
 
   it('a Confirm kept from the review, consent given, called after the drawer is gone: nothing sent', async () => {
-    const r = await renderPage(page, { path: `/billing${search}` });
+    const r = await renderPage(page, { state: 'many', path: `/billing${search}` });
     const dialog = await screen.findByRole('dialog');
     await within(dialog).findByRole('button', { name });
     await waitFor(() => expect(fx.att.quote).toHaveBeenCalled());
@@ -999,12 +1013,12 @@ describe.each([
 describe('upgrade held behind another plan\'s unresolved upgrade', () => {
   it('says nothing was sent and why; no "may have gone through", no Check again', async () => {
     fx.attConfirm = { ok: false, reason: 'heldUpgrade', notSent: true };
-    await renderPage(page, { path: '/billing?checkout=upgrade&sub=a1b2c3d4e5f60718293a4b01&plan=fam-pro' });
+    await renderPage(page, { state: 'many', path: '/billing?checkout=upgrade&sub=a1b2c3d4e5f60718293a4b01&plan=fam-pro' });
     const dialog = await screen.findByRole('dialog');
-    const name = strings['up.confirm'];
+    const name = PAY.upgrade;
     await within(dialog).findByRole('button', { name });
     await waitFor(() => expect(fx.att.quote).toHaveBeenCalled());
-    await userEvent.click(within(dialog).getByRole('checkbox', { name: /^I understand/ }));
+    expect(within(dialog).getByRole('checkbox', { name: /^I understand/ })).toBeChecked();
     await userEvent.click(within(dialog).getByRole('button', { name }));
     await within(dialog).findByText(strings['up.heldOther']);
     expect(fx.api.state.phase).toBe('review');
@@ -1095,6 +1109,90 @@ describe('Rent again anyway', () => {
     expect(pm.confirm).not.toHaveBeenCalled();
   });
 
+  it('a second rent that is refused leaves the first one open: "may have gone through" with Check again, never "nothing was charged"', async () => {
+    held();
+    const dialog = await notConfirmed();
+    await userEvent.click(within(dialog).getByRole('button', { name: strings['mkt.rentAgain'] }));
+    await userEvent.click(await screen.findByRole('button', { name: strings['mkt.rentAgainConfirm'] }));
+    await push({ state: 'posting' });
+    // The refusal ends the second attempt's hold only: the first one's stays in core's list.
+    await push({ state: 'failed', failure: { code: 'FORBIDDEN', status: 403 } });
+    expect(await within(dialog).findByText(strings['mkt.rentAgainRefused'])).toBeInTheDocument();
+    expect(within(dialog).getByText(strings['mkt.indeterminateRent'])).toBeInTheDocument();
+    expect(await within(dialog).findByRole('button', { name: /^check again$/i })).toBeInTheDocument();
+    expect(within(dialog).queryByText(strings['co.failedTitle'])).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: strings['action.tryAgain'] })).toBeNull();
+    // Another one is offered only after a new look.
+    expect(within(dialog).queryByRole('button', { name: strings['mkt.rentAgain'] })).toBeNull();
+  });
+
+  it.each(['storageFailed', 'noLocks'])('a second rent that could not be sent (%s) leaves the first one open too', async (notice) => {
+    held();
+    const dialog = await notConfirmed();
+    await userEvent.click(within(dialog).getByRole('button', { name: strings['mkt.rentAgain'] }));
+    await userEvent.click(await screen.findByRole('button', { name: strings['mkt.rentAgainConfirm'] }));
+    await push({ state: 'posting' });
+    await push({ state: 'idle', notice });
+    expect(await within(dialog).findByRole('button', { name: /^check again$/i })).toBeInTheDocument();
+    expect(within(dialog).getByText(strings['mkt.indeterminateRent'])).toBeInTheDocument();
+    expect(within(dialog).queryByText(strings['buy.storeErr'])).toBeNull();
+    // Why it was not sent.
+    expect(within(dialog).getByText(strings[notice === 'noLocks' ? 'noLocks' : 'mkt.rentAgainUnsaved'])).toBeInTheDocument();
+  });
+
+  it('a second rent refused because the wallet does not cover it says so, and the first one stays open', async () => {
+    held();
+    const dialog = await notConfirmed();
+    await userEvent.click(within(dialog).getByRole('button', { name: strings['mkt.rentAgain'] }));
+    await userEvent.click(await screen.findByRole('button', { name: strings['mkt.rentAgainConfirm'] }));
+    await push({ state: 'posting' });
+    await push({ state: 'failed', failure: { code: 'INSUFFICIENT_BALANCE', requiredCents: 1000, availableCents: 500 } });
+    expect(await within(dialog).findByText(strings['mkt.rentAgainShort'])).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: /^check again$/i })).toBeInTheDocument();
+  });
+
+  it('a second rent refused for a new price says so, and the old price is not offered again', async () => {
+    held();
+    const dialog = await notConfirmed();
+    await userEvent.click(within(dialog).getByRole('button', { name: strings['mkt.rentAgain'] }));
+    await userEvent.click(await screen.findByRole('button', { name: strings['mkt.rentAgainConfirm'] }));
+    await push({ state: 'posting' });
+    await push({ state: 'failed', failure: { code: 'CHARGE_EXCEEDS_MAX', requote: true, requoteCents: 1250, requoteRentalCents: 1250, requoteFeeCents: 0 } });
+    expect(await within(dialog).findByText(strings['mkt.rentAgainPrice'])).toBeInTheDocument();
+    // The next one, whenever it comes, carries the new price.
+    await waitFor(() => expect(fx.opts.requote).toEqual({ days: '30', totalCents: 1250 }));
+    await userEvent.click(await within(dialog).findByRole('button', { name: /^check again$/i }));
+    await within(dialog).findByText(strings['co.stillUnknown']);
+    expect(within(dialog).queryByRole('button', { name: strings['mkt.rentAgain'] })).toBeNull();
+  });
+
+  it('is not offered once Check again saw this server rented by the account', async () => {
+    held();
+    fx.checkRent.mockResolvedValue('active');
+    await renderPage(page, { path: '/billing?checkout=rent&item=mkt_sin_m&days=30' });
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.click(await within(dialog).findByRole('button', { name: /^check again$/i }));
+    await within(dialog).findByText(strings['co.checkRented']);
+    expect(within(dialog).queryByRole('button', { name: strings['mkt.rentAgain'] })).toBeNull();
+    await act(async () => { fx.api.rentAgain(); });
+    expect(fx.pm.confirm).not.toHaveBeenCalled();
+  });
+
+  it('the question is no step of the browser: the address never names it', async () => {
+    held();
+    const { router } = await renderPage(page, { path: '/billing?checkout=rent&item=mkt_sin_m&days=30&win=rent-again' });
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.click(await within(dialog).findByRole('button', { name: /^check again$/i }));
+    await within(dialog).findByText(strings['co.stillUnknown']);
+    // An address that asks for it brings nothing up; only the press does, and it adds no step.
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    const before = router.history.length;
+    await userEvent.click(within(dialog).getByRole('button', { name: strings['mkt.rentAgain'] }));
+    await screen.findByRole('alertdialog');
+    expect(router.history.length).toBe(before);
+    expect(fx.pm.confirm).not.toHaveBeenCalled();
+  });
+
   it('cancelling the question sends nothing', async () => {
     held();
     const dialog = await notConfirmed();
@@ -1144,7 +1242,7 @@ describe('a refused rent or reserve', () => {
     const { dialog, confirm } = await openMarket('reserve');
     await send(dialog, confirm);
     await push({ state: 'idle', notice: 'storageFailed' });
-    await waitFor(() => expect(within(dialog).getByRole('button', { name: strings['mkt.confirmCta'] })).toBeEnabled());
+    await waitFor(() => expect(within(dialog).getByRole('button', { name: PAY.rent })).toBeEnabled());
     expect(dialog.querySelector('[aria-busy="true"]')).toBeNull();
   });
 });
@@ -1164,7 +1262,7 @@ describe('a market item that is no longer listed', () => {
   it('says an earlier purchase of it is unconfirmed, instead of a plain "gone"', async () => {
     fx.rentMarks = [{ server_id: 'gone_id', name: 'Old', days: '30', at: 1, dismissed: false }];
     await renderPage(page, { path: '/billing?checkout=rent&item=gone_id&days=30' });
-    expect(await screen.findByText(strings['mkt.goneHeldTitle'])).toBeInTheDocument();
+    expect(await screen.findByText(strings['mkt.goneHeldBody'])).toBeInTheDocument();
   });
 });
 
@@ -1193,7 +1291,7 @@ describe('a rent whose dialog was disposed while the POST was still out', () => 
     await renderPage(page, { path: '/billing?checkout=rent&item=mkt_sin_m&days=30' });
     const dialog = await screen.findByRole('dialog');
     await within(dialog).findByRole('button', { name: /^check again$/i });
-    expect(within(dialog).queryByRole('button', { name: strings['mkt.confirmCta'] })).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: PAY.rent })).toBeNull();
   });
 });
 
@@ -1214,7 +1312,7 @@ describe('Continue on a top-up the machine refuses while one is held', () => {
     const dialog = await screen.findByRole('dialog');
     // The restore has not reached the snapshot the form reads yet, so Continue is offered; the machine refuses it.
     await userEvent.click(await within(dialog).findByRole('button', { name: strings['top.go'] }));
-    expect(await within(dialog).findByText(strings['top.unknownTitle'])).toBeInTheDocument();
+    expect(await within(dialog).findByText(lostAnswer.title)).toBeInTheDocument();
     expect(within(dialog).queryByText(strings.accountChanged)).toBeNull();
     expect(within(dialog).queryByText(strings['top.failed'])).toBeNull();
   });
@@ -1228,9 +1326,9 @@ describe('Check again on a held top-up that core answers with a non-answer', () 
     await renderPage(page, { path: '/billing?sheet=funds' });
     const dialog = await screen.findByRole('dialog');
     await userEvent.click(await within(dialog).findByRole('button', { name: strings['top.go'] }));
-    await within(dialog).findByText(strings['top.unknownTitle']);
+    await within(dialog).findByText(lostAnswer.title);
     await userEvent.click(await within(dialog).findByRole('button', { name: strings['buy.checkAgain'] }));
-    await waitFor(() => expect(within(dialog).getByText(strings['top.unknownTitle'])).toBeInTheDocument());
+    await waitFor(() => expect(within(dialog).getByText(lostAnswer.title)).toBeInTheDocument());
     expect(within(dialog).queryByText(strings.accountChanged)).toBeNull();
   });
 });
@@ -1241,7 +1339,7 @@ describe('Continue while a send of the same top-up is already in flight', () => 
     await renderPage(page, { path: '/billing?sheet=funds' });
     const dialog = await screen.findByRole('dialog');
     await userEvent.click(await within(dialog).findByRole('button', { name: strings['top.go'] }));
-    expect(await within(dialog).findByText(strings['top.unknownTitle'])).toBeInTheDocument();
+    expect(await within(dialog).findByText(lostAnswer.title)).toBeInTheDocument();
     expect(within(dialog).queryByText(strings.accountChanged)).toBeNull();
   });
 });
@@ -1329,7 +1427,7 @@ describe('a held purchase whose listing left the market: what Check again found'
     const dialog = await openGone('rent');
     expect(await within(dialog).findByText(strings['co.checkRented'])).toBeInTheDocument();
     expect(within(dialog).getByText(strings['mkt.goneStillBody'])).toBeInTheDocument();
-    expect(within(dialog).queryByText(strings['mkt.rentedTitle'])).toBeNull();
+    expect(within(dialog).queryByRole('list', { name: order['done.steps'] })).toBeNull();
     expect(within(dialog).queryByText(strings['mkt.listingGone'])).toBeNull();
   });
 
@@ -1358,6 +1456,7 @@ describe('a held purchase whose listing left the market: what Check again found'
     };
     const dialog = await openGone('reserve');
     await resendIn(dialog);
+    // The held view keeps its own words: it has no listing, so no order window and no steps.
     expect(await within(dialog).findByText(strings['mkt.reservedTitle'])).toBeInTheDocument();
     expect(fx.created[0].retry).toHaveBeenCalled();
     expect(fx.opts.recover.offer_id).toBe('gone_id');
@@ -1385,29 +1484,33 @@ describe('a held purchase whose listing left the market: what Check again found'
     }
   });
 
-  it('a reservation resend confirmed without locks says why; with locks back Check again keeps it, a later resend refused for another reason replaces it', async () => {
+  it('a reservation resend confirmed without locks sends nothing and says why; with locks back it is offered again and goes out once', async () => {
     fx.marketPend = [{ user_id: 'u1', offer_id: 'gone_id', days: '30', ceiling: 1000, key: 'k'.repeat(20), at: 1, name: 'Old offer' }];
     fx.onRetry = () => false;
     const was = Object.getOwnPropertyDescriptor(navigator, 'locks');
     try {
       const dialog = await openGone('reserve');
-      await userEvent.click(await within(dialog).findByRole('button', { name: strings['co.resend'] }));
+      await pressResend(dialog);
       const ask = await screen.findByRole('alertdialog', { name: strings['co.resendTitle'] });
       // The locks go between drawing the resend and its confirm: nothing is sent, and the view says why.
       Object.defineProperty(navigator, 'locks', { configurable: true, value: undefined });
       await userEvent.click(within(ask).getByRole('button', { name: strings['co.resendConfirm'] }));
-      expect(await within(dialog).findByText(strings.noLocks)).toBeInTheDocument();
+      await waitFor(() => expect(dialog).toHaveTextContent(strings['mkt.reserveNoLocks']));
+      expect(within(dialog).queryByRole('button', { name: strings['co.resend'] })).toBeNull();
       const retried = () => fx.created.filter((c: { retry: { mock: { calls: unknown[] } } }) => c.retry.mock.calls.length > 0).length;
       expect(retried()).toBe(0);
       if (was) Object.defineProperty(navigator, 'locks', was);
-      // Check again only reads: the explanation stays with the attempt.
+      // Check again only reads. With locks back the resend is offered again, and the browser's limit is no longer said.
       await userEvent.click(within(dialog).getByRole('button', { name: strings['buy.checkAgain'] }));
       await waitFor(() => expect(within(dialog).getByRole('button', { name: strings['buy.checkAgain'] })).toBeEnabled());
-      expect(within(dialog).getByText(strings.noLocks)).toBeInTheDocument();
-      // A resend's own answer replaces the explanation (here the machine refuses it for another reason).
+      expect(retried()).toBe(0);
+      await waitFor(() => expect(dialog).not.toHaveTextContent(strings['mkt.reserveNoLocks']));
+      // The question that was open when the locks went does not come back by itself: it takes a new press.
+      expect(screen.queryByRole('alertdialog')).toBeNull();
+      // A confirmed resend goes to the machine once (here it refuses it for another reason).
       await resendIn(dialog);
       await waitFor(() => expect(retried()).toBe(1));
-      await waitFor(() => expect(within(dialog).queryByText(strings.noLocks)).toBeNull());
+      expect(within(dialog).queryByText(strings.noLocks)).toBeNull();
       expect(within(dialog).getByText(strings['mkt.goneStillBody'])).toBeInTheDocument();
     } finally {
       if (was) Object.defineProperty(navigator, 'locks', was);
@@ -1420,16 +1523,16 @@ describe('a held purchase whose listing left the market: what Check again found'
     const was = Object.getOwnPropertyDescriptor(navigator, 'locks');
     try {
       const dialog = await openGone('reserve');
-      await userEvent.click(await within(dialog).findByRole('button', { name: strings['co.resend'] }));
+      await pressResend(dialog);
       const ask = await screen.findByRole('alertdialog', { name: strings['co.resendTitle'] });
       Object.defineProperty(navigator, 'locks', { configurable: true, value: undefined });
       await userEvent.click(within(ask).getByRole('button', { name: strings['co.resendConfirm'] }));
-      expect(await within(dialog).findByText(strings.noLocks)).toBeInTheDocument();
+      await waitFor(() => expect(dialog).toHaveTextContent(strings['mkt.reserveNoLocks']));
       if (was) Object.defineProperty(navigator, 'locks', was);
-      // Check again (a read) draws the view again with locks back: the reason stays, and the resend is offered.
+      // Check again (a read) draws the view again with locks back: the resend is offered, the browser's limit no longer said.
       await userEvent.click(within(dialog).getByRole('button', { name: strings['buy.checkAgain'] }));
       await waitFor(() => expect(within(dialog).getByRole('button', { name: strings['buy.checkAgain'] })).toBeEnabled());
-      expect(within(dialog).getByText(strings.noLocks)).toBeInTheDocument();
+      await waitFor(() => expect(dialog).not.toHaveTextContent(strings['mkt.reserveNoLocks']));
       // With locks back the resend leaves: the machine posts it, and its answer is lost (unknown).
       let sent = 0;
       fx.onRetry = (opts) => {
@@ -1533,7 +1636,7 @@ describe('a held purchase whose listing left the market: what Check again found'
   it('a reservation whose kept request changed after the dialog opened: nothing sent, and it says so', async () => {
     fx.marketPend = keptRes();
     const dialog = await openGone('reserve');
-    await userEvent.click(await within(dialog).findByRole('button', { name: strings['co.resend'] }));
+    await pressResend(dialog);
     const ask = await screen.findByRole('alertdialog', { name: strings['co.resendTitle'] });
     // Another tab replaced the kept request (a new ceiling) before the confirm.
     fx.marketPend = [{ ...keptRes()[0], ceiling: 1500 }];
@@ -1826,7 +1929,8 @@ describe('an admission refused because an earlier reserve is unresolved', () => 
     await userEvent.click(await within(dialog).findByRole('button', { name: /^check again$/i }));
     await waitFor(() => expect(fx.checkReserve).toHaveBeenCalledTimes(1));
     expect(await within(dialog).findByRole('button', { name: /^check again$/i })).toBeEnabled();
-    expect(within(dialog).getByText(strings['mkt.indeterminateReserve'])).toBeInTheDocument();
+    // What the check found has taken the place of what was sent.
+    expect(await within(dialog).findByText(strings['co.stillUnknown'])).toBeInTheDocument();
     expect(within(dialog).queryByText(strings.notSent)).toBeNull();
     expect(within(dialog).queryByRole('button', { name: strings['co.resend'] })).toBeNull();
   });
@@ -1943,7 +2047,7 @@ describe('a reserve this tab remembers as unresolved, whose key may be gone', ()
     await renderPage(page, { path: '/billing?checkout=reserve&item=mkt_sin_m&days=30' });
     const dialog = await screen.findByRole('dialog');
     const check = await within(dialog).findByRole('button', { name: /^check again$/i });
-    expect(within(dialog).queryByRole('button', { name: strings['mkt.confirmCta'] })).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: PAY.rent })).toBeNull();
     expect(within(dialog).queryByRole('checkbox')).toBeNull();
     expect(within(dialog).queryByText(strings.notSent)).toBeNull();
     await userEvent.click(check);
@@ -2073,7 +2177,7 @@ describe('a reserve this tab remembers as unresolved, whose key may be gone', ()
     expect(fx.forgetUnknown).not.toHaveBeenCalled();
     expect(fx.reserveUnknown).toEqual({ since: 1_700_000_000_000, days: '7' });
     expect(within(dialog).queryByRole('checkbox')).toBeNull();
-    expect(within(dialog).queryByRole('button', { name: strings['mkt.confirmCta'] })).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: PAY.rent })).toBeNull();
     expect(fx.created.reduce((n: number, m: any) => n + m.confirm.mock.calls.length, 0)).toBe(0);
   });
   // MONEY: with no kept key, Start a new purchase forgets only the remembered reserve the drawer showed when the dialog
@@ -2111,7 +2215,7 @@ describe('a reserve this tab remembers as unresolved, whose key may be gone', ()
     expect(fx.reserveOther).toEqual({ since: 1_600_000_000_000, days: '7' });
     const check = await within(dialog).findByRole('button', { name: /^check again$/i });
     expect(within(dialog).queryByRole('checkbox')).toBeNull();
-    expect(within(dialog).queryByRole('button', { name: strings['mkt.confirmCta'] })).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: PAY.rent })).toBeNull();
     await userEvent.click(check);
     await waitFor(() => expect(fx.checkReserve).toHaveBeenCalledTimes(1));
     expect(fx.checkReserve.mock.calls[0]![2]).toEqual({ days: '7', since: 1_600_000_000_000, owner: 'u1' });
@@ -2247,7 +2351,7 @@ describe('the confirmed resend refused noLocks: Check again only reads', () => {
     await renderPage(page, { path: '/billing?checkout=buy&plan=zz-rotated' });
     const dialog = await screen.findByRole('dialog');
     await userEvent.click(await within(dialog).findByRole('button', { name: strings['buy.checkAgain'] }));
-    await userEvent.click(await within(dialog).findByRole('button', { name: strings['co.resend'] }));
+    await pressResend(dialog);
     const ask = await screen.findByRole('alertdialog', { name: strings['co.resendTitle'] });
     fx.attPending = false;
     await userEvent.click(within(ask).getByRole('button', { name: strings['co.resendConfirm'] }));
@@ -2272,8 +2376,6 @@ describe('the confirmed resend refused noLocks: Check again only reads', () => {
 // drops the held entry: the next Check again keeps the explanation (it belongs to the attempt, not the held list).
 describe('noLocks when the kept key disappears', () => {
   const held = { kind: 'buy', user_id: 'u1', key: 'k'.repeat(20), plan_id: 'zz-rotated', family_id: 'fam-zz', title: 'Old plan', at: 1 };
-  // The body paragraph (EmptyState's <p>), found from its first sentence.
-  const bodyP = (dialog: HTMLElement) => within(dialog).getByText(strings['mkt.goneStillBody']).closest('p');
   it('a key dropped before Check again, without Web Locks: nothing sent, still not confirmed, and says why', async () => {
     const was = Object.getOwnPropertyDescriptor(navigator, 'locks');
     try {
@@ -2286,9 +2388,6 @@ describe('noLocks when the kept key disappears', () => {
       expect(await within(dialog).findByText(strings.noLocks)).toBeInTheDocument();
       expect(within(dialog).getByText(strings['mkt.goneStillBody'])).toBeInTheDocument();
       expect(fx.att.confirm).not.toHaveBeenCalled();
-      // One paragraph, no <p> inside it.
-      expect(bodyP(dialog)).not.toBeNull();
-      expect(bodyP(dialog)?.querySelector('p')).toBeNull();
     } finally {
       if (was) Object.defineProperty(navigator, 'locks', was);
     }
@@ -2421,7 +2520,7 @@ describe('a suspension that meets an unresolved rent or reserve', () => {
     return dialog;
   }
   const nothingSends = (dialog: HTMLElement) => {
-    for (const name of [strings['mkt.confirmCta'], strings['action.tryAgain'], strings['mkt.recoverNew'], strings['mkt.rentAgain'], strings['co.resend']])
+    for (const name of [PAY.rent,strings['action.tryAgain'], strings['mkt.recoverNew'], strings['mkt.rentAgain'], strings['co.resend']])
       expect(within(dialog).queryByRole('button', { name })).toBeNull();
     expect(fx.pm.retry).not.toHaveBeenCalled();
     expect(fx.pm.retryRent).not.toHaveBeenCalled();
@@ -2445,7 +2544,8 @@ describe('a suspension that meets an unresolved rent or reserve', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: /^check again$/i }));
     await waitFor(() => expect(fx.pm.refresh).toHaveBeenCalledTimes(1));
     expect(await within(dialog).findByText(strings['mkt.suspended'])).toBeInTheDocument();
-    keepsOutcome(dialog, strings['mkt.indeterminateReserve']);
+    await within(dialog).findByText(strings['co.stillUnknown']);
+    keepsOutcome(dialog, strings['co.stillUnknown']);
     nothingSends(dialog);
   });
 
@@ -2463,7 +2563,7 @@ describe('a suspension that meets an unresolved rent or reserve', () => {
     await push({ state: 'posting', rail: 'rent' });
     await push({ state: 'reconciling', rail: 'rent', banned: true });
     await push({ state: 'not-found', rail: 'rent', banned: true });
-    expect(await within(dialog).findByText(strings['mkt.notFoundTitle'])).toBeInTheDocument();
+    expect(await within(dialog).findByText(strings['mkt.notFoundMsg'])).toBeInTheDocument();
     keepsOutcome(dialog, strings['mkt.notFoundMsg']);
     nothingSends(dialog);
   });
@@ -2518,7 +2618,7 @@ describe('a suspension that meets an unresolved rent or reserve', () => {
       expect(c).toBeEnabled();
       expect(c).not.toHaveAttribute('aria-disabled', 'true');
     }
-    expect(within(dialog).queryByRole('button', { name: strings['mkt.confirmCta'] })).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: PAY.rent })).toBeNull();
     expect(within(dialog).queryByRole('button', { name: strings['action.tryAgain'] })).toBeNull();
     expect(fx.created.reduce((n: number, pm: any) => n + pm.confirm.mock.calls.length, 0)).toBe(1);
   });
@@ -2538,7 +2638,7 @@ describe('a suspension that meets an unresolved rent or reserve', () => {
     const { dialog } = await openMarket('reserve');
     await push({ state: 'idle', banned: true });
     expect(await within(dialog).findByText(strings['band.suspendedBody'])).toBeInTheDocument();
-    expect(within(dialog).queryByRole('button', { name: strings['mkt.confirmCta'] })).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: PAY.rent })).toBeNull();
   });
 
   it('once suspended, a later answer without the ban never brings a send control back in this drawer', async () => {
@@ -2577,7 +2677,7 @@ describe('an admission refused under the lock after the confirm', () => {
     expect(await within(dialog).findByRole('button', { name: /^check again$/i })).toBeInTheDocument();
     expect(within(dialog).getByText(strings['mkt.indeterminateRent'])).toBeInTheDocument();
     expect(within(dialog).queryByText(strings.notSent)).toBeNull();
-    expect(within(dialog).queryByRole('button', { name: strings['mkt.confirmCta'] })).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: PAY.rent })).toBeNull();
     // The warned Rent again anyway is not offered from here before a Check again (as on the early check).
     expect(within(dialog).queryByRole('button', { name: strings['mkt.rentAgain'] })).toBeNull();
     unlocked(dialog);
@@ -2607,11 +2707,11 @@ describe('an admission refused under the lock after the confirm', () => {
     expect(confirms()).toBe(1);
     // After a Check again that still cannot tell, the existing warned Rent again anyway is the
     // one way to a second rent. It sends nothing until its own confirm, whose text says plainly that the first rent may
-    // still go through and this can charge twice.
+    // still go through, and that the same server is never charged a second time while that rent runs.
     await userEvent.click(await within(dialog).findByRole('button', { name: strings['mkt.rentAgain'] }));
     expect(await screen.findByText(strings['mkt.rentAgainBody'])).toBeInTheDocument();
     expect(strings['mkt.rentAgainBody']).toMatch(/may still go through/);
-    expect(strings['mkt.rentAgainBody']).toMatch(/charged twice/);
+    expect(strings['mkt.rentAgainBody']).toMatch(/nothing new is charged/);
     expect(confirms()).toBe(1);
     expect(screen.getByRole('button', { name: strings['mkt.rentAgainConfirm'] })).toBeInTheDocument();
   });
@@ -2649,7 +2749,7 @@ describe('an admission refused under the lock after the confirm', () => {
     expect(await within(dialog).findByRole('button', { name: /^check again$/i })).toBeInTheDocument();
     expect(within(dialog).getByText(strings['mkt.indeterminateReserve'])).toBeInTheDocument();
     expect(within(dialog).queryByText(strings.notSent)).toBeNull();
-    expect(within(dialog).queryByRole('button', { name: strings['mkt.confirmCta'] })).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: PAY.rent })).toBeNull();
     unlocked(dialog);
     expect(confirms()).toBe(1);
   });
@@ -2665,7 +2765,7 @@ describe('an admission refused under the lock after the confirm', () => {
     expect(await within(dialog).findByRole('button', { name: /^check again$/i })).toBeInTheDocument();
     expect(within(dialog).getByText(strings['mkt.indeterminateReserve'])).toBeInTheDocument();
     expect(within(dialog).queryByText(strings.notSent)).toBeNull();
-    expect(within(dialog).queryByRole('button', { name: strings['mkt.confirmCta'] })).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: PAY.rent })).toBeNull();
     unlocked(dialog);
     expect(confirms()).toBe(1);
   });
@@ -2679,7 +2779,7 @@ describe('an admission refused under the lock after the confirm', () => {
     await push({ state: 'idle', notice: null });
     expect(await within(dialog).findByRole('button', { name: /^check again$/i })).toBeInTheDocument();
     expect(within(dialog).queryByText(strings.notSent)).toBeNull();
-    expect(within(dialog).queryByRole('button', { name: strings['mkt.confirmCta'] })).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: PAY.rent })).toBeNull();
     unlocked(dialog);
     expect(confirms()).toBe(1);
   });
@@ -2719,7 +2819,7 @@ describe('an admission refused under the lock after the confirm', () => {
     await push({ state: 'idle', notice: 'storageFailed' });
     expect(await within(dialog).findByText(strings['buy.storeErr'])).toBeInTheDocument();
     expect(within(dialog).queryByText(strings.notSent)).toBeNull();
-    await waitFor(() => expect(within(dialog).getByRole('button', { name: strings['mkt.confirmCta'] })).toBeEnabled());
+    await waitFor(() => expect(within(dialog).getByRole('button', { name: PAY.rent })).toBeEnabled());
     expect(within(dialog).queryByRole('button', { name: /^check again$/i })).toBeNull();
     unlocked(dialog);
     expect(confirms()).toBe(1);
@@ -2728,7 +2828,7 @@ describe('an admission refused under the lock after the confirm', () => {
   it('an idle machine with no notice outside a send moves nothing (review stays as it was)', async () => {
     const { dialog, confirm } = await openMarket('reserve');
     await push({ state: 'idle', notice: null });
-    expect(within(dialog).getByRole('button', { name: strings['mkt.confirmCta'] })).toBe(confirm);
+    expect(within(dialog).getByRole('button', { name: PAY.rent })).toBe(confirm);
     expect(within(dialog).queryByText(strings.notSent)).toBeNull();
     expect(confirms()).toBe(0);
   });
@@ -2762,7 +2862,7 @@ describe('a suspension meeting a Rent again in flight, or a refusal the hook dis
     expect(within(dialog).getByText(strings['mkt.indeterminateRent'])).toBeInTheDocument();
     expect(within(dialog).queryByText(strings['band.suspendedBody'])).toBeNull();
     expect(within(dialog).queryByRole('button', { name: strings['mkt.rentAgain'] })).toBeNull();
-    expect(within(dialog).queryByRole('button', { name: strings['mkt.confirmCta'] })).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: PAY.rent })).toBeNull();
     expect(confirms()).toBe(2);
   });
 
@@ -2774,7 +2874,7 @@ describe('a suspension meeting a Rent again in flight, or a refusal the hook dis
     await push({ state: 'failed', banned: true, failure: { code: 'CHARGE_EXCEEDS_MAX', requote: true, requoteCents: 1250 } });
     expect(await within(dialog).findByText(strings['band.suspendedBody'])).toBeInTheDocument();
     expect(first.dismiss).toHaveBeenCalledTimes(1);
-    expect(within(dialog).queryByRole('button', { name: strings['mkt.confirmCta'] })).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: PAY.rent })).toBeNull();
     expect(within(dialog).queryByRole('button', { name: strings['action.tryAgain'] })).toBeNull();
     for (const c of within(dialog).getAllByRole('button', { name: strings['action.close'] })) {
       expect(c).toBeEnabled();
@@ -2796,7 +2896,7 @@ describe('two Confirms before a render send once', () => {
   ])('buy: the first answer (%s) settles the drawer', async (_name, answerOfFirst, phase) => {
     await renderPage(page, { path: '/billing?checkout=buy&plan=fam-plus' });
     const dialog = await screen.findByRole('dialog');
-    await within(dialog).findByRole('button', { name: /^Buy Plus/ });
+    await within(dialog).findByRole('button', { name: PAY.buy });
     await waitFor(() => expect(fx.att.quote).toHaveBeenCalled());
     let release!: (v: unknown) => void;
     const first = new Promise((r) => { release = r; });
@@ -2829,11 +2929,11 @@ describe('two Confirms before a render send once', () => {
 // The same batch for the kinds the block above leaves out: pay and upgrade (the attempt machine) and reserve (the purchase
 // machine). The latch sends once; the first answer settles the drawer.
 describe.each([
-  ['pay', '?checkout=pay&sub=a1b2c3d4e5f60718293a4b02', strings['subs.payConfirm']],
-  ['upgrade', '?checkout=upgrade&sub=a1b2c3d4e5f60718293a4b01&plan=fam-pro', strings['up.confirm']],
+  ['pay', '?checkout=pay&sub=a1b2c3d4e5f60718293a4b02', PAY.pay],
+  ['upgrade', '?checkout=upgrade&sub=a1b2c3d4e5f60718293a4b01&plan=fam-pro', PAY.upgrade],
 ])('%s: two Confirms before a render send once', (_kind, search, name) => {
   it('the attempt is asked once and its success settles the drawer', async () => {
-    await renderPage(page, { path: `/billing${search}` });
+    await renderPage(page, { state: 'many', path: `/billing${search}` });
     const dialog = await screen.findByRole('dialog');
     await within(dialog).findByRole('button', { name });
     await waitFor(() => expect(fx.att.quote).toHaveBeenCalled());
@@ -2852,7 +2952,7 @@ describe.each([
 describe('reserve: two Confirms before a render send once', () => {
   it('the machine is asked once and its confirmed snapshot settles the drawer', async () => {
     const { dialog } = await openMarket('reserve');
-    await userEvent.click(await within(dialog).findByRole('checkbox', { name: /^I understand/ }));
+    expect(await within(dialog).findByRole('checkbox', { name: /^I understand/ })).toBeChecked();
     fx.pm.confirm.mockImplementationOnce(() => ({ ok: true })).mockImplementation(() => ({ ok: false, reason: 'busy' }));
     act(() => { fx.api.confirm(); fx.api.confirm(); });
     await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
@@ -2872,7 +2972,7 @@ describe.each([
   const openHeld = async () => {
     fx.quoteFails = true;
     fx.attPending = true;
-    await renderPage(page, { path: `/billing${search}` });
+    await renderPage(page, { state: 'many', path: `/billing${search}` });
     await screen.findByRole('dialog');
     await waitFor(() => expect(fx.api.state.phase).toBe('unknown'));
   };
@@ -3096,7 +3196,7 @@ describe('an admission that gave up with no notice and no kept key', () => {
     await push({ state: 'idle', notice: null });
     expect(await within(dialog).findByRole('button', { name: /^check again$/i })).toBeInTheDocument();
     expect(within(dialog).queryByText(strings.notSent)).toBeNull();
-    expect(within(dialog).queryByRole('button', { name: strings['mkt.confirmCta'] })).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: PAY.rent })).toBeNull();
     expect(dialog.querySelector('[aria-busy="true"]')).toBeNull();
   });
 });
@@ -3108,8 +3208,9 @@ describe('an insufficient-balance refusal', () => {
     fx.attConfirm = { ok: false, reason: 'refused', kind: 'funds', definitive: true };
     ({ queryClient: qc } = await renderPage(page, { path: '/billing?checkout=buy&plan=fam-plus' }));
     const dialog = await screen.findByRole('dialog');
-    await within(dialog).findByRole('button', { name: /^Buy Plus/ });
-    await waitFor(() => expect(dialog).toHaveTextContent('Wallet balance now$42.50'));
+    await within(dialog).findByRole('button', { name: PAY.buy });
+    const purse = () => lineOf(dialog, order.wallet);
+    await waitFor(() => expect(purse()).toHaveTextContent('$42.50, then $30.50'));
     // The attempt's own word for the refusal.
     for (const a of fx.atts) a.snapshot.mockImplementation(() => ({ phase: 'review', error: { kind: 'typed', code: 'INSUFFICIENT_BALANCE' }, ceiling: 1200, pending: false, key: null }));
     await act(async () => { fx.api.setConsent(true); });
@@ -3122,23 +3223,23 @@ describe('an insufficient-balance refusal', () => {
     await act(async () => { fx.api.confirm(); });
     await within(dialog).findByText(strings['buy.noFundsPlain']);
     expect(held).toHaveBeenCalled();
-    expect(dialog).not.toHaveTextContent('Wallet balance');
+    expect(dialog).not.toHaveTextContent('$42.50');
+    expect(purse()).not.toHaveTextContent('$');
     expect(within(dialog).getAllByRole('button', { name: strings.addFunds })).toHaveLength(1);
     // That read failed: said, with a way to read it again, never the old amount.
     await act(async () => { wallet.setState({ status: 'error', fetchStatus: 'idle', error: new Error('no answer') }); });
-    expect(await within(dialog).findByText(strings['mkt.balanceUnavailable'])).toBeVisible();
-    expect(dialog).not.toHaveTextContent('Wallet balance now');
+    expect(await within(purse()!).findByText(order['wallet.unread'])).toBeVisible();
+    expect(dialog).not.toHaveTextContent('$42.50');
     const asked = held.mock.calls.length;
-    await userEvent.click(within(dialog).getByRole('button', { name: strings['buy.checkAgain'] }));
+    await userEvent.click(within(purse()!).getByRole('button', { name: order['wallet.again'] }));
     expect(held.mock.calls.length).toBeGreaterThan(asked);
     const read = (general: string, at: number) => act(async () => { wallet.setData({ ...wallet.state.data, general }, { updatedAt: Date.now() + at }); });
     await read('3.00', 1000);
-    await waitFor(() => expect(dialog).toHaveTextContent('Wallet balance now$3.00'));
-    expect(within(dialog).queryByText(strings['mkt.balanceUnavailable'])).toBeNull();
-    expect(dialog).toHaveTextContent('Short by$9.00');
+    await waitFor(() => expect(purse()).toHaveTextContent('$3.00,$9.00 missing'));
+    expect(purse()).not.toHaveTextContent(order['wallet.unread']);
     expect(within(dialog).getByText(strings['buy.noFundsPlain'])).toBeInTheDocument();
     await read('50.00', 2000);
-    await waitFor(() => expect(dialog).toHaveTextContent('Wallet balance after$38.00'));
+    await waitFor(() => expect(purse()).toHaveTextContent('$50.00, then $38.00'));
     expect(within(dialog).queryByText(strings['buy.noFundsPlain'])).toBeNull();
   });
 
@@ -3298,10 +3399,10 @@ describe('a buy that adopted a kept request of another plan of its family', () =
     keptA();
     await renderPage(page, { path: '/billing?checkout=buy&plan=fam-plus' });
     const dialog = await screen.findByRole('dialog');
-    expect(await within(dialog).findByText(strings['held.unknownTitle'])).toBeInTheDocument();
-    expect(within(dialog).getAllByText('Legacy Plan').length).toBeGreaterThan(0);
+    expect(await within(dialog).findByText(strings['lost.earlier'])).toBeInTheDocument();
+    expect(dialog).toHaveAccessibleName(order['title.get'].replace('{{name}}', 'Legacy Plan'));
     expect(textIn(dialog)).not.toContain(B_TITLE);
-    expect(textIn(dialog)).not.toContain(strings['co.unknownTitle'].replace('{{subject}}', B_TITLE));
+    expect(textIn(dialog)).not.toContain(strings['lost.buy'].replace('{{subject}}', B_TITLE));
     // The resend, once a check settled nothing, says what it repeats: the earlier request.
     await userEvent.click(within(dialog).getByRole('button', { name: strings['buy.checkAgain'] }));
     await within(dialog).findByRole('button', { name: strings['co.resend'] });
@@ -3314,28 +3415,30 @@ describe('a buy that adopted a kept request of another plan of its family', () =
     fx.attPending = true;
     await renderPage(page, { path: '/billing?checkout=buy&plan=fam-plus' });
     const dialog = await screen.findByRole('dialog');
-    expect(await within(dialog).findByText(strings['co.unknownTitle'].replace('{{subject}}', B_TITLE))).toBeInTheDocument();
-    expect(within(dialog).queryByText(strings['held.unknownTitle'])).toBeNull();
+    expect(await within(dialog).findByText(strings['lost.buy'].replace('{{subject}}', B_TITLE))).toBeInTheDocument();
+    expect(within(dialog).queryByText(strings['lost.earlier'])).toBeNull();
   });
 
   it('control: no kept request: the review names the plan opened with its price', async () => {
     fx.keptTitle = 'Legacy Plan';
-    await renderPage(page, { path: '/billing?checkout=buy&plan=fam-plus' });
+    // A sample with one term: the choice of terms names the list's price of each on its buttons.
+    await renderPage(page, { state: 'wallet-short', path: '/billing?checkout=buy&plan=fam-plus' });
     const dialog = await screen.findByRole('dialog');
-    await within(dialog).findByRole('button', { name: /^Buy Plus/ });
+    await within(dialog).findByRole('button', { name: PAY.buy });
     expect(textIn(dialog)).toContain(B_TITLE);
     expect(textIn(dialog)).toContain(B_PRICE);
     expect(textIn(dialog)).not.toContain('$10.00');
     expect(textIn(dialog)).not.toContain('Legacy Plan');
-    expect(within(dialog).queryByText(strings['held.unknownTitle'])).toBeNull();
+    expect(within(dialog).queryByText(strings['lost.earlier'])).toBeNull();
   });
 });
 
 // The held title, once shown, stays with its attempt through the answer (core clears pending and key then), and only an
 // adopted request is named so: this drawer's own Confirm whose answer was lost keeps the plan opened.
 describe('the kept request\'s title through its answer, and only for an adopted request', () => {
-  const doneB = strings['co.done.buy'].replace('{{plan}}', 'Plus');
-  const doneA = strings['co.done.buy'].replace('{{plan}}', 'Legacy Plan');
+  // The head says it, and one line for a screen reader.
+  const doneB = order['done.title.setup'].replace('{{name}}', 'Plus');
+  const doneA = order['done.title.setup'].replace('{{name}}', 'Legacy Plan');
 
   it('a confirmed resend of the adopted request A, opened from plan B: done names A, never B', async () => {
     fx.pendingAll = [{ kind: 'buy', user_id: 'u1', key: KEPT.key, plan_id: 'plan-plus-v1', family_id: 'fam-plus', title: 'Legacy Plan', at: 1 }];
@@ -3347,9 +3450,9 @@ describe('the kept request\'s title through its answer, and only for an adopted 
     try {
       await renderPage(page, { path: '/billing?checkout=buy&plan=fam-plus' });
       const dialog = await screen.findByRole('dialog');
-      await within(dialog).findByText(strings['held.unknownTitle']);
+      await within(dialog).findByText(strings['lost.earlier']);
       await checkThenResendIn(dialog);
-      expect(await within(dialog).findByText(doneA)).toBeInTheDocument();
+      expect((await within(dialog).findAllByText(doneA)).length).toBeGreaterThan(0);
       expect(within(dialog).queryByText(doneB)).toBeNull();
       expect((dialog.textContent ?? '')).not.toContain('Plus');
       expect(fx.att.confirm).toHaveBeenCalledTimes(1);
@@ -3377,12 +3480,12 @@ describe('the kept request\'s title through its answer, and only for an adopted 
     try {
       await renderPage(page, { path: '/billing?checkout=buy&plan=fam-plus' });
       const dialog = await screen.findByRole('dialog');
-      await within(dialog).findByRole('button', { name: /^Buy Plus/ });
-      await userEvent.click(within(dialog).getByRole('checkbox', { name: /^I understand/ }));
-      await userEvent.click(within(dialog).getByRole('button', { name: /^Buy Plus/ }));
+      await within(dialog).findByRole('button', { name: PAY.buy });
+      expect(within(dialog).getByRole('checkbox', { name: /^I understand/ })).toBeChecked();
+      await userEvent.click(within(dialog).getByRole('button', { name: PAY.buy }));
       await waitFor(() => expect(fx.att.confirm).toHaveBeenCalledTimes(1));
-      await waitFor(() => expect(within(dialog).getAllByText('Legacy Plan').length).toBeGreaterThan(0));
-      expect(within(dialog).queryByText(strings['co.unknownTitle'].replace('{{subject}}', 'Plus'))).toBeNull();
+      await waitFor(() => expect(dialog).toHaveAccessibleName(order['title.get'].replace('{{name}}', 'Legacy Plan')));
+      expect(within(dialog).queryByText(strings['lost.buy'].replace('{{subject}}', 'Plus'))).toBeNull();
     } finally {
       Object.defineProperty(fx, 'attConfirm', { configurable: true, writable: true, enumerable: true, value: { ok: false, reason: 'refused', definitive: true } });
     }
@@ -3396,12 +3499,12 @@ describe('the kept request\'s title through its answer, and only for an adopted 
     try {
       await renderPage(page, { path: '/billing?checkout=buy&plan=fam-plus' });
       const dialog = await screen.findByRole('dialog');
-      await within(dialog).findByRole('button', { name: /^Buy Plus/ });
-      await userEvent.click(within(dialog).getByRole('checkbox', { name: /^I understand/ }));
-      await userEvent.click(within(dialog).getByRole('button', { name: /^Buy Plus/ }));
+      await within(dialog).findByRole('button', { name: PAY.buy });
+      expect(within(dialog).getByRole('checkbox', { name: /^I understand/ })).toBeChecked();
+      await userEvent.click(within(dialog).getByRole('button', { name: PAY.buy }));
       await waitFor(() => expect(fx.att.confirm).toHaveBeenCalledTimes(1));
-      expect(await within(dialog).findByText(strings['co.unknownTitle'].replace('{{subject}}', 'Plus'))).toBeInTheDocument();
-      expect(within(dialog).queryByText(strings['held.unknownTitle'])).toBeNull();
+      expect(await within(dialog).findByText(strings['lost.buy'].replace('{{subject}}', 'Plus'))).toBeInTheDocument();
+      expect(within(dialog).queryByText(strings['lost.earlier'])).toBeNull();
       expect((dialog.textContent ?? '')).not.toContain('Legacy Plan');
     } finally {
       Object.defineProperty(fx, 'attConfirm', { configurable: true, writable: true, enumerable: true, value: { ok: false, reason: 'refused', definitive: true } });
@@ -3451,7 +3554,7 @@ describe('a failed quote, retried', () => {
     await userEvent.click(retry);
     await waitFor(() => expect(busy(within(dialog).getByRole('button', { name: /try again|retry/i }))).toBe(true));
     await act(async () => { answer({ action: 'purchase', charge_cents: 1200, price_cents_per_month: 1200, term_months: 1, billed_months: 1, free_months: 0, discount_percent: 0, list_cents: 1200, savings_cents: 0, effective_cents_per_month: 1200 }); });
-    await within(dialog).findByRole('button', { name: /^Buy Plus/ });
+    await within(dialog).findByRole('button', { name: PAY.buy });
   });
 });
 

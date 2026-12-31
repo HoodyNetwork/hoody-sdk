@@ -1,16 +1,16 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Schedules                                                          [Use with your agent]  [⋯]
- Computers             │  No schedules found so far on atlas
- Files                 │
- Bots                  │  Web-request schedules are paused because the Curl program on this computer is stopped.
- Email               3 │  Start it
- Domains               │
- Board                 │  · No schedules found
- Demo                  │     + New schedule
- Vault                 │
-                       │
+ Computers             │  Commands, web requests, scripts and agent tasks that run by themselves
+ Files                 │  at set times.
+ Bots                  │  No schedules found so far on atlas
+ Email               3 │
+ Domains               │  Web-request schedules are paused because the Curl program on this computer is stopped.
+ Board                 │  Start it
+ Demo                  │
+ Vault                 │  · No schedules found
+                       │     + New schedule
 On atlas ▾             │
- Programs              │
+ Programs & apps       │
 ▌Schedules             │
  Scripts               │
  Logs                  │

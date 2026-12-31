@@ -1,0 +1,48 @@
+/* A group of setting rows inside an area: the area is the surface, so the group draws no frame of its own. */
+.rows {
+  --sg-bw: 0px;
+  --sg-fill: transparent;
+
+  min-inline-size: 0;
+}
+
+/* Areas below one another in one tab. */
+.stack {
+  display: grid;
+  gap: 28px;
+  min-inline-size: 0;
+}
+
+.stack[hidden],
+.notice:empty {
+  display: none;
+}
+
+/* The section around an area: a landing place for links. Beside another one, both end at the same height. */
+.part {
+  display: grid;
+  min-inline-size: 0;
+}
+
+.part:focus {
+  outline: none;
+}
+
+.table {
+  min-inline-size: 0;
+  padding-block-end: var(--sp-4);
+}
+
+/* A short card beside a long one ends with its own rows. */
+.own {
+  align-self: start;
+}
+
+/* A second group of rows in the same card: the line between two rows goes on between the groups. */
+.within {
+  border-block-start: 1px solid var(--hx-line);
+}
+
+.within:focus {
+  outline: none;
+}

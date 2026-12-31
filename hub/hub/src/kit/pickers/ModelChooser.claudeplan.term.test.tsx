@@ -41,7 +41,8 @@ function Host(p: Partial<ModelChooserProps> & { claude?: boolean }) {
   };
   return (
     <ModelChooser label="Model" catalogue={cat} computer={{ id: 'c1', name: 'atlas', row: { id: 'c1', project_id: 'p1', server_name: 'sv1' } }}
-      rules={providers.rulesFor('bot')} purpose="bot" api={api} go={(to, o) => { went.push([to, o]); }} value="" onChoose={() => undefined} {...rest} />
+      rules={providers.rulesFor('bot')} purpose="bot" api={api} go={(to, o) => { went.push([to, o]); }} value="" onChoose={() => undefined}
+      connect={{ provider: 'claude', onEnd: () => undefined }} {...rest} />
   );
 }
 
@@ -63,16 +64,14 @@ const press = async (name: string | RegExp, role: 'button' | 'radio' = 'button')
 };
 const draw = async (p: Parameters<typeof Host>[0]) => {
   t = await drawTest(<FocusRoot><OverlayHost><PaneSize><Host {...p} /></PaneSize></OverlayHost></FocusRoot>, { width: 100, height: 80 });
-  await wait((x) => x.includes('Set up a provider'));
+  return wait((x) => x.includes('Connect Claude'));
 };
 const radios = () => queryAllByRole(tree(), 'radio').map((n) => n.name);
 
-test('the offer: Anthropic says "Claude account or API key", and its setup step draws both ways with the key chosen', async () => {
-  await draw({ hasClaudePlan: true, leave });
-  let f = await press('Anthropic');
-  expect(f).toContain('Needs setup · Claude account or API key');
-  f = await press('Set up Anthropic');
-  expect(f).toContain('How do you want to use Claude on atlas?');
+test('the offer: the setup step draws both ways with the key chosen', async () => {
+  const f = await draw({ hasClaudePlan: true, leave });
+  // The title says what it is about; the question itself names the two choices for a screen reader.
+  expect(queryAllByRole(tree(), 'radiogroup').map((n) => n.name)).toContain('How do you want to use Claude on atlas?');
   expect(radios().some((n) => n.startsWith('Use your Claude account'))).toBe(true);
   expect(radios().some((n) => n.startsWith('Use an API key'))).toBe(true);
   // A Bot's list cannot use Claude Code: the key, the way that works here, is the one chosen.
@@ -87,8 +86,6 @@ test('choosing the plan says where a Claude plan works; its setup leaves for the
   try {
     startFixtureMode();
     await draw({ hasClaudePlan: true, leave });
-    await press('Anthropic');
-    await press('Set up Anthropic');
     const f = await press(/^Use your Claude account/, 'radio');
     expect(f).toContain('After signing in on atlas');
     // Where to choose the account afterwards: Model for the Bot, Helpers for its helpers (the sentence wraps, so the frame's
@@ -114,9 +111,7 @@ test('choosing the plan says where a Claude plan works; its setup leaves for the
 });
 
 test('a list that takes Claude\'s models opens on the plan, its setup the first action', async () => {
-  await draw({ hasClaudePlan: true, claude: true, leave, purpose: 'agent', rules: providers.rulesFor('agent'), offer: { claude: true } });
-  await press('Anthropic');
-  const f = await press('Set up Anthropic');
+  const f = await draw({ hasClaudePlan: true, claude: true, leave, purpose: 'agent', rules: providers.rulesFor('agent'), offer: { claude: true } });
   expect(f).toContain('Chats with Claude on atlas use your Claude plan.');
   expect(f).toContain('Set up your Claude account');
   expect(f).not.toContain('Anthropic API key');
@@ -124,18 +119,13 @@ test('a list that takes Claude\'s models opens on the plan, its setup the first 
 
 test('no way to the AI page: the place in words, no button', async () => {
   await draw({ hasClaudePlan: true, leave: null, purpose: 'explain', rules: providers.rulesFor('explain') });
-  await press('Anthropic');
-  await press('Set up Anthropic');
   const f = await press(/^Use your Claude account/, 'radio');
   expect(f).toContain('To set it up, open the AI page and connect Anthropic.');
   expect(queryAllByRole(tree(), 'button').some((n) => n.name === 'Set up your Claude account')).toBe(false);
 });
 
-test('no offer: "Needs setup · API key" and the key alone, no choice', async () => {
-  await draw({ leave });
-  let f = await press('Anthropic');
-  expect(f).toContain('Needs setup · API key');
-  f = await press('Set up Anthropic');
+test('no offer: the key alone, no choice', async () => {
+  const f = await draw({ leave });
   expect(f).toContain('Anthropic API key');
   expect(radios()).toEqual([]);
   expect(f).not.toContain('Claude plan');

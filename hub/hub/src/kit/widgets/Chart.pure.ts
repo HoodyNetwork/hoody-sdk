@@ -1,6 +1,7 @@
 // The reckoning behind the kit Chart (web and terminal): which points there are, the axis with its round steps, which
 // labels fit, where a line breaks. Every place is counted from the reading start, so right to left is a mirror and
 // nothing here knows about it. Pure.
+import { formatDay, formatShortDate, formatShortDateTime } from '../format';
 import { byLocale, hubLocale } from '../lang';
 import type { AxisUnit } from './figures.pure';
 
@@ -140,11 +141,9 @@ export function scaleWords(scale: Scale, unit: Pick<AxisUnit, 'words'>): string[
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
-const clock = byLocale((l) => new Intl.DateTimeFormat(l, { hour: '2-digit', minute: '2-digit' }));
-const dayMonth = byLocale((l) => new Intl.DateTimeFormat(l, { day: 'numeric', month: 'short' }));
+const clock = byLocale((l) => new Intl.DateTimeFormat(l, { timeStyle: 'short' }));
 const monthYear = byLocale((l) => new Intl.DateTimeFormat(l, { month: 'short', year: 'numeric' }));
-const fullDay = byLocale((l) => new Intl.DateTimeFormat(l, { weekday: 'short', day: 'numeric', month: 'short' }));
-const fullMoment = byLocale((l) => new Intl.DateTimeFormat(l, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }));
+const FULL_DAY: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short' };
 const fullDate = byLocale((l) => new Intl.DateTimeFormat(l, { day: 'numeric', month: 'short', year: 'numeric' }));
 
 /** Whether every point is a whole day (midnight here or in UTC): then no clock time is shown. */
@@ -153,17 +152,18 @@ function wholeDays(times: readonly number[]): boolean {
 }
 
 /** The words under the axis, one per point, and the longer words of the read-out. A day that came as UTC midnight is
- *  written as that day, whatever zone the reader is in. */
-export function pointWords(data: ChartData, entry: (n: number) => string): { axis: string[]; full: string[] } {
+ *  written as that day, whatever zone the reader is in; one of another year than today's has its year. */
+export function pointWords(data: ChartData, entry: (n: number) => string, now: number = Date.now()): { axis: string[]; full: string[] } {
   const { times, labels, n } = data;
   if (times && n > 0) {
     const span = times[n - 1]! - times[0]!;
     const days = n > 1 && wholeDays(times);
     // The one-off shift that makes a UTC midnight fall on its own day here.
     const at = days && times.every((t) => t % DAY === 0) ? times.map((t) => { const d = new Date(t); return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()).getTime(); }) : times;
-    const axis = !days && span <= 36 * HOUR ? clock() : span <= 400 * DAY ? dayMonth() : monthYear();
-    const full = days ? (span <= 300 * DAY ? fullDay() : fullDate()) : span <= 300 * DAY ? fullMoment() : fullDate();
-    return { axis: at.map((t) => axis.format(t)), full: at.map((t) => full.format(t)) };
+    const plain = (f: Intl.DateTimeFormat) => (t: number) => f.format(t);
+    const axis = !days && span <= 36 * HOUR ? plain(clock()) : span <= 400 * DAY ? (t: number) => formatShortDate(t, { now }) : plain(monthYear());
+    const full = span > 300 * DAY ? plain(fullDate()) : days ? (t: number) => formatDay(t, FULL_DAY, { now }) : (t: number) => formatShortDateTime(t, now);
+    return { axis: at.map((t) => axis(t)), full: at.map((t) => full(t)) };
   }
   if (labels) return { axis: [...labels], full: labels.map((l, i) => l || entry(i + 1)) };
   const numbers = Array.from({ length: n }, (_, i) => entry(i + 1));

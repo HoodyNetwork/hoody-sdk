@@ -104,21 +104,21 @@ describe('ActionMenu two-line tray: the tallest row as drawn', () => {
     expect(measured()).toBe('124px');
   });
 
-  it('a row regrouped while open (a new node, same ids and order) is observed and reserved', async () => {
+  // A row that is regrouped or goes keeps its place and its node while the menu is open (Menu.still.ts): new nodes come with a new list.
+  it('the rows of a list that takes the place of another are observed and reserved', async () => {
     const { rerender } = render(<ActionMenu label="Row actions" isOpen items={BASE} />);
     await settle();
     const before = screen.getAllByRole('menuitem')[1]!;
-    // tone: 'danger' moves the last row into its own section: React Aria draws a new node for it.
-    rerender(<ActionMenu label="Row actions" isOpen items={[BASE[0]!, { id: 'rename', label: 'Rename', description: 'TALL now', tone: 'danger', onAction: noop }]} />);
+    rerender(<ActionMenu label="Row actions" isOpen items={[{ id: 'copy', label: 'Copy', onAction: noop }, { id: 'move', label: 'Move', description: 'TALL now', onAction: noop }]} />);
     await settle();
-    expect(screen.getAllByRole('menuitem')[1], 'precondition: the regroup drew a new node').not.toBe(before);
+    expect(screen.getAllByRole('menuitem')[1], 'precondition: a new node').not.toBe(before);
     expect(allObserved()).toBe(true);
     expect(held().has(before), 'the replaced node is no longer observed').toBe(false);
     expect(measured()).toBe('124px');
   });
 
-  it('a tall row removed while open stops counting and is no longer observed', async () => {
-    const { rerender } = render(<ActionMenu label="Row actions" isOpen items={[...BASE, { id: 'move', label: 'Move', description: 'TALL reason', onAction: noop }]} />);
+  it('a tall row that went with its list stops counting and is no longer observed', async () => {
+    const { rerender } = render(<ActionMenu label="Row actions" isOpen items={[{ id: 'move', label: 'Move', description: 'TALL reason', onAction: noop }]} />);
     await settle();
     expect(measured()).toBe('124px');
     const removed = screen.getAllByRole('menuitem').find((r) => r.textContent?.includes('TALL'))!;

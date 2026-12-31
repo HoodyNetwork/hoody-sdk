@@ -24,7 +24,7 @@
 
 .title {
   margin: 0;
-  color: var(--hx-ink);
+  color: var(--hx-title);
   font: var(--t-group);
 }
 
@@ -35,6 +35,17 @@
   margin: 0;
   color: var(--hx-ink);
   font-weight: var(--fw-semibold);
+}
+
+/* The line of steps stands apart from what the step asks for. */
+.steps {
+  margin-block-end: var(--sp-2);
+}
+
+/* The code's field and what is said under it. */
+.step {
+  display: grid;
+  gap: var(--sp-2);
 }
 
 /* What runs behind it, the terms and the details: small, and asking nothing. */

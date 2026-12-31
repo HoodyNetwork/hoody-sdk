@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Bots                     [Use with your agent]  [Ready-made Bots]   + New Bot
+ Bots control Agents. Write to a Bot, and its agents do the work on your
+ computer.
+ Bots             Need you           Working now    In chat apps
+ 4                0                  0              0
+ on 1 computer    Nothing waiting    All quiet      None yet
+ / Search               Filters ▾          4 Bots  [↻ Refresh]  View options ▾█
+ ▌ S Support desk                                                     ● Idle ⋯█
+     Last active 19 days ago                                                  █
+      · Answers questions about my-cli and drafts replies · atlas · Global    █
+      · Model Hoody Free ▂▄___                                                █
+     Hub only                                                                 █
+   F Front desk                                                       ● Idle ⋯█
+     Last active 19 days ago · Welcomes visitors · atlas · Global             █
+      · Model Hoody Free ▂▄___                                                █
+      Public link                                                             █
+   R Release notes                                                    ● Idle ⋯█
+     Last active 19 days ago · Writes what changed, once a week               █
+      · atlas · Global · Model Hoody Free ▂▄___                               ▀
+     Hub only
+   S Scout                                                            ● Idle ⋯
+     Last active 19 days ago · Watches similar tools · atlas · Global
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

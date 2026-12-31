@@ -55,5 +55,7 @@
   "path.why.missing": "Ese archivo o carpeta no existe en {{name}}.",
   "path.why.refused": "{{name}} rechazó la revisión de esta ruta.",
   "path.why.failed": "No se pudo revisar esta ruta en {{name}}.",
-  "path.why.other": "En {{name}}, esto no es un archivo ni una carpeta."
+  "path.why.other": "En {{name}}, esto no es un archivo ni una carpeta.",
+  "mark.beside": "Abrir junto al chat",
+  "mark.newTab": "Abrir en otra pestaña"
 }

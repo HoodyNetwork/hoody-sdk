@@ -1,0 +1,39 @@
+/* The email and its answer, under each other as Email shows a conversation. */
+.thread {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.mail {
+  display: flex;
+  box-sizing: border-box;
+  flex-direction: column;
+  gap: var(--sp-3);
+  min-inline-size: 0;
+  max-inline-size: 760px;
+  padding: var(--sp-4);
+  border: var(--bw) solid var(--hx-line);
+  border-radius: var(--r-2);
+}
+
+.mail[data-own] { background: var(--hx-bg); }
+
+.mail p { margin: 0; }
+
+.from {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.from b {
+  color: var(--hx-title);
+  font-weight: var(--fw-medium);
+}
+
+.from > :last-child {
+  margin-inline-start: auto;
+  color: var(--hx-muted-text);
+  font: var(--t-small);
+}

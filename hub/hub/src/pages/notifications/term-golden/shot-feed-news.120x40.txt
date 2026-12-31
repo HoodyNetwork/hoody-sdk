@@ -10,7 +10,7 @@
  Vault                 │  package.
                        │
 On atlas ▾             │  - The SDK for TypeScript and JavaScript.
- Programs              │  - The hoody command for your terminal.
+ Programs & apps       │  - The hoody command for your terminal.
  Schedules             │  - The Hub, opened from your terminal.
  Scripts               │
  Logs                  │  Update with your package manager, then read what changed.

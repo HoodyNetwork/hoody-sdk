@@ -1,27 +1,27 @@
  ▐━┓ HOODY HUB                                        ◆ All realms ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Bots                                                 [Use with your agent]  [Ready-made Bots]
- Computers             │  Answer requests, follow tasks and choose who can reach your Bots.
- Files                 │
+ Computers             │  Bots control Agents. Write to a Bot, and its agents do the work on your
+ Files                 │  computer.
 ▌Bots                  │
- Email                 │  ── Get a server for your first Bot ──────────────────────────────────────────────────────────
- Domains               │  The Free plan isn’t available for your account or region right now. Take a shared plan, or
- Board                 │  rent a whole machine.
- Demo                  │
- Vault                 │  Linux desktop · Terminal · Files · Bots · AI · Web addresses
-                       │
-On this computer       │  ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  ┌───────────────────────────────────────────┐
- Programs              │  ┃ Shared plan                         · Plus ┃  │ Bare metal             · Instant delivery │
- Schedules             │  ┃ Your own Computers+Bots on a shared        ┃  │ A whole machine for you alone.            │
- Scripts               │  ┃ machine.                                   ┃  │ From $29.90 / month                       │
- Logs                  │  ┃ From $10 / month                           ┃  │ For 30 days, paid from your wallet        │
- Tunnels               │  ┃ Paid monthly from your wallet              ┃  │ [Rent a whole machine]                    │
- Notes                 │  ┃  Get a shared plan                         ┃  │ Cores                                   4 │
- AI                    │  ┃ vCPU cores                               3 ┃  │ Memory                              32 GB │
- VMs                   │  ┃ Memory                                6 GB ┃  │ Disk                        2x 480 GB SSD │
+ Email                 │
+ Domains               │  ── Get a server for your first Bot ──────────────────────────────────────────────────────────
+ Board                 │  The Free plan isn’t available for your account or region right now. Take a shared plan, or
+ Demo                  │  rent a whole machine.
+ Vault                 │
+                       │  Linux desktop · Terminal · Files · Bots · AI · Web addresses
+On this computer       │
+ Programs & apps       │  ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  ┌───────────────────────────────────────────┐
+ Schedules             │  ┃ Shared plan                         · Plus ┃  │ Bare metal             · Instant delivery │
+ Scripts               │  ┃ Your own Computers+Bots on a shared        ┃  │ A whole machine for you alone.            │
+ Logs                  │  ┃ machine.                                   ┃  │ From $29.90 / month                       │
+ Tunnels               │  ┃ From $10 / month                           ┃  │ For 30 days, paid from your wallet        │
+ Notes                 │  ┃ Paid monthly from your wallet              ┃  │ [Rent a whole machine]                    │
+ AI                    │  ┃  Get a shared plan                         ┃  │ Cores                                   4 │
+ VMs                   │  ┃ vCPU cores                               3 ┃  │ Memory                              32 GB │
+                       │  ┃ Memory                                6 GB ┃  │ Disk                        2x 480 GB SSD │
                        │  ┃ Disk                                 75 GB ┃  │ Location                   CA Beauharnois │
                        │  ┃ Computers                         Up to 12 ┃  │                                           │
                        │  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛  └───────────────────────────────────────────┘
-                       │
                        │
                        │
 Account                │

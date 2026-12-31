@@ -1,0 +1,10 @@
+{
+  "new": "Nuevo escritorio",
+  "making": "Creando el escritorio {{n}} en {{name}}…",
+  "nothing": "Nada abierto",
+  "first": "Abrir el escritorio {{n}} con",
+  "get": "Sin instalar. Para instalarlo, ejecuta en una terminal: {{command}}",
+  "viewers_one": "{{count}} espectador",
+  "viewers_many": "{{count}} espectadores",
+  "viewers_other": "{{count}} espectadores"
+}

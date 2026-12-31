@@ -120,6 +120,7 @@ function LoginForm({ prompt }: { prompt: LoginPrompt }) {
 
   return (
     <Dialog
+      sign="computer"
       overlayId="computer-login"
       isOpen={place !== null}
       onOpenChange={(open) => !open && !busy && closeLogin()}

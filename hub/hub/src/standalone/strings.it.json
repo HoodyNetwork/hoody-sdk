@@ -1,6 +1,6 @@
 {
   "up.inviteOptional": "I codici invito valgono per i piani Free idonei. I piani a pagamento non ne richiedono.",
-  "doc.title": "{{title}} | Hoody",
+  "doc.title": "{{title}} · Hoody",
   "choice.other": "L'accesso avviene su {{host}}, un server diverso da quello integrato di Hoody.",
   "choice.useDefault": "Usa il server integrato",
   "choice.refused": "Il link richiede un server che questa pagina non usa. L'accesso avviene su {{site}}.",
@@ -211,7 +211,7 @@
   "up.resent": "Hai richiesto un nuovo invio. L'email può arrivare dopo qualche minuto.",
   "up.err.passwordRule": "La password deve avere almeno 12 caratteri, al massimo 72 byte UTF-8 e 3 classi di caratteri su 4.",
   "up.err.invalid": "Hoody non ha accettato questi dati. Controlla l'indirizzo e la password, poi riprova.",
-  "up.err.domain": "Hoody non accetta indirizzi di questo provider email. Usa un altro indirizzo.",
+  "up.err.domain": "Registrati con un indirizzo email permanente. I servizi di email temporanee, di inoltro e di caselle automatizzate non sono accettati.",
   "up.err.paused": "Hoody ha sospeso la creazione di nuovi account. Riprova più tardi o richiedi l'accesso scrivendo a access@hoody.com.",
   "up.err.challenge": "Il tempo per la verifica è scaduto. Riprova.",
   "up.err.unavailable": "Hoody non ha potuto creare l'account. Riprova tra poco."

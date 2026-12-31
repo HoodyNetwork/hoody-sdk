@@ -38,8 +38,10 @@ export function RailDrawer<K extends string>({
     if (body) body.scrollTop = 0;
   }, [active]);
   return (
-    <Drawer {...drawer} size="lg">
-      {quickSections && hostEnv().browserPage === true ? (
+    <Drawer {...drawer}{...(sections.length === 1 ? { size: 'md' as const, height: 'fit' as const } : { size: 'lg' as const })}>
+      {sections.length === 1 ? (
+        <div ref={start}><CardScope panelSections>{children}</CardScope></div>
+      ) : quickSections && hostEnv().browserPage === true ? (
         <div ref={start} className={s.appPanel} data-panel-sections="">
           <div role="group" aria-label={railLabel} className={s.appNav}>
             {sections.map((item) => (

@@ -13,5 +13,5 @@ export interface BrowseMachinesProps {
 
 export function BrowseMachines({ t, open, quiet, place = 'card' }: BrowseMachinesProps) {
   const head = place === 'head';
-  return <Button variant={quiet ? 'secondary' : 'primary'} size={head ? 'sm' : undefined} fullWidth={head} iconEnd="arrow-right" onPress={open}>{t('plans.browseMachines')}</Button>;
+  return <Button variant={quiet ? 'secondary' : 'primary'} size={head ? 'sm' : undefined} fullWidth={head} iconEnd="arrow-right" onPress={open}>{t(head ? 'plans.seeMachines' : 'plans.browseMachines')}</Button>;
 }

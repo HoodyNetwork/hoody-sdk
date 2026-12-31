@@ -1,0 +1,20 @@
+{
+  "server": "サーバー",
+  "disk": "ディスク",
+  "disk.of": "{{name}}のディスク",
+  "disk.server": "{{name}}のサーバーのディスク",
+  "disk.reading": "読み取り中",
+  "free": "空き {{free}}",
+  "free.most": "空き 最大{{free}}",
+  "most.why": "このサーバーのほかのコンピューターが一部を使う場合があります。",
+  "low": "残りわずか",
+  "full": "空きなし",
+  "fact.this": "{{name}}の使用量",
+  "fact.others": "ほかのコンピューター",
+  "fact.used": "使用中",
+  "fact.free": "空き",
+  "fact.total": "容量",
+  "clean": "空き容量を増やす",
+  "ways": "{{name}}で開く",
+  "programs": "プログラム"
+}

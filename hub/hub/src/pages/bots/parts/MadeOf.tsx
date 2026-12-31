@@ -1,7 +1,7 @@
 // What one task shared, where the task itself stands: beside a finished task on the Tasks tab and in its view (`names`: the first
 // few by name, each opening), and under its newest report in the conversation (one line: how many, one press to them). Drawn only on
 // a Bot's page that has its files (MadeContext), and only where the agent named files of this task: nothing is said otherwise.
-import { Icon, Link, Row, Stack, useStrings } from '@kit';
+import { SignText, Link, Row, Stack, useStrings } from '@kit';
 import { useContext } from 'react';
 import { MadeContext } from '../made.data';
 import { ofTask, type BotFile } from '../made.logic';
@@ -24,10 +24,9 @@ export function MadeLine({ taskId, seq, title }: { taskId: string | null | undef
   const count = useMadeOf(taskId);
   if (!here || !taskId || count === 0 || here.reports.get(taskId) !== seq) return null;
   return (
-    <Row gap={1}>
-      <Icon name="files" size="sm" />
+    <SignText sign={{ icon: 'files' }}>
       <Link variant="nav" href={here.taskHref(taskId)} {...(title ? { 'aria-description': t('lineOf', { title }) } : {})}>{t('line', { count })}</Link>
-    </Row>
+    </SignText>
   );
 }
 

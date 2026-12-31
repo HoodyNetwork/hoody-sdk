@@ -10,7 +10,7 @@
  Vault                 │  │ Build your own           you trust with this computer. You choose who can open them in the
                        │  │▌Every link               computer's Permissions tab.
 On atlas ▾             │  │ Bots                    Terminal
- Programs              │  │ Tools                   https://6a00…0001-c0a7…00a1-terminal-1.n12.fixture.invalid [copy]
+ Programs & apps       │  │ Tools                   https://6a00…0001-c0a7…00a1-terminal-1.n12.fixture.invalid [copy]
  Schedules             │  │ Try this                [Open Terminal]
  Scripts               │  │ Realms                  Desktop https://6a00…0001-c0a7…00a1-desktop-1.n12.fixture.invalid
  Logs                  │  │ Topics                  [copy] [Open Desktop]

@@ -1,0 +1,15 @@
+{
+  "title": "Não pode ser lido",
+  "note": "Arquivos que aguardavam para ser enviados, mas o computador não consegue ler o registro deles. Não se sabe quais são.",
+  "item": "Registro {{n}}",
+  "why.damaged": "O registro está corrompido.",
+  "why.unreadable": "Não foi possível fazer a leitura agora. Pode funcionar mais tarde.",
+  "size": "O tamanho do registro é {{size}}.",
+  "go": "Excluir…",
+  "ask": "Excluir o registro {{n}} e os arquivos dele?",
+  "lose": "Todos os arquivos que ele mantinha em {{name}} serão excluídos. Eles podem ser a única cópia de alterações que nunca chegaram ao serviço.",
+  "safe": "Nada muda no serviço. Não é possível desfazer esta ação.",
+  "yes": "Excluir",
+  "done": "Excluído",
+  "held": "Um registro que não pode ser lido pode ter sido excluído."
+}

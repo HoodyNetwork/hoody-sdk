@@ -1,7 +1,7 @@
 {
   "conv.add.attach": "Anhängen",
   "conv.add.computer.title": "Dateien vom Computer anhängen",
-  "conv.add.computer.note": "Jede Datei wird einmal gelesen und zu dieser Nachricht hinzugefügt. Es wird noch nichts gesendet. Du kannst Bilder bis zu {{img}} und bis zu {{texts}} Textdateien mit je höchstens {{text}} anhängen.",
+  "conv.add.computer.note": "Es wird noch nichts gesendet. Bilder bis zu {{img}} und bis zu {{texts}} Textdateien mit je höchstens {{text}}.",
   "conv.add.computer.chatFolder": "Ordner dieses Chats",
   "conv.add.computer.why.folder": "{{name}} ist jetzt ein Ordner. Wähle eine Datei darin.",
   "conv.add.computer.why.missing": "{{name}} liegt nicht mehr in diesem Ordner.",
@@ -31,6 +31,7 @@
   "conv.add.notes.over_other": "In dieser Nachricht ist Platz für {{count}} weitere Textdateien.",
   "conv.add.notes.unread_one": "Die Notizen von {{count}} laufendem Computer konnten nicht gelesen werden.",
   "conv.add.notes.unread_other": "Die Notizen von {{count}} laufenden Computern konnten nicht gelesen werden.",
+  "conv.add.notes.unreadOn": "Die Notizen auf {{computer}} konnten nicht gelesen werden.",
   "conv.add.notes.retry": "Erneut versuchen",
   "conv.add.notes.failed": "Eine Notiz ließ sich nicht lesen. Es wurde nichts angehängt.",
   "conv.add.url.title": "Webseite anhängen",

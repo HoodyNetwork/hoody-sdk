@@ -5,12 +5,24 @@
 import { ConfirmDialog, DangerConfirm, useStrings } from '@kit';
 import type { VmFlow } from '../changes';
 import strings from '../strings.en.json';
+import { CONFIRMED_OPS, type VmOp } from '../power-logic';
+import { useVmWindow } from './VmWindows';
 import { useVmWords } from './words';
 
-export function VmAsk({ flow, computer }: { flow: VmFlow; computer: string }) {
+interface Props {
+  flow: VmFlow;
+  computer: string;
+  question: (name: string, op: VmOp) => (() => void) | undefined;
+}
+
+export function VmAsk({ flow, computer, question }: Props) {
   const t = useStrings(strings);
   const words = useVmWords();
   const a = flow.ask;
+  useVmWindow(a ? `${a.op}.${a.vm.name}` : null, flow.cancel, (key) => {
+    const op = CONFIRMED_OPS.find((candidate) => key.startsWith(`${candidate}.`));
+    if (op) return question(key.slice(op.length + 1), op);
+  });
   const r = flow.askResult;
   const vm = a?.vm.name ?? '';
   const say = { vm, name: computer };
@@ -25,6 +37,7 @@ export function VmAsk({ flow, computer }: { flow: VmFlow; computer: string }) {
     <>
       <ConfirmDialog
         {...shared}
+        sign="bolt"
         overlayId="vms-ask-power-off"
         isOpen={a?.op === 'forceStop'}
         tone="danger"
@@ -35,6 +48,7 @@ export function VmAsk({ flow, computer }: { flow: VmFlow; computer: string }) {
       />
       <ConfirmDialog
         {...shared}
+        sign="bolt"
         overlayId="vms-ask-reset"
         isOpen={a?.op === 'reset'}
         tone="danger"
@@ -45,6 +59,7 @@ export function VmAsk({ flow, computer }: { flow: VmFlow; computer: string }) {
       />
       <ConfirmDialog
         {...shared}
+        sign="vm"
         overlayId="vms-ask-remove"
         isOpen={remove}
         tone="danger"
@@ -55,6 +70,7 @@ export function VmAsk({ flow, computer }: { flow: VmFlow; computer: string }) {
       />
       <DangerConfirm
         {...shared}
+        sign="vm"
         overlayId="vms-ask-delete"
         isOpen={a?.op === 'delete' && !remove}
         title={t('delete.ask.title', say)}

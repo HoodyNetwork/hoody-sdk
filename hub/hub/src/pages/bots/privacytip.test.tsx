@@ -2,6 +2,7 @@
 // turn it off. A Bot without privacy on shows neither.
 import { renderPage, screen, userEvent, within } from '@app/testing';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { ALL_BOTS } from './list.testkit';
 import page from './page';
 import strings from './strings.en.json';
 
@@ -13,7 +14,7 @@ const rowOf = async (name: string) => (await screen.findAllByText(name)).map((el
 
 describe('Telegram privacy tip', () => {
   it('the privacy tag has an info tip that says what privacy on means and links to how to turn it off', async () => {
-    const { router } = await renderPage(page, { state: 'chatsWaiting' });
+    const { router } = await renderPage(page, { state: 'chatsWaiting', path: ALL_BOTS });
     const row = await rowOf('Chief');
     // The tag's own words are the trigger (the kit Tag tip's term form).
     const tip = within(row).getByRole('button', { name: /Telegram\s*privacy on/ });
@@ -27,7 +28,7 @@ describe('Telegram privacy tip', () => {
   });
 
   it('a Bot without Telegram privacy on has no privacy tip', async () => {
-    await renderPage(page, { state: 'default' });
+    await renderPage(page, { state: 'default', path: ALL_BOTS });
     await screen.findAllByRole('row');
     expect(screen.queryByRole('button', { name: /privacy on/ })).toBeNull();
   });

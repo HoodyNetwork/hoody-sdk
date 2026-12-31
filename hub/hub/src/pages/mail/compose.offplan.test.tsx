@@ -16,7 +16,7 @@ const off = (el: HTMLElement): boolean => el.matches(':disabled') || el.getAttri
  *  unsubscribe switches (Send and Close are the drawer's own). */
 async function controls(state: string | undefined, rules?: ReturnType<typeof world>): Promise<HTMLElement[]> {
   await renderPage(page, { ...(state ? { state } : {}), ...(rules ? { rules } : {}), path: '/mail?new=1' });
-  const d = await screen.findByRole('dialog', { name: strings['compose.title'] }, WAIT);
+  const d = await screen.findByRole('region', { name: strings['compose.title'] }, WAIT);
   await within(d).findByText(strings['compose.sub.new'], undefined, WAIT);
   // The account's limits are read before the drawer can say anything about sending.
   await waitFor(() => expect(within(d).getByRole('button', { name: strings['compose.send'] })).toHaveAttribute('aria-disabled', 'true'), WAIT);
@@ -47,15 +47,16 @@ describe('compose controls when nothing can be sent', () => {
   it('receive only on the no-server plan: every control is off, the band says receive only with the free server, never Get more', async () => {
     const all = await controls(undefined, world({ solo: true, noServer: true }));
     await waitFor(() => expect(all.filter((c) => !off(c)).map((c) => c.getAttribute('aria-label') ?? c.textContent)).toEqual([]), WAIT);
-    const d = screen.getByRole('dialog', { name: strings['compose.title'] });
+    const d = screen.getByRole('region', { name: strings['compose.title'] });
     expect(within(d).getAllByText(strings['freeServer.receiveOnly']).length).toBeGreaterThan(0);
-    expect(within(d).getByRole('button', { name: strings['freeServer.get'] })).toBeTruthy();
-    expect(within(d).queryByRole('button', { name: strings['usage.upgrade'] })).toBeNull();
+    // The way there opens beside the email being written, never in its place.
+    expect(within(d).getByRole('link', { name: new RegExp(`^${strings['freeServer.get']}`) })).toHaveAttribute('target', '_blank');
+    for (const role of ['button', 'link']) expect(within(d).queryByRole(role, { name: new RegExp(`^${strings['usage.upgrade']}`) })).toBeNull();
   });
   it('receive only, on a mailbox shared with the person: off the same way (no shared-mailbox way round it)', async () => {
     // No mailbox of their own: the draft can only go from the shared one, so nothing but the receive-only rule stops it.
     const all = await controls(undefined, world({ editor: true, sharedOnly: true, noServer: true }));
-    const d = screen.getByRole('dialog', { name: strings['compose.title'] });
+    const d = screen.getByRole('region', { name: strings['compose.title'] });
     // From is on the shared mailbox (its owner's-limits note shows under From).
     await waitFor(() => expect(d.textContent).toContain(strings['share.ownerLimits']), WAIT);
     await waitFor(() => expect(all.filter((c) => !off(c)).map((c) => c.getAttribute('aria-label') ?? c.textContent)).toEqual([]), WAIT);

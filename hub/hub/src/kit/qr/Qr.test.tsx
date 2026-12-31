@@ -199,13 +199,13 @@ describe('the shown address is the kit link, the trust sentence says what it rea
     for (const k of ['desktop', 'files', 'browser', 'agent', 'port', 'program'] as const) expect(strings[`qr.reach.${k}`]).toContain("The same key can open the computer's other programs too, its terminal included.");
     expect(strings['qr.reach.program']).toMatch(/^It opens this program on your computer\./);
     // A custom address (alias) is the server's own address for one program: its note claims nothing about other programs.
-    expect(strings['qr.reach.alias']).toBe('Anyone with this address can open this program.');
+    expect(strings['qr.reach.alias']).toBe('Anyone with this address can open this program, unless access rules say no.');
   });
 
   it('QrButton: a program kind picks its words; none on a secret address is one program on the computer; a page may give its own', async () => {
     const tipText = async () => {
       await press(screen.getByRole('button', { name: 'Only share it with people you trust.' }));
-      return screen.getByRole('dialog', { name: 'Only share it with people you trust.' }).textContent;
+      return screen.getByRole('dialog', { name: 'Only share it with people you trust.' }).querySelector('p')?.textContent;
     };
     await inRouter(() => <QrButton url={SECRET} name="Desktop" reach="desktop" />);
     await press(qrButton());

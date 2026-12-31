@@ -3,16 +3,19 @@
 // frame with a slanted bottom-right corner). Look only: the data, the actions and their labels are the table row's.
 // The kit row around it (DataTable cardRender) keeps focus, keys, selection and the row menu, and hands this card its
 // checkbox and menu cells.
-import { Button, ReasonButton, CutFrame, formatDateTime, formatMemory, hubLocale, Row, Meter, SrOnly, StatusPill, Tag, UpgradeLink, useStrings, type Tone } from '@kit';
-import { computerBeingMade } from '@core';
+import { Button, HandSign, LinkButton, RowNote, ReasonButton, CutFrame, formatDateTime, formatMemory, hubLocale, Row, Meter, SrOnly, StatusPill, Tag, UpgradeLink, useRestartGoesOn, useShutOut, useStrings, type Tone } from '@kit';
+import { placeLine } from '@kit/pure';
+import { type VersionFact, computerBeingMade } from '@core';
 import type { ReactNode } from 'react';
 import { links as billingLinks } from '../../billing/links';
-import { allowedOps, allows, bucket, projectName, secondsSince, serverLabel, upText, usageReadings, type Caps } from '../logic';
+import { allowedOps, allows, bucket, projectName, selOf, secondsSince, serverLabel, upText, usageReadings, type Caps } from '../logic';
+import { links } from '../links';
 import strings from '../strings.en.json';
 import type { Computer, Program, Project, Realm, Server, Usage } from '../types';
 import { AccessLock, Flag, MoreRealms, RealmDot, StatePill } from './Bits';
 import type { ComputerAction } from './menu';
-import type { OpState } from './ops';
+import { busyKey, type OpState } from './ops';
+import { useRestartOff } from './restarting';
 import { cardUpgrade, upgradeReadings } from './upgrade';
 import { DefaultBadge } from './DefaultSwitch';
 import s from './ComputerCard.module.css';
@@ -22,6 +25,7 @@ import { serverNameOf, sizeBeyondLabel } from './serverShown';
 
 export interface ComputerCardProps {
   computer: Computer;
+  version?: VersionFact | undefined;
   projects: Project[] | undefined;
   realms: Realm[] | undefined;
   caps: Caps;
@@ -39,6 +43,8 @@ export interface ComputerCardProps {
   onAccess?: () => void;
   /** The rules in one line, for the same popover (AccessLock's `line`). */
   accessLine?: string;
+  /** Saved rules are not in force yet (AccessLock's `way`). */
+  accessWay?: 'soon' | 'late';
   onAction: (c: Computer, a: ComputerAction) => void;
   /** The kit row's own pieces: its selection checkbox and its row menu (Row actions). */
   check: ReactNode;
@@ -68,11 +74,36 @@ function facts(label: string): ReactNode {
 /** Match a change's outcome to its kit tone. */
 const CARD_TONE: Record<'fail' | 'info' | 'warn', Tone> = { fail: 'danger', info: 'info', warn: 'warn' };
 
-/** Open this computer’s terminal with the same checks as the action menu. */
+export function ComputerSettings({ computer }: { computer: Computer }) {
+  const t = useStrings(strings);
+  return <LinkButton variant="ghost" size="sm" href={links.item(selOf(computer))}>{t('row.settings')}</LinkButton>;
+}
+
+/** Only an exact start reported for this run can date it. */
+export function RunningTime({ computer, version }: Pick<ComputerCardProps, 'computer' | 'version'>) {
+  const t = useStrings(strings);
+  const restarting = useRestartGoesOn(computer.id);
+  if (restarting || computer.server_expired || bucket(computer.status) !== 'running' || !version?.started) return null;
+  const seconds = secondsSince(version.started, Date.now());
+  if (seconds === null) return null;
+  return <RowNote><span title={formatDateTime(version.started)}>{t('widget.up', { for: upText(seconds, t) })}</span></RowNote>;
+}
+
+export function LastRunning({ programs }: Pick<ComputerCardProps, 'programs'>) {
+  const t = useStrings(strings);
+  const open = programs?.filter((r) => !r.system && r.state === 'running').map((r) => r.name) ?? [];
+  if (!open.length) return null;
+  return <RowNote sign={{ pixel: 'terminal' }}>{t('card.lastRunning', { programs: new Intl.ListFormat(hubLocale(), { style: 'short' }).format(open.slice(0, 3)) })}</RowNote>;
+}
+
+/** Open this computer’s terminal with the same checks as the action menu. Not offered while the access rules keep this Hub out. */
 export function OpenTerminal({ computer, onAction }: Pick<ComputerCardProps, 'computer' | 'onAction'>) {
   const t = useStrings(strings);
+  const off = useRestartOff(computer.id);
+  const down = off ? t(`op.busy.${off}`) : undefined;
+  if (useShutOut(computer.id)) return null;
   return (
-    <Button size="sm" variant="secondary" iconEnd="external" isDisabled={!programUrl(computer, 'terminal')} disabledReason={t('menu.noTerminal')} onPress={() => onAction(computer, 'openTerminal')}>
+    <Button size="sm" variant="secondary" iconEnd="external" isDisabled={!!down || !programUrl(computer, 'terminal')} disabledReason={down ?? t('menu.noTerminal')} onPress={() => onAction(computer, 'openTerminal')}>
       {t('menu.openTerminal')}
     </Button>
   );
@@ -85,8 +116,10 @@ export function ComputerCard(p: ComputerCardProps) {
   const b = bucket(c.status);
   const proj = projectName(p.projects, c.project_id);
   // A change of this computer that is on its way, or failed, is said in place of its state.
+  const goesOn = useRestartGoesOn(c.id);
   const tag = ((): { tone: 'fail' | 'info' | 'warn'; word: string } | null => {
-    if (p.op?.kind === 'busy') return { tone: 'info', word: t(`op.busy.${p.op.op}`) };
+    if (goesOn && goesOn !== 'back') return { tone: 'info', word: t(`op.busy.${goesOn}`) };
+    if (p.op?.kind === 'busy') return { tone: 'info', word: t(busyKey(p.op)) };
     if (p.op?.kind === 'pending') return { tone: 'warn', word: t('op.pill.pending') };
     if (p.op?.kind === 'failed' || p.op?.kind === 'not_sent') return { tone: 'fail', word: t('op.pill.failed') };
     return null;
@@ -115,8 +148,8 @@ export function ComputerCard(p: ComputerCardProps) {
   const up = cardUpgrade(p.server, meters);
   const sample = p.showUsage && b === 'running' ? p.usage : undefined;
   const at = sample?.at ? Date.parse(sample.at) : NaN;
-  const uptime = Number.isFinite(at) ? secondsSince(sample?.started, at) : null;
-  const open = p.programs?.filter((r) => !r.system && r.state === 'running').map((r) => r.name) ?? [];
+  const uptime = Number.isFinite(at) && sample?.started === p.version?.started ? secondsSince(sample?.started, at) : null;
+  const ready = b === 'running' && p.version?.programs?.ready && !p.version.later;
   return (
     <CutFrame as="article" className={s.card} innerClassName={s.inner} data-bad={bad ? '' : undefined} aria-label={c.name}>
         <div className={s.head} data-part="head">
@@ -124,11 +157,12 @@ export function ComputerCard(p: ComputerCardProps) {
           <MachineMark item={c} large />
           <div className={s.identity}>
             <h3 className={s.name} title={c.name}>{c.name}</h3>
-            {proj || p.current || p.isDefault ? (
+            {ready || proj || p.current || p.isDefault ? (
               <div className={s.sub}>
                 {proj ? <span>{proj}</span> : null}
                 {p.current ? <Tag tip={t('current.tip')}>{t('current.chip')}</Tag> : null}
                 {p.isDefault ? <DefaultBadge /> : null}
+                {ready && <Tag>{t('version.short')}</Tag>}
               </div>
             ) : null}
           </div>
@@ -154,10 +188,11 @@ export function ComputerCard(p: ComputerCardProps) {
               )}
             </div>
             {where.name || where.place ? (
-              <div className={s.where} title={where.name ? t('card.server', { name: where.name }) : undefined}>
+              <div className={s.where}>
                 {where.place ? <SrOnly>{t('card.location')}</SrOnly> : null}
-                <Flag cc={where.cc}>
-                  <span>
+                <Flag cc={where.cc} place={placeLine(c.server ?? {}, `${where.name} · ${where.place}`)}>
+                  {/* On the words alone: the flag has a tip of its own. */}
+                  <span title={where.name ? t('card.server', { name: where.name }) : undefined}>
                     {saysPlace ? <Fact more><bdi>{where.place}</bdi></Fact> : null}
                     <bdi>{facts(where.name || where.place)}</bdi>
                   </span>
@@ -169,11 +204,7 @@ export function ComputerCard(p: ComputerCardProps) {
             <div className={s.specs}>
               {sz.cores !== null ? (
                 <div className={s.spec}>
-                  <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
-                    <rect x="5" y="5" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="1.6" />
-                    <rect x="8" y="8" width="4" height="4" fill="currentColor" />
-                    <path d="M8 1v3M12 1v3M8 16v3M12 16v3M1 8h3M1 12h3M16 8h3M16 12h3" stroke="currentColor" strokeWidth="1.6" fill="none" />
-                  </svg>
+                  <HandSign name="cpu" size={20} />
                   <div>
                     <b>{sz.cores}</b>
                     {/* "vCPU" keeps its own case (the label style uppercases); dedicated or plain cores by the server's kind. */}
@@ -183,11 +214,7 @@ export function ComputerCard(p: ComputerCardProps) {
               ) : null}
               {sz.ramGb !== null ? (
                 <div className={s.spec}>
-                  <svg width="24" height="20" viewBox="0 0 24 20" aria-hidden="true">
-                    <rect x="0" y="4" width="24" height="10" fill="currentColor" />
-                    <path d="M3 7h3v4H3zM8 7h3v4H8zM13 7h3v4h-3zM18 7h3v4h-3z" className={s.cut} />
-                    <path d="M2 14h2v3H2zM6 14h2v3H6zM10 14h2v3h-2zM14 14h2v3h-2zM18 14h2v3h-2z" fill="currentColor" />
-                  </svg>
+                  <HandSign name="memory" size={20} />
                   <div>
                     <b>{ram.value}</b>
                     <span>{t('card.ram', { unit: ram.unit })}</span>
@@ -196,7 +223,8 @@ export function ComputerCard(p: ComputerCardProps) {
               ) : null}
             </div>
           ) : null}
-          {open.length ? <Row>{t('card.lastRunning', { programs: new Intl.ListFormat(hubLocale(), { style: 'short' }).format(open.slice(0, 3)) })}</Row> : null}
+          {!tag && uptime === null && <RunningTime computer={c} version={p.version} />}
+          <LastRunning programs={p.programs} />
           {p.showUsage ? (
             <div className={s.usage} data-card-usage="">
               {sample ? (
@@ -218,7 +246,7 @@ export function ComputerCard(p: ComputerCardProps) {
           ) : null}
         </div>
         <div className={s.foot} data-part="foot">
-          <AccessLock computer={c} worded className={s.access} {...(p.onAccess ? { onView: p.onAccess } : {})} {...(p.accessLine ? { line: p.accessLine } : {})} />
+          <AccessLock computer={c} {...(p.accessWay ? { way: p.accessWay } : {})} worded className={s.access} {...(p.onAccess ? { onView: p.onAccess } : {})} {...(p.accessLine ? { line: p.accessLine } : {})} />
           <div className={s.acts}>
             {b === 'running' && !held && !c.server_expired ? (
               <OpenTerminal computer={c} onAction={p.onAction} />
@@ -232,6 +260,7 @@ export function ComputerCard(p: ComputerCardProps) {
             ) : b === 'starting' && !held ? (
               <span className={s.note}>{t(computerBeingMade(c.status) ? 'making.note' : 'state.starting.note')}</span>
             ) : null}
+            <ComputerSettings computer={c} />
             {p.menu}
           </div>
         </div>

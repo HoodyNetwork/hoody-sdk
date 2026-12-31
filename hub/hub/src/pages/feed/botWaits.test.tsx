@@ -8,7 +8,7 @@ import type * as Core from '@core';
 import { dropDecks } from './data';
 import { engineOf, resetFixtureServer } from './fixtures';
 import page from './page';
-import { nameOf } from './parts/Begin';
+import { nameOf } from './parts/AboutFields';
 import first from './parts/First.strings.en.json';
 import making from './parts/Making.strings.en.json';
 import { routes } from './routes';

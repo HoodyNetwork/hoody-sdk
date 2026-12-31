@@ -10,7 +10,7 @@
  Vault                 │  · Pick a computer to see its files
                        │    Only computers in this realm are listed.
 On this computer ▾     │
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

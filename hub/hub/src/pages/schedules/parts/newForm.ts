@@ -1,10 +1,11 @@
 // The one state behind the New schedule window, web and terminal. What the person set by hand is never changed by anything else.
 // The time in the words of an AI task is read by the AI that was chosen for it (data.useReadTime); this file takes its answer only
 // in the fixed forms of readTime.ts, and while there is none the person sets the time.
-import { byLocale, hubLocale, modelName, normalizeTime, useModelCatalogue, useStrings, useWipeOn, type ModelCatalogue, type PickDraft } from '@kit';
+import { choseModel, formatDay, hubLocale, modelName, normalizeTime, startOn, useKeptWords, useLastModel, useModelCatalogue, useStrings, useWindow, useWipeOn, type ModelCatalogue, type ModelStart, type PickDraft } from '@kit';
 import { plan, providers, useCurrentComputer, type ComputerRow } from '@core';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { type SaveArgs, useDescribe, useReadTime } from '../data';
+import { dropCommand, handedCommand } from '../links';
 import { MAX_COMMAND, MAX_NAME, clock, oneLine } from '../logic';
 import { CHOICES, type Choice, FIELDS0, type Fields, type Kind, type When, clockChange, fieldsOf, firstRun, kitOf, offsetOf, onceEnds, ruleOf, ruleProblem, shiftOf, WHEN0, whenOf } from '../newTime';
 import { timeOf } from '../readTime';
@@ -29,34 +30,49 @@ export type ExampleId = (typeof EXAMPLES)[number]['id'];
 export interface AiPick {
   value: PickDraft;
   set: (d: PickDraft) => void;
+  /** The one chosen last can't run on this computer: Hoody Free stands in. */
+  instead: ModelStart['instead'];
   name: string;
   /** Each run costs something of the person's own (any AI but Hoody Free). */
   own: boolean;
   /** This AI can be asked for the time in the words (the one-answer call takes it). */
   reads: boolean;
+  /** Not known yet: the computer's list of AIs is still being read. */
+  waits: boolean;
   isOpen: boolean;
   setOpen: (open: boolean) => void;
+  /** The list of AIs was opened: it is read from now on. */
+  look: () => void;
   catalogue: ModelCatalogue | null;
   computer: { id: string; name: string; row: ComputerRow } | null;
 }
 
-/** The AI of a new task: Hoody Free until the person takes another. The list of AIs is read once it is needed. */
+/** The AI of a new task: the one the person chose last in the Hub (kit lastModel), else Hoody Free. The list of AIs is read once it is
+ *  needed. */
 function useAiPick(name: string): AiPick {
   const t = useStrings(strings);
   const target = useCurrentComputer();
-  const [value, set] = useState<PickDraft>({ spec: providers.FREE, thinking: '' });
-  const [isOpen, setOpen] = useState(false);
-  const free = value.spec === providers.FREE;
-  const wanted = useMemo(() => [value.spec], [value.spec]);
-  const needed = isOpen || !free;
+  const last = useLastModel(target?.container.id);
+  const [picked, setPicked] = useState<PickDraft | null>(null);
+  const [isOpen, setOpen] = useWindow('schedule-ai');
+  const [looked, setLooked] = useState(false);
+  const asked = picked?.spec ?? last?.spec ?? providers.FREE;
+  const wanted = useMemo(() => [asked], [asked]);
+  const needed = isOpen || looked || asked !== providers.FREE;
   const catalogue = useModelCatalogue(needed ? target : null, { wanted, claude: true });
   const ev = catalogue.evidence;
+  const first = startOn(last, ev);
+  const value: PickDraft = picked ?? { spec: first.spec, thinking: first.level };
+  const free = value.spec === providers.FREE;
   const explain = useMemo(() => providers.rulesFor('explain'), []);
   return {
-    value, set, isOpen, setOpen,
+    value, isOpen,
+    set: (d) => { setPicked(d); choseModel(d.spec, d.thinking, modelName(ev, d.spec, '')); },
+    instead: picked ? null : first.instead, setOpen, look: () => setLooked(true),
     name: modelName(ev, value.spec, t('nw.ai')),
     own: !free,
     reads: free || (plan.planModelOf(value.spec) === null && ev?.catalogue.state === 'ok' && explain.eligible(value.spec, ev)),
+    waits: !free && !!target && plan.planModelOf(value.spec) === null && (!ev || ev.catalogue.state === 'loading'),
     catalogue: needed && target ? catalogue : null,
     computer: target ? { id: target.container.id, name, row: { ...target.container, project_id: target.project.id } } : null,
   };
@@ -64,14 +80,9 @@ function useAiPick(name: string): AiPick {
 
 // ── Words for a time ───────────────────────────────────────────────────────────
 
-const dayFmt = byLocale(() => new Map<string, Intl.DateTimeFormat>());
-/** "Saturday, October 24" on the person's own clock. */
-export function longDay(at: number, zone: string): string {
-  const kept = dayFmt();
-  const f = kept.get(zone) ?? new Intl.DateTimeFormat(hubLocale(), { weekday: 'long', month: 'long', day: 'numeric', timeZone: zone });
-  kept.set(zone, f);
-  return f.format(at);
-}
+/** "Saturday, October 24" on the person's own clock; with its year when that is not today's. */
+export const longDay = (at: number, zone: string, now: number = Date.now()): string =>
+  formatDay(at, { weekday: 'long', month: 'long', day: 'numeric', timeZone: zone }, { now });
 export const hourOf = (at: number, zone: string): string => clock(at, zone, hubLocale(), false) ?? '';
 
 /** The time as the list says it ("Every day at 08:00"), on the person's own clock. */
@@ -87,6 +98,9 @@ export function choiceWords(t: T, c: Choice): string {
 }
 
 // ── The form ─────────────────────────────────────────────────────────────────
+
+/** What stands under When where the chosen AI can't read the words: every day at eight. */
+const USUAL: Fields = { ...FIELDS0, time: '08:00' };
 
 type Reading = 'idle' | 'reading' | 'said' | 'nothing' | 'bad' | 'cannot';
 /** What the computer said about a rule only it can read. */
@@ -135,6 +149,8 @@ export interface NewForm {
   begun: boolean;
   dirty: boolean;
   need: Need | null;
+  /** The usual time that stands there because the AI can't read the words is right as it is: Create waits for that, or for another time. */
+  confirm: (() => void) | null;
   save: () => Omit<SaveArgs, 'row' | 'computer'> | null;
   /** The message for the AI: the task, its time and the rule for it. */
   message: () => string;
@@ -148,20 +164,30 @@ function addressState(v: string): 'ok' | 'short' | 'bad' {
   try { return new URL(u).hostname ? 'ok' : 'short'; } catch { return 'short'; }
 }
 
-export function useNewForm({ name, now, zone }: { name: string; now: number; zone: Zone }): NewForm {
+export function useNewForm({ name, now, zone, start = '', sending = false }: { name: string; now: number; zone: Zone; /** The sentence written on the page before the window opened. */ start?: string; /** The task is on its way, or was sent. */ sending?: boolean }): NewForm {
   const t = useStrings(strings);
   const readTime = useReadTime();
   const describe = useDescribe();
   const ai = useAiPick(name);
-  const [kind, setKindNow] = useState<Kind>('ai');
-  const [texts, setTexts] = useState<Record<Kind, string>>({ ai: '', command: '', web: '', script: '' });
+  const computerName = name?.trim() || t('computer.this');
+  // A command another page made (links.ts): the window opens on it.
+  const [given] = useState(handedCommand);
+  useEffect(dropCommand, []);
+  const [kind, setKindNow] = useState<Kind>(given ? 'command' : 'ai');
+  const [others, setTexts] = useState<Record<Kind, string>>({ ai: '', command: given, web: '', script: '' });
+  // Only the task written to the AI comes back after a reload: a command, an address and its data may hold a secret.
+  const target = useCurrentComputer();
+  const [on] = useState(() => target?.container.id ?? '');
+  const [task, setTask] = useKeptWords(`schedule:new:${on}`, { start, fresh: start !== '', form: true, sending });
+  const texts: Record<Kind, string> = { ...others, ai: task };
   const [label, setLabel] = useState('');
   const [root, setRoot] = useState(false);
   const [post, setPost] = useState(false);
   const [body, setBody] = useState('');
   const [fields, setF] = useState<Fields>(FIELDS0);
   /** Who set the time last. `hand` stays: no words change it afterwards. */
-  const [by, setBy] = useState<'nobody' | 'words' | 'example' | 'hand'>('nobody');
+  // `start`: this AI can't read the words, so a usual time stands open to be changed, and the line under it says why.
+  const [by, setBy] = useState<'nobody' | 'words' | 'example' | 'hand' | 'start'>('nobody');
   const [reading, setReading] = useState<Reading>('idle');
   const [chat, setChat] = useState(false);
   // A command, an address and its data may hold a secret: the end of this context clears them.
@@ -186,14 +212,16 @@ export function useNewForm({ name, now, zone }: { name: string; now: number; zon
       kept.current = false;
       setReading('idle');
       // No words are left that said it.
-      if (kind === 'ai' && by === 'words') { setF(FIELDS0); setBy('nobody'); }
+      if (kind === 'ai' && (by === 'words' || by === 'start')) { setF(FIELDS0); setBy('nobody'); }
       return undefined;
     }
     // Back at the words already read (a letter typed and taken away again): what they said still stands.
     if (read.current === ask) { setReading(came.current); return undefined; }
+    if (ai.waits && ask.length <= MAX_TASK) { setReading('reading'); return undefined; }
     if (!ai.reads || ask.length > MAX_TASK) {
       read.current = '';
-      if (!kept.current) { setF(FIELDS0); setBy('nobody'); }
+      if (!kept.current && ai.reads) { setF(FIELDS0); setBy('nobody'); }
+      else if (!kept.current && by !== 'start') { setF(USUAL); setBy('start'); }
       // Said beside a kept time too: this AI did not read the new words.
       setReading(ai.reads ? 'idle' : 'cannot');
       return undefined;
@@ -225,7 +253,7 @@ export function useNewForm({ name, now, zone }: { name: string; now: number; zon
     return () => { ctl.abort(); clearTimeout(id); };
     // `now` and the hooks' fresh functions are no reason to ask again; `by` only decides what an emptied box clears.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ask, ai.reads, ai.value.spec, mine, zone.mine]);
+  }, [ask, ai.reads, ai.waits, ai.value.spec, mine, zone.mine]);
 
   const when = useMemo(() => (by === 'nobody' ? null : whenOf(fields)), [by, fields]);
   const problem = when?.k === 'custom' ? ruleProblem(kit, when.custom) : null;
@@ -289,6 +317,8 @@ export function useNewForm({ name, now, zone }: { name: string; now: number; zon
     if (ruleError) return { text: ruleError, shown: false };
     if (problem) return { text: shape, shown: false };
     if (badTime) return { text: badTime, shown: true };
+    // Nobody said that time yet: the words may name another one.
+    if (by === 'start') return { text: t('nw.when.cannot', { ai: ai.name }), shown: true };
     return when === null || run.k === 'none' ? { text: t('nw.need.when'), shown: false } : null;
   })();
 
@@ -313,13 +343,13 @@ export function useNewForm({ name, now, zone }: { name: string; now: number; zon
       if (by !== 'hand' || !CHOICES[k].includes(fields.c) || fields.c === 'custom') { setF(FIELDS0); setBy('nobody'); }
     },
     setWhat: (v) => {
-      setTexts((x) => ({ ...x, [kind]: v }));
+      if (kind === 'ai') setTask(v); else setTexts((x) => ({ ...x, [kind]: v }));
       if (kind === 'ai' && by === 'example') { kept.current = true; setBy('words'); }
     },
     pick: (id) => {
       const e = EXAMPLES.find((x) => x.id === id);
       if (!e) return;
-      setTexts((x) => ({ ...x, ai: t(`nw.ex.${id}.t`) }));
+      setTask(t(`nw.ex.${id}.t`, { name: computerName }));
       setF(fieldsOf(e.when));
       setBy('example');
     },
@@ -329,6 +359,7 @@ export function useNewForm({ name, now, zone }: { name: string; now: number; zon
       setBy('hand');
       setReading('idle');
     },
+    confirm: by === 'start' && kind === 'ai' ? () => { setBy('hand'); setReading('idle'); } : null,
     chosen: by !== 'nobody',
     ruleError, when, reading: reading === 'reading', note,
     whenLine: reading === 'reading' ? t('nw.when.reading') : when ? whenWords(t, when, zone.mine) : t('nw.when.none'),
@@ -346,9 +377,9 @@ export function useNewForm({ name, now, zone }: { name: string; now: number; zon
       const said = whenWords(t, when, zone.mine);
       if (inChat) return t('nw.msg.chat', { task, when: said });
       if (when.k === 'once') return t('nw.msg.once', { task, when: said, zone: zone.mine, utc: when.once === null ? '' : new Date(when.once).toISOString().slice(0, 16).replace('T', ' ') });
-      if (when.k === 'custom') return t('nw.msg.rule', { task, rule });
+      if (when.k === 'custom') return t('nw.msg.rule', { task, rule, name: computerName });
       if (when.k === 'every' || when.k === 'hourly') return t('nw.msg.every', { task, when: said, rule });
-      return clocks.program === null ? t('nw.msg.theirs', { task, when: said }) : t('nw.msg.timer', { task, when: said, zone: zone.mine, rule });
+      return clocks.program === null ? t('nw.msg.theirs', { task, when: said, name: computerName }) : t('nw.msg.timer', { task, when: said, zone: zone.mine, rule, name: computerName });
     },
   };
 }

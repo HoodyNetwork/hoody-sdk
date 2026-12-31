@@ -64,8 +64,13 @@ export const uploadsMixed: Partial<StorageFixture> = {
   ],
   held: [{ id: '2e'.repeat(16), backend_id: MEGA, mount_id: 'mount_' + '9a'.repeat(16), state: 'pending', since: 1_795_600_000, file_count: 2, incomplete_count: 0, total_bytes: 4_893_354, reasons: { upload_failing: 1, stopped_by_request: 1 }, deliverable: true }],
 };
+/** As uploadsMixed, with two records of unsent files that can't be read. */
+export const uploadsUnreadable: Partial<StorageFixture> = { ...uploadsMixed, unreadable: [{ id: '7c'.repeat(16), reason: 'damaged', size: 2_318 }, { id: '8d'.repeat(16), reason: 'unreadable' }] };
 /** Cedar's photos, shared with atlas and there while cedar runs. */
 export const cedarPhotos = shareWire({ id: 'sh_0301', source_computer_id: CEDAR_ID, source_path: '/data/photos', mount_path: PHOTOS_AT, target_computer_id: ATLAS_ID });
+
+/** Atlas's projects, lent to cedar to be read. */
+export const atlasProjects = shareWire({ id: 'sh_0302', source_computer_id: ATLAS_ID, source_path: '/home/ada/projects', mount_path: '/hoody/shares/projects-1c4e8a20', target_computer_id: CEDAR_ID });
 
 type Holds = { readonly dir: readonly string[]; readonly files: readonly (readonly [string, number])[] };
 const MEGA_FILES: Holds = { dir: ['Documents', 'Holiday 2026'], files: [['budget.xlsx', 48_220], ['passport-scan.pdf', 1_204_511]] };

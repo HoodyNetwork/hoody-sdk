@@ -10,7 +10,7 @@
  Vault                 │  │ Build your own          [What’s running on this computer?]
                        │  │ Every link              [Which folders take up the most space?]
 On this computer       │  │ Bots
- Programs              │  │ Tools
+ Programs & apps       │  │ Tools
  Schedules             │  │ Try this
  Scripts               │  │ Realms                  · Get a server to start your first computer
  Logs                  │  │ Topics                    The Free plan isn’t available for your account or region right

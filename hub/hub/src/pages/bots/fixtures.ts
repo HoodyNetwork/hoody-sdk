@@ -3,11 +3,11 @@ import { buyerFixtures } from '@core';
 // The list states (many, empty, none running, partial, error, pending) and the Bot states
 // (waiting for approval or an answer, gate recovery, working, paused, link and key states,
 // chat app states) all build on one base dataset; each state changes only what it names.
-import { fixtureWorld, answers, botsListRoute, hostEnv, manyComputers, lifecycleFixtures, providers, reply, versionRoute, worldColours, plan, type FixtureRequest, type FixtureRule, agent } from '@core';
+import { fixtureAgentDoing, fixtureWorld, answers, botsListRoute, hostEnv, manyComputers, lifecycleFixtures, providers, queryClient, reply, versionRoute, worldColours, plan, type FixtureRequest, type FixtureRule, agent } from '@core';
 import { botMessageByKey } from '@ask/io';
 import { defineFixtures, fixtureStore, type StateOpen } from '@app/fixtures';
-import { folderRoute, rootRoute } from '../files/fixtures.links';
-import { ROUTES, logOf, delegateOf } from './data';
+import { folderRoute, putRoute, rootRoute } from '../files/fixtures.links';
+import { ROUTES, logOf, delegateOf, withNames } from './data';
 import { filePolicyOf, fileUsageOf, objectOf, type InlineFile } from './files.logic';
 import { channelFailure, NO_HOME_ROW } from './channelLog';
 import type {
@@ -38,14 +38,24 @@ import type {
 } from './data';
 import type { SettingsView } from './chatSettings';
 import type { BotFeed } from './inFeed';
+import { PEER_ROUTES } from './peers.data';
 import { listedOf, type BotFiles, type ListedFiles } from './made.logic';
 import { MADE_TASKS, MANY_TASKS, lostRows, manyRows, sampleBytes, sampleFull, sampleMany, sampleNone, sharedFolders, sharedRows, type SampleRow } from './made/fixtures';
+import { linkCheckOf } from './linkCheck';
 import { botKey, statusOf } from './logic';
 import { specLabel } from './models.logic';
 import { lineCut } from './gateWhole';
 import { countryFlag, loadCatalogue7k } from '@kit';
 import { samplePlay } from './ready/samplePlay';
-import { installReadySample } from './ready/sampleSeam';
+import { installReadySample, installSampleDecides, installSampleFirst, installSampleHears, installSampleMakes, installSampleSaves, installSampleStops, tellSampleTail, type SampleOrder } from './ready/sampleSeam';
+import { piecesOf, sampleAnswer, sampleAsk } from './sampleTalk';
+import { crewCounts, SAMPLE_CREWS, type SampleAgent } from '../ai/parts/sampleAgents';
+import { madeOnWire, sampleMade, type SampleMade } from '../ai/parts/sampleMade';
+import { sampleAnswered, sampleStopped, sampleWrittenTo } from '../ai/parts/sampleStops';
+import { sampleTaskStops } from './parts/sampleTaskStops';
+import { appSamples, discordSetup, slackManifestSetup } from './parts/apps/samples';
+import { exportRules } from './export/fixtures';
+import { saidRules } from './start/samples';
 
 // The ready-made Bots (ready/): which are shown, and how an Add ends in the state shown now.
 installReadySample(samplePlay(() => fixtureStore.get()));
@@ -63,16 +73,16 @@ const computers: Computer[] = [
   { id: 'c-cinder', name: 'cinder', server: 'a2', placement: { display: fixtureWorld.servers[2]!.display_name, city: 'Ashburn' }, flag: countryFlag('US'), state: 'running', listState: 'ok', suspended: 0, hasMore: true, realmIds: [R_LAB] },
 ];
 
+// As the account's own list: Global is no row of it, the page adds it.
 const realms: RealmInfo[] = [
   { id: R_MAIN, name: 'Acme client', isGlobal: false },
   { id: R_LAB, name: 'Personal', isGlobal: false },
-  { id: 'global', name: 'Global', isGlobal: true },
 ];
 
 const models: ModelRow[] = [
   { spec: 'hoody-ai/hoody-free', label: 'Hoody Free', provider: 'hoody-ai', providerLabel: 'Hoody AI', source: 'provider', ready: 'ready', computerDefault: true },
   { spec: 'hoody-ai/hoody-fast', label: 'Hoody Fast', provider: 'hoody-ai', providerLabel: 'Hoody AI', source: 'provider', ready: 'ready', computerDefault: false },
-  { spec: 'openai/gpt-5', label: 'GPT-5', provider: 'openai', providerLabel: 'OpenAI', source: 'provider', ready: 'needs_key', computerDefault: false, reasoning: true },
+  { spec: 'openai/gpt-5', label: 'GPT-5', provider: 'openai', providerLabel: 'OpenAI', source: 'provider', ready: 'needs_key', computerDefault: false, reasoning: true, efforts: ['low', 'medium', 'high'] },
   { spec: 'google/gemini-3-pro', label: 'Gemini 3 Pro', provider: 'google', providerLabel: 'Google', source: 'provider', ready: 'unknown', computerDefault: false },
   { spec: 'fusion/best-of-three', label: 'Best of three', provider: 'fusion', providerLabel: 'Ensembles', source: 'fusion', ready: 'ready', computerDefault: false },
 ];
@@ -112,15 +122,15 @@ const RUN_BUILD = 'npm install && npm run build';
 const RUN_SCAN = 'sudo find / -xdev -type f -size +100M -printf "%s %p\\n" | sort -rn | head -20';
 const RUN_LINES = Array.from({ length: 24 }, (_, i) => `mkdir -p site/part-${String(i + 1).padStart(2, '0')}`).join('\n');
 const RUN_WIDE = `tar -czf backup.tgz ${Array.from({ length: 120 }, (_, i) => `photos/${2000 + i}.jpg`).join(' ')} `.padEnd(1990, 'x') + ' last-word';
+/** Only Chief's own session: every other one is another page's to answer (the AI page's chats), or core's 404. */
+const ofChief = (req: FixtureRequest) => req.path.endsWith(`/${CHIEF_SESSION}`);
 /** GET /sessions/{id} of Chief's session: the approval it waits on, with the whole call. */
-const sessionRule = (id: string, command: string): FixtureRule => reply(agent.agentRoutes.session, (req) => (req.path.endsWith(`/${CHIEF_SESSION}`)
-  ? answers.ok({
-    session: { id: CHIEF_SESSION },
-    attached: true,
-    pending_gate: { id, generation: 2, type: 'confirm', tool_name: 'bash', gate_cause: 'policy', risk: 'write', human_only: false, params: { command }, lease_required: false },
-  })
-  : answers.refused(404, 'not_found')));
-const providerRules: FixtureRule[] = [...providerRulesFor(models), reply(agent.agentRoutes.acp, answers.ok({ status: 'ok', report: { agents: signedInAgents } })), sessionRule('gate-1', RUN_BUILD)];
+const sessionRule = (id: string, command: string): FixtureRule => reply(agent.agentRoutes.session, answers.ok({
+  session: { id: CHIEF_SESSION },
+  attached: true,
+  pending_gate: { id, generation: 2, type: 'confirm', tool_name: 'bash', gate_cause: 'policy', risk: 'write', human_only: false, params: { command }, lease_required: false },
+}), { when: ofChief });
+const providerRules: FixtureRule[] = [...exportRules((id) => Object.entries(logs).find(([k]) => k.endsWith(id))?.[1].rows, R_MAIN), ...saidRules,...providerRulesFor(models), reply(agent.agentRoutes.acp, answers.ok({ status: 'ok', report: { agents: signedInAgents } })), sessionRule('gate-1', RUN_BUILD)];
 
 /** A computer whose agent lists Claude Code and an Anthropic that needs a key: the chooser's Anthropic setup offers the
  *  Claude plan beside the API key (the agent names each provider's methods, as a current agent does). */
@@ -129,18 +139,26 @@ const planModels: ModelRow[] = [
   { spec: 'anthropic/claude-sonnet', label: 'Claude Sonnet', provider: 'anthropic', providerLabel: 'Anthropic', source: 'provider', ready: 'needs_key', computerDefault: false },
 ];
 // As a real computer answers: it names every model, also where nobody ever signed in and the program is not there yet.
-const claudeReport = (row: { installed: boolean; install_state: string; logged_in: string; enabled: boolean; startable: boolean }) => reply(agent.agentRoutes.acp, answers.ok({
+const claudeNames = {
+  aliases: ['fable', 'haiku', 'opus', 'sonnet'],
+  models: [['fable-5', 'Fable 5'], ['fable-5-1', 'Fable 5.1'], ['fable-5-2', 'Fable 5.2'], ['haiku-4-5', 'Haiku 4.5'], ['haiku-5-5', 'Haiku 5.5'], ['opus-5-6', 'Opus 5.6'], ['sonnet-5-6', 'Sonnet 5.6']].map(([id, label]) => ({ id: `claude-${id}`, label: `Claude ${label}` })),
+  efforts: agent.EFFORTS,
+};
+const claudeReport = (row: { installed: boolean; install_state: string; logged_in: string; enabled: boolean; startable: boolean }, more: readonly object[] = []) => reply(agent.agentRoutes.acp, answers.ok({
   status: 'ok',
-  report: { agents: [{ name: 'claude', ...row, login_verified: row.logged_in === 'logged_in', setup_user: 'ada', install_hint: plan.COMMANDS.install, login_hint: plan.COMMANDS.login }] },
-  claude_code: {
-    aliases: ['fable', 'haiku', 'opus', 'sonnet'],
-    models: [['fable-5', 'Fable 5'], ['fable-5-1', 'Fable 5.1'], ['fable-5-2', 'Fable 5.2'], ['haiku-4-5', 'Haiku 4.5'], ['haiku-5-5', 'Haiku 5.5'], ['opus-5-6', 'Opus 5.6'], ['sonnet-5-6', 'Sonnet 5.6']].map(([id, label]) => ({ id: `claude-${id}`, label: `Claude ${label}` })),
-    efforts: agent.EFFORTS,
-  },
+  report: { agents: [{ name: 'claude', ...row, login_verified: row.logged_in === 'logged_in', setup_user: 'ada', install_hint: plan.COMMANDS.install, login_hint: plan.COMMANDS.login }, ...more] },
+  claude_code: claudeNames,
 }));
+/** The whole Hub's computer: signed in to Claude and to Google, and it names the models of both, so a Bot can be made on either. */
+const bothPlans = reply(agent.agentRoutes.acp, answers.ok({
+  status: 'ok', report: { agents: signedInAgents }, claude_code: claudeNames,
+  antigravity: { models: [{ id: 'gemini-3-pro', display_name: 'Gemini 3 Pro' }], efforts: ['low', 'high'], tier: null, quota: null, importable: false },
+}));
+const notInstalled = { installed: false, install_state: 'missing_binary', logged_in: 'unknown', enabled: false, startable: false };
+/** Neither Claude's program nor Google's is on the computer yet; its agent knows both plans. */
 const claudePlanRules: FixtureRule[] = [
   ...providerRulesFor(planModels),
-  claudeReport({ installed: false, install_state: 'missing_binary', logged_in: 'unknown', enabled: false, startable: false }),
+  claudeReport(notInstalled, [{ name: 'antigravity', ...notInstalled, setup_user: 'ada', install_hint: plan.AGY_INSTALL, login_hint: '' }]),
 ];
 /** The same computer with the person signed in to Claude. */
 const claudeSignedInRules: FixtureRule[] = [
@@ -209,10 +227,10 @@ interface Seed {
 
 const SEEDS: Seed[] = [
   { id: 'chief', name: 'Chief', computer: 'c-atlas', realm: R_MAIN, role: 'Runs the team day: triage, approvals and summaries', status: 'waiting', link: 'active', idle: 2, apps: ['telegram', 'slack', 'discord'] },
-  { id: 'support', name: 'Support', computer: 'c-atlas', realm: R_MAIN, role: 'Answers questions about the shop and drafts replies', status: 'working', link: 'off', idle: 0, apps: ['discord'] },
+  { id: 'support', name: 'Support', computer: 'c-atlas', realm: R_MAIN, role: 'Answers questions about my-app and drafts replies', status: 'working', link: 'off', idle: 0, apps: ['discord'] },
   { id: 'digest', name: 'Digest', computer: 'c-atlas', realm: R_MAIN, role: 'Writes the daily summary of what changed', status: 'queued', link: 'none', idle: 12, queued: 2 },
   { id: 'scout', name: 'Scout', computer: 'c-cinder', realm: R_MAIN, role: 'Watches deploys and reports failures', status: 'idle', link: 'active', model: 'openai/gpt-5', idle: 55, apps: ['telegram'] },
-  { id: 'ledger', name: 'Ledger', computer: 'c-cinder', realm: R_LAB, role: 'Keeps the monthly numbers tidy', status: 'paused', link: 'none', idle: 640 },
+  { id: 'ledger', name: 'Ledger', computer: 'c-cinder', realm: R_LAB, role: 'Keeps the monthly numbers tidy', status: 'paused', link: 'none', idle: 180 },
   { id: 'notes', name: 'Notes', computer: 'c-atlas', realm: R_LAB, role: 'Files meeting notes where they belong', status: 'idle', link: 'none', idle: 190 },
   { id: 'relay', name: 'Relay', computer: 'c-cinder', realm: 'global', role: 'General helper for every realm', status: 'idle', link: 'detached', idle: 3000 },
   { id: 'harbor', name: 'Harbor', computer: 'c-cinder', realm: R_MAIN, role: 'Another agent program serves this Bot', status: 'idle', link: 'none', idle: null, locked: true },
@@ -247,6 +265,13 @@ function row(s: Seed): BotRow {
   };
 }
 
+/** Reports nobody has looked at, by the Bot's id (`unseenReports`). */
+const reportsOf: Readonly<Record<string, BotRow['report']>> = {
+  chief: { seq: 112, at: Date.now() - 40 * 60_000, title: 'Morning summary', firstLine: 'Three deploys went out and one invoice is still open.', failed: false },
+  support: { seq: 4, at: Date.now() - 3 * 3_600_000, title: 'Unanswered questions', firstLine: 'Two questions are still waiting for an answer.', failed: false },
+  scout: { seq: 4, at: Date.now() - 5 * 3_600_000, title: 'Nightly deploy check', firstLine: 'The app did not answer, so the check could not run.', failed: true },
+  notes: { seq: 4, at: Date.now() - 9 * 3_600_000, title: 'Notes of the week', firstLine: 'Five meetings were filed.', failed: false },
+};
 const rows: BotRow[] = SEEDS.map(row);
 const first = rows[0] as BotRow;
 const second = rows[1] as BotRow;
@@ -275,7 +300,7 @@ function viewOf(r: BotRow, over: Partial<BotView> = {}): BotView {
     tasksOpen: r.status === 'working' ? 2 : 0,
     allowedComputers: null,
     allowedAgents: null,
-    guardrails: ['Never delete data without asking.', 'Stay inside the shop repository.'],
+    guardrails: ['Never delete data without asking.', 'Stay inside the my-app repository.'],
     guardrailCheck: 'strict',
     guardrailRevision: 3,
     checkerOk: true,
@@ -292,6 +317,11 @@ function viewOf(r: BotRow, over: Partial<BotView> = {}): BotView {
     caps: { botExpect: true, botGateHttp: true, botTurnCancel: true },
     attention: [],
     createdAt: ago(60 * 24 * 12),
+    // What an agent of today says of every Bot: it takes files, within these limits.
+    files: filePolicyOf({
+      accept_owner: true, any_type_owner: false, allowed_kinds: ['image', 'text', 'markdown', 'csv', 'json', 'pdf'], supported_kinds: ['image', 'text', 'markdown', 'csv', 'json', 'pdf'],
+      max_file_bytes: 10 * 1024 * 1024, max_files_per_message: 4, retention_days: 7, max_disk_bytes: 256 * 1024 * 1024, vision_fallback: 'agent',
+    }),
     ...over,
   };
 }
@@ -306,10 +336,13 @@ function linkOf(r: BotRow, over: Partial<BotLink> = {}): BotLink {
   return { ...l, open: over.open ?? (l.status === 'active' && l.ownerEnabled && l.visitors) };
 }
 
+/** A link's id as the API writes one (bu_ and 24 hex digits), made from its Bot's. The Logs fixtures log calls under the same. */
+const linkId = (id: string) => `bu_${Array.from(id, (c) => c.charCodeAt(0).toString(16).padStart(2, '0')).join('').padEnd(24, '0').slice(0, 24)}`;
+
 function linkFields(r: BotRow, over: Partial<BotLink>): Omit<BotLink, 'open'> {
-  const label = `${r.id}-shop-bot`;
+  const label = `${r.id}-my-app-bot`;
   return {
-    id: `url-${r.id}`,
+    id: linkId(r.id),
     label,
     url: `https://${label}.hoody.bot`,
     status: r.link === 'none' ? 'active' : r.link,
@@ -319,7 +352,7 @@ function linkFields(r: BotRow, over: Partial<BotLink>): Omit<BotLink, 'open'> {
     cors: true,
     limits: { key_rpm: 60, bot_rpm: 120, key_concurrency: 4, bot_concurrency: 8 },
     keys: [
-      keyOf('k1a2b3c4d5e6', 'website widget', { access: 'chat', accessChosen: true, files: false, allowlist: ['203.0.113.0/24'], notes: 'Used by the shop widget', holderNote: 'Questions about this key: ask the shop team.' }),
+      keyOf('k1a2b3c4d5e6', 'my-app chat', { access: 'chat', accessChosen: true, files: false, allowlist: ['203.0.113.0/24'], notes: 'Chat on the my-app page', holderNote: 'Questions about this key: ask Ada.' }),
       keyOf('k9z8y7x6w5v4', 'ci checks', { access: 'full', accessChosen: true, files: false, enabled: false }),
       keyOf('k5t6u7i8o9p0', 'old demo', { access: 'full', accessChosen: false, files: false, expiresAt: ago(60 * 24 * 2) }),
     ],
@@ -338,7 +371,7 @@ function linkFields(r: BotRow, over: Partial<BotLink>): Omit<BotLink, 'open'> {
 
 function logRows(count: number): LogRow[] {
   const sample: Array<[LogRow['kind'], string, string | null]> = [
-    ['user', 'Can you check why the last deploy of the shop failed?', null],
+    ['user', 'Can you check why the last deploy of my-app failed?', null],
     ['bot', 'I opened a task to read the deploy log. It is working on it now.', null],
     ['note', 'Task "Read deploy log" started on atlas.', 'dispatch: task=Read deploy log computer=c-atlas'],
     ['report', 'The deploy failed because the build step ran out of memory. I suggest raising the limit to 2 GB.', null],
@@ -350,7 +383,7 @@ function logRows(count: number): LogRow[] {
   return Array.from({ length: count }, (_, i) => {
     const [kind, text, raw] = sample[i % sample.length] as [LogRow['kind'], string, string | null];
     // The first message came through Telegram, the second through a key on the OpenAI-style door; later ones have no door recorded (a plain post).
-    const sender = kind !== 'user' ? null : i === 0 ? { via: 'telegram', who: 'Sam' } : i === 4 ? { via: 'openai', who: 'key:website widget' } : null;
+    const sender = kind !== 'user' ? null : i === 0 ? { via: 'telegram', who: 'Sam' } : i === 4 ? { via: 'openai', who: 'key:my-app chat' } : null;
     return { seq: 100 + i, kind, text, at: ago((count - i) * 7), raw, delegateTitle: kind === 'note' || kind === 'gone' ? 'Read deploy log' : null, sessionId: kind === 'note' || kind === 'report' || kind === 'gone' ? 'sess-a1' : null, sender };
   });
 }
@@ -359,9 +392,9 @@ function logRows(count: number): LogRow[] {
 // Arabic message. The page draws it as prose, never as HTML.
 const markdownRows: LogRow[] = ([
   ['user', 'Can you sum up yesterday\'s deploys?\nAlso: which ones failed?', { via: 'telegram', who: 'Sam' }],
-  ['bot', 'Here is yesterday:\n\n1. **shop** deployed at 09:12, fine.\n2. **blog** failed: the build ran out of memory.\n\nWhat I did:\n- opened a task to read the log\n- raised the limit to `2 GB`\n\nThe new limit in `deploy.yml`:\n\n```yaml\nbuild:\n  memory: 2g\n```\n\nShall I restart the blog now?', null],
-  ['user', 'Yes. The CDN key is sk-live_abcdefghijklmnop1234 if you need it.\nWhy does the banner show <b>Sale</b> instead of bold?', null],
-  ['bot', 'Restarted, and I did not keep the key.\n\nThe banner template escapes HTML, so `<b>` shows as text and a <script>alert(1)</script> would too. Write **Sale** in the banner text instead.', null],
+  ['bot', 'Here is yesterday:\n\n1. **blog** deployed at 09:12, fine.\n2. **my-app** failed: the build ran out of memory.\n\nWhat I did:\n- opened a task to read the log\n- raised the limit to `2 GB`\n\nThe new limit in `deploy.yml`:\n\n```yaml\nbuild:\n  memory: 2g\n```\n\nShall I restart my-app now?', null],
+  ['user', 'Yes. The CDN key is sk-live_abcdefghijklmnop1234 if you need it.\nWhy does the banner show <b>Beta</b> instead of bold?', null],
+  ['bot', 'Restarted, and I did not keep the key.\n\nThe banner template escapes HTML, so `<b>` shows as text and a <script>alert(1)</script> would too. Write **Beta** in the banner text instead.', null],
   ['user', 'هل يمكنك إعادة تشغيل المدونة غدًا أيضًا؟', null],
 ] as Array<[LogRow['kind'], string, LogRow['sender']]>).map(([kind, text, sender], i) => ({ seq: 300 + i, kind, text, at: ago((5 - i) * 3), raw: null, delegateTitle: null, sender }));
 
@@ -370,12 +403,12 @@ const markdownRows: LogRow[] = ([
 const requestRow = (seq: number, title: string, text: string, gate: LogRow['gate'] & object): LogRow =>
   ({ seq, kind: 'note', text, at: ago((410 - seq) * 2), raw: null, delegateTitle: title, sessionId: 'sess-a1', sender: null, gate });
 const requestRows: LogRow[] = [
-  requestRow(401, 'Tidy the shop', '[gate] gate-a on sess-a1 "bash: npm run build" answered outside the Bot: auto-approved (allow everything is on)', { id: 'gate-a', ask: 'ok', text: 'bash: npm run build', end: 'auto_approved', more: false }),
-  requestRow(402, 'Tidy the shop', '[gate] "Tidy the shop" asks approval gate-b: bash: rm -rf /home/user/old-shop (decide: approve, allow_session, deny)', { id: 'gate-b', ask: 'ok', text: 'bash: rm -rf /home/user/old-shop', end: 'denied', more: false }),
-  requestRow(403, 'Tidy the shop', '[gate] gate-b on sess-a1 "bash: rm -rf /home/user/old-shop" answered outside the Bot: denied', { id: 'gate-b', ask: 'ok', text: 'bash: rm -rf /home/user/old-shop', end: 'denied', more: false }),
+  requestRow(401, 'Tidy the build folder', '[gate] gate-a on sess-a1 "bash: npm run build" answered outside the Bot: auto-approved (allow everything is on)', { id: 'gate-a', ask: 'ok', text: 'bash: npm run build', end: 'auto_approved', more: false }),
+  requestRow(402, 'Tidy the build folder', '[gate] "Tidy the build folder" asks approval gate-b: bash: rm -rf /home/user/old-build (decide: approve, allow_session, deny)', { id: 'gate-b', ask: 'ok', text: 'bash: rm -rf /home/user/old-build', end: 'denied', more: false }),
+  requestRow(403, 'Tidy the build folder', '[gate] gate-b on sess-a1 "bash: rm -rf /home/user/old-build" answered outside the Bot: denied', { id: 'gate-b', ask: 'ok', text: 'bash: rm -rf /home/user/old-build', end: 'denied', more: false }),
   requestRow(404, 'Weekly backup', '[gate] "Weekly backup" asks question gate-c: Keep the last 7 or the last 30 backups? (choices: 7, 30)', { id: 'gate-c', ask: 'question', text: 'Keep the last 7 or the last 30 backups?', end: 'timed_out', more: true }),
-  requestRow(405, 'Garden costs', '[gate] "Garden costs" asks approval gate-d: edit_file: /home/user/garden-costs.csv (decide: approve, allow_session, deny)', { id: 'gate-d', ask: 'ok', text: 'edit_file: /home/user/garden-costs.csv', end: 'open', more: false }),
-  requestRow(406, 'Tidy the shop', '[gate] "Tidy the shop" asks approval gate-1: npm run build (decide: approve, allow_session, deny)', { id: 'gate-1', ask: 'ok', text: 'bash: npm run build', end: 'open', more: false }),
+  requestRow(405, 'Server costs', '[gate] "Server costs" asks approval gate-d: edit_file: /home/user/server-costs.csv (decide: approve, allow_session, deny)', { id: 'gate-d', ask: 'ok', text: 'edit_file: /home/user/server-costs.csv', end: 'open', more: false }),
+  requestRow(406, 'Tidy the build folder', '[gate] "Tidy the build folder" asks approval gate-1: npm run build (decide: approve, allow_session, deny)', { id: 'gate-1', ask: 'ok', text: 'bash: npm run build', end: 'open', more: false }),
 ];
 
 // One turn of a Chief-like thread as the operator reads it (the reading-rhythm case): the Bot's numbered choices, a task's
@@ -407,10 +440,10 @@ const rhythmRows: LogRow[] = ([
 const reportRows: LogRow[] = ([
   ['user', 'Does the deploy token of the Acme client still work? And why did the last deploy stop?', null, null],
   ['bot', 'I started two tasks on atlas: one checks the token, one reads the deploy log.', 'sess-chief', null],
-  ['report', '[report] 3f2a9c14-7b0e-4d58-9a61-c27e5b8f4d10 "Check the deploy token" (self, default) completed: Both checks succeeded. The token works and may write to the shop repository.\n\n**Request 1: `GET https://api.example.com/user`**\n- HTTP status: **200**\n- Signed in as: `acme-deploy`\n- Scopes: `repo`, `read:org`\n\n**Request 2: `GET https://api.example.com/repos/acme/shop`**\n- HTTP status: **200**\n- Permissions: `push` is **true**, `admin` is **false**\n\n```json\n{\n  "login": "acme-deploy",\n  "permissions": { "admin": false, "push": true, "pull": true }\n}\n```\n\n### What is left\n\n| Check | Result |\n|---|---|\n| Token is valid | yes |\n| Token expires | in 12 days |\n\nRenew the token before it expires. Nothing was changed on the computer.', 'sess-a1', 'Check the deploy token'],
-  ['report', '[report] 91c7d5e2-08af-4c3b-b6d4-5e1f7a20c983 "Read the shop\'s mail queue" (self, default) failed: The mail service did not answer on `atlas` after **3** tries.', '91c7d5e2-08af-4c3b-b6d4-5e1f7a20c983', 'Read the shop\'s mail queue'],
+  ['report', '[report] 3f2a9c14-7b0e-4d58-9a61-c27e5b8f4d10 "Check the deploy token" (self, default) completed: Both checks succeeded. The token works and may write to the my-app repository.\n\n**Request 1: `GET https://api.example.com/user`**\n- HTTP status: **200**\n- Signed in as: `acme-deploy`\n- Scopes: `repo`, `read:org`\n\n**Request 2: `GET https://api.example.com/repos/ada/my-app`**\n- HTTP status: **200**\n- Permissions: `push` is **true**, `admin` is **false**\n\n```json\n{\n  "login": "acme-deploy",\n  "permissions": { "admin": false, "push": true, "pull": true }\n}\n```\n\n### What is left\n\n| Check | Result |\n|---|---|\n| Token is valid | yes |\n| Token expires | in 12 days |\n\nRenew the token before it expires. Nothing was changed on the computer.', 'sess-a1', 'Check the deploy token'],
+  ['report', '[report] 91c7d5e2-08af-4c3b-b6d4-5e1f7a20c983 "Read the app\'s mail queue" (self, default) failed: The mail service did not answer on `atlas` after **3** tries.', '91c7d5e2-08af-4c3b-b6d4-5e1f7a20c983', 'Read the app\'s mail queue'],
   ['gone', '[gone] d4b81f60-2c97-4e35-8f0a-6a93e7c1b254 "Watch the nightly backup" closed: could not be re-attached (unavailable)', 'd4b81f60-2c97-4e35-8f0a-6a93e7c1b254', 'Watch the nightly backup'],
-  ['report', '[report] sess-a2 "Read the last deploy log" (self, default) completed: The build step ran out of memory at 09:12, so the deploy stopped before anything was copied.\n\n1. `npm run build` used 2.1 GB, and the limit is 2 GB.\n2. The step was tried **twice** and stopped at the same place.\n3. The shop still runs the version from yesterday.\n\nThe last lines of the log before it stopped were about the picture sizes of the product pages, which […]', 'sess-a2', 'Read the last deploy log'],
+  ['report', '[report] sess-a2 "Read the last deploy log" (self, default) completed: The build step ran out of memory at 09:12, so the deploy stopped before anything was copied.\n\n1. `npm run build` used 2.1 GB, and the limit is 2 GB.\n2. The step was tried **twice** and stopped at the same place.\n3. The app still runs the version from yesterday.\n\nThe last lines of the log before it stopped were about the picture sizes of the help pages, which […]', 'sess-a2', 'Read the last deploy log'],
   ['bot', 'The token works, and the deploy stopped because the build ran out of memory. Shall I raise the limit to 3 GB and try again?', 'sess-chief', null],
 ] as Array<[LogRow['kind'], string, string | null, string | null]>).map(([kind, text, sessionId, delegateTitle], i) => ({
   seq: 700 + i,
@@ -427,7 +460,7 @@ const reportRows: LogRow[] = ([
 // region with every word whole; at 1440 it fits (activity.rhythm.spec.ts "a six-column table").
 const wideTableRows: LogRow[] = ([
   ['user', 'Which services run on atlas, and how are they doing?', null, null],
-  ['bot', 'Six services run on atlas:\n\n| Service | Description | Status | Memory | Restarts | Uptime |\n|---|---|---|---|---|---|\n| nginx | Reverse proxy for the shop | running | 212 MB | 0 | 14 days |\n| postgres | Main database | running | 1.4 GB | 1 | 14 days |\n| redis | Session cache | running | 96 MB | 0 | 6 days |\n| worker | Background jobs for orders | restarting | 380 MB | 12 | 3 minutes |\n| backup | Nightly backups to storage | stopped | 0 MB | 0 | none |\n| metrics | Collects server statistics | running | 74 MB | 2 | 9 days |\n\nThe worker keeps restarting. Want me to read its log?', 'sess-chief', null],
+  ['bot', 'Six services run on atlas:\n\n| Service | Description | Status | Memory | Restarts | Uptime |\n|---|---|---|---|---|---|\n| nginx | Reverse proxy for my-app | running | 212 MB | 0 | 14 days |\n| postgres | Main database | running | 1.4 GB | 1 | 14 days |\n| redis | Session cache | running | 96 MB | 0 | 6 days |\n| worker | Background jobs for builds | restarting | 380 MB | 12 | 3 minutes |\n| backup | Nightly backups to storage | stopped | 0 MB | 0 | none |\n| metrics | Collects server statistics | running | 74 MB | 2 | 9 days |\n\nThe worker keeps restarting. Want me to read its log?', 'sess-chief', null],
 ] as Array<[LogRow['kind'], string, string | null, string | null]>).map(([kind, text, sessionId, delegateTitle], i) => ({
   seq: 600 + i,
   kind,
@@ -455,7 +488,7 @@ const goneTask = (seq: number, id: string, title: string): LogRow => ({
 });
 const queuedGoneRows: LogRow[] = [
   ...logRows(24).map((r, i) => ({ ...r, at: ago(MONTH + 60 + (24 - i) * 7) })),
-  { seq: 130, kind: 'bot', text: 'The blog answers on http://127.0.0.1:8110/ and the shop on http://127.0.0.1:3000/ now.', at: ago(MONTH + 50), raw: null, delegateTitle: null, sessionId: 'sess-chief', sender: null },
+  { seq: 130, kind: 'bot', text: 'The blog answers on http://127.0.0.1:8110/ and my-app on http://127.0.0.1:3000/ now.', at: ago(MONTH + 50), raw: null, delegateTitle: null, sessionId: 'sess-chief', sender: null },
   ...logRows(8).map((r, i) => ({ ...r, seq: 140 + i, at: ago(MONTH + 40 - i * 4) })),
   { seq: 200, kind: 'user', text: 'Start the three inventory tasks on atlas. Tell me once they are all running.', at: ago(MONTH + 2), raw: null, delegateTitle: null, sessionId: null, sender: null },
   { seq: 201, kind: 'bot', text: '[response interrupted: the agent restarted]', at: ago(MONTH + 1), raw: null, delegateTitle: null, sessionId: 'sess-chief', sender: null },
@@ -468,16 +501,26 @@ const queuedGoneRows: LogRow[] = [
 const stepAgo = (min: number): string => new Date(Date.now() - min * 60_000).toISOString();
 const delegates: Delegate[] = [
   { sessionId: 'sess-a1', title: 'Read deploy log', state: 'working', computerId: 'c-atlas', model: 'hoody-ai/hoody-free', waitingOn: null, startedAt: ago(14), now: { kind: 'tool', tool: 'bash', since: stepAgo(2) }, asks: [] },
-  { sessionId: 'sess-a2', title: 'Draft reply to a reader', state: 'waiting', computerId: 'c-atlas', model: 'hoody-ai/hoody-free', waitingOn: 'Run a command that changes files in the shop repository', startedAt: ago(30), now: { kind: 'gate', tool: '', since: stepAgo(5) }, asks: [{ id: 'gate-a2-1', kind: 'approval', summary: 'Run a command that changes files in the shop repository' }] },
+  { sessionId: 'sess-a2', title: 'Draft reply to a reader', state: 'waiting', computerId: 'c-atlas', model: 'hoody-ai/hoody-free', waitingOn: 'Run a command that changes files in the my-app repository', startedAt: ago(30), now: { kind: 'gate', tool: '', since: stepAgo(5) }, asks: [{ id: 'gate-a2-1', kind: 'approval', summary: 'Run a command that changes files in the my-app repository' }] },
   { sessionId: 'sess-a3', title: 'Check dependencies', state: 'closed', computerId: 'c-cinder', model: 'hoody-ai/hoody-fast', waitingOn: null, startedAt: ago(600), lastReport: 'done: every dependency is current' },
 ];
 
 // Tasks whose conversations the fixture agent holds (ask/fake.ts seeds s-wait waiting on an approval, s-today working and s-old
 // answered on every fixture computer), so an open task shows its live conversation under hub:dev and in the shots.
 const liveTasks: Delegate[] = [
-  { sessionId: 's-wait', title: 'Deploy the staging site', state: 'waiting', computerId: 'c-atlas', model: 'hoody-ai/hoody-free', waitingOn: 'bash: ./deploy.sh staging', startedAt: ago(40), now: { kind: 'gate', tool: '', since: stepAgo(3) }, asks: [{ id: 'gate-wait-1', kind: 'approval', summary: 'bash: ./deploy.sh staging' }] },
-  { sessionId: 's-today', title: 'Fix the failing checkout tests', state: 'working', computerId: 'c-cinder', model: 'hoody-ai/hoody-free', waitingOn: null, startedAt: ago(20), now: { kind: 'tool', tool: 'bash', since: stepAgo(4) }, asks: [] },
-  { sessionId: 's-old', title: 'Plan the backup job', state: 'idle', computerId: 'c-atlas', model: 'hoody-ai/hoody-free', waitingOn: null, startedAt: ago(90), asks: [], lastReport: 'done: the backup job runs every night at 02:00' },
+  { sessionId: 's-wait', title: 'Deploy the staging site', state: 'waiting', computerId: 'c-atlas', model: 'hoody-ai/hoody-free', waitingOn: 'bash: ./deploy.sh staging', startedAt: ago(40), now: { kind: 'gate', tool: '', since: stepAgo(3) }, asks: [{ id: 'gate-wait-1', kind: 'approval', summary: 'bash: ./deploy.sh staging' }], lastReport: 'done: the build is ready, the upload to staging comes next' },
+  { sessionId: 's-today', title: 'Fix the failing sign-up tests', state: 'working', computerId: 'c-cinder', model: 'claude-sonnet-5-5', backend: 'acp', delegatedAgent: 'claude', waitingOn: null, startedAt: ago(20), now: delegateOf({ session_id: 's-today', title: '', state: 'open', opened_at: ago(20), open_gates: [], current_step: { kind: 'tool', tool: 'run_workflow', since: stepAgo(2), workflow: { name: 'fix-tests', step_id: 'mail', step_idx: 4, total_steps: 6 } } }).now ?? { kind: 'tool', tool: 'bash', since: stepAgo(2) }, asks: [], lastReport: 'done: three of the five tests pass again, the other two fail on the mail step' },
+  { sessionId: 's-old', title: 'Plan the backup job', state: 'idle', computerId: 'c-atlas', model: 'hoody-ai/hoody-free', waitingOn: null, startedAt: ago(90), now: { kind: 'idle', tool: '', since: stepAgo(62) }, asks: [], lastReport: 'done: the backup job runs every night at 02:00' },
+];
+
+/** Twelve open tasks for the small window over the conversation's line, the first with a step just begun, one with a title of 170 letters. */
+const longTasks: Delegate[] = [
+  { sessionId: 's-long', title: 'Test website and hourly alerts', state: 'working', computerId: 'c-atlas', model: 'hoody-ai/hoody-free', waitingOn: null, startedAt: stepAgo(1), now: { kind: 'tool', tool: 'bash', since: stepAgo(0) }, asks: [] },
+  { sessionId: 's-failed', title: 'Move the old build logs to the archive', state: 'idle', computerId: 'c-atlas', model: 'hoody-ai/hoody-free', waitingOn: null, startedAt: ago(50), asks: [], lastReport: 'failed: the archive disk is full, nothing was moved' },
+  ...liveTasks,
+  { sessionId: 's-end', title: 'Clean up the preview folders', state: 'stopping', computerId: 'c-atlas', model: 'hoody-ai/hoody-free', waitingOn: null, startedAt: ago(12), asks: [] },
+  ...['Compare the two release branches line by line, write down every setting that differs, say for each one which side is right, and leave the list in the folder of the release', 'Read the crash reports of last night', 'Update the packages of the relay', 'Write the release notes', 'Check the links in the docs', 'Measure the start of the CLI'].map((title, i): Delegate => (
+    { sessionId: `s-more${i}`, title, state: 'working', computerId: 'c-atlas', model: 'hoody-ai/hoody-free', waitingOn: null, startedAt: stepAgo(30 + i), now: i % 2 ? { kind: 'model', tool: '', since: stepAgo(i + 1) } : { kind: 'tool', tool: 'read_file', since: stepAgo(i + 4) }, asks: [] })),
 ];
 
 // A helper on another model than its Bot's, on the fourth of a workflow's eight steps, on another computer, as the agent's row says it.
@@ -528,9 +571,9 @@ const channelList: Channel[] = [
       { id: 'cht-ana', platformChat: '5151001', kind: 'dm', title: 'Ana', state: 'approved', view: chatView() },
     ],
   },
-  { id: 'ch-sl', kind: 'slack', label: 'Team workspace', enabled: true, state: 'needs_owner', needsOwner: true, people: 0, chats: 0, homeChat: null, reason: '', principals: [], chatRows: [], view: settingsView({ command_prefix: '!' }), notes: [] },
+  { id: 'ch-sl', kind: 'slack', label: 'Team workspace', enabled: true, state: 'needs_owner', needsOwner: true, people: 0, chats: 0, homeChat: null, reason: '', identity: { name: 'Atlas', username: 'atlas', inviteUrl: '', team: 'my-app' }, principals: [], chatRows: [], view: settingsView({ command_prefix: '!' }), notes: [] },
   {
-    id: 'ch-dc', kind: 'discord', label: 'Community server', enabled: false, state: 'paused', needsOwner: false, people: 1, chats: 1, homeChat: null, reason: '',
+    id: 'ch-dc', kind: 'discord', label: 'Community server', enabled: false, state: 'paused', needsOwner: false, people: 1, chats: 1, homeChat: null, reason: '', identity: { name: 'Atlas', username: 'atlas-bot', inviteUrl: '' },
     principals: [{ id: 'pr-dee', platformUser: '90210', name: 'Dee', rights: ['chat', 'control', 'gates'], owner: true, lang: 'en' }],
     view: settingsView({ dm_policy: 'allowlist', command_prefix: '!' }), notes: [],
     chatRows: [{ id: 'cht-general', platformChat: '4455', kind: 'group', title: 'general', state: 'muted', view: chatView() }],
@@ -574,7 +617,7 @@ const minted: MintResult = {
   key: keyOf('knew00112233', 'new key', { access: 'chat', accessChosen: true, files: false }),
   // The shape the API mints and the chat page takes (hbk_ and 43 letters or digits), so its Save as HTML is offered; not a real key.
   secret: 'hbk_EXAMPLEnotArealKey0000000000000000000000000',
-  curl: 'curl https://chief-shop-bot.hoody.bot/v1/models -H "Authorization: Bearer $HOODY_BOT_KEY"',
+  curl: 'curl https://chief-my-app-bot.hoody.bot/v1/models -H "Authorization: Bearer $HOODY_BOT_KEY"',
 };
 
 const newBotDone: NewBotResult = { state: 'done', botKey: first.key, name: first.name, link: linkOf(first), secret: minted.secret, keyAccess: 'chat' };
@@ -606,10 +649,42 @@ const rhythmGate = asksToRun('gate-3', RUN_SCAN);
 const views: Record<string, BotView> = Object.fromEntries(rows.map((r) => [r.key, viewOf(r, r === first ? { gate: confirmGate } : {})]));
 const links: Record<string, BotLink | null> = Object.fromEntries(rows.map((r) => [r.key, r.link === 'none' ? null : linkOf(r)]));
 const delegateMap: Record<string, Delegate[]> = { [first.key]: delegates, [second.key]: delegates.slice(0, 1) };
+// Digest sent files in its chat: a text, a report in Markdown, a table and a PDF. Each lies in the agent's store (fileContent), and a copy
+// saved on the computer is there from then on.
+const digest = rows.find((r) => r.id === 'digest')!;
+const DIGEST_SESSION = 'sess-digest';
+const DIGEST_FOLDER = '/home/ada/projects/digest';
+const sentTexts: readonly (readonly [string, string, string, string, string])[] = [
+  ['bf_4D1G3ST0F1K3S001', 'Bot-activity-2026-12-30.txt', 'text', 'text/plain', 'Bot activity, December 30, 2026\n\n09:12  Read the deploy log of my-app\n09:15  Raised the build memory to 2 GB\n09:31  Restarted my-app after your OK\n09:58  Wrote this summary\n'],
+  ['bf_4D1G3ST0F1K3S002', 'summary.md', 'markdown', 'text/markdown', '# What changed today\n\nThe build of **my-app** runs again. It had run out of memory.\n\n| Program | Before | Now |\n| --- | --- | --- |\n| my-app | failed | runs |\n| blog | runs | runs |\n\n## Next\n\n- Watch the memory of the next build\n- Remove the old build folder\n'],
+  ['bf_4D1G3ST0F1K3S003', 'build-times.csv', 'csv', 'text/csv', 'day,build,seconds\nMonday,my-app,212\nTuesday,my-app,498\nWednesday,my-app,187\n'],
+  ['bf_4D1G3ST0F1K3S004', 'A-very-long-name-of-a-report-about-every-build-of-the-last-quarter-2026.pdf', 'pdf', 'application/pdf', '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 200]>>endobj\ntrailer<</Root 1 0 R>>\n'],
+];
+const sentFile = (i: number) => { const [id, name, kind, media_type, text] = sentTexts[i]!; return { id, ref: `f${i + 1}`, name, kind, media_type, size: new TextEncoder().encode(text).length, state: 'released' }; };
+const digestLog = logOf({ items: [
+  { seq: 501, role: 'user', text: 'Send me what you did this morning as a file.', at: ago(14) },
+  { seq: 502, role: 'bot', text: 'Bot activity, December 30, 2026, 09:58 UTC', at: ago(12), files: [sentFile(0)] },
+  { seq: 503, role: 'user', text: 'And the summary with the build times, please.', at: ago(6) },
+  { seq: 504, role: 'bot', text: 'Here they are.', at: ago(5), files: [sentFile(1), sentFile(2), sentFile(3)] },
+] });
+const digestSaved = new Map<string, Blob>();
+const kitPath = (req: FixtureRequest): string => '/' + (req.path.split('?')[0] ?? '').split('/').slice(4).filter(Boolean).map(decodeURIComponent).join('/');
+const digestRules: FixtureRule[] = [
+  reply(ROUTES.fileContent, (req) => { const one = sentTexts.find(([id]) => req.path.includes(id)); return one ? answers.bytes(new TextEncoder().encode(one[4]), 'application/octet-stream') : answers.refused(404, 'file_not_found'); }, { when: (req) => sentTexts.some(([id]) => req.path.includes(id)) }),
+  reply(agent.agentRoutes.session, answers.ok({ session: { id: DIGEST_SESSION, cwd: DIGEST_FOLDER, origin: { kind: 'bot', bot_uid: digest.uid, bot_id: digest.id, realm: digest.realm } }, attached: true, started: { backend: 'llm', bot_file_tools: true } }), { when: (req) => req.path.endsWith(`/${DIGEST_SESSION}`) }),
+  reply(putRoute, (req) => {
+    const path = kitPath(req);
+    if (digestSaved.has(path)) return answers.refused(412, 'PRECONDITION_FAILED');
+    digestSaved.set(path, req.body as Blob);
+    return answers.ok({ success: true, path });
+  }, { when: (req) => kitPath(req).startsWith(`${DIGEST_FOLDER}/`) }),
+];
 const logs: Record<string, LogPage> = {
   [first.key]: { rows: logRows(14), live: 'up_to_date', hasOlder: true, archiveRows: 340 },
   [second.key]: { rows: logRows(5), live: 'up_to_date', hasOlder: false, archiveRows: 0 },
+  [digest.key]: digestLog,
 };
+views[digest.key] = viewOf(digest, { sessionId: DIGEST_SESSION });
 // A Bot on Claude Code: its log as the agent writes it, with a compaction note and turns that stopped on Claude Code codes (the
 // [error] row's error_code, capability bot_row_error_code; the sentence is the agent's, kept under Advanced details).
 const claudeError = (code: string, cause: string, next: string, seq: number, at: number): LogRow => ({
@@ -626,7 +701,7 @@ const claudeError = (code: string, cause: string, next: string, seq: number, at:
 const claudeRows: LogRow[] = [
   // An earlier conversation on Hoody AI models whose turn failed on a provider's sign-in: the same code (auth), not Claude Code's.
   { seq: 398, kind: 'error', text: "[error] The Bot's turn stopped on an error (the model provider refused the Bot's key), so what you asked was not carried out; anything it did earlier in this turn (an answered gate, a message to a delegate) may have gone through: check before repeating it. Add a working key for the provider, then send it again.", at: ago(60), raw: null, delegateTitle: null, sessionId: 'sess-before', sender: null, errorCode: 'auth' },
-  { seq: 400, kind: 'user', text: 'Can you check why the last deploy of the shop failed?', at: ago(40), raw: null, delegateTitle: null, sessionId: null, sender: null },
+  { seq: 400, kind: 'user', text: 'Can you check why the last deploy of my-app failed?', at: ago(40), raw: null, delegateTitle: null, sessionId: null, sender: null },
   { seq: 401, kind: 'bot', text: 'I read the deploy log: the build step ran out of memory. I suggest raising the limit to 2 GB.', at: ago(39), raw: null, delegateTitle: null, sessionId: 'sess-chief', sender: null },
   { seq: 402, kind: 'compaction', text: "[compaction] Claude Code compacted the Bot's conversation on its own during this turn, not at the agent's compaction limit. The Bot keeps working; its identity card and guardrails ride its next message if the session lost them.", at: ago(30), raw: null, delegateTitle: null, sessionId: 'sess-chief', sender: null },
   { seq: 403, kind: 'user', text: 'Do that, but ask me before restarting anything.', at: ago(20), raw: null, delegateTitle: null, sessionId: null, sender: null },
@@ -649,6 +724,8 @@ const archives: Record<string, LogPage> = {
 };
 const channelMap: Record<string, { channels: Channel[] }> = {
   [first.key]: { channels: channelList },
+  // Scout's talk (scoutTalk) came by these chats.
+  ...Object.fromEntries(rows.filter((r) => r.id === 'scout').map((r) => [r.key, { channels: channelList.slice(0, 1).map((c) => ({ ...c, label: 'Deploys', notes: [], identity: { name: 'Scout', username: 'scout_deploys_bot', inviteUrl: '' }, chatRows: [...c.chatRows.slice(1), { ...c.chatRows[0]!, title: 'Release team' }] })) }])),
 };
 
 const ok = { outcome: 'done' } as const;
@@ -728,7 +805,7 @@ const claudeSet: agent.ClaudeSet = {
 };
 
 const base = {
-  rules: providerRules,
+  rules: [...digestRules, ...providerRules],
   helperAgents: { data: helperAgents },
   // The computer's agent lists Antigravity too (installed, signed in), so Runs on and Helpers offer it in the demo.
   claudeSet: { data: { ...claudeSet, agy: { state: 'ready' as const, models: [{ id: 'gemini-3-pro', label: 'Gemini 3 Pro' }], efforts: ['high' as const], signedOut: false } } },
@@ -744,6 +821,8 @@ const base = {
   helperLevelCap: { data: true },
   // Every computer's agent has a thinking level for the Bot itself.
   botEffortCap: { data: true },
+  // Every computer's agent can keep a limit a day.
+  dayLimitCap: { data: true },
   // No Feeds there; inFeed and its neighbours have one.
   feedsCap: { data: false },
   feeds: { data: [] as BotFeed[] },
@@ -756,6 +835,8 @@ const base = {
   bots: { data: rows },
   models: { data: models },
   linkOffer: { data: offer },
+  // Not said whose project the computer is in: the form is offered.
+  projectOwner: { data: '' },
   myIp: { data: { ip: '203.0.113.57', version: 4 as const, city: 'Lisbon', region: 'Lisbon', country: 'PT', timezone: 'Europe/Lisbon', network: { asn: 'AS64500', name: 'Example Net' } } },
   view: { data: views },
   link: { data: links },
@@ -904,41 +985,42 @@ const channelRows: LogRow[] = [
 });
 
 const fileSettings = {
-  accept_owner: true, allowed_kinds: ['image', 'text', 'markdown', 'csv', 'json'],
+  accept_owner: true, allowed_kinds: ['image', 'text', 'markdown', 'csv', 'json', 'pdf'],
+  supported_kinds: ['image', 'text', 'markdown', 'csv', 'json', 'pdf'],
   any_type_owner: false, max_file_bytes: 10 * 1024 * 1024, max_files_per_message: 4, retention_days: 7,
   max_disk_bytes: 256 * 1024 * 1024, vision_fallback: 'agent',
 };
-const sampleCsv = 'month,orders\nMay,42\nJune,53\n';
+const sampleCsv = 'month,errors\nMay,42\nJune,53\n';
 const sampleChart = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAKAAAABaCAIAAACwpMoFAAABM0lEQVR4nO3boU0EQABE0WuGwrAUgKETWsSg0CAuqBUECNz8vOTbTWb36b28vL59u/uHp58c1x90+clhwLcf4HiA4wGOBzge4HiA4wGOBzge4HiA4wGOBzge4HiA4wGOBzge4HiA4wGOBzge4HiA4wG+dvf4/Iv9+3U+A3wN8CHAgGcCfAgw4JkAHwIMeCbAhwADngnwIcCAZwJ8CDDgmQAfAgx4JsCHvg18g695g5MAAwa8PAkwYMDLkwADBrw8CTBgwMuTAAMGvDwJMGDAy5MAAwa8PAkwYMDLkwADBrw8CTBgwMuTAAMGvDwJMGDAy5MAAwa8PAkwYMDLkwADBrw8CTDgLwB/ICmcH/7xAMcDHA9wPMDxAMcDHA9wPMDxAMcDHA9wPMDxAMcDHA9wPMDx3gEw5+DvjIGHrgAAAABJRU5ErkJggg=='), (ch) => ch.charCodeAt(0));
 const exampleFiles = [
   { id: 'bf_7KQ2M9T4XW1HB3ZD', ref: 'f1', name: 'chart.png', kind: 'image', media_type: 'image/png', width: 160, height: 90, size: sampleChart.length, state: 'released' },
-  { id: 'bf_7KQ2M9T4XW1HB3ZE', ref: 'f2', name: 'orders.csv', kind: 'csv', media_type: 'text/csv', size: sampleCsv.length, state: 'bound' },
+  { id: 'bf_7KQ2M9T4XW1HB3ZE', ref: 'f2', name: 'errors.csv', kind: 'csv', media_type: 'text/csv', size: sampleCsv.length, state: 'bound' },
   // The agent zeroes the size of an expired or deleted file (`size: 0`, never omitted).
   { id: 'bf_7KQ2M9T4XW1HB3ZF', ref: 'f3', name: 'notes.md', kind: 'markdown', media_type: 'text/markdown', size: 0, state: 'expired' },
 ];
 const sampleItems = [
-  { seq: 101, role: 'user', text: 'Here are the monthly orders.', at: ago(3), files: exampleFiles.slice(1) },
+  { seq: 101, role: 'user', text: 'Here are the monthly errors.', at: ago(3), files: exampleFiles.slice(1) },
   { seq: 102, role: 'bot', text: '', at: ago(1), files: exampleFiles.slice(0, 1) },
 ];
 const sampleLog = logOf({ items: sampleItems });
 
 /** The folders "+" browses (From a computer…), the same on every sample computer, in the files program's
- *  listing shape. The Bot works in the shop's folder; the database is too large to add to a message. */
-const BOT_FOLDER = '/home/ada/projects/shop';
+ *  listing shape. The Bot works in the app's folder; the database is too large to add to a message. */
+const BOT_FOLDER = '/home/ada/projects/my-app';
 const folders: Record<string, { dirs: string[]; files: [string, number][] }> = {
   '/home': { dirs: ['ada'], files: [] },
   '/home/ada': { dirs: ['projects'], files: [['todo.txt', 212]] },
-  '/home/ada/projects': { dirs: ['shop'], files: [] },
-  [BOT_FOLDER]: { dirs: ['reports', 'src'], files: [['README.md', 2_310], ['customers.sqlite', 48_200_000], ['orders.csv', sampleCsv.length]] },
+  '/home/ada/projects': { dirs: ['my-app'], files: [] },
+  [BOT_FOLDER]: { dirs: ['reports', 'src'], files: [['README.md', 2_310], ['users.sqlite', 48_200_000], ['errors.csv', sampleCsv.length]] },
   [`${BOT_FOLDER}/reports`]: { dirs: [], files: [['october.md', 5_120]] },
-  [`${BOT_FOLDER}/src`]: { dirs: [], files: [['cart.ts', 4_100]] },
+  [`${BOT_FOLDER}/src`]: { dirs: [], files: [['signup.ts', 4_100]] },
 };
 const folderTime = Math.floor(Date.parse('2026-11-10T09:00:00Z') / 1000);
 const folderRules = [
-  reply(rootRoute, answers.ok({ breadcrumb: '', paths: [{ path_type: 'Dir', name: 'home', mtime: folderTime, size: 0 }], allow_upload: false, allow_delete: false })),
+  reply(rootRoute, answers.ok({ breadcrumb: '', paths: [{ path_type: 'Dir', name: 'home', mtime: folderTime * 1000, size: 0 }], allow_upload: false, allow_delete: false })),
   reply(folderRoute, (req: FixtureRequest) => {
     const path = '/' + (req.path.split('?')[0] ?? '').split('/').slice(4).filter(Boolean).map(decodeURIComponent).join('/');
-    if (path === `${BOT_FOLDER}/orders.csv`) return answers.bytes(new TextEncoder().encode(sampleCsv), 'text/csv');
+    if (path === `${BOT_FOLDER}/errors.csv`) return answers.bytes(new TextEncoder().encode(sampleCsv), 'text/csv');
     const at = folders[path];
     if (!at) return answers.refused(404, 'NOT_FOUND');
     const entries = [
@@ -951,6 +1033,31 @@ const folderRules = [
 
 /** The agent's row for a file the Bot shared whose delivery could not be confirmed (file_delivery_unknown, role system). */
 const fileUnknownRow = { seq: 104, role: 'system', kind: 'file_delivery_unknown', text: "File delivery could not be confirmed. Check the Bot's files before retrying.", at: ago(1), session_id: 'sess-chief' };
+
+/** The files of a message as the agent names them in its answer, from `start` on: the page takes no answer that leaves one out. */
+async function filesTaken(attachments: readonly InlineFile[], start: number) {
+  return Promise.all(attachments.map(async ({ name, media_type, data }, i) => {
+    const bytes = Uint8Array.from(atob(data), (ch) => ch.charCodeAt(0));
+    const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+    const sha256 = Array.from(hash, (n) => n.toString(16).padStart(2, '0')).join('');
+    const kind = media_type === 'image/png' || media_type === 'image/jpeg' || media_type === 'image/gif' ? 'image'
+      : media_type === 'text/csv' ? 'csv' : media_type === 'text/markdown' ? 'markdown' : media_type === 'application/json' ? 'json'
+      : media_type === 'text/plain' ? 'text' : 'other';
+    const number = start + i;
+    const id = `bf_${String(number).padStart(16, '0')}`;
+    return { ref: `f${number}`, id, kind, media_type, name, sha256, state: 'bound', size: bytes.length };
+  }));
+}
+
+/** A message with files, in every sample that has no answer of its own for it (filesState has). Words alone go another way (`say`). */
+const attached = (req: FixtureRequest): InlineFile[] => { const a = objectOf(req.body)?.attachments; return Array.isArray(a) ? a as InlineFile[] : []; };
+let nextTaken = 900;
+const takesFilesRule = reply(ROUTES.sendMessage, async (req) => {
+  const start = nextTaken;
+  nextTaken += attached(req).length;
+  const files = await filesTaken(attached(req), start);
+  return { status: 202, body: { message_id: `msg-${start}`, state: 'posted', turn_id: `turn-${start}`, files: files.map(({ sha256: _sha256, ...file }) => file) } };
+}, { when: (req) => attached(req).length > 0 });
 
 /**
  * The Bot files states. `lead`: the Bot's own session read (GET /sessions/{id}): 'on' has file tools, 'off' is a conversation
@@ -994,17 +1101,7 @@ function filesState({ cut = false, accept = true, listed = true, unread = false,
       if (attachments.some(({ media_type, data }) => media_type.startsWith('image/') !== picture(atob(data)))) return answers.refused(422, 'file_invalid');
       const start = nextRef;
       nextRef += attachments.length;
-      const files = await Promise.all(attachments.map(async ({ name, media_type, data }, i) => {
-        const bytes = Uint8Array.from(atob(data), (ch) => ch.charCodeAt(0));
-        const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
-        const sha256 = Array.from(hash, (n) => n.toString(16).padStart(2, '0')).join('');
-        const kind = media_type === 'image/png' || media_type === 'image/jpeg' || media_type === 'image/gif' ? 'image'
-          : media_type === 'text/csv' ? 'csv' : media_type === 'text/markdown' ? 'markdown' : media_type === 'application/json' ? 'json'
-          : media_type === 'text/plain' ? 'text' : 'other';
-        const number = start + i;
-        const id = `bf_${String(number).padStart(16, '0')}`;
-        return { ref: `f${number}`, id, kind, media_type, name, sha256, state: 'bound', size: bytes.length };
-      }));
+      const files = await filesTaken(attachments, start);
       const message = { message_id: `msg-${start}`, state: 'posted', turn_id: `turn-${start}` };
       keep(req, dropped !== undefined
         ? { message_id: message.message_id, state: 'dropped', reason: dropped, files: files.map(({ id, sha256 }) => ({ id, sha256 })) }
@@ -1017,13 +1114,11 @@ function filesState({ cut = false, accept = true, listed = true, unread = false,
       return found ? answers.ok(found) : answers.refused(404, 'message_not_found');
     }),
     // The Bot's own session, attached: its lead has file tools, or (its lead says 'off') it started before them.
-    reply(agent.agentRoutes.session, (req) => req.path.endsWith('/sess-chief')
-      ? answers.ok({
-        session: { id: 'sess-chief', cwd: BOT_FOLDER, origin: { kind: 'bot', bot_uid: first.uid, bot_id: first.id, realm: first.realm } },
-        attached: true,
-        started: lead === 'on' ? { backend: 'llm', bot_file_tools: true } : { backend: 'llm' },
-      })
-      : answers.refused(404, 'not_found')),
+    reply(agent.agentRoutes.session, answers.ok({
+      session: { id: CHIEF_SESSION, cwd: BOT_FOLDER, origin: { kind: 'bot', bot_uid: first.uid, bot_id: first.id, realm: first.realm } },
+      attached: true,
+      started: lead === 'on' ? { backend: 'llm', bot_file_tools: true } : { backend: 'llm' },
+    }), { when: ofChief }),
     reply(ROUTES.fileContent, (req) => [...deleted].some((id) => req.path.endsWith(`/${id}/content`)) ? answers.refused(404, 'file_not_found')
       : req.path.includes(exampleFiles[0]!.id)
       ? answers.bytes(sampleChart, 'image/png')
@@ -1164,15 +1259,36 @@ const besideWith = (feeds: BotFeed[]) => ({
   ],
 });
 
+// A Bot of a Feed that asks for a photo or a file: the same names as the states of the Feed's page, whose card holds the box for them
+// (parts/AnswerBox.tsx). `accept` false: files are switched off for this Bot. `failsFirst`: the first one does not arrive.
+const besideFiles = ({ accept = true, failsFirst = false } = {}) => {
+  const of = besideWith(BESIDE_FEEDS);
+  let n = 0;
+  return {
+    ...of,
+    view: { data: Object.fromEntries(besideRows.map((r) => [r.key, viewOf(r, { turnRunning: false, turnId: null, sessionModel: null, files: filePolicyOf({ ...fileSettings, accept_owner: accept }) })])) },
+    rules: [
+      reply(versionRoute, answers.ok({ api_version: '1', supported: ['1'], available: ['1'], pinned_realm: null, capabilities: [providers.CAPS.device, 'feeds', 'feed_effort', 'bot_files'].map((name) => ({ name, supported: true, available: true })) })),
+      reply(ROUTES.fileUpload, (req) => {
+        n++;
+        if (failsFirst && n === 1) return answers.refused(503, 'service_unavailable');
+        const name = typeof req.query.name === 'string' ? req.query.name : 'photo.jpg';
+        return answers.ok({ file: { id: `bf_7KQ2M9T4XW1HB4${String(n).padStart(2, '0')}`, ref: `f${n}`, name, kind: 'image', media_type: 'image/jpeg', size: 1200, state: 'staged' } });
+      }),
+      ...providerRules,
+    ],
+  };
+};
+
 // The Files tab (made/fixtures.ts): Chief, idle. The `shared` states are what an agent answers today, read by the live parser; the
 // `made` ones bring lists ready made, with what no agent says yet: a file's place, a site's port, what was not shared.
 const madeTasks: Delegate[] = [...MADE_TASKS, ...MANY_TASKS].map((x) => ({ sessionId: x.id, title: x.title, state: 'closed', computerId: x.computerId, model: 'hoody-ai/hoody-free', waitingOn: null, startedAt: x.startedAt, lastReport: x.lastReport }));
 const madeLog: LogRow[] = ([
-  ['user', 'Please make a page for the spring sale, with a banner. And compare the prices with last year.', null, null, 100],
+  ['user', 'Please make a start page for my-app, with a banner. And compare the prices with last year.', null, null, 100],
   ['bot', 'I started two tasks on atlas: one builds the page, one compares the prices.', 'sess-chief', null, 97],
-  ['report', '[report] sess-b2 "Compare the spring prices" (self, default) completed: 48 prices compared, 3 changed. The table has both years side by side, and the report says why.', 'sess-b2', 'Compare the spring prices', 60],
-  ['report', '[report] sess-b1 "Build the spring sale page" (self, default) completed: The page is ready. It has the banner on top and the three offers under it.', 'sess-b1', 'Build the spring sale page', 48],
-  ['bot', 'Both are done. The spring sale page is up, and three prices changed since last year.', 'sess-chief', null, 46],
+  ['report', '[report] sess-b2 "Compare the plan prices" (self, default) completed: 48 prices compared, 3 changed. The table has both years side by side, and the report says why.', 'sess-b2', 'Compare the plan prices', 60],
+  ['report', '[report] sess-b1 "Build the start page" (self, default) completed: The page is ready. It has the banner on top and the three plans under it.', 'sess-b1', 'Build the start page', 48],
+  ['bot', 'Both are done. The start page is up, and three prices changed since last year.', 'sess-chief', null, 46],
 ] as Array<[LogRow['kind'], string, string | null, string | null, number]>).map(([kind, text, sessionId, delegateTitle, at], i) => ({ seq: 800 + i, kind, text, at: stepAgo(at), raw: null, delegateTitle, sessionId, sender: null }));
 const madeWith = (files: BotFiles, view: Partial<BotView> = {}) => ({
   ...withFirst({ gate: null, attention: [], turnRunning: false, turnId: null, sessionModel: null, queued: 0, ...view }),
@@ -1189,6 +1305,22 @@ const atlasIs = (state: Exclude<Computer['state'], 'running'>) => ({
   bots: { data: rows.filter((r) => r.computerId !== 'c-atlas') },
 });
 const atlasStopped = atlasIs('stopped');
+/** Chief's thread as given, with no open task beside it. */
+const chatEndsOn = (chat: LogRow[]) => ({
+  log: { data: { ...logs, [first.key]: { rows: chat, live: 'up_to_date' as const, hasOlder: false, archiveRows: 0 } } },
+  delegates: { data: { ...delegateMap, [first.key]: [] } },
+});
+const onClaude = withFirst({ lead: { backend: 'acp', delegatedModel: 'opus', sessionBackend: 'acp' }, sessionId: 'sess-chief', sessionModel: 'opus', turnRunning: false, turnId: null, gate: null, attention: [] });
+const inMinutes = (n: number): string => new Date(Date.now() + n * 60_000).toISOString();
+const failedChat: LogRow[] = [
+  { seq: 500, kind: 'user', text: 'Did last night\'s backup of the my-app database work?', at: stepAgo(34), raw: null, delegateTitle: null, sessionId: null, sender: null },
+  { seq: 501, kind: 'bot', text: 'Yes. It is 412 MB and I read it back once: all 38 tables are there.', at: stepAgo(33), raw: null, delegateTitle: null, sessionId: 'sess-chief', sender: null },
+  { seq: 502, kind: 'user', text: 'Move the backups to the storage on birch, and keep the last 14.', at: stepAgo(6), raw: null, delegateTitle: null, sessionId: null, sender: null },
+];
+const failedRow = (code: string, cause: string): LogRow => ({
+  seq: 503, kind: 'error', at: stepAgo(4), raw: null, delegateTitle: null, sessionId: 'sess-chief', sender: null, errorCode: code,
+  text: `[error] The Bot's turn stopped on an error (${cause}), so what you asked was not carried out; anything it did earlier in this turn may have gone through: check before repeating it.`,
+});
 const sharedWith = (files: readonly SampleRow[]) => ({
   ...madeWith(sampleNone, { sessionId: 'sess-chief' }),
   botFiles: { data: {} as Record<string, BotFiles> },
@@ -1205,9 +1337,370 @@ const sharedWith = (files: readonly SampleRow[]) => ({
 });
 const sharedFull = sharedWith(sharedRows);
 
+// The whole Hub together: the same Bots as `many`, on the shared world's atlas, and the menu's list of Bots answers with them. So the
+// Bot that is open is the one the menu marks.
+// cinder's Bots stand on atlas too: the shared world has no cinder, so the menu could not name them and would count fewer than the page.
+// They live in the realm the sample Hub opens with, as the AI page's sample has them (wholeWorld): no press asks for a realm it does not list.
+const WORLD_REALM = fixtureWorld.realms[0]!;
+// The other pages' samples count from this moment, this page's from one fixed instant: its times move along, so the menu and the talk
+// say the same of one message.
+const SINCE = Date.now() - NOW;
+const TIME = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z$/;
+const onWorldAtlas = <T,>(v: T): T => {
+  if (v === 'Acme client') return WORLD_REALM.name as T;
+  // A step's own time counts from this moment already (stepAgo).
+  if (typeof v === 'string' && TIME.test(v) && Date.parse(v) < NOW + SINCE / 2) return new Date(Date.parse(v) + SINCE).toISOString() as T;
+  if (typeof v === 'string') return v.replaceAll('c-atlas', WORLD_ATLAS_ID).replaceAll('c-cinder', WORLD_ATLAS_ID).replaceAll(R_MAIN, WORLD_REALM.id).replaceAll(R_LAB, WORLD_REALM.id) as T;
+  if (Array.isArray(v)) return v.map(onWorldAtlas) as T;
+  if (v === null || typeof v !== 'object' || Object.getPrototypeOf(v) !== Object.prototype) return v;
+  return Object.fromEntries(Object.entries(v).map(([k, x]) => [onWorldAtlas(k), onWorldAtlas(x)])) as T;
+};
+const { rules: baseRules, ...baseReads } = base;
+/** Only in the whole Hub's sample: a Bot made a minute ago, to which nobody wrote yet. */
+const justMade = row({ id: 'patch', name: 'Patch', computer: 'c-atlas', realm: R_MAIN, role: 'Keeps the dependencies of my-app up to date', status: 'idle', link: 'none', idle: null });
+const withMade = <T extends { bots: { data: BotRow[] }; view: { data: Record<string, BotView> } }>(of: T) => ({
+  bots: { data: [...of.bots.data, justMade] },
+  view: { data: { ...of.view.data, [justMade.key]: viewOf(justMade, { createdAt: ago(1) }) } },
+});
+const wholeWire = [...rows, justMade].filter((r) => !r.locked && !r.id.startsWith('helper-')).map((r) => ({
+  id: r.id,
+  uid: r.uid,
+  realm: r.realm === 'global' ? r.realm : WORLD_REALM.id,
+  name: r.name,
+  turn_running: r.status === 'working',
+  last_activity: onWorldAtlas(r.lastActivityAt),
+  queued: r.status === 'queued' ? 1 : 0,
+  // The very request the Bot itself names (confirmGate): another id would read as one decided elsewhere.
+  pending_gate: r.status === 'waiting' ? { session_id: CHIEF_SESSION, gate_id: confirmGate.id, generation: confirmGate.generation, type: 'confirm', summary: RUN_BUILD } : null,
+  // One of Chief's agents waits too (the chat s-wait of the AI pages' sample).
+  waiting_delegates: r.status === 'waiting' ? 1 : 0,
+  autonomy: r.status === 'paused' ? { used: 20, max: 20 } : { used: 2, max: 20 },
+}));
+// With all realms shown the Feed page shows the Feeds of Global. The Bots of the sample's Feed (feed/sample/team) are there by the same
+// names, and each opens the page of the one it is named after. Marked as served elsewhere, so that no menu lists or counts them twice.
+const FEED_TEAM = ['chief', 'support', 'ledger', 'notes'];
+const globalWire = wholeWire.filter((r) => FEED_TEAM.includes(r.id)).map((r) => ({ ...r, uid: `${r.uid}-global`, realm: 'global', turn_running: false, queued: 0, pending_gate: null, waiting_delegates: 0, autonomy: { used: 2, max: 20 }, owned_elsewhere: true }));
+const inGlobal = <T,>(of: Readonly<Record<string, T>>): Record<string, T> => Object.fromEntries(Object.entries(of).flatMap(([key, v]) => {
+  const [computer, realm, id] = key.split('~');
+  return realm === WORLD_REALM.id && FEED_TEAM.includes(id ?? '') ? [[`${computer}~global~${id}`, v]] : [];
+}));
+// A message sent in the sample stands in the talk, and the Bot answers it a moment later. What Chief waited for ends with it, as the
+// page says beside the box.
+const heard = new Map<string, LogRow[]>();
+/** The turn each Bot of the sample is at, from the message to its answer's row. */
+const atWork = new Map<string, string>();
+/** What a Bot of the sample waits for in its turn, and how it goes on. */
+const askedIn = new Map<string, { gate: Gate; go: (yes: boolean) => void }>();
+/** Chief's thread goes twice over the same story: the older questions in other words, so its outline names four, not two pairs. */
+const OLDER: Readonly<Record<number, string>> = { 100: 'Why did the staging deploy stop last night?', 104: 'Raise it, and tell me before you restart anything.' };
+/** The task of that story is over: it has a name of its own, since Chief's open tasks (liveTasks) are others. */
+const STORY_TASK = (v: string): string => v.replaceAll('Read deploy log', 'Read the build log');
+const scoutRow = rows.find((r) => r.id === 'scout');
+/** A reply with the address of a program, twice (the second one has no mark of its own), and the agent's lines on who can open it. */
+const PREVIEW_HOST = `${'f1'.repeat(12)}-c0a7150000000000000000a1-http-3000.sg1.cloud.example`;
+const previewReply = (seq: number, answer: string): LogRow => {
+  const line = `Checked by Hoody for this message:\n${answer}`;
+  const { words, answers } = linkCheckOf(`The preview is up: https://${PREVIEW_HOST}/\n\nThe new page is at https://${PREVIEW_HOST}/pricing\n\n${line}`, line);
+  return { seq, kind: 'bot', text: words, check: answers, at: ago(11), raw: null, delegateTitle: null, sessionId: null, sender: null };
+};
+const scoutTalk: LogRow[] = [
+  { seq: 401, kind: 'user', text: 'Watch the deploys of my-app and tell me when one fails.', at: ago(130), raw: null, delegateTitle: null, sessionId: null, sender: null },
+  { seq: 402, kind: 'bot', text: 'I look every 10 minutes and write to you here when a deploy fails.', at: ago(129), raw: null, delegateTitle: null, sessionId: null, sender: null },
+  { seq: 403, kind: 'bot', text: 'The last two deploys went through. Nothing to do for you.', at: ago(55), raw: null, delegateTitle: null, sessionId: null, sender: null },
+  // The same Bot from a phone: its owner in Telegram, and somebody of the team in a group it is in.
+  { seq: 404, kind: 'user', text: 'Did the one at noon go through as well?', at: ago(41), raw: null, delegateTitle: null, sessionId: null, sender: { via: 'telegram', who: 'Ana' }, chat: { channel: 'ch-tg', chat: '5151001' }, messageId: 'msg-404' },
+  { seq: 405, kind: 'bot', text: 'Yes, at 12:04. It took 48 seconds and all 38 checks passed.', at: ago(40), raw: null, delegateTitle: null, sessionId: null, sender: null, messageIds: ['msg-404'] },
+  { seq: 406, kind: 'user', text: 'Which version is live now?', at: ago(19), raw: null, delegateTitle: null, sessionId: null, sender: { via: 'telegram', who: 'Ben' }, chat: { channel: 'ch-tg', chat: '-100123' }, messageId: 'msg-406' },
+  { seq: 407, kind: 'bot', text: '**Version 2.14.0** is live since 12:04.\n\nThe one before it, 2.13.6, is kept for 7 days, so you can go back to it at any time.', at: ago(19), raw: null, delegateTitle: null, sessionId: null, sender: null, messageIds: ['msg-406'] },
+  { seq: 408, kind: 'user', text: 'Can I see the preview of the pricing page?', at: ago(12), raw: null, delegateTitle: null, sessionId: null, sender: null },
+  previewReply(409, `- https://${PREVIEW_HOST}/ : Anyone who has this link can open it. If the site has its own login, that still applies.`),
+];
+// A Bot nobody has written to has an empty log, not none: its page then shows how to start.
+const unwritten: Record<string, LogPage> = Object.fromEntries(rows.map((r) => [r.key, { rows: [], live: 'up_to_date', hasOlder: false, archiveRows: 0 }]));
+const worldLogs = onWorldAtlas<Record<string, LogPage>>({ ...unwritten, ...logs, [first.key]: { ...logs[first.key]!, rows: logs[first.key]!.rows.map((r) => ({ ...r, text: STORY_TASK(OLDER[r.seq] ?? r.text), raw: r.raw === null ? null : STORY_TASK(r.raw), delegateTitle: r.delegateTitle === null ? null : STORY_TASK(r.delegateTitle) })) }, ...(scoutRow ? { [scoutRow.key]: { rows: scoutTalk, live: 'up_to_date' as const, hasOlder: false, archiveRows: 0 } } : {}), [justMade.key]: { rows: [], live: 'up_to_date', hasOlder: false, archiveRows: 0 } });
+const wholeNow = onWorldAtlas(withMade({ bots: { data: rows }, view: { data: views } }));
+const worldViews = wholeNow.view.data;
+const worldRows = wholeNow.bots.data;
+const wholeQuiet = onWorldAtlas(withMade(quiet));
+/** Of those in Global only the one whose page is open has a row, so the list names nobody twice. */
+const globalShown = (): BotRow[] => {
+  // A terminal has no address bar to read (the name `location` alone is refused there).
+  const hash = hostEnv().browserPage !== true || typeof location === 'undefined' ? '' : decodeURIComponent(location.hash);
+  return wholeQuiet.bots.data.filter((r) => FEED_TEAM.includes(r.id)).map((r) => ({ ...r, key: Object.keys(inGlobal({ [r.key]: r }))[0] ?? r.key, realm: 'global' })).filter((r) => hash.includes(r.key));
+};
+// A Bot made with New Bot in this visit is there from then on: in the list, in the menu and with a page of its own, on the model that was
+// picked. As live, nobody has written to it yet, unless it is a ready-made one, which gets its first message (samplePlay.ts).
+const newOnes = new Map<string, { bot: SampleMade; order: SampleOrder }>();
+const newRow = ({ bot, order }: { bot: SampleMade; order: SampleOrder }): BotRow => {
+  const onPlan = plan.leadOfSpec(order.model).backend === 'acp';
+  const model = onPlan ? 'hoody-ai/hoody-free' : order.model;
+  return {
+    ...onWorldAtlas(row({ id: bot.id, name: bot.name, computer: 'c-atlas', realm: R_MAIN, role: '', status: Date.now() < bot.busyUntil ? 'working' : 'idle', link: order.withLink ? 'active' : 'none', model, idle: null })),
+    uid: bot.uid, lastActivityAt: bot.lastActivity,
+    ...(onPlan ? { modelLabel: plan.planModelName(order.model), modelSpec: order.model } : {}),
+  };
+};
+const newView = (made: { bot: SampleMade; order: SampleOrder }): BotView => {
+  const { order } = made;
+  const lead = plan.leadOfSpec(order.model);
+  const of = newRow(made);
+  return viewOf(of, {
+    instructions: order.instructions, yolo: order.yolo, guardrails: [], effort: order.effort as NonNullable<BotView['effort']>, tasksOpen: 0, createdAt: new Date(Number(made.bot.uid.slice(4))).toISOString(),
+    lead: { backend: lead.backend, delegatedModel: lead.model, sessionBackend: null, ...(lead.agent === 'antigravity' ? { delegatedAgent: 'antigravity' as const } : {}) },
+  });
+};
+const newLink = (made: { bot: SampleMade; order: SampleOrder }): BotLink | null => (made.order.withLink ? linkOf(newRow(made)) : null);
+const ofNew = <T,>(of: (made: { bot: SampleMade; order: SampleOrder }) => T): Record<string, T> => Object.fromEntries([...newOnes].map(([k, made]) => [k, of(made)]));
+const noTalk = (): LogPage => ({ rows: [], live: 'up_to_date', hasOlder: false, archiveRows: 0 });
+/** The whole Hub, where the first message to a new Bot does not arrive the first time. */
+const FIRST_ENDS = { newBotFirstLost: { outcome: 'pending' }, newBotFirstRefused: { outcome: 'failed', code: 'service_unavailable', status: 503 } } as const;
+const firstTold = new Set<string>();
+installSampleFirst((key) => {
+  const end = FIRST_ENDS[fixtureStore.get().state as keyof typeof FIRST_ENDS];
+  if (!end || firstTold.has(key)) return null;
+  firstTold.add(key);
+  return end;
+});
+installSampleMakes((order) => {
+  const { state } = fixtureStore.get();
+  if (state !== null && state !== 'wholeHub' && !(state in FIRST_ENDS)) return null;
+  const bot: SampleMade = { id: order.id, uid: `new-${Date.now()}`, name: order.name, realm: WORLD_REALM.id, lastActivity: null, busyUntil: 0 };
+  const key = botKey(WORLD_ATLAS_ID, bot.realm, bot.id);
+  const made = { bot, order };
+  newOnes.set(key, made);
+  sampleMade.push(bot);
+  // Its page opens at once: what is read already gets it now, so that no moment says it does not exist.
+  const put = <T,>(name: string, value: T) => queryClient.setQueriesData<Record<string, T>>({ queryKey: ['fx', 'bots', name] }, (old) => old && { ...old, [key]: value });
+  put('view', newView(made));
+  put('log', noTalk());
+  put('link', newLink(made));
+  put('delegates', []);
+  queryClient.setQueriesData<BotRow[]>({ queryKey: ['fx', 'bots', 'bots'] }, (old) => old && [...old, newRow(made)]);
+  setTimeout(() => void queryClient.invalidateQueries(), 50);
+  return { botKey: key, link: newLink(made) };
+});
+installSampleHears((key, text) => {
+  const row = (kind: 'user' | 'bot', words: string, at: number): LogRow => ({ seq: 10_000 + (heard.get(key)?.length ?? 0), kind, text: words, at: new Date(at).toISOString(), raw: null, delegateTitle: null, sessionId: null, sender: null });
+  const now = Date.now();
+  const nth = (heard.get(key) ?? []).filter((r) => r.kind === 'user').length;
+  const answer = sampleAnswer(nth), asks = sampleAsk(nth), turn = `sample-${key}-${now}`;
+  const whole = piecesOf(answer).reduce((ms, p) => ms + p.ms, 0);
+  const mine = newOnes.get(key)?.bot;
+  if (mine) {
+    mine.lastActivity = new Date(now).toISOString();
+    mine.busyUntil = now + whole;
+    setTimeout(() => void queryClient.invalidateQueries(), whole + 100);
+  }
+  heard.set(key, [...(heard.get(key) ?? []), row('user', text, now)]);
+  sampleAnswered.add(key.split('~').pop() ?? '');
+  sampleWrittenTo.add(key.split('~').pop() ?? '');
+  // The sample is read once: again now, and when the answer is there.
+  const again = () => queryClient.invalidateQueries({ queryKey: ['fx', 'bots'] });
+  atWork.set(key, turn);
+  askedIn.delete(key);
+  setTimeout(() => void again(), 50);
+  const over = () => sampleStopped.has(key.split('~').pop() ?? '') || atWork.get(key) !== turn;
+  const end = () => { if (atWork.get(key) === turn) atWork.delete(key); };
+  /** Writes one reply piece by piece. `last`: called before its row is read, unless the turn was over before its last word. */
+  const reply = (words: string, id: string, last: () => void) => {
+    const pieces = piecesOf(words);
+    const write = (n: number) => {
+      const p = pieces[n];
+      if (p && !over()) {
+        setTimeout(() => {
+          tellSampleTail(key, { sid: turn, key: id, text: words.slice(0, p.to), done: n === pieces.length - 1, writing: n < pieces.length - 1 });
+          write(n + 1);
+        }, p.ms);
+        return;
+      }
+      // Its row comes a moment after its last word, and takes its place.
+      setTimeout(() => {
+        heard.set(key, [...(heard.get(key) ?? []), row('bot', p ? words.slice(0, pieces[Math.max(0, n - 1)]?.to ?? 0) : words, Date.now())]);
+        if (p || over()) end(); else last();
+        void again().then(() => tellSampleTail(key, null));
+      }, 150);
+    };
+    write(0);
+  };
+  reply(answer, turn, asks ? () => {
+    askedIn.set(key, {
+      gate: { id: `gate-${turn}`, generation: 1, type: 'confirm', summary: `bash: ${asks.command}`, text: asks.command, tool: null, advanced: null },
+      go: (yes) => {
+        void again();
+        if (!over()) reply(yes ? asks.allowed : asks.refused, `${turn}-2`, end);
+      },
+    });
+  } : end);
+});
+// A decision: the Bot goes on with the same turn, or leaves it.
+installSampleDecides((key, yes) => {
+  const asked = askedIn.get(key);
+  askedIn.delete(key);
+  if (asked) { asked.go(yes); return; }
+  // The question it had from the start: decided, the Bot rests, in every list.
+  sampleAnswered.add(key.split('~').pop() ?? '');
+  void queryClient.invalidateQueries();
+});
+// A Stop: the Bot takes it at once and rests a moment later, as the real one does. Its tasks run on: a Stop ends its own turn only.
+installSampleStops((key) => setTimeout(() => {
+  sampleStopped.add(key.split('~').pop() ?? '');
+  void queryClient.invalidateQueries();
+}, 1200));
+// A save in a Bot's settings: its model, level, name, role and instructions stay for this visit, as the real one keeps them.
+const sampleSaved = new Map<string, SampleSave>();
+interface SampleSave { model?: string; effort?: BotView['effort']; name?: string; role?: string; instructions?: string; yolo?: boolean; backend?: 'llm' | 'acp'; delegated_model?: string; delegated_agent?: string }
+installSampleSaves((key, patch) => {
+  sampleSaved.set(key, { ...sampleSaved.get(key), ...(patch as SampleSave) });
+  void queryClient.invalidateQueries();
+});
+const rowAfterSave = <R extends { readonly key: string }>(r: R): R => {
+  const s = sampleSaved.get(r.key);
+  if (!s) return r;
+  const planned = s.backend === 'acp' ? plan.specOfLead({ backend: 'acp', model: s.delegated_model ?? '', ...(s.delegated_agent === 'antigravity' ? { agent: 'antigravity' as const } : {}) }, '') : '';
+  return {
+    ...r, ...(s.name !== undefined ? { name: s.name } : {}), ...(s.role !== undefined ? { role: s.role } : {}), ...(s.model !== undefined ? { model: s.model } : {}),
+    ...(planned ? { modelLabel: plan.planModelName(planned), modelSpec: planned } : s.model !== undefined ? { modelLabel: specLabel(s.model), modelSpec: s.model } : {}),
+  };
+};
+const viewAfterSave = (v: BotView): BotView => {
+  const s = sampleSaved.get(v.key);
+  if (!s) return v;
+  const lead = v.lead && (s.backend !== undefined || s.delegated_model !== undefined) ? {
+    backend: s.backend ?? v.lead.backend, delegatedModel: s.delegated_model ?? v.lead.delegatedModel, sessionBackend: v.lead.sessionBackend,
+    ...(s.delegated_agent === 'antigravity' ? { delegatedAgent: 'antigravity' as const } : {}),
+  } : v.lead;
+  return {
+    ...rowAfterSave(v), ...(s.effort !== undefined ? { effort: s.effort } : {}), ...(s.instructions !== undefined ? { instructions: s.instructions } : {}), ...(s.yolo !== undefined ? { yolo: s.yolo } : {}),
+    ...(lead ? { lead } : {}),
+  };
+};
+/** Chief's question is over: decided, answered by a message, or its turn was stopped. */
+const chiefQuiet = () => sampleAnswered.has(first.id) || sampleStopped.has(first.id);
+/** One that had used up its turns by itself goes on once it was written to. */
+const goesOn = (id: string) => sampleWrittenTo.has(id);
+const worldTasks = onWorldAtlas<Record<string, Delegate[]>>({ ...delegateMap, [first.key]: liveTasks, [justMade.key]: [] });
+/** A task answered, stopped or written to in its own chat does here what it does there. */
+const asInChat = (d: Delegate): Delegate => {
+  const now = fixtureAgentDoing(WORLD_ATLAS_ID, d.sessionId);
+  if (now === null || now === 'waiting') return d;
+  const { now: _step, ...rest } = d;
+  return { ...rest, state: now === 'running' ? 'working' : 'idle', waitingOn: null, asks: [] };
+};
+const followed = (all: Record<string, Delegate[]>): Record<string, Delegate[]> => Object.fromEntries(Object.entries(all).map(([key, list]) => [key, list.map(asInChat)]));
+/** A task stopped in this visit rests, or is gone from the open ones when it was closed with it. */
+const afterStops = (all: Record<string, Delegate[]>): Record<string, Delegate[]> => (sampleTaskStops.size === 0 ? all : Object.fromEntries(Object.entries(all).map(([key, list]) => [key, list
+  .filter((d) => !sampleTaskStops.get(d.sessionId)?.closed)
+  // Written to again after the stop: its own chat says what it does (followed).
+  .map((d): Delegate => { if (!sampleTaskStops.has(d.sessionId) || fixtureAgentDoing(WORLD_ATLAS_ID, d.sessionId) !== null) return d; const { now: _now, ...rest } = d; return { ...rest, state: 'idle', waitingOn: null, asks: [] }; })])));
+// Many agents under several Bots at once (../ai/parts/sampleAgents.ts, which the AI pages' sample reads too).
+const crewTask = (x: SampleAgent): Delegate => ({
+  sessionId: x.id, title: x.title, state: x.state, computerId: 'c-atlas', model: 'hoody-ai/hoody-free', startedAt: ago(x.started), waitingOn: x.ask ?? null,
+  ...(x.state === 'waiting' ? { now: { kind: 'gate' as const, tool: '', since: stepAgo(x.last) }, asks: [{ id: `gate-${x.id}`, kind: 'approval' as const, summary: x.ask ?? '' }] }
+    : x.state === 'working' ? { now: { kind: 'tool' as const, tool: 'bash', since: stepAgo(x.last) }, asks: [] } : { asks: [], ...(x.report ? { lastReport: x.report } : {}) }),
+});
+const crewTasks = onWorldAtlas<Record<string, Delegate[]>>(Object.fromEntries(rows.flatMap((r) => (SAMPLE_CREWS[r.id] ? [[r.key, SAMPLE_CREWS[r.id]!.map(crewTask)]] : []))));
+const worldLinks = onWorldAtlas<Record<string, BotLink | null>>({ ...links, [justMade.key]: null });
+const tasksNow = () => afterStops(followed(worldTasks));
+const manyTasks = () => afterStops(followed({ ...worldTasks, ...crewTasks }));
+/** A Bot's row on the wire as it stands now: its own question, its turns, and how many of its tasks wait and work. */
+const wireNow = <R extends { id: string }>(r: R, tasks: Record<string, Delegate[]>): R => {
+  const own = tasks[worldRows.find((x) => x.id === r.id)?.key ?? ''] ?? [];
+  const waits = own.filter((d) => d.state === 'waiting').length;
+  return {
+    ...r, ...(r.id === first.id && chiefQuiet() ? { pending_gate: null } : {}), ...(sampleStopped.has(r.id) ? { turn_running: false } : {}), ...(goesOn(r.id) ? { autonomy: { used: 1, max: 20 } } : {}),
+    ...('waiting_delegates' in r && r.waiting_delegates ? { waiting_delegates: waits } : {}),
+    ...('working_delegates' in r ? { working_delegates: waits + own.filter((d) => d.state === 'working').length } : {}),
+  };
+};
+const wholeHub = {
+  ...onWorldAtlas(baseReads),
+  // Two Feeds, as pages/feed/fixtures.ts crew plays them: two questions of the first are Chief's, and the other is Support's alone.
+  feedsCap: { data: true },
+  feeds: { data: [feedWith([first.id], 2), { ...feedWith([second.id], 4), id: 'my-app-deploys', name: 'my-app deploys' }] },
+  log: {
+    get data(): Record<string, LogPage> {
+      const now = Date.now();
+      const said = [...heard].map(([key, more]): [string, LogPage] => {
+        const page = worldLogs[key] ?? { rows: [], live: 'up_to_date', hasOlder: false, archiveRows: 0 };
+        return [key, { ...page, rows: [...page.rows, ...more.filter((r) => Date.parse(r.at) <= now)] }];
+      });
+      return { ...inGlobal(worldLogs), ...worldLogs, ...ofNew(noTalk), ...Object.fromEntries(said) };
+    },
+  },
+  view: {
+    get data(): Record<string, BotView> {
+      const all = { ...inGlobal(wholeQuiet.view.data), ...(chiefQuiet() ? wholeQuiet.view.data : worldViews), ...ofNew(newView) };
+      return Object.fromEntries(Object.entries(all).map(([k, was]) => [k, viewAfterSave(was)] as const).map(([k, v]) => [k, sampleStopped.has(v.id) ? { ...v, turnRunning: false, turnId: null, sessionModel: null, gate: null }
+        : atWork.has(k) ? { ...v, turnRunning: true, turnId: atWork.get(k) ?? null, gate: askedIn.get(k)?.gate ?? null } : v])
+        .map(([k, v]) => [k, goesOn((v as BotView).id) ? { ...(v as BotView), pausedAtLimit: false } : v]));
+    },
+  },
+  bots: {
+    get data(): BotRow[] {
+      // The same Bots as on the wire (wholeWire), which the menu counts.
+      return [...globalShown(), ...(chiefQuiet() ? wholeQuiet.bots.data : worldRows).filter((r) => !r.locked && !r.id.startsWith('helper-')), ...[...newOnes.values()].map(newRow)].map(rowAfterSave).map((r) => (goesOn(r.id) && r.status === 'paused' ? { ...r, status: 'idle' as const } : r)).map((r) => (sampleStopped.has(r.id) && r.status === 'working' ? { ...r, status: 'idle' as const } : r));
+    },
+  },
+  computers: { data: onWorldAtlas(computers.filter((c) => c.id !== 'c-cinder')).map((c) => ({ ...c, city: c.placement?.city })) },
+  realms: { data: realms.filter((r) => r.id !== R_LAB).map(onWorldAtlas) },
+  // Chief's tasks are the agents the menu shows under it.
+  delegates: { get data(): Record<string, Delegate[]> { return { ...tasksNow(), ...ofNew(() => []) }; } },
+  link: { get data(): Record<string, BotLink | null> { return { ...worldLinks, ...ofNew(newLink) }; } },
+  rules: [
+    takesFilesRule,
+    ...exportRules((id) => Object.entries(worldLogs).find(([k]) => k.endsWith(`~${id}`))?.[1].rows, WORLD_REALM.id),
+    // Link and keys, "Other Bots": every Bot may write to others, and none is linked yet.
+    // One answer for every page of the Hub: what the other pages' samples say of this computer's agent, and that its Bots can write to others.
+    reply(versionRoute, answers.ok({ api_version: '1', supported: ['1'], available: ['1'], pinned_realm: null, capabilities: [providers.CAPS.device, providers.CAPS.sessionEffort, 'feeds', 'feed_effort', 'bot_unseen_report', 'bot_messaging', 'bot_files'].map((name) => ({ name, supported: true, available: true })) })),
+    reply(PEER_ROUTES.pairs, () => answers.ok({ data: { bot_peers: [] } })),
+    reply(PEER_ROUTES.messaging, (req: FixtureRequest) => {
+      const id = decodeURIComponent(req.path.split('/').at(-2) ?? '');
+      const of = rows.find((r) => r.id === id);
+      return of
+        ? answers.ok({ enabled: true, active: true, bot_uid: of.uid, computer_id: WORLD_ATLAS_ID, keys: { kem_public: 'sample', sig_public: 'sample', fingerprint: `sha256:${'4f9c1e7ab2d85036'.repeat(4)}` }, peers: 0, unavailable: null })
+        : answers.refused(404, 'not_found');
+    }),
+    reply(PEER_ROUTES.contacts, () => answers.ok({ peers: [] })),
+    reply(ROUTES.get, (req: FixtureRequest) => {
+      const of = [...wholeWire, ...sampleMade.map(madeOnWire)].find((r) => r.id === decodeURIComponent(req.path.split('/').pop() ?? ''));
+      return of ? answers.ok({ ...of, session_id: of.id === first.id ? CHIEF_SESSION : '' }) : answers.refused(404, 'not_found');
+    }),
+    reply(botsListRoute, (req: FixtureRequest) => {
+      const items = req.target?.container.id !== WORLD_ATLAS_ID ? [] : [...[...wholeWire, ...sampleMade.map(madeOnWire)].map((r) => wireNow(r, tasksNow())), ...globalWire];
+      return answers.ok({ items,suspended_count: 0, meta: { total: items.length } });
+    }),
+    ...lifecycleFixtures.atlas,
+    bothPlans,
+    ...baseRules,
+  ],
+};
+
+/** A new session starts: what was written, made, stopped, answered and saved in the last one is forgotten, on the AI pages too. */
+export function resetFixtureServer(): void {
+  for (const kept of [digestSaved, heard, atWork, askedIn, newOnes, firstTold, sampleSaved, sampleStopped, sampleTaskStops, sampleAnswered, sampleWrittenTo]) kept.clear();
+  sampleMade.length = 0;
+  offersRead = 0;
+  nextTaken = 900;
+}
+
 export default defineFixtures({
-  default: 'many',
+  // The page's tests are written against the Bots page's own sample; the sample Hub opens with the whole world.
+  default: import.meta.env.MODE === 'test' ? 'many' : 'wholeHub',
   states: {
+    wholeHub,
+    manyAgents: {
+      ...wholeHub,
+      delegates: { get data(): Record<string, Delegate[]> { return { ...manyTasks(), ...ofNew(() => []) }; } },
+      rules: [
+        reply(botsListRoute, (req: FixtureRequest) => {
+          const items = req.target?.container.id !== WORLD_ATLAS_ID ? [] : [...wholeWire.map((r) => (SAMPLE_CREWS[r.id] ? { ...r, ...crewCounts(r.id) } : r)), ...sampleMade.map(madeOnWire)].map((r) => wireNow(r, manyTasks()));
+          return answers.ok({ items, suspended_count: 0, meta: { total: items.length } });
+        }),
+        ...wholeHub.rules,
+      ],
+    },
+    newBotFirstLost: wholeHub,
+    newBotFirstRefused: wholeHub,
     made: madeFull,
     madeNone: { ...madeWith(sampleNone), log: { data: logs } },
     madeMany: madeWith(sampleMany),
@@ -1218,6 +1711,7 @@ export default defineFixtures({
     sharedMany: sharedWith(manyRows),
     sharedLost: sharedWith(lostRows),
     sharedStopped: { ...sharedFull, ...atlasStopped },
+    sharedPaused: { ...sharedFull, ...atlasStopped, computers: { data: atlasStopped.computers.data.map((c) => (c.id === 'c-atlas' ? { ...c, shown: 'paused' as const } : c)) } },
     sharedStarting: { ...sharedFull, ...atlasIs('starting') },
     sharedAttention: { ...sharedFull, ...atlasIs('attention') },
     sharedNoneStopped: { ...sharedWith([]), sessionFolder: { data: {} }, log: { data: logs }, ...atlasStopped },
@@ -1226,13 +1720,20 @@ export default defineFixtures({
     sharedOld: { ...sharedFull, filesCap: { data: false } },
     beside: besideWith(BESIDE_FEEDS),
     besideNone: besideWith([]),
+    asksPhoto: besideFiles(),
+    asksPhotoOff: besideFiles({ accept: false }),
+    asksPhotoFails: besideFiles({ failsFirst: true }),
+    asksFile: besideFiles(),
+    asksLink: besideFiles(),
+    asksHere: besideFiles(),
     // One Feed of three Bots: this one asks and two others do, and only the others ask.
     besideOthers: besideWith([{ ...BESIDE_FEEDS[0]!, bots: ['support-desk', 'release-notes', 'scout'], asks: { 'support-desk': 2, 'release-notes': 1, scout: 1 } }]),
     besideQuiet: besideWith([{ ...BESIDE_FEEDS[0]!, bots: ['support-desk', 'release-notes', 'scout'], asks: { 'release-notes': 1, scout: 2 } }]),
     buyer: { ...base, computers: { data: [] as Computer[] }, bots: { data: [] as BotRow[] }, rules: buyerFixtures('buyer') },
     eligible: { ...base, computers: { data: [] as Computer[] }, bots: { data: [] as BotRow[] }, rules: buyerFixtures('eligible') },
+    inLine: { ...base, computers: { data: [] as Computer[] }, bots: { data: [] as BotRow[] }, rules: buyerFixtures('inLine') },
     availabilityUnread: { ...base, computers: { data: [] as Computer[] }, bots: { data: [] as BotRow[] }, rules: buyerFixtures('availabilityUnread') },
-    many: base,
+    many: { ...base, rules: [...lifecycleFixtures.atlas, ...base.rules] },
     readStopped: readProblems('Stopped'),
     readStarting: readProblems('Starting'),
     readAttention: readProblems('Attention'),
@@ -1333,6 +1834,12 @@ export default defineFixtures({
     error: { ...base, computers: { error: 'server' as const }, bots: { error: 'server' as const } },
     pending: { ...base, bots: { pending: true as const }, computers: { pending: true as const } },
     // Bot page states
+    // Scheduled runs ended while nobody looked: of an idle Bot, of one at work and of one with a task that waits for the person; Scout's failed.
+    unseenReports: {
+      ...withFirst({ turnRunning: false, turnId: null, sessionModel: null, gate: null, attention: [], tasksOpen: 2, tasksBusy: 2 }),
+      bots: { data: rows.map((r) => (reportsOf[r.id] ? { ...r, ...(r === first ? { ownStatus: 'idle' as const, tasksBusy: 2, tasksWaiting: 1 } : {}), report: reportsOf[r.id] } : r)) },
+      rules: [...providerRules, reply(ROUTES.seen, answers.ok({ cleared: true }))],
+    },
     waitingApprove: withFirst({ gate: confirmGate, attention: [] }),
     // The same with no task that waits as well.
     waitingApproveOnly: { ...withFirst({ gate: confirmGate, attention: [] }), delegates: { data: { ...delegateMap, [first.key]: [] } } },
@@ -1357,9 +1864,24 @@ export default defineFixtures({
     },
     gateRecovery: { ...withFirst({ gate: confirmGate }), decideGate: { outcome: 'pending' as const } },
     idle: { ...base, ...quiet },
+    // The states a chat gets into (kit/chat StateNote, EmptyChat): nothing said yet, a run that failed, a model at its limit.
+    chatEmpty: { ...base, ...quiet, ...chatEndsOn([]) },
+    chatFailed: { ...base, ...quiet, ...chatEndsOn([...failedChat, failedRow('abnormal_stop', 'the model provider stopped the answer')]) },
+    chatLimit: { ...base, ...quiet, ...chatEndsOn([...failedChat, failedRow('rate_limit', 'the model is at its limit')]) },
+    // The same while the Hoody AI of its server is used up (pages/ai/fixtures `hoodyOut` is that reading).
+    hoodyOut: { ...base, ...quiet, ...chatEndsOn([...failedChat, failedRow('rate_limit', 'the model is at its limit')]) },
+    // Its computer stopped while the chat is open; Start is taken there.
+    chatOff: { ...base, ...quiet, ...atlasStopped, ...chatEndsOn(failedChat.slice(0, 2)), rules: [...providerRules, ...lifecycleFixtures.ok] },
+    // The same on the owner's own Claude plan, which says when it goes on: two hours from now, and a minute ago.
+    chatPlanLimit: { ...onClaude, ...chatEndsOn([...failedChat, failedRow('rate_limit', `the plan is at its limit until ${inMinutes(120)}`)]) },
+    chatPlanLimitOver: { ...onClaude, ...chatEndsOn([...failedChat, failedRow('rate_limit', `the plan is at its limit until ${inMinutes(-1)}`)]) },
     working: withFirst({ turnRunning: true, turnId: 'turn-7f3a', tasksOpen: 2, queued: 1 }),
     // The Bot and its helper at work on different models: the helper's card says both (parts/TaskAbout).
     workingOtherModel: { ...withFirst({ gate: null, attention: [], turnRunning: true, turnId: 'turn-7f3a', tasksOpen: 1, tasksBusy: 1, queued: 0 }), delegates: { data: { ...delegateMap, [first.key]: [claudeHelper] } } },
+    // At its limit for today: messages wait, a task still runs.
+    dayLimit: withFirst({ turnRunning: false, turnId: null, sessionModel: null, queued: 3, dayLimit: 5, spendToday: { used: 7.4, plan: 1.2, estimated: false, unpriced: 0, resetsAt: new Date(new Date().setHours(24, 0, 0, 0)).toISOString(), allowed: 5, reached: true, unread: false, continueTo: 12.4 } }),
+    // No limit a day, the default: Settings says only what was used.
+    dayLimitNone: withFirst({ dayLimit: null, spendToday: { used: 7.4, plan: 1.2, estimated: false, unpriced: 0, resetsAt: new Date(new Date().setHours(24, 0, 0, 0)).toISOString(), reached: false, unread: false } }),
     // Paused at its limit once the turn that spent the last unit has ended (the agent's refusal comes after it).
     paused: withFirst({ pausedAtLimit: true, autonomy: { used: 20, max: 20 }, turnRunning: false, turnId: null, sessionModel: null }),
     // Three- and four-digit queues, for the list's status column (it shows the short form, the full count stays).
@@ -1405,6 +1927,8 @@ export default defineFixtures({
     runsWaiting: withFirst({ lead: { backend: 'llm', delegatedModel: 'haiku', sessionBackend: 'acp' }, sessionId: 'sess-chief', sessionModel: 'haiku', turnRunning: false, turnId: null, gate: null }),
     runsOld: { ...withFirst({ turnRunning: false, turnId: null, gate: null, sessionModel: null }), leadCap: { data: false } },
     // A model-only save while the Claude Code conversation runs haiku: sonnet waits for a restart (header and Details say both).
+    // On a model without levels now, on Claude with a level next: both wait for the next conversation.
+    runsLevelNext: withFirst({ lead: { backend: 'acp', delegatedModel: 'claude-sonnet-5-6', sessionBackend: null }, effort: 'high', sessionId: 'sess-chief', sessionModel: 'hoody-ai/hoody-free', turnRunning: false, turnId: null, gate: null }),
     runsModelNext: withFirst({ lead: { backend: 'acp', delegatedModel: 'sonnet', sessionBackend: 'acp' }, sessionId: 'sess-chief', sessionModel: 'haiku', turnRunning: false, turnId: null, gate: null }),
     // A view whose Runs on the Hub cannot read (data.ts leadOf undefined): the header says it can't tell, never Hoody AI models.
     runsUnread: (() => {
@@ -1445,6 +1969,8 @@ export default defineFixtures({
     linkReadFailed: { ...base, ...quiet, link: { error: 'server' as const } },
     // Delete Bot stopped at its link (data.ts deleteBotFlow): only the project's owner may remove it, so the Bot stays.
     deleteLinkOwnerOnly: { ...base, botAction: { outcome: 'failed' as const, code: 'BOT_LINK_OWNER_ONLY' } },
+    /** An earlier Bot's link stands under this name: it goes first, in the tab Link and keys. */
+    deleteLinkOther: { ...base, botAction: { outcome: 'failed' as const, code: 'BOT_LINK_OTHER' } },
     linkPropagating: withLink(linkOf(first, { propagation: { state: 'pending', pending: 2, failed: 0, succeeded: 1, targets: 3 } })),
     // A link the server made at 8 o'clock UTC (tests set the clock just after it). The API cannot say whether its
     // address answers (a server without the address check), so the page falls back on the created time.
@@ -1518,7 +2044,7 @@ export default defineFixtures({
     zoneFromLink: { ...base, linkOffer: { data: { ...offer, zone: '' } } },
     zoneOtherDomain: {
       ...base,
-      link: { data: Object.fromEntries(rows.map((r) => [r.key, r.link === 'none' ? null : { ...linkOf(r), url: `https://${r.id}-shop-bot.pals.example.test` }])) },
+      link: { data: Object.fromEntries(rows.map((r) => [r.key, r.link === 'none' ? null : { ...linkOf(r), url: `https://${r.id}-my-app-bot.pals.example.test` }])) },
       linkOffer: { data: { ...offer, zone: '' } },
     },
     newBotModelRefused: { ...base, createBot: { outcome: 'failed' as const, code: 'model_unavailable' } },
@@ -1563,7 +2089,7 @@ export default defineFixtures({
     // More open tasks than a glance holds, two of them waiting: the tab has its search and its headings.
     manyTasks: {
       ...withFirst({ turnRunning: true, turnId: 'turn-7f3a', tasksOpen: 14, queued: 0 }),
-      delegates: { data: { ...delegateMap, [first.key]: [...openTasks, liveTasks[0] as Delegate, ...Array.from({ length: 11 }, (_, i) => ({ ...(openTasks[0] as Delegate), sessionId: `sess-m${i + 1}`, title: `Check the order export, part ${i + 1}`, startedAt: ago(15 + i) }))] } },
+      delegates: { data: { ...delegateMap, [first.key]: [...openTasks, liveTasks[0] as Delegate, ...Array.from({ length: 11 }, (_, i) => ({ ...(openTasks[0] as Delegate), sessionId: `sess-m${i + 1}`, title: `Check the error export, part ${i + 1}`, startedAt: ago(15 + i) }))] } },
     },
     // The reads of all three tabs still on their way, or answered with a server error.
     tabsLoading: { ...base, ...quiet, delegates: { pending: true as const }, channels: { pending: true as const }, link: { pending: true as const } },
@@ -1572,14 +2098,14 @@ export default defineFixtures({
     longNames: {
       ...withFirst({ gate: null, attention: [], turnRunning: true, turnId: 'turn-7f3a', tasksOpen: 2, queued: 0 }),
       delegates: { data: { ...delegateMap, [first.key]: [
-        { ...(openTasks[0] as Delegate), title: 'Read the deploy log of the staging shop and write down every warning that was not there last week', computerId: 'c-cinder' },
-        { ...(openTasks[1] as Delegate), title: 'Draft a reply to the reader who asked about the refund_policy_for_orders_outside_the_country_2026' },
+        { ...(openTasks[0] as Delegate), title: 'Read the deploy log of the staging build and write down every warning that was not there last week', computerId: 'c-cinder' },
+        { ...(openTasks[1] as Delegate), title: 'Draft a reply to the reader who asked about the backup_retention_policy_for_production_servers_2026' },
       ] } },
-      channels: { data: { [first.key]: { channels: channelList.map((c) => ({ ...c, label: c.id === 'ch-tg' ? 'Support chat for customers in Portugal, Spain and Italy' : c.id === 'ch-sl' ? 'team-workspace-for-the-northern-warehouse-and-returns' : c.label })) } } },
+      channels: { data: { [first.key]: { channels: channelList.map((c) => ({ ...c, label: c.id === 'ch-tg' ? 'Support chat for my-app users in Portugal, Spain and Italy' : c.id === 'ch-sl' ? 'team-workspace-for-the-nightly-builds-and-release-reports' : c.label })) } } },
       link: { data: { ...links, [first.key]: linkOf(first, {
-        url: 'https://chief-shop-bot-for-the-northern-warehouse.hoody.bot',
+        url: 'https://chief-my-app-bot-for-the-nightly-build-reports.hoody.bot',
         keys: [
-          keyOf('k1a2b3c4d5e6', 'website widget on the shop and the partner pages in four languages', { access: 'chat', accessChosen: true, allowlist: ['203.0.113.0/24'], notes: 'Used by the shop widget and the two partner pages until the end of the season' }),
+          keyOf('k1a2b3c4d5e6', 'chat window on the my-app start page and the help pages in four languages', { access: 'chat', accessChosen: true, allowlist: ['203.0.113.0/24'], notes: 'Used by the chat window on my-app and the two help pages until the next release' }),
           keyOf('k9z8y7x6w5v4', 'ci_checks_nightly_build_and_release_pipeline_main', { access: 'full', accessChosen: true, enabled: false }),
         ],
       }) } },
@@ -1596,6 +2122,9 @@ export default defineFixtures({
     // The stop went through and a program the task started may still run.
     stopLeft: { ...base, ...quiet, stopDelegate: { ...ok, data: { programMayRun: true } } },
     noChannels: { ...base, ...quiet, channels: { data: { [first.key]: { channels: [] } } } },
+    // The card "Where people write to it": the computer is in another account's project; the chat apps cannot be read.
+    reachNotMine: { ...base, projectOwner: { data: 'f'.repeat(24) } },
+    reachUnread: { ...base, channels: { error: 'server' as const } },
     // Telegram runs and asks nothing, Discord is paused, Slack is not connected: the tab's marks in all three kinds.
     channelsSome: { ...base, ...quiet, bots: { data: quiet.bots.data.map((r) => (r.key === first.key ? { ...r, chatApps: ['telegram' as const, 'discord' as const] } : r)) }, channels: { data: { [first.key]: { channels: channelList.filter((c) => c.kind !== 'slack').map((c) => ({ ...c, notes: [] })) } } } },
     channelsPaused: { ...base, ...quiet, channels: { data: { [first.key]: { channels: channelList.map((c) => ({ ...c, state: 'paused' as const, enabled: false })) } } }, channelSettings: { data: { [first.key]: { ...channelSettings, paused: true } } } },
@@ -1636,14 +2165,14 @@ export default defineFixtures({
     channelChangeFailed: { ...base, channelChange: { outcome: 'failed' as const, code: 'channel_failed' } },
     // Two keys from before a key could be limited, and one the owner has decided about.
     oldKeys: { ...base, link: { data: { ...links, [first.key]: linkOf(first, { keys: [
-      keyOf('k1a2b3c4d5e6', 'website widget', { access: 'full', accessChosen: false }),
+      keyOf('k1a2b3c4d5e6', 'my-app chat', { access: 'full', accessChosen: false }),
       keyOf('k9z8y7x6w5v4', 'ci checks', { access: 'full', accessChosen: false, enabled: false }),
       keyOf('k2w3e4r5t6y7', 'team chat', { access: 'full', accessChosen: true }),
     ] }) } } },
     // A key that can send files.
-    keySendsFiles: { ...base, link: { data: { ...links, [first.key]: linkOf(first, { keys: [keyOf('k1a2b3c4d5e6', 'website widget', { access: 'chat', accessChosen: true, files: true })] }) } } },
+    keySendsFiles: { ...base, link: { data: { ...links, [first.key]: linkOf(first, { keys: [keyOf('k1a2b3c4d5e6', 'my-app chat', { access: 'chat', accessChosen: true, files: true })] }) } } },
     // An API that offers no choice of what a key can do: neither the link nor a key says anything of it.
-    keyNoChoice: { ...base, link: { data: { ...links, [first.key]: linkOf(first, { keyAccess: false, keyFiles: false, keys: [keyOf('k1a2b3c4d5e6', 'website widget'), keyOf('k9z8y7x6w5v4', 'ci checks', { enabled: false })] }) } } },
+    keyNoChoice: { ...base, link: { data: { ...links, [first.key]: linkOf(first, { keyAccess: false, keyFiles: false, keys: [keyOf('k1a2b3c4d5e6', 'my-app chat'), keyOf('k9z8y7x6w5v4', 'ci checks', { enabled: false })] }) } } },
     // A key change the agent refuses (a key's Pause, Resume or Revoke).
     keyChangeFailed: { ...base, keyChange: { outcome: 'failed' as const, code: 'key_failed' } },
     noFinished: { ...base, ...quiet, delegates: { data: { ...delegateMap, [first.key]: openTasks } }, delegatesFinished: { data: { [first.key]: { rows: [], total: 0 } } }, delegatesClosedCount: { data: { [first.key]: 0 } } },
@@ -1653,6 +2182,10 @@ export default defineFixtures({
     // approval, and a third finished its work (a quiet thread that must not look stuck): the dock's background line, the
     // header and the list row say so.
     tasksBackground: { ...withFirst({ turnRunning: false, turnId: null, sessionModel: null, tasksOpen: 3, tasksBusy: 2 }), delegates: { data: { ...delegateMap, [first.key]: liveTasks } } },
+    // The small window of the open tasks: one task with a long title that has just begun a step, and twelve of every state.
+    taskAlone: { ...withFirst({ gate: null, attention: [], turnRunning: false, turnId: null, sessionModel: null, tasksOpen: 1, tasksBusy: 1 }), delegates: { data: { ...delegateMap, [first.key]: longTasks.slice(0, 1) } } },
+    tasksTwelve: { ...withFirst({ gate: null, attention: [], turnRunning: false, turnId: null, sessionModel: null, tasksOpen: 12, tasksBusy: 9 }), delegates: { data: { ...delegateMap, [first.key]: longTasks } } },
+    tasksFive: { ...withFirst({ gate: null, attention: [], turnRunning: false, turnId: null, sessionModel: null, tasksOpen: 5, tasksBusy: 3 }), delegates: { data: { ...delegateMap, [first.key]: longTasks.slice(0, 5) } } },
     // The same Bot as an agent lists it that says how many of its tasks wait for a person: its row needs you (data.ts rowOf).
     tasksWaiting: {
       ...withFirst({ turnRunning: false, turnId: null, sessionModel: null, tasksOpen: 3, tasksBusy: 2 }),
@@ -1689,6 +2222,15 @@ export default defineFixtures({
     // A count the page cannot read (the open tasks stay as in the base state): the button still offers the finished tasks, without a number.
     finishedCountLost: { ...base, ...quiet, delegatesClosedCount: { error: 'server' as const } },
     channelSetupSlack: { ...base, channelSetup: { data: { [first.key]: slackSetup } } },
+    // The chat app windows: one app each, in every way it can stand (parts/apps/samples.ts), and a connect the agent refuses.
+    ...Object.fromEntries(Object.entries(appSamples(channelList, settingsView)).map(([k, x]) => [k, { ...base, channels: { data: { [first.key]: { channels: x.channels } } } }])),
+    // As the agent sends an app nobody named and a direct message without a title: the page gives both their names (withNames).
+    appTelegramUnnamed: { ...base, channels: { data: { [first.key]: { channels: channelList.filter((c) => c.id === 'ch-tg').map((c) => withNames({ ...c, label: '', homeChat: 'cht-ana', view: settingsView({ mention_only: false }, 'cht-ana'), chatRows: c.chatRows.map((x) => (x.kind === 'dm' ? { ...x, title: '' } : x)) })) } } } },
+    appSetupSlack: { ...base, channels: { data: { [first.key]: { channels: [] } } }, channelSetup: { data: { [first.key]: slackManifestSetup } } },
+    appSetupDiscord: { ...base, channels: { data: { [first.key]: { channels: [] } } }, channelSetup: { data: { [first.key]: discordSetup } } },
+    ...Object.fromEntries((['unauthorized', 'unreachable', 'webhook_set'] as const).map((reason) => [`appRefused_${reason}`, { ...base, channels: { data: { [first.key]: { channels: [] } } }, channelChange: { outcome: 'failed' as const, code: reason === 'webhook_set' ? 'channel_conflict' : 'channel_credentials_invalid', details: { kind: 'telegram', reason } } }])),
+    // The Bot's own pause of its apps is what refuses the connect.
+    appRefused_bot_paused: { ...base, channels: { data: { [first.key]: { channels: [] } } }, channelSettings: { data: { [first.key]: { ...channelSettings, paused: true } } }, channelChange: { outcome: 'failed' as const, code: 'channel_conflict', details: { kind: 'telegram', reason: 'bot_paused' } } },
     channelSetupUnavailable: { ...base, channelSetup: { data: { [first.key]: { ...telegramSetup, available: false } } } },
     // The agent-side hold refused the press before sending it (another change of the app is still being read back).
     channelChangeNotSent: { ...base, channelChange: { outcome: 'not_sent' as const, code: 'READ_BACK_FIRST' } },

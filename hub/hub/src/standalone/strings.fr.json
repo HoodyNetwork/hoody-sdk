@@ -211,7 +211,7 @@
   "up.resent": "Nouvel envoi demandé. L’e-mail peut mettre quelques minutes à arriver.",
   "up.err.passwordRule": "Le mot de passe doit comporter au moins 12 caractères, au plus 72 octets UTF-8, et 3 des 4 types de caractères.",
   "up.err.invalid": "Hoody n’a pas accepté ces informations. Vérifiez l’adresse et le mot de passe, puis réessayez.",
-  "up.err.domain": "Hoody n’accepte pas les adresses de ce fournisseur de messagerie. Utilisez une autre adresse.",
+  "up.err.domain": "Inscrivez-vous avec une adresse e-mail permanente. Les services d’adresses temporaires, de redirection et de boîtes de réception automatisées ne sont pas acceptés.",
   "up.err.paused": "Hoody a suspendu les inscriptions pour le moment. Réessayez plus tard ou demandez un accès à access@hoody.com.",
   "up.err.challenge": "Le délai de vérification a expiré. Réessayez.",
   "up.err.unavailable": "Hoody n’a pas pu créer le compte. Réessayez dans un instant."

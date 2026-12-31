@@ -10,7 +10,7 @@
  Vault                 │     Use your OpenRouter account
                        │     ✗ Sign-in did not finish
 On this computer       │       This computer cannot sign in to OpenRouter yet. Go back and use an API
- Programs              │       key.
+ Programs & apps       │       key.
  Schedules             │       [Try again]  [Back]
  Scripts               │       ▸ Details
  Logs                  │ ( ) Use an API key

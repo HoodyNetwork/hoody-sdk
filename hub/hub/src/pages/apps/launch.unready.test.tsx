@@ -6,7 +6,10 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { useCurrentComputer, type Target } from '@core';
 import type { ReactNode } from 'react';
 import type { PageManifest } from '@kit';
-import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { screen, userEvent, waitFor, within, renderPage as renderAny } from '@app/testing';
+import { onMany } from './launch/renderMany';
+
+const renderPage = onMany(renderAny);
 import { fixtureStore } from '@app/fixtures';
 import { harness } from './launch/harness';
 import { FindPane } from './launch/FindPane';

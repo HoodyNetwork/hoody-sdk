@@ -15,9 +15,9 @@ type OnFound = (page: string, found: readonly SearchFound[] | null) => void;
 function usable(found: unknown): SearchFound[] {
   if (!Array.isArray(found)) return [];
   return found.flatMap((x: unknown) => {
-    const { id, label, to, icon, where } = (x ?? {}) as Partial<Record<keyof SearchFound, unknown>>;
+    const { id, label, to, icon, where, words } =(x ?? {}) as Partial<Record<keyof SearchFound, unknown>>;
     if (typeof id !== 'string' || typeof label !== 'string' || typeof to !== 'string' || !id || !label.trim() || !/^\/(?!\/)/.test(to)) return [];
-    return [{ id, label, to, ...(typeof icon === 'string' ? { icon: icon as NonNullable<SearchFound['icon']> } : {}), ...(typeof where === 'string' && where ? { where } : {}) }];
+    return [{ id, label, to, ...(typeof icon === 'string' ? { icon: icon as NonNullable<SearchFound['icon']> } : {}), ...(typeof where === 'string' && where ? { where } : {}), ...(typeof words === 'string' && words ? { words } : {}) }];
   });
 }
 

@@ -17,7 +17,7 @@ afterEach(() => {
 const ADA = '/domains/ada.dev';
 const DNS = `${ADA}?tab=dns`;
 const FREE = '/domains/addresses';
-const MENU = 'summer-menu.link.example';
+const MENU = 'status-page.hoody.link';
 const named = (text: string) => new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`);
 const of = (key: 'renew.settingsTitle' | 'ns.title' | 'owner.changeTitle' | 'owner.addressTitle' | 'privacy.drawerTitle') => strings[key].replace('{{name}}', 'ada.dev');
 
@@ -42,7 +42,7 @@ keepsWords(page, [
   { what: 'a record', at: `${DNS}&record=new`, without: DNS, title: strings['dns.addTitle'], ...typed(strings['dns.f.name']) },
   { what: 'the records as text', at: `${DNS}&records=text`, without: DNS, title: strings['text.title'], ...typed(named(strings['text.label'])) },
   { what: 'a new free address', at: `${FREE}?new=1`, without: FREE, title: named(addressStrings['new.title']), open: { state: 'addressesNone' }, ...typed(named(addressStrings['f.name']), 'my-own-shop', true) },
-  { what: 'a free address', at: `${FREE}?address=${MENU}`, without: FREE, title: named(MENU), open: { state: 'addresses' }, ...typed(named(addressStrings['f.port']), '5000', true) },
+  { what: 'a free address', at: `${FREE}?address=${MENU}`, without: FREE, title: named(addressStrings['edit.title']), open: { state: 'addresses' }, ...typed(named(addressStrings['f.port']), '5000', true) },
 ]);
 
 it("an owner's address that is saved closes its form without a question", LONG, async () => {

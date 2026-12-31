@@ -1,29 +1,28 @@
-// Vitest: with the sessions summary, the header line is live status ("2 sessions connected to atlas ·
-// tunnel program running since …"), so it is the header's context row, never its subtitle: the subtitle is a two-line clamp
-// (kit PageHeader) that cut the summary off on every phone and up to 900 px. The intro alone stays the subtitle.
+// Vitest: how many sessions are connected and since when the tunnel program runs is said on the number of ports in the first
+// block, to who points at it (the computer's name beside it is the link to the computer); the page's head says only what the page is for.
 import { describe, expect, it } from 'vitest';
-import { renderPage, screen } from '@app/testing';
+import { interpolate } from '@kit';
+import { renderPage, screen, userEvent, within } from '@app/testing';
 import page from './page';
 import strings from './strings.en.json';
 
-const intro = strings['subtitle.on'].replaceAll('{{name}}', 'atlas');
+const why = strings['lead.why'].replaceAll('{{name}}', 'atlas');
 
 describe('tunnels: the header line', () => {
-  it('with the sessions summary it sits in the header, outside the clamped subtitle', async () => {
+  it('the sessions summary waits on the number of ports, and the name leads to the computer', async () => {
     await renderPage(page);
-    await screen.findByRole('table', { name: strings.title });
-    const line = await screen.findByText(/sessions? connected to atlas/);
-    expect(line.closest('header')?.querySelector('h1[data-hub-title]')).not.toBeNull();
-    // The subtitle is the header's <p>; the context row is a <div>.
-    expect(line.closest('p')).toBeNull();
-    expect(line.textContent).toMatch(/^2 sessions connected to atlas · /);
+    const list = await screen.findByRole('group', { name: strings.title });
+    await within(list).findByText('127.0.0.1:5432');
+    expect(screen.queryByText(/sessions? connected to atlas/)).toBeNull();
+    expect(within(list).getAllByRole('link', { name: 'atlas' })[0]).toHaveAttribute('href', expect.stringContaining('/computers?sel=atlas.'));
+    await userEvent.hover(within(list).getAllByText(/^\d+ ports?$/)[0] as HTMLElement);
+    expect((await screen.findAllByText(/2 sessions connected to atlas · /)).length).toBeGreaterThan(0);
   });
 
-  it('the intro alone stays the subtitle', async () => {
+  it('with no tunnel program the head says what the page is for', async () => {
     await renderPage(page, { state: 'not-installed' });
-    await screen.findByText(strings['st.none'], { exact: false });
-    const line = screen.getByText(intro);
-    expect(line.tagName).toBe('P');
-    expect(line.closest('header')?.querySelector('h1[data-hub-title]')).not.toBeNull();
+    await screen.findByText(interpolate(strings['st.none'], { name: 'atlas' }), { exact: false });
+    // The computer's name in it is a link, so the sentence is read whole, not as one piece of text.
+    expect(screen.getAllByText((_, el) => el?.textContent === why).length).toBeGreaterThan(0);
   });
 });

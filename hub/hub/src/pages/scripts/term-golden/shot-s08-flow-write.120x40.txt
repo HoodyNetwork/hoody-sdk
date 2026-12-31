@@ -10,7 +10,7 @@
  Vault                 │  ┃ export default function (request: Request) {
                        │      return new Response("Hello from my script");
 On atlas ▾             │    }
- Programs              │
+ Programs & apps       │
  Schedules             │
 ▌Scripts               │
  Logs                  │

@@ -63,3 +63,20 @@ export const extractRoute = defineRoute({ method: 'POST', path: AT, ...kit, quer
 /** Finished extractions (getExtractionHistory), read only for its status: 403 exactly where extract is off, the read
  *  that says so before anything is sent. */
 export const extractHistoryRoute = defineRoute({ method: 'GET', path: '/', ...kit, query: ['extraction_history'] });
+/** Archives being extracted on the computer now, whoever started them ({extractions: [{id, archive_path, dest_path,
+ *  extracted_files, ...}]}). */
+export const extractionsRoute = defineRoute({ method: 'GET', path: '/api/v1/extractions', ...kit, maxBytes: 1024 * 1024 });
+/** Stop one of them by its id (202; 404: it runs no more). The send that started it then answers 409. */
+export const stopExtractionRoute = defineRoute({ method: 'DELETE', path: '/api/v1/extractions/:id', ...kit });
+
+// ── earlier versions of a file (the program's journal: text files up to its size limit, only what was changed through it) ──
+/** versionsRoute: GET ?history, a page of what the journal holds of a file, oldest first. */
+export const versionsRoute = defineRoute({ method: 'GET', path: AT, ...kit, query: ['history', 'limit', 'after_id'], maxBytes: LIST_BYTES });
+/** The program keeps files up to 2 MB; a comparison can be longer than both. */
+export const VERSION_BYTES = 5 * 1024 * 1024;
+/** versionRoute: GET ?revision=<seq>, the file's content as that version had it (422: not kept). */
+export const versionRoute = defineRoute({ method: 'GET', path: AT, ...kit, query: ['revision'], maxBytes: VERSION_BYTES, timeoutMs: 60_000 });
+/** sinceRoute: GET ?diff&from_seq=<seq>, what changed from that version to the file as it is on the disk now. */
+export const sinceRoute = defineRoute({ method: 'GET', path: AT, ...kit, query: ['diff', 'from_seq'], maxBytes: VERSION_BYTES, timeoutMs: 60_000 });
+/** fileHeadRoute: HEAD, the file's ETag now: what a replace is bound to. */
+export const fileHeadRoute = defineRoute({ method: 'HEAD', path: AT, ...kit });

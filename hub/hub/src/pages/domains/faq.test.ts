@@ -1,13 +1,14 @@
-// Vitest: the Domains page's questions. The builder lists seven questions in a fixed order and three groups, each read from its own
+// Vitest: the Domains page's questions. The builder lists thirteen questions in a fixed order and three groups, each read from its own
 // strings; byId names the same objects. The partners answer names the two accredited registrars by their full legal
 // names and IANA registrar IDs, and every language keeps those names, IDs and the platform name exactly as the English.
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { said } from '@kit/layouts/faq.testing';
 import { describe, expect, it } from 'vitest';
 import { pageFaq } from './faq';
 import strings from './strings.en.json';
 
-const IDS = ['buy', 'privacy', 'partners', 'renew', 'expire', 'connect', 'owner'] as const;
+const IDS = ['buy', 'privacy', 'partners', 'renew', 'expire', 'connect', 'owner', 'cost', 'freeAddress', 'bare', 'certificate', 'notOpening', 'email'] as const;
 const t = (k: keyof typeof strings) => strings[k] as string;
 
 /** The registrars the partners answer names, read from the English: each full name with its IANA ID, and the platform. */
@@ -21,10 +22,10 @@ function partnersOf(answer: string) {
 describe('domains pageFaq', () => {
   const { items, byId } = pageFaq(t as never);
 
-  it('lists the seven questions in order, each id once, each read from its own strings, each in its group', () => {
+  it('lists the thirteen questions in order, each id once, each read from its own strings, each in its group', () => {
     expect(items.map((i) => i.id)).toEqual([...IDS]);
     const { 'faq.group.buy': buy, 'faq.group.renew': renew, 'faq.group.use': use } = strings;
-    expect(items.map((i) => i.group)).toEqual([buy, buy, buy, renew, renew, use, use]);
+    expect(items.map((i) => i.group)).toEqual([buy, buy, buy, renew, renew, use, use, buy, buy, use, use, use, use]);
     for (const i of items) {
       expect(i.q).toBe(strings[`faq.${i.id}.q` as keyof typeof strings]);
       expect(i.a).toBe(strings[`faq.${i.id}.a` as keyof typeof strings]);
@@ -57,14 +58,15 @@ describe('domains pageFaq', () => {
   });
 
   it('the answers keep the rules the API and the screens state', () => {
-    expect(byId.owner.a).toMatch(/Hoody charges nothing for it/);
-    expect(byId.owner.a).toMatch(/60 days/);
-    expect(byId.buy.a).toMatch(/refunded in full/);
-    expect(byId.buy.a).toMatch(/not refundable/);
-    expect(byId.renew.a).toMatch(/35 days before it expires/);
-    expect(byId.renew.a).toMatch(/turn that off or choose 7 to 120 days/);
-    expect(byId.renew.a).toMatch(/nothing is charged/);
-    expect(byId.expire.a).toMatch(/one year at the late price/);
+    const say = (id: (typeof IDS)[number]) => said(byId[id].a);
+    expect(say('owner')).toMatch(/Hoody charges nothing for it/);
+    expect(say('owner')).toMatch(/60 days/);
+    expect(say('buy')).toMatch(/refunded in full/);
+    expect(say('buy')).toMatch(/not refundable/);
+    expect(say('renew')).toMatch(/35 days before it expires/);
+    expect(say('renew')).toMatch(/turn that off or choose 7 to 120 days/);
+    expect(say('renew')).toMatch(/nothing is charged/);
+    expect(say('expire')).toMatch(/one year at the late price/);
     // The agreement: once the late renewal period is over, Hoody cannot recover a domain.
     expect(byId.expire.a).toMatch(/Hoody can't recover it/);
     expect(byId.expire.a).toMatch(/registrar yourself, contact support at once/);

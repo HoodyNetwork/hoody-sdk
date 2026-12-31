@@ -4,6 +4,7 @@
 import { changeLock, setPasscode } from '@core';
 import { configureAppLock, isLocked, resetAppLock, type LockRecord } from '@core/applock';
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { answerLines } from '@kit/layouts/faq.testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openableLockSheet } from './logic';
 import page from './page';
@@ -111,6 +112,12 @@ const section = async (): Promise<HTMLElement> =>
     { timeout: 8000 },
   );
 const press = async (scope: HTMLElement, name: string) => userEvent.click(within(scope).getByRole('button', { name }));
+/** What the "i" beside "Passcode lock" says. */
+const about = async (scope: HTMLElement, words: string) => {
+  await userEvent.click(within(scope).getByRole('button', { name: new RegExp(S['lock.title']) }));
+  expect(await screen.findByText(words)).toBeInTheDocument();
+  await userEvent.keyboard('{Escape}');
+};
 
 beforeEach(() => {
   resetAppLock();
@@ -153,7 +160,7 @@ describe('passcode section', () => {
   it('off: Set a passcode, kept in the URL', async () => {
     const { router } = await renderPage(page);
     const sec = await section();
-    expect(within(sec).getByText(S['lock.offBody'])).toBeInTheDocument();
+    await about(sec, S['lock.offBody']);
     await press(sec, S['lock.set']);
     const d = await openDialog();
     expect(router.state.location.search).toMatchObject({ sheet: 'lock-set' });
@@ -172,17 +179,22 @@ describe('passcode section', () => {
     await seed();
     await renderPage(page);
     const sec = await section();
-    expect(within(sec).getByText(S['lock.onBody'].replace('{{time}}', S['lock.min15'].toLowerCase()))).toBeInTheDocument();
+    await about(sec, S['lock.onBody'].replace('{{time}}', S['lock.min15'].toLowerCase()));
     expect(within(sec).getByRole('button', { name: S['lock.now'] })).toBeEnabled();
     await press(sec, S['lock.moreActions']);
-    expect(await screen.findByRole('menuitem', { name: S['lock.change'] })).toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: S['lock.remove'] })).toBeInTheDocument();
+    // Both open a window: the three dots say so.
+    expect(await screen.findByRole('menuitem', { name: `${S['lock.change']}…` })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: `${S['lock.remove']}…` })).toBeInTheDocument();
     await userEvent.keyboard('{Escape}');
     const why = within(sec).getByRole('button', { name: S['lock.protects'] });
     await userEvent.click(why);
     expect(sec).toHaveTextContent(S['lock.limit']);
     await userEvent.click(within(sec).getByRole('link', { name: S['lock.more'] }));
-    await waitFor(() => expect(screen.getByRole('button', { name: S['faq.lockProtects.q'] })).toHaveAttribute('aria-expanded', 'true'));
+    expect(await screen.findByRole('heading', { name: S['faq.lockProtects.q'] })).toBeVisible();
+    // Closed again: a page drawn within half a second goes on with open questions (kit Faq), and the first press beside
+    // them only closes them. Left open, they took the next test's press on Lock now.
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('heading', { name: S['faq.lockProtects.q'] })).toBeNull());
   });
 
   it('Lock now locks this tab and posts the lock-only message for the others', async () => {
@@ -229,7 +241,7 @@ describe('passcode section', () => {
     act(() => void window.dispatchEvent(new StorageEvent('storage', { key: KEY })));
     await within(sec).findByRole('button', { name: S['lock.moreActions'] });
     await press(sec, S['lock.moreActions']);
-    await userEvent.click(await screen.findByRole('menuitem', { name: S['lock.change'] }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: `${S['lock.change']}…` }));
     const d = await openDialog();
     expect(within(d).getByLabelText(S['lock.current'])).toBeInTheDocument();
   });
@@ -277,8 +289,8 @@ describe('set sheet', () => {
     expect(within(d).getByText(S['lock.why.a'])).toBeInTheDocument();
     await userEvent.click(within(d).getByRole('link', { name: S['lock.more'] }));
     const peeks = await screen.findAllByRole('dialog');
-    // The whole answer, paragraph by paragraph, without the marks of its bold words.
-    for (const line of S['faq.lockScope.a'].split('\n').filter(Boolean)) expect(peeks[peeks.length - 1]!).toHaveTextContent(line.replace(/\*\*/g, ''));
+    // The whole answer, line by line, as it is read.
+    for (const line of answerLines(S['faq.lockScope.a'])) expect(peeks[peeks.length - 1]!).toHaveTextContent(line);
   });
 
   it('defaults on a coarse pointer: numbers on, leave on', async () => {
@@ -372,8 +384,10 @@ describe('change sheet', () => {
     await seed();
     await renderPage(page, { path: '/account?sheet=lock-change' });
     const d = await openDialog();
+    expect(within(d).getByRole('button', { name: S['lock.changeSave'] })).toHaveAttribute('aria-disabled', 'true');
     await press(d, S['lock.changeSave']);
-    expect(await within(d).findByText(S['lock.err.current'])).toBeInTheDocument();
+    // The foot says it, and the button that waits for it.
+    expect((await within(d).findAllByText(S['lock.err.current'])).length).toBeGreaterThan(0);
     expect(locks.grants).toBe(0);
   });
 
@@ -401,7 +415,12 @@ describe('change sheet', () => {
     await userEvent.type(within(d).getByLabelText(S['lock.current']), PASS);
     await userEvent.type(within(d).getByLabelText(S['lock.newField']), NEWPASS);
     await press(d, S['lock.changeSave']);
+    expect((await within(d).findAllByText(S['lock.need.again'])).length).toBeGreaterThan(0);
+    expect(record().hash).toBe(before.hash);
+    await userEvent.type(within(d).getByLabelText(S['lock.again']), 'x');
+    await press(d, S['lock.changeSave']);
     expect(await within(d).findByText(S['lock.err.match'])).toBeInTheDocument();
+    await userEvent.clear(within(d).getByLabelText(S['lock.again']));
     await userEvent.type(within(d).getByLabelText(S['lock.again']), NEWPASS);
     await press(d, S['lock.changeSave']);
     expect(await screen.findByText(S['lock.done.changed'])).toBeInTheDocument();
@@ -440,7 +459,7 @@ describe('change sheet', () => {
     // Only the field "Wrong passcode" named is corrected: refused before the engine, the old passcode stays.
     await userEvent.type(within(d).getByLabelText(S['lock.current']), PASS);
     await press(d, S['lock.changeSave']);
-    expect(await within(d).findByText(S['lock.err.newAgain'])).toBeInTheDocument();
+    expect((await within(d).findAllByText(S['lock.err.newAgain'])).length).toBeGreaterThan(0);
     expect(locks.grants).toBe(grants);
     expect(record().hash).toBe(before.hash);
     expect(screen.queryByText(S['lock.done.changed'])).toBeNull();

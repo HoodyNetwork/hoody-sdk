@@ -419,7 +419,7 @@ describe('DNS', () => {
   });
 
   it('fixture dates follow the clock of the answer: the owner email deadline is 9 days away', async () => {
-    await renderPage(page, { path: '/domains/acme-storefront.com' });
+    await renderPage(page, { path: '/domains/acme-staging.com' });
     expect(await screen.findByText(/\b9 days left\b/)).toBeTruthy();
   });
 

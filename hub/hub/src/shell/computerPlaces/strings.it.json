@@ -1,0 +1,12 @@
+{
+  "work": "AI e Bot",
+  "schedules": "Pianificazioni",
+  "browsers": "Browser",
+  "programs": "Programmi",
+  "vms": "VM",
+  "scripts": "Script",
+  "moreSchedules": "Potrebbero essercene altri. Alcune pianificazioni non sono state lette.",
+  "morePrograms": "Potrebbero essercene altri. Apri il computer per vedere tutto ciò che è in esecuzione.",
+  "manage": "Impostazioni e accesso",
+  "manageTip": "Impostazioni, accesso, archiviazione e snapshot"
+}

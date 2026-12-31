@@ -22,7 +22,9 @@ import { join, posix, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { cssRules, splitTop, type Rule } from './conformance/cssScan';
 import { conditionCopiesHold, HIGHLIGHTS, normSelector, stripComments, tokenMap as lookTokenMap } from './conformance/lookTokens';
+import { colour, over, ratio as contrast } from '../kit/theme/colour';
 import { POP_TEXT } from '../kit/theme/rules';
+import { lookMarks, SKIN_BASE } from '../shell/looks';
 
 type Files = Readonly<Record<string, string>>;
 const SRC = join(import.meta.dirname, '..');
@@ -145,18 +147,26 @@ function borderProblem(prop: string, value: string, token: string): string | nul
 // ── G3: popovers ────────────────────────────────────────────────────────────────────────────────────────────────
 /** [file, class]: the popover surfaces. Every rule styling one of them is judged. */
 const POPOVERS: readonly (readonly [string, string])[] = [
-  ['kit/overlays/Menu.module.css', 'popover'],
-  ['kit/overlays/Menu.module.css', 'tray'], // the phone tray: a popover surface below 600 px
   ['kit/overlays/Popover.module.css', 'popover'],
   ['kit/forms/more.module.css', 'popover'],
   ['shell/Switchers.module.css', 'popover'],
-  ['kit/data/DataTable.module.css', 'popover'],
+  ['kit/person/PersonButton.module.css', 'box'], // the person's menu and the box of a group
   ['kit/qr/Qr.module.css', 'popover'],
   ['kit/overlays/InfoTip.module.css', 'pop'], // the InfoTip popover (no items)
   ['kit/overlays/HoverCard.module.css', 'pop'], // the hover card (no items)
-  ['kit/agent/SlashMenu.module.css', 'menu'], // the composer's "/" menu, drawn above the draft box (no trigger)
   ['kit/lazyPanel.waits.module.css', 'waits'], // "Loading…" under the top bar while a drawer's code is on its way
 ];
+/** [file, class]: the popovers with stepped corners. A border cannot follow the steps, so the line is the ground of a
+ *  .frame, one pixel (--bw) around the --pop-bg of its .inside, and the shadow is a filter on the popover itself. Every
+ *  rule styling one of the three is judged. A table's menus are these too (MenuFrame, DataTable.tsx). */
+const STEPPED: readonly (readonly [string, string])[] = [
+  ['kit/overlays/Menu.module.css', 'popover'],
+  ['kit/overlays/Menu.module.css', 'tray'], // the phone tray: a popover surface below 600 px
+  ['kit/agent/SlashMenu.module.css', 'menu'], // the composer's "/" menu, drawn above the draft box (no trigger)
+  ['kit/mention/mention.module.css', 'menu'], // the "@" list of a message box
+];
+const FRAME_LINE = 'var(--menu-rim, var(--pop-line))';
+const STEP_SHADOW = /^var\(--menu-(?:shadow|depth)\)$/;
 /** The focused-item rule each popover module with items must have. */
 const FOCUSED: readonly (readonly [string, string])[] = [
   ['kit/overlays/Menu.module.css', 'item'],
@@ -164,6 +174,7 @@ const FOCUSED: readonly (readonly [string, string])[] = [
   ['shell/Switchers.module.css', 'item'],
   ['kit/data/DataTable.module.css', 'menuItem'],
   ['kit/agent/SlashMenu.module.css', 'item'],
+  ['kit/mention/mention.module.css', 'line'],
 ];
 /** "<file> <selector>": surfaces that use the popover lift but are not popovers. */
 const NOT_POPOVER = new Set([
@@ -173,6 +184,9 @@ const NOT_POPOVER = new Set([
   'kit/states/Toast.module.css .toast', // toasts float over the page, not from a trigger
   'kit/states/Toast.module.css .toast[data-focus-visible]',
   'app/DevToolbar.module.css .bar', // dev-only toolbar
+  'shell/AreaFrame.module.css .overlay', // the menu's own column, laid over the page while it is folded: the menu's ground and line
+  'shell/AreasMenu.module.css .rail .panel', // the same for the menu with areas
+  'kit/overlays/PhoneSheet.module.css .frame.tall', // a drawer as a sheet on the phone: the drawer's own frame
 ]);
 const BORDER_PROP = /^border(?:-(?:top|right|bottom|left|block|inline)(?:-(?:start|end))?)?(?:-(?:color|width|style))?$/;
 const TOKENS = 'kit/tokens.css';
@@ -194,7 +208,7 @@ const BG_PROP = /^background(?:-color)?$/;
 
 export function judgePopovers(files: Files): string[] {
   const bad: string[] = [];
-  const registered = (f: string, alt: string) => POPOVERS.some(([pf, cls]) => pf === f && styles(alt, cls));
+  const registered = (f: string, alt: string) => [...POPOVERS, ...STEPPED].some(([pf, cls]) => pf === f && styles(alt, cls));
   const lift = liftVars(files);
   const lifts = (v: string) => varsIn(v).some((x) => lift.has(x));
   for (const f of Object.keys(files))
@@ -224,6 +238,33 @@ export function judgePopovers(files: Files): string[] {
         }
     if (!border || !bg || !lifted) bad.push(`${f} .${cls}: needs a --pop-line border, a --pop-bg background and --sh-pop`);
   }
+  for (const [f, cls] of STEPPED) {
+    if (files[f] === undefined) { bad.push(`${f}: missing`); continue; }
+    let line = false, width = false, inside = false, lifted = false;
+    for (const r of rulesIn(files, f))
+      for (const alt of altsOf(r))
+        for (const d of r.decls) {
+          const flag = (why: string) => bad.push(`${f} ${alt} ${d.prop}: ${d.value} (${why})`);
+          if (styles(alt, cls)) {
+            // The frame draws the line and the ground, so the popover's own may be exactly none, or the shared ones.
+            if (BORDER_PROP.test(d.prop) && !(d.prop === 'border' && d.value === '0')) {
+              const problem = borderProblem(d.prop, d.value, '--pop-line');
+              if (problem) flag(problem);
+            }
+            if (BG_PROP.test(d.prop) && d.value !== 'none' && d.value !== 'var(--pop-bg)') flag('use var(--pop-bg)');
+            if (d.prop === 'box-shadow' || d.prop === 'filter') {
+              if (d.prop === 'filter' ? STEP_SHADOW.test(d.value) : lifts(d.value)) lifted ||= bare(alt, cls);
+              else flag('use the menus\' shadow');
+            }
+          }
+          if (styles(alt, 'frame')) {
+            if (BG_PROP.test(d.prop)) { if (d.value === FRAME_LINE) line ||= bare(alt, 'frame'); else flag(`the frame is the line: ${FRAME_LINE}`); }
+            if (/^padding/.test(d.prop)) { if (d.prop === 'padding' && d.value === 'var(--bw)') width ||= bare(alt, 'frame'); else flag('the line is var(--bw) wide'); }
+          }
+          if (styles(alt, 'inside') && BG_PROP.test(d.prop)) { if (d.value === 'var(--pop-bg)') inside ||= bare(alt, 'inside'); else flag('use var(--pop-bg)'); }
+        }
+    if (!line || !width || !inside || !lifted) bad.push(`${f} .${cls}: needs a .frame of --pop-line, --bw wide, an .inside of --pop-bg and the menus' shadow`);
+  }
   return bad;
 }
 
@@ -251,41 +292,17 @@ export function judgeFocused(files: Files): string[] {
 }
 
 // ── Popover text contrast on the focused fill ───────────────────────────────────────────────────────────────────
-type RGBA = readonly [number, number, number, number];
 function tokenMap(text: string, sel: string): Map<string, string> {
   const m = new Map<string, string>();
   for (const r of cssRules(text)) if (altsOf(r).some((a) => a.replace(/'/g, '"') === sel)) for (const d of r.decls) if (d.prop.startsWith('--')) m.set(d.prop, d.value.trim());
   return m;
 }
-function resolveToken(name: string, map: ReadonlyMap<string, string>, depth = 0): string {
-  const v = map.get(name);
-  if (v === undefined || depth > 20) throw new Error(`token ${name} is not defined`);
-  const ref = /^var\((--[\w-]+)\)$/.exec(v);
-  return ref ? resolveToken(ref[1] as string, map, depth + 1) : v;
-}
-function parseColor(v: string): RGBA {
-  const hex = /^#([0-9a-f]{3,8})$/i.exec(v);
-  if (hex) {
-    const raw = hex[1] as string;
-    const h = raw.length <= 4 ? [...raw].map((c) => c + c).join('') : raw;
-    const n = (i: number) => Number.parseInt(h.slice(i, i + 2), 16);
-    return [n(0), n(2), n(4), h.length === 8 ? n(6) / 255 : 1];
-  }
-  const rgb = /^rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)\s*(?:[/,]\s*([\d.]+)(%?))?\s*\)$/.exec(v);
-  if (rgb) return [Number(rgb[1]), Number(rgb[2]), Number(rgb[3]), rgb[4] === undefined ? 1 : rgb[5] ? Number(rgb[4]) / 100 : Number(rgb[4])];
-  throw new Error(`not a colour: ${v}`);
-}
-const over = (fg: RGBA, bg: RGBA): RGBA => [fg[0] * fg[3] + bg[0] * (1 - fg[3]), fg[1] * fg[3] + bg[1] * (1 - fg[3]), fg[2] * fg[3] + bg[2] * (1 - fg[3]), 1];
-const lum = (c: RGBA) => {
-  const ch = (x: number) => { const s = x / 255; return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; };
-  return 0.2126 * ch(c[0]) + 0.7152 * ch(c[1]) + 0.0722 * ch(c[2]);
-};
-const contrast = (a: RGBA, b: RGBA) => { const hi = Math.max(lum(a), lum(b)), lo = Math.min(lum(a), lum(b)); return (hi + 0.05) / (lo + 0.05); };
 
 /** A look's stylesheet (shell/looks.ts): kit/themes/<name>.css, token values for :root[data-hx-look="<name>"]. */
 const LOOK_SHEET = /^kit\/themes\/([\w-]+)\.css$/;
-/** Whether a selector alternative is one of a look stylesheet's own roots (light, dark, a highlight). */
-const lookRoot = (look: string, alt: string) => new RegExp(`^:root\\[data-hx-look="${look}"\\](\\[data-hx-theme="dark"\\])?(\\[data-hx-hl="[\\w-]+"\\])?$`).test(normSelector(alt));
+/** Whether a selector alternative is one of a look stylesheet's own roots (light, dark, a highlight). A look that stands on
+ *  another's sheet names itself by data-hx-skin (shell/looks.ts SKINS). */
+const lookRoot = (look: string, alt: string) => new RegExp(`^:root\\[data-hx-${lookMarks(look).skin ? 'skin' : 'look'}="${look}"\\](\\[data-hx-theme="dark"\\])?(\\[data-hx-hl="[\\w-]+"\\])?$`).test(normSelector(alt));
 /** The conditions of tokens.css set again over the looks (app/conformance.looks.test.ts): its declarations count as
  *  tokens.css's own only while the file holds exactly those copies. */
 const LOOKS_AFTER = 'kit/looks.after.css';
@@ -295,21 +312,28 @@ export function judgeFocusContrast(files: Files): string[] {
   const light = tokenMap(text, ':root');
   const dark = new Map([...light, ...tokenMap(text, ':root[data-hx-theme="dark"]')]);
   // Each look, in light and dark, under no highlight and under each: the whole cascade of tokens.css and the look
-  // (app/conformance/lookTokens.ts).
+  // (app/conformance/lookTokens.ts), with the dark palettes after it, as the app loads them.
   const looks = Object.keys(files).flatMap((f) => {
     const look = LOOK_SHEET.exec(f)?.[1];
     if (!look) return [];
     const css = stripComments(files[f] ?? '');
     return (['light', 'dark'] as const).flatMap((mode) =>
-      ['', ...HIGHLIGHTS].map((hl) => [`${look} ${mode}${hl ? ` ${hl}` : ''}`, lookTokenMap(look, mode, hl, css, stripComments(text))] as const),
+      ['', ...HIGHLIGHTS].map((hl) => [`${look} ${mode}${hl ? ` ${hl}` : ''}`, lookTokenMap(look, mode, hl, css, stripComments(`${text}\n${files['kit/night.css'] ?? ''}`))] as const),
     );
   });
   const bad: string[] = [];
   for (const [theme, map] of [['light', light], ['dark', dark], ...looks] as const) {
-    const fill = over(parseColor(resolveToken('--pop-hover', map)), parseColor(resolveToken('--pop-bg', map)));
-    for (const t of POP_TEXT) {
-      const ratio = contrast(over(parseColor(resolveToken(t, map)), fill), fill);
-      if (ratio < 4.5) bad.push(`${theme}: ${t} on the focused popover fill is ${ratio.toFixed(2)}:1 (needs 4.5:1)`);
+    // A popover on the shared tokens, and a menu with stepped corners (STEPPED), which has the menus' own pair: by day
+    // the first, in the dark the night palette's (LOCAL_TOKENS). Every look but Studio and those on its sheet keeps the
+    // first (kit/night.css points the palette back to it).
+    const [look = '', mode] = theme.split(' ');
+    const night = mode === 'dark' && lookMarks(look).look === SKIN_BASE;
+    for (const [name, hover, ground] of [['popover', '--pop-hover', '--pop-bg'], ['menu', ...(night ? ['--night-pop-hover', '--night-card'] : ['--menu-hover', '--hx-card'])]] as [string, string, string][]) {
+      const fill = over(colour(map, hover), colour(map, ground));
+      for (const t of POP_TEXT) {
+        const ratio = contrast(over(colour(map, t), fill), fill);
+        if (ratio < 4.5) bad.push(`${theme}: ${t} on the focused ${name} fill is ${ratio.toFixed(2)}:1 (needs 4.5:1)`);
+      }
     }
   }
   return bad;
@@ -432,6 +456,8 @@ const CARDS: readonly CardRule[] = [
   { file: DT, ctx: 'cards', cls: 'selected', edge: true },
   { file: DT, ctx: 'cards', cls: 'active', edge: true },
 ];
+/** A sheet's rows on the phone are a list in the sheet's one frame, no cards: in this look they lie on its ground. */
+const SHEET_ROW = `${DT} :root[data-hx-look="studio"] .sheet .cards .tr background: transparent`;
 const CARD_EDGE_CSS = 'kit/layouts/CardEdge.module.css';
 /** [stylesheet, class] of every class a page passes to a shared card (Panel, Widget, StatTile) from its own module: a
  * frame colour there must go through --card-edge as well, or the corner edge draws the kit's colour over it. */
@@ -553,7 +579,10 @@ export function judgeCards(files: Files, consumers: readonly (readonly [string, 
   for (const f of Object.keys(files).filter((x) => x !== CARD_EDGE_CSS))
     for (const r of rulesIn(files, f))
       for (const alt of altsOf(r).filter((a) => a.includes('[data-card-cut')))
-        for (const d of r.decls.filter((x) => x.prop === '--card-edge' || FRAME_COLOUR.test(x.prop)))
+        // A line of its own inside a card (its title's) is no frame; --card-edge is inherited, so it counts wherever the mark is named.
+        // No line and a transparent one are no colour: the shared rule makes a cut card's border transparent itself. The
+        // pages whose cards have stepped corners do so, and draw the line on a layer of their own.
+        for (const d of r.decls.filter((x) => x.prop === '--card-edge' || (FRAME_COLOUR.test(x.prop) && !/^(?:0|none|(?:(?:1px|var\(--bw\)) solid )?transparent)$/.test(x.value) && lastCompound(alt).includes('[data-card-cut'))))
           bad.push(`${f} ${alt} ${d.prop}: ${d.value} (a card's frame colour belongs to its class, never to the card mark, the card frame rule)`);
   for (const c of CARDS) {
     const seen = { bg: false, pad: false, line: false, edge: false };
@@ -563,14 +592,17 @@ export function judgeCards(files: Files, consumers: readonly (readonly [string, 
       // Every rule whose subject can be the card counts, qualified or not; only the bare one proves the card has it.
       for (const alt of altsOf(r).filter((a) => styles(a, c.cls) && inCtx(a))) {
         const proves = bare(alt, c.cls);
+        const form = c.file === LAY && r.sel.trim() === '.settingsSection';
         const stated = inState(subject(alt));
         for (const d of r.decls) {
           if (c.bg && BG_PROP.test(d.prop) && !stated) {
-            if (d.value.includes(`var(${c.bg})`)) seen.bg ||= proves;
+            if (`${c.file} ${alt} ${d.prop}: ${d.value}` === SHEET_ROW) continue;
+            if (d.value.includes(`var(${c.bg})`) || (form && d.prop === 'background' && d.value === 'var(--form-fill)')) seen.bg ||= proves;
             else bad.push(`${c.file} ${alt} ${d.prop}: ${d.value} (use var(${c.bg}))`);
           }
           if (c.pad && INLINE_PAD.test(d.prop)) {
-            if (inlinePads(d.prop, d.value).every((part) => part.includes('var(--pad-card)'))) seen.pad ||= proves;
+            if (form && d.prop === 'padding' && d.value === 'var(--form-pad)') seen.pad = true;
+            else if (inlinePads(d.prop, d.value).every((part) => part.includes('var(--pad-card)'))) seen.pad ||= proves;
             else bad.push(`${c.file} ${alt} ${d.prop}: ${d.value} (pad with var(--pad-card))`);
           }
           if (c.line && HEAD_LINE.test(d.prop)) {
@@ -598,6 +630,37 @@ const APPROVED_PALETTE = new Set(['--hx-input-bg', '--hx-card', '--hx-raised', '
 const ROOT_ONLY = [...SURFACE_TOKENS, '--sh-pop', '--pad-card', '--pad-card-y', ...POP_TEXT];
 // Performance mode is a root too: it empties --sh-pop with the other shadows, in both themes.
 const THEME_ROOTS = new Set([':root', ':root[data-hx-theme="dark"]', ':root[data-hx-perf="on"]']);
+
+/** "<file> <selector> <property>: <value>": the elements that set one of these tokens for themselves. A whole row, so
+ *  another value, or the same value elsewhere, is found. */
+const LOCAL_TOKENS = new Set([
+  // The menus with stepped corners (STEPPED): one ground, line and focused fill, by day and in the dark. judgeFocusContrast
+  // measures both pairs in every look.
+  ...['kit/overlays/Menu.module.css .popover, .tray, .bubble', 'kit/agent/SlashMenu.module.css .menu', 'kit/mention/mention.module.css .menu']
+    .flatMap((at) => [`${at} --pop-bg: var(--hx-card)`, `${at} --pop-line: var(--menu-line)`, `${at} --pop-hover: var(--menu-hover)`]),
+  ...["kit/overlays/Menu.module.css :root[data-hx-theme='dark'] :is(.popover, .tray, .bubble)", "kit/agent/SlashMenu.module.css :root[data-hx-theme='dark'] .menu", 'kit/mention/mention.module.css :root[data-hx-theme="dark"] .menu']
+    .flatMap((at) => [`${at} --pop-bg: var(--night-card)`, `${at} --pop-line: var(--night-pop-line)`, `${at} --pop-hover: var(--night-pop-hover)`]),
+  'kit/mention/mention.module.css :root[data-hx-skin] .menu --pop-line: var(--menu-line)',
+  'kit/mention/mention.module.css :root[data-hx-skin] .menu --pop-hover: var(--menu-hover)',
+  // A tip that explains a word is a small window (kit/overlays/windowStyle.css): the windows' ground and line.
+  'kit/overlays/InfoTipLabel.module.css .card[data-placement] --pop-bg: var(--window-bg, var(--hx-card))',
+  'kit/overlays/InfoTipLabel.module.css .card[data-placement] --pop-line: var(--window-line, var(--hx-line))',
+  // A person's own words in a chat stand in their own color.
+  'kit/chat/bubbles.module.css .chat [data-reading] > :is([data-mine], [data-waiting-message]) --hx-panel-line: var(--me-line)',
+  // Drawn screens, dark by day too: the screen's own light inks (kit/pro/screens.css).
+  ...['--hx-ink: var(--mon-ink-strong)', '--hx-muted-text: var(--mon-muted)', '--hx-hover: var(--mon-hover)']
+    .map((d) => `kit/look/programTags.module.css .kit[data-form='bar'], .all[data-form='bar'] ${d}`),
+  ...['--hx-ink: var(--cmd-ink)', '--hx-muted: var(--cmd-muted)', '--hx-muted-text: var(--cmd-muted)', '--hx-hover: var(--cmd-hover)'].map((d) => `kit/widgets/AgentHint.module.css .term ${d}`),
+  'pages/api/desk.module.css .screen --hx-muted-text: var(--cmd-muted)',
+  // The same own words in a chat with an AI.
+  'pages/ai/chatlook/chatlook.module.css .chat [data-reading] > [data-mine] --hx-panel-line: var(--chat-me-line)',
+  // Printed: black on white paper.
+  ...['--hx-ink: #000', '--hx-muted-text: #444', '--hx-line: #bbb'].map((d) => `pages/billing/documents/paper.module.css .paper ${d}`),
+  // A place that cannot be opened now is as quiet as its reason.
+  'pages/files/places/desk.module.css .panel li:has(.why) --hx-ink: var(--hx-muted-text)',
+  // Lists of cards that stand on the page itself: no second inset.
+  'pages/ai/auto/cards.module.css .wide, .tiles, .two --pad-surface: 0px',
+]);
 
 const SPACING = new Set(['--pad-card', '--pad-card-y']); // the phone :root may redefine these; colours it may not
 /** ROOT_ONLY and every palette token their values reach, read from the theme roots of kit/tokens.css. */
@@ -632,20 +695,29 @@ export function judgeTokens(files: Files): string[] {
     // A look's stylesheet is a theme root too, for its own look only (app/conformance.looks.test.ts keeps its shape).
     const look = LOOK_SHEET.exec(f)?.[1];
     for (const r of rulesIn(files, f))
-      for (const d of r.decls.filter((x) => guarded.has(x.prop)))
+      for (const d of r.decls.filter((x) => guarded.has(x.prop) && !LOCAL_TOKENS.has(`${f} ${norm(r.sel)} ${x.prop}: ${x.value}`)))
         if (look ? !altsOf(r).every((a) => lookRoot(look, a)) : f !== TOKENS || !altsOf(r).every((a) => THEME_ROOTS.has(a.replace(/'/g, '"'))))
           bad.push(`${f} ${r.sel.trim()} ${d.prop}: defined outside the theme roots of ${look ? `the look ${look}` : TOKENS}`);
   }
   // The surface tokens are defined in tokens.css (a look may re-point one, never be its only definition) and name
   // approved palette shades there and in every look.
   const own = cssRules(files[TOKENS] ?? '').flatMap((r) => r.decls);
+  for (const [name, card] of Object.entries({ '--form-line': '--hx-panel-line', '--form-fill': '--card-body', '--form-pad': '--pad-card' })) {
+    const defs = own.filter((d) => d.prop === name);
+    if (defs.length !== 1 || defs[0]?.value !== `var(${card})`) bad.push(`${name}: expected the card default var(${card}) in ${TOKENS}`);
+  }
   const all = Object.keys(files)
     .filter((f) => f === TOKENS || LOOK_SHEET.test(f))
-    .flatMap((f) => cssRules(files[f] ?? '').flatMap((r) => r.decls));
+    .flatMap((f) => cssRules(files[f] ?? '').flatMap((r) => r.decls.map((d) => ({ ...d, file: f, selector: r.sel.trim() }))));
   for (const name of SURFACE_TOKENS) {
-    const defs = all.filter((d) => d.prop === name).map((d) => d.value.trim());
+    const defs = all.filter((d) => d.prop === name);
     if (!own.some((d) => d.prop === name)) bad.push(`${name}: not defined in ${TOKENS}`);
-    for (const v of defs) {
+    for (const d of defs) {
+      const v = d.value.trim();
+      // Studio leaves the column gutter unruled.
+      if (name === '--col-line' && d.file === 'kit/themes/studio.css' && d.selector === ':root[data-hx-look="studio"]' && v === 'transparent') continue;
+      // The default look's shade of a card's title by day: chosen by the designer (comment 217); kit/look/cardHead.test.ts measures it.
+      if (name === '--card-head' && d.file === 'kit/themes/objects.css' && d.selector === ':root[data-hx-skin="objects"]' && v === '#f3f3f3') continue;
       const ref = /^var\((--hx-[\w-]+)\)$/.exec(v);
       if (!ref || !APPROVED_PALETTE.has(ref[1] as string)) bad.push(`${name}: ${v} (one of the approved palette shades only: no new grey)`);
     }
@@ -759,6 +831,7 @@ const MUTANTS: readonly (readonly [string, (f: Files) => string[], () => Files])
   ['a danger Panel loses its edge colour', judgeCards, () => replaceIn(LAY, /\.panelDanger \{\s*--card-edge: var\(--hx-danger-fill\);/, '.panelDanger {')],
   ['a page recolours every marked card', judgeCards, () => ({ ...REAL, 'pages/x/x.module.css': '[data-card-cut] { --card-edge: red; }' })],
   ['a page colours a marked card frame by the mark', judgeCards, () => ({ ...REAL, 'pages/x/x.module.css': '.x[data-card-cut] { border-color: blue; }' })],
+  ['a page colours a marked card frame from outside it', judgeCards, () => ({ ...REAL, 'pages/x/x.module.css': '.x > section[data-card-cut] { border-color: blue; }' })],
   ['a warn card colours its frame past the corner edge', judgeCards, () => replaceIn(LAY, /(\.panelWarn \{[^}]*?)border-color: var\(--card-edge\);/, '$1border-color: var(--hx-warn-fill);')],
   ['a warn card loses its edge colour', judgeCards, () => replaceIn(LAY, /\.panelWarn \{\s*--card-edge: var\(--hx-warn-fill\);/, '.panelWarn {')],
   ['a page Widget colours its frame past the corner edge', judgeCards, () => append(HOME_PARTS, '.loadMore { border-color: var(--hx-warn-fill); }')],
@@ -799,7 +872,7 @@ const MUTANTS: readonly (readonly [string, (f: Files) => string[], () => Files])
   ['a surface token takes a new grey', judgeTokens, () => append('kit/tokens.css', ':root { --pop-bg: #fafafa; }')],
   // Cases: wrappers, qualified subjects, longhands, indirect tokens, other stylesheets.
   ['an :is() alternative re-fills a popover', judgePopovers, () => append(MENU, ':is(.popover, .other) { background: red; }')],
-  ['a qualified :where() alternative strips a popover border', judgePopovers, () => append(MENU, ':where(.popover, .other)[data-placement] { border: 0; }')],
+  ['a qualified :where() alternative strips a popover border', judgePopovers, () => append('kit/overlays/Popover.module.css',':where(.popover, .other)[data-placement] { border: 0; }')],
   ['border longhands hide a popover frame', judgePopovers, () => append(MENU, '.popover { border-width: 0; border-style: none; }')],
   ['a zero-width border keeps the frame token', judgePopovers, () => append(MENU, '.popover { border: 0 solid var(--pop-line); }')],
   ['a lift through a custom property', judgePopovers, () => ({ ...REAL, 'pages/x/x.module.css': '.menu { --lift: var(--sh-pop); box-shadow: var(--lift); background: red; }' })],
@@ -807,6 +880,8 @@ const MUTANTS: readonly (readonly [string, (f: Files) => string[], () => Files])
   ['another stylesheet restores the dark 7% focus fill', judgeTokens, () => ({ ...REAL, 'pages/x/x.module.css': ':root[data-hx-theme="dark"] { --pop-hover: var(--hx-selected); }' })],
   ['a focused item redefines --pop-hover', judgeTokens, () => append(MENU, '.item[data-focused] { --pop-hover: red; }')],
   ['a popover redefines --pop-bg', judgeTokens, () => append(MENU, '.popover { --pop-bg: red; }')],
+  ['the settings fill bypasses the card default', judgeTokens, () => replaceIn(TOKENS, /--form-fill: var\(--card-body\);/, '--form-fill: transparent;')],
+  ['a different look drops its column line', judgeTokens, () => ({ ...REAL, 'kit/themes/zz.css': ':root[data-hx-look="zz"] { --col-line: transparent; }' })],
   ['a surface token names a new palette grey', judgeTokens, () => append('kit/tokens.css', ':root { --hx-new-grey: #fafafa; --card-body: var(--hx-new-grey); }')],
   ['a qualified @media settings card is stripped', judgeCards, () => append(LAY, '@media (width < 600px) { .settingsSection[data-hub-here] { padding: 0; background: red; } }')],
   ['a two-class settings card is stripped', judgeCards, () => append(LAY, '.settingsSection.settingsDanger { padding: 0; background: red; }')],
@@ -828,7 +903,16 @@ const MUTANTS: readonly (readonly [string, (f: Files) => string[], () => Files])
   ['another stylesheet redefines a palette dependency', judgeTokens, () => ({ ...REAL, 'pages/x/x.module.css': ':root[data-hx-theme="dark"] { --hx-hover: rgb(255 255 255 / 7%); }' })],
   ['a phone-only dark focus fill', judgeTokens, () => append('kit/tokens.css', '@media (width < 600px) { :root[data-hx-theme="dark"] { --pop-hover: var(--hx-selected); } } @media (width >= 600px) { :root[data-hx-theme="dark"] { --pop-hover: var(--hx-hover); } }')],
   ['a frame without a style', judgePopovers, () => append(MENU, '.popover { border: var(--bw) var(--pop-line); }')],
-  ['a frame reduced to its colour', judgePopovers, () => replaceIn(MENU, /border: var\(--bw\) solid var\(--pop-line\);/, 'border-color: var(--pop-line);')],
+  ['a frame reduced to its colour', judgePopovers, () => replaceIn('kit/overlays/Popover.module.css', /border: var\(--bw\) solid var\(--pop-line\);/, 'border-color: var(--pop-line);')],
+  // The stepped frame: its line is a ground, one pixel wide, around the menu's own.
+  ['a stepped frame loses its pixel', judgePopovers, () => replaceIn(MENU, /padding: var\(--bw\);\s*background: var\(--menu-rim/, 'background: var(--menu-rim')],
+  ['a stepped frame takes another colour', judgePopovers, () => append(MENU, '.tray > .frame { background: var(--hx-line); }')],
+  ['a stepped menu loses its ground', judgePopovers, () => replaceIn(MENU, /\.inside \{\s*background: var\(--pop-bg\);/, '.inside {')],
+  ['a stepped menu loses its shadow', judgePopovers, () => replaceIn('kit/agent/SlashMenu.module.css', /filter: var\(--menu-depth\);/, '')],
+  ['a menu takes another ground of its own in the dark', judgeTokens, () => replaceIn(MENU, /--pop-bg: var\(--night-card\);/, '--pop-bg: var(--night-raised);')],
+  ['a skin sets a palette token for another look', judgeTokens, () => append('kit/themes/precise.css', ':root[data-hx-look="precise"] { --hx-raised: #fafafa; }')],
+  ['a skin loses the contrast of its menus in the dark', judgeFocusContrast, () => append('kit/themes/objects.css', ':root[data-hx-skin="objects"][data-hx-theme="dark"] { --night-pop-hover: #8a8a8a; }')],
+  ['a skin loses the contrast of its menus by day', judgeFocusContrast, () => append('kit/themes/objects.css', ':root[data-hx-skin="objects"] { --menu-hover: #8a8a8a; }')],
   ['the frame moves to one placement', judgePopovers, () => replaceIn(MENU, /^\.popover \{/m, ".popover[data-placement='top'] {")],
   ['hover paints over a focused item', judgeFocused, () => append(MENU, '.item:hover { background: var(--hx-hover); }')],
   // The divider is a background layer; a border on a column cell narrows the content.
@@ -874,6 +958,8 @@ const CONTROLS: readonly (readonly [string, (f: Files) => string[], () => Files]
   ['the checkbox column draws no divider', judgeDividers, () => append(DT, '.tdCheck { border-inline-start: 0; }')],
   ['a selected card row takes the selection fill', judgeCards, () => append(DT, '.cards .tr[data-selected] { background: var(--hx-selected); }')],
   ['a hovered card row takes the hover fill', judgeCards, () => append(DT, '.cards .tr:hover { background: var(--hx-hover); }')],
+  ['a stepped card has no line of its own', judgeCards, () => ({ ...REAL, 'pages/x/x.module.css': '.x section[data-card-cut] { border: 1px solid transparent; }' })],
+  ['a skin sets its palette at its own roots', judgeTokens, () => append('kit/themes/precise.css', ':root[data-hx-skin="precise"][data-hx-theme="dark"] { --hx-raised: #2b2b2b; }')],
   ['a placed popover sets its origin', judgePopovers, () => append(MENU, ".popover[data-placement='top'] { transform-origin: bottom; }")],
   ['a page table borders its own cells without a sibling divider', judgeDividers, () => ({ ...REAL, 'pages/x/x.module.css': '.md td { border: 1px solid var(--hx-line); }' })],
   ['a component reads a surface token', judgeTokens, () => ({ ...REAL, 'pages/x/x.module.css': '.x { background: var(--pop-bg); }' })],

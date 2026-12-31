@@ -8,7 +8,8 @@ vi.mock('@kit/ask', async (orig) => ({
   ...(await orig<Record<string, unknown>>()),
   useAskDock: () => ({ setWidth, close: () => {} }),
 }));
-vi.mock('./context', () => ({
+vi.mock('./context', async (orig) => ({
+  ...(await orig<Record<string, unknown>>()),
   useShellData: () => ({ realms: [], computers: [], realmId: null, computerId: null }),
 }));
 

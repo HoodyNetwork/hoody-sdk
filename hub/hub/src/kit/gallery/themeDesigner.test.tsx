@@ -29,7 +29,7 @@ describe('the designer gallery tab', () => {
     await user.click(screen.getByRole('button', { name: 'Create draft' }));
     const card = await screen.findByText('Two by two', undefined, { timeout: 3000 });
     expect(card).toBeTruthy();
-    for (const text of ['Compared with Hoody\'s standard layout', 'Home: cards in a dense grid', 'Home: 2 columns', 'Home: one part resized', 'Home: parts in a new order', 'Home: one screen arranged']) {
+    for (const text of ['Compared with Hoody\'s standard layout', 'AI & Bots: cards in a dense grid', 'AI & Bots: 2 columns', 'AI & Bots: one part resized', 'AI & Bots: parts in a new order', 'AI & Bots: one screen arranged']) {
       expect(screen.getByText(text)).toBeTruthy();
     }
     await act(async () => undefined);

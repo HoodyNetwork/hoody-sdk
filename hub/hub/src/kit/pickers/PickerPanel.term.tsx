@@ -79,7 +79,7 @@ const NONE: ReadonlySet<string> = new Set();
 const printable = (k: Key) => !k.ctrl && !k.meta && !k.option && typeof k.sequence === 'string' && k.sequence.length === 1 && k.sequence > ' ';
 
 /** Terminal PickerPanel — filter and select keyed rows, retaining group and selection state. */
-export const PickerPanel: typeof Web.PickerPanel = ({ label, showLabel, 'aria-describedby': describedBy, maxRows, items, mode, value, onChange, minPicked = 0, searchable, searchLabel, emptyText, renderCreate, collapsible, keepOrder, status, more, summary, onConfirm, footer, isDisabled: disabledProp, onQuery, searchTally }) => {
+export const PickerPanel: typeof Web.PickerPanel = ({ label, showLabel, 'aria-describedby': describedBy, maxRows, items, mode, value, onChange, minPicked = 0, searchable, searchLabel, emptyText, renderCreate, collapsible, keepOrder, status, more, summary, onConfirm, footer, isDisabled: disabledProp, onQuery, searchTally, onRowFocus }) => {
   const t = useStrings(strings);
   const hintId = useId();
   const isDisabled = useFieldLock(disabledProp);
@@ -225,7 +225,7 @@ export const PickerPanel: typeof Web.PickerPanel = ({ label, showLabel, 'aria-de
           if (mode === 'multi' && (k.name === 'return' || k.name === 'linefeed')) { if (!off) onConfirm?.(); return true; }
           return onStopKey(k, { key: i.id, item: i });
         }}
-        onFocusChange={(f) => { if (f) { setActive(i.id); held.current = i.id; } else if (held.current === i.id) held.current = null; }}
+        onFocusChange={(f) => { if (f) { setActive(i.id); held.current = i.id; onRowFocus?.(i.id); } else if (held.current === i.id) held.current = null; }}
         sem={{
           role: mode === 'multi' ? 'checkbox' : 'radio', name, checked: on, ...(off ? { disabled: true } : {}),
           ...(hint && blocked && active === i.id ? { describedBy: hintId } : {}),

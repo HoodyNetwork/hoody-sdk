@@ -9,6 +9,9 @@ import { openQuestions } from '@kit/layouts/faq.testkit';
 import page from './page';
 import strings from './strings.en.json';
 
+// The tab as a terminal shows it: in the browser ?tab=ports leads to the computer's own place (portsMoved.test.tsx).
+vi.mock('./portsMoved', () => ({ portsMoved: () => false }));
+
 const caps = vi.hoisted(() => ({ aliases: true }));
 vi.mock('@core', async (orig) => {
   const core = await orig<typeof Core>();
@@ -29,7 +32,7 @@ const rowEntries = async (row: HTMLElement): Promise<string[]> => {
   const more = within(row).queryByRole('button', { name: /Row actions/ });
   if (!more) return names;
   await userEvent.click(more);
-  const menu = await screen.findByRole('menu');
+  const menu = await screen.findByRole('menu', undefined, { timeout: 5000 });
   names.push(...within(menu).getAllByRole('menuitem').map((m) => m.getAttribute('aria-label') ?? m.textContent ?? ''));
   await userEvent.keyboard('{Escape}');
   await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
@@ -41,7 +44,7 @@ const createOffers = async (table?: HTMLElement): Promise<string[]> => {
   if (!t) return out;
   for (const row of within(t).getAllByRole('row').filter((r) => r.querySelector('td'))) {
     const names = await rowEntries(row);
-    out.push(...names.map((n) => n.replace(/…$/, '')).filter((n) => /^Create alias for port /.test(n)));
+    out.push(...names.map((n) => n.replace(/…$/, '')).filter((n) => /^Add a computer address for port /.test(n)));
   }
   return out;
 };
@@ -51,35 +54,35 @@ describe('Programs: Ports & aliases tab', () => {
     caps.aliases = true;
   });
 
-  it('is a tab of the page, beside Running programs and Apps', async () => {
+  it('is a place of the page under its own title, with one heading for each of its two lists', async () => {
     await renderPage(page, { path: PATH });
-    const tab = await screen.findByRole('tab', { name: strings['tab.ports'] });
-    expect(tab).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('tab', { name: strings['tab.running'] })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: strings['tab.apps'] })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: strings['tab.ports'] })).toBeInTheDocument();
+    await portsTable();
+    expect(screen.getAllByRole('heading', { name: strings['pa.ports.title'] })).toHaveLength(1);
+    expect(screen.getAllByRole('heading', { name: strings['pa.aliases.title'] })).toHaveLength(1);
   });
 
-  it('lists every open port with its address, its aliases, and Create alias on the person\'s own web ports only', async () => {
+  it('lists every open port with its address, its aliases, and Add a computer address on the person\'s own web ports only', async () => {
     await renderPage(page, { path: PATH });
     const table = await portsTable();
     for (const p of ['3000', '8001', '5432', '9229', '4100']) expect(rowOf(table, p)).toBeTruthy();
     // Hoody's own sshd and ttyd are counted in the section header, never listed.
     expect(within(table).queryByText('22')).toBeNull();
     expect(screen.getByText(/2 ports Hoody uses itself are not shown\./)).toBeInTheDocument();
-    // Port 3000's alias by name; the debugger only inside the computer; postgres is not a web port, so no address.
-    expect(within(rowOf(table, '3000')).getByText('shop-front')).toBeInTheDocument();
+    // Port 3000's computer address; the debugger only inside the computer; postgres is not a web port, so no address.
+    expect(await within(rowOf(table, '3000')).findByText('my-app-web.custom-domain.example.test')).toBeInTheDocument();
     expect(within(rowOf(table, '9229')).getByText(/^Only inside /)).toBeInTheDocument();
     expect(within(rowOf(table, '5432')).getByText(strings['pa.ports.noAddress'])).toBeInTheDocument();
     expect(within(rowOf(table, '4100')).getByText(strings['pa.ports.kit'])).toBeInTheDocument();
     // Web ports of the person's programs only (in each row's ⋯ menu): not the kit plugin's 4100, not 9229 (local) or 5432 (not web).
-    expect((await createOffers(table)).sort()).toEqual(['Create alias for port 3000', 'Create alias for port 8001']);
+    expect((await createOffers(table)).sort()).toEqual(['Add a computer address for port 3000', 'Add a computer address for port 8001']);
   });
 
-  it('Create alias opens Computers\' alias drawer for that port', async () => {
+  it('Add a computer address opens Computers\' alias drawer for that port', async () => {
     const { router } = await renderPage(page, { path: PATH });
     const table = await portsTable();
     await userEvent.click(within(rowOf(table, '3000')).getByRole('button', { name: /Row actions/ }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: /^Create alias for port 3000/ }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: /^Add a computer address for port 3000/ }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/computers'));
     expect(new URLSearchParams(router.state.location.search).get('alias')).toBe('3000');
   });
@@ -91,10 +94,10 @@ describe('Programs: Ports & aliases tab', () => {
     const table = await aliasesTable();
     // Three columns: the address is not repeated in a second one.
     expect(within(table).getAllByRole('columnheader').map((h) => h.textContent).filter((h) => h && !/^Row actions/.test(h))).toEqual([strings['pa.aliases.col.name'], strings['pa.aliases.col.to'], strings['pa.aliases.col.address']]);
-    const web = rowOf(table, 'shop-front');
+    const web = rowOf(table, 'my-app-web');
     expect(within(web).getByText('Port 3000')).toBeInTheDocument();
-    expect(within(web).getByRole('link', { name: 'shop-front.custom-domain.example.test' })).toHaveAttribute('href', 'https://shop-front.custom-domain.example.test/');
-    expect(within(web).getAllByText('shop-front.custom-domain.example.test')).toHaveLength(1);
+    expect(within(web).getByRole('link', { name: 'my-app-web.custom-domain.example.test' })).toHaveAttribute('href', 'https://my-app-web.custom-domain.example.test/');
+    expect(within(web).getAllByText('my-app-web.custom-domain.example.test')).toHaveLength(1);
     // The row's one Copy copies the host name alone (no scheme, no path): the value a CNAME record points at.
     const api = rowOf(table, 'api-two');
     expect(within(api).getByRole('link', { name: 'api-two.custom-domain.example.test' })).toHaveAttribute('href', 'https://api-two.custom-domain.example.test/v1');
@@ -102,7 +105,7 @@ describe('Programs: Ports & aliases tab', () => {
     await userEvent.hover(api);
     await userEvent.click(await within(api).findByRole('button', { name: 'Copy the address of api-two' }));
     await waitFor(() => expect(written).toEqual(['api-two.custom-domain.example.test']));
-    expect((await rowEntries(web)).filter((n) => /^Copy/.test(n))).toEqual(['Copy the address of shop-front']);
+    expect((await rowEntries(web)).filter((n) => /^Copy/.test(n))).toEqual(['Copy the address of my-app-web']);
     // A program alias names its program in plain words, not its raw id or a port.
     expect(within(rowOf(table, 'term-desk')).getByText('Terminal 3000')).toBeInTheDocument();
     expect(within(table).queryByText('terminal')).toBeNull();
@@ -127,8 +130,8 @@ describe('Programs: Ports & aliases tab', () => {
     // A port alias: its port.
     expect(within(rowOf(table, 'humble-robin-h4fg2pflcajyi9md')).getByText('Port 3000')).toBeInTheDocument();
     // A long name: its whole host name is the link.
-    const host = 'customer-portal-staging-environment-for-the-spring-release-v2.atlas.computers.example.test';
-    expect(within(rowOf(table, 'customer-portal-staging-environment-for-the-spring-release-v2')).getByRole('link', { name: host })).toHaveTextContent(host);
+    const host = 'my-app-frontend-staging-environment-for-the-next-release-v2-rc1.atlas.computers.example.test';
+    expect(within(rowOf(table, 'my-app-frontend-staging-environment-for-the-next-release-v2-rc1')).getByRole('link', { name: host })).toHaveTextContent(host);
   });
 
   it('while a script folder cannot be read, a public link says its path and that it could not be checked', async () => {
@@ -152,7 +155,7 @@ describe('Programs: Ports & aliases tab', () => {
     await aliasesTable();
     expect(screen.queryByRole('button', { name: strings['pa.why.q'] })).toBeNull();
     openQuestions();
-    await userEvent.click(screen.getByRole('button', { name: strings['faq.ownDomain.q'] }));
+    await userEvent.click(await screen.findByRole('button', { name: strings['faq.ownDomain.q'] }));
     expect(await screen.findByText(/Add a CNAME record for a name such as app\.example\.com/)).toBeInTheDocument();
     expect(JSON.stringify(strings)).not.toContain('Your domain points to');
   });
@@ -160,7 +163,8 @@ describe('Programs: Ports & aliases tab', () => {
   it('a program of the person\'s named agent (a home path) is listed as theirs; only Hoody\'s sshd is counted apart', async () => {
     await renderPage(page, { state: 'ports-own-agent', path: PATH });
     const table = await portsTable();
-    expect(within(rowOf(table, '3000')).getByText('agent')).toBeInTheDocument();
+    // Listed, by the name of their program on that port, and never marked as one of Hoody's.
+    expect(within(rowOf(table, '3000')).queryByText(strings['pa.ports.kit'])).toBeNull();
     expect(within(table).queryByText('22')).toBeNull();
     expect(screen.getByText(/1 port Hoody uses itself is not shown\./)).toBeInTheDocument();
   });
@@ -197,7 +201,7 @@ describe('Programs: Ports & aliases tab', () => {
     expect(screen.queryByRole('table', { name: strings['pa.aliases.title'] })).toBeNull();
   });
 
-  it('failed: each section says so with Try again, and no table; Create alias stays', async () => {
+  it('failed: each section says so with Try again, and no table; Add a computer address stays', async () => {
     await renderPage(page, { state: 'ports-error', path: PATH });
     await waitFor(() => expect(screen.getAllByRole('button', { name: /Try again/ })).toHaveLength(2));
     expect(screen.queryByRole('table', { name: strings['pa.ports.title'] })).toBeNull();

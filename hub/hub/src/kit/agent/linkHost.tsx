@@ -24,8 +24,9 @@
 // adds Try again. One of the chat's own computers missing from a whole list is "no longer in this realm". Listed but not running:
 // the label says its state.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { buildPortUrl, computerSel, computerState, maskAddress, openableAddress, useComputersAll, useCore, type ComputerState, type LinkRead } from '@core';
+import { buildPortUrl, computerSel, computerState, maskAddress, openableAddress, useChatWork, useComputersAll, useCore, type ChatWorkAt, type ComputerState, type LinkRead } from '@core';
 import { boardPairOn } from '../boardPair';
+import { whoOf, type BoardPlace } from '../path/links.pure';
 
 /** One of the chat's computers: where it lives (its record) and where it runs (its work). On the AI page, the dock and a Board chat
  *  tile both are the chat's binding. */
@@ -44,6 +45,8 @@ export interface HostRow {
   readonly status?: unknown;
   /** The row's routing node (core routingNode): a local address's real port is built on it. */
   readonly server_name?: string;
+  /** Who can open its addresses today, as the list says (kit/path whoOf); absent: not known. */
+  readonly who?: 'open' | 'rules';
 }
 
 export interface HostComputers {
@@ -67,6 +70,8 @@ export interface LinkTarget {
   readonly n: string;
   /** A web port's page below `/` (the Board keeps a plain route only: LinkMark leaves anything else at `/`). */
   readonly path?: string;
+  /** What the files program opens on: a folder, a text file in the editor, or a picture, sound or video at its own address. */
+  readonly open?: BoardPlace;
 }
 
 export interface LinkHostValue {
@@ -83,6 +88,27 @@ export interface LinkHostValue {
   readonly openHub: (path: string) => void;
   /** Puts words in the chat's draft (never sends them): Ask the agent to fix it, on a port that listens only inside. */
   readonly ask?: (text: string) => void;
+  /** Opens a checked path of the chat's computer, or a web port's page, beside the chat; absent where there is no such place. */
+  readonly beside?: (what: BesideWhat) => void;
+  /** Absent: this host asks no Notes, and no note is named by it. The same function for as long as the host stands. */
+  readonly noteName?: NoteName;
+  /** Asks once more where the chat's work runs: there while that is not known and is not asked by itself any more. */
+  readonly again?: () => void;
+}
+export type BesideWhat = { readonly path: string; readonly folder: boolean; readonly line?: number } | { readonly url: string } | { readonly note: BesideNote } | { readonly thing: SideThing };
+/** A note by its computer and its ids, never by an address; `page`: the Hub's own page of it. */
+export interface BesideNote { readonly computer: HostComputer; readonly notebook?: string; readonly id: string; readonly name: string; readonly page: string }
+/** What a note is called now, as its own Notes says; null: deleted, not for this person, or not known. */
+export type NoteName = (computer: HostComputer, notebook: string | undefined, id: string) => Promise<string | null>;
+/** A file with its bytes but without a path: one a Bot keeps in its own store. */
+export interface SideThing {
+  readonly key: string;
+  readonly name: string;
+  /** Rejects with `code: 'too_large'` over `max`; null: it could not be read. */
+  readonly read: (max: number, signal: AbortSignal) => Promise<Uint8Array | null>;
+  readonly download: () => void;
+  /** Opens it in a tab of its own, where its kind may. */
+  readonly tab?: (() => void) | undefined;
 }
 
 const Host = createContext<LinkHostValue | null>(null);
@@ -93,6 +119,8 @@ export function LinkHost({ value, children }: { value: LinkHostValue | null; chi
 }
 /** The host, or null outside one. */
 export const useLinkHost = (): LinkHostValue | null => useContext(Host);
+/** A link that names the chat's own computer (an edited file's) opens the right file only while the work is known to run there. */
+export const worksAtHome = (host: LinkHostValue | null): boolean => host === null || (host.runs !== null && host.runs.id === host.lives?.id);
 
 const READING: HostComputers = { rows: null, complete: false, failed: false };
 
@@ -102,9 +130,11 @@ function ListReader({ onList }: { onList: (list: HostComputers) => void }) {
   const { rows: wire, complete, failed, retry } = useComputersAll();
   const rows = useMemo(
     () =>
-      wire?.flatMap((r): HostRow[] =>
-        typeof r.id === 'string' ? [{ id: r.id, ...(typeof r.project_id === 'string' ? { project_id: r.project_id } : {}), ...(typeof r.name === 'string' ? { name: r.name } : {}), ...(typeof r.server_name === 'string' ? { server_name: r.server_name } : {}), status: r.status }] : [],
-      ) ?? null,
+      wire?.flatMap((r): HostRow[] => {
+        if (typeof r.id !== 'string') return [];
+        const who = whoOf(r);
+        return [{ id: r.id, ...(typeof r.project_id === 'string' ? { project_id: r.project_id } : {}), ...(typeof r.name === 'string' ? { name: r.name } : {}), ...(typeof r.server_name === 'string' ? { server_name: r.server_name } : {}), status: r.status, ...(who ? { who } : {}) }];
+      }) ?? null,
     [wire],
   );
   useEffect(() => onList({ rows, complete, failed, retry }), [onList, rows, complete, failed, retry]);
@@ -115,16 +145,49 @@ function ListReader({ onList }: { onList: (list: HostComputers) => void }) {
  *  draws; the object itself may be new each draw. */
 export interface ChatHost {
   readonly chat: HostComputer | null;
+  /** Where the work runs, when that may be another computer than the chat's (a Bot's task): the paths and local addresses its text
+   *  names are that computer's. Null: not known, so no path of it is checked or opened. Left out: the chat's own computer. */
+  readonly runs?: HostComputer | null | undefined;
+  /** The chat's id, where the host does not know `runs` itself: the chat's own row then says where its work runs. */
+  readonly sid?: string | undefined;
   readonly realm: string;
   readonly openHub: (path: string) => void;
-  readonly boardAdd?: LinkHostValue['boardAdd'] | undefined;
+  /** `at`: the computer the work runs on, when that is another one than the chat's. */
+  readonly boardAdd?: ((target: LinkTarget, at?: HostComputer) => string) | undefined;
   readonly ask?: LinkHostValue['ask'] | undefined;
+  readonly beside?: LinkHostValue['beside'] | undefined;
+  readonly noteName?: LinkHostValue['noteName'] | undefined;
+}
+
+/** Reads where a chat's work runs and hands it up: undefined for the chat's own computer, null while it is not known; with it the way to
+ *  ask once more, when it is not asked by itself any more. */
+function WorkReader({ at, onWork }: { at: ChatWorkAt; onWork: (work: HostComputer | null | undefined, again: (() => void) | null) => void }) {
+  const { work, again } = useChatWork(at);
+  const same = work === 'own' ? '' : JSON.stringify(work);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the same computer in a new object is no change
+  useEffect(() => onWork(work === 'own' ? undefined : work, again), [onWork, same, again]);
+  return null;
 }
 
 /** A chat host: the chat's one computer both lives and runs there (the AI page, the dock and a Board chat tile hold one computer
- *  per chat). The list is read only when a reply wants it and core reads the chat's realm or All realms, whose list holds that
+ *  per chat), unless `runs` says otherwise. The list is read only when a reply wants it and core reads the chat's realm or All realms, whose list holds that
  *  realm's computers too; otherwise every link reads "Another computer". */
-export function ChatLinkHost({ value: { chat, realm, openHub, boardAdd, ask }, children }: { value: ChatHost; children: ReactNode }) {
+export function ChatLinkHost({ value: { chat, runs: told, sid, realm, openHub, boardAdd: addOf, ask, beside: besideOf, noteName }, children }: { value: ChatHost; children: ReactNode }) {
+  const at = useMemo<ChatWorkAt | null>(
+    () => (told === undefined && sid && chat?.server ? { project: chat.project, computer: chat.id, server: chat.server, realm, sid } : null),
+    [told, sid, chat?.project, chat?.id, chat?.server, realm],
+  );
+  // Tagged with the chat it was read for: until its own answer is there nothing of it is looked for on any computer.
+  const [work, setWork] = useState<{ at: ChatWorkAt; runs: HostComputer | null | undefined; again: (() => void) | null } | null>(null);
+  const onWork = useCallback((w: HostComputer | null | undefined, ask: (() => void) | null) => { if (at) setWork({ at, runs: w, again: ask }); }, [at]);
+  const again = at && work?.at === at ? work.again : null;
+  // A chat whose server is not known can't be asked: nothing is looked for either.
+  const read = at ? (work?.at === at ? work.runs : null) : told === undefined && sid ? null : told;
+  const runs = read === undefined ? chat : read;
+  const away = at !== null && !!runs && runs !== chat;
+  const boardAdd = useMemo(() => (addOf && away ? (target: LinkTarget) => addOf(target, runs) : addOf), [addOf, away, runs]);
+  // The place beside the chat shows the chat's own computer.
+  const beside = away ? undefined : besideOf;
   const shown = useCore().realm;
   const same = shown === realm || shown === 'all';
   const [wanted, setWanted] = useState(false);
@@ -140,11 +203,12 @@ export function ChatLinkHost({ value: { chat, realm, openHub, boardAdd, ask }, c
   }, [reading]);
   const computers = reading ? (got?.shown === shown ? got.list : READING) : null;
   const value = useMemo<LinkHostValue>(
-    () => ({ realm, lives: chat, runs: chat, computers, want, openHub, ...(boardAdd ? { boardAdd } : {}), ...(ask ? { ask } : {}) }),
-    [realm, chat, computers, want, openHub, boardAdd, ask],
+    () => ({ realm, lives: chat, runs, computers, want, openHub, ...(boardAdd ? { boardAdd } : {}), ...(ask ? { ask } : {}), ...(beside ? { beside } : {}), ...(noteName ? { noteName } : {}), ...(again ? { again } : {}) }),
+    [realm, chat, runs, computers, want, openHub, boardAdd, ask, beside, noteName, again],
   );
   return (
     <Host.Provider value={value}>
+      {at && <WorkReader key={`${shown}/${at.project}/${at.computer}/${at.server}/${at.realm}/${at.sid}`} at={at} onWork={onWork} />}
       {reading && <ListReader key={shown} onList={onList} />}
       {children}
     </Host.Provider>

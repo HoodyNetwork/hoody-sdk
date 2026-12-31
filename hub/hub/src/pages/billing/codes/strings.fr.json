@@ -1,0 +1,20 @@
+{
+  "title": "Codes",
+  "line": "Des codes qui réduisent le prix d’un serveur",
+  "off": "Votre code {{code}} donne {{pct}} % de réduction sur {{plans}}.",
+  "ready": "Votre code {{code}} est prêt à l’emploi.",
+  "keeps": "Il s’applique tout seul quand vous achetez un serveur, et le prix mensuel réduit reste valable tant que vous gardez l’offre.",
+  "none": "Vous n’avez aucun code à utiliser pour le moment.",
+  "noneWhy": "Quand nous vous en envoyons un par e-mail, par exemple pour votre prochain serveur, il apparaît ici et réduit le prix tout seul.",
+  "plans": "Voir les offres",
+  "list": "Vos codes",
+  "col.code": "Code",
+  "col.state": "Ce qu’il est devenu",
+  "state.usable": "Prêt à l’emploi",
+  "state.used": "Utilisé",
+  "state.usedOn": "Utilisé le {{date}}",
+  "state.ended": "Terminé",
+  "state.unavailable": "Inutilisable pour le moment",
+  "usable": "Votre code {{code}} est dans ce compte. Les offres affichent déjà son prix.",
+  "failed": "Impossible de lire vos codes."
+}

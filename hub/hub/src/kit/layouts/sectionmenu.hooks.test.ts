@@ -13,9 +13,11 @@ const doc = readFileSync(path.join(here, 'SectionMenu.tsx'), 'utf8');
 /** The rail look: each hook's default, as SectionMenu.module.css reads it. */
 const RAIL: Record<string, readonly string[]> = {
   '--section-menu-flow': ['column'],
+  '--section-menu-wrap': ['normal'],
   '--section-menu-gap': ['0'],
   '--section-menu-marks': ['1'],
   '--section-menu-row': ['max(var(--section-row-h), var(--touch-min))'],
+  '--section-menu-shift': ['0'],
   '--section-menu-current-line': ['transparent'],
 };
 
@@ -65,11 +67,12 @@ describe('SectionMenu look hooks', () => {
     for (const name of Object.keys(RAIL)) expect(doc, `${name} is documented`).toContain(name);
   });
 
-  it('every hook is set by a caller, never by the kit part itself', () => {
+  it('every hook is set by a caller; the kit part itself sets only what its list is in a whole look', () => {
     const callers = cssFiles(SRC).filter((f) => !f.endsWith(`${path.sep}SectionMenu.module.css`));
     const sets = new Set<string>();
     for (const f of callers) for (const m of readFileSync(f, 'utf8').matchAll(/(--section-menu-[a-z-]+)\s*:/g)) sets.add(m[1]!);
     for (const name of Object.keys(RAIL)) expect(sets.has(name), `${name} is set by a caller`).toBe(true);
-    expect(/--section-menu-[a-z-]+\s*:/.test(css), 'the kit part sets no hook').toBe(false);
+    const own = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/:root\[data-hx-look=[^{}]*\{[^{}]*\}/g, '');
+    expect(/--section-menu-[a-z-]+\s*:/.test(own), 'the kit part sets no hook').toBe(false);
   });
 });

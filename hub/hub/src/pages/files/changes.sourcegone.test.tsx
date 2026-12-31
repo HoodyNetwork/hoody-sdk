@@ -19,10 +19,12 @@ const h = vi.hoisted(() => ({
   /** what the core free answers: freed by this call, freed already elsewhere (true, not own), or nothing */
   free: 'own' as 'own' | 'elsewhere' | 'none', folders: {} as Record<string, Read>,
 }));
+vi.mock('./questionAddress', () => ({ useHeldQuestion: () => undefined, useQuestionAddress: () => undefined })); // the lines alone: no router here
 vi.mock('./data', async (importOriginal) => {
   const m = await importOriginal<typeof Data>();
   return {
     ...m,
+    useExtractRun: () => undefined,
     useHeldOn: (id: string) => h.held.filter((x) => (x as { identity: { computer: string } }).identity.computer === id),
     useFilesChange: (kind: string) => ({
       readBack: () => { h.read.push(kind); return Promise.resolve(true); },

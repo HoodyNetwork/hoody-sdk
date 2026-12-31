@@ -24,14 +24,14 @@ On atlas ▾│                                                                 
           │ to 3 text files of 24 KB each can be attached.                                                   │
           │                                                                                                  │
           │                                                                               [Cancel]   Attach  │
-Account   └──────────────────────────────────────────────────────────────────────────────────────────────────┘can hold
- Plans & Billing       │  more.
- Referrals             │
- Keys and tokens       │  Open AI models
+Account   └──────────────────────────────────────────────────────────────────────────────────────────────────┘t can
+ Plans & Billing       │  hold more.
+ Referrals             │  [Open AI models]
+ Keys and tokens       │  [⋯]
  API                   │
- Notifications      26 │  ▸ Original message
+ Notifications      26 │
  Account               │
-                       │  [Copy] [⋯]
+                       │
  + Rent servers        │
  Guide                 │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
  Support             2 │  │ Message your agent on atlas…                                                              │

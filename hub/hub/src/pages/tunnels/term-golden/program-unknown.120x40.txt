@@ -10,7 +10,7 @@
  Vault                 │
                        │    [↻ Try again]
 On atlas ▾             │
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

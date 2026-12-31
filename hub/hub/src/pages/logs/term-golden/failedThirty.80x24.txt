@@ -1,17 +1,18 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Logs                                  [Use with your agent]   See what failed
+ What happened on this computer, newest first.
  30 events failed in the last hour.
  │ Everything ▾                                                        [More ▾]
  │ ● SG atlas · █ Personal ▾ Result ▾  When: 1 hour │ / Search
                                                      [□ off] Live [Refresh] [⋯]
  ! Problems jumped around Nov 11,   [› 1 kind of problem]  [Around this moment]
-   08:30 AM (30 in a short span).
+   8:30 AM (30 in a short span).
    Time     Result   From   What happened                                 Took
  ▌ 08:30:29 ✗ Failed Visits POST 500 Agent: tried to send …/messages/   929 ms█
    08:30:28 ✗ Failed Visits POST 500 Agent: tried to send …/messages/   928 ms█
    08:30:27 ✗ Failed Visits POST 500 Agent: tried to send …/messages/   927 ms█
    08:30:26 ✗ Failed Visits POST 500 Agent: tried to send …/messages/   926 ms█
-   08:30:25 ✗ Failed Visits POST 500 Agent: tried to send …/messages/   925 ms█
+   08:30:25 ✗ Failed Visits POST 500 Agent: tried to send …/messages/   925 ms░
    08:30:24 ✗ Failed Visits POST 500 Agent: tried to send …/messages/   924 ms░
    08:30:23 ✗ Failed Visits POST 500 Agent: tried to send …/messages/   923 ms░
    08:30:22 ✗ Failed Visits POST 500 Agent: tried to send …/messages/   922 ms░
@@ -20,5 +21,4 @@
    08:30:19 ✗ Failed Visits POST 500 Agent: tried to send …/messages/   919 ms░
    08:30:18 ✗ Failed Visits POST 500 Agent: tried to send …/messages/   918 ms░
    08:30:17 ✗ Failed Visits POST 500 Agent: tried to send …/messages/   917 ms░
-   08:30:16 ✗ Failed Visits POST 500 Agent: tried to send …/messages/   916 ms░
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

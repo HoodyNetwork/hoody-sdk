@@ -5,7 +5,7 @@
 // tabs near the nine-Board cap cannot both make one: the one that commits second is refused on what the other stored,
 // says the realm is full, and never says "Added". At the cap, its New Board is off and says why.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, renderPage, screen, userEvent, waitFor } from '@app/testing';
+import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { FIXTURE_REALM, fixtureWorld } from '@core';
 import { cryptIdleForTests, storedForTests, writeSealedForTests } from '@core/cryptStore';
 import { BOARDS_KEY, resetBoardsForTests } from './data';
@@ -141,7 +141,9 @@ describe('the program view on a phone, its Board full', () => {
     for (let i = 2; i <= 8; i++) s = must(onActive(s, (b): Board | Refusal => { const r = addTile(b, { ...tile, session: i }, rand); return isRefusal(r) ? r : r.board; }));
     await store(s);
     const name = said('view.fullPhone', { board: boardStrings['board.main'] });
-    expect(await screen.findByRole('button', { name })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: said('view.full', { board: boardStrings['board.main'] }) })).toBeNull();
+    // A phone's head holds the way back, the name and "…": Add is in there, off, with its reason.
+    await userEvent.setup().click(await screen.findByRole('button', { name: said('tile.menu', {}) }));
+    await waitFor(() => expect(within(screen.getByRole('menu')).getAllByRole('menuitem').find((x) => x.getAttribute('aria-disabled') === 'true' && x.textContent.includes(name))).toBeTruthy());
+    expect(screen.getByRole('menu')).not.toHaveTextContent(said('view.full', { board: boardStrings['board.main'] }));
   });
 });

@@ -12,6 +12,7 @@ import shell from '@shell/strings.en.json';
 import { chatLink } from './links';
 import conv from './parts/Conversation.strings.en.json';
 import paneStrings from './parts/Pane.strings.en.json';
+import menuStrings from './menu/menu.strings.en.json';
 
 const ACME = 'f2f2f2f2f2f2f2f2f2f2f2f2';
 const PERSONAL = 'f1f1f1f1f1f1f1f1f1f1f1f1';
@@ -31,7 +32,9 @@ async function boot(page: Page, width: number, path: string): Promise<void> {
 
 test('1440: a chat on borealis opened from All computers reads in place; the top bar keeps atlas', async ({ page }) => {
   await boot(page, 1440, '/ai');
-  await page.getByRole('radio', { name: paneStrings['scope.all'], exact: true }).click();
+  await page.getByRole('button', { name: menuStrings.options, exact: true }).click();
+  await expect(page.getByRole('menuitemradio', { name: fill(paneStrings['scope.here'], { computer: 'atlas' }), exact: true })).toBeVisible();
+  await page.getByRole('menuitemradio', { name: paneStrings['scope.all'], exact: true }).click();
   const row = page.locator('tr[data-row-id]').filter({ hasText: 'Restart the staging web server' });
   await row.click();
   await expect(page).toHaveURL(new RegExp(`computer=${BOREALIS.replace('.', '\\.')}`));
@@ -43,7 +46,7 @@ test('1440: a chat on borealis opened from All computers reads in place; the top
   await expect(where(page).getByText('borealis', { exact: true })).toBeVisible();
   await expect(page.getByPlaceholder(fill(conv['conv.placeholderOn'], { computer: 'borealis' }))).toBeVisible();
   // The list marks the chat's own row.
-  await expect(row).toHaveAttribute('aria-selected', 'true');
+  await expect(row).toHaveAttribute('aria-current', 'true');
   // The top bar did not move.
   await expect(topBar(page)).toContainText('atlas');
   await expect(topBar(page)).not.toContainText('borealis');
@@ -84,7 +87,7 @@ test('1440: a chat on a stopped computer says so in one band, with Start cedar a
 
 test('390: the borealis chat on a phone: the chip, the transcript and the composer, nothing sideways', async ({ page }) => {
   await boot(page, 390, chatLink({ computer: BOREALIS, realm: ACME, sid: 'b-banner' }));
-  await expect(page.getByRole('heading', { name: 'Make the storefront banner load faster', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Make the start page banner load faster', exact: true })).toBeVisible();
   await expect(where(page).getByText('borealis', { exact: true })).toBeVisible();
   await expect(page.getByPlaceholder(fill(conv['conv.placeholderOn'], { computer: 'borealis' }))).toBeVisible();
   // Its name says it too (a screen reader hears where a message goes).

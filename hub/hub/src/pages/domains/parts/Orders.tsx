@@ -2,12 +2,14 @@
 // whether it was refunded. A row opens the order. The API lists this domain row's orders (`?domain=<id>`, data useOrders).
 // A list for one row of a name: an earlier registration of the same name is its own row, with its own orders.
 import { AnatomySection, artReceipt, Band, DataTable, Drawing, EmptyState, IconMark, StatusPill, createColumnHelper, formatDate, statusPillMetrics, useDataView, useGo, useStrings } from '@kit';
+import { hostEnv } from '@core';
 import { useMemo } from 'react';
 import { useOrders } from '../data';
 import { links } from '../links';
 import { cents, type Domain, type Order } from '../logic';
 import strings from '../strings.en.json';
 import { ListSort } from './Collection';
+import { Card, signedTitle } from './Frame';
 import { ORDER_TONE, orderWhat, orderWord, refundWords } from './Order';
 
 const col = createColumnHelper<Order>();
@@ -68,13 +70,14 @@ export function DomainOrders({ d }: { d: Domain }) {
     error: list.error ?? undefined,
   });
   return (
-    <AnatomySection
+    <Card><AnatomySection
       id="domains-orders"
       title={t('orders.title')}
+      signed={signedTitle('wallet', t('orders.title'))}
       description={t('orders.note')}
       state={{ kind: 'ready' }}
       notices={list.capped ? <Band tone="neutral" icon="info">{t('orders.more')}</Band> : undefined}
-      flush
+      flush={hostEnv().browserPage !== true}
     >
       <DataTable
         label={t('orders.title')}
@@ -95,6 +98,6 @@ export function DomainOrders({ d }: { d: Domain }) {
         storageKey="domains-orders"
         empty={<EmptyState size="sm" icon="wallet" picture={<Drawing art={artReceipt} />} title={t('orders.empty.title')} body={t('orders.empty.body', { name: d.name })} />}
       />
-    </AnatomySection>
+    </AnatomySection></Card>
   );
 }

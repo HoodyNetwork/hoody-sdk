@@ -10,7 +10,7 @@
  Vault                 │  4 keys  [↻ Refresh]  View options ▾
                        │  Keys that work in Personal. Show all realms
 On atlas ▾             │
- Programs              │    Name ↑                                  Works in        Ends             State
+ Programs & apps       │    Name ↑                                  Works in        Ends             State
  Schedules             │  ▌ C ci-child                              Personal        No end date      ● Active         ⋯
  Scripts               │      Full · Can make keys
  Logs                  │    C ci-deploy                             Personal        Jan 20, 2027     ● Active         ⋯

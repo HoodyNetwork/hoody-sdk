@@ -1,11 +1,12 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Logs                                  [Use with your agent]   See what failed
+ What happened on this computer, newest first.
  55 events failed in the last hour; 99 had a problem.
  │ Everything ▾                                                        [More ▾]
  │ ● █ SG atlas · █ Personal ▾ Result ▾  When: 1 hour │ / Search
                                                      [□ off] Live [Refresh] [⋯]
  ! Problems jumped around Nov 11, [› 19 kinds of problem]  [Around this moment]
-   08:46 AM (41 in a short span).
+   8:46 AM (41 in a short span).
    Time     Result              From    What happened                     Took
    ── Today ──                                                                █
  ▌ 08:59:49 ● OK                Visits  GET 200 …/session/resize        295 ms░
@@ -19,6 +20,5 @@
    08:58:22 ● Not found         Visits  DELETE 404 …/health             479 ms░
    08:58:11 ● OK                Visits  PUT 200 Browser: changed /tab/1 442 ms░
    08:58:00 ● OK                Visits  POST 200 Screen: sent /input    405 ms░
-   08:57:49 ● OK                Visits  GET 200 …/backup.tar.gz         368 ms░
  [Show older]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

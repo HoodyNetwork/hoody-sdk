@@ -10,7 +10,7 @@
  Vault                 │ │ Unchanged
                        │ Leave empty to keep the current command.
 On atlas ▾             │ ──────────────────────────────────────────────────────────────────────────────────────────
- Programs              │ When
+ Programs & apps       │ When
 ▌Schedules             │
  Scripts               │ Runs
  Logs                  │ │ Custom ▾

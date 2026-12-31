@@ -10,7 +10,7 @@
  Vault                 │ ┃ node, port 3000 ▾
                        │ ┌──────────────────────────────────────────────────────────────┐
 On atlas ▾             │ │Running now                                                   │
- Programs              │ │▌✓ node, port 3000                                            │
+ Programs & apps       │ │▌✓ node, port 3000                                            │
  Schedules             │ │   streamlit, port 8501 A built-in program uses this port. Ru…│
  Scripts               │ │Something else                                                │                 [Random name]
  Logs                  │ │   Another app, by port                                       │

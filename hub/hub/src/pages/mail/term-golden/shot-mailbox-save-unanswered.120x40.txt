@@ -1,6 +1,6 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  [✎ Compose]            │ ‹ Addresses
- Computers             │     Mail                │ ada@hoody.email
+ Computers             │     Email               │ ada@hoody.email
  Files                 │  ▌@ Addresses           │ ◷ This change may have gone through.  [Check again]  [Stop tracking]
  Bots                  │     Domains             │  Name and signature   AI filter   Auto-reply   Sharing    3 ›
 ▌Email               3 │     Forwarding          │ ━━━━━━━━━━━━━━━━━━━━────────────────────────────────────────────────
@@ -10,8 +10,8 @@
  Vault                 │                         │ The name people see next to your address.                          █
                        │   Inboxes               │ Signature                                                          █
 On atlas ▾             │   A ada@hoody.email  2  │ │ Ada                                                              █
- Programs              │   A work@ada.hoody.… 1  │   Sent from Hoody                                                  █
- Schedules             │   O orders@hoodymail.…  │                                                                    █
+ Programs & apps       │   A work@ada.hoody.… 1  │   Sent from Hoody                                                  █
+ Schedules             │   A alerts@hoodymail.…  │                                                                    █
  Scripts               │                         │                                                                    █
  Logs                  │                         │ ───────────────────────────────────────────────────────────────────█
  Tunnels               │                         │                                                                    █

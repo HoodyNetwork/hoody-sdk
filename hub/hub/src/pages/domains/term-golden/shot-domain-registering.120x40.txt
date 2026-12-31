@@ -10,7 +10,7 @@
  Vault                 │  ── Renewal · Nameservers ────────────────────────────────────────────────────────────────────
                        │
 On atlas ▾             │  Renewal
- Programs              │  Details show once registration finishes.
+ Programs & apps       │  Details show once registration finishes.
  Schedules             │
  Scripts               │  Auto-renew  On
  Logs                  │

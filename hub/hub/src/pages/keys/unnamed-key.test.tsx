@@ -2,23 +2,17 @@
 // realm with no key offers Show all realms once. On a phone: a stale ?sel= draws no floating New key
 // beside its "not in the list" detail, and an empty list's one primary New key is its empty state's, with no float.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { renderPage, screen, waitFor, within } from '@app/testing';
 import page from './page';
 import strings from './strings.en.json';
-import { pickInsp } from './testInsp';
+import { openKey, pickInsp } from './testInsp';
 
 describe('keys: unnamed keys, empty realms and the phone list', () => {
   it('a key with no name reads "Unnamed key" in its row and in its Delete question', async () => {
     await renderPage(page, { state: 'unnamedKey' });
     const name = new RegExp(strings.unnamed);
     await screen.findByRole('row', { name }, { timeout: 8000 });
-    await waitFor(
-      async () => {
-        if (screen.getByRole('row', { name }).getAttribute('aria-selected') !== 'true') await userEvent.click(screen.getByRole('row', { name }));
-        expect(screen.getByRole('row', { name })).toHaveAttribute('aria-selected', 'true');
-      },
-      { timeout: 10000, interval: 300 },
-    );
+    await openKey(name);
     await pickInsp(strings['act.deleteKey'], strings.unnamed);
     const dlg = await screen.findByRole('alertdialog');
     expect(within(dlg).getByText(strings['del.title'].replace('{{name}}', strings.unnamed))).toBeInTheDocument();

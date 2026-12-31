@@ -1,0 +1,8 @@
+{
+  "both": "Sesi ini tidak dapat digunakan untuk membeli server. Minta izin “Beli langganan” dan “Sewa server” dari orang yang memberi Anda kunci aksesnya. Jika kunci itu milik Anda, masuk dengan akun Anda.",
+  "plan": "Sesi masuk ini tidak dapat digunakan untuk membeli Plus atau Pro. Minta izin “Beli langganan” dari orang yang memberi Anda kunci aksesnya. Jika kunci itu milik Anda, masuk dengan akun Anda.",
+  "machine": "Sesi masuk ini tidak dapat digunakan untuk menyewa server fisik utuh. Minta izin “Sewa server” dari orang yang memberi Anda kunci aksesnya. Jika kunci itu milik Anda, masuk dengan akun Anda.",
+  "extend": "Sesi masuk ini tidak dapat digunakan untuk memperpanjang sewa. Minta izin “Perpanjang sewa” dari orang yang memberi Anda kunci aksesnya. Jika kunci itu milik Anda, masuk dengan akun Anda.",
+  "pay": "Sesi masuk ini tidak dapat digunakan untuk membayar server. Minta izin “Beli langganan” dari orang yang memberi Anda kunci aksesnya. Jika kunci itu milik Anda, masuk dengan akun Anda.",
+  "signOut": "Keluar"
+}

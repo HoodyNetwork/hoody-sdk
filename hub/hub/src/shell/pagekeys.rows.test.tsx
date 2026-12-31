@@ -5,6 +5,7 @@ import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } fr
 import { act, cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { PageManifest } from '@kit/page';
+import barStrings from './bar/strings.en.json';
 import { CommandPalette } from './CommandPalette';
 import { type PageShortcut, pageShortcutKeys, usePageShortcuts } from './pageShortcuts';
 import { ShortcutsSheet } from './ShortcutsSheet';
@@ -64,6 +65,8 @@ describe('page key rows', () => {
       render(<RouterProvider router={router} />);
       await router.load();
     });
+    // With nothing typed, the page's own keys stand under the kind that lists pages and settings.
+    act(() => screen.getByRole('button', { name: barStrings['find.scope.pages'] }).click());
     expect(screen.getByRole('menuitem', { name: /Maximise/ })).toBeInTheDocument();
     expect(screen.getByRole('menuitem', { name: /Focus mode/ })).toBeInTheDocument();
     expect(screen.queryByRole('menuitem', { name: /Move left/ })).toBeNull();

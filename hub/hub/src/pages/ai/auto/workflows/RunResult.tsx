@@ -4,7 +4,7 @@
 // like a key hidden.
 // NeedsPill is the state of a run that is going while its chat waits for the person (waiting.ts).
 import { cleanAlertText } from '@core';
-import { CodeBlock, RowNote, Stack, StatusPill, SubSection, cleanAgentText, hideSecrets, useStrings, type SectionState } from '@kit';
+import { EndOutput, RowNote, Stack, StatusPill, SubSection, cleanAgentText, hideSecrets, useStrings, type SectionState } from '@kit';
 import type { ReactNode } from 'react';
 import type { RunDetail, RunStep } from './runs';
 import strings from './RunResult.strings.en.json';
@@ -17,11 +17,11 @@ const shown = (text: string): string => cleanAgentText(hideSecrets(text), undefi
  *  the agent does not tell a run that wrote nothing from one it kept nothing of). */
 export const hasResult = (d: RunDetail): boolean => d.output !== undefined || !!d.outputCut || !!d.outputs || !!d.outputsCut || d.run.state === 'completed';
 
-/** One output, in a box that scrolls when it is long; "Empty" when nothing of it can be seen (blank, or control codes alone). */
+/** One output, its end first when it is long; "Empty" when nothing of it can be seen (blank, or control codes alone). */
 function Text({ text, label }: { text: string; label: string }): ReactNode {
   const t = useStrings(strings);
   const code = shown(text);
-  return code.trim() ? <CodeBlock code={code} label={label} wrap maxHeight="md" lang="ansi" /> : <RowNote>{t('empty')}</RowNote>;
+  return code.trim() ? <EndOutput code={code} label={label} /> : <RowNote>{t('empty')}</RowNote>;
 }
 
 export function RunResult({ d }: { d: RunDetail }): ReactNode {
@@ -47,7 +47,7 @@ export function RunResult({ d }: { d: RunDetail }): ReactNode {
 
 export function NeedsPill(): ReactNode {
   const t = useStrings(strings);
-  return <StatusPill tone="warn" dot tip={t('needsTip')}>{t('needs')}</StatusPill>;
+  return <StatusPill tone="accent" dot tip={t('needsTip')}>{t('needs')}</StatusPill>;
 }
 
 /** A step opens when it wrote something, the agent says it left out what it wrote, or it failed and says why. */

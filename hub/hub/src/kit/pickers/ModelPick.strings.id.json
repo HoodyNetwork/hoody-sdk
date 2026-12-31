@@ -48,8 +48,8 @@
   "f.clear": "Hapus filter",
   "none.title": "Tidak ada model yang cocok.",
   "none.all": "Cari di semua penyedia",
-  "star.add": "Tambahkan ke favorit: {{model}}",
-  "star.remove": "Hapus dari favorit: {{model}}",
+  "star.add": "Tambahkan {{model}} ke favorit",
+  "star.remove": "Hapus {{model}} dari favorit",
   "star.addShort": "Tambah ke favorit",
   "star.removeShort": "Hapus dari favorit",
   "stale_other": "{{count}} favorit tidak ada di komputer ini.",
@@ -76,6 +76,7 @@
   "row.claude": "Paket Claude Anda",
   "row.signClaude": "Login di Claude",
   "row.antigravity": "Paket Google Anda",
+  "row.signGoogle": "Login dengan Google",
   "row.chatgpt": "Paket ChatGPT Anda",
   "row.key": "Kunci Anda",
   "row.more": "Model lainnya",
@@ -93,5 +94,5 @@
   "row.look": "Periksa lagi",
   "row.why.unread": "Komputer ini tidak memberi tahu apakah {{name}} dapat dipakai. Tekan untuk memeriksa ulang.",
   "row.why.missing": "Program untuk {{name}} belum terpasang di komputer ini.",
-  "row.why.none":"Agen di komputer ini belum menawarkan {{name}}."
+  "row.why.none": "Agen di komputer ini belum menawarkan {{name}}."
 }

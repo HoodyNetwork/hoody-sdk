@@ -37,7 +37,7 @@ const newFolder = async (name: string) => {
 const rowAction = async (name: RegExp, action: string) => {
   const r = await within(await table()).findByRole('row', { name });
   await userEvent.click(within(r).getByRole('button', { name: /actions|more/i }));
-  await userEvent.click(await screen.findByRole('menuitem', { name: action }));
+  await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${action}`) }));
 };
 const pendingIn = async (d: HTMLElement) => expect(await within(d).findAllByText(/may have gone through/i, undefined, SLOW)).not.toHaveLength(0);
 

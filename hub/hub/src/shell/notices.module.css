@@ -1,7 +1,7 @@
 /* Core notices: the suspended / purge-failed screen covers the app; the offline banner sits on top. */
 .screen {
   position: fixed;
-  inset: 0;
+  inset: 0 var(--hub-side);
   z-index: var(--z-modal);
   display: grid;
   place-items: center;
@@ -45,7 +45,7 @@
 .banner {
   position: fixed;
   inset-block-start: 0;
-  inset-inline: 0;
+  inset-inline: var(--hub-side);
   z-index: var(--z-toast);
   overflow-wrap: anywhere;
   background: var(--hx-card);

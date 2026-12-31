@@ -19,7 +19,7 @@ describe('computers: access rules', () => {
     expect(r).toEqual({
       version: 3,
       project: null,
-      groups: [{ name: 'team', kind: 'password' }, { name: 'ci', kind: 'token' }, { name: 'both', kind: 'mixed' }],
+      groups: [{ name: 'team', kind: 'password' }, { name: 'ci', kind: 'token' }, { name: 'both', kind: 'mixed', noPassword: true, ranges: ['1.2.3.0/24'], rangeOnly: true }],
       grants: [{ group: 'team', programs: [{ program: 'terminal', rule: 'some', spec: '1' }, { program: 'files', rule: 'all' }, { program: 'exec', rule: 'none' }] }],
       allowByDefault: false,
       proxyOff: true,

@@ -1,24 +1,24 @@
- Add funds                                                            [× Close]
+ ▪ Add funds                                                          [× Close]
  Waiting to confirm your last request.
  ──────────────────────────────────────────────────────────────────────────────
- │ ◷ Payment page: not confirmed
- │   We couldn't tell whether your payment page was set up. Check again only
- │   looks and sends nothing.
+ │ ◷ This may have gone through
+ │   Your request for a $20.00 payment page was sent, but no answer came back.
+ │   “Check again” only looks and sends nothing.
  │   ▸ Details
+ │   [Stop tracking]
 
- ┌────────────────────────────────────────────────────────────────────────────┐
- │ ◷ Not confirmed                                                            │
- │ Adding $20.00 by card                                                      │
- │ Card payment page                                                          │
- └────────────────────────────────────────────────────────────────────────────┘
-
- Don't start a new payment yet. Sending the same request again opens the same
- payment page, not a second one.
+ Adding $20.00 by card
+ Don't start a new payment yet. If the payment page was already made, sending
+ the same request again opens that one.
 
  ▸ How does adding funds work?
 
 
 
+
+
+
+
+
  ──────────────────────────────────────────────────────────────────────────────
-                                                                 ↻ Check again
-          [Cancel]  [Stop tracking this payment]  [Send the same request again]
+                          [Close]  [Send the same request again]   Check again

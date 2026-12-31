@@ -92,15 +92,23 @@ export function webDriver(): Driver {
       const opened: string[] = [];
       const realOpen = window.open;
       window.open = ((url?: string | URL, target?: string) => { if (!target || target === '_blank') opened.push(String(url ?? '')); return null; }) as typeof window.open;
+      let goTo: (href: string) => void = () => {};
       const onFollow = (e: MouseEvent): void => {
         const a = (e.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null;
-        if (!a || e.defaultPrevented || a.target !== '_blank') return;
-        e.preventDefault();
-        opened.push(a.getAttribute('href') ?? '');
+        if (!a || e.defaultPrevented) return;
+        const href = a.getAttribute('href') ?? '';
+        if (a.target === '_blank') {
+          e.preventDefault();
+          opened.push(href);
+        } else if (/^(#\/|\/(?!\/))/.test(href)) {
+          // A plain link to a page of the Hub (a menu's line): the browser changes the address and the Hub's router follows it.
+          e.preventDefault();
+          goTo(href.replace(/^#/, ''));
+        }
       };
       document.addEventListener('click', onFollow);
       const restoreOpen = (): void => { window.open = realOpen; document.removeEventListener('click', onFollow); };
-      const r = render(routed(el, { parseSearch, stringifySearch }, 'http://hub.test', o.at, (x) => { router = x; }, (inner, navigate) => createElement(AriaRouterProvider, { navigate }, inner)));
+      const r = render(routed(el, { parseSearch, stringifySearch }, 'http://hub.test', o.at, (x) => { router = x; }, (inner, navigate) => { goTo = navigate; return createElement(AriaRouterProvider, { navigate }, inner); }));
       const body = r.baseElement as HTMLElement;
       const settle = async (): Promise<void> => { await rtlAct(async () => { await new Promise((res) => setTimeout(res, 0)); }); };
       // The router renders its root route after its first load: settle until something is drawn (bounded).

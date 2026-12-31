@@ -1,0 +1,16 @@
+{
+  "back": "뒤로: {{name}}",
+  "forward": "앞으로: {{name}}",
+  "hint": "뒤로: {{name}}. 길게 누르면 최근 위치가 표시돼요.",
+  "list": "이전 위치",
+  "open": "최근 위치 표시",
+  "program.terminal": "{{computer}}의 터미널",
+  "program.display": "{{computer}}의 데스크톱",
+  "program.other": "{{computer}}의 프로그램",
+  "said.computer": "{{computer}} 컴퓨터로 돌아왔어요.",
+  "said.realm": "{{realm}}(으)로 돌아왔어요.",
+  "said.both": "{{realm}}의 {{computer}} 컴퓨터로 돌아왔어요.",
+  "realm.all": "모든 렐름",
+  "realm.every": "모든 렐름",
+  "computer.every": "모든 컴퓨터"
+}

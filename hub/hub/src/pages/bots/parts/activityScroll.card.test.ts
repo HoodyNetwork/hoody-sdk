@@ -3,6 +3,7 @@
 // before "Allow once"; a card that fits changes nothing; a person who has begun to write keeps the chat box; and once the card has
 // that room it keeps it until it goes. In a browser: approve.phone.spec.ts.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { answersSeen } from '@kit';
 import { cardSeen, cardStartIn, fitThread, waitingIn } from './activityScroll';
 
 const ROOM = 664;
@@ -156,6 +157,40 @@ describe('a kept answer over a new request', () => {
     const card = comes(300);
     expect(waitingIn(card)).toBe(card);
     expect(waitingIn(null)).toBeNull();
+  });
+});
+
+describe('Show above the message box', () => {
+  const seen = (top: number, room: number, below: number, writing: boolean, height: number) => {
+    const card = document.createElement('div');
+    for (const key of ['Y', 'N']) {
+      const button = document.createElement('button');
+      button.setAttribute('aria-keyshortcuts', key);
+      button.getBoundingClientRect = () => new DOMRect(0, top, 120, 44);
+      card.append(button);
+    }
+    return cardSeen({ top: top - 190, bottom: top + 130 }, { top: 109, bottom: 309 - room }, room, below,
+      (space) => answersSeen(card, space, writing, height));
+  };
+
+  it('a line is enough until the person writes or the window gets low', () => {
+    expect(seen(81, 0, 0, false, 480)).toBe(true);
+    expect(seen(81, 0, 0, true, 640)).toBe(false);
+    expect(seen(81, 0, 0, false, 360)).toBe(false);
+    expect(seen(400, 0, 0, false, 640)).toBe(true);
+    expect(seen(476, 0, 0, false, 640)).toBe(false);
+    expect(seen(475, 0, 0, false, 640)).toBe(true);
+  });
+
+  it('the same answers count with or without the bar, at the end, part way up and further up', () => {
+    for (const below of [0, 20, 90]) {
+      const down = Math.max(0, 62 - below);
+      for (const top of [108, 109, 265, 266]) {
+        const whole = top >= 109 && top + 44 <= 309;
+        expect(seen(top, 0, 0, true, 640)).toBe(whole);
+        expect(seen(top - down, 62, below, true, 640)).toBe(whole);
+      }
+    }
   });
 });
 

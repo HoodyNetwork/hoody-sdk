@@ -1,0 +1,17 @@
+{
+  "from": "De",
+  "to": "Facturé à",
+  "to.receipt": "Reçu de",
+  "to.credit": "Crédité à",
+  "number": "Numéro",
+  "number.copy": "Copier le numéro",
+  "payment.copy": "Copier le paiement",
+  "issued": "Émis le {{date}}",
+  "period": "Du {{from}} au {{to}}",
+  "way": "Ouvrir {{name}}",
+  "way.server": "Ouvrir le serveur",
+  "way.reservation": "Ouvrir les réservations",
+  "print": "Imprimer",
+  "open": "Non payé · émis le {{date}}",
+  "pay": "Payer maintenant"
+}

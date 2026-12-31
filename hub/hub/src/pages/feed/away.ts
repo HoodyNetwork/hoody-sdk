@@ -2,6 +2,7 @@
 // once, from what the page read first, and kept for the visit (useAway.ts): a draft counts as opened as soon as its beginning
 // stands beside the question, so the Map and the drafts of a moment later no longer say what was new.
 // Pure: no React, no request, and the clock is handed in.
+import { formatDay } from '@kit/pure';
 import type { Made, Place } from './types';
 import { newestOf } from './stage';
 import { currentOf, hasText } from './versions';
@@ -28,8 +29,8 @@ export function dayOf(at: number, now: number): Day {
 /** The day itself, in the language of `locale`; '' where the word says it alone ("yesterday"). */
 export function dayName(at: number, day: Day, now: number, locale: string): string {
   if (day === 'today' || day === 'yesterday') return '';
-  const isOtherYear = new Date(at).getFullYear() !== new Date(now).getFullYear() && now - at > 180 * DAY_MS;
-  return new Intl.DateTimeFormat(locale, day === 'weekday' ? { weekday: 'long' } : { day: 'numeric', month: 'long', ...(isOtherYear ? { year: 'numeric' } : {}) }).format(at);
+  // A day of this week is named by its weekday alone, also over New Year.
+  return day === 'weekday' ? new Intl.DateTimeFormat(locale, { weekday: 'long' }).format(at) : formatDay(at, { day: 'numeric', month: 'long' }, { now, locale });
 }
 
 /** The last answer, when it is long ago. */

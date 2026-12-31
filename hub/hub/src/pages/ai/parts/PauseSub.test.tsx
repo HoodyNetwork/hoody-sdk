@@ -1,4 +1,4 @@
-// The computer's event.pause_state reaching the one pause store the AI pane's foot shows. The stream side
+// The computer's event.pause_state reaching the one pause store the places of AI show. The stream side
 // (ask/pauseBus.ts, the data.ts tee) is tested in ask/; here the pane is driven through the bus's subscribe door (`@ask/io`
 // subscribePause), recorded, so a test publishes exactly what a stream frame would.
 import { bootFixtureCore, chooseComputer, fixtureWorld, queryClient, type agent, type FixtureRequest } from '@core';
@@ -52,6 +52,8 @@ async function open(path: string) {
   });
   return router;
 }
+/** A place of AI: its row of places ends with the pause of the top bar's computer (bare /ai chooses nobody, so it reads none). */
+const PLACE = '/ai/agents';
 /** What an open session's stream tells the bus: the state, as the computer's subscriber hears it. */
 const publish = (st: agent.PauseState) => act(() => { for (const s of [...subs]) if (s.container === atlas.id) s.fn(st); });
 const ON = (gen: number): agent.PauseState => ({ paused: true, sinceMs: 1700000000000, gen });
@@ -70,15 +72,16 @@ afterEach(() => {
 
 describe('the pane\'s subscription to the computer\'s pause_state', () => {
   it('a running computer: the foot holds the pause quietly (Pause is in its gear) and says nothing is paused', async () => {
-    await open('/ai');
+    await open(PLACE);
     await waitFor(() => expect(reads()).toBeGreaterThan(0));
-    expect(document.querySelector('[data-pause="running"]')).not.toBeNull();
+    // Sent is not answered yet: until then the foot says nothing at all.
+    await waitFor(() => expect(document.querySelector('[data-pause="running"]')).not.toBeNull());
     expect(screen.queryByRole('button', { name: /pause agents/i })).toBeNull();
     expect(screen.queryByText(pause['pause.strip'])).toBeNull();
   });
 
   it('a pause_state event from an open session\'s stream puts the foot to paused, without any poll', async () => {
-    await open('/ai');
+    await open(PLACE);
     await waitFor(() => expect(subs.length).toBeGreaterThan(0));
     await waitFor(() => expect(reads()).toBeGreaterThan(0));
     const before = reads();
@@ -88,7 +91,7 @@ describe('the pane\'s subscription to the computer\'s pause_state', () => {
   });
 
   it('a newer state says running again, and a late older state changes nothing', async () => {
-    await open('/ai');
+    await open(PLACE);
     await waitFor(() => expect(subs.length).toBeGreaterThan(0));
     publish(ON(5));
     await screen.findByText(pause['pause.strip']);
@@ -101,7 +104,7 @@ describe('the pane\'s subscription to the computer\'s pause_state', () => {
   });
 
   it('subscribes once, for the shown computer, and lets go when the pane goes', async () => {
-    await open('/ai');
+    await open(PLACE);
     await waitFor(() => expect(subs.length).toBe(1));
     expect(subs[0]!.container).toBe(atlas.id);
     const off = subs[0]!.off;
@@ -112,7 +115,7 @@ describe('the pane\'s subscription to the computer\'s pause_state', () => {
 
   it('choosing another computer moves the subscription with it: the old computer is let go, the new one heard', async () => {
     const BOREAL = fixtureWorld.computers[1]!;
-    await open('/ai');
+    await open(PLACE);
     await waitFor(() => expect(subs.map((x) => x.container)).toEqual([atlas.id]));
     await act(async () => { chooseComputer(BOREAL); });
     await waitFor(() => expect(subs.map((x) => x.container)).toEqual([BOREAL.id]));

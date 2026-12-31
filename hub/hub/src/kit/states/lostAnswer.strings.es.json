@@ -1,0 +1,10 @@
+{
+  "title": "Puede haberse procesado",
+  "sent": "Tu solicitud se envió, pero no llegó ninguna respuesta.",
+  "only": "“Volver a revisar” solo consulta y no envía nada.",
+  "check": "Volver a revisar",
+  "resend": "Reenviar la misma solicitud",
+  "resendIn": "Reenviar en {{s}} s",
+  "once": "Aunque lo envíes de nuevo, no se te puede cobrar dos veces.",
+  "more": "Más para esta solicitud"
+}

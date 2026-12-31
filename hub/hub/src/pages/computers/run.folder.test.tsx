@@ -6,8 +6,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { interpolate } from '@kit';
 import { checkFolder, fromAnswer, requestBody } from './cmd-logic';
-import { execGate, execSends } from './fixtures';
+import { computers, execGate, execSends } from './fixtures';
 import page from './page';
+import { keptForTests } from './parts/inside/overview/useRun';
 import strings from './strings.en.json';
 
 const answer = (extra: Record<string, unknown>) => ({ mode: 'raw', completion: 'exited', exit_code: 0, signal: '', duration_ms: 5, stdout_b64: '', stderr_b64: '', ...extra });
@@ -44,16 +45,24 @@ describe('the folder in the run body and the answer', () => {
   });
 });
 
-const folderField = () => screen.getByRole('combobox', { name: strings['run.folder'] });
+const atlas = computers.find((c) => c.name === 'atlas')!;
 
-/** Opens atlas's Run tab with `folder` typed in the Folder field and no command (both fields are kept for the visit). */
+/** Another folder of the computer, taken in the chooser: its path typed there, then Enter. */
+async function choose(path: string) {
+  await userEvent.click(screen.getByRole('button', { name: new RegExp(`${strings['run.folder']}$`) }));
+  const box = await screen.findByRole('combobox', { name: /search, or type a path/i });
+  await userEvent.type(box, path);
+  await waitFor(() => expect(screen.getByRole('option', { selected: true })).toHaveTextContent(path.split('/').at(-1)!));
+  await userEvent.keyboard('{Enter}');
+  await waitFor(() => expect(screen.queryByRole('combobox', { name: /search, or type a path/i })).toBeNull());
+}
+
+/** Opens atlas's Overview with this folder kept from earlier in the visit, and no command. */
 async function openRun(folder: string, state?: string) {
+  keptForTests.commands.clear();
+  keptForTests.folders.set(atlas.id, folder);
   await renderPage(page, { path: '/computers?sel=atlas.00a1&tab=run', ...(state ? { state } : {}) });
-  const box = await screen.findByRole('textbox', { name: strings['run.label'] }, { timeout: 30000 });
-  await userEvent.clear(box);
-  await userEvent.clear(folderField());
-  if (folder) await userEvent.type(folderField(), folder);
-  return box;
+  return screen.findByRole('textbox', { name: strings['run.label'] }, { timeout: 30000 });
 }
 
 async function runIn(command: string, folder: string, state?: string) {
@@ -73,10 +82,13 @@ describe('computers: Run tab, Folder', () => {
     expect(lastSent()).toMatchObject({ command: 'ls', cwd: '/' });
   });
 
-  it('sends the folder typed', { timeout: 60000 }, async () => {
-    await runIn('ls', 'srv/app');
-    expect(await screen.findByText(interpolate(strings['run.ranIn'], { cwd: '/srv/app' }), { exact: false }, { timeout: 8000 })).toBeInTheDocument();
-    expect(lastSent()?.cwd).toBe('/srv/app');
+  it('sends the folder chosen', { timeout: 60000 }, async () => {
+    const box = await openRun('');
+    await userEvent.type(box, 'ls');
+    await choose('/etc/nginx');
+    await userEvent.click(screen.getByRole('button', { name: strings['run.go'] }));
+    expect(await screen.findByText(interpolate(strings['run.ranIn'], { cwd: '/etc/nginx' }), { exact: false }, { timeout: 8000 })).toBeInTheDocument();
+    expect(lastSent()?.cwd).toBe('/etc/nginx');
   });
 
   it('a folder with a way up is refused in the field and Run stays off', { timeout: 60000 }, async () => {
@@ -95,6 +107,7 @@ describe('computers: Run tab, Folder', () => {
 
   it('a refused folder is a failure with its reason under the field, never "may have run"', { timeout: 60000 }, async () => {
     const before = execSends.length;
+    // The folder was deleted since it was chosen: the program refuses it.
     await runIn('ls', 'missing', 'runFolderMissing');
     const words = interpolate(strings['run.folder.refused.missing'], { name: 'atlas' });
     expect(await screen.findByText(words, {}, { timeout: 8000 })).toBeInTheDocument();
@@ -102,7 +115,7 @@ describe('computers: Run tab, Folder', () => {
     expect(screen.queryByText(strings['run.unknownShort'])).toBeNull();
     expect(execSends.length).toBe(before + 1);
     // Another folder in the field: the refusal was about the old one.
-    await userEvent.type(folderField(), '2');
+    await choose('/etc');
     await waitFor(() => expect(screen.queryByText(words)).toBeNull());
   });
 
@@ -115,18 +128,16 @@ describe('computers: Run tab, Folder', () => {
 
   // A refusal that comes back after the field was changed belongs to the folder that was sent: it never shows under
   // the folder typed since, and shows again only if the field holds the refused folder again.
-  it('a late refusal never shows under a folder typed while the run was out', { timeout: 60000 }, async () => {
+  it('a late refusal never shows under a folder chosen while the run was out', { timeout: 60000 }, async () => {
     execGate.wait = new Promise<void>((open) => { execGate.open = open; });
-    await runIn('ls', 'missing', 'runFolderMissing');
-    await waitFor(() => expect(lastSent()?.cwd).toBe('/missing'));
-    await userEvent.clear(folderField());
-    await userEvent.type(folderField(), 'srv');
+    await runIn('ls', 'etc', 'runFolderMissing');
+    await waitFor(() => expect(lastSent()?.cwd).toBe('/etc'));
+    await choose('/home');
     execGate.open?.();
     expect(await screen.findByText(strings['run.failed'], {}, { timeout: 8000 })).toBeInTheDocument();
     const words = interpolate(strings['run.folder.refused.missing'], { name: 'atlas' });
     expect(screen.queryByText(words)).toBeNull();
-    await userEvent.clear(folderField());
-    await userEvent.type(folderField(), 'missing');
+    await choose('/etc');
     expect(await screen.findByText(words)).toBeInTheDocument();
   });
 

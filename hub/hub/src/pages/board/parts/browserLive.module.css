@@ -1,0 +1,5 @@
+/* A browser can be embedded in a block as well as a flex tile. */
+.fill {
+  block-size: 100%;
+  min-inline-size: 0;
+}

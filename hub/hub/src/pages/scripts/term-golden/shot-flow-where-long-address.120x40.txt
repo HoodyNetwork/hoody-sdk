@@ -9,9 +9,9 @@
  Demo                  │  Computer
  Vault                 │  │ ● atlas ▾
                        │  Address
-On atlas ▾             │  ┃ rs/archive/2026/customers/with-a-very-long-name/invoices/and-receipts-for-the-year   ✓ Free
- Programs              │  https://atlas-exec-1.cloud.example.test/orders/archive/2026/customers/with-a-very-   [copy] ⓘ
- Schedules             │  long-name/invoices/and-receipts-for-the-year
+On atlas ▾             │  ┃ ive/2026/repositories/with-a-very-long-name/releases/and-test-reports-for-the-year   ✓ Free
+ Programs & apps       │  https://atlas-exec-1.cloud.example.test/builds/archive/2026/repositories/with-a-     [copy] ⓘ
+ Schedules             │  very-long-name/releases/and-test-reports-for-the-year
 ▌Scripts               │  When it runs
  Logs                  │  ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐
  Tunnels               │  │ (•) Only when its address is called        │ │ ( ) Also on a schedule                     │

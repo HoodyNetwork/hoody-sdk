@@ -6,9 +6,9 @@
 // renewing happens (money.tsx). A renewal is money like a purchase: one key per Renew now, its total the most it may
 // charge, sent against the expiry the person saw (expected_expires_at), so it is never applied twice; a lost answer is
 // held (Check again reads the domain: a moved expiry proves it) and repeated only as it was sent, after a question.
-import { capture, commerce } from '@core';
+import { capture, commerce, hostEnv } from '@core';
 import {
-  Band, Button, CellLines, ConfirmDialog, Drawer, Facts, Form, FormSection, HeldBand, NumberField, PageLinkTo, RowNote, Select, SettingGroup, SettingRow, Stack, StatusLine, SubSection, Switch, TextButton,
+  Band, Button, CellLines, ConfirmDialog, Drawer, Facts, Form, FormSection, HeldBand, NumberField, PageLinkTo, RowNote, Select, SettingGroup, SettingRow, Stack, StatusLine, Switch, TextButton,
   focusSection, useDrawerParam, useGateArm, useGo, useSearch, useSearchParam, useStrings,
 } from '@kit';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -18,6 +18,7 @@ import { buyKey, invalidate, renewReached, renewReads, resendOf, useDomain, useL
 import { links } from '../links';
 import { LEAD_DAYS, abuseHeld, cents, graceNeedsSupport, inGrace, renewYears, renewalTerms, renewalWindowClosed, tldFor, type Accepted, type AutoRenewAnswer, type Domain } from '../logic';
 import strings from '../strings.en.json';
+import { About } from './About';
 import { useBuyParts } from './BuyPrice';
 import { Amount } from './Collection';
 import { RefusalBand, formatDay, heldFor, ofDomain, onOff, refusalText, useFocusHandOff, useRefusal } from './common';
@@ -121,6 +122,9 @@ export function RenewalSection({ d, unset, readAt }: { d: Domain; unset: string;
     : !controls ? undefined
       // Renewal settings only while they can change anything (before the expiry, window open, `settingsOpen`); a domain
       // still read "active" past its expiry keeps Renew now here (no top band says it until the status moves).
+      // On the web a domain that renews by itself has no button for it: "Renew earlier" stands behind the dots.
+      : settingsOpen && offerRenew && hostEnv().browserPage === true && r?.autoRenew === true && r.willRenew !== false && !pastExpiry
+        ? { menu: [{ id: 'renew', label: t('renew.earlier'), icon: 'reload' as const, opens: true, onAction: () => openDrawer('now') }, settingsMenu] }
       : settingsOpen && offerRenew ? { secondary: [renewNow] as const, menu: [settingsMenu] }
         : settingsOpen ? { secondary: [settings] as const }
           : d.status === 'active' && offerRenew ? { secondary: [renewNow] as const }
@@ -141,13 +145,32 @@ export function RenewalSection({ d, unset, readAt }: { d: Domain; unset: string;
     }
     return { label: t('renew.auto'), value: x.autoRenew === null ? unset : onOff(t, x.autoRenew) };
   };
+  // A term of more than a year shows its whole price and length (the wallet answer is about that total).
+  const price = r !== null && r.chargeCents !== null && priceNow
+    ? { label: t('renew.price'), value: r.years !== null && r.years > 1 ? t('renew.priceTerm', { price: cents(r.chargeCents) ?? '', years: r.years }) : t('renew.priceYear', { price: cents(r.chargeCents) ?? '' }) }
+    : undefined;
+  const facts = pending ? (r?.autoRenew != null ? [{ label: t('renew.auto'), value: onOff(t, r.autoRenew) }] : [])
+    : r === null ? [{ label: t('ov.renewal'), value: unset }] : [
+      autoRenewLine(r),
+      ...(r.autoRenew === true && r.leadDays !== null ? [{ label: t('renew.lead'), value: t('renew.leadDays', { count: r.leadDays }) }] : []),
+      ...(price ? [price] : []),
+      // Past the expiry nothing renews automatically: no wallet answer for a renewal that will not come.
+      ...(r.willRenew === false || pastExpiry ? [] : [{ label: t('renew.wallet'), value: coverage(r) }]),
+    ];
   return (
-    <SubSection
+    <About
+      sign="wallet"
       title={t('ov.renewal')}
-      state={{ kind: 'ready' }}
       // Registering: one line, not "After registration" in every row. Renewal switched off: a one-line note.
       description={pending ? t('domain.pendingDetails') : sales === false ? (offOnly ? t('ov.renewalNoteOff') : t('ov.renewalNote')) : undefined}
+      // One form for every domain: whether it renews by itself (and when), then the price.
+      line={r === null ? unset
+        : pending ? (r.autoRenew === null ? t('domain.pendingDetails') : `${t('renew.auto')}: ${onOff(t, r.autoRenew)}`)
+          : [`${t('renew.auto')}: ${autoRenewLine(r).value}`, price?.value].filter(Boolean).join(', ')}
+      // Why the row has no Renew now: said where the button is missing, not only behind the dots.
+      why={sales === false && !pending ? t(offOnly ? 'ov.renewalNoteOff' : 'ov.renewalNote') : undefined}
       actions={actions}
+      facts={facts}
     >
       {sales !== false && !here && !pending ? <MoneyElsewhere path={links.domain(d.name)} /> : null}
       {heldRenew.map((h) => (
@@ -196,24 +219,6 @@ export function RenewalSection({ d, unset, readAt }: { d: Domain; unset: string;
           {t('renew.graceSupport', { name: d.name })}
         </Band>
       ) : null}
-      {pending ? (
-        r?.autoRenew != null ? (
-          <Facts layout="spec" label={t('ov.renewal')} items={[{ label: t('renew.auto'), value: onOff(t, r.autoRenew) }]} />
-        ) : null
-      ) : (
-        <Facts
-          layout="spec"
-          label={t('ov.renewal')}
-          items={r === null ? [{ label: t('ov.renewal'), value: unset }] : [
-            autoRenewLine(r),
-            ...(r.autoRenew === true && r.leadDays !== null ? [{ label: t('renew.lead'), value: t('renew.leadDays', { count: r.leadDays }) }] : []),
-            // A term of more than a year shows its whole price and length (the wallet answer is about that total).
-            ...(r.chargeCents !== null && priceNow ? [{ label: t('renew.price'), value: r.years !== null && r.years > 1 ? t('renew.priceTerm', { price: cents(r.chargeCents) ?? '', years: r.years }) : t('renew.priceYear', { price: cents(r.chargeCents) ?? '' }) }] : []),
-            // Past the expiry nothing renews automatically: no wallet answer for a renewal that will not come.
-            ...(r.willRenew === false || pastExpiry ? [] : [{ label: t('renew.wallet'), value: coverage(r) }]),
-          ]}
-        />
-      )}
       {controls && drawer === 'now' && renewable(d) && !supportRenews && !renewing && (!movedAway || heldRenew.length > 0) ? (
         <RenewDrawer
           key="now"
@@ -266,7 +271,7 @@ export function RenewalSection({ d, unset, readAt }: { d: Domain; unset: string;
         busy={auto.running}
         onConfirm={() => void sendOff()}
       />
-    </SubSection>
+    </About>
   );
 }
 

@@ -1,5 +1,9 @@
 {
   "sent.you": "Siz",
+  "sent.bot": "Botunuz",
+  "sent.through": "{{bot}} aracılığıyla",
+  "sent.chat": "Başka bir sohbet",
+  "sent.system": "Hoody",
   "sent.agent": "Ajan",
   "sent.atSent": "Gönderildi: {{when}}",
   "sent.atAnswered": "Yanıtlandı: {{when}}",

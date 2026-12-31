@@ -35,22 +35,24 @@ describe('Select option swatch and sample', () => {
     { value: 'plain', label: 'Plain' },
   ] as const;
 
+  /** The colour squares drawn in a row or in the closed field; they are not spoken. */
+  const colours = (el: HTMLElement) => [...el.querySelectorAll<HTMLElement>('[aria-hidden="true"] span[style]')].map((d) => d.style.backgroundColor.toLowerCase());
+
   it('draws up to three swatch colours before the label and the label in its sample font', async () => {
     render(<Select label="Theme" value="dusk" onChange={() => undefined} options={options} />);
     await userEvent.setup().click(screen.getByRole('button', { name: /Theme/ }));
-    const dusk = screen.getByRole('option', { name: 'Dusk' });
-    const dots = dusk.querySelectorAll('[aria-hidden="true"] > span');
-    expect([...dots].map((d) => (d as HTMLElement).style.backgroundColor)).toEqual(['#101820', '#f2aa4c', '#e0e0e0']);
+    const dusk = await screen.findByRole('option', { name: 'Dusk' });
+    expect(colours(dusk)).toEqual(['#101820', '#f2aa4c', '#e0e0e0']);
     expect(within(screen.getByRole('option', { name: 'Mono' })).getByText('Mono').style.fontFamily).toBe('"JetBrains Mono"');
     const plain = screen.getByRole('option', { name: 'Plain' });
-    expect(plain.querySelector('[aria-hidden="true"] > span')).toBeNull();
+    expect(colours(plain)).toEqual([]);
     expect(within(plain).getByText('Plain').getAttribute('style')).toBeNull();
   });
 
   it('shows the chosen option with its swatches on the button', () => {
     render(<Select label="Theme" value="dusk" onChange={() => undefined} options={options} />);
     const btn = screen.getByRole('button', { name: /Theme/ });
-    expect(btn.querySelectorAll('[aria-hidden="true"] > span[style]')).toHaveLength(3);
+    expect(colours(btn)).toEqual(['#101820', '#f2aa4c', '#e0e0e0']);
   });
 });
 

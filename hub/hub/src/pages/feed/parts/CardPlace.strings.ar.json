@@ -1,0 +1,10 @@
+{
+  "place.unnamed": "جهاز",
+  "place.permissions": "افتح أذونات {{computer}}",
+  "place.ports": "افتح منافذ {{computer}}",
+  "place.network": "افتح شبكة {{computer}}",
+  "place.connect": "افتح طرق الاتصال بـ {{computer}}",
+  "place.programs": "افتح برامج {{computer}}",
+  "place.whole": "أظهر العنوان كاملًا",
+  "place.less": "أخفِ العنوان"
+}

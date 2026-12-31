@@ -1,0 +1,16 @@
+{
+  "title": "주문",
+  "sub": "주문한 모든 서버와 현재 상태예요.",
+  "refresh": "새로고침",
+  "ordered.term": "{{date}} 주문, {{term}} 임대.",
+  "coming": "준비 중",
+  "takes": "준비 완료 예정: {{time}}, {{date}}.",
+  "takes.late": "{{time}}, 원래 예정일: {{date}}.",
+  "takes.unknown": "인도 대기 중이에요.",
+  "ordered": "{{date}} 주문",
+  "open": "이 서버 열기",
+  "again": "다시 시도",
+  "amount.why": "Hoody가 이 주문의 금액을 보내지 않았어요. 결제 권한이 없는 액세스에는 금액이 제공되지 않아요.",
+  "read": "주문 {{all}}건 중 {{n}}건을 불러왔어요.",
+  "more": "더 불러오기"
+}

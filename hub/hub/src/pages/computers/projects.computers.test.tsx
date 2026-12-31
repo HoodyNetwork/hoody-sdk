@@ -7,9 +7,11 @@
 import { fixtureWorld } from '@core';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { answerLines } from '@kit/layouts/faq.testing';
 import { computers, projectListQueries, projectListReads, removeSends, resetAccess } from './fixtures';
 import { bucket } from './logic';
 import page from './page';
+import { openPerms } from './projects.testing';
 import strings from './strings.en.json';
 import accStrings from './parts/AccessDrawer.strings.en.json';
 import { permissionsTesting } from './permissions.testing';
@@ -43,11 +45,7 @@ async function openTab(state: string, realm?: string) {
 }
 async function openDrawer(state: string, realm?: string) {
   await renderPage(page, { path: '/computers/projects', state, ...(realm ? { realm } : {}) });
-  // The file's first render loads the page cold (well past SLOW on a loaded machine); later ones are warm.
-  const row = (await screen.findByText(first.name, { selector: 'strong' }, { timeout: 30000 })).closest('[data-row-id]') as HTMLElement;
-  await userEvent.click(within(row).getByRole('button', { name: 'Row actions' }));
-  await userEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: new RegExp(strings['pp.open']) }));
-  return screen.findByRole('dialog', { name: fill('pp.title', { name: first.name }) }, SLOW);
+  return openPerms(first.name);
 }
 const listOf = (d: HTMLElement) => within(d).findByRole('table', { name: fill('pp.cx.title', { name: first.name }) }, SLOW);
 // The table's body rows, one per computer (the header row carries no row id).
@@ -173,8 +171,8 @@ describe('the Computers tab: Access on a computer this page cannot show', () => 
     await userEvent.click(within(row).getByRole('button', { name: fill('pp.cx.accessOf', { name: 'cedar' }) }));
     const a = await screen.findByRole('dialog', { name: accStrings['acc.title'].replace('{{name}}', 'cedar') }, SLOW);
     await within(a).findByText(accStrings['perm.reinstalled'].replace('{{name}}', 'cedar'), undefined, SLOW);
-    // Its rules still read (the fixture's project has rules, so they show as set outside the Hub).
-    await within(a).findByText(accStrings['acc.now.advanced'], undefined, SLOW);
+    // Its rules still read (the fixture's project has rules, so the choices are off and the line says why).
+    await within(a).findByText(accStrings['acc.adv.ours.title'], undefined, SLOW);
     for (const r of within(a).queryAllByRole('radio')) expect(r).toBeDisabled();
     expect(within(a).queryByRole('button', { name: accStrings['acc.save'] })).toBeNull();
     expect(within(a).queryByRole('button', { name: accStrings['acc.proj.use.go'] })).toBeNull();
@@ -219,11 +217,12 @@ describe('the Computers tab (member)', () => {
       expect(strings[k]).not.toMatch(/can't list/i);
     }
     // A program's own address leads to the computer's other programs: the answer names an alias, and warns about the address.
-    expect(strings['faq.projectAccess.a']).toContain(`One app: an alias (${strings['tab.ports']}).`);
-    expect(strings['faq.projectAccess.a']).toContain("Don't send a program's own address without access rules: it **reaches the terminal too**.");
+    const access = answerLines(strings['faq.projectAccess.a']);
+    expect(access).toContain(`One app: an alias (${strings['tab.ports']})`);
+    expect(access).toContain("Don't send a program's own address without access rules: it reaches the terminal too.");
     // The owner reads here what added people may do at most, and what the members' own note (pp.levels.byId) says: no opening yet.
-    expect(strings['faq.projectAccess.a']).toContain('Its project: people added can, by level, delete it all, but not open computers in the Hub yet.');
-    expect(strings['faq.projectAccess.a']).not.toMatch(/can't list|doesn't list/i);
+    expect(access).toContain('Its project: people added can, by level, delete it all, but not open computers in the Hub yet');
+    expect(access.join(' ')).not.toMatch(/can't list|doesn't list/i);
   }, 40000);
 
   it("shows only what is known of each computer's own rules when the member's rules read fails, never a source", async () => {

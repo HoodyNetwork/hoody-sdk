@@ -6,6 +6,7 @@
 import { answers, bootFixtureCore, queryClient, reply, type FixtureAnswer, type FixtureRequest, type FixtureRule } from '@core';
 import { bump, setRealm } from '@core/ctx';
 import { closeToast, toastQueue } from '@kit/states/Toast.store';
+import { interpolate } from '@kit';
 // eslint-disable-next-line no-restricted-imports -- a test harness for the part, not page code
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, render as rtlRender, screen, waitFor, within, type RenderOptions } from '@testing-library/react';
@@ -439,7 +440,7 @@ describe('Network > Firewall: editing is add, re-read, then remove', () => {
     const ports = within(g).getByLabelText(re(strings['fw.form.ports']));
     await userEvent.clear(ports);
     await userEvent.type(ports, port);
-    expect(within(g).getByText(strings['fw.form.replaceNote'])).toBeInTheDocument();
+    expect(g).toHaveTextContent(strings['fw.form.replaceNote']);
     await userEvent.click(within(g).getByRole('button', { name: strings['fw.form.save'] }));
   }
   it('the new rule is added, read back, then the old one removed', async () => {
@@ -764,37 +765,37 @@ describe('Network > Firewall: presets and reset', () => {
   });
 });
 
-// The rule drawer's closing plate says the rule as one sentence (kit Verdict, calm); an edit's save path is
-// the subtitle; the allow note is the action's description; the notes are no loose lines under the form.
+// The rule window closes with the rule as one plain sentence; an edit's save path is the subtitle; the note of an
+// action stands right under the three actions.
 describe('firewall: the rule drawer', () => {
-  // The form's structure: the fields in three sections, then the rule as a sentence in the closing block. Nothing is
-  // pinned: the closing block is a plain last section, so no field (the On switch least of all) is ever under it.
-  it('the fields stand in three sections, and the sentence closes the form', async () => {
+  /** The rule as one sentence, once it is whole; null until then. */
+  const plateOf = (g: HTMLElement) => within(g).queryByRole('group', { name: strings['fw.form.previewLabel'] });
+  const after = (a: Node, b: Node) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+  const allow = `${strings['fw.form.actionWeb.allow']}`;
+  const refuse = `${strings['fw.form.actionWeb.reject']}`;
+
+  // The form in the browser: no headings over one or two fields, every field with its own label, in one reading order;
+  // the rule as a sentence closes it.
+  it('the fields stand in one order without headings, and the sentence closes the form', async () => {
     boot();
     mount();
     const g = await openAdd();
-    const sections = [...g.querySelectorAll<HTMLElement>('[data-form-section]')];
-    expect(sections.map((x) => x.dataset.formSection)).toEqual(['group', 'group', 'group', 'group']);
-    expect(g.querySelector('[data-form-section="summary"]')).toBeNull();
-    const [rule, match, name, summary] = sections as [HTMLElement, HTMLElement, HTMLElement, HTMLElement];
-    // The leading group has no visible title; the next two are named by a heading.
-    expect(rule).toHaveAccessibleName(strings['fw.form.sec.rule']);
-    expect(within(rule).queryByRole('heading')).toBeNull();
-    expect(within(match).getByRole('heading', { name: strings['fw.form.sec.match'] })).toBeInTheDocument();
-    expect(within(name).getByRole('heading', { name: strings['fw.form.sec.name'] })).toBeInTheDocument();
-    // Each field is in its section.
+    for (const h of [strings['fw.form.sec.match'], strings['fw.form.sec.name']]) expect(within(g).queryByRole('heading', { name: h })).toBeNull();
     // Traffic shows its label, as every other field of the form does.
-    expect(within(rule).getByText(strings['fw.form.direction'])).toBeVisible();
-    expect(within(rule).getByRole('radiogroup', { name: re(strings['fw.form.action']) })).toBeInTheDocument();
-    expect(within(match).getByLabelText(re(strings['fw.form.protocol']))).toBeInTheDocument();
-    expect(within(match).getByLabelText(re(strings['fw.form.ports']))).toBeInTheDocument();
-    expect(within(match).getByLabelText(re(strings['fw.form.addresses.in']))).toBeInTheDocument();
-    expect(within(name).getByLabelText(re(strings['fw.form.description']))).toBeInTheDocument();
-    expect(within(name).getByRole('switch', { name: strings['fw.form.enabled'] })).toBeInTheDocument();
-    // The sentence is the closing block: the last section, and no field stands outside a section.
-    expect(within(summary).getByRole('group', { name: strings['fw.form.previewLabel'] })).toBeInTheDocument();
-    expect(summary.parentElement?.lastElementChild).toBe(summary);
-    for (const field of g.querySelectorAll('input, select, textarea, [role="switch"], [role="radiogroup"]')) expect(field.closest('[data-form-section]'), field.outerHTML.slice(0, 80)).not.toBeNull();
+    expect(within(g).getByText(strings['fw.form.direction'])).toBeVisible();
+    const order = [
+      within(g).getByText(strings['fw.form.direction']),
+      within(g).getByRole('button', { name: re(strings['fw.form.protocol']) }),
+      within(g).getByRole('radiogroup', { name: re(strings['fw.form.action']) }),
+      within(g).getByLabelText(re(strings['fw.form.ports'])),
+      within(g).getByLabelText(re(strings['fw.form.addresses.in'])),
+      within(g).getByLabelText(re(strings['fw.form.description'])),
+      within(g).getByRole('switch', { name: strings['fw.form.enabled'] }),
+    ];
+    for (let i = 1; i < order.length; i++) expect(after(order[i - 1]!, order[i]!), String(i)).toBe(true);
+    expect(plateOf(g)).toBeNull();
+    await fill(g, { ports: '8080' });
+    expect(after(order.at(-1)!, plateOf(g)!)).toBe(true);
   });
 
   // A warning stands where it applies, in view when the drawer opens, never after the last field: the cut-off warning
@@ -803,27 +804,21 @@ describe('firewall: the rule drawer', () => {
     boot();
     mount();
     const g = await openAdd();
-    const sections = [...g.querySelectorAll<HTMLElement>('[data-form-section]')];
-    const [, match, , closing] = sections as [HTMLElement, HTMLElement, HTMLElement, HTMLElement];
-    // Nothing typed yet: there is no rule to judge, so no warning; the ports field keeps its plain help and the closing
-    // plate its neutral line.
-    const ports = within(match).getByLabelText(re(strings['fw.form.ports']));
+    // Nothing typed yet: there is no rule to judge, so no warning and no sentence; the ports field keeps its plain help.
+    const ports = within(g).getByLabelText(re(strings['fw.form.ports']));
     expect(within(g).queryByText(/^This blocks (ports |\d+ ports )/)).toBeNull();
     expect(ports).toHaveAccessibleDescription(strings['fw.form.ports.help']);
-    expect(within(closing).getByText(strings['fw.form.previewEmpty'])).toBeInTheDocument();
+    expect(plateOf(g)).toBeNull();
     // A port the Hub's own programs use: the warning.
     await userEvent.type(ports, '44');
     const warn = within(g).getByText(/^This blocks (ports |\d+ ports )/);
-    expect(match.contains(warn)).toBe(true);
-    expect(closing.contains(warn)).toBe(false);
-    const after = (a: Node, b: Node) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(after(within(match).getByLabelText(re(strings['fw.form.ports'])), warn)).toBe(true);
-    expect(after(warn, within(match).getByLabelText(re(strings['fw.form.addresses.in'])))).toBe(true);
-    // A port the Hub does not use: the warning goes, and nothing else took its place in the closing block.
+    expect(after(ports, warn)).toBe(true);
+    expect(after(warn, within(g).getByLabelText(re(strings['fw.form.addresses.in'])))).toBe(true);
+    // A port the Hub does not use: the warning goes, and nothing else took its place in the closing sentence.
     await userEvent.clear(ports);
     await fill(g, { ports: '8080' });
     expect(within(g).queryByText(/^This blocks (ports |\d+ ports )/)).toBeNull();
-    expect(closing.querySelector('[role="alert"], [data-band]')).toBeNull();
+    expect(plateOf(g)!.querySelector('[role="alert"], [data-band]')).toBeNull();
     // A list the field refuses (over 64 characters) can't be sent: its error stands alone, with no warning beside it.
     await userEvent.clear(ports);
     await userEvent.click(ports);
@@ -832,51 +827,46 @@ describe('firewall: the rule drawer', () => {
     expect(within(g).queryByText(/^This blocks (ports |\d+ ports )/)).toBeNull();
   });
 
-  it('the plate says the rule once it is whole, and a placeholder until then', async () => {
+  it('the sentence says the rule once it is whole, and nothing until then', async () => {
     boot();
     mount();
     const g = await openAdd();
-    const plate = within(g).getByRole('group', { name: strings['fw.form.previewLabel'] });
-    expect(plate).toHaveTextContent(strings['fw.form.previewEmpty']);
+    expect(plateOf(g)).toBeNull();
     await fill(g, { ports: '8080', addresses: '203.0.113.5' });
-    expect(plate).toHaveTextContent(/This rule: Block TCP port 8080 from 203.0.113.5/);
-    expect(within(g).queryByText(strings['fw.form.previewEmpty'])).toBeNull();
+    expect(plateOf(g)).toHaveTextContent(/This rule: Block TCP port 8080 from 203.0.113.5/);
   });
 
   // A port alone left Add rule off with the placeholder sentence and no reason (Description is
-  // required by the API and its "needed" was never shown). The plate and the footer now name the one field missing.
-  it('only a port typed: the plate and the footer say Description is missing, Add rule stays off; a description then shows the rule and turns it on', async () => {
+  // required by the API and its "needed" was never shown). The footer names the one field missing.
+  it('only a port typed: the footer says Description is missing, Add rule stays off; a description then shows the rule and turns it on', async () => {
     const h = boot();
     mount();
     const g = await openAdd();
-    const plate = within(g).getByRole('group', { name: strings['fw.form.previewLabel'] });
     await userEvent.type(within(g).getByLabelText(re(strings['fw.form.ports'])), '9999');
-    expect(plate).toHaveTextContent(strings['fw.form.previewNeeds.description']);
-    expect(within(g).queryByText(strings['fw.form.previewEmpty'])).toBeNull();
+    expect(plateOf(g)).toBeNull();
     expect(within(g).getByText(strings['fw.form.description.needed'])).toBeInTheDocument();
     expect(isOff(within(g).getByRole('button', { name: strings['fw.form.go'] }))).toBe(true);
     await userEvent.type(within(g).getByLabelText(re(strings['fw.form.description'])), 'game');
-    expect(plate).toHaveTextContent(/This rule: Block TCP port 9999 from anywhere/);
+    expect(plateOf(g)).toHaveTextContent(/This rule: Block TCP port 9999 from anywhere/);
     expect(within(g).queryByText(strings['fw.form.description.needed'])).toBeNull();
     expect(isOff(within(g).getByRole('button', { name: strings['fw.form.go'] }))).toBe(false);
     await userEvent.click(within(g).getByRole('button', { name: strings['fw.form.go'] }));
     await waitFor(() => expect(writes(h)).toEqual(['POST ingress']));
   });
-  it('an address typed with Ports and Description empty: the plate asks for the port, not for something to match', async () => {
+  it('an address typed with Ports and Description empty: the footer asks for the port', async () => {
     boot();
     mount();
     const g = await openAdd();
     await userEvent.type(within(g).getByLabelText(re(strings['fw.form.addresses.in'])), '203.0.113.5');
-    const plate = within(g).getByRole('group', { name: strings['fw.form.previewLabel'] });
-    expect(plate).toHaveTextContent(strings['fw.form.previewNeeds.ports']);
-    expect(within(g).queryByText(strings['fw.form.previewEmpty'])).toBeNull();
+    expect(within(g).getByText(strings['fw.form.ports.needed'])).toBeInTheDocument();
+    expect(plateOf(g)).toBeNull();
   });
-  it('only a description typed: the plate and the footer ask for the port', async () => {
+  it('only a description typed: the footer asks for the port', async () => {
     boot();
     mount();
     const g = await openAdd();
     await userEvent.type(within(g).getByLabelText(re(strings['fw.form.description'])), 'game');
-    expect(within(g).getByRole('group', { name: strings['fw.form.previewLabel'] })).toHaveTextContent(strings['fw.form.previewNeeds.ports']);
+    expect(plateOf(g)).toBeNull();
     expect(within(g).getByText(strings['fw.form.ports.needed'])).toBeInTheDocument();
     expect(isOff(within(g).getByRole('button', { name: strings['fw.form.go'] }))).toBe(true);
   });
@@ -908,14 +898,16 @@ describe('firewall: the rule drawer', () => {
     expect(await within(g).findByText('Unsaved changes')).toBeInTheDocument();
   });
 
-  it('the allow note sits inside the Allow choice card', async () => {
+  it('the allow note stands under the three actions while Allow is picked', async () => {
     boot();
     mount();
     const g = await openAdd();
     const actions = within(g).getByRole('radiogroup', { name: re(strings['fw.form.action']) });
-    await userEvent.click(within(actions).getByRole('radio', { name: re(strings['fw.form.action.allow']) }));
-    const allowCard = within(actions).getByRole('group', { name: strings['fw.form.action.allow'] });
-    expect(allowCard).toHaveTextContent(strings['fw.form.allowNote']);
+    expect(within(g).queryByText(strings['fw.form.allowNote'])).toBeNull();
+    await userEvent.click(within(actions).getByRole('radio', { name: re(allow) }));
+    const note = within(g).getByText(strings['fw.form.allowNote']);
+    expect(after(actions, note)).toBe(true);
+    expect(after(note, within(g).getByLabelText(re(strings['fw.form.ports'])))).toBe(true);
   });
 
   // "Refuse" makes a visitor of a web address wait 60 s for an error, as "Block" does.
@@ -924,10 +916,11 @@ describe('firewall: the rule drawer', () => {
     mount();
     const g = await openAdd();
     const actions = within(g).getByRole('radiogroup', { name: re(strings['fw.form.action']) });
-    await userEvent.click(within(actions).getByRole('radio', { name: re(strings['fw.form.action.reject']) }));
-    const card = within(actions).getByRole('group', { name: strings['fw.form.action.reject'] });
-    expect(card).toHaveTextContent(strings['fw.form.refuseNote']);
+    await userEvent.click(within(actions).getByRole('radio', { name: re(refuse) }));
+    const note = interpolate(strings['fw.form.refuseNote'], { name: C.name });
+    expect(within(g).getByText(note)).toBeInTheDocument();
+    expect(g).toHaveTextContent(note);
     await userEvent.click(within(g).getByRole('radio', { name: strings['fw.outbound'] }));
-    expect(within(g).queryByText(strings['fw.form.refuseNote'])).toBeNull();
+    expect(within(g).queryByText(note)).toBeNull();
   });
 });

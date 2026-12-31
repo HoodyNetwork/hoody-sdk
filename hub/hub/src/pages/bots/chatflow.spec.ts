@@ -88,7 +88,7 @@ for (const w of [390, 1350]) {
       const dlg = page.getByRole('dialog');
       await dlg.getByRole('button', { name: strings['chan.rail.chats'], exact: true }).click();
       await dlg.getByRole('button', { name: strings['flow.group.title'], exact: true }).click();
-      await expect(dlg.getByText('/bind', { exact: true })).toBeVisible();
+      await expect(dlg.getByText('/bind@atlas_support_bot', { exact: true })).toBeVisible();
       expect(await pastEdge(dlg)).toEqual([]);
     });
 

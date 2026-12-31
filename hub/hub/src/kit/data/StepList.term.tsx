@@ -6,6 +6,9 @@ import { Fragment, isValidElement } from 'react';
 import type * as Web from './StepList';
 import { Box, Text, useBoxSize } from '@term/prim';
 import { ExtLink } from '../controls/Link';
+import strings from '../controls/OutLink.strings.en.json';
+import { useStrings } from '../strings';
+import { CopyButton } from './Ids';
 import { Flow } from './termFlow';
 import { stepNumber, useStepTextWarning } from './StepList.pure';
 
@@ -18,6 +21,7 @@ const ACT_UNDER_BELOW = 75;
 /** Terminal StepList — number instructions continuously across groups. */
 export const StepList: typeof Web.StepList = ({ label, groups }) => {
   useStepTextWarning(label, groups);
+  const t = useStrings(strings);
   const [size, onSize] = useBoxSize();
   // Before the first layout the control sits under its text: the form that fits any width.
   const under = size === null || size.width < ACT_UNDER_BELOW;
@@ -30,10 +34,15 @@ export const StepList: typeof Web.StepList = ({ label, groups }) => {
         return (
           <Box key={g.where ?? gi} dir="column" shrink={0}>
             {(g.where || g.open) && (
-              <Box dir="row" gap={1} shrink={0}>
-                {g.where && <Text colour="muted" bold shrink={0}>{g.where.toUpperCase()}</Text>}
+              <Box dir="row" gap={1} gapY={0} wrap shrink={0}>
+                {g.where && <Text colour="muted" bold>{g.where.toUpperCase()}</Text>}
                 <Box grow={1} shrink={1} minWidth={2} height={1} border={['top']} borderColour="line" sem={{ hidden: true }} />
-                {g.open && <Box dir="row" shrink={1}><ExtLink url={g.open.url}>{g.open.label}</ExtLink></Box>}
+                {g.open && (
+                  <Box dir="row" gap={1} shrink={1}>
+                    <ExtLink url={g.open.url}>{g.open.label}</ExtLink>
+                    <CopyButton text={g.open.url} exact label={t('copy')} withLabel />
+                  </Box>
+                )}
               </Box>
             )}
             <Box dir="column" shrink={0} sem={{ role: 'list', ...(g.where ? { name: g.where } : {}) }}>

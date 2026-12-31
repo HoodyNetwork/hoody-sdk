@@ -106,9 +106,14 @@ describe('recognised by meaning, never by name', () => {
     const mixed = (range: string) => doc({ groups: { team: [{ type: 'password', password: 'x' }, { type: 'ip', range }] }, permissions: { team: ALL }, default: 'deny' });
     for (const range of ['0.0.0.0/0', '10.0.0.0/0']) {
       expect(modeOf(mixed(range), 'no')).toEqual({ kind: 'advanced', why: ['rules'] });
-      expect(summaryOf(mixed(range), 'no')).toEqual([{ key: 'sum.mixed' }]);
+      // Every program for every address: that is anyone. Only a part for them: said as a group's own rule.
+      expect(summaryOf(mixed(range), 'no')).toEqual([{ key: 'sum.anyone' }]);
+      const refused = doc({ groups: { all: { type: 'ip', range } }, permissions: { all: { '*': false } }, default: 'allow' });
+      expect(summaryOf(refused, 'no')).toEqual([{ key: 'sum.rulesFor', vars: { groups: 'all' } }]);
+      const part = doc({ groups: { team: [{ type: 'password', password: 'x' }, { type: 'ip', range }] }, permissions: { team: { files: true } }, default: 'deny' });
+      expect(summaryOf(part, 'no')).toEqual([{ key: 'sum.mixed' }]);
     }
-    expect(summaryOf(mixed(HOME), 'no')).toEqual([{ key: 'sum.only', vars: { groups: 'team', count: 1 } }]);
+    expect(summaryOf(mixed(HOME), 'no')).toEqual([{ key: 'sum.rulesFor', vars: { groups: 'team' } }]);
   });
 
   it('the Hub\'s own documents read as before, with no list of websites in them', () => {

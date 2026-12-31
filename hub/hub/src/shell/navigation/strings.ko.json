@@ -6,6 +6,11 @@
   "upgrade": "업그레이드",
   "rentSearch": "서버 임대 물리 서버 베어메탈 bare metal 마켓",
   "accountSearch": "프로필 계정 설정",
+  "styleNamed": "스타일: {{name}}",
+  "styleSearch": "테마 스타일 모양 색상 theme style look colors 아이콘 icons",
+  "darkSearch": "다크 모드 다크모드 어두운 모드 어두운 테마 야간 모드 dark mode theme night",
+  "lightSearch": "라이트 모드 라이트모드 밝은 모드 밝은 테마 주간 모드 light mode theme",
+  "systemSearch": "테마 자동 system theme automatic",
   "referralSearch": "추천 수익 제휴",
   "help": "도움말 및 서비스"
 }

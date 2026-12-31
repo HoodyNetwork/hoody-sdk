@@ -1,5 +1,5 @@
-// Terminal: a Bot opened from the list with Enter has the keyboard in its message box, so what is typed on goes into it. While its
-// approval waits it does not, and typed words decide nothing. The web's twin: opening.focus.page.test.tsx.
+// Terminal: a Bot opened from the list with Enter has the keyboard in its message box, so what is typed on goes into it. While an
+// approval waits the card has it, and typed words decide nothing. The web's twin: opening.focus.page.test.tsx.
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
 import { focusedNode, queryAllByRole, semanticsOf, type SemNode } from '../../term/prim/semantics';
@@ -36,9 +36,14 @@ for (const [cols, rows] of [[80, 24], [120, 40]] as const) {
   }, 240_000);
 }
 
-test('while the Bot waits for an approval the box does not take the keyboard', async () => {
-  await openChief('waitingApprove', 120, 40);
+test.each([
+  ['the Bot', 'waitingApprove'],
+  // Its card is drawn once the task's conversation has opened, or cannot be: later than the Bot.
+  ['a task of the Bot', 'idle'],
+] as const)('while %s waits for an approval the card has the keyboard, no answer of it, and typed words decide nothing', async (_who, fx) => {
+  await openChief(fx, 120, 40);
   expect(inBox()).toBe(false);
+  expect(focusedNode(tree())?.role).toBe('region');
   const allow = (): number => queryAllByRole(tree(), 'button').filter((b) => /^Allow once/.test(b.name)).length;
   const before = allow();
   expect(before).toBeGreaterThan(0);

@@ -1,25 +1,25 @@
  ▐━┓ HOODY HUB                                          ◆ Personal ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Bots                                                                    [Use with your agent]
- Computers             │  Answer requests, follow tasks and choose who can reach your Bots.
- Files                 │
+ Computers             │  Bots control Agents. Write to a Bot, and its agents do the work on your
+ Files                 │  computer.
 ▌Bots                  │
  Email                 │
- Domains               │  · Make your first Bot
- Board                 │    A Bot is an assistant that works on one of your computers. Tell it what
- Demo                  │    you need in your own words.
- Vault                 │
-                       │     Ready-made Bots   [+ New Bot]  How to connect  What a Bot can do
-On this computer       │    Talk to it here, in Telegram, Slack or Discord, or from any app, agent
- Programs              │    or program that speaks HTTP, including OpenAI, Anthropic and MCP
- Schedules             │    clients.
- Scripts               │  ── Good first Bots ──────────────────────────────────────────────────────────────────────────
- Logs                  │  ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐
- Tunnels               │  │  Site Guard                                │ │  Morning Brief                             │
- Notes                 │  │ Tells you when your website is down, and…  │ │ Your dates, the weather and at most five…  │
- AI                    │  │ Uses AI when there is news, and for one    │ │ AI once a day                              │
- VMs                   │  │ short line a week                          │ └────────────────────────────────────────────┘
-                       │  └────────────────────────────────────────────┘
+ Domains               │
+ Board                 │  · Make your first Bot
+ Demo                  │    A Bot is an assistant that works on one of your computers. Tell it what
+ Vault                 │    you need in your own words.
                        │
+On this computer       │     Ready-made Bots   [+ New Bot]  How to connect  What a Bot can do
+ Programs & apps       │    Talk to it here, in Telegram, Slack or Discord, or from any app, agent
+ Schedules             │    or program that speaks HTTP, including OpenAI, Anthropic and MCP
+ Scripts               │    clients.
+ Logs                  │  ── Good first Bots ──────────────────────────────────────────────────────────────────────────
+ Tunnels               │  ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐
+ Notes                 │  │  Site Guard                                │ │  Morning Brief                             │
+ AI                    │  │ Tells you when your website is down, and…  │ │ Your dates, the weather and at most five…  │
+ VMs                   │  │ Uses AI when there is news, and for one    │ │ AI once a day                              │
+                       │  │ short line a week                          │ └────────────────────────────────────────────┘
+                       │  └────────────────────────────────────────────┘
                        │
                        │
                        │

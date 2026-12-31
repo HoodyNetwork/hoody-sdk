@@ -20,7 +20,11 @@ async function newBoards(page: Page, more: number) {
   const add = page.getByRole('button', { name: strings['board.new'], exact: true });
   for (let had = await tabs.count(), end = had + more; had < end; had++) {
     await expect(async () => {
-      if ((await tabs.count()) === had) await add.click();
+      // One Board: the + is a menu, and New Board a row of it.
+      const one = had === 1 && (await tabs.count()) === had;
+      if (one) await page.getByRole('button', { name: strings['board.plus'], exact: true }).click();
+      if (one) await page.getByRole('menuitem', { name: strings['board.new'] }).click();
+      else if ((await tabs.count()) === had) await add.click();
       await expect(tabs).toHaveCount(had + 1, { timeout: 2_000 });
     }).toPass({ timeout: 20_000 });
   }
@@ -37,7 +41,7 @@ async function openMain(page: Page) {
 /** Main with terminal-1 on atlas and copies up to 6 tiles (a page of 4 and a page of 2), then 4 more Boards, back on Main. */
 async function board(page: Page) {
   await gotoHub(page, '/board');
-  await page.getByRole('button', { name: strings['board.addProgram'] }).first().click(); // reason: the empty Board's welcome draws its own Add a program beside the strip's
+  await page.getByRole('button', { name: strings['board.addProgram'], exact: true }).first().click(); // reason: the empty Board's welcome draws its own Add a program beside the strip's
   await page.getByRole('row', { name: /^atlas/ }).click();
   await page.getByRole('row', { name: /^Terminal/ }).click();
   await page.getByRole('row', { name: /^terminal-1/ }).click();

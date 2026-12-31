@@ -1,5 +1,7 @@
 {
+  "computer.this": "이 컴퓨터",
   "tab.pc": "내 PC에서 사용",
+  "pick.here": "어느 컴퓨터의 파일인가요?",
   "pick.title": "“탐색”에서 컴퓨터 선택",
   "pick.body": "이 탭에는 거기서 선택한 컴퓨터용 명령어가 표시돼요.",
   "pick.bodyLeft": "이 탭에는 거기 왼쪽 창에서 선택한 컴퓨터용 명령어가 표시돼요.",
@@ -49,7 +51,7 @@
   "need.windows": "WinFsp가 필요해요. Windows에서는 마운트가 포그라운드에서 실행돼요.",
   "need.linux.label": "Linux",
   "need.linux": "fuse3",
-  "atGlance.title": "이 컴퓨터 정보",
+  "atGlance.title": "{{name}} 정보",
   "atGlance.computer": "컴퓨터",
   "atGlance.copyId": "컴퓨터 ID 복사",
   "atGlance.address": "파일 주소",

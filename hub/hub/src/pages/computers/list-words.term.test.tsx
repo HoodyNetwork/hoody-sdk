@@ -12,3 +12,10 @@ test('160 columns: a row says the memory and the city', async () => {
   expect(frame).toMatch(/\d+ (vCPU|dedicated cores?|cores?) · \d+ GB RAM/);
   expect(frame).toMatch(/· Singapore\b/);
 }, 180_000);
+
+test('the terminal list names the computer and labels its row', async () => {
+  session = await renderPage({ page: 'computers', path: '/computers', fx: null, cols: 160, rows: 60 });
+  const frame = await session.settle();
+  expect(frame).toContain('Restart atlas to update it');
+  expect(frame).toMatch(/atlas.*New version/);
+}, 180_000);

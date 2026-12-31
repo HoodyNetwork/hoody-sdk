@@ -1,9 +1,10 @@
 // What the dashboard agent's session (agentSession.ts) takes from the Hub: the agent's capability, the models a chat can run
 // with, the computer's newest designer chat and its record, and a design as a card. Loaded with the panel's live half only.
 import {
-  accountPref, agent, api, chatListRoutes, computerHandle, computersList, computersPageOf, defineRoute, isRealmOrGlobal, providers, queryClient, sessionsOf, versionRoute,
-  type AccountPref, type Ctx, type Route,
+  agent, api, chatListRoutes, computerHandle, computersList, computersPageOf, defineRoute, isRealmOrGlobal, providers, queryClient, sessionsOf, versionRoute,
+  type Ctx, type Route,
 } from '@core';
+import { lastModel } from '../../pickers/lastModel';
 import { activeConversations, type StartAt } from '../../agent/conversationsActive';
 import { catalogueLevels } from '../../agent/useChatThinking';
 import { hubLanguage } from '../../lang';
@@ -71,14 +72,6 @@ function where(ctx: Ctx, name: string): StartAt | null {
 
 const target = (at: StartAt) => ({ project: { id: at.computer.project }, container: { id: at.computer.id, ...(at.computer.server ? { server_name: at.computer.server } : {}) } });
 
-type RunsWith = 'hoody' | 'claude' | 'antigravity';
-/** What New chat remembers of the person's own pick (hub_ai_new_v1): what runs the chat; null when they picked nothing. */
-export function pickedBefore(raw: unknown): RunsWith | null {
-  const p = (typeof raw === 'object' && raw !== null ? raw : {}) as { runsWith?: unknown; approvals?: unknown };
-  if (p.approvals !== 'default' && p.approvals !== 'strict') return null;
-  return p.runsWith === 'hoody' || p.runsWith === 'claude' || p.runsWith === 'antigravity' ? p.runsWith : null;
-}
-let newChatPick: AccountPref<RunsWith | null> | null = null;
 let defaultRoute: Route | null = null;
 
 /** A product's name, the same in every language; '' is Claude Code's own default model. */
@@ -100,7 +93,7 @@ async function computerSays(ctx: Ctx, at: StartAt): Promise<{ runs: ReturnType<t
 }
 
 /** The models a chat on this computer can run with: those that are ready, then Claude Code's when it is signed in there.
- *  `usual` marks the one New chat would take here: the person's own pick there, else the computer's default, else the free
+ *  `usual` marks the one New chat would take here: the one the person chose last, else the computer's default, else the free
  *  model. Antigravity does not run this agent: it is not offered, and as a pick it counts as none. */
 export async function chatModels(ctx: Ctx, signal: AbortSignal, at: StartAt | null): Promise<readonly ModelChoice[]> {
   if (!ctx.target) return [];
@@ -116,10 +109,8 @@ export async function chatModels(ctx: Ctx, signal: AbortSignal, at: StartAt | nu
   const signedIn = acp?.ok === true && agent.acpRows(acp.body)?.find((r) => r.name === 'claude')?.logged_in === 'logged_in';
   const all = claude.state !== 'ready' || !signedIn ? own
     : [...own, ...[{ id: '', label: '' }, ...claude.models].map((m): ModelChoice => ({ spec: agent.claudeSpec(m.id), label: claudeName(m.label), price: null, ...levels(agent.claudeLevels(claude, m.id)) }))];
-  newChatPick ??= accountPref('hub_ai_new_v1', pickedBefore);
-  const pick = newChatPick.peek().value;
-  const wanted = pick === null || pick === 'antigravity' ? says?.runs ?? null : pick;
-  const usual = wanted === 'claude' && all.length > own.length ? agent.claudeSpec('') : providers.FREE;
+  const last = lastModel(ctx.target.container.id)?.spec;
+  const usual = all.some((m) => m.spec === last) ? last : says?.runs === 'claude' && all.length > own.length ? agent.claudeSpec('') : providers.FREE;
   return all.map((m) => (m.spec === usual ? { ...m, usual: true as const } : m));
 }
 

@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AllowEverythingConfirm, ApprovalMode, allowEverythingOffered, approvalModeOf, useApprovalModeNote, type ApprovalModeProps } from './ApprovalMode';
 import type { ApprovalData } from './useApproval';
+import { interpolate } from '../strings';
 import strings from './ApprovalMode.strings.en.json';
 
 type Ap = NonNullable<ApprovalData['approval']>;
@@ -24,7 +25,7 @@ function Host(p: Partial<ApprovalModeProps> & { data: ApprovalData; setYolo: App
   const onSent = p.onSent ?? (() => undefined);
   return (
     <>
-      <ApprovalMode busy={false} {...p} setAskFor={setAskFor} onSent={onSent} />
+      <ApprovalMode computer="atlas" busy={false} {...p} setAskFor={setAskFor} onSent={onSent} />
       <AllowEverythingConfirm data={p.data} setYolo={p.setYolo} computer="atlas" askFor={askFor} setAskFor={setAskFor} onSent={onSent} {...(p.waiting ? { waiting: true } : {})} {...(p.yoloWhy ? { yoloWhy: p.yoloWhy } : {})} />
     </>
   );
@@ -48,6 +49,12 @@ describe('the state is what the approvals read shows', () => {
     expect(approvalModeOf({ approval: ap({ yolo: null }), phase: 'done' })).toBe('unknown');
     expect(approvalModeOf({ approval: null, phase: 'failed' })).toBe('unknown');
     expect(approvalModeOf({ approval: null, phase: 'loading' })).toBe('reading');
+  });
+  it('in a narrow box it is a sign alone, but Allow everything stands there in words', () => {
+    const { rerender } = render(<Host quiet data={data()} setYolo={() => true} />);
+    expect(chip().textContent).toBe('');
+    rerender(<Host quiet data={data({ approval: ON })} setYolo={() => true} />);
+    expect(chip().textContent).toBe('Allow everything');
   });
   it('the chip says it in plain words, and no string says "yolo"', () => {
     const { rerender } = render(<Host data={data()} setYolo={() => true} />);
@@ -180,7 +187,7 @@ describe('Allow everything asks first', () => {
   it('a set policy shows read-only: every choice says why', () => {
     const d = data({ approval: ap({ mode: 'locked', strict: true }) });
     render(<Host data={d} setYolo={() => true} />);
-    expect(chip().textContent).toBe('Set by this computer');
+    expect(chip().textContent).toBe(interpolate(strings['am.state.locked'], { computer: 'atlas' }));
     const menu = openMenu();
     for (const i of within(menu).getAllByRole('menuitemradio')) expect(i.getAttribute('aria-disabled')).toBe('true');
     // One reason for all three: the menu says it once.

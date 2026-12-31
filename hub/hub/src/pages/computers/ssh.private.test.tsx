@@ -4,9 +4,9 @@
 // The key text below is made up: it is no key.
 import { within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { act, renderPage, screen, userEvent, waitFor } from '@app/testing';
-import { interpolate } from '@kit';
+import { act, renderPage, userEvent, waitFor } from '@app/testing';
 import page from './page';
+import { openKeyWindow } from './ssh.testing';
 import { checkSshKey, secretLike, startsLikePublicKey } from './ssh-logic';
 import strings from './strings.en.json';
 
@@ -53,8 +53,7 @@ const ARMOUR = ['-----BEGIN OPENSSH', 'PRIVATE KEY-----'].join(' ');
 
 async function openDrawer() {
   await renderPage(page, { path: '/computers?sel=borealis.00b2&tab=connect', state: 'failedOps' });
-  await userEvent.click(await screen.findByRole('button', { name: /^(Replace key|Add a key)$/ }, { timeout: 8000 }));
-  const d = await screen.findByRole('dialog', { name: interpolate(strings['sshd.title'], { name: 'borealis' }) });
+  const d = await openKeyWindow('borealis');
   const box = () => within(d).getByRole('textbox', { name: strings['sshd.field'] }) as HTMLTextAreaElement;
   return { d, box };
 }

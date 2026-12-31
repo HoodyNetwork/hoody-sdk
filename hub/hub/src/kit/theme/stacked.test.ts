@@ -7,8 +7,8 @@
 // contain, across components (a component's own layers, the content a caller passes into each of its props) and
 // through helpers and variables. It over-reads on purpose (a washed element that renders a value it cannot trace is
 // taken to hold anything the caller passes; a react-aria portal starts on its own ground). Every wash it finds outside
-// another must be in STACK_OUTER, or in OUTER_NOT_JUDGED below with the bindings that lay it and why; every one inside
-// another in STACK_INNER. A deeper stack (three washes) is judged two layers at a time: each two of its layers are
+// another must be in STACK_OUTER and every one inside another in STACK_INNER, or in READ_HERE below, which reads it in
+// this file, in every look. A deeper stack (three washes) is judged two layers at a time: each two of its layers are
 // in STACK_OUTER x STACK_INNER. Not covered here: the text's contrast over all three layers at once.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
@@ -1502,6 +1502,8 @@ export class StackCensus {
       // a member of the props (`const F = props.Frame`): the tag that member is
       if (init && ts.isPropertyAccessExpression(init) && ts.isIdentifier(init.expression) && !seen.has(tag.text)) return this.tagOf(fi, init as ts.JsxTagNamePropertyAccess, new Set([...seen, tag.text]));
       const b = this.named(fi, tag.text);
+      // a context used as a tag (`<Size value={20}>`) is its provider: it draws no element of its own
+      if (b && this.isContext(b)) return { kind: 'opaque' };
       // a component loaded lazily: the one it loads (unread where the census cannot follow the load); held in a name of
       // the function that draws it (`const Panel = lazyPanel()`) too, where it is a const (a `let` may hold another later)
       const held = init ? this.lazyValue(fi, init) : b ? this.lazyOf(b) : undefined;
@@ -1537,6 +1539,14 @@ export class StackCensus {
       if (p !== null && p !== '*' && !ARG.test(p)) return { kind: 'prop', prop: p };
     }
     return this.unread(fi, tag);
+  }
+  /** Whether a binding is a context React's createContext made. */
+  private isContext(b: Bind): boolean {
+    const { fi, nodes } = this.nodesOf(b);
+    return nodes.length > 0 && nodes.every((n) => {
+      const v = ts.isVariableDeclaration(n) && n.initializer ? plain(n.initializer) : null;
+      return !!v && ts.isCallExpression(v) && ts.isIdentifier(v.expression) && v.expression.text === 'createContext' && this.packageOf(fi, 'createContext')?.spec === 'react';
+    });
   }
   /** Whether a tag's binding holds an element's name: a string, a template, or a choice of those. */
   private stringTag(b: Bind): boolean {
@@ -1623,7 +1633,9 @@ export class StackCensus {
   }
   /** lazyOf for a value written in `from`: a lazy load, or a call that hands back one made once. */
   private lazyValue(from: FileInfo, init: ts.Expression): Bind | null | undefined {
-    const written = plain(init);
+    let written = plain(init);
+    // `load && lazyPanel(load, 'X')`, for a page that may be left out: the panel, where there is one
+    while (ts.isBinaryExpression(written) && written.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken) written = plain(written.right);
     if (!ts.isCallExpression(written)) return undefined;
     const { fi, e: v } = this.madeOnce(from, written) ?? { fi: from, e: written };
     if (!ts.isCallExpression(v)) return undefined;
@@ -1632,7 +1644,23 @@ export class StackCensus {
     // the kit's lazyPanel(() => import('./x'), 'X'): the export X
     const panel = ts.isIdentifier(callee) && (this.named(fi, callee.text) ?? '').endsWith(`${sep}kit${sep}lazyPanel.tsx#lazyPanel`);
     if (!isLazy && !panel) return undefined;
-    const fn = v.arguments[0] ? plain(v.arguments[0]) : undefined;
+    let fn = v.arguments[0] ? plain(v.arguments[0]) : undefined;
+    let at = fi;
+    // a loader held in a name, here or in another file (`lazyPanel(loadBrief, 'Brief')`): the function it holds
+    if (fn && ts.isIdentifier(fn)) {
+      const lb = this.named(fi, fn.text);
+      const { fi: lfi, nodes } = lb ? this.nodesOf(lb) : { fi, nodes: [] };
+      const d = nodes.length === 1 ? nodes[0]! : undefined;
+      fn = d && ts.isVariableDeclaration(d) && d.initializer ? plain(d.initializer) : undefined;
+      at = lfi;
+      // `Object.values(import.meta.glob('../x.tsx'))[0]`, one file named in full: that file, or nothing where it is left out
+      const file = fn ? StackCensus.globOne(fn) : null;
+      if (file !== null) {
+        const k = v.arguments[1] ? plain(v.arguments[1]) : undefined;
+        const to = resolve(dirname(lfi.path), file);
+        return panel && k && ts.isStringLiteralLike(k) && existsSync(to) ? this.exported(to, k.text) : null;
+      }
+    }
     if (!fn || !(ts.isArrowFunction(fn) || ts.isFunctionExpression(fn))) return null;
     let body: ts.Node | undefined = fn.body;
     if (ts.isBlock(body)) {
@@ -1647,6 +1675,18 @@ export class StackCensus {
       if (!k || !ts.isStringLiteralLike(k)) return null;
       name = k.text;
     }
+    // .catch(() => ({ default: Y })): what stands in when the code cannot be loaded. It is a component of its own file,
+    // read from its own root; the one that is loaded is read here
+    if (ts.isCallExpression(e) && ts.isPropertyAccessExpression(e.expression) && e.expression.name.text === 'catch') e = plain(e.expression.expression);
+    // ({ default: (await import('./x')).X }): the export X
+    if (ts.isObjectLiteralExpression(e)) {
+      const def = e.properties.find((p) => ts.isPropertyAssignment(p) && p.name.getText() === 'default');
+      const val = def && ts.isPropertyAssignment(def) ? plain(def.initializer) : undefined;
+      const from = val && ts.isPropertyAccessExpression(val) ? plain(val.expression) : undefined;
+      if (!val || !ts.isPropertyAccessExpression(val) || !from || !ts.isAwaitExpression(from)) return null;
+      name = val.name.text;
+      e = plain(from.expression);
+    }
     // .then((m) => ({ default: m.X })): the export X
     if (ts.isCallExpression(e) && ts.isPropertyAccessExpression(e.expression) && e.expression.name.text === 'then') {
       const cb = e.arguments[0] ? plain(e.arguments[0]) : undefined;
@@ -1658,7 +1698,6 @@ export class StackCensus {
       e = plain(e.expression.expression);
     }
     // a loader function (`loadLauncher()` = `() => import('./launch')`): the import it returns
-    let at = fi;
     for (let i = 0; i < 5 && ts.isCallExpression(e) && e.expression.kind !== ts.SyntaxKind.ImportKeyword; i++) {
       const f = this.calleeOf(at, e.expression, e);
       const rs = f && ts.isFunctionLike(f) ? returnsOf(f as ts.FunctionLikeDeclaration) : [];
@@ -1670,6 +1709,15 @@ export class StackCensus {
     const spec = e.arguments[0];
     const to = spec && ts.isStringLiteralLike(spec) ? resolveSpec(spec.text, at.path) : null;
     return to ? this.exported(to, name) : null;
+  }
+
+  /** The one file `Object.values(import.meta.glob('<file>'))[0]` names, or null where it is no such value or a pattern. */
+  private static globOne(e: ts.Expression): string | null {
+    if (!ts.isElementAccessExpression(e)) return null;
+    const all = plain(e.expression);
+    const glob = ts.isCallExpression(all) && all.expression.getText() === 'Object.values' && all.arguments[0] ? plain(all.arguments[0]) : undefined;
+    const file = glob && ts.isCallExpression(glob) && glob.expression.getText() === 'import.meta.glob' ? glob.arguments[0] : undefined;
+    return file && ts.isStringLiteralLike(file) && !file.text.includes('*') ? file.text : null;
   }
 
   /** Whether a name is a destructured parameter whose default is a string (`as: Tag = 'div'`). */
@@ -2088,12 +2136,38 @@ function returnsOf(f: ts.FunctionLikeDeclaration): readonly ts.Node[] {
 /** The see-through layers content is read on: a hovered, pressed or selected control's wash, a row's mark, a tint
  *  with text on it. A stack is two of these, one inside the other. */
 export const WASH_TOKENS: readonly string[] = [
-  '--hx-hover', '--hx-press', '--hx-selected', '--pop-hover', '--nav-hover', '--hx-app-hover', '--hx-faq-hover', '--hx-tile-fill',
-  '--dt-mark-wash-acc', '--dt-mark-wash-ink', '--hx-ok-t', '--hx-card-rail', '--hx-faq-bar-bg',
+  '--hx-topbar-pick-hover', '--hx-hover', '--hx-press', '--hx-selected', '--pop-hover', '--nav-hover', '--hx-app-hover', '--hx-tile-fill',
+  '--dt-mark-wash-acc', '--dt-mark-wash-ink', '--hx-ok-t', '--hx-card-rail', '--run-ground', '--window-list-bg',
 ];
+/** The washes that are another wash by a second name: wherever they are see-through they are exactly that wash (pinned in
+ *  the test for every look), and elsewhere they are opaque. The census lays them as the wash they are. */
+export const STANDS_FOR: Readonly<Record<string, string>> = {
+  '--menu-hover': '--pop-hover',
+  '--night-pop-hover': '--pop-hover',
+  '--list-pick': '--hx-selected',
+};
 const LINE = 'a hairline, rule, separator or hatch stroke: drawn beside or under the edge, no content on it';
 /** The see-through layers no content is read on, and why. */
 export const EDGE_TOKENS: Readonly<Record<string, string>> = {
+  '--auth-meter-track': 'the empty segments of the password meter, with the level and detail in a separate row',
+  '--hx-feature-seg': 'a divider or an unfinished progress segment, with the words beside it',
+  '--hx-btn-line-hover': LINE,
+  '--hx-btn-off-line': LINE,
+  '--hx-btn-primary-line': LINE,
+  '--hx-notice-line': LINE,
+  '--hx-notice-warn-line': LINE,
+  '--hx-notice-danger-line': LINE,
+  '--hx-verdict-edge': LINE,
+  '--menu-sep': LINE,
+  '--night-pop-sep': LINE,
+  '--pop-line': 'the frame of a menu, a list or a small window: a rim one line wide, what it holds stands on its own ground inside it',
+  '--hx-ledger-head-line': LINE,
+  '--hx-line-strong': LINE,
+  '--hx-panel-line': LINE,
+  '--hx-rule': LINE,
+  '--hx-tog-on-line': 'the selected segment frame, also the CountTiles button frame (see MULTI_LAYER)',
+  '--hx-topbar-btn-line-hover': LINE,
+  '--hx-topbar-split-short': LINE,
   '--col-line': LINE,
   '--hx-line': LINE,
   '--hx-line-2': LINE,
@@ -2116,7 +2190,7 @@ export const EDGE_AS_WASH: Readonly<Record<string, string>> = {
 export function washClasses(lc: LayerClasses): LayerClasses {
   const byKey = new Map<string, ReadonlySet<string>>();
   for (const [k, tokens] of lc.byKey) {
-    const w = [...tokens].filter((t) => WASH_TOKENS.includes(t) || (k in EDGE_AS_WASH && t in EDGE_TOKENS));
+    const w = [...tokens].map((t) => STANDS_FOR[t] ?? t).filter((t) => WASH_TOKENS.includes(t) || (k in EDGE_AS_WASH && t in EDGE_TOKENS));
     if (w.length) byKey.set(k, new Set(w));
   }
   return { byKey, attrs: new Set([...lc.attrs].filter((a) => byKey.has(a))), unnamed: lc.unnamed, painted: lc.painted, bgVars: lc.bgVars, multi: lc.multi };
@@ -2176,8 +2250,9 @@ describe('the stacked-wash judge', () => {
   it("refuses a theme for the muted description of a hovered or pressed suggestion in the selected choice", () => {
     const seeds = { ...HOODY_SEEDS, colours: { light: { ...c.light, muted: '#545151' }, dark: { ...c.dark, ground: '#2d2a2a', raised: '#2d2a2a', muted: '#b2b2b2', ok: '#aaaaaa' } } };
     const got = MODES.flatMap((mode) => madeOf(madeMap(seeds, mode), mode).map((p) => `${mode}: ${p}`));
-    // every other judge passes it: only the stacks refuse it
-    expect(got.filter((p) => !p.includes(': stacked: '))).toEqual([]);
+    // every judge of a plain ground passes it: only the stacks refuse it, and the tints of one colour over the same raised ground
+    // (TINTED_GROUNDS: a person's own message, what is chosen)
+    expect(got.filter((p) => !p.includes(': stacked: ') && !p.includes(': tinted: '))).toEqual([]);
     expect(got).toContain('dark: stacked: --hx-muted on --hx-hover over --hx-selected over --hx-bg: 4.46:1 under 4.50:1');
     expect(got).toContain('dark: stacked: --hx-muted on --hx-press over --hx-selected over --hx-bg: 3.94:1 under 4.50:1');
     // Hoody reads the same stacks at 5.22:1 and 4.60:1
@@ -2186,8 +2261,8 @@ describe('the stacked-wash judge', () => {
   });
 
   it("leaves the sidebar's hover to navProblems: no stack is read over a navigation ground, and the sidebar's ink on its hover is judged on the sidebar's own map", () => {
-    // a sidebar row holds an icon, a label and a count, no washed control: the sidebar's hover is no outer wash here
-    // (the census finds it outside another only through the shell frame: the census test below pins that)
+    // the sidebar's hover is no outer wash of rules.ts: the controls that stand on a hovered row of the menu are read
+    // in this file, on the sidebar's own ground (READ_HERE, menuRowUnder)
     expect(STACK_OUTER).not.toContain('--nav-hover');
     expect(Object.keys(STACK_GROUNDS)).not.toContain('--nav-hover');
     // a sidebar theme (light muted #545151) whose stack, page text on a hovered row inside a hovered
@@ -2366,56 +2441,65 @@ describe('the stacked-wash census', () => {
   it('every see-through layer the stylesheets paint as a ground is a wash content is read on, or an edge named with why', () => {
     const all = layerClasses(SHEETS, LAYERS, HOODY_LIGHT);
     const painted = all.painted;
-    const unnamed = [...painted].filter((t) => !WASH_TOKENS.includes(t) && !(t in EDGE_TOKENS)).sort();
+    const unnamed = [...painted].filter((t) => !WASH_TOKENS.includes(t) && !(t in EDGE_TOKENS) && !(t in STANDS_FOR)).sort();
     expect(unnamed, 'a see-through ground no table names').toEqual([]);
-    const unused = [...WASH_TOKENS, ...Object.keys(EDGE_TOKENS)].filter((t) => !painted.has(t)).sort();
+    const unused = [...WASH_TOKENS, ...Object.keys(EDGE_TOKENS), ...Object.keys(STANDS_FOR)].filter((t) => !painted.has(t)).sort();
     expect(unused, 'a named layer no stylesheet paints').toEqual([]);
     for (const k of Object.keys(EDGE_AS_WASH)) expect(all.byKey.has(k), k).toBe(true);
-    // the only blocks it cannot name an element for are the scroll bar's thumb (an edge)
-    expect(all.unnamed.filter((u) => !/::-webkit-scrollbar-thumb/.test(u))).toEqual([]);
+    // the blocks it cannot name an element for: the scroll bar's thumb (an edge), and those named here
+    expect(all.unnamed.filter((u) => !/::-webkit-scrollbar-thumb/.test(u) && !UNNAMED_BLOCKS.some(([re]) => re.test(u)))).toEqual([]);
+    for (const [re, why] of UNNAMED_BLOCKS) expect(all.unnamed.some((u) => re.test(u)), why).toBe(true);
   });
 
-  it("finds the stack of a suggestion's hover and press inside the selected New Chat choice", () => {
+  it('a wash by a second name is, wherever it is see-through, exactly the wash it stands for', () => {
+    for (const [name, t] of everyMap()) for (const [second, first] of Object.entries(STANDS_FOR)) {
+      if (colour(t, second)[3] < 1) expect(textOf(colour(t, second)), `${name}: ${second}`).toBe(textOf(colour(t, first)));
+    }
+    // planted: a second name that paints a menu's focused row is laid as --pop-hover
+    const css = '.row:hover { background: var(--menu-hover); }\n';
+    expect([...washClasses(layerClasses([{ file: 'zz-planted/P.module.css', css }], LAYERS, HOODY_LIGHT)).byKey.get(P('row'))!]).toEqual(['--pop-hover']);
+  });
+
+  it("finds the stack of a ghost button's hover and press inside a selected table row", () => {
     const { lc, stacks } = hubCensus();
-    const chain = `${'pages/ai/new/NewChat.module.css .choice'}${SEP}${'pages/ai/new/NewChat.module.css .sug'}`;
-    expect(stacks.has(chain), chain).toBe(true);
-    expect(layersOf(lc, chain)).toEqual([['--hx-selected'], ['--hx-hover', '--hx-press']]);
+    const chain = [...stacks].find((c) => c.split(SEP).length === 2 && c.startsWith('kit/data/DataTable.module.css ') && c.includes('kit/data/DataTable.module.css .selected') && c.endsWith(`${SEP}${BUTTON_KEYS}`));
+    expect(chain).toBeDefined();
+    const [row, button] = layersOf(lc, chain!);
+    expect(row).toContain('--hx-selected');
+    expect(button).toEqual(expect.arrayContaining(['--hx-hover', '--hx-press']));
   }, 600000);
+
+  it('the washes rules.ts does not judge read as well inside and outside another as those it does, in every look', () => {
+    expect(readHereUnder()).toEqual([]);
+    // the charcoal sidebar, whose dark ground the menu's words are not made for, is set by nothing (everyMap)
+    expect(StackCensus.sourceFiles().filter((f) => /data-hx-sidebar|hxSidebar/.test(readFileSync(f, 'utf8'))).map(relOf)).toEqual([]);
+    // planted: a hover twice as strong is found, in the menu and on the page
+    const strong = readHereUnder((t) => new Map([...t, ['--nav-hover', 'rgb(128 128 128 / 70%)']]));
+    expect(strong.some((p) => p.includes(' over --nav-hover over the sidebar'))).toBe(true);
+    expect(strong.some((p) => p.includes(' on --nav-hover over --hx-selected over '))).toBe(true);
+    expect(readHereUnder((t) => new Map([...t, ['--run-ground', 'rgb(128 128 128 / 90%)']])).some((p) => p.includes(' over --run-ground over '))).toBe(true);
+    expect(readHereUnder((t) => new Map([...t, ['--window-list-bg', 'rgb(128 128 128 / 90%)']])).some((p) => p.includes(' over --window-list-bg over '))).toBe(true);
+  });
 
   it('every wash found outside another is in STACK_OUTER and every one inside another in STACK_INNER, and no entry is unused', () => {
     const { lc, stacks } = hubCensus();
     const pairs = [...tokenPairs(lc, stacks)];
     const outer = new Set(pairs.map((p) => p.split(' > ')[0]!));
     const inner = new Set(pairs.map((p) => p.split(' > ')[1]!));
-    expect([...outer].sort()).toEqual([...STACK_OUTER, ...Object.keys(OUTER_NOT_JUDGED)].sort());
-    expect([...inner].sort()).toEqual([...STACK_INNER].sort());
+    // every wash found is judged by rules.ts, or read here (READ_HERE); one rules.ts still judges though no stylesheet
+    // paints it any more is named with why (STILL_JUDGED), and leaves that table when it is painted again
+    const judged = (list: readonly string[]) => [...list.filter((t) => !(t in STILL_JUDGED)), ...Object.keys(READ_HERE)];
+    expect([...outer].sort()).toEqual(judged(STACK_OUTER).sort());
+    expect([...inner].filter((t) => !(t in READ_HERE)).sort()).toEqual(STACK_INNER.filter((t) => !(t in STILL_JUDGED)).sort());
+    for (const t of Object.keys(STILL_JUDGED)) expect(layerClasses(SHEETS, LAYERS, HOODY_LIGHT).painted.has(t), t).toBe(false);
     for (const o of STACK_OUTER) expect(STACK_GROUNDS[o]?.length, o).toBeGreaterThan(0);
     expect(Object.keys(STACK_GROUNDS).sort()).toEqual([...STACK_OUTER].sort());
-    // an outer wash left out is found outside another only where its reason says: every such stack is laid by the
-    // bindings named for it
-    for (const [token, [binds]] of Object.entries(OUTER_NOT_JUDGED)) {
-      const laidBy = new Set([...stacks].filter((c) => layersOf(lc, c)[0]!.includes(token)).flatMap((c) => [...hubCensus().census.where.get(c)!].map(relOf)));
-      expect([...laidBy].sort(), token).toEqual([...binds].sort());
-    }
-    // under the menu's hover, whatever the shell frame does not hand in is the one stack a page's tag brings
-    const own = [...stacks].filter((c) => layersOf(lc, c)[0]!.includes('--nav-hover') && [...hubCensus().census.where.get(c)!].some((b) => relOf(b) !== 'app/router.tsx#shellFrame'));
-    expect(own).toEqual([MENU_TAG_STACK]);
   }, 600000);
 
-  it("a page's tag in the menu brings only the remove button it never draws: without the tag no wash is left in a row", () => {
-    const path = join(SRC, 'shell/Sidebar.tsx');
-    const text = readFileSync(path, 'utf8');
-    const { lc } = hubCensus();
-    const under = (source: string) => {
-      const census = new StackCensus(lc, []);
-      census.info(path, source);
-      return [...census.stacks()].filter((c) => layersOf(lc, c)[0]!.includes('--nav-hover'));
-    };
-    // the menu's one Tag, with nothing handed to it: no onRemove, so no button
-    expect(text.match(/<Tag\b[^>]*>/g)).toEqual(['<Tag>']);
-    expect(under(text)).toEqual([MENU_TAG_STACK]);
-    expect(under(text.replace('<Tag>{tag}</Tag>', '{tag}'))).toEqual([]);
-  }, 600000);
+  it("a page's tag in the menu has no remove button", () => {
+    // the menu's one Tag, with nothing handed to it: no onRemove, so no button in the row
+    expect(readFileSync(join(SRC, 'shell/Sidebar.tsx'), 'utf8').match(/<Tag\b[^>]*>/g)).toEqual(['<Tag>']);
+  });
 
   it("the word of a page's tag in the menu reads at 4.5:1 on its row at rest, hovered, pressed, current and focused, in every look", () => {
     const css = readFileSync(join(SRC, 'shell/Sidebar.module.css'), 'utf8');
@@ -2514,24 +2598,31 @@ describe('the stacked-wash census', () => {
     expect(plantedStacks(css, tsx)).toEqual([`[data-p-on]${SEP}${P('item')}`, `${P('box')}${SEP}${BUTTON_KEYS}`]);
   });
 
-  it("finds the FAQ's landing mark (markHere sets data-hub-here from code) over its title bar, and traces every such set", () => {
-    const { stacks, census } = hubCensus();
-    expect(stacks.has(`[data-hub-here]${SEP}kit/layouts/Faq.module.css .title`)).toBe(true);
+  it("finds a settings section's landing mark (markHere sets data-hub-here from code) over the controls in it, and traces every such set", () => {
+    const { lc, stacks, census } = hubCensus();
     const im = census.imperativeKeys();
-    // the mark lands on the FAQ (its section's ref), a FAQ question (id={anchorId(…)}) and a settings section
-    // ([data-section], found by a query), through markHere's callers
-    expect([...im.refs.keys()].map((k) => k.replace(`${SRC}/`, ''))).toEqual(['kit/layouts/Faq.tsx#Faq|section']);
-    expect([...im.ids.keys()].sort()).toEqual(['f:anchorId', 'p:guide-', 't:subscriptions', 't:usage', 't:wallet']);
-    // the FAQ question carries the mark on its own element, over its hovered rows
-    expect([...stacks].some((c) => c.includes(`[data-hub-here] + kit/layouts/Faq.module.css .item${SEP}kit/forms/fields.module.css .checkbox`))).toBe(true);
-    // and a part of a settings card, landed on by its own place ([data-hub-section="sub"], found by a query too)
-    expect([...im.attrs.keys()].sort()).toEqual(['data-hub-section', 'data-section']);
-    // a settings section found by that query carries the mark on its own element: the FAQ's section, marked itself
-    // (its ref), inside the settings page's FAQ section (data-section={FAQ_SECTION}), over the FAQ's title bar
-    const viaQuery = `[data-hub-here]${SEP}[data-hub-here]${SEP}kit/layouts/Faq.module.css .title`;
-    expect(stacks.has(viaQuery), viaQuery).toBe(true);
-    expect([...census.where.get(viaQuery)!].map(relOf)).toContain('kit/layouts/Layouts.tsx#SettingsPage');
+    // the mark has one caller (scrollSettingsSection), which hands it what its own callers found: a settings section
+    // ([data-section]), a part of one, landed on by its own place ([data-hub-section="sub"]), the page's body, and
+    // Billing's parts by their ids. The FAQ is a window of its own now (Faq.tsx): no mark lands on it
+    expect(StackCensus.sourceFiles().filter((f) => /\bmarkHere\(/.test(readFileSync(f, 'utf8'))).map(relOf)).toEqual(['kit/layouts/Layouts.tsx', 'kit/layouts/hereMark.ts']);
+    expect([...im.refs.keys()].map((k) => k.replace(`${SRC}/`, ''))).toEqual([]);
+    expect([...im.ids.keys()].sort()).toEqual(['t:subscriptions', 't:usage', 't:wallet']);
+    expect([...im.attrs.keys()].sort()).toEqual(['data-hub-section', 'data-page-body', 'data-section']);
+    // a settings section found by that query carries the mark on its own element, over a button and a check box in it
+    for (const inner of [BUTTON_KEYS, 'kit/forms/fields.module.css .checkbox']) {
+      const viaQuery = `[data-hub-here]${SEP}${inner}`;
+      expect(stacks.has(viaQuery), viaQuery).toBe(true);
+    }
+    expect([...census.where.get(`[data-hub-here]${SEP}${BUTTON_KEYS}`)!].map(relOf)).toContain('kit/layouts/Layouts.tsx#SettingsPage');
     expect([...im.untraced].filter((u) => !IMPERATIVE_UNTRACED.some(([re]) => re.test(u))).sort()).toEqual([]);
+    for (const [re, why] of IMPERATIVE_UNTRACED) expect([...im.untraced].some((u) => re.test(u)), why).toBe(true);
+    // the marks set through a name (IMPERATIVE_UNTRACED): their callers are these, and none names a layer
+    expect(StackCensus.sourceFiles().filter((f) => /\bfrom '[^']*\/(?:tells|openMarks)'/.test(readFileSync(f, 'utf8'))).map(relOf)).toEqual(MARK_CALLERS);
+    for (const f of MARK_CALLERS) for (const a of lc.attrs) expect(readFileSync(join(SRC, f), 'utf8'), `${f} ${a}`).not.toContain(`'${a.slice(1, -1)}'`);
+    expect(readFileSync(join(SRC, 'shell/bar/give.ts'), 'utf8')).toContain("const STEP = ['give', 'giveAi', 'names'] as const;");
+    // a landing (smooth false) never marks
+    expect(readFileSync(join(SRC, 'kit/layouts/Layouts.tsx'), 'utf8')).toMatch(/if \(smooth\) \{\n\s+if \([^\n]+\) markHere\(el\);/);
+    expect(readFileSync(join(SRC, 'pages/account/parts/AccountTabs.tsx'), 'utf8')).toContain('const land = () => scrollSettingsSection(target, false);');
     // the AI page's reason (IMPERATIVE_UNTRACED) holds for the function as it is: a card, else a part of one (`inner` is
     // for focus and marks nothing). Changed? Read the reason again before you change it here.
     const sf = ts.createSourceFile('sectionEl.ts', readFileSync(join(SRC, 'pages/ai/parts/sectionEl.ts'), 'utf8'), ts.ScriptTarget.Latest, true);
@@ -2552,13 +2643,18 @@ describe('the stacked-wash census', () => {
     expect([...census.unreadUnder].filter((u) => !UNTRACED_TAGS.some(([re]) => re.test(u))).sort()).toEqual([]);
     // the page template's boundary draws what it is handed and nothing of its own
     expect(readFileSync(join(SRC, 'kit/layouts/composed/Composed.tsx'), 'utf8')).toContain('return this.state.failed ? this.props.fallback() : this.props.children;');
-    // the Bots tile view's reason: every wash but the navigation's and the app switcher's is an inner wash, and those
-    // two are painted by the shell's navigation and the dev toolbar only
+    for (const [re, why] of UNTRACED_TAGS) if (!KEPT_TAGS.test(re.source)) expect([...census.unreadUnder].some((u) => re.test(u)), why).toBe(true);
+    // What is read from its own root (OWN_ROOT) cannot draw the shell's top bar or the dev toolbar: every other wash is
+    // read under each outer one, by rules.ts or here.
     const { lc } = hubCensus();
-    const outside = WASH_TOKENS.filter((w) => !(STACK_INNER as readonly string[]).includes(w)).sort();
-    expect(outside).toEqual(['--hx-app-hover', '--nav-hover']);
-    const painters = [...lc.byKey].filter(([, ts_]) => outside.some((w) => ts_.has(w))).map(([k]) => k.slice(0, k.indexOf(' ')));
-    expect([...new Set(painters)].filter((f) => !/^(?:shell\/(?:Sidebar|BottomNav)|app\/DevToolbar)\.module\.css$/.test(f))).toEqual([]);
+    const outside = WASH_TOKENS.filter((w) => !(STACK_INNER as readonly string[]).includes(w) && !(w in READ_HERE)).sort();
+    expect(outside).toEqual(['--hx-app-hover', '--hx-topbar-pick-hover']);
+    const pick = '--hx-topbar-pick-hover';
+    expect([...lc.byKey].filter(([, ts_]) => ts_.has(pick)).map(([k]) => k).sort()).toEqual([
+      'shell/Switchers.module.css .trigger', 'shell/TopBar.module.css .fullAI',
+    ]);
+    const painters = [...lc.byKey].filter(([, ts_]) => outside.some((w) => w !== pick && ts_.has(w))).map(([k]) => k.slice(0, k.indexOf(' ')));
+    expect([...new Set(painters)].filter((f) => !/^app\/DevToolbar\.module\.css$/.test(f))).toEqual([]);
     // a planted one under a wash is caught; a component handed in as a prop is read where it is handed in
     const css = '.box { background: var(--hx-selected); }\n.item:hover { background: var(--hx-hover); }\n';
     const tsx = `${PLANT_IMPORTS}import type { ComponentType } from 'react';\ndeclare const held: { Inner: ComponentType };\nfunction Item() { return <span className={s.item}>i</span>; }\nfunction Wrap({ Inner }: { Inner: ComponentType }) { return <div className={s.box}><Inner /></div>; }\nexport function P() { return <><div className={s.box}><held.Inner /></div><Wrap Inner={Item} /></>; }\n`;
@@ -2567,10 +2663,18 @@ describe('the stacked-wash census', () => {
     expect([...c.found].filter((x) => x.includes('zz-planted/'))).toEqual([`${P('box')}${SEP}${P('item')}`]);
   }, 600000);
 
-  it('no code names a wash in a string (an inline style, a style property set from code), but the token tables', () => {
+  it('only token tables and the CutFrame specimen name a layer in a string', () => {
     const { census } = hubCensus();
     const named = (u: string) => Object.keys(WASH_IN_CODE).some((f) => u.startsWith(`${f}:`));
-    expect(census.tokenStrings([...WASH_TOKENS, ...Object.keys(EDGE_TOKENS)]).filter((u) => !named(u))).toEqual([]);
+    // The gallery prints the default edge and the edge of a state as monospace facts. Pin the two strings to those rows.
+    const gallery = 'kit/gallery/drafty.tsx';
+    const rows = readFileSync(join(SRC, gallery), 'utf8').split('\n').map((s) => s.trim());
+    const facts = [['hook.default', '--hx-panel-line'], ['hook.state', '--hx-verdict-edge']].map(([label, token]) => {
+      const line = rows.indexOf(`{ label: t('${label}'), value: 'var(${token})', mono: true },`);
+      expect(line, label).toBeGreaterThanOrEqual(0);
+      return `${gallery}:${line + 1} ${token}`;
+    });
+    expect(census.tokenStrings([...WASH_TOKENS, ...Object.keys(EDGE_TOKENS), ...Object.keys(STANDS_FOR)]).filter((u) => !named(u)).sort()).toEqual(facts.sort());
     // a planted inline style is caught, in a .tsx and in a .js file; the census reads the Hub's JavaScript too
     const c = plantedCensus('', `export function P() { return <div style={{ background: 'var(--nav-hover)' }}>x</div>; }\n`);
     expect(c.tokenStrings([...WASH_TOKENS])).toEqual(['zz-planted/P.tsx:1 --nav-hover']);
@@ -2690,9 +2794,15 @@ describe('the stacked-wash census', () => {
     expect(lengths.filter(([k, v]) => !/^\d+(?:\.\d+)?px$/.test(v) || washes.includes(k))).toEqual([]);
     expect(readFileSync(join(SRC, 'shell/frame.ts'), 'utf8')).toContain('return f === FULL_FRAME ? {} : frameCss(f, viewportWidth);');
     expect(readFileSync(join(SRC, 'shell/controller.ts'), 'utf8')).toContain('const props = rootFrameProps(frame, viewportWidth);\n  const key = JSON.stringify(props);');
-    expect(census.portalCalls()).toEqual(Object.keys(PORTAL_TARGETS).sort());
+    // the search frame's reason: the place it is handed is read here alone, and is three lengths in px
+    expect(readFileSync(join(SRC, 'shell/bar/fieldPlace.ts'), 'utf8')).toContain("return r && { '--bar-x': `${r.left}px`, '--bar-y': `${r.top}px`, '--bar-w': `${r.width}px` };");
+    const frame = readFileSync(join(SRC, 'shell/bar/find/FindFrame.tsx'), 'utf8');
+    expect(frame).toContain('const at = readFieldPlace();');
+    expect([...frame.matchAll(/setPlace\((.*?)\);/g)].map((m) => m[1])).toEqual(['at', 'readFieldPlace()']);
+    // one entry for a target a file uses twice (NoteList.tsx place)
+    expect([...new Set(census.portalCalls())].sort()).toEqual(Object.keys(PORTAL_TARGETS).sort());
     // the elements the portals land in paint no wash themselves
-    for (const k of ['shell/AppShell.module.css .switchLine', 'pages/ai/agents/agents.module.css .footer', 'pages/board/parts/board.module.css .portalNode', 'pages/bots/parts/pane.module.css .feedMenu', 'kit/theme/designer/Panel.module.css .bar']) {
+    for (const k of ['shell/AppShell.module.css .switchLine', 'pages/ai/agents/agents.module.css .footer', 'pages/board/parts/board.module.css .portalNode', 'pages/bots/parts/pane.module.css .feedMenu', 'pages/files/places/places.module.css .headSlot', 'kit/theme/designer/Panel.module.css .bar']) {
       const [file, cls] = k.split(' ') as [string, string];
       expect(readFileSync(join(SRC, file), 'utf8'), k).toContain(`\n${cls} {`);
       expect(lc.byKey.has(k), k).toBe(false);
@@ -2735,32 +2845,112 @@ describe('the stacked-wash census', () => {
     const text = readFileSync(join(SRC, 'ask/AskPanel.tsx'), 'utf8');
     expect(text.match(/\bconst H = termHead;/g)).toHaveLength(1);
     expect([...new Set([...text.matchAll(/<H\.(\w+)/g)].map((m) => m[1]))].sort()).toEqual([...TERM_HEAD_TAGS].sort());
-    expect(UNTRACED_TAGS[0]![0].test('?ask/AskPanel.tsx:1 <H.Widget>')).toBe(false);
-    expect(UNTRACED_TAGS[0]![0].test('?ask/AskPanel.tsx:1 <H.HeadRow>')).toBe(true);
+    const named = (tag: string) => UNTRACED_TAGS.some(([re]) => re.test(`?ask/AskPanel.tsx:1 <${tag}>`));
+    expect(named('H.Widget')).toBe(false);
+    expect(named('H.HeadRow')).toBe(true);
   });
 });
 
-/** The washes found outside another that no stack judge reads as an outer layer: the bindings that lay every such
- *  stack, and why. */
-const OUTER_NOT_JUDGED: Readonly<Record<string, readonly [readonly string[], string]>> = {
-  '--nav-hover': [
-    [
-      'app/router.tsx#shellFrame',
-      'shell/AppShell.tsx#AppShell',
-      'shell/AppShell.tsx#ShellFrame',
-      'shell/Sidebar.tsx#NavItem',
-      'shell/Sidebar.tsx#ServerItem',
-      'shell/Sidebar.tsx#Sidebar',
-      'shell/Sidebar.tsx#item',
-      'shell/Sidebar.tsx#link',
-      'shell/Sidebar.tsx#panelItem',
-      'shell/regions.tsx#SideRegion',
-    ],
-    "the sidebar's and the bottom bar's hover, found outside another in two ways, both an over-read. Through the shell frame, which hands the routed page and the dock into AppShell, whose content the census lays under the navigation's rows too. And through a page's tag in its row (NavItem's nav.tag, and all that draw NavItem): the kit's Tag can carry a remove button, whose hover, press and selected washes the census lays under the row, and the menu's tag never has one (MENU_TAG_STACK, pinned in the census test). A navigation row holds an icon, a label, a tag and a count, no washed control; its ink on the hover is navProblems' (4.5:1, the sidebar on its own map), and the tag's word is measured on every ground of its row (menuTagUnder)",
-  ],
+/** Every map a person's page can have: each look, mode and highlight, and Hoody's seeds made into a theme. The charcoal
+ *  sidebar is left out: its palette is in tokens.css, but nothing sets data-hx-sidebar (pinned in the test). */
+function everyMap(): [string, ReadonlyMap<string, string>][] {
+  const maps: [string, ReadonlyMap<string, string>][] = [];
+  for (const mode of MODES) {
+    for (const look of LOOK_NAMES) for (const hl of ['', ...HIGHLIGHTS]) maps.push([`${look}${hl && ` ${hl}`} ${mode}`, tokenMap(look, mode, hl)]);
+    maps.push([`made ${mode}`, new Map([...tokenMap(DEFAULT, mode), ...derive(HOODY_SEEDS, mode)])]);
+  }
+  return maps;
+}
+/** The washes rules.ts does not judge in a stack: read here instead (readHereUnder), in every look. `grounds`: what each is
+ *  laid on. `as`: the washes it must read as well as wherever it reads under 4.5:1, or null for the ground alone (none: it
+ *  is read by a function of its own). `inside`: it is also laid inside every wash of STACK_OUTER. */
+const READ_HERE: Readonly<Record<string, { readonly grounds: readonly string[]; readonly as: readonly (string | null)[]; readonly inside: boolean; readonly why: string }>> = {
+  '--nav-hover': {
+    grounds: PRESS_GROUNDS,
+    as: ['--hx-hover', '--hx-press'],
+    inside: true,
+    why: "the menu's hover, which some rows of a page take too (var(--nav-hover, var(--hx-hover))): there it must read as a page's own hover or press does. In the menu it is read on the menu's own grounds (menuRowUnder)",
+  },
+  '--run-ground': {
+    grounds: [],
+    as: [],
+    inside: false,
+    why: "the quiet ground of an app that runs, painted over the tile's own opaque card (shelf.module.css .tile::after), so what the tile stands in never shows through: read with what the tile holds (runningAppUnder)",
+  },
+  '--window-list-bg': {
+    grounds: [...PRESS_GROUNDS, '--pop-bg'],
+    as: ['--hx-table-head-bg', null],
+    inside: false,
+    why: "the ground of a window's list of sections (PanelSections.module.css .rail), on the window's own ground: at night the table head's colour at 50 percent, so between that and the window",
+  },
 };
-/** The one stack a page's tag brings under a menu row's hover: the remove button of the kit's Tag, never drawn there. */
-const MENU_TAG_STACK = `shell/Sidebar.module.css .item${SEP}${BUTTON_KEYS}`;
+/** The washes rules.ts still judges in every stack though no stylesheet paints them now. Judging more than is drawn only
+ *  makes a made theme's check stricter; they leave rules.ts with their tokens. */
+const STILL_JUDGED: Readonly<Record<string, string>> = {
+  '--hx-faq-bar-bg': "the bar over the FAQ's title: the FAQ is a window of its own now (Faq.tsx), with no such bar",
+  '--hx-faq-hover': "a hovered question of the FAQ: a row of that window now, without a wash of its own",
+};
+/** The controls of a menu row that stand on it while it is hovered draw a sign only (the pin, the three dots, the arrow:
+ *  AreasRow.tsx, beside the row's link, never in it), so they are held to a sign's 3:1; the row's words to 4.5:1. */
+const ROW_WORDS = ['--hx-ink', '--hx-muted', '--hx-link', '--hx-warn-text', '--hx-danger-text'] as const;
+function menuRowUnder(name: string, t: ReadonlyMap<string, string>): string[] {
+  const bad: string[] = [];
+  const read = (floor: number, ink: string, washes: readonly string[], g: 'sidebar' | 'computer') => {
+    const at = washes.reduce<RGBA>((a, w) => over(colour(t, w), a), navGround(t, g));
+    const r = ratio(over(colour(t, ink), at), at);
+    if (r < floor) bad.push(`${name}: ${ink} on ${[...washes].reverse().map((w) => `${w} over `).join('')}the ${g}: ${r.toFixed(2)}:1`);
+  };
+  for (const g of ['sidebar', 'computer'] as const)
+    for (const ink of ROW_WORDS) {
+      read(4.5, ink, [], g);
+      read(4.5, ink, ['--nav-hover'], g);
+      for (const w of ['--nav-hover', '--hx-hover', '--hx-press', '--hx-selected']) read(ink === '--hx-ink' ? 4.5 : 3, ink, ['--nav-hover', w], g);
+    }
+  return bad;
+}
+/** What an app's tile holds while it runs (TileFrame.tsx): its name and the word of its state, 4.5:1 at rest and hovered; and
+ *  the three dots of its menu, a ghost button with a sign only, 3:1. Its other buttons have a plate of their own. */
+function runningAppUnder(name: string, t: ReadonlyMap<string, string>): string[] {
+  const bad: string[] = [];
+  const read = (floor: number, ink: string, washes: readonly string[]) => {
+    const at = ['--run-ground', ...washes].reduce<RGBA>((a, w) => over(colour(t, w), a), colour(t, '--hx-card'));
+    const r = ratio(over(colour(t, ink), at), at);
+    if (r < floor) bad.push(`${name}: ${ink} on ${[...washes].reverse().map((w) => `${w} over `).join('')}--run-ground over --hx-card: ${r.toFixed(2)}:1`);
+  };
+  for (const ink of ['--hx-title', '--run-word']) for (const washes of [[], ['--hx-hover']]) read(4.5, ink, washes);
+  for (const ink of ['--hx-btn-icon', '--hx-muted', '--hx-ink']) for (const w of ['--hx-hover', '--hx-press', '--hx-selected']) read(3, ink, ['--hx-hover', w]);
+  return bad;
+}
+/** Every reading of a READ_HERE wash that falls short, as `<look>: <ink> on <inner> over <outer> over <ground>: …`. */
+function readHereUnder(change: (t: ReadonlyMap<string, string>) => ReadonlyMap<string, string> = (t) => t): string[] {
+  const bad: string[] = [];
+  for (const [name, own] of everyMap()) {
+    const t = change(own);
+    bad.push(...menuRowUnder(name, t), ...runningAppUnder(name, t));
+    const read = (ink: string, layers: readonly (string | null)[], g: string) => {
+      const at = layers.reduce<RGBA>((a, l) => (l === null ? a : over(colour(t, l), a)), colour(t, g));
+      return ratio(over(colour(t, ink), at), at);
+    };
+    for (const [token, { grounds, as, inside }] of Object.entries(READ_HERE)) {
+      if (as.length === 0) continue;
+      const judge = (ink: string, stack: (x: string | null) => readonly (string | null)[], g: string) => {
+        const r = read(ink, stack(token), g);
+        if (r >= 4.5) return;
+        const like = Math.min(...as.map((x) => read(ink, stack(x), g)));
+        if (r < like - 0.005) bad.push(`${name}: ${ink} on ${[...stack(token)].reverse().join(' over ')} over ${g}: ${r.toFixed(2)}:1 under ${Math.min(like, 4.5).toFixed(2)}:1`);
+      };
+      if (inside) for (const outer of STACK_OUTER) for (const g of STACK_GROUNDS[outer]!) for (const ink of PRESS_INKS) judge(ink, (x) => [outer, x], g);
+      for (const g of grounds) for (const inner of [...STACK_INNER, ...Object.keys(READ_HERE)]) for (const ink of PRESS_INKS) judge(ink, (x) => [x, inner], g);
+    }
+  }
+  return bad;
+}
+/** The blocks whose element the census cannot name, and why no text is read on two washes there. */
+const UNNAMED_BLOCKS: readonly (readonly [RegExp, string])[] = [
+  [/^kit\/night\.css \| :root:not\(\[data-hx-look="studio"\]\)$/, 'the names of the dark colours for a look that has none of its own (--night-…: var(…)): it hands on names and paints nothing'],
+  [/^kit\/pro\/pro\.css \| .*> header::after$/, "the shade behind a card's title (--pro-title), a layer of its own under the title's words, as at an element the census can name ([data-card-title])"],
+  [/^kit\/skins\.css \| :root\[data-hx-skin="tonal"\] .*\[data-hovered\] > span:first-child$/, "Tonal's round plate behind the sign of a hovered area of the menu: it holds a picture, no text"],
+];
 
 /** What the last top-level rule naming `selector` says of `prop`, or null. */
 const saidOf = (root: Container, selector: string, prop: string): string | null => {
@@ -2813,14 +3003,34 @@ function menuTagReadings(css: string): { where: string; ratio: number }[] {
 const menuTagUnder = (css: string): string[] => menuTagReadings(css).filter((r) => r.ratio < 4.5).map((r) => `${r.where}: ${r.ratio.toFixed(2)}:1`);
 /** The dock head's parts AskPanel draws (H = termHead). */
 const TERM_HEAD_TAGS = ['HeadRow', 'HeadText', 'CountWrap', 'HeadEnd'] as const;
+/** Why a component that comes at run time hides no stack: the census reads it from its own root, with every stack inside it; and
+ *  whatever wash it lays on what it stands in is read under every outer wash (STACK_INNER by rules.ts, READ_HERE here; the
+ *  two washes left out belong to the top bar and the dev toolbar: pinned in the test). */
+const OWN_ROOT = 'read from its own root; every wash it can draw is read under each outer wash (pinned in the test)';
+/** The entries of UNTRACED_TAGS that may be found under no wash at this moment. */
+const KEPT_TAGS = /AskPanel|Composed|view\\\.Component|w\\\.Component|Faq/;
 /** The JSX tags the census reads no binding for, and why that hides no wash. */
 const UNTRACED_TAGS: readonly (readonly [RegExp, string])[] = [
+  [/\?kit\/layouts\/Answer\.tsx:\d+ <b\.kind>$/, "an answer's list: 'ul' or 'ol' (answerBlocks), an element"],
+  [/\?pages\/support\/parts\/Answers\.tsx:\d+ <b\.kind>$/, "an answer's list: 'ul' or 'ol' (answerBlocks), an element"],
+  [/\?pages\/domains\/addresses\/Fields\.tsx:\d+ <(?:Https|Line)>$/, "a 'div' on the web or for a pair, else a Fragment: an element or nothing, what it holds is read there"],
+  [/\?kit\/chat\/AtBox\.tsx:\d+ <Large>$/, `the message box with every tool, once its code is there (kit/chat MessageBoxPart): ${OWN_ROOT}`],
+  [/\?pages\/bots\/parts\/AppHandle\.tsx:\d+ <Handle>$/, `the link to an app's name, plain or with Copy (AppHandle, AppHandleCopy, both of this file): ${OWN_ROOT}`],
+  [/\?pages\/programs\/runwin\/docker\/DockerParts\.tsx:\d+ <parts\.RunTiles>$/, `the tiles to pick from, handed in by the page (launch/run/parts.tsx RunTiles): ${OWN_ROOT}`],
+  [/\?pages\/bots\/parts\/BotPane\.tsx:\d+ <early\.Layer>$/, `the head of a talk that is opening (shell/arriving/TalkWait.tsx), a portal on the page's body: ${OWN_ROOT}`],
+  [/\?pages\/ai\/parts\/Conversation\.tsx:\d+ <head\.Layer>$/, `the same head on the way into a chat (TalkWait.tsx), a portal on the page's body: ${OWN_ROOT}`],
+  [/\?pages\/billing\/frame\.tsx:\d+ <offer\.(?:ServersPage|PlansSection)>$/, `the plans, handed to Billing's frame by the page (lineup/ServersPage.tsx, the terminal's PlansSection): ${OWN_ROOT}`],
+  [/\?shell\/AreasPlaces\.tsx:\d+ <(?:Rows|BrowserRows)>$/, `the rows a page hands to the menu's area, drawn as the menu's own Row, Part and Quiet (AreasRow.tsx), each ${OWN_ROOT}`],
+  [/\?shell\/AreasWeb\.tsx:\d+ <(?:Read|Addresses)>$/, `the menu's web addresses, from the page's own list, loaded when the area opens: ${OWN_ROOT}`],
+  [/\?shell\/ChatsMenuSlot\.tsx:\d+ <Loaded>$/, `the AI page's list of chats in the menu (pages/ai/menu.tsx), loaded when the area opens: ${OWN_ROOT}`],
+  [/\?shell\/bar\/(?:glance|money)\.tsx:\d+ <Read>$/, "a page's own read for the top bar: it draws what it is handed (children) and no element of its own"],
+  [/\?shell\/bar\/find\/(?:Things|Addresses)\.tsx:\d+ <Read(?:Holders)?>$/, "a page's own finder for the search: it hands on what it found and draws nothing (null)"],
   [new RegExp(`\\?ask/AskPanel\\.tsx:\\d+ <H\\.(?:${TERM_HEAD_TAGS.join('|')})>$`), "the terminal's dock head (H = termHead): null on the web (ask/dockHead.tsx), drawn only by dockHead.term.tsx, which the census leaves out"],
   [/\?kit\/layouts\/Faq\.tsx:\d+ <b\.kind>$/, "a FAQ answer's list (const List = b.kind): 'ul' or 'ol' (Faq.tsx AnswerBlock), an element"],
   [/\?kit\/layouts\/composed\/Composed\.tsx:\d+ <ComposedBoundary>$/, "a page template's error boundary (a class made on first use): it draws its children or its fallback, both handed to it as JSX and read there, and no element of its own (its render pinned in the test)"],
   [
     /\?pages\/board\/parts\/Tile\.tsx:\d+ <view\.Component>$/,
-    "the Bots page's tile view (const View = view.Component, contributed at run time: pages/bots/tile.tsx), read from its own root; every wash it can draw is in STACK_INNER, so the judge reads it under each outer wash (the two STACK_INNER leaves out are painted by the shell's navigation and the dev toolbar only: pinned in the test)",
+    "the Bots page's tile view (const View = view.Component, contributed at run time: pages/bots/tile.tsx), read from its own root; every wash it can draw is in STACK_INNER, so the judge reads it under each outer wash (the washes STACK_INNER leaves out belong to the shell's navigation, top bar and dev toolbar: pinned in the test)",
   ],
   [
     /\?pages\/home\/parts\/contributions\.tsx:\d+ <w\.Component>$/,
@@ -2830,6 +3040,7 @@ const UNTRACED_TAGS: readonly (readonly [RegExp, string])[] = [
 /** Every react-dom portal, by file and target, and what the target sits on. */
 const PORTAL_TARGETS: Readonly<Record<string, string>> = {
   'kit/data/drag.tsx document.body': "a drag's drop hint, on the page's body: its own plate",
+  'kit/drop/ChatDrop.tsx document.body': "what a drop of files does in a chat, on the page's body: its own plate (ChatDrop.module.css .layer, 97% of the card)",
   'kit/layouts/PageHeader.tsx document.body': "the phone's floating action button, on the page's body",
   'kit/layouts/anatomy/ReasonButton.tsx document.body': "a disabled button's reason tip, on the page's body: its own plate",
   'kit/lazyPanel.waits.tsx document.body': "the Loading line of a panel whose code comes late, on the page's body: its own plate (lazyPanel.waits.module.css .waits, on the opaque --pop-bg)",
@@ -2838,6 +3049,24 @@ const PORTAL_TARGETS: Readonly<Record<string, string>> = {
   'pages/board/broadcast/Broadcast.tsx overlay ?? document.body': "the broadcast's away bar: an open sheet's or dialog's root (useOverlayRoot), else the body; its own bar",
   'pages/board/parts/BoardView.tsx castNode': "the broadcast, into its own span (board.module.css .portalNode) that the board's header end slot holds (castSlot)",
   'pages/feed/parts/Run.tsx menuAt': "the Feed's own menu beside a Bot's chat, into the span that holds its place in the side panel's head (pages/bots pane.module.css .feedMenu)",
+  'pages/files/view.tsx headSlot': "the buttons of the only folder shown, into the span beside its name in the page's header (places.module.css .headSlot)",
+  'pages/files/view.tsx headMain': "the button that adds files, into the place for the main action in the page's header: on the page",
+  'pages/files/Preview.tsx side.slot': "a file's preview, into the panel beside the folder (PlacesPage's Desk): on the panel's own ground",
+  'pages/files/places/FolderPanel.tsx side.slot': "what can be done with the folder, into the same panel beside it",
+  'pages/files/menu.tsx document.body': "the windows a folder's menu opens, on the page's body: each its own window",
+  'kit/layouts/AreaList.tsx host': "an area's list, into a box of its own (made in the file) in the menu's place for it: beside the menu's rows, not in one",
+  'kit/layouts/Faq.tsx slot': "the page's \"?\", into the page's header: on the page",
+  'kit/layouts/ListDetailPage.tsx slot': "the way back to the list, into the detail's header",
+  'kit/layouts/headSlot.tsx host': "a page's tabs or tools, into a box of its own that stands in the page's header ([data-head-slot]) or where the page draws it",
+  'kit/overlays/Menu.tsx document.body': "a menu's help bubble, on the page's body: its own plate",
+  'pages/mail/parts/SectionStrip.tsx host': "the choice of a mail section, into a box of its own that the page's list puts at its head",
+  'pages/notes/parts/NoteList.tsx place': "the list of notes and its button, into the menu's empty places for them: beside the menu's rows, not in one",
+  'pages/onboarding/door/Door.tsx root': "the sign-in pages, on the page's body: a page of its own",
+  'pages/scripts/parts/Into.tsx place': "a test's answer, into its place beside the test (Bench's answerAt)",
+  'shell/AreasNew.tsx menu.slots.row': "an area's row of kinds, into the row under the menu's title (keptPanels.tsx)",
+  'shell/AreasNew.tsx menu.slots.tools': "an area's search and what can be made there, beside the menu's title (keptPanels.tsx)",
+  'shell/arriving/TalkWait.tsx document.body': "the head of a talk that is still opening, on the page's body: it fills the screen with its own ground",
+  'shell/bar/find/FindFrame.tsx document.body': "the search window's frame before its contents, on the page's body: its own window (frame.module.css .window, on the opaque --hx-raised)",
   'shell/AppShell.tsx hintRow': "a bot's hint, into the shell's switch line (AppShell.module.css .switchLine)",
   'pages/ai/agents/Tools.tsx footerEl': "an agent's tools bar, into the agents page's footer (agents.module.css .footer)",
   'pages/ai/settings/rules/Features.tsx slot': 'an unknown outcome banner, into a bare div after the feature rows (data-features-pending): no wash on it',
@@ -2847,7 +3076,7 @@ const COMPUTER_COLOUR = "a computer's own colour (computerColor: a hex or nothin
 const INLINE_STYLES: readonly (readonly [RegExp, string])[] = [
   [/^kit\/controls\/Tabs\.tsx:\d+ --computer: band$/, COMPUTER_COLOUR],
   [/^kit\/layouts\/ListDetailPage\.tsx:\d+ --computer: band$/, COMPUTER_COLOUR],
-  [/^kit\/data\/ComputerMark\.tsx:\d+ --computer: c$/, COMPUTER_COLOUR],
+  [/^kit\/data\/Computer(?:Mark|Sign)\.tsx:\d+ --computer: c$/, COMPUTER_COLOUR],
   [/^pages\/board\/parts\/Tile\.tsx:\d+ --board-computer: c$/, COMPUTER_COLOUR],
   [/^kit\/pickers\/ComputerPicker\.tsx:\d+ backgroundColor: c$/, "a project's colour square (ColourSquare: a hex through computerColor, or a kit realm variable `var(--hx-r-…)`): no text on it"],
   [/^pages\/computers\/parts\/RealmDot\.tsx:\d+ style STYLES\.get\(c\)$/, 'a realm dot: `--realm: var(--hx-r-<colour>)`, one cached style per realm colour (styleOf): no text on it'],
@@ -2859,19 +3088,47 @@ const INLINE_STYLES: readonly (readonly [RegExp, string])[] = [
   [/^kit\/states\/Toast\.tsx:\d+ setProperty\(name\)$/, "the toast tray's lengths (px, through setVar): not a colour"],
   [/^pages\/bots\/parts\/ActivityTab\.tsx:\d+ style panel\.style$/, "the width of the panel beside a Bot's conversation (usePanelWidth: `--panel-w`, a number of px): a length, not a colour"],
   [/^pages\/feed\/parts\/Sheet\.tsx:\d+ --(?:table|sheet-cut): look\.\w+$/, 'the table a sheet of paper lies on, and the shade where its frame cuts it: two fixed colours (paper.json), the same in every theme, with no text of the Hub on them'],
+  [/^kit\/data\/FilterFace\.tsx:\d+ background: computerColor\(/, COMPUTER_COLOUR],
+  [/^kit\/live\/LiveView\.tsx:\d+ --own: color$/, "a computer's own colour, mixed at 16 percent into the opaque card (live.module.css --own-ground): the ground of a live picture, no see-through layer"],
+  [/^pages\/computers\/parts\/wall\/Screen\.tsx:\d+ --own: colour$/, "a computer's own colour (computerColor: a hex), mixed into the drawn monitor (wall.module.css --lit): a picture, no text on it"],
+  [/^kit\/look\/TuneSliders\.tsx:\d+ --along: colours$/, "the colours along a slider's track (tune.ts, hex values): no text on it"],
+  [/^kit\/pick\/ColorPick\.tsx:\d+ backgroundColor: (?:drawn|c)$/, "a colour's own square in the list of colours (a hex): no text on it"],
+  [/^kit\/pick\/things\.tsx:\d+ backgroundColor: c \?\? 'var\(--pk-hover\)'$/, "a project's 20 px colour square (a hex or a kit realm colour), or the list's hover grey where it has none: no text on it"],
+  [/^pages\/computers\/parts\/CreateDrawer\.tsx:\d+ --dye: normalizeHexColor\(form\.color\) \?\? 'transparent'$/, "a new computer's colour (a hex or nothing) in its 22 px square: no text on it"],
+  [/^pages\/computers\/parts\/inside\/settings\/Self\.tsx:\d+ --dye: hex$/, "a computer's colour (a hex) in its 22 px square: no text on it"],
+  [/^pages\/computers\/parts\/inside\/all\/Group\.tsx:\d+ style at\.style$/, "where the free place stands in its grid (PlaceAt.style: gridRow and gridColumn, made in the same file): not a colour"],
+  [/^pages\/feed\/parts\/OneCard\.tsx:\d+ backgroundColor: colour$/, "the colour an answer stands for, in a small square before its words: no text on it"],
+  [/^pages\/files\/places\/FolderTree\.tsx:\d+ --level: (?:r|row)\.level - 1$/, "how deep a folder lies in the tree (a number for its indent): not a colour"],
+  [/^shell\/bandLight\.ts:\d+ setProperty\('--(?:from|to)'\)$/, "where the light on the page's ground starts and ends (numbers of px in its mask): not a colour"],
+  [/^shell\/bar\/find\/FindFrame\.tsx:\d+ style place$/, "where the bar's search field stands (readFieldPlace: `--bar-x`, `--bar-y`, `--bar-w`, each a number of px, pinned in the test): not a colour"],
   [/^shell\/controller\.ts:\d+ setProperty\(k\)$/, "the shell frame's lengths (rootFrameProps, from the kit's frameCss): each a number of px, pinned in the test"],
 ];
-/** The blocks that paint two washes on one element, and why no text reads on both. */
+/** The blocks that paint two washes on one element, and why no text reads on both, or where it is measured on both. */
 const MULTI_LAYER: Readonly<Record<string, string>> = {
-  'kit/controls/Button.module.css | .button: --hx-hover --hx-line --hx-press --hx-selected':
-    "a button's fill (--plate) over its frame (--plate-line), one control's two layers: every state whose fill is a wash lays it on a transparent frame (.ghost hovered and pressed, .iconOnly.ghost.pressed), and the see-through --hx-line frame is laid under an opaque fill only (Dialog.module.css, a disabled primary: --hx-fill)",
+  'kit/controls/Button.module.css | .button: --hx-btn-line-hover --hx-btn-off-line --hx-btn-primary-line --hx-hover --hx-line --hx-line-strong --hx-press --hx-selected --hx-tog-on-line --hx-topbar-btn-line-hover':
+    "Hover, press and selection compete for one --plate stop. Ghost washes use a transparent --plate-line, and framed ghosts set opaque plate steps with their lines. CountTiles can retain its toggle line during a press on the selected counter, still with just one wash (--hx-selected).",
+  'pages/apps/shelf/shelf.module.css | .tile:hover::after, .first:hover::after: --hx-hover --run-ground':
+    "a hovered app that runs: text does read on both, and is measured on both (runningAppUnder: its name and its state at 4.5:1 in every look).",
 };
+/** The files that hand openMarks (kit/openMarks.ts) and holds or tells (kit/tells.ts) the names of their marks. */
+const MARK_CALLERS = ['kit/data/DataTable.tsx', 'pages/files/places/Columns.tsx', 'pages/files/places/Desk.tsx', 'pages/mail/parts/Compose.tsx', 'pages/mail/parts/MailList.tsx', 'shell/AreasMenu.tsx'];
 /** The attribute sets from code whose name or element the census cannot trace, and why none is a layer key. */
 const IMPERATIVE_UNTRACED: readonly (readonly [RegExp, string])[] = [
-  [/^pages\/ai\/view\.tsx:\d+ sectionEl\((?:sectionParam|id)\)$/, "a settings card ([data-section]) or a part of one ([data-place], drawn by the SettingsPage's `more` as [data-hub-section=\"sub\"]): the two elements the SettingsPage's own landing marks, and its queries are traced (kit/layouts/Layouts.tsx)"],
+  [/^kit\/data\/clipTitle\.ts:\d+ setAttribute\(tipAttribute\(\)\)$/, "a cut text's whole wording, in the attribute the tip reads: no layer is painted from it"],
+  [/^kit\/openMarks\.ts:\d+ toggleAttribute\(mark\)$/, "that something in a row is open: the marks its two callers hand in (DataTable.tsx OPEN_IN_ROW, AreasMenu.tsx ROW_MARKS: pinned in the test), none a layer of its own"],
+  [/^kit\/tells\.ts:\d+ setAttribute\(mark\)$/, "what a box holds, in a mark its caller names (MARK_CALLERS: pinned in the test), none a layer of its own"],
+  [/^shell\/bar\/give\.ts:\d+ dataset\[name\]$/, "which parts of the top bar give up room (STEP: give, giveAi, names; pinned in the test): widths, no layer"],
+  [/^shell\/prefs\.ts:\d+ setAttribute\(name\)$/, 'the look on <html> (data-hx-look, data-hx-skin): it picks the token map, it is no layer'],
+  [/^pages\/account\/parts\/AccountTabs\.tsx:\d+ target$/, "a settings card or a part of one, found by its [data-section] or [data-place]: brought into view by scrollSettingsSection(target, false), and a landing (smooth false) never marks (Layouts.tsx, pinned in the test)"],
+  [/^pages\/guide\/parts\/useScrollSpy\.ts:\d+ el$/, "a part of the guide by its id (`guide-<id>`, PartSection.tsx), marked where the page cannot scroll to it: the landing mark's own wash (--hx-selected) on the page, which the judge reads every washed control on (STACK_GROUNDS)"],
+  [/^pages\/ai\/view\.tsx:\d+ sectionEl\((?:sectionParam|id|jump\.id)\)$/, "a settings card ([data-section]) or a part of one ([data-place], drawn by the SettingsPage's `more` as [data-hub-section=\"sub\"]): the two elements the SettingsPage's own landing marks, and its queries are traced (kit/layouts/Layouts.tsx)"],
 ];
-/** The files that may name a wash in a string, and why: none paints with it. */
+/** The files that may name a wash in a string, and why: none paints with it under content. */
 const WASH_IN_CODE: Readonly<Record<string, string>> = {
+  'kit/theme/tune.ts': "a person's own colours, worked out from seven sliders: the names it writes values for (tune.test.ts judges a grid of all positions by rules.ts), nothing painted",
+  'kit/look/frameLook.ts': "a program's window in the Hub's colours: --hx-line read from the page and laid on the card, handed over as a hex in the window's address, nothing painted",
+  'kit/look/Scene.tsx': "the line a drawn Bot and its things stand on (one square high, an SVG of its own): a line, no content on it",
+  'kit/gallery/mention.tsx': "the gallery's frame round a sample of the @ list: a border, no content on it",
   'kit/tokenLayers.ts': 'the token layer table (tokens.css names by layer, tokenLayers.test.ts): names, nothing painted',
   'kit/theme/rules.ts': "the readability judges' pair tables: names read from a map, nothing painted",
   'kit/theme/classes.ts': "derive()'s token classes (DERIVED / FOLLOWS): the names it writes values for, nothing painted",

@@ -7,15 +7,19 @@
 // revision reads.
 // A change whose answer was lost (a save, an invoice made, a replacement) stays on the view as a band: Check again only
 // reads, and only a read that proves it, or the warned Stop tracking of exactly that send, ends it.
-import { AnatomySection, Band as KitBand, Button, ConfirmDialog, DataTable, Facts, HeldBand, RowNote, createColumnHelper, formatDate, useDataView, useDrawerParam, useLiveLocation, useSearch, useSearchParam, useStrings, type RowActionEntry } from '@kit';
+import { Rows, ThingRow } from '@kit/look';
+import { Band as KitBand, Button, ConfirmDialog, DataTable, Facts, HeldBand, InfoTip, RowNote, createColumnHelper, formatDate, useDataView, useDrawerParam, useGo, useIsPhone, useLiveLocation, useSearch, useSearchParam, useStrings, type RowActionEntry } from '@kit';
 import type { HeldRow } from '@core';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useReview } from '../parts/useReview';
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import strings from '../strings.en.json';
-import { Band } from '../parts/Bits';
-import { dayOf, kindWord, statusWord, useDocColumns } from './columns';
+import { Band, Section } from '../parts/Bits';
+import { dayOf, kindWord, statusWord } from './columns';
+import { monthOf, monthsOf, useWebColumns } from './webColumns';
+import s from './documents.module.css';
 import { DocumentDrawer, buyerFacts } from './DocumentDrawer';
 import { ProfileDrawer, countryLabel } from './ProfileDrawer';
-import { identityOf, kitSpeaks, onPdfFailed, onProfileMoved, savePdf, useDocDetail, useDocList, useGenerate, useProfile, usePurchase, usePurchases, useReissue, useSaveProfile, type ChangeResult } from './data';
+import { identityOf, kitSpeaks, onPdfFailed, savePdf, useDocDetail, useDocList, useGenerate, useMovedGate, useProfile, usePurchase, usePurchases, useReissue, useSaveProfile, type ChangeResult } from './data';
 import {
   DOC_KINDS, STATUS_FILTERS, type DocSummary, type Profile, type Purchase, type ProfileView, canDownload, clearBody, docMoney, listQuery, maskTaxId, newChangeRef,
 } from './logic';
@@ -37,19 +41,12 @@ interface Refusal {
 }
 const refusalOf = (r: ChangeResult<unknown>): Refusal => ({ ...(r.code !== undefined ? { code: r.code } : {}), error: r.error ?? r });
 
-/** Whether the shown revision moved past the one a change was refused against: off (false) until a fresh, newer read. */
-function useMovedGate(profile: ReturnType<typeof useProfile>): boolean {
-  const [refused, setRefused] = useState<number | null>(null);
-  useEffect(() => onProfileMoved((v) => setRefused((r) => (r === null ? v : Math.max(r, v)))), []);
-  const fresh = refused !== null && !!profile.data && !profile.isError && !profile.isFetching && profile.data.version > refused;
-  if (fresh) setRefused(null);  return refused !== null && !fresh;
-}
-
 /** The revision and the details a dialog opened on. */
 interface Seen {
   version: number;
   profile: Profile | null;
 }
+const purchaseSelection = (a: { p: Purchase }) => a.p.id;
 const seenOf = (v: ProfileView): Seen => ({ version: v.version, profile: v.profile });
 const moved = (seen: Seen, v: ProfileView | null): boolean => !v || v.version !== seen.version || JSON.stringify(v.profile) !== JSON.stringify(seen.profile);
 
@@ -70,48 +67,69 @@ export function DocumentsView({ banned }: { banned: boolean }) {
   const [, openDocParam, closeDoc] = useDrawerParam('docsel');
   const [, setDocParam] = useSearchParam('docsel');
   const docOpen = typeof q.docsel === 'string' && /^[0-9a-f]{24}$/.test(q.docsel) ? q.docsel : undefined;
-  const openDoc = useCallback((id: string) => (docOpen ? setDocParam(id, { replace: true }) : openDocParam(id)), [docOpen, openDocParam, setDocParam]);
+  const go = useGo();
+  const live = useLiveLocation();
+  const openDoc = useCallback((id: string) => {
+    if (q.win === 'create-invoice' || q.win === 'replace-invoice') {
+      // Replace the review with its result in one navigation, preserving the list filters.
+      const { pathname, searchStr } = live();
+      const params = new URLSearchParams(searchStr);
+      if (params.get('win') !== q.win || params.get('docsel') !== (docOpen ?? null) ||
+          params.get('review') !== (q.review ?? null)) return;
+      params.delete('win');
+      params.delete('review');
+      params.set('docsel', id);
+      go(pathname + '?' + params, { replace: true });
+    } else if (docOpen) setDocParam(id, { replace: true });
+    else openDocParam(id);
+  }, [docOpen, go, live, openDocParam, q.review, q.win, setDocParam]);
 
   return (
     <>
-      <ProfileSection t={t} profile={profile} denied={denied} off={off ?? (saveHeld ? t('doc.edit.held') : undefined)} stale={stale} onEdit={() => openEditor('edit')} />
       <HeldBands t={t} />
-      <DocumentsSection t={t} onOpenDoc={openDoc} />
-      <PurchasesSection t={t} view={view} denied={denied} loading={profile.isPending} off={off ?? stale} onOpenDoc={openDoc} />
-      {editing && view ? (
-        <ProfileDrawer
-          view={view}
-          off={off ?? (saveHeld ? t('doc.edit.held') : undefined)}
-          onClose={closeEditor}
-          onReload={async () => {
-            const r = await profile.refetch();
-            return { data: r.data, isError: r.isError, error: r.error };
-          }}
-        />
-      ) : null}
+      <div className={s.page}><div className={s.split}>
+        <DocumentsSection t={t} shown={docOpen} onOpenDoc={openDoc} />
+        <div className={s.side}>
+          <ProfileSection t={t} profile={profile} denied={denied} off={off ?? (saveHeld ? t('doc.edit.held') : undefined)} stale={stale} onEdit={() => openEditor('edit')}
+            form={editing && view ? (
+              <ProfileDrawer
+                view={view}
+                off={off ?? (saveHeld ? t('doc.edit.held') : undefined)}
+                onClose={closeEditor}
+                onReload={async () => {
+                  const r = await profile.refetch();
+                  return { data: r.data, isError: r.isError, error: r.error };
+                }}
+              />
+            ) : null} />
+          <PurchasesSection t={t} view={view} denied={denied} loading={profile.isPending} off={off ?? stale} onOpenDoc={openDoc} />
+        </div>
+      </div></div>
       {docOpen ? <DocumentDrawer key={docOpen} id={docOpen} profile={denied ? null : view} off={off ?? stale} onOpenDoc={openDoc} onClose={closeDoc} /> : null}
     </>
   );
 }
 
-/** The billing details card: the name, the country and the masked tax ID, with Edit (or Add) and Clear. */
-function ProfileSection({ t, profile, denied, off, stale, onEdit }: { t: T; profile: ReturnType<typeof useProfile>; denied: boolean; off?: string; stale?: string; onEdit: () => void }) {
+/** The billing details card: the name, the country and the masked tax ID, with Edit (or Add) and Clear. `form`: they are
+ *  being edited, in this card. */
+function ProfileSection({ t, profile, denied, off, stale, onEdit, form }: { t: T; profile: ReturnType<typeof useProfile>; denied: boolean; off?: string; stale?: string; onEdit: () => void; form: ReactNode }) {
   const save = useSaveProfile();
   // Clear asks about the revision it opened on.
-  const [clearing, setClearing] = useState<Seen | null>(null);
   const [failed, setFailed] = useState<Refusal | null>(null);
   const [movedOpen, setMovedOpen] = useState(false);
   const sending = useRef(false);
   const v = profile.data;
   const p = v?.profile ?? null;
   const clearOff = off ?? stale;
+  const [clearing, setClearing] = useReview<Seen>('clear-details', () =>
+    v && p && !clearOff && !profile.isError && !save.running ? seenOf(v) : null);
   // The details moved while Clear was asking: it closes and says so (never clears details nobody reviewed).
   useEffect(() => {
     if (clearing && !sending.current && moved(clearing, v ?? null)) {
       setClearing(null);
       setMovedOpen(true);
     }
-  }, [clearing, v]);
+  }, [clearing, setClearing, v]);
   const clear = async (seen: Seen) => {
     if (!v) return;
     const body = clearBody({ ...v, version: seen.version, profile: seen.profile }, newChangeRef());
@@ -125,24 +143,21 @@ function ProfileSection({ t, profile, denied, off, stale, onEdit }: { t: T; prof
     if (r.outcome !== 'done' && r.outcome !== 'pending' && !r.cancelled) setFailed(refusalOf(r));
   };
   return (
-    <AnatomySection
+    <Section
       id="billing-details"
+      sign="office"
       title={t('doc.profile.title')}
-      description={t('doc.profile.desc')}
+      description={<InfoTip text={t('doc.edit.sub')} subject={t('doc.profile.title')}>{t('doc.profile.desc')}</InfoTip>}
       actions={
-        !v
-          ? undefined
-          : p
-            ? {
-                secondary: [
-                  { id: 'edit', label: t('doc.profile.edit'), icon: 'pen', opens: 'dialog', disabledReason: off, onPress: onEdit },
-                  { id: 'clear', label: t('doc.profile.clear'), tone: 'danger', opens: 'dialog', disabledReason: clearOff, onPress: () => { setFailed(null); setMovedOpen(false); setClearing(seenOf(v)); } },
-                ],
-              }
-            : { primary: { id: 'add', label: t('doc.profile.add'), icon: 'plus', opens: 'dialog', disabledReason: off, onPress: onEdit } }
+        !v || form ? undefined : p ? (
+          <>
+            <Button size="sm" isDisabled={off !== undefined} disabledReason={off} onPress={onEdit}>{t('doc.profile.edit')}</Button>
+            <Button size="sm" variant="ghost" isDisabled={clearOff !== undefined} disabledReason={clearOff} onPress={() => { setFailed(null); setMovedOpen(false); setClearing(seenOf(v)); }}>{t('doc.profile.clear')}</Button>
+          </>
+        ) : <Button size="sm" icon="plus" isDisabled={off !== undefined} disabledReason={off} onPress={onEdit}>{t('doc.profile.add')}</Button>
       }
     >
-      {profile.isPending ? (
+      {form ? form : profile.isPending ? (
         <RowNote>{t('doc.profile.reading')}</RowNote>
       ) : denied ? (
         <Band tone="neutral" dataAttr="docs-profile-denied">{t('doc.profile.denied')}</Band>
@@ -151,14 +166,14 @@ function ProfileSection({ t, profile, denied, off, stale, onEdit }: { t: T; prof
           {kitSpeaks(profile.error?.code) ? undefined : t('doc.profile.failed')}
         </Band>
       ) : p ? (
-        <Facts
-          items={[
-            { label: t(p.buyer_type === 'company' ? 'doc.f.legal_name' : 'doc.f.full_name'), value: p.legal_name },
-            { label: t('doc.f.country_code'), value: countryLabel(p.country_code) },
-            { label: t('doc.f.tax_id'), value: maskTaxId(p.tax_id) ?? t('doc.none'), mono: p.tax_id !== null },
-            ...(v.updatedAt ? [{ label: t('doc.profile.updated'), value: formatDate(v.updatedAt) }] : []),
-          ]}
-        />
+        <dl className={s.details}>
+          {[
+            [t(p.buyer_type === 'company' ? 'doc.f.legal_name' : 'doc.f.full_name'), p.legal_name],
+            [t('doc.f.country_code'), countryLabel(p.country_code)],
+            [t('doc.f.tax_id'), maskTaxId(p.tax_id) ?? t('doc.none')],
+            ...(v.updatedAt ? [[t('doc.profile.updated'), formatDate(v.updatedAt)]] : []),
+          ].map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}
+        </dl>
       ) : (
         <RowNote>{t('doc.profile.none')}</RowNote>
       )}
@@ -170,6 +185,7 @@ function ProfileSection({ t, profile, denied, off, stale, onEdit }: { t: T; prof
       ) : null}
       {clearing ? (
         <ConfirmDialog
+          sign="office"
           overlayId="billing-docs-clear"
           isOpen
           onOpenChange={(o) => (o ? undefined : setClearing(null))}
@@ -183,7 +199,7 @@ function ProfileSection({ t, profile, denied, off, stale, onEdit }: { t: T; prof
           onConfirm={() => void clear(clearing)}
         />
       ) : null}
-    </AnatomySection>
+    </Section>
   );
 }
 
@@ -235,8 +251,9 @@ function useLastPage(view: { query: { page: number }; setPage: (n: number) => vo
 }
 
 /** The documents list: server paging, number search, kind and status filters, sort. */
-function DocumentsSection({ t, onOpenDoc }: { t: T; onOpenDoc: (id: string) => void }) {
-  const columns = useDocColumns(t);
+function DocumentsSection({ t, shown, onOpenDoc }: { t: T; shown: string | undefined; onOpenDoc: (id: string) => void }) {
+  const phone = useIsPhone();
+  const columns = useWebColumns(t);
   const [ask, setAsk] = useState<Record<string, string> | null>(null);
   const list = useDocList(ask ?? {}, { enabled: ask !== null });
   const current = list.data;
@@ -255,6 +272,7 @@ function DocumentsSection({ t, onOpenDoc }: { t: T; onOpenDoc: (id: string) => v
     server: { total: current?.total, isLoading: !ask || list.isPending, error: list.error },
   });
   const { query } = view;
+  const byDay = !query.sort || query.sort.replace(/^-/, '') === 'issued';
   const open = onOpenDoc;
   // The request for what the view shows now (derived in render: the table's state is the source, the read follows it).
   const want = listQuery({ q: query.q, page: query.page, pageSize: PAGE, sort: query.sort, kind: query.filters.kind, status: query.filters.status });
@@ -273,13 +291,15 @@ function DocumentsSection({ t, onOpenDoc }: { t: T; onOpenDoc: (id: string) => v
     [refetch],
   );
   // Opening a document is the row itself (onRowAction); the menu holds only Download.
-  const actions = (r: DocSummary): readonly RowActionEntry[] => [
+  // A void document has no file any more (the API refuses it): its row offers none; opened, it names its replacement.
+  // On a phone its menu still opens it, so every row has the same "..." and the states stand in one column.
+  const actions = (r: DocSummary): readonly RowActionEntry[] => !canDownload(r) ? (phone ? [{ id: 'open', label: t('doc.open'), onAction: () => open(r.id) }] : []) : [
     {
       id: 'download',
       label: t('doc.download'),
-      icon: 'download',
-      isDisabled: !canDownload(r),
-      disabledReason: canDownload(r) ? undefined : t('doc.pdf.voidReason'),
+      short: t('doc.download.short'),
+      // A phone's row has no place for it: there it stands in the row's menu.
+      ...(phone ? { icon: 'download' as const } : { inline: true }),
       onAction: () => {
         setDl(null);
         void savePdf(r);
@@ -287,23 +307,18 @@ function DocumentsSection({ t, onOpenDoc }: { t: T; onOpenDoc: (id: string) => v
     },
   ];
   return (
-    <AnatomySection
-      id="documents"
-      title={t('doc.list.title')}
-      description={t('doc.list.desc')}
-      flush
-      // The table draws its own loading, empty and failed states.
-      state={{ kind: 'ready' }}
-      notices={
-        dl ? (
+    // The table draws its own loading, empty and failed states.
+    <Section id="documents" sign="list" title={t('file.docs')} actions={<InfoTip text={t('doc.list.desc')} subject={t('file.docs')} />}>
+      {
+        // The document open over the page says it itself.
+        dl && dl.id !== shown ? (
           <KitBand tone="warn" /* noDetails: a body that is not a PDF is no failed request; every other failure passes its error */ error={dl.code === 'NOT_A_PDF' ? undefined : dl.error} actions={<Button size="sm" variant="secondary" onPress={() => open(dl.id)}>{t('doc.open')}</Button>}>
             {kitSpeaks(dl.code) && dl.code !== 'INSUFFICIENT_PERMISSIONS' && dl.code !== 'FORBIDDEN'
               ? undefined
               : t(dl.code === 'INVOICE_SUPERSEDED' ? 'doc.pdf.superseded' : dl.code === 'DOCUMENT_RENDER_UNAVAILABLE' ? 'doc.pdf.unavailable' : dl.code === 'INSUFFICIENT_PERMISSIONS' || dl.code === 'FORBIDDEN' ? 'doc.pdf.denied' : 'doc.pdf.failed')}
           </KitBand>
-        ) : undefined
+        ) : null
       }
-    >
       <DataTable<DocSummary>
         label={t('doc.list.title')}
         view={view}
@@ -316,10 +331,12 @@ function DocumentsSection({ t, onOpenDoc }: { t: T; onOpenDoc: (id: string) => v
         noViewMenu
         fill={false}
         countLabel={(n) => t('doc.count', { count: n })}
+        // Months are headings while the list runs by day; sorted by amount or number they would only repeat.
+        {...(byDay ? { groupBy: monthOf, groups: monthsOf(current?.rows ?? []), groupHeader: 'plain' as const } : {})}
         noMatch={t('doc.noMatch')}
         emptySpec={{ icon: 'file', title: t('doc.empty.title'), body: t('doc.empty.body') }}
       />
-    </AnatomySection>
+    </Section>
   );
 }
 
@@ -348,7 +365,13 @@ function PurchasesSection({ t, view, denied, loading, off, onOpenDoc }: { t: T; 
   if (table.query.page !== page) setPage(table.query.page);
   useLastPage(table, read.data?.total, read.isSuccess && !read.isFetching && !read.isPlaceholderData);
   // Create invoice asks about the purchase and the revision it opened on.
-  const [asking, setAsking] = useState<{ p: Purchase; seen: Seen } | null>(null);
+  const heldFor = (tx: string) => gen.held.some((h) => identityOf(h).tx === tx);
+  const why = (r: Purchase): string | undefined =>
+    off ?? (heldFor(r.id) ? t('doc.gen.held') : denied ? t('doc.gen.noRead') : loading || !view ? t('doc.gen.waiting') : undefined);
+  const [asking, setAsking] = useReview<{ p: Purchase; seen: Seen }>('create-invoice', (id) => {
+    const p = read.data?.rows.find((r) => r.id === id);
+    return p && view && !why(p) && !read.isPlaceholderData && !read.isError ? { p, seen: seenOf(view) } : null;
+  }, purchaseSelection);
   const [refused, setRefused] = useState<Refusal | null>(null);
   const sending = useRef(false);
   const shown = useLiveLocation();
@@ -358,16 +381,12 @@ function PurchasesSection({ t, view, denied, loading, off, onOpenDoc }: { t: T; 
       setAsking(null);
       setRefused({ code: 'BILLING_PROFILE_CHANGED', error: undefined });
     }
-  }, [asking, view]);
-  const heldFor = (tx: string) => gen.held.some((h) => identityOf(h).tx === tx);
-  const why = (r: Purchase): string | undefined =>
-    off ?? (heldFor(r.id) ? t('doc.gen.held') : denied ? t('doc.gen.noRead') : loading || !view ? t('doc.gen.waiting') : undefined);
+  }, [asking, setAsking, view]);
   const create = async (a: { p: Purchase; seen: Seen }) => {
     sending.current = true;
     setRefused(null);
     const at = shown();
     const r = await gen.run({ tx: a.p.id, version: a.seen.version });
-    setAsking(null);
     sending.current = false;
     if (r.outcome === 'done' && r.data) {
       // Opened only over the view it was asked in: with Back pressed meanwhile the invoice is in the list, and whatever the
@@ -376,28 +395,36 @@ function PurchasesSection({ t, view, denied, loading, off, onOpenDoc }: { t: T; 
       if (now.pathname === at.pathname && now.searchStr === at.searchStr) onOpenDoc(r.data.invoiceId);
       return;
     }
+    setAsking(null);
     if (r.outcome === 'pending' || r.cancelled) return;
     setRefused(refusalOf(r));
   };
+  const ask = (r: Purchase) => {
+    setRefused(null);
+    if (view) setAsking({ p: r, seen: seenOf(view) });
+  };
   const actions = (r: Purchase): readonly RowActionEntry[] => [
-    { id: 'create', label: t('doc.gen.action'), inline: true, isDisabled: why(r) !== undefined, disabledReason: why(r), onAction: () => { setRefused(null); if (view) setAsking({ p: r, seen: seenOf(view) }); } },
+    { id: 'create', label: t('doc.gen.action'), inline: true, isDisabled: why(r) !== undefined, disabledReason: why(r), onAction: () => ask(r) },
   ];
+  // One page of them, read: plain rows. More, or a read that waits or failed: the table with its pages and states.
+  const few = read.data && !read.isError && page === 1 && read.data.total <= PAGE ? read.data.rows : null;
   return (
-    <AnatomySection
-      id="past-purchases"
-      title={t('doc.buy.title')}
-      description={t('doc.buy.desc')}
-      flush
-      state={{ kind: 'ready' }}
-      notices={
+    <Section id="past-purchases" sign="clock" title={t('doc.buy.title')} description={few?.length === 0 ? undefined : t('doc.buy.desc')}>
+      {
         refused ? (
           <KitBand tone="warn" /* noDetails: details that moved while the dialog asked carry no error; a refused send passes its own */ error={refused.error}>
             {kitSpeaks(refused.code) ? undefined : t(refused.code === 'BILLING_PROFILE_CHANGED' || refused.code === 'BILLING_PROFILE_REQUIRED' ? 'doc.gen.changed' : refused.code === 'INVOICE_NOT_ELIGIBLE' ? 'doc.gen.notEligible' : 'doc.gen.failed')}
           </KitBand>
-        ) : undefined
+        ) : null
       }
-    >
-      <DataTable<Purchase>
+      {few ? few.length === 0 ? <RowNote>{t('doc.buy.empty.title')}.</RowNote> : (
+        <Rows label={t('doc.buy.title')}>
+          {few.map((r) => (
+            <ThingRow key={r.id} sign="list" name={r.label ?? t('doc.buy.purchase')} line={`${dayOf(t, r.createdAt)}, ${docMoney(r.amount, r.currency)}`}
+              actions={<Button size="sm" chip={false} isDisabled={why(r) !== undefined} disabledReason={why(r)} aria-label={t('doc.gen.action')} onPress={() => ask(r)}>{t('doc.gen.short')}</Button>} />
+          ))}
+        </Rows>
+      ) : <DataTable<Purchase>
         label={t('doc.buy.title')}
         view={table}
         columns={columns}
@@ -409,9 +436,10 @@ function PurchasesSection({ t, view, denied, loading, off, onOpenDoc }: { t: T; 
         fill={false}
         countLabel={(n) => t('doc.buy.count', { count: n })}
         emptySpec={{ icon: 'check-circle', title: t('doc.buy.empty.title'), body: t('doc.buy.empty.body') }}
-      />
+      />}
       {asking ? (
         <ConfirmDialog
+          sign="list"
           overlayId="billing-docs-generate"
           isOpen
           onOpenChange={(o) => (o ? undefined : setAsking(null))}
@@ -434,6 +462,6 @@ function PurchasesSection({ t, view, denied, loading, off, onOpenDoc }: { t: T; 
           />
         </ConfirmDialog>
       ) : null}
-    </AnatomySection>
+    </Section>
   );
 }

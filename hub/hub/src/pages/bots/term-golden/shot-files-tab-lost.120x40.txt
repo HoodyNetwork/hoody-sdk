@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Bots  Esc
+ Computers             │  Chief  ● Idle                                                                  [Settings] [⋯]
+ Files                 │  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off
+▌Bots                  │
+ Email               3 │   Messages   Tasks   Files   Chat apps !Telegram !Slack ‖Discord   Link and keys
+ Domains               │  ───────────────────━━━━━━━───────────────────────────────────────────────────────────────────
+ Board                 │
+ Demo                  │    [□ off] By task
+ Vault                 │
+                       │    ── Shared by Chief ──────────────────────────────────────────────────────────────────────
+On atlas ▾             │    What Chief made and did not share is not in this list.
+ Programs & apps       │      Name                           From the task          Computer    When ↓
+ Schedules             │      banner.png                     Build the start page   atlas       1 hour ago          ⋯
+ Scripts               │      draft.md ● File deleted                               atlas       2 days ago
+ Logs                  │      old-banner.png ● File expired  Build the start page   atlas       8 days ago          ⋯
+ Tunnels               │
+ Notes                 │
+ AI    Waiting for you │    ── Where it works ───────────────────────────────────────────────────────────────────────
+ VMs                   │    /home/ada/projects                                                          [Hoody Files]
+                       │      Chief’s own folder · atlas
+                       │    /srv/my-app/public                                                          [Hoody Files]
+                       │      Build the start page · atlas
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

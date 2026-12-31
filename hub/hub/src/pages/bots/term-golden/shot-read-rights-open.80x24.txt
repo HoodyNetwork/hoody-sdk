@@ -1,6 +1,7 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Bots                                                    [Use with your agent] █
- Answer requests, follow tasks and choose who can reach your Bots.             █
+ Bots control Agents. Write to a Bot, and its agents do the work on your       █
+ computer.                                                                     █
  !  ▾ 1 computer keeps the Hub out with its access       Retry failed requests █
       settings. 1 computer doesn’t let the Hub read it.                        █
       1 computer needs a different permission. And 2                           █
@@ -15,10 +16,9 @@
       Ask whoever gave you its access key for “Bot                             █
       links”. If the key is yours, leave the Hub, run                          █
       hoody login with your account, then run hoody hub                        █
-      again.                                                                   █
-      Open computer  Try again  Details                                        ▀
+      again.
+      Open computer  Try again  Details
       sunny-panda: You don’t have access in this realm.
       Ask the owner for access.
       Open computer  Try again  Details
-      fresh-raven: Choose a realm to continue.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

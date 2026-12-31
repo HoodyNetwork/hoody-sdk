@@ -20,8 +20,8 @@ describe('ConvHeader model chip', () => {
   it('names the model the host read and opens the host switch once', () => {
     const onPress = vi.fn();
     render(<ConvHeader {...base} model={{ spec: 'acme/hoody-free', catalogue: null }} onModel={onPress} />);
-    const chip = screen.getByRole('button', { name: chipName('acme/hoody-free') });
-    expect(chip.textContent).toContain('acme/hoody-free');
+    const chip = screen.getByRole('button', { name: chipName('hoody-free') });
+    expect(chip.textContent).not.toContain('acme/');
     fireEvent.click(chip);
     expect(onPress).toHaveBeenCalledTimes(1);
   });
@@ -36,6 +36,17 @@ describe('ConvHeader model chip', () => {
     render(<ConvHeader {...base} meta={{ computer: 'atlas', realm: 'Personal', model: 'hoody-ai/hoody-free', status: 'idle' }} />);
     expect(screen.getByText('Hoody Free')).toBeInTheDocument();
     expect(document.body.textContent).not.toContain('hoody-free');
+  });
+
+  it('that line never shows a model\'s path, nor a name that is withheld', () => {
+    const line = (model: string) => <ConvHeader {...base} meta={{ computer: 'atlas', realm: 'Personal', model, status: 'idle' }} />;
+    const { rerender } = render(line('openrouter/anthropic/claude-sonnet-5-6'));
+    expect(screen.getByText('Claude Sonnet 5.6')).toBeInTheDocument();
+    rerender(line('hoody-ai/hoody-fast'));
+    expect(screen.getByText('hoody-fast')).toBeInTheDocument();
+    rerender(line('hoody-ai/upstream'));
+    expect(screen.getByText(strings['head.model.unnamed'])).toBeInTheDocument();
+    expect(document.body.textContent).not.toContain('upstream');
   });
 
   it('a Hoody model whose name is withheld: the chip says the kit word, never an empty chip', () => {

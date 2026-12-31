@@ -27,7 +27,9 @@ test('use from your PC: mount and share commands, the id masked; axe finds nothi
   await expect(page.getByText(ps['need.rclone'])).toBeVisible();
   await page.getByRole('button', { name: new RegExp(`^${ps['mount.more']}`) }).click();
   await expect(page.getByRole('figure', { name: 'More commands for atlas\'s files on your PC' })).toBeVisible();
-  await expect(page.getByRole('region', { name: ps['atGlance.title'] })).toContainText('atlas');
+  const about = page.getByRole('region', { name: ps['atGlance.title'].replace('{{name}}', 'atlas') });
+  await expect(about).toContainText('atlas');
+  await expect(about.getByRole('link', { name: 'atlas', exact: true })).toBeVisible();
   expect(await page.locator('#hub-main').innerText()).not.toContain(ID);
   await axeClean(page);
 });

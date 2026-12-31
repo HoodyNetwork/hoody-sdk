@@ -6,6 +6,11 @@
   "upgrade": "升级",
   "rentSearch": "租用 服务器 物理服务器 裸金属 bare metal 市场",
   "accountSearch": "个人资料 账号 设置",
+  "styleNamed": "外观：{{name}}",
+  "styleSearch": "主题 风格 样式 外观 颜色 配色 theme style look colors 图标 icons",
+  "darkSearch": "深色模式 深色主题 暗色模式 暗黑模式 夜间模式 模式 主题 dark mode theme night",
+  "lightSearch": "浅色模式 浅色主题 亮色模式 日间模式 模式 主题 light mode theme",
+  "systemSearch": "主题 自动 system theme automatic",
   "referralSearch": "推荐 收益 联盟",
   "help": "帮助和服务"
 }

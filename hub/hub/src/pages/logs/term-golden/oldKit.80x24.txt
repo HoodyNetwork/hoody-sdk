@@ -1,5 +1,6 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Logs                                                     [Use with your agent]
+ What happened on this computer, newest first.
  206+ events.
  │ Everything ▾                                                        [More ▾]
  │ ● SG atlas · █ Personal ▾ Result ▾  When: 1 hour │ / Search
@@ -19,6 +20,5 @@
    08:58:43 ● OK                Visits  GET 200 …/session/resize         73 ms░
    08:58:33 ● OK                Visits  GET 200 …/session                36 ms░
    08:58:22 ● Not found         Visits  DELETE 404 …/health             479 ms░
-   08:58:11 ● OK                Visits  PUT 200 Browser: changed /tab/1 442 ms░
  [Show older]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

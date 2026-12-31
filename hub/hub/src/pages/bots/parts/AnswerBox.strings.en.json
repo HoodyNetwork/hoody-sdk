@@ -1,0 +1,13 @@
+{
+  "answer.photo": "Choose photos",
+  "answer.file": "Choose files",
+  "answer.sending": "Sending {{n}} of {{of}}: {{name}}",
+  "answer.failed": "{{name}} was not sent. Your answer waits here.",
+  "answer.failedWhy": "{{name}} was not sent. {{why}}",
+  "answer.halted": "Your answer is not sent yet: sending stopped when you left this card. Send it again.",
+  "answer.notYet": "Your answer is not sent yet. Check it, then send it again.",
+  "answer.onlyPhotos": "{{name}} is not a photo, and this question asks for one. Remove it to send your answer.",
+  "answer.empty": "Add a photo or write an answer.",
+  "answer.emptyFile": "Add a file or write an answer.",
+  "answer.away": "Files can’t be added right now, because the Bot can’t be reached. You can still answer in words."
+}

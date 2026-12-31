@@ -8,7 +8,7 @@
 //     nothing is ready. Stored-credential probes of an older agent change only the provider line, never a model.
 //   - needs_key comes from the provider's own status, whether or not the ready read answered; an ensemble with a
 //     member that needs setup or is gone needs setup too.
-//   - 'gone' is authoritative absence only: an unknown provider prefix or a missing ensemble. A model the
+//   - 'gone' is authoritative absence only: a single 404, or a missing prefix or ensemble in a full catalogue. A model the
 //     catalogue lacks under a known provider is 'unknown'.
 //   - Hoody AI is named by the Hub, not by the agent: its provider row always reads as the Hub's own words, and a
 //     model under it shows the agent's name or id only in Hoody's own form (OWN_ID, below); anything else under
@@ -16,6 +16,7 @@
 import { CLAUDE } from '../agent/types';
 import type { AuthBody, Catalogue, CatProvider, Model, Obj, Pay, ProviderState, Ready, VersionBody } from './types';
 import words from './strings.en.json';
+import { writtenModel } from './written';
 
 /** The caller's words for a name the catalogue hides or lacks. */
 export interface Names {
@@ -93,8 +94,13 @@ export function publicName(s: unknown, owner: unknown): string {
   return clean(s, String(owner ?? ''));
 }
 
+/** The name the agent gives a model; '' where it gives none, or only repeats the model's spec. */
+const givenName = (m: { spec: string; display_name?: string }): string => (m.display_name === m.spec ? '' : clean(m.display_name, m.spec));
+/** A name made from the spec; '' for a Hoody AI model that is not in Hoody's own form. */
+const madeName = (spec: string): string => (!ownedByHoody(spec) ? writtenModel(spec) : publicId(spec));
+
 function labelFor(m: { spec: string; display_name?: string }, names: Names): string {
-  return clean(m.display_name, m.spec) || publicId(m.spec) || names.model;
+  return givenName(m) || madeName(m.spec) || names.model;
 }
 
 /** A raw id (a provider id, a spec) in Advanced: shown as is, except a Hoody AI model id not in Hoody's own form shows as the provider id alone; empty reads "The AI provider". */
@@ -157,6 +163,7 @@ export function catalogue(raw: CatalogueInput): Catalogue {
     const row: CatProvider = {
       id: p.id,
       prefix: pre,
+      ...(typeof p.model_count === 'number' && Number.isSafeInteger(p.model_count) && p.model_count >= 0 ? { count: p.model_count } : {}),
       label: p.id === HOODY || pre === HOODY ? HOODY_NAME : str(p.display_name) ? p.display_name : p.id,
       custom: p.custom === true,
       status: null,
@@ -219,9 +226,13 @@ const listed = (cat: Catalogue, spec: string): boolean => readyTrusted(cat) && o
 
 /** A model or ensemble member, without the ensemble rule (a member that is itself an ensemble is judged by presence). */
 function plainReadiness(cat: Catalogue, spec: string): Ready | 'gone' {
-  if (isFusion(spec)) return own(cat.bySpec, spec) ? (listed(cat, spec) ? 'ready' : UNKNOWN) : 'gone';
+  if (cat.gone?.has(spec)) return 'gone';
+  if (isFusion(spec)) {
+    if (!cat.gone && !own(cat.bySpec, spec)) return 'gone';
+    return listed(cat, spec) ? 'ready' : UNKNOWN;
+  }
   const p = cat.byPrefix[prefixOf(spec)];
-  if (!p) return 'gone';
+  if (!p) return cat.gone ? UNKNOWN : 'gone';
   if (providerState(cat, p).state === 'needs_key') return 'needs_key';
   return listed(cat, spec) ? 'ready' : UNKNOWN;
 }
@@ -336,17 +347,18 @@ export function classify(spec: string, cat: Catalogue | null): Ready | 'gone' {
 /** Resolves the label of a model specification in the catalogue. */
 export function labelOf(spec: string, cat: Catalogue | null): string | null {
   const m = cat && cat.bySpec[spec];
-  return m && str(m.display_name) ? clean(m.display_name, spec) || null : null;
+  return m ? givenName({ ...m, spec }) || null : null;
 }
 
 /**
  * The one rule for a model's name where a spec is all there is: the catalogue's name, else a Hoody AI id in Hoody's own
- * form without its provider part, else `word`; another provider's spec as it is.
+ * form without its provider part, else `word`; another provider's model by a name made from its id (writtenModel), never the
+ * raw path.
  */
 export function modelNameOf(spec: string, cat: Catalogue | null, word: string): string {
   const named = labelOf(spec, cat);
   if (named) return named;
-  return ownedByHoody(spec) ? (publicId(spec) && spec !== HOODY ? tailOf(spec) : '') || word : spec;
+  return ownedByHoody(spec) ? (publicId(spec) && spec !== HOODY ? tailOf(spec) : '') || word : writtenModel(spec);
 }
 
 /** The five providers a person picks from first, in this order: the directory's Suggested

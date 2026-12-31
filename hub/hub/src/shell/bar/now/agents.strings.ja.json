@@ -1,0 +1,7 @@
+{
+  "of": "{{name}}のエージェント",
+  "waits": "あなたの返答待ち",
+  "works": "作業中",
+  "more_other": "ほか{{count}}件のタスク",
+  "many_other": "{{count}}件のタスクが作業中"
+}

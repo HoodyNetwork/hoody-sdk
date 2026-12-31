@@ -3,7 +3,7 @@
 // read after it shows what the server would. "lost" loses the answer of a write (it stays held: nothing proves it);
 // "lostApplied" applies it and loses the answer. Every text here is the kind of thing a person writes; the hostile
 // thread carries markup, a bidi override and a javascript: link, which the page must show as plain text.
-import { answers, capture, defineFixtures, fixtureSession, fixtureWorld, reply, type FixtureRequest, type FixtureRule } from '@core';
+import { answers, capture, computerStatsRoute, defineFixtures, fixtureSession, fixtureWorld, reply, type FixtureRequest, type FixtureRule } from '@core';
 import { cleanText } from './logic';
 import { routes } from './routes';
 
@@ -51,6 +51,37 @@ const THREADS: Record<string, Row[]> = {
   [String(T_LONG.id)]: Array.from({ length: 60 }, (_, i) => msg(i + 1, i % 2 ? 'support' : 'you', `Message number ${i + 1} of the long thread.`, 3000 - i * 40)),
 };
 
+// The preview's tickets: what a person who builds with agents writes, with times that fit the day they are looked at.
+const ago = (mins: number) => new Date(Date.now() - mins * 60_000).toISOString();
+const sample = (n: number, mins: number, o: Partial<Row>): Row => ticket(n, { created_at: ago(mins + 300), last_message_at: ago(mins), ...(o.status === 'closed' ? { closed_at: ago(mins), reopenable: true } : {}), ...o });
+const said = (seq: number, from: 'you' | 'support', mins: number, body: string): Row => ({ ...msg(seq, from, body, 0), created_at: ago(mins) });
+const SAMPLE: Row[] = [
+  sample(1, 42, { subject: 'Computer will not start after resize', status: 'waiting_user', unread: true }),
+  sample(2, 190, { subject: 'Invoice shows the wrong country', category: 'billing' }),
+  sample(3, 1500, { subject: 'My app answers on the port but not on my domain', category: 'networking', status: 'closed', unread: true }),
+  sample(4, 4400, { subject: 'Agent stops after its first step', category: 'ai', status: 'closed' }),
+  sample(5, 72000, { subject: 'Can one Bot have two keys?', category: 'bots', status: 'closed', terminal: true, reopenable: false }),
+];
+const SAMPLE_THREADS: Record<string, Row[]> = {
+  [String(SAMPLE[0]!.id)]: [
+    said(1, 'you', 342, 'I resized granite to 4 GB. Since then it stays in "starting".\nI tried it at 09:00 UTC and again an hour later.'),
+    said(2, 'support', 300, 'Thank you, we see it. The new size was saved, but the old start was still running. We are looking at the server now.'),
+    said(3, 'support', 42, 'We ended the old start. Please start granite again.\nIf it still hangs after two minutes, tell us the time you tried.'),
+  ],
+  [String(SAMPLE[1]!.id)]: [said(1, 'you', 190, 'The invoice for November lists Germany, but my billing address is in Austria.')],
+  [String(SAMPLE[2]!.id)]: [
+    said(1, 'you', 1800, 'My app runs on port 3000 and its own address works. My domain only shows an error page.'),
+    said(2, 'support', 1500, 'The domain pointed at port 8080. Change it to 3000 under Domains and it answers at once: https://docs.hoody.com/domains'),
+  ],
+  [String(SAMPLE[3]!.id)]: [
+    said(1, 'you', 4700, 'The agent on atlas reads the files and then stops, without a word.'),
+    said(2, 'support', 4400, 'It was waiting for your permission to run a command. You find the question in its chat, or under Needs you.'),
+  ],
+  [String(SAMPLE[4]!.id)]: [said(1, 'you', 72300, 'Can one Bot have two keys?'), said(2, 'support', 72000, 'Yes, each Bot can have several keys.')],
+};
+/** The computer in use with a disk that is nearly full. */
+const DISK_FULL = reply(computerStatsRoute, answers.ok({ data: { disk: { root: { usage: 57.2 * 1024 ** 3, total: 60 * 1024 ** 3 } } } }));
+
 /** Long enough for a test to look around while a write is out, a second tab or a remount included. */
 const SLOW_WRITE_MS = 6000;
 /** A write held open: a test asserts while it is out and, if it needs the answer, moves page.clock past this. Under the
@@ -61,6 +92,7 @@ const HUNG_WRITE_MS = 2_000_000_000;
 type Mode = 'ok' | 'slow' | 'held' | 'hung' | 'lost' | 'lostSlow' | 'lostApplied' | readonly [number, string, Row?] | { readonly slow: readonly [number, string, Row?] };
 interface WorldOpts {
   tickets?: Row[];
+  threads?: Record<string, Row[]>;
   create?: Mode;
   reply?: Mode;
   close?: Mode;
@@ -97,7 +129,7 @@ function world(o: WorldOpts = {}): FixtureRule[] {
   let olderReads = 0;
   const reset = () => {
     tickets = (o.tickets ?? BASE_TICKETS).map((t) => ({ ...t }));
-    threads = Object.fromEntries(Object.entries(THREADS).map(([k, v]) => [k, v.map((m) => ({ ...m }))]));
+    threads = Object.fromEntries(Object.entries(o.threads ?? THREADS).map(([k, v]) => [k, v.map((m) => ({ ...m }))]));
     firstReads = 0;
     cursorRefused = false;
     olderReads = 0;
@@ -227,8 +259,11 @@ const deny = (status: number, code: string): FixtureRule[] => [
 ];
 
 export default defineFixtures({
-  default: 'default',
+  // The tests keep their own seven tickets; the preview opens on the sample.
+  default: import.meta.env?.MODE === 'test' ? 'default' : 'sample',
   states: {
+    sample: world({ tickets: SAMPLE, threads: SAMPLE_THREADS }),
+    diskFull: [DISK_FULL, ...world({ tickets: SAMPLE, threads: SAMPLE_THREADS })],
     /** Seven tickets: waiting for you (unread), waiting for support, closed with an unread reply, closed, closed for
      *  good, a hostile one and a long thread. Writes work. */
     default: world(),

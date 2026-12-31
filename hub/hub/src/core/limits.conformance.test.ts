@@ -548,6 +548,8 @@ const UNROUTED: Record<string, string[]> = {
   'src/pages/domains/routes.ts limit': ['?'],
   // WAIT: how the same refusal field is kept for a free address's change limit, not a request
   'src/pages/domains/addresses/routes.ts limit': ['?'],
+  // useAliasRoomWords: the sentence "2 of 5 used on <server>" it returns under the name `limit`, not a request
+  'src/pages/domains/aliasRoom.ts limit': ['?'],
   // a Feed's own setting `limit` (auto, off or an amount a day): how it is read, how its sheet sends it, and the sample Feed's; not a page size
   'src/pages/feed/parse.ts limit': ['?'],
   'src/pages/feed/parts/SettingsSheet.tsx limit': ['?', '?'],
@@ -559,7 +561,7 @@ const UNROUTED: Record<string, string[]> = {
   // GET /api/v1/run/search publishes no maximum, and 20 is below the 50 the Apps page's own (routed) search sends
   'src/pages/apps/launch/openWith/probes.ts limit': ['20'],
   // page sizes handed to the path builders of logs/rules.ts, which clamp each to its maximum (events 500, activity 100, scripts 100, agent logs 500); '?' are PageMeta echoes
-  'src/pages/logs/controller.ts limit': ['100', '100', '200', '200', '?', '?', '?'],
+  'src/pages/logs/controller.ts limit': ['100', '100', '200', '200', '200', '?', '?', '?'],
   // the builders' own callers and readPage results (the size is clamped inside changesPath/accountPath/scriptsPath/helperPath); '?' send nothing
   'src/pages/logs/rules.ts limit': ['500', '500', '?', '?', '?', '?'],
   // call('runs' | name) by route name: PAGE = 200, the cron runs and entries maximum is 200
@@ -574,7 +576,31 @@ const UNROUTED: Record<string, string[]> = {
   // quotaRefusal's `limit` is which daily support limit refused a send (a field of the answer), not a request
   'src/pages/support/logic.ts limit': ['?'],
   // an i18n value (the store's size limit in MB), not a request
-  'src/pages/vault/view.tsx limit': ['?'],
+  'src/pages/vault/parts/Room.tsx limit': ['?', '?'],
+  'src/pages/vault/parts/Room.term.tsx limit': ['?'],
+  // a chat's export: the page of a Bot's log and archive, always asked with 500 (export/read.ts), which is the agent's own cap
+  'src/kit/agent/export/read.ts limit': ['?'],
+  'src/kit/agent/exportReads.ts limit': ['?'],
+  // the model's own limit in a chat (used up, how much is left): what the chat shows and why it stopped, not a request
+  'src/kit/chat/StateNote.tsx limit': ['?'],
+  'src/kit/chat/agent.ts limit': ['?'],
+  'src/kit/chat/bot.ts limit': ['?'],
+  'src/kit/chat/stopped.pure.ts limit': ['?'],
+  'src/pages/ai/parts/Conversation.tsx limit': ['?'],
+  // the words for a Bot that waits because of its limit, and a Bot's spending limit in a sentence, not requests
+  'src/pages/notifications/parts/NeedsFirst.tsx limit': ['?'],
+  'src/shell/bar/now/useNow.ts limit': ['?'],
+  'src/pages/bots/parts/SpendNote.tsx limit': ['?', '?'],
+  // how many realms an account may have (useRealmLimit), not a request
+  'src/shell/Switchers.tsx limit': ['?'],
+  'src/shell/Switchers.term.tsx limit': ['?'],
+  // movementsQuery: the page size bounded at LIMIT 100, the GET /wallet/transactions maximum
+  'src/pages/billing/movements/logic.pure.ts limit': ['100'],
+  // Past purchases again: PAGE 20, handed to the docPurchases read (as DocumentsView.tsx above)
+  'src/pages/billing/parts/OnFile.tsx limit': ['20'],
+  // a browser's history and console (50) and its requests (200): the browser program's maximum is 500 for each
+  'src/pages/browsers/data.ts limit': ['50'],
+  'src/pages/browsers/inside/api.ts limit': ['200'],
   // listCallOf: the page size a list call the terminal observed carried (parsed from its URL), recorded beside its page; not a request
   'src/term/app/live-membership.ts limit': ['?'],
 };

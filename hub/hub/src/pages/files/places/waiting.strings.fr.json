@@ -1,0 +1,7 @@
+{
+  "lede": "Enregistré ici, pas encore sur le service.",
+  "none": "Aucun envoi en attente.",
+  "files": "Voir et télécharger les fichiers",
+  "since": "{{size}}, depuis le {{date}}",
+  "more": "Plus pour {{name}}"
+}

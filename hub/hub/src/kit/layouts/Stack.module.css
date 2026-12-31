@@ -6,6 +6,8 @@
 }
 
 .row {
+  --field-drop: 0px;
+
   display: flex;
   flex-direction: row;
   min-width: 0;
@@ -61,8 +63,25 @@
   align-items: flex-start;
 }
 
-.row:is(.a_center, .a_end):has(> [data-field-control] > [data-field-note]):has(> [data-field-control] > [data-field-label]) > :not(:has(> [data-field-label])) {
+/* The row says how far (--field-drop), its parts read it. Never `:has(...) > :not(...)` for it: a `:has()` with a child of no name
+   behind it makes the browser work out the whole page anew at every change. */
+.row:is(.a_center, .a_end):has(> [data-field-control] > [data-field-note]):has(> [data-field-control] > [data-field-label]) {
+  --field-drop: calc(var(--lh-box-small) + var(--gap-dot));
+}
+
+.row > [data-field-control]:has(> [data-field-label]) {
+  --field-drop: 0px;
+}
+
+/* A row in the row says --field-drop for its own parts, so it cannot read this one's. */
+.row:is(.a_center, .a_end):has(> [data-field-control] > [data-field-note]):has(> [data-field-control] > [data-field-label]) > .row {
   margin-block-start: calc(var(--lh-box-small) + var(--gap-dot));
+}
+
+/* Weighs as little as a plain element: a part's own margin goes first. An icon keeps the one that sets it on whole pixels, which has
+   no weight at all (icons.module.css). */
+html :where(.row) > :where(:not(svg)) {
+  margin-block-start: var(--field-drop);
 }
 
 .j_start { justify-content: flex-start; }
@@ -74,7 +93,8 @@
    lines above it, not its unseen padding (Button.module.css --words-start). */
 /* stylelint-disable selector-attribute-quotes -- Stack.tsx is a pure kit module: kitpure C0 takes attribute values unquoted */
 .stack.a_start > [data-variant=ghost][data-words],
-.stack > .row.j_start > [data-variant=ghost][data-words]:first-child {
+.stack > .row.j_start > [data-variant=ghost][data-words]:first-child,
+[data-form-section] > div > .row.j_start > [data-variant=ghost][data-words]:first-child {
   --words-start: 1;
 }
 /* stylelint-enable selector-attribute-quotes */
@@ -86,4 +106,29 @@
 /* stylelint-disable-next-line selector-attribute-quotes -- Stack.tsx is a pure kit module: kitpure C0 takes attribute values unquoted */
 .stack > [data-hub-section]:where(:not([data-hub-section=sub])) + [data-hub-section]:where(:not([data-hub-section=sub])) {
   margin-block-start: max(0px, calc(var(--gap-between-sections) - var(--form-gap, 0px)));
+}
+
+/* oneLine: rows of very short choices (the days of a week). With room they keep their own widths, each row a little apart. */
+.lineRoom { container: line-room / inline-size; }
+
+/* A phone: all of them in one line. They share its width, and their words need no side room. What still does not fit wraps. */
+@container line-room (width < 420px) {
+  .row.oneLine { gap: var(--sp-1); }
+
+  .oneLine > .row { display: contents; }
+
+  .oneLine > .row.row > button { flex: 1 1 auto; min-inline-size: var(--touch-min); padding-inline: 0; }
+
+  .oneLine > .row + .row > button:first-child { margin-inline-start: var(--sp-2); }
+
+  /* Closer than the focus ring reaches: the focused choice lies on top. */
+  .oneLine > .row > button:focus-visible { z-index: var(--z-raised); }
+}
+
+@container line-room (width < 358px) {
+  .oneLine > .row + .row > button:first-child { margin-inline-start: 0; }
+}
+
+@container line-room (width < 340px) {
+  .row.oneLine { gap: var(--sp-half); }
 }

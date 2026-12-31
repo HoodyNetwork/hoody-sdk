@@ -7,12 +7,14 @@
 //   - a refusal the agent pinned to a field (400 bad_request, details.field): the banner names the field.
 // eslint-disable-next-line no-restricted-imports -- a router harness for the drawer's URL state, not page code
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
-import { act, fireEvent, render, screen, userEvent, within } from '@app/testing';
+import { act, fireEvent, render, screen, userEvent, waitFor, within } from '@app/testing';
 import { CoreQueryProvider } from '@core';
 import { describe, expect, it, vi } from 'vitest';
 import type * as Data from './data';
 import { registerTargets, type Change, type Computer, type LinkOffer, type NewBotResult, type NewBotVars } from './data';
-import { NewBotDrawer } from './parts/NewBotDrawer';
+import { createAnyway, jobField, openMore } from './newbot.testkit';
+import { NewBotWindow } from './parts/newbot2/NewBotWindow';
+import words from './parts/newbot2/strings.en.json';
 import strings from './strings.en.json';
 
 // The drawer takes its computer's create from data.ts (useCreateBot): these cases hand it the stub instead.
@@ -27,13 +29,14 @@ const changeOf = (outcome: string, more: { code?: string; details?: Record<strin
 async function mount(offer: LinkOffer | undefined, create: Change<NewBotResult, NewBotVars> = changeOf('idle')) {
   h.create = create;
   registerTargets([{ id: 'c1', project_id: 'p-1', server_name: 'srv-c1' }]);
-  const ui = <NewBotDrawer open onClose={() => undefined} computers={[atlas]} realms={[]} bots={[]} models={[]} offer={offer} initialComputer="c1" onOpenBot={() => undefined} />;
+  const ui = <NewBotWindow open onClose={() => undefined} computers={[atlas]} realms={[]} bots={[]} models={[]} offer={offer} initialComputer="c1" onOpenBot={() => undefined} />;
   const router = createRouter({ routeTree: createRootRoute({ component: () => ui }), history: createMemoryHistory({ initialEntries: ['/bots'] }) });
   await act(async () => {
     render(<CoreQueryProvider><RouterProvider router={router} /></CoreQueryProvider>);
     await router.load();
   });
   const d = await screen.findByRole('dialog', { name: strings['newBot.title'] });
+  await openMore(d);
   return { d, createButton: () => within(d).getByRole('button', { name: strings['newBot.create'] }) };
 }
 
@@ -64,13 +67,11 @@ describe('New Bot: the link switch while the link address is not read', () => {
 });
 
 describe('New Bot: instructions the agent would refuse', () => {
-  // A plain field of the form: nothing is opened first.
-  const field = (d: HTMLElement) => within(d).getByRole('textbox', { name: strings['newbot.instructions'] });
+  const field = jobField;
 
-  it('the field stands in the form with an example in it and what can be changed later under it', async () => {
+  it('the field stands in the form with an example in it', async () => {
     const { d } = await mount(undefined);
-    expect(field(d)).toHaveAttribute('placeholder', strings['newBot.instructionsHelp']);
-    expect(field(d)).toHaveAccessibleDescription(strings['newBot.moreGuard']);
+    expect(field(d)).toHaveAttribute('placeholder', words['job.eg']);
   });
 
   it('4000 characters are fine', async () => {
@@ -96,23 +97,35 @@ describe('New Bot: instructions the agent would refuse', () => {
 });
 
 describe("New Bot: a name whose identifier is one of the agent's route words", () => {
-  it('says so at the Name field and Create waits; another name sends', async () => {
-    const { d, createButton } = await mount(undefined);
+  it('says so at the Name field, Create leads there and sends nothing; another name sends', async () => {
+    const run = vi.fn(async () => ({ outcome: 'idle' }));
+    const { d, createButton } = await mount(undefined, { ...changeOf('idle'), run } as unknown as Change<NewBotResult, NewBotVars>);
     const name = within(d).getByRole('textbox', { name: strings['newBot.name'] });
     fireEvent.change(name, { target: { value: 'Channels' } });
     expect(within(d).getByText(strings['newBot.name.reserved'])).toBeVisible();
-    expect(createButton()).toBeDisabled();
+    // The button stays: a press leads to the name and sends nothing.
+    fireEvent.change(jobField(d), { target: { value: 'Read the build log' } });
+    await userEvent.click(createButton());
+    await waitFor(() => expect(name).toHaveFocus());
+    expect(run).not.toHaveBeenCalled();
     fireEvent.change(name, { target: { value: 'Channels helper' } });
     expect(within(d).queryByText(strings['newBot.name.reserved'])).toBeNull();
-    expect(createButton()).not.toBeDisabled();
+    await createAnyway();
+    await waitFor(() => expect(run).toHaveBeenCalledTimes(1));
   });
 });
 
 describe('New Bot: a refusal the agent pinned to a field', () => {
-  it('instructions: the banner names them', async () => {
+  /** What the window says of a Create that did not go through: "<name> was not made" and why. */
+  const NOT_MADE = new RegExp(`${words.failed.replace('{{name}}', '')}$`);
+  const said = (key: 'newBot.refusedInstructions' | 'newBot.name.reserved') => (_: string, el: Element | null) => el?.tagName !== 'BODY' && el?.children.length === 0 && !!el?.textContent?.includes(strings[key].replace(/\.$/, ''));
+
+  it('instructions: the window names them, and leads back to them', async () => {
     const { d } = await mount(undefined, changeOf('failed', { code: 'bad_request', details: { field: 'instructions' } }));
-    expect(within(d).getByText(strings['newBot.failed'])).toBeVisible();
-    expect(within(d).getByText(strings['newBot.refusedInstructions'])).toBeVisible();
+    expect(within(d).getByText(NOT_MADE)).toBeVisible();
+    expect(within(d).getByText(said('newBot.refusedInstructions'))).toBeVisible();
+    await userEvent.click(within(d).getByRole('button', { name: words['failed.change'] }));
+    await waitFor(() => expect(jobField(d)).toHaveFocus());
   });
 
   it('the identifier: the banner says it is reserved', async () => {
@@ -122,9 +135,9 @@ describe('New Bot: a refusal the agent pinned to a field', () => {
 
   it('control: a refusal with no field keeps the plain banner', async () => {
     const { d } = await mount(undefined, changeOf('failed', { code: 'bad_request' }));
-    expect(within(d).getByText(strings['newBot.failed'])).toBeVisible();
-    expect(within(d).queryByText(strings['newBot.refusedInstructions'])).toBeNull();
-    expect(within(d).queryByText(strings['newBot.name.reserved'])).toBeNull();
+    expect(within(d).getByText(NOT_MADE)).toBeVisible();
+    expect(within(d).queryByText(said('newBot.refusedInstructions'))).toBeNull();
+    expect(within(d).queryByText(said('newBot.name.reserved'))).toBeNull();
   });
 });
 
@@ -135,8 +148,9 @@ describe('New Bot: the identifier under the Name', () => {
   it('a name that is its own identifier is not printed a second time above the field', async () => {
     const { d } = await mount(undefined);
     const typed = (name(d) as HTMLInputElement).value;
-    expect(typed).toMatch(/^[a-z]+(-[a-z]+)+$/);
-    expect(within(d).queryByText(helpOf(typed))).toBeNull();
+    expect(typed).toMatch(/^[A-Z][a-z]{2,8}$/);
+    // Only the large letter differs: that is no second name.
+    expect(within(d).queryByText(helpOf(typed.toLowerCase()))).toBeNull();
   });
 
   it('a name the identifier differs from says the identifier', async () => {

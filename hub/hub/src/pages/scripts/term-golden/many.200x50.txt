@@ -7,26 +7,26 @@
  Domains               │
  Board                 │      Script ↑                                                 Status               Address                                 Calls, 24 h  Access        Runs
  Demo                  │  ▾ atlas · 7
- Vault                 │  ▌   Daily digest  Idea                                       ● Working            /daily-digest                        30 calls today  Open          Every day at 8:00      ⋯
-                       │      Writes a summary of the day.                             Last run succeeded
-On atlas ▾             │      Health check                                             ● Working            /health                            5120 calls today  Open          —                      ⋯
- Programs              │      Answers ok.                                              Last run succeeded
- Schedules             │      Notify me  Idea                                          ● Working            /notify                               9 calls today  Open          —                      ⋯
-▌Scripts               │      Sends a push notification.                               Last run succeeded
- Logs                  │      Old report                                               ● Turned off         /old-report                                       —  Open          —                      ⋯
- Tunnels               │      Turned off while we move to the digest.
- Notes                 │      Order status                                             ✗ Failing            /orders/:id            1290 calls today · 61 failed  Key           —                      ⋯
- AI    Waiting for you │      Look up one order by its id.                             Last run failed
+ Vault                 │  ▌   Build status                                             ✗ Failing            /builds/:id            1290 calls today · 61 failed  Key           —                      ⋯
+                       │      Look up one build by its id.                             Last run failed
+On atlas ▾             │      Daily digest  Idea                                       ● Working            /daily-digest                        30 calls today  Open          Every day at 8:00      ⋯
+ Programs & apps       │      Writes a summary of the day.                             Last run succeeded
+ Schedules             │      Health check                                             ● Working            /health                            5120 calls today  Open          —                      ⋯
+▌Scripts               │      Answers ok.                                              Last run succeeded
+ Logs                  │      Notify me  Idea                                          ● Working            /notify                               9 calls today  Open          —                      ⋯
+ Tunnels               │      Sends a push notification.                               Last run succeeded
+ Notes                 │      Old report                                               ● Turned off         /old-report                                       —  Open          —                      ⋯
+ AI    Waiting for you │      Turned off while we move to the digest.
  VMs                   │      Stripe webhook                                           ● Working            /webhooks/stripe          88 calls today · 2 failed  Key           —                      ⋯
                        │      Receives payment events.                                 Last run succeeded
                        │      Weather lookup                                           ● Working            /weather                 412 calls today · 3 failed  Open          —                      ⋯
                        │      Current weather for a city.                              Last run succeeded
                        │
                        │  ▾ borealis · 3 Runs an older Scripts program. You can read and test its scripts. To change them, update the computer.
+                       │      Build status  Read-only                                  —                    /builds/:id                                       —  Open          —                      ⋯
+                       │      Look up one build by its id.
                        │      Daily digest  Read-only                                  —                    /daily-digest                                     —  Open          Every day at 8:00      ⋯
                        │      Writes a summary of the day.
-                       │      Order status  Read-only                                  —                    /orders/:id                                       —  Open          —                      ⋯
-                       │      Look up one order by its id.
                        │      Weather lookup  Read-only                                —                    /weather                                          —  Open          —                      ⋯
                        │      Current weather for a city.
                        │

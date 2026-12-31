@@ -2,8 +2,8 @@
 // browser can tell:
 //   - what is typed to the Bot stays whole and in its place while a card is answered beside it, and a number typed there answers none;
 //   - it folds the list of Bots away where there is room for one of them only, and opening the list closes it;
-//   - a page load opens it again; its button stands whole in one row of the header;
-//   - without room there is neither the button nor the side, only the tab, also for the addresses of before the tab.
+//   - a page load opens it again; the line of the Bot's places stays whole in one row;
+//   - without room there is neither the way to it in the menu nor the side, only the tab, also for the addresses of before the tab.
 import { expect, test, type Page } from '@playwright/test';
 import { hubUrl, noSideScroll } from '@app/e2e';
 import kit from '@kit/strings.en.json';
@@ -14,7 +14,12 @@ const BOT = `/bots?sel=${encodeURIComponent('c0a7150000000000000000a1~f1f1f1f1f1
 const OLD = `${BOT}&details=${encodeURIComponent('feed~feed_000l')}`;
 const PANE = '[data-bot-pane]';
 const side = (page: Page) => page.locator('[data-feed-panel]');
-const toggle = (page: Page) => page.locator('[data-feed-toggle]');
+/** The Bot's "..." menu shows the Feed at the side and, while it stands, closes it. */
+const menu = (page: Page) => page.locator('[data-chat-head]').getByRole('button', { name: kit['action.more'], exact: true });
+async function toggle(page: Page) {
+  await menu(page).click();
+  await page.getByRole('menuitem', { name: new RegExp(`^(${strings['side.menu']}|${strings['side.close']})$`) }).click();
+}
 const say = (page: Page) => page.locator('[data-say-dock] textarea');
 const feedTab = (page: Page) => page.locator(PANE).getByRole('tab', { name: new RegExp(`^${strings.row}`) });
 
@@ -31,7 +36,7 @@ async function open(page: Page, w: number, h: number, path = BOT) {
 
 test('1440x900: an answer beside the conversation moves and takes nothing of what is typed, and typed numbers answer nothing', async ({ page }) => {
   await open(page, 1440, 900);
-  await toggle(page).click();
+  await toggle(page);
   const question = side(page).locator('[data-now]');
   await expect(question).toBeVisible();
   // The keyboard went with the press: to the side itself where the cards were still read, else to the card on show.
@@ -49,13 +54,13 @@ test('1440x900: an answer beside the conversation moves and takes nothing of wha
 
 test('1440x900: it folds the list away, stands again after a page load, and gives the list its place back', async ({ page }) => {
   await open(page, 1440, 900);
-  await toggle(page).click();
+  await toggle(page);
   await expect(side(page)).toBeVisible();
   await expect(page).toHaveURL(/list=0/);
-  await toggle(page).click();
+  await toggle(page);
   await expect(side(page)).toHaveCount(0);
   await expect(page).not.toHaveURL(/list=0/);
-  await toggle(page).click();
+  await toggle(page);
   await expect(side(page)).toBeVisible();
   await page.reload();
   await expect(side(page).locator('[data-now]')).toBeVisible();
@@ -75,9 +80,28 @@ test('1440x900: from the Feed at the side to its tab and back, it stands in one 
   await expect.poll(() => side(page).evaluate((el) => el.contains(document.activeElement))).toBe(true);
 });
 
+const line = (page: Page) => page.locator('[data-say-dock]').getByRole('button', { name: /^Open the Feed / });
+
+test('1440x900: the line over the chat box opens the Feed beside the conversation, and goes while it stands there', async ({ page }) => {
+  await open(page, 1440, 900);
+  await line(page).click();
+  await expect(side(page).locator('[data-now]')).toBeVisible();
+  await expect(say(page)).toBeVisible();
+  await expect(line(page)).toHaveCount(0);
+  await expect.poll(() => side(page).evaluate((el) => el.contains(document.activeElement))).toBe(true);
+  await noSideScroll(page);
+});
+
+test('390x844: the line over the chat box opens the tab, for there is no room for both', async ({ page }) => {
+  await open(page, 390, 844);
+  await line(page).click();
+  await expect(feedTab(page)).toHaveAttribute('aria-selected', 'true');
+  await expect(side(page)).toHaveCount(0);
+});
+
 test('1440x900: the Feed\'s menu stands in the head of the side, on one line between its two buttons', async ({ page }) => {
   await open(page, 1440, 900);
-  await toggle(page).click();
+  await toggle(page);
   // It comes with the cards, and the button before it makes room then.
   await expect(side(page).locator('[data-now]')).toBeVisible();
   const at = async (name: string) => (await side(page).getByRole('button', { name, exact: true }).boundingBox())!;
@@ -90,17 +114,17 @@ test('1440x900: the Feed\'s menu stands in the head of the side, on one line bet
 });
 
 for (const w of [1050, 1440, 1920]) {
-  test(`${w}x900: its button stands whole in one row with the buttons beside it, open and closed`, async ({ page }) => {
+  test(`${w}x900: the line of the Bot's places stands whole in one row, with the Feed at the side and without`, async ({ page }) => {
     await open(page, w, 900);
     for (const wanted of [0, 1]) {
-      if (wanted) await toggle(page).click();
+      if (wanted) await toggle(page);
       await expect(side(page)).toHaveCount(wanted);
-      const seen = await toggle(page).evaluate((el) => {
+      const seen = await feedTab(page).evaluate((el) => {
+        const line = el.closest('[data-sticky-tabs]')!;
         const mid = (e: Element) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; };
-        const row = [...(el.closest('header')?.querySelectorAll('[data-header-fold]') ?? [])].filter((e) => e.getBoundingClientRect().width > 0);
-        return { row: row.every((e) => Math.abs(mid(e) - mid(el)) <= 1), words: el.textContent, cut: el.scrollWidth > el.clientWidth + 1 };
+        return { row: [...line.querySelectorAll('button')].every((e) => Math.abs(mid(e) - mid(el)) <= 1), cut: line.scrollWidth > line.clientWidth + 1 };
       });
-      expect(seen).toEqual({ row: true, words: strings.row, cut: false });
+      expect(seen).toEqual({ row: true, cut: false });
       await noSideScroll(page);
     }
   });
@@ -113,7 +137,9 @@ for (const [w, h] of [[800, 900], [390, 844]] as const) {
     await expect(page.getByRole('button', { name: strings['side.show'], exact: true })).toHaveCount(0);
     await page.locator(PANE).getByRole('tab', { name: new RegExp(`^${pageStrings['tab.activity']}`) }).click();
     await expect(say(page)).toBeVisible();
-    await expect(toggle(page)).toHaveCount(0);
+    await menu(page).click();
+    await expect(page.getByRole('menuitem').first()).toBeVisible();
+    await expect(page.getByRole('menuitem', { name: strings['side.menu'] })).toHaveCount(0);
     await expect(side(page)).toHaveCount(0);
   });
 }

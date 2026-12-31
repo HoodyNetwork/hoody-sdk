@@ -1,5 +1,7 @@
 {
+  "computer.this": "diesen Computer",
   "tab.pc": "Vom PC aus nutzen",
+  "pick.here": "Dateien von welchem Computer?",
   "pick.title": "Computer unter „Durchsuchen“ wählen",
   "pick.body": "Dieser Tab zeigt die Befehle für den Computer, den du dort wählst.",
   "pick.bodyLeft": "Dieser Tab zeigt die Befehle für den Computer, der dort auf der linken Seite steht.",
@@ -49,7 +51,7 @@
   "need.windows": "WinFsp. Hier läuft die Einbindung im Vordergrund.",
   "need.linux.label": "Linux",
   "need.linux": "fuse3",
-  "atGlance.title": "Über diesen Computer",
+  "atGlance.title": "Über {{name}}",
   "atGlance.computer": "Computer",
   "atGlance.copyId": "Computer-ID kopieren",
   "atGlance.address": "Dateiadresse",

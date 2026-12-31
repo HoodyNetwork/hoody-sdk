@@ -10,7 +10,7 @@
  Vault                 │  How the Inbox keeps notices
                        │
 On atlas ▾             │  Browser alerts
- Programs              │  Pop-ups while the Hub is open.
+ Programs & apps       │  Pop-ups while the Hub is open.
  Schedules             │  How browser alerts work
  Scripts               │
  Logs                  │  @ Email

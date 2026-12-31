@@ -1,33 +1,69 @@
-/* Completion list above a session draft. The New chat plate places it below the box. */
+/* Completion list above a session draft. The New chat plate places it below the box. Grounds, corners and measures of the
+   kit's menus (overlays/Menu.module.css). */
 .menu {
+  --pop-bg: var(--hx-card);
+  --pop-line: var(--menu-line);
+  --pop-hover: var(--menu-hover);
+  --pad-menu: 8px;
+  --pop-row-h: 40px;
+  --pop-row-x: 16px;
+  --pop-row-gap: 0px;
+  --menu-steps: var(--shape-pop);
+
   position: absolute;
   z-index: var(--z-popover);
   inset-block-end: calc(100% + var(--sp-2));
   inset-inline: 0;
   display: flex;
   flex-direction: column;
-  max-height: calc(8 * var(--pop-row-h));
-  border: var(--bw) solid var(--pop-line);
-  border-radius: var(--r-2); /* a floating shell's corner (tokens.css corner roles) */
+  max-height: 360px;
+  filter: var(--menu-depth);
+}
+
+.menu[data-below] {
+  inset-block: calc(100% + var(--sp-2)) auto;
+}
+
+:root[data-hx-theme='dark'] .menu {
+  --pop-bg: var(--night-card);
+  --pop-line: var(--night-pop-line);
+  --pop-hover: var(--night-pop-hover);
+}
+
+/* A border can't follow the steps: the frame's ground is the line, one pixel around the inner ground. */
+.frame,
+.inside {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  clip-path: var(--menu-steps);
+}
+
+.frame {
+  padding: var(--bw);
+  background: var(--menu-rim, var(--pop-line));
+}
+
+.inside {
   background: var(--pop-bg);
-  box-shadow: var(--sh-pop);
 }
 
 .list {
   overflow: auto;
   overscroll-behavior: contain;
   margin: 0;
-  padding: var(--pad-menu);
+  padding: var(--pad-menu) 0;
   list-style: none;
 }
 
 .item {
+  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: center;
   min-height: var(--pop-row-h);
   padding: var(--sp-1) var(--pop-row-x);
-  border-radius: var(--r-1);
   color: var(--hx-ink);
   cursor: pointer;
 }
@@ -38,9 +74,10 @@
 
 .item[data-focused] {
   background: var(--pop-hover);
-  border-inline-start: var(--bw-notice) solid var(--hx-selected-bar);
-  padding-inline-start: calc(var(--pop-row-x) - var(--bw-notice));
 }
+
+/* The yellow mark of the row one is on, as in every menu (overlays/Menu.module.css). */
+.item[data-focused]::before { position: absolute; inset-block: var(--sp-2); inset-inline-start: 0; inline-size: 3px; background: var(--hx-acc); content: ""; }
 
 /* Forced colours drop the background: the active row (the box keeps the focus, aria-activedescendant names the row) is outlined. */
 @media (forced-colors: active) {
@@ -92,9 +129,7 @@
   display: block;
   padding: var(--sp-2) var(--pop-row-x) var(--sp-1);
   color: var(--hx-muted);
-  font: var(--t-label);
-  letter-spacing: var(--tracking-caps);
-  text-transform: var(--case-caps);
+  font: var(--t-small);
 }
 
 .rows {

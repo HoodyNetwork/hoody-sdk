@@ -10,7 +10,7 @@
  Vault                 │  [x] █   Personal
                        │      3 computers
 On this computer       │  [ ] █   Acme client
- Programs              │      3 computers
+ Programs & apps       │      3 computers
  Schedules             │  [x] █   Lab
  Scripts               │      2 computers · Shown in the top bar now
  Logs                  │

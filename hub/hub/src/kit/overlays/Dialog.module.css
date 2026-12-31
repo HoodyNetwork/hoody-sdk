@@ -39,7 +39,7 @@
   width: min(var(--dialog-w), 100%);
   max-height: 70vh;
   border: var(--bw) solid var(--pop-line); /* one frame for every floating surface, dialogs included (popsurfaces.test.ts) */
-  border-radius: var(--r-2);
+  border-radius: var(--window-radius);
   background: var(--hx-raised);
   box-shadow: var(--sh-pop);
   outline: none;
@@ -49,42 +49,32 @@
   width: min(var(--dialog-w-lg), 100%);
 }
 
+/* The widths of the chosen window form: a short question 480, one about removing something 592, every form 704. */
+@media (width >= 600px) {
+  .ordinary { width: min(704px, 100%); }
+  .danger { width: min(592px, 100%); }
+}
+
+/* A form of two columns (WindowColumns.tsx) is wider where both keep a readable width; the same in Drawer.module.css. */
+@media (width >= 900px) {
+  .modal:has([data-window-broad]) { width: min(1040px, 100%); }
+}
+
 /* xl: a dialog that holds code or a table, and only then (app/conformance.dialogsize.test.ts). */
 .xl {
   width: min(var(--dialog-w-xl), 100%);
 }
 
-/* From 600 px wide an xl dialog may be 85vh tall, so its top moves up to 7.5vh to fit. Phones keep 20vh and 70vh. */
+/* Every window floats in the middle, with the page visible around it. */
 @media (width >= 600px) {
-  .scrimXl {
-    padding-block-start: 7.5vh;
-  }
-
-  .xl {
-    max-height: 85vh;
-  }
-}
-
-/* A dialog that holds form sections (kit/forms/FormSection) grows with its form, up to the same 85vh, so a form that
-   fits the window shows whole and does not scroll. The space above it gives way first: 20vh as every dialog while the
-   form is short, down to 7.5vh as it grows. Phones keep 20vh and 70vh. */
-@media (width >= 600px) {
-  .scrim:has([data-form-section]) {
-    flex-direction: column;
-    justify-content: flex-start;
+  .scrim:not(.centered) {
     align-items: center;
-    padding-block-start: 0;
+    padding-block: var(--sp-6);
   }
 
-  .scrim:has([data-form-section])::before {
-    flex: 0 1 20vh;
-    min-block-size: 7.5vh;
-    content: "";
-  }
-
-  .modal:has([data-form-section]) {
-    flex: none;
-    max-height: 85vh;
+  .scrim:not(.centered) .modal,
+  .scrim:not(.centered) .xl {
+    max-height: 100%;
   }
 }
 
@@ -107,7 +97,7 @@
 }
 
 .modal[data-entering] {
-  animation: popIn var(--dur-enter) var(--ease-out);
+  animation: popIn var(--window-enter) var(--ease-out);
 }
 
 .dialog {
@@ -159,11 +149,11 @@
   align-items: center;
   padding: var(--sp-4) var(--pad-surface-lg);
   border-block-end: var(--bw) solid var(--pop-sep);
-  background: var(--bar-bg);
-  --ring-gap: var(--bar-bg);
+  background: var(--window-head);
+  --ring-gap: var(--window-head);
   --focus-ring: 0 0 0 2px var(--ring-gap), 0 0 0 4px var(--hx-focus);
-  border-start-start-radius: var(--r-2); /* its fill keeps inside the frame's corners, as the footer's does */
-  border-start-end-radius: var(--r-2);
+  border-start-start-radius: var(--window-radius); /* its fill keeps inside the frame's corners, as the footer's does */
+  border-start-end-radius: var(--window-radius);
 }
 
 .head[data-scrolled] {
@@ -200,22 +190,10 @@
   align-items: center;
   min-height: var(--ctl-h-sm);
   margin: 0;
-  color: var(--hx-ink);
+  color: var(--hx-title);
   font: var(--t-heading);
   letter-spacing: var(--tracking-title);
   overflow-wrap: anywhere;
-}
-
-/* The mark sits before the name and never shrinks or wraps away; the name wraps beside it. */
-.titleMark {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  margin-inline-end: var(--sp-2);
-}
-
-.titleText {
-  min-width: 0;
 }
 
 /* The one scroll box: the body text, the fields and the outcome. The space above the footer is its end padding, so it
@@ -227,6 +205,11 @@
   overflow: auto;
   overscroll-behavior: contain;
   padding-block-end: var(--pad-surface-lg);
+}
+
+/* A question that is all in its title: no empty strip between the head and the buttons. */
+.scroll:empty {
+  display: none;
 }
 
 .body {
@@ -320,9 +303,16 @@
   background: var(--bar-bg); /* the footer is a bar, opaque (popsurfaces.test.ts) */
   --ring-gap: var(--bar-bg);
   --focus-ring: 0 0 0 2px var(--ring-gap), 0 0 0 4px var(--hx-focus);
-  border-end-start-radius: var(--r-2);
-  border-end-end-radius: var(--r-2);
+  border-end-start-radius: var(--window-radius);
+  border-end-end-radius: var(--window-radius);
   padding-block: var(--sp-3);
+}
+
+/* Cancel and the action are never wider than their row: words longer than a phone's dialog take a second line in the button
+   (Button `wrap`). Two buttons that can't share the row still stack first. */
+.fits {
+  min-inline-size: 0;
+  max-inline-size: 100%;
 }
 
 /* More of the body is below the fold: the footer's top line darkens, so a total under the fold reads as there. */
@@ -346,10 +336,58 @@
 
 .consequences {
   margin: 0;
-  padding-inline-start: var(--sp-5);
+  padding: 0; /* the lines and their signs start where the statement does */
   color: var(--hx-ink);
   font: var(--t-body);
-  list-style: disc;
+  list-style: none;
+}
+
+/* What goes and what stays (the owner's window form): the loss under a red title, what is safe on a quiet plate. */
+.lose {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.loseTitle,
+.staysTitle,
+.staysText {
+  margin: 0;
+}
+
+.loseTitle {
+  color: var(--hx-danger);
+  font: var(--t-section);
+}
+
+.stays {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  border: var(--bw) solid var(--hx-line);
+  border-radius: var(--r-card);
+  background: var(--hx-plate-bg);
+}
+
+.stays > svg {
+  flex: none;
+  margin-block-start: var(--sp-half);
+}
+
+.stays > div {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.staysTitle {
+  color: var(--hx-title);
+  font: var(--t-body-strong);
+}
+
+.staysText {
+  color: var(--hx-muted);
+  font: var(--t-small);
 }
 
 .typeField {
@@ -370,7 +408,7 @@
   padding-inline: var(--sp-3);
   border: var(--bw) solid var(--hx-field-line);
   border-radius: var(--r-1);
-  background: var(--hx-input-bg);
+  background: var(--field-bg);
   color: var(--hx-ink);
   font: var(--t-mono);
 }
@@ -383,7 +421,7 @@
 }
 
 .centered .head {
-  background: var(--hx-raised);
+  background: var(--window-confirm-head);
   --ring-gap: var(--hx-raised);
   --focus-ring: 0 0 0 2px var(--ring-gap), 0 0 0 4px var(--hx-focus);
   padding-block: var(--sp-5) var(--sp-1);
@@ -398,7 +436,12 @@
   color: var(--hx-ink);
 }
 
+.reason > svg { flex: none; }
+
 .reason {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
   flex: 1 1 6rem; /* a short reason stays in the buttons' row; wider, and the action would wrap above Cancel */
   margin-inline-end: auto;
   color: var(--hx-muted);
@@ -431,11 +474,6 @@
   padding-block-start: 0;
 }
 
-.centered .impact + .extra > .consequences {
-  padding: 0;
-  list-style-position: inside;
-}
-
 .consequences li + li {
   margin-block-start: var(--sp-2);
 }
@@ -464,8 +502,7 @@
   outline: none;
 }
 
-/* Phones: the full width less the scrim's padding, the same top and max height as wider screens, buttons side by side.
-   A taller body scrolls inside the dialog. */
+/* On a phone a short decision sits against the bottom edge. */
 @media (width < 600px) {
   .modal,
   .lg,
@@ -473,6 +510,14 @@
     --pad-surface-lg: var(--pad-surface);
 
     width: 100%;
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+  }
+
+  /* As large as a page's title on a phone (kit/look). */
+  .title {
+    font-size: 20px;
+    line-height: 28px;
   }
 
   /* Labels never shrink, so two buttons that cannot share the row wrap, in reverse: the action (the last) stacks above
@@ -481,7 +526,9 @@
     --foot-share: 1 1 auto; /* share without clipping a longer action */
 
     flex-wrap: wrap-reverse;
-    padding-block: var(--sp-3);
+    padding-block: var(--sp-3) calc(var(--sp-3) + env(safe-area-inset-bottom, 0px));
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
   }
 
   /* The question on its own row above its buttons (the rows wrap in reverse, so the last in order is on top). */
@@ -500,7 +547,7 @@
 @keyframes popIn {
   from {
     opacity: 0;
-    transform: scale(0.98);
+    transform: translateY(var(--window-rise));
   }
 }
 
@@ -536,4 +583,49 @@
   .typeInput {
     font-size: var(--sp-4);
   }
+}
+
+@media (width < 600px) {
+  .scrim.centered,
+  .scrim:not(.centered) {
+    align-items: flex-end;
+    padding: 0;
+    padding-block-start: max(var(--sp-4), env(safe-area-inset-top, 0px));
+
+    /* Not `hidden`: that still scrolls when a low field takes the focus while the window rises, and pushes its head out of view. */
+    overflow: clip;
+  }
+
+  .dialog {
+    min-block-size: 0;
+  }
+
+  .head {
+    min-block-size: 0;
+  }
+}
+
+.form:has(> [data-window-head]) {
+  container: window / inline-size;
+}
+
+.head[data-window-head] {
+  background: var(--window-ground);
+  isolation: isolate;
+}
+
+@media (height > 650px) {
+  @container window (width < 560px) {
+    .head:has(.actions) { --window-picture-room: calc(var(--window-trail, 44px) + 12px); }
+    .head:has(.actions) [data-window-art] { display: none; }
+  }
+}
+
+.buttons > [data-window-safe] {
+  flex: 1 1 12rem;
+}
+
+.buttons:has(> [data-window-safe]) {
+  max-block-size: calc(var(--panel-vv-h, 100dvh) / 2);
+  overflow: auto;
 }

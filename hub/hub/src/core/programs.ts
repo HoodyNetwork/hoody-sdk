@@ -18,6 +18,8 @@ export type ProgramOverviewWire = unknown;
 export interface ProgramRestartReceipt { success?: boolean; code?: string | null; state?: string | null; outcome?: string | null }
 
 export const programRoutes = {
+  /** Every program with its command, environment values and webhook headers: whoever reads it keeps only what it shows. */
+  list: defineRoute<unknown>({ method: 'GET', path: `${DMN}/programs`, scope: 'kit', kit: 'daemon', index: 1, maxBytes: 4 * 1024 * 1024 }),
   overview: defineRoute<ProgramOverviewWire>({ method: 'GET', path: `${DMN}/programs/overview`, scope: 'kit', kit: 'daemon', index: 1 }),
   start: defineRoute({ method: 'POST', path: `${DMN}/programs/:id/start`, scope: 'kit', kit: 'daemon', index: 1, body: ['port', 'wait', 'timeout', 'if_not_running'], timeoutMs: 60000 }),
   stop: defineRoute({ method: 'POST', path: `${DMN}/programs/:id/stop`, scope: 'kit', kit: 'daemon', index: 1, body: ['port', 'all'] }),

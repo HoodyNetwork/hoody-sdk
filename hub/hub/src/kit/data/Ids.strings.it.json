@@ -7,5 +7,6 @@
   "code.placeholderReason": "Prima compila la parte mancante",
   "code.placeholder": "Manca {{name}}",
   "code.region": "Codice",
+  "code.tooLarge": "Troppo grande per i colori",
   "tag.remove": "Rimuovi {{label}}"
 }

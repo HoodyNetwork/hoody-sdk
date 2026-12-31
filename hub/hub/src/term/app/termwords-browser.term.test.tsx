@@ -46,7 +46,7 @@ test("Files' preview foot says what Download does here, never a new tab or a bro
   };
   // package.json is the second row of /srv/app (after the public folder), as in pages/files/opened.term.test.tsx.
   await press('button', /Row actions/, 1);
-  await press('menuitem' as Role, 'Preview…');
+  await press('menuitem' as Role, 'Open');
   const frame = s.frame;
   // The foot's reason column is about 35 cells in an 80-cell drawer: match words that stay on its first line.
   expect(frame).toContain('Download opens the file');

@@ -17,6 +17,7 @@ import { act, queryAllByRole, semanticsOf, type SemRoot } from '../../../../term
 import { drawTest, type TestTerm } from '../../../../term/prim/testing';
 import { NamesPicker, parseList } from './NamesPicker';
 import strings from './Rules.strings.en.json';
+import { interpolate } from '@kit';
 import idsStrings from '@kit/data/Ids.strings.en.json';
 
 let t: TestTerm | null = null;
@@ -40,7 +41,7 @@ function Host({ start }: { start: string[] }) {
       error={undefined}
       onRetry={() => {}}
       hint={strings['dlg.namesHint']}
-      notFound={strings['dlg.notFound']}
+      notFound={interpolate(strings['dlg.notFound'], { computer: 'atlas' })}
       valid={(n) => /^[a-z0-9][a-z0-9_-]*$/.test(n)}
       invalidText={strings['problem.agent_name']}
       onRefusedChange={() => {}}

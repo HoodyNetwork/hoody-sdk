@@ -1,5 +1,7 @@
 {
   "title": "패널 단계",
+  "thread.you": "나",
+  "thread.support": "지원",
   "steps.label": "봇이 그룹 메시지를 읽도록 설정하는 방법",
   "where.app": "채팅 앱에서",
   "where.here": "여기로 돌아와서",
@@ -75,7 +77,5 @@
   "f.run.primary": "명령어 복사",
   "t.steps.label": "개인정보 보호 모드를 끄는 방법",
   "t.steps.restart": "이 앱 다시 시작",
-  "t.steps.restart.note": "앱이 시작되면 에이전트가 설정을 읽어요.",
-  "thread.you": "나",
-  "thread.support": "지원"
+  "t.steps.restart.note": "앱이 시작되면 에이전트가 설정을 읽어요."
 }

@@ -16,9 +16,9 @@ function shotfx(): string {
 }
 
 // The fake computer's window titles (data the computer sends, not Hub text).
-const SHOP_WINDOW = 'Storefront: Checkout';
+const APP_WINDOW = 'my-app sign-up page';
 const SHELL_WINDOW = 'Terminal';
-const WINDOWS = [{ id: 1, title: SHOP_WINDOW, size: { width: 1280, height: 800 } }, { id: 2, title: SHELL_WINDOW, size: { width: 800, height: 480 } }];
+const WINDOWS = [{ id: 1, title: APP_WINDOW, size: { width: 1280, height: 800 } }, { id: 2, title: SHELL_WINDOW, size: { width: 800, height: 480 } }];
 
 const crcTable = (() => {
   const t = new Uint32Array(256);

@@ -12,9 +12,9 @@
  ▾ Needs attention · 5                                                       ██
  ▌       ember-lab.com                     ✗ Paused            [Review pause]██
          Expires Feb 13, 2027                                                ██
-         cedar-garden.xyz                  ✗ Paused             [Check email]░█
+         cedar-builds.xyz                  ✗ Paused             [Check email]░█
          Expires Feb 22, 2027                                                ░█
-         acme-storefront.com               ● Confirm email      [Check email]░█
+         acme-staging.com                  ● Confirm email      [Check email]░█
          Confirm by Nov 20, 2026                                             ░█
          borealis.shop                     ● Expired         [Review renewal]░█
          Expired Nov 5, 2026                                                 ░█

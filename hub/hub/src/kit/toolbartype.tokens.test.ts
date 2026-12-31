@@ -44,9 +44,11 @@ function rule(css: string, sel: string): Record<string, string> {
 
 describe('the toolbar type', () => {
   it('a toolbar Button takes the standard button size, weight and tracking; the family and the case are every button\'s', () => {
-    expect(rule(button, '.button.toolbar')).toMatchObject({ 'font-size': 'var(--fs-md)', 'font-weight': 'var(--fw-semibold)', 'letter-spacing': 'var(--btn-tracking)' });
+    // The weight of a button is one token, which a look may set; the base look's is the semibold step.
+    expect(tokens).toMatch(/\n {2}--btn-weight: var\(--fw-semibold\);/);
+    expect(rule(button, '.button.toolbar')).toMatchObject({ 'font-size': 'var(--fs-md)', 'font-weight': 'var(--btn-weight)', 'letter-spacing': 'var(--btn-tracking)' });
     expect(rule(button, '.button')).toMatchObject({ 'font-family': 'var(--font-text)', 'text-transform': 'none' });
-    expect(rule(button, '.button')).toMatchObject({ 'font-size': 'var(--fs-md)', 'font-weight': 'var(--fw-semibold)', 'letter-spacing': 'var(--btn-tracking)' });
+    expect(rule(button, '.button')).toMatchObject({ 'font-size': 'var(--fs-md)', 'font-weight': 'var(--btn-weight)', 'letter-spacing': 'var(--btn-tracking)' });
     // No rule inside an at-rule (forced colours, a coarse pointer) sets a button's type.
     const { inAt } = split(button);
     expect(inAt).toMatch(/forced-colors: active/);

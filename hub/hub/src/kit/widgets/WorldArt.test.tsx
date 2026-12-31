@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { HUB_MARK_PARTS } from '../hubMark.pure';
+import { HOODY_H_PARTS } from '../hubMark.pure';
 import { WorldArt } from './WorldArt';
 import { WorldArt as TermWorldArt } from './WorldArt.term';
 import { isLand, worldPath } from './worldDots';
@@ -25,23 +25,22 @@ describe('WorldArt', () => {
     const { container } = render(<WorldArt />);
     const d = [...container.querySelectorAll('path')].map((p) => p.getAttribute('d'));
     expect(d).toContain(worldPath());
-    for (const part of HUB_MARK_PARTS) expect(d).toContain(part);
+    for (const part of HOODY_H_PARTS) expect(d).toContain(part);
   });
 
-  // The shared 16-grid Hub mark, scaled so its square paints where the 24-grid icon's 22-unit
-  // square did (1/24 of the box in on every edge): the same footprint on the map and on the card.
+  // Hoody's own H, not the Hub's h, scaled so its square stands 1/24 of the box in on every edge, on the map and on the card.
   it.each([
     ['mark', 528, 88, 40],
     ['computer', 488, 75, 14],
     ['waiting', 488, 75, 14],
-  ] as const)('%s: the 16-grid mark, its square inset 1/24 of its box', (variant, x, y, side) => {
+  ] as const)('%s: the H of the logo, its square inset 1/24 of its box', (variant, x, y, side) => {
     const { container } = render(<WorldArt variant={variant} />);
-    const plate = [...container.querySelectorAll('svg > g > rect')].find((r) => r.getAttribute('width') === '16')!;
+    const plate = [...container.querySelectorAll('svg > g > rect')].find((r) => r.getAttribute('width') === '28')!;
     expect(plate).toBeDefined();
-    expect([plate.getAttribute('x'), plate.getAttribute('y'), plate.getAttribute('height')]).toEqual(['0', '0', '16']);
+    expect([plate.getAttribute('x'), plate.getAttribute('y'), plate.getAttribute('height')]).toEqual(['0', '0', '28']);
     const inset = side / 24;
-    expect(plate.parentElement!.getAttribute('transform')).toBe(`translate(${x + inset} ${y + inset}) scale(${(side - 2 * inset) / 16})`);
-    expect([...plate.parentElement!.querySelectorAll('path')].map((p) => p.getAttribute('d'))).toEqual([...HUB_MARK_PARTS]);
+    expect(plate.parentElement!.getAttribute('transform')).toBe(`translate(${x + inset} ${y + inset}) scale(${(side - 2 * inset) / 28})`);
+    expect([...plate.parentElement!.querySelectorAll('path')].map((p) => p.getAttribute('d'))).toEqual([...HOODY_H_PARTS]);
   });
 
   it('CSS: token colours only, one picture drawn left to right', () => {

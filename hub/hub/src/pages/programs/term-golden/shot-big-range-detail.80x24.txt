@@ -1,6 +1,6 @@
- ≡  ▐━┓ HOODY  Programs  ! AI needs you    ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- ‹ Programs  Esc
- shards-wide  ● Stopped                                   [+ Launch an app] [⋯]
+ ≡  ▐━┓ HOODY  Programs & apps  !          ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ‹ Programs & apps  Esc
+ shards-wide  ● Stopped                                     [+ Open an app] [⋯]
  ── At a glance ──────────────────────────────────────────────────────────────█
  Kind      Your program                                                       █
  Restarts  Stays stopped when it ends                                         █

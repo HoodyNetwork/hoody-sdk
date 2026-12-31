@@ -1,14 +1,14 @@
 // Vitest: the Bot settings drawer keeps its form and its section menu, and each section is a kit Section (a title, one description),
-// a "needs an update" line is a notice (a Band), Helpers asks one question and folds the rest, and Advanced only shows its three
-// values. Inside a section every field is a row of a kit setting group: no hand-made heading, landmark or loose paragraph; a long
-// explanation is a Why and the voice check is a Verdict.
+// a "needs an update" line is a notice (a Band), Helpers has three named groups in view, and the old address of Advanced opens
+// Your own programs. Inside a section every field is a row of a kit setting group: no hand-made heading, landmark or
+// loose paragraph; a long explanation is a Why and the voice check is a Verdict.
 // eslint-disable-next-line no-restricted-imports -- a router harness for the drawer's URL state, not page code
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { act, cleanup, render, screen, userEvent, within } from '@app/testing';
 import { CoreQueryProvider, queryClient } from '@core';
 import { boot, settle } from '@core/test/env';
 import form from '@kit/forms/forms.strings.en.json';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BotView, Change, SavedSettings, SettingsPatch } from './data';
 import { registerTargets } from './data';
 import { SettingsDrawer } from './parts/SettingsDrawer';
@@ -71,7 +71,8 @@ describe('each settings section is a kit Section with a title and one descriptio
     ['workers', 'bot-set-workers', 'workers.title', 'workers.desc'],
     ['guardrails', 'bot-set-guard', 'guard.title', 'guard.desc'],
     ['voice', 'bot-set-voice', 'voice.title', 'voice.desc'],
-    ['advanced', 'bot-set-advanced', 'advanced.title', 'advanced.desc'],
+    ['advanced', 'bot-set-programs', 'program.page', 'program.pageDesc'],
+    ['runs', 'bot-set-model', 'model.title', 'model.explainer'],
   ];
   it.each(rows)('%s', async (section, id, title, desc) => {
     await show(section, botWith());
@@ -94,50 +95,61 @@ describe('"this computer\'s agent is too old" is a notice, not a loose line', ()
   }, 30_000);
 });
 
-const options = { model: '', thinking: '' as const, effort: '' as const };
-/** Opens "More for experts"; its fields are in the page either way, hidden while it is closed. */
-const openFold = async (el: HTMLElement): Promise<void> => {
-  const fold = within(el).getByRole('button', { name: new RegExp(`^${strings['experts.title']}`) });
-  if (fold.getAttribute('aria-expanded') === 'false') await userEvent.click(fold);
-};
+describe('Guardrails: the rules field', () => {
+  afterEach(() => { vi.unstubAllGlobals(); });
+  // The window has one height on every screen, so the field has one too: a longer one would push the settings below it out of sight.
+  it.each([
+    ['a tall window', 1440, 900, 4],
+    ['a low window', 1280, 720, 4],
+    ['a phone', 390, 932, 4],
+  ])('has four rows in %s', async (_name, width, height, rows) => {
+    const holds = (q: string) => [...q.matchAll(/\((width|height) (<|>=) (\d+)px\)/g)].every(([, side, op, n]) => ((side === 'width' ? width : height) < Number(n)) === (op === '<'));
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: /\((width|height) /.test(q) && holds(q), media: q, onchange: null, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false }));
+    await show('guardrails', botWith());
+    expect(screen.getByRole('textbox', { name: strings['guard.rules'] })).toHaveAttribute('rows', String(rows));
+  }, 30_000);
+});
 
-describe('Helpers holds a model per task in its fold', () => {
-  it('it stands under the one question, closed, and has no section of its own', async () => {
+const options = { model: '', thinking: '' as const, effort: '' as const };
+
+describe('Helpers: a model per task', () => {
+  it('it stands right under the list of models, in the same group', async () => {
     await show('workers', botWith({ routingSet: { mode: 'suggest', light: null, heavy: null }, workers: { known: true, backend: 'llm', allowed: ['llm'], agent: '', model: '', options } }));
     const el = sectionOf('bot-set-workers');
-    const question = within(el).getByText(strings['helpers.which']);
-    const fold = within(el).getByRole('button', { name: new RegExp(`^${strings['experts.title']}`) });
-    expect(fold).toHaveAttribute('aria-expanded', 'false');
-    expect(question.compareDocumentPosition(fold) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    // Closed, it still says that something is set in it (this Bot has a note of what suits each task).
-    expect(fold).toHaveAccessibleName(new RegExp(strings['experts.title']));
-    expect(within(el).getByText(strings['experts.set'].replace('{{list}}', strings['helpers.set.perTask']))).toBeInTheDocument();
-    expect(document.getElementById('bot-set-routing')).toBeNull();
+    const group = within(el).getByRole('group', { name: strings['helpers.g.model'] });
+    const question = within(group).getAllByText(strings['helpers.which'])[0] as HTMLElement;
+    const perTask = within(group).getByRole('button', { name: new RegExp(`${strings['routing.mode']}$`) });
+    expect(question.compareDocumentPosition(perTask) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  }, 30_000);
+
+  it('one for easy and one for hard: the list of one model for all is not there', async () => {
+    const tier = { model: 'p/a', thinking: '' as const };
+    await show('workers', botWith({ routing: 'auto', routingSet: { mode: 'auto', light: tier, heavy: tier }, workers: { known: true, backend: 'llm', allowed: ['llm'], agent: '', model: '', options } }));
+    const el = sectionOf('bot-set-workers');
+    expect(within(el).queryByText(strings['helpers.which'])).toBeNull();
+    for (const tierOf of ['routing.light', 'routing.heavy'] as const) expect(within(el).getByRole('button', { name: new RegExp(`${strings[tierOf]}$`) })).toBeEnabled();
   }, 30_000);
 
   it('helpers on a plan\'s model alone: the note of what suits each task is not offered', async () => {
     await show('workers', botWith({ routing: 'off', workers: { known: true, backend: 'acp', allowed: ['acp'], agent: 'claude', model: '', options } }));
     const el = sectionOf('bot-set-workers');
-    await openFold(el);
     await userEvent.click(within(el).getByRole('button', { name: new RegExp(`${strings['routing.mode']}$`) }));
     expect(screen.getByRole('option', { name: strings['routing.mode.auto'] })).toBeInTheDocument();
     expect(screen.queryByRole('option', { name: strings['routing.mode.suggest'] })).toBeNull();
   }, 30_000);
 });
 
-describe('Advanced only shows', () => {
-  it('its three values, each with one sentence that says what it does, and nothing to press', async () => {
-    await show('advanced', botWith());
-    const el = sectionOf('bot-set-advanced');
-    const values = { 'advanced.async': strings['ui.on'], 'advanced.wait': strings['advanced.seconds_other'].replace('{{count}}', '30'), 'advanced.items': '40' } as const;
-    for (const [k, value] of Object.entries(values)) {
-      const label = within(el).getByText(strings[k as keyof typeof values]);
-      const row = label.closest('[data-sg-row]') as HTMLElement;
-      expect(row.textContent, k).toContain(value);
-      expect(within(row).getByText(strings[`${k as keyof typeof values}.help`])).toBeInTheDocument();
-    }
-    expect(within(el).queryByRole('switch')).toBeNull();
-    expect(within(el).queryByRole('textbox')).toBeNull();
+describe('Your own programs, at the address of the old page Advanced', () => {
+  it('has the way to connect one, and the settings for them, which can be changed there', async () => {
+    await show('advanced', botWith({ async: false }));
+    const el = sectionOf('bot-set-programs');
+    expect(within(screen.getByRole('navigation', { name: strings['settings.rail'] })).getByRole('button', { name: new RegExp(`^${strings['program.page']}`) })).toBeInTheDocument();
+    const connect = within(el).getByRole('group', { name: strings['program.group'] });
+    expect(within(connect).getByRole('link', { name: strings['tab.link'] })).toHaveAttribute('href', expect.stringContaining('tab=link'));
+    expect(within(el).getByRole('group', { name: strings['program.title'] })).toBeInTheDocument();
+    expect(within(el).getByRole('switch', { name: strings['program.async'] })).not.toBeChecked();
+    expect(within(el).getByRole('textbox', { name: strings['program.wait'] })).toHaveValue('30');
+    expect(within(el).getByRole('textbox', { name: strings['program.live'] })).toHaveValue('40');
     expect(went).toEqual([]);
   }, 30_000);
 });
@@ -150,6 +162,14 @@ describe('the notices are only there when the agent is too old', () => {
   ])('%s: none when the agent supports it', async (section, key) => {
     await show(section, botWith());
     expect(screen.queryByText(strings[key as keyof typeof strings], { exact: false })).toBeNull();
+  }, 30_000);
+});
+
+describe('Model is a group of rows like every other page', () => {
+  it('the list of models and what the helpers use are two rows of one group', async () => {
+    await show('model', botWith());
+    const group = within(sectionOf('bot-set-model')).getByRole('group', { name: strings['model.title'] });
+    for (const k of ['model.answers', 'helpers.whose'] as const) expect(within(group).getByText(strings[k]).closest('[data-sg-row]'), k).not.toBeNull();
   }, 30_000);
 });
 
@@ -177,22 +197,29 @@ const noLooseParts = (el: HTMLElement): void => {
 };
 
 describe('every field is a row of a setting group', () => {
-  it('Behaviour: who it is and when it asks are two groups; what a tool says of itself is in the fold', async () => {
+  it('Behaviour: who it is and when it asks are two groups; what counts for programs alone is not there', async () => {
     await show('behaviour', botWith({ mcpHints: true } as Partial<BotView>));
     const el = sectionOf('bot-set-behaviour');
-    expect(groupsIn(el)).toHaveLength(3);
-    // The words on what Allow everything does, and on what neither choice changes, are in full view.
-    expect(within(el).getByText(`${strings['allow.settingOff']} ${strings['allow.scope']}`)).toBeVisible();
-    await openFold(el);
+    expect(groupsIn(el)).toHaveLength(2);
+    // What Allow everything does now, and what runs unasked either way, is in full view.
+    expect(within(el).getByText(strings['allow.settingOff'])).toBeVisible();
     const idGroup = within(el).getByRole('group', { name: strings['behaviour.identity'] });
     const accessGroup = within(el).getByRole('group', { name: strings['behaviour.access'] });
     for (const k of ['behaviour.name', 'behaviour.role', 'behaviour.instructions'] as const) expect(idGroup.contains(within(el).getByRole('textbox', { name: strings[k] }))).toBe(true);
     expect(accessGroup.contains(within(el).getByRole('switch', { name: strings['behaviour.yolo'] }))).toBe(true);
-    expect(accessGroup.contains(within(el).getByRole('switch', { name: strings['behaviour.mcpHints'] }))).toBe(false);
+    expect(within(el).queryByRole('switch', { name: strings['behaviour.mcpHints'] })).toBeNull();
     noLooseParts(el);
   }, 30_000);
 
-  it('Helpers: the fold\'s fields are in titled groups; when a change applies is in view; the long story is one Why', async () => {
+  it('Behaviour: what it must never do is one press away, in the rules of Guardrails', async () => {
+    await show('behaviour', botWith());
+    const accessGroup = within(sectionOf('bot-set-behaviour')).getByRole('group', { name: strings['behaviour.access'] });
+    expect(within(accessGroup).getByText(strings['behaviour.never'])).toBeVisible();
+    await userEvent.click(within(accessGroup).getByRole('button', { name: new RegExp(strings['behaviour.neverOpen']) }));
+    expect(went.at(-1)).toBe('guardrails');
+  }, 30_000);
+
+  it('Helpers: its fields are in three titled groups, in view; when a change applies is in view; the long story is one Why', async () => {
     await show('workers', botWith({ workers: { known: true, backend: 'llm', allowed: ['llm', 'acp'], agent: '', model: '', options } }));
     const el = sectionOf('bot-set-workers');
     // When a change applies is shown, not behind the Why: once it is saved, for new helpers only, never for helpers already working,
@@ -204,8 +231,8 @@ describe('every field is a row of a setting group', () => {
     expect(strings['workers.applies']).toMatch(/next message/);
     expect(within(el).getByRole('button', { name: strings['workers.why.q'] })).toHaveAttribute('aria-expanded', 'false');
     expect(within(el).getByText(strings['workers.why.a'])).toBeInTheDocument();
-    await openFold(el);
-    for (const k of ['helpers.x.model', 'helpers.x.agents'] as const) {
+    expect(groupsIn(el)).toHaveLength(3);
+    for (const k of ['helpers.g.model', 'helpers.g.may', 'helpers.g.limits'] as const) {
       const g = within(el).getByRole('group', { name: strings[k] });
       expect(g.closest('[data-setting-group]'), k).not.toBeNull();
     }
@@ -216,7 +243,8 @@ describe('every field is a row of a setting group', () => {
     await show('workers', botWith({ routing: 'off', workers: { known: true, backend: 'llm', allowed: ['llm'], agent: '', model: '', options, follows: true } }));
     const el = sectionOf('bot-set-workers');
     expect(within(el).queryByText(strings['workers.applies'])).toBeNull();
-    await userEvent.click(within(el).getByRole('checkbox'));
+    await userEvent.click(within(el).getByRole('button', { name: new RegExp(`${strings['helpers.whose']}$`) }));
+    await userEvent.click(await screen.findByRole('option', { name: strings['helpers.whose.own'] }));
     expect(within(el).getByText(strings['workers.applies'])).toBeVisible();
     // Something is changed now: this is when the footer has its Save.
     expect(screen.getByRole('button', { name: form['form.save'] })).toBeVisible();

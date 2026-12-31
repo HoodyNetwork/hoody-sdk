@@ -10,7 +10,7 @@ afterEach(() => { s?.close(); s = null; });
 
 for (const [cols, rows] of [[80, 24], [100, 24]] as const) {
   test(`${cols}x${rows}: the inbox draws its rows`, async () => {
-    s = await renderPage({ page: 'notifications', cols, rows });
+    s = await renderPage({ page: 'notifications', fx: 'many', cols, rows });
     const frame = await s.settle();
     expect(frame).toContain('Computer atlas stopped');
     expect(frame).toContain('Server cedar rental ends in 3 days');

@@ -7,10 +7,12 @@ import { act, render, renderPage, screen, userEvent, within } from '@app/testing
 import { CoreQueryProvider } from '@core';
 import { useState } from 'react';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { drawnForTerminal } from './chatApp.testing';
 import { resetCodesForTests } from './codes';
 import type { BotView, Change, Channel, ChannelChange, ChannelSettings, ChannelVars, Right } from './data';
 import fixtures from './fixtures';
 import page from './page';
+import cardWords from './parts/apps/apps.strings.en.json';
 import { ChatAppsTab } from './parts/ChatAppsTab';
 import strings from './strings.en.json';
 
@@ -18,11 +20,19 @@ beforeAll(async () => {
   await import('./view');
 }, 30000);
 afterEach(() => resetCodesForTests());
+// The browser's own steps are in apps.guide.page.test.tsx.
+drawnForTerminal();
 
 const KEY = 'c-atlas~a1b2c3d4e5f60718293a4b5c~chief';
 const open = (state: string, extra = '') => renderPage(page, { state, path: `/bots?sel=${encodeURIComponent(KEY)}&tab=apps${extra}` });
 const drawer = () => screen.findByRole('dialog');
-const rail = async (name: string) => userEvent.click(within(await drawer()).getByRole('button', { name }));
+/** The window opens on its first page: how the app stands, and Setup, People, Chats and Settings as rows. From a part, Back leads there. */
+const rail = async (name: string) => {
+  const back = within(await drawer()).queryByRole('button', { name: /^Back to / });
+  if (back) await userEvent.click(back);
+  await userEvent.click(within(await drawer()).getByRole('button', { name }));
+};
+const setup = () => rail(strings['chan.rail.setup']);
 // A sentence with a chat app's name: the kit draws the name with its mark, so the text reads the same.
 const named = (s: string) => s.replace('{{telegram}}', 'Telegram').replace('{{slack}}', 'Slack').replace('{{discord}}', 'Discord');
 // A Track step by its name: the kit adds the step's state for screen readers after it.
@@ -36,14 +46,15 @@ describe('waiting on the person, without a click', () => {
 
   it('the Chat apps tab marks the apps that wait: an asking group and Telegram privacy on, an app without an owner', async () => {
     await open('channelGroupAsks');
-    const tab = await screen.findByRole('tab', { name: strings['tab.apps'] });
+    // Its number: the asking group's app and the one without an owner.
+    const tab = await screen.findByRole('tab', { name: new RegExp(`^${strings['tab.apps']}\\s*2\\b`) });
     expect(dots(tab)).toEqual([['telegram', 'warn'], ['slack', 'warn'], ['discord', 'still']]);
   });
 
   it('the Work tab carries its plain open tasks count', async () => {
     await open('channelGroupAsks');
     const tab = await screen.findByRole('tab', { name: new RegExp(strings['tab.work']) });
-    expect(tab).toHaveTextContent(new RegExp(`^${strings['tab.work']} · \\d+$`));
+    expect(tab).toHaveTextContent(new RegExp(`^${strings['tab.work']}\\s*\\d+$`));
   });
 
   it('while every app is paused the tab marks them paused, none waiting (a paused app asks nothing)', async () => {
@@ -55,19 +66,14 @@ describe('waiting on the person, without a click', () => {
 
   it("what waits is said in words, and Review opens the app's Chats on the asking group", async () => {
     await open('channelGroupAsks');
-    const row = await screen.findByRole('row', { name: /Support chat/ });
-    // The asking group has a row of its own over the apps; the app's row says its own wait, and its menu holds each fix.
-    const asks = document.querySelector<HTMLElement>('[data-app-asks="ch-tg"]')!;
-    const first = strings['flow.wait.requested_one'].replace('{{count}}', '1');
-    expect(within(asks).getByText(first)).toBeInTheDocument();
-    expect(asks).toHaveTextContent('Support chat');
-    expect(within(row).queryByText(first)).toBeNull();
-    expect(within(row).getByText(strings['flow.wait.privacy'])).toBeInTheDocument();
-    expect(within(row).getByRole('button', { name: strings['flow.wait.go.privacy'] })).toBeInTheDocument();
-    await userEvent.click(within(row).getByRole('button', { name: 'Row actions' }));
-    expect(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['flow.wait.go.requested']}`) })).toHaveTextContent(first);
+    const card = (await screen.findByRole('heading', { name: 'Support chat' })).closest('li') as HTMLElement;
+    // The card says the asking group, which other people wait for, and that there is one more thing; its menu holds that one.
+    expect(within(card).getByText(strings['flow.wait.requested_one'].replace('{{count}}', '1'))).toBeInTheDocument();
+    expect(within(card).getByText(cardWords.moreWaits_one.replace('{{count}}', '1'))).toBeInTheDocument();
+    await userEvent.click(within(card).getByRole('button', { name: cardWords.menuFor.replace('{{name}}', 'Support chat') }));
+    expect(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['flow.wait.go.privacy']}`) })).toHaveTextContent(strings['flow.wait.privacy']);
     await userEvent.keyboard('{Escape}');
-    await userEvent.click(within(asks).getByRole('button', { name: strings['flow.wait.go.requested'] }));
+    await userEvent.click(within(card).getByRole('button', { name: `${cardWords.review}: Support chat` }));
     const d = await drawer();
     expect(within(d).getByRole('region', { name: strings['chan.rail.chats'] })).toBeInTheDocument();
     expect(within(d).getByText(strings['flow.chat.requestedLine'])).toBeInTheDocument();
@@ -82,7 +88,7 @@ describe('waiting on the person, without a click', () => {
 
   it('the app with no owner says so, and its button opens Setup on the owner steps', async () => {
     await open('channelGroupAsks');
-    await userEvent.click(await screen.findByRole('button', { name: strings['flow.wait.go.owner'] }));
+    await userEvent.click(await screen.findByRole('button', { name: `${cardWords.connectOwner}: Team workspace` }));
     const d = await drawer();
     expect(within(d).getByRole('region', { name: step('setup.step.owner') })).toBeInTheDocument();
   });
@@ -121,6 +127,7 @@ describe('waiting on the person, without a click', () => {
 describe('Telegram privacy', () => {
   it('Setup opens the privacy step: on, the BotFather steps with @name, re-adding, and the pause-and-resume row', async () => {
     await open('channelGroupAsks', '&app=ch-tg');
+    await setup();
     const d = await drawer();
     const card = within(d).getByRole('region', { name: step('setup.step.privacy') });
     expect(within(card).getByText(strings['setup.tag.privacyOn'])).toBeInTheDocument();
@@ -130,7 +137,7 @@ describe('Telegram privacy', () => {
     expect(within(card).getByRole('link', { name: new RegExp(strings['setup.privacy.open']) })).toHaveAttribute('href', 'https://t.me/BotFather');
     expect(within(card).getByText(strings['setup.privacy.readd'])).toBeInTheDocument();
     expect(within(card).getByText(strings['setup.privacy.restart'])).toBeInTheDocument();
-    // the standing band lives in Chats now; Setup says it in its Verdict
+    // the standing band lives in Chats now; Setup says it in its first sentence
     expect(within(d).queryByText(strings['flow.privacy.title'])).toBeNull();
     expect(within(d).getByText(strings['setup.mark.privacy'])).toBeInTheDocument();
   });
@@ -149,6 +156,7 @@ describe('Telegram privacy', () => {
 
   it('no warning on Slack or Discord', async () => {
     await open('channelGroupAsks', '&app=ch-sl');
+    await rail(strings['chan.rail.chats']);
     const d = await drawer();
     expect(within(d).queryByText(strings['flow.privacy.title'])).toBeNull();
   });
@@ -159,7 +167,7 @@ describe('how a group joins', () => {
     await open('channelGroupAsks', '&app=ch-sl');
     await rail(strings['chan.rail.chats']);
     const d = await drawer();
-    expect(within(d).getByText(`!bind ${strings['flow.group.atBot']}`)).toBeVisible();
+    expect(within(d).getByText('!bind @atlas')).toBeVisible();
     expect(within(d).getByText(whole(named(strings['flow.group.bindPlain'].replace('{{app}}', '{{slack}}'))))).toBeInTheDocument();
     expect(within(d).getByText(strings['flow.group.approveRow'])).toBeInTheDocument();
   });
@@ -168,13 +176,13 @@ describe('how a group joins', () => {
     await open('channelGroupAsks', '&app=ch-tg');
     await rail(strings['chan.rail.chats']);
     const d = await drawer();
-    expect(within(d).getByText('/bind')).not.toBeVisible();
+    expect(within(d).getByText('/bind@atlas_support_bot')).not.toBeVisible();
     await userEvent.click(within(d).getByRole('button', { name: strings['flow.group.title'] }));
     expect(within(d).getByText('/setprivacy')).toBeInTheDocument();
     expect(within(d).getByText(strings['flow.group.privacyNote'])).toBeInTheDocument();
     expect(within(d).getByText(strings['flow.group.addRow.telegram'])).toBeInTheDocument();
     expect(within(d).getByText('@atlas_support_bot')).toBeInTheDocument();
-    expect(within(d).getByText('/bind')).toBeVisible();
+    expect(within(d).getByText('/bind@atlas_support_bot')).toBeVisible();
     expect(within(d).getByText(whole(named(strings['flow.group.mentionOnPrivacy'])))).toBeInTheDocument();
   });
 });
@@ -183,8 +191,8 @@ describe('the setup verdict and track', () => {
   it('counts what is done, names the owner, and leaves privacy open', async () => {
     await open('channelGroupAsks', '&app=ch-tg');
     const d = await drawer();
-    expect(within(d).getByText(strings['setup.count'].replace('{{done}}', '4').replace('{{total}}', '5'))).toBeInTheDocument();
-    expect(within(d).getByText(strings['setup.next'].replace('{{step}}', strings['setup.step.privacy']))).toBeInTheDocument();
+    await setup();
+    expect(d).toHaveTextContent(strings['setup.count'].replace('{{done}}', '4').replace('{{total}}', '5'));
     const track = within(d).getByRole('list', { name: strings['setup.label'] });
     expect(within(track).getByText('Ana')).toBeInTheDocument();
     expect(within(track).getByRole('region', { name: step('setup.step.privacy') })).toBeInTheDocument();
@@ -194,6 +202,7 @@ describe('the setup verdict and track', () => {
 describe('the owner code in plain steps', () => {
   it('Telegram without an owner: a StepList, make the code here, then the private chat with @name (its link) and the send', async () => {
     await open('channelOwnerless', '&app=ch-tg');
+    await setup();
     const d = await drawer();
     const list = within(d).getByRole('group', { name: strings['flow.owner.steps'] });
     // Numbered rows grouped by where they happen; the Owner code button is the first row's control.
@@ -216,6 +225,7 @@ describe('the owner code in plain steps', () => {
 
   it('Slack: the Messages tab of the app', async () => {
     await open('channelGroupAsks', '&app=ch-sl');
+    await setup();
     const d = await drawer();
     expect(within(d).getByText(whole(named(strings['flow.owner.s2.slack'])))).toBeInTheDocument();
     expect(within(d).queryByRole('link', { name: /Open the chat/ })).toBeNull();
@@ -305,6 +315,7 @@ async function show(first: boolean, privacy = false) {
     );
     await router.load();
   });
+  await setup();
 }
 
 describe('when the owner code is used', () => {
@@ -368,7 +379,7 @@ describe('the group steps say what the app accepts', () => {
     await open('channelGroupAsks', '&app=ch-sl');
     await rail(strings['chan.rail.chats']);
     const d = await drawer();
-    expect(within(d).getByText(`!bind ${strings['flow.group.atBot']}`)).toBeVisible();
+    expect(within(d).getByText('!bind @atlas')).toBeVisible();
     expect(within(d).queryByText('!bind')).toBeNull();
     expect(within(d).getByText(whole(named(strings['flow.group.bindPlain'].replace('{{app}}', '{{slack}}'))))).toBeInTheDocument();
     expect(within(d).getByText(whole(named(strings['flow.group.mentionOnAddressed'].replace('{{app}}', '{{slack}}'))))).toBeInTheDocument();
@@ -411,13 +422,14 @@ describe('the group steps say what the app accepts', () => {
   it('4. Telegram privacy not reported: the step is unknown, not ticked, and not counted', async () => {
     await open('channelPrivacyUnknown', '&app=ch-tg');
     const d = await drawer();
+    await setup();
+    expect(d).toHaveTextContent(strings['setup.count'].replace('{{done}}', '4').replace('{{total}}', '4'));
     // nothing is left to do, so no step opens by itself; the unknown one opens on a press
     expect(within(d).queryByRole('region', { name: step('setup.step.privacy') })).toBeNull();
     await userEvent.click(within(d).getByRole('button', { name: step('setup.step.privacy') }));
     expect(within(d).getByRole('region', { name: step('setup.step.privacy') }).closest('li')).toHaveAttribute('data-state', 'unknown');
     expect(within(d).getByText(strings['setup.why.privacyUnknown'])).toBeInTheDocument();
     expect(within(d).queryByText(strings['setup.tag.privacyOn'])).toBeNull();
-    expect(within(d).getByText(strings['setup.count'].replace('{{done}}', '4').replace('{{total}}', '4'))).toBeInTheDocument();
     expect(within(d).getByText(strings['setup.verdict.ok'])).toBeInTheDocument();
   });
 
@@ -432,6 +444,7 @@ describe('the group steps say what the app accepts', () => {
 
   it('6. the admin way fixes one group only: the steps say the app-wide warning stays', async () => {
     await open('channelGroupAsks', '&app=ch-tg');
+    await setup();
     const d = await drawer();
     // The privacy step is short rows and a Facts list (no 697-character block): what privacy changes, when it
     // takes effect, when it is checked, and what the admin way does.
@@ -455,9 +468,8 @@ describe('the group steps say what the app accepts', () => {
     await userEvent.type(within(d).getByLabelText(strings['chan.token']), '1:x');
     await userEvent.click(within(d).getByRole('button', { name: strings['chan.connect'] }));
     await expect.poll(() => screen.queryByRole('dialog')).toBeNull();
-    // The row's Get the owner code on an app without an owner opens Setup, with the Owner code button.
-    const row = screen.getByRole('row', { name: /Team workspace/ });
-    await userEvent.click(within(row).getByRole('button', { name: strings['flow.wait.go.owner'] }));
+    // The card's Connect the owner on an app without an owner opens Setup, with the Owner code button.
+    await userEvent.click(screen.getByRole('button', { name: `${cardWords.connectOwner}: Team workspace` }));
     expect(within(await drawer()).getByRole('button', { name: strings['chan.ownerCode'] })).toBeInTheDocument();
   });
 });
@@ -473,7 +485,7 @@ describe('chat flow edge cases', () => {
     expect(within(d).queryByText(strings['flow.chat.requestedLine'])).toBeNull();
     await userEvent.click(within(d).getByRole('button', { name: strings['flow.group.title'] }));
     expect(within(d).getByText(fill(strings['flow.group.modeUnknown'], words))).toBeInTheDocument();
-    expect(within(d).queryByText('/bind')).toBeNull();
+    expect(within(d).queryByText(/^\/bind/)).toBeNull();
     expect(within(d).queryByText(strings['flow.group.approveRow'])).toBeNull();
   });
 
@@ -576,8 +588,7 @@ describe('after Connect, the app just made', () => {
     const { calls, addMade } = await harness(() => ({ channel: { ...app(false), id: '' } }));
     addMade();
     await expect.poll(() => screen.queryByRole('dialog')).toBeNull();
-    const row = await screen.findByRole('row', { name: /Made here/ });
-    await userEvent.click(within(row).getByRole('button', { name: strings['flow.wait.go.owner'] }));
+    await userEvent.click(await screen.findByRole('button', { name: `${cardWords.connectOwner}: Made here` }));
     const setup = await screen.findByRole('dialog');
     await userEvent.click(within(setup).getByRole('button', { name: strings['chan.ownerCode'] }));
     expect(calls.at(-1)).toMatchObject({ channelId: 'ch-made', action: 'ownerCode' });
@@ -587,6 +598,7 @@ describe('after Connect, the app just made', () => {
 describe('the token reveal keeps the keyboard place', () => {
   it('Replace moves focus into the token field, and Cancel returns it to Replace', async () => {
     await open('channelGroupAsks', '&app=ch-tg');
+    await setup();
     const d = await drawer();
     await userEvent.click(within(d).getByRole('button', { name: strings['setup.token.replace'] }));
     // the row and its field share the words "Bot token": the field is the input

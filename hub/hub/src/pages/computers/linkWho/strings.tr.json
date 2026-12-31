@@ -1,0 +1,9 @@
+{
+  "anyone": "Bağlantıya sahip herkes onu açabilir.",
+  "some": "Yalnızca erişim kurallarının izin verdiği kişiler açabilir.",
+  "own": "Kimlerin açabileceğini erişim kuralları belirler.",
+  "nobody": "Kimse açamaz, bu bilgisayar özel.",
+  "unknown": "Şu anda kimlerin açabileceği belirlenemiyor. Erişim kuralları kişileri engelliyor olabilir.",
+  "reading": "Kimlerin açabileceği kontrol ediliyor…",
+  "general": "Erişim kuralları engellemedikçe bağlantıya sahip herkes açabilir."
+}

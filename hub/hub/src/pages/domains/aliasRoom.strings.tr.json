@@ -1,0 +1,6 @@
+{
+  "room.serverOf": "{{server}} üzerinde {{used}} / {{max}} kullanılıyor",
+  "room.serverMax": "{{server}} üzerinde en fazla {{max}}",
+  "room.serverFull": "Bilgisayar adresi. {{server}} üzerinde hiç kalmadı: birini kaldırın veya daha büyük bir plan seçin.",
+  "room.on": "Bilgisayar adresi. Her zaman {{name}} üzerindeki bir programı açar."
+}

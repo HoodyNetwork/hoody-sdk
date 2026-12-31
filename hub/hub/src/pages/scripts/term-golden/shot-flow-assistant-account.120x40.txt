@@ -10,7 +10,7 @@
  Vault                 │  How to start
                        │  ┌────────────────────────────┐ ┌─────────────────────────────┐ ┌────────────────────────────┐
 On atlas ▾             │  │                            │ │                             │ │                            │
- Programs              │  │  ( ) Start from an idea    │ │  (•) Write the code         │ │  ( ) Describe it           │
+ Programs & apps       │  │  ( ) Start from an idea    │ │  (•) Write the code         │ │  ( ) Describe it           │
  Schedules             │  │  Ready-made scripts you    │ │      myself                 │ │  The agent on atlas is     │
 ▌Scripts               │  │  set up in a minute.       │ │  For when you already       │ │  signed in to a different  │
  Logs                  │  │                            │ │  know the code.             │ │  Hoody account, so the     │

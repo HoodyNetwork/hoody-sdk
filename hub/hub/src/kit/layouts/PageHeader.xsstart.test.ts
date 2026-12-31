@@ -1,32 +1,27 @@
-// Under 600 px a PageHeader whose actions took a line of their own (stacked, or the narrow row
-// with a ⋯) starts that line under the title (flex-start), as every other wrapped row on a phone does; from 600 px the
-// stacked line keeps the end side.
+// Where a PageHeader has no room for its actions beside the title (data-crowded, headSlot.tsx measures it) they stand on a line of
+// their own under it: on the end side, as the buttons beside a title do, and in as many rows as they need.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const css = readFileSync(join(__dirname, 'PageHeader.module.css'), 'utf8');
-const block = (at: string) => {
-  const i = css.indexOf(at);
-  return i < 0 ? '' : css.slice(i, css.indexOf('\n}\n', i));
-};
-const rule = (src: string, sel: string) => {
-  const i = src.indexOf(`${sel} {`);
-  return i < 0 ? '' : src.slice(i, src.indexOf('}', i));
+const rule = (sel: string) => {
+  const i = css.indexOf(`${sel} {`);
+  return i < 0 ? '' : css.slice(i, css.indexOf('}', i));
 };
 
-describe('PageHeader actions line under 600 px', () => {
-  const narrow = block('@container pagehead (width < 600px)');
-
-  it('a stacked header starts its actions line', () => {
-    expect(rule(narrow, '.stacked .actions')).toMatch(/justify-content: flex-start;/);
+describe('PageHeader actions line of a crowded head', () => {
+  it('stands after the title line', () => {
+    expect(rule('.row[data-crowded] > :is(.actions, .meta)')).toMatch(/order: 1;/);
   });
 
-  it('the narrow row with a ⋯ starts its actions line', () => {
-    expect(rule(narrow, '.row:has(> .menuEnd) > .actions')).toMatch(/justify-content: flex-start;/);
+  it('keeps the end side', () => {
+    expect(rule('.row > :is(.tools:not(:empty), .actions, .questions, .menuEnd, .primary)')).toMatch(/margin-inline-start: auto;/);
   });
 
-  it('from 600 px the stacked line keeps the end side', () => {
-    expect(rule(css, '.stacked .actions')).toMatch(/justify-content: flex-end;/);
+  it('wraps inside the head', () => {
+    const line = rule('.row[data-crowded] > .actions');
+    expect(line).toMatch(/flex-wrap: wrap;/);
+    expect(line).toMatch(/max-inline-size: 100%;/);
   });
 });

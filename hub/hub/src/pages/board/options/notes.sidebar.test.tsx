@@ -23,8 +23,12 @@ describe('a note put on Board from Notes: the sidebar option', () => {
     const onSave = vi.fn();
     render(<Host onSave={onSave} />);
     const d = screen.getByRole('dialog');
-    expect(within(d).getByRole('button', { name: /^Page parts/ })).toHaveAttribute('aria-expanded', 'true');
+    // Two groups: what it opens, and how it looks, the sidebar with it.
+    expect(within(d).getAllByRole('heading').map((h) => h.textContent)).toEqual(['Options for notes-1', 'Look']);
     const side = within(d).getByRole('switch', { name: 'Show the notebook sidebar' });
+    // The switch itself goes back to the default, and the notebook has none: one Reset all, no reset in these rows.
+    expect(within(d).queryByRole('button', { name: 'Back to default' })).toBeNull();
+    expect(within(d).getAllByRole('button', { name: 'Reset all' })).toHaveLength(1);
     expect(side).not.toBeChecked();
     await press(side);
     expect(side).toBeChecked();

@@ -70,7 +70,7 @@ test('@openwith the Preview offers Open in Nano once its check found it, and Ope
   await gotoHub(page, APP);
   await expect(row(page, 'server.js')).toBeVisible();
   await row(page, 'server.js').getByRole('button', { name: kit['table.rowActions'] }).click();
-  await page.getByRole('menuitem', { name: strings['action.preview'] }).click();
+  await page.getByRole('menuitem', { name: 'Open', exact: true }).click();
   const preview = page.getByRole('dialog').filter({ has: page.getByRole('heading', { name: 'server.js', exact: true }) });
   await expect(preview.getByRole('button', { name: 'Open in Nano' })).toBeVisible();
   await page.screenshot({ path: test.info().outputPath('openwith-preview-390.png') });
@@ -84,12 +84,12 @@ test('@openwith a key that cannot start programs: the Preview keeps Open with…
   await expect(row(page, 'server.js')).toBeVisible();
   await row(page, 'server.js').getByRole('button', { name: kit['table.rowActions'] }).click();
   // Keyboard: the Preview opens on press-start, and its scrim then covers the menu item a pointer click retries on.
-  await page.getByRole('menuitem', { name: strings['action.preview'] }).press('Enter');
+  await page.getByRole('menuitem', { name: 'Open', exact: true }).press('Enter');
   const preview = page.getByRole('dialog').filter({ has: page.getByRole('heading', { name: 'server.js', exact: true }) });
   const button = preview.getByRole('button', { name: strings['ow.openWith'] });
   await expect(button).toBeDisabled();
   await expect(button).toHaveAccessibleDescription(/This key can't start programs on this computer\./);
-  // No program offer without exec (Files' own Open in viewer stays).
+  // No program offer without exec (Files' own Open in a new tab stays).
   await expect(preview.getByRole('button', { name: 'Open in Nano' })).toHaveCount(0);
   await expect(preview.getByRole('button', { name: strings['action.view'] })).toBeVisible();
 });

@@ -1,9 +1,15 @@
 // The ways to connect as a list of toggles beside their panel, each with its icon, in the look of the Guide's own index
 // (the kit's section menu). The keys are the kit SideTabs' keys: the arrows, Home and End pick a way and focus it;
 // left and right follow the text direction. The terminal draws SideTabs itself (DoorList.term.tsx).
-import { SectionMenuItem, SectionMenuList, hubDir, type IconName } from '@kit';
+import { SectionMenuItem, SectionMenuList, hubDir, type IconName, type PixelSignName } from '@kit';
 import { useRef, type KeyboardEvent } from 'react';
+import { ToolSign } from '@kit/look/ToolSign';
+import type { ToolKey } from '@kit/look/toolSigns';
 import type { DoorId } from '../logic';
+
+/** The ways to connect are tools in their colours, as in the bar's Connect window; a Bot's doors keep the signs of the Hub. */
+const TOOL: Partial<Record<DoorId, ToolKey>> = { ai: 'chat', coding: 'coding', cli: 'cli', sdk: 'sdk', http: 'http', ssh: 'ssh', browser: 'browser' };
+const SIGN: Partial<Record<DoorId, PixelSignName>> = { boturl: 'bot', models: 'ai', mcp: 'plug', chat: 'chat' };
 
 export interface DoorListItem {
   id: DoorId;
@@ -40,10 +46,11 @@ export function DoorList({ items, value, onChange, label }: DoorListProps) {
 
   return (
     <SectionMenuList ref={list} role="group" aria-label={label}>
-      {items.map((it) => (
-        <SectionMenuItem
+      {items.map((it) => {
+        const tool = TOOL[it.id], sign = SIGN[it.id];
+        return <SectionMenuItem
           key={it.id}
-          icon={it.icon}
+          {...(tool ? { figure: <ToolSign tool={tool} size="list" /> } : sign ? { pixel: sign } : {})}
           current={it.id === value}
           chevron={false}
           aria-pressed={it.id === value}
@@ -52,8 +59,8 @@ export function DoorList({ items, value, onChange, label }: DoorListProps) {
           onClick={() => onChange(it.id)}
         >
           {it.label}
-        </SectionMenuItem>
-      ))}
+        </SectionMenuItem>;
+      })}
     </SectionMenuList>
   );
 }

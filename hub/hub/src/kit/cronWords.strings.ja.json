@@ -1,0 +1,18 @@
+{
+  "reboot": "コンピューターの起動時",
+  "every": "{{d}}ごと",
+  "everyMinute": "毎分",
+  "everyHour": "毎時",
+  "hourly": "毎時{{m}}分",
+  "minutes": "毎時{{list}}分",
+  "from": "{{at}}から{{d}}ごと",
+  "span": "{{rule}}、{{from}}～{{to}}",
+  "daily": "毎日{{at}}",
+  "weekdays": "平日の{{at}}",
+  "weekly": "毎週{{days}}の{{at}}",
+  "monthly": "毎月{{d}}日の{{at}}",
+  "dates": "毎月{{d}}日",
+  "more_other": "{{shown}}、ほか{{count}}件",
+  "min_other": "{{count}}分",
+  "h_other": "{{count}}時間"
+}

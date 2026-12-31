@@ -63,7 +63,7 @@ describe('proofOf: only an ok, complete read proves anything', () => {
 
 describe('schedules page: safety rules', () => {
   it('re-masks the revealed command when another row is selected', async () => {
-    await renderPage(page, { path: '/schedules?sel=cron%3Auser%2Fa1' });
+    await renderPage(page, { path: '/schedules?view=all&sel=cron%3Auser%2Fa1' });
     await userEvent.click(await screen.findByRole('button', { name: strings['a.show'] }));
     // The revealed command is a shell CodeBlock (a figure named by its label), coloured token by token.
     expect((await screen.findByRole('figure', { name: strings['a.show'] })).textContent).toMatch(/restic backup/);
@@ -74,7 +74,7 @@ describe('schedules page: safety rules', () => {
   });
 
   it('does not open the editor for a schedule that cannot be edited, by URL', async () => {
-    await renderPage(page, { path: '/schedules?edit=timer%3Auser%2Fa6' });
+    await renderPage(page, { path: '/schedules?view=all&edit=timer%3Auser%2Fa6' });
     await screen.findAllByText(/morning-check/);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });

@@ -7,12 +7,15 @@ import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } fr
 import { act, cleanup, render, screen, userEvent, within } from '@app/testing';
 import { answers, bootFixtureCore, CoreQueryProvider, reply, type FixtureRequest } from '@core';
 import { afterEach, describe, expect, it } from 'vitest';
+import { drawnForTerminal } from './chatApp.testing';
 import { badgeCount } from './chatFlow';
 import { ROUTES, channelChangeCall, channelOf, registerTargets, type BotView, type Change, type Channel, type ChannelChange, type ChannelSettings, type ChannelVars } from './data';
 import { ChatAppsTab } from './parts/ChatAppsTab';
 import strings from './strings.en.json';
 
 afterEach(cleanup);
+// The browser's own words for it are in apps.guide.page.test.tsx.
+drawnForTerminal();
 
 const KEY = 'c-atlas~global~chief';
 const bot = { key: KEY, uid: 'u-chief', id: 'chief', name: 'Chief' } as unknown as BotView;

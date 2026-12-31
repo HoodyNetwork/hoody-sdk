@@ -4,7 +4,8 @@
 // account. A Referrer gets no button: one line says withdrawal is for Creators, with the FAQ answer.
 // Plus the code check's unmapped failure: words and Details, never silence.
 import { describe, expect, it } from 'vitest';
-import { renderPage, screen, userEvent, within } from '@app/testing';
+import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { said } from '@kit/layouts/faq.testing';
 import page from './page';
 import strings from './strings.en.json';
 
@@ -19,6 +20,9 @@ async function openWithdraw(state?: string) {
   return { dialog };
 }
 
+/** The answer's one paragraph as it is drawn: a marked word splits it over several elements. */
+const answer = (_: string, el: Element | null) => el?.tagName === 'P' && el.textContent === said(strings['faq.withdraw.a']);
+
 describe('Withdraw Referral credit: an explainer that sends nothing', () => {
   it('a Referrer: no Withdraw… button, one line that says withdrawal is for Creators, and its FAQ answer opens in place', async () => {
     await open();
@@ -26,7 +30,10 @@ describe('Withdraw Referral credit: an explainer that sends nothing', () => {
     expect(withdrawButton()).toBeNull();
     expect(line.textContent).not.toMatch(/withdrawals? (is|are) (on|enabled)|turned on for you|contact support/i);
     await user().click(within(line).getByText(strings['withdraw.more']));
-    expect(await screen.findByText(strings['faq.withdraw.a'], undefined, { timeout: T })).toBeInTheDocument();
+    expect(await screen.findByText(answer,undefined, { timeout: T })).toBeInTheDocument();
+    // Closed again: an open panel goes on in a page drawn within half a second (Faq `handed`), here the next test's.
+    await user().keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByText(answer)).toBeNull());
   });
 
   it('a Creator: "You\'re a Creator this month, so you can ask" and how to ask (contact support)', async () => {
@@ -55,8 +62,8 @@ describe('Withdraw Referral credit: an explainer that sends nothing', () => {
     expect(d.getByText(strings['withdraw.creator'])).toBeInTheDocument();
     expect(dialog.textContent).not.toMatch(/paused/i);
     await user().click(d.getByText(strings['withdraw.more']));
-    expect(await screen.findByText(strings['faq.withdraw.a'], undefined, { timeout: T })).toBeInTheDocument();
-    expect(strings['faq.withdraw.a']).toMatch(/Only Creators can ask for it: write to Hoody support/);
+    expect(await screen.findByText(answer,undefined, { timeout: T })).toBeInTheDocument();
+    expect(said(strings['faq.withdraw.a'])).toMatch(/Only Creators can ask for it: write to Hoody support/);
     expect(strings['faq.withdraw.a']).not.toMatch(/paused/i);
   });
 

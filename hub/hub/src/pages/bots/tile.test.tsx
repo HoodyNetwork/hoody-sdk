@@ -184,9 +184,9 @@ describe('the bots tile view', () => {
 
   it('hiding task updates keeps the host page address as it was', async () => {
     const { router } = await inTile(CHIEF, 'idle');
-    const box = await screen.findByRole('checkbox', { name: strings['activity.hideTasks'] }, { timeout: 8000 });
+    const box = await screen.findByRole('button', { name: strings['activity.hideTasks'] }, { timeout: 8000 });
     await userEvent.click(box);
-    expect(box).toBeChecked();
+    expect(box).toHaveAttribute('aria-pressed', 'true');
     expect(router.state.location.search).toEqual({ host: 'board' });
   });
 
@@ -225,9 +225,9 @@ describe('the bots tile view', () => {
   it('hiding task updates is kept for one Bot only', async () => {
     twin.on = true;
     await retargeted('idle');
-    await userEvent.click(await screen.findByRole('checkbox', { name: strings['activity.hideTasks'] }, { timeout: 8000 }));
+    await userEvent.click(await screen.findByRole('button', { name: strings['activity.hideTasks'] }, { timeout: 8000 }));
     await userEvent.click(screen.getByRole('button', { name: 'to Scout' }));
     expect(await screen.findByText('Scout')).toBeInTheDocument();
-    expect(await screen.findByRole('checkbox', { name: strings['activity.hideTasks'] }, { timeout: 8000 })).not.toBeChecked();
+    expect(await screen.findByRole('button', { name: strings['activity.hideTasks'] }, { timeout: 8000 })).toHaveAttribute('aria-pressed', 'false');
   });
 });

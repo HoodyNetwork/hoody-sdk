@@ -2,7 +2,7 @@
  ‹ Bots  Esc
  Chief  ● Waiting for you                                          [■ Stop] [⋯]
  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off
-  Messages 2 waiting   Tasks · 3   Chat apps !!‖   Link and keys
+  Messages 2 waiting   Tasks · 3   Files   Chat apps !!‖   Link and keys
  ─────────────────────━━━━━━━━━━━──────────────────────────────────────────────
  │ ◆ Chief waits for your OK: npm install && npm run build       1 more [Show]
 
@@ -12,7 +12,7 @@
  ▾ Waiting for you · 1
      ◷ Deploy the staging site ·…   atlas       ! Needs approval    [Message] ⋯
  ▾ Other open tasks · 2
-       Fix the failing checkout t…  cinder      ● Working           [Message] ⋯
+       Fix the failing sign-up te…  cinder      ● Working           [Message] ⋯
        Plan the backup job · Last…  atlas       ● Idle              [Message] ⋯
 
  Show finished tasks (1)

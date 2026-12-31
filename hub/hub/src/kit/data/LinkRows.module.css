@@ -106,7 +106,6 @@
     grid-column: auto;
   }
 }
-/* stylelint-enable selector-attribute-quotes */
 
 /* Forced colours drop box-shadow, so the ring above would vanish: an inset outline in the system Highlight colour. */
 @media (forced-colors: active) {
@@ -114,4 +113,34 @@
     outline: var(--bw-2) solid Highlight;
     outline-offset: calc(var(--bw-2) * -1);
   }
+}
+
+/* Each column keeps its own horizontal rules. The list closes the last row. */
+:root[data-hx-look=studio] .list {
+  border-inline: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+:root[data-hx-look=studio] .item {
+  margin-inline-end: 0;
+  border-inline-end: 0;
+}
+
+:root[data-hx-look=studio] .row {
+  min-block-size: var(--list-row-h);
+  padding-inline: var(--sp-1);
+  gap: var(--list-part-gap);
+}
+
+:root[data-hx-look=studio] .row:has(.note) {
+  min-block-size: var(--row-h-2line);
+}
+
+:root[data-hx-look=studio] .label {
+  font: var(--t-list-name);
+}
+
+:root[data-hx-look=studio] .note {
+  flex-basis: 100%;
 }

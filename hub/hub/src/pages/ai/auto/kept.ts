@@ -64,6 +64,8 @@ export function useHeld<S extends KeptStore<unknown>>(key: string): S | null {
   const entry = had && alive(had.store.ctx) ? had : null;
   useEffect(() => {
     if (!entry) return;
+    // What showed it before may have gone in this very drawing and dropped it: it is shown here now, so it is kept.
+    if (!kept.has(full)) kept.set(full, entry);
     entry.mounted++;
     return () => {
       entry.mounted--;

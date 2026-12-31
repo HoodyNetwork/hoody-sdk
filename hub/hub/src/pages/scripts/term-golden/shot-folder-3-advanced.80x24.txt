@@ -6,8 +6,8 @@
  / Search               Filters ▾                                             █
  2 scripts  [Recently deleted · 2]  [↻ Refresh]  View options ▾               █
  ▾ atlas · 2                                                                  █
-     Inventory count…                                    ● Working…          ⋯█
-     /inventory · 57 calls today · Open                                       █
+     Open bug count…                                     ● Working…          ⋯█
+     /open-bugs · 57 calls today · Open                                       █
      Weekly report…                                      ● Working…          ⋯█
      /reports/weekly · 4 calls today · Open                                   █
    borealis Runs an older Scripts program. You can read and test its scripts.…█

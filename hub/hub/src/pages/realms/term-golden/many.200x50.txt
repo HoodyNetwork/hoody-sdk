@@ -10,7 +10,7 @@
  Vault                 │  │ Name                                                                                                                                                                      │
                        │  │ │ _______________________________________________________________________________________________________________________________________________________________________ │
 On atlas ▾             │  │ Shown in the realm menu on every device.                                                                                                                                  │
- Programs              │  │                                                                                                                                                                           │
+ Programs & apps       │  │                                                                                                                                                                           │
  Schedules             │  │ Colour                                                                                                                                                                    │
  Scripts               │  │ [✓ █ Red] [█ Orange] [█ Green] [█ Teal] [█ Blue] [█ Purple] [█ Pink]                                                                                                      │
  Logs                  │  │ Kept on this device only.                                                                                                                                                 │

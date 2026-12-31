@@ -1,0 +1,9 @@
+{
+  "help": "Bir uzantı seçin, sonra önüne gelecek adı yazın.",
+  "year": "/ yıl",
+  "then": "sonra {{price}} / yıl",
+  "until": "{{date}} tarihine kadar",
+  "off": "{{percent}} indirim",
+  "ends": "Bu fiyat {{until}} indirimlidir.",
+  "failed": "Fiyatlar yüklenemedi."
+}

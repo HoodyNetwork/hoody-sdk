@@ -31,13 +31,19 @@ const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // The levels of the review models are reads of their own (ReviewThink.test.tsx).
 vi.mock('./ReviewThink', () => ({ ReviewThink: () => null }));
-/** The chooser stand-in: it shows which member is open and what it holds; a test picks through its props. */
-const pick = vi.hoisted(() => ({ props: null as ReviewModelProps | null }));
+/** The chooser stand-in: the closed field with what it holds, and its open list; a test picks through the props of the open one. */
+const pick = vi.hoisted(() => ({ props: null as ReviewModelProps | null, last: {} as Record<string, ReviewModelProps> }));
 vi.mock('./ReviewModel', async (real) => ({
   ...(await real<typeof ReviewModule>()),
   ReviewModel: (p: ReviewModelProps) => {
-    pick.props = p;
-    return p.member ? <div role="dialog" aria-label={`pick ${p.member}`} data-value={p.value} /> : null;
+    pick.last[p.member] = p;
+    if (p.isOpen) pick.props = p;
+    return (
+      <>
+        <button type="button" data-field="" disabled={p.isDisabled} onClick={() => p.onOpenChange(true)}>{p.value || 'Automatic'}</button>
+        {p.isOpen ? <div role="dialog" aria-label={`pick ${p.member}`} data-value={p.value} /> : null}
+      </>
+    );
   },
 }));
 
@@ -52,6 +58,7 @@ async function show(line: string | null, o: Partial<AgentFileSettingsProps> = {}
 }
 const row = (label: string) => screen.getByText(label).closest('[data-sg-row]') as HTMLElement;
 const sw = () => within(row(words('review.enabled.label'))).getByRole('switch');
+const field = (label: string) => row(label).querySelector<HTMLButtonElement>('[data-field]')!;
 const REVIEWER = words('review.reviewer_model.label'), CHECKER = words('review.verifier_model.label'), ROUNDS = words('review.max_rounds.label');
 
 beforeEach(() => { f = fake(); saved = 0; pick.props = null; });
@@ -87,7 +94,7 @@ describe('what the group shows', () => {
     expect(within(row(REVIEWER)).getByText(words('state.twice'))).toBeTruthy();
     // It shows the model the agent takes (the last part it can use), never nothing or the default.
     expect(within(row(REVIEWER)).getByText('c/d')).toBeTruthy();
-    expect((within(row(REVIEWER)).getByRole('button', { name: words('review.change') }) as HTMLButtonElement).disabled || within(row(REVIEWER)).getByRole('button', { name: words('review.change') }).getAttribute('aria-disabled') === 'true').toBe(true);
+    expect(field(REVIEWER).disabled).toBe(true);
   });
   it('a Hoody-owned agent cannot be changed here', async () => {
     await show(null, { productOwned: true });
@@ -136,7 +143,7 @@ describe('the switch', () => {
     await settle();
     expect(screen.getByText(new RegExp(`^${esc(words('unsure'))}`))).toBeTruthy();
     expect((sw() as HTMLInputElement).disabled).toBe(true);
-    expect(within(row(REVIEWER)).getByRole('button', { name: words('review.change') }).getAttribute('aria-disabled') === 'true' || (within(row(REVIEWER)).getByRole('button', { name: words('review.change') }) as HTMLButtonElement).disabled).toBe(true);
+    expect(field(REVIEWER).disabled).toBe(true);
     await userEvent.click(screen.getByRole('button', { name: 'Check again' }));
     await settle();
     expect(f.q.gets).toHaveLength(2);
@@ -157,11 +164,11 @@ describe('the switch', () => {
 });
 
 describe('the models', () => {
-  it('Change opens the chooser for that member with what it holds; a pick is saved as the quoted model', async () => {
+  it('the field opens the list for that member with what it holds; a pick is saved as the quoted model', async () => {
     await show('{enabled: true, reviewer_model: "openai/gpt-5"}');
-    await userEvent.click(within(row(REVIEWER)).getByRole('button', { name: words('review.change') }));
+    await userEvent.click(field(REVIEWER));
     expect(screen.getByRole('dialog', { name: 'pick reviewer_model' }).getAttribute('data-value')).toBe('openai/gpt-5');
-    await act(async () => { pick.props!.onClose(); pick.props!.onPick('reviewer_model', 'deepseek/chat', false); });
+    await act(async () => { pick.props!.onOpenChange(false); pick.props!.onPick('reviewer_model', 'deepseek/chat', false); });
     await settle();
     expect(f.q.puts[0]).toMatchObject({ content: file('{enabled: true, reviewer_model: "deepseek/chat"}'), expected: 'r1' });
     await act(async () => { f.q.puts[0]!.answer(ok({ path: '/home/agents/helper.md', revision: 'r2' })); });
@@ -170,23 +177,23 @@ describe('the models', () => {
   });
   it('Automatic removes the member; the checker is its own member', async () => {
     await show('{enabled: true, reviewer_model: "a/b", verifier_model: "c/d"}');
-    await userEvent.click(within(row(CHECKER)).getByRole('button', { name: words('review.change') }));
+    await userEvent.click(field(CHECKER));
     expect(screen.getByRole('dialog', { name: 'pick verifier_model' })).toBeTruthy();
-    await act(async () => { pick.props!.onClose(); pick.props!.onPick('verifier_model', '', false); });
+    await act(async () => { pick.props!.onOpenChange(false); pick.props!.onPick('verifier_model', '', false); });
     await settle();
     expect(f.q.puts[0]!.content).toBe(file('{enabled: true, reviewer_model: "a/b"}'));
   });
   it('a pick the chooser refused is not sent and says why', async () => {
     await show(null);
-    await userEvent.click(within(row(REVIEWER)).getByRole('button', { name: words('review.change') }));
-    await act(async () => { pick.props!.onClose(); pick.props!.onRefused('reviewer_model', 'fusion/team', 'cannot'); });
+    await userEvent.click(field(REVIEWER));
+    await act(async () => { pick.props!.onOpenChange(false); pick.props!.onRefused('reviewer_model', 'fusion/team', 'cannot'); });
     await settle();
-    expect(within(row(REVIEWER)).getByText(words('review.pick.cannot', { model: 'fusion/team' }))).toBeTruthy();
+    expect(within(row(REVIEWER)).getByText(words('review.pick.cannot', { model: 'Team' }))).toBeTruthy();
     expect(f.q.puts).toHaveLength(0);
   });
   it('a model the line cannot hold is never written', async () => {
     await show(null);
-    await act(async () => { pick.props!.onPick('reviewer_model', 'a b', false); });
+    await act(async () => { pick.last.reviewer_model!.onPick('reviewer_model', 'a b', false); });
     await settle();
     expect(f.q.puts).toHaveLength(0);
     expect(within(row(REVIEWER)).getByText(words('cannot'))).toBeTruthy();

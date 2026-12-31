@@ -84,16 +84,23 @@ describe('shortcut hints at their callers', () => {
   it('Scripts Save carries Mod+S as its badge, unannounced (the editor binds it), never as a child of its label', () => {
     const file = join(SRC, 'pages/scripts/parts/Detail.tsx');
     const saves = buttonSites(file, readFileSync(file, 'utf8')).filter((b) => /\bed\.save\(\)/.test(b.attrs.get('onPress') ?? ''));
-    expect(saves, 'one Save button').toHaveLength(1);
-    expect(saves[0]!.attrs.get('shortcut')).toBe('Mod+S');
-    expect(saves[0]!.attrs.get('aria-keyshortcuts')).toBe('');
-    expect(saves[0]!.holdsShortcut).toBe(false);
+    expect(saves, 'one Save in the head, one in the bar below').toHaveLength(2);
+    for (const save of saves) {
+      expect(save.attrs.get('shortcut')).toBe('Mod+S');
+      expect(save.attrs.get('aria-keyshortcuts')).toBe('');
+      expect(save.holdsShortcut).toBe(false);
+    }
   });
 
   it('no Button in the Hub puts a <Shortcut> inside its label (use the shortcut prop)', () => {
-    const hits = tsxFiles(SRC).flatMap((f) =>
-      shortcutInsideButton(f, readFileSync(f, 'utf8')).map((line) => `${relative(SRC, f)}:${line}`),
-    );
+    const hits = tsxFiles(SRC).flatMap((f) => {
+      const text = readFileSync(f, 'utf8');
+      const lines = shortcutInsideButton(f, text);
+      // React Aria's own Button has no `shortcut`: there the keys are drawn by hand, never spoken as words, and announced by the button.
+      const raw = /import\s*\{[^}]*\bButton\b(?!\s+as)[^}]*\}\s*from\s*'react-aria-components'/.test(text);
+      if (raw && lines.length > 0 && /useKeyshortcuts/.test(text) && !/<Shortcut\b(?![^>]*\baria-hidden\b)/.test(text)) return [];
+      return lines.map((line) => `${relative(SRC, f)}:${line}`);
+    });
     expect(hits).toEqual([]);
   }, 60_000);
 

@@ -1,5 +1,5 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
- Home                  │ Permissions of Acme storefront                                                       [× Close]
+ Home                  │ Permissions of Acme staging                                                          [× Close]
 ▌Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Files                 │
  Bots                  │  Overview   Access rules   People   Computers
@@ -10,7 +10,7 @@
  Vault                 │ │ No project rules. Each computer decides with its own rules.                                │
                        │ └────────────────────────────────────────────────────────────────────────────────────────────┘
 On atlas ▾             │
- Programs              │ ── Who can open the programs of Acme storefront's computers ──────────────────────────────────
+ Programs & apps       │ ── Who can open the programs of Acme staging's computers ─────────────────────────────────────
  Schedules             │ For a computer without rules of its own, this decides who gets in.
  Scripts               │ ( ) No project rules
  Logs                  │     In force now · Open to anyone with the address, unless a computer has its own rules.
@@ -23,16 +23,16 @@ On atlas ▾             │
                        │ ( ) Private
                        │     Nobody can open them by address, you included.
                        │
-                       │ i For a computer with rules of its own, these groups are added to its rules.
-Account                │
- Plans & Billing       │                                                                             [Discard]  Save…
- Referrals             │
- Keys and tokens       │
- API                   │
- Notifications      26 │
- Account               │
                        │
- + Rent servers        │
+Account                │ Also open to everyone                                                  [Add a website or port]
+ Plans & Billing       │ Websites and ports that anyone can open without signing in. Everything else follows the choice
+ Referrals             │ above.
+ Keys and tokens       │
+ API                   │ Nothing yet.
+ Notifications      26 │
+ Account               │ i For a computer with rules of its own, these groups are added to its rules.
+                       │
+ + Rent servers        │                                                                             [Discard]  Save…
  Guide                 │
  Support             2 │
                        │

@@ -1,0 +1,475 @@
+/* The chats in the menu's panel. Same columns as the menu's own rows: sign 24, name, time. Every row is one line of one height. */
+.group {
+  margin-block: 14px;
+}
+
+.group,
+.place {
+  --talk-h: var(--menu-row-h, 36px); /* kit/layouts/menuRows.css, as every row and title of the menu */
+}
+
+.head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-inline: 10px var(--sp-1);
+}
+
+.head h3 {
+  flex: 1;
+  min-inline-size: 0;
+  margin: 0;
+}
+
+.head > button {
+  flex: none;
+  color: var(--hx-muted);
+}
+
+/* A group that folds: its arrow in the faces' column, its number beside its name. */
+.folding {
+  margin-block: var(--sp-2) 0;
+}
+
+.folding .head {
+  flex-wrap: wrap;
+  gap: var(--sp-half);
+  padding-inline-start: 0;
+}
+
+/* The door to the older ones (.older) stands in the same columns. */
+.folding .older,
+.folding .fold {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: var(--menu-title-h, 34px);
+  padding-inline: 10px 0;
+  border-radius: var(--list-nav-radius);
+  color: var(--hx-ink);
+  font: inherit;
+  text-align: start;
+}
+
+/* A head whose words open a page: the arrow alone folds, in the same column. */
+.split {
+  display: flex;
+  align-items: stretch;
+}
+
+.folding .foldArrow {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  inline-size: 44px;
+  min-block-size: var(--menu-title-h, 34px);
+  padding: 0;
+  border-radius: var(--list-nav-radius);
+}
+
+.folding .leads {
+  flex: 1;
+  min-inline-size: 0;
+  padding-inline-start: 0;
+}
+
+/* That door is a row, not a title. */
+.folding .older {
+  min-block-size: var(--talk-h);
+  font: var(--menu-row-font);
+}
+
+/* One line where something stands at the end of the head; alone, a long name takes a second line. */
+.head > h3:not(:last-child) .fold > span:first-of-type {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.folding span.fold:not(.idle) {
+  padding-inline-start: 44px;
+}
+
+.older svg,
+.foldArrow svg,
+.fold svg {
+  inline-size: 24px;
+  color: var(--hx-muted);
+  transition: transform 0.12s;
+}
+
+.foldArrow[aria-expanded='true'] svg,
+.fold[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
+
+.older[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+
+.older[data-hovered],
+.foldArrow[data-hovered],
+.fold[data-hovered] {
+  background: var(--nav-hover, var(--hx-hover));
+}
+
+/* Nothing in the group (.idle): a quiet line, not a heading. */
+.folding .older,
+.folding .idle,
+.count {
+  color: var(--hx-muted);
+  font-weight: 400;
+}
+
+.count {
+  margin-inline-start: calc(-1 * var(--sp-1));
+  font-variant-numeric: tabular-nums;
+}
+
+.calls {
+  min-inline-size: var(--count-size);
+  padding-inline: var(--sp-1);
+  border-radius: var(--r-pill);
+  background: var(--hx-acc);
+  box-sizing: border-box;
+  color: var(--hx-acc-ink);
+  font: var(--count-font);
+  text-align: center;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A long title is cut; its card has all of it. */
+.item {
+  position: relative;
+}
+
+.item .go {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: var(--talk-h);
+  padding-inline: 10px;
+  border-radius: var(--list-nav-radius);
+  color: var(--hx-ink);
+  text-decoration: none;
+}
+
+/* Its open menu is a mark on the row (menu.tsx), never :has(): that made the browser work out the whole page at every menu that opens.
+   Twice the class: it stays stronger than the mark of the current place under the mouse. */
+.item:hover .go,
+.item.item[data-menu-open] .go {
+  background: var(--nav-hover, var(--hx-hover));
+}
+
+.item .current,
+.item:hover .current {
+  background: var(--here);
+  box-shadow: var(--here-row-edge);
+  color: var(--here-ink);
+  clip-path: var(--here-cut);
+}
+
+.lead {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 24px;
+}
+
+.title,
+.short,
+.sub {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.title,
+.short {
+  font: var(--menu-row-font);
+}
+
+/* A Bot's name, with what it does or waits for beside it: the name keeps its room. */
+.short {
+  flex: none;
+  max-inline-size: 55%;
+}
+
+/* Brought into view, the open row stands clear of the list's faded edges. */
+.current {
+  scroll-margin-block: 36px 44px;
+}
+
+.current :is(.title, .short) {
+  font-weight: 600;
+}
+
+.sub,
+.age {
+  color: var(--hx-muted);
+  font: 400 12.5px/17px var(--font-text);
+}
+
+.age {
+  flex: none;
+  min-inline-size: 24px;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The menu of a row takes the place of its age: no word moves. Its button always stands there and only shows under the mouse or the
+   keyboard: a row that is drawn anew under a press has it at once. Unseen it takes no press, so a finger opens the row. */
+.more {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 4px;
+  display: grid;
+  align-items: center;
+  pointer-events: none;
+}
+
+.more button {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.hot .more button,
+.item .more button:focus-visible,
+.acts .more button:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.hot .age {
+  visibility: hidden;
+}
+
+/* Only focus from the keyboard counts (menu/near.ts): a row that was clicked does not keep its menu when the mouse goes. */
+@media (hover: hover) {
+  .item:hover .more button,
+  .acts:hover .more button {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .item:hover .age,
+  .acts:hover .age {
+    color: transparent;
+  }
+}
+
+/* Without a hover it always shows, beside the age. */
+@media (hover: none) {
+  .item .more button,
+  .acts .more button {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+/* A row with something under it: the arrow keeps its place at the end, the row's menu stands before it. */
+.folds .go {
+  padding-inline-end: 34px;
+}
+
+.folds .more {
+  inset-inline-end: 30px;
+}
+
+.turn {
+  position: absolute;
+  inset-block-start: calc((var(--talk-h) - 28px) / 2);
+  inset-inline-end: 4px;
+  display: grid;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: var(--r-btn-small);
+  color: var(--hx-muted);
+}
+
+.turn[data-hovered] {
+  color: var(--hx-ink);
+}
+
+.turn svg {
+  transition: transform 0.12s;
+}
+
+.turn[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
+
+/* Written twice, here and in the next ones: the menu resets its links and paragraphs with one class (shell/AreasMenu.module.css), and which file comes last differs between the builds. */
+.below.below {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  box-sizing: border-box;
+  block-size: var(--talk-h);
+  padding-inline: 6px 10px;
+  border-radius: var(--list-nav-radius);
+  color: var(--hx-ink);
+  text-decoration: none;
+}
+
+.below .lead {
+  inline-size: 18px;
+}
+
+.below .lead > span {
+  scale: 0.8;
+}
+
+.list > li {
+  position: relative;
+}
+
+/* Under the figures the open Bot's agents stand in the list's own columns. */
+.tasks .below {
+  gap: 10px;
+  padding-inline-start: 10px;
+}
+
+.tasks .below .lead {
+  inline-size: 24px;
+}
+
+.tasks .below .lead > span {
+  scale: 1;
+}
+
+.below[data-hovered] {
+  background: var(--nav-hover, var(--hx-hover));
+}
+
+.below.current,
+.below.current[data-hovered] {
+  background: var(--here);
+  box-shadow: var(--here-row-edge);
+  color: var(--here-ink);
+  clip-path: var(--here-cut);
+}
+
+.quiet.quiet {
+  display: block;
+  inline-size: 100%;
+  min-block-size: 30px;
+  padding-inline: 44px 10px;
+  border-radius: var(--list-nav-radius);
+  color: var(--hx-muted);
+  font: 450 13px/20px var(--font-text);
+  text-align: start;
+  text-decoration: none;
+}
+
+/* The way to all of a Bot's tasks: a row of its own, not a third line of the agent above it. */
+.quiet.rest {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-block-size: var(--talk-h);
+  padding-inline: var(--sp-2);
+}
+
+.tasks .rest {
+  padding-inline: 44px 10px;
+}
+
+.rest > span:first-child {
+  flex: 1;
+}
+
+.waits {
+  color: var(--hx-ink);
+  font-weight: 600;
+}
+
+.quiet[data-hovered] {
+  background: var(--nav-hover, var(--hx-hover));
+  color: var(--hx-ink);
+}
+
+.note.note {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-half) 10px;
+  margin: 0;
+  padding: 6px 10px;
+  color: var(--hx-muted);
+  font: 400 13px/18px var(--font-text);
+}
+
+.note :is(button, a) {
+  color: var(--hx-link);
+  font: 500 13px/18px var(--font-text);
+}
+
+.place {
+  padding: 6px 10px;
+}
+
+@media (pointer: coarse) {
+  .group,
+  .place {
+    --talk-h: 44px;
+  }
+
+  .folding .fold {
+    min-block-size: var(--talk-h);
+  }
+
+  .item .go,
+  .acts .below {
+    padding-inline-end: var(--sp-9);
+  }
+
+  .hot .age {
+    visibility: visible;
+  }
+
+  .more {
+    inset-block: 0 auto;
+    inset-inline-end: 0;
+  }
+
+  .folds .go {
+    padding-inline-end: 92px;
+  }
+
+  .folds .more {
+    inset-inline-end: 44px;
+  }
+
+  .turn {
+    inset-block-start: 0;
+    inset-inline-end: 0;
+    inline-size: 44px;
+    block-size: 44px;
+  }
+
+  .quiet.quiet {
+    min-block-size: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fold svg,
+  .turn svg {
+    transition: none;
+  }
+}

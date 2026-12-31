@@ -6,8 +6,8 @@ import AxeBuilder from '@axe-core/playwright';
 import { type Locator, type Page, expect, test } from '@playwright/test';
 import { gotoHub, noSideScroll } from '@app/e2e';
 
-const PROSE = '/etc/nginx/sites-enabled/shop.conf';
-const CODE = '/srv/shop/src/checkout/payment.ts:42:7';
+const PROSE = '/etc/nginx/sites-enabled/my-app.conf';
+const CODE = '/srv/my-app/src/metrics/response.ts:42:7';
 
 async function inView(page: Page, l: Locator, what: string): Promise<void> {
   await l.scrollIntoViewIfNeeded();

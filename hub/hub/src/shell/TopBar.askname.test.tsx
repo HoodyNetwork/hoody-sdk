@@ -2,12 +2,13 @@
 // panel's own words (activityLabel); when they already say how many need you, the waiting words are not said again.
 // A gate waiting on another computer only (the shown computer's activity does not count it) keeps the waiting words.
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type * as AskPanelModule from '../ask/AskPanel';
 import type * as StringsModule from '@kit/strings';
 import type { PageManifest } from '@kit/page';
 import { ShellDataProvider } from './context';
+import { render } from './menu.testkit';
 import { PagesProvider } from './pageLinks';
 import { TopBar } from './TopBar';
 
@@ -62,15 +63,17 @@ describe('TopBar AI name', () => {
     ask.waiting = true;
     ask.running = 1;
     await show();
-    const button = screen.getByRole('button', { name: 'AI, 1 conversation running, 1 needs you' });
-    await act(async () => { button.click(); });
+    // Asked for anew each time: the bar draws the button again once what is left of the allowance has loaded.
+    const button = () => screen.getByRole('button', { name: /^AI, / });
+    expect(button()).toHaveAccessibleName('AI, 1 conversation running, 1 needs you');
+    await act(async () => { button().click(); });
     try {
-      expect(button).toHaveAttribute('aria-pressed', 'true');
-      expect(button).toHaveAccessibleName('AI, waiting for you');
+      expect(button()).toHaveAttribute('aria-pressed', 'true');
+      expect(button()).toHaveAccessibleName('AI, waiting for you');
     } finally {
-      await act(async () => { button.click(); });
+      await act(async () => { button().click(); });
     }
-    expect(button).toHaveAttribute('aria-pressed', 'false');
+    expect(button()).toHaveAttribute('aria-pressed', 'false');
   });
   it('waiting on another computer: the waiting words once, then the running count here', async () => {
     ask.waiting = true;

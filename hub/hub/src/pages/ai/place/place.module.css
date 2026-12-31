@@ -1,0 +1,136 @@
+/* AI's places: the shared look carries the page; here is only what an opened thing adds. */
+.place { min-block-size: 100%; }
+.page { max-inline-size: 1680px; margin-inline: auto; }
+
+.notes { display: flex; flex-direction: column; gap: var(--sp-3); }
+.notes:empty { display: none; }
+
+.list { display: flex; flex-direction: column; gap: var(--sp-4); min-inline-size: 0; }
+.context { color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); }
+.faq { margin-block-start: auto; }
+
+/* The arrow back stands where the sign stands: its box is 24 px, its press is bigger. */
+.back { flex: none; margin: -10px; }
+
+.status { display: inline-flex; align-items: center; gap: var(--sp-3); margin-inline-end: var(--sp-2); }
+
+/* On a phone: which part of the list is shown, and the main button as its sign. */
+.filtered { display: flex; align-items: center; gap: var(--sp-2); }
+
+/* The head folds a button to its sign where the row is short; the filter keeps its words, which say what is shown. They narrow before
+   the page's title does, down to the funnel alone (44 px, beside it the gap and the main button's 44). */
+.filtered.filtered.filtered.filtered [data-btn-label] { position: static; flex: 0 1 auto; inline-size: auto; block-size: auto; overflow: visible; clip-path: none; }
+
+/* So much more than the title's 1 that nothing of the title goes before this is at its least: a tenth of a pixel already puts dots in it. */
+[data-step="2"] > :not(h1):has(> .filtered) { flex: 0 1000000 auto; min-inline-size: 92px; }
+
+[data-step="2"] > * > .filtered { flex: 0 1 auto; gap: var(--sp-1); min-inline-size: 0; }
+
+[data-step="2"] > * > .filtered > :first-child { flex: 0 1 auto; gap: 0; min-inline-size: 44px; }
+
+[data-step="2"] > * > .filtered > :last-child { flex: none; }
+
+/* Under the head of an opened thing on a phone: its whole name, where the head cut it, and its state. */
+.under { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-2); min-inline-size: 0; }
+.under:empty { display: none; }
+.under > .status { flex-wrap: wrap; margin: 0; }
+.whole { margin: 0; color: var(--hx-title); font: 600 16px/24px var(--font-text); overflow-wrap: anywhere; }
+
+.body { display: flex; flex-direction: column; gap: 28px; min-inline-size: 0; }
+
+.foot {
+  position: sticky;
+  z-index: 2;
+  inset-block-end: var(--shell-main-pad-end, 0px);
+  margin: 0 calc(-1 * var(--sp-6)) calc(-1 * var(--sp-9));
+  padding: var(--sp-3) var(--sp-6);
+  border-block-start: 1px solid var(--hx-line);
+  background: var(--hx-bg);
+}
+
+/* A group of settings inside an area: the area is its frame. */
+.part {
+  --sg-bw: 0px;
+  --sg-fill: transparent;
+  --sg-pad: 0px;
+  --sg-pane: 0px;
+}
+
+@container content (width < 700px) {
+  .body { gap: var(--sp-5); }
+  .foot { margin: 0 calc(-1 * var(--sp-4)) calc(-1 * var(--sp-8)); padding-inline: var(--sp-4); }
+}
+
+/* Two columns of blocks. */
+.col { display: flex; flex-direction: column; gap: 28px; min-inline-size: 0; }
+
+/* ── The list's own card ── The tools stand inside its frame, not on it, and the table keeps one pixel from the line. */
+.place.place.place .list [data-table-frame][data-table-cut] { --list-bar-pad: 8px; box-sizing: border-box; padding: 1px 1px var(--sp-half); }
+@container content (width >= 700px) { .place.place.place .list [data-table-frame][data-table-cut] { --list-bar-inset: 16px; } }
+/* On a phone no frame is drawn: the search field and the rows begin close to the heading's edge, as on the other list pages. */
+@container content (width < 700px) { .place .list [data-table-frame][data-table-cut] { --dt-toolbar-inset: var(--sp-2); --dt-first-inset: var(--sp-2); } }
+.place .list [data-table-cut] tbody > tr:last-child { --row-line: transparent; }
+.place.place.place.place .list [data-table-cut] tbody > tr:last-child > td { border-block-end-color: transparent; }
+/* A row with a menu: each cell finds for itself that the menu is in it or in a later one. */
+.place.place.place.place .list [data-table-cut] tbody > tr:last-child[data-group-row] > td,
+.place.place.place.place .list [data-table-cut] tbody > tr:last-child > td:is(:has([data-row-menu]), :has(~ td [data-row-menu])) { background: transparent; }
+
+/* Cards lie on the page's ground, which is lighter under a head with tabs. */
+.place.place .list tbody { background: transparent; }
+
+/* A list with nothing in it yet (Nothing.tsx). */
+.nothing { display: flex; flex-direction: column; align-items: center; gap: var(--sp-3); padding-block: var(--sp-6); }
+.nothingMore { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-2); }
+.nothingHint { margin: 0; color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); text-align: center; }
+
+/* A form in a block takes the block's width; its own frame is the block's. */
+.part form { max-inline-size: none; inline-size: 100%; }
+
+/* One block with a switch or a choice in it. */
+.choice { display: flex; flex-direction: column; gap: 6px; min-inline-size: 0; }
+.choiceName { color: var(--hx-title); font-size: var(--fs-sm); font-weight: var(--fw-semibold); line-height: var(--lh-box-small); }
+.choiceNote { margin: 0; color: var(--hx-muted-text); font: 400 13px/18px var(--font-text); }
+.choiceWrong { margin: 0; color: var(--hx-danger); font: 500 13px/18px var(--font-text); }
+
+@container content (width < 860px) {
+  .col { gap: var(--sp-5); }
+}
+
+/* A place kept for an answer that has none yet (an outcome's live region) takes no gap; it stays in the page for a screen reader.
+   What is in it is asked by its name (the outcome's box, the kit's StatusLine without words), never by `*`: behind a :has() that has the
+   browser work out the whole page anew at every change. */
+.notes:not(:has(p:not([data-empty]), span, a, button, svg, h2, [aria-busy])),
+.notes:not(:has(p:not([data-empty]), span, a, button, svg, h2, [aria-busy])) :is([data-outcome-place], [data-empty]),
+.body > div:not([aria-busy], :has(p:not([data-empty]), span, a, button, svg, h2, [aria-busy])),
+.body > div:not([aria-busy], :has(p:not([data-empty]), span, a, button, svg, h2, [aria-busy])) :is([data-outcome-place], [data-empty]),
+.col > div:not([aria-busy], :has(p:not([data-empty]), span, a, button, svg, h2, [aria-busy])),
+.col > div:not([aria-busy], :has(p:not([data-empty]), span, a, button, svg, h2, [aria-busy])) :is([data-outcome-place], [data-empty]) { display: contents; }
+
+/* Both columns end at the same line, where both have enough to say. */
+.even > :last-child { flex: 1 0 auto; }
+
+
+/* Two short fields beside each other; one below the other where the window is narrow. */
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); align-items: start; gap: var(--sp-3); }
+.pair > * { min-inline-size: 0; }
+
+/* The last fact of a block ends the block: no line under it. The facts of a row have a frame of their own and keep it. */
+.part dl:not(li dl) > :last-child { border-block-end-color: transparent; }
+
+/* The screens inside a place, under its title. Where they are wider than the screen the row scrolls sideways. */
+.inside { display: flex; flex: 1 1 auto; min-inline-size: 0; margin: 0; padding: 0; list-style: none; }
+/* In a browser only (sideways.ts): a terminal draws a scrolling row as tall as the page. */
+.sideways { gap: var(--sp-1); padding-inline-end: max(var(--sp-2), var(--r-1)); overflow-x: auto; scrollbar-width: none; }
+/* A row of links between the arrows that push it: the line is the whole row's. */
+.linkRow { display: flex; flex: 1 1 auto; min-inline-size: 0; }
+/* How the open one is joined to what lies under it: the kit's joinedTabs. */
+.inside .insideItem { display: flex; align-items: center; min-block-size: 44px; color: var(--hx-muted-text); font: 500 14px/20px var(--font-text); text-decoration: none; white-space: nowrap; }
+.inside button.insideItem { gap: 6px; min-block-size: 40px; flex: none; background: none; cursor: pointer; }
+.kindCount { color: var(--hx-muted-text); font-weight: 400; font-variant-numeric: tabular-nums; }
+@container content (width < 700px) { .inside:not(header .inside) { margin-block-end: var(--sp-3); } }
+
+.asks { display: grid; gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
+.asks > li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-4); min-inline-size: 0; }
+.asks > li > :first-child { flex: 1 1 20rem; min-inline-size: 0; overflow-wrap: anywhere; }
+.asks > li + li { padding-block-start: var(--sp-2); border-block-start: 1px solid var(--hx-line); }
+.askNote { margin: 0; color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); }

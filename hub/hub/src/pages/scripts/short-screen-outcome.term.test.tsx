@@ -13,8 +13,10 @@ import { act, queryAllByRole, semanticsOf, type Role } from '../../term/prim/sem
 
 let s: PageSession | null = null;
 afterEach(() => { s?.close(); s = null; });
-const ORDERS_TEST = '/scripts?sel=atlas.00a1~orders%2F%5Bid%5D.ts&tab=test';
+const ORDERS_TEST = '/scripts?sel=atlas.00a1~builds%2F%5Bid%5D.ts&tab=test';
 const WEATHER_CODE = '/scripts?sel=atlas.00a1~weather.ts&tab=code';
+/** The banner's sentence: at 24 rows its title may stand one line above the fold, the sentence and both ways out do not. */
+const CHANGED = 'This script changed since you opened it.';
 /** A confirm before Load replaces edits: never drawn while Load loads at once (the todo below). */
 const ASK = 'Replace your unsaved edits?';
 
@@ -74,7 +76,7 @@ async function conflictWithEdits(): Promise<{ saved: string; edited: string }> {
   act(field!, 'type', 'x');
   await s.settle();
   await s.keys.press('s', { ctrl: true });
-  await sure((x) => x.includes('Somebody saved first'), 'the conflict is said');
+  await sure((x) => x.includes(CHANGED), 'the conflict is said');
   const edited = draft();
   expect(edited).not.toBe(saved);
   return { saved: saved!, edited: edited! };
@@ -193,13 +195,13 @@ test('80x24: a save refused as REVISION_MISMATCH draws live\'s refusal; Keep my 
   act(field!, 'type', 'x');
   await s.settle();
   await s.keys.press('s', { ctrl: true });
-  await sure((x) => x.includes('Somebody saved first'), 'the conflict is said');
+  await sure((x) => x.includes(CHANGED), 'the conflict is said');
   let f = await sure((x) => x.includes("Couldn't save"), 'the refusal is drawn');
   await drain();
   f = s.frame;
   expect(f).toContain("Couldn't save");
   await press('button', 'Keep my version');
-  await sure((x) => conflictGone() && !x.includes('Somebody saved first'), 'Keep my version settles the conflict');
+  await sure((x) => conflictGone() && !x.includes(CHANGED),'Keep my version settles the conflict');
   expect(draft()).toContain('x');
   clean();
 }, 180_000);

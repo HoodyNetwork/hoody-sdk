@@ -6,6 +6,7 @@ import { renderPage, screen, userEvent, within } from '@app/testing';
 import { makeT } from '@kit/strings';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MAIL_PLANS } from './fixtures';
+import { askHref } from './getserver/offers.pure';
 import { comparison } from './logic';
 import { MAIL_DOMAIN, emailTip, emailValue, parseMailPlans, type MailPlanLimits, type MailPlans } from './mail-plans';
 import page from './page';
@@ -23,7 +24,9 @@ beforeEach(() => {
   fx.mail = null;
 });
 
-const table = async () => within(await screen.findByRole('region', { name: strings['plans.cmp.title'] }, { timeout: 15_000 })).findByRole('table', {}, { timeout: 15_000 });
+/** The "Get a server" window's step with every detail: where this table is drawn on the web. */
+const TABLE = askHref({ need: 'servers', from: null, sub: null, step: 'details', pick: null, city: null, months: null, days: null });
+const table = async () => within(await screen.findByRole('dialog', {}, { timeout: 15_000 })).findByRole('table', {}, { timeout: 15_000 });
 /** A cell as read: its text, or for the no-value dash the name it carries. */
 const said = (c: Element) => ((c.textContent ?? '').trim() === '' && c.querySelector('[role="img"]') ? (c.querySelector('[role="img"]')?.getAttribute('aria-label') ?? '') : (c.textContent ?? ''));
 const grid = (tb: HTMLElement) => [...tb.querySelectorAll('tbody tr')].map((tr) => [...tr.querySelectorAll('th, td')].map(said));
@@ -48,7 +51,7 @@ const PRO = MAIL_PLANS.paid_plans?.pro as MailPlanLimits;
 
 describe('the Email row of Compare plans', () => {
   it('is labelled Email, as the cards name their line, the first row under its heading', async () => {
-    await renderPage(page, { path: '/billing' });
+    await renderPage(page, { path: TABLE });
     const labels = grid(await table()).map((r) => r[0]);
     expect(labels.indexOf(strings['plans.cmp.group.email'])).toBeGreaterThan(0);
     expect(labels.indexOf(strings['plans.email'])).toBe(labels.indexOf(strings['plans.cmp.group.email']) + 1);
@@ -56,13 +59,13 @@ describe('the Email row of Compare plans', () => {
   });
 
   it('the fixture answer: each plan its own email (paid_plans), Bare metal a rented server\'s, in the cards\' words', async () => {
-    await renderPage(page, { path: '/billing' });
+    await renderPage(page, { path: TABLE });
     const tb = await table();
-    // The fixture: Plus 10 mailboxes, 50 a day, 1 own domain; Pro 10, 250 and 3; server_rental 100, 2,000 and 50. Each
+    // The fixture: Plus 5 mailboxes, 50 a day, 1 own domain; Pro 10, 250 and 3; server_rental 100, 2,000 and 50. Each
     // value is three lines: the cards' mailboxes and sending (together the cards' own line) and the own domains.
     const [plus, pro, metal] = emailLines(tb);
     expect(plus).toHaveLength(3);
-    expect(plus![0]).toBe(T('plans.emailMailboxes', { count: 10, n: '10' }));
+    expect(plus![0]).toBe(T('plans.emailMailboxes', { count: 5, n: '5' }));
     expect(asCardLine(plus!)).toBe(emailValue(PLUS, T));
     expect(plus![1]).toBe(T('plans.emailSendsShort', { count: 50, n: '50' }));
     expect(plus![2]).toBe(domains('1'));
@@ -84,7 +87,7 @@ describe('the Email row of Compare plans', () => {
     };
     const parsed = parseMailPlans(answer);
     fx.mail = { data: parsed };
-    await renderPage(page, { path: '/billing' });
+    await renderPage(page, { path: TABLE });
     const tb = await table();
     const own = [strings['plans.emailMailboxesAny'], strings['plans.emailReplyOnly'], DOMAINS_ANY];
     expect(asCardLine(own)).toBe(emailValue(parsed.subserver_plan as MailPlanLimits, T));
@@ -94,14 +97,14 @@ describe('the Email row of Compare plans', () => {
 
   it('own domains not allowed reads "not included", the cards\' word', async () => {
     fx.mail = { data: { ...MAIL_PLANS, paid_plans: undefined, subserver_plan: { ...SUB, custom_domains_allowed: false } } satisfies MailPlans };
-    await renderPage(page, { path: '/billing' });
+    await renderPage(page, { path: TABLE });
     expect(emailRow(await table())[1]).toContain(DOMAINS_NONE);
   });
 
   it('the own-domain note says it plainly: up to the API\'s count, no limit, or not included', async () => {
     // Allowed with a count of 0 is not included as well; the count is the API's, in the kit's number format.
     fx.mail = { data: { ...MAIL_PLANS, paid_plans: undefined, subserver_plan: { ...SUB, custom_domains_allowed: true, max_custom_domains: 0 }, server_rental: { ...RENT, max_custom_domains: 1000 } } satisfies MailPlans };
-    await renderPage(page, { path: '/billing' });
+    await renderPage(page, { path: TABLE });
     const [plus, pro, metal] = emailLines(await table());
     expect(plus![2]).toBe(DOMAINS_NONE);
     expect(pro![2]).toBe(DOMAINS_NONE);
@@ -113,9 +116,9 @@ describe('the Email row of Compare plans', () => {
   });
 
   it('the mailboxes are the cards\' tip trigger (sending, storage, own domains, forwarding, mail kept); no link in the table', async () => {
-    await renderPage(page, { path: '/billing' });
+    await renderPage(page, { path: TABLE });
     const tb = await table();
-    const [plus] = within(tb).getAllByRole('button', { name: T('plans.emailMailboxes', { count: 10, n: '10' }) });
+    const [plus] = within(tb).getAllByRole('button', { name: T('plans.emailMailboxes', { count: 5, n: '5' }) });
     await userEvent.click(plus!);
     for (const r of emailTip(PLUS, T)) {
       const label = await screen.findByText(r.label, { selector: 'dt' });
@@ -128,11 +131,11 @@ describe('the Email row of Compare plans', () => {
 
   for (const state of ['plans-email-pending', 'plans-email-error']) {
     it(`${state}: Not listed in words in every column, the rest of the table drawn, and nothing raised`, async () => {
-      const def = await renderPage(page, { path: '/billing' });
+      const def = await renderPage(page, { path: TABLE });
       await table();
       const baseline = alertTexts();
       def.unmount();
-      await renderPage(page, { state, path: '/billing' });
+      await renderPage(page, { state, path: TABLE });
       const tb = await table();
       expect(emailRow(tb).slice(1)).toEqual([strings['plans.notListed'], strings['plans.notListed'], strings['plans.notListed']]);
       expect(tb.querySelectorAll('tr[data-row-id="email"] [role="img"]')).toHaveLength(0);

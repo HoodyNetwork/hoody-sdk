@@ -2,6 +2,7 @@
 // withholding the page at once, whether the newer switch commits or is cancelled. It never waits for its own obsolete
 // probe. The link's param stays in the address (the request ended without its switch), and the newer switch is left
 // alone. Real core (test env), a slow probe per realm.
+import '@app/fixtures';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import { act, cleanup, render } from '@testing-library/react';

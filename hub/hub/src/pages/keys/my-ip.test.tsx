@@ -11,6 +11,7 @@ import ipStrings from "@kit/forms/IpAllowlistField.strings.en.json";
 const openNewKey = async () => {
   await screen.findByText("ci-deploy");
   await userEvent.click(screen.getAllByRole("button", { name: strings["action.new"] })[0] as HTMLElement);
+  await userEvent.click(await screen.findByRole("button", { name: new RegExp(`^${strings["nk.limitsTitle"]}`) }));
   await userEvent.click(await screen.findByRole("button", { name: ipStrings["ipf.add"] }));
 };
 const ips = () => (screen.getByLabelText(strings["nk.ips"]) as HTMLInputElement).value;

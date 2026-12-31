@@ -1,0 +1,21 @@
+{
+  "failed.title": "Esta ejecución falló",
+  "failed.text": "Se detuvo antes de terminar.",
+  "failed.step": "El último paso ({{step}}) falló: {{why}}",
+  "failed.command": "El último paso, un comando, falló: {{why}}",
+  "failed.show": "Mostrar comando",
+  "busy.title": "El modelo no respondió",
+  "limit.title": "Se agotó el límite de tu plan",
+  "limit.until": "Vuelve a estar disponible a las {{at}}. Otro modelo puede seguir ahora.",
+  "limit.noTime": "Otro modelo puede seguir ahora.",
+  "hoody.out": "Hoody AI en {{server}} está agotado.",
+  "hoody.until": "Hoody AI en {{server}} está agotado hasta {{at}}.",
+  "hoody.more": "Obtener más IA",
+  "hoody.close": "Cerrar esta nota",
+  "free.title": "El límite de tu plan está disponible de nuevo",
+  "free.text": "Tu último mensaje no recibió respuesta.",
+  "again": "Reintentar",
+  "fill": "Volver a escribirlo",
+  "model": "Cambiar el modelo",
+  "writing": "Envía o borra primero lo que estás escribiendo."
+}

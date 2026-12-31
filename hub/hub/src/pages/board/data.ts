@@ -226,6 +226,12 @@ export function useStoredBoards(): RealmBoards | null {
   return loaded.state;
 }
 
+/** The realm's stored Boards at this moment, for a decision made at a press; null when they are not read or cannot be used. */
+export function boardsNow(realm: string): RealmBoards | null {
+  const loaded = pref().get(realm);
+  return pref().status(realm) === 'ok' && loaded.notice?.kind !== 'reset' ? loaded.state : null;
+}
+
 /** The realm's keep-loaded choice for the shell (view.tsx useKeepPage): as stored; while another tab's value opens,
  *  the last one read in this scope (a background read never unloads a kept Board). false when signed
  *  out, before the first read, and when the stored value cannot be used. */

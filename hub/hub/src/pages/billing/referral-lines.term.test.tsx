@@ -3,22 +3,22 @@
 // these amounts are" at 80x24.
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
+import strings from './strings.en.json';
 
 let s: PageSession | null = null;
 afterEach(() => { s?.close(); s = null; });
 
-/** The text inside the wallet card (the leftmost framed card on Wallet & usage), joined across wrapped lines. */
+/** The text of the wallet's column on Wallet & usage, joined across wrapped lines. It has no frame of its own: it runs
+ *  from its heading to the links under it, and ends before the dates beside it. */
 function walletCardText(frame: string): string {
   const lines = frame.split('\n');
-  const top = lines.findIndex((l) => l.includes('┌'));
+  const top = lines.findIndex((l) => l.includes(strings['story.wallet']));
   if (top < 0) return '';
-  const x = lines[top]!.indexOf('┌');
-  const end = lines[top]!.indexOf('┐', x);
-  if (end < 0) return '';
+  const x = lines[top]!.indexOf(strings['story.wallet']) - 2;
+  const dates = lines[top]!.indexOf(strings['overview.timeline']);
+  const end = dates < 0 ? undefined : dates - 2;
   const out: string[] = [];
-  for (let y = top + 1; y < lines.length && lines[y]![x] === '│'; y++) {
-    out.push(lines[y]!.slice(x + 1, end).trim());
-  }
+  for (let y = top + 1; y < lines.length && !lines[y]!.includes(strings['story.aiLink']); y++) out.push(lines[y]!.slice(x, end).trim());
   return out.filter(Boolean).join(' ').replace(/\s+/g, ' ');
 }
 

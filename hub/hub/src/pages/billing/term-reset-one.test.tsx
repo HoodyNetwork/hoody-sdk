@@ -6,6 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { resetUnknownCheckouts } from './data';
+import order from './order/strings.en.json';
 import page from './page';
 import strings from './strings.en.json';
 
@@ -50,7 +51,7 @@ describe('a kept term the plan no longer sells', () => {
     fx.resume = 3;
     const dialog = await open('fam-plus', 'plans-one-term');
     expect(await within(dialog).findByText(resetToYearly, undefined, { timeout: 20000 })).toBeInTheDocument();
-    expect(within(dialog).queryByRole('radiogroup', { name: strings['buy.termLabel'] })).toBeNull();
+    expect(within(dialog).queryByRole('radiogroup', { name: order.term })).toBeNull();
     expect(fx.forgot).toBe(1);
   });
   it('nothing kept: no reset is said', async () => {
@@ -61,7 +62,7 @@ describe('a kept term the plan no longer sells', () => {
   it('a plan with several terms says it under its field, once', async () => {
     fx.resume = 6;
     const dialog = await open('fam-pro');
-    const field = await within(dialog).findByRole('radiogroup', { name: strings['buy.termLabel'] }, { timeout: 20000 });
+    const field = await within(dialog).findByRole('radiogroup', { name: order.term }, { timeout: 20000 });
     expect(await within(dialog).findAllByText(strings['buy.termReset_one'])).toHaveLength(1);
     expect(field).toBeInTheDocument();
   });

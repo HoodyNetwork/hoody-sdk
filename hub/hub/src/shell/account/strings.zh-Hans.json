@@ -1,0 +1,14 @@
+{
+  "you": "你的账号",
+  "balance": "余额 {{amount}}",
+  "hub": "此 Hub",
+  "looks": "外观",
+  "developers": "开发者",
+  "help": "帮助",
+  "docs": "文档",
+  "hoody": "Hoody",
+  "news": "新功能",
+  "leave": "离开 Hub",
+  "sdk": "SDK",
+  "file": "下载 Hub (.html)"
+}

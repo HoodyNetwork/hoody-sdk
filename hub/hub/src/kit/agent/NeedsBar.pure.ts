@@ -1,5 +1,6 @@
 // NeedsBar.pure: the words of the "Waiting for you" row, shared by the web bar and the terminal transcript.
 import { clean, scrubSecrets } from './code';
+import { whyOf } from './gateWhy';
 import type { useStrings } from '../strings';
 import type { GateEntry } from './source';
 import type strings from './NeedsBar.strings.en.json';
@@ -23,6 +24,9 @@ export function needsWhat(g: GateEntry, t: T): string {
     return q ? clean(scrubSecrets(q), 140).text : t('needs.askQuestion');
   }
   const p = gate.params;
+  // Its agent's own words say more than the start of a script; the card has the whole command.
+  const why = needsText(whyOf(p));
+  if (why) return why;
   const raw = p && typeof p.command === 'string' ? p.command : p && typeof p.path === 'string' ? p.path : p && typeof p.file_path === 'string' ? p.file_path : gate.text ?? '';
   return raw ? t('needs.approve', { what: clean(scrubSecrets(raw), 140).text }) : t('needs.approveTool');
 }

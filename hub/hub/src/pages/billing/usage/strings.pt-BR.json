@@ -1,0 +1,23 @@
+{
+  "full": "{{server}} esgotou a cota de {{lane}}.",
+  "fullMany": "{{count}} cotas estão esgotadas. A primeira é a de {{lane}} em {{server}}.",
+  "high": "{{server}} já usou {{pct}}% da cota de {{lane}}.",
+  "room": "Todos os seus servidores ainda têm cota de IA.",
+  "roomOne": "{{server}} ainda tem cota de IA.",
+  "roomRead": "Todos os servidores que puderam ser lidos ainda têm cota de IA.",
+  "unread": "Não foi possível ler nenhum dos seus servidores no momento.",
+  "back": "O percentual cai por volta de {{time}}.",
+  "backFirst": "O percentual cai primeiro, por volta de {{time}}.",
+  "own": "Usar seu próprio plano de IA",
+  "lane.chat": "chat",
+  "lane.decisions": "títulos e verificações rápidas",
+  "lane.search": "busca na web",
+  "lane.speech": "fala",
+  "lane.transcription": "transcrição",
+  "empty": "Cada servidor vem com sua própria cota de IA.",
+  "emptyWhy": "Quando você tiver um servidor, verá aqui quanto os Bots e agentes de código dele já usaram, por exemplo 40% da cota de chat, e quando o percentual cai.",
+  "servers": "O que cada servidor usou",
+  "until": "Até {{time}}",
+  "notHere": "Indisponível",
+  "readAt": "Lido {{time}}"
+}

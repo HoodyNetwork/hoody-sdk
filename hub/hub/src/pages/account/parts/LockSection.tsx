@@ -1,4 +1,4 @@
-// Passcode lock: one setting row, a line of the web's Security card (view.tsx puts it in the card's SettingGroup; the
+// Passcode lock: one setting row, a line of the web's Security tab (view.tsx puts it in the tab's SettingGroup; the
 // terminal draws LockSection.term.tsx as a section of its own). Off: Set a passcode. On: the timer line, Lock now,
 // Change and Remove, and what the lock protects. The record belongs to core's engine (core/applock.ts): this section
 // only reads it (lockSettings) and opens the sheet; it re-reads on this tab's lock changes and on another tab's write.
@@ -10,6 +10,7 @@ import { useEffect, useState } from 'react';
 import { pageFaq } from '../faq';
 import type { LockSheetMode } from '../logic';
 import strings from '../strings.en.json';
+import row from './SignInRow.module.css';
 
 /** Re-render when another tab sets, changes or removes a passcode: on every storage event, since the record's key
  *  belongs to the engine alone; lockSettings() re-reads it. */
@@ -40,42 +41,42 @@ export function LockSection({ onOpen }: { onOpen: (mode: LockSheetMode) => void 
   if (!on) {
     return (
       <SettingRow
+        className={row.short}
         label={t('lock.title')}
         data-place="passcode"
-        help={supported ? t('lock.offBody') : t('lock.err.unsupported')}
+        help={supported ? <StatusPill tone="neutral">{t('lock.stateNone')}</StatusPill> : t('lock.err.unsupported')}
+        info={supported ? t('lock.offBody') : undefined}
         actions={
-          <Button isDisabled={!supported} onPress={() => onOpen('lock-set')}>
+          <Button size="sm" chip={false} isDisabled={!supported} onPress={() => onOpen('lock-set')}>
             {t('lock.set')}
           </Button>
         }
-      >
-        <StatusPill tone="neutral">{t('lock.stateNone')}</StatusPill>
-      </SettingRow>
+      />
     );
   }
   const time = t(IDLE_LABEL[on.idleMin]).toLowerCase();
   return (
     <>
       <SettingRow
+        className={row.short}
         label={t('lock.title')}
         data-place="passcode"
-        help={t(on.onLeave ? 'lock.onBodyLeave' : 'lock.onBody', { time })}
+        help={<StatusPill tone="ok">{t('lock.stateOn')}</StatusPill>}
+        info={t(on.onLeave ? 'lock.onBodyLeave' : 'lock.onBody', { time })}
         actions={
           <>
-            <Button onPress={() => void lockNow()}>{t('lock.now')}</Button>
+            <Button size="sm" chip={false} onPress={() => void lockNow()}>{t('lock.now')}</Button>
             <ActionMenu
               size="sm"
               label={t('lock.moreActions')}
               items={[
-                { id: 'change', label: t('lock.change'), onAction: () => onOpen('lock-change') },
-                { id: 'remove', label: t('lock.remove'), tone: 'danger', onAction: () => onOpen('lock-remove') },
+                { id: 'change', label: t('lock.change'), opens: true, onAction: () => onOpen('lock-change') },
+                { id: 'remove', label: t('lock.remove'), tone: 'danger', opens: true, onAction: () => onOpen('lock-remove') },
               ]}
             />
           </>
         }
-      >
-        <StatusPill tone="ok">{t('lock.stateOn')}</StatusPill>
-      </SettingRow>
+      />
       <Why question={t('lock.protects')} faq={{ item: pageFaq(t).byId.lockProtects, label: t('lock.more') }}>
         {t('lock.limit')}
       </Why>

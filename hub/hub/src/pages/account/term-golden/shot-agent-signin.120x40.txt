@@ -10,7 +10,7 @@
  Vault                 │  How long an agent stays signed in from     1 to 365 days. Applies the next time the sign-
                        │  this device.                               in is renewed.
 On atlas ▾             │
- Programs              │
+ Programs & apps       │
  Schedules             │  ── Security history ─────────────────────────────────────────────────────────────────────
  Scripts               │  Sign-ins over the last 180 days, newest first.
  Logs                  │  / Search                  Filters ▾                                9 entries  [↻ Refresh]

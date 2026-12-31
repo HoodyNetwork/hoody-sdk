@@ -19,7 +19,8 @@ import s from './strings.en.json';
 const T = { timeout: 20000 };
 const PATH = '/billing?view=documents';
 const saves = () => docsSent.filter((x) => x.route === 'saveProfile').map((x) => x.body as Record<string, unknown>);
-const drawer = (name: string) => screen.findByRole('dialog', { name }, T);
+/** The form, in place in the card of the billing details. */
+const drawer = (name: string) => screen.findByRole('group', { name }, T);
 const field = (d: HTMLElement, name: string) => within(d).getByRole('textbox', { name: new RegExp(`^${name}(?! line)`) });
 
 async function openEditor() {
@@ -57,7 +58,9 @@ describe('Documents: billing details', { timeout: 90_000 }, () => {
     expect(b).toMatchObject({ expected_version: 1, city: 'Zürich', attention: null });
     expect(String(b.change_ref)).toMatch(/^[0-9a-f]{32}$/);
     expect(Object.keys(b).sort()).toEqual(['attention', 'change_ref', 'city', 'expected_version']);
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: s['doc.edit.title'] })).toBeNull(), T);
+    await waitFor(() => expect(screen.queryByRole('group', { name: s['doc.edit.title'] })).toBeNull(), T);
+    // The card then shows the new details at once, never the old ones again.
+    expect(screen.queryByText(/Lisbon/)).toBeNull();
   });
 
   it('Save is off while nothing changed', async () => {
@@ -175,7 +178,7 @@ describe('Documents: what a save reads again', { timeout: 90_000 }, () => {
     const lists = () => docsSent.filter((x) => x.route === 'list').length;
     const before = lists();
     await press(d, s['doc.edit.save']);
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: s['doc.edit.titleNew'] })).toBeNull(), T);
+    await waitFor(() => expect(screen.queryByRole('group', { name: s['doc.edit.titleNew'] })).toBeNull(), T);
     // The list (whether each document may be replaced now) is read again by the save itself.
     await waitFor(() => expect(lists()).toBeGreaterThan(before), T);
     await userEvent.click(await screen.findByText('INV-20261214-000002', undefined, T));

@@ -1,6 +1,6 @@
- ≡  ▐━┓ HOODY  Programs  ! AI needs you    ◆ Personal ▾  ● atlas ▾  [A]
- ‹ Programs  Esc
- hoody-agent  ● Running                                    + Launch an app  [⋯]
+ ≡  ▐━┓ HOODY  Programs & apps  !          ◆ Personal ▾  ● atlas ▾  [A]
+ ‹ Programs & apps  Esc
+ hoody-agent  ● Running                                      + Open an app  [⋯]
  ── At a glance ──────────────────────────────────────────────────────────────█
  Kind     ┌──────────────────────────────────────────────────────────┐        █
  Up       │ Restart hoody-agent?                               Esc × │        █

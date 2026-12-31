@@ -84,6 +84,11 @@ describe('a file that could not be added', () => {
     await send();
     await waitFor(() => expect(posts()).toEqual([{ text: 'Read this' }]));
   });
+  it('that is a text file and too large says how large one may be', async () => {
+    const { container } = show();
+    await give(container, new File(['x'.repeat(1024 * 1024 + 1)], 'big.txt'));
+    expect(await screen.findByText(/“big\.txt” is too large\. A text file can have up to 1\sMB\./)).toBeInTheDocument();
+  });
   it('holds back the ones chosen with it too: no part of a choice goes alone', async () => {
     const { container } = show();
     await give(container, new File(['a'], 'a.txt'), pdf());

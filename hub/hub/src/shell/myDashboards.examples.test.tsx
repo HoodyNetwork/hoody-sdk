@@ -21,12 +21,12 @@ import { installThemeApply } from './themePreview';
 import { startThemeSwitch } from './themeSwitch';
 
 const doc = (() => {
-  const r = readStored(JSON.stringify(dashboardExamples().find((e) => e.id === 'shop')!.doc));
+  const r = readStored(JSON.stringify(dashboardExamples().find((e) => e.id === 'app')!.doc));
   if (!r.ok) throw new Error(`${r.code} at ${r.path}`);
   return r;
 })();
-/** own-1 feeds "Orders this week", which stands first and asks for the choice, "Orders today" (14 in its example), "Sales today" and
- *  "Last orders"; own-2 feeds "Shop server". */
+/** own-1 feeds "Sign-ups this week", which stands first and asks for the choice, "Sign-ups today" (14 in its example), "Revenue today" and
+ *  "Last sign-ups"; own-2 feeds "App server". */
 const ORDERS: OwnConnection = { shape: 'values', computer: 'a1b2c3d4e5f6a1b2c3d4e5f6', folder: 1, path: '/shop/orders' };
 
 let vault: Map<string, { value: string; etag: string }>;
@@ -89,7 +89,7 @@ function Board({ id }: { id: string }) {
 const show = (id: string) => step(() => render(<CoreQueryProvider><Board id={id} /></CoreQueryProvider>));
 const tile = (title: string) => screen.getByTestId(title);
 const marked = (title: string) => within(tile(title)).queryByText('Example', { selector: '[data-tile-mark]' }) !== null;
-const allMarked = () => ['Orders today', 'Sales today', 'Last orders', 'Shop server'].map(marked);
+const allMarked = () => ['Sign-ups today', 'Revenue today', 'Last sign-ups', 'App server'].map(marked);
 
 describe('from the kept theme to the tile', () => {
   it('an example gives way at the first connection and never comes back, also after it was removed and the Hub opened again', async () => {
@@ -98,13 +98,13 @@ describe('from the kept theme to the tile', () => {
     await step(async () => { id = good(await keepTheme({ name: 'Shop', place: 'beside', draft: false, document: doc.canonical, connections: {} })); });
     await show(id);
     expect(allMarked()).toEqual([true, true, true, true]);
-    expect(tile('Orders today').textContent).toContain('14');
+    expect(tile('Sign-ups today').textContent).toContain('14');
 
     // The person connects the orders: their three tiles say no example any more, whatever the script answers.
     await step(() => choose('own-1', ORDERS));
     expect(record(id)).toMatchObject({ connections: { 'own-1': ORDERS }, everConnected: ['own-1'] });
     expect(allMarked()).toEqual([false, false, false, true]);
-    expect(tile('Orders today').textContent).not.toContain('14');
+    expect(tile('Sign-ups today').textContent).not.toContain('14');
 
     // Removed again, as another device does it: no example on the page that is open.
     await step(() => connectTheme(id, 'own-1', null));
@@ -115,9 +115,9 @@ describe('from the kept theme to the tile', () => {
     await openHub();
     await show(id);
     expect(allMarked()).toEqual([false, false, false, true]);
-    expect(tile('Orders today').textContent).not.toContain('14');
-    expect(tile('Orders this week').textContent).toContain('Connect: shop orders');
-    expect(tile('Orders today').textContent).toContain('Shown once “Orders this week” is connected');
+    expect(tile('Sign-ups today').textContent).not.toContain('14');
+    expect(tile('Sign-ups this week').textContent).toContain('Connect: app sign-ups');
+    expect(tile('Sign-ups today').textContent).toContain('Shown once “Sign-ups this week” is connected');
   });
 
   it('the dashboard that is Home has it from its own document, read once', async () => {

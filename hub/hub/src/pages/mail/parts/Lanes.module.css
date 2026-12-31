@@ -1,0 +1,277 @@
+/* One rule or webhook as the way of an email: three stops on a dotted line, its state at one straight right edge. */
+.lanes {
+  display: grid;
+  gap: var(--sp-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  container: lanes / inline-size;
+}
+
+.lane {
+  --steps: var(--pro-card, var(--own-steps));
+  --own-steps: polygon(12px 0, calc(100% - 12px) 0, calc(100% - 12px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 12px, 100% 12px, 100% calc(100% - 12px), calc(100% - 4px) calc(100% - 12px), calc(100% - 4px) calc(100% - 4px), calc(100% - 12px) calc(100% - 4px), calc(100% - 12px) 100%, 12px 100%, 12px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 12px), 0 calc(100% - 12px), 0 12px, 4px 12px, 4px 4px, 12px 4px);
+
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(20px, 0.14fr) minmax(0, 0.95fr) minmax(20px, 0.14fr) minmax(0, 1.15fr) 176px 32px;
+  align-items: center;
+  column-gap: var(--sp-3);
+  min-block-size: 96px;
+  padding: var(--sp-4) var(--sp-4) var(--sp-4) var(--sp-6);
+}
+
+.lane::before,
+.ground {
+  position: absolute;
+  z-index: -1;
+  clip-path: var(--steps);
+}
+
+.lane::before {
+  inset: 0;
+  background: color-mix(in srgb, var(--hx-ink) 17%, var(--hx-bg));
+  content: '';
+}
+
+.ground {
+  inset: 1px;
+  background: var(--hx-card);
+  pointer-events: none;
+}
+
+.lane[data-opens]:hover::before {
+  background: color-mix(in srgb, var(--hx-ink) 34%, var(--hx-bg));
+}
+
+/* In an area that has the title: its card is the ground, a line parts one way from the next. */
+.lanes[data-inside] {
+  gap: 0;
+}
+
+.lanes[data-inside] > .lane {
+  min-block-size: 72px;
+  padding: var(--sp-3) 0;
+}
+
+.lanes[data-inside] > .lane + .lane {
+  border-block-start: 1px solid var(--hx-line-2);
+}
+
+.lanes[data-inside] > .lane::before,
+.lanes[data-inside] .ground {
+  display: none;
+}
+
+/* Its dots end where the "..." of the rows in the next area end. */
+.lanes[data-inside] .menu {
+  margin-inline-end: calc(-1 * var(--sp-2));
+}
+
+.lanes[data-inside] .open:hover {
+  text-decoration: underline;
+}
+
+.stop {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--sp-3);
+  min-inline-size: 0;
+}
+
+.stop[data-faint] .sign {
+  opacity: 0.45;
+}
+
+.sign {
+  display: grid;
+  place-items: center;
+}
+
+.words {
+  display: grid;
+  justify-items: start;
+  min-inline-size: 0;
+}
+
+.name,
+.open {
+  max-inline-size: 100%;
+  overflow: hidden;
+  color: var(--hx-title);
+  font: 600 15px/22px var(--font-text);
+  text-align: start;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.open {
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  cursor: pointer;
+}
+
+/* The whole way is the press; the menu keeps its own. */
+.open::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.lane:has(.open:focus-visible) {
+  outline: 2px solid var(--hx-focus);
+  outline-offset: 2px;
+}
+
+.line {
+  max-inline-size: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--hx-muted-text);
+  font: 400 13px/18px var(--font-text);
+}
+
+/* An address leads here: its title stays clear of the edge. */
+.led {
+  scroll-margin-block: var(--sp-6);
+}
+
+/* One more address of a rule, on a line of its own and never cut: nothing else on the page may say it. */
+.each {
+  display: block;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.path {
+  border-block-start: 2px dotted color-mix(in srgb, var(--hx-ink) 34%, transparent);
+}
+
+.end {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-half);
+  min-inline-size: 0;
+  padding-inline-start: var(--sp-3);
+  color: var(--hx-ink);
+  font: 400 14px/20px var(--font-text);
+}
+
+.menu {
+  position: relative;
+  z-index: 1;
+  grid-column: 7;
+}
+
+/* Half a page and a phone: the stops one under the other, on a line that runs down. */
+@container lanes (width < 860px) {
+  .lane {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 0;
+    padding: var(--sp-4);
+  }
+
+  .lanes[data-inside] .menu {
+    inset-inline-end: 0;
+  }
+
+  .stop {
+    grid-column: 1 / -1;
+  }
+
+  .stop:first-of-type {
+    padding-inline-end: var(--sp-8);
+  }
+
+  .path {
+    block-size: 16px;
+    margin-inline-start: 11px;
+    grid-column: 1 / -1;
+    border-block-start: 0;
+    border-inline-start: 2px dotted color-mix(in srgb, var(--hx-ink) 34%, transparent);
+  }
+
+  .end {
+    flex-flow: row wrap;
+    align-items: center;
+    gap: var(--sp-1) var(--sp-3);
+    grid-column: 1 / -1;
+    margin-block-start: var(--sp-3);
+    padding: var(--sp-3) 0 0 36px;
+    border-block-start: 1px solid var(--hx-line-2);
+  }
+
+  /* There is a whole line for it here. */
+  .line {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .menu {
+    position: absolute;
+    inset-block-start: 12px;
+    inset-inline-end: 12px;
+  }
+}
+
+@media (forced-colors: active) {
+  .lane {
+    border: 1px solid CanvasText;
+  }
+}
+
+/* A domain's, webhook's or mailbox's own page starts and ends where the list it is opened from does. */
+.detail {
+  --pad-page: 24px;
+}
+
+@media (width < 768px) {
+  .detail {
+    --pad-page: 16px;
+  }
+}
+
+/* The phone's arrow keeps its 44 px in the narrower place a head has for a mark. */
+.back {
+  display: grid;
+  place-content: center end;
+  translate: 0 -4px; /* the arrow's middle on the middle of the name */
+}
+
+.plate {
+  padding: var(--sp-4);
+}
+
+/* An area that has only its title and its foot: both on one line. */
+.oneLine.oneLine {
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* The title's shade is the whole line's here (kit/look .areaHead). */
+.oneLine > div:first-of-type {
+  position: static;
+}
+
+.oneLine > div:first-of-type::after {
+  inset: 1px;
+  border: 0;
+  clip-path: var(--steps);
+}
+
+.oneLine > div:empty {
+  display: none;
+}
+
+.oneLine > div:last-child {
+  padding-block: var(--sp-1);
+  border: 0;
+}

@@ -1,0 +1,13 @@
+{
+  "chosen": "已选筛选条件",
+  "remove": "移除{{name}}：{{value}}",
+  "shows": "正在显示 {{shown}} 项，共 {{total}} 项",
+  "lead": "选择你想看的内容",
+  "kinds": "筛选类型",
+  "clearKind": "清除",
+  "find": "在“{{name}}”中查找",
+  "none": "没有这个名称的内容。",
+  "chosenCount": "已选 {{count}} 项",
+  "done": "完成",
+  "showResults": "显示 {{shown}} 项，共 {{total}} 项"
+}

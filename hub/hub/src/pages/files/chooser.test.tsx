@@ -2,6 +2,7 @@
 // computers offered are the shown realm's only (a computer of another realm is not among them, so it can be neither
 // opened nor chosen); a computer that is not running is listed with the reason and cannot be opened; a folder is read
 // from the computer chosen, and the choice names that computer and the absolute path.
+import { useEffect } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { FileChooser, type ChooserResult } from '@kit';
 import { act, fireEvent, renderPage, screen, waitFor, within } from '@app/testing';
@@ -28,6 +29,12 @@ function Harness() {
       onChoose={chosen}
     />
   );
+}
+/** What the host says of a folder asked for on atlas. */
+function Asked({ dir }: { dir: string }) {
+  const { reads: { folder, want }, computers } = useFileChooserHost();
+  useEffect(() => { want(computers ? { computer: 'c0a7150000000000000000a1', dir } : null); }, [want, computers, dir]);
+  return <output>{folder.gone ? `gone ${folder.gone.dir}` : folder.failed ? 'failed' : folder.place ? `here ${folder.place.dir}` : ''}</output>;
 }
 const harnessPage = { ...page, load: () => Promise.resolve({ default: Harness }) };
 const WAIT = { timeout: 8000 };
@@ -69,6 +76,11 @@ describe('the Files reads behind the file chooser', () => {
     })]);
   });
 
+  it.each([['home/nope/', 'gone home/nope/'], ['home/ada/', 'here home/ada/']])('of %s says "%s"', async (dir, said) => {
+    await renderPage({ ...page, load: () => Promise.resolve({ default: () => <Asked dir={dir} /> }) }, { path: '/files' });
+    await waitFor(() => expect(screen.getByText(said)).toBeInTheDocument(), WAIT);
+  });
+
   it('offers the shown realm\'s computers only: one of another realm is not listed, so it can be neither opened nor chosen', async () => {
     const d = await open();
     const panel = await computerPanel(d);
@@ -85,7 +97,7 @@ describe('the Files reads behind the file chooser', () => {
     await waitFor(() => expect(within(panel).getAllByText(strings['chooser.off.stopped']).length).toBeGreaterThan(0), WAIT);
     await press(within(panel).getByText('cedar'));
     // Still atlas, still its folder.
-    expect(within(d).getByRole('button', { name: /atlas.*Computer$/u })).toBeTruthy();
+    expect(within(d).getByRole('button', { name: /^(?=.*atlas)(?=.*Computer)/u })).toBeTruthy();
     expect(await rowOf(d, 'notes.txt')).toBeTruthy();
   });
 

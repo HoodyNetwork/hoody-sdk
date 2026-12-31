@@ -39,7 +39,7 @@ const uploadsLine = async () => (await places()).querySelector<HTMLElement>('[da
 const says = async () => { const x = await uploadsLine(); return `${nameOf(x)} | ${document.getElementById(x.getAttribute('aria-describedby') ?? '')?.textContent ?? ''}`; };
 const plain = (s: string) => s.replace(/[\u2066-\u2069]/g, '');
 
-const FIVE = ['Home folder', 'Disk of atlas', 'Google Drive', 'MEGA', 'Backups', 'photos', 'Shared folders', 'Add a place', 'cedar', 'fjord', 'Transfers', 'Use from your PC'];
+const FIVE = ['Home folder', 'Disk of atlas', 'Google Drive', 'MEGA', 'Backups', 'photos', 'Shared folders', 'Add a place', 'cedar', 'fjord'];
 
 describe('every place stays, in the same order, whatever is open', () => {
   it('each place, each page about places and both tabs leave the list as it is', async () => {
@@ -89,7 +89,8 @@ describe('one look says what waits', () => {
     expect((await placeIn('MEGA')).querySelector('[data-sign=warn]')).not.toBeNull();
     expect((await placeIn('Google Drive')).querySelector('[data-sign=upload]')).not.toBeNull();
     expect(await placeIn('Google Drive')).toHaveAccessibleDescription('3 files uploading');
-    expect((await placeIn('Home folder')).querySelector('[data-sign]')).toBeNull();
+    // Every place has its own sign; only a mark says that something waits.
+    expect((await placeIn('Home folder')).querySelector('[data-sign=warn], [data-sign=upload]')).toBeNull();
     // It leads to where something can be done about it.
     await userEvent.click(await uploadsLine());
     await waitFor(() => expect(search(r).place).toBe(`m:mount_${'9a'.repeat(16)}`));
@@ -119,10 +120,10 @@ describe('the list gives room', () => {
     expect(await screen.findByRole('tooltip')).toHaveTextContent('ada@example.com');
   });
 
-  it('five or fewer keep their second line', async () => {
+  it('few places are drawn the same: the list looks alike on every computer', async () => {
     await renderPage(page, { state: 'placesMega', path: NEW });
-    await waitFor(async () => expect(await placeIn('MEGA')).toHaveTextContent('ada@example.com'));
-    expect(await placeIn('MEGA')).toHaveAttribute('data-shown', 'full');
+    await waitFor(async () => expect(await placeIn('MEGA')).toHaveAccessibleDescription('ada@example.com'));
+    expect(await placeIn('MEGA')).toHaveAttribute('data-shown', 'brief');
   });
 
   it('and so does every place where nothing hovers: on a phone the second line has no other way to be read', async () => {
@@ -159,7 +160,7 @@ describe('the list gives room', () => {
     region(1200);
     await renderPage(page, { state: 'placesFive', path: NEW });
     await waitFor(async () => expect(await placeIn('MEGA')).toHaveAttribute('data-shown', 'brief'));
-    const both = async () => userEvent.click(await screen.findByRole('button', { name: 'Two panes' }));
+    const both = async () => userEvent.click(await screen.findByRole('button', { name: /^(One pane|Two panes)$/ }));
     await both();
     await waitFor(async () => expect(await placeIn('MEGA')).toHaveAttribute('data-shown', 'mark'));
     await userEvent.click(within(await places()).getByRole('button', { name: 'Unfold the list' }));

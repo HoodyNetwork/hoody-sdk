@@ -4,6 +4,7 @@ import type { PageAllow } from '@app/conformance/allow';
 /** Each count falls as its matching sites are fixed. */
 export const allow: PageAllow = {
   'literal.hubText': {
+    'oneFile/OneFileWindow.tsx': [1, 'again.label: always this window\'s own t(\'take.again\'), a fixed Hub string'],
     'view.tsx': [1, 'signIn.label: the kit\'s own Sign in word (useSignInAction), a fixed Hub string'],
   },
   'ui.rawUrl': {
@@ -20,6 +21,7 @@ export const allow: PageAllow = {
     'files.module.css': 3,
   },
   'layout.explain': {
+    'oneFile/OneFileWindow.tsx overlay:files-one-file': 2, // who gets in, for how long, and that it can be taken back: said before a link is made
     'places/PlacePage.tsx overlay:files-place-close': 1, // the Storage tab's own sentence, as in its files-storage-close-confirm
     'places/PlacePage.tsx overlay:files-place-remove': 1, // the same, as in its files-storage-remove-confirm
     'Preview.tsx overlay:files-preview': 2, // the reasons a way is off, one line each; the row is counted twice (with its title, and without it on a phone)
@@ -29,22 +31,23 @@ export const allow: PageAllow = {
     'changes.tsx overlay:files-name': 6, // 3 -> 6: more text in one place than the rule allows
     'link/LinkDialog.tsx overlay:files-link-download': 4,
     'storage/StorageTab.tsx overlay:files-storage-close-confirm': 1,
-    'storage/StorageTab.tsx overlay:files-storage-connect': 3,
+    'storage/AddStorage.tsx overlay:files-storage-connect': 2, // was 3 in StorageTab.tsx, where the window stood before
     'storage/StorageTab.tsx overlay:files-storage-remove-confirm': 1,
     'Mount.tsx overlay:files-mount': 2, // more text in one place than the rule allows
     'pc/PcPanel.tsx': 6, // more text in one place than the rule allows
   },
   'layout.explainGap': {
+    'oneFile/OneFileWindow.tsx overlay:files-one-file': 1, // text the rule cannot read here (a list over data: the sends whose answer got lost, few)
     'Archive.tsx overlay:files-archive': 4,
     'DeletePlanner.tsx overlay:files-delete': 2,
     'Extract.tsx overlay:files-extract': 1,
     'Find.tsx overlay:files-find': 1,
-    'Preview.tsx overlay:files-preview': 8, // 7 -> 8: the same row, with its title and without it on a phone
+    'Preview.tsx overlay:files-preview': 7, // the same row, with its title and without it on a phone
     'Several.tsx overlay:files-several': 6,
     'Upload.tsx overlay:files-upload-progress': 2,
     'link/LinkDialog.tsx overlay:files-link-download': 2,
     'storage/StorageTab.tsx': 4,
-    'storage/StorageTab.tsx overlay:files-storage-connect': 6, // 4 -> 6: text the rule cannot read here (a list over data, a prop, a key chosen at run time)
+    'storage/AddStorage.tsx overlay:files-storage-connect': 14, // was 6 in StorageTab.tsx; text the rule cannot read here (one window in three steps: the service's own fields, the reasons in its footer)
     'storage/StorageTab.tsx overlay:files-storage-pending-files': 4, // 2 -> 4: the page of one place and the page of everything that waits draw it too (places/PlacePage.tsx WaitingFiles)
     'places/AddPage.tsx': 1, // text the rule cannot read here (a prop: why nothing can be added now)
     'places/PlacePage.tsx': 1, // text the rule cannot read here (a property: why this place can't be opened)

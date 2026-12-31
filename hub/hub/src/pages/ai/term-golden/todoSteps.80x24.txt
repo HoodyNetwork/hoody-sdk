@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY  AI   ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+  Chats   Agents  ▌Automations   Knowledge   Settings
+  Workflows   Loops  ▌TODOs
+ ‹ TODOs  Esc
+ Fix rounding of response times  ! 2 runs need your OK                  [Run…]█
+  #1                                                                          █
+ This step can let somebody else reach, read…  ! Needs your OK [Allow…] [Deny]█
+   Also         This step can let a computer send what a block holds back.    █
+   Why it asks  ⚠ this removes every firewall rule of a computer              █
+   It affects   computer "my-computer"                                        █
+   The step     hoody firewall reset --computer 65f1c0ffee00000000000012 --yes█
+ This step can cost money. ! Needs your OK                     [Allow…] [Deny]█
+   Why it asks  ⚠ this can cost money                                         █
+   Price        It costs at most $12.40.                                      █
+   The step     hoody domains register pebble-lantern.example --years 1 --max-█
+                charge-cents 1240 -y                                          █
+                                                                              █
+                                                                              █
+                                                                              █
+ Details                                                                      █
+ Notes from Ada.                                                              █
+
+ Activity
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

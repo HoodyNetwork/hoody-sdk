@@ -72,30 +72,27 @@ describe('what each control shows of them', () => {
 const SRC = join(__dirname, '..');
 const read = (file: string) => readFileSync(join(SRC, file), 'utf8');
 const sources = readdirSync(SRC, { recursive: true, encoding: 'utf8' }).map((f) => f.split(sep).join('/'))
-  .filter((f) => /\.tsx?$/.test(f) && !/\.(test|spec|gen|scenario)\.|\bfixtures?\b|\/gallery\//.test(f));
+  .filter((f) => /\.tsx?$/.test(f) && !/\.(test|spec|gen|scenario)\.|\bfixtures?\b|\/gallery\/|\/sample[A-Z]/.test(f));
 
 describe('no place has levels of its own', () => {
   /** Every file that draws a level, and the one that reads the levels for it. */
   const PLACES: Readonly<Record<string, string>> = {
     'ask/ModelChoice.tsx': 'ask/ModelChoice.tsx',
-    'kit/agent/SessionTab.tsx': 'kit/agent/SessionTab.tsx',
-    'kit/theme/designer/Panel.tsx': 'kit/theme/designer/agentCore.ts',
-    'pages/ai/agents/Effort.tsx': 'pages/ai/agents/Effort.tsx',
-    'pages/ai/agents/NewAgent.tsx': 'pages/ai/agents/NewAgent.tsx',
     'pages/ai/agents/ReviewThink.tsx': 'pages/ai/agents/ReviewThink.tsx',
     'pages/ai/new/NewChat.tsx': 'pages/ai/new/NewChat.tsx',
     'pages/ai/parts/Conversation.tsx': 'pages/ai/parts/Conversation.tsx',
     'pages/ai/parts/Default.tsx': 'pages/ai/parts/Default.tsx',
     'pages/bots/parts/HelperModels.tsx': 'pages/bots/parts/HelperModels.tsx',
     'pages/bots/parts/HelperThink.tsx': 'pages/bots/parts/HelperThink.tsx',
-    'pages/bots/parts/NewBotDrawer.tsx': 'pages/bots/parts/NewBotDrawer.tsx',
+    'pages/bots/parts/BotModel.tsx': 'pages/bots/parts/BotModel.tsx',
     'pages/bots/parts/SettingsDrawer.tsx': 'pages/bots/parts/SettingsDrawer.tsx',
-    'pages/bots/ready/AddDrawer.tsx': 'pages/bots/ready/AddDrawer.tsx',
-    'pages/feed/parts/SettingsModels.tsx': 'pages/feed/parts/SettingsModels.tsx',
-    'pages/logs/parts/ExplainDrawer.tsx': 'pages/logs/explain-flow.ts',
+    'pages/bots/parts/newbot2/FromNothing.tsx': 'pages/bots/parts/newbot2/FromNothing.tsx',
+    'pages/askhere/AskHere.tsx': 'kit/agent/StartModel.tsx',
+    'pages/browsers/agent/AskAgent.tsx': 'kit/agent/StartModel.tsx',
+    'pages/board/parts/NewConvTile.tsx': 'kit/agent/StartModel.tsx',
   };
-  // The control itself, and the list of models that passes a line of it on.
-  const OWN = ['kit/agent/ThinkLevel.tsx', 'kit/pickers/ModelRows.tsx'];
+  // The control itself.
+  const OWN = ['kit/agent/ThinkLevel.tsx'];
   const DRAWS = /<ThinkLevel\w*\s|\bthink=\{[^}]{0,160}\blevels\b/;
   const READS = /\b(modelLevels|claudeLevels|catalogueLevels|useModelLevels|useChatThinking|levelsFor)\(/;
 

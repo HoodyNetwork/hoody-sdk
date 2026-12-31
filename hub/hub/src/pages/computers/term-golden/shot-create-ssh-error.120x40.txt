@@ -10,7 +10,7 @@
  Vault                 │   Hoody AI [How to use Hoody AI from your programs]                                  [■ on ]
                        │   Programs on it can call Hoody AI, free model included, with no key. You can turn
 On atlas ▾             │   it off later.
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │   ── Machine ────────────────────────────────────────────────────────────────────────────────
@@ -23,8 +23,8 @@ On atlas ▾             │   it off later.
                        │   Not on a rented server.                                                                    █
                        │                                                                                              █
                        │   Virtual machine                                                                    [□ off] █
-                       │   Gives the computer /dev/kvm, so you can run VMs inside it. Only on servers                 █
-Account                │   allowed to run VMs: rented bare-metal servers.                                             █
+                       │   Gives the computer /dev/kvm, so you can run VMs inside it. Only on rented bare-            █
+Account                │   metal servers.                                                                             █
  Plans & Billing       │                                                                                              █
  Referrals             │                                                                                              █
  Keys and tokens       │

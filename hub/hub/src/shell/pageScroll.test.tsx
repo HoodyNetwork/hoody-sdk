@@ -1,10 +1,10 @@
-// Each page keeps its own scroll place. A page the person comes back to opens where
-// they left it; a page not yet visited opens at its top, never at the offset the page left had; a navigation inside one
-// page (its search, its subroute) leaves the scroll alone; content that grows late is scrolled into once it is tall
-// enough, unless the person scrolls first.
+// Another page opens at its top, also one the person was on before: never at the offset of the page left, nor where that page once
+// stood. Only a step back returns to the old place (shell/way/scroll.ts). A navigation inside one page (its search, its subroute)
+// leaves the scroll alone.
+import '@app/fixtures';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { definePage, type PageManifest } from '@kit/page';
@@ -51,18 +51,11 @@ async function open(pages: PageManifest[], path: string) {
   return { router, go };
 }
 const main = () => document.getElementById('hub-main') as HTMLElement;
-/** The person scrolls the content area to `y` (happy-dom fires no scroll event for a scrollTop write). */
+/** The person scrolls the content area to `y` with the wheel (happy-dom fires no scroll event for a scrollTop write). */
 const scrollTo = (y: number) => {
+  fireEvent.wheel(main());
   main().scrollTop = y;
   fireEvent.scroll(main());
-};
-/** A content area only `room()` tall: like a browser, a scrollTop past it stops at it. */
-function clampTo(room: () => number) {
-  let top = 0;
-  Object.defineProperty(main(), 'scrollTop', { configurable: true, get: () => top, set: (v: number) => (top = Math.max(0, Math.min(v, room()))) });
-}
-const frames = async (n: number) => {
-  for (let i = 0; i < n; i += 1) await act(() => new Promise<void>((r) => requestAnimationFrame(() => r())));
 };
 
 afterEach(() => {
@@ -70,8 +63,8 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-describe('each page keeps its own scroll place', () => {
-  it('a page not yet visited opens at its top; coming back opens where the person left it', async () => {
+describe('where a page opens', () => {
+  it('at its top, the first time and again', async () => {
     const { go } = await open([plain('one', 'One', 10), plain('two', 'Two', 20)], '/one');
     scrollTo(300);
     await go('/two');
@@ -80,10 +73,20 @@ describe('each page keeps its own scroll place', () => {
     scrollTo(40);
     await go('/one');
     expect(await screen.findByRole('heading', { name: 'One' })).toBeInTheDocument();
-    expect(main().scrollTop).toBe(300);
+    expect(main().scrollTop).toBe(0);
+  });
+
+  it('a step back returns to the place it was left at', async () => {
+    const { router, go } = await open([plain('one', 'One', 10), plain('two', 'Two', 20)], '/one');
+    // The way back notes only a box that can scroll.
+    Object.defineProperty(main(), 'scrollHeight', { configurable: true, value: 2000 });
+    scrollTo(300);
     await go('/two');
     expect(await screen.findByRole('heading', { name: 'Two' })).toBeInTheDocument();
-    expect(main().scrollTop).toBe(40);
+    expect(main().scrollTop).toBe(0);
+    await act(async () => { router.history.back(); await Promise.resolve(); });
+    expect(await screen.findByRole('heading', { name: 'One' })).toBeInTheDocument();
+    await waitFor(() => expect(main().scrollTop).toBe(300));
   });
 
   it('a navigation inside the page shown (its search) leaves the scroll where it is', async () => {
@@ -91,55 +94,5 @@ describe('each page keeps its own scroll place', () => {
     scrollTo(250);
     await go('/one?q=abc');
     expect(main().scrollTop).toBe(250);
-  });
-
-  it('content that grows late: the place is reached once the page is tall enough', async () => {
-    let room = 1000;
-    const { go } = await open([plain('one', 'One', 10), plain('two', 'Two', 20)], '/one');
-    clampTo(() => room);
-    scrollTo(600);
-    await go('/two');
-    expect(await screen.findByRole('heading', { name: 'Two' })).toBeInTheDocument();
-    room = 100; // One's data is still loading: only a skeleton's height
-    await go('/one');
-    expect(await screen.findByRole('heading', { name: 'One' })).toBeInTheDocument();
-    expect(main().scrollTop).toBe(100);
-    room = 1000; // the data arrives
-    await frames(3);
-    expect(main().scrollTop).toBe(600);
-  });
-
-  it('the page scrolls itself while its content grows (a row brought into view): its scroll wins, nothing jumps back', async () => {
-    let room = 1000;
-    const { go } = await open([plain('one', 'One', 10), plain('two', 'Two', 20)], '/one');
-    clampTo(() => room);
-    scrollTo(600);
-    await go('/two');
-    expect(await screen.findByRole('heading', { name: 'Two' })).toBeInTheDocument();
-    room = 100;
-    await go('/one');
-    expect(await screen.findByRole('heading', { name: 'One' })).toBeInTheDocument();
-    expect(main().scrollTop).toBe(100);
-    room = 1000;
-    main().scrollTop = 850; // the page's own scroll, no input from the person
-    await frames(3);
-    expect(main().scrollTop).toBe(850);
-  });
-
-  it('the person scrolls before the content grows: their scroll wins, nothing jumps later', async () => {
-    let room = 1000;
-    const { go } = await open([plain('one', 'One', 10), plain('two', 'Two', 20)], '/one');
-    clampTo(() => room);
-    scrollTo(600);
-    await go('/two');
-    expect(await screen.findByRole('heading', { name: 'Two' })).toBeInTheDocument();
-    room = 100;
-    await go('/one');
-    expect(await screen.findByRole('heading', { name: 'One' })).toBeInTheDocument();
-    fireEvent.wheel(main());
-    scrollTo(20);
-    room = 1000;
-    await frames(3);
-    expect(main().scrollTop).toBe(20);
   });
 });

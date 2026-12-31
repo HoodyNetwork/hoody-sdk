@@ -1,0 +1,8 @@
+{
+  "folder": "폴더",
+  "unread": "지금은 이 폴더를 읽을 수 없어서 아무것도 넣을 수 없어요.",
+  "made": "{{computer}}의 {{folder}}에 만들었어요: {{name}}",
+  "going": "{{computer}}의 {{folder}}(으)로 보내는 중: {{name}}",
+  "waits": "{{name}}: 대기 중이에요. {{computer}}에서 진행 중인 다운로드가 너무 많아요. 이 탭이 자동으로 다시 보내요.",
+  "unsure": "{{name}}: 이미 {{computer}}의 {{folder}}(으)로 가고 있을 수 있어요. 다시 보내기 전에 그곳을 확인하세요."
+}

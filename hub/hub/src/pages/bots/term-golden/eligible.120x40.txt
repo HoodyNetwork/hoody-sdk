@@ -1,33 +1,33 @@
  ▐━┓ HOODY HUB                                        ◆ All realms ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Bots                                                 [Use with your agent]  [Ready-made Bots]
- Computers             │  Answer requests, follow tasks and choose who can reach your Bots.
- Files                 │
+ Computers             │  Bots control Agents. Write to a Bot, and its agents do the work on your
+ Files                 │  computer.
 ▌Bots                  │
- Email                 │  ── Get a server for your first Bot ──────────────────────────────────────────────────────────
- Domains               │  Pick a shared plan, or a whole machine for you alone.
- Board                 │
- Demo                  │  Linux desktop · Terminal · Files · Bots · AI · Web addresses
- Vault                 │
-                       │  ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  ┌───────────────────────────────────────────┐
-On this computer       │  ┃ Shared plan                         · Plus ┃  │ Bare metal             · Instant delivery │
- Programs              │  ┃ Your own Computers+Bots on a shared        ┃  │ A whole machine for you alone.            │
- Schedules             │  ┃ machine.                                   ┃  │ From $29.90 / month                       │
- Scripts               │  ┃ From $10 / month                           ┃  │ For 30 days, paid from your wallet        │
- Logs                  │  ┃ Paid monthly from your wallet              ┃  │ [Rent a whole machine]                    │
- Tunnels               │  ┃  Get a shared plan                         ┃  │ Cores                                   4 │
- Notes                 │  ┃ vCPU cores                               3 ┃  │ Memory                              32 GB │
- AI                    │  ┃ Memory                                6 GB ┃  │ Disk                        2x 480 GB SSD │
- VMs                   │  ┃ Disk                                 75 GB ┃  │ Location                   CA Beauharnois │
+ Email                 │
+ Domains               │  ── Get a server for your first Bot ──────────────────────────────────────────────────────────
+ Board                 │  Pick a shared plan, or a whole machine for you alone.
+ Demo                  │
+ Vault                 │  Linux desktop · Terminal · Files · Bots · AI · Web addresses
+                       │
+On this computer       │  ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  ┌───────────────────────────────────────────┐
+ Programs & apps       │  ┃ Shared plan                         · Plus ┃  │ Bare metal             · Instant delivery │
+ Schedules             │  ┃ Your own Computers+Bots on a shared        ┃  │ A whole machine for you alone.            │
+ Scripts               │  ┃ machine.                                   ┃  │ From $29.90 / month                       │
+ Logs                  │  ┃ From $10 / month                           ┃  │ For 30 days, paid from your wallet        │
+ Tunnels               │  ┃ Paid monthly from your wallet              ┃  │ [Rent a whole machine]                    │
+ Notes                 │  ┃  Get a shared plan                         ┃  │ Cores                                   4 │
+ AI                    │  ┃ vCPU cores                               3 ┃  │ Memory                              32 GB │
+ VMs                   │  ┃ Memory                                6 GB ┃  │ Disk                        2x 480 GB SSD │
+                       │  ┃ Disk                                 75 GB ┃  │ Location                   CA Beauharnois │
                        │  ┃ Computers                         Up to 12 ┃  │                                           │
                        │  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛  └───────────────────────────────────────────┘
                        │
                        │  ── or ──
                        │
-                       │  Have an invite code?
-Account                │  Use it to request the Free plan. No payment needed.
- Plans & Billing       │
- Referrals             │  [Enter code on Home]
- Keys and tokens       │
+Account                │  Have an invite code?
+ Plans & Billing       │  Use it to request the Free plan. No payment needed.
+ Referrals             │
+ Keys and tokens       │  [Enter code on Home]
  API                   │
  Notifications      26 │
  Account               │

@@ -3,14 +3,14 @@
  Computers             │  Chief  ● Working                                                    [Settings] [Details] [⋯]
  Files                 │  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off
 ▌Bots                  │
- Email               3 │   Messages 1 waiting   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys
+ Email               3 │   Messages 1 waiting   Tasks · 2   Files   Chat apps !!‖   Link and keys
  Domains               │  ━━━━━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────────────────────
  Board                 │    │ i Update ·  Read deploy log  · on atlas                                   19 days ago
  Demo                  │    │ ┌──────────────────────────────────────────────────────────┐
  Vault                 │    │ │ Stop what Chief is doing?                          Esc × │
                        │      │ ──────────────────────────────────────────────────────── │
 On atlas ▾             │    │ │ Stop the reply the Bot was working on at Nov 11, 2026,   │              19 days ago
- Programs              │    │ │ 9:00 AM if it is still running. Tasks it started keep    │I suggest raising the
+ Programs & apps       │    │ │ 9:00 AM if it is still running. Tasks it started keep    │I suggest raising the
  Schedules             │    │ │ running. You can stop them under Tasks.                  │
  Scripts               │    │ │                                                          │
  Logs                  │      │                                     [Cancel]   Stop now  │
@@ -23,7 +23,7 @@ On atlas ▾             │    │ │ Stop the reply the Bot was working on at
                        │    │  Chief asks for your OK                                                              │  █
                        │    │ For the task: Draft reply to a reader                                                │  █
                        │    │                                                                                      │  █
-                       │    │ Run a command that changes files in the shop repository                              │  █
+                       │    │ Run a command that changes files in the my-app repository                            │  █
 Account                │    │ [Deny n]  [Allow once y]  Add a reason                                               │  █
  Plans & Billing       │    │ ▸ Why am I asked?                                                                    │  █
  Referrals             │    │ The live conversation is unavailable                                                 │  █
@@ -34,7 +34,7 @@ Account                │    │ [Deny n]  [Allow once y]  Add a reason        
                        │    ┌──────────────────────────────────────────────────────────────────────────────────────┐  █
  + Rent servers        │    │ Message the Bot                                                                      │  █
  Guide                 │    └──────────────────────────────────────────────────────────────────────────────────────┘  █
- Support             2 │                                                  Write a message first.  [⇗ Talk]  [Send ↵]  █
+ Support             2 │    [+]                                           Write a message first.  [⇗ Talk]  [Send ↵]  █
                        │                                                                                              █
 hub.example.test       │                                                                                              █
  Page shortcuts paused

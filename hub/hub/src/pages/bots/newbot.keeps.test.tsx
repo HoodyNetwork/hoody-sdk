@@ -2,12 +2,14 @@
 // computer and signed in there: the address follows, which drops the trip. What is typed stays; a new opening starts a fresh form.
 // eslint-disable-next-line no-restricted-imports -- a router harness for the drawer's URL state, not page code
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@app/testing';
+import { act, cleanup, fireEvent, render, screen, userEvent, waitFor, within } from '@app/testing';
 import { bootFixtureCore, capture, CoreQueryProvider, handoff, providers } from '@core';
 import { useState } from 'react';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { registerTargets, type Computer } from './data';
-import { NewBotDrawer } from './parts/NewBotDrawer';
+import { jobField, modelField, openMore, openMoreModels, pickModel } from './newbot.testkit';
+import { NewBotWindow } from './parts/newbot2/NewBotWindow';
+import words from './parts/newbot2/strings.en.json';
 import strings from './strings.en.json';
 
 const comp = (id: string, name: string): Computer => ({ id, name, server: `srv-${id}`, flag: '', state: 'running', listState: 'ok', suspended: 0, hasMore: false });
@@ -22,10 +24,15 @@ let to: (o: At) => void = () => undefined;
 function Host({ first }: { first: At }) {
   const [now, set] = useState(first);
   to = set;
-  return <NewBotDrawer open={now.open} onClose={() => undefined} computers={COMPUTERS} realms={[]} bots={[]} models={MODELS} offer={undefined} {...(now.initial ? { initialComputer: now.initial } : {})} currentComputer="c1" onOpenBot={() => undefined} />;
+  return <NewBotWindow open={now.open} onClose={() => undefined} computers={COMPUTERS} realms={[]} bots={[]} models={MODELS} offer={undefined} {...(now.initial ? { initialComputer: now.initial } : {})} currentComputer="c1" onOpenBot={() => undefined} />;
 }
 const move = (o: At) => act(async () => { to(o); await new Promise((ok) => setTimeout(ok, 20)); });
-const box = () => screen.findByRole('textbox', { name: strings['newbot.instructions'] }, { timeout: 8000 });
+const box = () => waitFor(() => jobField(), { timeout: 8000 });
+/** The name stands under "More". */
+const nameField = async () => {
+  await openMore();
+  return screen.getByRole('textbox', { name: strings['newBot.name'] });
+};
 
 beforeEach(() => {
   bootFixtureCore({ realm: 'all' });
@@ -63,7 +70,7 @@ it('a link that names another computer starts a fresh form there', async () => {
   expect(await box()).toHaveValue('');
   const d = await screen.findByRole('dialog', { name: strings['newBot.title'] });
   expect(within(d).getByRole('button', { name: new RegExp(strings['picker.computer.label']) })).toHaveTextContent('borealis');
-  expect(screen.getByRole('textbox', { name: strings['newBot.name'] })).not.toHaveValue('Quiet Heron');
+  expect(await nameField()).not.toHaveValue('Quiet Heron');
 }, 30_000);
 
 /** Another computer is chosen in the form, and a sign-in there moves the address to it. */
@@ -88,7 +95,9 @@ it('a form a sign-in kept comes back as it was left, its switch and its helpers\
   keep('c1', 'atlas', 'Quiet Heron', 'Answer my customers', HREF, 'claude', { yolo: false, model: { spec: 'openai/gpt-x', consent: false }, helpers: 'hoody-ai/hoody-free', follow: false });
   await mount({ open: true, initial: 'c1' });
   await waitFor(async () => expect(await box()).toHaveValue('Answer my customers'), { timeout: 8000 });
-  expect(screen.getByRole('textbox', { name: strings['newBot.name'] })).toHaveValue('Quiet Heron');
+  // Said before Create is pressed, with "More" still closed.
+  expect(screen.getByRole('button', { name: new RegExp(words['rights.asks']) })).toBeInTheDocument();
+  expect(await nameField()).toHaveValue('Quiet Heron');
   expect(screen.getByRole('switch', { name: strings['newBot.auto'] })).not.toBeChecked();
   expect(screen.getByRole('checkbox')).not.toBeChecked();
 }, 30_000);
@@ -96,30 +105,34 @@ it('a form a sign-in kept comes back as it was left, its switch and its helpers\
 it('helpers that had a model of their own only because of a combined one follow the next ordinary model', async () => {
   keep('c1', 'atlas', 'Quiet Heron', '', HREF, 'claude', { model: { spec: 'fusion/council', consent: false }, helpers: 'hoody-ai/hoody-free', follow: true });
   await mount({ open: true, initial: 'c1' });
-  await screen.findByDisplayValue('Quiet Heron', undefined, { timeout: 8000 });
-  fireEvent.click((await screen.findAllByRole('radio', { name: /Hoody Free/ }, { timeout: 8000 }))[0]!);
+  await box();
+  await waitFor(async () => expect(await nameField()).toHaveValue('Quiet Heron'), { timeout: 8000 });
+  await pickModel(/Hoody Free/);
+  await openMore();
   expect(await screen.findByRole('checkbox', undefined, { timeout: 4000 })).toBeChecked();
 }, 30_000);
 
-it('an older trip that is not taken gives the chooser nothing either: "More models" changes no model', async () => {
+it('an older trip that is not taken gives the list nothing either: "All models" changes no model', async () => {
   await mount({ open: true });
   fireEvent.change(await box(), { target: { value: 'typed now' } });
   const scope = providers.scopeOf({ ...capture(), target: { project: { id: 'p-1' }, container: { id: 'c1', server_name: 'srv-c1' } } } as never);
   keep('c1', 'atlas', 'Older', '', HREF, 'endpoint', { model: { spec: 'openai/gpt-x', consent: true } }, scope);
   await move({ open: true, initial: 'c1' });
-  const picked = () => screen.getAllByRole('radio').filter((r) => (r as HTMLInputElement).checked).map((r) => r.closest('label')?.textContent ?? '');
-  expect(picked()).toEqual([expect.stringMatching(/^Hoody Free/)]);
-  fireEvent.click(screen.getAllByRole('button', { name: /More models/ })[0]!);
-  // The chooser would take the trip's model with its first reads and close by itself.
+  expect(modelField()).toHaveTextContent('Hoody Free');
+  const list = await openMoreModels();
+  // The list would take the trip's model with its first reads and close by itself.
   await act(async () => { await new Promise((ok) => setTimeout(ok, 1500)); });
-  fireEvent.click(screen.getByRole('button', { name: strings['newBot.model.back'] }));
+  expect(list).toBeInTheDocument();
+  await userEvent.keyboard('{Escape}');
   expect(await box()).toHaveValue('typed now');
-  expect(picked()).toEqual([expect.stringMatching(/^Hoody Free/)]);
+  expect(modelField()).toHaveTextContent('Hoody Free');
 }, 30_000);
 
 it.each(['claude', 'endpoint'] as const)('nor what is switched now, when nothing is typed: "Allow everything" stays off (%s)', async (dest) => {
   await mount({ open: true });
-  const allow = await screen.findByRole('switch', { name: strings['newBot.auto'] }, { timeout: 8000 });
+  await box();
+  await openMore();
+  const allow =await screen.findByRole('switch', { name: strings['newBot.auto'] }, { timeout: 8000 });
   expect(allow).toBeChecked();
   fireEvent.click(allow);
   expect(allow).not.toBeChecked();
@@ -127,15 +140,16 @@ it.each(['claude', 'endpoint'] as const)('nor what is switched now, when nothing
   keep('c1', 'atlas', 'Older', '', HREF, dest);
   await move({ open: true, initial: 'c1' });
   expect(handoff.handoffAtOrigin('c1', HREF)).toBeNull();
+  await openMore();
   expect(screen.getByRole('switch', { name: strings['newBot.auto'] })).not.toBeChecked();
-  expect(screen.getByRole('textbox', { name: strings['newBot.name'] })).not.toHaveValue('Older');
+  expect(await nameField()).not.toHaveValue('Older');
 }, 30_000);
 
 it('what was written stays when the address follows the computer chosen in the form', async () => {
   await cameBack();
   await onBorealis();
   expect(await box()).toHaveValue('Answer my customers in Japanese');
-  expect(screen.getByRole('textbox', { name: strings['newBot.name'] })).toHaveValue('Quiet Heron');
+  expect(await nameField()).toHaveValue('Quiet Heron');
   // Closed and opened again: a fresh form.
   await move({ open: false, initial: 'c2' });
   await move({ open: true, initial: 'c2' });

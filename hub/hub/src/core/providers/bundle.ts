@@ -69,7 +69,7 @@ export async function readBundle(api: CatalogueReader, wanted: readonly string[]
       return p;
     },
   };
-  const part: Part<Snapshot> = await readCatalogue(reader, wanted);
+  const part: Part<Snapshot> = await readCatalogue(reader, wanted, 'full');
   if (part.state !== 'ok') throw new CatalogueFailed(part.state === 'failed' ? part.err : { kind: 'pending', code: '', status: 0, retryAfter: null, details: {} });
   return { snap: part.value, providers: raw };
 }

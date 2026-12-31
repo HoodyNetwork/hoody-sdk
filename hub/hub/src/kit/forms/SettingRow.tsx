@@ -3,9 +3,10 @@
 // (a form column of about 570 px on a 1440 screen must still show the two columns). An
 // instant-apply control shows its settle Outcome right of the control and is locked while unknown.
 // Inside a SettingGroup the row takes the group's grid instead (GroupRow, SettingGroup.tsx); `wide` is ignored there.
-import { type ReactElement, type ReactNode, useId } from 'react';
+import { type ReactElement, type ReactNode, useId, useRef } from 'react';
 import { cx } from '../controls/Button';
 import { type OutcomeInput, isUnknown } from '../outcome';
+import { focusNamed } from './focusNamed';
 import { FormStateProvider, useFormState } from './lock';
 import { type CheckFn, Outcome, useDoneFlash, useOutcome, useOutcomeFacts, usePendingToast } from './Outcome';
 import { useStrings } from '../strings';
@@ -13,7 +14,10 @@ import type { ErrorWordsOptions } from '../states/errorWords';
 import strings from './forms.strings.en.json';
 import { InfoLine, plainText } from '../overlays/InfoTip';
 import { dataAttrs, GroupRow, SettingGroup, type SettingIds, type SettingReset, type SettingReveal, useSettingGroup } from './SettingGroup';
+import { useSettingsForm } from './SettingsForm.context';
 import s from './SettingRow.module.css';
+
+export { LabelAction } from './LabelAction';
 
 export interface SettingRowProps {
   /** Label that identifies this control. */
@@ -32,6 +36,8 @@ export interface SettingRowProps {
    *  instead: the page's own help button (a `?` opening a Popover), for help longer than an InfoTip takes; it sits beside
    *  the label, outside the element that names the control. */
   info?: string | ReactElement;
+  /** A quiet action at the end of the label's own line ("Suggest another name", "New project"): `<LabelAction>`. In a group only. */
+  labelAction?: ReactNode;
   /**
    * The control(s): a field, a switch, a value with its actions. In a SettingGroup this is the row's value (a field
    * group: the control); a function gets the row's name and help ids for aria-labelledby / aria-describedby.
@@ -41,6 +47,10 @@ export interface SettingRowProps {
   wide?: boolean;
   /** `start`: in a SettingGroup, the label sits at the top of the row, for a tall control (a list, a multi-line field). */
   align?: 'start';
+  /** In a SettingsForm: the control takes the whole width under its name (a text of several lines, a list). */
+  below?: boolean;
+  /** In a SettingsForm: the row belongs to the one above it, so no line parts the two. Render it only while it applies. */
+  dependent?: boolean;
   /** The id of the control the label names (a native input); kit fields carry their own label. */
   htmlFor?: string;
   /** The id the label's words take: for the row's own button when its words do not say what they act on ("Turn off"),
@@ -79,9 +89,10 @@ export interface SettingRowProps {
 export function SettingRow(props: SettingRowProps) {
   const group = useSettingGroup();
   const { wide: _wide, ...row } = props;
+  const inForm = useSettingsForm() !== null;
   if (group) return <GroupRow {...row} />;
   // These rows use the group's layout even when they stand alone.
-  if (props.fact || props.reveal || props.reset) return <SettingGroup><GroupRow {...row} /></SettingGroup>;
+  if (inForm || props.fact || props.reveal || props.reset) return <SettingGroup><GroupRow {...row} /></SettingGroup>;
   return <LegacyRow {...props} />;
 }
 
@@ -100,13 +111,14 @@ function LegacyRow({ label, help, code, info, children, wide, htmlFor, labelId, 
   const ownId = useId();
   const nameId = labelId ?? ownId;
   const helpId = useId();
+  const valueRef = useRef<HTMLDivElement>(null);
   // Ids go on the name and help only for a caller that wires them (a function child or actions); other rows render as before.
   const wired = typeof children === 'function' || typeof actions === 'function';
   const ids: SettingIds = { nameId, helpId: help ? helpId : undefined };
   const value = typeof children === 'function' ? children(ids) : children;
   const body = (
     <div className={cx(s.ctl, wide && s.wide)}>
-      {value !== undefined && value !== null && <div className={s.value}>{value}</div>}
+      {value !== undefined && value !== null && <div ref={valueRef} className={s.value}>{value}</div>}
       {o && (o.kind !== 'done' || doneShown) && <Outcome outcome={o} onCheck={onCheck} onStop={onStop} doneText={t('form.saved')} error={error} detail={detail} errorWords={errorWords} className={s.outcome} />}
       {actions && !pending && <div className={s.actions}>{typeof actions === 'function' ? actions(ids) : actions}</div>}
     </div>
@@ -121,7 +133,8 @@ function LegacyRow({ label, help, code, info, children, wide, htmlFor, labelId, 
                 {label}
               </label>
             ) : (
-              <span id={wired || labelId ? nameId : undefined} className={cx(s.name, tone === 'danger' && s.danger)}>
+              // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- a native label's click; keys reach the field itself
+              <span id={wired || labelId ? nameId : undefined} className={cx(s.name, tone === 'danger' && s.danger)} onClick={(e) => focusNamed(e, valueRef.current)}>
                 {label}
               </span>
             )}

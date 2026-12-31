@@ -22,7 +22,7 @@ describe('a typed address that is not one', () => {
   it('Send names it to fix, not "Add at least one recipient."', async () => {
     const user = userEvent.setup();
     await renderPage(page, { path: '/mail?new=1' });
-    const d = await screen.findByRole('dialog', { name: strings['compose.title'] }, WAIT);
+    const d = await screen.findByRole('region', { name: strings['compose.title'] }, WAIT);
     await user.type(within(d).getByRole('textbox', { name: strings['compose.to'] }), 'ada@hoody');
     await waitFor(() => expect(footReason(d)).toBe(strings['compose.badAddress'].replace('{{address}}', 'ada@hoody')), WAIT);
     expect(isOn(sendBtn(d))).toBe(false);
@@ -32,7 +32,7 @@ describe('a typed address that is not one', () => {
 describe('a forward\'s size counts the original', () => {
   it('m0001 (4,200 bytes) forwarded with no note: the size is the original\'s, never 0 B', async () => {
     await renderPage(page, { path: `/mail?fwd=${MB_MAIN}/m0001` });
-    const d = await screen.findByRole('dialog', { name: strings['compose.forwardTitle'] }, WAIT);
+    const d = await screen.findByRole('region', { name: strings['compose.forwardTitle'] }, WAIT);
     const want = strings['usage.of'].replace('{{used}}', formatBytes(encodedSize(0, []) + 4200)).replace('{{max}}', keepUnits(strings['usage.mb'].replace('{{max}}', '25')));
     await waitFor(() => expect(d.textContent ?? '').toContain(want), WAIT);
   });
@@ -41,9 +41,9 @@ describe('a forward\'s size counts the original', () => {
 describe('a frozen account', () => {
   it('Compose shows the paused band, and the fields are off', async () => {
     await renderPage(page, { state: 'accountFrozen', path: '/mail?new=1' });
-    const d = await screen.findByRole('dialog', { name: strings['compose.title'] }, WAIT);
+    const d = await screen.findByRole('region', { name: strings['compose.title'] }, WAIT);
     expect(await within(d).findByText(strings['account.stopped.frozen'], undefined, WAIT)).toBeInTheDocument();
-    await waitFor(() => expect(within(d).getByRole('textbox', { name: strings['compose.body'] })).toHaveAttribute('readonly'), WAIT);
+    await waitFor(() => expect(within(d).getByRole('textbox', { name: strings['compose.body'] })).toBeDisabled(), WAIT);
     expect(within(d).getByRole('textbox', { name: strings['compose.to'] })).toBeDisabled();
   });
 });
@@ -52,7 +52,7 @@ describe('today\'s limit stops a shared mailbox\'s editor too', () => {
   it('a reply refused for the limit: Send goes off and the band says why, with no plan button', async () => {
     const user = userEvent.setup();
     await renderPage(page, { rules: world({ editor: true, send: [429, 'MAIL_SEND_LIMIT_REACHED'] }), path: `/mail?reply=${MB_SHARED}/m0001` });
-    const d = await screen.findByRole('dialog', { name: strings['compose.replyTitle'] }, WAIT);
+    const d = await screen.findByRole('region', { name: strings['compose.replyTitle'] }, WAIT);
     await user.type(within(d).getByRole('textbox', { name: strings['compose.body'] }), 'Thanks');
     await waitFor(() => expect(isOn(sendBtn(d))).toBe(true), WAIT);
     await user.click(sendBtn(d));

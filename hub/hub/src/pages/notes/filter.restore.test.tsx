@@ -82,7 +82,7 @@ const loseComputerWrites = (router: { navigate: (o: never) => Promise<void>; sta
 /** A visit that picks atlas, so atlas is the computer kept for the next visit. */
 const keepAtlas = async () => {
   const user = userEvent.setup();
-  await renderPage(page, { state: 'colours', path: '/notes' });
+  await renderPage(page, { state: 'colours', path: '/notes?all=1' });
   // The first visit boots the page cold: on a loaded host that takes longer than waitFor's default second.
   await waitFor(() => expect(chip()?.querySelector('button')).toBeTruthy(), { timeout: 10000 });
   await user.click(chip()!.querySelector('button')!);
@@ -99,7 +99,7 @@ describe('notes: the kept computer comes back, and the person can still leave it
     await keepAtlas();
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true });
     const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) });
-    const { router } = await renderPage(page, { state: 'colours', path: '/notes' });
+    const { router } = await renderPage(page, { state: 'colours', path: '/notes?all=1' });
     await waitFor(() => expect(chipText()).toContain('atlas'));
     await user.click(within(chip()!).getByRole('button', { name: `Clear ${strings['filter.computer']}` }));
     await waitFor(() => expect(chipText()).not.toContain('atlas'));
@@ -112,7 +112,7 @@ describe('notes: the kept computer comes back, and the person can still leave it
     await keepAtlas();
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true });
     const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) });
-    await renderPage(page, { state: 'colours', path: '/notes' });
+    await renderPage(page, { state: 'colours', path: '/notes?all=1' });
     await waitFor(() => expect(chipText()).toContain('atlas'));
     const clear = within(chip()!).getByRole('button', { name: `Clear ${strings['filter.computer']}` });
     for (let i = 0; i < 60 && document.activeElement !== clear; i++) await user.tab();
@@ -127,7 +127,7 @@ describe('notes: the kept computer comes back, and the person can still leave it
     await keepAtlas();
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true });
     const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) });
-    await renderPage(page, { state: 'colours', path: '/notes' });
+    await renderPage(page, { state: 'colours', path: '/notes?all=1' });
     await waitFor(() => expect(chipText()).toContain('atlas'));
     await user.click(chip()!.querySelector('button')!);
     // The menu is named by its chip, value included ("Computer atlas").
@@ -142,9 +142,9 @@ describe('notes: the kept computer comes back, and the person can still leave it
     await keepAtlas();
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true });
     const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) });
-    await renderPage(page, { state: 'colours', path: '/notes' });
+    // The table's own search stands only for the words of a link (?q=): the field over all notes took its place.
+    await renderPage(page, { state: 'colours', path: '/notes?all=1&q=zzqx-no-such-note' });
     await waitFor(() => expect(chipText()).toContain('atlas'));
-    await user.type(screen.getByRole('searchbox'), 'zzqx-no-such-note');
     await user.click(await screen.findByRole('button', { name: stateStrings['recipe.noMatch.clear'] }));
     await waitFor(() => expect(chipText()).not.toContain('atlas'));
     await later(7000);
@@ -157,7 +157,7 @@ describe('notes: the kept computer comes back, and the person can still leave it
     kept.computer = '';
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true });
     const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) });
-    const { router } = await renderPage(page, { state: 'colours', path: '/notes' });
+    const { router } = await renderPage(page, { state: 'colours', path: '/notes?all=1' });
     await waitFor(() => expect(chip()?.querySelector('button')).toBeTruthy());
     await user.click(chip()!.querySelector('button')!);
     const menu = await screen.findByRole('menu', { name: new RegExp(`^${strings['filter.computer']}`) });
@@ -178,9 +178,8 @@ describe('notes: the kept computer comes back, and the person can still leave it
     kept.computer = '';
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true });
     const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) });
-    await renderPage(page, { state: 'colours', path: '/notes' });
+    await renderPage(page, { state: 'colours', path: '/notes?all=1&q=zzqx-no-such-note' });
     await waitFor(() => expect(chip()?.querySelector('button')).toBeTruthy());
-    await user.type(screen.getByRole('searchbox'), 'zzqx-no-such-note');
     await user.click(await screen.findByRole('button', { name: stateStrings['recipe.noMatch.clear'] }));
     arrive(atlas);
     await user.type(screen.getByRole('searchbox'), 'x{Backspace}');
@@ -195,7 +194,7 @@ describe('notes: the kept computer comes back, and the person can still leave it
     kept.computer = '';
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true });
     const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) });
-    const { router } = await renderPage(page, { state: 'colours', path: '/notes' });
+    const { router } = await renderPage(page, { state: 'colours', path: '/notes?all=1' });
     await waitFor(() => expect(chip()?.querySelector('button')).toBeTruthy());
     await user.click(chip()!.querySelector('button')!);
     const menu = await screen.findByRole('menu', { name: new RegExp(`^${strings['filter.computer']}`) });
@@ -227,13 +226,14 @@ describe('notes: the kept computer comes back, and the person can still leave it
     kept.computer = '';
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true });
     const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) });
-    const { router } = await renderPage(page, { state: 'colours', path: '/notes' });
+    const { router } = await renderPage(page, { state: 'colours', path: '/notes?all=1' });
     await waitFor(() => expect(chip()?.querySelector('button')).toBeTruthy());
     const lost = loseComputerWrites(router as never);
     // The kept computer arrives; every try's write is lost, so no computer ever reaches the screen.
     arrive(atlas);
     await user.type(screen.getByRole('searchbox'), 'x{Backspace}');
-    await later(300);
+    // The field over all notes writes no address, so the tries begin a moment later than after the table's own search.
+    await later(700);
     expect(lost.count).toBeGreaterThan(0);
     expect(chipText()).not.toContain('atlas');
     await user.click(chip()!.querySelector('button')!);
@@ -253,7 +253,7 @@ describe('notes: the kept computer comes back, and the person can still leave it
     kept.computer = '';
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true });
     const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) });
-    const { router } = await renderPage(page, { state: 'colours', path: '/notes' });
+    const { router } = await renderPage(page, { state: 'colours', path: '/notes?all=1' });
     await waitFor(() => expect(chip()?.querySelector('button')).toBeTruthy());
     const lost = loseComputerWrites(router as never);
     // The kept computer arrives and the tries start asking for it; their writes are lost for now.
@@ -277,12 +277,12 @@ describe('notes: the kept computer comes back, and the person can still leave it
   it('a URL that drops the filter on its own gets it back on the next ask, even after the page moved focus to a control', async () => {
     await keepAtlas();
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true });
-    const { router } = await renderPage(page, { state: 'colours', path: '/notes' });
+    const { router } = await renderPage(page, { state: 'colours', path: '/notes?all=1' });
     await waitFor(() => expect(chipText()).toContain('atlas'));
     // Focus a dialog or the page itself puts on a control (New note's field, a restored focus) is not the person's change.
     act(() => chip()!.querySelector('button')!.focus());
     await act(async () => {
-      await router.navigate({ to: '/notes', search: {}, replace: true } as never);
+      await router.navigate({ to: '/notes', search: { all: 1 }, replace: true } as never);
     });
     await waitFor(() => expect(chipText()).not.toContain('atlas'));
     await later(1600);

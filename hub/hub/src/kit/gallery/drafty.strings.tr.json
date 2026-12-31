@@ -1,5 +1,7 @@
 {
   "title": "Panel adımları",
+  "thread.you": "Siz",
+  "thread.support": "Destek",
   "steps.label": "Botun grup mesajlarını okumasına nasıl izin verilir?",
   "where.app": "Sohbet uygulamasında",
   "where.here": "Buraya dönün",
@@ -75,7 +77,5 @@
   "f.run.primary": "Komutu kopyala",
   "t.steps.label": "Gizlilik nasıl kapatılır",
   "t.steps.restart": "Bu uygulamayı yeniden başlatın",
-  "t.steps.restart.note": "Ajan, uygulama açıldığında ayarı okur.",
-  "thread.you": "Siz",
-  "thread.support": "Destek"
+  "t.steps.restart.note": "Ajan, uygulama açıldığında ayarı okur."
 }

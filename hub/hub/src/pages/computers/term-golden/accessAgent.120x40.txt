@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB            Computers                              ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │   Computers   Servers   Projects
+▌Computers             │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
+ Files                 │
+ Bots                  │  ‹ Computers  Esc
+ Email               3 │  atlas  ● Running  Current computer                                      [Open terminal ⇗] [⋯]
+ Domains               │  SG Swift Otter · Singapore · Home base · █  Personal · Created 2 months ago
+ Board                 │
+ Demo                  │  ‹ 2   Permissions   Ports & addresses   Desktop   Network   Run   Programs   Snapshots    1 ›
+ Vault                 │  ─────━━━━━━━━━━━━━───────────────────────────────────────────────────────────────────────────
+                       │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
+On atlas ▾             │  │ ACCESS                                                                                   │█
+ Programs & apps       │  │ Everyone can open caddy (port 8080). Only you, from your IP, can                         │█
+ Schedules             │  │ open the rest.                                                                           │█
+ Scripts               │  │ Chosen here, in atlas's own rules.                                                       │█
+ Logs                  │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
+ Tunnels               │                                                                                              █
+ Notes                 │  ── Who can open its programs ─────────────────────────────────────────── [✦ Ask the Agent] ─█
+ AI    Waiting for you │  This covers the computer's programs opened through their web addresses:                     █
+ VMs                   │  terminal, files, display and the others.                                                    █
+                       │  ( ) Anyone with the address                                                                 █
+                       │      No sign-in. Anyone who has a program's address, or is sent it, can open that program. · █
+                       │      Open to anyone                                                                          █
+                       │  (•) Only my IP                                                                              █
+                       │      Only connections from the address you are using now. That includes others on your       █
+                       │      internet connection. Anyone else is turned away, even with the link.
+Account                │      SG 203.0.113.7 · Singapore [copy] (i)
+ Plans & Billing       │      IPv4 only. If your IP changes, you lose access to the programs.
+ Referrals             │      Reminders and watches of Bots on this computer don't run while only you can get in.
+ Keys and tokens       │  ( ) Only these IPs
+ API                   │      Only connections from the addresses you list. Anyone else with the link is turned away.
+ Notifications      26 │  ( ) Only people or keys I pick
+ Account               │      Each person signs in, or opens a link that carries a key. Anyone else is kept out. Only
+                       │      you? Pick this and add yourself.
+ + Rent servers        │  ( ) Private
+ Guide                 │      Nobody can open the programs through their addresses, you included. Shared links stop
+ Support             2 │      working.
+                       │
+hub.example.test       │  Also open to everyone                                                [Add a website or port]
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

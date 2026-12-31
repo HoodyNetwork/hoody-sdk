@@ -2,8 +2,8 @@
 // with the real To and Cc: the reply shows them, says why, and the next Send names them.
 import { describe, expect, it } from 'vitest';
 import { cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
-import { reply } from '@core';
-import { MB_MAIN } from './fixtures';
+import { answers, reply, type FixtureRule } from '@core';
+import { MB_MAIN, usageItems } from './fixtures';
 import page from './page';
 import { routes } from './routes';
 import strings from './strings.en.json';
@@ -20,7 +20,7 @@ describe('reply to all: the audience the API works out', () => {
     });
     const user = userEvent.setup();
     await renderPage(page, { rules: [rule], path: `/mail?reply=${MB_MAIN}/m0001/all` });
-    const d = await screen.findByRole('dialog', { name: strings['compose.replyAllTitle'] }, WAIT);
+    const d = await screen.findByRole('region', { name:strings['compose.replyAllTitle'] }, WAIT);
     await user.type(within(d).getByRole('textbox', { name: strings['compose.body'] }), 'Thanks all');
     await waitFor(() => expect(sendBtn(d).getAttribute('aria-disabled')).not.toBe('true'), WAIT);
     await user.click(sendBtn(d));
@@ -43,7 +43,7 @@ describe('reply to all: the audience the API works out', () => {
     });
     const user = userEvent.setup();
     await renderPage(page, { rules: [rule], path: `/mail?reply=${MB_MAIN}/m0001` });
-    const d = await screen.findByRole('dialog', { name: strings['compose.replyTitle'] }, WAIT);
+    const d = await screen.findByRole('region', { name:strings['compose.replyTitle'] }, WAIT);
     await user.type(within(d).getByRole('textbox', { name: strings['compose.body'] }), 'Thanks');
     await waitFor(() => expect(sendBtn(d).getAttribute('aria-disabled')).not.toBe('true'), WAIT);
     await user.click(sendBtn(d));
@@ -54,7 +54,14 @@ describe('reply to all: the audience the API works out', () => {
     cleanup();
   });
 
-  async function refusedOnce(data: unknown, path: string, title: string) {
+  /** An account that may write to 25 people at once: neither the sample's own limit nor what Compose counts with before it is read. */
+  const upTo25 = reply(routes.usage, () => answers.ok({
+    tier: 'paid', resets_at: Math.floor(Date.now() / 1000) + 3600,
+    items: usageItems().map((i) => (i.key === 'recipients_per_message' ? { ...i, max: 25 } : i)),
+    sending: { mode: 'full', state: 'ok', external_available: true },
+    forwarding: { available: 'on' }, hooks: { computer_targets_available: true }, image_proxy: true, mailboxes: [],
+  }));
+  async function refusedOnce(data: unknown, path: string, title: string, more: readonly FixtureRule[] = []) {
     const bodies: Record<string, unknown>[] = [];
     const rule = reply(routes.reply, (r) => {
       bodies.push((r.body ?? {}) as Record<string, unknown>);
@@ -63,8 +70,8 @@ describe('reply to all: the audience the API works out', () => {
         : { status: 409, body: { statusCode: 409, error: 'MAIL_REPLY_RECIPIENTS_CHANGED', message: 'changed', data: { to: ['replyto@example.test'], cc: [] } } };
     });
     const user = userEvent.setup();
-    await renderPage(page, { rules: [rule], path });
-    const d = await screen.findByRole('dialog', { name: title }, WAIT);
+    await renderPage(page, { rules: [rule, ...more], path });
+    const d = await screen.findByRole('region', { name:title }, WAIT);
     await user.type(within(d).getByRole('textbox', { name: strings['compose.body'] }), 'Thanks all');
     await waitFor(() => expect(sendBtn(d).getAttribute('aria-disabled')).not.toBe('true'), WAIT);
     await user.click(sendBtn(d));
@@ -72,10 +79,11 @@ describe('reply to all: the audience the API works out', () => {
   }
 
   it('a Cc with a quoted local part is still shown, and an address in both lists counts once', async () => {
-    const { d } = await refusedOnce({ to: ['carol@example.test'], cc: ['"carol x"@example.test', 'carol@example.test'] }, `/mail?reply=${MB_MAIN}/m0001/all`, strings['compose.replyAllTitle']);
+    const { d } = await refusedOnce({ to: ['carol@example.test'], cc: ['"carol x"@example.test', 'carol@example.test'] }, `/mail?reply=${MB_MAIN}/m0001/all`, strings['compose.replyAllTitle'], [upTo25]);
     await within(d).findByText(strings['compose.rcptChanged'], undefined, WAIT);
     expect(within(d).getByText('"carol x"@example.test')).toBeInTheDocument();
-    expect(within(d).getByText(strings['usage.of'].replace('{{used}}', '2').replace('{{max}}', '25'))).toBeInTheDocument();
+    const counted = within(d).getByText(strings['compose.sumRcpt']).parentElement!;
+    await waitFor(() => expect(counted).toHaveTextContent(strings['usage.of'].replace('{{used}}', '2').replace('{{max}}', '25')), WAIT);
     cleanup();
   });
 

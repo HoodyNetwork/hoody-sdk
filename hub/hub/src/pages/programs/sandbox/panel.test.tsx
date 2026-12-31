@@ -13,6 +13,7 @@ import type { Row as ProgramRow } from '../logic';
 import { SANDBOX_LOCK, save } from './data';
 import { sandboxRoutes } from './routes';
 import { sandboxRulesFor, statusFor, type SandboxWorld } from './fixtures';
+import { limitField, openRow } from './limitField.testkit';
 import { SandboxChip } from './SandboxChip';
 import { SandboxPanel, resetSandboxNotesForTests } from './SandboxPanel';
 import { UNCONFINED_LINE, hostSamples, programSamples, statusSamples } from './samples';
@@ -39,7 +40,7 @@ async function openEditor(label: 'sb.edit' | 'sb.add' = 'sb.edit') {
 }
 const saveButton = (d: HTMLElement) => within(d).getByRole('button', { name: t('sb.ed.save') });
 async function fillMemory(d: HTMLElement, v: string) {
-  const f = within(d).getByRole('textbox', { name: t('sb.ed.maxMemory') });
+  const f = await limitField(d);
   await userEvent.clear(f);
   await userEvent.type(f, v);
 }
@@ -54,7 +55,7 @@ describe('status shapes', () => {
   it('no policy: None, Nothing, no inbound rules, and the running program not reported', async () => {
     panel({ status: {}, host: hostSamples.ok });
     await facts();
-    expect(screen.getByText(t('sb.configured.none'))).toBeInTheDocument();
+    expect(await screen.findByText(t('sb.configured.noneLong'))).toBeInTheDocument();
     expect(screen.getByText(t('sb.effective.none'))).toBeInTheDocument();
     expect(screen.getByText(t('sb.live.none'))).toBeInTheDocument();
     expect(screen.getByText(t('sb.process.unconfirmed'))).toBeInTheDocument();
@@ -64,6 +65,8 @@ describe('status shapes', () => {
   it('policy set: the block in words, the revision, the live rules, and never "sandboxed"', async () => {
     panel({ status: { '7': statusSamples.set }, host: hostSamples.ok });
     // The policy id is a value to copy (the kit id chip: its label, the id, Copy full reference), not a sentence.
+    // It is for a programmer, so it stands under Technical details, closed at first.
+    await userEvent.click(await screen.findByRole('button', { name: t('sb.tech') }));
     const id = await screen.findByText('3f9c1a2b7e4d');
     const chip = id.parentElement as HTMLElement;
     expect(within(chip).getByText(t('sb.effective.revLabel'))).toBeInTheDocument();
@@ -84,7 +87,7 @@ describe('status shapes', () => {
   it('draining with no block: the old rules stay', async () => {
     panel({ status: { '7': statusSamples.drainingCleared } });
     expect(await screen.findByText(t('sb.live.draining'))).toBeInTheDocument();
-    expect(screen.getByText(t('sb.configured.none'))).toBeInTheDocument();
+    expect(screen.getByText(t('sb.configured.noneLong'))).toBeInTheDocument();
   });
 
   it('a cleared block that may still run UNCONFINED leads with it, in the daemon\'s words', async () => {
@@ -148,7 +151,7 @@ describe('status shapes', () => {
   it('a malformed answer is never read as no policy', async () => {
     panel({ status: { '7': statusSamples.malformed } });
     expect(await screen.findByText(t('sb.malformed'))).toBeInTheDocument();
-    expect(screen.queryByText(t('sb.configured.none'))).toBeNull();
+    expect(screen.queryByText(t('sb.configured.noneLong'))).toBeNull();
   });
 
   it('system programs are view only; temporary programs show nothing', async () => {
@@ -179,6 +182,12 @@ describe('chip', () => {
 });
 
 describe('editor', () => {
+  it('names the host whose inbound firewall is degraded', async () => {
+    mount({ status: { '7': statusSamples.set }, host: hostSamples.fwDegraded }, <SandboxPanel row={rowOf()} computer="atlas" />);
+    const d = await openEditor();
+    expect(await within(d).findByText(t('sb.ed.hostFirewall', { name: 'atlas' }))).toBeVisible();
+  });
+
   it('sends the whole canonical block, then shows what the computer reports', async () => {
     const w: SandboxWorld = { status: {}, host: hostSamples.ok, sent: [] };
     panel(w);
@@ -188,7 +197,7 @@ describe('editor', () => {
     expect(await screen.findByText(t('sb.out.savedRunning', { name: 'web' }))).toBeInTheDocument();
     expect(w.sent).toEqual([{ id: '7', body: { sandbox: { process: { max_memory: '512M' } } } }]);
     expect(JSON.stringify(w.sent)).toBe('[{"id":"7","body":{"sandbox":{"process":{"max_memory":"512M"}}}}]');
-    expect(await screen.findByText(t('sb.w.memory', { v: '512M' }))).toBeInTheDocument();
+    expect(await screen.findByText(t('sb.w.memory', { v: '512 MB' }))).toBeInTheDocument();
     expect(document.body.textContent).not.toContain('never-shown');
   });
 
@@ -206,10 +215,45 @@ describe('editor', () => {
   it('a preset fills the form; No network is refused for a program with ports', async () => {
     panel({ status: {}, host: hostSamples.ok });
     const d = await openEditor('sb.add');
-    expect(await within(d).findByText(t('sb.ed.preset.noNetwork.hasPorts'))).toBeInTheDocument();
-    expect(within(d).getByRole('button', { name: t('sb.ed.applyPreset', { preset: t('sb.ed.preset.noNetwork') }) })).toBeDisabled();
-    await userEvent.click(within(d).getByRole('button', { name: t('sb.ed.applyPreset', { preset: t('sb.ed.preset.limits') }) }));
-    expect(within(d).getByRole('textbox', { name: t('sb.ed.maxMemory') })).toHaveValue('512M');
+    // The card itself says why it can't be chosen.
+    expect(await within(d).findByText(t('sb.card.noNetwork.hasPorts'))).toBeInTheDocument();
+    const card = (name: 'noNetwork' | 'limits') => within(d).getByRole('checkbox', { name: new RegExp(`^${t(`sb.card.${name}`)}`) });
+    expect(card('noNetwork')).toBeDisabled();
+    await userEvent.click(card('limits'));
+    expect(card('limits')).toBeChecked();
+    // What is set shows on the folded row, and in its field.
+    expect(within(d).getByRole('button', { name: new RegExp(`^${t('sb.ed.resources')} `) })).toHaveTextContent(t('sb.w.memory', { v: '512 MB' }));
+    expect(await limitField(d)).toHaveValue('512M');
+    // Taken away again: its card and its fields are empty.
+    await userEvent.click(card('limits'));
+    expect(card('limits')).not.toBeChecked();
+    expect(await limitField(d)).toHaveValue('');
+  });
+
+  it('no network under Network: refused on its own card where the program names a port', async () => {
+    panel({ status: {}, host: hostSamples.ok });
+    const d = await openEditor('sb.add');
+    await waitFor(() => expect(within(d).queryByText(t('sb.ed.loading'))).toBeNull());
+    await openRow(d, 'network');
+    const none = within(d).getByRole('radio', { name: new RegExp(`^${t('sb.ed.mode.none')}`) });
+    expect(none).toBeDisabled();
+    expect(within(d).getAllByText(t('sb.card.noNetwork.hasPorts'))).toHaveLength(2);
+  });
+
+  it('no network for a program that names no port: asked once with what it does, and nothing is sent before', async () => {
+    const w: SandboxWorld = { status: {}, program: { '7': programSamples.noPorts }, sent: [] };
+    panel(w);
+    const d = await openEditor('sb.add');
+    await waitFor(() => expect(within(d).queryByText(t('sb.ed.loading'))).toBeNull());
+    await userEvent.click(within(d).getByRole('checkbox', { name: new RegExp(`^${t('sb.card.noNetwork')}`) }));
+    await userEvent.click(saveButton(d));
+    const ask = await screen.findByRole('alertdialog');
+    expect(ask).toHaveTextContent(t('sb.ed.cutBody', { name: 'web' }));
+    await userEvent.click(within(ask).getByRole('button', { name: /cancel/i }));
+    expect(w.sent).toEqual([]);
+    await userEvent.click(saveButton(d));
+    await userEvent.click(await screen.findByRole('button', { name: t('sb.ed.cutGo') }));
+    await waitFor(() => expect(w.sent).toEqual([{ id: '7', body: { sandbox: { network: { mode: 'none' } } } }]));
   });
 
   it('names a program setting the daemon refuses, never its value', async () => {
@@ -235,7 +279,8 @@ describe('editor', () => {
     const w: SandboxWorld = { status: { '7': statusSamples.limitsOnly }, sent: [] };
     panel(w);
     const d = await openEditor();
-    const sw = within(d).getByRole('switch', { name: t('sb.ed.keepDocker') });
+    await openRow(d, 'resources');
+    const sw = within(d).getByRole('checkbox', { name: new RegExp(`^${t('sb.ed.keepDocker')}`) });
     expect(sw).not.toBeChecked();
     expect(within(d).queryByText(t('sb.ed.keepDocker.on'))).toBeNull();
     await userEvent.click(sw);
@@ -251,7 +296,10 @@ describe('editor', () => {
     panel(w);
     expect(await screen.findByText(t('sb.w.docker'))).toBeInTheDocument();
     const d = await openEditor();
-    const sw = within(d).getByRole('switch', { name: t('sb.ed.keepDocker') });
+    // Stored, so the warning is in sight while the row is still folded.
+    expect(within(d).getByText(t('sb.ed.keepDocker.on'))).toBeInTheDocument();
+    await openRow(d, 'resources');
+    const sw = within(d).getByRole('checkbox', { name: new RegExp(`^${t('sb.ed.keepDocker')}`) });
     expect(sw).toBeChecked();
     await userEvent.click(sw);
     await userEvent.click(saveButton(d));
@@ -379,7 +427,6 @@ describe('editor', () => {
   it('program settings the daemon refuses only matter for a policy that restricts something', async () => {
     panel({ status: {}, program: { '7': programSamples.root } });
     const d = await openEditor('sb.add');
-    await within(d).findByRole('textbox', { name: t('sb.ed.maxMemory') });
     await waitFor(() => expect(within(d).queryByText(t('sb.ed.loading'))).toBeNull());
     expect(within(d).queryByText(t('sb.err.root'))).toBeNull();
     await fillMemory(d, '64M');
@@ -445,6 +492,6 @@ describe('editor top text', () => {
   it('names what the sandbox limits and when saved limits apply', async () => {
     panel({ status: {}, host: hostSamples.ok, sent: [] });
     const d = await openEditor('sb.add');
-    expect(within(d).getByText('Limits its files, network and resources from its next start.')).toBeInTheDocument();
+    expect(within(d).getByText('Limits its files, network and resources.')).toBeInTheDocument();
   });
 });

@@ -1,0 +1,19 @@
+{
+  "att.lines_one": "{{n}} línea · se adjunta como texto",
+  "att.lines_many": "{{n}} líneas · se adjunta como texto",
+  "att.lines_other": "{{n}} líneas · se adjunta como texto",
+  "att.resized": "Tamaño reducido ({{from}} → {{to}})",
+  "att.imgBig": "{{name}} ocupa {{size}}. El límite por imagen es de 4 MB y no se pudo reducir lo suficiente.",
+  "att.imgMany": "No se adjuntó {{name}}. Puedes adjuntar hasta 4 imágenes por mensaje.",
+  "att.bodyFull": "No se adjuntó {{name}}. El mensaje sería demasiado grande para enviarlo (unos 7,5 MB en total).",
+  "att.textBig": "{{name}} ocupa {{size}}. Puedes adjuntar archivos de texto de hasta 24 KB. Si es más grande, dile al agente dónde está en la computadora o ponlo allí con Archivos.",
+  "att.notText": "{{name}} no es una imagen ni un archivo de texto.",
+  "att.empty": "{{name}} está vacío.",
+  "att.textMany": "No se adjuntó {{name}}. Puedes adjuntar hasta 3 archivos de texto por mensaje.",
+  "att.textFull": "No se adjuntó {{name}}. El mensaje con sus archivos de texto superaría los 28 KB.",
+  "att.readFail": "No se pudo leer {{name}}.",
+  "att.skipped": "No se leyó {{name}}. Puedes leer hasta 10 archivos a la vez.",
+  "att.imgBroken": "{{name}} parece una imagen, pero no se pudo leer como tal y no se adjuntó.",
+  "att.tooLong": "El mensaje con sus archivos es demasiado grande para enviarlo. Quita un archivo o acorta el texto.",
+  "att.reading": "Se están leyendo tus archivos. El envío espera hasta que se adjunten."
+}

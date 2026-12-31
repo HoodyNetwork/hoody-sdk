@@ -28,7 +28,7 @@ const support = async (): Promise<HTMLElement> => within(await emails()).findByR
 
 describe('the product updates email', () => {
   it('is a switch in the Emails section beside Support replies, on as the profile says, and its help names what it covers', async () => {
-    await renderPage(page, {});
+    await renderPage(page, { path: '/account?section=emails' });
     const sw = await updates();
     await waitFor(() => expect(sw).toBeEnabled(), { timeout: 8000 });
     expect(sw).toBeChecked();
@@ -37,13 +37,13 @@ describe('the product updates email', () => {
   });
 
   it('reads off when the profile says off, and Support replies keeps its own value', async () => {
-    await renderPage(page, { state: 'updates-mail-off' });
+    await renderPage(page, { path: '/account?section=emails', state: 'updates-mail-off' });
     expect(await updates()).not.toBeChecked();
     expect(await support()).toBeChecked();
   });
 
   it('a press saves the new value and the row says so', async () => {
-    await renderPage(page, {});
+    await renderPage(page, { path: '/account?section=emails' });
     const sw = await updates();
     await waitFor(() => expect(sw).toBeEnabled(), { timeout: 8000 });
     await userEvent.click(sw);
@@ -56,7 +56,7 @@ describe('the product updates email', () => {
   });
 
   it('an unknown outcome locks the switch and offers Check again, nothing else; Support replies stays free', async () => {
-    await renderPage(page, { state: 'updates-mail-pending' });
+    await renderPage(page, { path: '/account?section=emails', state: 'updates-mail-pending' });
     const sw = await updates();
     await waitFor(() => expect(sw).toBeEnabled(), { timeout: 8000 });
     await userEvent.click(sw);
@@ -70,7 +70,7 @@ describe('the product updates email', () => {
   });
 
   it('a refusal is said on the row and the switch keeps the value the profile shows', async () => {
-    await renderPage(page, { state: 'updates-mail-failed' });
+    await renderPage(page, { path: '/account?section=emails', state: 'updates-mail-failed' });
     const sw = await updates();
     await waitFor(() => expect(sw).toBeEnabled(), { timeout: 8000 });
     await userEvent.click(sw);
@@ -81,7 +81,7 @@ describe('the product updates email', () => {
   });
 
   it('a change refused as not the account\'s own says so in plain words; nothing is shown as changed', async () => {
-    await renderPage(page, { state: 'updates-mail-not-own' });
+    await renderPage(page, { path: '/account?section=emails', state: 'updates-mail-not-own' });
     const sw = await updates();
     await waitFor(() => expect(sw).toBeEnabled(), { timeout: 8000 });
     await userEvent.click(sw);
@@ -93,7 +93,7 @@ describe('the product updates email', () => {
   });
 
   it('a 403 with another code (a suspended account) keeps the words for that code, never "not the account itself"', async () => {
-    await renderPage(page, { state: 'updates-mail-banned' });
+    await renderPage(page, { path: '/account?section=emails', state: 'updates-mail-banned' });
     const sw = await updates();
     await waitFor(() => expect(sw).toBeEnabled(), { timeout: 8000 });
     await userEvent.click(sw);
@@ -104,7 +104,7 @@ describe('the product updates email', () => {
   });
 
   it('a change refused before it was sent is said as not sent, with the words for its code', async () => {
-    await renderPage(page, { state: 'updates-mail-not-sent' });
+    await renderPage(page, { path: '/account?section=emails', state: 'updates-mail-not-sent' });
     const sw = await updates();
     await waitFor(() => expect(sw).toBeEnabled(), { timeout: 8000 });
     await userEvent.click(sw);
@@ -115,13 +115,13 @@ describe('the product updates email', () => {
   });
 
   it('while the profile loads both switches are drawn and neither can be pressed', async () => {
-    await renderPage(page, { state: 'emails-loading' });
+    await renderPage(page, { path: '/account?section=emails', state: 'emails-loading' });
     expect(await updates()).toBeDisabled();
     expect(await support()).toBeDisabled();
   });
 
   it('a profile that does not report it draws no Product updates row; Support replies stays', async () => {
-    await renderPage(page, { state: 'updates-mail-absent' });
+    await renderPage(page, { path: '/account?section=emails', state: 'updates-mail-absent' });
     await support();
     await waitFor(() => expect(within(document.querySelector<HTMLElement>('[data-section="emails"]')!).queryByRole('switch', { name: strings['mail.updates'] })).toBeNull(), { timeout: 8000 });
   });

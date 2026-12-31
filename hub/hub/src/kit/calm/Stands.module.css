@@ -1,0 +1,16 @@
+/* How a connected thing stands, then its rows. */
+.home { display: grid; gap: var(--sp-6); }
+.stands { display: grid; gap: var(--sp-1); justify-items: start; }
+.line { margin: 0; color: var(--hx-ink); font-size: var(--fs-2xl); font-weight: var(--fw-semibold); line-height: 28px; letter-spacing: var(--tracking-head); }
+.more { margin: 0; color: var(--hx-muted); font-size: var(--fs-lg); line-height: 22px; }
+.act { margin-block-start: var(--sp-3); }
+.group { display: grid; gap: var(--sp-2); }
+.group > h3 { margin: 0; color: var(--hx-muted); font: var(--t-body-strong); }
+
+/* The switch as one of the rows under it: their height and their type. */
+.switchRow { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--sp-3); min-block-size: 48px; border-block-start: 1px solid var(--hx-line); }
+.switchHelp { flex: 1 1 0%; min-inline-size: 0; color: var(--hx-muted); text-align: end; }
+
+/* The small ghost button's own padding, taken back. */
+.quiet { display: flex; justify-content: flex-start; margin-inline-start: -9px; }
+.under { margin-block-start: var(--sp-4); }

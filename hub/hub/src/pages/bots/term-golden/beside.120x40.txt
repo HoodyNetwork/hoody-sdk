@@ -1,28 +1,28 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Bots                                    [Use with your agent]  [Ready-made Bots]   + New Bot
- Computers             │  Answer requests, follow tasks and choose who can reach your Bots.
- Files                 │
-▌Bots                  │  Bots             Need you           Working now    In chat apps
- Email               3 │  4                0                  0              0
- Domains               │  on 1 computer    Nothing waiting    All quiet      None yet
- Board                 │
- Demo                  │  / Search                   Filters ▾                      4 Bots  [↻ Refresh]  View options ▾
- Vault                 │
-                       │  ▌ S Support desk                                                                     ● Idle ⋯
-On atlas ▾             │      Last active 19 days ago · Answers questions about my-cli and drafts replies
- Programs              │       · atlas · Global · Model Hoody Free ▂▄___
- Schedules             │      Hub only
- Scripts               │    F Front desk                                                                       ● Idle ⋯
- Logs                  │      Last active 19 days ago · Welcomes visitors · atlas · Global · Model Hoody Free ▂▄___
- Tunnels               │       Public link
- Notes                 │    R Release notes                                                                    ● Idle ⋯
- AI    Waiting for you │      Last active 19 days ago · Writes what changed, once a week · atlas · Global
- VMs                   │       · Model Hoody Free ▂▄___
+ Computers             │  Bots control Agents. Write to a Bot, and its agents do the work on your
+ Files                 │  computer.
+▌Bots                  │
+ Email               3 │  Bots             Need you           Working now    In chat apps
+ Domains               │  4                0                  0              0
+ Board                 │  on 1 computer    Nothing waiting    All quiet      None yet
+ Demo                  │
+ Vault                 │  / Search                   Filters ▾                      4 Bots  [↻ Refresh]  View options ▾
+                       │
+On atlas ▾             │  ▌ S Support desk                                                                     ● Idle ⋯
+ Programs & apps       │      Last active 19 days ago · Answers questions about my-cli and drafts replies
+ Schedules             │       · atlas · Global · Model Hoody Free ▂▄___
+ Scripts               │      Hub only
+ Logs                  │    F Front desk                                                                       ● Idle ⋯
+ Tunnels               │      Last active 19 days ago · Welcomes visitors · atlas · Global · Model Hoody Free ▂▄___
+ Notes                 │       Public link
+ AI    Waiting for you │    R Release notes                                                                    ● Idle ⋯
+ VMs                   │      Last active 19 days ago · Writes what changed, once a week · atlas · Global
+                       │       · Model Hoody Free ▂▄___
                        │      Hub only
                        │    S Scout                                                                            ● Idle ⋯
                        │      Last active 19 days ago · Watches similar tools · atlas · Global · Model Hoody Free ▂▄___
                        │      Hub only
-                       │
                        │
 Account                │
  Plans & Billing       │

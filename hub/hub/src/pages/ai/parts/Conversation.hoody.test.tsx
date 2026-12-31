@@ -14,6 +14,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import fm from '@kit/agent/ForkMenu.strings.en.json';
 import { resetAttemptsForTests } from '@kit/agent/convComposer';
+import '@app/fixtures';
 import AiTab from '../tab';
 import { chatRules, type ChatFixture } from './fixtures.chats';
 import menu from './ConvMenu.strings.en.json';
@@ -87,7 +88,7 @@ afterEach(() => {
 });
 
 describe('Continue on Hoody', () => {
-  for (const delegated_agent of ['claude', 'antigravity']) {
+  for (const delegated_agent of ['claude', 'antigravity'] as const) {
     it(`a chat on ${delegated_agent}: under the limit line, and in the menu after Fork this chat; a press opens the new chat`, async () => {
       const { router, go, fork } = await open({ backend_kind: 'acp', delegated_agent });
       const offer = await screen.findByRole('button', { name: fm['tm.hoody'] });

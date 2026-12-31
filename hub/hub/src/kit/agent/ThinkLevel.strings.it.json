@@ -31,5 +31,7 @@
   "tl.max.line": "Il più accurato, il più lento, il più costoso.",
   "tl.why.waits": "Rispondi prima alla richiesta in attesa. Una modifica fatta ora andrebbe persa.",
   "tl.why.fixed": "Impostato all'avvio di questa chat, quindi resta così per questa chat.",
+  "tl.why.old": "L'agente Hoody su questo computer è troppo vecchio per questo. Aggiornalo prima.",
+  "tl.why.unread": "Non si sa ancora quali livelli di ragionamento abbia questo modello.",
   "tl.why.unproven": "L'ultima modifica potrebbe essere andata a buon fine. Controllala in Dettagli, sotto «Sessione»."
 }

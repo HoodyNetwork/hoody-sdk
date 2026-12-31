@@ -9,8 +9,8 @@
 //   (A page that opens meanwhile reads the list for itself, once, as after any failed read: core/query.ts.)
 // - After an hour the checks stop, and `watched` no longer holds the computer: the page asks to come back instead.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { computerStanding, nowRunning, refreshComputerLists, startingDueAt, startingPoll } from '@core';
-import { useVisible } from '@core/shell';
+import { computerStanding, nowRunning, refreshComputerLists, restartListed, startingDueAt, startingPoll } from '@core';
+import { restartsWaitWhile, useVisible } from '@core/shell';
 import { usePersonBusy } from './personBusy';
 
 interface Row { readonly id: string; readonly name?: string; readonly status?: unknown; readonly server_expired?: unknown }
@@ -45,6 +45,8 @@ const READY_WAIT_MS = 5_000;
 export function useStartingWatch(o: StartingWatchInput): StartingWatch {
   const visible = useVisible();
   const busy = usePersonBusy();
+  // A page that follows a start for itself (core/restart.ts) waits for the person in the same way.
+  useEffect(() => restartsWaitWhile(busy), [busy]);
   const [tick, setTick] = useState(0);
   const [started, setStarted] = useState<{ scope: string; rows: readonly Row[] }>({ scope: o.scope, rows: NOBODY });
   // When each starting computer was first seen starting, and how often it was asked about since the newest one appeared.
@@ -70,7 +72,8 @@ export function useStartingWatch(o: StartingWatchInput): StartingWatch {
     // The new computers whose page still owes the word that they are ready: that word is said instead of `started`.
     const ready = nowRunning(account, rows);
     if (done.length === 0 && ready.length === 0) return;
-    for (const id of done) at.since.delete(id);
+    // A page that follows one of them hears it too, also while it is not drawn: a later start is another one.
+    for (const id of done) { at.since.delete(id); restartListed(id, standing.get(id)); }
     const running = rows.filter((c) => done.includes(c.id) && standing.get(c.id) === 'running' && !ready.some((r) => r.id === c.id));
     if (running.length) setStarted({ scope, rows: running });
     const read = refreshComputerLists(account, answeredAt);

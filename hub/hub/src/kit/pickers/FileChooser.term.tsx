@@ -2,7 +2,7 @@
 // computer. The reads, the place kept per computer, the modes, the chosen files and what a choice sends are the web
 // file's own rules, kept line for line: a change to them there is made here too. Drawn as the web's phone layout:
 //   Computer [shop-1 ▾]   Places ▾
-//   ↑ Up  ← Back  ~ › src › app          View ▾
+//   ↑ Up  ← Back  ~ / src / app          View ▾
 //   / Filter, or type a path             Find in subfolders
 //    ..
 //   ›  src
@@ -180,7 +180,7 @@ function Open(p: FileChooserProps) {
             <Button variant="ghost" size="sm" isDisabled={!c.canBack} disabledReason={t('fc.backNone')} onPress={c.back}>{t('fc.back')}</Button>
             {[...fold.head, ...(fold.folded.length ? [null] : []), ...fold.tail].map((x, i) => (
               <Box key={x ? x.path : 'fold'} dir="row" gap={1} shrink={0}>
-                {i > 0 && <Text colour="faint" sem={{ hidden: true }}>›</Text>}
+                {i > 0 && !(i === 1 && rootLabel === '/') && <Text colour="faint" sem={{ hidden: true }}>/</Text>}
                 {x === null ? (
                   <ActionMenu label={t('fc.crumbsMore')} items={fold.folded.map((f): MenuAction => ({ id: f.path, label: f.label, onAction: () => c.go(f.path) }))} />
                 ) : x.last ? <Text bold sem={{ current: 'location' }}>{x.label}</Text> : <TextButton literal onPress={() => c.go(x.path)}>{x.label}</TextButton>}
@@ -300,6 +300,7 @@ function Open(p: FileChooserProps) {
           </Box>
         )}
 
+        {c.missing !== null && <Notice level="warn" inline>{t('fc.recentGone', { name: c.missing })}</Notice>}
         {c.full && max !== undefined && <Notice level="warn" inline>{t('fc.trayFull', { count: max })}</Notice>}
         {limits?.note && <Text colour="muted">{limits.note}</Text>}
         {problem && <Notice level="warn" inline>{problem}</Notice>}

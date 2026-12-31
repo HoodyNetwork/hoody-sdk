@@ -1,11 +1,11 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ○ atlas ▾  [A]  ^K · ?
  Schedules
+ Commands, web requests, scripts and agent tasks that run by themselves
+ at set times.
  · This computer is stopped
    atlas is stopped. Nothing scheduled on it runs while it's stopped, and
    it can't be checked.
    [Open Computers]
-
-
 
 
 

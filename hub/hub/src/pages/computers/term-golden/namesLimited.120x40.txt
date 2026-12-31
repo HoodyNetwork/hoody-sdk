@@ -10,7 +10,7 @@
  Vault                 │  1 computer  [ ] Show usage  [Ask the Agent]  [↻ Refresh]  View options ▾
                        │
 On design ▾            │  ▌ █ design · Home base  Current                                                   ● Running ⋯
- Programs              │     █ Personal  · US Bright Lynx · Denver · 6 vCPU · 16 GB RAM
+ Programs & apps       │     █ Personal  · US Bright Lynx · Denver · 6 vCPU · 16 GB RAM
  Schedules             │
  Scripts               │
  Logs                  │

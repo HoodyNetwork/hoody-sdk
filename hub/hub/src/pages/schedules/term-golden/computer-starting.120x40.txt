@@ -1,16 +1,16 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ○ atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Schedules
- Computers             │
- Files                 │
- Bots                  │  · atlas is being made
- Email               3 │    Its server is still being prepared, which can take several minutes. This
- Domains               │    page opens by itself once the computer runs.
- Board                 │
- Demo                  │    [Open Computers]
+ Computers             │  Commands, web requests, scripts and agent tasks that run by themselves
+ Files                 │  at set times.
+ Bots                  │
+ Email               3 │
+ Domains               │  · atlas is being made
+ Board                 │    Its server is still being prepared, which can take several minutes. This
+ Demo                  │    page opens by itself once the computer runs.
  Vault                 │
-                       │
+                       │    [Open Computers]
 On atlas ▾             │
- Programs              │
+ Programs & apps       │
 ▌Schedules             │
  Scripts               │
  Logs                  │

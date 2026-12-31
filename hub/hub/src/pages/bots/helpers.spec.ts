@@ -1,7 +1,7 @@
 // Playwright: Settings > Helpers at 1350 and 390, light and dark. The rail heads its sections with "The Bot itself" and
-// "The helpers it starts"; Helpers asks for one model and folds the rest under "More for experts" (a model each for easy and hard
-// tasks, a second model, the agents a helper may work as). Open, nothing scrolls sideways and no field overlaps another; the
-// keyboard opens the fold and reaches every field in it.
+// "The helpers it starts"; Helpers has everything in view: whose model they use, a model each for easy and hard
+// tasks, a second model, the agents a helper may work as, the limits. Nothing scrolls sideways and no field overlaps another; the
+// keyboard reaches every field.
 import { expect, type Locator, type Page } from '@playwright/test';
 import { gotoHub, noSideScroll, test } from '@app/e2e';
 import strings from './strings.en.json';
@@ -27,8 +27,7 @@ const overlaps = (page: Page) =>
     return n;
   });
 
-const fold = (dialog: Locator) => dialog.getByRole('button', { name: new RegExp(`^${strings['experts.title']}`) });
-/** A field of the fold: a Select is a button named by its value and its label, a list of models is a combobox. */
+/** A field: a Select is a button named by its value and its label, a list of models is a combobox. */
 const field = (dialog: Locator, label: string) => dialog.getByRole('button', { name: new RegExp(`${label}$`) });
 const models = (dialog: Locator, label: string) => dialog.getByRole('combobox', { name: new RegExp(`^${label}`) });
 
@@ -39,18 +38,14 @@ for (const width of [1350, 390]) {
         await hubPage.setViewportSize({ width, height: 900 });
       });
 
-      test('Helpers asks for the model, and its fold holds the rest; nothing overlaps or scrolls sideways', async ({ hubPage: page }) => {
+      test('Helpers has all its fields in view; nothing overlaps or scrolls sideways',async ({ hubPage: page }) => {
         await gotoHub(page, URL, { state: 'workersRouting', theme });
         await expect(page.locator('html')).toHaveAttribute('data-hx-theme', theme);
         const dialog = page.getByRole('dialog');
         const rail = dialog.getByRole('navigation', { name: strings['settings.rail'] });
-        await expect(rail.getByText(strings['settings.group.helpers'])).toBeAttached();
+        await expect(rail.getByRole('button', { name: strings['workers.title'] })).toBeAttached();
         await expect(dialog.getByText(strings['workers.desc'])).toBeVisible();
-        await expect(dialog.getByText(strings['helpers.which'])).toBeVisible();
-        await expect(fold(dialog)).toHaveAttribute('aria-expanded', 'false');
-        expect(await overlaps(page)).toBe(0);
-        await noSideScroll(page);
-        await fold(dialog).click();
+        await expect(field(dialog, strings['helpers.whose'])).toBeVisible();
         await expect(models(dialog, strings['routing.light'])).toHaveValue('Hoody Free');
         await expect(models(dialog, strings['routing.heavy'])).toHaveValue('GPT-5');
         await expect(field(dialog, strings['routing.heavy.thinking'])).toBeVisible();
@@ -68,13 +63,11 @@ test.describe('keyboard', () => {
     await hubPage.setViewportSize({ width: 1350, height: 900 });
   });
 
-  test('Enter opens the fold, and Tab reaches every field in it', async ({ hubPage: page }) => {
+  test('Tab reaches every field, from whose model they use to the limits', async ({ hubPage: page }) => {
     await gotoHub(page, URL, { state: 'workersRouting' });
     const dialog = page.getByRole('dialog');
-    await expect(fold(dialog)).toBeVisible();
-    await fold(dialog).focus();
-    await page.keyboard.press('Enter');
-    await expect(fold(dialog)).toHaveAttribute('aria-expanded', 'true');
+    await expect(field(dialog, strings['helpers.whose'])).toBeVisible();
+    await field(dialog, strings['helpers.whose']).focus();
     const want = [
       field(dialog, strings['routing.mode']),
       models(dialog, strings['routing.light']),
@@ -82,6 +75,8 @@ test.describe('keyboard', () => {
       field(dialog, strings['routing.heavy.thinking']),
       field(dialog, strings['helpers.second']),
       dialog.getByRole('switch', { name: new RegExp(strings['agents.any']) }),
+      field(dialog, strings['workers.parallel.mode']),
+      field(dialog, strings['workers.parallel.max']),
     ];
     for (const [k, l] of want.entries()) await l.evaluate((e, n) => e.setAttribute('data-want', String(n)), k);
     const reached = new Set<number>();

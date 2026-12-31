@@ -9,14 +9,15 @@ import page from './page';
 import strings from './strings.en.json';
 import detail from './parts/ServerDetail.strings.en.json';
 
+const paid = fixtureWorld.servers.find((x) => !x.free);
+if (!paid) throw new Error('fixture paid server');
+const PAID = paid.display_name;
 const open = async (state: string) => {
   await renderPage(page, { path: '/computers/servers', state });
-  // Wait for the unified Servers table to draw its rows.
-  await screen.findByRole('table', { name: strings['srv.title'] }, { timeout: 8000 });
+  // Wait for the servers with their computers.
+  await screen.findByRole('link', { name: PAID }, { timeout: 12000 });
 };
 const notice = () => screen.queryByText(strings['srv.subsMore']);
-const PAID = fixtureWorld.servers.find((x) => !x.free);
-if (!PAID) throw new Error('fixture paid server');
 
 describe('subscriptions notice', () => {
   it('a total over the rows read says more are not shown', async () => {
@@ -45,10 +46,13 @@ describe('subscriptions notice', () => {
   });
   it('an answer without a list is a failed read: no panel, and a server says its subscription is not known', async () => {
     await renderPage(page, { path: '/computers/servers', state: 'subsMalformed' });
-    const row = (await screen.findByText(PAID.display_name, { selector: 'strong' }, { timeout: 8000 })).closest('[data-row-id]') as HTMLElement;
+    const link = await screen.findByRole('link', { name: PAID }, { timeout: 12000 });
     expect(screen.queryByText(strings['srv.subs'])).toBeNull();
-    await userEvent.click(row);
-    const d = await screen.findByRole('dialog', { name: PAID.display_name });
+    await userEvent.click(link);
+    const d = await screen.findByRole('dialog', { name: PAID });
+    // Its billing is folded: a subscription that is not known is said once it is opened.
+    const billing = within(d).queryByText(detail['sd.subUnknown']) ? null : await within(d).findByRole('button', { name: new RegExp(`^${detail['sd.billing']}`) }, { timeout: 8000 });
+    if (billing) await userEvent.click(billing);
     expect(await within(d).findByText(detail['sd.subUnknown'], {}, { timeout: 8000 })).toBeInTheDocument();
     expect(within(d).queryByText(detail['sd.noSub'])).toBeNull();
   });

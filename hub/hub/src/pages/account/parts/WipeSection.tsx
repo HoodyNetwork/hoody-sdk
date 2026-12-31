@@ -24,14 +24,16 @@ const known = (p: string | null): p is KnownPage => p !== null && (PAGES as read
 /** Setting row that opens the Remove all local data confirmation dialog. */
 export function WipeRow({ onOpen }: { onOpen: () => void }) {
   const t = useStrings(strings);
+  // On the web the card and the row name what goes: the button only says Remove, a screen reader hears it in full.
+  const web = hostEnv().browserPage === true;
   return (
     <SettingRow
       label={t('w.title')}
       help={t('w.help')}
       tone="danger"
       actions={
-        <Button tone="danger" onPress={onOpen}>
-          {t('w.open')}
+        <Button tone="danger" onPress={onOpen} {...(web ? { 'aria-label': t('w.open') } : {})}>
+          {t(web ? 'w.openShort' : 'w.open')}
         </Button>
       }
     />

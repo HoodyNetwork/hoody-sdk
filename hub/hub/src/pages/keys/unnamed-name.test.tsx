@@ -9,7 +9,7 @@ import { ATTEMPT_PREFIX, readChanges, writeChanges } from '@core/change-store';
 import { deleteUnknownMade, sent } from './fixtures';
 import page from './page';
 import strings from './strings.en.json';
-import { inspPane, pickInsp } from './testInsp';
+import { inspPane, openKey, pickInsp } from './testInsp';
 
 function freshStart(): void {
   const kept = readChanges();
@@ -20,9 +20,7 @@ function freshStart(): void {
 
 async function openUnnamed(): Promise<HTMLElement> {
   await renderPage(page, { state: 'unnamedKey' });
-  const row = await screen.findByRole('row', { name: new RegExp(strings.unnamed) }, { timeout: 8000 });
-  await userEvent.click(within(row).getByText(strings.unnamed));
-  return inspPane();
+  return openKey(new RegExp(strings.unnamed));
 }
 
 describe('keys: an unnamed key', () => {

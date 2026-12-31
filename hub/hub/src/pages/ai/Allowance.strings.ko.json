@@ -6,6 +6,7 @@
   "empty.reading": "아직 표시할 서버 제공량이 없어요.",
   "empty.owned": "AI 제공량은 내가 보유한 서버별로 표시돼요.",
   "servers": "내 서버",
+  "again": "다시 읽기",
   "label": "내 서버별 Hoody AI 제공량",
   "col.server": "서버",
   "count_other": "서버 {{count}}대",
@@ -34,8 +35,8 @@
   "aiu.pct": "{{pct}}%",
   "aiu.laneTitle": "{{name}}: {{words}}",
   "aiu.unavailable": "지금은 사용량을 확인할 수 없어요.",
+  "aiu.retry": "다시 시도",
   "aiu.noAccess": "현재 로그인 방식으로는 AI 사용량이 표시되지 않아요.",
   "aiu.throttle": "너무 자주 조회했어요. 1분 후에 다시 시도하세요.",
-  "aiu.loadErr": "AI 사용량을 불러오지 못했어요.",
-  "aiu.retry": "다시 시도"
+  "aiu.loadErr": "AI 사용량을 불러오지 못했어요."
 }

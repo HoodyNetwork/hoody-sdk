@@ -1,9 +1,9 @@
-// Vitest: where the computers questions show up. Every table view of the page (computers, projects, servers) lists all
-// nine in one closed row, "Questions", under three headings; beside a selected computer the rail leaves them out.
+// Vitest: where the computers questions show up. Every table view of the page (computers, projects, servers) has all
+// nine behind the "?" of its head, under three headings; beside a selected computer the rail leaves them out.
 import { describe, expect, it } from 'vitest';
-import { renderPage, screen } from '@app/testing';
+import { renderPage, screen, within } from '@app/testing';
 import kitStrings from '@kit/strings.en.json';
-import { openQuestions } from '@kit/layouts/faq.testkit';
+import { openAnswer, openQuestions } from '@kit/layouts/faq.testkit';
 import page from './page';
 import strings from './strings.en.json';
 
@@ -21,12 +21,12 @@ describe('computers questions', () => {
     ['the computers list', '/computers'],
     ['the projects view', '/computers/projects'],
     ['the servers view', '/computers/servers'],
-  ])('%s holds the nine questions in one closed row; opened, they stand closed under their headings', async (_name, path) => {
+  ])('%s has the nine questions behind the "?" of its head, under their headings, the first one open', async (_name, path) => {
     await renderPage(page, { path });
-    await screen.findByRole('heading', { name: kitStrings['faq.title'] }, { timeout: 20_000 });
-    expect(document.querySelector('[data-faq-title]')).toHaveAttribute('aria-expanded', 'false');
-    openQuestions();
-    for (const g of ['faq.group.start', 'faq.group.access', 'faq.group.safety'] as const) expect(await screen.findByRole('heading', { name: strings[g] })).toBeVisible();
-    for (const id of IDS) expect(await screen.findByRole('button', { name: q(id) })).toHaveAttribute('aria-expanded', 'false');
+    await screen.findByRole('button', { name: kitStrings['faq.title'] }, { timeout: 20_000 });
+    const panel = openQuestions();
+    for (const g of ['faq.group.start', 'faq.group.access', 'faq.group.safety'] as const) expect(await within(panel).findByRole('heading', { name: strings[g] })).toBeInTheDocument();
+    for (const id of IDS) expect(await within(panel).findByRole('button', { name: q(id) })).toBeInTheDocument();
+    expect(openAnswer()).toBe(q(IDS[0]));
   }, 60_000);
 });

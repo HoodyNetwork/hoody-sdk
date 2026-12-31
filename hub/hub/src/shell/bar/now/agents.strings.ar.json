@@ -1,0 +1,17 @@
+{
+  "of": "وكلاء {{name}}",
+  "waits": "ينتظرك",
+  "works": "قيد العمل",
+  "more_zero": "لا مهام أخرى",
+  "more_one": "مهمة واحدة أخرى",
+  "more_two": "مهمتان أخريان",
+  "more_few": "{{count}} مهام أخرى",
+  "more_many": "{{count}} مهمة أخرى",
+  "more_other": "{{count}} مهمة أخرى",
+  "many_zero": "لا مهام قيد العمل",
+  "many_one": "مهمة واحدة قيد العمل",
+  "many_two": "مهمتان قيد العمل",
+  "many_few": "{{count}} مهام قيد العمل",
+  "many_many": "{{count}} مهمة قيد العمل",
+  "many_other": "{{count}} مهمة قيد العمل"
+}

@@ -27,6 +27,8 @@ type Settled = providers.Settled<unknown>;
 const ok = (body: unknown): Settled => ({ ok: true, body });
 const none = () => Promise.resolve<Settled>({ ok: false, err: { kind: 'failed', code: 'unexpected', status: 500, retryAfter: null, details: {} } });
 let keys = 0;
+/** How often the window was done or gone back from. */
+let ended = 0;
 /** The answer to a key's save. */
 let saved: () => Promise<Settled> = () => Promise.resolve(ok({ check: 'valid' }));
 const api = (): providers.ProvidersApi => ({
@@ -49,7 +51,7 @@ function Host({ onBackKey }: { onBackKey?: () => void }) {
   const [value, setValue] = useState('');
   return (
     <ModelChooser label="Model" catalogue={cat} computer={{ id: 'c1', name: 'atlas', row: { id: 'c1', project_id: 'p1', server_name: 'sv1' } }}
-      rules={providers.rulesFor('bot')} purpose="bot" api={api} go={() => undefined} value={value} onBackKey={onBackKey}
+      rules={providers.rulesFor('bot')} purpose="bot" api={api} go={() => undefined} value={value} onBackKey={onBackKey} connect={{ provider: 'claude', onEnd: () => { ended += 1; } }}
       onChoose={(c) => { if (c.kind === 'model') setValue(c.spec); }} />
   );
 }
@@ -63,7 +65,7 @@ function Step({ onBackKey }: { onBackKey: () => void }) {
 
 let t: TestTerm | null = null;
 // The fixture session (no network): the chooser binds its setup step to the signed-in context.
-beforeEach(() => { keys = 0; saved = () => Promise.resolve(ok({ check: 'valid' })); startFixtureMode(); });
+beforeEach(() => { keys = 0; ended = 0; saved = () => Promise.resolve(ok({ check: 'valid' })); startFixtureMode(); });
 // Signed out again: one process runs every file, and the next one must not find this account.
 afterEach(() => { t?.renderer.destroy(); t = null; resetCore(); });
 
@@ -90,49 +92,26 @@ const focused = () => {
 };
 const draw = async () => {
   t = await drawTest(<FocusRoot><OverlayHost><PaneSize><Host /></PaneSize></OverlayHost></FocusRoot>, { width: 100, height: 80 });
-  const f = await wait((x) => x.includes('Set up a provider'));
-  expect(f).toContain('Ready to use');
+  await wait((x) => x.includes('Connect Claude'));
 };
 
-test('open a provider, then Back: the ready models again, with the focus on a control', async () => {
+test('the setup step has the focus on its heading; Back closes the window', async () => {
   await draw();
-  let f = await press('Anthropic');
-  expect(f).toContain('Back to ready models');
-  expect(focused()).toBe('heading Anthropic');
-  f = await press(/Back to ready models/);
-  expect(f).toContain('Ready to use');
-  expect(f).not.toContain('Back to ready models');
-  // As on the web: back on the chip that opened the provider.
-  expect(focused()).toBe('button Anthropic');
+  expect(await t!.settle()).toContain('Anthropic API key');
+  await new Promise((r) => setTimeout(r, 200));
+  await t!.settle();
+  expect(focused()).toBe('heading Connect Claude');
+  await press(/Back to models/);
+  expect(ended).toBe(1);
 });
 
-test('the setup step opens and closes with the focus on a control', async () => {
-  await draw();
-  await press('Anthropic');
-  let f = await press('Set up Anthropic');
-  expect(f).toContain('Anthropic API key');
-  expect(focused()).toBe('heading Set up Anthropic');
-  f = await press(/Back to models/);
-  expect(f).not.toContain('Anthropic API key');
-  expect(f).toContain('Set up Anthropic');
-  // The step closed: back on the button that opened it.
-  expect(focused()).toBe('button Set up Anthropic');
-});
-
-test('the setup step stands alone, as on the web: no heading of the list over it; after Back the heading is there again', async () => {
+test('the setup step stands alone, as on the web: no heading of the list over it', async () => {
   installStyleTable(100);
   try {
-    const first = (f: string) => f.split('\n').map((l) => l.trim()).filter((l) => l !== '')[0];
     await draw();
-    await press('Anthropic');
-    let f = await press('Set up Anthropic');
+    const f = await t!.settle();
     expect(f).toContain('Anthropic API key');
-    expect(first(f)).toContain('Back to models');
-    expect(focused()).toBe('heading Set up Anthropic');
-    f = await press(/Back to models/);
-    expect(first(f)).toContain('Back to ready models');
-    expect(getAllByRole(tree(), 'heading', { name: 'Anthropic' })).toHaveLength(1);
-    expect(focused()).toBe('button Set up Anthropic');
+    expect(f.split('\n').map((l) => l.trim()).filter((l) => l !== '')[0]).toContain('Back to models');
   } finally {
     setStyleTable(null);
   }
@@ -145,8 +124,6 @@ test('a key is typed and saved: the step answers and the focus stays on a contro
   try {
     startFixtureMode();
     await draw();
-    await press('Anthropic');
-    await press('Set up Anthropic');
     const field = queryAllByRole(tree(), 'textbox').find((n) => /Anthropic API key/.test(n.name))!;
     expect(field).toBeDefined();
     act(field, 'type', 'fixture-key-1');
@@ -158,7 +135,7 @@ test('a key is typed and saved: the step answers and the focus stays on a contro
     await new Promise((r) => setTimeout(r, 200));
     await t!.settle();
     // The step's answer is read from its heading.
-    expect(focused()).toBe('heading Set up Anthropic');
+    expect(focused()).toBe('heading Connect Claude');
   } finally {
     t?.renderer.destroy();
     t = null;
@@ -175,8 +152,6 @@ for (const [what, code, status, where] of [['refused', 'api_key_refused', 422, '
       startFixtureMode();
       saved = () => Promise.resolve<Settled>({ ok: false, err: { kind: 'failed', code, status, retryAfter: null, details: {} } });
       await draw();
-      await press('Anthropic');
-      await press('Set up Anthropic');
       act(queryAllByRole(tree(), 'textbox').find((n) => /Anthropic API key/.test(n.name))!, 'type', 'a fixture key');
       await t!.settle();
       act(getByRole(tree(), 'button', { name: 'Check and save' }), 'focus');
@@ -204,12 +179,10 @@ test('Escape in a chooser in a drawer goes back, but waits while a key is being 
       <FocusRoot><OverlayHost><Drawer resizeKey="chooser-step" isOpen onOpenChange={() => { closes += 1; }} title="Choose a model"><Step onBackKey={() => { backs += 1; }} /></Drawer></OverlayHost></FocusRoot>,
       { width: 100, height: 80 },
     );
-    await wait((x) => x.includes('Set up a provider'));
+    await wait((x) => x.includes('Connect Claude'));
     t.mockInput.pressEscape();
     await t.settle();
     expect([backs, closes]).toEqual([1, 0]);
-    await press('Anthropic');
-    await press('Set up Anthropic');
     act(queryAllByRole(tree(), 'textbox').find((n) => /Anthropic API key/.test(n.name))!, 'type', 'a fixture key');
     await t.settle();
     act(getByRole(tree(), 'button', { name: 'Check and save' }), 'press');
@@ -218,7 +191,7 @@ test('Escape in a chooser in a drawer goes back, but waits while a key is being 
     t.mockInput.pressEscape();
     const f = await wait((x) => x.includes(overlay.busyHint));
     expect(f).toContain(overlay.busyHint);
-    expect(f).toContain('Set up Anthropic');
+    expect(f).toContain('Connect Claude');
     expect([backs, closes]).toEqual([1, 0]);
     answer(ok({ check: 'valid' }));
     await wait((x) => /Key saved|still needs setup/.test(x));

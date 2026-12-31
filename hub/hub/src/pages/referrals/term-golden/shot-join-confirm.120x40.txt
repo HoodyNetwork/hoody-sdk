@@ -10,7 +10,7 @@
  Vault                 │  │ ✓ │ Join the referral program?                         Esc × │                           │█
                        │  │ Ho│ ──────────────────────────────────────────────────────── │                           │█
 On atlas ▾             │  │ Wh│ You earn 5% of what the people you invite pay for        │                           │█
- Programs              │  │   │ servers, as Referral credit.                             │                           │█
+ Programs & apps       │  │   │ servers, as Referral credit.                             │                           │█
  Schedules             │  │  J│                                                          │                           │█
  Scripts               │  └───│ See how credit works                                     │───────────────────────────┘█
  Logs                  │      │                                                          │                            █

@@ -3,7 +3,7 @@
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { answers, errorInfo, queryClient, reply, type FixtureRequest } from '@core';
-import { errorSentence } from '@kit';
+import { errorSentence, interpolate } from '@kit';
 import { addDir, addFile, addOdd, failListingWhile, loseListingWhile, resetFiles, seen, sentChanges } from './fixtures';
 import page from './page';
 import { realpathRoute } from './routes';
@@ -22,7 +22,7 @@ async function select(...names: RegExp[]) {
   for (const n of names) await userEvent.click(within(await row(n)).getByRole('checkbox'));
 }
 async function bulk(how: 'copy' | 'move') {
-  await userEvent.click(within(await paneA()).getByRole('button', { name: ts[how === 'copy' ? 'action.copySelected' : 'action.moveSelected'] }));
+  await userEvent.click(within(await paneA()).getByRole('button', { name: how === 'copy' ? /^Copy to ./ : /^Move to ./ }));
   return dialog();
 }
 async function press(d: HTMLElement, how: 'copy' | 'move') {
@@ -234,7 +234,7 @@ describe('when several items are not sent', () => {
     await within(d).findByText(ts['several.pending']);
     await userEvent.click(within(d).getByRole('button', { name: (n, el) => n === ts.close && !el.hasAttribute('data-dialog-close') }));
     d = await bulk('copy');
-    expect(await within(d).findByText(strings['changes.overlap'])).toBeInTheDocument();
+    expect(await within(d).findByText(interpolate(strings['changes.overlap'], { name: 'atlas' }))).toBeInTheDocument();
     expect(within(d).getByRole('button', { name: ts['copy.primary'] })).toBeDisabled();
     expect(sentChanges).toHaveLength(2);
   });
@@ -323,6 +323,21 @@ describe('when several items are not sent', () => {
       await recovers(d, stop, ts['several.readAgain']);
     } finally { stop(); }
   });
+  it('Move to a folder that can\'t be read: one reason, and never "Checking where this is…" beside it', async () => {
+    await renderPage(page, { ...two('/home/ada', site), rules: [reply(realpathRoute, answers.refused(500, 'SERVER_ERROR'))] });
+    await select(/notes\.txt/, /report\.pdf/);
+    const d = await bulk('move');
+    expect(await within(d).findByText(ts['move.checkFailed'], undefined, { timeout: 10_000 })).toBeInTheDocument();
+    const stop = failListingWhile(site);
+    try {
+      await act(() => queryClient.resetQueries({ predicate: (q: { queryKey: readonly unknown[] }) => JSON.stringify(q.queryKey).includes(site) }));
+      expect(await within(d).findByText(prefix(ts['several.readFailed']), undefined, { timeout: 10_000 })).toBeInTheDocument();
+      await waitFor(() => expect(within(d).queryByText(ts['move.checkFailed'])).toBeNull());
+      expect(within(d).queryByText(ts['move.checking'])).toBeNull();
+      expect(within(d).getByRole('button', { name: ts['move.primary'] })).toBeDisabled();
+      expect(sentChanges).toEqual([]);
+    } finally { stop(); }
+  }, 60_000);
   it('nothing answers the destination\'s read: the computer isn\'t reachable, with Try again; never a plain failure', async () => {
     const { d, stop } = await destRead(() => loseListingWhile(site), 'refetch');
     try {
@@ -383,7 +398,7 @@ describe('move several items', () => {
     await renderPage(page, two('/', '/tmp'));
     await select(/\bsrv\b/, /\bhome\b/);
     const d = await bulk('move');
-    expect(await within(items(d)).findByText(fill(ts['several.move.holdsMount'], { name: 'srv' }))).toBeInTheDocument();
+    expect(await within(items(d)).findByText(interpolate(ts['several.move.holdsMount'], { computer: 'atlas' }))).toBeInTheDocument();
   });
 
   it('while the open storages cannot be read, folders are left out; files can still go', async () => {

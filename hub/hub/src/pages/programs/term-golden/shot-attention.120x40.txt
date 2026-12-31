@@ -1,6 +1,6 @@
- ▐━┓ HOODY HUB            Programs                               ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  ‹ Programs  Esc
- Computers             │  worker  ✗ Not working                                                    + Launch an app  [⋯]
+ ▐━┓ HOODY HUB            Programs & apps                        ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Programs & apps  Esc
+ Computers             │  worker  ✗ Not working                                                      + Open an app  [⋯]
  Files                 │
  Bots                  │  ✗ worker could not start. Its log usually says why.                                      Logs
  Email               3 │
@@ -10,7 +10,7 @@
  Vault                 │  Last stop  Couldn't start · 15 minutes ago
                        │
 On atlas ▾             │  Startup                                      [■ on ] Start with the computer
-▌Programs              │
+▌Programs & apps       │
  Schedules             │
  Scripts               │  ── Sandbox ───────────────────────────────────────────────────────────────── [Edit sandbox] ─
  Logs                  │  Limits what this program can reach: files, network and resources.

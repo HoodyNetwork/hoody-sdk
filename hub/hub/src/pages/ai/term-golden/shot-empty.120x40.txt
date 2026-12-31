@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                          ◆ Personal ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  atlas › Models & keys
  Computers             │  Models & keys                                                           + Connect an account
- Files                 │  atlas uses Hoody Free for everything.
- Bots                  │
- Email                 │   Default model   Accounts   Your own plans   Hoody AI allowance   Spending   Advanced    1 ›
- Domains               │  ━━━━━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────
- Board                 │  ── Default model ────────────────────────────────────────────────────────────────────────█
- Demo                  │  The model your AI helper and your Bots use unless told otherwise.                        █
- Vault                 │  ─────────────────────────────────────────────────────────────────────────────────────────█
-                       │                                                                                           █
-On this computer       │  AI helper and tasks                        Hoody Free ▂▄___  Included           [Change] █
- Programs              │  The model for chat and everyday work on                                                  █
- Schedules             │  this computer.                                                                           █
- Scripts               │                                                                                           █
- Logs                  │  Bots                                       Hoody Free ▂▄___  Included           [Change] █
- Tunnels               │  Bots follow the default.                                                                 █
- Notes                 │                                                                                           ▀
+ Files                 │  Choose which AI answers on this computer, and connect your own accounts.
+ Bots                  │  atlas uses Hoody Free for everything.
+ Email                 │
+ Domains               │   Default model   Accounts   Your own plans   Hoody AI allowance   Spending   Advanced    1 ›
+ Board                 │  ━━━━━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────
+ Demo                  │  ── Default model ────────────────────────────────────────────────────────────────────────█
+ Vault                 │  The model your AI helper and your Bots use unless told otherwise.                        █
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────█
+On this computer       │                                                                                           █
+ Programs & apps       │  AI helper and tasks                        Hoody Free ▂▄___  Included           [Change] █
+ Schedules             │  The model for chat and everyday work on                                                  █
+ Scripts               │  this computer.                                                                           █
+ Logs                  │                                                                                           █
+ Tunnels               │  Bots                                       Hoody Free ▂▄___  Included           [Change] █
+ Notes                 │  Bots follow the default.                                                                 █
 ▌AI                    │
  VMs                   │
+                       │
                        │  ── Accounts ─────────────────────────────────────────────────────────────────────────────
                        │  The AI providers this computer can use, and how each one connects.
                        │  / Search                                                           1 account  [↻ Refresh]
                        │
                        │    Provider                       How it connects          Status               Used by
-                       │    H Hoody AI                     Included with Hoody      ● Ready              0 Bots
-Account                │
- Plans & Billing       │  Only Hoody AI is connected. Hoody Free works without a key.
- Referrals             │
+Account                │    H Hoody AI                     Included with Hoody      ● Ready              0 Bots
+ Plans & Billing       │
+ Referrals             │  Only Hoody AI is connected. Hoody Free works without a key.
  Keys and tokens       │
- API                   │  ── Your own plans ───────────────────────────────────────────────────────────────────────
- Notifications         │  Sign in with your own Claude, Google or ChatGPT account. Its models can
- Account               │  then answer on your own plan, not on Hoody AI credit.
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────
- + Rent servers        │
- Guide                 │  Claude on this computer                        [Open a terminal to install] Do it myself
- Support               │  Claude is not installed
-                       │
-hub.example.test       │  ─────────────────────────────────────────────────────────────────────────────────────────
+ API                   │
+ Notifications         │  ── Your own plans ───────────────────────────────────────────────────────────────────────
+ Account               │  Sign in with your own Claude, Google or ChatGPT account. Its models can
+                       │  then answer on your own plan, not on Hoody AI credit.
+ + Rent servers        │  ─────────────────────────────────────────────────────────────────────────────────────────
+ Guide                 │
+ Support               │  Claude on this computer                        [Open a terminal to install] Do it myself
+                       │  Claude is not installed
+hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

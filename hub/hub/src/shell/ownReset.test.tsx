@@ -4,6 +4,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { RouterProvider } from 'react-aria-components';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import type * as Core from '@core';
 import { ShellDataProvider } from './context';
 import strings from './strings.en.json';
 import { AccountMenu } from './Switchers';
@@ -18,7 +19,7 @@ vi.mock('./readyTheme', () => ({
 }));
 vi.mock('./themePreview', () => ({ usePreviewTheme: () => at.preview, endThemePreview: (why: string) => at.ended.push(why) }));
 vi.mock('./themeSwitch', () => ({ useThemeSwitch: () => ({ busy: false, row: null }), canWriteReadyTheme: () => true, canKeepPick: () => true }));
-vi.mock('@core', () => ({ useCan: () => true }));
+vi.mock('@core', async (orig) => ({ ...(await orig<typeof Core>()), useCan: () => true }));
 
 const OWN = 'own:abcd1234';
 const row = () => screen.queryByRole('menuitem', { name: strings['palette.resetTheme'] });

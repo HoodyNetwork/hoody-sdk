@@ -6,6 +6,7 @@
 import { type ReactNode, useEffect, useState } from 'react';
 import { TextField } from '../forms/fields';
 import { ConfirmDialog } from '../overlays/Dialog';
+import type { PixelSignName } from '../PixelSign';
 import { useStrings } from '../strings';
 import strings from './ConfirmEffect.strings.en.json';
 import s from './ConfirmEffect.module.css';
@@ -17,6 +18,8 @@ export interface ConfirmEffectProps {
   onOpenChange: (open: boolean) => void;
   /** Title shown above the content. */
   title: string;
+  /** The sign of the thing it is about, as its other windows show it. */
+  sign?: PixelSignName;
   /** What will happen, one line each. */
   effects: readonly string[];
   /** What it does not do, or what stays unknown, one sentence. Words only, never a control. */
@@ -32,7 +35,7 @@ export interface ConfirmEffectProps {
 }
 
 /** Describe an action’s effect alongside its decision. */
-export function ConfirmEffect({ isOpen, onOpenChange, title, effects, note, confirmText, confirmLabel, tone = 'default', onConfirm }: ConfirmEffectProps) {
+export function ConfirmEffect({ isOpen, onOpenChange, title, sign, effects, note, confirmText, confirmLabel, tone = 'default', onConfirm }: ConfirmEffectProps) {
   const t = useStrings(strings);
   const [typed, setTyped] = useState('');
   useEffect(() => {
@@ -45,6 +48,7 @@ export function ConfirmEffect({ isOpen, onOpenChange, title, effects, note, conf
       isOpen={isOpen}
       onOpenChange={onOpenChange}
       title={title}
+      {...(sign ? { sign } : {})}
       tone={tone}
       typed={needsText}
       confirmLabel={confirmLabel}

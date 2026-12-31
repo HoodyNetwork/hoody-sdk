@@ -41,6 +41,18 @@ describe('ResultRow', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: /Board/ }));
     expect(openHub).toHaveBeenCalledWith('/board?add=x');
   });
+  it('with a place beside the chat Open leads there, and the new tab is in the menu', () => {
+    const beside = vi.fn();
+    render(<LinkHost value={hostOf('running', { beside })}><ResultRow text={`Running at ${port(3000)}/app now.`} /></LinkHost>);
+    const row = document.querySelector('[data-result-site]') as HTMLElement;
+    const win = vi.spyOn(window, 'open').mockReturnValue(null);
+    fireEvent.click(within(row).getByRole('button', { name: /beside the chat/ }));
+    expect(beside).toHaveBeenCalledWith({ url: `${port(3000)}/app` });
+    expect(win).not.toHaveBeenCalled();
+    fireEvent.click(within(row).getByRole('button', { name: /More/i }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /new tab/ }));
+    expect(win).toHaveBeenCalledWith(`${port(3000)}/app`, '_blank', 'noopener,noreferrer');
+  });
   it('a link with a sign-in value: Open takes the whole address; the value is nowhere in the page', () => {
     const url = `${port(3000)}/app?token=demo&page=2`;
     render(<LinkHost value={hostOf()}><ResultRow text={`Running at [preview](${url}) now.`} /></LinkHost>);
@@ -118,6 +130,13 @@ describe('the Edits tab', () => {
     expect(diff.textContent).toContain('[hidden]');
     expect(document.body.innerHTML).not.toContain(KEY);
     expect(within(row).getByRole('link', { name: 'Open in Files' }).getAttribute('href')).toContain('/files?computer=atlas.1234');
+  });
+  const orca: HostComputer = { id: 'c'.repeat(24), project: P, name: 'orca' };
+  it.each([['on its own computer', atlas, 1], ['on another computer', orca, 0], ['on a computer not known yet', null, 0]] as const)('work that runs %s: a file\'s link names the chat\'s computer and shows only where that is right', (_, runs, links) => {
+    render(<LinkHost value={hostOf('running', { runs })}><ResultRow text="Done." files={1} edits={edits.slice(0, 1)} /><DetailsPanel snapshot={snapOf([], edits)} tab="edits" onTab={() => {}} onClose={() => {}} /></LinkHost>);
+    expect(document.querySelector('[data-result-files]')!.parentElement!.textContent).toContain('app.ts');
+    expect(screen.queryAllByRole('link', { name: 'Open in Files' })).toHaveLength(links);
+    expect(document.querySelectorAll('a[href*="/files?"]')).toHaveLength(links * 2);
   });
   it('a list the host capped says how many more files changed: "And N more not listed"', () => {
     const snap = { ...snapOf([], [{ id: 'k', path: 'a.ts', verb: 'deleted' }]), editsMore: 7 } as ConvSnapshot;

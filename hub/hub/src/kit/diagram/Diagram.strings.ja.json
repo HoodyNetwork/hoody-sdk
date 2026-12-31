@@ -1,0 +1,14 @@
+{
+  "started": "開始",
+  "group.needs": "要対応",
+  "group.works": "処理中",
+  "group.done": "ひとまず完了",
+  "finished_other": "完了したタスク{{count}}件",
+  "below_other": "下にタスク{{count}}件",
+  "all": "すべて表示（{{count}}）",
+  "fewer": "表示を減らす",
+  "zoom": "{{pct}}%",
+  "zoomIn": "拡大",
+  "zoomOut": "縮小",
+  "fit": "全体を表示"
+}

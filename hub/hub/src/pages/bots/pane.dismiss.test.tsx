@@ -42,9 +42,11 @@ describe.each(['botAction', 'stopTurn'] as const)('the pane\'s pending banner (%
     await renderPage(page, { path: `/bots?sel=${encodeURIComponent(CHIEF)}` });
     await userEvent.click(await stopTracking());
     const shown = spy.rows;
-    spy.rows = [{ identity: { botKey: CHIEF }, hold: 'inc2#n1~o1' }];
     const { go } = await warning();
-    await userEvent.click(go);
+    // Held at the very moment of the press, before the pane has drawn it (once it has, the warning closes: the next case).
+    spy.rows = [{ identity: { botKey: CHIEF }, hold: 'inc2#n1~o1' }];
+    // One event alone: the moves and the focus of a whole click let the pane draw first.
+    await act(async () => { go.click(); });
     expect(spy.dismiss).not.toHaveBeenCalled();
     expect(spy.dismissShown).toHaveBeenCalledTimes(1);
     expect(spy.dismissShown).toHaveBeenCalledWith(shown);

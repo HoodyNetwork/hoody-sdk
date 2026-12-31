@@ -6,6 +6,9 @@ import type { SignInResult, Ticket } from '@core';
 import type { AgentIO, AttachBody, StreamHandlers } from './data';
 import type { Clock } from './engine';
 import type { WireImage } from './attach';
+import chats from './fake.chats.json';
+import inBrowsers from './fake.browsers.json';
+import names from './fake.names.json';
 import data from './fake.scripts.json';
 import { ON_HOODY_CAP } from './fork';
 import * as L from './logic';
@@ -20,7 +23,8 @@ interface Msg { role: 'user' | 'assistant'; blocks: Rec[] }
 export type Beat =
   | { k: 'text'; text: string }
   /** fail: is_error; output: what the tool answered; code: the result's error_code (hook_held, outcome_unknown). */
-  | { k: 'tool'; name: string; summary: string; input?: Rec; fail?: boolean; output?: string; code?: string }
+  /** ms: how long it ran (elapsed_ms; on the live result only, as the agent does it: the saved transcript has none). */
+  | { k: 'tool'; name: string; summary: string; input?: Rec; fail?: boolean; output?: string; code?: string; ms?: number }
   | { k: 'confirm'; tool: string; params: Rec; detail?: string; risk?: string; offerSession?: boolean; denied?: Beat[] }
   /** rich: a workflow's choices. They go out as `rich_options` with `options` null, and only a title among them is an answer. */
   | { k: 'question'; question: string; options: string[]; rich?: Rec[] }
@@ -112,6 +116,11 @@ export interface FakeOptions {
    *  'unconfirmed': 503 withdraw_unconfirmed and nothing changed. 'taken': already taken (nothing changed; delivered as usual).
    *  'ended': a stop superseded it first (quietly), so the answer is ended. 'writeFailed': 503 withdraw_write_failed, nothing changed. */
   withdraw?: 'missing' | 'lost' | 'unconfirmed' | 'taken' | 'ended' | 'writeFailed';
+  /** The record names its turns and says which it holds as saved, as the agent does today (absent: an older one). */
+  namesTurns?: boolean;
+  /** Messages sent into a running turn are saved as the agent saves them: together as one message, each under the agent's line that says
+   *  who sent it and when; the same text goes out as the turn's echo (absent: the bare words, each on its own, and no echo). */
+  saysWho?: boolean;
   /** POST /turns answers 409 turn_in_flight. */
   busy?: boolean;
   /** The session's approval policy is "always" (Strict): a turn asking ?policy=auto_approve is 409 approval_policy_active. */
@@ -165,12 +174,16 @@ export interface FakeOptions {
 }
 
 /** One scripted session. */
-interface Ses { turns: Turn[]; msgs: Msg[]; bounds: number[]; yolo: boolean; running: string | null; starting: string | null; gate: Gate | null; lanes: Gate[]; helpers: Gate[]; keys: Map<string, unknown>; script: number; queued: { id: string; text: string }[]; holding: string | null; dormant: boolean; fenced: Set<string>; expired: Set<string> }
+interface Ses { turns: Turn[]; msgs: Msg[]; bounds: number[]; yolo: boolean; running: string | null; starting: string | null; gate: Gate | null; lanes: Gate[]; helpers: Gate[]; keys: Map<string, unknown>; script: number; queued: { id: string; text: string }[]; holding: string | null; dormant: boolean; savedCard?: 'waiting' | 'not_decided'; fenced: Set<string>; expired: Set<string> }
 
 const DEFAULT_CAPS = ['turn_idempotency', 'session_state', 'gate_envelope', 'computer_binding', 'approval_policy', 'decline_gate_id', 'session_effort'];
 
 // The scripted agent's own words are record data (what an agent would say), kept out of the code as JSON.
-export const scripts = data as unknown as Record<ScriptName, Beat[]> & { markdownEdges: Beat[][]; seed: SeedSession[]; flow: Record<'ask' | 'said' | 'found' | 'command' | 'refused', string> & { choose: { question: string; rich: Rec[] } } };
+/** The agents in browsers (fake.browsers.json): a saved step keeps its whole command, which stands in its summary once. */
+// Marked pure, so a build without sample data leaves these chats out.
+const withCommands = /* @__PURE__ */ (() => (names.map((c) => ({ ...c, turns: c.turns.map((turn) => ({ ...turn, script: turn.script.map((b) => ('summary' in b && b.summary?.startsWith('$ ') ? { ...b, input: { command: b.summary.slice(2) } } : b)) })) }))))();
+const browserChats = /* @__PURE__ */ (() => (inBrowsers.map((c) => ({ ...c, turns: c.turns.map((turn) => ({ ...turn, script: turn.script.map((b) => ('summary' in b && b.summary ? { ...b, input: { command: b.summary.replace(/^\$ /u, '') } } : b)) })) }))))();
+export const scripts = /* @__PURE__ */ (() => ({ ...data, seed: [...data.seed, ...chats, ...withCommands, ...browserChats] } as unknown as Record<ScriptName, Beat[]> & { markdownEdges: Beat[][]; seed: SeedSession[]; flow: Record<'ask' | 'said' | 'found' | 'command' | 'refused', string> & { choose: { question: string; rich: Rec[] } } }))();
 
 export class FakeAgent implements AgentIO {
   private readonly o: FakeOptions;
@@ -184,6 +197,18 @@ export class FakeAgent implements AgentIO {
   private ss = new Map<string, Ses>();
   /** Whether this agent has the session (the fixture lease routes answer for the sessions a fake agent made, pages/ai/fixtures.ts). */
   knows(sid: string): boolean { return this.ss.has(sid); }
+  /** The chats begun here, with what their create asked for: the lists of the sample Hub name them (pages/ai/parts/fixtures.chats.ts). */
+  private made = new Map<string, { at: number; ask: string; body: L.CreateBody }>();
+  started() { return [...this.made].flatMap(([id, m]) => { const s = this.ss.get(id); return s ? [{ id, ...m, working: s.running !== null }] : []; }); }
+  /** Told at every event of a chat, for a list that shows what it does (core/fixture-seam.ts). */
+  onDoing?: () => void;
+  /** The chats in which something happened since they were seeded. */
+  private readonly touched = new Set<string>();
+  /** What a chat does now: its request waits, it works, or neither. Null while nothing happened in it. */
+  doing(sid: string): 'waiting' | 'running' | 'idle' | null {
+    const s = this.touched.has(sid) ? this.ss.get(sid) : undefined;
+    return !s ? null : this.leadGates(s).length > 0 || s.helpers.length > 0 ? 'waiting' : s.running !== null ? 'running' : 'idle';
+  }
   approvalsTaken(_sid: string): boolean { return this.o.approvalsTaken === true; }
   /** The pictures messages sent here carried, by session and the id the record gives each (the image route serves them). */
   private pics = new Map<string, { bytes: Uint8Array; media: string }>();
@@ -256,6 +281,7 @@ export class FakeAgent implements AgentIO {
 
   // ---- stream plumbing ----
   private emit(sid: string, turnId: string | undefined, type: string, data: Rec, gate?: Rec): void {
+    if (!this.seeding) { this.touched.add(sid); this.onDoing?.(); }
     const env: Env = { seq: ++this.seq, incarnation: this.inc, event: { type, data } };
     if (turnId) env.turn_id = turnId;
     if (gate) env.gate = gate;
@@ -317,7 +343,15 @@ export class FakeAgent implements AgentIO {
       if (s.queued.length && !this.o.holdQueued) {
         const q = s.queued.splice(0);
         flushText();
-        for (const c of q) { s.msgs.push({ role: 'user', blocks: [{ kind: 'text', text: c.text }] }); this.setCmd(s, c.id, { state: 'committed', how: 'next_step', turn_id: turnId }); }
+        for (const c of q) {
+          if (!this.o.saysWho) s.msgs.push({ role: 'user', blocks: [{ kind: 'text', text: c.text }] });
+          this.setCmd(s, c.id, { state: 'committed', how: 'next_step', turn_id: turnId });
+        }
+        if (this.o.saysWho) {
+          const text = q.map((c) => `[Message from the user while you were working, sent 2026-12-30T09:41:00Z — it may change or replace what you are doing]\n${c.text}`).join('\n\n');
+          s.msgs.push({ role: 'user', blocks: [{ kind: 'text', text }] });
+          this.emit(sid, tid, 'event.user_echo', { text, turn_id: turnId });
+        }
         this.emit(sid, tid, 'event.command_committed', { command_ids: q.map((c) => c.id), turn_id: turnId, how: 'next_step' });
         beats.unshift(...scripts.followUp);
       }
@@ -328,7 +362,7 @@ export class FakeAgent implements AgentIO {
       if (b.k === 'compact') { flushText(); this.emit(sid, tid, 'event.compaction_started', { summarized_turns: s.bounds.length, kept_turns: 1, auto: false }); return this.after(next); }
       if (b.k === 'compacted') { this.emit(sid, tid, 'event.compacted', { from_tokens: 0, to_tokens: 0, summarized_turns: s.bounds.length, kept_turns: 1, auto: false }); return this.after(next); }
       if (b.k === 'clear') {
-        segText = ''; s.msgs = []; s.bounds = [];
+        segText = ''; s.msgs = []; s.bounds = []; this.boundTurns.delete(sid);
         this.emit(sid, tid, 'event.clear', {});
         this.emit(sid, tid, 'event.todo_list_updated', { todos: [] });
         return this.after(next);
@@ -362,7 +396,7 @@ export class FakeAgent implements AgentIO {
           if (s.running !== turnId) return;
           const facts = { ...(b.output !== undefined ? { output: b.output } : {}), ...(b.code ? { error_code: b.code } : {}) };
           s.msgs.push({ role: 'user', blocks: [{ kind: 'tool_result', tool_id: id, ...(b.fail ? { is_error: true } : {}), ...facts }] });
-          this.emit(sid, tid, 'event.tool_result', { tool_id: id, is_error: b.fail === true, ...facts });
+          this.emit(sid, tid, 'event.tool_result', { tool_id: id, is_error: b.fail === true, ...facts, ...(b.ms !== undefined ? { elapsed_ms: b.ms } : {}) });
           this.after(next);
         });
         return;
@@ -412,7 +446,11 @@ export class FakeAgent implements AgentIO {
     s.running = null;
     s.gate = null;
     s.lanes = [];
-    if (s.msgs.length) s.bounds.push(s.msgs.length - 1);
+    if (s.msgs.length) {
+      s.bounds.push(s.msgs.length - 1);
+      const named = this.boundTurns.get(sid) ?? [];
+      this.boundTurns.set(sid, [...named.slice(0, s.bounds.length - 1), t]);
+    }
     this.emit(sid, tid ?? t.id, 'event.agent_done', { turns: s.bounds.length, outcome: state, ...(t.code ? { error_code: t.code } : {}) });
     // queued follow-ups start the next turn
     const go = () => {
@@ -425,6 +463,14 @@ export class FakeAgent implements AgentIO {
       this.emit(sid, undefined, 'event.command_committed', { command_ids: q.map((c) => c.id), turn_id: nt, how: 'new_turn' });
     };
     if (this.o.holdQueued) this.clock.set(go, this.o.queuedGapMs ?? this.o.pace ?? 0); else go();
+  }
+  /** The turn behind each boundary of a chat's record, by its session. */
+  private boundTurns = new Map<string, Turn[]>();
+  /** The names a newer agent gives its record: each boundary's turn, and the turns it proves saved (FakeOptions.namesTurns). */
+  private namesOf(sid: string, bounds: number): Rec {
+    const turns = this.boundTurns.get(sid) ?? [];
+    if (!this.o.namesTurns || turns.length !== bounds) return {};
+    return { history: { rev: 1, gen: 1 }, turn_boundary_ids: turns.map((x) => x.id), saved_turns: Object.fromEntries(turns.filter((x) => x.state === 'completed').map((x) => [x.id, 1])) };
   }
   private setCmd(s: { keys: Map<string, unknown> }, id: string, p: Rec): void {
     for (const [k, v] of s.keys) if (L.isObj(v) && v.command_id === id) s.keys.set(k, { ...v, ...p });
@@ -510,6 +556,11 @@ export class FakeAgent implements AgentIO {
   private planNow(member: 'claude' | 'antigravity'): FakePlan {
     return (this.o.plans && this.o.plans !== 'fail' ? this.o.plans[member] : undefined) ?? { signedIn: true, on: true };
   }
+  /** The realm's agents: the default one has no model of its own, so it runs on Hoody Free. */
+  agents(realm: string) {
+    this.rec('agents', realm);
+    return this.ok({ agents: [{ name: 'general', model: '', is_configured_default: true }] });
+  }
   planAgents(realm: string) {
     this.rec('planAgents', realm);
     if (this.o.plans === 'fail') return this.no(500, 'internal');
@@ -540,7 +591,16 @@ export class FakeAgent implements AgentIO {
       const mode = asserted?.mode === undefined || asserted.mode === '' ? 'default' : asserted.mode;
       if (mode !== cur) return this.no(409, 'approval_policy_unsatisfiable');
     }
-    this.ss.get(body.attach)!.dormant = false;
+    const s = this.session(body.attach);
+    s.dormant = false;
+    const g = s.savedCard === 'waiting' && s.gate;
+    delete s.savedCard;
+    if (g && g.kind === 'confirm') {
+      this.ring = this.ring.filter(x => x.sid !== body.attach || x.env.gate?.id !== g.id);
+      const ref = { id: 'gate-' + ++this.n, generation: g.generation + 1 };
+      s.gate = { ...g, ...ref, at: this.clock.now() };
+      this.emit(body.attach, g.turn, 'event.confirm_request', g.payload, { ...ref, type: g.kind });
+    }
     return this.ok({ session_id: body.attach, started: { realm_selector: body.realm, computer_id: '', owner_fingerprint: this.o.owner ?? 'fp-ada' } });
   }
   create(body: L.CreateBody | L.ForkBody, key: string, realm: string) {
@@ -579,6 +639,7 @@ export class FakeAgent implements AgentIO {
       this.createdByKey.set(key, sid);
       this.ss.set(sid, { turns: [], msgs: seed.msgs, bounds: seed.bounds, yolo: false, running: null, starting: null, gate: null, lanes: [], helpers: [], keys: new Map(), script: 0, queued: [], holding: null, dormant: false, fenced: new Set(), expired: new Set() });
       this.forkEcho.set(sid, echo);
+      if (!('fork' in body)) this.made.set(sid, { at: Date.now(), ask: '', body: body as L.CreateBody });
       this.noise();
     }
     if (this.o.createLost && !this.lost.create) { this.lost.create = true; return Promise.reject({ pending: true, kind: 'pending' }); }
@@ -595,6 +656,8 @@ export class FakeAgent implements AgentIO {
     const print = text + '\u0000' + JSON.stringify(attachments ?? []) + '\u0000' + (policy ?? '');
     let s;
     try { s = this.session(sid); } catch (e) { return Promise.reject(e); }
+    const made = this.made.get(sid);
+    if (made?.ask === '') made.ask = text;
     // The turn route serves a live session only: a dormant session answers 404 not_found
     // until it is attached.
     if (s.dormant) return this.no(404, 'not_found');
@@ -887,6 +950,10 @@ export class FakeAgent implements AgentIO {
     if (!gap) return this.ok(this.stateBody(sid, s, wm, inc));
     return new Promise((res) => this.clock.set(() => res(this.stateBody(sid, s, wm, inc)), gap));
   }
+  async cardStatus(sid: string, realm: string) {
+    this.rec('cardStatus', sid, realm);
+    return this.session(sid).savedCard;
+  }
   claudeCode(): Promise<boolean> { return Promise.resolve(this.o.claudeCode === true); }
   delegated(): Promise<boolean> { return Promise.resolve(this.o.claudeCode === true); }
   private stateBody(sid: string, s: Ses, wm: number, inc: string): Rec {
@@ -936,7 +1003,7 @@ export class FakeAgent implements AgentIO {
     this.rec('transcript', sid);
     let s;
     try { s = this.session(sid); } catch (e) { return Promise.reject(e); }
-    return this.ok({ session_id: sid, live: true, after_turn: 0, turns_total: s.bounds.length, turns_returned: s.bounds.length, turn_boundaries: s.bounds.slice(), messages: JSON.parse(JSON.stringify(s.msgs)) });
+    return this.ok({ session_id: sid, live: true, after_turn: 0, turns_total: s.bounds.length, turns_returned: s.bounds.length, turn_boundaries: s.bounds.slice(), ...this.namesOf(sid, s.bounds.length), messages: JSON.parse(JSON.stringify(s.msgs)) });
   }
   /** The parked gate a decision names (lead or helper), by its addressable id and generation. */
   private gateFor(s: { gate: Gate | null; lanes: Gate[]; helpers: Gate[] }, id: string, generation: number): Gate | null {
@@ -1124,7 +1191,11 @@ export class FakeAgent implements AgentIO {
     this.dropStreams();
   }
   /** Tests: the session goes dormant (no gateway session: /state live:false, no stream) or wakes again. */
-  setDormant(sid: string, on: boolean): void { const s = this.ss.get(sid); if (s) s.dormant = on; if (on) this.dropStreams(sid); }
+  setDormant(sid: string, on: boolean, card?: Ses['savedCard']): void {
+    const s = this.ss.get(sid);
+    if (s) { s.dormant = on; s.savedCard = card; }
+    if (on) this.dropStreams(sid);
+  }
   /** Tests: the gates parked on the agent now (the oracle). */
   parkedLead(sid: string, id: string) {
     const s = this.ss.get(sid);

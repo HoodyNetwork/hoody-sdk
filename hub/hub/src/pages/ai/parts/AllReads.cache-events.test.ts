@@ -3,11 +3,11 @@
 // updates the list inside another component's render (React: "Cannot update a component while rendering a different
 // component"; core's useComputersAll had the same and filters the same way). An answer or a removed entry wakes at once;
 // the other events are told once, after the caller has finished, never dropped.
-import { queryClient } from '@core';
+import { containersRoute, queryClient } from '@core';
 import { afterEach, describe, expect, it } from 'vitest';
 import { onListCacheChange } from './AllReads';
 
-const KEY = ['all-reads-cache-events', 'k'];
+const KEY = ['all-reads-cache-events', containersRoute.id];
 let off: (() => void) | null = null;
 afterEach(() => { off?.(); off = null; queryClient.removeQueries({ queryKey: KEY }); });
 const tick = () => new Promise<void>((r) => queueMicrotask(r));
@@ -32,6 +32,18 @@ describe('AllReads: the query-cache listener of the computer list', () => {
     expect(n).toBe(1);
     queryClient.removeQueries({ queryKey: KEY });
     expect(n).toBe(2);
+  });
+  it('a read of something else never wakes it', async () => {
+    const other = ['all-reads-cache-events', 'other'];
+    let n = 0;
+    off = onListCacheChange(() => { n++; });
+    queryClient.getQueryCache().build(queryClient, { queryKey: other });
+    queryClient.setQueryData(other, 1);
+    queryClient.removeQueries({ queryKey: other });
+    await tick();
+    expect(n).toBe(0);
+    queryClient.setQueryData(KEY, 1);
+    expect(n).toBeGreaterThan(0);
   });
   it('unsubscribed: a queued wake is not delivered', async () => {
     let n = 0;

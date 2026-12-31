@@ -10,15 +10,15 @@
  Vault                 │      Title                                  Section                             Changed ↓
                        │  ▾ atlas · 6  Open Notes ⇗
 On atlas ▾             │  ▌   W Weekly plan                          Work                           12 minutes ago    ⋯
- Programs              │      D Deploy checklist                     Work                              2 hours ago    ⋯
+ Programs & apps       │      D Deploy checklist                     Work                              2 hours ago    ⋯
  Schedules             │      R Reading list                         Personal                          7 hours ago    ⋯
- Scripts               │      M Meeting notes: storefront review     Work                                yesterday    ⋯
+ Scripts               │      M Meeting notes on the start page      Work                                yesterday    ⋯
  Logs                  │      T Trip ideas                           Personal                           4 days ago    ⋯
  Tunnels               │      B Backup schedule                      Projects                           9 days ago    ⋯
 ▌Notes                 │
  AI    Waiting for you │  ▾ borealis · 4  Open Notes ⇗
  VMs                   │      S Staging release notes                Work                           40 minutes ago    ⋯
-                       │      C Customer feedback                    Work                              5 hours ago    ⋯
+                       │      U User feedback                        Work                              5 hours ago    ⋯
                        │      L Launch timeline                      Projects                           3 days ago    ⋯
                        │      O Open questions                       Work                                             ⋯
                        │

@@ -13,7 +13,7 @@
      B Bac│ Now: name it with the date and time                      │ ago   ⋯█
  ▾ boreali│                                                          │        █
      S Sta│ ✗ This didn't go through                                 │ ago   ⋯█
-     C Cus│ You are not allowed to add notes on this computer.       │ ago   ⋯█
+     U Use│ You are not allowed to add notes on this computer.       │ ago   ⋯█
      L Lau│ Nothing was added. Ask its owner for access, or use      │ ago   ⋯█
      O Ope│ another computer.                                        │       ⋯█
    cedar T│                                                          │        █

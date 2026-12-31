@@ -10,7 +10,7 @@
  Vault                 │  ▌ Job 1                                      —                    /jobs/job-01            ⋯██
                        │    Background job number 1.                                                                 ██
 On atlas ▾             │    Job 2                                      ● Working            /jobs/job-02            ⋯██
- Programs              │    Background job number 2.                   Last run succeeded                            ██
+ Programs & apps       │    Background job number 2.                   Last run succeeded                            ██
  Schedules             │    Job 3                                      ● Working            /jobs/job-03            ⋯██
 ▌Scripts               │    Background job number 3.                   Last run succeeded                            ██
  Logs                  │    Job 4                                      ● Working            /jobs/job-04            ⋯██

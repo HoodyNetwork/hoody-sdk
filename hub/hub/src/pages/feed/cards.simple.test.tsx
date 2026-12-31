@@ -19,6 +19,7 @@ import { cardOf, feedOf, workOf } from './parse';
 import { OneCard } from './parts/OneCard';
 import { closer, cutOf, isSheet, whole, wordsInGap, written } from './parts/paper';
 import { routes } from './routes';
+import { item, message } from './sample/laid/fixtures';
 import { notice, priceList, signHoursFirst, signPricesFirst, slipHalfDone } from './sample/sheets/fixtures';
 import { pageHtml } from './sample/things/fixtures';
 import { forgetTried } from './tried';
@@ -83,7 +84,7 @@ async function open(state: string, isTaken = true) {
 describe('a sheet', () => {
   test('lies whole on its table, made smaller from outside, behind the same two walls', async () => {
     await open('cardLook');
-    await expect.poll(() => sheetAt(0), SOON).toContain('Old bicycles repaired');
+    await expect.poll(() => sheetAt(0), SOON).toContain('Shared task lists');
     const frame = now().querySelector('[data-real] iframe')!;
     expect(frame).toHaveAttribute('sandbox', '');
     expect(frame.getAttribute('srcdoc')).toMatch(/^<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none';/);
@@ -93,20 +94,44 @@ describe('a sheet', () => {
     expect([794 * scale, 1123 * scale, x, y].every((n, i) => n > 0 && n <= [390, 844, 390, 844][i]!)).toBe(true);
   }, 20_000);
 
-  test('any other page is a picture of itself in the window of a phone, on no table and in no frame', async () => {
+  test('a phone shows the desktop page scaled into a picture, without a table or a visible frame', async () => {
     const other = pageHtml({ top: 'demo', line: 'One command.', install: ['npm'], copy: false, price: '9 €', demo: 'dark', words: '', look: 0 });
     expect([isSheet(signHoursFirst), isSheet(notice), isSheet(other), isSheet('<p>data-sheet</p>')]).toEqual([true, true, false, false]);
     await open('outPage');
     const picture = (): HTMLImageElement | null => now().querySelector<HTMLImageElement>('[data-real] img[data-feed-page]');
     await expect.poll(() => decodeURIComponent(picture()?.getAttribute('src') ?? ''), SOON).toContain('One command.');
-    expect([now().querySelector('[data-table]'), now().querySelector('[data-real] iframe')]).toEqual([null, null]);
-    expect(picture()!.style.inlineSize).toBe('480px');
+    expect([now().querySelector('[data-table]'), now().querySelector('[data-real] iframe:not([data-feed-measure])')]).toEqual([null, null]);
+    expect(picture()!.style.inlineSize).toBe('960px');
   }, 20_000);
 });
 
 // ── 2. "Look at it" ──────────────────────────────────────────────────────────────
 
-test.each([['cardLook', 'Hours or prices first?'], ['cardFilled', 'Your notice is complete.']])('%s: "Look at it" and the picture itself open it large, and nothing says "Done"', async (state, name) => {
+test.each(['words', 'sheet'])('inspecting a version sends nothing until its answer is pressed via the %s', async (via) => {
+  const { sent } = await open('chief');
+  const question = 'Two first lines for it. Which one sounds like you?';
+  const answer = 'From your laptop to the web.';
+  const answersSent = () => sent.filter((x) => x.kind !== 'skip');
+  const row = await screen.findByRole('article', { name: question }, SOON);
+  await userEvent.click(within(row).getByText(question));
+  await expect.poll(title, SOON).toBe(question);
+  const picture = within(now()).getAllByRole('button', { name: 'Look at it' })[1]!;
+  expect(picture).toHaveAccessibleDescription(/From your laptop to the web/);
+  await userEvent.click(picture);
+  const sheet = await screen.findByRole('dialog', { name: question }, SOON);
+  const choose = within(sheet).getByRole('button', { name: answer });
+  expect(answersSent()).toEqual([]);
+  expect(now().querySelector('[data-picked]')).toBeNull();
+  if (via === 'sheet') await userEvent.click(choose);
+  else {
+    await userEvent.keyboard('{Escape}');
+    await expect.poll(() => screen.queryByRole('dialog'), SOON).toBeNull();
+    await userEvent.click(within(now()).getByRole('button', { name: /^From your laptop/ }));
+  }
+  await expect.poll(answersSent, SOON).toMatchObject([{ kind: 'choice', choice: 'b' }]);
+});
+
+test.each([['cardLook', 'Quick start or plans first?'], ['cardFilled', 'Your notice is complete.']])('%s: "Look at it" and the picture itself open it large, and nothing says "Done"', async (state, name) => {
   await open(state);
   await expect.poll(() => names()[0], SOON).toBe('Look at it');
   expect(now()).not.toHaveTextContent('Done');
@@ -126,19 +151,19 @@ test.each([['cardLook', 'Hours or prices first?'], ['cardFilled', 'Your notice i
 
 test('Look: an answer is marked at once and the next card comes; the changed sheet is a card of its own behind the one on the screen', async () => {
   const { sent } = await open('cards');
-  expect(title()).toBe('Hours or prices first?');
-  await press('Prices first');
-  expect(document.querySelector('[data-feed-stop="0"] [data-picked]')).toHaveTextContent('Prices first');
-  await expect.poll(title, SOON).toBe('How long is your guarantee?');
-  await expect.poll(() => document.querySelector('[data-feed-stop="2"]')?.getAttribute('aria-label'), { timeout: 20_000 }).toBe('Your prices come first now.');
+  expect(title()).toBe('Quick start or plans first?');
+  await press('Plans first');
+  expect(document.querySelector('[data-feed-stop="0"] [data-picked]')).toHaveTextContent('Plans first');
+  await expect.poll(title, SOON).toBe('How long will API v1 work?');
+  await expect.poll(() => document.querySelector('[data-feed-stop="2"]')?.getAttribute('aria-label'), { timeout: 20_000 }).toBe('Plans come first now.');
   // Nobody was moved for it.
-  expect(title()).toBe('How long is your guarantee?');
+  expect(title()).toBe('How long will API v1 work?');
   expect(sent).toMatchObject([{ kind: 'choice', choice: 'b' }]);
 }, 40_000);
 
 test('"Looks good" sends "good", and the next card comes', async () => {
   const { sent } = await open('cardChanged');
-  expect(names()).toEqual(['Look at it', 'Looks good', 'Hours first', 'In my words', 'Next']);
+  expect(names()).toEqual(['Look at it', 'Looks good', 'Quick start first', 'In my words', 'Next, leave it as it is']);
   await press('Looks good');
   await expect.poll(() => sent.map((x) => x.kind), SOON).toEqual(['good']);
   await expect.poll(() => now().hasAttribute('data-feed-end'), SOON).toBe(true);
@@ -146,10 +171,10 @@ test('"Looks good" sends "good", and the next card comes', async () => {
 
 test('the other answer goes out with the number of the result, its words, and which answer holds instead', async () => {
   const { sent } = await open('cardChanged');
-  await press('Hours first');
-  await expect.poll(() => sent, SOON).toMatchObject([{ kind: 'not_for_me', choice: '8', reason: 'Hours first', instead: 'a' }]);
+  await press('Quick start first');
+  await expect.poll(() => sent, SOON).toMatchObject([{ kind: 'not_for_me', choice: '8', reason: 'Quick start first', instead: 'a' }]);
   // It is a button of the card, not somebody's own words: it stays, marked.
-  expect(document.querySelector('[data-feed-stop="0"] [data-picked]')).toHaveTextContent('Hours first');
+  expect(document.querySelector('[data-feed-stop="0"] [data-picked]')).toHaveTextContent('Quick start first');
 }, 20_000);
 
 test('in the large view as well: "Looks good", and the other answer or "Change it"', async () => {
@@ -157,8 +182,8 @@ test('in the large view as well: "Looks good", and the other answer or "Change i
   await press('Look at it');
   const sheet = await screen.findByRole('dialog');
   expect(within(sheet).getByRole('button', { name: 'Looks good' })).toBeVisible();
-  await userEvent.click(within(sheet).getByRole('button', { name: 'Hours first' }));
-  await expect.poll(() => sent, SOON).toMatchObject([{ kind: 'not_for_me', choice: '8', reason: 'Hours first', instead: 'a' }]);
+  await userEvent.click(within(sheet).getByRole('button', { name: 'Quick start first' }));
+  await expect.poll(() => sent, SOON).toMatchObject([{ kind: 'not_for_me', choice: '8', reason: 'Quick start first', instead: 'a' }]);
 }, 20_000);
 
 test('"Change it" in the large view opens the field on the card, and sends nothing', async () => {
@@ -172,7 +197,7 @@ test('"Change it" in the large view opens the field on the card, and sends nothi
 
 test('"Change it": nothing goes out before the words do, and closed words are there again', async () => {
   const { sent } = await open('cardFilled');
-  expect(names()).toEqual(['Look at it', 'Looks good', 'Change it', 'In my words', 'Next']);
+  expect(names()).toEqual(['Look at it', 'Looks good', 'Change it', 'In my words', 'Next, leave it as it is']);
   await press('Change it');
   await userEvent.type(within(now()).getByRole('textbox', { name: 'What should be different?' }), 'Larger prices');
   await press('Cancel');
@@ -184,13 +209,34 @@ test('"Change it": nothing goes out before the words do, and closed words are th
   expect(sent[0]).not.toHaveProperty('instead');
 }, 20_000);
 
+test('a cut explanation beyond the tip limit can be read in full and folded again', async () => {
+  const body = 'Three people asked for one in December. '.repeat(6).trim();
+  const card = cardOf({ id: 'c9', kind: 'question', state: 'waiting', title: 'Start with a landing page?', body, can: ['skip'] })!;
+  vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(function (this: HTMLElement) {
+    return this.hasAttribute('data-feed-reason') ? size.h + 50 : size.h;
+  });
+  const nothing = (): void => undefined;
+  render(<QueryClientProvider client={new QueryClient()}>
+    <OneCard card={card} bot="Chief" noMark={false} given={undefined} gone={false} isBack={false} about="" made={undefined}
+      off={false} isNear isHere opened={0} onStay={nothing} onPress={() => false} onNext={nothing} onIgnore={nothing} onLook={nothing} onChat={undefined} />
+  </QueryClientProvider>);
+  const more = screen.getByRole('button', { name: 'Show all' });
+  const reason = document.getElementById(more.getAttribute('aria-controls')!)!;
+  expect(more).toHaveAttribute('aria-expanded', 'false');
+  await userEvent.click(more);
+  expect(reason).toHaveAttribute('data-expanded');
+  expect(reason.textContent).toBe(body);
+  await userEvent.click(more);
+  expect(reason).not.toHaveAttribute('data-expanded');
+});
+
 test('the words stay with their result, and are cleared only when they were taken', async () => {
   const outcome = (point: number, name: string): Body => ({ point, state: 'done', question: '', value: '', title: name, text: '', needs: '', link: '', link_answers: '', reply: 0, files: [], files_more: 0 });
   const card = cardOf({ id: 'c9', feed: 'f', bot: 'chief', kind: 'outcome', from: 'bot', state: 'waiting', title: 'One', can: ['good', 'not_for_me', 'skip'], choices: [], outcomes: [outcome(1, 'One'), outcome(2, 'Two')] })!;
   const post = vi.fn(() => false);
   const nothing = (): void => undefined;
   const client = new QueryClient();
-  const at = (isTaken: boolean) => <QueryClientProvider client={client}><OneCard card={card} bot="Chief" noMark={false} given={undefined} gone={false} isBack={false} about="" made={undefined} off={false} isNear isHere isNarrow={false} opened={0} onStay={nothing} onPress={isTaken ? () => true : post} onNext={nothing} onIgnore={nothing} onLook={nothing} onChat={undefined} /></QueryClientProvider>;
+  const at = (isTaken: boolean) => <QueryClientProvider client={client}><OneCard card={card} bot="Chief" noMark={false} given={undefined} gone={false} isBack={false} about="" made={undefined} off={false} isNear isHere opened={0} onStay={nothing} onPress={isTaken ? () => true : post} onNext={nothing} onIgnore={nothing} onLook={nothing} onChat={undefined} /></QueryClientProvider>;
   const { rerender } = render(at(false));
   const click = (name: string): Promise<void> => userEvent.click(screen.getByRole('button', { name }));
   await click('Change it');
@@ -222,7 +268,7 @@ test('Fill: the answer stands in the gap of the same card at once, before anybod
   await open('cardFill', false);
   const gaps = (): (string | undefined)[] => framesAt(0).map((x) => gapIn(x.getAttribute('srcdoc')!)?.textContent);
   // The sheet with each answer is loaded behind the open one, once that has come to rest.
-  await expect.poll(gaps, SOON).toEqual(['?', '30 days', '3 months', 'No guarantee']);
+  await expect.poll(gaps, SOON).toEqual(['?', '30 days', '3 months', 'Until May 31']);
   const [first, , months] = framesAt(0);
   expect(gapIn(sheetAt(0))).toHaveTextContent('?');
   await press('3 months');
@@ -235,26 +281,26 @@ test('Fill: the answer stands in the gap of the same card at once, before anybod
 test('Fill: then the finished thing comes as the next card', async () => {
   await open('cards');
   await press('Later');
-  await press('No guarantee');
+  await press('Until May 31');
   await expect.poll(title, SOON).toBe('Your notice is complete.');
-  expect(now()).toHaveTextContent('After your answer “No guarantee”');
-  await expect.poll(() => gapIn(sheetAt(2))?.textContent, SOON).toBe('No guarantee');
+  expect(now()).toHaveTextContent('After your answer “Until May 31”');
+  await expect.poll(() => gapIn(sheetAt(2))?.textContent, SOON).toBe('Until May 31');
 }, 20_000);
 
 test('Undo brings the question mark back', async () => {
   await open('cardFill');
   await press('3 months');
   await userEvent.click(await screen.findByRole('button', { name: 'Undo: 3 months' }));
-  await expect.poll(title, SOON).toBe('How long is your guarantee?');
+  await expect.poll(title, SOON).toBe('How long will API v1 work?');
   await expect.poll(() => gapIn(sheetAt(0))?.textContent, SOON).toBe('?');
 }, 20_000);
 
 test('a long answer of one’s own leaves the question mark, and stands below', async () => {
   await open('cardFillLong');
-  expect(within(now()).getByRole('textbox', { name: 'In your words' })).toHaveValue('Six months on parts, one month on labour');
+  expect(within(now()).getByRole('textbox', { name: 'In your words' })).toHaveValue('For 90 days after the release of API v2.');
   await press('Send these words');
   const card = document.querySelector('[data-feed-stop="0"]')!;
-  expect(card.querySelector('[data-picked]')).toHaveTextContent('Six months on parts, one month on labour');
+  expect(card.querySelector('[data-picked]')).toHaveTextContent('For 90 days after the release of API v2.');
   expect(gapIn(sheetAt(0))).toHaveTextContent('?');
 }, 20_000);
 
@@ -268,7 +314,7 @@ describe('the gap', () => {
     const mark = gapIn(written(notice, { answer: '<b>1</b>&amp;' }))!;
     expect([mark.textContent, mark.children.length]).toEqual(['<b>1</b>&amp;', 0]);
   });
-  test.each([['1 y', 1], ['3 months', 4.2 / 8], ['No guarantee', 4.2 / 12]])('%s: on one line, as large as fits', (answer, zoom) => {
+  test.each([['1 y', 1], ['3 months', 4.2 / 8], ['Until May 31', 4.2 / 12]])('%s: on one line, as large as fits', (answer, zoom) => {
     const style = gapIn(written(notice, { answer }))!.getAttribute('style')!;
     expect(style).toContain('white-space:nowrap');
     expect(Number(/zoom:([\d.]+)/.exec(style)![1])).toBeCloseTo(zoom, 5);
@@ -297,7 +343,7 @@ describe('the sheet comes closer to its gap', () => {
     // Gone past and come back to.
     await press('Later');
     await userEvent.keyboard('{ArrowUp}');
-    await expect.poll(title, SOON).toBe('How long is your guarantee?');
+    await expect.poll(title, SOON).toBe('How long will API v1 work?');
     expect(lies()).toBe(matrix(closer(size, 0.827)));
   }, 20_000);
   test('with reduced motion it is closer at once', async () => {
@@ -338,7 +384,7 @@ describe('how a sheet and its card look', () => {
     await open(state);
     const filled = [...now().querySelectorAll('[data-variant="primary"]')].map((x) => x.textContent);
     expect(filled).toEqual(['Looks good']);
-    expect(within(now()).getByRole('button', { name: 'Next' })).not.toHaveAttribute('data-variant', 'primary');
+    expect(within(now()).getByRole('button', { name: 'Next, leave it as it is' })).not.toHaveAttribute('data-variant', 'primary');
   });
   test('a question has no answer that is filled', async () => {
     await open('cardLook');
@@ -350,6 +396,13 @@ describe('how a sheet and its card look', () => {
     render(<Icon name="maximize" />);
     expect(look.firstElementChild?.innerHTML).toBe([...document.querySelectorAll('svg')].at(-1)!.innerHTML);
     expect(look).toHaveTextContent(/^Look at it$/);
+  });
+  test('In my words keeps its pen on a narrow phone', async () => {
+    size = { w: 360, h: 780 };
+    await open('cardLook');
+    const own = within(now()).getByRole('button', { name: 'In my words' });
+    render(<Icon name="pen" />);
+    expect(own.querySelector('svg')?.innerHTML).toBe([...document.querySelectorAll('svg')].at(-1)!.innerHTML);
   });
   test('on a low phone the table of a whole sheet is at least 150 high, and 200 while nothing waits', async () => {
     const low = /@container feedcards \(\(400px <= height < 560px\) and \(width < 760px\)\) \{([\s\S]*?)\n\}/.exec(css)?.[1] ?? '';
@@ -378,15 +431,19 @@ describe('how a sheet and its card look', () => {
     expect([0.05, 0.5, 0.95].map((gap) => cutOf(frame, closer(frame, gap)))).toEqual(['below', 'above below', 'above']);
     expect(cutOf(frame, whole(frame))).toBe('');
   });
-  test('every sheet of the sample has the colours, the headline letters and the bicycle of the notice', () => {
-    const bike = (html: string): string => new DOMParser().parseFromString(html, 'text/html').querySelector('svg.art')!.innerHTML.replace(/\s+/g, ' ');
-    const colours = (html: string): string[] => [...new Set(html.match(/#[0-9a-f]{3,8}\b/gi))].sort();
+  test('the sheets of the sample share paper, ink and headline letters; each has a colour and a drawing of its own, the two start pages the same', () => {
+    const drawing = (html: string): string => new DOMParser().parseFromString(html, 'text/html').querySelector('svg.art')!.innerHTML.replace(/\s+/g, ' ');
+    const colours = (html: string): string[] => [...new Set(html.toLowerCase().match(/#[0-9a-f]{3,8}\b/g))].sort();
     const headline = (html: string): string => ['text-transform', 'letter-spacing', 'font-weight', 'line-height'].map((k) => new RegExp(`h1 \\{[^}]*${k}: ?([^;]+);`).exec(html)?.[1]?.replace(/^0\./, '.')).join();
-    for (const html of [signHoursFirst, signPricesFirst, priceList, slipHalfDone]) {
-      expect(colours(html).filter((c) => !colours(notice).includes(c))).toEqual([]);
-      expect(bike(html)).toBe(bike(notice));
-      expect(headline(html)).toBe(headline(notice));
-    }
+    const sheets = [signHoursFirst, priceList, notice, slipHalfDone];
+    const shared = colours(notice).filter((c) => sheets.every((html) => colours(html).includes(c)));
+    expect(shared).toEqual(['#132039', '#ffcf51', '#fffaf0']);
+    // The one colour no other sheet has.
+    const own = sheets.map((html) => colours(html).filter((c) => sheets.every((x) => x === html || !colours(x).includes(c))));
+    expect(own.map((x) => x.length)).toEqual([1, 1, 1, 1]);
+    expect(new Set(sheets.map(drawing)).size).toBe(4);
+    expect([colours(signPricesFirst), drawing(signPricesFirst)]).toEqual([colours(signHoursFirst), drawing(signHoursFirst)]);
+    for (const html of [...sheets, signPricesFirst]) expect(headline(html)).toBe(headline(notice));
   });
 });
 
@@ -404,8 +461,8 @@ const cardComes = (state: string): void => {
 describe('while no card waits', () => {
   test('the thing so far stands there, with pale lines and one button: no "Next", no "Ignore"', async () => {
     await open('cardWaitsFirst');
-    expect(title()).toBe('Your flyer so far.');
-    expect(line()).toBe('Chief is making a flyer for your customers.');
+    expect(title()).toBe('Your summary so far.');
+    expect(line()).toBe('Chief is making a summary of my-app 2.');
     expect(now()).toHaveTextContent('Something you want different? Say it now.');
     expect(names()).toEqual(['In my words']);
     expect(now()).not.toHaveTextContent('Ready so far');
@@ -419,20 +476,44 @@ describe('while no card waits', () => {
     const [one, two, three] = laidIn('cardWaits').ready!;
     Object.assign(laidIn('cardWaits'), { ready: [three, one, two, { ...one, name: 'Old sign', card: 'c40' }, { ...two, name: 'Old list', card: 'c41' }] });
     news('cardWaits');
-    await expect.poll(() => within(now().querySelector<HTMLElement>('[data-feed-ready]')!).getAllByRole('button').map((x) => x.textContent), SOON).toEqual(['Notice', 'Bakery sign', 'Price list', 'Old sign'].slice(0, many));
+    await expect.poll(() => within(now().querySelector<HTMLElement>('[data-feed-ready]')!).getAllByRole('button').map((x) => x.textContent), SOON).toEqual(['Notice', 'Start page', 'Plans', 'Old sign'].slice(0, many));
   }, 20_000);
 
   test('a small sheet opens it large, and only to look at', async () => {
     await open('cardWaits');
-    await userEvent.click(await within(now()).findByRole('button', { name: 'Price list' }));
-    const sheet = await screen.findByRole('dialog', { name: 'Price list' });
-    await expect.poll(() => sheet.querySelector('[data-sheet] iframe')?.getAttribute('srcdoc') ?? '', SOON).toContain('Repair prices');
+    await userEvent.click(await within(now()).findByRole('button', { name: 'Plans' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Plans' });
+    await expect.poll(() => sheet.querySelector('[data-sheet] iframe')?.getAttribute('srcdoc') ?? '', SOON).toContain('Monthly prices');
     expect(within(sheet).queryByRole('button', { name: 'Looks good' })).toBeNull();
   }, 20_000);
 
+  describe('another Bot is the first of the Feed than the one that works for it', () => {
+    const another = (): void => { (feedIn('cardWaits').wire.bots as string[]).unshift('release-notes'); };
+    /** The page has read the list of Feeds with the other Bot in front: that comes a moment after the cards. */
+    const listIsRead = ({ queryClient }: Awaited<ReturnType<typeof open>>) => expect.poll(() => JSON.stringify(queryClient.getQueriesData({})), SOON).toContain('"bots":["release-notes"');
+    test('a small sheet names the one that works', async () => {
+      const r = await open('cardWaits');
+      another();
+      news('cardWaits');
+      await userEvent.click(await within(now()).findByRole('button', { name: 'Plans' }));
+      const sheet = await screen.findByRole('dialog', { name: 'Plans' });
+      await listIsRead(r);
+      expect(sheet).toHaveTextContent('Made by Chief');
+    }, 20_000);
+    test('behind the last card, too', async () => {
+      const r = await open('cardWaits');
+      another();
+      const work = { state: 'idle', bot: 'chief', sends_at: null, trouble: '', waiting: [], on_the_way: 1, sent: [message('working', [item(7, 'working', 'Which paper?', 'White')])] };
+      engineOf('cardWaits')!.lay(feedIn('cardWaits'), { ready: [], isStill: true, over: { work, working: [], no_card: null } });
+      await expect.poll(() => now().textContent, SOON).toContain('still has something of yours.');
+      await listIsRead(r);
+      expect(now()).toHaveTextContent('Chief still has something of yours.');
+    }, 20_000);
+  });
+
   test('nothing to show yet, and something ready: the words and the small sheets, and no empty frame', async () => {
     await open('cardWaitsNoSheet');
-    expect(title()).toBe('Your flyer so far.');
+    expect(title()).toBe('Your summary so far.');
     await within(now()).findByRole('button', { name: 'Notice' });
     expect(now().querySelectorAll('[data-real]:not([data-tile])')).toHaveLength(0);
   }, 20_000);
@@ -458,7 +539,7 @@ describe('while no card waits', () => {
     await userEvent.type(within(now()).getByRole('textbox', { name: 'What should be different?' }), 'In blue');
     cardComes('cardWaits');
     await wait(1500);
-    expect(title()).toBe('Your flyer so far.');
+    expect(title()).toBe('Your summary so far.');
     expect(within(now()).getByRole('textbox')).toHaveValue('In blue');
     await press('Send these words');
     await expect.poll(title, SOON).toBe('Which paper?');
@@ -475,7 +556,7 @@ describe('while no card waits', () => {
     expect(names()).toContain('In my words');
     // The field is gone, and the keyboard is still on the card.
     expect(document.activeElement).toBe(now());
-    await expect.poll(line, SOON).toBe('Chief is making a flyer for your customers.');
+    await expect.poll(line, SOON).toBe('Chief is making a summary of my-app 2.');
   }, 20_000);
 
   test('words that did not go out stay in their field', async () => {
@@ -498,7 +579,7 @@ describe('while no card waits', () => {
     news('cardWaits');
     await expect.poll(line, SOON).toBe(says);
     // The card stays with what the words are about.
-    expect(title()).toBe('Your flyer so far.');
+    expect(title()).toBe('Your summary so far.');
     await userEvent.type(within(now()).getByRole('textbox'), ' blue{Enter}');
     await expect.poll(() => told, SOON).toEqual([{ point: 7, text: 'In blue' }]);
   }, 20_000);
@@ -513,15 +594,15 @@ describe('while no card waits', () => {
     const asked: string[] = [];
     for (let i = 0; i < 6; i++) {
       const was = title();
-      await expect.poll(() => title() !== was || title() === 'Your flyer so far.' || within(now()).queryByRole('button', { name: 'Ignore' }) !== null, SOON).toBe(true);
-      if (title() === 'Your flyer so far.') break;
+      await expect.poll(() => title() !== was || title() === 'Your summary so far.' || within(now()).queryByRole('button', { name: 'Ignore' }) !== null, SOON).toBe(true);
+      if (title() === 'Your summary so far.') break;
       if (within(now()).queryByRole('button', { name: 'Ignore' }) === null) continue;
       asked.push(title());
       await press('Ignore');
     }
-    expect(asked).toEqual(['Which night should the backup run?', 'Send this reply to the customer?', 'Hours or prices first?']);
-    await expect.poll(title, SOON).toBe('Your flyer so far.');
-    await expect.poll(title, { timeout: 20_000 }).toBe('Your flyer is ready.');
+    expect(asked).toEqual(['Which night should the backup run?', 'Send this reply?', 'Quick start or plans first?']);
+    await expect.poll(title, SOON).toBe('Your summary so far.');
+    await expect.poll(title, { timeout: 20_000 }).toBe('Your summary is ready.');
     await expect.poll(line, SOON).not.toContain('is making');
   }, 60_000);
 });
@@ -545,7 +626,7 @@ describe('a sheet that is only named', () => {
     ] });
     await expect.poll(() => document.querySelector('[data-now] [data-feed-card], [data-now] [data-feed-waiting]') !== null, SOON).toBe(true);
   };
-  const page2 = (words: string, more: Body = {}): Body => ({ path: 'x.html', kind: 'page', encoding: 'utf-8', content: signHoursFirst.replace('Old bicycles repaired', words), same: true, ...more });
+  const page2 = (words: string, more: Body = {}): Body => ({ path: 'x.html', kind: 'page', encoding: 'utf-8', content: signHoursFirst.replace('Shared task lists', words), same: true, ...more });
   /** The question on the screen names another sheet from now on. */
   const names2 = (show: Body | null): void => {
     const card = feedIn('cardLook').cards[0]! as unknown as Body;
@@ -567,7 +648,7 @@ describe('a sheet that is only named', () => {
 
   test('a question reads it by its number, once, and shows it as if it had come along', async () => {
     await shown('cardLook');
-    await expect.poll(() => sheetAt(0), SOON).toContain('Old bicycles repaired');
+    await expect.poll(() => sheetAt(0), SOON).toContain('Shared task lists');
     news('cardLook');
     await wait(1200);
     expect(reads.filter((x) => x === '0/0')).toEqual(['0/0']);
@@ -575,11 +656,11 @@ describe('a sheet that is only named', () => {
 
   test('another sum: it is read again, and the one from before stays until then', async () => {
     await shown('cardLook');
-    await expect.poll(() => sheetAt(0), SOON).toContain('Old bicycles repaired');
-    files.set('0/0', page2('New bicycles sold'));
+    await expect.poll(() => sheetAt(0), SOON).toContain('Shared task lists');
+    files.set('0/0', page2('Personal task lists'));
     const seen = new Set<string>();
     names2({ kind: 'page', sum: 'sum_sign_2', point: 0, n: 0 });
-    await expect.poll(() => { seen.add(sheetAt(0)); return sheetAt(0); }, SOON).toContain('New bicycles sold');
+    await expect.poll(() => { seen.add(sheetAt(0)); return sheetAt(0); }, SOON).toContain('Personal task lists');
     expect(seen.has('')).toBe(false);
     expect(reads.filter((x) => x === '0/0')).toHaveLength(2);
   }, 20_000);
@@ -596,7 +677,7 @@ describe('a sheet that is only named', () => {
     await shown('cardLook');
     await expect.poll(() => reads.includes('0/0'), SOON).toBe(true);
     await expect.poll(() => now().querySelector('[data-real]'), SOON).toBeNull();
-    expect(names()).toContain('Prices first');
+    expect(names()).toContain('Plans first');
   }, 20_000);
 
   test('a picture is one too: named by its number, or with the drawing itself', async () => {
@@ -640,7 +721,7 @@ describe('a sheet that is only named', () => {
     await shown('cardWaits');
     await expect.poll(() => reads.includes('making/7'), SOON).toBe(true);
     await expect.poll(() => now().querySelectorAll('[data-real]:not([data-tile])').length, SOON).toBe(0);
-    expect(title()).toBe('Your flyer so far.');
+    expect(title()).toBe('Your summary so far.');
   }, 20_000);
 });
 

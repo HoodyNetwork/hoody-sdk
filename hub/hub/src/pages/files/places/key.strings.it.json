@@ -1,0 +1,23 @@
+{
+  "row": "Chiave",
+  "row.token": "Accesso",
+  "menu": "Cambia chiave…",
+  "menu.password": "Cambia password…",
+  "menu.token": "Accedi di nuovo…",
+  "menu.done": "{{name}}: i nuovi dati di accesso sono salvati.",
+  "help": "Quando la password o la chiave del servizio è cambiata.",
+  "help.token": "Quando il servizio ti chiede di accedere di nuovo.",
+  "go": "Cambia…",
+  "blocked": "Si può cambiare quando la sua cartella è chiusa: prima smetti di mostrarla, poi aprila di nuovo.",
+  "title": "Nuova chiave per {{name}}",
+  "row.password": "Password",
+  "title.password": "Nuova password per {{name}}",
+  "title.token": "Nuovo accesso per {{name}}",
+  "safe": "Quella vecchia resta finché il servizio non accetta quella nuova.",
+  "save": "Salva",
+  "saving": "Verifica in corso…",
+  "done": "Salvato",
+  "unsure": "{{service}} non ha accettato questi dati o non ha risposto. Controllali e salva di nuovo. Salvare due volte non causa problemi.",
+  "held": "Una nuova chiave per {{name}} è stata inviata, ma non è arrivata alcuna risposta. Potrebbe essere stata salvata.",
+  "held.dismiss": "Poi puoi inviare di nuovo la chiave. Se è già salvata, non causa problemi."
+}

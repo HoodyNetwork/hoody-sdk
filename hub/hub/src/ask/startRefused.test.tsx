@@ -1,9 +1,10 @@
 // A stopped computer in Ask: where its server ended (the row says stopped and server_expired) nothing can start it, so no Start is
 // offered and none is sent; where a Start was refused, the dock says that it could not start, and Start stays to press again.
+import { QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { bootFixtureCore, chooseComputer, fixtureWorld } from '@core';
+import { bootFixtureCore, chooseComputer, fixtureWorld, queryClient } from '@core';
 import { resetApproversForTests } from '@kit/agent/approver-live';
 import { ShellDataProvider, type ShellComputer, type ShellData } from '../shell/context';
 import { AskPanel } from './AskPanel';
@@ -121,7 +122,7 @@ describe('the dock', () => {
     act(() => { chooseComputer(atlas); });
     const router = createRouter({ routeTree: createRootRoute({ component: AskPanel }), history: createMemoryHistory({ initialEntries: ['/home'] }) });
     await act(async () => {
-      render(<ShellDataProvider value={shell}><main id="hub-main"><RouterProvider router={router} /></main></ShellDataProvider>);
+      render(<ShellDataProvider value={shell}><QueryClientProvider client={queryClient}><main id="hub-main"><RouterProvider router={router} /></main></QueryClientProvider></ShellDataProvider>);
       await router.load();
     });
     const eng = allEngines().find((e) => e.slot.computer === atlas.id)!;

@@ -1,0 +1,10 @@
+{
+  "new": "Nouveau bureau",
+  "making": "Création du bureau {{n}} sur {{name}}…",
+  "nothing": "Rien d’ouvert",
+  "first": "Ouvrir le bureau {{n}} avec",
+  "get": "Non installé. Pour l’installer, exécutez dans un terminal : {{command}}",
+  "viewers_one": "{{count}} spectateur",
+  "viewers_many": "{{count}} spectateurs",
+  "viewers_other": "{{count}} spectateurs"
+}

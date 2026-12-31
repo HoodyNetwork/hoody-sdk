@@ -10,7 +10,7 @@
  Vault                 │  3 Make your first Bot  The last step                                                        █
                        │                                                                                              █
 On this computer       │  ── Your request is under review ────────────────────────────────────────────────────────────█
- Programs              │  The Hoody team is reviewing your request for a free server. You’ll see                      █
+ Programs & apps       │  The Hoody team is reviewing your request for a free server. You’ll see                      █
  Schedules             │  the decision here.                                                                          █
  Scripts               │                                                                                              █
  Logs                  │  To add details for the review, write to us from Support.                                    █

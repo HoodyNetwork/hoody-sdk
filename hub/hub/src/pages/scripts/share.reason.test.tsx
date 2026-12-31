@@ -1,6 +1,6 @@
 // A disabled Make a link always shows why, one line below it, with a way out where one
 // exists. One answer (parts/share.ts shareWhy) feeds the button, the dialog's send and each link's switch and remove.
-import { fireEvent, render, screen, userEvent } from '@app/testing';
+import { fireEvent, render, screen, userEvent, waitFor } from '@app/testing';
 import { SourceError } from '@core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { shareWhy, shareWhyKey } from './parts/share';
@@ -15,6 +15,7 @@ vi.mock('./parts/ops', async (orig) => {
   return { ...real, useChange: (...a: Parameters<typeof real.useChange>) => ({ ...real.useChange(...a), ...(lock.on ? { locked: true } : {}) }) };
 });
 const idle = () => ({ mutateAsync: async () => ({ data: null }), isPending: false, pending: false, held: () => [], readBack: async () => false, dismissHeld: () => undefined, holdOf: async () => undefined });
+vi.mock('../computers/linkWho', () => ({ useLinkWho: () => 'who' }));
 vi.mock('./data', () => ({
   useUsage: () => ({ data: undefined, isPending: true, isError: false, refetch: async () => undefined }),
   useFailures: () => ({ data: undefined, isPending: true, isError: false, refetch: async () => undefined }),
@@ -146,7 +147,8 @@ describe('the Overview shows why Make a link is off', () => {
     fireEvent.click(screen.getByRole('button', { name: S['share.check'] }));
     expect(onChanged).toHaveBeenCalledTimes(1);
     await userEvent.click(screen.getByRole('button', { name: KS['err.details'] }));
-    expect(document.body.textContent).toContain('ownership_unknown');
+    // The Details window is loaded when it is first opened.
+    await waitFor(() => expect(document.body.textContent).toContain('ownership_unknown'), { timeout: 10000 });
   });
 
   it('no reason line speaks of an owner: each says what is checked', () => {

@@ -19,7 +19,7 @@
 //     current unless the computer is the current one already; one that runs at the proof and that the person has made the
 //     current computer since is said to be that. A computer in any other state gets no toast: its card says how it stands.
 //   - A mark is used once (taken by afterProof) and is kept only in memory, per account, project and name.
-import { capture, chooseComputer, computerChoiceRev, computersPage, computersPageOf, computerStanding, noComputerChosen, pickComputer, queryClient, whenRuns, type ComputerRow } from '@core';
+import { capture, chooseComputer, computerChoiceRev, computersPage, computersPageOf, computerStanding, noComputerChosen, pickComputer, queryClient, whenRuns, type ComputerRow, type Ctx } from '@core';
 import { showToast } from '@kit';
 
 export interface PressMark {
@@ -34,7 +34,7 @@ export interface PressMark {
 
 export interface Made { readonly project: string; readonly name: string }
 
-type T = (k: 'said.current' | 'first.making' | 'first.ready' | 'menu.makeCurrent', v?: Record<string, string>) => string;
+type T = (k: 'said.current' | 'first.making' | 'first.ready' | 'menu.makeCurrent.short' | 'computer.thisStart', v?: Record<string, string>) => string;
 
 const marks = new Map<string, PressMark>();
 const keyOf = (account: string | null, m: Made) => `${account ?? ''}\u0000${m.project}\u0000${m.name}`;
@@ -91,23 +91,35 @@ export async function afterProof(made: Made, t: T): Promise<ProofResult> {
   const standing = computerStanding(row);
   if (standing === 'starting') {
     showToast({ title: t('first.making', { name: row.name }), tone: 'info' });
-    whenRuns<ComputerRow & { name?: unknown }>(now.account, row.id, (r) => sayReady({ ...r, name: typeof r.name === 'string' && r.name ? r.name : row.name }, t));
+    whenRuns<ComputerRow & { name?: unknown }>(now.account, row.id, (r, from) => sayReady({ ...r, name: typeof r.name === 'string' && r.name ? r.name : row.name }, t, from));
   } else if (standing === 'running') {
     if (result === 'current') showToast({ title: t('said.current', { name: row.name }), tone: 'ok' });
-    else sayReady(row, t);
+    else sayReady(row, t, now);
   }
   return result;
 }
 
+/** A copy is proved: the same words as for a new computer, and only in the account it was sent from (`from`, noted before
+ *  the wait). The list may not show the copy yet, or its read failed: it was taken on, so it is still said to be being
+ *  made, and "is ready" follows by the id its answer named. */
+export async function afterCopy(made: Made, t: T, from: { readonly account: string | null; readonly id?: string | null }): Promise<void> {
+  const here = () => capture().account === from.account;
+  if (!here()) return;
+  const result = await afterProof(made, t).catch(() => 'none' as const);
+  if (result !== 'none' || !here()) return;
+  showToast({ title: t('first.making', { name: made.name }), tone: 'info' });
+  if (from.id) whenRuns<ComputerRow>(from.account, from.id, (r, shown) => sayReady({ ...r, name: made.name }, t, shown));
+}
+
 /** "Is ready", for a computer the list shows running, with Make current unless it is the current one already. Make current is
- *  the person's choice, but only in the account and realm the toast was shown for: pressed after a switch it does nothing
- *  (the row belongs to the earlier context). */
-function sayReady(row: ComputerRow & { name: string }, t: T): void {
-  const shownFor = capture();
-  if (shownFor.target?.container.id === row.id) { showToast({ title: t('first.ready', { name: row.name }), tone: 'ok' }); return; }
-  showToast({ title: t('first.ready', { name: row.name }), tone: 'ok', action: { label: t('menu.makeCurrent'), onAction: () => {
+ *  the person's choice, but only in the account and realm whose list showed it running (`from`): after a switch away from there
+ *  nothing is said and a press does nothing (the row belongs to the earlier context). */
+function sayReady(row: ComputerRow & { name: string }, t: T, from: Ctx): void {
+  const title = t('first.ready', { name: row.name || t('computer.thisStart') });
+  if (capture().target?.container.id === row.id) { showToast({ title, tone: 'ok' }); return; }
+  showToast({ title, tone: 'ok', action: { from, label: t('menu.makeCurrent.short'), onAction: () => {
     const c = capture();
-    if (c.account === shownFor.account && c.realm === shownFor.realm) chooseComputer(row);
+    if (c.account === from.account && c.realm === from.realm) chooseComputer(row);
   } } });
 }
 

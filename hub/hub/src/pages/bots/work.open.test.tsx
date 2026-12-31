@@ -8,6 +8,7 @@
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { beforeAll, describe, expect, it } from 'vitest';
 import svStrings from '@kit/agent/SessionView.strings.en.json';
+import { openMoreChoices } from './gate.testkit';
 import page from './page';
 import strings from './strings.en.json';
 
@@ -16,7 +17,7 @@ beforeAll(async () => {
 }, 30000);
 
 const CHIEF = 'c-atlas~a1b2c3d4e5f60718293a4b5c~chief';
-const open = (state?: string, extra = '') => renderPage(page, { state, path: `/bots?sel=${encodeURIComponent(CHIEF)}&tab=work${extra}` });
+const open = (state?: string, extra = '') => renderPage(page, { state, path: `/bots?sel=${encodeURIComponent(CHIEF)}&tab=work&wview=list${extra}` });
 const tasks = async () => within(await screen.findByRole('table', { name: strings['work.title'] }));
 const openName = (title: string) => strings['work.openOne'].replace('{{title}}', title);
 const search = (router: { state: { location: { search: unknown } } }) => router.state.location.search as Record<string, unknown>;
@@ -103,20 +104,24 @@ describe('the task view', () => {
   it('a live task\'s approval card offers the Bot\'s Allow everything, in the Bot\'s words, beside its own choices', async () => {
     await open('tasksLive', '&wsel=s-wait');
     const view = await screen.findByRole('dialog', { name: 'Deploy the staging site' });
+    // Until the conversation is read, the list's state stands above it.
+    expect(within(view).getByText(strings['task.view.factState'])).toBeInTheDocument();
     // The offer is the Bot's setting, never the chat's: it is named for the Bot's tasks. Pressing it opens Settings > Behaviour
-    // (tasks.open.spec.ts, where the conversation is read; here it stays loading, so the card's choices wait).
-    expect(await within(view).findByRole('button', { name: strings['allow.cardAll'] }, { timeout: 15000 })).toBeInTheDocument();
+    // (tasks.open.spec.ts).
+    await openMoreChoices(view);
+    expect(await within(view).findByRole('button', { name: strings['allow.cardAll'] })).toBeInTheDocument();
     expect(within(view).queryByRole('button', { name: /in this chat/ })).toBeNull();
     // The card's own choices stay.
     expect(within(view).getByRole('button', { name: /^Allow once/ })).toBeInTheDocument();
-    // Until the conversation is read, the list's state stays said above it.
-    expect(within(view).getByText(strings['task.view.factState'])).toBeInTheDocument();
+    // Once it is read, that card says the state: the list's word is not repeated above it.
+    await waitFor(() => expect(within(view).queryByText(strings['task.view.factState'])).toBeNull());
   }, 40000);
 
   it('the Bot\'s Allow everything is offered only while it is confirmed Off: not while mixed or unknown', async () => {
     const { queryClient } = await open('tasksLive', '&wsel=s-wait');
     const view = await screen.findByRole('dialog', { name: 'Deploy the staging site' });
-    expect(await within(view).findByRole('button', { name: strings['allow.cardAll'] }, { timeout: 15000 })).toBeInTheDocument();
+    await openMoreChoices(view);
+    expect(await within(view).findByRole('button', { name: strings['allow.cardAll'] })).toBeInTheDocument();
     const q = queryClient.getQueryCache().findAll().find((x) => x.queryKey[2] === 'view' && CHIEF in ((x.state.data as Record<string, unknown> | undefined) ?? {}));
     expect(q).toBeDefined();
     const setBot = (patch: Record<string, unknown>) =>
@@ -137,7 +142,8 @@ describe('the task view', () => {
     const { queryClient } = await open('tasksLive', '&wsel=s-wait');
     const view = await screen.findByRole('dialog', { name: 'Deploy the staging site' });
     // While open: the Bot's Allow everything offer and Stop are there (so their absence below is the kept task's).
-    expect(await within(view).findByRole('button', { name: strings['allow.cardAll'] }, { timeout: 15000 })).toBeInTheDocument();
+    await openMoreChoices(view);
+    expect(await within(view).findByRole('button', { name: strings['allow.cardAll'] })).toBeInTheDocument();
     expect(within(view).getByRole('button', { name: strings['work.stopMenu'] })).toBeInTheDocument();
     const q = queryClient.getQueryCache().findAll().find((x) => JSON.stringify(x.queryKey).includes('"delegates"') && JSON.stringify(x.state.data ?? null).includes('s-wait'));
     expect(q, 'the open tasks read').toBeDefined();
@@ -160,7 +166,8 @@ describe('the task view', () => {
   it('a task shown from a list whose last refresh failed is read only: its approval card decides nothing, and says why', async () => {
     const { queryClient } = await open('tasksLive', '&wsel=s-wait');
     const view = await screen.findByRole('dialog', { name: 'Deploy the staging site' });
-    expect(await within(view).findByRole('button', { name: strings['allow.cardAll'] }, { timeout: 15000 })).toBeInTheDocument();
+    await openMoreChoices(view);
+    expect(await within(view).findByRole('button', { name: strings['allow.cardAll'] })).toBeInTheDocument();
     expect(within(view).queryByText(svStrings['sv.why.read_only'])).toBeNull();
     const q = queryClient.getQueryCache().findAll().find((x) => JSON.stringify(x.queryKey).includes('"delegates"') && JSON.stringify(x.state.data ?? null).includes('s-wait'));
     expect(q, 'the open tasks read').toBeDefined();

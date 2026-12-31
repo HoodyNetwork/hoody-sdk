@@ -1,0 +1,20 @@
+{
+  "row.fault_other": "{{count}}台のコンピューターを読み取れませんでした",
+  "row.off_other": "{{count}}台のコンピューターがオフです",
+  "row.rest_other": "{{count}}台のコンピューターは未読み取りです",
+  "title": "読み取れていないコンピューター",
+  "lede": "これらのコンピューターにある項目は、この一覧に含まれていません。",
+  "group.signedOut": "エージェントがログアウト中",
+  "group.unsure": "ログイン状態を確認できません",
+  "group.noAnswer": "未読み取り、または一部のみ",
+  "group.attention": "要確認",
+  "group.starting": "起動中",
+  "group.limit": "稼働中ですが、一度に読み取るには多すぎます",
+  "group.off": "オフ",
+  "refresh": "更新",
+  "signIn": "ログイン",
+  "open": "開く",
+  "on": "{{action}}：{{name}}",
+  "all": "{{count}}台すべて表示",
+  "less": "表示を減らす"
+}

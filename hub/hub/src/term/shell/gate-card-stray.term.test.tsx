@@ -171,6 +171,13 @@ test('after a word and a pause, y and Enter answer again', async () => {
   oneRead('y');
   await over();
   expect(decided).toEqual(['once']);
+  // With the answer the keyboard went from the button to the card itself: one more press answers nothing until the person goes back.
+  expect(at()).toBe(strings['agent.needsApproval']);
+  oneRead('\r');
+  await over();
+  expect(decided).toEqual(['once']);
+  await to('Deny');
+  await over();
   oneRead('\r');
   await over();
   expect(decided).toEqual(['once', 'deny']);

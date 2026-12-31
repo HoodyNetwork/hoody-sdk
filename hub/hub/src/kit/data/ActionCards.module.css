@@ -33,7 +33,7 @@
 
 .head > [data-hub-heading] {
   margin: 0;
-  color: var(--hx-ink);
+  color: var(--hx-title);
   font: var(--t-group);
   overflow-wrap: anywhere;
 }
@@ -64,4 +64,10 @@
 
 .grid[data-equal] .body {
   overflow-wrap: anywhere;
+}
+
+/* stylelint-disable selector-attribute-quotes -- Pure kit selectors use unquoted identifiers. */
+:root[data-hx-look=studio] .card {
+  border-radius: var(--list-tile-radius);
+  background: var(--hx-card);
 }

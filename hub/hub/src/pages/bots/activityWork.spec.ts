@@ -7,14 +7,18 @@ import strings from './strings.en.json';
 
 const BASE = '/bots?sel=c-atlas~a1b2c3d4e5f60718293a4b5c~chief';
 
-/** Text lines and controls in `box` that run past its left or right edge. */
+/** Text lines and controls in `box` that run past its left or right edge. The Bot's line of places slides sideways where it is longer
+ *  than the page: what is in it can be reached, so there only the line itself has to stay inside. */
 async function pastEdge(box: Locator): Promise<string[]> {
   return box.evaluate((root) => {
     const edge = root.getBoundingClientRect();
     const out: string[] = [];
+    const row = root.querySelector('[role="tablist"]')?.parentElement ?? null;
+    const slides = row !== null && /auto|scroll/.test(getComputedStyle(row).overflowX);
+    if (slides && (row.getBoundingClientRect().right > edge.right + 1 || row.getBoundingClientRect().left < edge.left - 1)) out.push('the line of places');
     for (const el of root.querySelectorAll<HTMLElement>('button, a, dt, dd, h2, h3, p, th, td')) {
       const r = el.getBoundingClientRect();
-      if (r.width === 0 || r.height === 0) continue;
+      if (r.width === 0 || r.height === 0 || (slides && row.contains(el))) continue;
       if (r.right > edge.right + 1 || r.left < edge.left - 1) out.push(`${el.tagName} ${(el.textContent ?? '').trim().slice(0, 40)}`);
     }
     return out;
@@ -35,16 +39,18 @@ for (const width of [320, 390, 768, 1024, 1350]) {
       for (const k of ['rail.link', 'rail.lastActive', 'rail.id'] as const) await expect(panel.getByText(strings[k], { exact: true })).toBeVisible();
       await expect(panel.getByText('State', { exact: true })).toHaveCount(0);
       await expect(panel.getByText('Computer', { exact: true })).toHaveCount(0);
-      // The header says both, at this width too.
+      // The page says both, at this width too: the state in the header, the computer there or at the end of the line of places.
       const head = page.getByRole('heading', { level: 2, name: 'Chief' }).locator('xpath=ancestor::header[1]');
       await expect(head.getByText(strings['status.working'], { exact: true })).toBeVisible();
-      await expect(head.getByText(/atlas/).first()).toBeVisible(); // reason: the header names the computer in its link and again in its hosting line; either shows
+      const places = page.getByRole('navigation', { name: strings['place.runsOn'].replace('{{computer}}', 'atlas') });
+      await expect(head.or(places).getByText('atlas', { exact: true }).filter({ visible: true }).first()).toBeVisible(); // reason: a wide page says it in both places; either is enough
       expect(await pastEdge(panel)).toEqual([]);
       await noSideScroll(page);
     });
 
     test('Work: the section head, the table and Message on the task row', async ({ hubPage: page }) => {
-      await gotoHub(page, `${BASE}&tab=work`);
+      // The sample this Bot's address belongs to: without a name the Hub opens with its whole sample world, where Chief has another one.
+      await gotoHub(page, `${BASE}&tab=work&wview=list`, { state: 'many' });
       // The head says how many are open, and the tasks start right under it.
       await expect(page.getByRole('region', { name: new RegExp(`^${strings['work.title']} · \\d+$`) })).toBeVisible();
       const row = page.getByRole('row').filter({ hasText: 'Read deploy log' });

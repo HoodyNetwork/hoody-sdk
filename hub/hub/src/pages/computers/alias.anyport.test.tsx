@@ -1,4 +1,4 @@
-// An alias needs nothing running. The Aliases section has its own Create alias, shown whatever listens and while the
+// An alias needs nothing running. Programs & addresses has its own Add an address, shown whatever listens and while the
 // computer is stopped; it opens the alias drawer with no port, where the person types any port from 1 to 65535. The
 // computer's listening web ports are shortcuts under the field: they fill it and never decide whether the alias can
 // be made. The send is the same one a port row makes ({computer_id, program: 'http', port, alias}), and a port the
@@ -11,6 +11,7 @@ import type * as Core from '@core';
 import type * as dataModule from './data';
 import { links } from './links';
 import page from './page';
+import { PLACE, SLOW, words } from './place.testing';
 import strings from './strings.en.json';
 
 // Alias creates as they were sent (the request body): a rule put before the page's own answers the create route (core's
@@ -59,15 +60,10 @@ vi.mock('./data', async (orig) => {
 
 const atlas = fixtureWorld.computers.find((c) => c.name === 'atlas');
 const cedar = fixtureWorld.computers.find((c) => c.name === 'cedar');
-const ATLAS = '/computers?sel=atlas.00a1';
-const CEDAR = '/computers?sel=cedar.00c3';
 const portBox = (d: HTMLElement) => within(d).getByRole('textbox', { name: strings['aliasd.port'] }) as HTMLInputElement;
 const nameBox = (d: HTMLElement) => within(d).getByRole('textbox', { name: strings['aliasd.name'] }) as HTMLInputElement;
 const go = (d: HTMLElement) => within(d).getByRole('button', { name: strings['aliasd.go'] });
-const aliasSection = async () => {
-  const h = await screen.findByRole('heading', { name: strings['alias.title'] }, { timeout: 8000 });
-  return h.closest('section') as HTMLElement;
-};
+const addButton = () => screen.findByRole('button', { name: words['address.add'] }, SLOW);
 const openAny = async (path: string) => {
   await renderPage(page, { path });
   return screen.findByRole('dialog', { name: strings['alias.make'] }, { timeout: 8000 });
@@ -80,12 +76,10 @@ beforeEach(() => {
 });
 
 describe('computers: an alias for any port, with nothing running', () => {
-  it('the Aliases section offers Create alias when nothing listens, and it opens the drawer with a Port field', async () => {
+  it('Add an address is offered when nothing listens, and it opens the window with a Port field', async () => {
     mode = 'none';
-    await renderPage(page, { path: `${ATLAS}&tab=ports` });
-    const sec = await aliasSection();
-    await screen.findByText(strings['ports.empty'], undefined, { timeout: 8000 });
-    await userEvent.click(within(sec).getByRole('button', { name: strings['alias.make'] }));
+    await renderPage(page, { path: PLACE });
+    await userEvent.click(await addButton());
     const d = await screen.findByRole('dialog', { name: strings['alias.make'] });
     expect(portBox(d)).toHaveValue('');
     expect(d).toHaveTextContent(strings['aliasd.ledeAny']);
@@ -93,12 +87,11 @@ describe('computers: an alias for any port, with nothing running', () => {
     expect(go(d)).toBeDisabled();
   }, 40000);
 
-  it('a stopped computer: the section still offers it, no listener read is asked for, and a typed port can be sent', async () => {
+  it('a stopped computer: it is still offered, no listener read is asked for, and a typed port can be sent', async () => {
     if (!cedar) throw new Error('no cedar');
-    await renderPage(page, { path: `${CEDAR}&tab=ports` });
-    await screen.findByText(interpolate(strings['ports.notRunning'], { name: 'cedar' }), undefined, { timeout: 8000 });
-    const sec = await aliasSection();
-    await userEvent.click(within(sec).getByRole('button', { name: strings['alias.make'] }));
+    await renderPage(page, { path: PLACE.replace('atlas.00a1', 'cedar.00c3') });
+    await screen.findByText(interpolate(words.off, { name: 'cedar' }), undefined, SLOW);
+    await userEvent.click(await addButton());
     const d = await screen.findByRole('dialog', { name: strings['alias.make'] });
     await userEvent.type(portBox(d), '8080');
     await waitFor(() => expect(go(d)).toBeEnabled());
@@ -129,7 +122,11 @@ describe('computers: an alias for any port, with nothing running', () => {
   it('only a whole port from 1 to 65535 can be sent; the first and the last are fine', async () => {
     mode = 'none';
     const d = await openAny(links.alias('atlas.00a1'));
-    for (const bad of ['0', '65536', '80.5', 'abc', '-1', '123456']) {
+    // Letters do not go in: the field stays empty, and there is nothing to send.
+    await userEvent.type(portBox(d), 'abc');
+    expect(portBox(d)).toHaveValue('');
+    expect(go(d)).toBeDisabled();
+    for (const bad of ['0', '65536', '123456']) {
       await userEvent.clear(portBox(d));
       await userEvent.type(portBox(d), bad);
       expect(go(d), bad).toBeDisabled();

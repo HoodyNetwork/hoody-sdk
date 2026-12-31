@@ -10,7 +10,7 @@
  Vault                 │
                        │  The SDK, the hoody command and the Hub are open source. Read the code, open an issue or
 On atlas ▾             │  follow what we build next.
- Programs              │
+ Programs & apps       │
  Schedules             │   Hoody on GitHub
  Scripts               │
  Logs                  │

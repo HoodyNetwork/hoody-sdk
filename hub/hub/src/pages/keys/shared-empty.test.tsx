@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { renderPage, screen, within } from "@app/testing";
-import { sharedServer } from "./fixtures";
+import { REALM_A, sharedServer } from "./fixtures";
 import { links } from "./links";
 import page from "./page";
 import strings from "./strings.en.json";
@@ -17,16 +17,18 @@ const emptyCard = async (title: string) => {
 
 describe("keys: an empty Shared access list", () => {
   it("on one realm, its card holds Share this realm, and it opens the share drawer", async () => {
-    await renderPage(page, { path: links.shared });
-    const card = await emptyCard(strings["share.empty.title"]);
+    sharedServer.reset([]);
+    await renderPage(page, { state: "sharedServer", path: links.shared, realm: REALM_A });
+    const card = await emptyCard(strings["share.first.title"]);
     const go = within(card).getByRole("button", { name: strings["action.share"] });
     await userEvent.click(go);
     expect(await screen.findByRole("dialog", {}, { timeout: 8000 })).toBeInTheDocument();
   });
 
   it("in All realms, its card holds Share a realm", async () => {
-    await renderPage(page, { path: links.shared, realm: "all" });
-    const card = await emptyCard(strings["share.allEmpty.title"]);
+    sharedServer.reset([]);
+    await renderPage(page, { state: "sharedServer", path: links.shared, realm: "all" });
+    const card = await emptyCard(strings["share.first.title"]);
     expect(within(card).getByRole("button", { name: strings["share.titleAll"] })).toBeInTheDocument();
   });
 
@@ -36,7 +38,7 @@ describe("keys: an empty Shared access list", () => {
     await renderPage(page, { state: "sharedServer", path: links.shared });
     const card = await emptyCard(strings["share.cutEmpty.title"]);
     expect(within(card).getByText(strings["share.truncated"])).toBeInTheDocument();
-    expect(screen.queryByText(strings["share.empty.title"])).toBeNull();
+    for (const none of ["share.empty.title", "share.first.title"] as const) expect(screen.queryByText(strings[none])).toBeNull();
     expect(within(card).getByRole("button", { name: strings["action.share"] })).toBeInTheDocument();
     sharedServer.reset([]);
   });

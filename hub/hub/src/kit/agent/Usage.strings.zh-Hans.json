@@ -21,6 +21,7 @@
   "cache.pct": "占提示词 token 的 {{pct}}%",
   "cost.atLeast": "至少 {{cost}}",
   "model.title": "按模型",
+  "model.table": "模型请求、token 和费用",
   "model.col.model": "模型",
   "model.col.requests": "请求",
   "model.col.tokens": "输入 / 输出 token",
@@ -59,6 +60,5 @@
   "req.err.bad_tool_args": "工具参数无效",
   "req.err.unknown": "未知错误",
   "speech_other": "语音：{{count}} 次调用，{{cost}}",
-  "side_other": "附带问题：{{count}} 次调用，{{cost}}",
-  "model.table": "模型请求、token 和费用"
+  "side_other": "附带问题：{{count}} 次调用，{{cost}}"
 }

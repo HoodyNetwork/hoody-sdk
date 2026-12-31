@@ -108,6 +108,11 @@ describe('band host', () => {
     expect(hostName(d({ host: 'c1', hosts: [{ id: 'c1', name: 'atlas', is_current: true, is_self: true }] }), 'atlas-local')).toBe('atlas-local');
     expect(hostName(d({ host: 'c2', hosts: [{ id: 'c2', name: 'borealis', is_current: true }] }), 'atlas')).toBe('borealis');
     expect(hostName(d({ host: 'abcdefabcdefabcdef', hosts: [] }), 'atlas')).toBe('abcdefabcdef…');
+    // An access rule is the reason: the computer that has the rule is named, not the one that keeps (or kept) the memory.
+    const ruled = d({ state: 'unavailable', host: 'c9', reason_code: 'access_rule', reason_computer: 'c2', hosts: [{ id: 'c1', name: 'atlas', is_self: true }, { id: 'c2', name: 'borealis' }] });
+    expect(bandHost({ data: ruled }, (h) => hostName(h, 'atlas'))).toEqual({ kind: 'rule', host: 'borealis' });
+    expect(d({ state: 'unavailable', host: 'c1', reason_code: 'access_rule', hosts: [] }).ruleOn).toBe('c1');
+    expect(d({ state: 'unavailable', host: 'c1', reason_code: 'computer_off', reason_computer: 'c1', hosts: [] }).ruleOn).toBe('');
   });
 });
 

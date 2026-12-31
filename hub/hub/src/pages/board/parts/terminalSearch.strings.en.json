@@ -1,0 +1,13 @@
+{
+  "menu": "Search the output…",
+  "title": "Search Terminal {{n}}",
+  "find": "Find in the output",
+  "hint": "Searches everything the terminal still keeps, not only what is on the screen.",
+  "lines_one": "{{count}} line.",
+  "lines_other": "{{count}} lines, newest first.",
+  "newest": "The newest {{count}} are shown.",
+  "cut": "There are more, and the newest may be missing. Type more letters to find them.",
+  "part": "Not every line could be searched. Try other words.",
+  "none": "No line has these words.",
+  "unread": "Terminal {{n}} could not be searched."
+}

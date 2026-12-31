@@ -1,30 +1,25 @@
-// The terminal sidebar: the web Sidebar's entries, groups, labels and badges (shell/Sidebar.tsx, shell/nav.ts). Groups
-// in NAV_PLACE order; Build is titled by the computer shown ("On ada-box ▾", a press opens the computer switcher, as
-// the web's), Account by its name; the foot holds Rent servers and the Help pages. Main and Build scroll; Account, the
-// foot and the web Hub's address are pinned under them at the bottom of the column, where the web's sidebar shows
-// Account (the web pushes it down to the foot's line: shell/Sidebar.module.css `.group.account`). The order is the web's
-// DOM order either way, so Tab still walks main, build, account, foot. The current page is marked with
+// The terminal sidebar: the areas of the web's left menu, each with its pages below it (areas.ts), and the web's badges. The
+// areas scroll; the foot (Plans, Rent servers) and the web Hub's address are pinned under them at the bottom of the column.
+// The current page is marked with
 // ▌ and bold on the accent plate in its ink (the web's current item); the focused row is drawn on the blue fill with
 // a › mark, so neither reads by colour alone; a plain row under the pointer stands on the `hover` ground (truecolor only). Either plate fills the whole row, up to the rule. The rule beside the list is drawn by a plain box (never the scroll
 // box's focus border). The column stands on the sidebar ground (`side`), a step from the page's, where the Hub paints
 // grounds (tokens.ts ground).
-import type { NavGroup, PageManifest } from '@kit/page';
+import type { PageManifest } from '@kit/page';
 import { makeT, useStrings } from '@kit/strings';
 import { servedHubUrl } from '@core';
 import { useAskWaiting } from '../../ask/dockState';
-import { countText, useShellData } from '../../shell/context';
-import { termNavEntries } from '../../shell/nav';
+import { bellCount, countText, useShellData } from '../../shell/context';
+import areasStrings from '../../shell/areas.strings.en.json';
 import { unreadCounted, useNavTotals } from '../../shell/navCount';
 import { usePageLink } from '../../shell/pageLinks';
-import { openComputerSwitcher, useComputerSwitcherReady } from '../../shell/Switchers';
 import shellStrings from '../../shell/strings.en.json';
+import { lineNow, menuLines, type MenuLine } from './areas';
 import { Box, ground, Pressable, Scroll, Text } from '../prim';
 import { focusMark } from '../prim/FocusInk';
 
 /** Wide enough for the longest label and a badge. */
 export const SIDEBAR_COLS = 24;
-/** The groups that scroll; Account is pinned under them (with the foot). */
-const SCROLLED: readonly NavGroup[] = ['main', 'build'];
 /** Cells inside the column: the sidebar less its rule. */
 const INNER_COLS = SIDEBAR_COLS - 1;
 
@@ -48,12 +43,23 @@ export const navLabel = (p: PageManifest): string => {
   return t(p.nav?.label ?? p.title) + (p.nav?.tag ? ` ${t(p.nav.tag)}` : '');
 };
 
-/** A group's title as the web's sidebar gives it (none for main). */
-export function useGroupLabel(): (g: NavGroup) => string | undefined {
+/** What a line of the menu is called: an area by the web's word for it, any other page by its own. */
+export function useLineName(): (l: MenuLine) => string {
   const t = useStrings(shellStrings);
-  const data = useShellData();
-  const computer = data.computers.find((c) => c.id === data.computerId);
-  return (g) => (g === 'main' || g === 'help' ? undefined : g === 'build' ? (computer ? t('nav.group.buildOn', { name: computer.name }) : t('nav.group.buildNone')) : t('nav.group.account'));
+  const area = useStrings(areasStrings);
+  return (l) => (l.head ? area(l.area) : l.page ? navLabel(l.page) : t('nav.servers'));
+}
+
+/** The menu's foot: Plans, as at the foot of the web's menu, and Rent servers (Market). Only pages this load serves. */
+export function useFootLines(): readonly { id: string; name: string; /** Drawn before the name, not part of it. */ mark: string; to: string }[] {
+  const t = useStrings(shellStrings);
+  const area = useStrings(areasStrings);
+  const plans = usePageLink('plans');
+  const rent = usePageLink('market');
+  return [
+    ...(plans ? [{ id: 'plans', name: area('plans'), mark: '', to: plans.href }] : []),
+    ...(rent ? [{ id: 'market', name: t('nav.rent'), mark: '+ ', to: rent.href }] : []),
+  ];
 }
 
 /** The sidebar badge of a page, as text with its meaning in words (never a dot alone). The narrow page list
@@ -67,7 +73,7 @@ export function useBadge(totals: Readonly<Record<string, number>> = {}): (p: Pag
   return (p) => {
     if (p.id === 'ai' && askWaiting) return t('nav.waiting');
     if (p.id === 'bots' && (data.botsWaiting ?? 0) > 0) return countText(data.botsWaiting ?? 0, !!data.botsWaitingAtLeast);
-    if (p.id === 'notifications' && (data.unread ?? 0) > 0) return countText(data.unread ?? 0, data.unreadCapped);
+    if (p.id === 'notifications' && (bellCount(data) ?? 0) > 0) return countText(bellCount(data) ?? 0, data.unreadCapped);
     const n = totals[p.id];
     return n ? countText(n) : undefined;
   };
@@ -82,7 +88,7 @@ export function useTermNavTotals(pages: readonly PageManifest[]): ReturnType<typ
 
 /** One page row. A count is muted like the web's neutral count; only what waits on the person (`urgent`: Bots or an
  *  agent waiting, the web's accent) is drawn in the warn colour, so Email's or Support's count never reads as a waiting Bot. */
-function Item({ label, name = label, current, badge, urgent = false, onPress }: { label: string; /** The accessible name, when the label carries a mark ("+ "). */ name?: string; current: boolean; badge?: string; urgent?: boolean; onPress: () => void }) {
+function Item({ label, name = label, under = false, current, badge, urgent = false, onPress }: { label: string; /** The accessible name, when the label carries a mark ("+ "). */ name?: string; /** A page of the area above it. */ under?: boolean; current: boolean; badge?: string; urgent?: boolean; onPress: () => void }) {
   return (
     // Named by the page alone (the current mark and the count are drawn, not part of the name); the current page says so
     // as a state, the count as its description.
@@ -99,7 +105,7 @@ function Item({ label, name = label, current, badge, urgent = false, onPress }: 
               {/* The current page carries the current mark; the focused row is its plate alone (no second mark). With
                   colour off no plate is drawn: the focused row's words are bold and underlined (focusMark), so the focus
                   shows on any row, the current one too. */}
-              {(current ? '▌' : ' ') + label}
+              {(current ? '▌' : ' ') + (under ? '  ' : '') + label}
             </Text>
             {/* Never narrower than its words ("Waiting for you" is long in some languages): the page's name is cut instead. */}
             {badge && <Text colour={focused ? 'blueInk' : current ? 'accInk' : urgent ? 'warn' : 'muted'} bg={plate} shrink={0}>{` ${badge} `}</Text>}
@@ -112,32 +118,12 @@ function Item({ label, name = label, current, badge, urgent = false, onPress }: 
 
 /** Renders the terminal navigation list and current selection. */
 export function Sidebar({ pages, current, go }: { pages: readonly PageManifest[]; current: string | undefined; go: (to: string) => void }) {
-  const t = useStrings(shellStrings);
-  const entries = termNavEntries(pages);
-  const label = useGroupLabel();
+  const lines = menuLines(pages);
+  const now = lineNow(lines, pages, current);
+  const name = useLineName();
+  const foot = useFootLines();
   const { totals, probes } = useTermNavTotals(pages);
   const badge = useBadge(totals);
-  const data = useShellData();
-  const canSwitch = useComputerSwitcherReady() && data.computers.length > 0;
-  const rent = usePageLink('market');
-  const help = entries.filter((e) => e.group === 'help').map((e) => e.page);
-  const group = (g: NavGroup) => {
-    const list = entries.filter((e) => e.group === g).map((e) => e.page);
-    if (list.length === 0) return null;
-    const title = label(g);
-    return (
-      <Box key={g} dir="column" pad={{ bottom: 1 }}>
-        {title && g === 'build' && canSwitch ? (
-          <Pressable dir="row" height={1} onPress={openComputerSwitcher}>
-            {({ focused }) => <Text colour={focused ? 'blueInk' : 'faint'} bg={focused ? 'blue' : undefined} truncate {...focusMark(focused)}>{title + ' ▾'}</Text>}
-          </Pressable>
-        ) : (
-          title && <Text colour="faint" truncate>{title}</Text>
-        )}
-        {list.map((p) => <Item key={p.id} label={navLabel(p)} current={p.id === current} badge={badge(p)} urgent={p.id === 'bots' || p.id === 'ai'} onPress={() => go(p.path)} />)}
-      </Box>
-    );
-  };
   // The web Hub's address (the host's web origin, servedHubUrl): none when the host gave no origin. It shows only with
   // the sidebar, from SIDEBAR_MIN_COLS columns: below that the status line is the only row left, and its key hint
   // already fills 80 columns.
@@ -148,15 +134,13 @@ export function Sidebar({ pages, current, go }: { pages: readonly PageManifest[]
       {probes}
       <Box dir="column" grow={1}>
         <Scroll dir="column" grow={1} followFocus>
-          {SCROLLED.map(group)}
+          {lines.map((l) => <Item key={l.id} label={name(l)} under={!l.head} current={l.id === now} badge={l.page && badge(l.page)} urgent={l.id === 'bots' || l.id === 'ai'} onPress={() => go(l.to)} />)}
         </Scroll>
-        {/* Pinned: Account, the foot and the address keep the bottom rows; only the groups above them scroll. */}
+        {/* Pinned: the foot and the address keep the bottom rows; only the areas above them scroll. */}
         <Box dir="column" shrink={0}>
-          {group('account')}
-          {(rent || help.length > 0) && (
-            <Box dir="column">
-              {rent && <Item label={'+ ' + t('nav.rent')} name={t('nav.rent')} current={current === 'market'} onPress={() => go(rent.href)} />}
-              {help.map((p) => <Item key={p.id} label={navLabel(p)} current={p.id === current} badge={badge(p)} onPress={() => go(p.path)} />)}
+          {foot.length > 0 && (
+            <Box dir="column" pad={{ top: 1 }}>
+              {foot.map((f) => <Item key={f.id} label={f.mark + f.name} name={f.name} current={f.id === current} onPress={() => go(f.to)} />)}
             </Box>
           )}
           {web && (

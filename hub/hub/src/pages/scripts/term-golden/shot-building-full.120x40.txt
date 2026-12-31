@@ -10,7 +10,7 @@
  Vault                 │    Job 01                                                                                 [⋯]█
                        │      jobs/job-01.ts · now                                                                    █
 On atlas ▾             │    Job 02                                                                                 [⋯]█
- Programs              │      jobs/job-02.ts · 1 minute ago                                                           █
+ Programs & apps       │      jobs/job-02.ts · 1 minute ago                                                           █
  Schedules             │    Job 03                                                                                 [⋯]█
 ▌Scripts               │      jobs/job-03.ts · 2 minutes ago                                                          █
  Logs                  │    Job 04                                                                                 [⋯]█
@@ -30,11 +30,11 @@ Account                │
  Keys and tokens       │
  API                   │      Script ↑                                 Status               Address
  Notifications      26 │  ▾ atlas · 7
- Account               │      Daily digest  Idea                       ● Working            /daily-digest            ⋯
-                       │      Writes a summary of the day.             Last run succeeded
- + Rent servers        │      Health check                             ● Working            /health                  ⋯
- Guide                 │      Answers ok.                              Last run succeeded
- Support             2 │      Notify me  Idea                          ● Working            /notify                  ⋯
-                       │      Sends a push notification.               Last run succeeded
-hub.example.test       │      Old report                               ● Turned off         /old-report              ⋯
+ Account               │      Build status                             ✗ Failing            /builds/:id              ⋯
+                       │      Look up one build by its id.             Last run failed
+ + Rent servers        │      Daily digest  Idea                       ● Working            /daily-digest            ⋯
+ Guide                 │      Writes a summary of the day.             Last run succeeded
+ Support             2 │      Health check                             ● Working            /health                  ⋯
+                       │      Answers ok.                              Last run succeeded
+hub.example.test       │      Notify me  Idea                          ● Working            /notify                  ⋯
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

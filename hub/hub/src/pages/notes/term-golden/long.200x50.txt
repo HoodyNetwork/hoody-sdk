@@ -7,10 +7,10 @@
  Domains               │
  Board                 │      Title                                                                                                                                      Section         Changed ↓
  Demo                  │  ▾ atlas · 10 ! Some recent notes may be missing. Open Notes ⇗                                                                                                               █
- Vault                 │  ▌   A A very long note title that goes on and on to show how the table cuts it at the end of the line: quarterly review of the storefront st…  Work       10 minutes ago   ⋯█
+ Vault                 │  ▌   A A very long note title that goes on and on to show how the table cuts it at the end of the line: quarterly review of the my-app fronte…  Work       10 minutes ago   ⋯█
                        │      N Notes from the meeting about the backup schedule, retention, restore tests and who is on call next week                                  Personal      3 hours ago   ⋯█
-On atlas ▾             │      C Customer feedback                                                                                                                        Projects      6 hours ago   ⋯█
- Programs              │      L Launch timeline                                                                                                                          Work         10 hours ago   ⋯█
+On atlas ▾             │      U User feedback                                                                                                                            Projects      6 hours ago   ⋯█
+ Programs & apps       │      L Launch timeline                                                                                                                          Work         10 hours ago   ⋯█
  Schedules             │      O Open questions                                                                                                                           Personal     13 hours ago   ⋯█
  Scripts               │      S Schema changes                                                                                                                           Projects     16 hours ago   ⋯█
  Logs                  │      I Index review                                                                                                                             Work         19 hours ago   ⋯█
@@ -19,7 +19,7 @@ On atlas ▾             │      C Customer feedback                           
  AI    Waiting for you │      R Reading list                                                                                                                             Work            yesterday   ⋯█
  VMs                   │                                                                                                                                                                              █
                        │  ▾ borealis · 10 ! Some recent notes may be missing. Open Notes ⇗                                                                                                            █
-                       │      A A very long note title that goes on and on to show how the table cuts it at the end of the line: quarterly review of the storefront st…  Work       10 minutes ago   ⋯█
+                       │      A A very long note title that goes on and on to show how the table cuts it at the end of the line: quarterly review of the my-app fronte…  Work       10 minutes ago   ⋯█
                        │      N Notes from the meeting about the backup schedule, retention, restore tests and who is on call next week                                  Personal      3 hours ago   ⋯█
                        │      S Schema changes                                                                                                                           Projects      6 hours ago   ⋯█
                        │      I Index review                                                                                                                             Work         10 hours ago   ⋯█
@@ -39,7 +39,7 @@ Account                │    ember This computer needs attention before its not
  Referrals             │    fjord This computer is stopped. Computers                                                                                                                                 ░
  Keys and tokens       │                                                                                                                                                                              ░
  API                   │  ▾ granite · 10 ! Some recent notes may be missing. Open Notes ⇗                                                                                                             ░
- Notifications      26 │      A A very long note title that goes on and on to show how the table cuts it at the end of the line: quarterly review of the storefront st…  Work       10 minutes ago   ⋯░
+ Notifications      26 │      A A very long note title that goes on and on to show how the table cuts it at the end of the line: quarterly review of the my-app fronte…  Work       10 minutes ago   ⋯░
  Account               │      N Notes from the meeting about the backup schedule, retention, restore tests and who is on call next week                                  Personal      3 hours ago   ⋯░
                        │      O Open questions                                                                                                                           Projects      6 hours ago   ⋯░
  + Rent servers        │      S Schema changes                                                                                                                           Work         10 hours ago   ⋯░

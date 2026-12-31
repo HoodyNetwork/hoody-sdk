@@ -1,35 +1,35 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
- Home                  │ Buy a plan                                                                           [× Close]
+ Home                  │ ▪ Buy a plan                                                                         [× Close]
  Computers             │ Plus · $10.00 / month
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Bots                  │
- Email               3 │   You buy
- Domains               │   Plus
- Board                 │   You’re adding a separate server. Your free server Vivid Hawk stays as it is.
- Demo                  │
- Vault                 │ Where should your server be?
-                       │ The location can't be changed later.
-On atlas ▾             │ (•) Automatic
- Programs              │ ( ) DE Frankfurt, Germany (unavailable)                                                   Full
- Schedules             │ ( ) FI Helsinki, Finland (unavailable)                                                    Full
- Scripts               │ ( ) SG Singapore (unavailable)                                                            Full
- Logs                  │ ( ) US New York, United States (unavailable)                                              Full
- Tunnels               │ No location has room right now. A purchase may be refused.
- Notes                 │
- AI    Waiting for you │   You pay now                                                                         $10.00
- VMs                   │   Plus
-                       │   Renews on Dec 11, 2026 at $10.00 a month from your wallet.
+ Bots                2 │
+ Email               3 │ You buy
+ Addresses             │ Plus
+ Apps                  │ You’re adding a separate server. Your free server Vivid Hawk stays as it is.
+ Board                 │
+ Browsers              │ Where should your server be?
+ Demo                  │ The location can't be changed later.
+ Vault                 │ (•) Automatic
+                       │ ( ) DE Frankfurt, Germany (unavailable)                                                   Full
+On atlas ▾             │ ( ) FI Helsinki, Finland (unavailable)                                                    Full
+ Programs              │ ( ) SG Singapore (unavailable)                                                            Full
+ Schedules             │ ( ) US New York, United States (unavailable)                                              Full
+ Scripts               │ No location has room right now. A purchase may be refused.
+ Logs                  │
+ Tunnels               │
+ Notes                 │ You pay now                                                                             $10.00
+ AI    Waiting for you │ Plus
+ VMs                   │ Renews on Dec 11, 2026 at $10.00 a month from your wallet.
                        │
-                       │   Wallet balance now                                                                  $42.50
-                       │   Wallet balance after                                                                $32.50
+                       │ Wallet balance now                                                                      $42.50
+                       │ Wallet balance after                                                                    $32.50
                        │
-                       │ ▸ What you get
-Account                │
-▌Plans & Billing       │ [ ] I understand this purchase is not eligible for a customer-requested refund, and I agree to
- Referrals             │     the Terms of Service and Privacy Policy.
- Keys and tokens       │
+Account                │ ▸ What you get
+▌Billing               │
+ Referrals             │ [ ] I understand this purchase is not eligible for a customer-requested refund, and I agree to
+ Keys and tokens       │     the Terms of Service and Privacy Policy.
  API                   │
- Notifications      26 │
+ Notifications      17 │
  Account               │
                        │
  + Rent servers        │

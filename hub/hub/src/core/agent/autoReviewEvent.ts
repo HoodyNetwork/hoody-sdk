@@ -81,6 +81,10 @@ export interface ReviewReport extends ReviewCommon {
   status: ReviewStatus;
   /** The code that says why the review is not clean (an auto_review_* code or another published one); null when there is none. */
   reason: string | null;
+  /** The finer code under `reason`, when the agent gave one (what broke a failed review off, e.g. rate_limit). */
+  cause?: string;
+  /** With `cause`: when the model that broke off takes requests again (Unix ms), when its provider said so. */
+  retryAt?: number;
   partialCoverage: boolean;
   verifier: string | null;
   verified: boolean;
@@ -183,6 +187,9 @@ function reportOf(b: Rec, c: ReviewCommon): ReviewReport | null {
   if (!oneOf(b.status, REVIEW_STATUSES)) return null;
   const reason = optStr(b, 'reason', MAX_NAME);
   if (reason === false || (reason !== null && !/^[a-z][a-z0-9_]*$/.test(reason))) return null;
+  // A detail only: one this Hub cannot read is left out, the report still counts.
+  const cause = optStr(b, 'cause', MAX_NAME);
+  const retryAt = cause && typeof b.retry_at === 'string' && RFC3339.test(b.retry_at) ? Date.parse(b.retry_at) : Number.NaN;
   const summary = optStr(b, 'summary', MAX_TEXT), verifier = optStr(b, 'verifier', MAX_NAME);
   if (summary === false || verifier === false) return null;
   const partialCoverage = optBool(b, 'partial_coverage'), verified = optBool(b, 'verified'), fixSent = optBool(b, 'fix_sent');
@@ -247,6 +254,7 @@ function reportOf(b: Rec, c: ReviewCommon): ReviewReport | null {
   return {
     ...c, state: 'done', answer, answerRevised, status: b.status, reason, partialCoverage, verifier, verified, corrections, counts,
     findings, summary, spent: { usd, tokens, wallMs }, fixSent, fixTurnId, effectsMayHaveOccurred: effects, endedAt,
+    ...(cause ? { cause } : {}), ...(Number.isFinite(retryAt) ? { retryAt } : {}),
   };
 }
 

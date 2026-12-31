@@ -5,9 +5,11 @@ import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import page from './page';
 import strings from './strings.en.json';
+import usageWords from './usage/strings.en.json';
 
 const T = { timeout: 20000 };
 const layout = vi.hoisted(() => ({ width: 1200 }));
+const ownWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth');
 
 beforeEach(() => {
   layout.width = 1200;
@@ -27,6 +29,8 @@ beforeEach(() => {
 });
 afterEach(() => {
   document.getElementById('hub-main')?.remove();
+  if (ownWidth) Object.defineProperty(HTMLElement.prototype, 'clientWidth', ownWidth);
+  else Reflect.deleteProperty(HTMLElement.prototype, 'clientWidth');
   vi.unstubAllGlobals();
 });
 
@@ -38,27 +42,43 @@ describe('Server subscriptions by width', { timeout: 60000 }, () => {
     box.id = 'hub-main';
     Object.defineProperty(box, 'clientWidth', { configurable: true, value: w + 48 });
     document.body.appendChild(box);
-    await renderPage(page, { path: '/billing?view=wallet' });
-    const section = await screen.findByRole('region', { name: strings['subs.heading'] }, T);
-    const table = await within(section).findByRole('table', { name: strings['subs.heading'] }, T);
-    const row = (name: string) => within(table).getAllByRole('row').find((r) => r.textContent?.includes(name));
+    // More servers than stand as machines: the table with its search.
+    await renderPage(page, { path: '/billing?view=wallet', state: 'many26' });
+    // Each server is one of three: on hold, renewing, or changed. (Looked up directly: roles over 34 rows take too long.)
     await waitFor(() => {
-      expect(row('Swift Otter')).toHaveTextContent(/Renews /);
-      expect(row('Bright Lynx')).toHaveTextContent(/Unpaid since /);
+      const rows = [...document.querySelectorAll(`table[aria-label="${strings['subs.heading']}"] tr`)].map((r) => r.textContent ?? '').filter((r) => /Staging \d/.test(r));
+      expect(rows.some((r) => /Renews /.test(r))).toBe(true);
+      expect(rows.some((r) => /Unpaid since /.test(r))).toBe(true);
     }, T);
+  });
+
+  it('up to nine servers: each row says what is due next, and the one on hold since when it is unpaid once it is open', async () => {
+    await renderPage(page, { state: 'many', path: '/billing?view=wallet' });
+    const row = async (name: string) => (await screen.findByRole('button', { name }, T)).closest('li') as HTMLElement;
+    // Paid for eleven more days in the sample, whatever today is.
+    const day = new Date(Date.now() + 11 * 86_400_000).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    await waitFor(async () => expect(await row('Swift Otter')).toHaveTextContent(new RegExp(`Next payment\\s*${day}(, \\d{4})?\\s*Your wallet covers it`)), T);
+    await userEvent.click(await screen.findByRole('button', { name: 'Bright Lynx' }, T));
+    expect(await screen.findByText(/^Unpaid since /, {}, T)).toBeInTheDocument();
   });
 });
 
 describe('AI usage by the number of servers', { timeout: 60000 }, () => {
   const usage = async (state?: string) => {
-    await renderPage(page, { path: '/billing?view=wallet', ...(state ? { state } : {}) });
-    const region = await screen.findByRole('region', { name: strings['aiu.title'] }, T);
-    await waitFor(() => expect(region.querySelector('[data-usage="cards"] [role="row"]')).toBeTruthy(), T);
+    layout.width = 600;
+    // The list asks the element above it how wide it is.
+    Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => 600 });
+    await renderPage(page, { path: '/billing?view=wallet&show=usage', ...(state ? { state } : {}) });
+    const region = await screen.findByRole('region', { name: usageWords.servers }, T);
+    await waitFor(() => expect(region.querySelector('[data-usage="cards"] li, [data-usage="cards"] [data-row-id]')).toBeTruthy(), T);
     return region;
   };
 
-  it('a few servers: plain cards, Refresh once, no bar', async () => {
-    const region = await usage();
+  it('a few servers: plain rows in the area itself, Refresh once, no bar', async () => {
+    const region = await usage('many');
+    const list = within(region).getByRole('list', { name: strings['aiu.title'] });
+    expect(list.children).toHaveLength(5);
+    expect(within(list).getAllByRole('button', { name: strings['aiu.bareNamed'] }).length).toBeGreaterThan(0);
     expect(within(region).queryByRole('button', { name: 'View options' })).toBeNull();
     expect(within(region).getAllByRole('button', { name: /^Refresh/ })).toHaveLength(1);
   });

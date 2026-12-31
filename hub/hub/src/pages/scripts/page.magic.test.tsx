@@ -27,7 +27,9 @@ import { isConflict, isRevisionClash } from './logic';
 import { heldKeyPlaces, parseSchema, unseenPlaces, valueOf } from './magic';
 import { sentOf } from './parts/opcheck';
 import { MagicPanel } from './parts/MagicPanel';
+import typed from '@kit/forms/DateTimeField.strings.en.json';
 import sched from '@kit/forms/ScheduleField.strings.en.json';
+import { interpolate } from '@kit';
 import strings from './strings.en.json';
 import type { CompScripts } from './types';
 
@@ -280,6 +282,7 @@ describe('saving', () => {
     const changed = vi.fn();
     mount({ onChanged: changed });
     await edit();
+    expect(await screen.findByRole('dialog', { name: strings['magic.changes'] })).toHaveTextContent(interpolate(strings['magic.body'], { computer: comp.name }));
     const readsBefore = reads().length;
     await saveBtn();
     const [put] = updates(false);
@@ -1169,24 +1172,28 @@ describe('the schedule in Settings', () => {
     expect(done).toHaveBeenCalledTimes(1);
   });
 
-  // The draft still holds the last good time while the box shows a bad one, so nothing may review or save it.
-  it('a time box that is not a time blocks Review and Save until it is one again', async () => {
+  // The time is typed in the field's own window. What is no time stays in there: the draft keeps the last good one.
+  it('a typed time goes into the review; what is no time changes nothing', async () => {
     withSchedule();
     world.comments = { description: 'Old words', schedule: '0 8 * * *' };
     mount();
-    const time = (await screen.findByRole('textbox', { name: sched['time'] })) as HTMLInputElement;
-    const review = () => screen.getByRole('button', { name: strings['magic.saveAct'] }) as HTMLButtonElement;
-    await act(async () => { fireEvent.change(time, { target: { value: '09:30' } }); await flush(); });
-    expect(review().disabled).toBe(false);
-    await act(async () => { fireEvent.change(time, { target: { value: '' } }); await flush(); });
-    expect(review().disabled).toBe(true);
-    await act(async () => { fireEvent.change(time, { target: { value: '10:15' } }); await flush(); });
+    const field = () => screen.getByRole('button', { name: (name) => name.includes(sched['time']) });
+    const type = async (value: string) => {
+      const box = (await screen.findByRole('textbox', { name: typed['dt.time'] })) as HTMLInputElement;
+      await act(async () => { fireEvent.change(box, { target: { value } }); await flush(); });
+      await act(async () => { fireEvent.keyDown(box, { key: 'Enter' }); await flush(); });
+    };
+    await screen.findByRole('button', { name: (name) => name.includes(sched['time']) });
+    fireEvent.click(field());
+    await type('10:15');
+    await vi.waitFor(() => expect(field()).toHaveTextContent('10:15'));
+    fireEvent.click(field());
+    await type('99');
+    expect(screen.getByRole('textbox', { name: typed['dt.time'] })).toHaveValue('99');
+    await act(async () => { fireEvent.keyDown(screen.getByRole('textbox', { name: typed['dt.time'] }), { key: 'Escape' }); await flush(); });
+    await vi.waitFor(() => expect(field()).toHaveTextContent('10:15'));
     await click(strings['magic.saveAct']);
     expect(bodyOf(updates(true).at(-1)!).comments).toEqual({ schedule: '15 10 * * *' });
-    const save = () => screen.getByRole('button', { name: /^Save \d+ changes?$/ }) as HTMLButtonElement;
-    expect(save().disabled).toBe(false);
-    await act(async () => { fireEvent.change(time, { target: { value: '9' } }); await flush(); });
-    expect(save().disabled).toBe(true);
   });
 
   // An empty expression is no draft, yet Custom picked from Never must open its box.

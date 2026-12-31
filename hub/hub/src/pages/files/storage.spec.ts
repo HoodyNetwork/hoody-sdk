@@ -24,8 +24,8 @@ test('files storage tab: the lists of atlas and Add storage; axe finds nothing',
   expect((await kinds.textContent() ?? '').replace(/\s+/g, ' ').trim())
     .toMatch(/^Works with Amazon S3, Google Drive, Dropbox, Microsoft OneDrive, Box, MEGA and \d+ more$/);
   await expect(page.getByText(ts['storage.for'].replace('{{name}}', 'atlas'))).toBeVisible();
-  // The computer's own disk (the fixture's 12.4 GiB of 40, worded 12 GB of 40 GB), with its meter.
-  await expect(page.getByRole('meter', { name: ss['glance.disk.n'].replace('{{used}}', '12 GB').replace('{{total}}', '40 GB') })).toBeVisible();
+  // The computer's own disk (the fixture's 12.4 GiB of 200, worded 12 GB of 200 GB), with its meter.
+  await expect(page.getByRole('meter', { name: ss['glance.disk.n'].replace('{{used}}', '12 GB').replace('{{total}}', '200 GB') })).toBeVisible();
   await axeClean(page);
 });
 

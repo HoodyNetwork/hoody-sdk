@@ -1,5 +1,6 @@
 // Fake-API states of the Tunnels page for hub:dev, hub:shots, tests and specs: core-format rules over the routes the
 // page declares. The computer is the fixture world's current one (atlas). Addresses use documentation ranges.
+import { openToAll, privateRules } from '../computers/fixtures.links';
 import { answers, containersRoute, defineFixtures, fixtureSession, fixtureWorld, programRoutes, reply, type FixtureAnswer, type FixtureRule } from '@core';
 import { routes } from './routes';
 
@@ -53,9 +54,12 @@ const live = (ss: readonly Sess[], o: { orphans?: number; extra?: readonly objec
   reply(routes.sessions, answers.ok(sessionsOf(ss))),
   reply(routes.bindings, answers.ok(bindingsOf(ss, o.extra))),
   reply(routes.health, answers.ok(health)),
+  ...openToAll,
 ];
 /** Every tunnel read answering this way (the program running). */
 const kitAll = (a: Parameters<typeof reply>[1]): FixtureRule[] => [routes.tunnels, routes.sessions, routes.bindings, routes.health].map((r) => reply(r, a));
+/** The answer of the computer's address where its access rules let only others in. */
+const keptOut: FixtureAnswer = { status: 403, headers: { 'x-hoody-error-code': 'ACCESS_DENIED' }, body: { error: 'Access denied.', errorCode: 'ACCESS_DENIED' } };
 
 // Disconnect: the kit's answer to the DELETE, and whether the session (with its listeners) then leaves every
 // read. Sessions closed in this state are forgotten when its first /tunnels read comes (a state starts afresh).
@@ -96,6 +100,8 @@ export default defineFixtures({
     // Two sessions, two PULL listeners on port 5432 at different loopback addresses, a PULL listener on 127.0.0.1:6379,
     // and a listener waiting for a session that reconnects.
     two: live(two, { orphans: 1, extra: held }),
+    // The same two on a private computer: nobody can open their addresses.
+    'computer-private': [...privateRules, ...live(two, { orphans: 1, extra: held })],
     many: live(many),
     idle: live([]),
     'nothing-shared': live([{ sessionId: S1, peerAddr: '203.0.113.42:51234', streams: 0, max: 1024, expose: [], pull: [] }]),
@@ -149,8 +155,13 @@ export default defineFixtures({
     ],
     // The daemon could not read the program's state (supervisord did not answer): unknown, nothing read from it.
     'program-unknown': [reply(programRoutes.overview, answers.ok(overview('unknown', false))), ...kitAll(answers.ok({}))],
-    // The computer's access settings keep the Hub out of the daemon too.
-    'daemon-forbidden': [reply(programRoutes.overview, answers.refused(403, 'FORBIDDEN')), ...kitAll(answers.ok({}))],
+    // The computer's access settings ask for a password the Hub does not have, for the daemon too.
+    'daemon-forbidden': [reply(programRoutes.overview, answers.refused(401, 'AUTH_REQUIRED')), ...kitAll(answers.ok({}))],
+    // The computer's access rules let only others in.
+    'kept-out': [reply(programRoutes.overview, keptOut), ...kitAll(keptOut)],
+    // The programs refuse by themselves: no access rule of the computer.
+    'daemon-refuses': [reply(programRoutes.overview, answers.refused(403, 'FORBIDDEN')), ...kitAll(answers.ok({}))],
+    'program-refuses': [running, ...kitAll(answers.refused(403, 'FORBIDDEN'))],
     // Nothing connected at first; a laptop connects after the Setup panel opened (its rows are marked New).
     appears: [
       running,
@@ -176,7 +187,7 @@ export default defineFixtures({
     ],
     // A body that is not the kit's answer: a read error, never "nothing connected".
     unreadable: [running, ...kitAll(answers.ok({ error: 'not a tunnel answer' }))],
-    forbidden: [running, ...kitAll(answers.refused(403, 'FORBIDDEN'))],
+    forbidden: [running, ...kitAll(answers.refused(401, 'AUTH_REQUIRED'))],
     'daemon-error': [reply(programRoutes.overview, answers.pending5xx(502)), ...kitAll(answers.ok({}))],
     // Disconnect: accepted and gone at the next read; accepted but still listed (the kit has not closed it); the answer
     // lost after the kit closed it, or with the session still there; not found (already gone); refused.

@@ -3,9 +3,11 @@
 // was checked and when Hoody checks it again by itself. Its sentences are the states the API names (docs: Domain states and DNS checks).
 // A lost or paused domain has its own danger band and no plate; a realm-limited view (no records) none either.
 import { Verdict, formatRelative, useStrings } from '@kit';
+import { Surface } from '@kit/look';
 import type { Domain } from '../../logic';
 import mailStrings from '../../strings.en.json';
 import { when } from '../common';
+import lane from '../Lanes.module.css';
 import strings from './Domains.strings.en.json';
 import { segmentOf, stepRows, type StepId } from './summary';
 
@@ -40,14 +42,16 @@ export function DomainSummary({ d, manage, addresses }: { d: Domain; manage: boo
     d.nextCheckAt && d.nextCheckAt > Date.now() ? `${t('checks.next')}: ${formatRelative(d.nextCheckAt)}` : '',
   ].filter((part) => part !== '');
   return (
-    <Verdict
-      tone="state"
-      label={t('verdict.label')}
-      count={checkMeta}
-      segments={rows.map((r) => segmentOf(r.state, failing))}
-      next={nextLine}
-    >
-      {sentence}
-    </Verdict>
+    <Surface className={lane.plate}>
+      <Verdict
+        framed={false}
+        label={t('verdict.label')}
+        count={checkMeta}
+        segments={rows.map((r) => segmentOf(r.state, failing))}
+        next={nextLine}
+      >
+        {sentence}
+      </Verdict>
+    </Surface>
   );
 }

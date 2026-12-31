@@ -1,6 +1,6 @@
 // Playwright: every section of the Bot settings drawer (a kit Section: title and one description) draws whole at
 // phone and desktop widths: its title and description are visible, nothing runs past the drawer's edge or is cut by a clipping box,
-// Helpers asks its one question and then holds the rest in a fold, and Advanced shows its three values and nothing to press.
+// Helpers has all its fields in view, whole, and the old address of Advanced shows the settings for programs.
 import { expect, type Locator } from '@playwright/test';
 import { gotoHub, noSideScroll, test } from '@app/e2e';
 import strings from './strings.en.json';
@@ -45,7 +45,7 @@ const SECTIONS: Array<[string, string, string, string]> = [
   ['workers', 'bot-set-workers', 'workers.title', 'workers.desc'],
   ['guardrails', 'bot-set-guard', 'guard.title', 'guard.desc'],
   ['voice', 'bot-set-voice', 'voice.title', 'voice.desc'],
-  ['advanced', 'bot-set-advanced', 'advanced.title', 'advanced.desc'],
+  ['files', 'bot-set-files', 'files.title', 'files.settingsHelp'],
 ];
 
 for (const width of [320, 390, 768, 1350]) {
@@ -56,7 +56,7 @@ for (const width of [320, 390, 768, 1350]) {
 
     for (const [section, id, title, desc] of SECTIONS) {
       test(`${section}: the section's title and description show whole, nothing past the drawer's edge`, async ({ hubPage: page }) => {
-        await gotoHub(page, `${BASE}&settings=${section}`, section === 'workers' ? { state: 'workersRouting' } : undefined);
+        await gotoHub(page, `${BASE}&settings=${section}`, section === 'workers' ? { state: 'workersRouting' } : section === 'files' ? { state: 'botFiles' } : undefined);
         const dlg = page.getByRole('dialog');
         const box = dlg.locator(`#${id}`);
         await expect(box.getByRole('heading', { name: strings[title as keyof typeof strings], exact: true })).toBeVisible();
@@ -66,29 +66,21 @@ for (const width of [320, 390, 768, 1350]) {
       });
     }
 
-    test('Helpers: the question first, then the fold, whose open fields are whole too', async ({ hubPage: page }) => {
+    test('the fields at the end of the rows share one right edge', async ({ hubPage: page }) => {
       await gotoHub(page, `${BASE}&settings=workers`, { state: 'workersRouting' });
       const box = page.getByRole('dialog').locator('#bot-set-workers');
-      const question = box.getByText(strings['helpers.which'], { exact: true });
-      const fold = box.getByRole('button', { name: new RegExp(`^${strings['experts.title']}`) });
-      await expect(question).toBeVisible();
-      await expect(fold).toBeVisible();
-      const [a, b] = [await question.boundingBox(), await fold.boundingBox()];
-      expect((a?.y ?? 0) < (b?.y ?? 0)).toBe(true);
-      await fold.click();
       await expect(box.getByRole('button', { name: new RegExp(`${strings['routing.mode']}$`) })).toBeVisible();
-      expect(await cutIn(box)).toEqual([]);
-      await noSideScroll(page);
+      const ends = await box.evaluate((root) => Array.from(root.querySelectorAll<HTMLElement>('[data-sg-row] [data-field-control], [data-sg-control]')).map((e) => Math.round(e.getBoundingClientRect().right)));
+      expect(ends.length).toBeGreaterThan(5);
+      expect(Math.max(...ends) - Math.min(...ends)).toBeLessThanOrEqual(2);
     });
 
-    test('Advanced: three values, each with its sentence, and nothing to press', async ({ hubPage: page }) => {
+    test('the old address of Advanced: the settings for programs are open and in view', async ({ hubPage: page }) => {
       await gotoHub(page, `${BASE}&settings=advanced`);
-      const box = page.getByRole('dialog').locator('#bot-set-advanced');
-      for (const k of ['advanced.async', 'advanced.wait', 'advanced.items'] as const) {
-        await expect(box.getByText(strings[k], { exact: true })).toBeVisible();
-        await expect(box.getByText(strings[`${k}.help`])).toBeVisible();
-      }
-      await expect(box.getByRole('switch')).toHaveCount(0);
+      const box = page.getByRole('dialog').locator('#bot-set-behaviour');
+      await expect(box.getByRole('switch', { name: strings['program.async'] })).toBeInViewport();
+      expect(await cutIn(box)).toEqual([]);
+      await noSideScroll(page);
     });
   });
 }

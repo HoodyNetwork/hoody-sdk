@@ -1,0 +1,311 @@
+/* One document as a sheet of paper: who, when, for what, the total, how it was paid. One form for every kind. */
+/* The number in the title is not broken in two where there is room. */
+.window h2 {
+  white-space: nowrap;
+}
+
+@media (width < 600px) {
+  /* A name too long for the line goes on in a second one and is never cut. */
+  .window h2 {
+    font-size: 17px;
+    white-space: normal;
+  }
+}
+
+@container window (width < 360px) {
+  .window h2 {
+    font-size: 14px;
+  }
+}
+
+/* The picture stands below the number: the head is higher, and the line under the title ends before the picture.
+   Only where the picture is drawn (kit/overlays/windowSky.css), so a low or narrow window keeps its plain head. */
+@media (height > 650px) and (forced-colors: none) {
+  @container window (360px <= width < 640px) {
+    /* The number needs the whole line, a long one too: stronger than the room windowSky.css keeps for the picture. */
+    .window.window.window.window [data-window-head][data-window-head][data-window-head][data-window-head]:has([data-window-thing='']):not([data-panel-short] *) {
+      align-content: start;
+      min-block-size: 120px;
+      padding-inline-end: calc(var(--window-trail, 44px) + 12px);
+    }
+
+    .window [data-window-head][data-window-head][data-window-head][data-window-head] [data-window-art]:has([data-window-thing='']) {
+      padding-inline-end: var(--sp-4);
+    }
+
+    .window [data-window-head][data-window-head][data-window-head][data-window-head] [data-window-art]:has([data-window-thing='']) > [data-window-land] {
+      inset-inline-end: 0;
+      mask-image: linear-gradient(transparent 46%, currentcolor 54%), linear-gradient(90deg, transparent 60%, currentcolor 72%);
+      mask-composite: intersect;
+    }
+
+    .window [data-window-head]:has([data-window-thing='']):not([data-panel-short] *) {
+      --under-title: calc(100% - 92px);
+    }
+  }
+
+  @container window (360px <= width < 540px) {
+    .window [data-window-head]:has([data-window-thing='own']):not([data-panel-short] *) {
+      --window-picture-room: var(--sp-4);
+      --window-picture-head: 116px;
+
+      align-content: start;
+    }
+  }
+
+  @container window (540px <= width < 640px) {
+    .window [data-window-head][data-window-head][data-window-head][data-window-head]:has([data-window-thing='own']):not([data-panel-short] *) {
+      align-content: start;
+      min-block-size: 132px;
+      padding-inline-end: calc(var(--window-trail, 44px) + 12px);
+    }
+
+    .window [data-window-head][data-window-head][data-window-head][data-window-head] [data-window-art]:has([data-window-thing='own']) {
+      padding-inline-end: var(--sp-6);
+    }
+
+    .window [data-window-head][data-window-head][data-window-head] [data-window-art]:has([data-window-thing='own']) > [data-window-land] {
+      inset-inline-end: 0;
+      mask-image: linear-gradient(transparent 46%, currentcolor 54%), linear-gradient(90deg, transparent 63%, currentcolor 74%);
+      mask-composite: intersect;
+    }
+  }
+
+  @container window (360px <= width < 640px) {
+    .window [data-window-head]:has([data-window-thing='own']):not([data-panel-short] *) {
+      --under-title: calc(100% - 108px);
+    }
+
+    /* Said on the head, read here: a :has() before a part that has only its tag costs every page change (as in place.module.css). */
+    .window [data-window-head] h2 ~ div {
+      max-inline-size: var(--under-title, none);
+    }
+  }
+
+  /* The longest number, a wallet receipt's, stays on one line beside the picture. */
+  @container window (width >= 540px) {
+    .window [data-window-head][data-window-head][data-window-head][data-window-head]:has([data-window-art]) [slot='title'] {
+      font-size: 20px;
+    }
+  }
+}
+
+/* The window's own title is not printed, so the sheet names itself there. */
+.kind {
+  display: none;
+}
+
+.paper {
+  display: grid;
+  gap: var(--sp-4);
+  min-inline-size: 0;
+  color: var(--hx-ink);
+  font: 400 14px/20px var(--font-text);
+  container: paper / inline-size;
+}
+
+.paper dl,
+.paper dd,
+.paper h3,
+.paper p {
+  margin: 0;
+}
+
+.name {
+  color: var(--hx-muted-text);
+  font: 400 13px/20px var(--font-text);
+}
+
+/* ── From and to ── */
+.sides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-4) var(--sp-7);
+}
+
+.side {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.who {
+  font-weight: 600;
+}
+
+/* A label and its value run on as one line of text, so a long value never leaves its label alone on a line. */
+.pair > dt,
+.pair > dd {
+  display: inline;
+}
+
+.pair > dt {
+  margin-inline-end: var(--sp-2);
+}
+
+/* ── Number and dates ── */
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-7);
+  padding-block: var(--sp-3);
+  border-block: 1px solid var(--hx-line);
+}
+
+/* The payment closes the sheet, or the documents after it bring the next line: never two lines, never one at the end. */
+.facts + div + .facts {
+  padding-block-end: 0;
+  border-block-end: 0;
+}
+
+.facts dd,
+.money {
+  font-variant-numeric: tabular-nums;
+}
+
+.number {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-block-size: 20px;
+  overflow-wrap: anywhere;
+}
+
+/* The copy button keeps its size for a finger and adds nothing to the line's height. */
+.number button {
+  margin-block: calc(-1 * var(--sp-3));
+}
+
+/* ── What was bought ── */
+.line {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-6);
+}
+
+.line + .line {
+  margin-block-start: var(--sp-3);
+}
+
+.line > dt {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.line > dd {
+  flex: none;
+  text-align: end;
+}
+
+.what {
+  display: block;
+  font: 600 15px/22px var(--font-text);
+}
+
+.detail,
+.tax {
+  color: var(--hx-muted-text);
+}
+
+.detail {
+  display: block;
+}
+
+.way {
+  display: block;
+  margin-block-start: var(--sp-2);
+}
+
+.total {
+  align-items: baseline;
+  margin-block-start: var(--sp-3);
+  padding-block-start: var(--sp-3);
+  border-block-start: 1px solid var(--hx-ink);
+  font: 600 15px/22px var(--font-text);
+}
+
+.total > dd {
+  font: 600 24px/32px var(--font-text);
+  letter-spacing: -.02em;
+}
+
+.line.after {
+  margin-block-start: var(--sp-1);
+}
+
+/* A sentence, not an amount: it wraps, its label does not. */
+.tax > dt {
+  flex: none;
+}
+
+.tax > dd {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  text-align: start;
+}
+
+/* ── Documents that belong to it ── */
+.links {
+  display: grid;
+  gap: var(--sp-1);
+  padding-block-start: var(--sp-3);
+  border-block-start: 1px solid var(--hx-line);
+}
+
+@container paper (width < 480px) {
+  .sides {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Printed: the sheet alone, without the window, its buttons and the page behind. The sheet marks what it stands in, up to the page
+   (DocumentPaper.tsx). Not `:has(.paper)`: with a part without a name behind it, the browser worked out the whole page anew at every
+   change, printed or not. */
+@media print {
+  /* White from the dark look too, also when the browser prints backgrounds. */
+  :global(html[data-paper-way]),
+  :global(body[data-paper-way]) {
+    background: #fff !important;
+  }
+
+  :global(body[data-paper-way]) [data-paper-way] {
+    position: static !important;
+    display: block !important;
+    overflow: visible !important;
+    inline-size: auto !important;
+    block-size: auto !important;
+    max-block-size: none !important;
+    padding: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+    clip-path: none !important;
+    filter: none !important;
+    transform: none !important;
+  }
+
+  :global(body[data-paper-way]) > :not([data-paper-way]),
+  :global(body[data-paper-way]) [data-paper-way] > :not(.paper, [data-paper-way]),
+  .number button,
+  .way {
+    display: none !important;
+  }
+
+  .paper {
+    --hx-ink: #000;
+    --hx-title: #000;
+    --field-line-hover: var(--hx-ink);
+    --hx-muted-text: #444;
+    --hx-line: #bbb;
+  }
+
+  /* The documents that belong to it are named on paper too, as words. */
+  .links button {
+    color: #000 !important;
+    text-decoration: none !important;
+  }
+
+  .kind {
+    display: block;
+    font-size: 24px;
+    font-weight: 600;
+  }
+}

@@ -47,9 +47,9 @@ type TabId = 'prompts' | 'setup' | 'access' | 'can';
 const TAB_IDS: readonly TabId[] = ['prompts', 'setup', 'access', 'can'];
 
 /** Terminal AgentHint — explain what an agent can do here and offer scoped prompts. */
-export const AgentHint: typeof Web.AgentHint = ({ page, facts, buying = false }) => <PageHint key={page} page={page} facts={facts} buying={buying} />;
+export const AgentHint: typeof Web.AgentHint = ({ page, facts, buying = false, note }) => <PageHint key={page} page={page} facts={facts} buying={buying} note={note} />;
 
-function PageHint({ page, facts, buying = false }: Web.AgentHintProps) {
+function PageHint({ page, facts, buying = false, note }: Web.AgentHintProps) {
   const t = useStrings(strings);
   const [hidden, setHidden] = useState(() => readHiddenHints().has(page));
   const [open, setOpen] = useState(false);
@@ -78,7 +78,7 @@ function PageHint({ page, facts, buying = false }: Web.AgentHintProps) {
         isOpen={open}
         onOpenChange={setOpen}
         title={t('hint.title')}
-        subtitle={t(wordsKey(`hint.${page}.what`, { buying }))}
+        subtitle={note ? `${note} ${t(wordsKey(`hint.${page}.what`, { buying }))}` : t(wordsKey(`hint.${page}.what`, { buying }))}
         size="md"
         resizeKey="agent-hint"
         overlayId="agent-hint"

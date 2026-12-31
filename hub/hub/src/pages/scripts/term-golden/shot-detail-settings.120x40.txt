@@ -1,7 +1,7 @@
  ▐━┓ HOODY HUB            Scripts                                ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  ‹ Scripts  Esc
- Computers             │  Order status  ✗ Failing                                                                   [⋯]
- Files                 │  /orders/:id  ·  atlas
+ Computers             │  Build status  ✗ Failing                                                                   [⋯]
+ Files                 │  /builds/:id  ·  atlas
  Bots                  │
  Email               3 │   Overview   Code   Test   Settings
  Domains               │  ─────────────────────────━━━━━━━━━━──────────────────────────────────────────────────────────
@@ -10,7 +10,7 @@
  Vault                 │  Settings written at the top of the script. The list comes from this computer.               █
                        │                                                                                              █
 On atlas ▾             │  ▸ Where do these settings live?                                                             █
- Programs              │                                                                                              █
+ Programs & apps       │                                                                                              █
  Schedules             │  ── How it runs ─────────────────────────────────────────────────────────────────────────────█
 ▌Scripts               │                                                                                              █
  Logs                  │  Turned on                               [■ on ] On

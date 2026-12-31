@@ -60,7 +60,7 @@ vi.mock('@core', async (orig) => {
 });
 
 const open = () => userEvent.click(screen.getByRole('button', { name: strings['sshhelp.title'] }));
-/** The other way, behind its own fold. */
+/** The other way, in the place of the first: its button swaps them. */
 const openTerminal = () => userEvent.click(screen.getByRole('button', { name: strings['sshhelp.term.fold'] }));
 /** The open step: the one with a heading, which takes the focus. */
 const stepHeading = (key: 'sshhelp.step.file' | 'sshhelp.step.save' | 'sshhelp.step.finish') => screen.getByRole('heading', { name: new RegExp(strings[key]) });
@@ -101,15 +101,19 @@ describe('kit SshKeyHelp: the terminal steps', () => {
     expect(screen.getByText(strings['sshhelp.note.openssh'])).toBeInTheDocument();
   });
 
-  it('is folded behind its own line: making a key here is the one way that is open', async () => {
+  it('one way is shown at a time: making a key here first, and a button swaps in the terminal and back', async () => {
     render(<SshKeyHelp computer="atlas" os="linux" />);
     await open();
-    const fold = screen.getByRole('button', { name: strings['sshhelp.term.fold'] });
-    expect(fold).toHaveAttribute('aria-expanded', 'false');
     expect(screen.getByRole('button', { name: strings['sshhelp.make.go'] })).toBeInTheDocument();
     expect(screen.queryByRole('radiogroup')).toBeNull();
     expect(screen.queryByRole('button', { name: /^Copy the command/ })).toBeNull();
-    await userEvent.click(fold);
+    await openTerminal();
+    expect(screen.getByRole('region', { name: strings['sshhelp.term.title'] })).toHaveFocus();
+    expect(screen.queryByRole('button', { name: strings['sshhelp.make.go'] })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: strings['sshhelp.make.title'] }));
+    expect(screen.getByRole('button', { name: strings['sshhelp.make.go'] })).toHaveFocus();
+    expect(screen.queryByRole('radiogroup')).toBeNull();
+    await openTerminal();
     // The system first, since the commands follow it; then make, copy and paste.
     expect(screen.getByRole('radiogroup', { name: strings['sshhelp.os'] })).toBeInTheDocument();
     const steps = within(screen.getByRole('list', { name: strings['sshhelp.steps'] })).getAllByRole('listitem');
@@ -139,6 +143,7 @@ describe('kit SshKeyHelp: the terminal steps', () => {
   it('with an address: connect with that key file, and the config lines for plain ssh; without: the later note', async () => {
     const { unmount } = render(<SshKeyHelp computer="atlas" host="atlas.n12.fixture.invalid" os="mac" />);
     await open();
+    await openTerminal();
     expect(screen.getByText(shLine('ssh -i ~/.ssh/hoody-atlas-ab12 -o IdentitiesOnly=yes atlas.n12.fixture.invalid'))).toBeInTheDocument();
     expect(screen.getByText(shLine(/Host atlas\.n12\.fixture\.invalid/))).toBeInTheDocument();
     expect(screen.getByText(shLine(/IdentityFile ~\/\.ssh\/hoody-atlas-ab12\s*$/))).toBeInTheDocument();
@@ -148,6 +153,7 @@ describe('kit SshKeyHelp: the terminal steps', () => {
     unmount();
     render(<SshKeyHelp os="mac" />);
     await open();
+    await openTerminal();
     expect(screen.queryByText(shLine(/^ssh -i /))).toBeNull();
     expect(screen.getByText(strings['sshhelp.connectLater'])).toBeInTheDocument();
     expect(screen.getByText(shLine('ssh-keygen -t ed25519 -f ~/.ssh/hoody-key-ab12 -C hoody-key-ab12'))).toBeInTheDocument();
@@ -323,7 +329,7 @@ describe('kit SshKeyHelp: a key made in the browser', () => {
       await userEvent.clear(field());
       expect(screen.queryByText(strings['sshhelp.saved.used'])).toBeNull();
       expect(screen.getByText(interpolate(strings['sshhelp.saved.notYetOn'], { computer: 'atlas' }))).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: strings['sshhelp.saved.public'] })).toBeInTheDocument();
+      expect(screen.getByRole('group', { name: strings['sshhelp.saved.public'] })).toBeInTheDocument();
       await userEvent.click(screen.getByRole('button', { name: strings['sshhelp.saved.use'] }));
       expect(field().value).toBe(line);
       expect(screen.getByText(strings['sshhelp.saved.used'])).toBeInTheDocument();
@@ -376,7 +382,9 @@ describe('kit SshKeyHelp: a key made in the browser', () => {
     tags.push('term', 'brws');
     render(<SshKeyHelp computer="atlas" host="atlas.n12.fixture.invalid" os="linux" />);
     await open();
+    await openTerminal();
     expect(screen.getByText(shLine(/IdentityFile ~\/\.ssh\/hoody-atlas-term\s*$/))).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: strings['sshhelp.make.title'] }));
     await userEvent.click(screen.getByRole('button', { name: strings['sshhelp.make.go'] }));
     await userEvent.click(await screen.findByRole('button', { name: strings['sshhelp.made.download'] }));
     expect(saved[0]?.name).toBe('hoody-atlas-brws');
@@ -424,10 +432,9 @@ describe('kit SshKeyHelp: a key made in the browser', () => {
     await userEvent.click(screen.getByRole('button', { name: strings['sshhelp.make.go'] }));
     expect(await screen.findByText(strings['sshhelp.make.unsupported'])).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: strings['sshhelp.made.download'] })).toBeNull();
-    // It opens by itself, and the focus is on it.
-    const fold = screen.getByRole('button', { name: strings['sshhelp.term.fold'] });
-    expect(fold).toHaveAttribute('aria-expanded', 'true');
-    expect(document.activeElement).toBe(fold);
+    // They show by themselves with the focus on them, and nothing leads back to a way that cannot work here.
+    expect(screen.getByRole('region', { name: strings['sshhelp.term.title'] })).toHaveFocus();
+    expect(screen.queryByRole('button', { name: strings['sshhelp.make.title'] })).toBeNull();
     expect(screen.getByText(shLine('ssh-keygen -t ed25519 -f ~/.ssh/hoody-atlas-ab12 -C hoody-atlas-ab12'))).toBeInTheDocument();
   });
 });

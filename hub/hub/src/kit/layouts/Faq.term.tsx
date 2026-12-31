@@ -19,7 +19,7 @@ import { measurementsPending } from '../../term/prim/measuring';
 import { useLayer } from '../../term/prim/Overlay';
 import { focusInk } from '@term/kit';
 
-export type { FaqItem, FaqSpec, FaqProps, FaqLinkProps } from './Faq';
+export type { FaqItem, FaqRich, FaqSpec, FaqProps, FaqLinkProps } from './Faq';
 export const isFaqHash: typeof Web.isFaqHash = isHash;
 
 const anchorId = (id: string): string => `faq-${id}`;

@@ -253,6 +253,7 @@
   --hx-selected-bar: #91bdff;
   --hx-focus: #91bdff;
   --hx-acc-soft: #18341f;
+  --ask-bg: var(--hx-acc-soft);
   --hx-count-line: var(--hx-acc-edge);
 
   /* On the dark ground the phosphor square reads on its own: no edge. */

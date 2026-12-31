@@ -46,7 +46,7 @@ describe('schedules: Open chat with Bots hidden', () => {
 
   it('the table row menu has neither Open chat nor Open Bots with Bots hidden', async () => {
     hidden.add('bots');
-    await renderPage(page, { path: '/schedules' });
+    await renderPage(page, { path: '/schedules?view=all' });
     const items = await openRowMenu();
     expect(items.length).toBeGreaterThan(0);
     expect(items.map((i) => i.textContent)).not.toContain(strings['action.chat']);
@@ -54,7 +54,7 @@ describe('schedules: Open chat with Bots hidden', () => {
   });
 
   it('served: the table row menu offers Open Bots and it opens the Bots page', async () => {
-    const { router } = await renderPage(page, { path: '/schedules' });
+    const { router } = await renderPage(page, { path: '/schedules?view=all' });
     const bots = (await openRowMenu()).find((i) => i.textContent === strings['action.bots']);
     expect(bots).toBeDefined();
     await userEvent.click(bots!);

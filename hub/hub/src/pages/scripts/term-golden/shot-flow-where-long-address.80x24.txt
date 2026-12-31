@@ -9,15 +9,15 @@
  Computer                                                                     █
  │ ● atlas ▾                                                                  █
  Address                                                                      █
- ┃ customers/with-a-very-long-name/invoices/and-receipts-for-the-year   ✓ Free█
- https://atlas-exec-1.cloud.example.test/orders/archive/2026/         [copy] ⓘ█
- customers/with-a-very-long-name/invoices/and-receipts-for-the-year           █
- When it runs                                                                 █
- ┌────────────────────────────────────┐ ┌────────────────────────────────────┐█
+ ┃ ories/with-a-very-long-name/releases/and-test-reports-for-the-year   ✓ Free█
+ https://atlas-exec-1.cloud.example.test/builds/archive/2026/         [copy] ⓘ█
+ repositories/with-a-very-long-name/releases/and-test-reports-for-            █
+ the-year                                                                     █
+ When it runs                                                                 ▀
+ ┌────────────────────────────────────┐ ┌────────────────────────────────────┐
  │ (•) Only when its address is       │ │ ( ) Also on a schedule             │
  │     called                         │ │     It also runs by itself at the  │
  │     It runs each time someone or a │ │     times you set, and still       │
- │     program calls its address.     │ │     answers its address.           │
  ──────────────────────────────────────────────────────────────────────────────
  Nothing is live yet. You check the code before it goes live.
  [Back]                                                    [Cancel]   Continue

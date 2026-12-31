@@ -1,11 +1,13 @@
 // Contacts: the owner details a domain is registered with. List, add, edit, make one the default, delete. A domain
 // already registered keeps its own copy, so editing or deleting a contact never changes a domain.
 import {
-  AnatomySection, Band, Button, Checkbox, ConfirmDialog, DataTable, Drawer, EmptyState, Form, FormSection, HeldBand, Monogram, RowNote, Stack, StatusPill, TablePage, TextField,
+  ActionMenu, AnatomySection, Band, Button, Checkbox, ConfirmDialog, DataTable, Drawer, EmptyState, Form, FormSection, HeldBand, Monogram, RowNote, Stack, StatusPill, TextField,
   createColumnHelper, flagged, hubLocale, useDataView, useDrawerParam, useStrings,
 } from '@kit';
 import { useEffect, useMemo, useState } from 'react';
-import { newKey } from '@core';
+import { hostEnv, newKey } from '@core';
+import { Area, Rows, ThingRow } from '@kit/look';
+import { Frame, Surface } from './Frame';
 import { contactLimits, countryName, firstProblem, mergeProblems, withoutOptionalPostcode } from '../contactChecks';
 import { invalidate, useContacts, useLimits, useWrite, type ContactAddVars, type ContactIdVars, type ContactSetVars } from '../data';
 import { EMPTY_CONTACT, byHandle, contactChanges, contactHandle, contactProblems, type Contact, type ContactField, type ContactFields } from '../logic';
@@ -13,6 +15,7 @@ import strings from '../strings.en.json';
 import { HeldWrites, RefusalBand, heldEntries, heldFor, useRefusal, useViews } from './common';
 import { ListSort } from './Collection';
 import { OwnerFields, useOwnerPrefill, usePrefillEmpty, withPrefill } from './ContactForm';
+import d from './Domains.module.css';
 
 const col = createColumnHelper<Contact>();
 /** This page's address without the contact (the palette's "Domain contacts") counts as leaving its form. */
@@ -124,14 +127,28 @@ export function Contacts() {
     refusal.settle(t('contact.deleteFailed'), r);
     afterRefusal(r);
   };
+  const rowActions = (c: Contact) => [
+    { id: 'edit', label: t('contact.editMenu'), icon: 'pen' as const, onAction: () => openEdit(contactHandle(c, rows)), isDisabled: c.details === null, disabledReason: c.details === null ? t('contact.fenced') : undefined },
+    {
+      id: 'default',
+      label: t('contact.makeDefault'),
+      icon: 'check' as const,
+      onAction: () => void doDefault(c),
+      isDisabled: c.isDefault || makeDefault.running || heldOn(c.id),
+      disabledReason: c.isDefault ? t('contact.isDefault') : makeDefault.running ? t('contact.settingDefault') : t('contact.waiting'),
+    },
+    '-' as const,
+    { id: 'delete', label: t('contact.deleteMenu'), icon: 'trash' as const, tone: 'danger' as const, onAction: () => setDeleting(c), isDisabled: heldOn(c.id), disabledReason: t('contact.waiting') },
+  ];
+  // Up to five on the web: plain large rows, with nothing to search, sort or page.
+  const few = hostEnv().browserPage === true && rows && rows.length > 0 && rows.length <= 5 && !list.error
+    ? [...rows].sort((x, y) => Number(y.isDefault) - Number(x.isDefault)) : null;
   return (
     <>
-      <TablePage
-        header={{
-          title: t('contacts.title'), appearance: 'display',
-          subtitle: t('contacts.subtitle'),
-          primary: none ? undefined : { label: t('contact.add'), icon: 'plus', onPress: () => openEdit('new'), isDisabled: addOff !== undefined, disabledReason: addOff },
-        }}
+      <Frame
+        title={t('contacts.title')}
+        why={t('contacts.subtitle')}
+        primary={none ? undefined : { label: t('contact.add'), icon: 'plus', onPress: () => openEdit('new'), isDisabled: addOff !== undefined, disabledReason: addOff }}
         views={views}
         notice={
           <>
@@ -142,7 +159,21 @@ export function Contacts() {
           </>
         }
       >
-        <AnatomySection id="domains-contacts" headless title={t('contacts.listTitle')} state={{ kind: 'ready' }} flush>
+        {few ? (
+          <Area sign="account" title={t('contacts.listTitle')}><Rows label={t('contacts.listTitle')}>
+            {few.map((c) => (
+              <ThingRow
+                key={c.id}
+                sign="account"
+                name={c.label}
+                line={<span className={d.whole}>{[person(c), c.details?.email ?? c.emailMasked, locationName(c, locale)].filter(Boolean).join(' · ')}</span>}
+                state={c.isDefault ? { tone: 'on', label: t('contact.default') } : undefined}
+                onPress={c.details ? () => openEdit(contactHandle(c, rows)) : undefined}
+                actions={<ActionMenu label={t('about.more', { part: c.label })} about={{ sign: 'account', name: c.label }} items={rowActions(c)} />}
+              />
+            ))}
+          </Rows></Area>
+        ) : <Surface title={t('contacts.title')} sign="account"><AnatomySection id="domains-contacts" headless title={t('contacts.listTitle')} state={{ kind: 'ready' }} flush>
           <DataTable
             label={t('contacts.listTitle')}
             columns={columns}
@@ -156,19 +187,7 @@ export function Contacts() {
             noMatch={t('noMatch')}
             countLabel={(n) => t('contacts.count', { count: n })}
             onRowAction={(c) => { if (c.details) openEdit(contactHandle(c, rows)); }}
-            actions={(c) => [
-              { id: 'edit', label: t('contact.editMenu'), icon: 'pen', onAction: () => openEdit(contactHandle(c, rows)), isDisabled: c.details === null, disabledReason: c.details === null ? t('contact.fenced') : undefined },
-              {
-                id: 'default',
-                label: t('contact.makeDefault'),
-                icon: 'check',
-                onAction: () => void doDefault(c),
-                isDisabled: c.isDefault || makeDefault.running || heldOn(c.id),
-                disabledReason: c.isDefault ? t('contact.isDefault') : makeDefault.running ? t('contact.settingDefault') : t('contact.waiting'),
-              },
-              '-',
-              { id: 'delete', label: t('contact.deleteMenu'), icon: 'trash', tone: 'danger', onAction: () => setDeleting(c), isDisabled: heldOn(c.id), disabledReason: t('contact.waiting') },
-            ]}
+            actions={rowActions}
             storageKey="domains-contacts"
             empty={
               <EmptyState
@@ -183,8 +202,8 @@ export function Contacts() {
               />
             }
           />
-        </AnatomySection>
-      </TablePage>
+        </AnatomySection></Surface>}
+      </Frame>
       {/* Opened once the list read settled (a reload or a link may open it first): whether this is the first contact sets its
           default box. */}
       {editing === 'new' && (rows !== undefined || list.error) && <ContactDrawer key="new" onClose={closeEdit} add={add} first={none} full={full} />}

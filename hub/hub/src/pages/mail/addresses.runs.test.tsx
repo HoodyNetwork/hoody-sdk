@@ -32,7 +32,7 @@ async function newAlias(rules: ReturnType<typeof reply>[]) {
   await renderPage(page, { rules: [...rules, ...world()], path: '/mail/addresses?new=alias' });
   const d = await screen.findByRole('dialog', { name: new RegExp(strings['addr.newAlias']) }, WAIT);
   const name = within(d).getByRole('textbox', { name: strings['addr.local'] });
-  const create = () => within(d).getByRole('button', { name: strings['addr.create'] });
+  const create = () => within(d).getByRole('button', { name: strings['addr.createAlias'] });
   return { d, name, create };
 }
 
@@ -65,7 +65,7 @@ describe('a new address name with signs in a row', () => {
       await renderPage(page, { rules: [reply(route, () => refused), ...world()], path: `/mail/addresses?new=${kind}` });
       const d = await screen.findByRole('dialog', { name: new RegExp(title) }, WAIT);
       const name = within(d).getByRole('textbox', { name: strings['addr.local'] });
-      const create = () => within(d).getByRole('button', { name: strings['addr.create'] });
+      const create = () => within(d).getByRole('button', { name: strings[kind === 'alias' ? 'addr.createAlias' : 'addr.create'] });
       await userEvent.type(name, 'abcd');
       await waitFor(() => expect(create().getAttribute('aria-disabled')).not.toBe('true'), WAIT);
       await userEvent.click(create());

@@ -10,7 +10,7 @@
  Vault                 │ │ The helpers it starts     │
                        │ │ Helpers                   │   Name                            │ Chief
 On atlas ▾             │ │ Guardrails and limits     │   How this Bot appears in the
- Programs              │ │                           │   Hub.
+ Programs & apps       │ │                           │   Hub.
  Schedules             │ │                           │
  Scripts               │ │ Advanced                  │   Role
  Logs                  │                             │   One line that says what it is for.

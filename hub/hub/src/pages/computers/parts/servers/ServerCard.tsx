@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { serverFragment, useCore } from '@core';
-import { ComputerRows, CutFrame, Disclosure, Icon, InfoTip, Link, Meter, Monogram, RowNote, StatusPill, TextButton, UpgradeLink, formatMemory, formatStorage, hubLocale, keepUnits, useStrings } from '@kit';
+import { ComputerRows, CutFrame, Disclosure, Icon, InfoTip, Link, Meter, MarkCell, Monogram, RowNote, SignText, StatusPill, TextButton, UpgradeLink, formatMemory, formatStorage, hubLocale, keepUnits, useStrings } from '@kit';
 import { links as billingLinks } from '../../../billing/links';
 import { coresText, renewsLine, serverFull, subServerId, subView, type CpuKind } from '../../logic';
 import { links } from '../../links';
@@ -61,14 +61,18 @@ export function Identity({ entry, onOpen, card }: Props & { onOpen: Open; card?:
       </InfoTip>
     </span>
   ) : label;
+  const mark = <Monogram name={name} size={card ? 'lg' : 'md'} tint={entry.kind === 'free' ? 'teal' : entry.kind === 'metal' ? 'purple' : 'orange'} />;
+  const heading = (
+    <span className={s.name}>
+      <strong dir="auto">{name}</strong>
+      {entry.server && <Icon name="chevron-right" size="sm" tone="muted" />}
+    </span>
+  );
   return (
     <div className={s.identity}>
-      <Monogram name={name} size={card ? 'lg' : 'md'} tint={entry.kind === 'free' ? 'teal' : entry.kind === 'metal' ? 'purple' : 'orange'} />
+      {card && mark}
       <div className={s.identityBody}>
-        <span className={s.name}>
-          <strong dir="auto">{name}</strong>
-          {entry.server && <Icon name="chevron-right" size="sm" tone="muted" />}
-        </span>
+        {card ? heading : <MarkCell mark={mark}>{heading}</MarkCell>}
         {card && <Location entry={entry} />}
         {!card && (plan ? planLabel : <RowNote>{label}</RowNote>)}
         {!!entry.history.length && (
@@ -201,7 +205,7 @@ export function Machines({ entry, card, read }: Props & { card?: boolean; read: 
   return (
     <div className={s.machines}>
       <div className={s.split}>
-        {count !== null ? <Link variant="nav" href={href}>{count} {t('nav.more')}</Link>
+        {count !== null ? <Link variant="nav" href={href}><SignText sign={{ pixel: 'computer' }}>{count} {t('nav.more')}</SignText></Link>
           : <RowNote>{local(read === 'counting' ? 'counting' : 'missing')}</RowNote>}
         {card && !entry.cap && <Capacity entry={entry} />}
       </div>
@@ -231,8 +235,8 @@ export function ServerCard({ entry, actions, ai, onOpen, read }: Props & {
     <CutFrame as="article" aria-label={entry.name} className={s.card} innerClassName={s.face}>
       <Identity entry={entry} onOpen={onOpen} card />
       <Billing entry={entry} actions={actions} />
-      <Specs entry={entry} card />
       <Machines entry={entry} card read={read} />
+      <Specs entry={entry} card />
       {entry.server && (
         <div data-row-actions="" className={s.cardFoot}>
           <AiUse entry={entry} ai={ai} />

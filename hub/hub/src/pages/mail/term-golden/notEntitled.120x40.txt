@@ -1,6 +1,6 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  [✎ Compose]            │ Usage
- Computers             │     Mail                │ Daily counts start again at Oct 24, 2026, 12:00 AM.
+ Computers             │     Email               │ Daily counts start again at Oct 24, 2026, 12:00 AM.
  Files                 │   @ Addresses           │
  Bots                  │     Domains             │ ── Sending today ──────────────────────────────────────────────────█
 ▌Email               3 │     Forwarding          │ i Sending isn't part of your plan.                                 █
@@ -10,10 +10,10 @@
  Vault                 │                         │ Fast-reading space                      500 MB of 500 MB ███████████
                        │   Inboxes               │                                                                    █
 On atlas ▾             │   A ada@hoody.email  2  │                                                                    █
- Programs              │   A work@ada.hoody.… 1  │ Storage per mailbox                                                █
- Schedules             │   O orders@hoodymail.…  │ ada@hoody.email                           174 MB of 2 GB █░░░░░░░░░█
+ Programs & apps       │   A work@ada.hoody.… 1  │ Storage per mailbox                                                █
+ Schedules             │   A alerts@hoodymail.…  │ ada@hoody.email                           174 MB of 2 GB █░░░░░░░░░█
  Scripts               │                         │ work@ada.hoody.email                       61 MB of 2 GB █░░░░░░░░░█
- Logs                  │                         │ orders@hoodymail.test                     174 MB of 2 GB █░░░░░░░░░█
+ Logs                  │                         │ alerts@hoodymail.test                     174 MB of 2 GB █░░░░░░░░░█
  Tunnels               │                         │                                                                    █
  Notes                 │                         │ Recent mail kept ready to open. Being full is normal. The account  █
  AI    Waiting for you │                         │ total is shown in All realms.                                      █

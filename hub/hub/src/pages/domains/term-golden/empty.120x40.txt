@@ -10,7 +10,7 @@
  Vault                 │
                        │  · No domains yet
 On this computer       │    Find a name you like and see what it costs. Your domains show here once
- Programs              │    you have one.
+ Programs & apps       │    you have one.
  Schedules             │
  Scripts               │     Find a domain
  Logs                  │

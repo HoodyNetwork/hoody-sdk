@@ -23,13 +23,14 @@
   function ls(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
 
   var HUB_TEMPLATES = ['v3'];
-  var HUB_VIEWS = ['home', 'bots', 'board', 'guide', 'computers', 'keys', 'market', 'account', 'wallet', 'notify', 'scripts', 'logs', 'ai', 'apps', 'notes', 'schedules', 'programs', 'api', 'dashboards', 'domains', 'feed', 'files', 'mail', 'onboarding', 'realms', 'referrals', 'support', 'tunnels', 'vault', 'vms'];
+  var HUB_VIEWS = ['home', 'bots', 'board', 'browsers', 'guide', 'computers', 'keys', 'market', 'account', 'wallet', 'notify', 'scripts', 'logs', 'ai', 'apps', 'notes', 'schedules', 'programs', 'api', 'dashboards', 'domains', 'feed', 'files', 'mail', 'onboarding', 'plans', 'realms', 'referrals', 'support', 'tools', 'tunnels', 'vault', 'vms'];
   // What ?lang= takes, lower case (fouc.js hubLang: the Hub's languages, and the sign-in codes br and zh).
   var HUB_LANGS = ['en', 'ar', 'de', 'es', 'fr', 'id', 'it', 'ja', 'ko', 'pt-br', 'tr', 'zh-hans', 'br', 'zh'];
-  // The page a hash route (#/files/…?tab=…) names, by its sign-in view name: billing is the wallet view, notifications notify.
+  // The page a hash route (#/files/…?tab=…) names, by its sign-in view name: billing is the wallet view, notifications notify,
+  // and the overview of AI & Bots (#/overview) is the first page, home.
   function routeView() {
     var id = (location.hash.replace(/^#\/*/, '').split(/[\/?#]/)[0]) || '';
-    return id === 'billing' ? 'wallet' : id === 'notifications' ? 'notify' : id;
+    return id === 'billing' ? 'wallet' : id === 'notifications' ? 'notify' : id === 'overview' ? 'home' : id;
   }
   // The whole route of a link waits in this tab (sessionStorage) while the person signs in: its tab, its open window and
   // its names never travel in an address, so no server log holds them. The Hub reads it once after the sign-in, checks it

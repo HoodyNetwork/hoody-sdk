@@ -251,11 +251,11 @@ describe('a local address in a reply', async () => {
     expect(match(computerRuntime.key(C))).toBe(true);
     expect(match(computerRuntime.key(OTHER))).toBe(false);
   });
-  it('a labelled local link keeps the words and gains the checked Open after them', async () => {
+  it('a labelled local link: the words are the button of the checked Open', async () => {
     core.rt.mockReturnValue(answer(info('web')));
     const root = draw('Open [the shop](http://localhost:3000/shop).', hostOf(list('running')));
     expect(within(root).getByText('the shop')).toBeTruthy();
-    await open(/^Open atlas · port 3000 \(written as localhost:3000\/shop\)$/);
+    await open(/^the shop \(Open atlas · port 3000 \(written as localhost:3000\/shop\)\)$/);
     const tab = vi.spyOn(window, 'open').mockReturnValue(null);
     fireEvent.click(screen.getByRole('button', { name: 'Open atlas · port 3000' }));
     expect(tab).toHaveBeenCalledWith(`${port(3000)}/shop`, '_blank', 'noopener,noreferrer');

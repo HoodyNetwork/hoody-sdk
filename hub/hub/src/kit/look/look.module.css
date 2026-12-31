@@ -1,0 +1,396 @@
+/* The shared look of a Hoody page: stepped corners, one lead, areas, rows, tiles, readings. */
+
+.world { --world-rim: var(--art-edge); }
+
+/* The signs keep their drawing but not their candy colours. */
+.thing { filter: saturate(.42) brightness(.96); }
+
+/* ── The stepped surface: the line, then the card one pixel inside it. Only these two layers are cut, so a focus ring
+   or a hover ground of the content never is. ── */
+.surface {
+  --steps: var(--shape-card);
+
+  --list-ground: var(--hx-card); /* a table in it paints its fixed head in this (kit/data/DataTable.module.css) */
+
+  position: relative;
+  isolation: isolate;
+  min-inline-size: 0;
+}
+
+.surface::before,
+.ground {
+  position: absolute;
+  z-index: -1;
+  clip-path: var(--steps);
+}
+
+.surface::before {
+  content: "";
+  inset: 0;
+  background: var(--card-rim);
+}
+
+.ground {
+  inset: 1px;
+  overflow: hidden;
+  background: var(--hx-card);
+  pointer-events: none;
+}
+
+/* ── Page ── */
+.page {
+  --page-inset: 24px; /* the padding at both sides, for what goes out to the page's edge (a row of tabs) */
+
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  box-sizing: border-box;
+  min-block-size: 100%;
+  padding: var(--sp-4) var(--sp-6) var(--sp-9);
+}
+
+/* A page that is one form: on a wide window its title and its parts keep to one column in the middle. */
+@media (width >= 768px) {
+  .form { padding-inline: max(var(--sp-6), (100% - var(--flow-block-max)) / 2); }
+}
+
+.areas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
+}
+
+.areas > * { min-inline-size: 0; }
+
+@container content (width >= 860px) {
+  .areas[data-split="2-1"] { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+  .areas[data-split="1-2"] { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+  .areas[data-split="1-1"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .areas[data-split="1-1-1"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* ── Lead ── */
+.lead { min-inline-size: 0; }
+/* The title's line is as high as a button, so the first area starts at the same height with and without one. */
+.leadBody { display: grid; grid-template: 44px 20px / minmax(0, 1fr) auto; column-gap: var(--sp-6); box-sizing: border-box; block-size: 72px; }
+.leadName { display: flex; align-items: center; gap: var(--sp-3); min-inline-size: 0; }
+.leadMark { display: flex; flex: none; inline-size: 24px; block-size: 24px; align-items: center; justify-content: center; }
+.leadBody > .why { grid-area: 2 / 1 / 3 / -1; }
+.leadBody > .acts { grid-area: 1 / 2; flex-wrap: nowrap; }
+.leadBody .why, .slim .why { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A line with buttons in it that clips itself: a finger's press area stands out above and below the 20 px. */
+.leadBody > .why:has(> [data-press-room]) { overflow: clip visible; }
+/* One that goes on under itself where it is narrow (a tablet) makes the head higher, or it lies over what follows. */
+@container content (width < 900px) {
+  .leadBody:has(> .why > [data-press-room="lines"]) { grid-template-rows: 44px minmax(20px, auto); block-size: auto; min-block-size: 72px; }
+}
+.leadField { display: flex; align-items: center; gap: var(--sp-2); padding-block: var(--sp-2); }
+.field { flex: 1 1 auto; min-inline-size: 0; }
+.scene { display: block; inline-size: 189px; block-size: 78px; }
+
+.title { margin: 0; overflow: hidden; color: var(--hx-title); font: 600 24px/32px var(--font-text); letter-spacing: -.035em; text-overflow: ellipsis; white-space: nowrap; }
+
+.title:focus { outline: none; }
+
+.why {
+  margin: 0;
+  color: var(--hx-muted-text);
+  font: 400 14px/20px var(--font-text);
+  text-wrap: pretty;
+}
+
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.leadActs:not(:has(> :not(:empty))) { display: none; }
+
+.tabs {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-block-size: 44px;
+  overflow-x: auto;
+}
+
+/* Joined to the page under them (controls/joined.module.css): the row ends on the page's ground, and what follows stands a
+   little closer, as the ground already sets it apart. Nothing in the row: no ground either. */
+.joined {
+  --tab-bleed: var(--page-inset, var(--pad-page, 0px));
+  --tab-start-line: 0px;
+  --tab-sink: 0px;
+
+  align-items: flex-end;
+  margin-inline-start: calc(-1 * var(--tab-bleed));
+}
+.lead:has(> .joined:not(:empty)) { margin-block-end: calc(-1 * var(--sp-1)); }
+.joined:empty { min-block-size: 0; }
+/* Nor under a choice that is a control of its own and no tab. The ground by its name (parts.tsx), never `+ *`: a `:has()` with a
+   neighbour of no name behind it makes the browser work out the whole page anew at every change. */
+.joined:is(:empty, :has([role='radiogroup'])) + :where([data-page-sheet]) { display: none; }
+
+/* The title stands in the upper 44 px, as in the head of two lines. */
+.slim { display: flex; align-items: center; gap: var(--sp-4); box-sizing: border-box; min-block-size: 56px; padding-block-end: var(--sp-3); }
+.slim > .leadName { flex: 0 1 auto; }
+.slim .why { flex: 1 1 0; min-inline-size: 0; }
+.slim .tabs { flex: 0 1 auto; padding: 0; }
+.slim .acts { flex: none; flex-wrap: nowrap; margin-inline-start: auto; }
+
+@container content (width < 700px) {
+  .page { --page-inset: 16px; padding: 0 var(--sp-4) var(--sp-7); gap: var(--sp-5); }
+  .page > .phoneLead { margin-block-end: calc(-1 * var(--sp-4)); }
+  .page > .phoneLead:has(> .field) { margin-block-end: 0; }
+  /* The row moves up a little into the free room of the title's line, clear of its buttons; the page starts where it did. */
+  .page > .phoneLead:has(> .joined:not(:empty)) { margin-block-end: calc(var(--sp-half) - var(--sp-4)); }
+  .phoneLead > .phoneRow + .joined { margin-block-start: calc(-1 * var(--sp-half)); }
+  .areas { gap: var(--sp-5); }
+}
+
+/* ── Lead on a phone: one line ── */
+.phoneLead { min-inline-size: 0; }
+/* A field under the title stands as far from the head's buttons as a first card does: 8 px, 4 of them the row's own. */
+.phoneLead > .field { padding-block-start: var(--sp-1); }
+/* The head stands right under the bar on every page, whatever room the page keeps above its content. */
+:global([data-page-body]):has(.phoneLead) { padding-block-start: 0 !important; }
+.phoneRow { display: flex; align-items: center; gap: var(--sp-1); box-sizing: border-box; block-size: 52px; }
+.phoneRow > .title { flex: none; font-size: 20px; line-height: 28px; margin-inline-end: auto; padding-inline-end: var(--sp-2); }
+.back { display: grid; flex: none; place-items: center; inline-size: 44px; block-size: 44px; margin-inline-start: calc(-1 * var(--sp-3)); padding: 0; border: 0; background: transparent; color: var(--hx-ink); cursor: pointer; outline: none; touch-action: manipulation; -webkit-touch-callout: none; user-select: none; }
+.back[data-focus-visible] { outline: 2px solid var(--hx-focus); outline-offset: -2px; }
+.titleDoor { display: flex; align-items: center; gap: 6px; max-inline-size: 100%; min-block-size: 44px; margin: 0; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; letter-spacing: inherit; cursor: pointer; outline: none; }
+.places { min-inline-size: 240px; }
+.places a { min-block-size: 44px !important; }
+.titleDoor > span { overflow: hidden; text-overflow: ellipsis; }
+.titleDoor > svg { flex: none; color: var(--hx-muted-text); }
+.titleDoor[data-focus-visible] { outline: 2px solid var(--hx-focus); outline-offset: 2px; }
+/* Folded: the signs keep their 44 px, and their own room is the gap between them. */
+.phoneRow > :not(.title) { flex-shrink: 0; }
+.phoneRow:not([data-step="0"]) { gap: 0; }
+.phoneRow:not([data-step="0"]) > .title { padding-inline-end: var(--sp-1); }
+.phoneRow > .leadMark { margin-inline-end: var(--sp-2); }
+/* The last step: a title that still finds no room takes two lines of 22 px in the row's 52; only a longer one is cut. */
+.phoneRow[data-step="2"] > .title { flex: 0 1 auto; max-block-size: 44px; line-height: 22px; white-space: normal; overflow-wrap: anywhere; hyphens: auto; }
+.phoneRow[data-step="2"] > .title > .titleDoor > span { max-block-size: 44px; text-align: start; }
+.phoneRow[data-step="2"] > .title [data-name-words] { max-block-size: 44px; }
+.phoneMore { display: flex; flex: none; align-items: center; gap: var(--sp-1); }
+.phoneMain { display: flex; flex: none; margin-inline-start: var(--sp-1); }
+/* The yellow button as its sign: the words stay for a screen reader. */
+/* The short word is drawn in place of the button's own words, which stay its name. */
+.phoneMain[data-short] :global([data-btn-label]) { font-size: 0; line-height: 0; letter-spacing: 0; text-box: normal; }
+.phoneMain[data-short] :global([data-btn-label])::before { content: var(--short); content: var(--short) / ""; display: block; font-size: 14px; line-height: 20px; letter-spacing: -.01em; }
+.phoneRow[data-step="2"] > .phoneMain :global([data-btn-label]) { position: absolute; inline-size: 1px; min-inline-size: 0; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+.phoneLead > .why { padding-block-end: var(--sp-2); }
+.phoneSheet { display: flex; flex-direction: column; align-items: stretch; gap: var(--sp-2); }
+.phoneLead .tabs { scrollbar-width: none; }
+
+/* The line under the tabs runs to the edge of the cards below, however few tabs there are, also for a strip with a
+   `flex` of its own. Only the growing: a strip that scrolls must still be able to shrink, or it loses its arrow. */
+.tabs > * { flex: 1 1 auto; }
+:is(.lead, .phoneLead) > .tabs > * { flex-grow: 1; }
+.slim .tabs > * { flex: none; }
+
+/* ── Area ── */
+.area { display: flex; flex-direction: column; }
+
+.areaHead {
+  --area-edge: var(--sp-4); /* the room at a card's two edges, for what a page draws into its head */
+
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3) 10px; /* buttons on a line of their own: 8 px under the title, as they reach 4 px out of their line */
+  position: relative;
+  box-sizing: border-box;
+  min-block-size: 52px;
+  padding: var(--sp-2) var(--sp-4);
+}
+
+/* The title's own shade, inside the card's line and along its upper corners. Drawn behind the head, so nothing in it is cut. */
+.areaHead::after {
+  position: absolute;
+  z-index: var(--z-thumb);
+  inset: 1px 1px 0;
+  border-block-end: var(--bw) solid var(--pro-title-line, transparent);
+  background: var(--pro-title, none);
+  clip-path: var(--pro-head);
+  content: "";
+  pointer-events: none;
+}
+
+/* A card with nothing under its head is all head: it follows the lower corners too, without a line. */
+.areaHead:has(+ .areaBody:empty:last-child)::after { inset: 1px; border-block-end-color: transparent; clip-path: var(--steps); }
+
+/* Room under the shade. It is the head's own, so a card that hides its title has none. */
+.areaHead:has(+ :is(.note, .areaBody:not([data-flush], :empty))) { margin-block-end: var(--pro-title-room, 0); }
+
+/* A tone (Lit.module.css) is the title's shade in its own colour, in every look: also in Studio, which has no shade, no room and no
+   corners of its own for it. The card's line takes the colour too; what stands in the card keeps its lines. */
+.area[data-lit]::before { background: var(--lit-edge); }
+.area[data-lit] > .areaHead { --pro-title: var(--lit); --pro-title-line: transparent; --pro-title-room: var(--sp-3); }
+.area[data-lit] > .areaHead::after {
+  clip-path: var(--pro-head, var(--own-lit-steps));
+  --own-lit-steps: polygon(12px 0, calc(100% - 12px) 0, calc(100% - 12px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 12px, 100% 12px, 100% 100%, 0 100%, 0 12px, 4px 12px, 4px 4px, 12px 4px);
+}
+
+/* The sign takes the room of a row's mark (24 + 12), so the title and the names below it start on one line. It stands at
+   the start of that room, on the edge of the plain words below it. */
+.headMark { display: flex; flex: none; align-items: center; inline-size: 24px; margin-inline-end: var(--sp-half); }
+
+/* What ends a head or a row and has no frame ends with its words or its glyph on the edge, not with its unseen padding.
+   An icon button is a square around a 16 px glyph; one with a frame stands on the edge with its frame. */
+.acts > [data-variant="ghost"][data-words]:last-child,
+.rowActs > [data-variant="ghost"][data-words]:last-child { --words-end: 1; }
+.areaHead > .acts > button[aria-label]:not([data-words], [data-variant]):last-child,
+.rowActs > button[aria-label]:not([data-words], [data-variant]):last-child { margin-inline-end: calc((16px - max(var(--plate-h), var(--icon-hit))) / 2); }
+
+.foot > [data-variant="ghost"][data-words]:first-child { --words-start: 1; }
+
+.areaTitle { margin: 0; color: var(--hx-title); font: 600 16px/24px var(--font-text); letter-spacing: -.02em; overflow-wrap: anywhere; }
+.count { color: var(--hx-muted-text); font: 500 14px/24px var(--font-text); font-variant-numeric: tabular-nums; }
+/* A card's controls are the small ones (toolbarSizeProps): 10 px of room above and below them. A finger keeps its 44 px, in a head of 52. */
+.areaHead > .acts { position: relative; margin-block: calc(-1 * var(--sp-1)); margin-inline: auto 0; }
+/* One sign alone (the "i", refresh) never takes a line of its own: the title wraps beside it. */
+.areaHead:has(> .acts > button[aria-label]:only-child:not([data-words], [data-variant])) { flex-wrap: nowrap; }
+.areaHead:has(> .acts > button[aria-label]:only-child:not([data-words], [data-variant])) > .areaTitle { min-inline-size: 0; }
+.areaHead:has(> .acts > button[aria-label]:only-child:not([data-words], [data-variant])) > .acts { flex: none; }
+.areaTitle[data-opens] > a::after { position: absolute; inset: 0; content: ""; }
+.note { margin: 0; padding: 0 var(--sp-4) var(--sp-2); color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); text-wrap: pretty; }
+.areaBody { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--sp-3); min-inline-size: 0; padding: var(--sp-1) var(--sp-4) var(--sp-4); }
+/* The names in a table's first column take the same step after their sign as the names of a row. */
+.areaBody { --sign-row-size: 24px; --sign-row-gap: 12px; }
+
+/* A table among other things in a card: the body's own inset is its edge, so its search, its first column and its end
+   stand on the line of the words above it. Only in the look whose tables have no frame of their own; the ring of a focused
+   row then has no side bars, and the bar of a selected row stands outside the words: neither lies on the first
+   letter. */
+:root[data-hx-look="studio"] .areaBody:not([data-flush]) { --dt-mark-room: var(--sp-2);--dt-first-inset: 0px; --dt-toolbar-inset: 0px; --dt-toolbar-end: 0px; --dt-actions-end: 0px; --dt-ring-side: 0px; --card-bar-inset: 0px; }
+
+/* A section menu in a card: its signs stand on that line too, and the ground under the pointer reaches past it. */
+:root[data-hx-look="studio"] .areaBody:not([data-flush]) > * { --section-menu-shift: calc(-1 * var(--sp-3)); }
+
+/* A table or a list of settings that fills the card stands on the title's line: its rows take the head's inset, less the
+   card's own line of 1 px. A toolbar keeps room under a shaded title; Studio's has no shade, so its own 4 px stay. */
+.areaBody[data-flush] { --area-in: 15px; --sg-pad: var(--area-in); --dt-first-inset: var(--area-in); --dt-toolbar-inset: var(--area-in); --dt-toolbar-end: var(--area-in); --dt-actions-end: var(--area-in); --list-bar-pad: var(--pro-title-room, var(--sp-1)); padding: 0 1px 1px; }
+.area > .areaBody:empty { padding: 0; }
+
+/* On a phone the card's own inset is enough: a list in it starts on the edge of the title and the search, 16 px more for its words. */
+@container content (width < 480px) {
+  .areaBody:not([data-flush]) { --dt-first-inset: 0px; }
+}
+
+/* Under a head that ends in a sign, the rows' "..." end on that sign's glyph: less the button's unseen edge and the scroll bar's room. */
+.areaHead:has(> .acts) ~ .areaBody[data-flush] [data-density]:not([data-table-frame]):has(> [data-rest]) { --dt-actions-end: max(0px, calc(var(--area-in) - (max(var(--btn-h-sm), var(--icon-hit)) - 16px) / 2 - var(--bar-room))); }
+.foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); margin-inline: var(--sp-4); padding-block: var(--sp-3); border-block-start: 1px solid var(--hx-line); color: var(--hx-muted-text); font: 400 13px/20px var(--font-text); }
+
+@container content (width >= 1100px) {
+  .areaHead { --area-edge: var(--sp-5); }
+  .areaHead, .note { padding-inline: var(--sp-5); }
+  .areaBody:not([data-flush]) { padding-inline: var(--sp-5); padding-block-end: var(--sp-5); }
+  .areaBody[data-flush] { --area-in: 19px; }
+  .foot { margin-inline: var(--sp-5); }
+}
+
+/* ── Readings ── */
+/* Each is one phrase, "7 Signed up" (kit FigureWords), clearly apart from the next. What they mean stands on one line across a row, also
+   where one phrase takes two lines. */
+.readings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 184px), 1fr)); gap: 0 var(--sp-7); margin-block-end: calc(-1 * var(--sp-3)); }
+.reading { display: grid; grid-row: span 2; grid-template-rows: subgrid; min-inline-size: 0; padding-block-end: var(--sp-3); }
+.readings[data-line] { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-1) var(--sp-7); margin: 0; }
+.readings[data-line] > .reading { display: block; padding: 0; }
+.means { color: var(--hx-muted-text); font: 400 13px/18px var(--font-text); }
+
+/* ── Rows: every row of a list shares its columns ── */
+.rowsBox { container: rows / inline-size; min-inline-size: 0; }
+.rows { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto auto; margin: 0 calc(-1 * var(--sp-3)); padding: 0; list-style: none; }
+
+.row {
+  position: relative;
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  box-sizing: border-box;
+  min-block-size: 44px;
+  padding: var(--sp-1) var(--sp-3);
+  border-radius: var(--r-1);
+  color: var(--hx-ink);
+  font: 400 14px/20px var(--font-text);
+}
+
+.row[data-two] { min-block-size: 56px; }
+.row + .row::before { content: ""; position: absolute; inset: 0 12px auto; border-block-start: 1px solid var(--hx-line-2); }
+.row[data-opens]:hover { background: var(--hx-hover); }
+.row[data-selected] { background: color-mix(in srgb, var(--hx-blue) 9%, transparent); }
+.row:has(.open:focus-visible) { box-shadow: inset 0 0 0 var(--bw-2) var(--hx-focus); }
+
+.mark { display: flex; grid-column: 1; align-items: center; justify-content: center; inline-size: 24px; margin-inline-end: var(--sp-3); }
+.words { grid-column: 2; min-inline-size: 0; }
+.name { display: block; overflow: hidden; color: var(--hx-title); font: 600 14px/20px var(--font-text); letter-spacing: -.01em; text-align: start; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
+.open { max-inline-size: 100%; padding: 0; border: 0; outline: none; background: none; cursor: pointer; }
+.open::after { content: ""; position: absolute; inset: 0; border-radius: var(--r-1); }
+.line { display: block; overflow: hidden; color: var(--hx-muted-text); font: 400 13px/18px var(--font-text); text-overflow: ellipsis; white-space: nowrap; }
+.state { display: inline-flex; grid-column: 3; align-items: center; gap: var(--sp-2); white-space: nowrap; }
+.row > .state { margin-inline-start: var(--sp-5); }
+/* The one set of state signs (kit/themes/studio.css): one shape and colour for each meaning, on every page. No round corners: they would cut the sign. */
+.dot { flex: none; inline-size: 8px; block-size: 8px; background: var(--sign-off); }
+.state[data-tone="on"] .dot { background: var(--sign-works); }
+.state[data-tone="wait"] .dot { background: var(--sign-needs); }
+.state[data-tone="bad"] .dot { background: var(--sign-failed); }
+.state[data-tone="soon"] .dot { background: var(--sign-soon); }
+.state[data-tone="unsure"] .dot { background: var(--sign-unsure); }
+.state[data-tone="bad"] { color: var(--hx-danger-text); }
+.place { grid-column: 4; margin-inline-start: var(--sp-5); color: var(--hx-muted-text); white-space: nowrap; }
+.end { grid-column: 5; margin-inline-start: var(--sp-5); font-variant-numeric: tabular-nums; text-align: end; white-space: nowrap; }
+.rowActs { position: relative; z-index: 1; display: flex; grid-column: 6; align-items: center; justify-content: flex-end; gap: var(--sp-1); margin-inline-start: var(--sp-3); }
+
+@container rows (width < 520px) {
+  /* A name has two lines before it is cut. */
+  .row .name { display: -webkit-box; overflow-wrap: anywhere; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+  .mark { grid-row: 1; }
+  .row:has(> .state, > .place) > .mark { grid-row: 1 / 3; } /* in the middle of both lines, as in a row of name and line */
+  .words { grid-column: 2 / 5; grid-row: 1; }
+  .end, .rowActs { grid-row: 1; }
+  .row:has(> .state, > .place) { min-block-size: 56px; padding-block: var(--sp-2); }
+  .row > .state { grid-column: 2; grid-row: 2; justify-self: start; margin: 0; color: var(--hx-muted-text); font-size: 13px; line-height: 18px; }
+  /* The state keeps its words, the place takes what is left of the line and is cut there: a server without a name of its own has a long one. */
+  .rows:has(> .row > .state):has(> .row > .place) { grid-template-columns: auto auto minmax(0, 1fr) auto auto auto; }
+  .place { overflow: hidden; box-sizing: border-box; grid-column: 3 / 7; grid-row: 2; justify-self: end; max-inline-size: 100%; margin-inline-start: 0; padding-inline-start: var(--sp-5); font-size: 13px; line-height: 18px; text-overflow: ellipsis; }
+  .row:not(:has(> .state)) .place { grid-column: 2 / 7; justify-self: start; margin: 0; }
+  /* With buttons at the end its words go under the name, or the name has no room left. */
+  .rows:has(> .row > .rowActs) > .row:not(:has(> .state, > .place)):has(> .end) { min-block-size: 56px; padding-block: var(--sp-2); }
+  .rows:has(> .row > .rowActs) > .row:not(:has(> .state, > .place)) > .end { grid-column: 2 / 6; grid-row: 2; margin: 0; color: var(--hx-muted-text); font-size: 13px; line-height: 18px; text-align: start; white-space: normal; }
+  .rows > .row:not(:has(> .state, > .place)):has(> .end) > :is(.mark, .rowActs) { grid-row: 1 / span 2; }
+}
+
+/* On a phone a button with words stands beside the name only where the name keeps 130 px; a longer one (German) goes under it. */
+@container rows (width < 380px) {
+  .row:not(:has(> .state, > .place, > .end)):has(> .rowActs > [data-words]) { display: flex; flex-wrap: wrap; row-gap: var(--sp-1); }
+  .row:not(:has(> .state, > .place, > .end)):has(> .rowActs > [data-words]) > .words { flex: 1 1 130px; }
+  .row:not(:has(> .state, > .place, > .end)):has(> .rowActs > [data-words]) > .rowActs { margin-inline-start: auto; padding-inline-start: var(--sp-3); }
+}
+
+/* ── Tiles ── */
+/* The last row fills its width, whatever the number of tiles: no hole. */
+.tiles { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
+.tile { position: relative; flex: 1 1 168px; min-inline-size: 0; display: flex; align-items: center; gap: var(--sp-3); box-sizing: border-box; min-block-size: 60px; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--hx-line); border-radius: var(--r-tile); }
+.tile[data-opens]:hover { border-color: var(--hx-line-strong); background: var(--hx-hover); }
+.tile[data-selected] { border-color: var(--hx-blue); background: color-mix(in srgb, var(--hx-blue) 7%, transparent); }
+.tile:has(.open:focus-visible) { outline: 2px solid var(--hx-focus); outline-offset: 2px; }
+.tile .mark { margin: 0; }
+.tileWords { min-inline-size: 0; }
+.tile .line { white-space: normal; }
+
+/* ── Empty ── */
+.empty { display: flex; flex: 1 1 auto; flex-direction: column; align-items: center; }
+.empty > .emptyPicture { margin-block-start: 28px; }
+.emptyWords { display: flex; flex-direction: column; align-items: center; gap: var(--sp-1); max-inline-size: 440px; padding: var(--sp-5) var(--sp-4) var(--sp-6); text-align: center; }
+.emptyTitle { margin: 0; color: var(--hx-title); font: 600 18px/24px var(--font-text); letter-spacing: -.025em; }
+.emptyWords > .acts { justify-content: center; margin-block-start: var(--sp-3); }
+.emptyWords > .why { color: var(--hx-muted-text); }
+
+@media (forced-colors: active) {
+  .surface { border: 1px solid CanvasText; }
+  .dot, .colour { forced-color-adjust: none; }
+}

@@ -10,7 +10,7 @@
  Vault                 │
                        │  Support replies                                                                  [■ on ]
 On atlas ▾             │  When support answers. The email names no ticket and shows no text.
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │  ── Elsewhere ────────────────────────────────────────────────────────────────────────────

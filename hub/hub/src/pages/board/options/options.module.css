@@ -1,7 +1,5 @@
-/* The Options drawer (a full-screen sheet on phones). Rows: label 160 | control (max 360) | reset 28, help below.
-   On the phone sheet (.sheet: the kit Drawer goes full-screen below 600 px) the label stacks above the control, the
-   reset sits beside the label and the preview is 96 px. The drawer is 640 px, so its body (592 px) would fall under a
-   600 px container query too; the sheet class follows the Drawer's own switch instead. */
+/* The Options window (kit Dialog, 700 px). Rows: label | control | reset, help below. On a phone (.sheet) the label
+   stacks above the control, the reset sits beside the label and the preview is 96 px. */
 
 .body {
   container-type: inline-size;
@@ -84,15 +82,6 @@
   color: var(--hx-muted);
 }
 
-/* Opens: the view switch and the chosen view's fields, always shown. */
-.opens {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-3);
-  padding-block-end: var(--sp-3);
-  border-block-end: var(--bw) solid var(--hx-line);
-}
-
 /* A note under a control inside a row (the terminal theme's swatch line). */
 .help {
   margin: 0;
@@ -154,35 +143,48 @@
   flex-direction: column;
 }
 
-.section {
-  border-block-end: var(--bw) solid var(--hx-line);
+
+.window {
+  width: min(700px, 100%);
 }
 
+/* The kit puts a field's name over it in a window. "Back to default" then stands at the end of the name's line, so every
+   field has the full width, changed or not. */
+.window.window [data-sg-reset-only][data-sg-row] > :not([data-sg-action]) {
+  grid-column: 1 / -1;
+}
 
-/* Footer: the reload line above Reset all · Cancel · Save. */
-.foot {
+/* The name has the first line whatever else is placed in it. */
+.window.window.window [data-opt][data-sg-reset-only][data-sg-row] > :first-child {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.window.window.window [data-opt][data-sg-reset-only][data-sg-row] > [data-sg-action] {
+  grid-column: 2 / -1;
+  grid-row: 1;
+  place-self: start end;
+  margin-block: -11px;
+}
+
+.faulted {
   display: flex;
-  flex: 1;
   flex-direction: column;
-  gap: var(--sp-2);
+  gap: var(--sp-1);
+  inline-size: 100%;
   min-inline-size: 0;
 }
 
-.footLine {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-1) var(--sp-4);
-  justify-content: space-between;
-  overflow-wrap: anywhere;
-  font: var(--t-small);
-  color: var(--hx-muted);
+/* The way from a list to its text field: at the list's own edge. */
+.typeIt {
+  align-self: flex-start;
+  justify-self: start;
+  margin-inline-start: calc(-1 * var(--sp-2));
 }
 
-.footRow {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--sp-2);
+.fault {
+  font: var(--t-small);
+  color: var(--hx-danger);
 }
 
 .sheet .row {
@@ -208,11 +210,6 @@
   .cards > div {
     grid-template-columns: 1fr;
   }
-}
-
-.footLine bdi:first-child {
-  font-weight: var(--fw-semibold);
-  color: var(--hx-ink);
 }
 
 .sheet .preview {

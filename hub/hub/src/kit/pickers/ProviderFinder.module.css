@@ -1,0 +1,30 @@
+/* The search over all providers: a field, a few well-known ones, or the rows it finds. */
+.finder { container: providers / inline-size; display: grid; gap: var(--sp-3); }
+.title { margin: var(--sp-2) 0 var(--sp-1); font: 600 15px/22px var(--font-text); }
+.status { margin: 0; color: var(--hx-muted); font: 400 14px/20px var(--font-text); }
+.status:empty { display: none; }
+
+.known { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
+.known > li { display: grid; min-inline-size: 0; }
+.pick { display: flex; align-items: center; gap: 10px; box-sizing: border-box; min-inline-size: 0; min-block-size: 48px; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--hx-line); border-radius: var(--r-1); outline: none; background: none; color: var(--hx-ink); font: 400 15px/20px var(--font-text); text-align: start; overflow-wrap: anywhere; cursor: pointer; }
+.pick:hover, .row:hover { background: var(--hx-hover); }
+.pick:focus-visible, .row:focus-visible { box-shadow: inset 0 0 0 var(--bw-2) var(--hx-focus); }
+.pick:disabled, .row:disabled { opacity: .5; cursor: default; }
+
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); }
+.tools > :first-child { flex: 1 1 240px; min-inline-size: 0; }
+.rows { margin: 0; padding: 0; list-style: none; }
+.rows > li + li { border-block-start: 1px solid var(--hx-line-2); }
+.row { display: flex; align-items: center; gap: 14px; box-sizing: border-box; inline-size: 100%; min-block-size: 52px; padding: var(--sp-2); border: 0; border-radius: var(--r-1); outline: none; background: none; color: var(--hx-ink); font: 400 15px/22px var(--font-text); text-align: start; cursor: pointer; }
+.words { display: grid; flex: 1 1 auto; min-inline-size: 0; }
+.name { font-weight: 600; font-size: 16px; overflow-wrap: anywhere; }
+.model { color: var(--hx-muted); font: 400 14px/20px var(--font-text); overflow-wrap: anywhere; }
+.facts { display: grid; flex: none; grid-template-columns: 90px minmax(108px, auto); gap: var(--sp-4); color: var(--hx-muted); }
+.facts > :first-child { text-align: end; }
+.how { display: flex; align-items: center; gap: 6px; }
+
+@container providers (width < 560px) {
+  .known { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .facts { grid-template-columns: auto; gap: 0; max-inline-size: 45%; text-align: end; }
+  .how { justify-content: flex-end; }
+}

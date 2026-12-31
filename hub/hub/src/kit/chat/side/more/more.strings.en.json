@@ -1,0 +1,23 @@
+{
+  "terminal.name": "Terminal {{n}}",
+  "terminal.new": "New terminal",
+  "terminal.running": "Already running on {{computer}}",
+  "terminal.none": "No other terminal is running",
+  "terminal.reading": "Looking for running terminals…",
+  "terminal.failed": "The running terminals can't be read right now",
+  "terminal.closed": "{{name}} is closed here. It keeps running on {{computer}}.",
+  "terminal.noNew": "No new terminal could be opened. End one on {{computer}} first.",
+  "terminal.end": "End {{name}}…",
+  "terminal.endTitle": "End {{name}}?",
+  "terminal.endBody": "Everything still running in it stops, and its text is gone. This can't be undone.",
+  "terminal.endGo": "End terminal",
+  "terminal.endFailed": "{{name}} could not be ended. It may still be running on {{computer}}.",
+  "add": "Open another",
+  "close": "Close {{name}}, it keeps running",
+  "rename": "Rename {{name}}",
+  "more": "{{n}} more",
+  "moreName": "{{n}} more, not shown in the row",
+  "undo": "Undo",
+  "in": "{{shell}} in {{folder}}",
+  "ssh": "Connected to {{host}}"
+}

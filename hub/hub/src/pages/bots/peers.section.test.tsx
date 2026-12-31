@@ -277,7 +277,7 @@ describe('the Other Bots section: what it shows', () => {
     ['MESSAGING_UNAVAILABLE', 'fusion', 'peers.msg.unavailable.fusion'],
     ['MESSAGING_OFF', undefined, 'peers.thisOff'],
     ['FEATURE_OFF', undefined, 'peers.act.notYet'],
-  ] as const)('shows the specific Allow reason for %s and keeps the fingerprint row', async (code, reason, text) => {
+  ] as const)('shows the specific Allow reason for %s, without a row for a fingerprint nobody could read', async (code, reason, text) => {
     H.getBotMessaging.mockRejectedValue(err(code, 409, reason));
     H.listBotPeers.mockResolvedValue([view(1, 'active', ['pause', 'remove'])]);
     await mount();
@@ -286,7 +286,7 @@ describe('the Other Bots section: what it shows', () => {
     for (const label of [strings['peers.allowIn'], strings['peers.allowOut']]) {
       expect(region.getByRole('button', { name: label })).toHaveAccessibleDescription(strings[text]);
     }
-    expect(region.getByText(strings['peers.fp.none'])).toBeInTheDocument();
+    expect(region.queryByText(strings['peers.fp.label'])).toBeNull();
     expect(region.queryByText(strings['peers.readFailed'])).toBeNull();
   });
 
@@ -296,10 +296,44 @@ describe('the Other Bots section: what it shows', () => {
     await mount();
     const region = within(section());
     expect(region.getByRole('switch', { name: strings['peers.msg.label'] })).not.toBeChecked();
-    for (const label of [strings['peers.allowIn'], strings['peers.allowOut']]) {
-      expect(region.getByRole('button', { name: label })).toHaveAccessibleDescription(strings['peers.thisOff']);
-    }
+    expect(region.getByText(strings['peers.msg.helpOff'])).toBeInTheDocument();
+    for (const label of [strings['peers.allowIn'], strings['peers.allowOut']]) expect(region.queryByRole('button', { name: label })).toBeNull();
   });
+
+  it('switched off again: the fingerprint it has stays to be read and compared', async () => {
+    H.getBotMessaging.mockResolvedValue(msg({ enabled: false }));
+    await mount();
+    expect(await within(section()).findByText(SHOW(FP_SELF))).toBeInTheDocument();
+  });
+
+  it('switched off, never on before: one row, without buttons, fingerprint or empty list', async () => {
+    H.getBotMessaging.mockResolvedValue(msg({ enabled: false, keys: null }));
+    await mount();
+    const region = within(section());
+    expect(await region.findByText(strings['peers.msg.helpOff'])).toBeInTheDocument();
+    for (const label of [strings['peers.allowIn'], strings['peers.allowOut']]) expect(region.queryByRole('button', { name: label })).toBeNull();
+    expect(region.queryByText(strings['peers.fp.label'])).toBeNull();
+    expect(region.queryByText(strings['peers.empty'])).toBeNull();
+  });
+
+  const madeBefore = (status: BotPeerView['status'], other: BotPeerSideView['contact'] = 'active') => view(1, status, ['remove'], { answerer: side('answerer', C2, 'sales', U.sales, 'Sales', other) });
+  it.each([
+    ['this Bot is switched off', () => H.getBotMessaging.mockResolvedValue(msg({ enabled: false })), madeBefore('messaging_off')],
+    ['its agent is not signed in', () => H.getBotMessaging.mockResolvedValue(msg({ enabled: false, keys: null, unavailable: 'owner_unknown' })), madeBefore('messaging_off')],
+    ['its agent is too old', () => H.getBotMessaging.mockRejectedValue(err('AGENT_UPDATE_NEEDED')), madeBefore('unknown', 'agent_update_needed')],
+    ['its messaging cannot be read', () => H.getBotMessaging.mockRejectedValue(err('AGENT_UNREACHABLE', 503)), madeBefore('unknown', 'unreachable')],
+    ['its kind cannot use messaging', () => H.getBotMessaging.mockRejectedValue(err('MESSAGING_UNAVAILABLE', 409, 'fusion')), madeBefore('messaging_off')],
+    ['switched off, and the other Bot is deleted', () => H.getBotMessaging.mockResolvedValue(msg({ enabled: false })), madeBefore('bot_gone', 'bot_gone')],
+  ] as const)('a permission made before stays in sight and can be removed: %s', async (_name, given, pair) => {
+    given();
+    H.listBotPeers.mockResolvedValue([pair]);
+    H.removeBotPeer.mockReturnValue(new Promise(() => {}));
+    await mount();
+    await press(await rowOf('Sales'), strings['peers.act.remove']);
+    // The first question of this file loads its window: on a busy computer that takes a while.
+    await userEvent.click(within(await screen.findByRole('alertdialog', undefined, { timeout: 10_000 })).getByRole('button', { name: strings['peers.removeGo'] }));
+    await waitFor(() => expect(H.removeBotPeer).toHaveBeenCalledWith(expect.anything(), PID(1)));
+  }, 30_000);
 
   it('a Bot kind that cannot use messaging says why, and its switch is off', async () => {
     H.getBotMessaging.mockRejectedValue(err('MESSAGING_UNAVAILABLE', 409, 'fusion'));
@@ -317,7 +351,7 @@ describe('the Other Bots section: messaging on and off', () => {
     H.getBotMessaging.mockResolvedValue(msg({ enabled: false, active: false, keys: null }));
     H.setBotMessaging.mockResolvedValue({ state: msg({ active: false }), applies: 'after_reset', conversationRestarted: false, restartNeeded: true });
     await mount();
-    expect(await within(section()).findByText(strings['peers.fp.none'])).toBeInTheDocument();
+    expect(await within(section()).findByText(strings['peers.msg.helpOff'])).toBeInTheDocument();
     await userEvent.click(within(section()).getByRole('switch', { name: strings['peers.msg.label'] }));
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog.textContent).toContain(strings['peers.msg.onBody'].replaceAll('{{name}}', 'Chief'));
@@ -392,7 +426,7 @@ describe('the Other Bots section: messaging on and off', () => {
     await act(async () => { release([]); await poll; });
   });
 
-  it('blocks Restart now after Turn off until fresh messaging arrives', async () => {
+  it('Turn off shows at once: the switch is off and Restart now and Allow are gone before fresh messaging arrives', async () => {
     H.getBotMessaging.mockResolvedValue(msg({ active: false }));
     const off = msg({ enabled: false, active: false });
     H.setBotMessaging.mockResolvedValue({ state: off, applies: 'now', conversationRestarted: false, restartNeeded: false });
@@ -406,16 +440,17 @@ describe('the Other Bots section: messaging on and off', () => {
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: strings['peers.msg.offGo'] }));
     expect(H.setBotMessaging).toHaveBeenCalledTimes(1);
 
-    const restart = region.getByRole('button', { name: strings['peers.msg.restartNow'] });
-    expect(restart).toHaveAccessibleDescription(strings['peers.act.reading']);
-    expect(restart).toHaveAttribute('aria-disabled', 'true');
-    await userEvent.click(restart);
-    expect(screen.queryByRole('alertdialog')).toBeNull();
+    const isOff = () => {
+      expect(region.getByRole('switch', { name: strings['peers.msg.label'] })).not.toBeChecked();
+      expect(section().textContent).toContain(strings['peers.msg.helpOff']);
+      for (const gone of ['peers.msg.restartNow', 'peers.allowIn', 'peers.allowOut'] as const) expect(region.queryByRole('button', { name: strings[gone] })).toBeNull();
+    };
+    await waitFor(isOff);
     expect(H.api).not.toHaveBeenCalled();
 
     await act(async () => { releaseMessaging(off); releaseList([]); });
-    expect(region.queryByRole('button', { name: strings['peers.msg.restartNow'] })).toBeNull();
-    expect(region.getByRole('switch', { name: strings['peers.msg.label'] })).not.toBeChecked();
+    isOff();
+    expect(region.getByRole('switch', { name: strings['peers.msg.label'] })).toBeEnabled();
   });
 
   it('offers no restart when messaging is on before the first conversation', async () => {
@@ -766,6 +801,8 @@ describe('the allow flow', () => {
     await userEvent.click(await screen.findByRole('option', { name: /Sales/ }));
     expect(await within(drawer).findByText(strings['peers.otherOff'].replace('{{name}}', 'Sales'))).toBeInTheDocument();
     expect(within(drawer).getByRole('button', { name: strings['peers.allowGo'] })).toBeDisabled();
+    // The way to do it stands right there.
+    expect(within(drawer).getByRole('link', { name: 'Open Sales' })).toHaveAttribute('href', `/bots?sel=${encodeURIComponent(`${C2}~r1~sales`)}&tab=link`);
     expect(H.allowBotPeer).not.toHaveBeenCalled();
   });
 });
@@ -905,23 +942,29 @@ describe('the Other Bots section: paused and removed pairs, old copies, the pick
     expect(H.api).not.toHaveBeenCalled();
   });
 
-  it('holds the old Finish action until the post-change list answers', async () => {
+  it.each([
+    ['answers', (yes: () => void) => yes()],
+    ['fails', (_yes: () => void, no: () => void) => no()],
+  ] as const)('after Finish the row says "Setting up", with nothing to press twice, until the list %s', async (how, settle) => {
     H.listBotPeers.mockResolvedValue([pending()]);
     H.finishBotPeer.mockResolvedValue({ outcome: 'done', pair: { id: PID(3), answerer: { visitors_enabled: true } }, propagation: null, hosts: 'applied' });
     await mount();
     const row = await rowOf('Sales');
     let answer!: (rows: BotPeerView[]) => void;
-    const fresh = new Promise<BotPeerView[]>((resolve) => { answer = resolve; });
+    let refuse!: (e: unknown) => void;
+    const fresh = new Promise<BotPeerView[]>((resolve, reject) => { answer = resolve; refuse = reject; });
     H.listBotPeers.mockReturnValue(fresh);
     await press(row, strings['peers.act.finish']);
     await within(section()).findByText(t('peers.end.done', PAIR));
-    const held = within(row).getByRole('button', { name: new RegExp(`^${strings['peers.act.finish']}`) });
-    expect(held).toHaveAttribute('aria-disabled', 'true');
-    expect(held).toHaveAccessibleDescription('This permission is being read again. Please wait a moment.');
-    await userEvent.click(held);
+    const now = await rowOf('Sales');
+    expect(now.textContent).toContain(strings['peers.state.working']);
+    expect(within(now).queryByRole('button', { name: new RegExp(`^${strings['peers.act.finish']}`) })).toBeNull();
     expect(H.finishBotPeer).toHaveBeenCalledTimes(1);
-    await act(async () => { answer([view(3, 'active', ['pause', 'remove'])]); });
-    expect(within(await rowOf('Sales')).queryByRole('button', { name: strings['peers.act.finish'] })).toBeNull();
+    await act(async () => { settle(() => answer([view(3, 'active', ['pause', 'remove'])]), () => refuse(err('REQUEST_FAILED', 503))); });
+    // Either way it ends: with what the list says, or with a sentence that the list couldn't be read.
+    await waitFor(() => expect(section().textContent).not.toContain(strings['peers.state.working']));
+    if (how === 'answers') expect(within(await rowOf('Sales')).queryByRole('button', { name: strings['peers.act.finish'] })).toBeNull();
+    else expect(await within(section()).findByText(strings['peers.readFailed'], { selector: '[data-outcome] *' })).toBeVisible();
   });
 
   it('discards a post-Pause list that returns after a check finds the permission gone', async () => {
@@ -2206,15 +2249,58 @@ describe('the Other Bots section: paused and removed pairs, old copies, the pick
     expect(H.api).toHaveBeenCalledTimes(1);
   });
 
-  it('an Allow of the same two Bots under way holds the row\'s Finish setup', async () => {
+  it('while an Allow of the same two Bots is under way the row says so, with nothing to finish, until the list is read again', async () => {
     H.listBotPeers.mockResolvedValue([pending()]);
-    H.allowBotPeer.mockReturnValue(new Promise(() => {}));
+    let finish: (v: unknown) => void = () => undefined;
+    H.allowBotPeer.mockImplementation((_t: unknown, _p: unknown, o: { onProgress: (p: unknown) => void }) => {
+      o.onProgress({ step: 'install_asker', stepNumber: 5, phase: 'start' });
+      return new Promise((r) => (finish = r));
+    });
     await mount();
     await rowOf('Sales');
     const me = { key: KEY, computerId: C1, realm: 'r1', botId: 'chief', uid: U.chief, fingerprint: FP_SELF };
     const them = { key: SALES_KEY, computerId: C2, realm: 'r1', botId: 'sales', uid: U.sales, fingerprint: FP_OTHER };
     void runPeerAttempt({ kind: 'allow', origin: KEY, asker: me, answerer: them, askerName: 'Chief', answererName: 'Sales' });
-    await waitFor(async () => expect(within(await rowOf('Sales')).getByRole('button', { name: new RegExp(`^${strings['peers.act.finish']}`) })).toHaveAttribute('aria-disabled', 'true'));
+    await waitFor(async () => expect((await rowOf('Sales')).textContent).toContain(strings['peers.state.working']));
+    expect((await rowOf('Sales')).textContent).toContain(strings['peers.working'].replace('{{step}}', strings['peers.step.install_asker']));
+    const calm = async () => {
+      expect((await rowOf('Sales')).textContent).not.toContain(strings['peers.state.half_finished']);
+      expect(within(await rowOf('Sales')).queryByRole('button', { name: new RegExp(`^${strings['peers.act.finish']}`) })).toBeNull();
+    };
+    await calm();
+    // It went through, and the list from before is still on screen.
+    let list: (v: unknown) => void = () => undefined;
+    H.listBotPeers.mockImplementation(() => new Promise((r) => (list = r)));
+    await act(async () => finish({ outcome: 'done', pair: { id: PID(3), answerer: { visitors_enabled: true } }, propagation: null, hosts: 'applied' }));
+    await calm();
+    await act(async () => list([view(3, 'active', ['pause', 'remove'])]));
+    await waitFor(async () => expect((await rowOf('Sales')).textContent).toContain(strings['peers.state.active']));
+  });
+
+  it.each([
+    ['a step fails', async () => ({ outcome: 'half_finished', step: 'install_answerer', stepNumber: 4, side: 'answerer', error: err('AGENT_UNREACHABLE', 503), pair: { id: PID(3) }, next: ['finish', 'remove'] })],
+    ['no answer comes', async () => { throw { kind: 'network', status: 0 }; }],
+  ] as const)('"Setting up" ends when %s: the row says where it stands, with Finish setup and Remove', async (_name, ends) => {
+    H.listBotPeers.mockResolvedValue([pending()]);
+    let go: () => void = () => undefined;
+    H.allowBotPeer.mockImplementation(async () => { await new Promise<void>((r) => (go = r)); return ends(); });
+    await mount();
+    await rowOf('Sales');
+    const me = { key: KEY, computerId: C1, realm: 'r1', botId: 'chief', uid: U.chief, fingerprint: FP_SELF };
+    const them = { key: SALES_KEY, computerId: C2, realm: 'r1', botId: 'sales', uid: U.sales, fingerprint: FP_OTHER };
+    void runPeerAttempt({ kind: 'allow', origin: KEY, asker: me, answerer: them, askerName: 'Chief', answererName: 'Sales' });
+    await waitFor(async () => expect((await rowOf('Sales')).textContent).toContain(strings['peers.state.working']));
+    await act(async () => go());
+    await waitFor(async () => expect((await rowOf('Sales')).textContent).not.toContain(strings['peers.state.working']));
+    expect((await rowOf('Sales')).textContent).toContain(strings['peers.stoppedAt'].replace('{{step}}', strings['peers.step.install_answerer']));
+    // And the section says it in a sentence, with the way on.
+    const [a] = attemptsOf(KEY);
+    expect(section().textContent).toContain(a?.end === 'unknown' ? strings['peers.maybe.check'] : strings['peers.end.next.finish']);
+    if (a?.end !== 'unknown') {
+      expect(within(await rowOf('Sales')).getByRole('button', { name: new RegExp(`^${strings['peers.act.finish']}`) })).toBeEnabled();
+      await userEvent.click(within(await rowOf('Sales')).getByRole('button', { name: 'Row actions' }));
+      expect(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['peers.act.remove']}`) })).not.toHaveAttribute('aria-disabled', 'true');
+    }
   });
 
   it('the switch waits while the messaging read names another Bot than the page', async () => {

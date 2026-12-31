@@ -14,7 +14,7 @@ const cents = (s: string) => Math.round(Number(s.replace(/[^\d.−-]/g, '').repl
 
 test('the $34.90 rental: Create invoice from Past purchases, the invoice opens, its PDF is saved', async ({ page }) => {
   await gotoHub(page, PATH);
-  const bought = page.getByRole('table', { name: strings['doc.buy.title'] }).getByRole('row').filter({ hasText: 'Dedicated server rental' });
+  const bought = page.getByRole('list', { name: strings['doc.buy.title'] }).getByRole('listitem').filter({ hasText: 'Dedicated server rental' });
   await expect(bought).toContainText('$34.90');
   await bought.getByRole('button', { name: strings['doc.gen.action'] }).click();
   const ask = page.getByRole('alertdialog', { name: strings['doc.gen.title'] }).or(page.getByRole('dialog', { name: strings['doc.gen.title'] }));
@@ -29,7 +29,7 @@ test('the $34.90 rental: Create invoice from Past purchases, the invoice opens, 
   await doc.getByRole('button', { name: strings['doc.download'] }).click();
   expect((await saved).suggestedFilename()).toMatch(/^Hoody-invoice-INV-20261217-0001\d\d\.pdf$/);
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('table', { name: strings['doc.buy.title'] }).getByRole('row').filter({ hasText: 'Dedicated server rental' })).toHaveCount(0);
+  await expect(bought).toHaveCount(0);
 });
 
 test('@search documents: the number search narrows the list and never writes ?q',async ({ page }) => {
@@ -39,7 +39,7 @@ test('@search documents: the number search narrows the list and never writes ?q'
     text: 'CN-2026',
     searched: async () => {
       await expect(rows(page)).toHaveCount(1);
-      await expect(rows(page).first()).toContainText('CN-20261215-000001');
+      await expect(rows(page).first()).toContainText('CN-20261217-000001');
     },
   });
 });

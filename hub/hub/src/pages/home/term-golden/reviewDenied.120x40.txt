@@ -10,7 +10,7 @@
  Vault                 │  3 Make your first Bot  The last step                                                        █
                        │                                                                                              █
 On this computer       │  ── Your request wasn’t approved ────────────────────────────────────────────────────────────█
- Programs              │  You can still use an invite code or rent a server.                                          █
+ Programs & apps       │  You can still use an invite code or rent a server.                                          █
  Schedules             │                                                                                              █
  Scripts               │  The team gave this reason. We could not confirm this account. An invite                     █
  Logs                  │  code still works.                                                                           █

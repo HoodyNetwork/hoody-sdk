@@ -1,0 +1,8 @@
+{
+  "skills_other": "{{count}} 项技能",
+  "skills.none": "暂无",
+  "instructions.one": "所有智能体共用一份文本",
+  "memory.kept_other": "已记住 {{n}} 条",
+  "memory.none": "暂无",
+  "memory.off": "已关闭"
+}

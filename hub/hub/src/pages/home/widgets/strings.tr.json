@@ -1,6 +1,6 @@
 {
   "add.title": "Web widget'ı ekleyin",
-  "add.body": "Ana sayfada bir web sayfası gösterin. Hoody bilgisayarının adresindeki sayfalar kartın içinde görünür. Diğer siteler için siteyi yeni sekmede açan bir düğme gösterilir.",
+  "add.body": "Bu sayfada bir web sayfasını kart olarak gösterin. Hoody bilgisayarının adresindeki sayfalar kartın içinde görünür. Diğer siteler için siteyi yeni sekmede açan bir düğme gösterilir.",
   "add.url": "Adres",
   "add.urlPlaceholder": "https://",
   "add.name": "Ad (isteğe bağlı)",
@@ -18,7 +18,7 @@
   "toast.notKept": "Web widget'larında yaptığınız bu değişiklik tarayıcıya kaydedilemedi.",
   "card.frame": "Web widget'ı: {{name}}",
   "card.blocked": "Bu site burada gösterilemiyor.",
-  "card.blockedBody": "Ana sayfada yalnızca Hoody bilgisayarı adreslerindeki sayfalar gösterilir. Bu siteyi yeni sekmede açın.",
+  "card.blockedBody": "Kartların içinde yalnızca Hoody bilgisayarı adreslerindeki sayfalar gösterilir. Bu siteyi yeni sekmede açın.",
   "card.slow": "Hâlâ yükleniyor. Bazı siteler başka sayfaların içinde gösterilmeye izin vermez.",
   "card.open": "Yeni sekmede aç",
   "menu.open": "Yeni sekmede aç ({{name}})",
@@ -34,7 +34,7 @@
   "rename.hint": "Sitenin adresini göstermek için boş bırakın.",
   "rename.save": "Yeniden adlandır",
   "remove.title": "Bu widget'ı kaldıralım mı?",
-  "remove.body": "{{name}} ve adresi bu grubun ana sayfasından kaldırılır.",
+  "remove.body": "{{name}} ve adresi bu grupta bu sayfadan kaldırılır.",
   "remove.confirm": "Kaldır",
-  "order.list": "Ana sayfa kartları"
+  "order.list": "Bu sayfadaki kartlar"
 }

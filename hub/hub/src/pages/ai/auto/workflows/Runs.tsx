@@ -9,16 +9,21 @@
 // belong to the place it opened on (account, project, computer and the run's realm, plus the realm the page showed): once
 // the page shows another, nothing is sent or read from it. An action's store is kept per place and run for the page's
 // life, so a lost answer stays unsure when the detail is closed and opened again, and is never sent again from here.
+import { useActionLink } from '../actionLink';
+import { useAutomationViews } from '../views';
 import {
-  ActionBar, artWorkflow, Band, Checkbox, ConfirmDialog, DataTable, DetailBody, DetailHeader, Drawing, EmptyState, ErrorState, Facts, FaqLink, Link, LinkButton, ListDetailPage, Outcome,
-  RowNote, SegmentedControl, SrOnly, Stack, StatusPill, SubSection, Tag, TextButton, When, createColumnHelper, formatDateTime, formatNumber, hideSecrets, leases,
-  useDataView, useGo, useStrings, type LeaseHandle, type LeaseManager, type LeaseRef, type SectionState, type Tone, type Translate,
+  ActionBar, CellLines, Band, Checkbox, ConfirmDialog, DataTable, EmptyState, ErrorState, Facts, FaqLink, Link, LinkButton, Outcome,
+  PixelSign, RowNote, SegmentedControl, SrOnly, Stack, StatusPill, Tag, TextButton, When, createColumnHelper, formatDateTime, formatNumber, hideSecrets, leases,
+  AskAgentDrawer, useDataView, useGo, useSearchParam, useStrings, type LeaseHandle, type LeaseManager, type LeaseRef, type SectionState, type Tone, type Translate,
 } from '@kit';
+import { Nothing } from '../../place/Nothing';
+import { Cols, OpenedBody as DetailBody, OpenedHead as DetailHeader, Part as SubSection, Place as ListDetailPage } from '../../place/Place';
 import { capture, useCore, useCurrentComputer, type Ctx } from '@core';
 import { isRealmId } from '@core/pure';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { pageFaq } from '../../faq';
 import { links } from '../../links';
+import { useComputerName } from '../../useComputerName';
 import aiStrings from '../../strings.en.json';
 import { scopeOf } from './createAttempts';
 import { createActionStore, runActionApi, storeOffers, type ActionApi, type ActionKind, type ActionStore, type ActionView } from './runActions';
@@ -30,6 +35,11 @@ import { needsYou, type Waiting } from './waiting';
 import resultStrings from './RunResult.strings.en.json';
 import strings from './Runs.strings.en.json';
 import flowStrings from './strings.en.json';
+import cardStrings from '../cards.strings.en.json';
+import cards from '../cards.module.css';
+import { ReadAgain, isFew } from '../few';
+import { RunCard } from './RunCard';
+import { stepAt, useRunLook } from './Look';
 
 type T = ReturnType<typeof useStrings<typeof strings>>;
 export type ChatHref = (sid: string, realm: string) => string;
@@ -71,6 +81,17 @@ const stateCell = (t: T, r: Run, waiting: Waiting | undefined) => (needsYou(r, w
 ) : pill(t, r.state));
 const when = (ms: number) => <When at={ms} />;
 const costText = (t: T, r: Run) => (r.cost === null ? t('cost.none') : r.cost < 0.01 ? t('cost.small') : usd.format(r.cost));
+
+export function RunSummary({ run, waiting }: { run: Run; waiting: Waiting | undefined }) {
+  const t = useStrings(strings);
+  return (
+    <CellLines>
+      {stateCell(t, run, waiting)}
+      <RowNote>{when(run.startedAt)}</RowNote>
+      <RowNote>{costText(t, run)}</RowNote>
+    </CellLines>
+  );
+}
 
 /** The chat as a link ("Answer" when it waits for the person), or its short id when the page has no link to a chat. */
 function ChatLink({ run, chatHref, needs, t }: { run: Run; chatHref?: ChatHref; needs?: boolean; t: T }) {
@@ -165,13 +186,23 @@ export interface AllRunsProps {
 
 /** Every run on the computer in the realm shown, with the run's facts beside it. */
 export function AllRuns({ runs, pins, chatHref, primary, flowsRealm, headSize = 'md' }: AllRunsProps) {
+  const views = useAutomationViews('runs');
   const t = useStrings(strings);
   const tr = useStrings(resultStrings);
   const { byId } = pageFaq(useStrings(aiStrings));
   const rows = runs.list?.runs;
   const { waiting } = runs;
   const columns = useMemo(() => runColumns(t, chatHref, true, waiting), [t, chatHref, waiting]);
+  const tc = useStrings(cardStrings);
+  const tw = useStrings(flowStrings);
+  // What waits for the person stands first, under its own heading, only while something does.
+  const asks = rows?.some((r) => needsYou(r, waiting)) ?? false;
+  const group = useMemo(
+    () => (asks ? { key: (r: Run) => (needsYou(r, waiting) ? 'needs' : 'rest'), order: ['needs', 'rest'] as const, label: (k: string) => (k === 'needs' ? tr('needs') : tc('run.rest')) } : undefined),
+    [asks, waiting, tr, tc],
+  );
   const view = useDataView<Run>({
+    ...(group ? { group } : {}),
     rows: rows as Run[] | undefined,
     columns,
     getRowId: (r) => r.id,
@@ -190,13 +221,15 @@ export function AllRuns({ runs, pins, chatHref, primary, flowsRealm, headSize = 
   useCore();
   useSyncExternalStore(subscribeActionStores, storesVersion, storesVersion);
   const place = capture();
+  const name = useComputerName(place.target?.container.id);
   const rowMenu = (r: Run) => rowMenuKinds(r, rows ?? [], scopeOf(place, r.realm)).map((kind) => (kind === 'cancel'
     ? { id: 'run-cancel', label: t('act.cancel'), icon: 'stop' as const, opens: true, onAction: () => { setAsk({ id: r.id, kind: 'cancel' }); view.open(r.id); } }
     : { id: 'run-resume', label: t('act.resume'), opens: true, onAction: () => { setAsk({ id: r.id, kind: 'resume' }); view.open(r.id); } }));
   // (quiet beside an open run, whose own action is the screen's accent)
-  const header = { title: t('title'), subtitle: t('desc'), size: headSize, actions: <RunsViewSwitch />, ...(primary ? { primary, primaryQuiet: view.activeId !== undefined } : {}) };
+  const few = isFew(view);
+  const header = { leading: <PixelSign name="list" size={32} />, title: t('title'), subtitle: t('desc', { name }), size: headSize, ...(few ? { actions: <ReadAgain onPress={runs.refetch} /> } : {}), ...(primary ? { primary, primaryQuiet: view.activeId !== undefined } : {}) };
   return (
-    <ListDetailPage
+    <ListDetailPage views={views}
       mode="side"
       storageKey="ai-workflow-runs"
       selectionParam="runsel"
@@ -222,9 +255,18 @@ export function AllRuns({ runs, pins, chatHref, primary, flowsRealm, headSize = 
           onRowAction={(r) => view.open(r.id)}
           actions={rowMenu}
           noViewMenu
+          fill={false}
+          bare={few}
+          presentation="cards"
+          className={cards.wide}
+          cardRender={(r, { menu }) => {
+            const needs = needsYou(r, waiting);
+            const ran = r.finishedAt === null ? 0 : r.finishedAt - r.startedAt;
+            return <RunCard run={r} needs={needs} state={stateCell(t, r, waiting)} took={ran >= 1000 ? tookWords(tw, ran) : ''} cost={r.cost === null ? '' : costText(t, r)} chat={<ChatLink run={r} chatHref={chatHref} needs={needs} t={t} />} menu={menu} />;
+          }}
           countLabel={(n) => t('count', { count: n })}
           noMatch={t('noMatch')}
-          empty={<EmptyState icon="workflow" picture={<Drawing art={artWorkflow} />} title={t('none.title')} body={t('none.body')} />}
+          empty={<Nothing scene="scripts" title={t('none.title')} body={t('none.body')} />}
         />
       }
       detail={
@@ -354,7 +396,8 @@ export function RunDetail({ run: r, runs, flowsRealm, waiting, chatHref, onChang
   const tw = useStrings(flowStrings);
   const { byId } = pageFaq(useStrings(aiStrings));
   // The place the detail opened on: its actions belong to it. Calls go only while the page still shows it.
-  const [opened] = useState(() => { const c = capture(); return { scope: scopeOf(c, r.realm), page: c.realm }; });
+  const [opened] = useState(() => { const c = capture(); return { scope: scopeOf(c, r.realm), page: c.realm, computer: c.target?.container.id }; });
+  const computerName = useComputerName(opened.computer);
   useCore();
   const here = (): Ctx | null => { const c = capture(); return opened.scope !== null && c.realm === opened.page && scopeOf(c, r.realm) === opened.scope ? c : null; };
   const moved = here() === null;
@@ -443,6 +486,12 @@ export function RunDetail({ run: r, runs, flowsRealm, waiting, chatHref, onChang
   // No Resume while a new chat is being made or may have been made: one chain at a time.
   const canResume = !moved && resumable(r, runs) && storeOffers(store, 'resume') && chats.offers();
   const canNewChat = canResume && (chatRefused || chats.wanted()) && newChatFits(r, target);
+  useActionLink('run-', true, (value) => {
+    if (asking || newAsk) return;
+    if (value === 'stop' && canCancel) setAsking('cancel');
+    if (value === 'resume' && canResume) setAsking('resume');
+    if (value === 'new-chat' && canNewChat) setNewAsk(true);
+  });
   // Each confirm opens with the tick empty, keyed on whether it shows: an earlier tick never stands for a later Resume.
   const cancelShown = asking === 'cancel' && canCancel;
   const resumeShown = asking === 'resume' && canResume;
@@ -499,7 +548,7 @@ export function RunDetail({ run: r, runs, flowsRealm, waiting, chatHref, onChang
   const going = r.state === 'running';
   const needs = needsYou(r, waiting);
   // While it runs, the step it is on; once it is over, the last one it was on.
-  const at = going ? r.step : r.lastStep ?? r.step;
+  const at = stepAt(r);
   const older = r.resumedFrom ? runs.find((x) => x.id === r.resumedFrom) : undefined;
   const gone = agentGone(r);
   const flow = workflowLink(r, flowsRealm ?? opened.page);
@@ -524,16 +573,25 @@ export function RunDetail({ run: r, runs, flowsRealm, waiting, chatHref, onChang
   const resume = { id: 'run-resume', label: t('act.resume'), opens: 'dialog' as const, onPress: () => setAsking('resume') };
   const newChat = { id: 'run-resume-new-chat', label: t('act.newChat'), opens: 'dialog' as const, onPress: () => setNewAsk(true) };
   // The one action never folds into ⋯ on a phone: a bar without a primary keeps its first action, and Resume is the bar's primary.
+  const { ask: look, action: letLook } = useRunLook(r);
+  const failed = r.state === 'failed' && !moved;
   const actions = canCancel ? <ActionBar label={t('act.label')} secondary={[cancel]} />
-    : canNewChat ? <ActionBar label={t('act.label')} primary={newChat} secondary={[resume]} />
-    : canResume ? <ActionBar label={t('act.label')} primary={resume} />
+    : canNewChat ? <ActionBar label={t('act.label')} primary={newChat} secondary={failed ? [resume, letLook] : [resume]} />
+    : canResume ? <ActionBar label={t('act.label')} primary={resume} {...(failed ? { secondary: [letLook] } : {})} />
+    : failed ? <ActionBar label={t('act.label')} secondary={[letLook]} />
     : undefined;
   const stepCols = useMemo(() => stepColumns(t, tw), [t, tw]);
+  // A link to one step (the failed one on the workflow's card): its row opens once the steps are read, its last attempt where it had several.
+  const [stepAsked, setStepAsked] = useSearchParam('runstep');
+  const openStep = useMemo(() => {
+    if (!stepAsked || !steps || steps === 'gone') return undefined;
+    const i = steps.steps.map((st) => (stepOpens(st) ? st.id : '')).lastIndexOf(stepAsked);
+    return i < 0 ? undefined : { id: `${i}:${stepAsked}`, seq: 1 };
+  }, [stepAsked, steps]);
   return (
-    <div>
+    <>
       <DetailHeader title={r.workflow} status={needs ? <NeedsPill /> : pill(t, r.state)} actions={actions} />
       <DetailBody>
-        <Stack gap={4}>
           {moved ? <Band tone="warn" size="table" /* noDetails: nothing was sent; the words say what changed */>{t('moved')}</Band> : null}
           {needs && !moved ? (
             // It only opens the chat: the answer is given there, on the chat's own card.
@@ -549,7 +607,10 @@ export function RunDetail({ run: r, runs, flowsRealm, waiting, chatHref, onChang
           ) : null}
           <NewChatOutcome t={t} v={cv} store={chats} />
           <ActionOutcome t={t} v={v} store={store} here={here} chat={<ChatLink run={r} chatHref={chatHref} t={t} />} chatOf={chatHref ? (sid) => chatHref(sid, r.realm) : undefined} />
-          <Facts items={facts} layout="spec" featured={0} />
+          <Cols
+            side={<SubSection title={t('d.about')} sign="steps"><Facts items={facts} layout="spec" columns={1} featured={0} /></SubSection>}
+            main={(
+              <>
           {steps && steps !== 'gone' ? <RunResult d={steps} /> : null}
           <SubSection id="wf-run-steps" title={t('d.steps')} state={READY}>
             {steps === 'gone' ? <Band size="table">{t('steps.gone')}</Band>
@@ -566,14 +627,18 @@ export function RunDetail({ run: r, runs, flowsRealm, waiting, chatHref, onChang
                   // A loop or a retry lists a step once per attempt: a row is its place, not the step's name.
                   getRowId={(st) => `${steps?.steps.indexOf(st)}:${st.id}`}
                   {...(steps?.steps.some(stepOpens) ? { renderExpanded: (st: RunStep) => <StepOutput st={st} took={stepTime(t, tw, st.ms)} />, canExpand: stepOpens } : {})}
+                  {...(openStep ? { openRow: openStep, onRowOpened: () => setStepAsked(undefined, { replace: true, keepScroll: true }) } : {})}
                   isLoading={steps === undefined && !moved}
                   noViewMenu
                 />
               )}
           </SubSection>
-        </Stack>
+              </>
+            )}
+          />
       </DetailBody>
-      <ConfirmDialog
+      <AskAgentDrawer ask={look} />
+      <ConfirmDialog sign="steps"
         isOpen={cancelShown}
         onOpenChange={(o) => !o && setAsking(null)}
         overlayId="ai-workflow-run-cancel"
@@ -583,7 +648,7 @@ export function RunDetail({ run: r, runs, flowsRealm, waiting, chatHref, onChang
         confirmLabel={t('cancel.confirm')}
         onConfirm={() => { if (cancelShown) send('cancel'); }}
       />
-      <ConfirmDialog
+      <ConfirmDialog sign="steps"
         isOpen={resumeShown}
         onOpenChange={(o) => !o && setAsking(null)}
         overlayId="ai-workflow-run-resume"
@@ -595,19 +660,19 @@ export function RunDetail({ run: r, runs, flowsRealm, waiting, chatHref, onChang
       >
         {ackTick}
       </ConfirmDialog>
-      <ConfirmDialog
+      <ConfirmDialog sign="steps"
         isOpen={newChatShown}
         onOpenChange={(o) => !o && setNewAsk(false)}
         overlayId="ai-workflow-run-resume-new-chat"
         title={t('newChat.title', { name: r.workflow })}
-        body={t('newChat.body')}
+        body={t('newChat.body', { name: computerName })}
         confirmLabel={needsAck ? t('ack.confirm') : t('newChat.confirm')}
         {...ackProps}
         onConfirm={() => { if (!newChatShown || (needsAck && !ticked)) return; setNewAsk(false); sendNew(needsAck); }}
       >
         {ackTick}
       </ConfirmDialog>
-    </div>
+    </>
   );
 }
 
@@ -658,10 +723,13 @@ function newChatWords(t: T, why: Extract<NewChatView, { phase: 'refused' }>['why
 /** Stop tracking of an unsure send, asked first: a send that did go through and is tried again may happen twice. */
 function StopTracking({ t, overlayId, onStop }: { t: T; overlayId: string; onStop: () => void }) {
   const [open, setOpen] = useState(false);
+  useActionLink('tracking-', true, (value) => {
+    if (value === overlayId) setOpen(true);
+  });
   return (
     <>
       <TextButton onPress={() => setOpen(true)}>{t('forget')}</TextButton>
-      <ConfirmDialog
+      <ConfirmDialog sign="steps"
         overlayId={overlayId}
         isOpen={open}
         onOpenChange={setOpen}

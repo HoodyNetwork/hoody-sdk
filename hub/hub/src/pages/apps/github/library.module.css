@@ -11,10 +11,3 @@
   flex: 1 1 0;
   min-width: 0;
 }
-
-/* A plain mark (marks.tsx): the letter in ink on the card's own ground, no plate; the slot keeps the Monogram's size. */
-.plainMark.plainMark {
-  background: none;
-  box-shadow: none;
-  font-family: var(--font-head);
-}

@@ -1,7 +1,7 @@
 // The realm menu ends with "Share this realm…", which opens the Keys page's share
 // drawer for the realm shown (`/keys/shared?share=1&open_realm=<id>`; "Share a realm…" with no realm in All realms). Only
 // for account sessions, and only when this load serves the Keys page: the classic Hub keeps its own share item.
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import userEvent from '@testing-library/user-event';
 import { RouterProvider } from 'react-aria-components';
@@ -10,9 +10,10 @@ import type { PageManifest } from '@kit/page';
 import { ShellDataProvider, type ShellData } from './context';
 import { PagesProvider } from './pageLinks';
 import { PhoneContext, RealmSwitcher } from './Switchers';
+import { render } from './testing/inHub';
 
 let canAccount = true;
-vi.mock('@core', () => ({ useCan: (cap: string) => cap === 'account' && canAccount }));
+vi.mock('@core', async (importOriginal) => ({ ...(await importOriginal<object>()), useCan: (cap: string) => cap === 'account' && canAccount }));
 
 const pg = (id: string) => ({ id, path: `/${id}`, title: id, strings: {}, status: 'ready' }) as unknown as PageManifest;
 const R1 = '6a00000000000000000000c1';

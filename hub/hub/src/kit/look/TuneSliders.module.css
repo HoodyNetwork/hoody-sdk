@@ -1,0 +1,126 @@
+/* The ready colors as two lines of discs; the sliders in pairs: a word, then a track that shows what it gives. */
+.all {
+  display: grid;
+  gap: var(--sp-4);
+}
+
+.head {
+  margin: 0;
+  color: var(--hx-muted-text);
+  font: var(--t-small);
+}
+
+.head b {
+  color: var(--hx-ink);
+  font-weight: var(--fw-semibold);
+}
+
+.ready {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(34px, 1fr));
+  gap: var(--sp-1) 0;
+}
+
+.pick {
+  display: grid;
+  place-items: center;
+  min-inline-size: 0;
+  block-size: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+
+.disc {
+  display: block;
+  inline-size: 26px;
+  block-size: 26px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 var(--bw) var(--hx-line-strong);
+}
+
+.pick[data-hovered] .disc {
+  box-shadow: 0 0 0 var(--bw) var(--hx-ink);
+}
+
+.pick[data-selected] .disc {
+  box-shadow: 0 0 0 2px var(--pop-bg), 0 0 0 4px var(--hx-selected-bar);
+}
+
+.pick[data-focus-visible] .disc {
+  outline: 2px solid var(--hx-focus);
+  outline-offset: 5px;
+}
+
+@media (pointer: coarse) {
+  .ready {
+    grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  }
+
+  .pick {
+    block-size: 44px;
+  }
+}
+
+.group {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.one {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.label {
+  color: var(--hx-ink);
+  font: var(--t-small);
+}
+
+/* The browser's own slider: its knob stands under the pointer whatever the page draws meanwhile. */
+.track {
+  --to: right;
+
+  appearance: none;
+  inline-size: 100%;
+  block-size: 24px;
+  margin: 0;
+  border-radius: 12px;
+  background: linear-gradient(to var(--to), var(--along));
+  box-shadow: inset 0 0 0 var(--bw) var(--hx-field-line);
+  cursor: pointer;
+  touch-action: pan-y;
+}
+
+.track:dir(rtl) {
+  --to: left;
+}
+
+.track::-webkit-slider-thumb {
+  appearance: none;
+  inline-size: 24px;
+  block-size: 24px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: 0 0 0 var(--bw) rgb(20 20 19 / 60%), var(--sh-lift);
+}
+
+.track::-moz-range-thumb {
+  box-sizing: border-box;
+  inline-size: 24px;
+  block-size: 24px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: 0 0 0 var(--bw) rgb(20 20 19 / 60%), var(--sh-lift);
+}
+
+.track:focus-visible {
+  outline: 2px solid var(--hx-focus);
+  outline-offset: 2px;
+}

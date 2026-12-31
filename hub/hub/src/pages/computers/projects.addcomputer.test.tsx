@@ -3,9 +3,11 @@
 import { answers, fixtureWorld, reply, type FixtureRule } from '@core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { pickOption } from './create.testkit';
 import type * as Data from './data';
 import { computers, copySends } from './fixtures';
 import page from './page';
+import { pressAddTo } from './projects.testing';
 import { routes } from './routes';
 import strings from './strings.en.json';
 
@@ -28,32 +30,37 @@ const list = (rows: readonly Wire[], later?: Promise<void>): FixtureRule => repl
   return answers.ok({ data: { projects: rows.slice((n - 1) * 100, n * 100), pagination: { total: rows.length, page: n, limit: 100, totalPages: Math.ceil(rows.length / 100) } } });
 });
 
-/** Presses Add a computer at that project (its card's button, or its row menu's item) and gives the form. */
+/** Presses New computer at that project and gives the form. */
 async function add(name: string, realm: string, rules?: FixtureRule[]): Promise<HTMLElement> {
   await renderPage(page, { path: '/computers/projects', realm, ...(rules ? { rules } : {}) });
-  const row = (await screen.findByText(name, { selector: 'strong' }, { timeout: 40000 })).closest('[data-row-id]') as HTMLElement;
-  const inCard = within(row).queryByRole('button', { name: strings['proj.addTo'].replace('{{name}}', name) });
-  if (inCard) await userEvent.click(inCard);
-  else {
-    await userEvent.click(within(row).getByRole('button', { name: 'Row actions' }));
-    await userEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: new RegExp(strings['proj.add']) }));
-  }
+  await pressAddTo(name);
   return screen.findByRole('dialog', { name: strings['create.title'] }, SLOW);
 }
-const picker = (d: HTMLElement) => within(d).getByRole('button', { name: new RegExp(`${strings['field.project']}$`) });
+/** The project field: its "?" beside it ends in the same word. */
+const picker = (d: HTMLElement): HTMLElement => {
+  const field = within(d).getAllByRole('button', { name: new RegExp(`${strings['field.project']}$`) }).find((b) => b.hasAttribute('data-pick-field'));
+  if (!field) throw new Error('no project field');
+  return field;
+};
+const listOpen = () => screen.queryByRole('dialog', { name: strings['field.project'] });
+/** A project's row: its name, then how many computers it has. */
+const rowOf = (panel: HTMLElement, name: string) => within(panel).findByRole('option', { name: new RegExp(`^${name}( |$)`) }, SLOW);
 /** The project list opened once it holds the default project, so nothing about the list is still to come. */
 async function openPicker(d: HTMLElement, holds: string): Promise<HTMLElement> {
   await userEvent.click(picker(d));
   const panel = await screen.findByRole('dialog', { name: strings['field.project'] });
-  await userEvent.type(within(panel).getByRole('searchbox'), holds);
-  await within(panel).findByRole('radio', { name: holds }, SLOW);
+  // A short list has no search box.
+  const search = within(panel).queryByRole('combobox');
+  if (search) await userEvent.type(search, holds);
+  await rowOf(panel, holds);
   return panel;
 }
-/** The first Escape empties the search, the second one closes the list. */
+/** With a search typed the first Escape empties it and the second one closes the list; without, the first one closes it. */
 async function closePicker(): Promise<void> {
   await userEvent.keyboard('{Escape}');
-  await userEvent.keyboard('{Escape}');
-  await waitFor(() => expect(screen.queryByRole('dialog', { name: strings['field.project'] })).toBeNull(), SLOW);
+  await new Promise((r) => setTimeout(r, 100));
+  if (listOpen()) await userEvent.keyboard('{Escape}');
+  await waitFor(() => expect(listOpen()).toBeNull(), SLOW);
 }
 async function send(d: HTMLElement): Promise<string> {
   const go = within(d).getByRole('button', { name: strings['create.go'] });
@@ -71,9 +78,9 @@ describe('Projects: Add a computer to a project that is not the default one', ()
   it('All realms: the form says the pressed project, and the computer is made there', async () => {
     const d = await add(other.name, 'all');
     const panel = await openPicker(d, home.name);
-    expect(within(panel).getByRole('radio', { name: home.name })).not.toBeChecked();
+    expect(await rowOf(panel, home.name)).toHaveAttribute('aria-selected', 'false');
     await closePicker();
-expect(picker(d)).toHaveTextContent(other.name);
+    expect(picker(d)).toHaveTextContent(other.name);
     expect(await send(d)).toBe(other.id);
   }, 120000);
 
@@ -101,7 +108,7 @@ expect(picker(d)).toHaveTextContent('A shop');
   it('a project then picked by hand wins, the default one too', async () => {
     const d = await add(other.name, 'all');
     const panel = await openPicker(d, home.name);
-    await userEvent.click(within(panel).getByRole('radio', { name: home.name }));
+    await userEvent.click(await rowOf(panel, home.name));
     await waitFor(() => expect(picker(d)).toHaveTextContent(home.name));
     expect(await send(d)).toBe(home.id);
   }, 120000);
@@ -118,7 +125,7 @@ await userEvent.click(within(d).getByRole('button', { name: 'Cancel' }));
     const src = computers.find((c) => c.project_id === home.id)!;
     const d = await add(other.name, 'all');
     await userEvent.click(within(d).getByRole('radio', { name: new RegExp(`^${strings['create.fromCopy']}`) }));
-    await userEvent.click(within(within(d).getByRole('radiogroup', { name: strings['create.copyFrom'] })).getByRole('radio', { name: new RegExp(`^${src.name}`) }));
+    await pickOption(d, strings['create.copyFrom'], src.name);
     const go = within(d).getByRole('button', { name: strings['copyd.go'] });
     await waitFor(() => expect(go).not.toHaveAttribute('aria-disabled', 'true'), SLOW);
     await userEvent.click(go);

@@ -1,70 +1,47 @@
-// Vitest: every computer card closes with its footer holding the one start
-// button its state offers (Start, Resume or Restart) before the row menu, and a running card has no worded Open terminal
-// (it stays first in the row menu and on the `t` key). The name is the card's whole title (its h3) with the
-// project on the line under it. Table and list rows are unchanged.
+// Vitest: one computer as a row of the List: its name, its project, and in the place of what runs the one press that brings a
+// computer back that is off. An opened computer has the whole page: no other computer stands beside it.
+// The cards are in all.tile.test.tsx.
 import { afterEach, describe, expect, it } from 'vitest';
 import { localSetting } from '@core';
 import { renderPage, screen, userEvent, within } from '@app/testing';
+import { cardOf } from './cards.testing';
+import { findOpenedPlace } from './opened.testing';
 import page from './page';
 import strings from './strings.en.json';
 
-const present = () => localSetting('hub.v3.table.present.machines');
-afterEach(() => {
-  present().set(null);
+const LONG = { timeout: 20_000 };
+const LIMIT = 60_000;
+const REVIVE = ['menu.restart', 'menu.start', 'menu.resume'] as const;
+const present = () => localSetting('hub.v3.table.present.computers-wall');
+afterEach(() => present().set(null));
+
+const openList = async () => {
+  await renderPage(page, { path: '/computers' });
+  await userEvent.click(await screen.findByRole('radio', { name: 'List' }, LONG));
+  await screen.findByRole('table', undefined, LONG);
+};
+
+describe('computers: a row of the List', () => {
+  it('has the name in a line of its own and the project in another', async () => {
+    await openList();
+    const row = await cardOf('atlas');
+    const project = within(row).getByText('Home base');
+    expect(row.querySelector('strong')).toHaveTextContent('atlas');
+    expect(row.querySelector('strong')).not.toContainElement(project);
+  }, LIMIT);
+
+  it.each([['ember', 'menu.restart'], ['cedar', 'menu.start'], ['fjord', 'menu.resume'], ['atlas', null]] as const)('%s offers %s and none of the other two', async (name, own) => {
+    await openList();
+    const row = within(await cardOf(name));
+    for (const k of REVIVE) expect(row.queryAllByRole('button', { name: `${strings[k]} ${name}` })).toHaveLength(k === own ? 1 : 0);
+  }, LIMIT);
 });
 
-const T = 8000;
-// The name: the card's h3, or the list row's strong.
-const NAME = 'h3, strong';
-const card = (name: string) => screen.getByText(name, { selector: NAME }).closest('[data-row-id]') as HTMLElement;
-const band = (name: string) => card(name).querySelector('article [class*="foot"]') as HTMLElement | null;
-// A button that shows its words (not an icon-only one named the same).
-const worded = (root: HTMLElement, label: string) => within(root).queryAllByRole('button', { name: new RegExp(label) }).filter((b) => (b.textContent ?? '').includes(label));
-
-describe('computers: the card band and title', () => {
-  it('a failed card offers Restart before the row menu; a running card offers Open terminal before the row menu', async () => {
-    await renderPage(page, { path: '/computers' });
-    await screen.findByText('atlas', { selector: NAME }, { timeout: T });
-    const run = band('atlas');
-    expect(run).not.toBeNull();
-    expect(worded(run!, strings['menu.openTerminal'])).toHaveLength(1);
-    expect(within(run!).getByRole('button', { name: /actions/i })).toBeInTheDocument();
-    const failed = band('ember')!;
-    const restart = worded(failed, strings['menu.restart']);
-    expect(restart).toHaveLength(1);
-    expect(restart[0]!.compareDocumentPosition(within(failed).getByRole('button', { name: /actions/i })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  });
-
-  it('the name is the whole title, alone on its line; the project sits on the line under it', async () => {
-    await renderPage(page, { path: '/computers' });
-    const name = await screen.findByText('atlas', { selector: NAME }, { timeout: T });
-    expect(name.tagName).toBe('H3');
-    const titleLine = name;
-    expect(titleLine.textContent).toBe('atlas');
-    const project = within(card('atlas')).getByText('Home base');
-    expect(titleLine.contains(project)).toBe(false);
-    expect(project.textContent).toBe('Home base');
-  });
-
-  it('with Cards chosen and a computer open, the list beside it draws rows: one-line names, no worded Open terminal', async () => {
-    present().set('cards');
+describe('computers: an opened computer', () => {
+  it.each(['cards', 'table'])('has the whole page, also with %s chosen: no list beside it', async (form) => {
+    present().set(form);
     await renderPage(page, { path: '/computers?sel=atlas.00a1' });
-    await screen.findByRole('tab', { name: /overview/i }, { timeout: T });
-    const rows = await screen.findAllByText((_, el) => el?.hasAttribute('data-row-id') === true && (el.textContent ?? '').includes('Home base'), undefined, { timeout: T });
-    expect(rows.length).toBeGreaterThan(0);
-    for (const row of rows) {
-      expect(row.querySelector('article, [class*="nameCard"], [class*="nameSub"], [class*="cardBottom"]')).toBeNull();
-      expect(worded(row, strings['menu.openTerminal'])).toHaveLength(0);
-    }
-  });
-
-  it('a List row keeps one line and offers Open terminal on running computers', async () => {
-    await renderPage(page, { path: '/computers' });
-    await screen.findByText('atlas', { selector: NAME }, { timeout: T });
-    await userEvent.click(screen.getByRole('radio', { name: 'List' }));
-    const row = card('atlas');
-    expect(row.querySelector('article, [class*="cardBottom"]')).toBeNull();
-    expect(worded(row, strings['menu.openTerminal'])).toHaveLength(1);
-    expect(within(row).getByText('· Home base')).toBeTruthy();
-  });
+    await findOpenedPlace(LONG);
+    expect(document.querySelector('[data-row-id]')).toBeNull();
+  }, LIMIT);
 });

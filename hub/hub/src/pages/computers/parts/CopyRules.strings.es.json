@@ -2,7 +2,7 @@
   "group": "Copiar también",
   "group.now": "Copiar también (como están ahora, no como en el snapshot)",
   "firewall": "Reglas del firewall",
-  "firewall.on": "El acceso a internet bloqueado sigue bloqueado en la copia; si no, la copia falla.",
+  "firewall.on": "La copia bloquea el mismo acceso a internet. Si no se pueden copiar las reglas, no se crea ninguna copia.",
   "firewall.off": "Lo que bloquea el firewall queda abierto en la copia, también el acceso a internet.",
   "firewall.cannot": "Con este inicio de sesión no puedes copiar las reglas del firewall: lo que bloquean queda abierto en la copia.",
   "network": "Configuración de red (proxy o bloqueo)",

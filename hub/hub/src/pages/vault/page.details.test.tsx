@@ -22,7 +22,7 @@ const details = () => screen.findByRole('region', { name: 'Details' });
 describe('a refused vault change', () => {
   it('a refused delete: the band keeps its words and offers Details', async () => {
     await renderPage(page, { state: 'full', path: '/vault?sel=github-token' });
-    await userEvent.click(within(await details()).getByRole('button', { name: 'More actions' }));
+    await userEvent.click(within(await details()).getByRole('button', { name: strings['action.entryMore'] }));
     await userEvent.click(await screen.findByRole('menuitem', { name: (n: string) => n.startsWith(strings['action.delete']) }));
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: strings['delete.confirm'] }));
     const words = await screen.findByText(strings['problem.quota'], {}, { timeout: 10000 });

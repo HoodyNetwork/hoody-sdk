@@ -1,9 +1,9 @@
 // Vitest on one ask of the writing assistant over core's real request path (writer.ts, advance): only the network is replaced, by
-// a fake agent that records every request. What is pinned: the order of the requests, what each carries (no model, one
+// a fake agent that records every request. What is pinned: the order of the requests, what each carries (the chosen model, one
 // Idempotency-Key per create and per turn), that nothing is sent to a session without the script-writer ceiling, and the unknown-outcome rule: a turn is
 // sent once, a lost answer is read back from the session's own receipts, and unknown is never shown as failed.
 /* eslint-disable no-restricted-globals -- one test plays a browser that stops accepting writes (as pages/ai/holds.test.tsx) */
-import { claimScriptAsk, dropScriptAsks, providers, putScriptAsk, readScriptAsks, SCRIPT_ASKS_KEY, SCRIPT_ASKS_MAX, subscribeScriptAsksVersion, type ScriptAsk } from '@core';
+import { plan, claimScriptAsk, dropScriptAsks, providers, putScriptAsk, readScriptAsks, SCRIPT_ASKS_KEY, SCRIPT_ASKS_MAX, subscribeScriptAsksVersion, type ScriptAsk } from '@core';
 import { bump } from '@core/ctx';
 import { endAccount } from '@core/realm';
 import { clearAuthTokens } from '@core/session';
@@ -101,6 +101,60 @@ describe('one ask of the writing assistant', () => {
     n = 0;
   });
   afterEach(() => forgetRuns());
+
+  const enabled = (...names: string[]) => ({ ...V3, capabilities: [...V3.capabilities, ...names.map((name) => ({ name, supported: true, available: true }))] });
+  const picked = (pick: { model: string; effort?: 'high' }) => startRun({ compId: 'c1', path: null, text: 'write it', pick }, env, mint);
+
+  it('only a capable Agent can use Claude and a Google key works independently of its plan', () => {
+    expect(plan.startBlock('script-writer', 'claude-code/sonnet', false)).toBe('claude');
+    expect(plan.startBlock('script-writer', 'claude-code/sonnet', true)).toBeNull();
+    expect(plan.startBlock('script-writer', 'antigravity/gemini', true)).toBe('google');
+    expect(plan.startBlock('script-writer', 'google/gemini', false)).toBeNull();
+    expect(plan.startBlock('script-writer', 'openai/gpt-5', false)).toBeNull();
+    expect(plan.startBlock('github-installer', 'claude-code/sonnet', true)).toBe('claude');
+    expect(plan.startBlock('github-installer', 'antigravity', true)).toBe('google');
+    expect(plan.startBlock('github-installer', 'anthropic/sonnet', false)).toBeNull();
+    expect(plan.startBlock('github-installer', 'openai/gpt-5', false)).toBeNull();
+  });
+
+  it('freezes the model and level for both creates and takes a changed pick next time', async () => {
+    w.version = { status: 200, body: enabled(providers.CAPS.sessionEffort) };
+    const pick = { model: 'openai/gpt-5', effort: 'high' as const };
+    const first = picked(pick);
+    w.create = [() => { w.version = { status: 200, body: V3 }; return { status: 502, body: {} }; }, ...w.create];
+    pick.model = 'google/gemini';
+    await run(first);
+    await run(picked(pick));
+    const [a, b, c] = sent('POST', '/sessions');
+    expect(a!.body).toMatchObject({ model: 'openai/gpt-5', effort: 'high' });
+    expect(JSON.stringify(b!.body)).toBe(JSON.stringify(a!.body));
+    expect(b!.headers['idempotency-key']).toBe(a!.headers['idempotency-key']);
+    expect(c!.body).toMatchObject({ model: pick.model });
+    expect(c!.body).not.toHaveProperty('effort');
+  });
+
+  it.each([
+    ['bad_request', { field: 'effort' }, 'unsupported_setting'],
+    ['model_unavailable', { reason: 'no_credentials' }, 'no_credentials'],
+    ['unknown_model', {}, 'unknown_model'],
+    ['rate_limited', {}, 'rate_limited'],
+  ] as const)('identifies a definite model refusal on create (%s)', async (code, details, why) => {
+    w.create = [{ status: code === 'rate_limited' ? 429 : 400, body: { code, details } }];
+    expect(await run(begin())).toMatchObject({ outcome: 'failed', code: why });
+    expect(turnPosts()).toBe(0);
+  });
+
+  it('refuses unsupported plans before create and still checks the ceiling on Claude', async () => {
+    const model = 'claude-code/sonnet';
+    await run(picked({ model }));
+    w.version = { status: 200, body: enabled('script_writer_claude', providers.CAPS.sessionEffort) };
+    await run(picked({ model: 'antigravity/gemini' }));
+    expect(sent('POST', '/sessions')).toHaveLength(0);
+    w.create = [{ status: 201, body: { ...created, started: { ...STARTED, tool_ceiling: undefined } } }];
+    expect(await run(picked({ model, effort: 'high' }))).toMatchObject({ code: 'NO_CEILING' });
+    expect(sent('POST', '/sessions')[0]!.body).toMatchObject({ backend: 'acp', delegated_agent: 'claude', model, effort: 'high' });
+    expect(turnPosts()).toBe(0);
+  });
 
   it('creates a script-writer session, sends one turn, waits for its receipt and returns the last assistant text', async () => {
     const r = await run(begin());
@@ -1496,7 +1550,7 @@ describe('one ask of the writing assistant', () => {
       w.receipts = [{ turn_id: 't1', state: 'dispatched' }];
       expect((await runKeep(beginV())).outcome).toBe('pending');
       for (const keep of ['switch', 'fallback', 'late']) { bump(keep); expect(heldCount()).toBe(1); }
-      for (const end of ['account', 'signout', 'logout', 'suspended']) {
+      for (const end of ['account', 'signout', 'logout', 'suspended', 'term-quit', 'term-abort', 'term-error']) {
         await wipe();
         timing.maxMs = 30;
         expect((await runKeep(beginV())).outcome).toBe('pending');

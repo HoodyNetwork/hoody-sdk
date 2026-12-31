@@ -1,0 +1,23 @@
+{
+  "row": "Anahtar",
+  "row.token": "Oturum",
+  "menu": "Anahtarı değiştir…",
+  "menu.password": "Parolayı değiştir…",
+  "menu.token": "Tekrar oturum aç…",
+  "menu.done": "{{name}}: yeni oturum bilgileri kaydedildi.",
+  "help": "Hizmetteki parola veya anahtar yenilendiğinde.",
+  "help.token": "Hizmet yeniden oturum açmanızı istediğinde.",
+  "go": "Değiştir…",
+  "blocked": "Klasörü kapatıldıktan sonra değiştirilebilir: önce göstermeyi durdurun, sonra yeniden açın.",
+  "title": "{{name}} için yeni anahtar",
+  "row.password": "Parola",
+  "title.password": "{{name}} için yeni parola",
+  "title.token": "{{name}} için yeni oturum",
+  "safe": "Hizmet yenisini kabul edene kadar eskisi kalır.",
+  "save": "Kaydet",
+  "saving": "Kontrol ediliyor…",
+  "done": "Kaydedildi",
+  "unsure": "{{service}} bunu kabul etmedi veya yanıt vermedi. Kontrol edip tekrar kaydedin. İki kez kaydetmenin zararı olmaz.",
+  "held": "{{name}} için yeni bir anahtar gönderildi ama yanıt gelmedi. Kaydedilmiş olabilir.",
+  "held.dismiss": "Ardından anahtarı tekrar gönderebilirsiniz. Zaten kaydedildiyse bunun zararı olmaz."
+}

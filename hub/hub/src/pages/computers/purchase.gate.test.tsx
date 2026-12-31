@@ -8,7 +8,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, render, renderPage, screen } from '@app/testing';
-import { onboardingStrings as offer } from '../onboarding/fixtures.links';
+import { pitchStrings as pitch } from '../noserver/fixtures.links';
+import { OFFER } from '../onboarding/fixtures.links';
 import type { Server, Subscription } from './types';
 import { ServersView } from './parts/ServersView';
 import page from './page';
@@ -81,26 +82,36 @@ describe('Computers offers a purchase only to a session that may buy', () => {
   it('zero state, all servers full: a shared plan and a whole machine for a session that may buy both', async () => {
     await renderPage(page, { state: 'emptyCapacity', realm: R1 });
     // Once, at its offer: none beside the state's own controls.
-    expect(await screen.findAllByRole('link', { name: offer['offer.shared.go'] }, { timeout: 8000 })).toHaveLength(1);
-    expect(screen.getByRole('link', { name: offer['offer.metal.go'] })).toBeInTheDocument();
+    expect(await screen.findAllByRole('button', { name: OFFER.plus }, { timeout: 8000 })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: OFFER.pro })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: OFFER.metal })).toHaveLength(1);
   }, 30000);
 
   it('zero state, all servers full, plans not allowed: the machine shows, the shared plan does not', async () => {
     gate.purchase = false;
     await renderPage(page, { state: 'emptyCapacity', realm: R1 });
-    expect(await screen.findAllByRole('link', { name: offer['offer.metal.go'] }, { timeout: 8000 })).toHaveLength(1);
-    expect(screen.queryByRole('link', { name: offer['offer.shared.go'] })).toBeNull();
+    expect(await screen.findAllByRole('button', { name: OFFER.metal }, { timeout: 8000 })).toHaveLength(1);
+    for (const plan of [OFFER.plus, OFFER.pro]) expect(button(plan)).toBeNull();
   }, 30000);
 
-  it('zero state, access ended: Renew for a session that may buy, nothing to press without the leaf', async () => {
+  it('zero state, access ended: the plans for a session that may buy', async () => {
     await renderPage(page, { state: 'emptyExpired', realm: R1 });
-    expect(await screen.findByRole('button', { name: strings['zero.expired.renew'] }, { timeout: 8000 })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: pitch.plans }, { timeout: 8000 })).toBeInTheDocument();
+    expect(button(strings['zero.expired.renew'])).toBeNull();
   }, 30000);
 
-  it('zero state, access ended, purchase not allowed: no Renew', async () => {
+  it('zero state, access ended, purchase not allowed: no Renew, and the way to whole machines', async () => {
     gate.purchase = false;
+    await renderPage(page, { state: 'emptyExpired', realm: R1 });
+    await screen.findByText(pitch.ended, undefined, { timeout: 8000 });
+    expect(button(strings['zero.expired.renew'])).toBeNull();
+  }, 30000);
+
+  it('zero state, access ended, in a framed page: said, with nothing to buy', async () => {
+    gate.framed = true;
     await renderPage(page, { state: 'emptyExpired', realm: R1 });
     await screen.findByText(strings['zero.expired.title'], undefined, { timeout: 8000 });
     expect(button(strings['zero.expired.renew'])).toBeNull();
+    expect(screen.queryByRole('link', { name: pitch.plans })).toBeNull();
   }, 30000);
 });

@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY  Bots  ! AI needs you        ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ‹ Bots  Esc
+ Chief  ● Idle                                                   [Settings] [⋯]
+ SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off
+  Messages   Tasks   Files   Chat apps !!‖   Link and keys
+ ───────────────────━━━━━━━────────────────────────────────────────────────────
+
+ [□ off] By task
+
+ ── Shared by Chief ───────────────────────────────────────────────────────────
+ What Chief made and did not share is not in this list.
+   Name                            From the task          When ↓
+   banner.png                      Build the start page   1 hour ago          ⋯
+   draft.md ● File deleted                                2 days ago
+   old-banner.png ● File expired   Build the start page   8 days ago          ⋯
+
+ ── Where it works ────────────────────────────────────────────────────────────
+ /home/ada/projects                                               [Hoody Files]
+   Chief’s own folder · atlas
+ /srv/my-app/public                                               [Hoody Files]
+   Build the start page · atlas
+
+
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

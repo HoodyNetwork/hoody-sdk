@@ -31,5 +31,7 @@
   "tl.max.line": "Paling teliti, paling lambat, paling mahal.",
   "tl.why.waits": "Jawab dulu permintaan yang menunggu. Perubahan yang dibuat sekarang akan hilang.",
   "tl.why.fixed": "Ditetapkan saat chat ini dimulai, jadi tetap seperti itu untuk chat ini.",
+  "tl.why.old": "Versi Hoody Agent di komputer ini terlalu lama untuk ini. Perbarui dulu.",
+  "tl.why.unread": "Belum diketahui tingkat penalaran apa saja yang dimiliki model ini.",
   "tl.why.unproven": "Perubahan terakhir mungkin sudah masuk. Periksa di Detail, di bagian “Sesi”."
 }

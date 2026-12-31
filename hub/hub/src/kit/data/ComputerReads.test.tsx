@@ -20,7 +20,7 @@ const heard = () => screen.getByRole('status');
 
 describe('computer read notices', () => {
   const reasons: ReadReason[] = [
-    'stopped', 'starting', 'attention', 'address', 'signedOut', 'signInUnsure', 'hoodyAway', 'signIn', 'realm', 'chooseRealm', 'locked', 'password', 'access',
+    'stopped', 'starting', 'attention', 'address', 'signedOut', 'signInUnsure', 'hoodyAway', 'signIn', 'realm', 'chooseRealm', 'locked', 'rulesPending', 'refused', 'password', 'access',
     'permission', 'paused', 'update', 'timeout', 'unreachable', 'service', 'rate', 'unknown',
   ];
   for (const reason of reasons) {
@@ -137,22 +137,22 @@ describe('computer read notices', () => {
     expect(retry).not.toHaveBeenCalled();
   });
 
-  it('reads a 401/403 from a program on the computer as its access settings, never as "sign in again"', () => {
+  it('reads a 401 from a program on the computer as its access settings and a plain 403 as the program’s own no, never as "sign in again"', () => {
     const { rerender } = render(<ComputerReads failures={[{ id: 'a', name: 'atlas', error: refusal(401, programRead) }]} />);
     expect(heard()).toHaveTextContent('atlas: ' + strings['read.password']);
     expect(document.body.textContent).not.toContain(strings['read.signIn']);
     rerender(<ComputerReads failures={[{ id: 'a', name: 'atlas', error: refusal(403, programRead) }]} />);
-    expect(heard()).toHaveTextContent('atlas: ' + strings['read.locked']);
+    expect(heard()).toHaveTextContent('atlas: ' + strings['read.refused']);
     // Only the Hoody API's own 401 asks to sign in again.
     rerender(<ComputerReads failures={[{ id: 'a', name: 'atlas', error: refusal(401, hoodyRead) }]} />);
     expect(heard()).toHaveTextContent('atlas: ' + strings['read.signIn']);
   });
 
   it("keeps the page's own words for a reason it names, and the kit's for any other", () => {
-    const words = { locked: 'The access settings keep the Hub from reading its tunnels.' };
+    const words = { password: 'The access settings keep the Hub from reading its tunnels.' };
     const open = vi.fn();
-    const { rerender } = render(<ComputerReads failures={[{ id: 'a', error: refusal(403, programRead), action: { label: 'Open access settings', onPress: open } }]} words={words} />);
-    expect(heard()).toHaveTextContent(words.locked);
+    const { rerender } = render(<ComputerReads failures={[{ id: 'a', error: refusal(401, programRead), action: { label: 'Open access settings', onPress: open } }]} words={words} />);
+    expect(heard()).toHaveTextContent(words.password);
     expect(screen.getByRole('button', { name: 'Open access settings' })).toBeInTheDocument();
     rerender(<ComputerReads failures={[{ id: 'a', error: { status: 504 } }]} words={words} />);
     expect(heard()).toHaveTextContent(strings['read.timeout']);
@@ -187,8 +187,8 @@ describe('computer read notices', () => {
   });
 
   it('the readFailed pane state draws the same notice where the body goes, with the page words, and never the body', () => {
-    const failures = [{ id: 'a', context: 'Agents could not be read. ', error: refusal(403, programRead), action: { label: 'Open access settings', onPress: vi.fn() } }];
-    const words = { locked: 'The access settings keep the Hub from reading its agents.' };
+    const failures = [{ id: 'a', context: 'Agents could not be read. ', error: refusal(401, programRead), action: { label: 'Open access settings', onPress: vi.fn() } }];
+    const words = { password: 'The access settings keep the Hub from reading its agents.' };
     // the same markup, but for the ids React Aria generates per render
     const markup = (el: Element) => el.innerHTML.replace(/ id="react-aria-[^"]*"/g, '');
     const alone = render(<ComputerReads failures={failures} words={words} />);
@@ -196,7 +196,7 @@ describe('computer read notices', () => {
     alone.unmount();
     const { container } = render(<StateBody state={{ kind: 'readFailed', failures, words }} empty={undefined} primary={undefined}><p>rows</p></StateBody>);
     expect(markup(container)).toBe(html);
-    expect(heard()).toHaveTextContent(words.locked);
+    expect(heard()).toHaveTextContent(words.password);
     expect(screen.queryByText('rows')).toBeNull();
   });
 });

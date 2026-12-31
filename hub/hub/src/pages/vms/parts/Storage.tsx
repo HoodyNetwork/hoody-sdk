@@ -5,10 +5,11 @@
 // swapped in place has no read that proves it, so it stays held until the person stops tracking it.
 import { isFramed } from '@core';
 import {
-  AnatomySection, Band, ConfirmDialog, Drawer, FormFooter, formatBinaryBytes, HeldBand, ItemList, NumberField, Outcome, SubSection,
-  useStrings, type AnyAction, type ItemProps, type MenuList,
+  AnatomySection, Band, ConfirmDialog, Drawer, FormFooter, formatBinaryBytes, HeldBand, ItemList, NumberField, Outcome, RowNote, SubSection,
+  useStrings, type ActionSpec, type ItemProps, type MenuList,
 } from '@kit';
 import { useEffect, useMemo, useState } from 'react';
+import { useVmWindow } from './VmWindows';
 import type { Host } from '../data';
 import { VmFilePath } from './VmFilePath';
 import { vmCode, type VmReady } from '../logic';
@@ -86,10 +87,20 @@ export function Storage({ vm, host }: { vm: VmReady; host: Host }) {
       actions: { menu },
     };
   }), [drives, unread, vm, ch, framed, t]);
+  useVmWindow(grow ? 'grow' : null, () => setGrow(false), (key) =>
+    key === 'grow' && !growWhy ? growAction.onPress : undefined);
+  const driveWindow = disc !== null ? `disc.${disc + 1}` : eject !== null ? `eject.${eject + 1}` : null;
+  useVmWindow(driveWindow, () => { setDisc(null); setEject(null); }, (key) => {
+    const row = drives.find(({ slot }) => key === `disc.${slot + 1}` || key === `eject.${slot + 1}`);
+    if (!row || unread || discBlockKey(vm, ch, framed, row.slot)) return;
+    const { slot, path } = row;
+    if (key.startsWith('disc.')) return () => { ch.clearResult(); setDisc(slot); };
+    if (path) return () => { ch.clearResult(); setEject({ slot, path }); };
+  });
   const shareQuota = vm.spec.shareQuotaBytes ?? share?.quotaBytes ?? null;
   const shareUsed = share ? (share.partial ? t('storage.share.partial', { used: formatBinaryBytes(share.bytes) }) : formatBinaryBytes(share.bytes)) : null;
   // It adds no thing, it enlarges the one there is: the arrow, not the plus (chipGlyph).
-  const growAction: AnyAction = { id: 'disk-grow', label: t('storage.grow'), icon: 'plus', chipIcon: 'arrow', opens: 'dialog', onPress: () => { ch.clearResult(); setGrow(true); }, ...(growWhy ? { disabledReason: t(growWhy) } : {}) };
+  const growAction: ActionSpec = { id: 'disk-grow', label: t('storage.grow'), icon: 'plus', chipIcon: 'arrow', opens: 'dialog', onPress: () => { ch.clearResult(); setGrow(true); }, ...(growWhy ? { disabledReason: t(growWhy) } : {}) };
   // What the VM keeps its files on: its disk with the one change it takes, then the folder it shares with the computer.
   const keeps: ItemProps[] = [
     {
@@ -159,11 +170,13 @@ export function Storage({ vm, host }: { vm: VmReady; host: Host }) {
     >
       <ItemList label={t('storage.facts', say)} items={keeps} />
       <SubSection title={t('storage.discs')} state={{ kind: 'ready' }}>
-        <ItemList label={t('storage.discs.label', say)} items={driveItems} />
+        {/* A VM that runs without a drive shows no free one: the way to a disc is said, never an empty part. */}
+        {driveItems.length > 0 ? <ItemList label={t('storage.discs.label', say)} items={driveItems} /> : <RowNote>{t('storage.discs.none', say)}</RowNote>}
       </SubSection>
-      {grow && diskBytes !== null && <GrowDrawer vm={vm} diskBytes={diskBytes} ch={ch} free={free} onClose={() => setGrow(false)} />}
+      {grow && diskBytes !== null && <GrowDrawer vm={vm} diskBytes={diskBytes} ch={ch} free={free} name={host.name || t('computer.this')} onClose={() => setGrow(false)} />}
       {disc !== null && <DiscDrawer host={host} vm={vm} ch={ch} slot={disc} live={live} onClose={() => setDisc(null)} />}
       <ConfirmDialog
+        sign="disk"
         overlayId="vms-storage-eject"
         isOpen={eject !== null}
         onOpenChange={(o) => { if (!o && !ejecting) setEject(null); }}
@@ -186,10 +199,12 @@ function useCloseWhen(ch: VmChanges, ops: readonly HeldOp[], onClose: () => void
   return result && result.outcome !== 'done' ? result : null;
 }
 
-function GrowDrawer({ vm, diskBytes, ch, free, onClose }: { vm: VmReady; diskBytes: number; ch: VmChanges; free: number | null; onClose: () => void }) {
+function GrowDrawer({ vm, diskBytes, ch, free, name, onClose }: { vm: VmReady; diskBytes: number; ch: VmChanges; free: number | null; name: string; onClose: () => void }) {
   const t = useStrings(strings);
   const now = diskGib(diskBytes);
-  const [gib, setGib] = useState(Number.NaN);
+  // The next size up stands in the field, so + and - start from it and the button works at once.
+  const first = now + 1;
+  const [gib, setGib] = useState(first);
   const [tried, setTried] = useState(false);
   const problem = growProblem(diskBytes, gib);
   const failure = useCloseWhen(ch, ['disk'], onClose);
@@ -201,11 +216,12 @@ function GrowDrawer({ vm, diskBytes, ch, free, onClose }: { vm: VmReady; diskByt
     if (ch.update('disk', { disk_gib: gib })) setTried(false);
   };
   const help = free !== null
-    ? t('storage.grow.nowFree', { now: formatBinaryBytes(diskBytes), free: formatBinaryBytes(free) })
+    ? t('storage.grow.nowFree', { now: formatBinaryBytes(diskBytes), free: formatBinaryBytes(free), name })
     : t('storage.grow.now', { now: formatBinaryBytes(diskBytes) });
-  const typed = !Number.isNaN(gib);
+  const typed = !Object.is(gib, first);
   return (
     <Drawer
+      sign="drive"
       overlayId="vms-disk-grow"
       resizeKey="vms-disk-grow"
       isOpen
@@ -215,10 +231,11 @@ function GrowDrawer({ vm, diskBytes, ch, free, onClose }: { vm: VmReady; diskByt
       size="sm" height="fit"
       dirty={typed}
       busy={sending}
-      {...(sending ? {} : { guardParams: ['tab'] })}
+      {...(sending ? {} : { guardParams: ['tab', 'win'] })}
       footer={
         <FormFooter
           dirty={typed}
+          requireDirty={false}
           busy={sending}
           submitLabel={t('storage.grow.go')}
           submitDisabled={tried && problem !== null}
@@ -237,7 +254,6 @@ function GrowDrawer({ vm, diskBytes, ch, free, onClose }: { vm: VmReady; diskByt
         value={gib}
         onChange={setGib}
         formatOptions={{ useGrouping: false, maximumFractionDigits: 0 }}
-        placeholder={String(now + 1)}
         description={help}
         errorMessage={tried && problem ? t(`storage.grow.err.${problem}` as Key, { now: formatBinaryBytes(diskBytes), max: DISK_MAX_GIB }) : undefined}
         width="sm"
@@ -264,9 +280,10 @@ function DiscDrawer({ host, vm, ch, slot, live, onClose }: { host: Host; vm: VmR
     const sent = live ? ch.swap(slot, p) : ch.disc(slot, vm.spec.cdroms[slot] || null, p);
     if (sent) setTried(false);
   };
-  const currentHelp = `${t('storage.disc.currentHelp', { disc: vm.spec.cdroms[slot] || t('storage.slot.empty') })} ${t('storage.disc.path.help')}`;
+  const currentHelp = `${t('storage.disc.currentHelp', { disc: vm.spec.cdroms[slot] || t('storage.slot.empty') })} ${t('storage.disc.path.help', { name: host.name || t('computer.this') })}`;
   return (
     <Drawer
+      sign="disk"
       overlayId="vms-disc"
       resizeKey="vms-disc"
       isOpen
@@ -276,7 +293,7 @@ function DiscDrawer({ host, vm, ch, slot, live, onClose }: { host: Host; vm: VmR
       size="md" height="fit"
       dirty={dirty}
       busy={sending}
-      {...(sending ? {} : { guardParams: ['tab'] })}
+      {...(sending ? {} : { guardParams: ['tab', 'win'] })}
       footer={
         <FormFooter
           dirty={dirty}

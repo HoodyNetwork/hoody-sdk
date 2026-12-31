@@ -2,7 +2,7 @@
 // as one warning row that leads to its fix, and Write an email and New throwaway address (each only where it can be
 // used). A framed Hub reads nothing here: Email is a sensitive page and opens in the Hub's own tab.
 import { isFramed, useCan, useMailSummary, useRealms, type HubError } from '@core';
-import { EmptyState, ErrorState, LinkButton, Skeleton, TextButton, WidgetActions, WidgetList, WidgetRow, WidgetStat, compactFootprint, openOutside, useCardFootprint, useGo, useStrings } from '@kit';
+import { EmptyState, ErrorState, LinkButton, Skeleton, Stack, TextButton, WidgetActions, WidgetList, WidgetRow, WidgetStat, compactFootprint, openOutside, useCardFootprint, useGo, useStrings } from '@kit';
 import { source } from './data';
 import { links } from './links';
 import { needsServer, parseSummary, sendingMode, type MailAccount, type PlatformDomain, type Summary, type Usage } from './logic';
@@ -134,9 +134,14 @@ function Body() {
   }
   return (
     <>
-      <WidgetStat value={sum.unreadTotal} caption={t(oneRealm ? 'widget.unreadRealm' : 'widget.unread')} />
-      {/* No sends stat on a plan without sending (0 of 0 would read as "nothing sent"). */}
-      {sum.sendsToday !== undefined && sum.sendsMax !== 0 && <WidgetStat value={sum.sendsMax ? t('usage.of', { used: String(sum.sendsToday), max: String(sum.sendsMax) }) : String(sum.sendsToday)} caption={t('widget.sends')} />}
+      <Stack gap={2}>
+        <WidgetStat value={sum.unreadTotal} caption={t(oneRealm ? 'widget.unreadRealm' : 'widget.unread')} />
+        {/* No sends stat on a plan without sending (0 of 0 would read as "nothing sent"). */}
+        {sum.sendsToday !== undefined && sum.sendsMax !== 0 && (
+          <WidgetStat quiet value={sum.sendsMax ? t('usage.of', { used: String(sum.sendsToday), max: String(sum.sendsMax) }) : String(sum.sendsToday)} caption={t('widget.sends')}
+            {...(sum.sendsMax ? { used: (sum.sendsToday / sum.sendsMax) * 100 } : {})} />
+        )}
+      </Stack>
       {warn && (
         <WidgetList label={t('widget.title')}>
           <WidgetRow label={warn.count === undefined ? t(warn.key) : t(warn.key, { count: warn.count })} href={warn.href} tone="warn" />

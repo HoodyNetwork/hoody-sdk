@@ -1,6 +1,6 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  [✎ Compose]            │ ‹ Addresses
- Computers             │     Mail                │ work@ada.hoody.email
+ Computers             │     Email               │ work@ada.hoody.email
  Files                 │  ▌@ Addresses           │ │ ! This mailbox is being deleted. You can restore it   [↻ Restore]
  Bots                  │     Domains             │ │   until Oct 29, 2026, 9:00 AM.
 ▌Email               3 │     Forwarding          │  Name and signature   AI filter   Auto-reply   Sharing    3 ›
@@ -10,7 +10,7 @@
  Vault                 │                         │ │ Ada at work                                                      █
                        │   Inboxes               │ The name people see next to your address.                          █
 On atlas ▾             │   A ada@hoody.email  2  │ Signature (unavailable)                                            █
- Programs              │   O orders@hoodymail.…  │ │ Ada                                                              █
+ Programs & apps       │   A alerts@hoodymail.…  │ │ Ada                                                              █
  Schedules             │                         │   Sent from Hoody                                                  █
  Scripts               │                         │                                                                    █
  Logs                  │                         │                                                                    █

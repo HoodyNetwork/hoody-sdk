@@ -7,6 +7,7 @@ import { act, render, renderPage, screen, userEvent, waitFor, within } from '@ap
 import { Suspense, startTransition, useState } from 'react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Change, KeyFields, LinkKey, MintResult } from './data';
+import { jobField, openMore } from './newbot.testkit';
 import page from './page';
 import { KeyShare, issueKey } from './parts/KeyShare';
 import { KeyDrawer } from './parts/LinkDrawers';
@@ -264,7 +265,8 @@ describe('on the page', () => {
     const dialog = await screen.findByRole('dialog', { name: strings['keyForm.newTitle'] });
     await userEvent.click(within(dialog).getByRole('button', { name: strings['keyForm.create'] }));
     const secret = await screen.findByRole('dialog', { name: /Copy the key/ });
-    expect(within(secret).getByText(/^https:\/\/.+/)).toBeInTheDocument();
+    // The link's own address, then the two for an app that takes the Bot as a model.
+    expect(within(secret).getAllByText(/^https:\/\/.+/).map((e) => e.textContent!.replace(/^https:\/\/[^/]+/, ''))).toEqual(['', '/v1', '']);
     expect(within(secret).getByRole('img', { name: strings['keyShare.qrHiddenLabel'] })).toBeInTheDocument();
     expect(within(secret).getByRole('button', { name: strings['keyShare.qrShow'] })).toBeInTheDocument();
   }, 30000);
@@ -321,6 +323,8 @@ describe('on the page', () => {
   it('a new Bot with a link shows its first key with the address and a hidden code; a wipe clears it', async () => {
     await renderPage(page, { path: '/bots?drawer=new&initial=c-atlas' });
     const dialog = await screen.findByRole('dialog', { name: strings['newBot.title'] });
+    await userEvent.type(jobField(dialog), 'Read the build log');
+    await openMore(dialog);
     const link = within(dialog).getByRole('switch', { name: strings['newBot.link'] });
     if (!(link as HTMLInputElement).checked) await userEvent.click(link);
     await userEvent.click(within(dialog).getByRole('button', { name: strings['newBot.create'] }));
@@ -339,6 +343,7 @@ describe('on the page', () => {
   it('a new Bot made without a link opens its chat and says nothing about a link spreading', async () => {
     await renderPage(page, { state: 'newBotNoLink', path: '/bots?drawer=new&initial=c-atlas' });
     const dialog = await screen.findByRole('dialog', { name: strings['newBot.title'] });
+    await userEvent.type(jobField(dialog), 'Read the build log');
     await userEvent.click(within(dialog).getByRole('button', { name: strings['newBot.create'] }));
     // No key's secret and no link to show once: the drawer closes by itself.
     await waitFor(() => expect(screen.queryByRole('dialog', { name: strings['newBot.title'] })).toBeNull());
@@ -349,6 +354,8 @@ describe('on the page', () => {
   it('a new Bot that stopped part-way (name taken) says nothing about a link spreading', async () => {
     await renderPage(page, { state: 'newBotNameTaken', path: '/bots?drawer=new&initial=c-atlas' });
     const dialog = await screen.findByRole('dialog', { name: strings['newBot.title'] });
+    await userEvent.type(jobField(dialog), 'Read the build log');
+    await openMore(dialog);
     // The result carries the link (createBotFlow stops after the link is made), so the link is asked for first.
     const link = within(dialog).getByRole('switch', { name: strings['newBot.link'] });
     if (!(link as HTMLInputElement).checked) await userEvent.click(link);

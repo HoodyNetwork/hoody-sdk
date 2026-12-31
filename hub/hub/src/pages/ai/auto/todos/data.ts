@@ -4,7 +4,7 @@
 // polled cursor moves past the list's, the list and the open todo are read again. Read-only: TODO actions are actions.ts.
 // "The realm shown" is the page's (aiRealm.ts): under All realms the computer's own, named on every read, since the
 // context's is then 'all', which these one-realm routes refuse unsent.
-import { coreSource, defineRoute, isRealmOrGlobal, type SourceError } from '@core';
+import { coreSource, defineRoute, isRealmOrGlobal, useCurrentComputer, type SourceError } from '@core';
 import { useEffect, useRef } from 'react';
 import { useAiRealm } from '../../aiRealm';
 import { cursorOf, moved, threadOf, todoList, type Thread, type TodoList } from './logic';
@@ -51,6 +51,18 @@ export interface TodosRead {
 export function useNamedRealm(): string | undefined {
   const { realm } = useAiRealm();
   return isRealmOrGlobal(realm) ? realm : undefined;
+}
+
+/** How often the menu reads the list again. */
+const MENU_MS = 60_000;
+
+/** How many TODOs stand under the page's "Needs you", for its row in the menu: the page's own list and rule, so both always say the
+ *  same. Undefined while it is not known, and where the page has no computer or no one realm to read. */
+export function useTodosWaiting(): number | undefined {
+  const target = useCurrentComputer();
+  const realm = useNamedRealm();
+  const q = source.useQuery<TodoList, string | undefined>('auto.todos', realm, { enabled: !!target && realm !== undefined, refetchInterval: MENU_MS });
+  return q.isError ? undefined : q.data?.rows.filter((r) => r.tab === 'waiting').length;
 }
 
 /** The list, read again whenever the polled store cursor moves past the one it was read at. */

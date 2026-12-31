@@ -4,15 +4,16 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { AskEngine, resetSignHoldsForTests, type Slot, type StoreIO } from './engine';
-import { FakeAgent, manualClock } from './fake';
+import { FakeAgent, manualClock, type Beat } from './fake';
 import type { AskStore } from './logic';
+import { world } from './accept/env';
 
 beforeEach(() => { resetSignHoldsForTests(); });
 
 const ACCOUNT = '64f0ada00000000000000001';
 const REALM = 'f1f1f1f1f1f1f1f1f1f1f1f1';
 const slot: Slot = { account: ACCOUNT, project: '6a0000000000000000000001', computer: 'c0a7150000000000000000a1', realm: REALM, name: 'atlas' };
-const OK = [{ k: 'text', text: 'ok' }];
+const OK: Beat[] = [{ k: 'text', text: 'ok' }];
 /** What an agent lists here. `timer_look` came in the same build as its card for each purchase; the older one has all but that. */
 const OLDER = ['turn_idempotency', 'session_state', 'gate_envelope', 'computer_binding', 'approval_policy', 'decline_gate_id', 'session_effort'];
 const NEWER = [...OLDER, 'timer_look'];
@@ -293,6 +294,85 @@ describe('an Off never comes back On by itself', () => {
     expect(seq(t, sid).filter((x) => x === 'yolo:true')).toEqual([]);
     expect(seq(t, sid).at(-2)).toBe('yolo:false');
     expect(stored(t, sid)).toBe(false);
+  });
+  // A start that goes Off by itself: its first Off is not confirmed, then the chat is put On elsewhere.
+  const OFF_FAILS = { refused: () => Promise.reject({ status: 422, code: 'bad_request' }), lost: () => Promise.reject({ status: 0, code: 'network' }) };
+  it.each([
+    ['refused', 'unseen', undefined], ['refused', 'heard', undefined], ['lost', 'unseen', undefined],
+    ['refused', 'unseen', { agent: 'general', strict: true }],
+  ] as const)('a start that wants Off, its Off %s, then On elsewhere (%s): Send again puts Off first', async (how, seen, opts) => {
+    const t = await setup();
+    if (how === 'lost') answerOnce(t, 'approval', OFF_FAILS.lost);
+    answerOnce(t, 'yolo', OFF_FAILS[how]);
+    t.eng.queueStart('One', () => undefined, opts, true);
+    await t.flush();
+    const sid = t.eng.record!.s!, row = Object.values(t.eng.getSnapshot().conv.users)[0]!;
+    expect(row.state).toBe('notSent');
+    if (seen === 'heard') heard(t, t.eng, sid, true); else unseen(t, sid, true);
+    t.eng.resend(row.id);
+    await t.flush();
+    expect(seq(t, sid)).toEqual(['yolo:false', 'yolo:false', 'turn']);
+    expect(stored(t, sid)).toBe(false);
+  });
+  it('the same in another panel of the page that has no record of the chat: its first message puts Off first', async () => {
+    const t = await setup();
+    answerOnce(t, 'yolo', OFF_FAILS.refused);
+    t.eng.queueStart('One', () => undefined, undefined, true);
+    await t.flush();
+    const sid = t.eng.record!.s!;
+    unseen(t, sid, true);
+    const own = new AskEngine(slot, t.agent, memStore(), t.clock, { sid });
+    own.open();
+    await t.flush();
+    expect(own.record?.s).toBe(sid);
+    await say(t, own, 'Two');
+    expect(seq(t, sid)).toEqual(['yolo:false', 'yolo:false', 'turn']);
+    expect(stored(t, sid)).toBe(false);
+  });
+  it('the same with a journal, where the first message goes through its gate', async () => {
+    const w = world({ script: [OK, OK], caps: NEWER });
+    try {
+      const a = w.agent as any, eng = await w.dock();
+      const real = a.yolo.bind(a);
+      a.yolo = (...x: unknown[]) => { a.yolo = real; a.log.push(['yolo', x]); return OFF_FAILS.refused(); };
+      eng.queueStart('One', () => undefined, undefined, true);
+      await w.flush(3000);
+      const sid = eng.record!.s!, row = Object.values(eng.getSnapshot().conv.users)[0]!;
+      expect(row.state).toBe('notSent');
+      a.ss.get(sid).yolo = true;
+      eng.resend(row.id);
+      await w.flush(3000);
+      expect(a.log.filter((x: any) => (x[0] === 'yolo' || x[0] === 'turn') && x[1][0] === sid).map((x: any) => (x[0] === 'turn' ? 'turn' : x[1][1]))).toEqual([false, false, 'turn']);
+    } finally { w.dispose(); }
+  });
+  it('an On chat whose mode cannot be read and whose Off fails too: once both work again its On stays', async () => {
+    const t = await setup();
+    const sid = await begun(t);
+    const again = await loaded(t);
+    (again as any).auto.on = null;
+    answerOnce(t, 'approval', () => Promise.reject({ status: 503, code: 'unavailable' }));
+    answerOnce(t, 'yolo', () => Promise.reject({ status: 422, code: 'bad_request' }));
+    again.send('Two');
+    await t.flush();
+    expect(seq(t, sid)).toEqual(['yolo:true', 'turn', 'yolo:false']);
+    const row = Object.values(again.getSnapshot().conv.users).find((x) => x.state === 'notSent')!;
+    again.resend(row.id);
+    await t.flush();
+    expect(seq(t, sid)).toEqual(['yolo:true', 'turn', 'yolo:false', 'turn']);
+    expect(stored(t, sid)).toBe(true);
+  });
+  it('the same start, then the person presses On here: that On stays, also after the chat is opened again', async () => {
+    const t = await setup();
+    answerOnce(t, 'yolo', OFF_FAILS.refused);
+    t.eng.queueStart('One', () => undefined, undefined, true);
+    await t.flush();
+    const sid = t.eng.record!.s!, row = Object.values(t.eng.getSnapshot().conv.users)[0]!;
+    t.eng.setAuto(true);
+    await t.flush();
+    t.eng.resend(row.id);
+    await t.flush();
+    await say(t, await loaded(t), 'Two');
+    expect(seq(t, sid)).toEqual(['yolo:false', 'yolo:true', 'turn', 'turn']);
   });
   it('an Off pressed here and confirmed, then On pressed in another window: the box shows that On, and it stays', async () => {
     const t = await setup();

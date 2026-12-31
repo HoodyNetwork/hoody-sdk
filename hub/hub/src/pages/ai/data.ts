@@ -3,7 +3,7 @@
 // fixtures.ts. A read is a fresh refetch (never a cached answer), a change is one mutateAsync and never retried.
 // Fixtures reach this live module only through the core fixture seam (never the app fixture module: the terminal ship build
 // refuses a fixture module as an input, and the web build folds the seam away).
-import { savedServerName, serverDisplays, type ServerPresentation, commerce, coreSource, fixtureErrorKind, fixtureLatency, pageFixtures, defineRoute, isRealmId, noteDecisionsUsed, providers, readLanes, realmsView, useCurrentComputer, useAllowanceNamesStale, type LaneReading, type Target } from '@core';
+import { savedServerName, serverDisplays, type ServerPresentation, commerce, coreSource, fixtureComputer, fixtureErrorKind, fixtureLatency, fixtureModeActive, pageFixtures, defineRoute, isRealmId, noteDecisionsUsed, providers, readLanes, realmsView, useCurrentComputer, useAllowanceNamesStale, type LaneReading, type Target } from '@core';
 import { useShellData } from '@kit';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GONE, type Api } from './api';
@@ -146,6 +146,11 @@ function gated<Q extends { isPending: boolean; refetch: unknown }>(q: Q, runs: b
   return runs ? r : { ...r, refetch: (() => Promise.resolve(r)) as Q['refetch'] };
 }
 
+/** The keys saved and removed in a sample whose keyPut answer carries `keeps` (a provider's models by its id): the provider then reads
+ *  connected with them, or no longer. Other samples answer as they are written. One memory for every Api of the page (the window that
+ *  saves and the page that reads hold one each), gone when the page closes. */
+const sampleKeys = { kept: new Map<string, boolean>(), models: {} as Record<string, string[]>, pages: 0 };
+
 /** The Api over the page's fixtures. Stable across renders (the hooks' result objects are read by ref). */
 function useFixtureAiApi(): Api {
   const q = {
@@ -194,17 +199,37 @@ function useFixtureAiApi(): Api {
   };
   const ref = useRef({ q, m });
   ref.current = { q, m };
+  useEffect(() => {
+    sampleKeys.pages++;
+    return () => {
+      if (--sampleKeys.pages === 0) sampleKeys.kept.clear();
+    };
+  }, []);
   return useMemo<Api>(() => {
-    const Q = () => ref.current.q;
+    const Q =() => ref.current.q;
     const M = () => ref.current.m;
     const per = (key: 'provider' | 'auth') => (pid: string) => read(Q()[key], (b) => (b as PerProvider)[pid]);
     const w = (k: keyof ReturnType<typeof M>) => (...a: unknown[]) => write(M()[k] as never, a);
     // The terminals this fixture made (termCreate answered): termSessions lists them as attached.
     const madeTerms = new Set<number>();
+    const { kept } = sampleKeys;
+    const keepsOf = (r: Settled<unknown>) => (r.ok ? (r.body as { keeps?: Record<string, string[]> } | null)?.keeps : undefined);
+    const rowsOf = (r: Settled<unknown>, key: string): Record<string, unknown>[] => (r.ok ? ((r.body as Record<string, Record<string, unknown>[]>)[key] ?? []) : []);
+    const withKept = (r: Settled<unknown>): Settled<unknown> => (!r.ok || !kept.size ? r : { ...r, body: { ...(r.body as object), providers: rowsOf(r, 'providers').map((p) => {
+      const on = kept.get(p.id as string);
+      return on === undefined ? p : { ...p, status: { ...(p.status as object), state: on ? 'ready' : 'needs_key', via: on ? 'stored_key' : null } };
+    }) } });
+    const withModels = (r: Settled<unknown>, ready: boolean): Settled<unknown> => {
+      if (!r.ok || !kept.size) return r;
+      const own = rowsOf(r, 'models').filter((x) => !ready || kept.get(String(x.spec).split('/')[0]!) !== false);
+      const has = new Set(own.map((x) => x.spec));
+      const more = [...kept].filter(([, on]) => on).flatMap(([pid]) => (sampleKeys.models[pid] ??[`${pid}/default`]).map((spec) => ({ spec, display_name: spec.split('/').pop() })));
+      return { ...r, body: { ...(r.body as object), models: [...own, ...more.filter((x) => !has.has(x.spec))] } };
+    };
     const api: Api = {
       version: () => read(Q().version),
-      providers: () => read(Q().providers),
-      models: (query) => read(query?.ready ? Q().ready : Q().models),
+      providers: () => read(Q().providers).then(withKept),
+      models: (query) => read(query?.ready ? Q().ready : Q().models).then((r) => withModels(r, query?.ready === true)),
       provider: per('provider'),
       auth: per('auth'),
       catalogue: async () => {
@@ -223,8 +248,15 @@ function useFixtureAiApi(): Api {
       jevModels: () => read(Q().jevModels),
       oauthPoll: () => read(Q().oauthPoll),
       pkcePoll: () => read(Q().pkcePoll),
-      keyPut: (pid, body) => write(M().keyPut as never, { pid, check: body.check }).finally(() => void (body.api_key = '')),
-      keyDelete: (pid) => write(M().keyDelete as never, pid),
+      keyPut: (pid, body) => write(M().keyPut as never, { pid, check: body.check }).then((r) => {
+        const models = keepsOf(r);
+        if (models) { sampleKeys.models = models; kept.set(pid, true); }
+        return r;
+      }).finally(() => void (body.api_key = '')),
+      keyDelete: (pid) => write(M().keyDelete as never, pid).then((r) => {
+        if (r.ok && (kept.has(pid) || keepsOf(r))) kept.set(pid, false);
+        return r;
+      }),
       authTest: (pid) => write(M().authTest as never, pid),
       authDefault: (which) => write(M().authDefault as never, which),
       oauthStart: (another, idem) => write(M().oauthStart as never, { another, idem }),
@@ -237,11 +269,22 @@ function useFixtureAiApi(): Api {
       customCreate: (body, idem) => write(M().customCreate as never, { body, idem }),
       customPatch: (pid, body) => write(M().customPatch as never, { pid, body }),
       customDelete: (pid) => write(M().customDelete as never, pid),
-      agentModel: (realm, agent, model, guard) => write(M().agentModel as never, { realm, agent, model, guard }),
+      // A sample whose answer brings `keepModel` lists the agent with its new model from then on.
+      agentModel: (realm, agent, model, guard) => write(M().agentModel as never, { realm, agent, model, guard }).then((r) => {
+        if (r.ok) (r.body as { keepModel?: (agent: string, model: string) => void }).keepModel?.(agent, model);
+        return r;
+      }),
       acpEnabled: (realm, enabled) => write(M().acpEnabled as never, { realm, enabled }),
       acpAgyEnabled: (realm, enabled) => write(M().acpAgyEnabled as never, { realm, enabled }),
-      acpDefaultPut: (realm, agent) => write(M().acpDefaultPut as never, { realm, agent }),
-      acpModelPut: (realm, agent, model, effort) => write(M().acpModelPut as never, { realm, agent, model, effort }),
+      // A sample whose answers bring `keepDefault` and `keepPlan` says from then on what it was sent.
+      acpDefaultPut: (realm, agent) => write(M().acpDefaultPut as never, { realm, agent }).then((r) => {
+        if (r.ok) (r.body as { keepDefault?: (agent: string) => void }).keepDefault?.(agent);
+        return r;
+      }),
+      acpModelPut: (realm, agent, model, effort) => write(M().acpModelPut as never, { realm, agent, model, effort }).then((r) => {
+        if (r.ok) (r.body as { keepPlan?: (agent: string, model: string, effort: string) => void }).keepPlan?.(agent, model, effort);
+        return r;
+      }),
       jevPut: (realm, guard, body) => write(M().jevPut as never, { realm, guard, body }),
       termCaps: w('termCaps') as Api['termCaps'],
       // The fixture plays the kit: a terminal this fixture made is listed with a screen attached (flows-claude attachedOf),
@@ -267,8 +310,16 @@ function useFixtureAiApi(): Api {
   }, []);
 }
 
-function useFixtureComputer() {
-  return source.useQuery<Computer>('computer');
+/** The sample answers for its own computer; with another one chosen at the top, that one's record in the sample world answers. */
+function useFixtureComputer(): Query<Computer> {
+  const q = source.useQuery<Computer>('computer');
+  const id = useCurrentComputer()?.container.id;
+  const own = q.data;
+  const data = useMemo(() => {
+    const w = fixtureModeActive() && own && id && id !== own.id ? fixtureComputer(id) : undefined;
+    return own && w ? { ...own, id: w.id, name: w.name, realmIds: [...w.realm_ids] } : own;
+  }, [own, id]);
+  return { ...q, data } as Query<Computer>;
 }
 
 /** The computer on a real page: core's current computer, its name from the shell and its realms from its record. Its
@@ -370,9 +421,9 @@ export interface Allowance {
   truncated: boolean;
 }
 
-/** The account's Hoody AI allowance (an account read: it does not wait for a computer). */
-export function useAllowance() {
-  const read = source.useQuery<Allowance>('allowance');
+/** The account's Hoody AI allowance (an account read: it does not wait for a computer). `enabled` false: nothing is asked. */
+export function useAllowance(enabled = true) {
+  const read = source.useQuery<Allowance>('allowance', undefined, { enabled });
   const changed = useAllowanceNamesStale();
   // The account-wide allowance includes servers outside this realm. Coalesce changes until the
   // mounted read goes stale. A regular refresh also settles the change, and failures stay manual.

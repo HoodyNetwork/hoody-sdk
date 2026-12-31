@@ -1,6 +1,6 @@
 {
   "add.title": "Aggiungi un widget web",
-  "add.body": "Mostra una pagina web in Home. Le pagine all'indirizzo di un computer Hoody vengono mostrate nella scheda. Per gli altri siti c'è un pulsante che li apre in una nuova scheda del browser.",
+  "add.body": "Mostra una pagina web come scheda in questa pagina. Le pagine all'indirizzo di un computer Hoody vengono mostrate nella scheda. Per gli altri siti c'è un pulsante che li apre in una nuova scheda del browser.",
   "add.url": "Indirizzo",
   "add.urlPlaceholder": "https://",
   "add.name": "Nome (facoltativo)",
@@ -18,7 +18,7 @@
   "toast.notKept": "Impossibile salvare la modifica ai widget web in questo browser.",
   "card.frame": "Widget web ({{name}})",
   "card.blocked": "Impossibile mostrare il sito qui.",
-  "card.blockedBody": "Nelle schede di Home puoi vedere solo le pagine all'indirizzo di un computer Hoody. Apri questo sito in una nuova scheda.",
+  "card.blockedBody": "Nelle schede puoi vedere solo le pagine all'indirizzo di un computer Hoody. Apri questo sito in una nuova scheda del browser.",
   "card.slow": "Caricamento ancora in corso. Alcuni siti non consentono la visualizzazione all'interno di altre pagine.",
   "card.open": "Apri in nuova scheda",
   "menu.open": "Apri {{name}} in nuova scheda",
@@ -34,7 +34,7 @@
   "rename.hint": "Lascia il campo vuoto per mostrare l'indirizzo del sito.",
   "rename.save": "Rinomina",
   "remove.title": "Rimuovere il widget?",
-  "remove.body": "{{name}} e il suo indirizzo verranno rimossi dalla Home di quest'area.",
+  "remove.body": "{{name}} e il suo indirizzo verranno rimossi da questa pagina in quest'area.",
   "remove.confirm": "Rimuovi",
-  "order.list": "Schede in Home"
+  "order.list": "Schede in questa pagina"
 }

@@ -1,11 +1,13 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
- Home                  │ Buy a plan                                                                           [× Close]
+ Home                  │ ▪ Buy a plan                                                                         [× Close]
  Computers             │ Plus
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Bots                  │
- Email               3 │ │ ◷ We couldn't confirm Plus
- Domains               │ │   This may have gone through. Check again looks up the purchase without sending it again.
+ Bots                2 │
+ Email               3 │ │ ◷ This may have gone through
+ Addresses             │ │   Your order for Plus was sent, but no answer came back.
+ Apps                  │ │   “Check again” only looks and sends nothing.
  Board                 │
+ Browsers              │
  Demo                  │
  Vault                 │
                        │
@@ -22,19 +24,17 @@ On atlas ▾             │
                        │
                        │
                        │
-                       │
-                       │
 Account                │
-▌Plans & Billing       │
+▌Billing               │
  Referrals             │
  Keys and tokens       │
  API                   │
- Notifications      26 │
+ Notifications      17 │
  Account               │
                        │
  + Rent servers        │
  Guide                 │
  Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-hub.example.test       │                                                                       [Close]   ↻ Check again
+hub.example.test       │                                                                         [Close]   Check again
  Page shortcuts paused

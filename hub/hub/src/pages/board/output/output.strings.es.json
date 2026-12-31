@@ -1,0 +1,11 @@
+{
+  "row": "Salida de la app",
+  "whole": "Terminal completa",
+  "dismiss": "Ocultar la salida de la app",
+  "title": "Salida de {{name}}",
+  "again": "Reintentar",
+  "say.loading": "Abriendo la terminal…",
+  "say.slow": "La terminal está tardando en abrirse.",
+  "say.failed": "No se puede acceder a la terminal en este momento.",
+  "say.ended": "Esta terminal está cerrada. Su salida ya no está disponible."
+}

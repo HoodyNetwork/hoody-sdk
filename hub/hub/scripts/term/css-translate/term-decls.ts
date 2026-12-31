@@ -4,6 +4,13 @@ export interface TermDecl { cls: string; prop: string; web: string; term: string
 
 export const TERM_DECLS: readonly TermDecl[] = [
   {
+    cls: 'pages/bots/parts/pane.module.css#logActs',
+    prop: 'margin-inline-start',
+    web: 'calc(-1 * var(--sp-2))',
+    term: '0',
+    why: 'the web takes back the unseen padding of its sign buttons; a terminal button has none, so its first cell was cut off',
+  },
+  {
     cls: 'pages/bots/parts/pane.module.css#runtimeText',
     prop: 'grid-column',
     web: '2 / -1',
@@ -100,20 +107,6 @@ export const TERM_DECLS: readonly TermDecl[] = [
     web: '2 / 4',
     term: '1 / -1',
     why: 'a provider card\'s facts ("2 models · Included with Hoody") take a row of their own under its name: in the rows of three tracks they fell into the 3-cell mark column and broke after every third letter',
-  },
-  {
-    cls: 'kit/purchase/Purchase.module.css#item',
-    prop: 'padding',
-    web: 'var(--sp-4)',
-    term: '0 var(--sp-4)',
-    why: 'one blank row between the parts of a purchase: the web\'s 16px inside the plate and the gap around it made two, and at 80x24 what the wallet is short by fell below the first screen',
-  },
-  {
-    cls: 'kit/purchase/Purchase.module.css#pay',
-    prop: 'padding',
-    web: 'var(--sp-4)',
-    term: '0 var(--sp-4)',
-    why: 'one blank row above and below the price, as for what is bought',
   },
   {
     cls: 'kit/purchase/Purchase.module.css#lines',

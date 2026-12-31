@@ -2,7 +2,7 @@
 // "Discard changes?" in the footer, Keep editing keeps the text and the focus, Discard closes. Nothing typed: it closes at
 // once. Sending or a pending outcome never asks. Browser Back asks too, and Keep editing leaves the address where it was.
 // So does a link on the same page that changes a search value the dialog names (`guardParams`).
-import { createBrowserHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
+import { createBrowserHistory, createRootRoute, createRouter, RouterProvider, useRouter, useRouterState } from '@tanstack/react-router';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type ReactElement, useState } from 'react';
@@ -198,6 +198,47 @@ describe('Dialog: typed text and browser Back', () => {
     await go({ q: 'b' });
     expect(screen.getByRole('alert')).toHaveTextContent(strings.discardAsk);
     expect(router.state.location.search).toEqual({ sel: 'a', q: 'b' });
+  });
+
+  it.each([['dialog', 'at once'], ['dialog', 'after an answer'], ['panel', 'at once'], ['panel', 'after an answer']])('a %s kept in the address that empties itself and closes in one press (%s): it closes, with no question', async (kind, when) => {
+    const Kept = () => {
+      const router = useRouter();
+      const open = 'win' in useRouterState({ select: (s) => s.location.search as Record<string, string> });
+      const [name, setName] = useState('');
+      const close = () => {
+        setName('');
+        void router.navigate({ to: '/rules' as never, search: {} as never, replace: true });
+      };
+      const save = () => { if (when === 'at once') close(); else setTimeout(close, 5); };
+      const form = { isOpen: open, title: 'Save this view', dirty: name !== '', guardParams: ['win'], onOpenChange: (o: boolean) => { if (!o) close(); } };
+      const field = <input aria-label="Name" value={name} onChange={(e) => setName(e.target.value)} />;
+      return kind === 'dialog'
+        ? <Dialog {...form} primaryLabel="Save" onPrimary={save}>{field}</Dialog>
+        : <Drawer {...form} resizeKey="kept-form" primary={<button type="button" onClick={save}>Save</button>}>{field}</Drawer>;
+    };
+    const router = await mount(Kept);
+    const show = async () => {
+      await act(async () => { await router.navigate({ to: '/rules' as never, search: { win: 'save' } as never }); });
+      await userEvent.type(await screen.findByRole('textbox', { name: 'Name' }), 'Errors');
+    };
+    await show();
+    await userEvent.click(button('Save'));
+    await settle();
+    expect(router.state.location.search).toEqual({});
+    expect(screen.queryByText(strings.discardAsk)).toBeNull();
+    // Discard empties and closes the same way.
+    await show();
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(await screen.findByRole('button', { name: strings.discard }));
+    await settle();
+    expect(router.state.location.search).toEqual({});
+    // A link that takes the value out is still asked about, and the words stay.
+    await show();
+    await act(async () => { void router.navigate({ to: '/rules' as never, search: {} as never }); });
+    await settle();
+    expect(screen.getByRole('alert')).toHaveTextContent(strings.discardAsk);
+    expect(router.state.location.search).toEqual({ win: 'save' });
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('Errors');
   });
 
   it('nothing typed, or a pending outcome: Back leaves with no word', async () => {

@@ -10,7 +10,7 @@
  Vault                 │  Signing in also asks for a code.           ! Backup codes
                        │                                             left: 2
 On atlas ▾             │  ─────────────────────────────────────────────────────────────────────────────────────────
- Programs              │                                                                                           █
+ Programs & apps       │                                                                                           █
  Schedules             │  Ask for a code when API keys change                                              [■ on ] █
  Scripts               │  Creating an API key, or changing its access settings, then needs a code from             █
  Logs                  │  your authenticator app.                                                                  █

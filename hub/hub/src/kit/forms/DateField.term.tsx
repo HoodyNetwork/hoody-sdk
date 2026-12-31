@@ -2,7 +2,7 @@
 // 20260305; ↑/↓ step a day; text being typed is not an error until left or Enter). No calendar button: a day is typed
 // or stepped (the web's calendar is a pointer convenience over the same text).
 // The terminal draws no calendar: typed and stepped dates are the terminal's date picker.
-import { useRef, useState } from 'react';
+import { useRef, useState, type Ref } from 'react';
 import type * as Web from './DateField';
 import { useStrings } from '../strings';
 import { dayOf, normalizeDate, stepDay } from './DateTimeField.pure';
@@ -66,7 +66,8 @@ export const DateField: typeof Web.DateField = ({ label, value, onChange, descri
       isDisabled={isDisabled}
       isRequired={isRequired}
       width={width}
-      inputRef={inputRef}
+      // The web's is the button that opens the calendar; a page only focuses it, and the typed field takes that.
+      inputRef={inputRef as unknown as Ref<HTMLInputElement> | undefined}
     />
   );
 };

@@ -11,7 +11,7 @@
                        │   Inboxes               │ Change your subdomain from the All realms view: its mailboxes can   █
 On atlas ▾             │   A ada@hoody.email  2  │ be in any realm.                                                    █
  Programs & apps       │   A work@ada.hoody.… 1  │ Any name at your subdomain                                          █
- Schedules             │   O orders@hoodymail.…  │ anything@ada.hoody.email                                     [copy] █
+ Schedules             │   A alerts@hoodymail.…  │ anything@ada.hoody.email                                     [copy] █
  Scripts               │                         │ Any name before @ reaches your mailbox.                             █
  Logs                  │                         │ ─────────────────────────────────────────────────────────────────── █
  Tunnels               │                         │                                                                     █
@@ -27,8 +27,8 @@ On atlas ▾             │   A ada@hoody.email  2  │ be in any realm.       
 Account                │                         │ ▌ ada@hoody.email                                        ● Active ⋯ █
  Plans & Billing       │                         │    Mailbox  · Ada                                                   █
  Referrals             │                         │                                                                     █
- Keys and tokens       │                         │   orders@hoodymail.test                                  ● Active ⋯
- API                   │                         │    Mailbox  · Orders
+ Keys and tokens       │                         │   alerts@hoodymail.test                                  ● Active ⋯
+ API                   │                         │    Mailbox  · Alerts
  Notifications      26 │                         │
  Account               │                         │   work@ada.hoody.email                                   ● Active ⋯
                        │                         │    Mailbox  · Ada at work
@@ -36,5 +36,5 @@ Account                │                         │ ▌ ada@hoody.email      
  Guide                 │                         │   invoices@ada.hoody.email                               ● Paused ⋯
  Support             2 │                         │    Alias  · Delivers to work@ada.hoody.email
                        │                         │
-hub.example.test       │                         │   shop@ada.hoody.email                                   ● Active ⋯
+hub.example.test       │                         │   signups@ada.hoody.email                                ● Active ⋯
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

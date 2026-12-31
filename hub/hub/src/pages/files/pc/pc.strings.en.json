@@ -1,5 +1,7 @@
 {
+  "computer.this": "this computer",
   "tab.pc": "Use from your PC",
+  "pick.here": "Which computer's files?",
   "pick.title": "Choose a computer in Browse",
   "pick.body": "The commands here are for the computer you choose in Browse.",
   "pick.bodyLeft": "The commands here are for the computer on the left side of Browse.",
@@ -49,7 +51,7 @@
   "need.windows": "WinFsp. The mount runs in the foreground there.",
   "need.linux.label": "Linux",
   "need.linux": "fuse3",
-  "atGlance.title": "About this computer",
+  "atGlance.title": "About {{name}}",
   "atGlance.computer": "Computer",
   "atGlance.copyId": "Copy computer ID",
   "atGlance.address": "Files address",

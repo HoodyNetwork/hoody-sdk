@@ -1,0 +1,99 @@
+/* The outline of a chat. `conv` is the conversation's own width (kit/agent/SessionView.module.css). */
+
+.outline {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: 0;
+  inset-inline: 0;
+  visibility: hidden;
+  padding: var(--sp-3) var(--conv-inset) var(--sp-4);
+  border-block-end: 1px solid var(--hx-line);
+  background: var(--hx-bg);
+  box-shadow: var(--sh-2);
+}
+
+.outline[data-open] { visibility: visible; }
+.outline button:focus-visible { outline: none; box-shadow: var(--focus-ring-inset); }
+
+.head { display: flex; align-items: center; gap: var(--sp-2); margin-block-end: var(--sp-2); }
+.title { flex: 1; color: var(--hx-muted-text); font: 500 13px/20px var(--font-text); }
+.close { flex: none; }
+.fold { display: none; }
+
+.view { display: inline-flex; gap: var(--sp-half); }
+.view button { padding: var(--sp-half) 6px; border: 0; border-radius: var(--r-btn-small); background: none; color: var(--hx-muted-text); font: 500 12px/18px var(--font-text); cursor: pointer; }
+.view button:hover { color: var(--hx-ink); }
+.view button[aria-pressed='true'] { background: var(--hx-hover); color: var(--hx-ink); }
+
+.list { overflow-y: auto; max-block-size: 50dvh; margin: 0; padding: 0; list-style: none; scrollbar-width: thin; }
+
+.entry {
+  display: block;
+  box-sizing: border-box;
+  inline-size: 100%;
+  padding: 6px var(--sp-2) 6px var(--sp-3);
+  border: 0;
+  border-inline-start: 2px solid var(--hx-line);
+  background: none;
+  color: var(--hx-muted-text);
+  text-align: start;
+  cursor: pointer;
+}
+
+.entry:hover { background: var(--hx-hover); color: var(--hx-ink); }
+.entry[aria-current] { border-inline-start-color: var(--hx-blue); color: var(--hx-ink); }
+.entry[aria-current] .text { font-weight: 600; }
+.text { display: -webkit-box; overflow: hidden; overflow-wrap: anywhere; font: 400 13px/18px var(--font-text); -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+.answer { display: block; overflow: hidden; font: 400 12px/17px var(--font-text); text-overflow: ellipsis; white-space: nowrap; }
+.meta { display: flex; align-items: center; gap: 5px; font: var(--t-small); font-variant-numeric: tabular-nums; }
+.meta[data-state='needs'], .meta[data-state='failed'], .meta[data-state='running'] { color: var(--hx-ink); font-weight: 600; }
+
+@media (pointer: coarse) {
+  .entry { min-block-size: 44px; }
+  .view button { min-block-size: 44px; padding-inline: var(--sp-3); }
+}
+
+/* The free margin beside a centred column is wide enough: it stands there, and neither the text nor the message box moves. A column the
+   person made wide leaves no margin (`data-tight`): it is then closed, and the chat's menu opens it, as in a narrow chat. */
+@container conv (width >= 1040px) {
+  .outline:not([data-tight]) {
+    --margin: calc((100cqi - var(--conv-col)) / 2);
+    /* It ends beside the text and grows away from it with the margin, to about a request a line. */
+    --from: var(--outline-from, 12px); /* the least room at its start; a host with room of its own around the talk sets less */
+    --gap: clamp(24px, var(--margin) * .16, 40px);
+    --wide: max(min(172px, var(--margin) - 24px - var(--from)), min(360px, var(--margin) - 24px - var(--gap)));
+
+    display: flex;
+    flex-direction: column;
+    inset-block: var(--outline-below, 20px) 12px; /* a host with a head line over the talk says where it begins */
+    inset-inline: max(var(--from), var(--margin) - var(--gap) - var(--wide)) auto;
+    visibility: visible;
+    inline-size: var(--wide);
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    pointer-events: none;
+  }
+
+  .outline > * { pointer-events: auto; }
+  .outline:not([data-tight]) .head { flex-wrap: wrap; gap: var(--sp-half) var(--sp-2); }
+  .outline:not([data-tight]) .view { margin-inline-start: -6px; }
+  .outline:not([data-tight]) .close { display: none; }
+  .outline:not([data-tight]) .fold { display: flex; flex: none; margin-inline: calc(-1 * var(--sp-2)) calc(-1 * var(--sp-1)); }
+
+  /* Put away: only its button stays, where it was. The text beside it is centred on its own and does not move. */
+  .outline[data-away]:not([data-tight]) { visibility: hidden; }
+  .outline[data-away]:not([data-tight]) .fold { visibility: visible; }
+  .outline:not([data-tight]) .list { max-block-size: none; min-block-size: 0; }
+  .text { -webkit-line-clamp: 3; line-clamp: 3; }
+}
+
+/* From here its own head fits on one line, and stands on the host's. (As strong as the rule above that places it under that line.) */
+@container conv (width >= 1280px) {
+  .outline, .outline[data-open], .outline:not([data-tight]) { inset-block-start: var(--outline-beside, 20px); }
+  .head { margin-block-end: var(--outline-gap, var(--sp-2)); }
+}
+
+/* Where it is wide, two lines hold a request, and no lone word stands on the second. */
+@container conv (width >= 1300px) { .text { text-wrap: balance; -webkit-line-clamp: 2; line-clamp: 2; } }

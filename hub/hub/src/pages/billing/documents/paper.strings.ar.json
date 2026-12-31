@@ -1,0 +1,17 @@
+{
+  "from": "من",
+  "to": "مفوترة إلى",
+  "to.receipt": "مُستلَم من",
+  "to.credit": "مُعاد إلى",
+  "number": "الرقم",
+  "number.copy": "انسخ الرقم",
+  "payment.copy": "انسخ الدفع",
+  "issued": "صدر في {{date}}",
+  "period": "من {{from}} إلى {{to}}",
+  "way": "افتح {{name}}",
+  "way.server": "افتح الخادم",
+  "way.reservation": "افتح الحجوزات",
+  "print": "اطبع",
+  "open": "غير مدفوع · صدر في {{date}}",
+  "pay": "ادفع الآن"
+}

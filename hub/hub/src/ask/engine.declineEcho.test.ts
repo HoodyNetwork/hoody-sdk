@@ -60,7 +60,7 @@ describe('a follow-up sent while an approval waits, in a chat opened cold (the A
   afterEach(() => { w?.dispose(); w = null; });
   it.each([10, 260])('is shown once (pace %i ms)', async (pace) => {
     w = world({ pace, seed: scripts.seed });
-    const eng = w.pinned('s-today');
+    const eng = w.pinned('s-wait');
     eng.open();
     await w.flush(3000);
     expect(eng.getSnapshot().gate).toBeTruthy();

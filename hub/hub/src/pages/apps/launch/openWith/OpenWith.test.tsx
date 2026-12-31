@@ -7,6 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type * as Core from '@core';
+import { interpolate } from '@kit';
+import strings from './strings.en.json';
 import type * as Kit from '@kit';
 import type { Probes, ProbeRow } from './probes';
 import type { OwOutcome, StartOpts } from './useOpenWith';
@@ -188,8 +190,8 @@ describe('the remembered choice', () => {
   });
 
   it('a template pressed with the checkbox on is kept for the type', async () => {
-    render(<OpenWith target={target} ask={{ kind: 'choose', file: file() }} onClose={() => undefined} />);
-    await userEvent.click(await screen.findByRole('checkbox', { name: /for \.txt files on this computer/ }));
+    render(<OpenWith target={target} computerName="atlas" ask={{ kind: 'choose', file: file() }} onClose={() => undefined} />);
+    await userEvent.click(await screen.findByRole('checkbox', { name: interpolate(strings['ow.chooser.alwaysPick'], { type: '.txt files', name: 'atlas' }) }));
     await userEvent.click(screen.getByRole('button', { name: 'Open in Nano' }));
     await waitFor(() => expect(S.kept).toEqual([['.txt', { p: 'tpl', target: 'file', tpl: 'nano' }]]));
   });
@@ -206,15 +208,15 @@ describe('the remembered choice', () => {
 
   it('unchecking forgets the type; the status line says unsaved, oversized and unreadable', async () => {
     S.doc = { v: 1, t: { '.txt': { c: { k: 'tpl', id: 'nano' }, u: 1 } } };
-    const { rerender } = render(<OpenWith target={target} ask={{ kind: 'choose', file: file() }} onClose={() => undefined} />);
-    const box = await screen.findByRole('checkbox', { name: 'Always use Nano for .txt files on this computer' });
+    const { rerender } = render(<OpenWith target={target} computerName="atlas" ask={{ kind: 'choose', file: file() }} onClose={() => undefined} />);
+    const box = await screen.findByRole('checkbox', { name: interpolate(strings['ow.chooser.always'], { p: 'Nano', type: '.txt files', name: 'atlas' }) });
     expect(box).toBeChecked();
     expect(screen.getByText('Last used')).toBeInTheDocument();
     await userEvent.click(box);
     expect(S.dropped).toEqual(['.txt']);
     for (const [st, words] of [['unsaved', 'Not saved on this browser'], ['oversized', /too many saved choices/], ['locked', "Saved choices can't be read on this browser"], ['saving', 'Saving…'], ['ok', 'Saved ✓']] as const) {
       S.status = st;
-      rerender(<OpenWith target={target} ask={{ kind: 'choose', file: file() }} onClose={() => undefined} />);
+      rerender(<OpenWith target={target} computerName="atlas" ask={{ kind: 'choose', file: file() }} onClose={() => undefined} />);
       expect(screen.getByText(words)).toBeInTheDocument();
     }
   });

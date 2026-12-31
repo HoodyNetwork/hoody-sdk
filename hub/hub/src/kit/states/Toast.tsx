@@ -23,7 +23,8 @@
 // once or through a promise; `false` or a failure (offline) keeps it with a "couldn't check" line, and
 // anything else (nothing, a void check) keeps it as it was, Check again ready, so the person is never
 // left with nothing on screen while the change may still be held. Other toasts close on any answer
-// except `false`. Toast.calls.test.ts holds every call in pages, ask, shell and the kit to these rules, the copy
+// except `false`. A switch of realm or account takes the button off a toast and leaves its words (ToastAction `from`).
+// Toast.calls.test.ts holds every call in pages, ask, shell and the kit to these rules, the copy
 // rules included (KNOWN_COPY lists today's breaks with their owners).
 //
 // A toast may carry `faq` (the DialogFaq shape): a FaqLink under the body that opens the answer in a peek (a toast is an
@@ -48,6 +49,7 @@ import {
 } from 'react-aria-components';
 import { Button, IconButton, cx } from '../controls/Button';
 import { FaqLink } from '../layouts/Faq';
+import { hubFrame } from '../hubFrame';
 import { Icon } from '../icons';
 import { useStrings } from '../strings';
 import kitStrings from '../strings.en.json';
@@ -55,7 +57,7 @@ import { ErrorDetails } from './ErrorDetails';
 import stateStrings from './strings.en.json';
 import s from './Toast.module.css';
 // The store (the one queue, showToast and its rules) is shared with the terminal build: Toast.store.ts.
-import { TOAST_ICON as ICON, runToastAction, toastQueue, type ToastContentData } from './Toast.store';
+import { TOAST_ICON as ICON, runToastAction, toastQueue, useToastAction, type ToastContentData } from './Toast.store';
 
 import { toastPlacement, trayToastBudget, trayViewportHeight, type Box, type TrayBudget } from './Toast.place';
 
@@ -72,7 +74,7 @@ function ToastItem({ toast }: { toast: QueuedToast<ToastContentData> }) {
   // The queue this toast came from (the app's, or a gallery preview's own).
   const state = useContext(ToastStateContext);
   const tone = toast.content.tone ?? 'ok';
-  const action = toast.content.action;
+  const action = useToastAction(toast.content);
   const run = () => runToastAction(toast.content, busy, { close: () => state?.close(toast.key), setBusy, setNoAnswer });
   return (
     <AriaToast toast={toast} className={cx(s.toast, s[tone])} data-outcome={tone === 'unknown' ? 'pending' : tone === 'error' ? 'failed' : undefined}>
@@ -91,15 +93,17 @@ function ToastItem({ toast }: { toast: QueuedToast<ToastContentData> }) {
             <FaqLink item={toast.content.faq.item}>{toast.content.faq.label}</FaqLink>
           </span>
         )}
-        {noAnswer && (
+        {noAnswer && action && (
           <span className={s.body} role="status">
             {ts('toast.noAnswer')}
           </span>
         )}
+        {/* Under the words, not beside them: with an action in the row too it left them four short lines. */}
+        {toast.content.details && <ErrorDetails error={toast.content.details} mode="button" className={s.details} />}
       </ToastContent>
-      {toast.content.details && <ErrorDetails error={toast.content.details} mode="button" className={s.details} />}
       {action && (
-        <Button variant="ghost" size="sm" className={s.action} onPress={run} busy={busy}>
+        // Under an unknown outcome Check again is the one thing to do: it has a frame and a line of its own.
+        <Button {...(tone === 'unknown' ? ({ variant: 'secondary', chip: false } as const) : ({ variant: 'ghost' } as const))} size="sm" className={s.action} onPress={run} busy={busy}>
           {action.label}
         </Button>
       )}
@@ -110,9 +114,11 @@ function ToastItem({ toast }: { toast: QueuedToast<ToastContentData> }) {
 }
 
 const CONTROLS = 'button, a[href], input, textarea, select, [role="button"], [contenteditable="true"]';
+/** Where it stands in the Hub's frame (hubFrame.ts), whose end the toasts keep to. */
 const boxOf = (el: Element): Box | null => {
   const r = el.getBoundingClientRect();
-  return r.width > 0 && r.height > 0 ? { left: r.left, top: r.top, right: r.right, bottom: r.bottom } : null;
+  const { left } = hubFrame();
+  return r.width > 0 && r.height > 0 ? { left: r.left - left, top: r.top, right: r.right - left, bottom: r.bottom } : null;
 };
 
 /** Measures the page and moves the region (CSS variables and data-at, no re-render) while toasts show. Returns what it
@@ -126,10 +132,11 @@ function place(region: HTMLElement): Element[] {
   // fallback is dropped while measuring and set again below, in the same frame, so nothing paints in between.
   delete region.dataset.at;
   const style = getComputedStyle(region);
-  const gap = parseFloat(style.insetInlineEnd) - (parseFloat(style.getPropertyValue('--toast-end')) || 0);
+  const frame = hubFrame();
+  const gap = parseFloat(style.insetInlineEnd) - frame.left - (parseFloat(style.getPropertyValue('--toast-end')) || 0);
   const box = region.getBoundingClientRect();
   const base = window.innerHeight - box.bottom - (parseFloat(style.getPropertyValue('--toast-lift')) || 0);
-  const full = box.width >= window.innerWidth - 2 * gap - 1;
+  const full = box.width >= frame.width - 2 * gap - 1;
   const dockEl = document.querySelector('[data-hub-dock]');
   const dock = dockEl ? boxOf(dockEl) : null;
   // The dock's controls count too: a side dock moves the column off them anyway, a dock sheet (phone) lifts it.
@@ -141,7 +148,7 @@ function place(region: HTMLElement): Element[] {
   containers.push(...document.querySelectorAll('[data-hub-fab], [data-say-dock], [data-hub-sticky-foot]'));
   const controls = containers.flatMap((c) => [...c.querySelectorAll(CONTROLS)].map(boxOf).filter((b): b is Box => b !== null));
   const placed = toastPlacement({
-    viewW: window.innerWidth,
+    viewW: frame.width,
     viewH: window.innerHeight,
     base,
     stack: box.height,

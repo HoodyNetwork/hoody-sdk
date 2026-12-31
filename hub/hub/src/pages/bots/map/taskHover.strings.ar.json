@@ -1,0 +1,17 @@
+{
+  "said": "آخر ما قاله",
+  "started": "وقت البدء",
+  "since.needs": "ينتظر منذ",
+  "since.done": "متوقف منذ",
+  "runs": "من ينفّذها",
+  "hoody": "Hoody",
+  "model": "النموذج",
+  "computer": "جهاز الكمبيوتر",
+  "workflow": "آخر سير عمل",
+  "waits_zero": "لا طلبات",
+  "waits_one": "يسألك",
+  "waits_two": "طلبان",
+  "waits_few": "{{count}} طلبات",
+  "waits_many": "{{count}} طلبًا",
+  "waits_other": "{{count}} طلب"
+}

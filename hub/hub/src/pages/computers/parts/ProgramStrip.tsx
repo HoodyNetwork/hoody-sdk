@@ -2,7 +2,7 @@
 // new-tab mark) that opens the program, and one menu that holds the rest by name: copy the address, its QR code, Put on
 // Board. Its own file so the terminal can draw it its own way (ProgramStrip.term.tsx); the classes are the card's
 // (parts.module.css .tiles).
-import { ActionMenu, Icon, QrButton, useStrings, type IconName, type MenuAction, openOutside, qrReachOf } from '@kit';
+import { ActionMenu, Icon, PixelSign, QrButton, useStrings, type PixelSignName, type MenuAction, openOutside, qrReachOf } from '@kit';
 import { useCallback, useRef, useState } from 'react';
 import { useBoardAddEntry } from '../../board/links';
 import { subjectOf } from '../data';
@@ -13,7 +13,8 @@ import type { Computer } from '../types';
 import { programUrl } from '../urls';
 import s from './parts.module.css';
 
-const ICON: Record<ProgramLink, IconName> = { terminal: 'terminal', screen: 'display', files: 'kit-files', browser: 'browser' };
+/** The drawn signs of the left menu and of the cards. */
+const SIGN: Record<ProgramLink, PixelSignName> = { terminal: 'terminal', screen: 'screen', files: 'folder', browser: 'browser' };
 
 /** What acts on one program's address: four bare icons a row said nothing until they were hovered, so they are entries
  *  with their words in one menu. An open QR code keeps the row as its anchor. */
@@ -31,7 +32,7 @@ function StripMenu({ computer: c, program: p, url }: { computer: Computer; progr
   ];
   return (
     <div ref={at} className={`${s.useActions} ${s.stripActions}`} role="group" aria-label={t('use.actions', { what })}>
-      <ActionMenu plain items={items} label={t('menu.actions', { name: what })} />
+      <ActionMenu plain items={items} label={t('menu.actions', { name: what })} about={{ name: what, sign: 'program' }} />
       <QrButton url={url} name={what} reach={qrReachOf(SLUG[p])} resetKey={c.id} anchor={at} openRef={openRef} />
     </div>
   );
@@ -46,7 +47,7 @@ export function ProgramStrip({ computer: c, running }: { computer: Computer; run
         return (
           <div key={p} className={s.stripCell}>
             <button type="button" className={s.stripTile} disabled={!running || !url} onClick={() => url && openOutside(url)}>
-              <Icon name={ICON[p]} />
+              <PixelSign name={SIGN[p]} size={24} />
               <span className={s.useText}>
                 <strong>{t(`program.${p}`)}</strong>
               </span>

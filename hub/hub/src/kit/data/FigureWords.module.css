@@ -1,0 +1,43 @@
+/* One phrase: plain text in one line box, so it wraps, is copied and is read out as "3 unread". The figure leads by size and weight, not by colour. */
+.phrase {
+  display: block;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.figure {
+  color: var(--hx-ink);
+  font: var(--t-stat);
+  font-variant-numeric: tabular-nums;
+}
+
+.lead .figure {
+  font: var(--t-readout);
+  font-variant-numeric: tabular-nums;
+}
+
+.of {
+  color: var(--hx-muted-text);
+  font: var(--fw-medium) var(--fs-lg) / var(--lh-tight) var(--font-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.words {
+  color: var(--hx-ink);
+  font: var(--fw-medium) var(--fs-lg) / var(--lh-tight) var(--font-text);
+}
+
+.quiet .figure {
+  font: var(--t-body-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.quiet .of,
+.quiet .words {
+  color: var(--hx-muted-text);
+  font: var(--t-body);
+}
+
+.phrase[data-tone="good"] .figure { color: var(--hx-ok); }
+.phrase[data-tone="warn"] .figure { color: var(--hx-warn-text); }
+.phrase[data-tone="bad"] .figure { color: var(--hx-danger-text); }

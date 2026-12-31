@@ -70,20 +70,21 @@ const tooltip = scenarios('Tooltip', Tooltip, {
     {
       name: 'keyboard focus on the child shows the tip',
       props: (s) => ({ content: 'Refresh the list', children: h(Button, { onPress: s.fn('refresh') }, 'Refresh') }),
-      steps: [{ focus: { role: 'button', name: 'Refresh' } }],
-      expect: { calls: { refresh: 0 }, nodes: [{ target: { role: 'tooltip', name: 'Refresh the list' } }] },
+      // Tab, as a person's keyboard does it: focus that only comes back after Enter or Escape shows no tip on the web.
+      steps: [{ key: 'tab' }],
+      expect: { calls: { refresh: 0 }, focused: { role: 'button', name: 'Refresh' }, nodes: [{ target: { role: 'tooltip', name: 'Refresh the list' } }] },
     },
     {
       name: 'more lines: each fact shows under the first line, empty lines left out',
       props: (s) => ({ content: 'atlas', lines: ['Realm Personal', '', 'Running'], children: h(Button, { onPress: s.fn('open') }, 'atlas') }),
-      steps: [{ focus: { role: 'button', name: 'atlas' } }],
+      steps: [{ key: 'tab' }],
       expect: { nodes: [{ target: { role: 'tooltip' } }, { target: { text: 'Realm Personal' } }, { target: { text: 'Running' } }] },
     },
     {
       name: 'disabled: focus shows nothing',
       props: (s) => ({ content: 'Refresh the list', isDisabled: true, children: h(Button, { onPress: s.fn('refresh') }, 'Refresh') }),
-      steps: [{ focus: { role: 'button', name: 'Refresh' } }],
-      expect: { nodes: [{ target: { role: 'tooltip' }, absent: true }] },
+      steps: [{ key: 'tab' }],
+      expect: { focused: { role: 'button', name: 'Refresh' }, nodes: [{ target: { role: 'tooltip' }, absent: true }] },
     },
   ],
 });

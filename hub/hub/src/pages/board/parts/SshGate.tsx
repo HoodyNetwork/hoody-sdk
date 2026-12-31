@@ -25,16 +25,24 @@
 //     read finds the ssh or something else there (nothing listed, or a read failing, keeps it unknown). Any read
 //     finding either settles the kept outcome it began under, a reload's read included.
 //     The tile going away while it is unknown moves it to the kit's sticky notice (usePendingToast).
+//   - It goes the way the first connection went. A tile noted as the computer's own user's (Ssh.own) connects as that user again,
+//     held to the server's key known on that computer; a new or another key is shown first, as in the form, and the next press says yes
+//     to it. A terminal that can no longer do that gets nothing. The password is not kept, so the terminal asks for it.
+//     Without that note: as root, as the first one did.
 //   - What the gate covers: it checks the session at the read, and the frame's attach is a second step. A session
 //     that is gone between the two is outside what this gate checks: an attach to a number the computer no longer
 //     has starts a plain shell.
 import { outcomeOf } from '@core';
-import { Button, Outcome, usePendingToast, type OutcomeLike } from '@kit';
+import { Band, Button, Code, Outcome, usePendingToast, useStrings, type OutcomeLike } from '@kit';
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { BoardComputer } from '../computers';
 import { sshLabel, type Ssh } from '../sshRules';
 import { readSessions, sameSsh } from '../termSessions';
 import { createSession, started } from './shellChange';
+import { readSshAs } from './sshAs';
+import { fieldsOf, type SshHow } from './sshConnect';
+import { checkHostKey, trustHostKey, type HostKey } from './sshHostKey';
+import signStrings from './sshSign.strings.en.json';
 import { useT } from './text';
 import { TileCard } from './TileCard';
 
@@ -72,6 +80,7 @@ const codeOf = (e: unknown): string => {
 
 export function SshGate({ computer, session, ssh, name, reloadKey, actions, children }: SshGateProps) {
   const t = useT();
+  const ts = useStrings(signStrings);
   const id = computer.project_id + '\n' + computer.id + '\n' + session + '\n' + ssh.host + '\n' + ssh.user + '\n' + ssh.port;
   const key = id + '\n' + reloadKey;
   const [tries, setTries] = useState(0);
@@ -83,8 +92,17 @@ export function SshGate({ computer, session, ssh, name, reloadKey, actions, chil
   const [local, setOutcome] = useState<OutcomeLike | undefined>(undefined);
   const outcome = kept?.o ?? local;
   const locked = outcome?.kind === 'pending' && !kept?.retry;
+  // The server's key as it was read for this destination: it stands on the card until the next press says yes to it.
+  const [asked, setAsked] = useState<{ id: string; key: HostKey; print: string; changed: boolean } | null>(null);
+  const trust = asked?.id === id ? asked : null;
   const live = useRef(key);
   live.current = key;
+  // The tile went away, or its Board is hidden, while the key was looked at: nothing is sent for it then.
+  const here = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    return () => { here.current = false; };
+  }, []);
   const to = sshLabel(ssh.user, ssh.host, ssh.port);
   const vars = { to, name, term: t('tile.name', { program: 'terminal', session }), computer: computer.name };
 
@@ -106,20 +124,39 @@ export function SshGate({ computer, session, ssh, name, reloadKey, actions, chil
   useEffect(() => {
     const ac = new AbortController();
     setOutcome(undefined);
+    setAsked(null);
     void look(key, ac.signal);
     return () => ac.abort();
     // The key names computer, session, ssh and reload; the object changes with every list read.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, tries]);
 
+  // What goes along, as with the first connection; null: nothing may be sent now, and the card says why.
+  const prepare = async (): Promise<SshHow | null> => {
+    if (!ssh.own) return {};
+    // A tile that shows something else by now, or nothing, is told nothing.
+    const shown = () => here.current && live.current === key;
+    const able = await readSshAs(computer);
+    if (!shown()) return null;
+    if (!able) { setOutcome({ kind: 'not_sent', message: ts('unchecked') + ' ' + t('sshGate.notSent', { to, code: '' }) }); return null; }
+    if (trust) { await trustHostKey(computer, ssh, trust.key); return { own: true, hostKey: trust.key }; }
+    const at = await checkHostKey(computer, ssh);
+    if (!shown()) return null;
+    if (at.s === 'new' || at.s === 'changed') { setAsked({ id, key: at.key, print: at.print, changed: at.s === 'changed' }); return null; }
+    // Not to be told: ssh itself holds the server to the key this user knows it by, and nothing typed here goes along.
+    return { own: true, ...(at.s === 'known' && at.key !== null ? { hostKey: at.key } : {}) };
+  };
   const connect = async () => {
     if (busy || locked) return;
     const k = key, at = id;
     setBusy(true);
     setOutcome(undefined);
+    const how = await prepare();
+    if (how === null || !here.current || live.current !== k) { setBusy(false); return; }
+    setAsked(null);
     let answer: unknown;
     try {
-      answer = await createSession(computer, session, { ssh_host: ssh.host, ssh_user: ssh.user, ssh_port: ssh.port });
+      answer = await createSession(computer, session, fieldsOf(ssh, how));
     } catch (e) {
       const kind = outcomeOf(e, true);
       const o: OutcomeLike = { kind, message: t(kind === 'pending' ? 'sshGate.unknown' : kind === 'failed' ? 'sshGate.refused' : 'sshGate.notSent', { to, code: codeOf(e) }) };
@@ -164,7 +201,16 @@ export function SshGate({ computer, session, ssh, name, reloadKey, actions, chil
       title={title}
       body={text || undefined}
       actions={<>{own}{actions}</>}
-      note={outcome && <Outcome outcome={outcome} variant="block" {...(outcome.kind === 'pending' ? { onCheck: check } : {})} />}
+      note={(trust || outcome) && (
+        <>
+          {trust && !busy && (
+            <Band size="table" tone={trust.changed ? 'warn' : 'neutral'} /* noDetails: a question, no rejection */>
+              {ts(trust.changed ? 'trust.changed' : 'trust.new')} <Code>{trust.print}</Code>
+            </Band>
+          )}
+          {outcome && <Outcome outcome={outcome} variant="block" {...(outcome.kind === 'pending' ? { onCheck: check } : {})} />}
+        </>
+      )}
     />
   );
   if (v === 'reading') return card(t('sshGate.checking', vars), '', null);
@@ -174,6 +220,6 @@ export function SshGate({ computer, session, ssh, name, reloadKey, actions, chil
   return card(
     t('sshGate.endedTitle', vars),
     t('sshGate.endedBody', vars),
-    <Button variant="primary" busy={busy} isDisabled={locked} onPress={() => { void connect(); }}>{t('sshGate.connect')}</Button>,
+    <Button variant="primary" busy={busy} isDisabled={locked} onPress={() => { void connect(); }}>{trust ? ts('trust') : t('sshGate.connect')}</Button>,
   );
 }

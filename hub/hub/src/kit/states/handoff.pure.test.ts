@@ -13,6 +13,14 @@ describe('handoff.pure', () => {
     for (const s of ['view=plans', 'view=servers', 'view=wallet', 'sheet=funds']) expect(url(s)).toBe(safe + '?' + s);
     for (const s of ['view=plans&view=plans', 'sheet=funds#plans', 'view=servers&code=x', 'view=plans&sheet=funds', 'view=%70lans', 'plan=fam-plus']) expect(url(s)).toBe(safe);
   });
+  test('Plans carries neither a realm nor a computer, and nothing of its search', () => {
+    const computer = { id: 'c0a7150000000000000000a1', name: 'atlas' };
+    const realm = '0123456789abcdef01234567';
+    const place = { realm, realms: [{ id: realm }], computer: computer.id };
+    for (const to of ['/plans', '/plans?plan=fam-plus', '/plans#machines']) {
+      expect(hubWebAddress(to, 'https://hub.example.com', place, ['/plans', '/billing'], [computer]), to).toBe('https://hub.example.com/auth/home#/plans');
+    }
+  });
   test('Get notified and its sections travel by their fixed names; nothing else below /notifications does', () => {
     const pages = [...PAGES, '/notifications'];
     const at = (to: string) => hubWebAddress(to, 'https://hub.example.com', undefined, pages);
@@ -158,15 +166,15 @@ describe('handoff.pure', () => {
     expect(pageRoute(`/vault/open/atlas.00a1/terminal-1?add=terminal-1&cid=${atlas.id}`, '/vault', known)).toBe('/vault');
     expect(hubWebAddress(`/board/open/atlas.00a1/terminal-1?add=terminal-1&cid=${atlas.id}`, null, undefined, ['/board'], known)).toBe(`/auth/home#/board/open/atlas.00a1/terminal-1?add=terminal-1&cid=${atlas.id}`);
   });
-  test('Home carries its setup panel (setup=1, exactly), and nothing else', () => {
-    expect(pageRoute('/home?setup=1', '/home')).toBe('/home?setup=1');
-    expect(pageRoute('/home?x=hdy_k5canary&setup=1', '/home')).toBe('/home?setup=1');
-    for (const bad of ['/home', '/home?setup=2', '/home?x=1', '/home?setup=1&setup=1', '/home?setup=', '/home#setup=1', '/home/x?setup=1', '/homex?setup=1'])
-      expect(pageRoute(bad, '/home')).toBe('/home');
+  test('the overview carries its setup panel (setup=1, exactly), and nothing else', () => {
+    expect(pageRoute('/overview?setup=1', '/overview')).toBe('/overview?setup=1');
+    expect(pageRoute('/overview?x=hdy_k5canary&setup=1', '/overview')).toBe('/overview?setup=1');
+    for (const bad of ['/overview', '/overview?setup=2', '/overview?x=1', '/overview?setup=1&setup=1', '/overview?setup=', '/overview#setup=1', '/overview/x?setup=1', '/overviewx?setup=1'])
+      expect(pageRoute(bad, '/overview')).toBe('/overview');
     // Another page with setup=1 carries nothing extra.
     expect(pageRoute('/keys?setup=1', '/keys')).toBe('/keys');
-    expect(hubWebAddress('/home?setup=1', 'https://hub.example.com', { realm: 'all', realms: [{ id: '0123456789abcdef01234567' }] }, [...PAGES, '/home'])).toBe('https://hub.example.com/auth/home?realm=all#/home?setup=1');
-    expect(hubWebAddress('/home?setup=2', 'https://hub.example.com', { realm: 'all', realms: [{ id: '0123456789abcdef01234567' }] }, [...PAGES, '/home'])).toBe('https://hub.example.com/auth/home?realm=all#/home');
+    expect(hubWebAddress('/overview?setup=1', 'https://hub.example.com', { realm: 'all', realms: [{ id: '0123456789abcdef01234567' }] }, [...PAGES, '/overview'])).toBe('https://hub.example.com/auth/home?realm=all#/overview?setup=1');
+    expect(hubWebAddress('/overview?setup=2', 'https://hub.example.com', { realm: 'all', realms: [{ id: '0123456789abcdef01234567' }] }, [...PAGES, '/overview'])).toBe('https://hub.example.com/auth/home?realm=all#/overview');
   });
   test('routeOf drops empty values', () => {
     expect(routeOf('/keys', { a: '1', b: '', c: undefined })).toBe('/keys?a=1');

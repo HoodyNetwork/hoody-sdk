@@ -39,7 +39,7 @@ test('while Talk listens "@" opens nothing', async () => {
 test('while Talk listens "+" stays where the host always shows it, and only there', async () => {
   const shown = async (o: Partial<ComposerProps>): Promise<number> => {
     await line({ onAddFiles: () => {}, addMenu: [{ id: 'notes', label: 'Notes', onAction: () => {} }], talk: <Text>Listening</Text>, ...o });
-    const n = queryAllByRole(semanticsOf(t!.renderer as never), 'button', { name: 'Add files' }).length;
+    const n = queryAllByRole(semanticsOf(t!.renderer as never), 'button', { name: 'Attach files' }).length;
     t!.renderer.destroy();
     return n;
   };

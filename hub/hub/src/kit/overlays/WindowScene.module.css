@@ -1,0 +1,100 @@
+/* One hand with Home: the planet is drawn in ink dots and thin lines (ink/windowInk.make.py), one square = 2 px everywhere.
+   Its lower edge is the line under the head, and the machines stand on that line. */
+.planet {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-end: 0;
+  z-index: var(--z-thumb);
+  inline-size: 300px;
+  block-size: 112px;
+  background: url("./ink/planet-light.webp") right bottom / 300px 112px no-repeat;
+  image-rendering: pixelated;
+}
+
+:global(:root[data-hx-theme="dark"]) .planet {
+  background-image: url("./ink/planet-dark.webp");
+}
+
+/* The ring closes before the close control, so the cross stands on clear ground. The words end where the picture begins
+   (windowSky.css): in a narrower window only the planet's right part shows. */
+@container window (width >= 540px) {
+  .planet {
+    inset-inline-end: calc(var(--window-trail, 44px) + 4px);
+  }
+}
+
+@container window (width < 680px) {
+  .planet {
+    mask-image: linear-gradient(90deg, transparent 28%, currentcolor 44%);
+  }
+}
+
+@container window (width < 540px) {
+  .planet {
+    mask-image: linear-gradient(90deg, transparent 58%, currentcolor 70%);
+  }
+}
+
+.planet:dir(rtl) {
+  scale: -1 1;
+}
+
+.thing {
+  position: relative;
+  display: block;
+  inline-size: auto;
+  block-size: 64px;
+}
+
+.figure {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  block-size: 64px;
+}
+
+/* A skin's own sign on the ground line: the thing this window is about. */
+.own {
+  --own-size: 1;
+
+  position: relative;
+  display: flex;
+  block-size: 64px;
+  color: var(--hx-ink);
+  transform: translateY(calc(var(--feet) * var(--own-size) - 2px)) scale(var(--own-size)); /* windowSky.css lets every thing down by 2 px */
+  transform-origin: right bottom;
+}
+
+.own:dir(rtl) {
+  transform-origin: left bottom;
+}
+
+.own.own > svg:first-child {
+  inline-size: 64px; /* the same drawing on a phone, scaled as a whole */
+  block-size: 64px;
+}
+
+@container window (width < 540px) {
+  .own {
+    --own-size: .8125; /* 52 px */
+  }
+}
+
+.own.own > .ownCross {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  inline-size: 24px;
+  block-size: 24px;
+  fill: var(--hx-danger-solid);
+  stroke: var(--hx-raised);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.case { fill: var(--window-case); }
+.front { fill: var(--window-front); }
+.light { fill: var(--window-light); }
+.lamp { fill: color-mix(in srgb, var(--hx-ok), var(--hx-verdict-ink) 34%); }
+.sign { filter: saturate(.7); }
+.cross { fill: var(--hx-danger-solid); }

@@ -30,10 +30,10 @@
   "extract.taken": "Un dossier porte déjà ce nom. Le prochain nom disponible est prérempli.",
   "extract.unread": "Impossible de vérifier le dossier. Réessayez.",
   "extract.noName": "Aucun nom de dossier disponible. Saisissez-en un.",
-  "extract.off": "L’extraction est désactivée sur cet ordinateur",
+  "extract.off": "L’extraction est désactivée sur {{name}}",
   "extract.checking": "Vérification de la disponibilité de l’extraction",
   "extract.offTop": "Impossible d’extraire une archive dans le dossier racine. Déplacez-la d’abord dans un dossier.",
-  "extract.changesOff":"Les modifications sont désactivées dans cette session du Hub.",
+  "extract.changesOff": "Les modifications sont désactivées dans cette session du Hub.",
   "extract.done_one": "{{count}} fichier extrait dans {{dest}}.",
   "extract.done_many": "{{count}} fichiers extraits dans {{dest}}.",
   "extract.done_other": "{{count}} fichiers extraits dans {{dest}}.",
@@ -54,5 +54,14 @@
   "held.extract": "L’extraction de {{name}} dans {{dest}} a peut-être eu lieu. Vérifiez le dossier.",
   "held.stop": "Arrêter le suivi",
   "held.stopTitle": "Arrêter le suivi de cette extraction ?",
-  "held.stopBody": "Le Hub cesse de vérifier l’extraction. Elle a peut-être eu lieu. Vérifiez dans {{dest}}."
+  "held.stopBody": "Le Hub cesse de vérifier l’extraction. Elle a peut-être eu lieu. Vérifiez dans {{dest}}.",
+  "extract.running_one": "{{count}} fichier jusqu'ici.",
+  "extract.running_many": "{{count}} fichiers jusqu’ici.",
+  "extract.running_other": "{{count}} fichiers jusqu'ici.",
+  "extract.stop": "Arrêter",
+  "extract.stopping": "Arrêt en cours…",
+  "extract.stopFailed": "Impossible de l'arrêter. Réessayez.",
+  "extract.stopped": "L'extraction de {{name}} a été arrêtée.",
+  "extract.stoppedClean": "Rien n'en a été conservé.",
+  "held.running": "Extraction de {{name}} dans {{dest}}."
 }

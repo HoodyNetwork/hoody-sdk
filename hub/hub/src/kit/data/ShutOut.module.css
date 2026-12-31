@@ -1,0 +1,5 @@
+/* ShutOutNote: a line of the text it stands in. */
+.note {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

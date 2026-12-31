@@ -5,7 +5,7 @@
 // border with the ActionBar at its end (a titled rule on a narrow pane or inside another card). A danger tone colours
 // the frame and puts '!' before the title (reads in mono).
 // `anchor` is the engine id a scroll owner reveals (SettingsPage's jump, focusSection).
-import { useRef, useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactElement, type ReactNode } from 'react';
 import type { BoxRenderable } from '../../../term/prim/otui';
 import { InfoTip } from '../../overlays/InfoTip';
 import { useStrings } from '../../strings';
@@ -30,7 +30,7 @@ export interface TermSectionProps {
   /** Number of entries represented. */
   count?: WholeCount;
   /** Further explanation of this section. */
-  info?: string;
+  info?: string | ReactElement;
   /** Supporting text for the label. */
   description?: ReactNode;
   /** Controls associated with this content. */
@@ -97,7 +97,7 @@ export function TermSection({ anchor, title, count, info, description, actions, 
         </Pressable>
       ) : <Text bold colour="ink" truncate={frame} sem={{ role: 'heading', level, name: title }}>{title}</Text>}
       {showCount && <Text colour="muted" shrink={0}>{String(count!.total)}</Text>}
-      {info && <InfoTip text={info} subject={title} />}
+      {typeof info === 'string' ? info && <InfoTip text={info} subject={title} /> : info}
     </>
   );
   const bar = actions ? <ActionBar label={title} {...actions} primary={primary} withoutPrimary={moved} /> : null;

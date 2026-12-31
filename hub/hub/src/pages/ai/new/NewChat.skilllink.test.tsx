@@ -8,7 +8,7 @@ import kitStates from '@kit/states/strings.en.json';
 // eslint-disable-next-line no-restricted-imports -- the shell's data provider, a test harness for the computer name, not page code
 import { ShellDataProvider } from '@shell/context';
 // eslint-disable-next-line no-restricted-imports -- a router harness for the tab's routes, not page code
-import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
+import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 // eslint-disable-next-line no-restricted-imports -- a test harness for the view, not page code
 import { onlineManager, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
@@ -18,6 +18,7 @@ import kc from '@kit/agent/Conversation.strings.en.json';
 import { Toaster } from '@kit';
 import fixtures from '../fixtures';
 import AiTab from '../tab';
+import calm from '../calm.strings.en.json';
 import conv from '../parts/Conversation.strings.en.json';
 import add from '../knowledge/skills/add.strings.en.json';
 import { forgetPresses } from '../knowledge/skills/data';
@@ -44,7 +45,10 @@ async function open(o: SkillOpts = {}, path = '/ai/new') {
   const usual = (fixtures.default as { rules?: FixtureRule[] }).rules ?? [];
   bootFixtureCore({ realm: REALM, rules: [...skillRules({ ...o, onSend: (r) => sent.push(r) }), ...usual] });
   act(() => chooseComputer(atlas));
-  const router = createRouter({ routeTree: createRootRoute({ component: AiTab }), history: createMemoryHistory({ initialEntries: [path] }) });
+  // The windows of Knowledge stand in the address (?win=), so the page needs its own route.
+  const root = createRootRoute();
+  const tab = createRoute({ getParentRoute: () => root, path: '/ai/$', component: AiTab });
+  const router = createRouter({ routeTree: root.addChildren([tab]), history: createMemoryHistory({ initialEntries: [path] }) });
   await act(async () => {
     render(<ShellDataProvider value={shell}><main id="hub-main"><QueryClientProvider client={queryClient}><RouterProvider router={router} /><Toaster /></QueryClientProvider></main></ShellDataProvider>);
     await router.load();
@@ -73,7 +77,9 @@ describe('a link after the "/"', () => {
     expect(await within(d).findByText(/Write a changelog entry from the merged changes\./)).toBeInTheDocument();
     expect(previews().map((r) => r.query)).toEqual([{ provider: 'skills.sh', source: 'atlas/skills', skill_id: 'changelog' }]);
     expect(within(d).getByText('template.md')).toBeInTheDocument();
-    expect(within(d).getByText('atlas')).toBeInTheDocument();
+    // Who published it, and beside that the computer it would be added to: here both are called atlas.
+    expect(within(d).getByText(list['hub.filter.publisher'], { selector: 'dt' }).nextElementSibling).toHaveTextContent(/^atlas$/);
+    expect(within(d).getAllByText('atlas').filter((x) => !x.closest('dl'))).toHaveLength(1);
     expect(within(d).getByText(s.help)).toBeInTheDocument();
     expect(posts()).toHaveLength(0);
     expect(box().value).toBe('/' + FOLDER);
@@ -110,9 +116,9 @@ describe('a link after the "/"', () => {
     await open();
     const d = await paste('https://github.com/atlas/skills');
     expect(await within(d).findByText(fill(s.pick, { source: 'atlas/skills' }))).toBeInTheDocument();
-    await userEvent.click(await within(d).findByRole('button', { name: fill(list['hub.read'], { name: 'changelog' }) }));
+    await userEvent.click((await within(d).findByText('changelog')).closest('[data-row-opens]')!);
     await within(d).findByText('template.md');
-    const field = within(d).getByRole('textbox', { name: s.field });
+    const field = within(d).getByRole('textbox', { name: calm['link.what'] });
     await userEvent.clear(field);
     await userEvent.paste('https://github.com/cinder/release-check');
     await press(s.show);
@@ -125,7 +131,7 @@ describe('a link after the "/"', () => {
     await open();
     const d = await paste('https://github.com/atlas/skills/tree/main/skills/change-log');
     expect(await within(d).findByText(fill(s.missing, { name: 'change-log', source: 'atlas/skills' }))).toBeInTheDocument();
-    await userEvent.click(await within(d).findByRole('button', { name: fill(list['hub.read'], { name: 'changelog' }) }));
+    await userEvent.click((await within(d).findByText('changelog')).closest('[data-row-opens]')!);
     expect(await within(d).findByRole('button', { name: s.add })).toBeInTheDocument();
   }, 60_000);
 
@@ -134,7 +140,7 @@ describe('a link after the "/"', () => {
     const d = await paste('https://github.com/atlas/empty');
     expect(await within(d).findByText(fill(s.none, { source: 'atlas/empty' }))).toBeInTheDocument();
     const before = sent.length;
-    const field = within(d).getByRole('textbox', { name: s.field });
+    const field = within(d).getByRole('textbox', { name: calm['link.what'] });
     for (const [link, words] of [
       ['https://github.com/atlas/skills/blob/main/README.md', s['bad.file']],
       ['https://gitlab.com/atlas/skills', fill(s['bad.host'], { host: 'gitlab.com' })],
@@ -252,7 +258,7 @@ describe('a link in the New skill form', () => {
     await userEvent.keyboard('{Escape}');
     await screen.findByRole('dialog', { name: made.title });
     await press(s.way);
-    expect(within(await panel()).getByRole('textbox', { name: s.field })).toHaveValue('');
+    expect(within(await panel()).getByRole('textbox', { name: calm['link.what'] })).toHaveValue('');
   }, 60_000);
 });
 
@@ -262,7 +268,7 @@ describe('Knowledge, Skills', () => {
     await userEvent.click(await screen.findByRole('button', { name: new RegExp(`^${add.add}`) }));
     await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(add['way.link']) }));
     const d = await panel();
-    await userEvent.type(within(d).getByRole('textbox', { name: s.field }), 'skills.sh/atlas/skills/changelog{Enter}');
+    await userEvent.type(within(d).getByRole('textbox', { name: calm['link.what'] }), 'skills.sh/atlas/skills/changelog{Enter}');
     await within(d).findByText('template.md');
     await press(s.add);
     await waitFor(() => expect(screen.queryByRole('dialog', { name: s.title })).toBeNull());

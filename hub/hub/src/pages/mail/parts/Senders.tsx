@@ -1,14 +1,23 @@
 // Senders: the block list, the allow list (owner only) and opt-outs (people who unsubscribed from a mailbox's mail,
-// shown masked). A rule is for one mailbox or for the whole account ("All mailboxes"): account-wide rules are read and
-// written on the base host only, so a realm view or a key limited to one realm shows one mailbox at a time.
+// shown masked). A rule is for one mailbox or for the whole account ("All mailboxes"). The list opens with every rule there is,
+// each saying which mailbox it is for, so a sender blocked at an email stands in it. Account-wide rules are read and written on
+// the base host only: a realm view or a key limited to one realm shows the rules of the mailboxes it has.
 // A manual opt-out can be added and removed; one the recipient made can only be undone by them.
+import { hostEnv } from '@core';
+import { useSectionSlot } from './SectionStrip';
 import {
-  AnatomySection, artBlocked, Button, ConfirmDialog, DataTable, Drawer, Drawing, EmptyState, FormSection, Band, RadioGroup, StatusPill, TablePage, TextField, createColumnHelper,
+  AnatomySection, artBlocked, Button, ConfirmDialog, DataTable, Drawer, Drawing, EmptyState, FormSection, Band, TextField, createColumnHelper,
   formatDate, isMailAddress, useDataView, useDrawerParam, useGo, useSearchParam, useShellData, useStrings, type RowActionEntry,
 } from '@kit';
+import { Breakable } from './Breakable';
+import { RadioGroup } from './Choose';
 import { useMemo, useState } from 'react';
 import { useAllPages, useWrite } from '../data';
 import { domainNameProblem, type OptOut, type SenderRule } from '../logic';
+import { useMailboxRules } from './allRules';
+import { HeldMail } from './HeldMail';
+import { LeadPage } from './MailLead';
+import lanes from './Lanes.strings.en.json';
 import strings from '../strings.en.json';
 import { manageOff } from './access.pure';
 import { HeldWrites, NEW_PARAM, StoppedBand, limitReason, roleAllows, tell, useMailCtx, usePurpose } from './common';
@@ -16,16 +25,19 @@ import { HeldWrites, NEW_PARAM, StoppedBand, limitReason, roleAllows, tell, useM
 const rcol = createColumnHelper<SenderRule>();
 const ocol = createColumnHelper<OptOut>();
 type List = 'block' | 'allow' | 'optout';
-/** The mailbox filter's value for the account-wide rules. */
+/** The mailbox filter's value for every rule there is. */
 const ALL = 'all';
 
 export function Senders() {
+  const context = useSectionSlot();
   const t = useStrings(strings);
-  const purpose = usePurpose(t('senders.subtitle'));
+  const tl = useStrings(lanes);
   const go = useGo();
   const ctx = useMailCtx();
   const [listP, setListP] = useSearchParam('list');
   const list: List = listP === 'allow' || listP === 'optout' ? listP : 'block';
+  // The unsubscribed are people this mailbox writes to, the other two lists are people who write to it.
+  const purpose = usePurpose(list === 'optout' ? tl('optout.purpose') : t('senders.subtitle'));
   // The mailbox is a filter of both tables that only picks what to load (its URL key is `mb`, read here for the load).
   const [mbP, setMbP] = useSearchParam('mb');
   const shell = useShellData();
@@ -35,25 +47,35 @@ export function Senders() {
   // changed with edit access (shared ones included). A mailbox being deleted takes no rule.
   const pickable = (ctx.mailboxes ?? []).filter((m) => m.state === 'active' && roleAllows(m.role, list === 'block' ? 'delete' : list === 'allow' ? 'owner' : 'edit'));
   const mbChoice = mbP && mbP !== ALL && pickable.some((m) => m.id === mbP) ? mbP : undefined;
-  // undefined = the account-wide rules (only where they can be read).
-  const mb = mbChoice ?? (list === 'optout' || !accountScope ? pickable[0]?.id : undefined);
-  const accountRules = list !== 'optout' && mb === undefined && accountScope;
+  // Every rule at once: the account's own (where they can be read) and those of each mailbox.
+  const mayAll = accountScope || pickable.length > 1;
+  const all = list !== 'optout' && mbChoice === undefined && mayAll;
+  const mb = mbChoice ?? (all ? undefined : pickable[0]?.id);
+  const accountRules = all && accountScope;
   const [adding, openAdd, closeAdd] = useDrawerParam('new');
   // Every page of the list shown (up to the page bound, which the list then says).
-  const rules = useAllPages<SenderRule, { mailbox?: string; list?: string }>('senderRules', { mailbox: mb, list }, { enabled: list !== 'optout' && mb !== undefined });
+  const rules = useMailboxRules(list === 'optout' ? [] : all ? pickable.map((m) => m.id) : mb ? [mb] : [], list);
   const acct = useAllPages<SenderRule, { list?: string }>('senderRulesAccount', { list }, { enabled: accountRules });
-  const shown = accountRules ? acct : rules;
+  // What could be read stands in the list, and what could not is named above it; only when nothing could, the list has failed.
+  const acctIn = Boolean(acct.data ?? acct.error);
+  const noneRead = Boolean(acct.error) && (Boolean(rules.error) || pickable.length === 0);
+  const both = useMemo(() => (acctIn && !rules.isPending && !noneRead ? [...(acct.data ?? []), ...(rules.data ?? [])] : undefined), [acctIn, noneRead, acct.data, rules.data, rules.isPending]);
+  const shown = accountRules
+    ? { data: both, error: noneRead ? acct.error : null, isPending: !acctIn || rules.isPending, capped: acct.capped || rules.capped, refetch: () => Promise.all([acct.refetch(), rules.refetch()]) }
+    : rules;
+  const unread = list === 'optout' || shown.data === undefined ? [] : [...(accountRules && acct.error ? [t('senders.allMailboxes')] : []), ...rules.failed.map((id) => ctx.mailboxes?.find((m) => m.id === id)?.address ?? id)];
+  const readRest = () => Promise.all([...(accountRules && acct.error ? [acct.refetch()] : []), rules.retry()]);
   const optouts = useAllPages<OptOut, { mb: string }>('optouts', { mb: mb ?? '' }, { enabled: list === 'optout' && Boolean(mb) });
   const capped = list === 'optout' ? optouts.capped : shown.capped;
   const removeRule = useWrite<{ id: string; mb: string | null }>('senderRuleRemove');
   const removeAcct = useWrite<string>('senderRuleRemoveAccount');
   const removeOpt = useWrite<{ mb: string; id: string }>('optoutRemove');
-  const [confirm, setConfirm] = useState<{ kind: 'rule' | 'opt'; id: string; label: string } | null>(null);
+  const [removeId, askRemove, closeRemove] = useDrawerParam('remove');
   const rcols = useMemo(
     () => {
       const scopeOf = (r: SenderRule): string => (r.mailboxId ? (ctx.mailboxes?.find((m) => m.id === r.mailboxId)?.address ?? '') : t('senders.allMailboxes'));
       return [
-      rcol.accessor('value', { header: t('col.sender'), meta: { pinned: true } }),
+      rcol.accessor('value', { header: t('col.sender'), meta: { pinned: true, listWraps: true }, cell: (c) => <Breakable text={c.getValue()} email /> }),
       rcol.accessor('match', { header: t('col.match'), meta: { width: '120px', priority: 2 }, cell: (c) => t(`senders.match.${c.getValue()}`) }),
       rcol.accessor(scopeOf, { id: 'scope', header: t('col.appliesTo'), meta: { size: 'fit', minWidth: 140, priority: 3, fitText: scopeOf } }),
       // A rule with no label shows nothing in that cell.
@@ -65,35 +87,42 @@ export function Senders() {
   );
   const ocols = useMemo(
     () => [
-      ocol.accessor('masked', { header: t('col.recipient'), meta: { pinned: true } }),
-      ocol.accessor('source', { header: t('col.source'), meta: { width: '160px', priority: 1 }, cell: (c) => <StatusPill tone="neutral">{t(c.getValue() === 'owner' ? 'senders.byYou' : 'senders.byRecipient')}</StatusPill> }),
+      ocol.accessor('masked', { header: t('col.recipient'), meta: { pinned: true, listWraps: true } }),
+      ocol.accessor('source', { header: t('col.source'), meta: { width: '160px', priority: 1 }, cell: (c) => t(c.getValue() === 'owner' ? 'senders.byYou' : 'senders.byRecipient') }),
       ocol.accessor((r) => r.at ?? 0, { id: 'at', header: t('col.created'), meta: { width: '140px', priority: 2 }, cell: (c) => (c.getValue() ? formatDate(c.getValue()) : '') }),
     ],
     [t],
   );
   const mbOptions = pickable.map((m) => ({ value: m.id, label: m.address ?? '' }));
-  const ruleOptions = [...(accountScope ? [{ value: ALL, label: t('senders.allMailboxes') }] : []), ...pickable.map((m) => ({ value: m.id, label: m.address ?? '' }))];
+  const ruleOptions = [...(mayAll ? [{ value: ALL, label: t('senders.allMailboxes') }] : []), ...pickable.map((m) => ({ value: m.id, label: m.address ?? '' }))];
   // A read that is off (no mailbox in scope, and the account-wide rules not readable here) never answers: its list is
   // empty, not loading (the kit counts undefined rows as loading, so they would stay skeletons for good).
-  const rulesOn = accountRules || (list !== 'optout' && mb !== undefined);
+  const rulesOn = all || (list !== 'optout' && mb !== undefined);
   const optoutsOn = list === 'optout' && Boolean(mb);
   // No mailbox to pick (none yet, or none this list may use): no picker at all, never an empty one (or All mailboxes
   // alone) above the empty state.
-  const rview = useDataView<SenderRule>({ rows: rulesOn ? shown.data : [], columns: rcols, getRowId: (r) => r.id, search: ['value', 'note'], sort: 'value', pageSize: 50, isLoading: shown.isPending && (accountRules || mb !== undefined), error: shown.error ?? undefined,
-    filters: pickable.length === 0 ? [] : [{ id: 'mb', label: t('filter.mailbox'), apply: false, required: true, defaultValue: accountScope ? ALL : pickable[0]?.id, value: () => '', options: ruleOptions }] });
-  const oview = useDataView<OptOut>({ rows: optoutsOn ? optouts.data : [], columns: ocols, getRowId: (r) => r.id, search: ['masked'], sort: 'masked', pageSize: 50, isLoading: optouts.isPending && Boolean(mb), error: optouts.error ?? undefined,
+  const rview = useDataView<SenderRule>({ rows: rulesOn ? shown.data : [], columns: rcols, getRowId: (r) => r.id, search: hostEnv().browserPage === true && (shown.data?.length ?? 0) < 9 ? false : ['value', 'note'], sort: 'value', pageSize: 50, isLoading: shown.isPending && rulesOn, error: shown.error ?? undefined,
+    filters: pickable.length === 0 ? [] : [{ id: 'mb', label: t('filter.mailbox'), apply: false, required: true, defaultValue: mayAll ? ALL : pickable[0]?.id, value: () => '', options: ruleOptions }] });
+  const oview = useDataView<OptOut>({ rows: optoutsOn ? optouts.data : [], columns: ocols, getRowId: (r) => r.id, search: hostEnv().browserPage === true && (optouts.data?.length ?? 0) < 9 ? false : ['masked'], sort: 'masked', pageSize: 50, isLoading: optouts.isPending && Boolean(mb), error: optouts.error ?? undefined,
     filters: pickable.length === 0 ? [] : [{ id: 'mb', label: t('filter.mailbox'), apply: false, required: true, defaultValue: pickable[0]?.id, value: () => '', options: mbOptions }] });
   // A paused account says so before the key's words (the shared manageOff).
   const manageWhy = manageOff(t, ctx);
-  const ruleActions = (r: SenderRule): readonly RowActionEntry[] => [{ id: 'remove', label: t('senders.remove'), icon: 'trash', tone: 'danger', isDisabled: manageWhy !== undefined, disabledReason: manageWhy, onAction: () => setConfirm({ kind: 'rule', id: r.id, label: r.value }) }];
+  const rule = rulesOn && removeId ? shown.data?.find((r) => r.id === removeId) : undefined;
+  const opt = optoutsOn && removeId ? optouts.data?.find((o) => o.id === removeId && o.source === 'owner') : undefined;
+  const confirm = manageWhy !== undefined || adding ? null
+    : rule ? { kind: 'rule' as const, id: rule.id, label: rule.value, of: rule.mailboxId }
+    : opt ? { kind: 'opt' as const, id: opt.id, label: opt.masked } : null;
+  const ruleActions = (r: SenderRule): readonly RowActionEntry[] => [{ id: 'remove', label: t('senders.remove'), icon: 'trash', tone: 'danger', opens: true, isDisabled: manageWhy !== undefined, disabledReason: manageWhy, onAction: () => askRemove(r.id) }];
   const optActions = (o: OptOut): readonly RowActionEntry[] => [
     o.source === 'owner'
-      ? { id: 'remove', label: t('senders.remove'), icon: 'trash', tone: 'danger', isDisabled: manageWhy !== undefined, disabledReason: manageWhy, onAction: () => setConfirm({ kind: 'opt', id: o.id, label: o.masked }) }
+      ? { id: 'remove', label: t('senders.remove'), icon: 'trash', tone: 'danger', opens: true, isDisabled: manageWhy !== undefined, disabledReason: manageWhy, onAction: () => askRemove(o.id) }
       : { id: 'remove', label: t('senders.remove'), icon: 'trash', isDisabled: true, disabledReason: t('senders.recipientOnly'), onAction: () => undefined },
   ];
   // Where a new entry goes, said outright: the account (only where account rules are read), one mailbox, or nowhere
-  // (no eligible mailbox: adding is off). A missing mailbox never means "the whole account".
-  const addScope: AddScope | null = list !== 'optout' && accountRules ? { kind: 'account' } : mb ? { kind: 'mailbox', mb, address: pickable.find((m) => m.id === mb)?.address ?? '' } : null;
+  // (no eligible mailbox: adding is off). A missing mailbox never means "the whole account": a realm view that shows the
+  // rules of all its mailboxes adds to the first of them, and the window names it.
+  const addMb = mb ?? (accountRules ? undefined : pickable[0]?.id);
+  const addScope: AddScope | null = accountRules ? { kind: 'account' } : addMb ? { kind: 'mailbox', mb: addMb, address: pickable.find((m) => m.id === addMb)?.address ?? '' } : null;
   // No mailbox at all, or none but ones being deleted (once the list is known): the first step is to create one, never a
   // role the person does not lack.
   const noBox = ctx.mailboxes !== undefined && ctx.mailboxes.every((m) => m.state === 'deleting');
@@ -113,8 +142,9 @@ export function Senders() {
     : undefined;
   return (
     <>
-      <TablePage
-        header={{ title: t('tab.senders'), ...purpose, primaryAsFab: false, primary: noBox ? undefined : { label: t(list === 'optout' ? 'senders.addOptout' : list === 'allow' ? 'senders.addAllow' : 'senders.addBlock'), icon: 'plus', glyph: 'plus', onPress: () => openAdd('1'), isDisabled: allowOff !== undefined, disabledReason: allowOff } }}
+      <LeadPage
+        header={{ context, sign: 'shield', title: t('tab.senders'), short: tl(`short.${list}`), ...purpose, primaryAsFab: false, primary: noBox ? undefined : { label: list === 'optout' ? tl('optout.add') : t(list === 'allow' ? 'senders.addAllow' : 'senders.addBlock'), icon: 'plus', glyph: 'plus', onPress: () => openAdd('1'), isDisabled: allowOff !== undefined, disabledReason: allowOff } }}
+        first={<HeldMail />}
         views={{
           label: t('senders.list'),
           value: list,
@@ -131,37 +161,43 @@ export function Senders() {
             <HeldWrites write={removeAcct} text={t('held.setting')} overlay="mail-senderremoveacct-held" />
             <HeldWrites write={removeOpt} text={t('held.setting')} overlay="mail-optremove-held" />
             <StoppedBand />
-            {capped === true ? <Band tone="neutral" icon="info">{t('list.capped', { count: (list === 'optout' ? optouts.data : shown.data)?.length ?? 0 })}</Band> : null}
+            {unread.length > 0 && (
+              <Band tone="danger" error={(accountRules ? acct.error : null) ?? rules.why} actions={<Button size="sm" icon="reload" onPress={() => void readRest()}>{t('list.moreAgain')}</Button>}>
+                {t('senders.unread', { names: unread.join(', ') })}
+              </Band>
+            )}
+            {capped === true ?<Band tone="neutral" icon="info">{t('list.capped', { count: (list === 'optout' ? optouts.data : shown.data)?.length ?? 0 })}</Band> : null}
           </>
         }
       >
         {/* Each list sits in a section, its state home. The title says what the list does and the line under it names the
             mailbox it is for, so the scope shows on a phone too, where the mailbox filter folds into the Filters button. */}
         {list === 'optout' ? (
-          <AnatomySection id="mail-optouts" title={t('senders.optoutTitle')} description={mb ? t('senders.optoutNote', { address: pickable.find((m) => m.id === mb)?.address ?? '' }) : undefined} state={{ kind: 'ready' }} flush>
+          <AnatomySection id="mail-optouts" title={t('senders.optoutTitle')} description={mb ? tl('optout.note', { address: pickable.find((m) => m.id === mb)?.address ?? '' }) : undefined} state={{ kind: 'ready' }} flush>
           <DataTable label={t('senders.lists.optout')} countLabel={(n) => t('sender.optoutCount', { count: n })} columns={ocols} view={oview} actions={optActions} onRetry={() => void optouts.refetch()} onRefresh={() => void optouts.refetch()} noMatch={t('senders.noMatchOptouts')} storageKey="mail-optouts"
             empty={<EmptyState icon="mail" title={t('empty.optouts.title')} body={noScope ? allowOff : undefined} action={createBox} size={noScope ? 'sm' : 'compact'} />} />
           </AnatomySection>
         ) : (
-          <AnatomySection id="mail-senders" title={t(`senders.${list}Title`)} description={accountRules && !noBox ? t('senders.accountNote') : mb ? t(accountScope ? 'senders.mailboxNoteAll' : ctx.realmLimited || shell.setRealm === undefined ? 'senders.mailboxNoteOnly' : 'senders.mailboxNote', { address: pickable.find((m) => m.id === mb)?.address ?? '' }) : undefined} actions={switchAll} state={{ kind: 'ready' }} flush>
+          <AnatomySection id="mail-senders" title={t(`senders.${list}Title`)} description={all && !noBox ? t(accountRules ? 'senders.accountNote' : ctx.realmLimited || shell.setRealm === undefined ? 'senders.hereNoteOnly' : 'senders.hereNote') : mb ? t(accountScope ? 'senders.mailboxNoteAll' : ctx.realmLimited || shell.setRealm === undefined ? 'senders.mailboxNoteOnly' : 'senders.mailboxNote', { address: pickable.find((m) => m.id === mb)?.address ?? '' }) : undefined} actions={switchAll} state={{ kind: 'ready' }} flush>
           <DataTable label={t(`senders.lists.${list}`)} countLabel={(n) => t('sender.count', { count: n })} columns={rcols} view={rview} actions={ruleActions} onRetry={() => void shown.refetch()} onRefresh={() => void shown.refetch()} noMatch={t('senders.noMatch')} storageKey="mail-senders"
-            empty={<EmptyState icon="x" picture={list === 'block' ? <Drawing art={artBlocked} /> : undefined} title={t(`empty.${list}.title`)} body={noBox ? t('compose.noBoxYet') : noScope ? allowOff : t(`empty.${list}.body`)} action={createBox} size="sm" />} />
+            empty={<EmptyState icon="x" picture={list === 'block' ? <Drawing art={artBlocked} /> : undefined} title={unread.length > 0 ? t('senders.unreadEmpty') : t(`empty.${list}.title`)} body={unread.length > 0 ? undefined : noBox ? t('compose.noBoxYet') : noScope ? allowOff : t(`empty.${list}.body`)} action={createBox} size="sm" />} />
           </AnatomySection>
         )}
-      </TablePage>
+      </LeadPage>
       {adding === '1' && addScope !== null && <AddSender list={list} scope={addScope} onClose={closeAdd} />}
-      <ConfirmDialog overlayId="mail-senders-confirm-1" confirmIcon="trash"
+      <ConfirmDialog sign={list === 'allow' ? 'shield' : 'shield-off'} overlayId="mail-senders-confirm-1" confirmIcon="trash"
         tone="danger"
         isOpen={confirm !== null}
-        onOpenChange={(o) => (o ? undefined : setConfirm(null))}
+        onOpenChange={(o) => (o ? undefined : closeRemove())}
         title={t('senders.removeTitle', { value: confirm?.label ?? '' })}
         confirmLabel={t('senders.remove')}
         onConfirm={() => {
           const c = confirm;
-          setConfirm(null);
+          closeRemove();
           if (!c) return;
-          if (c.kind === 'rule' && accountRules) void removeAcct.run(c.id).then((r) => tell(t, t('senders.failed'), r, () => removeAcct.check()));
-          else if (c.kind === 'rule' && mb) void removeRule.run({ id: c.id, mb }).then((r) => tell(t, t('senders.failed'), r, () => removeRule.check()));
+          // A rule goes where it was read: the account's own on the base host, a mailbox's through that mailbox.
+          if (c.kind === 'rule' && c.of === null) void removeAcct.run(c.id).then((r) => tell(t, t('senders.failed'), r, () => removeAcct.check()));
+          else if (c.kind === 'rule') void removeRule.run({ id: c.id, mb: c.of }).then((r) => tell(t, t('senders.failed'), r, () => removeRule.check()));
           else if (mb) void removeOpt.run({ mb, id: c.id }).then((r) => tell(t, t('senders.failed'), r, () => removeOpt.check()));
         }}
       />
@@ -174,6 +210,7 @@ type AddScope = { kind: 'account' } | { kind: 'mailbox'; mb: string; address: st
 
 function AddSender({ list, scope, onClose }: { list: List; scope: AddScope; onClose: () => void }) {
   const t = useStrings(strings);
+  const tl = useStrings(lanes);
   const [value, setValue] = useState('');
   const [match, setMatch] = useState<'address' | 'domain'>('address');
   const [note, setNote] = useState('');
@@ -199,18 +236,18 @@ function AddSender({ list, scope, onClose }: { list: List; scope: AddScope; onCl
     if (r && tell(t, t('senders.failed'), r, () => w.check())) onClose();
   };
   return (
-    <Drawer resizeKey="mail-sender-new" overlayId="mail-sender-new" size="sm" height="fit" isOpen onOpenChange={(o) => (o ? undefined : onClose())} title={t(list === 'optout' ? 'senders.addOptout' : list === 'allow' ? 'senders.addAllow' : 'senders.addBlock')} dirty={value !== '' || match !== 'address' || note !== ''} busy={running}
+    <Drawer sign={list === 'allow' ? 'shield' : 'shield-off'} resizeKey="mail-sender-new" overlayId="mail-sender-new" size="sm" height="fit" isOpen onOpenChange={(o) => (o ? undefined : onClose())} title={list === 'optout' ? tl('optout.add') : t(list === 'allow' ? 'senders.addAllow' : 'senders.addBlock')} dirty={value !== '' || match !== 'address' || note !== ''} busy={running}
       {...(running ? {} : { guardParams: NEW_PARAM })}
       // Where the new entry goes, said before anything is typed (on a phone the mailbox filter is folded away).
       subtitle={scope.kind === 'account' ? t('senders.applyAll') : t('senders.applyOne', { address: scope.address })}
       reasonIcon="info" reason={held ? undefined : need}
-      primary={<Button variant="primary" busy={running} isDisabled={!ok || held} disabledReason={held ? t('held.senderAdd') : need} onPress={() => void submit()}>{t('senders.addGo')}</Button>}
+      primary={<Button variant="primary" busy={running} isDisabled={!ok || held} disabledReason={held ? t('held.senderAdd') : need} onPress={() => void submit()}>{list === 'optout' ? tl('optout.go') : t(list === 'allow' ? 'senders.allowGo' : 'senders.blockGo')}</Button>}
     >
       <HeldWrites write={add} text={t('held.senderAdd')} overlay="mail-senderadd-held" />
       <HeldWrites write={addAcct} text={t('held.senderAdd')} overlay="mail-senderaddacct-held" />
       <HeldWrites write={opt} text={t('held.optoutAdd')} dismissOnly />
       <FormSection>
-        {list !== 'optout' && <RadioGroup variant="cards" columns={2} label={t('col.match')} value={match} onChange={setMatch} orientation="horizontal" options={[{ value: 'address', label: t('senders.match.address') }, { value: 'domain', label: t('senders.match.domain') }]} />}
+        {list !== 'optout' && <RadioGroup variant="cards" columns={2} label={t('col.match')} value={match} onChange={setMatch} orientation="horizontal" options={[{ value: 'address', picture: 'mail', label: t('senders.match.address') }, { value: 'domain', picture: 'web', label: t('senders.match.domain') }]} />}
         <TextField label={t(domain ? 'senders.domain' : 'senders.address')} placeholder={t(domain ? 'senders.placeholderDomain' : 'senders.placeholderAddress')} value={value}
           // A domain is often typed as "@spam.com": the @ is not part of it.
           onChange={(v) => setValue(domain ? v.trim().toLowerCase().replace(/^@+/, '') : v.trim().toLowerCase())} errorMessage={bad} />

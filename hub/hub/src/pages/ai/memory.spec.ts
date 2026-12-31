@@ -52,7 +52,7 @@ test('on a phone (390 px) Knowledge shows its index above the screen, with no pa
 test("the page's choice switches to Global, without Manage memory there, and Back returns to the realm", async ({ page }) => {
   await page.setViewportSize({ width: 1350, height: 900 });
   await gotoHub(page, links.memory);
-  await expect(page.getByText('shop', { exact: true })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText('my-app', { exact: true })).toBeVisible({ timeout: 20_000 });
   const scope = page.getByRole('radiogroup', { name: memoryStrings['scope.label'], exact: true });
   const global = scope.getByRole('radio', { name: memoryStrings['scope.global'], exact: true });
   await global.click();
@@ -68,7 +68,7 @@ test("the page's choice switches to Global, without Manage memory there, and Bac
 test('@search the ranked search narrows the memories and never writes ?q', async ({ page }) => {
   await page.setViewportSize({ width: 1350, height: 900 });
   await gotoHub(page, links.memory);
-  await page.getByText('shop', { exact: true }).click({ timeout: 20_000 });
+  await page.getByText('my-app', { exact: true }).click({ timeout: 20_000 });
   const table = page.getByRole('table', { name: memoryStrings['kind.memory'], exact: true });
   const rows = table.locator('tbody tr');
   await expect(rows).toHaveCount(2, { timeout: 20_000 });
@@ -93,7 +93,7 @@ test('on a phone (390 px) a long project name leaves the relation count whole, i
   await expect(tag).toBeInViewport({ ratio: 1 });
   expect(await tag.evaluate((el) => Math.max(el.scrollWidth - el.clientWidth, el.scrollHeight - el.clientHeight))).toBeLessThanOrEqual(0);
   const h1 = page.getByRole('heading', { level: 1 });
-  await expect(h1).toContainText('customer_portal');
+  await expect(h1).toContainText('my_app_analytics');
   await expect(h1).toBeInViewport();
   // Wrapped under the name, not squeezed beside it.
   const [nameBox, tagBox] = [await h1.boundingBox(), await tag.boundingBox()];

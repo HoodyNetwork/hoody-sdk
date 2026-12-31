@@ -34,7 +34,8 @@ import strings from './strings.en.json';
 
 // A loaded host can take seconds to show a page: finds wait up to the test's own timeout.
 const SLOW = { timeout: 14000 };
-const open = (path: string) => renderPage(page, { state: 'many', path });
+/** The address stands under the open script's Results. */
+const open = (path: string) => renderPage(page, { state: 'many', path: `${path}&tab=overview` });
 
 describe('the address in the detail', () => {
   it('says what it is and shows the whole masked address, with the path, plus Copy', async () => {

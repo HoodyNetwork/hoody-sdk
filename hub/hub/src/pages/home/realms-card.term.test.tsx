@@ -10,6 +10,7 @@ import { drawTest } from '../../term/prim/testing';
 import { Box, FocusRoot } from '../../term/prim';
 import { setStyleTable } from '../../term/jsx/style';
 import { installStyleTable } from '../../../scripts/term/style-table';
+import { showEveryCard } from './allCards.testing';
 import h from './parts/home.module.css';
 import { realmColumns, realmRowCells } from './parts/realmsLayout';
 
@@ -34,7 +35,7 @@ test('a spanning item of an auto-fit grid takes its own line', async () => {
     expect(p).toBeGreaterThan(y);
     expect(rows[p]).toContain('Acme client');
   } finally { setStyleTable(null); }
-});
+}, 60_000);
 
 test('columns: two only when the widest row fits in half the card', () => {
   const rows = [realmRowCells(['Personal', '3 computers', 'Showing']), realmRowCells(['Acme client', '3 computers'])];
@@ -50,7 +51,7 @@ test('columns: two only when the widest row fits in half the card', () => {
 // each realm row at that width (240 columns: the width the split row was seen at, then at 67 rows).
 for (const [cols, rows] of [[80, 220], [120, 160], [240, 120]] as const) {
   test(`${cols}x${rows}: every realm row is whole`, async () => {
-    s = await renderPage({ page: 'home', cols, rows });
+    s = await renderPage({ page: 'home', cols, rows, afterBoot: showEveryCard });
     const all = (await s.settle()).split('\n');
     // From the card's title on: another card above it may name a realm too.
     const from = all.findIndex((l) => l.includes('Your realms'));

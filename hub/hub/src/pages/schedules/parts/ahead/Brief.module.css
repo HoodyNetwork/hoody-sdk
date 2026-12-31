@@ -1,0 +1,93 @@
+.page { display: flex; flex-direction: column; gap: 28px; min-width: 0; padding-block-end: var(--sp-8); container: ahead / inline-size; }
+
+/* The page stands on the same edge as every other one: 24 px, not the split page's own. A phone keeps its own edge. */
+.frame { height: 100%; min-height: 0; }
+
+@container content (width >= 840px) {
+  .frame { --pad-page: 24px; }
+}
+
+.stack { display: grid; gap: 28px; }
+
+/* ── Sentences ── */
+.list { display: grid; margin: 0; padding: 0; list-style: none; }
+.told { position: relative; isolation: isolate; display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 14px; align-items: center; min-height: 60px; padding-block: var(--sp-2); }
+.told + .told { border-block-start: 1px solid var(--hx-line); }
+.told[data-big] { align-items: start; min-height: 128px; padding-block: var(--sp-4) var(--sp-5); }
+.face { display: grid; place-content: center; width: 44px; }
+.words { display: grid; gap: var(--sp-half); min-width: 0; }
+.sentence { margin: 0; color: var(--hx-muted); font: var(--t-body); overflow-wrap: anywhere; }
+.sentence time { color: var(--hx-ink); }
+.told[data-big] .words { gap: var(--sp-2); }
+.told[data-big] .sentence { max-width: 34ch; text-wrap: balance; color: var(--hx-ink); font: 500 22px/30px var(--font-text); }
+.sentence strong, .press { color: var(--hx-ink); font-weight: 600; }
+.bad { color: var(--hx-danger-text); }
+.line { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); align-items: center; min-width: 0; color: var(--hx-muted); font: 400 14px/20px var(--font-text); }
+/* What does not fit beside the computer takes the row's whole width under it. */
+.one { display: flex; flex-wrap: wrap; gap: var(--sp-half) var(--sp-3); align-items: center; min-width: 0; max-width: 100%; }
+.one > :not(.cut) { flex: none; }
+.sentence time, .whole { white-space: nowrap; }
+/* What a run said last: two lines before it is cut. */
+.cut { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.why { display: block; padding: var(--sp-2) var(--sp-3); border-inline-start: 3px solid var(--hx-danger-text); background: var(--hx-hover); color: var(--hx-ink); font: var(--t-mono, 13px/20px var(--font-mono)); overflow-wrap: anywhere; }
+/* The reason runs under the button to the area's edge: 100 px of button and the 14 px gap. */
+.told[data-big] .why { margin-inline-end: -114px; }
+/* A narrow row's reason: two lines at most, under the button to the area's edge as well. */
+.reason { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; margin-inline-end: -112px; color: var(--hx-muted); font: 400 14px/20px var(--font-text); overflow-wrap: anywhere; }
+.end { display: grid; justify-items: end; align-self: start; padding-block-start: 6px; }
+.told[data-big] .end { padding-block-start: 0; }
+/* The dots end on the edge where the buttons end, not with the unseen room around them (the kit's rows do the same). */
+.end > button[aria-label]:not([data-words], [data-variant]) { margin-inline-end: calc((16px - max(var(--plate-h), var(--icon-hit))) / 2); }
+
+/* The whole sentence is one press, its hover ground 12 px wider than the content. */
+.press { padding: 0; border: 0; background: none; font-family: inherit; font-size: inherit; line-height: inherit; text-align: start; cursor: pointer; outline: none; }
+.press::after { position: absolute; inset: 0 -12px; z-index: -1; border-radius: var(--r-btn-small); content: ''; }
+.told:hover .press::after { background: var(--hx-hover); }
+.press:focus-visible::after { box-shadow: inset 0 0 0 2px var(--hx-focus); }
+.told > .face, .told > .words { pointer-events: none; }
+.told .press, .told .way, .own { pointer-events: auto; }
+
+
+.place { display: inline-flex; gap: 6px; align-items: center; min-width: 0; color: var(--hx-ink); font: 400 14px/20px var(--font-text); white-space: nowrap; }
+.tenLine { display: inline-flex; gap: var(--sp-2); align-items: center; }
+.ten { display: inline-flex; gap: var(--sp-half); }
+.ten i { width: 6px; height: 12px; background: var(--hx-line-strong); }
+.ten i[data-run='ok'] { background: var(--hx-ok); }
+.ten i[data-run='bad'] { background: var(--hx-danger-fill); }
+.calm { display: flex; gap: 10px; align-items: center; margin: 0; padding-block: var(--sp-4); color: var(--hx-ink); font: 500 22px/30px var(--font-text); }
+.off { color: var(--hx-muted); font: 400 14px/20px var(--font-text); }
+
+/* ── A new one in your words ── */
+.say { position: relative; display: flex; align-items: center; }
+.say > :first-child { position: absolute; inset-inline-start: 13px; pointer-events: none; }
+.say > :last-child { position: absolute; inset-inline-end: 6px; }
+.say input { width: 100%; min-width: 0; height: 44px; padding-inline: 42px 46px; border: 1px solid var(--hx-field-line); border-radius: var(--r-1); background: var(--field-bg); color: var(--hx-ink); font: var(--t-body); }
+.say input:focus-visible { outline: 2px solid var(--hx-focus); outline-offset: 1px; }
+.say input::placeholder { color: var(--hx-muted); }
+
+/* ── The rest of the page ── */
+.wait { padding-block: var(--sp-4); }
+.inside { --pad-page: 20px; min-block-size: 96px; }
+.agent { display: flex; justify-content: center; }
+.examples ul { display: grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+.notices { display: grid; gap: var(--sp-2); }
+.table [data-table-frame] { border: 0; border-radius: 0; background: none; box-shadow: none; }
+.failed { padding: 0; border: 0; background: none; color: var(--hx-danger-text); font: inherit; font-weight: 600; cursor: pointer; }
+.failed:hover { text-decoration: underline; }
+
+@container ahead (width < 640px) {
+  .page { gap: var(--sp-5); }
+  .told { grid-template-columns: 28px minmax(0, 1fr) auto; gap: var(--sp-3); }
+  .told[data-big] .why { margin-inline-end: -112px; }
+  .face { width: 28px; }
+  .told[data-big] .face svg { width: 28px; height: 28px; }
+  .told[data-big] { min-height: 0; }
+  .told[data-big] .sentence, .calm { font-size: 18px; line-height: 26px; }
+}
+
+/* On a phone the button stands under the words: beside them "ist fehlgeschlagen" ran under it. The dots stay at the edge. */
+@container ahead (width < 420px) {
+  .told:has(> .end > [data-words]) { grid-template-columns: 28px minmax(0, 1fr); }
+  .told > .end:has(> [data-words]) { grid-column: 2; justify-items: start; padding-block-start: 0; }
+  .told:has(> .end > [data-words]) :is(.why, .reason) { margin-inline-end: 0; }
+}

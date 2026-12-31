@@ -1,0 +1,40 @@
+/* Rules and hooks as sentences: the words at the left, what it does at one straight right edge. */
+.list { container: sentences / inline-size; margin: 0; padding: 0; list-style: none; }
+
+.row { position: relative; display: flex; align-items: center; gap: var(--sp-6); min-block-size: 80px; box-sizing: border-box; padding: 14px 0; }
+.row + .row { border-block-start: 1px solid var(--hx-line-2); }
+.row[data-writing] { align-items: flex-start; }
+
+.words { display: grid; flex: 1 1 auto; gap: var(--sp-1); min-inline-size: 0; }
+.text, .press { color: var(--hx-ink); font: 500 18px/26px var(--font-text); letter-spacing: -.01em; overflow-wrap: anywhere; text-align: start; }
+.press { justify-self: start; max-inline-size: 100%; padding: 0; border: 0; outline: none; background: none; cursor: pointer; text-decoration: underline dotted transparent 1px; text-underline-offset: 5px; }
+.press[data-hovered] { text-decoration-color: var(--hx-muted); }
+.press:focus-visible { box-shadow: 0 0 0 2px var(--hx-focus); }
+.about { color: var(--hx-muted); font: 400 15px/22px var(--font-text); overflow-wrap: anywhere; }
+
+.write { display: grid; flex: 1 1 auto; gap: var(--sp-2); min-inline-size: 0; }
+.writeActs { display: flex; gap: var(--sp-2); }
+
+.end { display: flex; flex: none; align-items: center; justify-content: flex-end; gap: var(--sp-3); }
+/* One width in every row, wide enough for the longest of the four words in every language; on a very narrow phone it gives way to the menu beside it. */
+.kind { inline-size: 250px; }
+
+@container sentences (width < 620px) {
+  .row { flex-wrap: wrap; gap: 10px; }
+  .words, .write { flex-basis: 100%; }
+  .end { flex: 1 0 100%; min-inline-size: 0; justify-content: flex-start; }
+  .kind { flex: 0 1 250px; min-inline-size: 0; }
+}
+
+.acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+
+/* The place both lists show, one plain line above them. */
+.place { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+.jump { margin-inline-start: auto; }
+
+/* The rules' card runs its body to the edges (its table does): the sentences keep the card's inset. */
+.inset { display: grid; gap: var(--sp-3); padding: 0 var(--sp-4) var(--sp-2); }
+/* A part that has nothing to show leaves no gap. */
+.box:empty { display: none; }
+/* A kit group that is one more row of its card: no box of its own. */
+.flat { --sg-bw: 0px; --sg-fill: transparent; --sg-pad: 0px; border-block-start: 1px solid var(--hx-line-2); }

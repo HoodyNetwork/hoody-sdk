@@ -6,6 +6,7 @@
   "empty.reading": "Belum ada kuota server untuk ditampilkan.",
   "empty.owned": "Kuota AI ditampilkan untuk setiap server milik Anda.",
   "servers": "Server Anda",
+  "again": "Baca lagi",
   "label": "Kuota Hoody AI untuk server Anda",
   "col.server": "Server",
   "count_other": "{{count}} server",
@@ -34,8 +35,8 @@
   "aiu.pct": "{{pct}}%",
   "aiu.laneTitle": "{{name}}: {{words}}",
   "aiu.unavailable": "Gagal dibaca saat ini.",
+  "aiu.retry": "Coba lagi",
   "aiu.noAccess": "Penggunaan AI tidak ditampilkan untuk sesi masuk ini.",
   "aiu.throttle": "Data terlalu sering diminta. Coba lagi dalam satu menit.",
-  "aiu.loadErr": "Gagal membaca penggunaan AI Anda.",
-  "aiu.retry": "Coba lagi"
+  "aiu.loadErr": "Gagal membaca penggunaan AI Anda."
 }

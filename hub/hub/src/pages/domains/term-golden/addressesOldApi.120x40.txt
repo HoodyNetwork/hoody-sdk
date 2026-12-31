@@ -10,13 +10,13 @@
  Vault                 │  / Search domains           Filters ▾      33 domains  [Sort by]  [↻ Refresh]  View options ▾█
                        │                                                                                              █
 On atlas ▾             │  ▾ Needs attention · 5                                                                      ██
- Programs              │  ▌       ember-lab.com                                   ✗ Paused             [Review pause]██
+ Programs & apps       │  ▌       ember-lab.com                                   ✗ Paused             [Review pause]██
  Schedules             │          Expires Feb 13, 2027                                                               ██
  Scripts               │                                                                                             ██
- Logs                  │          cedar-garden.xyz                                ✗ Paused              [Check email]██
+ Logs                  │          cedar-builds.xyz                                ✗ Paused              [Check email]██
  Tunnels               │          Expires Feb 22, 2027                                                               ██
  Notes                 │                                                                                             ██
- AI    Waiting for you │          acme-storefront.com                             ● Confirm email       [Check email]██
+ AI    Waiting for you │          acme-staging.com                                ● Confirm email       [Check email]██
  VMs                   │          Confirm by Nov 20, 2026                                                            ██
                        │                                                                                             ░█
                        │          borealis.shop                                   ● Expired          [Review renewal]░█

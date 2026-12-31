@@ -9,8 +9,8 @@
  Demo                  │  ▾ atlas · 10  Open Notes ⇗                                                                  █
  Vault                 │  ▌   B Backup schedule                      Work                           10 minutes ago   ⋯█
                        │      R Release notes                        Personal                          3 hours ago   ⋯█
-On atlas ▾             │      C Customer feedback                    Projects                          6 hours ago   ⋯█
- Programs              │      L Launch timeline                      Work                             10 hours ago   ⋯█
+On atlas ▾             │      U User feedback                        Projects                          6 hours ago   ⋯█
+ Programs & apps       │      L Launch timeline                      Work                             10 hours ago   ⋯█
  Schedules             │      O Open questions                       Personal                         13 hours ago   ⋯█
  Scripts               │      S Schema changes                       Projects                         16 hours ago   ⋯█
  Logs                  │      I Index review                         Work                             19 hours ago   ⋯█

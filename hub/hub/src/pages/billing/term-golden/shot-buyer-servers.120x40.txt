@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                        ◆ All realms ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Plans & Billing                                                     Wallet $0.00   Add funds
+ Home                  │  Billing                                                             Wallet $0.00   Add funds
  Computers             │  Choose a machine by location, hardware and first payment.
  Files                 │
- Bots                  │   Plans   Bare metal   Wallet & usage   Documents
- Email                 │  ────────━━━━━━━━━━━━─────────────────────────────────────────────────────────────────────────
- Domains               │
- Board                 │  The Free plan isn’t available for your account or region right now.
- Demo                  │  (•) Rent a server  ( ) Your reservations  Manage servers and renewals
- Vault                 │
-                       │  / Search servers           Filters ▾                                  12 servers  [↻ Refresh]
-On this computer       │  Whole machines for you alone, from $29.90/month. [Share your specs]
- Programs              │
- Schedules             │    Processor               Cores Location       RAM    Disk                             From
- Scripts               │  ▌ AMD Ryzen 9 5950X     16 / 32 DE Falkenstein 128 GB 2 × 512 GB NVMe       $69 for 30 days █
- Logs                  │    ✓ Featured ! 2 left                                                                       █
- Tunnels               │    Intel Core i5-13500     4 / 8 SG Singapore   32 GB  500 GB NVMe        $29.90 for 30 days █
- Notes                 │    AMD Ryzen 7 5700X      8 / 16 DE Falkenstein 64 GB  2 × 500 GB NVMe       $34 for 30 days █
- AI                    │    AMD Ryzen 7 3700X      8 / 16 DE Falkenstein 64 GB  512 GB NVMe           $39 for 30 days █
- VMs                   │    Intel Xeon Gold 6226R 12 / 24 US Ashburn     96 GB  1 TB NVMe             $79 for 30 days █
-                       │    Intel Xeon E-2288G     8 / 16 SG Singapore   64 GB  2 × 480 GB SSD        $89 for 30 days █
-                       │    AMD Ryzen 9 7950X     16 / 32 JP Tokyo       128 GB 2 × 1 TB NVMe        $119 for 30 days █
+ Bots                  │   Wallet & usage   Plans   Bare metal   Documents
+ Email                 │  ─────────────────────────━━━━━━━━━━━━────────────────────────────────────────────────────────
+ Addresses             │
+ Apps                  │  The Free plan isn’t available for your account or region right now.
+ Board                 │  (•) Rent a server  ( ) Your reservations  Manage servers and renewals
+ Browsers              │
+ Demo                  │  / Search servers           Filters ▾                                  12 servers  [↻ Refresh]
+ Vault                 │  Whole machines for you alone, from $29.90/month. [Share your specs]
+                       │
+On this computer       │    Processor               Cores Location       RAM    Disk                             From
+ Programs              │  ▌ AMD Ryzen 9 5950X     16 / 32 DE Falkenstein 128 GB 2 × 512 GB NVMe       $69 for 30 days █
+ Schedules             │    ✓ Featured ! 2 left                                                                       █
+ Scripts               │    Intel Core i5-13500     4 / 8 SG Singapore   32 GB  500 GB NVMe        $29.90 for 30 days █
+ Logs                  │    AMD Ryzen 7 5700X      8 / 16 DE Falkenstein 64 GB  2 × 500 GB NVMe       $34 for 30 days █
+ Tunnels               │    AMD Ryzen 7 3700X      8 / 16 DE Falkenstein 64 GB  512 GB NVMe           $39 for 30 days █
+ Notes                 │    Intel Xeon Gold 6226R 12 / 24 US Ashburn     96 GB  1 TB NVMe             $79 for 30 days █
+ AI                    │    Intel Xeon E-2288G     8 / 16 SG Singapore   64 GB  2 × 480 GB SSD        $89 for 30 days █
+ VMs                   │    AMD Ryzen 9 7950X     16 / 32 JP Tokyo       128 GB 2 × 1 TB NVMe        $119 for 30 days █
                        │    ! 3 left                                                                                  █
                        │    AMD EPYC 7502P        32 / 64 JP Tokyo       256 GB 3.84 TB NVMe +       $228 for 30 days █
                        │    ! 1 left                                            16 TB HDD                             █
                        │    Intel Xeon E-2386G     6 / 12 SG Singapore   64 GB  1 TB NVMe             $83 for 30 days █
 Account                │    · Pre-order ! 2 left                                                                      █
-▌Plans & Billing       │    AMD EPYC 7443P        24 / 48 DE Frankfurt   256 GB 2 × 1.92 TB NVMe     $178 for 30 days █
+▌Billing               │    AMD EPYC 7443P        24 / 48 DE Frankfurt   256 GB 2 × 1.92 TB NVMe     $178 for 30 days █
  Referrals             │    · Pre-order                                                                               ░
  Keys and tokens       │    AMD EPYC 9354P        32 / 64 US Ashburn     512 GB 4 × 1.92 TB NVMe     $358 for 30 days ░
  API                   │
- Notifications      26 │  Only yours                                      No default computer limit
+ Notifications         │  Only yours                                      No default computer limit
  Account               │  No other tenants on the machine                 By default, as many as it holds
                        │
  + Rent servers        │  Virtual machines                                Managed by Hoody
  Guide                 │  With KVM, inside your computers                 Installed, run and updated for you
- Support             2 │
+ Support               │
                        │  Instant when in stock
 hub.example.test       │  Pre-orders take longer
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

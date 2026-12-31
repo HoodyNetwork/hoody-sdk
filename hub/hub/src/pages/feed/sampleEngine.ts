@@ -27,6 +27,8 @@ interface WCard {
   suggested: Wire | null; made_at: string; model: string; cost_usd: number;
   /** Only an agent with the field sheet of 27 December sends these. */
   outcomes?: Wire[]; answers_point?: number; goes_on_from?: Wire | null; recommended?: string;
+  /** Of a Bot's question: what it asks for besides words, and where it sends the person. */
+  wants?: string; save_as?: string; link?: string;
 }
 /** Whether a waiting card asks something. A finished thing only shows itself. */
 const asksIn = (c: WCard): boolean => !['result', 'outcome', 'for_you'].includes(c.kind);
@@ -210,7 +212,7 @@ export class SampleEngine {
     const f: SampleFeed = {
       wire: {
         id: this.id('feed'), name: String(body.name), goal: String(body.goal), folder: String(body.folder ?? ''), bots: (body.bots as string[] | undefined) ?? ['support-desk', 'release-notes'],
-        settings: { tone: body.tone ?? 'lively', suggestions: body.suggestions ?? 'when_asked', models, limit: body.limit ?? 'auto', limit_usd: body.limit_usd ?? 0, wishes: [] },
+        settings: { tone: body.tone ?? 'lively', suggestions: body.suggestions ?? 'when_asked', models, limit: body.limit ?? 'auto', limit_usd: body.limit_usd ?? 0, wishes: [], ...(this.feeds.some((x) => x.told) ? { dispatch: 'auto' } : {}) },
         state: 'new', created_at: this.iso(), started_at: null, revision: 1, problem: null, checks_out: null, match: [],
       },
       cards: [], places: [], made: [], hints: new Map(), jobs: [], script: [...SCRIPT], gone: [], results: new Map(), last: null, skips: 0, answered: 0, passed: 0, wentPast: new Map(), takeAt: 5, forYou: [], match: { same: 0, of: 0 }, days: new Map(), asked: new Map(), asks: [], tries: 0,
@@ -395,7 +397,11 @@ export class SampleEngine {
     f.forYou = [];
     const choice = c.choices.find((x) => x.id === body.choice);
     if (kind === 'choice' && !choice) refuse(400, 'bad_request', { field: 'choice' });
-    const text = String(body.text ?? '');
+    const files = Array.isArray(body.files) ? body.files.map(String) : [];
+    if (files.length > 0 && !c.wants) refuse(409, 'answer_not_allowed');
+    if (files.length > 0 && String(f.wire.folder ?? '') === '') refuse(409, 'no_folder');
+    // As the agent: the names of the files stand for the words when there are none.
+    const text = String(body.text ?? '') || files.join(', ');
     if (kind === 'own' && text.trim() === '') refuse(400, 'bad_request', { field: 'text' });
     const wasSkips = f.skips;
     const undos: (() => void)[] = [];
@@ -771,6 +777,10 @@ export class SampleEngine {
     const told = f.told!;
     Object.assign(told, { isStill, laid: { making, ready }, steps: [...steps], stepAt: this.now() });
     if (isStill) f.cards = [];
+    // A question whose work is done in this state was answered: the story has no card for it any more. The card's title ends with it.
+    const sent = ((over?.work as Wire | undefined)?.sent ?? []) as { items: { state: string; question: string }[] }[];
+    const done = sent.flatMap((n) => n.items).filter((i) => i.state === 'done').map((i) => i.question);
+    f.cards = f.cards.filter((c) => c.state !== 'waiting' || !done.some((question) => c.title.endsWith(question)));
     if (card) f.cards = [this.card(f, { bot: (f.wire.bots as string[])[0] ?? '', kind: '', title: '', can: [], ...card }), ...f.cards];
     for (const [at, content] of Object.entries(files ?? {})) told.files.set(at, content);
     Object.assign(f, { over, again });
@@ -1353,19 +1363,25 @@ const enough = (f: SampleFeed): boolean => f.match.of >= 10 && f.match.same >= 7
 const OPEN_WORDS: Record<string, string> = { install: 'Install command', price: 'Price', demo: 'Demo', line: 'First line', length: 'Length' };
 
 const ref = (model: string, via: string): Wire => ({ model, via });
-/** The example person's sign-ins. The model names are the free one of this Hub: no price or name of another is made up. */
+/** How hard each of the two rows thinks: '' is the model's own setting. */
+const LEVELS = { questions_effort: '', work_effort: '' } as const;
+/** The example person's sign-ins, each with models of its own. At Claude two of them have thinking levels: no price is made up. */
 export const SAMPLE_MODELS = {
-  auto: { setup: 'auto', questions: ref('hoody-ai/hoody-free', 'claude-code'), work: ref('hoody-ai/hoody-free', 'claude-code'), repair: null, checks: true },
-  thrifty: { setup: 'thrifty', questions: ref('hoody-ai/hoody-free', 'claude-code'), work: ref('hoody-ai/hoody-free', 'claude-code'), repair: null, checks: true },
-  best: { setup: 'best', questions: ref('hoody-ai/hoody-free', 'claude-code'), work: ref('hoody-ai/hoody-free', 'claude-code'), repair: null, checks: true },
+  auto: { setup: 'auto', questions: ref('claude-code/claude-haiku-5-5', 'claude-code'), work: ref('claude-code/claude-haiku-5-5', 'claude-code'), repair: null, checks: true, ...LEVELS },
+  thrifty: { setup: 'thrifty', questions: ref('claude-code/claude-haiku-5-5', 'claude-code'), work: ref('claude-code/claude-haiku-5-5', 'claude-code'), repair: null, checks: true, ...LEVELS },
+  best: { setup: 'best', questions: ref('claude-code/claude-sonnet-5-6', 'claude-code'), work: ref('claude-code/claude-opus-5-6', 'claude-code'), repair: null, checks: true, ...LEVELS },
 } as const;
 
-const via = (models: (typeof SAMPLE_MODELS)[keyof typeof SAMPLE_MODELS], v: string): Wire => ({ ...models, questions: { ...models.questions, via: v }, work: { ...models.work, via: v } });
+const via = (models: (typeof SAMPLE_MODELS)[keyof typeof SAMPLE_MODELS], v: string, model: string): Wire => ({ ...models, questions: ref(model, v), work: ref(model, v) });
+const GOOGLE = 'google/gemini-4-neon';
 export const SAMPLE_CHOICES: Wire = {
   choices: [
-    { via: 'claude-code', provider: '', ready: true, why: '', pays: 'plan', setups: SAMPLE_MODELS },
-    { via: 'antigravity', provider: '', ready: true, why: '', pays: 'plan', setups: { auto: via(SAMPLE_MODELS.auto, 'antigravity'), thrifty: via(SAMPLE_MODELS.thrifty, 'antigravity'), best: via(SAMPLE_MODELS.best, 'antigravity') } },
+    {
+      via: 'claude-code', provider: '', ready: true, why: '', pays: 'plan', setups: SAMPLE_MODELS,
+      efforts: [{ model: 'claude-code/claude-sonnet-5-6', efforts: ['low', 'medium', 'high'] }, { model: 'claude-code/claude-opus-5-6', efforts: ['low', 'medium', 'high', 'max'] }],
+    },
+    { via: 'antigravity', provider: '', ready: true, why: '', pays: 'plan', setups: { auto: via(SAMPLE_MODELS.auto, 'antigravity', GOOGLE), thrifty: via(SAMPLE_MODELS.thrifty, 'antigravity', GOOGLE), best: { ...via(SAMPLE_MODELS.auto, 'antigravity', GOOGLE), setup: 'best' } } },
     { via: 'chatgpt', provider: '', ready: false, code: 'not_signed_in', why: 'You are not signed in to ChatGPT on this computer.', pays: 'plan', setups: {} },
-    { via: 'hoody-ai', provider: '', ready: true, why: '', pays: 'free', setups: { auto: via(SAMPLE_MODELS.auto, 'hoody-ai'), thrifty: null, best: null } },
+    { via: 'hoody-ai', provider: '', ready: true, why: '', pays: 'free', setups: { auto: via(SAMPLE_MODELS.auto, 'hoody-ai', 'hoody-ai/hoody-free'), thrifty: null, best: null } },
   ],
 };

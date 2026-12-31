@@ -10,7 +10,7 @@
  Vault                 │                                                                                              █
                        │ ── About this server ────────────────────────────────────────────────────────────────────────█
 On this computer ▾     │ Plan            Paid                                                                         █
- Programs              │ Place           SG Singapore                                                                 █
+ Programs & apps       │ Place           SG Singapore                                                                 █
  Schedules             │ Status          ● Active                                                                     █
  Scripts               │ Kind            Bare metal                                                                   █
  Logs                  │ Hardware        16 dedicated cores · 64 GB RAM · 1 TB disk                                   █

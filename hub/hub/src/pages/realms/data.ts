@@ -49,6 +49,8 @@ const source = coreSource('realms', table);
 
 export interface Picker {
   rows: PickRow[] | undefined;
+  /** The same computers as the API sent them, with their address (bots.ts). */
+  raw: readonly unknown[] | undefined;
   loading: boolean;
   error: unknown;
   /** More computers than the pages read (MAX_PAGES full pages), or a later page failed: the list is not whole. */
@@ -68,14 +70,17 @@ export function useAllComputers(): Picker {
     if (last && last.length >= PAGE_SIZE && pages < MAX_PAGES) setPages(pages + 1);
   }, [last, pages]);
   const first = qs[0];
-  const rows = first?.data ? rowsOf(qs.flatMap((q) => q.data ?? [])) : undefined;
+  const raw = first?.data ? qs.flatMap((q) => q.data ?? []) : undefined;
+  const rows = raw && rowsOf(raw);
   const later = qs.slice(1);
   const full = (last?.length ?? 0) >= PAGE_SIZE;
   return {
     rows,
+    raw,
     loading: !!first?.isPending,
     error: first?.isError ? first.error : null,
-    partial: later.some((q) => q.isError) || (pages === MAX_PAGES && full),
+    // A computer whose realms cannot be read is left out of `rows`, so no realm can be called empty then.
+    partial: later.some((q) => q.isError) || (pages === MAX_PAGES && full) || !!raw?.some((c) => realmsOf(c) === null),
     // A later page in flight, or a full last page whose next one is about to be asked for.
     more: !!first?.data && (later.some((q) => q.isPending) || (full && pages < MAX_PAGES)),
     refetch: () => void source.invalidate(['computers']),
@@ -149,7 +154,7 @@ export function liveIo(m: SetRealms, mounted: () => boolean): Io {
       // The warning shown is bound to a token: core's own for this send, else the hold of this set held now (the
       // earlier send whose outcome this one reports). None: no hold of it is left, and nothing can be freed later.
       const hold = r.hold ?? (await m.holdOf({ id, realmIds }).catch(() => undefined));
-      return { outcome: 'unknown', ...(hold ? { hold } : {}) };
+      return { outcome: 'unknown', ...(hold ? { hold } : {}), ...(r.code === 'HELD_BY_OTHER' ? { other: true as const } : {}) };
     },
     // Only this page's own hold of exactly this set: one the Computers page holds stays for that page to check. Only
     // the token the item recorded is freed: without one nothing is (a hold found now may be a newer send of the same

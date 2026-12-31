@@ -4,7 +4,7 @@ import { edgeSays, type EdgeSays, type ErrorInfo, type Reach } from '@core';
 import { agentLogin, type AgentLoginSays } from '../agent';
 
 export type ReadReason = 'stopped' | 'starting' | 'attention' | 'address' | 'signedOut' | 'signInUnsure' | 'hoodyAway' | 'signIn' | 'realm' | 'chooseRealm'
-  | 'locked' | 'password' | 'access' | 'permission' | 'paused' | 'update' | 'timeout' | 'unreachable' | 'service' | 'rate' | 'unknown';
+  | 'locked' | 'rulesPending' | 'password' | 'refused' | 'access' | 'permission' | 'paused' | 'update' | 'timeout' | 'unreachable' | 'service' | 'rate' | 'unknown';
 
 /** The page's own diagnosis words for a reason it can say more precisely (Tunnels' access settings, Programs' old
  *  version): one sentence per reason, used instead of the kit's sentence for a failure with that reason; the grouping still
@@ -12,8 +12,8 @@ export type ReadReason = 'stopped' | 'starting' | 'attention' | 'address' | 'sig
  *  anatomy explain rule measures them as the page's text (one reason shows at a time: the longest sentence counts). */
 export type ReadWords = Partial<Record<ReadReason, string>>;
 
-/** Who answered the refusal: the Hoody API ('hoody', base and realm routes) or a program on the computer ('program',
- *  agent and kit routes: its 401/403 is the computer's own access rule). Null when not known. */
+/** Who answered the refusal: the Hoody API ('hoody', base and realm routes) or the computer's address ('program', agent and
+ *  kit routes: the proxy, whose code says so, or the program behind it). Null when not known. */
 export type ReadSource = 'hoody' | 'program' | null;
 
 export interface ComputerReadFailure {
@@ -48,7 +48,7 @@ const ACCESS_CODES: readonly string[] = ['FORBIDDEN', 'forbidden', 'PERMISSION_D
 /** The reason behind each answer of the proxy (core edgeCodes.ts). A paused computer is not "stopped" ('paused' here is the
  *  Hoody service's own pause): its state stands in Computers. */
 const EDGE: Readonly<Record<EdgeSays, ReadReason>> = {
-  stopped: 'stopped', paused: 'attention', starting: 'starting', settingUp: 'starting', rulesPending: 'service',
+  stopped: 'stopped', paused: 'attention', starting: 'starting', settingUp: 'starting', rulesPending: 'rulesPending',
   noAnswer: 'unreachable', slow: 'timeout', password: 'password', locked: 'locked',
 };
 
@@ -56,8 +56,9 @@ const LOGIN: Readonly<Record<AgentLoginSays, ReadReason>> = { signedOut: 'signed
 
 /** Use only checked error facts. reachOf must see the original rejection, before its facts are copied. `source` says
  *  who refused: a 401 is "sign in again" only from the Hoody API (core handles the Hoody session's own 401 before a
- *  page sees it, so any other 401 is the computer's access rule asking for a password); a 403 from a program on the
- *  computer is its access settings keeping the Hub out. */
+ *  page sees it, so any other 401 is the computer's access rule asking for a password). Access rules that keep the Hub out
+ *  ('locked') are known by the proxy's own code and by nothing else: a 403 without it is the program's own refusal
+ *  ('refused'), which no access rule can change. */
 export function readReason(info: Facts, reach: Reach, source: ReadSource = null): ReadReason {
   const { code, status, outcome, perm } = info;
   if (outcome !== 'failed' && outcome !== 'not_sent') return 'unknown';
@@ -76,7 +77,7 @@ export function readReason(info: Facts, reach: Reach, source: ReadSource = null)
   if (code === 'needs_update' || status === 426) return 'update';
   if (code === 'REALM_SCOPE_FORBIDDEN' || code === 'realm_not_allowed' || code === 'realm_blocked') return 'realm';
   if (status === 401) return source === 'hoody' ? 'signIn' : 'password';
-  if (status === 403 || (code !== null && ACCESS_CODES.includes(code))) return source === 'program' ? 'locked' : 'access';
+  if (status === 403 || (code !== null && ACCESS_CODES.includes(code))) return source === 'program' ? 'refused' : 'access';
   if (status === 429 || code === 'RATE_LIMITED' || code === 'rate_limited' || code === 'TOO_MANY_REQUESTS') return 'rate';
   if (status === 408 || status === 504 || code === 'GATEWAY_TIMEOUT' || code === 'REQUEST_TIMEOUT'
     || code === 'UPSTREAM_TIMEOUT' || code === 'COMPUTER_HOST_TIMEOUT' || (code === 'TIMEOUT' && reach === 'unreachable')) return 'timeout';

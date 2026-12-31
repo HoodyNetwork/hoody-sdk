@@ -21,7 +21,7 @@ import { isSmall, type SizeClass } from './useSizeClass';
 import strings from './ConvHeader.strings.en.json';
 import s from './ConvHeader.module.css';
 
-const TONE: Record<ConvMeta['status'], Tone> = { loading: 'neutral', idle: 'neutral', running: 'info', needs: 'accent', paused: 'warn', closed: 'neutral', unreachable: 'warn' };
+const TONE: Record<ConvMeta['status'], Tone> = { loading: 'neutral', idle: 'neutral', running: 'ok', needs: 'accent', paused: 'neutral', closed: 'neutral', unreachable: 'danger' };
 
 /** Whether the status pill says something the frame does not: an idle or loading chat draws none (its transcript says it). On a
  *  phone running and needs-you are said by the pinned working and Needs-you bars, so only the states no bar names are drawn. */
@@ -117,7 +117,7 @@ export function ConvHeader({ size, title, meta, detailsOpen, onDetails, onBack, 
                 </li>
                 {folder && <li className={s.folder} translate="no"><Icon name="files" size="sm" /><bdi dir="ltr">{folder}</bdi></li>}
                 {meta.agent && <li className={s.opt} translate="no">{meta.agentHref ? <Link href={meta.agentHref}>{text(meta.agent, 80)}</Link> : text(meta.agent, 80)}</li>}
-                {meta.model && !(model && onModel) && <li className={s.opt} translate="no">{text(metaModelName(meta.model), 80)}</li>}
+                {meta.model && !(model && onModel) && <li className={s.opt} translate="no">{text(metaModelName(meta.model, t('head.model.unnamed')), 80)}</li>}
               </ul>
             )}
             {model && onModel && (

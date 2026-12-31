@@ -10,7 +10,7 @@
  Vault                 │  ▌  Storage share fancy-marten expires tomorrow                  20 days ago [Open Computers]█
                        │     · Warning  The share "fancy-marten" expires tomorrow.                                    █
 On atlas ▾             │                                                                                              █
- Programs              │     Hoody news: bright-bison                                     20 days ago                 █
+ Programs & apps       │     Hoody news: bright-bison                                     20 days ago                 █
  Schedules             │     Notifications now explain exactly what Hoody sends and where you see it: https://        █
  Scripts               │     hoody.com/notifications.                                                                 █
  Logs                  │                                                                                              █

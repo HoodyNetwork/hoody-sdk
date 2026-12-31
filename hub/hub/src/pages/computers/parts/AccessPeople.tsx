@@ -17,7 +17,8 @@
 // The add form and the shown-once secret live in one small drawer: nothing behind it can be pressed, it cannot be
 // closed (or left by Back) while steps are still to send, and a close that would drop a started form or a secret not
 // yet taken asks first.
-import { type ActionSpec, Band, Button, Checkbox, CheckboxGroup, ChoiceCards, InlineActions, ConfirmDialog, CopyField, Drawer, ItemList, type MenuAction, SecretField, Stack, SubSection, TextField, byLocale, useDrawer, useStrings } from '@kit';
+import { useWindowRequest } from './DetailView.windows';
+import { type ActionSpec, Band, Button, Checkbox, CheckboxGroup, ChoiceCards, InlineActions, ConfirmDialog, CopyField, Drawer, FormSection, ItemList, type MenuAction, SecretField, Stack, SubSection, TextField, byLocale, useDrawer, useStrings } from '@kit';
 import { programName } from '@core';
 import { QuietNote } from './TabA';
 import { useMounted } from './AccessPeople.pure';
@@ -170,13 +171,24 @@ export function AccessPeople({ c, rules, mode, held, read, onBusy, onSecret, hel
   const off = readOnly ?? (locked ? t('acc.change.busy') : made ? t('acc.p.addOff.secret') : draft ? t('acc.p.addOff.form') : undefined);
   // A key link opens a program's address: made without the Hoody Kit, the computer has no program to give one for. A
   // person can still be added: the rule also holds for its other web addresses.
-  const offOf = (kind: EntryKind): string | undefined => (kind === 'key' && readOnly === undefined && withoutKit(c) ? tp('connect.noKit') : off);
+  const offOf = (kind: EntryKind): string | undefined => (kind === 'key' && readOnly === undefined && withoutKit(c) ? tp('connect.noKit', { name: c.name || tp('computer.thisStart') }) : off);
+  const openDraft = (kind: EntryKind) => setDraft({ kind, name: '', picked: [], all: false, logs: false });
+  const canFinish = finish.length > 0 && !locked && !made && !plan && readOnly === undefined;
+  const askFinish = () => {
+    setAskedAt(rules.version);
+    setFinishing(true);
+  };
   const addOf = (kind: EntryKind): ActionSpec => ({
     id: kind === 'person' ? 'add-person' : 'add-key',
     label: t(kind === 'person' ? 'acc.p.addPerson' : 'acc.p.addKey'),
     icon: 'plus',
-    onPress: () => setDraft({ kind, name: '', picked: [], all: false, logs: false }),
+    onPress: () => openDraft(kind),
     ...(offOf(kind) ? { disabledReason: offOf(kind) } : {}),
+  });
+  useWindowRequest('access-', false, (request) => {
+    if (removing || finishing || asking || draft) return;
+    if ((request === 'person' || request === 'key') && !offOf(request)) openDraft(request);
+    if (request === 'finish' && canFinish) askFinish();
   });
   const rowActions = (e: Entry): MenuAction[] => [{
     id: 'remove',
@@ -209,7 +221,7 @@ export function AccessPeople({ c, rules, mode, held, read, onBusy, onSecret, hel
         tone="warn"
         size="table"
         /* noDetails: what a fresh read of the rules shows, not a rejection */
-        actions={finish.length && !locked && !made && readOnly === undefined ? <Button size="sm" onPress={() => { setAskedAt(rules.version); setFinishing(true); }}>{t('acc.p.finish')}</Button> : undefined}
+        actions={canFinish ? <Button size="sm" onPress={askFinish}>{t('acc.p.finish')}</Button> : undefined}
       >
         {empty.length ? t('acc.p.unfinishedNothing', { names: empty.map((e) => maskUrl(e.name)).join(', ') }) : mode.myIp ? t(mode.listLeft ? 'acc.p.unfinishedIps' : 'acc.p.unfinishedMyIp') : t('acc.p.unfinishedOpen')}
       </Band>
@@ -254,7 +266,7 @@ export function AccessPeople({ c, rules, mode, held, read, onBusy, onSecret, hel
       {/* One drawer for the add: the form, then the secret shown once. The kit's drawer keeps what is behind it out of
           reach, waits while steps are still to send (Esc, the close button, Back) and asks before a close would drop
           a started form or a secret not yet taken. */}
-      <Drawer
+      <Drawer sign="key"
         overlayId="computers-access-people-add"
         resizeKey="computers-access-people-add"
         size="sm"
@@ -291,7 +303,7 @@ export function AccessPeople({ c, rules, mode, held, read, onBusy, onSecret, hel
           <DraftForm draft={draft} nameError={draftCheck.nameError} onChange={setDraft} t={t} />
         ) : null}
       </Drawer>
-      <ConfirmDialog overlayId="computers-access-people-confirm-dialog"
+      <ConfirmDialog sign="key" overlayId="computers-access-people-confirm-dialog"
         isOpen={asking !== null && !shut}
         onOpenChange={(o) => !o && setAsking(null)}
         title={asking?.kind === 'key'
@@ -308,7 +320,7 @@ export function AccessPeople({ c, rules, mode, held, read, onBusy, onSecret, hel
         confirmLabel={t('acc.p.confirmGo')}
         onConfirm={() => { if (asking) add(asking); }}
       />
-      <ConfirmDialog overlayId="computers-access-people-remove"
+      <ConfirmDialog sign="key" overlayId="computers-access-people-remove"
         isOpen={removing !== null}
         onOpenChange={(o) => !o && setRemoving(null)}
         tone="danger"
@@ -331,7 +343,7 @@ export function AccessPeople({ c, rules, mode, held, read, onBusy, onSecret, hel
         busy={busy}
         onConfirm={() => { const e = removing; if (e && !shut && askedAt === rules.version) { setPlan(null); void go(removeSteps(e.group)).finally(() => setRemoving(null)); } }}
       />
-      <ConfirmDialog overlayId="computers-access-people-finish"
+      <ConfirmDialog sign="key" overlayId="computers-access-people-finish"
         isOpen={finishing}
         onOpenChange={(o) => !o && setFinishing(false)}
         title={t('acc.p.finishTitle', { computer: c.name })}
@@ -400,28 +412,30 @@ function DraftForm({ draft, nameError, onChange, t }: { draft: Draft; nameError:
         errorMessage={nameError}
         reserveError
       />
-      <ChoiceCards<'all' | 'some'>
-        label={t('acc.p.programs')}
-        value={draft.all ? 'all' : 'some'}
-        onChange={(v) => onChange({ ...draft, all: v === 'all' })}
-        options={[
-          { value: 'all', name: t('acc.p.all'), line: t('acc.p.allHelp') },
-          {
-            value: 'some',
-            name: t('acc.p.some'),
-            line: t('acc.p.someHelp'),
-            detail: (
-              <CheckboxGroup label={t('acc.p.some')} value={draft.picked} onChange={pickPrograms}>
-                {ACCESS_PROGRAMS.map((p) => (
-                  // A rule cannot narrow Scripts to running them: whoever reaches the program may also write them.
-                  <Checkbox key={p} value={p} label={t(`acc.p.prog.${p}`)} {...(p === 'scripts' ? { description: t('acc.p.scriptsHelp') } : {})} />
-                ))}
-              </CheckboxGroup>
-            ),
-          },
-        ]}
-      />
-      <Checkbox label={t('acc.p.logs')} isSelected={draft.logs} onChange={(logs) => onChange({ ...draft, logs })} />
+      <FormSection label={t('acc.p.programs')}>
+        <ChoiceCards<'all' | 'some'>
+          label={t('acc.p.programs')}
+          value={draft.all ? 'all' : 'some'}
+          onChange={(v) => onChange({ ...draft, all: v === 'all' })}
+          options={[
+            { value: 'all', name: t('acc.p.all'), line: t('acc.p.allHelp') },
+            {
+              value: 'some',
+              name: t('acc.p.some'),
+              line: t('acc.p.someHelp'),
+              detail: (
+                <CheckboxGroup label={t('acc.p.which')}value={draft.picked} onChange={pickPrograms}>
+                  {ACCESS_PROGRAMS.map((p) => (
+                    // A rule cannot narrow Scripts to running them: whoever reaches the program may also write them.
+                    <Checkbox key={p} value={p} label={t(`acc.p.prog.${p}`)} {...(p === 'scripts' ? { description: t('acc.p.scriptsHelp') } : {})} />
+                  ))}
+                </CheckboxGroup>
+              ),
+            },
+          ]}
+        />
+        <Checkbox label={t('acc.p.logs')} isSelected={draft.logs} onChange={(logs) => onChange({ ...draft, logs })} />
+      </FormSection>
     </Stack>
   );
 }

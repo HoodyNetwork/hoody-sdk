@@ -21,7 +21,8 @@
 //     unreachable (TIMEOUT/NETWORK: no answer), aborted, preflight_refused (a preflighted call that got no
 //     answer from an origin a simple GET proved this page may call).
 //   - Answers are read up to their byte bound (error bodies up to 64 KiB); redirects are never followed;
-//     every call is no-store and bounded by its timeout. Nothing here retries, except the one pinned-realm
+//     every read is no-store (a change is not: cacheOf) and every call is bounded by its timeout.
+//     Nothing here retries, except the one pinned-realm
 //     Bot listing fallback (GET /bots?realm=all answered 400 realm_scope_unsupported → the plain listing) and a call the
 //     computer's address refused before any program saw it (fetchProgram: once more with the login).
 //   - A kit HEAD answers its validators only: {etag, lastModified, contentLength}, frozen,
@@ -51,6 +52,7 @@ import { alive, onBump, tokenRealm, tokenSession, type Ctx, type Target } from '
 import { agentAnswerMark, agentErrorCode, noteAgentAnswer } from './agent-backoff';
 import { COMPUTER_LOGIN, fetchProgram, fromDisk, loginAtOf, loginRefused } from './computer-login';
 import { noteComputerAnswer } from './computer-word';
+import { noteShutAnswer, noteShutSilence } from './shut-note';
 import { edgeCodeOf } from './edgeCodes';
 import { agentBaseFor, buildPortUrl } from './hosts';
 import { routingAllows } from './routing';
@@ -59,7 +61,7 @@ import { liveEarlyRefusal } from './live-gate';
 import { isFramed } from './session';
 import { checkTickets, spendTickets, type SpentTickets } from './ticket';
 import { traceIdOf } from './trace-id';
-import type { CallMeta } from './transport';
+import { transport, type CallMeta } from './transport';
 import { isPlainRecord } from './shape';
 import { isRealmOrGlobal } from './realm-id';
 
@@ -108,7 +110,8 @@ export interface KitPlan {
   readonly method: string;
   readonly headers: Readonly<Record<string, string>>;
   readonly credentials: RequestCredentials;
-  readonly body: string | undefined;
+  /** Bytes only on an agent rawBody route (kit-io.ts uploadAgent). */
+  readonly body: string | Blob | ArrayBuffer | ArrayBufferView<ArrayBuffer> | undefined;
   readonly secret: boolean;
   readonly timeoutMs: number;
   readonly maxBytes: number;
@@ -144,6 +147,8 @@ export interface AdmitOptions {
   sid?: string | null;
   /** The caller's `bind` (CallInput.bind), put on this call's meta. */
   bind?: object;
+  /** rawBody routes only, and required there: the file's bytes, already measured (kit-io.ts uploadAgent). */
+  raw?: Blob | ArrayBuffer | ArrayBufferView<ArrayBuffer>;
 }
 
 /** A path a server or proxy could normalise into another route. */
@@ -258,6 +263,8 @@ export function admit(route: Route, built: Built, opts: AdmitOptions): KitPlan |
   const o: AdmitOptions = opts.index === undefined && typeof route.index === 'number' ? { ...opts, index: route.index } : opts;
   const agent = route.scope === 'agent';
   if (!agent && route.scope !== 'kit') return { refused: 'SCOPE_UNSUPPORTED' };
+  // A file's bytes go only through a route declared for them, and such a route never goes without.
+  if ((route.rawBody === true) !== (o.raw !== undefined)) return { refused: 'ROUTE_NOT_ALLOWED' };
   if (!pathOk(built.url, route.deep !== null)) return { refused: 'PATH_INVALID' };
   if (agent && Object.hasOwn(built.query, 'realm')) return { refused: 'AGENT_REALM_IN_PATH' };
   if (!agent && !indexFits(route.index, o.index)) return { refused: 'ROUTE_NOT_ALLOWED' };
@@ -293,7 +300,8 @@ export function admit(route: Route, built: Built, opts: AdmitOptions): KitPlan |
     }
   } else if (o.ifMatch !== undefined) return { refused: 'HEADER_NOT_ALLOWED' };
   if ((m !== 'GET' || route.framed === false || route.change === true) && isFramed()) return { refused: 'FRAMED_ACTION_REFUSED' };
-  const cap = route.run ? Math.min(route.maxBytes || MIB, RUN_ANSWER) : route.file ? Math.min(route.maxBytes || ERR_BYTES, ERR_BYTES) : route.maxBytes || MIB;
+  // A rawBody route's maxBytes bounds its body (uploadAgent measured it); its answer is one small JSON.
+  const cap = route.rawBody ? ERR_BYTES : route.run ? Math.min(route.maxBytes || MIB, RUN_ANSWER) : route.file ? Math.min(route.maxBytes || ERR_BYTES, ERR_BYTES) : route.maxBytes || MIB;
   if (o.maxBytes !== undefined && (!Number.isInteger(o.maxBytes) || o.maxBytes <= 0 || o.maxBytes > cap)) return { refused: 'MAXBYTES_INVALID' };
   // The destination is read ONCE: the URL and the ticket bind come from this snapshot (a getter cannot give them two answers).
   const tg = snapshotTarget(o.target);
@@ -317,6 +325,7 @@ export function admit(route: Route, built: Built, opts: AdmitOptions): KitPlan |
   if (agent && o.realm && route.realm !== 'none') url += (hasQuery ? '&' : '?') + 'realm=' + encodeURIComponent(o.realm);
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (json !== undefined) headers['Content-Type'] = asText ? 'text/plain; charset=utf-8' : 'application/json';
+  if (o.raw !== undefined) headers['Content-Type'] = 'application/octet-stream';
   if (route.idem && o.idem) headers[route.idem] = o.idem;
   Object.assign(headers, extra);
   // A file route's checked headers travel on the plan (the transfer worker sends it); nothing in them is private.
@@ -327,10 +336,10 @@ export function admit(route: Route, built: Built, opts: AdmitOptions): KitPlan |
   const fallback = agent && m === 'GET' && built.path === '/bots' && o.realm === 'all' && !secret ? url.replace(/[?&]realm=all$/, '') : '';
   const added = !route.file && Object.keys(hdr).length > 0;
   const plan: KitPlan = Object.freeze({
-    url, method: m, headers: Object.freeze(headers), credentials: agent && fromDisk() ? 'include' : 'omit', body: json, secret,
+    url, method: m, headers: Object.freeze(headers), credentials: agent && fromDisk() ? 'include' : 'omit', body: o.raw ?? json, secret,
     timeoutMs: route.timeoutMs || TIMEOUT, maxBytes: o.maxBytes || cap,
     proves: m === 'GET' && !route.idem && !added && !withExtra, preflight: json !== undefined || !!route.idem || added || withExtra || (m !== 'GET' && m !== 'POST'), fallback,
-    meta: Object.freeze({ route, method: m, path: built.path, query: built.query, body: built.body, target: tg || null, ...(o.bind !== undefined ? { bind: o.bind } : {}) }),
+    meta: Object.freeze({ route, method: m, path: built.path, query: built.query, body: o.raw ?? built.body, target: tg || null, ...(agent && o.realm && route.realm !== 'none' ? { realm: o.realm } : {}), ...(o.bind !== undefined ? { bind: o.bind } : {}) }),
     spent: tk.set,
   });
   if (added) privateHeaders.set(plan, Object.freeze(hdr));
@@ -484,6 +493,12 @@ const answered_ = new WeakSet<object>();
 const brand = (e: KitRejection): KitRejection => { answered_.add(e); return e; };
 const isAnswered = (e: unknown): boolean => typeof e === 'object' && e !== null && answered_.has(e);
 
+/** A browser keeps a preflight's answer (Access-Control-Max-Age) only for requests in the default cache mode: any other mode asks
+ *  again before every change, a whole round trip. A browser never answers a change from its cache, so the default mode is safe there;
+ *  a read (GET, HEAD) could be answered from it and stays no-store. By the method alone: a computer's login header is added after the
+ *  plan and makes any change a preflighted one. */
+const cacheOf = (plan: KitPlan): RequestCache => (plan.method === 'GET' || plan.method === 'HEAD' ? 'no-store' : 'default');
+
 function exchange(url: string, plan: KitPlan, how: SendHow): Promise<unknown> {
   let why = '';
   const ac = new AbortController();
@@ -501,7 +516,10 @@ function exchange(url: string, plan: KitPlan, how: SendHow): Promise<unknown> {
   // The answer's trace id, once one arrived: a body that then fails to read still names it (error details).
   let tid: string | null = null;
   const failed = () => {
-    const ex = answered ? (tid ? { traceId: tid, answered: true as const } : { answered: true as const }) : undefined;
+    // A Hub opened from disk reads no refusal of a computer: which one gave no answer is all it can know (shut-note.ts).
+    const silent = !answered && !why && plan.meta.target && fromDisk() ? plan.meta.target : null;
+    if (silent) noteShutSilence(silent, plan.url);
+    const ex = answered ? (tid ? { traceId: tid, answered: true as const } : { answered: true as const }) : silent ? { computer: silent.container.id } : undefined;
     return why === 'timeout' ? rejection('unreachable', 0, 'TIMEOUT', ex) : why ? rejection('aborted', 0, undefined, ex)
       : !answered && plan.preflight && proven[origin] ? rejection('preflight_refused', 0) : rejection('unreachable', 0, 'NETWORK', ex);
   };
@@ -514,12 +532,14 @@ function exchange(url: string, plan: KitPlan, how: SendHow): Promise<unknown> {
   // Once the send hook ran (`entered`) the request may have gone out, so the outcome is the unknown one, whatever threw
   // afterwards; before it, nothing was sent.
   let entered = false;
+  const readOnly = transport().readOnly;
+  if (readOnly !== undefined && plan.method !== 'GET' && plan.method !== 'HEAD') return Promise.reject(notSentRejection(readOnly));
   try {
     timer = setTimeout(() => abort('timeout'), plan.timeoutMs);
     inflight.add(entry);
     if (how.signal) { listening = true; how.signal.addEventListener('abort', onCaller); }
     const init: RequestInit = {
-      method: plan.method, headers: { ...plan.headers, ...(privateHeaders.get(plan) || {}) }, body: plan.body, signal: ac.signal, cache: 'no-store', redirect: 'manual',
+      method: plan.method, headers: { ...plan.headers, ...(privateHeaders.get(plan) || {}) }, body: plan.body, signal: ac.signal, cache: cacheOf(plan), redirect: 'manual',
       credentials: plan.credentials, ...(how.keepalive === true ? { keepalive: true } : {}),
     };
     // The last step before the request goes out: the call's tickets are spent (ticket.ts), now that everything above exists.
@@ -537,6 +557,7 @@ function exchange(url: string, plan: KitPlan, how: SendHow): Promise<unknown> {
       try { noteAgentAnswer(heard.t, s, s === 401 ? code() : null, heard.mark); } catch { /* the back-off's own */ }
     };
     entered = true;
+    const sentAt = globalThis.performance.now();
     if (typeof how.onSend === 'function') how.onSend();
     return fetchProgram(url, init, plan.meta, { again: true }).then(async (res) => {
     const s = res.status, ok = s >= 200 && s < 300, whole = ok || how.raw === 'any';
@@ -547,7 +568,7 @@ function exchange(url: string, plan: KitPlan, how: SendHow): Promise<unknown> {
     const answeredRejection = (kind: string, code?: string | null, extra?: Partial<KitRejection>): KitRejection =>
       brand(rejection(kind, s, code, { ...extra, ...(tid ? { traceId: tid } : {}), ...(computer ? { computer } : {}) }));
     if (res.type === 'opaqueredirect' || (s >= 300 && s < 400)) { abort('redirect'); throw answeredRejection('redirected'); }
-    if (ok) { hear(s, () => null); noteComputerAnswer(plan.meta.target, s, null); }
+    if (ok) { hear(s, () => null); noteComputerAnswer(plan.meta.target, s, null); noteShutAnswer(plan.meta.target, plan.url, s, null); }
     if (plan.proves) proven[origin] = true;
     if (ok && plan.method === 'HEAD' && !how.raw && !plan.meta.route.run) {
       res.body?.cancel().then(null, () => { /* nothing to read */ });
@@ -567,6 +588,7 @@ function exchange(url: string, plan: KitPlan, how: SendHow): Promise<unknown> {
       // The address's own refusal for a missing login (edgeCodeOf names it AUTH_REQUIRED): core's code says that the Hub can sign in.
       if (loginRefused(res)) { x.code = COMPUTER_LOGIN; x.loginAt = loginAtOf(plan.url, plan.meta.target); }
       noteComputerAnswer(plan.meta.target, s, x.code);
+      noteShutAnswer(plan.meta.target, plan.url, s, x.code, sentAt);
       const refused = !promoted && x.code !== null && !!r.refuses?.includes(x.code);
       throw answeredRejection(kindOf(s, x.code), x.code, refused ? { ...x, notApplied: true } : x);
     }

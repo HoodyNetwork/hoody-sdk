@@ -1,11 +1,17 @@
-// One TODO beside the list, read only: what an agent asks, the details, the proposed runs and the activity
+// One opened TODO: what an agent asks, the details, the proposed runs and the activity
 // thread, oldest first. Its own read (GET /todos/{id}) is re-read with the list when the store cursor moves.
-// Run, approve, deny and cancel run are Actions.tsx: Run or Cancel run in the header beside the TODO's state, the
-// waiting runs once under it, so "Proposed runs" lists only the others; the Hub claims no TODO.
-import { Button, DetailBody, DetailHeader, ErrorState, Section, Skeleton, Stack, StatusPill, Tag, When, formatDateTime, useStrings } from '@kit';
+// What a person can do is Actions.tsx: the one that fits its state in the header beside that state, the rest in the menu; the answer to
+// what it asks is the box of its card (Reply.tsx), first. The waiting runs stand once under it, so "Proposed runs" lists only the others; the Hub claims no TODO.
+import { hostEnv } from '@core';
+import { Button, ErrorState, Row, Skeleton, Stack, StatusPill, Tag, When, formatDateTime, useMedia, useStrings } from '@kit';
+import { Cols, OpenedBody as DetailBody, OpenedHead as DetailHeader, Part as Section } from '../../place/Place';
+import { useEffect } from 'react';
+import { useView } from '../kept';
 import { TodoActions, useTodoActions } from './Actions';
 import { useTodo } from './data';
-import type { Proposal, ThreadEntry, TodoRow } from './logic';
+import { asksWords, type Proposal, type ThreadEntry, type TodoRow } from './logic';
+import { Reply } from './Reply';
+import { useStepWords } from './stepWords';
 import strings from './List.strings.en.json';
 import actionStrings from './Actions.strings.en.json';
 import s from './List.module.css';
@@ -24,55 +30,68 @@ const P_TONE = { pending: 'warn', approved: 'ok', denied: 'neutral', expired: 'n
 const when = (iso: string) => (Number.isFinite(Date.parse(iso)) ? <When at={iso} /> : null);
 
 /** A TODO's state as one pill, in the list's state column and its detail header, in words a person can act on: an answer an
- *  agent waits for, the runs that need an OK, an agent working on it, put off for later, else its state. */
+ *  agent waits for, finished work to check, the runs that need an OK, an agent working on it, put off for later, else its state. */
 export function TodoStatePill({ tab, needsHuman, pending, state }: { tab: TodoRow['tab']; needsHuman: boolean; pending: number; state: string }) {
   const t = useStrings(strings);
-  if (tab === 'waiting') return <StatusPill tone="warn">{needsHuman ? t('waiting.answer') : t('waiting.proposals', { count: pending })}</StatusPill>;
+  if (tab === 'waiting') return <StatusPill tone="accent" dot>{needsHuman ? t('waiting.answer') : state === 'review' ? t('st.review') : t('waiting.proposals', { count: pending })}</StatusPill>;
   if (tab === 'running') return <StatusPill tone="ok" dot>{t('st.in_progress')}</StatusPill>;
-  // Put off, yet stuck or done and waiting for a check: that is said first (the tab and the line "Snoozed until" say the rest).
-  if (tab === 'snoozed' && state !== 'blocked' && state !== 'review') return <StatusPill>{t('tab.snoozed')}</StatusPill>;
+  // Put off, yet stuck: that is said first (the tab and the line "Snoozed until" say the rest).
+  if (tab === 'snoozed' && state !== 'blocked') return <StatusPill>{t('tab.snoozed')}</StatusPill>;
   const known = (STATES as readonly string[]).includes(state) ? (state as (typeof STATES)[number]) : 'other';
   return <StatusPill tone={known === 'blocked' ? 'warn' : 'neutral'}>{t(`st.${known}`)}</StatusPill>;
 }
 
-export function TodoThread({ row }: { row: TodoRow }) {
+/** `onGone`: it was deleted here. */
+export function TodoThread({ row, onGone }: { row: TodoRow; onGone?: () => void }) {
   const t = useStrings(strings);
   const tt = useStrings(actionStrings);
   const q = useTodo(row.id);
   const th = q.data;
   const acts = useTodoActions(row);
+  const v = useView(acts.ctl.store);
+  const gone = v.phase === 'done' && v.action === 'remove';
+  // Left once, when it is gone; the caller's function may be a new one at every drawing.
+  useEffect(() => { if (gone) onGone?.(); }, [gone]); // eslint-disable-line react-hooks/exhaustive-deps
+  const asks = asksWords(row) && !row.running && !acts.ctl.closed;
   const others = th ? th.proposals.filter((p) => !acts.waiting.has(p.id)) : [];
+  // On a phone the head would hide it behind "...": there it stands on the page, with its words.
+  const phone = useMedia('(width < 768px)') && hostEnv().browserPage === true;
+  const act = acts.head?.action === 'cancelRun' ? (
+    <Button variant="secondary" tone="danger" chip={false} isDisabled={acts.head.busy} onPress={acts.head.open}>
+      {tt(acts.head.label)}
+    </Button>
+  ) : acts.head ? (
+    <Button variant="secondary" isDisabled={acts.head.busy} onPress={acts.head.open}>
+      {tt(acts.head.label)}
+    </Button>
+  ) : null;
   return (
     <>
       <DetailHeader
         title={row.title}
-        status={<TodoStatePill tab={row.tab} needsHuman={row.needsHuman} pending={row.pendingProposals} state={row.state} />}
-        meta={<Tag>{t('num', { n: row.num })}</Tag>}
-        actions={
-          acts.head?.action === 'cancelRun' ? (
-            <Button variant="secondary" tone="danger" chip={false} isDisabled={acts.head.busy} onPress={acts.head.open}>
-              {tt('a.cancelRun')}
-            </Button>
-          ) : acts.head ? (
-            <Button variant="secondary" isDisabled={acts.head.busy} onPress={acts.head.open}>
-              {tt('a.run')}
-            </Button>
-          ) : null
-        }
+        status={<><Tag>{t('num', { n: row.num })}</Tag><TodoStatePill tab={row.tab} needsHuman={asksWords(row)} pending={row.pendingProposals} state={row.state} /></>}
+        actions={phone ? undefined : act}
+        menu={acts.menu}
+        menuLabel={tt('more.label')}
       />
       <DetailBody>
-        <Stack gap={4}>
-          <TodoActions ctl={acts.ctl} />
-          {row.question && (
+        <Cols
+          even
+          main={(
+            <>
+          {(row.question || asks) && (
             <Section title={t('t.question')}>
-              <p className={s.prose}>
-                <bdi>{row.question}</bdi>
-              </p>
+              <Stack gap={3}>
+                {row.question && <p className={s.prose}><bdi>{row.question}</bdi></p>}
+                {asks && <Reply row={row} lead />}
+              </Stack>
             </Section>
           )}
+          <TodoActions ctl={acts.ctl} lead={!asks} />
+          {phone && act && <Row>{act}</Row>}
           {row.wakeAt !== null && <p className={s.note}>{t('t.snoozed', { when: formatDateTime(row.wakeAt) })}</p>}
           {q.isPending ? (
-            <Skeleton rows={4} variant="text" />
+            <Section title={t('t.body')}><Skeleton rows={4} variant="text" /></Section>
           ) : q.error ? (
             <ErrorState size="sm" title={t('t.error')} error={q.error} onRetry={() => void q.refetch()} />
           ) : !th ? null : (
@@ -93,8 +112,13 @@ export function TodoThread({ row }: { row: TodoRow }) {
                   </ul>
                 </Section>
               )}
-              <Section title={t('t.thread')}>
-                {th.entries.length === 0 ? (
+            </>
+          )}
+            </>
+          )}
+          side={(
+              <Section title={t('t.thread')} sign="clock">
+                {!th ? <Skeleton rows={4} variant="text" /> : th.entries.length === 0 ? (
                   <p className={s.note}>{t('t.empty')}</p>
                 ) : (
                   <ol className={s.entries}>
@@ -104,9 +128,8 @@ export function TodoThread({ row }: { row: TodoRow }) {
                   </ol>
                 )}
               </Section>
-            </>
           )}
-        </Stack>
+        />
       </DetailBody>
     </>
   );
@@ -114,17 +137,18 @@ export function TodoThread({ row }: { row: TodoRow }) {
 
 function ProposalLine({ p }: { p: Proposal }) {
   const t = useStrings(strings);
+  const words = useStepWords();
   return (
     <li className={s.entry}>
       <div className={s.entryHead}>
-        <span>{p.agent ? t('t.proposal', { agent: p.agent }) : t('t.proposalAny')}</span>
+        <span>{p.step ? words.title(p.step) : p.agent ? t('t.proposal', { agent: p.agent }) : t('t.proposalAny')}</span>
         <StatusPill tone={P_TONE[p.status]}>{t(`p.${p.status}`)}</StatusPill>
       </div>
-      {p.prompt && (
-        <p className={s.prose}>
-          <bdi>{p.prompt}</bdi>
+      {[p.step?.ended ? words.ended(p.step.ended) : '', p.prompt ? <bdi>{p.prompt}</bdi> : ''].map((said, i) => said && (
+        <p key={i} className={s.prose}>
+          {said}
         </p>
-      )}
+      ))}
     </li>
   );
 }

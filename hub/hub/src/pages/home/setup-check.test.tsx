@@ -16,11 +16,14 @@
 // | 7 | Framed: no Start, the framed line; nothing is sent | 'a framed page …' |
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { answerLines } from '@kit/layouts/faq.testing';
 import { claimNoPhoneRoute, claimPollRoute, claimStartRoute, freeTierRoute, resetClaimCheck, reply, setupFixtures, type FixtureRequest, type FixtureRule } from '@core';
-import { openQuestions } from '@kit/layouts/faq.testkit';
 import page from './page';
+import startWords from './parts/start.strings.en.json';
 import strings from './strings.en.json';
 import './testWaits';
+
+vi.mock('./door', () => ({ withoutServer: () => false })); // the setup itself, behind the closed door (door.ts)
 
 const gate = vi.hoisted(() => ({ framed: false }));
 vi.mock('@core', async (orig) => {
@@ -79,12 +82,11 @@ describe('home: the free-server check', () => {
     }
     expect(within(panel).queryByRole('button', { name: strings['setup.check.noPhone'] }) !== null).toBe(kind === 'checkPhone');
     expect(accents()).toBeLessThanOrEqual(1);
-    // Every check state draws arrival scene artwork (muted still art when refused).
-    const art = panel.querySelector('[data-art]');
-    expect(art).not.toBeNull();
-    if (kind === 'checkRefused') expect(art?.getAttribute('data-art')).toBe('muted');
+    // The first steps stand above with their pictures; where they do not, the panel has a picture or the numbered steps; refused marks its step as stopped.
+    expect(screen.queryByRole('list', { name: startWords.title }) ?? panel.querySelector('[data-art]')).not.toBeNull();
+    if (kind === 'checkRefused') expect(panel.querySelector('[data-step]')).toBeNull();
     // The page's one card: all of it shows, nothing scrolls inside it.
-    expect(panel.closest('section')!.querySelector(':scope > div:last-child')?.className).toMatch(/widgetTall/);
+    expect(panel.closest('section')!.querySelector(':scope > div:last-child')?.className).toMatch(/widgetTall|areaBody/);
     // Reading the state sends nothing.
     expect(sent).toEqual({ start: 0, poll: 0, noPhone: 0 });
   });
@@ -236,23 +238,24 @@ describe('home: the free-server check', () => {
     expect(within(panel).getByText(strings['setup.check.whyPhone.short'])).toBeInTheDocument();
     // The panel shows all of itself, the open answer too: nothing scrolls inside it.
     expect(panel.querySelector(':scope > div:last-child')?.className).toMatch(/widgetTall/);
-    // The whole answer is the page's one question, "Why a phone?", linked inline from the short one; both paragraphs.
-    expect(within(panel).getByRole('link', { name: strings['setup.check.learnMore'] })).toBeInTheDocument();
-    openQuestions();
-    const [first, second] = strings['faq.whyPhone.a'].split('\n\n');
-    const q = screen.getAllByRole('button', { name: strings['faq.whyPhone.q'] }).find((b) => !panel.contains(b))!;
-    if (q.getAttribute('aria-expanded') !== 'true') await userEvent.click(q);
-    expect(await screen.findByText(first!)).toBeInTheDocument();
-    expect(screen.getByText(second!)).toBeInTheDocument();
+    // The whole answer is the page's question "Why a phone?", opened from the short one; both paragraphs.
+    const [first, second] = answerLines(strings['faq.whyPhone.a']);
+    const drawn = (line: string) => (_: string, el: Element | null) => el?.tagName === 'P' && el.textContent === line;
+    expect(screen.queryByText(drawn(first!))).toBeNull();
+    await userEvent.click(within(panel).getByRole('link', { name: strings['setup.check.learnMore'] }));
+    expect(await screen.findByText(drawn(first!))).toBeInTheDocument();
+    expect(screen.getByText(drawn(second!))).toBeInTheDocument();
     expect(sent).toEqual({ start: 0, poll: 0, noPhone: 0 });
   });
 
-  it('the page\'s question shows only on the phone step', async () => {
+  it('the page has its questions without the phone step too, behind the "?"', async () => {
     await renderPage(page, { state: 'checkRequired', realm: 'all', rules: counting() });
     await screen.findByText(strings['setup.checkRequired.title']);
     expect(screen.queryByText(strings['faq.whyPhone.q'])).toBeNull();
-    // Not only closed: the page has no questions here.
-    expect(document.querySelector('[data-faq-title]')).toBeNull();
+    const all = document.querySelectorAll<HTMLElement>('[data-faq-folded]');
+    expect(all).toHaveLength(1);
+    expect(all[0]!.dataset.faqFolded!.split(' ')).toEqual(expect.arrayContaining(['first', 'cost', 'whyPhone']));
+    expect(sent).toEqual({ start: 0, poll: 0, noPhone: 0 });
   });
 
   it.each(['checkRequired', 'checkWaiting', 'checkPassed', 'checkReview', 'checkRefused'] as const)('%s has no phone explanation', async (state) => {
@@ -271,7 +274,7 @@ describe('home: the free-server check', () => {
     expect(sent.start).toBe(0);
   });
 
-  it('refused: the message written for the person as plain text, Open Support, muted picture', async () => {
+  it('refused: the message written for the person as plain text, Open Support, no steps', async () => {
     await renderPage(page, { state: 'checkRefusedMessage', realm: 'all', rules: counting() });
     expect(await screen.findByText(strings['setup.checkRefused.body'])).toBeInTheDocument();
     const msg = screen.getByText('Only one free server per person. Your other account already has one.');
@@ -279,8 +282,11 @@ describe('home: the free-server check', () => {
     const support = link(strings['setup.review.openSupport']);
     expect(support).not.toBeNull();
     expect(support!.getAttribute('href')).toContain('/support');
+    // The reason is read before the button that follows from it.
+    expect(msg.compareDocumentPosition(support!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const card = panelOf('checkRefused')!.closest('section') as HTMLElement;
-    expect(card.querySelector('[data-art]')?.getAttribute('data-art')).toBe('muted');
+    // No list of steps: after a refusal there is no way ahead that they could show.
+    expect(card.querySelector('[data-step]')).toBeNull();
     expect(card.querySelector('[class*="artWait"], [data-world-art]')).toBeNull();
   });
 
@@ -288,8 +294,8 @@ describe('home: the free-server check', () => {
     await renderPage(page, { state: kind, realm: 'all', rules: counting() });
     await screen.findByText(strings[`setup.${kind}.title`]);
     const panel = panelOf(kind)!;
-    // Pause of the moving line over the paid servers aside: it stops the motion and nothing else.
-    expect(within(panel).queryAllByRole('button').filter((b) => !b.closest('[data-included]'))).toHaveLength(0);
+    // The paid servers' own cards aside, and Pause of the moving line under them: it stops the motion and nothing else.
+    expect(within(panel).queryAllByRole('button').filter((b) => !b.closest('[data-included], [data-offers]'))).toHaveLength(0);
     // The paid servers aside: their prices and sizes are figures, never a time or a place in line.
     const said = panel.cloneNode(true) as HTMLElement;
     said.querySelector('[data-offers]')?.remove();

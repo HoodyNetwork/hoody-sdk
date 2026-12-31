@@ -85,6 +85,7 @@ export function RestartDialog({ target, onClose, onChanged }: RestartDialogProps
   if (!target) return <Dialog overlayId="board-restart-terminal-idle" isOpen={false} onOpenChange={() => undefined} title="" />;
   const n = target.session;
   const name = target.name;
+  const computer = target.computer.name?.trim() || t('tile.unknownComputer');
   const who: ShellAt = { computer: target.computer.id, session: n };
   const rows = read && read.k === readKey ? read.rows : undefined;
   const now = rows ? rows.find((r) => r.n === n) ?? null : undefined;
@@ -161,11 +162,11 @@ export function RestartDialog({ target, onClose, onChanged }: RestartDialogProps
     note && note.k === key && note.on === rec ? note.o : unknown ? { kind: 'pending', message: t('restart.unknown', { name }) } : undefined;
   return (
     <Dialog
-      overlayId="board-restart-terminal"
+      overlayId="board-restart-terminal" sign="terminal"
       isOpen
       onOpenChange={(o) => { if (!o) onClose(); }}
       title={t('restart.title', { name })}
-      body={why ? t(why, { name, to: now?.ssh ?? '' }) : now && restartShell(now) ? t('restart.body', { name, shell: restartShell(now) ?? '' }) : t('restart.bodyDefault', { name })}
+      body={why ? t(why, { name, computer, to: now?.ssh ?? '' }) : now && restartShell(now) ? t('restart.body', { name, computer, shell: restartShell(now) ?? '' }) : t('restart.bodyDefault', { name, computer })}
       tone="danger"
       role="alertdialog"
       primaryIcon="reload"

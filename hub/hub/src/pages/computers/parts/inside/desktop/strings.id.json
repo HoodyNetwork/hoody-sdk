@@ -1,0 +1,8 @@
+{
+  "new": "Desktop baru",
+  "making": "Membuat desktop {{n}} di {{name}}...",
+  "nothing": "Tidak ada yang terbuka",
+  "first": "Buka desktop {{n}} dengan",
+  "get": "Belum diinstal. Untuk memasangnya, jalankan di terminal: {{command}}",
+  "viewers_other": "{{count}} penonton"
+}

@@ -77,7 +77,7 @@ describe('account: Language', () => {
 
   it('the page: Language is the first row of This browser, above Performance mode', async () => {
     bootFixtureCore();
-    await renderPage(page, { path: '/account' });
+    await renderPage(page, { path: '/account?section=browser' });
     const button = await screen.findByRole('button', { name: 'Language: English' });
     const perf = screen.getByRole('switch', { name: perfStrings['perf.label'] });
     expect(button.compareDocumentPosition(perf) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

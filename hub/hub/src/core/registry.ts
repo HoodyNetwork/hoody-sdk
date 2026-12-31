@@ -53,6 +53,10 @@ export const STORAGE_REGISTRY: readonly StorageEntry[] = Object.freeze([
   // The Hub's look (shell/looks.ts, Style in the account menu; read by public/auth/fouc.js): a device preference like
   // the theme, so sign-out keeps it.
   { area: 'local', key: 'hub_look_v1', purge: false },
+  // A person's own colors for the look Objects, and the grounds of them for the first paint (kit/look/tuneSheet.ts;
+  // the second read by public/auth/fouc.js): kept like the look.
+  { area: 'local', key: 'hub_look_colors_v1', purge: false },
+  { area: 'local', key: 'hub_look_ground_v1', purge: false },
   // The Hub's language (kit/lang.ts): a tag such as 'fr', chosen in the language menu. A device preference like the
   // theme: it names no account, so sign-out keeps it.
   { area: 'local', key: 'hub.v3.lang', purge: false },
@@ -84,6 +88,18 @@ export const STORAGE_REGISTRY: readonly StorageEntry[] = Object.freeze([
   { area: 'local', key: 'hub_ai_v1', purge: true },
   // New chat's remembered choice (agent, approvals, runs with), per account; purged at sign-out.
   { area: 'local', key: 'hub_ai_new_v1', purge: true },
+  // Which realm a new chat was last started in, by computer (kit/chat/useRealmPlace.tsx), per account; purged at sign-out.
+  { area: 'local', key: 'hub_chat_realms_v1', purge: true },
+  // Which Bot is asked on a computer's Overview, by computer (pages/computers whoAsks.ts), per account; purged at sign-out.
+  { area: 'local', key: 'hub_ask_who_v1', purge: true },
+  // Plans whose payment is known before the server's answer (core/paid.ts), per account, one day; purged at sign-out.
+  { area: 'local', key: 'hub_paid_v1', purge: true },
+  // Pinned chats (pages/ai/menu/pins.ts): their ids, one key per account; purged at sign-out.
+  { area: 'local', prefix: 'hub.v3.ai.list.', purge: true },
+  // The chats started from the Browsers page (pages/browsers/agent/workers.ts): ids and names, per account; purged at sign-out.
+  { area: 'local', key: 'hub.v3.browserAgents', purge: true },
+  // The terminals opened beside a chat (kit/chat/side/more/useOwn.ts): their numbers and names, per account; purged at sign-out.
+  { area: 'local', key: 'hub.v3.chat.own', purge: true },
   // The model picker's favourites, recent picks and remembered filters (kit/pickers/useModelPrefs), per account; purged at sign-out.
   { area: 'local', key: 'hub_models_v1', purge: true },
   // Computers that ask for a login (core/computer-login.ts): the logins the person asked the Hub to remember, encrypted, per
@@ -112,6 +128,8 @@ export const STORAGE_REGISTRY: readonly StorageEntry[] = Object.freeze([
   { area: 'local', key: 'hub_files_routes_v1', purge: true },
   // Feed (pages/feed/keep.ts): answers the computer has not confirmed yet, with their cards, per account and computer; purged at sign-out.
   { area: 'local', key: 'hub_feed_v1', purge: true },
+  // What the last chat read of the Claude plan's limits (kit/agent/lastLimits.ts), per account and computer; purged at sign-out.
+  { area: 'local', key: 'hub_ai_limits_v1', purge: true },
   { area: 'local', key: 'hub_sched_ui_v1', purge: true },
   { area: 'local', key: 'hub_ask_v1', purge: true },
   { area: 'local', prefix: 'hub.v3.table.', purge: true },
@@ -137,6 +155,12 @@ export const STORAGE_REGISTRY: readonly StorageEntry[] = Object.freeze([
   { area: 'session', key: 'hub_buy_resume', purge: true },
   // The browser-settings band was hidden for this tab session by the account that is leaving.
   { area: 'session', key: 'hub_prefs_band_hidden', purge: true },
+  // The way back (shell/way/way.ts): the last places of this tab, their addresses and names, per account.
+  { area: 'session', key: 'hub_way_v1', purge: true },
+  // The panel beside a chat (kit/chat/side/useSidePanel.ts): the tab last shown, one key for Bots and one for agents.
+  { area: 'session', prefix: 'hub.v3.chat.side.', purge: true },
+  // Words written in a chat's box and not sent (core/words.ts), kept over a reload of this tab: one row a box, per account.
+  { area: 'session', prefix: 'hub.v3.words.', purge: true },
   // A model chooser's trip to the AI page and back (core/handoff.ts): per account and computer, 30 minutes, never a secret.
   { area: 'session', key: 'hub_model_handoff_v1', purge: true },
   // The announcement bars this tab session has shown (core/announcements.ts): ids and revisions of the account, no
@@ -148,6 +172,8 @@ export const STORAGE_REGISTRY: readonly StorageEntry[] = Object.freeze([
   { area: 'local', key: 'hub_boot_mode', purge: false },
   { area: 'local', prefix: 'hub_tour_v1:', purge: false },
   { area: 'local', key: 'hub_guide_v1', purge: false },
+  // Map or list for a Bot's tasks (pages/bots/map/workView.ts), per account; a taste, kept at sign-out.
+  { area: 'local', key: 'hub_bots_view_v1', purge: false },
   { area: 'local', key: 'hub_dock_v1', purge: false },
   { area: 'local', key: 'hub_money_upgrade', purge: false },
   { area: 'local', key: 'hub_money_pending', purge: false },

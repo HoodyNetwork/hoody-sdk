@@ -1,0 +1,40 @@
+/* One mark around both areas; the page's own gap stands between them. */
+.page { display: contents; }
+/* The sentence is the heading one sees; the area keeps its name for screen readers. */
+.first > :has(> h2) { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+.top { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-7); padding-block-start: var(--sp-3); }
+.words { display: grid; justify-items: start; gap: var(--sp-5); min-inline-size: 0; }
+.sentence { margin: 0; color: var(--hx-title); font: 600 28px/36px var(--font-text); letter-spacing: -.035em; font-variant-numeric: tabular-nums; text-wrap: pretty; overflow-wrap: anywhere; }
+.acts { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.then { display: block; color: var(--hx-muted-text); }
+.art { flex: none; inline-size: 128px; }
+.who { display: flex; align-items: center; gap: var(--sp-3); min-inline-size: 0; }
+.machine { position: relative; flex: none; display: grid; justify-items: center; inline-size: 44px; }
+/* The sign of the Servers page: the machine whose allowance is used up. No number is colored. */
+.mark { position: absolute; inset-block-start: -4px; inset-inline-end: -4px; display: grid; place-items: center; inline-size: 16px; block-size: 16px; border-radius: var(--count-radius); background: var(--hx-acc); color: var(--hx-acc-ink); font: 700 13px/16px var(--font-text); }
+
+.server { display: grid; min-inline-size: 0; }
+.server strong { font-weight: 600; overflow-wrap: anywhere; }
+.plan { color: var(--hx-muted-text); }
+
+/* One reading: ten blocks, as the readings come in steps of ten. */
+.lane { display: grid; gap: 6px; inline-size: 100%; min-inline-size: 0; font-variant-numeric: tabular-nums; }
+.pct { font-weight: 600; color: var(--hx-ink); }
+.blocks { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: var(--sp-half); inline-size: 100%; max-inline-size: 118px; }
+.blocks > i { block-size: 8px; background: var(--hx-line); }
+.blocks > i[data-on] { background: var(--hx-blue); }
+.off { color: var(--hx-muted-text); }
+
+/* A narrow page: the five readings of a server under each other, name before blocks. */
+.list { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; inline-size: 100%; }
+.few { display: grid; margin: 0; padding: 0; list-style: none; }
+.few > li { display: grid; justify-items: start; gap: var(--sp-4); padding-block: var(--sp-5); border-block-start: 1px solid var(--hx-line); }
+.list > li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--sp-3); align-items: start; }
+
+.about { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--sp-1) var(--sp-7); inline-size: 100%; }
+
+@container content (width < 620px) {
+  .sentence { font-size: 22px; line-height: 30px; }
+  .then { margin-block-start: var(--sp-1); font-size: 17px; line-height: 24px; letter-spacing: -.02em; }
+  .art { display: none; }
+}

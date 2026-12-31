@@ -6,7 +6,9 @@
 // (withAskAgent).
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { capture, words } from '@core';
+import { boot } from '@core/test/env';
 import { dropAskDraft, useAskDock, type AskDock } from '../ask';
 import type { ActionSpec } from '../layouts/anatomy/types';
 import { AskAgentButton, askAgentHeld, resetAskAgentForTests, useAskAgent, withAskAgent, type AgentQuestion, type UseAskAgentOptions } from './AskAgent';
@@ -147,6 +149,48 @@ describe('useAskAgent', () => {
     await open();
     expect(explain()).toBeDisabled();
     expect(screen.getByText(strings['aa.unknown'])).toBeInTheDocument();
+  });
+
+  describe('the words over a reload of the tab', () => {
+    beforeEach(() => { sessionStorage.clear(); boot(); });
+    const row = () => words.wordsKept(capture().account, 'ask:k1')?.words ?? null;
+    const box = () => screen.getByLabelText('Tell the Agent what you want');
+
+    it('come back, but never the ones the page would not send: they may be a pasted key', async () => {
+      const r = render(<Ask />);
+      await open();
+      await userEvent.type(box(), 'open port 80');
+      expect(row()).toBe('open port 80');
+      r.unmount();
+      const again = render(<Ask />);
+      await open();
+      expect(box()).toHaveValue('open port 80');
+      await userEvent.type(box(), ' and much more than that');
+      expect(row()).toBeNull();
+      again.unmount();
+    });
+
+    it('are not there while they are on their way or may have arrived, and are again when they were not sent', async () => {
+      render(<Ask />);
+      await open();
+      await userEvent.type(box(), 'open port 80');
+      await userEvent.click(send());
+      expect(row()).toBeNull();
+      const d = take();
+      act(() => d?.onStart?.('unknown'));
+      expect(row()).toBeNull();
+      act(() => d?.onStart?.('notSent'));
+      expect(row()).toBe('open port 80');
+    });
+
+    it('are gone once they were sent', async () => {
+      render(<Ask />);
+      await open();
+      await userEvent.type(box(), 'open port 80');
+      await userEvent.click(send());
+      act(() => take()?.onStart?.('sent'));
+      expect(row()).toBeNull();
+    });
   });
 
   it('Look opens the Agent panel and sends nothing', async () => {

@@ -30,7 +30,7 @@ describe('SessionTab raw element sites', () => {
     expect(rawCounts('const x = <div><p>a</p><Band><p /></Band><span>b</span></div>;')).toEqual({ div: 1, p: 2, span: 1 });
   });
 
-  it('match the terminal graph baseline: 9 div and 9 p, nothing else', () => {
+  it('match the terminal graph baseline: 8 div and 8 p, nothing else', () => {
     const baseline = JSON.parse(readFileSync(join(HUB, 'scripts/term/graph/baseline.json'), 'utf8')) as { rawSites: string[] };
     const recorded: Record<string, number> = {};
     for (const site of baseline.rawSites) {
@@ -39,6 +39,6 @@ describe('SessionTab raw element sites', () => {
     }
     const now = rawCounts(readFileSync(join(HUB, FILE), 'utf8'));
     expect(now).toEqual(recorded);
-    expect(now).toEqual({ div: 9, p: 9 });
+    expect(now).toEqual({ div: 8, p: 8 });
   });
 });

@@ -2,7 +2,10 @@
 // at the end holds exactly the actions that exist: Stop (a running app; its confirm as the row menu's) and taking the row
 // off the list, each with a line saying what it does and what it leaves alone. Facts show only what is known.
 import { beforeEach, describe, expect, it } from 'vitest';
-import { renderPage, screen, userEvent, within } from '@app/testing';
+import { screen, userEvent, within, renderPage as renderAny } from '@app/testing';
+import { onMany } from './launch/renderMany';
+
+const renderPage = onMany(renderAny);
 import { ops } from './parts/ops';
 import { harness as page } from './launch/harness';
 import strings from './strings.en.json';

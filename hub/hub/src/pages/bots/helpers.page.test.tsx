@@ -1,8 +1,9 @@
-// Settings > Helpers as a person meets it: what a helper is, one question, and everything else folded. Real: the page, its router and its
-// sample data. Pinned: a new Bot shows the ticked box and no list; unticked, the same list as everywhere; no switch that "allows" a
-// model; the fold says what is set in it and opens; the left list says each page's state in words.
+// Settings > Helpers as a person meets it: what a helper is, whose model they use, what they may do and their limits. Real: the page,
+// its router and its sample data. Pinned: a new Bot shows "Same as the Bot" and no list; with "Another one", the same list as
+// everywhere; no switch that "allows" a model; nothing folded; the left list says each page's state in words.
 import { describe, expect, it } from 'vitest';
-import { configure, fireEvent, renderPage, screen, waitFor, within } from '@app/testing';
+import { configure, fireEvent, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { modelField, openModels, queryModelField } from './modelField.testing';
 import page from './page';
 import strings from './strings.en.json';
 
@@ -13,46 +14,43 @@ const open = async (section: string, state: string): Promise<HTMLElement> => {
   await renderPage(page, { state, path: `/bots?sel=c-atlas~a1b2c3d4e5f60718293a4b5c~chief&settings=${section}` });
   return screen.findByRole('dialog', {}, { timeout: 90_000 });
 };
-const box = (d: HTMLElement): HTMLElement => within(d).getByRole('checkbox', { name: /for its helpers too/ });
-const fold = (d: HTMLElement): HTMLElement => within(d).getByRole('button', { name: new RegExp(`^${strings['experts.title']}`) });
+const whose = (d: HTMLElement): HTMLElement => within(d).getByRole('button', { name: new RegExp(`${strings['helpers.whose']}$`) });
+const fold = (d: HTMLElement, title: string): HTMLElement => within(d).getByRole('button', { name: new RegExp(`^${title}`) });
 
 describe('Settings > Helpers', () => {
-  it('a new Bot: says what a helper is, the box is ticked, nothing else to choose', async () => {
+  it('a new Bot: says what a helper is, their model is the Bot’s, no other model to choose', async () => {
     const d = await open('workers', 'idle');
     expect(await within(d).findByText(strings['workers.desc'])).toBeInTheDocument();
-    expect(box(d)).toBeChecked();
-    expect(within(d).queryByRole('radiogroup')).toBeNull();
-    expect(within(d).getByText(strings['experts.none'])).toBeInTheDocument();
-    expect(within(d).getByText(strings['helpers.cheaper'])).toBeInTheDocument();
+    expect(whose(d)).toHaveTextContent(strings['helpers.whose.same']);
+    expect(queryModelField(strings['helpers.which'])).toBeNull();
+    expect(within(d).queryByText(strings['routing.mode'])).toBeNull();
   }, SLOW);
 
-  it('unticked: the list opens on the Bot’s model, and Claude is one row of it like any other', async () => {
+  it('another one: the list opens on the Bot’s model, and Claude is one row of it like any other', async () => {
     const d = await open('workers', 'idle');
     await within(d).findByText(strings['workers.desc']);
-    fireEvent.click(box(d));
-    await waitFor(() => expect(box(d)).not.toBeChecked());
-    const chosen = await within(d).findByRole('radio', { name: /Hoody Free/ });
-    expect(chosen).toBeChecked();
-    expect(within(d).getByRole('radio', { name: /Claude/ })).toBeInTheDocument();
-    expect(within(d).queryAllByRole('switch')).toHaveLength(0);
+    await userEvent.click(whose(d));
+    await userEvent.click(await screen.findByRole('option', { name: strings['helpers.whose.own'] }));
+    await waitFor(() => expect(modelField(strings['helpers.which'])).toHaveTextContent('Hoody Free'));
+    // The one switch is about roles, never one that allows a model.
+    expect(within(d).getAllByRole('switch')).toHaveLength(1);
+    const list = await openModels(strings['helpers.which']);
+    expect(within(list).getAllByRole('option').some((o) => /Claude/.test(o.textContent ?? ''))).toBe(true);
   }, SLOW);
 
-  it('a second choice in the fold is said on its closed line', async () => {
+  it('a model per task, a second model, the agents and the limits stand in view', async () => {
     const d = await open('workers', 'workersRouting');
     await within(d).findByText(strings['workers.desc']);
-    expect(within(d).getByText(/^Set here: easy and hard tasks, a second model, and agents$/)).toBeInTheDocument();
-    // A closed fold keeps its body in the page, hidden: what counts is whether it is open.
-    expect(fold(d)).toHaveAttribute('aria-expanded', 'false');
-    fireEvent.click(fold(d));
-    await waitFor(() => expect(fold(d)).toHaveAttribute('aria-expanded', 'true'));
-    expect(within(d).getByRole('button', { name: new RegExp(strings['routing.mode']) })).toBeInTheDocument();
-    expect(within(d).getByText(strings['workers.parallel.max.help'])).toBeInTheDocument();
+    expect(within(d).queryByRole('button', { name: /^More for experts/ })).toBeNull();
+    for (const label of [strings['routing.mode'], strings['helpers.second'], strings['workers.parallel.max']]) expect(within(d).getByRole('button', { name: new RegExp(label) })).toBeVisible();
+    expect(within(d).getByRole('group', { name: strings['agents.label'] })).toBeVisible();
   }, SLOW);
 
-  it('a combined model: no box, one line that says why, and the list', async () => {
+  it('a combined model: nothing to choose there, one line that says why, and the list', async () => {
     const d = await open('workers', 'workersCombined');
     expect(await within(d).findByText(strings['helpers.combined'])).toBeInTheDocument();
-    expect(within(d).queryByRole('checkbox', { name: /for its helpers too/ })).toBeNull();
+    expect(within(d).queryByRole('button', { name: new RegExp(`${strings['helpers.whose']}$`) })).toBeNull();
+    expect(within(d).getAllByText(strings['helpers.which'])[0]).toBeInTheDocument();
   }, SLOW);
 
   it('an agent too old says so and offers no list it could not save', async () => {
@@ -64,31 +62,33 @@ describe('Settings > Helpers', () => {
 });
 
 describe('the left list', () => {
-  it('says each page’s state in words', async () => {
+  it('says each page’s state in words, and has no page Advanced', async () => {
     const d = await open('advanced', 'idle');
-    await within(d).findByText(strings['advanced.desc']);
-    for (const word of [strings['helpers.same'], strings['bot.autoApproveOff'], strings['voice.rail.default'], '2 rules', strings['advanced.rail']]) expect(within(d).getByText(word)).toBeInTheDocument();
+    await within(d).findByText(strings['program.pageDesc']);
+    for (const word of [strings['helpers.same'], strings['bot.autoApproveOff'], strings['voice.rail.default'], '2 rules']) expect(within(d).getByText(word)).toBeInTheDocument();
+    expect(within(d).queryByText('Advanced')).toBeNull();
   }, SLOW);
 });
 
 describe('Settings > Model', () => {
   it('says what the helpers use and where to change it, and does not ask it a second time', async () => {
     const d = await open('model', 'idle');
-    expect(await within(d).findByText(strings['model.helpersSame'])).toBeInTheDocument();
-    expect(within(d).queryByRole('checkbox')).toBeNull();
+    const row = (await within(d).findByText(strings['helpers.whose'])).closest('[data-sg-row]');
+    expect(row).toHaveTextContent(strings['helpers.whose.same']);
     fireEvent.click(within(d).getByRole('button', { name: strings['model.helpersLink'] }));
     expect(await within(d).findByText(strings['workers.desc'])).toBeInTheDocument();
   }, SLOW);
 });
 
 describe('Settings > Files', () => {
-  it('the caps are folded and say their size as a person reads it', async () => {
+  it('the limits are folded, and their sizes are in MB', async () => {
     const d = await open('files', 'botFiles');
     await within(d).findByText(strings['files.settingsHelp']);
-    expect(fold(d)).toHaveAttribute('aria-expanded', 'false');
-    fireEvent.click(fold(d));
-    await waitFor(() => expect(fold(d)).toHaveAttribute('aria-expanded', 'true'));
-    expect(within(d).getByLabelText(strings['files.setting.max_file_bytes'])).toBeInTheDocument();
-    expect(within(d).getByText(strings['files.sizeIs'].replace('{{size}}', '10 MB'))).toBeInTheDocument();
+    const limits = () => fold(d, strings['files.limits']);
+    expect(limits()).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(limits());
+    await waitFor(() => expect(limits()).toHaveAttribute('aria-expanded', 'true'));
+    expect(within(d).getByRole('textbox', { name: strings['files.setting.max_file_bytes'] })).toHaveValue('10');
+    expect(within(d).getByRole('textbox', { name: strings['files.setting.max_disk_bytes'] })).toHaveValue('256');
   }, SLOW);
 });

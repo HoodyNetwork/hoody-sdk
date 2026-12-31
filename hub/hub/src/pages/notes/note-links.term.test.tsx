@@ -12,7 +12,7 @@ import kit from '../../kit/strings.en.json';
 import notesTerm from './parts/notesTerm.strings.en.json';
 import strings from './strings.en.json';
 
-/** Weekly plan on atlas, the first row (fixtures.ts default; opened.term.test.tsx opens the same address). */
+/** Weekly plan on atlas (fixtures.ts default; opened.term.test.tsx opens the same address). */
 const NOTE_URL = 'https://6a0000000000000000000001-c0a7150000000000000000a1-notes-1.n12.fixture.invalid/notebook/a1b2c3d4e5f6a7b8c9d0e1f2/a1b2c3d4e5f6a7b8c9d0e1f1';
 
 let s: PageSession | null = null;
@@ -30,9 +30,11 @@ function clean(p: PageSession): void {
   expect(p.trapsAt).toEqual([]);
 }
 
-/** The first row's menu (atlas's Weekly plan), open. */
+/** The menu of atlas's Weekly plan, open: by its row, which another note may stand above. */
 async function rowMenu(): Promise<void> {
-  act(all('button', kit['table.rowActions'])[0]!, 'press');
+  const row = all('row', /Weekly plan/);
+  expect(row).toHaveLength(1);
+  act(queryAllByRole(row, 'button', { name: kit['table.rowActions'] })[0]!, 'press');
   await s!.settle();
 }
 async function choose(label: string): Promise<void> {

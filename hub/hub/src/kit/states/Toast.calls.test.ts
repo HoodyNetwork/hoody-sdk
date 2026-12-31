@@ -258,6 +258,8 @@ export function tonesIn(toastSource: string): Set<string> {
 
 /** Calls whose tone the guard cannot read, each read by hand: why the condition picks the right tone. */
 const TONE_REVIEW: Record<string, string> = {
+  'shell/rowActions/RowActions.tsx|lost':
+    'Tone literal error; the spread adds only Reload the page, where the host can reload it.',
   'pages/ai/models/claude/copyStore.ts|c.toast.title':
     "A copy that may have gone through (pending or unconfirmed): tone literal unknown; the Check again action is spread in only once the copy is 'unknown', and the spread carries nothing else.",
   'pages/board/parts/BoardView.tsx|add.listFailed':
@@ -268,7 +270,7 @@ const TONE_REVIEW: Record<string, string> = {
     "restoreText's own tone: unknown for NOT_KNOWN (the restore may have gone through), with no read: no read possible; the text promises nothing the store can't show (as board.unknown): the entry stays in Closed Boards (Restore returns before removing it) and the person checks the Boards (no notice names this Restore); info for the rest, each telling what happened and what to do (open with the entry maybe kept, reload; not confirmed; nine Boards; no longer kept; not opened, try again).",
   'kit/agent/ForkPending.tsx|fp.result':
     'A Check that ended a pending fork (nothing made, gone, unconfirmed, not tracked): gone and unconfirmed are warn (the fork cannot be told apart from lost), every other ending is info. None is an error or an unknown outcome: the record is already dropped, so there is nothing to retry or read. A toast because the result has no place on screen: its row leaves with the record, and the band or list that held the row may be gone too.',
-  'kit/forms/Outcome.pure.ts|outcome.toastTitleOf|outcome.toastTitle':
+  'kit/forms/Outcome.pure.ts|outcome.toastTitle':
     "A form's pending outcome that outlived its place: tone literal unknown; a spread adds Check again when the form has a read and Details when it has facts.",
   "pages/mail/parts/Compose.tsx|t(wentText(state))":
     'A send the API accepted, said by the state it is in now: warn while it waits for a check before it goes (it has not gone yet), ok for sent, on its way or accepted. A refused state never reaches this toast: the draft stays open with the reason.',
@@ -280,6 +282,8 @@ const TONE_REVIEW: Record<string, string> = {
 
 /** The known breaks, each with its owner and where it is tracked. `<rule>:<file>|<title>`. Only shrinks. */
 const KNOWN: Record<string, string> = {
+  'fix:shell/rowActions/RowActions.tsx|lost':
+    'The fix is Reload the page, spread in where the host can reload it; the body says to press again, which loads the menu anew.',
   'read:pages/ai/models/claude/copyStore.ts|c.toast.title':
     "The read is Check again, spread in once the copy is 'unknown'. While it is 'out' a read cannot safely settle it, since the apply may still write afterward (eligibleOf / settleCopies in transfer.ts; copyStore.check refuses an 'out' copy), so no action is offered.",
   'fix:pages/computers/parts/Firewall.tsx|stays?.title ?? at':
@@ -307,7 +311,7 @@ const KNOWN: Record<string, string> = {
   'read:shell/notices.tsx|notice.pending': 'Accepted, no read possible: a notice carried across pages.',
   'fix:kit/pickers/ProviderSetup.tsx|key.leftRefused|key.leftFailed':
     'The fix is in the body ("open the setup again and enter a working key"). This toast shows only after the key step went (its chooser closed) and a definite refusal arrived, so no field is left and the kit has no route back to where the key was set up.',
-  'read:kit/forms/Outcome.pure.ts|outcome.toastTitleOf|outcome.toastTitle':
+  'read:kit/forms/Outcome.pure.ts|outcome.toastTitle':
     "The read is the form's own onCheck, added by a spread when the form has one; a form without one has nothing to read.",
   "fix:pages/mail/parts/common.tsx|title":
     "Owner: the Email page. The fix is the place's own control: tell answers a write sent from a drawer, dialog, row menu or section button that stays on screen with that control live (a refused or failed write closes nothing), and a refusal's body is the page's own sentence saying what to change. tell has no send of its own to repeat.",
@@ -318,6 +322,17 @@ const NO_PLACE = 'No place on screen: the place is gone (drawer or dialog closed
 const HELD_ROW = 'Also a Check again result of a held keys row, which shows it too.';
 const inPlace = (owner: string) => `Shows in place too, no Undo: ${owner} decides inline or keep (inline first).`;
 const QUIET: Record<string, string> = {
+  'pages/board/quick/Host.tsx|late': `${NO_PLACE} The window was closed while the answer was out; the connection runs after all, and the button opens its terminal.`,
+  'pages/computers/quick/Host.tsx|t(`did.${op}`, { name: c.name })': `${NO_PLACE} The menu has closed, and it can be pressed on a page that does not show the computer.`,
+  'pages/computers/quick/Host.tsx|t(`done.${op}`, { name: c.name })': `${NO_PLACE} The menu has closed, and by then the person may be on a page that does not show the computer.`,
+  'shell/room/RoomWatch.tsx|low': 'Said wherever the person is; only the page of a computer on that server shows it, and there nothing is said.',
+  'pages/computers/quick/Host.tsx|undone': `${NO_PLACE} The end of an Undo pressed in a toast that has closed.`,
+  'pages/computers/quick/Host.tsx|done.delete': `${NO_PLACE} The confirm has closed and the row is gone.`,
+  'pages/computers/quick/Host.tsx|taking': `${NO_PLACE} The menu has closed; the toast goes when the snapshot is taken or refused.`,
+  'pages/computers/quick/RealmsHere.tsx|said': `${NO_PLACE} Only when the list was closed before the answer; an open one says it in its own line.`,
+  "pages/computers/quick/Together.tsx|t(`all.did.${act}`, { names: done.join(', ') })": `${NO_PLACE} Only when the window was closed before the last computer was through.`,
+  'pages/computers/parts/inside/all/Several.tsx|several.all': `${NO_PLACE} Only when the page was left before the last computer was through.`,
+  'pages/files/made.ts|made.copied|made.moved|made.copiedMany|made.movedMany': `${NO_PLACE} It shows only where the folder the items went to is not on screen: the dialog has closed and the folder shown looks as before.`,
   'pages/board/parts/Picker.tsx|browser.readFailed': `${NO_PLACE} The picker closes when it adds the browser tile. The tile has no status for the read that kept the picker from sending a start.`,
   'kit/states/openOutside.ts|outside.refused': 'The address opened outside the Hub has no place in it: where the host cannot open a browser, this toast IS the result (the address, copied or shown whole, so the person can open it themselves; openOutside.ts, terminal Hub).',
   'kit/states/openOutside.ts|outside.copied|outside.copyIt': 'The address opened outside the Hub has no place in it: where the host cannot open a browser, this toast IS the result (the address, copied or shown whole, so the person can open it themselves; openOutside.ts, terminal Hub).',
@@ -347,8 +362,6 @@ const QUIET: Record<string, string> = {
   'pages/logs/view.tsx|v.clearFail': NO_PLACE,
   'pages/logs/view.tsx|v.done': NO_PLACE,
   'pages/notes/holds.ts|toast.holdNotKept': NO_PLACE,
-  'pages/ai/parts/exportMd.term.ts|export.copied': 'A terminal saves no files: Export transcript copies the chat to the clipboard, and this toast IS the result (where to paste it).',
-  'pages/ai/parts/exportMd.term.ts|export.notCopied': 'A terminal saves no files: when the clipboard did not take the copy, this toast IS the result (it says to export from the web Hub).',
   'pages/notes/view.tsx|toast.downloadedNamed|toast.downloaded': NO_PLACE,
   'pages/notes/view.tsx|toast.created|toast.createdUnnamed':
     'The Add note dialog has closed and the new note opens beside the list: the toast says once that the note that opened is the one just made (or the one Check again found), which the opened note alone does not say. A created note has no Undo; it is deleted from its row.',
@@ -485,6 +498,8 @@ const QUIET: Record<string, string> = {
     'The held row stays as it was: the list frees nothing, so it has no place for what this Check found (no script at the path); the toast says it and that the draft\'s own page deploys again.',
   'pages/scripts/parts/runScript.ts|run.failed':
     'Not sent: the run started nothing, so the list has nothing to show; Try again sends one new run. The shared run (parts/runScript.ts, the list and the Overview\'s Schedule card) also refuses, unsent, a script whose computer is not the one shown: nothing started either.',
+  'pages/scripts/parts/runScript.ts|run.runsElsewhere':
+    'Nothing was sent or changed: the run was on a computer of the realm left, and the list shown is another computer\'s, so it has no place for it.',
   'pages/scripts/parts/runScript.ts|run.started':
     'A started run runs on the computer, not on the list; it shows in its runs (Logs for folder 1, the script\'s Overview for another folder).',
   'pages/vault/parts/EditDrawer.tsx|done.saved': NO_PLACE,
@@ -500,6 +515,7 @@ const QUIET: Record<string, string> = {
   "pages/mail/parts/Forwarding.tsx|fwd.resent": 'The row stays "Waiting for confirmation" and its menu closed, so nothing on screen shows that another confirmation was requested (its last-sent time is a narrow-screen column); the toast names the address and what to do if none arrives (the API answers the same when it holds one back). Requesting it cannot be undone.',
   "pages/mail/parts/MailList.tsx|bulk.none": `${NO_PLACE} Nothing was sent: the selected conversations hold no email in this folder now, so no row changes.`,
   "pages/mail/parts/MailList.tsx|bulk.stopped": 'Several batches, and one did not go through: the rows show each email as it is now, never how many were changed, not changed or not confirmed (many are not on screen). Marking read or moving has its own way back in the list, so there is no Undo.',
+  "pages/mail/parts/MailList.tsx|undo.some": `${NO_PLACE} An Undo moves the emails back one after the other: the list shows only those already back, so the toast says how far it is until the last one.`,
   "pages/mail/parts/MailList.tsx|bulk.partial": 'The emails the API did not change stay in the list as they were, so no row shows that they failed; the toast counts them and names their subjects.',
   "pages/mail/parts/MailboxSettings.tsx|export.downloadCli": `${NO_PLACE} A host with no file saving (the terminal Hub): nothing downloads, and the toast says where to get the export.`,
   "pages/mail/parts/MailboxSettings.tsx|export.downloadFailed": `${NO_PLACE} The host refused to save the file (too large here, no file saving): nothing was downloaded, and the export row is unchanged.`,
@@ -523,6 +539,7 @@ const QUIET: Record<string, string> = {
 /** List keys more than one call shares, `<rule>:<file>|<title>` → how many: the entry's reason was read for each. A
  *  new call with the same key changes the count and is read again. */
 const SHARED: Record<string, number> = {
+  'quiet:pages/computers/quick/Host.tsx|t(`done.${op}`, { name: c.name })': 2,
   'quiet:kit/agent/ForkMenu.tsx|tm.forkRefused': 2,
   'quiet:kit/agent/ForkMenu.tsx|tm.wholeRefused': 2,
   'quiet:pages/board/parts/BoardView.tsx|add.full': 2,
@@ -1142,6 +1159,10 @@ export function copyCalls(file: string, text: string, load: LoadJson, ownerJsons
 
 /** Titles with no interpolation that still name their subject: the subject they spell out. */
 const SUBJECT_OK: Record<string, string> = {
+  'pages/computers/quick/Together.tsx|all.gone|all.unlisted': 'Says of the computers chosen a moment ago that none is in the list, or none was among those read; without their rows there is no name to give.',
+  'pages/computers/quick/Host.tsx|lacks()#gone': 'Says of the one computer just pressed that it is not in the list; without its row there is no name to give.',
+  'pages/computers/quick/Host.tsx|lacks()#unlisted': 'Says of the one computer just pressed that it was not among those read; without its row there is no name to give.',
+  'shell/rowActions/RowActions.tsx|lost': 'Names the menu whose "..." was just pressed.',
   'pages/computers/parts/Firewall.tsx|n.text#fw.edit.done':
     'Names the rule and that it changed; the body names the computer and Firewall.',
   'pages/computers/parts/Firewall.tsx|n.text#ni.done.off':
@@ -1154,10 +1175,6 @@ const SUBJECT_OK: Record<string, string> = {
     "Never shown alone: the title is the computer's name, a dot and this word; the body says what happened.",
   "pages/ai/parts/ReviewNowDialog.tsx|reviewNow.startedReport|reviewNow.startedFix":
     "Names the review the person just asked for in this chat and where its findings or report go; it shows only while that chat's menu is still on screen with that same chat (an answer that lands after the person left shows no toast).",
-  "pages/ai/parts/exportMd.term.ts|export.copied":
-    "Names the chat the person exported (this chat: the one on screen) and that it was copied as Markdown.",
-  "pages/ai/parts/exportMd.term.ts|export.notCopied":
-    "Names the chat the person exported (this chat: the one on screen) and that it was not copied.",
   "pages/computers/parts/CreateDrawer.tsx|create.sshNotInstalled":
     "Names the computer the person just created ('The new computer') and its SSH key; the sent name may be the API's make-one-up word, so no name is shown.",
   "pages/computers/parts/CreateDrawer.tsx|create.kvmLeftOff":
@@ -1302,6 +1319,8 @@ const SUBJECT_OK: Record<string, string> = {
     "Names the earlier run.",
   "pages/scripts/parts/runScript.ts|run.failed":
     "Names the run.",
+  "pages/scripts/parts/runScript.ts|run.runsElsewhere":
+    "Names the script's computer.",
   "pages/scripts/parts/runScript.ts|run.pending":
     "Names the run.",
   "shell/notices.tsx|notice.offline":
@@ -1629,6 +1648,15 @@ interface Reviewed {
   why: string;
 }
 const COPY_REVIEW: Record<string, Reviewed> = {
+  'pages/computers/quick/Host.tsx|lacks()': { strings: 'pages/computers/quick/strings.en.json', keys: ['gone', 'unlisted'], why: 'The two reasons a pressed computer has no row: it left the list, or the list could not be read whole.' },
+  'pages/computers/quick/Host.tsx|t(`did.${op}`, { name: c.name })': { strings: 'pages/computers/quick/strings.en.json', keys: ['did.*'], why: 'One text for each change (Op).' },
+  'pages/computers/quick/Host.tsx|t(`done.${op}`, { name: c.name })': { strings: 'pages/computers/quick/strings.en.json', keys: ['done.*'], why: 'One text for each change (Op).' },
+  'pages/computers/quick/Host.tsx|t(`not.${op}`, { name: c.name })': { strings: 'pages/computers/quick/strings.en.json', keys: ['not.*'], why: 'One text for each change (Op).' },
+  'pages/computers/quick/Host.tsx|t(`not.${stops.kind}`, { name: stops.c.name })': { strings: 'pages/computers/quick/strings.en.json', keys: ['not.stop', 'not.restart'], why: 'The change the question was about.' },
+  'pages/computers/quick/RealmsHere.tsx|said': { strings: 'pages/computers/quick/strings.en.json', keys: ['realm.added', 'realm.left', 'realm.open'], why: "tell's own sentence when it is ok or unknown; a refusal has the title realm.not." },
+  "pages/computers/quick/Together.tsx|t(`all.did.${act}`, { names: done.join(', ') })": { strings: 'pages/computers/quick/strings.en.json', keys: ['all.did.*'], why: 'One text for each change (TogetherAct).' },
+  "pages/computers/quick/Together.tsx|t(`all.not.${act}`, { names: rows.map((c) => c.name).join(', ') })": { strings: 'pages/computers/quick/strings.en.json', keys: ['all.not.*'], why: 'One text for each change (TogetherAct); nothing was sent.' },
+  "pages/computers/quick/Together.tsx|t(`all.not.${act}`, { names: not.join(', ') })": { strings: 'pages/computers/quick/strings.en.json', keys: ['all.not.*'], why: 'One text for each change (TogetherAct).' },
   'pages/computers/parts/Firewall.tsx|n.text': {
     strings: 'pages/computers/parts/Firewall.strings.en.json',
     keys: ['fw.edit.done', 'fw.preset.done', 'ni.done.on', 'ni.done.off', 'ni.done.offSetting'],
@@ -1763,8 +1791,8 @@ const COPY_REVIEW: Record<string, Reviewed> = {
 
 /** The known copy breaks, `<rule>:<file>|<title>` → the page that fixes it. Only shrinks. */
 const KNOWN_COPY: Record<string, string> = {
-  "ban:kit/forms/Outcome.pure.ts|outcome.toastTitleOf|outcome.toastTitle":
-    "The fallback when a caller passes no subject: SettingRow, Dialog LeaveWatch and FormFooter (kit) and the page callers (Inbox, SshGate, SshForm, BrowserForm) pass usePendingToast's / OutcomeSlot's subject in their toasts.",
+  "ban:kit/forms/Outcome.pure.ts|outcome.toastTitle":
+    "The one title of every missing answer, as on the bar in the window; what was sent (usePendingToast's / OutcomeSlot's subject) is the first sentence under it.",
   "ban:pages/programs/sandbox/NewProgram.tsx|np.found.once":
     "Copy on the Programs page, fixed with that page",
   "ban:pages/scripts/parts/DeletedDrawer.tsx|code.restored":
@@ -1797,8 +1825,8 @@ const KNOWN_COPY: Record<string, string> = {
     "The fix is in the title (Open the draft and Check there): the list cannot tell whether the script it found is this deploy's, and a toast has no action that opens the draft.",
   "pending:pages/scripts/parts/runScript.ts|run.failed":
     "Copy on the Scripts page, fixed with that page",
-  "subject:kit/forms/Outcome.pure.ts|outcome.toastTitleOf|outcome.toastTitle":
-    "The fallback when a caller passes no subject: SettingRow, Dialog LeaveWatch and FormFooter (kit) and the page callers (Inbox, SshGate, SshForm, BrowserForm) pass usePendingToast's / OutcomeSlot's subject in their toasts.",
+  "subject:kit/forms/Outcome.pure.ts|outcome.toastTitle":
+    "The one title of every missing answer, as on the bar in the window; what was sent (usePendingToast's / OutcomeSlot's subject) is the first sentence under it.",
   "subject:pages/programs/sandbox/NewProgram.tsx|np.found.once":
     "Copy on the Programs page, fixed with that page",
   "subject:pages/scripts/parts/DeletedDrawer.tsx|code.restored":
@@ -1828,6 +1856,10 @@ const KNOWN_COPY: Record<string, string> = {
 /** Entries more than one call shares → how many (`subject_ok:` / `copy_review:` / `<rule>:` + key): a new call with the
  *  same key changes the count and is read again (as SHARED). */
 const COPY_SHARED: Record<string, number> = {
+  'copy_review:pages/computers/quick/Host.tsx|lacks()': 2,
+  'copy_review:pages/computers/quick/Host.tsx|t(`done.${op}`, { name: c.name })': 2,
+  'copy_review:pages/computers/quick/Host.tsx|t(`not.${op}`, { name: c.name })': 2,
+  'copy_review:pages/computers/quick/RealmsHere.tsx|said': 2,
   "subject_ok:kit/agent/ForkMenu.tsx|tm.wholeRefused": 4,
   "subject_ok:kit/perf.ts|perf.on|perf.off": 2,
   "subject_ok:kit/perf.term.ts|perf.on|perf.off": 2,

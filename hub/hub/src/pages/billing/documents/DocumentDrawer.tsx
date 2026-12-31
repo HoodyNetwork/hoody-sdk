@@ -5,13 +5,18 @@
 // in this drawer. Download saves the PDF; a replaced document's PDF answers with its successor, which the drawer then opens.
 // Request replacement (an eligible invoice issued without details, once details are saved) asks first, in a dialog that
 // shows what changes and what does not.
-import { Band, Button, ConfirmDialog, Drawer, Facts, HeldBand, Ledger, SettingRow, Stack, SubSection, TextButton, maskId, useStrings, type Fact } from '@kit';
+import { Band, Button, ConfirmDialog, Drawer, Facts, HeldBand, LinkButton, Stack, SubSection, useStrings, type Fact } from '@kit';
+import { isOpenInvoice, payOf } from './way';
+import { useReview } from '../parts/useReview';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import strings from '../strings.en.json';
 import { dayOf, docDate, kindWord, statusWord } from './columns';
 import { countryLabel } from './ProfileDrawer';
 import { kitSpeaks, savePdf, useDocDetail, useReissue } from './data';
-import { type Address, type DocDetail, type DocRef, type Profile, type ProfileView, type Seller, type SettlePart, canDownload, displayNumber, docLine, docState, docTotal, settleView } from './logic';
+import { DocumentPaper } from './DocumentPaper';
+import { type Address, type DocDetail, type Profile, type ProfileView, type Seller, type SettlePart, canDownload, displayNumber, docState, docTotal, settleView } from './logic';
+import paper from './paper.module.css';
+import words from './paper.strings.en.json';
 
 type T = ReturnType<typeof useStrings<typeof strings>>;
 
@@ -53,22 +58,26 @@ export interface DocumentDrawerProps {
 
 export function DocumentDrawer({ id, profile, onOpenDoc, onClose, off }: DocumentDrawerProps) {
   const t = useStrings(strings);
+  const w = useStrings(words);
   const detail = useDocDetail(id);
   const reissue = useReissue();
   // Replace asks about the revision and details it opened on (a snapshot): it sends that revision, and closes if they move.
-  const [asking, setAsking] = useState<{ version: number; profile: Profile } | null>(null);
   const [pdf, setPdf] = useState<{ busy: boolean; code?: string | null; error?: unknown } | null>(null);
   const [refused, setRefused] = useState<{ code?: string; error: unknown } | null>(null);
   const sending = useRef(false);
   const d = detail.data;
   const heldHere = reissue.held.find((h) => (h.identity as { id?: unknown } | null)?.id === id);
+  const reissueOff = off ?? (heldHere ? t('doc.reissue.held') : !profile ? t('doc.reissue.noRead') : !profile.profile ? t('doc.reissue.needDetails') : undefined);
+  const [asking, setAsking] = useReview<{ version: number; profile: Profile }>('replace-invoice', () =>
+    d?.reissueEligible && !reissueOff && profile?.profile && !detail.isError
+      ? { version: profile.version, profile: profile.profile } : null);
   useEffect(() => {
     if (!asking || sending.current) return;
     if (!profile || profile.version !== asking.version || JSON.stringify(profile.profile) !== JSON.stringify(asking.profile)) {
       setAsking(null);
       setRefused({ code: 'BILLING_PROFILE_CHANGED', error: undefined });
     }
-  }, [asking, profile]);
+  }, [asking, profile, setAsking]);
 
   const download = async (doc: DocDetail) => {
     setPdf({ busy: true });
@@ -83,39 +92,50 @@ export function DocumentDrawer({ id, profile, onOpenDoc, onClose, off }: Documen
     sending.current = true;
     setRefused(null);
     const r = await reissue.run({ id: doc.id, version: seen.version });
-    setAsking(null);
     sending.current = false;
     if (r.outcome === 'done' && r.data) return onOpenDoc(r.data.invoiceId);
+    setAsking(null);
     if (r.outcome === 'pending' || r.cancelled) return;
     if (r.code === 'INVOICE_SUPERSEDED') void detail.refetch();
     setRefused({ ...(r.code !== undefined ? { code: r.code } : {}), error: r.error ?? r });
   };
 
-  const reissueOff = off ?? (heldHere ? t('doc.reissue.held') : !profile ? t('doc.reissue.noRead') : !profile.profile ? t('doc.reissue.needDetails') : undefined);
+  const payHref = d && !off ? payOf(d) : null;
+  const save = (doc: DocDetail, variant: 'primary' | 'secondary') => (
+    <Button variant={variant} icon="download" chip={false} busy={pdf?.busy} onPress={() => void download(doc)}>{t('doc.download')}</Button>
+  );
 
   return (
     <Drawer
+      sign="list"
       resizeKey="billing-docs-document"
       overlayId="billing-docs-document"
-      size="lg"
+      size="md"
+      place="middle"
       isOpen
       onOpenChange={(o) => (o ? undefined : onClose())}
+      className={paper.window}
       title={d ? t('doc.drawer.title', { kind: kindWord(t, d.kind), number: displayNumber(d.number) }) : t('doc.drawer.loading')}
-      subtitle={d ? t('doc.drawer.sub', { status: statusWord(t, d.status), date: dayOf(t, d.issueDate) }) : undefined}
+      // A credit's status is that it was issued: said once. An open invoice says that it is not paid; the API's due date is
+      // always the day of issue, so no day to pay by is named.
+      subtitle={!d ? undefined : isOpenInvoice(d) ? w('open', { date: dayOf(t, d.issueDate) }) : d.status === 'issued' ? w('issued', { date: dayOf(t, d.issueDate) }) : t('doc.drawer.sub', { status: statusWord(t, d.status), date: dayOf(t, d.issueDate) })}
       busy={reissue.running}
       cancel={t('action.close')}
       primary={
-        d && canDownload(d) ? (
-          <Button variant="primary" icon="download" busy={pdf?.busy} onPress={() => void download(d)}>
-            {t('doc.download')}
-          </Button>
-        ) : undefined
+        d && payHref ? <LinkButton variant="primary" href={payHref}>{w('pay')}</LinkButton> : d && canDownload(d) ? save(d, 'primary') : undefined
       }
       secondary={
-        d && d.reissueEligible ? (
-          <Button variant="secondary" isDisabled={reissueOff !== undefined} disabledReason={reissueOff} onPress={() => { setRefused(null); if (profile?.profile) setAsking({ version: profile.version, profile: profile.profile }); }}>
-            {t('doc.reissue.action')}
-          </Button>
+        d ? (
+          <>
+            {d.reissueEligible ? (
+              <Button variant="secondary" isDisabled={reissueOff !== undefined} disabledReason={reissueOff} onPress={() => { setRefused(null); if (profile?.profile) setAsking({ version: profile.version, profile: profile.profile }); }}>
+                {t('doc.reissue.action')}
+              </Button>
+            ) : null}
+            {/* The browser prints the sheet alone (paper.module.css). */}
+            <Button variant="secondary" chip={false} onPress={() => window.print()}>{w('print')}</Button>
+            {payHref && canDownload(d) ? save(d, 'secondary') : null}
+          </>
         ) : undefined
       }
     >
@@ -136,6 +156,7 @@ export function DocumentDrawer({ id, profile, onOpenDoc, onClose, off }: Documen
       )}
       {d && asking ? (
         <ConfirmDialog
+          sign="list"
           overlayId="billing-docs-reissue"
           isOpen
           onOpenChange={(o) => (o ? undefined : setAsking(null))}
@@ -164,12 +185,8 @@ export function DocumentDrawer({ id, profile, onOpenDoc, onClose, off }: Documen
   );
 }
 
-function refLabel(t: T, r: DocRef): string {
-  return t('doc.ref', { kind: kindWord(t, r.kind), number: displayNumber(r.number) });
-}
-
 /** The seller as frozen on the document, as its PDF prints it: name, registration, address, tax number, email, its
- *  parent company and its tax statement. The PDF prints no role label, so neither does the drawer (roleLabel is still
+ *  parent company; its tax statement stands under the total (DocumentPaper). The PDF prints no role label, so neither does the drawer (roleLabel is still
  *  read from the record, unused here). */
 function sellerFacts(t: T, s: Seller): Fact[] {
   const hq = s.headquarters;
@@ -186,7 +203,6 @@ function sellerFacts(t: T, s: Seller): Fact[] {
         wide: true,
       }]
       : []),
-    ...(s.taxStatement ? [{ label: t('doc.seller.taxStatement'), value: s.taxStatement, wide: true }] : []),
   ];
 }
 
@@ -217,27 +233,9 @@ function settlementFacts(t: T, d: DocDetail): Fact[] {
 
 function DocBody({ t, d, pdf, refused, onOpenDoc, held }: { t: T; d: DocDetail; pdf: { busy: boolean; code?: string | null; error?: unknown } | null; refused: { code?: string; error: unknown } | null; onOpenDoc: (id: string) => void; held?: ReactNode }) {
   const state = docState(d);
-  // The number, the kind and the status are the drawer's head; the amount is the total under the items.
-  const facts: Fact[] = [
-    { label: t('doc.f.issued'), value: dayOf(t, d.issueDate) },
-    ...(d.paidDate ? [{ label: t('doc.f.paid'), value: docDate(d.paidDate) }] : []),
-    ...(d.voidedAt ? [{ label: t('doc.f.voided'), value: docDate(d.voidedAt) }] : []),
-    ...(d.items.length ? [] : [{ label: t('doc.col.amount'), value: docTotal(d.amount, d.currency) }]),
-    // A sale with credits against it: what was credited and what remains (as the API reckons both).
-    ...(d.kind === 'invoice' && d.creditedAmount !== null && d.creditedAmount > 0
-      ? [
-        { label: t('doc.f.credited'), value: docTotal(d.creditedAmount, d.currency) },
-        ...(d.remainingAmount !== null ? [{ label: t('doc.f.remaining'), value: docTotal(d.remainingAmount, d.currency) }] : []),
-      ]
-      : []),
-    ...(d.transactionId ? [{ label: t('doc.f.payment'), value: maskId(d.transactionId), mono: true }] : []),
-  ];
-  const seller = d.seller;
-  const links: { id: string; label: string; ref: DocRef }[] = [
-    ...(d.replacedBy ? [{ id: 'next', label: t('doc.link.replacedBy'), ref: d.replacedBy }] : []),
-    ...(d.replaces ? [{ id: 'prev', label: t('doc.link.replaces'), ref: d.replaces }] : []),
-    ...(d.original ? [{ id: 'orig', label: t('doc.link.original'), ref: d.original }] : []),
-  ];
+  const noBuyer = state === 'redacted' ? t('doc.buyer.redacted')
+    : d.buyerState === 'missing' ? t(d.reissueEligible ? 'doc.buyer.missingReissue' : 'doc.buyer.missing')
+      : d.buyerState === 'legacy_unknown' ? t('doc.buyer.legacy') : null;
   return (
     <Stack gap={4}>
       {held}
@@ -277,59 +275,7 @@ function DocBody({ t, d, pdf, refused, onOpenDoc, held }: { t: T; d: DocDetail; 
               )}
         </Band>
       ) : null}
-      {/* What was bought and what it cost first, as on the paper; then the dates and the payment, then who sold it to whom. */}
-      {d.items.length ? (
-        <SubSection title={t('doc.drawer.items')} state={{ kind: 'ready' }}>
-          <Ledger
-            label={t('doc.drawer.items')}
-            rows={d.items.map((it, i) => ({
-              id: String(i),
-              // The line as issued, then its detail lines (which server, where, what hardware), as the PDF prints them.
-              label: [it.periodStart && it.periodEnd ? t('doc.item.period', { what: it.description, from: docDate(it.periodStart), to: docDate(it.periodEnd) }) : it.description, ...it.details].join(' · '),
-              amount: docLine(d.kind, it.amount, d.currency),
-            }))}
-            total={{ label: t(d.kind === 'credit_note' || d.kind === 'credit_advice' ? 'doc.totalCredited' : 'doc.total'), amount: docTotal(d.amount, d.currency) }}
-          />
-        </SubSection>
-      ) : null}
-      <SubSection title={t('doc.drawer.facts')} state={{ kind: 'ready' }}>
-        <Facts layout="spec" items={facts} />
-      </SubSection>
-      {d.settlement ? (
-        <SubSection title={t(settleView(d)?.credit ? 'doc.drawer.credit' : 'doc.drawer.settlement')} state={{ kind: 'ready' }}>
-          <Facts layout="spec" items={settlementFacts(t, d)} />
-        </SubSection>
-      ) : null}
-      <SubSection title={t('doc.drawer.buyer')} state={{ kind: 'ready' }}>
-        {state === 'redacted' ? (
-          <Band tone="neutral" /* noDetails: the credential's own limit, no failed request */>{t('doc.buyer.redacted')}</Band>
-        ) : d.buyerState === 'missing' ? (
-          <Band tone="neutral" /* noDetails: a fact of the document */>{t(d.reissueEligible ? 'doc.buyer.missingReissue' : 'doc.buyer.missing')}</Band>
-        ) : d.buyerState === 'legacy_unknown' ? (
-          <Band tone="neutral" /* noDetails: a fact of the document */>{t('doc.buyer.legacy')}</Band>
-        ) : d.buyer ? (
-          <Facts layout="spec" items={buyerFacts(t, d.buyer)} />
-        ) : null}
-      </SubSection>
-      {seller ? (
-        <SubSection title={t('doc.drawer.seller')} state={{ kind: 'ready' }}>
-          <Facts layout="spec" items={sellerFacts(t, seller)} />
-        </SubSection>
-      ) : null}
-      {links.length || d.credits.length ? (
-        <SubSection title={t('doc.drawer.links')} state={{ kind: 'ready' }}>
-          {links.map((l) => (
-            <SettingRow key={l.id} label={l.label}>
-              <TextButton literal onPress={() => onOpenDoc(l.ref.id)}>{refLabel(t, l.ref)}</TextButton>
-            </SettingRow>
-          ))}
-          {d.credits.map((c) => (
-            <SettingRow key={c.id} label={t('doc.link.credit', { amount: docTotal(c.amount, d.currency) })}>
-              <TextButton literal onPress={() => onOpenDoc(c.id)}>{displayNumber(c.number)}</TextButton>
-            </SettingRow>
-          ))}
-        </SubSection>
-      ) : null}
+      <DocumentPaper d={d} seller={d.seller ? sellerFacts(t, d.seller) : []} buyer={d.buyer ? buyerFacts(t, d.buyer) : []} noBuyer={noBuyer} payment={settlementFacts(t, d)} onOpenDoc={onOpenDoc} />
     </Stack>
   );
 }

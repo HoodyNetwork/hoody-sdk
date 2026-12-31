@@ -15,10 +15,9 @@ export const shared: SharedAllow = {
     'kit/data/GroupNotes.tsx': [2, 'GroupNoteAction label (TextButton and the chip Button): each caller passes its own t() string (AI chat list Refresh, Bots Try again and Resume; a kit part, no data of its own)'],
     'kit/data/Ids.tsx': [2, 'CopyButton receives translated button labels from its callers for the primary button and the ghost withLabel button'],
     'kit/states/Toast.tsx': [1, 'action.label: every showToast caller passes a t() string (Keys, Schedules, Share, gallery; a kit part, no data of its own)'],
-    'kit/forms/EnvRows.tsx': [1, 'labels.add: each caller passes its own t() string (computers EnvEditor, programs NewProgram)'],
+    'kit/forms/EnvRows.tsx': [1, 'labels.add: each caller passes its own t() string (computers EnvEditor, programs AddFields)'],
     'kit/overlays/MenuFooter.tsx': [2, 'primary and secondary label: each caller passes its own t() string (a kit part, no data of its own)'],
-    'kit/pickers/ModelBrowser.tsx': [2, 'Back ({label}: always a t() back word) and Set up Claude (t(\'dir.setupFor\') over t(\'mc.claude\'))'],
-    'kit/pickers/ModelListbox.tsx': [2, 'ModelPager prev/next: the pager words, always the caller\'s t(\'page.prev\')/t(\'page.next\') (ModelBrowser)'],
+    'kit/pickers/ModelPager.tsx': [2, 'prev/next: the pager words, always the caller\'s t(\'page.prev\')/t(\'page.next\') (ProviderDirectory)'],
     'kit/forms/Secret.tsx': [1, 'copyLabel: kit strings only'],
     'kit/controls/UpgradeLink.tsx': [1, 'near/full label: kit upgrade.near/full over each caller\'s own t() string ("Get more room"); a kit part, no data of its own'],
     'kit/gallery/kit2.tsx': [1, 'KEY_J, a capital letter already'],
@@ -33,13 +32,9 @@ export const shared: SharedAllow = {
     'kit/layouts/PageHeader.tsx': 1,
     'kit/overlays/Dialog.tsx': 2,
     'kit/overlays/Drawer.tsx': 3,
-    // Model chooser: Button has no literal prop, so data labels count here until it
-    // has one. ModelBrowser 5 = Set up {provider} x2, More in {provider}, the next-view opener, the provider card row.
-    // Provider rows (search results, All providers) are ListItemButtons, which draw a name as written.
-    'kit/pickers/ModelBrowser.tsx': 5,
     // AgentState's one action helper draws every state's Button and TextButton from a label
     // variable; two labels hold data (Start {computer}, Open {computer}), the rest are its own t() words. Debt while Button
-    // has no literal prop, as above.
+    // has no literal prop.
     'kit/agent/states/AgentStates.tsx': 2,
   },
   // layout:begin (page-anatomy allowances, one row per file and scope. Lower or delete rows as sites are fixed.)
@@ -63,9 +58,7 @@ export const shared: SharedAllow = {
     'kit/layouts/Layouts.tsx': 5,
     'kit/layouts/ListDetailPage.tsx': 1,
     'kit/layouts/PageHeader.tsx': 1,
-    'kit/pickers/ModelBrowser.tsx': 3,
     'kit/pickers/ModelChooser.tsx': 1,
-    'kit/pickers/ModelPickBody.tsx': 1,
     'kit/pickers/ProviderDirectory.tsx': 3,
     'kit/states/States.tsx': 2,
     'shell/LockScreen.tsx': 1,
@@ -77,7 +70,6 @@ export const shared: SharedAllow = {
     'ask/AskPanel.tsx': 1,
     'kit/forms/SshKeyHelp.tsx': 2,
     'kit/gallery/aiConversation.tsx': 1,
-    'kit/pickers/ModelBrowser.tsx': 2,
     'kit/pickers/ModelChooser.tsx': 1,
     'kit/pickers/ProviderDirectory.tsx': 3,
   },
@@ -89,7 +81,6 @@ export const shared: SharedAllow = {
     'kit/gallery/kit2.tsx': 22,
     'kit/gallery/kit3.tsx': 5,
     'kit/gallery/layouts.tsx': 2,
-    'kit/gallery/models.tsx': 2,
     'kit/gallery/overlays.tsx': 4,
     'kit/gallery/projectProgramPicker.tsx': 1,
     'kit/gallery/settingGroups.tsx': 2,
@@ -141,13 +132,11 @@ export const shared: SharedAllow = {
     'ask/AskPanel.tsx': 11, // the last: when a newly picked model is used, muted like its two neighbours in the same list
     'ask/Column.tsx': 26,
     'ask/ModelChoice.tsx': 4, // the Not sent line of a message that waits for a plan, as Column draws every Not sent line
-    'kit/gallery/aiConversation.tsx': 1,
     'kit/gallery/chooser.tsx': 1,
     'kit/gallery/hubforms.tsx': 2,
     'kit/gallery/kit2.tsx': 7,
     'kit/gallery/kit3.tsx': 9,
     'kit/gallery/layouts.tsx': 7,
-    'kit/gallery/models.tsx': 1,
     'kit/gallery/overlays.tsx': 4,
     'kit/gallery/table.tsx': 4,
     'kit/gallery/view.tsx': 1,

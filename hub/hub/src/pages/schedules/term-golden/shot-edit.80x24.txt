@@ -15,7 +15,7 @@
 
  Next runs
  Times are in the computer's time zone.
- Every day at 02:00
+ Every day at 02:00 UTC+8
  in 9 hours  02:00
  in 2 days   Oct 25, 02:00
  in 3 days   Oct 26, 02:00

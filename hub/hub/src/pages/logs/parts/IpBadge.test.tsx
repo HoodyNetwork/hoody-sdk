@@ -18,7 +18,7 @@ describe('IpBadge', () => {
     const root = badge(container);
     const [text, flag] = Array.from(root.children) as HTMLElement[];
     expect(text?.textContent).toBe('8.8.8.8');
-    expect(flag?.getAttribute('aria-label')).toBe('From United States');
+    expect(flag?.querySelector('[role="img"]')?.getAttribute('aria-label')).toBe('From United States');
     expect(flag?.textContent).toBe('🇺🇸');
     expect(root.textContent).toBe('8.8.8.8\u00a0🇺🇸');
     expect(root.textContent).not.toContain('US');

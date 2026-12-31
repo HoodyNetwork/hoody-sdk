@@ -22,10 +22,13 @@
 //     and offer another open when the launch's identity is known.
 //     A terminal app, a launch read back after a reload or another tab's launch: the program.
 import type { Target } from '@core';
-import { Band, Button, InlineActions, LinkButton, Notice, OutcomeBanner, Spinner, Stack, cx, useNow, useStrings, type OutcomeKind } from '@kit';
+import { Button, Notice, OutcomeBanner, Spinner, Stack, cx, useNow, useStrings, type OutcomeKind } from '@kit';
+import { Surface } from '@kit/look';
 import { attemptsVersion, subscribeAttempts } from '@core';
 import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { OutputHere, type OutputHereProps } from '../../board/links';
 import { LIVE } from '../data';
+import { tileFits } from '../parts/board';
 import { marked, rowView, type OpenApp } from '../logic';
 import { elapsedOf, shown as showNow, useArrival } from '../parts/arrival';
 import { slowLaunchKey, SLOW_MS } from '../parts/LaunchProgress';
@@ -82,8 +85,9 @@ function Held({ target, at, children, onPlaced }: LaunchHoldProps) {
     const samePlace = retryPlace.kind === 'port'
       ? at.kind === 'port' && retryPlace.port === at.port && retryPlace.path === at.path
       : at.kind !== 'port' && retryPlace.session === at.session;
-    if (!samePlace) onPlaced?.(retryPlace);
-  }, [retryPlace, at, onPlaced]);
+    // A number the address service does not open is no place for a tile: the launch card stays.
+    if (!samePlace && tileFits(target, retryPlace)) onPlaced?.(retryPlace);
+  }, [retryPlace, at, onPlaced, target]);
   const holds = useSyncExternalStore(subscribeAttempts, attemptsVersion);
   // The Open-with holds at this place (their rows may not be listed yet).
   const held0 = useMemo(
@@ -134,7 +138,7 @@ function Held({ target, at, children, onPlaced }: LaunchHoldProps) {
   const held = !!blocker || row.state === 'unknown' || (row.key !== retryKey && isOpening(row.key));
   if (!held) return (
     <>
-      <Arrival row={row} at={at} stopFailed={a.noteOf(row) === 'stopFailed'}
+      <Arrival target={target} row={row} at={at} stopFailed={a.noteOf(row) === 'stopFailed'}
         onStop={row.state === 'running' || row.state === 'started' ? () => a.act(row, 'stop') : undefined}
         onRetry={() => a.act(row, 'openAgain')} onOptions={() => a.act(row, 'options')}>
         {children}
@@ -183,8 +187,8 @@ function Frame({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-/** The loader: a large spinner, the step as its title, then what follows it (the wait, the time, Show). */
-function Loader({ step, children }: { step: string; children?: ReactNode }) {
+/** The loader: a large spinner and the step as its title. */
+function Loader({ step }: { step: string }) {
   return (
     <div className={l.loader}>
       <Stack gap={2} align="center">
@@ -192,7 +196,6 @@ function Loader({ step, children }: { step: string; children?: ReactNode }) {
         <p className={l.title} aria-hidden="true">
           {step}
         </p>
-        {children}
       </Stack>
     </div>
   );
@@ -211,14 +214,26 @@ export function arrivalKind(row: Pick<OpenApp, 'state' | 'opensIn' | 'ipv6Only' 
   return null;
 }
 
-function Arrival({ row, at, children, onStop, onRetry, onOptions, stopFailed }: {
-  row: OpenApp; at: Placement; children: ReactNode; onStop?: (() => void) | undefined; onRetry: () => void; onOptions: () => void; stopFailed: boolean;
+function Arrival({ target, row, at, children, onStop, onRetry, onOptions, stopFailed }: {
+  target: Target; row: OpenApp; at: Placement; children: ReactNode; onStop?: (() => void) | undefined; onRetry: () => void; onOptions: () => void; stopFailed: boolean;
 }) {
   const t = useStrings(strings);
   const since = useArrival(row.key);
   const kind = arrivalKind(row, since, at);
   const now = useNow(kind === 'wait');
-  if (!kind || since === undefined) return <>{children}</>;
+  // The launch this page waited for: once its window is there, its output stays one press away under it.
+  const [waited, setWaited] = useState<string>();
+  const [put, setPut] = useState(false);
+  if (kind === 'wait' && waited !== row.key) { setWaited(row.key); setPut(false); }
+  const terminal = row.urls.terminal;
+  const output = (more: Partial<OutputHereProps> = {}) => terminal && row.terminal
+    ? <OutputHere key={row.key} target={target} session={row.terminal} name={row.name} href={terminal} {...more} />
+    : null;
+  if (!kind || since === undefined) {
+    if (waited === undefined) return <>{children}</>;
+    // The same holder with and without the bar, and when a newer launch is listed at this place: the program in it must not load again.
+    return <div className={l.arrived}><div className={l.arrivedApp}>{children}</div>{waited !== row.key || put ? null : output({ place: 'foot', onDismiss: () => setPut(true) })}</div>;
+  }
   const web = row.opensIn === 'web';
   if (kind === 'ended') {
     const v = rowView(row);
@@ -232,7 +247,6 @@ function Arrival({ row, at, children, onStop, onRetry, onOptions, stopFailed }: 
           body={v.tone === 'bad' && row.exitCode !== undefined ? t('launch.exit', { code: row.exitCode }) : t('card.again')}
         />
         <div className={l.actions}>
-          {row.urls.terminal ? <LinkButton size="sm" href={row.urls.terminal} iconEnd="external">{t('launch.output')}</LinkButton> : null}
           {v.tone === 'bad' && (v.primary === 'openAgain' || v.more.includes('openAgain')) ? (
             <Button size="sm" onPress={onRetry}>{t('act.retry')}</Button>
           ) : v.tone === 'bad' && (v.primary === 'options' || v.more.includes('options')) ? (
@@ -242,29 +256,38 @@ function Arrival({ row, at, children, onStop, onRetry, onOptions, stopFailed }: 
             {t(web ? 'card.showPageEnded' : 'card.showScreenEnded')}
           </Button>
         </div>
+        {output()}
       </Frame>
     );
   }
   const step = row.state === 'starting' ? t('st.starting', { name: row.name }) : t('card.starting', { name: row.name });
-  const slowKey = slowLaunchKey(row, !!row.urls.terminal);
-  const slowNote = slowKey === 'launch.slow' ? t('launch.slow')
+  const slow = now - since >= SLOW_MS;
+  const out = output(slow ? { hint: t('card.outputWhy') } : {});
+  const slowKey = slowLaunchKey(row, !!out);
+  const slowNote = slowKey === 'launch.slow' ? t(web ? 'card.slowOutputWeb' : 'card.slowOutput')
     : slowKey === 'launch.slowNoTerminal' ? t('launch.slowNoTerminal')
-    : slowKey === 'launch.slowDownload' ? t('launch.slowDownload') : t('launch.slowPreparing');
+    : slowKey === 'launch.slowDownload' ? t('card.slowDownload') : t('launch.slowPreparing');
   const e = elapsedOf(now, since);
   const elapsed = e.key === 'card.elapsed.s' ? t('card.elapsed.s', e.v) : t('card.elapsed.m', e.v);
   return (
-    <Frame label={step}>
-      <Loader step={step}>
-        <p className={l.wait}>{t(web ? 'card.waitWeb' : 'card.waitScreen')}</p>
-        <p className={cx(l.wait, l.elapsed)}>{elapsed}</p>
-        {now - since >= SLOW_MS ? <Band size="table" live="off">{slowNote}</Band> : null}
-        {stopFailed ? <Notice level="warn">{t('note.stopFailed')}</Notice> : null}
-        <InlineActions label={t('act.menu', { name: row.name })} actions={[
-          { id: 'show', label: t(web ? 'card.showPage' : 'card.showScreen'), onPress: () => showNow(row.key) },
-          ...(now - since >= SLOW_MS && row.urls.terminal ? [{ id: 'output', label: t('launch.output'), href: row.urls.terminal, icon: 'external' as const }] : []),
-          ...(now - since >= SLOW_MS && onStop ? [{ id: 'stop', label: t('act.stop'), onPress: onStop }] : []),
-        ]} />
-      </Loader>
-    </Frame>
+    <div className={cx(l.hold, l.start)} role="group" aria-label={step}>
+      <Surface className={l.startCard}>
+        <div className={l.startWords}>
+          <div className={l.startHead}>
+            <p className={l.title} aria-hidden="true">{step}</p>
+            <Spinner label={step} />
+            <span className={cx(l.wait, l.elapsed, l.startTime)}>{elapsed}</span>
+          </div>
+          {/* Two lines are kept free from the start: the later words move nothing. */}
+          <p className={cx(l.wait, l.startNote)}>{slow ? slowNote : t(web ? 'card.waitWeb' : 'card.waitScreen')}</p>
+          {stopFailed ? <Notice level="warn">{t('note.stopFailed')}</Notice> : null}
+          <div className={l.startActs}>
+            <Button variant="primary" onPress={() => showNow(row.key)}>{t(web ? 'card.showPage' : 'card.showScreen')}</Button>
+            {slow && onStop ? <Button variant="ghost" className={l.startStop} onPress={onStop}>{t('act.stop')}</Button> : null}
+          </div>
+        </div>
+        {out ? <div className={l.startOutput}>{out}</div> : null}
+      </Surface>
+    </div>
   );
 }

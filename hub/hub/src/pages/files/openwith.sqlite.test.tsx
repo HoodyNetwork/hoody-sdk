@@ -8,6 +8,7 @@ import type { FilesComputer } from './data';
 import { rootListingOf } from './logic';
 import { useReadActions } from './ReadActions';
 import type * as Core from '@core';
+import { CoreQueryProvider } from '@core';
 import { addFile, resetFiles } from './fixtures';
 import page from './page';
 import strings from './strings.en.json';
@@ -56,7 +57,7 @@ describe('Files: a database opens in SQLite Studio without the right to run prog
 
   it("the Preview's top action is Open in SQLite Studio, a new-tab link, with Open with… still off; nothing is checked", async () => {
     const r = await menuOf('shop.db');
-    await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp('^' + esc(strings['action.preview'])) }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Open' }));
     // The first Preview in the file loads its chunks; under host load that alone can pass the 5 s default.
     const link = await screen.findByRole('link', { name: /Open in SQLite Studio/ }, { timeout: 30_000 });
     expect(link.getAttribute('href')).toMatch(/-sqlite-1\..*\/\?db=%2Fhome%2Fada%2Fshop\.db$/);
@@ -98,7 +99,7 @@ describe('Files: the top folder and guessed kinds', () => {
   const c: FilesComputer = { id: 'c0a7150000000000000000a1', name: 'atlas', project_id: 'a'.repeat(24), server_name: 'n1', status: 'running', rules: 'open' } as FilesComputer;
   const ids = (rows: RowActionEntry[]) => rows.map((r) => (r === '-' ? '-' : r.id));
   // renderPage boots core (its query client and fixture world) first; the hook then reads through it.
-  const at = (path: string) => ({ hook: () => renderHook(() => useReadActions({ c, path, canChange: true, onMove: () => undefined })).result.current });
+  const at = (path: string) => ({ hook: () => renderHook(() => useReadActions({ c, path, canChange: true, onMove: () => undefined }), { wrapper: CoreQueryProvider }).result.current });
   const root = rootListingOf({ kind: 'Index', paths: [
     { path_type: 'File', name: 'shop.db', mtime: 1, size: 9 },
     { path_type: 'SymlinkFile', name: 'link.db', mtime: 1, size: 9 },

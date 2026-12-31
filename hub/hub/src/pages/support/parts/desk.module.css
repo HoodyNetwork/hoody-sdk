@@ -1,0 +1,260 @@
+/* The Support page on the web: what the Hub sees, the answers, the tickets, and an open ticket as one conversation. */
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  min-inline-size: 0;
+}
+
+/* On a phone a ticket's subject has two lines: it is what tells one ticket from another. The kit's lists keep a name to one. */
+@media (width < 768px) {
+  .list.list [data-list-name] span[data-message-title] {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    white-space: normal;
+  }
+}
+
+/* The questions' "?" stands in the lead, not in a line of its own. */
+.help {
+  display: flex;
+  align-items: center;
+}
+
+/* The tickets while what stands over them is still read: they show once, in their place. */
+.after {
+  visibility: hidden;
+}
+
+/* ── What the Hub already sees ── */
+.known {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* One row for each: the thing at the left, its ways at one right edge. */
+.thing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--sp-4);
+  padding-block: 10px;
+}
+
+.thing + .thing {
+  border-block-start: 1px solid var(--hx-line-2);
+}
+
+.thingSign {
+  position: relative;
+  inline-size: 24px;
+  block-size: 24px;
+}
+
+.thingSign > :last-child {
+  position: absolute;
+  inset-block-start: -4px;
+  inset-inline-end: -5px;
+}
+
+.thingWords {
+  flex: 1 1 200px;
+  min-inline-size: 0;
+}
+
+.thingName {
+  margin: 0;
+  color: var(--hx-title);
+  font: 600 15px/22px var(--font-text);
+  letter-spacing: -.01em;
+  overflow-wrap: anywhere;
+}
+
+.thingLine {
+  margin: 0;
+  color: var(--hx-muted-text);
+  font: 400 14px/20px var(--font-text);
+  overflow-wrap: anywhere;
+}
+
+/* The way to the thing stands last, so all of them end at the same edge. */
+.thingWays {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--sp-6);
+  min-block-size: 36px;
+}
+
+/* One look for both ways of a row: the one that opens the chat stands beside a link. */
+.thingWays.thingWays > button {
+  color: var(--hx-link);
+  font: inherit;
+  text-decoration: none;
+}
+
+.thingWays.thingWays > button:is([data-hovered], [data-focus-visible]) {
+  text-decoration: underline;
+}
+
+/* ── A ticket's row: whose turn it is and when, in two straight columns at the right ── */
+.turn {
+  display: inline-grid;
+  grid-template-columns: 136px 112px;
+  align-items: center;
+  gap: var(--sp-4);
+}
+
+.turn > :last-child {
+  text-align: end;
+}
+
+@container content (width < 600px) {
+  .thingWays {
+    flex-basis: 100%;
+    padding-inline-start: var(--sp-8);
+  }
+}
+
+/* ── Answers ── */
+.answers {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.answer + .answer {
+  border-block-start: 1px solid var(--hx-line-2);
+}
+
+.ask {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  inline-size: calc(100% + 24px);
+  min-block-size: 48px;
+  margin: 0 calc(-1 * var(--sp-3));
+  padding: var(--sp-2) var(--sp-3);
+  border: 0;
+  border-radius: var(--r-1);
+  outline: none;
+  background: none;
+  color: var(--hx-ink);
+  font: 400 15px/22px var(--font-text);
+  text-align: start;
+  cursor: pointer;
+}
+
+.ask[aria-expanded="true"] {
+  color: var(--hx-title);
+  font-weight: 500;
+}
+
+.ask[data-hovered] {
+  background: var(--hx-hover);
+}
+
+.ask[data-focus-visible] {
+  box-shadow: inset 0 0 0 2px var(--hx-focus);
+}
+
+.ask > span {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+.ask > svg {
+  flex: none;
+  color: var(--hx-muted-text);
+}
+
+.ask[aria-expanded="true"] > svg {
+  transform: rotate(180deg);
+}
+
+.said {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  max-inline-size: 68ch;
+  padding-block: 0 var(--sp-4);
+  color: var(--hx-ink);
+  font: 400 15px/23px var(--font-text);
+}
+
+.none {
+  margin: 0;
+  color: var(--hx-muted-text);
+  font: 400 14px/20px var(--font-text);
+}
+
+/* ── New ticket: two short fields beside each other ── */
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: var(--sp-4);
+  align-items: start;
+}
+
+/* ── An open ticket: one conversation with the shared stepped corners. On a phone it is the whole window. ── */
+@container content (width < 600px) {
+  .close {
+    display: none;
+  }
+
+  .open.open.open h2[data-hub-title] {
+    overflow: visible;
+    font-size: 18px;
+    line-height: 24px;
+    white-space: normal;
+  }
+}
+
+@container content (width >= 910px) {
+  .open.open {
+    --steps: var(--pro-card, var(--own-steps));
+    --own-steps: polygon(12px 0, calc(100% - 12px) 0, calc(100% - 12px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 12px, 100% 12px, 100% calc(100% - 12px), calc(100% - 4px) calc(100% - 12px), calc(100% - 4px) calc(100% - 4px), calc(100% - 12px) calc(100% - 4px), calc(100% - 12px) 100%, 12px 100%, 12px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 12px), 0 calc(100% - 12px), 0 12px, 4px 12px, 4px 4px, 12px 4px);
+
+    padding: var(--sp-4) var(--sp-6) var(--sp-6);
+  }
+
+  .open.open.open > div > section {
+    position: relative;
+    isolation: isolate;
+    background: none;
+  }
+
+  .open.open.open > div > section::before,
+  .open.open.open > div > section::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    clip-path: var(--steps);
+    background: color-mix(in srgb, var(--hx-ink) 17%, var(--hx-bg));
+    pointer-events: none;
+  }
+
+  .open.open.open > div > section::after {
+    inset: 1px;
+    background: var(--hx-card);
+  }
+
+  /* The conversation's sticky head and foot have a ground of their own: cut with the same corners. */
+  .open.open.open > div > section > [data-detail-scroll] {
+    /* One reading column: the subject, the messages, the reply and Send share its two edges. */
+    --pane-inset: max(20px, calc((100% - 800px) / 2));
+
+    margin: 1px;
+    clip-path: var(--steps);
+  }
+
+  .open.open.open > div > section :is([data-detail-scroll] header, footer) {
+    background: var(--hx-card);
+  }
+}

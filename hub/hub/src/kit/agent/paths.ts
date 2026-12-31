@@ -79,6 +79,31 @@ export function wholePath(s: string): FoundPath | null {
   return p && p.end === s.length ? p : null;
 }
 
+const ODD_PART = /^[\p{L}\p{M}\p{N} ._\-+@%=,~#()&'!]+$/u;
+const ODD_SUFFIX = /:(\d{1,7})(?::(\d{1,5}))?$/;
+const WITH_ENDING = /\.[\p{L}\p{N}]{1,8}$/u;
+
+/** `s` when the whole of an inline code span is one path, its names as a disk allows them: other alphabets, `#`, brackets and spaces
+ *  too (a span says where the path ends, prose does not). A span with spaces may as well be a command, so it is a path only when it
+ *  ends in a file's ending or a `/`, no word before a space has an ending already (`/srv/run.sh notes.txt`), no word after one starts
+ *  like an option or a path, and nothing before it lies where programs do. */
+export function codePath(s: string): FoundPath | null {
+  const plain = wholePath(s);
+  if (plain || !/^~?\//.test(s) || s !== s.trim() || new TextEncoder().encode(s).length > PATH_MAX_BYTES) return plain;
+  const suffix = ODD_SUFFIX.exec(s);
+  const raw = suffix ? s.slice(0, suffix.index) : s;
+  const parts = raw.replace(/^~/, '').replace(/\/$/, '').split('/').slice(1);
+  if (parts.some((p) => !ODD_PART.test(p) || p !== p.trim() || /^\.{1,2}$/.test(p))) return null;
+  if (parts.length + (raw.startsWith('~') ? 1 : 0) < 2 || !/\p{L}/u.test(raw)) return null;
+  if (raw.includes(' ')) {
+    if (!raw.endsWith('/') && !WITH_ENDING.test(raw)) return null;
+    if (/ [-~/]/.test(raw)) return null;
+    if (/\/(?:s?bin|init\.d)\//.test(raw.slice(0, raw.indexOf(' ')))) return null;
+    if (raw.split('/').some((p) => p.split(' ').slice(0, -1).some((w) => WITH_ENDING.test(w)))) return null;
+  }
+  return { end: s.length, target: s, path: raw, ...(suffix ? { line: Number(suffix[1]) } : {}), ...(suffix?.[2] ? { col: Number(suffix[2]) } : {}) };
+}
+
 function valid(raw: string): boolean {
   const body = raw.startsWith('~') ? raw.slice(1) : raw;
   // A folder may end in one `/`; the rest are separators between non-empty parts.

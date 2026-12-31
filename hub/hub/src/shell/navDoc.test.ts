@@ -42,21 +42,42 @@ const SIMPLE = read(buildSimple(CURRENT));
 const nav = (over: Partial<ShellNav>): ShellNav => ({ ...navDocOf(SIMPLE), ...over });
 
 describe('FULL', () => {
-  it('its document lists today\'s groups in today\'s order (nav.ts placement over the catalogue pages)', () => {
-    expect(ids(drawnGroups(navDocOf(fullDocument()), CATALOGUE_PAGES))).toEqual(ids(drawnGroups(fullShellNav(), CATALOGUE_PAGES)));
+  it('the shell draws its groups in nav.ts\'s order, and every place its document lists is in them or in More tools, once', () => {
+    const drawn = drawnGroups(fullShellNav(), CATALOGUE_PAGES);
+    expect(ids(drawn)).toEqual([
+      ['generic', ['home', 'board']],
+      ['generic', ['ai', 'bots', 'feed', 'schedules']],
+      ['generic', ['files', 'notes', 'mail', 'vault']],
+      ['generic', ['computers', 'programs', 'domains']],
+      ['account', ['account', 'keys', 'api', 'notifications', 'referrals']],
+      ['help', ['billing', 'guide', 'support']],
+    ]);
+    const places = (groups: typeof drawn) => groups.flatMap((g) => g.entries.map((e) => e.id));
+    const tools = moreTools(fullShellNav(), CATALOGUE_PAGES).map((e) => e.id);
+    expect([...places(drawn), ...tools].sort()).toEqual(places(drawnGroups(navDocOf(fullDocument()), CATALOGUE_PAGES)).sort());
   });
   it('its document still differs from today in the owed values only, and the shell draws today\'s', () => {
     const doc = fullNav() as unknown as ShellNav;
     const owed = [doc.tabs.join() !== TODAY_TABS.join() && 'tabs', doc.marks.bots !== TODAY_BOTS_MARK && 'marks.bots'].filter(Boolean);
-    // The FULL document says today's values: nothing is owed and fullShellNav draws the document as it is.
-    // A document that differs again fails here: add the override in navDoc.ts with the owed name.
+    // Only the order of the tabs is owed: a design inherits the document's, the Hub's own phone bar has another, of the same places.
+    // A document that differs in more fails here: add the override in navDoc.ts with the owed name.
     expect(owed).toEqual(FULL_NAV_OWED);
-    expect(FULL_NAV_OWED).toEqual([]);
+    expect(FULL_NAV_OWED).toEqual(['tabs']);
+    expect([...doc.tabs].sort()).toEqual([...TODAY_TABS].sort());
     expect(fullShellNav().tabs).toEqual(TODAY_TABS);
     expect(fullShellNav().marks).toEqual({ bots: 'row', counts: 'number' });
   });
-  it('the nav drawn without the reader is exactly what the reader gives for FULL\'s document', () => {
-    expect(fullShellNav()).toEqual(navDocOf(fullDocument()));
+  it('the nav drawn without the reader is what the reader gives for FULL\'s document, but for the shell\'s own groups, tabs and one column', () => {
+    const doc = navDocOf(fullDocument());
+    expect(fullNav()).toEqual(doc);
+    const { groups, ...rest } = fullShellNav();
+    const { groups: listed, ...kept } = doc;
+    expect(rest).toEqual({ ...kept, tabs: ['home', 'bots', 'ai', 'computers'], drawerCols: 1 });
+    // The entries are the document's, with their labels and icons; Browsers is the one it does not list.
+    const said = new Map(listed.flatMap((g) => g.entries.map((e) => [e.id, e] as const)));
+    const drawn = groups.flatMap((g) => g.entries);
+    expect(drawn.filter((e) => !said.has(e.id))).toEqual([{ id: 'browsers', label: 'default', icon: 'default' }]);
+    for (const e of drawn.filter((x) => said.has(x.id))) expect(e).toEqual(said.get(e.id));
   });
   it('today\'s tabs are the tab bar\'s', () => {
     expect(TODAY_TABS).toEqual(BOTTOM_TABS.map((t) => t.id));
@@ -66,10 +87,10 @@ describe('FULL', () => {
     expect(shellNavOf(SIMPLE)).not.toBe(fullShellNav());
     expect(shellNavOf(SIMPLE).marks).toEqual({ bots: 'row', counts: 'dot' });
   });
-  it('FULL draws a served page its document does not list where today does, and has no More tools', () => {
+  it('FULL draws a served page its document does not list in a group of its own at the end, and has only the four tools in More tools', () => {
     const pages = [...CATALOGUE_PAGES, pg('demo', 'main', 90)];
-    expect(drawnGroups(fullShellNav(), pages)[0]!.entries.map((e) => e.id)).toContain('demo');
-    expect(moreTools(fullShellNav(), pages)).toEqual([]);
+    expect(ids(drawnGroups(fullShellNav(), pages))).toEqual([...ids(drawnGroups(fullShellNav(), CATALOGUE_PAGES)), ['generic', ['demo']]]);
+    expect(moreTools(fullShellNav(), pages).map((e) => e.id)).toEqual(['scripts', 'logs', 'tunnels', 'vms']);
   });
 });
 
@@ -91,6 +112,15 @@ describe('a theme\'s nav', () => {
     });
     const pages = CATALOGUE_PAGES.filter((p) => p.id !== 'vault');
     expect(ids(drawnGroups(n, pages))).toEqual([['generic', ['home']]]);
+  });
+  it('an entry "Plans" a person once put into their menu leads to the page Plans, with the sign it had', () => {
+    const n = nav({ groups: [{ label: 'default', entries: [{ id: 'billing.plans', label: 'default', icon: 'default' }] }] });
+    const billing = pg('billing', 'account', 1, { nav: { group: 'account', order: 1, icon: 'server', label: 'nav' } });
+    const plans = pg('plans', 'account', 2, { nav: undefined, commands: [{ id: 'open', label: 'title' }] } as Partial<PageManifest>);
+    const [g] = drawnGroups(n, [billing, plans]);
+    expect(g!.entries.map((e) => [e.id, e.page.id, e.href, e.command?.label, e.icon])).toEqual([['billing.plans', 'plans', '/plans', 'title', 'server']]);
+    // Where Plans is not served, the entry is left out, as any other.
+    expect(drawnGroups(n, [billing])).toEqual([]);
   });
   it('a command entry opens its command, with the command\'s icon unless the nav picks one', () => {
     const byId = new Map(CATALOGUE_PAGES.map((p) => [p.id, p]));
@@ -127,10 +157,12 @@ describe('a theme\'s nav', () => {
     const entries = ['home', 'billing.funds', 'mail', 'files', 'ai', 'domains'].map((id) => ({ id, label: id === 'mail' ? { text: { en: 'Post' } } : ('default' as const), icon: 'default' }));
     const of = (n: ShellNav) => drawnTabs(n, CATALOGUE_PAGES).map((t) => t.page.id);
     const own = nav({ groups: [{ label: 'default', entries }] });
-    expect(own.tabs).toEqual(TODAY_TABS);
+    // Inherited from FULL's document, whose order is not that of the Hub's own phone bar.
+    expect(own.tabs).toEqual(['home', 'ai', 'computers', 'bots']);
+    expect(own.tabs).toEqual(navDocOf(fullDocument()).tabs);
     expect(of(own)).toEqual(['home', 'mail', 'files', 'ai']);
     expect(drawnTabs(own, CATALOGUE_PAGES)[1]!.label).toEqual({ text: { en: 'Post' } });
-    // The menu lists all four of today's: they stay. Tabs the design names itself always stay.
+    // The menu lists all four of the inherited ones: they stay. Tabs the design names itself always stay.
     expect(of(navDocOf(SIMPLE))).toEqual([...navDocOf(SIMPLE).tabs]);
     expect(of(nav({ groups: own.groups, tabs: ['computers', 'home'] }))).toEqual(['computers', 'home']);
     expect(of(fullShellNav())).toEqual(TODAY_TABS);

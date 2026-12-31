@@ -1,6 +1,6 @@
-// New Bot's Claude row through the shell (Bots and AI mounted in the app's router, as the app mounts them): on a computer whose
-// agent can run Claude it is the person's plan and its sign-in opens under the row; on one that cannot, it is a key, and the
-// field opens in the row the same way. Neither leaves New Bot, and a key being saved holds the drawer.
+// Claude in New Bot through the shell (Bots and AI mounted in the app's router, as the app mounts them): on a computer whose
+// agent can run Claude it is the person's plan and its sign-in opens under the question's box; on one that cannot, it is a key, and
+// its field opens there the same way. Neither leaves New Bot, and a key being saved holds the drawer.
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { act, render, screen, userEvent, waitFor, within } from '@app/testing';
 import { loadCoreRules } from '@app/fixtures';
@@ -19,6 +19,7 @@ import { buildRouter } from '../../app/router';
 import aiPage from '../ai/page';
 import fixtures from './fixtures';
 import page from './page';
+import { choosePlan, modelField, openMoreModels, pickModel, signInMaker } from './newbot.testkit';
 import strings from './strings.en.json';
 
 type Settled = providers.Settled<unknown>;
@@ -38,7 +39,7 @@ vi.mock('@core', async (orig) => {
       { id: 'hoody-ai', prefix: 'hoody-ai/', display_name: 'Hoody AI', status: st('ready', 'included', []) },
       { id: 'anthropic', prefix: 'anthropic/', display_name: 'Anthropic', status: st('needs_key', 'stored_key', ['api_key']) },
     ] })),
-    models: (q: { ready?: boolean } = {}) => (W.models ?? Promise.resolve()).then(() => ok({ models: q.ready ? [{ spec: 'hoody-ai/hoody-free' }] : [{ spec: 'hoody-ai/hoody-free', display_name: 'Hoody Free' }, { spec: 'anthropic/claude-sonnet', display_name: 'Claude Sonnet' }] })),
+    models: (q: { ready?: boolean } = {}) => (W.models ?? Promise.resolve()).then(() => ok({ models: q.ready ? [{ spec: 'hoody-ai/hoody-free', display_name: 'Hoody Free' }] : [{ spec: 'hoody-ai/hoody-free', display_name: 'Hoody Free' }, { spec: 'anthropic/claude-sonnet', display_name: 'Claude Sonnet' }] })),
     provider: none, auth: () => Promise.resolve(ok({ auth: { ready: false, api_key_stored: false } })),
     catalogue: none as never,
     oauthPoll: none, pkcePoll: none, pkceStart: none, pkceCode: none, pkceCancel: none,
@@ -94,7 +95,11 @@ async function openNewBot(claude: boolean, unread = false, models: Promise<void>
     await router.load();
   });
   const d = await screen.findByRole('dialog', { name: strings['newBot.title'] }, SLOW);
-  if (!models) await within(d).findByRole('button', { name: pickStrings['row.more'] }, SLOW);
+  // What a test plays next must not be in the first read of the computer.
+  if (!models) await waitFor(() => expect(W.asked).toBeGreaterThan(0), SLOW);
+  if (!models) await waitFor(() => expect(modelField(d)).toHaveTextContent('Hoody Free'), SLOW);
+  // The computer says a moment after the form stands that Claude is the key alone there: the models are read once more.
+  if (!claude) await act(async () => { await new Promise((r) => setTimeout(r, 500)); });
   return { router, d };
 }
 /** Every word of a sign-in that the drawer shows after the sign-in was done here. */
@@ -111,57 +116,73 @@ function backToSignIn() {
   const off = plan.onPlanReady(() => { done = true; });
   return { seen, isDone: () => done, end: () => { watch.disconnect(); off(); } };
 }
-const inRow = (d: HTMLElement) => within(d).getByRole('radio', { name: 'Claude' }).closest('[data-choice]');
+/** The one window a provider is connected in, over the form. */
+const connectWindow = () => screen.findByRole('dialog', { name: 'Connect Claude' }, SLOW);
+const create = (d: HTMLElement) => within(d).getByRole('button', { name: strings['newBot.create'] });
 
-describe('New Bot: the Claude row', () => {
-  it('the agent can run it: not signed in, the row says so, and the press opens its sign-in in the row; New Bot is not left', async () => {
+describe('New Bot: Claude, on top of the list of models', () => {
+  it('the agent can run it: not signed in, its button says so, and the press opens its sign-in in the connect window; New Bot is not left', async () => {
     const { router, d } = await openNewBot(true);
-    const row = within(d).getByRole('radio', { name: 'Claude' });
-    expect(row).toHaveAccessibleDescription(pickStrings['row.signClaude']);
     expect(W.asked, 'read once with the models, nothing else before a press').toBe(1);
-    await userEvent.click(row);
-    expect(inRow(d)).toContainElement(await within(d).findByText(signStrings['runs.claude'].replace('{{computer}}', 'cinder'), undefined, SLOW));
-    expect(within(d).queryByLabelText(/Anthropic API key/)).toBeNull();
+    await signInMaker('Claude');
+    const w = await connectWindow();
+    const runs = signStrings['runs.claude'].replace('{{computer}}', 'cinder');
+    expect(await within(w).findByText(runs, undefined, SLOW)).toBeInTheDocument();
+    expect(d, 'nothing of it stands in the form').not.toHaveTextContent(runs);
+    expect(modelField(d)).toHaveTextContent('Claude');
+    expect(within(w).queryByLabelText(/Anthropic API key/)).toBeNull();
     expect(router.state.location.pathname).toBe('/bots');
-    expect(screen.queryByRole('dialog', { name: strings['newBot.model.pick'] })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Choose a model' })).toBeNull();
+  }, 60_000);
+
+  it('the window closed without connecting: the model from before stands there again, and what was typed; pressed again it opens again', async () => {
+    const { d } = await openNewBot(true);
+    const job = within(d).getAllByRole('textbox').find((x) => x.tagName === 'TEXTAREA')! as HTMLTextAreaElement;
+    await userEvent.type(job, 'Watch the build');
+    for (const _ of [1, 2]) {
+      await signInMaker('Claude');
+      const w = await connectWindow();
+      expect(modelField(d)).toHaveTextContent('Claude');
+      await userEvent.click(within(w).getByRole('button', { name: 'Close' }));
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Connect Claude' })).toBeNull(), SLOW);
+      expect(modelField(d)).toHaveTextContent('Hoody Free');
+      expect(job).toHaveValue('Watch the build');
+    }
   }, 60_000);
 
   /** Signed in: the plan's models stand there, its first choice (the newest Claude Opus) selected, and Create is free at once. */
   const opusStands = async (d: HTMLElement, timeout = SLOW.timeout) => {
-    await waitFor(() => expect(within(d).getByRole('radio', { name: 'Claude Opus 5.6' })).toBeChecked(), { timeout });
-    expect(within(d).getByRole('radio', { name: 'Claude Haiku 5.5' })).not.toBeChecked();
-    expect(within(d).queryByRole('radio', { name: 'Claude' })).toBeNull();
+    await waitFor(() => expect(modelField(d)).toHaveTextContent('Opus 5.6'), { timeout });
     expect(within(d).queryByText(pickStrings['row.pick'].replace('{{name}}', 'Claude'))).toBeNull();
     await waitFor(() => {
-      expect(within(d).getByRole('button', { name: strings['newBot.create'] })).toBeEnabled();
-      expect(within(d).getByRole('button', { name: strings['newBot.create'] })).not.toHaveAttribute('aria-disabled', 'true');
+      expect(create(d)).toBeEnabled();
+      expect(create(d)).not.toHaveAttribute('aria-disabled', 'true');
     }, SLOW);
   };
 
   it('signed in after the press: its models stand there, the newest Claude Opus is selected and Create is free; another can be picked', async () => {
     const { d } = await openNewBot(true);
     W.in = true;
-    await userEvent.click(within(d).getByRole('radio', { name: 'Claude' }));
-    expect(within(d).queryByText(/Claude Opus/)).toBeNull();
+    await signInMaker('Claude');
     await opusStands(d);
-    await userEvent.click(within(d).getByRole('radio', { name: 'Claude Haiku 5.5' }));
-    expect(within(d).getByRole('radio', { name: 'Claude Haiku 5.5' })).toBeChecked();
+    await pickModel(/^Haiku 5\.5/);
+    await waitFor(() => expect(modelField(d)).toHaveTextContent('Haiku 5.5'));
     // The next reads take nothing back.
     act(() => { window.dispatchEvent(new Event('focus')); });
     await act(async () => { await new Promise((r) => setTimeout(r, 500)); });
-    expect(within(d).getByRole('radio', { name: 'Claude Haiku 5.5' })).toBeChecked();
-    expect(within(d).getByRole('button', { name: strings['newBot.create'] })).toBeEnabled();
+    expect(modelField(d)).toHaveTextContent('Haiku 5.5');
+    expect(create(d)).toBeEnabled();
   }, 60_000);
 
   it('signed in, and the plan names its models only in a later read: Create waits, disabled, then Claude Opus is selected and it is free', async () => {
     const { d } = await openNewBot(true);
     W.in = true;
     W.unnamed = 4;
-    await userEvent.click(within(d).getByRole('radio', { name: 'Claude' }));
+    await signInMaker('Claude');
     expect(await within(d).findByText(signStrings['done.claude'], undefined, SLOW)).toBeInTheDocument();
     expect(await within(d).findByText(signStrings['models.claude'], undefined, SLOW)).toBeInTheDocument();
-    expect(within(d).getByRole('button', { name: strings['newBot.create'] })).toHaveAttribute('aria-disabled', 'true');
-    expect(within(d).getByRole('button', { name: strings['newBot.create'] })).toHaveAccessibleDescription(signStrings['wait.claude']);
+    expect(create(d)).toHaveAttribute('aria-disabled', 'true');
+    expect(create(d)).toHaveAccessibleDescription(signStrings['wait.claude']);
     await opusStands(d, 15_000);
   }, 60_000);
 
@@ -170,41 +191,44 @@ describe('New Bot: the Claude row', () => {
     W.in = true;
     W.unnamed = 6;
     W.fails = 4;
-    await userEvent.click(within(d).getByRole('radio', { name: 'Claude' }));
+    await signInMaker('Claude');
     expect(await within(d).findByText(signStrings['models.claude'], undefined, SLOW)).toBeInTheDocument();
     await waitFor(() => expect(W.asked).toBeGreaterThan(4), { timeout: 15_000 });
     await opusStands(d, 20_000);
   }, 60_000);
 
-  it('only Claude pressed, and its state could not be read: Create makes nothing, the button asks for the pick, and the row can look again', async () => {
+  it('only Claude pressed, and its state could not be read: Create makes nothing, the button asks for the pick, and the window can look again', async () => {
     const { d } = await openNewBot(true, true);
     const pickOne = strings['newbot.pickModel'].replace('{{name}}', 'Claude');
-    await userEvent.click(await within(d).findByRole('radio', { name: 'Claude' }, SLOW));
-    expect(await within(d).findByRole('button', { name: 'Try again' }, SLOW)).toBeInTheDocument();
-    expect(within(d).queryByRole('button', { name: strings['newBot.create'] })).toBeNull();
-    await userEvent.click(within(d).getByRole('button', { name: pickOne }));
-    expect(within(d).getByRole('button', { name: pickOne }), 'nothing was made').toBeInTheDocument();
+    await choosePlan('Claude');
+    const again = await within(await connectWindow()).findByRole('button', { name: 'Try again' }, SLOW);
+    // The form lies under the window meanwhile, and has no Create.
+    const under = { hidden: true };
+    expect(within(d).queryByRole('button', { name: strings['newBot.create'], ...under })).toBeNull();
+    expect(within(d).getByRole('button', { name: pickOne, ...under })).toBeInTheDocument();
+    await userEvent.click(again);
+    expect(await within(await connectWindow()).findByRole('button', { name: 'Try again' }, SLOW), 'looked again, and still not read').toBeInTheDocument();
   }, 60_000);
 
   describe('signed in here: nothing goes back to the sign-in', () => {
     const getting = signStrings['models.claude'];
-    /** What goes on is said ONCE, in the part under the row: the row says whose plan it is, and the button keeps its word and waits. */
+    /** What goes on is said ONCE, under the box: the field says that Claude is chosen, and the button keeps its word and waits. */
     const allGetting = async (d: HTMLElement) => {
-      expect(inRow(d)).toContainElement(await within(d).findByText(getting, undefined, SLOW));
+      expect(await within(d).findByText(getting, undefined, SLOW)).toBeInTheDocument();
       expect(d.textContent?.split(getting)).toHaveLength(2);
-      expect(within(d).getByRole('radio', { name: 'Claude' })).toHaveAccessibleDescription(pickStrings['row.claude']);
-      expect(within(d).getByRole('button', { name: strings['newBot.create'] })).toHaveAttribute('aria-disabled', 'true');
-      expect(inRow(d)).toHaveTextContent(signStrings['done.claude']);
+      expect(modelField(d)).toHaveTextContent('Claude');
+      expect(create(d)).toHaveAttribute('aria-disabled', 'true');
+      expect(d).toHaveTextContent(signStrings['done.claude']);
     };
 
     it('a read that began before it and ends after it takes nothing back', async () => {
       let answer: () => void = () => undefined;
       const { d } = await openNewBot(true, false, new Promise<void>((r) => { answer = r; }));
-      await waitFor(() => expect(within(d).getByRole('radio', { name: 'Claude' })).toHaveAccessibleDescription(pickStrings['row.signClaude']), SLOW);
+      await waitFor(() => expect(W.asked).toBeGreaterThan(0), SLOW);
       const back = backToSignIn();
       try {
         W.in = true;
-        await userEvent.click(within(d).getByRole('radio', { name: 'Claude' }));
+        await signInMaker('Claude');
         await waitFor(() => expect(back.isDone()).toBe(true), SLOW);
         await allGetting(d);
         await act(async () => { answer(); });
@@ -222,7 +246,7 @@ describe('New Bot: the Claude row', () => {
         W.in = true;
         // 1 was the page's own, 2 is the sign-in's.
         W.late = (n) => n === 3 || n === 4;
-        await userEvent.click(within(d).getByRole('radio', { name: 'Claude' }));
+        await signInMaker('Claude');
         await waitFor(() => expect(W.asked).toBeGreaterThanOrEqual(3), SLOW);
         await allGetting(d);
         act(() => { window.dispatchEvent(new Event('focus')); });
@@ -243,7 +267,7 @@ describe('New Bot: the Claude row', () => {
       try {
         W.in = true;
         W.late = (n) => n > 2;
-        await userEvent.click(within(d).getByRole('radio', { name: 'Claude' }));
+        await signInMaker('Claude');
         await allGetting(d);
         expect(within(d).queryByText(signStrings['models.slow'])).toBeNull();
         expect(await within(d).findByText(signStrings['models.slow'], undefined, SLOW)).toBeInTheDocument();
@@ -251,7 +275,7 @@ describe('New Bot: the Claude row', () => {
         const look = within(d).getByRole('button', { name: signStrings.look });
         const anew = within(d).getByRole('button', { name: signStrings.anew });
         expect(look.compareDocumentPosition(anew) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-        expect(within(d).getByRole('radio', { name: 'Claude' })).toHaveAccessibleDescription(pickStrings['row.claude']);
+        expect(modelField(d)).toHaveTextContent('Claude');
         W.late = () => false;
         await userEvent.click(look);
         await opusStands(d);
@@ -268,20 +292,20 @@ describe('New Bot: the Claude row', () => {
       try {
         W.in = true;
         W.late = (n) => n > 2;
-        await userEvent.click(within(d).getByRole('radio', { name: 'Claude' }));
+        await signInMaker('Claude');
         await allGetting(d);
         await userEvent.click(within(d).getByRole('button', { name: 'Close' }));
         await waitFor(() => expect(screen.queryByRole('dialog', { name: strings['newBot.title'] })).toBeNull(), SLOW);
         await act(async () => { await router.navigate({ href: `/bots?drawer=new&initial=${BOT_COMPUTER}` } as never); });
         const again = await screen.findByRole('dialog', { name: strings['newBot.title'] }, SLOW);
-        await within(again).findByRole('button', { name: pickStrings['row.more'] }, SLOW);
+        await waitFor(() => expect(modelField(again)).toHaveTextContent('Hoody Free'), SLOW);
         back.seen.clear();
-        await userEvent.click(within(again).getByRole('radio', { name: 'Claude' }));
+        // Signed in by then, so its button on top starts no sign-in any more: its row is pressed.
+        await choosePlan('Claude');
         await allGetting(again);
         W.late = () => false;
         await opusStands(again);
-        // Before that press the row of a new form says what the computer says.
-        expect([...back.seen].filter((w) => w !== pickStrings['row.signClaude'])).toEqual([]);
+        expect([...back.seen]).toEqual([]);
       } finally {
         back.end();
       }
@@ -290,7 +314,7 @@ describe('New Bot: the Claude row', () => {
     it('signed out later, by a read well after it: the sign-in is offered again', async () => {
       const { d } = await openNewBot(true);
       W.in = true;
-      await userEvent.click(within(d).getByRole('radio', { name: 'Claude' }));
+      await signInMaker('Claude');
       await opusStands(d);
       const real = Date.now;
       const clock = vi.spyOn(Date, 'now').mockImplementation(() => real() + 60_000);
@@ -308,52 +332,32 @@ describe('New Bot: the Claude row', () => {
 
   it('signed out, only Claude pressed: the button says to sign in first', async () => {
     const { d } = await openNewBot(true);
-    await userEvent.click(within(d).getByRole('radio', { name: 'Claude' }));
+    await signInMaker('Claude');
     expect(await within(d).findByRole('button', { name: strings['newbot.signFirst'] }, SLOW)).toBeInTheDocument();
     expect(within(d).queryByRole('button', { name: strings['newbot.whenSigned'] })).toBeNull();
   }, 60_000);
 
-  it('the agent lists no bot_backend: Claude is the key alone, its field in the row', async () => {
+  it('the agent lists no bot_backend: Claude is the key alone, its field in the connect window', async () => {
     try {
-      const { d } = await openNewBot(false);
-      // The computer says so a moment after the form stands: the models are read once more, by key alone.
-      await waitFor(() => expect(within(d).getByRole('radio', { name: 'Claude' })).toHaveAccessibleDescription(pickStrings['row.key']), SLOW);
-      const row = within(d).getByRole('radio', { name: 'Claude' });
-      await userEvent.click(row);
-      expect(inRow(d)).toContainElement(await within(d).findByLabelText(/Anthropic API key/));
-      expect(within(d).queryByText(signStrings['runs.claude'].replace('{{computer}}', 'cinder'))).toBeNull();
+      await openNewBot(false);
+      await signInMaker('Claude');
+      const w = await connectWindow();
+      expect(await within(w).findByLabelText(/Anthropic API key/, undefined, SLOW)).toBeInTheDocument();
+      expect(within(w).queryByText(signStrings['runs.claude'].replace('{{computer}}', 'cinder'))).toBeNull();
     } finally {
       (fixtures.states.many as { leadCap?: { data: boolean } }).leadCap = { data: true };
     }
   }, 60_000);
 
-  it('"More models" comes once, with the models: it never stands there and goes again', async () => {
-    const seen = [false];
-    const look = () => {
-      const there = Array.from(document.querySelectorAll('button')).some((b) => b.textContent === pickStrings['row.more']);
-      if (seen.at(-1) !== there) seen.push(there);
-    };
-    const watch = new MutationObserver(look);
-    watch.observe(document.body, { subtree: true, childList: true });
-    try {
-      const { d } = await openNewBot(true);
-      await waitFor(() => expect(W.asked).toBe(1), SLOW);
-      await within(d).findByRole('button', { name: pickStrings['row.more'] }, SLOW);
-    } finally {
-      watch.disconnect();
-    }
-    expect(seen).toEqual([false, true]);
-  }, 60_000);
-
-  it('closed from the chooser and opened again: the new opening starts on its form, on Hoody Free', async () => {
-    const { router, d } = await openNewBot(true);
-    await userEvent.click(within(d).getByRole('button', { name: pickStrings['row.more'] }));
-    // Close the drawer while the chooser shows (nothing typed: it closes at once).
-    await userEvent.click(within(d).getByRole('button', { name: 'Close' }));
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: strings['newBot.model.pick'] })).toBeNull(), SLOW);
+  it('closed from the list of every model and opened again: the new opening starts on its form, on Hoody Free', async () => {
+    const { router } = await openNewBot(true);
+    await openMoreModels();
+    // Leave while that list shows (nothing typed: it closes at once).
+    await act(async () => { await router.navigate({ href: '/bots' } as never); });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), SLOW);
     await act(async () => { await router.navigate({ href: `/bots?drawer=new&initial=${BOT_COMPUTER}` } as never); });
     const again = await screen.findByRole('dialog', { name: strings['newBot.title'] }, SLOW);
-    expect(await within(again).findByRole('radio', { name: 'Hoody Free' }, SLOW)).toBeChecked();
+    await waitFor(() => expect(modelField(again)).toHaveTextContent('Hoody Free'), SLOW);
   }, 60_000);
 
   it('Escape while the key is being saved: New Bot stays, the rows are held, and it says to wait; refused, the field is there again', async () => {
@@ -362,21 +366,21 @@ describe('New Bot: the Claude row', () => {
     W.put = () => { puts += 1; return new Promise((r) => { answer = r; }); };
     try {
       const { d } = await openNewBot(false);
-      await waitFor(() => expect(within(d).getByRole('radio', { name: 'Claude' })).toHaveAccessibleDescription(pickStrings['row.key']), SLOW);
-      await userEvent.click(within(d).getByRole('radio', { name: 'Claude' }));
-      await userEvent.type(await within(d).findByLabelText(/Anthropic API key/), ['fixture', 'key', '1'].join('-'));
-      await userEvent.click(within(d).getByRole('button', { name: setupStrings['key.save'] }));
+      await signInMaker('Claude');
+      const w = await connectWindow();
+      await userEvent.type(await within(w).findByLabelText(/Anthropic API key/, undefined, SLOW),['fixture', 'key', '1'].join('-'));
+      await userEvent.click(within(w).getByRole('button', { name: setupStrings['key.save'] }));
       await waitFor(() => expect(puts).toBe(1), SLOW);
-      expect(within(d).getByRole('radio', { name: 'Hoody Free' })).toBeDisabled();
+      expect(modelField(d)).toBeDisabled();
       // The drawer's own line (a `p`); the held Close carries the same words as its reason.
       const line = { selector: 'p' };
-      expect(within(d).queryByText(overlayStrings.busyHint, line)).toBeNull();
+      expect(within(w).queryByText(overlayStrings.busyHint, line)).toBeNull();
       await userEvent.keyboard('{Escape}');
-      expect(await within(d).findByText(overlayStrings.busyHint, line, SLOW)).toBeInTheDocument();
-      expect(screen.getByRole('dialog', { name: strings['newBot.title'] })).toBeInTheDocument();
+      expect(await within(w).findByText(overlayStrings.busyHint, line, SLOW)).toBeInTheDocument();
+      expect(d).toBeInTheDocument();
       await act(async () => { answer({ ok: false, err: { kind: 'failed', code: 'invalid_key', status: 400, retryAfter: null, details: {} } }); });
-      await waitFor(() => expect(within(d).getByRole('radio', { name: 'Hoody Free' })).not.toBeDisabled(), SLOW);
-      expect(within(d).getByLabelText(/Anthropic API key/)).toBeInTheDocument();
+      await waitFor(() => expect(modelField(d)).not.toBeDisabled(), SLOW);
+      expect(within(w).getByLabelText(/Anthropic API key/)).toBeInTheDocument();
     } finally {
       W.put = null;
       (fixtures.states.many as { leadCap?: { data: boolean } }).leadCap = { data: true };

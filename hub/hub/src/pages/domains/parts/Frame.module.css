@@ -1,0 +1,12 @@
+/* A section in a card: the card has the inset, so the table inside adds none. */
+.card { --dt-first-inset: 0px; --dt-toolbar-inset: 0px; --dt-toolbar-end: 0px; --dt-actions-end: 0px; padding: 0 var(--sp-4) var(--sp-4); }
+/* Its head has the measures of an Area's head (kit/look .areaHead). */
+.card section > header { min-block-size: 52px; padding: var(--sp-2) 0 !important; }
+.card section > header h2 { font: 600 16px/24px var(--font-text) !important; letter-spacing: -.02em !important; }
+.signed { display: inline-flex; align-items: center; gap: 10px; vertical-align: top; }
+/* The card of a page's one list, without a head: search, signs and rows start on the line of a card's title. */
+.list { --area-in: 15px; --dt-first-inset: var(--area-in); --dt-toolbar-inset: var(--area-in); --dt-toolbar-end: var(--area-in); --dt-actions-end: var(--area-in); padding: var(--sp-2) 1px 1px; }
+@container content (width >= 1100px) {
+  .card { padding: 0 var(--sp-5) var(--sp-5); }
+  .list { --area-in: 19px; }
+}

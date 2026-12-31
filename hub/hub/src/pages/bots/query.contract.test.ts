@@ -235,7 +235,10 @@ describe('the queries of the Bots page, as data.ts writes them', () => {
 
   it('the values the scan cannot read are the known ones (a new one must be judged and added here)', () => {
     const unresolved = agentSites.filter((s) => !s.value || !isLiteral(unwrap(s.value))).map((s) => `${s.route}.${s.key}`).sort();
-    expect(unresolved).toEqual(['archive.before', 'audioVoices.model', 'chanSetup.kind', 'delegates.limit', 'delegates.limit', 'delegates.page', 'delegates.page', 'fileDelete.expect_uid', 'log.before', 'logStream.since']);
+    // seen.expect_uid: the uid of the Bot on the screen (useReportSeen), sent only when it is not blank. The agent refuses another one with
+    // 412 bot_changed, so a Bot made anew under the same id never loses a report nobody read.
+    // fileUpload.name: the name of the file a person picked (uploadBotFile), any text, always sent.
+    expect(unresolved).toEqual(['archive.before', 'audioVoices.model', 'chanSetup.kind', 'delegates.limit', 'delegates.limit', 'delegates.page', 'delegates.page', 'fileDelete.expect_uid', 'fileUpload.name', 'log.before', 'logStream.since', 'seen.expect_uid']);
   });
 
   it('what the handlers accept beyond the schema: the log tail is exactly true, and the open list asks for the open delegates', () => {

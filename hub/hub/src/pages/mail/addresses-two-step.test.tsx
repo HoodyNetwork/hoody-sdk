@@ -25,7 +25,7 @@ describe('a new address', () => {
     const pick = await within(drawer).findByRole('button', { name: new RegExp(strings['addr.mailbox']) }, WAIT);
     expect(said('addr.otpMay')).toBe(0);
     await userEvent.click(pick);
-    await userEvent.click(await screen.findByRole('option', { name: /^orders@/ }, WAIT));
+    await userEvent.click(await screen.findByRole('option', { name: /^alerts@/ }, WAIT));
     await waitFor(() => expect(said('addr.otpMay')).toBe(1), WAIT);
   });
 });
@@ -33,13 +33,14 @@ describe('a new address', () => {
 describe('the default mailbox', () => {
   it('has no line about a code while no mailbox is shared', async () => {
     await renderPage(page, { path: '/mail/addresses' });
-    await screen.findByText(strings['subdomain.default'], undefined, WAIT);
+    // The row's name, and the same name inside its picker for a screen reader.
+    await screen.findAllByText(strings['subdomain.default'], undefined, WAIT);
     expect(said('subdomain.defaultOtp')).toBe(0);
   });
 
   it('says a shared mailbox asks for the code while one can be chosen', async () => {
     await renderPage(page, { state: 'shared', path: '/mail/addresses' });
-    await screen.findByText(strings['subdomain.default'], undefined, WAIT);
+    await screen.findAllByText(strings['subdomain.default'], undefined, WAIT);
     await waitFor(() => expect(said('subdomain.defaultOtp')).toBe(1), WAIT);
   });
 });

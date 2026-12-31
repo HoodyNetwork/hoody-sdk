@@ -38,8 +38,8 @@ export async function cardStands(): Promise<void> {
 
 /** The card on the screen of a Feed that runs; null while there is none. */
 export const onScreen = (): HTMLElement | null => document.querySelector<HTMLElement>('[data-now] [data-feed-card]');
-/** Its one button for everything else. */
-export const moreButton = (): HTMLElement | null => document.querySelector<HTMLElement>('[data-feed-run] button[aria-haspopup]');
+/** The action menu, separate from the Feed chooser. */
+export const moreButton = (): HTMLElement | null => document.querySelector<HTMLElement>('[data-feed-run] button[aria-haspopup][aria-label="More"]');
 
 /** The one line over the cards, without its buttons; '' while there is none. */
 export const lineSays = (): string => document.querySelector('[data-feed-line] [data-literal]')?.textContent ?? '';

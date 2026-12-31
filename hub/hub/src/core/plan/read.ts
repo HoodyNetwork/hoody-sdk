@@ -133,6 +133,14 @@ export interface Antigravity extends ClaudeCode {
 
 /** The fixed commands the Hub ever types into a terminal, offered only when the agent's own hint equals it. */
 export const COMMANDS = { install: 'sudo npm install -g @anthropic-ai/claude-code', login: 'claude auth login' } as const;
+/** Google's own installer of Antigravity, the one install typed for it, and only when the agent's hint is this line letter for letter.
+ *  It installs into the home of the terminal's user and asks for no password. */
+export const AGY_INSTALL = 'curl -fsSL https://antigravity.google/cli/install.sh | bash';
+/** The install the Hub may type for a plan's missing program, or null: the agent names none, or another one than the Hub's own copy. */
+export const installOf = (member: PlanMember, hint: string | null | undefined): string | null => {
+  if (member === AGY) return hint === AGY_INSTALL ? AGY_INSTALL : null;
+  return hint === COMMANDS.install || hint === UPDATE ? COMMANDS.install : null;
+};
 /** A Claude Code that its maker's installer put into the user's home: the terminal does not find it by name, so the agent's
  *  hint names its full path. Plain letters, digits and `._-` only, and always this one place in a home. */
 const HOME_LOGIN = new RegExp(`^(?:/[A-Za-z0-9_-][A-Za-z0-9._-]*)+/\\.local/bin/${COMMANDS.login}$`);

@@ -1,0 +1,16 @@
+{
+  "title": "Other servers over SSH",
+  "new": "Connect SSH server",
+  "new.tip": "A machine outside Hoody, reached through one of your computers",
+  "via": "through {{name}}",
+  "tip": "{{to}}, through {{name}}",
+  "open": "Open",
+  "change": "Change",
+  "forget": "Forget",
+  "forgotten": "{{name}} is no longer in the menu",
+  "undo": "Undo",
+  "failed": "{{name}} was not changed",
+  "failed.body": "Your vault, where kept servers are stored, did not answer or refused it.",
+  "unread": "Servers not loaded",
+  "unread.again": "Press to try again"
+}

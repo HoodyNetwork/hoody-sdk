@@ -32,7 +32,7 @@
   margin: 0;
   font-size: var(--fs-md);
   font-weight: var(--fw-semibold);
-  color: var(--hx-ink);
+  color: var(--hx-title);
 }
 
 .line,
@@ -81,7 +81,7 @@
 .name {
   margin: 0;
   font-weight: var(--fw-semibold);
-  color: var(--hx-ink);
+  color: var(--hx-title);
   overflow-wrap: anywhere;
 }
 
@@ -108,7 +108,7 @@
   position: fixed;
   inset: auto;
   inset-block-end: calc(2 * var(--sp-3) + max(54px, 5rem));
-  inset-inline-end: var(--sp-3);
+  inset-inline-end: calc(var(--hub-side) + var(--sp-3));
   box-sizing: border-box;
   max-inline-size: min(32rem, calc(100% - 2 * var(--sp-3)));
   max-block-size: calc(100dvh - 3 * var(--sp-3) - max(54px, 5rem));

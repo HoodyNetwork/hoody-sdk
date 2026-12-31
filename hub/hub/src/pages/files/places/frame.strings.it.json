@@ -1,4 +1,5 @@
 {
+  "show.columns": "Colonne",
   "to.copy": "Copia in…",
   "to.move": "Sposta in…",
   "to.copyTitle": "In quale cartella vuoi copiare {{name}}?",
@@ -9,6 +10,8 @@
   "to.moveMany_one": "In quale cartella vuoi spostare {{count}} elemento?",
   "to.moveMany_many": "In quale cartella vuoi spostare {{count}} elementi?",
   "to.moveMany_other": "In quale cartella vuoi spostare {{count}} elementi?",
+  "to.choose": "Scegli {{name}}",
+  "to.chooseNone": "Scegli",
   "to.here": "Si trova già in questa cartella. Aprine un'altra.",
   "to.inside": "Una cartella non può andare dentro se stessa. Aprine un'altra.",
   "to.deep": "Questa cartella è troppo in profondità per metterci qualcosa. Aprine un'altra.",
@@ -20,9 +23,19 @@
   "odd.lossy": "Il nome contiene un carattere danneggiato.",
   "odd.title": "Non si può aprire qui",
   "odd.name": "L'Hub non può aprire nomi con {{sign}}.",
-  "odd.alias": "Il programma File interpreta il nome come un comando.",
+  "odd.alias": "L'Hub non può aprire una cartella con questo nome.",
   "odd.deep": "Si trova a più di 8 cartelle di profondità, troppo per aprirsi qui.",
   "odd.long": "Il percorso è troppo lungo per aprirsi qui.",
   "odd.rename": "Rinomina in un terminale",
-  "odd.outside": "Apri in una scheda a sé"
+  "odd.outside": "Apri in una scheda a sé",
+  "odd.tab": "Nuova scheda",
+  "made.copied": "{{name}} copiato in {{folder}}",
+  "made.moved": "{{name}} spostato in {{folder}}",
+  "made.copiedMany_one": "{{count}} elemento copiato in {{folder}}",
+  "made.copiedMany_many": "{{count}} elementi copiati in {{folder}}",
+  "made.copiedMany_other": "{{count}} elementi copiati in {{folder}}",
+  "made.movedMany_one": "{{count}} elemento spostato in {{folder}}",
+  "made.movedMany_many": "{{count}} elementi spostati in {{folder}}",
+  "made.movedMany_other": "{{count}} elementi spostati in {{folder}}",
+  "made.open": "Apri cartella"
 }

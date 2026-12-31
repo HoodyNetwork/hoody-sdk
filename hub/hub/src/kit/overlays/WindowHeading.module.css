@@ -1,0 +1,80 @@
+.line {
+  display: flex;
+  min-inline-size: 0;
+  align-items: start;
+  gap: var(--sp-2);
+}
+
+.line > :first-child,
+.mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+}
+
+/* The sign stands in the middle of the first line, however many lines the title takes. */
+.line > svg:first-child {
+  margin-block-start: calc((1lh - 16px) / 2);
+}
+
+.mark {
+  block-size: 1lh;
+}
+
+.words {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.safe {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  margin-inline-end: auto;
+  color: var(--hx-muted);
+  font: var(--t-small);
+  overflow-wrap: anywhere;
+}
+
+.scene {
+  grid-area: art;
+  position: relative;
+  z-index: var(--z-thumb);
+  display: flex;
+  flex: none;
+  align-items: end;
+  justify-content: center;
+  align-self: end;
+  gap: var(--sp-1);
+  inline-size: 160px;
+  block-size: 64px;
+  pointer-events: none;
+  user-select: none;
+}
+
+@container window (width < 560px) {
+  .scene {
+    inline-size: 96px;
+    block-size: 64px;
+  }
+
+  .scene > span > svg {
+    inline-size: 32px;
+    block-size: 32px;
+  }
+}
+
+@container window (width < 360px) {
+  .scene { display: none; }
+}
+
+/* The keyboard can shorten the visual viewport alone. */
+[data-panel-short] .scene {
+  display: none;
+}
+
+@media (height <= 650px), (forced-colors: active) {
+  .scene { display: none; }
+}

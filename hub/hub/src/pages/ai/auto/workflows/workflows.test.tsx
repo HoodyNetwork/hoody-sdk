@@ -1,12 +1,12 @@
 // Workflows: the list answer read into workflows, the definition's answer routes,
-// the graph's rows in run order (fan-outs, merges, answers, ways back), and the list-detail page on useDataView: the
-// open row in the URL, a deep link, a gone row, the paused detail (the definition read is the gated one).
-// The origin as long words with a tip, "5 steps", line 2 of a list row; the detail as a
-// header (origin and Hidden tags, the ActionBar) over Sections: Steps as an ItemList with order marks (4a, 4b for a row
+// the graph's rows in run order (fan-outs, merges, answers, ways back), and the page on useDataView: the open one in the
+// URL, a deep link, a gone one, the paused detail (the definition read is the gated one).
+// A card with its steps as a line in run order; an opened workflow alone on the page, as a
+// header (origin with a tip and Hidden tags, the ActionBar) over Sections: Steps as an ItemList with order marks (4a, 4b for a row
 // of several), kind badges and the branches as facts, kept when the answer-routes read fails.
 // eslint-disable-next-line no-restricted-imports -- a router harness for the list's URL state, not page code (as loops/List.test.tsx)
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
-import { CoreQueryProvider } from '@core';
+import { CoreQueryProvider, FIXTURE_REALM } from '@core';
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -17,6 +17,12 @@ import { parseRuns, type Pins } from './runs';
 import type * as RunsDataModule from './runsData';
 import type { RunsRead } from './runsData';
 import type * as WaitingModule from './waiting';
+import { interpolate } from '@kit';
+import kitStrings from '@kit/strings.en.json';
+import { answerParts } from '../../faq.testing';
+import place from '../../place/place.strings.en.json';
+import aiStrings from '../../strings.en.json';
+import cards from '../cards.strings.en.json';
 import runStrings from './Runs.strings.en.json';
 import { answerRoutes, graphOf, parseWorkflows, stepKind, type AnswerRoute, type Workflow } from './logic';
 import strings from './strings.en.json';
@@ -371,9 +377,13 @@ async function mount(search = '', chatHref?: (sid: string, realm: string) => str
 }
 const table = () => screen.getByRole('table', { name: strings['wf.title'] });
 const rowOf = (name: string) => within(table()).getByRole('row', { name: new RegExp(name) });
-const heading = (name: string) => screen.queryByRole('heading', { level: 2, name: new RegExp(name) });
-/** The open detail's header (DetailHeader: name, tags, meta, actions). */
-const header = (name: string) => heading(name)!.closest('header') as HTMLElement;
+/** The page's one title: an opened workflow or run has the page to itself. */
+const heading = (name: string) => screen.queryByRole('heading', { level: 1, name: new RegExp(name) });
+/** The places on the line of steps of a workflow's card. */
+const line = (name: string) => within(within(rowOf(name)).getByRole('list', { name: cards['wf.line'].replace('{{name}}', name) })).getAllByRole('listitem').map((li) => li.textContent);
+const back = (page: string) => screen.getByRole('button', { name: place.back.replace('{{page}}', page) });
+/** The open detail's header (name, tags, meta, actions). */
+const header =(name: string) => heading(name)!.closest('header') as HTMLElement;
 const steps = (count = 5) => screen.getByRole('list', { name: count === 1 ? '1 step' : `${count} steps` });
 const item = (id: string) => document.querySelector(`[data-hub-item="${id}"]`) as HTMLElement;
 const itemIds = (el: HTMLElement) => [...el.querySelectorAll('[data-hub-item]')].map((li) => li.getAttribute('data-hub-item'));
@@ -404,8 +414,9 @@ describe('workflows: list and detail', () => {
     expect(within(rowOf('plan-and-build')).getByText('Comes with Hoody')).toBeTruthy();
     // Your own is the ordinary case: the row says nothing about it.
     expect(within(rowOf('ship-fix')).queryByText('Your own')).toBeNull();
-    expect(within(rowOf('ship-fix')).getByText('5 steps')).toBeTruthy();
-    expect(within(rowOf('review-pr')).getByText('1 step')).toBeTruthy();
+    // Its steps by name, in run order; two that run at once are one place.
+    expect(line('ship-fix')).toEqual(['reproduce', 'fix', `test, review${cards['wf.together']}`, 'open-pr']);
+    expect(line('review-pr')).toEqual(['read']);
     expect(heading('ship-fix')).toBeNull();
     expect(io.keys.every((k) => k === null) || io.keys.length === 0).toBe(true);
   });
@@ -417,8 +428,9 @@ describe('workflows: list and detail', () => {
     expect(router.state.location.search).toMatchObject({ sel: 'ship-fix' });
     const head = header('ship-fix');
     expect(within(head).getByText('Your own')).toBeTruthy();
-    expect(head.textContent).toContain('Inputs: issue (required), branch (default: fix/<issue>)');
     expect(head.textContent).toContain(SHIP_FIX.summary);
+    expect(document.getElementById('wf-settings')!.textContent).toContain(`${strings['wf.needs']}issue (required), branch (default: fix/<issue>)`);
+    expect(screen.queryByRole('table', { name: strings['wf.title'] })).toBeNull();
     expect(io.keys.at(-1)).toEqual({ name: 'ship-fix', realm: '0123456789abcdef01234567' });
     expect(itemIds(steps())).toEqual(['reproduce', 'fix', 'test', 'review', 'open-pr']);
     expect(['reproduce', 'fix', 'test', 'review', 'open-pr'].map(markOf)).toEqual(['1', '2', '3a', '3b', '4']);
@@ -453,7 +465,7 @@ describe('workflows: list and detail', () => {
     await user.click(within(head).getByRole('button', { name: 'More actions' }));
     const names = screen.getAllByRole('menuitem').map((m) => m.textContent ?? '');
     expect(names.some((n) => n.startsWith('Run'))).toBe(false);
-    expect(names.some((n) => n.startsWith('Hide from the list'))).toBe(true);
+    expect(names.some((n) => n.startsWith('Hide or show'))).toBe(true);
     expect(names.some((n) => n.startsWith('Delete'))).toBe(false);
     expect(names.some((n) => n.startsWith('Edit source'))).toBe(false);
   });
@@ -462,16 +474,17 @@ describe('workflows: list and detail', () => {
     io.cap = true;
     io.list = listOf([{ ...PLAN_AND_BUILD, hidden: true }, SHIP_FIX]);
     const user = userEvent.setup();
+    await mount();
+    expect(within(rowOf('plan-and-build')).getByText('Hidden')).toBeTruthy();
+    expect(within(rowOf('ship-fix')).queryByText('Hidden')).toBeNull();
+    cleanup();
     await mount('?sel=plan-and-build');
-    // On the facts line of a narrow row, in words; a tag beside the name in the table.
-    expect(within(rowOf('plan-and-build')).getByText(/Hidden/)).toBeTruthy();
-    expect(within(rowOf('ship-fix')).queryByText(/Hidden/)).toBeNull();
     const head = header('plan-and-build');
     expect(within(head).getByText('Hidden')).toBeTruthy();
     await user.click(within(head).getByRole('button', { name: 'More actions' }));
     const names = screen.getAllByRole('menuitem').map((m) => m.textContent ?? '');
-    expect(names.some((n) => n.startsWith('Show in the list again'))).toBe(true);
-    expect(names.some((n) => n.startsWith('Hide from the list'))).toBe(false);
+    expect(names.some((n) => n.startsWith('Show to agents'))).toBe(true);
+    expect(names.some((n) => n.startsWith('Hide from agents'))).toBe(false);
   });
 
   it('without the capability nothing says Hidden, even a row the agent marks', async () => {
@@ -484,16 +497,20 @@ describe('workflows: list and detail', () => {
     io.detail = () => ({ state: 'loading' }) as DetailRead;
     await mount('?sel=ship-fix');
     const sec = document.getElementById('wf-steps')!;
-    expect(sec.getAttribute('data-hub-state')).toBe('loading');
+    expect(within(sec).getByRole('status')).toBeTruthy();
     expect(sec.querySelectorAll('[data-hub-item]')).toHaveLength(0);
+    expect(within(sec).queryByRole('list')).toBeNull();
   });
 
-  it('a deep link opens its workflow; a link\'s search applies once and leaves the URL, the open row stays', async () => {
+  it('a deep link opens its workflow; a link\'s search leaves the URL and stands in the list the arrow leads back to', async () => {
     const { router } = await mount('?sel=plan-and-build&q=plan');
     expect(within(header('plan-and-build')).getByText('Comes with Hoody')).toBeTruthy();
-    expect(within(table()).queryByRole('row', { name: /ship-fix/ })).toBeNull();
-    expect(screen.getByRole('searchbox')).toHaveValue('plan');
     await waitFor(() => expect(router.state.location.search).toEqual({ sel: 'plan-and-build' }));
+    await userEvent.setup().click(back(strings['wf.title']));
+    expect(router.state.location.search).toEqual({});
+    expect(screen.getByRole('searchbox')).toHaveValue('plan');
+    expect(rowOf('plan-and-build')).toBeTruthy();
+    expect(within(table()).queryByRole('row', { name: /ship-fix/ })).toBeNull();
   });
 
   it('search matches the summary as well as the name', async () => {
@@ -615,17 +632,19 @@ describe('workflows: list and detail', () => {
     expect(screen.queryByText(strings['wf.stepsInfo'])).toBeNull();
   });
 
-  it('an open workflow the list no longer holds says so; it never shows another one', async () => {
+  it('an open workflow the list no longer holds says so, with the way back to the list; it never shows another one', async () => {
     io.list = listOf([SHIP_FIX]);
     await mount('?sel=review-pr');
     expect(screen.getByText('This workflow is no longer on atlas.')).toBeTruthy();
     expect(heading('ship-fix')).toBeNull();
     expect(io.keys.filter((k) => k !== null)).toEqual([]);
+    await userEvent.setup().click(back(strings['wf.title']));
+    expect(rowOf('ship-fix')).toBeTruthy();
   });
 
-  it('the table\'s Refresh re-reads every key (list, open detail, pause state), not the list alone', async () => {
-    await mount('?sel=ship-fix');
-    await userEvent.setup().click(screen.getByRole('button', { name: /refresh/i }));
+  it('Read again re-reads every key (list, detail, pause state), not the list alone', async () => {
+    await mount();
+    await userEvent.setup().click(screen.getByRole('button', { name: cards.refresh }));
     expect(io.refreshed).toBe(1);
   });
 
@@ -642,7 +661,7 @@ describe('workflows: list and detail', () => {
     expect(await screen.findByRole('dialog', { name: 'New workflow' })).toBeTruthy();
   });
 
-  it('Run in a row opens that workflow\'s Run form, and opens no detail; beside an open workflow the rows only choose', async () => {
+  it('Run in a row opens that workflow\'s Run form, and opens no detail; an open workflow has its own Run', async () => {
     const user = userEvent.setup();
     const { router } = await mount();
     await user.click(within(rowOf('ship-fix')).getByRole('button', { name: 'Run ship-fix' }));
@@ -651,20 +670,16 @@ describe('workflows: list and detail', () => {
     expect(router.state.location.search).not.toHaveProperty('sel');
     cleanup();
     await mount('?sel=ship-fix');
-    expect(within(rowOf('review-pr')).queryByRole('button', { name: 'Run review-pr' })).toBeNull();
     expect(within(header('ship-fix')).getByRole('button', { name: 'Run' })).toBeTruthy();
   });
 
-  it('the fold under the list tells a workflow, a loop and a TODO apart, and leads to Schedules for a set time', async () => {
+  it('the questions of the page tell a workflow, a loop and a TODO apart, one press away', async () => {
     await mount();
-    const fold = screen.getByRole('button', { name: 'Workflow, loop or TODO?' });
-    expect(fold.getAttribute('aria-expanded')).toBe('false');
-    await userEvent.setup().click(fold);
-    expect(screen.getByRole('link', { name: 'Loop' }).getAttribute('href')).toContain('/ai/auto/loops');
-    expect(screen.getByRole('link', { name: 'TODO' }).getAttribute('href')).toContain('/ai/auto/todos');
-    expect(screen.getByRole('link', { name: 'Schedules' }).getAttribute('href')).toContain('/schedules');
-    // The page it stands on is no link to itself.
-    expect(screen.queryByRole('link', { name: 'Workflow' })).toBeNull();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: kitStrings['faq.title'] }));
+    // The first question stands open.
+    expect(await screen.findByRole('button', { name: aiStrings['faq.autoKinds.q'] })).toHaveAttribute('aria-expanded', 'true');
+    for (const part of answerParts(interpolate(aiStrings['named.autoKinds'], { computer: 'atlas' }))) expect(part).toBeVisible();
   });
 
   it('under the title the page says what a workflow is and how one runs', async () => {
@@ -680,6 +695,7 @@ describe('workflows: list and detail', () => {
     expect(screen.getByText('Workflows cannot be read while agents on atlas are paused')).toBeTruthy();
     expect(screen.queryByRole('list', { name: '5 steps' })).toBeNull();
     expect(screen.queryByRole('button', { name: /try again/i })).toBeNull();
+    expect(back(strings['wf.title'])).toBeTruthy();
     await userEvent.setup().click(screen.getByRole('button', { name: strings['wf.paused.check'] }));
     expect(recheck).toHaveBeenCalledTimes(1);
   });
@@ -729,6 +745,32 @@ const rt = (k: keyof typeof runStrings, v?: Record<string, string | number>) => 
 
 const NOTHING = runStrings['none.here'];
 const bodyRows = (t: HTMLElement) => within(t).getAllByRole('row').slice(1);
+
+it.each([false, true])('a running workflow links to Stop and opens another run from the menu (waiting %s)', async (waiting) => {
+  const { name, realm } = SHIP_FIX;
+  io.runs = runsOfRows([runRow({ workflow_name: name, realm, realm_id: realm })]);
+  if (waiting) io.waiting = new Set([`${realm}/sess-aaaaaaaa1`]);
+  const user = userEvent.setup();
+  await mount();
+  const row = within(rowOf(name));
+  expect(row.getByText(waiting ? cards['wf.needs'] : runStrings['st.running'])).toBeTruthy();
+  const stop = row.getByRole('link', { name: runStrings['act.cancel'] });
+  expect(stop.getAttribute('href')).toContain('view=runs&runsel=run-1&win=run-stop');
+  expect(stop.getAttribute('data-variant')).toBe('danger');
+  expect(row.queryByRole('button', { name: 'Run ship-fix' })).toBeNull();
+  await user.click(row.getByRole('button', { name: kitStrings['table.rowActions'] }));
+  await user.click(await screen.findByRole('menuitem', { name: new RegExp(cards['wf.runAgain']) }));
+  expect(await screen.findByRole('dialog', { name: 'Run ship-fix' })).toBeTruthy();
+  expect(heading(name)).toBeNull();
+});
+
+it.each([['the realm on the page', FIXTURE_REALM, true], ['another realm', R_GLOBAL, false]])('a workflow listed without a realm and a running run of %s', async (_, realm, mine) => {
+  io.runs = runsOfRows([runRow({ workflow_name: 'review-pr', realm, ...(realm === R_GLOBAL ? {} : { realm_id: realm }) })]);
+  await mount();
+  const row = within(rowOf('review-pr'));
+  expect(!!row.queryByText(runStrings['st.running'])).toBe(mine);
+  expect(!!row.queryByRole('link', { name: runStrings['act.cancel'] })).toBe(mine);
+});
 
 describe('workflows: runs in the detail', () => {
   it('lists the open workflow\'s runs only, newest first: state, the step it is on, when, and a link to its chat', async () => {
@@ -797,21 +839,19 @@ describe('workflows: runs in the detail', () => {
 });
 
 describe('workflows: All runs', () => {
-  it('the switch shows Workflows | All runs; All runs puts view in the URL and lists every run', async () => {
+  it('?view=runs (the menu\'s All runs) lists every run, each with its state and the way to its chat', async () => {
     io.runs = runsOfRows([runRow(), runRow({ run_id: 'b', workflow_name: 'ship-fix', session_id: 'sess-b', status: 'completed', ...finished })]);
-    const user = userEvent.setup();
-    const { router } = await mount('', chatHref);
-    await user.click(screen.getByRole('radio', { name: runStrings['view.runs'] }));
-    expect(router.state.location.search).toMatchObject({ view: 'runs' });
+    await mount('?view=runs', chatHref);
+    expect(heading(runStrings.title)).toBeTruthy();
     const t = screen.getByRole('table', { name: runStrings.title });
-    expect(within(t).getAllByRole('row').length).toBe(3);
+    expect(within(t).getByText('review-pr')).toBeTruthy();
+    expect(within(t).getByText('ship-fix')).toBeTruthy();
     expect(within(t).getByText(runStrings['st.running'])).toBeTruthy();
     expect(within(t).getByText(runStrings['st.completed'])).toBeTruthy();
-    await user.click(screen.getByRole('radio', { name: runStrings['view.list'] }));
-    expect(router.state.location.search).not.toHaveProperty('view');
-    expect(screen.getByRole('table', { name: strings['wf.title'] })).toBeTruthy();
+    expect(within(t).getAllByRole('link', { name: runStrings.chat }).map((a) => a.getAttribute('href')).sort()).toEqual(['/ai/c/global/sess-aaaaaaaa1', '/ai/c/global/sess-b']);
+    expect(screen.queryByRole('table', { name: strings['wf.title'] })).toBeNull();
   });
-  it('a deep link opens All runs; a row opens its facts beside it under its own selection key', async () => {
+  it('a row opens the run alone on the page, with its facts, under its own selection key', async () => {
     io.runs = runsOfRows([
       runRow({ run_id: 'b', status: 'failed', ...finished, error: 'step test failed', last_step: 'test', cwd: '/home/user/app', cost: 0.5, resumed_from: 'run-0000000009', realm: '0123456789abcdef01234567', realm_id: '0123456789abcdef01234567' }),
     ]);
@@ -820,17 +860,19 @@ describe('workflows: All runs', () => {
     await user.click(within(screen.getByRole('table', { name: runStrings.title })).getByText('review-pr'));
     expect(router.state.location.search).toMatchObject({ view: 'runs', runsel: 'b' });
     expect(router.state.location.search).not.toHaveProperty('sel'); // the workflows' own selection key stays free
-    expect(within(screen.getByRole('table', { name: runStrings.title })).getByRole('link', { name: runStrings.chat }).getAttribute('href')).toBe('/ai/c/0123456789abcdef01234567/sess-aaaaaaaa1');
+    expect(heading('review-pr')).toBeTruthy();
+    expect(screen.queryByRole('table', { name: runStrings.title })).toBeNull();
+    expect(screen.getByRole('link', { name: runStrings.chat }).getAttribute('href')).toBe('/ai/c/0123456789abcdef01234567/sess-aaaaaaaa1');
     expect(screen.getByText('step test failed')).toBeTruthy();
     expect(screen.getByText('/home/user/app')).toBeTruthy();
-    expect(screen.getAllByText('$0.50')).toHaveLength(2); // the row's cell and the facts
+    expect(screen.getByText('$0.50')).toBeTruthy();
     expect(screen.getByText(rt('d.resumedId', { id: 'run-0000' }))).toBeTruthy();
   });
   it('Esc closes the run\'s facts under the run\'s own key and leaves the workflow selection alone', async () => {
     io.runs = runsOfRows([runRow({ run_id: 'b' })]);
     const user = userEvent.setup();
     const { router } = await mount('?view=runs&runsel=b&sel=review-pr', chatHref);
-    await user.click(within(screen.getByRole('table', { name: runStrings.title })).getByText('review-pr'));
+    await user.click(heading('review-pr')!);
     await user.keyboard('{Escape}');
     expect(router.state.location.search).not.toHaveProperty('runsel');
     expect(router.state.location.search).toMatchObject({ sel: 'review-pr' });
@@ -839,6 +881,7 @@ describe('workflows: All runs', () => {
     io.runs = runsOfRows([runRow()]);
     await mount('?view=runs&runsel=gone');
     expect(screen.getByText(runStrings['d.notFound'])).toBeTruthy();
+    expect(back(runStrings.title)).toBeTruthy();
   });
   it('no runs: the table says what a run is and how to start one', async () => {
     await mount('?view=runs');
@@ -846,30 +889,13 @@ describe('workflows: All runs', () => {
     expect(screen.getByText(runStrings['none.body'])).toBeTruthy();
     expect(screen.queryByText(NOTHING)).toBeNull();
   });
-  it('New workflow stands in the head of All runs too, and quiet once a run is open', async () => {
+  it('New workflow stands in the head of All runs too, and not over an open run', async () => {
     io.runs = runsOfRows([runRow({ run_id: 'b' })]);
-    const looks = () => screen.getAllByRole('button', { name: /new workflow/i }).map((b) => b.getAttribute('data-variant'));
     await mount('?view=runs');
-    expect(looks()).toContain('primary');
+    expect(screen.getByRole('button', { name: 'New workflow' }).getAttribute('data-variant')).toBe('primary');
     cleanup();
     await mount('?view=runs&runsel=b');
-    expect(looks().length).toBeGreaterThan(0);
-    expect(looks()).not.toContain('primary');
-  });
-  it('both halves of the switch wear one head: small as soon as a workflow or a run is open in either', async () => {
-    io.runs = runsOfRows([runRow({ run_id: 'b' })]);
-    const look = async (search: string) => {
-      cleanup();
-      await mount(search);
-      return screen.getByRole('heading', { level: 1 }).closest('header')!.className;
-    };
-    const large = await look('');
-    const small = await look('?sel=review-pr');
-    expect(small).not.toBe(large);
-    expect(await look('?view=runs')).toBe(large);
-    expect(await look('?view=runs&sel=review-pr')).toBe(small);
-    expect(await look('?view=runs&runsel=b')).toBe(small);
-    expect(await look('?runsel=b')).toBe(small);
+    expect(screen.queryByRole('button', { name: 'New workflow' })).toBeNull();
   });
   it('the Needs you filter lists only the runs whose chat waits, and Running leaves them out', async () => {
     io.runs = runsOfRows([runRow({ run_id: 'a', workflow_name: 'asks', session_id: 's-asks' }), runRow({ run_id: 'b', workflow_name: 'goes-on', session_id: 's-goes' })]);

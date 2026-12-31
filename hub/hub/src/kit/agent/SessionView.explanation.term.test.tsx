@@ -1,6 +1,4 @@
-// A saved answer that is only the agent's own error code ("[response failed: context_overflow]") comes with the sentence
-// that explains it (source.ts `explanation`): the terminal draws the sentence and its link, the code folded under
-// "Original message", as the web does. It printed the code alone. Copy still gives the original.
+// A source can explain an ordinary reply. Its words are still available for Copy.
 import { expect, test } from 'bun:test';
 import { FocusRoot } from '../../term/prim';
 import { focusedNode, getByRole, queryByRole, semanticsOf } from '../../term/prim/semantics';
@@ -9,7 +7,7 @@ import { SessionView } from './SessionView';
 import { scriptedSource } from './scriptedSource.fixture';
 import type { ConvBlock } from './source';
 
-const CODE = '[response failed: context_overflow]';
+const ORIGINAL = 'Could not finish.';
 const WHY = 'This conversation got too long for the model. Start a new one, or pick a model that can hold more.';
 
 /** The demo source, showing exactly these blocks. */
@@ -20,11 +18,11 @@ function showing(blocks: ConvBlock[]): ReturnType<typeof scriptedSource> {
 }
 const reply = (o: Partial<Extract<ConvBlock, { k: 'reply' }>>): ConvBlock[] => [
   { k: 'user', key: 'u', text: 'Run it once now', at: 0 },
-  { k: 'reply', key: 'r', text: CODE, streaming: false, final: true, cost: null, at: null, explanation: { text: WHY, link: { label: 'Open AI models', href: '/ai/models' } }, ...o },
+  { k: 'reply', key: 'r', text: ORIGINAL, streaming: false, final: true, cost: null, at: null, explanation: { text: WHY, link: { label: 'Open AI models', href: '/ai/models' } }, ...o },
 ];
 const mount = (blocks: ConvBlock[]) => drawTest(<FocusRoot><SessionView source={showing(blocks)} size="l" typing /></FocusRoot>, { width: 80, height: 24 });
 
-test('the explanation and its link are drawn, the code is folded under "Original message", and Copy gives the code', async () => {
+test('the explanation and its link are drawn, the reply is folded under "Original message", and Copy gives the words', async () => {
   const t = await mount(reply({}));
   const copied: string[] = [];
   (t.renderer as unknown as { copyToClipboardOSC52(s: string): boolean }).copyToClipboardOSC52 = (s) => { copied.push(s); return true; };
@@ -41,16 +39,16 @@ test('the explanation and its link are drawn, the code is folded under "Original
   let f = await t.settle();
   expect(f.replace(/[\s█▄▀]+/g, ' ')).toContain(WHY);
   expect(getByRole(tree(), 'link', { name: 'Open AI models' })).toBeTruthy();
-  expect(f).not.toContain('context_overflow');
+  expect(f).not.toContain(ORIGINAL);
   expect(getByRole(tree(), 'button', { name: 'Original message' }).states.expanded).toBe(false);
   await focusOn('button', 'Original message');
   t.mockInput.pressEnter();
   f = await t.settle();
-  expect(f).toContain(CODE);
+  expect(f).toContain(ORIGINAL);
   await focusOn('button', 'Copy');
   t.mockInput.pressEnter();
   await t.settle();
-  expect(copied).toEqual([CODE]);
+  expect(copied).toEqual([ORIGINAL]);
   t.renderer.destroy();
 });
 
@@ -58,7 +56,7 @@ test('an answer still being written, and one with no explanation, are drawn as t
   for (const o of [{ streaming: true, final: false }, { explanation: undefined }]) {
     const t = await mount(reply(o));
     const f = await t.settle();
-    expect(f).toContain('context_overflow');
+    expect(f).toContain(ORIGINAL);
     expect(f).not.toContain('got too long');
     expect(queryByRole(semanticsOf(t.renderer as never), 'button', { name: 'Original message' })).toBeNull();
     t.renderer.destroy();

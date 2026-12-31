@@ -3,9 +3,9 @@
 // aliases, with Start a port as its primary) and the Sandbox.
 import type { AliasRow } from '@core';
 import {
-  AnatomySection, Band, Button, CardScope, ConfirmDialog, DetailFooter, DetailPage, Facts, InfoTip, SettingRow, Stack, StatusPill, Switch, TextButton, When, placed, useDetailPane, usePageArrangement, useStrings, type FaqItem, type MenuEntry, type Translate,
+  AnatomySection, Band, Button, CardScope, ConfirmDialog, DetailFooter, DetailPage, Facts, InfoTip, PixelSign, SettingRow, Stack, StatusPill, Switch, TextButton, When, placed, useDetailPane, usePageArrangement, useStrings, type FaqItem, type MenuEntry, type PixelSignName, type Translate,
 } from '@kit';
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 import { type Action, type Row as ProgramRow, ask, duration, tone } from '../logic';
 import strings from '../strings.en.json';
 import { Ports, type AliasesFailedProps } from './Addresses';
@@ -14,6 +14,8 @@ import { OpNote } from './OpNote';
 import { type Op, isHeld } from './ops';
 import { EditDrawer, EditNote, type EditApi } from './EditProgram';
 import { RemoveDialog, RemoveNote, type RemoveApi } from './RemoveProgram';
+import rs from '../run/run.module.css';
+import { Sheet } from '../run/Sheet';
 import { useSandboxBusy } from '../sandbox/busy';
 import { SandboxPanel } from '../sandbox/SandboxPanel';
 import sbStrings from '../sandbox/strings.en.json';
@@ -31,8 +33,21 @@ export interface Confirm {
 }
 
 export interface DetailProps {
+  /** The window an address asked for (?win=), once, for this program. */
+  initialWindow?: string | undefined;
   row: ProgramRow;
-  onLaunch?: () => void;
+  /** Its sign, before the name. */
+  sign?: PixelSignName;
+  /** A phone: the name has the head for itself, whole; its state stands under it, and Logs is in the menu. */
+  phone?: boolean;
+  /** What it begins with: its web address, its live picture and who can open it. */
+  hero?: (facts: ReactNode) => ReactNode;
+  /** Where this computer's addresses are kept: a short address leads there, its card opens the site. */
+  addressesHref?: string;
+  /** What it belongs to, as links with their card: its computer. */
+  places?: readonly { label: string; value: ReactNode }[];
+  /** Hands what went wrong to the computer's agent; absent: nothing to repair. */
+  onRepair?: () => void;
   /** The page's answer about system programs: linked under the system-program note when given. */
   systemFaq?: FaqItem;
   op: Op | undefined;
@@ -103,6 +118,7 @@ export function ProgramFooter({ row, op, onAct, remove, edit, waitId }: ProgramF
     <Button
       key={a}
       icon={icon}
+      chip={false}
       aria-label={a !== 'start' && all ? t(`action.${a}AllName` as 'action.stopAllName', v) : t(`action.${a}Name` as 'action.startName', v)}
       isDisabled={off}
       aria-describedby={sbHeld ? waitId : undefined}
@@ -122,7 +138,7 @@ export function ProgramFooter({ row, op, onAct, remove, edit, waitId }: ProgramF
 }
 
 /** Show the program’s state, available actions, ports and sandbox policy. */
-export function Detail({ row, onLaunch, systemFaq: _systemFaq, op, confirm, onAct, onConfirm, onCancelConfirm, onCheck, onDismiss, onLogs, onRefresh, senderPath, addressOf, onAlias, aliases, aliasesFailed, aliasesLoading = false, remove, computer = '', edit, waitId: givenWaitId }: DetailProps) {
+export function Detail({ row, initialWindow, sign, phone = false, hero, places = [], addressesHref, onRepair, systemFaq: _systemFaq, op, confirm, onAct, onConfirm, onCancelConfirm, onCheck, onDismiss, onLogs, onRefresh, senderPath, addressOf, onAlias, aliases, aliasesFailed, aliasesLoading = false, remove, computer = '', edit, waitId: givenWaitId }: DetailProps) {
   const t = useStrings(strings);
   // The theme's arrangement of the program's detail (running/main, nest `detail`): its body (program-main: At a glance,
   // Ports, Sandbox) and its own footer (program-actions) are blocks it may leave out. The notes about a change that may
@@ -143,7 +159,7 @@ export function Detail({ row, onLaunch, systemFaq: _systemFaq, op, confirm, onAc
   const nameText = row.name || t('unnamed');
   // A program that needs a look says what went wrong in one line under the header, pointing at its log (and, for a
   // state the computer did not report, offering the list's refresh), unless an action's own note is speaking for it.
-  const problem = op ? null : problemText(t, nameText, row.state, row.exitCode);
+  const problem = op ? null : problemText(t, nameText, row.state, row.exitCode, row.refused);
   const unknown = row.state === 'unknown';
   const all = !!row.range;
   const v = { name: nameText };
@@ -160,10 +176,15 @@ export function Detail({ row, onLaunch, systemFaq: _systemFaq, op, confirm, onAc
     ...(canEdit && !off ? [{ id: 'edit', label: t('action.editName', v), icon: 'pen' as const, opens: true, onAction: () => edit?.ask(row) }] : []),
     ...(canRemove && !off ? [{ id: 'remove', label: t('action.removeName', v), icon: 'trash' as const, tone: 'danger' as const, opens: true, onAction: () => remove?.ask(row) }] : []),
   ];
-  // Launch an app moves into the inspector header when the list is hidden.
+  // Its log, and for one that needs a look the agent's repair, stand in the head: one press, as on its card.
   const pane = useDetailPane();
-  const launch = pane?.onePane && onLaunch;
-  const headerActions = launch ? <Button icon="plus" variant={row.range && row.can.portStart ? 'secondary' : 'primary'} onPress={launch}>{t('runApp')}</Button> : undefined;
+  const logsInHead = !!onLogs && !phone;
+  const headerActions = logsInHead || onRepair ? (
+    <>
+      {onRepair ? <Button chip={false} onPress={onRepair}>{t('fix.agent')}</Button> : null}
+      {logsInHead ? <Button chip={false} aria-label={t('action.logsName', v)} onPress={() => onLogs(row, null)}>{t('action.logs')}</Button> : null}
+    </>
+  ) : undefined;
 
   // Editable startup follows the read-only facts. System programs carry a caution beside Kind.
   // State lives in the header pill unless the computer could not read it; ports live in the Ports section.
@@ -185,6 +206,7 @@ export function Detail({ row, onLaunch, systemFaq: _systemFaq, op, confirm, onAc
     : t(`kind.${row.scope}`);
   const facts = [
     { label: t('fact.kind'), value: kindValue },
+    ...places,
     ...(!row.known ? [{ label: t('fact.state'), value: t('unreadable') }] : []),
     ...(row.up !== null ? [{ label: t('fact.up'), value: duration(row.up) }] : []),
     ...(row.policy ? [{ label: t('fact.restarts'), value: t(row.policy === 'always' ? 'pol.always' : row.policy === 'unexpected' ? 'pol.crash' : 'pol.once') }] : []),
@@ -193,10 +215,21 @@ export function Detail({ row, onLaunch, systemFaq: _systemFaq, op, confirm, onAc
     ...(lastStop !== null && row.stop?.at != null ? [{ label: t('fact.lastStop'), value: <When at={row.stop.at} text={lastStop} /> }] : []),
   ];
 
+  // Startup is one more line of the same list: no gap sets it apart.
+  const factList = (
+    <div className={rs.factList}>
+      <Facts layout="spec" columns={1} items={facts} label={t('detail.facts')} />
+      {showStartup && row.can.boot ? <SettingRow fact label={t('fact.startup')}>{startup}</SettingRow> : null}
+    </div>
+  );
+
   // An action in progress shows in the header's status pill.
   const workingHeader = op?.status === 'working'
     ? (op.port === null && (op.act === 'start' || op.act === 'stop' || op.act === 'restart') ? t(`op.w.${op.act}` as 'op.w.stop', v) : t('op.working'))
     : null;
+  const statePill = workingHeader
+    ? <StatusPill tone="neutral" dot>{workingHeader}</StatusPill>
+    : <StatusPill tone={tone(row.state)} dot>{stateLabel(t, row.state, row.exitCode, row.downloading)}</StatusPill>;
 
   return (
     // The kit detail: in the list pane it draws the DetailHeader with its × (Close details), as every page's
@@ -204,15 +237,11 @@ export function Detail({ row, onLaunch, systemFaq: _systemFaq, op, confirm, onAc
     <DetailPage
       header={{
         title: nameText,
-        meta: workingHeader ? (
-          <StatusPill tone="neutral" dot>{workingHeader}</StatusPill>
-        ) : (
-          <StatusPill tone={tone(row.state)} dot>
-            {stateLabel(t, row.state, row.exitCode)}
-          </StatusPill>
-        ),
+        ...(sign ? { leading: <PixelSign name={sign} size={32} /> } : {}),
+        ...(phone ? {} : { meta: statePill }),
         ...(headerActions ? { actions: headerActions } : {}),
       }}
+      {...(phone ? { titleWraps: true, titleIsName: true } : {})}
       {...(menu.length ? { menu } : {})}
       // In a list's pane the host passes ProgramFooter as the pane's detailFooter (a bar under the scrolling detail). A
       // host with no pane (the details alone) has no such slot: the details draw the same footer themselves.
@@ -222,7 +251,8 @@ export function Detail({ row, onLaunch, systemFaq: _systemFaq, op, confirm, onAc
     >
       <CardScope panelSections>
       <Stack gap={4}>
-        {sbHeld && <p id={waitId}>{ts('sb.actionsWait')}</p>}
+        {phone ? <div>{statePill}</div> : null}
+        {sbHeld &&<p id={waitId}>{ts('sb.actionsWait')}</p>}
         {problem && (
           <Band
             tone={unknown ? 'warn' : 'danger'}
@@ -236,20 +266,22 @@ export function Detail({ row, onLaunch, systemFaq: _systemFaq, op, confirm, onAc
               : undefined
             }
           >
-            {onLogs && !unknown ? `${problem} ${t('problem.why')}` : problem}
+            {onLogs && !unknown && !row.refused ?`${problem} ${t('problem.why')}` : problem}
           </Band>
         )}
+        {!op && row.waits && <Band tone="neutral" size="table">{t(`why.waits.${row.waits}`)}</Band>}
         {/* The system-program confirm is a Dialog; the "these keep the computer working" note stays
             once, behind the Kind InfoTip. */}
         <ConfirmDialog overlayId="programs-confirm"
           isOpen={!!(asked && question)}
           onOpenChange={(open) => !open && onCancelConfirm()}
           title={asked ? t(`ask.${asked.act}T` as 'ask.stopT', { name: nameText }) : ''}
-          body={asked && question ? t('ask.body', { name: nameText }) : undefined}
+          body={asked && question ? t('ask.body', { name: nameText, computer: computer || t('computer.this') }) : undefined}
           consequences={asked && question ? [
             ...(question.dep ? [t(`dep.${question.dep}` as 'dep.agent')] : []),
             // This page runs through the daemon: once it is stopped, nothing can be started from here.
-            t(asked.act === 'restart' ? 'ask.restartFoot' : question.dep === 'daemon' ? 'ask.footDaemon' : 'ask.foot'),
+            // What a restart is needs no line of its own beside what stops answering meanwhile.
+            ...(asked.act === 'restart' && question.dep ? [] : [t(asked.act === 'restart' ? 'ask.restartFoot' : question.dep === 'daemon' ? 'ask.footDaemon' : 'ask.foot')]),
           ] : []}
           consequenceIcons={question?.dep ? ['warn', 'programs'] : ['programs']}
           confirmIcon={asked?.act === 'restart' ? 'reload' : 'stop'}
@@ -263,21 +295,20 @@ export function Detail({ row, onLaunch, systemFaq: _systemFaq, op, confirm, onAc
             comes first: its Check again must not sit behind the other's settled refusal. An edit's refusal is the open
             drawer's own line, so it is not said here a second time. */}
         {edAttempt && edit && (edit.busy(row.key) || (!rmAttempt && edit.asked?.key !== row.key)) ? (
-          <EditNote attempt={edAttempt} onCheck={(a) => edit.check(row.key, a)} onDismiss={(a) => edit.dismiss(row.key, a)} />
+          <EditNote askDismiss={initialWindow === 'dismiss-edit'} attempt={edAttempt} onCheck={(a) => edit.check(row.key, a)} onDismiss={(a) => edit.dismiss(row.key, a)} />
         ) : rmAttempt && remove ? (
-          <RemoveNote attempt={rmAttempt} onCheck={(a) => remove.check(row.key, a)} onDismiss={(a) => remove.dismiss(row.key, a)} />
+          <RemoveNote askDismiss={initialWindow === 'dismiss-remove'} attempt={rmAttempt} onCheck={(a) => remove.check(row.key, a)} onDismiss={(a) => remove.dismiss(row.key, a)} />
         ) : null}
-        {op && op.status !== 'working' && <OpNote op={op} name={nameText} onCheck={(o) => onCheck(row, o)} onDismiss={(o) => onDismiss(row, o)} {...(senderPath ? { senderPath } : {})} />}
+        {op && op.status !== 'working' && <OpNote askDismiss={initialWindow === 'dismiss-operation'} op={op} name={nameText} onCheck={(o) => onCheck(row, o)} onDismiss={(o) => onDismiss(row, o)} {...(senderPath ? { senderPath } : {})} />}
         {showMain ? (
         <>
-        <AnatomySection id="glance" title={t('detail.glance')} headless={row.scope === 'temporary'}>
-          {/* Startup is one more line of the same list: no gap sets it apart. */}
-          <Stack gap={0}>
-            <Facts layout="spec" columns={1} items={facts} label={t('detail.facts')} />
-            {showStartup && row.can.boot ? <SettingRow fact label={t('fact.startup')}>{startup}</SettingRow> : null}
-          </Stack>
-        </AnatomySection>
-        <Ports
+        <Sheet {...(hero || row.scope === 'temporary' ? {} : { sign: 'list' as const })}>
+          {hero ? hero(factList) : (
+            <AnatomySection id="glance" title={t('detail.glance')} headless={row.scope === 'temporary'}>{factList}</AnatomySection>
+          )}
+        </Sheet>
+        <Sheet sign="plug"><Ports
+          initialWindow={initialWindow}
           key={row.key}
           row={row}
           nameText={nameText}
@@ -288,10 +319,11 @@ export function Detail({ row, onLaunch, systemFaq: _systemFaq, op, confirm, onAc
           {...(addressOf ? { addressOf } : {})}
           {...(onAlias ? { onAlias } : {})}
           {...(aliases ? { aliases } : {})}
+          {...(addressesHref ? { addressesHref } : {})}
           {...(aliasesFailed ? { aliasesFailed } : {})}
           aliasesLoading={aliasesLoading}
-        />
-        <SandboxPanel key={`sandbox|${row.key}`} row={row} onRestart={() => onAct(row, 'restart', { port: null, range: all })} restartHeld={off} />
+        /></Sheet>
+        <Sheet sign="shield"><SandboxPanel computer={computer} {...(initialWindow ? { initialWindow } : {})} key={`sandbox|${row.key}`} row={row} onRestart={() => onAct(row, 'restart', { port: null, range: all })} restartHeld={off} /></Sheet>
         </>
         ) : null}
       </Stack>

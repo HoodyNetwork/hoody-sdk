@@ -1,0 +1,23 @@
+{
+  "terminal.name": "Terminal {{n}}",
+  "terminal.new": "Yeni terminal",
+  "terminal.running": "{{computer}} üzerinde zaten çalışıyor",
+  "terminal.none": "Çalışan başka terminal yok",
+  "terminal.reading": "Çalışan terminaller aranıyor…",
+  "terminal.failed": "Çalışan terminaller şu anda okunamıyor",
+  "terminal.closed": "{{name}} burada kapatıldı. {{computer}} üzerinde çalışmaya devam ediyor.",
+  "terminal.noNew": "Yeni terminal açılamadı. Önce {{computer}} üzerindeki bir terminali sonlandırın.",
+  "terminal.end": "Sonlandır: {{name}}…",
+  "terminal.endTitle": "{{name}} sonlandırılsın mı?",
+  "terminal.endBody": "İçinde hâlâ çalışan her şey durur ve metni kaybolur. Bu geri alınamaz.",
+  "terminal.endGo": "Terminali sonlandır",
+  "terminal.endFailed": "{{name}} sonlandırılamadı. {{computer}} üzerinde hâlâ çalışıyor olabilir.",
+  "add": "Bir tane daha aç",
+  "close": "Kapat: {{name}}, çalışmaya devam eder",
+  "rename": "Yeniden adlandır: {{name}}",
+  "more": "{{n}} tane daha",
+  "moreName": "{{n}} tane daha, satırda görünmüyor",
+  "undo": "Geri al",
+  "in": "{{shell}}, {{folder}} içinde",
+  "ssh": "Bağlı: {{host}}"
+}

@@ -10,7 +10,7 @@
  Vault                 │    The screen shows while the VM runs. Start the VM
                        │    to see it.
 On atlas ▾             │
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

@@ -124,6 +124,7 @@ describe('computers list: Ask the Agent about access', () => {
     await mount(<ExplainAllAccess computers={list} />);
     const { d, explain } = await openAsk();
     // The first frame: the request in plain words, and the rules read at open, one row per computer, each opening to its exact text.
+    await userEvent.click(await within(d).findByRole('button', { name: new RegExp(ask['aa.readsAll_other'].replace('{{count}}', '\\d+')) }, SLOW));
     const parts = await within(d).findByRole('list', { name: ask['aa.reads'] }, SLOW);
     const row = await within(parts).findByRole('button', { name: new RegExp(`^${list[0]!.name}:`) }, SLOW);
     await userEvent.click(row);

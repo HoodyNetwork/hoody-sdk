@@ -209,6 +209,6 @@ describe('installIsolateCopy (a person\'s own copy)', () => {
 
   // A selection that runs from page text into code (an Arabic caption and its command, guide/parts/BuildSections.tsx)
   // is left to the browser whole, so the caption's page isolates come along. Cleaning only the page's part means walking
-  // the range node by node; that belongs to the default-exact flip (FIXES.md).
+  // the range node by node, which is worth it only once every copy is exact by default.
   it.todo('a selection of page text and code together cleans the page text and keeps the code byte for byte');
 });

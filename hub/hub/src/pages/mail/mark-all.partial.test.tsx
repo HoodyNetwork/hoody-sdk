@@ -2,12 +2,12 @@
 // person learns how many are read by now, how many are not, and how many nobody knows about. And one row's own Archive
 // leaves the picked rows picked.
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { act, cleanup, renderPage, screen, userEvent, waitFor } from '@app/testing';
+import { act, cleanup, renderPage, userEvent, waitFor } from '@app/testing';
 import { answers, mailSummaryRoute, reply } from '@core';
 import { bump } from '@core/ctx';
-import tableStrings from '@kit/data/DataTable.strings.en.json';
 import messages from '@kit/data/MessageRows.strings.en.json';
 import { MB_MAIN } from './fixtures';
+import { boxes, idOf, idsOf, lineOf, lines, listed, menuItem, ticked } from './list.testkit';
 import page from './page';
 import { routes } from './routes';
 import strings from './strings.en.json';
@@ -45,7 +45,8 @@ async function line() {
   const [done, left] = (toast.title!.match(/\d+/g) ?? []).map(Number);
   return { toast, done: done!, left: left! };
 }
-const press = async () => userEvent.click(await screen.findByRole('button', { name: messages['messages.markAll'].replace('{{n}}', '9') }, WAIT));
+const markAll = () => menuItem(messages['messages.markAll'].replace('{{n}}', '9'));
+const press = async () => userEvent.click(await markAll());
 
 it('a refused batch: two are read, the rest is not, and no more is sent', async () => {
   await renderPage(page, { path: `/mail?group=0&mb=${MB_MAIN}`, rules: [batches(() => answers.refused(429, 'RATE_LIMITED')), summary] });
@@ -105,7 +106,7 @@ it('Try again pressed twice runs once', async () => {
 it('the button pressed twice in one moment, before it is drawn busy, runs once', async () => {
   const unreadable = reply(routes.messages, () => answers.refused(503, 'SERVICE_UNAVAILABLE'), { when: (r) => r.query.unread === 'true' && r.query.limit === '100' });
   await renderPage(page, { path: `/mail?group=0&mb=${MB_MAIN}`, rules: [unreadable, summary] });
-  const button = await screen.findByRole('button', { name: messages['messages.markAll'].replace('{{n}}', '9') }, WAIT);
+  const button = await markAll();
   // One act: nothing is drawn between the two presses.
   act(() => { button.click(); button.click(); });
   await waitFor(() => expect(log.retry).toHaveLength(1), WAIT);
@@ -115,18 +116,15 @@ it('the button pressed twice in one moment, before it is drawn busy, runs once',
 
 it("one row's own Archive leaves the picked rows picked", async () => {
   await renderPage(page, { path: '/mail?group=0' });
-  await userEvent.click(await screen.findByRole('button', { name: tableStrings['select.start'] }, WAIT));
-  const boxes = () => screen.queryAllByRole('checkbox').filter((c) => c.closest('tr[data-row-id]') !== null);
-  const picked = () => boxes().filter((c) => (c as HTMLInputElement).checked || c.getAttribute('aria-checked') === 'true').map((c) => c.closest('tr')!.getAttribute('data-row-id'));
-  await waitFor(() => expect(boxes().length).toBeGreaterThan(3), WAIT);
+  await listed(4);
   await userEvent.click(boxes()[0]!);
   await userEvent.click(boxes()[1]!);
-  const before = picked();
+  const before = idsOf(ticked());
   expect(before).toHaveLength(2);
-  const third = boxes()[2]!.closest<HTMLElement>('tr')!;
-  const id = third.getAttribute('data-row-id')!;
-  third.focus();
+  const third = lines()[2]!;
+  const id = idOf(third);
+  third.querySelector<HTMLElement>('[data-email]')!.focus();
   await userEvent.keyboard('e');
-  await waitFor(() => expect(document.querySelector(`tr[data-row-id="${CSS.escape(id)}"]`)).toBeNull(), WAIT);
-  expect(picked()).toEqual(before);
+  await waitFor(() => expect(lineOf(id)).toBeNull(), WAIT);
+  expect(idsOf(ticked())).toEqual(before);
 });

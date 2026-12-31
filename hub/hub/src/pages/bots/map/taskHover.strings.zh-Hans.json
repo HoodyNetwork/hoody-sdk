@@ -1,0 +1,12 @@
+{
+  "said": "最后说的话",
+  "started": "开始时间",
+  "since.needs": "等待开始于",
+  "since.done": "空闲开始于",
+  "runs": "由谁执行",
+  "hoody": "Hoody",
+  "model": "模型",
+  "computer": "电脑",
+  "workflow": "最近的工作流",
+  "waits_other": "{{count}} 个请求"
+}

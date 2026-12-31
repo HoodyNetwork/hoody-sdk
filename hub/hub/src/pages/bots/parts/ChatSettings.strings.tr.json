@@ -1,0 +1,11 @@
+{
+  "settings_one": "{{count}} ayar",
+  "settings_other": "{{count}} ayar",
+  "changed_one": "{{count}} değişiklik",
+  "changed_other": "{{count}} değişiklik",
+  "entries_one": "{{count}} kayıt",
+  "entries_other": "{{count}} kayıt",
+  "look": "Buna göz atın",
+  "push.tasks": "Görevler hakkında",
+  "push.wrong": "Bir sorun olduğunda"
+}

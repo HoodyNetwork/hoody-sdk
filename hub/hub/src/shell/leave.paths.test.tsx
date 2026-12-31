@@ -1,5 +1,6 @@
 // Every shell switch path reaches core's one leave guard (realm.ts), with core's real switch: a ?open_realm=
 // link and a failed switch's Try again ask while work runs, and Stay keeps the realm.
+import '@app/fixtures';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';

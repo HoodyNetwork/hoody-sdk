@@ -1,8 +1,13 @@
 /* A state is a dot and a word. Metadata sits on a small tinted plate. */
 /* stylelint-disable selector-attribute-quotes -- Display.tsx is a pure kit module: kitpure C0 takes attribute values unquoted */
+.signText,
+.tag,
+.pill {
+  display: inline-flex;
+}
+
 .pill,
 .tag {
-  display: inline-flex;
   align-items: center;
   gap: var(--gap-dot);
   box-sizing: border-box;
@@ -38,7 +43,9 @@
   min-inline-size: 0;
 }
 
+/* Measured in the heaviest weight a state has, so a row with a bold word is as wide as the others. */
 .pillWords [data-width-label] {
+  font-weight: var(--fw-semibold);
   visibility: hidden;
   block-size: 0;
   overflow: hidden;
@@ -62,10 +69,18 @@
 .tag {
   padding-inline: var(--sp-1);
   border: var(--bw) solid var(--tone-edge);
-  border-radius: var(--r-1);
+  border-radius: var(--r-chip);
   background: var(--tone-bg);
   font-size: var(--fs-sm);
   font-family: var(--font-text);
+  max-inline-size: 100%;
+}
+
+/* A label longer than its place ends in "…", inside its own edge. Cut sideways only: the letters reach over the word's box. */
+.tag:not(.tagWrap) > .word {
+  min-inline-size: 0;
+  overflow-x: clip;
+  text-overflow: ellipsis;
 }
 
 /* Reserve room beside the remove target. */
@@ -96,7 +111,7 @@
   min-block-size: var(--tag-h);
   max-inline-size: 100%;
   padding-block: max(0px, calc((var(--tag-h) - 2 * var(--bw) - var(--lh-tight) * var(--fs-sm)) / 2));
-  border-radius: min(var(--r-1), calc(var(--tag-h) / 2));
+  border-radius: min(var(--r-chip), calc(var(--tag-h) / 2));
   line-height: var(--lh-tight);
   white-space: normal;
   overflow-wrap: anywhere;
@@ -718,7 +733,8 @@
   padding-block: var(--sp-2);
 }
 
-/* StatStrip: on the card fill, label over the number (--t-readout) over a muted note (--t-small), solid hairline dividers.
+/* StatStrip: on the card fill, label over the number (--t-stat) and its muted note (--t-small), solid hairline dividers.
+   CountTiles is the same strip with cells to press.
    Below 600 px the cells wrap two to a row, or one stat per row under narrow="rows". */
 .ssWrap {
   min-width: 0;
@@ -740,7 +756,7 @@
   flex: 1 1 0;
   flex-direction: column;
   justify-content: flex-start;
-  gap: var(--sp-1);
+  gap: var(--sp-half);
   min-width: 0;
   padding: var(--stat-pad-y) var(--pad-surface);
 }
@@ -808,11 +824,13 @@
   box-shadow: 0 0 0 var(--bw) var(--hx-acc-edge);
 }
 
+/* The number and its note share one line, so the strip stays a slim band over the list; a note that has no room there
+   takes the line below. */
 .ssValue {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--sp-half);
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sp-half) var(--sp-2);
   min-width: 0;
   margin: 0;
   white-space: nowrap;
@@ -822,13 +840,13 @@
   max-width: 100%;
   overflow: hidden;
   color: var(--hx-ink);
-  font: var(--t-readout);
+  font: var(--t-stat);
   font-variant-numeric: tabular-nums;
   text-overflow: ellipsis;
-  letter-spacing: var(--tracking-head);
+  letter-spacing: var(--tracking-title);
 
   /* The tight spacing ends the box inside the last figure; without this room its edge is cut off. */
-  padding-inline-end: calc(-1 * var(--tracking-head));
+  padding-inline-end: calc(-1 * var(--tracking-title));
 }
 
 /* A note wraps rather than clip: on a phone a cell is half the strip, and a note can hold a control (Computers' upgrade link). */
@@ -897,12 +915,13 @@
 
 .balance .ssValue,
 .quietLedger .ssValue {
-  max-inline-size: 100%;
   min-inline-size: 0;
   white-space: normal;
 }
 
 .balance .ssValue {
+  flex-direction: column;
+  align-items: flex-start;
   gap: var(--sp-2);
 }
 
@@ -980,7 +999,7 @@
   }
 
   .ss[data-narrow=rows] .ssValue {
-    align-items: end;
+    justify-content: end;
     text-align: end;
   }
 
@@ -1160,8 +1179,8 @@
   min-width: 0;
   padding: 0;
   border-radius: 0;
-  border-start-end-radius: max(0px, var(--r-1) - var(--bw)); /* its hover fill follows the tag's round end */
-  border-end-end-radius: max(0px, var(--r-1) - var(--bw));
+  border-start-end-radius: max(0px, var(--r-chip) - var(--bw)); /* its hover fill follows the tag's round end */
+  border-end-end-radius: max(0px, var(--r-chip) - var(--bw));
   color: inherit;
 }
 
@@ -1179,15 +1198,91 @@
   color: var(--hx-ink);
 }
 
-/* Monogram: a decorative initial on its tile, --sp-4 square at sm (the base rule); md, lg and xl set their own size
-   below. */
+.signBox,
+.rowSign,
 .monogram {
   display: inline-grid;
   flex: none;
   place-items: center;
+}
+
+.signBox:empty {
+  display: none;
+}
+
+.signBox,
+.rowSign {
+  place-content: center;
+  block-size: var(--sign-line);
+  inline-size: var(--sign-text-size);
+}
+
+.rowSign {
+  inline-size: var(--sign-row-size);
+}
+
+.signText .signBox > svg,
+.signBox > [data-monogram] {
+  inline-size: var(--sign-text-size);
+  block-size: var(--sign-text-size);
+}
+
+.rowSign > .rowPixel {
+  inline-size: var(--sp-6);
+  block-size: var(--sp-6);
+  margin: calc((var(--sign-row-size) - var(--sp-6)) / 2);
+}
+
+.balance .ssValue,
+.quietLedger .ssValue,
+.signText {
+  max-inline-size: 100%;
+}
+
+.signText {
+  min-inline-size: 0;
+  column-gap: var(--sign-text-gap);
+  vertical-align: middle;
+}
+
+.signWords {
+  min-inline-size: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Beside other words on one line (a message's head) the line of writing is the words', not the sign's lower edge. */
+.signText > .signWords {
+  align-self: baseline;
+}
+
+.signText.signStrong {
+  font-weight: var(--fw-semibold);
+}
+
+.signText.signRegular {
+  font-weight: var(--fw-regular);
+}
+
+.tag:not(.tagWrap) .signWords {
+  white-space: nowrap;
+}
+
+.signCut,
+.rowNoteCut > .signText > .signWords {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: inherit;
+}
+
+.signWords.signCut {
+  white-space: nowrap;
+}
+
+.monogram {
   inline-size: var(--sp-4);
   block-size: var(--sp-4);
-  border-radius: var(--r-1);
+  border-radius: var(--r-chip);
   background: var(--hx-fill);
   color: var(--hx-ink);
   font-family: var(--font-text);
@@ -1268,6 +1363,17 @@
     white-space: normal;
     overflow-wrap: anywhere;
   }
+
+  /* What a thing is for stands whole on its own page: here two lines, so that one long text does not push the list away,
+     also in the row that has the focus. */
+  :is(tr, [role=row], [role=listitem], li):focus-within .rowNote.rowNoteCut.rowNoteBrief,
+  .rowNote.rowNoteCut.rowNoteBrief {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
 }
 
 /* appearance="points": short selling points, not numbers. The label (with its icon) is the point's title in ink, the
@@ -1337,6 +1443,63 @@
   }
 }
 
+/* The strip of plain counters over a list: one low row on the page, in the form of the counters that filter
+   (CountTiles.module.css): the number, its label, its note. No box and no dividers; on a phone one counter a line. */
+.ss.ss:not(.balance, .quietLedger, .points) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--sp-8);
+  min-height: var(--ctl-h);
+  border: 0;
+  border-radius: var(--sp-0);
+  background: transparent;
+  box-shadow: none;
+}
+
+.ss.ss.ss:not(.balance, .quietLedger, .points) > .ssItem {
+  display: flex;
+  flex: none;
+  flex-flow: row wrap;
+  align-items: baseline;
+  gap: 0 var(--sp-2);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  padding: 0;
+  border: 0;
+}
+
+.ss.ss:not(.balance, .quietLedger, .points) .ssValue {
+  display: contents;
+}
+
+.ss.ss:not(.balance, .quietLedger, .points) .ssLabel {
+  order: 1;
+  color: var(--hx-ink);
+  font: var(--t-body);
+}
+
+.ss.ss:not(.balance, .quietLedger, .points) .ssIcon {
+  display: none;
+}
+
+.ss.ss:not(.balance, .quietLedger, .points) .ssDetail {
+  order: 2;
+}
+
+@container (width < 600px) {
+  .ss.ss:not(.balance, .quietLedger, .points) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The numbers stand under each other, so the labels start on one line. */
+  .ss.ss:not(.balance, .quietLedger, .points) .ssNumber {
+    min-inline-size: 0;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
 .stripAction {
   display: flex;
   align-items: center;
@@ -1397,4 +1560,155 @@
   margin-block-start: var(--sp-1);
   unicode-bidi: plaintext;
   white-space: pre-wrap;
+}
+
+/* Status words carry the meaning even without colour. Tags retain their separate metadata palette. */
+:root[data-hx-look=studio] .pill {
+  --tone-dot: var(--sign-off);
+
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  block-size: auto;
+  min-block-size: var(--tag-h);
+  color: var(--hx-ink);
+  line-height: var(--lh-tight);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+:root[data-hx-look=studio] .pill.neutral {
+  color: var(--hx-muted);
+}
+
+:root[data-hx-look=studio] .pill .dot {
+  inline-size: var(--sp-2);
+  block-size: var(--sp-2);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* On its way by itself (Starting): three small dots. */
+:root[data-hx-look=studio] .pill.info,
+:root[data-hx-look=studio] .pill.neutral:has(> .dotLive) {
+  --tone-dot: var(--sign-soon);
+}
+
+/* Watched right now: the light in the middle blinks, nothing grows out of the sign. */
+:root[data-hx-look=studio] .pill .dotLive::after {
+  inset: 2px;
+  background: none;
+  animation: none;
+}
+
+:root[data-hx-look=studio] .pill.ok .dotLive::after {
+  background: #0c5f3b;
+  animation: sign-live 1.2s steps(2, jump-none) 25;
+}
+
+:root[data-hx-look=studio] .pill.ok {
+  --tone-dot: var(--list-working-dot);
+}
+
+:root[data-hx-look=studio] .pill.warn {
+  --tone-dot: var(--sign-unsure);
+
+  font-weight: var(--fw-head);
+}
+
+:root[data-hx-look=studio] .pill.accent,
+:root[data-hx-look=studio] [data-row-state] .pill:has(> svg) {
+  --tone-dot: var(--list-wait-dot);
+
+  font-weight: var(--fw-head);
+  color: var(--hx-ink);
+}
+
+:root[data-hx-look=studio] .pill.danger {
+  --tone-dot: var(--sign-failed);
+
+  font-weight: var(--fw-head);
+}
+
+/* What waits for the person has the one yellow sign, never the warning triangle (the terminal draws the icon). */
+:root[data-hx-look=studio] .pill.accent > svg,
+:root[data-hx-look=studio] [data-row-state] .pill > svg {
+  display: none;
+}
+
+:root[data-hx-look=studio] .pill:not([data-unsigned], :has(> .dot, > svg))::before,
+:root[data-hx-look=studio] .pill.accent:has(> svg)::before,
+:root[data-hx-look=studio] [data-row-state] .pill:has(> svg)::before {
+  content: '';
+  flex: none;
+  inline-size: var(--sp-2);
+  block-size: var(--sp-2);
+  border-radius: 0;
+  background: var(--tone-dot);
+}
+
+@keyframes sign-live {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-hx-look=studio] .pill .dotLive::after {
+    animation: none;
+  }
+}
+
+:root[data-hx-look=studio][data-hx-perf] .pill .dotLive::after {
+  animation: none;
+}
+
+@media (forced-colors: active) {
+  :root[data-hx-look=studio] .dot,
+  :root[data-hx-look=studio] .pill:not([data-unsigned], :has(> .dot, > svg))::before,
+  :root[data-hx-look=studio] [data-row-state] .pill:has(> svg)::before {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+}
+
+/* Plain counts and ledger counts share the filtering buttons' baseline. The balance and selling points are separate. */
+:root[data-hx-look=studio] .ss:not(.balance, .points) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--list-part-gap);
+  min-block-size: max(var(--section-row-h), var(--touch-min));
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+:root[data-hx-look=studio] .ss:not(.balance, .points) > .ssItem {
+  display: flex;
+  flex: 0 1 auto;
+  flex-flow: row wrap;
+  align-items: baseline;
+  align-content: center;
+  gap: 0 var(--sp-1);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  min-block-size: max(var(--section-row-h), var(--touch-min));
+  padding: 0;
+  border: 0;
+}
+
+:root[data-hx-look=studio] .ss:not(.balance, .points) .ssValue {
+  display: contents;
+}
+
+:root[data-hx-look=studio] .ss:not(.balance, .points) :is(.ssLabel, .ssNumber) {
+  order: 0;
+  min-inline-size: 0;
+  padding: 0;
+  overflow: visible;
+  font: var(--t-list-counter);
+  color: var(--hx-muted);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: normal;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }

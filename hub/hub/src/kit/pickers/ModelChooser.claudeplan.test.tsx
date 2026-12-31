@@ -45,7 +45,8 @@ function Host({ scenario = 'freeOnly', claude = false, ...p }: HostProps) {
   };
   return (
     <ModelChooser label="Model" catalogue={cat} computer={{ id: 'c1', name: 'atlas', row: { id: 'c1', project_id: 'p1', server_name: 'sv1' } }}
-      rules={providers.rulesFor('bot')} purpose="bot" api={api} go={() => undefined} value="" onChoose={() => undefined} {...p} />
+      rules={providers.rulesFor('bot')} purpose="bot" api={api} go={() => undefined} value="" onChoose={() => undefined}
+      connect={{ provider: 'claude', onEnd: () => undefined }} {...p} />
   );
 }
 
@@ -58,22 +59,12 @@ const leaveOf = (o: Partial<ChooserLeave> = {}): ChooserLeave => ({
 });
 
 const s = (k: keyof typeof ps, vars: Record<string, string> = {}) => Object.entries(vars).reduce((t, [a, b]) => t.replace(`{{${a}}}`, b), ps[k]);
-const needs = (how: 'key' | 'claude' | 'chatgpt') => strings['prov.state.needs_key'].replace('{{how}}', strings[`dir.how.${how === 'claude' ? 'anthropic' : how}`]);
 const planRadio = () => screen.getByRole('radio', { name: new RegExp(`^${ps['ps.how.plan']}`) });
 const keyRadio = () => screen.getByRole('radio', { name: new RegExp(`^${ps['ps.how.key']}`) });
 const goButton = () => screen.queryByRole('button', { name: ps['plan.go'] });
 
-/** Anthropic's drill-in from the ready view. */
-const openAnthropic = async () => {
-  await userEvent.click(screen.getByRole('button', { name: 'Anthropic' }));
-  expect(screen.getByRole('heading', { name: 'Anthropic' })).toBeInTheDocument();
-};
-/** Its setup step. */
-const openSetup = async () => {
-  await openAnthropic();
-  await userEvent.click(screen.getByRole('button', { name: 'Set up Anthropic' }));
-  expect(screen.getByRole('heading', { level: 4, name: 'Set up Anthropic' })).toBeInTheDocument();
-};
+/** Claude was pressed: its setup step stands there at once. */
+const openSetup = () => { expect(screen.getByRole('heading', { level: 4, name: 'Connect Claude' })).toBeInTheDocument(); };
 
 beforeEach(() => {
   boot();
@@ -82,41 +73,20 @@ beforeEach(() => {
 });
 
 describe('ModelChooser: the words for Anthropic\'s setup', () => {
-  it('the agent lists Claude Code: the drill-in says "Needs setup · Claude account or API key"', async () => {
-    render(<Host hasClaudePlan />);
-    await openAnthropic();
-    expect(screen.getByText(needs('claude'))).toBeInTheDocument();
-    expect(needs('claude')).toBe('Needs setup · Claude account or API key');
-    expect(screen.queryByText(needs('key'))).toBeNull();
-  });
-
-  it('the provider list says it too, and only for Anthropic', async () => {
-    render(<Host hasClaudePlan />);
-    await userEvent.click(screen.getByRole('button', { name: 'Set up a provider' }));
-    const rows = [...document.querySelectorAll('[data-provider]')];
-    const anthropic = rows.find((r) => r.getAttribute('data-provider') === 'anthropic');
-    expect(anthropic?.textContent).toContain(strings['dir.how.anthropic']);
-    const others = rows.filter((r) => r.getAttribute('data-provider') !== 'anthropic').map((r) => r.textContent ?? '');
-    expect(others.length).toBeGreaterThan(0);
-    expect(others.some((x) => x.includes(strings['dir.how.anthropic']))).toBe(false);
-  });
-
   it.each([
     ['the agent lists no Claude Code', { hasClaudePlan: false }],
     ['the caller read nothing about Claude Code', {}],
-  ])('%s: "Needs setup · API key", and the setup step is the key alone', async (_n, p) => {
-    render(<Host {...p} />);
-    await openAnthropic();
-    expect(screen.getByText(needs('key'))).toBeInTheDocument();
-    expect(screen.queryByText(needs('claude'))).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: 'Set up Anthropic' }));
+  ])('%s: the setup step is the key alone, and Back closes the window', async (_n, p) => {
+    const onEnd = vi.fn();
+    render(<Host {...p} connect={{ provider: 'claude', onEnd }} />);
+    openSetup();
     const back = screen.getByRole('button', { name: 'Back to models' });
     expect(back).toBeEnabled();
     expect(screen.queryByRole('radiogroup')).toBeNull();
     expect(screen.queryByText(ps['ps.how.plan'])).toBeNull();
     expect(screen.getByLabelText(/Anthropic API key/)).toBeInTheDocument();
     await userEvent.click(back);
-    expect(screen.getByRole('button', { name: 'Set up Anthropic' })).toHaveFocus();
+    expect(onEnd).toHaveBeenCalledOnce();
   });
 });
 
@@ -124,7 +94,7 @@ describe('ModelChooser: "Use your Claude plan" where the list cannot use Claude 
   it('a Bot\'s model: the key is chosen; the plan way names the Bot\'s helpers and its setup is the trip to the connect drawer at Anthropic', async () => {
     const go = vi.fn();
     render(<Host hasClaudePlan go={go} leave={leaveOf()} />);
-    await openSetup();
+    openSetup();
     expect(screen.getByRole('radiogroup', { name: s('ps.how.planQ', { computer: 'atlas' }) })).toBeInTheDocument();
     expect(keyRadio()).toBeChecked();
     expect(screen.getByLabelText(/Anthropic API key/)).toBeInTheDocument();
@@ -150,7 +120,7 @@ describe('ModelChooser: "Use your Claude plan" where the list cannot use Claude 
     const go = vi.fn();
     const away = vi.fn();
     render(<Host hasClaudePlan go={go} away={away} purpose="default" rules={providers.rulesFor('default')} />);
-    await openSetup();
+    openSetup();
     expect(keyRadio()).toBeChecked();
     await userEvent.click(planRadio());
     expect(screen.getByText(has(s('plan.elsewhere', { computer: 'atlas' })))).toBeInTheDocument();
@@ -158,13 +128,13 @@ describe('ModelChooser: "Use your Claude plan" where the list cannot use Claude 
     expect(away).toHaveBeenCalledTimes(1);
     expect(away).toHaveBeenLastCalledWith('connect', 'anthropic');
     expect(go).not.toHaveBeenCalled();
-    // The step ended with the leave: the chooser shows its list again.
-    expect(screen.queryByRole('heading', { level: 4, name: 'Set up Anthropic' })).toBeNull();
+    // The step ended with the leave.
+    expect(screen.queryByRole('heading', { level: 4, name: 'Connect Claude' })).toBeNull();
   });
 
   it('Explain (a one-shot call, no way to the AI page): the plan way says where it is set up, with no button; the key still works here', async () => {
     render(<Host hasClaudePlan purpose="explain" rules={providers.rulesFor('explain')} leave={null} />);
-    await openSetup();
+    openSetup();
     expect(keyRadio()).toBeChecked();
     await userEvent.click(planRadio());
     expect(screen.getByText(has(s('plan.elsewhere', { computer: 'atlas' })))).toBeInTheDocument();
@@ -177,7 +147,7 @@ describe('ModelChooser: "Use your Claude plan" where the list cannot use Claude 
   it('while the caller saves, the plan\'s setup waits like every leave: disabled, nothing stored, nowhere gone', async () => {
     const go = vi.fn();
     const r = render(<Host hasClaudePlan go={go} leave={leaveOf()} />);
-    await openSetup();
+    openSetup();
     await userEvent.click(planRadio());
     r.rerender(<Host hasClaudePlan go={go} leave={leaveOf({ blocked: 'saving' })} />);
     expect(goButton()).toBeDisabled();
@@ -188,7 +158,7 @@ describe('ModelChooser: "Use your Claude plan" where the list cannot use Claude 
   it('sections the draft does not carry are asked about first, as for every leave', async () => {
     const go = vi.fn();
     render(<Host hasClaudePlan go={go} leave={leaveOf({ unsaved: () => ['Voice'] })} />);
-    await openSetup();
+    openSetup();
     await userEvent.click(planRadio());
     await userEvent.click(goButton()!);
     expect(go).not.toHaveBeenCalled();
@@ -204,7 +174,7 @@ describe('ModelChooser: "Use your Claude plan" where the list takes Claude Code\
   it('the step opens on the plan, and its setup is the first action: the trip to the connect drawer at Anthropic', async () => {
     const go = vi.fn();
     render(<Host hasClaudePlan claude go={go} leave={leaveOf()} {...agentProps} />);
-    await openSetup();
+    openSetup();
     expect(planRadio()).toBeChecked();
     expect(screen.getByText(has(s('plan.here', { computer: 'atlas' })))).toBeInTheDocument();
     expect(screen.queryByText(has(ps['plan.keyHere']))).toBeNull();
@@ -216,7 +186,7 @@ describe('ModelChooser: "Use your Claude plan" where the list takes Claude Code\
 
   it('the key stays one choice away', async () => {
     render(<Host hasClaudePlan claude leave={leaveOf()} {...agentProps} />);
-    await openSetup();
+    openSetup();
     await userEvent.click(keyRadio());
     expect(screen.getByLabelText(/Anthropic API key/)).toBeInTheDocument();
     expect(screen.queryByText(has(s('plan.here', { computer: 'atlas' })))).toBeNull();
@@ -224,7 +194,7 @@ describe('ModelChooser: "Use your Claude plan" where the list takes Claude Code\
 
   it('the same purpose with no Claude Code part read: its rules take no Claude Code model, so the plan way only explains', async () => {
     render(<Host hasClaudePlan leave={leaveOf()} purpose="agent" rules={providers.rulesFor('agent')} />);
-    await openSetup();
+    openSetup();
     expect(keyRadio()).toBeChecked();
     await userEvent.click(planRadio());
     expect(screen.getByText(has(s('plan.elsewhere', { computer: 'atlas' })))).toBeInTheDocument();
@@ -232,11 +202,9 @@ describe('ModelChooser: "Use your Claude plan" where the list takes Claude Code\
 });
 
 describe('ModelChooser: the Claude plan is Anthropic\'s only', () => {
-  it('another provider\'s words and step do not change', async () => {
-    render(<Host hasClaudePlan />);
-    await userEvent.click(screen.getByRole('button', { name: 'OpenAI' }));
-    expect(screen.getByText(needs('chatgpt'))).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Set up OpenAI' }));
+  it('another provider\'s step does not change', () => {
+    render(<Host hasClaudePlan connect={{ provider: 'openai', onEnd: () => undefined }} />);
+    expect(screen.getByRole('heading', { level: 4, name: 'Connect OpenAI' })).toBeInTheDocument();
     expect(screen.queryByText(ps['ps.how.plan'])).toBeNull();
   });
 });

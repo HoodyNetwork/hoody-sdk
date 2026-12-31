@@ -11,7 +11,6 @@ import { useStrings } from '../strings';
 import kitStrings from '../strings.en.json';
 import { NARROW_TOOLBAR_BELOW } from './DataTableLayout';
 import { PresentationFitContext, useCardsOrList, type Presentation, type PresentationItem } from './Presentation.pure';
-import s from './Presentation.module.css';
 
 export { usePresentation, PresentationFitContext, useCardsOrList } from './Presentation.pure';
 export type { Presentation, PresentationItem, PresentationFit } from './Presentation.pure';
@@ -27,7 +26,7 @@ export function PresentationSwitch({ value, onChange, items }: { value: Presenta
   const iconsOnly = fit === null ? narrowPage : fit === 'icons';
   return (
     <SegmentedControl<Presentation>
-      className={iconsOnly ? s.iconOnly : undefined}
+      iconOnly={iconsOnly}
       label={t('table.present')}
       variant="folder"
       value={value}

@@ -1,10 +1,10 @@
 // Playwright: a SegmentedControl reads as one control of separate options,
 // never as a label in front of a word. The design draws it as one framed grey track with a white thumb under the current
-// option: the track has a 1 px frame (the design's #9c9c9c card-frame grey, a look the spec sets, so no contrast floor
-// on it), the thumb's edge stands out from the track (3:1), the thumb's fill differs from every other option's, and
+// option: the track has a quiet 1 px frame that differs from the track and from what is around it, so the control's
+// end is seen; the thumb's edge stands out from the track (3:1), the thumb's fill differs from every other option's, and
 // every option's text reads on what is under it (4.5:1). Colours composited as drawn, no token value pinned. On touch every
-// switch is a 44 px control, every option at least 44 px wide, the whole height of the tray presses the option there
-// and nothing outside the tray does. Computed styles and hit tests need a real browser, not jsdom.
+// switch is a 44 px control, every option at least 44 px wide, the whole height of the tray presses the option there, as
+// far out as its round corners let it (8 px at most), and nothing outside the tray does. Computed styles and hit tests need a real browser, not jsdom.
 import { expect, test, type Page } from '@playwright/test';
 import { gotoHub } from '@app/e2e';
 import strings from '../gallery/kit2.strings.en.json';
@@ -57,14 +57,17 @@ async function readSwitches(page: Page) {
         frameVsOutside: ratio(frame, outside),
         options: [...g.querySelectorAll<HTMLElement>('[role=radio]')].map((o) => {
           const c = getComputedStyle(o);
-          const cell = shown(o);
-          const edge = over(parse(c.borderTopColor), cell);
+          // The current option's thumb is painted by its ::before, inside the target; elsewhere the option is its own cell.
+          const before = getComputedStyle(o, '::before');
+          const drawn = before.content !== 'none' && before.content !== 'normal' ? before : c;
+          const cell = drawn === c ? shown(o) : over(parse(drawn.backgroundColor), shown(o));
+          const edge = over(parse(drawn.borderTopColor), cell);
           return {
             label: o.textContent?.trim() ?? '',
             selected: o.getAttribute('aria-checked') === 'true',
             disabled: o.hasAttribute('data-disabled'),
             cell: cell.join(','),
-            edgeWidth: parseFloat(c.borderTopWidth),
+            edgeWidth: parseFloat(drawn.borderTopWidth),
             edgeVsCell: ratio(edge, cell),
             edgeVsTray: ratio(edge, tray),
             textVsCell: ratio(over(parse(c.color), cell), cell),
@@ -81,7 +84,9 @@ type Switch = Awaited<ReturnType<typeof readSwitches>>[number];
 function expectReadsAsChoice(sw: Switch) {
   const at = sw.name;
   expect(sw.frameWidth, `${at}: the tray has a frame`).toBeGreaterThanOrEqual(1);
-  expect(sw.frameVsTray, `${at}: the frame is drawn in a colour of its own`).toBeGreaterThan(1.5);
+  // Quiet on purpose: the thumb carries the strong edge. Both sides count, or the control's end would not be seen.
+  expect(sw.frameVsTray, `${at}: the frame is drawn in a colour of its own`).toBeGreaterThan(1.1);
+  expect(sw.frameVsOutside, `${at}: the frame stands out from what is around it`).toBeGreaterThan(1.2);
   const current = sw.options.filter((o) => o.selected);
   expect(current, `${at}: one current option`).toHaveLength(1);
   const cur = current[0];
@@ -135,7 +140,11 @@ async function touchMisses(page: Page) {
         const r = o.getBoundingClientRect();
         const label = o.textContent?.trim();
         if (r.width < 44) out.push(`${name}/${label}: ${Math.round(r.width)} px wide`);
-        for (const x of [r.left + 1, r.left + r.width / 2, r.right - 1]) {
+        // The outermost point the option has 1 px inside its top and bottom edge: what lies past the curve is not the
+        // option's. Never more than 8 px in: a rounder option would lose real room.
+        const radius = parseFloat(getComputedStyle(o).borderTopLeftRadius) || 0;
+        const inset = Math.min(8, Math.max(1, radius - Math.sqrt(Math.max(0, radius ** 2 - (radius - 1) ** 2)) + 1));
+        for (const x of [r.left + inset, r.left + r.width / 2, r.right - inset]) {
           for (const y of [t.top + 1, t.bottom - 1]) {
             if (document.elementFromPoint(x, y)?.closest('[role=radio]') !== o) out.push(`${name}/${label}: (${Math.round(x - r.left)}, ${Math.round(y - t.top)}) misses`);
           }

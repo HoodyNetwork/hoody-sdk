@@ -40,7 +40,7 @@ export type Reason =
   | 'asleep';
 
 export type Capability = { ok: true } | { ok: false; reason: Reason; missing?: readonly Prerequisite[] };
-export type Prerequisite = 'journal' | 'recovery' | 'attachment' | 'approver';
+export type Prerequisite = 'journal' | 'recovery' | 'attachment' | 'attachmentGone' | 'approver';
 
 export interface CapFacts {
   /** 'read': a source nothing was activated on (it reads and streams only). */
@@ -86,6 +86,8 @@ export interface CapFacts {
     journal: boolean;
     recovery: boolean;
     attachment: boolean;
+    /** The agent said the chat is closing or gone, so the missing attachment is not on its way: other words, the same refusal. */
+    attachmentGone?: true;
     /** 'held' here, 'elsewhere' (another window holds it) or 'missing'; 'notNeeded' only for a chat that is not Strict. */
     approver: 'held' | 'elsewhere' | 'missing' | 'notNeeded';
   };
@@ -114,7 +116,7 @@ export function missingPrerequisites(f: CapFacts): Prerequisite[] {
   const m: Prerequisite[] = [];
   if (!f.prereq.journal) m.push('journal');
   if (!f.prereq.recovery) m.push('recovery');
-  if (!f.prereq.attachment) m.push('attachment');
+  if (!f.prereq.attachment) m.push(f.prereq.attachmentGone ? 'attachmentGone' : 'attachment');
   // A Strict chat needs a HELD lease while a card waits: `notNeeded` (a default-mode fact) is never evidence of one. With no card
   // there is none to hold (the page takes it for a parked card and gives it back after the last), and the agent asks for it on
   // decisions only: a message goes, and a gate its turn parks takes the lease the usual way. A chat asleep on the computer cannot

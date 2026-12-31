@@ -10,7 +10,7 @@
  Vault                 │
                        │
 On atlas ▾             │
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │
@@ -29,7 +29,7 @@ Account                │  ─────────────────�
  Referrals             │  │ ◷ This may have gone through
  Keys and tokens       │  │   Your message may have been sent. We couldn't confirm it.
  API                   │  │   Check again looks through your tickets. It never sends anything.
- Notifications      26 │  │   Not found (checked at 09:00 AM). It may still have gone through.
+ Notifications      26 │  │   Not found (checked at 9:00 AM). It may still have gone through.
  Account               │  │   Stop tracking this message: the draft unlocks. If it did go through, sending it again
                        │  │   can post it twice.
  + Rent servers        │  │   [Check again]  [Stop tracking]

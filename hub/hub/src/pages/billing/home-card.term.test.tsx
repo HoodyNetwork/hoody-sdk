@@ -1,4 +1,5 @@
-// The Billing card on the terminal Home (this page's widget.tsx, drawn among Home's page cards). It shows money, so what
+// The Billing card on the terminal's first page (this page's widget.tsx, drawn among the page cards). It starts put away there
+// (pages/home/parts/terminalCards.ts); Customize brings it back, as each test here does first. It shows money, so what
 // it may show is pinned here as on the web (widget.test.tsx):
 //
 // | # | Behaviour | Test |
@@ -11,6 +12,8 @@ import { renderPage, type PageSession } from '../../../scripts/term/render';
 import { queryClient } from '../../core';
 import { installTransport, transport } from '../../core/transport';
 import { act, queryAllByRole, queryAllByText, semanticsOf, semText, within, type SemNode } from '../../term/prim/semantics';
+// eslint-disable-next-line hub/page-boundaries -- this card is drawn on the first page: its test sets up that page
+import { showEveryCard } from '../home/allCards.testing';
 import strings from './strings.en.json';
 
 let s: PageSession | null = null;
@@ -40,20 +43,16 @@ async function until(p: PageSession, ok: (frame: string) => boolean): Promise<st
 const rowIn = (l: SemNode): SemNode | undefined => queryAllByRole(within(l), 'link', { name: /Bright Lynx/ })[0];
 const serverList = (p: PageSession): SemNode | undefined =>
   queryAllByRole(tree(p), 'list', { name: strings['widget.servers'] }).find((l) => rowIn(l) !== undefined);
-/** The card's balance as drawn: the line above its "Wallet balance" caption, from the caption's column. */
+/** The card's balance as drawn: what stands before its "wallet balance" words, on their line, from the card's edge on. */
 function balanceShown(frame: string): string {
-  const lines = frame.split('\n');
-  const y = lines.findIndex((l) => l.includes(strings['widget.balance']));
-  expect(y).toBeGreaterThan(0);
-  const x = lines[y]!.indexOf(strings['widget.balance']);
-  const line = lines[y - 1]!;
-  const end = line.slice(x).search(/[│┃║]/);
-  return line.slice(x, end < 0 ? undefined : x + end).trim();
+  const line = frame.split('\n').find((l) => l.includes(strings['widget.balance'])) ?? '';
+  expect(line).not.toBe('');
+  return line.slice(0, line.indexOf(strings['widget.balance'])).split(/[│┃║]/).at(-1)!.trim();
 }
 
 test(`${COLS}x${ROWS} an absent balance: the card shows a dash, never $0`, async () => {
   // Billing's state with no general balance (the read gave none: data.ts keeps it '', usd() draws "—").
-  const p = await renderPage({ page: 'home', fx: 'checkout-referral-nogeneral', cols: COLS, rows: ROWS, settleMs: 3000 });
+  const p = await renderPage({ page: 'home', fx: 'checkout-referral-nogeneral', cols: COLS, rows: ROWS, settleMs: 3000, afterBoot: showEveryCard });
   s = p;
   const frame = await until(p, (f) => f.includes(strings['widget.balance']));
   expect(balanceShown(frame)).toBe('—');
@@ -62,13 +61,13 @@ test(`${COLS}x${ROWS} an absent balance: the card shows a dash, never $0`, async
 }, 240_000);
 
 test(`${COLS}x${ROWS} a failed balance read: the card says so with Try again and draws no amount`, async () => {
-  const p = await renderPage({ page: 'home', fx: 'widget-balance-error', cols: COLS, rows: ROWS, settleMs: 3000 });
+  const p = await renderPage({ page: 'home', fx: 'widget-balance-error', cols: COLS, rows: ROWS, settleMs: 3000, afterBoot: showEveryCard });
   s = p;
   const frame = await until(p, (f) => f.includes(strings.balanceErr));
   const alert = queryAllByRole(tree(p), 'alert').find((a) => queryAllByText(within(a), strings.balanceErr).length > 0);
   expect(alert ? 'found' : semText(tree(p))).toBe('found');
   expect(queryAllByRole(within(alert!), 'button', { name: 'Try again' })).toHaveLength(1);
-  // No amount: the balance figure is drawn only above its caption, and the caption is not drawn.
+  // No amount: the balance figure is drawn only with its words, and the words are not drawn.
   expect(frame).not.toContain(strings['widget.balance']);
   // The servers still show (the other read did not fail).
   expect(serverList(p) ? 'found' : semText(tree(p))).toBe('found');
@@ -81,7 +80,8 @@ test(`${COLS}x${ROWS} a server row: pressing it opens the Billing page and sends
   const sent: string[] = [];
   s = await renderPage({
     page: 'home', cols: COLS, rows: ROWS, settleMs: 3000,
-    afterBoot: () => {
+    afterBoot: async () => {
+      await showEveryCard();
       const inner = transport();
       installTransport({
         ...inner,

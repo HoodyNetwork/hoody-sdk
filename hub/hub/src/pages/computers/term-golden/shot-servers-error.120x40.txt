@@ -10,7 +10,7 @@
  Vault                 │  ✗ Servers
                        │    The server had a problem. Try again in a moment.
 On atlas ▾             │    [Try again]
- Programs              │    ▸ Details
+ Programs & apps       │    ▸ Details
  Schedules             │
  Scripts               │
  Logs                  │

@@ -1,6 +1,9 @@
 // Public hrefs of the computers page: the only file other pages may import from this folder.
 import { lazy } from 'react';
 
+/** The schedules of a computer were changed: the number beside Schedules in the left menu is read again. */
+export { scheduleCountsAgain } from './countsAgain';
+
 // A computer is addressed by core's computerSel (its name and the last twelve characters of its id), never by its full id. A link from
 // before has its handle (name.last4): it opens while one computer has it, and asks when two do.
 export const links = {
@@ -10,6 +13,8 @@ export const links = {
   servers: '/computers/servers',
   /** The Projects view, where a project's Computers tab deletes its expired computers. */
   projects: '/computers/projects',
+  /** That project, open in the Projects view, by its handle. */
+  project: (handle: string) => `/computers/projects?psel=${encodeURIComponent(handle)}&win=project-overview`,
   /** That server's panel in Servers, by its name, or by its id (`?server=<id or name>`). A computer's Overview and head
    *  link here by the computer's server id (parts/serverShown.ts). The key is read once and dropped, so no server id stays
    *  in the URL (parts/ServersView.tsx). */
@@ -37,6 +42,8 @@ export const links = {
   aliases: (handle: string) => `/computers?sel=${encodeURIComponent(handle)}&tab=ports&at=aliases`,
   /** The Get a computer drawer, opened (the key is dropped once read). */
   create: '/computers?new=1',
+  /** The same, starting with that server. */
+  createOn: (server: string) => `/computers?new=1&server=${encodeURIComponent(server)}`,
   /** The same drawer from the shell's Get a computer link (the key is dropped once read). */
   get: '/computers?get=1',
   /** The alias drawer of a computer (the key is dropped once read): for one port (Programs' per-port Create alias), or with
@@ -86,9 +93,14 @@ export const boardSession = (key: string): number => (key === 'screen' ? 1601 : 
  *  person was doing (kit useAdding). */
 export { useNewComputer, useNewProject } from './beside';
 
-/** How a computer's programs use Hoody AI (base URL, the computer- key, an example): the API page shows it in its
- *  "Hoody AI endpoint" way. */
-export { HoodyAiExplainer } from './parts/HoodyAiHelp';
+/** Who can open a link into a computer today, from its own access rules: the one sentence beside every such link, and the bare answer.
+ *  Its reads are apart (access.data.ts), so the pages that only link here do not load this page's data. */
+export { useLinkCan, useLinkWho, type LinkCan, type LinkTo } from './linkWho';
+/** The line about the other ways in, where an SSH key is added. It brings all words of this page, so it is loaded on demand; a page that
+ *  shows it asks for it early (warmSshTip), so that it stands with the window it is in. */
+export type { SshTipComputer } from './parts/ssh/SshTip';
+export const warmSshTip = () => import('./parts/ssh/SshTip');
+export const SshTip = lazy(() => warmSshTip().then((m) => ({ default: m.SshTip })));
 
 /** Start or Resume of one computer, and its desktop in a frame, for the page that shows a computer open (Home). Loaded on
  *  demand: the pages that only link here stay light. */

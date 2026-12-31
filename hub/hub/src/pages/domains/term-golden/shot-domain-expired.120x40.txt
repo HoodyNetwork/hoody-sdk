@@ -10,7 +10,7 @@
  Vault                 │  ── Renewal · Nameservers ────────────────────────────────────────────────────────────────────
                        │
 On atlas ▾             │  Renewal
- Programs              │  Auto-renew     Off                              Renewal price  $39.99 a year
+ Programs & apps       │  Auto-renew     Off                              Renewal price  $39.99 a year
  Schedules             │
  Scripts               │  Nameservers                                                              [Change nameservers]
  Logs                  │  Managed by  Hoody DNS

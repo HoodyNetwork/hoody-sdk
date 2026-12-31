@@ -1,0 +1,9 @@
+{
+  "new": "Neuer Desktop",
+  "making": "Desktop {{n}} wird auf {{name}} erstellt …",
+  "nothing": "Nichts geöffnet",
+  "first": "Desktop {{n}} öffnen mit",
+  "get": "Nicht installiert. Zum Installieren im Terminal ausführen: {{command}}",
+  "viewers_one": "{{count}} Zuschauer",
+  "viewers_other": "{{count}} Zuschauer"
+}

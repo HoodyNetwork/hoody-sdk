@@ -16,6 +16,7 @@ import { ATLAS_ID, CEDAR_ID, GRANITE_ID, shareRules, shareStates, shareWire, sha
 import { mayBeHeld, NAMES_MAX, restartsOf, type ShareReceiver } from './restarts';
 import { SharesSection } from './SharesSection';
 import { SHARE_SENTENCES } from './state';
+import { interpolate } from '@kit';
 import strings from './strings.en.json';
 import { shareRowOf, type ShareRow } from './wire';
 
@@ -75,8 +76,9 @@ async function ask(side: string, path: string, action: string): Promise<HTMLElem
   await userEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: action }));
   return screen.findByRole('alertdialog', undefined, WAIT);
 }
-const GIVEN = strings['given.title'];
-const RECEIVED = strings['received.title'];
+const GIVEN = interpolate(strings['given.title'], { name: 'cedar' });
+const ATLAS_GIVEN = interpolate(strings['given.title'], { name: 'atlas' });
+const RECEIVED = interpolate(strings['received.title'], { name: 'atlas' });
 const PHOTOS = '/data/photos';
 const CEDAR = { id: CEDAR_ID };
 const ATLAS = { id: ATLAS_ID };
@@ -92,17 +94,19 @@ describe('the question before the change', () => {
     ['Make read only', 'readwrite', strings['act.readOnly'], `${ATLAS_STOPS} It can still read ${PHOTOS} after that, but no longer change it.`],
   ])('%s: the receiver restarts, by name', async (_name, mode, action, text) => {
     show(<SharesSection computer={CEDAR} canWrite />, shareRules({ shares: [{ ...sharedWithAtlas, mode }] }));
-    expect(await ask(GIVEN, PHOTOS, action)).toHaveTextContent(text);
+    const dialog = await ask(GIVEN, PHOTOS, action);
+    expect(dialog).toHaveTextContent(text);
+    expect(dialog).toHaveTextContent(interpolate(strings['restart.one'], { to: 'atlas' }));
   }, 40000);
 
   it('on the receiving computer itself: this computer restarts', async () => {
     show(<SharesSection computer={ATLAS} canWrite />, shareRules({ shares: [sharedWithAtlas] }));
-    expect(await ask(RECEIVED, PHOTOS, strings['act.stop'])).toHaveTextContent('This computer (atlas) restarts, and everything running on it stops. It loses the folder; the files stay on cedar.');
+    expect(await ask(RECEIVED, PHOTOS, strings['act.stop'])).toHaveTextContent('atlas restarts, and everything running on it stops. It loses the folder; the files stay on cedar.');
   }, 40000);
 
   it('a computer the Hub does not list restarts too', async () => {
     show(<SharesSection computer={ATLAS} canWrite />, shareRules({ shares: [shareWire({ target_computer_id: GRANITE_ID })] }));
-    expect(await ask(GIVEN, '/home/ada/projects', strings['act.stop'])).toHaveTextContent('The computer it is shared with restarts, and everything running on it stops. It loses the folder; the files stay on atlas.');
+    expect(await ask(ATLAS_GIVEN, '/home/ada/projects', strings['act.stop'])).toHaveTextContent('The computer it is shared with restarts, and everything running on it stops. It loses the folder; the files stay on atlas.');
   }, 40000);
 
   it.each([
@@ -110,7 +114,7 @@ describe('the question before the change', () => {
     ['a share that is off', { ...sharedWithAtlas, enabled: false }, CEDAR, PHOTOS, 'atlas loses the folder. The files stay on cedar.'],
   ])('%s: no restart is announced', async (_name, wire, computer, path, text) => {
     show(<SharesSection computer={computer} canWrite />, shareRules({ shares: [wire] }));
-    const dialog = await ask(GIVEN, path, strings['act.stop']);
+    const dialog = await ask(computer.id === ATLAS_ID ? ATLAS_GIVEN : GIVEN, path, strings['act.stop']);
     expect(dialog).toHaveTextContent(text);
     expect(dialog).not.toHaveTextContent(/restart/);
   }, 40000);
@@ -136,6 +140,13 @@ describe('a share with every computer of a project', () => {
     expect(await ask(GIVEN, PHOTOS, strings['act.stop'])).toHaveTextContent(`atlas and fjord restart, and everything running on them stops. ${LOSE}`);
   }, 40000);
 
+  it('names each once: the computer shown is not said again after the names', async () => {
+    show(<SharesSection computer={ATLAS} canWrite />, [
+      ...shareRules({ shares: [toProject(FROM_CEDAR)] }).map((r, i) => (i === 1 ? { ...r, answer: () => answers.ok({ data: [toProject(FROM_CEDAR)] }) } : r)),
+    ], 'all');
+    expect(await ask(RECEIVED, PHOTOS, strings['act.stop'])).toHaveTextContent(`atlas and fjord restart, and everything running on them stops. ${LOSE}`);
+  }, 40000);
+
   it('says how many when there are more', async () => {
     const atlas = fixtureWorld.computers.find((c) => c.id === ATLAS_ID)!;
     const more = Array.from({ length: 3 }, (_, i) => ({ ...atlas, id: `c0a7150000000000000009f${i}`, name: `extra-${i}` }));
@@ -148,7 +159,7 @@ describe('a share with every computer of a project', () => {
     show(<SharesSection computer={ATLAS} canWrite />, [
       ...shareRules({ shares: [toProject(FROM_CEDAR)] }).map((r, i) => (i === 1 ? { ...r, answer: () => answers.ok({ data: [toProject(FROM_CEDAR)] }) } : r)),
     ]);
-    expect(await ask(RECEIVED, PHOTOS, strings['act.stop'])).toHaveTextContent(`Every other running computer of the project restarts, and everything running on it stops. This computer (atlas) is one of them. ${LOSE}`);
+    expect(await ask(RECEIVED, PHOTOS, strings['act.stop'])).toHaveTextContent(`Every other running computer of the project restarts, and everything running on it stops. atlas is one of them. ${LOSE}`);
   }, 40000);
 });
 
@@ -163,7 +174,7 @@ describe('a share that has an end', () => {
 
   it('on the receiving computer: this computer', async () => {
     show(<SharesSection computer={ATLAS} />, shareRules({ shares: [{ ...sharedWithAtlas, ...END }] }));
-    expect(await line(RECEIVED, PHOTOS)).toHaveTextContent('If this computer is running when this share ends, it restarts.');
+    expect(await line(RECEIVED, PHOTOS)).toHaveTextContent('If atlas is running when this share ends, it restarts.');
   }, 40000);
 
   it.each([

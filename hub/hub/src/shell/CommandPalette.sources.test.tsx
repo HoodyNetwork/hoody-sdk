@@ -6,6 +6,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { PageManifest } from '@kit/page';
+import { foundRows } from './bar/find/rows.testkit';
 import { CommandPalette } from './CommandPalette';
 import { ShellDataProvider, type ShellData } from './context';
 
@@ -51,8 +52,7 @@ async function open(pages: readonly unknown[], data: ShellData, onOpenChange: (o
   return navigate;
 }
 
-// React Aria draws the list's empty state inside an element of the menuitem role: it is not a row.
-const rows = () => screen.queryAllByRole('menuitem').map((e) => e.textContent).filter((x) => !x?.startsWith('Nothing found'));
+const rows = foundRows;
 const retype = async (text: string) => {
   await userEvent.clear(screen.getByRole('searchbox'));
   await userEvent.keyboard(text);
@@ -69,7 +69,8 @@ describe('CommandPalette: realms by name', () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
     await waitFor(() => expect(data.setRealm).toHaveBeenCalledWith('r1'));
     expect(data.setRealm).toHaveBeenCalledTimes(1);
-    expect(navigate).not.toHaveBeenCalled();
+    // The same address again: a jump of its own, so the way back leads to the realm before.
+    expect(navigate.mock.calls.map(([to]) => (to as { href?: string }).href)).toEqual(['/home']);
   });
 
   it('the realm shown now is no row; All realms is one while a realm is shown, and none under All realms', async () => {
@@ -140,7 +141,8 @@ describe("CommandPalette: a page's named things (a named Board)", () => {
     await act(async () => {});
     await userEvent.keyboard('{Enter}');
     // Exactly one of the two rows acted (the first listed), never none.
-    await waitFor(() => expect((data.setRealm as ReturnType<typeof vi.fn>).mock.calls.length + navigate.mock.calls.length).toBe(1));
+    const boards = () => navigate.mock.calls.filter(([to]) => JSON.stringify(to).includes('/board')).length;
+    await waitFor(() => expect((data.setRealm as ReturnType<typeof vi.fn>).mock.calls.length + boards()).toBe(1));
   });
 
   it('an item whose route is outside its page, and an item with no name, are never rows', async () => {

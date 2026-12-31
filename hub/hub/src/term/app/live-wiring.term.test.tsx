@@ -177,7 +177,8 @@ test('money never leaves', async () => {
     const m = await mounted(store, () => ({ body: { statusCode: 200 } }));
     const r = await topUpM.run({ amount: 5 });
     expect(r.outcome).toBe('not_sent');
-    expect(m.f.hits.filter((h) => h.path.startsWith('/wallet'))).toEqual([]);
+    // The page the Hub opens on reads the balance; that one read is let through, everything else of the wallet is a failure.
+    expect(m.f.hits.filter((h) => h.path.startsWith('/wallet') && !(h.method === 'GET' && h.path === '/wallet/balances'))).toEqual([]);
     await m.close();
   }
 });

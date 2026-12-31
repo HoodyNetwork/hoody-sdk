@@ -1,6 +1,7 @@
 // A wizard page has no floating action button: the shell marks main for a `layout: 'wizard'` page
 // (.wizard) so phones keep only the bottom bar's strip under its sticky footer, as a canvas page does (.canvas).
 // Other pages keep the button's room; a canvas page keeps its own class unchanged.
+import '@app/fixtures';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import { act, cleanup, render, screen } from '@testing-library/react';

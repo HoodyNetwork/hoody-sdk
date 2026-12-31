@@ -63,8 +63,8 @@ export interface FieldSwatchProps {
   /** Cells wide (default 2: one square-ish block). */
   cells?: number;
   /** 'square' draws a small square (■) that leaves air around it: swatches on rows under each other then stay apart
-   *  (full blocks fuse into one bar). Default 'block'. */
-  shape?: 'block' | 'square';
+   *  (full blocks fuse into one bar). 'computer' draws a screen in its frame (▣), the sign of a computer. Default 'block'. */
+  shape?: 'block' | 'square' | 'computer';
 }
 
 /** The block, or nothing when the colour cannot be drawn. Inline inside a Text, a text node of its own outside one. */
@@ -72,7 +72,7 @@ export function FieldSwatch({ value, cells = 2, shape = 'block' }: FieldSwatchPr
   const inside = useInText();
   const fg = dataColourAtTier(value);
   if (fg === undefined) return null;
-  const block = (shape === 'square' ? '■' : '█').repeat(Math.max(1, cells));
+  const block = (shape === 'square' ? '■' : shape === 'computer' ? '▣' : '█').repeat(Math.max(1, cells));
   return inside ? el('span', { fg }, block) : el('text', { fg, wrapMode: 'none', flexShrink: 0 }, block);
 }
 

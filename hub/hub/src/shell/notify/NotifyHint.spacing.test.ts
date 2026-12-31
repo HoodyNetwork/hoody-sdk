@@ -1,5 +1,5 @@
-// The hint box: its buttons keep 6 px to the box's top and bottom lines and 8 px to its end line, the words start
-// 12 px in, and no fixed height squeezes them.
+// The hint: its buttons keep 6 px to what stands above and below, and no fixed height squeezes them. It has no line or
+// ground of its own, so it adds nothing at its two ends: its bell stands on the edge of the words around it.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import postcss from 'postcss';
@@ -12,9 +12,10 @@ css.walkRules((r) => {
 });
 
 describe('the notify hint spacing', () => {
-  it('pads the box so its buttons never touch a line', () => {
+  it('keeps its buttons clear of the lines above and below, and stands on the edges of its place', () => {
     expect(hint['padding-block']).toBe('calc(var(--sp-1) + var(--sp-half))');
-    expect(hint['padding-inline']).toBe('var(--sp-3) var(--sp-2)');
+    expect(Object.keys(hint).filter((p) => /^padding(-inline.*|-left|-right)?$/.test(p))).toEqual([]);
+    expect(Object.keys(hint).filter((p) => /^(border|background|box-shadow)/.test(p))).toEqual([]);
     expect(hint['align-items']).toBe('center');
   });
 

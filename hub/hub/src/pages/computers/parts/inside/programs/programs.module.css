@@ -1,0 +1,171 @@
+/* Programs & addresses: two groups of wide, calm rows on the card itself, a line between them. */
+.column { display: grid; gap: 28px; min-inline-size: 0; }
+.list { container: programs / inline-size; }
+
+/* The titles, the rows and what a row unfolds stand on the same columns. What is left over goes before the buttons, so the
+   name, the state and the address stay together. 316: the longest choice of who can open it, on one line in all twelve languages. */
+.cols, .line, .detail { grid-template-columns: 28px minmax(158px, 280px) 100px minmax(250px, 290px) 316px minmax(250px, 1fr) 16px; column-gap: var(--sp-4); }
+.notes { display: grid; gap: var(--sp-2); }
+.notes:empty { display: none; }
+.head { display: flex; align-items: center; gap: var(--sp-2); }
+.head > button { white-space: nowrap; }
+
+.group { display: grid; gap: var(--sp-1); justify-items: start; margin-block-start: var(--sp-2); }
+.title { display: flex; align-items: baseline; gap: var(--sp-2); margin: 0; color: var(--hx-title); font: 600 16px/24px var(--font-text); letter-spacing: -.01em; }
+.title span { color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); }
+.cols { display: grid; align-items: center; inline-size: 100%; min-block-size: 32px; }
+.cols > .title { grid-column: 1 / 4; }
+.col { display: flex; align-items: center; gap: 6px; color: var(--hx-muted-text); font: 400 13px/18px var(--font-text); }
+.add { grid-column: 6 / -1; justify-self: end; font: 500 14px/20px var(--font-text); }
+
+/* A row under the pointer is a little wider than its words; the words stand on the card's own edge. */
+.rows { box-sizing: border-box; inline-size: calc(100% + 24px); margin: 0 calc(-1 * var(--sp-3)); padding: 0; list-style: none; }
+
+/* ── One program ── */
+.row { position: relative; }
+.row::before { content: ''; position: absolute; inset: 0 12px auto; border-block-start: 1px solid var(--hx-line); }
+.line { position: relative; display: grid; row-gap: var(--sp-1); align-items: center; box-sizing: border-box; min-block-size: 64px; padding: var(--sp-2) var(--sp-3); }
+.line:hover { background: color-mix(in srgb, var(--hx-ink) 3%, transparent); }
+.names { display: grid; min-inline-size: 0; }
+.name { justify-self: start; max-inline-size: 100%; margin: 0; padding: 0; border: 0; background: none; color: var(--hx-title); font: 600 16px/24px var(--font-text); letter-spacing: -.01em; overflow-wrap: anywhere; text-align: start; cursor: pointer; }
+
+/* The whole row is the press; what stands on it keeps its own. */
+.name::after { content: ''; position: absolute; inset: 0; }
+.name:focus-visible { outline: none; }
+.name:focus-visible::after { outline: 2px solid var(--hx-focus, var(--hx-ink)); outline-offset: -3px; }
+.line :is(a, button, [role='button']):not(.name) { position: relative; z-index: 1; }
+
+.nameLine { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--sp-3); min-inline-size: 0; }
+.what { color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); text-wrap: pretty; }
+.row[data-failed] .what { color: var(--hx-ink); }
+
+/* Folded, a name, what it is and its address take one line each; unfolded they stand there whole. */
+.row:not([data-open], [data-failed]) :is(.name, .what, .host) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row:not([data-open], [data-failed]) .names > * { max-inline-size: 100%; }
+.state { font: 500 14px/20px var(--font-text); }
+.some { display: block; color: var(--hx-muted-text); font: 400 13px/18px var(--font-text); }
+.where { display: grid; min-inline-size: 0; }
+.who { display: grid; gap: var(--sp-half); justify-items: start; }
+/* As high as the buttons beside it. With too little room the words break onto a second line; they never lose letters. */
+.who button[data-size="toolbar"], .kitWho button[data-size="toolbar"] { block-size: auto; min-block-size: max(var(--btn-h-sm), var(--touch-min)); padding-block: var(--sp-1); text-align: start; }
+.who button[data-size="toolbar"] > span, .kitWho button[data-size="toolbar"] > span { white-space: normal; }
+.who > .quiet { display: none; } /* the column's title says it */
+.more { flex: none; font: 400 13px/18px var(--font-text); }
+.none { display: flex; align-items: center; gap: var(--sp-2); }
+.up { font: 500 14px/20px var(--font-text); }
+.address { display: flex; align-items: center; gap: var(--sp-2); min-inline-size: 0; min-block-size: 32px; }
+.host { min-inline-size: 0; font: 600 15px/20px var(--font-text); overflow-wrap: anywhere; }
+.host[data-long] { font-weight: 500; font-size: 13px; }
+.hidden { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--sp-2); color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); }
+.tools { display: flex; flex: none; gap: var(--sp-1); }
+.quiet { margin: 0; color: var(--hx-muted-text); font: 400 13px/18px var(--font-text); }
+.acts { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--sp-2); }
+.cue { color: var(--hx-muted-text); }
+
+/* Copy and QR code come with the pointer or the focus; a finger always has them. */
+@media (hover: hover) {
+  .line .tools { opacity: 0; }
+  .line:hover .tools, .line:focus-within .tools, .row[data-open] .tools { opacity: 1; }
+}
+
+/* Unfolded, an address may need two lines beside its menu: what can be done with it goes under it, whole. */
+.row[data-open] .address { flex-wrap: wrap; gap: 0 var(--sp-2); }
+.row[data-open] .tools { margin-inline-start: calc(-1 * var(--sp-2)); } /* the first sign stands under the words, not the unseen square around it */
+
+/* ── Everything else, under the row ── */
+/* Further addresses under the first one, the log from the name to the end of the address, the facts under who can open it. */
+.detail { display: grid; align-items: start; padding: 0 var(--sp-3) var(--sp-6); }
+.detail > :is(.log, .facts, .rest) { margin-block-start: var(--sp-4); }
+.detail > .addresses { grid-row: 1; grid-column: 4 / -1; }
+.detail > .log { grid-row: 2; grid-column: 2 / 5; }
+.detail > .facts { grid-row: 2; grid-column: 5 / -1; }
+.detail > .rest { grid-row: 3; grid-column: 2 / -1; }
+/* Without a log its presses stand beside the facts. */
+.detail:not(:has(> .log)) > .rest { grid-row: 2; grid-column: 2 / 5; }
+.facts { min-inline-size: 0; }
+.addresses { display: grid; gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
+.addresses li { display: grid; min-inline-size: 0; }
+.big { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--sp-2); min-block-size: 32px; }
+.url { min-inline-size: 0; font: 600 15px/20px var(--font-text); overflow-wrap: anywhere; }
+.long { min-inline-size: 0; font: 500 13px/20px var(--font-text); overflow-wrap: anywhere; }
+.log { display: grid; gap: var(--sp-1); min-inline-size: 0; }
+.logHead { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); min-block-size: 32px; }
+.logHead h4 { margin: 0; font: 600 14px/20px var(--font-text); }
+.log pre { max-block-size: 200px; margin: 0; padding: var(--sp-3) var(--sp-4); overflow: auto; background: color-mix(in srgb, var(--hx-ink) 4%, transparent); font: 400 13px/20px var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.rest { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.rest:empty { display: none; }
+
+/* ── Hoody's own: one quiet line ── */
+.hoody { display: grid; gap: var(--sp-3); padding-block-start: var(--sp-4); border-block-start: 1px solid var(--hx-line); }
+.hoodyLine { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-3); font: 500 14px/20px var(--font-text); }
+.kit { min-inline-size: 0; }
+.kitWho { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-3); margin-block: var(--sp-3) var(--sp-2); }
+.system { display: grid; margin: 0; padding: 0; list-style: none; }
+.system > li { display: grid; grid-template-columns: minmax(0, 1fr) auto 32px; align-items: center; gap: var(--sp-1) var(--sp-3); padding-block: 6px; min-block-size: 44px; }
+.system > li + li { border-block-start: 1px solid var(--hx-line); }
+.system .addresses { grid-column: 1 / -1; padding-block-end: 6px; }
+.system strong { font-weight: 600; overflow-wrap: anywhere; }
+.kitName { display: grid; min-inline-size: 0; }
+
+/* A narrower page: one button to a row is enough room for the name and the address. */
+@container programs (width < 1255px) {
+  .cols, .line, .detail { grid-template-columns: 28px minmax(134px, 1fr) 96px minmax(256px, 1.4fr) 316px 104px 16px; column-gap: var(--sp-3); }
+}
+
+/* Beside the agent's panel, or on a small screen: who can open it stands under the address, with its own words. */
+@container programs (width < 1065px) {
+  .cols { display: flex; justify-content: space-between; }
+  .col { display: none; }
+  .line, .detail { grid-template-columns: 28px minmax(130px, 1fr) 96px minmax(180px, 1.7fr) 104px 16px; }
+  .detail > .log { grid-column: 2 / -1; }
+  .detail > .facts { grid-row: 3; grid-column: 2 / -1; }
+  .detail > .rest, .detail:not(:has(> .log)) > .rest { grid-row: 4; grid-column: 2 / -1; }
+  .where { grid-area: 1 / 4; }
+  .who { display: flex; flex-wrap: wrap; grid-area: 2 / 4; gap: var(--sp-half) 10px; align-items: center; }
+  .who > .quiet { display: inline; }
+  .who:empty { display: none; }
+  .line:has(.who:empty) .where { grid-row: 1 / span 2; }
+  .line > :first-child, .names, .state, .acts, .cue { grid-row: 1 / span 2; }
+}
+
+@container programs (width < 740px) {
+  .line, .detail { grid-template-columns: 28px minmax(0, 1fr) auto 16px; }
+  .line { gap: 6px var(--sp-3); padding-block: 14px; }
+  .line > :first-child, .names, .state, .cue { grid-row: 1; }
+  .line > :first-child { align-self: start; }
+  .where, .line:has(.who:empty) .where { grid-area: 2 / 2 / auto / -1; }
+  /* The whole line is its own: who gets in is a promise and must never be cut. */
+  .who { display: grid; grid-area: 3 / 2 / auto / -1; gap: var(--sp-half); }
+  .who button[data-size="toolbar"], .who button[data-size="toolbar"] > span { font-size: 14px; } /* as the address: the longest choice stays on one line */
+  .acts { grid-area: 4 / 2 / auto / -1; justify-content: flex-start; }
+  .line:has(.who:empty) .acts { grid-area: 3 / 2 / auto / -1; justify-content: flex-start; }
+  .line .tools { opacity: 1; }
+  .row:not([data-open]) .address:has(.hidden) .tools { display: none; } /* the unfolded row has them */
+  .where:empty, .who:empty, .acts:empty { display: none; }
+  .address { flex-wrap: wrap; }
+  .host:not([data-long]) { font-size: 14px; }
+  .head { gap: 0; }
+  .detail > .addresses { grid-column: 2 / -1; }
+  .detail > :is(.log, .facts), .detail > .rest, .detail:not(:has(> .log)) > .rest { grid-column: 1 / -1; }
+}
+
+/* What needs a look, at every width: its name, state and reason over the whole line and one button; its address and who can
+   open it on a line of their own while it is unfolded. */
+.list .row[data-failed] {
+  .line > :first-child { grid-area: 1 / 1; }
+  .names { grid-area: 1 / 2 / auto / -3; }
+  .acts { grid-area: 1 / -3 / auto / -2; justify-content: flex-end; }
+  .cue { grid-area: 1 / -2; }
+  .where { grid-area: 2 / 2 / auto / -1; }
+  .who { display: flex; grid-area: 3 / 2 / auto / -1; gap: 10px; align-items: center; }
+  .who > .quiet { display: inline; }
+}
+.list .row[data-failed]:not([data-open]) :is(.where, .who), .list .row[data-failed] :is(.where, .who):empty { display: none; }
+
+@container programs (width < 740px) {
+  .list .row[data-failed] {
+    .names { grid-area: 1 / 2 / auto / -2; }
+    .acts { grid-area: 4 / 2 / auto / -1; justify-content: flex-start; }
+    .who { display: grid; }
+  }
+}

@@ -93,6 +93,7 @@ export const RULES: readonly Rule[] = [
   { match: 'Claim your free server', kind: 'servers', primary: 'viewStatus' },
   { match: 'Complete the check for your free server', kind: 'servers', primary: 'viewStatus' },
   { match: 'Notice about one of your servers', kind: 'servers', level: 'needs', primary: 'notices' },
+  { match: 'Notice about your email', kind: 'account', level: 'needs', primary: 'notices' },
   // Paid servers and the wallet.
   { match: /^Paid (sub)?server renewed$/, kind: 'billing', primary: 'subscriptions', folds: true },
   { match: 'Payment received', kind: 'billing', primary: 'wallet', folds: true },
@@ -136,13 +137,15 @@ const matches = (r: Rule, title: string, message: string): boolean =>
 const marked = (n: Pick<Notice, 'severity'>): boolean => n.severity === 'WARNING' || n.severity === 'ERROR';
 
 /** What a notice is about and where it leads (see the file header). */
-export function eventOf(n: Pick<Notice, 'title' | 'type' | 'severity' | 'global' | 'link' | 'secondaryLink'> & { message?: string }): NoticeEvent {
+export function eventOf(n: Pick<Notice, 'title' | 'type' | 'severity' | 'global' | 'link' | 'secondaryLink' | 'from'> & { message?: string }): NoticeEvent {
   const ev = baseEventOf(n);
   // The notice's own second link (only ever beside its own first, core notificationRow) is its quieter action.
   return n.link && n.secondaryLink ? { ...ev, secondary: 'link2' } : ev;
 }
 
-function baseEventOf(n: Pick<Notice, 'title' | 'type' | 'severity' | 'global' | 'link'> & { message?: string }): NoticeEvent {
+function baseEventOf(n: Pick<Notice, 'title' | 'type' | 'severity' | 'global' | 'link' | 'from'> & { message?: string }): NoticeEvent {
+  // A program on a computer chose these words: they are never read as the platform's own ("Computer failed").
+  if (n.from) return { kind: 'computers', level: 'quiet', security: false, primary: 'computers', folds: true };
   // News first: a notice written for every account is from Hoody, whatever its title says.
   const rule = n.global ? undefined : RULES.find((r) => matches(r, n.title, n.message ?? ''));
   if (rule) {

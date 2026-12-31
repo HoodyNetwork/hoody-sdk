@@ -3,7 +3,8 @@
 // dialog that says so, abandons the kept request (this browser never sends its key again) and opens a fresh review.
 import { hostEnv } from '@core';
 import { Button, ConfirmDialog, useStrings } from '@kit';
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
+import { useQuestion } from './Questions';
 import strings from '../strings.en.json';
 
 export function ReserveNew<C>({
@@ -26,7 +27,7 @@ export function ReserveNew<C>({
   termOf?: (shown: C) => string | null;
 }) {
   const t = useStrings(strings);
-  const [shown, setShown] = useState<{ v: C } | null>(null);
+  const { open, shown, setOpen } = useQuestion('reserve', !busy, prepare);
   // The drawer this button sits in: a confirm unmounts this button once the view turns into a fresh review, so focus
   // returns into the drawer (its consent box when the review has drawn by then), never the page title behind it.
   const host = useRef<HTMLElement | null>(null);
@@ -41,17 +42,16 @@ export function ReserveNew<C>({
           // A terminal press has no DOM node behind it (HTMLElement is a trap there, and the dialog never opened): its
           // dialog layer gives the focus back to the drawer by itself.
           host.current = hostEnv().browserPage === true && e.target instanceof HTMLElement ? e.target.closest<HTMLElement>('[role="dialog"]') : null;
-          setShown({ v: prepare() });
+          setOpen(true);
         }}
       >
         {t('mkt.recoverNew')}
       </Button>
       <ConfirmDialog
+        sign="server"
         overlayId="billing-checkout-reserve-new"
-        isOpen={shown !== null}
-        onOpenChange={(open) => {
-          if (!open) setShown(null);
-        }}
+        isOpen={open}
+        onOpenChange={setOpen}
         tone="danger"
         confirmIcon="plus"
         returnFocus={() => host.current?.querySelector<HTMLElement>('input[type="checkbox"]:not(:disabled)') ?? host.current}
@@ -60,7 +60,7 @@ export function ReserveNew<C>({
         confirmLabel={t('mkt.reserveNewConfirm')}
         onConfirm={() => {
           const sh = shown;
-          setShown(null);
+          setOpen(false);
           if (sh) onStart(sh.v);
         }}
       />

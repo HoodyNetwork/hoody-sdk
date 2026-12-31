@@ -1,0 +1,14 @@
+{
+  "title": "How free is it?",
+  "tools": "Its own tools only",
+  "tools.line": "It uses only the tools it came with. It asks before it builds anything new.",
+  "build": "Build anything",
+  "build.line": "It can add code and schedules. It asks before publishing anything you didn't request.",
+  "all": "No limits",
+  "all.line": "It decides and publishes on its own. It asks only before it buys something or lets more people in, and when only you can do a step.",
+  "note": "It always asks before it buys something or lets more people in. Keys and passwords stay hidden unless you ask.",
+  "confirm.title": "Let {{name}} work without limits?",
+  "confirm.body": "It can decide and publish on its own. It asks only before it buys something or lets more people in, and when only you can do a step.",
+  "confirm.yes": "Use No limits",
+  "cancel": "Cancel"
+}

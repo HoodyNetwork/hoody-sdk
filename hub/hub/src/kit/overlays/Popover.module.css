@@ -1,4 +1,4 @@
-/* Popover (anchored, non-modal frame) and Sheet (the phone full-screen surface). The popover draws the one frame of
+/* Popover (anchored, non-modal frame) and Sheet (the phone picker surface). The popover draws the one frame of
    every floating surface (--pop-line, --pop-bg, --sh-pop); the Sheet's head, title, bar rules and scrim exit are the
    Drawer's and the Dialog's. */
 .popover {
@@ -72,6 +72,8 @@
   gap: var(--sp-3);
   min-height: 0;
   padding: var(--surface-inset);
+  overflow: auto; /* it scrolls itself: its stepped cut (kit/base.css) would move away with it if the frame scrolled */
+  overscroll-behavior: contain;
   outline: none;
 }
 
@@ -82,17 +84,31 @@
   padding: 0;
 }
 
+/* A small window's head: the size of the bar's windows (shell/bar), never a page's title over a few rows. */
 .title {
   margin: 0;
-  color: var(--hx-ink);
-  font: var(--t-section);
-  letter-spacing: var(--tracking-title);
+  color: var(--hx-title);
+  font: var(--t-body-strong);
+  overflow-wrap: anywhere;
+}
+
+.count {
+  color: var(--hx-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.dialog:not(.flush) > .title {
+  margin-block-start: calc(-1 * var(--surface-inset));
+  margin-inline: calc(-1 * var(--surface-inset));
+  padding: var(--sp-3) var(--surface-inset);
+  border-block-end: var(--bw) solid var(--pop-sep);
+  background: var(--window-head);
 }
 
 .flush > .title {
   padding: var(--sp-3) var(--pad-surface);
   border-block-end: var(--bw) solid var(--pop-sep);
-  background: var(--pop-band); /* a titled popover's head is a band, flush to the frame; it holds no control */
+  background: var(--window-band); /* a titled popover's head is a band, flush to the frame; it holds no control */
 }
 
 /* Under the dialog that asks about this popover's content. Important, because React Aria writes a z-index into the
@@ -101,7 +117,7 @@
   z-index: var(--z-drawer) !important;
 }
 
-/* Sheet: full screen, slides in from the inline end like the phone Drawer. At --z-drawer, so a Dialog opens over it;
+/* Sheet: slides up from the bottom like the phone Drawer. At --z-drawer, so a Dialog opens over it;
    one opened from inside a Dialog takes the Dialog's layer and, mounted later, draws above it. */
 .sheetScrim {
   position: fixed;
@@ -164,8 +180,8 @@
   padding-block: calc(var(--sp-2) + env(safe-area-inset-top, 0px)) var(--sp-2);
   padding-inline: var(--sp-2) var(--pad-surface);
   border-block-end: var(--bw) solid var(--pop-sep);
-  background: var(--bar-bg); /* the sheet's head is a bar (its Close sits on it, so the ring gap follows) */
-  --ring-gap: var(--bar-bg);
+  background: var(--window-head); /* the sheet's head is a bar (its Close sits on it, so the ring gap follows) */
+  --ring-gap: var(--window-head);
   --focus-ring: 0 0 0 2px var(--ring-gap), 0 0 0 4px var(--hx-focus);
 }
 
@@ -173,16 +189,14 @@
   flex: 1;
   min-width: 0;
   margin: 0;
-  overflow: hidden;
-  color: var(--hx-ink);
+  color: var(--hx-title);
   font: var(--t-heading);
   letter-spacing: var(--tracking-title);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere; /* a long title goes on in a second line, as in a Dialog's head */
 }
 
 .sheetBody {
-  flex: 1;
+  flex: 1 1 auto;
   min-height: 0;
   --surface-inset: var(--pad-surface);
 
@@ -225,12 +239,8 @@
 
 @keyframes slideIn {
   from {
-    transform: translateX(var(--slide-from, 100%));
+    transform: translateY(100%);
   }
-}
-
-:dir(rtl) .sheet {
-  --slide-from: -100%;
 }
 
 /* No reduced-motion block: every animation above runs on a --dur-* token, which is 0 ms then (kit/tokens.css). */

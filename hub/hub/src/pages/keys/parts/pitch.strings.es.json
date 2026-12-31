@@ -1,0 +1,6 @@
+{
+  "title": "Tus computadoras, desde tu terminal",
+  "why": "Agrega tu clave pública a una computadora y luego inicia sesión con ssh o ábrela en tu editor.",
+  "list": "Computadoras y sus claves SSH",
+  "none": "Aún sin clave"
+}

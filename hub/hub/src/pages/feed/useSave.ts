@@ -1,6 +1,7 @@
 // How Settings saves: every control sends its own change at once and says beside itself how it ended. There is no Save and no
 // Cancel. The kit's row draws it: "Saved" for a moment, a refusal with its reason, or a lost answer with Check again.
 import { showToast, useGo, useStrings, type SettingRowProps } from '@kit';
+import { capture } from '@core';
 import { useEffect, useRef, useState } from 'react';
 import { changes, useChange, type Edit } from './data';
 import { links } from './links';
@@ -98,6 +99,8 @@ export function useSave(feed: Feed, line: Line, name: string, words?: (error: un
     const mine = { edit: e, result: Promise.resolve(false) };
     waits.current = mine;
     out.current++;
+    // A switch of realm closes Settings too: the way back below belongs to where the change was pressed.
+    const from = capture();
     mine.result = line.turn(async () => {
       waits.current = null;
       setDone(null);
@@ -106,7 +109,7 @@ export function useSave(feed: Feed, line: Line, name: string, words?: (error: un
       if (took) setDone({ kind: 'done' });
       else if (waits.current === null) setSent({});
       // Nobody sees the control any more, so it is said where it can be seen, with the way back to it.
-      if (!took && !here.current) showToast({ title: t('set.notSaved', { what: name }), tone: 'error', action: { label: t('top.settings'), onAction: () => go(links.sheet(feed.id, 'settings')) } } /* noDetails: the row that held the rejection is gone; Settings shows what counts */);
+      if (!took && !here.current) showToast({ title: t('set.notSaved', { what: name }), tone: 'error', action: { from, label: t('top.settings'), onAction: () => go(links.sheet(feed.id, 'settings')) } } /* noDetails: the row that held the rejection is gone; Settings shows what counts */);
       return took;
     }).then((r) => r === true);
     return mine.result;

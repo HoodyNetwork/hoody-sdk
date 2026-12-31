@@ -1,0 +1,129 @@
+.frame {
+  display: contents;
+}
+
+.frame > nav {
+  --section-menu-marks: 0;
+  --section-menu-row: max(var(--sp-10), var(--touch-min));
+  /* The column's own padding is the rows' gutter. The rows' ground stands 12 px out, so sign, title and heads share one edge. */
+  --section-menu-gutter: 0px;
+  --area-inset: var(--sp-3);
+
+  grid-area: main;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  min-block-size: 0;
+  justify-self: start;
+  box-sizing: border-box;
+  background: var(--hx-bg);
+  color: var(--hx-ink);
+}
+
+.column,
+.overlay,
+.folded {
+  display: flex;
+  position: relative;
+  flex-direction: column;
+  inline-size: var(--area-width);
+  padding: var(--sp-6) var(--sp-1) var(--sp-4);
+  border-inline-end: var(--bw) solid var(--hx-line);
+}
+
+/* Room to read: rows of 40 px with 4 px between, the sign 16 px from the column's edge (4 here, 12 in the row), 12 px to
+   its word. Every list in the column takes the same measures, the page's own (AreaList) too. */
+.frame > :is(.column, .overlay) {
+  --section-row-h: calc(2 * var(--sp-5));
+  --section-menu-gap: var(--sp-1);
+  --area-gap: var(--sp-3);
+}
+
+.column + main {
+  margin-inline-start: var(--area-width);
+}
+
+.overlay {
+  z-index: var(--z-popover);
+  box-shadow: var(--sh-pop);
+}
+
+.folded {
+  inline-size: max(var(--sp-10), var(--touch-min));
+  padding: var(--sp-3) 0 var(--sp-4);
+}
+
+:is(.folded, .overlay) + main {
+  margin-inline-start: max(var(--sp-10), var(--touch-min));
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  margin-block-end: var(--sp-5);
+  font: var(--t-section);
+  overflow-wrap: anywhere;
+}
+
+.head strong {
+  flex: 1;
+}
+
+/* The arrow is quiet, and its press area reaches out of the title's line instead of making it taller. */
+.head button {
+  color: var(--hx-muted);
+}
+
+.head button:is(:hover, :focus-visible) {
+  color: var(--hx-ink);
+}
+
+.column .head,
+.overlay .head {
+  padding-inline-start: var(--sp-3);
+}
+
+:is(.column, .overlay) .head > div {
+  margin-block: calc(-1 * var(--sp-3));
+}
+
+.head + div,
+.slot {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.slot:not(:empty) {
+  flex: 1 1 auto;
+  border-block-start: var(--bw) solid var(--hx-line);
+  margin-block-start: var(--sp-4);
+  padding-block-start: var(--sp-3);
+}
+
+.grip {
+  display: grid;
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: calc(max(var(--sp-2), var(--touch-min)) / -2);
+  inline-size: max(var(--sp-2), var(--touch-min));
+  z-index: var(--z-raised);
+}
+
+.frame > .strip {
+  --section-menu-flow: row;
+  --section-menu-wrap: nowrap;
+  --section-menu-current-line: var(--hx-selected-bar);
+  --section-menu-row: 44px;
+
+  justify-self: stretch;
+  align-self: start;
+  overflow: auto hidden;
+  border-block-end: var(--bw) solid var(--hx-line);
+  scrollbar-width: none;
+}
+
+.strip + main {
+  margin-block-start: calc(44px + var(--bw));
+}

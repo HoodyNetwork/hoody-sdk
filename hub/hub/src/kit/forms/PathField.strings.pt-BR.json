@@ -3,11 +3,11 @@
   "path.reading": "Lendo…",
   "path.failed": "Não foi possível ler esta pasta.",
   "path.typeOnly": "As pastas não são listadas aqui. Digite o caminho.",
+  "path.typeSlash": "Comece com / para ver as pastas ou selecione Explorar.",
   "path.empty": "Esta pasta está vazia.",
   "path.noFolders": "Nenhuma pasta aqui.",
   "path.noMatch": "Nenhum resultado.",
   "path.hidden": "Digite um ponto para ver nomes ocultos.",
   "path.inside": "Os caminhos ficam dentro de {{root}}.",
-  "path.outside": "Só aparecem caminhos dentro de {{root}}.",
-  "path.typeSlash": "Comece com / para ver as pastas ou selecione Explorar."
+  "path.outside": "Só aparecem caminhos dentro de {{root}}."
 }

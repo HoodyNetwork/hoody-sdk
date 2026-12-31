@@ -3,12 +3,13 @@
 // limit". A use of 0 with a total of 0 is what the API writes when it could not measure: no disk figure is made up.
 import { describe, expect, it } from 'vitest';
 import { answers, containersRoute, reply } from '@core';
-import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { act, renderPage, screen, waitFor, within } from '@app/testing';
 import { computers } from './fixtures';
 import page from './page';
+import storage from './parts/inside/storage/strings.en.json';
 import { routes } from './routes';
 import strings from './strings.en.json';
-import { storageStrings as storage } from '../files/links';
+import { openUsage, whereFact } from './usage.testing';
 
 const GB = 1024 ** 3;
 const T = { timeout: 8000 };
@@ -20,21 +21,26 @@ const unsizedRows = computers.map((c) => (c.server ? { ...c, server: { ...c.serv
 const unsized = reply(containersRoute, () => answers.ok({ data: { computers: unsizedRows, pagination: { page: 1, limit: 100, total: unsizedRows.length, totalPages: 1 } } }));
 
 async function plate(root: { usage: number; total: number }, plan: 'named' | 'none' = 'named'): Promise<HTMLElement> {
-  await renderPage(page, { path: `/computers?sel=${ATLAS}`, rules: [stats(root), ...(plan === 'none' ? [unsized] : [])] });
-  const section = (await screen.findByRole('heading', { name: strings['ov.status'] }, T)).closest('#status[role="group"]') as HTMLElement;
-  await userEvent.click(within(section).getByRole('switch', { name: strings['usage.show'] }));
-  await waitFor(() => expect(within(section).getAllByRole('meter').length).toBeGreaterThan(0), T);
-  return section;
+  const r = await renderPage(page, { path: `/computers?sel=${ATLAS}`, rules: [stats(root), ...(plan === 'none' ? [unsized] : [])] });
+  toStorage = () => act(async () => { await r.router.navigate({ to: page.path as never, search: { sel: ATLAS, tab: 'storage' } as never }); });
+  return openUsage();
 }
+/** The same computer's place Storage; its Disk section reads the same answer. */
+let toStorage: () => Promise<void>;
+const diskSection = async (): Promise<HTMLElement> => {
+  await toStorage();
+  const disk = await screen.findByRole('region', { name: storage.disk }, T);
+  await waitFor(() => expect(within(disk).queryByRole('status')).toBeNull(), T);
+  return disk;
+};
 
 describe('Show usage without a disk size', () => {
   it('on a dedicated server the figure is what is used of the server\'s disk', async () => {
     const section = await plate({ usage: 46_256_128, total: 0 }, 'none');
     expect(section.textContent).toContain(strings['usage.ofServer'].replace('{{used}}', '44\u00a0MB'));
     expect(section.textContent).not.toMatch(/\b0\s*GB of 0\s*GB/);
-    // The Storage tab reads the same answer.
-    await userEvent.click(screen.getByRole('tab', { name: strings['tab.storage'] }));
-    expect(await screen.findByText(storage['glance.disk.ofServer'].replace('{{used}}', '44 MB'), undefined, T)).toBeInTheDocument();
+    // Storage reads the same answer.
+    expect(await diskSection()).toHaveTextContent(storage['disk.server'].replace('{{used}}', '44 MB'));
   }, 40000);
 
   it('with a size named by the plan the use stands beside it, without a share', async () => {
@@ -48,8 +54,8 @@ describe('Show usage without a disk size', () => {
     const section = await plate({ usage: 0, total: 0 }, 'none');
     expect(section.textContent).not.toMatch(/\b0\s*GB of 0\s*GB/);
     expect(section.textContent).not.toContain(strings['usage.ofServer'].replace('{{used}} ', ''));
-    await userEvent.click(screen.getByRole('tab', { name: strings['tab.storage'] }));
-    expect(await screen.findByText(storage['glance.disk'], undefined, T)).toBeInTheDocument();
+    expect(whereFact(section, 'where.disk')).toHaveTextContent('—');
+    expect(await diskSection()).toHaveTextContent(storage['disk.unread']);
     expect(screen.queryByText(/of the server's disk/)).toBeNull();
   }, 40000);
 

@@ -35,7 +35,7 @@ function realm(tiles: number, names: readonly string[] = [], open = 0): RealmBoa
 }
 async function open(s: RealmBoards) {
   await renderPage(page);
-  await screen.findByRole('heading', { level: 1 }, { timeout: 15_000 }); // the account is open once the page is drawn
+  await screen.findAllByRole('heading', { level: 1 }, { timeout: 15_000 }); // the account is open once the page is drawn
   await act(async () => {
     await cryptIdleForTests();
     await writeSealedForTests(BOARDS_KEY, FIXTURE_REALM, toStored(s));

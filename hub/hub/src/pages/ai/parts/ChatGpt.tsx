@@ -45,12 +45,15 @@ export function ChatGptSection() {
     : state === 'unread' ? <Button variant="secondary" size="sm" onPress={() => { if (device === null) reload(); else void read(); }}>{t('claude.check')}</Button>
     : state === 'old' ? <Button variant="secondary" size="sm" onPress={() => connect('openai')}>{t('connect.apikey')}</Button>
     : undefined;
+  // The Jump to index reads the literal label, which cannot know a computer; the row itself names it.
+  const named: { label?: string } = { label: t('gpt.on', { computer: m.computer?.name?.trim() || t('name.computer') }) };
   return (
     <SettingGroup>
       <SettingRow
         label={t('gpt.status')}
         help={state === 'old' ? t('gpt.old') : state === 'in' ? t('gpt.in') : state === 'inKey' ? t('gpt.inKey') : state === 'out' ? t('gpt.out') : state === 'unread' ? t('gpt.unread') : t('gpt.reading')}
         actions={next}
+        {...named}
       />
     </SettingGroup>
   );

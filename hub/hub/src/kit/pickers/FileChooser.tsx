@@ -15,26 +15,26 @@
 //   - keys: arrows move, Enter opens or selects, Backspace goes up, letters jump to a name, Escape closes.
 // What is chosen goes to `onChoose` as ChooserResult rows; a promise it returns keeps the dialog busy, and its rejection
 // stays in the dialog with its details.
-import { type KeyboardEvent, type ReactNode, useEffect, useMemo, useRef } from 'react';
+import { type KeyboardEvent, type ReactNode, useCallback, useEffect, useMemo, useRef } from 'react';
 import { Button as AriaButton, ListBox, ListBoxItem } from 'react-aria-components';
-import { IconButton, cx } from '../controls/Button';
+import { Button, IconButton, cx } from '../controls/Button';
 import { TextButton } from '../controls/Link';
 import { SrOnly, Tag } from '../data/Display';
 import { CodeBlock, type CodeLang } from '../data/Ids';
 import { SearchField } from '../forms/fields';
-import { pathCrumbs } from '../forms/pathPick';
 import { formatBinaryBytes, formatBytes, formatRelative } from '../format';
 import { Icon } from '../icons';
 import { Dialog } from '../overlays/Dialog';
 import { useInnerWheel } from '../overlays/innerWheel';
 import { ActionMenu, type MenuAction } from '../overlays/Menu';
 import { useIsPhone } from '../overlays/shared';
+import { PathTrack } from '../pick/PathBar';
 import { Notice } from '../states/Band';
 import { ErrorState, Skeleton } from '../states/States';
 import { ComputerPicker, type ComputerChoice } from './ComputerPicker';
-import { useFileChooserCore, type ChooserRow, type ChooserT } from './FileChooser.hooks';
+import { pathLine, useFileChooserCore, type ChooserRow, type ChooserT } from './FileChooser.hooks';
 import {
-  entryIcon, foldCrumbs, fullPathOf, hiddenCount, nameParts,
+  entryIcon, fullPathOf, hiddenCount, nameParts,
   type ChooserEntry, type ChooserPlaceLink, type ChooserReads, type ChooserResult,
 } from './fileChooser';
 import s from './FileChooser.module.css';
@@ -62,13 +62,16 @@ export interface FileChooserProps {
    *  place, and the chooser shows no computer. */
   computers?: readonly ComputerChoice[] | null;
   /** The computer list could not be read. */
-  computersStatus?: { error?: unknown; onRetry?: () => void };
+  computersStatus?: { error: unknown; onRetry?: () => void };
   /** The computer opened first (the chat's, the page's). */
   current?: string;
   /** How the root reads on a computer ("/", "~", "/srv/shop"). */
   rootLabel: string;
-  /** The folder opened first on `current` (or in the one place): '' the root, "a/b/" below it. */
+  /** The folder opened first on `current` (or in the one place): '' the root, "a/b/" below it. Left out: not known, see `elsewhere`. */
   start?: string;
+  /** Where a computer opens that has no `start` (any other than `current`): the folder last chosen from there (`recents`) while it is
+   *  still there (`gone` in the reads), else this one. Without it such a computer opens at the root. */
+  elsewhere?: string;
   /** The home folder under the root ("home/ada/"), when the host knows it: the side column offers it after the top folder,
    *  and "~" typed in the box names it. */
   home?: string;
@@ -130,9 +133,10 @@ function Open(p: FileChooserProps) {
   useEffect(() => { wantPreview?.(previewFile); }, [wantPreview, previewFile]);
   useEffect(() => () => wantPreview?.(null), [wantPreview]);
 
-  const crumbs = pathCrumbs(shown);
   const side = c.side;
-  const fold = foldCrumbs(crumbs.map(([path, part], i) => ({ path, label: i === 0 ? rootLabel : part, last: i === crumbs.length - 1 })));
+  // The path is drawn from "/" on; a root with another name ("~") says that one.
+  const called = useCallback((part: string) => (part === '/' ? rootLabel : part), [rootLabel]);
+  const under = (path: string) => (path === '/' ? '' : `${path.slice(1)}/`);
   const onName = choice?.name ?? (many ? undefined : computerName);
   const upWhy = rootLabel === '/' ? t('fc.upTop') : t('fc.upRoot', { root: rootLabel });
   const viewItems: MenuAction[] = [
@@ -164,7 +168,7 @@ function Open(p: FileChooserProps) {
       primaryDisabled={c.primaryOff}
       busy={working}
     >
-      {(many || phone) && (
+      {(
         <div className={s.top}>
           {many && (
             <ComputerPicker
@@ -177,53 +181,28 @@ function Open(p: FileChooserProps) {
               onChange={c.switchTo}
             />
           )}
-          {phone && (
-            <ActionMenu
-              label={t('fc.places')}
-              icon="home"
-              placement="bottom start"
-              items={side.flatMap((g) => g.links.map((l): MenuAction => ({ id: l.id, label: l.label, ...(l.icon ? { icon: l.icon } : {}), description: g.label, onAction: () => c.openSide(l) })))}
-            />
-          )}
+          {/* The places and the recent ones are one press away: the list is what the window is for. A recent one says its path: two
+              files may have the same name. */}
+          <ActionMenu
+            label={t('fc.places')}
+            {...(phone ? { icon: 'home' as const } : { trigger: <Button variant="secondary" iconEnd="chevron-down">{t('fc.places')}</Button> })}
+            placement="bottom start"
+            items={side.map((g) => ({ id: g.id, label: g.label, items: g.links.map((l) => ({ id: l.id, label: l.label, ...(l.icon ? { icon: l.icon } : {}), ...(l.title && l.title !== l.label ? { description: pathLine(l.title, l.recent?.computer?.name) } : {}), onAction: () => c.openSide(l) })) }))}
+          />
+          <span className={s.topEnd}><ActionMenu label={t('fc.view')} icon="sliders" items={viewItems} /></span>
         </div>
       )}
-      <div className={cx(s.grid, previewOn && s.withPreview)} data-chooser="" data-mode={mode}>
-        {!phone && (
-          <div className={s.side} role="group" aria-label={t('fc.side')}>
-            {side.map((g) => (
-            <div key={g.id} className={s.sideGroup} role="group" aria-label={g.label}>
-              <div className={s.sideLabel} aria-hidden="true">{g.label}</div>
-              {g.links.map((l) => (
-                <AriaButton key={l.id} className={s.sideLink} data-current={!l.recent && l.dir === shown ? '' : undefined} onPress={() => c.openSide(l)}>
-                  <Icon name={l.icon ?? 'files'} size="sm" />
-                  <span className={s.sideText} title={l.title ?? l.label}>{l.label}</span>
-                </AriaButton>
-              ))}
-            </div>
-          ))}
-          </div>
-        )}
-
+      <div className={cx(s.grid, previewFile !== null && s.withPreview)} data-chooser="" data-mode={mode}>
         <div className={s.main}>
           <div className={s.whereLine}>
           <div className={s.where} role="group" aria-label={t('fc.where')}>
             <IconButton icon="arrow-up" size="sm" variant="ghost" label={t('fc.up')} isDisabled={shown === '' || place === null} {...(shown === '' && place !== null ? { disabledReason: upWhy } : {})} onPress={c.up} />
             <IconButton icon="arrow-left" size="sm" variant="ghost" label={t('fc.back')} isDisabled={!c.canBack} disabledReason={t('fc.backNone')} onPress={c.back} />
-            <span className={s.crumbs}>
-              {[...fold.head, ...(fold.folded.length ? [null] : []), ...fold.tail].map((x, i) => (
-                <span key={x ? x.path : 'fold'} className={s.crumb}>
-                  {i > 0 && <Icon name="chevron-right" size="sm" className={s.crumbSep} />}
-                  {x === null ? (
-                    <ActionMenu label={t('fc.crumbsMore')} items={fold.folded.map((f): MenuAction => ({ id: f.path, label: f.label, onAction: () => c.go(f.path) }))} />
-                  ) : x.last ? <span className={s.mono} aria-current="location">{x.label}</span> : <TextButton literal onPress={() => c.go(x.path)}>{x.label}</TextButton>}
-                </span>
-              ))}
-            </span>
+            <PathTrack path={`/${shown.replace(/\/$/u, '')}`} onGo={(to) => c.go(under(to))} full={(to) => fullPathOf(rootLabel, under(to))} show={called} />
           </div>
-          <ActionMenu label={t('fc.view')} icon="sliders" items={viewItems} />
           </div>
 
-          <div className={s.tools}>
+          <div className={s.tools} data-dialog-first="">
             <SearchField
               label={t('fc.box')}
               placeholder={t('fc.boxPlaceholder')}
@@ -237,8 +216,8 @@ function Open(p: FileChooserProps) {
               }}
               className={s.box}
             />
-            {reads.find && (
-              <TextButton icon="search" isDisabled={filter === '' || c.findOff !== null || place === null} disabledReason={c.findOff ?? t('fc.findNeedsWords')} onPress={c.startFind}>
+            {reads.find && filter !== '' && (
+              <TextButton icon="search" isDisabled={c.findOff !== null || place === null} disabledReason={c.findOff ?? t('fc.findNeedsWords')} onPress={c.startFind}>
                 {t('fc.find')}
               </TextButton>
             )}
@@ -325,7 +304,7 @@ function Open(p: FileChooserProps) {
           {!finding && here && (here.hidden ?? 0) > 0 && <div className={s.under}>{t('fc.unshown', { count: here.hidden ?? 0 })}</div>}
         </div>
 
-        {previewOn && reads.preview && (
+        {previewFile !== null && reads.preview && (
           <PreviewPane
             sizeText={sizeText}
             t={t}
@@ -346,6 +325,7 @@ function Open(p: FileChooserProps) {
         )}
       </div>
 
+      {c.missing !== null && <Notice level="warn" inline><span role="alert">{t('fc.recentGone', { name: c.missing })}</span></Notice>}
       {c.full && max !== undefined && <Notice level="warn" inline>{t('fc.trayFull', { count: max })}</Notice>}
       {limits?.note && <div className={s.under}>{limits.note}</div>}
       {problem && <Notice level="warn" inline><span role="alert">{problem}</span></Notice>}

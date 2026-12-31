@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Plans & Billing                           ! Wallet $42.50  Low · 1 unpaid server   Add funds
+ Home                  │  Billing                              ! Wallet $42.50  Low · 1 unpaid server  [⋯]   Add funds
  Computers             │  Manage your servers, check your balance and track AI usage.
  Files                 │
- Bots                  │   Plans   Bare metal   Wallet & usage   Documents
- Email               3 │  ─────────────────────━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────
- Domains               │  │ ✗ Your account is suspended.                                                [Check status]
- Board                 │  │   Purchases and payments are off until it is reinstated.
- Demo                  │
- Vault                 │  ┌───────────────────────────────────────────┐  ┌───────────────────────────────────────────┐█
-                       │  │                                           │  │ Next renewals and end dates               │█
-On atlas ▾             │  │    Available balance                      │  │                                           │█
- Programs              │  │   $42.50                                  │  │ T Tokyo Workshop                          │█
- Schedules             │  │                                           │  │   Rental ends Nov 14, 2026                │█
- Scripts               │  │   Pays for servers and domains. Bonus     │  │                                           │█
- Logs                  │  │   and Referral credit normally pay for    │  │ S Swift Otter                             │█
- Tunnels               │  │   servers only.                           │  │   Renews Nov 22, 2026                     │█
- Notes                 │  │   Review AI usage Your reservations       │  │                                           │█
- AI    Waiting for you │  │                                           │  │ Manage servers and renewals               │█
- VMs                   │  └───────────────────────────────────────────┘  └───────────────────────────────────────────┘
+ Bots                2 │   Wallet & usage   Plans   Bare metal   Documents
+ Email               3 │  ━━━━━━━━━━━━━━━━─────────────────────────────────────────────────────────────────────────────
+ Addresses             │  │ ✗ Your account is suspended.                                                [Check status]
+ Apps                  │  │   Purchases and payments are off until it is reinstated.
+ Board                 │
+ Browsers              │                                                                                              █
+ Demo                  │    ▪ Available balance                            ◷ Next renewals and end dates              █
+ Vault                 │    $42.50                                         Manage servers and renewals                █
+                       │                                                                                              █
+On atlas ▾             │    Pays for servers and domains. Bonus and        ▪ Tokyo Workshop                           █
+ Programs              │    Referral credit normally pay for servers       Rental ends Nov 14, 2026                   █
+ Schedules             │    only.                                                                                     █
+ Scripts               │                                                   ▪ Swift Otter                              █
+ Logs                  │    Review AI usage Your reservations              Renews Nov 22, 2026             $10.00/mo  █
+ Tunnels               │                                                                                              ▀
+ Notes                 │
+ AI    Waiting for you │
+ VMs                   │  Your servers                                                          How to cancel a server
                        │
+                       │  / Search                   Filters ▾                                  6 servers  [↻ Refresh]
                        │
-                       │  Your servers                                                          How to cancel a server
-                       │  Auto-renew is free to turn on. With it on, a plan renews from your wallet, never your card.
-                       │  If it is off or the balance is too low, a paid plan's server stops one day after the paid
-                       │  period ends.
-Account                │
-▌Plans & Billing       │  / Search                   Filters ▾                                  6 servers  [↻ Refresh]
- Referrals             │
- Keys and tokens       │    DE Bright Lynx                                          ✗ On hold                [Pay now]
- API                   │    Pro plan · Frankfurt, Germany · Unpaid since Oct 20, 2026 · $25.00/mo
- Notifications      26 │
- Account               │    Plus · 3 vCPU · 6 GB                                    ● Setting up                     ⋯
-                       │    Plus plan · Renews Dec 11, 2026 · $10.00/mo
- + Rent servers        │     · [■ on ] Auto-renew on
- Guide                 │               Your account is suspended — purchases are disabled.
- Support             2 │
+                       │    DE Bright Lynx                                          ✗ On hold                [Pay now]
+Account                │    Pro plan · Frankfurt, Germany · Unpaid since Oct 20, 2026 · $25.00/mo
+▌Billing               │
+ Referrals             │    Plus · 3 vCPU · 6 GB                                    ● Setting up                     ⋯
+ Keys and tokens       │    Plus plan · Renews Dec 11, 2026 · $10.00/mo
+ API                   │     · [■ on ] Auto-renew on
+ Notifications      17 │               Your account is suspended — purchases are disabled.
+ Account               │
                        │    SG Swift Otter                                          ● Active               [Upgrade] ⋯
-hub.example.test       │    Plus plan · Singapore · Renews Nov 22, 2026 · $10.00/mo
+ + Rent servers        │    Plus plan · Singapore · Renews Nov 22, 2026 · $10.00/mo
+ Guide                 │     · [■ on ] Auto-renew on
+ Support             2 │               Your account is suspended — purchases are disabled.
+                       │
+hub.example.test       │    SG Calm Falcon                                          ● Active               [Upgrade] ⋯
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

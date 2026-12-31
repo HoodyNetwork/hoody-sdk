@@ -1,6 +1,6 @@
 // Details of a ready-made Bot: everything it is made with, each part folded. The texts are big, so they load when the
 // first fold opens; every fold then has them.
-import { AnatomySection, CodeBlock, Disclosure, Drawer, Facts, ItemList, MarkdownViewer, Spinner, Stack, useStrings } from '@kit';
+import { AnatomySection, CodeBlock, Disclosure, Drawer, Facts, ItemList, MarkdownViewer, Spinner, Stack, useDrawerParam, useSearchParam, useStrings } from '@kit';
 import { useEffect, useState, type ReactNode } from 'react';
 import { inTheirLanguage } from './add.logic';
 import type { ReadyBot } from './catalogue';
@@ -56,9 +56,10 @@ export function Details({ bot }: { bot: ReadyBot }) {
   const t = useStrings(strings);
   const own = useStrings(ownStrings);
   const [wanted, setWanted] = useState(false);
-  // The program that is open to read.
-  const [program, setProgram] = useState<BotTexts['files'][number] | null>(null);
-  const [loaded, retry] = useTexts(bot, wanted);
+  // Resolve a file only in this template's published programs.
+  const [file, showFile, closeFile] = useDrawerParam('program');
+  const [drawer] = useSearchParam('drawer');
+  const [loaded, retry] = useTexts(bot, wanted || file !== undefined);
   const texts = loaded.state === 'ok' ? loaded.texts : null;
   const fold = { ready: texts !== null, onOpen: () => setWanted(true) };
   // The person has not answered anything yet: an answer's place says which question fills it.
@@ -67,6 +68,7 @@ export function Details({ bot }: { bot: ReadyBot }) {
     return question && t('details.answer', { question: question.text });
   });
   const files = texts?.files ?? [];
+  const program = drawer === 'add' ? undefined : files.find((f) => f.name !== PLAYBOOK && f.name === file);
   return (
     <AnatomySection id="ready-details" title={t('details')} description={own('details.all')} state={loaded.state === 'failed' ? { kind: 'failed', error: loaded.error, onRetry: retry } : { kind: 'ready' }}>
       <Stack gap={4}>
@@ -84,11 +86,11 @@ export function Details({ bot }: { bot: ReadyBot }) {
           <Fold title={t('details.first')} {...fold}>{() => <MarkdownViewer framed label={fileOf(bot, 'first-message')} source={inTheirLanguage(shown(texts?.firstMessage))} />}</Fold>
           <Fold title={t('details.playbook')} {...fold}>{() => <MarkdownViewer framed label={PLAYBOOK} source={shown(files.find((f) => f.name === PLAYBOOK)?.text)} />}</Fold>
           <Fold title={t('details.programs')} {...fold}>
-            {() => <ItemList label={t('details.programs')} items={files.filter((f) => f.name !== PLAYBOOK).map((f) => ({ id: f.name, title: f.name, mono: true, leading: 'file-code', onOpen: () => setProgram(f) }))} />}
+            {() => <ItemList label={t('details.programs')} items={files.filter((f) => f.name !== PLAYBOOK).map((f) => ({ id: f.name, title: f.name, mono: true, leading: 'file-code', onOpen: () => showFile(f.name) }))} />}
           </Fold>
         </div>
       </Stack>
-      <Drawer overlayId="bots-ready-program" resizeKey="bots-ready-program" size="lg" isOpen={program !== null} onOpenChange={(on) => { if (!on) setProgram(null); }} title={program?.name ?? ''}>
+      <Drawer overlayId="bots-ready-program" resizeKey="bots-ready-program" size="lg" sign="terminal" subtitle={bot.title} isOpen={program !== undefined} onOpenChange={(on) => { if (!on) closeFile(); }} title={program?.name ?? ''}>
         {program && <CodeBlock code={program.text} label={program.name} lang="ts" exact />}
       </Drawer>
     </AnatomySection>

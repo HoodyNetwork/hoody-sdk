@@ -123,6 +123,8 @@ export class SampleDispatch {
     return {
       state, bot: this.bot, sends_at: state === 'waits' ? new Date(this.sendsAt).toISOString() : null, trouble: '', on_the_way: open,
       waiting: this.waiting.map((m) => ({ point: 0, state: 'waits', card: '', ...m.item })),
+      // The sample tells every answer to its one Bot. It says so, as an agent of today does: without the field it would be an older one.
+      others: [],
       sent: this.messages.slice(-SENT_MOST).reverse().map((m) => ({
         id: m.id, message: m.message, at: iso(m.at), began_at: iso(m.began), ended_at: iso(m.ended), state: m.state, turn: m.turn, reply: m.reply, text: m.text, helps: false, why: '',
         items: m.points.map((p) => ({ point: p.point, state: stateOf(m, p), card: p.card, ...p.item })),

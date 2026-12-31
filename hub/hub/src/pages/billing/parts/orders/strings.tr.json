@@ -1,0 +1,16 @@
+{
+  "title": "Siparişler",
+  "sub": "Sipariş ettiğiniz tüm sunucular ve son durumları.",
+  "refresh": "Yenile",
+  "ordered.term": "Sipariş tarihi: {{date}}, kiralama süresi: {{term}}.",
+  "coming": "Hazırlanıyor",
+  "takes": "Hazır olma zamanı: {{time}}, {{date}}.",
+  "takes.late": "{{time}}, beklenen tarih: {{date}}.",
+  "takes.unknown": "Teslimat bekleniyor.",
+  "ordered": "Sipariş tarihi: {{date}}",
+  "open": "Bu sunucuyu aç",
+  "again": "Tekrar dene",
+  "amount.why": "Hoody bu sipariş için tutar göndermedi. Faturalandırma yetkisi olmayan erişimlere tutar gönderilmez.",
+  "read": "{{n}} / {{all}} sipariş yüklendi.",
+  "more": "Daha fazla yükle"
+}

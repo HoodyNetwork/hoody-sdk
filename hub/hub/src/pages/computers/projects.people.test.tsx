@@ -12,6 +12,7 @@ import { pressOffline } from '@app/testing.offline';
 import { held as heldReads, memberLate, memberPages, memberReads, memberSends, memberServer } from './fixtures';
 import { addTargetOf, heldNow, memberRefusal, membersFrom } from './parts/projectPerms.logic';
 import page from './page';
+import { openPerms } from './projects.testing';
 import strings from './strings.en.json';
 
 const first = fixtureWorld.projects[0]!;
@@ -20,10 +21,7 @@ const CAROL = 'c'.repeat(24);
 
 async function openPeople(state: string, project = first, rendered = false) {
   if (!rendered) await renderPage(page, { path: '/computers/projects', state });
-  const row = (await screen.findByText(project.name, { selector: 'strong' }, { timeout: 8000 })).closest('[data-row-id]') as HTMLElement;
-  await userEvent.click(within(row).getByRole('button', { name: 'Row actions' }));
-  await userEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: new RegExp(strings['pp.open']) }));
-  const d = await screen.findByRole('dialog', { name: interpolate(strings['pp.title'], { name: project.name }) }, { timeout: 8000 });
+  const d = await openPerms(project.name);
   await userEvent.click(within(d).getByRole('tab', { name: strings['pp.tab.people'] }));
   if (project === first) await within(d).findByRole('table', { name: strings['pp.tab.people'] }, { timeout: 8000 });
   return d;

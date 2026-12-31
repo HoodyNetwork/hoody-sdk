@@ -1,0 +1,14 @@
+{
+  "title": "Pekerjaan yang mulai sendiri",
+  "why": "Perintah, permintaan web, dan tugas agen berjalan di komputer Anda pada waktu yang Anda tentukan.",
+  "list": "Yang berjalan berikutnya",
+  "one": "Cadangkan database dan coba salinannya",
+  "one.line": "Setiap malam pukul 2",
+  "one.next": "dalam 5 jam",
+  "two": "Login ke situs aktif di browser sungguhan",
+  "two.line": "Setiap jam. Mengabari Anda jika gagal",
+  "two.next": "dalam 12 menit",
+  "three": "Perbaiki satu issue dan kirim pull request",
+  "three.line": "Setiap pagi pukul 6",
+  "three.next": "dalam 9 jam"
+}

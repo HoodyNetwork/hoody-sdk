@@ -1,0 +1,23 @@
+// The one chat library (README.md). Bots and agents are drawn by these parts from one shape.
+export * from './shape';
+export { agentCan, agentChat, agentDoing, agentTalk, type AgentInput } from './agent';
+export { BOT_HAS, botCan, botChat, botHelpers, botTalk, providerOf, type BotInput, type BotLogRow, type BotTask, type BotWords } from './bot';
+export { Face, type FaceProps } from './Face';
+export { Lamp, type LampProps, type LampState } from './Lamp';
+export type { FaceSize, FaceState } from './face.pure';
+export { Talk, type TalkProps } from './Talk';
+export { MessageBox, type MessageBoxProps } from './MessageBox';
+export { PlainBox, type PlainBoxProps } from './PlainBox';
+export { AtBox, type AtBoxProps } from './AtBox';
+export { ModelControl, type ModelControlProps } from './ModelControl';
+export { ChatHead, type ChatHeadProps } from './ChatHead';
+export { OUTLINE_SHOW, outlineHides, useOutlineHides } from './Outline';
+export { StateNote, type StateNoteAct, type StateNoteKind, type StateNoteProps } from './StateNote';
+export { EmptyChat, type EmptyChatProps } from './EmptyChat';
+export { RealmChoice, RealmUnread, type RealmChoiceProps, type RealmChoiceRow } from './RealmChoice';
+export { lastRealm, realmIn, realmPlace, realmsUsedOf, withRealm, type RealmAsk, type RealmPlace, type RealmsUsed } from './realmChoice.pure';
+export { useRealmPlace, type RealmPlaceAsk, type RealmPlaceView } from './useRealmPlace';
+export { stoppedTurn, type StoppedTurn } from './stopped.pure';
+export { SidePanel, SideEdge, type SideHost, type SidePanelProps } from './side/SidePanel';
+export { useSidePanel, SIDE_FILLS_BELOW, SIDE_MIN, TALK_MIN, type Side } from './side/useSidePanel';
+export type { SideChat, SideView } from './side/read.pure';

@@ -1,11 +1,11 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Programs                                                 [Use with your agent]
+ Programs & apps                                          [Use with your agent]
+ Apps open when you need them. Programs stay on in the background.
  On atlas
-  Running programs   Apps   Ports & aliases
- ━━━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────────
+  Background programs   Apps   Ports & aliases
+ ━━━━━━━━━━━━━━━━━━━━━─────────────────────────────────────────────────────────
  !  The Hub can't read this computer's programs              Try again  Details
     This computer’s access settings keep the Hub out.
-
 
 
 

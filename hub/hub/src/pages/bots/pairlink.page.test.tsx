@@ -2,8 +2,10 @@
 // invite row. The link comes with a Telegram code and goes with it; the typed code and the plain open-chat link stay.
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { drawnForTerminal, openPart } from './chatApp.testing';
 import { resetCodesForTests } from './codes';
 import page from './page';
+import guide from './parts/apps/guide.strings.en.json';
 import strings from './strings.en.json';
 
 const LABEL = strings['flow.pair.label'];
@@ -17,7 +19,9 @@ const KEY = 'c-atlas~a1b2c3d4e5f60718293a4b5c~chief';
 const open = (state: string | undefined, app: string) => renderPage(page, { state, path: `/bots?sel=${encodeURIComponent(KEY)}&tab=apps&app=${app}` });
 const FIXTURE_LINK = 'https://t.me/atlas_support_bot?start=4F7K-92QX';
 
-describe('the pairing link on the page', () => {
+// A browser opens the link by a button and as a QR code, and never shows it (apps.guide.page.test.tsx).
+describe('the pairing link in Setup, as the terminal draws it', () => {
+  drawnForTerminal();
   afterEach(() => resetCodesForTests());
 
   it('Setup: the owner code of a Telegram app comes with its link; the plain Open the chat stays', async () => {
@@ -41,10 +45,14 @@ describe('the pairing link on the page', () => {
     await userEvent.click(screen.getByRole('button', { name: strings['chan.cancelCode'] }));
     await waitFor(() => expect(screen.queryByRole('group', { name: LABEL })).toBeNull());
   }, 60_000);
+});
+
+describe('the pairing link on the page', () => {
+  afterEach(() => resetCodesForTests());
 
   it('Setup: a Slack owner code has no link', async () => {
     await open(undefined, 'ch-sl');
-    await userEvent.click(await screen.findByRole('button', { name: strings['chan.ownerCode'] }));
+    await userEvent.click(await screen.findByRole('button', { name: guide['owner.get'] }));
     expect(await screen.findByText(strings['chan.codeNote'])).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: LABEL })).toBeNull();
     expect(document.body.innerHTML).not.toContain('?start=');
@@ -52,7 +60,7 @@ describe('the pairing link on the page', () => {
 
   it('People: the invite code comes with its link, and Done takes both away', async () => {
     await open('channelPairing', 'ch-tg');
-    await userEvent.click(await screen.findByRole('button', { name: 'People' }));
+    await openPart('people');
     await userEvent.click(await screen.findByRole('button', { name: strings['chan.invite.go'] }));
     const link = await screen.findByRole('group', { name: LABEL });
     expect(document.body.innerHTML).not.toContain(FIXTURE_LINK);

@@ -10,7 +10,7 @@
  Vault                 │ │ The helpers it starts     │   answer for you.
                        │ │▌Helpers                   │
 On atlas ▾             │ │ Guardrails and limits     │   Which model do they use?
- Programs              │ │                           │   [x] Use Hoody Free for its helpers too
+ Programs & apps       │ │                           │   [x] Use Hoody Free for its helpers too
  Schedules             │ │                           │       Nothing else to set up. They use your Bot's sign-in or
  Scripts               │ │ Advanced                  │       AI credit.
  Logs                  │                             │

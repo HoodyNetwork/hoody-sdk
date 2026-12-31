@@ -1,0 +1,19 @@
+{
+  "choose": "Birden çok seç",
+  "choose.not": "Seçimi kaldır",
+  "choose.range": "Aralık seçmek için Shift tuşunu basılı tutun",
+  "choose.named": "{{name}} bilgisayarını seç",
+  "bar": "Seçili bilgisayarlar",
+  "chosen": "{{count}} seçildi",
+  "snapshot": "Her birinin anlık görüntüsünü al",
+  "restart": "Yeniden başlat ({{count}})",
+  "start": "Başlat ({{count}})",
+  "stop": "Durdur ({{count}})",
+  "none.run": "Hiçbiri çalışmıyor",
+  "lost": "Bu menü yüklenemedi",
+  "lost.body": "Bağlantınızı kontrol edin, sonra tekrar basın.",
+  "lost.reload": "Sayfayı yeniden yükle",
+  "realm": "Gruba ekle",
+  "more": "Seçili bilgisayarlar için daha fazlası",
+  "clear": "Seçimi temizle"
+}

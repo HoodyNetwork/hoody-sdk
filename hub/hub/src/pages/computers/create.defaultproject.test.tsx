@@ -4,6 +4,7 @@
 import { fixtureWorld } from '@core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderPage, screen, userEvent, within } from '@app/testing';
+import { picker } from './create.testkit';
 import type * as Data from './data';
 import page from './page';
 import strings from './strings.en.json';
@@ -43,7 +44,7 @@ describe('Get a computer: the project it starts on', () => {
   it('starts on the account default project even when it is listed last, and sends under it', async () => {
     const d = await open();
     expect(home).toBeDefined();
-    expect(within(d).getByRole('button', { name: new RegExp(strings['field.project']) })).toHaveTextContent(home.name);
+    expect(picker(d, strings['field.project'])).toHaveTextContent(home.name);
     expect(await send(d)).toBe(home.id);
   }, 40000);
 

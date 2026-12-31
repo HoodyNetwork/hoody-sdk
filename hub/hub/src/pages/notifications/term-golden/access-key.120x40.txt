@@ -10,7 +10,7 @@
  Vault                 │    available with an access key.
                        │
 On atlas ▾             │    [Leave the Hub]
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

@@ -1,4 +1,6 @@
 {
+  "chooser.make.failed": "Não foi possível criar a pasta. Tente de novo.",
+  "chooser.make.unsure": "A pasta pode ter sido criada. Procure por ela antes de tentar de novo.",
   "chooser.off.stopped": "Parado. Inicie o computador para ler os arquivos.",
   "chooser.off.starting": "Ainda iniciando. Os arquivos poderão ser lidos quando o computador estiver em execução.",
   "chooser.off.attention": "O estado do computador requer revisão em Computadores. Por isso, não é possível ler os arquivos.",

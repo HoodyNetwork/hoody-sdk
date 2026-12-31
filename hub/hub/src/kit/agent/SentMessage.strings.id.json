@@ -1,5 +1,9 @@
 {
   "sent.you": "Anda",
+  "sent.bot": "Bot Anda",
+  "sent.through": "melalui {{bot}}",
+  "sent.chat": "Obrolan lain",
+  "sent.system": "Hoody",
   "sent.agent": "Agen",
   "sent.atSent": "Dikirim {{when}}",
   "sent.atAnswered": "Dijawab {{when}}",

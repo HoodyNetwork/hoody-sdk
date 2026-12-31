@@ -1,6 +1,6 @@
  ≡  ▐━┓ HOODY    !            ◆ Personal ▾  Computers not loaded ▾  [A]  ^K · ?
- │ Mail ▾
- Mail
+ │ Email ▾
+ Email
  ✗ This didn't load
    The server had a problem. Try again in a moment.
    [Try again]

@@ -26,6 +26,9 @@ export const startPath = chooserDir;
 const filesComputerOf = (target: Target): FilesComputer =>
   ({ id: target.container.id, name: target.container.id.slice(-4), project_id: target.project.id, server_name: target.container.server_name ?? '', status: '', rules: 'unknown' });
 
+/** Where the windows open first. A chat whose folder is not known (yet) has no start; one that works in the top folder starts there. */
+export const startOf = (cwd: string): string | undefined => (cwd ? chooserDir(cwd) : undefined);
+
 /** What both windows give the chooser, by its props' names, and the computer behind a row's id (`computerOf`). */
 export function useAttachComputers(at: AttachPlace, rules: ComputerRules | undefined) {
   const t = useStrings(strings);
@@ -65,6 +68,6 @@ export function useAttachComputers(at: AttachPlace, rules: ComputerRules | undef
 
   return {
     computerOf, refusedNow, current: own, reads: host.reads, computers, computersStatus: host.computersStatus, places,
-    start: at ? chooserDir(at.cwd) : '', recents: rules ? 'bot-attach' : 'ai-attach',
+    start: startOf(cwd), elsewhere: 'home/', recents: rules ? 'bot-attach' : 'ai-attach',
   };
 }

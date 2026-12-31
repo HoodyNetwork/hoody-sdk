@@ -1,0 +1,14 @@
+{
+  "find": "Anda sudah bisa mencari dan membeli domain sekarang, tanpa server. Lihat nama mana yang tersedia dan biayanya per tahun.",
+  "title": "Buka proyek Anda dengan namanya sendiri",
+  "why": "Dengan server, alamat membuka program di komputer Anda. Anda memilih siapa yang dapat membukanya.",
+  "list": "Tiga alamat web",
+  "leads": "{{computer}}, port {{port}}",
+  "online": "Online",
+  "stopped": "Berhenti",
+  "row.computer": "Komputer",
+  "row.program": "Program",
+  "row.port": "Port {{port}}",
+  "row.who": "Siapa yang dapat membukanya",
+  "row.everybody": "Semua orang"
+}

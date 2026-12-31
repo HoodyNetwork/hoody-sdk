@@ -1,0 +1,144 @@
+/* Written twice: the left menu resets its buttons with one class (shell/AreasMenu.module.css), and which file comes last differs between the builds. */
+.row.row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 34px;
+  padding-inline: var(--sp-2);
+  border: 0;
+  border-radius: var(--list-nav-radius);
+  background: transparent;
+  color: var(--hx-muted);
+  font: var(--t-body);
+  text-align: start;
+  cursor: pointer;
+}
+
+.row[data-hovered],
+.row[aria-expanded='true'] {
+  background: var(--nav-hover, var(--hx-hover));
+  color: var(--hx-ink);
+}
+
+/* The columns of a left menu: 10 from its edge, sign 24, 10 between. */
+.row.menu {
+  gap: calc(var(--sp-2) + var(--sp-half));
+  margin-block-start: var(--sp-2);
+  padding-inline: calc(var(--sp-2) + var(--sp-half));
+}
+
+.sign {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 24px;
+}
+
+.words {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A reason is read whole. */
+.words.whole {
+  padding-block: var(--sp-1);
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.lede {
+  margin: 0;
+  color: var(--hx-muted);
+  font: var(--t-body);
+}
+
+.shut {
+  margin: var(--sp-3) 0 0;
+  color: var(--hx-ink);
+  font: var(--t-body);
+  overflow-wrap: anywhere;
+}
+
+.group {
+  margin-block-start: var(--sp-4);
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+  padding-block-end: var(--sp-1);
+  border-block-end: var(--bw) solid var(--hx-line);
+  color: var(--hx-ink);
+  font: var(--t-group);
+}
+
+.head > h3 {
+  margin: 0;
+  font: inherit;
+}
+
+.count {
+  color: var(--hx-muted);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-block-size: 32px;
+}
+
+/* The end always stands, the start gives way. */
+.line .name {
+  display: flex;
+  flex: 1;
+  min-inline-size: 0;
+  color: var(--hx-ink);
+  font: var(--t-body-strong);
+}
+
+.start {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+
+.end {
+  flex: none;
+  white-space: pre;
+}
+
+/* As the buttons in the other rows: one form for the one action. */
+.line .open {
+  color: var(--hx-ink);
+  font-weight: 600;
+}
+
+.under {
+  padding-block: var(--sp-1) var(--sp-3);
+}
+
+.all {
+  padding-block-start: var(--sp-1);
+}
+
+@media (pointer: coarse) {
+  .row.row,
+  .line {
+    min-block-size: 44px;
+  }
+}

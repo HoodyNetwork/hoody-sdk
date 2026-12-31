@@ -20,8 +20,8 @@ const css = (rel: string) => readFileSync(join(__dirname, rel), 'utf8');
 describe('PageHeader actions on their own line', () => {
   it('let an outcome line among them shrink and wrap instead of running past the header', () => {
     const sheet = css('PageHeader.module.css');
-    expect(sheet).toMatch(/\.stacked \.actions\s*\{[^}]*min-width:\s*0/);
-    expect(sheet).toMatch(/\.stacked \.actions > \*\s*\{[^}]*min-width:\s*0[^}]*max-width:\s*100%/);
+    expect(sheet).toMatch(/\.row\[data-crowded\] > \.actions\s*\{[^}]*min-inline-size:\s*0[^}]*max-inline-size:\s*100%[^}]*flex-wrap:\s*wrap/);
+    expect(sheet).toMatch(/@container pagehead \(width < 600px\)[\s\S]*?\.actions > \*\s*\{[^}]*min-inline-size:\s*0[^}]*max-inline-size:\s*100%/);
   });
 });
 

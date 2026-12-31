@@ -1,35 +1,35 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
- Home                  │ Pay for a server                                                                     [× Close]
+ Home                  │ ▪ Pay for a server                                                                   [× Close]
  Computers             │ 1 Review │ 2 Confirm
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Bots                  │
+ Bots                2 │
  Email               3 │ Server
- Domains               │ Bright Lynx
- Board                 │ Pro
- Demo                  │
- Vault                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
-                       │ Charged now                                                                             $25.00
+ Addresses             │ Bright Lynx
+ Apps                  │ Pro
+ Board                 │
+ Browsers              │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Demo                  │ Charged now                                                                             $25.00
+ Vault                 │
+                       │ Wallet balance                                                                          $42.50
 On atlas ▾             │
- Programs              │ Wallet balance                                                                          $42.50
- Schedules             │
- Scripts               │ Your server starts again and is paid until Dec 11, 2026.
- Logs                  │ This pays 1 month. Your 12-month billing ends and the server renews monthly; you can change
- Tunnels               │ the billing term once it is running.
- Notes                 │
- AI    Waiting for you │ [ ] I understand this purchase is not eligible for a customer-requested refund, and I agree to
- VMs                   │     the Terms of Service and Privacy Policy.
-                       │
-                       │
+ Programs              │ Your server starts again and is paid until Dec 11, 2026.
+ Schedules             │ This pays 1 month. Your 12-month billing ends and the server renews monthly; you can change
+ Scripts               │ the billing term once it is running.
+ Logs                  │
+ Tunnels               │ [ ] I understand this purchase is not eligible for a customer-requested refund, and I agree to
+ Notes                 │     the Terms of Service and Privacy Policy.
+ AI    Waiting for you │
+ VMs                   │
                        │
                        │
                        │
                        │
 Account                │
-▌Plans & Billing       │
+▌Billing               │
  Referrals             │
  Keys and tokens       │
  API                   │
- Notifications      26 │
+ Notifications      17 │
  Account               │
                        │
  + Rent servers        │

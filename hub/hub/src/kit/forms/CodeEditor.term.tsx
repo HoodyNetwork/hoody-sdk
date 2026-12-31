@@ -1,20 +1,23 @@
 // CodeEditor in the terminal. Editable: the code in a multiline field (the engine's textarea: Enter is a new line, Tab
 // leaves the field as the web's default "Tab moves focus", Ctrl+S calls onSave), its problems listed under it, each one
 // with a line a button that puts the caret at the start of that line. No colours, gutter or find bar: the field shows
-// the text as it is. Read-only (or locked), the code is shown as numbered plain lines with the problems under it. User
+// the text as it is. Read-only (or locked), the code is shown as numbered lines in its language's colours with the problems under it. User
 // text is drawn through prim Text and the engine's text filter, which escape terminal control characters.
 // A save never changes bytes the person did not edit: the field holds what the engine's filter lets through (safeText:
 // a TAB becomes one space, CR LF and a lone CR become LF, control and format characters become marks or go), so code
 // holding any of those (a Makefile, tab-indented Python, CR LF line ends) is never a field here. It is shown read-only
 // with one line sending the person to the web Hub's editor.
-import { forwardRef, useImperativeHandle, useRef, useState } from 'react';
+import { forwardRef, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import type * as Web from './CodeEditor';
 import { safeText } from '@term/kit';
+import { codeLines } from '../data/codeLines';
+import { HL_COLOUR } from '../data/termHl';
 import { Box, Pressable, Text, useTerminalSize } from '../../term/prim';
 import { FieldInput, type FieldHandle } from '../../term/prim/FieldInput';
 import { ControlRow } from './termField';
 import { useFieldLock } from './lock';
 import { useStrings } from '../strings';
+import idStrings from '../data/Ids.strings.en.json';
 import strings from './forms.strings.en.json';
 import termStrings from './term.strings.en.json';
 
@@ -40,9 +43,10 @@ function lineStart(text: string, line: number): number {
 }
 
 /** Terminal CodeEditor — edit code with the language and selection supplied by the caller. */
-export const CodeEditor: typeof Web.CodeEditor = forwardRef<Web.CodeEditorHandle, Web.CodeEditorProps>(function CodeEditor({ value, onChange, label, readOnly, problems = [], onSave, rows = 18, tools }, ref) {
+export const CodeEditor: typeof Web.CodeEditor = forwardRef<Web.CodeEditorHandle, Web.CodeEditorProps>(function CodeEditor({ value, onChange, label, readOnly, problems = [], onSave, rows = 18, lang, tools }, ref) {
   const t = useStrings(strings);
   const tt = useStrings(termStrings);
+  const ti = useStrings(idStrings);
   const locked = useFieldLock(false);
   // The field would rewrite this code (see the header): read-only here, edited on the web.
   const rewritten = safeText(value) !== value;
@@ -50,7 +54,10 @@ export const CodeEditor: typeof Web.CodeEditor = forwardRef<Web.CodeEditorHandle
   const field = useRef<FieldHandle | null>(null);
   const [focused, setFocused] = useState(false);
   const term = useTerminalSize();
-  const lines = value.split(/\r?\n/);
+  const lines = useMemo(() => value.split(/\r?\n/), [value]);
+  // Read for its colours once per text, not at every draw, and only where they are shown.
+  const tooLarge = lang !== undefined && value.length > EDITOR_COLOUR_MAX;
+  const coloured = useMemo(() => (lang !== undefined && !editable && !tooLarge ? codeLines(lines.join('\n'), lang) : null), [lines, lang, editable, tooLarge]);
   // The web's rule: a problem's line counts only when it is a line of the text; else it is a problem with no line.
   const lineOf = (l: number | null): number | null => (l !== null && l > 0 && l <= lines.length ? Math.floor(l) : null);
   const shown = problems.slice(0, MAX_PROBLEMS).map((p) => ({ line: lineOf(p.line), message: p.message }));
@@ -119,10 +126,11 @@ export const CodeEditor: typeof Web.CodeEditor = forwardRef<Web.CodeEditorHandle
         {lines.map((l, i) => (
           <Text key={i}>
             <Text colour={marked.has(i + 1) ? 'danger' : 'faint'}>{marked.has(i + 1) ? '✗' : ' '}{String(i + 1).padStart(w, ' ')} │ </Text>
-            {l}
+            {coloured?.[i] ? coloured[i].map((tk, k) => <Text key={k} colour={HL_COLOUR[tk.kind]}>{tk.text}</Text>) : l}
           </Text>
         ))}
       </Box>
+      {tooLarge ? <Text colour="muted">{ti('code.tooLarge')}</Text> : null}
       {!readOnly && !locked && rewritten ? <Text colour="muted">{tt('code.rawChars')}</Text> : null}
       {shown.map((p, i) => (
         <Text key={`p${i}`} colour="danger">{problemText(p)}</Text>

@@ -11,6 +11,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { MB_MAIN } from './fixtures';
 import page from './page';
+import lanes from './parts/Lanes.strings.en.json';
 import strings from './strings.en.json';
 
 const WAIT = { timeout: 15000 };
@@ -30,7 +31,7 @@ afterEach(() => cleanup());
 
 describe('usage: what can warn comes first', () => {
   it('sending today and storage lead the cards, so a near limit is never below the fold', async () => {
-    await renderPage(page, { state: 'usageNear', path: '/mail/usage' });
+    await renderPage(page, { state: 'usageNear', path: '/mail/usage?all=1' });
     await screen.findByRole('heading', { name: strings['usage.card.sending'] }, WAIT);
     const names = screen.getAllByRole('heading').map((h) => h.textContent ?? '');
     const at = (key: 'sending' | 'storage' | 'addresses' | 'automation' | 'forwarding') => names.indexOf(strings[`usage.card.${key}`]);
@@ -41,7 +42,7 @@ describe('usage: what can warn comes first', () => {
   });
 
   it('each per-mailbox list has a visible heading, and a near mailbox says so before its count', async () => {
-    await renderPage(page, { state: 'usageNear', path: '/mail/usage' });
+    await renderPage(page, { state: 'usageNear', path: '/mail/usage?all=1' });
     await screen.findByRole('heading', { name: strings['usage.card.storage'] }, WAIT);
     expect(screen.getByRole('heading', { name: strings['usage.perBoxStorage'] })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: strings['usage.perBoxSends'] })).toBeInTheDocument();
@@ -50,7 +51,7 @@ describe('usage: what can warn comes first', () => {
     // The tag sits before the amount ("Almost at the limit  1.9 GB of 2 GB"), so every amount ends on one edge, here on
     // each near mailbox's row.
     for (const tag of tags) {
-      const cell = tag.closest('dd') ?? tag.parentElement!;
+      const cell = tag.closest('dd') ?? tag.closest('li') ?? tag.parentElement!;
       const text = cell.textContent ?? '';
       expect(text.indexOf(strings['usage.nearLimit']), text).toBeLessThan(text.search(/\d/));
     }
@@ -66,9 +67,9 @@ describe('usage: what can warn comes first', () => {
 
 describe('mailbox settings: one Save for the name and signature card', () => {
   it('turning Plus addressing over waits for Save, as the name and the signature do', async () => {
-    await renderPage(page, { path: `/mail/addresses/${MB_MAIN}` });
-    // The page first draws the name card alone while the mailbox is read; the card to use is the loaded one.
-    await screen.findByRole('heading', { name: strings['pgp.title'] }, WAIT);
+    await renderPage(page, { path: `/mail/addresses/${MB_MAIN}?section=identity` });
+    // The page first draws the name card alone while the mailbox is read; the card to use is the loaded one, with its tabs.
+    await screen.findByRole('tab', { name: strings['pgp.title'] }, WAIT);
     const card = screen.getByRole('region', { name: strings['box.identity'] });
     expect(within(card).queryByRole('button', { name: strings['box.save'] })).toBeNull();
     const plus = await within(card).findByRole('switch', { name: strings['box.plus'] }, WAIT);
@@ -83,11 +84,14 @@ describe('mailbox settings: one Save for the name and signature card', () => {
 describe('addresses: one list card and the strip over it', () => {
   it('the stat strip is not inside the list card, and the list keeps its own section', async () => {
     await renderPage(page, { path: '/mail/addresses' });
-    const section = await screen.findByRole('region', { name: strings['addr.listTitle'] }, WAIT);
-    expect(within(section).queryByText(strings['usage.label.max_throwaways'])).toBeNull();
+    const section = await screen.findByRole('region', { name: lanes['addr.others'] }, WAIT);
+    expect(within(section).queryByText(strings['usage.label.max_mailboxes'])).toBeNull();
     expect(within(section).getByRole('table')).toBeInTheDocument();
     // The strip is still on the page, ahead of the card.
-    expect(screen.getAllByText(strings['usage.label.max_throwaways']).length).toBeGreaterThan(0);
+    const strip = screen.getAllByText(strings['usage.label.max_mailboxes'])[0]!;
+    expect(strip.compareDocumentPosition(section) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Throwaways are counted over their own list.
+    expect(document.body.textContent).toMatch(new RegExp(`${strings['usage.label.max_throwaways']} \\d+ of \\d+`));
   });
 });
 
@@ -159,17 +163,17 @@ describe('kit rules these screens rely on', () => {
     expect(bare(rail)).toMatch(/@container content \(width < 600px\) \{[\s\S]*\.frame\[data-rail-fill\] > :last-child \{\s*display:\s*block;\s*overflow-y:\s*visible/);
   });
 
-  it('4B kit rules: the strip page keeps its notices at the cards\' width, a closed step above an open one draws no second rule, a done mark is ink in both themes, the header menu is a button high, a literal crumb keeps its case', () => {
+  it('4B kit rules: the strip page keeps its notices at the cards\' width, a closed step above an open one draws no second rule, a done mark is the highlight colour with an ink tick in both themes, the header menu is a button high, a literal crumb keeps its case', () => {
     const lay = css('layouts/Layouts.module.css');
     expect(rule(lay, '.noticeInForm')).toMatch(/max-inline-size:\s*var\(--form-max\)/);
     expect(readFileSync(join(KIT, 'layouts/Layouts.tsx'), 'utf8')).toMatch(/s\.noticeStack, rail && navMode === 'strip' && summary === undefined && s\.noticeInForm/);
     const track = css('data/Track.module.css');
     expect(rule(track, '.step:has(+ .step > .card) > .row')).toMatch(/border-block-end:\s*0/);
     const done = rule(track, '.state_done .node') ?? '';
-    expect(done).toMatch(/background:\s*var\(--hx-ink\)/);
-    expect(done).toMatch(/color:\s*var\(--hx-on-ink\)/);
+    expect(done).toMatch(/background:\s*var\(--hx-acc\)/);
+    expect(done).toMatch(/[^-]color:\s*var\(--hx-acc-ink\)/);
     const head = css('layouts/PageHeader.module.css');
-    expect(rule(head, '.row .menuEnd button[data-rac]')).toMatch(/--plate-h:\s*var\(--group-control-h,\s*var\(--btn-h\)\)[\s\S]*--plate-cut:\s*var\(--btn-cut\)/);
+    expect(rule(head, '.row :is(.menuEnd, .questions) button[data-rac]')).toMatch(/--plate-h:\s*var\(--group-control-h,\s*var\(--btn-h\)\)[\s\S]*--plate-cut:\s*var\(--btn-cut\)/);
     expect(rule(head, '.crumb[data-literal], .crumbBack[data-literal]')).toMatch(/text-transform:\s*none/);
   });
 

@@ -14,8 +14,9 @@
 //   code        the kit CodeBlock (same highlighter as the web, Copy button), its language above it, folded past
 //               COLLAPSE_LINES lines to the web's peek with "N more lines" / "Show less"
 //   caret       ▍ after the last block while the reply streams
-// Marks and actionable paths are drawn as text marks here (no menu yet): a mark shows the web's label (markLabel: the
-// computer's name, the thing on it, its state), a path is underlined. As on the web, a link on some computer asks the host
+// Marks and actionable paths are drawn as text marks here: a mark shows the web's label (markLabel: the
+// computer's name, the thing on it, its state), a path is underlined, and its menu opens from the line under the reply that lists
+// the paths (PathMark.term.tsx PathsBelow), where the chat's computer is known. As on the web, a link on some computer asks the host
 // for the realm's list (`want`), words that hold an id are never drawn (a mark stands alone, a plain link shows ••••), and
 // the real host after misleading words is the parser's, drawn once. ResultRow's site and the footer menu come from the same
 // pure code as the web (Reply.pure.ts, ResultRow.term.tsx).
@@ -29,16 +30,20 @@ import { money } from './Usage.pure';
 import { hyperlinksOn, linkHostShown } from './linkShown';
 import { SEP, tableWidths } from './tableWidths';
 import { TextButton, holdsId } from '../controls/Link';
-import { BULLETS } from '../controls/Link.pure';
+import { BULLETS, cutLabel, secretHref } from '../controls/Link.pure';
 import { CodeBlock, CopyButton } from '../data/Ids';
 import { useStrings } from '../strings';
-import { COLLAPSE_LINES, kitLang, langOf, lineCount, peekOf } from './code';
+import { COLLAPSE_LINES, type KitLang, kitLang, langOf, lineCount, peekOf } from './code';
 import { useFoldReport } from './folds';
 import { hideSecrets } from './md';
 import { unmarkedNeverOpens, useLinkHost, type Mark } from './linkHost';
 import { parseMd, plain, type Inline, type MdBlock } from './md';
 import { marksOf, pathsOf } from './Reply.pure';
 import { markLabel } from './markLabel';
+import { PathsBelow } from './PathMark.term';
+import { ThingsBelow } from './things/ThingMark.term';
+import { useThings } from './things/Things';
+import { namedIn } from './things/things.pure';
 import markStrings from './LinkMark.strings.en.json';
 import strings from './Conversation.strings.en.json';
 
@@ -95,6 +100,8 @@ function runsOf(c: readonly Inline[], k: InlineCtx, base: St): Run<St>[] {
     // wrote " (host)" after them (md.ts linkNodes, the same test), so it is never drawn twice. A computer's host holds its
     // ids: they are masked (maskAddress), as everywhere an address is shown.
     const link: St = { ...base, colour: 'blueText', underline: true, href: x.href };
+    // A computer's own address is readable with its ids cut (the web's rule); it names its host itself.
+    if (idWords && secretHref(x.href)) { add(cutLabel(x.href), link); continue; }
     if (idWords) add(BULLETS, link);
     else out.push(...runsOf(x.c, k, link));
     const shown = idWords ? BULLETS : words;
@@ -156,6 +163,7 @@ export const FoldedCode: typeof Web.FoldedCode = ({ text, lang, label, path, who
   // On an approval card a folded command is counted at Allow once (folds.ts).
   useFoldReport(long && !open ? lines - lineCount(shown) : 0, () => setOpen(true));
   const tag = label ?? langOf(lang).label;
+  const read = useMemo(() => kitLang(lang, path, text), [lang, path, text]);
   return (
     <Box dir="column" shrink={0}>
       {/* One head row: the language, then Copy (the whole block, folded or not; none in a reply still being written). */}
@@ -166,7 +174,8 @@ export const FoldedCode: typeof Web.FoldedCode = ({ text, lang, label, path, who
       <CodeBlock
         code={shown}
         label={tag || t('agent.code')}
-        lang={kitLang(lang, path)} // reason: a reply block with no known language shows as text
+        lang={read} // reason: a reply block with no known language shows as text
+        {...(read === 'diff' && path ? { diffOf: kitLang('', path) } : {})}
         noCopy
       />
       {long ? (
@@ -294,6 +303,8 @@ export const Prose: typeof Web.Prose = memo(function Prose({ text, caret, marks,
   const on = !!marks && !open && host !== null;
   const map = useMemo(() => (on && host ? marksOf(blocks, host) : null), [on, host, blocks]);
   const paths = useMemo(() => (marks && !open ? pathsOf(blocks) : null), [marks, open, blocks]);
+  const things = useThings();
+  const named = useMemo(() => (on ? namedIn(blocks, things) : []), [on, things, blocks]);
   // A link on some computer asks the host for the realm's list (read only once a reply needs it). A local address needs it only
   // when the chat runs on a computer (it is read there). The web's rule (Reply.tsx Prose).
   const wants = !!map && [...map.values()].some((m) => m.kind !== 'hub' && (m.kind !== 'local' || !!host?.runs));
@@ -308,6 +319,8 @@ export const Prose: typeof Web.Prose = memo(function Prose({ text, caret, marks,
         <Box dir="column" gap={1} shrink={0}>
           {blocks.map((b, i) => <Block key={i} b={b} caret={caret && i === blocks.length - 1} unfinished={open} />)}
           {caret && last?.k !== 'p' ? <Text colour="focus">{CARET}</Text> : null}
+          {paths?.size && host?.runs ? <PathsBelow paths={paths} /> : null}
+          {named.length > 0 ? <ThingsBelow things={named} /> : null}
         </Box>
       </Paths.Provider>
     </Marks.Provider>
@@ -337,14 +350,14 @@ export const MessageCopy: typeof Web.MessageCopy = ({ text }) => {
 export const ReplyFooter: typeof Web.ReplyFooter = ({ text, cost, at, menu }) => {
   const t = useStrings(strings);
   // Copy writes what the reply shows: a key the Prose hides is hidden in the copy too (the web footer's rule).
-  const copied = useMemo(() => hideSecrets(text), [text]);
+  const copied = useMemo(() => (text === null ? null : hideSecrets(text)), [text]);
   const bits: string[] = [];
   // The cost as Usage writes it (fixed dollar digits), the web footer's.
   if (cost !== null && cost > 0) bits.push(money(cost));
   if (at !== null) bits.push(hhmm(at));
   return (
     <Box dir="row" gap={1} shrink={0}>
-      <CopyButton text={copied} label={t('agent.copy')} withLabel />
+      {copied !== null ? <CopyButton text={copied} label={t('agent.copy')} withLabel /> : null}
       {bits.length ? <Text colour="faint">{bits.join(' · ')}</Text> : null}
       <FooterMenuOpen.Provider value={noMenuOpen}>{menu}</FooterMenuOpen.Provider>
     </Box>

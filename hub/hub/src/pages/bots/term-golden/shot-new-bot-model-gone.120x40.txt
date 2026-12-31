@@ -10,7 +10,7 @@
  Vault                 │ This Bot will belong only to the Personal                                                    █
                        │ realm.                                                                                       █
 On atlas ▾             │ ─────────────────────────────────────────────────────────────────────────────────────────────█
- Programs              │ Which model answers you?                                                                     █
+ Programs & apps       │ Which model answers you?                                                                     █
  Schedules             │                                                                                              █
  Scripts               │ (•) Hoody Free                                                                               █
  Logs                  │     Included                                                                                 █
@@ -25,16 +25,16 @@ On atlas ▾             │ ─────────────────
                        │                                                                                              █
                        │ [x] Use Hoody Free for its helpers too                                                       █
 Account                │     Helpers do the longer work for this Bot.                                                 █
- Plans & Billing       │                                                                                              █
- Referrals             │ Instructions (optional)                                                                      █
- Keys and tokens       │ │ For example: Keep answers short. Ask me before you spend money.                            ▀
+ Plans & Billing       │                                                                                              ▀
+ Referrals             │ Instructions (optional)
+ Keys and tokens       │ │ For example: Keep answers short. Ask me before you spend money.
  API                   │
  Notifications      26 │ You can change the model, instructions, helpers, voice and more later in the Bot's settings.
  Account               │ ─────────────────────────────────────────────────────────────────────────────────────────────
                        │ Permissions and access
  + Rent servers        │
  Guide                 │ ─────────────────────────────────────────────────────────────────────────────────────────────
- Support             2 │
-                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Support             2 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │ ! Allow everything is on
 hub.example.test       │                                                                          [Cancel]  Create Bot
  Page shortcuts paused

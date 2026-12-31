@@ -1,4 +1,4 @@
-// Behaviour contract of the Bare metal offer (web and terminal): a group with one way to the machines, and a price only once
+// Behaviour contract of the Bare metal offer (web and terminal): one way to the machines, and a price only once
 // the market is read.
 import { makeT } from '../../../kit/strings';
 import { scenarios } from '../../../kit/scenario-types';
@@ -15,11 +15,22 @@ export default scenarios('BareBand', BareBand, {
   cases: [
     {
       name: 'its button opens the machines, before the market is read too, and no price stands there yet',
+      only: { platform: 'term', why: 'the terminal names the offer "Bare metal" and says "From" before its price; the web card has a title of its own (the next case)' },
       props: (s) => ({ t, open: s.fn('open'), facts: null }),
       steps: [{ press: BROWSE }],
       expect: {
         calls: { open: 1 },
         nodes: [{ target: { role: 'group', name: strings['plans.bareMetal'] } }, { target: { text: strings['bare.from'] }, absent: true }],
+      },
+    },
+    {
+      name: 'a card with its own title: its button opens the machines before the market is read, and no price stands there yet',
+      only: { platform: 'web', why: 'the web card is titled by what one gets; the terminal names the offer "Bare metal" (the case before)' },
+      props: (s) => ({ t, open: s.fn('open'), facts: null }),
+      steps: [{ press: BROWSE }],
+      expect: {
+        calls: { open: 1 },
+        nodes: [{ target: { role: 'region', name: strings['bare.title'] } }, { target: { text: strings['bare.n.lowest'] }, absent: true }, { target: { text: '$' }, absent: true }],
       },
     },
     {

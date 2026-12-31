@@ -90,7 +90,7 @@ describe('the Bot chat offline', () => {
 
 describe('a chat with 500 rows', () => {
   const ROWS = 500;
-  const items = () => [...document.querySelectorAll<HTMLElement>('[data-activity] ol > li')];
+  const items = () => [...document.querySelectorAll<HTMLElement>('[data-activity] ol[data-reading] > li[data-seq]')];
   const open = async () => {
     // The pane loads these four panels late and draws them once, closed: here already, so that never falls into a count.
     await import('./parts/LinkDrawers');

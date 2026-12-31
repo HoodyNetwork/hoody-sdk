@@ -22,6 +22,9 @@ export type DrawnPart = 'find' | 'recent' | 'agents';
 
 /** The drawer's side of the picker, given to the pane. */
 export interface PickHost {
+  /** A catalogue row requested by a launcher link. Only the Programs host keeps it. */
+  windowName?: string;
+  takeWindow?: () => void;
   /** The picked row's key (one key space across the lists), or undefined. */
   picked: string | undefined;
   /** The pick itself: a pane checks a found app's pick against the rows it draws now (a row that changed). */

@@ -6,21 +6,23 @@
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 // eslint-disable-next-line no-restricted-imports -- a test harness, not page code
 import { QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { queryClient, refreshFresh, sourceReads, useCurrentComputer, useRealms } from '@core';
 import { boot, calls, onFetch, settle, type Reply } from '@core/test/env';
-import type { LeaseHandle, LeaseManager, LeaseRef } from '@kit';
+import { interpolate, type LeaseHandle, type LeaseManager, type LeaseRef } from '@kit';
+import { ShellDataProvider } from '@shell/context';
 import stateStrings from '@kit/states/strings.en.json';
 import overlayWords from '@kit/overlays/strings.en.json';
+import { said as answerSaid } from '@kit/layouts/faq.testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { chooseTyped, isOff, rowAct, rowOf, typeFolder } from '../testing';
 import { PlaceBar, PlaceProvider } from './Place';
 import { RulesSection } from './Rules';
 import { RULES_SOURCE } from './data';
 import { createSettingsSessions, setSettingsSessionsForTests, type SessionApi, type SettingsSessions } from './Session';
 import strings from './Rules.strings.en.json';
 import aiStrings from '../../strings.en.json';
-import { answerParts } from '../../faq.testing';
 import newStrings from '../../new/NewChat.strings.en.json';
 
 const R1 = 'aaaaaaaaaaaaaaaaaaaaaaa1';
@@ -39,6 +41,8 @@ let rev = 1;
 
 interface Row { id: string; text: string; kind: string; tools?: string[]; agents?: string[]; scope?: string; folder?: string; when?: unknown }
 let live: Row[] = [];
+/** Enough rules more for the table (a few stand as sentences). */
+const many = (scope: 'user' | 'local'): Row[] => Array.from({ length: 8 }, (_, i) => ({ id: `more-${i}`, text: `One more ${i}`, kind: 'guidance', scope, ...(scope === 'local' ? { folder: FOLDER } : {}) }));
 let revs: Record<string, string> = {};
 let complete = true;
 
@@ -83,12 +87,14 @@ function Host() {
   return target ? (
     <PlaceProvider target={target} realm={realm}>
       <PlaceBar computer="atlas" />
-      <RulesSection target={target} realm={realm} />
+      <ShellDataProvider value={{ realms: [], realmId: realm, computers: [{ id: target.container.id, name: 'atlas' }] }}>
+        <RulesSection target={target} realm={realm} />
+      </ShellDataProvider>
     </PlaceProvider>
   ) : null;
 }
-async function show() {
-  const router = createRouter({ routeTree: createRootRoute({ component: Host }), history: createMemoryHistory({ initialEntries: ['/ai/rules'] }) });
+async function show(at = '/ai/rules') {
+  const router = createRouter({ routeTree: createRootRoute({ component: Host }), history: createMemoryHistory({ initialEntries: [at] }) });
   await act(async () => {
     render(<QueryClientProvider client={queryClient}><RouterProvider router={router} /></QueryClientProvider>);
     await router.load();
@@ -148,7 +154,7 @@ beforeEach(() => {
     return { status: 404, body: {} };
   });
 });
-afterEach(() => { cleanup(); mgr.reset(); setSettingsSessionsForTests(null); });
+afterEach(() => { cleanup(); mgr.reset(); setSettingsSessionsForTests(null); sessionStorage.clear(); });
 
 const addRule = async (text: string) => {
   await userEvent.click(await screen.findByRole('button', { name: strings.add }));
@@ -160,18 +166,24 @@ const addRule = async (text: string) => {
 };
 
 describe('rules: a rules-only view', () => {
-  it('the section links to the rules and hooks question, which opens its answer in place', async () => {
-    await show();
-    await userEvent.click(await screen.findByRole('link', { name: strings.more }));
-    await waitFor(() => { for (const part of answerParts(aiStrings['faq.rulesHooks.a'])) expect(part).toBeInTheDocument(); });
-  });
-
   it('reads getHookRules and opens no session, no permission and no write', async () => {
     await show();
     expect(await screen.findByText('Never run rm -rf')).toBeInTheDocument();
     expect(hooks().map((c) => `${c.method} ${u(c.url).pathname.split('/agent')[1]}`)).toEqual(['GET /hooks/rules']);
     expect(created).toBe(0);
     expect(writes()).toHaveLength(0);
+  });
+
+  it('an address with a search shows the found rules and the field, also with few rules; emptying it keeps the field', async () => {
+    await show('/ai/rules?rulesq=never');
+    const field = await screen.findByRole('searchbox');
+    expect(field).toHaveValue('never');
+    expect(screen.getByText('Never run rm -rf')).toBeInTheDocument();
+    expect(screen.queryByText('Run the tests before saying done')).toBeNull();
+    await userEvent.clear(field);
+    expect(await screen.findByText('Run the tests before saying done')).toBeInTheDocument();
+    expect(screen.getByRole('searchbox')).toBe(field);
+    expect(field).toHaveFocus();
   });
 
   it('the realm view names no folder; the folder view sends X-Hoody-Cwd and still opens nothing', async () => {
@@ -186,7 +198,8 @@ describe('rules: a rules-only view', () => {
     expect(created).toBe(0);
   });
 
-  it('the table search keeps the rules whose text matches (never an empty table for a word that is there)', async () => {
+  it('the search of a longer list keeps the rules whose text matches (never an empty table for a word that is there)', async () => {
+    live = [...live, ...many('user')];
     await show();
     const card = await rulesCard();
     expect(await within(card).findByText('Never run rm -rf')).toBeInTheDocument();
@@ -199,8 +212,7 @@ describe('rules: a rules-only view', () => {
   it('says how the settings chat is used in the card\'s own FAQ answer, not on the card', async () => {
     await show();
     const card = await rulesCard();
-    expect(within(card).getByRole('link', { name: strings.more })).toBeInTheDocument();
-    expect(aiStrings['faq.rulesHooks.a']).toMatch(/Settings chat: makes your changes; it has no tools and closes when you leave$/);
+    expect(answerSaid(aiStrings['faq.rulesHooks.a'])).toMatch(/Settings chat: makes your changes\. It has no tools and closes when you leave$/);
     expect(within(card).queryByText(/settings chat/)).toBeNull();
   });
 });
@@ -218,7 +230,8 @@ describe('rules: the Rules card', () => {
     const card = await rulesCard();
     // What a rule is, in one line: what is not allowed, what is asked first, what to keep to; and who follows it: chats and a
     // Bot's helpers, not the Bot's own conversation.
-    expect(await within(card).findByText(said('description'))).toBeInTheDocument();
+    await userEvent.click(within(card).getByRole('button', { name: `About ${strings.title}` }));
+    expect(await screen.findByText(said('description'))).toBeInTheDocument();
     for (const word of [/may not/, /must ask/, /keep to/, /Bots' helpers follow them/, /own conversation does not/]) expect(said('description')).toMatch(word);
     expect(within(card).queryByText(/settings chat/)).toBeNull();
   });
@@ -227,7 +240,7 @@ describe('rules: the Rules card', () => {
     live = [{ id: 'a', text: 'Never push to main', kind: 'limit', scope: 'user' }, { id: 'b', text: 'Answer in British English', kind: 'guidance', scope: 'user' }];
     await show();
     const card = await rulesCard();
-    expect(await within(card).findByText(said('description'))).toBeInTheDocument();
+    expect(await within(card).findByRole('button', { name: strings.add })).toBeInTheDocument();
     expect(within(card).queryByText(/of 32/)).toBeNull();
     cleanup();
     live = Array.from({ length: 26 }, (_, i) => ({ id: `l${i}`, text: `Limit ${i}`, kind: 'limit', scope: 'user' }));
@@ -246,8 +259,8 @@ describe('rules: the Rules card', () => {
       { id: 'd', text: 'Test, then commit', kind: 'playbook', scope: 'user' },
     ];
     await show();
-    const rowText = async (text: string) => (await screen.findByText(text)).closest('tr')!.textContent ?? '';
-    expect(await rowText('Never push to main')).toContain('Every agent · Only the tools: bash');
+    const rowText = async (text: string) => rowOf(await screen.findByText(text)).textContent ?? '';
+    expect(await rowText('Never push to main')).toContain('Every agent · Only the tools: Bash');
     expect(await rowText('Never push to main')).toContain('Not allowed');
     expect(await rowText('Ask before a release')).toContain(`Only the agents: reviewer · ${said('applies.judged')}`);
     expect(await rowText('Ask before a release')).toContain('Asks you first');
@@ -344,7 +357,7 @@ describe('rules: counts only from a whole list', () => {
     over.rules = answerWith({ exec_trust: [{ computer_id: 'c-9', realm: R1, name: 'build-box' }] });
     await show();
     const card = await rulesCard();
-    expect(await within(card).findByText(said('description'))).toBeInTheDocument();
+    expect(await within(card).findByRole('button', { name: strings.add })).toBeInTheDocument();
     // the grant is a row of the list its label names, not a list of its own beside an empty one
     expect(within(within(card).getByLabelText(said('grants.label'))).getByText('build-box')).toBeInTheDocument();
     expect(within(card).queryByLabelText(said('caps.label'))).toBeNull();
@@ -368,10 +381,11 @@ describe('rules: counts only from a whole list', () => {
 
   it('a partial list counts the rules it received, never as a total', async () => {
     complete = false;
+    live = [...live, ...many('user')];
     await show();
     const card = await rulesCard();
-    expect(await within(card).findByText(said('count.partial').replace('{{count}}', '2'))).toBeInTheDocument();
-    expect(within(card).queryByText(said('count').replace('{{count}}', '2'))).toBeNull();
+    expect(await within(card).findByText(said('count.partial').replace('{{count}}', '10'))).toBeInTheDocument();
+    expect(within(card).queryByText(said('count').replace('{{count}}', '10'))).toBeNull();
   });
 
   it('a partial list with no rows received does not say there are no rules', async () => {
@@ -613,17 +627,7 @@ describe('rules: the first change', () => {
   });
 });
 
-/** The smallest element around `el` that holds the row's menu button: the row, whatever the presentation. */
-const rowOf = (el: HTMLElement): HTMLElement => {
-  let n: HTMLElement | null = el;
-  while (n && !n.querySelector('[data-row-menu]')) n = n.parentElement;
-  return n as HTMLElement;
-};
-const rowMenu = async (text: string, item: string) => {
-  const row = rowOf(await screen.findByText(text));
-  await userEvent.click(row.querySelector('[data-row-menu] button') as HTMLElement);
-  await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(item) }));
-};
+const rowMenu = async (text: string, item: string) => { await userEvent.click(await rowAct(rowOf(await screen.findByText(text)), item)); };
 const scoped = () => {
   revs = { user: 'rev-1', project: 'p-1', local: 'l-1' };
   live = [
@@ -633,6 +637,85 @@ const scoped = () => {
     { id: 'l1', text: 'Local rule', kind: 'guidance', scope: 'local', folder: FOLDER },
   ];
 };
+
+describe('rules: a few rules stand as sentences and change where they stand', () => {
+  const words = (text: string) => screen.findByRole('button', { name: `${strings['line.change']}: ${text}` });
+  const sent = () => (writes()[0]!.body as { rules: Row[] }).rules;
+  it('new words are saved with the revision the person saw; the other rule goes along unchanged', async () => {
+    await show();
+    await userEvent.click(await words('Never run rm -rf'));
+    const field = screen.getByRole('textbox', { name: strings['line.change'] });
+    await userEvent.clear(field);
+    await userEvent.type(field, 'Never delete a folder');
+    await userEvent.click(screen.getByRole('button', { name: strings['dlg.save'] }));
+    await flush();
+    expect(writes()).toHaveLength(1);
+    expect(writes()[0]!.body).toMatchObject({ scope: 'user', expected_revision: 'rev-1' });
+    expect(sent().map((r) => [r.id, r.text, r.kind])).toEqual([['no-rm', 'Never delete a folder', 'limit'], ['tests', 'Run the tests before saying done', 'guidance']]);
+    expect(sent()[0]!.tools).toEqual(['bash']);
+    expect(await words('Never delete a folder')).toBeInTheDocument();
+  });
+  it('Cancel and Escape send nothing and keep the old words', async () => {
+    await show();
+    await userEvent.click(await words('Never run rm -rf'));
+    await userEvent.type(screen.getByRole('textbox', { name: strings['line.change'] }), ' at all');
+    await userEvent.click(screen.getByRole('button', { name: strings['line.cancel'] }));
+    await userEvent.click(await words('Never run rm -rf'));
+    await userEvent.type(screen.getByRole('textbox', { name: strings['line.change'] }), ' at all{Escape}');
+    expect(await words('Never run rm -rf')).toBeInTheDocument();
+    expect(writes()).toHaveLength(0);
+  });
+  it('words being written stand there again after a look at another page; a rule changed meanwhile says what it says now', async () => {
+    await show();
+    await userEvent.click(await words('Run the tests before saying done'));
+    await userEvent.type(screen.getByRole('textbox', { name: strings['line.change'] }), ', all of them');
+    cleanup();
+    live = live.map((r) => (r.id === 'tests' ? { ...r, text: 'Run the tests first' } : r));
+    queryClient.clear();
+    await show();
+    expect(screen.getByRole('textbox', { name: strings['line.change'] })).toHaveValue('Run the tests before saying done, all of them');
+    expect(screen.getByText(interpolate(strings['line.changed'], { text: 'Run the tests first' }))).toBeInTheDocument();
+    expect(writes()).toHaveLength(0);
+    await userEvent.click(screen.getByRole('button', { name: strings['line.cancel'] }));
+    cleanup();
+    await show();
+    expect(await words('Run the tests first')).toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: strings['line.change'] })).toBeNull();
+  });
+  it('another kind is saved at once; one that would drop named tools opens the whole rule instead and sends nothing', async () => {
+    await show();
+    const pick = async (text: string, kind: string) => {
+      await userEvent.click(await screen.findByRole('button', { name: new RegExp(`${strings['dlg.kind']}: ${text}`) }));
+      await userEvent.click(await screen.findByRole('option', { name: new RegExp(kind) }));
+      await flush();
+    };
+    await pick('Never run rm -rf', strings['kind.guidance']);
+    expect(writes()).toHaveLength(0);
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancel' }));
+    await flush();
+    for (const b of screen.queryAllByRole('button', { name: overlayWords.discard })) await userEvent.click(b);
+    await pick('Run the tests before saying done', strings['kind.check_in']);
+    expect(writes()).toHaveLength(1);
+    expect(sent().map((r) => [r.id, r.kind])).toEqual([['no-rm', 'limit'], ['tests', 'check_in']]);
+  });
+  it('a letter typed on the closed kind changes nothing: the choice is saved at once, so it is made in the list', async () => {
+    await show();
+    (await screen.findByRole('button', { name: new RegExp(`${strings['dlg.kind']}: Run the tests before saying done`) })).focus();
+    await userEvent.keyboard(strings['kind.limit'].slice(0, 1));
+    await flush();
+    expect(writes()).toHaveLength(0);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+  it('Refresh reads the rules again', async () => {
+    await show();
+    await words('Never run rm -rf');
+    live = [...live, { id: 'new', text: 'Written elsewhere', kind: 'guidance', scope: 'user' }];
+    revs = { user: 'rev-9' };
+    await userEvent.click(screen.getByRole('button', { name: strings.again }));
+    await flush();
+    expect(await words('Written elsewhere')).toBeInTheDocument();
+  });
+});
 
 describe('rules: a folder keeps each saved place apart', () => {
   it('removing a project rule sends only the project list, with the project revision, without the other places', async () => {
@@ -675,7 +758,7 @@ describe('rules: a folder keeps each saved place apart', () => {
     await userEvent.click(await screen.findByRole('radio', { name: strings['place.folder'] }));
     await flush();
     const row = rowOf(await screen.findByText('Local rule'));
-    expect(within(row).getByText(strings['scope.local'])).toBeInTheDocument();
+    expect(within(row).getByText(strings['scope.local'], { exact: false })).toBeInTheDocument();
   });
 
   it('opens nothing and sends nothing until a change is made', async () => {
@@ -740,7 +823,8 @@ describe('rules: read only', () => {
     complete = false;
     await show();
     expect(await screen.findByText(strings['readonly.incomplete'])).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: strings.add })?.hasAttribute('disabled') ?? true).toBe(true);
+    const add = screen.queryByRole('button', { name: strings.add });
+    expect(add === null || isOff(add)).toBe(true);
     expect(created).toBe(0);
   });
 
@@ -769,6 +853,29 @@ describe('rules: read only', () => {
 });
 
 describe('rules: an open editor follows what is on screen', () => {
+  it('a read that fails while a rule is written (the agent only comes up after a restart) loses nothing: the text stays, and is saved after the next read', async () => {
+    await show();
+    await userEvent.click(await screen.findByRole('button', { name: strings.add }));
+    const text = () => within(screen.getByRole('dialog')).getByRole('textbox', { name: new RegExp(strings['dlg.text']) });
+    await userEvent.type(text(), 'Ask before deleting branches');
+    over.rules = () => ({ status: 503, body: { error: 'x', code: 'unavailable' } });
+    await act(async () => { await queryClient.refetchQueries().catch(() => undefined); });
+    await flush();
+    expect(text()).toHaveValue('Ask before deleting branches');
+    // The failure is said, above the rules read last.
+    const card = document.getElementById('ai-rules')!;
+    expect(within(card).getByRole('button', { name: 'Try again', hidden: true })).toBeInTheDocument();
+    expect(within(card).getByText('Never run rm -rf')).toBeInTheDocument();
+    over.rules = undefined;
+    await act(async () => { await queryClient.refetchQueries().catch(() => undefined); });
+    await flush();
+    expect(within(card).queryByRole('button', { name: 'Try again', hidden: true })).toBeNull();
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: strings['dlg.add'] }));
+    await flush();
+    expect(writes()).toHaveLength(1);
+    expect((writes()[0]!.body.rules as Row[]).at(-1)).toMatchObject({ text: 'Ask before deleting branches' });
+  });
+
   it('a list that turns read only under an open editor closes it, and nothing more is sent', async () => {
     // the first save is refused as stale; the list read after it is incomplete (a rule is gone from it)
     over.set = () => {
@@ -817,8 +924,8 @@ describe('rules: an editor does not follow a changed folder', () => {
     await flush();
     // visit the other folder so both are cached, then come back to the first
     const pick = async (v: string) => {
-      await userEvent.click(screen.getByRole('button', { name: new RegExp(newStrings['folder.legend']) }));
-      await userEvent.click(await screen.findByRole('option', { name: v }));
+      await typeFolder(newStrings['folder.legend'], v);
+      await chooseTyped();
       await flush();
     };
     live = [{ id: 'same', text: 'Other folder rule', kind: 'guidance', scope: 'project', folder: OTHER }];
@@ -849,9 +956,6 @@ describe('rules: a folder typed or browsed', () => {
   const another = async () => {
     await userEvent.click(await screen.findByRole('radio', { name: strings['place.folder'] }));
     await flush();
-    await userEvent.click(screen.getByRole('button', { name: new RegExp(newStrings['folder.legend']) }));
-    await userEvent.click(await screen.findByRole('option', { name: newStrings['folder.another'] }));
-    await flush();
   };
   const cwdsRead = () => hooks().filter((c) => c.method === 'GET').map((c) => c.headers['x-hoody-cwd']);
 
@@ -860,11 +964,10 @@ describe('rules: a folder typed or browsed', () => {
     await show();
     await another();
     const before = cwdsRead().length;
-    await userEvent.type(screen.getByRole('combobox', { name: newStrings['folder.path'] }), '/srv/data');
+    await typeFolder(newStrings['folder.legend'], '/srv/data');
     await flush();
     expect(cwdsRead().slice(before), 'no read per keystroke').toEqual([]);
-    expect(screen.getByText(strings['place.noFolder'])).toBeInTheDocument();
-    await userEvent.keyboard('{Enter}');
+    await chooseTyped();
     await flush();
     expect(cwdsRead().slice(before)).toEqual(['/srv/data']);
     expect(screen.queryByText(strings['place.noFolder'])).toBeNull();
@@ -1000,7 +1103,7 @@ describe('rules: what a rule covers', () => {
     expect(document.body.textContent).not.toMatch(/every tool/i);
     await userEvent.click(screen.getByRole('button', { name: strings.add }));
     const dlg = await screen.findByRole('dialog');
-    await userEvent.click(within(dlg).getByRole('button', { name: strings['dlg.some'] }));
+    await userEvent.click(within(dlg).getByRole('button', { name: new RegExp(`^${strings['dlg.some']}`) }));
     expect(within(dlg).getByText(/Tools that only read count only when you name them/)).toBeInTheDocument();
     expect(dlg.textContent).not.toMatch(/every tool/i);
   });
@@ -1021,7 +1124,7 @@ describe('rule conditions', () => {
   it('shows one read-only "Runs only when" line, as plain text cleaned of control and direction characters', async () => {
     withWhen(['+edit_file\u202e|write_file', '-bash\u0007']);
     await show();
-    expect(await screen.findByText(whenLine('+edit_file|write_file, -bash'))).toBeInTheDocument();
+    expect(await screen.findByText(whenLine('+edit_file|write_file, -bash'), { exact: false })).toBeInTheDocument();
     expect(screen.queryAllByText(/Runs only when/)).toHaveLength(1);
   });
   it('adding a rule sends the conditional rule back with its when, verbatim, and the new one with no when key', async () => {
@@ -1034,7 +1137,7 @@ describe('rule conditions', () => {
     expect('when' in sent[0]!).toBe(false);
     expect('when' in sent[2]!).toBe(false);
     // The agent kept it: the fresh read still shows the condition.
-    expect(await screen.findByText(whenLine(W.join(', ')))).toBeInTheDocument();
+    expect(await screen.findByText(whenLine(W.join(', ')), { exact: false })).toBeInTheDocument();
   });
   it('editing the conditional rule keeps its condition', async () => {
     withWhen();
@@ -1095,7 +1198,7 @@ describe('rule conditions', () => {
     withWhen('not a list');
     await show();
     expect(await screen.findByText(strings['readonly.when'])).toBeInTheDocument();
-    expect(screen.getByText(strings['when.unreadable'])).toBeInTheDocument();
+    expect(screen.getByText(strings['when.unreadable'], { exact: false })).toBeInTheDocument();
     expect(screen.getAllByText(strings['readonly.reasonShort.when']).length).toBeGreaterThan(0);
   });
 });
@@ -1116,7 +1219,7 @@ describe('a narrow folder rules table keeps the condition, the type and the save
   const open = async (width: number) => {
     vi.stubGlobal('ResizeObserver', atWidth(width));
     scoped();
-    live = [...live, { id: 'l2', text: 'Test before done', kind: 'check_in', scope: 'local', folder: FOLDER, when: ['+edit_file'] }];
+    live = [...live, { id: 'l2', text: 'Test before done', kind: 'check_in', scope: 'local', folder: FOLDER, when: ['+edit_file'] }, ...many('local')];
     await show();
     await userEvent.click(await screen.findByRole('radio', { name: strings['place.folder'] }));
     await flush();
@@ -1173,7 +1276,7 @@ describe('rules: the Tools and Agents pickers', () => {
     const dlg = await screen.findByRole('dialog');
     await flush();
     // Which tools and agents it is for is folded: a new rule is for all of them.
-    const fold = within(dlg).getByRole('button', { name: strings['dlg.some'] });
+    const fold = within(dlg).getByRole('button', { name: new RegExp(`^${strings['dlg.some']}`) });
     expect(fold).toHaveAttribute('aria-expanded', 'false');
     await userEvent.click(fold);
     return dlg;
@@ -1199,8 +1302,8 @@ describe('rules: the Tools and Agents pickers', () => {
 
   it('nothing chosen sends empty lists, as empty fields did, and says what that covers', async () => {
     const dlg = await openAdd();
-    expect(within(fieldset(dlg, strings['dlg.agents'])).getByText(strings['dlg.agentsNone'])).toBeInTheDocument();
-    expect(within(fieldset(dlg, strings['dlg.tools'])).getByText(strings['dlg.toolsNone'])).toBeInTheDocument();
+    expect(within(dlg).getByText(strings['dlg.agentsHint'])).toBeInTheDocument();
+    expect(within(dlg).getByText(strings['dlg.toolsHint'])).toBeInTheDocument();
     await userEvent.type(within(dlg).getByRole('textbox', { name: new RegExp(strings['dlg.text']) }), 'Ask first');
     await userEvent.click(within(dlg).getByRole('button', { name: strings['dlg.add'] }));
     await flush();
@@ -1226,11 +1329,14 @@ describe('rules: the Tools and Agents pickers', () => {
     await userEvent.keyboard('{Escape}');
     // Not found on this computer: a mark on the tags of the names the lists do not hold, and only on them.
     await userEvent.click(agents.getByRole('button', { name: 'ghost' }));
-    expect(await screen.findByText(strings['dlg.notFound'])).toBeInTheDocument();
+    expect(await screen.findByText(interpolate(strings['dlg.notFound'], { computer: 'atlas' }))).toBeInTheDocument();
     expect(agents.queryByRole('button', { name: 'general' })).toBeNull();
     // The tool list here holds bash and read_file: the MCP tool is kept, and marked too.
     expect(tools.getByRole('button', { name: 'mcp__gh__push' })).toBeInTheDocument();
     expect(tools.queryByRole('button', { name: 'bash' })).toBeNull();
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(tools.getByRole('button', { name: 'mcp__gh__push' }));
+    expect(await screen.findByText(interpolate(strings['dlg.notFound'], { computer: 'atlas' }))).toBeInTheDocument();
     await userEvent.keyboard('{Escape}');
     // Saved untouched, the names go back as they were, in their order.
     await userEvent.click(within(dlg).getByRole('button', { name: strings['dlg.save'] }));
@@ -1256,7 +1362,8 @@ describe('rules: the Tools and Agents pickers', () => {
     expect(within(dlg).getByText(strings['problem.agent_name'])).toBeInTheDocument();
     // The text stays in the field, to be put right.
     expect(within(dlg).getByRole('combobox', { name: new RegExp(`^${strings['dlg.agentsPick']}`) })).toHaveValue('Bad Name!');
-    expect(within(fieldset(dlg, strings['dlg.agents'])).getByText(strings['dlg.agentsNone'])).toBeInTheDocument();
+    // No tag was made of it.
+    expect(within(fieldset(dlg, strings['dlg.agents'])).queryByText('Bad Name!')).toBeNull();
   });
 
   // While a name is being typed the field's list is open, and the rest of the dialog is hidden from assistive technology
@@ -1301,7 +1408,7 @@ describe('rules: the Tools and Agents pickers', () => {
       await userEvent.click(await screen.findByRole('button', { name: strings.add }));
       const d = await screen.findByRole('dialog');
       await flush();
-      await userEvent.click(within(d).getByRole('button', { name: strings['dlg.some'] }));
+      await userEvent.click(within(d).getByRole('button', { name: new RegExp(`^${strings['dlg.some']}`) }));
       return d;
     };
     dlg = await again();

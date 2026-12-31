@@ -51,7 +51,7 @@
   "attention": "{{computer}} muss geprüft werden",
   "starting.band": "{{computer}} startet. Seine Dateien lassen sich hier öffnen, sobald er läuft.",
   "attention.band": "{{computer}} muss geprüft werden, bevor sich seine Dateien öffnen lassen.",
-  "first.title": "Was {{bot}} mit dir teilt, steht dann hier",
+  "first.title": "Was {{bot}} für dich freigibt, erscheint hier",
   "first.body": "Ein Bild, eine Tabelle, ein Text: Ein Klick öffnet es oder lädt es herunter.",
   "first.go": "Um eine erste Seite bitten",
   "first.hint": "Das legt ein Beispiel in das Nachrichtenfeld. Du sendest es.",

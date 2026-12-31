@@ -5,7 +5,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { isOff, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import page from './page';
 import strings from './strings.en.json';
-import { pickInsp } from './testInsp';
+import { openKey, pickInsp } from './testInsp';
+import { askSshRemove, openSshField, SSH_PATH } from './testSsh';
 import type * as Data from './data';
 
 const armed = vi.hoisted(() => ({ on: false }));
@@ -27,13 +28,7 @@ describe('keys: follow-ups', () => {
     await renderPage(page, { state: 'unnamedKey' });
     const name = new RegExp(strings.unnamed);
     await screen.findByRole('row', { name }, { timeout: 8000 });
-    await waitFor(
-      async () => {
-        if (screen.getByRole('row', { name }).getAttribute('aria-selected') !== 'true') await userEvent.click(screen.getByRole('row', { name }));
-        expect(screen.getByRole('row', { name })).toHaveAttribute('aria-selected', 'true');
-      },
-      { timeout: 10000, interval: 300 },
-    );
+    await openKey(name);
     await pickInsp(strings['act.deleteKey'], strings.unnamed);
     const dlg = await screen.findByRole('alertdialog');
     expect(within(dlg).getByText(new RegExp(strings['del.plain'].replace('{{name}}', strings.unnamed).replace(/\./g, '\\.')))).toBeInTheDocument();
@@ -41,10 +36,8 @@ describe('keys: follow-ups', () => {
 
   it('a Check again whose computer read throws clears checking: Dismiss is usable again', async () => {
     armed.on = false;
-    await renderPage(page, { state: 'sshCheckReadFails' });
-    await userEvent.click(await screen.findByRole('tab', { name: new RegExp(strings['tab.ssh']) }));
-    await userEvent.click(await screen.findByRole('button', { name: strings['ssh.replace'] }, { timeout: 8000 }));
-    await userEvent.click(screen.getByLabelText(strings['ssh.field']));
+    await renderPage(page, { state: 'sshCheckReadFails', path: SSH_PATH });
+    await userEvent.click(await openSshField('replace'));
     await userEvent.paste(KEY);
     await userEvent.click(screen.getByRole('button', { name: strings['ssh.saveReplace'] }));
     await screen.findByText(strings['ssh.pendingTitle'], {}, { timeout: 8000 });
@@ -56,9 +49,8 @@ describe('keys: follow-ups', () => {
   }, 40000);
 
   it('a remove whose Check finds the key still there says the removal is not confirmed', async () => {
-    await renderPage(page, { state: 'pendingOps' });
-    await userEvent.click(await screen.findByRole('tab', { name: new RegExp(strings['tab.ssh']) }));
-    await userEvent.click(await screen.findByRole('button', { name: strings['ssh.remove'] }, { timeout: 8000 }));
+    await renderPage(page, { state: 'pendingOps', path: SSH_PATH });
+    await askSshRemove();
     await userEvent.click(await screen.findByRole('button', { name: strings['ssh.rmGo'] }));
     // The banner's Check again (the last one; the dialog's comes first).
     await userEvent.click((await screen.findAllByRole('button', { name: strings['action.checkAgain'] }, { timeout: 8000 })).at(-1)!);

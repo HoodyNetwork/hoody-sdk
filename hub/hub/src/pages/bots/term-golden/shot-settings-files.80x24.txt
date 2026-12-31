@@ -11,7 +11,7 @@
    ─────────────────────────────────────────────────────────────────────────  █
                                                                               █
    Accept files from me                                             [■ on ]   █
-   Allow attachments in messages you send this Bot.                           █
+   Allow attachments in messages you send this Bot.
 
    Accept any file type from me                                     [□ off]
    The Bot can give these files to its helpers, so send only files

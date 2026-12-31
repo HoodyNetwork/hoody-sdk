@@ -103,7 +103,7 @@ const focusedRole = (): string | undefined => focusedNodes()[0]?.role;
 /** The schedule a row's drawn text names: beside the pane the page is narrower, and the row's other cells (next run, kind,
  *  last result) are cut or gone. */
 const scheduleOf = (row: string | undefined): string | undefined =>
-  /ping-api|queue-drain|Watch the build|sync-photos|Nightly backup|nightly-digest|morning-check/.exec(row ?? '')?.[0];
+  /ping-api|queue-drain|Watch the build|sync-assets|Nightly backup|nightly-digest|morning-check/.exec(row ?? '')?.[0];
 
 /** Tab into Schedules' list, then one row down: the row the dock tests come back to. */
 async function onARow(): Promise<string> {

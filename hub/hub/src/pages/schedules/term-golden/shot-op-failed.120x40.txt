@@ -1,16 +1,16 @@
  ▐━┓ HOODY HUB            Schedules                              ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  ‹ Schedules  Esc
- Computers             │  sync-photos  ✗ Failed · exit 1                                                           [⋯]█
+ Computers             │  sync-assets  ✗ Failed · exit 1                                                           [⋯]█
  Files                 │  Command                                                                                     █
  Bots                  │                                                                                              █
  Email               3 │  ✗ Run now didn't go through It's paused, so it can't run now. Dismiss                       █
  Domains               │                                                                                              █
  Board                 │  ✗ Failed · exit 1 · Today 16:53                                                   See output█
- Demo                  │    rclone: Failed to sync: couldn't connect to remote:photos (dial tcp: i/o                  █
+ Demo                  │    rclone: Failed to sync: couldn't connect to remote:assets (dial tcp: i/o                  █
  Vault                 │    timeout)                                                                                  █
                        │                                                                                              █
 On atlas ▾             │  Schedule  Every 15 minutes                                                                  █
- Programs              │                                                                                              █
+ Programs & apps       │                                                                                              █
 ▌Schedules             │  Status                                       [■ on ]                                        █
  Scripts               │                                                                                              █
  Logs                  │                                                                                              █

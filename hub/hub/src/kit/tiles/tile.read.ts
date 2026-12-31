@@ -56,6 +56,8 @@ export interface HubFigure {
   form: FigureForm;
   most?: number;
   names?: readonly string[];
+  /** The API stopped counting here: it is this many or more, drawn as "99+". */
+  atLeast?: true;
 }
 export interface HubRow {
   id: string;
@@ -143,8 +145,8 @@ export interface DrawnRow extends Omit<HubRow, 'to'> {
 }
 export interface DrawnLink { id: string; name: string; to?: string; web?: { url: string; host: string } }
 export type Body =
-  | { b: 'number'; v: number; form: FigureForm; /** It counts what is broken, and it is not 0. */ look?: true; names?: readonly string[]; change?: { by: number; good: boolean | null }; line?: readonly (number | null)[] }
-  | { b: 'meter'; v: number; most: number; form: FigureForm; pct: number; tone: 'neutral' | 'warn' | 'danger'; /** A low value is the bad one. */ low: boolean }
+  | { b: 'number'; v: number; form: FigureForm; /** This many or more (HubFigure). */ atLeast?: true; /** It counts what is broken, and it is not 0. */ look?: true; names?: readonly string[]; change?: { by: number; good: boolean | null }; line?: readonly (number | null)[] }
+  | { b: 'meter'; v: number; most: number; form: FigureForm; /** This many or more (HubFigure). */ atLeast?: true; pct: number; tone: 'neutral' | 'warn' | 'danger'; /** A low value is the bad one. */ low: boolean }
   | { b: 'chart'; kind: 'line' | 'bars'; form: FigureForm; series: readonly { id: string; name: string; values: readonly (number | null)[] }[]; times?: readonly number[]; labels?: readonly string[] }
   | { b: 'table'; columns: readonly { id: string; head: string; end: boolean }[]; rows: readonly (readonly Cell[])[]; more: number }
   | { b: 'list'; rows: readonly DrawnRow[]; more: number }
@@ -265,7 +267,7 @@ function number(t: Extract<Tile, { number: unknown }>['number'], src: TileSource
     if (l.s === 'ok') { line = l.v; told = join(told, stamp(l)); } else if (l.s === 'no') also ??= l.why;
   }
   const broken = 'computer' in t.reads && t.reads.reads === 'programs.failed' && got.v.v > 0;
-  return { s: 'draw', body: { b: 'number', v: got.v.v, form: formOf(t, got.v.form), ...(broken ? { look: true as const, ...(got.v.names?.length ? { names: got.v.names } : {}) } : {}), ...(change ? { change } : {}), ...(line ? { line } : {}) }, ...told, ...(also ? { also } : {}) };
+  return { s: 'draw', body: { b: 'number', v: got.v.v, form: formOf(t, got.v.form), ...(got.v.atLeast ? { atLeast: true as const } : {}), ...(broken ? { look: true as const, ...(got.v.names?.length ? { names: got.v.names } : {}) } : {}), ...(change ? { change } : {}), ...(line ? { line } : {}) }, ...told, ...(also ? { also } : {}) };
 }
 
 /** Where a level stands: above `warn` and `danger`, or below them when `danger` is the lower one (stock, a battery). */
@@ -296,7 +298,7 @@ function meter(t: Extract<Tile, { meter: unknown }>['meter'], src: TileSources):
   // Of nothing there is no share: a store with no room, a list of none.
   if (!(most > 0)) return { s: 'empty' };
   const pct = (got.v.v / most) * 100;
-  return { s: 'draw', body: { b: 'meter', v: got.v.v, most, form, pct, ...levelOf(pct, t.warn, t.danger) }, ...told, ...(got.part ? { also: PART } : {}) };
+  return { s: 'draw', body: { b: 'meter', v: got.v.v, most, form, ...(got.v.atLeast ? { atLeast: true as const } : {}), pct, ...levelOf(pct, t.warn, t.danger) }, ...told, ...(got.part ? { also: PART } : {}) };
 }
 
 function chart(t: Extract<Tile, { chart: unknown }>['chart'], src: TileSources): Draw {

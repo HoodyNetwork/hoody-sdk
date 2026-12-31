@@ -24,7 +24,7 @@ type LevelNote = 'unread' | 'moved' | 'already' | 'cannot';
 type AskSet = { op: 'set'; vars: MemberSet; from: Level };
 type Ask = { op: 'add'; vars: MemberAdd } | AskSet | { op: 'remove'; vars: MemberRemove };
 
-export function ProjectPeople({ project, roster, mine, onRead }: { project: Project; roster: Roster; mine: Mine; onRead: () => Promise<unknown> }) {
+export function ProjectPeople({ project, roster, mine, onRead, startAdding = false }: { project: Project; roster: Roster; mine: Mine; onRead: () => Promise<unknown>; /** Opened by "Add a person": its form is there at once. */ startAdding?: boolean }) {
   const t = useStrings(strings);
   const core = useCore();
   const realm = useShownRealm();
@@ -38,7 +38,7 @@ export function ProjectPeople({ project, roster, mine, onRead }: { project: Proj
   const [refused, setRefused] = useState<string | null>(null);
   // The last people write that went through (its done line).
   const [done, setDone] = useState<Ask | null>(null);
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState(startAdding);
   // A level change reads the list first: the confirm says what changes from the level read now.
   const [preparing, setPreparing] = useState(false);
   const [note, setNote] = useState<LevelNote | null>(null);
@@ -290,7 +290,7 @@ function AskConfirm({ ask, project, busy, refused, outcome, onCancel, onConfirm 
 }) {
   const t = useStrings(strings);
   return (
-    <ConfirmDialog overlayId="computers-project-people-confirm-dialog"
+    <ConfirmDialog sign="projects" overlayId="computers-project-people-confirm-dialog"
       isOpen={ask !== null}
       onOpenChange={(o) => { if (!o && !busy) onCancel(); }}
       title={ask ? titleOf(ask, project, t) : ''}
@@ -441,7 +441,7 @@ function MemberHeld({ held, owner, onRead }: { held: MemberHold; owner?: string;
           {read?.kind === 'failed' ? <span>{t('pp.people.error')}</span> : null}
         </span>
       </Band>
-      <ConfirmDialog overlayId="computers-project-people-held-dismiss"
+      <ConfirmDialog sign="projects" overlayId="computers-project-people-held-dismiss"
         isOpen={dismissing && !held.elsewhere && !!held.hold}
         onOpenChange={setDismissing}
         title={t('pp.held.dismissTitle')}

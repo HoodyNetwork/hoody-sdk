@@ -33,10 +33,11 @@ export function Row({ icon, name, meta, actions, metaWhole }: { icon: IconName; 
 }
 
 /** Facts as rows of the row system: a description list whose every pair is a row (a lead glyph, the fact's name, its
- *  value as the quiet line, and what changes it at the row's end). */
-export function FactRows({ label, children }: { label: string; children: ReactNode }) {
+ *  value as the quiet line, and what changes it at the row's end). `flat`: not in a card (a window's own body), so the
+ *  rows start where the headings around them do. */
+export function FactRows({ label, flat, children }: { label: string; flat?: boolean; children: ReactNode }) {
   return (
-    <dl className={s.factRows} aria-label={label}>
+    <dl className={s.factRows} {...(flat ? { 'data-flat': '' } : {})} aria-label={label}>
       {children}
     </dl>
   );

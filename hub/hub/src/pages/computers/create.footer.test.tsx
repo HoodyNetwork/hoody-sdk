@@ -11,7 +11,7 @@ import { act, isOff, renderPage, screen, userEvent, waitFor, within } from '@app
 import kitStrings from '@kit/strings.en.json';
 import formStrings from '@kit/forms/forms.strings.en.json';
 import ov from '@kit/overlays/strings.en.json';
-import type * as Kit from '@kit';
+import type * as Pick from '../../kit/pick';
 import type * as Data from './data';
 import type * as Runner from './parts/runner';
 import { createdRead, held, projectSends } from './fixtures';
@@ -52,10 +52,11 @@ vi.mock('./parts/runner', async (orig) => {
   };
   return { ...real, useRunner };
 });
-vi.mock('@kit', async (orig) => {
-  const real = await orig<typeof Kit>();
+// The web's project field (kit/pick), the one Get computer draws.
+vi.mock('../../kit/pick', async (orig) => {
+  const real = await orig<typeof Pick>();
   const React = await import('react');
-  function ProjectPicker(props: Parameters<typeof real.ProjectPicker>[0]) {
+  function ProjectPick(props: Parameters<typeof real.ProjectPick>[0]) {
     React.useLayoutEffect(() => {
       const r = st.race;
       if (!r.armed || r.pressed || !(props.projects ?? []).some((p) => p.name === r.name)) return;
@@ -64,9 +65,9 @@ vi.mock('@kit', async (orig) => {
       r.off = go ? go.disabled || go.getAttribute('aria-disabled') === 'true' : undefined;
       go?.click();
     });
-    return React.createElement(real.ProjectPicker, props);
+    return React.createElement(real.ProjectPick, props);
   }
-  return { ...real, ProjectPicker };
+  return { ...real, ProjectPick };
 });
 const mm = (pred: (q: string) => boolean) => vi.fn((q: string) => ({ matches: pred(q), media: q, addEventListener: () => undefined, removeEventListener: () => undefined, addListener: () => undefined, removeListener: () => undefined, onchange: null, dispatchEvent: () => false }));
 
@@ -249,7 +250,7 @@ describe('a held create: no draft reason, no unsaved changes', () => {
 
   it('an edited form whose create is then held: no "Unsaved changes", and closing asks nothing', async () => {
     const d = await openCreate();
-    const field = within(d).getByLabelText(strings['field.name']) as HTMLInputElement;
+    const field = within(d).getByRole('textbox', { name: strings['field.name'] }) as HTMLInputElement;
     await userEvent.clear(field);
     await userEvent.type(field, 'typed-name');
     await waitFor(() => expect(footerOf(d)).toHaveTextContent(formStrings['form.unsaved']), T);

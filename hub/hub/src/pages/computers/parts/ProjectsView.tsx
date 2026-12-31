@@ -7,12 +7,15 @@ import { FreePlanAvailability } from '@kit';
 // hold it, is what proves a change. The access shortcuts show the project's own access rules (read from
 // its document, never guessed from its computers) and its people; a row action opens the project's Permissions
 // drawer. A shared-access (key) session reads neither.
-import { useCan, useCore } from '@core';
-import { artComputers, DataTable, Drawing, EmptyState, SrOnly, TextButton, createColumnHelper, useDataView, useStrings } from '@kit';
+import { hostEnv, useCan, useCore } from '@core';
+import { artComputers, Button, DataTable, Drawing, EmptyState, SrOnly, TextButton, createColumnHelper, useCopyEntry, useDataView, useGo, useLiveLocation, useSearchParam, useStrings, type Presentation } from '@kit';
+import type { ProjectSide } from './inside/all/Picture';
+import { useSeen } from './inside/all/cells';
 import { useMachinesView } from './machinesView';
-import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useMembers, useMyLevels, useProjectRules } from '../data';
 import { handleOf } from '../logic';
+import { projectMeans } from '../means';
 import strings from '../strings.en.json';
 import type { Computer, Project, Realm } from '../types';
 import { RealmChips } from './Bits';
@@ -51,6 +54,13 @@ function PeopleFact({ project, account }: { project: Project; account: boolean }
   return <span className={f.key === 'pp.fact.onlyYou' ? undefined : s.faint}>{t(f.key)}</span>;
 }
 
+/** All projects stand in the picture at once, and each reads its people and its rules: only from when it was in sight. */
+function InSight({ id, onSeen, children }: { id: string; onSeen: (id: string) => void; children: ReactNode }) {
+  const [ref, seen] = useSeen();
+  useEffect(() => { if (seen) onSeen(id); }, [seen, onSeen, id]);
+  return <span ref={ref}>{seen ? children : <span className={s.faint}>—</span>}</span>;
+}
+
 type Open = { kind: 'rename' | 'delete' | 'add'; p: Project } | { kind: 'perms'; p: Project; tab: PermsTab } | null;
 
 export function ProjectsView({
@@ -65,7 +75,19 @@ export function ProjectsView({
   onNewClose,
   onDeleteExpired,
   zero,
+  choice,
+  picture,
+  onNew,
+  end,
 }: {
+  /** Offers New project where there is none yet; absent where the page's head has it, or this sign-in may not. */
+  onNew?: (() => void) | undefined;
+  /** At the end of the List's toolbar: the page's way to its other sorts. */
+  end?: ReactNode;
+  /** Cards or List as the page around it keeps the choice; absent: the view's own. */
+  choice?: [Presentation, (p: Presentation) => void];
+  /** Drawn in place of the cards (inside/all): the projects with their computers. The windows and links stay this view's. */
+  picture?: (side: ProjectSide, after: ReactNode) => ReactNode;
   projects: Project[] | undefined;
   computers: Computer[] | undefined;
   /** Every computer of the account, from a list read to its end; undefined: not known. */
@@ -84,15 +106,27 @@ export function ProjectsView({
 }) {
   const t = useStrings(strings);
   // Cards or List, shared with the other machine lists (useMachinesView).
-  const [present, setPresent, cards] = useMachinesView();
+  const own = useMachinesView();
+  const [present, setPresent] = choice ?? own;
+  const cards = present === 'cards' && hostEnv().browserPage === true;
   const canUpdate = useCan('projects.update');
   const canDelete = useCan('projects.delete');
   const uid = useCore().account;
   // Exactly "not a shared-access (key) session": a key session reads no people (projectPerms.logic.ts).
   const account = useCan('account');
   const canAdd = useCallback((p: Project) => account && !p.readOnly && !p.outside && !sharedWithMe(p, uid), [account, uid]);
-  const [open, setOpen] = useState<Open>(null);
-  const show = useCallback((p: Project, tab: PermsTab = 'overview') => setOpen({ kind: 'perms', p, tab }), []);
+  // Write the selected row and window together so Back never lands on a different project's form.
+  const go = useGo();
+  const location = useLiveLocation();
+  const [win, setWin] = useSearchParam('win');
+  const setOpen = useCallback((next: NonNullable<Open>) => {
+    const { pathname, searchStr } = location();
+    const search = new URLSearchParams(searchStr);
+    search.set('psel', handleOf(next.p));
+    search.set('win', 'project-' + (next.kind === 'perms' ? next.tab : next.kind));
+    go(pathname + '?' + search.toString(), { keepScroll: true });
+  }, [go, location]);
+  const show = useCallback((p: Project, tab: PermsTab = 'overview') => setOpen({ kind: 'perms', p, tab }), [setOpen]);
   // Computers per project, from the list this page holds (it is a count to show and a link, never the delete check).
   const byProject = useMemo(() => {
     const m = new Map<string, Computer[]>();
@@ -155,14 +189,28 @@ export function ProjectsView({
     isLoading: loading,
     error,
     search: ['name'],
+    means: projectMeans,
     sort: 'name',
     // Each row reads its people and its rules (two reads a project): a page of rows, not every project at once.
     pageSize: 50,
     param: 'p',
   });
+  // A short handle may collide: then no window opens.
+  const matches = view.activeId ? projects?.filter((p) => handleOf(p) === view.activeId) : undefined;
+  const target = matches?.length === 1 ? matches[0] : undefined;
+  // The picture draws every project, the table a page of them.
+  const pictures = !!picture && !zero && !!projects?.length;
+  const [seen, setSeen] = useState<ReadonlySet<string>>(() => new Set());
+  const onSeen = useCallback((id: string) => setSeen((was) => (was.has(id) ? was : new Set([...was, id]))), []);
+  const shown = useMemo(
+    () => (!pictures ? view.rows : present === 'list' ? projects : projects?.filter((p) => seen.has(p.id) || p.id === target?.id)),
+    [pictures, view.rows, present, projects, seen, target?.id],
+  );
   // The caller's place on each project shown now (Rename and Delete only where it allows them): a shared project's
   // membership is read for the rows on screen, never for the first shared projects of the whole list.
-  const levels = useMyLevels(view.rows, uid, account);
+  const levels = useMyLevels(shown, uid, account);
+  // Not in sight yet: not known yet, so the least, as while it is read.
+  const levelOf = (p: Project) => levels.get(p.id) ?? (pictures && account && sharedWithMe(p, uid) ? 'read' : 'unknown');
 
   const deleteWhy = (p: Project): string | undefined => {
     if (p.is_default) return t('proj.deleteDefault');
@@ -173,11 +221,66 @@ export function ProjectsView({
     return byProject.get(p.id)?.length ? t('proj.deleteHasSome') : undefined;
   };
 
+  // A link to a change has the same gates as the row menu.
+  const allowed: Open = (() => {
+    if (!target || newOpen || zero || !win?.startsWith('project-')) return null;
+    const kind = win.slice('project-'.length);
+    if (kind === 'overview' || kind === 'rules' || kind === 'people' || kind === 'computers') {
+      return { kind: 'perms', p: target, tab: kind } as const;
+    }
+    if (kind === 'add' && canAdd(target)) return { kind, p: target } as const;
+    if (target.readOnly || !(pictures || view.rows.some((p) => p.id === target.id))) return null;
+    const may = projectActions(levelOf(target));
+    if (kind === 'rename' && canUpdate && may.rename) return { kind, p: target } as const;
+    if (kind === 'delete' && canDelete && may.delete && !deleteWhy(target)) return { kind, p: target } as const;
+    return null;
+  })();
+  // The gates are for opening. A window that is open stays until it is closed: while the level is read again, and when the
+  // project leaves the list (a delete whose answer was lost). What is typed in it, and what it has to say, must not vanish.
+  const at = win ? `${view.activeId ?? ''} ${win}` : null;
+  const [kept, setKept] = useState<{ at: string; open: NonNullable<Open> } | null>(null);
+  if (allowed && at !== null && kept?.at !== at) setKept({ at, open: allowed });
+  else if (at === null && kept) setKept(null);
+  const open: Open = allowed ?? (kept && kept.at === at && !newOpen && !zero ? { ...kept.open, p: target ?? kept.open.p } : null);
+  const close = () => {
+    const search = new URLSearchParams(location().searchStr);
+    if (search.get('win') === win && search.get('psel') === view.activeId) setWin(undefined, { replace: true, keepScroll: true, gone: true });
+  };
+
+  const copyEntry = useCopyEntry();
+  const actionsOf = (p: Project) => {
+    const may = projectActions(levelOf(p));
+    const why = deleteWhy(p);
+    return [
+      // Permissions only reads, so a read-only row offers it too.
+      { id: 'perms', label: t('pp.open'), icon: 'lock' as const, opens: true, onAction: () => show(p) },
+      ...(!cards && canAdd(p) ? [{ id: 'add', label: t('proj.add'), icon: 'plus' as const, opens: true, onAction: () => setOpen({ kind: 'add', p }) }] : []),
+      ...(p.readOnly ? [] : [
+        ...(canUpdate && may.rename ? [{ id: 'rename', label: t('proj.rename'), icon: 'pen' as const, opens: true, onAction: () => setOpen({ kind: 'rename', p }) }] : []),
+      ]),
+      ...copyEntry([{ kind: 'projectId', value: p.id, field: 'id' }, { kind: 'projectName', value: p.name, field: 'name' }]),
+      ...(p.readOnly ? [] : [
+        ...(canDelete && may.delete
+          ? [{ id: 'delete', label: t('proj.delete'), icon: 'trash' as const, tone: 'danger' as const, opens: true, isDisabled: why !== undefined, disabledReason: why, onAction: () => setOpen({ kind: 'delete', p }) }]
+          : []),
+      ]),
+    ];
+  };
+  const pictured = picture && !zero && projects?.length ? picture({
+    projects,
+    shared: (p) => sharedWithMe(p, uid),
+    open: show,
+    add: (p) => (canAdd(p) ? () => setOpen({ kind: 'add', p }) : undefined),
+    menu: actionsOf,
+    people: (p) => <InSight id={p.id} onSeen={onSeen}><PeopleFact project={p} account={account} /></InSight>,
+    rules: (p) => <InSight id={p.id} onSeen={onSeen}><RulesFact project={p} account={account} /></InSight>,
+    // What a project is for is said to who has only the first one.
+  }, projects.length === 1 ? <ProjectGuide /> : null) : null;
+
   return (
     <>
       <div className={styles.workspace}>
-        {!zero && <ProjectGuide />}
-        {zero ?? <DataTable
+        {zero ?? pictured ?? <DataTable
           label={t('proj.title')}
           countLabel={(n) => t('count.projects', { count: n })}
           view={view}
@@ -201,47 +304,34 @@ export function ProjectsView({
             />
           )}
           presentChoice={{ value: present, onChange: setPresent }}
+          {...(end ? { toolbarEnd: end } : {})}
           fill={false}
-          empty={<EmptyState icon="computer" picture={<Drawing art={artComputers} />} title={t('proj.empty')} body={t('proj.emptyBody')} />}
+          empty={<EmptyState icon="computer" picture={<Drawing art={artComputers} />} title={t('proj.empty')} body={t('proj.emptyBody')} {...(onNew ? { action: <Button variant="secondary" icon="plus" onPress={onNew}>{t('proj.new')}</Button> } : {})} />}
           noViewMenu
-          actions={(p) => {
-            const may = projectActions(levels.get(p.id) ?? 'unknown');
-            const why = deleteWhy(p);
-            return [
-              // Permissions only reads, so a read-only row offers it too.
-              { id: 'perms', label: t('pp.open'), icon: 'lock' as const, opens: true, onAction: () => show(p) },
-              ...(!cards && canAdd(p) ? [{ id: 'add', label: t('proj.add'), icon: 'plus' as const, opens: true, onAction: () => setOpen({ kind: 'add', p }) }] : []),
-              ...(p.readOnly ? [] : [
-                ...(canUpdate && may.rename ? [{ id: 'rename', label: t('proj.rename'), icon: 'pen' as const, opens: true, onAction: () => setOpen({ kind: 'rename', p }) }] : []),
-                ...(canDelete && may.delete
-                  ? [{ id: 'delete', label: t('proj.delete'), icon: 'trash' as const, tone: 'danger' as const, opens: true, isDisabled: why !== undefined, disabledReason: why, onAction: () => setOpen({ kind: 'delete', p }) }]
-                  : []),
-              ]),
-            ];
-          }}
+          actions={actionsOf}
         />}
+        {!zero && !pictured && <ProjectGuide />}
         {!zero && !loading && !error && projects?.length === 0 && <FreePlanAvailability compact />}
       </div>
       {open?.kind === 'add' && (
-        <AddComputer project={open.p} computers={computers} counted={everyone} realms={realms} onClose={() => setOpen(null)} />
+        <AddComputer project={open.p} computers={computers} counted={everyone} realms={realms} onClose={close} />
       )}
       <ProjectDrawer
         isOpen={newOpen || open?.kind === 'rename'}
         project={open?.kind === 'rename' ? open.p : null}
         projects={projects}
-        onClose={() => {
-          setOpen(null);
-          onNewClose();
-        }}
+        onClose={newOpen ? onNewClose : close}
         onDone={onRetry}
       />
-      <DeleteProject project={open?.kind === 'delete' ? open.p : null} onClose={() => setOpen(null)} onDone={onRetry} />
+      <DeleteProject project={open?.kind === 'delete' ? open.p : null} onClose={close} onDone={onRetry} />
       <ProjectPerms
+        key={open?.kind === 'perms' ? open.p.id : undefined}
+        onTabChange={(tab) => setWin('project-' + tab, { replace: true, keepScroll: true })}
         project={open?.kind === 'perms' ? open.p : null}
         tab={open?.kind === 'perms' ? open.tab : 'overview'}
         computers={open?.kind === 'perms' ? byProject.get(open.p.id) ?? [] : []}
         onDeleteExpired={onDeleteExpired}
-        onClose={() => setOpen(null)}
+        onClose={close}
       />
     </>
   );

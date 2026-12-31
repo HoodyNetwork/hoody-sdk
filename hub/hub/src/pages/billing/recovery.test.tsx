@@ -31,7 +31,10 @@ import { buildRouter } from '../../app/router';
 import { resetUnknownCheckouts } from './data';
 import { useBalance as useMarketBalance, useReservations } from './servers/data';
 import page from './page';
+// eslint-disable-next-line hub/page-boundaries -- Plans is drawn by this folder: its test mounts that page
+import plansPage from '../plans/page';
 import strings from './strings.en.json';
+import lost from '@kit/states/lostAnswer.strings.en.json';
 
 const leave = vi.hoisted(() => vi.fn());
 vi.mock('./data', async (orig) => {
@@ -47,6 +50,10 @@ vi.mock('./data', async (orig) => {
     leaveTo: (u: string) => leave(u),
   };
 });
+
+// The order window's pay buttons, by their first words (order/order.testing.ts has the same; that folder joins this one
+// only in the whole Hub).
+const PAY = { buy: 'Get Plus for $9.00', rent: /^Get this machine/, upgrade: /^Upgrade( for|$)/ } as const;
 
 const T = 90_000;
 const WAIT = { timeout: 30_000 };
@@ -87,7 +94,9 @@ interface World {
 }
 let W: World;
 const world = (): World => ({
-  plans: [PLUS, PRO], subs: [subRow()], byId: { [SUBID]: subRow() }, offers: [offerRaw()], stock: [stockRaw()], reservations: [], rentals: [],
+  plans: [PLUS, PRO], subs: [subRow()], byId: { [SUBID]: subRow() }, offers: [offerRaw()], reservations: [], rentals: [],
+  // Its drive is named: a row that names none has a box of its own to tick before it can be bought (order/drives.test.tsx).
+  stock: [stockRaw({ specs: { cpu: { model: 'Xeon E5', cores: 8 }, ram: { capacity_gb: 32 }, disks: { total_gb: 500, config: [{ count: 1, capacity_gb: 500, type: 'SSD' }] }, network: {}, additional: { ipv4_count: 1 } } })],
   avail: { card: { enabled: true, min_usd: 5, max_usd: 5000 }, crypto: { enabled: true, min_usd: 5, max_usd: 5000 } },
   balances: { general_balance: '100.00', referral_credit: '0.00', referral_credit_owed: '0.00' }, fail: {},
 });
@@ -185,7 +194,7 @@ async function keepTopUp(method: 'card' | 'crypto'): Promise<Sent> {
 /** The billing page in the app's router, on the booted core. */
 async function open(at: string): Promise<ReturnType<typeof buildRouter>> {
   const history = createMemoryHistory({ initialEntries: [at] });
-  const router = buildRouter([page], { queryClient, shell: false, history });
+  const router = buildRouter([page, plansPage], { queryClient, shell: false, history });
   await act(async () => {
     render(createElement(QueryClientProvider, { client: queryClient }, createElement(RouterProvider, { router })));
     await router.load();
@@ -226,14 +235,6 @@ const READ: Record<Kind, string> = {
   upgrade: `/subserver-subscriptions/${SUBID}`,
   reserve: '/reservations',
   rent: '/rentals',
-};
-/** The drawer's "may have gone through" words for the kind. */
-const UNKNOWN_WORDS: Record<Kind, string> = {
-  buy: strings['co.unknownBody'],
-  pay: strings['co.unknownBody'],
-  upgrade: strings['co.unknownBody'],
-  reserve: strings['mkt.indeterminateReserve'],
-  rent: strings['mkt.indeterminateRent'],
 };
 /** The world in which the plan, subscription or listing is gone (the held view draws). */
 function gone(kind: Kind): void {
@@ -287,7 +288,8 @@ async function stillUnknown(kind: Kind, ids: unknown[]): Promise<void> {
     expect(d.querySelector('[data-outcome-result]')?.textContent).toContain(strings['co.stillUnknown']);
   }, WAIT);
   await act(flush);
-  expect(within(d).getByText(UNKNOWN_WORDS[kind])).toBeInTheDocument();
+  // The bar's own title: what the check found has taken the place of what was sent.
+  expect(within(d).getByText(lost.title)).toBeInTheDocument();
   expect(heldIds(kind)).toEqual(ids);
   expect(unknownBand()?.textContent).toContain(strings['band.unknownBody']);
 }
@@ -470,7 +472,7 @@ describe.each([
   }, T);
 
   it('the Add funds drawer\'s Check again (useFunds): no write, the record stays', async () => {
-    const lost = await keepTopUp('card');
+    const kept = await keepTopUp('card');
     shape();
     await open('/billing?sheet=funds');
     const d = await dialog();
@@ -487,8 +489,8 @@ describe.each([
     }, WAIT);
     await act(flush);
     expect(writesIn(calls)).toEqual([]);
-    expect(heldIds('topup')).toEqual([lost.key]);
-    expect(d.textContent).toContain(strings['top.unknownTitle']);
+    expect(heldIds('topup')).toEqual([kept.key]);
+    expect(d.textContent).toContain(lost.title);
     expect(leave).not.toHaveBeenCalled();
   }, T);
 });
@@ -572,6 +574,52 @@ describe.each(['buy', 'pay', 'upgrade', 'reserve'] as const)('%s resend: one wri
   }, T);
 });
 
+// The address names an open question (?win=...). The page left with it and come back to shows the lost answer, never the
+// question by itself, and nothing is sent; a new press asks anew.
+describe.each(['pay', 'reserve'] as const)('%s: the page left with "Send the same request again?" open', (kind) => {
+  it('Back finds the page without the question, nothing sent; a new press shows it again', async () => {
+    const kept = await keep(kind);
+    const router = await open(`/billing?${AT[kind]}`);
+    const resend = async () => {
+      const b = await within(await dialog()).findByRole('button', { name: strings['co.resend'] }, WAIT);
+      await waitFor(() => expect(isOff(b)).toBe(false), WAIT);
+      await userEvent.click(b);
+      await screen.findByRole('alertdialog', { name: strings['co.resendTitle'] }, WAIT);
+    };
+    await resend();
+    expect(router.state.location.searchStr).toContain('win=');
+    await act(async () => { await router.navigate({ to: '/nowhere', ignoreBlocker: true } as never); });
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull(), WAIT);
+    await act(async () => { router.history.back(); });
+    await waitFor(() => expect(phase()).toBe('unknown'), WAIT);
+    await act(flush);
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(router.state.location.searchStr).not.toContain('win=');
+    expect(writesIn(calls)).toEqual([]);
+    expect(stored(kind)).toHaveLength(1);
+    expect(kept.key).toBeTruthy();
+    await resend();
+    expect(writesIn(calls)).toEqual([]);
+  }, T);
+
+  it('the question cancelled, then Back: it does not come up again, nothing sent', async () => {
+    await keep(kind);
+    const router = await open(`/billing?${AT[kind]}`);
+    const b = await within(await dialog()).findByRole('button', { name: strings['co.resend'] }, WAIT);
+    await waitFor(() => expect(isOff(b)).toBe(false), WAIT);
+    await userEvent.click(b);
+    const ask = await screen.findByRole('alertdialog', { name: strings['co.resendTitle'] }, WAIT);
+    await userEvent.click(within(ask).getByRole('button', { name: strings['action.cancel'] }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull(), WAIT);
+    await act(async () => { router.history.back(); });
+    await act(flush);
+    expect(router.state.location.searchStr).not.toContain('win=');
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(writesIn(calls)).toEqual([]);
+    expect(stored(kind)).toHaveLength(1);
+  }, T);
+});
+
 // The whole purchase as a person makes it: Buy pressed by Enter in the open checkout, Enter twice more at once, and again
 // after the answer, after no answer, and after Check again. Every request leaves through the spy, so what is counted is
 // what the server would get: exactly one purchase, until the person asks for the same request again, which carries the
@@ -599,8 +647,8 @@ describe('buy, sent from the page with Enter', () => {
   async function buy(): Promise<HTMLElement> {
     await open(`/billing?${AT.buy}`);
     const d = await dialog();
-    await userEvent.click(await within(d).findByRole('checkbox', { name: /^I understand/ }, WAIT));
-    const go = await within(d).findByRole('button', { name: 'Buy Plus for $9.00' }, WAIT);
+    expect(await within(d).findByRole('checkbox', { name: /^I understand/ }, WAIT)).toBeChecked();
+    const go = await within(d).findByRole('button', { name: PAY.buy }, WAIT);
     await waitFor(() => expect(isOff(go)).toBe(false), WAIT);
     expect(writesIn(calls)).toEqual([]);
     go.focus();
@@ -663,6 +711,33 @@ describe('buy, sent from the page with Enter', () => {
     await waitFor(() => expect(stored('buy')).toEqual([]), WAIT);
     await act(flush);
     expect(writesIn(calls)).toEqual([{ method: 'POST', route: RESEND_ROUTE.buy, key: lost.key, body: lost.body }]);
+  }, T);
+
+  // However the window came to close, the person still learns that the payment may have gone through.
+  it('the answer was lost and the window is closed: the page says so with Check again, which opens the same purchase; one request', async () => {
+    await open(`/billing?${AT.buy}`);
+    const d = await dialog();
+    expect(await within(d).findByRole('checkbox', { name: /^I understand/ }, WAIT)).toBeChecked();
+    const go = await within(d).findByRole('button', { name: PAY.buy }, WAIT);
+    await waitFor(() => expect(isOff(go)).toBe(false), WAIT);
+    go.focus();
+    await enter(1);
+    await waitFor(() => expect(phase()).toBe('unknown'), WAIT);
+    const lost = theOne();
+    // The window's own cross comes first: the button the focus fell on.
+    (within(d).getAllByRole('button', { name: strings['action.close'] })[0] as HTMLElement).focus();
+    await enter(1);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), WAIT);
+    await act(flush);
+    expect(unknownBand()?.textContent).toContain(strings['band.unknownBody']);
+    expect(heldIds('buy')).toEqual([lost.key]);
+    expect(theOne()).toEqual(lost);
+    await userEvent.click(checkIn(unknownBand() as HTMLElement));
+    await dialog();
+    await waitFor(() => expect(phase()).toBe('unknown'), WAIT);
+    await act(flush);
+    expect(heldIds('buy')).toEqual([lost.key]);
+    expect(theOne()).toEqual(lost);
   }, T);
 });
 
@@ -728,7 +803,7 @@ describe('reserve completed on its first send: the page follows it', () => {
     const tick = await within(d).findAllByRole('checkbox', { name: /^I understand/ }, WAIT).catch(() => [] as HTMLElement[]);
     for (const c of tick) await userEvent.click(c);
     const confirm = await waitFor(() => {
-      const b = within(d).getByRole('button', { name: strings['mkt.confirmCta'] });
+      const b = within(d).getByRole('button', { name: PAY.rent });
       expect(isOff(b)).toBe(false);
       return b;
     }, WAIT);
@@ -751,9 +826,9 @@ describe('upgrade refused in the live checkout', () => {
   async function refuseWith(code: string): Promise<{ d: HTMLElement }> {
     await open(UP);
     const d = await dialog();
-    await userEvent.click(await within(d).findByRole('checkbox', { name: /^I understand/ }, WAIT));
+    expect(await within(d).findByRole('checkbox', { name: /^I understand/ }, WAIT)).toBeChecked();
     const confirm = await waitFor(() => {
-      const b = within(d).getByRole('button', { name: strings['up.confirm'] });
+      const b = within(d).getByRole('button', { name: PAY.upgrade });
       expect(isOff(b)).toBe(false);
       return b;
     }, WAIT);
@@ -806,7 +881,7 @@ describe.each(['buy', 'pay', 'upgrade'] as const)('%s resend answered 409: still
     expect(writesIn(calls)).toEqual([{ method: 'POST', route: RESEND_ROUTE[kind], key: lost.key, body: lost.body }]);
     expect(stored(kind).map((e) => (e as { key?: unknown }).key)).toEqual([lost.key]);
     // Still the held, unconfirmed view (its after-a-try wording), never a settled one.
-    expect(within(d).getByText(strings['held.unknownTitle'])).toBeInTheDocument();
+    expect(d.querySelector('[data-lost-answer]')).not.toBeNull();
     expect(within(d).getByText(strings['mkt.goneStillBody'])).toBeInTheDocument();
   }, T);
 });
@@ -1022,9 +1097,9 @@ describe.each(['reserve', 'rent'] as const)('%s answered 500 PRICING_INVALID', (
   it('failed, not pending: the banner says failed, Try again is offered, nothing more is sent', async () => {
     await open(`/billing?${AT[kind]}`);
     const d = await dialog();
-    await userEvent.click(await within(d).findByRole('checkbox', { name: /^I understand/ }, WAIT));
+    expect(await within(d).findByRole('checkbox', { name: /^I understand/ }, WAIT)).toBeChecked();
     answerOneWrite = () => ({ status: 500, body: { error: 'PRICING_INVALID' } });
-    await userEvent.click(await within(d).findByRole('button', { name: strings['mkt.confirmCta'] }, WAIT));
+    await userEvent.click(await within(d).findByRole('button', { name: PAY.rent }, WAIT));
     await waitFor(() => expect(phase()).toBe('failed'), WAIT);
     await act(flush);
     expect(writesIn(calls)).toHaveLength(1);
@@ -1071,7 +1146,7 @@ describe('a kept reserve: Start a new purchase', () => {
     const d2 = await dialog();
     await userEvent.click(within(d2).getByRole('checkbox', { name: /^I understand/ }));
     answerOneWrite = () => ({ status: 201, body: reserve201(false) });
-    await userEvent.click(await within(d2).findByRole('button', { name: strings['mkt.confirmCta'] }));
+    await userEvent.click(await within(d2).findByRole('button', { name: PAY.rent }));
     await waitFor(() => expect(writesIn(calls)).toHaveLength(1), WAIT);
     await act(flush);
     const [sent] = writesIn(calls);

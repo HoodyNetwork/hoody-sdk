@@ -135,7 +135,7 @@ describe('the Home widget while its list does not load', () => {
 
 describe('the Inbox count', () => {
   it('a read row kept in the box and left out by the search is not subtracted from the match', async () => {
-    await renderPage(page, { path: `/notifications?box=unread&sel=${ID0}` });
+    await renderPage(page, { state: 'many', path: `/notifications?box=unread&sel=${ID0}` });
     await waitFor(() => expect(doneAckSends()).toEqual([ID0]), T);
     await userEvent.type(await screen.findByRole('searchbox', undefined, T), 'Payment received for borealis');
     const table = await screen.findByRole('table', {}, T);
@@ -158,9 +158,9 @@ describe('a switch of account during a bulk Mark read', () => {
   it('the old answer opens and records nothing under the new account, and the run stops', async () => {
     const { router } = await renderPage(page, { state: 'ack-slow-pending' });
     const table = await screen.findByRole('table', {}, T);
-    await within(table).findAllByRole('row', { name: /Computer atlas stopped/ }, T);
+    await within(table).findAllByRole('row', { name: /Payment received/ }, T);
     await pickRows((await firstRowIds()).slice(0, 2));
-    const bulk = screen.queryAllByRole('button', { name: strings.read }).filter((b) => !b.closest('table') && !b.closest('[role="region"]'));
+    const bulk = screen.queryAllByRole('button', { name: strings.read }).filter((b) => !b.closest('table') && !b.closest('li') && !b.closest('[role="region"]'));
     expect(bulk).toHaveLength(1);
     await userEvent.click(bulk[0]!);
     await waitFor(() => expect(lostAckSends()).toBe(1), T);
@@ -183,9 +183,9 @@ describe('Inbox actions belong to the account shown when they started (A, B, the
     await renderPage(page, { state: 'ack-slow', rules: slowMarks });
     w.slow = true;
     const table = await screen.findByRole('table', {}, T);
-    await within(table).findAllByRole('row', { name: /Computer atlas stopped/ }, T);
+    await within(table).findAllByRole('row', { name: /Payment received/ }, T);
     await pickRows((await firstRowIds()).slice(0, 2));
-    const bulkButton = () => screen.queryAllByRole('button', { name: strings.read }).filter((b) => !b.closest('table') && !b.closest('[role="region"]'))[0];
+    const bulkButton = () => screen.queryAllByRole('button', { name: strings.read }).filter((b) => !b.closest('table') && !b.closest('li') && !b.closest('[role="region"]'))[0];
     await userEvent.click(bulkButton()!);
     await waitFor(() => expect(w.marks).toBe(1), T);
     away();
@@ -204,9 +204,9 @@ describe('Inbox actions belong to the account shown when they started (A, B, the
     await renderPage(page, { state: 'ack-slow', rules: slowMarks });
     w.slow = true;
     const table = await screen.findByRole('table', {}, T);
-    await within(table).findAllByRole('row', { name: /Computer atlas stopped/ }, T);
+    await within(table).findAllByRole('row', { name: /Payment received/ }, T);
     await pickRows((await firstRowIds()).slice(0, 2));
-    const bulkButton = () => screen.queryAllByRole('button', { name: strings.read }).filter((b) => !b.closest('table') && !b.closest('[role="region"]'))[0];
+    const bulkButton = () => screen.queryAllByRole('button', { name: strings.read }).filter((b) => !b.closest('table') && !b.closest('li') && !b.closest('[role="region"]'))[0];
     await userEvent.click(bulkButton()!);
     await waitFor(() => expect(w.marks).toBe(1), T);
     const me = identity()!;

@@ -2,6 +2,7 @@
 // the Hub: the shell still draws the page (#hub-main), with no root error, and such rows count as no computer. The
 // shell reads that list for every page (its computer picker and the Bots badge, core/bots), so one bad row that threw
 // would throw from the root route ("Something went wrong!").
+import '@app/fixtures';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';

@@ -198,7 +198,7 @@ it('a press on a real button sends nothing of an example', async () => {
   const run: TileDoc = { id: 'tile-6', title: 'Do it now', actions: { buttons: [{ do: 'script.run', on: 'own-3' }] } };
   await open(board([count('tile-1', 'Orders', 'today'), run], { connections: { 'own-3': behind['own-3']! } }));
   expect(await marked('Orders')).toBe(true);
-  await userEvent.click(await screen.findByRole('button', { name: /restock/ }));
+  await userEvent.click(await screen.findByRole('button', { name: /backup/ }));
   expect(await screen.findByText('Done')).toBeInTheDocument();
   expect(calls.run).toHaveLength(1);
   expect(JSON.stringify([calls.run[0]!.path, calls.run[0]!.query, calls.run[0]!.body])).not.toMatch(/17|today|example/i);

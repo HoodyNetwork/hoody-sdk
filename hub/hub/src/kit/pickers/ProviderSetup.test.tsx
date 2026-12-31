@@ -112,6 +112,62 @@ describe('ProviderSetup: API key', () => {
 });
 
 describe('ProviderSetup: OpenAI with ChatGPT sign-in', () => {
+  const device = 'https://auth.openai.com/codex/device';
+  function waiting(uri: string) {
+    const api = fakeApi({
+      auth: () => Promise.resolve(ok({ auth: { oauth_stored: false } })),
+      oauthStart: () => Promise.resolve(ok({ job_id: 'j1', user_code: 'ABCD-1234', verification_uri: uri })),
+      oauthPoll: () => Promise.resolve(ok({ state: 'pending', user_code: 'ABCD-1234', verification_uri: uri })),
+    });
+    const pending = { ...env, sleep: (ms: number) => ms === 0 ? Promise.resolve() : new Promise<void>(() => undefined) };
+    render(<ProviderSetup api={api} env={pending} providerId="openai" providerLabel="OpenAI" device at={null} onConnected={vi.fn()} />);
+  }
+
+  it.each([
+    [device, 'auth.openai.com/codex/device'],
+    [`${device}?lang=en#top`, 'auth.openai.com'],
+  ])('opens and copies %s whole and shows %s below', async (uri, shown) => {
+    waiting(uri);
+    const link = await screen.findByRole('link', { name: strings['gpt.open'] });
+    expect(link.tagName).toBe('A');
+    expect(link).toHaveAttribute('href', uri);
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(link).toHaveAttribute('data-variant', 'primary');
+    const address = screen.getByText(shown);
+    expect(address).toHaveAttribute('dir', 'ltr');
+    expect(address).toHaveAttribute('translate', 'no');
+    expect(document.body.textContent).not.toContain('lang=en');
+    const copy = screen.getByRole('button', { name: 'Copy link' });
+    expect(copy).toHaveTextContent('Copy link');
+    expect(copy).toHaveAttribute('data-variant', 'ghost');
+    await userEvent.setup().click(copy);
+    expect(await navigator.clipboard.readText()).toBe(uri);
+  });
+
+  it('keeps a device address carrying the code out of the page and every link action', async () => {
+    waiting(`${device}?user_code=ABCD-1234`);
+    expect(await screen.findByText(strings['gpt.noLink'])).toBeVisible();
+    expect(screen.queryByRole('button', { name: strings['gpt.open'] })).toBeNull();
+    expect(screen.queryByRole('link', { name: strings['gpt.open'] })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Copy link' })).toBeNull();
+    expect(document.body.innerHTML).not.toContain('auth.openai.com');
+    expect(screen.getByRole('button', { name: strings['gpt.cancel'] })).toBeEnabled();
+  });
+
+  it('an id keeps the address out of the DOM while the button and whole copy stay available', async () => {
+    const uri = `${device}?id=0123456789abcdef01234567`;
+    waiting(uri);
+    const button = await screen.findByRole('button', { name: strings['gpt.open'] });
+    expect(button).toHaveAttribute('data-secret-link');
+    expect(button).not.toHaveAttribute('href');
+    expect(screen.queryByRole('link', { name: strings['gpt.open'] })).toBeNull();
+    expect(document.body.innerHTML).not.toContain('auth.openai.com');
+    expect(document.body.innerHTML).not.toContain('0123456789abcdef01234567');
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Copy link' }));
+    expect(await navigator.clipboard.readText()).toBe(uri);
+  });
+
   it('offers ChatGPT first, shows the code, and connects when the login is new', async () => {
     let signed = false;
     const onConnected = vi.fn();

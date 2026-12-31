@@ -21,6 +21,7 @@
   "cache.pct": "프롬프트 토큰의 {{pct}}%",
   "cost.atLeast": "최소 {{cost}}",
   "model.title": "모델별 사용량",
+  "model.table": "모델 요청, 토큰 및 비용",
   "model.col.model": "모델",
   "model.col.requests": "요청",
   "model.col.tokens": "입력/출력 토큰",
@@ -59,6 +60,5 @@
   "req.err.bad_tool_args": "잘못된 도구 인수",
   "req.err.unknown": "알 수 없는 오류",
   "speech_other": "음성: 호출 {{count}}회, {{cost}}",
-  "side_other": "별도 질문: 호출 {{count}}회, {{cost}}",
-  "model.table": "모델 요청, 토큰 및 비용"
+  "side_other": "별도 질문: 호출 {{count}}회, {{cost}}"
 }

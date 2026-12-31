@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 const PAGES = __dirname;
 const read = (f: string): Record<string, string> => JSON.parse(readFileSync(join(PAGES, f), 'utf8')) as Record<string, string>;
 
-const REALM = 'A realm is a separate space with its own computers, keys and settings. Pick it from the realm menu at the top.';
+const REALM = 'A realm is a separate view of your account, with its own Bots and secrets. Pick it from the realm menu at the top.';
 const JARGON = /\bheld\b|settled|proved|read newer|\bmoved\b/i;
 
 const PLAIN: Record<string, string[]> = {
@@ -80,8 +80,8 @@ describe('no text sends a person to "the Agent app" where the Hub has a way', ()
 });
 
 describe('realm is explained where a panel first says it', () => {
-  it('the computer realms panel and the AI default model both carry the gloss', () => {
-    expect(read('computers/strings.en.json')['realmsd.lede']).toContain(REALM);
+  // The computer's realms window says it behind its "?" (RealmHelp), as every place that chooses realms.
+  it('the AI default model carries the gloss', () => {
     expect(read('ai/strings.en.json')['def.chooseRealmBody']).toContain(REALM);
   });
 });
@@ -89,8 +89,8 @@ describe('realm is explained where a panel first says it', () => {
 // On a phone with a computer picked, the top bar shows the realm only as its square (by
 // design), so text that sends someone to a realm names the realm menu at the top, and where it stops
 // them (a body, band or lede) also the square. Short notes and statements name the menu only, and so does a
-// region the square would take over the 150-character anatomy budget (def.chooseRealmBody and realmsd.lede, which
-// share the realm gloss, and the connections All realms body). ask/ and the kit gallery
+// region the square would take over the 150-character anatomy budget (def.chooseRealmBody, which
+// carries the realm gloss, and the connections All realms body). ask/ and the kit gallery
 // are read by path, as the pages are.
 const MENU = 'realm menu at the top';
 const SQUARE = '(on a phone, tap the realm square)';
@@ -98,7 +98,6 @@ const TOP: [string, string, 'square' | 'menu'][] = [
   ['ai/strings.en.json', 'rules.checked.allRealms.body', 'square'],
   ['ai/strings.en.json', 'rules.checked.allRealms.bodyPick', 'square'],
   ['ai/strings.en.json', 'def.chooseRealmBody', 'menu'],
-  ['computers/strings.en.json', 'realmsd.lede', 'menu'],
   ['ai/parts/Pane.strings.en.json', 'gear.stopAllPickRealm', 'menu'],
   ['ai/knowledge/skills/strings.en.json', 'allRealms.body', 'square'],
   ['ai/knowledge/instructions/strings.en.json', 'allRealms.body', 'square'],
@@ -108,7 +107,6 @@ const TOP: [string, string, 'square' | 'menu'][] = [
   ['ai/settings/rules/strings.en.json', 'where.allRealms.body', 'square'],
   ['ai/agents/Tools.strings.en.json', 'noRealm', 'square'],
   ['ai/models/claude/Transfer.strings.en.json', 'noRealm', 'square'],
-  ['ai/new/NewChat.strings.en.json', 'band.pickRealm', 'square'],
   ['keys/strings.en.json', 'share.allEmpty.body', 'square'],
   ['guide/strings.en.json', 'recipe.3.body', 'square'],
   ['guide/strings.en.json', 'realms.pick', 'square'],
@@ -204,7 +202,7 @@ describe('referrals words write no prices, percentages or quota numbers', () => 
   });
   it('the custom-code limits are the docs\' numbers, the count left the API\'s', () => {
     const w = read('referrals/strings.en.json');
-    expect(w['codes.counter_other']).toBe('{{active}} · {{count}} more can be made now');
+    expect(w['codes.counter_other']).toBe('{{active}}, {{count}} more can be made now');
     expect(w['codes.active_other']).toBe('{{count}} of 3 active');
     expect(w['release.counts']).toMatch(/your limit of 10 over the life of your account\.$/);
   });

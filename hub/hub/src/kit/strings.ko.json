@@ -1,5 +1,6 @@
 {
   "action.cancel": "취소",
+  "mark.unread": "읽지 않음",
   "action.close": "닫기",
   "action.back": "뒤로",
   "action.next": "다음",
@@ -57,7 +58,7 @@
   "breadcrumbs": "현재 위치 경로",
   "page.notFound.title": "페이지를 찾을 수 없어요",
   "page.notFound.body": "이 주소에 해당하는 Hub 페이지가 없어요.",
-  "page.notFound.home": "홈으로 이동",
+  "page.notFound.home": "AI와 Bot으로 이동",
   "page.loadError": "페이지를 불러오지 못했어요. 잠시 후 다시 시도하세요.",
   "page.framed.title": "별도 탭에서 페이지 열기",
   "page.framed.body": "Hub에서는 이 페이지를 다른 페이지 안에 표시하지 않아요.",
@@ -119,6 +120,10 @@
   "select.search": "검색…",
   "select.more_other": "일치하는 항목이 {{count}}개 더 있어요. 검색어를 입력해 목록을 추리세요.",
   "faq.title": "질문",
+  "faq.search": "답변 검색",
+  "faq.none": "이 단어가 포함된 답변이 없습니다.",
+  "faq.noneAsk": "이 단어가 포함된 답변이 없습니다. 에이전트가 답해 드릴 수 있습니다.",
+  "faq.ask": "에이전트에게 질문하기",
   "faq.peek": "답변",
   "upgrade.near": "{{label}}: 잔여량 부족",
   "upgrade.full": "{{label}}: 한도 도달",
@@ -129,6 +134,5 @@
   "held.elsewhere": "다른 탭이나 페이지에서 보냈으므로 보낸 곳에서만 추적을 중단할 수 있어요.",
   "held.inFlight": "아직 응답을 기다리고 있어요.",
   "rule.met": "완료",
-  "rule.unmet": "아직 아님",
-  "mark.unread": "읽지 않음"
+  "rule.unmet": "아직 아님"
 }

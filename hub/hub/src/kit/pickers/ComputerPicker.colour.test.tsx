@@ -38,8 +38,8 @@ describe('ComputerPicker: the computer colour mark', () => {
     expect(mark!.style.getPropertyValue('--computer')).toBe('#3B82F6');
     expect(mark).toHaveAttribute('aria-hidden', 'true');
     const kids = [...mark!.closest('[class*="lead"]')!.children];
-    expect(kids[0]).toContainElement(mark);
-    expect(kids[0]).toHaveAttribute('data-letter', 'A');
+    expect(kids[0]).toBe(mark);
+    expect(kids[0]).toHaveAttribute('data-computer-sign', '24');
     expect(kids[1]).toHaveTextContent('🇸🇬');
     // The mark is decoration: the trigger's name is unchanged.
     expect(trigger()).toHaveAccessibleName('atlas Running Computer for the left pane');

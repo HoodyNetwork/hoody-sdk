@@ -14,6 +14,7 @@ import { focusedNode, semanticsOf, type SemNode } from '../../term/prim/semantic
 import kitStates from '../../kit/states/strings.en.json';
 import computers from '../computers/strings.en.json';
 import strings from './strings.en.json';
+import { showEveryCard } from './allCards.testing';
 
 let s: PageSession | null = null;
 afterEach(() => { s?.close(); s = null; });
@@ -36,11 +37,11 @@ function clean(): void {
   expect(s!.frame).not.toContain('{{');
 }
 /** The rows of the card titled `title`, from its title row (the title right after a card's left edge, in its top
- *  border or in its titled rule, so the sidebar's entry of the same name never counts) to the card's bottom edge, or
- *  to the next titled rule. */
+ *  border or in its titled rule, so the sidebar's entry of the same name never counts; its sign may stand before it) to the
+ *  card's bottom edge, or to the next titled rule. */
 const card = (title: string): string => {
   const rows = s!.frame.split('\n');
-  const edge = new RegExp(`(?:[│┃║] +|┌─* |── )${title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\s|$)`);
+  const edge = new RegExp(`(?:[│┃║] +|┌─* |── )(?:[^\\p{L}\\s]+ +)?${title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\s|$)`, 'u');
   const from = rows.findIndex((l) => edge.test(l));
   if (from < 0) return '';
   const to = rows.findIndex((l, i) => i > from && /[└╰]|── \S/.test(l));
@@ -108,7 +109,8 @@ test('the list cannot be read: the error offers Details and claims no unchanged 
 }, 240_000);
 
 test('a named realm: the setup state cannot be read: a notice says so and the page stays', async () => {
-  s = await renderPage({ page: 'home', fx: 'setupFailed', cols: 120, rows: 90 });
+  // With the cards that start put away in a terminal (parts/terminalCards.ts): none of them may go with the failed read.
+  s = await renderPage({ page: 'home', fx: 'setupFailed', cols: 120, rows: 200, afterBoot: showEveryCard });
   await s.settle();
   await until(() => says(strings['setupFailed.title']));
   expect(says(strings['setupFailed.title'])).toBe(true);

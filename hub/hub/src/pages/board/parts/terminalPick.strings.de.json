@@ -1,0 +1,14 @@
+{
+  "back": "Zurück zu {{name}}",
+  "pick": "Terminal",
+  "n": "Terminal {{n}}",
+  "new": "Neues Terminal",
+  "shell": "Shell",
+  "elsewhere": "Neues Terminal in einem anderen Ordner",
+  "ssh": "ssh {{to}}",
+  "in": "{{what}} in {{folder}}",
+  "used": "verwendet: {{when}}",
+  "ended": "Shell beendet",
+  "viewers_one": "{{count}} Person sieht zu",
+  "viewers_other": "{{count}} Personen sehen zu"
+}

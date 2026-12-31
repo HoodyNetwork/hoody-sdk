@@ -41,7 +41,12 @@ async function startDownload(p: PageSession): Promise<void> {
   const go = () => { const d = dialog(p); return d ? queryAllByRole(within(d), 'button', { name: lstrings.send })[0] : undefined; };
   await until(p, () => go() !== undefined && !go()!.states.disabled);
   act(go()!, 'press');
+  // The window stays open and shows the download; its Cancel is a Close now.
+  const close = () => { const d = dialog(p); return d ? queryAllByRole(within(d), 'button', { name: lstrings.close }).at(-1) : undefined; };
+  await until(p, () => close() !== undefined && close()!.states.disabled !== true);
+  act(close()!, 'press');
   await until(p, () => dialog(p) === undefined);
+  expect(dialog(p)).toBeUndefined();
   expect(linkSends.length).toBe(1);
 }
 

@@ -10,7 +10,7 @@
  Vault                 │  ▌    Contract Keeper                                                        Not tested yet █ █
                        │       Reads your contracts and warns you before the last day to cancel.                     █ █
 On atlas ▾             │        · Uses AI when you give it work or it has news                                       █ █
- Programs              │                                                                                             █ █
+ Programs & apps       │                                                                                             █ █
  Schedules             │       Paper Clerk                                                            Not tested yet █ █
  Scripts               │       Turns photos and PDFs of receipts and invoices into a table with sums.                █ █
  Logs                  │        · Uses AI when you give it work or it has news                                       █ █

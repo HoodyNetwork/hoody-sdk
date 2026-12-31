@@ -10,7 +10,7 @@
  Vault                 │  │   limit or the limit is raised in Settings.
                        │  Disk                                                                 [+ Make the disk bigger]
 On atlas ▾             │    20 GB
- Programs              │  Shared folder
+ Programs & apps       │  Shared folder
  Schedules             │    12 GB of 10 GB
  Scripts               │
  Logs                  │  Disc drives

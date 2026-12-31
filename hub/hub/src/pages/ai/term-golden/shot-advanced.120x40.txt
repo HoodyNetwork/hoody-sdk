@@ -3,38 +3,38 @@
  Computers             │  ▌Models & keys   Connections & MCP   Rules & hooks
  Files                 │  atlas › Models & keys
  Bots                  │  Models & keys                                                           + Connect an account
- Email               3 │  atlas uses Hoody Free for everything.
- Domains               │
- Board                 │  ‹ 1   Accounts   Your own plans   Hoody AI allowance   Spending   Advanced   Questions
- Demo                  │  ─────────────────────────────────────────────────────────────────━━━━━━━━━━──────────────────
- Vault                 │  Live status                                                                      [■ on ]
-                       │  Short phrases about what your Bots are doing, and about how long it takes. To
-On atlas ▾             │  choose the words, the Hub may send Hoody's decision model a task's title, its
- Programs              │  tool names, the kinds of files, counts and times, and never your messages, file
- Schedules             │  contents, commands or addresses.
- Scripts               │
- Logs                  │
- Tunnels               │
- Notes                 │  ── Spending ─────────────────────────────────────────────────────────────────────────────
-▌AI    Waiting for you │  What each model has cost, as this computer recorded it.
- VMs                   │  (•) 7 days  ( ) 30 days  ( ) All time
+ Email               3 │  Choose which AI answers on this computer, and connect your own accounts.
+ Domains               │  atlas uses Hoody Free for everything.
+ Board                 │
+ Demo                  │  New version ready. Restart atlas Later
+ Vault                 │  ‹ 1   Accounts   Your own plans   Hoody AI allowance   Spending   Advanced   Questions
+                       │  ─────────────────────────────────────────────────────────────────━━━━━━━━━━──────────────────
+On atlas ▾             │
+ Programs & apps       │  Live status                                                                      [■ on ]
+ Schedules             │  Short phrases about what your Bots are doing, and about how long it takes. To
+ Scripts               │  choose the words, the Hub may send Hoody's decision model a task's title, its
+ Logs                  │  tool names, the kinds of files, counts and times, and never your messages, file
+ Tunnels               │  contents, commands or addresses.
+ Notes                 │
+▌AI    Waiting for you │
+ VMs                   │  ── Spending ─────────────────────────────────────────────────────────────────────────────
+                       │  What each model has cost, as this computer recorded it.
+                       │  (•) 7 days  ( ) 30 days  ( ) All time
                        │
                        │  / Search                                                            5 models  [↻ Refresh]
                        │  Recorded total $4.93. Your provider's own bill is the final word. · $4.20 credit left
                        │
-                       │      Model                   Provider             Calls      Success       Recorded cost
-                       │      Hoody Free              Hoody AI               412          99%    No cost recorded
-Account                │      GPT-5                   OpenAI                  63          97%               $4.82
- Plans & Billing       │      GPT-5 mini              OpenAI                 130         100%         Under $0.01  ▄
- Referrals             │                                                                                           █
- Keys and tokens       │  ▾ Other models · 2                                                                       █
- API                   │      gpt-4-turbo             OpenAI                   3          66%               $0.11  █
- Notifications      26 │      gpt-3.5-turbo           OpenAI                   9         100%    No cost recorded  █
- Account               │                                                                                           █
-                       │                                                                                           █
- + Rent servers        │  ── ▾ Advanced ───────────────────────────────────────────────────────────────────────────
- Guide                 │  ─────────────────────────────────────────────────────────────────────────────────────────
- Support             2 │
-                       │  Helper model                         Follows the default
-hub.example.test       │  Set on the general agent
+Account                │      Model                   Provider             Calls      Success       Recorded cost
+ Plans & Billing       │      Hoody Free              Hoody AI               412          99%    No cost recorded
+ Referrals             │      GPT-5                   OpenAI                  63          97%               $4.82  █
+ Keys and tokens       │      GPT-5 mini              OpenAI                 130         100%         Under $0.01  █
+ API                   │                                                                                           █
+ Notifications      26 │  ▾ Other models · 2                                                                       █
+ Account               │      gpt-4-turbo             OpenAI                   3          66%               $0.11  █
+                       │      gpt-3.5-turbo           OpenAI                   9         100%    No cost recorded  █
+ + Rent servers        │
+ Guide                 │  ── ▾ Advanced ───────────────────────────────────────────────────────────────────────────
+ Support             2 │  ─────────────────────────────────────────────────────────────────────────────────────────
+                       │
+hub.example.test       │  Helper model                         Follows the default
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

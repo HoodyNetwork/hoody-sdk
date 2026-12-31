@@ -1,0 +1,23 @@
+{
+  "row": "Schlüssel",
+  "row.token": "Anmeldung",
+  "menu": "Schlüssel ändern …",
+  "menu.password": "Passwort ändern …",
+  "menu.token": "Erneut anmelden …",
+  "menu.done": "{{name}}: Die neuen Anmeldedaten sind gespeichert.",
+  "help": "Wenn das Passwort oder der Schlüssel beim Dienst neu ist.",
+  "help.token": "Wenn der Dienst dich auffordert, dich erneut anzumelden.",
+  "go": "Ändern …",
+  "blocked": "Kann geändert werden, sobald der Ordner geschlossen ist: Blende ihn zuerst aus und öffne ihn dann wieder.",
+  "title": "Neuer Schlüssel für {{name}}",
+  "row.password": "Passwort",
+  "title.password": "Neues Passwort für {{name}}",
+  "title.token": "Neue Anmeldung für {{name}}",
+  "safe": "Der bisherige Wert bleibt erhalten, bis der Dienst den neuen akzeptiert.",
+  "save": "Speichern",
+  "saving": "Wird geprüft …",
+  "done": "Gespeichert",
+  "unsure": "{{service}} hat das nicht akzeptiert oder nicht geantwortet. Prüfe es und speichere erneut. Zweimal speichern schadet nicht.",
+  "held": "Ein neuer Schlüssel für {{name}} wurde gesendet, aber es kam keine Antwort. Er ist möglicherweise gespeichert.",
+  "held.dismiss": "Danach kannst du den Schlüssel erneut senden. Das schadet nicht, falls er bereits gespeichert ist."
+}

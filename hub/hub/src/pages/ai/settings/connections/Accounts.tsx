@@ -4,12 +4,17 @@
 // Check again (a status read, nothing sent) until the account list shows it, or Stop waiting. Logging out says what it
 // cannot reach: copies of the token in stopped computers or in folders no open chat uses stay until revoked on GitHub.
 // github.com only (no GitHub Enterprise Server host yet). Mounted in Connections by the /ai routes.
-import { Band, Button, CellLines, ConfirmDialog, CopyField, DataTable, Dialog, EmptyState, Icon, IconButton, MarkCell, Outcome, RowNote, SegmentedControl, SettingGroup, SettingRow, SettingSwitch, Spinner, Stack, StatusPill, StepList, createColumnHelper, useDataView, useStrings, type RowActionEntry, type Tone, Widget } from '@kit';
+import { Band, Button, CellLines, ConfirmDialog, CopyField, DataTable, Dialog, EmptyState, Icon, IconButton, InfoTip, MarkCell, Outcome, RowNote, SegmentedControl, SettingGroup, SettingRow, SettingSwitch, Spinner, Stack, StatusPill, StepList, createColumnHelper, useDataView, useStrings, type RowActionEntry, type Tone } from '@kit';
+import { Area } from '@kit/look';
+import { FEW, Thing, Things } from '../Things';
 import { refusal, useCurrentComputer } from '@core';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useRowWindows, useSettingsWindow } from '../useSettingsWindow';
+import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { type AccountsPlace, type GitHubAt, pickAccountsPlace, useAccountsPlace, useActivate, useDeviceLogin, useGitHubAt, useGitHubStatus, useLateResult, useLogout, useLogouts } from './data';
 import { LEAD, LIST_NAME, TABLE_NAME } from '../../auto/nameColumns';
 import { factsFor, type GhAccount, type GhStatus, type Health } from './logic';
+import { ChooseRealm } from '@app/PickRealm';
+import { useTargetName } from '../../useTargetName';
 import strings from './strings.en.json';
 
 type T = ReturnType<typeof useStrings<typeof strings>>;
@@ -31,28 +36,27 @@ export default function GitHubAccounts() {
   const open = place !== null && adding === place;
   // The place whose sign-in is out (a code asked for, a wait, or one held unknown): its Add waits for it.
   const [flowOut, setFlowOut] = useState<string | null>(null);
+  const startAdd = useSettingsWindow('github-add', open, place !== null && flowOut !== place,
+    () => setAdding(place), () => setAdding(null));
   const onFlowOut = useCallback((out: boolean) => setFlowOut((p) => (out ? place : p === place ? null : p)), [place]);
   return (
-    <Widget
-      size="l"
-      tall
+    <Area
       title={t('title')}
-      description={t('subtitle')}
-      actions={at ? <AddStart at={at} t={t} waits={flowOut === place} onPress={() => setAdding(place)} /> : undefined}
+      // Where the accounts are for, in the head beside its action: a choice of view, not a row of its own.
+      tools={computer ? <PlacePick t={t} /> : undefined}
+      action={at ? <AddStart at={at} t={t} waits={flowOut === place} onPress={startAdd} /> : undefined}
     >
-      {/* The same rhythm as MCP servers: the place, then the list and its outcome lines. */}
       <Stack gap={4}>
-        {computer && <SettingGroup label={t('place')}><PlacePick t={t} /></SettingGroup>}
         {at ? (
           <Accounts key={place ?? ''} at={at} t={t} adding={open} onAdding={(o) => setAdding(o ? place : null)} onFlowOut={onFlowOut} />
         ) : computer ? (
           // A computer is shown, so the realm is All realms: ask for a realm; otherwise ask for a computer.
-          <EmptyState icon="realm" title={t('allRealms.title')} body={t('allRealms.body')} size="sm" />
+          <ChooseRealm title={t('allRealms.title')} body={t('allRealms.body')} />
         ) : (
           <EmptyState icon="github" title={t('title')} body={t('noComputer')} size="sm" />
         )}
       </Stack>
-    </Widget>
+    </Area>
   );
 }
 
@@ -82,18 +86,20 @@ const inOneList = (s: GhStatus | undefined): boolean => s !== undefined && s.acc
 // in a shared-access session it is off and the row's help says why (the help describes the choice).
 function PlacePick({ t }: { t: T }) {
   const { globalOk, shown } = useAccountsPlace();
+  const help = useId();
+  const text = globalOk ? (shown === 'global' ? t('place.globalNote') : t('place.globalOk')) : t('place.globalOff');
   return (
-    <SettingRow label={t('place')} help={globalOk ? (shown === 'global' ? t('place.globalNote') : t('place.globalOk')) : t('place.globalOff')}>
-      {({ helpId }) => (
-        <SegmentedControl<AccountsPlace>
-          label={t('place')}
-          aria-describedby={helpId}
-          items={[{ id: 'realm', label: t('place.realm') }, { id: 'global', label: t('place.global'), isDisabled: !globalOk }]}
-          value={shown}
-          onChange={pickAccountsPlace}
-        />
-      )}
-    </SettingRow>
+    <>
+      <span id={help} hidden>{text}</span>
+      <SegmentedControl<AccountsPlace>
+        label={t('place')}
+        aria-describedby={help}
+        items={[{ id: 'realm', label: t('place.realm') }, { id: 'global', label: t('place.global'), isDisabled: !globalOk }]}
+        value={shown}
+        onChange={pickAccountsPlace}
+      />
+      <InfoTip subject={t('place')} text={text} />
+    </>
   );
 }
 
@@ -140,6 +146,20 @@ function Accounts({ at, t, adding, onAdding, onFlowOut }: { at: GitHubAt; t: T; 
     if (asked && !shown.includes(asked.key)) setAsked(null);
   }, [s, asked, retire]);
   const goneKeys = out.keys;
+  // One state per account, said once: in use (and what is wrong with it, if anything), not in use, or logged out.
+  const stateOf = useCallback((a: GhAccount) => {
+    if (goneKeys.includes(a.key)) return <StatusPill tone="neutral">{t('logout.gone')}</StatusPill>;
+    if (!a.active) return <StatusPill tone="neutral">{t('notActive')}</StatusPill>;
+    const facts = s ? factsFor(s, a) : null;
+    return <StatusPill tone={facts ? HEALTH_TONE[facts.health] : 'neutral'}>{t(facts && facts.health !== 'ok' ? `health.${facts.health}` : 'active')}</StatusPill>;
+  }, [t, s, goneKeys]);
+  // What agents may do with it, in words, while nothing is wrong with it.
+  const mayOf = (a: GhAccount): string | undefined => {
+    if (goneKeys.includes(a.key)) return undefined;
+    if (!a.active) return t('may.later');
+    const facts = s ? factsFor(s, a) : null;
+    return facts && (facts.health === 'ok' || facts.health === 'unchecked') && !facts.noPush ? t('may.all') : undefined;
+  };
   const columns = useMemo(() => [
     accountCol.accessor('login', {
       header: t('col.account'),
@@ -170,17 +190,10 @@ function Accounts({ at, t, adding, onAdding, onFlowOut }: { at: GitHubAt; t: T; 
     accountCol.display({
       id: 'state',
       header: t('col.state'),
-      // One state per account, said once: in use (and what is wrong with it, if anything), not in use, or logged out.
-      cell: (c) => {
-        const a = c.row.original;
-        if (goneKeys.includes(a.key)) return <StatusPill tone="neutral">{t('logout.gone')}</StatusPill>;
-        if (!a.active) return <StatusPill tone="neutral">{t('notActive')}</StatusPill>;
-        const facts = s ? factsFor(s, a) : null;
-        return <StatusPill tone={facts ? HEALTH_TONE[facts.health] : 'neutral'}>{t(facts && facts.health !== 'ok' ? `health.${facts.health}` : 'active')}</StatusPill>;
-      },
+      cell: (c) => stateOf(c.row.original),
       meta: { priority: 1, list: 'meta', listWraps: true },
     }),
-  ], [t, s, goneKeys]);
+  ], [t, s, goneKeys, stateOf]);
   const view = useDataView<GhAccount>({
     rows: s?.accounts,
     columns,
@@ -206,9 +219,32 @@ function Accounts({ at, t, adding, onAdding, onFlowOut }: { at: GitHubAt; t: T; 
       { id: 'logout', label: t('action.logout'), opens: true, tone: 'danger' as const, isDisabled: outOff, ...why(outOff), onAction: () => setAsked(a) },
     ];
   };
+  const windowActions = useRowWindows('github', ['logout'], s?.accounts ?? [],
+    (row) => row.key, actions, asked !== null, () => setAsked(null));
   return (
     <>
-      <DataTable<GhAccount>
+      {s?.known && s.accounts.length > 0 && s.accounts.length <= FEW && !status.error ? (
+        <Things label={t('title')}>
+          {s.accounts.map((a) => {
+            const may = mayOf(a);
+            const help = helpOf(t, s, goneKeys, a);
+            // "Use this account" at the right edge says already that it is not in use; one logged out says so.
+            const idle = !a.active && !goneKeys.includes(a.key);
+            return (
+              <Thing
+                key={a.key}
+                mark={<Icon name="github" />}
+                name={a.login}
+                text={a.login}
+                says={may ?? help}
+                {...(may && help ? { where: help } : {})}
+                state={idle ? undefined : stateOf(a)}
+                actions={windowActions(a)}
+              />
+            );
+          })}
+        </Things>
+      ) : <DataTable<GhAccount>
         label={t('title')}
         fill={false}
         view={view}
@@ -216,7 +252,7 @@ function Accounts({ at, t, adding, onAdding, onFlowOut }: { at: GitHubAt; t: T; 
         onRefresh={() => void status.refetch()}
         countLabel={(n) => t('count', { count: n })}
         columns={columns}
-        actions={actions}
+        actions={windowActions}
         // An answer without a list is not "no account": it says the list was not read, offers the read again in place (the
         // empty table has no toolbar), and Add waits for a list.
         empty={
@@ -231,7 +267,7 @@ function Accounts({ at, t, adding, onAdding, onFlowOut }: { at: GitHubAt; t: T; 
         bare={inOneList(s)}
         noViewMenu
         sortParam={false}
-      />
+      />}
       {s?.accounts.map((a) => <LogoutLine key={a.key} at={at} a={a} t={t} report={report} />)}
       {(useHeld || (use.outcome && use.outcome.kind !== 'done')) && (
         <Held runner={use} t={t} text={use.elsewhere ? t('use.heldElsewhere') : t('use.held', { login: heldLogin })} />
@@ -294,7 +330,7 @@ function Held({ runner, t, text }: { runner: Runner; t: T; text: string }) {
 /** The question before a held change stops being tracked: the one such dialog of the section, whichever change asks. */
 function StopTracking({ t, isOpen, onOpenChange, onConfirm }: { t: T; isOpen: boolean; onOpenChange: (open: boolean) => void; onConfirm: () => void }) {
   return (
-    <ConfirmDialog
+    <ConfirmDialog sign="account"
       overlayId="ai-github-stop-waiting"
       isOpen={isOpen}
       onOpenChange={onOpenChange}
@@ -312,7 +348,7 @@ function LogoutDialog({ at, a, t, onClose, onSent, onDone, onFailed }: {
 }) {
   const out = useLogout(at, a.key);
   return (
-    <ConfirmDialog
+    <ConfirmDialog sign="account"
       overlayId="ai-github-logout"
       isOpen
       onOpenChange={(open) => { if (!open) onClose(); }}
@@ -337,6 +373,7 @@ function LogoutDialog({ at, a, t, onClose, onSent, onDone, onFailed }: {
 }
 
 function AddAccount({ at, s, t, open, onOpen, onFlowOut }: { at: GitHubAt; s: GhStatus; t: T; open: boolean; onOpen: (open: boolean) => void; onFlowOut: (out: boolean) => void }) {
+  const computer = useTargetName(at.target);
   const flow = useDeviceLogin(at);
   const { start, login, shown, bad, linked } = flow;
   // How a wait sent before the page was left ended (shown once it is no longer out; cleared by the next start).
@@ -431,18 +468,19 @@ function AddAccount({ at, s, t, open, onOpen, onFlowOut }: { at: GitHubAt; s: Gh
   return (
     <>
       {open ? null : lines}
-      <Dialog
+      <Dialog sign="account"
         overlayId="ai-github-add"
         isOpen={open}
         onOpenChange={onOpen}
         title={t('add.title')}
-        body={t('add.body', { place: placeWords(at, t) })}
+        body={t('add.body', { place: placeWords(at, t), computer })}
         {...(waiting ? {} : {
           primaryLabel: linked !== null ? t('add.again') : t('add.go'),
           onPrimary: () => void flow.begin(activate, s.accounts.map((a) => a.key)),
           primaryDisabled: busy || !s.known,
         })}
-        cancelLabel={t('add.close')}
+        // Before a code is asked for there is something to cancel; after that the window is only closed.
+        cancelLabel={t(waiting || linked !== null ? 'add.close' : 'add.cancel')}
       >
         <Stack gap={4}>
           {!waiting && (

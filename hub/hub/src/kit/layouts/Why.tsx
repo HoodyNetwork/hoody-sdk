@@ -17,21 +17,31 @@ export interface WhyProps {
   faq: { item: FaqItem; label: string };
   /** Heading level of the question (the Disclosure's), 2-6. */
   level?: 2 | 3 | 4 | 5 | 6;
+  /** It stands inside another fold ("More options"): question and answer show open, with no second fold. */
+  inFold?: boolean;
   /** Extra class for the component root. */
   className?: string;
 }
 
 /** Reveal an explanation and optional help link on demand. */
-export function Why({ question, children, faq, level, className }: WhyProps) {
-  return (
+export function Why({ question, children, faq, level, inFold = false, className }: WhyProps) {
+  const answer = (
+    <div className={s.answer}>
+      {children}
+      <span className={s.more}>
+        <FaqLink item={faq.item}>{faq.label}</FaqLink>
+      </span>
+    </div>
+  );
+  return inFold ? (
+    <div role="group" aria-label={question} className={cx(s.why, className)}>
+      <p className={s.question}>{question}</p>
+      {answer}
+    </div>
+  ) : (
     <div className={cx(s.why, className)}>
       <Disclosure title={question} {...(level ? { level } : {})}>
-        <div className={s.answer}>
-          {children}
-          <span className={s.more}>
-            <FaqLink item={faq.item}>{faq.label}</FaqLink>
-          </span>
-        </div>
+        {answer}
       </Disclosure>
     </div>
   );

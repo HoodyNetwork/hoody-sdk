@@ -32,7 +32,10 @@ const region = (name: string) => screen.findByRole('region', { name });
 /** What the line over the list says, whole; '' without one. */
 const line = async () => {
   const a = (await places()).querySelector<HTMLElement>('[data-uploads] a');
-  return a ? plain(`${a.querySelector('span span')?.textContent ?? ''} | ${document.getElementById(a.getAttribute('aria-describedby') ?? '')?.textContent ?? ''}`) : '';
+  // Its name alone: the second line and the sign are hidden from it.
+  const own = a?.cloneNode(true) as HTMLElement | undefined;
+  own?.querySelectorAll('[aria-hidden=true], [hidden]').forEach((x) => x.remove());
+  return a ? plain(`${own?.textContent ?? ''} | ${document.getElementById(a.getAttribute('aria-describedby') ?? '')?.textContent ?? ''}`) : '';
 };
 /** These computers run; the others are as the sample has them. */
 const running = (...ids: string[]): FixtureRule => reply(containersRoute, answers.ok({ data: { computers: fixtureWorld.computers.map((c) => ({ ...c, ...(ids.includes(c.id) ? { status: 'running' } : {}), has_proxy_permissions: false, proxy_permissions_scope: 'none' })) } }));
@@ -99,9 +102,12 @@ describe('the line over the list', () => {
 describe('what could not be checked', () => {
   it('stands under Transfers: computers that don’t run, and whatever gave no answer', async () => {
     await renderPage(page, { state: 'placesFive', path: TRANSFERS, rules: [running(ATLAS.id), ...storageRules({ seed: fivePlaces, seedOnly: ATLAS.id, lists: (which) => (which === 'held' ? 'fail' : 'ok') })] });
-    const off = await screen.findByText(/^Not running, so not checked for waiting uploads: /);
-    expect(plain(off.textContent)).toBe('Not running, so not checked for waiting uploads: cedar, fjord');
-    expect(await screen.findByText(/^No answer about waiting uploads: /)).toBeInTheDocument();
+    const off = await screen.findByText(/are off, so their uploads are not checked\.$/);
+    expect(plain(off.textContent)).toBe('cedar, fjord are off, so their uploads are not checked.');
+    // The open computer's silence is said once, on the row that leads to where it is asked again.
+    const way = await screen.findByRole('link', { name: 'Show files on atlas' });
+    expect(within(way.closest('li')!).getByText('No answer yet about waiting uploads')).toBeInTheDocument();
+    expect(screen.queryByText(/^No answer about waiting uploads: /)).toBeNull();
     expect((await places()).querySelector('[data-uploads]')).toBeNull();
   });
 
@@ -130,18 +136,22 @@ describe('one menu for the folder', () => {
     await userEvent.click(more[0]!);
     const m = await screen.findByRole('menu');
     expect(items(m)).toEqual(expect.arrayContaining([expect.stringMatching(/^Copy folder path/), expect.stringMatching(/^Open in a tab of its own/), expect.stringMatching(/^Use with your agent/)]));
-    expect(items(m).some((x) => x.startsWith('Manage'))).toBe(false);
+    // The settings of the storage that is open are behind it too.
+    expect(items(m).filter((x) => x.startsWith('Manage'))).toHaveLength(1);
     await userEvent.click(within(m).getByRole('menuitem', { name: /^Open in a tab of its own/ }));
     expect(String(open.mock.calls[0]![0])).toContain(encodeURI(MEGA_FIRST));
   });
 
-  it('two panes: one in each, for its own folder, and none over them', async () => {
+  it('two panes: one, in the page’s header, for the folder of the pane in use', async () => {
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
     await renderPage(page, { state: 'placesFive', path: `${MEGA}&panes=two&b=${HANDLE}&bp=%2Fsrv%2Fapp` });
     await screen.findByText('budget.xlsx');
     await screen.findByText('server.js');
-    expect(screen.getAllByRole('button', { name: /^More/ })).toHaveLength(2);
-    await userEvent.click(within(await region('Right pane')).getByRole('button', { name: /^More/ }));
+    // A press in the pane makes it the one in use (a press on a file would open its preview over the page).
+    await userEvent.click(within(await region('Right pane')).getByRole('button', { name: 'Refresh' }));
+    const more = screen.getAllByRole('button', { name: /^More(?! actions)/ });
+    expect(more).toHaveLength(1);
+    await userEvent.click(more[0]!);
     await userEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: /^Open in a tab of its own/ }));
     expect(String(open.mock.calls[0]![0])).toMatch(/\/srv\/app$/);
   });
@@ -149,12 +159,12 @@ describe('one menu for the folder', () => {
   it('a computer that doesn’t run still has it, and the page before has its menu as ever', async () => {
     const r = await renderPage(page, { state: 'megaOpen', path: '/files?a=cedar.00c3' });
     await screen.findByText(/Start cedar to see its files/);
-    await userEvent.click(screen.getByRole('button', { name: /^More/ }));
-    expect(items(await screen.findByRole('menu'))).toEqual([expect.stringMatching(/^Use with your agent/)]);
+    await userEvent.click(within((await screen.findByRole('heading', { level: 1, name: 'Disk of cedar' })).closest('header')!).getByRole('button', { name: /^More/ }));
+    expect(items(await screen.findByRole('menu')).at(-1)).toMatch(/^Use with your agent/);
     await userEvent.keyboard('{Escape}');
     await act(async () => { r.router.history.push(`/files?files=old&a=${HANDLE}&ap=%2Fsrv%2Fapp`); await r.router.load(); });
     await screen.findByText('server.js');
-    await userEvent.click(screen.getByRole('button', { name: /^More/ }));
+    await userEvent.click(within(await region('Left pane')).getByRole('button', { name: 'More' }));
     expect(items(await screen.findByRole('menu')).some((x) => /^(Open in a tab of its own|Use with your agent)/.test(x))).toBe(false);
   });
 });
@@ -169,7 +179,7 @@ describe('a folder with a strange name', () => {
     const percent = await row(/^odd%dir$/);
     expect(plain(percent.textContent)).toContain("The Hub can't open names with %.");
     // A file with such a name too; one with a usual name says nothing.
-    expect(plain((await row(/^bell/)).textContent)).toContain("The Hub can't open names with \\x07.");
+    expect(plain((await row(/^bell/)).textContent)).toContain('Its name has a broken character.');
     expect(plain((await row(/^notes\.txt$/)).textContent)).not.toMatch(/Rename/);
     expect(screen.queryByText(/Can't act on this|Can't open here yet/)).toBeNull();
     await userEvent.click(within(percent).getByRole('button', { name: 'Rename in a terminal' }));
@@ -212,35 +222,35 @@ describe('two panes', () => {
     await screen.findByText('server.js');
     const bar = async (name: string) => {
       const pane = within(await region(name));
-      return { computer: plain(pane.getByRole('button', { name: /atlas/ }).textContent), crumbs: pane.getAllByRole('listitem').map((x) => plain(x.textContent)) };
+      return { computer: plain(pane.getAllByRole('button', { name: /atlas/ })[0]!.textContent).replace(/ +(Left|Right) pane: computer$/, ''), crumbs: [...pane.getByRole('list', { name: 'Path' }).querySelectorAll('[data-path-piece]')].map((x) => plain(x.textContent)) };
     };
     const left = await bar('Left pane');
     const right = await bar('Right pane');
-    expect(left.computer).toContain('atlas');
+    expect(left.computer).toBe('atlas');
     expect(right.computer).toBe(left.computer);
-    expect(left.crumbs).toEqual(['Home folder']);
+    expect(left.crumbs).toEqual(['/', 'home', 'ada']);
     expect(right.crumbs).toEqual(['/', 'srv', 'app']);
   });
 
-  it('one pane says neither twice', async () => {
+  it('one pane names the computer once, before its path', async () => {
     await renderPage(page, { state: 'placesFive', path: HOME });
     await screen.findByText('notes.txt');
-    expect(within(await region('Left pane')).queryByRole('button', { name: /atlas/ })).toBeNull();
+    expect(within(await region('Left pane')).getAllByRole('button', { name: /atlas/ })).toHaveLength(1);
   });
 });
 
 describe('on a phone', () => {
-  it('the header is the name, New folder, Upload and the one menu, with Manage first', async () => {
+  it('the header is the name, the one menu, the questions and Upload; the menu starts with the way to all places, and has Manage', async () => {
     phone();
     const r = await renderPage(page, { state: 'placesFive', path: MEGA });
     await screen.findByText('budget.xlsx');
     const more = screen.getAllByRole('button', { name: /^More/ });
     expect(more).toHaveLength(1);
-    expect(within((await screen.findByRole('heading', { level: 1, name: 'MEGA' })).closest('header')!).getAllByRole('button').map((b) => b.getAttribute('aria-label')?.split(' ')[0])).toEqual(['New', 'Upload', 'More']);
+    expect(within((await screen.findByRole('heading', { level: 1, name: 'MEGA' })).closest('header')!).getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? plain(b.textContent)).filter((x) => x !== 'MEGA')).toEqual(['More', 'Questions', 'Upload']);
     await userEvent.click(more[0]!);
-    const first = within(await screen.findByRole('menu')).getAllByRole('menuitem')[0]!;
-    expect(plain(first.textContent)).toMatch(/^Manage/);
-    await userEvent.click(first);
+    const menu = within(await screen.findByRole('menu'));
+    expect(plain(menu.getAllByRole('menuitem')[0]!.textContent)).toMatch(/^All places/);
+    await userEvent.click(menu.getByRole('menuitem', { name: /^Manage/ }));
     await waitFor(() => expect(search(r).place).toMatch(/^m:mount_/));
   });
 

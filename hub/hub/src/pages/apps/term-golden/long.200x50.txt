@@ -1,27 +1,28 @@
  ▐━┓ HOODY HUB                                                                                                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Programs                                                                                                                             [Use with your agent]   + Launch an app
- Computers             │  Apps on atlas: programs you open only when you need them.
- Files                 │   Running programs   Apps   Ports & aliases
- Bots                  │  ───────────────────━━━━━━────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
- Email               3 │
- Domains               │  / Search opened apps            (•) Any  ( ) Running 4  ( ) Stopped 62  ( ) Needs attention 3                                                            68 apps  [↻ Refresh]
- Board                 │
- Demo                  │    Name                                               State                          Opens in              Started                                 Action
- Vault                 │  ▌   JupyterLab                                       ● Ready                        Web                   8 minutes ago                           [Open]                   ⋯█
-                       │      Registry                                                                                                                                                                █
-On atlas ▾             │      htop                                             ● Ready                        Terminal              1 hour ago                              [Open]                   ⋯█
-▌Programs              │      Installed                                                                                                                                                               █
- Schedules             │      Firefox                                          ● Warming up                   Display               2 minutes ago                           [Open]                   ⋯█
- Scripts               │      Installed                                                                                                                                                               █
- Logs                  │      VS Code                                          ● Starting                     Web                   20 seconds ago                                                   ⋯█
- Tunnels               │      Registry                                                                                                                                                                █
- Notes                 │      Shared folder                                    ● Stopped                      Web                   5 hours ago                             [Open again]             ⋯█
- AI    Waiting for you │      Registry                                                                                                                                                                █
- VMs                   │      btop                                             ✗ Error                        Terminal              yesterday                               [Open again]             ⋯█
+ Home                  │  Programs & apps                                                                                              [Use with your agent]  [Keep a program running]   + Open an app
+ Computers             │  Apps open when you need them. Programs stay on in the background.
+ Files                 │  On atlas
+ Bots                  │   Background programs   Apps   Ports & aliases
+ Email               3 │  ──────────────────────━━━━━━─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ Domains               │
+ Board                 │  / Search opened apps            (•) Any  ( ) Running 4  ( ) Stopped 62  ( ) Needs attention 3                                                            68 apps  [↻ Refresh]
+ Demo                  │
+ Vault                 │    Name                                               State                          Opens in              Started                                 Action
+                       │  ▌   JupyterLab                                       ● Ready                        Web                   8 minutes ago                           [Open]                   ⋯█
+On atlas ▾             │      Registry                                                                                                                                                                █
+▌Programs & apps       │      htop                                             ● Ready                        Terminal              1 hour ago                              [Open]                   ⋯█
+ Schedules             │      Installed                                                                                                                                                               █
+ Scripts               │      Firefox                                          ● Warming up                   Display               2 minutes ago                           [Open]                   ⋯█
+ Logs                  │      Installed                                                                                                                                                               █
+ Tunnels               │      VS Code                                          ● Starting                     Web                   20 seconds ago                                                   ⋯█
+ Notes                 │      Registry                                                                                                                                                                █
+ AI    Waiting for you │      Shared folder                                    ● Stopped                      Web                   5 hours ago                             [Open again]             ⋯█
+ VMs                   │      Registry                                                                                                                                                                █
+                       │      btop                                             ✗ Error                        Terminal              yesterday                               [Open again]             ⋯█
                        │      Installed                                                                                                                                                               █
                        │      sqlite-web                                       ● Check needed                 Web                   3 minutes ago                           [Check again]            ⋯█
                        │      pkgx                                                                                                                                                                    █
-                       │      Open WebUI                                       ✗ Port in use                  Web                   40 minutes ago                          [See open apps]          ⋯█
+                       │      Open WebUI                                       ✗ Port in use                  Web                   40 minutes ago                          [See open apps]          ⋯░
                        │      Registry                                                                                                                                                                ░
                        │      notebook-01                                      ● Stopped                      Web                   1 hour ago                              [Options]                ⋯░
                        │      Registry                                                                                                                                                                ░
@@ -33,18 +34,17 @@ On atlas ▾             │      htop                                          
                        │      Registry                                                                                                                                                                ░
                        │      notebook-05                                      ● Stopped                      Web                   1 hour ago                              [Options]                ⋯░
                        │      Registry                                                                                                                                                                ░
-                       │      notebook-06                                      ● Stopped                      Web                   1 hour ago                              [Options]                ⋯░
-Account                │      Registry                                                                                                                                                                ░
- Plans & Billing       │      notebook-07                                      ● Stopped                      Web                   1 hour ago                              [Options]                ⋯░
- Referrals             │      Registry                                                                                                                                                                ░
- Keys and tokens       │      notebook-08                                      ● Stopped                      Web                   1 hour ago                              [Options]                ⋯░
- API                   │      Registry                                                                                                                                                                ░
- Notifications      26 │      notebook-09                                      ● Stopped                      Web                   1 hour ago                              [Options]                ⋯░
- Account               │      Registry                                                                                                                                                                ░
-                       │      notebook-10                                      ● Stopped                      Web                   1 hour ago                              [Options]                ⋯░
- + Rent servers        │      Registry                                                                                                                                                                ░
- Guide                 │      notebook-11                                      ● Stopped                      Web                   1 hour ago                              [Options]                ⋯░
- Support             2 │      Registry                                                                                                                                                                ░
-                       │      notebook-12                                      ● Stopped                      Web                   1 hour ago                              [Options]                ⋯░
+Account                │      notebook-06                                      ● Stopped                      Web                   1 hour ago                              [Options]                ⋯░
+ Plans & Billing       │      Registry                                                                                                                                                                ░
+ Referrals             │      notebook-07                                      ● Stopped                      Web                   1 hour ago                              [Options]                ⋯░
+ Keys and tokens       │      Registry                                                                                                                                                                ░
+ API                   │      notebook-08                                      ● Stopped                      Web                   1 hour ago                              [Options]                ⋯░
+ Notifications      26 │      Registry                                                                                                                                                                ░
+ Account               │      notebook-09                                      ● Stopped                      Web                   1 hour ago                              [Options]                ⋯░
+                       │      Registry                                                                                                                                                                ░
+ + Rent servers        │      notebook-10                                      ● Stopped                      Web                   1 hour ago                              [Options]                ⋯░
+ Guide                 │      Registry                                                                                                                                                                ░
+ Support             2 │      notebook-11                                      ● Stopped                      Web                   1 hour ago                              [Options]                ⋯░
+                       │      Registry                                                                                                                                                                ░
 hub.example.test       │  1–50 of 68 ‹ ›
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

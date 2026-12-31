@@ -1,0 +1,14 @@
+{
+  "menu": "Buscar en la salida…",
+  "title": "Buscar en Terminal {{n}}",
+  "find": "Buscar en la salida",
+  "hint": "Busca en todo lo que la terminal aún guarda, no solo en lo que se ve en la pantalla.",
+  "lines_one": "{{count}} línea.",
+  "lines_many": "{{count}} de líneas, las más recientes primero.",
+  "lines_other": "{{count}} líneas, las más recientes primero.",
+  "newest": "Se muestran las {{count}} más recientes.",
+  "cut": "Hay más, y es posible que falten las más recientes. Escribe más letras para encontrarlas.",
+  "part": "No se pudo buscar en todas las líneas. Prueba con otras palabras.",
+  "none": "Ninguna línea tiene estas palabras.",
+  "unread": "No se pudo buscar en Terminal {{n}}."
+}

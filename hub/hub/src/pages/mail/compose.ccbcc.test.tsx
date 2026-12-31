@@ -9,7 +9,7 @@ const WAIT = { timeout: 8000 };
 describe('compose: Cc and Bcc fields', () => {
   it('Add Cc opens the field; Remove Cc closes it again while it is empty', async () => {
     await renderPage(page, { path: '/mail?new=1' });
-    const d = await screen.findByRole('dialog', { name: new RegExp(strings['compose.title']) }, WAIT);
+    const d = await screen.findByRole('region', { name: new RegExp(strings['compose.title']) }, WAIT);
     await userEvent.click(within(d).getByRole('button', { name: strings['compose.addCc'] }));
     expect(within(d).getByRole('textbox', { name: strings['compose.cc'] })).toBeInTheDocument();
     await userEvent.click(within(d).getByRole('button', { name: strings['compose.removeCc'] }));
@@ -20,7 +20,7 @@ describe('compose: Cc and Bcc fields', () => {
 
   it('a Bcc with an address stays, with no Remove Bcc', async () => {
     await renderPage(page, { path: '/mail?new=1' });
-    const d = await screen.findByRole('dialog', { name: new RegExp(strings['compose.title']) }, WAIT);
+    const d = await screen.findByRole('region', { name: new RegExp(strings['compose.title']) }, WAIT);
     await userEvent.click(within(d).getByRole('button', { name: strings['compose.addBcc'] }));
     await userEvent.type(within(d).getByRole('textbox', { name: strings['compose.bcc'] }), 'bob@example.test{Enter}');
     expect(within(d).queryByRole('button', { name: strings['compose.removeBcc'] })).toBeNull();

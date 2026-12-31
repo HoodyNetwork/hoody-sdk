@@ -1,7 +1,7 @@
 // The Agents index reads GET /agents as the contract writes it ({items}), keeps absent and empty lists
 // apart, groups Yours first and the ones Hoody owns last, and never reads a failed answer as "no agents".
 import { describe, expect, it } from 'vitest';
-import { agentsOf, botMay, groupAgents, OWNED, toolsWord } from './logic';
+import { agentStartModel, agentsOf, botMay, groupAgents, OWNED, toolsWord } from './logic';
 
 const items = [
   { name: 'general', labels: ['core'], provenance: 'shipped default (embedded)', tools: ['read_file', 'bash'], is_configured_default: true, spawn_advertised: true },
@@ -14,6 +14,22 @@ const items = [
   { name: 'loose', provenance: 'project', spawn_advertised: true },
   { name: 'plain', provenance: 'shipped default (embedded)', spawn_advertised: true },
 ];
+
+describe('the initial model of an editor', () => {
+  const editor = { name: 'workflow-editor', model: 'google/gemini', isDefault: false };
+  const main = { name: 'general', model: 'openai/gpt-5', isDefault: true };
+  it.each([
+    [undefined, null],
+    [[], null],
+    [[editor], null],
+    [[main, { ...editor, isDefault: true }], null],
+    [[main, editor], editor.model],
+    [[main, { ...editor, model: '' }], main.model],
+    [[{ ...main, model: '' }], 'hoody-ai/hoody-free'],
+  ] as const)('resolves %j to %s', (rows, expected) => {
+    expect(agentStartModel(rows, editor.name)).toBe(expected);
+  });
+});
 
 describe('agentsOf', () => {
   it('reads {items}, sorted by name', () => {

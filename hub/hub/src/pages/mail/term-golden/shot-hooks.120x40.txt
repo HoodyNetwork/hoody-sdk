@@ -1,6 +1,6 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  [✎ Compose]            │ Webhooks                                              + New webhook
- Computers             │     Mail                │ Send new email to your own programs.
+ Computers             │     Email               │ Send new email to your own programs.
  Files                 │   @ Addresses           │
  Bots                  │     Domains             │ ── Your webhooks ───────────────────────────────────────────────────
 ▌Email               3 │     Forwarding          │ / Search             Filters ▾
@@ -10,8 +10,8 @@
  Vault                 │                         │ ▌ atlas · port 8080, /mail           Before delivery  ● Paused
                        │   Inboxes               │   https://hooks.example.test/mail    After delivery   ● Active
 On atlas ▾             │   A ada@hoody.email  2  │
- Programs              │   A work@ada.hoody.… 1  │
- Schedules             │   O orders@hoodymail.…  │
+ Programs & apps       │   A work@ada.hoody.… 1  │
+ Schedules             │   A alerts@hoodymail.…  │
  Scripts               │                         │
  Logs                  │                         │
  Tunnels               │                         │

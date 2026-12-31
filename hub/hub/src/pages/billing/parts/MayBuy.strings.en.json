@@ -1,0 +1,8 @@
+{
+  "both": "This sign-in can't buy servers. Ask whoever gave you its access key for “Buy subscriptions” and “Rent servers”. If the key is yours, sign in to your account instead.",
+  "plan": "This sign-in can't buy Plus or Pro. Ask whoever gave you its access key for “Buy subscriptions”. If the key is yours, sign in to your account instead.",
+  "machine": "This sign-in can't rent whole machines. Ask whoever gave you its access key for “Rent servers”. If the key is yours, sign in to your account instead.",
+  "extend": "This sign-in can't extend rentals. Ask whoever gave you its access key for “Extend rentals”. If the key is yours, sign in to your account instead.",
+  "pay":"This sign-in can't pay for servers. Ask whoever gave you its access key for “Buy subscriptions”. If the key is yours, sign in to your account instead.",
+  "signOut": "Sign out"
+}

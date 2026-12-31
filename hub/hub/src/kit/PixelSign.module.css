@@ -1,0 +1,12 @@
+.sign {
+  flex: none;
+  vertical-align: middle; /* beside words in a line, on their middle */
+  pointer-events: none;
+  overflow: visible;
+  forced-color-adjust: none;
+}
+
+/* A mark and an action take the color of the text, which stays the page's own here. */
+@media (forced-colors: active) {
+  .sign { color: CanvasText; }
+}

@@ -1,5 +1,5 @@
-// Playwright, wide and at 390 px: the head of a Bot's messages (the task filter, the Archive) in a long thread. It stands at
-// the thread's start; further down it comes as soon as the reader moves back up, goes as they move down, and moves no row.
+// Playwright, wide and at 390 px: the head of a Bot's messages (the task filter, the Archive) in a long thread. Wide, it
+// stands on the panel's upper edge for good. On a phone it stands at the thread's start; further down it comes as soon as the reader moves back up, goes as they move down, and moves no row.
 import { expect, test, type Page } from '@playwright/test';
 import { gotoHub } from '@app/e2e';
 
@@ -13,7 +13,7 @@ const look = (page: Page) =>
     while (getComputedStyle(sc).overflowY !== 'auto') sc = sc.parentElement!;
     const h = head.getBoundingClientRect();
     const t = sc.getBoundingClientRect();
-    const c = head.querySelector('label')!.getBoundingClientRect();
+    const c = head.querySelector('button')!.getBoundingClientRect();
     const at = document.elementFromPoint(c.left + 8, c.top + c.height / 2);
     const rows = [...document.querySelectorAll<HTMLElement>('#hub-main li[data-seq]')].map((li) => ({ seq: li.dataset.seq!, box: li.getBoundingClientRect() }));
     return {
@@ -54,7 +54,16 @@ for (const [width, height] of [[1440, 900], [390, 844]] as const) {
       await page.mouse.move(dock.x + dock.width / 2, dock.y - 80);
     });
 
-    test('comes as the reader moves up, goes as they move down, and is in its place at the start', async ({ page }) => {
+    // Wide, it stands on the panel's upper edge for good, over the panel's whole width, and no message shows above it.
+    if (width > 1000) test('stays on the upper edge of the panel while the thread moves', async ({ page }) => {
+      const plate = (await page.locator('[data-chat-ground]').boundingBox())!;
+      for (const by of [0, -80, 40, -9000, 60]) {
+        await wheel(page, by);
+        expect(await look(page), `after ${by}`).toMatchObject({ shown: true, pressable: true, fromTop: 0 });
+        expect(Math.abs((await page.locator('#hub-main [data-log-head]').boundingBox())!.y - plate.y), 'nothing above it').toBeLessThanOrEqual(2);
+      }
+    });
+    else test('comes as the reader moves up, goes as they move down, and is in its place at the start', async ({ page }) => {
       expect(await look(page), 'away at the end').toMatchObject({ shown: false, pressable: false });
       await wheel(page, -80);
       await expect.poll(async () => (await look(page)).shown, 'shown after a move up').toBe(true);
@@ -77,7 +86,7 @@ for (const [width, height] of [[1440, 900], [390, 844]] as const) {
       const before = await look(page);
       const seen = (await page.locator('#hub-main [data-log-head]').boundingBox())!;
       await page.getByText('Hide task updates').click();
-      await expect(page.getByRole('checkbox', { name: 'Hide task updates' })).toBeChecked();
+      await expect(page.getByRole('button', { name: 'Hide task updates' })).toHaveAttribute('aria-pressed', 'true');
       await expect.poll(async () => Object.keys((await look(page)).rows).length, 'task updates are gone').toBeLessThan(Object.keys(before.rows).length);
       const after = await look(page);
       expect(after.top, 'still inside the thread').toBeGreaterThan(seen.height);
@@ -90,9 +99,9 @@ for (const [width, height] of [[1440, 900], [390, 844]] as const) {
 
     test('reached with the keyboard it shows without a scroll', async ({ page }) => {
       const before = await look(page);
-      expect(before.shown).toBe(false);
+      expect(before.shown).toBe(width > 1000);
       await page.getByRole('tab', { selected: true }).focus();
-      const box = page.getByRole('checkbox', { name: 'Hide task updates' });
+      const box = page.getByRole('button', { name: 'Hide task updates' });
       for (let i = 0; i < 6 && !(await box.evaluate((el) => el === document.activeElement)); i += 1) await page.keyboard.press('Tab');
       await expect(box).toBeFocused();
       await expect.poll(async () => (await look(page)).shown).toBe(true);

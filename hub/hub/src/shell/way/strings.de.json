@@ -1,0 +1,16 @@
+{
+  "back": "Zurück zu {{name}}",
+  "forward": "Vorwärts zu {{name}}",
+  "hint": "Zurück zu {{name}}. Für die letzten Orte gedrückt halten.",
+  "list": "Wo du warst",
+  "open": "Letzte Orte anzeigen",
+  "program.terminal": "Terminal von {{computer}}",
+  "program.display": "Desktop von {{computer}}",
+  "program.other": "Ein Programm von {{computer}}",
+  "said.computer": "Zurück auf {{computer}}.",
+  "said.realm": "Zurück in {{realm}}.",
+  "said.both": "Zurück auf {{computer}}, in {{realm}}.",
+  "realm.all": "alle Realms",
+  "realm.every": "Alle Realms",
+  "computer.every": "Alle Computer"
+}

@@ -6,6 +6,7 @@ import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PageManifest } from '@kit/page';
+import { foundRows } from './bar/find/rows.testkit';
 import { CommandPalette } from './CommandPalette';
 import { ShellDataProvider } from './context';
 
@@ -35,7 +36,7 @@ async function open(themed: boolean) {
   await act(async () => {});
   return { onOpenChange };
 }
-const rows = () => screen.queryAllByRole('menuitem').map((e) => e.textContent).filter((x) => !x?.startsWith('Nothing found'));
+const rows = foundRows;
 
 afterEach(() => {
   end.calls.length = 0;
@@ -47,7 +48,7 @@ describe('CommandPalette: Theme: reset to default', () => {
   it('FULL drawn (no theme): not offered', async () => {
     await open(false);
     await userEvent.keyboard('reset');
-    expect(rows().some((r) => r?.includes('Theme: reset to default'))).toBe(false);
+    expect(rows().some((r) => r.includes('Theme: reset to default'))).toBe(false);
   });
   it('a theme drawn: "reset" and "default hub" find it; Enter ends a preview as reset and loads the reset load', async () => {
     const assign = vi.fn();

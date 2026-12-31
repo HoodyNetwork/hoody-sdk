@@ -1,0 +1,14 @@
+{
+  "title": "Wie frei ist er?",
+  "tools": "Nur eigene Tools",
+  "tools.line": "Er nutzt nur die Tools, die er mitbringt. Bevor er etwas Neues baut, fragt er nach.",
+  "build": "Alles bauen",
+  "build.line": "Er kann Code und Zeitpläne hinzufügen. Er fragt nach, bevor er etwas veröffentlicht, das du nicht angefordert hast.",
+  "all": "Keine Grenzen",
+  "all.line": "Er entscheidet und veröffentlicht selbstständig. Er fragt nur nach, bevor er etwas kauft oder weitere Personen hineinlässt, und wenn nur du einen Schritt ausführen kannst.",
+  "note": "Er fragt immer nach, bevor er etwas kauft oder weitere Personen hineinlässt. Schlüssel und Passwörter bleiben verborgen, solange du nicht danach fragst.",
+  "confirm.title": "{{name}} ohne Grenzen arbeiten lassen?",
+  "confirm.body": "Er kann selbstständig entscheiden und veröffentlichen. Er fragt nur nach, bevor er etwas kauft oder weitere Personen hineinlässt, und wenn nur du einen Schritt ausführen kannst.",
+  "confirm.yes": "„Keine Grenzen“ verwenden",
+  "cancel": "Abbrechen"
+}

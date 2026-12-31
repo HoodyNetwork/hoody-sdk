@@ -20,12 +20,13 @@
 // The approval card's "Allow everything in this chat…" opens the same confirm (`askFor` is the host's state). The chip goes in
 // the composer's tools; the confirm (AllowEverythingConfirm) is drawn by the host beside the view, never in a slot.
 import { useEffect, useRef, useState } from 'react';
-import { Button } from '../controls/Button';
+import { IconButton } from '../controls/Button';
 import { TextButton } from '../controls/Link';
 import { ActionMenu } from '../overlays/Menu';
 import type { MenuGroup } from '../overlays/Menu.model';
 import { ConfirmDialog } from '../overlays/Overlays';
 import { useStrings } from '../strings';
+import { ApprovalChip } from './ApprovalChip';
 import type { ComposerNote } from './Composer';
 import type { ApprovalData } from './useApproval';
 import strings from './ApprovalMode.strings.en.json';
@@ -69,8 +70,11 @@ export interface AllowEverythingAsk extends AllowEverythingOpts {
 }
 
 export interface ApprovalModeProps extends Omit<AllowEverythingAsk, 'askFor'> {
+  computer?: string;
   /** The chat works or waits for a person now (null: not known yet): the mode itself cannot change then. */
   busy: boolean | null;
+  /** The mark alone while the agent asks first (its name and its menu say the rest); "Allow everything" always stands in words. */
+  quiet?: boolean;
 }
 
 type T = (k: string, v?: Record<string, string>) => string;
@@ -124,20 +128,14 @@ export function ApprovalMode(p: ApprovalModeProps) {
       },
     ],
   };
-  const words = t(STATE_KEY[state]);
+  const words = t(STATE_KEY[state], { computer: p.computer?.trim() || t('computer.this') });
+  const name = t('am.chip', { mode: words });
+  const busy = d.change?.kind === 'running';
   // One quiet control: the chip opens the menu, and Ask when needed there switches Allow everything off.
-  return (
-    <ActionMenu
-      label={t('am.menu')}
-      placement="top start"
-      items={[group]}
-      trigger={
-        <Button variant="ghost" size="sm" icon={state === 'everything' ? 'warn' : 'lock'} literal shrink busy={d.change?.kind === 'running'} aria-label={t('am.chip', { mode: words })} data-approval-mode={state}>
-          {words}
-        </Button>
-      }
-    />
-  );
+  if (p.quiet && state !== 'everything') {
+    return <ActionMenu label={t('am.menu')} placement="top start" items={[group]} trigger={<IconButton icon="lock" size="sm" label={name} busy={busy} data-approval-mode={state} />} />;
+  }
+  return <ApprovalChip label={t('am.menu')} items={[group]} words={words} name={name} warn={state === 'everything'} busy={busy} state={state} />;
 }
 
 /** The confirm before Allow everything, for the conversation that asked (`askFor`). One press sends one switch. */

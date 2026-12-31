@@ -117,7 +117,7 @@ export function draft(q: O, before: O | null = null): O {
   // A change says only what is new: the other entries keep what stood behind them, as long as the entry is there and has
   // the shape it was chosen for (a binding from before that rule has the shape its entry had in that document). One the
   // Hub could not connect is let go, so its entry stands in `unconnected` and the person is asked. What a button acts on
-  // is let go too when its sentence changes: "Restart the shop" turned into "Empty the cache" must not press the old script.
+  // is let go too when its sentence changes: "Restart the app" turned into "Empty the cache" must not press the old script.
   const ofOwn = (d: Json | undefined, key: 'shape' | 'says'): Map<Json, Json> => new Map((isObj(d) && Array.isArray(d.own) ? (d.own as O[]) : []).map((o) => [o.id!, o[key]!]));
   const shapes = ofOwn(doc, 'shape');
   const were = ofOwn(before?.document, 'shape');

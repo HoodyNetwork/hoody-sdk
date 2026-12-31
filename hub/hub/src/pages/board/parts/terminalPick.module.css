@@ -1,0 +1,10 @@
+/* The terminal's field in the head of its view, in place of the name. */
+.field { display: flex; flex: none; align-items: center; gap: var(--sp-2); margin-inline-end: var(--sp-2); }
+/* Its shell and its folder beside it. */
+.fields { display: flex; flex: 0 1 auto; align-items: center; gap: var(--sp-2); min-inline-size: 0; padding-inline-end: var(--sp-2); }
+/* A phone: one line. */
+.phone { display: flex; flex: 0 1 auto; align-items: center; gap: var(--sp-1); min-inline-size: 0; }
+.close { gap: var(--sp-1); padding-inline-end: 0; }
+.whole { flex: none; white-space: nowrap; }
+/* Only the folder gets narrower: never the number, the shell or the tools at the end of the head. */
+.folder { min-inline-size: 0; max-inline-size: 160px; }

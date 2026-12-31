@@ -5,7 +5,9 @@ import userEvent from '@testing-library/user-event';
 import { useSyncExternalStore } from 'react';
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
-import { Button, ConfirmDialog, Drawer, Popover, type LeaveGuardProps } from '@kit';
+import { Button, ConfirmDialog, Drawer, interpolate, Popover, type LeaveGuardProps } from '@kit';
+import { linkWhoStrings as whoWords } from '../../computers/fixtures.links';
+import strings from './strings.en.json';
 import type { ReactNode } from 'react';
 import type { BoardComputer } from '../computers';
 import { BroadcastView, type AliasesView, type ComputersRead, type UseRemove, type UseRenew } from './Broadcast';
@@ -15,12 +17,17 @@ import { RENEW_EVERY_MS, type BroadcastAlias } from './link';
 import { flush } from './test/fakes';
 import { alias, live, rig } from './test/rig';
 
+vi.mock('../../computers/linkWho', async () => {
+  const { linkWhoStrings: words } = await import('../../computers/fixtures.links');
+  return { useLinkWho: () => words.some };
+});
+
 const box = { id: 'c1', name: 'cedar', project_id: 'p1', server_name: 'sv1', status: 'running' };
 const okAliases = (rows: BroadcastAlias[] = []): AliasesView => ({ data: { computer: 'c1', rows, ids: rows.map((r) => r.id) }, isSuccess: true, isError: false, refetch: vi.fn() });
 
 const noRenewHold: UseRenew = () => ({ readBack: vi.fn(async () => true), held: () => [] });
 
-function Harness(p: { b: Broadcaster; why?: Unsupported | null; aliases?: AliasesView; guard?: (g: LeaveGuardProps) => void; useRemove?: UseRemove; useRenew?: UseRenew; shown?: boolean; restoreFocus?: () => void; computers?: readonly BoardComputer[] | null; read?: ComputersRead; noPick?: boolean }) {
+function Harness(p: { b: Broadcaster; why?: Unsupported | null; aliases?: AliasesView; guard?: (g: LeaveGuardProps) => void; useRemove?: UseRemove; useRenew?: UseRenew; shown?: boolean; restoreFocus?: () => void; computers?: readonly BoardComputer[] | null; read?: ComputersRead; noPick?: boolean; empty?: boolean }) {
   const state = useSyncExternalStore((fn) => p.b.subscribe(fn), () => p.b.state);
   const Guard = (g: LeaveGuardProps) => { p.guard?.(g); return null; };
   return (
@@ -38,6 +45,7 @@ function Harness(p: { b: Broadcaster; why?: Unsupported | null; aliases?: Aliase
       {...(p.useRemove ? { useRemove: p.useRemove } : {})}
       useRenew={p.useRenew ?? noRenewHold}
       {...(p.shown !== undefined ? { shown: p.shown } : {})}
+      empty={p.empty ?? false}
       {...(p.restoreFocus ? { restoreFocus: p.restoreFocus } : {})}
     />
   );
@@ -176,7 +184,7 @@ describe('Broadcast panel: live', () => {
     expect(within(qr).queryByRole('button', { name: 'Show' })).toBeNull();
     expect(within(qr).getByRole('img', { name: 'QR code for this address' })).toHaveAccessibleDescription('Contains a key. Only share it with people you trust.');
     await user.click(within(qr).getByRole('button', { name: 'Only share it with people you trust.' }));
-    expect(await screen.findByRole('dialog', { name: 'Only share it with people you trust.' })).toHaveTextContent('Anyone with this link can watch while you broadcast.');
+    expect(await screen.findByRole('dialog', { name: 'Only share it with people you trust.' })).toHaveTextContent(whoWords.some);
   });
   it('the live link says when it turns off by itself; a failed or unknown extension warns, never silently', async () => {
     const user = userEvent.setup();
@@ -246,6 +254,49 @@ describe('Broadcast: leftover links', () => {
     await user.click(within(panel).getByRole('button', { name: 'Check again' }));
     expect(readBack).toHaveBeenCalledTimes(1);
     expect(mutate).toHaveBeenCalledTimes(1);
+  });
+  it('a turn-off that never arrived: once a check found the link still there, Turn off again lets go of the held one and sends it anew', async () => {
+    const user = userEvent.setup();
+    const r = rig();
+    const mutate = vi.fn();
+    const row = { hold: 'h1', at: 1, identity: { alias: 'old1', computer: 'c1' }, target: null, account: 'a', by: 'self' as const };
+    const held = { rows: [row] };
+    const dismissHeld = vi.fn(async () => { held.rows = []; return true; });
+    const useRemove: UseRemove = () => ({ mutate, readBack: vi.fn(async () => false), dismissHeld, data: undefined, isPending: false, held: () => held.rows });
+    const old = alias('bc-' + 'q'.repeat(32), { id: 'old1' });
+    render(<Harness b={r.b} aliases={okAliases([old])} useRemove={useRemove} />);
+    const panel = await openPanel(user);
+    expect(within(panel).queryByRole('button', { name: 'Turn off again' })).toBeNull();
+    await user.click(within(panel).getByRole('button', { name: 'Check again' }));
+    await user.click(await within(panel).findByRole('button', { name: 'Turn off again' }));
+    expect(dismissHeld).toHaveBeenCalledWith(row);
+    expect(mutate).toHaveBeenCalledTimes(1);
+    expect(mutate).toHaveBeenCalledWith({ computer: 'c1', alias: 'old1' });
+  });
+  it('an empty Board has no Broadcast button, except while an earlier link still opens', async () => {
+    const user = userEvent.setup();
+    const r = rig();
+    const link = (expiresAt: string) => okAliases([alias('bc-' + 'q'.repeat(32), { id: 'old1', expiresAt })]);
+    const v = render(<Harness b={r.b} useRemove={idleRemove} empty />);
+    expect(screen.queryByRole('button', { name: /Broadcast$/ })).toBeNull();
+    v.rerender(<Harness b={r.b} useRemove={idleRemove} empty aliases={link('2020-01-01T00:00:00Z')} />);
+    expect(screen.queryByRole('button', { name: /Broadcast$/ })).toBeNull();
+    v.rerender(<Harness b={r.b} useRemove={idleRemove} empty aliases={link('2999-01-01T00:00:00Z')} />);
+    expect(within(await openPanel(user)).getByRole('button', { name: 'Turn off' })).toBeInTheDocument();
+  });
+  it('a hold that could not be let go of sends nothing', async () => {
+    const user = userEvent.setup();
+    const r = rig();
+    const mutate = vi.fn();
+    const dismissHeld = vi.fn(async () => false);
+    const useRemove: UseRemove = () => ({ mutate, readBack: vi.fn(async () => false), dismissHeld, data: undefined, isPending: false, held: () => [{ hold: 'h1', at: 1, identity: { alias: 'old1', computer: 'c1' }, target: null, account: 'a', by: 'self' as const }] });
+    render(<Harness b={r.b} aliases={okAliases([alias('bc-' + 'q'.repeat(32), { id: 'old1' })])} useRemove={useRemove} />);
+    const panel = await openPanel(user);
+    await user.click(within(panel).getByRole('button', { name: 'Check again' }));
+    await user.click(await within(panel).findByRole('button', { name: 'Turn off again' }));
+    expect(dismissHeld).toHaveBeenCalledTimes(1);
+    expect(mutate).not.toHaveBeenCalled();
+    expect(within(panel).getByText('Turning off not confirmed')).toBeInTheDocument();
   });
   it('a leftover held by an unknown extension reads that extension back, and offers Try again once no hold is left', async () => {
     const user = userEvent.setup();
@@ -562,7 +613,7 @@ describe('Broadcast: the strip hides (phone width, focus mode)', () => {
     render(<Harness b={r.b} useRemove={idleRemove} computers={null} read={{ failed: false, retry: vi.fn() }} />);
     const panel = await openPanel(user);
     expect(within(panel).getByRole('status')).toHaveTextContent(/Loading/);
-    expect(within(panel).queryByText('Broadcasting needs a computer. Get one, or add one to this realm, on the Computers page.')).toBeNull();
+    expect(within(panel).queryByText('Broadcasting needs a computer. Create one, or add one to this realm, on the Computers page.')).toBeNull();
     expect(within(panel).queryByRole('button', { name: /Start/ })).toBeNull();
   });
   it('computers read failed: the panel shows the read error with Try again, never "no computers"', async () => {
@@ -572,7 +623,7 @@ describe('Broadcast: the strip hides (phone width, focus mode)', () => {
     render(<Harness b={r.b} useRemove={idleRemove} computers={null} read={{ failed: true, retry }} />);
     const panel = await openPanel(user);
     expect(within(panel).getByText("Couldn't read your computers")).toBeInTheDocument();
-    expect(within(panel).queryByText('Broadcasting needs a computer. Get one, or add one to this realm, on the Computers page.')).toBeNull();
+    expect(within(panel).queryByText('Broadcasting needs a computer. Create one, or add one to this realm, on the Computers page.')).toBeNull();
     await user.click(within(panel).getByRole('button', { name: 'Try again' }));
     expect(retry).toHaveBeenCalledTimes(1);
   });
@@ -595,14 +646,14 @@ describe('Broadcast: the strip hides (phone width, focus mode)', () => {
     render(<Harness b={r.b} useRemove={idleRemove} computers={null} />);
     const panel = await openPanel(user);
     expect(within(panel).getByRole('status')).toHaveTextContent(/Loading/);
-    expect(within(panel).queryByText('Broadcasting needs a computer. Get one, or add one to this realm, on the Computers page.')).toBeNull();
+    expect(within(panel).queryByText('Broadcasting needs a computer. Create one, or add one to this realm, on the Computers page.')).toBeNull();
   });
   it('computers read and empty: only then the panel says there are none', async () => {
     const user = userEvent.setup();
     const r = rig();
     render(<Harness b={r.b} useRemove={idleRemove} computers={[]} read={{ failed: false, retry: vi.fn() }} />);
     const panel = await openPanel(user);
-    expect(within(panel).getByText('Broadcasting needs a computer. Get one, or add one to this realm, on the Computers page.')).toBeInTheDocument();
+    expect(within(panel).getByText('Broadcasting needs a computer. Create one, or add one to this realm, on the Computers page.')).toBeInTheDocument();
     expect(within(panel).queryByRole('status')).toBeNull();
   });
   // An empty list is "none" only from a whole read that succeeded (rows failed over, or a partial page).
@@ -617,7 +668,7 @@ describe('Broadcast: the strip hides (phone width, focus mode)', () => {
       render(<Harness b={r.b} useRemove={idleRemove} computers={[]} read={{ ...read, retry }} />);
       const panel = await openPanel(user);
       expect(within(panel).getByText(shows)).toBeInTheDocument();
-      expect(within(panel).queryByText('Broadcasting needs a computer. Get one, or add one to this realm, on the Computers page.')).toBeNull();
+      expect(within(panel).queryByText('Broadcasting needs a computer. Create one, or add one to this realm, on the Computers page.')).toBeNull();
       await user.click(within(panel).getByRole('button', { name: 'Try again' }));
       expect(retry).toHaveBeenCalledTimes(1);
     });
@@ -627,7 +678,7 @@ describe('Broadcast: the strip hides (phone width, focus mode)', () => {
     const r = rig();
     render(<Harness b={r.b} useRemove={idleRemove} computers={[]} read={{ failed: false, complete: true, retry: vi.fn() }} />);
     const panel = await openPanel(user);
-    expect(within(panel).getByText('Broadcasting needs a computer. Get one, or add one to this realm, on the Computers page.')).toBeInTheDocument();
+    expect(within(panel).getByText('Broadcasting needs a computer. Create one, or add one to this realm, on the Computers page.')).toBeInTheDocument();
   });
   it('a failed refresh over a list already read keeps the list (known data is not replaced by the error)', async () => {
     const user = userEvent.setup();
@@ -852,7 +903,8 @@ describe('the computer to send through is the kit computer picker', () => {
     const panel = await openPanel(user);
     const trigger = within(panel).getByRole('button', { name: /^cedar.*Running Send through$/ });
     expect(trigger).toHaveTextContent('cedar');
-    expect(trigger).toHaveAccessibleDescription("The video goes through this computer's Pipe program.");
+    expect(trigger).toHaveAccessibleDescription(interpolate(strings['computer.hint'], { name: box.name }));
+    expect(within(panel).getByText(interpolate(strings['warn.body'], { name: box.name }))).toBeInTheDocument();
     await user.click(trigger);
     const list = await screen.findByRole('dialog', { name: 'Send through' });
     expect(within(list).getByText('dune')).toBeInTheDocument();

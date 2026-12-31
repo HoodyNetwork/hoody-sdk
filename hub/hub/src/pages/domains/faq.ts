@@ -10,7 +10,7 @@ type T = Translate<typeof strings>;
 /** The page's questions in reading order, and each one by id for a link to its answer. */
 export function pageFaq(t: T): {
   items: FaqItem[];
-  byId: Record<'buy' | 'privacy' | 'partners' | 'renew' | 'expire' | 'connect' | 'owner', FaqItem>;
+  byId: Record<'buy' | 'privacy' | 'partners' | 'renew' | 'expire' | 'connect' | 'owner' | 'cost' | 'freeAddress' | 'bare' | 'certificate' | 'notOpening' | 'email', FaqItem>;
 } {
   const items = [
     { id: 'buy', q: t('faq.buy.q'), a: t('faq.buy.a'), group: t('faq.group.buy') },
@@ -20,6 +20,12 @@ export function pageFaq(t: T): {
     { id: 'expire', q: t('faq.expire.q'), a: t('faq.expire.a'), group: t('faq.group.renew') },
     { id: 'connect', q: t('faq.connect.q'), a: t('faq.connect.a'), group: t('faq.group.use') },
     { id: 'owner', q: t('faq.owner.q'), a: t('faq.owner.a'), group: t('faq.group.use') },
+    { id: 'cost', q: t('faq.cost.q'), a: t('faq.cost.a'), group: t('faq.group.buy') },
+    { id: 'freeAddress', q: t('faq.freeAddress.q'), a: t('faq.freeAddress.a'), group: t('faq.group.buy') },
+    { id: 'bare', q: t('faq.bare.q'), a: t('faq.bare.a'), group: t('faq.group.use') },
+    { id: 'certificate', q: t('faq.certificate.q'), a: t('faq.certificate.a'), group: t('faq.group.use') },
+    { id: 'notOpening', q: t('faq.notOpening.q'), a: t('faq.notOpening.a'), group: t('faq.group.use') },
+    { id: 'email', q: t('faq.email.q'), a: t('faq.email.a'), group: t('faq.group.use') },
   ];
   return {
     items,
@@ -31,6 +37,12 @@ export function pageFaq(t: T): {
       expire: items[4]!,
       connect: items[5]!,
       owner: items[6]!,
+      cost: items[7]!,
+      freeAddress: items[8]!,
+      bare: items[9]!,
+      certificate: items[10]!,
+      notOpening: items[11]!,
+      email: items[12]!,
     },
   };
 }

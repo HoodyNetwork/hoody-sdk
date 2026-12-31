@@ -1,0 +1,23 @@
+{
+  "terminal.name": "Terminal {{n}}",
+  "terminal.new": "Terminal baru",
+  "terminal.running": "Sudah berjalan di {{computer}}",
+  "terminal.none": "Tidak ada terminal lain yang berjalan",
+  "terminal.reading": "Mencari terminal yang berjalan...",
+  "terminal.failed": "Terminal yang berjalan tidak dapat dibaca saat ini",
+  "terminal.closed": "{{name}} ditutup di sini. Terminal itu tetap berjalan di {{computer}}.",
+  "terminal.noNew": "Terminal baru tidak dapat dibuka. Akhiri dulu satu terminal di {{computer}}.",
+  "terminal.end": "Akhiri {{name}}...",
+  "terminal.endTitle": "Akhiri {{name}}?",
+  "terminal.endBody": "Semua yang masih berjalan di dalamnya berhenti, dan teksnya hilang. Ini tidak dapat diurungkan.",
+  "terminal.endGo": "Akhiri terminal",
+  "terminal.endFailed": "{{name}} tidak dapat diakhiri. Mungkin masih berjalan di {{computer}}.",
+  "add": "Buka satu lagi",
+  "close": "Tutup {{name}}, tetap berjalan",
+  "rename": "Ubah nama {{name}}",
+  "more": "{{n}} lagi",
+  "moreName": "{{n}} lagi, tidak terlihat di baris ini",
+  "undo": "Urungkan",
+  "in": "{{shell}} di {{folder}}",
+  "ssh": "Terhubung ke {{host}}"
+}

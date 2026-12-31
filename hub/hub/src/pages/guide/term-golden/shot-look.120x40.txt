@@ -10,7 +10,7 @@
  Vault                 │  │ Build your own          Space                       Select the row
                        │  │ Every link              .                           Open the row's menu
 On atlas ▾             │  │ Bots                    \                           Hide or show the list beside a detail
- Programs              │  │ Tools                   Esc                         Close the detail or overlay
+ Programs & apps       │  │ Tools                   Esc                         Close the detail or overlay
  Schedules             │  │ Try this
  Scripts               │  │ Realms                  Terminal
  Logs                  │  │ Topics                  q                           Leave the Hub (not while typing)

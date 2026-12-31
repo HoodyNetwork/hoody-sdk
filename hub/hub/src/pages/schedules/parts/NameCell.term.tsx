@@ -29,6 +29,9 @@ export const NextLine: typeof Web.NextLine = ({ row, now, zone }) => {
   return <Text>{nextCellText(t, row, now, zone)}</Text>;
 };
 
+/** The terminal shows the result alone. */
+export const LastWhen: typeof Web.LastWhen = () => null;
+
 export const ScheduleCell: typeof Web.ScheduleCell = ({ children }) => <Text>{children}</Text>;
 
 export const NextCell: typeof Web.NextCell = ({ row, now, zone }) => {

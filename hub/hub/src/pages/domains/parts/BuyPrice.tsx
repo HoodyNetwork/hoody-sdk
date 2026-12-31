@@ -44,8 +44,6 @@ export interface BuyPriceProps {
   wallet: BuyWallet | null;
   /** The ending renews for several years at once: what one renewal charges. */
   renewal: readonly Fact[];
-  /** Browsers open names of this ending over HTTPS only. */
-  httpsOnly: boolean;
   /** Prices of what may come later: renewing after expiry, restoring. */
   late: readonly Fact[];
 }
@@ -58,7 +56,7 @@ export function useBuyParts(): { years: string; owner: string; out: string; mine
 }
 
 /** The price now and each year after, until when it runs, and (folded) what being late costs. */
-export function BuyPrice({ name, years, q, firstYear, wallet, renewal, httpsOnly, late }: BuyPriceProps) {
+export function BuyPrice({ name, years, q, firstYear, wallet, renewal, late }: BuyPriceProps) {
   const t = useStrings(strings);
   const tb = useStrings(buyStrings);
   return (
@@ -80,7 +78,6 @@ export function BuyPrice({ name, years, q, firstYear, wallet, renewal, httpsOnly
           { id: 'expires', label: t('col.expires'), amount: q.newExpiresAt ? formatDay(q.newExpiresAt) : t('notYet') },
           ...renewal.map((f) => ({ id: f.label, label: f.label, amount: f.value })),
           // A sentence has a line of its own: the amount's column never wraps.
-          ...(httpsOnly ? [{ id: 'browsers', label: t('quote.browsers'), amount: null, note: t('quote.httpsOnly') }] : []),
           ...(!wallet ? [] : [{
             id: 'wallet',
             label: t('quote.wallet'),

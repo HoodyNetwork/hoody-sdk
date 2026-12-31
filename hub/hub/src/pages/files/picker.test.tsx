@@ -22,14 +22,15 @@ describe('files computer picker', () => {
     const { router } = await renderPage(page, { path: '/files?a=atlas.00a1&ap=%2Fsrv&b=atlas.00a1' });
     const a = await pickerOf('pane.a');
     await waitFor(() => expect(a).toHaveTextContent('atlas'));
-    expect(a).toHaveAccessibleName(new RegExp(`^atlas .*${strings['pick.running']}`));
     await userEvent.click(await pickerOf('pane.b'));
     const list = await screen.findByRole('dialog', { name: paneLabel('pane.b') });
-    const rows = within(list).getAllByRole('radio');
+    // The state stands in the list, beside every computer.
+    const rows = within(list).getAllByRole('option');
     expect(rows.length).toBeGreaterThan(1);
+    expect(within(list).getByRole('option', { name: /^atlas/ })).toHaveTextContent(strings['pick.running']);
     expect(within(list).getAllByText(new RegExp(strings['pick.stopped'])).length).toBeGreaterThan(0);
     // cedar is stopped: still pickable (the pane then says to start it).
-    await userEvent.click(within(list).getByText('cedar'));
+    await userEvent.click(within(list).getByRole('option', { name: /^cedar/ }));
     await waitFor(() => expect(router.state.location.search).toMatchObject({ b: 'cedar.00c3' }));
     expect(router.state.location.search).toMatchObject({ a: 'atlas.00a1', ap: '/srv' });
   });
@@ -40,7 +41,7 @@ describe('files computer picker', () => {
     await renderPage(page, { path: '/files?a=atlas.00a1&ap=%2Fsrv&b=nowhere.0000' });
     const a = await pickerOf('pane.a');
     await waitFor(() => expect(a).toHaveTextContent('atlas'));
-    expect(a).toHaveAccessibleName(new RegExp(`^atlas (.+ )?${strings['pick.running']} ${paneLabel('pane.a')}$`));
+    expect(a).toHaveAccessibleName(`atlas ${paneLabel('pane.a')}`);
     const b = await screen.findByRole('button', { name: `${strings['pick.placeholder']} ${paneLabel('pane.b')}` });
     expect(b).toHaveTextContent(strings['pick.placeholder']);
   });

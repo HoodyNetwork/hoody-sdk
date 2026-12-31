@@ -4,8 +4,8 @@
 import { computerHandle, stringOrEmpty as str } from '@core';
 import { hash53 } from '@core/pure';
 import { cleanAgentText, shownText } from '@kit';
-import { cronNextRuns, cronRecognise as recognise, cronToExpr as toExpr, hubLocale, onceTimer, type CronKit as Kit, type CronPreset as Preset, type OnceState } from '@kit/pure';
-import { chatLink } from '../ai/links';
+import { cronNextRuns, cronRecognise as recognise, cronToExpr as toExpr, formatDay, hubLocale, onceTimer, type CronKit as Kit, type CronPreset as Preset, type OnceState } from '@kit/pure';
+import { chatLink, links as aiLinks, loopLink } from '../ai/links';
 import { routeName, toHandoff } from '../scripts/links';
 
 // ── Raw shapes (what the kits answer; only the fields read here) ─────────────────────────────
@@ -72,8 +72,13 @@ export interface RawLoop {
   /** The realm of its chat: its changes are sent there. */
   realm?: string;
   session_title?: string;
+  /** What each run asks for. */
+  prompt?: string;
   interval_ms: number;
   state: string;
+  paused?: boolean;
+  /** Time until the next run, counted from the moment of the answer; 0 when none is counted (due now, running, paused or over). */
+  next_in_ms?: number;
   run_count?: number;
   stop_reason?: string;
   last_error?: string;
@@ -102,7 +107,8 @@ export interface RawSchedules {
   cron: Source<RawCronEntry> & { hand: RawHandLine[]; caps: Caps };
   exec: Source<RawExec>;
   curl: Source<RawCurl>;
-  loop: Source<RawLoop> & { caps: Caps };
+  /** `at`: when the loops were answered, epoch ms (`next_in_ms` counts from there); `now` when it is not given. */
+  loop: Source<RawLoop> & { caps: Caps; at?: number };
   programsRunning: number;
   /** The computer these were read from (stamped by the loader). */
   computer?: string;
@@ -134,6 +140,8 @@ export { CRON_EVERY as EVERY, cronNextRuns as nextRuns, cronRecognise as recogni
 
 const TIMER = /^hoody-timer-([a-z0-9][a-z0-9-]{0,31})$/;
 const ASSIGN = /^[A-Za-z_][A-Za-z0-9_]*=/;
+/** An assignment that ends with its word: plain, or one closed quote. */
+const WHOLE = /^\w+=(?:[^'"\\`()]*|"[^"\\`$]*"|'[^']*')$/;
 
 export const timerName = (name: unknown): string | null => TIMER.exec(str(name))?.[1] ?? null;
 
@@ -146,6 +154,8 @@ export function label(name: unknown, command: unknown): Label {
   if (t) return { k: 'timer', name: t };
   if (n) return { k: 'name', name: n };
   for (const w of str(command).trim().split(/\s+/)) {
+    // A value that goes on after a blank (A="Bearer key" run): what follows is still the value, never the program.
+    if (ASSIGN.test(w) && !WHOLE.test(w)) return { k: 'unnamed' };
     if (ASSIGN.test(w)) continue;
     const b = /[:@$'"`=]/.test(w) ? '' : w.replace(/^.*\//, '');
     return /^[A-Za-z0-9._+-]{1,40}$/.test(b) ? { k: 'cmd', name: b } : { k: 'unnamed' };
@@ -153,7 +163,19 @@ export function label(name: unknown, command: unknown): Label {
   return { k: 'unnamed' };
 }
 
-const DOTS = '••••';
+/** The name a command is saved with when the person gave none (the cron program takes no entry without one): what the list would show
+ *  for it, never more of the command, and a number behind it when the list `shows` that already. `unnamed`: for a command without a plain
+ *  first word. */
+export function nameForCommand(command: string, unnamed: string, shows: readonly { name?: unknown; command?: unknown }[]): string {
+  const l = label('', command);
+  const own = l.k === 'cmd' && timerName(l.name) === null ? l.name : unnamed;
+  const used = new Set(shows.map((e) => { const x = label(e.name, e.command); return 'name' in x ? x.name : ''; }));
+  let name = own;
+  for (let n = 2; used.has(name); n++) name = `${own} ${n}`;
+  return name;
+}
+
+const DOTS ='••••';
 // A value stops at a control: masking as written must never cut an escape in two (what it left of the value, the readings below take).
 // A control in a value costs that output its colours, nothing else.
 const CTRL = String.raw`\u0000-\u0008\u000e-\u001f\u007f-\u009f`;
@@ -440,7 +462,18 @@ const LSTATE: Record<string, string> = { running: 'scheduled', firing: 'running'
 const LOOP_OUT: Record<string, string> = { ok: 'worked', error: 'failed', skipped: 'skipped' };
 const LOOP_ERR = /^(?:loop turn reported an error|auto-paused after \d+ consecutive errors)$/;
 
-/** Agent loops: state, last result and next run are three separate facts, never derived from the prompt. */
+const NAME_MAX = 80;
+/** A loop's request as its name: on one line, a long one by its beginning, cut between words. */
+function requestName(prompt: string): string {
+  const one = prompt.replace(/\s+/g, ' ').trim();
+  if (one.length <= NAME_MAX) return one;
+  const cut = one.slice(0, NAME_MAX + 1);
+  const end = cut.lastIndexOf(' ');
+  return `${end > NAME_MAX / 2 ? cut.slice(0, end) : Array.from(one.slice(0, NAME_MAX)).slice(0, -1).join('')}…`;
+}
+
+/** Agent loops: state, last result and next run are three separate facts, never derived from the prompt. The prompt only names a loop
+ *  whose chat's title was not sent. */
 export function loopRow(l: RawLoop, c: { caps: Caps; now: number }): SchedRow {
   const caps = c.caps;
   const st = str(l.state);
@@ -455,9 +488,10 @@ export function loopRow(l: RawLoop, c: { caps: Caps; now: number }): SchedRow {
   else if (le.startsWith('skipped: ')) last = { k: 'skipped' };
   else if (le) last = { k: 'problem' };
   else last = ms(l.last_run_at) !== null ? { k: 'ended_at', at: ms(l.last_run_at) } : { k: 'not_yet' };
-  const title = caps.loop_list_titles ? str(l.session_title).trim() : '';
-  const na = ms(l.next_run_at);
-  const r = base('loop', 'loops', `${str(l.session_id)}/${str(l.id)}`, title ? { k: 'name', name: title } : { k: 'loop', every: l.interval_ms }, {
+  const name = (caps.loop_list_titles && str(l.session_title).trim()) || requestName(str(l.prompt));
+  const left = l.next_in_ms;
+  const na = ms(l.next_run_at) ?? (l.paused !== true && typeof left === 'number' && left > 0 ? c.now + left : null);
+  const r = base('loop', 'loops', `${str(l.session_id)}/${str(l.id)}`, name ? { k: 'name', name } : { k: 'loop', every: l.interval_ms }, {
     state: s,
     last,
     next: s.k !== 'scheduled' ? ({ k: s.k } as Next) : na !== null ? { at: na } : { k: 'none' },
@@ -482,6 +516,16 @@ export function chatIn(row: Pick<SchedRow, 'src' | 'ref'>, at: { id: string; nam
   if (row.src !== 'loop' || !at || (computer !== undefined && computer !== at.id)) return '';
   return typeof sid === 'string' && typeof realm === 'string' ? chatLink({ computer: computerHandle(at), realm, sid, id: at.id }) : '';
 }
+
+/** A loop's own page on its own computer, where it is also changed, given a later end or started again. '' wherever its chat can't be
+ *  linked either: then this page's own details show it. */
+export function loopIn(row: Pick<SchedRow, 'src' | 'ref'>, at: { id: string; name: string } | null): string {
+  const { sid, realm, loop } = row.ref;
+  return at && chatIn(row, at) && typeof loop === 'string' ? loopLink({ computer: computerHandle(at), realm: String(realm), sid: String(sid), id: at.id }, loop) : '';
+}
+
+/** The window that repeats a request in a chat that is already open. */
+export const NEW_LOOP = `${aiLinks.loops}?win=new-loop`;
 
 // ── List and summary ────────────────────────────────────────────────────────────────────
 
@@ -533,7 +577,7 @@ export function model(raw: RawSchedules, mine = 'utc'): Model {
   rows.push(...cronRows, ...raw.cron.hand.map(rawRow));
   rows.push(...raw.exec.items.map(execRow));
   rows.push(...raw.curl.items.map(curlRow));
-  rows.push(...raw.loop.items.map((l) => loopRow(l, { caps: raw.loop.caps, now })));
+  rows.push(...raw.loop.items.map((l) => loopRow(l, { caps: raw.loop.caps, now: raw.loop.at ?? now })));
   for (const r of rows) if (!r.upcoming.length && 'at' in r.next) r.upcoming = [r.next.at];
   const merged = merge(rows);
   if (raw.computer) for (const r of merged) r.ref = { ...r.ref, computer: raw.computer };
@@ -608,24 +652,29 @@ export function tookMs(started: number | null, finished: number | null): number 
   return started !== null && finished !== null && Number.isFinite(started) && Number.isFinite(finished) && finished >= started ? finished - started : null;
 }
 
-/** Clock text in an IANA zone, 'utc', or a fixed offset in seconds east of UTC. null when the zone is unknown here. */
-export function clock(at: number, zone: string | number, lang: string, withDate: boolean): string | null {
-  const o: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: typeof zone === 'string' && zone !== 'utc' ? zone : 'UTC' };
-  if (withDate) {
-    o.month = 'short';
-    o.day = 'numeric';
-  }
+/** Clock text in an IANA zone, 'utc', or a fixed offset in seconds east of UTC, with its day when asked, and with the year of a
+ *  day in another year than today's there. null when the zone is unknown here. */
+export function clock(at: number, zone: string | number, lang: string, withDate: boolean, now: number = Date.now()): string | null {
+  const time: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' };
+  if (withDate) return dayIn(at, zone, lang, { ...time, month: 'short', day: 'numeric' }, now);
   try {
-    return new Intl.DateTimeFormat(lang, o).format(typeof zone === 'number' ? at + zone * 1000 : at);
+    return new Intl.DateTimeFormat(lang, { ...time, timeZone: typeof zone === 'string' && zone !== 'utc' ? zone : 'UTC' }).format(typeof zone === 'number' ? at + zone * 1000 : at);
   } catch {
     return null;
   }
 }
 
-/** The day alone ("Oct 21", "21 okt", "21 أكتوبر") in the same zones as `clock`. null when the zone is unknown here. */
-export function dayText(at: number, zone: string | number, lang: string): string | null {
+/** The day alone ("Oct 21", "21 okt", "21 أكتوبر"; "Oct 21, 2025" in another year) in the same zones as `clock`. null when the
+ *  zone is unknown here. */
+export function dayText(at: number, zone: string | number, lang: string, now: number = Date.now()): string | null {
+  return dayIn(at, zone, lang, { month: 'short', day: 'numeric' }, now);
+}
+
+function dayIn(at: number, zone: string | number, locale: string, parts: Intl.DateTimeFormatOptions, now: number): string | null {
+  // A fixed offset is no zone Intl knows: both moments are moved by it and read in UTC.
+  const east = typeof zone === 'number' ? zone * 1000 : 0;
   try {
-    return new Intl.DateTimeFormat(lang, { month: 'short', day: 'numeric', timeZone: typeof zone === 'string' && zone !== 'utc' ? zone : 'UTC' }).format(typeof zone === 'number' ? at + zone * 1000 : at);
+    return Number.isFinite(at) ? formatDay(at + east, { ...parts, timeZone: typeof zone === 'string' && zone !== 'utc' ? zone : 'UTC' }, { now: now + east, locale }) : null;
   } catch {
     return null;
   }

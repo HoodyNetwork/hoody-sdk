@@ -1,0 +1,20 @@
+{
+  "server": "服务器",
+  "disk": "磁盘",
+  "disk.of": "{{name}} 的磁盘",
+  "disk.server": "{{name}} 所在服务器的磁盘",
+  "disk.reading": "正在读取",
+  "free": "可用 {{free}}",
+  "free.most": "最多可用 {{free}}",
+  "most.why": "此服务器上的其他电脑可能会占用其中一部分。",
+  "low": "空间将满",
+  "full": "已满",
+  "fact.this": "{{name}} 占用",
+  "fact.others": "其他电脑",
+  "fact.used": "已用",
+  "fact.free": "可用",
+  "fact.total": "总大小",
+  "clean": "释放空间",
+  "ways": "在 {{name}} 上打开",
+  "programs": "程序"
+}

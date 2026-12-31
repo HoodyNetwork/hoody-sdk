@@ -10,7 +10,7 @@
  Vault                 │  The name and colour it shows in the realm menu.
                        │  Name
 On atlas ▾             │  │ ___________________________________________________________________________________________
- Programs              │  Couldn't check if this name is free. [Try again] Details
+ Programs & apps       │  Couldn't check if this name is free. [Try again] Details
  Schedules             │  Colour
  Scripts               │  [✓ █ Red] [█ Orange] [█ Green] [█ Teal] [█ Blue] [█ Purple] [█ Pink]
  Logs                  │  Kept on this device only.

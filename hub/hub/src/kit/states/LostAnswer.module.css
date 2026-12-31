@@ -1,0 +1,28 @@
+/* LostAnswer: OutcomeBanner's pending paint (States.module.css). The title and the "..." share the first line; the
+   sentences under it have the bar's whole width. */
+.bar {
+  box-sizing: border-box;
+  inline-size: 100%;
+}
+
+.inner {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-half) var(--sp-3);
+}
+
+.words {
+  display: flex;
+  grid-row: 2;
+  grid-column: 2 / -1;
+  flex-direction: column;
+  gap: var(--sp-half);
+  min-inline-size: 0;
+}
+
+/* The menu's button is taller than the title's line: it grows out of the bar's own padding, not the line. */
+.more {
+  margin-block: calc(-1 * var(--sp-2));
+  margin-inline-end: calc(-1 * var(--sp-2));
+}

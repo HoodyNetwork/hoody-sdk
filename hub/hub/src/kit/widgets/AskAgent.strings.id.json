@@ -5,6 +5,7 @@
   "aa.on": "Memulai percakapan baru dengan Agent di {{computer}}. Jawabannya muncul di panel Agent.",
   "aa.onShown": "Memulai percakapan baru dengan Agent di komputer yang sedang ditampilkan. Jawabannya muncul di panel Agent.",
   "aa.reads": "Yang dibaca Agent",
+  "aa.readsAll_other": "Lihat {{count}} teks, kata demi kata",
   "aa.request": "Permintaan Anda",
   "aa.requestExact": "Instruksi yang ikut dikirim, persis seperti aslinya",
   "aa.copyText": "Salin teks",

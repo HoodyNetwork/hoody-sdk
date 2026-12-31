@@ -152,3 +152,30 @@
     content: none;
   }
 }
+
+/* stylelint-disable selector-attribute-quotes -- Pure kit selectors use unquoted identifiers. */
+:root[data-hx-look=studio] .table {
+  border-block-start: var(--bw) solid var(--hx-line);
+}
+
+:root[data-hx-look=studio] .table thead th {
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+:root[data-hx-look=studio] .table tbody tr {
+  block-size: var(--list-row-h);
+}
+
+:root[data-hx-look=studio] .wideFirst tbody tr {
+  block-size: auto;
+  min-block-size: var(--list-row-h);
+}
+
+@container static-table (inline-size < 480px) {
+  :root[data-hx-look=studio] .stack .table tbody tr {
+    block-size: auto;
+    min-block-size: var(--row-h-2line);
+    border-block-end: var(--bw) solid var(--hx-line);
+  }
+}

@@ -4,13 +4,13 @@
 ▌Files                 │   Browse   Storage   Transfers   Use from your PC
  Bots                  │  ━━━━━━━━─────────────────────────────────────────────────────────────────────────────────────
  Email                 │
- Domains               │  [Up one folder] │ ● SG atlas · █ Personal ▾ /
+ Domains               │  [Up one folder] │ ● SG atlas · █ Personal ▾ / › home › user
  Board                 │
  Demo                  │  ✗ Couldn't read this folder
  Vault                 │    The read didn't finish, so this folder's contents aren't known.
                        │    [Try again]
 On atlas ▾             │    ▸ Details
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

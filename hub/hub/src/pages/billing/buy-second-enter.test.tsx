@@ -4,6 +4,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { act, cleanup, fireEvent, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { resetUnknownCheckouts } from './data';
+import { findPaid } from './order/order.testing';
 import page from './page';
 
 afterEach(cleanup);
@@ -32,21 +33,26 @@ const letGo = async () => {
 };
 const checkout = async (): Promise<HTMLElement> => {
   const dialog = await screen.findByRole('dialog', undefined, { timeout: 20000 });
-  await within(dialog).findByText('You pay now', undefined, { timeout: 20000 });
+  await within(dialog).findByText('Today', undefined, { timeout: 20000 });
   return dialog;
 };
 const ticked = async (): Promise<HTMLElement> => {
   const dialog = await checkout();
-  await userEvent.click(within(dialog).getByRole('checkbox', { name: /^I understand/ }));
-  within(dialog).getByRole('button', { name: /^Buy Plus for / }).focus();
+  expect(within(dialog).getByRole('checkbox', { name: /^I understand/ })).toBeChecked();
+  within(dialog).getByRole('button', { name: /^Get Plus for / }).focus();
   return dialog;
 };
 
 describe('Enter on a plan\'s own button', () => {
   it('a second Enter, and a held one, do nothing in the checkout that opened', async () => {
-    const sends = await open('/billing');
-    // The one on the plan's card: the head of its column in Compare plans holds the same button again.
-    within(await screen.findByRole('group', { name: 'Plus' }, { timeout: 20000 })).getByRole('button', { name: 'Choose Plus' }).focus();
+    const sends = await open('/billing?view=plans');
+    // The one on the plan's card.
+    const card = await waitFor(() => {
+      const el = document.querySelector<HTMLElement>('[data-plan-id="plan-plus-v2"]');
+      expect(el).not.toBeNull();
+      return el!;
+    }, { timeout: 20000 });
+    within(card).getByRole('button', { name: 'Get Plus' }).focus();
     await userEvent.keyboard('{Enter}');
     await userEvent.keyboard('{Enter}');
     const dialog = await checkout();
@@ -55,7 +61,7 @@ describe('Enter on a plan\'s own button', () => {
     await letGo();
     expect(sends()).toBe(0);
     const still = await checkout();
-    expect(within(still).getByRole('checkbox', { name: /^I understand/ })).not.toBeChecked();
+    expect(within(still).getByRole('checkbox', { name: /^I understand/ })).toBeChecked(); // as it opened
     expect(still.contains(document.activeElement)).toBe(true);
   }, 60_000);
 });
@@ -72,7 +78,7 @@ describe('Enter on Buy', () => {
         fireEvent.keyUp(buy, { key: 'Enter', code: 'Enter' });
       }
     });
-    await screen.findByText(/^Charged \$10\.00/, undefined, { timeout: 20000 });
+    await findPaid('$10.00');
     await rest(300);
     expect(sends()).toBe(1);
   }, 60_000);
@@ -81,7 +87,7 @@ describe('Enter on Buy', () => {
     const sends = await open(BUY);
     await ticked();
     await userEvent.keyboard('{Enter}{Enter}');
-    await screen.findByText(/^Charged \$10\.00/, undefined, { timeout: 20000 });
+    await findPaid('$10.00');
     await rest(300);
     expect(sends()).toBe(1);
   }, 60_000);
@@ -91,11 +97,11 @@ describe('Enter on Buy', () => {
     await ticked();
     await hold(true);
     await letGo();
-    await screen.findByText(/^Charged \$10\.00/, undefined, { timeout: 20000 });
+    await findPaid('$10.00');
     await hold(false);
     await letGo();
     expect(sends()).toBe(1);
-    expect(screen.getByText(/^Charged \$10\.00/)).toBeInTheDocument();
+    await findPaid('$10.00');
   }, 60_000);
 
   it('no answer came: a held Enter neither checks nor sends again', async () => {

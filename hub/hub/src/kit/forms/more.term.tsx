@@ -8,7 +8,7 @@ import { useRadioGroupState } from 'react-stately/useRadioGroupState';
 import { useSelectState } from 'react-stately/useSelectState';
 import { useComboBoxState } from 'react-stately/useComboBoxState';
 import { useNumberFieldState } from 'react-stately/useNumberFieldState';
-import { useCallback, useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type JSX, type ReactNode, type Ref } from 'react';
+import { useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type JSX, type ReactNode, type Ref } from 'react';
 // Prop types only: each component's own web file has a terminal sibling that re-exports from here, so a
 // `typeof` of the web component would describe this file by itself.
 import type { NumberFieldProps, SelectProps, ComboboxProps, EntityPickerProps, RadioGroupProps, FormProps, FormFooterProps, TimeFieldProps } from './more';
@@ -42,8 +42,10 @@ import { useCheck, useDoneFlash, useOutcome, useOutcomeFacts, usePendingToast } 
 import { type Option, SELECT_SEARCH_ABOVE, TIME, groupOf, optionSections, normalizeTime, selectSections, stepTime } from './more.pure';
 import { ControlRow, FIELD_CELLS, FieldFrame, fieldSem, TermFormContext, useTermForm, useTermFormHost, useValidation } from './termField';
 import ts from './term.strings.en.json';
+import { isWritten, measureWord, numberFormat, useLimitsError } from './numberWords';
 
-export type { NumberFieldProps, SelectProps, ComboboxProps, EntityPickerProps, RadioGroupProps, FormProps, FormFooterProps, TimeFieldProps } from './more';
+export type { NumberFieldProps, NumberTextFieldProps, SelectProps, ComboboxProps, EntityPickerProps, RadioGroupProps, FormProps, FormFooterProps, TimeFieldProps } from './more';
+export { NumberTextField } from './NumberTextField';
 export type { Option } from './more.pure';
 export type { SecretFieldProps, SecretInputProps, SecretConfirm, CopyAttempt } from './Secret';
 export { SELECT_SEARCH_ABOVE, SELECT_MAX_ROWS, selectSections, normalizeTime, stepClock } from './more.pure';
@@ -57,17 +59,40 @@ function refLike<T>(focus: () => void, value?: () => string): T {
 
 // ── NumberField ─────────────────────────────────────────────────────────────────────
 
-export const NumberField: (props: NumberFieldProps) => JSX.Element = ({ label, description, errorMessage, unit, placeholder, width, inputRef, ...rest }) => {
+export const NumberField: (props: NumberFieldProps) => JSX.Element = ({ label, description, errorMessage: pageError, unit: fixedUnit, measure, placeholder, width, inputRef, onTyped, onEnter, action, reserveError, ...rest }) => {
   const isDisabled = useFieldLock(rest.isDisabled);
-  const { minValue: min, maxValue: max, step, formatOptions } = rest;
+  const { minValue: min, maxValue: max, step } = rest;
+  const formatOptions = numberFormat(rest.formatOptions, step);
+  // The number handed over last, for a field that keeps its own.
+  const [own, setOwn] = useState(rest.defaultValue ?? Number.NaN);
   // React Stately's number field state (the web's), in the kit's locale: parsing (grouping, units, percent), what typing
-  // may enter (validate), step snapping from the minimum, clamping, formatting, the steppers, and onChange only for a
-  // different number.
+  // may enter (validate), formatting, the steppers (they stop at the limits), and onChange only for a different number.
+  // A typed number is handed over as it is, never brought inside the limits or to a step.
+  const handed = rest.value ?? own;
+  const [typing, setTyping] = useState(false);
+  // As on the web: a typed text that is not how its number is written ("1.0" on its way to 1.07) is not written anew,
+  // unless the page has another number from elsewhere.
+  const [text, setText] = useState('');
+  const told = useRef(Number.NaN);
+  const kept = useRef(handed);
+  if (!typing || isWritten(text, handed) || !Object.is(handed, told.current)) kept.current = handed;
   const state = useNumberFieldState({
-    locale: 'en', value: rest.value, defaultValue: rest.defaultValue, onChange: rest.onChange,
-    minValue: min, maxValue: max, step, formatOptions, isDisabled, isReadOnly: rest.isReadOnly,
+    locale: 'en', value: onTyped && rest.value !== undefined ? kept.current : rest.value, defaultValue: rest.defaultValue, onChange: (n) => { setTyping(false); setOwn(n); rest.onChange?.(n); },
+    minValue: min, maxValue: max, step, formatOptions, commitBehavior: 'validate', isDisabled, isReadOnly: rest.isReadOnly,
   });
   const value = state.numberValue;
+  const outside = useLimitsError({ value: handed, min, max, formatOptions, typing });
+  const errorMessage = pageError || outside;
+  const unit = measure ? measureWord(measure, handed) : fixedUnit;
+  // The number as it is typed, told once the field has read it and before the next key (as the web's).
+  // While they type also one that an arrow brought back to the number the field was given: no onChange tells of that.
+  const typed = useRef(false);
+  useLayoutEffect(() => {
+    if (!typed.current && (!typing || Object.is(told.current, value))) return;
+    typed.current = false;
+    told.current = value;
+    onTyped?.(value);
+  });
   const [focused, setFocused] = useState(false);
   const handle = useRef<FieldHandle | null>(null);
   // The text in the field, as the web's input holds it: also what is typed and not handed over yet.
@@ -77,7 +102,7 @@ export const NumberField: (props: NumberFieldProps) => JSX.Element = ({ label, d
   const v = useValidation({
     name: rest.name, value, empty: Number.isNaN(value), isRequired: rest.isRequired, validate: rest.validate,
     // The web field spreads pageErrorProps after the caller's props: a page error validates 'aria' whatever was asked.
-    isInvalid: rest.isInvalid, errorMessage, validationBehavior: (rest.isInvalid ?? errorMessage) ? 'aria' : rest.validationBehavior, isDisabled, focus: () => handle.current?.focus(),
+    isInvalid: rest.isInvalid, errorMessage, validationBehavior: (rest.isInvalid ?? pageError) ? 'aria' : outside ? rest.validationBehavior ?? 'native' : rest.validationBehavior, isDisabled, focus: () => handle.current?.focus(),
   });
   // The number when the focus came, and a leave waiting for the render that holds the committed number.
   const atFocus = useRef(value);
@@ -97,12 +122,14 @@ export const NumberField: (props: NumberFieldProps) => JSX.Element = ({ label, d
   // update (a submit in the same handler would send the number from before the typing).
   const formNow = useRef(form);
   formNow.current = form;
+  // `onEnter` takes the Enter instead of the form, with the committed number too.
+  const enterNow = useRef(onEnter);
+  enterNow.current = onEnter;
   const [submits, setSubmits] = useState(0);
-  useEffect(() => { if (submits > 0) formNow.current?.submit(); }, [submits]);
+  useEffect(() => { if (submits > 0) { if (enterNow.current) enterNow.current(); else formNow.current?.submit(); } }, [submits]);
   // What of a text may be part of a number, each character judged in turn (as React Aria's input refuses the others).
   const keep = (x: string): string => (state.validate(x) ? x : [...x].reduce((acc, ch) => (state.validate(acc + ch) ? acc + ch : acc), ''));
-  return (
-    <FieldFrame label={label} required={rest.isRequired} disabled={isDisabled} readOnly={rest.isReadOnly} description={description} error={v.error} width={width}>
+  const control = (
       <ControlRow focused={focused} invalid={v.invalid} disabled={isDisabled}>
         <Box onPress={inert || atMin ? undefined : () => state.decrement()}><Text colour={isDisabled || atMin ? 'faint' : 'muted'}>[−]</Text></Box>
         <FieldInput
@@ -110,7 +137,7 @@ export const NumberField: (props: NumberFieldProps) => JSX.Element = ({ label, d
           value={state.inputValue}
           // As React Aria's input: what cannot become part of a number is refused as it is typed. Each character is
           // judged in turn (keys in one burst reach here as one text, the refused ones included).
-          onChange={(x) => state.setInputValue(keep(x))}
+          onChange={(x) => { typed.current = true; setText(keep(x)); setTyping(true); state.setInputValue(keep(x)); }}
           placeholder={placeholder}
           disabled={isDisabled}
           readOnly={rest.isReadOnly === true}
@@ -119,7 +146,7 @@ export const NumberField: (props: NumberFieldProps) => JSX.Element = ({ label, d
           // Enter commits the text the editor holds (`typed`), not this render's text: keys that arrive in one burst
           // ("42" and Enter in one read, a paste ending in a new line) reach here before any render, so the render's
           // text is still the one from before the typing and a commit of it changes nothing.
-          onSubmit={(typed) => { state.commit(keep(typed)); if (form) setSubmits((n) => n + 1); }}
+          onSubmit={(text) => { setTyping(false); state.commit(keep(text)); if (form || onEnter) setSubmits((n) => n + 1); }}
           onKey={(k) => {
             if (inert) return k.name === 'up' || k.name === 'down' || k.name === 'pageup' || k.name === 'pagedown';
             if (k.name === 'up') { state.increment(); return true; }
@@ -135,12 +162,25 @@ export const NumberField: (props: NumberFieldProps) => JSX.Element = ({ label, d
             // The number this commit makes is known only in the next render (`state.numberValue` here is this render's),
             // so the leave is judged there, against the number the field had when the focus came.
             leaving.current = true;
+            setTyping(false);
             state.commit();
           }}
         />
-        {unit ? <Text colour="faint">{unit}</Text> : null}
+        {/* As on the web: beside a placeholder in words ("Never") the unit waits for a number. */}
+        {unit && !(state.inputValue === '' && placeholder && /\p{L}/u.test(placeholder)) ? <Text colour="faint">{unit}</Text> : null}
         <Box onPress={inert || atMax ? undefined : () => state.increment()}><Text colour={isDisabled || atMax ? 'faint' : 'muted'}>[+]</Text></Box>
       </ControlRow>
+  );
+  return (
+    <FieldFrame label={label} required={rest.isRequired} disabled={isDisabled} readOnly={rest.isReadOnly} description={description} error={v.error} reserveError={reserveError} width={width}>
+      {action ? (
+        <Box dir="row" gap={1} wrap>
+          <Box grow={1} minWidth={16}>{control}</Box>
+          <Button variant="secondary" busy={action.busy} isDisabled={Boolean(action.disabledReason)} disabledReason={action.disabledReason} tone={action.tone} onPress={() => action.onPress()}>
+            {action.label}
+          </Button>
+        </Box>
+      ) : control}
     </FieldFrame>
   );
 };
@@ -309,7 +349,7 @@ export function Select<V extends string>({ label, description, errorMessage, opt
     }
   };
   const close = (): void => { state.close(); setQuery(''); };
-  const trig = useTrigger({ disabled: isDisabled, onOpen: () => state.open(), onType: typeahead });
+  const trig = useTrigger({ disabled: isDisabled, onOpen: () => state.open(), ...(rest.letters === false ? {} : { onType: typeahead }) });
   useImperativeHandle(triggerRef as Ref<HTMLButtonElement> | undefined, () => refLike<HTMLButtonElement>(trig.focus), [trig.focus]);
   const pick = (o: Option<V>): void => {
     close();
@@ -396,13 +436,18 @@ export function Combobox<V extends string>({ label, description, errorMessage, o
   const open = state.isOpen;
   const query = text === pickedLabel ? '' : text;
   const q = query.toLowerCase();
+  const hit = (o: Option<V>): boolean => [o.label, o.description, groupOf(o)].some((x) => !!x && x.toLowerCase().includes(q));
   const shown = useMemo(
-    () => (q === '' ? options : options.filter((o) => o.value === value || [o.label, o.description, groupOf(o)].some((x) => !!x && x.toLowerCase().includes(q)))),
-    [options, q, value],
+    () => (q === '' ? options : options.filter((o) => o.value === value || hit(o))),
+    [options, q, value], // eslint-disable-line react-hooks/exhaustive-deps -- `hit` reads only q
   );
   const rows = useMemo(() => rowsOf(optionSections(shown)), [shown]);
   const [cursor, setCursor] = useState(0);
-  useEffect(() => { setCursor(firstCursor(rows, value)); }, [rows, value]);
+  // The picked option stays in the list while one searches, but the mark goes to the first match: Enter takes what was typed for.
+  useEffect(() => {
+    const match = q === '' ? -1 : rows.findIndex((r) => r.kind === 'opt' && !r.o.isDisabled && hit(r.o));
+    setCursor(match >= 0 ? match : firstCursor(rows, value));
+  }, [rows, value]); // eslint-disable-line react-hooks/exhaustive-deps -- the rows change with q
   // Free entry (the web's): an option counts as highlighted only once the arrows moved to it after the last typing;
   // the terminal's list always draws a cursor row, the web's has none until then.
   const [moved, setMoved] = useState(false);
@@ -689,7 +734,7 @@ const isDrawer = (d: unknown): d is { requestClose: () => void; reportOutcome?: 
 
 /** Terminal FormFooter — keep the save outcome, discard action and submit controls together. */
 export const FormFooter: (props: FormFooterProps) => JSX.Element = ({
-  dirty, busy: busyProp, outcome: outcomeProp, onCheck: onCheckProp, checking, onDiscard, submitLabel, busyLabel, doneText, doneFor, pendingDetail, failedDetail,
+  dirty, busy: busyProp, outcome: outcomeProp, onCheck: onCheckProp, checking, onDiscard, submitLabel, busyLabel, doneText, doneFor, pendingDetail, pendingAbove = false, failedDetail,
   onSubmit, onCancel, requireDirty = true, submitDisabled, tone = 'default', toastOnLeave = true, nested = false, error, errorWords, reason, explain = false, nativeReason = false, reasonAtField = false,
 }) => {
   const t = useStrings(strings);
@@ -717,7 +762,9 @@ export const FormFooter: (props: FormFooterProps) => JSX.Element = ({
   const cancel = drawer ? drawer.requestClose : onCancel;
 
   let state: ReactNode = null;
-  if (o && o.kind !== 'done') {
+  if (pending && pendingAbove) {
+    state = null;
+  } else if (o && o.kind !== 'done') {
     // A page's refusal words show only on a refusal (kind failed): a refusal whose facts say pending keeps the unknown-outcome words,
     // and not sent / stale keep their own (a stale answer was dropped after its context ended, not refused).
     const detail = o.kind === 'pending' ? pendingDetail : o.kind === 'failed' && !pending ? failedDetail : undefined;

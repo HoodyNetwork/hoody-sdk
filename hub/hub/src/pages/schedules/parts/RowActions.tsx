@@ -14,6 +14,8 @@ export interface Handlers {
   onChat?: () => void;
   /** This computer's Bots, offered under that name where the chat itself is not. Absent where this load hides Bots. */
   onBots?: () => void;
+  /** Its entry "Logs" (logs/links.ts): the runs of its script, or off with the reason where nothing of its output can be shown. */
+  logs?: readonly RowActionEntry[];
 }
 
 // A disabled menu item says why (kit Menu.model): here it is always an earlier change to this row still waiting.
@@ -31,6 +33,7 @@ export function rowEntries(t: T, row: SchedRow, held: boolean, h: Handlers): Row
     ...(row.can.run ? [{ id: 'run', label: t('action.runNow'), icon: 'play' as const, hover: true, key: 'r', isDisabled: held, ...why(t, held), onAction: h.onRun }] : []),
     ...(row.can.edit ? [{ id: 'edit', label: t('action.edit'), icon: 'pen' as const, key: 'e', isDisabled: held, ...why(t, held), opens: true, onAction: h.onEdit }] : []),
     ...(row.can.pause ? [{ id: 'pause', label: row.paused ? t('action.turnOn') : t('action.turnOff'), icon: (row.paused ? 'play' : 'pause') as 'play', key: 'p', isDisabled: held, ...why(t, held), onAction: h.onPause }] : []),
+    ...(h.logs ?? []),
     ...(row.can.change && h.onScripts ? [{ id: 'scripts', label: t('action.scripts'), icon: 'external' as const, onAction: h.onScripts }] : []),
     ...toAgent(t, row, h),
     ...(row.can.del ? (['-', { id: 'delete', label: t('action.delete'), icon: 'trash' as const, tone: 'danger' as const, isDisabled: held, ...why(t, held), opens: true, onAction: h.onDelete }] as RowActionEntry[]) : []),
@@ -38,8 +41,9 @@ export function rowEntries(t: T, row: SchedRow, held: boolean, h: Handlers): Row
 }
 
 /** The inspector header's ⋯: Open in Scripts, Open chat (or Open Bots), then Delete after a rule. */
-export function headerParts(t: T, row: SchedRow, held: boolean, h: Pick<Handlers, 'onDelete' | 'onScripts' | 'onChat' | 'onBots'>): { menu: MenuEntry[] } {
+export function headerParts(t: T, row: SchedRow, held: boolean, h: Pick<Handlers, 'onDelete' | 'onScripts' | 'onChat' | 'onBots' | 'logs'>): { menu: MenuEntry[] } {
   const menu: MenuEntry[] = [
+    ...(h.logs ?? []),
     ...(row.can.change && h.onScripts ? [{ id: 'scripts', label: t('action.scripts'), icon: 'external' as const, onAction: h.onScripts }] : []),
     ...toAgent(t, row, h),
     ...(row.can.del ? (['-', { id: 'delete', label: t('action.delete'), icon: 'trash' as const, tone: 'danger' as const, isDisabled: held, ...why(t, held), opens: true, onAction: h.onDelete }] as MenuEntry[]) : []),

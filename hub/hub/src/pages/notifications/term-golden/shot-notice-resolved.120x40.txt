@@ -10,7 +10,7 @@
  Vault                 │ Hoody · Oct 20, 2026, 3:00 AM
                        │   We received a report about ash-3. Please check what runs on it and reply here with what you
 On atlas ▾             │   found and what you changed.
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

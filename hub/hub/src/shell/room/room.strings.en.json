@@ -1,0 +1,9 @@
+{
+  "low": "Disk almost full on {{server}}",
+  "low.body": "About {{free}} left for all its computers.",
+  "low.body.exact": "{{free}} left for all its computers.",
+  "full": "Disk full on {{server}}",
+  "full.body": "Programs on its computers may no longer be able to save.",
+  "unnamed": "one of your servers",
+  "open": "See what helps"
+}

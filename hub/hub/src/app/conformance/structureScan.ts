@@ -26,7 +26,7 @@ export const STRUCT_FIX: Record<StructRule, string> = {
 
 /** Kit parts whose look a consumer may not change from outside: controls, cards and headings. */
 export const KIT_LOOK_PARTS = new Set([
-  'Button', 'IconButton', 'LinkButton', 'TextButton', 'ReasonButton', 'CopyButton', 'FileButton', 'QrButton', 'Fab', 'ActionMenu',
+  'Button', 'IconButton', 'LinkButton', 'OutLink', 'TextButton', 'ReasonButton', 'CopyButton', 'FileButton', 'QrButton', 'Fab', 'ActionMenu',
   'Tag', 'StatusPill', 'SegmentedControl', 'Switch', 'Checkbox', 'RadioGroup', 'Link', 'Tabs',
   'Panel', 'Widget', 'Section', 'SubSection', 'AnatomySection', 'PickCard', 'Tile', 'PlanCard', 'Heading', 'PageHeader', 'DetailHeader',
 ]);

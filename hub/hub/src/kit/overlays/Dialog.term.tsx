@@ -18,11 +18,13 @@
 // rescue onto the outcome when the focused control is disabled (Tab moves on from a disabled control).
 // Narrow terminals (the rule for every overlay; no phone sheet or tray): a Drawer goes full screen when it does not fit;
 // a Popover, Menu, InfoTip or Tooltip stays anchored and is clamped inside the screen; a Dialog is clamped to the width.
+import { SafetyNote, WindowTitle, WindowDescription } from './WindowHeading';
 import { focusInk } from '../../term/prim/FocusInk';
 import { Fragment, cloneElement, isValidElement, useEffect, useRef, useState, type ReactElement, type ReactNode, type RefObject } from 'react';
 import type * as Web from './Dialog';
 import { Button } from '../controls/Button';
 import { FaqLink } from '../layouts/Faq';
+import { LostAnswerCheck } from '../states/LostAnswerFoot';
 import { Outcome, useCheck, usePendingToast, type CheckFn } from '../forms/Outcome';
 import type { OutcomeLike } from '../outcome';
 import { useStrings } from '../strings';
@@ -120,6 +122,9 @@ export const Dialog: typeof Web.Dialog = ({
   isOpen,
   onOpenChange,
   title,
+  sign,
+  why,
+  safe,
   titleMark,
   meta,
   actions,
@@ -147,6 +152,7 @@ export const Dialog: typeof Web.Dialog = ({
   outcomeActions,
   outcomeNote,
   outcomeAlert,
+  pendingAbove = false,
   onCheck,
   checking,
   initialFocus,
@@ -218,8 +224,8 @@ export const Dialog: typeof Web.Dialog = ({
     else if (refused) setEscHint(true);
   };
 
-  const pTone = primaryTone ?? (primaryVariant === undefined ? tone : 'default');
-  const variant: Web.DialogProps['primaryVariant'] = primaryVariant ?? (pTone === 'danger' ? 'secondary' : 'primary');
+  const pTone = primaryTone ?? tone;
+  const variant: Web.DialogProps['primaryVariant'] = primaryVariant ?? 'primary';
   // Initial focus: a guarded dialog opens on its typed field (its own autoFocus) or Cancel, never the
   // action; an ordinary one on the first field (Tab from nothing, the × held out), else Cancel, else the primary.
   // A typed confirm names its field (ConfirmDialog `typed`): it opens there even when the page drew the field itself
@@ -265,14 +271,14 @@ export const Dialog: typeof Web.Dialog = ({
         {/* Only the body scrolls: the head, rule and buttons never shrink (a squeezed rule drew under the body). */}
         <Box dir="row" gap={1} shrink={0}>
           {tone === 'danger' && <Text colour="danger" bold>!</Text>}
-          {titleMark !== undefined && titleMark !== null && <Box dir="row" shrink={0}>{titleMark}</Box>}
-          <Text bold grow={1}>{title}</Text>
+          <WindowTitle sign={sign} title={title} mark={titleMark} />
           {actions}
           {!hideCancel && <CloseX disabled={busy || checkBusy} hint={dismissable} onPress={unsaved.request} />}
         </Box>
         {/* A top border on a 1-row box: fills the width the panel really got (a counted rule wrapped when the screen
             clamped the panel narrower than its size, 24 dashes on the next row at 80 columns). */}
         <Box height={1} shrink={0} border={['top']} borderColour="line" />
+        <WindowDescription why={why} />
         {typeof meta === 'string' ? <Text colour="muted">{meta}</Text> : meta}
         {tabs}
         <PaneSize grow={0} shrink={1}>
@@ -286,7 +292,7 @@ export const Dialog: typeof Web.Dialog = ({
           {body !== undefined && body !== null && body !== false && (isPlain(body) ? <Text shrink={0}>{pieces(body).join('')}</Text> : <Box dir={stacks(body) ? 'column' : 'row'}>{body}</Box>)}
           {faq && <Box dir="row"><FaqLink item={faq.item}>{faq.label}</FaqLink></Box>}
           {rest !== undefined && rest !== null && rest !== false && <Box>{rest}</Box>}
-          {outcome && outcome.kind !== 'done' && (
+          {outcome && outcome.kind !== 'done' && !(locked && pendingAbove) && (
             <RevealedBox>
               <Outcome outcome={outcome} variant="block" {...(outcomeAlert ? { alert: true } : {})} {...(outcomeDetail !== undefined ? { detail: outcomeDetail } : {})} {...(check ? { onCheck: check } : {})} checking={checkBusy} />
               {/* The page's recovery actions on a pending outcome, after Check again (the web's order), then its live
@@ -309,6 +315,7 @@ export const Dialog: typeof Web.Dialog = ({
         {/* The blank row over the buttons says when there is more of the body below (the web darkens its rule there); the
             question has its own line in that row. */}
         {!unsaved.asking && <Box height={1} shrink={0}>{moreBelow ? <Text colour="muted">{MORE_BELOW}</Text> : null}</Box>}
+        {!unsaved.asking && safe && <SafetyNote>{safe}</SafetyNote>}
         {unsaved.asking ? (
           // The side panel's question (termDiscardAsk.tsx), in place of the buttons.
           <DiscardAsk key={unsaved.pulse} text={t('discardAsk')} keepLabel={t('keepEditing')} discardLabel={t('discard')} body={bodyScroll} onKeep={unsaved.keep} onDiscard={unsaved.discard} />
@@ -321,7 +328,7 @@ export const Dialog: typeof Web.Dialog = ({
                 {cancelLabel ?? t('cancel')}
               </Button>
             )}
-            {primaryLabel !== undefined && (
+            {locked && pendingAbove && check ? <LostAnswerCheck onCheck={() => void check()} checking={checkBusy} /> : primaryLabel !== undefined && (
               <Button variant={variant} {...(pTone === 'danger' ? { tone: 'danger' as const } : {})} busy={busy} isDisabled={locked || primaryDisabled} disabledReason={locked ? undefined : primaryDisabledReason} autoFocus={primaryFirst} onPress={press}>
                 {primaryLabel}
               </Button>
@@ -334,12 +341,14 @@ export const Dialog: typeof Web.Dialog = ({
 };
 
 /** Terminal ConfirmDialog — show the consequences of an action before accepting a decision. */
-export const ConfirmDialog: typeof Web.ConfirmDialog = ({ confirmLabel, onConfirm, confirmDisabled, confirmDisabledReason, typed, tone = 'default', consequences, children, ...rest }) => {
+export const ConfirmDialog: typeof Web.ConfirmDialog = ({ confirmLabel, onConfirm, confirmDisabled, confirmDisabledReason, typed, tone = 'default', consequences, lose, stays, safe, children, ...rest }) => {
   const t = useStrings(strings);
   const rows = consequences && consequences.length > 0 ? consequences : null;
+  const gone = lose && lose.length > 0 ? lose : null;
   return (
     <Dialog
       {...rest}
+      safe={safe === undefined && gone ? t('final') : safe}
       role="alertdialog"
       tone={tone}
       size={typed ? 'lg' : 'sm'}
@@ -348,12 +357,24 @@ export const ConfirmDialog: typeof Web.ConfirmDialog = ({ confirmLabel, onConfir
       primaryDisabled={confirmDisabled}
       primaryDisabledReason={confirmDisabledReason}
       primaryTone={tone}
-      // A danger confirm is outlined until its typed name arms it, then filled; a default one is the accent primary.
-      primaryVariant={tone === 'danger' && !(typed && !confirmDisabled) ? 'secondary' : 'primary'}
+      // A typed destructive action stays outlined until the name matches.
+      primaryVariant={tone === 'danger' && typed && confirmDisabled ? 'secondary' : 'primary'}
       initialFocus={typed ? 'field' : undefined}
     >
-      {rows || children ? (
+      {gone || rows || stays || children ? (
         <>
+          {gone && (
+            <Box>
+              <Text bold>{t('lose')}</Text>
+              {gone.map((c, i) => <Text key={i}>• {typeof c === 'string' ? c : c.text}</Text>)}
+            </Box>
+          )}
+          {stays && (
+            <Box>
+              <Text bold>{t('stays')}</Text>
+              <Text>{stays}</Text>
+            </Box>
+          )}
           {rows && (
             <Box>
               {/* A fixed list, never reordered: its place is its key (two lines may read the same). */}

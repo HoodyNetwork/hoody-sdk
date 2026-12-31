@@ -17,6 +17,7 @@ import botsStrings from '../pages/bots/strings.en.json';
 import computers from '../pages/computers/page';
 import computerStrings from '../pages/computers/strings.en.json';
 import home from '../pages/home/page';
+import nowStrings from '../pages/home/now/strings.en.json';
 import { parsePrefs, type Prefs } from '../pages/home/logic';
 import start from '../pages/home/parts/start.strings.en.json';
 import strings from '../pages/home/strings.en.json';
@@ -36,6 +37,7 @@ vi.mock('../ask', () => ({
   focusAsk: () => false,
   askHasFocus: () => false,
   useAskWaiting: () => false,
+  useOpenGates: () => new Set<string>(),
   useAskActivityLabel: () => ({ activity: null, label: '' }),
 }));
 
@@ -113,8 +115,8 @@ afterEach(() => {
 
 it('Simple shows Your computer, Bots, Email and the person\'s web widget, in that order, and no other card', async () => {
   await open();
-  // Under Full every one of them is there: what is missing below is Simple's doing.
-  await waitFor(() => expect([...cards()].sort()).toEqual([...KNOWN].sort()));
+  // Full draws the overview (pages/home/now), whose lists take the cards' place: of these only the person's own widget stands there.
+  await waitFor(() => expect(cards()).toEqual([WEB]));
   const full = cards();
   give('simple');
   await waitFor(() => expect(cards()).toEqual([COMPUTER, BOTS, EMAIL, WEB]));
@@ -125,32 +127,29 @@ it('Simple shows Your computer, Bots, Email and the person\'s web widget, in tha
 it('Start here stands above the cards in Full and in Simple; hidden, it is in neither', async () => {
   // A person on the first day whose computer was not opened yet.
   await open({ onboarding: true, introHidden: true }, 'newAccount');
-  await waitFor(() => expect(cards()).toContain(COMPUTER));
+  await waitFor(() => expect(cards()).toContain(WEB));
   const list = () => document.querySelector(`#hub-main ol[aria-label="${start.title}"]`);
-  const above = () => {
-    const first = [...document.querySelectorAll('#hub-main section h2')].find((h) => (h.textContent ?? '').startsWith(COMPUTER))!;
+  const above = (title: string) => {
+    const first = [...document.querySelectorAll('#hub-main section h2')].find((h) => (h.textContent ?? '').startsWith(title))!;
     return !!list() && !!(list()!.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING);
   };
-  await waitFor(() => expect(above()).toBe(true));
+  await waitFor(() => expect(above(WEB)).toBe(true));
   give('simple');
   await waitFor(() => expect(cards()).toEqual([COMPUTER, BOTS, EMAIL, WEB]));
-  expect(above()).toBe(true);
+  expect(above(COMPUTER)).toBe(true);
   act(() => void prefs().set({ ...prefs().get(), checklistHidden: true }));
   await waitFor(() => expect(list()).toBeNull());
   give('full');
-  await waitFor(() => expect(cards()).toContain(NOTICES));
+  await waitFor(() => expect(cards()).not.toContain(COMPUTER));
   expect(list()).toBeNull();
 });
 
 it('Simple picked by someone who had hidden every card it keeps: Home says so, with the way back', async () => {
   await open({ hidden: ['computers:your-computer', 'bots:bots', 'mail:mail'] });
   act(() => void webWidgets().set({ v: 1, items: [] }, FIXTURE_REALM));
-  await waitFor(() => {
-    expect(cards()).toContain(NOTICES);
-    expect(cards()).not.toContain(COMPUTER);
-    expect(cards()).not.toContain(WEB);
-  });
   const main = document.getElementById('hub-main')!;
+  await waitFor(() => expect(main).toHaveTextContent(nowStrings.works), { timeout: 10_000 });
+  await waitFor(() => expect(cards()).toEqual([]));
   expect(main).not.toHaveTextContent(strings['widget.empty']);
   give('simple');
   await waitFor(() => expect(main).toHaveTextContent(strings['widget.empty']));
@@ -160,11 +159,7 @@ it('Simple picked by someone who had hidden every card it keeps: Home says so, w
 it('the person\'s own order, shown card and hidden card hold under Simple', async () => {
   // Shortcuts is a card Simple leaves out and the person asked for; Bots is one it keeps and the person hid.
   await open({ order: ['home:keys', 'mail:mail', 'computers:your-computer'], shown: ['home:keys'], hidden: ['bots:bots'] });
-  await waitFor(() => {
-    expect(cards().slice(0, 3)).toEqual([SHORTCUTS, EMAIL, COMPUTER]);
-    expect(cards()).toContain(NOTICES);
-    expect(cards()).not.toContain(BOTS);
-  });
+  await waitFor(() => expect(cards()).toContain(WEB));
   give('simple');
   await waitFor(() => expect(cards()).toEqual([SHORTCUTS, EMAIL, COMPUTER, WEB]));
 });

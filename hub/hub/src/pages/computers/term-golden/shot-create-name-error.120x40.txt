@@ -10,7 +10,7 @@
  Vault                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
                        │
 On atlas ▾             │ Name                                   ┃ a!                             [Suggest another name]
- Programs              │ Keep this name or type your own.       ✗ Use 3 to 100 letters, numbers, dashes or underscores.
+ Programs & apps       │ Keep this name or type your own.       ✗ Use 3 to 100 letters, numbers, dashes or underscores.
  Schedules             │
  Scripts               │ Colour                                    (•) ██ Coral  ( ) ██ Turquoise  ( ) ██ Sky blue
  Logs                  │                                           ( ) ██ Sage  ( ) ██ Cream  ( ) ██ Plum

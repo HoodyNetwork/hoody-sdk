@@ -1,0 +1,19 @@
+{
+  "title": "Hand over a task, answer when asked",
+  "why": "An agent works through its steps and comes back when it needs you.",
+  "list": "Three to-dos",
+  "one": "Move the app to React 19",
+  "one.line": "Two forms break. Rewrite them?",
+  "two": "Add sign-in with GitHub",
+  "two.line": "Step 3 of 5",
+  "three": "Make the start page load faster",
+  "three.line": "From 4.1 to 1.6 seconds",
+  "waits": "Waits for you",
+  "works": "In progress",
+  "done": "Done",
+  "step.list": "Find what the new version breaks",
+  "step.safe": "Update everything else",
+  "step.tests": "Run the tests in a real browser",
+  "answer.go": "Rewrite them",
+  "answer.leave": "Leave them"
+}

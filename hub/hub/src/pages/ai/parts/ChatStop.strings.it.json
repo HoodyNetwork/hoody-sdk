@@ -1,0 +1,21 @@
+{
+  "failed.title": "Esecuzione non riuscita",
+  "failed.text": "Si è fermata prima di finire.",
+  "failed.step": "L'ultimo passaggio ({{step}}) non è riuscito: {{why}}",
+  "failed.command": "L'ultimo passaggio, un comando, non è riuscito: {{why}}",
+  "failed.show": "Mostra comando",
+  "busy.title": "Il modello non ha risposto",
+  "limit.title": "Il limite del tuo piano è esaurito",
+  "limit.until": "Sarà di nuovo disponibile alle {{at}}. Un altro modello può continuare ora.",
+  "limit.noTime": "Un altro modello può continuare ora.",
+  "hoody.out": "La quota di Hoody AI su {{server}} è esaurita.",
+  "hoody.until": "La quota di Hoody AI su {{server}} è esaurita fino a {{at}}.",
+  "hoody.more": "Più risorse AI",
+  "hoody.close": "Chiudi questa nota",
+  "free.title": "Il limite del tuo piano è di nuovo disponibile",
+  "free.text": "Il tuo ultimo messaggio non ha ricevuto risposta.",
+  "again": "Riprova",
+  "fill": "Riscrivilo",
+  "model": "Cambia modello",
+  "writing": "Prima invia o cancella quello che stai scrivendo."
+}

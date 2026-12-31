@@ -1,9 +1,5 @@
 /* "Use with your agent": a quiet ghost control, and its side drawer (the whole screen on a phone). Kit tokens only. The
    Prompts tab has its own file (AgentHintPrompts.module.css). */
-.trigger {
-  color: var(--hx-muted);
-}
-
 /* The tab strip sticks flush to the top of the drawer's scroller (over the body's own padding), on the drawer's ground,
    so a scrolled prompt never shows above it. */
 .tabs {
@@ -34,6 +30,247 @@
   font: var(--t-small);
 }
 
+/* ── Set up ── */
+.setup,
+.own {
+  display: grid;
+  gap: var(--sp-6);
+  min-inline-size: 0;
+}
+
+.own {
+  gap: var(--sp-3);
+  justify-items: start;
+}
+
+.own > * {
+  max-inline-size: 100%;
+}
+
+.own > :is([role='radiogroup'], figure) {
+  inline-size: 100%;
+}
+
+/* Three beside each other in a drawer: the name of each stays on one line. */
+.own > [role='radiogroup'] > label {
+  gap: 10px;
+  padding-inline: var(--sp-3);
+}
+
+.own [data-hub-heading] {
+  margin: 0;
+  color: var(--hx-title);
+  font: var(--t-group);
+}
+
+/* A sign, a few words, one quiet button: Hoody Agent above, the next step below. */
+.none,
+.next {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-3);
+  align-items: center;
+}
+
+.none {
+  padding: var(--sp-3) var(--sp-4);
+  border: var(--bw) solid var(--hx-line);
+  border-radius: var(--r-1);
+  background: var(--hx-card);
+}
+
+.next {
+  padding-block-start: var(--sp-4);
+  border-block-start: var(--bw) solid var(--hx-line);
+}
+
+.words {
+  display: grid;
+  flex: 1 1 180px;
+  gap: var(--sp-half);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.name {
+  color: var(--hx-title);
+  font: var(--t-group);
+}
+
+.step {
+  margin: 0;
+  color: var(--hx-ink);
+  font: var(--t-small);
+  text-wrap: pretty;
+}
+
+/* Whose agents take it: read, not pressed, so no frame around a mark. */
+.makers,
+.makers > ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-4);
+  margin: 0;
+  padding: 0;
+  color: var(--hx-muted);
+  font: var(--t-small);
+  list-style: none;
+}
+
+.makers li {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.makers svg {
+  inline-size: 18px;
+  block-size: 18px;
+  color: var(--hx-ink);
+}
+
+/* The dark field of a command (kit/pro/screens.css). */
+.term {
+  --hx-ink: var(--cmd-ink);
+  --hx-title: var(--hx-ink);
+  --field-line-hover: var(--hx-ink);
+  --hx-muted: var(--cmd-muted);
+  --field-off-ink: var(--hx-muted);
+  --hx-muted-text: var(--cmd-muted);
+  --hx-focus: var(--cmd-focus);
+  --hx-hover: var(--cmd-hover);
+
+  margin: 0;
+  padding: var(--sp-3) var(--sp-4) var(--sp-4);
+  background: var(--cmd-bg);
+  color: var(--cmd-ink);
+  clip-path: var(--shape-pop);
+}
+
+.termHead {
+  display: flex;
+  gap: var(--sp-3);
+  align-items: center;
+  justify-content: space-between;
+  min-block-size: 32px;
+  font: var(--t-group);
+}
+
+.termLines {
+  display: grid;
+  gap: var(--sp-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.termWhat {
+  display: block;
+  color: var(--cmd-faint);
+  font: var(--t-small);
+}
+
+/* The sign and Copy stay beside the first line of a command that wraps. */
+.termLine {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: flex-start;
+}
+
+.termLine > :is(code, .termSign) {
+  padding-block: var(--sp-3);
+}
+
+.termLine code {
+  flex: 1;
+  min-inline-size: 0;
+  color: inherit;
+  font: 400 14px/20px var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.termLine code b {
+  color: var(--cmd-focus);
+  font-weight: 400;
+}
+
+.termSign {
+  color: var(--cmd-green);
+  font: 400 14px/20px var(--font-mono);
+  user-select: none;
+}
+
+.term .termCopy,
+.term .termCopy svg {
+  flex: none;
+  color: var(--cmd-ink);
+  opacity: 1;
+}
+
+.term .termCopy:hover {
+  background: var(--cmd-hover);
+}
+
+/* ── Access, Can do: one line each, with its sign ── */
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--sp-3);
+  padding-block: var(--sp-3);
+}
+
+.row + .row {
+  border-block-start: var(--bw) solid var(--hx-line);
+}
+
+/* The press of a row, under its words; it narrows with them, never past the window. */
+.rowAct {
+  display: flex;
+  min-inline-size: 0;
+  margin-block-start: var(--sp-2);
+}
+
+/* A row of one line is read, not a title. */
+.row .name:only-child {
+  align-self: center;
+  font: var(--t-small);
+}
+
+/* A group that opens, its sign before it. */
+.group {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--sp-2);
+}
+
+.groups > .group {
+  padding-block: var(--sp-1);
+}
+
+/* The sign stands beside the group, not over it: no pull upwards. */
+.groups > .group > div:last-child {
+  margin-block-start: 0;
+}
+
+.group > .sign {
+  min-block-size: 20px;
+  margin-block-start: var(--sp-2);
+}
+
+.sign {
+  display: grid;
+  place-items: center;
+  align-self: start;
+  min-inline-size: 24px;
+  min-block-size: 24px;
+}
+
 .links {
   display: flex;
   flex-wrap: wrap;
@@ -42,7 +279,7 @@
 }
 
 /* Leave the sticky strip clear when revealing a group. */
-.groups > [data-expanded] {
+.groups [data-expanded] {
   scroll-margin-block-start: var(--tabs-h);
 }
 
@@ -50,6 +287,13 @@
   padding: var(--sp-1) var(--sp-3);
   border-block-end: var(--bw) solid var(--hx-line);
   background: var(--hx-table-head-bg);
+}
+
+/* The longest name of the three gets the room it needs. */
+@container agent-panel (width >= 560px) {
+  .own > [role='radiogroup'] {
+    grid-template-columns: 1.25fr 1fr 1fr;
+  }
 }
 
 @container agent-panel (width < 480px) {

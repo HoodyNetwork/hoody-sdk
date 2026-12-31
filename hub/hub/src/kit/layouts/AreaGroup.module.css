@@ -1,0 +1,698 @@
+/* A group in a list: its head carries the weight, its rows hang on a thin line below its face. */
+.group {
+  --face: 24px;
+  --edge: 8px;
+
+  min-inline-size: 0;
+}
+
+.group + .group {
+  margin-block-start: var(--sp-3);
+}
+
+.head {
+  position: relative;
+}
+
+:is(.group, .rest) .fold,
+:is(.group, .rest) .restHead,
+:is(.group, .rest) .row {
+  display: flex;
+  align-items: center;
+  inline-size: 100%;
+  min-inline-size: 0;
+  border: 0;
+  border-radius: var(--list-nav-radius);
+  background: none;
+  color: var(--hx-ink);
+  text-align: start;
+  cursor: pointer;
+}
+
+:is(.group, .rest) .fold {
+  gap: calc(var(--sp-2) + var(--sp-half)); /* as in the rows of the menu (shell/AreasMenu .go), so all names stand on one line */
+  min-block-size: 40px;
+  padding: 0 var(--sp-2) 0 var(--edge);
+  font: 600 15px/20px var(--font-text);
+}
+
+:is(.group, .rest) .fold[aria-disabled] {
+  cursor: default;
+}
+
+.face {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--face);
+}
+
+.name {
+  overflow: hidden;
+  min-inline-size: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.flag {
+  flex: none;
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.end {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: auto;
+  color: var(--hx-muted);
+}
+
+.count {
+  font: 500 13px/20px var(--font-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.turn {
+  color: var(--hx-muted);
+  transition: transform 0.12s;
+}
+
+.turned {
+  transform: rotate(90deg);
+}
+
+/* A head that leads somewhere: the arrow is a button of its own at the same place. */
+:is(.group, .rest) .leads {
+  padding-inline-end: 30px;
+  text-decoration: none;
+}
+
+:is(.group, .rest) .leads[aria-current] {
+  background: var(--here-bg);
+  box-shadow: var(--here-row-edge);
+  color: var(--here-ink);
+  clip-path: var(--here-cut);
+}
+
+.leads > .name:has(~ .who) {
+  flex: 0 1 auto;
+  min-inline-size: min(25%, 5em);
+  max-inline-size: 60%;
+}
+
+.leads .count {
+  min-inline-size: 20px;
+  text-align: center;
+}
+
+:is(.group, .rest) .arrow {
+  position: absolute;
+  inset-block-start: 6px;
+  inset-inline-end: 2px;
+  display: grid;
+  place-items: center;
+  inline-size: 26px;
+  block-size: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-btn-small);
+  background: none;
+  color: var(--hx-muted);
+  cursor: pointer;
+}
+
+:is(.group, .rest) .arrow:hover {
+  background: color-mix(in srgb, var(--hx-ink) 10%, transparent);
+}
+
+.who {
+  overflow: hidden;
+  min-inline-size: 0;
+  margin-inline-start: -3px;
+  font: 500 13px/20px var(--font-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The "+" takes the count's place while the pointer or the keyboard is on the head: nothing moves. */
+:is(.group, .rest) .add {
+  position: absolute;
+  inset-block-start: 6px;
+  inset-inline-end: 28px;
+  display: grid;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-btn-small);
+  background: none;
+  color: var(--hx-ink);
+  cursor: pointer;
+  opacity: 0;
+}
+
+.head:is(:hover, :focus-within) .add {
+  opacity: 1;
+}
+
+.head:has(.add):is(:hover, :focus-within) .count,
+.head.head[data-menu-open] .count,
+.head:has(.dots) > .leads[aria-current] .count {
+  opacity: 0;
+}
+
+/* Without a count to take the place of, their room is kept, so a long name never runs under them. */
+.head:has(.dots):not(:has(.count)) > .leads.leads {
+  padding-inline-end: 58px;
+}
+
+/* A "+" alone keeps its room in the same way. */
+.head:has(> .add):not(:has(.dots, .count)) > .leads.leads {
+  padding-inline-end: 58px;
+}
+
+.head:has(> .add):not(:has(.dots, .count)) > .fold:not(.leads) .end {
+  padding-inline-start: 28px;
+}
+
+/* With both, the "+" stands before them, over the words on who needs the person. */
+.head:has(.dots) > .add {
+  inset-inline-end: 56px;
+}
+
+/* Without those words its room is kept too: no name and no flag runs under it. Under a finger there is no "+" beside the dots. */
+@media (hover: hover) {
+  .head:has(.dots):has(> .add):not(:has(.who, .flag + .end)) > .leads .end {
+    padding-inline-start: 26px;
+  }
+
+  /* A flag at the very end gives its place to the "+", as those words do, so the name has the whole row at rest. */
+  .head:has(.dots):has(> .add):not(:has(.who)) > .leads .flag:has(+ .end) {
+    min-inline-size: 20px;
+  }
+
+  .head:has(.dots):has(> .add):not(:has(.who)):is(:hover, :focus-within) > .leads .flag:has(+ .end) {
+    visibility: hidden;
+  }
+
+  .head:has(.dots):has(> .add):not(:has(.who, .count)) > .leads.leads {
+    padding-inline-end: 88px;
+  }
+}
+
+/* Those words are never narrower than the "+" that takes their place. */
+@media (hover: hover) {
+  .head:has(.dots):has(> .add) .who {
+    min-inline-size: 29px;
+  }
+}
+
+.head:has(.dots):has(> .add):is(:hover, :focus-within) .who {
+  visibility: hidden;
+}
+
+/* The three dots stand while their menu is open, and always beside the open thing. */
+:is(.group, .rest) .dots {
+  color: var(--hx-muted);
+}
+
+:is(.group, .rest) .dots[aria-expanded='true'],
+.leads[aria-current] ~ [data-more] .dots {
+  opacity: 1;
+}
+
+:is(.group, .rest) .dots:is(:hover, [aria-expanded='true']) {
+  color: var(--hx-ink);
+}
+
+:is(.group, .rest) .add:hover {
+  background: color-mix(in srgb, var(--hx-ink) 10%, transparent);
+}
+
+:is(.group, .rest) .rows {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-half);
+  padding-inline-start: calc(var(--edge) + var(--face) + 4px);
+}
+
+.rows::before {
+  position: absolute;
+  inset-block: 2px 6px;
+  inset-inline-start: calc(var(--edge) + var(--face) / 2 - 1px);
+  inline-size: 2px;
+  background: var(--hx-line-strong);
+  content: '';
+}
+
+:is(.group, .rest) .row {
+  gap: var(--sp-2);
+  min-block-size: var(--menu-row-h, 36px);
+  padding: 0 10px;
+  font: var(--menu-row-font, var(--t-body));
+}
+
+.row > .name {
+  flex: 1;
+}
+
+.when {
+  display: none;
+  flex: none;
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+:is(.group, .rest) .row:is(:hover, :focus-visible) > .when {
+  display: block;
+}
+
+:is(.group, .rest) .fold:hover,
+:is(.group, .rest) .restHead:hover,
+:is(.group, .rest) .row:hover {
+  background: var(--hx-hover);
+}
+
+:is(.group, .rest) .row[aria-current] {
+  position: relative;
+  background: var(--here-bg);
+  box-shadow: var(--here-row-edge);
+  color: var(--here-ink);
+  font-weight: 600;
+}
+
+:is(.group, .rest) .row[aria-current]::before {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(var(--face) / -2 - 5px);
+  inline-size: 2px;
+  background: var(--hx-link);
+  content: '';
+}
+
+:is(.group, .rest) .row[aria-current] > .when {
+  color: inherit;
+  font-weight: 400;
+}
+
+:is(.group, .rest) .more {
+  color: var(--hx-muted);
+}
+
+:is(.group, .rest) .more:hover {
+  color: var(--hx-ink);
+}
+
+:is(.fold, .restHead, .row, .add, .arrow):focus-visible {
+  outline: 2px solid var(--hx-focus);
+  outline-offset: -2px;
+}
+
+.part {
+  display: grid;
+  gap: var(--sp-half);
+}
+
+.part + .part {
+  margin-block-start: var(--sp-2);
+}
+
+.partTitle {
+  margin: 0;
+  padding: 6px 10px var(--sp-half);
+  overflow: hidden;
+  color: var(--hx-muted);
+  font: 500 13px/20px var(--font-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A row's three dots, in the place of what stands at the end */
+.stands {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  max-inline-size: 50%;
+  overflow: hidden;
+  color: var(--hx-muted);
+  font: 400 13px/20px var(--font-text);
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.line,
+.plainHead {
+  position: relative;
+}
+
+:is(.group, .rest) .rowDots {
+  position: absolute;
+  inset-block-start: calc((var(--menu-row-h, 36px) - 28px) / 2);
+  inset-inline-end: 4px;
+  display: grid;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-1);
+  background: none;
+  color: var(--hx-muted);
+  cursor: pointer;
+}
+
+:is(.group, .rest) .rowDots:is(:hover, [aria-expanded='true']) {
+  background: color-mix(in srgb, var(--hx-ink) 10%, transparent);
+  color: var(--hx-ink);
+}
+
+.rowDots:focus-visible {
+  outline: 2px solid var(--hx-focus);
+  outline-offset: -2px;
+}
+
+.line > .rowDots {
+  opacity: 0;
+}
+
+.line:is(:hover, :focus-within) > .rowDots,
+.line > .rowDots[aria-expanded='true'] {
+  opacity: 1;
+}
+
+.line:is(:hover, :focus-within) .stands,
+.line.line[data-menu-open] .stands {
+  visibility: hidden;
+}
+
+:is(.group, .rest) .add[aria-disabled] {
+  color: var(--hx-muted);
+  cursor: default;
+}
+
+/* A group in a group */
+.small {
+  --face: 20px;
+}
+
+.group .small + .small {
+  margin-block-start: 0;
+}
+
+:is(.group, .rest) .small .fold,
+.small .fold.fold {
+  min-block-size: 36px;
+  font: 500 14px/20px var(--font-text);
+}
+
+.small .add.add,
+.small .arrow.arrow {
+  inset-block-start: 4px;
+}
+
+.small .fold.fold {
+  gap: 10px;
+  padding-inline-start: 13px;
+}
+
+/* The folders' names stand under the computer's name, their rows a little further in: the names have the room. */
+.group .rows.rows:has(> .small) {
+  gap: 0;
+  padding-inline-start: 0;
+}
+
+.group .rows:has(> .small)::before {
+  display: none;
+}
+
+.small .rows.rows {
+  gap: 0;
+  padding-inline-start: 38px;
+}
+
+/* The number on hover only, beside the plus */
+.calm > .head .count.count {
+  opacity: 0;
+}
+
+.calm > .head:is(:hover, :focus-within) .count.count {
+  opacity: 1;
+}
+
+.calm > .head:has(.add) .count {
+  margin-inline-end: 28px;
+}
+
+.small > .head > .add.add {
+  inset-inline-end: 4px;
+}
+
+/* What stands at the end goes to a second line, out of sight, when the whole name needs the room. */
+.dotted.dotted {
+  flex-wrap: wrap;
+  align-content: flex-start;
+  block-size: var(--menu-row-h, 36px);
+  overflow: hidden;
+}
+
+.dotted > .name.name {
+  flex: 0 0 auto;
+  max-inline-size: calc(100% - 28px);
+  line-height: var(--menu-row-h, 36px);
+}
+
+.dotted > .stands {
+  block-size: var(--menu-row-h, 36px);
+  margin-inline-start: auto;
+}
+
+/* Two rows with one name: what stands at the end tells them apart and keeps its place, the name is cut. */
+.dotted.dotted[data-tells] {
+  flex-wrap: nowrap;
+}
+
+.dotted[data-tells] > .name.name {
+  flex: 0 1 auto;
+}
+
+.line > .row {
+  scroll-margin-block: var(--sp-9);
+}
+
+.small .rows::before,
+.small .row.row[aria-current]::before {
+  display: none;
+}
+
+/* Rows without a head to fold */
+.plainHead > .partTitle {
+  padding: 6px 10px;
+}
+
+.plainHead:has(> .rowDots) > .partTitle {
+  padding-inline-end: 38px;
+}
+
+.plainHead > .rowDots.rowDots {
+  inset-block-start: calc((var(--menu-title-h, 32px) - 28px) / 2);
+}
+
+.plainRows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.plain .row.row[aria-current]::before {
+  display: none;
+}
+
+@media (hover: none) {
+  .line > .rowDots.rowDots {
+    inset-block-start: 0;
+    inset-inline-end: 0;
+    inline-size: 44px;
+    block-size: 44px;
+    opacity: 1;
+  }
+
+  .line .dotted.dotted {
+    block-size: 44px;
+    padding-inline-end: 44px;
+  }
+
+  .dotted > .name.name {
+    max-inline-size: 100%;
+    line-height: 44px;
+  }
+
+  .calm > .head .count.count {
+    opacity: 1;
+  }
+
+  .line:is(:hover, :focus-within) .stands {
+    visibility: visible;
+  }
+
+  .small .fold.fold {
+    min-block-size: 44px;
+  }
+}
+
+/* What has nothing to show now */
+.rest {
+  --face: 24px;
+  --edge: 8px;
+
+  margin-block-start: var(--sp-4);
+  padding-block-start: var(--sp-2);
+  border-block-start: var(--bw) solid var(--hx-line);
+}
+
+:is(.group, .rest) .restHead {
+  justify-content: space-between;
+  min-block-size: 40px;
+  padding: 0 var(--sp-2) 0 10px;
+  color: var(--hx-muted);
+  font: var(--t-body);
+}
+
+.restRow {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-block-size: 48px;
+  padding: var(--sp-1) 10px var(--sp-1) var(--edge);
+}
+
+.restWords {
+  display: grid;
+  flex: 1;
+  min-inline-size: 0;
+  font: 500 14px/18px var(--font-text);
+}
+
+.state {
+  color: var(--hx-muted);
+  font: 400 13px/18px var(--font-text);
+}
+
+.act {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+
+/* The "..." stands under the arrow of the line above. */
+.restRow.dotsLast {
+  padding-inline-end: 0;
+}
+
+.restMore {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 32px;
+}
+
+/* The action stands on the name's line, and the state has the whole line under both: no language makes one row taller than the others. */
+@media (hover: hover) {
+  .restRow {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    align-content: center;
+    gap: 0;
+  }
+
+  .restRow > .face {
+    grid-row: 1 / 3;
+    margin-inline-end: var(--sp-2);
+  }
+
+  .restWords {
+    display: contents;
+  }
+
+  .restWords > .name {
+    grid-area: 1 / 2;
+  }
+
+  .restWords > .state {
+    grid-area: 2 / 2 / 3 / 4;
+  }
+
+  .restRow > .act {
+    grid-area: 1 / 3;
+    margin-inline-start: var(--sp-2);
+  }
+
+  .restRow.dotsLast > .act {
+    margin-inline-end: var(--sp-1);
+  }
+
+  /* On the same line as the action; its button is higher than the line and takes no room from the row. */
+  .restRow > .restMore {
+    grid-area: 1 / 4;
+    align-self: center;
+    margin-block: calc(-1 * var(--sp-2));
+  }
+}
+
+@media (hover: none) {
+  .restMore {
+    inline-size: 44px;
+  }
+
+  :is(.group, .rest) .fold,
+  :is(.group, .rest) .restHead,
+  :is(.group, .rest) .row {
+    min-block-size: 44px;
+  }
+
+  :is(.group, .rest) .add {
+    inset-block-start: 0;
+    inline-size: 44px;
+    block-size: 44px;
+    opacity: 1;
+  }
+
+  /* Beside a count that leads somewhere a plus would read as "+2"; the panel's own New is in sight. */
+  .head > .leads ~ .add.add.add {
+    display: none;
+  }
+
+  .head:has(.dots) > .leads.leads,
+  .head:has(.dots):not(:has(.count)) > .leads.leads {
+    padding-inline-end: 74px;
+  }
+
+  .head:has(.add) .end {
+    gap: 44px;
+  }
+
+  .head:has(> .add):not(:has(.dots, .count)) > .fold:not(.leads) .end {
+    padding-inline-start: 44px;
+  }
+
+  .head:has(.add) .count {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .turn {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  :is(.group, .rest) .row[aria-current] {
+    outline: 2px solid highlight;
+    outline-offset: -2px;
+  }
+}

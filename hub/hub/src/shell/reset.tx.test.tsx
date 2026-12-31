@@ -8,6 +8,7 @@
 // - the Reset part in its own boundary; a Composed page's arrangement that throws: FULL's arrangement.
 // Not here yet (no theme pipeline in the shell): a made `ref`, a page-only choice and an open preview outranked by
 // the flag; a theme with nav.more "none"; an empty Home.
+import '@app/fixtures';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import { act, cleanup, render, screen } from '@testing-library/react';
@@ -18,6 +19,8 @@ import foucSource from '../../../public/auth/fouc.js?raw';
 import gateSource from '../../../public/auth/hub-boot-gate.js?raw';
 import sharedSource from '../../../public/auth/shared.js?raw';
 import { buildPageRouter } from '../app/pageRouter';
+import { installShared } from '../core/session';
+import { loadShared, signIn } from '../core/test/env';
 import { AppShell } from './AppShell';
 import { buildSimple, FULL_SHELL } from '@kit/theme/v3/documents';
 import { canonicalText, readReadyMade } from '@kit/theme/v3/read';
@@ -32,6 +35,7 @@ vi.mock('../ask', () => ({
   focusAsk: () => false,
   askHasFocus: () => false,
   useAskWaiting: () => false,
+  useOpenGates: () => new Set<string>(),
   useAskActivityLabel: () => ({ activity: null, label: '' }),
 }));
 
@@ -274,6 +278,8 @@ const page = (id: string, name: string): PageManifest =>
   definePage({ id, path: `/${id}`, title: 'title', layout: 'settings', load: async () => ({ default: titled(name) }), status: 'ready', sensitive: false, strings: { title: name } });
 
 async function shellWith(props: { shell?: Parameters<typeof AppShell>[0]['shell']; onShellFail?: (stage: 'themed' | 'full', e: unknown) => void }, width = 1440) {
+  installShared(loadShared()); // a signed-in tab: the shell reads whose Hub it is
+  signIn();
   setViewport(width);
   const router = buildPageRouter([page('home', 'Home')], { queryClient: new QueryClient(), history: createMemoryHistory({ initialEntries: ['/home'] }) }, (pages, routed) => (
     <AppShell pages={pages} dock={null} {...props}>
@@ -309,7 +315,7 @@ describe('reset: the shell boundaries', () => {
     await shellWith({ shell: simpleShell(), onShellFail: fail }, 1024);
     expect(fail).not.toHaveBeenCalled();
     // simpleShell: Full's grid with the sidebar open on tablets too (railDefault expanded)
-    expect(document.querySelector<HTMLElement>('[data-hub-shell]')!.style.gridTemplateColumns).toBe('var(--sidebar-w) minmax(0, 1fr) 0');
+    expect(document.querySelector<HTMLElement>('[data-hub-shell]')!.style.gridTemplateColumns).toBe('var(--sidebar-w, 242px) minmax(0, 1fr) 0');
     expect(fullDocument()).toBeTruthy();
   });
   it('FULL\'s shell that throws too: the bare page, the page and the Reset button only', () => {

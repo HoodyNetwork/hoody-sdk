@@ -31,21 +31,22 @@ const card = async (title: string): Promise<HTMLElement> => {
 };
 
 describe('usage cards', () => {
-  it('the count cards are tall: never cut at the card height cap', async () => {
-    await renderPage(page, { path: '/mail/usage' });
+  it('the count cards are as high as their rows: none has the kit card with its height cap', async () => {
+    await renderPage(page, { path: '/mail/usage?all=1' });
     for (const id of ['sending', 'storage', 'addresses', 'automation', 'forwarding'] as const) {
       const s = await card(strings[`usage.card.${id}`]);
-      expect(s.querySelector('[class*="widgetBody"]')?.className, id).toMatch(/widgetTall/);
+      await waitFor(() => expect(s.querySelectorAll('dt, li').length, id).toBeGreaterThan(1), WAIT);
+      expect(s.querySelector('[class*="widgetBody"]'), id).toBeNull();
     }
     cleanup();
   });
 
   it('an account near its summed storage limit offers Get more on the Storage card', async () => {
-    await renderPage(page, { path: '/mail/usage', rules: [nearAccount] });
+    await renderPage(page, { path: '/mail/usage?all=1', rules: [nearAccount] });
     const s = await card(strings['usage.card.storage']);
     await waitFor(() => expect(within(s).getAllByText(strings['usage.nearLimit']).length).toBeGreaterThan(0), WAIT);
     // The way to a bigger plan (one upgrade link on the Storage card).
-    await waitFor(() => expect(within(s).getByRole('link', { name: strings['usage.upgrade'] })).toHaveAttribute('href', expect.stringContaining('/billing')), WAIT);
+    await waitFor(() => expect(within(s).getByRole('link', { name: strings['usage.upgrade'] })).toHaveAttribute('href', '#/plans#plans'), WAIT);
     cleanup();
   });
 });

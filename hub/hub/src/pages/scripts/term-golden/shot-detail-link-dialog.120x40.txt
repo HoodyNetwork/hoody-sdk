@@ -10,7 +10,7 @@
  Vault                 │ │ Make a public link                                           Esc × │                       █
                        │ │ ────────────────────────────────────────────────────────────────── │                       █
 On atlas ▾             │ │ weather.ts                                                         │                       █
- Programs              │ │ Anyone who has the link can run this script without signing in.    │                       █
+ Programs & apps       │ │ Anyone who has the link can run this script without signing in.    │                       █
  Schedules             │ │                                                                    │one with the link      █
 ▌Scripts               │ │ Link name                                                          │                       █
  Logs                  │ │ ┃ misty-pine-wakoas8h20qfx79b               [Suggest another name] │                       █

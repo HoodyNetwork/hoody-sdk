@@ -3,7 +3,7 @@
 // of the page that owns it (the Board's frames, the Computers page's Start and desktop). A press on a computer chooses it for
 // the whole Hub, as the top bar does.
 import { useBotActivity } from '@core';
-import { Button, CopyButton, Drawing, Icon, IconButton, Link, LinkButton, Panel, Skeleton, Splitter, artBotPeek, artComputerDown, artComputerNone, artComputerOff, artComputerReady, artComputerStarting, cellMetrics, cx, textWidth, useIsPhone, usePaneWidth, useShellData, useStrings, type DrawingProps, type PaneRange } from '@kit';
+import { Button, ContentRegion, CopyButton, Drawing, Icon, IconButton, Link, LinkButton, Panel, Skeleton, Splitter, WaitingScreen, artBotPeek, artComputerDown, artComputerNone, artComputerOff, artComputerReady, artComputerStarting, cellMetrics, cx, textWidth, useIsPhone, usePaneWidth, useShellData, useStrings, type DrawingProps, type PaneRange } from '@kit';
 import { Suspense, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { links as board, programViewPath } from '../../board/links';
 import { BotAsk } from '../../bots/links';
@@ -97,9 +97,11 @@ function Gone({ computer, onAgain }: { computer: StageComputer; onAgain: () => v
   const page = usePageTarget('computers', computerPages.item(computer.handle));
   const { name, stand } = computer;
   const [title, body] = WHY[stand === 'running' && computer.bare ? 'bare' : stand];
-  return (
-    <div className={cx(s.place, s.gone)}>
-      <Drawing art={ART[stand]} grain={3} />
+  const bare = stand === 'running' && computer.bare;
+  const words = (
+    <div className={cx(s.place, s.gone)} data-on-screen={bare ? undefined : ''}>
+      {/* On its screen the wallpaper alone would look as if it ran: the computer itself stands before it. */}
+      <Drawing art={ART[stand]} grain={bare ? 3 : 2} />
       <h2>{t(title, { name })}</h2>
       <p>{t(body, { name })}</p>
       <div className={s.goneDo}>
@@ -109,6 +111,8 @@ function Gone({ computer, onAgain }: { computer: StageComputer; onAgain: () => v
       </div>
     </div>
   );
+  // One made without the Hoody Kit has no desktop, so no screen of it stands here.
+  return bare ? words : <WaitingScreen className={s.waits}>{words}</WaitingScreen>;
 }
 
 /** One of the websites, itself, in the sandboxed frame of Home's web cards. */
@@ -131,9 +135,11 @@ function Question({ asks }: { asks: readonly BotAskRef[] }) {
   if (asks.length > 0 && !met) setMet(true);
   if (!met) return null;
   return (
-    <Suspense fallback={<Skeleton rows={3} />}>
-      <BotAsk asks={asks} words={{ next: t('ask.next'), open: t('ask.open'), unread: t('ask.unread') }} />
-    </Suspense>
+    <ContentRegion>
+      <Suspense fallback={<Skeleton rows={3} />}>
+        <BotAsk asks={asks} words={{ next: t('ask.next'), open: t('ask.open'), unread: t('ask.unread') }} />
+      </Suspense>
+    </ContentRegion>
   );
 }
 
@@ -213,7 +219,8 @@ export function Stage({ ov, ask, needs, canAsk }: {
     // The place it opens in is above the lists on most screens.
     if (next.k !== 'program') shelf.current?.scrollIntoView({ block: 'start', behavior: 'auto' });
   };
-  const pickTool = (next: HomeTool) => { setFront({ k: 'program' }); keepTool(next); };
+  const [asked, setAsked] = useState<{ key: string; nth: number } | null>(null);
+  const pickTool = (next: HomeTool) => { setFront({ k: 'program' }); setAsked((was) => (computer ? { key: `${computer.id}/${next}`, nth: (was?.nth ?? 0) + 1 } : was)); keepTool(next); };
   const pick = (id: string) => {
     setPressed({ id, was: ov.pickedId });
     setFront({ k: 'program' });
@@ -309,7 +316,7 @@ export function Stage({ ov, ask, needs, canAsk }: {
                     </div>
                   </div>
                   <div className={s.screen}>
-                    <Programs opened={list} front={inFront ? openedKey(now) : null} />
+                    <Programs opened={list} front={inFront ? openedKey(now) : null} pressed={asked} colorOf={(id) => read.computers.find((c) => c.id === id)?.color} />
                     {site && <OneSite site={site} />}
                   </div>
                 </div>
@@ -332,8 +339,9 @@ export function Stage({ ov, ask, needs, canAsk }: {
         </div>
         <div className={s.side}>
           {waits && <div className={s.peek} aria-hidden="true"><Drawing art={artBotPeek} grain={1} /></div>}
+          {/* The side has a phone's width: what stands in a ContentRegion draws itself as it does there (Question has its own). */}
           <div className={s.question}><Question asks={asks} /></div>
-          <div className={s.asks}>{ask(waits)}{needs(asks.length)}</div>
+          <ContentRegion><div className={s.asks}>{ask(waits)}{needs(asks.length)}</div></ContentRegion>
           <div className={s.away}><WhileAway read={away} computers={ov.computers} most={waits ? 3 : 5} /></div>
         </div>
         <div className={s.online}><Sites read={sitesRead} stage={read} shown={site?.id ?? null} onShow={(id) => turnTo({ k: 'site', id })} /></div>

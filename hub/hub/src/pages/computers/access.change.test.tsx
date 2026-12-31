@@ -10,6 +10,7 @@ import { CHANGE_MAX, EXPLAIN_QUESTION } from './parts/access.logic';
 import { makeSecret } from './parts/access.picked';
 import { resetAccessAsks } from './parts/AccessDrawer';
 import ask from '@kit/widgets/AskAgent.strings.en.json';
+import { findOpenedPlace } from './opened.testing';
 import { permissionsTesting } from './permissions.testing';
 import strings from './parts/AccessDrawer.strings.en.json';
 
@@ -25,10 +26,10 @@ async function openDrawer(c: (typeof computers)[number]) {
   await openPermissions(c);
   return openAsk();
 }
-/** Ask the Agent from the tab's "Who can open its programs" head: its drawer, Explain, then "Tell the Agent what you want". */
+/** Ask the Agent from the page's head, there once the rules are read: its drawer, Explain, then "Tell the Agent what you want". */
 async function openAsk() {
-  const panel = await screen.findByRole('tabpanel', undefined, { timeout: 30000 });
-  await userEvent.click(await within(panel).findByRole('button', { name: /^Ask the Agent/ }, SLOW));
+  await findOpenedPlace({ timeout: 30000 });
+  await userEvent.click(await screen.findByRole('button', { name: /^Ask the Agent/ }, SLOW));
   const d = await screen.findByRole('dialog', undefined, SLOW);
   // Its one primary: Explain, or Send to the Agent while words are kept from before.
   await within(d).findByRole('button', { name: new RegExp(`^(${ask['aa.explain']}|${ask['aa.send']})$`) }, SLOW);

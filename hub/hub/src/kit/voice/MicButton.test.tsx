@@ -1,6 +1,7 @@
 // The Talk entry's chip shows a microphone, never the site arrow, whether Talk can start or says why not.
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { line } from '../pro/signs/hand/line';
 import { MicButton } from './MicButton';
 import strings from './Voice.strings.en.json';
 
@@ -18,12 +19,12 @@ describe('MicButton chip', () => {
     expect(b.getAttribute('aria-disabled')).toBe('true');
     expect(glyph(b)).toBe('mic');
   });
-  it('the microphone glyph is a 14 px pixel icon on the 2 px grid that never mirrors', () => {
+  it('the microphone glyph is the one of the Hub, 14 px on the grid of 16, that never mirrors', () => {
     render(<MicButton onPress={() => undefined} />);
     const svg = screen.getByRole('button', { name: strings['mic.label'] }).querySelector('[data-px="mic"]') as SVGElement;
-    expect(svg.getAttribute('viewBox')).toBe('0 0 14 14');
+    expect(svg.getAttribute('viewBox')).toBe('0 0 16 16');
+    expect([svg.getAttribute('width'), svg.getAttribute('height')]).toEqual(['14', '14']);
     expect(svg.hasAttribute('data-px-mirror')).toBe(false);
-    const d = svg.querySelector('path')?.getAttribute('d') ?? '';
-    for (const n of d.match(/\d+/g) ?? []) expect(Number(n) % 2).toBe(0);
+    expect([...svg.querySelectorAll('path')].map((p) => p.getAttribute('d'))).toEqual(line.mic!.split('|').map((part) => part.slice(part.indexOf(':') + 1)));
   });
 });

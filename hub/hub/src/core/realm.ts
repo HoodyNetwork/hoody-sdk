@@ -9,7 +9,9 @@
 //     the selection alone and says so (onRealmNotice 'switch-failed'). A newer switch supersedes an older
 //     probe. The probe is fenced by the session and generation it started under: a sign-out or account
 //     change cancels it. A successful switch tears views down first (onTeardown: secrets, dialogs, the 2FA
-//     prompt), then commits the selection and bumps. While work runs from this tab (leave.ts), the commit
+//     prompt), then commits the selection and bumps. A switch to one realm clears the computer target in the same
+//     step (the remembered choice stays), unless the computer's last read row names that realm: its list then shows the
+//     computer again, or picks another. While work runs from this tab (leave.ts), the commit
 //     asks first (askLeave, right after the probe, so work started during the probe counts): Stay ends the switch as a
 //     cancel does (no commit, no notice); with nothing running it commits at once, as before. Every switch goes
 //     through here (the realm menu, a ?open_realm= link, a failed switch's Try again), so this is the one guard.
@@ -36,7 +38,7 @@
 //   - Colours are a local device preference (hub_realm_colors).
 import { api, cancelOtpPrompt, noteHoodyRefusal, type HubError } from './api';
 import { localStore } from './host-env';
-import { bump, capture, gen, loggingOut, page, realm as selectedRealm, setRealm, setSwitching, alive } from './ctx';
+import { bump, capture, gen, loggingOut, page, realm as selectedRealm, setRealm, setSwitching, setTarget, snapshot, alive } from './ctx';
 import { defineRoute } from './routes';
 import { directChange } from './live-gate';
 import { askLeave, leaveCount } from './leave';
@@ -334,6 +336,22 @@ export function rowRealmsKnown(row: unknown): boolean {
   if (r.realm !== undefined) return isRealmOrGlobal(r.realm);
   return !!r.bot && isRealmOrGlobal(r.bot.realm);
 }
+/** The realms of each computer as its latest read row told them (computer.ts noteComputerRows), for a switch to decide by. */
+const realmsOfComputer = new Map<string, readonly string[]>();
+/** Accepts computer rows of a current, successful read. A row whose membership cannot be read forgets what was known. */
+export function noteComputerRealms(rows: readonly unknown[]): void {
+  for (const r of rows) {
+    const id = (r as { id?: unknown } | null)?.id;
+    if (typeof id !== 'string' || !id) continue;
+    if (rowRealmsKnown(r)) realmsOfComputer.set(id, rowRealms(r));
+    else realmsOfComputer.delete(id);
+  }
+}
+/** Whether the latest read row of this computer says that it is not in that realm. False also when nothing is known of it. */
+export function computerOutsideRealm(id: string, realm: string): boolean {
+  const known = realmsOfComputer.get(id);
+  return realm !== 'all' && !!known && !known.includes(realm);
+}
 /** Filters the visible realm rows. */
 export function filterRows<T>(rows: readonly T[], sel: string = selectedRealm()): T[] {
   return sel === 'all' ? rows.slice() : rows.filter((r) => rowRealms(r).includes(sel));
@@ -383,7 +401,9 @@ export async function load(): Promise<readonly string[] | null> {
   // computers yet stays selectable. Being named proves no access: the server still checks every realm call.
   const named = Object.keys(st.aliases).filter((x) => RE24.test(x));
   if (listed) {
-    st.usage = d.usage && typeof d.usage === 'object' ? (d.usage as Record<string, Usage>) : {};
+    // The API lists a realm from what stands in it, so one that only the alias map names holds no computer: 0, not unknown.
+    // (A token's list would leave out realms it may not see; no token session reads this list, api.ts tokenRoute.)
+    st.usage = { ...Object.fromEntries(named.filter((x) => !ids.includes(x)).map((x) => [x, { computers: 0 }])), ...(d.usage && typeof d.usage === 'object' ? (d.usage as Record<string, Usage>) : {}) };
     st.cap = parseRealmCap(d);
     st.counted = true;
     st.list = [...new Set([...ids, ...named])];
@@ -503,6 +523,9 @@ export function beginSwitch(target: string): SwitchOp {
     wipe('switch');
     st.cap = null; // read before the switch: the list refresh that follows brings the count that holds now
     setRealm(target);
+    // The computer shown was chosen in the realm left: it stays only where its last read row says that this realm holds it too.
+    const shown = snapshot().target?.container.id;
+    if (shown && target !== 'all' && !realmsOfComputer.get(shown)?.includes(target)) setTarget(null);
     store(KEY, target);
     bump('switch');
     return true;
@@ -563,6 +586,7 @@ export function endAccount(reason: string): boolean {
   if (st.switching) { st.switching = null; setSwitching(null); }
   fallbackDeferred = false;
   st.cap = null; // the next account's limit is its own
+  realmsOfComputer.clear();
   wipe(reason);
   bump(reason);
   return true;
@@ -605,4 +629,5 @@ export function resetRealm(): void {
   st.list = null; st.usage = {}; st.counted = false; st.cap = null; st.aliases = {}; st.colors = {}; st.switching = null;
   pinned = null; ended = false; purgeHooked = false; restored = false; fallbackDeferred = false;
   aliasQueue = Promise.resolve();
+  realmsOfComputer.clear();
 }

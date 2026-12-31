@@ -24,22 +24,34 @@
 //   (startingWatch.ts, the one timer for it).
 // - A computer stopped or started from somewhere else: the list is read again once the computer's own answers disagree with
 //   it (standingWatch.ts), and when the person comes back to the tab, for a page that calls no computer (returnWatch.ts).
-import { type ReactNode, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { computerPlaces, computerServers, watchServerNames, chooseComputer, chooseNoComputer, computerBeingMade, computerColor, computerRealmsKnown, computerShownState, computerStanding, computersPageOf, defineQuery, dropComputer, isComputerRow, noteComputerRows, pickComputer, queryClient, rememberedComputerId, useComputersAll, useCore, useLongMaking, useRealms } from '@core';
-import { containersRoute, notificationSummary, onNotificationSummary, snapshot, switchRevision, useBotsWaitingRead, useChatAttention } from '@core/shell';
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { chatTitle } from '@kit/ask.pure';
+import { computerState, routingNode, targetOfRow, useCan } from '@core';
+import { computerHandle, computerPlaces, computerServerFacts, computerServers, watchServerNames, chooseComputer, chooseNoComputer, computerBeingMade, computerChoiceRev, computerColor, computerRealmsKnown, computerShownState, computerStanding, computersPageOf, defineQuery, dropComputer, isComputerRow, noteComputerRows, pickComputer, queryClient, rememberedComputerId, useComputersAll, useCore, useLongMaking, useRealms } from '@core';
+import { computerOutsideRealm, containersRoute, notificationSummary, onNotificationSummary, snapshot, switchRevision, useBotsNeedingYou, useBotsWaitingRead, useChatAttention, useUnseenReports } from '@core/shell';
 import { countryFlag } from '@kit/format';
+import { placeLine } from '@kit/purchase/placeWords';
 import { useStrings } from '@kit/strings';
 import { hostEnv } from '@core/host-env';
 import { BotAlertRunner } from './notify/botAlert';
 import { refreshRealms } from './realmsRefresh';
 import { requestSignOut } from './signOut';
 import { ShellDataProvider, type ShellComputer, type ShellData, type ShellRealm } from './context';
+import type { RoomRow } from '@core';
+import { RoomWatch } from './room/RoomWatch';
 import { StartedSay } from './StartedSay';
 import { useStartingWatch } from './startingWatch';
 import { useReturnWatch } from './returnWatch';
 import { useStandingWatch } from './standingWatch';
+import { NeedReaders, type DueRead } from './needNotices';
+import { besideUnread, isTold } from './needNotices.logic';
+import { useRealmChats } from './waitingChats';
+import { botSays, useBotRows, useSilentComputers } from './menuWork';
+import { useOpenGates } from '../ask';
 import { startSwitch } from './switchOp';
 import strings from './strings.en.json';
+
+const NO_HOSTS: NonNullable<ShellData['botHosts']> = [];
 
 /** A realm switch shows only once it has run this long, so a fast one never flashes. */
 export const SWITCH_SHOW_MS = 300;
@@ -79,12 +91,14 @@ interface ContainerWire {
   status?: unknown;
   server_expired?: unknown;
   project_id?: string;
+  project_alias?: unknown;
+  ssh_hostname?: unknown;
   server_name?: string;
   realm_ids?: string[];
   color?: string;
   created_at?: string;
   owned_since?: string | null;
-  server?: { city?: string; country?: string; country_name?: string; name?: string };
+  server?: { city?: string; region?: string; country?: string; country_name?: string; name?: string };
 }
 
 const containersQuery = defineQuery(containersRoute, {
@@ -121,6 +135,12 @@ async function readQuietly(read: () => Promise<{ isError: boolean }>): Promise<v
  *  number from a malformed row) reads as none. */
 const textOf = (v: unknown): string => (typeof v === 'string' ? v : '');
 
+/** The realms a computer is in, as its row says; null: not told. */
+function realmsIn(row: object): readonly string[] | null {
+  const ids = (row as { realm_ids?: unknown }).realm_ids;
+  return Array.isArray(ids) && ids.every((x): x is string => typeof x === 'string') ? ids : null;
+}
+
 function cappedOf(): boolean {
   return notificationSummary()?.is_capped === true;
 }
@@ -148,10 +168,11 @@ export function LiveShellData({ children }: { children: ReactNode }) {
     unreadOf,
   );
 
-  useChatAttention();
+  const savedChats = useChatAttention();
+  const mayReadComputers = useCan('computers.read');
   const botsRead = useBotsWaitingRead();
-  const botsWaiting = botsRead?.count;
-  const botsWaitingAtLeast = botsRead?.atLeast ?? false;
+  const botsNeedingYou = useBotsNeedingYou();
+  const reports = useUnseenReports();
   const switchingTo = useShownSwitch(core.switching, core.gen);
   // The selected realm's computers. The query is keyed by the realm (undefined until that realm answers), but the
   // answer is the realm's only behind a realm host: with realm host scoping off it is the whole account's and the
@@ -173,11 +194,19 @@ export function LiveShellData({ children }: { children: ReactNode }) {
   const shownId = core.target?.container.id;
   const extra = restored && restored.account === account && restored.realm === realm && restored.row.id === shownId && !!containers && !containers.some((c) => c.id === shownId) ? restored.row : null;
   const want = rememberedComputerId();
-  const seeking = !!containers && !core.target && !!want && !provesAbsent(want) && !containers.some((c) => c.id === want);
+  // One whose own row names other realms is not looked for on the later pages of this one: the first of the list stands in, as in a short list.
+  const seeking = !!containers && !core.target && !!want && !provesAbsent(want) && !computerOutsideRealm(want, realm) && !containers.some((c) => c.id === want);
   // A computer shown (a link that names it chose it) that the first page of a longer list lacks is read from the later pages too,
   // so the top bar names it: a page that acts on it never stands under "Computer not listed".
-  const unlisted = !!shownId && !!containers && !rows.error && rows.data?.whole === false && !containers.some((c) => c.id === shownId);
-  const follow = extra?.id ?? (seeking ? want : unlisted ? shownId : null);
+  const more = !!containers && !rows.error && rows.data?.whole === false;
+  const unlisted = !!shownId && more && !!containers && !containers.some((c) => c.id === shownId);
+  // One asked for by its id (setComputer) that a longer list's first page lacks. In a ref, so the render that drops the one before it
+  // knows of it already; it holds until a computer is shown or the person chooses.
+  const asked = useRef<{ account: string | null; realm: string; id: string; rev: number } | null>(null);
+  const [, askedNow] = useState(0);
+  const a = asked.current;
+  const sought = a && !shownId && a.account === account && a.realm === realm && a.rev === computerChoiceRev() ? a.id : null;
+  const follow = sought ?? extra?.id ?? (seeking ? want : unlisted ? shownId : null);
   const later = useComputersAll({ enabled: !!follow && account !== null && !core.loggingOut, throughId: follow ?? undefined });
   const found = useMemo(() => {
     if (!follow || !later.rows) return null;
@@ -201,6 +230,7 @@ export function LiveShellData({ children }: { children: ReactNode }) {
     // same pass. That choice stands; this effect runs again with it.
     if (snapshot().target?.container.id !== shown) return;
     if (shown) {
+      asked.current = null;
       if (found && found !== extra) setRestored({ account, realm, row: found });
       if (!provesAbsent(shown) || containers.some((c) => c.id === shown)) return;
       const pick = pickComputer(containers);
@@ -214,11 +244,14 @@ export function LiveShellData({ children }: { children: ReactNode }) {
     // Its row is routing evidence first (core noteComputerRows), as page one's are: an older server_name recorded for it
     // would otherwise refuse every agent and kit call to the target just chosen from this row.
     if (found) { noteComputerRows(account, [found]); setRestored({ account, realm, row: found }); chooseComputer(found, { auto: true }); return; }
-    if (seeking) return;
+    // Nor does another stand in for one that was asked for: the page asks for a pick then. Read from the ref: a part of the page may
+    // have asked in this same pass, its effect before this one.
+    const by = asked.current;
+    if (seeking || (by && by.account === account && by.realm === realm && by.rev === computerChoiceRev())) return;
     if (containers.length === 0) return;
     const pick = pickComputer(containers);
     if (pick) chooseComputer(pick, { auto: true });
-  }, [core.target, containers, found, extra, seeking, provesAbsent, account, realm]);
+  }, [core.target, containers, found, extra, seeking, sought, provesAbsent, account, realm]);
   // The computer shown again from a later page stays in the list the shell shows while it is the one shown and the
   // read page does not hold it: the picker and the sidebar name it (never "Computer not listed" for the computer just
   // found) and mark it selected. It is the row as the walk read it; only this account's, in the realm it was found in.
@@ -239,7 +272,9 @@ export function LiveShellData({ children }: { children: ReactNode }) {
     account: core.loggingOut ? null : account,
     rows: containers,
     answeredAt: rows.dataUpdatedAt,
-    failedAt: rows.errorUpdatedAt,
+    // From the read itself, never rows.errorUpdatedAt: of an answer without a list that one is the time of each draw, and reading
+    // it would draw the whole Hub without end. Such an answer failed when it came.
+    failedAt: Math.max(queryClient.getQueryState(containersQuery.key(undefined))?.errorUpdatedAt ?? 0, rows.error ? rows.dataUpdatedAt : 0),
     error: rows.error,
     // Joins a read that is already out (Home's, the Bots badge's): never a second one beside it.
     read: () => refetchComputers({ cancelRefetch: false }),
@@ -252,6 +287,40 @@ export function LiveShellData({ children }: { children: ReactNode }) {
     read: () => readQuietly(() => refetchComputers({ cancelRefetch: false })),
   });
 
+  // The chats of every running computer, read once for all pages: which of them wait, and whether all have answered (waitingChats.ts).
+  const chatHosts = useMemo(() => (mayReadComputers ? containers ?? [] : []).flatMap((c) => c.id && c.project_id && computerState(c.status) === 'running'
+    ? [{ id: c.id, project: c.project_id, name: textOf(c.name), node: routingNode(c), realms: realmsIn(c) }] : []), [mayReadComputers, containers]);
+  const shownRow = listed?.find((c) => c.id === shownId);
+  const openGates = useOpenGates();
+  // Computers of other realms, where the list read holds them (see realmRows): only for what waits there.
+  const farHosts = useMemo(() => (mayReadComputers && containers ? realmRows ?? [] : []).flatMap((c) => c.id && c.project_id && computerState(c.status) === 'running' && !containers?.includes(c)
+    ? [{ id: c.id, project: c.project_id, name: textOf(c.name), node: routingNode(c) }] : []), [mayReadComputers, realmRows, containers]);
+  const realmChats = useRealmChats(computersRead === 'loading' ? undefined : chatHosts, farHosts, shownRow ? savedChats.map((r) => ({
+    computer: computerHandle({ id: shownRow.id, name: textOf(shownRow.name) || t('top.computerUnnamed') }), id: shownRow.id, realm: r.realm, sid: r.id, title: chatTitle(r.name, r.firstMessage),
+  })) : [], openGates);
+  // The Bots' number holds those that wait in another realm too, once the first number may be said at all.
+  const farBots = realmChats.known ? realmChats.bots.length : 0;
+  const botsWaiting = farBots ? (botsRead?.count ?? 0) + farBots : botsRead?.count;
+  const botsWaitingAtLeast = botsRead?.atLeast ?? farBots > 0;
+
+  // The Bots, read once for all: the menu, the phone's list and the pages show these same rows.
+  const botHosts = useMemo(() => (mayReadComputers ? realmRows?.flatMap((c) => c.id && c.project_id && computerState(c.status) === 'running'
+    ? [{ id: c.id, project: c.project_id, addressed: !!routingNode(c), name: textOf(c.name) }] : []) : []), [mayReadComputers, realmRows]);
+  const botRows = useBotRows(botHosts ?? NO_HOSTS);
+  const botRowsKey = JSON.stringify(botRows);
+  const menuBots = useMemo(() => botRows, [botRowsKey]); // eslint-disable-line react-hooks/exhaustive-deps -- the key is all of it: the same rows keep the same list
+  const silentKey = useSilentComputers(botHosts ?? NO_HOSTS).join(' ');
+  const silent = useMemo(() => (silentKey ? silentKey.split(' ') : []), [silentKey]);
+
+  // What the notices and Billing say of "Needs you" (needNotices.tsx), each kept for the account it was read for.
+  const [noticesRead, setNoticesRead] = useState<{ account: string | null; rows: NonNullable<ShellData['needNotices']> }>();
+  const [dueRead, setDueRead] = useState<DueRead & { account: string | null }>();
+  const onNotices = useCallback((read: NonNullable<ShellData['needNotices']>) => setNoticesRead({ account, rows: read }), [account]);
+  const onDue = useCallback((read: DueRead) => setDueRead({ account, ...read }), [account]);
+  const needNotices = noticesRead?.account === account ? noticesRead.rows : undefined;
+  const due = dueRead?.account === account ? dueRead.due : undefined;
+  const dueUnknown = dueRead?.account === account && !dueRead.known;
+
   const value = useMemo<ShellData>(() => {
     const realms: ShellRealm[] = (realmsView.rows ?? []).map((r) => ({
       id: r.id,
@@ -259,15 +328,22 @@ export function LiveShellData({ children }: { children: ReactNode }) {
       color: r.tint || undefined,
       computers: r.computers,
     }));
+    /** 'global' is what was started in All realms. */
+    const realmName = (id: string) => realms.find((r) => r.id === id)?.name ?? t('top.realmAll');
     const places = computerPlaces(listed ?? []);
     const servers = computerServers(listed ?? []);
     const computers: ShellComputer[] = (listed ?? []).map((c, i) => ({
       id: c.id,
       project: c.project_id || undefined,
+      projectName: textOf(c.project_alias) || undefined,
+      ssh: textOf(c.ssh_hostname) || undefined,
+      target: targetOfRow(c) ?? undefined,
       name: textOf(c.name) || t('top.computerUnnamed'),
       location: places[i],
       server: servers[i] ?? undefined,
+      serverFacts: computerServerFacts(c),
       flag: countryFlag(c.server?.country) || undefined,
+      place: placeLine(c.server ?? {}) || undefined,
       running: String(c.status ?? '').toLowerCase() === 'running',
       state: computerShownState(c),
       lifecycle: computerStanding(c),
@@ -275,6 +351,8 @@ export function LiveShellData({ children }: { children: ReactNode }) {
       // Only a normalised hex reaches the shell; anything else is no colour, so no mark.
       color: computerColor(c) ?? undefined,
     }));
+    const selected = computers.find((c) => c.id === core.target?.container.id);
+    const failed = computers.filter((c) => c.state === 'failed' || c.state === 'expired').map((c) => c.name);
     const id = core.identity;
     // The account's display name first (alias), else its username, else its email.
     const name = id?.alias || id?.username || id?.email;
@@ -291,8 +369,14 @@ export function LiveShellData({ children }: { children: ReactNode }) {
       computerId: core.target?.container.id,
       setComputer: (cid: string) => {
         const c = listed?.find((x) => x.id === cid);
-        if (c) chooseComputer(c);
+        if (c) { chooseComputer(c); return; }
+        if (!more || cid === core.target?.container.id) return;
+        // It may stand on a later page: until it is read, nothing acts on the one shown before.
+        asked.current = { account, realm, id: cid, rev: computerChoiceRev() };
+        dropComputer();
+        askedNow((n) => n + 1);
       },
+      computersMore: more,
       // Core remembers the choice, so no list answer picks a computer again until the person does.
       clearComputer: () => void chooseNoComputer(),
       account: name ? { name, detail: id?.email && id.email !== name ? id.email : undefined } : undefined,
@@ -300,14 +384,40 @@ export function LiveShellData({ children }: { children: ReactNode }) {
       unread,
       unreadCapped,
       botsWaiting,
+      botHosts,
+      menuBots,
+      openGates,
+      botsNeedingYou: [
+        ...botsNeedingYou,
+        ...(realmChats.known ? realmChats.bots : []).map(({ row, ...b }) => {
+          const { ask, why } = botSays(row);
+          return { ...b, elsewhere: { realm: realmName(b.realm), ask, why: why || 'answer' as const } };
+        }),
+      ].flatMap((b) => {
+        const host = realmRows?.find((c) => c.id === b.computerId);
+        return host ? [{ ...b, computerName: textOf(host.name) || t('top.computerUnnamed') }] : [];
+      }),
       botsWaitingAtLeast,
+      reports,
+      waitingChats: selected || chatHosts.length ? realmChats.waiting.map((c) => (realmsView.selected === 'all' || c.realm === realmsView.selected ? c
+        : { ...c, elsewhere: realmName(c.realm) })) : undefined,
+      counting: account !== null && !realmChats.known,
+      chatsAtLeast: realmChats.atLeast,
+      needNotices: needNotices?.filter((n) => !isTold(n, failed, due)),
+      due: due ?? undefined,
+      dueUnknown,
+      needsBeside: besideUnread(needNotices ?? [], failed, due),
+      bellCounting: account !== null && !realmChats.late && (needNotices === undefined || due === undefined),
+      chatHosts,
     };
-  }, [realmsView, listed, long, computersRead, refetchComputers, watched, core.identity, core.target, core.gen, switchingTo, unread, unreadCapped, botsWaiting, botsWaitingAtLeast, t]);
+  }, [realmsView, realmRows, containers, whole, more, realm, listed, long, computersRead, refetchComputers, watched, core.identity, core.target, core.gen, switchingTo, unread, unreadCapped, mayReadComputers, botsWaiting, botsNeedingYou, botsWaitingAtLeast, reports, realmChats, chatHosts, botHosts, menuBots, openGates, account, needNotices, due, dueUnknown, t]);
 
   return (
-    <ShellDataProvider value={value}>
+    <ShellDataProvider value={value} silent={silent}>
       {children}
       <StartedSay started={started} />
+      <RoomWatch rows={containers as readonly RoomRow[] | undefined} account={core.loggingOut ? null : account} scope={JSON.stringify([realm, core.gen])} whole={whole} />
+      {account !== null && !core.loggingOut && <NeedReaders key={account} notices={unread === undefined ? undefined : unread > 0} onNotices={onNotices} onDue={onDue} />}
       {hostEnv().browserPage === true && <BotAlertRunner />}
     </ShellDataProvider>
   );

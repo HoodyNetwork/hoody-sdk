@@ -118,7 +118,7 @@
   }
 
   .wall [data-lines] > * {
-    --wall-line: max(var(--wall-text), min((var(--fp-body) - var(--sp-7)) / var(--down) / 1.95, 92cqi / var(--across), 3 * var(--wall-text)));
+    --wall-line: max(var(--wall-text), min(var(--wall-row, (var(--fp-body) - var(--sp-7)) / var(--down) / 1.95), 92cqi / var(--across), 3 * var(--wall-text)));
     --t-body: var(--fw-regular) var(--wall-line) / var(--lh-snug) var(--font-text);
     --t-small: var(--fw-regular) var(--wall-line) / var(--lh-snug) var(--font-text);
     --t-label: var(--fw-medium) calc(0.75 * var(--wall-line)) / var(--lh-snug) var(--font-text);
@@ -129,8 +129,8 @@
   }
 
   /* A row of a table is its letters and their padding, so few rows in a high card take larger ones. */
-  .wall [data-lines]:has(table) > * {
-    --wall-line: max(var(--wall-text), min(((var(--fp-body) - var(--sp-5)) / var(--down) - 2 * var(--sp-2) - var(--bw)) / 1.4, 92cqi / var(--across), 3 * var(--wall-text)));
+  .wall [data-lines]:has(table) {
+    --wall-row: calc(((var(--fp-body) - var(--sp-5)) / var(--down) - 2 * var(--sp-2) - var(--bw)) / 1.4);
   }
 }
 

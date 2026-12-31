@@ -125,6 +125,7 @@ export function LeaveConfirm() {
 
   return (
     <ConfirmDialog
+      sign="door"
       overlayId="leave-confirm"
       isOpen={asking && (running > 0 || losses.length > 0) && !signOutShowing}
       onOpenChange={(o) => { if (!o) answer(false); }}

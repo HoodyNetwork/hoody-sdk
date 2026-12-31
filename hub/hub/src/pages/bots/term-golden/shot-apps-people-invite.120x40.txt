@@ -2,39 +2,39 @@
  Home                  │ Support chat                                                                         [× Close]
  Computers             │ Telegram
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
-▌Bots                  │                             │     Language English · Owner · Talk to the Bot, Stop and
- Email               3 │                             │     steer work, Decide approvals
- Domains               │                             │
- Board                 │                             │     Ben                                                     ⋯
- Demo                  │                             │     Talk to the Bot, Stop and steer work                       █
- Vault                 │                             │                                                                █
-                       │                             │     Unnamed person                                          ⋯  █
-On atlas ▾             │                             │     Language French · Talk to the Bot · User ID 5151003        █
- Programs              │                             │                                                                █
- Schedules             │                             │                                                                █
- Scripts               │                             │                                                                █
- Logs                  │                             │                                                                █
- Tunnels               │                             │   ── Invite someone ─────────────────────────────────────────  █
- Notes                 │                             │   BACK HERE ─────────────────────────────────────────────────  █
- AI    Waiting for you │                             │   01  Pick their rights and create the code.                   █
- VMs                   │                             │   02  Send the code to the person.                             █
-                       │                             │       Invite code                                              █
-                       │                             │       │ •••••••••••• (Hidden until you press Show)             █
-                       │                             │          [Show] [Copy]                                         █
-                       │                             │       ⚿ Send this code to the person. It works once and is     █
+▌Bots                  │                             │     Talk to the Bot, Stop and steer work
+ Email               3 │                             │
+ Domains               │                             │     Unnamed person                                          ⋯
+ Board                 │                             │     Language French · Talk to the Bot · User ID 5151003
+ Demo                  │                             │
+ Vault                 │                             │
+                       │                             │                                                                ▄
+On atlas ▾             │                             │                                                                █
+ Programs & apps       │                             │   ── Invite someone ─────────────────────────────────────────  █
+ Schedules             │                             │   BACK HERE ─────────────────────────────────────────────────  █
+ Scripts               │                             │   01  Pick their rights and create the code.                   █
+ Logs                  │                             │   02  Send the code to the person.                             █
+ Tunnels               │                             │       Invite code                                              █
+ Notes                 │                             │       │ •••••••••••• (Hidden until you press Show)             █
+ AI    Waiting for you │                             │          [Show] [Copy]                                         █
+ VMs                   │                             │       ⚿ Send this code to the person. It works once and is     █
                        │                             │       not shown again.                                         █
                        │                             │                                                                █
-Account                │                             │       ▾ One-tap link                                           █
- Plans & Billing       │                             │         Open this link on the phone that has Telegram, or      █
- Referrals             │                             │         scan the QR, then tap Start.                           █
- Keys and tokens       │                             │                                                                █
- API                   │                             │         Link with the code                                     █
- Notifications      26 │                             │         │ •••••••••••••••••••••••••••••••• (Hidden until you
- Account               │                             │           press Show)
-                       │                             │            [Show] [Copy the link]
- + Rent servers        │                             │
- Guide                 │                             │         QR code                 [QR]
- Support             2 │                             │         The link                Works once, for 15 minutes
-                       │                             │         If only the chat opens  Tap Start there, or send the
-hub.example.test       │                             │                                 code
+                       │                             │       ▾ One-tap link                                           █
+                       │                             │         Open this link on the phone that has Telegram, or      █
+                       │                             │         scan the QR, then tap Start.                           █
+                       │                             │                                                                █
+Account                │                             │         Link with the code                                     █
+ Plans & Billing       │                             │         │ •••••••••••••••••••••••••••••••• (Hidden until you   █
+ Referrals             │                             │           press Show)                                          █
+ Keys and tokens       │                             │            [Show] [Copy the link]                              █
+ API                   │                             │                                                                █
+ Notifications      26 │                             │         QR code                 [QR]                           █
+ Account               │                             │         The link                Works once, for 15 minutes     █
+                       │                             │         If only the chat opens  Tap Start there, or send the   ▀
+ + Rent servers        │                             │                                 code
+ Guide                 │                             │
+ Support             2 │                             │   IN THEIR CHAT APP ─────────────────────────────────────────
+                       │                             │   03  They send it to @atlas_support_bot in a private
+hub.example.test       │                             │       Telegram chat.
  Page shortcuts paused

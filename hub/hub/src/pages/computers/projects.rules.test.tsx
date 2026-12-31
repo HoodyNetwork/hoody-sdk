@@ -6,19 +6,13 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { projectRulesHeld, projectRulesReads } from './fixtures';
 import page from './page';
+import { allInSight, openPerms, plateOf as rowOf } from './projects.testing';
 import strings from './strings.en.json';
 import accStrings from './parts/AccessDrawer.strings.en.json';
 
 const first = fixtureWorld.projects[0]!;
-const others = fixtureWorld.projects.slice(1);
-const openList = (state: string) => renderPage(page, { path: '/computers/projects', state });
-const rowOf = async (name: string) => (await screen.findByText(name, { selector: 'strong' }, { timeout: 8000 })).closest('[data-row-id]') as HTMLElement;
-const openPerms = async (name: string) => {
-  const row = await rowOf(name);
-  await userEvent.click(within(row).getByRole('button', { name: 'Row actions' }));
-  await userEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: new RegExp(strings['pp.open']) }));
-  return screen.findByRole('dialog', { name: strings['pp.title'].replace('{{name}}', name) }, { timeout: 8000 });
-};
+// The others hold the sample rules (a computer of theirs says so); the first has none unless the state names some.
+const openList = (state?: string) => renderPage(page, { path: '/computers/projects', ...(state ? { state } : {}) });
 const rulesTab = async (d: HTMLElement) => {
   await userEvent.click(within(d).getByRole('tab', { name: strings['pp.tab.rules'] }));
   return d;
@@ -27,13 +21,16 @@ const rulesTab = async (d: HTMLElement) => {
 beforeEach(() => {
   projectRulesReads.length = 0;
   projectRulesHeld.length = 0;
+  return allInSight();
 });
 
 describe('Projects: access rules', () => {
   it("each row's rules fact comes from the project's own document: set, or none for the default and a stored open one", async () => {
     await openList('projectRulesIp');
     expect(await within(await rowOf(first.name)).findByText(strings['pp.fact.rules.set'], {}, { timeout: 8000 })).toBeInTheDocument();
-    for (const p of others) expect(await within(await rowOf(p.name)).findByText(strings['pp.fact.rules.none'], {}, { timeout: 8000 })).toBeInTheDocument();
+    cleanup();
+    await openList();
+    expect(await within(await rowOf(first.name)).findByText(strings['pp.fact.rules.none'], {}, { timeout: 8000 })).toBeInTheDocument();
     cleanup();
     await openList('projectRulesOpenStored');
     expect(await within(await rowOf(first.name)).findByText(strings['pp.fact.rules.none'], {}, { timeout: 8000 })).toBeInTheDocument();
@@ -75,10 +72,10 @@ describe('Projects: access rules', () => {
     await openList('projectRulesSecret');
     const d = await rulesTab(await openPerms(first.name));
     expect(within(d).getByText(strings['pp.rules.title'].replace('{{name}}', first.name))).toBeInTheDocument();
-    expect(await within(d).findByText(/Only members of team, bots can open the programs/, {}, { timeout: 8000 })).toBeInTheDocument();
+    expect(await within(d).findByText(/Its rules for team, bots decide who can open the programs/, {}, { timeout: 8000 })).toBeInTheDocument();
     expect(within(d).getByText(accStrings['acc.who.password'].replace('{{name}}', 'team'))).toBeInTheDocument();
     expect(within(d).getByText(accStrings['acc.who.token'].replace('{{name}}', 'bots'))).toBeInTheDocument();
-    expect(within(d).getByText(accStrings['acc.who.restDeny'])).toBeInTheDocument();
+    expect(within(d).getByText(accStrings['acc.who.else'])).toBeInTheDocument();
     // The project's hook is named as not used, never as running.
     expect(within(d).getByText(strings['pp.rules.hooksIgnored'])).toBeInTheDocument();
     expect(within(d).queryByText(/hook is set up/)).toBeNull();
@@ -91,14 +88,22 @@ describe('Projects: access rules', () => {
   it('Overview: a project with rules says so without counts, the Access rules tab holds them; one without says each computer decides', async () => {
     await openList('projectRulesIp');
     const d = await openPerms(first.name);
-    expect(await within(d).findByText(/Only members of hub-my-ip can open the programs/, {}, { timeout: 8000 })).toBeInTheDocument();
-    expect(d).toHaveTextContent(strings['pp.ov.rules.noCounts']);
-    expect(within(d).getByRole('button', { name: strings['pp.ov.explain'] })).toBeInTheDocument();
+    expect(await within(d).findByText(/Only connections from [\d.]+ can open the programs/, {}, { timeout: 8000 })).toBeInTheDocument();
+    expect(d).not.toHaveTextContent('hub-my-ip');
+    // What a computer's own rules keep stands behind the "i"; the Agent's part, with what it is given, in the menu.
+    const glance = within(d).getByRole('region', { name: strings['pp.ov.glance'] });
+    await userEvent.click(within(glance).getByRole('button', { name: new RegExp(`${strings['pp.ov.glance']}$`) }));
+    expect(await screen.findByText(strings['pp.ov.rules.noCounts'])).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(within(glance).getAllByRole('button').at(-1)!);
+    expect(await screen.findByRole('menuitem', { name: new RegExp(strings['pp.ov.explain']) })).toBeInTheDocument();
+    expect(screen.getByText(strings['pp.ov.explainPromise'])).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
     await userEvent.click(within(d).getByRole('tab', { name: strings['pp.tab.rules'] }));
     expect(await within(d).findByText(strings['pp.rules.title'].replace('{{name}}', first.name), {}, { timeout: 8000 })).toBeInTheDocument();
     cleanup();
-    await openList('projectRulesIp');
-    const d2 = await openPerms(others[0]!.name);
+    await openList();
+    const d2 = await openPerms(first.name);
     expect(await within(d2).findByText(strings['pp.ov.rules.none'], {}, { timeout: 8000 })).toBeInTheDocument();
     expect(d2).not.toHaveTextContent(strings['pp.ov.rules.noCounts']);
   }, 60000);

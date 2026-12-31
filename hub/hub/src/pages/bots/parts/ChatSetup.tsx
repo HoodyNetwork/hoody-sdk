@@ -3,12 +3,15 @@
 // shows its how as a StepList grouped by where it happens, with what they type as CodeLines; a webhook that blocks and a
 // refused token are open steps of their own. The page passes in the parts that hold state of their own (the owner code,
 // the token fields): this file only lays the track out and sends nothing.
+import { hostEnv } from '@core';
 import { type ReactNode } from 'react';
+import { Say } from '../../../kit/calm';
 import { CHAT_SLOTS, ChatNames, CodeLine, Facts, StepList, Tag, Track, TrackStep, Verdict, VerdictMark, Why, useStrings, type StepListGroup } from '@kit';
 import { botAddress, groupMode, nextStep, onOtherComputer, pairingMinutes, setupSteps, type SetupStep, type SetupStepId } from '../chatFlow';
 import { homeInForce, type Channel } from '../data';
 import { pageFaq } from '../faq';
 import strings from '../strings.en.json';
+import { AppHandleCopy } from './AppHandle';
 import { ownerName } from './chatOwner';
 import { BOTFATHER_URL, BotFatherLink } from './botFather';
 
@@ -49,6 +52,8 @@ function verdictLine(t: T, c: Channel, steps: readonly SetupStep[]): ReactNode {
   if (has('home', 'limited')) return marked(t('setup.verdict.home'), t('setup.mark.home'), 'warn');
   return t('setup.verdict.ok');
 }
+
+export type ChatPart = 'setup' | 'people' | 'chats' | 'settings';
 
 export interface SetupTrackProps {
   channel: Channel;
@@ -96,18 +101,21 @@ export function SetupTrack({ channel, owner, token, tokenPrimary, webhookPrimary
           // plain JSX around the commands, so the anatomy rule reads every word
           text: (
             <>
-              {t('setup.privacy.send')} <CodeLine value="/setprivacy" /> {t('setup.privacy.sendTo')} <BotFatherLink /> {t('setup.privacy.choose', { button: t('flow.group.privacyButton') })}
+              {t('setup.privacy.send')} <CodeLine value="/setprivacy" /> {t('setup.privacy.sendTo')} <BotFatherLink />
             </>
           ),
         },
         {
+          // @BotFather asks for the bot first, then for the choice.
           id: 'pick',
           text: addr ? (
             <>
-              {t('setup.privacy.pick')} <CodeLine value={addr.at} />
+              {t('setup.privacy.pick')} <AppHandleCopy channel={channel} /> {t('setup.privacy.choose', { button: t('flow.group.privacyButton') })}
             </>
           ) : (
-            t('setup.privacy.pickAny')
+            <>
+              {t('setup.privacy.pickAny')} {t('setup.privacy.choose', { button: t('flow.group.privacyButton') })}
+            </>
           ),
         },
       ],
@@ -145,17 +153,17 @@ export function SetupTrack({ channel, owner, token, tokenPrimary, webhookPrimary
           <TrackStep key={x.id} id={x.id} state={x.state} tone={x.tone} optional={x.optional} name={name(x)} why={t('flow.owner.lede')}>
             {owner}
             {/* What the code does and what this page does, as facts (no long block in one step). */}
-            <Facts
-              label={t('flow.owner.facts')}
-              layout="spec"
-              columns={1}
-              items={[
-                { label: t('flow.owner.fact.code'), value: t('flow.owner.fact.codeValue', { min: pairingMinutes(channel) }) },
-                { label: t('flow.owner.fact.page'), value: t('flow.owner.s4') },
-              ]}
-            />
             <Why question={t('setup.owner.why')} faq={{ item: byId.chatOwner, label: t('flow.owner.more') }}>
               {t('setup.owner.whyText')}
+              <Facts
+                label={t('flow.owner.facts')}
+                layout="spec"
+                columns={1}
+                items={[
+                  { label: t('flow.owner.fact.code'), value: t('flow.owner.fact.codeValue', { min: pairingMinutes(channel) }) },
+                  { label: t('flow.owner.fact.page'), value: t('flow.owner.s4') },
+                ]}
+              />
             </Why>
           </TrackStep>
         );
@@ -173,20 +181,20 @@ export function SetupTrack({ channel, owner, token, tokenPrimary, webhookPrimary
           >
             <StepList label={t('setup.privacy.steps')} groups={privacyGroups} />
             {/* What privacy changes, as facts beside the steps (no long block in one step). */}
-            <Facts
-              label={t('setup.privacy.facts')}
-              layout="spec"
-              columns={1}
-              items={[
-                { label: t('setup.fact.on'), value: t('setup.fact.onValue') },
-                { label: t('setup.fact.off'), value: t('setup.fact.offValue') },
-                { label: t('setup.fact.joins'), value: t('setup.fact.joinsValue') },
-                { label: t('setup.fact.checked'), value: t('setup.fact.checkedValue') },
-                { label: t('setup.fact.admin'), value: t('setup.fact.adminValue') },
-              ]}
-            />
             <Why question={t('setup.privacy.why')} faq={{ item: byId.telegramPrivacy, label: t('flow.privacy.more') }}>
               {t('setup.privacy.whyText')}
+              <Facts
+                label={t('setup.privacy.facts')}
+                layout="spec"
+                columns={1}
+                items={[
+                  { label: t('setup.fact.on'), value: t('setup.fact.onValue') },
+                  { label: t('setup.fact.off'), value: t('setup.fact.offValue') },
+                  { label: t('setup.fact.joins'), value: t('setup.fact.joinsValue') },
+                  { label: t('setup.fact.checked'), value: t('setup.fact.checkedValue') },
+                  { label: t('setup.fact.admin'), value: t('setup.fact.adminValue') },
+                ]}
+              />
             </Why>
           </TrackStep>
         );
@@ -209,14 +217,15 @@ export function SetupTrack({ channel, owner, token, tokenPrimary, webhookPrimary
 
   return (
     <>
-      <Verdict
+      {/* In a browser one sentence says how it stands; the steps under it show the rest, the open one with its button. */}
+      {hostEnv().browserPage === true ? <Say>{verdictLine(t, channel, steps)}</Say> : <Verdict
         label={t('setup.label')}
         segments={steps.map((x) => x.segment)}
         count={optLeft > 0 ? t('setup.countOptional', { done, total: counted.length, optional: optLeft }) : t('setup.count', { done, total: counted.length })}
         {...(saysNext ? { next: t('setup.next', { step: name(saysNext) }) } : {})}
       >
         {verdictLine(t, channel, steps)}
-      </Verdict>
+      </Verdict>}
       <Track label={t('setup.label')} open={open === undefined ? next : open} onOpen={onOpen}>
         {steps.map((x) => step(x))}
       </Track>

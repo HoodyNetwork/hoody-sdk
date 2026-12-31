@@ -26,6 +26,6 @@
   "qr.reach.browser": "Bu bilgisayardaki web tarayıcısını ve tarayıcıda açık olan her şeyi açar. Aynı anahtar terminal dahil bilgisayarın diğer programlarını da açabilir.",
   "qr.reach.agent": "Bu bilgisayarda komut çalıştıran yapay zeka ajanını açar. Aynı anahtar terminal dahil bilgisayarın diğer programlarını da açabilir.",
   "qr.reach.port": "Bu portta yanıt veren uygulamayı açar. Aynı anahtar terminal dahil bilgisayarın diğer programlarını da açabilir.",
-  "qr.reach.alias": "Bu adresi bilen herkes programı açabilir.",
+  "qr.reach.alias": "Erişim kuralları engellemedikçe bu adresi bilen herkes programı açabilir.",
   "qr.reach.program": "Bilgisayarınızdaki bu programı açar. Aynı anahtar terminal dahil bilgisayarın diğer programlarını da açabilir."
 }

@@ -15,12 +15,14 @@
 // And two for the ports tables, where every cell is one line:
 // - a program's Ports table has no Alias column while no port shown has an alias: the empty column took the cells
 //   the Address words need ("Open port 9100 (not running yet)");
-// - an open port's Address needs 20 cells, not the web's 280 px: Kind keeps its column at 120 columns, and at 80 the
-//   ports are a table too, where a Hoody kit program's tag has its own line under the name (a one-line list field cut it).
+// - an open port's Address needs 17 cells ("Only inside atlas") and who can open it 18, less than on the web: so at 80
+//   columns each port still names its program, a Hoody kit program with its tag on a line under the name.
 import type * as Web from './listPlan';
 
 export const KIND_FIELD: typeof Web.KIND_FIELD = false;
 export const UP_COLUMN: typeof Web.UP_COLUMN = false;
+/** No card is drawn here, so the row says what a card does: its address, or the note (a reason, the sandbox). */
+export const NOTE_FIELD: typeof Web.NOTE_FIELD = true;
 export const IDLE_PORT_PLAIN: typeof Web.IDLE_PORT_PLAIN = true;
 export const PORT_LABELLED: typeof Web.PORT_LABELLED = true;
 export const SANDBOX_FIELD_QUIET: typeof Web.SANDBOX_FIELD_QUIET = true;
@@ -28,7 +30,10 @@ export const PROBLEM_LOGS_ACTION: typeof Web.PROBLEM_LOGS_ACTION = true;
 export const STATE_FIRST_FOCUS: typeof Web.STATE_FIRST_FOCUS = true;
 export const ENTER_SENDS: typeof Web.ENTER_SENDS = true;
 export const EMPTY_ALIAS_COLUMN: typeof Web.EMPTY_ALIAS_COLUMN = false;
-export const PORT_ADDRESS_MIN: typeof Web.PORT_ADDRESS_MIN = 160;
+export const PORT_ADDRESS_MIN: typeof Web.PORT_ADDRESS_MIN = 136;
+export const PORT_PROGRAM_MIN: typeof Web.PORT_PROGRAM_MIN = 88;
+/** 18 cells: at 80 columns, and at 100 beside the menu, the program's name keeps its column beside it. */
+export const PORT_WHO_MIN: typeof Web.PORT_WHO_MIN = 144;
 
 /** At least 33 cells for the name. A pane too narrow for that beside State and Ports draws list rows (kit tableFits),
  *  whose line 2 has the Sandbox field a three-column table would drop. */

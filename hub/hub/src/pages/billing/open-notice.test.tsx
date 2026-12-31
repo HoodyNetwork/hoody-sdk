@@ -3,6 +3,7 @@
 // forced on (so the band itself is always under test) and at the switch's current value.
 import { render, renderPage, screen, waitFor, within } from '@app/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import lineup from './lineup/strings.en.json';
 import page from './page';
 import { utcMoment } from './logic';
 import { LISTINGS_OPEN_NOTICE } from './open-notice';
@@ -24,8 +25,8 @@ const WAIT = { timeout: 20000 };
 
 /** Open the Plans view and wait for its title. */
 async function openPlans() {
-  await renderPage(page, { path: '/billing' });
-  await screen.findByRole('heading', { name: strings.title }, WAIT);
+  await renderPage(page, { path: '/billing?view=plans' });
+  await screen.findByRole('button', { name: lineup.get.replace('{{name}}', 'Plus') }, WAIT);
 }
 const bands = () => document.querySelectorAll<HTMLElement>('[data-band="listings-open"]');
 
@@ -58,7 +59,8 @@ describe('the listings announcement', () => {
     const band = bands()[0]!;
     expect(band).toHaveTextContent(SENTENCE);
     expect(band).toHaveAttribute('role', 'status');
-    expect(band.closest('[data-section="plans"]')).not.toBeNull();
+    // Read before anything that can be bought.
+    expect(band).toAppearBefore(screen.getByRole('button', { name: lineup.get.replace('{{name}}', 'Plus') }));
     expect(within(band).queryByRole('button')).toBeNull();
     expect(within(band).queryByRole('link')).toBeNull();
   });

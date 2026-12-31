@@ -10,7 +10,7 @@
  Vault                 │ │ The helpers it starts     │   i The agent on atlas is too old to answer with your Claude
                        │ │ Helpers                   │     or Google plan. A restart brings the latest version.
 On atlas ▾             │ │ Guardrails and limits     │     Restart atlas
- Programs              │ │                           │   (•) Hoody Free
+ Programs & apps       │ │                           │   (•) Hoody Free
  Schedules             │ │                           │       Included
  Scripts               │ │ Advanced                  │   ( ) Claude
  Logs                  │                             │       Your key

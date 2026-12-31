@@ -46,24 +46,28 @@
 // rules again (any failure: no confirm; a project document that changed since shown: shown again, a second press
 // needed), asks, then DELETEs the computer's document with If-Match. Only a fresh read of the state as 'missing' says
 // it follows the project alone; a lost answer is held like a save (clearVerdict, order-free).
-import { capture, computerState, hostEnv, isOffline, onAuthPurge, pickComputer, readBeforeSend, useCan, useCore } from '@core';
-import { type ActionSpec, type AgentReadPart, AnatomySection, askStartRoom, type AskAgent, AskAgentDrawer, resetAskAgentForTests, type AskStartOutcome, Band, Button, ChoiceCards, ConfirmDialog, ErrorState, FormFooter, InfoTip, IpAllowlistField, IpInfo, Link, readIpFrom, Row, type SectionState, Skeleton, startAgentConversation, Tag, useAskAgent, useAskDock, useSearchParam, useStrings, Verdict, Why, withAskAgent, Drawer, useGo, type IpDetails } from '@kit';
-import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { EXPLAIN_ALL_MAX, readStoredRules, refreshAccess, useAccessMany, useAccessOwn, useComputers, useAccessRules, useAccessScope, useClearAccess, useHasTimers, useMyIp, useProjectRules, useProjects, useSetAccess } from '../data';
-import { pageFaq } from '../faq';
+import { computerState, hostEnv, isOffline, onAuthPurge, pickComputer, readBeforeSend, useCan, useCore, useCurrentComputer } from '@core';
+import { ComputerWindows, useWindowRequest } from './DetailView.windows';
+import { type ActionSpec, type AgentReadPart, AnatomySection, askStartRoom, type AskAgent, AskAgentDrawer, resetAskAgentForTests, type AskStartOutcome, Band, Button, type ChoiceCard, ChoiceCards, ConfirmDialog, ErrorState, FormFooter, InfoTip, IpAllowlistField, IpInfo, Link, NeedsMark, type PixelSignName, readIpFrom, ReasonButton, Row, type SectionState, Skeleton, startAgentConversation, Tag, useAskAgent, useAskDock, useSearchParam, useStrings, withAskAgent, Drawer, useGo, type IpDetails } from '@kit';
+import { type ReactNode, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { EXPLAIN_ALL_MAX, readStoredRules, refreshAccess, useAccessMany, useAccessOwn, useComputers, useAccessRules, useAccessScope, useAccessEffective, useClearAccess, useMyIp, useProjectRules, useProjects, useSetAccess, useTimersStop } from '../data';
 import { links } from '../links';
-import { access as accessOf, bucket, selOf } from '../logic';
+import { access as accessOf, bucket, maskUrl, selOf } from '../logic';
 import pageStrings from '../strings.en.json';
 import type { Computer, Project } from '../types';
-import { type AccessMode, type AccessRules, type AdvancedWhy, type AccessWrite, type AgentQuestion, asRead, askNote, bodyFor, CHANGE_MAX, changeProblem, changeStart, type ClearWrite, clearHeldLine, coversIp, heldRanges, IPS_MAX, ipsText, parseIps, rangesIn, readsAs, replaceBody, restoreBody, rulesPrint, sameRanges, shownRange, sitesIn, V4, type OwnState, EXPLAIN_ALL_QUESTION, EXPLAIN_QUESTION, explainAllStart, explainProjectStart, explainStart, maskSeenIds, realmSnapshotParts, snapshotParts, type RealmItem, modeOf, type ProjectSnapshotComputer, projectRulesOf, type ProjectRules, summaryOf, type Want } from './access.logic';
+import { type AccessMode, type AccessRules, type AdvancedWhy, type AccessWrite, type AgentQuestion, allFor, counted, getsIn, isPlain, openedBy, asRead, askNote, bodyFor, CHANGE_MAX, changeProblem, changeStart, type ClearWrite, clearHeldLine, coversIp, heldRanges, IPS_MAX, ipsText, mayStandTwice, parseIps, rangesIn, readsAs, replaceBody, restoreBody, rulesPrint, sameRanges, shownRange, sitesIn, V4, type OwnState, EXPLAIN_ALL_QUESTION, EXPLAIN_QUESTION, explainAllStart, explainProjectStart, explainStart, maskSeenIds, MY_IP_GROUP, realmSnapshotParts, snapshotParts, type RealmItem, modeOf, type ProjectSnapshotComputer, projectRulesOf, type ProjectRules, summaryOf, type Want } from './access.logic';
+import { bothOf, withOwn } from './access.effective';
 import { forgetRules, keepRules, keptKey, keptOver, sayNotBack, useKeptRules } from './access.kept';
 import { useLanding } from './landing';
+import { personName } from './access.picked';
 import { coversSite, parsePort, sameSites, type Site, sitesFromKeys } from './access.sites';
 import { AccessProject } from './AccessProject';
 import { AccessPeople, useStepHold } from './AccessPeople';
 import { KeptBand, ReplaceConfirm } from './AccessReplace';
-import { SitesPart, sitesShort, sitesText, useSitesKnown, WhoList } from './AccessSites';
+import { isPerson, SitesPart, sitesShort, sitesText, useSitesKnown, WhoList } from './AccessSites';
 import { DOCS_PERMISSIONS } from './Bits';
+import { ProjectPerms } from './ProjectPerms';
+import { Answer, type MarkedLine, MarkedLines, TABLE_FIRST, Ways } from './WhoTable';
 import { type IpsConfirm, projectFact, rulesReadProblem } from './projectPerms.logic';
 import { refusal, useRunner } from './runner';
 import { QuietNote, SaveRow } from './TabA';
@@ -78,8 +82,8 @@ const BEHIND_FAST_TRIES = 5;
 const heldVars = (i: Record<string, unknown>): AccessWrite => ({ id: String(i.computer ?? ''), want: { kind: 'anyone' }, from: Number(i.from ?? 0), body: {} });
 const clearVars = (i: Record<string, unknown>): ClearWrite => ({ id: String(i.computer ?? ''), from: Number(i.from ?? 0) });
 const PRECONDITION = 412;
-/** The same project document: version and content (what the person was shown is what they confirm). */
-const sameDoc = (a: AccessRules, b: AccessRules) => JSON.stringify(a) === JSON.stringify(b);
+/** The same project document: version and content (what the person was shown is what they confirm), in force or not yet. */
+const sameDoc = (a: AccessRules, b: AccessRules) => JSON.stringify({ ...a, onWay: undefined }) === JSON.stringify({ ...b, onWay: undefined });
 
 /** Why the computer's access rules can't be changed (the API refuses the write), or undefined when they can: its
  *  server was reinstalled, or its time on the server ended. The rules still show. */
@@ -90,7 +94,9 @@ export function permissionsFrozen(c: Pick<Computer, 'status' | 'server_expired'>
 
 /** `onGuard`: told whether a change is out (`busy`) or something unsaved would be lost (`dirty`), for a frame that can
  *  hold its own closing (the drawer of a computer this page cannot show). */
-export function AccessPanel({ c, onGuard }: { c: Computer; onGuard?: (g: { busy: boolean; dirty: boolean }) => void }) {
+/** `brief`: the browser's place Access. Only the picked choice explains itself (picking sends nothing), what the rules cover is
+ *  behind the "i", and Ask the Agent stands in the page's head (`headAsk`: in the section's own, where there is no page). */
+export function AccessPanel({ c, onGuard, brief = false, headAsk = !brief }: { c: Computer; onGuard?: (g: { busy: boolean; dirty: boolean }) => void; brief?: boolean; headAsk?: boolean }) {
   const t = useStrings(strings);
   const frozenAs = permissionsFrozen(c);
   const readOnly = frozenAs === 'reinstalled' ? t('perm.reinstalled', { name: c.name }) : frozenAs === 'expired' ? t('perm.expired', { name: c.name }) : undefined;
@@ -134,19 +140,24 @@ export function AccessPanel({ c, onGuard }: { c: Computer; onGuard?: (g: { busy:
     return () => clearTimeout(again);
   }, [behind, q.fetchStatus, scope.fetchStatus, q.dataUpdatedAt, scope.dataUpdatedAt]);
   const read = useMemo(() => (rules && project && !behind ? modeOf(rules, project) : null), [rules, project, behind]);
+  // With rules of the project, who gets in is said from both documents as one, as the API puts them together. The choices
+  // and every write keep to the computer's own document. Without that answer the page says what it can't tell.
+  const effective = useAccessEffective(c.id, isOpen && !behind && !!project && project !== 'no', rules ? { version: rules.version, at: q.dataUpdatedAt } : null, since);
+  const whole = effective.whole;
   const [choice, setChoice] = useState<Choice | undefined>(undefined);
-  // The address in use now: under Only my IP, for one address another author let in, and to name "you" among rules made
+  // The address in use now: under Only my IP, under a list of addresses (is the person still on one of them?), for one address another author let in, and to name "you" among rules made
   // elsewhere.
-  const me = useMyIp(isOpen && (choice === 'myIp' || read?.kind === 'advanced' || (read?.kind === 'myIp' && read.group !== undefined)));
+  const me = useMyIp(isOpen && (choice === 'myIp' || read?.kind === 'advanced' || (brief && read?.kind === 'ips') || (read?.kind === 'myIp' && (brief || read.group !== undefined))));
   // Only a read that answered and is not failing or waiting (a failed re-read keeps the earlier answer cached; that
   // address may be one the person no longer uses). Nothing is saved over an unread one.
   const ipFailed = me.isError || me.fetchStatus === 'paused';
   const ip = !ipFailed && me.data?.version === 4 ? me.data.ip : null;
-  // One address another author let in is "my IP" only while it is the person's own: any other is a list of one.
+  // One address another author let in is "my IP" only while it is the person's own: any other is a list of one. The browser's
+  // place says the same of an address chosen here once the person is on another one: the tick never stands at a wrong "my".
   // Memoized: `kept` below stores it, and a new object every render would store it again on every render.
-  const mode = useMemo<AccessMode | null>(() => (read?.kind === 'myIp' && read.group !== undefined && ip !== null && ip !== read.ip
-    ? { kind: 'ips', entries: [{ group: read.group, range: `${read.ip}/32` }], ...(read.sites ? { sites: read.sites } : {}) }
-    : read), [read, ip]);
+  const mode = useMemo<AccessMode | null>(() => (read?.kind === 'myIp' && (brief || read.group !== undefined) && ip !== null && ip !== read.ip
+    ? { kind: 'ips', entries: [{ group: read.group ?? MY_IP_GROUP, range: `${read.ip}/32` }], ...(read.sites ? { sites: read.sites } : {}) }
+    : read), [read, ip, brief]);
   // The last rules and mode this opening read, for a people-or-keys panel to stay on through a failed re-read.
   const [kept, setKept] = useState<{ rules: AccessRules; mode: AccessMode } | null>(null);
   useEffect(() => { if (rules && mode) setKept({ rules, mode }); else if (!isOpen) setKept(null); }, [rules, mode, isOpen]);
@@ -155,11 +166,19 @@ export function AccessPanel({ c, onGuard }: { c: Computer; onGuard?: (g: { busy:
   const [sitesEdit, setSitesEdit] = useState<Site[] | null>(null);
   // "Replace these rules" was pressed: the choices show over rules none of them can hold.
   const [replacing, setReplacing] = useState(false);
+  // `brief`: "Change who can open it" was pressed, or a link asked for the choices. Otherwise the table shows, not the choices.
+  const [landing] = useSearchParam('at');
+  const [picking, setPicking] = useState(landing === 'open');
+  const pickedNow = useRef(false);
+  /** The person picked a choice, or changed its list or the websites, and neither saved nor discarded it since. */
+  const touched = useRef(false);
+  const changeButton = useRef<HTMLButtonElement>(null);
   // What was edited stays drawn while a save is behind, and goes once the rules are read after it: before the next
   // picture, so neither the edit nor the earlier rules flash.
   const wasBehind = useRef(false);
   useLayoutEffect(() => {
-    if (wasBehind.current && !behind) { setTyped(null); setSitesEdit(null); setReplacing(false); }
+    // A choice just saved shows as the answer and its table. People go on being added, one after the other.
+    if (wasBehind.current && !behind) { touched.current = false; setTyped(null); setSitesEdit(null); setReplacing(false); if (!peopleHold.current) { pickedNow.current = true; setPicking(false); } }
     wasBehind.current = behind;
   }, [behind]);
   // A people-or-keys change in flight (or a secret not yet taken) keeps its panel: the rules may read as another
@@ -171,10 +190,21 @@ export function AccessPanel({ c, onGuard }: { c: Computer; onGuard?: (g: { busy:
   const [secretOpen, setSecretOpen] = useState(false);
   const peopleHold = useRef(false);
   useEffect(() => { peopleHold.current = peopleBusy; }, [peopleBusy]);
+  // The tick follows the rules as read. What the person picked meanwhile stays when only a read failed and came back, or when
+  // only the read of their own address turned "my IP" into a list of one, or back.
+  const ticked = useRef<{ kind: Choice | undefined; read: AccessMode['kind'] | undefined } | null>(null);
+  const readKind = read?.kind;
   useEffect(() => {
-    if (!isOpen || peopleHold.current || behind) return;
-    setChoice(modeKind === 'anyone' || modeKind === 'myIp' || modeKind === 'ips' || modeKind === 'private' || modeKind === 'people' ? modeKind : undefined);
-  }, [isOpen, modeKind, behind]);
+    if (!isOpen || peopleHold.current) return;
+    if (behind) { ticked.current = null; return; }
+    if (modeKind === undefined) return;
+    const kind = modeKind === 'advanced' ? undefined : modeKind;
+    const was = ticked.current;
+    ticked.current = { kind, read: readKind };
+    if (was && was.kind === kind && was.read === readKind) return;
+    if (was && was.read === readKind && touched.current) return;
+    setChoice(kind);
+  }, [isOpen, modeKind, readKind, behind]);
   // A whole-document write and a people-or-keys step share the lock: each band shows its own kind of hold.
   const set = useRunner(useSetAccess(), { lock: 'computer.access', change: 'access', pick: (i) => i.computer === c.id && typeof i.op !== 'string' && i.clear !== true, vars: heldVars });
   const step = useStepHold(c.id);
@@ -202,6 +232,22 @@ export function AccessPanel({ c, onGuard }: { c: Computer; onGuard?: (g: { busy:
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per opening
   }, [isOpen, since]);
   const pdoc = pq.isError || pq.fetchStatus === 'paused' || pq.dataUpdatedAt < since ? undefined : pq.data;
+  // The project's own document names its groups and ranges; the API's answer for both does not, and any sign-in may read it.
+  // Only that answer says whether the project's rules are in force: without it, or while they are on their way, it is left out.
+  // Once they hold, the project's document is read again: it may have changed on the way.
+  const [docFrom, setDocFrom] = useState(0);
+  const wasState = useRef(whole?.state);
+  useLayoutEffect(() => {
+    if (wasState.current === 'way' && whole?.state === 'inForce' && pqOn) { setDocFrom(Date.now()); void pq.refetch(); }
+    if (whole) wasState.current = whole.state;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per change of the state
+  }, [whole?.state]);
+  const theirs = whole?.state === 'inForce' && whole.project === 'yes' && !behind && pq.dataUpdatedAt >= docFrom ? pdoc : undefined;
+  const asOne = useMemo(() => (!rules || !whole ? rules : theirs ? bothOf(rules, theirs) : withOwn(whole, rules)), [rules, theirs, whole]);
+  const isWhole = !!whole;
+  // Rules saved and not in force yet, the computer's or its project's: the ones from before may still hold.
+  const soon = !!q.onWay || whole?.state === 'way';
+  const besideIt: ProjectRules = isWhole ? 'no' : project ?? 'unknown';
   // The project's name only: what the page already holds, read again only while this drawer is open.
   const projects = useProjects(isOpen);
   const projectRow = projects.data?.find((p) => p.id === c.project_id) ?? null;
@@ -427,10 +473,7 @@ export function AccessPanel({ c, onGuard }: { c: Computer; onGuard?: (g: { busy:
     if (useAskMoved && pdoc) { setShownDoc(pdoc); setUseNote('parentChanged'); }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- pdoc is read at the moment the question ends
   }, [useAskOver, useAskMoved]);
-  const guardBusy = set.busy || clear.busy || peopleSending;
-  const guardDirty = (want !== null && !set.held) || peopleBusy;
-  useEffect(() => onGuard?.({ busy: guardBusy, dirty: guardDirty }), [onGuard, guardBusy, guardDirty]);
-  const shown = sent && rules && mode && !set.held && q.dataUpdatedAt > sent.at && scope.dataUpdatedAt > sent.at
+  const ended = sent && rules && mode && !set.held && q.dataUpdatedAt > sent.at && scope.dataUpdatedAt > sent.at
     ? reads(rules, mode, sent.want) ? 'saved' : sent.done ? 'moved' : 'movedUnknown'
     : null;
   // A held write is proved by its change's read-back (core's automatic one after the lost answer, or Check again):
@@ -489,7 +532,8 @@ export function AccessPanel({ c, onGuard }: { c: Computer; onGuard?: (g: { busy:
     const at = ++ipsPress.current;
     const removed = holdsNow.filter((x) => x !== `${w.ip}/32`);
     const ended = endedNow;
-    const stored = mode?.kind === 'myIp' ? mode.ip : null;
+    // As the rules say it: from another address the same one shows as a list of one.
+    const stored = read?.kind === 'myIp' ? read.ip : null;
     setIpMoved(false);
     setIpsReading(true);
     const r = await readBeforeSend(me.refetch);
@@ -569,6 +613,9 @@ export function AccessPanel({ c, onGuard }: { c: Computer; onGuard?: (g: { busy:
   // The server's own refusal of the read (403: a member below Full control), never a framed page's unsent one.
   const refused = q.isError && rulesReadProblem(q.error) === 'level';
   const failed = rulesFailed || (rules === null && !q.isFetching);
+  useWindowRequest('ask-access', !failed && !refused && (!rules || !mode), (request) => {
+    if (!request && rules && mode && !failed && !refused && !agentAsk.action.disabledReason) agentAsk.open();
+  });
   const frozen = readOnly !== undefined;
   const who: SectionState = refused
     // Refused: the band says so (below); the body stays empty.
@@ -578,7 +625,8 @@ export function AccessPanel({ c, onGuard }: { c: Computer; onGuard?: (g: { busy:
       ? { kind: 'ready' }
       // A people-or-keys panel that must stay (its run, its shown secret) keeps the body it sits in drawn.
       // A save that is behind keeps the picked choice drawn.
-      : (!rules || !mode) && !(choice === 'people' && peopleBusy && kept) && !(behind && choice !== undefined)
+      // Nor is a half answer drawn first: with rules of the project, the two are read as one before anything is said.
+      : (!rules || !mode || effective.reading) && !(choice === 'people' && peopleBusy && kept) && !(behind && choice !== undefined)
         ? { kind: 'loading', rows: 4 }
         : { kind: 'ready' };
 
@@ -614,6 +662,10 @@ export function AccessPanel({ c, onGuard }: { c: Computer; onGuard?: (g: { busy:
   const listEdited = !sameRanges(list.ranges, holdsNow) || list.errors.length > 0 || list.tooMany;
   // (A list is a change by what it holds: picked over an address it already holds alone, it changes nothing yet.)
   const edited = writable && choice !== undefined && (sitesChanged || (choice === 'ips' ? listEdited : choice !== stored));
+  const guardBusy = set.busy || clear.busy || peopleSending;
+  // A list with a mistake in it is an edit too, though nothing of it can be saved yet.
+  const guardDirty = ((want !== null || edited) && !set.held) || peopleBusy;
+  useEffect(() => onGuard?.({ busy: guardBusy, dirty: guardDirty }), [onGuard, guardBusy, guardDirty]);
   // Only my IP kept, from another address than the stored one: the person moved, and Save lets the new address in.
   const ipElsewhere = writable && want?.kind === 'myIp' && mode?.kind === 'myIp' && mode.ip !== want.ip;
   // A save that did not go through keeps its line (and Discard) until the next press. Old rules that did not go back are said
@@ -631,6 +683,7 @@ export function AccessPanel({ c, onGuard }: { c: Computer; onGuard?: (g: { busy:
     : choice === 'myIp' && (ipFailed || (me.data != null && me.data.version !== 4)) ? t('acc.fix.myIp') : undefined;
   // Discard: the pick, the list and the footer go back to the rules as read. Nothing was sent, so nothing is undone.
   function discard() {
+    touched.current = false;
     ipsPress.current++;
     setIpsReading(false);
     setAsking(null);
@@ -656,8 +709,18 @@ export function AccessPanel({ c, onGuard }: { c: Computer; onGuard?: (g: { busy:
   // links.openSites: the tab opens with "Also open to everyone" in view (with the section when nothing is closed, or the
   // rules are another kind). A port it names is filled in once the page has landed; nothing is saved by a link.
   const landReady = failed || refused || (!!mode && (mode.kind === 'advanced' || choice !== undefined));
-  useLanding(landReady ? 'open' : '', sitesOn ? 'acc-sites' : 'perm-who', choice !== 'myIp' || !me.isPending);
-  const [landing] = useSearchParam('at');
+  useLanding(landReady ? 'open' : '', sitesOn && (!brief || (picking && sites.length > 0)) ? 'acc-sites' : 'perm-who', choice !== 'myIp' || !me.isPending);
+  const windowName = useContext(ComputerWindows)?.[0];
+  // A link to an add form first selects the card that owns it. Leave an edited choice alone.
+  useEffect(() => {
+    if (windowName !== 'access-person' && windowName !== 'access-key') return;
+    setPicking(true);
+    if (isOpen && cardsOn && !choicesOff && stored && choice === stored && choice !== 'people') setChoice('people');
+  }, [windowName, isOpen, cardsOn, choicesOff, stored, choice]);
+  const projectBusy = anyHeld || set.busy || clear.busy || peopleBusy || useReading;
+  useWindowRequest('inherit-rules', !landReady || (pqOn && (pq.isFetching || own.isFetching || (!!pdoc && !shownDoc))), (suffix) => {
+    if (!suffix && rules && mode?.kind === 'advanced' && offerUse && !frozen && !projectBusy && !useAsk && !asking) void pressUse();
+  });
   const [wantPort, setWantPort] = useSearchParam('port');
   const [askedPort, setAskedPort] = useState<number | null>(null);
   useEffect(() => {
@@ -665,31 +728,61 @@ export function AccessPanel({ c, onGuard }: { c: Computer; onGuard?: (g: { busy:
     if (sitesOn) setAskedPort(parsePort(wantPort));
     setWantPort(undefined, { replace: true });
   }, [wantPort, setWantPort, landing, landReady, sitesOn]);
-  // ONLY-IP-TIMERS: the programs that run a computer's Bots and schedules reach each other through its addresses, so rules
-  // that let in one address stop them. Take this line, its string (acc.timers) and useHasTimers out once that is repaired.
-  const timers = useHasTimers(c, choice === 'myIp' || choice === 'ips');
-  const timersNote = timers ? <QuietNote>{t('acc.timers')}</QuietNote> : null;
+  // Older programs on the computer reach their timers over its address, without a login: every choice but the open one refuses them.
+  const timersNote = useTimersStop(c, choice !== undefined && choice !== 'anyone') ? <QuietNote><NeedsMark />{'\u2002'}{t('acc.timers')}</QuietNote> : null;
   // Only the open choice carries a tag, as a warning. On the others a tag said the name again ("Only my IP", "One address").
   const openCue = <Tag tone="warn">{t('acc.cue.anyone')}</Tag>;
+  // The browser's place reads from closed to open.
+  const ordered = <O,>(list: O[]): O[] => (brief ? [...list].reverse() : list);
   // While another choice is picked, the one the rules still hold says so (once it holds at the addresses too).
   const flag = (k: Choice) => (stored === k && q.onWay === null && choice !== undefined && choice !== k ? <Tag>{t('acc.current')}</Tag> : undefined);
   // What holds now, in one sentence, then where it comes from. While the rules are refused to this session the list
   // row's word stands in, said as the list's.
   const row = accessOf(c);
+  // The choices stand open once the person asked for them, and by themselves over anything that must stay in sight: an edit, a
+  // change that is out or held, a secret not yet taken, an add that stopped partway.
+  const mustStay = edited || ipElsewhere || replaceOn || set.busy || behind || peopleBusy || anyHeld || rowOutcome || ipsReading
+    || (mode?.kind === 'people' && mode.unfinished);
+  const choosing = cardsOn && (!brief || picking || mustStay);
+  // Back from the choices to the table: only while nothing would be lost by it.
+  const back = choosing && brief && picking && !mustStay ? () => { touched.current = false; pickedNow.current = true; setChoice(stored); setPicking(false); } : undefined;
+  // The button that was pressed goes with the form it stood in: the focus goes on at the choice that holds, or at the button
+  // that changes it.
+  useEffect(() => {
+    if (!brief || !pickedNow.current) return;
+    pickedNow.current = false;
+    const cards = document.getElementById('perm-who');
+    if (choosing) (cards?.querySelector<HTMLElement>('input[type="radio"]:checked') ?? cards?.querySelector<HTMLElement>('input[type="radio"]'))?.focus();
+    else changeButton.current?.focus();
+  }, [brief, choosing]);
   const saving = set.busy || behind;
+  // The plain case, chosen here in the computer's own rules, needs no line under the sentence: it stands in the "i".
+  const whyInTip = brief && !!mode && whyKey(mode, ownNow) === 'perm.why.here';
+  // What an open computer asks of the person. The row of places warns too, but the left menu stands in for it on a wide screen.
+  const trust = (isOpen: boolean): string => (brief && isOpen ? ` ${t('perm.why.trust')}` : '');
+  // Shut out by a list of addresses the person is no longer on: said at once, with the way back in.
+  const shutOut = mode && ip !== null && (mode.kind === 'myIp' || mode.kind === 'ips') && !coversIp(rangesIn(mode), ip) ? t('acc.say.notYou', { ip }) : undefined;
+  const said = asOne && mode && !effective.reading ? sayWho(asOne, mode, besideIt, { t, name: c.name, ip, sites: (m) => sitesShort(sitesIn(m), known.sources, t) }) : null;
+  // What nobody may miss: said in sight, not only under the closed line. A script can let through or turn away as it likes; and
+  // rules of the computer's own that could not be read are missing from the list below.
+  // Counted in the computer's own rules: the answer that joins them with the project's names no scripts, and a project's never run.
+  const scripts = rules?.hooks ?? 0;
+  const ownUnread = !isWhole && projectSet && !own.isPending && ownNow !== 'missing' && ownNow !== 'default' && ownNow !== 'applied';
+  const notes = [...(scripts > 0 ? [t('acc.say.scripts', { count: scripts })] : []), ...(ownUnread ? [t('acc.say.ownUnread')] : []), ...(asOne && mayStandTwice(asOne) ? [t('acc.say.twice')] : [])];
   const verdict = saving && !failed ? (
-    <Verdict tone="state" label={t('acc.verdict')}>{t('acc.saving')}</Verdict>
-  ) : rules && mode ? (
-    // The tab's one feature plate: who can open the programs right now. The groups of rules made elsewhere read in the
-    // section under it (a feature plate holds a sentence, never facts). Saved rules hold at the addresses some seconds
-    // later: until the API says so, "Now" would be false, and somebody who closed the computer would believe it.
-    <Verdict tone="state" long={sitesNow.length > 0} label={t('acc.verdict')} next={q.onWay ? t(`acc.way.${q.onWay}Next`) : t(whyKey(mode, ownNow), { name: c.name })}>
-      {q.onWay ? t(`acc.way.${q.onWay}`) : nowLine(mode, t, { sites: sitesShort(sitesNow, known.sources, t), mine: mode.kind === 'myIp' && mode.ip === ip })}
-    </Verdict>
+    <Answer sign="clock" label={t('acc.verdict')}>{t('acc.saving')}</Answer>
+  ) : said && mode && q.onWay ? (
+    // Saved rules hold at the addresses some seconds later: until the API says so, the new answer would be false, and somebody
+    // who closed the computer would believe it.
+    <Answer sign="clock" label={t('acc.verdict')} next={t(`acc.way.${q.onWay}Next`)}>{t(`acc.way.${q.onWay}`)}</Answer>
+  ) : said && mode ? (
+    // Who can open the programs right now, in one sentence; the table under it says what.
+    <Answer sign={said.sign} label={t('acc.verdict')} notes={notes} unsure={whole?.state === 'way' ? t('acc.say.way') : said.unsure} next={said.next ?? shutOut ?? (mode.kind === 'advanced' || whyInTip ? undefined : `${t(whyKey(mode, ownNow), { name: c.name })}${trust(mode.kind === 'anyone')}`)}>
+      {said.say}
+    </Answer>
   ) : refused ? (
-    <Verdict tone="state" label={t('acc.verdict')} next={t('perm.why.listed')}>
-      {listedWord(row.state, tp, t)}
-    </Verdict>
+    // Only that rules apply is known, not whom they keep out: no sign that says "safe".
+    <Answer sign="list" label={t('acc.verdict')} next={`${t('perm.why.listed')}${trust(row.state === 'open')}`}>{listedWord(row.state, tp, t)}</Answer>
   ) : null;
   // Only the bands that show: an empty fragment is truthy and would draw an empty notices box.
   const bands = (
@@ -753,13 +846,13 @@ export function AccessPanel({ c, onGuard }: { c: Computer; onGuard?: (g: { busy:
         </Band>
       ) : null}
       {ipMoved ? <Band tone="warn" size="table" /* noDetails: why nothing was asked, not a rejection */>{t(ipMoved === 'unread' ? 'acc.ipError' : ipMoved === 'same' ? 'acc.ipChangedSame' : 'acc.ipChanged')}</Band> : null}
-      {shown ? <Band tone={shown === 'saved' ? 'neutral' : 'warn'} size="table" /* noDetails: what a fresh read of the rules shows, not a rejection */>{t(`acc.${shown}`)}</Band> : null}
+      {ended ? <Band tone={ended === 'saved' ? 'neutral' : 'warn'} size="table" /* noDetails: what a fresh read of the rules shows, not a rejection */>{t(`acc.${ended}`)}</Band> : null}
       {notReady ? <Band tone="warn" size="table" /* noDetails: why nothing was sent, not a rejection */>{t(notReady === 'unread' ? 'acc.rep.unread' : notReady === 'changed' ? 'acc.stale' : 'acc.proj.use.readFailed')}</Band> : null}
       {keptShown && old ? <KeptBand of={old} name={c.name} changed={putBack === 'changed'} isDisabled={choicesOff || !putBack} error={notBack && !stale ? refusal(set.outcome) : undefined} onBack={() => void restore()} onForget={() => forgetRules(keptAs, old)} /> : null}
       {follow ? <AgentFollow id={follow.id} version={follow.version} moved={follow.moved} watching={follow.watching} /> : null}
     </>
   );
-  const anyBand = set.held || step.held || clear.held || clearStale || clearFailed || clearNotSent || clearShown || stale || ipMoved || shown || notReady || keptShown || follow || frozen;
+  const anyBand = set.held || step.held || clear.held || clearStale || clearFailed || clearNotSent || clearShown || stale || ipMoved || ended || notReady || keptShown || follow || frozen;
   // What the choice asked about does, and what else it does to who gets in now, one sentence each.
   const askText = !asking ? '' : asking.want.kind === 'people' ? t('acc.confirm.people')
     : asking.want.kind === 'ips' ? t('acc.confirm.ips', { ips: asking.want.ranges.map(shownRange).join(', ') })
@@ -788,59 +881,97 @@ export function AccessPanel({ c, onGuard }: { c: Computer; onGuard?: (g: { busy:
         id="perm-who"
         title={t('perm.who.title')}
         // What the choice covers, said once, under the title; while other rules are being replaced, how that goes.
-        description={replaceOn ? t('acc.rep.help') : t('acc.lede')}
+        {...(replaceOn && !brief ? { description: t('acc.rep.help') } : brief ? { info: whyInTip ? `${t('perm.why.here', { name: c.name })} ${t('acc.lede')}` : t('acc.lede') } : { description: t('acc.lede') })}
         state={who}
-        {...(rules && mode ? { actions: withAskAgent({}, agentAsk.action) } : {})}
+        {...(rules && mode ? { actions: headAsk ? withAskAgent({}, agentAsk.action) : {} } : {})}
         {...(anyBand || refused ? { notices: <>{refused ? <Band size="table" /* noDetails: who may read these rules, said once; the refusal itself carries nothing more */>{t('perm.refused', { name: c.name })}</Band> : null}{frozen ? <Band size="table" /* noDetails: why the rules can't be changed here, not a rejection */>{readOnly}</Band> : null}{bands}</> } : {})}
       >
         {/* Each part keeps its place in this list, so the cards (and the people panel in one of them) are never
             remounted when a part before them comes or goes. */}
         {failed && !refused ? <ErrorState size="compact" title={t('acc.error')} error={q.error} onRetry={() => void refreshAccess()} /> : null}
-        {!failed && rules && mode?.kind === 'advanced' ? (
+        {!failed && rules && mode && (mode.kind === 'advanced' || (brief && !choosing)) ? (
           <>
-            <WhoList rules={rules} label={t('acc.adv.groups')} me={ip} from={known.sources} alone={project === 'no'} />
-            {replaceOn ? null : <Advanced rules={rules} project={project ?? 'unknown'} {...(canReplace ? { onReplace: () => { setSent(null); setNotReady(null); setReplacing(true); }, isDisabled: choicesOff } : {})} />}
+            <WhoList rules={asOne ?? rules} label={t('acc.adv.groups')} me={ip} from={known.sources} beside={besideIt === 'no' ? 'no' : 'may'} scripts={scripts} when={soon ? 'soon' : (asOne ?? rules).proxyOff ? 'off' : 'now'} />
+            {replaceOn && brief ? <p>{t('acc.rep.help')}</p> : null}
+            {replaceOn || mode.kind !== 'advanced' ? null : (
+              <Advanced
+                rules={rules}
+                soon={soon}
+                why={mode.why}
+                // The Hub's own choice, and only the project's rules keep it from being changed here.
+                ours={modeOf(rules, 'no').kind !== 'advanced'}
+                project={whole ? whole.project : project ?? 'unknown'}
+                {...(isWhole && asOne ? { counted: true, off: asOne.proxyOff } : {})}
+                frozen={frozen}
+                row={projectRow}
+                {...(canReplace ? { onReplace: () => { setSent(null); setNotReady(null); pickedNow.current = true; setReplacing(true); }, isDisabled: choicesOff } : {})}
+                {...(!headAsk ? { ask: { open: agentAsk.open, off: agentAsk.action.disabledReason } } : {})}
+              >
+                {projectSet && shownDoc ? (
+                  <AccessProject
+                    name={c.name}
+                    doc={shownDoc}
+                    rules={rules}
+                    own={ownNow}
+                    offer={offerUse && !frozen}
+                    note={useNote}
+                    busy={useReading || clear.busy}
+                    isDisabled={projectBusy}
+                    onUse={() => void pressUse()}
+                  />
+                ) : null}
+              </Advanced>
+            )}
           </>
         ) : null}
-        {cardsOn ? (
+        {choosing ? (
           <ChoiceCards<Choice>
             joined
             label={t('acc.choice')}
             value={choice}
-            onChange={(v) => { setChoice(v); setSent(null); setIpMoved(false); setNotReady(null); }}
+            onChange={(v) => { touched.current = true; setChoice(v); setSent(null); setIpMoved(false); setNotReady(null); }}
             isDisabled={choicesOff}
-            options={[
-              { value: 'anyone', icon: 'globe', name: t('acc.anyone'), line: t('acc.anyoneHelp'), cue: openCue, flag: flag('anyone') },
+            options={ordered<ChoiceCard<Choice>>([
+              { value: 'anyone', icon: 'globe', picture: 'web', name: t('acc.anyone'), line: t(brief ? 'acc.anyoneBrief' : 'acc.anyoneHelp'), ...(brief ? {} : { cue: openCue }), flag: flag('anyone') },
               // The address, and how this choice can lock the person out, sit inside its card while it is picked.
-              { value: 'myIp', icon: 'ip', name: t('acc.myIp'), line: t('acc.myIpHelp'), flag: flag('myIp'), detail: <><MyIp q={me} />{timersNote}</> },
+              { value: 'myIp', icon: 'ip', picture: 'home', name: t('acc.myIp'), line: t(brief ? 'acc.myIpBrief' : 'acc.myIpHelp'), flag: flag('myIp'), detail: <><MyIp q={me} brief={brief} />{timersNote}</> },
               // The list sits inside its card while it is picked; nothing is sent until Save and its confirm.
               {
                 value: 'ips',
                 icon: 'filter',
+                picture: 'list',
                 name: t('acc.ips'),
-                line: t('acc.ipsHelp'),
+                line: t(brief ? 'acc.ipsBrief' : 'acc.ipsHelp'),
                 flag: flag('ips'),
-                detail: <><IpsList value={listText} isDisabled={choicesOff} onChange={(up) => { ipsPress.current++; setIpsReading(false); setTyped((cur) => up(cur ?? ipsText(holdsNow))); setSent(null); }} />{timersNote}</>,
+                detail: <><IpsList value={listText} isDisabled={choicesOff} onChange={(up) => { touched.current = true; ipsPress.current++; setIpsReading(false); setTyped((cur) => up(cur ?? ipsText(holdsNow))); setSent(null); }} />{timersNote}</>,
               },
               // The people and key links sit inside their card: each add or removal there asks and saves by itself. They
               // are added to a computer that is closed already, so they replace nothing in one go.
-              ...(replaceOn || (behind && replacing) ? [] : [{ value: 'people' as const, icon: 'key' as const, name: t('acc.people'), line: t('acc.peopleHelp'), flag: flag('people'), detail: panel, detailWide: true }]),
-              { value: 'private', icon: 'lock', name: t('acc.private'), line: t('acc.privateHelp'), flag: flag('private') },
-            ]}
+              ...(replaceOn || (behind && replacing) ? [] : [{ value: 'people' as const, icon: 'key' as const, picture: 'key' as const, name: t('acc.people'), line: t(brief ? 'acc.peopleBrief' : 'acc.peopleHelp'), flag: flag('people'), detail: panel ? <>{panel}{timersNote}</> : timersNote, detailWide: true }]),
+              { value: 'private', icon: 'lock', picture: 'lock', name: t('acc.private'), line: t(brief ? 'acc.privateBrief' : 'acc.privateHelp'), flag: flag('private'), detail: timersNote ?? undefined },
+            ])}
           />
         ) : null}
+        {cardsOn && !(frozen && !choosing) ? (
+        <Ways on={brief && !choosing} first={<Button ref={changeButton} variant="primary" onPress={() => { pickedNow.current = true; setPicking(true); }}>{t('acc.pick')}</Button>}>
         {sitesOn ? (
           <SitesPart
+            brief={brief}
+            only={!choosing}
+            waits={choicesOff && !frozen ? t('acc.change.busy') : undefined}
             sites={sites}
             now={sitesNow}
             known={known}
             onComputer
             isDisabled={choicesOff || sitesFixed}
-            onChange={(next) => { setSitesEdit(next); setSent(null); setNotReady(null); }}
+            onChange={(next) => { touched.current = true; setSitesEdit(next); setSent(null); setNotReady(null); }}
             asked={askedPort}
             onAsked={() => setAskedPort(null)}
           />
         ) : null}
+        </Ways>
+        ) : null}
+        {back ? <Row><Button chip={false} onPress={back}>{t('acc.pick.back')}</Button></Row> : null}
         {saveRow ? (
           <SaveRow>
             <FormFooter
@@ -866,20 +997,8 @@ export function AccessPanel({ c, onGuard }: { c: Computer; onGuard?: (g: { busy:
           </SaveRow>
         ) : null}
       </AnatomySection>
-      {rules && mode?.kind === 'advanced' && projectSet && shownDoc ? (
-        <AccessProject
-          doc={shownDoc}
-          project={projectRow}
-          own={ownNow}
-          offer={offerUse && !frozen}
-          note={useNote}
-          busy={useReading || clear.busy}
-          isDisabled={anyHeld || set.busy || clear.busy || peopleBusy || useReading}
-          onUse={() => void pressUse()}
-        />
-      ) : null}
       <AskAgentDrawer ask={agentAsk} />
-      <ConfirmDialog overlayId="computers-access-confirm"
+      <ConfirmDialog sign="shield" overlayId="computers-access-confirm"
         isOpen={asking !== null && !replaceOn}
         onOpenChange={(o) => !o && setAsking(null)}
         title={t('acc.confirm.title', { name: c.name })}
@@ -900,7 +1019,7 @@ export function AccessPanel({ c, onGuard }: { c: Computer; onGuard?: (g: { busy:
         onClose={() => setAsking(null)}
         onConfirm={() => { if (asking) void save(asking.want, asking.from); }}
       />
-      <ConfirmDialog overlayId="computers-access-held-dismiss-1"
+      <ConfirmDialog sign="shield" overlayId="computers-access-held-dismiss-1"
         isOpen={askSet}
         onOpenChange={(o) => !o && setDismissing(null)}
         title={t('acc.held.dismissTitle')}
@@ -909,16 +1028,16 @@ export function AccessPanel({ c, onGuard }: { c: Computer; onGuard?: (g: { busy:
         confirmLabel={t('acc.held.dismissGo')}
         onConfirm={() => { if (!askSet) return; setDismissing(null); setSent(null); void dismissShown(); }}
       />
-      <ConfirmDialog overlayId="computers-access-project-use"
+      <ConfirmDialog sign="shield" overlayId="computers-access-project-use"
         isOpen={useAsk !== null}
         onOpenChange={(o) => !o && setUseAsk(null)}
-        title={t('acc.proj.use.confirm.title')}
-        body={useAsk ? t('acc.proj.use.confirm.body', { name: c.name, project: projectRow?.name ?? t('acc.proj.itsProject'), summary: summaryText(useAsk.doc, t) }) : ''}
+        title={t('acc.proj.use.confirm.title', { name: c.name || tp('computer.this') })}
+        body={useAsk ? t('acc.proj.use.confirm.body', { name: c.name || tp('computer.thisStart'), project: projectRow?.name ?? t('acc.proj.itsProject'), summary: summaryText(useAsk.doc, t) }) : ''}
         confirmIcon="lock"
         confirmLabel={t('acc.proj.use.confirm.go')}
         onConfirm={() => { if (useAsk) void confirmUse(useAsk); }}
       />
-      <ConfirmDialog overlayId="computers-access-held-dismiss-2"
+      <ConfirmDialog sign="shield" overlayId="computers-access-held-dismiss-2"
         isOpen={askClear}
         onOpenChange={(o) => !o && setDismissingClear(null)}
         title={t('acc.held.dismissTitle')}
@@ -927,7 +1046,7 @@ export function AccessPanel({ c, onGuard }: { c: Computer; onGuard?: (g: { busy:
         confirmLabel={t('acc.held.dismissGo')}
         onConfirm={() => { if (!askClear) return; setDismissingClear(null); setCleared(null); sends.current++; setHeldReadAt(null); void clear.dismiss(); }}
       />
-      <ConfirmDialog overlayId="computers-access-held-dismiss-3"
+      <ConfirmDialog sign="shield" overlayId="computers-access-held-dismiss-3"
         isOpen={askStep}
         onOpenChange={(o) => !o && setDismissingStep(null)}
         title={t('acc.held.dismissTitle')}
@@ -1157,7 +1276,7 @@ function useExplainAllKey(): string {
 /** The computer the list-wide Explain names. It needs a computer to ask on: with "All computers" in the top bar none is
  *  current, and the kit would refuse at once ("didn't reach the Agent"). Then the first running
  *  computer listed asks (any agent answers from the snapshot alone; only a running one can), and the kit shows it
- *  everywhere, as a computer's own Explain does. A current computer: null (the kit asks on it). None running: null,
+ *  everywhere, as a computer's own Explain does. A current computer: null (useExplainAll names it). None running: null,
  *  and the kit's honest refusal stands. */
 export function explainAllComputer<T extends Computer>(computers: readonly T[], hasCurrent: boolean): T | null {
   if (hasCurrent) return null;
@@ -1280,7 +1399,9 @@ export function useExplainAll(computers: readonly Computer[]): AskAgent {
         kind: part.k === 'computer' ? 'data' : 'prose',
       }))
     : [{ id: 'reading', title: t('acc.agent.allContextRow', { count: shown.length }), note: shown.length > 0 ? t('acc.agent.reading') : undefined }];
-  const on = explainAllComputer(computers, !!capture().target);
+  // The window stands over all computers, where "the computer shown now" says nothing: the current one is named too.
+  const current = useCurrentComputer()?.container.id;
+  const on = computers.find((c) => c.id === current) ?? explainAllComputer(computers, current !== undefined);
   const ask = useAskAgent({
     askKey: key,
     subject: t('acc.agent.allSubject'),
@@ -1335,6 +1456,59 @@ function restLine(mode: AccessMode, t: (k: NowKey, v?: Record<string, string>) =
 export function nowLine(mode: AccessMode, t: (k: NowKey, v?: Record<string, string>) => string, on: { sites?: string; mine?: boolean } = {}): string {
   const whole = wholeLine(mode, t);
   return sitesIn(mode).length > 0 && on.sites ? `${t('acc.now.sites', { sites: on.sites })} ${restLine(mode, t, on.mine === true) ?? whole}` : whole;
+}
+
+/** The plain cases in one short sentence with the computer's name; undefined: nowLine says it (websites open besides, an add
+ *  that stopped partway, rules of another kind). An address is never "only you": others on the same connection share it. */
+function shortNow(mode: AccessMode, t: T, name: string, ip: string | null | undefined): string | undefined {
+  if (sitesIn(mode).length > 0) return undefined;
+  if (mode.kind === 'anyone') return t('acc.short.anyone', { name });
+  if (mode.kind === 'private') return t('acc.short.private', { name });
+  if (mode.kind === 'myIp') return t(mode.ip === ip ? 'acc.short.myIp' : 'acc.short.ips', { name, ip: mode.ip, ips: mode.ip });
+  if (mode.kind === 'ips' && mode.entries.length <= NOW_IPS_NAMED) return t('acc.short.ips', { name, ips: mode.entries.map((e) => shownRange(e.range)).join(', ') });
+  return undefined;
+}
+
+/** The sign of each choice, the same on its card and beside the answer. */
+const CHOICE_SIGN: Record<Choice, PixelSignName> = { anyone: 'web', myIp: 'home', ips: 'list', people: 'key', private: 'lock' };
+
+interface Said { say: string; sign: PixelSignName; unsure?: string | undefined; next?: string | undefined }
+
+/** The answer: who can open the programs, in one sentence, from the rules as read. A document none of the choices holds is
+ *  said by what its own groups and its default let in, never more: with rules of the project beside it `unsure` says that
+ *  these alone don't settle it. Scripts on visits let nobody in, so they leave the sentence as it is. */
+export function sayWho(stored: AccessRules, mode: AccessMode, project: ProjectRules, on: { t: T; name: string; ip: string | null; sites: (m: AccessMode) => string }): Said {
+  const { t, name } = on;
+  const rules = counted(stored);
+  const m = mode.kind === 'advanced' ? modeOf({ ...rules, hooks: 0 }, project) : mode;
+  // Who is kept out is said only of rules this page makes itself, with nothing beside them that it doesn't know.
+  if (m.kind !== 'advanced' && isPlain(rules)) {
+    return {
+      say: shortNow(m, t, name, on.ip) ?? nowLine(m, t, { sites: on.sites(m), mine: m.kind === 'myIp' && m.ip === on.ip }),
+      // A website open to everybody is what counts first, whoever opens the rest.
+      sign: sitesIn(m).length > 0 || (m.kind === 'people' && m.open) ? 'web' : CHOICE_SIGN[m.kind],
+      ...(mode.kind === 'advanced' && m.kind === 'anyone' ? { next: t('perm.why.trust') } : {}),
+    };
+  }
+  if (rules.proxyOff) return { say: t('acc.say.off', { name }), sign: 'lock' };
+  const theirs = project !== 'no';
+  // Ranges of the project that are not told may hold anybody: never left unsaid where others are said to be kept out.
+  const hidden = rules.groups.some((g) => g.rangeHidden && openedBy(rules, g.name) !== 'none');
+  const unsure = project === 'yes' ? t('acc.say.projectToo') : project === 'unknown' ? t('acc.say.projectUnknown') : hidden ? t('acc.say.hidden') : undefined;
+  // Everybody is let in already: the project's rules can only narrow that (a password, the addresses switched off).
+  const open = project === 'yes' ? t('acc.say.openProject') : project === 'unknown' ? t('acc.say.openUnknown') : undefined;
+  // What anybody at all gets, by an open default or by a group of every address: that comes first. Only every program alike
+  // is "can open its programs"; anything refused, or open one by one, is a part.
+  const doc = rules.inherits && !theirs ? { ...rules, allowByDefault: true } : rules;
+  const anybody = allFor(doc, null);
+  if (getsIn(anybody)) {
+    if (anybody.other.is !== 'all' || anybody.named.some((x) => x.v.is === 'none' || x.v.is === 'some')) return { say: t('acc.say.part', { name }), sign: 'web', unsure: rules.allowByDefault ? open : theirs ? unsure : undefined };
+    const asks = anybody.named.some((x) => x.v.is === 'asks');
+    return { say: t(asks ? 'acc.say.anyoneAsks' : 'acc.short.anyone', { name }), sign: 'web', unsure: open, next: t('perm.why.trust') };
+  }
+  if (rules.groups.length === 0 && rules.grants.length === 0 && project === 'yes') return { say: t('acc.say.project', { name }), sign: 'projects', ...(rules.inherits ? {} : { unsure }) };
+  // Groups can overlap in ways this page doesn't work out: the rules stand below, and nobody is said to be kept out.
+  return { say: t('acc.say.rules', { name }), sign: 'list', unsure };
 }
 
 /** Who can open the programs, all of them alike. */
@@ -1393,7 +1567,7 @@ export function IpsList({ value, onChange, isDisabled }: {
 }
 
 /** The address the Hoody API sees, with what Only my IP can and can't do from it (the project rules tab shows it too). */
-export function MyIp({ q }: { q: ReturnType<typeof useMyIp> }) {
+export function MyIp({ q, brief = false }: { q: ReturnType<typeof useMyIp>; brief?: boolean }) {
   const t = useStrings(strings);
   const d = q.data;
   if (q.isPending && d === undefined && q.fetchStatus !== 'paused') return <Skeleton rows={2} variant="text" />;
@@ -1401,11 +1575,11 @@ export function MyIp({ q }: { q: ReturnType<typeof useMyIp> }) {
   if (!d || q.isError || q.fetchStatus === 'paused') return <ErrorState size="compact" title={t('acc.ipError')} error={q.error} onRetry={() => void q.refetch()} />;
   return (
     <>
-      <IpInfo details={d} note={d.version === 4 ? t('acc.lockout') : undefined} />
+      <IpInfo details={d} note={d.version === 4 ? (brief ? [t('acc.myIpHelp'), t('acc.ipNote'), t('acc.lockout')].join(' ') : t('acc.lockout')) : undefined} />
       {d.version === 4 ? (
         // The short warning stays visible. Address details also explain how to regain access.
         <QuietNote>
-          {t('acc.ipNote')} {t('acc.ipShort')}
+          {brief ? <><NeedsMark />{'\u2002'}{t('acc.ipBrief')}</> : `${t('acc.ipNote')} ${t('acc.ipShort')}`}
         </QuietNote>
       ) : (
         // An address the rule cannot take: the choice cannot let the person in from here, so this stays a warning.
@@ -1417,19 +1591,55 @@ export function MyIp({ q }: { q: ReturnType<typeof useMyIp> }) {
   );
 }
 
-/** Rules none of the choices can hold, under their groups (WhoList): the plain summary, the way to replace them
- *  (`onReplace`: only when the computer's own rules are what decides), why the Hub leaves them alone otherwise, and where to
- *  change them piece by piece. */
-function Advanced({ rules, project, onReplace, isDisabled = false }: { rules: AccessRules; project: ProjectRules; onReplace?: () => void; isDisabled?: boolean }) {
+/** Rules the choices can't change here, under the table of who can open what: what else decides, a line each with what it
+ *  does, then why the choices are not offered, and the ways that do work: the Agent, replacing the rules as a whole
+ *  (`onReplace`: only when the computer's own rules are what decides), the Hoody API. `ours`: the computer's own rules are
+ *  one of the Hub's choices, and only its project's rules keep them from being changed here. */
+function Advanced({ rules, soon, why, ours, project, counted: isCounted = false, off = false, row, frozen, onReplace, isDisabled = false, ask, children }: {
+  rules: AccessRules;
+  /** The project's own rules, under the same closed line. */
+  children?: ReactNode;
+  /** The rules are saved and not in force yet: until then the ones from before hold. */
+  soon: boolean;
+  why: readonly AdvancedWhy[];
+  ours: boolean;
+  project: ProjectRules;
+  /** The table above holds the project's rules too. */
+  counted?: boolean;
+  /** The addresses are off, by the computer's own rules or the project's. */
+  off?: boolean;
+  /** The project, where this sign-in sees it: its rules open from here. */
+  row: Project | null;
+  /** Nothing can be changed at all (the band above says why). */
+  frozen: boolean;
+  onReplace?: () => void;
+  isDisabled?: boolean;
+  /** The Agent's own window; absent where the section's head has its button. */
+  ask?: { open: () => void; off: string | undefined };
+}) {
   const t = useStrings(strings);
-  const tp = useStrings(pageStrings);
+  const [perms, setPerms] = useState(false);
+  const lines: MarkedLine[] = [
+    ...(why.includes('proxyOff') || off ? [{ id: 'off', sign: 'lock' as const, short: t('acc.adv.short.off'), title: t(soon ? 'acc.adv.off.soon' : 'acc.adv.off.title'), line: t(soon ? 'acc.adv.off.soonLine' : 'sum.off') }] : []),
+    ...(project === 'yes' ? [{ id: 'project', sign: 'projects' as const, short: t('acc.adv.short.project'), title: row ? t('acc.proj.body', { project: row.name }) : t('acc.proj.bodyNoName'), line: t(isCounted ? 'acc.adv.projectIn' : 'sum.projectToo'), ...(row ? { action: <Button size="sm" onPress={() => setPerms(true)}>{t('acc.proj.open')}</Button> } : {}) }] : []),
+    ...(project === 'unknown' ? [{ id: 'project', sign: 'projects' as const, short: t('acc.adv.short.project'), title: t('acc.adv.projectUnknown.title'), line: t('sum.projectUnknown') }] : []),
+    ...(rules.hooks > 0 ? [{ id: 'hooks', sign: 'program' as const, short: t('acc.adv.short.hooks', { count: rules.hooks }), title: t('acc.adv.hooks.title', { count: rules.hooks }), line: t('acc.adv.hooks') }] : []),
+    ours
+      ? { id: 'why', sign: 'list' as const, short: t('acc.adv.short.ours'), title: t('acc.adv.ours.title'), line: t('acc.adv.ours') }
+      : { id: 'why', sign: 'list' as const, short: t('acc.adv.short.why'), title: t('acc.now.advanced'), line: t(onReplace ? 'acc.adv.cantChange' : 'acc.adv.lede') },
+  ];
   return (
     <>
-      {/* The plain summary, read straight from the rules (no AI): it wins over any Agent answer. */}
-      <RulesSummary rules={rules} project={project} listed={project === 'no'} />
-      {onReplace ? <Row><Button isDisabled={isDisabled} onPress={onReplace}>{t('acc.rep.go')}</Button></Row> : null}
-      <Why question={t('acc.adv.why')} faq={{ item: pageFaq(tp).byId.whoCanOpen, label: t('acc.adv.more') }}>{t('acc.adv.lede')}{onReplace ? ` ${t('acc.adv.cantChange')}` : ''}</Why>
-      <Link href={DOCS_PERMISSIONS}>{t('acc.adv.how')}</Link>
+      {/* Open where one of them changes the answer: the addresses switched off, a project whose rules the table doesn't hold. */}
+      <MarkedLines title={t('acc.adv.more', { count: lines.length })} label={t('acc.adv.lines')} lines={lines} open={off || why.includes('proxyOff') || project === 'unknown' || (project === 'yes' && !isCounted)}>{children}</MarkedLines>
+      <Ways on first={(
+        <>
+          {ask && !frozen ? (ask.off === undefined ? <Button variant="primary" onPress={ask.open}>{t('acc.adv.ask')}</Button> : <ReasonButton reason={ask.off}>{t('acc.adv.ask')}</ReasonButton>) : null}
+          {onReplace ? <Button isDisabled={isDisabled} onPress={onReplace}>{t('acc.rep.go')}</Button> : null}
+          <Link href={DOCS_PERMISSIONS}>{t('acc.adv.how')}</Link>
+        </>
+      )} />
+      {row ? <ProjectPerms project={perms ? row : null} tab="rules" onClose={() => setPerms(false)} /> : null}
     </>
   );
 }
@@ -1458,23 +1668,7 @@ function summaryText(rules: AccessRules, t: T): string {
   return summaryOf(rules, 'no', 'project').map((l) => t(l.key, l.vars)).join(' ');
 }
 
-/** The sentences that the whole list of who can open what (WhoList) says already. */
-const IN_LIST: ReadonlySet<string> = new Set(['sum.only', 'sum.mixed', 'sum.nobody', 'sum.anyone', 'sum.noDefault', 'sum.sites', 'sum.restIps', 'sum.restGroups', 'sum.restNobody']);
-
-/** The plain sentences of a document (summaryOf), the address switch as a warning band. A project's own document says them as a project: no own-rules lead, no project or hooks line. `listed`: they stand under the whole list, which says who gets in itself. */
-export function RulesSummary({ rules, project, subject = 'computer', listed = false }: { rules: AccessRules; project: ProjectRules; subject?: 'computer' | 'project'; listed?: boolean }) {
-  const t = useStrings(strings);
-  return (
-    <>
-      {summaryOf(rules, project, subject).filter((l) => !listed || !IN_LIST.has(l.key)).map((l) =>
-        l.key === 'sum.off' || l.key === 'sum.offProject'
-          ? <Band key={l.key} tone="warn" size="table">{t(l.key)}</Band>
-          : <p key={l.key}>{t(l.key, l.vars)}</p>)}
-    </>
-  );
-}
-
-/** The same summary as one line of text (a fact's value): its sentences, the "off" warnings included, joined. */
+/** The plain sentences of a document (summaryOf) as one line of text (a fact's value), the "off" warnings included. */
 export function RulesSummaryText({ rules, project, subject = 'computer' }: { rules: AccessRules; project: ProjectRules; subject?: 'computer' | 'project' }) {
   const t = useStrings(strings);
   return <>{summaryOf(rules, project, subject).map((l) => t(l.key, l.vars)).join(' ')}</>;
@@ -1504,8 +1698,8 @@ export function AccessDrawer({ c, isOpen, onClose, onLanded }: { c: Computer; is
   // Until the list is read there is no telling which it is: nothing shows.
   if (!isOpen || !decided?.drawer) return null;
   return (
-    <Drawer overlayId="computers-access" resizeKey="computers-access" isOpen onOpenChange={(o) => !o && onClose()} title={t('acc.title', { name: c.name })} size="md" busy={guard.busy} dirty={guard.dirty} {...(guard.busy ? {} : { guardParams: ['sel', 'tab'] })}>
-      <AccessPanel key={c.id} c={c} onGuard={setGuard} />
+    <Drawer sign="shield" overlayId="computers-access" resizeKey="computers-access" isOpen onOpenChange={(o) => !o && onClose()} title={t('acc.title', { name: c.name })} size="md" busy={guard.busy} dirty={guard.dirty} {...(guard.busy ? {} : { guardParams: ['sel', 'tab'] })}>
+      <AccessPanel key={c.id} c={c} onGuard={setGuard} brief={TABLE_FIRST} headAsk />
     </Drawer>
   );
 }

@@ -1,0 +1,9 @@
+{
+  "start": "Starten",
+  "restart": "Neu starten",
+  "update": "Aktualisieren",
+  "away.off_one": "{{count}} Computer läuft nicht",
+  "away.off_other": "{{count}} Computer laufen nicht",
+  "away.mixed_one": "{{count}} Computer ist nicht bereit",
+  "away.mixed_other": "{{count}} Computer sind nicht bereit"
+}

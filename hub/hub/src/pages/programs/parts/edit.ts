@@ -1,5 +1,6 @@
 // Edit a program the person added: its name and its command (the daemon's openapi editProgram: POST
-// /programs/edit/{id}; a field left out keeps its stored value), under the unknown-outcome rule.
+// /programs/edit/{id}; a field left out keeps its stored value), under the unknown-outcome rule. A Docker image that Run a
+// program keeps is edited in its own form (DockerEdit.tsx), which sends the other fields it has too.
 //
 // Who may be edited: only a row of scope 'yours' (the overview's hoody_kit is not true). A system program is never
 // offered and never sent; a temporary program has no such route.
@@ -28,6 +29,8 @@
 import { api, defineMutation, heldChanges, type HeldChange, type HubError, type Target } from '@core';
 import { cyrb53 } from '../sandbox/block';
 import { noText, persistedThenFailed, rawText } from '../sandbox/data';
+import { readKept } from '../runwin/docker/docker.pure';
+import type { Policy } from '../sandbox/addform';
 import { programRecordOf } from '../sandbox/form';
 import { sandboxRoutes } from '../sandbox/routes';
 import { makeAttemptStore, useAttempts } from './attemptStore';
@@ -45,7 +48,28 @@ export interface Editable {
   name: string;
   command: string;
   appliesNow: boolean;
+  /** Only for a Docker image Run a program keeps: the rest of what its form shows. */
+  docker?: EditableDocker;
 }
+/** The names of its variables only: a value never leaves the read. */
+export interface EditableDocker {
+  env: string[];
+  policy: Policy;
+  boot: boolean;
+  readyPort: number | null;
+}
+
+/** What Edit sends besides name and command: a Docker image's form has these fields. */
+export type EditExtras = {
+  autorestart?: Policy;
+  boot?: boolean;
+  ready_port?: number;
+  /** 0: the daemon's own default. */
+  stop_wait_seconds?: number;
+};
+/** Every variable the program has from now on. `value` null: it keeps the stored one, which is read right before the send
+ *  (the daemon replaces the whole map). */
+export type EditEnv = readonly { name: string; value: string | null }[];
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -54,22 +78,44 @@ const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object
 export function editableOf(w: unknown, id: string): Editable | null {
   const p = programRecordOf(w, id);
   if (!p || typeof p.name !== 'string' || typeof p.command !== 'string') return null;
+  const policy = String(p.autorestart ?? 'unexpected');
   return {
     name: p.name,
     command: p.command,
     appliesNow: p.enabled !== false && (p.boot === true || p.lazy_load === true || isObj(p.port_range) || isObj(p.sandbox)),
+    ...(readKept(p.command) ? {
+      docker: {
+        env: Object.keys(isObj(p.environment) ? p.environment : {}),
+        policy: policy === 'true' || policy === 'false' ? policy : 'unexpected',
+        boot: p.boot === true,
+        readyPort: typeof p.ready_port === 'number' ? p.ready_port : null,
+      },
+    } : {}),
   };
 }
 
+/** The stored values of the fields `keys` names, as one text that is the same for the same values. */
+function valuesOf(p: Record<string, unknown>, keys: readonly string[]): string {
+  const env = (v: unknown) => Object.entries(isObj(v) ? v : {}).sort(([a], [b]) => (a < b ? -1 : 1));
+  return JSON.stringify(keys.map((k) => (k === 'environment' ? env(p[k]) : k === 'stop_wait_seconds' ? p[k] ?? 0 : String(p[k]))));
+}
+/** A mark of the sent fields besides name and command. In memory only, never in a hold: it is made of the values. */
+interface MoreMark { keys: string[]; mark: string }
+const moreMark = (body: Record<string, unknown>): MoreMark | undefined => {
+  const keys = Object.keys(body).filter((k) => k !== 'name' && k !== 'command').sort();
+  return keys.length ? { keys, mark: cyrb53(valuesOf(body, keys)) } : undefined;
+};
+
 /** The program's name and command, through the secret route's scrub: the answer (environment values and webhook
  *  headers included) is emptied in place before anything else sees it. Never cached. null when the read failed or
- *  the answer was not a program. */
-export async function readEditable(id: string, target: Target): Promise<Editable | null> {
+ *  the answer was not a program. `peek` sees the program itself, inside the scrub. */
+export async function readEditable(id: string, target: Target, peek?: (program: Record<string, unknown>) => void): Promise<Editable | null> {
   let got: Editable | null = null;
   const scrub = (a: unknown) => {
     got = editableOf(a, id);
     const o = isObj(a) ? a : null;
     const prog = o && isObj(o.program) ? o.program : o;
+    if (got && prog) peek?.(prog);
     if (prog) for (const k of Object.keys(prog)) delete prog[k];
   };
   try {
@@ -103,7 +149,9 @@ export interface EditVars {
   name: string;
   command: string;
   /** What is sent: only the changed fields. */
-  body: { name?: string; command?: string };
+  body: { name?: string; command?: string } & EditExtras;
+  /** Given when a variable changed: the map is made of it and of the stored values right before the send (runEdit). */
+  env?: EditEnv;
   target: Target;
 }
 
@@ -113,7 +161,7 @@ const editM = defineMutation<EditVars>(sandboxRoutes.edit, {
   input: (v) => ({ index: IDX, recovers: true, target: v.target, params: { id: v.id }, body: v.body }),
   lock: EDIT_LOCK,
   lockKey: (v) => ({ id: v.id }),
-  identity: (v) => ({ id: v.id, name: v.name, fields: fieldsOf(v.body), mark: mark(fieldsOf(v.body), v.name, v.command) }),
+  identity: (v) => ({ id: v.id, name: v.name, fields: fieldsOf(v.body), mark: mark(fieldsOf(v.body), v.name, v.command), ...(moreMark(v.body) ? { more: true } : {}) }),
   page: PAGE,
 });
 
@@ -155,6 +203,8 @@ export interface EditHold {
   name: string;
   fields: EditFields;
   mark: string;
+  /** It carried other fields too. */
+  more?: true;
   hold: string | undefined;
   own: boolean;
 }
@@ -165,12 +215,12 @@ export function editHolds(target: Target | null): EditHold[] {
   const out: EditHold[] = [];
   for (const h of heldChanges(EDIT_LOCK)) {
     if (!sameTarget(h, target)) continue;
-    const i = (h.identity ?? {}) as { id?: unknown; name?: unknown; mark?: unknown; fields?: unknown };
+    const i = (h.identity ?? {}) as { id?: unknown; name?: unknown; mark?: unknown; fields?: unknown; more?: unknown };
     if ((typeof i.id !== 'string' && typeof i.id !== 'number') || typeof i.mark !== 'string') continue;
     // A hold whose identity names no fields carries the both-fields mark.
     const fields = i.fields === undefined ? 'both' : i.fields === 'name' || i.fields === 'command' || i.fields === 'both' ? i.fields : null;
     if (!fields) continue;
-    out.push({ id: String(i.id), name: typeof i.name === 'string' ? i.name : '', fields, mark: i.mark, hold: h.hold, own: editM.heldBy(h) === 'self' });
+    out.push({ id: String(i.id), name: typeof i.name === 'string' ? i.name : '', fields, mark: i.mark, ...(i.more === true ? { more: true as const } : {}), hold: h.hold, own: editM.heldBy(h) === 'self' });
   }
   return out;
 }
@@ -190,6 +240,8 @@ export interface EditAttempt {
   fields: EditFields;
   /** mark() of the sent fields' values: what a read-back must show. */
   mark: string;
+  /** The same for the other fields it carried. 'gone': it did, and what they were went with a reload: no read proves it. */
+  more?: MoreMark | 'gone';
   /** The computer the edit went to; a read-back reads this one, never the current one. */
   target: Target;
   status: EditStatus;
@@ -233,24 +285,40 @@ export type EditEnd = 'saved' | 'notApplied';
  * before the send: when a field this send carries is no longer what the drawer showed, or a save can restart the
  * program now and could not then, nothing is sent and the attempt says so with what is stored now (`now`). `from.waits`: another change of the program began meanwhile.
  */
-export async function runEdit(key: string, v: EditVars, from?: { was: Editable; waits: () => boolean }): Promise<EditEnd | undefined> {
+export async function runEdit(key: string, asked: EditVars, from?: { was: Editable; waits: () => boolean }): Promise<EditEnd | undefined> {
   if (editBusy(editStore.get(key))) return undefined;
+  let v = asked;
   const fields = fieldsOf(v.body);
-  const base = { id: v.id, name: v.name, fields, mark: mark(fields, v.name, v.command), target: v.target };
+  let base: Omit<EditAttempt, 'status'> = { id: v.id, name: v.name, fields, mark: mark(fields, v.name, v.command), target: v.target };
   editStore.set(key, { ...base, status: 'working' });
   const mine = editStore.get(key);
+  let environment = undefined as Record<string, string> | undefined;
+  /** A variable that keeps its value is not there any more. */
+  let gone = false;
   if (from) {
-    const now = await readEditable(v.id, v.target);
+    const now = await readEditable(v.id, v.target, (p) => {
+      if (!v.env) return;
+      const stored = isObj(p.environment) ? p.environment : {};
+      environment = {};
+      for (const e of v.env) {
+        const value = e.value ?? stored[e.name];
+        if (typeof value === 'string') environment[e.name] = value;
+        else gone = true;
+      }
+    });
     if (editStore.get(key) !== mine) return undefined;
     // A field that already reads as this send wants it is nobody's loss.
     const lost = (f: 'name' | 'command') => !!now && v.body[f] !== undefined && now[f] !== from.was[f] && now[f] !== v.body[f];
     // The drawer said the change waits for the next start, and by now a save can restart the program: said first.
-    const moved = lost('name') || lost('command') || (!!now && now.appliesNow && !from.was.appliesNow);
+    const moved = gone || lost('name') || lost('command') || (!!now && now.appliesNow && !from.was.appliesNow);
     if (!now || moved || from.waits()) {
       editStore.set(key, { ...base, status: 'notSent', code: !now ? 'UNREADABLE' : moved ? 'CHANGED' : 'BUSY', ...(now && moved ? { now } : {}) });
       return undefined;
     }
   }
+  if (environment) v = { ...v, body: { ...v.body, environment } as EditVars['body'] };
+  const more = moreMark(v.body);
+  if (more) base = { ...base, more };
   const res = await sendEdit(v);
   // Only while the store still shows this send (a reset or another computer's attempt under the key is not it).
   if (editStore.get(key) !== mine) return undefined;
@@ -270,7 +338,7 @@ export async function runEdit(key: string, v: EditVars, from?: { was: Editable; 
     // An earlier edit of this program may have gone through (core kept its hold): shown held, with what THAT send
     // asked for, never "not sent".
     const held = editHolds(v.target).find((h) => h.id === v.id);
-    if (held && (res.code === 'READ_BACK_FIRST' || res.code === 'HELD_BY_OTHER')) editStore.set(key, { id: v.id, name: held.name, fields: held.fields, mark: held.mark, target: v.target, status: 'unknown', ...(held.hold ? { hold: held.hold } : {}) });
+    if (held && (res.code === 'READ_BACK_FIRST' || res.code === 'HELD_BY_OTHER')) editStore.set(key, { id: v.id, name: held.name, fields: held.fields, mark: held.mark, ...(held.more ? { more: 'gone' as const } : {}), target: v.target, status: 'unknown',...(held.hold ? { hold: held.hold } : {}) });
     else editStore.set(key, { ...base, status: 'notSent', ...(res.code ? { code: res.code } : {}) });
     return undefined;
   }
@@ -290,9 +358,13 @@ export async function checkEdit(key: string, shown: EditAttempt | undefined): Pr
   editStore.patch(key, { checking: true });
   const mine = editStore.get(key);
   const current = () => editStore.get(key) === mine;
-  const seen = await readEditable(a.id, a.target);
+  const { more } = a;
+  let same = !more;
+  const seen = await readEditable(a.id, a.target, (p) => {
+    if (more && more !== 'gone') same = cyrb53(valuesOf(p, more.keys)) === more.mark;
+  });
   if (!current()) return false;
-  if (!seen || mark(a.fields, seen.name, seen.command) !== a.mark) {
+  if (!seen || !same || mark(a.fields, seen.name, seen.command) !== a.mark) {
     editStore.patch(key, { checking: false, stuck: true });
     return false;
   }

@@ -1,25 +1,49 @@
-/* Keep the setup and dismiss actions clear of the edges as the hint wraps. */
+/* It has no ground of its own: its bell stands on the edge of the words around it. */
 .hint {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-2);
   padding-block: calc(var(--sp-1) + var(--sp-half));
-  padding-inline: var(--sp-3) var(--sp-2);
   color: var(--hx-muted);
   font: var(--t-small);
 }
 
-/* The Bot hint sits below the top bar, outside the conversation. */
+/* The Bot hint sits below the top bar, outside the conversation, as wide as its place: that width it measures (NotifyHint.tsx). */
 .hint[data-hub-notify-hint='bot'] {
+  inline-size: 100%;
   padding-inline: var(--sp-4);
   padding-block: var(--sp-1);
+}
+
+/* In a place narrower than 600 px: the short sentence, no bell, less air. */
+.hint.tight[data-hub-notify-hint='bot'] {
+  padding-inline: var(--sp-3) var(--sp-2);
+  gap: var(--sp-1);
 }
 
 .icon {
   flex: none;
 }
 
+/* Too narrow for the sentence beside its buttons: they go under it, so it never stands one word a line. */
 .text {
-  flex: 1;
+  flex: 1 1 192px;
   min-width: 0;
+}
+
+/* Both go together. */
+.acts {
+  display: flex;
+  align-items: center;
+  gap: inherit;
+}
+
+/* The short sentence stays beside them. */
+.tight {
+  flex-wrap: nowrap;
+}
+
+.tight .text {
+  flex: 1;
 }

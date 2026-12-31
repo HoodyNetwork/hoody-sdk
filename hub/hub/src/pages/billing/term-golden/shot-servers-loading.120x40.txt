@@ -1,19 +1,21 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Plans & Billing                          ! Wallet $250.00  Low · 1 unpaid server   Add funds
+ Home                  │  Billing                                  ! Wallet $250.00  Low · 1 unpaid server   Add funds
  Computers             │  Choose a machine by location, hardware and first payment.
  Files                 │
- Bots                  │   Plans   Bare metal   Wallet & usage   Documents
- Email               3 │  ────────━━━━━━━━━━━━─────────────────────────────────────────────────────────────────────────
- Domains               │
- Board                 │  │ ✗ Bright Lynx: On hold — deleted in 6 days (Nov 17, 2026 UTC)                    [Pay now]
- Demo                  │  (•) Rent a server  ( ) Your reservations  Manage servers and renewals
+ Bots                2 │   Wallet & usage   Plans   Bare metal   Documents
+ Email               3 │  ─────────────────────────━━━━━━━━━━━━────────────────────────────────────────────────────────
+ Addresses             │
+ Apps                  │  │ ! Bright Lynx is on hold. Deleted after Nov 17, 2026 if not paid.                 Pay now
+ Board                 │  (•) Rent a server  ( ) Your reservations  Manage servers and renewals
+ Browsers              │
+ Demo                  │  / Search servers           Filters ▾                                              [↻ Refresh]
  Vault                 │
-                       │  / Search servers           Filters ▾                                              [↻ Refresh]
-On atlas ▾             │
+                       │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+On atlas ▾             │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
  Programs              │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
  Schedules             │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
- Scripts               │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
- Logs                  │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+ Scripts               │
+ Logs                  │
  Tunnels               │
  Notes                 │
  AI    Waiting for you │
@@ -22,14 +24,12 @@ On atlas ▾             │
                        │
                        │
                        │
-                       │
-                       │
 Account                │
-▌Plans & Billing       │
+▌Billing               │
  Referrals             │
  Keys and tokens       │
  API                   │
- Notifications      26 │
+ Notifications      17 │
  Account               │
                        │
  + Rent servers        │  Only yours                                      No default computer limit

@@ -53,7 +53,7 @@
   "value.stockLeft.none": "无库存",
   "promise.label": "即时交付*",
   "promise.short": "即时*",
-  "promise.body": "通常在 5 秒至 60 分钟内准备就绪。如果超过 60 分钟，你会收到一张券。",
+  "promise.body": "通常不到 15 秒即可准备就绪。如果超过 60 分钟，你会收到一张券。",
   "promise.footnote": "*{{promise}}",
   "promise.review": "即时交付*：{{promise}}"
 }

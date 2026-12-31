@@ -72,7 +72,7 @@ describe('the plate', () => {
 
   it('is one painted background: the fill over the frame, both cut at --plate-cut, under a transparent 1 px border with the control radius', () => {
     expect(decl(base, 'border')).toBe('var(--bw) solid transparent');
-    expect(decl(base, 'border-radius')).toBe('var(--r-1)');
+    expect(decl(base, 'border-radius')).toBe('var(--press-r, var(--r-1))');
     // Two layers: the fill inside the border (padding-box), the frame colour under the whole box (border-box).
     const layers = decl(base, 'background')!.split(/,\s*(?=linear-gradient)/);
     expect(layers).toHaveLength(2);
@@ -96,7 +96,7 @@ describe('the plate', () => {
     expect(decl(base, '--plate-line')).toBe('var(--hx-btn-line)');
     expect(decl(base, '--plate-h')).toBe('var(--group-control-h, var(--btn-h))');
     expect(decl(base, '--plate-cut')).toBe('var(--btn-cut)');
-    expect(decl(base, 'block-size')).toBe('var(--plate-h)');
+    expect(decl(base, 'block-size')).toBeUndefined();
     expect(decl(base, 'padding-inline')).toBe('var(--btn-pad)');
     expect(decl(base, 'gap')).toBe('var(--btn-gap)');
   });
@@ -104,8 +104,8 @@ describe('the plate', () => {
   it('paints only through --plate*: no variant, size or state rule sets a background or a border colour of its own', () => {
     // Forced colours are the one other painter: there the border becomes a system line.
     const painted = declaring(rulesOf(withoutMedia(button, '(forced-colors: active)')), (p) => /^(background(-color|-image)?|border(-(block|inline)(-(start|end))?)?(-color)?)$/.test(p)).map((d) => d.split(' | ')[0]);
-    // The base plate, the bubble (the same plate without a frame) and the tooltip's own box.
-    expect(painted).toEqual(['.button', '.button', '.button.bubble', '.button.bubble', '.bubble[data-hovered], .bubble[data-pressed]', '.tooltip']);
+    // The base plate and the bubble (the same plate without a frame). The tooltip's ground is in overlays/tipStyle.css.
+    expect(painted).toEqual(['.button', '.button', '.button.bubble', '.button.bubble', '.bubble[data-hovered], .bubble[data-pressed]']);
     expect(decl(rule(button, '.button.bubble'), 'background')).toBe('linear-gradient(var(--plate-angle), transparent var(--plate-cut-at), var(--plate) var(--plate-cut-at))');
     expect(decl(rule(button, '.button.bubble'), 'border')).toBe('var(--bw) solid var(--hx-line)');
   });
@@ -114,14 +114,14 @@ describe('the plate', () => {
     // A clip-path would cut the focus ring and an xs button's press area away. The two clips in the file hide text, never a
     // button: the screen-reader words, and a busy button's label under its dots (the label span; the ring is the button's).
     expect(declaring(all, (p) => p === 'clip-path').map((d) => d.split(' | ')[0])).toEqual(['.busyOver > .label', '.srOnly']);
-    // Allow the control shadow, both focus rings and the tooltip shadow.
+    // Allow the control shadow, the accent action's own depth, and both focus rings.
     expect(declaring(all, (p) => p === 'box-shadow')).toEqual([
       '.button[data-focus-visible] | box-shadow: var(--focus-ring)',
       '.button:is(.secondary, .row, .danger):not([data-focus-visible], .inStrip) | box-shadow: var(--sh-control)',
-      // A ghost with words on a surface that holds actions takes the secondary button's whole look, its shadow too.
-      ".ghost:where([data-acts] *):where([data-words]:not(.toolbar, .inStrip, .iconStart[aria-expanded], [data-bare-words], [data-bare-words] *)) | box-shadow: var(--sh-control)",
+      // A ghost with words on a surface that holds actions takes the secondary button's whole look, its shadow too. Not in Studio.
+      ".ghost:where([data-acts] *):not(:where([data-hx-look='studio'] *)):where([data-words]:not(.toolbar, .inStrip, .iconStart[aria-expanded], [data-bare-words], [data-bare-words] *)) | box-shadow: var(--sh-control)",
+      ".primary:not([data-focus-visible], [data-disabled], [aria-disabled='true']) | box-shadow: var(--sh-action)",
       '.iconOnly[data-drop-target]:not([data-focus-visible]) | box-shadow: var(--focus-ring-inset)',
-      '.tooltip | box-shadow: var(--sh-2)',
     ]);
     expect(declaring(all, (p) => /^(transform|translate|scale|rotate|filter)$/.test(p))).toEqual([]);
     // The one pseudo-element is an xs button's press area, never part of the plate.
@@ -217,19 +217,19 @@ describe('sizes', () => {
     expect(size('.button.toolbar')).toEqual(['var(--group-control-h, var(--tb-ctl-h))', 'var(--btn-cut)']);
     expect(size('.iconOnly.more:not(.toolbar, .inStrip)')).toEqual(['var(--group-control-h, var(--btn-h-sm))', 'var(--btn-cut-sm)']);
     expect(button).not.toMatch(/\.md\b/);
-    // Nothing else resizes a plate, and no rule sets a height past --plate-h.
+    // These rules set the one-line plate height.
     expect(declaring(all, (p) => p === '--plate-h').map((d) => d.split(' | ')[0])).toEqual(['.button', '.sm', '.xs', '.iconOnly.more:not(.toolbar, .inStrip)', '.button.inStrip', '.button.toolbar']);
     // The plate heights set outside the kit Button, both in the page header: a small worded button among its actions takes
     // the header height (buttons side by side share one height), and the phone's floating button is 56 px.
     const head = rulesOf(read('kit/layouts/PageHeader.module.css'));
-    // The page's ⋯ beside the actions takes the same height and cut (the three-dot plate is small whatever size it was asked for,
+    // The page's ⋯ and its "?" beside the actions take the same height and cut (the three-dot plate is small whatever size it was asked for,
     // which left it 4 px shorter than the buttons next to it).
-    expect(declaring(head, (p) => p === '--plate-h')).toEqual(['.actions > :is(button, a)[data-variant][data-words] | --plate-h: var(--group-control-h, var(--btn-h))', '.row .menuEnd button[data-rac] | --plate-h: var(--group-control-h, var(--btn-h))', '.fab > button | --plate-h: var(--fab-h)']);
-    expect(declaring(head, (p) => p === '--plate-cut')).toEqual(['.actions > :is(button, a)[data-variant][data-words] | --plate-cut: var(--btn-cut)', '.row .menuEnd button[data-rac] | --plate-cut: var(--btn-cut)']);
+    expect(declaring(head, (p) => p === '--plate-h')).toEqual(['.header .actions > :is(button, a)[data-variant][data-words] | --plate-h: var(--group-control-h, var(--btn-h))', '.row :is(.menuEnd, .questions) button[data-rac] | --plate-h: var(--group-control-h, var(--btn-h))', '.fab > button | --plate-h: var(--fab-h)']);
+    expect(declaring(head, (p) => p === '--plate-cut')).toEqual(['.header .actions > :is(button, a)[data-variant][data-words] | --plate-cut: var(--btn-cut)', '.row :is(.menuEnd, .questions) button[data-rac] | --plate-cut: var(--btn-cut)']);
     expect(declaring(all, (p) => /^(min-|max-)?height$/.test(p))).toEqual([]);
     expect(declaring(all, (p) => p === 'block-size')).toEqual([
-      '.button | block-size: var(--plate-h)',
-      // `wrap`: as tall as its words need, never under the height of its size (its min-block-size).
+      ':where(.button:not(.iconOnly, .bubble)) | block-size: fit-content',
+      '.shrink | block-size: var(--plate-h)',
       '.button.wrapped | block-size: auto',
       '.glyph | block-size: var(--btn-glyph)',
       '.button.bubble | block-size: auto',
@@ -246,11 +246,30 @@ describe('sizes', () => {
     expect(decl(rule(coarse, ':where(.button:not(.iconOnly) > .label)'), 'min-inline-size')).toBe('calc(var(--touch-min) - 2 * var(--btn-pad))');
   });
 
-  it('every button with words is at least its whole words; the root sets no minimum of its own', () => {
-    expect(decl(base(), 'min-inline-size')).toBeUndefined();
-    const words = /(?:^|\n):where\(\.button:not\(\.iconOnly, \.bubble\)\)\s*\{([^}]*)\}/.exec(button);
-    expect(words, 'the whole-words rule, outside any media block').not.toBeNull();
-    expect(decl(words![1]!, 'min-inline-size')).toBe('max-content');
+  it('lets pages override the size and wrapping of a button with words', () => {
+    for (const prop of ['min-inline-size', 'max-inline-size', 'min-block-size', 'white-space'])
+      expect(decl(base(), prop), prop).toBeUndefined();
+    const words = rule(button, ':where(.button:not(.iconOnly, .bubble))');
+    expect(decl(words, 'white-space')).toBe('normal');
+    expect(decl(words, 'text-align')).toBe('center');
+  });
+
+  it('fits the available width and keeps the coarse height floor even with wrap', () => {
+    const selector = ':where(.button:not(.iconOnly, .bubble))';
+    const words = rule(withoutMedia(button, '(pointer: coarse)'), selector);
+    expect(decl(words, 'min-inline-size')).toBeUndefined();
+    expect(decl(rule(button, `${selector.slice(0, -1)} > .label)`), 'inline-size')).toBe('max-content');
+    expect(decl(words, 'max-inline-size')).toBe('100%');
+    expect(declaring(all, (p) => p === 'min-block-size')).toEqual([
+      `${selector} | min-block-size: var(--plate-h)`,
+      ':where(.button:not(.iconOnly, .xs)) | min-block-size: var(--touch-min)',
+      ':where(.button:not(.iconOnly, .xs, .bubble)) | min-block-size: max(var(--plate-h), var(--touch-min))',
+    ]);
+  });
+
+  it('wraps between words, never inside one (a single long word ends in the ellipsis), and asks no second floor of the label of a shrink button', () => {
+    expect(decl(rule(button, ':where(.button:not(.iconOnly, .bubble) > .label)'), 'overflow-wrap')).toBe('normal');
+    expect(decl(rule(button, '.shrink > .label'), 'min-inline-size')).toBe('0');
   });
 
   it('the retired tokens, knobs and classes are gone from the tokens and the Button', () => {
@@ -281,6 +300,8 @@ describe('the end glyph', () => {
     expect(declaring(all.filter((r) => r.sel.includes('.glyph')), (p) => p === 'color')).toEqual([
       '.secondary .glyph | color: var(--hx-muted)',
       '.primary .glyph | color: var(--hx-acc-ink)',
+      // Off, the accent's dark ink is not seen on the dark theme's empty plate: the glyph goes with the words.
+      ".primary:is([data-disabled], [aria-disabled='true']):not([data-pending]) .glyph | color: inherit",
     ]);
   });
 
@@ -311,8 +332,20 @@ describe('button sizes are the kit\'s: no consumer sets a button token', () => {
     expect(css.length).toBeGreaterThan(100);
   });
 
-  it('no CSS outside kit/tokens.css declares a --btn-* property (a height request, a padding, a retired knob)', () => {
-    expect(css.flatMap((f) => knobHits(relative(SRC, f), readFileSync(f, 'utf8')))).toEqual([]);
+  it('no CSS outside kit/tokens.css and the looks declares a --btn-* property (a height request, a padding, a retired knob)', () => {
+    const hits = css.flatMap((f) => knobHits(relative(SRC, f), readFileSync(f, 'utf8')));
+    const ofLook = (h: string) => h.startsWith('kit/themes/');
+    expect(hits.filter((h) => !ofLook(h))).toEqual([]);
+    // A look is a set of token values. These are all it changes of a button; a new one is added here by name.
+    expect(hits.filter(ofLook).map((h) => h.split(' :: ')).map(([file, , prop]) => `${file} ${prop}`).sort()).toEqual([
+      'kit/themes/precise.css --btn-cut',
+      'kit/themes/precise.css --btn-cut-sm',
+      'kit/themes/precise.css --btn-weight',
+      'kit/themes/studio.css --btn-weight',
+      'kit/themes/tonal.css --btn-pad',
+      'kit/themes/tonal.css --btn-pad-icon',
+      'kit/themes/tonal.css --btn-weight',
+    ]);
   });
 
   it('the Ask submit takes the kit height: Home asks for none', () => {
@@ -333,13 +366,25 @@ describe('scans over the Hub', () => {
   // The variants that carry the end glyph, and a variant only known at run time.
   const eligible = (p: string) => ['primary', 'secondary', 'dynamic'].includes(variantOf(p));
 
+  // Both arms of a spread choice leave the glyph out: by chip: false, or by a variant without one. No variant is secondary.
+  const spreadOff = (p: string) => {
+    const m = /\{\.\.\.\([^{}?]*\?\s*\(?(\{[^{}]*\})[^{}]*:\s*\(?(\{[^{}]*\})[^{}]*\)\}/.exec(p);
+    return !!m && [m[1]!, m[2]!].every((a) => /\bchip: false\b/.test(a) || /\bvariant: '(?!primary'|secondary')\w+'/.test(a));
+  };
+
+  it('a spread choice leaves the glyph out only when both of its arms do', () => {
+    expect(spreadOff("{...(on ? { variant: 'secondary' as const, chip: false as const } : { variant: 'ghost' as const })}")).toBe(true);
+    expect(spreadOff("{...(on ? { variant: 'ghost' as const } : {})}")).toBe(false);
+    expect(spreadOff("{...(on ? { variant: 'primary' as const } : { variant: 'ghost' as const })}")).toBe(false);
+  });
+
   it('finds the Hub buttons (the scan works)', () => expect(tags.length).toBeGreaterThan(300));
 
   it('no glyph on Cancel: every glyph-eligible Cancel, small ones too, says chip={false}', () => {
     // A cancel key or a cancel label passed in by prop ({cancelLabel}, {label ?? t('cancel')}).
     // Web drawing only: the terminal Button draws no glyph (termFiles.test.ts pins it), so its Cancels need no chip={false}.
     const web = webDrawn('chip.cancel', 'the end glyph is the web Button\'s pixel icon; the terminal Button draws no glyph');
-    const bad = tags.filter((b) => web(b.f) && b.tag === 'Button' && eligible(b.props) && /cancel/i.test(b.body) && !/chip=\{false\}/.test(b.props));
+    const bad = tags.filter((b) => web(b.f) && b.tag === 'Button' && eligible(b.props) && /cancel/i.test(b.body) && !/chip=\{false\}/.test(b.props) && !spreadOff(b.props));
     expect(bad.map((b) => `${b.f}: ${b.body.trim().slice(0, 40)}`)).toEqual([]);
   });
 

@@ -1,0 +1,13 @@
+{
+  "chosen": "선택한 필터",
+  "remove": "{{name}} 해제: {{value}}",
+  "shows": "{{total}}개 중 {{shown}}개 표시 중",
+  "lead": "보고 싶은 항목을 선택하세요",
+  "kinds": "필터 종류",
+  "clearKind": "지우기",
+  "find": "{{name}}에서 찾기",
+  "none": "그 이름의 항목이 없어요.",
+  "chosenCount": "{{count}}개 선택됨",
+  "done": "완료",
+  "showResults": "{{total}}개 중 {{shown}}개 보기"
+}

@@ -22,7 +22,7 @@ beforeEach(() => resetFiles());
 it('Stop after this one comes before the item list while sending', async () => {
   await renderPage(page, two('/home/ada', '/tmp', 'firstSlow'));
   for (const n of [/notes\.txt/, /report\.pdf/]) await userEvent.click(within(await row(n)).getByRole('checkbox'));
-  await userEvent.click(within(await paneA()).getByRole('button', { name: ts['action.copySelected'] }));
+  await userEvent.click(within(await paneA()).getByRole('button', { name: /^Copy to ./ }));
   const d = await screen.findByRole('dialog');
   const go = within(d).getByRole('button', { name: ts['copy.primary'] });
   await waitFor(() => expect(go).toBeEnabled());

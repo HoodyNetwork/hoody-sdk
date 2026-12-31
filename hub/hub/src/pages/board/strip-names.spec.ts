@@ -33,7 +33,7 @@ const face = (control: Locator) => control.evaluate((el): Face => {
 async function oneTile(page: Page, theme: 'light' | 'dark') {
   await page.setViewportSize({ width: 1440, height: 900 });
   await gotoHub(page, '/board');
-  await page.getByRole('button', { name: strings['board.addProgram'] }).first().click(); // reason: the chips row's + (a phone, or a paged Board) has the same name, after the strip's or the empty slot's own
+  await page.getByRole('button', { name: strings['board.addProgram'], exact: true }).first().click(); // reason: the chips row's + (a phone, or a paged Board) has the same name, after the strip's or the empty slot's own
   await page.getByRole('row', { name: /^atlas/ }).click();
   await page.getByRole('row', { name: /^Terminal/ }).click();
   await page.getByRole('row', { name: /^terminal-1/ }).click();

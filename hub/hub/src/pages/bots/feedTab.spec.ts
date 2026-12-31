@@ -25,10 +25,33 @@ async function open(page: Page, w: number, h: number, path: string, state = 'bes
   await expect(feedTab(page)).toBeVisible();
 }
 
+for (const [w, h] of [[1440, 900], [390, 844]] as const)
+  test(`${w}x${h}: a note in place of the Feed keeps the room around it; a Feed has the whole body`, async ({ page }) => {
+    const padding = () => page.locator('[data-pane-tab="feed"]').evaluate((el) => { const c = getComputedStyle(el); return [c.paddingInlineStart, c.paddingInlineEnd, c.paddingBlockStart].map(parseFloat); });
+    await open(page, w, h, `${BOT}&tab=feed`);
+    await expect(page.locator(PANE).getByRole('button', { name: 'Solo developers' })).toBeVisible();
+    expect(await padding()).toEqual([0, 0, 0]);
+    const hasRoom = async (words: RegExp) => {
+      const note = page.locator(PANE).getByText(words);
+      await expect(note).toBeVisible({ timeout: 20_000 });
+      const body = (await page.locator('[data-pane-tab="feed"]').boundingBox())!, at = (await note.boundingBox())!;
+      expect(at.x).toBeGreaterThanOrEqual(w < 600 ? 12 : body.x + 12);
+      expect(at.x + at.width).toBeLessThanOrEqual(w < 600 ? w - 12 : body.x + body.width - 12);
+      expect(at.y).toBeGreaterThanOrEqual(body.y + 12);
+    };
+    // A Bot that can be in no Feed: the tab's own words, in the tab's own room.
+    await page.goto(hubUrl(`/bots?sel=${key('front-desk')}&tab=feed`, { state: 'beside' }));
+    await hasRoom(/can't be in a Feed while it has visitors/);
+    expect((await padding())[2]).toBeGreaterThan(0);
+    // An agent too old for the Feed: the Feed's own view says so.
+    await page.goto(hubUrl(`/bots?sel=${key('chief')}&tab=feed`, { state: 'old' }));
+    await hasRoom(/is too old for the Feed/);
+  });
+
 for (const [w, h] of [[1440, 900], [390, 844], [360, 740]] as const) {
   test(`${w}x${h}: the tab and its number are in sight, and the first card with its answers is under them`, async ({ page }) => {
     await open(page, w, h, `${BOT}&tab=feed`);
-    await expect(feedTab(page)).toHaveAccessibleName('Feed 6 waiting');
+    await expect(feedTab(page)).toHaveAccessibleName(`${strings.row} 6 waiting`);
     const tab = (await feedTab(page).boundingBox())!;
     expect(tab.x).toBeGreaterThanOrEqual(0);
     expect(tab.x + tab.width).toBeLessThanOrEqual(w);
@@ -45,8 +68,15 @@ for (const [w, h] of [[1440, 900], [390, 844], [360, 740]] as const) {
   });
 
   test(`${w}x${h}: the sentence at the top stands there to its end and promises no yes, with the buttons on its line`, async ({ page }) => {
-    await open(page, w, h, `${BOT}&tab=feed`);
     const what = page.locator(`${PANE} [data-feed-what]`);
+    // Once somebody has answered, the sentence waits behind a sign, on the same line.
+    await open(page, w, h, `${BOT}&tab=feed`);
+    const sign = (await page.locator(PANE).getByRole('button', { name: 'About Feed', exact: true }).boundingBox())!;
+    const beside = (await page.locator(PANE).getByRole('button', { name: 'More', exact: true }).boundingBox())!;
+    expect(Math.abs(sign.y + sign.height / 2 - beside.y - beside.height / 2)).toBeLessThanOrEqual(1);
+    await expect(what).toHaveCount(0);
+    // Nobody has answered in the Feed of this Bot.
+    await open(page, w, h, `/bots?sel=${key('release-notes')}&tab=feed`);
     await expect(what).toContainText('carries on.');
     // Not true with "Allow everything" on.
     await expect(what).not.toContainText('without your yes');
@@ -81,11 +111,11 @@ test('390x844: an address of before the tab opens it at the same Feed (with room
 for (const [w, h] of [[1440, 900], [390, 844]] as const) {
   test(`${w}x${h}: "Start a Feed" begins one in the tab, the keyboard stays in it, and a page load goes on there`, async ({ page }) => {
     await open(page, w, h, `${BOT}&tab=feed`, 'besideNone');
-    await page.getByRole('button', { name: strings.begin, exact: true }).press('Enter');
+    await page.locator(PANE).getByRole('button', { name: /^Start a Feed with / }).press('Enter');
     await expect(page).toHaveURL(/feed=new/);
     await expect.poll(() => page.evaluate((pane) => document.querySelector(`${pane} [role=region]`)?.contains(document.activeElement) ?? false, PANE)).toBe(true);
     await page.reload();
     await expect(feedTab(page)).toHaveAttribute('aria-selected', 'true');
-    await expect(page.getByText(strings['none.body'])).toHaveCount(0);
+    await expect(page.locator('[data-with-example]')).toHaveCount(0);
   });
 }

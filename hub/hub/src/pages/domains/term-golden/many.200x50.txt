@@ -10,12 +10,12 @@
  Vault                 │  │                                                                                                                                                                           │
                        │  │▾ Needs attention · 5                                                                                                                                                     █│
 On atlas ▾             │  │▌       ember-lab.com                                                                                                                  ✗ Paused             [Review pause]█│
- Programs              │  │        Expires Feb 13, 2027                                                                                                                                              █│
+ Programs & apps       │  │        Expires Feb 13, 2027                                                                                                                                              █│
  Schedules             │  │                                                                                                                                                                          █│
- Scripts               │  │        cedar-garden.xyz                                                                                                               ✗ Paused              [Check email]█│
+ Scripts               │  │        cedar-builds.xyz                                                                                                               ✗ Paused              [Check email]█│
  Logs                  │  │        Expires Feb 22, 2027                                                                                                                                              █│
  Tunnels               │  │                                                                                                                                                                          █│
- Notes                 │  │        acme-storefront.com                                                                                                            ● Confirm email       [Check email]█│
+ Notes                 │  │        acme-staging.com                                                                                                               ● Confirm email       [Check email]█│
  AI    Waiting for you │  │        Confirm by Nov 20, 2026                                                                                                                                           █│
  VMs                   │  │                                                                                                                                                                          █│
                        │  │        borealis.shop                                                                                                                  ● Expired          [Review renewal]█│

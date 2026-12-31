@@ -7,6 +7,7 @@
   "conv.add.url.desc": "웹 페이지를 파일로",
   "conv.add.url.noComputer": "페이지는 Bot의 컴퓨터가 읽는데, 지금은 여기에서 연결할 수 없어요.",
   "add.note": "파일은 {{max}}까지 추가할 수 있어요. 사진은 더 커도 줄여서 추가해요. 아직 아무것도 전송되지 않아요.",
+  "add.notePdf": "파일은 {{max}}까지 추가할 수 있어요. PDF와 사진은 더 커도 되고, 사진은 줄여서 추가해요. 아직 아무것도 전송되지 않아요.",
   "add.large": "“{{name}}” 파일이 너무 커요. 파일은 {{max}}까지 추가할 수 있어요. {{computer}}에서 열어 달라고 Bot에게 말로 부탁하세요.",
   "add.reach.realm": "이 Bot의 렐름에 없음",
   "add.reach.list": "이 Bot의 허용된 컴퓨터 목록에 없음. Bot 설정에서 바꿀 수 있어요.",

@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Bots                                    [Use with your agent]  [Ready-made Bots]   + New Bot
- Computers             │  Answer requests, follow tasks and choose who can reach your Bots.
- Files                 │
-▌Bots                  │  Bots             ! Need you    Working now    In chat apps
- Email               3 │  16               13            1              2
- Domains               │  on 1 computer    Show          Show           Show
- Board                 │
- Demo                  │  / Search                   Filters ▾                     4 Bots  [↻ Refresh]  View options ▾█
- Vault                 │  !  cinder-production-worker-eu-central-01: The Hub couldn’t load    Open computer  Try again█
-                       │     this information.                                                                        █
-On atlas ▾             │   ‖ SG a-computer-name-that-goes-on-and-on-and-on-to-sixty-three-chars ! Paused     [Resume] █
- Programs              │     12 more Bots · Paused after a sign-in change                                             █
- Schedules             │  i a-computer-name-that-goes-on-and-on-and-on-to-sixty-three-chars: More Bots than the list  █
- Scripts               │    can show.                                                                                 █
- Logs                  │  ────────────────────────────────────────────────────────────────────────────────────────────█
- Tunnels               │                                                                                              █
- Notes                 │  ▌ C Chief with a very long Bot name that keeps going past the…  ● Waiting for you [Answer] ⋯█
- AI    Waiting for you │      Waiting for an answer or approval · Runs the team day: triage, approvals and summaries  █
- VMs                   │       · a-computer-name-that-goes-on-and-on-and-on-to-sixty-three-chars · Acme client        █
+ Computers             │  Bots control Agents. Write to a Bot, and its agents do the work on your
+ Files                 │  computer.
+▌Bots                  │
+ Email               3 │  Bots             ! Need you    Working now    In chat apps
+ Domains               │  16               13            1              2
+ Board                 │  on 1 computer    Show          Show           Show
+ Demo                  │
+ Vault                 │  / Search                   Filters ▾                     4 Bots  [↻ Refresh]  View options ▾█
+                       │  !  cinder-production-worker-eu-central-01: The Hub couldn’t load    Open computer  Try again█
+On atlas ▾             │     this information.                                                                        █
+ Programs & apps       │   ‖ SG a-computer-name-that-goes-on-and-on-and-on-to-sixty-three-chars ! Paused     [Resume] █
+ Schedules             │     12 more Bots · Paused after a sign-in change                                             █
+ Scripts               │  i a-computer-name-that-goes-on-and-on-and-on-to-sixty-three-chars: More Bots than the list  █
+ Logs                  │    can show.                                                                                 █
+ Tunnels               │  ────────────────────────────────────────────────────────────────────────────────────────────█
+ Notes                 │                                                                                              █
+ AI    Waiting for you │  ▌ C Chief with a very long Bot name that keeps going past the…  ● Waiting for you [Answer] ⋯█
+ VMs                   │      Waiting for an answer or approval · Runs the team day: triage, approvals and summaries  █
+                       │       · a-computer-name-that-goes-on-and-on-and-on-to-sixty-three-chars · Acme client        █
                        │       · Model Hoody Free ▂▄___                                                               █
                        │      Telegram Slack Discord                                                                  █
                        │       Public link                                                                            █
                        │    S Support                                                             ● Working          ⋯█
-                       │      … Working on a reply · Answers questions about the shop and drafts replies              █
-                       │       · a-computer-name-that-goes-on-and-on-and-on-to-sixty-three-chars · Acme client        █
-Account                │       · Model Hoody Free ▂▄___                                                               █
- Plans & Billing       │      Discord                                                                                 █
- Referrals             │    D Digest with a very long Bot name that keeps going past…  ● 2 messages waiting          ⋯█
- Keys and tokens       │      2 messages to read next · Writes the daily summary of what changed                      █
- API                   │       · a-computer-name-that-goes-on-and-on-and-on-to-sixty-three-chars · Acme client        █
- Notifications      26 │       · Model Hoody Free ▂▄___                                                               █
- Account               │      Hub only                                                                                █
-                       │    N Notes                                                                  ● Idle          ⋯█
- + Rent servers        │      Last active 19 days ago · Files meeting notes where they belong                         █
- Guide                 │       · a-computer-name-that-goes-on-and-on-and-on-to-sixty-three-chars · Personal           █
- Support             2 │       · Model Hoody Free ▂▄___                                                               █
-                       │      Hub only
-hub.example.test       │
+                       │      … Working on a reply · Answers questions about my-app and drafts replies                █
+Account                │       · a-computer-name-that-goes-on-and-on-and-on-to-sixty-three-chars · Acme client        █
+ Plans & Billing       │       · Model Hoody Free ▂▄___                                                               █
+ Referrals             │      Discord                                                                                 █
+ Keys and tokens       │    D Digest with a very long Bot name that keeps going past…  ● 2 messages waiting          ⋯█
+ API                   │      2 messages to read next · Writes the daily summary of what changed                      █
+ Notifications      26 │       · a-computer-name-that-goes-on-and-on-and-on-to-sixty-three-chars · Acme client        █
+ Account               │       · Model Hoody Free ▂▄___                                                               █
+                       │      Hub only                                                                                █
+ + Rent servers        │    N Notes                                                                  ● Idle          ⋯█
+ Guide                 │      Last active 19 days ago · Files meeting notes where they belong                         █
+ Support             2 │       · a-computer-name-that-goes-on-and-on-and-on-to-sixty-three-chars · Personal
+                       │       · Model Hoody Free ▂▄___
+hub.example.test       │      Hub only
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
+ Home                  │ Open an app                                                                          [× Close]
+ Computers             │ On atlas. Choose an app and it opens.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │                                                                                              █
+ Email               3 │ A website, an API or a script of yours?                              [Keep a program running]█
+ Domains               │                                                                                              █
+ Board                 │ │ / Search apps, programs and coding agents     [All categories ▾]                           █
+ Demo                  │                                                                                              █
+ Vault                 │ ── Opened recently on atlas ─────────────────────────────────────────────────────────────────█
+                       │   ( )  VS Code                                                               · Starting     ⋯█
+On atlas ▾             │        Web                                                                                   █
+▌Programs & apps       │                                                                                              █
+ Schedules             │   ( )  Firefox                                                               · Warming up   ⋯█
+ Scripts               │        Display                                                                               █
+ Logs                  │                                                                                              █
+ Tunnels               │   ( )  sqlite-web                                                            ● Check needed ⋯█
+ Notes                 │        Web                                                                                   █
+ AI    Waiting for you │                                                                                              █
+ VMs                   │   ( )  JupyterLab                                                            · Ready        ⋯▀
+                       │        Web
+                       │
+                       │   ( )  Open WebUI                                                            ✗ Port in use  ⋯
+                       │        Web
+                       │
+                       │ See all
+Account                │
+ Plans & Billing       │ ── Coding agents ⓘ ──────────────────────────────────────────────────────────────────────────
+ Referrals             │   ( )  Claude Code                                                         · Installed      ⋯
+ Keys and tokens       │        By Anthropic
+ API                   │
+ Notifications      26 │   ( )  Codex CLI                                                           · Not installed  ⋯
+ Account               │        By OpenAI
+                       │
+ + Rent servers        │   ( )  Gemini CLI                                                          · Couldn't check ⋯
+ Guide                 │        By Google
+ Support             2 │
+                       │   ( )  OpenCode                                                            · Couldn't check ⋯
+hub.example.test       │        Open source
+ Page shortcuts paused

@@ -10,7 +10,7 @@
  Vault                 │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
                        │  ── Open on atlas ───────────────────────────────────────────────────────────────────────────█
 On atlas ▾             │    Terminal ⇗ [⋯]   Desktop ⇗ [⋯]   Files ⇗ [⋯]   Browser ⇗ [⋯]                              █
- Programs              │    Agent: New conversation ›   Website: Set up ›   SSH: Connect ›                            █
+ Programs & apps       │    Agent: New conversation ›   Website: Set up ›   SSH: Connect ›                            █
  Schedules             │                                                                                              █
  Scripts               │                                                                                              █
  Logs                  │  ── Status and usage ─────────────────────────────────────────────────── [□ off] Show usage ─█
@@ -21,20 +21,20 @@ On atlas ▾             │    Terminal ⇗ [⋯]   Desktop ⇗ [⋯]   Files �
                        │    SSH key      Set [Manage key]                                                             █
                        │                                                                                              █
                        │    Turn on Show usage to read CPU, memory and disk.                                          █
-                       │    Your computers on this server share its cores, memory and disk.                           ▀
+                       │    New version ready. Restart atlas Later
+                       │    Running since Oct 21, 6:00 AM (21 days)
+                       │    Your computers on this server share its cores, memory and disk.
+Account                │
+ Plans & Billing       │
+ Referrals             │  ── On atlas ─────────────────────────────────  ── Access ───────────────────────────────────
+ Keys and tokens       │   Programs                                      [Access of atlas: Has access rules]
+ API                   │   1 of 3 running ›                              Who can open its programs
+ Notifications      26 │   Addresses                                     Access rules apply
+ Account               │   1 of your own ›                               Permissions
+                       │  atlas in the Hub                                SSH key
+ + Rent servers        │   Files   Schedules   Logs   Bots   Board        SHA256:Xq0hF1x…JkHo  Key added Sep 13, 2026
+ Guide                 │   SSH keys                                      Replace on Connect
+ Support             2 │
                        │
-                       │
-Account                │  ── On atlas ─────────────────────────────────  ── Access ───────────────────────────────────
- Plans & Billing       │   Programs                                      [Access of atlas: Has access rules]
- Referrals             │   1 of 3 running ›                              Who can open its programs
- Keys and tokens       │   Addresses                                     Access rules apply
- API                   │   1 of your own ›                               Permissions
- Notifications      26 │  atlas in the Hub                                SSH key
- Account               │   Files   Schedules   Logs   Bots   Board        SHA256:Xq0hF1x…JkHo  Key added Sep 13, 2026
-                       │   SSH keys                                      Replace on Connect
- + Rent servers        │
- Guide                 │
- Support             2 │  ── Features ─────────────────────────────────  ── Where it runs ────────────────────────────
-                       │  What this computer has, on or off. Hoody Kit   Server      SG Swift Otter [copy]
-hub.example.test       │  and Developer kit can only be chosen when it   Kind        Bare metal
+hub.example.test       │  ── Features ─────────────────────────────────  ── Where it runs ────────────────────────────
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

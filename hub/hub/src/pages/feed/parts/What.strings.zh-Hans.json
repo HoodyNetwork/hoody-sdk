@@ -1,8 +1,8 @@
 {
-  "bots_other": "你的 Bot {{bots}} 提问，你点一个回答，草稿就出来了。",
+  "bots_other": "你的 Bot {{bots}} 提问，你点一个回答，它们来完成工作。",
   "nobody": "小问题会陆续出现，你点一个回答，草稿就出来了。",
-  "short_other": "你的 Bot {{bots}} 提问，你点一下，草稿就出来了。",
-  "many_other": "你的 {{count}} 个 Bot 提问，你点一下，草稿就出来了。",
+  "short_other": "你的 Bot {{bots}} 提问，你点一下，它们来完成工作。",
+  "many_other": "你的 {{count}} 个 Bot 提问，你点一下，它们来完成工作。",
   "shortNobody": "点一个回答，草稿就出来了。",
   "more_other": "另外 {{count}} 个"
 }

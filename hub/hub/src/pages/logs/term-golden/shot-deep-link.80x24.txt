@@ -1,5 +1,6 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Logs                                                     [Use with your agent]
+ What happened on this computer, newest first.
  Recent output from api
  │ Programs ▾                                                         [More ▾]█
  │ ● SG atlas · █ Personal ▾ │ / Search                          [Refresh] [⋯]█
@@ -8,8 +9,8 @@
  │ request 1 handled in 10 ms                                                │█
  │ request 2 handled in 11 ms                                                │█
  │ request 3 handled in 12 ms                                                │█
- │ request 4 handled in 13 ms                                                │█
- │ request 5 handled in 14 ms                                                │▀
+ │ request 4 handled in 13 ms                                                │▀
+ │ request 5 handled in 14 ms                                                │
  │ request 6 handled in 15 ms                                                │
  │ request 7 handled in 16 ms                                                │
  │ request 8 handled in 17 ms                                                │
@@ -20,5 +21,4 @@
  │ request 13 handled in 22 ms                                               │
  │ request 14 handled in 23 ms                                               │
  │ request 15 handled in 24 ms                                               │
- │ request 16 handled in 25 ms                                               │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

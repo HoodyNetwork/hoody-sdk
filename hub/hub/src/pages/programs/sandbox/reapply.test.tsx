@@ -19,6 +19,7 @@ import { opsStore } from '../parts/ops';
 import { daemonText, SANDBOX_LOCK } from './data';
 import { sandboxRulesFor, statusFor, type SandboxWorld } from './fixtures';
 import { check, fromBlock } from './form';
+import { limitField } from './limitField.testkit';
 import { readStatus } from './model';
 import { getNote, noteSession, putNote } from './notes';
 import { SandboxPanel, resetSandboxNotesForTests } from './SandboxPanel';
@@ -42,7 +43,7 @@ const partOf = () => {
 async function addMemory(v = '64M') {
   await userEvent.click(await screen.findByRole('button', { name: t('sb.add') }));
   const d = await screen.findByRole('dialog');
-  await userEvent.type(within(d).getByRole('textbox', { name: t('sb.ed.maxMemory') }), v);
+  await userEvent.type(await limitField(d), v);
   await userEvent.click(within(d).getByRole('button', { name: t('sb.ed.save') }));
   return d;
 }
@@ -93,7 +94,7 @@ describe('pressed without a connection: refused at once, and nothing goes out wh
     panel(w);
     await userEvent.click(await screen.findByRole('button', { name: t('sb.add') }));
     const d = await screen.findByRole('dialog');
-    await userEvent.type(within(d).getByRole('textbox', { name: t('sb.ed.maxMemory') }), '64M');
+    await userEvent.type(await limitField(d), '64M');
     const said = await pressOffline(() => userEvent.click(within(d).getByRole('button', { name: t('sb.ed.save') })), () => screen.queryAllByText(t('sb.ed.readFailed')).length);
     expect(w.sent).toHaveLength(0);
     expect(said).toBeGreaterThan(0);
@@ -273,7 +274,7 @@ describe('the live blocking state is checked again after the fresh read', () => 
     panel(w);
     await userEvent.click(await screen.findByRole('button', { name: t('sb.add') }));
     const d = await screen.findByRole('dialog');
-    await userEvent.type(within(d).getByRole('textbox', { name: t('sb.ed.maxMemory') }), '64M');
+    await userEvent.type(await limitField(d), '64M');
     arm = true;
     await userEvent.click(within(d).getByRole('button', { name: t('sb.ed.save') }));
     expect(await within(d).findByText(t('sb.out.notSent'))).toBeInTheDocument();

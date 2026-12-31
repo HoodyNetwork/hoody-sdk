@@ -8,7 +8,7 @@ import strings from './strings.en.json';
 async function openFrame(page: Page, w: number, h: number) {
   await page.setViewportSize({ width: w, height: h });
   await gotoHub(page, '/board');
-  await page.getByRole('button', { name: strings['board.addProgram'] }).first().click(); // reason: the chips row's + (a phone, or a paged Board) has the same name, after the strip's or the empty slot's own
+  await page.getByRole('button', { name: strings['board.addProgram'], exact: true }).first().click(); // reason: the chips row's + (a phone, or a paged Board) has the same name, after the strip's or the empty slot's own
   const d = page.getByRole('dialog').last();
   await d.getByRole('row', { name: /^atlas/ }).click(); // the computer's frame holds its apps: no second step
   return d;
@@ -48,7 +48,7 @@ for (const [w, h] of [[1350, 900], [390, 844]] as const) {
 for (const [w, h] of [[1350, 900], [390, 844]] as const) {
   test(`frame at ${w}: a fade on the body's bottom edge, in view, while cards are below; gone at the end`, async ({ page }) => {
     const d = await openFrame(page, w, h);
-    const body = d.getByRole('region', { name: strings['browse.tab.programs'] });
+    const body = d.getByRole('region', { name: strings['picker.ways'] });
     await expect(body.getByRole('row').first()).toBeVisible(); // reason: any row proves the Programs list drew; which one is first does not matter
     const fade = body.locator('[data-more-below]');
     await expect(fade).toHaveCount(1);

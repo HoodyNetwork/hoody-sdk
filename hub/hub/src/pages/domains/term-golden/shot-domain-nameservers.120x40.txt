@@ -10,7 +10,7 @@
  Vault                 │     │ ns1.example.net
                        │       ns2.example.net
 On atlas ▾             │
- Programs              │
+ Programs & apps       │
  Schedules             │     2 to 13 host names, one per line, like ns1.example.net.
  Scripts               │
  Logs                  │

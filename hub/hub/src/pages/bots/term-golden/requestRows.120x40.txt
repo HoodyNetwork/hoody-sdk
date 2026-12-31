@@ -3,25 +3,25 @@
  Computers             │  Chief  ● Waiting for you                                            [Settings] [Details] [⋯]
  Files                 │  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off
 ▌Bots                  │
- Email               3 │   Messages 1 waiting   Tasks   Chat apps !Telegram !Slack ‖Discord   Link and keys           █
+ Email               3 │   Messages 1 waiting   Tasks   Files   Chat apps !Telegram !Slack ‖Discord   Link and keys   █
  Domains               │  ━━━━━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────────────────────█
- Board                 │    │ i Asked for your OK · Tidy the shop ·  Allowed by your settings           19 days ago   █
+ Board                 │    │ i Asked for your OK · Tidy the build folder ·  Allowed by your settings   19 days ago   █
  Demo                  │    │ bash: npm run build                                                                     █
  Vault                 │                                                                                              █
-                       │    │ i Asked for your OK · Tidy the shop                                       19 days ago   █
-On atlas ▾             │    │ bash: rm -rf /home/user/old-shop                                                        █
- Programs              │                                                                                              █
- Schedules             │    │ i Asked for your OK · Tidy the shop ·  Denied                             19 days ago   █
- Scripts               │    │ bash: rm -rf /home/user/old-shop                                                        █
+                       │    │ i Asked for your OK · Tidy the build folder                               19 days ago   █
+On atlas ▾             │    │ bash: rm -rf /home/user/old-build                                                       █
+ Programs & apps       │                                                                                              █
+ Schedules             │    │ i Asked for your OK · Tidy the build folder ·  Denied                     19 days ago   █
+ Scripts               │    │ bash: rm -rf /home/user/old-build                                                       █
  Logs                  │                                                                                              █
  Tunnels               │    │ i Asked you a question · Weekly backup ·  No answer in time               19 days ago   █
  Notes                 │    │ Keep the last 7 or the last 30 backups?                                                 █
  AI    Waiting for you │    │ ▸ Advanced details                                                                      █
  VMs                   │                                                                                              █
-                       │    │ i Asked for your OK · Garden costs ·  ! Waiting for you                   19 days ago   █
-                       │    │ edit_file: /home/user/garden-costs.csv                                                  █
+                       │    │ i Asked for your OK · Server costs ·  ! Waiting for you                   19 days ago   █
+                       │    │ edit_file: /home/user/server-costs.csv                                                  █
                        │    ┌─ ! Needs you ────────────────────────────────────────────────────────────────────────┐  █
-                       │    │  Chief wants to run a command  (write)                                               │  █
+                       │    │  Chief wants to run a command  (Changes things)                                      │  █
                        │    │                                                                                      │  █
                        │    │ Shell [copy]                                                                         │  █
 Account                │    │  npm install && npm run build                                                        │  █
@@ -33,7 +33,7 @@ Account                │    │  npm install && npm run build                 
  Account               │    ┌──────────────────────────────────────────────────────────────────────────────────────┐  █
                        │    │ Message the Bot                                                                      │  █
  + Rent servers        │    └──────────────────────────────────────────────────────────────────────────────────────┘  █
- Guide                 │                                                  Write a message first.  [⇗ Talk]  [Send ↵]  █
+ Guide                 │    [+]                                           Write a message first.  [⇗ Talk]  [Send ↵]  █
  Support             2 │    If you send a message now, the waiting step won't run. The Bot can ask again.             █
                        │                                                                                              █
 hub.example.test       │                                                                                              █

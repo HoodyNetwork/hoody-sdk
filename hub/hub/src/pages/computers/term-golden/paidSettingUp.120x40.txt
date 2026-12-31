@@ -10,7 +10,7 @@
  Vault                 │                                                                                              █
                        │ ── About this server ────────────────────────────────────────────────────────────────────────█
 On atlas ▾             │ Plan                Paid                                                                     █
- Programs              │ Place               DE Frankfurt                                                             █
+ Programs & apps       │ Place               DE Frankfurt                                                             █
  Schedules             │ Kind                Shared hardware                                                          █
  Scripts               │ Allowed to run VMs  No                                                                       █
  Logs                  │ Technical name                                                                   fra-7 [copy]█

@@ -2,14 +2,16 @@
 // Leaving cancels only the attempt started here. An unknown result stays pending until a read confirms it.
 import { providers } from '@core';
 import { useEffect, useId, useRef, useState } from 'react';
+import { BackButton } from '../controls/BackButton';
 import { Button } from '../controls/Button';
 import { Form } from '../forms/Form';
 import { SecretInput } from '../forms/more';
-import { openOutside } from '../states/openOutside';
+import { OutLink } from '../controls/OutLink';
 import { EmptyState, ErrorState, OutcomeBanner } from '../states/States';
 import { useStrings } from '../strings';
 import { usePickerFocus } from './pickerFocus.web';
 import strings from './ProviderSetup.strings.en.json';
+import { SignInSteps } from './SignInSteps';
 import { leaveSignIn } from './signinLeave';
 import s from './ProviderSetup.module.css';
 
@@ -36,6 +38,8 @@ export function OpenRouterSetup({ api, env, failedText, onSigned, onBack }: Open
   const t = useStrings(strings);
   const [st, setSt] = useState<St>('starting');
   const [uri, setUri] = useState<string | null>(null);
+  // The address that was opened or copied here: a new sign-in has a new one, and begins at the first step again.
+  const [taken, setTaken] = useState<string | null>(null);
   const [text, setText] = useState('');
   const [why, setWhy] = useState<Why>(null);
   const [sending, setSending] = useState(false);
@@ -265,18 +269,9 @@ export function OpenRouterSetup({ api, env, failedText, onSigned, onBack }: Open
     return (
       <Form onSubmit={() => void finish()}>
         <div className={s.stack}>
-          <ol className={s.steps}>
-            <li>{t('or.step1')}</li>
-            <li>{t('or.step2')}</li>
-            <li>{t('or.step3')}</li>
-          </ol>
-          {link && (
-            <div className={s.actions}>
-              <Button variant="secondary" onPress={() => void openOutside(link)} iconEnd="external">
-                {t('or.open')}
-              </Button>
-            </div>
-          )}
+          <SignInSteps then="address" at={st === 'finishing' || sending || (taken !== null && taken === uri) || text !== '' || why !== null || msg !== '' || (adopted && !link) ? 2 : 1} />
+          <p className={s.muted}>{t('or.step2')} {t('or.step3')}</p>
+          {link && <OutLink url={link} variant="secondary" gives={t('ps.how.or')} onTaken={() => setTaken(uri)}>{t('or.open')}</OutLink>}
           {!link && uri && <p className={`${s.muted} ${s.small}`}>{t('or.noLink')}</p>}
           {st === 'waiting' ? (
             <SecretInput
@@ -326,9 +321,7 @@ export function OpenRouterSetup({ api, env, failedText, onSigned, onBack }: Open
           onCheck={() => void check()}
           /* noDetails: no rejection exists here: an answer was lost, the poll ran out of time or the job disappeared */
         />
-        <Button variant="secondary" onPress={onBack}>
-          {t('gpt.back')}
-        </Button>
+        <BackButton onPress={onBack}>{t('gpt.back')}</BackButton>
       </div>
     );
   }

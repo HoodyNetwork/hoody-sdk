@@ -1,4 +1,4 @@
-// Drawer: a modal side panel for creating or editing one object; full screen on phones. Use Dialog instead for a
+// Drawer: a modal side panel for creating or editing one object; a bottom sheet on phones. Use Dialog instead for a
 // confirm or a decision with at most 3 fields, and Sheet for a phone-only full-screen picker. React Aria gives the
 // focus trap, Escape, scrim click and scroll lock; this adds the rest of the contract:
 //   - sizes sm / md / lg, a head bar, a scrolling body, and a sticky footer with the Outcome slot at the start and
@@ -12,15 +12,20 @@
 //   - one drawer at a time (a sub-flow replaces the body and passes `onBack`); the one exception is Beside
 //     (Drawer.shared.ts): the real form of something a picker does not hold yet, over the form being filled in;
 //   - resizable: a separator on the inline-start edge, drag or keys (see DrawerResizer); the width
-//     is remembered per panel on this browser and never exceeds the viewport less the rail; phones keep the full-screen sheet.
+//     is remembered per panel on this browser and never exceeds the viewport less the rail; phones keep the full-width sheet.
+import './windowStyle.css';
+import { InWindow, useWindowScene } from './useWindowScene';
+import { Scene, SafetyNote, WindowTitle, WindowDescription, type WindowHeadingProps } from './WindowHeading';
 import { memo, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
 import { useRouter } from '@tanstack/react-router';
 import { Button, IconButton, cx } from '../controls/Button';
+import { hubFrame } from '../hubFrame';
 import { CardScopeReset } from '../layouts/CardEdge';
 import { useHeadingLevel } from '../layouts/anatomy/Heading';
+import { scrollBox, useFieldAboveFoot } from '../layouts/fieldAboveFoot';
 import { useStrings } from '../strings';
-import { OverlayClosedNotice, useCloseOnContextEnd, useFocusReturn, useIsPhone, useOverlayStack, useScrollReach } from './shared';
+import { OverlayClosedNotice, useCloseOnContextEnd, useFocusReturn, useIsPhone, useOpenedOverDialog, useOverlayStack, useScrollReach } from './shared';
 import strings from './strings.en.json';
 import type { IconName } from '../icons';
 import { PanelHint } from '../states/PanelSummary';
@@ -28,10 +33,14 @@ import { PanelTabs } from '../layouts/PanelFrame';
 import s from './Drawer.module.css';
 import { usePanelViewport } from './usePanelViewport';
 import footRow from './footRow.module.css';
+import sheet from './PhoneSheet.module.css';
 // The context, the footers' reports and the URL-kept drawer hook are shared with the terminal build: Drawer.shared.ts.
+import { DialogEnter } from './dialogEnter';
 import { type DrawerApi, DrawerContext, drawsSomething, NavGuard, type PanelLeave, useDrawer, useDrawerReports, useOverDrawer } from './Drawer.shared';
 import { footNeed, footStacks, type FootRoom } from './Drawer.pure';
 import { useUnsavedLoss, WordsKept } from './unsavedLoss';
+import { type WindowHead, WindowHeadSlot } from './windowHead';
+import { windowLow, windowPlace, windowRoomy, windowWidth, type WindowPlace } from './windowPlace';
 
 export { useDrawer, useDrawerParam } from './Drawer.shared';
 export type { DrawerReportState } from './Drawer.shared';
@@ -39,21 +48,27 @@ export type { DrawerReportState } from './Drawer.shared';
 export type DrawerSize = 'sm' | 'md' | 'lg';
 export type DrawerHeight = 'full' | 'fit';
 
-export interface DrawerProps {
+export interface DrawerProps extends WindowHeadingProps {
   /** Whether the surface is open. */
   isOpen: boolean;
   /** Receive a request to open or close. */
   onOpenChange: (open: boolean) => void;
   /** Title shown above the content. */
   title: string;
+  /** A mark before the title in place of the window's sign (a service's own, 32 px). Decorative: the title names it. */
+  titleMark?: ReactNode;
+  /** No sign before the title: the scene beside it already shows the page's. */
+  noSign?: boolean;
   /** One line under the title: what the panel is for, or a lasting state ("Waiting to confirm your last change.",
    *  "Read-only in this realm"), never a passing one ("Saving…" is the busy button's). It describes the dialog. */
   subtitle?: ReactNode;
   /** Context line when subtitle is absent. */
   meta?: ReactNode;
+  /** A low head without the picture: a window of settings, which is about its rows. */
+  lowHead?: boolean;
   /** A controlled Tabs strip above the scrolling body. */
   tabs?: ReactNode;
-  /** sm 480 (1-5 fields), md 640 (create forms), lg 880 (form with a section rail). Phones get the full screen. */
+  /** At the side: sm 480, md 640, lg 880. In the middle: sm 560, else 704; 880 for the few in windowPlace.ts. Phones get the full screen. */
   size?: DrawerSize;
   /**
    * `full` (default): the panel runs the viewport's height. `fit`: a short form (one to five fields, one action) is as
@@ -86,7 +101,7 @@ export interface DrawerProps {
    * `primary`/`outcome`; a string relabels it ("Close" once a secret was shown); `false` drops it.
    */
   cancel?: boolean | string;
-  /** A free-form footer instead of primary/secondary/outcome (e.g. a FormFooter). */
+  /** A free-form footer instead of primary/secondary/reason (e.g. a FormFooter). An `outcome` stands before it. */
   footer?: ReactNode;
   /** Header actions beside the close button. */
   actions?: ReactNode;
@@ -102,6 +117,8 @@ export interface DrawerProps {
   onBack?: () => void;
   /** The back arrow's name and tooltip, "Back to <the step it returns to>". */
   backLabel?: string;
+  /** Back waits for the step's answer, while the window can still be closed. */
+  backLocked?: boolean | undefined;
   /** Focus target on close when the invoker is gone (the next row, say). Default: the page title. */
   returnFocus?: () => HTMLElement | null | undefined;
   /**
@@ -134,6 +151,8 @@ export interface DrawerProps {
    * the card's top into view. The terminal build always draws the side panel.
    */
   placement?: 'side' | 'inline';
+  /** Where the window stands. Left out, windowPlace.ts decides by `resizeKey`: in the middle, except for what is read beside the page. */
+  place?: WindowPlace;
   /**
    * Search parameters whose same-page change counts as leaving the form while it holds changes or a change runs: the
    * change waits for the Discard question (refused while busy), as Back does. For an inline form whose page can pick
@@ -161,14 +180,42 @@ export function DrawerCancel({ label, variant = 'secondary' }: { label?: string;
 type Ask = { kind: 'close' } | { kind: 'nav'; proceed: () => void; reset: () => void };
 
 /** Open a resizable side panel with focus return and a guard for unsaved work. */
-export const Drawer = memo(DrawerView) as typeof DrawerView;
+export const Drawer = memo(DrawerFrame) as typeof DrawerView;
+
+/** A step in the body can give the window its head (windowHead.ts): the window's own words then wait. */
+function DrawerFrame(props: DrawerProps) {
+  const [given, setHead] = useState<WindowHead | null>(null);
+  // On its way out the window keeps the head it had, also where the step ended by the press that closed it.
+  const last = useRef(given);
+  if (props.isOpen) last.current = given;
+  const own = props.isOpen ? given : last.current;
+  return (
+    // An inline card's head has no way back: a step in it draws its own.
+    <WindowHeadSlot.Provider value={props.placement === 'inline' ? null : setHead}>
+      <DrawerView {...props} {...(own ? {
+        title: own.title, why: own.why, subtitle: undefined, meta: undefined, titleMark: own.mark, noSign: true, figure: own.figure,
+        actions: own.actions ? <>{own.actions}{props.actions}</> : props.actions,
+        ...(own.onBack ? { onBack: own.onBack, backLabel: own.backLabel, backLocked: own.locked } : {}),
+      } : {})} />
+    </WindowHeadSlot.Provider>
+  );
+}
 
 function DrawerView({
   isOpen,
   onOpenChange,
   title,
+  titleMark,
+  noSign,
+  sign,
+  why,
+  safe,
+  safeSign,
+  scene,
+  figure,
   meta,
   subtitle = meta,
+  lowHead,
   tabs,
   size = 'md',
   height = 'full',
@@ -188,6 +235,7 @@ function DrawerView({
   busy: busyProp = false,
   onBack,
   backLabel,
+  backLocked,
   returnFocus,
   closeFocus,
   resizeKey,
@@ -195,13 +243,18 @@ function DrawerView({
   className,
   overlayId,
   placement = 'side',
+  place,
   guardParams,
   children,
 }: DrawerProps) {
   const t = useStrings(strings);
+  const landscape = useWindowScene(isOpen, 'drawer', scene);
   const inline = placement === 'inline';
-  // An inline card lays out by its own width, never as a phone's full-screen sheet (Drawer.module.css .inline).
+  // An inline card lays out by its own width, never as a phone's bottom sheet (Drawer.module.css .inline).
   const phone = useIsPhone() && !inline;
+  // A window in the middle: as tall as its content, no edge to drag, and no width of the person's own.
+  const middle = !inline && !phone && (place ?? windowPlace(resizeKey)) === 'middle';
+  const width = windowWidth(resizeKey);
   // An inline card's title is one level below the region it sits in (a detail pane's h2 makes it an h3).
   const inlineLevel = Math.min(6, useHeadingLevel() + 1);
   const subtitleId = useId();
@@ -272,6 +325,7 @@ function DrawerView({
   const leave = useRef<PanelLeave>(() => true);
   const { over, topFirst } = useOverDrawer(isOpen && !inline, leave);
   useOverlayStack(over ? 'over' : 'drawer', isOpen && !inline);
+  const overDialog = useOpenedOverDialog(isOpen && !inline, false);
   // Inline, opening brings the card's top into view and puts focus in its first field still to fill (a reply's
   // message, a forward's To), else on the card itself; a side panel's dialog places its own focus.
   useEffect(() => {
@@ -281,11 +335,8 @@ function DrawerView({
       if (!card) return;
       card.scrollIntoView?.({ block: 'start' });
       const fields = card.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('[data-drawer-body] textarea, [data-drawer-body] input:not([type="hidden"], [type="checkbox"], [type="radio"])');
-      const next = [...fields].find((f) => !f.readOnly && !f.disabled && f.value === '');
+      const next = [...fields].find((f) => !f.readOnly && !f.disabled && !f.closest('[hidden], [inert]') && f.value === '');
       (next ?? card).focus({ preventScroll: true });
-      // On a short view the field can sit under the sticky footer: brought just into view (its scroll margin clears
-      // the footer), the card's top moving only as far as that needs.
-      next?.scrollIntoView?.({ block: 'nearest' });
     });
     return () => window.cancelAnimationFrame(frame);
   }, [inline, isOpen]);
@@ -433,9 +484,12 @@ function DrawerView({
     const track = (e: FocusEvent) => {
       lastIn = e.target instanceof Element ? e.target : null;
     };
+    // A frame already asked for is kept, never asked for anew: React Aria's focus trap answers a removed control in the
+    // same frame with the first control of the window (the close button), so this one has to stay ahead of it.
     const rescue = () => {
-      window.cancelAnimationFrame(frame);
+      if (frame !== 0) return;
       frame = window.requestAnimationFrame(() => {
+        frame = 0;
         const active = document.activeElement;
         if (!root.isConnected) return;
         const off = active !== null && root.contains(active) && active.matches(':disabled');
@@ -465,24 +519,23 @@ function DrawerView({
   const structured = primary !== undefined || secondary !== undefined || outcome !== undefined || reason !== undefined || mirrored !== undefined;
   const showCancel = cancel === undefined ? structured : cancel !== false;
   const cancelLabel = typeof cancel === 'string' ? cancel : undefined;
-  const hasFooter = footer !== undefined || structured || showCancel;
+  const hasFooter = footer !== undefined || structured || showCancel || !!safe;
   // The structured footer keeps its reason line readable: when the line would get less than its least room beside the
   // buttons (a long primary label in a 480 px panel), the footer lays out as a narrow drawer's (data-narrow below).
   const footRef = useRef<HTMLElement>(null);
+  const fieldFoot = useFieldAboveFoot(footRef);
   // Measured only while nothing else lays the footer out narrow (the drawn width, or the mirrored primary): there the
   // buttons are already stretched, so a measure would read the stretched widths as the need and never let go.
   // `hasFooter` in it: a footer that first appears after opening (a primary passed once data loads) turns it on, so it
   // is measured and watched from then on.
-  const footStack = useFootStack(footRef, !inline && hasFooter && isOpen && !phone && footer === undefined && !ask && resize.shown >= NARROW_BELOW && !footPrimary);
+  const footStack = useFootStack(footRef, !inline && hasFooter && isOpen && !phone && footer === undefined && !ask && (middle || resize.shown >= NARROW_BELOW) && !footPrimary);
   // Inline, the sticky footer meets the visible bottom of the box that scrolls the card (a sticky box stops short of its
   // scroll box's end padding, which would leave the form showing under it): `--inline-foot-under` is that padding. A
-  // field brought into view keeps clear of the footer: `--inline-foot-h` is the footer's own height.
+  // button brought into view keeps clear of the footer: `--inline-foot-h` is the footer's own height.
   useLayoutEffect(() => {
     const card = inlineRef.current;
     if (!inline || !isOpen || !card) return;
-    let box: HTMLElement | null = card.parentElement;
-    while (box && box !== document.body && !/^(auto|scroll)$/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
-    const scroller = box && box !== document.body ? box : null;
+    const scroller = scrollBox(card);
     const measure = () => {
       card.style.setProperty('--inline-foot-under', `${scroller ? Number.parseFloat(getComputedStyle(scroller).paddingBlockEnd) || 0 : 0}px`);
       card.style.setProperty('--inline-foot-h', `${footRef.current?.offsetHeight ?? 0}px`);
@@ -529,14 +582,18 @@ function DrawerView({
         />
       ) : (
         hasFooter && (
-          <footer ref={footRef} className={cx(s.foot, footRow.row)}>
+          <footer ref={fieldFoot} className={cx(s.foot, sheet.foot, footRow.row)}>
+            {footer != null && (drawsSomething(outcome) ? <div className={s.outcome}>{outcome}</div> : <SafetyNote sign={safeSign}>{safe}</SafetyNote>)}
             {footer ?? (
               <>
                 <div className={s.outcome}>
+                  {/* One line at a time: what the primary still waits for, then what is safe about it. */}
+                  {!drawsSomething(outcome) && (reasonAtField || !drawsSomething(reason)) && <SafetyNote sign={safeSign}>{safe}</SafetyNote>}
                   {drawsSomething(outcome) ? outcome :
                     (!reasonAtField && reason !== undefined && reason !== null && (
                       <p className={s.reason} data-drawer-reason="">
-                        {reasonIcon ? <PanelHint icon={reasonIcon}>{reason}</PanelHint> : reason}
+                        {/* Every line at the foot's start has a sign before it (the owner's window form). */}
+                        <PanelHint icon={reasonIcon ?? 'info'}>{reason}</PanelHint>
                       </p>
                     ))}
                 </div>
@@ -560,10 +617,10 @@ function DrawerView({
         ref={inlineRef}
         tabIndex={-1}
         className={cx(s.inline, className)}
-        data-hub-overlay={overlayId}
+        data-hub-overlay={overlayId} {...landscape.root}
         data-drawer-inline=""
         aria-labelledby={titleId}
-        aria-describedby={subtitle ? subtitleId : undefined}
+        aria-describedby={why || subtitle ? subtitleId : undefined}
         aria-busy={busy || undefined}
         onKeyDown={(e) => {
           // Escape in the card closes the card (asking first when it holds changes), never the page around it; a
@@ -575,11 +632,12 @@ function DrawerView({
         }}
       >
         <DrawerContext.Provider value={api}>
-          <CardScopeReset>
+          <InWindow.Provider value={true}><CardScopeReset>
             {guard}
-            <header className={s.head}>
-              <Heading level={inlineLevel} id={titleId} className={s.title}>{title}</Heading>
-              {subtitle && <p id={subtitleId} className={s.subtitle}>{subtitle}</p>}
+            <header className={s.head} data-window-head="" data-window-pictured={!landscape.low && !lowHead ? '' : undefined}>
+              {!landscape.low && !lowHead && <Scene name={landscape.name} title={title} line={[why, subtitle]} figure={figure} />}
+              <Heading level={inlineLevel} id={titleId} className={s.title}><WindowTitle sign={titleMark || noSign ? undefined : sign ?? landscape.sign} title={title} mark={titleMark} /></Heading>
+              {(why || subtitle) && <div id={subtitleId} className={s.subtitle}><WindowDescription why={why}>{subtitle}</WindowDescription></div>}
               <div className={s.trail}>
                 {actions}
                 {close}
@@ -587,7 +645,7 @@ function DrawerView({
             </header>
             <PanelTabs>{tabs}</PanelTabs>
             {rest}
-          </CardScopeReset>
+          </CardScopeReset></InWindow.Provider>
         </DrawerContext.Provider>
       </section>
     );
@@ -601,50 +659,79 @@ function DrawerView({
       shouldCloseOnInteractOutside={() => clicksInRow.current < 2}
       isKeyboardDismissDisabled={busy}
       className={s.scrim}
+      data-over-dialog={overDialog ? '' : undefined}
     >
       <Modal
+        data-window-frame={middle ? 'dialog' : 'drawer'}
+        data-sheet-whole={windowRoomy(resizeKey) ? '' : undefined}
         ref={viewport}
-        className={cx(s.drawer, s[size], !phone && resize.stored !== null && s.sized, !phone && height === 'fit' && s.fit, className)}
-        data-narrow={!phone && (resize.shown < NARROW_BELOW || footPrimary || footStack) ? '' : undefined}
-        {...(!phone && resize.stored !== null ? { style: { '--drawer-w': `${resize.stored}px` } as CSSProperties } : {})}
+        className={cx(s.drawer, sheet.frame, sheet.tall, middle ? cx(s.middle, s[width], windowRoomy(resizeKey) && s.roomy, windowLow(resizeKey) && s.low) : cx(s[size], !phone && resize.stored !== null && s.sized, !phone && height === 'fit' && s.fit), className)}
+        data-narrow={!phone && ((!middle && resize.shown < NARROW_BELOW) || footPrimary || footStack) ? '' : undefined}
+        {...(!phone && !middle && resize.stored !== null ? { style: { '--drawer-w': `${resize.stored}px` } as CSSProperties } : {})}
       >
         <OverlayClosedNotice />
-        <Dialog className={s.dialog} data-acts="" data-hub-overlay={overlayId} aria-label={title} aria-describedby={subtitle ? subtitleId : undefined} aria-busy={busy || undefined}>
+        <Dialog className={s.dialog} data-acts="" data-hub-overlay={overlayId} {...landscape.root} aria-label={title} aria-describedby={why || subtitle ? subtitleId : undefined} aria-busy={busy || undefined}>
           <DrawerContext.Provider value={api}>
-            <CardScopeReset>
+            <InWindow.Provider value={true}><DialogEnter.Provider value={null}><CardScopeReset>
               {/* Inside the dialog, so it is part of the named dialog; absolutely placed on the drawer's inline-start edge. */}
-              {!phone && <DrawerResizer resize={resize} label={t('resize')} valueText={t('resizeValue', { width: resize.shown })} />}
+              {!phone && !middle && <DrawerResizer resize={resize} label={t('resize')} valueText={t('resizeValue', { width: resize.shown })} />}
               {guard}
-              {/* One grid with fixed slots (Drawer.module.css .head): [leading | title, subtitle | actions, ×]. At most one
-                  leading control, never two back-looking arrows: a sub-flow's way back when there is one (the × then
-                  closes, a phone too), else on a phone the arrow that closes. One close control in the DOM, never two of
-                  one name left to a stylesheet. While busy it stays reachable, with why it waits as its reason
-                  (soft-disabled), never a name swap. */}
-              <header className={s.head} data-lead={onBack || phone ? '' : undefined}>
-                {onBack ? (
-                  <IconButton icon="arrow-left" label={backLabel ?? t('back', { title })} className={s.lead} isDisabled={busy} disabledReason={busy ? t('busyHint') : undefined} onPress={onBack} />
-                ) : (
-                  phone && <IconButton icon="arrow-left" label={t('close')} className={s.lead} isDisabled={busy} disabledReason={busy ? t('busyHint') : undefined} onPress={requestClose} />
-                )}
-                <Heading slot="title" className={s.title}>
-                  {title}
-                </Heading>
-                {subtitle && <p id={subtitleId} className={s.subtitle}>{subtitle}</p>}
-                {(actions || !phone || onBack) && (
-                  <div className={s.trail}>
-                    {actions}
-                    {(!phone || onBack) && close}
-                  </div>
-                )}
-              </header>
-              <PanelTabs>{tabs}</PanelTabs>
-              <Held open={isOpen}>{rest}</Held>
-            </CardScopeReset>
+              <div className={s.surface}>
+                {/* One grid with fixed slots (Drawer.module.css .head): [leading | title, subtitle | actions, ×]. At most one
+                    leading control, never two back-looking arrows: a sub-flow's way back when there is one (the × then
+                    closes, a phone too), else on a phone the arrow that closes. One close control in the DOM, never two of
+                    one name left to a stylesheet. While busy it stays reachable, with why it waits as its reason
+                    (soft-disabled), never a name swap. */}
+                <header data-window-head="" data-window-pictured={!landscape.low && !lowHead ? '' : undefined} className={cx(s.head, sheet.head)} data-lead={onBack || phone ? '' : undefined}>
+                  {!landscape.low && !lowHead && <Scene name={landscape.name} title={title} line={[why, subtitle]} figure={figure} />}
+                  {onBack ? (
+                    <IconButton icon="arrow-left" label={backLabel ?? t('back', { title })} className={s.lead} isDisabled={busy || !!backLocked} disabledReason={busy || backLocked ? t('busyHint') : undefined} onPress={onBack} />
+                  ) : (
+                    phone && <IconButton icon="arrow-left" label={t('close')} className={s.lead} isDisabled={busy} disabledReason={busy ? t('busyHint') : undefined} onPress={requestClose} />
+                  )}
+                  <Heading slot="title" className={s.title}>
+                    <WindowTitle sign={titleMark || noSign ? undefined : sign ?? landscape.sign} title={title} mark={titleMark} />
+                  </Heading>
+                  {(why || subtitle) && <div id={subtitleId} className={s.subtitle}><WindowDescription why={why}>{subtitle}</WindowDescription></div>}
+                  {(actions || !phone || onBack) && (
+                    <div ref={actions ? trailRoom : undefined} className={s.trail} data-window-trail="">
+                      {actions}
+                      {(!phone || onBack) && close}
+                    </div>
+                  )}
+                </header>
+                <PanelTabs>{tabs}</PanelTabs>
+                <Held open={isOpen}>{rest}</Held>
+              </div>
+            </CardScopeReset></DialogEnter.Provider></InWindow.Provider>
           </DrawerContext.Provider>
         </Dialog>
       </Modal>
     </ModalOverlay>
   );
+}
+
+/** Wider controls than this (words, not signs) leave no room for a picture beside them. */
+const TRAIL_SIGNS = 150;
+
+/** The head's picture ends before the controls at its end, however many a page puts there (windowSky.css --window-trail). */
+function trailRoom(trail: HTMLDivElement | null): (() => void) | undefined {
+  const head = trail?.parentElement;
+  if (!trail || !head) return undefined;
+  const put = () => {
+    const wide = trail.offsetWidth;
+    if (!wide) return;
+    head.style.setProperty('--window-trail', `${wide}px`);
+    head.toggleAttribute('data-trail-words', wide > TRAIL_SIGNS);
+  };
+  put();
+  const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(put);
+  watch?.observe(trail);
+  return () => {
+    watch?.disconnect();
+    head.style.removeProperty('--window-trail');
+    head.removeAttribute('data-trail-words');
+  };
 }
 
 /**
@@ -685,7 +772,7 @@ function AskFooter({
     bar.querySelector('button')?.focus();
   }, []);
   return (
-    <footer ref={ref} className={cx(s.foot, s.ask)} role="alert" data-attention="">
+    <footer ref={ref} className={cx(s.foot, sheet.foot, s.ask)} role="alert" data-attention="">
       <span className={s.askText}>{text}</span>
       <span className={cx(s.askButtons, footRow.row)}>
         <Button variant="secondary" onPress={onKeep}>
@@ -857,7 +944,7 @@ function useDrawerWidth(isOpen: boolean, size: DrawerSize, resizeKey: string): D
   // The panel's name is read when the drawer opens (the page it opens on), not on every render.
   const storeKey = useMemo(() => (isOpen ? `${STORE_PREFIX}${resizeKey}.${size}.width` : null), [isOpen, resizeKey, size]);
   const [stored, setStored] = useState<number | null>(null);
-  const [viewport, setViewport] = useState(() => (typeof window === 'undefined' ? 1280 : window.innerWidth));
+  const [viewport, setViewport] = useState(() => (typeof window === 'undefined' ? 1280 : hubFrame().width));
   const latest = useRef<number | null>(null);
   useEffect(() => {
     const v = storeKey === null ? null : readStored(storeKey);
@@ -866,12 +953,14 @@ function useDrawerWidth(isOpen: boolean, size: DrawerSize, resizeKey: string): D
   }, [storeKey]);
   useEffect(() => {
     if (!isOpen) return;
-    const on = () => setViewport(window.innerWidth);
+    const on = () => setViewport(hubFrame().width);
     on();
     window.addEventListener('resize', on);
     return () => window.removeEventListener('resize', on);
   }, [isOpen]);
-  const max = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, viewport - tokenPx('--sidebar-w-collapsed', 56)));
+  // Only an open drawer asks for the size as it stands: asking makes the browser work out the styles of the whole page first,
+  // in the middle of a draw, and a page holds a dozen closed drawers.
+  const max = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, viewport - (isOpen ? tokenPx('--sidebar-w-collapsed', 56) : 56)));
   const clamp = (w: number) => Math.min(max, Math.max(MIN_WIDTH, w));
   const shown = Math.round(clamp(stored ?? SIZE_WIDTH[size]));
   const set = useCallback(

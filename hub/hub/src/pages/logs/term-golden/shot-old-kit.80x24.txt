@@ -1,11 +1,11 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Logs                                                     [Use with your agent]
+ What happened on this computer, newest first.
  │ Scripts ▾                                                           [More ▾]
  │ ● SG atlas · █ Personal ▾ Result ▾  When: 1 hour               [Refresh] [⋯]
  · No script chosen
    Pick a script in Scripts to see its runs here.
     Open Scripts
-
 
 
 

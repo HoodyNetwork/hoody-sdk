@@ -1,16 +1,16 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Programs                                                                [Use with your agent]
+ Home                  │  Programs & apps                                                         [Use with your agent]
  Computers             │  Open ports and aliases on atlas
- Files                 │   Running programs   Apps   Ports & aliases
- Bots                  │  ──────────────────────────━━━━━━━━━━━━━━━━━──────────────────────────────────────────────────
+ Files                 │   Background programs   Apps   Ports & aliases
+ Bots                  │  ─────────────────────────────━━━━━━━━━━━━━━━━━───────────────────────────────────────────────
  Email               3 │
  Domains               │  ── Open ports ───────────────────────────────────────────────────────────────────────────────
  Board                 │  Every port a program listens on. Web ports get an address you can open
  Demo                  │  or share.
  Vault                 │    Port             Program         Kind         Address                   Aliases
-                       │  ▌ 3000             node             Web         Open port 3000            shop-front        ⋯
+                       │  ▌ 3000             node             Web         Open port 3000            my-app-web        ⋯
 On atlas ▾             │    4100             hoody-notes      Web         Open port 4100            —                 ⋯
-▌Programs              │                      Hoody Kit
+▌Programs & apps       │                      Hoody Kit
  Schedules             │    5432             postgres         Other       No web address            —
  Scripts               │    8001             node             Web         Open port 8001            api-two           ⋯
  Logs                  │    9229             node             Local only  Only inside atlas         —
@@ -28,7 +28,7 @@ Account                │  ── Aliases and domains ────────�
  Plans & Billing       │  Short addresses that point to a web port or a program. Each one can also
  Referrals             │  open at a domain you own.
  Keys and tokens       │    Alias                  Goes to                 Address
- API                   │    shop-front             Port 3000               shop-front.custom-domain.example.test      ⋯
+ API                   │    my-app-web             Port 3000               my-app-web.custom-domain.example.test      ⋯
  Notifications      26 │    term-desk              Terminal 3000           term-desk.custom-domain.example.test       ⋯
  Account               │    api-two                Port 8001               api-two.custom-domain.example.test         ⋯
                        │    api-four               Port 8003               api-four.custom-domain.example.test        ⋯

@@ -1,11 +1,8 @@
 {
   "none": "{{bot}} ainda não está em nenhum Feed",
-  "noneBody": "Em um Feed, seus Bots fazem perguntas pequenas enquanto você conversa aqui. Você toca em uma resposta, e suas respostas viram rascunhos.",
+  "noneBody": "Em um Feed, seus Bots fazem perguntas pequenas enquanto você conversa aqui. Você toca em uma resposta, e o Bot trabalha a partir dela.",
   "start": "Iniciar um Feed com {{bot}}",
   "startNew": "Iniciar um novo Feed com {{bot}}",
-  "begin": "Iniciar",
-  "newFeed": "Um novo Feed",
-  "newHelp": "{{bot}} faz as perguntas",
   "putTitle": "Colocar {{bot}} em um Feed",
   "put": "Colocar",
   "putName": "Colocar {{bot}} no Feed {{feed}}",

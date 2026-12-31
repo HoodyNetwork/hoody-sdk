@@ -1,8 +1,9 @@
 // The New schedule window in the terminal: the same box, chips and steps (NewParts.tsx), one below the other. The first run stands in
 // bold, since a terminal has one size of letters.
-import { Drawer, Form, Heading, Row, RowNote, Stack } from '@kit';
+import { Drawer, Form, Heading, Row, RowNote, Stack, TextButton } from '@kit';
 import { Box, Text } from '@term/prim';
-import { AiChip, Examples, KindChip, More, type RoadStep, What, WhenChip, roadAfter, roadOf, useNewWindow } from './NewParts';
+import { AiField } from './NewAi';
+import { Examples, KindChip, More, type RoadStep, What, WhenChip, roadAfter, roadOf, useNewWindow } from './NewParts';
 import type * as Web from './New';
 
 function Road({ title, steps }: { title: string; steps: RoadStep[] }) {
@@ -24,7 +25,7 @@ export const New: typeof Web.New = (p) => {
   const { f, locked, made } = w;
   const { t } = f;
   return (
-    <Drawer overlayId="schedules-new" resizeKey="schedules-new"
+    <Drawer sign="schedule" overlayId="schedules-new" resizeKey="schedules-new"
       isOpen
       onOpenChange={(o) => !o && p.onClose()}
       title={w.title}
@@ -50,10 +51,11 @@ export const New: typeof Web.New = (p) => {
             <Row gap={2} wrap>
               <KindChip f={f} locked={locked} />
               {f.kind !== 'script' && <WhenChip f={f} locked={locked} />}
-              {f.kind === 'ai' && <AiChip f={f} locked={locked} />}
+              {f.kind === 'ai' && <AiField f={f} locked={locked} />}
             </Row>
           </Form>
           {f.note && <RowNote>{f.note}</RowNote>}
+          {f.confirm && <Row><TextButton onPress={f.confirm} isDisabled={locked}>{t('nw.when.right')}</TextButton></Row>}
           <Examples f={f} locked={locked} />
           <More f={f} locked={locked} />
           <Road title={t('nw.say')} steps={roadOf(f)} />

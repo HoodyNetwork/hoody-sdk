@@ -1,6 +1,6 @@
 // The real Api over core's fixture transport: reads answer, a refused key keeps its code through core's
 // secret rebuild, a gateway error on a change is pending (never retried), and the typed key is wiped.
-import { answers, bootFixtureCore, reply } from '@core';
+import { answers, bootFixtureCore, capture, providers, reply } from '@core';
 import { describe, expect, it } from 'vitest';
 import { setTarget } from '@core/ctx';
 import { coreApi, rawFailure, RAW_BYTES, RAW_TAIL } from './coreApi';
@@ -30,6 +30,29 @@ describe('coreApi', () => {
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.err.kind).toBe('pending');
     expect(n).toBe(1);
+  });
+
+  it('a change to a provider of the person\'s own has the choosers read again, and their kept list is gone at once', async () => {
+    let reads = 0;
+    bootFixtureCore({ rules: [
+      reply(routes.providers, () => { reads += 1; return answers.ok({ providers: [{ id: 'mine', custom: true, model_count: 1, status: { state: 'ready' } }] }); }),
+      reply(routes.models, answers.ok({ models: [{ spec: 'mine/one' }] })),
+      reply(routes.customPatch, answers.ok({})),
+      reply(routes.customDelete, answers.ok({})),
+    ] });
+    const ai = coreApi();
+    const held = () => providers.heldCatalogue(capture())?.cat.bySpec['mine/one'];
+    await ai.catalogue();
+    await ai.catalogue();
+    expect(reads).toBe(1);
+    expect(held()).toBeDefined();
+    await ai.customPatch('mine', {} as never);
+    expect(held()).toBeUndefined();
+    await ai.catalogue();
+    expect(reads).toBe(2);
+    expect(held()).toBeDefined();
+    await ai.customDelete('mine');
+    expect(held()).toBeUndefined();
   });
 });
 

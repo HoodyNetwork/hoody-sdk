@@ -3,6 +3,7 @@
 // handler, the words in the box but the keyboard left on the suggestion. A terminal has no frames: a timer does it.
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../scripts/term/render';
+import { awaitText } from '../../scripts/term/wait-text';
 import { focusedNode, semanticsOf } from '../term/prim/semantics';
 
 let s: PageSession | null = null;
@@ -23,7 +24,9 @@ test('a first-use suggestion fills the composer and puts the keyboard at its end
   await s.settle();
   await tabTo(s, /^Ask$/);
   await s.keys.press('enter');
-  await s.settle();
+  // The dock's panel is a part loaded late: until it is there the dock says "Loading Agent…".
+  const p = s;
+  expect(await awaitText(p, () => p.frame.includes("What's running here?"), { ms: 30_000 })).toBe(true);
   await tabTo(s, /^What's running here\?/);
   await s.keys.press('enter');
   await s.settle();

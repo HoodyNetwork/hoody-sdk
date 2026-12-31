@@ -10,7 +10,7 @@
  Vault                 │ Price
                        │
 On atlas ▾             │ Due when you register  $18.99                    Your wallet            Covers this price
- Programs              │ Then each year         $18.99                    Renew after expiry     $18.99
+ Programs & apps       │ Then each year         $18.99                    Renew after expiry     $18.99
  Schedules             │ Would expire on        Nov 11, 2027              Restore                Not offered
  Scripts               │
  Logs                  │

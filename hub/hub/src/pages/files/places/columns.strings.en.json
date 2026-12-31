@@ -1,0 +1,5 @@
+{
+  "reading": "Reading the folder",
+  "failed": "This folder can't be read",
+  "all": "All {{count}} items"
+}

@@ -4,8 +4,8 @@
 import { answers, fixtureWorld, reply, type FixtureAnswer, type FixtureRule } from '@core';
 import { describe, expect, it } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
-import kit from '@kit/pickers/PickerPanel.strings.en.json';
-import picker from '@kit/pickers/ProjectPicker.strings.en.json';
+import kit from '../../kit/pick/strings.en.json';
+import { openList, picker } from './create.testkit';
 import page from './page';
 import { routes } from './routes';
 import strings from './strings.en.json';
@@ -30,8 +30,11 @@ const open = async (rules: FixtureRule[]) => {
   await userEvent.click(await screen.findByRole('button', { name: strings['action.get'] }, { timeout: 20000 }));
   return screen.findByRole('dialog', { name: strings['create.title'] }, { timeout: 20000 });
 };
-const button = (d: HTMLElement) => within(d).getByRole('button', { name: new RegExp(`${strings['field.project']}$`) });
+const button = (d: HTMLElement) => picker(d, strings['field.project']);
 const words = (key: keyof typeof kit, q: string) => kit[key].replace('{{q}}', q);
+/** The project list, opened, with what stands around it (its search, what is still loading). */
+const openPanel = async (d: HTMLElement) => (await openList(d, strings['field.project'])).closest<HTMLElement>('[role="dialog"]')!;
+const search = (panel: HTMLElement) => within(panel).getByRole('combobox', { name: kit.searchIn.replace('{{label}}', strings['field.project']) });
 
 describe('Get a computer with more projects than one page', () => {
   it('the first page can be picked from while the rest is read; a search for a later one says "so far", then finds it', async () => {
@@ -40,13 +43,12 @@ describe('Get a computer with more projects than one page', () => {
     const list = projects(all, (n) => (n > 1 ? held : undefined));
     const d = await open([list.rule]);
     await waitFor(() => expect(button(d)).toHaveTextContent('Project 0'), { timeout: 20000 });
-    await userEvent.click(button(d));
-    const panel = await screen.findByRole('dialog', { name: strings['field.project'] });
-    expect(within(panel).getByText(kit['pp.moreLoading'])).toBeInTheDocument();
-    await userEvent.type(within(panel).getByRole('searchbox', { name: picker.search }), 'Project 237');
-    expect(within(panel).getByText(words('pp.noMatchYet', 'Project 237'))).toBeInTheDocument();
+    const panel = await openPanel(d);
+    expect(within(panel).getByText(kit.moreLoading)).toBeInTheDocument();
+    await userEvent.type(search(panel), 'Project 237');
+    expect(within(panel).getByText(words('noMatchYet','Project 237'))).toBeInTheDocument();
     answer();
-    await userEvent.click(await within(panel).findByRole('radio', { name: 'Project 237' }, { timeout: 20000 }));
+    await userEvent.click(await within(panel).findByRole('option', { name: /^Project 237(?!\d)/ }, { timeout: 20000 }));
     await waitFor(() => expect(button(d)).toHaveTextContent('Project 237'));
     // One read of the page's own first page, then one walk: no page is asked for twice in it.
     expect(list.asked.filter((n) => n === 2)).toHaveLength(1);
@@ -63,17 +65,16 @@ describe('Get a computer with more projects than one page', () => {
     const held = new Promise<undefined>((res) => { answer = () => res(undefined); });
     const d = await open([projects(all, (n) => (n > 1 ? held : undefined)).rule]);
     await waitFor(() => expect(button(d)).toHaveTextContent('Project 0'), { timeout: 20000 });
-    await userEvent.click(button(d));
-    const panel = await screen.findByRole('dialog', { name: strings['field.project'] });
-    await userEvent.click(within(panel).getByRole('radio', { name: 'Project 5' }));
+    const panel = await openPanel(d);
+    await userEvent.click(within(panel).getByRole('option', { name: /^Project 5(?!\d)/ }));
     await waitFor(() => expect(button(d)).toHaveTextContent('Project 5'));
     answer();
     // The later pages are in: the default project can be found now, and the pick is still the person's.
-    await userEvent.click(button(d));
-    const again = await screen.findByRole('dialog', { name: strings['field.project'] });
-    await userEvent.type(within(again).getByRole('searchbox', { name: picker.search }), 'Old default');
-    expect(await within(again).findByRole('radio', { name: 'Old default' }, { timeout: 20000 })).not.toBeChecked();
-    await userEvent.keyboard('{Escape}');
+    const again = await openPanel(d);
+    await userEvent.type(search(again), 'Old default');
+    expect(await within(again).findByRole('option', { name: /^Old default/ }, { timeout: 20000 })).toHaveAttribute('aria-selected', 'false');
+    // Escape empties the search first, then closes the list.
+    await userEvent.keyboard('{Escape}{Escape}');
     await waitFor(() => expect(button(d)).toHaveTextContent('Project 5'));
   }, 60000);
 
@@ -82,24 +83,22 @@ describe('Get a computer with more projects than one page', () => {
     const list = projects(all, async (n) => (n === 2 && broken ? answers.refused(500, 'SERVER_ERROR') : undefined));
     const d = await open([list.rule]);
     await waitFor(() => expect(button(d)).toHaveTextContent('Project 0'), { timeout: 20000 });
-    await userEvent.click(button(d));
-    const panel = await screen.findByRole('dialog', { name: strings['field.project'] });
-    await within(panel).findByText(kit['pp.moreError'], {}, { timeout: 20000 });
-    expect(within(panel).getByRole('radio', { name: 'Project 99' })).toBeInTheDocument();
+    const panel = await openPanel(d);
+    await within(panel).findByText(new RegExp(kit.moreMissing),{}, { timeout: 20000 });
+    expect(within(panel).getByRole('option', { name: /^Project 99(?!\d)/ })).toBeInTheDocument();
     broken = false;
     await userEvent.click(within(panel).getByRole('button', { name: /try again/i }));
-    await userEvent.type(within(panel).getByRole('searchbox', { name: picker.search }), 'Project 237');
-    await within(panel).findByRole('radio', { name: 'Project 237' }, { timeout: 20000 });
+    await userEvent.type(search(panel), 'Project 237');
+    await within(panel).findByRole('option', { name: /^Project 237(?!\d)/ }, { timeout: 20000 });
   }, 60000);
 
   it('one page of projects is the whole list: no other page is asked for', async () => {
     const list = projects(all.slice(0, 40));
     const d = await open([list.rule]);
     await waitFor(() => expect(button(d)).toHaveTextContent('Project 0'), { timeout: 20000 });
-    await userEvent.click(button(d));
-    const panel = await screen.findByRole('dialog', { name: strings['field.project'] });
-    await userEvent.type(within(panel).getByRole('searchbox', { name: picker.search }), 'Project 237');
-    expect(within(panel).getByText(words('pp.noMatch', 'Project 237'))).toBeInTheDocument();
+    const panel = await openPanel(d);
+    await userEvent.type(search(panel), 'Project 237');
+    expect(within(panel).getByText(words('noMatch','Project 237'))).toBeInTheDocument();
     expect(list.asked.every((n) => n === 1)).toBe(true);
   }, 60000);
 });

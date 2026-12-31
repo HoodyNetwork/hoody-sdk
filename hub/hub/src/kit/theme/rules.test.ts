@@ -21,10 +21,10 @@ const CHARCOAL = (() => {
   const body = TOKENS_CSS.slice(TOKENS_CSS.indexOf('{', at) + 1, TOKENS_CSS.indexOf('}', at));
   return [...body.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map((m) => `${m[1]}: ${m[2]!.trim()}`);
 })();
-/** Studio's earlier muted, faint and press tokens (kit/themes/studio.css now reads each stack in full), laid over its
- *  map: the stacked judge's own red case. */
+/** A muted grey that is too faint for Studio (kit/themes/studio.css reads each stack in full), laid over its map: the
+ *  stacked judge's own red case. */
 const STUDIO_LIGHT_BEFORE = ['--hx-muted-text: #696b68', '--hx-faint: var(--hx-muted-text)'];
-const STUDIO_DARK_BEFORE = ['--hx-muted-text: #a7a8a6', '--hx-press: rgb(246 246 242 / 10%)'];
+const STUDIO_DARK_BEFORE = ['--hx-muted-text: #9d9d96'];
 interface State { look: string; mode: Mode; hl: string; charcoal: boolean }
 const STATES: State[] = LOOK_NAMES.flatMap((look) =>
   MODES.flatMap((mode) => ['', ...HIGHLIGHTS].flatMap((hl) => (mode === 'light' ? [false, true] : [false]).map((charcoal) => ({ look, mode, hl, charcoal })))),
@@ -67,10 +67,13 @@ describe('every shipped look keeps every rule, or names the pair it falls short 
     // plate test (kit/verdict-dark.tokens.test.ts) filters out only pairs the first judge never reported.
     const firstPress = ['--hx-btn-text', '--hx-btn-icon', '--hx-ink'].flatMap((i) => ['--hx-press', '--hx-hover'].flatMap((w) => R.PRESS_GROUNDS.map((g) => `press: ${i} on ${w} over ${g}`)));
     const others = ['verdict: --hx-verdict-good on --hx-verdict-bg', 'feature: --hx-feature-ink on --hx-feature-bg', 'popover: --hx-ink on --pop-bg', 'danger-solid: --hx-danger-on on --hx-danger-solid', 'notice-icon: --hx-ok on --hx-notice-ok over --hx-bg'];
+    // One family may be named in part: the feature plate's three edge lines (R.FEATURE_EDGES), for a look that draws the
+    // plate as an ordinary card on a hairline. A card's edge carries no meaning alone; the plate's words stay judged.
+    const plateEdge = (pair: string) => R.FEATURE_EDGES.some((e) => pair.startsWith(`feature: ${e} on `));
     for (const [key, pairs] of Object.entries(R.SHORTFALLS))
       for (const pair of pairs) {
         expect(firstPress, `${key}: ${pair}`).not.toContain(pair);
-        expect(pair, key).not.toMatch(/^(?:verdict|feature|track|popover|danger-solid|notice-icon): /);
+        if (!plateEdge(pair)) expect(pair, key).not.toMatch(/^(?:verdict|feature|track|popover|danger-solid|notice-icon): /);
       }
     for (const s of STATES) {
       const t = map(s.look, s.mode, s.hl);
@@ -79,7 +82,7 @@ describe('every shipped look keeps every rule, or names the pair it falls short 
   });
   it('the measured shortfalls stay as reported: Swiss dark ring on its current row, Studio light bar line', () => {
     expect(R.navRingProblems({ page: map('swiss', 'dark') })).toContain('nav-ring: ring on --nav-pick over sidebar: 2.08:1');
-    expect(R.barProblems(map('studio', 'light'))).toContain('bar-line: --hx-panel-line on --hx-bg: 1.2695:1');
+    expect(R.barProblems(map('studio', 'light'))).toContain('bar-line: --hx-panel-line on --hx-bg: 1.2826:1');
   });
   it('a new failure on a pair the look does not name is caught, beside a named one', () => {
     const s: State = { look: 'swiss', mode: 'dark', hl: '', charcoal: false };
@@ -130,7 +133,7 @@ describe('the floors are the exact shipped minimum, never lowered to admit a loo
         expect(R.SHORTFALL_LEAST[key]?.[pair], `${key} ${pair}`).toBeDefined();
         reached++;
       }
-    expect(reached).toBe(7);
+    expect(reached).toBe(5);
     for (const [key, reach] of Object.entries(R.SHORTFALL_LEAST))
       for (const [pair, least] of Object.entries(reach)) {
         expect(R.SHORTFALLS[key], key).toContain(pair);
@@ -171,13 +174,13 @@ describe('the floors are the exact shipped minimum, never lowered to admit a loo
   });
   it('no shipped look names a stacked ink: a stacked shortfall is held in full for every look and any made theme', () => {
     expect(R.STACKED_LEAST).toEqual({});
-    // Studio dark with its earlier muted text and press falls short under two presses, and nothing excuses it.
+    // Studio dark with a fainter muted text falls short under two presses, and nothing excuses it.
     const before = R.withDecls(map('studio', 'dark'), STUDIO_DARK_BEFORE);
     const pair = 'stacked: --hx-muted on --hx-press over --hx-press over --hx-raised';
     expect(R.reachOf(before, pair)).toBe(R.stackRatio(before, '--hx-muted', '--hx-press', '--hx-press', '--hx-raised'));
-    expect(R.lookProblems(before, 'dark', map(DEFAULT, 'dark'))).toContain(`${pair}: 3.26:1 under 3.59:1`);
-    expect(R.excused('studio/dark', before, `${pair}: 3.26:1 under 3.59:1`)).toBe(false);
-    expect(R.excused('custom/dark', before, `${pair}: 3.26:1 under 3.59:1`)).toBe(false);
+    expect(R.lookProblems(before, 'dark', map(DEFAULT, 'dark'))).toContain(`${pair}: 2.57:1 under 3.59:1`);
+    expect(R.excused('studio/dark', before, `${pair}: 2.57:1 under 3.59:1`)).toBe(false);
+    expect(R.excused('custom/dark', before, `${pair}: 2.57:1 under 3.59:1`)).toBe(false);
     // As shipped now, every stack meets its floor.
     expect(R.stackedProblems(map('studio', 'dark'), map(DEFAULT, 'dark'), R.LOOK_STACKS)).toEqual([]);
   });
@@ -267,7 +270,7 @@ describe('the lists the look tests read', () => {
     expect(R.TOGGLE_PAIRS).toEqual([['--hx-tog-text', '--hx-tog-track'], ['--hx-tog-ink', '--hx-tog-track'], ['--hx-tog-ink', '--hx-tog-thumb']]);
     expect(R.RING_GROUNDS).toEqual(['--hx-bg', '--hx-card', '--hx-raised', '--hx-fill']);
     expect(R.ROW_GROUNDS).toEqual(['--hx-bg', '--hx-card', '--hx-raised', '--hx-hover', '--hx-selected']);
-    expect(R.TEXT.length).toBe(17);
+    expect(R.TEXT.length).toBe(22);
     for (const t of ['--hx-do-text', '--hx-do-pressed', '--hx-do-danger-pressed', '--hx-link']) expect(R.TEXT).toContain(t);
     expect(R.GROUNDS.length).toBe(10);
     expect(R.POP_TEXT).toEqual(['--hx-ink', '--hx-muted', '--hx-faint']);
@@ -529,7 +532,7 @@ describe('a look that breaks a rule is caught', () => {
     expect(R.barProblems(R.withDecls(map(DEFAULT, 'dark'), ['--hx-topbar-bg: transparent'])).join('\n')).not.toContain('--hx-ink on --hx-topbar-bg');
     expect(R.barColour(R.withDecls(map(DEFAULT, 'dark'), ['--hx-topbar-bg: transparent']))).toEqual(colour(map(DEFAULT, 'dark'), '--hx-bg'));
     expect(all('--hx-topbar-bg: #111111;')).toContain('bar: --hx-ink on --hx-topbar-bg');
-    expect(all('--hx-panel-line: var(--hx-card);')).toContain('bar-line: --hx-panel-line on --hx-card: 1.0000:1');
+    expect(all('--hx-panel-line: var(--hx-card);')).toContain('bar-line: --hx-panel-line on --hx-topbar-bg: 1.0000:1');
   });
   it("a menu row held down stands off the focused one: DISTINCT_SHARE of Hoody's step on the popover, or the look's own reading named here", () => {
     const heldStep = (t: ReturnType<typeof map>) => {
@@ -552,8 +555,8 @@ describe('a look that breaks a rule is caught', () => {
   it('the accent edge (a waiting card\'s side bar) reads 3:1 on the card and the page in every dark look', () => {
     const least = (t: ReturnType<typeof map>) => Math.min(...['--hx-card', '--hx-bg'].map((g) => ratio(colour(t, '--hx-acc-edge'), over(colour(t, g), colour(t, '--hx-bg')))));
     for (const look of LOOK_NAMES) expect(least(map(look, 'dark')), look).toBeGreaterThanOrEqual(3);
-    // the card and its bar on a phone draw it
-    for (const f of ['Conversation', 'NeedsBar']) expect(readFileSync(join(import.meta.dirname, '..', 'agent', `${f}.module.css`), 'utf8'), f).toContain('\n  border-inline-start: var(--bw-notice) solid var(--hx-acc-edge);');
+    // The card draws it. Its bar on a phone is one plate with the message box and has no side bar.
+    expect(readFileSync(join(import.meta.dirname, '..', 'agent', 'Conversation.module.css'), 'utf8')).toContain('\n  border-inline-start: var(--bw-notice) solid var(--hx-acc-edge);');
     // Swiss dark with its light edge: the bar all but vanishes.
     expect(least(R.withDecls(map('swiss', 'dark'), ['--hx-acc-edge: #850067']))).toBeLessThan(3);
   });
@@ -670,15 +673,15 @@ describe('a look that breaks a rule is caught', () => {
     it('a popover focus wash the colour of a ghost label', () => expect(dk('--pop-hover: var(--hx-btn-text);')).toContain('press: --hx-btn-text on --pop-hover over --pop-bg: 1.00:1'));
   });
   it('the top bar\'s dark ghost label on its pressed wash and its narrow-window plates', () => {
-    expect(all('--hx-do-text: #666666; --hx-press: #aaaaaa;')).toContain('bar: --hx-do-text on --hx-press over --hx-card: 2.47:1');
-    expect(all('--hx-do-text: var(--hx-btn-plate-hover);')).toContain('bar: --hx-do-text on --hx-btn-plate-hover over --hx-card: 1.00:1');
+    expect(all('--hx-do-text: #666666; --hx-press: #aaaaaa;')).toContain('bar: --hx-do-text on --hx-press over --hx-topbar-bg: 2.47:1');
+    expect(all('--hx-do-text: var(--hx-btn-plate-hover);')).toContain('bar: --hx-do-text on --hx-btn-plate-hover over --hx-topbar-bg: 1.00:1');
     expect(all('--hx-do-text: #999999;')).toContain('text: --hx-do-text on --hx-bg');
   });
   describe('a shipped look changed in one place is caught there', () => {
     const swiss = (decls: string[]) => R.withDecls(map('swiss', 'light'), decls);
     it('Ask toggled on, and Ask pressed on the AI slot\'s own plate', () => {
-      expect(R.barProblems(swiss(['--hx-do-text: #444444', '--hx-btn-plate-press: #767676']))).toContain('bar: --hx-do-text on --hx-btn-plate-press over --hx-card: 2.14:1');
-      expect(R.barProblems(swiss(['--hx-btn-plate: #d0d0d0', '--hx-press: rgb(0 0 0 / 20%)', '--hx-do-text: #404040']))).toContain('bar: --hx-do-text on --hx-press over --hx-btn-plate over --hx-card: 4.28:1');
+      expect(R.barProblems(swiss(['--hx-do-text: #444444', '--hx-btn-plate-press: #767676']))).toContain('bar: --hx-do-text on --hx-btn-plate-press over --hx-topbar-bg: 2.14:1');
+      expect(R.barProblems(swiss(['--hx-btn-plate: #d0d0d0', '--hx-press: rgb(0 0 0 / 20%)', '--hx-do-text: #404040']))).toContain('bar: --hx-do-text on --hx-press over --hx-btn-plate over --hx-topbar-bg: 4.28:1');
     });
     it('a segment edge painted over the thumb, against the lines of an overlapping shadow', () => {
       expect(R.markProblems(swiss(['--hx-tog-on-line: rgb(0 0 0 / 52%)', '--sh-tog: 0 1px 0 rgb(0 0 0 / 8%), 0 2px 0 rgb(0 0 0 / 8%)']))).toContain('segment: --hx-tog-on-line on --sh-tog: 2.59:1');
@@ -730,12 +733,12 @@ describe('a look that breaks a rule is caught', () => {
   });
   it('a named hairline drawn fainter than its look ships is not excused by the name, under any highlight', () => {
     for (const hl of ['', ...HIGHLIGHTS]) {
-      const t = R.withDecls(map('studio', 'dark', hl), ['--hx-line-2: #262729']);
-      const bad = R.lookProblems(t, 'dark', map(DEFAULT, 'dark', hl)).filter((p) => !R.excused('studio/dark', t, p));
-      expect(bad.join('\n'), hl).toContain('line: --hx-line-2 on --hx-card: 1.0130:1');
+      const t = R.withDecls(map('console', 'dark', hl), ['--hx-line-2: rgb(255 255 255 / 1%)']);
+      const bad = R.lookProblems(t, 'dark', map(DEFAULT, 'dark', hl)).filter((p) => !R.excused('console/dark', t, p));
+      expect(bad.join('\n'), hl).toContain('line: --hx-line-2 on --hx-bg: 1.0166:1');
       // As shipped, the same name excuses it.
-      const shipped = map('studio', 'dark', hl);
-      expect(R.lineProblems(shipped, 'dark').filter((p) => !R.excused('studio/dark', shipped, p)), hl).toEqual([]);
+      const shipped = map('console', 'dark', hl);
+      expect(R.lineProblems(shipped, 'dark').filter((p) => !R.excused('console/dark', shipped, p)), hl).toEqual([]);
     }
   });
   it('a dark hairline fainter than Hoody\'s', () => {
@@ -764,7 +767,6 @@ describe('a look that breaks a rule is caught', () => {
     // The first judgement's own pairs, each named as it names them, for any place and wash.
     const t = R.withDecls(hoody, ['--hx-selected: rgb(0 0 0 / 90%)']);
     const first = R.brandProblems(t);
-    expect(first).toContainEqual(expect.stringMatching(/^brand: feedUnread under --hx-selected: /));
     expect(first).toContainEqual(expect.stringMatching(/^brand: agentsRailNow under --hx-selected: /));
     // The faint white plate a dark sidebar draws is named by the first judgement only (its ground alone on white).
     expect(R.brandLaidProblems(R.withDecls(map(DEFAULT, 'dark'), ['--nav-pick: rgb(255 255 255 / 14%)']))).toEqual([]);

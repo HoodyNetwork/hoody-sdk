@@ -10,7 +10,7 @@
  Vault                 │     + New script
                        │    [Summarise text with AI] [Check a website and notify me]
 On this computer       │    [A tiny note keeper]
- Programs              │
+ Programs & apps       │
  Schedules             │  ▸ Advanced
 ▌Scripts               │
  Logs                  │

@@ -10,7 +10,7 @@
  Vault                 │                                                                                              █
                        │  ── Your free server is on hold ─────────────────────────────────────────────────────────────█
 On this computer       │  You recently changed your email address. Check again once the change can                    █
- Programs              │  no longer be undone.                                                                        █
+ Programs & apps       │  no longer be undone.                                                                        █
  Schedules             │                                                                                              █
  Scripts               │  [Check again]                                                                               █
  Logs                  │                                                                                              █

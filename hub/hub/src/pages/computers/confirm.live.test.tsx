@@ -1,10 +1,11 @@
 // Confirms bound to their target: a bulk Stop and a one-computer Stop act on the live rows, and close when the row they
 // were opened on can no longer take the change; a bulk button no selected row allows is off and says why; a sent bulk
-// change clears the selection. Also: the table sorts by State, Server, Size and Access, not only by Name.
+// change clears the selection. Also: the list sorts by State and Size, not only by Name.
 import { describe, expect, it, vi } from 'vitest';
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 // eslint-disable-next-line no-restricted-imports -- a test harness for the page's queries, not page code
 import type { QueryClient } from '@tanstack/react-query';
+import { pickComputers, pressIn } from './cards.testing';
 import page from './page';
 import strings from './strings.en.json';
 import type { Computer } from './types';
@@ -22,11 +23,6 @@ vi.mock('./parts/ops', async (orig) => {
   };
 });
 
-async function listRow(name: string): Promise<HTMLElement> {
-  const cells = await screen.findAllByText(name, {}, { timeout: 20000 });
-  return cells.map((e) => e.closest('[data-row-id]')).find((r) => r && r.tagName !== 'ARTICLE' && !r.querySelector('article')) as HTMLElement;
-}
-
 async function openList(): Promise<QueryClient> {
   const r = await renderPage(page, { path: '/computers' });
   await screen.findAllByText('ember', {}, { timeout: 20000 });
@@ -34,7 +30,7 @@ async function openList(): Promise<QueryClient> {
   return r.queryClient;
 }
 
-const select = async (name: string) => userEvent.click(within(await listRow(name)).getByRole('checkbox'));
+const select = (name: string) => pickComputers(name);
 
 /** Sets a computer's status in every cached list that holds it, as a list re-read would. */
 function setStatus(qc: QueryClient, name: string, status: string) {
@@ -62,7 +58,7 @@ describe('bulk Stop', () => {
     await select('borealis');
     await userEvent.click(await screen.findByRole('button', { name: strings['bulk.stop'] }));
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: strings['menu.stop'] }));
-    await waitFor(() => expect(within(screen.getByRole('table')).getAllByRole('checkbox').filter((b) => (b as HTMLInputElement).checked)).toEqual([]));
+    await waitFor(() => expect(screen.queryAllByRole('checkbox').filter((b) => (b as HTMLInputElement).checked)).toEqual([]));
   }, 60000);
 
   it('only a stopped computer selected: Stop is off, says why, and asks nothing', async () => {
@@ -80,8 +76,7 @@ describe('one computer\'s Stop', () => {
   it('closes when that computer stops by itself', async () => {
     runs.length = 0;
     const qc = await openList();
-    await userEvent.click(within(await listRow('borealis')).getByRole('button', { name: /Row actions/ }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: strings['menu.stop'] }));
+    await pressIn('borealis', strings['menu.stop']);
     expect(await screen.findByRole('alertdialog')).toBeInTheDocument();
     setStatus(qc, 'borealis', 'stopped');
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
@@ -90,9 +85,10 @@ describe('one computer\'s Stop', () => {
 });
 
 describe('the list', () => {
-  it('sorts by State, Server, Size and Access', async () => {
+  // By server is an order of its own (the groups), so the server is no column there.
+  it('sorts by State and Size', async () => {
     await openList();
-    for (const key of ['col.state', 'col.server', 'col.size', 'col.access'] as const) {
+    for (const key of ['col.state', 'col.size'] as const) {
       const head = screen.getByRole('columnheader', { name: new RegExp(strings[key]) });
       expect(head).toHaveAttribute('aria-sort', 'none');
     }

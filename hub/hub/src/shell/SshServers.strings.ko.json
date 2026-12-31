@@ -1,0 +1,16 @@
+{
+  "title": "SSH로 연결하는 다른 서버",
+  "new": "SSH 서버 연결",
+  "new.tip": "내 컴퓨터 중 하나를 거쳐 연결하는 Hoody 외부의 기기",
+  "via": "{{name}} 경유",
+  "tip": "{{to}}, {{name}} 경유",
+  "open": "열기",
+  "change": "변경",
+  "forget": "메뉴에서 삭제",
+  "forgotten": "이제 메뉴에 {{name}} 항목이 없어요",
+  "undo": "실행 취소",
+  "failed": "{{name}} 항목이 변경되지 않았어요",
+  "failed.body": "서버가 저장되는 금고가 응답하지 않았거나 요청을 거부했어요.",
+  "unread": "서버를 불러오지 못했어요",
+  "unread.again": "눌러서 다시 시도"
+}

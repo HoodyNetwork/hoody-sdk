@@ -16,6 +16,7 @@
 
 .where {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-2);
   min-width: 0;
@@ -29,8 +30,10 @@
 }
 
 .open {
-  flex: none;
-  max-width: 60%;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  max-inline-size: 100%;
   margin-inline-start: auto;
 }
 
@@ -99,4 +102,25 @@
     justify-content: flex-start;
     padding-block-start: var(--sp-1);
   }
+}
+
+/* stylelint-disable selector-attribute-quotes -- Pure kit selectors use unquoted identifiers. */
+:root[data-hx-look=studio] .whereLabel {
+  color: var(--hx-ink);
+  font: var(--t-list-group);
+}
+
+:root[data-hx-look=studio] .items {
+  border-block-start: var(--bw) solid var(--hx-line);
+}
+
+:root[data-hx-look=studio] .item {
+  column-gap: var(--list-part-gap);
+  min-block-size: var(--list-row-h);
+  border-block-end: var(--bw) solid var(--hx-line);
+  align-items: center;
+}
+
+:root[data-hx-look=studio] .item:has(.note) {
+  min-block-size: var(--row-h-2line);
 }

@@ -99,3 +99,43 @@
   font: var(--t-small);
   overflow-wrap: anywhere;
 }
+
+/* stylelint-disable selector-attribute-quotes -- Pure kit selectors use unquoted identifiers. */
+/* A StateRow may be the content of an already ruled table cell. */
+:root[data-hx-look=studio] :is(.row, .withAction) {
+  gap: var(--list-part-gap);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+:root[data-hx-look=studio] .row {
+  min-block-size: var(--list-row-h);
+  white-space: normal;
+}
+
+:root[data-hx-look=studio] :is(.row, .withAction):has(+ :is(.row, .withAction)),
+:root[data-hx-look=studio] :is(.row, .withAction) + :is(.row, .withAction) {
+  border-block-end: var(--bw) solid var(--hx-line);
+}
+
+:root[data-hx-look=studio] :is(.row, .withAction):first-child:has(+ :is(.row, .withAction)) {
+  border-block-start: var(--bw) solid var(--hx-line);
+}
+
+:root[data-hx-look=studio] .row:has(.words > :nth-child(2)) {
+  min-block-size: var(--row-h-2line);
+}
+
+/* Three lines fill that height: the first one would touch the row's edge. */
+:root[data-hx-look=studio] .row:has(.words > :nth-child(3)) {
+  box-sizing: border-box;
+  padding-block: var(--sp-2);
+}
+
+:root[data-hx-look=studio] .name {
+  font: var(--t-list-name);
+}
+
+:root[data-hx-look=studio] .name [data-text-button] {
+  font: inherit;
+}

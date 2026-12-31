@@ -1,16 +1,16 @@
  ▐━┓ HOODY HUB                                      ◆ Personal ▾  Computers not loaded ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Programs                                                                [Use with your agent]
- Computers             │  On atlas
- Files                 │   Running programs   Apps   Ports & aliases
- Bots                  │  ━━━━━━━━━━━━━━━━━━───────────────────────────────────────────────────────────────────────────
- Email                 │
- Domains               │  !  Couldn't read the programs on atlas.                                    Try again  Details
- Board                 │     The server had a problem. Try again in a moment.
- Demo                  │
+ Home                  │  Programs & apps                                                         [Use with your agent]
+ Computers             │  Apps open when you need them. Programs stay on in the background.
+ Files                 │  On atlas
+ Bots                  │   Background programs   Apps   Ports & aliases
+ Email                 │  ━━━━━━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────────────────────
+ Domains               │
+ Board                 │  !  Couldn't read the programs on atlas.                                    Try again  Details
+ Demo                  │     The server had a problem. Try again in a moment.
  Vault                 │
                        │
 On this computer       │
-▌Programs              │
+▌Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

@@ -3,7 +3,7 @@
 // Save then adds the new hook and, only once that is done, removes the old one, as two guarded writes with a nonce each. Each step is
 // reported on its own. A lost answer is held as "outcome unknown" (hooksData.ts): the person looks at the list and stops tracking it;
 // no read releases it and nothing is sent again. A test runs the draft command now, after a confirm that names it.
-import { Band, Button, ConfirmEffect, Dialog, OutcomeBanner, RestartLine, Select, Stack, TextField, useStrings } from '@kit';
+import { Band, Button, ConfirmEffect, Dialog, Disclosure, FormSection, OutcomeBanner, RestartLine, Row, Select, Stack, TextField, WindowColumn, WindowColumns, useStrings } from '@kit';
 import { useMemo, useState } from 'react';
 import type { HookChange, StepReport, TestResult } from './hooksData';
 import { runPlan, runStep, runTest } from './hooksData';
@@ -12,11 +12,17 @@ import { findHidden, markHidden } from './hidden';
 import { draftOf, exactSame, identityOf, planOf, removeOf, strippedOf, timeoutOf, type DraftProblem, type HookDraft, type PlanKind, type Plan, type PlanStep } from './hookEdit';
 import type { RuleScope } from './logic';
 import type { Hold, SettingsAt } from './Session';
+import { NamesPicker } from './NamesPicker';
+import { alsoTaken, matcherOf, namesOf, NO_TOOL, useToolList } from './toolList';
 import strings from './HookEdit.strings.en.json';
 import hookStrings from './Hooks.strings.en.json';
+import ruleStrings from './Rules.strings.en.json';
 
 type T = ReturnType<typeof useStrings<typeof strings>>;
 type HT = ReturnType<typeof useStrings<typeof hookStrings>>;
+/** A command and two tool names as examples: the same in every language. */
+const COMMAND_EXAMPLE = 'npm run lint';
+const TOOLS_EXAMPLE = 'Bash|Edit';
 const word = (t: T, k: string): string => t(k as never);
 type OkPlan = Extract<Plan, { ok: true }>;
 
@@ -79,11 +85,13 @@ const shown = (s: string): string => s.replace(/[\u0000-\u0008\u000b-\u001f\u007
 export function HookEdit({ at, hold, block, change, computer, hook, onClose, reload, fresh }: HookEditProps) {
   const t = useStrings(strings);
   const ht = useStrings(hookStrings);
+  const rt = useStrings(ruleStrings);
   const cwd = at.cwd;
   const [draft, setDraft] = useState<HookDraft>(() => draftOf(hook));
   /** The fields whose hidden characters the draft dropped: each says so under it while the dialog is open. */
   const stripped = useMemo(() => strippedOf(hook), [hook]);
   const [touched, setTouched] = useState(false);
+  const [more, setMore] = useState(() => draft.matcher !== '' || draft.timeout !== '');
   const kills = useMemo(() => killScopes(block, cwd), [block, cwd]);
   const [scopeNew, setScopeNew] = useState<RuleScope | null>(kills[0] ?? null);
   const plan = useMemo(() => planOf(block, hook, draft, cwd, hook ? null : scopeNew), [block, hook, draft, cwd, scopeNew]);
@@ -95,17 +103,36 @@ export function HookEdit({ at, hold, block, change, computer, hook, onClose, rel
   const [testing, setTesting] = useState(false);
   const [tested, setTested] = useState<TestResult | null>(null);
   const waiting = change.state !== 'free';
-  const set = (p: Partial<HookDraft>) => { setDraft((d) => ({ ...d, ...p })); setTouched(true); setTested(null); };
+  // A hook about tools names them as a rule does, from this computer's list; a pattern that is more than names stays one text.
+  const aboutTool = !NO_TOOL.has(draft.event);
+  // Once it is one text it stays one while the window is open: the field never changes under the person's hands.
+  const [asText, setAsText] = useState(() => namesOf(draft.matcher) === null);
+  const tools = aboutTool && !asText ? namesOf(draft.matcher) : null;
+  const toolList = useToolList(more && tools !== null);
+  // A typed tool name that cannot be sent is still in its field: nothing is saved without it.
+  const [toolRefused, setToolRefused] = useState(false);
+  const [toolWaiting, setToolWaiting] = useState(false);
+  const nameOff = tools !== null && more && toolRefused;
+  const folded = [tools ? tools.join(', ') : markHidden(draft.matcher), draft.timeout.trim() !== '' ? t('field.seconds', { n: draft.timeout.trim() }) : ''].filter(Boolean).join(' · ');
+  const [been, setBeen] = useState<Partial<Record<keyof HookDraft, true>>>({});
+  const set = (p: Partial<HookDraft>) => {
+    setDraft((d) => ({ ...d, ...p }));
+    setBeen((b) => ({ ...b, ...Object.fromEntries(Object.keys(p).map((k) => [k, true])) }));
+    setTouched(true);
+    setTested(null);
+  };
   const problems = plan.ok ? [] : plan.why === 'invalid' ? plan.problems : [];
   // Problems show once the person edits: a saved hidden or direction-turning character never reaches the field (draftOf strips it), and a
   // typed or pasted direction-turning one is refused here once the field is touched (name_bidi / desc_bidi).
-  const shownProblems = touched ? problems : [];
+  // A new hook starts empty: that a field is still missing is said there only once the person was in it.
+  const unmet = (p: DraftProblem): boolean => (p === 'command' && !been.command) || (p === 'name_missing' && !been.name) || (p === 'desc_missing' && !been.description);
+  const shownProblems = !touched ? [] : hook ? problems : problems.filter((p) => !unmet(p));
   /** A name or description as it would show with each hidden character marked: the field itself shows them as nothing. */
   const shownAs = (s: string): string | undefined => (findHidden(s) ? t('field.shownAs', { text: markHidden(s) }) : undefined);
   const kind: PlanKind = plan.ok ? plan.kind : !hook ? 'create' : exactSame(hook, identityOf(draft)) ? 'update' : 'replace';
 
   const save = async () => {
-    if (!plan.ok || busy) return;
+    if (!plan.ok || busy || nameOff) return;
     setBusy(true);
     try {
       const reports = await runPlan(change, { at, hold, scope: plan.scope }, plan.steps);
@@ -158,20 +185,20 @@ export function HookEdit({ at, hold, block, change, computer, hook, onClose, rel
   // What a close would lose: a field that no longer reads as the hook it opened on (the event is a pick, not typed text). Once
   // a step went through, or may have, the dialog shows its steps and holds no form.
   const first = useMemo(() => draftOf(hook), [hook]);
-  const dirty = (ran === null || refused) && (['matcher', 'command', 'timeout', 'name', 'description'] as const).some((k) => draft[k] !== first[k]);
+  const dirty = (ran === null || refused) && ((['matcher', 'command', 'timeout', 'name', 'description'] as const).some((k) => draft[k] !== first[k]) || (tools !== null && more && toolWaiting));
   const canTest = draft.command.trim() !== '' && (HOOK_EVENTS as readonly string[]).includes(draft.event) && !busy && !testing && !waiting;
 
   return (
     <>
-      <Dialog
+      <Dialog sign="bolt"
         isOpen
-        overlayId="ai-hook-edit"
+        guardParams={['win']} overlayId="ai-hook-edit"
         onOpenChange={(o) => { if (!o) onClose(); }}
         title={title}
         size="lg"
         primaryLabel={refused ? t('backToForm') : ran ? t('close') : word(t, `save.${kind}`)}
-        primaryDisabled={ran ? false : !plan.ok || busy || waiting}
-        primaryDisabledReason={!ran && !busy && !waiting && !plan.ok && plan.why === 'invalid' ? t('save.need') : undefined}
+        primaryDisabled={ran ? false : !plan.ok || busy || waiting || nameOff}
+        primaryDisabledReason={!ran && !busy && !waiting && !plan.ok && plan.why === 'invalid' ? t(hook || shownProblems.length > 0 ? 'save.need' : 'save.first') : undefined}
         hideCancel={ran !== null && !refused}
         dirty={dirty}
         busy={busy}
@@ -204,63 +231,109 @@ export function HookEdit({ at, hold, block, change, computer, hook, onClose, rel
             {kept && <Band tone="warn" size="table" /* noDetails: a check made on this page before anything is sent */>{word(t, kept)}</Band>}
           </Stack>
         ) : (
-          <Stack gap={3}>
-            {/* What a hook can do, in plain sight while it is written. */}
-            <Band tone="warn" size="table" /* noDetails: what every hook can do, said before it is written */>{t('danger', { computer })}</Band>
-            <Select label={t('field.event')} options={eventOptions} value={draft.event} onChange={(v) => set({ event: v })} />
-            {problemFor(shownProblems, 'event') && <Band tone="warn" size="table" /* noDetails: a check made on this page before anything is sent */>{word(t, `problem.event`)}</Band>}
-            <TextField
-              label={t('field.matcher')}
-              description={t('field.matcher.hint')}
-              value={draft.matcher}
-              onChange={(v) => set({ matcher: v })}
-              mono
-            />
-            <TextField
-              label={t('field.command')}
-              value={draft.command}
-              onChange={(v) => set({ command: v })}
-              mono
-              isRequired
-              errorMessage={problemFor(shownProblems, 'command') ? t('problem.command') : undefined}
-            />
-            <TextField
-              label={t('field.timeout')}
-              description={t('field.timeout.hint')}
-              value={draft.timeout}
-              onChange={(v) => set({ timeout: v })}
-              mono
-              errorMessage={problemFor(shownProblems, 'timeout') ? t('problem.timeout') : undefined}
-            />
-            <TextField
-              label={t('field.name')}
-              description={shownAs(draft.name) ?? (stripped.name ? t('field.name.stripped') : undefined)}
-              value={draft.name}
-              onChange={(v) => set({ name: v })}
-              // A new hook (an add, or a replace: a new identity) needs its name and description (the agent answers 400 without); a label edit does not.
-              {...(kind !== 'update' ? { isRequired: true } : {})}
-              errorMessage={(() => { const p = problemFor(shownProblems, 'name_missing', 'name_line', 'name_bidi', 'name_long'); return p ? word(t, `problem.${p}`) : undefined; })()}
-            />
-            <TextField
-              label={t('field.description')}
-              description={shownAs(draft.description) ?? (stripped.description ? t('field.description.stripped') : undefined)}
-              value={draft.description}
-              onChange={(v) => set({ description: v })}
-              multiline
-              rows={2}
-              {...(kind !== 'update' ? { isRequired: true } : {})}
-              errorMessage={(() => { const p = problemFor(shownProblems, 'desc_missing', 'desc_bidi', 'desc_long'); return p ? word(t, `problem.${p}`) : undefined; })()}
-            />
-            {!hook && kills.length > 1 && (
-              <Select label={t('field.savedIn')} options={scopeOptions} value={scopeNew ?? kills[0]!} onChange={(v) => setScopeNew(v)} />
+          <WindowColumns>
+          <WindowColumn>
+            <FormSection label={t('field.event')}>
+              {/* What a hook can do, in plain sight while it is written. */}
+              <Band tone="warn" size="table" /* noDetails: what every hook can do, said before it is written */>{t('danger', { computer })}</Band>
+              <Select label={t('field.event')} options={eventOptions} value={draft.event} onChange={(v) => set({ event: v })} />
+              {problemFor(shownProblems, 'event') && <Band tone="warn" size="table" /* noDetails: a check made on this page before anything is sent */>{word(t, `problem.event`)}</Band>}
+            </FormSection>
+            <FormSection label={t('field.command')}>
+              <TextField
+                label={t('field.command')}
+                placeholder={COMMAND_EXAMPLE}
+                value={draft.command}
+                onChange={(v) => set({ command: v })}
+                mono
+                // The whole command is in sight: a long one wraps, and one of several lines keeps them.
+                multiline
+                rows={2}
+                isRequired
+                errorMessage={problemFor(shownProblems, 'command') ? t('problem.command') : undefined}
+              />
+              {/* A test runs the command above, so it and what it printed stand right under it. */}
+              <Row><Button variant="secondary" isDisabled={!canTest} onPress={() => { setAskTest(true); }}>{t('test')}</Button></Row>
+              {tested && <TestOut t={t} r={tested} />}
+            </FormSection>
+          </WindowColumn>
+          <WindowColumn>
+            <FormSection label={t('field.description')}>
+              <TextField
+                label={t('field.name')}
+                description={shownAs(draft.name) ?? (stripped.name ? t('field.name.stripped') : undefined)}
+                value={draft.name}
+                onChange={(v) => set({ name: v })}
+                // A new hook (an add, or a replace: a new identity) needs its name and description (the agent answers 400 without); a label edit does not.
+                {...(kind !== 'update' ? { isRequired: true } : {})}
+                errorMessage={(() => { const p = problemFor(shownProblems, 'name_missing', 'name_line', 'name_bidi', 'name_long'); return p ? word(t, `problem.${p}`) : undefined; })()}
+              />
+              <TextField
+                label={t('field.description')}
+                description={shownAs(draft.description) ?? (stripped.description ? t('field.description.stripped') : undefined)}
+                value={draft.description}
+                onChange={(v) => set({ description: v })}
+                multiline
+                rows={2}
+                {...(kind !== 'update' ? { isRequired: true } : {})}
+                errorMessage={(() => { const p = problemFor(shownProblems, 'desc_missing', 'desc_bidi', 'desc_long'); return p ? word(t, `problem.${p}`) : undefined; })()}
+              />
+              {/* Most hooks need neither: folded, open for a saved hook that has one of the two. */}
+              <Disclosure title={t(aboutTool ? 'field.more' : 'field.moreOther')} {...(folded ? { aside: folded } : {})} isExpanded={more || !!problemFor(shownProblems, 'timeout')} onExpandedChange={setMore}>
+                <Stack>
+                  {tools !== null ? (
+                    <FormSection title={t('field.tools')} description={t('field.tools.hint')}>
+                      <NamesPicker
+                        label={rt('dlg.toolsPick')}
+                        names={tools}
+                        onChange={(v) => {
+                          const matcher = matcherOf(v);
+                          if (namesOf(matcher) === null) setAsText(true);
+                          set({ matcher });
+                        }}
+                        {...toolList}
+                        notFound={rt('dlg.notFound', { computer })}
+                        alsoTaken={alsoTaken}
+                        valid={(n) => /^[\x21-\x7e]+$/.test(n)}
+                        invalidText={t('refuse.ascii')}
+                        onRefusedChange={setToolRefused}
+                        onWaitingChange={setToolWaiting}
+                      />
+                    </FormSection>
+                  ) : (
+                    <TextField
+                      label={t(aboutTool ? 'field.matcher' : 'field.match')}
+                      description={t(aboutTool ? 'field.matcher.hint' : 'field.match.hint')}
+                      placeholder={aboutTool ? TOOLS_EXAMPLE : undefined}
+                      value={draft.matcher}
+                      onChange={(v) => set({ matcher: v })}
+                      mono
+                    />
+                  )}
+                  <TextField
+                    label={t('field.timeout')}
+                    description={t('field.timeout.hint')}
+                    value={draft.timeout}
+                    onChange={(v) => set({ timeout: v })}
+                    mono
+                    errorMessage={problemFor(shownProblems, 'timeout') ? t('problem.timeout') : undefined}
+                  />
+                </Stack>
+              </Disclosure>
+            </FormSection>
+            {((!hook && kills.length > 1) || (!plan.ok && plan.why !== 'invalid')) && (
+              <FormSection label={t('field.savedIn')}>
+                {!hook && kills.length > 1 && (
+                  <Select label={t('field.savedIn')} options={scopeOptions} value={scopeNew ?? kills[0]!} onChange={(v) => setScopeNew(v)} />
+                )}
+                {!plan.ok && plan.why !== 'invalid' && <Band tone="warn" size="table" /* noDetails: a check made on this page before anything is sent */>{word(t, `refuse.${plan.why}`)}</Band>}
+              </FormSection>
             )}
-            {!plan.ok && plan.why !== 'invalid' && <Band tone="warn" size="table" /* noDetails: a check made on this page before anything is sent */>{word(t, `refuse.${plan.why}`)}</Band>}
-            <Button variant="secondary" isDisabled={!canTest} onPress={() => { setAskTest(true); }}>{t('test')}</Button>
-            {tested && <TestOut t={t} r={tested} />}
-          </Stack>
+          </WindowColumn>
+          </WindowColumns>
         )}
       </Dialog>
-      <ConfirmEffect
+      <ConfirmEffect sign="bolt"
         isOpen={askTest}
         onOpenChange={setAskTest}
         title={t('test.title')}

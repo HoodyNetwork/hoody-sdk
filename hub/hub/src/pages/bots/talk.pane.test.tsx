@@ -36,7 +36,7 @@ describe('bots: talking to the Bot on the Activity tab', () => {
     expect(sendBtn).toHaveAttribute('aria-disabled', 'true');
     await userEvent.type(box, 'deploy staging');
     await userEvent.click(screen.getByRole('button', { name: S['say.send'] }));
-    await waitFor(() => expect(document.querySelector('[data-activity-line] [role="status"]')?.textContent).toMatch(/^Working/));
+    await waitFor(() => expect(document.querySelector('[data-activity-line] [role="status"]')?.textContent).toMatch(/^(Working|Writing the reply)/));
     expect(box).toHaveValue('');
   });
 
@@ -54,10 +54,8 @@ describe('bots: talking to the Bot on the Activity tab', () => {
     await waitFor(() => expect(waits()).toBe(false));
   });
 
-  it('Stop opened on a running turn can be confirmed', async () => {
-    await renderPage(page, { state: 'working', path: at() });
-    // On the Activity tab Stop is the activity line's, at its end.
-    await userEvent.click(await screen.findByRole('button', { name: 'Stop Chief' }));
+  it('Stop opened by the list on a running turn can be confirmed', async () => {
+    await renderPage(page, { state: 'working', path: at('&do=stop') });
     const dlg = await screen.findByRole('alertdialog');
     expect(within(dlg).getByRole('button', { name: S['bot.stopGo'] })).toBeEnabled();
     expect(dlg).not.toHaveTextContent(S['bot.stopLater']);

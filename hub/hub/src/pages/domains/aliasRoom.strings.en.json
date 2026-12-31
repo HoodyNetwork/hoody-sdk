@@ -1,0 +1,6 @@
+{
+  "room.serverOf": "{{used}} of {{max}} used on {{server}}",
+  "room.serverMax": "Up to {{max}} on {{server}}",
+  "room.serverFull": "Computer address. None left on {{server}}: remove one, or choose a larger plan.",
+  "room.on": "Computer address. It always opens a program on {{name}}."
+}

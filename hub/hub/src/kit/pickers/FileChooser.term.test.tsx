@@ -8,7 +8,7 @@ import { FocusRoot, PaneSize } from '../../term/prim';
 import { OverlayHost } from '../../term/prim/Overlay';
 import { act, getAllByRole, queryAllByRole, semanticsOf, type SemRoot } from '../../term/prim/semantics';
 import { FileChooser, type FileChooserProps } from './FileChooser';
-import type { ChooserEntry, ChooserPlace, ChooserReads, ChooserResult } from './fileChooser';
+import { readChooserMemory, updateChooserMemory, type ChooserEntry, type ChooserPlace, type ChooserReads, type ChooserResult } from './fileChooser';
 
 const F = (name: string, size: number): ChooserEntry => ({ name, dir: false, size });
 const D = (name: string): ChooserEntry => ({ name, dir: true });
@@ -102,7 +102,7 @@ test('a file the caller does not accept says why and is never chosen', async () 
 test('the title names the computer; ".." opens the folder above; Up says why it stops at the top folder', async () => {
   const f = await draw({ computerName: 'atlas', home: 'home/ada/' });
   expect(f).toContain('Choose a file on atlas');
-  expect(f).toContain('/ › home › ada');
+  expect(f).toContain('/ home / ada');
   await press('button', '.., the folder above');
   expect(names()).toEqual(['ada']);
   const f2 = await press('button', '.., the folder above');
@@ -119,4 +119,19 @@ test('the places name the computer\'s top folder and the home folder', async () 
   const f = await press('button', 'Places');
   expect(f).toContain('Computer (/)');
   expect(f).toContain('Home (/home/ada)');
+});
+
+test('files mode: a recent file that is gone is named; one that is there is chosen', async () => {
+  const recents = 'test-term-recent';
+  updateChooserMemory(recents, readChooserMemory(recents), (m) => ({ ...m, files: ['gone.txt', 'notes.md'].map((n) => ({ computer: null, path: `home/ada/${n}` })) }));
+  await draw({ mode: 'files', recents });
+  const recent = async (name: RegExp) => {
+    await press('button', 'Places');
+    act(getAllByRole(tree(), 'menuitem', { name })[0]!, 'press');
+    return settle();
+  };
+  expect(await recent(/^gone\.txt/)).toContain('gone.txt is no longer in this folder.');
+  expect(await recent(/^notes\.md/)).not.toContain('no longer in this folder');
+  await press('button', 'Choose');
+  expect(got[0]?.map((r) => r.path)).toEqual(['home/ada/notes.md']);
 });

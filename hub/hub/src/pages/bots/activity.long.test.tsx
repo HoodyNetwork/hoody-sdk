@@ -57,10 +57,12 @@ describe('a finished message longer than 4,000 characters', () => {
 
 describe('a long reply while it is written', () => {
   const live = (c: HTMLElement) => c.querySelector('[data-live-reply]')!;
-  it('goes on past 4,000 characters, hides a key there, and is whole the moment it ends', () => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  it('goes on past 4,000 characters, hides a key there, and is whole within half a second of its end', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
     const page = pageOf([row(1)]);
     const { container, rerender } = render(<ActivityLog {...logProps} page={page} tail={LONG} reading />);
+    // It began before the page was open or is long already: its words come at an even pace, never all at once.
+    act(() => { vi.advanceTimersByTime(3000); });
     expect(live(container).textContent).toContain(LAST);
     rerender(<ActivityLog {...logProps} page={page} tail={`${LONG} One more. Use ${KEY} now.`} reading />);
     act(() => { vi.advanceTimersByTime(1000); });
@@ -68,6 +70,7 @@ describe('a long reply while it is written', () => {
     expect(document.body.innerHTML).not.toContain(KEY);
     // The last piece and the end arrive with no step between them.
     rerender(<ActivityLog {...logProps} page={page} tail={`${LONG} One more. Use ${KEY} now. That is all.`} tailDone reading />);
+    act(() => { vi.advanceTimersByTime(500); });
     expect(live(container).textContent).toContain('That is all.');
   });
 
@@ -84,7 +87,7 @@ describe('a long reply while it is written', () => {
   });
 
   it('200 KB: a hundred pieces that arrive together are not a hundred scans of the whole text; a short reply follows every piece', () => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
     const page = pageOf([]);
     const big = 'word '.repeat(40_000);
     const { container, rerender } = render(<ActivityLog {...logProps} page={page} tail={big} reading />);
@@ -92,12 +95,13 @@ describe('a long reply while it is written', () => {
     h.scans = 0;
     for (let i = 1; i <= 100; i++) rerender(<ActivityLog {...logProps} page={page} tail={`${big}${'more '.repeat(i)}`} reading />);
     expect(h.scans).toBeLessThanOrEqual(1);
-    act(() => { vi.advanceTimersByTime(500); });
+    act(() => { vi.advanceTimersByTime(4000); });
     expect(live(container).textContent).toContain('more '.repeat(100).trim());
-    // Another reply, short again: every piece shows as it comes.
+    // Another reply, short again: every piece shows within half a second.
     rerender(<ActivityLog {...logProps} page={page} tail="Now" reading />);
     expect(live(container).textContent).toContain('Now');
     rerender(<ActivityLog {...logProps} page={page} tail="Now this" reading />);
+    act(() => { vi.advanceTimersByTime(500); });
     expect(live(container).textContent).toContain('Now this');
   }, 60_000);
 });

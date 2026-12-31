@@ -16,17 +16,18 @@ import { shareState } from '../shares/state';
 import shareStrings from '../shares/strings.en.json';
 import { mountPathOk, type ShareRow } from '../shares/wire';
 import { placed, useBackends, useDisk, useHeld, useMounts } from '../storage/data';
-import { ownLabel, syncOf, type Backend, type Held, type Mount } from '../storage/logic';
-import { backendName, provName } from '../storage/StorageTab';
+import { syncOf, type Backend, type Held, type Mount } from '../storage/logic';
 import storageStrings from '../storage/strings.en.json';
 import { useBatches, type Batch } from '../uploadRun';
 import { rootOf, type PlaceRoot } from './frame';
 import { addUp, heldOf, heldUploads, inOrder, NO_UPLOADS, sentHere, serviceIcon, strayOf, toldBy, unsent, uploadsAt, waitingOf, type Asked, type Place, type Uploads } from './places.pure';
+import { storageName } from './storageName';
 import strings from './strings.en.json';
 
 export interface KeyedRoot extends PlaceRoot { readonly key: string }
 export interface PlacesRead {
   readonly here: readonly Place[];
+  readonly given: readonly ShareRow[];
   /** Where each place of this computer starts, for the folder bar and for which place a folder is in. */
   readonly roots: readonly KeyedRoot[];
   /** The computer's storage: read, being read, not readable, or the computer is not running. */
@@ -50,7 +51,6 @@ const NO_SHARES: readonly ShareRow[] = [];
 const NO_HELD: readonly Held[] = [];
 const NO_PATHS: readonly string[] = [];
 /** Services whose name in the storage picker says more than a place's name should. */
-const SHORT = { s3: 'service.s3', webdav: 'service.webdav', smb: 'service.smb' } as const;
 
 /** The same array while its elements are the same. */
 function useSame<T>(list: readonly T[]): readonly T[] {
@@ -124,16 +124,8 @@ export function usePlaces(c: FilesComputer, computers: FilesComputers, reads: Re
       { key: 'home', kind: 'home', icon: 'home', name: t('home'), note: t('home.note', { name: c.name }), path: home, tint: 'home', ...none },
       { key: 'top', kind: 'top', icon: 'server', name: t('disk', { name: c.name }), note: t('top.note', { name: c.name }), path: '/', tint: 'top', ...none },
     ];
-    const service = (b: Backend): string => (b.type in SHORT ? t(SHORT[b.type as keyof typeof SHORT]) : provName(ts, b.type));
     const storage = (b: Backend | undefined, m: Mount | undefined, first: boolean): Place => {
-      const named = b && m && ownLabel(m.label, backendName(ts, b.type, b.user)) ? m.label : '';
-      const base = b ? b.user || service(b) : '';
-      // What tells it apart, in words: which connection of the same account, and which folder of the same connection.
-      const twins = b ? bs.filter((x) => x.type === b.type && x.user === b.user) : [];
-      const same = b && m ? ms.filter((x) => x.backend === b.id) : [];
-      const conn = b && twins.length > 1 ? ts('row.nameId', { name: base, id: b.id.slice(-6) }) : named ? base : b?.user ?? '';
-      const label = m && same.length > 1 && !named ? (m.label && same.filter((x) => x.label === m.label).length === 1 ? m.label : ts('row.nameId', { name: base, id: m.id.slice(-6) })) : '';
-      const which = label && twins.length > 1 ? [conn, label].join(' · ') : label || conn;
+      const { name, which } = storageName(t, ts, b, m, bs, ms);
       // A row leads to a folder, which reads itself: a list that could not be read again is no reason to lead elsewhere.
       const no = m ? mountWhy(m.status, b?.type ?? null, true) ?? noWay(m.path) : null;
       const at = { backend: b, mount: m, first };
@@ -143,7 +135,7 @@ export function usePlaces(c: FilesComputer, computers: FilesComputers, reads: Re
       const why = no ? say(no) : m ? '' : whole ? ts('row.openHint') : mounts.isFetching ? ts('why.reading') : ts('why.unread');
       return {
         key: m ? `m:${m.id}` : `b:${b!.id}`, kind: 'storage', icon: b ? serviceIcon(b.type) : 'database',
-        name: named || (b ? service(b) : ts('pu.noStorage')), who: '', note: quiet, loud: no === 'broken' ? t('loud.broken') : '',
+        name, who: '', note: quiet, loud: no === 'broken' ? t('loud.broken') : '',
         path: m?.path ?? null, why, waiting: waitingOf(hs, at, ms), holds: heldOf(hs, at, ms).map((h) => h.id), up, tint: b?.id ?? m?.backend ?? '', backend: b, mount: m,
       };
     };
@@ -164,7 +156,7 @@ export function usePlaces(c: FilesComputer, computers: FilesComputers, reads: Re
       const no = works ? noWay(path) : null;
       const open = works && no === null;
       out.push({
-        key: `s:${row.id}`, kind: 'shared', icon: 'share', name: row.sourcePath.split('/').filter(Boolean).at(-1) ?? row.sourcePath, who: '', note: open ? t('from', { name: words.from }) : t('quiet.notNow'), loud: '',
+        key: `s:${row.id}`, kind: 'shared', icon: 'share', name: row.sourcePath.split('/').filter(Boolean).at(-1) ?? row.sourcePath, who: '', note: open ? t('from', { name: words.from }) : showsFiles(state) ? t('quiet.notNow') : th(`pill.${state.kind}`), loud: '',
         path, why: open ? '' : no ? say(no) : th(`line.${shareLine(state, row)}`, words), waiting: 0, holds: NO_PATHS, up: NO_UPLOADS, tint: row.id, share: row, from: words.from,
       });
     }
@@ -172,7 +164,7 @@ export function usePlaces(c: FilesComputer, computers: FilesComputers, reads: Re
     // eslint-disable-next-line react-hooks/exhaustive-deps -- noWay reads what `servedNow` spells out
   }, [bs, ms, hs, heldTold, foldersTold, rs, both, listed, home, whole, mounts.isFetching, servedNow, now, running, c, t, say, ts, th]);
 
-  const roots = useMemo((): KeyedRoot[] => read.flatMap((p) => (p.path === null ? [] : [{ key: p.key, computer: c.id, path: p.path, name: p.kind === 'top' ? c.name : p.name, readOnly: p.share?.mode === 'readonly' }])), [read, c.id, c.name]);
+  const roots = useMemo((): KeyedRoot[] => read.flatMap((p) => (p.path === null ? [] : [{ key: p.key, computer: c.id, path: p.path, name: p.kind === 'top' ? c.name : p.name, readOnly: p.share?.mode === 'readonly', ...(p.kind === 'storage' && p.backend ? { service: p.backend.type } : {}) }])), [read, c.id, c.name]);
   // What this tab sends stands in the place its folder is in; then each place's line says what a person should know first.
   const here = useMemo((): readonly Place[] => read.map((p) => {
     const up = addUp(p.up, sentHere(sending.filter((b) => rootOf(roots, c.id, b.folder)?.key === p.key)));
@@ -189,6 +181,7 @@ export function usePlaces(c: FilesComputer, computers: FilesComputers, reads: Re
   const asked = useMemo((): Asked => ({ id: c.id, name: c.name, state: storage, places: here, shared, stray: both ? { ...heldUploads(strayOf(hs, bs, ms)), told: heldTold } : NO_UPLOADS }), [c.id, c.name, storage, here, shared, both, heldTold, hs, bs, ms]);
   return {
     here, roots, live, storage, asked,
+    given: share && !given.isError ? given.data?.rows ?? NO_SHARES : NO_SHARES,
     settled: !live || [backends, mounts, held].every((q) => !q.isFetching && (q.data !== undefined || q.isError)),
     error: backends.error ?? mounts.error,
     retry: () => { void backends.refetch(); void mounts.refetch(); void held.refetch(); },

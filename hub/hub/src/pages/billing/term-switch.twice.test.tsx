@@ -121,7 +121,20 @@ describe('Change billing term, sends that overlap', () => {
     expect(ctl.c.runs).toBe(1);
   });
 
-  it('left for another view while the send is out: its answer does not lead back', async () => {
+  it('another view asked for while it is sending: the dialog stays until its answer, then closes', async () => {
+    const { r, send } = await ready();
+    let answer = () => {};
+    ctl.c.answer = new Promise((done) => { answer = () => done({ outcome: 'done' }); }) as never;
+    await userEvent.click(send);
+    await waitFor(() => expect(ctl.c.runs).toBe(1));
+    await act(async () => { void r.router.navigate({ href: '/billing?view=documents' } as never); await new Promise((done) => setTimeout(done, 200)); });
+    expect(screen.getByRole('dialog', { name: strings['switch.title'] })).toBeInTheDocument();
+    await act(async () => { answer(); });
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: strings['switch.title'] })).toBeNull(), { timeout: 20000 });
+    expect(ctl.c.runs).toBe(1);
+  });
+
+  it('left while the read before the send is out: nothing is sent, and nothing leads back', async () => {
     const { r, send } = await ready();
     ctl.c.hold = true;
     ctl.c.answer = { outcome: 'done' };
@@ -130,9 +143,32 @@ describe('Change billing term, sends that overlap', () => {
     await act(async () => { await r.router.navigate({ href: '/billing?view=documents' } as never); });
     await waitFor(() => expect(screen.queryByRole('dialog', { name: strings['switch.title'] })).toBeNull(), { timeout: 20000 });
     act(() => ctl.c.release?.());
-    await waitFor(() => expect(ctl.c.runs).toBe(1), { timeout: 20000 });
-    await act(async () => { await new Promise((done) => setTimeout(done, 200)); });
+    await act(async () => { await new Promise((done) => setTimeout(done, 400)); });
+    expect(ctl.c.runs).toBe(0);
     expect(r.router.state.location.search).toMatchObject({ view: 'documents' });
+  });
+
+  it('a change that is not confirmed yet (sent in another tab) wins over this dialog\'s own "nothing was sent"', async () => {
+    const { dialog, send } = await ready();
+    ctl.c.paused = true;
+    await userEvent.click(send);
+    expect(await within(dialog).findByText(strings['subs.loadErr'])).toBeInTheDocument();
+    act(() => {
+      ctl.c.paused = false;
+      ctl.c.held = true;
+      ctl.bump();
+    });
+    expect(await within(dialog).findByText(strings['switch.unknownBody'])).toBeInTheDocument();
+    expect(within(dialog).queryByText(strings['subs.loadErr'])).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: strings['switch.confirm'] })).toBeNull();
+    // Settled there: the old "nothing was sent" does not come back over a change that may have gone through.
+    act(() => {
+      ctl.c.held = false;
+      ctl.bump();
+    });
+    await waitFor(() => expect(within(dialog).queryByText(strings['switch.unknownBody'])).toBeNull());
+    expect(within(dialog).queryByText(strings['subs.loadErr'])).toBeNull();
+    expect(ctl.c.runs).toBe(0);
   });
 });
 

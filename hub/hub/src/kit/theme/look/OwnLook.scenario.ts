@@ -11,9 +11,9 @@ export default scenarios('OwnLook', loose(OwnLook), {
     {
       name: 'the content is drawn',
       props: { look: 'account' },
-      mount: (C, p, _s, html) => h(C, { ...(p as Record<string, unknown>), children: (html as typeof h)('p', null, 'Orders today') } as never),
+      mount: (C, p, _s, html) => h(C, { ...(p as Record<string, unknown>), children: (html as typeof h)('p', null, 'Sign-ups today') } as never),
       steps: [],
-      expect: { nodes: [{ target: { text: 'Orders today' } }] },
+      expect: { nodes: [{ target: { text: 'Sign-ups today' } }] },
     },
   ],
 });

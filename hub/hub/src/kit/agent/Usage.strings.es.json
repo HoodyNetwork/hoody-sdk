@@ -21,6 +21,7 @@
   "cache.pct": "{{pct}} % de los tokens de entrada",
   "cost.atLeast": "Al menos {{cost}}",
   "model.title": "Por modelo",
+  "model.table": "Solicitudes de modelos, tokens y coste",
   "model.col.model": "Modelo",
   "model.col.requests": "Solicitudes",
   "model.col.tokens": "Tokens de entrada y salida",
@@ -63,6 +64,5 @@
   "speech_other": "Voz: {{count}} llamadas, {{cost}}",
   "side_one": "Preguntas aparte: {{count}} llamada, {{cost}}",
   "side_many": "Preguntas aparte: {{count}} llamadas, {{cost}}",
-  "side_other": "Preguntas aparte: {{count}} llamadas, {{cost}}",
-  "model.table": "Solicitudes de modelos, tokens y coste"
+  "side_other": "Preguntas aparte: {{count}} llamadas, {{cost}}"
 }

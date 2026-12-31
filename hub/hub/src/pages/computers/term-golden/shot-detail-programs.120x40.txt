@@ -10,10 +10,10 @@
  Vault                 │  ───────────────────────────────────────────────────━━━━━━━━━━────────────────────────────────
                        │  ✓ Running          1 · web
 On atlas ▾             │  ✗ Needs a look     1 · worker
- Programs              │    Stopped          1 · cron-sync
+ Programs & apps       │    Stopped          1 · cron-sync
  Schedules             │    System programs  3 · All running
  Scripts               │
- Logs                  │  ── Programs ──────────────────────────────────────────── [+ New program…]  + Launch an app  ─
+ Logs                  │  ── Programs ──────────────────────────────────── [+ Keep a program running]  + Open an app  ─
  Tunnels               │  What keeps running in the background on atlas. Start, stop or restart a
  Notes                 │  program, or read its logs.
  AI    Waiting for you │  / Search programs                                                     6 programs  [↻ Refresh]

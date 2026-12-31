@@ -5,5 +5,5 @@ import { ComputerMark } from '@kit';
 
 // `| null`: the terminal sibling is typed by this function and draws nothing for a project with no valid colour.
 export function ProjectDot({ color }: { color: string | undefined }): ReactElement | null {
-  return <ComputerMark color={color} />;
+  return <ComputerMark color={color} plain />;
 }

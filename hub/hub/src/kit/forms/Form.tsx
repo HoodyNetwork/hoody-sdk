@@ -4,6 +4,8 @@
 import { type ReactNode, type Ref, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Form as AriaForm } from 'react-aria-components';
 import { Button, cx } from '../controls/Button';
+import { Icon } from '../icons';
+import { useFieldAboveFoot } from '../layouts/fieldAboveFoot';
 import { useDrawer } from '../overlays/Drawer';
 import { plainText } from '../overlays/InfoTip';
 import { type OutcomeInput, isUnknown } from '../outcome';
@@ -116,6 +118,9 @@ export interface FormFooterProps {
   doneFor?: number;
   /** One sentence for the unknown state ("Check whether the key was made."). */
   pendingDetail?: ReactNode;
+  /** The form itself says that the answer did not arrive (kit/states LostAnswer, first in its content): the foot then only has
+   *  Check again and Close, and does not say it a second time. */
+  pendingAbove?: boolean;
   /**
    * One sentence for a refusal (outcome kind `failed` only): the page's own words for what went wrong
    * ("A computer with this name already exists in this project."). It takes the place of the mapped sentence;
@@ -176,6 +181,7 @@ export function FormFooter({
   doneText,
   doneFor,
   pendingDetail,
+  pendingAbove = false,
   failedDetail,
   onSubmit,
   onCancel,
@@ -209,6 +215,8 @@ export function FormFooter({
   // here, and fires once when the drawer closes (the footer unmounts with it). A page kept loaded that
   // hides opens it too, and closes it when the footer shows again with its outcome (usePendingToast).
   const drawer = useDrawer();
+  // In a window this footer sticks at the end of the body (more.module.css, data-form-foot).
+  const fieldFoot = useFieldAboveFoot<HTMLDivElement>(undefined, { within: '[data-drawer-body]' });
   const report = drawer?.reportOutcome;
   const reporter = useId();
   useEffect(() => {
@@ -221,7 +229,9 @@ export function FormFooter({
   const cancel = drawer ? drawer.requestClose : onCancel;
 
   let state: ReactNode = null;
-  if (o && o.kind !== 'done') {
+  if (pending && pendingAbove) {
+    state = null;
+  } else if (o && o.kind !== 'done') {
     // A page's refusal words show only on a refusal (kind failed): a refusal whose facts say pending keeps the unknown-outcome words,
     // and not sent / stale keep their own (a stale answer was dropped after its context ended, not refused).
     const detail = o.kind === 'pending' ? pendingDetail : o.kind === 'failed' && !pending ? failedDetail : undefined;
@@ -257,8 +267,10 @@ export function FormFooter({
   const keepRow = busy && state === null && shownBefore.current;
 
   return (
-    <div className={cx(s.footer, className)} data-outcome={kind}>
+    <div ref={drawer && !nested ? fieldFoot : undefined} className={cx(s.footer, className)} data-outcome={kind} data-form-foot={drawer && !nested ? '' : undefined}>
       <div className={s.footerState} role={state && !o ? 'status' : undefined} data-keep={keepRow ? '' : undefined}>
+        {/* In a window every line at the foot's start has a sign before it; an Outcome brings its own. */}
+        {drawer && state && (!o || o.kind === 'done') && !doneShown && <Icon name="info" />}
         {state}
       </div>
       <div className={s.footerActions}>

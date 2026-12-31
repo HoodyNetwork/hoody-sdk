@@ -10,7 +10,7 @@
  Vault                 │
                        │
 On atlas ▾             │
- Programs              │
+ Programs & apps       │
  Schedules             │ Your AI helper will read exactly this
  Scripts               │ What I am looking at:                                                                        │
 ▌Logs                  │ | 55 events failed in the last hour; 99 had a problem. 19 kinds of problem.                  │

@@ -20,6 +20,7 @@ import { useQueries, type Query } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { containersRoute } from './computer';
 import { noteRuleRows } from './computer-login';
+import { noteShutRows } from './shut-note';
 import { defineMutation, defineQuery, hearReads, queryClient, useCore, type ReadVerdict } from './query';
 import { defineRoute } from './routes';
 
@@ -100,8 +101,9 @@ export const computersPage = defineQuery(containersRoute, {
   readBack: 'own',
 });
 
-// Every page of the list, whoever reads it, says which computers have access rules (login-door.ts opens the others at once).
-hearReads(containersRoute, (r) => { noteRuleRows(computersOf(r, 1)); });
+// Every page of the list, whoever reads it, says which computers have access rules (login-door.ts opens the others at once) and
+// where those stand (shut-out.ts reads only the rules there are).
+hearReads(containersRoute, (r) => { const rows = computersOf(r, 1); noteRuleRows(rows); noteShutRows(rows); });
 
 /** The most pages computersAll reads (100 rows each): a realm past 1,000 computers stays incomplete (capped). */
 export const ALL_PAGES_MAX = 10;
@@ -219,8 +221,9 @@ function watchFences(): void {
   });
 }
 
-/** A reader following one computer can stop requesting pages after the one holding throughId. */
-export function useComputersAll(o?: { enabled?: boolean; throughId?: string }): ComputersAll {
+/** A reader following one computer can stop requesting pages after the one holding throughId. With firstPage only page 1 is requested, until
+ *  the option goes away: `more` stays true while the list goes on, and a later page another reader brought still shows. */
+export function useComputersAll(o?: { enabled?: boolean; throughId?: string; firstPage?: boolean }): ComputersAll {
   const s = useCore();
   const on = o?.enabled ?? true;
   const pages = Array.from({ length: ALL_PAGES_MAX }, (_, i) => i + 1);
@@ -234,6 +237,7 @@ export function useComputersAll(o?: { enabled?: boolean; throughId?: string }): 
   const needed = (n: number): boolean => {
     if (!on) return false;
     if (n === 1) return true;
+    if (o?.firstPage) return false;
     const prev = cachedPage(n - 1);
     return !!prev && !prev.complete && !(o?.throughId && prev.rows.some((row) => row.id === o.throughId)) && needed(n - 1);
   };

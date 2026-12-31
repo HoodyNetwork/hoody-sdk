@@ -20,9 +20,9 @@ import { useStrings } from '../strings';
 import strings from './drafty.strings.en.json';
 
 /** Gallery-only: the bot handle and the command the rows use. */
-const BOT = '@shop_atlas_bot';
+const BOT = '@my_app_atlas_bot';
 /** Gallery-only: a value too long for a phone row, so its CodeLine wraps. */
-const CNAME = 'shop-atlas-7f3c9a.edge-routes.example-hosting.net';
+const CNAME = 'my-app-atlas-7f3c9a.edge-routes.example-hosting.net';
 
 /** Exercise setup summaries, grouped steps and choices with interactive details. */
 export function DraftyPieces() {

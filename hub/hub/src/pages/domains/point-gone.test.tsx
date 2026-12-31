@@ -1,7 +1,7 @@
 // A domain that points at a computer deleted since: its Overview says the computer is gone, never "Active". Said only where the
 // Hub knows: in All realms, with the whole list read. In one realm the computer may be in another.
 import { afterEach, describe, expect, it } from 'vitest';
-import { act, cleanup, renderPage, screen, waitFor } from '@app/testing';
+import { act, cleanup, renderPage, screen, waitFor, within } from '@app/testing';
 import { containersRoute, fixtureWorld, reply, type FixtureAnswer } from '@core';
 import { resetFixtureServer } from './fixtures';
 import page from './page';
@@ -52,13 +52,14 @@ describe('the Overview of a domain whose computer was deleted', () => {
   it('one realm: the computer may be in another, so nothing is said to be gone', async () => {
     await open(fixtureWorld.realms[0]!.id, others);
     await screen.findByText(strings['home.change'], undefined, T);
-    await screen.findAllByText(strings['point.st.active'], undefined, T);
+    expect(screen.getByRole('list', { name: strings['way.label'] })).toBeInTheDocument();
     expect(screen.queryByText(strings['point.gone'])).toBeNull();
   });
 
   it('the computer is there: the Overview names it', async () => {
     await open('all', fixtureWorld.computers);
-    expect(await screen.findByText(strings['home.host'].replace('{{name}}', 'ada.dev').replace('{{computer}}', 'atlas'), undefined, T)).toBeInTheDocument();
+    const way = await screen.findByRole('list', { name: strings['way.label'] }, T);
+    expect(await within(way).findByRole('link', { name: 'atlas' }, T)).toBeInTheDocument();
     expect(screen.queryByText(strings['point.gone'])).toBeNull();
   });
 });

@@ -6,6 +6,7 @@ import { resetFixtureServer } from './fixtures';
 import page from './page';
 import { routes } from './routes';
 import strings from './strings.en.json';
+import { detailsOf } from './details.testing';
 
 afterEach(() => {
   cleanup();
@@ -45,7 +46,7 @@ describe('a held record add, the text editor and a paused renewal', () => {
 
   it('a paused domain\'s renewal says it will not renew while paused, with no date and no wallet answer', async () => {
     await renderPage(page, { path: '/domains/ember-lab.com' });
-    expect(await screen.findByText(strings['renew.autoPaused'])).toBeTruthy();
-    expect(screen.queryByText(strings['renew.wallet'])).toBeNull();
+    expect(await screen.findByText((text) => text.includes(strings['renew.autoPaused']))).toBeTruthy();
+    expect(within(await detailsOf(strings['ov.renewal'])).queryByText(strings['renew.wallet'])).toBeNull();
   });
 });

@@ -7,5 +7,6 @@
   "code.placeholderReason": "Ergänze zuerst den fehlenden Teil",
   "code.placeholder": "Fehlt: {{name}}",
   "code.region": "Code",
+  "code.tooLarge": "Zu groß für Farben",
   "tag.remove": "{{label}} entfernen"
 }

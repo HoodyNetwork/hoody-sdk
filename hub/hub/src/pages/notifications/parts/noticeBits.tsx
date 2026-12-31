@@ -1,11 +1,38 @@
 // Small pieces of the notifications page's markup, as render functions (the page's anatomy reads them where they are
 // written). Their .term sibling draws the same text in the terminal.
-import { Fragment, type ReactNode } from 'react';
+import { Fragment, type ReactNode, type Ref } from 'react';
 import { noticeTextLink, type NotificationImage } from '@core';
-import { Icon, Stack, ThreadItem, WorldArt, type IconName } from '@kit';
+import { PixelSign, SrOnly, Stack, ThreadItem, WorldArt, type PixelSignName } from '@kit';
 import { noticeBlocks, type Segment } from '../logic';
 import { NoticePicture } from './NoticePicture';
 import s from './Inbox.module.css';
+import { Area } from '@kit/look';
+import feed from './NeedsFirst.module.css';
+
+/** The page's column: its head, what needs the person, the list. */
+export function feedColumn(parts: ReactNode, ref?: Ref<HTMLDivElement>): ReactNode {
+  return <div ref={ref} className={feed.feed}>{parts}</div>;
+}
+
+/** The page in its frame: the page edge every page has. */
+export function feedFrame(page: ReactNode): ReactNode {
+  return <div className={feed.frame}>{page}</div>;
+}
+
+/** The list of notices in the card every list stands in. `note`: where the person stands today, under its title. */
+export function listCard(title: string, list: ReactNode, note?: string): ReactNode {
+  return <Area sign="list" title={title} note={note}>{list}</Area>;
+}
+
+/** The opened notice, in the card the page's other parts stand in. */
+export function openCard(notice: ReactNode, ref?: Ref<HTMLDivElement>): ReactNode {
+  return <div ref={ref} className={feed.open}><span className={feed.openGround} />{notice}</div>;
+}
+
+/** A row's time where the list has no column for it: after its title's marks. */
+export function quietWhen(when: ReactNode): ReactNode {
+  return <span key="when" className={feed.when}>{when}</span>;
+}
 
 /** Plain text as typed: each line break kept, nothing read as markup, its direction its own (an isolate). */
 export function plainLines(text: string): ReactNode {
@@ -28,18 +55,24 @@ export function isolated(text: string): ReactNode {
 
 /** One more word on a notice's line of facts (it is read). */
 export function metaWord(text: string): ReactNode {
-  return <span>{text}</span>;
+  return <span><span aria-hidden="true">· </span>{text}</span>;
 }
 
 /** A feed row's mark: what its notice is about, as an icon named by that kind (the terminal draws none: a row there
  *  starts with its title). */
-export function kindMark(icon: IconName, tone: 'danger' | 'warn' | 'dangerQuiet' | 'warnQuiet' | 'ink' | 'muted', label: string): ReactNode {
-  return <Icon name={icon} tone={tone} size="sm" label={label} />;
+export function kindMark(sign: PixelSignName, label: string): ReactNode {
+  return <><PixelSign name={sign} size={20} />{label && <SrOnly>{label}</SrOnly>}</>;
 }
 
 /** The row above the list for its cards: 12 px over the table's frame. */
 export function cardsRow(cards: ReactNode): ReactNode {
   return <div className={s.cardsRow}>{cards}</div>;
+}
+
+/** What the menu counts beside the notices (the Bots' reports, chats that wait), above the list. The same row as the
+ *  cards here; the terminal leaves the cards out and draws these. */
+export function countedRow(rows: ReactNode): ReactNode {
+  return cardsRow(rows);
 }
 
 /** The row under the list for its tip: 8 px under the table's frame, gone when the tip draws nothing. */

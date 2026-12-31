@@ -1,0 +1,45 @@
+/* Twice the name: a menu's own reset of its lists must not win, whichever style file comes first. */
+.branch.branch {
+  margin: 0 0 var(--sp-2);
+  padding: 0;
+  padding-inline-start: calc(var(--branch-at, 22px) + 14px);
+  list-style: none;
+}
+
+.branch > li {
+  position: relative;
+}
+
+.branch > li::before,
+.branch > li::after {
+  position: absolute;
+  background: var(--hx-line-strong);
+  opacity: 0.5; /* half of the line from a server to its computers (shell/AreasMenu, .tree) */
+  content: '';
+}
+
+.branch > li::before {
+  inset-block-start: calc(50% - 1px);
+  inset-inline-start: -13px;
+  inline-size: 11px;
+  block-size: 2px;
+}
+
+.branch > li::after {
+  inset-block: 0;
+  inset-inline-start: -15px;
+  inline-size: 2px;
+}
+
+.branch > li[data-aside]::before {
+  content: none;
+}
+
+/* It starts at the face of the row above, and ends at the last branch. */
+.branch > li:first-child::after {
+  inset-block-start: -8px;
+}
+
+.branch > li:last-child::after {
+  inset-block-end: calc(50% - 1px);
+}

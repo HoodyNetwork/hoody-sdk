@@ -7,7 +7,7 @@ import strings from './strings.en.json';
 async function openAdd(page: Page, w: number, state?: string) {
   await page.setViewportSize({ width: w, height: w > 600 ? 900 : 844 });
   await gotoHub(page, '/board', state ? { state } : {});
-  await page.getByRole('button', { name: strings['board.addProgram'] }).first().click(); // reason: the chips row's + (a phone, or a paged Board) has the same name, after the strip's or the empty slot's own
+  await page.getByRole('button', { name: strings['board.addProgram'], exact: true }).first().click(); // reason: the chips row's + (a phone, or a paged Board) has the same name, after the strip's or the empty slot's own
   return page.getByRole('dialog').last();
 }
 // From the open Add a program panel (any step): the computer step's crumb, then the computer and its Virtual machine.

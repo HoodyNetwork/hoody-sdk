@@ -10,7 +10,7 @@
  Vault                 │ │ The helpers it starts     │   answer for you.
                        │ │▌Helpers                   │
 On atlas ▾             │ │ Guardrails and limits     │   Which model do they use?
- Programs              │ │                           │   [ ] Use Hoody Free for its helpers too
+ Programs & apps       │ │                           │   [ ] Use Hoody Free for its helpers too
  Schedules             │ │                           │       Nothing else to set up. They use your Bot's sign-in or
  Scripts               │ │ Advanced                  │       AI credit.
  Logs                  │                             │
@@ -29,8 +29,8 @@ Account                │                             │   More models
  Referrals             │                             │   Only the helpers use this model. A small, fast one often
  Keys and tokens       │                             │   costs less.
  API                   │                             │
- Notifications      26 │                             │   For new helpers after you save. Helpers at work keep theirs.
- Account               │                             │   The Bot learns of the change in its next message.
+ Notifications      26 │                             │   Once saved, a change applies to new helpers, not to those at
+ Account               │                             │   work. The Bot learns of it in its next message.
                        │                             │   ▸ More for experts  You can leave this closed.
  + Rent servers        │                             │   ▸ When does my Bot use helpers?
  Guide                 │                             │

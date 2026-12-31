@@ -6,6 +6,7 @@ import { render, screen, userEvent, waitFor } from '@app/testing';
 import { describe, expect, it, vi } from 'vitest';
 import type { Change, LinkKey } from './data';
 import { KeyDrawer } from './parts/LinkDrawers';
+import calm from './parts/link/calm.strings.en.json';
 import strings from './strings.en.json';
 
 const key: LinkKey = { id: 'k1', name: 'ci', prefix: 'hk_k1', enabled: true, allowlist: [], expiresAt: null, notes: '', holderNote: '', createdAt: '2026-10-01T00:00:00Z', rotatedAt: null };
@@ -59,6 +60,7 @@ describe('the key drawer opened for a key', () => {
     view.rerender(ui({ editing: key, editId: 'k1', known: true }));
     await waitFor(() => expect((screen.getByLabelText(strings['keyForm.name']) as HTMLInputElement).value).toBe('ci'));
     // An edit sends only what changed: change the notes so there is something to save.
+    await userEvent.click(screen.getByRole('button', { name: new RegExp(`^${calm.notes}`) }));
     await userEvent.type(screen.getByLabelText(strings['keyForm.notes']), 'x');
     await userEvent.click(screen.getByRole('button', { name: strings['ui.save'] }));
     await waitFor(() => expect(edit).toHaveBeenCalledTimes(1));

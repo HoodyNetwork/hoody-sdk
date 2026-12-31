@@ -8,6 +8,8 @@ import strings from './Conversation.strings.en.json';
 import modes from './ApprovalMode.strings.en.json';
 import { GateAllowAll, GateCard, type CardProps } from './GateCard';
 import { GATE_ARM } from './gateArm';
+import { openMore } from './slim/openMore.testing';
+import { forgetCards } from './useLatePress';
 import { STANDING } from './useStandingPress';
 
 let now = 0;
@@ -17,6 +19,8 @@ beforeEach(() => {
   top = 300;
   vi.spyOn(performance, 'now').mockImplementation(() => now);
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(() => new DOMRect(20, top, 200, 44));
+  // The test before left its card on this same page: here a first one is drawn, which follows none (useNextCard).
+  forgetCards();
 });
 afterEach(() => {
   cleanup();
@@ -35,6 +39,7 @@ describe('useStandingPress', () => {
   it('a card just drawn: a press on Allow once or Allow for this session does nothing and does not look pressed; a moment later it counts', async () => {
     const p = props();
     render(<GateCard {...p} />);
+    openMore();
     await nextFrame();
     now += STANDING.ms - 1;
     fireEvent.pointerDown(allow(), { pointerType: 'mouse', button: 0 });
@@ -105,6 +110,7 @@ describe('useStandingPress', () => {
       const looks = () => ['agent.allowOnce', 'agent.allowSession'].map((k) => button(strings[k as 'agent.allowOnce']).hasAttribute('data-standing'));
       const loading = { text: 'Loading the whole command' };
       const { rerender } = render(<GateCard {...props({ part: loading })} />);
+      openMore();
       await nextFrame();
       now += 5_000;
       expect(allow()).toBeDisabled();
@@ -150,6 +156,7 @@ describe('useStandingPress', () => {
   it('Allow everything waits the same', async () => {
     const all = vi.fn();
     render(<GateAllowAll.Provider value={all}><GateCard {...props()} /></GateAllowAll.Provider>);
+    openMore();
     await nextFrame();
     await userEvent.click(button(modes['am.card.all']));
     expect(all).not.toHaveBeenCalled();
@@ -196,6 +203,31 @@ describe('useStandingPress', () => {
     fireEvent(document.body, new Event(kind, { bubbles: true }));
     await nextFrame();
     now += STANDING.ms;
+    await userEvent.click(allow());
+    expect(p.onDecide).toHaveBeenCalledWith('once');
+  });
+
+  it('a slide by script around the card (glide.ts), which no event ends: its end is heard, and a press a moment later counts', async () => {
+    const p = props();
+    const { container } = render(<GateCard {...p} />);
+    await nextFrame();
+    now += 5_000;
+    let end = () => {};
+    const slide = { playState: 'running', finished: new Promise<void>((done) => { end = done; }) };
+    container.getAnimations = () => [slide as unknown as Animation];
+    // Read once on the way.
+    top += 60;
+    fireEvent(document.body, new Event('scroll', { bubbles: true }));
+    await nextFrame();
+    top += 60;
+    slide.playState = 'finished';
+    end();
+    await slide.finished;
+    await nextFrame();
+    now += STANDING.ms - 1;
+    await userEvent.click(allow());
+    expect(p.onDecide, 'it has not stood yet').not.toHaveBeenCalled();
+    now += 1;
     await userEvent.click(allow());
     expect(p.onDecide).toHaveBeenCalledWith('once');
   });

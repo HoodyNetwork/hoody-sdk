@@ -2,134 +2,130 @@
 <html lang="en" data-sheet>
 <head>
 <meta charset="utf-8">
-<title>Bicycle workshop</title>
+<title>my-app API notice</title>
 <style>
-  html { margin: 0; padding: 0; background: #888; }
+  * { box-sizing: border-box; }
   body {
-    margin: 0;
-    width: 794px;
-    height: 1123px;
-    box-sizing: border-box;
-    padding: 48px 52px;
-    overflow: hidden;
-    background: #f6ecd6;
-    color: #1d2a44;
-    font-family: Arial, Helvetica, sans-serif;
-    position: relative;
-    display: flex;
-    flex-direction: column;
+    margin: 0; width: 794px; height: 1123px; overflow: hidden;
+    display: flex; flex-direction: column;
+    background: #fffaf0; color: #132039; font-family: Arial, Helvetica, sans-serif;
+    --ink: #a42e10;
   }
-  .top {
-    background: #d8402a;
-    color: #f6ecd6;
-    margin: -48px -52px 0;
-    padding: 48px 52px 148px;
-    box-sizing: border-box;
-    position: relative;
+  header {
+    flex: none; height: 360px; padding: 0 52px;
+    display: flex; flex-direction: column; justify-content: center;
+    background: var(--ink); color: #fffaf0; position: relative;
   }
-  h1 {
-    margin: 0;
-    font-size: 112px;
-    line-height: 0.88;
-    font-weight: 900;
-    text-transform: uppercase;
-    letter-spacing: -2px;
-    width: 690px;
-  }
-  .sub {
-    margin: 22px 0 0;
-    font-size: 24px;
-    font-weight: bold;
-    width: 310px;
-    line-height: 1.15;
-  }
-  svg.art {
-    position: absolute;
-    right: 20px;
-    bottom: 16px;
-    width: 400px;
-    height: 250px;
-  }
-  .prices {
-    margin-top: 80px;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-  .row {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    border-bottom: 5px solid #1d2a44;
-    padding-bottom: 4px;
-  }
-  .row .n { font-size: 38px; font-weight: bold; white-space: nowrap; }
-  .row .p { font-size: 74px; font-weight: 900; color: #d8402a; line-height: 1; white-space: nowrap; text-align: right; }
-  .row .p small { font-size: 22px; color: #1d2a44; font-weight: bold; display: block; white-space: nowrap; text-align: right; }
-  .guar {
-    margin-top: 22px;
-    background: #1d2a44;
-    color: #f6ecd6;
-    padding: 14px 30px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .guar span { font-size: 38px; font-weight: bold; width: 380px; line-height: 1.05; }
-  mark {
-    background: #f2b632;
-    color: #1d2a44;
-    font-size: 120px;
-    font-weight: 900;
-    line-height: 1;
-    padding: 0 40px;
-    border-radius: 12px;
-  }
-  .info {
-    margin-top: auto;
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-end;
-    font-size: 21px;
-    line-height: 1.35;
-  }
-  .info b { font-size: 24px; }
+  h1 { margin: 0; font-size: 84px; line-height: 1; font-weight: 900; letter-spacing: -3px; text-transform: none; }
+  header p { margin: 16px 0; font-size: 28px; font-weight: bold; }
+  svg.art { position: absolute; right: 32px; top: 50%; transform: translateY(-50%); width: 280px; height: 240px; }
+  footer { margin: auto 52px 32px; font-size: 26px; font-weight: bold; }
+  section { height: 474px; flex: none; padding: 30px 52px; }
+  section div { display: grid; grid-template-columns: 40% 60%; align-items: center; height: 138px; font-size: 28px; }
+  section div + div { border-top: 4px solid; }
+  b { color: var(--ink); font-size: 36px; }
+  aside { margin: 0 52px; height: 189px; flex: none; display: flex; align-items: center; justify-content: space-between;
+    background: #132039; color: #fffaf0; padding: 0 24px; }
+  aside span { font-size: 34px; font-weight: bold; width: 230px; }
+  mark { background: #ffcf51; color: #132039; font-size: 112px; font-weight: 900; line-height: 1; padding: 0 28px; overflow-wrap: anywhere; }
 </style>
 </head>
 <body>
-  <div class="top">
-    <h1>Bicycle workshop</h1>
-    <p class="sub">Old bicycles repaired. Bring yours.</p>
-    <svg class="art" viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg">
-      <circle cx="80" cy="170" r="65" fill="none" stroke="#f6ecd6" stroke-width="14"/>
-      <circle cx="320" cy="170" r="65" fill="none" stroke="#f6ecd6" stroke-width="14"/>
-      <circle cx="80" cy="170" r="10" fill="#f2b632"/>
-      <circle cx="320" cy="170" r="10" fill="#f2b632"/>
-      <path d="M80 170 L160 170 L130 90 Z M160 170 L250 90 L130 90 M250 90 L320 170 M160 170 L250 90" fill="none" stroke="#1d2a44" stroke-width="14" stroke-linejoin="round" stroke-linecap="round"/>
-      <path d="M250 90 L240 55 M215 50 L265 50 M130 90 L122 65 M105 62 L145 62" fill="none" stroke="#1d2a44" stroke-width="14" stroke-linecap="round"/>
-      <circle cx="160" cy="170" r="20" fill="#f2b632" stroke="#1d2a44" stroke-width="8"/>
+  <header>
+    <p>my-app</p>
+    <h1>API v1 is<br>retiring</h1>
+    <svg class="art" viewBox="0 0 14 12" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <rect x="3" y="0" width="2" height="2" fill="#132039"/>
+      <rect x="9" y="0" width="2" height="2" fill="#132039"/>
+      <rect x="1" y="1" width="2" height="2" fill="#fffaf0"/>
+      <rect x="5" y="1" width="3" height="3" fill="#fffaf0"/>
+      <rect x="8" y="1" width="1" height="1" fill="#fffaf0"/>
+      <rect x="11" y="1" width="2" height="2" fill="#fffaf0"/>
+      <rect x="3" y="2" width="1" height="1" fill="#132039"/>
+      <rect x="4" y="2" width="1" height="1" fill="#132039"/>
+      <rect x="8" y="2" width="1" height="1" fill="#fffaf0"/>
+      <rect x="9" y="2" width="1" height="1" fill="#132039"/>
+      <rect x="10" y="2" width="1" height="1" fill="#132039"/>
+      <rect x="1" y="3" width="1" height="1" fill="#fffaf0"/>
+      <rect x="2" y="3" width="1" height="1" fill="#fffaf0"/>
+      <rect x="3" y="3" width="1" height="1" fill="#fffaf0"/>
+      <rect x="4" y="3" width="1" height="1" fill="#fffaf0"/>
+      <rect x="8" y="3" width="1" height="1" fill="#fffaf0"/>
+      <rect x="9" y="3" width="1" height="1" fill="#fffaf0"/>
+      <rect x="10" y="3" width="1" height="1" fill="#fffaf0"/>
+      <rect x="11" y="3" width="1" height="1" fill="#fffaf0"/>
+      <rect x="12" y="3" width="1" height="1" fill="#fffaf0"/>
+      <rect x="1" y="4" width="1" height="1" fill="#132039"/>
+      <rect x="2" y="4" width="1" height="1" fill="#132039"/>
+      <rect x="3" y="4" width="1" height="1" fill="#132039"/>
+      <rect x="4" y="4" width="1" height="1" fill="#132039"/>
+      <rect x="5" y="4" width="1" height="1" fill="#132039"/>
+      <rect x="6" y="4" width="1" height="1" fill="#132039"/>
+      <rect x="7" y="4" width="1" height="1" fill="#132039"/>
+      <rect x="8" y="4" width="1" height="1" fill="#132039"/>
+      <rect x="9" y="4" width="1" height="1" fill="#132039"/>
+      <rect x="10" y="4" width="1" height="1" fill="#132039"/>
+      <rect x="11" y="4" width="1" height="1" fill="#132039"/>
+      <rect x="12" y="4" width="1" height="1" fill="#132039"/>
+      <rect x="1" y="5" width="2" height="2" fill="#fffaf0"/>
+      <rect x="3" y="5" width="1" height="1" fill="#fffaf0"/>
+      <rect x="4" y="5" width="1" height="1" fill="#fffaf0"/>
+      <rect x="5" y="5" width="1" height="1" fill="#fffaf0"/>
+      <rect x="6" y="5" width="1" height="1" fill="#fffaf0"/>
+      <rect x="7" y="5" width="1" height="1" fill="#fffaf0"/>
+      <rect x="8" y="5" width="1" height="1" fill="#fffaf0"/>
+      <rect x="9" y="5" width="1" height="1" fill="#fffaf0"/>
+      <rect x="10" y="5" width="1" height="1" fill="#fffaf0"/>
+      <rect x="11" y="5" width="2" height="2" fill="#fffaf0"/>
+      <rect x="3" y="6" width="2" height="2" fill="#132039"/>
+      <rect x="5" y="6" width="1" height="1" fill="#fffaf0"/>
+      <rect x="6" y="6" width="2" height="2" fill="#132039"/>
+      <rect x="8" y="6" width="1" height="1" fill="#fffaf0"/>
+      <rect x="9" y="6" width="2" height="2" fill="#ffcf51"/>
+      <rect x="1" y="7" width="2" height="2" fill="#fffaf0"/>
+      <rect x="5" y="7" width="1" height="1" fill="#fffaf0"/>
+      <rect x="8" y="7" width="1" height="1" fill="#fffaf0"/>
+      <rect x="11" y="7" width="2" height="2" fill="#fffaf0"/>
+      <rect x="3" y="8" width="1" height="1" fill="#fffaf0"/>
+      <rect x="4" y="8" width="1" height="1" fill="#fffaf0"/>
+      <rect x="5" y="8" width="1" height="1" fill="#fffaf0"/>
+      <rect x="6" y="8" width="1" height="1" fill="#fffaf0"/>
+      <rect x="7" y="8" width="1" height="1" fill="#fffaf0"/>
+      <rect x="8" y="8" width="1" height="1" fill="#fffaf0"/>
+      <rect x="9" y="8" width="1" height="1" fill="#fffaf0"/>
+      <rect x="10" y="8" width="1" height="1" fill="#fffaf0"/>
+      <rect x="1" y="9" width="2" height="2" fill="#fffaf0"/>
+      <rect x="3" y="9" width="2" height="2" fill="#132039"/>
+      <rect x="5" y="9" width="1" height="1" fill="#fffaf0"/>
+      <rect x="6" y="9" width="2" height="2" fill="#132039"/>
+      <rect x="8" y="9" width="1" height="1" fill="#fffaf0"/>
+      <rect x="9" y="9" width="2" height="2" fill="#132039"/>
+      <rect x="11" y="9" width="2" height="2" fill="#fffaf0"/>
+      <rect x="5" y="10" width="1" height="1" fill="#fffaf0"/>
+      <rect x="8" y="10" width="1" height="1" fill="#fffaf0"/>
+      <rect x="1" y="11" width="1" height="1" fill="#fffaf0"/>
+      <rect x="2" y="11" width="1" height="1" fill="#fffaf0"/>
+      <rect x="3" y="11" width="1" height="1" fill="#fffaf0"/>
+      <rect x="4" y="11" width="1" height="1" fill="#fffaf0"/>
+      <rect x="5" y="11" width="1" height="1" fill="#fffaf0"/>
+      <rect x="6" y="11" width="1" height="1" fill="#fffaf0"/>
+      <rect x="7" y="11" width="1" height="1" fill="#fffaf0"/>
+      <rect x="8" y="11" width="1" height="1" fill="#fffaf0"/>
+      <rect x="9" y="11" width="1" height="1" fill="#fffaf0"/>
+      <rect x="10" y="11" width="1" height="1" fill="#fffaf0"/>
+      <rect x="11" y="11" width="1" height="1" fill="#fffaf0"/>
+      <rect x="12" y="11" width="1" height="1" fill="#fffaf0"/>
     </svg>
-  </div>
-
-  <div class="prices">
-    <div class="row"><span class="n">Tune-up</span><span class="p">45 euro</span></div>
-    <div class="row"><span class="n">Flat tyre</span><span class="p">12 euro</span></div>
-    <div class="row"><span class="n">Chain and sprocket</span><span class="p">38 euro <small>plus parts</small></span></div>
-  </div>
-
-  <div class="guar">
-    <span>Guarantee on repairs:</span>
+  </header>
+  <section>
+    <div><b>New version</b><span>API v2 is live.</span></div>
+    <div><b>List requests</b><span>Use /v2/lists in place of /v1/lists.</span></div>
+    <div><b>Access</b><span>Keep your current API key.</span></div>
+  </section>
+  <aside>
+    <span>Time left on API v1</span>
     <mark>?</mark>
-  </div>
-
-  <div class="info">
-    <div>
-      <b>Tuesday to Friday</b> 14:00 to 18:00<br>
-      <b>Saturday</b> 10:00 to 13:00
-    </div>
-    <div style="text-align:right; width:280px;">
-      <b>Hafen street 12,</b><br>in the yard behind the bakery
-    </div>
-  </div>
+  </aside>
+  <footer>https://my-app.example</footer>
 </body>
 </html>

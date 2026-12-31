@@ -2,7 +2,7 @@
 // since the computer started and is never shown in its place. Its upgrade link waits for a CPU that stayed high: the
 // Overview reads a high one again by itself, twice at most.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { answers, queryClient, reply } from '@core';
+import { answers, computerLifecycleRoute, containersRoute, queryClient, reply, resetRestarts, versionRoute } from '@core';
 import { interpolate } from '@kit';
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { forgetCpuReads } from './data';
@@ -13,6 +13,7 @@ import { CPU_READ_GAP_MS, CPU_READ_MAX_GAP_MS, CPU_REREAD_MS, CPU_UPGRADE_READS,
 import { routes } from './routes';
 import strings from './strings.en.json';
 import type { Usage } from './types';
+import { findWhere, openUsage, whereFact, whereWords } from './usage.testing';
 
 const T = 8000;
 const GB = 1024 ** 3;
@@ -39,11 +40,7 @@ const rules = [
 
 async function open(sel = 'atlas.00a1') {
   await renderPage(page, { path: `/computers?sel=${sel}`, rules });
-  const title = await screen.findByRole('heading', { name: strings['ov.status'] }, { timeout: T });
-  const section = title.closest('#status[role="group"]') as HTMLElement;
-  await userEvent.click(within(section).getByRole('switch', { name: strings['usage.show'] }));
-  await waitFor(() => expect(within(section).getAllByRole('meter').length).toBeGreaterThan(0), { timeout: T });
-  return section;
+  return openUsage();
 }
 const cpuMeter = (section: HTMLElement, pct: string) => within(section).queryByRole('meter', { name: interpolate(strings['usage.cpu'], { pct }) });
 /** Press Reload `after` ms later with the CPU at `now` and wait until the tile shows it. The page's date stands still in
@@ -52,7 +49,7 @@ async function again(section: HTMLElement, now: number, after = CPU_READ_GAP_MS)
   vi.setSystemTime(Date.now() + after);
   cpu = { usage_percent: 2, current_usage_percent: now };
   const before = reads;
-  await userEvent.click(within(section).getByRole('button', { name: strings['usage.reload'] }));
+  await userEvent.click(within(section).getByRole('button', { name: whereWords['where.again'] }));
   await waitFor(() => { expect(reads).toBeGreaterThan(before); expect(cpuMeter(section, String(now))).toBeInTheDocument(); }, { timeout: T });
 }
 const stillClock = () => vi.useFakeTimers({ toFake: ['Date'], now: Date.now() });
@@ -77,8 +74,7 @@ describe('the CPU of Show usage', () => {
     it(`${why}: the dash of an unknown value, never the average`, async () => {
       cpu = answer;
       const section = await open();
-      const tile = within(section).getByText(strings['ov.cpu'], { selector: 'dt' }).closest('div') as HTMLElement;
-      expect(tile.textContent).toContain('—');
+      expect(whereFact(section, 'where.cpu').textContent).toBe('—');
       expect(within(section).queryByRole('meter', { name: /^CPU/ })).toBeNull();
       expect(section.textContent).not.toContain('42%');
       // Memory and disk are read as before.
@@ -124,16 +120,21 @@ describe('the CPU of Show usage', () => {
   it('a computer seen not running starts its count again', async () => {
     stillClock();
     cpu = { usage_percent: 2, current_usage_percent: 91 };
-    const section = await open(handleOf(shared));
+    // The list, with what `desktopReads.status` says of a computer.
+    const rows = () => computers.map((c) => ({ ...c, ...(desktopReads.status[c.id] ? { status: desktopReads.status[c.id] } : {}) }));
+    const list = reply(containersRoute, () => answers.ok({ data: { computers: rows(), pagination: { page: 1, limit: 100, total: computers.length, totalPages: 1 } } }));
+    await renderPage(page, { path: `/computers?sel=${handleOf(shared)}`, rules: [...rules, list] });
+    let section = await openUsage();
     await again(section, 92);
     const listed = async (status: string | undefined) => {
       if (status) desktopReads.status[shared.id] = status; else delete desktopReads.status[shared.id];
       await act(async () => { await queryClient.invalidateQueries(); });
     };
     await listed('stopped');
-    await waitFor(() => expect(section.querySelector('[role="meter"]')).toBeNull(), { timeout: T });
+    await waitFor(async () => expect(within(await findWhere()).queryByRole('meter')).toBeNull(), { timeout: T });
     vi.setSystemTime(Date.now() + CPU_READ_GAP_MS);
     await listed(undefined);
+    section = await findWhere();
     await waitFor(() => expect(within(section).getAllByRole('meter').length).toBeGreaterThan(0), { timeout: T });
     // The third high read in all, the first since the start (and, pressed at the same moment, still the first).
     await again(section, 93, 0);
@@ -142,6 +143,47 @@ describe('the CPU of Show usage', () => {
 });
 
 describe('a high CPU is read again by the Overview itself', () => {
+  it('reads the version on restart without waiting for the scheduled high CPU sample', async () => {
+    runningClock();
+    const newest = '20261228-124500';
+    let sentAt: number | undefined;
+    let readBefore: number | undefined;
+    let checkedAt: number | undefined;
+    let asked = 0;
+    let askedThen: number | undefined;
+    try {
+      const r = await renderPage(page, { path: '/computers?sel=atlas.00a1', rules: [
+        reply(routes.stats, () => {
+          if (sentAt === undefined) readBefore = Date.now();
+          else if (checkedAt === undefined) { checkedAt = Date.now(); askedThen = asked; }
+          return answers.ok({ data: {
+            cpu: { usage_percent: 2, current_usage_percent: 91 },
+            started_at: '2024-12-24T22:20:00Z', started_at_exact: true,
+            hoody_programs: { running_version: sentAt === undefined ? '20261224-101112' : newest, available_version: newest, update_ready: sentAt === undefined },
+          } });
+        }),
+        reply(computerLifecycleRoute, () => { sentAt = Date.now(); return answers.ok({ data: {} }); }),
+        // Its agent is down for two asks: only then is the restart proven, and the page says since when it is up to date.
+        reply(versionRoute, () => (asked++ < 2 ? answers.pending5xx() : answers.ok({ api_version: '1', supported: ['1'], available: ['1'], pinned_realm: null, capabilities: [] })), { when: () => sentAt !== undefined }),
+      ] });
+      const section = await openUsage();
+      await waitFor(() => expect(cpuMeter(section, '91')).toBeInTheDocument());
+      await userEvent.click(screen.getByRole('button', { name: interpolate(strings['menu.actions'], { name: 'atlas' }) }));
+      await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['menu.restart']}`) }));
+      const dialog = await screen.findByRole('alertdialog');
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Restart' }));
+      await waitFor(() => expect(checkedAt).toBeDefined(), { timeout: 25_000 });
+      // Since when it is up to date stands in Settings.
+      await act(async () => { await r.router.navigate({ to: page.path as never, search: { sel: 'atlas.00a1', tab: 'settings' } as never }); });
+      expect(await screen.findByText(/^Up to date since /, undefined, { timeout: 25_000 })).toBeVisible();
+      // Neither the scheduled sample (10 s after the last read before the press) nor the read once the agent is back (its third answer).
+      expect(checkedAt! - readBefore!).toBeLessThan(CPU_REREAD_MS);
+      expect(askedThen).toBeLessThan(3);
+    } finally {
+      act(() => resetRestarts());
+    }
+  }, 60000);
+
   it('twice, each at least 10 s after the last; the link comes with the third high read and the reads end', async () => {
     runningClock();
     plan = [90, 91, 92];
@@ -161,7 +203,7 @@ describe('a high CPU is read again by the Overview itself', () => {
     await pass(60_000);
     expect(reads).toBe(2);
     // Pressed: high again, and one read is left to the view; two high reads in a row are not enough for the link.
-    await userEvent.click(within(section).getByRole('button', { name: strings['usage.reload'] }));
+    await userEvent.click(within(section).getByRole('button', { name: whereWords['where.again'] }));
     await waitFor(() => expect(reads).toBe(3), { timeout: T });
     await pass(60_000);
     await pass(60_000);
@@ -182,7 +224,7 @@ describe('a high CPU is read again by the Overview itself', () => {
     runningClock();
     plan = [90];
     const section = await open(handleOf(shared));
-    await userEvent.click(within(section).getByRole('switch', { name: strings['usage.show'] }));
+    await userEvent.click(within(section).getByRole('button', { name: whereWords['where.usage.hide'] }));
     const before = reads;
     await pass(60_000);
     expect(reads).toBe(before);

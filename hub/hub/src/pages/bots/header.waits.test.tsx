@@ -3,7 +3,10 @@
 // its button, pressed from the keyboard, does not drop the keyboard on the page when it takes itself away.
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import slim from '@kit/agent/slim/slim.strings.en.json';
 import page from './page';
+import rowWords from './parts/TabRow.strings.en.json';
+import cardWords from './parts/apps/apps.strings.en.json';
 import strings from './strings.en.json';
 
 const CHIEF = 'c-atlas~a1b2c3d4e5f60718293a4b5c~chief';
@@ -34,7 +37,11 @@ const settle = (ms: number) => act(async () => { await new Promise((done) => set
 const open = async (state: string, tab: string, at: number) => {
   width = at;
   const r = await renderPage(page, { state, path: `/bots?sel=${encodeURIComponent(CHIEF)}&tab=${tab}` });
-  await screen.findByRole('heading', { level: 2, name: 'Chief' }, { timeout: 20000 });
+  // A phone's title is the button of the card behind it: "Chief. Where it runs, model and changes".
+  if (at < 768) {
+    const title = await screen.findByRole('button', { name: slim['head.card'].replace('{{title}}', 'Chief') }, { timeout: 20000 });
+    expect(title.closest('h2')).not.toBeNull();
+  } else await screen.findByRole('heading', { level: 2, name: 'Chief' }, { timeout: 20000 });
   await settle(300);
   return r;
 };
@@ -80,11 +87,20 @@ describe('two groups ask to join', () => {
 });
 
 describe('an app that waits on the person', () => {
-  it.each(['channelOwnerless', 'channelWebhook'])('has the warning sign before its state (%s)', async (state) => {
+  it.each([
+    ['channelOwnerless', rowWords.noOwner, cardWords.connectOwner],
+    ['channelWebhook', strings['flow.wait.webhook'], cardWords.fix],
+  ])('says in words what it waits for, with the waiting sign, and its button is the fix (%s)', async (state, words, go) => {
     await open(state, 'apps', 1300);
-    const rows = [...pane().querySelectorAll('tr')].filter((tr) => tr.querySelector('[data-row-state]') && tr.querySelector('button')?.textContent !== strings['chan.manage']);
-    expect(rows.length).toBeGreaterThan(0);
-    expect(rows.filter((tr) => !tr.querySelector('[data-row-state] svg')).map((tr) => tr.textContent)).toEqual([]);
+    const cards = [...pane().querySelectorAll<HTMLElement>('[data-app-card]')].filter((c) => within(c).queryByText(words));
+    expect(cards.length).toBeGreaterThan(0);
+    for (const c of cards) {
+      const state = within(c).getByText(words).closest('[data-tone]');
+      expect(state).toHaveAttribute('data-tone', 'wait');
+      // The sign beside the words: the state is not said by its colour alone.
+      expect(state!.querySelector('[aria-hidden="true"]')).not.toBeNull();
+      expect(within(c).getByRole('button', { name: new RegExp(`^${go}`) })).toBeInTheDocument();
+    }
   }, 60000);
 });
 

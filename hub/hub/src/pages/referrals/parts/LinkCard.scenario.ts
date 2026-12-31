@@ -9,6 +9,9 @@ import { LinkCard } from './LinkCard';
 const table = strings as Record<string, string>;
 const t = ((k: string, o?: Record<string, unknown>) => (table[k] ?? k).replace(/\{\{(\w+)\}\}/g, (_, x: string) => String(o?.[x] ?? ''))) as never;
 
+const OWN_CARD = { platform: 'web' as const, why: 'the web gives the own codes a card of their own (CodesCard, held by page.writes.test.tsx and levels.test.tsx)' };
+const ONE_CARD = { platform: 'term' as const, why: 'the terminal keeps the own codes in this card; the web gives them one of their own (CodesCard)' };
+
 const LINK = 'https://cloud.example/auth/signup?ref=ALPHA7';
 /** The share material's line: "… for your posts" beside its link on the web, "… you can use when you share Hoody." over it
  *  in the terminal. */
@@ -39,7 +42,32 @@ export default scenarios('LinkCard', LinkCard, {
   },
   cases: [
     {
+      name: 'the main code with its link; the own codes are left to their card',
+      only: OWN_CARD,
+      props: {
+        t,
+        copy: true,
+        noCustom: true,
+        me: me([
+          { code: 'ALPHA7', kind: 'random', state: 'active', link: LINK },
+          { code: 'MYCODE', kind: 'vanity', state: 'blocked', link: null },
+        ]),
+      },
+      steps: [],
+      expect: {
+        nodes: [
+          { target: { role: 'heading', name: 'Your referral link' } },
+          { target: { text: /^ALPHA7$/ } },
+          { target: { role: 'link', name: /signup\?ref=ALPHA7/ } },
+          { target: { role: 'link', name: /^Media kit/ } },
+          { target: { text: 'MYCODE' }, absent: true },
+          { target: { role: 'heading', name: 'Your own codes' }, absent: true },
+        ],
+      },
+    },
+    {
       name: 'the main code with its link, then a blocked custom code with its note and no link',
+      only: ONE_CARD,
       props: {
         t,
         copy: true,
@@ -73,8 +101,10 @@ export default scenarios('LinkCard', LinkCard, {
       props: { t, copy: true, noCustom: false, me: me([{ code: 'ALPHA7', kind: 'random', state: 'blocked', link: null }]) },
       steps: [],
       expect: { nodes: [{ target: { role: 'heading', name: 'Your referral link' } }, { target: { text: 'ALPHA7' } }, { target: { role: 'link', name: /^Media kit/ }, absent: true }, { target: { text: SHARE_LINE }, absent: true }] },
-    },    {
+    },
+    {
       name: 'no codes of your own can be made: Your own codes still shows, with the plain unavailable line',
+      only: ONE_CARD,
       props: { t, copy: true, noCustom: true, me: me([{ code: 'ALPHA7', kind: 'random', state: 'active', link: LINK }]) },
       steps: [],
       expect: { nodes: [{ target: { role: 'heading', name: 'Your own codes' } }, { target: { text: 'No more codes of your own can be made now.' } }] },

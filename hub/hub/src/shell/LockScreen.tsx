@@ -223,6 +223,7 @@ export function LockScreen({ children }: { children?: ReactNode } = {}) {
       </div>
       {children}
       <ConfirmDialog
+      sign="lock"
         isOpen={asking}
         onOpenChange={setAsking}
         title={t('lock.forgot.title')}

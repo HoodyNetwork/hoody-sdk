@@ -5,11 +5,11 @@ import { createBrowserHistory, createRootRoute, createRouter, RouterProvider, us
 import { act, render, screen, userEvent, within } from '@app/testing';
 import { CoreQueryProvider } from '@core';
 import kitStrings from '@kit/overlays/strings.en.json';
-import pickStrings from '@kit/pickers/ModelPick.strings.en.json';
 import { describe, expect, it, vi } from 'vitest';
 import type * as Data from './data';
 import { registerTargets, type Change, type Computer, type NewBotResult, type NewBotVars } from './data';
-import { NewBotDrawer } from './parts/NewBotDrawer';
+import { openMore, openMoreModels } from './newbot.testkit';
+import { NewBotWindow } from './parts/newbot2/NewBotWindow';
 import strings from './strings.en.json';
 
 const h = vi.hoisted(() => ({ create: undefined as unknown }));
@@ -23,7 +23,7 @@ const create = {
 
 function Bots() {
   const search = useRouterState({ select: (s) => s.location.search as { drawer?: string } });
-  return <NewBotDrawer open={search.drawer === 'new'} onClose={() => undefined} computers={[atlas]} realms={[]} bots={[]} models={[]} offer={undefined} initialComputer="c1" onOpenBot={() => undefined} />;
+  return <NewBotWindow open={search.drawer === 'new'} onClose={() => undefined} computers={[atlas]} realms={[]} bots={[]} models={[]} offer={undefined} initialComputer="c1" onOpenBot={() => undefined} />;
 }
 async function mount() {
   h.create = create;
@@ -32,17 +32,16 @@ async function mount() {
   const router = createRouter({ routeTree: createRootRoute({ component: Bots }), history: createBrowserHistory() });
   await act(async () => { render(<CoreQueryProvider><RouterProvider router={router} /></CoreQueryProvider>); await router.load(); });
   await act(async () => { await router.navigate({ to: '/bots' as never, search: { drawer: 'new' } as never }); });
-  return screen.findByRole('dialog', { name: strings['newBot.title'] });
+  const d = await screen.findByRole('dialog', { name: strings['newBot.title'] });
+  await openMore(d);
+  return d;
 }
 const back = async () => {
   await act(async () => { window.history.back(); });
   await act(async () => { await new Promise((r) => setTimeout(r, 100)); });
 };
 const nameBox = (d: HTMLElement) => within(d).getByRole('textbox', { name: strings['newBot.name'] });
-const toList = async (d: HTMLElement) => {
-  await userEvent.click(await within(d).findByRole('button', { name: pickStrings['row.more'] }, { timeout: 8000 }));
-  await screen.findByRole('dialog', { name: strings['newBot.model.pick'] });
-};
+const toList = async (_d: HTMLElement) => { await openMoreModels(); };
 
 describe('New Bot: Back in the list of all models', () => {
   it('with a typed name goes back to the form, and the next Back asks first', async () => {

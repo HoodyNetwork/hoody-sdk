@@ -10,7 +10,7 @@
  Vault                 │                             │   │ commands and replies.                                   │  █
                        │                             │   │ Next: Let it read groups                                │  █
 On atlas ▾             │                             │   │ ━━━━━━━━━━━ ━━━━━━━━━━ ╍╍╍╍╍╍╍╍╍╍ ━━━━━━━━━━ ━━━━━━━━━━ │  █
- Programs              │                             │   └─────────────────────────────────────────────────────────┘  █
+ Programs & apps       │                             │   └─────────────────────────────────────────────────────────┘  █
  Schedules             │                             │                                                                █
  Scripts               │                             │    ✓  Connect the app                                 Running  █
  Logs                  │                             │    ✓  Become its owner                                    Ana  █
@@ -19,7 +19,7 @@ On atlas ▾             │                             │   │ ━━━━�
  AI    Waiting for you │                             │   │ Let it read groups                                      │  █
  VMs                   │                             │   │ In groups it sees only commands and replies.            │  █
                        │                             │   │                                                         │  █
-                       │                             │   │ IN THE CHAT APP ───────────────────── Open @BotFather ⇗ │  █
+                       │                             │   │ IN THE CHAT APP ───────── Open @BotFather ⇗ [Copy link] │  █
                        │                             │   │ 01  Send /setprivacy [copy] to @BotFather and choose    │  █
                        │                             │   │     Disable                                             │  █
                        │                             │   │ 02  Pick @atlas_support_bot [copy]                      │  █

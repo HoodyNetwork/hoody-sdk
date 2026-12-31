@@ -1,3 +1,4 @@
+/* eslint-disable no-restricted-globals -- these tests look at what a reload of the tab would find; the page reaches storage only through core */
 // New TODO on AI > TODOs, over the real core and a fake fetch (every request counted). The header offers it on a
 // computer in one realm only; `?new=1` (New chat's "Or keep a TODO.") opens it. The folder is preselected with the most
 // recent folder this computer's chats used. Add sends POST /todos once, in the realm shown; past the agent's limits the form
@@ -12,6 +13,7 @@ import { act, cleanup, render, renderHook, screen, within } from '@testing-libra
 import userEvent from '@testing-library/user-event';
 import { queryClient } from '@core';
 import { ASK_ENABLED, setAskForFixtures, useAskDock } from '@kit';
+import { toastQueue } from '@kit/states/Toast.store';
 import { bump, setRealm, setTarget, target as shownTarget } from '@core/ctx';
 // eslint-disable-next-line no-restricted-imports -- the shell's data provider, a test harness for a stopped computer, not page code
 import { ShellDataProvider } from '@shell/context';
@@ -23,7 +25,9 @@ import { TITLE_MAX } from './create';
 import { TodosList } from './List';
 import kit from '@kit/strings.en.json';
 import strings from './New.strings.en.json';
+import calm from '../../calm.strings.en.json';
 import chat from '../../new/NewChat.strings.en.json';
+import picker from '@kit/pick/folder.strings.en.json';
 
 const R1 = 'aaaaaaaaaaaaaaaaaaaaaaa1';
 const todo = (o: Record<string, unknown>) => ({ num: 1, state: 'ready', priority: 2, rank: 1, cwd: '/w', source: { kind: 'manual' }, created_at: '2026-10-27T08:00:00Z', updated_at: '2026-10-27T09:00:00Z', realm: R1, revision: 1, ...o });
@@ -65,11 +69,28 @@ async function openDrawer() {
   await flush();
   return drawer();
 }
-const field = (d: HTMLElement, name: string) => within(d).getByRole('textbox', { name: new RegExp(`^${name}`) }) as HTMLInputElement;
-const folder = (d: HTMLElement) => within(d).getByRole('button', { name: new RegExp(chat['folder.legend']) });
-async function pick(d: HTMLElement, name: string) {
+/** A field of the form; the title is asked as the window's one question. */
+const field = (d: HTMLElement, name: string) => {
+  const label = name === strings['f.title'] ? calm['todo.what'] : name;
+  return within(d).getByRole('textbox', { name: (n) => n.startsWith(label) }) as HTMLInputElement;
+};
+/** A row of the form: it says its answer, and a press opens it. */
+const row = (d: HTMLElement, label: string) => within(d).getByRole('button', { name: (n) => n.startsWith(label) });
+async function unfold(d: HTMLElement, label: string) {
+  if (row(d, label).getAttribute('aria-expanded') !== 'true') await userEvent.click(row(d, label));
+  await flush();
+}
+/** The folder stands open in the form: one button that says the folder and opens the chooser. */
+const folder = (d: HTMLElement) => within(d).getByRole('button', { name: new RegExp(`${chat['folder.legend']}$`) });
+async function chooser(d: HTMLElement) {
   await userEvent.click(folder(d));
-  await userEvent.click(await screen.findByRole('option', { name }));
+  return screen.findByRole('combobox', { name: /type a path/i });
+}
+/** Types a folder's path there and takes it, though it can't be listed here (no file is answered in this test). */
+async function pick(d: HTMLElement, path: string) {
+  await userEvent.type(await chooser(d), `${path}{Enter}`);
+  const anyway = await screen.findByRole('button', { name: picker.anyway }, { timeout: 5000 });
+  await userEvent.click(anyway);
   await flush();
 }
 const addButton = (d?: HTMLElement) => within(d ?? drawer()).getByRole('button', { name: strings['f.add'] });
@@ -157,15 +178,9 @@ describe('New TODO: the form', () => {
     expect(folder(d)).toHaveTextContent('/home/ada/shop');
     await pick(d, '/srv/data');
     expect(folder(d)).toHaveTextContent('/srv/data');
-    await pick(d, chat['folder.another']);
-    const typed = within(d).getByRole('combobox', { name: chat['folder.path'] }) as HTMLInputElement;
-    expect(typed.value, 'another folder starts empty and stays so: the first one is not put back').toBe('');
+    await pick(d, '/opt/app');
+    expect(folder(d), 'the first one is not put back').toHaveTextContent('/opt/app');
     await userEvent.type(field(d, strings['f.title']), 'Rotate the keys');
-    await userEvent.click(addButton(d));
-    await flush();
-    expect(within(d).getByText(strings['f.folder.bad'])).toBeInTheDocument();
-    expect(posts()).toHaveLength(0);
-    await userEvent.type(typed, '/opt/app{Escape}');
     await userEvent.click(addButton(d));
     await flush();
     expect(posts().map((c) => c.body.cwd)).toEqual(['/opt/app']);
@@ -174,20 +189,21 @@ describe('New TODO: the form', () => {
     cwds = { cwds: [], home: '/home/ada' };
     await show();
     const d = await openDrawer();
-    expect(folder(d)).toHaveTextContent(chat['folder.homeAt'].replace('{{path}}', '/home/ada'));
+    expect(folder(d)).toHaveTextContent('/home/ada');
     await userEvent.type(field(d, strings['f.title']), 'Rotate the keys');
     await userEvent.click(addButton(d));
     await flush();
     expect(posts().map((c) => c.body.cwd)).toEqual(['/home/ada']);
   });
-  it('a folder chats ran in still comes first; the home folder is offered once, by its path', async () => {
+  it('a folder chats ran in still comes first; the home folder is offered once, beside it', async () => {
     cwds = { cwds: ['/home/ada/shop', '/home/ada'], home: '/home/ada' };
     await show();
     const d = await openDrawer();
     expect(folder(d)).toHaveTextContent('/home/ada/shop');
-    await userEvent.click(folder(d));
-    const names = (await screen.findAllByRole('option')).map((o) => o.textContent);
-    expect(names).toEqual([chat['folder.homeAt'].replace('{{path}}', '/home/ada'), '/home/ada/shop', chat['folder.another']]);
+    await chooser(d);
+    const places = within(screen.getByRole('navigation', { name: picker.places })).getAllByRole('button').map((b) => b.textContent);
+    expect(places.filter((p) => p === picker.home || p === 'ada')).toEqual([picker.home]);
+    expect(places.filter((p) => p === 'shop')).toHaveLength(1);
   });
   it('a home put there by the page is taken back when the computer stops while the drawer is open', async () => {
     cwds = { cwds: [], home: '/home/ada' };
@@ -206,7 +222,7 @@ describe('New TODO: the form', () => {
     cwds = { cwds: ['/home/ada/shop'], home: '/home/ada' };
     await show();
     const d = await openDrawer();
-    await pick(d, chat['folder.homeAt'].replace('{{path}}', '/home/ada'));
+    await pick(d, '/home/ada');
     stopNow();
     await flush();
     expect(folder(d)).toHaveTextContent('/home/ada');
@@ -227,8 +243,8 @@ describe('New TODO: the form', () => {
     await show();
     const d = await openDrawer();
     expect(folder(d)).not.toHaveTextContent('/');
-    await userEvent.click(folder(d));
-    expect((await screen.findAllByRole('option')).map((o) => o.textContent)).toEqual([chat['folder.another']]);
+    await chooser(d);
+    expect(screen.queryByRole('button', { name: picker.home })).toBeNull();
     await userEvent.keyboard('{Escape}');
     await flush();
     await userEvent.type(field(d, strings['f.title']), 'Rotate the keys');
@@ -253,7 +269,7 @@ describe('New TODO: the form', () => {
     const d = await openDrawer();
     await userEvent.type(field(d, strings['f.title']), '  Rotate the keys ');
     await userEvent.type(field(d, strings['f.details']), 'Before Friday');
-    await userEvent.click(within(d).getByRole('button', { name: strings['f.more'] }));
+    await unfold(d, strings['f.tags']);
     await userEvent.type(field(d, strings['f.tags']), '#ops, db');
     await userEvent.click(addButton(d));
     await flush();
@@ -261,7 +277,7 @@ describe('New TODO: the form', () => {
     const c = posts()[0]!;
     expect(c.body).toEqual({ title: 'Rotate the keys', body: 'Before Friday', priority: 2, tags: ['ops', 'db'], cwd: '/home/ada/shop' });
     expect(JSON.stringify(c.headers) + c.url).toContain(R1);
-    expect(within(d).getByText('TODO #12 added')).toBeInTheDocument();
+    expect(within(d).getByText('To-do #12 added')).toBeInTheDocument();
     expect(within(d).queryByRole('button', { name: strings['f.add'] })).toBeNull();
     expect(listReads()).toBeGreaterThan(1);
   });
@@ -283,7 +299,7 @@ describe('New TODO: the form', () => {
     await userEvent.type(field(d, strings['f.title']), 'Prune the old snapshots');
     await userEvent.click(addButton(d));
     await flush();
-    expect(within(d).getByText('You already have this TODO open: #1')).toBeInTheDocument();
+    expect(within(d).getByText('You already have this to-do open: #1')).toBeInTheDocument();
     expect(within(d).getByText(strings['o.dedupedBody'])).toBeInTheDocument();
   });
   it('a lost answer is never sent again; Check again only reads and says how many match', async () => {
@@ -295,21 +311,24 @@ describe('New TODO: the form', () => {
     await show();
     const d = await openDrawer();
     await userEvent.type(field(d, strings['f.title']), 'Rotate the keys');
+    const kept = () => Object.values({ ...sessionStorage }).some((row) => String(row).includes('Rotate the keys'));
+    expect(kept(), 'written: a reload finds it').toBe(true);
     await userEvent.click(addButton(d));
     await flush();
     expect(within(d).getByText(strings['o.unsure'])).toBeInTheDocument();
+    expect(kept(), 'it may be there already: a reload does not offer it again').toBe(false);
     expect(within(d).queryByText(/added$/)).toBeNull();
     expect(addButton(d)).toBeDisabled();
     await userEvent.click(within(d).getByRole('button', { name: /check again/i }));
     await flush();
-    expect(within(d).getByText('2 open TODOs with these words were made around then. Pick the one you added, if any.')).toBeInTheDocument();
+    expect(within(d).getByText('2 open to-dos with these words were made around then. Pick the one you added, if any.')).toBeInTheDocument();
     expect(calls.filter((c) => c.method === 'GET' && c.url.includes('open_only=true')), 'Check again read the open TODOs').toHaveLength(1);
     const mine = within(d).getAllByRole('button', { name: /: this is mine$/ });
     expect(mine).toHaveLength(2);
     expect(mine.map((b) => b.textContent?.split(',')[0]), 'newest first').toEqual(['#12', '#13']);
     await userEvent.click(mine[0]!);
     await flush();
-    expect(within(d).getByText('Marked #12 as the TODO you added')).toBeInTheDocument();
+    expect(within(d).getByText('Marked #12 as the to-do you added')).toBeInTheDocument();
     expect(posts(), 'sent once, whatever was pressed').toHaveLength(1);
   });
   it('Stop tracking a lost filing: the same words cannot be added again (they may still arrive); changed words can', async () => {
@@ -324,12 +343,28 @@ describe('New TODO: the form', () => {
     expect(within(d).getByText(strings['f.repeat'])).toBeInTheDocument();
     expect(addButton(d)).toBeDisabled();
     expect(posts()).toHaveLength(1);
+    expect(Object.values({ ...sessionStorage }).some((row) => String(row).includes('Rotate the keys')), 'a reload does not offer them either').toBe(false);
     post = () => ({ status: 201, body: { status: 'ok', todo: { id: 'todo_new', num: 12 }, deduped: false } });
     await userEvent.type(field(d, strings['f.title']), ' today');
     expect(within(d).queryByText(strings['f.repeat'])).toBeNull();
     await userEvent.click(addButton(d));
     await flush();
     expect(posts().map((c) => c.body.title)).toEqual(['Rotate the keys', 'Rotate the keys today']);
+  });
+  it('after Stop tracking, another folder does not make the same words new: a reload does not offer them; changed words it does', async () => {
+    const kept = () => Object.values({ ...sessionStorage }).some((row) => String(row).includes('Rotate the keys'));
+    post = () => ({ status: 0, network: true });
+    await show();
+    const d = await openDrawer();
+    await userEvent.type(field(d, strings['f.title']), 'Rotate the keys');
+    await userEvent.click(addButton(d));
+    await flush();
+    await userEvent.click(within(d).getByRole('button', { name: strings['o.forget'] }));
+    await flush();
+    await pick(d, '/srv/data');
+    expect(kept()).toBe(false);
+    await userEvent.type(field(d, strings['f.title']), ' today');
+    expect(kept()).toBe(true);
   });
   it('after Stop tracking, leaving the page and coming back still refuses the same filing', async () => {
     post = () => ({ status: 0, network: true });
@@ -371,15 +406,14 @@ describe('New TODO: the form', () => {
     expect(within(d).getByText(strings['o.unsure']), 'R1\'s lost filing is still tracked there').toBeInTheDocument();
     expect(posts()).toHaveLength(1);
   });
-  it('a computer switch (no context bump, so the kit drawer keeps itself open) closes the drawer; the new computer starts empty', async () => {
+  it('a computer switch: the window stays open (its place is in the address), empty for the new computer; nothing is sent', async () => {
     await show();
     let d = await openDrawer();
     await userEvent.type(field(d, strings['f.title']), 'Rotate the keys');
     await act(async () => { setTarget({ project: { id: 'p2' }, container: { id: 'other-computer' } }); });
     await flush();
-    expect(screen.queryByRole('dialog', { name: strings['new.title'] }), 'closed on the computer switch').toBeNull();
-    d = await openDrawer();
-    expect(field(d, strings['f.title']).value).toBe('');
+    d = drawer();
+    expect(field(d, strings['f.title']).value, 'what was typed for the first computer is not offered to the second').toBe('');
     expect(posts()).toHaveLength(0);
   });
   it('an answer that comes after a realm switch and back: still tracked, never sent again, found by Check again', async () => {
@@ -404,7 +438,7 @@ describe('New TODO: the form', () => {
     await flush();
     await userEvent.click(within(d).getByRole('button', { name: /: this is mine$/ }));
     await flush();
-    expect(within(d).getByText('Marked #12 as the TODO you added')).toBeInTheDocument();
+    expect(within(d).getByText('Marked #12 as the to-do you added')).toBeInTheDocument();
     expect(posts()).toHaveLength(1);
   });
   it('a refusal keeps the words to change; editing clears the refusal and Add sends again', async () => {
@@ -422,7 +456,7 @@ describe('New TODO: the form', () => {
     await userEvent.click(addButton(d));
     await flush();
     expect(posts()).toHaveLength(2);
-    expect(within(d).getByText('TODO #12 added')).toBeInTheDocument();
+    expect(within(d).getByText('To-do #12 added')).toBeInTheDocument();
   });
 });
 
@@ -457,11 +491,57 @@ describe('New TODO: asking the agent', () => {
     const held = dock().draft;
     expect(held).toMatchObject({ text: `${strings['ask.prompt']}renew the certificate`, start: true });
     expect(posts(), 'the agent files it, not this drawer').toHaveLength(0);
-    expect(screen.queryByText(/ added$|already have this TODO|as the TODO you added/)).toBeNull();
+    expect(screen.queryByText(/ added$|already have this to-do|as the to-do you added/)).toBeNull();
     await act(async () => { held?.onStart?.('sent'); });
     await flush();
     expect(screen.queryByRole('dialog')).toBeNull();
-  });  it('an Add whose answer is lost holds the switch on the form; the drawer has no padding of its own', async () => {
+  });
+  it('a start that the switch of realm itself ends, its drawer still open: the words stay in the toast', async () => {
+    setAskForFixtures(true);
+    await show();
+    const d = await openDrawer();
+    await userEvent.click(within(d).getByRole('radio', { name: strings['new.mode.ask'] }));
+    await flush();
+    const step = screen.getByRole('dialog', { name: strings['ask.title'] });
+    await userEvent.type(within(step).getByRole('textbox', { name: strings['ask.what'] }), 'renew the certificate');
+    await userEvent.click(within(step).getByRole('button', { name: strings['ask.send'] }));
+    const panel = dock();
+    const held = panel.draft;
+    act(() => { panel.takeDraft(held?.computer); });
+    await act(async () => { bump('switch'); held?.onStart?.('notSent'); });
+    const put = toastQueue().visibleToasts.find((x) => x.content.action?.label === strings['ask.lateGo']);
+    expect(put).toBeDefined();
+    act(() => { if (put) toastQueue().close(put.key); });
+  });
+
+  it('a start that did not leave after the drawer closed: after a switch of realm its words go to the panel shown, never back to the computer of the realm left', async () => {
+    setAskForFixtures(true);
+    await show();
+    const d = await openDrawer();
+    await userEvent.click(within(d).getByRole('radio', { name: strings['new.mode.ask'] }));
+    await flush();
+    const step = screen.getByRole('dialog', { name: strings['ask.title'] });
+    await userEvent.type(within(step).getByRole('textbox', { name: strings['ask.what'] }), 'renew the certificate');
+    await userEvent.click(within(step).getByRole('button', { name: strings['ask.send'] }));
+    const panel = dock();
+    const held = panel.draft;
+    cleanup();
+    act(() => { panel.takeDraft(held?.computer); });
+    await act(async () => { held?.onStart?.('notSent'); });
+    const put = toastQueue().visibleToasts.find((x) => x.content.action?.label === strings['ask.lateGo']);
+    if (!put) throw new Error('no toast with the words');
+    const old = shownTarget()?.container.id;
+    act(() => { bump('switch'); setTarget({ project: { id: 'p2' }, container: { id: 'c-other', server_name: 'sv2' } }); });
+    act(() => { void put.content.action?.onAction(); });
+    expect(shownTarget()?.container.id).not.toBe(old);
+    const now = dock().draft;
+    expect(now?.text).toBe(held?.text);
+    expect(now?.computer).toBeUndefined();
+    expect(now?.start).toBeFalsy();
+    const left = dock();
+    act(() => { left.takeDraft(); toastQueue().close(put.key); });
+  });
+  it('an Add whose answer is lost holds the switch on the form; the drawer has no padding of its own', async () => {
     setAskForFixtures(true);
     post = () => ({ status: 0, network: true });
     await show();
@@ -517,7 +597,9 @@ describe('New TODO: closing', () => {
   it('asks before a changed priority is dropped', async () => {
     await show();
     const d = await openDrawer();
-    await userEvent.click(within(d).getByRole('button', { name: new RegExp(strings['f.priority']) }));
+    await unfold(d, strings['f.priority']);
+    // The row and the field in it carry the same name; the field is the second.
+    await userEvent.click(within(d).getAllByRole('button', { name: new RegExp(strings['f.priority']) })[1]!);
     await userEvent.click(await screen.findByRole('option', { name: strings['f.prio.0'] }));
     await flush();
     await leave();

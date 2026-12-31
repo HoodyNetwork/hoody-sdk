@@ -1,7 +1,7 @@
 // The realm menu offers "New realm…", which opens the New realm flow (the realms page, /realms/new).
 // Only for account sessions that may switch realms (not a pinned token session), and only when this load serves the
 // realms page. An account with no realm yet still gets the switcher, so it can make its first one.
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { RouterProvider } from 'react-aria-components';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -9,9 +9,10 @@ import type { PageManifest } from '@kit/page';
 import { ShellDataProvider, type ShellData } from './context';
 import { PagesProvider } from './pageLinks';
 import { PhoneContext, RealmSwitcher } from './Switchers';
+import { render } from './testing/inHub';
 
 let canAccount = true;
-vi.mock('@core', () => ({ useCan: (cap: string) => cap === 'account' && canAccount }));
+vi.mock('@core', async (importOriginal) => ({ ...(await importOriginal<object>()), useCan: (cap: string) => cap === 'account' && canAccount }));
 
 const pg = (id: string) => ({ id, path: `/${id}`, title: id, strings: {}, status: 'ready' }) as unknown as PageManifest;
 // The realms page is the flow itself (path /realms/new).

@@ -1,11 +1,11 @@
-// The two steps are levels, not a numeric progress bar. A privacy band and
-// a live count must never imply that a particular number of signups is enough.
-// Stat typography is reserved for real percentages/numbers; words stay in calm body font.
-import { AnatomySection, Icon, Ledger, Row, RowNote, Stack, Why, WidgetStat } from '@kit';
+// The two levels as stops on a road. It is never a progress bar: a privacy band and a live count must not suggest that a
+// particular number of signups is enough.
+import { RowNote, SrOnly, Why } from '@kit';
 import { pageFaq } from '../faq';
 import type { Me } from '../logic';
 import { BandValue } from './Counts';
-import s from './parts.module.css';
+import s from './look.module.css';
+import { Area, Reading } from '@kit/look';
 import type { T } from './types';
 
 export function LevelPath({ t, me, preview = false }: { t: T; me: Me; preview?: boolean }) {
@@ -16,58 +16,30 @@ export function LevelPath({ t, me, preview = false }: { t: T; me: Me; preview?: 
   const base = preview || referrer ? me.ratePercent : '';
   const high = creator ? me.ratePercent : me.creatorRatePercent;
   const target = n === null ? t('path.noTarget') : t('path.target', { n });
+  const rate = (r: string) => (r ? t('levels.rate', { rate: r }) : t('levels.share'));
   return (
-    <AnatomySection
-      id="referral-levels"
-      title={t('ladder.label')}
-      headingStyle="feature"
-      state={{ kind: 'ready' }}
-      description={!preview && me.level === 'unknown' ? t('levels.captionUnknown') : undefined}
-    >
-      <div className={s.path}>
-        <Stack gap={1}>
-          {base ? (
-            <WidgetStat value={t('levels.rate', { rate: base })} caption={t('levels.referrer')} />
-          ) : creator ? (
-            <WidgetStat value="—" caption={`${t('levels.referrer')} · ${t('path.base')}`} tone="neutral" />
-          ) : (
-            <Stack gap={1}>
-              <RowNote>{t('level.notKnown')}</RowNote>
-              <RowNote>{t('levels.referrer')}</RowNote>
-            </Stack>
-          )}
-          <Row gap={1} align="center">{referrer && <Icon name="check" size="sm" />}<RowNote>{referrer ? t('path.now') : t('levels.fromJoin')}</RowNote></Row>
-        </Stack>
-        <div className={s.pathArrow}><Icon name="arrow-right" size="lg" /></div>
-        <Stack gap={1}>
-          {high ? (
-            <WidgetStat value={t('levels.rate', { rate: high })} caption={t('levels.creator')} />
-          ) : (
-            <Stack gap={1}>
-              <RowNote>{t('level.notKnown')}</RowNote>
-              <RowNote>{t('levels.creator')}</RowNote>
-            </Stack>
-          )}
-          <Row gap={1} align="center">{creator && <Icon name="check" size="sm" />}<RowNote>{creator ? t('path.now') : target}</RowNote></Row>
-        </Stack>
-      </div>
-      {!preview && (
-        <Ledger
-          label={t('path.progress')}
-          rows={[{
-            id: 'qualifying',
-            label: t('path.progress'),
-            amount: <BandValue t={t} value={me.creatorCustomers} />,
-          }]}
-        />
-      )}
-      <div id="referral-earn">
+    <Area id="referral-levels" sign="referrals" title={t(preview ? 'ladder.label' : 'road.title')}>
+      {!preview && me.level === 'unknown' && <p className={s.say}>{t('levels.captionUnknown')}</p>}
+      <ol className={s.road}>
+        <li className={s.stop} data-here={referrer ? '' : undefined}>
+          <strong className={s.figure}>{creator ? t('levels.referrer') : rate(base)}</strong>
+          {!creator && <span className={s.here}>{t('levels.referrer')}</span>}
+          <span className={s.small}>{referrer ? t('road.now') : creator ? t('path.base') : t('levels.fromJoin')}</span>
+        </li>
+        <li className={s.stop} data-here={creator ? '' : undefined}>
+          <strong className={s.figure}>{rate(high)}</strong>
+          <span className={s.here}>{t('levels.creator')}</span>
+          <span className={s.small}>{creator ? t('road.now') : target}</span>
+        </li>
+      </ol>
+      {!preview && <Reading value={<BandValue t={t} value={me.creatorCustomers} />} label={<>{t('path.n.progress')}{creator && <SrOnly> {target}</SrOnly>}</>} />}
+      <div className={s.end} id="referral-earn">
         <Why question={t('path.how')} faq={{ item: byId.creator, label: t('stand.how') }}>
           {creator && <RowNote>{target}</RowNote>}
           <RowNote>{t('path.terms')}</RowNote>
           <RowNote>{t('path.access')}</RowNote>
         </Why>
       </div>
-    </AnatomySection>
+    </Area>
   );
 }

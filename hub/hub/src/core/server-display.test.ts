@@ -55,11 +55,11 @@ describe('server display and routing', () => {
       {},
       null,
     ])).toEqual([
-      { name: 'Bright Lynx', saved: true, host: 'node-den-1', city: 'Denver' },
-      { name: 'Bright Lynx', saved: true, host: 'node-den-1' },
-      { name: 'Paid · Denver · 6\u00a0vCPU · 16\u00a0GB', host: 'node-den-1' },
-      { name: 'Bright Lynx', saved: true, city: 'Denver' },
-      { name: 'crisp-wren-dee-us' },
+      { name: 'Bright Lynx', id, saved: true, host: 'node-den-1', city: 'Denver' },
+      { name: 'Bright Lynx', id, saved: true, host: 'node-den-1' },
+      { name: 'Paid · Denver · 6\u00a0vCPU · 16\u00a0GB', id, host: 'node-den-1' },
+      { name: 'Bright Lynx', id, saved: true, city: 'Denver' },
+      { name: 'crisp-wren-dee-us', id },
       null,
       null,
       null,
@@ -69,7 +69,7 @@ describe('server display and routing', () => {
   it('takes the exact name from the routing field alone, only when it is a host name, and never puts it into a label', () => {
     for (const server_name of ['', ' ', 'a b', 'node\u202E', '<b>', host, 7, {}]) expect(computerServers([{ server_id: id, server_name }])).toEqual([null]);
     // The nested name is the subserver's own, a host nothing serves.
-    expect(computerServers([{ ...design, server_name: undefined }])).toEqual([{ name: 'Paid · Denver · 6\u00a0vCPU · 16\u00a0GB' }]);
+    expect(computerServers([{ ...design, server_name: undefined }])).toEqual([{ name: 'Paid · Denver · 6\u00a0vCPU · 16\u00a0GB', id }]);
     expect(computerPlace({ server_id: id, server_name: 'crisp-wren-dee-us' })).toBe('Server');
   });
 });

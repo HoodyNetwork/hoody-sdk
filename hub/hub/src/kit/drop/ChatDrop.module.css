@@ -1,0 +1,73 @@
+/* The layer over a conversation while a file from outside is dragged over it (ChatDrop.tsx sets its place). It is drawn only while
+   the conversation itself is under the pointer, so nothing that lies on top of a conversation is ever covered by it. */
+.layer {
+  position: fixed;
+  z-index: var(--z-popover);
+  container: chat-drop / size;
+  box-sizing: border-box;
+  padding: var(--sp-3);
+  background: color-mix(in srgb, var(--hx-card) 97%, transparent); /* the conversation is only felt: its words never run into these */
+  pointer-events: none;
+}
+
+/* On a phone the bar at the foot of the window stays in front, as it does for the page under it. */
+@media (width < 768px) {
+  .layer[data-in-page] {
+    z-index: calc(var(--z-topbar) - 1);
+  }
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  box-sizing: border-box;
+  block-size: 100%;
+  padding: var(--sp-3);
+  overflow: hidden;
+  border: var(--bw-2) solid var(--hx-focus);
+  border-radius: var(--r-card);
+  color: var(--hx-ink);
+  text-align: center;
+}
+
+.off {
+  border-color: var(--hx-line-strong);
+}
+
+.what {
+  overflow-wrap: anywhere;
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-snug);
+}
+
+.count {
+  font-size: var(--fs-lg);
+  line-height: var(--lh-snug);
+}
+
+.fits {
+  color: var(--hx-muted);
+  font-size: var(--fs-md);
+  line-height: var(--lh-normal);
+}
+
+/* A message box alone, or a low tile: what a drop does, in one row. */
+@container chat-drop (height < 200px) {
+  .field {
+    flex-direction: row;
+    padding-block: 0;
+  }
+
+  .what {
+    font-size: var(--fs-md);
+  }
+
+  .count,
+  .fits {
+    display: none;
+  }
+}

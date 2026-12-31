@@ -19,16 +19,19 @@
 // (core dismissOne: only that copy, warned before the press), then sends. A name made meanwhile (the program's 409)
 // is kept and skipped, and the run goes on past it; any other outcome stops it as above.
 //
-// Layout, all kit: From and To as one spec sheet (Facts); one Verdict plate for where the run stands (reading, checking,
+// Layout, all kit: From and To as two place lines (Where); one Verdict plate for where the run stands (reading, checking,
 // the run's summary) with its one next line (the release warning, Stopping, what the read after the run found); a
 // refusal or the destination's failed read as the one Band; the items as an ItemList (each item's state its meta line)
 // in an "Items" section; Copy the rest's different items as a section of their own.
 import { errorInfo, newKey, reachOf } from '@core';
-import { hubLocale, Band, Dialog, errorSentence, Facts, ItemList, RadioGroup, SubSection, TextButton, UnreachableState, useStrings, Verdict } from '@kit';
+import { hubLocale, Band, Dialog, errorSentence, ItemList, RadioGroup, SubSection, TextButton, UnreachableState, useStrings, Verdict } from '@kit';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { shownOutcome } from './changes';
 import { CHANGED, matchOf, readBackShown, useCanChange, useFilesChange, useFolder, useHeldOn, usePlanReads, useTreeWalk, verdictOf, type ChangeIdentity, type FilesComputer } from './data';
 import { displayName } from './logic';
+import { useWriteOff } from './places/off';
+import { Where } from './places/Where';
+import { ToPick } from './places/WherePick';
 import { placeOf, renameTyped, storageIn } from './plan';
 import { folderOf, planSeveral, SEVERAL_FOLDERS_MAX, SEVERAL_MAX, sizeRefusal, tallyOf, type SevItem, type SevOutcome, type SevRow } from './several';
 import { SKIP_LIST_MAX, skippedOf, verdictWords, type TransferKind } from './Transfer';
@@ -82,20 +85,27 @@ export interface SeveralProps {
   readonly kind: TransferKind;
   readonly c: FilesComputer;
   readonly items: readonly SevItem[];
-  /** The other side's folder, on the same computer. */
+  /** The folder it opens with (the other side's, or the one asked for), on the same computer; another one can be chosen until the press. */
   readonly destFolder: string;
-  /** Why the other side can't take anything from this folder (view.tsx sideBlock, in words), or null. */
+  /** Why that folder can't take anything from this one (view.tsx sideBlock, in words), or null. */
   readonly blocked?: string | null;
   /** Copy the rest of a held folder copy (kind copy; destFolder is that copy's destination). */
   readonly rest?: RestPlan;
   /** Called once when a run that sent something has ended (Copy the rest reads the copy again then). */
   readonly onRunEnd?: () => void;
+  /** Every item was made for certain and none left out: said once, right before the dialog closes. */
+  readonly onMade?: (how: TransferKind, names: readonly string[], folder: string) => void;
   readonly onClose: () => void;
 }
 
-export function SeveralDialog({ kind, c, items, destFolder, blocked = null, rest, onRunEnd, onClose }: SeveralProps) {
+export function SeveralDialog({ kind, c, items, destFolder: first, blocked: firstBlocked = null, rest, onRunEnd, onMade, onClose }: SeveralProps) {
+  const [chosen, setChosen] = useState(first);
+  // Copy the rest goes where its copy went; what stood against the first folder does not stand against another.
+  const destFolder = rest ? first : chosen;
+  const blocked = destFolder === first ? firstBlocked : null;
   const t = useStrings(strings);
   const tf = useStrings(fileStrings);
+  const computer = c.name || tf('computer.this');
   const ta = useStrings(again);
   const copy = useFilesChange('copy');
   const move = useFilesChange('move');
@@ -107,6 +117,9 @@ export function SeveralDialog({ kind, c, items, destFolder, blocked = null, rest
   // The other side's names, read now: a taken name gets the Keep-both name, or is left out.
   // Copy the rest goes by its own plan: each item to its own place, never a Keep-both name.
   const dest = useFolder(c, destFolder, !blocked && !rest);
+  // Why nothing can go into the folder shown: said under its field (a failed read of it has its own words and Read again below).
+  const writeOff = useWriteOff(c)(destFolder);
+  const off = rest || blocked ? null : writeOff;
   const taken = dest.data && !dest.isError ? dest.data.entries.map((e) => e.name) : null;
   const planned = rest ? rest.rows : taken ? planSeveral(items, destFolder, taken, onTaken) : null;
   const [releaseFailed, setReleaseFailed] = useState(false);
@@ -158,7 +171,7 @@ export function SeveralDialog({ kind, c, items, destFolder, blocked = null, rest
     if (r.skip === 'badName' || r.skip === 'deep') return t('several.badName', { name });
     if (r.skip === 'intoItself') return t('several.intoItself', { name });
     const mw = moveWhy(r.item);
-    if (mw) return t(`several.move.${mw}`, { name });
+    if (mw) return t(`several.move.${mw}`, { name, computer });
     return kind === 'copy' && r.item.dir && r.dest ? walkWhy(t, walks.get(`${r.item.path}>${r.dest}`), name) : null;
   };
   const knownOf = (r: SevRow): number => { const w = kind === 'copy' && r.item.dir && r.dest ? walks.get(`${r.item.path}>${r.dest}`) : undefined; return w?.state === 'done' ? w.left.length : 0; };
@@ -171,15 +184,16 @@ export function SeveralDialog({ kind, c, items, destFolder, blocked = null, rest
   let refusal: string | null = null;
   if (!frozen) {
     if (blocked) refusal = blocked;
-    else if (heldOthers.length > 0) refusal = tf('changes.overlap');
+    else if (heldOthers.length > 0) refusal = tf('changes.overlap', { name: computer });
     else if (size) refusal = t(`several.${size}`, { max: String(size === 'tooMany' ? SEVERAL_MAX : SEVERAL_FOLDERS_MAX) });
-    else if (kind === 'move' && plan.failed) refusal = t('move.checkFailed');
+    // A folder nothing can go into says so under its field, one that can't be read below: not a second time here.
+    else if (kind === 'move' && plan.failed && (rest || (off === null && !dest.isError))) refusal = t('move.checkFailed');
     // Copy the rest: nothing missing (only different items left), or missing items none of which can be sent.
     else if (rows && sendable.length === 0) refusal = rest ? t(rows.length ? 'rest.noneSendable' : 'rest.nothing', { dest: displayName(destFolder) }) : t('several.nothing');
   }
   const moveReady = kind !== 'move' || (plan.real !== null && realDest !== undefined && mounts !== undefined);
   const walksReady = folderCopies.every((r) => { const w = walks.get(`${r.item.path}>${r.dest}`); return !!w && w.state !== 'reading'; });
-  const ready = !frozen && canChange && !!rows && !refusal && moveReady && walksReady && sendable.length > 0;
+  const ready = !frozen && canChange && off === null && !!rows && !refusal && moveReady && walksReady && sendable.length > 0;
 
   const send = async () => {
     // Single use: a second press or a re-render never starts this again; each item is sent at most once.
@@ -239,7 +253,15 @@ export function SeveralDialog({ kind, c, items, destFolder, blocked = null, rest
   // that read found (and offers the next press while items are missing).
   const allDone = !!frozen && !running && !!tally && tally.done === sendable.length && !tally.pending && !tally.failed && tally.left === 0 && leftOut === 0
     && (!rest || rest.whole);
-  useEffect(() => { if (allDone) onClose(); }, [allDone, onClose]);
+  const told = useRef(false);
+  const close = () => {
+    if (!told.current) onMade?.(kind, frozen?.flatMap((x) => (x.row.dest ? [x.row.dest.split('/').at(-1)!] : [])) ?? [], destFolder);
+    told.current = true;
+    onClose();
+  };
+  const closeNow = useRef(close);
+  useEffect(() => { closeNow.current = close; });
+  useEffect(() => { if (allDone) closeNow.current(); }, [allDone]);
 
   // The held item: settled later by a read (the band's Check again), say what was proved for that very send.
   const pendingIndex = frozen ? [...outcomes].find(([, o]) => o.kind === 'pending')?.[0] : undefined;
@@ -264,7 +286,7 @@ export function SeveralDialog({ kind, c, items, destFolder, blocked = null, rest
     if (o.code === 'DESTINATION_EXISTS') return t('exists', { name: displayName(x.row.name ?? x.row.item.name), folder: displayName(destFolder) });
     if (o.code === 'FILE_MOVE_CROSSES_DEVICES') return t('move.crosses');
     // The page's own words for its lock and switch (changes.tsx), else the kit's shared sentence for the code/status.
-    return shownOutcome(o.kind, o.code, tf)?.message ?? errorSentence(errorInfo({ outcome: o.kind, ...(o.code ? { code: o.code } : {}), ...(o.status !== undefined ? { status: o.status } : {}), ...(o.route ? { route: o.route } : {}) }), { program: true });
+    return shownOutcome(o.kind, o.code, (key) => tf(key, { name: computer }))?.message ?? errorSentence(errorInfo({ outcome: o.kind, ...(o.code ? { code: o.code } : {}), ...(o.status !== undefined ? { status: o.status } : {}), ...(o.route ? { route: o.route } : {}) }), { program: true });
   };
   // The held send's identity, as data.ts filed it, with this run's op for that item (verdictOf reads by op).
   function heldId(row: SevRow) {
@@ -289,7 +311,7 @@ export function SeveralDialog({ kind, c, items, destFolder, blocked = null, rest
   const destFailed = !rows && !blocked && !rest && dest.isError;
   // Where the run stands, one sentence: before the press what is still being read; after it the run's summary.
   const progress = !rows && !blocked && !rest && !dest.isError ? t('several.reading', { folder: displayName(destFolder) })
-    : !frozen && kind === 'move' && !refusal && !moveReady ? t('move.checking')
+    : !frozen && kind === 'move' && !refusal && !moveReady && !plan.failed ? t('move.checking')
       : !frozen && !refusal && !walksReady ? t('several.walking') : null;
   const standing = frozen ? summary : rest?.note ?? progress ?? (rest?.rows ? t('rest.release') : null);
   const standingNext = frozen ? (running && stopping ? t('several.stopping') : rest && !running ? rest.after : null)
@@ -298,7 +320,7 @@ export function SeveralDialog({ kind, c, items, destFolder, blocked = null, rest
   const bandText = refusal ?? (!frozen && !canChange ? tf('changes.off') : releaseFailed && !frozen ? t('rest.releaseFailed') : null);
 
   return (
-    <Dialog overlayId="files-several"
+    <Dialog sign="folder" overlayId="files-several"
       centered
       primaryIcon={kind === 'copy' ? 'copy' : 'arrow-right'}
       isOpen
@@ -313,13 +335,13 @@ export function SeveralDialog({ kind, c, items, destFolder, blocked = null, rest
         : frozen && changedAt !== undefined ? { cancelLabel: t('close'), primaryLabel: ta(frozen.slice(changedAt).filter((x) => !x.why).length > 1 ? 'moveOn' : 'move'), onPrimary: sendAgain, primaryDisabled: !canChange || held.length > 0 }
         : frozen || rest?.final ? { cancelLabel: t('close') } : { primaryLabel: t(kind === 'copy' ? 'copy.primary' : 'move.primary'), onPrimary: () => void send(), primaryDisabled: !ready })}
       busy={running}
+      // Never on the folder's button, the window's first control: Enter would open its chooser.
+      initialFocus="cancel"
       // The held item: Check again only reads (core's read-back); what it proves shows on that item's line.
       {...(heldNow ? { outcome: { kind: 'pending' as const }, onCheck: () => readBackShown(change.readBack, heldRow ? [heldRow.hold] : []) } : {})}
     >
-      <Facts layout="spec" columns={1} label={t('ends')} items={[
-        { label: t('from'), value: t('where', { computer: c.name, path: displayName(folder) }), mono: true },
-        { label: t('to'), value: t('where', { computer: c.name, path: displayName(destFolder) }), mono: true },
-      ]} />
+      <Where c={c} folder={folder} label={t('from')} />
+      {frozen || rest ? <Where c={c} folder={destFolder} label={t('to')} /> : <ToPick c={c} label={t('to')} items={items} folder={destFolder} onFolder={setChosen} off={off} />}
       {!frozen && anyTaken ? (
         <RadioGroup variant="cards" columns={2} orientation="vertical"
           label={t('several.takenLabel', { folder: displayName(destFolder) })}

@@ -1,0 +1,21 @@
+{
+  "failed.title": "This run failed",
+  "failed.text": "It stopped before it was done.",
+  "failed.step": "The last step ({{step}}) failed: {{why}}",
+  "failed.command": "The last step, a command, failed: {{why}}",
+  "failed.show": "Show the command",
+  "busy.title": "The model did not answer",
+  "limit.title": "Your plan's limit is used up",
+  "limit.until": "It is free again at {{at}}. Another model can go on now.",
+  "limit.noTime": "Another model can go on now.",
+  "hoody.out": "Hoody AI on {{server}} is used up.",
+  "hoody.until": "Hoody AI on {{server}} is used up until {{at}}.",
+  "hoody.more": "Get more AI",
+  "hoody.close": "Close this note",
+  "free.title": "Your plan's limit is free again",
+  "free.text": "Your last message was not answered.",
+  "again": "Try again",
+  "fill": "Write it again",
+  "model": "Change model",
+  "writing": "Send or clear what you are writing first."
+}

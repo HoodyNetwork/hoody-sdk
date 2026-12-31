@@ -79,8 +79,14 @@ describe('connectSsh', () => {
   });
 
   it('a refusal is failed with its code; an unknown outcome is pending on its number and is not resent', async () => {
-    world(() => answers.ok([]), () => answers.refused(400, 'INVALID_SSH_HOST'));
-    expect(await connectSsh(computer, [], ssh)).toEqual({ error: 'failed', code: 'INVALID_SSH_HOST' });
+    world(() => answers.ok([]), () => answers.refused(409, 'USER_SWITCH_UNAVAILABLE'));
+    expect(await connectSsh(computer, [], ssh)).toEqual({ error: 'failed', code: 'USER_SWITCH_UNAVAILABLE' });
+    // A create can carry a password: of a refusal only a code that is known by name comes back, never its words.
+    world(() => answers.ok([]), () => answers.refused(400, 'bad password hunter2'));
+    const odd = await connectSsh(computer, [], ssh, { own: true, secret: { ssh_password: 'hunter2' }, hostKey: 'ssh-ed25519 AAAAC3Nz' });
+    expect(creates).toHaveLength(1);
+    expect(odd).toMatchObject({ error: 'failed' });
+    expect(JSON.stringify(odd)).not.toContain('hunter2');
     world(() => answers.ok([]), () => answers.pending5xx());
     expect(await connectSsh(computer, [], ssh)).toEqual({ pending: 1 });
     expect(creates).toHaveLength(1);

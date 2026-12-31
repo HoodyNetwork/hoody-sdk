@@ -26,6 +26,6 @@
   "qr.reach.browser": "Der Code öffnet den Webbrowser auf diesem Computer samt allen darin geöffneten Inhalten. Derselbe Schlüssel kann auch die anderen Programme des Computers öffnen, einschließlich des Terminals.",
   "qr.reach.agent": "Der Code öffnet den KI-Agenten dieses Computers, der dort Befehle ausführt. Derselbe Schlüssel kann auch die anderen Programme des Computers öffnen, einschließlich des Terminals.",
   "qr.reach.port": "Der Code öffnet die App, die auf diesem Port antwortet. Derselbe Schlüssel kann auch die anderen Programme des Computers öffnen, einschließlich des Terminals.",
-  "qr.reach.alias": "Alle, die diese Adresse haben, können dieses Programm öffnen.",
+  "qr.reach.alias": "Alle, die diese Adresse haben, können dieses Programm öffnen, sofern Zugriffsregeln es nicht verhindern.",
   "qr.reach.program": "Der Code öffnet dieses Programm auf deinem Computer. Derselbe Schlüssel kann auch die anderen Programme des Computers öffnen, einschließlich des Terminals."
 }

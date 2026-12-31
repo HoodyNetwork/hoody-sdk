@@ -1,7 +1,8 @@
 // The Overview tab of one VM: its state and what it runs with, read-only.
 // It takes the parsed VM (never the wire). A VM still being created shows how far its create is; one that was not
 // created shows nothing it never had: no zeros stand in for settings that do not exist.
-import { AnatomySection, Facts, formatBinaryBytes, StatStrip, useStrings, type Fact, type Stat } from '@kit';
+import { AnatomySection, Facts, formatBinaryBytes, useStrings, type Fact } from '@kit';
+import { Area, Reading, Readings } from '../../../kit/look';
 import type { Host } from '../data';
 import { links } from '../links';
 import { rowKind, type Vm } from '../logic';
@@ -41,13 +42,13 @@ export function Overview({ vm }: { vm: Vm; host: Host }) {
     });
   }
   // The three sizes lead, large; the settings a person can open stand first under them, the fixed ones after.
-  const sizes: Stat[] = [];
+  const sizes: { label: string; value: string }[] = [];
   if (vm.spec) {
     const s = vm.spec;
     const base = links.item(vm.name);
     sizes.push({ label: t('vm.fact.memory'), value: formatBinaryBytes(s.memoryMib * MIB) });
-    sizes.push({ label: t('vm.fact.cpus'), value: String(s.vcpus) });
-    if (s.diskBytes !== null) sizes.push({ label: t('vm.fact.disk'), value: formatBinaryBytes(s.diskBytes) });
+    sizes.push({ label: t('vm.fact.cpus', { count: s.vcpus }), value: String(s.vcpus) });
+    if (s.diskBytes !== null) sizes.push({ label: t('vm.size.disk'), value: formatBinaryBytes(s.diskBytes) });
     items.push({ label: t('vm.fact.screen'), value: t(s.display !== null ? 'vm.on' : 'vm.off'), href: `${base}?tab=screen` });
     items.push({ label: t('vm.fact.ports'), value: String(s.ports.length), href: `${base}?tab=ports` });
     items.push({ label: t('vm.fact.autostart'), value: t(s.autostart ? 'vm.yes' : 'vm.no') });
@@ -71,21 +72,12 @@ export function Overview({ vm }: { vm: Vm; host: Host }) {
     );
   }
 
+  const facts = <Facts label={t('vm.facts')} items={items} layout="spec" columns={2} />;
+  if (sizes.length === 0) return <Area title={t('vm.overview')} note={t('vm.note.creating')}>{facts}</Area>;
   return (
-    <AnatomySection
-      id="vm-overview"
-      title={t('vm.overview')}
-      headless
-      description={!vm.spec && kind === 'creating' ? t('vm.note.creating') : undefined}
-      state={{ kind: 'ready' }}
-    >
-      {sizes.length > 0 ? <StatStrip label={t('settings.size')} items={sizes} narrow="rows" /> : null}
-      <Facts
-        label={t('vm.facts')}
-        items={items}
-        layout="spec"
-        columns={2}
-      />
-    </AnatomySection>
+    <Area title={t('vm.facts')}>
+      <Readings>{sizes.map((x) => <Reading key={x.label} label={x.label} value={x.value} />)}</Readings>
+      {facts}
+    </Area>
   );
 }

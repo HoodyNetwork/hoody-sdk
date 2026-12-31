@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { AGENT, R1, TARGET, boot, calls, onFetch, type Call, type Reply } from '@core/test/env';
+import { AGENT, R1, R2, TARGET, UID, boot, calls, onFetch, type Call, type Reply } from '@core/test/env';
 import { capture, plan } from '@core';
 import { bump } from '@core/ctx';
 import { HUB_LANGUAGES, installLanguage } from '@kit/lang';
@@ -67,16 +67,25 @@ const folder = (id = 'site-guard'): string => join(home, 'bots', id);
 /** What `work` comes to when its pauses pass at once: a call that is tried again for a minute takes no minute here. */
 const hurried = async <T>(work: () => Promise<T>): Promise<T> => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+  // The checksums are really made, beside this thread: while one is under way no time passes, or a busy machine would use up
+  // the helper's minute before its first call.
+  let sums = 0;
+  const digest = crypto.subtle.digest.bind(crypto.subtle);
+  const spy = vi.spyOn(crypto.subtle, 'digest').mockImplementation(async (...a) => {
+    sums++;
+    try { return await digest(...a); } finally { sums--; }
+  });
   try {
     let open = true;
     const end = work().finally(() => { open = false; });
     end.catch(() => undefined); // told by the await below
     while (open) {
-      await vi.advanceTimersByTimeAsync(250);
+      if (sums === 0 && vi.getTimerCount() > 0) await vi.advanceTimersByTimeAsync(250);
       await new Promise((r) => setImmediate(r));
     }
     return await end;
   } finally {
+    spy.mockRestore();
     vi.useRealTimers();
   }
 };
@@ -335,7 +344,8 @@ describe('Add on a computer', () => {
   it('a wrong answer, or another version than the list shows, is refused before anything is sent', async () => {
     expect((await add({ answers: { address: 'no address' } })).result).toMatchObject({ state: 'refused', code: 'ANSWER_INVALID', field: 'address' });
     expect((await add({ version: '0.0.1' })).result).toEqual({ state: 'refused', code: 'OTHER_VERSION' });
-    expect(calls).toEqual([]);
+    // The agent's own status is read under All realms (botPlace.ts); nothing else is sent.
+    expect(calls.filter((c) => !isAgent(c, 'GET', '/hoody/auth/status'))).toEqual([]);
   });
 
   it('files that do not load are a refusal of their own, not a lost connection: nothing was sent', async () => {
@@ -468,5 +478,35 @@ describe('the model a Bot is added with', () => {
     expect((await goOn()).result).toMatchObject({ state: 'ready', helpersUnset: true });
     Object.assign(bots.get('site-guard')!, forHelpers()[0]);
     expect((await goOn()).result).not.toHaveProperty('helpersUnset');
+  });
+});
+
+describe('an agent that does not serve Global (signed in with a key for some realms)', () => {
+  const served = (...realm_ids: string[]) => (c: Call): Reply | undefined => {
+    if (isAgent(c, 'GET', '/hoody/auth/status')) return { status: 200, body: { account_id: UID, auth_active: true, owner_fingerprint: 'f1', restriction: 'realms', realm_ids } };
+    return path(c).startsWith('/api/v1/agent/bots') && !realm_ids.includes(new URL(c.url).searchParams.get('realm') ?? '') ? { status: 404, body: { code: 'not_found' } } : undefined;
+  };
+  const made = () => calls.filter((c) => isAgent(c, 'POST', '/bots')).map((c) => new URL(c.url).searchParams.get('realm'));
+  it('one realm: the Bot is made there, once, and everything about it happens there', async () => {
+    instead = served(R1);
+    expect((await add()).result).toMatchObject({ state: 'ready', botKey: `c1~${R1}~site-guard` });
+    expect(made()).toEqual([R1]);
+  });
+  it('the answer to the create got lost: the Bot is found there again, its files stay and there is one', async () => {
+    let lost = false;
+    instead = (c) => {
+      const no = served(R1)(c);
+      if (no || lost || !isAgent(c, 'POST', '/bots')) return no;
+      lost = true; agent(c);
+      return { status: 502, body: {} };
+    };
+    expect((await hurried(() => add())).result).toMatchObject({ state: 'ready', botKey: `c1~${R1}~site-guard` });
+    expect([...bots.keys()]).toEqual(['site-guard']);
+    expect(existsSync(folder())).toBe(true);
+  });
+  it('several realms: nothing is guessed or written, and the realm is named as the reason', async () => {
+    instead = served(R1, R2);
+    expect((await add()).result).toEqual({ state: 'refused', code: 'REALM_NOT_SERVED' });
+    expect(calls.map((c) => c.method)).toEqual(['GET']);
   });
 });

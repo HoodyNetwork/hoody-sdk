@@ -8,18 +8,20 @@
 import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useRouter } from '@tanstack/react-router';
 import { DOCK_MAX, focusAskDock, useAskDock } from '@kit/ask';
+import { hubFrame } from '@kit/hubFrame';
 import { usePaneWidth } from '@kit/layouts/PaneSeparator';
 import { readPaneWidth } from '@kit/layouts/paneWidth';
 import { focusPage } from './AskDock';
 import { useChromeIsHidden } from './chrome';
 // The frame's numbers have one source, the kit's (kit/geometry/frame.ts); shell/frame.ts wraps it for the theme's tokens.
 import { dockMax as dockMaxOf, FRAME_FIXED, sidebarDrawn as drawnSidebar } from '@kit/geometry/frame';
-import { FULL_FRAME, rootFrameProps, sidebarRange, type FrameTokens } from './frame';
+import { AREAS_W, AREAS_WIDE, STRIP_GREW } from './areas';
+import { FULL_FRAME, MENU_FRAME, rootFrameProps, sidebarRange, type FrameTokens } from './frame';
 import { useFocusHandoff } from './handoff';
 import { useNoticePinned } from './notices';
-import { focusShownTitle } from './pageHost';
+import { focusShownTitle, pageCalled } from './pageHost';
 import { useMedia, useShellPrefs } from './prefs';
-import { onAiTab, railCollapsed } from './railMode';
+import { besideChat, CHAT_TIGHT, onAiTab, railCollapsed } from './railMode';
 import { drawnTier, fullShell, PHONE_QUERY, shellGrid, tierOfMedia, WIDE_QUERY, XL_QUERY, type ShellDoc, type ShellGridOut, type ShellTier, type TierId } from './grid/shellGrid';
 import s from './AppShell.module.css';
 
@@ -39,14 +41,14 @@ function useRootFrame(frame: FrameTokens, viewportWidth: number): void {
   }, [key]);
 }
 
-/** The viewport width, followed on resize (0 where there is no window). */
+/** The width the Hub has: the window's, at most its frame's (kit/hubFrame.ts). Followed on resize (0 where there is no window). */
 function useViewportWidth(): number {
   return useSyncExternalStore(
     (onChange) => {
       window.addEventListener('resize', onChange);
       return () => window.removeEventListener('resize', onChange);
     },
-    () => window.innerWidth,
+    () => hubFrame().width,
     () => 0,
   );
 }
@@ -78,6 +80,7 @@ export interface ShellController {
   dockWidth: number;
   dockMax: number;
   sidebarDrawn: number;
+  sidebarOverride: boolean;
   /** The edge handle's value: the rail's width or the drawn sidebar width. */
   side: number;
   /** The edge handle's range: from the rail's width to the sidebar's widest; its default (Enter) is the frame's width. */
@@ -104,10 +107,12 @@ export interface ShellController {
   shellRef: React.RefObject<HTMLDivElement | null>;
 }
 
-export function useShellController({ shell, frame = FULL_FRAME, path }: { shell: ShellDoc; frame?: FrameTokens; path: string }): ShellController {
+/** `alone`: a page that has no list in the menu (areas.ts standsAlone): only the strip stands beside it, and nothing folds or drags. */
+export function useShellController({ shell, frame = FULL_FRAME, path, alone = false }: { shell: ShellDoc; frame?: FrameTokens; path: string; alone?: boolean }): ShellController {
   const prefs = useShellPrefs();
   const ask = useAskDock();
   const wide = useMedia(WIDE_QUERY);
+  const roomy = useMedia(AREAS_WIDE);
   const phone = useMedia(PHONE_QUERY);
   const xl = useMedia(XL_QUERY);
   const tier = tierOfMedia({ phone, wide, xl });
@@ -117,14 +122,17 @@ export function useShellController({ shell, frame = FULL_FRAME, path }: { shell:
   // (no fold toggle, no width handle); "none" draws no nav, and "tabs" none beside the tab bar. "strip" and "menu" are
   // not drawn yet: they draw as "list".
   const navMode: NavMode = def.nav === 'rail' || def.nav === 'none' || def.nav === 'tabs' ? def.nav : 'list';
-  const railOnly = navMode === 'rail' && def.navAt === 'inline';
+  // The Hub's own menu, with areas; a shell drawn from a document has the kit's frame and the plain sidebar.
+  const areas = frame === MENU_FRAME;
+  const railOnly = (navMode === 'rail' || (alone && areas && navMode === 'list')) && def.navAt === 'inline';
   const navDrawn = navMode !== 'none' && !(navMode === 'tabs' && def.navAt === 'inline');
   const [moreOpen, setMoreOpen] = useState(false);
   // Rail mode (railMode.ts): on the AI tab under 1560 px the sidebar is a rail unless toggled there; leaving forgets the
   // toggle and draws the person's own setting again. Leaving is read from every history entry, not from a render off the
   // AI tab: /ai -> /home -> /ai in one tick renders only the last /ai, and the toggle must still be forgotten.
   const router = useRouter();
-  const onAi = onAiTab(path);
+  // The menu with areas holds the chats itself, so there it stays open on the AI tab.
+  const onAi = onAiTab(path) && !areas;
   const [aiChoice, setAiChoice] = useState<boolean | null>(null);
   useEffect(
     () =>
@@ -133,10 +141,16 @@ export function useShellController({ shell, frame = FULL_FRAME, path }: { shell:
       }),
     [router],
   );
-  const collapsed = railOnly || railCollapsed({ own: prefs.collapsed ?? railDefaultOf(def.railDefault, wide), onAi, xl, choice: aiChoice });
+  const own = prefs.collapsed ?? railDefaultOf(def.railDefault, areas ? roomy : wide);
+  // The menu with areas makes room for the side chat (railMode.ts besideChat): never saved, so it is back when the chat closes.
+  const [chatChoice, setChatChoice] = useState<boolean | null>(null);
+  const tight = useMedia(CHAT_TIGHT) && areas && ask.isOpen && !phone;
+  useEffect(() => { if (!tight) setChatChoice(null); }, [tight]);
+  const collapsed = railOnly || (tight ? besideChat(chatChoice) : railCollapsed({ own, onAi, xl, choice: aiChoice }));
   const toggleCollapsed = () => {
     if (railOnly) return;
-    if (onAi) setAiChoice(!collapsed);
+    if (tight) setChatChoice(!collapsed);
+    else if (onAi) setAiChoice(!collapsed);
     else prefs.setCollapsed(!collapsed);
   };
   // The tier's ask mode (FULL: sheet on phones, overlay 768-1279, push from 1280). "page" is not drawn today: it
@@ -149,16 +163,21 @@ export function useShellController({ shell, frame = FULL_FRAME, path }: { shell:
   // The frame (frame.ts): the theme's lengths, FULL's by default. The sidebar's width is the person's drag first (the
   // remembered width), else the frame's; the rail is the frame's.
   useRootFrame(frame, vw);
-  const SIDEBAR = useMemo(() => sidebarRange(frame), [frame]);
+  // The menu with areas has its own width and remembers its own drag: its strip never gets narrower, only its panel.
+  const pane = areas ? 'sidebar-areas' : 'sidebar';
+  const SIDEBAR = useMemo(() => areas ? { ...sidebarRange(frame), min: AREAS_W - 20, max: 500 + STRIP_GREW, def: AREAS_W } : sidebarRange(frame), [areas, frame]);
   const RAIL_W = frame['sidebar-w-collapsed'];
-  const [storedW, storeW] = usePaneWidth('sidebar', 'w', SIDEBAR);
+  // What is remembered leaves out what the strip grew since (areas.ts STRIP_GREW).
+  const grew = areas ? STRIP_GREW : 0;
+  const kept = useMemo(() => ({ ...SIDEBAR, min: SIDEBAR.min - grew, max: SIDEBAR.max - grew, def: SIDEBAR.def - grew }), [SIDEBAR, grew]);
+  const [storedW, storeW] = usePaneWidth(pane, 'w', kept);
   // Whether the person has a width of their own (a drag or a key on the handle, now or on an earlier load): only then
   // does the remembered width draw; otherwise the frame's, also when the frame changes while the shell stays mounted.
-  const [ownW, setOwnW] = useState(() => Number.isFinite(readPaneWidth('sidebar', 'w', { ...SIDEBAR, def: Number.NaN })));
-  const sidebarW = ownW ? storedW : SIDEBAR.def;
+  const [ownW, setOwnW] = useState(() => Number.isFinite(readPaneWidth(pane, 'w', { ...kept, def: Number.NaN })));
+  const sidebarW = ownW ? storedW + grew : SIDEBAR.def;
   const setSidebarW = (w: number) => {
     setOwnW(true);
-    storeW(w);
+    storeW(w - grew);
   };
   const sidebarDrawn = drawnSidebar(sidebarW, vw);
   const side = collapsed ? RAIL_W : sidebarDrawn;
@@ -262,6 +281,7 @@ export function useShellController({ shell, frame = FULL_FRAME, path }: { shell:
   // that gets the new page ready (its view loaded), so the title focused is the new page's, even when its view loaded
   // late. The view change itself (core setView) is the page host's (ShellView): it moves before the new page
   // renders, and the page renders in the pass right after it, before the frame paints.
+  useLayoutEffect(pageCalled, [path]);
   const shownPath = useDeferredValue(path);
   const lastShown = useRef(shownPath);
   useLayoutEffect(() => {
@@ -327,6 +347,7 @@ export function useShellController({ shell, frame = FULL_FRAME, path }: { shell:
     dockWidth,
     dockMax,
     sidebarDrawn,
+    sidebarOverride: areas || ownW || frame !== MENU_FRAME || sidebarDrawn !== sidebarW,
     side,
     edgeRange,
     edge: {

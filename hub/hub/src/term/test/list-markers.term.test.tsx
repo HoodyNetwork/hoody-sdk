@@ -8,7 +8,7 @@ import { Box } from '../prim';
 import { setStyleTable } from '../jsx/style';
 import { installStyleTable } from '../../../scripts/term/style-table';
 import guide from '../../pages/guide/parts/guide.module.css';
-import dialog from '../../kit/overlays/Dialog.module.css';
+import inbox from '../../pages/notifications/parts/Inbox.module.css';
 
 beforeAll(() => { installStyleTable(80); }, 60_000);
 afterAll(() => setStyleTable(null));
@@ -33,7 +33,7 @@ test('a classed list whose CSS asks for no marker has none; an unclassed list ke
 }, 30_000);
 
 test('list-style: disc on a classed list draws a bullet', async () => {
-  const cls = dialog.consequences;
+  const cls = inbox.lines;
   expect(cls).toBeTruthy();
   const rows = await rowsOf(<ul className={cls}><li>One</li></ul>);
   expect(rows[0]).toBe('• One');

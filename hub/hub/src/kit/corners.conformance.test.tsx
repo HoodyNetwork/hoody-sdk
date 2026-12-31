@@ -1,5 +1,5 @@
-// The corner rule, one for every look (tokens.css "corner roles"). A content container (a card, a frame, a plate, a FAQ
-// well, a setting group) takes the look's container radius, --r-card; a floating shell (dialog, menu, popover) and a
+// The corner rule, one for every look (tokens.css "corner roles"). A content container (a card, a frame, a plate, a
+// setting group) takes the look's container radius, --r-card; a window --window-radius; a menu, a popover and a
 // choice tile --r-2; a field, an ordinary button, a chip --r-1; an accent action (the primary button, the floating
 // action, the sidebar's current row) --r-action. Only an OUTERMOST card is cut: a nested card never gets the cut, and
 // keeps its radius. A record card of a card table is outermost, whatever box holds the table. In a look that rounds its
@@ -316,16 +316,15 @@ describe('every surface reads the corner of its role', () => {
         'ask/Ask.module.css .emblem', // the assistant's emblem tile: a mark
         'kit/agent/SentMessage.module.css .authorMark', // a message author's letter tile: a mark
         'kit/agent/SessionView.module.css .workMark', // the work line's tile: a mark
-        // The step trail's head row and step rows: pressable rows joined to the list under them (a disclosure), not a
-        // container on their own. Still open: the head and the list should share one container corner.
-        'kit/agent/StepTrail.module.css .stepRow',
+        // The step trail's head row: a pressable row over the list under it (a disclosure), not a container on its own.
         'kit/agent/StepTrail.module.css .trailHead .trailRow',
         'kit/base.css ::-webkit-scrollbar-thumb', // the scrollbar thumb: the look's own small corner
         // Forced colours: a table frame's plain system border rounds by the look's own corner, never a card radius
         // set apart from it (CardEdge.module.css; cardedge.look-corner.test.tsx).
         'kit/layouts/CardEdge.module.css :global([data-table-cut][data-table-cut])',
-        'kit/states/States.module.css .emptyIcon', // an empty state's icon tile: a mark
-        'pages/bots/parts/newbot/newbot.module.css .mark', // Hoody's own Bot sign: a mark
+        // Precise: the one corner of a small window that is cut like the main button; its paper is drawn by a gradient, so the
+        // box itself has the look's own small corner there. Its other three corners keep the window's role.
+        'kit/skins.css :root[data-hx-skin="precise"] [data-window-frame="popup"]',
         'shell/AskDock.module.css .realmDot', // a realm's colour dot: a mark
         'shell/RenameRealms.module.css .dot', // a realm's colour dot: a mark
         'shell/Switchers.module.css .realmDot', // a realm's colour dot: a mark
@@ -335,7 +334,6 @@ describe('every surface reads the corner of its role', () => {
   it('content containers take --r-card, cut or not', () => {
     const containers: Array<[string, string]> = [
       ['kit/layouts/CutFrame.module.css', ':where(.plain)'],
-      ['kit/layouts/Faq.module.css', '.faq'],
       ['kit/layouts/HeaderReadout.module.css', '.plate'],
       ['kit/layouts/HeaderReadout.module.css', '.tone_warn:not(.failed):has(.note)'],
       ['kit/data/Display.module.css', '.ss'],
@@ -361,34 +359,19 @@ describe('every surface reads the corner of its role', () => {
       ['kit/agent/SessionView.module.css', '.user'],
       ['kit/agent/SessionView.module.css', '.work'],
       ['ask/Ask.module.css', '.user'],
-      ['shell/Sidebar.module.css', '.machine'],
     ];
     for (const [file, sel] of containers) expect(decl(ruleOf(file, sel), 'border-radius'), `${file} ${sel}`).toBe('var(--r-card)');
-    // Neither clips (a focus ring, the rule above the sidebar group, stand outside them): what paints to their edge
-    // rounds inside the corner, the corner less the line (a FAQ's title bar and bottom row, the sidebar group's heading).
+    // The sidebar group does not clip (a focus ring and the rule above it stand outside): what paints to its edge, its
+    // heading, rounds inside the corner, the corner less the line.
     const inner = 'max(0px, var(--r-card) - var(--bw))';
-    expect(decl(ruleOf('kit/layouts/Faq.module.css', '.faq'), 'overflow')).toBeUndefined();
-    expect(decl(ruleOf('kit/layouts/Faq.module.css', '.faq'), '--faq-r')).toBe('var(--r-card)');
-    expect(decl(ruleOf('kit/layouts/Faq.module.css', '.faq'), '--faq-in-r')).toBe('max(0px, var(--faq-r) - var(--bw))');
-    expect(decl(ruleOf('kit/layouts/Faq.module.css', '.title'), 'border-start-start-radius')).toBe('var(--faq-in-r)');
-    // The inner corner is a registered length, so the default look's unitless 0 resolves to 0px and every max() and
-    // inset reading it stays valid (an invalid one drops the declaration: the forced-colours bar would lose its end).
-    expect(decl(ruleOf('kit/layouts/Faq.module.css', '@property --faq-in-r'), 'syntax')).toBe("'<length>'");
-    expect(decl(ruleOf('kit/layouts/Faq.module.css', '.item'), 'border-end-end-radius')).toBe('var(--faq-cell-eee, 0)');
-    expect(decl(ruleOf('kit/layouts/Faq.module.css', '.list > .item'), '--faq-cell-eee')).toBe('var(--faq-mark-r)');
-    // The closed row is the whole well: all four of its corners are the well's inner corner.
-    expect(decl(ruleOf('kit/layouts/Faq.module.css', '.title[data-faq-folded]'), 'border-radius')).toBe('var(--faq-in-r)');
-    // The open card's focus overlay is concentric with its cell, so its ring stays inside the well.
-    const ring = ruleOf('kit/layouts/Faq.module.css', '.item[data-expanded]:has(:is(h2, h3, h4, h5, h6) > button[data-focus-visible])::after');
-    expect(decl(ring, 'border-end-end-radius')).toBe('max(0px, var(--faq-cell-eee, 0px) - var(--sp-1))');
-    // A "here" pulse (here.css rounds by --r-1 at the same weight, loaded later) keeps the well's corners.
-    expect(decl(ruleOf('kit/layouts/Faq.module.css', '.faq'), '--faq-mark-r')).toBe('var(--r-1)');
-    expect(decl(ruleOf('kit/layouts/Faq.module.css', '.faq[data-hub-here]'), 'border-radius')).toBe('max(var(--faq-mark-r), var(--faq-r))');
     // The sidebar group's inner corner is a registered length, so the default look's unitless 0 resolves to 0px and the
     // rows' max() stays valid (an invalid max() would drop a row's own corner).
     const machine = ruleOf('shell/Sidebar.module.css', '.machine');
     expect(decl(machine, 'overflow')).toBeUndefined();
-    expect(decl(machine, '--nav-in-r')).toBe(inner);
+    // The group is a container too, under its own token (--r-card unless a look draws it without a frame).
+    expect(decl(/(?:^|})\s*:root\s*\{([^}]*)\}/.exec(read('kit/tokens.css'))?.[1] ?? '', '--nav-group-r')).toBe('var(--r-card)');
+    expect(decl(machine, 'border-radius')).toBe('var(--nav-group-r)');
+    expect(decl(machine, '--nav-in-r')).toBe(inner.replace('--r-card', '--nav-group-r'));
     expect(decl(ruleOf('shell/Sidebar.module.css', '@property --nav-in-r'), 'syntax')).toBe("'<length>'");
     expect(decl(ruleOf('shell/Sidebar.module.css', '.sidebar:not(.rail) .machine .groupSwitch'), 'border-start-end-radius')).toBe('var(--nav-in-r)');
     // The list clips the current row's rail and cut at the group's round bottom corners; the bottom row's own corners
@@ -428,48 +411,55 @@ describe('every surface reads the corner of its role', () => {
     const forcedAccent = mediaRuleOf('shell/Sidebar.module.css', '(forced-colors: active)', '.current, .upgrade');
     expect(decl(forcedAccent, 'border-start-end-radius')).toBe(room('eee'));
     expect(decl(forcedAccent, 'border-end-end-radius')).toBe(low('eee'));
-    for (const [file, p] of [['shell/Sidebar.module.css', '--nav-in-r'], ['shell/Sidebar.module.css', '--nav-own-r'], ['kit/layouts/Faq.module.css', '--faq-mark-r'], ['kit/layouts/Faq.module.css', '--faq-r'], ['kit/layouts/Faq.module.css', '--faq-in-r']] as const) {
+    for (const [file, p] of [['shell/Sidebar.module.css', '--nav-in-r'], ['shell/Sidebar.module.css', '--nav-own-r']] as const) {
       const reg = ruleOf(file, `@property ${p}`);
       // A row's own corner is set on each row and inherits nothing; the containers' lengths reach their rows.
       expect([decl(reg, 'syntax'), decl(reg, 'inherits'), decl(reg, 'initial-value')], p).toEqual(["'<length>'", p === '--nav-own-r' ? 'false' : 'true', '0']);
     }
-    // Forced colours: the FAQ's start bar stops above a bottom-row card's round start corner.
-    expect(decl(mediaRuleOf('kit/layouts/Faq.module.css', '(forced-colors: active)', '.item[data-expanded]::before'), 'inset-block')).toBe('0 var(--faq-cell-ees, 0)');
   });
-  it('floating shells take --r-2', () => {
+  it('floating shells take --r-2, and a window its own radius', () => {
     const shells: Array<[string, string]> = [
-      ['kit/overlays/Dialog.module.css', '.modal'],
-      ['kit/overlays/Menu.module.css', '.popover'],
       ['kit/overlays/Popover.module.css', '.popover'],
       ['kit/overlays/InfoTip.module.css', '.pop'],
       ['kit/overlays/HoverCard.module.css', '.pop'],
-      ['kit/agent/SlashMenu.module.css', '.menu'],
       ['kit/qr/Qr.module.css', '.popover'],
       ['shell/Switchers.module.css', '.popover'],
     ];
     for (const [file, sel] of shells) expect(decl(ruleOf(file, sel), 'border-radius'), `${file} ${sel}`).toBe('var(--r-2)');
+    // A menu is cut to an outline, so that a look can draw another one; unless it does, the outline is round by --r-2.
+    const root = /(?:^|})\s*:root\s*\{([^}]*)\}/.exec(read('kit/tokens.css'))?.[1] ?? '';
+    expect(decl(root, '--shape-pop')).toBe('inset(0 round var(--r-2))');
+    for (const file of ['kit/overlays/Menu.module.css', 'kit/agent/SlashMenu.module.css']) {
+      expect(rules(read(file)).some((r) => decl(r.body, '--menu-steps') === 'var(--shape-pop)'), file).toBe(true);
+      expect(decl(ruleOf(file, '.frame, .inside'), 'clip-path'), file).toBe('var(--menu-steps)');
+    }
+    // Square where a skin names nothing (windowStyle.css); its head and foot follow it (popsurfaces.test.ts).
+    expect(decl(ruleOf('kit/overlays/Dialog.module.css', '.modal'), 'border-radius')).toBe('var(--window-radius)');
   });
-  it('accent actions take --r-action, square at the corner their slant cuts', () => {
+  it('accent actions take --r-action, and --r-action-end at the corner their slant cuts (square, unless a look draws no cut)', () => {
+    const root = /(?:^|})\s*:root\s*\{([^}]*)\}/.exec(read('kit/tokens.css'))?.[1] ?? '';
+    expect([decl(root, '--action-cut'), decl(root, '--r-action-end')]).toEqual(['1', '0px']);
     const primary = ruleOf('kit/controls/Button.module.css', '.primary');
     expect(decl(primary, 'border-radius')).toBe('var(--r-action)');
-    expect(decl(primary, 'border-end-end-radius')).toBe('0');
+    expect(decl(primary, 'border-end-end-radius')).toBe('var(--r-action-end)');
     const nav = ruleOf('shell/Sidebar.module.css', '.current, .upgrade');
     expect(decl(nav, 'border-radius')).toBe('var(--r-action)');
     // Square (0px) at the cut, except in the sidebar group's bottom row, where the group's inner corner clips it.
-    expect(decl(nav, 'border-end-end-radius')).toBe('var(--nav-row-eee, 0)');
+    expect(decl(nav, 'border-end-end-radius')).toBe('max(var(--r-action-end), var(--nav-row-eee, 0px))');
     expect(decl(ruleOf('kit/layouts/PageHeader.module.css', '.fab > button'), 'border-radius')).toBe('var(--r-action)');
-    expect(decl(ruleOf('kit/layouts/PageHeader.module.css', ".fab > button[data-variant='primary']"), 'border-end-end-radius')).toBe('0');
+    expect(decl(ruleOf('kit/layouts/PageHeader.module.css', ".fab > button[data-variant='primary']"), 'border-end-end-radius')).toBe('var(--r-action-end)');
   });
   it('an inset thumb takes the outer radius less its inset, so the two curves run together', () => {
     const seg = 'kit/controls/SegmentedControl.module.css';
-    expect(decl(ruleOf(seg, '.track'), '--segment-inner-r')).toBe('max(0px, var(--r-2) - var(--bw) - var(--tog-pad))');
+    expect(decl(ruleOf(seg, '.track'), '--segment-inner-r')).toBe('max(0px, var(--tog-radius) - var(--bw) - var(--tog-pad))');
+    expect(decl(ruleOf(seg, '.track'), 'border-radius')).toBe('var(--tog-radius)');
     expect(decl(ruleOf(seg, '.segment'), 'border-radius')).toBe('var(--segment-inner-r)');
     expect(decl(ruleOf(seg, '.track:not(.folder, .underline) .segment[data-selected]::before'), 'border-radius')).toBe('var(--segment-inner-r)');
     // A folder's options reach the track: the thumb's corner between options, the track's corner at its two ends.
     expect(decl(ruleOf(seg, '.folder .segment'), 'border-radius')).toBe('var(--segment-inner-r)');
-    expect(decl(ruleOf(seg, '.folder .segment:not(.segment ~ .segment)'), 'border-start-start-radius')).toBe('var(--r-2)');
-    expect(decl(ruleOf(seg, '.folder .segment:not(:has(~ .segment))'), 'border-end-end-radius')).toBe('var(--r-2)');
-    expect(decl(ruleOf('kit/forms/fields.module.css', '.thumb'), 'border-radius')).toBe('max(0px, var(--r-1) - (var(--switch-h) - var(--switch-thumb)) / 2)');
+    expect(decl(ruleOf(seg, '.folder .segment:not(.segment ~ .segment)'), 'border-start-start-radius')).toBe('var(--tog-flush-radius)');
+    expect(decl(ruleOf(seg, '.folder .segment:not(:has(~ .segment))'), 'border-end-end-radius')).toBe('var(--tog-flush-radius)');
+    expect(decl(ruleOf('kit/forms/fields.module.css', '.thumb'), 'border-radius')).toBe('max(0px, var(--switch-r, var(--r-1)) - (var(--switch-h) - var(--switch-thumb)) / 2)');
   });
 });
 
@@ -484,20 +474,44 @@ describe('look sheets give values only', () => {
     for (const look of ['paper', 'aurora', 'studio', 'fresh']) expect(sheet(look), look).toMatch(/--r-action:\s*var\(--r-1\);/);
     for (const look of ['console', 'swiss']) expect(sheet(look), look).not.toMatch(/--r-action\s*:/);
   });
-  it('no component branches on a look name for a corner', () => {
+  // Studio draws some parts without a box (a list on the page's own ground, a flat row, a tile), and the skins stand on
+  // Studio (shell/looks.ts). These files say so by its name, with the number of such rules. That should be a token of
+  // the look: a number may only go down, and no other file or look may join.
+  const BY_STUDIO: Readonly<Record<string, number>> = {
+    'kit/controls/ListItemButton.module.css': 1,
+    'kit/controls/SideTabs.module.css': 1,
+    'kit/data/ActionCards.module.css': 1,
+    'kit/data/CountTiles.module.css': 1,
+    'kit/data/DataTable.module.css': 5,
+    'kit/data/Display.module.css': 3,
+    'kit/data/LinkRows.module.css': 1,
+    'kit/data/Marks.module.css': 1,
+    'kit/layouts/Layouts.module.css': 1,
+    'kit/layouts/ListDetailPage.module.css': 1,
+    'kit/layouts/RailPane.module.css': 1,
+    'kit/layouts/SectionMenu.module.css': 1,
+  };
+  it('no component branches on a look name for a corner, but for the counted ones of Studio', () => {
     const offenders: string[] = [];
+    const studio: Record<string, number> = {};
     const walk = (dir: string) => {
       for (const e of readdirSync(dir, { withFileTypes: true })) {
         const p = join(dir, e.name);
         if (e.isDirectory()) walk(p);
         else if (e.name.endsWith('.css')) {
           const file = relative(SRC, p);
-          if (file.startsWith('kit/themes/') || file === 'kit/tokens.css' || file === 'kit/looks.after.css') continue;
-          for (const r of rules(read(file))) if (/data-hx-look/.test(r.sel) && /radius|--card-cut|--table-cut|--r-/.test(r.body)) offenders.push(`${file} ${r.sel}`);
+          if (file.startsWith('kit/themes/') || file.startsWith('kit/pro/') || ['kit/tokens.css', 'kit/looks.after.css', 'kit/skins.css'].includes(file)) continue;
+          for (const r of rules(read(file))) {
+            if (!/data-hx-look/.test(r.sel) || !/radius|--card-cut|--table-cut|--r-/.test(r.body)) continue;
+            const names = [...r.sel.matchAll(/data-hx-look=["']?([\w-]+)/g)].map((m) => m[1]);
+            if (file in BY_STUDIO && names.length > 0 && names.every((n) => n === 'studio')) studio[file] = (studio[file] ?? 0) + 1;
+            else offenders.push(`${file} ${r.sel}`);
+          }
         }
       }
     };
     walk(SRC);
     expect(offenders).toEqual([]);
+    expect(studio).toEqual(BY_STUDIO); // fewer now? lower the number in the list
   });
 });

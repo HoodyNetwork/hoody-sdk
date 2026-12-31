@@ -1,5 +1,9 @@
 {
   "sent.you": "du",
+  "sent.bot": "Dein Bot",
+  "sent.through": "über {{bot}}",
+  "sent.chat": "Ein anderer Chat",
+  "sent.system": "Hoody",
   "sent.agent": "Agent",
   "sent.atSent": "Gesendet {{when}}",
   "sent.atAnswered": "Beantwortet {{when}}",

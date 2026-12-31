@@ -19,6 +19,8 @@ import page from './page';
 import strings from './strings.en.json';
 
 const MASKED = 'a•••@';
+/** The email row and the Emails card are drawn in the Profile view. */
+const PROFILE = '/account?section=profile';
 const said = (key: 'mail.sentReset' | 'mail.sentVerify'): string => strings[key].split('{{email}}')[0]!.trim();
 
 beforeEach(() => {
@@ -107,7 +109,7 @@ describe('an account with no password', () => {
 
   it('the password drawer has no field to type a current password into, and carries the same action', async () => {
     await renderPage(page, { state: 'no-password', path: '/account?sheet=password' });
-    const d = await screen.findByRole('dialog', { name: strings['pw.title'] }, { timeout: 8000 });
+    const d = await screen.findByRole('dialog', { name: strings['pw.set'] }, { timeout: 8000 });
     await waitFor(() => expect(d).toHaveTextContent(strings['pw.noneBody']), { timeout: 8000 });
     expect(d.querySelector('form')).toBeNull();
     expect(d).toHaveTextContent(strings['e.noPasswordTitle']);
@@ -147,7 +149,7 @@ describe('an account with no password', () => {
 
   it('an API that does not report it: a password change refused by name turns the drawer into the same banner', async () => {
     await renderPage(page, { state: 'setup-no-password', path: '/account?sheet=password' });
-    const d = await screen.findByRole('dialog', { name: strings['pw.title'] }, { timeout: 8000 });
+    const d = await screen.findByRole('dialog', { name: strings['pw.change'] }, { timeout: 8000 });
     expect(d).not.toHaveTextContent(strings['pw.noneBody']);
     await userEvent.type(within(d).getByLabelText(strings['pw.current']), 'an-old-Password-1');
     await userEvent.type(within(d).getByLabelText(strings['pw.new']), 'a-new-Password-22');
@@ -173,7 +175,7 @@ describe('an account with no password', () => {
 
 describe('an address that is not verified', () => {
   it('offers the verification mail on the email row; once asked, no Change email or second resend button is shown', async () => {
-    await renderPage(page, { state: 'email-unverified' });
+    await renderPage(page, { state: 'email-unverified', path: PROFILE });
     const profile = await section('profile');
     const resend = await within(profile).findByRole('button', { name: strings['p.resend'] }, { timeout: 8000 });
     // One action at a time: no Change email beside it (an unverified address cannot be changed).
@@ -187,17 +189,18 @@ describe('an address that is not verified', () => {
     expect(screen.queryByRole('button', { name: strings['p.resend'] })).toBeNull();
   });
 
-  it('the security checklist links to Profile instead of duplicating Resend email', async () => {
-    await renderPage(page, { state: 'email-unverified' });
-    const security = await section('security');
-    await section('profile');
-    expect(await within(security).findByRole('button', { name: strings['sum.openProfile'] }, { timeout: 8000 })).toBeInTheDocument();
-    expect(within(security).queryByRole('button', { name: strings['p.resend'] })).toBeNull();
-    expect(screen.getAllByRole('button', { name: strings['p.resend'] })).toHaveLength(1);
+  it('the first view says it and links to Profile instead of duplicating Resend email', async () => {
+    const { router } = await renderPage(page, { state: 'email-unverified' });
+    const open = await screen.findByRole('link', { name: strings['sum.openProfile'] }, { timeout: 8000 });
+    expect(screen.getByText(strings['safe.email'])).toBeVisible();
+    expect(screen.queryByRole('button', { name: strings['p.resend'] })).toBeNull();
+    await userEvent.click(open);
+    await waitFor(() => expect(router.state.location.search).toMatchObject({ section: 'profile' }));
+    expect(await screen.findAllByRole('button', { name: strings['p.resend'] })).toHaveLength(1);
   });
 
   it('the hourly limit is said with its wait in Profile only, not repeated in Security', async () => {
-    await renderPage(page, { state: 'email-unverified-rate' });
+    await renderPage(page, { state: 'email-unverified-rate', path: PROFILE });
     const profile = await section('profile');
     const security = await section('security');
     const waitText = strings['err.tooManyWait_other'].replace('{{count}}', '40');
@@ -209,7 +212,7 @@ describe('an address that is not verified', () => {
   });
 
   it('a verified address offers neither', async () => {
-    await renderPage(page, {});
+    await renderPage(page, { path: PROFILE });
     const profile = await section('profile');
     const change = await within(profile).findByRole('button', { name: strings['e.change'] }, { timeout: 8000 });
     expect(change).not.toHaveAttribute('aria-disabled', 'true');
@@ -221,18 +224,18 @@ describe('the support reply email', () => {
   const sw = async (): Promise<HTMLElement> => within(await section('emails')).findByRole('switch', { name: strings['mail.support'] }, { timeout: 8000 });
 
   it('is a switch in the Emails section that shows what the profile says', async () => {
-    await renderPage(page, {});
+    await renderPage(page, { path: PROFILE });
     expect(await sw()).toBeChecked();
     expect(await section('emails')).toHaveTextContent(strings['mail.supportHelp']);
   });
 
   it('reads off when the profile says off', async () => {
-    await renderPage(page, { state: 'support-mail-off' });
+    await renderPage(page, { state: 'support-mail-off', path: PROFILE });
     expect(await sw()).not.toBeChecked();
   });
 
   it('an unknown outcome locks the switch and offers Check again, nothing else', async () => {
-    await renderPage(page, { state: 'support-mail-pending' });
+    await renderPage(page, { state: 'support-mail-pending', path: PROFILE });
     const el = await sw();
     await userEvent.click(el);
     const emails = await section('emails');
@@ -241,7 +244,7 @@ describe('the support reply email', () => {
   });
 
   it('a refusal is said on the row and the switch stays as the profile reads', async () => {
-    await renderPage(page, { state: 'support-mail-failed' });
+    await renderPage(page, { state: 'support-mail-failed', path: PROFILE });
     await userEvent.click(await sw());
     const emails = await section('emails');
     await waitFor(() => expect(within(emails).getByRole('alert')).toBeInTheDocument(), { timeout: 8000 });

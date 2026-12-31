@@ -1,58 +1,63 @@
-// Vitest on the Ask drawer's frame: one primary per state in the footer (Send until there is a proposal, then Use this
-// change with Send beside it to ask again), Close as the kit's Cancel (it asks over unsent words, as × and Esc do), and
-// the proposal as a flat section of the drawer, not a card inside it.
+// Vitest on the assistant of an opened script. On the web it stands under the code, not in a window: Send until there is a
+// proposal, then Use this change as the one primary with Send beside it to ask again; closing over unsent words only folds
+// it, so the words are still there when it opens again. (The terminal keeps the drawer.)
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { describe, expect, it } from 'vitest';
-import kitOverlay from '@kit/overlays/strings.en.json';
 import page from './page';
 import strings from './strings.en.json';
 
+const region = () => screen.findByRole('region', { name: strings['ai.title'] }, { timeout: 5000 });
 const open = async () => {
   await renderPage(page, { path: '/scripts?sel=atlas.00a1~weather.ts&ai=1' });
-  const d = await screen.findByRole('dialog', { name: strings['ai.title'] }, { timeout: 5000 });
+  const d = await region();
   await within(d).findByRole('textbox', { name: strings['ai.ask'] }, { timeout: 5000 });
   return d;
 };
-const footOf = (d: HTMLElement) => {
-  const f = d.querySelector('footer');
-  expect(f).not.toBeNull();
-  return f as HTMLElement;
-};
-const primaryOf = (f: HTMLElement) => [...f.querySelectorAll('[data-variant="primary"]')].map((b) => b.textContent?.trim());
-const names = (f: HTMLElement) => within(f).getAllByRole('button').map((b) => b.textContent?.trim());
+const send = (d: HTMLElement) => within(d).getByRole('button', { name: strings['ai.send'] });
+const primaryOf = (d: HTMLElement) => [...d.querySelectorAll('[data-variant="primary"]')].map((b) => b.textContent?.trim());
 
-describe('the Ask drawer frame', () => {
-  it('before a proposal: Close and Send in the footer, Send last, off until there are words', async () => {
+describe('the assistant under the code', () => {
+  it('before a proposal: one Send, off until there are words', async () => {
     const d = await open();
-    const f = footOf(d);
-    expect(names(f)).toEqual([strings['ai.close'], strings['ai.send']]);
-    expect(within(f).getByRole('button', { name: strings['ai.send'] })).toBeDisabled();
-    expect(primaryOf(f)).toEqual([strings['ai.send']]);
-    // Send is in the footer only: the body has no second one.
-    expect(within(d).getAllByRole('button', { name: strings['ai.send'] })).toHaveLength(1);
+    expect(send(d)).toBeDisabled();
+    expect(within(d).queryByRole('button', { name: strings['ai.use'] })).toBeNull();
     await userEvent.type(within(d).getByRole('textbox', { name: strings['ai.ask'] }), 'return 404 for unknown cities');
-    expect(within(f).getByRole('button', { name: strings['ai.send'] })).toBeEnabled();
+    expect(send(d)).toBeEnabled();
   }, 30000);
 
-  it('with a proposal: Use this change is the primary (last), Send stays beside it, and the proposal is a flat section', async () => {
+  it('with a proposal: Use this change is the one primary, Send stays beside it', async () => {
     const d = await open();
     await userEvent.type(within(d).getByRole('textbox', { name: strings['ai.ask'] }), 'return 404 for unknown cities');
-    await userEvent.click(within(footOf(d)).getByRole('button', { name: strings['ai.send'] }));
+    await userEvent.click(send(d));
     expect(await within(d).findByText('Adds a 404 for unknown cities.', {}, { timeout: 5000 })).toBeTruthy();
-    const f = footOf(d);
-    await waitFor(() => expect(names(f)).toEqual([strings['ai.send'], strings['ai.close'], strings['ai.use']]));
-    expect(primaryOf(f)).toEqual([strings['ai.use']]);
-    const heading = within(d).getByRole('heading', { name: strings['ai.proposal'] });
-    expect(heading.tagName).toBe('H3');
-    expect(heading.closest('section')).not.toBeNull();
-    expect(within(d).getAllByRole('button', { name: strings['ai.send'] })).toHaveLength(1);
+    await waitFor(() => expect(primaryOf(d)).toEqual([strings['ai.use']]));
+    expect(send(d)).toBeTruthy();
+    expect(within(d).getByRole('heading', { name: strings['ai.proposal'] }).closest('section')).not.toBeNull();
   }, 30000);
 
-  it('Close over unsent words asks first, as the header close does', async () => {
+  it('closing over unsent words folds it and keeps them', async () => {
     const d = await open();
-    await userEvent.type(within(d).getByRole('textbox', { name: strings['ai.ask'] }), 'rename the city field');
-    await userEvent.click(within(footOf(d)).getByRole('button', { name: strings['ai.close'] }));
-    expect(await within(d).findByText(kitOverlay.discardAsk)).toBeInTheDocument();
-    expect(screen.getByRole('dialog', { name: strings['ai.title'] })).toBeInTheDocument();
+    const box = within(d).getByRole('textbox', { name: strings['ai.ask'] });
+    await userEvent.type(box, 'rename the city field');
+    await userEvent.click(within(d).getByRole('button', { name: strings['ai.close'] }));
+    await waitFor(() => expect(d).toHaveAttribute('hidden'));
+    expect(box).toHaveValue('rename the city field');
+    expect(within(d).queryByRole('button', { name: strings['magic.discard'], hidden: true })).toBeNull();
+    expect(d).toBeInTheDocument();
+  }, 30000);
+
+  it('Discard lets a proposal go: the assistant closes, and opened again it holds nothing', async () => {
+    const d = await open();
+    await userEvent.type(within(d).getByRole('textbox', { name: strings['ai.ask'] }), 'return 404 for unknown cities');
+    await userEvent.click(send(d));
+    await within(d).findByText('Adds a 404 for unknown cities.', {}, { timeout: 5000 });
+    await userEvent.click(within(d).getByRole('button', { name: strings['magic.discard'] }));
+    await waitFor(() => expect(screen.queryByRole('region', { name: strings['ai.title'] })).toBeNull());
+    expect(screen.queryByText('Adds a 404 for unknown cities.')).toBeNull();
+  }, 30000);
+
+  it.each(['overview', 'settings'])('a link to the assistant opens it from the %s view too', async (tab) => {
+    await renderPage(page, { path: `/scripts?sel=atlas.00a1~weather.ts&tab=${tab}&ai=1` });
+    expect(await region()).not.toHaveAttribute('hidden');
   }, 30000);
 });

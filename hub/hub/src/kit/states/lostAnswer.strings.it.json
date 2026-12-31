@@ -1,0 +1,10 @@
+{
+  "title": "L'operazione potrebbe essere andata a buon fine",
+  "sent": "La richiesta è stata inviata, ma non è arrivata alcuna risposta.",
+  "only": "“Ricontrolla” verifica solo e non invia nulla.",
+  "check": "Ricontrolla",
+  "resend": "Reinvia la stessa richiesta",
+  "resendIn": "Invia di nuovo tra {{s}} s",
+  "once": "Inviando di nuovo la richiesta non puoi ricevere un doppio addebito.",
+  "more": "Altro per questa richiesta"
+}

@@ -1,0 +1,17 @@
+/* One line and its button; where both do not fit beside each other the button goes under the line. */
+.stop {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-4);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.stop > p {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: center;
+  margin: 0;
+  color: var(--hx-ink);
+  font: 400 16px/24px var(--font-text);
+}

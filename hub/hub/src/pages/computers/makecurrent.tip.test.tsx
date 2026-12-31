@@ -9,7 +9,7 @@ import strings from './strings.en.json';
 describe('computers: Make current explains itself', () => {
   it('hovering Make current shows what it does', async () => {
     await renderPage(page, { path: '/computers?sel=borealis.00b2' });
-    const b = await screen.findByRole('button', { name: strings['menu.makeCurrent'] }, { timeout: 8000 });
+    const b = await screen.findByRole('button', { name: strings['menu.makeCurrent.short'] }, { timeout: 8000 });
     // React Aria opens a tooltip on hover once the pointer is the input in use (as after any mouse move in a browser).
     await userEvent.click(document.body);
     await userEvent.hover(b);
@@ -19,7 +19,7 @@ describe('computers: Make current explains itself', () => {
 
   it('keyboard focus on Make current shows the same tooltip', async () => {
     await renderPage(page, { path: '/computers?sel=borealis.00b2' });
-    const b = await screen.findByRole('button', { name: strings['menu.makeCurrent'] }, { timeout: 8000 });
+    const b = await screen.findByRole('button', { name: strings['menu.makeCurrent.short'] }, { timeout: 8000 });
     let guard = 0;
     while (document.activeElement !== b && guard++ < 200) await userEvent.tab();
     expect(document.activeElement).toBe(b);

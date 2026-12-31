@@ -16,7 +16,15 @@ test('the dashboard shows the cards and the Ask box', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toContainText(/Good (morning|afternoon|evening)/);
   const actions = page.getByRole('heading', { name: strings['actions.title'] });
   if (HOME_ONLY) await expect(actions).toHaveCount(0);
-  else await expect(actions).toBeVisible();
+  else {
+    const more = page.getByRole('button', { name: strings['cards.show'] });
+    await expect(more).toHaveAttribute('aria-expanded', 'false');
+    await expect(actions).toHaveCount(0);
+    await more.click();
+    await expect(actions).toBeVisible();
+    await page.getByRole('button', { name: strings['cards.hide'] }).click();
+    await expect(actions).toHaveCount(0);
+  }
   // This returning account is past its first steps: no Start here.
   await expect(page.getByText(start.title)).toHaveCount(0);
   await expect(page.locator('main form').getByRole('button', { name: strings['ask.submit'] })).toBeVisible();
@@ -52,15 +60,13 @@ for (const path of ['/home', '/home?setup=1', '/home?intro=1']) {
     await expect(main).not.toContainText(/Get your free server|Claim your free server/i);
     await expect(main.getByRole('textbox', { name: /invite/i })).toHaveCount(0);
     if (HOME_ONLY) return;
-    // Two offers, each with its live price and one button, which leads to the list of its kind with nothing chosen there.
-    for (const [offer, name, view] of [['Shared plan', 'Get a shared plan', 'plans'], ['Bare metal', 'Rent a whole machine', 'servers']] as const) {
-      const card = main.getByRole('group', { name: offer, exact: true });
-      await expect(card).toContainText(/From \$\d/);
-      await expect(card.getByRole('link', { name, exact: true })).toHaveAttribute('href', '#/billing?view=' + view);
-    }
+    // The Servers page's own cards, each with its live price and one button; the whole machines are a list on that page.
+    const offers = main.getByRole('group', { name: 'Paid servers', exact: true });
+    await expect(offers).toContainText(/\$\d/);
+    for (const name of ['Get Plus', 'Get Pro']) await expect(offers.getByRole('button', { name, exact: true })).toBeVisible();
     await expect(main.getByRole('link', { name: 'Add funds' })).toHaveCount(0);
-    await main.getByRole('link', { name: 'Get a shared plan', exact: true }).click();
-    await expect(page).toHaveURL(/#\/billing\?view=plans$/);
+    await offers.getByRole('button', { name: /^See \d+ machines?$/ }).click();
+    await expect(page).toHaveURL(/#\/plans#machines$/);
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 }

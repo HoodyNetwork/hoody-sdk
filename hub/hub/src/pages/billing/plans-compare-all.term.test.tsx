@@ -45,8 +45,13 @@ function tableLines(frame: string): string[] {
 
 /** Each row's words, read over the frames: card/list rows walked by cursor on narrow screens, or table rows on wide screens. */
 async function walk(cols: number, rows: number): Promise<{ mode: 'table' | 'cards'; header: string; seen: Map<string, string> }> {
-  s = await renderPage({ page: 'billing', cols, rows });
+  s = await renderPage({ page: 'billing', path: '/billing?view=plans', cols, rows });
   let frame = await s.settle();
+  // The comparison is folded: one press opens it.
+  const fold = frame.split('\n').findIndex((l) => l.includes(`▸ ${TITLE}`));
+  expect(fold, 'the fold of the comparison is drawn').toBeGreaterThan(0);
+  await s.click(frame.split('\n')[fold]!.indexOf(TITLE) + 1, fold);
+  frame = await s.settle();
   const lines = frame.split('\n');
   const titleAt = lines.findIndex((m) => m.includes(TITLE));
   expect(titleAt, 'Compare plans title is drawn').toBeGreaterThan(0);
@@ -89,7 +94,7 @@ async function walk(cols: number, rows: number): Promise<{ mode: 'table' | 'card
 /** A row's value lines kept once each, in the order first seen (a row is drawn in several frames, sometimes in part). */
 const mergeLine = (have: string, line: string): string => (` ${have} `.includes(` ${line} `) ? have : `${have} ${line}`.trim());
 
-/** The Email row's words for the fixture's mail plans (Plus and Pro 10 mailboxes, Plus 50 and Pro 250 emails a day, each
+/** The Email row's words for the fixture's mail plans (Plus 5 and Pro 10 mailboxes, Plus 50 and Pro 250 emails a day, each
  *  plan's own limits; Bare metal 100 and 2,000), each in the row's own plural form. */
 const boxes = (n: string) => strings['plans.emailMailboxes_other'].replace('{{n}}', n);
 const sends = (n: string) => strings['plans.emailSendsShort_other'].replace('{{n}}', n);
@@ -115,11 +120,11 @@ for (const [cols, rows] of [[120, 300], [80, 160]] as const) {
         expect(at, `header: ${name} in "${header}"`).toBeGreaterThanOrEqual(0);
         from = at + name.length;
       }
-      expect(seen.get(strings['col.price'])).toContain(strings['plans.cmp.price'].replace('{{price}}', '$25'));
+      expect(seen.get(strings['col.price'])).toContain(strings['plans.cmp.price'].replace('{{price}}', '$25.00'));
       expect(seen.get(strings['plans.hardware'])).toContain(strings['plans.cmp.dedicated']);
       // Each plan's Email value in its column, in plan order: mailboxes, then what it may send a day.
       const email = seen.get(strings['plans.email'])!;
-      expect(email).toContain(`${boxes('10')} ${boxes('10')} ${boxes('100')}`);
+      expect(email).toContain(`${boxes('5')} ${boxes('10')} ${boxes('100')}`);
       expect(email).toContain(`${sends('50')} ${sends('250')} ${sends('2,000')}`);
     } else {
       for (const label of [strings['col.price'], strings['plans.hardware'], strings['plans.cmp.vms']]) {
@@ -131,12 +136,12 @@ for (const [cols, rows] of [[120, 300], [80, 160]] as const) {
           from = at + name.length;
         }
       }
-      expect(seen.get(strings['col.price'])).toContain(`Pro ${strings['plans.cmp.price'].replace('{{price}}', '$25')}`);
+      expect(seen.get(strings['col.price'])).toContain(`Pro ${strings['plans.cmp.price'].replace('{{price}}', '$25.00')}`);
       expect(seen.get(strings['plans.hardware'])).toContain(`${strings['plans.bareMetal']} ${strings['plans.cmp.dedicated']}`);
       // Each plan's Email value named by its plan: its mailboxes, then what it may send a day. Plus and Pro sit side by
       // side, so their lines read in turn (Plus 50, then Pro 250: each plan's own limits).
       const email = seen.get(strings['plans.email'])!;
-      expect(email).toContain(`Plus ${boxes('10')}`);
+      expect(email).toContain(`Plus ${boxes('5')}`);
       expect(email).toContain(`Pro ${boxes('10')}`);
       expect(email).toContain(`${sends('50')} ${sends('250')}`);
       expect(email).toContain(`${strings['plans.bareMetal']} ${boxes('100')} ${sends('2,000')}`);

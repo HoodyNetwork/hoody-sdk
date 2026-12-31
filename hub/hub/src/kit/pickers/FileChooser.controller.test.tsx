@@ -7,7 +7,8 @@ import { useCallback, useMemo, useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { boot } from '@core/test/env';
 import { FileChooser, type FileChooserProps } from './FileChooser';
-import { acceptedChoice, folderTakeable } from './FileChooser.hooks';
+import { shortHelp } from '../overlays/Menu.model';
+import { acceptedChoice, folderTakeable, pathLine } from './FileChooser.hooks';
 import type { ChooserEntry, ChooserFolder, ChooserPlace, ChooserReads, ChooserResult } from './fileChooser';
 
 const F = (name: string): ChooserEntry => ({ name, dir: false, size: 10 });
@@ -142,15 +143,17 @@ describe('recents keep only what the host took', () => {
     expect(kept().files ?? []).toEqual([]);
   });
 
-  it('two choices taken in one opening are both kept and both shown in the side column', async () => {
+  it('two choices taken in one opening are both kept and both shown under Places', async () => {
     render(<Host recents="test-recent" onChoose={() => undefined} />);
     await userEvent.click(row(/^notes\.md/));
     await userEvent.click(primary('Choose'));
     await userEvent.click(row(/^one\.txt/));
     await userEvent.click(primary('Choose'));
     expect((kept().files as { path: string }[]).map((x) => x.path)).toEqual(['a/one.txt', 'a/notes.md']);
-    const side = within(dlg()).getByRole('group', { name: 'Recent files' });
-    expect(within(side).getAllByRole('button').map((b) => b.textContent)).toEqual(['one.txt', 'notes.md']);
+    await userEvent.click(primary('Places'));
+    const recent = await screen.findByRole('group', { name: 'Recent files' });
+    // Each with its whole path: two files may have the same name.
+    expect(within(recent).getAllByRole('menuitem').map((b) => b.textContent)).toEqual(['one.txt/a/one.txt', 'notes.md/a/notes.md']);
   });
 
   it('a later view change keeps the choices taken before it', async () => {
@@ -180,5 +183,24 @@ describe('recents keep only what the host took', () => {
     expect(acceptedChoice([b], [a, b])).toEqual([b]);
     // Only rows of the choice count: a row the host made up is not kept.
     expect(acceptedChoice([{ ...a }], [a, b])).toEqual([]);
+  });
+});
+
+describe('the line under a recent file', () => {
+  it('a long path keeps its end and its computer, and stands in the menu as a whole line', () => {
+    expect(pathLine('/a/one.txt')).toBe('/a/one.txt');
+    const lines = ['a', 'b'].map((d) => pathLine(`atlas: /home/ada/projects/application/src/${d}/index.ts`, 'atlas'));
+    expect(lines[0]).not.toBe(lines[1]);
+    for (const [i, l] of lines.entries()) {
+      expect(l).toMatch(new RegExp(`^atlas: ….+/src/${i ? 'b' : 'a'}/index\\.ts$`));
+      expect(shortHelp(l)).toEqual({ line: l, more: false });
+    }
+  });
+  it('a path from "~" keeps its computer too, and a long name leaves room for the path', () => {
+    expect(pathLine('atlas: ~/projects/application/src/shared/a/index.ts', 'atlas')).toMatch(/^atlas: ….+\/a\/index\.ts$/);
+    const name = 'production-analytics-worker-eu-west-001';
+    const line = pathLine(`${name}: /home/ada/app/index.ts`, name);
+    expect(line).toMatch(/^production-an…: ….*\/app\/index\.ts$/);
+    expect(shortHelp(line).more).toBe(false);
   });
 });

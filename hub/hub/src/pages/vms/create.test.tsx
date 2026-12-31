@@ -6,6 +6,7 @@ import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testin
 import { pressOffline } from '@app/testing.offline';
 import { fixtureWorld, heldChanges } from '@core';
 import { setTarget } from '@core/ctx';
+import { interpolate } from '@kit';
 import kitStrings from '@kit/strings.en.json';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CREATE_LOCK } from './create';
@@ -26,12 +27,18 @@ const say = (key: keyof typeof strings, vars: Record<string, string | number> = 
   Object.entries(vars).reduce((s, [k, v]) => s.replaceAll(`{{${k}}}`, String(v)), strings[key]);
 const drawer = () => screen.findByRole('dialog', { name: /^New VM inside / }, WAIT);
 const createButton = (d: HTMLElement) => within(d).getByRole('button', { name: strings['create.go'] });
+/** "Start from" is one list: opens it. */
+const openSources = async (d: HTMLElement) => userEvent.click(within(d).getByRole('button', { name: new RegExp(strings['create.source']) }));
+const pickSource = async (d: HTMLElement, name: string) => {
+  await openSources(d);
+  await userEvent.click(await screen.findByRole('option', { name }, WAIT));
+};
 /** Opens the form, names the VM and picks an empty disk (the one source that needs nothing else). */
 async function fill(state: string, name = 'new-1'): Promise<HTMLElement> {
   await renderPage(page, { state, path: NEW });
   const d = await drawer();
   await userEvent.type(within(d).getByRole('textbox', { name: strings['create.name'] }), name);
-  await userEvent.click(within(d).getByRole('radio', { name: new RegExp(`^${strings['create.source.blank']}`) }));
+  await pickSource(d, strings['create.source.blank']);
   return d;
 }
 // Each case that may leave a create held uses a name of its own: the lock is per name, and a hold outlives its test.
@@ -47,9 +54,11 @@ describe('New VM: the form', () => {
     await renderPage(page, { state: 'create-ok' });
     await userEvent.click(await screen.findByRole('button', { name: strings['create.open'] }, WAIT));
     const d = await drawer();
-    expect(within(d).getByText(strings['create.sum.label'])).toBeInTheDocument();
-    // The summary's line, whole: the cards of System say the same sizes, without the screen.
-    expect(within(d).getByText(`2 GB RAM · 2 CPUs · 20 GB disk · UEFI · ${strings['create.sum.screenOn']}`)).toBeInTheDocument();
+    // The sizes stand in their own fields, already filled; no summary says them again.
+    expect(within(d).getByRole('textbox', { name: strings['create.memory'] })).toHaveValue('2');
+    expect(within(d).getByRole('textbox', { name: strings['create.vcpus'] })).toHaveValue('2');
+    expect(within(d).queryByText(strings['create.sum.label'])).toBeNull();
+    expect(within(d).getByRole('checkbox', { name: new RegExp(`^${strings['create.screen']}`) })).toBeChecked();
   });
 
   it('Create with a field missing sends nothing and names the field', async () => {
@@ -71,14 +80,14 @@ describe('New VM: the form', () => {
     await renderPage(page, { state: 'create-bare', path: NEW });
     const d = await drawer();
     expect(within(d).getByRole('radio', { name: new RegExp(`^${strings['create.system.windows-11']}`) })).toBeDisabled();
-    expect(within(d).getAllByText(strings['create.system.needsUefi']).length).toBeGreaterThan(0);
+    expect(d).toHaveAccessibleName(interpolate(strings['create.title'], { name: 'atlas' }));
+    expect(within(d).getAllByText(interpolate(strings['create.system.needsUefi'], { name: 'atlas' })).length).toBeGreaterThan(0);
     expect(within(d).getByRole('radio', { name: new RegExp(`^${strings['create.system.linux']}`) })).not.toBeDisabled();
-    // Linux and Other both start with BIOS here, as the summary says: no card promises UEFI.
-    const line = (firmware: string) => say('create.system.line', { ram: '2 GB', cpus: 2, disk: '20 GB', firmware });
-    expect(within(d).getAllByText(line(strings['vm.firmware.bios']))).toHaveLength(2);
-    expect(within(d).queryByText(line(strings['vm.firmware.uefi']))).toBeNull();
+    expect(within(d).getByRole('radio', { name: new RegExp(`^${strings['create.system.other']}`) })).not.toBeDisabled();
     // No template on this computer: the source is not offered.
-    expect(within(d).queryByRole('radio', { name: new RegExp(`^${strings['create.source.template']}`) })).toBeNull();
+    await openSources(d);
+    expect(await screen.findByRole('option', { name: strings['create.source.blank'] }, WAIT)).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: strings['create.source.template'] })).toBeNull();
   });
 
   it('an image store that cannot be read says so and offers a file instead', async () => {
@@ -87,7 +96,8 @@ describe('New VM: the form', () => {
     expect(await within(d).findByText(strings['create.imagesFail'], undefined, WAIT)).toBeInTheDocument();
     expect(within(d).getByRole('button', { name: 'Try again' })).toBeInTheDocument();
     expect(within(d).getByRole('button', { name: 'Details' })).toBeInTheDocument();
-    expect(within(d).getByRole('radio', { name: strings['create.imageFrom.path'] })).toBeInTheDocument();
+    await openSources(d);
+    expect(await screen.findByRole('option', { name: strings['create.from.path'] }, WAIT)).toBeInTheDocument();
   });
 });
 
@@ -216,7 +226,7 @@ describe('New VM: the create', () => {
     show('atlas');
     const d = await screen.findByRole('dialog', { name: 'New VM inside atlas' }, LONG);
     await userEvent.type(await within(d).findByRole('textbox', { name: strings['create.name'] }, WAIT), 'lost-9');
-    await userEvent.click(within(d).getByRole('radio', { name: new RegExp(`^${strings['create.source.blank']}`) }));
+    await pickSource(d, strings['create.source.blank']);
     await userEvent.click(createButton(d));
     await userEvent.click(await screen.findByRole('button', { name: kitStrings['outcome.pending.check'] }, WAIT));
     const notMade = say('create.notMade', { vm: 'lost-9' });
@@ -282,7 +292,7 @@ describe('New VM: bound to what it was pressed for', () => {
     show('atlas');
     const d = await screen.findByRole('dialog', { name: 'New VM inside atlas' }, LONG);
     await userEvent.type(await within(d).findByRole('textbox', { name: strings['create.name'] }, WAIT), 'far-1');
-    await userEvent.click(within(d).getByRole('radio', { name: new RegExp(`^${strings['create.source.blank']}`) }));
+    await pickSource(d, strings['create.source.blank']);
     let open = (): void => undefined;
     createGate.wait = new Promise<void>((r) => { open = r; });
     await userEvent.click(createButton(d));
@@ -298,7 +308,7 @@ describe('New VM: bound to what it was pressed for', () => {
     await renderPage(page, { state: 'create-ok', path: NEW });
     const d = await drawer();
     await userEvent.type(within(d).getByRole('textbox', { name: strings['create.name'] }), 'copy-1');
-    await userEvent.click(within(d).getByRole('radio', { name: new RegExp(`^${strings['create.source.copy']}`) }));
+    await pickSource(d, strings['create.source.copy']);
     await userEvent.click(await within(d).findByRole('button', { name: new RegExp(strings['create.copyOf']) }, WAIT));
     await userEvent.click(await screen.findByRole('option', { name: 'win11' }, WAIT));
     // Someone deletes win11 and makes another stopped VM under its name before the press reads the list.

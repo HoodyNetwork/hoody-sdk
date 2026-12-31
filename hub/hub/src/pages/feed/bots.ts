@@ -3,7 +3,7 @@
 // The list is core's own read of a computer's Bots (computerBotsRead), named under the same source as the side bar and the
 // Bots page name it, so all of them share one request. It reads itself anew every 15 s, and every 10 s while something waits.
 import { botTasksWaiting, botWaiting, computerBotsRead, coreSource, defineRoute, noteBotTarget, type BotList } from '@core';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { At } from './data';
 
 const source = coreSource('bots', { reads: { computerBots: computerBotsRead } });
@@ -45,6 +45,38 @@ export function waitsOf(list: BotList | undefined, ids: readonly string[], realm
     if (approval || tasks > 0) bots.push({ id, name: typeof row.name === 'string' && row.name.trim() !== '' ? row.name.trim() : id, approval, tasks });
   }
   return { count: bots.reduce((n, b) => n + (b.approval ? 1 : 0) + b.tasks, 0), bots, known };
+}
+
+/** A task's request that was answered on a card here, and how many tasks of that Bot waited then. */
+export interface AnsweredTask { bot: string; tasks: number }
+
+/** What waits, without the task that was just answered: the list of Bots goes on naming it for some seconds. Once the list has fewer, it
+ *  knows of the answer, and says it alone. */
+export function withoutAnswered(w: Waits, answered: AnsweredTask | null): Waits {
+  const row = answered && w.bots.find((b) => b.id === answered.bot);
+  if (!row || row.tasks === 0 || row.tasks < answered.tasks) return w;
+  const bots = w.bots.map((b) => (b === row ? { ...b, tasks: b.tasks - 1 } : b)).filter((b) => b.approval || b.tasks > 0);
+  return { ...w, bots, count: w.count - 1 };
+}
+
+/** As long as a list read just before the answer, and one more, can take. */
+const ANSWERED_MS = 20_000;
+
+/** What waits at the Bots of a Feed, and what a card says when a task's request on it was answered. */
+export function useWaits(read: Waits): [waits: Waits, onAnswered: (bot: string) => void] {
+  const [answered, setAnswered] = useState<AnsweredTask | null>(null);
+  const now = useRef(read);
+  useEffect(() => { now.current = read; });
+  useEffect(() => {
+    if (!answered) return undefined;
+    const end = setTimeout(() => setAnswered(null), ANSWERED_MS);
+    return () => clearTimeout(end);
+  }, [answered]);
+  const onAnswered = useCallback((bot: string): void => {
+    const tasks = now.current.bots.find((b) => b.id === bot)?.tasks ?? 0;
+    if (tasks > 0) setAnswered({ bot, tasks });
+  }, []);
+  return [withoutAnswered(read, answered), onAnswered];
 }
 
 export interface FeedBots {

@@ -1,0 +1,74 @@
+/* A folder on its way: the ends, the folder, and the line of pixels between them. */
+
+.flow {
+  display: grid;
+  grid-template-columns: auto minmax(24px, 120px) auto minmax(24px, 120px) auto;
+  align-items: start;
+  justify-content: center;
+  gap: var(--sp-4);
+  max-inline-size: 100%;
+}
+
+.end {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+}
+
+.name {
+  max-inline-size: 180px;
+  color: var(--hx-title);
+  font: 600 16px/22px var(--font-text);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+/* 4 px pixels on a 4 px line; the head has the same pixels, half as large. */
+.trail {
+  --trail: var(--hx-link);
+
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-inline-size: 0;
+}
+
+.still {
+  --trail: var(--hx-muted-text);
+}
+
+.flow > .trail {
+  block-size: 64px;
+}
+
+.dots {
+  flex: 1;
+  block-size: 4px;
+  background: repeating-linear-gradient(to right, var(--trail) 0 4px, transparent 4px 8px);
+}
+
+.head {
+  flex: none;
+  inline-size: 10px;
+  block-size: 18px;
+  fill: var(--trail);
+}
+
+[dir='rtl'] .head {
+  transform: scaleX(-1);
+}
+
+@container content (width < 600px) {
+  .flow {
+    grid-template-columns: auto minmax(12px, 1fr) auto minmax(12px, 1fr) auto;
+    gap: var(--sp-2);
+  }
+
+  .name {
+    max-inline-size: 84px;
+    font-size: 14px;
+    line-height: 20px;
+  }
+}

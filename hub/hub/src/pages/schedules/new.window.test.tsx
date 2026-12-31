@@ -8,8 +8,9 @@ import defaultFixtures from './fixtures';
 import type { RawSchedules } from './logic';
 import page from './page';
 import { opsStore } from './parts/ops';
+import { interpolate } from '@kit';
 import strings from './strings.en.json';
-import { EVERY_15, box, chip, createIn, fillCommand, isOn, newWindow, pickKind, pickWhen, whenChip } from './testNew';
+import { EVERY_15, box, chip, createIn, expectWhen, fillCommand, isOn, newWindow, pickKind, pickWhen, whenChip } from './testNew';
 
 const raw = (defaultFixtures.states.many!.schedules as { data: RawSchedules }).data;
 type Save = Parameters<ReturnType<typeof Data.useSave>>[0];
@@ -56,7 +57,7 @@ vi.mock('./data', async (orig) => {
 
 /** The list once the command is in it, next at 04:30 UTC. */
 const NEXT = Date.UTC(2026, 9, 24, 4, 30);
-const withRow = (command: string): RawSchedules => ({ ...raw, cron: { ...raw.cron, items: [...raw.cron.items, { user: 'user', id: 'n1', name: '', command, schedule: '*/15 * * * *', enabled: true, next_runs: [new Date(NEXT).toISOString()] }] } });
+const withRow = (command: string): RawSchedules => ({ ...raw, cron: { ...raw.cron, items: [...raw.cron.items, { user: 'user', id: 'n1', name: 'df', command, schedule: '*/15 * * * *', enabled: true, next_runs: [new Date(NEXT).toISOString()] }] } });
 const hour = (at: number) => new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' }).format(at);
 
 beforeEach(() => {
@@ -89,7 +90,7 @@ describe('New schedule: a command', () => {
     await userEvent.click(createIn(d));
     const done = await screen.findByRole('dialog', { name: strings['nw.saved'] });
     expect(w.saves).toHaveLength(1);
-    expect(w.saves[0]).toMatchObject({ row: null, command: 'df -h', schedule: '*/15 * * * *', name: '', runAs: 'user' });
+    expect(w.saves[0]).toMatchObject({ row: null, command: 'df -h', schedule: '*/15 * * * *', name: 'df', runAs: 'user' });
     expect(within(done).getByText('df -h')).toBeInTheDocument();
     expect(within(done).getByText(EVERY_15)).toBeInTheDocument();
     await waitFor(() => expect(within(done).getByText(hour(NEXT))).toBeInTheDocument());
@@ -249,7 +250,6 @@ describe('New schedule: a command', () => {
     await userEvent.type(rule, '0 24 * * *');
     expect(await screen.findAllByText('Hour must be 0 to 23.')).not.toHaveLength(0);
     expect(rule).toHaveAttribute('aria-invalid', 'true');
-    await userEvent.click(screen.getByRole('button', { name: strings['toast.done'] }));
     expect(isOn(d)).toBe(false);
   });
 
@@ -296,7 +296,7 @@ describe('New schedule: a web address', () => {
 describe('New schedule: the time in the words of an AI task', () => {
   const TASK = 'Every morning at 8, check my backups';
   const type = async (d: HTMLElement, text: string) => { await userEvent.click(box(d, 'ai')); await userEvent.paste(text); };
-  const read = (d: HTMLElement) => waitFor(() => expect(whenChip(d)).toHaveTextContent('Every day at 08:00'), { timeout: 5000 });
+  const read = (d: HTMLElement) => waitFor(() => expectWhen(d, 'Every day', '08:00'), { timeout: 5000 });
 
   it('the chosen AI reads it once, after a pause: the chip, the first run and the line under the box say it', async () => {
     let release!: () => void;
@@ -313,7 +313,8 @@ describe('New schedule: the time in the words of an AI task', () => {
     await read(d);
     // Where the time came from, or, where the person's clock and the computer's differ, what that does to it.
     expect(within(d).getByText(/^(Taken from your words\.|On the clock of atlas|Your clocks change on)/)).toBeInTheDocument();
-    expect(within(d).getByText('08:00')).toBeInTheDocument();
+    // The first run, beside the field that says the same.
+    expect(d.querySelector('[aria-live="polite"]')).toHaveTextContent('08:00');
     expect(isOn(d)).toBe(true);
     expect(w.asked).toHaveLength(1);
   });
@@ -327,7 +328,6 @@ describe('New schedule: the time in the words of an AI task', () => {
     expect(whenChip(d)).toHaveTextContent(strings['nw.when.none']);
     expect(isOn(d)).toBe(false);
     await pickWhen(d, EVERY_15);
-    await userEvent.click(screen.getByRole('button', { name: strings['toast.done'] }));
     expect(isOn(d)).toBe(true);
   });
 
@@ -341,7 +341,7 @@ describe('New schedule: the time in the words of an AI task', () => {
     expect(isOn(d)).toBe(false);
     await userEvent.type(box(d, 'ai'), '{Backspace}');
     expect(box(d, 'ai').value).toBe(TASK);
-    expect(whenChip(d)).toHaveTextContent('Every day at 08:00');
+    expectWhen(d, 'Every day', '08:00');
     expect(isOn(d)).toBe(true);
     expect(w.asked).toEqual([TASK]);
   });
@@ -350,7 +350,6 @@ describe('New schedule: the time in the words of an AI task', () => {
     await open();
     const d = await newWindow();
     await pickWhen(d, EVERY_15);
-    await userEvent.click(screen.getByRole('button', { name: strings['toast.done'] }));
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
       await type(d, TASK);
@@ -363,12 +362,19 @@ describe('New schedule: the time in the words of an AI task', () => {
     expect(whenChip(d)).toHaveTextContent(EVERY_15);
   });
 
+  it('the disk example names the computer that will run the schedule', async () => {
+    await open();
+    const d = await newWindow();
+    await userEvent.click(within(d).getByRole('button', { name: new RegExp(strings['nw.ex.disk']) }));
+    expect(box(d, 'ai').value).toBe(interpolate(strings['nw.ex.disk.t'], { name: 'atlas' }));
+  });
+
   it('an example fills the words and the time without asking, and the examples go', async () => {
     await open();
     const d = await newWindow();
     await userEvent.click(within(d).getByRole('button', { name: new RegExp(strings['nw.ex.backups']) }));
     expect(box(d, 'ai').value).toBe(strings['nw.ex.backups.t']);
-    expect(whenChip(d)).toHaveTextContent('Every day at 08:00');
+    expectWhen(d, 'Every day', '08:00');
     expect(within(d).queryByText(strings['nw.ex'])).toBeNull();
     expect(isOn(d)).toBe(true);
     expect(w.asked).toEqual([]);
@@ -381,7 +387,7 @@ describe('New schedule: the time in the words of an AI task', () => {
     await userEvent.click(within(d).getByRole('button', { name: new RegExp(strings['nw.ex.backups']) }));
     await userEvent.type(box(d, 'ai'), ' and my logs');
     expect(await within(d).findByText(strings['nw.when.bad'], undefined, { timeout: 5000 })).toBeInTheDocument();
-    expect(whenChip(d)).toHaveTextContent('Every day at 08:00');
+    expectWhen(d, 'Every day', '08:00');
     expect(isOn(d)).toBe(true);
   });
 

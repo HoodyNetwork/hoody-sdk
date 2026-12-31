@@ -1,5 +1,5 @@
 {
-  "needs.label": "Menunggu Anda",
+  "needs.label": "Perlu tindakan Anda",
   "needs.more": "{{n}} lagi",
   "needs.show": "Tampilkan",
   "needs.whoWaits": "{{who}} menunggu persetujuan Anda:",
@@ -7,5 +7,5 @@
   "needs.approve": "Izinkan {{what}}?",
   "needs.approveTool": "Izinkan tindakan ini?",
   "needs.askQuestion": "Ada pertanyaan yang menunggu jawaban.",
-  "needs.aria": "Menunggu Anda"
+  "needs.aria": "Perlu tindakan Anda"
 }

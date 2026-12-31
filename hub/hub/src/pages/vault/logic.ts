@@ -189,6 +189,35 @@ export function parseMetadata(text: string): MetadataParse {
   return { ok: true, value: o };
 }
 
+const LINE_BREAK = /[\r\n]/;
+/** The details as pairs of a name and a text, or null when rows cannot hold them exactly as they are: broken JSON, a value
+ *  that is not text (it would come back as text once saved), a line break (a row's fields have one line), or a name that is
+ *  empty or has spaces around it (rows are saved without them). */
+export function detailPairs(text: string): Array<[string, string]> | null {
+  if (!text.trim()) return [];
+  const p = parseMetadata(text);
+  if (!p.ok) return null;
+  const all = Object.entries(p.value ?? {});
+  return all.every((e): e is [string, string] => typeof e[1] === 'string' && !LINE_BREAK.test(e[0] + e[1]) && e[0] !== '' && e[0] === e[0].trim()) ? all : null;
+}
+
+type Pair = { readonly key: string; readonly value: string };
+export type PairsProblem = 'rowName' | 'rowTwice';
+
+/** What keeps rows from being saved as they stand: a value without a name, or one name on two rows. */
+export function pairsProblem(rows: readonly Pair[]): PairsProblem | null {
+  const names = rows.map((r) => r.key.trim());
+  if (rows.some((r, i) => !names[i] && r.value)) return 'rowName';
+  const named = names.filter(Boolean);
+  return new Set(named).size < named.length ? 'rowTwice' : null;
+}
+
+/** Rows as the JSON that is saved; rows without a name are left out, and no named row is no text. */
+export function pairsText(rows: readonly Pair[]): string {
+  const named = rows.filter((r) => r.key.trim());
+  return named.length ? JSON.stringify(Object.fromEntries(named.map((r) => [r.key.trim(), r.value])), null, 2) : ''; // reason: the text the person edits as JSON, never shown as a block to read
+}
+
 /** One metadata value as text: a string as it is, anything else as JSON; null when it cannot be written out. */
 export function metadataValueText(v: unknown): string | null {
   if (typeof v === 'string') return v;

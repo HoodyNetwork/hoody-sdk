@@ -63,7 +63,8 @@ function makeCopyStore() {
     closeToast(key);
   };
   const show = (c: CopyRecord) => {
-    const action = c.state === 'unknown' ? { action: { label: c.toast.check, onAction: () => store.check(c.id) } } : {};
+    // A copy is the account's, in every realm; a sign-out closes its message (shut).
+    const action = c.state === 'unknown' ? { action: { from: 'any' as const, label: c.toast.check, onAction: () => store.check(c.id) } } : {};
     toasts.set(c.id, showToast({
       // noDetails: a copy whose answer never came, not a refusal: there are no facts to show, and Check again reads the target.
       tone: 'unknown', title: c.toast.title, body: c.toast.body, ...action,

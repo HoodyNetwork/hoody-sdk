@@ -1,0 +1,8 @@
+{
+  "folder": "文件夹",
+  "unread": "目前无法读取此文件夹，因此无法放入任何内容。",
+  "made": "已在 {{computer}} 的 {{folder}} 中创建 {{name}}",
+  "going": "正在将 {{name}} 下载到 {{computer}} 的 {{folder}}",
+  "waits": "{{name}} 正在等待：{{computer}} 上正在进行的下载过多。此标签页会自动重新发送。",
+  "unsure": "{{name}} 可能已在传往 {{computer}} 的 {{folder}}。重新发送前请先在那里查看。"
+}

@@ -30,8 +30,8 @@ import { copyDoneOf, copyJudge, deleteProved, mkdirProved, moveProved, placeOf, 
 import { compareTrees, manifestOf, walkTree, type Compare, type Got, type Manifest, type Walk } from './tree';
 import { useWriteGuard } from './places/frame';
 import { metaOf as uploadMetaOf, type UploadMeta } from './upload';
-import { archiveListRoute, copyRoute, deleteRoute, extractHistoryRoute, extractRoute, folderRoute, hashRoute, mkdirRoute, mountsRoute, moveRoute, putRoute, realpathRoute, renameRoute, rootRoute } from './routes';
-import { doneFor, parseArchiveList, parseExtractFailed, type ArchiveList, type ExtractChanged, type ExtractDone } from './archive';
+import { archiveListRoute, copyRoute, deleteRoute, extractHistoryRoute, extractionsRoute, extractRoute, folderRoute, hashRoute, mkdirRoute, mountsRoute, moveRoute, putRoute, realpathRoute, renameRoute, rootRoute, stopExtractionRoute } from './routes';
+import { doneFor, parseArchiveList, parseExtractFailed, runsOf, type ArchiveList, type ExtractChanged, type ExtractDone, type ExtractRun } from './archive';
 
 export interface FilesComputer {
   readonly id: string;
@@ -96,8 +96,9 @@ export interface FilesComputers {
   retry(): void;
 }
 
-export function useFilesComputers(): FilesComputers {
-  const q = useComputersAll();
+/** `firstPage`: only the list's first page is asked for, while a reader does not need the others yet. */
+export function useFilesComputers(o?: { firstPage?: boolean }): FilesComputers {
+  const q = useComputersAll(o);
   const { account, realm, gen } = useCore();
   const scope = `${account ?? ''}|${realm}|${gen}`;
   const endedIn = useRef('');
@@ -129,7 +130,7 @@ export const filesAddress = (c: FilesComputer): string => portAddress({ id: c.pr
 export const hasAddress = (c: FilesComputer): boolean => !!filesAddress(c);
 
 interface FolderParams { id: string; project: string; server: string; path: string }
-const target = (p: FolderParams) => ({ project: { id: p.project }, container: { id: p.id, server_name: p.server } });
+export const target = (p: FolderParams) => ({ project: { id: p.project }, container: { id: p.id, server_name: p.server } });
 // The item as core's `*parts`: one route at every depth; core writes and checks each part.
 const params = (p: FolderParams): Readonly<Record<string, readonly string[]>> => (partsOf(p.path).length ? { parts: partsOf(p.path) } : {});
 // Core builds a read's key from its input even while the read is off: no target without a placed computer.
@@ -181,6 +182,10 @@ const onComputer = (p: FolderParams) => (p.id && p.project && p.server ? { targe
 reads.xhist = {
   route: extractHistoryRoute, input: (p: FolderParams) => ({ ...onComputer(p), query: { extraction_history: '' } }), staleTime: 0,
   select: (_raw: unknown, p: FolderParams) => ({ computer: p.id }),
+};
+reads.xruns = {
+  route: extractionsRoute, input: onComputer, staleTime: 0,
+  select: (raw: unknown) => { const l = runsOf(raw); if (!l) throw new Error('NOT_A_LIST'); return l; },
 };
 reads.mounts = { route: mountsRoute, input: (p: FolderParams) => (p.id && p.project && p.server ? { target: target(p) } : {}), select: mountsListOf, staleTime: 0 };
 const FOLDER_KEYS = ['folder0', 'folder'];
@@ -512,6 +517,10 @@ async function sendExtract(v: ChangeVars, route: typeof extractRoute, ctx: NonNu
   doneAnswers.add(d);
   return d;
 }
+/** An archive that was just downloaded, unpacked into a new folder beside it (link/after.ts): the same send, with nobody's window
+ *  behind it. The caller has asked uploadGate that nothing else changes files there. */
+export const extractNow = (c: FilesComputer, archive: string, to: string): Promise<ExtractDone> =>
+  sendExtract({ c, path: archive, to }, extractRoute, undefined as never).then((d) => { refreshFolders(c.id); return d; });
 
 // What each extract's own answer said, kept by realm and computer until the person closes it (the dialog's Close, or
 // the band's), so leaving Browse, switching computer or closing the dialog's page mid-send never loses a result: the
@@ -530,7 +539,10 @@ const resultsAt = (realm: string, computer: string) => `${realm}\u0000${computer
  *  Kept like an extract's result, by computer (a copy stays on its computer whatever realm is shown), until dismissed. */
 export interface ChangeNote { readonly id: ChangeIdentity; readonly words: string }
 const changeNotes = new Map<string, readonly ChangeNote[]>();
-const clearResults = () => { extractResults.clear(); inDialog.clear(); changeNotes.clear(); resultsChanged(); };
+/** An extract this tab sent whose answer is still to come: `realm` and `computer` say where, the rest names it. */
+export interface SentExtract { readonly op: string; readonly realm: string; readonly computer: string; readonly path: string; readonly dest: string }
+const sentExtracts = new Map<string, SentExtract>();
+const clearResults = () => { extractResults.clear(); sentExtracts.clear(); inDialog.clear(); changeNotes.clear(); resultsChanged(); };
 onAuthPurge(clearResults);
 /** Tests only: a fresh tab's results and notes (none). */
 export const clearExtractResultsForTest = clearResults;
@@ -539,6 +551,17 @@ export function keepExtractResult(realm: string, computer: string, op: string, w
   const k = resultsAt(realm, computer);
   extractResults.set(k, [...(extractResults.get(k) ?? []).filter((r) => r.op !== op), { op, words }]);
   resultsChanged();
+}
+/** From the press until the answer: the page shows it as running wherever its dialog is gone. */
+export function extractSent(x: SentExtract): () => void {
+  sentExtracts.set(x.op, x);
+  resultsChanged();
+  return () => { if (sentExtracts.delete(x.op)) resultsChanged(); };
+}
+/** Those on one computer that no dialog shows. */
+export function useSentExtracts(realm: string, computer: string): readonly SentExtract[] {
+  const v = useSyncExternalStore(subscribeResults, () => resultsVersion);
+  return useMemo(() => [...sentExtracts.values()].filter((x) => x.realm === realm && x.computer === computer && !inDialog.has(x.op)), [realm, computer, v]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 /** The person closed this result: it goes. */
 export function dropExtractResult(realm: string, computer: string, op: string): void {
@@ -593,6 +616,34 @@ export function useExtractAllowed(c: FilesComputer | undefined, enabled: boolean
   if (q.data && !q.isError) return true;
   if (q.isError) return obj(q.error).status === 403 ? false : true;  // another failure proves nothing: the program still refuses a send where extract is off (403, nothing written)
   return undefined;
+}
+/** This extract as the computer runs it now, or undefined. It only shows how far it is and what to stop: how it ended is what the
+ *  send's own answer says. */
+export function useExtractRun(c: FilesComputer, archive: string, dest: string, enabled: boolean): ExtractRun | undefined {
+  const q = source.useQuery<readonly ExtractRun[], FolderParams>('xruns', paramsOf(c, '/'), { enabled: enabled && !!c.project_id && !!c.server_name, refetchInterval: 2_000 });
+  return enabled && !q.isError ? q.data?.find((r) => r.archive === archive && r.dest === dest) : undefined;
+}
+/** Every extract the computer runs now, whoever started it (Transfers). Empty where extract is off or the read failed: the
+ *  computer's running downloads are read beside it and say when it can't be reached. */
+export function useExtractRuns(c: FilesComputer, enabled: boolean): readonly ExtractRun[] {
+  const q = source.useQuery<readonly ExtractRun[], FolderParams>('xruns', paramsOf(c, '/'), { enabled: enabled && !!c.project_id && !!c.server_name, refetchInterval: 5_000 });
+  return enabled && !q.isError ? q.data ?? NO_RUNS : NO_RUNS;
+}
+const NO_RUNS: readonly ExtractRun[] = [];
+const stopped = new Set<string>();
+/** Whether this tab stopped the extract into `dest`, asked once: its answer then reads "stopped", not "failed". */
+export const wasStopped = (c: FilesComputer, dest: string): boolean => stopped.delete(`${c.id}|${dest}`);
+/** Stop a running extract. False: the computer did not take it. One that ended meanwhile has nothing left to stop. */
+export async function stopExtract(c: FilesComputer, run: ExtractRun): Promise<boolean> {
+  const at = `${c.id}|${run.dest}`;
+  stopped.add(at);
+  try {
+    await api(stopExtractionRoute as never, { target: target(paramsOf(c, '/')), params: { id: run.id } });
+    return true;
+  } catch (e) {
+    stopped.delete(at);
+    return obj(e).status === 404;
+  }
 }
 /** An archive's listing (Look inside), read while `enabled`. */
 export function useArchiveList(c: FilesComputer | undefined, path: string, enabled: boolean) {

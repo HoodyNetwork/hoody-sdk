@@ -10,7 +10,7 @@
  Vault                 │  │ // @label Weather lookup                                                                  █
                        │    // @description Current weather for a city.                                               █
 On atlas ▾             │    export default async function (request: Request) {                                        █
- Programs              │      const city = new URL(request.url).searchParams.get("city") ?? "Singapore";              █
+ Programs & apps       │      const city = new URL(request.url).searchParams.get("city") ?? "Singapore";              █
  Schedules             │      const res = await fetch(`https://wttr.in/${encodeURIComponent(city)}?format=j1`);       █
 ▌Scripts               │      return Response.json(await res.json());                                                 █
  Logs                  │    }                                                                                         █

@@ -22,6 +22,9 @@ it('a day of this week has its name, an older one its date', () => {
   // A week ago has the name of today.
   expect(dayName(at(18), dayOf(at(18), FRIDAY), FRIDAY, 'en')).toBe('December 18');
   expect(dayName(new Date(2025, 11, 18).getTime(), 'date', FRIDAY, 'en')).toBe('December 18, 2025');
+  // Two weeks ago, and in another year all the same.
+  const january = new Date(2027, 0, 8, 12).getTime();
+  expect(dayName(at(25), dayOf(at(25), january), january, 'en')).toBe('December 25, 2026');
 });
 
 describe('the page', () => {
@@ -51,7 +54,8 @@ describe('the page', () => {
     const entry = (await menu()).find((x) => x.startsWith('Made'));
     expect(entry).toMatch(/1 new/);
     await userEvent.click(screen.getByRole('menuitem', { name: entry! }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Open Your landing page' }, SOON));
+    // The page shows it beside the question too: here it is the one in the window.
+    await userEvent.click(await within(await screen.findByRole('dialog', undefined, SOON)).findByRole('button', { name: 'Open Your landing page' }, SOON));
     await expect.poll(() => pageOf('away').seen, SOON).toBe(true);
   }, 30_000);
 
@@ -88,8 +92,11 @@ describe('the page', () => {
     expect(document.querySelector('[data-now]')).toHaveAttribute('aria-label', stood);
     expect(now().getByRole('textbox', { name: 'In your words' })).toHaveValue('The regulars');
     await userEvent.click(now().getByRole('button', { name: 'Cancel' }));
-    for (let i = 0; i < 12 && !onScreen()?.textContent?.includes('Your January plan'); i++) await userEvent.keyboard('{ArrowDown}');
-    expect(onScreen()).toHaveTextContent('Your January plan');
+    // Another Bot made it: its place says so, and a press on it opens the card.
+    const its = screen.getByRole('button', { name: /^Release notes.*Your January plan/ });
+    expect(its).toHaveTextContent('New draft');
+    await userEvent.click(its);
+    await expect.poll(onScreen, SOON).toHaveTextContent('Your January plan');
   }, 30_000);
 
   it('nothing new: the question stands first, and nothing counts as new', async () => {

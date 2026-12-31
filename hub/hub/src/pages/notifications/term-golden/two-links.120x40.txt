@@ -10,7 +10,7 @@
  Vault                 │  ▌• Notification settings moved                               5 minutes ago [Open hoody.com] ⋯
                        │      From Hoody   Choose what reaches you on https://hoody.com/notifications.
 On atlas ▾             │
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

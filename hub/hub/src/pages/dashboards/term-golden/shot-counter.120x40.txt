@@ -1,23 +1,23 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Shop counter
+ Home                  │  App counter
  Computers             │
- Files                 │  ── Orders today ────────────────────────────────────────────────────────────────────────────█
+ Files                 │  ── Sign-ups today ──────────────────────────────────────────────────────────────────────────█
  Bots                1 │  42                                                                                          █
  Email                 │  ▲ 5 more than before                                                                        █
  Domains               │  ▆▅▇▇█▇█                                                                                     █
  Board                 │                                                                                              █
- Demo                  │  ── Sales today ─────────────────────────────────────────────────────────────────────────────█
+ Demo                  │  ── Revenue today ───────────────────────────────────────────────────────────────────────────█
  Vault                 │  €1,893.40                                                                                   █
                        │                                                                                              █
-On atlas ▾             │  ── Shop server ──────────────────────────────────────────────────────────────────── Open › ─█
- Programs              │  ✓ Running                                                                                   █
+On atlas ▾             │  ── App server ───────────────────────────────────────────────────────────────────── Open › ─█
+ Programs & apps       │  ✓ Running                                                                                   █
  Schedules             │                                                                                              █
  Scripts               │  ── Disk ─────────────────────────────────────────────────────────────────────────── Open › ─█
  Logs                  │  65 GB of 86 GB                                                                              █
  Tunnels               │  █████████████████████████████████████████████████████████████████████░░░░░░░░░░░░░░░░░░░░░ !█
  Notes                 │  ! 76.3%, high                                                                               █
  AI    Waiting for you │                                                                                              █
- VMs                   │  ── Orders this week ────────────────────────────────────────────────────────────────── [⋯] ─█
+ VMs                   │  ── Sign-ups this week ──────────────────────────────────────────────────────────────── [⋯] ─█
                        │  ██████████           31 Fri                                                                 █
                        │  █████████            28 Sat                                                                 █
                        │  █████████████        40 Sun                                                                 █
@@ -27,13 +27,13 @@ On atlas ▾             │  ── Shop server ──────────�
 Account                │  ██████████████       42 Thu
  Plans & Billing       │
  Referrals             │  ── Do it now ───────────────────────────────────────────────────────────────────────────────
- Keys and tokens       │  [Run shop/restock on atlas]
+ Keys and tokens       │  [Run my-app/backup on atlas]
  API                   │  [Restart atlas]
  Notifications       2 │  [Files of atlas]
  Account               │
-                       │  ── Latest orders ───────────────────────────────────────────────────────────────────────────
+                       │  ── Latest sign-ups ─────────────────────────────────────────────────────────────────────────
  + Rent servers        │  1043
- Guide                 │  Total  €59.90
+ Guide                 │  Fee    €59.90
  Support             2 │  State  ✓ Fine
                        │
 hub.example.test       │  1042

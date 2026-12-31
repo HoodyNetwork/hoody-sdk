@@ -28,12 +28,16 @@ export type Translate<S extends StringTable> = (key: StringKey<S>, vars?: String
 const plural = byLocale((locale) => new Intl.PluralRules(locale));
 const englishPlural = new Intl.PluralRules('en');
 
+/** A value as it stands before `rest`: one that ends with the full stop of an abbreviation (a German "30. Dez.") does not
+ *  add a second one to the sentence's own. A dot that goes on (".pub", "...") ends no sentence. */
+const beforeRest = (value: string, rest: string): string => (/^\.(?![.\p{L}\p{N}_])/u.test(rest) && /\p{L}\.$/u.test(value) ? value.slice(0, -1) : value);
+
 /** Replace {{name}} placeholders; an unknown placeholder stays visible so it is noticed. */
 export function interpolate(text: string, vars?: StringVars): string {
   if (!vars) return text;
-  return text.replace(/\{\{\s*([\w.]+)\s*\}\}/g, (match, name: string) => {
+  return text.replace(/\{\{\s*([\w.]+)\s*\}\}/g, (match, name: string, at: number) => {
     const value = vars[name];
-    return value === undefined ? match : String(value);
+    return value === undefined ? match : beforeRest(String(value), text.slice(at + match.length));
   });
 }
 
@@ -128,8 +132,8 @@ export function lookupParts(table: StringTable, key: string, vars?: PartVars): A
   for (const m of text.matchAll(/\{\{\s*([\w.]+)\s*\}\}/g)) {
     put(text.slice(at, m.index));
     const value = vars[m[1] as string];
-    put(value === undefined ? m[0] : typeof value === 'object' ? value : String(value));
     at = (m.index ?? 0) + m[0].length;
+    put(value === undefined ? m[0] : typeof value === 'object' ? value : beforeRest(String(value), text.slice(at)));
   }
   put(text.slice(at));
   return out;

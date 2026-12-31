@@ -16,7 +16,6 @@ import { RouterProvider } from '@tanstack/react-router';
 import { dropDecks } from './data';
 import { resetFixtureServer } from './fixtures';
 import page from './page';
-import begin from './parts/First.strings.en.json';
 import { routes } from './routes';
 import strings from './strings.en.json';
 
@@ -52,7 +51,7 @@ it('one press signs the agent in, and the Feed opens by itself', async () => {
   // Signed in, the same agent answers with its Feeds: none yet, so the page begins with the first one.
   await renderPage(page, { state: 'firstFeed', path: '/feed', shell, rules: [list()] });
   await press();
-  expect(await screen.findByText(begin.about, undefined, slow)).toBeVisible();
+  expect(await screen.findByRole('textbox', { name: strings['begin.words'] }, slow)).toBeVisible();
   expect(w.signIns).toEqual([atlas.id]);
   expect(screen.queryByText(need)).toBeNull();
 });
@@ -71,7 +70,7 @@ it('an older agent that does not say why: not "signed out" as a fact, one sign-i
   expect(screen.getAllByRole('button', { name: signIn['signin.check'] })).toHaveLength(1);
   w.out = false;
   await userEvent.click(screen.getByRole('button', { name: signIn['signin.check'] }));
-  expect(await screen.findByText(begin.about, undefined, slow)).toBeVisible();
+  expect(await screen.findByRole('textbox', { name: strings['begin.words'] }, slow)).toBeVisible();
   expect(w.signIns).toEqual([]);
 });
 
@@ -88,7 +87,7 @@ it('an agent that names it (409 hoody_auth_expired) gets the same sign-in, and o
   expect(await screen.findByText(need, undefined, slow)).toBeVisible();
   expect(screen.queryByText(strings['read.failed'])).toBeNull();
   await press();
-  expect(await screen.findByText(begin.about, undefined, slow)).toBeVisible();
+  expect(await screen.findByRole('textbox', { name: strings['begin.words'] }, slow)).toBeVisible();
   expect(w.signIns).toEqual([atlas.id]);
 });
 
@@ -99,7 +98,7 @@ it('signed in on another page meanwhile: whoever comes back to the Feed finds it
   w.out = false;
   // The same tab: its router, and what it has read so far.
   render(<QueryClientProvider client={first.queryClient}><ShellDataProvider value={shell}><RouterProvider router={first.router} /></ShellDataProvider></QueryClientProvider>);
-  expect(await screen.findByText(begin.about, undefined, slow)).toBeVisible();
+  expect(await screen.findByRole('textbox', { name: strings['begin.words'] }, slow)).toBeVisible();
   expect(screen.queryByText(need)).toBeNull();
   expect(w.signIns).toEqual([]);
 });
@@ -114,7 +113,7 @@ it('an access key cannot sign it in: that is said, and Check again finds the own
   expect(screen.getByText(signIn['signin.shared'])).toBeVisible();
   w.out = false;
   await userEvent.click(again());
-  expect(await screen.findByText(begin.about, undefined, slow)).toBeVisible();
+  expect(await screen.findByRole('textbox', { name: strings['begin.words'] }, slow)).toBeVisible();
   expect(w.signIns).toEqual([]);
 });
 

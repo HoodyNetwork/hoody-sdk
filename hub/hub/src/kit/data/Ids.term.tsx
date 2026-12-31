@@ -21,8 +21,10 @@ import secretWords from '../forms/term.strings.en.json';
 import idStrings from './Ids.strings.en.json';
 import { ExtLink, holdsId, safeShown, secretShape, webAddress } from '../controls/Link';
 import { BIDI } from '../controls/Link.pure';
-import { HL_LANGS, ansiLines, ansiTokens, highlight, highlightLines, stripAnsi, type AnsiToken, type HlKind, type HlLang } from './highlight';
-import { SHELL_START, codeLineText, maskId, shellTokens, type CodeLang, type CodePart, type ShellToken } from './Ids.pure';
+import { ansiLines, ansiTokens, highlight, highlightLines, stripAnsi, type AnsiToken, type HlLang, type HlToken } from './highlight';
+import { HL_COLOUR } from './termHl';
+import { diffLines, isHlLang, tooLongForColours } from './codeLines';
+import { SHELL_START, codeLineText, maskId, shellLineTokens, shellTokens, type CodeLang, type CodePart, type ShellToken } from './Ids.pure';
 import { focusInk } from '@term/kit';
 
 export { SHELL_START, codeLineText, maskId, shellTokens };
@@ -148,14 +150,14 @@ export const CopyField: typeof Web.CopyField = ({ label, value, masked, plain, p
 // ── Code ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const isShell = (lang: CodeLang | undefined) => lang === 'shell' || lang === 'bash' || lang === 'sh';
-const hlLang = (lang: CodeLang | undefined): HlLang | null => ((HL_LANGS as readonly string[]).includes(lang ?? '') ? (lang as HlLang) : null);
+const hlLang = (lang: CodeLang | undefined): HlLang | null => (isHlLang(lang) ? lang : null);
 
-const HL_COLOUR: Partial<Record<HlKind, Colour>> = { kw: 'blueText', str: 'ok', num: 'warn', lit: 'warn', com: 'faint', key: 'blueText', fn: 'ink', meta: 'muted', ins: 'ok', del: 'danger' };
 const SH_COLOUR: Partial<Record<ShellToken['kind'], Colour>> = { cmd: 'blueText', flag: 'warn', var: 'ok' };
 const ANSI_COLOUR: Record<string, Colour> = { red: 'danger', green: 'ok', yellow: 'warn', blue: 'blueText', magenta: 'acc', cyan: 'blueText', white: 'ink', black: 'muted' };
 
 type Run = { text: string; colour?: Colour; bold?: boolean; hole?: boolean };
 
+const hlRuns = (tokens: readonly HlToken[]): Run[] => tokens.map((t) => ({ text: t.text, colour: HL_COLOUR[t.kind] }));
 const shellRuns = (tokens: readonly ShellToken[]): Run[] => tokens.map((t) => ({ text: t.text, colour: SH_COLOUR[t.kind] }));
 const ansiRuns = (tokens: readonly AnsiToken[]): Run[] => tokens.map((t) => ({ text: t.text, colour: t.fg ? ANSI_COLOUR[t.fg] : undefined, bold: Boolean(t.bold) }));
 
@@ -177,7 +179,7 @@ function partRuns(parts: readonly CodePart[], lang: CodeLang): Run[] {
   return parts.flatMap((p): Run[] => {
     if (typeof p !== 'string') return [{ text: p.placeholder, hole: true }];
     if (lang === 'ansi') return ansiRuns(ansiTokens(p));
-    return hl ? highlight(p, hl).map((t) => ({ text: t.text, colour: HL_COLOUR[t.kind] })) : [{ text: p }];
+    return hl ? hlRuns(highlight(p, hl)) : [{ text: p }];
   });
 }
 
@@ -198,25 +200,25 @@ function CopyRefused({ label, reason }: { label: string; reason: string }) {
 }
 
 /** Terminal CodeBlock — display source or captioned commands with separate copy targets. */
-export const CodeBlock: typeof Web.CodeBlock = ({ code, fullText, lines, label, header, copyLabel: copyName, prompt, lang, placeholderReason, footer, noCopy }) => {
+export const CodeBlock: typeof Web.CodeBlock = ({ code, fullText, lines, chained, label, header, copyLabel: copyName, prompt, lang, diffOf, placeholderReason, footer, noCopy }) => {
   const t = useStrings(kitStrings);
   const ti = useStrings(idStrings);
   if (!lines) {
     const text = lang === 'ansi' ? stripAnsi(code ?? '') : (code ?? '');
     const shown = (text.endsWith('\n') ? text.slice(0, -1) : text).split('\n');
     const hl = hlLang(lang);
-    let st = SHELL_START;
-    const runs: Run[][] = isShell(lang)
-      ? shown.map((line) => {
-        const r = shellTokens(line, st);
-        st = r.state.lost ? r.state : r.state.quote ? { ...r.state, comment: false, cont: false, plain: false } : r.state.cont ? { ...SHELL_START, atCmd: false, cont: false, plain: true } : SHELL_START;
-        return shellRuns(r.tokens);
-      })
+    const tooLong = tooLongForColours(text, lang);
+    const runs: Run[][] = tooLong
+      ? shown.map((line) => [{ text: line }])
+      : isShell(lang)
+      ? shellLineTokens(shown).map(shellRuns)
+      : lang === 'diff'
+        ? diffLines(shown.join('\n'), diffOf).map((l) => hlRuns(l.tokens))
       : lang === 'ansi'
         // The closing newline ends the last line, as for every other language (`shown`): it draws no empty line.
         ? (text.endsWith('\n') ? ansiLines(code ?? '').slice(0, -1) : ansiLines(code ?? '')).map(ansiRuns)
         : hl
-          ? highlightLines(shown.join('\n'), hl).map((line) => line.map((tk) => ({ text: tk.text, colour: HL_COLOUR[tk.kind] })))
+          ? highlightLines(shown.join('\n'), hl).map(hlRuns)
           : shown.map((line) => [{ text: line }]);
     return (
       <Box dir="column" shrink={0} bg="card" padX={1}>
@@ -225,6 +227,7 @@ export const CodeBlock: typeof Web.CodeBlock = ({ code, fullText, lines, label, 
           {!noCopy && <CopyButton text={fullText === undefined ? text : lang === 'ansi' ? stripAnsi(fullText) : fullText} label={copyName ?? t('code.copy')} />}
         </Box>}
         {runs.map((r, i) => <CodeText key={i} runs={r} prompt={prompt} />)}
+        {tooLong ? <Text colour="muted">{ti('code.tooLarge')}</Text> : null}
         {footer ? <Box dir="row">{typeof footer === 'string' ? <Text colour="muted">{footer}</Text> : footer}</Box> : null}
       </Box>
     );
@@ -234,7 +237,7 @@ export const CodeBlock: typeof Web.CodeBlock = ({ code, fullText, lines, label, 
     const x = codeLineText(l);
     return (l.lang ?? lang) === 'ansi' && x !== undefined ? stripAnsi(x) : x;
   });
-  const all = texts.every((x) => x !== undefined) ? texts.join('\n') : undefined;
+  const all = texts.every((x) => x !== undefined) ? texts.join(chained ? ' && ' : '\n') : undefined;
   return (
     <Box dir="column" shrink={0} gap={0}>
       {(label || all === undefined || lines.length > 1) && (

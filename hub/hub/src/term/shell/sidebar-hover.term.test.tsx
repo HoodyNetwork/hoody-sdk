@@ -65,7 +65,7 @@ const dark = TRUECOLOR.dark;
 
 test('a plain row under the pointer stands on the hover ground, whole row, and the frame text does not change', async () => {
   const rest = await open();
-  const y = rowOf(rest, /^ Vault\b/);
+  const y = rowOf(rest, /^ +Vault\b/);
   expect(bgAt(2, y)).toBe(dark.side);
   await t!.mockMouse.moveTo(3, y);
   const over = await t!.settle();
@@ -81,8 +81,8 @@ test('a plain row under the pointer stands on the hover ground, whole row, and t
 
 test('moving on leaves exactly one row hovered, and moving off the sidebar leaves none', async () => {
   const rest = await open();
-  const a = rowOf(rest, /^ Vault\b/);
-  const b = rowOf(rest, /^ Logs\b/);
+  const a = rowOf(rest, /^ +Vault\b/);
+  const b = rowOf(rest, /^ +Logs\b/);
   await t!.mockMouse.moveTo(3, a);
   await t!.settle();
   await t!.mockMouse.moveTo(3, b);
@@ -124,7 +124,7 @@ test('the focused row keeps its blue plate under the pointer', async () => {
 
 test('the terminal losing the focus takes the hover plate away; the next move puts it back', async () => {
   const rest = await open();
-  const y = rowOf(rest, /^ Vault\b/);
+  const y = rowOf(rest, /^ +Vault\b/);
   await t!.mockMouse.moveTo(3, y);
   await t!.settle();
   expect(bgAt(2, y)).toBe(dark.hover);
@@ -139,7 +139,7 @@ test('the terminal losing the focus takes the hover plate away; the next move pu
 
 test('a click alone draws no hover anywhere (what a recorded frame gets)', async () => {
   const rest = await open();
-  const y = rowOf(rest, /^ Vault\b/);
+  const y = rowOf(rest, /^ +Vault\b/);
   // A click on the page, then on nothing in the sidebar's rows: the engine re-checks what is under that place after
   // every frame, and that must not be a hover.
   await t!.mockMouse.click(60, 20);
@@ -154,7 +154,7 @@ test('a click alone draws no hover anywhere (what a recorded frame gets)', async
 for (const tier of ['ansi16', 'mono'] as const) {
   test(`${tier}: the pointer changes no cell`, async () => {
     const rest = await open(tier);
-    const y = rowOf(rest, /^ Vault\b/);
+    const y = rowOf(rest, /^ +Vault\b/);
     const before = JSON.stringify(t!.captureSpans().lines[y]!.spans.map((sp) => [sp.text, hex(sp.fg), hex(sp.bg), sp.attributes]));
     await t!.mockMouse.moveTo(3, y);
     expect(await t!.settle()).toBe(rest);

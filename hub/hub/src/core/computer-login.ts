@@ -34,6 +34,7 @@
 import { useSyncExternalStore } from 'react';
 import { endAgentHold } from './agent-backoff';
 import { loggingOut, snapshot, subscribe as onCore, target as shownTarget, type Target } from './ctx';
+import { edgeSays } from './edgeCodes';
 import { buildPortUrl, programLabel, programOf } from './hosts';
 import { hostEnv } from './host-env';
 import { createListeners } from './listeners';
@@ -41,6 +42,7 @@ import type { AccountPref, LocalSetting } from './prefs';
 import { defineRoute, type Route } from './routes';
 import { routingAllows } from './routing';
 import { isPlainRecord } from './shape';
+import { noteShutAnswer } from './shut-note';
 import { transport, type CallMeta } from './transport';
 
 /** The storage key of the remembered logins (registry.ts and shared.js: removed at sign-out). */
@@ -552,12 +554,21 @@ export function browserKnows(p: LoginPlace): boolean {
   return passed.has(addressOf(p)) || (hit !== null && handed.has(keyOf(p, hit.header)));
 }
 
+const urlOf = (p: LoginPlace): string => {
+  const at = p.program.lastIndexOf('-');
+  return buildPortUrl(p.target.project, p.target.container, p.program.slice(0, at), p.program.slice(at + 1));
+};
+/** The address refused the Hub for its access rules: noted as a refused call would be (kit.ts), for the words in the page's place. */
+function shutHere(p: LoginPlace): 'shut' {
+  noteShutAnswer(p.target, urlOf(p), 403, 'ACCESS_DENIED');
+  return 'shut';
+}
 /** A login the address lets in, for the browser itself. `path`: what was read there. `handed`: it was told a moment ago. */
 export interface LoginToHand extends ComputerLogin { readonly path: string; readonly handed: boolean }
-/** Reads the address as a call would: the login that opens it, 'asks' when none kept does, null when it opens without one or
- *  gives no answer to go by. `left`: whoever waited is gone. `quiet`: another program's page only calls this address, so the
- *  Hub asks nobody for it. */
-export async function loginToHand(p: LoginPlace, left?: AbortSignal, quiet = false): Promise<LoginToHand | 'asks' | null> {
+/** Reads the address as a call would: the login that opens it, 'asks' when none kept does, 'shut' when its access rules let this
+ *  Hub in with none, null when it opens without one or gives no answer to go by. `left`: whoever waited is gone. `quiet`: another
+ *  program's page only calls this address, so the Hub asks nobody for it. */
+export async function loginToHand(p: LoginPlace, left?: AbortSignal, quiet = false): Promise<LoginToHand | 'asks' | 'shut' | null> {
   if (left?.aborted) return null;
   sync();
   const who = owner, path = checkPath(p), ac = new AbortController(), signal = ac.signal, cut = (): void => { ac.abort(); };
@@ -586,7 +597,7 @@ export async function loginToHand(p: LoginPlace, left?: AbortSignal, quiet = fal
         // Cut, failing, or refused for another reason: that shows nobody an open address.
         if (plain ? plain.status < 500 && plain.status !== 429 && plain.status !== 403 : !signal.aborted) passed.add(addressOf(p));
         if (plain) noteOpen(p, null, plain.status);
-        return null;
+        return plain && isDenied(plain) ? shutHere(p) : null;
       }
       noteAsked(p);
     }
@@ -607,7 +618,7 @@ export async function loginToHand(p: LoginPlace, left?: AbortSignal, quiet = fal
       if (res && asksForLogin(res)) { noteRefused(p, hit); noteAsked(p); continue; }
       if (res && isDenied(res)) {
         if (await shutsOut(p, hit, signal)) continue;
-        return null;
+        return owner === who ? shutHere(p) : null;
       }
       if (res?.status === 429) return null;
       if (res) noteOpen(p, hit, res.status);
@@ -618,6 +629,20 @@ export async function loginToHand(p: LoginPlace, left?: AbortSignal, quiet = fal
     clearTimeout(timer);
     left?.removeEventListener('abort', cut);
   }
+}
+/** One harmless read of the address with what a call would send, after its rules changed: whether they let this Hub in by now. null:
+ *  no answer that decides it. */
+export async function letsInNow(p: LoginPlace): Promise<boolean | null> {
+  const who = owner, ac = new AbortController(), timer = setTimeout(() => ac.abort(), CHECK_MS);
+  try {
+    const res = await check(p, loginFor(p)?.header ?? null, ac.signal);
+    drop(res);
+    const says = edgeSays(res.headers.get('x-hoody-error-code'));
+    if (owner !== who || res.status === 429) return null;
+    if (says === 'locked') return false;
+    // A program that gives no answer was asked: the rules let the read pass. Every other word of the proxy came before them.
+    return says === null || says === 'password' || says === 'noAnswer' || says === 'slow' ? true : null;
+  } catch { return null; } finally { clearTimeout(timer); }
 }
 /** The browser was told this login for this address. */
 export function noteHanded(p: LoginPlace, l: ComputerLogin): void { handed.set(keyOf(p, basic(l)), mono()); }

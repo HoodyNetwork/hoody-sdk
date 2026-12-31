@@ -1,11 +1,13 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
- Home                  │ Buy a plan                                                                           [× Close]
+ Home                  │ ▪ Buy a plan                                                                         [× Close]
  Computers             │ Plus · $10.00 / month
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Bots                  │
- Email               3 │ · Paid server limit reached
- Domains               │   You have reached your limit of 3 paid servers.
+ Bots                2 │
+ Email               3 │ · Plus and Pro server limit reached
+ Addresses             │   You have reached your limit of 3 Plus and Pro
+ Apps                  │   servers.
  Board                 │    Manage your servers
+ Browsers              │
  Demo                  │
  Vault                 │
                        │
@@ -22,14 +24,12 @@ On atlas ▾             │
                        │
                        │
                        │
-                       │
-                       │
 Account                │
-▌Plans & Billing       │
+▌Billing               │
  Referrals             │
  Keys and tokens       │
  API                   │
- Notifications      26 │
+ Notifications      17 │
  Account               │
                        │
  + Rent servers        │

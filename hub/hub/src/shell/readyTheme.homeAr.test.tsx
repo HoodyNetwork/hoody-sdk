@@ -13,6 +13,7 @@ import { buildPageRouter } from '../app/pageRouter';
 import computers from '../pages/computers/page';
 import computersAr from '../pages/computers/strings.ar.json';
 import home from '../pages/home/page';
+import nowAr from '../pages/home/now/strings.ar.json';
 import homeAr from '../pages/home/strings.ar.json';
 import '../pages/home/testWaits';
 import { AppShell } from './AppShell';
@@ -36,6 +37,7 @@ vi.mock('../ask', () => ({
   focusAsk: () => false,
   askHasFocus: () => false,
   useAskWaiting: () => false,
+  useOpenGates: () => new Set<string>(),
   useAskActivityLabel: () => ({ activity: null, label: '' }),
 }));
 
@@ -44,6 +46,11 @@ const PAGES = [home, computers];
 const SHORTCUTS = homeAr['keys.title'];
 const COMPUTER = computersAr['widget.title'];
 const titles = () => [...document.querySelectorAll('main section h2')].map((h) => h.textContent ?? '');
+/** Full draws the overview's own form (pages/home/now): who works and what is finished, each under its title, and no cards. */
+const FORM = [nowAr.works, nowAr.done];
+const inTitles = (name: string) => titles().some((x) => x.startsWith(name));
+const quietRow = () => screen.getAllByRole('button').filter((b) => (b.textContent ?? '').startsWith(SHORTCUTS));
+const formDrawn = () => waitFor(() => expect(FORM.filter((x) => !inTitles(x))).toEqual([]));
 const give = (ready: 'full' | 'simple', rev: number) => act(() => void projectReadyTheme('u1', { data: { hub_ready_theme: ready, hub_ready_theme_rev: rev } }));
 
 let stop: (() => void) | undefined;
@@ -82,13 +89,15 @@ it('an Arabic phone: Simple leaves out Shortcuts and keeps Your computer; Full b
     );
     await router.load();
   });
-  await screen.findByRole('heading', { level: 2, name: COMPUTER });
-  await screen.findByRole('heading', { level: 2, name: SHORTCUTS });
+  await formDrawn();
   expect(screen.getByText(shellAr.skipToContent)).toBeInTheDocument();
   const before = titles();
   give('simple', 101);
-  await waitFor(() => expect(titles()).not.toContain(SHORTCUTS));
-  expect(titles()).toContain(COMPUTER);
+  await waitFor(() => expect(titles()).toContain(COMPUTER));
+  expect(titles()).not.toContain(SHORTCUTS);
+  expect(FORM.filter(inTitles)).toEqual([]);
+  expect(quietRow()).toEqual([]);
   give('full', 102);
+  await formDrawn();
   await waitFor(() => expect(titles()).toEqual(before));
 });

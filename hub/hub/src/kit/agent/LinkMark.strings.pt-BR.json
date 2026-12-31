@@ -55,5 +55,7 @@
   "path.why.missing": "Não existe esse arquivo ou pasta em {{name}}.",
   "path.why.refused": "{{name}} recusou a verificação deste caminho.",
   "path.why.failed": "Não foi possível verificar este caminho em {{name}}.",
-  "path.why.other": "Em {{name}}, isto não é um arquivo nem uma pasta."
+  "path.why.other": "Em {{name}}, isto não é um arquivo nem uma pasta.",
+  "mark.beside": "Abrir ao lado do chat",
+  "mark.newTab": "Abrir em nova guia"
 }

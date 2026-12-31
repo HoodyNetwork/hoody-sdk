@@ -1,6 +1,7 @@
  ≡  ▐━┓ HOODY                   ◆ All realms ▾  No computers yet ▾  [A]  ^K · ?
  Bots                                  [Use with your agent]  [Ready-made Bots]
- Answer requests, follow tasks and choose who can reach your Bots.
+ Bots control Agents. Write to a Bot, and its agents do the work on your
+ computer.
  ── Get a server for your first Bot ──────────────────────────────────────────█
  Pick a shared plan, or a whole machine for you alone.                        █
                                                                               █
@@ -14,11 +15,10 @@
  ┃ Paid monthly from your wallet      ┃  │ wallet                            │█
  ┃  Get a shared plan                 ┃  │ [Rent a whole machine]            │█
  ┃ vCPU cores                       3 ┃  │ Cores                           4 │█
- ┃ Memory                        6 GB ┃  │ Memory                      32 GB │█
- ┃ Disk                         75 GB ┃  │ Disk                2x 480 GB SSD │█
+ ┃ Memory                        6 GB ┃  │ Memory                      32 GB │▀
+ ┃ Disk                         75 GB ┃  │ Disk                2x 480 GB SSD │
  ┃ Computers                 Up to 12 ┃  │ Location           CA Beauharnois │
  ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛  └───────────────────────────────────┘
 
  ── or ──
-
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1,0 +1,21 @@
+{
+  "failed.title": "이 실행이 실패했어요",
+  "failed.text": "완료되기 전에 중지됐어요.",
+  "failed.step": "마지막 단계({{step}})가 실패했어요: {{why}}",
+  "failed.command": "마지막 단계인 명령어가 실패했어요: {{why}}",
+  "failed.show": "명령어 표시",
+  "busy.title": "모델이 응답하지 않았어요",
+  "limit.title": "요금제 한도를 다 썼어요",
+  "limit.until": "{{at}}에 다시 쓸 수 있어요. 지금은 다른 모델로 이어갈 수 있어요.",
+  "limit.noTime": "지금 다른 모델로 이어갈 수 있어요.",
+  "hoody.out": "{{server}}의 Hoody AI 사용량을 다 썼어요.",
+  "hoody.until": "{{server}}의 Hoody AI 사용량을 다 썼어요. {{at}}에 다시 쓸 수 있어요.",
+  "hoody.more": "AI 한도 늘리기",
+  "hoody.close": "이 안내 닫기",
+  "free.title": "요금제 한도를 다시 쓸 수 있어요",
+  "free.text": "마지막 메시지에 응답이 없었어요.",
+  "again": "다시 시도",
+  "fill": "다시 쓰기",
+  "model": "모델 변경",
+  "writing": "작성 중인 내용을 먼저 보내거나 지우세요."
+}

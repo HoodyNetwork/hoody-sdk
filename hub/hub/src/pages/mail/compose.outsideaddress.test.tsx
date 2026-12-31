@@ -26,7 +26,7 @@ const internalOnly = reply(routes.usage, () => answers.ok({
 }));
 async function openNew(state?: string, rules?: readonly FixtureRule[]): Promise<HTMLElement> {
   await renderPage(page, { path: '/mail?new=1', ...(state ? { state } : {}), ...(rules ? { rules } : {}) });
-  return screen.findByRole('dialog', { name: strings['compose.title'] }, WAIT);
+  return screen.findByRole('region', { name: strings['compose.title'] }, WAIT);
 }
 async function fillNew(user: ReturnType<typeof userEvent.setup>, d: HTMLElement): Promise<void> {
   await user.type(within(d).getByRole('textbox', { name: strings['compose.to'] }), 'bob@example.test{Enter}');

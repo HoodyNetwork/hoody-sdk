@@ -15,18 +15,17 @@ beforeAll(async () => {
 const sel = (id: string) => `c-atlas~a1b2c3d4e5f60718293a4b5c~${id}`;
 const open = (id = 'chief') => renderPage(page, { path: `/bots?sel=${encodeURIComponent(sel(id))}&details=1` });
 const panel = () => screen.findByRole('complementary', { name: strings['rail.details'] });
-const SECTIONS = ['model', 'behaviour', 'workers', 'guardrails', 'voice', 'advanced'] as const;
+const SECTIONS = ['model', 'behaviour', 'workers', 'guardrails', 'voice'] as const;
 const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // The row's accessible name: the section, its value (the fixture's when known, else any) and "open settings".
 const openName = (r: (typeof SECTIONS)[number], value?: string) =>
   new RegExp(`^${esc(strings['rail.openSection']).replace(esc('{{section}}'), esc(strings[`about.${r}`])).replace(esc('{{value}}'), value ? esc(value) : '.+')}$`);
-// The fixture chief: asks before risky steps, helpers on its own model, two strict guardrails, default voices; Advanced only shows values.
+// The fixture chief: asks before risky steps, helpers on its own model, two strict guardrails, default voices.
 const CHIEF_SUMMARY: Partial<Record<(typeof SECTIONS)[number], string>> = {
   behaviour: strings['about.behaviour.ask'],
   workers: strings['helpers.same'],
   guardrails: strings['about.guardrails_other'].replace('{{count}}', '2').replace('{{mode}}', strings['guard.mode.strict']),
   voice: strings['voice.rail.default'],
-  advanced: strings['advanced.rail'],
 };
 describe('the Details rail', () => {
   it('Status holds one fact list, in the spec layout, with Last active and the Identifier, and no other dl', async () => {

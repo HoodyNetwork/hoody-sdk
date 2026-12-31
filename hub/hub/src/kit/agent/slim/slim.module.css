@@ -1,0 +1,442 @@
+/* The narrow chat: one head line with the card behind its title, and the look of the thread, the approval card, the steps and
+   the message box. `chat` goes on one element around the chat; everything else hangs on attributes the engines draw. */
+
+/* ── The head line ── */
+.head {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-1);
+  box-sizing: border-box;
+  min-block-size: 56px;
+  min-inline-size: 0;
+  padding: 6px var(--sp-2);
+  border-block-end: var(--bw) solid var(--hx-line);
+  background: var(--hx-bg);
+}
+
+.chats { position: relative; display: inline-flex; flex: none; }
+
+.mark {
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-end: 0;
+  pointer-events: none;
+}
+
+.titleWrap { display: flex; flex: 1 1 0; min-inline-size: 0; margin: 0; font: inherit; }
+.cap { margin: 0; color: var(--hx-muted); font: var(--t-small); }
+
+.title {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  min-inline-size: 0;
+  min-block-size: 44px;
+  padding: 0 var(--sp-2);
+  border: 0;
+  border-radius: var(--r-btn-wide);
+  background: transparent;
+  color: var(--hx-ink);
+  text-align: start;
+  cursor: pointer;
+}
+
+.title:hover:not(:disabled), .title[aria-expanded='true'] { background: var(--hx-hover); }
+.title:disabled { cursor: default; }
+.title:focus-visible, .row:focus-visible, .delta:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+.name {
+  overflow: hidden;
+  font: 600 15px/20px var(--font-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Pressed, the title stands whole above its card. */
+.title[aria-expanded='true'] > .name { white-space: normal; overflow-wrap: anywhere; }
+
+.face { grid-area: face; display: inline-flex; align-self: center; }
+.title:has(> .face) { display: grid; grid-template: 'face name' auto 'face sub' auto / auto minmax(0, 1fr); align-content: center; column-gap: 10px; }
+.title:has(> .face) > .name { grid-area: name; }
+.title:has(> .face) > .sub { grid-area: sub; }
+
+/* A talk that is still opening (SlimWait): over the page left and the shell's bars, as the open talk itself takes the whole screen. Under
+   drawers and dialogs, and below a notice nobody may close. */
+.layer {
+  position: fixed;
+  inset: var(--shell-notice-h, 0) var(--hub-side) 0;
+  z-index: calc(var(--z-drawer) - 1);
+  background: var(--hx-bg);
+}
+
+.coming { padding: var(--sp-6) var(--sp-4); }
+
+/* In it, and where a name is still read: quiet bars in the places of the face, the name and the line. */
+.waits { cursor: default; pointer-events: none; }
+.noFace, .noName, .noPlace { display: block; border-radius: var(--r-1); background: color-mix(in srgb, var(--hx-ink) 8%, transparent); }
+.noFace { inline-size: 20px; block-size: 20px; }
+.noName { inline-size: 9em; max-inline-size: 100%; block-size: 10px; margin-block: 5px; }
+.noPlace { inline-size: 5em; block-size: 8px; }
+/* As high as the line with its computer. */
+.waits > .sub { block-size: 18px; }
+
+.sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-inline-size: 0;
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+.where { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.turn { flex: none; margin-inline-start: calc(-1 * var(--sp-half)); }
+
+.dot { flex: none; inline-size: 7px; block-size: 7px; border-radius: 50%; background: var(--hx-muted-fill); }
+.dot[data-state='running'] { background: var(--hx-ok); }
+.dot[data-state='starting'] { background: var(--hx-warn-fill); }
+.dot[data-state='attention'] { background: var(--hx-danger-fill); }
+
+.state { display: inline-flex; flex: none; align-items: center; gap: 5px; font-weight: 600; }
+/* The lamp carries the colour (kit/chat/Lamp); paused, closed and out of reach have none. */
+.state[data-state='running'], .state[data-state='needs'] { color: var(--hx-ink); }
+
+.why { margin: 0; overflow-wrap: anywhere; color: var(--hx-ink); font: var(--t-small); }
+
+.end { display: inline-flex; flex: none; align-items: center; }
+
+.delta {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 32px;
+  padding: 0 var(--sp-2);
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.delta:hover { background: var(--hx-hover); }
+
+.lines { display: inline-flex; gap: 6px; font: 500 12px/16px var(--font-mono); font-variant-numeric: tabular-nums; }
+.plus { color: var(--hx-ok); }
+.minus { color: var(--hx-danger); }
+
+/* ── The card behind the title ── */
+.away { position: fixed; inset: 0; z-index: -1; border: 0; background: transparent; }
+
+.card {
+  position: absolute;
+  inset-block-start: calc(100% + 6px);
+  inset-inline: var(--sp-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  max-inline-size: 440px;
+  max-block-size: min(70dvh, 560px);
+  overflow: auto;
+  box-sizing: border-box;
+  padding: var(--sp-4);
+  border: var(--bw) solid var(--hx-panel-line);
+  border-radius: var(--r-2);
+  background: var(--hx-card);
+  box-shadow: var(--sh-2);
+}
+
+.comp { display: flex; align-items: center; gap: var(--sp-3); }
+.compName { display: flex; flex: none; flex-direction: column; color: var(--hx-muted); font: var(--t-small); }
+.compName b { color: var(--hx-title); font: 600 15px/20px var(--font-text); }
+.stays { margin-inline-start: auto; max-inline-size: 21ch; color: var(--hx-muted); font: var(--t-small); text-align: end; }
+
+.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-2); }
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: var(--sp-3) var(--sp-1) 10px;
+  border: var(--bw) solid var(--hx-line);
+  border-radius: var(--r-2);
+  color: var(--hx-ink);
+  background: none;
+  font: 500 12px/16px var(--font-text);
+  cursor: pointer;
+}
+
+.tile:hover { background: var(--hx-hover); }
+
+.folder { display: flex; align-items: center; gap: 6px; min-inline-size: 0; margin: 0; color: var(--hx-muted); font: var(--t-mono); }
+.folder bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.rows {
+  margin: 0 calc(-1 * var(--sp-2)) calc(-1 * var(--sp-2));
+  padding: var(--sp-2) 0 0;
+  border-block-start: var(--bw) solid var(--hx-line);
+  list-style: none;
+}
+
+.ownerRow { padding: var(--sp-1) var(--sp-2); }
+
+.row {
+  display: grid;
+  grid-template-columns: 18px auto minmax(0, 1fr) 14px;
+  align-items: center;
+  gap: 10px;
+  inline-size: 100%;
+  min-block-size: 40px;
+  padding: 0 var(--sp-2);
+  border: 0;
+  border-radius: var(--r-btn-wide);
+  background: transparent;
+  color: var(--hx-ink);
+  font: 500 13px/20px var(--font-text);
+  text-align: start;
+  cursor: pointer;
+}
+
+.row:hover { background: var(--hx-hover); }
+.rowLabel { white-space: nowrap; }
+
+.rowValue {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+  overflow: hidden;
+  color: var(--hx-muted);
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.rowGo { color: var(--hx-muted); }
+
+/* What stands over the box keeps the box's own edges. */
+.chat [data-state-note] { inline-size: auto; margin-inline: 18px; }
+
+@media (pointer: coarse) {
+  .row { min-block-size: 44px; }
+  .delta { min-block-size: 44px; }
+}
+
+/* ── The approval card's choices ── */
+.gateHead { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+.gateHead > h3 { flex: 1 1 0; }
+.gateRow { display: flex; align-items: center; gap: var(--sp-2); }
+.gateRow > button:first-child { flex: 0 1 auto; min-inline-size: 132px; }
+
+.gateMore {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  margin-block-start: var(--sp-3);
+  padding-block-start: var(--sp-3);
+  border-block-start: var(--bw) solid var(--hx-line);
+}
+
+.gateWide { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+
+/* A choice that just appeared does not count yet: it looks as it does while it waits (useStandingPress). */
+.gateWide > button[data-standing] { cursor: not-allowed; opacity: var(--ctl-off-opacity); }
+/* The main choice waits a moment only: it stays yellow, so that the card does not seem to refuse it. */
+.gateRow > button[data-standing] { cursor: not-allowed; opacity: .86; }
+.gateAll[data-standing] { color: var(--hx-faint); cursor: default; }
+
+@container decision (width < 480px) {
+  .gateRow > button { padding-inline: var(--sp-3); white-space: nowrap; }
+  /* The two answers are never cut: where the three do not fit, "More" takes the next line. */
+  .gateRow { flex-wrap: wrap; }
+  .gateRow > button:not(:last-child) { flex: 1 1 auto; min-inline-size: max-content; }
+}
+
+/* ── The agents of the running turn ── */
+.crew {
+  flex: none;
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: var(--conversation-width);
+  margin-inline: auto;
+  padding: 0 var(--sp-4);
+}
+
+.crewHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  inline-size: 100%;
+  min-block-size: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--hx-muted);
+  font: var(--t-small);
+  text-align: start;
+  cursor: pointer;
+}
+
+.crewHead b { color: var(--hx-title); font-weight: 600; }
+.crewHead:focus-visible { outline: 2px solid var(--hx-blue); outline-offset: 2px; }
+.crewMarks { display: inline-flex; gap: 6px; }
+.crewTurn { margin-inline-start: auto; }
+.crewHead[aria-expanded='true'] .crewTurn { rotate: 180deg; }
+.crewList { max-block-size: 144px; margin: 0; padding: 0; overflow: auto; list-style: none; }
+
+.crewRow {
+  display: grid;
+  grid-template-columns: 20px auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-2);
+  min-block-size: 32px;
+  color: var(--hx-muted);
+  font: 400 13px/20px var(--font-text);
+}
+
+.crewMark { display: inline-grid; place-items: center; color: var(--hx-ink); }
+.crewName { color: var(--hx-title); font-weight: 600; }
+.crewTask { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crewState { display: inline-flex; align-items: center; gap: 6px; font: var(--t-small); }
+
+/* ── What is used of the plan's limit ── */
+.limitFull { display: inline-flex; flex: none; }
+.limitShort { display: none; flex: none; padding-inline: 6px; color: var(--hx-muted); font: 500 12px/16px var(--font-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.limitShort[data-band='warning'] { color: var(--hx-warn); }
+.limitShort[data-band='critical'] { color: var(--hx-danger); }
+
+@container draft (width < 600px) {
+  .limitFull { display: none; }
+  .limitShort { display: inline-block; }
+}
+
+/* The time stands in the card behind the title: the model's name needs the room more. */
+@container draft (width < 480px) {
+  .limitAt { display: none; }
+}
+
+/* ── The thread: the conversation is the page ── */
+/* The person's own message has its one look, light blue, from SessionView itself. */
+
+/* A Bot's messages (pages/bots): what the person wrote stands at the end edge too, its sender line over it. */
+.chat.chat.chat [data-own] { align-items: flex-end; align-self: flex-end; max-inline-size: 88%; }
+.chat.chat.chat [data-own] > :first-child { justify-content: flex-end; }
+
+/* Turns stand apart by room, never by a rule. */
+.chat.chat [data-turn] + [data-turn] { margin-block-start: 28px; padding-block-start: 0; border-block-start: 0; }
+.chat.chat [data-turn] + [data-unseen],
+.chat.chat [data-unseen]:first-child + [data-turn] { margin-block-start: 0; }
+.chat.chat [data-k='reply'] { font: 400 15px/24px var(--font-text); }
+
+/* Your own message is seen by the side it stands on: your name is for screen readers. Whoever answers has theirs over the answer. */
+.chat [data-author='you'] { position: absolute; overflow: hidden; clip-path: inset(50%); inline-size: 1px; block-size: 1px; white-space: nowrap; }
+
+/* Where the saved part ends and this visit begins: a small word between the turns, not a chapter. */
+.chat.chat [data-section] :is(h2, h3, h4) { color: var(--hx-muted); font: 500 12px/16px var(--font-text); letter-spacing: 0; }
+.chat.chat [data-section] > * { margin-block: 0; padding-block: 0; }
+/* Where this visit's messages are kept is for the record, not for the reader: said to screen readers. */
+.chat.chat [data-section] p { position: absolute; overflow: hidden; clip-path: inset(50%); inline-size: 1px; block-size: 1px; white-space: nowrap; }
+
+/* A table keeps to the column: cells wrap between words, rules between rows only. What still does not fit scrolls in its own place. */
+.chat.chat.chat [data-k='reply'] table { inline-size: 100%; background: transparent; }
+.chat.chat.chat [data-k='reply'] :is(th, td) { padding: 6px var(--sp-3) 6px 0; border-inline: 0; background: transparent; white-space: normal; }
+.chat.chat.chat [data-k='reply'] :is(th, td) > * { inline-size: auto; max-inline-size: none; overflow-wrap: break-word; }
+.chat.chat.chat [data-k='reply'] th { border-block-start: 0; color: var(--hx-muted); font: 500 13px/20px var(--font-text); }
+.chat.chat.chat [data-k='reply'] tr { background: transparent; }
+
+/* The thread runs out under the head line, it is not cut there. */
+.chat [role='log'] { mask-image: linear-gradient(transparent, #000 14px); }
+
+/* Stop is a button one sees. */
+.chat.chat.chat [data-work-bar] > button:last-child,
+.chat.chat.chat [data-work-bar] button[data-bare-words] { margin-inline-end: 0; padding-inline: var(--sp-3); border: var(--bw) solid var(--hx-line-strong); border-radius: var(--r-btn-wide); background: var(--hx-card); }
+
+/* The work: one quiet line, and the list under it on the page's own ground. */
+.chat [data-trail] > div:first-child { padding-inline: 0; font: var(--t-body); }
+
+.chat.chat [data-trail] > div:first-child > button {
+  min-block-size: 32px;
+  margin-inline: calc(-1 * var(--sp-2));
+  padding-inline: var(--sp-2);
+  border-color: transparent;
+  border-radius: var(--r-btn-wide);
+  background: transparent;
+  color: var(--hx-muted);
+  font: 500 13px/20px var(--font-text);
+}
+
+.chat.chat [data-trail] > div:first-child > button[data-hovered] { background: var(--hx-hover); color: var(--hx-ink); }
+
+.chat.chat [data-trail-list] {
+  margin-inline-start: 7px;
+  padding-inline: var(--sp-3) 0;
+  border: 0;
+  border-inline-start: 2px solid var(--hx-line);
+  background: transparent;
+}
+
+/* The approval: its frame is the card's own (Conversation.module.css), only the air is less. */
+.chat.chat [data-ask-gate] { padding: 14px var(--sp-4) var(--sp-4); }
+
+/* The living line: no frame, right over the message box. */
+.chat.chat [data-work-bar] { min-block-size: 40px; padding: 0; border-color: transparent; background: transparent; }
+
+/* ── The message box: one field, one row ── */
+.chat.chat [data-box] { border-radius: var(--r-1); border-color: var(--hx-line-strong); background: var(--hx-card); }
+.chat.chat [data-box='full'] > [data-box-row] { flex-wrap: nowrap; gap: var(--sp-1); padding: var(--sp-1) var(--sp-2) var(--sp-2); border-block-start: 0; background: transparent; }
+
+.chat.chat.chat.chat [data-box='full'] > [data-box-row] > [data-box-start] {
+  display: flex;
+  flex: 1 1 0;
+  flex-wrap: nowrap;
+  gap: var(--sp-half);
+  min-inline-size: 0;
+  max-inline-size: none;
+}
+
+.chat [data-box-start] button:not([data-hovered], [data-pressed], [data-focus-visible], [data-open]) { border-color: transparent; background: transparent; }
+.chat.chat.chat.chat [data-box-row] > [data-box-end] { flex: none; margin-inline-start: auto; }
+
+@container draft (width < 600px) {
+  /* The mode is its sign (its name is the button's own label), but Allow everything stands there in words, whole; the review's switch
+     stands in the chat's menu. The box with its words on top measures its own row (kit/chat rowFit.ts) and is not meant here. */
+  .chat.chat [data-box-row] button[data-approval-mode='everything'] { flex: none; max-inline-size: none; padding-inline: 6px; }
+  .chat.chat [data-box-row] button[data-approval-mode='everything'] [data-btn-label] { overflow: visible; white-space: nowrap; }
+  .chat [data-box-row] button[data-approval-mode]:not([data-roomy], [data-approval-mode='everything']) [data-btn-label] { position: absolute; overflow: hidden; clip-path: inset(50%); inline-size: 1px; block-size: 1px; }
+  .chat.chat [data-box-row] button[data-approval-mode]:not([data-roomy], [data-approval-mode='everything']) { flex: none; min-inline-size: 32px; padding-inline: var(--sp-2); }
+  .chat [data-box-row] button[data-review-state] { display: none; }
+}
+
+@container draft (width < 480px) {
+  /* Typing "/" opens the same list: the model and its thinking level need the room more. */
+  .chat.chat [data-box-start] button[data-slash] { display: none; }
+}
+
+/* ── Details over a narrow chat: one head line, as the chat's own ── */
+.chat.chat.chat [data-details-panel] > :first-child:not([data-side-panel]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  flex: none;
+  box-sizing: border-box;
+  min-block-size: 56px;
+  margin: 0;
+  padding-block: 6px;
+  background: var(--hx-card);
+}
+
+/* Title and Close in the one line, whatever the kit's header does with its actions when it is narrow. */
+.chat.chat.chat [data-details-panel] > :first-child:not([data-side-panel]) > :first-child { grid-area: 1 / 1; }
+.chat.chat.chat [data-details-panel] > :first-child:not([data-side-panel]) > :not(:first-child) { grid-area: 1 / 2; margin: 0; padding: 0; }
+.chat.chat.chat [data-details-panel] > :first-child:not([data-side-panel]) :is(h1, h2, h3) { margin: 0; font: 600 17px/24px var(--font-text); letter-spacing: 0; }
+
+@media (forced-colors: active) {
+  .chat.chat [data-work-bar], .chat.chat [data-k='user'] > [data-copy-host] > div > div:first-child { border-color: CanvasText; }
+}
+
+/* A small phone: the lines added and removed leave their room to the title; the card behind it has them. */
+@media (width < 400px) {
+  .delta { display: none; }
+}

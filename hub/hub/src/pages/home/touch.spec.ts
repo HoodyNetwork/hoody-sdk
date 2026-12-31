@@ -27,6 +27,8 @@ for (const [state, path] of [
     await expect(page.locator('[data-flow]').getByRole('button', { name: ownControl, exact: true })).toBeVisible();
     // The other pages' cards load lazily: measure only once they are in, or a fast run checks Home's own cards only.
     await page.waitForLoadState('networkidle');
+    const more = page.getByRole('button', { name: strings['cards.show'] });
+    if (await more.isVisible()) await more.click();
     for (const card of HOME_ONLY ? [] : ['Bots', 'Notifications']) {
       await expect(page.locator('[data-flow]').getByRole('heading', { name: card, exact: true })).toBeVisible();
     }

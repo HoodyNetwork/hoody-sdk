@@ -23,13 +23,11 @@ beforeAll(async () => {
 afterEach(() => { vi.unstubAllGlobals(); void localSetting('hub.v3.table.present.bots').set(null); });
 
 describe('the ready-made Bots', () => {
-  it('a row has the German line, and the panel the whole German message', async () => {
+  it('the window of one has the German line and the whole German message', async () => {
     await renderPage(page, { path: '/bots/ready?bot=hoody%2Fsite-guard' });
-    expect(await screen.findByText(de['site-guard.line'], undefined, { timeout: 5000 })).toBeVisible();
-    const panel = within(screen.getByRole('region', { name: 'Details' }));
-    expect(panel.getByRole('heading', { name: 'Site Guard' })).toBeVisible();
-    // The other Bots' messages lie hidden under it, for its height: they are nobody's to read.
-    expect(panel.getByRole('listitem')).toHaveTextContent(de['site-guard.example'].replaceAll('\n', ' '));
+    const one = within(await screen.findByRole('dialog', { name: 'Site Guard' }, { timeout: 5000 }));
+    expect(one.getByText(de['site-guard.line'])).toBeVisible();
+    expect(one.getByRole('listitem')).toHaveTextContent(de['site-guard.example'].replaceAll('\n', ' '));
   });
   it('the page of one has its line, its whole message, what it is told not to do and its job in German', async () => {
     await renderPage(page, { path: '/bots/ready/hoody/site-guard' });
@@ -44,7 +42,7 @@ describe('the ready-made Bots', () => {
     expect(await screen.findByText(`Asks you first: ${de['before.repair']}`)).toBeVisible();
   });
   it('the first ones are offered in German to a person without a Bot', async () => {
-    await renderPage(page, { path: '/bots', state: 'empty' });
+    await renderPage(page, { path: '/bots?view=all', state: 'empty' });
     expect(await screen.findByText(de['site-guard.line'], undefined, { timeout: 5000 })).toBeVisible();
   });
 });
@@ -52,9 +50,10 @@ describe('the ready-made Bots', () => {
 describe('a Bot the person added', () => {
   const chief = async () => within(await screen.findByRole('table', { name: strings.title })).findByRole('row', { name: /Chief/ });
   it('its card says its job in German; the job a person wrote stays as written', async () => {
-    await renderPage(page, { path: '/bots' });
+    await renderPage(page, { path: '/bots?view=all' });
+    await act(async () => void localSetting('hub.v3.table.present.bots').set('cards'));
     expect(within(await chief()).getByText(de['page-watch.role'])).toBeVisible();
-    expect(screen.getByText('Answers questions about the shop and drafts replies')).toBeVisible();
+    expect(screen.getByText('Answers questions about my-app and drafts replies')).toBeVisible();
     expect(screen.queryByText(CHIEFS_JOB)).toBeNull();
   });
   it('so does its row, where a phone draws the list', async () => {
@@ -66,7 +65,7 @@ describe('a Bot the person added', () => {
       unobserve() {}
       disconnect() {}
     });
-    await renderPage(page, { path: '/bots' });
+    await renderPage(page, { path: '/bots?view=all' });
     await chief();
     await act(async () => void localSetting('hub.v3.table.present.bots').set('list'));
     await waitFor(async () => expect((await chief()).querySelector('[class*="teamCard"]')).toBeNull());
@@ -76,11 +75,11 @@ describe('a Bot the person added', () => {
     expect((await chief()).querySelector('[class*="teamCard"]')).toBeNull();
   });
   it('is found by a word of its German job, and by one of the original', async () => {
-    await renderPage(page, { path: '/bots' });
+    await renderPage(page, { path: '/bots?view=all' });
     await chief();
     for (const word of ['öffentlichen', 'triage']) {
       fireEvent.change(screen.getByRole('searchbox'), { target: { value: word } });
-      await waitFor(() => expect(screen.queryByText('Answers questions about the shop and drafts replies')).toBeNull(), { timeout: 5000 });
+      await waitFor(() => expect(screen.queryByText('Answers questions about my-app and drafts replies')).toBeNull(), { timeout: 5000 });
       expect(await chief()).toBeVisible();
     }
   });

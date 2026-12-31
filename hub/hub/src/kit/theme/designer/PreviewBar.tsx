@@ -1,7 +1,7 @@
 // The preview's Keep / Discard bar, and the preview that goes on after its panel went: a design is looked at on the page it
 // changes, so leaving the settings leaves it drawing, with the same bar. The panel takes it back when it is opened again.
 // Only the panel's Close button, Discard, Keep and the Hub itself (another account, Reset, unload) end it.
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { I18nProvider } from 'react-aria-components';
@@ -12,6 +12,7 @@ import { ScrollRegion } from '../../layouts/ScrollRegion';
 import { useStrings, type Translate } from '../../strings';
 import type { KeepResult } from './apply';
 import { NO_NEEDS_YOU, type CardView } from './session';
+import { useRootFlag } from '../../useRootFlag';
 import s from './Panel.module.css';
 import panelStrings from './panel.strings.en.json';
 
@@ -55,6 +56,7 @@ export function escDiscards(active: Element | null, bar: Element, doc: Document)
  *  agent could not do of the wish. The bar says how many things that are, and a press opens the sentences. While they are
  *  open, Esc closes them first. */
 export function PreviewBar({ card, quiet, t, onKeep, onDiscard, saving, keepOff, note }: { card: CardView; quiet: boolean; t: PanelT; onKeep: () => void; onDiscard: () => boolean; saving: boolean; keepOff: boolean; note: Previewing['note'] }) {
+  useRootFlag('data-shell-bottom-bar');
   const [host, setHost] = useState<HTMLElement | null>(null);
   const listId = useId();
   /** The design whose list is open: another one in this bar starts closed. */
@@ -69,7 +71,7 @@ export function PreviewBar({ card, quiet, t, onKeep, onDiscard, saving, keepOff,
   discardRef.current = onDiscard;
   const shownOnce = useRef(false);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = document.createElement('div');
     el.setAttribute('popover', 'manual');
     el.setAttribute('role', 'region');

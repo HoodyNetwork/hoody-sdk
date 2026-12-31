@@ -4,6 +4,7 @@
    panels all consume it. SplitLayout still owns the column / full-width switch. */
 .root {
   --pane-inset: var(--pad-drawer);
+  --tabs-sticky-bg: var(--hx-card);
 
   display: flex;
   flex: 1;

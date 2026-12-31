@@ -10,7 +10,7 @@
  Vault                 │  │ We refunded the second charge. It shows on your card in a few days.
                        │
 On atlas ▾             │
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

@@ -3,7 +3,7 @@
   "progress.some": "{{done}} so far",
   "progress.start": "Starting",
   "progress.meter": "{{name}}: {{words}}",
-  "unknown": "Outcome unknown",
+  "unknown": "May have gone through",
   "check.again": "Check again",
   "check.busy": "Checking…",
   "check.busyWhy": "Reading the answer again; nothing is sent again."

@@ -18,12 +18,17 @@ type Row = { id: string; label: string; to: string; where?: string };
 const read = (): Row[] | null => JSON.parse(screen.getByTestId('found').textContent || 'null') as Row[] | null;
 
 describe('apps by name, for the command search', () => {
-  it('firefox: Open an app: Firefox, once, on this computer, to the launcher', async () => {
+  it('firefox: Open an app: Firefox, once, on this computer, to its view in Apps', async () => {
     await renderPage(shows('firefox'), { path: '/apps' });
     await waitFor(() => expect(read()?.length).toBeGreaterThan(0), { timeout: 15000 });
     const own = read()!.filter((r) => r.label === 'Open an app: Firefox');
     expect(own).toHaveLength(1);
-    expect(own[0]).toMatchObject({ to: '/programs?tab=apps&launch=1&launchq=Firefox', where: 'atlas' });
+    expect(own[0]).toMatchObject({ to: '/apps?app=firefox', where: 'atlas' });
+  }, 40000);
+
+  it('VS Code finds the editor by the name people know, under its own', async () => {
+    await renderPage(shows('VS Code'), { path: '/apps' });
+    await waitFor(() => expect(read()).toMatchObject([{ label: 'Open an app: VSCodium (VS Code)', to: '/apps?app=vscodium' }]), { timeout: 15000 });
   }, 40000);
 
   it('the start of a name is enough; a coding agent is found too', async () => {

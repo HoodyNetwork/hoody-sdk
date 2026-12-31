@@ -4,20 +4,20 @@
 ▌Files                 │   Browse   Storage   Transfers   Use from your PC
  Bots                  │  ━━━━━━━━─────────────────────────────────────────────────────────────────────────────────────
  Email               3 │
- Domains               │  [Up one folder] │ ● SG atlas · █ Personal ▾ /              [Find] [+ New folder] [Upload] [⋯]
+ Domains               │  [Up one folder] │ ● SG atlas · █ Personal ▾ / › home       [Find] [+ New folder] [Upload] [⋯]
  Board                 │
- Demo                  │  / Search                   Kind ▾                        9 items  [↻ Refresh]  View options ▾
+ Demo                  │  ! atlas names /home/nobody as its home folder, but it isn't there. Shown instead: /home.
  Vault                 │
-                       │    [ ] Name                                     Size  Modified                 Kind ↑
-On atlas ▾             │  ▌ [ ] Folder bin                                     Oct 23, 2025, 6:13 AM    Folder        ⋯
- Programs              │    [ ] Folder copy · Can't open here yet              Oct 22, 2025, 6:13 AM    Folder        ⋯
- Schedules             │    [ ] Folder etc                                     Oct 21, 2025, 6:13 AM    Folder        ⋯
- Scripts               │    [ ] Folder home                                    Oct 20, 2025, 6:13 AM    Folder        ⋯
- Logs                  │    [ ] Folder root                                    Oct 19, 2025, 6:13 AM    Folder        ⋯
- Tunnels               │    [ ] Folder srv                                     Oct 18, 2025, 6:13 AM    Folder        ⋯
- Notes                 │    [ ] Folder tmp                                     Oct 17, 2025, 6:13 AM    Folder        ⋯
- AI    Waiting for you │    [ ] Folder usr                                     Oct 16, 2025, 6:13 AM    Folder        ⋯
- VMs                   │    [ ] Folder var                                     Oct 15, 2025, 6:13 AM    Folder        ⋯
+                       │  / Search                   Kind ▾                         1 item  [↻ Refresh]  View options ▾
+On atlas ▾             │
+ Programs & apps       │    [ ] Name                                   Size  Modified                 Kind ↑
+ Schedules             │  ▌ [ ] Folder ada                                   Oct 23, 2025, 6:13 AM    Folder          ⋯
+ Scripts               │
+ Logs                  │
+ Tunnels               │
+ Notes                 │
+ AI    Waiting for you │
+ VMs                   │
                        │
                        │
                        │

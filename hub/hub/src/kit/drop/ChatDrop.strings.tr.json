@@ -1,0 +1,9 @@
+{
+  "add": "Mesajınıza ekleyin",
+  "fits": "En fazla 4 MB’lık görseller, en çok 4 tane. En fazla 24 KB’lık metin dosyaları, en çok 3 tane.",
+  "images_one": "{{count}} görsel",
+  "images_other": "{{count}} görsel",
+  "files_one": "{{count}} dosya",
+  "files_other": "{{count}} dosya",
+  "none": "Buraya dosya eklenemez"
+}

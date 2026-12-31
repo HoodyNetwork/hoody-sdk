@@ -26,7 +26,7 @@ import { onlyOn, shownComputer } from './shownGate';
 export const CLAUDE_HOLD_BY = 'ai.claude';
 
 /** What a change sends: Claude Code (or, with `agent`, Antigravity) turned on, the agent new chats use ('' is Hoody's
- *  own), or Claude as the default with its model (planDefault.ts). Both delegated agents share this hold and its lock: the
+ *  own), or a plan as the default with its model (planDefault.ts). Both delegated agents share this hold and its lock: the
  *  agent new chats use is one setting of the realm, so while a change of either may still land, neither card sends another. */
 export type ClaudeChange = { kind: 'enabled'; v: boolean; agent?: 'antigravity' } | { kind: 'backend'; v: '' | 'claude' | 'antigravity' } | ({ kind: 'model' } & PlanPick);
 
@@ -42,7 +42,7 @@ function changeOf(meta: unknown): ClaudeChange | null {
   const agent = (meta as { agent?: unknown } | null)?.agent;
   if (m.kind === 'enabled' && typeof m.v === 'boolean' && agent === undefined) return { kind: 'enabled', v: m.v };
   if (m.kind === 'enabled' && typeof m.v === 'boolean' && agent === 'antigravity') return { kind: 'enabled', v: m.v, agent };
-  if (m.kind === 'model' && typeof m.v === 'string') return { kind: 'model', v: m.v, on: true, effort: typeof m.effort === 'string' ? m.effort : '' }; // only ever read back
+  if (m.kind === 'model' && typeof m.v === 'string' && (agent === undefined || agent === 'antigravity')) return { kind: 'model', v: m.v, on: true, effort: typeof m.effort === 'string' ? m.effort : '', ...(agent === 'antigravity' ? { agent } : {}) }; // only ever read back
   if (m.kind === 'backend' && (m.v === '' || m.v === 'claude' || m.v === 'antigravity')) return { kind: 'backend', v: m.v };
   return null;
 }
@@ -71,7 +71,7 @@ export function useHeldClaude(at: ModelAt | null): HeldClaude | null {
 }
 
 /** Whether the Default model row shows this held change (with its Check again), so the sections below do not say it twice: a
- *  model of Claude's chosen there (or how hard it thinks), or the way back to Hoody's own. */
+ *  model of a plan's chosen there (or how hard it thinks), or the way back to Hoody's own. */
 export const heldOnRow = (h: HeldClaude): boolean => h.change?.kind === 'model' || (h.change?.kind === 'backend' && h.change.v === '');
 
 /** A send's result: the flow's, or `held` (refused: a change here is already held) or `not_held` (refused: core could not

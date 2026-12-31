@@ -45,10 +45,11 @@ describe('Board: Recent Clear, its Undo and the realm', () => {
     await cryptIdleForTests();
     await store({ ...freshRealm(() => 0.5), recents: [rec(3), rec(2), rec(1)] });
     const user = userEvent.setup();
-    await user.click(await screen.findByRole('button', { name: new RegExp(S['empty.add']!) }));
-    // Clear is the Recent card's header button (the card's section is named by its heading "Recent · n").
-    await screen.findByRole('grid', { name: S['picker.recent'] });
-    await user.click(within(screen.getByRole('region', { name: new RegExp('^' + S['picker.recent'] + ' · \\d+$') })).getByRole('button', { name: S['picker.recentClear'] }));
+    // The worded button of the empty Board, not the + beside the title ("Add a tile or a Board").
+    await user.click((await screen.findAllByRole('button', { name: new RegExp(S['empty.add']!) })).find((b) => b.textContent?.includes(S['empty.add']!))!);
+    // Clear is the button in the head of the Recent group.
+    const recent = (await screen.findByRole('grid', { name: S['picker.recent'] })).closest<HTMLElement>('[data-group]')!;
+    await user.click(within(recent).getByRole('button', { name: S['picker.recentClear'] }));
     await waitFor(async () => expect((await storedIn(FIXTURE_REALM))?.recents).toEqual([]));
     const toast = toasts.find((x) => x.title === S['recent.cleared']);
     expect(toast?.action?.label).toBe(S['undo.label']);

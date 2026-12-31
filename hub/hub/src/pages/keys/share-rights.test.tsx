@@ -4,7 +4,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { renderPage, screen, waitFor, within } from "@app/testing";
+import calendarStrings from "@kit/forms/DatePickButton.strings.en.json";
 import dtStrings from "@kit/forms/DateTimeField.strings.en.json";
+import pickStrings from "@kit/pick/strings.en.json";
 import { REALM_A, catalogueFixture, createBodies } from "./fixtures";
 import { links } from "./links";
 import page from "./page";
@@ -34,7 +36,7 @@ const canList = (d: HTMLElement) => {
   const sec = within(d).getByText(strings["share.rvCan"]).closest("section") as HTMLElement;
   return within(sec)
     .getAllByRole("listitem")
-    .map((li) => li.firstElementChild?.textContent ?? "");
+    .map((li) => li.querySelector("bdi")?.textContent ?? "");
 };
 const leaves = (tree: unknown, prefix = ""): string[] =>
   Object.entries(tree as Record<string, unknown>).flatMap(([k, v]) =>
@@ -72,9 +74,10 @@ describe("share rights: the drawer", () => {
     expect(count.textContent).toContain(w("share.tagN.secrets_one").replace("{{count}}", "1"));
     expect(count.textContent).toContain(w("share.tagN.outlast_one").replace("{{count}}", "1"));
     await review(d);
-    const row = within(d).getByText(w(`share.r.${EXEC}`), { selector: "li > bdi" }).closest("li") as HTMLElement;
-    expect(within(row).getByText(strings["share.tag.secrets"], { exact: false })).toBeInTheDocument();
-    expect(within(row).getByText(strings["share.tag.outlast"], { exact: false })).toBeInTheDocument();
+    const row = within(d).getByText(w(`share.r.${EXEC}`), { selector: "li bdi" }).closest("li") as HTMLElement;
+    // The warning sign in place of the tick names both; what they mean is said once, below.
+    const sign = within(row).getByRole("img", { name: new RegExp(strings["share.tag.secrets"]) });
+    expect(sign).toHaveAccessibleName(expect.stringContaining(strings["share.tag.outlast"]));
     expect(within(d).getByText(strings["share.warnTitle"])).toBeInTheDocument();
     expect(within(d).getByText(strings["share.warn.secrets"])).toBeInTheDocument();
     expect(within(d).getByText(strings["share.warn.outlast"])).toBeInTheDocument();
@@ -162,11 +165,22 @@ describe("share rights: the drawer", () => {
     await userEvent.click(await within(d).findByRole("radio", { name: strings["share.endsPick"] }));
     const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
     expect(within(d).getByText(w("share.endsZone").replace("{{zone}}", zone))).toBeInTheDocument();
-    const day = new Date(Date.now() + 3 * 86400000);
-    const ymd = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
-    await userEvent.type(within(d).getByLabelText(dtStrings["dt.date"]), ymd);
-    await userEvent.type(within(d).getByLabelText(dtStrings["dt.time"]), "09:30");
+    // The 15th of next month, picked in the field's own window.
+    const day = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 15);
+    await userEvent.click(within(d).getByText(pickStrings["when.both"]).closest("button")!);
+    const time = await screen.findByLabelText(dtStrings["dt.time"]);
+    const pick = within(time.closest<HTMLElement>("[role=dialog]")!);
+    // The calendar adds a second, unseen button of the same name for screen readers.
+    await userEvent.click(pick.getAllByRole("button", { name: calendarStrings["datepick.next"] })[0]!);
+    await userEvent.click(pick.getAllByText("15").at(-1)!);
+    await userEvent.type(time, "09:30");
+    await userEvent.click(pick.getByRole("button", { name: pickStrings["when.set"] }));
     await review(d);
+    // The Review names the zone and the UTC time the server stores, before the press.
+    const inUtc = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 9, 30).toISOString();
+    const end = within(d).getByText((x) => x.startsWith(`${zone} · `));
+    expect(end.textContent).toContain(inUtc.slice(11, 16));
+    expect(end.textContent).toContain("UTC");
     await userEvent.click(within(d).getByRole("button", { name: strings["share.create"] }));
     await waitFor(() => expect(createBodies.length).toBe(1), { timeout: 8000 });
     const want = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 9, 30).toISOString();

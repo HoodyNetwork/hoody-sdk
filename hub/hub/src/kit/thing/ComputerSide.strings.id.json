@@ -1,0 +1,20 @@
+{
+  "server": "Server",
+  "disk": "Disk",
+  "disk.of": "Disk {{name}}",
+  "disk.server": "Disk server {{name}}",
+  "disk.reading": "Membaca",
+  "free": "{{free}} kosong",
+  "free.most": "Hingga {{free}} kosong",
+  "most.why": "Komputer lain di server ini mungkin memakai sebagian.",
+  "low": "Hampir penuh",
+  "full": "Penuh",
+  "fact.this": "Di {{name}}",
+  "fact.others": "Komputer lain",
+  "fact.used": "Terpakai",
+  "fact.free": "Kosong",
+  "fact.total": "Ukuran",
+  "clean": "Kosongkan ruang",
+  "ways": "Buka di {{name}}",
+  "programs": "Program"
+}

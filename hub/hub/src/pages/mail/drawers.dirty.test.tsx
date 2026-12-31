@@ -6,8 +6,10 @@ import page from './page';
 import strings from './strings.en.json';
 
 const WAIT = { timeout: 8000 };
-const asked = () => screen.findByText(kitStrings['drawer.discardAsk'], undefined, WAIT);
-const drawer = (title: string) => screen.findByRole('dialog', { name: new RegExp(title) }, WAIT);
+/** The question before the close: a form's own, or a new email's, which names the email. */
+const asked = () => screen.findByText((text) => text === kitStrings['drawer.discardAsk'] || text === strings['compose.discard'], undefined, WAIT);
+/** A form over the page; a new email's window stands beside the page's own things, so it is a region of it. */
+const drawer = (title: string) => screen.findByRole(title === strings['compose.title'] ? 'region' : 'dialog', { name: new RegExp(title) }, WAIT);
 
 describe('creation drawers: any typed field counts', () => {
   it('new mailbox: a display name alone', async () => {
@@ -44,7 +46,7 @@ describe('creation drawers: any typed field counts', () => {
     await userEvent.type(within(d).getByRole('textbox', { name: strings['compose.cc'] }), 'bob@example.test{Enter}');
     await userEvent.keyboard('{Escape}');
     await asked();
-    expect(screen.getByRole('dialog', { name: new RegExp(strings['compose.title']) })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: new RegExp(strings['compose.title']) })).toBeInTheDocument();
     cleanup();
   });
 
@@ -80,7 +82,7 @@ describe('creation drawers: any typed field counts', () => {
     await renderPage(page, { path: '/mail?new=1' });
     const d = await drawer(strings['compose.title']);
     await userEvent.click(await within(d).findByRole('button', { name: new RegExp(strings['compose.from']) }, WAIT));
-    await userEvent.click(await screen.findByRole('option', { name: /^shop@/ }, WAIT));
+    await userEvent.click(await screen.findByRole('option', { name: /^signups@/ }, WAIT));
     await userEvent.keyboard('{Escape}');
     await asked();
     cleanup();
@@ -103,7 +105,7 @@ describe('creation drawers: any typed field counts', () => {
     await userEvent.click(sw);
     await userEvent.click(sw);
     await userEvent.keyboard('{Escape}');
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: new RegExp(strings['compose.title']) })).toBeNull(), WAIT);
+    await waitFor(() => expect(screen.queryByRole('region', { name: new RegExp(strings['compose.title']) })).toBeNull(), WAIT);
     expect(screen.queryByText(kitStrings['drawer.discardAsk'])).toBeNull();
     cleanup();
   });

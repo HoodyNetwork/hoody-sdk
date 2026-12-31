@@ -1,3 +1,4 @@
+/* eslint-disable no-restricted-globals -- one test looks at what a reload of the tab would find; the page reaches storage only through core */
 // Vitest: an AI task of the New schedule window. Create starts a NEW Agent conversation with the words, their time and the rule for it,
 // on the AI chosen in the window. Sent: the window says what is left to do, never the form again. Not sent keeps the words. One that
 // may have reached the agent is never sent again: its Check again opens the panel. The window never holds the person while a start waits
@@ -7,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { capture, chooseComputer, fixtureWorld } from '@core';
+import { bump, setTarget } from '@core/ctx';
 import { setAskForFixtures, useAskDock } from '@kit';
 import formStrings from '@kit/forms/forms.strings.en.json';
 import kitStrings from '@kit/strings.en.json';
@@ -38,7 +40,6 @@ async function sent() {
   const r = await renderPage(page, { path: '/schedules?edit=new' });
   const d = await newWindow();
   await pickWhen(d, EVERY_15);
-  await userEvent.click(screen.getByRole('button', { name: strings['toast.done'] }));
   await userEvent.type(box(d, 'ai'), TASK);
   await userEvent.click(createIn(d));
   const held = dock().draft;
@@ -58,6 +59,8 @@ describe('New schedule: an AI task', () => {
     expect(held?.text).toContain(TASK);
     expect(held?.text).toContain('Every 15 minutes');
     expect(held?.text).toContain('*/15 * * * *');
+    // The window promises "Until I stop it"; the agent ends a timer more often than hourly after 30 days unless told so.
+    expect(held?.text).toContain('It has no end');
     expect(within(d).getByRole('button', { name: strings['new.agentSending'] })).toBeInTheDocument();
     expect(box(d, 'ai')).toHaveAttribute('readonly');
     await tell('sent');
@@ -74,12 +77,19 @@ describe('New schedule: an AI task', () => {
     expect(router.state.location.pathname).toBe('/schedules');
   });
 
+  it('its words are not found by a reload while they are on their way or may have arrived, and are again when they were not sent', async () => {
+    const kept = () => Object.values({ ...sessionStorage }).some((row) => String(row).includes(TASK));
+    const { tell } = await sent();
+    expect(kept()).toBe(false);
+    await tell('notSent');
+    await waitFor(() => expect(kept()).toBe(true));
+  });
+
   it('a repeat that lasts only while its chat is open is asked for as a loop, and nothing says that it waits to be allowed', async () => {
     await renderPage(page, { path: '/schedules?edit=new' });
     const d = await newWindow();
     await pickWhen(d, EVERY_15);
     await userEvent.click(await screen.findByRole('radio', { name: strings['nw.lasts.chat'] }));
-    await userEvent.click(screen.getByRole('button', { name: strings['toast.done'] }));
     await userEvent.type(box(d, 'ai'), TASK);
     await userEvent.click(createIn(d));
     const held = dock().draft;
@@ -88,6 +98,21 @@ describe('New schedule: an AI task', () => {
     await act(async () => { held?.onStart?.('sent'); });
     expect(await screen.findByRole('dialog', { name: strings['nw.sent'] })).toBeInTheDocument();
     expect(screen.queryByText(strings['nw.s.allow'])).toBeNull();
+  });
+
+  it('a repeat in a chat that is already open is set up in the window for it, offered only where the repeat ends with its chat', async () => {
+    const { router } = await renderPage(page, { path: '/schedules?edit=new' });
+    const d = await newWindow();
+    await pickWhen(d, EVERY_15);
+    expect(within(d).queryByRole('button', { name: strings['nw.lasts.open'] })).toBeNull();
+    await userEvent.click(await screen.findByRole('radio', { name: strings['nw.lasts.chat'] }));
+    await userEvent.click(within(d).getByRole('button', { name: strings['nw.lasts.open'] }));
+    // The time was chosen by hand: leaving asks first.
+    const went: string[] = [];
+    router.history.subscribe(() => { went.push(router.history.location.href); });
+    await userEvent.click(await screen.findByRole('button', { name: formStrings['form.discard'] }));
+    // This test's router draws only this page: where the press goes is what counts.
+    await waitFor(() => expect(went.some((h) => h.startsWith('/ai/auto/loops?win=new-loop'))).toBe(true));
   });
 
   it('not sent keeps the words and says so; Create is offered again', async () => {
@@ -136,6 +161,39 @@ describe('New schedule: an AI task', () => {
     const now = dock();
     expect(now.isOpen).toBe(true);
     expect(now.draft).toMatchObject({ text: held?.text, computer: held?.computer });
+    expect(now.draft?.start).toBeFalsy();
+  });
+
+  it('a start that the switch of realm itself ends, its window still open: the words stay in the toast', async () => {
+    const { held } = await sent();
+    const taker = dock();
+    act(() => { taker.takeDraft(held?.computer); });
+    await act(async () => { bump('switch'); held?.onStart?.('notSent'); });
+    expect(toasts).toHaveLength(1);
+    expect(toasts[0]?.action?.label).toBe(strings['new.agentLateGo']);
+  });
+
+  it('after a switch of realm the toast never shows the computer of the realm left again; the words go to the panel shown, not sent', async () => {
+    const { d, held, tell } = await sent();
+    await userEvent.click(within(d).getByRole('button', { name: formStrings['form.cancel'] }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await tell('notSent');
+    expect(toasts).toHaveLength(1);
+    // It checks the context by itself, so the toast keeps the button after a switch.
+    expect(toasts[0]?.action).toMatchObject({ from: 'any' });
+    const other = fixtureWorld.computers.find((c) => c.id !== held?.computer);
+    // No computer is shown yet: the panel could not take the words, so the toast is there again.
+    await act(async () => { bump('switch'); setTarget(null); });
+    act(() => { void toasts[0]?.action?.onAction(); });
+    expect(toasts).toHaveLength(2);
+    expect(dock().draft).toBeUndefined();
+    await act(async () => { chooseComputer(other!); });
+    act(() => { void toasts[1]?.action?.onAction(); });
+    expect(capture().target?.container.id).toBe(other?.id);
+    const now = dock();
+    expect(now.isOpen).toBe(true);
+    expect(now.draft?.text).toBe(held?.text);
+    expect(now.draft?.computer).toBeUndefined();
     expect(now.draft?.start).toBeFalsy();
   });
 

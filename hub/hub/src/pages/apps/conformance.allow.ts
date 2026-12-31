@@ -41,8 +41,8 @@ export const allow: PageAllow = {
     'github/Ready.tsx': 1,
     'launch/AppLauncher.tsx': 1,
     'launch/AppsSection.tsx overlay:apps-launch': 2,
-    'launch/FindPane.tsx': 6,
-    'launch/FindPane.tsx overlay:apps-launch': 6,
+    'launch/FindPane.tsx': 5,
+    'launch/FindPane.tsx overlay:apps-launch': 5,
   },
   'layout.explainGap': {
     'github/GitHubPane.tsx': 24,

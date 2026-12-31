@@ -83,13 +83,12 @@ describe('the Select fallback keeps the segment contract', () => {
     expect(trigger.getAttribute('aria-describedby') ?? '').toContain('help');
   });
 
-  it("names each option by its label alone and reads its count as the option's description", async () => {
+  it("reads each option's label first, then its count", async () => {
     room = 150;
     render(<Host items={counted(3, 12)} />);
     await userEvent.click(screen.getByRole('button', { name: /Box/ }));
-    const unread = await screen.findByRole('option', { name: 'Unread' });
-    expect(unread).toHaveAccessibleDescription('3');
-    expect(screen.getByRole('option', { name: 'All' })).toHaveAccessibleDescription('12');
+    expect(await screen.findByRole('option', { name: 'Unread 3' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'All 12' })).toBeInTheDocument();
   });
 });
 
@@ -99,8 +98,7 @@ describe('a soft-disabled segment folded into the Select', () => {
     const items: SegmentItem<Id>[] = [{ id: 'unread', label: 'Unread', count: 3 }, { id: 'all', label: 'All', isDisabled: true, disabledReason: 'Nothing read yet.' }];
     render(<Host items={items} />);
     await userEvent.click(screen.getByRole('button', { name: /Box/ }));
-    const all = await screen.findByRole('option', { name: 'All' });
-    expect(all).toHaveAccessibleDescription('Nothing read yet.');
+    const all = await screen.findByRole('option', { name: 'All Nothing read yet.' });
     expect(all).toHaveAttribute('aria-disabled', 'true');
   });
 });

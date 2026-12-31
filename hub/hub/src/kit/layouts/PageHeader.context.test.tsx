@@ -1,9 +1,9 @@
-// Vitest: the header subtitle is a two-line clamp, which clips anything grown
-// past its line box, so a ContextLine (whose links' tap targets grow past the line) never sits in it. `context` is the
-// header's unclamped row for it, after the subtitle; a ContextLine passed in `subtitle`, directly or inside a page's
-// own component, throws in a dev build.
-import { render } from '@testing-library/react';
-import { act, Component, type ReactNode, useState } from 'react';
+// Vitest: plain words in `subtitle` stand behind the header's info button; anything richer stays visible under the head, and nothing
+// there is clamped or clipped, so a ContextLine (whose links' tap targets grow past the line) is whole in `subtitle` as in
+// `context`, the quiet row after it.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ContextLine } from '../data/Display';
 import { PageHeader } from './PageHeader';
@@ -12,74 +12,39 @@ vi.mock('../nav', () => ({ useSearchParam: () => [undefined, () => undefined] })
 vi.mock('../ask', () => ({ useAskDock: () => ({ isOpen: false }) }));
 
 const line = <ContextLine realm={{ name: 'Work', href: '/computers' }} computer={{ name: 'box-1', href: '/computers' }} />;
-/** A page's own wrapper, as Home's HomeContext is: the guard is the ContextLine's own render, not the props. */
+/** A page's own wrapper, as Home's HomeContext is. */
 const Wrapped = () => line;
 
-class Caught extends Component<{ children: ReactNode }, { error?: Error }> {
-  override state: { error?: Error } = {};
-  static getDerivedStateFromError(error: Error) {
-    return { error };
-  }
-  override render() {
-    return this.state.error ? <p data-caught="">{this.state.error.message}</p> : this.props.children;
-  }
-}
-
-function caught(node: ReactNode): string | null {
-  const err = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-  try {
-    const { container } = render(<Caught>{node}</Caught>);
-    return container.querySelector('[data-caught]')?.textContent ?? null;
-  } finally {
-    err.mockRestore();
-  }
-}
-
 describe('PageHeader context row', () => {
-  it('renders `context` after the subtitle, outside the clamped subtitle', () => {
-    const { container } = render(<PageHeader title="Home" subtitle="Two lines at most" context={line} />);
-    const titles = container.querySelector('.titles');
+  it('renders `context` after the subtitle, outside it and outside the head', () => {
+    const { container } = render(<PageHeader title="Home" subtitle={<b>What it is</b>} context={line} />);
     const sub = container.querySelector('.subtitle');
-    const row = container.querySelector('header .context:not(p)');
-    expect(sub?.textContent).toBe('Two lines at most');
+    const row = container.querySelector('.context:not(p)');
+    expect(sub?.textContent).toBe('What it is');
     expect(row?.querySelector('p.context a[href]')).not.toBeNull();
     expect(sub?.querySelector('p.context')).toBeNull();
-    expect(row?.parentElement).toBe(titles);
+    expect(sub?.previousElementSibling).toBe(container.querySelector('header'));
     expect(sub?.nextElementSibling).toBe(row);
   });
 
-  it('a ContextLine in `subtitle` throws in a dev build, also inside a page component', () => {
-    expect(caught(<PageHeader title="Home" subtitle={line} />)).toMatch(/ContextLine is in `subtitle`.*pass it as `context`/);
-    expect(caught(<PageHeader title="Home" subtitle={<Wrapped />} />)).toMatch(/ContextLine is in `subtitle`/);
-    expect(caught(<PageHeader title="Home" subtitle="Plain text" context={<Wrapped />} />)).toBeNull();
+  it('plain words stand behind the info button, unless they have to be read first', () => {
+    const { container, rerender } = render(<PageHeader title="Home" subtitle="What it is" context={line} />);
+    expect(container.querySelector('.subtitle')).toBeNull();
+    expect(screen.getByRole('button', { name: 'About Home' })).toBeInTheDocument();
+    rerender(<PageHeader title="Home" subtitle="What it is" must context={line} />);
+    expect(container.querySelector('.subtitle')?.textContent).toBe('What it is');
+    expect(screen.queryByRole('button', { name: 'About Home' })).toBeNull();
   });
 
-  // The old guard queried the subtitle's DOM after PageHeader rendered, so a ContextLine a
-  // descendant added by its own state update (no header render) slipped past it, and any element with a plain
-  // `context` class (vitest's non-scoped CSS names) tripped it.
-  it('a ContextLine a subtitle descendant adds later, by its own state update, still throws', () => {
-    let show: () => void = () => undefined;
-    function Later() {
-      const [on, setOn] = useState(false);
-      show = () => setOn(true);
-      return on ? line : <span>Loading</span>;
-    }
-    const err = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    try {
-      const { container } = render(
-        <Caught>
-          <PageHeader title="Home" subtitle={<Later />} />
-        </Caught>,
-      );
-      expect(container.querySelector('[data-caught]')).toBeNull();
-      act(() => show());
-      expect(container.querySelector('[data-caught]')?.textContent).toMatch(/ContextLine is in `subtitle`/);
-    } finally {
-      err.mockRestore();
-    }
+  it.each([['given as it is', line], ['inside a page component', <Wrapped key="w" />]])('a ContextLine in `subtitle`, %s, is drawn with its links', (_, subtitle) => {
+    const { container } = render(<PageHeader title="Home" subtitle={subtitle} />);
+    expect([...container.querySelectorAll('.subtitle a[href]')].map((a) => a.textContent)).toEqual(['Work', 'box-1']);
   });
 
-  it('nothing else in the subtitle trips it: an element whose class is the ContextLine class name does not throw', () => {
-    expect(caught(<PageHeader title="Home" subtitle={<span className="context">Context menu help</span>} />)).toBeNull();
+  it('CSS: neither row cuts what stands in it', () => {
+    const css = readFileSync(join(__dirname, 'PageHeader.module.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, sel]) => /(^|[\s,+>])\.(subtitle|context)\s*(,|$)/.test(sel!.trim()));
+    expect(rules.length).toBeGreaterThanOrEqual(3);
+    for (const [, sel, body] of rules) expect(body, sel).not.toMatch(/overflow:|line-clamp|white-space:|max-block-size|display: none/);
   });
 });

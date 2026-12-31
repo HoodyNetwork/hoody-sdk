@@ -34,7 +34,7 @@ test('80x40: the refusal is said, the term choice is back on Monthly, nothing th
   const p = s;
   await p.settle();
   await tabTo(p, 'checkbox');
-  await p.keys.press('space');
+  expect(focused(p)?.states.checked).toBe(true);
   await tabTo(p, 'button', /^Buy Plus for /);
   await p.keys.press('return');
   const frame = await p.settle();

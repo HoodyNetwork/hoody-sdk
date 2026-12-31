@@ -10,7 +10,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderPage, screen, userEvent, within } from '@app/testing';
 import type * as Data from './data';
 import { planBought, projectSends, subsReads } from './fixtures';
+import linkStrings from '../../kit/controls/Link.strings.en.json';
+import serverWords from '@kit/states/strings.en.json';
 import { links as billingLinks } from '../billing/links';
+import { findPicker, optionsOf } from './create.testkit';
 import page from './page';
 import strings from './strings.en.json';
 
@@ -33,7 +36,14 @@ const FREE = W.servers.find((x) => x.free)!;
 const serverRow = (d: HTMLElement) => d.querySelector('[data-create-row="server"]') as HTMLElement;
 const go = (d: HTMLElement) => within(d).getByRole('button', { name: strings['create.go'] });
 const off = (el: HTMLElement) => el.matches(':disabled, [aria-disabled="true"]');
-const selected = (d: HTMLElement, name: string) => within(serverRow(d)).findByRole('radio', { name: new RegExp(name), checked: true }, { timeout: T });
+const selected = async (d: HTMLElement, name: string) => {
+  const field = await findPicker(serverRow(d), strings['field.server']);
+  await vi.waitFor(() => expect(field).toHaveTextContent(name), { timeout: T });
+};
+/** The review's one line: the server's city and the project close the form once everything is chosen. */
+const reviewed = (d: HTMLElement) => within(d).findByText(new RegExp(` · ${strings['create.imageFixed']} · `), {}, { timeout: T });
+/** A link that opens beside the window says so after its words. */
+const beside = (words: string) => `${words} ${linkStrings['ext.newTab']}`;
 
 async function open(state: string) {
   await renderPage(page, { path: '/computers?get=1', state });
@@ -41,11 +51,7 @@ async function open(state: string) {
 }
 
 /** The Where-it-runs server list options, by their text. */
-function serverOptions(d: HTMLElement): string[] {
-  const row = d.querySelector('[data-create-row="server"]') as HTMLElement | null;
-  if (!row) return [];
-  return within(row).queryAllByRole('radio').map((o) => o.textContent ?? '');
-}
+const serverOptions = (d: HTMLElement) => optionsOf(d, strings['field.server']);
 
 beforeEach(() => {
   sent.calls.length = 0;
@@ -55,7 +61,7 @@ describe('Get a computer: a paid plan is the only server', () => {
   it('offers the plan\'s server, picks it, shows a review, and Get computer sends it', async () => {
     const d = await open('paidOnly');
     await selected(d, FRA7.display_name);
-    await within(d).findByRole('group', { name: strings['create.sum.label'] }, { timeout: T });
+    await reviewed(d);
     expect(d).not.toHaveTextContent(strings['create.noServers']);
     expect(off(go(d))).toBe(false);
     const rows = await serverOptions(d);
@@ -74,11 +80,11 @@ describe('Get a computer: a paid plan is the only server', () => {
     expect(serverRow(d)).not.toHaveTextContent(strings['srv.capFull']);
   }, 60000);
 
-  it.each(['paidOnlyClosed', 'paidOnlyWiped'])('%s: no server is offered, and Get computer stays off', async (state) => {
+  it.each(['paidOnlyClosed', 'paidOnlyWiped'])('%s: the plan\'s server is not offered; the free one, which nobody has claimed, is, in the place of the form', async (state) => {
     const d = await open(state);
-    await within(serverRow(d)).findByText(strings['create.noServers'], {}, { timeout: T });
-    expect(serverRow(d)).not.toHaveTextContent(FRA7.display_name);
-    expect(off(go(d))).toBe(true);
+    expect(await within(d).findByRole('link', { name: serverWords['availability.claim'] }, { timeout: T })).toBeInTheDocument();
+    expect(d).not.toHaveTextContent(FRA7.display_name);
+    expect(within(d).queryByRole('button', { name: strings['create.go'] })).toBeNull();
   }, 60000);
 
   it.each([
@@ -94,7 +100,7 @@ describe('Get a computer: a paid plan is the only server', () => {
     const d = await open(state);
     await vi.waitFor(() => expect(serverRow(d)).toHaveTextContent(strings[mark]), { timeout: T });
     expect(serverRow(d)).toHaveTextContent(strings[fix]);
-    expect(within(d).queryByRole('group', { name: strings['create.sum.label'] })).toBeNull();
+    expect(within(d).queryByText(new RegExp(` · ${strings['create.imageFixed']} · `))).toBeNull();
     expect(d).not.toHaveTextContent(strings['create.noServers']);
     // No way to a new server is offered in its place (the Server list holds none, so it does not open).
     expect(d).not.toHaveTextContent(strings['create.newServer']);
@@ -104,7 +110,7 @@ describe('Get a computer: a paid plan is the only server', () => {
   // A payment due is paid in Billing: the Server row says so with a link there, never "Start it again" (the hold's words).
   it('a payment due: the Server row links to Billing to pay it, and never says to start it again', async () => {
     const d = await open('paidOnlyPastDue');
-    const pay = await within(serverRow(d)).findByRole('link', { name: strings['create.sum.fixPaidPay'] }, { timeout: T });
+    const pay = await within(serverRow(d)).findByRole('link', { name: beside(strings['create.sum.fixPaidPay']) }, { timeout: T });
     expect(pay.getAttribute('href') ?? '').toContain(billingLinks.subscriptions);
     expect(serverRow(d)).not.toHaveTextContent(strings['create.sum.fixPaidBilling']);
   }, 60000);
@@ -120,7 +126,7 @@ describe('Get a computer: a paid plan is the only server', () => {
       ['paidOnlyHeld', 'create.sum.shortHeld', 'create.sum.fixPaidBilling'],
     ] as const)('%s jumps from the footer to the Billing link', async (state, short, step) => {
       const d = await open(state);
-      const link = await within(serverRow(d)).findByRole('link', { name: strings[step] }, { timeout: T });
+      const link = await within(serverRow(d)).findByRole('link', { name: beside(strings[step]) }, { timeout: T });
       expect(go(d)).toHaveAccessibleDescription(strings[short]);
       await userEvent.click(within(d).getByRole('button', { name: strings[short] }));
       expect(link).toHaveFocus();
@@ -156,7 +162,7 @@ describe('Get a computer: a free slice and a paid plan', () => {
   it('the subscriptions read failing leaves the free slice working', async () => {
     const d = await open('paidAndFreeSubsDown');
     await selected(d, FREE.display_name);
-    await within(d).findByRole('group', { name: strings['create.sum.label'] }, { timeout: T });
+    await reviewed(d);
     expect(off(go(d))).toBe(false);
     await userEvent.click(go(d));
     await vi.waitFor(() => expect(sent.calls).toHaveLength(1), { timeout: T });
@@ -165,7 +171,7 @@ describe('Get a computer: a free slice and a paid plan', () => {
 
   it('a paid server the servers list also holds is offered once', async () => {
     const d = await open('paidListedToo');
-    await within(d).findByRole('group', { name: strings['create.sum.label'] }, { timeout: T });
+    await reviewed(d);
     const rows = await serverOptions(d);
     expect(rows.filter((r) => r.includes(FRA7.display_name))).toHaveLength(1);
   }, 60000);

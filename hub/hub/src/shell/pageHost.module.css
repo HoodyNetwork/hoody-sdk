@@ -4,6 +4,17 @@
   display: contents;
 }
 
+/* The page being left, for the one frame in which it is still awake (pageHost.tsx, `still`): out of sight, but as wide and
+   as high as it was. A page without a size would measure itself anew and come back in its narrow shape. */
+.slot[data-hub-page-leaving] {
+  display: block;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+}
+
 /* The pending line (NavPending): a zero-height first child of the content area that sticks to its top, so it takes no
    room and never moves the page; its bar appears only past 150 ms. */
 .pending {

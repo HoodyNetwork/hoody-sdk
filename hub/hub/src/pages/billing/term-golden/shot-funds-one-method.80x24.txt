@@ -1,4 +1,4 @@
- Add funds                                                            [× Close]
+ ▪ Add funds                                                          [× Close]
  You’ll finish payment on the provider’s site.
  ──────────────────────────────────────────────────────────────────────────────
  Payment method  Card                                                         █
@@ -14,11 +14,11 @@
                                                                               █
  Payment method                                                  Balance after█
  Card                                                            $62.50       █
- You add                                                                $20.00█
- Wallet balance now                                                     $42.50█
+ You add                                                                $20.00▀
+ Wallet balance now                                                     $42.50
  ─────────────────────────────────────────────────────────────────────────────
  Balance after                                                          $62.50
 
- ▸ How does adding funds work?
+ Nothing is charged until you pay on the next page.
  ──────────────────────────────────────────────────────────────────────────────
                                               [Cancel]   Continue to payment ⇗

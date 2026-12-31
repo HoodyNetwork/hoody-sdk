@@ -1,22 +1,33 @@
-// Tabs: a strip of folder tabs (Tabs.module.css) over the panels they open, optionally sticky, the open tab in the URL
+// Tabs: a strip of tabs joined to the panels they open (joined.module.css, Tabs.module.css), optionally sticky, the open tab in the URL
 // (`param`). Use `SegmentedControl` instead for a choice that owns no panel. Standalone for pages that are not a
 // DetailPage (account, a drawer with sections, a pane). On narrow containers the bar scrolls sideways with faded
 // edges, and the current tab is scrolled into view.
 import { flushSync } from 'react-dom';
 import { type DragEvent, type KeyboardEvent, type MouseEvent, type ReactNode, type Ref, type RefObject, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Tab, TabList, TabPanel, Tabs as AriaTabs, Tooltip as AriaTooltip, TooltipTriggerStateContext, type Key } from 'react-aria-components';
+import { Menu, MenuItem, Popover, Tab, TabList, TabPanel, Tabs as AriaTabs, Tooltip as AriaTooltip, TooltipTriggerStateContext, type Key } from 'react-aria-components';
 import { useTooltipTriggerState } from 'react-stately';
 import { computerColor } from '@core';
 import { Icon, type IconName } from '../icons';
+import { PixelSign, type PixelSignName } from '../PixelSign';
 import { useSearchParam } from '../nav';
-import { ActionMenu, type MenuEntry } from '../overlays/Menu';
-import { useIsPhone } from '../overlays/shared';
+import { ActionMenu, MenuFrame, type MenuEntry } from '../overlays/Menu';
+import { stillList } from '../overlays/Menu.still';
+import { useCloseOnContextEnd, useCloseOnLeave, useIsPhone } from '../overlays/shared';
+import { TipParts } from '../overlays/TipParts';
 import { motionOff } from '../perf';
 import { useStrings } from '../strings';
 import { TOOLTIP_DELAY_MS, cx } from './Button';
+import { useAnswerFirst } from './answerFirst';
 import btn from './Button.module.css';
 import strings from './tabs.strings.en.json';
 import s from './Tabs.module.css';
+import joined from './joined.module.css';
+import { HAND_SCROLL } from './rowPull';
+import { useTabAir, withoutAir } from './tabAir';
+import more from './TabsMore.module.css';
+import menu from '../overlays/Menu.module.css';
+import moreStrings from './TabsMore.strings.en.json';
+import { CardScopeReset } from '../layouts/CardEdge';
 import { TAB_MARKS_MAX, TAB_MARKS_PHONE, badgeParts, dropIndex, markLine, marksMoreText, marksNeedLook, shownMarks } from './Tabs.pure';
 import { useRowFit } from '../media';
 import { isOwnEnter } from '../forms/ime';
@@ -43,6 +54,9 @@ export interface TabItem<K extends string = string> {
   id: K;
   /** A resolved string. */
   label: string;
+  /** A small colored pixel sign before the label, in the strip and in its More menu. Decoration: the label is the tab's name.
+   *  Give it to every tab of a strip or to none. The terminal draws the label alone. */
+  sign?: PixelSignName;
   /** A small count or status after the label. */
   badge?: ReactNode;
   /**
@@ -103,6 +117,9 @@ export interface TabsEdit<K extends string = string> {
   maxLength?: number;
 }
 
+/** The narrowest a rename field is, for a tab with a short name. */
+const RENAME_MIN = 96;
+
 /** What a page can ask of editable tabs from outside them (its own menu's Rename). */
 export interface TabsEditHandle<K extends string = string> {
   /** Start the in-place rename of tab `id`, as F2 does (an enabled tab, with `edit.onRename`). It starts two frames later,
@@ -111,6 +128,8 @@ export interface TabsEditHandle<K extends string = string> {
 }
 
 interface CommonProps<K extends string> {
+  /** Keep this many tabs in the strip when at least two others can share a menu. Ignored for editable tabs. */
+  shown?: number;
   items: readonly TabItem<K>[];
   /** Accessible name of the tab bar. */
   label: string;
@@ -148,6 +167,13 @@ interface CommonProps<K extends string> {
    *  slots are one height, that of the row's other controls, and the open tab's underline is level with their lower edge.
    *  The row draws the line under itself; the bar draws none. */
   toolbarRow?: boolean;
+  /** The strip stands on the page itself, over its cards: from its line down the page gets the open tab's ground, over the page's
+   *  whole width. Without it the open tab has the ground the strip stands on (a card, a drawer). A page head's own tabs
+   *  (PageLead) have it already. The terminal draws no ground. */
+  onPage?: boolean;
+  /** `manual`: the arrow keys only move along the tabs, and Enter or Space opens one. For tabs that open something over the
+   *  page, which would take the keyboard away on the first arrow. Default: the arrows open as they go. */
+  keyboardActivation?: 'automatic' | 'manual';
 }
 
 export interface TabsProps<K extends string = string> extends CommonProps<K> {
@@ -216,8 +242,36 @@ export function StripMore({ side, edges, scroller }: { side: 'start' | 'end'; ed
  */
 type StripEdges = { start: boolean; end: boolean; startBadge?: boolean; endBadge?: boolean };
 
-/** Sent to a strip's scroller by a control outside it that scrolls it for the person (StripMore). */
-const HAND_SCROLL = 'strip-hand-scroll';
+/** What holds the items of a strip: its list of tabs, the one box in it, or the strip itself. */
+const listOf = (el: HTMLElement): HTMLElement => {
+  const only = el.children.length === 1 ? el.children[0] : null;
+  return el.querySelector<HTMLElement>('[role="tablist"]') ?? (only instanceof HTMLElement && only.children.length > 1 && !only.matches('a, button, [role="button"]') ? only : el);
+};
+
+/**
+ * A strip that runs over ends in the middle of an item, never between two: one half of it peeks out, so one sees that there is more
+ * without the arrow. Where it would end elsewhere the gaps grow a little, PEEK_GAP at most; where that does not do it they stay as
+ * they are. Only at the strip's start: once it was moved, nothing shifts under the pointer.
+ */
+const PEEK_GAP = 36;
+function peek(el: HTMLElement): void {
+  const list = listOf(el);
+  if (Math.abs(el.scrollLeft) > 1 || !el.clientWidth) return;
+  list.style.removeProperty('column-gap');
+  if (el.scrollWidth <= el.clientWidth + 1) return;
+  const box = el.getBoundingClientRect();
+  const rtl = getComputedStyle(el).direction === 'rtl';
+  const items = [...list.children].map((x) => x.getBoundingClientRect()).filter((r) => r.width > 0).map((r) => ({ at: rtl ? box.right - r.right : r.left - box.left, wide: r.width }));
+  const base = parseFloat(getComputedStyle(list).columnGap) || 0;
+  for (let more = 0; more <= PEEK_GAP; more += 1) {
+    const cut = items.map((x, i) => ({ out: el.clientWidth - x.at - i * more, wide: x.wide })).find((x) => x.out < x.wide);
+    // The fade lies over its last 28 px.
+    if (cut && cut.out >= Math.max(32, cut.wide * 0.35) && cut.out <= cut.wide * 0.75) {
+      if (more) list.style.columnGap = `${base + more}px`;
+      return;
+    }
+  }
+}
 const SCROLL_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown']);
 
 /** Fade the edges that have more tabs beyond them, and keep the current tab visible. */
@@ -279,7 +333,6 @@ function useOverflowEdges<E extends HTMLElement = HTMLDivElement>(current: strin
         return prev.start === start && prev.end === end && prev.startBadge === startBadge && prev.endBadge === endBadge ? prev : next;
       });
     };
-    update();
     el.addEventListener('scroll', update, { passive: true });
     el.addEventListener('wheel', onWheel, { passive: true });
     el.addEventListener('pointerdown', onPointer);
@@ -287,17 +340,13 @@ function useOverflowEdges<E extends HTMLElement = HTMLDivElement>(current: strin
     el.addEventListener(HAND_SCROLL, hand);
     // The overflow also changes inside a scroller of the same width, with no scroll: the tabs or items grow (a rename, a
     // late font) or one is added. So the scroller's children are watched too, those added later included.
-    // Leave every tab in the accessibility tree and the scroll extent. A cut tab
-    // reappears when panning brings it fully into view. An oversized tab always paints.
-    const tabs = el.querySelector(`:scope > .${s.list}`);
-    const visibility = tabs && typeof IntersectionObserver !== 'undefined' ? new IntersectionObserver((entries) => {
-      for (const { target, rootBounds, boundingClientRect: tab, intersectionRect: shown } of entries) {
-        const clipped = rootBounds && tab.width <= rootBounds.width && shown.width + 1 < tab.width;
-        target.toggleAttribute('data-clipped', !!clipped);
-      }
-    }, { root: el, threshold: [0, 0.99, 1] }) : undefined;
-    if (visibility && tabs) for (const tab of tabs.children) visibility.observe(tab);
-    const ro = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(update);
+    // The gaps are set first: they are part of what runs over.
+    const sized = () => {
+      peek(el);
+      update();
+    };
+    sized();
+    const ro = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(sized);
     ro?.observe(el);
     for (const child of el.children) ro?.observe(child);
     // The whole subtree is watched: a badge that moves from one tab to another of the same
@@ -305,16 +354,12 @@ function useOverflowEdges<E extends HTMLElement = HTMLDivElement>(current: strin
     // state is read (data-tab-look, an attribute alone). Only the scroller's own children get a size watch.
     const mo = typeof MutationObserver === 'undefined' ? undefined : new MutationObserver((records) => {
       for (const r of records) {
-        if (visibility && r.target === tabs) {
-          for (const n of r.addedNodes) if (n instanceof Element) visibility.observe(n);
-          for (const n of r.removedNodes) if (n instanceof Element) visibility.unobserve(n);
-        }
         if (r.target === el) {
           for (const n of r.addedNodes) if (n instanceof Element) ro?.observe(n);
           for (const n of r.removedNodes) if (n instanceof Element) ro?.unobserve(n);
         }
       }
-      update();
+      sized();
     });
     mo?.observe(el, { childList: true, subtree: true, characterData: true, attributeFilter: ['data-tab-look'] });
     return () => {
@@ -323,7 +368,6 @@ function useOverflowEdges<E extends HTMLElement = HTMLDivElement>(current: strin
       el.removeEventListener('pointerdown', onPointer);
       el.removeEventListener('keydown', onKey);
       el.removeEventListener(HAND_SCROLL, hand);
-      visibility?.disconnect();
       ro?.disconnect();
       mo?.disconnect();
     };
@@ -340,11 +384,21 @@ function useOverflowEdges<E extends HTMLElement = HTMLDivElement>(current: strin
       const el = ref.current;
       const tab = el?.querySelector<HTMLElement>(selector);
       if (byHand.current || !el || !tab) return;
-      const pad = 32;
       const box = el.getBoundingClientRect();
       const r = tab.getBoundingClientRect();
-      if (r.left - pad < box.left) el.scrollLeft -= box.left - (r.left - pad);
-      else if (r.right + pad > box.right) el.scrollLeft += r.right + pad - box.right;
+      // Clear of both edges where it fits, 32 px each; with less room it still stands whole. One wider than the strip shows its
+      // first letters. The start always wins:
+      // cleared of one edge after the other, a chevron comes and goes, each time with another width, and the strip never
+      // comes to rest (a chip on a phone's Board). For the same reason a tab too wide never takes the strip back to its very
+      // start, unless it is the first: the start's chevron would go, the tab would fit, and move out again.
+      const rtl = getComputedStyle(el).direction === 'rtl';
+      const spare = (box.width - r.width) / 2;
+      const at = Math.abs(el.scrollLeft) + (rtl ? box.right - r.right : r.left - box.left);
+      const pad = Math.min(32, spare >= 0 ? spare : Math.max(0, at - 2));
+      const start = rtl ? box.right - r.right - pad : r.left - pad - box.left;
+      const end = rtl ? box.left - r.left + pad : r.right + pad - box.right;
+      const by = start < 0 ? start : Math.max(0, Math.min(start, end));
+      if (by !== 0) el.scrollLeft += rtl ? -by : by;
     });
     return () => cancelAnimationFrame(frame.current);
     // Again when an edge appears or goes: its chevron narrows the bar; not after a scroll by hand.
@@ -359,6 +413,20 @@ function useOverflowEdges<E extends HTMLElement = HTMLDivElement>(current: strin
  */
 /** The strip's own controls beside its list (the ⋯ button, the before and after slots): direct children of this bar's strip. */
 const ownSlots = (bar: Element): HTMLElement[] => [...bar.querySelectorAll<HTMLElement>(`:scope > .${s.strip} > .${s.tabMenu}`)];
+
+/** What the tabs need with the usual room between them: more room never closes the gaps, or sends the end to a row of its own. */
+const usualNeed = (el: HTMLElement): number => withoutAir(el, () => {
+  const { style } = listOf(el);
+  const peeks = style.columnGap;
+  if (!peeks) return el.scrollWidth;
+  const at = el.scrollLeft;
+  style.removeProperty('column-gap');
+  const need = el.scrollWidth;
+  style.columnGap = peeks;
+  // A row at its end was pushed back by the narrower width.
+  if (el.scrollLeft !== at) el.scrollLeft = at;
+  return need;
+});
 
 function useEndStacks(
   bar: RefObject<HTMLDivElement | null>,
@@ -379,7 +447,7 @@ function useEndStacks(
     // Every control on this strip's row beside the list: the ⋯ button, and the before/after slots when they are set.
     // Only the strip's own (its direct children): an editable Tabs inside a slot or the end is never counted.
     const menu = ownSlots(b).reduce((w, el) => w + el.getBoundingClientRect().width, 0);
-    const need = list.getBoundingClientRect().width + menu + (parseFloat(cs.columnGap) || 0) + e.getBoundingClientRect().width;
+    const need = withoutAir(list, () => list.getBoundingClientRect().width) + menu + (parseFloat(cs.columnGap) || 0) + e.getBoundingClientRect().width;
     setStacked(need > inner + 0.5);
   };
   // After every render (a tab, its label or the end's content may have changed), and on every resize of the bar, the
@@ -437,11 +505,108 @@ function Marks({ items, max }: { items: readonly TabMark[]; max: number }) {
   );
 }
 
-function TabsView<K extends string>({ items, label, sticky, end, before, after, accent, accentWhen = 'always', className, panelClassName, children, value, onChange, edit, editRef, dropTargetId, toolbarRow }: CommonProps<K> & { value: K | undefined; onChange: (v: K) => void }) {
+function tabBadge(x: TabItem) {
+  if (x.badge === undefined) return null;
+  const { count, unit } = badgeParts(x.badge, x.badgeUnit);
+  return (
+    <span className={s.badge} data-tone={x.badgeTone}>
+      {count}
+      {unit !== null && <span className={s.badgeUnit}>{` ${unit}`}</span>}
+    </span>
+  );
+}
+
+function MoreMenu<K extends string>({ items: given, anchor, label, open, setOpen, choose, marksMax, warnBase }: {
+  items: readonly TabItem<K>[];
+  anchor: RefObject<HTMLDivElement | null>;
+  label: string;
+  open: boolean;
+  setOpen: (open: boolean) => void;
+  choose: (id: K) => void;
+  marksMax: number;
+  warnBase: string;
+}) {
+  // While it is open no row moves (kit/overlays/Menu.still.ts): a tab that comes late joins at the end, one that goes stays, off.
+  const drawn = useRef<readonly TabItem<K>[] | undefined>(undefined);
+  const items = stillList(open ? drawn.current : undefined, given, (x) => ({ ...x, isDisabled: true }));
+  useLayoutEffect(() => { drawn.current = open ? items : undefined; });
+  // ActionMenu has text rows only. Links and rich rows need its underlying menu and row styles.
+  const rich = items.some((x) => x.href !== undefined || x.badge !== undefined || x.marks || x.warn || x.sign);
+  const close = () => setOpen(false);
+  useCloseOnContextEnd(open && rich, close);
+  useCloseOnLeave(open && rich, close);
+  // The menu opens by state, without a trigger of React Aria: its popover then keeps the focus on itself, where arrows and Enter do
+  // nothing (ActionMenu repairs the same, overlays/Menu.tsx). The first choice that can be taken gets it.
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open || !rich) return undefined;
+    const id = window.setTimeout(() => {
+      if (list.current && !list.current.contains(document.activeElement)) list.current.querySelector<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])')?.focus();
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, [open, rich]);
+  if (!rich) {
+    return (
+      <ActionMenu
+        trigger={null}
+        anchor={anchor}
+        label={label}
+        isOpen={open}
+        onOpenChange={setOpen}
+        items={items.map((x) => ({ id: x.id, label: x.label, isDisabled: x.isDisabled, onAction: () => choose(x.id) }))}
+      />
+    );
+  }
+  return (
+    <Popover aria-label={label} triggerRef={anchor} placement="bottom end" offset={4} isOpen={open} onOpenChange={setOpen} className={menu.popover}>
+      <CardScopeReset>
+        <MenuFrame>
+        {/* eslint-disable-next-line jsx-a11y/no-autofocus -- the person opened the menu from the tab and its arrows now move among choices */}
+        <Menu ref={list} aria-label={label} className={menu.menu} autoFocus="first" onClose={close}>
+          {items.map((x) => (
+            <MenuItem
+              key={x.id}
+              id={x.id}
+              textValue={x.label}
+              className={cx(menu.item, more.row)}
+              href={x.isDisabled ? undefined : x.href}
+              isDisabled={x.isDisabled}
+              aria-describedby={x.warn || x.marks ? `${warnBase}-${x.id}` : undefined}
+              onAction={() => choose(x.id)}
+            >
+              {x.sign && <PixelSign name={x.sign} size={16} className={s.sign} />}
+              <span className={more.name}>{x.label}</span>
+              {x.warn && <Icon name="warn" size="sm" tone="warn" />}
+              {x.marks && <Marks items={x.marks.items} max={marksMax} />}
+              {tabBadge(x)}
+            </MenuItem>
+          ))}
+        </Menu>
+        </MenuFrame>
+      </CardScopeReset>
+    </Popover>
+  );
+}
+
+function TabsView<K extends string>({ items, shown, label, sticky, end, before, after, accent, accentWhen = 'always', className, panelClassName, children, value, onChange, edit, editRef, dropTargetId, toolbarRow, onPage, keyboardActivation = 'automatic' }: CommonProps<K> & { value: K | undefined; onChange: (v: K) => void }) {
   const current = items.some((x) => x.id === value && !x.isDisabled) ? value : items.find((x) => !x.isDisabled)?.id;
+  const limit = !edit && shown !== undefined && Number.isInteger(shown) && shown >= 0 && items.length > shown + 1 ? shown : items.length;
+  const row = limit === items.length ? items : items.slice(0, limit);
+  const overflow = items.slice(limit);
+  // The first overflow id keeps the menu tab and its focus stable across choices. Only the panel changes.
+  const triggerId = overflow[0]?.id;
+  const active = overflow.find((x) => x.id === current);
+  const selected = active ? triggerId : current;
+  const attention = overflow.some((x) => x.warn || x.badgeTone === 'attention' || (x.marks && marksNeedLook(x.marks.items)));
+  const tm = useStrings(moreStrings);
+  const anchor = useRef<HTMLDivElement>(null);
+  const [moreOpen, setMoreOpen] = useState(false);
+  if (moreOpen && triggerId === undefined) setMoreOpen(false);
   const { ref, edges } = useOverflowEdges(current);
   // Close the gaps to --sp-3 before allowing the strip to scroll.
-  const tight = useRowFit(ref, 1, items.map((x) => `${x.id}\u0001${String(x.badge ?? '')}\u0001${x.marks?.items.length ?? ''}`).join('\u0002')) === 1;
+  const rowKey = row.map((x) => `${x.id}\u0001${String(x.badge ?? '')}\u0001${x.marks?.items.length ?? ''}`).join('\u0002');
+  const tight = useRowFit(ref, 1, triggerId === undefined ? rowKey : `${rowKey}\u0002${active?.label ?? tm('more')}\u0001${String(active?.badge ?? '')}\u0001${attention}`, true, usualNeed) === 1;
+  useTabAir(ref, !toolbarRow && !tight, '[role="tablist"]');
   const marksMax = useIsPhone() ? TAB_MARKS_PHONE : TAB_MARKS_MAX;
   const panels = items.some((x) => x.content !== undefined);
   const body = !panels && children !== undefined && current !== undefined;
@@ -577,7 +742,11 @@ function TabsView<K extends string>({ items, label, sticky, end, before, after, 
     setMenuFor(null);
     const a = tab.getBoundingClientRect();
     const b = sc.getBoundingClientRect();
-    setBox({ left: a.left - b.left + sc.scrollLeft, top: a.top - b.top, width: a.width, height: a.height });
+    // Wider than a short tab, the field stays inside the strip: past its end it would scroll the tabs and bring the chevrons.
+    const width = Math.max(a.width, RENAME_MIN);
+    const left = a.left - b.left + sc.scrollLeft;
+    const start = getComputedStyle(sc).direction === 'rtl' ? sc.clientWidth - sc.scrollWidth : 0; // right to left, the strip scrolls below 0
+    setBox({ left: Math.max(start, Math.min(left, start + sc.scrollWidth - width)), top: a.top - b.top, width, height: a.height });
     setDraft(items.find((x) => x.id === id)?.label ?? '');
     setEditing(id);
   };
@@ -596,6 +765,12 @@ function TabsView<K extends string>({ items, label, sticky, end, before, after, 
     setSaid(t('tabs.moved', { name: items[from]?.label ?? '', n: to + 1, total: items.length }));
   };
   const onKeyDownCapture = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.target === anchor.current && e.key === 'ArrowDown') {
+      e.preventDefault();
+      e.stopPropagation();
+      setMoreOpen(true);
+      return;
+    }
     if (!edit || editing !== null) return;
     const id = tabOf(e.target);
     if (id === null) return;
@@ -733,7 +908,7 @@ function TabsView<K extends string>({ items, label, sticky, end, before, after, 
     editingItem && box ? (
       <input
         className={s.rename}
-        style={{ left: box.left, top: box.top, width: Math.max(box.width, 96), height: box.height }}
+        style={{ left: box.left, top: box.top, width: box.width, height: box.height }}
         aria-label={t('tabs.renameLabel', { name: editingItem.label })}
         value={draft}
         // eslint-disable-next-line jsx-a11y/no-autofocus -- the person just asked to rename this tab
@@ -780,13 +955,14 @@ function TabsView<K extends string>({ items, label, sticky, end, before, after, 
   return (
     <>
       <AriaTabs
-        selectedKey={current}
+        selectedKey={selected}
         onSelectionChange={(k: Key) => {
-          if (String(k) !== current) onChange(String(k) as K);
+          if (k !== triggerId && String(k) !== current) onChange(String(k) as K);
         }}
+        keyboardActivation={keyboardActivation}
         className={cx(s.tabs, className)}
       >
-        <div ref={barRef} data-sticky-tabs={sticky || undefined} className={cx(s.bar, sticky && s.sticky, band && s.hasAccent)} data-stacked={stacked || undefined} data-toolbar-row={toolbarRow ? '' : undefined}>
+        <div ref={barRef} data-sticky-tabs={sticky || undefined} className={cx(s.bar, !toolbarRow && joined.row, onPage && joined.host, sticky && s.sticky, band && s.hasAccent)} data-stacked={stacked || undefined} data-toolbar-row={toolbarRow ? '' : undefined}>
           {band && <span className={s.accent} aria-hidden="true" data-tab-accent={band} data-accent-when={accentWhen} style={{ ['--computer' as string]: band }} />}
           <div className={s.strip} data-hug={after !== undefined || undefined}>
             {before !== undefined && (
@@ -797,33 +973,46 @@ function TabsView<K extends string>({ items, label, sticky, end, before, after, 
             <StripMore side="start" edges={edges} scroller={ref} />
             <div
               ref={ref}
-              className={s.scroller}
+              className={cx(s.scroller, edges.start && s.fadeStart, edges.end && s.fadeEnd)}
               data-tight={tight || undefined}
-              {...(edit ? { onKeyDownCapture, onDoubleClick, onContextMenu, onDragOver, onDragLeave, onDrop, onMouseDown, onAuxClick } : {})}
+              onKeyDownCapture={edit || triggerId !== undefined ? onKeyDownCapture : undefined}
+              {...(edit ? { onDoubleClick, onContextMenu, onDragOver, onDragLeave, onDrop, onMouseDown, onAuxClick } : {})}
             >
               <TabList aria-label={label} className={s.list}>
-                {items.map((x) => (
-                  <Tab key={x.id} id={x.id} href={x.href} isDisabled={x.isDisabled} className={s.tab} data-drop={drop?.id === x.id ? (drop.after ? 'after' : 'before') : undefined} data-dragging={dragging === x.id || undefined} data-drop-target={dropTargetId === x.id || undefined} {...(x.warn ? { 'data-tab-warn': x.id } : x.marks ? { 'data-tab-marks': x.id } : {})} {...(x.warn || x.marks ? { 'aria-describedby': `${warnBase}-${x.id}` } : {})}>
+                {row.map((x) => (
+                  <Tab key={x.id} id={x.id} href={x.href} isDisabled={x.isDisabled} className={cx(s.tab, !toolbarRow && joined.tab)} data-drop={drop?.id === x.id ? (drop.after ? 'after' : 'before') : undefined} data-dragging={dragging === x.id || undefined} data-drop-target={dropTargetId === x.id || undefined} {...(x.warn ? { 'data-tab-warn': x.id } : x.marks ? { 'data-tab-marks': x.id } : {})} {...(x.warn || x.marks ? { 'aria-describedby': `${warnBase}-${x.id}` } : {})}>
                     {({ isHovered, isFocusVisible }) => (
                       <>
+                        {x.sign && <PixelSign name={x.sign} size={16} className={s.sign} />}
                         {edit ? tabLabel(x) : <span className={s.label}>{x.label}</span>}
                         {x.warn ? <Icon name="warn" size="sm" tone="warn" /> : null}
                         {x.marks ? <Marks items={x.marks.items} max={marksMax} /> : null}
                         {x.warn || x.marks ? <WarnTipWatch id={x.id} hovered={isHovered} focused={isFocusVisible} onAsk={askWarn} /> : null}
-                        {x.badge !== undefined && (() => {
-                          const b = badgeParts(x.badge, x.badgeUnit);
-                          const unit = b.unit === null ? null : ` ${b.unit}`;
-                          return (
-                            <span className={s.badge} data-tone={x.badgeTone}>
-                              {b.count}
-                              {unit !== null && <span className={s.badgeUnit}>{unit}</span>}
-                            </span>
-                          );
-                        })()}
+                        {tabBadge(x)}
                       </>
                     )}
                   </Tab>
                 ))}
+                {triggerId !== undefined && (
+                  <Tab
+                    id={triggerId}
+                    key={triggerId}
+                    ref={(node) => {
+                      anchor.current = node;
+                      // Tab forwards labelling attributes only.
+                      node?.setAttribute('aria-haspopup', 'menu');
+                      node?.setAttribute('aria-expanded', String(moreOpen));
+                    }}
+                    className={cx(s.tab, !toolbarRow && joined.tab)}
+                    aria-describedby={attention ? warnBase : undefined}
+                    onPress={() => setMoreOpen(true)}
+                  >
+                    <span className={s.label}>{active?.label ?? tm('more')}</span>
+                    {active && tabBadge(active)}
+                    {attention && <span className={more.dot} data-tab-look="warn" aria-hidden="true" />}
+                    <Icon name="chevron-down" size="sm" />
+                  </Tab>
+                )}
               </TabList>
               {renameField}
             </div>
@@ -880,20 +1069,42 @@ function TabsView<K extends string>({ items, label, sticky, end, before, after, 
             </div>
           )}
         </div>
+        {onPage && <span className={cx(joined.host, joined.sheet)} aria-hidden="true" data-page-sheet="" />}
         {panels &&
-          items.map((x) => (
+          row.map((x) => (
             <TabPanel key={x.id} id={x.id} className={cx(s.panel, panelClassName)}>
               {x.content}
             </TabPanel>
           ))}
+        {panels && active && (
+          <TabPanel key={active.id} id={triggerId} className={cx(s.panel, panelClassName)}>
+            {active.content}
+          </TabPanel>
+        )}
         {body && (
           // Keyed by the open tab: React Aria keeps a panel's first id, so without the key a switch leaves the tab naming
           // a panel id that does not exist (axe aria-valid-attr-value). The body is the open tab's, so it starts afresh on a switch.
-          <TabPanel key={current} id={current} className={cx(s.bodyPanel, panelClassName)}>
+          <TabPanel key={current} id={selected} className={cx(s.bodyPanel, panelClassName)}>
             {children}
           </TabPanel>
         )}
       </AriaTabs>
+      {attention && <span id={warnBase} hidden>{tm('attention')}</span>}
+      {triggerId !== undefined && (
+        <MoreMenu
+          items={overflow}
+          label={tm('more')}
+          anchor={anchor}
+          open={moreOpen}
+          setOpen={setMoreOpen}
+          marksMax={marksMax}
+          warnBase={warnBase}
+          choose={(id) => {
+            setMoreOpen(false);
+            if (id !== current) onChange(id);
+          }}
+        />
+      )}
       {/* Outside the tabs: React Aria builds the tab collection by rendering its children a second time, out of
           sight, which would draw the tip and the descriptions twice. */}
       {/* The description of each tab with a warning or marks, read by its aria-describedby; never drawn (the tip draws it). */}
@@ -909,23 +1120,26 @@ function TabsView<K extends string>({ items, label, sticky, end, before, after, 
           <AriaTooltip
             triggerRef={warnAnchor}
             placement="bottom"
-            offset={6}
+            offset={tipMarks.length === 0 ? 8 : 11}
             className={btn.tooltip}
+            data-tp-card={tipMarks.length === 0 ? undefined : ''}
             onPointerEnter={() => (onTip.current = true)}
             onPointerLeave={() => (onTip.current = false)}
           >
             {tipMarks.length === 0 ? (
               warnTipText
             ) : (
-              <span className={btn.tipStack}>
-                {warnTipText !== undefined && <span>{warnTipText}</span>}
-                {tipMarks.map((m) => (
-                  <span key={m.id} className={s.tipMark}>
-                    <Icon name={m.icon} size="sm" />
-                    {markLine(m)}
-                  </span>
-                ))}
-              </span>
+              <TipParts>
+                <span className={btn.tipStack}>
+                  {warnTipText !== undefined && <span>{warnTipText}</span>}
+                  {tipMarks.map((m) => (
+                    <span key={m.id} className={s.tipMark}>
+                      <Icon name={m.icon} size="sm" />
+                      {markLine(m)}
+                    </span>
+                  ))}
+                </span>
+              </TipParts>
             )}
           </AriaTooltip>
         </TooltipTriggerStateContext.Provider>
@@ -938,9 +1152,9 @@ function UrlTabs<K extends string>({ param, push, onChange, ...rest }: CommonPro
   const [value, setValue] = useSearchParam(param);
   const first = rest.items[0]?.id;
   return (
-    <TabsView
+    <StripView
       {...rest}
-      value={value as K | undefined}
+      value={(value as K | undefined) ?? first}
       onChange={(v) => {
         setValue(v === first ? undefined : v, { replace: !push });
         onChange?.(v);
@@ -949,8 +1163,16 @@ function UrlTabs<K extends string>({ param, push, onChange, ...rest }: CommonPro
   );
 }
 
+/** A strip alone shows the pressed tab first, and the page changes right after (answerFirst.ts). Not when the strip draws the panels itself, can be
+ *  edited, or has tabs that only open something ("manual"): there the tab and what it shows stay one step. */
+function StripView<K extends string>({ value, onChange, ...rest }: CommonProps<K> & { value: K | undefined; onChange: (v: K) => void }) {
+  const alone = !rest.edit && rest.keyboardActivation !== 'manual' && rest.children === undefined && rest.items.every((x) => x.content === undefined);
+  const [shown, choose] = useAnswerFirst<K | undefined>(value, (v) => { if (v !== undefined) onChange(v); }, alone);
+  return <TabsView {...rest} value={shown} onChange={choose} />;
+}
+
 /** The tab strip and its panels; with `param` the open tab lives in the URL, else it is controlled by `value`. */
 export function Tabs<K extends string = string>({ param, push, value, onChange, ...rest }: TabsProps<K>) {
   if (param) return <UrlTabs {...rest} param={param} push={push} onChange={onChange} />;
-  return <TabsView {...rest} value={value} onChange={(v) => onChange?.(v)} />;
+  return <StripView {...rest} value={value} onChange={(v) => onChange?.(v)} />;
 }

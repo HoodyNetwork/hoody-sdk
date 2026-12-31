@@ -174,7 +174,12 @@ describe('no computer yet: "none" only from a whole read that succeeded', () => 
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Try again/ })); });
     expect(retry).toHaveBeenCalledTimes(1);
   });
-  it('All realms offers the pick, whatever the list read says', async () => {
+  it('All realms, while the list loads: loading, not yet a pick', async () => {
+    await mount(<NoComputer realmName="Acme" />, [pg('computers')], shell({ realmId: 'all', computersRead: 'loading' }));
+    expect(screen.queryByText('Pick a computer to ask its agent')).toBeNull();
+    expect(document.querySelector('[aria-busy="true"], [data-skeleton]')).toBeTruthy();
+  });
+  it('All realms offers the pick, also when the list could not be read', async () => {
     await mount(<NoComputer realmName="Acme" />, [pg('computers')], shell({ realmId: 'all', computersRead: 'unknown' }));
     expect(screen.getByText('Pick a computer to ask its agent')).toBeTruthy();
     expect(screen.queryByText(/Couldn't load/)).toBeNull();

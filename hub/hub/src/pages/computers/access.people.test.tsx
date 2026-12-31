@@ -12,7 +12,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { act, render, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { refreshAccess, useSetAccess } from './data';
 import { accessAddElsewhere, accessSends, accessStepSends, computers, resetAccess } from './fixtures';
-import { permissionsTesting } from './permissions.testing';
+import { nowSays, permissionsTesting } from './permissions.testing';
 import strings from './parts/AccessDrawer.strings.en.json';
 
 const { openPermissions } = permissionsTesting({ renderPage, screen, userEvent, waitFor });
@@ -30,8 +30,7 @@ let shown: Awaited<ReturnType<typeof openPermissions>>['rendered'];
 async function openPeople(c: (typeof computers)[number], state?: string) {
   const d = await openPermissions(c, state);
   shown = d.rendered;
-  await within(d).findByText(/^Now:/, undefined, COLD);
-  await userEvent.click(within(d).getByRole('radio', { name: new RegExp(strings['acc.people']) }));
+  await userEvent.click(await within(d).findByRole('radio', { name: new RegExp(strings['acc.people']) }, COLD));
   // The add form and the new secret are in a drawer over the tab: the tests look at the whole page.
   return document.body;
 }
@@ -219,7 +218,7 @@ describe('computers: access, only people or keys I pick', () => {
     expect(c).toHaveTextContent(strings['acc.p.removeLast']);
     const before = accessStepSends.length;
     await confirmIn(c, 'acc.p.removeGo');
-    await within(d).findByText(strings['acc.now.private'], undefined, SLOW);
+    await within(d).findByText(nowSays('private', THIRD), undefined, SLOW);
     expect(accessStepSends.slice(before).map((x) => x.path.replace(/^.*\/proxy\/permissions/, ''))).toEqual(['/groups/hub-key-ci']);
   });
 
@@ -485,10 +484,9 @@ describe('computers: access, only people or keys I pick', () => {
 
   it('the verdict plate says what the rules do now; the entries are a table (Name, Kind, Can open) under "People and key links", with the adds in its head', async () => {
     const d = await openPeople(THIRD);
-    // The Now line is the body's verdict plate, said once; what the rules cover is the choice's own help.
-    expect(within(d).getByRole('group', { name: strings['acc.verdict'] })).toHaveTextContent(/Now:/);
-    expect(within(d).getAllByText(/^Now:/)).toHaveLength(1);
-    expect(within(d).getByText(strings['acc.lede'])).toBeInTheDocument();
+    // The Now line is the body's verdict plate, said once; what the rules cover is behind the section's "i".
+    expect(within(d).getByRole('group', { name: strings['acc.verdict'] })).toHaveTextContent(nowSays('anyone', THIRD));
+    expect(within(d).getAllByText(nowSays('anyone', THIRD))).toHaveLength(1);
     expect(within(d).getByRole('radiogroup', { name: strings['acc.choice'] })).toBeInTheDocument();
     const head = within(d).getByRole('group', { name: strings['acc.p.title'] });
     expect(within(head).getByRole('button', { name: strings['acc.p.addPerson'] })).toBeInTheDocument();

@@ -12,7 +12,7 @@ const flat = (frame: string) => frame.split('\n').map((l) => l.replace(/[│█�
 
 for (const [cols, rows] of [[80, 24], [120, 40]] as const) {
   test(`${cols}x${rows}: the Welcome hands the tour to the web`, async () => {
-    s = await renderPage({ page: 'home', fx: 'newAccount', path: '/home?intro=1', cols, rows, openExternal: () => {} });
+    s = await renderPage({ page: 'home', fx: 'newAccount', path: '/overview?intro=1', cols, rows, openExternal: () => {} });
     const frame = await s.settle();
     const f = flat(frame);
     // The lead shares its rows with [× Hide]: its first words are enough.

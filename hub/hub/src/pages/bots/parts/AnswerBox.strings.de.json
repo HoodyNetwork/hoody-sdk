@@ -1,0 +1,13 @@
+{
+  "answer.photo": "Fotos auswählen",
+  "answer.file": "Dateien auswählen",
+  "answer.sending": "{{n}} von {{of}} wird gesendet: {{name}}",
+  "answer.failed": "{{name}} wurde nicht gesendet. Deine Antwort wartet hier.",
+  "answer.failedWhy": "{{name}} wurde nicht gesendet. {{why}}",
+  "answer.halted": "Deine Antwort ist noch nicht gesendet: Das Senden hat aufgehört, als du diese Karte verlassen hast. Sende sie noch einmal.",
+  "answer.notYet": "Deine Antwort ist noch nicht gesendet. Sieh sie dir an und sende sie noch einmal.",
+  "answer.onlyPhotos": "{{name}} ist kein Foto, und diese Frage bittet um eines. Entferne die Datei, um deine Antwort zu senden.",
+  "answer.empty": "Füge ein Foto hinzu oder schreib eine Antwort.",
+  "answer.emptyFile": "Füge eine Datei hinzu oder schreib eine Antwort.",
+  "answer.away": "Gerade lassen sich keine Dateien hinzufügen, weil der Bot nicht erreichbar ist. Mit Worten kannst du trotzdem antworten."
+}

@@ -10,7 +10,7 @@
  Vault                 │          https://hub.example.test/auth/home?realm=f1f1…f1f1&computer=c0a7…00a1#/onboarding   █
                        │                                                                                              █
 On atlas ▾             │  Open-source SDK and CLI                                                                     █
- Programs              │                                                                                              █
+ Programs & apps       │                                                                                              █
  Schedules             │  [Star on GitHub]                                                                            █
  Scripts               │                                                                                              █
  Logs                  │  ── Your computer ────────────────────────────────────────────────────────────── View all › ─█

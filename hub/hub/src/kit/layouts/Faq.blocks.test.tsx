@@ -10,6 +10,7 @@ import { hubHref, hubNavigate } from '../../app/hrefs';
 import { Faq, FaqLink, type FaqItem } from './Faq';
 import { openQuestions } from './faq.testkit';
 import { boldRuns, groupsOf } from './faq.pure';
+import { QuestionsSlot } from './headQuestions';
 
 const PLAIN: FaqItem = { id: 'plain', q: 'What is the rate?', a: 'Five percent of what a referral pays. It never changes.' };
 const PARAS: FaqItem = { id: 'paras', q: 'Why is a payout held?', a: 'Payouts are held for 60 days.\n\nA refund in that time takes the payout back.' };
@@ -32,7 +33,7 @@ function Bridge({ children }: { children: ReactNode }) {
 
 async function mount(el: () => ReactElement) {
   const router = createRouter({
-    routeTree: createRootRoute({ component: () => <Bridge>{el()}</Bridge> }),
+    routeTree: createRootRoute({ component: () => <Bridge><main><QuestionsSlot />{el()}</main></Bridge> }),
     history: createMemoryHistory({ initialEntries: ['/'] }),
   });
   await act(async () => {
@@ -114,29 +115,47 @@ describe('Faq: an answer in blocks', () => {
     for (const plain of ['no stars', '** a **', '**a', 'a**', '****', '2 ** 3 ** 4', '*a*', '']) expect(bold(plain)).toBe(plain);
   });
 
-  it('groups: each heading once, where its first question stands, one level below the title and above its questions; ungrouped questions come first', async () => {
+  it('boldRuns: a mark touches its words, holds a single equals sign, and never starts or ends inside a word', () => {
+    const marks = (text: string) => boldRuns(text).map((r) => (r.mark ? `[${r.text}]` : r.text)).join('');
+    expect(marks('==a== and ==b c==.')).toBe('[a] and [b c].');
+    expect(marks('Set ==KEY=value==, then (==go==)')).toBe('Set [KEY=value], then ([go])');
+    // Japanese and Chinese put no space between words.
+    expect(marks('==はい。==Hoodyでは')).toBe('[はい。]Hoodyでは');
+    expect(marks('==認定レジストラ==2社')).toBe('[認定レジストラ]2社');
+    expect(marks('==能，用你的代理。==Hoody 不出售')).toBe('[能，用你的代理。]Hoody 不出售');
+    for (const plain of ['== a ==', '==a', 'a==', '====', 'a == b', '=a=', 'a==1, b==2', 'a===1, b===2', 'abc==, def==']) expect(marks(plain)).toBe(plain);
+  });
+
+  it('==words== are marked in the panel and bold in the peek; an equals sign without a partner stays text', async () => {
+    const marked: FaqItem = { id: 'marked', q: 'What is marked?', a: 'Kept for ==7 days==.\n\n- a == b, **c**' };
+    await mount(() => <Faq faq={{ items: [marked] }} />);
+    const root = await open(marked);
+    expect([...root.querySelectorAll('mark')].map((el) => el.textContent)).toEqual(['7 days']);
+    expect(shape(root)).toEqual([['p', 'Kept for 7 days.'], ['ul', 'a == b, c']]);
+    cleanup();
+    await mount(() => <FaqLink item={marked}>More</FaqLink>);
+    await act(async () => fireEvent.click(screen.getByRole('link', { name: 'More' })));
+    const peek = await screen.findByRole('dialog', { name: 'Answer' });
+    expect([...peek.querySelectorAll('strong')].map((el) => el.textContent)).toEqual(['7 days', 'c']);
+  });
+
+  it('groups: each heading once, where its first question stands, one level below the title; ungrouped questions come first', async () => {
     const at = (id: string, group?: string): FaqItem => ({ id, q: `Q ${id}?`, a: 'A.', ...(group ? { group } : {}) });
     const mixed = [at('one', 'Access'), at('two', 'Files'), at('three', 'Access'), at('four')];
     expect(groupsOf(mixed).map((g) => [g.title, g.items.map((i) => i.id)])).toEqual([[undefined, ['four']], ['Access', ['one', 'three']], ['Files', ['two']]]);
-    await mount(() => <Faq faq={{ items: mixed.slice(0, 3) }} />);
-    openQuestions();
-    expect(screen.getAllByRole('heading').map((h) => `${h.tagName} ${h.textContent}`)).toEqual(['H2 Questions', 'H3 Access', 'H4 Q one?', 'H4 Q three?', 'H3 Files', 'H4 Q two?']);
+    // Headings stand over a list of seven or more.
+    const seven = [...mixed.slice(0, 3), at('five', 'Files'), at('six', 'Files'), at('seven', 'Files'), at('eight', 'Files')];
+    await mount(() => <Faq faq={{ items: seven }} />);
+    const panel = openQuestions();
+    expect(within(panel).getAllByRole('heading').filter((h) => h.tagName !== 'H4').map((h) => `${h.tagName} ${h.textContent}`)).toEqual(['H2 Questions', 'H3 Access', 'H3 Files']);
+    expect([...panel.querySelectorAll('li button')].map((el) => el.textContent)).toEqual(['one', 'three', 'two', 'five', 'six', 'seven', 'eight'].map((id) => `Q ${id}?`));
   });
 
-  it('without headings: one list up to three questions, two halves in reading order from four on, one level below the title', async () => {
+  it('without headings: one list in reading order', async () => {
     const some = (n: number) => Array.from({ length: n }, (_, i): FaqItem => ({ id: `n${i}`, q: `Q ${i}?`, a: 'A.' }));
-    const lists = () => {
-      openQuestions();
-      const parents = [...new Set([...document.querySelectorAll('#faq [id^="faq-"]')].map((e) => e.parentElement!))];
-      return parents.map((p) => [...p.children].map((e) => e.id.replace('faq-', '')));
-    };
-    await mount(() => <Faq faq={{ items: some(3) }} />);
-    expect(lists()).toEqual([['n0', 'n1', 'n2']]);
-    cleanup();
     await mount(() => <Faq faq={{ items: some(5) }} />);
-    expect(lists()).toEqual([['n0', 'n1', 'n2'], ['n3', 'n4']]);
-    expect(screen.getAllByRole('heading').map((h) => h.tagName)).toEqual(['H2', 'H3', 'H3', 'H3', 'H3', 'H3']);
-  });
+    const lists = [...openQuestions().querySelectorAll('ul')];
+    expect(lists.map((p) => [...p.children].map((e) => e.id.replace('faq-', '')))).toEqual([['n0', 'n1', 'n2', 'n3', 'n4']]);  });
 
   it('the peek draws the same blocks as the section', async () => {
     await mount(() => <FaqLink item={LIST}>More</FaqLink>);

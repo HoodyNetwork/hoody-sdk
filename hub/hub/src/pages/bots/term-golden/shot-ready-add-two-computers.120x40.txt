@@ -10,7 +10,7 @@
  Vault                 │ │ ● US cinder ▾
                        │
 On atlas ▾             │ Which folder should it copy? * (required)
- Programs              │ │ ____________________________________________________________________________________________
+ Programs & apps       │ │ ____________________________________________________________________________________________
  Schedules             │ For example: /home/user/my-cli
  Scripts               │
  Logs                  │ The Bot asks in its chat which time zone counts.

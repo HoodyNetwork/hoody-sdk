@@ -10,7 +10,7 @@
  Vault                 │  2 GB      2       20 GB
                        │  Screen                On ›                      Disk connection       VirtIO
 On atlas ▾             │  Open ports            2 ›                       Firmware              UEFI
- Programs              │  Starts with computer  Yes                       TPM                   No
+ Programs & apps       │  Starts with computer  Yes                       TPM                   No
  Schedules             │
  Scripts               │
  Logs                  │

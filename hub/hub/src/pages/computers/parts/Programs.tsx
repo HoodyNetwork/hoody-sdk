@@ -3,8 +3,10 @@
 // next step as a word, the rest behind ⋯), attention first, then running, then stopped; Hoody's own programs sit in
 // one collapsed "System programs" group of the same list. One press is one request; an answer that may have gone
 // through stays marked until the list is read again.
+import { useWindowRequest } from './DetailView.windows';
 import { TabColumn } from './TabA';
-import { chooseComputer, reachOf, useCurrentComputer } from '@core';
+import { useAsCurrent } from './elsewhere';
+import { reachOf } from '@core';
 import { AnatomySection, artPrograms, Button, ConfirmDialog, DataTable, Drawing, EmptyState, FeaturePlate, IconMark, Link, Row, RowNote, StatusPill, TextButton, UnreachableState, useDataView, createColumnHelper, statusPillMetrics, followPageLink, useGo, usePageLink, usePageVisible, useStrings, type PlateStat, type RowActionEntry, type Tone } from '@kit';
 import { useMemo, useState } from 'react';
 import { links as appsLinks } from '../../apps/links';
@@ -36,19 +38,14 @@ export function Programs({ c, ops }: { c: Computer; ops: ReturnType<typeof usePr
   const programsServed = usePageVisible('programs');
   const programsPageLink = usePageLink('programs');
   const programsLink = programsServed ? programsPageLink : null;
-  // The Programs page shows the current computer: make the held one current first, so the link lands on it.
+  // The Programs page shows the current computer: make the held one current first, so the link lands on it. Launch an app
+  // and New program live there too. Outside the realm chosen at the top all three are off and say why (elsewhere.ts).
+  const asCurrent = useAsCurrent(c);
   const openPrograms = () => {
-    if (!programsLink) return;
-    chooseComputer(c);
-    followPageLink(programsLink, go);
+    if (programsLink) asCurrent.first(() => followPageLink(programsLink, go));
   };
-  // Launch an app and New program live on the Programs page, which acts on the current computer:
-  // this one is made current first when it is not, so the launcher or the form opens on it.
-  const current = useCurrentComputer();
   const toPrograms = (href: string) => {
-    if (!programsLink) return;
-    if (current?.container.id !== c.id) chooseComputer(c);
-    go(href);
+    if (programsLink) asCurrent.first(() => go(href));
   };
   const running = bucket(c.status) === 'running';
   const list = usePrograms(c, running);
@@ -77,6 +74,14 @@ export function Programs({ c, ops }: { c: Computer; ops: ReturnType<typeof usePr
     else followPageLink(logsLink, go);
   };
   const system = (list.data ?? []).filter((p) => p.system);
+  useWindowRequest('program-', running && !!subjectOf(c).server && list.isPending, (request) => {
+    if (!running || !subjectOf(c).server || list.isError || ask || drop) return;
+    // A user program changes immediately from its menu. A link may only show a system program's question.
+    const [p, ...others] = system.filter((row) => request === `stop.${row.id}` || request === `restart.${row.id}`);
+    if (!p || others.length || busy[p.id] === 'busy' || busy[p.id] === 'pending') return;
+    const act = request.startsWith('stop.') ? 'stop' : 'restart';
+    if (p.can[act]) setAsk({ cid: c.id, p, act });
+  });
   const systemProblems = system.filter((p) => PROGRAM_ATTENTION.has(p.state)).length;
   const groups = [
     ...GROUPS.map((id) => ({ id, label: t(`prog.group.${id}`) })),
@@ -208,7 +213,7 @@ export function Programs({ c, ops }: { c: Computer; ops: ReturnType<typeof usePr
     const startWord = (fix || idle) && can.start;
     const restartWord = fix && !can.start && can.restart;
     const out: RowActionEntry[] = [];
-    if (away && programsLink) out.push({ id: 'programs', label: t('op.checkOnPrograms'), icon: 'programs', inline: true, onAction: openPrograms });
+    if (away && programsLink) out.push({ id: 'programs', label: t('op.checkOnPrograms'), icon: 'programs', inline: true, ...asCurrent.off, onAction: openPrograms });
     if (pending && !away) {
       out.push({ id: 'check', label: t('outcome.check'), inline: true, onAction: () => { void list.refetch().then((r) => { if (!r.isError) void ops.settled(c.id, p.id, c); }); } });
     }
@@ -223,16 +228,17 @@ export function Programs({ c, ops }: { c: Computer; ops: ReturnType<typeof usePr
   };
 
   // Shown once, in the bar or (for a list read whole and empty) in the empty state, never both.
-  const launch = { id: 'launch-app', label: t('prog.launchApp'), icon: 'plus' as const, onPress: () => toPrograms(appsLinks.launch) };
-  const add = { id: 'new-program', label: t('prog.newProgram'), icon: 'plus' as const, onPress: () => toPrograms(programsLinks.newProgram) };
+  const why = asCurrent.why ? { disabledReason: asCurrent.why } : {};
+  const launch = { id: 'launch-app', label: t('prog.launchApp'), icon: 'plus' as const, ...why, onPress: () => toPrograms(appsLinks.launch) };
+  const add = { id: 'new-program', label: t('prog.newProgram'), icon: 'plus' as const, ...why, onPress: () => toPrograms(programsLinks.newProgram) };
   const listEmpty = !list.isPending && !list.error && (list.data ?? []).length === 0;
   const emptyLaunch = programsLink ? (
-    <Button variant="primary" icon={launch.icon} onPress={launch.onPress}>
+    <Button variant="primary" icon={launch.icon} {...asCurrent.off} onPress={launch.onPress}>
       {t('prog.launchApp')}
     </Button>
   ) : undefined;
   const emptyAdd = programsLink ? (
-    <Button variant="secondary" icon={add.icon} onPress={add.onPress}>
+    <Button variant="secondary" icon={add.icon} {...asCurrent.off} onPress={add.onPress}>
       {t('prog.newProgram')}
     </Button>
   ) : undefined;
@@ -298,7 +304,7 @@ export function Programs({ c, ops }: { c: Computer; ops: ReturnType<typeof usePr
           noViewMenu
         />
       </AnatomySection>
-      <ConfirmDialog overlayId="computers-programs-confirm-dialog"
+      <ConfirmDialog sign="program" overlayId="computers-programs-confirm-dialog"
         isOpen={ask !== null}
         onOpenChange={(o) => !o && setAsk(null)}
         title={ask ? t(`prog.ask.${ask.act}`, { name: ask.p.name }) : ''}
@@ -311,7 +317,7 @@ export function Programs({ c, ops }: { c: Computer; ops: ReturnType<typeof usePr
           if (a) void press(a.p, a.act);
         }}
       />
-      <ConfirmDialog overlayId="computers-programs-held-dismiss"
+      <ConfirmDialog sign="program" overlayId="computers-programs-held-dismiss"
         isOpen={drop !== null}
         onOpenChange={(o) => !o && setDrop(null)}
         title={t('held.dismissTitle')}

@@ -3,7 +3,7 @@
 import { scenarios } from '../scenario-types';
 import { Chart } from './Chart';
 
-const week = { label: 'Orders per day', labels: ['Mon', 'Tue', 'Wed'], series: [{ id: 'a', name: 'Orders', values: [31, null, 42] }] };
+const week = { label: 'Sign-ups per day', labels: ['Mon', 'Tue', 'Wed'], series: [{ id: 'a', name: 'Sign-ups', values: [31, null, 42] }] };
 
 export default scenarios('Chart', Chart, {
   ignored: {
@@ -18,17 +18,17 @@ export default scenarios('Chart', Chart, {
       name: 'the drawing is named and says its lowest, highest and latest value',
       props: { ...week, kind: 'line' },
       steps: [],
-      expect: { nodes: [{ target: { role: 'group', name: 'Orders per day' }, description: /lowest 31, highest 42, latest 42/ }] },
+      expect: { nodes: [{ target: { role: 'group', name: 'Sign-ups per day' }, description: /lowest 31, highest 42, latest 42/ }] },
     },
     {
       name: 'the same values as a table; the missing one is said, not 0',
       props: { ...week, table: true },
       steps: [],
-      expect: { nodes: [{ target: { role: 'table', name: 'Orders per day' } }, { target: { text: /^No value$/ } }, { target: { text: /^42$/ } }, { target: { text: /^0$/ }, absent: true }] },
+      expect: { nodes: [{ target: { role: 'table', name: 'Sign-ups per day' } }, { target: { text: /^No value$/ } }, { target: { text: /^42$/ } }, { target: { text: /^0$/ }, absent: true }] },
     },
     {
       name: 'without any value it says so',
-      props: { ...week, series: [{ id: 'a', name: 'Orders', values: [null, null, null] }] },
+      props: { ...week, series: [{ id: 'a', name: 'Sign-ups', values: [null, null, null] }] },
       steps: [],
       expect: { nodes: [{ target: { text: /^No values yet$/ } }] },
     },

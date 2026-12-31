@@ -1,0 +1,14 @@
+{
+  "title": "¿Qué tan libre es?",
+  "tools": "Solo sus propias herramientas",
+  "tools.line": "Usa solo las herramientas que trae. Pregunta antes de crear algo nuevo.",
+  "build": "Crear cualquier cosa",
+  "build.line": "Puede agregar código y horarios. Pregunta antes de publicar algo que no pediste.",
+  "all": "Sin límites",
+  "all.line": "Decide y publica por su cuenta. Solo pregunta antes de comprar algo o de dar acceso a más personas, y cuando hay un paso que solo tú puedes hacer.",
+  "note": "Siempre pregunta antes de comprar algo o de dar acceso a más personas. Las claves y contraseñas permanecen ocultas a menos que las pidas.",
+  "confirm.title": "¿Dejar que {{name}} trabaje sin límites?",
+  "confirm.body": "Puede decidir y publicar por su cuenta. Solo pregunta antes de comprar algo o de dar acceso a más personas, y cuando hay un paso que solo tú puedes hacer.",
+  "confirm.yes": "Usar Sin límites",
+  "cancel": "Cancelar"
+}

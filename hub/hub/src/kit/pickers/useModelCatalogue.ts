@@ -5,13 +5,18 @@
 //   - Each read takes the next seq when it starts, together with capture(target). Its answer is accepted only when
 //     its seq is newer than the last accepted one, alive(ctx) still holds, the scope is still today's and the hook is
 //     still mounted. Anything else is dropped.
-//   - Triggers: mount, a scope change, retry() (Try again), a setup attempt, and return to the tab (at most one read
+//   - Triggers: mount, a scope change, retry, a setup attempt, and return to the tab (at most one read
 //     per 10 s). At most one read runs per visit; a trigger during one sets a single "again" flag.
+//   - A held list opens the visit at seq 0 with its original age. Only the visit's read advances settledSeq.
+//     Mount can reuse the pair. Tab return checks it again. Try again, freshRead and setup require lists requested after the trigger.
 //   - A failed read keeps the last accepted evidence (`failedAt` says when it failed; the evidence keeps its own
 //     age). With no evidence yet, the failure is the evidence: a settled failed part, never "loading".
-//   - The first read of a visit that offers the plans shows them as soon as they are in: evidence whose catalogue is
-//     `loading` (a slow list of other models holds no plan's model). It settles nothing: `settledSeq` and an attempt
+//   - The first read of a visit that offers the plans shows them as soon as they are in: alongside the held list, or with a
+//     `loading` catalogue. It settles nothing: `settledSeq` and an attempt
 //     wait for the whole read.
+//   - A computer that does not answer (it is restarting) is asked again by itself (ASK_AGAIN_MS), about three minutes long. The
+//     first good read ends it, and so does a refusal: that is an answer. A press or a return to the tab begins anew; a hidden
+//     tab sends nothing. A read whose /providers hangs is given up after HANGS_MS.
 //   - Background evidence never acts. Its only effect beyond new rows is settling the live setup attempt, and only
 //     with a read that started after the attempt opened (seq >= minSeq).
 //   - Each visit of a scope (from the commit that shows it to the commit that shows another, or unmount) has a
@@ -22,8 +27,9 @@
 //   - An attempt ended (Back, another pick, a view change, a scope change, unmount) has no effect at all: its
 //     alive() is false, its onSettle is never called and the hook's `setup` no longer shows it.
 //   - The Claude Code part is read only when the caller offers it.
-import { useCallback, useInsertionEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { agent, alive, capture, providers, useCore, type Ctx, type Target } from '@core';
+import { useCallback, useEffect, useInsertionEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { agent, alive, capture, edgeSays, hostEnv, providers, useCore, type Ctx, type Target } from '@core';
+import { useRows, useWanted } from './useModelDetails';
 import { useReloadOnReturn } from '../media';
 
 type Evidence = providers.Evidence;
@@ -46,7 +52,7 @@ export interface CatalogueOptions {
   realm?: string;
   /** The models are for a Bot: Claude Code too old for one is not ready (core agent.claudeForBot), and the plan's sign-in updates it. */
   bot?: boolean;
-  /** Specs an older agent probes first: the current, the default and the remembered spec. */
+  /** Current, default and remembered specs, including ones outside the ready list. */
   wanted?: readonly string[];
   /** The reads for a computer, bound to the read's captured context (default: providersApi + agentApi). */
   reads?: (target: Target, ctx: Ctx) => CatalogueReads;
@@ -81,6 +87,8 @@ export type AttemptResult =
 export interface AttemptInput {
   /** The provider id set up. */
   provider: string;
+  /** The account was verified even if the sign-in job's answer was lost. */
+  signedIn?: boolean;
   /** The model the person picked before setting up (intent choose). */
   spec?: string;
   intent: AttemptIntent;
@@ -128,14 +136,40 @@ export interface ModelCatalogue {
   attempt(a: AttemptInput): Attempt;
   /** The live attempt, if any. */
   setup: AttemptView | null;
-  /** A read that starts after this call, or the one running when it started after the reads were last connected (a mount, or a
-   *  kept page shown again): returns the first seq such a read takes, and starts or queues one when none qualifies. Evidence (or
+  /** Starts or queues a read after this call and returns its first possible seq. Evidence (or
    *  `settledSeq`) at or above it was read after the call's moment. Optional: a caller-made catalogue may leave it out, and a
    *  judgement that needs a fresh read then makes none. */
   freshRead?(): number;
   /** The seq of the newest read this visit accepted, its answer kept or failed (a failed read with older evidence kept leaves
    *  `evidence` as it was, so only this says it settled). 0 before any. */
   settledSeq?: number;
+  /** The computer did not answer and is being asked again by itself: what is known of it. Undefined once it is given up. */
+  waking?: Waking;
+}
+
+/** How long until the computer is asked again, after each read in a row that it did not answer: about three minutes together. */
+export const ASK_AGAIN_MS: readonly number[] = [
+  2_000, 5_000, 10_000, 15_000, 15_000, 15_000, 15_000, 15_000, 15_000, 15_000, 15_000, 15_000, 15_000, 15_000,
+];
+/** How long the small first list (/providers) may stay out, by the reads in a row that failed before. It grows, so that a slow line
+ *  gets there; after that the call's own limit counts. */
+export const HANGS_MS: readonly number[] = [8_000, 8_000, 16_000];
+/** The computer, or its agent, did not answer at all. A refusal or an error of the agent itself is an answer. */
+const NO_ANSWER: readonly number[] = [0, 502, 503, 504];
+/** A call the Hub never sent (All realms, a token without the right), or one of an ended session, has status 0 too: that is no silence. */
+const silent = (err: providers.Outcome | undefined): err is providers.Outcome =>
+  err !== undefined && err.kind !== 'not_sent' && err.kind !== 'stale' && NO_ANSWER.includes(err.status);
+const silenceOf = (cat: Part<Snapshot>, plans: Part<unknown> | null): providers.Outcome | null =>
+  [cat.state === 'failed' ? cat.err : cat.state === 'ok' && cat.value.ready === 'failed' ? cat.value.readyErr : undefined, plans?.state === 'failed' ? plans.err : undefined].find(silent) ?? null;
+
+/** What is known of a computer that does not answer: the proxy in front of it says that it is starting or off; nothing came back at
+ *  all (the person's own connection may be down); else only that the service is away. */
+export type Waking = 'starting' | 'stopped' | 'unreachable' | 'service';
+function wakingOf(err: providers.Outcome): Waking {
+  const says = edgeSays(err.code.toUpperCase());
+  if (says === 'starting' || says === 'settingUp') return 'starting';
+  if (says === 'stopped') return 'stopped';
+  return err.status === 0 ? 'unreachable' : 'service';
 }
 
 /** The scope's identity, for comparisons that need a string. */
@@ -165,6 +199,9 @@ const defaultReads = (target: Target, ctx: Ctx, realm?: string): CatalogueReads 
   return { catalogue: providers.providersApi(target, { ctx }), acp: () => a.acp() };
 };
 
+/** A read that threw or was given up. */
+const NOTHING: providers.Outcome = { kind: 'failed', code: '', status: 0, retryAfter: null, details: {} };
+
 /** The Claude Code part: a 404 is an agent without Claude Code (absent); any other failure is a failed part. */
 async function readClaudePart(acp: NonNullable<CatalogueReads['acp']>, bot: boolean): Promise<Part<agent.ClaudeSet>> {
   const r = await acp();
@@ -193,8 +230,7 @@ interface Live {
   onSettle?: (r: AttemptResult) => void;
 }
 
-const where = (t: Target | null): string => (t ? `${t.project.id}|${t.container.id}|${t.container.server_name ?? ''}` : '');
-const visitKeyOf = (key: string, claude: boolean): string => (key ? `${key}|${claude ? 'claude' : '-'}` : '');
+const where = (t: Target | null): string => (t ? JSON.stringify([t.project.id, t.container.id, t.container.server_name]) : '');
 
 /** Read the available models and expose refresh state. */
 export function useModelCatalogue(target: Target | null, o: CatalogueOptions = {}): ModelCatalogue {
@@ -204,10 +240,19 @@ export function useModelCatalogue(target: Target | null, o: CatalogueOptions = {
   // Today's scope follows the core store (account, realm, generation) and the computer.
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `at` is the target's identity; snap moves with the store
   const scope = useMemo<Scope | null>(() => (target ? providers.scopeOf(capture(target)) : null), [at, snap.account, snap.realm, snap.gen]);
-  const key = scopeKey(scope);
-  const vkey = visitKeyOf(key, claude);
+  const vkey = scope ? JSON.stringify([scope.account, scope.realm, scope.gen, at, claude]) : '';
 
-  const [evidence, setEvidence] = useState<Evidence | null>(null);
+  const custom = !!o.reads;
+  const held = useMemo<Evidence | null>(() => {
+    if (!scope || !target || custom) return null;
+    const value = providers.heldCatalogue(capture(target));
+    return value && value.at !== undefined
+      ? { seq: 0, scope, at: value.at, catalogue: { state: 'ok', value }, claude: claude ? { state: 'loading' } : null }
+      : null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- scope includes the computer's identity
+  }, [scope, claude, custom]);
+  const [shownKey, setShownKey] = useState(vkey);
+  const [evidence, setEvidence] = useState<Evidence | null>(held);
   const [failedAt, setFailedAt] = useState<number | null>(null);
   const [reading, setReading] = useState(false);
   const [retrying, setRetrying] = useState(false);
@@ -237,8 +282,12 @@ export function useModelCatalogue(target: Target | null, o: CatalogueOptions = {
   const live = useRef<Live | null>(null);
   const shown = useRef<Evidence | null>(null);
   const attemptIds = useRef(0);
-  /** The first seq a read started since the reads were last connected takes. */
-  const connectedFrom = useRef(1);
+  const requested = useRef(0);
+  /** Reads in a row that the computer did not answer; `anew`: a person's press or return begins the count again. */
+  const [missed, setMissed] = useState(0);
+  const [silence, setSilence] = useState<Waking>('service');
+  const missedNow = useRef(0);
+  const anew = useRef(false);
 
   const clock = () => (opts.current.now ?? Date.now)();
 
@@ -268,15 +317,18 @@ export function useModelCatalogue(target: Target | null, o: CatalogueOptions = {
     a.onSettle?.(r);
   };
 
-  const read = () => {
+  const read = (fresh = false) => {
     const t = nowTarget.current;
     const v = visit.current;
     if (!t || !v.key || !mounted.current) return;
+    if (fresh) requested.current = providers.modelReadFloor();
     // One read per visit at a time: a trigger during one reads once more after it.
     if (running.current && running.current.gen === v.gen) {
       again.current = true;
       return;
     }
+    const floor = requested.current;
+    requested.current = 0;
     const ctx = capture(t);
     const s = ++seq.current;
     const from = clock();
@@ -290,37 +342,72 @@ export function useModelCatalogue(target: Target | null, o: CatalogueOptions = {
       pressSeq.current = s;
       setRetrying(true);
     }
-    const r = (opts.current.reads ?? ((tg: Target, c: Ctx) => defaultReads(tg, c, opts.current.realm)))(t, ctx);
+    if (anew.current) missedNow.current = 0;
+    anew.current = false;
+    const made = (opts.current.reads ?? ((tg: Target, c: Ctx) => defaultReads(tg, c, opts.current.realm)))(t, ctx);
+    let answered = false;
+    const r: CatalogueReads = { ...made, catalogue: { ...made.catalogue, providers: () => made.catalogue.providers().finally(() => { answered = true; }) } };
+    let hanging: ReturnType<typeof setTimeout> | undefined;
+    const hangs = HANGS_MS[missedNow.current];
+    // Only the waiting ends: other readers may share the request, so it is not cancelled.
+    const givenUp = new Promise<null>((resolve) => {
+      if (hangs !== undefined) hanging = setTimeout(() => { if (!answered && !made.catalogue.answered?.()) resolve(null); }, hangs);
+    });
     const offerClaude = claudeRef.current && !!r.acp;
     // Owned by the visit that started it: once that visit ended, the answer is dropped, even when the scope
     // later comes back to the same value.
     const owns = () => mounted.current && visit.current.gen === v.gen && s > accepted.current && alive(ctx) && providers.sameScope(sc, scopeRef.current);
+    // The plans that answered stay when the rest is given up.
+    let plans: Part<agent.ClaudeSet> | null = null;
     const claudeRead = offerClaude
       ? readClaudePart(r.acp!, opts.current.bot === true).then((cl) => {
+        plans = cl;
         // The first look at this computer: the plans are known, the list of the other models is still out.
-        if (cl.state === 'ok' && shown.current === null && owns()) setEvidence({ seq: s, scope: sc, at: clock(), from, catalogue: { state: 'loading' }, claude: cl });
+        if (owns() && shown.current?.claude?.state === 'loading') {
+          shown.current = { ...shown.current, claude: cl, from };
+          setEvidence(shown.current);
+        } else if (cl.state === 'ok' && shown.current === null && owns()) {
+          setEvidence({ seq: s, scope: sc, at: clock(), from, catalogue: { state: 'loading' }, claude: cl });
+        }
         return cl;
       })
       : Promise.resolve(null);
-    void Promise.all([providers.readCatalogue(r.catalogue, opts.current.wanted ?? []), claudeRead])
+    void Promise.race([Promise.all([providers.readCatalogue(r.catalogue, opts.current.wanted ?? [], floor), claudeRead]), givenUp])
       .then(
-        ([cat, cl]) => ({ cat, cl }),
+        (all) => (all ? { cat: all[0], cl: all[1] } : null),
         () => null,
       )
       .then((got) => {
+        clearTimeout(hanging);
         const mine = running.current?.seq === s;
         if (mine) running.current = null;
         if (owns()) {
           accepted.current = s;
           setSettledSeq(s);
-          const cat: Part<Snapshot> = got ? got.cat : { state: 'failed', err: { kind: 'failed', code: '', status: 0, retryAfter: null, details: {} } };
+          const cat: Part<Snapshot> = got ? got.cat : { state: 'failed', err: NOTHING };
           const prev = shown.current;
-          if (cat.state === 'failed' && prev && prev.catalogue.state === 'ok') {
+          const cl = got ? got.cl : plans ?? (offerClaude ? { state: 'failed' as const, err: NOTHING } : null);
+          const quiet = silenceOf(cat, cl);
+          missedNow.current = quiet ? missedNow.current + 1 : 0;
+          setMissed(missedNow.current);
+          if (quiet) setSilence(wakingOf(quiet));
+          if (prev?.catalogue.state === 'ok' && (cat.state === 'failed' || (cat.state === 'ok' && cat.value.ready === 'failed' && prev.catalogue.value.ready === 'ok'))) {
             // A failed background read keeps the evidence, with its age.
             setFailedAt(clock());
+            // A kept list whose plans have not arrived by the end of the read: they did not come.
+            if (prev.claude?.state === 'loading' && cl) {
+              shown.current = { ...prev, claude: cl };
+              setEvidence(shown.current);
+            }
             settle(s, { ...prev, catalogue: cat, seq: s });
+          } else if (prev?.claude?.state === 'ok' && cat.state === 'failed' && cl?.state === 'failed' && silent(cl.err)) {
+            // Nothing answered any more: the plans' rows that stood there stay, with the age of the read they are from.
+            const kept: Evidence = { ...prev, seq: s, catalogue: cat };
+            shown.current = kept;
+            setEvidence(kept);
+            settle(s, { ...kept, claude: cl });
           } else {
-            const ev: Evidence = { seq: s, scope: sc, at: clock(), from, catalogue: cat, claude: got ? got.cl : null };
+            const ev: Evidence = { seq: s, scope: sc, at: cat.state === 'ok' ? cat.value.at ?? clock() : clock(), from, catalogue: cat, claude: cl };
             shown.current = ev;
             setEvidence(ev);
             setFailedAt(null);
@@ -351,7 +438,6 @@ export function useModelCatalogue(target: Target | null, o: CatalogueOptions = {
   // Suspense boundary). A disconnect ends the attempt and its view; answers that arrive meanwhile are dropped.
   useLayoutEffect(() => {
     mounted.current = true;
-    connectedFrom.current = seq.current + 1;
     return () => {
       mounted.current = false;
       live.current = null;
@@ -370,36 +456,65 @@ export function useModelCatalogue(target: Target | null, o: CatalogueOptions = {
     }
     visit.current = { gen: visit.current.gen + 1, key: vkey };
     live.current = null;
-    shown.current = null;
+    shown.current = held;
+    requested.current = 0;
     again.current = false;
     pressNext.current = false;
     pressSeq.current = 0;
     setRetrying(false);
     setSetupOf(null);
-    setEvidence(null);
+    setShownKey(vkey);
+    setEvidence(held);
+    setSettledSeq(0);
     setFailedAt(null);
     setReading(false);
+    missedNow.current = 0;
+    setMissed(0);
     readRef.current();
-  }, [vkey]);
+  }, [vkey, held]);
 
-  const retry = useCallback(() => readRef.current(), []);
+  const retry = useCallback(() => {
+    anew.current = true;
+    readRef.current(true);
+  }, []);
   const pressRetry = useCallback((): number | void => {
     if (!nowTarget.current || !visit.current.key || !mounted.current) return;
     // The read this press asks for: started now, or queued behind the running one; either way it takes this seq or later.
     const floor = seq.current + 1;
     pressNext.current = true;
     setRetrying(true);
-    readRef.current();
+    anew.current = true;
+    readRef.current(true);
     return floor;
   }, []);
   useReloadOnReturn(retry, o.gapMs ?? 10_000);
+  const pause = missed > 0 && vkey !== '' ? ASK_AGAIN_MS[missed - 1] : undefined;
+  useEffect(() => {
+    if (pause === undefined || reading) return undefined;
+    let id: ReturnType<typeof setTimeout>;
+    const wait = () => { id = setTimeout(() => { if (hostEnv().visible()) readRef.current(true); else wait(); }, pause); };
+    wait();
+    return () => clearTimeout(id);
+  }, [missed, pause, reading, vkey]);
   const freshRead = useCallback(() => {
-    const r = running.current;
-    if (r && r.gen === visit.current.gen && r.seq >= connectedFrom.current) return r.seq;
     const floor = seq.current + 1;
-    readRef.current();
+    readRef.current(true);
     return floor;
   }, []);
+
+  // Readers of the same computer must drop the previous account together.
+  useLayoutEffect(() => {
+    const t = nowTarget.current;
+    if (!t || custom) return;
+    return providers.watchConnections(capture(t), (floor) => {
+      requested.current = floor;
+      accepted.current = seq.current;
+      shown.current = null;
+      setEvidence(null);
+      setFailedAt(null);
+      readRef.current();
+    });
+  }, [vkey, custom]);
 
   const attempt = useCallback((a: AttemptInput): Attempt => {
     const id = ++attemptIds.current;
@@ -411,15 +526,23 @@ export function useModelCatalogue(target: Target | null, o: CatalogueOptions = {
     if (t && v.key && mounted.current && v.key === committedVisit.current) {
       live.current = { id, view, gen: v.gen, vkey: v.key, ctx: capture(t), onSettle: a.onSettle };
       setSetupOf({ view, vkey: v.key });
-      readRef.current();
+      if (opts.current.reads) readRef.current(true);
+      else providers.connectedModels(live.current.ctx, a.provider === 'openai' && a.signedIn === true);
     }
     return { id, minSeq, alive: () => liveAttempt(id) !== null, end: () => endAttempt(id) };
   }, []);
 
   // Evidence and setup are shown only for the visit this render shows.
   const setup = setupOf && setupOf.vkey === vkey ? setupOf.view : null;
+  const visible = shownKey === vkey ? evidence : held;
+  const rows = useWanted(visible?.catalogue.state === 'ok' ? visible.catalogue.value.cat : null, o.wanted);
+  const enriched = useRows(visible, rows);
   return useMemo<ModelCatalogue>(
-    () => ({ evidence: evidence && scope && providers.sameScope(evidence.scope, scope) ? evidence : null, scope, reading, failedAt, retry, pressRetry, retrying, attempt, setup, freshRead, settledSeq }),
-    [evidence, scope, reading, failedAt, retry, pressRetry, retrying, attempt, setup, freshRead, settledSeq],
+    () => ({
+      evidence: enriched, scope, reading, failedAt: shownKey === vkey ? failedAt : null,
+      retry, pressRetry, retrying, attempt, setup, freshRead, settledSeq: shownKey === vkey ? settledSeq : 0,
+      waking: shownKey === vkey && pause !== undefined ? silence : undefined,
+    }),
+    [shownKey, vkey, enriched, scope, reading, failedAt, retry, pressRetry, retrying, attempt, setup, freshRead, settledSeq, pause, silence],
   );
 }

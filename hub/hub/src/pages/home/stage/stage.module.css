@@ -327,6 +327,27 @@
   background: var(--hx-card);
 }
 
+/* The program's own place is the card already: the live frame fills it. */
+.live {
+  flex: 1;
+  min-block-size: 0;
+  padding: 0;
+  clip-path: none;
+}
+
+.working {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
+}
+
+/* The Boards while a page in one of their tiles holds typed words and another program is in front: they keep their size. */
+.behind {
+  visibility: hidden;
+}
+
 .starting {
   position: absolute;
   inset: 0;
@@ -342,6 +363,15 @@
 
 .starting p {
   margin: 0;
+}
+
+/* A desktop that starts: its wallpaper, the words above it. */
+.starting[data-screen] {
+  color: var(--mon-ink-strong);
+}
+
+.starting[data-screen] > :not(:first-child) {
+  position: relative;
 }
 
 .fill {
@@ -441,6 +471,15 @@
   text-align: center;
 }
 
+/* On a screen (kit WaitingScreen) its plate has the room around the words. */
+.gone[data-on-screen] {
+  padding: 0;
+}
+
+.waits {
+  flex: 1;
+}
+
 .gone h2,
 .gone p {
   max-inline-size: 52ch;
@@ -466,12 +505,6 @@
   grid-area: side;
   gap: var(--sp-6);
   min-inline-size: 0;
-}
-
-/* The side has a phone's width: what stands in it draws itself as it does there. */
-.question,
-.asks {
-  container: content / inline-size;
 }
 
 .question:empty {
@@ -514,6 +547,7 @@
   box-sizing: border-box;
   inline-size: calc(100% + 2 * var(--sp-3));
   min-inline-size: 0;
+  max-inline-size: none;
   block-size: auto;
   margin-inline: calc(-1 * var(--sp-3));
   padding: var(--sp-2) var(--sp-3);
@@ -546,7 +580,7 @@
 
 .rowText strong {
   overflow: hidden;
-  color: var(--hx-ink);
+  color: var(--hx-title);
   font: var(--t-group);
   text-align: start;
   text-overflow: ellipsis;

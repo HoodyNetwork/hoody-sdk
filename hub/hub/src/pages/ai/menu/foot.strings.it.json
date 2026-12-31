@@ -1,0 +1,15 @@
+{
+  "title": "Tutti gli agenti su {{computer}}",
+  "control": "Pausa / Ferma",
+  "control.name": "Metti in pausa o ferma gli agenti",
+  "state.paused": "In pausa",
+  "state.unsure": "In pausa?",
+  "pause": "Metti in pausa gli agenti su {{computer}}",
+  "pause.help": "Si fermano prima del passaggio successivo",
+  "resume": "Riprendi gli agenti su {{computer}}",
+  "again": "Ricontrolla",
+  "unsure.help": "La risposta all'ultima modifica non è arrivata",
+  "unread.help": "Impossibile leggere se gli agenti sono in pausa",
+  "stop": "Ferma tutto",
+  "stop.help": "Prima ti chiede conferma"
+}

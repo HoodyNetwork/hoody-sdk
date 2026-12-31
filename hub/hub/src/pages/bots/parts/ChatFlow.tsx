@@ -2,12 +2,13 @@
 // Telegram privacy warning, and the owner code, invite and group steps with the words each platform accepts.
 // Everything is read from the channel list the Bot pane already fetches (every 15 s); nothing here sends.
 import { Fragment, type ReactNode } from 'react';
-import { Band, Button, CHAT_SLOTS, ChatNames, CodeLine, Disclosure, Facts, Icon, Row, RowNote, StepList, Why, useStrings, type StepListGroup, type StepListItem } from '@kit';
-import { botAddress, commandText, groupMode, mentionOnly, pairingMinutes, privacyOn, type GroupMode } from '../chatFlow';
+import { Band, Button, CHAT_SLOTS, ChatNames, CodeLine, Disclosure, Facts, SignText, RowNote, StepList, Why, useStrings, type StepListGroup, type StepListItem } from '@kit';
+import { botAddress, groupCommandText, groupMode, mentionOnly, pairingMinutes, privacyOn, type GroupMode } from '../chatFlow';
 import type { Channel } from '../data';
 import { pageFaq } from '../faq';
 import strings from '../strings.en.json';
 import s from './pane.module.css';
+import { AppHandleCopy, HANDLE_SLOT, withHandle } from './AppHandle';
 import { withBotFather } from './botFather';
 import { ownerName } from './chatOwner';
 
@@ -38,8 +39,7 @@ export function PrivacyBand({ channel, onSteps }: { channel: Channel; steps?: fa
 
 /** Step 2 of the owner code and of an invite: where the private chat with the Bot is, per platform. */
 function privateChatLine(t: T, c: Channel): string {
-  const addr = botAddress(c);
-  if (c.kind === 'telegram') return addr ? t('flow.owner.s2.telegram', { ...CHAT_SLOTS, at: addr.at }) : t('flow.owner.s2.telegramNoName', CHAT_SLOTS);
+  if (c.kind === 'telegram') return botAddress(c) ? t('flow.owner.s2.telegram', { ...CHAT_SLOTS, at: HANDLE_SLOT }) : t('flow.owner.s2.telegramNoName', CHAT_SLOTS);
   return t(`flow.owner.s2.${c.kind}`, CHAT_SLOTS);
 }
 
@@ -59,7 +59,7 @@ export function OwnerSteps({ channel, get, code }: { channel: Channel; get?: Rea
       where: t('flow.group.where.app'),
       ...(addr?.link ? { open: { label: t('flow.owner.openChat'), url: addr.link } } : {}),
       items: [
-        { id: 'chat', text: <ChatNames text={privateChatLine(t, channel)} /> },
+        { id: 'chat', text: withHandle(privateChatLine(t, channel), channel, (p) => <ChatNames text={p} />) },
         { id: 'send', text: t('flow.owner.row.send') },
       ],
     },
@@ -74,8 +74,7 @@ export function OwnerPaired({ channel }: { channel: Channel }) {
   if (name === '') return null;
   return (
     <p className={s.flowDone} role="status" /* reason: a one-line confirmation that the code was used, read once */>
-      <Icon name="check-circle" size="sm" tone="ok" />
-      {t('flow.owner.paired', { name })}
+      <SignText sign={{ icon: 'check-circle', tone: 'ok' }}>{t('flow.owner.paired', { name })}</SignText>
     </p>
   );
 }
@@ -95,7 +94,7 @@ export function InviteSteps({ channel, code }: { channel: Channel; code?: ReactN
     },
     {
       where: t('flow.invite.where.them'),
-      items: [{ id: 'use', text: <ChatNames text={channel.kind === 'telegram' && addr ? t('flow.invite.s3.telegram', { ...CHAT_SLOTS, at: addr.at }) : t('flow.invite.s3.any')} /> }],
+      items: [{ id: 'use', text: withHandle(channel.kind === 'telegram' && addr ? t('flow.invite.s3.telegram', { ...CHAT_SLOTS, at: HANDLE_SLOT }) : t('flow.invite.s3.any'), channel, (p) => <ChatNames text={p} />) }],
     },
   ];
   return (
@@ -144,9 +143,8 @@ export function GroupHowTo({ channel, onSettings }: { channel: Channel; onSettin
   const t = useStrings(strings);
   const { byId } = pageFaq(t);
   const addr = botAddress(channel);
-  const cmd = commandText(channel, 'bind');
-  // Slack (and Discord without message content) pass the Bot only group messages that mention it: the command carries the mention.
-  const bind = cmd && channel.kind !== 'telegram' ? `${cmd} ${addr?.at ?? t('flow.group.atBot')}` : cmd;
+  // These apps pass the Bot only group messages that are for it: the command names it.
+  const bind = groupCommandText(channel, 'bind', t('flow.group.atBot'));
   const mode = groupMode(channel);
   const tg = channel.kind === 'telegram';
   const mention = !mentionOnly(channel)
@@ -166,14 +164,14 @@ export function GroupHowTo({ channel, onSettings }: { channel: Channel; onSettin
       text: withParts(t('flow.group.privacyRow', { cmd: '{{cmd}}', button: '{{button}}' }), { cmd: <CodeLine value="/setprivacy" />, button: <strong>{t('flow.group.privacyButton')}</strong> }),
       note: t('flow.group.privacyNote'),
     });
-  // Telegram: the row stays one short line whatever the bot's name (a username may be 64 characters); the name is a
-  // CodeLine in its note, the text the person types to find the bot.
+  // Telegram: the row stays one short line whatever the bot's name (a username may be 64 characters); the name stands
+  // in its note, as the link that opens the bot.
   inApp.push(
     tg
       ? {
           id: 'add',
           text: t('flow.group.addRow.telegram'),
-          note: addr ? withParts(t('flow.group.addNote.telegram', { at: '{{at}}' }), { at: <CodeLine value={addr.at} /> }) : t('flow.group.addNote.telegramNoName'),
+          note: addr ? withHandle(t('flow.group.addNote.telegram', { at: HANDLE_SLOT }), channel, undefined, AppHandleCopy) : t('flow.group.addNote.telegramNoName'),
         }
       : { id: 'add', text: t(`flow.group.add.${channel.kind as 'slack' | 'discord'}`) },
   );
@@ -257,9 +255,6 @@ export function RequestedLine({ channel, kind, state }: { channel: Channel; kind
 export function ReadLine({ channel, kind, canRead }: { channel: Channel; kind: 'dm' | 'group'; canRead?: boolean | undefined }) {
   const t = useStrings(strings);
   return kind === 'group' && (canRead === false || (privacyOn(channel) && canRead !== true)) ? (
-    <Row gap={1} align="center">
-      <Icon name="eye-off" size="sm" tone="warn" />
-      <RowNote>{t(canRead === false ? 'chan.chat.cantRead' : 'flow.chat.privacyLine')}</RowNote>
-    </Row>
+    <RowNote sign={{ icon: 'eye-off', tone: 'warn' }}>{t(canRead === false ? 'chan.chat.cantRead' : 'flow.chat.privacyLine')}</RowNote>
   ) : null;
 }

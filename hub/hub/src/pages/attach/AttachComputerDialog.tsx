@@ -56,7 +56,7 @@ type Problem = { k: 'folder' | 'missing' | 'path'; name: string } | { k: 'big'; 
 
 export function AttachComputerDialog({ at, onAdd, room = A.IMG_MAX, host: rules, onClose }: AttachComputerProps) {
   const t = useStrings(strings);
-  const { computerOf, refusedNow, current, reads, computers, computersStatus, places, start, recents } = useAttachComputers(at, rules);
+  const { computerOf, refusedNow, current, reads, computers, computersStatus, places, start, elsewhere, recents } = useAttachComputers(at, rules);
   const [problem, setProblem] = useState<Problem | null>(null);
   const reading = useReading(rules?.onReading);
 
@@ -146,6 +146,7 @@ export function AttachComputerDialog({ at, onAdd, room = A.IMG_MAX, host: rules,
       current={current}
       rootLabel="/"
       start={start}
+      elsewhere={elsewhere}
       places={places}
       recents={recents}
       isOpen

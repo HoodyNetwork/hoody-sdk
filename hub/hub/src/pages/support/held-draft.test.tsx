@@ -1,6 +1,6 @@
 // Vitest: a send that may have gone through, seen again after its box or drawer was left. The locked fields show the
-// held text, the counter counts that text, and Stop tracking (asked first) unlocks the same text in place: nothing on
-// screen goes away, and nothing is sent again.
+// held text (a new ticket counts it too, a reply says why it is locked), and Stop tracking (asked first) unlocks the same
+// text in place: nothing on screen goes away, and nothing is sent again.
 import { act, renderPage, screen, userEvent, waitFor } from '@app/testing';
 import { heldAttempts, resetAttempts } from '@core/attempts';
 import { resetChanges } from '@core/changes';
@@ -44,7 +44,7 @@ async function stopTracking(): Promise<void> {
 }
 
 describe('a held send seen again after its box or drawer was left', () => {
-  it('a reply: the counter counts the held text, and Stop tracking unlocks that text', { timeout: 60000 }, async () => {
+  it('a reply: the box shows the held text and why it is locked, and Stop tracking unlocks that text with its count', { timeout: 60000 }, async () => {
     const r = await renderPage(page, { state: 'sendUnknown', path: `/support?sel=${OPEN_ID}` });
     await userEvent.type(await screen.findByRole('textbox', { name: strings['reply.label'] }, SLOW), TEXT);
     await userEvent.click(screen.getByRole('button', { name: strings['action.send'] }));
@@ -56,7 +56,9 @@ describe('a held send seen again after its box or drawer was left', () => {
     const box = screen.getByRole('textbox', { name: strings['reply.label'] });
     expect(box).toHaveValue(TEXT);
     expect(box).toHaveAttribute('readonly');
-    expect(screen.getByText(counter(TEXT), { exact: false })).toBeInTheDocument();
+    // Locked, the box says why; a count of letters nobody can change is not shown.
+    expect(box).toHaveAccessibleDescription(strings['send.held']);
+    expect(screen.queryByText(counter(TEXT), { exact: false })).toBeNull();
     await stopTracking();
     await waitFor(() => expect(heldAttempts(replyLock(OPEN_ID))).toHaveLength(0), SLOW);
     await waitFor(() => expect(box).not.toHaveAttribute('readonly'), SLOW);

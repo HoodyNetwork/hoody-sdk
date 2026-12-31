@@ -95,6 +95,9 @@ export function loopRow(l: Rec): LoopRow {
   };
 }
 
+/** The key of the loop an address opens: a link from another page names the computer first, "<computer>~<key>" (../../links.ts loopLink). */
+export const loopKeyOf = (sel: string): string => sel.slice(sel.indexOf('~') + 1);
+
 export function activeCount(rows: readonly LoopRow[]): number {
   return rows.filter((r) => r.group === 'active').length;
 }

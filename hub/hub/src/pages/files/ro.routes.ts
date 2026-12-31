@@ -16,3 +16,6 @@ export const linesRoutes = depths((n) => defineRoute({ method: 'GET', path: at(n
  *  off). The top folder has no documented search (GET /api/v1/files answers 404), so a search starts one part deep. */
 export const FIND_BYTES = 4 * 1024 * 1024;
 export const findRoutes = depths((n) => defineRoute({ method: 'GET', path: at(n), ...kit, query: ['q'], maxBytes: FIND_BYTES, timeoutMs: 30_000 }));
+/** textRoutes[n - 1]: the lines that hold a text, in the text files below a folder n parts deep. The program stops after 30 s by
+ *  itself and says `truncated`, so the Hub waits a little longer than that. */
+export const textRoutes = depths((n) => defineRoute({ method: 'GET', path: at(n).replace('/files/', '/files/grep/'), ...kit, query: ['pattern', 'fixed_string', 'ignore_case', 'max_count', 'max_matches'], maxBytes: FIND_BYTES, timeoutMs: 45_000 }));

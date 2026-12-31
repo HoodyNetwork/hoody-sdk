@@ -10,7 +10,7 @@
  Vault                 │    running on the shown computers appear here.
                        │
 On atlas ▾             │
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

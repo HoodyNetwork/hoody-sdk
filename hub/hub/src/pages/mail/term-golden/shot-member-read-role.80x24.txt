@@ -1,6 +1,6 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Addresses › orders@hoodymail.test
- orders@hoodymail.test
+ Addresses › alerts@hoodymail.test
+ alerts@hoodymail.test
  You can read this mailbox.
  │ i The mailbox's owner sets its AI filter, auto-reply, PGP keys, webhooks
  │   and forwarding.
@@ -8,7 +8,7 @@
  ━━━━━━━━━━━━━━━━━━━━──────────────────────────────────────────────────────────
  ── Name and signature ───────────────────────────────────────────────────────█
  Display name (unavailable)                                                   █
- │ Orders                                                                     █
+ │ Alerts                                                                     █
  The name people see next to your address.                                    █
  Signature (unavailable)                                                      █
  │ Ada

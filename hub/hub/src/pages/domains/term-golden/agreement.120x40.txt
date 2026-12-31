@@ -10,7 +10,7 @@
  Vault                 │ How many years?
                        │
 On atlas ▾             │ ┃ 1 year ▾
- Programs              │
+ Programs & apps       │
  Schedules             │ [x] Renew automatically from my wallet, 35 days before it expires
  Scripts               │
  Logs                  │ ──────────────────────────────────────────────────────────────────────────────────────────────

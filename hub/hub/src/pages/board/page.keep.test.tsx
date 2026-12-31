@@ -12,6 +12,7 @@ import { BOARDS_KEY, resetBoardsForTests } from './data';
 import { addTile, freshRealm, isRefusal, onActive, setKeepLoaded, type Board, type RealmBoards, type Refusal, type TileRef } from './model/boards';
 import { toStored } from './model/persist';
 import page from './page';
+import { findComputerField, queryComputerField } from './parts/browse.testkit';
 import { resetFixtureSessions, setListDown } from './fixtures';
 import boardStrings from './strings.en.json';
 // Toast titles come from the strings file (a reworded or re-punctuated string needs no test edit).
@@ -42,7 +43,7 @@ function withTerminal(keep: boolean): RealmBoards {
 async function openHub(path: string, s: RealmBoards | null, state?: string) {
   const { router } = await renderPage(page, { path, ...(state ? { state } : {}) });
   if (s) {
-    await screen.findByRole('heading', { level: 1 });
+    await screen.findAllByRole('heading', { level: 1 });
     await act(async () => {
       await cryptIdleForTests();
       await writeSealedForTests(BOARDS_KEY, FIXTURE_REALM, toStored(s));
@@ -58,7 +59,7 @@ const stored = async () => ((await storedForTests(BOARDS_KEY, FIXTURE_REALM)) as
 const AWAY = '/elsewhere';
 const boardSlot = () => document.querySelector('[data-hub-page="board"]');
 /** The tile's loading skeleton, drawn beside its frame while the frame reads 'loading'. */
-const skeleton = (f: HTMLElement) => f.parentElement?.querySelector(':scope > [aria-hidden="true"]') ?? null;
+const skeleton = (f: HTMLElement) => f.parentElement?.querySelector(':scope > [aria-hidden="true"]:not(.sample)') ?? null; // .sample: the preview's drawing (Sample.tsx)
 const LEFT = 'The Board closed before the tile from the Board link was added. Put it on the Board again to add it.';
 
 beforeEach(() => {
@@ -98,18 +99,19 @@ describe('Board kept loaded on other pages', () => {
     expect(skeleton(f)).toBeNull();
   });
 
-  it('on: the picker left open is still open on return (a Connect it holds is not dropped)', async () => {
+  it('on: the picker left open is still open on the way back (a Connect it holds is not dropped)', async () => {
     const user = userEvent.setup();
-    const { go } = await openHub('/board', withTerminal(true));
+    const { go, router } = await openHub('/board', withTerminal(true));
     await screen.findByTitle('terminal-1 on atlas');
-    await user.click(screen.getAllByRole('button', { name: /^Add a tile/ })[0]!);
-    expect(await screen.findByRole('row', { name: /^atlas/ })).toBeInTheDocument();
+    await user.click(screen.getAllByRole('button', { name: 'Add a tile' })[0]!);
+    expect(await findComputerField()).toHaveTextContent('atlas');
     await go(AWAY);
     await waitFor(() => expect(boardSlot()?.hasAttribute('data-hub-page-hidden')).toBe(true));
-    await go('/board');
+    // The open window is in the address, so Back brings it back.
+    await act(async () => { router.history.back(); await new Promise((r) => setTimeout(r, 20)); });
     await waitFor(() => expect(boardSlot()?.hasAttribute('data-hub-page-hidden')).toBe(false));
-    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
-    expect(screen.getByRole('row', { name: /^atlas/ })).toBeInTheDocument();
+    await waitFor(() => expect(queryComputerField()).not.toBeNull());
+    expect(queryComputerField()).toHaveTextContent('atlas');
   });
 
   it.each([[true, false], [false, true]])('kept %s: leaving with a Board link still waiting says it was not added: %s', async (keep, said) => {

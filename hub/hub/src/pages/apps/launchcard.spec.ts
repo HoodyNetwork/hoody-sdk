@@ -80,11 +80,12 @@ for (const theme of ['light', 'dark'] as const) {
         const outer = (await card.boundingBox())!;
         const inner = (await card.locator(':scope > *').first().boundingBox())!; // reason: the frame is the card's only child
         expect(Math.abs(outer.x + outer.width / 2 - (inner.x + inner.width / 2))).toBeLessThanOrEqual(2);
-        if (inner.height < outer.height) expect(Math.abs(outer.y + outer.height / 2 - (inner.y + inner.height / 2))).toBeLessThanOrEqual(2);
+        // The start card hangs from a fixed height, so opening its output moves nothing above it; the others stand in the middle.
+        if (kind !== 'wait' && kind !== 'slow' && inner.height < outer.height) expect(Math.abs(outer.y + outer.height / 2 - (inner.y + inner.height / 2))).toBeLessThanOrEqual(2);
         if (kind === 'wait' || kind === 'slow') {
           await expect(card.getByRole('button', { name: strings['card.showScreen'] })).toBeVisible();
           // Past 15 s the download line shows (its absence before 15 s is a unit test: a slow host can pass 15 s here).
-          if (kind === 'slow') await expect(card.getByText(strings['launch.slow'])).toBeVisible();
+          if (kind === 'slow') await expect(card.getByText(strings['card.slowOutput'])).toBeVisible();
         }
         const label = (await card.getAttribute('aria-label'))!;
         const axe = await new AxeBuilder({ page }).include(`[role="group"][aria-label="${label}"]`).withRules(['color-contrast']).analyze();
@@ -112,9 +113,9 @@ for (const theme of ['light', 'dark'] as const) {
     const sizes = await card.evaluate((el) => ({ scroll: el.scrollHeight, client: el.clientHeight }));
     expect(sizes.scroll).toBeGreaterThan(sizes.client);
     await expectCovers(card);
-    // Safe centring: the frame starts at the card's top edge (less its padding), never above it.
+    // The frame starts inside the card's top edge (less its padding), never above it.
     const top = await card.evaluate((el) => el.getBoundingClientRect().top + parseFloat(getComputedStyle(el).paddingTop));
-    expect(Math.abs((await frame.boundingBox())!.y - top)).toBeLessThanOrEqual(1);
+    expect((await frame.boundingBox())!.y - top).toBeGreaterThanOrEqual(-1);
     await card.evaluate((el) => el.scrollTo({ top: el.scrollHeight }));
     const show = card.getByRole('button', { name: strings['card.showScreen'] });
     await expect(show).toBeInViewport();

@@ -33,7 +33,7 @@ test('paste → names-only preview → send → confirmed by read-back, with no 
   await gotoHub(page, '/vault');
   await page.getByRole('button', { name: strings['action.more'] }).click();
   await page.getByRole('menuitem', { name: strings['action.import'] }).click();
-  const dlg = page.getByRole('dialog', { name: 'Import into Personal' });
+  const dlg = page.getByRole('dialog', { name: 'Import entries' });
   await expect(dlg).toBeVisible();
   const box = dlg.getByLabel(strings['import.paste']);
   await box.focus();

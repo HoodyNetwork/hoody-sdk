@@ -14,12 +14,16 @@ export interface StorageFixture {
   /** A mount row as the program lists it, its delivery fields included when the seed gives them. */
   mounts: ({ id: string; backend_id: string; mount_path: string; label?: string; status: string } & Record<string, unknown>)[];
   held: HeldFixture[];
+  /** Records of unsent files that can't be read. */
+  unreadable?: { id: string; reason: 'unreadable' | 'damaged'; size?: number }[];
 }
 export interface StorageOpts {
   pending?: boolean;
   /** Changes are applied, then answered with a gateway error: the outcome the page sees is unknown. */
   appliedThenLost?: boolean;
   refuse?: boolean;
+  /** Every opening of a folder is refused: connected, without its folder. */
+  mountRefused?: boolean;
   /** How long a refused connect takes to answer (default at once). */
   refuseDelayMs?: number;
   listFails?: boolean;
@@ -50,11 +54,13 @@ export interface StorageOpts {
   meanwhile?: (st: StorageFixture) => void;
   onRead?: (r: FixtureRequest) => void;
   /** The computer's own disk as the API's stats read gives it (bytes): `fail` answers 500, `slow` one minute
-   *  (default 12.4 GiB of 40 GiB used). */
+   *  (default 12.4 GiB of 200 GiB used, the size atlas has on its own page). */
   disk?: { usage: number; total: number } | 'fail' | 'slow';
 }
 
 const GIB = 1024 ** 3;
+/** A new folder's settings, as the program gives them. */
+const VFS = { cache_mode: 'writes', cache_max_size: 10 * GIB, cache_max_age: 3600, read_chunk_size: GIB / 8, write_back: 1, dir_cache_time: 300, poll_interval: 60, read_only: false, allow_other: false, allow_non_empty: false };
 /** The API's stats answer of a computer with this root disk (only the fields the tab reads, and a few beside them). */
 const statsAnswer = (d: { usage: number; total: number }) => ({ success: true, data: { cpu: { usage_percent: 4 }, memory: { usage: 2 * GIB, total: 8 * GIB }, disk: { root: d }, processes: 42 } });
 
@@ -79,7 +85,7 @@ export function storageRules(opts: StorageOpts = {}): FixtureRule[] {
     let st = stores.get(k);
     if (!st) {
       const seed = opts.seedOnly !== undefined && opts.seedOnly !== k ? undefined : opts.seed;
-      st = { backends: [...(seed?.backends ?? [])], mounts: [...(seed?.mounts ?? [])], held: (seed?.held ?? []).map((h) => ({ ...h })) };
+      st = { backends: [...(seed?.backends ?? [])], mounts: [...(seed?.mounts ?? [])], held: (seed?.held ?? []).map((h) => ({ ...h })), unreadable: [...(seed?.unreadable ?? [])] };
       stores.set(k, st);
     }
     return st;
@@ -106,7 +112,7 @@ export function storageRules(opts: StorageOpts = {}): FixtureRule[] {
     }),
     reply(storageRoutes.test, () => answers.ok({ status: 'connected', message: 'ok' })),
     reply(storageRoutes.stats, () => {
-      const d = opts.disk ?? { usage: Math.round(12.4 * GIB), total: 40 * GIB };
+      const d = opts.disk ?? { usage: Math.round(12.4 * GIB), total: 200 * GIB };
       return d === 'fail' ? answers.refused(500, 'BROKEN') : d === 'slow' ? answers.slow(statsAnswer({ usage: 0, total: 0 }), 60_000) : answers.ok(statsAnswer(d));
     }),
     reply(storageRoutes.held, (r) => {
@@ -160,6 +166,30 @@ export function storageRules(opts: StorageOpts = {}): FixtureRule[] {
       const { files: _f, ...item } = h;
       return done({ success: true, message: 'ok', data: item });
     }),
+    reply(storageRoutes.folder, (r) => {
+      const m = of(r).mounts.find((x) => x.id === lastPart(r, 4));
+      return m ? answers.ok({ ...m, vfs_config: { ...VFS, ...obj(m.vfs_config) } }) : answers.refused(404, 'MOUNT_NOT_FOUND');
+    }),
+    reply(storageRoutes.changeSettings, (r) => {
+      opts.onSend?.(r);
+      if (opts.pending) return answers.pending5xx();
+      const m = of(r).mounts.find((x) => x.id === lastPart(r, 4));
+      if (!m) return answers.refused(404, 'MOUNT_NOT_FOUND');
+      // Files on their way are waited for, then it is refused.
+      if (obj(m.uploads).state === 'busy') return answers.refused(409, 'MOUNT_UPDATE_IN_PROGRESS');
+      m.vfs_config = { ...obj(m.vfs_config), ...obj(obj(r.body).vfs_config) };
+      return done({ success: true, message: 'Mount updated', remounted: true, data: { ...m } });
+    }),
+    reply(storageRoutes.unreadable,(r) => listAnswer('held', { success: true, data: of(r).unreadable ?? [] })),
+    reply(storageRoutes.clearUnreadable, (r) => {
+      opts.onSend?.(r);
+      if (opts.pending) return answers.pending5xx();
+      const st = of(r);
+      const id = lastPart(r, 5);
+      if (!st.unreadable?.some((x) => x.id === id)) return answers.refused(404, 'PENDING_UPLOAD_NOT_FOUND');
+      st.unreadable = st.unreadable.filter((x) => x.id !== id);
+      return opts.appliedThenLost ? answers.pending5xx() : { status: 204 };
+    }),
     reply(storageRoutes.discard, (r) => {
       opts.onSend?.(r);
       if (opts.pending) return answers.pending5xx();
@@ -180,12 +210,23 @@ export function storageRules(opts: StorageOpts = {}): FixtureRule[] {
       of(r).backends.push({ id, backend_type: type, server: `${type}:generic`, ...(user ? { user } : {}), connected: true, created_at: new Date(0).toISOString(), mount_paths: [] });
       return done({ success: true, message: 'connected', data: { id, type, mount_paths: [] } });
     }),
+    // A key with "wrong" in it is refused as the program refuses one: a 502 without a code, like an answer that got lost.
+    reply(storageRoutes.changeKey, (r) => {
+      opts.onSend?.(r);
+      if (opts.pending || Object.values(obj(r.body)).some((v) => typeof v === 'string' && v.includes('wrong'))) return answers.pending5xx();
+      const st = of(r);
+      const id = lastPart(r, 4);
+      if (!st.backends.some((b) => b.id === id)) return answers.refused(404, 'BACKEND_NOT_FOUND');
+      if (st.mounts.some((m) => m.backend_id === id)) return answers.refused(409, 'BACKEND_IN_USE');
+      return done({ success: true, message: 'Backend credentials updated successfully' });
+    }),
     reply(storageRoutes.mount, (r) => {
       opts.onSend?.(r);
       if (opts.pending) return answers.pending5xx();
       const b = obj(r.body);
       const st = of(r);
       if (!st.backends.some((x) => x.id === b.backend_id)) return answers.refused(404, 'BACKEND_NOT_FOUND');
+      if (opts.mountRefused) return answers.refused(409, 'MOUNT_PATH_IN_USE');
       const id = 'mount_' + hex(++seq, 32);
       const m = { id, backend_id: String(b.backend_id), mount_path: `/mnt/hoody/${typeof b.mount_path === 'string' ? b.mount_path : id.slice(-8)}`, ...(typeof b.label === 'string' ? { label: b.label } : {}), status: opts.mountStatus ?? 'active' };
       st.mounts.push(m);

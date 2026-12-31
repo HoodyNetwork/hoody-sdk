@@ -1,0 +1,6 @@
+{
+  "room.serverOf": "{{used}} de {{max}} en uso en {{server}}",
+  "room.serverMax": "Hasta {{max}} en {{server}}",
+  "room.serverFull": "Dirección de computadora. No queda ninguna en {{server}}: quita una o elige un plan más grande.",
+  "room.on": "Dirección de computadora. Siempre abre un programa en {{name}}."
+}

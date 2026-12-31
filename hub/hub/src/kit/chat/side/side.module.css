@@ -1,0 +1,296 @@
+/* The panel beside a talk (SidePanel.tsx): its frame, its tabs, and what stands in them. Its own width decides, never the window's. */
+.bench.bench { --tab-ground: var(--hx-card); } /* the page under the tabs is the panel's card */
+
+.bench {
+  --rim: 0px;
+  --shape: none;
+  --ground: color-mix(in srgb, var(--hx-card) 45%, var(--hx-bg));
+  --desk-head: 50px;
+  --desk-quiet: var(--hx-muted-text, var(--hx-muted));
+  --desk-line: color-mix(in srgb, var(--hx-ink) 10%, transparent);
+  --desk-soft: color-mix(in srgb, var(--hx-ink) 6%, transparent);
+  --desk-add: color-mix(in srgb, var(--hx-ok) 10%, transparent); /* light enough for every colour of code: side.tint.test.ts */
+  --desk-cut: color-mix(in srgb, var(--hx-danger-text) 13%, transparent);
+  --desk-add-ink: var(--hx-ok);
+  --desk-cut-ink: var(--hx-danger-text);
+}
+
+
+.quiet { color: var(--desk-quiet); font: var(--t-body); }
+.gap { flex: 1 1 auto; }
+.news { position: absolute; inset-block-start: 5px; inset-inline-end: 4px; inline-size: 6px; block-size: 6px; background: var(--hx-blue); }
+.plusMinus { display: inline-flex; gap: 6px; font: 500 14px/20px var(--font-mono); font-variant-numeric: tabular-nums; }
+.plusMinus > b { font-weight: 500; }
+.plusMinus > [data-t='+'] { color: var(--desk-add-ink); }
+.plusMinus > [data-t='-'] { color: var(--desk-cut-ink); }
+.entry:focus-visible, .fileHead:focus-visible, .two > button:focus-visible { outline: 2px solid var(--hx-focus); outline-offset: -2px; }
+
+/* The line one drags stands on the panel's own start. */
+.edge { position: absolute; z-index: 2; inset-block: 0; inset-inline-start: -5px; inline-size: 10px; }
+/* ── The panel ── */
+.bench { display: flex; flex: 1; flex-direction: column; min-block-size: 0; min-inline-size: 0; background: var(--hx-card); container: bench / inline-size; }
+
+/* Where the panel stands (SidePanel.tsx). Beside an agent it is a card of its own whose frame leaves 3 px inside its line, and the row
+   of tabs reaches that line. On a Bot's page it stands within one wide surface, and its row has that surface's own ground. */
+.bench[data-frame='card'] { --rim: var(--pro-rim, 0px); --shape: var(--pro-card, none); }
+.bench[data-frame='surface'] { --ground: var(--hx-card); }
+
+/* The row of tabs is a step darker than the page under it. */
+.benchHead {
+  --below: 24px;
+
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex: none;
+  align-items: center;
+  overflow: clip;
+  box-sizing: border-box;
+  block-size: calc(var(--desk-head) + var(--rim));
+  margin: calc(-1 * var(--rim)) calc(-1 * var(--rim)) 0;
+  padding-block-start: calc(var(--rim) + var(--sp-2));
+  padding-inline-end: calc(var(--rim) + var(--sp-2));
+  box-shadow: none;
+}
+
+/* Its ground and its line, cut as the card is, whatever corners the look has; the shape's lower corners lie below the row. */
+.benchHead::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 calc(-1 * var(--below));
+  background:
+    linear-gradient(
+      var(--ground) calc(100% - var(--below) - 2 * var(--bw)), var(--tab-edge) 0 calc(100% - var(--below) - var(--bw)),
+      var(--tab-fill) 0);
+  clip-path: var(--shape);
+  content: '';
+  pointer-events: none;
+}
+
+/* The first tab stands at the panel's own edge, and its sign where the words under it start. */
+.benchHead:has(> .benchTabs:first-child) { --tab-bleed: calc(var(--sp-4) + var(--rim)); --tab-start-line: 0px; }
+
+/* The tabs (ViewTabs.tsx). Without their words they share what is free, up to a comfortable width. */
+.benchTabs { display: flex; flex: 1; min-inline-size: 0; }
+.benchTabs[data-signs] > .benchTab { flex: 1 0 auto; }
+.benchTabs[data-signs] > .benchTab:not([aria-selected='true']) { max-inline-size: 52px; }
+.benchTabs[data-signs] > .benchTab[aria-selected='true'] { flex-grow: 0; }
+.benchEnd { position: relative; display: flex; flex: none; align-items: center; }
+
+.benchTab {
+  --tab-pad: 11px;
+
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  box-sizing: border-box;
+  block-size: 42px;
+  background: none;
+  color: var(--desk-quiet);
+  font: var(--t-body);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.benchTab[aria-selected='true'] { min-inline-size: var(--open-tab, 0); }
+.sign { position: relative; display: inline-flex; flex: none; }
+.sign > .news { inset-block-start: -3px; inset-inline-end: -4px; }
+
+/* A word keeps the width it has when its tab is open. */
+.benchWord { display: inline-grid; justify-items: center; }
+.benchWord::after { overflow: hidden; block-size: 0; font-weight: var(--fw-semibold); visibility: hidden; content: attr(data-word) / ''; }
+
+.ruler { position: absolute; overflow: hidden; block-size: 0; visibility: hidden; inset-inline-start: 0; pointer-events: none; }
+.ruler > span { display: flex; inline-size: max-content; }
+
+@container bench (inline-size < 440px) {
+  .benchHead { padding-inline-end: calc(var(--rim) + var(--sp-1)); }
+  .benchTab { --tab-pad: var(--sp-2); }
+}
+
+.benchBar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-2);
+  box-sizing: border-box;
+  min-block-size: 40px;
+  padding-inline: var(--sp-4) var(--sp-2);
+  border-block-end: 1px solid var(--desk-line);
+  font: var(--t-body);
+}
+
+/* Nothing to choose and no address for a new tab: no empty row over the program. */
+.benchBar:not(:has(> :not(.gap))) { display: none; }
+
+.benchBody { position: relative; display: flex; flex: 1; flex-direction: column; min-block-size: 0; overflow: auto; }
+.sum { display: inline-flex; align-items: center; gap: var(--sp-3); color: var(--desk-quiet); }
+.address { display: inline-flex; align-items: center; gap: 6px; overflow: hidden; min-inline-size: 0; color: var(--hx-ink); text-overflow: ellipsis; white-space: nowrap; }
+
+/* The way out beside a row of terminals: in a narrow panel its sign alone, so the names keep the room. */
+.out { display: inline-flex; flex: none; }
+@container bench (inline-size < 700px) {
+  .out > a { position: relative; gap: 0; padding-inline: var(--sp-2); }
+  .out > a > :not(svg, :has(svg)) { position: absolute; overflow: hidden; inline-size: 1px; block-size: 1px; clip-path: inset(50%); white-space: nowrap; }
+}
+
+.two { display: inline-flex; gap: var(--sp-4); min-inline-size: 0; }
+.two > button { overflow: hidden; padding: 0; border: 0; background: none; color: var(--desk-quiet); font: var(--t-body); line-height: 38px; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.two > button:hover { color: var(--hx-ink); }
+.two > button[aria-pressed='true'] { box-shadow: inset 0 calc(-1 * var(--bw-2)) 0 var(--hx-blue); color: var(--hx-ink); font-weight: 600; }
+.two i { color: var(--desk-quiet); font-style: normal; font-weight: 400; }
+
+.none { display: grid; flex: 1; align-content: center; justify-items: center; gap: var(--sp-2); padding: var(--sp-8, 48px) var(--sp-6); color: var(--desk-quiet); text-align: center; }
+.none p { margin: 0; }
+.none > p:first-of-type { color: var(--hx-ink); }
+
+/* ── Changes and files ── */
+.file { border-block-end: 1px solid var(--desk-line); }
+.file[data-open] { padding-block-end: var(--sp-3); }
+
+/* The file's row and its menu stay in view while its lines scroll under them. */
+.fileTop {
+  position: sticky;
+  z-index: 1;
+  inset-block-start: 0;
+  display: flex;
+  align-items: center;
+  background: var(--hx-card);
+}
+
+.fileTop > :last-child:not(.fileHead) { flex: none; padding-inline-end: var(--sp-2); }
+
+.fileHead {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--sp-2);
+  box-sizing: border-box;
+  min-inline-size: 0;
+  min-block-size: 44px;
+  padding: 0 var(--sp-4);
+  border: 0;
+  background: var(--hx-card);
+  color: var(--hx-ink);
+  font: var(--t-body);
+  text-align: start;
+  cursor: pointer;
+}
+
+.fileHead:disabled { cursor: default; }
+
+.fileHead:not(:disabled):hover, .entry:hover { background: color-mix(in srgb, var(--hx-ink) 4%, var(--hx-card)); }
+.fileHead > svg, .entry > svg { flex: none; color: var(--desk-quiet); }
+.filePath { display: flex; flex: 1 1 auto; overflow: hidden; min-inline-size: 0; white-space: nowrap; }
+.filePath > span { overflow: hidden; flex: 0 1 auto; color: var(--desk-quiet); text-overflow: ellipsis; }
+.filePath > strong { flex: none; font-weight: 600; }
+.fileNote { margin: 0; padding: var(--sp-3) var(--sp-4); color: var(--desk-quiet); font: var(--t-body); }
+
+.code { padding-block: var(--sp-1); font: 400 14px/22px var(--font-mono); }
+.lineWrap { min-inline-size: 0; }
+.lineText { flex: 1; min-inline-size: 0; overflow-wrap: anywhere; }
+
+.codeLine {
+  display: flex;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 20px;
+  padding: 0 var(--sp-4) 0 0;
+  border: 0;
+  background: none;
+  color: var(--hx-ink);
+  font: inherit;
+  text-align: start;
+  white-space: pre-wrap;
+}
+
+button.codeLine { cursor: pointer; }
+.codeLine[data-t='+'] { background: var(--desk-add); }
+.codeLine[data-t='-'] { background: var(--desk-cut); }
+button.codeLine:hover, .codeLine[data-on], .codeLine[data-asked] { box-shadow: inset var(--bw-2) 0 0 var(--hx-blue); }
+.codeLine:focus-visible { outline: 2px solid var(--hx-focus); outline-offset: -2px; }
+.lineNo { flex: none; inline-size: 44px; padding-inline-end: var(--sp-2); color: var(--desk-quiet); font-variant-numeric: tabular-nums; text-align: end; }
+.code[data-plain] .lineNo { inline-size: 16px; }
+.lineSign { flex: none; inline-size: 18px; color: var(--desk-quiet); }
+.codeLine[data-t='+'] .lineSign { color: var(--desk-add-ink); }
+.codeLine[data-t='-'] .lineSign { color: var(--desk-cut-ink); }
+.tooLarge { margin: 0; padding: var(--sp-1) var(--sp-3); color: var(--desk-quiet); font: var(--t-body); }
+/* The colours of a code block (kit/data/Ids.module.css .hl_*). */
+.lineText [data-hl='kw'] { color: var(--hx-code-word); }
+.lineText [data-hl='str'] { color: var(--hx-code-str); }
+.lineText [data-hl='num'], .lineText [data-hl='lit'] { color: var(--hx-code-num); }
+.lineText [data-hl='fn'] { color: var(--hx-code-fn); }
+.lineText [data-hl='key'], .lineText [data-hl='meta'] { color: var(--hx-code-key); }
+.lineText [data-hl='com'] { color: var(--desk-quiet); font-style: italic; }
+
+.remark {
+  position: sticky;
+  inset-inline-start: 0;
+  display: grid;
+  gap: var(--sp-2);
+  box-sizing: border-box;
+  inline-size: min(560px, 100cqi - 32px);
+  margin: var(--sp-2) var(--sp-4) var(--sp-3);
+  padding: var(--sp-3);
+  border: 1px solid var(--desk-line);
+  border-radius: var(--r-card);
+  background: var(--field-light, var(--hx-bg));
+  font: var(--t-body);
+}
+
+.remark textarea { padding: 0; border: 0; outline: none; background: none; color: var(--hx-ink); font: var(--t-body); resize: none; }
+.remark textarea::placeholder, .pageSay input::placeholder { color: var(--desk-quiet); }
+.remarkEnd { display: flex; justify-content: flex-end; gap: var(--sp-1); }
+
+.crumbs { position: sticky; z-index: 1; inset-block-start: 0; display: flex; flex: none; align-items: center; gap: var(--sp-1); min-block-size: 40px; padding-inline: var(--sp-2); border-block: 1px solid var(--desk-line); background: var(--hx-card); font: var(--t-body); }
+.crumbs > bdi { overflow: hidden; color: var(--hx-ink); text-overflow: ellipsis; white-space: nowrap; }
+.entries { margin: 0; padding: var(--sp-1) 0; list-style: none; }
+.entry { display: flex; align-items: center; gap: var(--sp-3); box-sizing: border-box; inline-size: 100%; min-block-size: 36px; padding: 0 var(--sp-4); border: 0; background: none; color: var(--hx-ink); font: var(--t-body); text-align: start; cursor: pointer; }
+.entry > span:last-child:not(:nth-child(2)) { margin-inline-start: auto; }
+.picture { display: grid; flex: 1; place-items: center; padding: var(--sp-4); }
+.picture img, .picture video { max-inline-size: 100%; }
+.picture audio { inline-size: min(100%, 480px); }
+
+/* A file laid out: Markdown, a table, a web page. */
+.lookBar { display: flex; flex: none; align-items: center; padding-inline: var(--sp-4); border-block-end: var(--bw) solid var(--desk-line); }
+.look { padding: var(--sp-4); }
+.lookPage { flex: 1; inline-size: 100%; min-block-size: 320px; border: 0; background: Canvas; color-scheme: light; }
+
+/* The path has the most of the line: it folds by the room it gets, never by what stands in it. */
+.way { display: flex; flex: 4 1 0; align-items: center; min-inline-size: 0; }
+.toChange:focus-visible { outline: 2px solid var(--hx-focus); outline-offset: -2px; }
+.toChange { flex: none; block-size: 28px; padding-inline: var(--sp-2); border: 0; border-radius: var(--r-1); background: var(--desk-soft); cursor: pointer; }
+/* The kit's field at the height of this low row (32; a coarse pointer keeps 44), with room for its focus ring. */
+.find { --tb-ctl-h: max(var(--ctl-h-compact), var(--touch-min)); flex: 1 1 120px; min-inline-size: 80px; margin-block: var(--sp-1); }
+a.entry { text-decoration: none; }
+/* A page that was read: what for (else whose site it is), and its address under it, which gives way before its last part. */
+a.entry { padding-block: var(--sp-2); }
+a.entry > .readPage { --run-quiet: var(--desk-quiet); display: grid; flex: 1; grid-template-columns: minmax(0, 1fr); min-inline-size: 0; }
+.readPage > b { overflow: hidden; font-weight: var(--fw-medium); text-overflow: ellipsis; white-space: nowrap; }
+.pageAt { display: flex; align-items: baseline; min-inline-size: 0; }
+.pageAt > i { flex: 0 0 auto; max-inline-size: 100%; color: var(--desk-quiet); font: var(--fw-regular) var(--fs-md)/var(--lh-box-body) var(--font-mono); overflow-wrap: anywhere; }
+.pageFailed { flex: none; color: var(--hx-danger-text); font-style: normal; }
+
+/* ── Programs ── */
+.program { position: relative; flex: 1; min-block-size: 0; background: var(--hx-card); }
+.program[hidden] { display: none; }
+.note { display: flex; flex-direction: column; overflow: auto; }
+.live { position: absolute; inset: 0; padding: 0; clip-path: none; }
+.shown { overflow: auto; }
+/* A program in front goes out to the panel's own line, in the panel's own shape. The rows above it stay where they were. */
+.bench:has(> .benchBody > .program:not([hidden])) { margin: calc(-1 * var(--side-reach, 0px)); clip-path: var(--side-shape, none); }
+.bench:has(> .benchBody > .program:not([hidden])) > .benchHead { margin: var(--side-reach, 0px) var(--side-reach, 0px) 0; }
+.bench:has(> .benchBody > .program:not([hidden])) > .benchBar { padding-inline: calc(var(--sp-4) + var(--side-reach, 0px)) calc(var(--sp-2) + var(--side-reach, 0px)); }
+.program iframe { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; border: 0; }
+.starting { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: var(--sp-3); padding: var(--sp-6); background: var(--hx-card); color: var(--desk-quiet); text-align: center; }
+.starting p { margin: 0; }
+
+/* A desktop that starts: its wallpaper, the words above it. */
+.starting[data-screen] { color: var(--mon-ink-strong); }
+.starting[data-screen] > :not(:first-child) { position: relative; }
+
+.pageSay { display: flex; flex: none; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border-block-start: 1px solid var(--desk-line); }
+.pageSay input { flex: 1; min-inline-size: 0; block-size: 34px; padding: 0 var(--sp-3); border: 1px solid color-mix(in srgb, var(--hx-ink) 26%, transparent); border-radius: var(--r-1); outline-offset: -2px; background: var(--field-light, none); color: var(--hx-ink); font: var(--t-body); }
+

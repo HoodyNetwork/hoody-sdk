@@ -27,7 +27,7 @@
 // Once a save is answered, the earlier rules are not shown again: the tab says "Saving" (`onDoing`) over the picked choice
 // until the rules are read at a later version.
 import { heldChanges } from '@core';
-import { Band, Button, ChoiceCards, ConfirmDialog, ErrorState, Icon, Row, RowNote, Stack, Tag, useStrings } from '@kit';
+import { Band, Button, ChoiceCards, ConfirmDialog, ErrorState, Row, RowNote, Stack, Tag, useStrings } from '@kit';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { readProjectComputers, readStoredRules, rulesVarsOf, useClearProjectRules, useMyIp, useProjectRules, useSetProjectRules } from '../data';
 import strings from '../strings.en.json';
@@ -52,8 +52,8 @@ const PRECONDITION = 412;
 const BEHIND_MS = 2_000;
 /** The ranges a document lets in when it is one of the two address choices; none otherwise. */
 const rangesOf = (doc: AccessRules | undefined): string[] => rangesIn(doc ? modeOf(doc, 'no') : null);
-/** The same document: version and content (what the person was shown is what they confirm). */
-const sameDoc = (a: AccessRules, b: AccessRules) => JSON.stringify(a) === JSON.stringify(b);
+/** The same document: version and content (what the person was shown is what they confirm), in force or not yet. */
+const sameDoc = (a: AccessRules, b: AccessRules) => JSON.stringify({ ...a, onWay: undefined }) === JSON.stringify({ ...b, onWay: undefined });
 /** What a project's document reads as without its hooks: they never run, and the API takes none on a project, so a document
  *  put back has none. */
 const printOf = (r: AccessRules) => rulesPrint({ ...r, hooks: 0 });
@@ -376,10 +376,11 @@ export function ProjectRulesChange({ project, doc, editable: known, replaceable,
         onChange={(v) => { setChoice(v); setPicked(true); attempt.current++; setLocal(null); setEnded(false); setNote(null); }}
         isDisabled={held !== null || busy}
         options={[
-          { value: 'none', icon: 'globe', name: t('pp.rules.c.none'), line: t('pp.rules.c.noneHelp'), flag: flag('none') },
+          { value: 'none', icon: 'globe', picture: 'web', name:t('pp.rules.c.none'), line: t('pp.rules.c.noneHelp'), flag: flag('none') },
           {
             value: 'myIp',
             icon: 'ip',
+            picture: 'home',
             name: t('pp.rules.c.myIp'),
             line: t('pp.rules.c.myIpHelp'),
             flag: flag('myIp'),
@@ -388,6 +389,7 @@ export function ProjectRulesChange({ project, doc, editable: known, replaceable,
           {
             value: 'ips',
             icon: 'filter',
+            picture: 'list',
             name: t('pp.rules.c.ips'),
             line: t('pp.rules.c.ipsHelp'),
             flag: flag('ips'),
@@ -399,7 +401,7 @@ export function ProjectRulesChange({ project, doc, editable: known, replaceable,
               />
             ),
           },
-          { value: 'private', icon: 'lock', name: t('pp.rules.c.private'), line: t('pp.rules.c.privateHelp'), flag: flag('private') },
+          { value: 'private', icon: 'lock', picture: 'lock', name:t('pp.rules.c.private'), line: t('pp.rules.c.privateHelp'), flag: flag('private') },
         ]}
       />
       {choice !== null && choice !== 'none' ? (
@@ -412,7 +414,7 @@ export function ProjectRulesChange({ project, doc, editable: known, replaceable,
           onChange={(next) => { setSitesEdit(next); setPicked(true); attempt.current++; setLocal(null); setEnded(false); setNote(null); }}
         />
       ) : null}
-      {adds || takes ? <RowNote><Icon name={takes ? 'warn' : 'info'} size="sm" /> {t(takes ? 'pp.rules.c.lose' : 'pp.rules.ledeAdded')}</RowNote> : null}
+      {adds || takes ? <RowNote sign={{ icon: takes ? 'warn' : 'info' }}>{t(takes ? 'pp.rules.c.lose' : 'pp.rules.ledeAdded')}</RowNote> : null}
       {showSave ? (
         <SaveRow>
           {/* The rule edits' own row inside the project drawer: Discard drops the edits, Save… asks first. No Cancel here
@@ -455,7 +457,7 @@ export function ProjectRulesChange({ project, doc, editable: known, replaceable,
       {notSaved ? <Band tone="danger" size="table" error={mine?.error}>{t('pp.rules.notSaved')}</Band> : null}
       {putBack && old ? <KeptBand of={old} name={project.name} project changed={putBack === 'changed'} isDisabled={held !== null || busy} onBack={restore} onForget={() => forgetRules(keptAs, old)} /> : null}
       {shown && !behind ? <Band tone="neutral" size="table" /* noDetails: the API's answer to this tab's send, or core no longer holding a write; not a rejection */>{t(`pp.rules.${shown}`)}</Band> : null}
-      <ConfirmDialog overlayId="computers-project-rules-confirm"
+      <ConfirmDialog sign="projects" overlayId="computers-project-rules-confirm"
         isOpen={asking !== null && !asking.before && editable && !held}
         onOpenChange={(o) => !o && setAsking(null)}
         title={t('pp.rules.confirm.title', { name: project.name })}
@@ -476,7 +478,7 @@ export function ProjectRulesChange({ project, doc, editable: known, replaceable,
         onClose={() => setAsking(null)}
         onConfirm={() => { if (asking) void send(asking); }}
       />
-      <ConfirmDialog overlayId="computers-project-rules-change-confirm-dialog"
+      <ConfirmDialog sign="projects" overlayId="computers-project-rules-change-confirm-dialog"
         isOpen={dismissFor !== null}
         onOpenChange={(o) => !o && setDismissing(null)}
         title={tt('acc.held.dismissTitle')}

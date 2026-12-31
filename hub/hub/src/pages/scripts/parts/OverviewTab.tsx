@@ -8,6 +8,8 @@ import { LinkNameField, useLinkName } from './LinkName';
 import { useAliasHeldElsewhere, useFailures, useUsage, useAliasState, useAliasRemove, useAliasCreate } from '../data';
 import { aliasesFor, folderOf, inFolder, logsHref, schedulesHref, writable } from '../logic';
 import { shareWhy, shareWhyKey, shareWhyRechecks } from './share';
+import { windowMember, type WindowRoute } from './windowRoute';
+import { useLinkWho } from '../../computers/links';
 import strings from '../strings.en.json';
 import type { CompScripts, ScriptItem } from '../types';
 import { ChangeBanner } from './Bits';
@@ -42,7 +44,7 @@ export function runWhy(item: Pick<ScriptItem, 'keyed'>, comp: Pick<CompScripts, 
  *  where a script that is turned off is turned on (given while this page may write it). `onRunNow`:
  *  runs the script once, now, through the page's one run (parts/runScript.ts), after the confirm here;
  *  `runShown`: the script's computer is the one the shell shows, where that run goes. */
-export function OverviewTab({ item, comp, onChanged, linkFaq, onSetSchedule, onOpenSettings, onRunNow, runShown = true, now = Date.now() }: { item: ScriptItem; comp: CompScripts; onChanged: () => unknown; linkFaq?: FaqItem; onSetSchedule?: () => void; onOpenSettings?: (() => void) | undefined; onRunNow?: () => void; runShown?: boolean; now?: number }) {
+export function OverviewTab({ windowRoute, item, comp, onChanged, linkFaq, onSetSchedule, onOpenSettings, onRunNow, runShown = true, now = Date.now(), bench = false }: { /** On the bench: how it did comes first, and what How it runs says beside it is left out. */ bench?: boolean; windowRoute?: WindowRoute; item: ScriptItem; comp: CompScripts; onChanged: () => unknown; linkFaq?: FaqItem; onSetSchedule?: () => void; onOpenSettings?: (() => void) | undefined; onRunNow?: () => void; runShown?: boolean; now?: number }) {
   const t = useStrings(strings);
   const can = !!comp.caps?.executions;
   const usage = useUsage(item.id, can);
@@ -60,10 +62,17 @@ export function OverviewTab({ item, comp, onChanged, linkFaq, onSetSchedule, onO
   const removeH = forScript(remove, ofIdentity((id) => ids.includes(String(field(id, 'alias')))));
   const link = useChange(`${comp.id}\u0000${item.route}`, createH, stateH, removeH);
   // A change Computers sent: read-only here, with a link; its sender frees it. Hide clears only this notice.
+  const who = useLinkWho(comp.id, 'kit');
+  const shareText = [t('share.body'), who].join(' ');
   const elsewhere = useAliasHeldElsewhere({ ids, compId: comp.id, target: item.route, exec: folderOf(item.path) });
   const [hidden, setHidden] = useState(false);
   // The dialog that names the link, and whether one was just made here (its note says it may take a minute to open).
-  const [naming, setNaming] = useState(false);
+  const [localNaming, setLocalNaming] = useState(false);
+  const naming = windowRoute ? windowRoute[0] === 'public-link' : localNaming;
+  const setNaming = (open: boolean) => {
+    if (windowRoute) windowRoute[1](open ? 'public-link' : undefined, { keepScroll: true, gone: !open });
+    else setLocalNaming(open);
+  };
   // Each link made here: a new note (keyed by its count) names it, so a second link in one visit is announced too.
   const [made, setMade] = useState<{ n: number; name: string } | null>(null);
   const linkName = useLinkName();
@@ -104,6 +113,18 @@ export function OverviewTab({ item, comp, onChanged, linkFaq, onSetSchedule, onO
   // Checked again while the confirm is open: a schedule removed, a computer turned off or switched, a key added since
   // it opened leaves the confirm off, saying why.
   const confirmBlock = !cron ? 'gone' : runBlock;
+  const [requested, consume] = windowRoute ?? [];
+  useEffect(() => {
+    if (!requested || !consume) return;
+    if (requested === 'run-script') {
+      consume(undefined, { replace: true, keepScroll: true });
+      if (cron && onRunNow && !runBlock) setRunAsk(true);
+    } else if (requested.startsWith('remove-link-')) {
+      const target = windowMember(links, (a) => a.id, requested.slice('remove-link-'.length));
+      consume(undefined, { replace: true, keepScroll: true });
+      if (target && !linksOff) setRemoveId(target.id);
+    }
+  }, [requested, consume, cron, onRunNow, runBlock, links, linksOff]);
   const runAction = cron && onRunNow
     ? { id: 'script-schedule-run', label: t('menu.run'), icon: 'play' as const, opens: 'dialog' as const, ...(runBlock ? { disabledReason: t(`overview.runWhy.${runBlock}`, { computer: comp.name }) } : {}), onPress: () => setRunAsk(true) }
     : null;
@@ -117,8 +138,7 @@ export function OverviewTab({ item, comp, onChanged, linkFaq, onSetSchedule, onO
       }
     : null;
 
-  return (
-    <Stack gap={4}>
+  const about = (
       <SubSection title={t(item.served ? (item.dynamic ? 'fact.addressPattern' : 'fact.address') : 'overview.about')}>
         <div className={s.about}>
           {item.served ? (
@@ -127,7 +147,8 @@ export function OverviewTab({ item, comp, onChanged, linkFaq, onSetSchedule, onO
           <Facts
             layout="spec"
             columns={2}
-            items={[
+            // The bench has How it runs beside this: only the file is said here.
+            items={bench ? [{ label: t('fact.file'), value: inFolder(item.path) ?? item.path, mono: true }] : [
               { label: t('fact.computer'), value: <ComputerLink handle={compSel} name={item.compName} variant="nav" /> },
               // The path inside its Exec folder, whichever folder it is (`default/2/billing/sync.ts` → `billing/sync.ts`).
               { label: t('fact.file'), value: inFolder(item.path) ?? item.path, mono: true },
@@ -137,57 +158,11 @@ export function OverviewTab({ item, comp, onChanged, linkFaq, onSetSchedule, onO
           />
         </div>
       </SubSection>
-      <SubSection title={t('overview.last24')} {...(logs && logsPage ? { actions: { secondary: [{ id: 'script-open-logs', label: t('overview.openLogs'), href: logs }] as const } } : {})}>
-        {!can ? (
-          <EmptyState size="sm" icon="info" title={t('overview.noUsage')} body={<RestartLine computer={comp} onReady={onChanged}>{t('overview.noUsageBody')}</RestartLine>} />
-        ) : usage.isPending ? (
-          <Skeleton rows={3} />
-        ) : usage.isError && !usage.data ? (
-          // Not read is not "Nobody has called it".
-          <ErrorState size="sm" error={usage.error} onRetry={() => void usage.refetch()} />
-        ) : usage.data === null || usage.data === undefined ? (
-          // A script that is turned off answers nobody: that is why nothing shows, and the way to its switch.
-          <EmptyState
-            size="sm"
-            icon={turnedOff ? 'pause' : 'clock'}
-            title={turnedOff ? t('status.off') : t('overview.noCalls')}
-            body={turnedOff ? t('change.turned_off') : t('overview.noCallsBody')}
-            action={turnedOff && onOpenSettings ? <Button size="sm" onPress={onOpenSettings}>{t('overview.openSettings')}</Button> : undefined}
-          />
-        ) : (
-          <>
-            <div className={s.stats}>
-              <StatTile label={t('overview.calls')} value={(usage.data.totals.calls ?? 0).toLocaleString(hubLocale())} />
-              <StatTile label={t('overview.failed')} value={(usage.data.totals.failed ?? 0).toLocaleString(hubLocale())} tone={(usage.data.totals.failed ?? 0) > 0 ? 'danger' : 'neutral'} />
-              <StatTile label={t('overview.median')} value={usage.data.totals.p50Ms != null ? `${usage.data.totals.p50Ms} ms` : '—'} />
-            </div>
-            <Sparkline points={usage.data.hours.map(hourCalls)} label={t('overview.hours')} />
-            {usage.data.coverage?.complete === false ? <Band size="table">{t('overview.partial')}</Band> : null}
-          </>
-        )}
-      </SubSection>
-
-      {can && failures.data && failures.data.length > 0 ? (
-        <SubSection title={t('overview.failures')} state={{ kind: 'ready' }}>
-          <ul className={s.versionList}>
-            {failures.data.map((f) => {
-              const href = logsHref({ computerHandle: compSel, rootRel: item.path, status: 'failed', executionId: f.executionId });
-              return (
-                <li key={f.executionId}>
-                  <span>
-                    <strong>{f.status}</strong> <span className={s.faint}><When at={f.receivedAt} /></span>
-                    {f.error ? <span className={s.errLine}>{f.error}</span> : null}
-                  </span>
-                  {href ? <PageLinkTo href={href}>{t('overview.seeCall')}</PageLinkTo> : null}
-                </li>
-              );
-            })}
-          </ul>
-        </SubSection>
-      ) : null}
-
-      {/* Always shown: the schedule in words and as written (UTC), its next runs as calculated here, and
-          the one way to change it, which opens Settings > How it runs at the schedule field (off, with the reason, when it can't). */}
+  );
+  // Always shown (on the bench only with a schedule: How it runs says there is none): the schedule in words and as written
+  // (UTC), its next runs as calculated here, and the one way to change it, which opens Settings > How it runs at the schedule
+  // field (off, with the reason, when it can't).
+  const schedule = bench && !cron ? null : (
       <SubSection
         id="script-schedule"
         title={t('overview.schedule')}
@@ -214,7 +189,59 @@ export function OverviewTab({ item, comp, onChanged, linkFaq, onSetSchedule, onO
           <Facts layout="spec" columns={1} label={t('overview.schedule')} items={[{ label: t('overview.schedWhen'), value: t('overview.schedNone') }]} />
         )}
       </SubSection>
-      <ConfirmDialog
+  );
+  const last24 = (
+      <SubSection title={t('overview.last24')} {...(logs && logsPage ? { actions: { secondary: [{ id: 'script-open-logs', label: t('overview.openLogs'), href: logs }] as const } } : {})}>
+        {!can ? (
+          <EmptyState size="sm" icon="info" title={t('overview.noUsage', { computer: comp.name?.trim() || t('computer.this') })} body={<RestartLine computer={comp} onReady={onChanged}>{t('overview.noUsageBody')}</RestartLine>} />
+        ) : usage.isPending ? (
+          <Skeleton rows={3} />
+        ) : usage.isError && !usage.data ? (
+          // Not read is not "Nobody has called it".
+          <ErrorState size="sm" error={usage.error} onRetry={() => void usage.refetch()} />
+        ) : usage.data === null || usage.data === undefined ? (
+          // A script that is turned off answers nobody: that is why nothing shows, and the way to its switch.
+          <EmptyState
+            size="sm"
+            icon={turnedOff ? 'scripts' : 'clock'}
+            title={turnedOff ? t('status.off') : t('overview.noCalls')}
+            body={turnedOff ? t('change.turned_off') : t('overview.noCallsBody')}
+            action={turnedOff && onOpenSettings ? <Button size="sm" onPress={onOpenSettings}>{t('overview.openSettings')}</Button> : undefined}
+          />
+        ) : (
+          <>
+            <div className={s.stats}>
+              <StatTile label={t('overview.calls')} value={(usage.data.totals.calls ?? 0).toLocaleString(hubLocale())} />
+              <StatTile label={t('overview.failed')} value={(usage.data.totals.failed ?? 0).toLocaleString(hubLocale())} tone={(usage.data.totals.failed ?? 0) > 0 ? 'danger' : 'neutral'} />
+              <StatTile label={t('overview.median')} value={usage.data.totals.p50Ms != null ? `${usage.data.totals.p50Ms} ms` : '—'} />
+            </div>
+            <Sparkline points={usage.data.hours.map(hourCalls)} label={t('overview.hours')} />
+            {usage.data.coverage?.complete === false ? <Band size="table">{t('overview.partial')}</Band> : null}
+          </>
+        )}
+      </SubSection>
+  );
+  const failed = can && failures.data && failures.data.length > 0 ? (
+        <SubSection title={t('overview.failures')} state={{ kind: 'ready' }}>
+          <ul className={s.versionList}>
+            {failures.data.map((f) => {
+              const href = logsHref({ computerHandle: compSel, rootRel: item.path, status: 'failed', executionId: f.executionId });
+              return (
+                <li key={f.executionId}>
+                  <span>
+                    <strong>{f.status}</strong> <span className={s.faint}><When at={f.receivedAt} /></span>
+                    {f.error ? <span className={s.errLine}>{f.error}</span> : null}
+                  </span>
+                  {href ? <PageLinkTo href={href}>{t('overview.seeCall')}</PageLinkTo> : null}
+                </li>
+              );
+            })}
+          </ul>
+        </SubSection>
+  ) : null;
+  const confirms = (
+    <>
+      <ConfirmDialog sign="scripts"
         overlayId="script-link-remove" confirmIcon="trash"
         isOpen={!!removeAsk}
         onOpenChange={(o) => { if (!o) setRemoveId(null); }}
@@ -231,7 +258,7 @@ export function OverviewTab({ item, comp, onChanged, linkFaq, onSetSchedule, onO
           void link.run(() => remove.mutateAsync({ id: a.id, compId: comp.id })).then((r) => { if (r?.outcome === 'done') onChanged(); });
         }}
       />
-      <ConfirmDialog
+      <ConfirmDialog sign="scripts"
         overlayId="script-run-now" confirmIcon="play"
         isOpen={runAsk}
         onOpenChange={setRunAsk}
@@ -246,13 +273,17 @@ export function OverviewTab({ item, comp, onChanged, linkFaq, onSetSchedule, onO
           onRunNow?.();
         }}
       />
-
-      {/* Make a link leads the body, not the head: it is off without a reason of its own (each block's reason is the line
-          under it, with its own Check again or Details), which a SubSection head action cannot draw. */}
-      <SubSection title={t('share.title')} description={t('share.body')} state={{ kind: 'ready' }}>
-        <Button size="sm" icon="plus" busy={link.busy} isDisabled={!canMake} onPress={() => setNaming(true)}>
-          {t('share.make')}
-        </Button>
+    </>
+  );
+  // Make a link leads the body, not the head: it is off without a reason of its own (each block's reason is the line
+  // under it, with its own Check again or Details), which a SubSection head action cannot draw.
+  const sharing = (
+      <SubSection title={t('share.title')} description={shareText} state={{ kind: 'ready' }}>
+        <div>
+          <Button size="sm" icon="plus" busy={link.busy} isDisabled={!canMake} onPress={() => setNaming(true)}>
+            {t('share.make')}
+          </Button>
+        </div>
         {shownWhy.map((w) => {
           const line = t(shareWhyKey(w) as never, { computer: comp.name, template: w.k === 'managed' ? w.template : '' });
           const check = shareWhyRechecks(w) ? <TextButton onPress={() => void onChanged()}>{t('share.check')}</TextButton> : undefined;
@@ -290,11 +321,21 @@ export function OverviewTab({ item, comp, onChanged, linkFaq, onSetSchedule, onO
           </ul>
         )}
       </SubSection>
-      <Dialog
+  );
+
+  return (
+    <Stack gap={4}>
+      {bench ? <>{last24}{failed}{schedule}{about}</> : <>{about}{schedule}{last24}{failed}</>}
+      {confirms}
+      {sharing}
+      <Dialog sign="scripts"
         overlayId="scripts-link-name"
         isOpen={naming}
         onOpenChange={setNaming}
         title={t('link.dialogTitle')}
+        why={`${who} ${t('link.dialogBody')}`}
+        dirty={linkName.typed}
+        guardParams={['sel', 'tab', 'exec', 'win']}
         meta={<RowNote>{inFolder(item.path) ?? item.path}</RowNote>}
         centered
         primaryIcon="link"
@@ -314,10 +355,7 @@ export function OverviewTab({ item, comp, onChanged, linkFaq, onSetSchedule, onO
           });
         }}
       >
-        <Stack gap={3}>
-          <RowNote>{t('link.dialogBody')}</RowNote>
-          <LinkNameField link={linkName} />
-        </Stack>
+        <LinkNameField link={linkName} />
       </Dialog>
     </Stack>
   );

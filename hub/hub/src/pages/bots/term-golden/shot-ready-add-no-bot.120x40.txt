@@ -10,7 +10,7 @@
  Vault                 │
                        │ │ ✗ Not finished yet
 On atlas ▾             │ │   Its programs are there, the Bot is not made yet.
- Programs              │ │   Go on continues where it stopped. It never makes a second Bot.
+ Programs & apps       │ │   Go on continues where it stopped. It never makes a second Bot.
  Schedules             │ │   The reason given: bad_gateway.
  Scripts               │ │   [Add another one instead]
  Logs                  │

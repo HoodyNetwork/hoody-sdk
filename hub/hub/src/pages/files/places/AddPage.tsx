@@ -1,23 +1,29 @@
 // Add a place: the three ways files come to this computer, each a short list of real things to press. Cloud storage by its most
 // used services (the whole list is in the form), a folder of another computer, and the person's own PC.
-import { AnatomySection, Button, ItemList, useGo, useSearch, useStrings, type ItemProps, type SectionState } from '@kit';
+import { AnatomySection, Button, ItemList, useComputerChoice, useGo, useSearch, useStrings, type ItemProps, type SectionState } from '@kit';
+import { ComputerLetter } from '@kit/data/ComputerRow';
+import { ServiceTiles, type ServiceTile } from '../../../kit/data/ServiceTiles';
+import { StorageMark } from '../../../kit/data/StorageMark';
+import { Area, Rows, ThingRow } from '../../../kit/look';
+import { PixelSign } from '../../../kit/PixelSign';
 import type { FilesComputer } from '../data';
 import { CHOICES, STORAGE_KINDS, choiceOf, providerOf } from '../storage/providers';
 import { choiceLabel } from '../storage/StorageTab';
 import storageStrings from '../storage/strings.en.json';
-import { homeHref, serviceIcon, tabHref, type Place } from './places.pure';
+import s from './places.module.css';
+import { homeHref, tabHref, type Place } from './places.pure';
 import strings from './strings.en.json';
 
-/** The services most people have, in the order shown (picker values). */
-export const MOST_USED = ['drive', 'dropbox', 'onedrive', 'mega', 's3:AWS', 'box'] as const;
-/** What the form opens on for "Another service". */
-export const ANY_SERVICE = 's3';
+/** The services most people have, in the order shown (picker values): five, so with "Another service" the tiles fill whole rows. */
+export const MOST_USED = ['drive', 'dropbox', 'onedrive', 'mega', 's3:AWS'] as const;
+/** What the form opens on for "Another service": no service, so it asks for one first. */
+export const ANY_SERVICE = '';
 
 /** One service as a button, for the invitation over an empty home folder. */
 export function ServiceButton({ service, onPress }: { service: (typeof MOST_USED)[number]; onPress: (choice: string) => void }) {
   const ts = useStrings(storageStrings);
   const x = choiceOf(service);
-  return x ? <Button literal size="sm" icon={serviceIcon(x.type)} chip={false} onPress={() => onPress(service)}>{choiceLabel(ts, x)}</Button> : null;
+  return x ? <Button literal size="sm" chip={false} onPress={() => onPress(service)}><StorageMark kind={service} size={16} className={s.service} />{choiceLabel(ts, x)}</Button> : null;
 }
 
 /** After a connect that did not say which connection it made: every storage of the computer, for the person to say. Which is new in
@@ -44,29 +50,34 @@ export function AddPage({ others, off, cloud, onService }: { others: readonly Fi
   const ts = useStrings(storageStrings);
   const go = useGo();
   const search = useSearch();
-  const service = (value: string): ItemProps[] => {
+  const choice = useComputerChoice();
+  const services: ServiceTile[] = MOST_USED.flatMap((value) => {
     const x = choiceOf(value);
-    if (!x) return [];
-    return [{ id: value, title: choiceLabel(ts, x), leading: serviceIcon(x.type), meta: [t(providerOf(x.type)?.token ? 'add.token' : 'add.keys')], ...(off ? {} : { onOpen: () => onService(value) }) }];
-  };
-  const services: ItemProps[] = [
-    ...MOST_USED.flatMap(service),
-    ...(CHOICES.length ? [{ id: 'more', title: t('add.more'), leading: 'plus' as const, meta: [t('add.moreNote', { count: STORAGE_KINDS - MOST_USED.length })] as const, ...(off ? {} : { onOpen: () => onService(ANY_SERVICE) }) }] : []),
-  ];
-  const computers: ItemProps[] = others.map((x) => ({ id: x.id, title: t('add.otherRow', { name: x.name }), leading: 'computer', onOpen: () => go(homeHref(search, x)) }));
+    return x ? [{ id: value, mark: <StorageMark kind={value} size={32} />, name: choiceLabel(ts, x), line: t(providerOf(x.type)?.token ? 'add.token' : 'add.keys'), isDisabled: !!off }] : [];
+  });
+  if (CHOICES.length) services.push({ id: ANY_SERVICE, mark: <PixelSign name="plug" size={32} />, name: t('add.more'), line: t('add.moreNote', { count: STORAGE_KINDS - MOST_USED.length }), isDisabled: !!off });
   return (
     <>
-      <AnatomySection id="places-cloud" title={t('add.cloud')} description={cloud.kind === 'ready' && off ? off : t('add.cloudNote')} state={cloud}>
-        <ItemList label={t('add.cloud')} items={services} />
-      </AnatomySection>
-      {computers.length > 0 ? (
-        <AnatomySection id="places-computers" title={t('add.other')} description={t('add.otherNote')} state={{ kind: 'ready' }}>
-          <ItemList label={t('add.other')} items={computers} />
-        </AnatomySection>
+      {cloud.kind === 'ready' ? (
+        <Area title={t('add.cloud')} note={off ?? t('add.cloudNote')}>
+          <ServiceTiles label={t('add.cloud')} layout="beside" items={services} onPress={onService} />
+        </Area>
+      ) : <AnatomySection id="places-cloud" title={t('add.cloud')} description={t('add.cloudNote')} state={cloud}>{null}</AnatomySection>}
+      {others.length > 0 ? (
+        <Area title={t('add.other')} note={t('add.otherNote')} className={s.whole}>
+          <Rows label={t('add.other')}>
+            {others.map((x) => {
+              const { state, stateKind, running } = choice(x);
+              return <ThingRow key={x.id} mark={<ComputerLetter name={x.name} color={x.color} />} name={t('add.otherRow', { name: x.name })} {...(state ? { state: { tone: stateKind === 'attention' ? 'bad' as const : running ? 'on' as const : 'off' as const, label: state } } : {})} onPress={() => go(homeHref(search, x))} />;
+            })}
+          </Rows>
+        </Area>
       ) : null}
-      <AnatomySection id="places-pc" title={t('add.pc')} state={{ kind: 'ready' }}>
-        <ItemList label={t('add.pc')} items={[{ id: 'pc', title: t('add.pcRow'), leading: 'devices', meta: [t('add.pcNote')], onOpen: () => go(tabHref(search, 'pc')) }]} />
-      </AnatomySection>
+      <Area title={t('add.pc')} className={s.whole}>
+        <Rows label={t('add.pc')}>
+          <ThingRow sign="laptop" name={t('add.pcRow')} line={t('add.pcNote')} onPress={() => go(tabHref(search, 'pc'))} />
+        </Rows>
+      </Area>
     </>
   );
 }

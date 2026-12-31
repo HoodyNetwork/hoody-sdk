@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Bots  Esc
+ Computers             │  Chief  ● Idle                                                                  [Settings] [⋯]
+ Files                 │  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off
+▌Bots                  │
+ Email               3 │   Messages   Tasks   Files   Chat apps !Telegram !Slack ‖Discord   Link and keys
+ Domains               │  ───────────────────━━━━━━━───────────────────────────────────────────────────────────────────
+ Board                 │
+ Demo                  │    [□ off] By task
+ Vault                 │
+                       │    ── Made by Chief ────────────────────────────────────────────────────────────────────────
+On atlas ▾             │    ! atlas is stopped, so its files can’t be opened. This list is from when it  [Open atlas]
+ Programs & apps       │      last ran.
+ Schedules             │      Name                     From the task    Computer    When ↓
+ Scripts               │      Start page               Build the star…  atlas       1 hour ago                      ⋯
+ Logs                  │      banner.png               Build the star…  atlas       1 hour ago                      ⋯
+ Tunnels               │      config.yaml              Build the star…  atlas       1 hour ago                      ⋯
+ Notes                 │      prices.csv               Compare the pl…  atlas       4 hours ago                     ⋯
+ AI    Waiting for you │      report.pdf               Compare the pl…  atlas       4 hours ago                     ⋯
+ VMs                   │      start-page.jpg ● No lo…                   atlas       yesterday
+                       │      licences.txt             Check dependen…  cinder      2 days ago     [Show in folder] ⋯
+                       │      screens-sorted.zip ● O…  Sort the app s…              3 days ago                      ⋯
+                       │
+                       │
+                       │    ── Where it works ───────────────────────────────────────────────────────────────────────
+                       │    /home/ada/projects · atlas is stopped
+Account                │      Chief’s own folder · atlas
+ Plans & Billing       │    /srv/my-app/public · atlas is stopped
+ Referrals             │      Build the start page · atlas
+ Keys and tokens       │    /home/ada/my-app                                                            [Hoody Files]
+ API                   │      Check dependencies · cinder
+ Notifications      26 │
+ Account               │
+                       │    ── What you sent ────────────────────────────────────────────────────────────────────────
+ + Rent servers        │      Name                                                When ↓
+ Guide                 │      app-parts.png                                       2 hours ago
+ Support             2 │      errors.csv                                          6 hours ago
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

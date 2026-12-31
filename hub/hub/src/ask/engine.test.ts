@@ -454,7 +454,7 @@ describe('approval and question cards', () => {
     t.eng.decide('deny', 'Not now');
     await t.flush(1000);
     expect(calls(t.agent, 'confirm')[0]![1][1]).toMatchObject({ approved: false, reason: 'Not now' });
-    expect(C.blocks(t.snap().conv, 0).find((b) => b.k === 'decided')).toMatchObject({ d: { kind: 'deny', text: 'Not now' } });
+    expect(C.blocks(t.snap().conv, 0).find((b) => b.k === 'decided')).toMatchObject({ d: { kind: 'deny', text: 'Not now', typed: true } });
   });
   it('a lost decision answer: "may have gone through", no second decision; Check status reads it back', async () => {
     const t = await setup({ script: [scripts.approval], decisionLost: true, pace: 50 });

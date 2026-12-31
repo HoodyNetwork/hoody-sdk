@@ -10,7 +10,7 @@
  Vault                 │  │   first.
                        │  │   [Check again]
 On atlas ▾             │
- Programs              │  Two-step sign-in                           ● On · Backup codes left: 8                   █
+ Programs & apps       │  Two-step sign-in                           ● On · Backup codes left: 8                   █
  Schedules             │  Signing in also asks for a code.                                                         █
  Scripts               │  ─────────────────────────────────────────────────────────────────────────────────────────█
  Logs                  │                                                                                           █

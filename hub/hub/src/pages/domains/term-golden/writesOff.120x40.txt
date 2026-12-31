@@ -10,7 +10,7 @@
  Vault                 │
                        │  ── Records ⓘ ───────────────────────────────────────── [Edit as text] [Export]  Add record  ─
 On atlas ▾             │  Published 2 days ago · TTL 1 hour by default. Changes can take a bit of
- Programs              │  time to reach everyone.
+ Programs & apps       │  time to reach everyone.
  Schedules             │  / Search                   Type ▾                      8 records  [↻ Refresh]  View options ▾
  Scripts               │
  Logs                  │    Name ↑                   Type        Value                               Cache time

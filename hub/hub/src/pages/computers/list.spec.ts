@@ -215,10 +215,11 @@ test('keyboard only: the period key opens the focused row menu and Escape closes
   await tabToRow(page);
   await page.keyboard.press('j');
   const row = await focusedRowId(page);
+  const name = await dataRows(page).and(page.locator(`[data-row-id="${row}"]`)).locator('h3, strong').first().innerText(); // reason: the first bold text is the computer name
   await page.keyboard.press('.');
   const menu = page.getByRole('menu');
   await expect(menu).toBeVisible();
-  await expect(menu.getByRole('menuitem', { name: strings['menu.makeCurrent'] })).toBeVisible();
+  await expect(menu.getByRole('menuitem', { name: strings['menu.makeCurrent'].replace('{{name}}', name) })).toBeVisible();
   // The keyboard is in the menu: the arrows walk its items.
   await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest('[role="menu"]'))).toBe(true);
   await page.keyboard.press('ArrowDown');

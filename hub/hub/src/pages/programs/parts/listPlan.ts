@@ -12,6 +12,9 @@ export const KIND_FIELD: boolean = true;
 /** Up has its own table column and list field. */
 export const UP_COLUMN: boolean = true;
 
+/** A row's own line says its address, or why it needs a look. Off on the web, whose card says both. */
+export const NOTE_FIELD: boolean = false;
+
 /** A program that is not up shows its port as plain text rather than a dead link. */
 export const IDLE_PORT_PLAIN: boolean = true;
 
@@ -35,7 +38,13 @@ export const ENTER_SENDS: boolean = false;
 export const EMPTY_ALIAS_COLUMN: boolean = true;
 
 /** The least width of an open port's Address cell, px. */
-export const PORT_ADDRESS_MIN: number = 280;
+export const PORT_ADDRESS_MIN: number = 204;
+
+/** The least width of an open port's Program cell, px. */
+export const PORT_PROGRAM_MIN: number = 120;
+
+/** The least width of an open port's "Who can open it" cell, px. */
+export const PORT_WHO_MIN: number = 246;
 
 /** The Name column: the kit's pinned column. */
 export const NAME_META: Meta = { pinned: true, wraps: true, listWraps: true };

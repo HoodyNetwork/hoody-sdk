@@ -2,7 +2,8 @@
 // next message runs with, in one word; a press opens the levels that model takes, each with a line on what it means for time,
 // cost and care; one press sets it.
 //   - Only the model's own levels. `levels` is what the computer's agent lists for the model in use, lowest first. A model that
-//     takes none, or whose levels are not read, has no chip: a level the model would drop is never offered.
+//     takes none, or whose levels are not read, has no chip: a level the model would drop is never offered. Where a chat or a Bot is
+//     started the chip stands there all the same, off, and says why (`off`).
 //   - What it shows is the caller's read ('' is the model's own setting, null: not known yet), never a wish: a change shows as
 //     working until the caller's read says it.
 //   - A level that is still set from another model, and that this one does not have, does not count: it shows "Default", and that row
@@ -96,24 +97,59 @@ export interface ThinkLevelProps {
   runs?: ThinkingLevel | undefined;
   /** A narrow message box: the icon alone; `phone`: only on a phone. */
   bare?: boolean | 'phone';
+  /** The Hub's message box: its sign alone while the level is not known, its sign and the level else. */
+  always?: boolean;
+  /** Off with the rest of a form that was sent. */
+  isDisabled?: boolean | undefined;
+  /** Where a new chat or a Bot is started: with no level to choose it stands there all the same, off, and says why (levelsWhy). */
+  off?: LevelsWhy | undefined;
+  /** Its name stands over it, in a row with the model and the computer: as high as they are, with their arrow, and off it says "Default"
+   *  instead of its own name once more. */
+  titled?: boolean;
 }
 
+/** Why there is no level to choose: the model takes none, the computer's agent is too old for the setting, or it is not known yet. */
+export type LevelsWhy = 'none' | 'old' | 'unread';
+
+/** The one rule of the Hub: a model that takes levels shows one beside its name, everywhere; one that takes none (Hoody Free: the agent
+ *  refuses a level for it) shows none, for there is nothing to choose. Only where a chat or a Bot is started it stands there off (`off`):
+ *  who has not started yet would take the setting for missing. */
+const showsLevel = (levels: readonly string[]): boolean => levels.length > 0;
+
 /** Show the thinking level and the levels the model takes. */
-export function ThinkLevel(p: ThinkLevelProps) {
-  return p.levels.length === 0 ? null : <LevelMenu {...p} />;
+export function ThinkLevel({ always = false, off, titled = false, ...p }: ThinkLevelProps) {
+  if (off) return <LevelOff off={off} titled={titled} value={p.value} isDisabled={p.isDisabled} />;
+  return !showsLevel(p.levels) ? null : <LevelMenu {...p} titled={titled} signFirst={always} />;
+}
+
+/** The control without a level to choose: quiet, and a press or pointing at it says why. A level that goes along unread is still named. */
+function LevelOff({ off, titled, value, isDisabled = false }: { off: LevelsWhy; titled: boolean } & Pick<ThinkLevelProps, 'value' | 'isDisabled'>) {
+  const t = useStrings(strings);
+  const held = off === 'unread' && value ? value : titled ? 'default' : null;
+  return (
+    <Button
+      variant="ghost" size={titled ? 'toolbar' : 'sm'} icon="gauge" literal shrink isDisabled data-think-level=""
+      {...(isDisabled ? {} : { disabledReason: t(off === 'none' ? 'tl.refusedNone' : `tl.why.${off}`) })}
+      {...(held ? { 'aria-label': t('tl.chip', { level: t(`tl.${held}`) }) } : {})}
+    >
+      {held ? t(`tl.${held}`) : t('tl.title')}
+    </Button>
+  );
 }
 
 /** The control and its menu; `line`: the words of a model's row in place of the chip. */
-function LevelMenu({ levels, value, onPick, of = 'chat', helpersOn, unset = 'own', why, busy = false, failed = false, refused, runs, bare = false, line = false, isDisabled = false }: ThinkLevelProps & Pick<ThinkLevelLineProps, 'helpersOn' | 'isDisabled'> & { line?: boolean }) {
+function LevelMenu({ levels, value, onPick, of = 'chat', helpersOn, unset = 'own', why, busy = false, failed = false, refused, runs, bare = false, line = false, signFirst = false, titled = false, isDisabled = false }: ThinkLevelProps & Pick<ThinkLevelLineProps, 'helpersOn' | 'isDisabled'> & { line?: boolean; signFirst?: boolean }) {
   const t = useStrings(strings);
   const said = useStrings(outcomes);
   const phone = useIsPhone();
-  const small = bare === true || (phone && bare === 'phone');
   const counts = countsOf(levels, value, runs);
-  const word = counts === null ? t('tl.unknown') : t(`tl.${counts || 'default'}`);
+  // In the message box a word stands there only when it is the level: a chat that sleeps does not tell its own, and its sign says the rest.
+  const small = bare === true || (phone && bare === 'phone') || (signFirst && counts === null);
+  // A level that is not read yet is not said: the control then carries its own name alone.
+  const word = counts === null ? t('tl.title') : t(`tl.${counts || 'default'}`);
   const lost = failed && !busy;
   const lead = !lost ? '' : refused ? `${refused} ` : `${said('outcome.failedShort')} · `;
-  const name = lead + t(line ? 'tl.line' : 'tl.chip', { level: word });
+  const name = lead + (counts === null ? word : t(line ? 'tl.line' : 'tl.chip', { level: word }));
   const says = lead + (helpersOn !== undefined ? t('tl.menu.helpers', { model: helpersOn }) : t(`tl.menu.${of}`));
   const icon = lost ? 'warn' : 'gauge';
   const group: MenuGroup = {
@@ -136,11 +172,11 @@ function LevelMenu({ levels, value, onPick, of = 'chat', helpersOn, unset = 'own
       items={[group]}
       trigger={
         small ? <IconButton icon={icon} size="sm" label={name} busy={busy} /> : line ? (
-          <Button variant="ghost" size="xs" icon={icon} iconEnd="chevron-down" literal shrink busy={busy} isDisabled={isDisabled} aria-label={name} data-think-level>
-            {t('tl.line', { level: word })}
+          <Button variant="ghost" size="xs" icon={icon} iconEnd="chevron-down" literal busy={busy} isDisabled={isDisabled} aria-label={name} data-think-level>
+            {counts === null ? word : t('tl.line', { level: word })}
           </Button>
         ) : (
-          <Button variant="ghost" size="sm" icon={icon} literal shrink busy={busy} aria-label={name} data-think-level>
+          <Button variant="ghost" size={titled ? 'toolbar' : 'sm'} icon={icon} {...(titled ? { iconEnd: 'chevron-down' as const } : {})} literal shrink busy={busy} isDisabled={isDisabled} aria-label={name} data-think-level>
             {word}
           </Button>
         )
@@ -203,6 +239,7 @@ export function ThinkLevelSelect({ levels, value, onPick, unset = 'own', other, 
     <Select
       {...field}
       width="full"
+      letters={false} // some of its places save at once
       descriptionSlots
       options={options}
       // A level that is set but does not count is no row's: Default stands there without being chosen, so a press on it takes that level away.

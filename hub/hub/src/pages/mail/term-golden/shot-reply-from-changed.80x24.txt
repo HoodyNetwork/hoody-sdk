@@ -4,8 +4,8 @@
  From                                                                         █
  │ ada@hoody.email ▾                                                          █
  The mailbox's main address.                                                  █
- ! The reply address changed from shop-x@ada.hoody.email. Check it, then send █
-   again.                                                                     █
+ ! The reply address changed from signups-x@ada.hoody.email. Check it, then   █
+   send again.                                                                █
                                                                               █
  To                                                                           █
  Recipients are fixed on a reply.                                             █

@@ -52,7 +52,7 @@ beforeEach(() => {
 const CHIEF = 'c-atlas~a1b2c3d4e5f60718293a4b5c~chief';
 const openMenu = async (state: string) => {
   await renderPage(page, { state, path: `/bots?sel=${encodeURIComponent(CHIEF)}&tab=link` });
-  const head = (await screen.findByRole('heading', { name: strings['addr.title'] })).closest('header') as HTMLElement;
+  const head = (await screen.findByRole('heading', { name: strings['linkGlance.title'] })).closest('header') as HTMLElement;
   await userEvent.click(within(head).getByRole('button', { name: 'More actions' }));
 };
 

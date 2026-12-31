@@ -67,7 +67,7 @@ test('Around this moment closes the row and sets the window around its time', as
   const p = s;
   let frame = await until(p, () => actions(p) !== undefined);
   // The summary value, ins.restTook: "<time> · <took> · <source>"; the chip shows the same time (parts/words shortClock).
-  const time = /([A-Z][a-z]{2} \d{1,2}, \d\d:\d\d(?: [AP]M)?) · \d[\d.,]* (?:ms|s) ·/.exec(frame)?.[1]?.trim();
+  const time = /([A-Z][a-z]{2} \d{1,2}, \d{1,2}:\d\d(?: [AP]M)?) · \d[\d.,]* (?:ms|s) ·/.exec(frame)?.[1]?.trim();
   expect(time).toBeDefined();
   await press(p, 'button', strings['act.around'], () => (actions(p) ? within(actions(p)!) : undefined));
   frame = await until(p, () => actions(p) === undefined && p.frame.includes(fill(strings['when.around'], { time: time! })));

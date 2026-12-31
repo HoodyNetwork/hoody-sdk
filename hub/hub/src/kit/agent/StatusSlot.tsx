@@ -7,14 +7,17 @@ import s from './StatusSlot.module.css';
 export interface StatusSlotProps {
   /** The row is leaving: its slot closes (useSteadyPhase's `leaving`). */
   leaving: boolean;
+  /** The row takes no room: it lies over the lower edge of what stands above it, and presses go through it. For words only, never with a
+   *  control in them. */
+  over?: boolean;
   children: ReactNode;
   [data: `data-${string}`]: string | undefined;
 }
 
 /** A status row's slot that opens and closes (see the head of this file). */
-export function StatusSlot({ leaving, children, ...data }: StatusSlotProps) {
+export function StatusSlot({ leaving, over = false, children, ...data }: StatusSlotProps) {
   return (
-    <div className={s.slot} {...data} data-leaving={leaving ? '' : undefined}>
+    <div className={over ? `${s.slot} ${s.over}` : s.slot} {...data} data-leaving={leaving ? '' : undefined}>
       <div className={s.clip}>{children}</div>
     </div>
   );

@@ -7,7 +7,8 @@ import {
   type ActiveSource, type Answer, type BotHome, type ConvRef, type GateAskerView, type GateView,
 } from '@kit';
 import { forwardRef, useCallback, useEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from 'react';
-import type { Delegate, TaskAsk } from '../data';
+import { useBoardAdd } from '../../board/useBoardAdd';
+import { useTaskComputer, type Delegate, type TaskAsk } from '../data';
 import { gateViewOf } from '../model-adapters';
 import strings from '../strings.en.json';
 import { cannotRead, conversationSaysState } from '../task.logic';
@@ -47,13 +48,14 @@ export interface TaskAskCardProps {
   /** An answer the person wrote for a question that had already taken another one. */
   onNotUsed: (gate: GateView, answer: Answer) => void;
   asked: number;
-  hint?: ReactNode;
 }
 
 export const TaskAskCard = forwardRef<HTMLDivElement, TaskAskCardProps>(function TaskAskCard(p, ref) {
   const t = useStrings(strings);
   const go = useGo();
   const { home, task } = p;
+  const runs = useTaskComputer(task.computerId, home?.at);
+  const boardAdd = useBoardAdd(runs);
   const conv = useMemo<ConvRef | null>(() => (home?.at ? { computer: home.computer, realm: home.realm, sid: task.sessionId } : null), [home, task.sessionId]);
   const { source, opening } = useActiveConversationHold(conv, home?.at ?? null);
   const none = !source && !opening;
@@ -63,20 +65,19 @@ export const TaskAskCard = forwardRef<HTMLDivElement, TaskAskCardProps>(function
   // The row's own words, while nothing can be answered here.
   const row = (words: string, way?: () => void) => (
     <KitGateCard gate={gateViewOf(askGate(p.ask))} pending={false} unknown={false} typing onDecide={nothing} onAnswer={nothing} onCheck={nothing}
-      unavailable={words} asked={p.asked} {...(way ? { hold: { text: words, take: { label: t('task.ask.open'), busy: false, onPress: way } } } : {})} />
+      unavailable={words} passing={!way} asked={p.asked} {...(way ? { hold: { text: words, take: { label: t('task.ask.open'), busy: false, onPress: way } } } : {})} />
   );
   return (
     <div ref={ref} className={s.gate} data-gate-wrap="" data-gate-waits="" data-task-ask={task.sessionId}>
       <AskerProvider value={asker}>
         {source && home?.at ? (
-          <ChatLinkHost value={{ chat: home.at, realm: home.realm, openHub: go }}>
+          <ChatLinkHost value={{ chat: home.at, runs, realm: home.realm, openHub: go, boardAdd }}>
             <AllowAllProvider value={p.allowAll && !p.readOnly ? { label: t('allow.cardAll'), onPress: p.allowAll } : null}>
               <Live {...p} source={source} opening={row(t('task.view.openingChat'))} lost={row(t('task.view.noLive'), p.onOpen)} />
             </AllowAllProvider>
           </ChatLinkHost>
         ) : opening ? row(t('task.view.openingChat')) : row(t('task.view.noLive'), p.onOpen)}
       </AskerProvider>
-      {p.hint}
     </div>
   );
 });

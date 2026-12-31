@@ -11,8 +11,9 @@ afterEach(() => { s?.close(); s = null; });
 const CHIEF = 'c-atlas~a1b2c3d4e5f60718293a4b5c~chief';
 // The rail's cells of each line: between the sidebar's edge and the open Bot's (the scrollbar cells left out).
 const railOf = (text: string): string[] => text.split('\n').map((l) => (l.split('│')[1] ?? '').replace(/[█░]/g, ' ').trimEnd());
-// A Bot's name line in the rail: its mark letter, its name, then its status dot.
-const nameLine = (l: string): boolean => /^\s*▌?\s+[A-Z] \S.*●/.test(l);
+// A Bot's name line in the rail: its mark letter, a space, the two cells kept for a lock (empty on a Bot that is not locked), its
+// name, then its status dot.
+const nameLine = (l: string): boolean => /^\s*▌?\s+[A-Z] {3}\S.*●/.test(l);
 
 test('a rail row is two lines: no model line, no reach foot', async () => {
   s = await renderPage({ page: 'bots', fx: 'idle', path: `/bots?sel=${encodeURIComponent(CHIEF)}`, cols: 140, rows: 40 });

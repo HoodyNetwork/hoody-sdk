@@ -54,7 +54,8 @@ export function ReplaceConfirm({ ask, name, project, me, from, onClose, onConfir
   const t = useStrings(strings);
   const after = ask ? afterOf(ask.body ?? { groups: {}, permissions: {}, default: 'allow' }) : null;
   const lost = ask ? secretGroups(ask.before) : [];
-  const more = { me, ...(from ? { from } : {}) };
+  // A project's rules: its computers' own rules count as well.
+  const more = { me, beside: project ? 'inherits' as const : 'no' as const, ...(from ? { from } : {}) };
   const does = ask ? [
     ...ask.lines,
     ...(lost.length ? [t('acc.rep.lost', { names: lost.join(', ') })] : []),
@@ -64,7 +65,7 @@ export function ReplaceConfirm({ ask, name, project, me, from, onClose, onConfir
     ...(mayRefuse(ask.before, project) ? [t('acc.rep.mayRefuse')] : []),
   ] : [];
   return (
-    <ConfirmDialog overlayId="computers-access-replace"
+    <ConfirmDialog sign="shield" overlayId="computers-access-replace"
       isOpen={ask !== null}
       onOpenChange={(o) => !o && onClose()}
       title={t('acc.rep.confirm', { name })}
@@ -77,7 +78,7 @@ export function ReplaceConfirm({ ask, name, project, me, from, onClose, onConfir
       {ask && after ? (
         <Stack gap={3}>
           <AnatomySection headingStyle="group" id="acc-rep-before" title={t('acc.rep.before')} state={READY}>
-            <WhoList rules={ask.before} label={t('acc.rep.before')} {...more} />
+            <WhoList rules={ask.before} label={t('acc.rep.before')} when={ask.before.proxyOff ? 'off' : 'now'} {...more} />
           </AnatomySection>
           <AnatomySection headingStyle="group" id="acc-rep-after" title={t('acc.rep.after')} state={READY}>
             <WhoList rules={after} label={t('acc.rep.after')} {...more} />
@@ -119,7 +120,7 @@ export function KeptBand({ of, name, project = false, changed, isDisabled, error
       >
         {of.notBack ? t('acc.rep.notBack') : t('acc.rep.kept')}
       </Band>
-      <ConfirmDialog overlayId="computers-access-replace-back"
+      <ConfirmDialog sign="shield" overlayId="computers-access-replace-back"
         isOpen={asking && !isDisabled}
         onOpenChange={(o) => !o && setAsking(false)}
         title={t('acc.rep.backTitle', { name })}

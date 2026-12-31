@@ -4,6 +4,7 @@ import { answers, computerLifecycleRoute, fixtureWorld, reply, resetRestarts } f
 import type { ShellData } from '@kit';
 import { afterEach, describe, expect, it } from 'vitest';
 import page from './page';
+import { pressCreate } from './ready/add.testkit';
 import strings from './strings.en.json';
 
 const atlas = fixtureWorld.computers[0]!;
@@ -27,11 +28,11 @@ describe('a Bot on a computer that is too old', () => {
 });
 
 describe('a ready-made Bot for a computer that is too old', () => {
-  it('Add is refused: the drawer keeps the answers and offers the restart', async () => {
+  it('Create is refused: the window keeps the answers and offers the restart', async () => {
     await renderPage(page, { state: 'readyAgentOld', path: '/bots/ready/hoody/site-guard?drawer=add', shell });
     const site = await screen.findByRole('textbox', { name: /^Which website/ }, slow);
     await userEvent.type(site, 'shop.example');
-    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Add' }));
+    await pressCreate();
     expect(await screen.findByText(/is too old for this/, undefined, slow)).toBeVisible();
     expect(screen.getByRole('button', { name: 'Restart atlas' })).toBeVisible();
     expect(screen.getByRole('textbox', { name: /^Which website/ })).toHaveValue('https://shop.example');

@@ -1,0 +1,126 @@
+/* Side by side; two and two where the page is narrow. */
+.intro {
+  position: relative;
+  container: intro / inline-size;
+  margin-block-start: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4) var(--sp-4);
+  border: var(--bw) solid var(--hx-line);
+  border-radius: var(--r-2);
+  background: var(--hx-card);
+}
+
+.title {
+  padding-inline-end: var(--sp-9);
+  color: var(--hx-title);
+  font: var(--t-body-strong);
+}
+
+/* From edge to edge of the card, for the shade behind it (kit/pro/pro.css). The words stand where they stood. */
+.title[data-card-title] {
+  --title-inset: 0;
+
+  margin: calc(-1 * var(--sp-3)) calc(-1 * var(--sp-4)) 0;
+  padding-block: var(--sp-3) var(--pro-title-room, 0);
+  padding-inline: var(--sp-4) var(--sp-9);
+}
+
+.title > * {
+  margin: 0;
+  color: inherit;
+  font: inherit;
+}
+
+.close {
+  position: absolute;
+  inset-block-start: var(--sp-1);
+  inset-inline-end: var(--sp-1);
+}
+
+.things {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: var(--sp-3) 0 0;
+  padding: 0;
+  gap: var(--sp-4);
+  list-style: none;
+}
+
+.thing {
+  display: flex;
+  align-items: flex-start;
+  min-inline-size: 0;
+  gap: var(--sp-3);
+}
+
+/* As tall as the name and one line under it, also where the line takes two; a finer pen than in a button, as it is drawn twice as large. */
+.thing > .sign {
+  --two: calc(2 * var(--lh-box-body));
+
+  inline-size: var(--two);
+  block-size: var(--two);
+  margin-inline: calc(var(--two) / -8); /* a drawing leaves an eighth free at each side: its lines start under the heading */
+  color: var(--hx-ink);
+}
+
+.thing > .sign,
+.thing > .sign g {
+  stroke-width: calc(var(--icon-line) * 0.75);
+}
+
+.words {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-inline-size: 0;
+  min-block-size: calc(2 * var(--lh-box-body));
+}
+
+.name {
+  color: var(--hx-ink);
+  font: var(--t-body-strong);
+}
+
+.line {
+  color: var(--hx-muted);
+  font: var(--t-body);
+  text-wrap: pretty;
+}
+
+@container intro (width < 820px) {
+  .things {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sp-3) var(--sp-4);
+  }
+}
+
+@container intro (width < 420px) {
+  .thing {
+    gap: var(--sp-2);
+  }
+
+  /* Over a list on a phone the names alone: the list stays in sight. */
+  .intro:not([data-large]) .line {
+    display: none;
+  }
+}
+
+/* A page without anything yet: under its first button, in the middle, without a card. */
+.intro[data-large] {
+  inline-size: 100%;
+  max-inline-size: 960px;
+  margin: var(--sp-5) auto var(--sp-6);
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: start;
+}
+
+.intro[data-large] .title {
+  padding: 0;
+  font: var(--t-heading);
+  text-align: center;
+}
+
+.intro[data-large] .things {
+  margin-block-start: var(--sp-5);
+}

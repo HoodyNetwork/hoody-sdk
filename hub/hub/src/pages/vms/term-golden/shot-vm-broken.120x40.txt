@@ -10,7 +10,7 @@
  Vault                 │  ── Overview ─────────────────────────────────────────────────────────────────────────────────
                        │  Memory    CPUs    Disk
 On atlas ▾             │  32 GB     8       20 GB
- Programs              │  Screen                Off ›                     Disk connection       VirtIO
+ Programs & apps       │  Screen                Off ›                     Disk connection       VirtIO
  Schedules             │  Open ports            0 ›                       Firmware              UEFI
  Scripts               │  Starts with computer  No                        TPM                   No
  Logs                  │

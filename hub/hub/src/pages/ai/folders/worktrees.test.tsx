@@ -46,7 +46,7 @@ async function open(o: WriteOpts = {}, keep = false, repo: RepoOpts = {}) {
   });
   await screen.findByRole('textbox', { name: strings['write.message'] });
   await userEvent.setup().click(screen.getByRole('radio', { name: new RegExp(strings['repo.worktrees']) }));
-  await screen.findByRole('cell', { name: TRY });
+  await screen.findByRole('cell', { name: new RegExp(TRY) });
 }
 const settle = async (ms = 60) => { await act(async () => { await new Promise((r) => setTimeout(r, ms)); }); };
 const band = () => screen.getAllByRole('alert').concat(screen.queryAllByRole('status')).find((e) => e.hasAttribute('data-outcome'))!;
@@ -69,7 +69,8 @@ async function remove(user: ReturnType<typeof userEvent.setup>, path: string) {
 async function askAdd(user: ReturnType<typeof userEvent.setup>, path: string, branch = '', start = '') {
   await user.click(button(strings['worktrees.new']));
   const dialog = await screen.findByRole('alertdialog', { name: strings['worktrees.new.title'] });
-  if (path) await user.type(within(dialog).getByRole('textbox', { name: strings['worktrees.new.path'] }), path);
+  // What was typed before stands there again (kept.ts).
+  if (path) { await user.clear(within(dialog).getByRole('textbox', { name: strings['worktrees.new.path'] })); await user.type(within(dialog).getByRole('textbox', { name: strings['worktrees.new.path'] }), path); }
   if (branch) await user.type(within(dialog).getByRole('textbox', { name: strings['worktrees.new.branch'] }), branch);
   if (start) await user.type(within(dialog).getByRole('textbox', { name: strings['worktrees.new.start'] }), start);
   return dialog;
@@ -78,6 +79,7 @@ afterEach(() => {
   cleanup();
   queryClient.clear();
   forgetMessages();
+  sessionStorage.clear();
 });
 
 describe('worktree parts', () => {
@@ -120,6 +122,41 @@ describe('the Worktrees view', () => {
     expect(writes().map((r) => [r.path, r.body])).toEqual([['/github/worktrees', { path: '/home/ada/shop-next', branch: 'next', start_ref: 'main' }]]);
     expect(writes()[0]!.target?.container.id).toBe(borealis.id);
     await waitFor(() => expect(reads('/github/worktrees')).toBeGreaterThan(before));
+  });
+  it('Add refused: path, branch and start stand there again when it is opened anew; added, they are gone', async () => {
+    const user = userEvent.setup();
+    let n = 0;
+    let refuse = false;
+    await open({ worktreeAdd: () => (n++ === 0 || refuse ? agentError(502, 'git_command_failed', { output: 'fatal: no', exit_code: 128, timed_out: false }) : answers.ok({ status: 'ok', success: true, exit_code: 0, timed_out: false, output: '' })) });
+    const values = (d: HTMLElement) => (['worktrees.new.path', 'worktrees.new.branch', 'worktrees.new.start'] as const).map((k) => (within(d).getByRole('textbox', { name: strings[k] }) as HTMLInputElement).value);
+    const again = async () => { await user.click(button(strings['worktrees.new'])); return screen.findByRole('alertdialog', { name: strings['worktrees.new.title'] }); };
+    await user.click(within(await askAdd(user, '/home/ada/shop-next', 'next', 'main')).getByRole('button', { name: strings['worktrees.new.add'] }));
+    await settle();
+    const second = await again();
+    expect(values(second)).toEqual(['/home/ada/shop-next', 'next', 'main']);
+    await user.click(within(second).getByRole('button', { name: strings['worktrees.new.add'] }));
+    await settle();
+    const third = await again();
+    expect(values(third)).toEqual(['', '', '']);
+    // The same place asked for once more and refused: the answer of the one before does not take the words away.
+    refuse = true;
+    await user.type(within(third).getByRole('textbox', { name: strings['worktrees.new.path'] }), '/home/ada/shop-next');
+    await user.click(within(third).getByRole('button', { name: strings['worktrees.new.add'] }));
+    await settle();
+    expect(values(await again())).toEqual(['/home/ada/shop-next', '', '']);
+  });
+  it('Add: what was begun stands in the form again after Cancel and after a look at another page', async () => {
+    const user = userEvent.setup();
+    await open();
+    const values = (d: HTMLElement) => (['worktrees.new.path', 'worktrees.new.branch', 'worktrees.new.start'] as const).map((k) => (within(d).getByRole('textbox', { name: strings[k] }) as HTMLInputElement).value);
+    const again = async () => { await user.click(button(strings['worktrees.new'])); return screen.findByRole('alertdialog', { name: strings['worktrees.new.title'] }); };
+    await user.click(within(await askAdd(user, '/home/ada/app-next', 'next', 'main')).getByRole('button', { name: /cancel/i }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    expect(values(await again())).toEqual(['/home/ada/app-next', 'next', 'main']);
+    cleanup();
+    await open({}, true);
+    expect(values(await again())).toEqual(['/home/ada/app-next', 'next', 'main']);
+    expect(writes()).toHaveLength(0);
   });
   it('Add: only a path, nothing else in the body; a relative or unclean path is held back in the form', async () => {
     const user = userEvent.setup();
@@ -357,7 +394,7 @@ describe('a held worktree change', () => {
     await user.click(within(rowOf('try-port')).getByRole('button', { name: strings['branches.switch'] }));
     await screen.findByText(fill(strings['write.title.unknown'], { op: fill(strings['write.op.branchSwitch'], { branch: 'try-port' }) }));
     await user.click(screen.getByRole('radio', { name: new RegExp(strings['repo.worktrees']) }));
-    await screen.findByRole('cell', { name: TRY });
+    await screen.findByRole('cell', { name: new RegExp(TRY) });
     expect(button(strings['worktrees.new'])).toBeDisabled();
     const item = await menuItem(user, TRY, strings['worktrees.remove']);
     expect(item).toHaveAttribute('aria-disabled', 'true');

@@ -2,7 +2,7 @@
 // phone sheet opens one Dialog listing every realm (name, short id, a pen). The pen opens the row's form: the name goes
 // through core's alias write once, the colour is this browser's. A lost answer holds every rename until a fresh
 // read of the alias map settles it. A token session pinned to one realm cannot rename: no entry, and the hook is null.
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import userEvent from '@testing-library/user-event';
 import { RouterProvider } from 'react-aria-components';
@@ -16,6 +16,7 @@ import { PagesProvider } from './pageLinks';
 import { useRenameRealms } from '@kit';
 import { RenameRealmsProvider } from './RenameRealms';
 import { PhoneContext, RealmSwitcher } from './Switchers';
+import { render } from './testing/inHub';
 
 const R1 = '6a00000000000000000000c1';
 const R2 = '6a00000000000000000000c2';
@@ -173,7 +174,7 @@ describe('Rename realms: the form', () => {
     await press(screen.getByRole('button', { name: 'Rename 6a00…00c2' }));
     expect(nameField()).toHaveValue('');
     expect(nameField()).toHaveAttribute('placeholder', '6a00…00c2');
-    expect(screen.getByRole('radiogroup', { name: 'Colour' })).toBeInTheDocument();
+    expect(screen.getByRole('radiogroup', { name: 'Color' })).toBeInTheDocument();
   });
 
   it('Save sends the name once; a second press while it runs sends nothing; done shows a polite status', async () => {
@@ -383,7 +384,7 @@ describe('Rename realms: one hold, owned by the provider, settled once', () => {
   };
   /** The sticky toast's Check again (the dialog closed while the rename was held). */
   const toastCheck = async () => {
-    const body = await screen.findByText(/The window closed before the server confirmed it/);
+    const body = await screen.findByText(/was sent, but no answer came back/);
     const toast = body.closest('[data-outcome]') as HTMLElement;
     return within(toast).getByRole('button', { name: 'Check again' });
   };
@@ -424,7 +425,7 @@ describe('Rename realms: one hold, owned by the provider, settled once', () => {
     await waitFor(() => statusSays('Renamed to Acme'));
     expect(core.read).toHaveBeenCalledTimes(1);
     await press(check);
-    await waitFor(() => expect(screen.queryByText(/The window closed before the server confirmed it/)).toBeNull());
+    await waitFor(() => expect(screen.queryByText(/was sent, but no answer came back/)).toBeNull());
     expect(core.read).toHaveBeenCalledTimes(1);
   });
 
@@ -435,7 +436,7 @@ describe('Rename realms: one hold, owned by the provider, settled once', () => {
     await closeDialog();
     core.read = vi.fn(() => Promise.resolve({ [R1]: 'Acme' }));
     await press(await toastCheck());
-    await waitFor(() => expect(screen.queryByText(/The window closed before the server confirmed it/)).toBeNull());
+    await waitFor(() => expect(screen.queryByText(/was sent, but no answer came back/)).toBeNull());
     expect(core.load).toHaveBeenCalled();
   });
 

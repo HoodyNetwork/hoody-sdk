@@ -24,6 +24,8 @@ export interface LineTarget {
   count?: number;
   /** Messages queued behind the Bot's work, said after the words. */
   queued?: number;
+  /** `working`: the Bot has just taken the person's message, and nothing is known of its work on it yet. */
+  reading?: boolean;
   /** Work was going on when the connection went: the words say it may still run. */
   work?: boolean;
   /** Why the computer cannot be reached, where that is known. It runs nothing then, so the words never say that work may go on. */
@@ -36,6 +38,8 @@ export interface ActivityFacts {
   conn: Conn;
   /** The view says a turn runs (`turn_running`), or the Bot has just taken a message and no read since says otherwise. */
   turnRunning: boolean;
+  /** That turn is known only from the message just taken: the Bot reads it. */
+  reading?: boolean;
   /** The Bot's reply text is being written (the live reply). */
   writing: boolean;
   /** The Bot's own approval or question waits (its card shows it). */
@@ -62,7 +66,7 @@ export function lineOf(f: ActivityFacts): LineTarget | null {
   // message declines it, or skips the question). The line says only that it waits, never a "working" under the card.
   if (f.gate) return { k: 'waiting', tone: 'wait' };
   if (f.writing) return { k: 'writing', tone: 'busy', ...extra };
-  if (f.turnRunning) return { k: 'working', tone: 'busy', ...extra };
+  if (f.turnRunning) return { k: 'working', tone: 'busy', ...extra, ...(f.reading ? { reading: true } : {}) };
   if (f.tasksBusy) return { k: 'tasks', tone: f.tasksWait ? 'wait' : 'busy', ...extra };
   if (f.queued > 0) return { k: 'queued', tone: 'wait', count: f.queued };
   return null;
@@ -81,7 +85,7 @@ export function stopPlace(o: { online: boolean; turn: boolean; messages: boolean
 }
 
 /** The identity of what the line says (its words), for the timing rules: a new count is the same line. */
-export const lineKey = (l: LineTarget): string => (l.k === 'offline' || l.k === 'unreachable' ? `${l.k}:${l.work ? 1 : 0}` : l.k);
+export const lineKey = (l: LineTarget): string => (l.k === 'offline' || l.k === 'unreachable' ? `${l.k}:${l.work ? 1 : 0}` : l.reading ? 'reading' : l.k);
 
 /** Says something that must be seen at once (never held back by the timing rules): the person must act or cannot trust the chat. */
 export const lineUrgent = (l: LineTarget): boolean => l.tone !== 'busy' || l.k === 'stopping';

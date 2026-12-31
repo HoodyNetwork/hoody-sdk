@@ -23,6 +23,7 @@
 // so a chat opened from All realms reads and changes its settings in its own realm.
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { agent, capture, onBump, providers, type Target } from '@core';
+import { useWanted } from '../pickers/useModelDetails';
 import { onLiveEnded } from './useLiveSession';
 
 export type FieldState = { kind: 'running' | 'done' | 'pending' | 'failed' | 'not_sent'; code?: string; details?: providers.Outcome['details']; change: agent.FieldValue } | null;
@@ -51,6 +52,8 @@ export interface AgentData {
   /** An operation is running, from the moment it starts (`busy` lags a render). */
   active(): boolean;
   retry(): void;
+  /** The same reads after a saved change: the conversation is read again, the list of models is taken as read a moment ago. */
+  reread(): void;
   /** Read Claude Code's set again, alone: no other read, no change. Does nothing while that read is out. */
   retryClaude(): void;
   save(change: agent.FieldValue): void;
@@ -122,6 +125,10 @@ export function forgetFieldAttempts() {
 const accountNow = (): string => {
   try { return capture().account ?? ''; } catch { return ''; }
 };
+/** 0 where core has no session yet, as `accountNow` says ''. */
+const generationNow = (): number => {
+  try { return capture().gen; } catch { return 0; }
+};
 /** Every account change moves core's generation: the hook reads the account again then. */
 const onAccount = (f: () => void) => onBump(() => f());
 /** The attempt's account is still the one signed in (core's context now, not a render's). */
@@ -129,7 +136,7 @@ const owned = (a: Attempt) => accountNow() === a.account;
 const keyOf = (account: string, target: Target | null, realm: string, session: string | null) =>
   target && session ? `${account}|${target.project.id}|${target.container.id}|${target.container.server_name ?? ''}|${realm}|${session}` : '';
 
-type State = Omit<AgentData, 'active' | 'retry' | 'retryClaude' | 'save' | 'check' | 'held' | 'stopTracking'>;
+type State = Omit<AgentData, 'active' | 'retry' | 'reread' | 'retryClaude' | 'save' | 'check' | 'held' | 'stopTracking'>;
 const EMPTY: State = {
   phase: 'none', cat: null, catError: null, claude: null, agy: null, settings: null, settingsError: null, fields: NO_FIELDS,
   busy: false, busyNoCat: false, catalogueReading: false, claudeReading: false,
@@ -146,6 +153,7 @@ export function useAgentSettings(target: Target | null, session: string | null, 
   const apis = useMemo(() => (target ? { p: providers.providersApi(target), a: agent.agentApi(target, realm || undefined) } : null), [where, realm]);
   // The account signed in now: an attempt belongs to the account that sent it.
   const account = useSyncExternalStore(onAccount, accountNow, accountNow);
+  const generation = useSyncExternalStore(onAccount, generationNow, generationNow);
   const key = keyOf(account, target, realm, session);
   const keyRef = useRef(key);
   keyRef.current = key;
@@ -166,7 +174,12 @@ export function useAgentSettings(target: Target | null, session: string | null, 
   // Claude Code's set is read by the reads and by retryClaude: the newest request of the two decides, and one at a time.
   const claudeGen = useRef(0);
   const claudeOut = useRef(false);
-  const [st, setSt] = useState<State>(EMPTY);
+  const initial = useMemo(() => {
+    const held = target && level === undefined ? providers.heldCatalogue(capture(target)) : null;
+    return { ...EMPTY, cat: held?.cat ?? null };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- where identifies the target
+  }, [where, generation, level, session, account, realm]);
+  const [st, setSt] = useState<State>(initial);
 
   /** `catOnly`: this operation is the reads and none of them but the catalogue's will be running. */
   const start = (nonCat = true): number => {
@@ -201,12 +214,12 @@ export function useAgentSettings(target: Target | null, session: string | null, 
     (x: State): State => (r.settings ? { ...x, settings: r.settings, settingsError: null } : { ...x, settingsError: r.err && !r.err.ok ? r.err.err : true });
 
   /** The reads, as one operation. `force`: run even while another operation is marked running (its recovery). */
-  const read = (force = false) => {
+  const read = (force = false, fresh = false) => {
     if (!apis || (running.current && !force)) return;
     const g = start(claudeCode || !!session);
     setSt((x) => ({ ...x, phase: 'loading', catalogueReading: level === undefined }));
-    const readCatalogue = () => apis.p.catalogue().then((r) => {
-      if (current(g)) setSt((x) => ({ ...x, phase: r.ok ? 'done' : 'failed', cat: r.ok ? r.body : null, catError: r.ok ? null : r.err, catalogueReading: false }));
+    const readCatalogue = () => apis.p.catalogue([], fresh).then((r) => {
+      if (current(g)) setSt((x) => ({ ...x, phase: r.ok ? 'done' : 'failed', cat: r.ok ? r.body : x.cat, catError: r.ok ? null : r.err, catalogueReading: false }));
     });
     const catalogue = level === undefined ? readCatalogue() : null;
     const others: Promise<unknown>[] = [];
@@ -256,7 +269,7 @@ export function useAgentSettings(target: Target | null, session: string | null, 
     claudeGen.current += 1;
     claudeOut.current = false;
     running.current = false;
-    setSt({ ...EMPTY, phase: apis ? 'loading' : 'none' });
+    setSt({ ...initial, phase: apis ? 'loading' : 'none' });
     read();
     return () => {
       live.current = false;
@@ -264,7 +277,7 @@ export function useAgentSettings(target: Target | null, session: string | null, 
       claudeGen.current += 1;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- read is this render's; the Api, conversation and account decide
-  }, [apis, session, claudeCode, account, level]);
+  }, [apis, session, claudeCode, account, level, initial]);
 
   // A change another mount had in flight was settled (its read-back or its refusal): read the conversation again. One
   // this mount runs settles itself (`mine`: the key and operation it runs under), but only while that operation is still
@@ -375,13 +388,16 @@ export function useAgentSettings(target: Target | null, session: string | null, 
 
   // The store's attempt shows in its field, whichever mount sent it.
   const fields: Record<agent.Field, FieldState> = attempt ? { ...st.fields, [attempt.change.field]: { kind: attempt.checking ? ('pending' as const) : attempt.kind, change: attempt.change } } : st.fields;
+  const cat = useWanted(st.cat, level === 'read' ? [st.settings?.model ?? ''] : []);
   return {
     ...st,
+    cat,
     fields,
     busy: st.busy || inFlight,
     busyNoCat: st.busyNoCat || inFlight,
     active: () => running.current || attempts.get(keyRef.current)?.kind === 'running',
-    retry: () => read(),
+    retry: () => read(false, true),
+    reread: () => read(),
     retryClaude,
     save,
     check,

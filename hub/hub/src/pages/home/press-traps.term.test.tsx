@@ -51,7 +51,7 @@ test('hiding the welcome keeps the page', async () => {
   await s.keys.press('enter');
   const frame = await s.settle();
   clean(s);
-  expect(frame).toContain('Good morning, Ada');
+  expect(frame).toMatch(/│ +AI & Bots/);
   expect(frame).not.toContain('HOW HOODY FITS TOGETHER');
   // The way back is drawn again.
   expect(frame).toContain('What is Hoody?');

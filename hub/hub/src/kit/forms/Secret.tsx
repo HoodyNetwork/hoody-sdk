@@ -44,7 +44,7 @@ import { isComposing } from './ime';
 import b from './fieldBox.module.css';
 import f from './fields.module.css';
 import { useFieldLock } from './lock';
-import { describedProps } from './described';
+import { describedProps, saysTheSame } from './described';
 import { pageErrorProps } from './pageError';
 import { safeCapture, useWipeOn } from './wipe';
 import { ITEM_MASK, bullets, localHold, secretEdit, secretSplice, secretView, useDropOnUnmount } from './Secret.pure';
@@ -193,6 +193,9 @@ export interface SecretFieldProps {
   isReadDisabled?: boolean;
   /** Eye-off and the tab going to the background drop the value (onWipe) instead of masking it. */
   dropOnHide?: boolean;
+  /** Shown from the start, and still while the tab is in the background: a one-time code that is typed on another page. The eye
+   *  masks it; a lock and a change of context still wipe it. */
+  startShown?: boolean;
   /** With `onRead`: the value is known to be empty; the box says this text and offers no button. */
   emptyText?: string;
   /** Show a JSON object or array formatted, with a Formatted | Raw switch (Copy stays the exact text). */
@@ -231,6 +234,7 @@ export function SecretField({
   isReading,
   isReadDisabled,
   dropOnHide,
+  startShown = false,
   emptyText,
   json,
   showLabel,
@@ -263,17 +267,17 @@ export function SecretField({
   if (!Object.is(maskSeen.key, maskKey)) {
     setMaskSeen({ key: maskKey });
     setShownFor(null);
-    if (load) setMaskedFor(held ?? null);
+    if (load || startShown) setMaskedFor(held ?? null);
   }
-  const shown = load ? !!held && maskedFor !== held : shownFor !== null && shownFor === held;
+  const shown = load || startShown ? !!held && maskedFor !== held : shownFor !== null && shownFor === held;
   const heldNow = useRef(held);
   heldNow.current = held;
   const hide = () => {
     if (dropOnHide) heldNow.current?.drop();
-    else if (load) setMaskedFor(heldNow.current ?? null);
+    else if (load || startShown) setMaskedFor(heldNow.current ?? null);
     setShownFor(null);
   };
-  const toggleShown = () => (shown ? hide() : load ? setMaskedFor(null) : setShownFor(held));
+  const toggleShown = () => (shown ? hide() : load || startShown ? setMaskedFor(null) : setShownFor(held));
   const [wiped, setWiped] = useState(false);
   const [copied, copy] = useCopy();
   // A failed copy, kept on screen past the copy state's short reset until a copy works: pressing closes the icon
@@ -336,10 +340,13 @@ export function SecretField({
   // The tab going to the background masks it again (drops it, with dropOnHide).
   const dropRef = useRef(dropOnHide);
   dropRef.current = dropOnHide;
+  const staysRef = useRef(startShown);
+  staysRef.current = startShown;
   useEffect(() => {
     const onVis = () => {
       if (document.visibilityState !== 'hidden') return;
       if (dropRef.current) heldNow.current?.drop();
+      else if (staysRef.current) return;
       setShownFor(null);
       setMaskedFor(heldNow.current ?? null);
     };
@@ -843,7 +850,7 @@ export function SecretInput({ kind = 'secret', label, description: text, promise
             onPress={() => setShown((v) => !v)}
           />}
         </div>
-        {description && (
+        {description && !saysTheSame(description, errorMessage) && (
           <Text slot="description" className={f.description}>
             {description}
           </Text>
@@ -878,7 +885,7 @@ export function SecretInput({ kind = 'secret', label, description: text, promise
           onPress={() => setShown((v) => !v)}
         />}
       </div>
-      {description && (
+      {description && !saysTheSame(description, errorMessage) && (
         <Text slot="description" className={f.description}>
           {description}
         </Text>

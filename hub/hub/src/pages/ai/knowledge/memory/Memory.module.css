@@ -33,3 +33,28 @@
   padding: 0;
   list-style: none;
 }
+
+/* What agents remember: the words that choose a project with whose memory it is at their end, and below them cards of one size. */
+.kept { display: flex; flex-direction: column; gap: var(--sp-4); min-inline-size: 0; }
+.keptBar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-3) var(--sp-7); }
+.keptBar > :first-child { flex: 1 1 320px; }
+.scope { flex: 0 1 320px; }
+.keptCards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--sp-3); margin: 0; padding: 0; list-style: none; }
+.keptCards > li { display: flex; min-inline-size: 0; }
+.keptCard.keptCard { flex-direction: column; justify-content: space-between; gap: var(--sp-4); min-block-size: 128px; padding: var(--sp-5) var(--sp-6); text-decoration: none; }
+.keptCard:hover::before { background: var(--hx-line-strong); }
+.keptText { display: -webkit-box; overflow: hidden; font: 400 16px/24px var(--font-text); overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.keptFoot { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-4); color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); }
+.keptFoot > :first-child { flex: none; }
+.keptOf { overflow: hidden; min-inline-size: 0; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Whether agents remember, and whose memory this is: one line above the projects. */
+.strip.strip { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 400px); align-items: center; gap: var(--sp-3) var(--sp-9); padding: 14px var(--sp-6); --sg-bw: 0px; --sg-fill: transparent; --sg-pad: 0px; --sg-ends: 0px; }
+.stripWhole { display: flex; flex-direction: column; gap: var(--sp-3); }
+
+@container content (width < 700px) {
+  .keptCards { grid-template-columns: minmax(0, 1fr); }
+  .keptCard.keptCard { min-block-size: 0; padding: var(--sp-4); }
+  .scope { flex-basis: 100%; }
+  .strip.strip { grid-template-columns: minmax(0, 1fr); padding: var(--sp-4); }
+}

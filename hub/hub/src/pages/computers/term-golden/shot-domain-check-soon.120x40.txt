@@ -1,5 +1,5 @@
  ▐━┓ HOODY HUB            Computers                              ◆ Personal ▾  ● atlas ▾  [A]
- Home                  │ Use your own domain for shop                                                         [× Close]
+ Home                  │ Use your own domain for my-app                                                       [× Close]
 ▌Computers             │ Open this alias at an address on a domain you own, such as
  Files                 │ app.example.com.
  Bots                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -7,10 +7,10 @@
  Domains               │                                                                                              █
  Board                 │ HTTPS for your domains                                                                       █
  Demo                  │ app.example.com ✓ HTTPS ready                                                                █
- Vault                 │ shop.example.net ! Waiting                                                                   █
+ Vault                 │ my-app.example.net ! Waiting                                                                 █
                        │   Weekly certificate limit reached for this domain's provider. You can check again after Dec █
 On atlas ▾             │   8, 2026, 10:00 AM, or use a domain you registered yourself.                                █
- Programs              │ docs.example.org i Setting up                                                   [Check again]█
+ Programs & apps       │ docs.example.org i Setting up                                                   [Check again]█
  Schedules             │   Setting up HTTPS… Checked a moment ago. Try again in a few minutes.                        █
  Scripts               │ blog.example.com ! Action needed                                                [Check again]█
  Logs                  │   Cloudflare proxy is on — switch it to DNS only (grey cloud)                                █
@@ -27,7 +27,7 @@ On atlas ▾             │   8, 2026, 10:00 AM, or use a domain you registered
 Account                │                                                                                              █
  Plans & Billing       │                                                                                              █
  Referrals             │                                                                                              █
- Keys and tokens       │ 01  Where you manage your DNS, add a CNAME record that points to shop.example.test [copy]    █
+ Keys and tokens       │ 01  Where you manage your DNS, add a CNAME record that points to my-app.example.test [copy]  █
  API                   │     Use a name under your domain, such as app.example.com. Most DNS companies don't allow    █
  Notifications      26 │     this kind of record on the bare domain (example.com).                                    ▀
  Account               │ 02  Turn off any proxy or CNAME flattening for this record

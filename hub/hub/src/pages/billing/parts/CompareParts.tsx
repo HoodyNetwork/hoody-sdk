@@ -1,8 +1,9 @@
 // What Compare plans says of each plan itself: its name, price and button. In a table they are the head of the plan's column,
 // which stays in sight while the page scrolls; in less room, where no head is drawn, the price is the first row and holds the
 // button. The terminal's head is one line of words, so there the price is always a row (CompareParts.term.tsx).
-import { CellLines, RowNote } from '@kit';
+import { CellLines, RowNote, SignText } from '@kit';
 import type { ReactNode } from 'react';
+import { Illustration } from '../../../kit/illus/Illustration';
 import s from '../concept/Showroom.module.css';
 import type { CmpCell } from '../plans-compare-logic';
 import { say, type T } from './Bits';
@@ -14,6 +15,10 @@ export interface CompareChoice {
   actionNote?: string;
   /** "Recommended", "Suggested for you": only on the plan the page recommends. */
   pick?: string;
+  /** How many of the account's servers run on it, or that it is the picked server's own. */
+  owned?: string;
+  /** What it is good for, in a few words. */
+  purpose?: string;
 }
 
 export interface ComparePlan {
@@ -35,21 +40,27 @@ function priceLines(t: T, price: CmpCell | undefined): { price: string; notes: s
 
 /** The head of the label column, on one line with the plans' names. */
 export function compareWhat(t: T): ReactNode {
-  return <bdi className={s.headWhat}>{t('plans.cmp.what')}</bdi>;
+  return (
+    <div className={s.headFirst}>
+      <Illustration name="server" px={64} />
+      <bdi>{t('plans.cmp.what')}</bdi>
+    </div>
+  );
 }
 
 /** The head of one plan's column: name and recommendation, price and its lines, then the card's own action or its words. */
 export function compareHead({ t, title, price, choice }: ComparePlan): ReactNode {
   const words = priceLines(t, price);
+  const [big, per] = words.price.split(' / ');
   return (
     <div className={s.head}>
       <div className={s.headWords}>
-        <div className={s.headName}>
-          <bdi className={s.headTitle}>{title}</bdi>
-          {choice?.pick && <bdi className={s.per}>{choice.pick}</bdi>}
-        </div>
-        <bdi className={s.use}>{words.price}</bdi>
+        <bdi className={s.headPick}>{choice?.pick}</bdi>
+        <bdi className={s.headTitle}>{title}</bdi>
+        <bdi className={s.headPrice}><span>{big}</span>{per !== undefined && <> <small>/ {per}</small></>}</bdi>
         {words.notes.map((n) => <bdi key={n} className={s.per}>{n}</bdi>)}
+        {choice?.purpose && <bdi className={s.headUse}>{choice.purpose}</bdi>}
+        {choice?.owned && <span className={s.headOwned}><SignText sign={{ pixel: 'server' }}><bdi>{choice.owned}</bdi></SignText></span>}
       </div>
       {choice?.action ? <div className={s.headAct}>{choice.action}</div> : choice?.actionNote && <bdi className={s.per}>{choice.actionNote}</bdi>}
     </div>

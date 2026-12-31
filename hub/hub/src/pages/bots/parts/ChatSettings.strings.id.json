@@ -1,0 +1,8 @@
+{
+  "settings_other": "{{count}} pengaturan",
+  "changed_other": "{{count}} berubah",
+  "entries_other": "{{count}} entri",
+  "look": "Lihat ini",
+  "push.tasks": "Tentang tugas",
+  "push.wrong": "Saat terjadi masalah"
+}

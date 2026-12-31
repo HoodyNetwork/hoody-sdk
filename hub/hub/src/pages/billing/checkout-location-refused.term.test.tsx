@@ -39,7 +39,7 @@ for (const [fx, key] of CASES) {
     const p = s;
     await p.settle();
     await tabTo(p, 'checkbox');
-    await p.keys.press('space');
+    expect(focused(p)?.states.checked).toBe(true);
     await tabTo(p, 'button', /^Buy Plus/);
     await p.keys.press('return');
     const frame = await p.settle();

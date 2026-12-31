@@ -10,6 +10,8 @@ import { createBodies, editBodies, keys, templates } from "./fixtures";
 import page from "./page";
 import { routes } from "./routes";
 import strings from "./strings.en.json";
+import { findRight } from "./testForm";
+import { openKey } from "./testInsp";
 import type { RawTemplate, Tree } from "./types";
 
 const withDomains: RawTemplate[] = templates.map((t, i) =>
@@ -29,18 +31,6 @@ afterEach(() => {
 
 /** The right's checkbox carries its name in words, not the API's path (domains.transfer). */
 const TRANSFER = new RegExp(strings["right.domains.transfer"]);
-
-async function findRight(d: HTMLElement, name: RegExp): Promise<HTMLElement> {
-  let b = within(d).queryByRole("checkbox", { name });
-  if (!b)
-    for (const btn of within(d).queryAllByRole("button", { expanded: false }).filter((x) => !x.hasAttribute("aria-haspopup"))) {
-      await userEvent.click(btn);
-      b = within(d).queryByRole("checkbox", { name });
-      if (b) break;
-    }
-  if (!b) throw new Error(`no checkbox ${name}`);
-  return b;
-}
 
 async function openNewWithTransfer(rules: unknown[] = []) {
   await renderPage(page, { realm: "all", rules: [tmplRule, ...rules] as never });
@@ -83,11 +73,7 @@ describe("a key that can move domains asks for the account password", () => {
 describe("an edit that gives a key the right to move domains asks for the password", () => {
   it("Edit, tick domains.transfer, type the password: the PUT body carries it", async () => {
     await renderPage(page, { rules: [tmplRule] as never });
-    await waitFor(async () => {
-      const row = screen.getByRole("row", { name: /ci-deploy/ });
-      if (row.getAttribute("aria-selected") !== "true") await userEvent.click(row);
-      expect(screen.getByRole("row", { name: /ci-deploy/ })).toHaveAttribute("aria-selected", "true");
-    }, { timeout: 10000, interval: 300 });
+    await openKey(/ci-deploy/);
     await userEvent.click(await screen.findByRole("button", { name: strings["act.editKey"] }));
     const d = await screen.findByRole("dialog", { name: /^Edit / });
     const b = await findRight(d, TRANSFER);
@@ -104,11 +90,7 @@ describe("taking the right away needs no password", () => {
     const withTransfer = keys.map((k, i) => (i === 0 ? { ...k, permissions: { ...(k.permissions as Tree), domains: { transfer: true } } } : k));
     const listRule = reply(routes.list, (): FixtureAnswer => ({ status: 200, body: { data: withTransfer, truncated: false } }));
     await renderPage(page, { rules: [tmplRule, listRule] as never });
-    await waitFor(async () => {
-      const row = screen.getByRole("row", { name: /ci-deploy/ });
-      if (row.getAttribute("aria-selected") !== "true") await userEvent.click(row);
-      expect(screen.getByRole("row", { name: /ci-deploy/ })).toHaveAttribute("aria-selected", "true");
-    }, { timeout: 10000, interval: 300 });
+    await openKey(/ci-deploy/);
     await userEvent.click(await screen.findByRole("button", { name: strings["act.editKey"] }));
     const d = await screen.findByRole("dialog", { name: /^Edit / });
     const b = await findRight(d, TRANSFER);
@@ -129,11 +111,7 @@ describe("Resume of a key that can move domains asks for the password (a Pause n
     const setRule = reply(routes.setEnabled, (req): FixtureAnswer => { bodies.push(req.body); return { status: 200, body: { data: {} } }; });
     // Paused keys show under the Paused filter.
     await renderPage(page, { path: "/keys?state=paused", rules: [tmplRule, listRule, setRule] as never });
-    await waitFor(async () => {
-      const row = screen.getByRole("row", { name: /ci-deploy/ });
-      if (row.getAttribute("aria-selected") !== "true") await userEvent.click(row);
-      expect(screen.getByRole("row", { name: /ci-deploy/ })).toHaveAttribute("aria-selected", "true");
-    }, { timeout: 10000, interval: 300 });
+    await openKey(/ci-deploy/);
     await userEvent.click(await screen.findByRole("button", { name: new RegExp(`^${strings["act.resume"]}$`) }));
     const dialog = await screen.findByRole("alertdialog", { name: strings["tp.resumeTitle"].replace("{{name}}", "ci-deploy") }).catch(() => screen.findByRole("dialog", { name: strings["tp.resumeTitle"].replace("{{name}}", "ci-deploy") }));
     expect(bodies).toEqual([]);

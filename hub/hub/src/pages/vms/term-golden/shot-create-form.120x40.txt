@@ -10,7 +10,7 @@
  Vault                 │                                                                                              █
                        │                                                                                              █
 On atlas ▾             │                                                                                              █
- Programs              │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+ Programs & apps       │ ─────────────────────────────────────────────────────────────────────────────────────────────█
  Schedules             │ System                                                                                       █
  Scripts               │ Sets the sizes and start settings. You pick what to install below.                           █
  Logs                  │                                                                                              █

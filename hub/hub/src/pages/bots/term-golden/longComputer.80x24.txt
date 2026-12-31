@@ -1,6 +1,7 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Bots                     [Use with your agent]  [Ready-made Bots]   + New Bot
- Answer requests, follow tasks and choose who can reach your Bots.
+ Bots control Agents. Write to a Bot, and its agents do the work on your
+ computer.
  Bots             ! Need you    Working now    In chat apps
  11               1             1              2
  on 1 computer    Show          Show           Show
@@ -11,9 +12,8 @@
       · production-worker-01 · Acme client · Model Hoody Free ▂▄___          ██
      Telegram Slack Discord                                                  ██
       Public link                                                            ██
-   S Support                                             ● Working          ⋯██
-     … Working on a reply                                                    █▀
-      · Answers questions about the shop and drafts replies                  █
+   S Support                                             ● Working          ⋯█▀
+     … Working on a reply · Answers questions about my-app and drafts replies█
       · production-worker-01 · Acme client · Model Hoody Free ▂▄___          █
      Discord                                                                 █
    D Digest                                   ● 2 messages waiting          ⋯█

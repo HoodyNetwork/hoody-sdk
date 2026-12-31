@@ -12,39 +12,35 @@ const t = say(en);
 const NOW = new Date(2026, 11, 26, 12).getTime();
 const clock: Clock = { now: NOW, locale: 'en' };
 const day = (back: number): number => new Date(2026, 11, 26 - back, 9).getTime();
-const shop: Topic = { kind: 'folder', name: 'candle-shop', path: '/home/user/candle-shop', at: day(1) };
+const cli: Topic = { kind: 'folder', name: 'my-cli', path: '/home/user/my-cli', at: day(1) };
 const texts = (q: { choices: { text: string }[] }): string[] => q.choices.map((c) => c.text);
 
 describe('the first question', () => {
-  it('on an empty computer: three small examples', () => {
-    const q = aboutOf([], t, clock);
-    expect(q.title).toBe(en.aboutExamples);
-    expect(texts(q)).toEqual([en.ship, en.tool, en.issues]);
-    expect(q.choices.every((c) => c.topic === undefined && c.sub !== '')).toBe(true);
+  it('asks openly even when there is nothing to suggest', () => {
+    expect(aboutOf([], t, clock)).toEqual({ title: en.aboutNobody, choices: [] });
+    expect(aboutOf([], t, clock, 'Ada').title).toBe('What should Ada work on?');
   });
-  it('real things come first, and examples fill the rest', () => {
-    const q = aboutOf([shop, { kind: 'address', name: 'candles.hoody.link' }], t, clock);
-    expect(q.title).toBe(en.about);
-    expect(texts(q)).toEqual(['candle-shop', 'candles.hoody.link', en.ship]);
-    expect(q.choices.map((c) => c.sub)).toEqual([en['folder.yesterday'], en.address, en['ship.sub']]);
-    expect(q.choices[0]!.topic).toBe(shop);
+  it('a chat keeps its whole title and an example has no second line', () => {
+    const q = aboutOf([{ kind: 'chat', name: 'Build the docs', at: day(1) }, { kind: 'example', name: en.docs, id: 'docs' }], t, clock);
+    expect(texts(q)).toEqual(['Build the docs', en.docs]);
+    expect(q.choices.map((c) => c.sub)).toEqual(['Asked yesterday', '']);
+    for (const choice of q.choices) expect(needOf(choice, t).title).toBe(en.needOwn);
+  });
+  it.each([[0, 'Asked today'], [3, 'Asked on Wednesday'], [16, 'Asked on December 10']] as const)('dates a chat from %i days ago', (days, sub) => {
+    expect(aboutOf([{ kind: 'chat', name: 'A', at: day(days) }], t, clock).choices[0]!.sub).toBe(sub);
   });
   it.each([
     [day(0), 'Folder, last chat today'], [day(1), 'Folder, last chat yesterday'], [day(3), 'Folder, last chat on Wednesday'],
-    [day(16), 'Folder, last chat on December 10'], [null, 'Folder on this computer'],
-  ])('a folder says when it was last used (%s)', (at, says) => { expect(aboutOf([{ ...shop, at }], t, clock).choices[0]!.sub).toBe(says); });
-  it('two things with the same name are two answers', () => {
-    const q = aboutOf([shop, { ...shop, path: '/srv/candle-shop' }], t, clock);
-    expect(new Set(q.choices.map((c) => c.id)).size).toBe(3);
-  });
+    [day(16), 'Folder, last chat on December 10'],
+  ] as const)('a folder says when it was last used (%s)', (at, says) => { expect(aboutOf([{ ...cli, at }], t, clock).choices[0]!.sub).toBe(says); });
 });
 
 describe('the second and the third', () => {
   it('a thing of one’s own: what for, and until when', () => {
-    const about = aboutOf([shop], t, clock).choices[0]!;
-    expect(needOf(about, t).title).toBe('What do you need for candle-shop?');
+    const about = aboutOf([cli], t, clock).choices[0]!;
+    expect(needOf(about, t).title).toBe('What do you need for my-cli?');
     expect(texts(needOf(about, t))).toEqual([en['need.page'], en['need.message'], en['need.plan']]);
-    expect(texts(lastOf(about.id, t, clock))).toEqual(['By Friday, January 1', 'By Friday, January 15', en['when.never']]);
+    expect(texts(lastOf(about.id, t, clock))).toEqual(['By Friday, January 1, 2027', 'By Friday, January 15, 2027',en['when.never']]);
   });
   it('one’s own words: the same without repeating them', () => {
     expect(needOf(null, t).title).toBe(en.needOwn);
@@ -56,20 +52,21 @@ describe('the second and the third', () => {
   });
   // A Friday the next day or the day after is no help: then the one after it.
   it.each([[21, 25], [22, 25], [23, 32], [24, 32], [25, 32], [26, 32], [27, 32], [28, 32]])('on December %i the first Friday offered is day %i of that month', (from, friday) => {
-    const words = new Intl.DateTimeFormat('en', { weekday: 'long', day: 'numeric', month: 'long' });
+    // A day of the next year has its year.
+    const words = (d: number): string => new Intl.DateTimeFormat('en', { weekday: 'long', day: 'numeric', month: 'long', ...(d > 31 ? { year: 'numeric' } : {}) }).format(new Date(2026, 11, d));
     for (const hour of [0, 12, 23]) {
       const said = texts(lastOf(undefined, t, { now: new Date(2026, 11, from, hour, 45).getTime(), locale: 'en' }));
-      expect(said.slice(0, 2)).toEqual([friday, friday + 14].map((d) => `By ${words.format(new Date(2026, 11, d))}`));
+      expect(said.slice(0, 2)).toEqual([friday, friday + 14].map((d) => `By ${words(d)}`));
     }
   });
   it('the day is said in the language of the page', () => {
-    expect(texts(lastOf(undefined, say(de), { now: NOW, locale: 'de' }))[0]).toBe('Bis Freitag, 1. Januar');
+    expect(texts(lastOf(undefined, say(de), { now: NOW, locale: 'de' }))[0]).toBe('Bis Freitag, 1. Januar 2027');
   });
 });
 
 describe('the draft and the goal', () => {
   it('what the answers can write holds every line that three taps can bring', () => {
-    const offered = aboutOf([], t, clock).choices;
+    const offered = aboutOf([cli, { kind: 'example', name: en.tool, id: 'tool' }], t, clock).choices;
     const ways = waysOf(offered, t, clock);
     expect(ways.map(([title]) => title)).toEqual(offered.map((c) => [c.text]));
     for (const [i, about] of offered.entries()) {
@@ -86,8 +83,8 @@ describe('the draft and the goal', () => {
     expect(goalOf(['  Birthday cards\n for the choir ', '', ' ', 'No hurry'])).toBe('Birthday cards for the choir\nNo hurry');
   });
   it('a goal that does not begin with the name keeps its first line', () => {
-    expect(linesOf('Bring January to life', 'Candle shop')).toEqual(['Bring January to life']);
-    expect(linesOf('', 'Candle shop')).toEqual([]);
+    expect(linesOf('Bring January to life', 'My CLI')).toEqual(['Bring January to life']);
+    expect(linesOf('', 'My CLI')).toEqual([]);
   });
   it.each([
     [en.tool, 'tool'], [en.issues, 'issues'], [en['need.page'], 'page'], [en['need.message'], 'message'], [en['need.plan'], 'plan'], [en.ship, 'ship'],['Something else', 'plan'],

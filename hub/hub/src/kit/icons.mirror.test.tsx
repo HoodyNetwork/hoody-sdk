@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { Icon } from './icons';
+import { MenuSign } from './overlays/MenuSign';
 
 const SRC = join(import.meta.dirname, '..');
 const files = (ext: RegExp) => readdirSync(SRC, { recursive: true, encoding: 'utf8' }).filter((f) => ext.test(f) && !f.startsWith('term/'));
@@ -24,6 +25,19 @@ describe('icon mirroring has one owner', () => {
     }
   });
 
+  it('the arrows of a menu turn by the same rule; its other signs do not', () => {
+    for (const [icon, turns] of [['arrow-left', true], ['arrow-right', true], ['reply', true], ['send', true], ['copy', false], ['external', false], ['arrow-up', false]] as const) {
+      const { container, unmount } = render(<MenuSign icon={icon} />);
+      expect(container.querySelector('svg')!.hasAttribute('data-icon-mirror'), icon).toBe(turns);
+      unmount();
+    }
+  });
+
+  it('a button\'s end glyph turns by its own rule', () => {
+    const css = readFileSync(join(SRC, 'kit/icons.module.css'), 'utf8');
+    expect(css).toMatch(/\.px\[data-px-mirror\]:dir\(rtl\)\s*\{\s*transform:\s*scaleX\(-1\);\s*\}/);
+  });
+
   it('the one rule is in icons.module.css, written with `scale` so a caller may still turn the glyph', () => {
     const css = readFileSync(join(SRC, 'kit/icons.module.css'), 'utf8');
     expect(css).toMatch(/\.icon\[data-icon-mirror\]:dir\(rtl\)\s*\{\s*scale:\s*-1 1;\s*\}/);
@@ -40,8 +54,21 @@ describe('icon mirroring has one owner', () => {
       'kit/drawings/Drawing.module.css: .drawing[data-drawing-mirror]:dir(rtl)',
       // The clock and the prompt in it turn back in their own place: they read the same in every language.
       'kit/drawings/Drawing.module.css: .drawing[data-drawing-mirror]:dir(rtl) .keep',
+      // A window's planet: a picture alone, its ring closes before the close control on either side (WindowScene.tsx).
+      'kit/overlays/WindowScene.module.css: .planet:dir(rtl)',
+      // The same planet in the head of a person's menu: its cut edge stays at the end of the head, its fade beside the name (GroupMenu.tsx).
+      'kit/person/GroupMenu.module.css: .planet:dir(rtl)',
+      // And where a live picture has not come yet: the planet alone, no Icon and no word on it (LiveView.tsx).
+      'kit/live/live.module.css: .land:dir(rtl)',
+      // And in the head of the filter window: its ring ends beside the controls at the end of the head, the sign stands on it (FilterWindow.tsx).
+      'kit/data/FilterWindow.module.css: .planet:dir(rtl)',
+      // The head of the way a file goes, and of a tunnel's way: drawings of their own, no Icon (Flow.tsx, Groups.tsx).
+      "pages/files/flow/flow.module.css: [dir='rtl'] .head",
+      'pages/tunnels/parts/Tunnels.module.css: .arrow:dir(rtl)',
       // A chart's lines, bars and dots, which run from the reading start; no Icon and no word is in the drawing (Chart.tsx).
       'kit/widgets/Chart.module.css: .draw:dir(rtl)',
+      // The wallet's line over the next days: steps and one point; its words and dates stand outside it (AccountSummary.tsx).
+      'pages/billing/parts/Statement.module.css: .chart:dir(rtl)',
       'pages/ai/new/NewChat.module.css: .suggestions > li:dir(rtl), .sug:dir(rtl), .sugDaily:dir(rtl)',
       // The mark of the Bot a chat belongs to: the same drawing as the Bots page's below, no Icon (ChatBot.tsx).
       'pages/ai/parts/Conversation.module.css: .botMark:dir(rtl)',

@@ -1,0 +1,7 @@
+{
+  "of": "{{name}}의 에이전트",
+  "waits": "답변 대기 중",
+  "works": "작업 중",
+  "more_other": "작업 {{count}}개 더 있음",
+  "many_other": "작업 {{count}}개 진행 중"
+}

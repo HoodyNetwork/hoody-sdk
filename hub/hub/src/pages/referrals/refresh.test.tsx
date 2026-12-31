@@ -4,7 +4,8 @@
 import { describe, expect, it } from 'vitest';
 import { renderPage, screen, userEvent, within } from '@app/testing';
 import { answers, reply, type FixtureRule } from '@core';
-import { MEMBER } from './fixtures';
+import { MEMBER, monthAgo } from './fixtures';
+import { monthLabel } from './logic';
 import page from './page';
 import { routes } from './routes';
 import strings from './strings.en.json';
@@ -30,7 +31,7 @@ describe('Referrals Refresh', () => {
     expect(await screen.findByText(strings['monthly.empty'], undefined, T)).toBeInTheDocument();
     earned = true;
     await userEvent.click(screen.getByRole('button', { name: strings.refresh }));
-    expect(await screen.findByText('Oct 2026', undefined, T)).toBeInTheDocument();
+    expect(await screen.findByText(monthLabel(monthAgo(1)), undefined, T)).toBeInTheDocument();
     expect(screen.queryByText(strings['monthly.empty'])).toBeNull();
   });
 

@@ -1,5 +1,5 @@
- ▐━┓ HOODY HUB            Programs                               ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  ‹ Programs  Esc
+ ▐━┓ HOODY HUB            Programs & apps                        ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Programs & apps  Esc
  Computers             │  btop  ✗ Error                                                                             [⋯]
  Files                 │  Terminal ·  yesterday
  Bots                  │
@@ -10,7 +10,7 @@
  Vault                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
                        │
 On atlas ▾             │  Remove from this list                                                               [Remove]
-▌Programs              │  Only this row goes. Nothing on the computer changes.
+▌Programs & apps       │  Only this row goes. Nothing on the computer changes.
  Schedules             │
  Scripts               │
  Logs                  │

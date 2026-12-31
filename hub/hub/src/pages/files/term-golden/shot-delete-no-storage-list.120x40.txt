@@ -10,7 +10,7 @@
  Vault                 │      │ Can't delete projects yet                          Esc × │
                        │    [ │ ──────────────────────────────────────────────────────── │           Kind ↑
 On atlas ▾             │    [ │ Couldn't read which storages are open on this computer,  │, 6:13 AM  Folder           ⋯
- Programs              │    [ │ so folders can't be deleted now. Try again in a moment.  │, 6:13 AM  Folder           ⋯
+ Programs & apps       │    [ │ so folders can't be deleted now. Try again in a moment.  │, 6:13 AM  Folder           ⋯
  Schedules             │    [ │                                                          │, 6:13 AM  Folder           ⋯
  Scripts               │    [ │                                   [Close]   Check again  │, 4:13 AM  Text document    ⋯
  Logs                  │    [ └──────────────────────────────────────────────────────────┘, 3:13 AM  File             ⋯

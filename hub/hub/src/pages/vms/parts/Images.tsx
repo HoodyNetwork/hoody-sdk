@@ -13,28 +13,32 @@
 //     reads, and Stop tracking. A held "add" cannot be proved by a read, and says to look at the list first.
 //   - A refusal says what to do in the view's own words where it has them, and keeps its details.
 //   - In a Hub shown inside another page every change is off, with the reason.
-import { isFramed, refusal, useRunner, type HeldChange, type RunnerOutcome, type Target } from '@core';
+import { hostEnv, isFramed, refusal, useRunner, type HeldChange, type RunnerOutcome, type Target } from '@core';
 import {
-  AnatomySection, Band, Beside, ConfirmDialog, formatBytes, formatDate, HeldBand, ItemList,
+  AnatomySection, Band, Beside, Button, ConfirmDialog, formatBytes, formatDate, HeldBand, ItemList, LinkButton,
   Outcome, usePageLink, useStrings, type AnyAction, type ItemProps, type MenuList, type SectionState, type Tone,
 } from '@kit';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Area } from '../../../kit/look';
 import type { Host } from '../data';
 import {
   IMAGES_LOCK, imagesHeldBy, useDownloads, useImages, useRemoveImage, useStopDownload,
   type RemoveVars, type StopVars,
 } from '../images';
 import {
-  downloadAction, imageErrKey, shortSha,
+  downloadAction, imageErrKey, shortSha, systemKindOf, systemMark,
   type Download, type DownloadState, type Image, type ImageChange,
 } from '../images-logic';
 import strings from '../strings.en.json';
+import { useVmWindow } from './VmWindows';
 import { useAddImage } from './AddImage';
+import { ComingRows, ImageTiles, type ComingRow, type ImageTile } from './ImageTiles';
 
 const NO_IMAGES: readonly Image[] = [];
 const NO_DOWNLOADS: readonly Download[] = [];
 
-const DOWNLOAD_TONE: Record<DownloadState, Tone> = { running: 'info', verifying: 'info', ready: 'ok', failed: 'danger', cancelled: 'neutral', interrupted: 'warn' };
+// Cut off waits for the person (clear it, add the link again): the lamp "!".
+const DOWNLOAD_TONE: Record<DownloadState, Tone> = { running: 'info', verifying: 'info', ready: 'ok', failed: 'danger', cancelled: 'neutral', interrupted: 'accent' };
 
 const heldByRemove = (h: HeldChange) => imagesHeldBy('remove', h);
 const heldByStop = (h: HeldChange) => imagesHeldBy('stop', h);
@@ -45,12 +49,12 @@ const sentence = (s: string): string => (s ? s.charAt(0).toUpperCase() + s.slice
 type Shown = (RunnerOutcome & { facts?: Parameters<typeof refusal>[0] extends infer O ? (O extends { facts?: infer F } ? F : never) : never }) | undefined;
 
 /** The Images view of the VMs list screen: stored installer images and active/recent link downloads. */
-export function Images({ host }: { host: Host }) {
+export function Images({ host, onMake }: { host: Host; onMake?: ((image: string, system: ReturnType<typeof systemKindOf>) => void) | undefined }) {
   const t = useStrings(strings);
   const ready = host.state.kind === 'ready';
   const target = host.target;
   const computer = target?.container.id ?? '';
-  const name = host.name;
+  const name = host.name || t('computer.this');
   const framed = isFramed();
   const files = usePageLink('files');
 
@@ -70,7 +74,7 @@ export function Images({ host }: { host: Host }) {
     lock: IMAGES_LOCK, pick: pickStop, heldBy: heldByStop,
     vars: (i) => ({ computer: String(i.computer ?? ''), target: target as Target, id: String(i.job ?? ''), how: i.how === 'clear' ? 'clear' : 'cancel' }),
   });
-  const adder = useAddImage(host, () => void downloads.refetch());
+  const adder = useAddImage(host, () => void downloads.refetch(), 'image');
   const { add, adding } = adder;
 
   // The image the delete question names, and the download the cancel question names: confirming acts on exactly it.
@@ -104,6 +108,21 @@ export function Images({ host }: { host: Host }) {
 
   const whyOff = (r: { busy: boolean; held: unknown }): string | undefined =>
     framed ? t('images.why.framed') : r.busy ? t('images.why.busy') : r.held ? t('images.why.held') : undefined;
+
+  const imageKey = (sha: string) => `delete-image.${sha.slice(0, 12)}`;
+  const stopKey = (id: string) => `cancel-download.${id.slice(-12)}`;
+  useVmWindow(askRemove ? imageKey(askRemove.sha256) : null, () => setAskRemove(null), (key) => {
+    if (!ready || whyOff(remove)) return;
+    const matches = imageRows.filter((row) => imageKey(row.sha256) === key);
+    const row = matches.length === 1 ? matches[0] : undefined;
+    if (row) return () => setAskRemove({ computer, sha256: row.sha256, title: titleOf(row) });
+  });
+  useVmWindow(askStop ? stopKey(askStop.id) : null, () => setAskStop(null), (key) => {
+    if (!ready || whyOff(stop)) return;
+    const matches = downloadRows.filter((row) => stopKey(row.id) === key);
+    const row = matches.length === 1 ? matches[0] : undefined;
+    if (row && downloadAction(row) === 'cancel') return () => setAskStop({ computer, id: row.id, site: siteOf(row) });
+  });
 
   const removeNow = (ask: { computer: string; sha256: string }) => {
     setAskRemove(null);
@@ -154,6 +173,7 @@ export function Images({ host }: { host: Host }) {
       ];
       return {
         id: im.sha256,
+        leading: 'file-archive',
         title,
         meta: [formatBytes(im.bytes), formatDate(im.modifiedUnix * 1000)] as const,
         status,
@@ -208,12 +228,49 @@ export function Images({ host }: { host: Host }) {
       return {
         id: d.id,
         title: d.file || site,
+        leading: 'download',
         meta,
         status: { tone: DOWNLOAD_TONE[d.state], label: t(`images.dl.state.${d.state}`), ...(d.place ? { tip: site } : {}) },
         ...(menu ? { actions: { menu } } : {}),
       };
     });
   }, [downloadRows, stop, siteOf, computer, t, framed]); // eslint-disable-line react-hooks/exhaustive-deps -- whyOff and stopNow are re-made each render; they read framed, t, stop, computer and the download list, which are listed
+
+  const web = hostEnv().browserPage === true;
+  const tiles: ImageTile[] = imageRows.map((im, n) => {
+    const item = imageItems[n]!;
+    const own = titleOf(im);
+    // An installer known only by Microsoft's own label is shown as what it is; the label is the name's tooltip.
+    const bare = !im.system && systemMark(own) === 'windows';
+    const usable = im.phase === 'ready' && im.bootable !== false;
+    return {
+      id: im.sha256,
+      name: bare ? (systemKindOf(im) === 'windows-server' ? 'Windows Server' : 'Windows') : own,
+      words: own,
+      full: bare ? own : undefined,
+      line: [formatBytes(im.bytes), formatDate(im.modifiedUnix * 1000)].join(' \u00b7 '),
+      state: item.status as ImageTile['state'],
+      why: im.phase === 'ready' && im.bootable === false ? t('images.otherWhy') : undefined,
+      menu: (item.actions as { menu: MenuList }).menu,
+      onMake: usable && onMake ? () => onMake(im.sha256, systemKindOf(im)) : undefined,
+    };
+  });
+  // What went wrong first, then what is being fetched, what is done last.
+  const RANK: Record<DownloadState, number> = { failed: 0, interrupted: 0, running: 1, verifying: 1, cancelled: 2, ready: 3 };
+  const coming: ComingRow[] = downloadRows.map((d, n) => ({ d, item: downloadItems[n]! })).sort((a, b) => RANK[a.d.state] - RANK[b.d.state]).map(({ d, item }) => {
+    const site = siteOf(d);
+    const kind = downloadAction(d);
+    const off = whyOff(stop);
+    return {
+      id: d.id,
+      name: d.file || site,
+      line: (item.meta as readonly string[] | undefined)?.join(' \u00b7 ') ?? '',
+      state: { tone: DOWNLOAD_TONE[d.state], label: t(`images.dl.state.${d.state}`) },
+      ...(d.state === 'running' ? { percent: d.expectedBytes ? Math.min(100, (d.fetchedBytes / d.expectedBytes) * 100) : null } : {}),
+      act: kind === 'cancel' ? { label: t('images.dl.cancel'), name: t('images.dl.cancelName', { site }), off, onPress: () => setAskStop({ computer, id: d.id, site }) }
+        : kind === 'clear' ? { label: t('images.dl.clear'), name: t('images.dl.clearName', { site }), off, onPress: () => stopNow({ computer, id: d.id }, 'clear') } : undefined,
+    };
+  });
 
   const stateOf = (q: { data: unknown; isError: boolean; error: unknown; isFetching: boolean; refetch: () => unknown }, shown: number): SectionState => {
     const retry = () => void q.refetch();
@@ -222,7 +279,6 @@ export function Images({ host }: { host: Host }) {
   };
 
   const addAction: AnyAction = { id: 'add', label: t('images.add.open'), icon: 'plus', opens: 'dialog', onPress: adder.open, ...(adder.off ? { disabledReason: adder.off } : {}) };
-  const filesLink: AnyAction | null = files ? { id: 'files', label: t('images.files'), href: files.href } : null;
 
   const heldImage = remove.held ? imageRows.find((x) => x.sha256 === remove.held?.image) : undefined;
   const heldRemoveName = heldImage ? titleOf(heldImage) : shortSha(String(remove.held?.image ?? ''));
@@ -256,7 +312,7 @@ export function Images({ host }: { host: Host }) {
   const imagesState: SectionState = !ready
     ? { kind: 'loading', rows: 3, variant: 'rows' }
     : bothEmpty
-      ? { kind: 'notHere', icon: 'hoody-kit', title: t('images.empty.title'), body: `${t('images.empty.body')} ${t('images.note')}`, action: addAction }
+      ? { kind: 'notHere', icon: 'hoody-kit', title: t('images.empty.title'), body: `${t('images.empty.body')} ${t('images.note', { name })}`, action: addAction }
       : images.data !== undefined && !images.isError && imageRows.length === 0
         ? { kind: 'notHere', icon: 'hoody-kit', title: t('images.empty.title'), body: t('images.empty.body') }
         : stateOf(images, imageRows.length);
@@ -269,14 +325,23 @@ export function Images({ host }: { host: Host }) {
 
   return (
     <>
+      <Area
+        title={web && !bothEmpty ? t('images.here', { name }) : t('images.title')}
+        count={imageRows.length || undefined}
+        note={bothEmpty || web ? undefined : t('images.about', { name })}
+        // Where an own file goes: the last line, beside the way there.
+        foot={bothEmpty ? undefined : t('images.note', { name })}
+        action={
+          <>
+            {files ? <LinkButton size="sm" href={files.href}>{t('images.files')}</LinkButton> : null}
+            {bothEmpty ? null : <Button size="sm" variant="primary" icon="plus" isDisabled={adder.off !== undefined} disabledReason={adder.off} onPress={adder.open}>{t('images.add.open')}</Button>}
+          </>
+        }
+      >
       <AnatomySection
         id="vms-images"
         title={t('images.title')}
-        headless={bothEmpty}
-        description={bothEmpty ? undefined : t('images.about')}
-        // Where an own file goes is behind the title's ⓘ: beside the first sentence it made a paragraph of the head.
-        info={bothEmpty ? undefined : t('images.note')}
-        actions={bothEmpty ? (filesLink ? { secondary: [filesLink] } : undefined) : { secondary: filesLink ? [addAction, filesLink] : [addAction] }}
+        headless
         state={imagesState}
         notices={
           <>
@@ -288,13 +353,15 @@ export function Images({ host }: { host: Host }) {
           </>
         }
       >
-        <ItemList label={t('images.label', { name })} items={imageItems} />
+        {web ? <ImageTiles label={t('images.label', { name })} items={tiles} /> : <ItemList label={t('images.label', { name })} items={imageItems} />}
       </AnatomySection>
+      </Area>
       {!bothEmpty ? (
+        <Area title={t('images.dl.title')} count={downloadRows.length || undefined} note={web ? undefined : t('images.dl.about')}>
         <AnatomySection
           id="vms-downloads"
           title={t('images.dl.title')}
-          description={t('images.dl.about')}
+          headless
           state={downloadsState}
           notices={
             <>
@@ -308,10 +375,12 @@ export function Images({ host }: { host: Host }) {
             </>
           }
         >
-          <ItemList label={t('images.dl.label', { name })} items={downloadItems} />
+          {web ? <ComingRows label={t('images.dl.label', { name })} items={coming} /> : <ItemList label={t('images.dl.label', { name })} items={downloadItems} />}
         </AnatomySection>
+        </Area>
       ) : null}
       <ConfirmDialog
+        sign="disk"
         overlayId="vms-images-remove"
         isOpen={askRemove !== null}
         onOpenChange={(o) => !o && setAskRemove(null)}
@@ -323,6 +392,7 @@ export function Images({ host }: { host: Host }) {
         onConfirm={() => { if (askRemove) removeNow(askRemove); }}
       />
       <ConfirmDialog
+        sign="drive"
         overlayId="vms-images-stop"
         isOpen={askStop !== null}
         onOpenChange={(o) => !o && setAskStop(null)}

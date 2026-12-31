@@ -211,21 +211,27 @@ describe('keepDataOn: what a refusal keeps', () => {
 });
 
 describe('keepDataOn: the one list of routes that keep refusal data', () => {
-  // Every source file of the Hub, read as text: `keepDataOn` is declared in five files (the mail routes, on at most the nine
-  // routes the Email page needs; the domains routes and the two free address routes listed below, the rename refusal reason and
-  // the account theme change); any other mention is the core that implements it and the tests that pin it.
+  // Every source file of the Hub, read as text: `keepDataOn` is declared in six files (the mail routes, on at most the nine
+  // routes the Email page needs; the domains routes and the two free address routes listed below, the rename refusal reason, the
+  // link to one file and the account theme change); any other mention is the core that implements it and the tests that pin it.
   const sources = import.meta.glob(['../**/*.{ts,tsx}', '!../**/*.test.{ts,tsx}', '!../**/*.spec.ts', '!../core/routes.ts', '!../core/api.ts', '!../core/source.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
   const ALLOWED = ['send', 'reply', 'forward', 'destinationAdd', 'domainRemove', 'subdomainSet', 'subdomainRemove', 'mailboxAdd', 'addressAdd'];
 
-  it('only mail, domains, the free addresses, the server detail and the account theme routes declare it', () => {
+  it('only mail, domains, the free addresses, the server detail, the link to one file and the account theme routes declare it', () => {
     const users = Object.entries(sources).filter(([, text]) => /\bkeepDataOn\b/.test(text)).map(([p]) => p.replace(/^\.\.\//, ''));
-    expect(users.sort()).toEqual(['pages/computers/parts/ServerDetail.data.ts', 'pages/domains/addresses/routes.ts', 'pages/domains/routes.ts', 'pages/mail/routes.ts', 'shell/themeSwitch.ts']);
+    expect(users.sort()).toEqual(['kit/path/oneFile.ts', 'pages/computers/parts/ServerDetail.data.ts', 'pages/domains/addresses/routes.ts', 'pages/domains/routes.ts', 'pages/mail/routes.ts', 'shell/themeSwitch.ts']);
   });
 
   it('the account theme change keeps the stored theme and its revision', () => {
     const text = sources['../shell/themeSwitch.ts'] ?? '';
     expect(text.match(/\bkeepDataOn\b/g)).toHaveLength(1);
     expect(text).toContain("keepDataOn: { HUB_THEME_CHANGED: { ready: 'word', rev: 'count' } }");
+  });
+
+  it('making a link to one file keeps only the field a refusal names: it says that the server has all the links it can have', () => {
+    const text = sources['../kit/path/oneFile.ts'] ?? '';
+    expect(text.match(/\bkeepDataOn\b/g)).toHaveLength(1);
+    expect(text).toContain("codes: ['VALIDATION_ERROR'], keepDataOn: { VALIDATION_ERROR: { field: 'key' } }");
   });
 
   it('server rename keeps only the bounded policy reason', () => {

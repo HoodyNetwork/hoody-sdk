@@ -2,7 +2,7 @@
   "group": "Copier aussi",
   "group.now": "Copier aussi (état actuel, pas celui du snapshot)",
   "firewall": "Règles du pare-feu",
-  "firewall.on": "Un accès à Internet bloqué reste bloqué sur la copie, sinon la copie échoue.",
+  "firewall.on": "La copie bloque les mêmes accès à Internet. Si les règles ne peuvent pas être copiées, aucune copie n’est créée.",
   "firewall.off": "Ce que le pare-feu bloque est ouvert sur la copie, y compris l’accès à Internet.",
   "firewall.cannot": "La connexion actuelle ne permet pas de copier les règles du pare-feu : ce qu’elles bloquent est ouvert sur la copie.",
   "network": "Réglage réseau (proxy ou blocage)",

@@ -14,7 +14,7 @@
 //   - Focus: the pane asks for the heading (a card was picked) or Start (Enter on an address) when Ready opens; Escape is
 //     the Library button.
 //   - Narrow (the pane's own width under 600 px): the program, then the install box, Start last and full width.
-import { AnatomySection, Band, Button, ComputerMark, ComputerRequired, Facts, Row, Stack, StepList, Tag, focusSection, useStrings, type RealmColor } from '@kit';
+import { AnatomySection, Band, Button, SignText, ComputerRequired, Facts, Row, Stack, StepList, Tag, focusSection, useStrings, type RealmColor } from '@kit';
 import type { Target } from '@core';
 import { useEffect, useRef } from 'react';
 import type { Repo } from '../github';
@@ -56,19 +56,23 @@ export interface ReadyProps {
   block?: ReadyBlock | null;
   /** No computer at all: ComputerRequired in the install box, no Start. */
   noComputer?: boolean;
+  model?: React.ReactNode;
   onStart: () => void;
   /** Back to the Library (the ghost button and Escape). */
   onBack: () => void;
   narrow: boolean;
   /** Where focus goes when Ready opens: its heading (a card was picked), Start (Enter on an address), or nowhere (a link). */
   focus: 'heading' | 'start' | null;
+  /** The program's own page: its name, mark, line and way back stand in the page's head, so here the install comes first
+   *  and the facts beside it, under their own title. */
+  onPage?: boolean | undefined;
 }
 
 /** The two parts' anchors (focusSection finds the heading by them). */
 const WHAT = 'gh-ready-what';
 const HOW = 'gh-ready-how';
 
-export function Ready({ repo, program, tint, computer, computerColor, canStart, checking, block, noComputer, onStart, onBack, narrow, focus }: ReadyProps) {
+export function Ready({ repo, program, tint, computer, computerColor, canStart, checking, block, noComputer, model, onStart, onBack, narrow, focus, onPage }: ReadyProps) {
   const t = useStrings(strings);
   const root = useRef<HTMLDivElement>(null);
   const startRef = useRef<HTMLButtonElement>(null);
@@ -100,13 +104,13 @@ export function Ready({ repo, program, tint, computer, computerColor, canStart, 
 
   const left = (
     <div className={narrow ? undefined : g.readyWhat}>
-      <AnatomySection id={WHAT} title={program ? program.name : shownRepo} description={program ? t('gh.ready.tagline', { tagline: program.tagline }) : t('gh.notInLibrary')} note={program ? t('gh.inLibrary') : undefined}>
-        <Row gap={2} wrap>
+      <AnatomySection id={WHAT} title={onPage ? t('gh.ready.facts', { name: program ? program.name : shownRepo }) : program ? program.name : shownRepo} description={onPage && program ? undefined : program ? t('gh.ready.tagline', { tagline: program.tagline }) : t('gh.notInLibrary')} note={program ? t('gh.inLibrary') : undefined}>
+        {onPage ? null : <Row gap={2} wrap>
           <ProgramMark name={program ? program.name : '?'} size="xl" tint={program ? tint : undefined} />
           {program ? <Tag>{t(`gh.lib.kind.${program.kind}`)}</Tag> : null}
           {program && program.port !== null ? <Tag>{t('gh.ready.port', { port: program.port })}</Tag> : null}
           {program ? <Tag>{program.stack}</Tag> : null}
-        </Row>
+        </Row>}
         <Facts items={facts} columns={1} label={t('gh.ready.facts', { name: program ? program.name : shownRepo })} />
       </AnatomySection>
     </div>
@@ -114,14 +118,14 @@ export function Ready({ repo, program, tint, computer, computerColor, canStart, 
   const right = (
     <div className={narrow ? undefined : g.readyHow}>
       <AnatomySection id={HOW} title={t('gh.ready.install')}>
-        {noComputer ? null : <Facts items={[{ label: t('gh.ready.installOn'), value: <><ComputerMark color={computerColor} /> {computer}</> }]} columns={1} />}
+        {noComputer || onPage ? null : <Facts items={[{ label: t('gh.ready.installOn'), value: <SignText sign={{ computer: computerColor }}>{computer}</SignText> }]} columns={1} />}
         <StepList label={t('gh.stepsHow')} groups={[{ where: t('gh.stepsHow'), items: [{ text: t('gh.step.clone') }, { text: t('gh.step.install') }, { text: t('gh.step.start') }] }]} />
         {noComputer ? (
           <ComputerRequired inline state="none" body={t('gh.noComputer')} />
         ) : (
           <>
             {block ? (
-              <Band tone="warn" actions={<BlockActions b={block.act} />} /* noDetails: the reason the pane knows (the computer's status, or the run's check), mapped to its sentence; nothing was sent */>
+              <Band tone="warn" actions={<BlockActions b={block.act} onRetry={canStart ? () => { startRef.current?.focus(); onStart(); } : undefined} />} /* noDetails: the reason the pane knows (the computer's status, or the run's check), mapped to its sentence; nothing was sent */>
                 <BlockWords key={block.act.key} b={block.act} on={block.on}>{block.notSent ? t('gh.blockNotSent', { reason: block.text }) : block.text}</BlockWords>
               </Band>
             ) : (
@@ -130,9 +134,11 @@ export function Ready({ repo, program, tint, computer, computerColor, canStart, 
                 {program ? t('gh.ready.caution', { repo: shownRepo, computer }) : t('gh.warning', { repo: shownRepo, computer })}
               </Band>
             )}
+            {model}
             <Row>
               <Button ref={startRef} variant="primary" onPress={onStart} isDisabled={!canStart || !!checking} busy={!!checking} fullWidth>
-                {t('gh.start')}
+                {/* On the program's own page the button says what the part above it is called. */}
+                {t(onPage ? 'gh.ready.install' : 'gh.start')}
               </Button>
             </Row>
           </>
@@ -143,20 +149,22 @@ export function Ready({ repo, program, tint, computer, computerColor, canStart, 
   return (
     <div ref={root}>
       <Stack gap={3}>
-        <Row>
-          <Button variant="ghost" icon="arrow-left" onPress={onBack}>
-            {t('gh.toLibrary')}
-          </Button>
-        </Row>
+        {onPage ? null : (
+          <Row>
+            <Button variant="ghost" icon="arrow-left" onPress={onBack}>
+              {t('gh.toLibrary')}
+            </Button>
+          </Row>
+        )}
         {narrow ? (
           <Stack gap={4}>
-            {left}
-            {right}
+            {onPage ? right : left}
+            {onPage ? left : right}
           </Stack>
         ) : (
-          <Row gap={4} align="start">
-            {left}
-            {right}
+          <Row gap={onPage ? 6 : 4} align="start">
+            {onPage ? right : left}
+            {onPage ? left : right}
           </Row>
         )}
       </Stack>

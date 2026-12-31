@@ -12,11 +12,10 @@
 // The BotPane wiring is pinned at its source, and a model pick while the Bot is gone must find a locked chooser.
 // eslint-disable-next-line no-restricted-imports -- a router harness for the drawer's URL state, not page code
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
-import { act, render, screen, userEvent } from '@app/testing';
+import { act, render, screen, userEvent, waitFor } from '@app/testing';
 import { CoreQueryProvider, queryClient } from '@core';
 import { boot, settle } from '@core/test/env';
 import { installTransport } from '@core/transport';
-import pickStrings from '@kit/pickers/ModelPick.strings.en.json';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -25,6 +24,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BotView, Change, GuardrailsResult, ModelRow, SavedSettings, SettingsPatch, Workers } from './data';
 import type { SettingsSection } from './logic';
 import { registerTargets } from './data';
+import { modelField, pickModel } from './modelField.testing';
 import { SettingsDrawer, useSettingsLastSaves } from './parts/SettingsDrawer';
 import strings from './strings.en.json';
 
@@ -277,7 +277,6 @@ describe('every save path, with an edit still in the form while its save runs', 
       await flush();
     };
     await host(botAt({ workers: { known: true, backend: 'llm', allowed: ['llm', 'acp'], agent: 'claude', model: '', options } }), undefined, 'workers');
-    await userEvent.click(screen.getByRole('button', { name: new RegExp(`^${strings['experts.title']}`) }));
     await choose(second(), strings['helpers.second.none']);
     await saveNow();
     expect(sent[0]?.patch).toEqual({ allowed_worker_backends: ['llm'] });
@@ -336,9 +335,8 @@ describe('every save path, with an edit still in the form while its save runs', 
     await userEvent.type(instructions(), ' Mine.');
     await act(async () => setSection('model'));
     await flush();
-    await userEvent.click(await screen.findByRole('button', { name: pickStrings['row.more'] }, { timeout: 8000 }));
-    await userEvent.click(await screen.findByRole('option', { name: /Model B/ }, { timeout: 8000 }));
-    await flush();
+    await waitFor(() => modelField(strings['model.title']), { timeout: 8000 });
+    await pickModel(strings['model.title'], /Model B/, 'Model B');
     expect(sent.at(-1)?.patch).toEqual({ model: 'p/b' });
     await act(async () => setBot(bot({ model: 'p/b', guardrailRevision: 7 })));
     await flush();
@@ -463,6 +461,19 @@ describe('the agent refused the fence (read by its code)', () => {
     expect(screen.queryByText(strings['settings.rules.failed.title'])).toBeNull();
   });
 
+  it('Guardrails: rules that may not be saved ask to check them, and Reload beside those words shows what the Bot holds', async () => {
+    await host(botAt(), undefined, 'guardrails');
+    await userEvent.type(screen.getByRole('textbox', { name: strings['guard.rules'] }), 'No deletes.');
+    Object.assign(rules, { outcome: 'done', data: { rules: 'unknown', revision: 7 } });
+    await act(async () => setBot(botAt({ queued: 1 })));
+    await flush();
+    expect(screen.getByText(strings['settings.rules.unknown.body'])).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: strings['settings.reload'] }));
+    await flush();
+    expect(screen.getByRole('textbox', { name: strings['guard.rules'] })).toHaveValue('');
+    expect(sent).toHaveLength(0);
+  });
+
   it('control: a 5xx failure (or a 412 of another code) is still a failed save, with no band and no Bot gone', async () => {
     await host(botAt());
     await userEvent.type(instructions(), ' Mine.');
@@ -523,7 +534,8 @@ describe('a refusal belongs to the save that answered it', () => {
     queued = { save: [], rules: [] };
   });
   const failedSave = () => screen.queryByText(/didn.t go through/i);
-  const maybe = () => screen.queryByText(/may have gone through/i);
+  // The footer's words: the list of sections says it too ("Save may have …").
+  const maybe = () => screen.queryByText(/^(this )?may have gone through/i);
   const gone = () => screen.queryByText(strings['bot.gone']);
   const saveNow = async () => {
     await userEvent.click(screen.getByRole('button', { name: /^Save/ }));
@@ -595,25 +607,18 @@ describe('a refusal belongs to the save that answered it', () => {
     return botAt({ key: `c9~${R1}~chief` });
   };
   const pick = async (name: RegExp) => {
-    await userEvent.click(await screen.findByRole('button', { name: pickStrings['row.more'] }, { timeout: 8000 }));
-    await userEvent.click(await screen.findByRole('option', { name }, { timeout: 8000 }));
-    await flush();
+    await waitFor(() => modelField(strings['model.title']), { timeout: 8000 });
+    // The short list holds the newest of each family; a search finds the others.
+    await pickModel(strings['model.title'], name, name.source);
   };
 
-  // While the Bot is gone the list is locked: its rows are there and disabled, so is the way to more models, and a real press on
-  // each sends nothing. A press is not allowed to fail quietly: a missing row or button fails the test.
+  // While the Bot is gone the list is locked: a real press on its field opens nothing and sends nothing. A missing field fails the test.
   const lockedPick = async () => {
-    const more = await screen.findByRole('button', { name: pickStrings['row.more'] }, { timeout: 8000 });
-    expect(more).toBeDisabled();
-    await userEvent.click(more);
-    expect(screen.queryByRole('option')).toBeNull();
-    const rows = screen.getAllByRole('radio');
-    expect(rows.length).toBeGreaterThan(1);
-    for (const r of rows) {
-      expect(r).toBeDisabled();
-      await userEvent.click(r);
-    }
+    const list = await waitFor(() => modelField(strings['model.title']), { timeout: 8000 });
+    expect(list).toBeDisabled();
+    await userEvent.click(list);
     await flush();
+    expect(screen.queryByRole('option')).toBeNull();
   };
 
   it('a model pick refused bot_changed: the Bot is gone, not "weren\'t saved", and a second pick sends nothing', async () => {
@@ -703,6 +708,22 @@ describe('a refusal belongs to the save that answered it', () => {
     expect(sent).toHaveLength(1);
   });
 
+  it('Guardrails: rules that may not be saved offer Reload only once the Bot was read again since that save, then show what it holds', async () => {
+    queued.rules.push({ outcome: 'done', data: { rules: 'unknown', revision: 7 } });
+    await host2(botAt(), 'guardrails');
+    await userEvent.type(rulesBox(), 'No deletes.');
+    await saveNow();
+    expect(screen.getByText(strings['settings.rules.unknown.body'])).toBeInTheDocument();
+    // The Bot still reads as before the save: its rules would be the old ones.
+    expect(screen.queryByRole('button', { name: strings['settings.reload'] })).toBeNull();
+    await act(async () => setBot(botAt({ guardrails: ['Ask first.'], guardrailRevision: 7 })));
+    await flush();
+    await userEvent.click(screen.getAllByRole('button', { name: strings['settings.reload'] })[0]!);
+    await flush();
+    expect(rulesBox()).toHaveValue('Ask first.');
+    expect(sent).toHaveLength(1);
+  });
+
   it('Behaviour refused bot_changed, drawer closed and opened again: the Bot is still gone and Save stays off', async () => {
     queued.save.push({ outcome: 'failed', code: 'bot_changed' });
     await host2(botAt(), 'behaviour');
@@ -766,7 +787,13 @@ describe('the Bot\'s pane holds the refusal owner beside the saves', () => {
   it('declares it with the two saves, before any early return, and passes it to the drawer', () => {
     const owner = pane.indexOf('const [settingsLast, setSettingsLast] = useSettingsLastSaves();');
     expect(owner).toBeGreaterThan(pane.indexOf('const saveRules = useSaveGuardrails(ctx);'));
-    expect(owner).toBeLessThan(pane.indexOf("if (lost === 'wait'")); // the pane's first early return
+    // The pane's first early return, whatever it asks: the first `if (…) return …` at the component's own level.
+    const from = pane.indexOf('export function BotPane(');
+    const early = pane.slice(from).search(/\n {2}if \(.*\) return /);
+    expect(from).toBeGreaterThan(-1);
+    expect(early).toBeGreaterThan(-1);
+    expect(owner).toBeGreaterThan(from);
+    expect(owner).toBeLessThan(from + early);
     expect(drawer).toMatch(/\bsave=\{save\}/);
     expect(drawer).toMatch(/\bsaveRules=\{saveRules\}/);
     expect(drawer).toMatch(/\blastSave=\{settingsLast\}/);

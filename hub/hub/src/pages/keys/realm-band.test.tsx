@@ -1,29 +1,19 @@
-// Keys usability: the realm band names its realm once, a list that never loaded shows no key count,
+// Keys usability: the list of one realm offers all realms, a list that never loaded shows no key count,
 // the Copy drawer's whole explanation is readable on a phone, and the Full access help no longer points "above".
 import { describe, expect, it } from "vitest";
-import userEvent from "@testing-library/user-event";
-import { renderPage, screen, waitFor, within } from "@app/testing";
+import { renderPage, screen, userEvent, waitFor, within } from "@app/testing";
 import { links } from "./links";
 import page from "./page";
 import strings from "./strings.en.json";
-import { pickInsp } from "./testInsp";
+import { openKey, pickInsp } from "./testInsp";
 
-const openRow = async (name: RegExp) => {
-  await waitFor(
-    async () => {
-      const row = screen.getByRole("row", { name });
-      if (row.getAttribute("aria-selected") !== "true") await userEvent.click(row);
-      expect(screen.getByRole("row", { name })).toHaveAttribute("aria-selected", "true");
-    },
-    { timeout: 10000, interval: 300 },
-  );
-};
+const openRow = openKey;
 
 describe("keys: smaller fixes", () => {
-  it("the realm band says which realm once, in one sentence", async () => {
+  it("the list of one realm offers all realms; the realm itself is named by the top bar, not by a sentence here", async () => {
     await renderPage(page);
-    const line = await screen.findByText("Keys that work in Personal.");
-    expect(line.closest("[class]")?.textContent?.match(/Personal/g)).toHaveLength(1);
+    expect(await screen.findByRole("button", { name: strings["band.showAll"] })).toBeInTheDocument();
+    expect(screen.queryByText(/^Keys that work in /)).toBeNull();
   }, 30000);
 
   it("a key list that failed to load shows no count (0 keys would be a claim)", async () => {
@@ -46,16 +36,16 @@ describe("keys: smaller fixes", () => {
     expect(Object.keys(strings).filter((k) => k === "cp.sub" || k === "cp.checking")).toEqual([]);
   }, 30000);
 
-  // With no list of rights there is no Choose card, and Full is the only place left to say it.
-  it.each([["noCatalogue", 1], ["many", 1]] as const)("New key for all realms says that saved billing details stay hidden (%s)", async (state, times) => {
+  // The sentence under the two cards belongs to the picked one. It names the box to tick, so it stands with Choose rights;
+  // with no list of rights there is no Choose card, and Full is the only place left to say it.
+  it.each(["noCatalogue", "many"] as const)("New key for all realms says that saved billing details stay hidden (%s)", async (state) => {
     await renderPage(page, { state, realm: "all", path: links.create });
     const d = await screen.findByRole("dialog", {}, { timeout: 10000 });
-    const full = await within(d).findByRole("radio", { name: new RegExp(`^${strings["access.full"]}`) }, { timeout: 10000 });
-    await waitFor(() => expect(within(d).queryAllByText((_, el) => el?.children.length === 0 && (el.textContent ?? "").includes(strings["nk.fullHidden"]))).toHaveLength(times), { timeout: 10000 });
-    if (state === "noCatalogue") {
-      expect(within(d).queryByRole("radio", { name: new RegExp(`^${strings["nk.choose"]}`) })).toBeNull();
-      expect(full.closest("label")).toHaveTextContent(`${strings["nk.fullBilling"]} ${strings["nk.fullHidden"]}`);
-    }
+    await within(d).findByRole("radio", { name: new RegExp(`^${strings["access.full"]}`) }, { timeout: 10000 });
+    if (state === "many") await userEvent.click(await within(d).findByRole("radio", { name: new RegExp(`^${strings["nk.choose"]}`) }, { timeout: 10000 }));
+    else expect(within(d).queryByRole("radio", { name: new RegExp(`^${strings["nk.choose"]}`) })).toBeNull();
+    await waitFor(() => expect((d.textContent ?? "").split(strings["nk.fullHidden"])).toHaveLength(2), { timeout: 10000 });
+    if (state === "noCatalogue") expect(d).toHaveTextContent(`${strings["nk.fullBilling"]} ${strings["nk.fullHidden"]}`);
   }, 30000);
 
   // The page shows the realm Personal, so the key works in it alone: the API refuses such a key the wallet's balance,
@@ -63,10 +53,11 @@ describe("keys: smaller fixes", () => {
   it.each(["noCatalogue", "many"])("New key for one realm says that it can spend, but not see the wallet (%s)", async (state) => {
     await renderPage(page, { state, path: links.create });
     const d = await screen.findByRole("dialog", {}, { timeout: 10000 });
-    const full = await within(d).findByRole("radio", { name: new RegExp(`^${strings["access.full"]}`) }, { timeout: 10000 });
-    await waitFor(() => expect(full.closest("label")).toHaveTextContent(strings["nk.fullRealm"]), { timeout: 10000 });
+    await within(d).findByRole("radio", { name: new RegExp(`^${strings["access.full"]}`) }, { timeout: 10000 });
+    await waitFor(() => expect(d).toHaveTextContent(strings["nk.fullRealm"]), { timeout: 10000 });
     expect(d).not.toHaveTextContent(strings["nk.fullBilling"]);
     // Billing details are not offered to be ticked for it either.
+    if (state === "many") await userEvent.click(await within(d).findByRole("radio", { name: new RegExp(`^${strings["nk.choose"]}`) }, { timeout: 10000 }));
     expect(d).not.toHaveTextContent(strings["nk.fullHidden"]);
   }, 30000);
 

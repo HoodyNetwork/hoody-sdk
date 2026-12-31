@@ -505,6 +505,25 @@ describe('rows with state, pending gate and origin', () => {
   const recent = () => new Date(Date.now() - 60_000).toISOString();
   const origin = (o: Record<string, unknown> = {}) => ({ kind: 'bot', bot_uid: 'u-juno', bot_id: 'juno', realm: R1, ...o });
 
+  it('counts each waiting chat once and keeps an unanswered step out of Needs you', async () => {
+    sessions = [
+      row('live', { state: 'parked', pending_gate: true }),
+      row('saved', { state: 'idle', card_status: 'waiting' }),
+      row('both', { state: 'parked', pending_gate: true, card_status: 'waiting' }),
+      row('late', { state: 'idle', card_status: 'not_decided' }),
+      row('unknown', { state: 'idle', card_status: 'later' }),
+      row('missing', { state: 'idle' }),
+    ];
+    await mount(R1);
+    const by = Object.fromEntries((got!.rows ?? []).map((r) => [r.sid, r]));
+    for (const sid of ['live', 'saved', 'both']) expect(by[sid]).toMatchObject({ group: 'needs', mark: 'needs' });
+    expect(got!.needs).toBe(3);
+    expect(by.late?.mark).toBe('notDecided');
+    expect(by.late?.group).not.toBe('needs');
+    expect(by.unknown?.mark).toBeNull();
+    expect(by.missing?.mark).toBeNull();
+  });
+
   it('paged session reads ask for order=last_active', async () => {
     await mount(R1);
     const q = of('/sessions').map((c) => new URL(c.url).searchParams);

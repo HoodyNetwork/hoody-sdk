@@ -10,7 +10,7 @@
  Vault                 │                             │   ! Updates are not sent: this app has no [Choose a home chat]
                        │                             │     home chat.
 On atlas ▾             │                             │     Support chat                                             ⋯
- Programs              │                             │     ● Approved · Group
+ Programs & apps       │                             │     ● Approved · Group
  Schedules             │                             │
  Scripts               │                             │     Ana                                                      ⋯
  Logs                  │                             │     ● Approved · Direct message

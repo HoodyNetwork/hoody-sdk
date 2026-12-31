@@ -40,7 +40,7 @@ vi.mock('@core', async (original) => {
 });
 
 beforeAll(async () => {
-  await Promise.all([import('./view'), import('./parts/NewBotDrawer')]);
+  await Promise.all([import('./view'), import('./parts/newbot2/NewBotWindow')]);
 }, 60_000);
 beforeEach(() => { w.offered = true; w.signIns = []; w.checks = []; w.replaces = []; w.answer = 'signedIn'; w.canReplace = true; w.replaceAnswers = []; w.check = 'unread'; });
 
@@ -68,9 +68,11 @@ it('the page of a Bot says it once: the list\'s notice about the same computer i
   expect(w.signIns).toEqual([]);
 });
 
-it('a Bot that is gone has no page for the line: the notice above the list stays, with its button', async () => {
+it('a Bot that is gone has no page for the line: the list it leads back to has the notice, with its button', async () => {
   await renderPage(page, { state: OUT, path: '/bots?sel=' + encodeURIComponent('c-atlas~a1b2c3d4e5f60718293a4b5c~nobody') });
   await screen.findByText(strings['bot.gone'], undefined, { timeout: 20_000 });
+  expect(says(need('atlas'))).toHaveLength(0);
+  await userEvent.click(screen.getByRole('button', { name: strings['bot.backToList'] }));
   await waitFor(() => expect(says(notice('atlas'))).toHaveLength(1));
   expect(screen.getAllByRole('button', { name: words['alone.press'] })).toHaveLength(1);
   expect(says(need('atlas'))).toHaveLength(0);

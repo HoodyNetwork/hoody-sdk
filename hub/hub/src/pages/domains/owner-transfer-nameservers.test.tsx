@@ -11,6 +11,7 @@ import { nsProblem, parseLockAnswer, parseNameserversAnswer, parseRegistrant, pa
 import page from './page';
 import { routes } from './routes';
 import strings from './strings.en.json';
+import { closeDetails, detailsOf } from './details.testing';
 
 afterEach(() => {
   cleanup();
@@ -25,7 +26,7 @@ const alert = async (name: string) => screen.findByRole('alertdialog', { name })
 
 describe('the owner email', () => {
   it('Send it again: sent, then said where it went; a second press within 15 minutes waits', async () => {
-    await renderPage(page, { path: '/domains/acme-storefront.com' });
+    await renderPage(page, { path: '/domains/acme-staging.com' });
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: strings['verify.resend'] }, { timeout: 20000 }));
     expect(await screen.findByText(say('verify.resent', { email: 'o**@example.com' }))).toBeTruthy();
@@ -33,7 +34,7 @@ describe('the owner email', () => {
     expect(await screen.findByText(/Try again in about 15 minutes\./)).toBeTruthy();
   });
   it('Send again on a paused domain keeps the danger band and its words; what was sent is its own band, which closes', async () => {
-    await renderPage(page, { path: '/domains/cedar-garden.xyz' });
+    await renderPage(page, { path: '/domains/cedar-builds.xyz' });
     const user = userEvent.setup();
     const warning = say('verify.band.suspended', { email: 'a**@example.com' });
     expect((await screen.findByText(warning, undefined, { timeout: 20000 })).closest('[role="alert"]')).not.toBeNull();
@@ -49,11 +50,12 @@ describe('the owner email', () => {
     await waitFor(() => expect(screen.queryByText(say('verify.resent', { email: 'a**@example.com' }))).toBeNull());
     expect(screen.getByText(warning).closest('[role="alert"]')).not.toBeNull();
     // The paused band names no date: the owner's deadline stays in its facts.
-    expect(screen.getByText(strings['verify.deadline'])).toBeInTheDocument();
+    expect(within(await detailsOf(strings['ov.owner'])).getByText(strings['verify.deadline'])).toBeInTheDocument();
   });
   it('a confirmed owner email has nothing to send', async () => {
     await renderPage(page, { path: '/domains/ada.dev' });
-    await screen.findByText(strings['verify.verified'], undefined, { timeout: 20000 });
+    expect(within(await detailsOf(strings['ov.owner'])).getByText(strings['verify.verified'])).toBeTruthy();
+    await closeDetails(strings['ov.owner']);
     expect(screen.queryByRole('button', { name: strings['verify.resend'] })).toBeNull();
   });
 });
@@ -79,10 +81,10 @@ describe('the transfer lock and code', () => {
   });
 
   it('within 60 days after an owner change, unlocking says the day it can be unlocked', async () => {
-    await renderPage(page, { path: '/domains/acme-storefront.com?tab=transfer' });
+    await renderPage(page, { path: '/domains/acme-staging.com?tab=transfer' });
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: strings['transfer.unlock'] }, { timeout: 20000 }));
-    await user.click(within(await alert(say('transfer.unlockTitle', { name: 'acme-storefront.com' }))).getByRole('button', { name: strings['transfer.unlock'] }));
+    await user.click(within(await alert(say('transfer.unlockTitle', { name: 'acme-staging.com' }))).getByRole('button', { name: strings['transfer.unlock'] }));
     const date = formatDate(Date.now() + 53 * 86_400_000);
     expect(await screen.findByText(say('transfer.prohibitedUntil', { date }))).toBeTruthy();
     expect(screen.queryByText(strings['refusal.DOMAIN_TRANSFER_PROHIBITED'])).toBeNull();
@@ -190,7 +192,7 @@ describe('the nameservers', () => {
     await user.click(within(await alert(say('ns.awayTitle', { name: 'ada.dev' }))).getByRole('button', { name: strings['ns.awayGo'] }));
     expect(await screen.findByText(strings['ns.manual'])).toBeTruthy();
     // The domain read again: the nameservers it shows now.
-    expect((await screen.findAllByText('ns1.example.net', undefined, { timeout: 10000 })).length).toBeGreaterThan(0);
+    expect(await screen.findByText('ns1.example.net, ns2.example.net', undefined, { timeout: 10000 })).toBeTruthy();
   });
 });
 

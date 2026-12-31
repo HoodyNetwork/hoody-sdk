@@ -1,0 +1,8 @@
+.illus {
+  display: block;
+  flex: none;
+  max-inline-size: 100%;
+  block-size: auto;
+  pointer-events: none;
+  user-select: none;
+}

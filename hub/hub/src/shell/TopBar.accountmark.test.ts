@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import postcss from 'postcss';
 import { describe, expect, it } from 'vitest';
 import { LOOK_NAMES, tokenMap } from '../app/conformance/lookTokens';
+import { SKIN_BASE, SKINS } from './looks';
 
 const bar = postcss.parse(readFileSync(join(import.meta.dirname, 'TopBar.module.css'), 'utf8'));
 /** Every declaration of a selector, keyed by property, with the at-rule chain it sits under. */
@@ -24,8 +25,9 @@ const decls = (selector: string) => {
   return out;
 };
 const ROUND_ENDS = ['aurora'];
-// Studio's buttons are rounded plates: the tile follows the plate's corner, less the inset it stands at.
-const ROUND_PLATE = ['studio'];
+// Studio's buttons, and those of the skins on it, are rounded plates: the tile follows the plate's corner, less the inset it
+// stands at.
+const ROUND_PLATE: readonly string[] = [SKIN_BASE, ...SKINS];
 // Fresh draws its top bar frameless with a round letter tile; its buttons have no round ends, so the caret keeps its room.
 const ROUND_TILE = ['fresh'];
 const OTHERS = LOOK_NAMES.filter((l) => !ROUND_ENDS.includes(l) && !ROUND_PLATE.includes(l) && !ROUND_TILE.includes(l));
@@ -48,7 +50,11 @@ describe('the account button in the top bar', () => {
     expect(tsx).toContain("const narrow = useMedia('(width < 1024px)');");
     expect(tsx).toContain('<AccountMenu compact={narrow}');
     const menu = readFileSync(join(import.meta.dirname, 'Switchers.tsx'), 'utf8');
-    expect(menu).toContain('{!compact && <Icon name="chevron-down" size="sm" />}');
+    expect(menu).toContain("{!compact && <Icon name=\"chevron-down\" size=\"sm\" />}");
+    // The Hub's own button: only at the foot of the left menu, where it opens upward, it has dots instead.
+    const own = readFileSync(join(import.meta.dirname, '../kit/person/PersonButton.tsx'), 'utf8');
+    expect(own).toContain("{!compact && <Icon name={foot ? 'dots' : 'chevron-down'} size=\"sm\" />}");
+    expect(tsx).not.toContain('place="foot"');
   });
 
   it('by default the tile is square and the caret keeps the room it had', () => {
@@ -71,7 +77,13 @@ describe('the account button in the top bar', () => {
     for (const look of ROUND_PLATE)
       for (const mode of ['light', 'dark'] as const) {
         const map = tokenMap(look, mode);
-        expect(map.get('--topbar-avatar-r'), `${look} ${mode}`).toBe('calc(var(--r-1) - var(--sp-1))');
+        // A skin with a small corner names the tile's own: under the button's, never square.
+        const corner = map.get('--topbar-avatar-r') ?? '';
+        if (corner !== 'calc(var(--r-1) - var(--sp-1))') {
+          expect(SKINS as readonly string[], `${look} ${mode}`).toContain(look);
+          expect(parseFloat(corner), `${look} ${mode}`).toBeGreaterThan(0);
+          expect(parseFloat(corner), `${look} ${mode}`).toBeLessThan(parseFloat(map.get('--r-1') ?? ''));
+        }
         expect(map.get('--topbar-account-pad-end'), `${look} ${mode}`).toBe('calc(var(--sp-2) + var(--sp-half))');
       }
   });

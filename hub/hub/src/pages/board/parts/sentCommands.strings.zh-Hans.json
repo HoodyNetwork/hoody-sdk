@@ -1,0 +1,20 @@
+{
+  "menu": "来自程序的命令……",
+  "title": "发送到终端 {{n}} 的命令",
+  "hint": "程序发送到此终端的命令，按时间从新到旧排列。你自己输入的内容不会列出，较早的记录会被移除。",
+  "none": "近期没有程序向此终端发送命令。你自己输入的内容不会列在此处。",
+  "unread": "无法读取终端 {{n}} 的命令。",
+  "state.waiting": "等待中",
+  "state.running": "运行中",
+  "state.ok": "已完成",
+  "state.code": "退出码 {{code}}",
+  "state.timeout": "已超时",
+  "state.stopped": "已停止",
+  "state.notRun": "未运行",
+  "state.unknown": "结果未知",
+  "printed": "输出内容",
+  "printed.none": "没有输出。",
+  "printed.notYet": "目前没有输出。",
+  "printed.cut": "输出超出了终端保留的上限，其余部分已缺失。",
+  "printed.unread": "无法读取输出内容。终端可能已将其移除。"
+}

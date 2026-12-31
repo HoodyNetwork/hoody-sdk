@@ -1,0 +1,21 @@
+{
+  "thing.open": "{{name}} 열기",
+  "thing.kind.note": "메모",
+  "thing.kind.file": "파일",
+  "thing.kind.computer": "컴퓨터",
+  "thing.kind.program": "프로그램",
+  "thing.what": "종류",
+  "thing.on": "위치",
+  "thing.press": "누르면",
+  "thing.pressBeside": "채팅 옆에 열림",
+  "thing.pressPage": "해당 페이지 열림",
+  "thing.openWord": "열기",
+  "thing.what.show": "변경 내용",
+  "thing.what.hide": "숨기기",
+  "thing.added": "{{name}}에 추가됨",
+  "thing.nameless": "메모가 변경됨",
+  "thing.more": "{{name}} 더 보기",
+  "thing.page": "별도 페이지에서 열기",
+  "thing.copy": "링크 복사",
+  "thing.below": "여기서 언급됨:"
+}

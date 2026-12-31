@@ -1,0 +1,14 @@
+{
+  "find": "Eine Domain kannst du schon jetzt finden und kaufen, ohne Server. Sieh nach, welche Namen frei sind und was sie im Jahr kosten.",
+  "title": "Öffne dein Projekt unter eigenem Namen",
+  "why": "Mit einem Server führt eine Adresse zu einem Programm auf deinem Computer. Du entscheidest, wer es öffnen kann.",
+  "list": "Drei Webadressen",
+  "leads": "{{computer}}, Port {{port}}",
+  "online": "Online",
+  "stopped": "Gestoppt",
+  "row.computer": "Computer",
+  "row.program": "Programm",
+  "row.port": "Port {{port}}",
+  "row.who": "Wer es öffnen kann",
+  "row.everybody": "Alle"
+}

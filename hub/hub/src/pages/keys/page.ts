@@ -20,7 +20,8 @@ export default definePage({
   strings,
   commands: [
     { id: "open", label: "cmd.open", keywords: ["api keys", "tokens"] },
-    { id: "new", label: "cmd.new" },
+    // Opens the New key form, not just the list.
+    { id: "new", label: "cmd.new", to: "/keys?new=1", icon: "plus", keywords: ["new", "token"] },
     // Each opens its tab (they opened API keys). The tab names are search words too: the kit view switch the tabs now
     // are is not in the search index (a request), so Jump to finds "SSH keys" and "Shared access" here.
     { id: "ssh", label: "cmd.ssh", to: "/keys/ssh", keywords: ["ssh keys", "authorized keys"] },

@@ -785,3 +785,43 @@ describe('going back', () => {
     expect(r.sent).toHaveLength(1);
   });
 });
+
+describe('the cards of all Bots, and those of the open one asked for beside them', () => {
+  /** What the page hears: the first cards of all, then more of the open Bot. */
+  const both = () => {
+    const r = rig();
+    const page = pageOf(r.engine.cards(r.feed, 8, 0));
+    const card = (id: string, bot: string) => ({ ...page.cards[0]!, id, bot });
+    const [a1, a2, b1, a3] = [card('a1', 'a'), card('a2', 'a'), card('b1', 'b'), card('a3', 'a')];
+    const revision = page.revision + 1;
+    r.deck.receive({ ...page, revision, cards: [a1, a2, b1], withdrawn: page.cards.map((c) => c.id) });
+    r.deck.receive({ ...page, revision, cards: [a1, a2, a3], withdrawn: [] }, 'a');
+    expect(r.deck.state().order).toEqual(['a1', 'a2', 'b1', 'a3']);
+    return { r, page, revision, cards: { a1, a2, b1, a3 } };
+  };
+  it('one that was answered on another device is not named any more: the older list of its Bot does not bring it back', () => {
+    const { r, page, revision, cards: { a2, b1 } } = both();
+    r.deck.receive({ ...page, revision: revision + 1, cards: [a2, b1], withdrawn: [] });
+    expect(r.deck.state().order).toEqual(['a2', 'b1', 'a3']);
+    r.deck.receive({ ...page, revision: revision + 2, cards: [a2, b1], withdrawn: [] });
+    expect(r.deck.state().order).toEqual(['a2', 'b1', 'a3']);
+  });
+  it('one that was put away is named once, and stays away', () => {
+    const { r, page, revision, cards: { a1, a2, b1 } } = both();
+    r.deck.receive({ ...page, revision: revision + 1, cards: [a1, a2, b1], withdrawn: ['a3'] });
+    r.deck.receive({ ...page, revision: revision + 2, cards: [a1, a2, b1], withdrawn: [] });
+    expect(r.deck.state().order).toEqual(['a1', 'a2', 'b1']);
+    expect(r.deck.state().gone).toContain('a3');
+  });
+  it('its own list was heard first, and the page of the same news has another order: a card of it that the page does not name still waits', () => {
+    const { r, page, revision, cards: { a2, b1, a3 } } = both();
+    r.deck.receive({ ...page, revision: revision + 1, cards: [a2, a3], withdrawn: [] }, 'a');
+    r.deck.receive({ ...page, revision: revision + 1, cards: [b1, a3], withdrawn: [] });
+    expect([...r.deck.state().order].sort()).toEqual(['a2', 'a3', 'b1']);
+  });
+  it('while the agent names fewer of all, those of the open Bot that stand further back stay', () => {
+    const { r, page, revision, cards: { a1 } } = both();
+    r.deck.receive({ ...page, revision: revision + 1, cards: [a1], withdrawn: [] });
+    expect(r.deck.state().order).toEqual(['a1', 'a2', 'a3']);
+  });
+});

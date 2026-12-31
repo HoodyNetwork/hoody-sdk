@@ -75,6 +75,15 @@ describe('nextFree', () => {
     expect(nextFree([1, 5, 3])).toBe(6);
     expect(nextFree([2, 20000, 0, 1.5])).toBe(3);
   });
+  it('a short-lived session (5001-7999) or an agent\'s number (4501-5000) does not lift it up there', () => {
+    expect(nextFree([1, 2, 5014, 5090])).toBe(3);
+    expect(nextFree([1, 4501])).toBe(2);
+    expect(nextFree([1, 4500])).toBe(2);
+  });
+  it('a desktop (N is terminal 1600 + N) does not lift it up there either, and no new terminal takes a desktop\'s number', () => {
+    expect(nextFree([1, 2, 1601, 1604])).toBe(3);
+    expect(nextFree([1, 1600])).toBe(2);
+  });
   it('past the Board\'s last number it is the lowest free one, and null when every number is held', () => {
     expect(nextFree([1, 2, 8000])).toBe(3);
     expect(nextFree([8000])).toBe(1);

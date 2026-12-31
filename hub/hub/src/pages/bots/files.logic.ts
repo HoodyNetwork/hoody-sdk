@@ -1,7 +1,7 @@
-import { attach } from '@ask/io';
+import { attach, picture } from '@ask/io';
 
 const MiB = 1024 * 1024;
-export const FILE_KINDS = ['image', 'text', 'markdown', 'csv', 'json', 'other'] as const;
+export const FILE_KINDS = ['image', 'text', 'markdown', 'csv', 'json', 'pdf', 'other'] as const;
 export type FileKind = (typeof FILE_KINDS)[number];
 export const OWNER_KINDS = FILE_KINDS.slice(0, -1) as Exclude<FileKind, 'other'>[];
 const STATES = ['staged', 'bound', 'produced', 'released', 'archived', 'expired', 'deleted'] as const;
@@ -15,16 +15,19 @@ const FILE_ID = /^bf_[0-9A-HJKMNP-TV-Z]{16}$/;
 const REF = /^f[1-9][0-9]*$/;
 const SHA = /^[0-9a-f]{64}$/;
 const NAME = /^[^/\\\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]+$/u;
-const IMAGE_MEDIA = ['image/png', 'image/jpeg', 'image/gif'] as const;
+const IMAGE_MEDIA = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'] as const;
 type ImageMedia = (typeof IMAGE_MEDIA)[number];
 const MEDIA = {
-  text: 'text/plain', markdown: 'text/markdown', csv: 'text/csv', json: 'application/json', other: 'application/octet-stream',
+  text: 'text/plain', markdown: 'text/markdown', csv: 'text/csv', json: 'application/json', pdf: 'application/pdf', other: 'application/octet-stream',
 } as const;
 type FileMedia = ImageMedia | (typeof MEDIA)[keyof typeof MEDIA];
 
 export interface FilePolicy {
   accept_owner: boolean;
-  allowed_kinds: readonly Exclude<FileKind, 'other'>[];
+  allowed_kinds: readonly string[];
+  readonly supported_kinds?: readonly string[];
+  /** The picture types this Bot's agent shows its model, where it says so. An agent that does not knows PNG, JPEG and GIF. */
+  readonly image_types?: readonly string[];
   any_type_owner: boolean;
   max_file_bytes: number;
   max_files_per_message: number;
@@ -80,15 +83,26 @@ export const fileName = (v: unknown): v is string =>
   typeof v === 'string' && v.trim() === v && v !== '.' && v !== '..' && [...v].length <= 255 && NAME.test(v);
 const digest = (v: unknown): v is string => typeof v === 'string' && SHA.test(v);
 
+// A newer agent can name kinds this Hub cannot send yet.
+const validKinds = (v: unknown): v is string[] => Array.isArray(v) &&
+  v.every((kind) => typeof kind === 'string' && kind.length <= 64 && kind.trim() !== '') && new Set(v).size === v.length;
+
+/** The numbers of a policy that a person sets, and the agent's own caps: it refuses a save above them. */
+export const FILE_LIMITS = { max_file_bytes: FILE_MAX, max_files_per_message: FILE_COUNT, retention_days: 90, max_disk_bytes: DISK_MAX } as const;
+/** Whether every number is one the agent takes. One outside stays in its field as typed, and Save waits. */
+export const fileLimitsFit = (p: Pick<FilePolicy, keyof typeof FILE_LIMITS>): boolean =>
+  (Object.keys(FILE_LIMITS) as (keyof typeof FILE_LIMITS)[]).every((key) => int(p[key], 1, FILE_LIMITS[key]));
+
 export function filePolicyOf(raw: unknown): FilePolicy | undefined {
   const b = objectOf(raw);
   if (!b) return undefined;
-  const { accept_owner, allowed_kinds, any_type_owner, max_file_bytes, max_files_per_message, retention_days, max_disk_bytes, vision_fallback } = b;
+  const { accept_owner, allowed_kinds, supported_kinds, image_types, any_type_owner, max_file_bytes, max_files_per_message, retention_days, max_disk_bytes, vision_fallback } = b;
   if (typeof accept_owner !== 'boolean' || typeof any_type_owner !== 'boolean' ||
-    !Array.isArray(allowed_kinds) || !allowed_kinds.every((v) => inList(OWNER_KINDS, v)) || new Set(allowed_kinds).size !== allowed_kinds.length ||
+    !validKinds(allowed_kinds) ||
     !int(max_file_bytes, 1) || !int(max_files_per_message, 1, FILE_COUNT) || !int(retention_days, 1, 90) || !int(max_disk_bytes, 1) ||
     (vision_fallback !== 'agent' && vision_fallback !== 'say')) return undefined;
-  return { accept_owner, allowed_kinds, any_type_owner, max_file_bytes, max_files_per_message, retention_days, max_disk_bytes, vision_fallback };
+  // supported_kinds is only read: one that cannot be read counts as missing and never takes the settings away.
+  return { accept_owner, allowed_kinds, ...(validKinds(supported_kinds) ? { supported_kinds } : {}), ...(validKinds(image_types) ? { image_types } : {}), any_type_owner, max_file_bytes, max_files_per_message, retention_days, max_disk_bytes, vision_fallback };
 }
 
 export function fileUsageOf(raw: unknown): FileUsage | undefined {
@@ -107,14 +121,30 @@ export function fileRefOf(raw: unknown): BotFileRef | null {
   const b = objectOf(raw);
   if (!b) return null;
   const { id, ref, name, media_type: media, kind, size, width, height, state } = b;
-  if (!fileId(id) || typeof ref !== 'string' || !REF.test(ref) || !fileName(name) || !inList(FILE_KINDS, kind) || !inList(STATES, state)) return null;
-  if (kind === 'image' ? !inList(IMAGE_MEDIA, media) : media !== MEDIA[kind]) return null;
+  if (!fileId(id) || typeof ref !== 'string' || !REF.test(ref) || !fileName(name) || !inList(STATES, state)) return null;
+  if (typeof kind !== 'string' || !kind.trim() || typeof media !== 'string' || !media.trim()) return null;
   const gone = fileGone(state);
   if (size === undefined ? !gone : !int(size)) return null;
   if (width !== undefined || height !== undefined) {
-    if (kind !== 'image' || !int(width, 1, PIXEL_CAP) || !int(height, 1, PIXEL_CAP) || width * height > PIXEL_CAP) return null;
+    if ((kind !== 'image' && inList(FILE_KINDS, kind)) || !int(width, 1, PIXEL_CAP) || !int(height, 1, PIXEL_CAP) || width * height > PIXEL_CAP) return null;
+  }
+  // Keep unfamiliar files as downloads. Only a recognised picture gets a preview.
+  if (!inList(FILE_KINDS, kind) || (kind === 'image' ? !inList(IMAGE_MEDIA, media) : media !== MEDIA[kind])) {
+    return { id, ref, name, media: MEDIA.other, kind: 'other', state, size: size as number | undefined };
   }
   return { id, ref, name, media: media as FileMedia, kind, state, size: size as number | undefined, width: width as number | undefined, height: height as number | undefined };
+}
+
+/** A message's files as one card each: a picture the Hub drew from a file that went along belongs to that file (`seen`). */
+export function cardsOf(files: readonly BotFileRef[]): readonly { file: BotFileRef; seen?: BotFileRef }[] {
+  const drawn = new Map<string, BotFileRef>();
+  for (const f of files) {
+    const of = f.kind === 'image' ? picture.drawnFrom(f.name) : null;
+    const whole = of === null ? undefined : files.find((x) => x.kind === 'other' && x.name === of && (!fileGone(x.state) || fileGone(f.state)));
+    if (whole && !drawn.has(whole.id)) drawn.set(whole.id, f);
+  }
+  const hidden = new Set([...drawn.values()].map((f) => f.id));
+  return files.filter((f) => !hidden.has(f.id)).map((file) => { const seen = drawn.get(file.id); return seen ? { file, seen } : { file }; });
 }
 
 /** undefined represents an omitted optional list. null means the list is unreadable in its entirety. */
@@ -158,17 +188,31 @@ export function receiptMatches(raw: unknown, manifest: readonly FileManifest[]):
 }
 
 export function kindCap(kind: FileKind, policy: FilePolicy): number {
-  return Math.min(policy.max_file_bytes, kind === 'image' ? 4 * MiB : kind === 'other' ? FILE_MAX : MiB);
+  return Math.min(policy.max_file_bytes, kind === 'image' ? 4 * MiB : kind === 'other' || kind === 'pdf' ? FILE_MAX : MiB);
 }
 
-/** The agent's rule for a text-kind file over its kind cap: with "Accept any file type from me" on, it is stored as an
- *  `other` file (application/octet-stream) within the other-file cap. The kind the file goes out as. */
+/** The largest file one chat message holds: its bytes go as base64, four for every three, beside a little JSON. */
+export const MESSAGE_FILE_MAX = Math.floor((attach.BODY_BYTES - 1024) * 3 / 4);
+
+/** Whether the Bot's agent knows PDF as a kind of its own. It then goes by the bytes and asks for that kind, also under
+ *  "Accept any file type"; an older agent takes a PDF only as any other file. */
+export const knowsPdf = (policy: FilePolicy): boolean => policy.supported_kinds?.includes('pdf') === true;
+
+/** Whether the Bot's agent shows its model a WebP itself; for an older one the Hub draws a picture of it. */
+export const takesWebp = (policy: FilePolicy): boolean => policy.image_types?.includes('image/webp') === true;
+
+/** The kind the file goes out as. A PDF the owner turned off stays a PDF, so its refusal names the switch that lifts it.
+ *  Text over its own cap goes as any other file, where the owner accepts those. */
 export function sentKind(kind: FileKind, size: number, policy: FilePolicy): FileKind {
+  if (kind === 'pdf') return knowsPdf(policy) ? kind : 'other';
   return kind !== 'image' && kind !== 'other' && policy.any_type_owner && size > kindCap(kind, policy) && size <= kindCap('other', policy) ? 'other' : kind;
 }
 
 export function allowedFile(kind: FileKind, policy: FilePolicy): boolean {
-  return policy.accept_owner && (kind === 'other' ? policy.any_type_owner : policy.allowed_kinds.includes(kind));
+  if (!policy.accept_owner) return false;
+  if (kind === 'other') return policy.any_type_owner;
+  if (kind === 'pdf' && !knowsPdf(policy)) return false;
+  return inList(OWNER_KINDS, kind) && policy.allowed_kinds.includes(kind);
 }
 
 export function messageFits(text: string, attachments: readonly InlineFile[]): boolean {
@@ -252,16 +296,25 @@ export function fileRefusalOf(code: unknown, status: unknown, details: unknown):
 }
 
 export const FILE_SETTING_KEYS = ['accept_owner', 'allowed_kinds', 'any_type_owner', 'max_file_bytes', 'max_files_per_message', 'retention_days', 'max_disk_bytes', 'vision_fallback'] as const;
+export type FilePolicyPatch = Partial<Pick<FilePolicy, (typeof FILE_SETTING_KEYS)[number]>>;
 const sameSetting = (a: FilePolicy[keyof FilePolicy], b: unknown): boolean =>
   Array.isArray(a) ? Array.isArray(b) && a.length === b.length && a.every((x) => b.includes(x)) : a === b;
 
-export function filePolicyPatch(draft: FilePolicy | undefined, base: FilePolicy | undefined): Partial<FilePolicy> | undefined {
+export function filePolicyPatch(draft: FilePolicy | undefined, base: FilePolicy | undefined): FilePolicyPatch | undefined {
   if (!draft || !base) return undefined;
-  const entries = FILE_SETTING_KEYS.filter((key) => !sameSetting(draft[key], base[key])).map((key) => [key, draft[key]]);
-  return entries.length ? Object.fromEntries(entries) as Partial<FilePolicy> : undefined;
+  const changed = FILE_SETTING_KEYS.filter((key) => !sameSetting(draft[key], base[key]));
+  const patch = Object.fromEntries(changed.map((key) => [key, draft[key]])) as FilePolicyPatch;
+  // An agent that does not know PDF refuses the entire PATCH while PDF is on the list: from a draft that outlived the agent
+  // that offered it, or saved there before the computer went back to an older agent. Any save then takes it off.
+  const kinds = patch.allowed_kinds ?? base.allowed_kinds;
+  if (changed.length > 0 && !knowsPdf(base) && kinds.includes('pdf')) {
+    patch.allowed_kinds = kinds.filter((kind) => kind !== 'pdf');
+    if (sameSetting(patch.allowed_kinds, base.allowed_kinds)) delete patch.allowed_kinds;
+  }
+  return Object.keys(patch).length ? patch : undefined;
 }
 
-export function filePolicyKept(policy: FilePolicy | undefined, patch: Record<string, unknown> | Partial<FilePolicy>): boolean {
+export function filePolicyKept(policy: FilePolicy | undefined, patch: Record<string, unknown> | FilePolicyPatch): boolean {
   return policy !== undefined && Object.keys(patch).length > 0 &&
     Object.entries(patch).every(([key, value]) => inList(FILE_SETTING_KEYS, key) && sameSetting(policy[key], value));
 }

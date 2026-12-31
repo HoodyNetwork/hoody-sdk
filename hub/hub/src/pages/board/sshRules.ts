@@ -15,7 +15,9 @@ export const SSH_HOST = /^[A-Za-z0-9._:[\]][A-Za-z0-9._:[\]-]{0,252}$/;
 export const SSH_USER = /^[A-Za-z0-9._][A-Za-z0-9._-]{0,63}$/;
 
 export interface SshDraft { readonly host: string; readonly user: string; readonly port: string }
-export interface Ssh { readonly host: string; readonly user: string; readonly port: number }
+/** `own`, on a tile only: its ssh runs as the computer's own user and is held to the server's key (SshForm); a later connection of the
+ *  tile goes the same way (SshGate). Left out: as root, as before. */
+export interface Ssh { readonly host: string; readonly user: string; readonly port: number; readonly own?: true }
 export type SshProblem = 'empty' | 'bad';
 
 export function sshProblems(d: SshDraft): { host?: SshProblem; user?: SshProblem; port?: SshProblem } {

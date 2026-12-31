@@ -10,7 +10,7 @@
  Vault                 │    a server to make a new computer.
                        │
 On this computer       │     Open Projects   [Rent a server]
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

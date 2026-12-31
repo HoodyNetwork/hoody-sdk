@@ -39,13 +39,13 @@ describe('the Hoody bar on a phone (to 600 px)', () => {
 
   it('is the end of the page, not fixed: the page is a column at least the visible window tall and the screen takes the room', () => {
     // #root is the window's height in kit/base.css: here it grows with the screen and the bar, or the bar is squeezed.
-    expect(rule(page, ':global(#root):has(> .screen)')).toMatch(/display: flex;[\s\S]*flex-direction: column;[\s\S]*block-size: auto;[\s\S]*min-block-size: 100dvh;/);
+    expect(rule(page, ':global(html)[data-first-run] :global(#root)')).toMatch(/display: flex;[\s\S]*flex-direction: column;[\s\S]*block-size: auto;[\s\S]*min-block-size: 100dvh;/);
     const screen = rule(page, '.screen');
     expect(screen).toContain('flex: 1 0 auto;');
     expect(screen).toContain('min-block-size: 0;');
     // No room kept under the card for a fixed bar, and nothing scrolled clear of it.
     expect(screen).not.toMatch(/hit-narrow|calc\(/);
-    expect(rule(page, ':global(html):has(.screen)')).toContain('scroll-padding-block-end: 0;');
+    expect(rule(page, ':global(html)[data-first-run]')).toContain('scroll-padding-block-end: 0;');
     const bar = rule(phone, '.bar');
     expect(bar).toContain('position: static;');
     expect(bar).toContain('flex: none;');
@@ -85,7 +85,7 @@ describe('the Hoody bar on a phone (to 600 px)', () => {
 
   it('a screen without the bar (sign-up) keeps no room for it', () => {
     expect(rule(css, '.screen:not(:has(+ .bar))')).toContain('padding-block-end: calc(var(--sp-9) + var(--sp-2) + env(safe-area-inset-bottom));');
-    expect(rule(css, ':global(html):has(.screen):not(:has(.bar))')).toContain('scroll-padding-block-end: 0;');
+    expect(rule(css, ':global(html)[data-first-run]:not([data-first-run-bar])')).toContain('scroll-padding-block-end: 0;');
   });
 
   it('comes after the tablet and coarse-pointer rules, so it wins on a phone', () => {

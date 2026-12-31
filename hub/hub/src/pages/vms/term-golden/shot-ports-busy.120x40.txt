@@ -10,7 +10,7 @@
  Vault                 │ │ TCP ▾         │ [−] 8080                 [+] │ [−] 80                    [+] [Remove port 1]
                        │
 On atlas ▾             │ [+ Add a port]
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

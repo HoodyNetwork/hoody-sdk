@@ -49,7 +49,10 @@ describe('CommandPalette', () => {
       await router.load();
     });
     const navigate = vi.spyOn(router, 'navigate');
-    await userEvent.click(screen.getByRole('menuitem', { name: label }));
+    await userEvent.click(screen.getByRole('searchbox'));
+    await userEvent.keyboard(label);
+    // Its page has the same word among its hits: the command itself is the best match.
+    await userEvent.click(screen.getAllByRole('menuitem', { name: new RegExp(`^${label}`) })[0]!);
     return navigate.mock.calls[0]?.[0] as { resetScroll?: boolean } | undefined;
   }
 

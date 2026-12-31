@@ -10,7 +10,7 @@
  Vault                 │  · No open ports
                        │    The VM can reach out, and nothing can reach in.
 On atlas ▾             │    Open a port to let a service in.
- Programs              │     + Open a port
+ Programs & apps       │     + Open a port
  Schedules             │
  Scripts               │
  Logs                  │

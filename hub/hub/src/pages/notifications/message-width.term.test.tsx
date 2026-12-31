@@ -7,7 +7,7 @@ let s: PageSession | null = null;
 afterEach(() => { s?.close(); s = null; });
 
 test('at 120x40 a sentence reads whole under its title, wrapped and never cut', async () => {
-  s = await renderPage({ page: 'notifications', cols: 120, rows: 40 });
+  s = await renderPage({ page: 'notifications', fx: 'many', cols: 120, rows: 40 });
   const screen = await s.settle();
   // The page's pane (right of the sidebar's rule), its scrollbar and marks dropped, as one run of words.
   const flat = screen.split('\n').map((l) => (l.split('│').pop() ?? '').replace(/[█░▌]/g, ' ')).join(' ').replace(/\s+/g, ' ');
@@ -22,8 +22,9 @@ test('at 120x40 a sentence reads whole under its title, wrapped and never cut', 
 }, 240_000);
 
 test('at 80 columns every title shows whole', async () => {
-  // 26 rows: at this width the list's controls take two lines, and the fifth notice (the longest title) starts below them.
-  s = await renderPage({ page: 'notifications', cols: 80, rows: 26 });
+  // 29 rows: the chats that wait and the list's controls stand above the list, and the fifth notice (the longest title)
+  // starts on its 13th line.
+  s = await renderPage({ page: 'notifications', fx: 'many', cols: 80, rows: 29 });
   const screen = await s.settle();
   expect(screen).toContain('Storage share granite expires tomorrow');
   expect(screen).toContain('Server proud-koala rental ends in 3 days');

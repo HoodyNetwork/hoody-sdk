@@ -235,7 +235,6 @@ const FOLDER = /^(?:\/[A-Za-z0-9_-][A-Za-z0-9._-]*){2,}$/;
 const ENTRY_ID = /^[A-Za-z0-9_-]{1,64}$/;
 const TEXT_MAX = 4000;
 const ANSWER_MAX = 500;
-const NOT_GIVEN = '(not given)';
 
 const shellQuote = (arg: string): string => (/^[A-Za-z0-9_\-./=:@%+,]+$/.test(arg) ? arg : `'${arg.replace(/'/g, "'\\''")}'`);
 
@@ -330,7 +329,16 @@ const messageStateOf = (r: MadeRecord | null): BotTemplateMessageState => (r?.se
 const fill = (text: string, values: Record<string, string>): string =>
   text.replace(/\{\{(\w+)\}\}/g, (whole, key: string) => (Object.prototype.hasOwnProperty.call(values, key) ? values[key]! : whole));
 
-/** The answers, checked against the questions; a question without an answer says so in the first message. */
+/** The first message with the answers in it. It goes out under the person's name, so what belongs to a question without an answer
+ *  is left out: "Its tests: {{test}}." goes as a whole. A part ends behind a question's place, and where a sentence ends;
+ *  a question mark right before a place belongs to that place ("Is it my website? {{mine}}"). */
+function messageOf(text: string, answers: Record<string, string>): string {
+  const parts = text.match(/[\s\S]*?(?:\{\{\w+\}\}[.,;:!?]*|[.!](?=\s)|\?(?=\s+(?!\s|\{\{))|$)/g) ?? [];
+  const said = parts.filter((part) => ![...part.matchAll(/\{\{(\w+)\}\}/g)].some(([, key = '']) => answers[key] === ''));
+  return said.map((part) => fill(part, answers)).join('').trim() || 'Please begin.';
+}
+
+/** The answers, checked against the questions; '' for a question without one. */
 function answersFor(t: BotTemplate, given: Record<string, string>): Record<string, string> {
   for (const key of Object.keys(given)) {
     if (!t.ask.some((q) => q.id === key)) throw new BotTemplateError('ANSWER_UNKNOWN', `${t.template} has no question "${key}". It asks: ${t.ask.map((q) => q.id).join(', ') || 'nothing'}.`, key);
@@ -342,7 +350,7 @@ function answersFor(t: BotTemplate, given: Record<string, string>): Record<strin
     const a = (raw ?? '').trim();
     if (a === '') {
       if (q.required) throw new BotTemplateError('ANSWER_MISSING', `The question "${q.text}" needs an answer.`, q.id);
-      out[q.id] = NOT_GIVEN;
+      out[q.id] = '';
       continue;
     }
     // One line of the message: a line break could make an answer look like a message of its own.
@@ -632,7 +640,7 @@ const recordText = (r: MadeRecord): string => `${JSON.stringify(r, null, 1)}\n`;
 export async function createBotFromTemplate<Fields extends object = Record<string, unknown>>(calls: BotTemplateCalls, t: BotTemplate, options: BotFromTemplateOptions<Fields>): Promise<BotFromTemplateResult> {
   const place = new Place(calls, options?.id, options?.folder, new Steady(options?.waitMs ?? 60_000, options?.signal));
   checkTemplate(t);
-  const firstMessage = fill(t.first_message, answersFor(t, options.answers ?? {}));
+  const firstMessage = messageOf(t.first_message, answersFor(t, options.answers ?? {}));
   // One step is open at a time; whatever leaves this function early ends it.
   let open: BotTemplateStep | undefined;
   const end = (how: { state: BotTemplateProgress['state']; code?: string }): void => {

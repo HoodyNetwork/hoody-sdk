@@ -2,7 +2,10 @@
 // with no duplicate "Starting…" text or control of its own), and an app that stopped with an error, whose terminal has
 // no address to go to, offers its next real action (Open again) instead of nothing. Desktop (1440 px) and phone (390 px) alike.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { renderPage, screen, waitFor, within } from '@app/testing';
+import { screen, waitFor, within, renderPage as renderAny } from '@app/testing';
+import { onMany } from './launch/renderMany';
+
+const renderPage = onMany(renderAny);
 import { fixtureStore } from '@app/fixtures';
 import { harness } from './launch/harness';
 import { ops } from './parts/ops';

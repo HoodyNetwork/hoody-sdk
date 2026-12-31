@@ -1,0 +1,6 @@
+{
+  "title": "Seus computadores no seu terminal",
+  "why": "Adicione sua chave pública a um computador e depois entre com ssh ou abra-o no seu editor.",
+  "list": "Computadores e suas chaves SSH",
+  "none": "Ainda sem chave"
+}

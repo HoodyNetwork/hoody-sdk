@@ -115,27 +115,45 @@ export const pictureOfSheet = (html: string): string => addressOf(drawingOf(read
 /** Whether this page can be drawn at all: a drawing is read more strictly than a page. */
 export const canDraw = (html: string): boolean => new DOMParser().parseFromString(drawingOf(read(html), PAPER), 'image/svg+xml').querySelector('parsererror') === null;
 
+/** Whether the page says itself how it looks in the dark. */
+export const hasDarkForm = (html: string): boolean => /color-scheme\s*:[^;}>]*\bdark\b/i.test(html);
+const [ALWAYS, NEVER] = ['(min-width:0px)', '(max-width:0px)'];
+/** A drawing knows only the device's own choice of light and dark, and the Hub's may be another: so the page's question about it is
+ *  answered here. */
+const inTheme = (css: string, isDark: boolean): string => css
+  .replace(/\(\s*prefers-color-scheme\s*:\s*(dark|light)\s*\)/gi, (_, asks: string) => ((asks.toLowerCase() === 'dark') === isDark ? ALWAYS! : NEVER!))
+  .replace(/(?<![-\w])color-scheme\s*:\s*(?:light\s+dark|dark\s+light)/gi, `color-scheme:${isDark ? 'dark' : 'light'}`);
+
 /** What lies behind the whole page. In a window the ground of `body` does, in a drawing it would end where `body` does. */
 function groundOf(page: Document): string {
   let ground = '';
   const take = (style: CSSStyleDeclaration): void => { ground = style.background || style.backgroundColor || ground; };
+  const look = (rules: CSSRuleList): void => {
+    for (const rule of rules) {
+      if (rule instanceof CSSStyleRule) { if (rule.selectorText.split(',').some((x) => x.trim() === 'body')) take(rule.style); }
+      // Of the parts under a condition only what inTheme has answered is sure.
+      else if (rule instanceof CSSMediaRule && rule.media.mediaText.replace(/\s/g, '') === ALWAYS) look(rule.cssRules);
+    }
+  };
   for (const el of page.querySelectorAll('style')) {
     try {
       // Read and never put to use: no style of a page reaches the Hub.
       const sheet = new CSSStyleSheet();
       sheet.replaceSync(el.textContent);
-      for (const rule of sheet.cssRules) if (rule instanceof CSSStyleRule && rule.selectorText.split(',').some((x) => x.trim() === 'body')) take(rule.style);
+      look(sheet.cssRules);
     } catch { /* This browser cannot read them so: the ground ends with `body`. */ }
   }
   take(page.body.style);
   return ground;
 }
 
-/** How a page is drawn: laid out as wide as `wide` in a window `window` high, on a picture of its own size. */
-export interface Drawn extends Box { wide: number; window: number }
+/** How a page is drawn: laid out as wide as `wide` in a window `window` high, on a picture of its own size. `isDark`: in its dark form,
+ *  where it has one. */
+export interface Drawn extends Box { wide: number; window: number; isDark: boolean }
 /** Any page as a picture, for no style of a page counts in the frames of a served Hub. */
-export function pictureOfPage(html: string, { w, h, wide, window }: Drawn): string {
+export function pictureOfPage(html: string, { w, h, wide, window, isDark }: Drawn): string {
   const page = read(html);
+  for (const el of page.querySelectorAll('style')) el.textContent = inTheme(el.textContent, isDark);
   // The picture of a long page is higher than the window, and its parts are to be as high as they are in one.
   const inWindow = (css: string): string => (h === window ? css : css.replace(/(?<![\w.#-])(\d*\.?\d+)[dsl]?vh\b/gi, (_, n: string) => `${(Number(n) * window) / 100}px`));
   const ground = groundOf(page);

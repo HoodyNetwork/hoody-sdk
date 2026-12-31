@@ -4,6 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderPage, screen, within } from '@app/testing';
 import page from './page';
+import runStrings from './run/strings.en.json';
 import strings from './strings.en.json';
 
 // Every observer reports a phone's content width, like a real layout at 390 px.
@@ -38,7 +39,7 @@ describe('programs on a phone: Start a port', () => {
     const pane = await screen.findByRole('region', { name: 'Details' }, { timeout: 8000 });
     const start = await within(pane).findByRole('button', { name: strings['port.startA'] }, { timeout: 8000 });
     expect(start.closest('[role="menu"]')).toBeNull();
-    // The Running tab keeps its own New program action alongside Start a port.
-    expect(screen.getAllByRole('button', { name: /Keep a program running/ }).length).toBeGreaterThan(0);
+    // The page keeps its own field to start something new beside it.
+    expect(screen.getByRole('region', { name: runStrings['run.label'] })).toBeInTheDocument();
   }, 40000);
 });

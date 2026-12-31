@@ -1,0 +1,25 @@
+/* A row under an opened computer: its words and sign quiet, so the computers' own names lead; its number stands quiet at the end.
+   What waits for the person keeps its color. */
+.row.row:not([data-hovered], [data-focus-visible], [aria-current='page']) {
+  color: var(--hx-muted);
+}
+
+.sign svg {
+  filter: grayscale(1);
+  opacity: 0.72;
+}
+
+.row:is([data-hovered], [data-focus-visible], [aria-current='page']) .sign svg {
+  filter: none;
+  opacity: 1;
+}
+
+/* What needs a running computer, under a stopped one. */
+.row[aria-disabled='true'] {
+  opacity: 0.65;
+}
+
+/* A little room between the ways in, what lives on it, and its settings. */
+.gap {
+  block-size: 14px;
+}

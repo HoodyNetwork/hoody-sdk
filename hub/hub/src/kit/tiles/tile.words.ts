@@ -5,7 +5,7 @@ import { formatDate, formatDateTime, formatTime } from '../format';
 import { byLocale } from '../lang';
 import { makeT, useStrings } from '../strings';
 import type { ActionId, StateWord } from '../theme/v3/tiles';
-import { figure, figureInFull } from '../widgets/figures.pure';
+import { figure, figureInFull, type FigureForm } from '../widgets/figures.pure';
 import { toChoose, type Body, type Cell, type ComputerLine, type Draw, type DrawnButton, type HubButton, type SameWord, type Trouble } from './tile.read';
 import strings from './Tile.strings.en.json';
 import { todayRows } from './today.pure';
@@ -19,6 +19,9 @@ export type TileAct =
   | { act: 'do' | 'check'; own: string; do: ActionId }
   | { act: 'forget'; own: string; do: ActionId; hold: string };
 export type OnTileAct = (act: TileAct) => void;
+
+/** The form of a tile's own value: a count that was not read to its end is drawn as "99+". Its full length and its change keep the plain one. */
+export const valueForm = (body: Extract<Body, { b: 'number' | 'meter' }>): FigureForm => (body.atLeast ? { ...body.form, atLeast: true } : body.form);
 
 export const useTileStrings = () => useStrings(strings);
 export type TileT = ReturnType<typeof useTileStrings>;

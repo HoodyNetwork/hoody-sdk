@@ -511,6 +511,26 @@ describe('Undo', () => {
     expect(r.deck.takeBack(key)).toBe(true);
   });
 
+  test.each(['repair', 'already', 'never', 'quiet'] as const)('"%s" on a notice has none and ends the one before: what stood aside for that goes out first', async (kind) => {
+    const r = told();
+    const before = r.deck.post(cardAt(r, 0), first(cardAt(r, 0)))!;
+    await rest(r, 1);
+    await rest(r, 2);
+    const past = r.titles()[1];
+    // The card gone past stands aside for the Undo.
+    expect(r.sent).toHaveLength(1);
+    expect(r.deck.state().takeable?.key).toBe(before);
+    const notice: Card = { ...cardAt(r, 2), id: 'notice-1', kind: 'notice', place: '', can: ['repair', 'already', 'never', 'quiet', 'skip'] };
+    const key = r.deck.post(notice, { kind })!;
+    expect(r.deck.state().given[notice.id]?.key).toBe(key);
+    expect(r.deck.state().takeable).toBeNull();
+    expect(r.deck.takeBack(key)).toBe(false);
+    expect(r.deck.takeBack(before)).toBe(false);
+    await flush();
+    await flush();
+    expect(r.sent[1]).toBe(`skip ${past}`);
+  });
+
   test('it ends when the agent sends, and then the card gone past is told', async () => {
     const r = told();
     const key = r.deck.post(cardAt(r, 0), first(cardAt(r, 0)))!;
@@ -742,6 +762,46 @@ describe('later', () => {
     await flush();
     expect(r.sent.at(-1)).toBe(`choice ${later.title}`);
     expect(r.deck.state().given[later.id]?.stands).toBe('taken');
+  });
+
+  test('led past it by "Show it", the open question is not put off; rested on again and gone past, it is', async () => {
+    const r = told();
+    const open = cardAt(r, 0);
+    r.line.leads(2);
+    r.line.passes(1);
+    await rest(r, 2);
+    expect(r.sent).toEqual([]);
+    expect(r.deck.state().given[open.id]).toBeUndefined();
+    // It stands there once more, close behind, and is gone past like any other then.
+    const again = r.line.state().stops.findLastIndex((x) => x.card.id === open.id);
+    expect(again).toBeGreaterThan(2);
+    expect(again).toBeLessThanOrEqual(4);
+    for (let i = 3; i <= again; i++) await rest(r, i);
+    expect(r.sent).not.toContain(`skip ${open.title}`);
+    await rest(r, again + 1);
+    expect(r.sent.filter((x) => x === `skip ${open.title}`)).toHaveLength(1);
+  });
+
+  test('led to the very last card: the open question stands behind it at once, and not the end', async () => {
+    const r = told();
+    const open = cardAt(r, 0);
+    const last = r.line.state().stops.length - 1;
+    expect(last).toBeGreaterThan(0);
+    r.line.leads(last);
+    await rest(r, last);
+    expect(r.sent).toEqual([]);
+    expect(cardAt(r, last + 1).id).toBe(open.id);
+  });
+
+  test('and it comes once more, also when others keep coming', async () => {
+    const r = told();
+    const open = cardAt(r, 0);
+    r.line.leads(1);
+    for (let i = 1; i < 6; i++) {
+      expect(r.line.state().stops[i], `card ${i}`).toBeDefined();
+      await rest(r, i);
+    }
+    expect(r.line.state().stops.slice(1).some((x) => x.card.id === open.id)).toBe(true);
   });
 
   test('going back to the first card puts off nothing nobody has seen', async () => {

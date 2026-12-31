@@ -66,6 +66,13 @@ const area = () => screen.getByRole('group', { name: 'Board tiles' });
 // A menu's item names with each other tile's Swap label made generic, so two tiles' menus compare.
 const menuOf = async (user: ReturnType<typeof userEvent.setup>, name: RegExp): Promise<string[]> => {
   await user.click(within(tileGroup(name)).getByRole('button', { name: /Tile menu/ }));
+  // The whole menu: the swaps and the computer's links are behind "More" when they are many.
+  await screen.findAllByRole('menuitem');
+  const more = screen.queryByRole('menuitem', { name: S['tile.more'] });
+  if (more) {
+    await user.click(more);
+    await screen.findByRole('menuitem', { name: new RegExp('^' + S['tile.openPrograms']) });
+  }
   const items = (await screen.findAllByRole('menuitem')).map((m) => (m.textContent ?? '').replace(/^Swap with .*/, 'Swap with …'));
   await user.keyboard('{Escape}');
   await waitFor(() => expect(screen.queryAllByRole('menuitem')).toHaveLength(0));
@@ -93,8 +100,8 @@ describe('a Bot tile on the Board', () => {
     await open(withTiles(port, bot));
     const botMenu = await menuOf(user, /chief/);
     const portMenu = await menuOf(user, /port 3000/);
-    expect(botMenu).toEqual([S['tile.changeProgram'], 'Swap with …', S['tile.splitRight'], S['tile.splitDown'], S['tile.duplicateSame'], S['tile.moveTo'],
-      S['tile.openPrograms'], S['tile.openComputer'], S['tile.openLogs'], S['tile.openTunnels'], S['tile.close']].map((x) => expect.stringContaining(x)));
+    expect(botMenu).toEqual([S['tile.changeProgram'], S['tile.splitRight'], S['tile.splitDown'], S['tile.duplicateSame'], S['tile.moveTo'],
+      'Swap with …', S['tile.openPrograms'], S['tile.openComputer'], S['tile.openLogs'], S['tile.openTunnels'], S['tile.close']].map((x) => expect.stringContaining(x)));
     expect(botMenu.some((x) => x.startsWith(S['tile.changeSession']) || x.startsWith(S['tile.options']))).toBe(false);
     expect(botMenu.some((x) => x.startsWith(S['tile.duplicate']))).toBe(false);
     expect(portMenu.some((x) => x.startsWith(S['tile.copyLink']))).toBe(true);

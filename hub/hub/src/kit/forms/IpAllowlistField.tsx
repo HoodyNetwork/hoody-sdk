@@ -4,6 +4,7 @@
 // until the person presses the form's own Save or Share. The address read shows as a kit IpInfo chip; a private or
 // already listed address is shown and never added; an IPv6 answer only asks for an IPv4 address (never shown or added).
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Button } from '../controls/Button';
 import { IpInfo, type IpDetails } from '../data/IpInfo';
 import { useStrings } from '../strings';
@@ -83,12 +84,15 @@ export function IpAllowlistField({ label, description, value, onChange, readIp, 
     const me = await readIp().catch(() => null);
     // Gone meanwhile (the drawer closed, its draft reset or reused): nothing of this read lands anywhere.
     if (!mounted.current) return;
-    setBusy(false);
-    if (lockedRef.current || gen.current !== asked) return;
+    if (lockedRef.current || gen.current !== asked) { setBusy(false); return; }
     const out = myIpOutcome(me, valueRef.current);
-    if (out.show && me) setShown(me);
-    if (out.note === 'added' && me) onChangeRef.current((cur) => withMyIp(cur, me.ip, focused.current));
-    setNote(t(`ipf.${out.note}`));
+    // Drawn at once: a key sends the box's whole text, so one pressed before the address stands in the box would wipe it out.
+    flushSync(() => {
+      setBusy(false);
+      if (out.show && me) setShown(me);
+      if (out.note === 'added' && me) onChangeRef.current((cur) => withMyIp(cur, me.ip, focused.current));
+      setNote(t(`ipf.${out.note}`));
+    });
   };
 
   return (

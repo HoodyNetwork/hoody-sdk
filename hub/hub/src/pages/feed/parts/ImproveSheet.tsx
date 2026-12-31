@@ -6,7 +6,9 @@ import { useHere } from '../here';
 import { refusedOf } from '../parse';
 import { WISHES, oneLine } from '../words';
 import type { Feed, FeedPage } from '../types';
+import { useReaders } from './readers';
 import strings from '../strings.en.json';
+import tips from './Tips.strings.en.json';
 import { ChangeOutcome } from './ChangeOutcome';
 import { Panel } from './Panel';
 import { useSheetFocus, useSheetNeeds } from './sheetFocus';
@@ -31,11 +33,13 @@ export interface ImproveSheetProps {
 
 export function ImproveSheet({ feed, inline, onClose, onWish, onPage, onLearned }: ImproveSheetProps) {
   const t = useStrings(strings);
+  const tip = useStrings(tips);
   const closeFocus = useSheetFocus();
   const needs = useSheetNeeds();
   const add = useChange(changes.addWish);
   const [text, setText] = useState('');
   const here = useHere();
+  const readers = useReaders();
   // The agent refuses one more: a wish has to go first.
   const full = feed.settings.wishes.length >= WISHES_MOST;
   const say = async (words: string, preset: string | null): Promise<void> => {
@@ -59,18 +63,22 @@ export function ImproveSheet({ feed, inline, onClose, onWish, onPage, onLearned 
   const body = (
     <Stack gap={4}>
       {full && <Band size="table" actions={<TextButton onPress={onLearned}>{t('top.learned')}</TextButton>}>{t('improve.full')}</Band>}
-      <TextField label={t('improve.label')} placeholder={t('improve.placeholder')} value={text} onChange={setText} onEnter={use} maxLength={WISH_MOST} />
-      <Stack gap={2}>
-        <Heading>{t('improve.wishes')}</Heading>
-        <div className={s.wishes}>
-          {WISHES.map((w) => <Button key={w.key} variant="bubble" isDisabled={add.running || full} onPress={() => void say(w.text, w.key)}>{t(w.key)}</Button>)}
-        </div>
-      </Stack>
+      <TextField label={t('improve.label')} placeholder={t('improve.placeholder')} value={text} onChange={setText} onEnter={use} maxLength={WISH_MOST} {...readers} />
+      {/* With no room for one more, none of them can be pressed: the band above says what to do first. */}
+      {!full && (
+        <Stack gap={2}>
+          <Heading>{t('improve.wishes')}</Heading>
+          <div className={s.wishes}>
+            {WISHES.map((w) => <Button key={w.key} variant="bubble" isDisabled={add.running} onPress={() => void say(w.text, w.key)}>{t(w.key)}</Button>)}
+          </div>
+        </Stack>
+      )}
     </Stack>
   );
   if (inline) return <Panel title={t('improve.title')} primary={primary} secondary={before} outcome={outcome}>{body}</Panel>;
   return (
     <Drawer
+      sign="feed"
       isOpen
       onOpenChange={(o) => { if (!o) onClose(); }}
       closeFocus={closeFocus}
@@ -79,6 +87,7 @@ export function ImproveSheet({ feed, inline, onClose, onWish, onPage, onLearned 
       resizeKey="feed-improve"
       size="sm"
       title={t('improve.title')}
+      why={tip('improve')}
       primary={primary}
       secondary={before}
       dirty={text.trim() !== ''}

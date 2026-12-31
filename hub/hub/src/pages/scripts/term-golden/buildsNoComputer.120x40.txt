@@ -10,7 +10,7 @@
  Vault                 │   [Open] [⋯]
                        │   Every Monday at 9:00, count last week'… ● Building Running a code check atlas 3 minutes ago
 On atlas ▾             │   [Open] [⋯]
- Programs              │
+ Programs & apps       │
  Schedules             │  · No computer selected
 ▌Scripts               │    Pick a computer in the top bar.
  Logs                  │

@@ -2,15 +2,22 @@
 // picker), the address with its live taken/general check, when it runs (UTC, with the local time beside it) and the
 // public link. The assistant's sign-in box sits here for the AI way. Pure presentation: the flow owns the draft and the
 // address check.
-import { AnatomySection, Band, ComputerPicker, InlineActions, PickerField, RadioGroup, RowNote, Select, Stack, StatusPill, SubSection, Switch, TextField, useStrings, type ComputerChoice, type ListMore, type PickerAdd } from '@kit';
+import { AnatomySection, Band, ComputerPicker, InlineActions, PickerField, RowNote, Stack, StatusPill, SubSection, Switch, TextField, useStrings, type ComputerChoice, type ListMore, type PickerAdd } from '@kit';
 import { useState, type ReactNode } from 'react';
 import { cronOk, localOf } from './StepWhere.pure';
 export { cronOk, localOf } from './StepWhere.pure';
 import { PRESETS, addressOk, addressProblem, addressTyped, presetOf, type Preset } from '../logic';
+import { useLinkWho } from '../../computers/links';
 import strings from '../strings.en.json';
+import { hostEnv } from '@core';
+import { ComputerPick } from '../../../kit/pick';
+import { ChooseOne, ChooseTile } from '../parts/Choose';
 import { ScriptAddress } from '../parts/ScriptAddress';
 import s from '../parts/parts.module.css';
+import type { TimeSaid } from './useTimeRead';
 import f from './Flow.module.css';
+
+const WEB = hostEnv().browserPage === true;
 
 /** The live check of the address on the bound computer: what answers it now. */
 export type AddressCheck =
@@ -41,6 +48,8 @@ export interface StepWhereProps {
   /** null: only when its address is called; else the cron expression (UTC). */
   schedule: string | null;
   onSchedule: (v: string | null) => void;
+  /** What the description says about the time (the AI way): being read, asked for, or where the schedule comes from. */
+  time?: TimeSaid;
   /** When the idea runs, said as a fact (the idea way): only when called, or on the schedule its own code carries. */
   ideaSchedule?: 'called' | 'own';
   link: boolean;
@@ -70,6 +79,7 @@ const TAG: Partial<Record<AddressCheck['state'], { word: 'checking' | 'free' | '
 
 export function StepWhere(p: StepWhereProps) {
   const t = useStrings(strings);
+  const who = useLinkWho(p.compId || undefined, 'kit');
   const valid = addressOk(p.route);
   // The box keeps what the person types (the cursor and an input method's unfinished word stay whole) while the flow
   // already holds the address with its "/"; the box shows that one once it is left.
@@ -90,7 +100,7 @@ export function StepWhere(p: StepWhereProps) {
       : undefined;
   // The field's help: what an address is until one is valid, beside any error (the link preview below says it once one
   // is); for a valid address, the general-address warning unless an error shows.
-  const addressHelp = !valid ? t('address.what') : addressError || p.check.state !== 'general' ? undefined : t('flow.where.general', { route: p.route });
+  const addressHelp = !valid ? t('address.what') : addressError || p.check.state !== 'general' ? undefined : t('flow.where.general', { route: p.route, computer: p.computerName?.trim() || t('computer.this') });
   const pick = (v: Preset) => {
     if (v === 'off') p.onSchedule(null);
     else if (v === 'custom') p.onSchedule(p.schedule !== null && presetOf(p.schedule) === 'custom' ? p.schedule : '');
@@ -105,7 +115,9 @@ export function StepWhere(p: StepWhereProps) {
     >
       {p.computers.length > 1 || (p.computers.length === 1 && p.add) ? (
         <PickerField label={t('new.computer')} description={p.waits}>
-          <ComputerPicker label={t('new.computer')} computers={p.computers} more={p.computersMore} value={p.compId} onChange={p.onComputer} add={p.add} />
+          {WEB
+            ? <ComputerPick label={t('new.computer')} computers={p.computers} more={p.computersMore} value={p.compId} onChange={p.onComputer} add={p.add} />
+            : <ComputerPicker label={t('new.computer')} computers={p.computers} more={p.computersMore} value={p.compId} onChange={p.onComputer} add={p.add} />}
         </PickerField>
       ) : (
         <RowNote>{t(p.cantTake ? 'flow.where.onCantTake' : 'flow.where.on', { name: p.computerName })}</RowNote>
@@ -133,20 +145,30 @@ export function StepWhere(p: StepWhereProps) {
           <SubSection title={t('flow.where.when')} description={p.ideaSchedule === 'own' ? t('flow.where.ideaOwn') : t('flow.where.onlyCalled')} />
         ) : (
           <>
-            <RadioGroup
+            <ChooseTile
+              drawn
               label={t('flow.where.when')}
-              value={p.schedule === null ? 'call' : 'schedule'}
+              // Not known yet: neither is chosen for the person.
+              value={p.time?.k === 'reading' || p.time?.k === 'ask' ? '' : p.schedule === null ? 'call' : 'schedule'}
               onChange={(v) => pick(v === 'call' ? 'off' : preset === 'off' ? 'weekly' : preset)}
-              variant="cards"
-              columns={2}
               options={[
                 { value: 'call', icon: 'link', label: t('flow.where.onlyCalled'), description: t('flow.where.onlyCalledHint') },
                 { value: 'schedule', icon: 'schedules', label: t('flow.where.alsoSchedule'), description: t('flow.where.alsoScheduleHint') },
               ]}
             />
+            {p.time ? (
+              <RowNote>
+                <span role="status" /* reason: one quiet line under the choice; the time arrives while the person looks elsewhere */>
+                  {p.time.k === 'reading' ? t('flow.where.timeReading')
+                    : p.time.k === 'read' ? t('flow.where.timeRead', { words: p.time.words })
+                      : p.time.words === null ? t('flow.where.timeUnread') : t('flow.where.timeAsk', { words: p.time.words })}
+                </span>
+              </RowNote>
+            ) : null}
             {p.schedule !== null ? (
               <>
-                <Select
+                <ChooseOne
+                  drawn
                   label={t('flow.where.schedule')}
                   value={preset === 'off' ? 'weekly' : preset}
                   onChange={(k) => pick(k)}
@@ -154,7 +176,7 @@ export function StepWhere(p: StepWhereProps) {
                   description={local ? t('flow.where.utcLocal', { local }) : t('flow.where.utc')}
                 />
                 {preset === 'custom' ? (
-                  <TextField label={t('flow.where.cron')} value={p.schedule} onChange={(v) => p.onSchedule(v)} mono errorMessage={cronBad && p.schedule.trim() ? t('flow.where.cronBad') : cronBad && p.missing ? t('flow.where.cronMissing') : undefined} description={t('flow.where.cronHelp')} />
+                  <TextField label={t('flow.where.cron')} placeholder="0 8 * * 1" value={p.schedule} onChange={(v) => p.onSchedule(v)} mono errorMessage={cronBad && p.schedule.trim() ? t('flow.where.cronBad') : cronBad && p.missing ? t('flow.where.cronMissing') : undefined} description={t('flow.where.cronHelp')} />
                 ) : null}
               </>
             ) : null}
@@ -162,7 +184,7 @@ export function StepWhere(p: StepWhereProps) {
         )}
       </div>
       <div className={s.linkOption}>
-        <Switch label={t('link.also')} description={t('link.alsoBody')} isSelected={p.link} onChange={p.onLink} />
+        <Switch label={t('link.also')} description={<>{t('link.alsoBody')} {who}</>} isSelected={p.link} onChange={p.onLink} />
         {p.link ? p.linkField : null}
       </div>
       {p.signIn}

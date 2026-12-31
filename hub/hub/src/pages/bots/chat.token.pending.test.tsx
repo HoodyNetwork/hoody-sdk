@@ -4,10 +4,11 @@
 // - Next in the add flow opens the connect step and moves focus to it (the button pressed is gone with its step).
 // eslint-disable-next-line no-restricted-imports -- a router harness for the drawer's URL state, not page code
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
-import { act, render, screen, userEvent, within } from '@app/testing';
+import { act, render, screen, userEvent, waitFor, within } from '@app/testing';
 import { CoreQueryProvider } from '@core';
 import { useState } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
+import { openPart } from './chatApp.testing';
 import { resetCodesForTests } from './codes';
 import type { BotView, Change, Channel, ChannelChange, ChannelSettings, ChannelVars, Right } from './data';
 import { ChatAppsTab } from './parts/ChatAppsTab';
@@ -15,7 +16,6 @@ import strings from './strings.en.json';
 
 afterEach(() => resetCodesForTests());
 
-const step = (k: keyof typeof strings) => new RegExp(`^${strings[k]}`);
 const bot = { key: 'c1~global~chief', uid: 'u-chief', id: 'chief', name: 'Chief' } as unknown as BotView;
 const ana = { id: 'pr-1', platformUser: '1001', name: 'Ana', rights: ['chat'] as Right[], owner: true, lang: '' };
 const app = (state: Channel['state']): Channel => ({
@@ -61,7 +61,7 @@ const tokenInput = (d: HTMLElement) => within(d).getAllByLabelText(strings['chan
 describe('a token replacement whose answer was lost', () => {
   it("the token row's editor keeps Save off while the outcome is unknown, and a token typed meanwhile stays", async () => {
     const { calls, drawer: d } = await show(app('running'), '/bots?app=ch-x');
-    await userEvent.click(within(d).getByRole('button', { name: strings['setup.token.replace'] }));
+    await openPart('token');
     await userEvent.type(tokenInput(d), '1:first');
     await userEvent.click(within(d).getByRole('button', { name: strings['chan.replaceGo'] }));
     expect(calls).toHaveLength(1);
@@ -77,6 +77,7 @@ describe('a token replacement whose answer was lost', () => {
 
   it("a refused token's step keeps its Replace off while the outcome is unknown, and a token typed meanwhile stays", async () => {
     const { calls, drawer: d } = await show(app('auth_failed'), '/bots?app=ch-x');
+    await openPart('token');
     await userEvent.type(tokenInput(d), '1:first');
     await userEvent.click(within(d).getByRole('button', { name: strings['chan.replaceGo'] }));
     expect(calls).toHaveLength(1);
@@ -91,12 +92,11 @@ describe('a token replacement whose answer was lost', () => {
 });
 
 describe('the add flow by keyboard', () => {
-  it('Next opens the connect step and moves focus into it', async () => {
+  it('picking an app opens its first step and moves focus into it', async () => {
     const { drawer: d } = await show(undefined, '/bots?app=new');
-    const next = within(d).getAllByRole('button', { name: strings['ui.next'] })[0] as HTMLElement;
-    next.focus();
+    within(d).getByRole('button', { name: /^Telegram/ }).focus();
     await userEvent.keyboard('{Enter}');
-    const connect = await within(d).findByRole('region', { name: step('chan.addFlow.step.connect') });
-    expect(connect.contains(document.activeElement)).toBe(true);
+    const first = await waitFor(() => { const el = d.querySelector<HTMLElement>('[data-guide-step]'); expect(el).not.toBeNull(); return el!; });
+    await waitFor(() => expect(first.contains(document.activeElement)).toBe(true));
   });
 });

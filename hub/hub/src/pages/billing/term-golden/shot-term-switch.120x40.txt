@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
- Home                  │  Plans & Billing                           ! Wallet $42.50  Low · 1 unpaid server   Add funds
+ Home                  │  Billing                              ! Wallet $42.50  Low · 1 unpaid server  [⋯]  [Add funds]
  Computers             │  Manage your servers, check your balance and track AI usage.
  Files                 │
- Bots                  │   Plans   Bare metal   Wallet & usage   Documents
- Email               3 │  ─────────────────────━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────
- Domains               │  │ ✗ Bright Lynx: On hold — deleted in 6 days (Nov 17, 2026 UTC)                    [Pay now]
- Board                 │
- Demo                  │ ┌────────────────────────────────────────────────────────────────────┐──────────────────────┐█
- Vault                 │ │ Change billing term                                          Esc × │d dates               │█
-                       │ │ ────────────────────────────────────────────────────────────────── │                      │█
-On atlas ▾             │ │ Server      Swift Otter                                            │                      │█
- Programs              │ │ Plan        Plus                                                   │, 2026                │█
- Schedules             │ │ Paid until  Nov 22, 2026                                           │                      │█
- Scripts               │ │ Nothing is charged today. Your choice applies at renewal.          │                      │█
- Logs                  │ │                                                                    │ov 22, 2026 ($100.00) │█
- Tunnels               │ │ Billing term                                                       │                      │█
- Notes                 │ │ │ Yearly ▾                                                         │enewals               │█
- AI    Waiting for you │ │                                                                    │──────────────────────┘█
- VMs                   │ │                                         [Close]   Schedule switch  │                       ▀
-                       │ └────────────────────────────────────────────────────────────────────┘
-                       │  Your servers                                                          How to cancel a server
-                       │  Auto-renew is free to turn on. With it on, a plan renews from your wallet, never your card.
-                       │  If it is off or the balance is too low, a paid plan's server stops one day after the paid
-                       │  period ends.
+ Bots                2 │   Wallet & usage   Plans   Bare metal   Documents
+ Email               3 │  ━━━━━━━━━━━━━━━━─────────────────────────────────────────────────────────────────────────────
+ Addresses             │  │ ! Bright Lynx is on hold. Deleted after Nov 17, 2026 if not paid.                 Pay now
+ Apps                  │
+ Board                 │ ┌────────────────────────────────────────────────────────────────────┐                       █
+ Browsers              │ │ ◷ Change billing term                                        Esc × │end dates              █
+ Demo                  │ │ ────────────────────────────────────────────────────────────────── │enewals                █
+ Vault                 │ │ Nothing is charged today. Your choice applies at renewal.          │                       █
+                       │ │ Server      Swift Otter                                            │                       █
+On atlas ▾             │ │ Plan        Plus                                                   │2026                   █
+ Programs              │ │ Paid until  Nov 22, 2026                                           │                       █
+ Schedules             │ │                                                                    │                       █
+ Scripts               │ │ Billing term                                                       │ 22, 2026 ($108.00)    █
+ Logs                  │ │ │ Yearly ▾                                                         │                       █
+ Tunnels               │ │                                                                    │                       ▀
+ Notes                 │ │                                        [Cancel]   Schedule switch  │
+ AI    Waiting for you │ └────────────────────────────────────────────────────────────────────┘ How to cancel a server
+ VMs                   │
+                       │  / Search                   Filters ▾                                  6 servers  [↻ Refresh]
                        │
-Account                │  / Search                   Filters ▾                                  6 servers  [↻ Refresh]
-▌Plans & Billing       │
- Referrals             │    DE Bright Lynx                                          ✗ On hold                [Pay now]
- Keys and tokens       │    Pro plan · Frankfurt, Germany · Unpaid since Oct 20, 2026 · $25.00/mo
+                       │    DE Bright Lynx                                          ✗ On hold                [Pay now]
+                       │    Pro plan · Frankfurt, Germany · Unpaid since Oct 20, 2026 · $25.00/mo
+Account                │
+▌Billing               │    Plus · 3 vCPU · 6 GB                                    ● Setting up                     ⋯
+ Referrals             │    Plus plan · Renews monthly on Dec 11, 2026 ($10.00) · $10.00/mo · [■ on ] Auto-renew on
+ Keys and tokens       │     · Add $370.50 before this renewal.
  API                   │
- Notifications      26 │    Plus · 3 vCPU · 6 GB                                    ● Setting up                     ⋯
- Account               │    Plus plan · Renews monthly on Dec 11, 2026 ($10.00) · $10.00/mo · [■ on ] Auto-renew on
-                       │
- + Rent servers        │    SG Swift Otter                                          ● Active               [Upgrade] ⋯
- Guide                 │    Plus plan · Singapore · Renews yearly on Nov 22, 2026 ($100.00) · $100.00/yr
- Support             2 │     · [■ on ] Auto-renew on · Add $57.50 before this renewal.
-                       │
-hub.example.test       │    SG Calm Falcon                                          ● Active               [Upgrade] ⋯
+ Notifications      17 │    SG Swift Otter                                          ● Active               [Upgrade] ⋯
+ Account               │    Plus plan · Singapore · Renews yearly on Nov 22, 2026 ($108.00) · $108.00/yr
+                       │     · [■ on ] Auto-renew on · Add $90.50 before this renewal.
+ + Rent servers        │
+ Guide                 │    SG Calm Falcon                                          ● Active               [Upgrade] ⋯
+ Support             2 │    Pro plan · Singapore · Switches to yearly billing ($270.00) on Dec 5, 2026
+                       │     · $270.00/yr · Switch scheduled · [■ on ] Auto-renew on
+hub.example.test       │     · Add $360.50 before this renewal.
  Page shortcuts paused

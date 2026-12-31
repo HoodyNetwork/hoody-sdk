@@ -19,6 +19,7 @@
   "fc.topAt": "Carpeta raíz ({{root}})",
   "fc.recentPlaces": "Ubicaciones recientes",
   "fc.recentFiles": "Archivos recientes",
+  "fc.recentGone": "{{name}} ya no está en esta carpeta.",
   "fc.recentOn": "{{name}} en {{computer}}",
   "fc.where": "Carpetas",
   "fc.crumbsMore": "Carpetas intermedias",

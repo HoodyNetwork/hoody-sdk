@@ -1,9 +1,10 @@
-// The mail list's table rows: the sender starts at one left edge on every row, read or unread (the unread dot has its
-// own place), and an unread row says Unread to a screen reader. The list's rows: list.messages.test.tsx.
-import { describe, expect, it } from 'vitest';
-import { cleanup, renderPage, screen, userEvent, waitFor } from '@app/testing';
+// The mail list's lines: the same parts in the same order on every line, read or unread, and an unread one says Unread to
+// a screen reader; Compose on a phone. What a line does: list.messages.test.tsx.
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { cleanup, renderPage, screen, waitFor } from '@app/testing';
 import { answers, reply } from '@core';
 import { MB_MAIN } from './fixtures';
+import { lines, listed, noPane, phone, replyButton } from './list.testkit';
 import page from './page';
 import { senderText } from './logic';
 import { routes } from './routes';
@@ -12,31 +13,19 @@ import strings from './strings.en.json';
 
 const WAIT = { timeout: 5000 };
 
-// A MarkCell's text is the element carrying data-weight; whatever comes before it in its cell box is a leading gutter.
-function leadOf(text: Element): number {
-  const outer = text.parentElement!;
-  return [...outer.children].indexOf(text);
-}
-
-describe('mail list rows: one left edge', () => {
+describe('mail list lines: one form', () => {
   for (const path of ['/mail', '/mail?group=0']) {
-    it(`${path}: sender and subject each keep one start edge, on read and unread rows`, async () => {
+    it(`${path}: every line has the same parts in the same order, read or unread, and an unread one says so`, async () => {
       await renderPage(page, { path });
-      await userEvent.click(await screen.findByRole('switch', { name: strings['list.table'] }, WAIT));
-      await waitFor(() => expect(document.querySelectorAll('[data-weight]').length).toBeGreaterThan(6), WAIT);
-      const rows = screen.getAllByRole('row').filter((r) => r.querySelector('[data-weight]'));
-      expect(rows.length).toBeGreaterThan(2);
+      await listed(4);
       let read = 0, unread = 0;
-      for (const r of rows) {
-        const texts = [...r.querySelectorAll('[data-weight]')];
-        // The sender after the unread dot's place, which a read row keeps empty; subject and time start with their words.
-        // All three share the row's weight.
-        expect(texts.length).toBe(3);
-        expect(texts.map(leadOf)).toEqual([1, 0, 0]);
-        expect(new Set(texts.map((x) => x.getAttribute('data-weight'))).size).toBe(1);
-        const isUnread = texts[0]!.getAttribute('data-weight') === 'strong';
+      for (const l of lines()) {
+        const parts = [...l.querySelector('[data-email]')!.children].map((x) => x.className);
+        expect(parts).toEqual([...lines()[0]!.querySelector('[data-email]')!.children].map((x) => x.className));
+        const isUnread = l.hasAttribute('data-unread');
         if (isUnread) unread++; else read++;
-        expect(r.textContent?.includes(strings['col.unreadMark'])).toBe(isUnread);
+        // Said before the sender. The mark of its mailbox says how many are unread there, which is not about this email.
+        expect(l.querySelector('[data-email]')!.firstElementChild!.textContent.includes(strings['col.unreadMark'])).toBe(isUnread);
       }
       expect(read).toBeGreaterThan(0);
       expect(unread).toBeGreaterThan(0);
@@ -45,7 +34,10 @@ describe('mail list rows: one left edge', () => {
   }
 });
 
+// Beside the page the Hub's menu carries Compose; on a phone the list's own head does.
 describe('mail list: one accent, and Compose waits for the mailboxes', () => {
+  beforeEach(() => phone());
+  afterEach(() => noPane());
   const railCompose = async (): Promise<HTMLElement> => screen.findByRole('button', { name: strings.compose }, WAIT);
 
   it('loaded: the rail Compose is on and the accent', async () => {
@@ -56,32 +48,30 @@ describe('mail list: one accent, and Compose waits for the mailboxes', () => {
     cleanup();
   });
 
-  it('while the mailboxes load, the rail Compose is off and not the accent', async () => {
+  // Until the mailboxes are known the page is its loading or failed state alone: no Compose that could be pressed.
+  const noCompose = () => expect(screen.queryByRole('button', { name: strings.compose })).toBeNull();
+  const tryAgain = () => screen.findByRole('button', { name: /^Try again/ }, WAIT);
+
+  it('while the mailboxes load there is no Compose', async () => {
     await renderPage(page, { state: 'loading', path: '/mail' });
-    const compose = await railCompose();
-    expect(compose.getAttribute('aria-disabled')).toBe('true');
-    expect(compose).toHaveAccessibleDescription(strings['mailboxes.reading']);
-    expect(compose.getAttribute('data-variant')).toBe('secondary');
+    await screen.findByRole('heading', { name: strings['tab.mail'], level: 1 }, WAIT);
+    noCompose();
     cleanup();
   });
 
-  it('every read failed: the rail Compose is off', async () => {
+  it('every read failed: Try again, and no Compose', async () => {
     await renderPage(page, { state: 'error', path: '/mail' });
-    const compose = await railCompose();
-    await waitFor(() => expect(compose.getAttribute('aria-disabled')).toBe('true'), WAIT);
+    await tryAgain();
+    noCompose();
     cleanup();
   });
 
-  it('only the mailboxes read failed (usage answered): the rail Compose is off and not the accent', async () => {
+  it('only the mailboxes read failed (usage answered): Try again, and no Compose', async () => {
     let reads = 0;
     await renderPage(page, { path: '/mail', rules: [reply(routes.mailboxes, () => { reads += 1; return answers.refused(400, 'VALIDATION_ERROR'); })] });
-    const compose = await railCompose();
-    // Settled on the failure (not on the read still out): the reason is the one for mailboxes that did not load. One
-    // refused read, no retry and no timer: the page shows the failed state and stops reading (view.tsx), so this settles
-    // in one pass.
-    await waitFor(() => expect(compose).toHaveAccessibleDescription(strings['compose.notLoaded']), WAIT);
-    expect(compose.getAttribute('aria-disabled')).toBe('true');
-    expect(compose.getAttribute('data-variant')).toBe('secondary');
+    // One refused read, no retry and no timer: the page shows the failed state and stops reading (view.tsx).
+    await tryAgain();
+    noCompose();
     // The failed read is not read again and again (a loading/failed loop is what made this slow under load).
     const settled = reads;
     await new Promise((r) => setTimeout(r, 300));
@@ -100,12 +90,12 @@ describe('mail list: one accent, and Compose waits for the mailboxes', () => {
 describe('reader byline', () => {
   it('the date is one whole piece, with the exact moment for assistive technology', async () => {
     await renderPage(page, { path: `/mail?sel=${MB_MAIN}%2Ft0001` });
-    await screen.findByRole('button', { name: strings['reader.reply'] }, WAIT);
+    await replyButton();
     const current = document.querySelector('[role="listitem"][aria-current="true"]')!;
     const date = current.querySelector('time')!;
     expect((date.textContent ?? '').trim().length).toBeGreaterThan(0);
     expect(date.getAttribute('datetime')).toMatch(/^\d{4}-/);
-    expect(date.getAttribute('title') ?? '').toMatch(/\d{4}/);
+    expect(date.textContent ?? '', 'the whole date stands in sight').toMatch(/\d{4}/);
     cleanup();
   });
 });
@@ -116,11 +106,10 @@ describe('conversation sender line', () => {
     expect(senderText({ from: 'a@x.test', fromName: null, participants: ['a@x.test'] }, (f, n) => `${f} +${n}`)).toBe('a@x.test');
     expect(senderText({ from: 'a@x.test', fromName: 'Ada', }, (f, n) => `${f} +${n}`)).toBe('Ada');
     await renderPage(page, { path: '/mail' });
-    await userEvent.click(await screen.findByRole('switch', { name: strings['list.table'] }, WAIT));
-    await waitFor(() => expect(document.querySelectorAll('[data-weight]').length).toBeGreaterThan(6), WAIT);
-    const senders = [...document.querySelectorAll('[data-weight]')].filter((_, i) => i % 3 === 0);
+    await listed(4);
+    const senders = lines().map((l) => l.querySelector('[data-email] bdi')!);
     // The +N sits after the sender, outside the part an ellipsis cuts: a long address loses its end, never the count.
-    expect(senders.some((e) => /\+\d+/.test(e.parentElement?.textContent ?? ''))).toBe(true);
+    expect(senders.some((e) => /^\+\d+$/.test(e.nextElementSibling?.textContent ?? ''))).toBe(true);
     for (const e of senders) {
       expect(e.textContent ?? '').not.toMatch(/\+\d+/);
       expect(e.textContent ?? '').not.toMatch(/,/);

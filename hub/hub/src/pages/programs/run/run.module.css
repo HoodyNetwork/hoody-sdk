@@ -1,0 +1,188 @@
+/* What runs, and its address: the one field, the programs on one grid, the way to the apps. */
+
+/* ── The one field ── */
+.run { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.runLine { display: flex; align-items: center; gap: var(--sp-3); }
+.runField { flex: 1 1 auto; min-inline-size: 0; max-inline-size: none; }
+.takes { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-4); margin: 0; color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); }
+.ways { padding: var(--sp-2) var(--sp-4); border: 1px solid var(--hx-line); border-radius: var(--r-1); background: var(--hx-card); }
+.enter { padding: var(--sp-half) var(--sp-2); border: 1px solid var(--hx-line); border-radius: var(--r-swatch); color: var(--hx-muted-text); font: 500 12px/16px var(--font-text); }
+
+/* The table supplies the toolbar and system section. Each program uses the same tracks. */
+.at { --card-track-min: 100%; --edge: 16px; }
+.at > div:first-of-type { flex-wrap: nowrap; padding-inline-end: 232px; }
+.at :is(table, tbody) { background: transparent; }
+.at table > tbody { gap: 0; padding: 0; }
+.at table > tbody > tr > td { min-inline-size: 0; }
+
+/* How many, their order and Refresh stand in the head line; the search and the filters of many programs keep the row below. */
+.list.list { position: static; }
+/* The rows' box reaches to the card's edge and holds the same room inside: the focus ring of what ends a row is not cut. */
+.list.list > :has(> table) { --cards-bleed: var(--sp-4); --cards-inset: 0px; padding: var(--sp-1) var(--sp-4); }
+.list.list > [data-tools-cards] { padding-inline: 0; }
+.list.list > [data-tools-cards] > :last-child { position: absolute; inset-block-start: 0; inset-inline-end: calc(var(--edge) - (var(--tb-ctl-h) - 16px) / 2); block-size: 52px; margin: 0; }
+
+:root[data-hx-look] .at table > tbody > tr > td[colspan] { block-size: auto; padding: 0; border: 0; background: transparent; }
+.at td[colspan] button > svg:first-child { box-sizing: content-box; padding-inline-end: var(--sp-3); }
+.at tr:has(> td[colspan]):not(:first-child) { padding-block-start: var(--sp-3); border-block-start: 1px solid var(--hx-line); }
+.at tr:not(:has(> td[colspan])) + tr:not(:has(> td[colspan])) .box { box-shadow: inset 0 var(--bw) var(--hx-line-2); }
+
+.box { flex: 1 1 auto; box-sizing: border-box; min-inline-size: 0; container: program / inline-size; }
+.card {
+  --hit: max(var(--ctl-h-compact), var(--touch-min));
+  display: grid;
+  /* The sign takes the room of the card's own sign (24 + 12): the names stand under the title. */
+  /* 316: the longest choice of who can open it stands on one line in all twelve languages. */
+  grid-template-columns: var(--sp-6) minmax(0, 1fr) 120px 316px 220px var(--hit);
+  column-gap: var(--sp-3);
+  align-items: center;
+  padding-block: var(--sp-3);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.card > * { min-inline-size: 0; }
+/* The arrow, not the unseen square around it, ends on the card's edge. A row without one keeps its place free. */
+.toggle { position: relative; grid-area: 1 / 6; justify-self: end; inset-inline-end: calc((var(--sp-4) - var(--hit)) / 2); }
+.card :is(button, a) { min-block-size: var(--hit); min-inline-size: var(--hit); }
+.card:hover .name { text-decoration: underline; text-decoration-thickness: var(--bw); text-underline-offset: var(--sp-1); }
+.sign { display: flex; grid-area: 1 / 1; }
+.words { display: grid; grid-area: 1 / 2; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(var(--hit), auto); align-items: center; }
+.name { min-inline-size: 0; overflow: hidden; color: var(--hx-title); font: 600 16px/24px var(--font-text); text-overflow: ellipsis; white-space: nowrap; }
+.addr { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--sp-2); min-inline-size: 0; }
+.addrWords { display: flex; align-items: center; gap: var(--sp-1); min-inline-size: calc(var(--hit) * 2 + var(--sp-1)); }
+.addr[data-off] .host { color: var(--hx-muted-text); }
+.stateLine { grid-area: 1 / 3; }
+.stateLine span, .note span { max-inline-size: 100%; white-space: normal; }
+.state > span > :first-child { inline-size: auto; }
+.note, .details:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-3); color: var(--hx-muted-text); font: 400 13px/18px var(--font-text); }
+.details { grid-column: 2 / -1; padding-block-start: var(--sp-3); }
+
+.whoLine { --tb-ctl-h: var(--hit); display: flex; grid-area: 1 / 4; flex-direction: column; align-items: flex-start; gap: var(--sp-1); color: var(--hx-muted-text); font: 400 13px/18px var(--font-text); }
+.who { min-inline-size: 0; }
+.who.who[data-size="toolbar"] { block-size: auto; min-block-size: var(--tb-ctl-h); padding-block: var(--sp-1); text-align: start; }
+.who[data-size="toolbar"] > span { white-space: normal; }
+
+/* Repair stands beside the other actions where no access picker does, and under them where one does: the columns keep their widths. */
+.acts { display: flex; grid-area: 1 / 4 / 2 / 6; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--sp-1) var(--sp-3); }
+.whoLine + .acts > .repair { order: 1; }
+.acts > a { display: inline-flex; align-items: center; justify-content: center; }
+.acts [data-btn-label] { overflow-wrap: anywhere; }
+.whoLine + .acts { grid-column: 5; }
+.card :is(.acts, .whoLine) :is(button, a), .addr > button { white-space: normal; max-inline-size: 100%; }
+
+/* Without the field the state takes some of its room; the columns still begin at the same places. */
+@container program (width >= 940px) {
+  .card[data-no-who] { grid-template-columns: var(--sp-6) minmax(0, 1fr) 160px 276px 220px var(--hit); }
+}
+
+/* Who can open it takes a line of its own under the name: beside the buttons its words would break. */
+@container program (780px <= width < 940px) {
+  .card { grid-template-columns: var(--sp-6) minmax(0, 1fr) 15% 360px var(--hit); row-gap: var(--sp-1); }
+  .toggle { grid-column: 5; }
+  .whoLine { flex-flow: row wrap; grid-area: 2 / 2 / auto / -1; align-items: center; gap: var(--sp-1) var(--sp-3); }
+  .acts, .whoLine + .acts { grid-area: 1 / 4; }
+}
+
+@container program (width < 780px) {
+  .card { grid-template-columns: var(--sp-6) minmax(0, 1fr) 38% var(--hit); row-gap: var(--sp-2); }
+  .toggle { grid-column: 4; }
+  .whoLine { grid-area: 2 / 2; }
+  .acts { grid-area: 2 / 2 / auto / -1; }
+  .whoLine + .acts { grid-column: 3 / -1; align-self: end; }
+  .card .addr .host { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+}
+
+@container program (width < 560px) {
+  /* Name, state and arrow in the first line; all the rest under the name. */
+  .card { --hit: var(--hit-narrow);grid-template-columns: var(--sp-6) minmax(0, 1fr) auto var(--sp-6); row-gap: var(--sp-1); }
+  .words { display: contents; }
+  .name { grid-area: 1 / 2; white-space: normal; overflow: visible; }
+  /* The state beside the name, its note under it over the whole width. */
+  .stateLine { display: contents; }
+  .state { grid-area: 1 / 3; justify-self: end; }
+  .addr, .words > .note, .stateLine > .note, .whoLine, .acts, .whoLine + .acts, .details { grid-row: auto; grid-column: 2 / -1; }
+  .card .note:empty { display: none; }
+  .toggle { inset-inline-end: calc(-1 * var(--sp-3)); }
+  .whoLine { padding-block-end: var(--sp-1); }
+  .who.who[data-size="toolbar"], .who[data-size="toolbar"] > span { font-size: 14px; } /* as the address: the longest choice stays on one line */
+  .acts { justify-content: flex-start; column-gap: 0; }
+  .acts > button + a { padding-inline-start: var(--sp-3); } /* the words of a link touched the frame before them */
+  .whoLine + .acts > .repair { order: 0; }
+}
+
+.screen { --k: .1375; position: relative; display: flex; flex: none; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-1); box-sizing: border-box; inline-size: 176px; block-size: 110px; border-radius: var(--r-swatch); background: var(--hx-line); box-shadow: 0 0 0 1px var(--hx-line); overflow: hidden; pointer-events: none; }
+.screen[data-off] { background: var(--mon-glass); color: var(--mon-muted); font: 400 13px/18px var(--font-text); }
+.screen[data-plain] { background: color-mix(in srgb, var(--hx-ink) 4%, var(--hx-card)); color: var(--hx-muted-text); font: 400 13px/18px var(--font-text); text-align: center; }
+.frame { position: absolute; inset-block-start: 0; inset-inline-start: 0; inline-size: calc(100% / var(--k)); block-size: calc(100% / var(--k)); border: 0; transform: scale(var(--k)); transform-origin: 0 0; }
+.frame:dir(rtl) { transform-origin: 100% 0; }
+
+@container content (width >= 1100px) {
+  .at { --edge: 20px; }
+}
+
+/* ── The way to the apps: one row ── */
+.appsRow > :last-child { display: none; }
+
+/* ── The store ── */
+.store ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); }
+.storeBar { display: flex; flex-wrap: wrap; gap: var(--sp-3); }
+.storeSearch { flex: 1 1 260px; max-inline-size: none; }
+.storeKind { flex: 0 1 260px; min-inline-size: 0; }
+
+/* ── An opened program ── */
+.openTop { display: grid; grid-template-columns: 352px minmax(0, 1fr); gap: var(--sp-5) 28px; align-items: start; }
+.bar { display: flex; grid-column: 1 / -1; align-items: center; gap: 10px; box-sizing: border-box; min-inline-size: 0; min-block-size: 56px; padding: var(--sp-1) var(--sp-3) var(--sp-1) 18px; border: 1px solid var(--hx-line); border-radius: var(--r-1); background: color-mix(in srgb, var(--hx-ink) 4%, var(--hx-card)); }
+/* Whole in the opened row. */
+.card[data-open] .addr .host { white-space: normal; overflow-wrap: anywhere; }
+
+/* A block, so that an address too long for its line ends in dots (a flex box only cuts it off). */
+.host.host { display: block; flex: 0 1 auto; align-content: center; min-inline-size: 0; overflow: hidden; font: 600 14px/20px var(--font-text); text-overflow: ellipsis; white-space: nowrap; }
+.bar .host { font-size: 18px; line-height: 24px; }
+.bar[data-off] .host { color: var(--hx-muted-text); }
+.barEnd { display: flex; flex: none; align-items: center; gap: var(--sp-2); margin-inline-start: auto; }
+.openTop .screen { --k: .275; inline-size: 352px; block-size: 220px; }
+.openFacts { display: grid; gap: 14px; min-inline-size: 0; }
+.openWho { display: flex; flex-wrap: wrap; align-items: center; gap: 6px var(--sp-3); }
+.openWho > span { color: var(--hx-title); font: 600 14px/20px var(--font-text); }
+.openWho > p { margin: 0; color: var(--hx-muted-text); font: 400 13px/18px var(--font-text); }
+
+@container content (width < 700px) {
+  /* The title needs the room; every group says its own count. */
+  .at > div:first-of-type { padding-inline-end: 104px; }
+  .list.list > [data-tools-cards] > :last-child > span { display: none; }
+  /* The word Filters ends under the refresh sign, not the unseen edge around it. */
+  .list.list > [data-tools-cards] > button:nth-last-child(2) { padding-inline-end: 0; border-inline-end: 0; }
+  .runLine { gap: var(--sp-2); }
+  .runLine > button { padding-inline: 18px; }
+  .openTop { grid-template-columns: minmax(0, 1fr); }
+  .openTop .screen { max-inline-size: 100%; }
+  .bar { padding-inline: var(--sp-3) var(--sp-2); }
+  .bar .host { font-size: 15px; }
+}
+
+/* ── The parts of an opened program, each on a stepped surface ── */
+/* The same steps as kit/look .surface, whose heading these parts cannot use: they bring their own. */
+.sheet {
+  --steps: var(--pro-card, var(--own-steps));
+  --own-steps: polygon(12px 0, calc(100% - 12px) 0, calc(100% - 12px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 12px, 100% 12px, 100% calc(100% - 12px), calc(100% - 4px) calc(100% - 12px), calc(100% - 4px) calc(100% - 4px), calc(100% - 12px) calc(100% - 4px), calc(100% - 12px) 100%, 12px 100%, 12px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 12px), 0 calc(100% - 12px), 0 12px, 4px 12px, 4px 4px, 12px 4px);
+
+  position: relative;
+  isolation: isolate;
+  min-inline-size: 0;
+  padding: var(--sp-5);
+}
+.sheet > section { --part-bleed: 0px; }
+/* The sign stands before the title; all under the title keeps the card's own edge. */
+.sheet[data-sign] > .sheetGround > :first-child { position: absolute; inset-block-start: 19px; inset-inline-start: 19px; }
+.sheet[data-sign] > section > header:first-of-type [data-hub-heading] { padding-inline-start: 36px; }
+.sheet > section > header:first-of-type [data-hub-heading] { font: 600 16px/24px var(--font-text); }
+
+/* A port's aliases read on under its number: no ruled box beside the row's menu. */
+.sheet [data-hub-item] dl, .sheet [data-hub-item] dl > div { padding: 0; border: 0; }
+.sheet [data-hub-item] dl > div { flex-direction: row; align-items: center; gap: var(--sp-3); }
+.sheet [data-hub-item] dd { font: 500 14px/20px var(--font-text); }
+.sheet:not(:has(> :nth-child(2))) { display: none; }
+.sheet::before, .sheetGround { position: absolute; z-index: -1; clip-path: var(--steps); }
+.sheet::before { content: ""; inset: 0; background: color-mix(in srgb, var(--hx-ink) 17%, var(--hx-bg)); }
+.sheetGround { inset: 1px; background: var(--hx-card); pointer-events: none; }
+.takes[hidden] { display: none; }

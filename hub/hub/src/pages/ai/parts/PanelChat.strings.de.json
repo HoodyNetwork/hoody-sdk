@@ -1,0 +1,16 @@
+{
+  "panel.chats": "Bots und Agenten",
+  "panel.opening": "Wird geöffnet …",
+  "panel.make": "Neu",
+  "panel.new": "Neuer Chat",
+  "panel.newSays": "Ein Agent arbeitet an einer Aufgabe in einem Ordner",
+  "panel.newBot": "Neuer Bot",
+  "panel.newBotSays": "Immer aktiv, mit Namen und Aufgabe",
+  "panel.search": "Chats und Bots suchen",
+  "panel.show": "Was anzeigen",
+  "panel.show.all": "Alle",
+  "panel.show.bots": "Bots",
+  "panel.show.agents": "Agenten",
+  "panel.full": "Vollständig öffnen",
+  "panel.close": "Schließen"
+}

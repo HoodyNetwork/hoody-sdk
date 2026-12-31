@@ -4,7 +4,7 @@
 import { createColumnHelper } from '@tanstack/react-table';
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider, useRouterState, type ParsedLocation } from '@tanstack/react-router';
 import { act, cleanup, render } from '@testing-library/react';
-import { useState } from 'react';
+import { Activity, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { wipe } from '@core/realm';
 import { PageNavHoldContext, type PageNavHold } from '../navhold';
@@ -48,10 +48,13 @@ function Probe({ opts }: { opts: Opts }) {
 }
 /** The shell's page hold: null = a page that owns the live location (as outside the shell). */
 let hold: PageNavHold | null = null;
+let setRests: (v: boolean) => void = () => undefined;
 function Host({ opts }: { opts: Opts }) {
   const [on, setOn] = useState(shown);
   setShown = setOn;
-  return <PageNavHoldContext value={hold}>{on ? <Probe opts={opts} /> : null}</PageNavHoldContext>;
+  const [rests, setRest] = useState(false);
+  setRests = setRest;
+  return <PageNavHoldContext value={hold}>{on ? <Activity mode={rests ? 'hidden' : 'visible'}><Probe opts={opts} /></Activity> : null}</PageNavHoldContext>;
 }
 
 async function mount(path: string, opts: Opts = {}) {
@@ -386,6 +389,23 @@ describe('typed search text never reaches the URL', () => {
     await settle(() => view.setFilter('state', 'running' as never));
     await settle(() => view.setQ(''));
     expect(entryId()).toBe(id);
+  });
+
+  it('server mode: a page left before the debounce fires, and back as it stood, applies what its box says', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    await mount('/', { server: { total: 40, debounce: 300 }, pageSize: 1 });
+    await act(async () => { view.setQ('pending'); await Promise.resolve(); });
+    await act(async () => { setRests(true); await Promise.resolve(); });
+    await act(async () => { vi.advanceTimersByTime(400); await Promise.resolve(); });
+    await act(async () => { setRests(false); await Promise.resolve(); });
+    expect(view.q).toBe('pending');
+    expect(view.query.q).toBe('pending');
+    // Typed and cleared before it was applied: the way back brings nothing of it.
+    await act(async () => { view.setQ('cleared'); view.clearAll(); await Promise.resolve(); });
+    await act(async () => { setRests(true); await Promise.resolve(); });
+    await act(async () => { setRests(false); await Promise.resolve(); });
+    expect(view.q).toBe('');
+    expect(view.query.q).toBe('');
   });
 
   it('server mode: Back before the debounce fires drops the pending text; it never lands on the entry Back went to', async () => {

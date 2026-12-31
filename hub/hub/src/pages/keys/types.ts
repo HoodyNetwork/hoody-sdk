@@ -65,6 +65,10 @@ export interface KeyAccess {
 }
 
 export type KeyState = "active" | "paused" | "expired";
+/** What a key shows: its own state, or `off` when it is active itself but a key it comes from stops it. */
+export type KeyShown = KeyState | "off";
+/** Why a key does not work though nothing on it says so: a key it comes from is paused, has ended (`by`), or was deleted. */
+export type KeyOff = { why: "paused" | "expired"; by: Key } | { why: "gone" };
 export type Managed = "" | "boot" | "realm";
 
 export interface Key {
@@ -83,6 +87,8 @@ export interface Key {
   /** The id of the key that made this one; null: the account made it. */
   madeBy: string | null;
   state: KeyState;
+  /** Set when a key it comes from stops it (logic.ts withMakers). */
+  off?: KeyOff;
   enabled: boolean;
   ips: string[];
   vault: boolean;
@@ -123,6 +129,8 @@ export interface TopComputer {
   name: string;
   ssh_hostname?: string;
   ssh_public_key?: string;
+  /** Since when it takes that key (absent: the answer did not say). */
+  ssh_key_installed_at?: string;
 }
 
 export type WorksIn = "only" | "all" | "pick";

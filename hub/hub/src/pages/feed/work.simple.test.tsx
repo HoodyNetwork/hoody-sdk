@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest';
 import type { DeckState, Given } from './deck';
 import { workOf } from './parse';
 import type { Card, Feed, Work } from './types';
-import { goesOut, isToldTo, offlineSay, onTheWay, sayOf, takesBack, type Looks } from './work';
+import { goesOut, heardBy, isToldTo, offlineSay, onTheWay, sayOf, takesBack, type Looks } from './work';
 
 /** The example of the contract, letter by letter. */
 const EXAMPLE = {
@@ -111,6 +111,26 @@ describe('the one line', () => {
     expect(takesBack(state(w, [given(a)], { key: 'key-a', untilSent: true }))).toEqual({ is: 'sent', undo: 'key-a', until: 5000 });
     expect(takesBack(state(w, [given(a)]))).toBeNull();
   });
+  // Wrong once (29 December): only "Noted." stood there while the Undo lasted, and nobody saw that the Bot could not be reached.
+  test('the Bot cannot be reached: what it is to hear says so beside its Undo, and what stays here does not', () => {
+    const a = card('a'), key = { key: 'key-a', untilSent: true };
+    const w = work({ state: 'trouble', trouble: 'The Bot could not be reached.' });
+    expect(takesBack(state(w, [given(a)], key))).toEqual({ is: 'noted', undo: 'key-a', until: null, trouble: 'The Bot could not be reached.' });
+    expect(takesBack(state(w, [given(a, 'ignore')], key))).not.toHaveProperty('trouble');
+    expect(takesBack(state(w, [given(card('a', { kind: 'outcome' }), 'good')], key))).not.toHaveProperty('trouble');
+    expect(takesBack(state(work(), [given(a)], key))).not.toHaveProperty('trouble');
+  });
+  test('who hears an answer: the Bot whose own question it was, unless the agent has it among what is for the first', () => {
+    const own = card('a', { bot: 'desk', from: 'bot' }), feeds = card('b', { bot: 'desk', from: 'noticed' });
+    const item = { id: 'a', what: 'decided', question: 'a', value: 'Vanilla', before: '' };
+    expect(heardBy(work(), own, 'chief')).toBe('desk');
+    expect(heardBy(work({ forOthers: [{ ...item, id: 'b' }] }), feeds, 'chief')).toBe('desk');
+    expect(heardBy(work(), feeds, 'chief')).toBe('chief');
+    // An older agent tells the first Bot all of it.
+    expect(heardBy(work({ waiting: [item] }), own, 'chief')).toBe('chief');
+    expect(heardBy(work({ sent: [news('d1', 'sent', 'a')] }), own, 'chief')).toBe('chief');
+    expect(heardBy(null, undefined, 'chief')).toBe('chief');
+  });
   test('without a connection it says how many answers are kept here, and gives the last one back', () => {
     const a = given(card('a'));
     const out = (g: Given): DeckState['outbox'][number] => ({ type: 'answer', key: g.key, card: g.card, press: g.press, revision: 1, tries: 0, notBefore: 0 });
@@ -125,6 +145,9 @@ describe('the one line', () => {
       expect(sayOf(state(work(), [g]), g.card, looks())).toEqual({ is: 'none' });
     }
     expect(goesOut({ kind: 'result' }, { kind: 'good' }, work())).toBe(false);
+    expect(goesOut({ kind: 'result' }, { kind: 'not_for_me' }, work())).toBe(false);
+    expect(goesOut({ kind: 'outcome' }, { kind: 'not_for_me' }, work())).toBe(true);
+    expect(goesOut({ kind: 'take' }, { kind: 'take_all' }, work())).toBe(true);
     for (const is of ['paused', 'no_bot', 'off'] as const) expect(goesOut({ kind: 'question' }, { kind: 'choice' }, work({ state: is }))).toBe(false);
     expect(goesOut({ kind: 'question' }, { kind: 'choice' }, null)).toBe(false);
   });

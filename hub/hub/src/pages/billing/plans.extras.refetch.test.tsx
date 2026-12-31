@@ -1,40 +1,42 @@
-// The Bare metal band shows a price and ranges only from a market read that both rails answered
-// clean in one read cycle and are not reading again (usePairedListings paired). During a refetch the cached answer of one
-// rail can sit beside the new answer of the other: then the band says only what bare metal is. The read cycle itself, with
-// rails read again independently through the real queries: plans.band-cycle.live.test.tsx.
-import { renderPage, screen, within } from '@app/testing';
-import { describe, expect, it, vi } from 'vitest';
+// The Servers page's comparison names a price of Bare metal only from a market read that both rails answered clean in one
+// read cycle (usePairedListings paired). During a refetch the cached answer of one rail can stand beside the new answer of
+// the other: then the column has no price. Its other figures: parts/included/Compare.facts.test.tsx; the read cycle itself,
+// with rails read again independently through the real queries: plans.band-cycle.live.test.tsx.
+import { renderPage, screen, waitFor, within } from '@app/testing';
+import { expect, it, vi } from 'vitest';
 import page from './page';
+import words from './parts/included/strings.en.json';
 import type * as Data from './servers/data';
 import { listings } from './servers/fixtures';
-import strings from './strings.en.json';
 
 const fx = vi.hoisted(() => ({ paired: false }));
 
 vi.mock('./servers/data', async (importOriginal) => {
   const actual = await importOriginal<typeof Data>();
+  // One and the same answer at every render, as the real read keeps it.
+  let read: { listings: typeof listings; failed: [] } | null = null;
   return {
     ...actual,
-    usePairedListings: () => ({ ...actual.usePairedListings(), data: { listings, failed: [] }, paired: fx.paired }),
+    usePairedListings: () => ({ ...actual.usePairedListings(), data: (read ??= { listings, failed: [] }), paired: fx.paired }),
   };
 });
 
-const band = () => screen.findByRole('group', { name: strings['plans.bareMetal'] }, { timeout: 15_000 });
+const head = async () => {
+  await renderPage(page, { state: 'plans-live', path: '/billing?view=plans' });
+  const table = await screen.findByRole('table', { name: /^Compare / }, { timeout: 15_000 });
+  return within(table).getByRole('columnheader', { name: new RegExp(words.bare) });
+};
 
-describe('the Bare metal band during a market read', () => {
-  it('a read still going (not paired) with whole cached data: no price and no live country count', async () => {
-    fx.paired = false;
-    await renderPage(page, { state: 'plans-live', path: '/billing' });
-    const b = await band();
-    expect(within(b).queryByText(strings['bare.from'])).toBeNull();
-    expect(within(b).getByText(strings['bare.whereBodyPlain'])).toBeVisible();
-    expect(within(b).getByRole('button', { name: strings['plans.browseMachines'] })).toBeEnabled();
-  });
-  it('the same data once both rails answered clean in one cycle: the price and countries show', async () => {
-    fx.paired = true;
-    await renderPage(page, { state: 'plans-live', path: '/billing' });
-    const b = await band();
-    expect(await within(b).findByText(strings['bare.from'])).toBeVisible();
-    expect(within(b).queryByText(strings['bare.whereBodyPlain'])).toBeNull();
-  });
-});
+it('a read still going (not paired) with whole cached data: Bare metal has no price there', async () => {
+  fx.paired = false;
+  // The head as it is read: the print on the machine's drawing ("METAL") is hidden from readers and is no word of the head.
+  const said = (await head()).cloneNode(true) as HTMLElement;
+  said.querySelectorAll('[aria-hidden="true"]').forEach((x) => x.remove());
+  expect(said.textContent).toBe(words.bare);
+}, 60_000);
+
+it('the same data once both rails answered clean in one cycle: the price shows', async () => {
+  fx.paired = true;
+  const h = await head();
+  await waitFor(() => expect(h).toHaveTextContent(/\$\d/), { timeout: 10_000 });
+}, 60_000);

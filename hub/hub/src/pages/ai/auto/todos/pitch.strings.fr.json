@@ -1,0 +1,19 @@
+{
+  "title": "Confiez une tâche, répondez quand on vous le demande",
+  "why": "Un agent suit ses étapes et revient vers vous quand il a besoin de vous.",
+  "list": "Trois tâches",
+  "one": "Passer l’application à React 19",
+  "one.line": "Deux formulaires cassent. Les réécrire ?",
+  "two": "Ajouter la connexion avec GitHub",
+  "two.line": "Étape 3 sur 5",
+  "three": "Accélérer le chargement de l’accueil",
+  "three.line": "De 4,1 à 1,6 seconde",
+  "waits": "Vous attend",
+  "works": "En cours",
+  "done": "Terminé",
+  "step.list": "Trouver ce que la nouvelle version casse",
+  "step.safe": "Mettre à jour tout le reste",
+  "step.tests": "Lancer les tests dans un vrai navigateur",
+  "answer.go": "Les réécrire",
+  "answer.leave": "Les laisser"
+}

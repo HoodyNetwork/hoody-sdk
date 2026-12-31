@@ -1,9 +1,13 @@
 // The AI layout's main region for the chat routes: /ai and /ai/new are New chat (pages/ai/new). ChatHead names
 // a chat that cannot be read here: its title, computer · realm and folder (the open chat itself is
 // parts/Conversation.tsx). Read-only.
-import { Link, useContainerNarrow, useStrings } from '@kit';
+import { hostEnv } from '@core';
+import { Link, useContainerNarrow, useGo, useStrings } from '@kit';
+import { ChatHead as Head } from '@kit/chat/ChatHead';
+import { MAY } from '@kit/chat/shape';
 import type { ReactNode } from 'react';
 import { links } from '../links';
+import { providerOf } from '../menu/list.logic';
 import { NewChat } from '../new/NewChat';
 import { keyOf } from './chats.logic';
 import { PANE_MIN_PAGE, useAiChats, useRealmName } from './Pane';
@@ -44,6 +48,7 @@ export function ChatHead({ sid, computer, realm, name: found, onTop = false, tit
   const t = useStrings(strings);
   const c = useAiChats();
   const realmName = useRealmName();
+  const go = useGo();
   const narrow = useContainerNarrow(PANE_MIN_PAGE);
   // The top bar's list names a chat of its own computer once the host found it there; another computer's chat is named by
   // what the host read on it, else by the name its reference carries (the handle without its id letters).
@@ -51,6 +56,18 @@ export function ChatHead({ sid, computer, realm, name: found, onTop = false, tit
   const name = found || nameOfHandle(computer);
   const shown = row?.title || title || t('row.untitled');
   const cwd = row?.cwd || folder || '';
+  // The head the chat keeps once it is open, so nothing jumps when its talk arrives.
+  if (hostEnv().browserPage) {
+    const provider = row ? providerOf(row) : 'hoody';
+    return (
+      <div className={s.chatLead}>
+        <Head
+          chat={{ kind: 'agent', key: `${realm}/${sid}`, title: shown, who: { name: shown, provider }, model: { label: '', provider }, state: 'loading', can: { folder: MAY }, place: { computer: name, realm: realmName(realm), ...(cwd ? { folder: cwd } : {}) } }}
+          onChats={() => go(links.tab)} {...(owner ? { owner } : {})}
+        />
+      </div>
+    );
+  }
   return (
     <header className={s.chatHead}>
       {narrow && (

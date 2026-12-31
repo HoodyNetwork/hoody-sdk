@@ -125,7 +125,7 @@
   min-width: 0;
   margin: 0;
   overflow: hidden;
-  color: var(--hx-ink);
+  color: var(--hx-title);
   font-size: var(--fs-md);
   font-weight: var(--fw-semibold);
   line-height: var(--lh-box-body);

@@ -10,7 +10,7 @@
  Vault                 │  Own disk           12 GB of 40 GB ████░░░░░░
                        │
 On atlas ▾             │
- Programs              │  ── Waiting to upload ────────────────────────────────────────────────────────────────────────
+ Programs & apps       │  ── Waiting to upload ────────────────────────────────────────────────────────────────────────
  Schedules             │  Files written to a storage folder that have not reached the storage yet,
  Scripts               │  to deliver, download or discard.
  Logs                  │  ✗ This didn't load

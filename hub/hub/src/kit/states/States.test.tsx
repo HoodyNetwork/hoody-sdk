@@ -35,11 +35,13 @@ describe('EmptyState card and place', () => {
     expect(screen.getByRole('alert')).not.toHaveAttribute('data-card-cut');
   });
   const box = () => document.querySelector('[data-empty-place]');
-  it('the page size is the slanted card, centred unless something says otherwise', () => {
+  it('the page size takes a card\'s place without its frame, centred unless something says otherwise', () => {
     render(<EmptyState title="No scripts yet" />);
     expect(box()?.getAttribute('data-empty-place')).toBe('center');
     expect(box()?.hasAttribute('data-card-cut')).toBe(true);
-    expect(box()?.querySelector(':scope > svg[data-card-edge]')).not.toBeNull();
+    // An empty place is no card: no drawn edge, no ground of its own.
+    expect(box()?.querySelector(':scope > svg[data-card-edge]')).toBeNull();
+    expect(box()).toHaveClass('bare');
   });
   it('inside a list\'s place it takes the frame, and its own place wins over the nearest one', () => {
     render(
@@ -147,9 +149,14 @@ describe('ErrorState', () => {
     expect(retry).toHaveBeenCalledTimes(1);
   });
 
-  it('compact while retrying: Try again is disabled', () => {
-    render(<ErrorState size="compact" onRetry={() => undefined} retrying />);
-    expect(screen.getByRole('button', { name: 'Try again' })).toBeDisabled();
+  it('compact while retrying: Try again keeps the keyboard and a press does nothing', async () => {
+    const again = vi.fn();
+    render(<ErrorState size="compact" onRetry={again} retrying />);
+    const button = screen.getByRole('button', { name: /^Try again/ });
+    button.focus();
+    expect(button).toHaveFocus();
+    await userEvent.click(button);
+    expect(again).not.toHaveBeenCalled();
   });
 
   it('page size keeps its default wording and a secondary link', () => {

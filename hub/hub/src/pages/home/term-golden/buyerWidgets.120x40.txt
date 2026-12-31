@@ -4,13 +4,13 @@
  Files                 │
  Bots                  │  ────────────────────────────────────────────────────────────────────────────────────────────█
  Email                 │  │ Ask atlas to…                                                                         Ask █
- Domains               │  [Install or update coding agents] [↻ Start my apps after every restart]                     █
+ Domains               │  [Install or update coding agents] [↻ Start my programs after every restart]                 █
  Board                 │  [What is running on atlas?] [◷ Copy my home folder every night] [Create a Bot that…]        █
  Demo                  │                                                                                              █
  Vault                 │  ── Your computer ────────────────────────────────────────────────────────────── View all › ─█
                        │  atlas ● Running · SG Swift Otter · Up 5d 0h                                                 █
 On atlas ▾             │                                                                                              █
- Programs              │  Terminal ⇗  [copy] [QR] [Put Terminal on Board]                                             █
+ Programs & apps       │  Terminal ⇗  [copy] [QR] [Put Terminal on Board]                                             █
  Schedules             │  Desktop ⇗   [copy] [QR] [Put Desktop on Board]                                              █
  Scripts               │  Files ⇗     [copy] [QR] [Put Files on Board]                                                █
  Logs                  │  Browser ⇗   [copy] [QR] [Put Browser on Board]                                              █

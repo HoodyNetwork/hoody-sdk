@@ -40,10 +40,10 @@ afterEach(() => {
 
 describe('Drawer height', () => {
   it('fit marks the panel on a desktop; the default does not', () => {
-    const { unmount } = render(<Drawer resizeKey="t-fit-a" isOpen onOpenChange={() => undefined} title="Name" size="sm" height="fit">body</Drawer>);
+    const { unmount } = render(<Drawer place="side" resizeKey="t-fit-a" isOpen onOpenChange={() => undefined} title="Name" size="sm" height="fit">body</Drawer>);
     expect(drawerBox()).toHaveClass(s.fit!);
     unmount();
-    render(<Drawer resizeKey="t-fit-b" isOpen onOpenChange={() => undefined} title="Name" size="sm">body</Drawer>);
+    render(<Drawer place="side" resizeKey="t-fit-b" isOpen onOpenChange={() => undefined} title="Name" size="sm">body</Drawer>);
     expect(drawerBox()).not.toHaveClass(s.fit!);
   });
 
@@ -55,7 +55,7 @@ describe('Drawer height', () => {
 
   it('the fit rules live only from 600 px wide, let the body take its own height, and never pass the screen', () => {
     const block = blockOf(css, '@media (width >= 600px)');
-    expect(block).toMatch(/\.fit:not\(:has\(\[data-long-text\]\)\)\s*\{[^}]*inset-block-end:\s*auto[^}]*height:\s*auto/);
+    expect(block).toMatch(/\.fit:not\(:has\(\[data-long-text\]\)\)\s*\{[^}]*inset-block:[^;]*\sauto;[^}]*height:\s*auto/);
     expect(blockOf(block, '.fit:not(:has([data-long-text])) {')).toMatch(/max-block-size:\s*\S/);
     expect(block).toMatch(/\.fit:not\(:has\(\[data-long-text\]\)\) \.body\s*\{[^}]*flex:\s*0 1 auto/);
     // Outside that block no rule names .fit: a phone keeps the full screen.
@@ -134,7 +134,7 @@ describe('Drawer footer, measured: stacks, recovers, and forgets', () => {
   }
   // One literal panel name (the Hub's drawer-name check reads it); each case starts from a cleared store.
   const open = (_case: string, primary: string, reason?: string, isOpen = true) => (
-    <Drawer resizeKey="t-measured" isOpen={isOpen} onOpenChange={() => undefined} title="T" size="sm" {...(reason ? { reason } : {})} primary={<Button variant="primary">{primary}</Button>}>
+    <Drawer place="side" resizeKey="t-measured" isOpen={isOpen} onOpenChange={() => undefined} title="T" size="sm" {...(reason ? { reason } : {})} primary={<Button variant="primary">{primary}</Button>}>
       body
     </Drawer>
   );
@@ -232,7 +232,7 @@ describe('Drawer footer, measured: stacks, recovers, and forgets', () => {
   it('a guided setup made narrow by its mirrored primary (under 600) and widened back returns to one row', () => {
     GEOM = { Cancel: 80, Continue: 90 };
     render(
-      <Drawer resizeKey="t-measured-guided" isOpen onOpenChange={() => undefined} title="T" size="md" reason="Step 2 of 3." primaryOnPhone={<Button variant="primary">Continue</Button>}>
+      <Drawer place="side" resizeKey="t-measured-guided" isOpen onOpenChange={() => undefined} title="T" size="md" reason="Step 2 of 3." primaryOnPhone={<Button variant="primary">Continue</Button>}>
         body
       </Drawer>,
     );
@@ -257,7 +257,7 @@ describe('Drawer footer, measured: stacks, recovers, and forgets', () => {
     // 48 + (80 + 8) + (177 + 8) + 160 = 481 > 480: stacks once measured.
     GEOM = { Cancel: 80, 'Download!': 177 };
     const late = (foot: boolean) => (
-      <Drawer resizeKey="t-measured-late" isOpen onOpenChange={() => undefined} title="T" size="sm" {...(foot ? { reason: 'Note.', primary: <Button variant="primary">Download!</Button> } : {})}>
+      <Drawer place="side" resizeKey="t-measured-late" isOpen onOpenChange={() => undefined} title="T" size="sm" {...(foot ? { reason: 'Note.', primary: <Button variant="primary">Download!</Button> } : {})}>
         body
       </Drawer>
     );

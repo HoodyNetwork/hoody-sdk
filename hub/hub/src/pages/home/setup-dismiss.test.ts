@@ -2,7 +2,7 @@
 // sender) frees the shown redeem and sends again while the question is open: the question closes unanswered and the
 // new send stays held. The hook's dismiss frees only the send it names; the one held now is freed (control).
 import { act } from 'react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CoreQueryProvider, api, heldChanges, redeemRoute, setupLocks, useLockedChange } from '@core';
 import { renderHook, renderPage, screen, userEvent, waitFor } from '@app/testing';
 import kitStates from '@kit/states/strings.en.json';
@@ -10,6 +10,8 @@ import { resetActionHolds, useRedeemInvite } from './data';
 import page from './page';
 import strings from './strings.en.json';
 import './testWaits';
+
+vi.mock('./door', () => ({ withoutServer: () => false })); // the setup itself, behind the closed door (door.ts)
 
 const wrapper = CoreQueryProvider;
 const CONFIRM = strings['setup.dismiss.confirm'];

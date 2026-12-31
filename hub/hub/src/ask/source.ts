@@ -5,6 +5,7 @@
 // step whose outcome is unknown is never shown as done or failed.
 import { agent, CHAT_SESSION_PAGE, computerHandle } from '@core';
 import { makeT } from '@kit';
+import { deliveries, endedBy, replyBody } from '@kit/agent/messageText';
 import { chatTitle } from '@kit/ask';
 import { can, gateBlockOf, type CapFacts } from '@kit/agent/capability';
 import type { ConversationProvider, ConvListAnswer, ConvListRow } from '@kit/agent/conversations';
@@ -14,14 +15,15 @@ import { chatLink, links as aiLinks, type ChatRef } from '../pages/ai/links';
 import { links as billingLinks } from '../pages/billing/links';
 import { links as filesLinks } from '../pages/files/hrefs';
 import { clean } from './code';
-import { clock, shownReply, trailSteps } from './columnText';
+import { clock, shownText, trailSteps } from './columnText';
 import * as C from './conv';
+import { displayBlocks } from './display';
 import { editRows } from './edits';
 import { loadPhase } from './loadPhase';
 import type { AskEngine, CardView, Snapshot } from './engine';
 import { failureKey } from './logic';
 import { forgetConversation, openRef, sessionsFor } from './registry';
-import { actionsOf, queuedWords, requestOf, retryFor, retryOutcome, retryWaits, withoutWentAgain } from './rowActions';
+import { actionsOf, queuedWords, requestOf, retryFor, retryOutcome, retryWaits } from './rowActions';
 import { flowLine, runLine, runningWords, runsElsewhere } from './runLine';
 import strings from './strings.en.json';
 import { savedOf } from './saved';
@@ -68,7 +70,7 @@ function userBlock(key: string, m: C.UserMsg, id?: { req?: PendingRef; actions: 
   return {
     k: 'user', key, text: clean(m.text, 8000).text, at: m.at, ...(files.length ? { files } : {}), ...(note ? { note } : {}),
     ...(id?.req ? { req: id.req } : {}), ...(id?.actions.length ? { actions: id.actions } : {}), ...(m.state === 'queued' ? { queued: true as const } : {}),
-    ...(m.via === 'command' ? { followUp: true as const } : {}),
+    ...(m.via === 'command' ? { followUp: true as const } : {}), ...(m.state === 'sending' ? { sending: true as const } : {}),
   };
 }
 
@@ -95,19 +97,44 @@ const limitOf = (code: string): { limit?: true } => (failureKey(code) === 'ask.r
 const SIGN_IN_CODES: ReadonlySet<string> = new Set(['auth', 'delegated_not_enabled', 'delegated_not_installed', 'delegated_connect_timeout', 'acp_stalled']);
 const signInOf = (code: string): { signIn?: true } => (SIGN_IN_CODES.has(code) || agent.claudeTooOld(code) ? { signIn: true } : {});
 
+// An older browser copy holds already projected rows, not a transcript. Its raw text needs the same
+// presentation, but it cannot supply request identities or prove an outcome.
+function olderBlocks(blocks: readonly ConvBlock[]): ConvBlock[] {
+  return blocks.flatMap<ConvBlock>(b => {
+    if (b.k === 'user') {
+      const parts = deliveries(b.text);
+      if (parts.length) return parts.map(({ sender, text, at }, i) => ({
+        ...b, sender, text, at: b.at || at, files: i ? undefined : b.files, key: i ? b.key + ':part' + i : b.key,
+      }));
+    }
+    if (b.k === 'reply') {
+      const { text, code } = replyBody(b.text);
+      if (code) return [...(text ? [{ ...b, text }] : []), diagnosticLine(b.key + ':failure', code, text ? undefined : b.turn)];
+    }
+    return [b];
+  });
+}
+
+function diagnosticLine(key: string, code: string, turn?: number): ConvBlock {
+  const state = endedBy(code);
+  if (state) return { k: 'line', key, tone: 'muted', text: t(state === 'cancelled' ? 'ask.o.cancelled' : 'ask.o.interrupted'), end: { state, code: '' }, ...(turn !== undefined ? { turn } : {}) };
+  return { k: 'line', key, tone: 'bad', diagnostic: true, text: failureWords(code), ...limitOf(code), ...failureLink(code), ...(turn !== undefined ? { turn } : {}) };
+}
+
 /** The engine's column as kit blocks. */
-export function blocksOf(bs: readonly C.Block[], ctx: { createKey?: string; now?: number; gate?: boolean; switchHref?: string; retryChecking?: string; visitRunning?: boolean; realm?: string; away?: boolean } = {}): ConvBlock[] {
+export function blocksOf(bs: readonly C.Block[], ctx: { createKey?: string; now?: number; gate?: boolean; gates?: readonly CardView[]; switchHref?: string; retryChecking?: string; visitRunning?: boolean; realm?: string; away?: boolean } = {}): ConvBlock[] {
   const out: ConvBlock[] = [];
   // The prompt a failed turn's Retry belongs to: the newest block's failure, as the dock's column judges it (rowActions.ts), unless the
   // failure says to wait (a rate limit).
   let heldTrail: Extract<ConvBlock, { k: 'steps' }> | undefined;
   const last = retryOutcome(bs);
   const retryUid = !ctx.visitRunning && last && last.k === 'outcome' && !retryWaits(last, ctx.now ?? Date.now()) ? retryFor(last, true) : null;
-  for (const b of withoutWentAgain(bs)) {
+  for (const b of displayBlocks(bs, ctx.gates)) {
     const start = out.length;
     switch (b.k) {
       case 'user': out.push({
-        ...userBlock(b.key, b.msg, { ...(b.msg.key ? { req: requestOf(b.msg, ctx) } : {}), actions: actionsOf(b.msg, retryUid) }, ctx.gate),
+        ...userBlock(b.key, b.msg, { ...(b.msg.key ? { req: requestOf(b.msg, ctx) } : {}), actions: actionsOf(b.msg, b.sender ? null : retryUid) }, ctx.gate),
+        ...(b.sender ? { sender: b.sender } : {}),
         ...(b.msg.id === ctx.retryChecking ? { retryChecking: true } : {}),
       }); break;
       case 'trail': {
@@ -117,17 +144,10 @@ export function blocksOf(bs: readonly C.Block[], ctx: { createKey?: string; now?
         break;
       }
       case 'reply': {
-        const text = shownReply(b.text);
+        const text = shownText(b);
         if (!text) break;
         // While the turn waits on a decision nothing streams: no caret beside the text.
-        // A saved marker is text, never proof of an outcome. Offer help only for the
-        // entire marker after a failed trail (or one whose step a person refused). Copy and turn actions use the original.
-        const previous = out.at(-1);
-        const overflow = b.final && !b.streaming && !b.cut && b.turn !== undefined &&
-          previous?.k === 'steps' && (previous.state === 'failed' || previous.state === 'denied') &&
-          b.text === '[response failed: context_overflow]';
         out.push({ k: 'reply', key: b.key, text,
-          ...(overflow ? { explanation: { text: failureWords('context_overflow'), ...failureLink('context_overflow') } } : {}),
           streaming: b.streaming && !ctx.gate, final: b.final, cost: b.cost, at: b.at, ...(b.underReview ? { underReview: true as const } : {}),
           // (still unfinished while an approval waits: the caret goes, the turn has not ended)
           ...(b.unfinished ? { unfinished: true as const } : {}), ...(b.cut ? { cut: t('ask.replyCut') } : {}), ...(b.turn !== undefined ? { turn: b.turn } : {}), ...(b.files ? { files: b.files } : {}) });
@@ -135,7 +155,7 @@ export function blocksOf(bs: readonly C.Block[], ctx: { createKey?: string; now?
       }
       case 'review': out.push({ k: 'review', key: b.key, review: b.review, ...(b.since !== null ? { since: b.since } : {}), ...(b.lost ? { lost: true as const } : {}) }); break;
       // The agent's summary of the earlier conversation: shown as replies are (secrets hidden), as a note of its own.
-      case 'summary': { const text = shownReply(b.text); if (text) out.push({ k: 'summary', key: b.key, text }); break; }
+      case 'summary': { const text = shownText(b); if (text) out.push({ k: 'summary', key: b.key, text }); break; }
       // The runs page shows the top bar's computer and its address names none: a chat on another computer says the run without a link.
       case 'run': { const { text, link } = runLine(b.run, ctx.realm); out.push({ k: 'line', key: b.key, tone: b.run.state === 'failed' ? 'bad' : 'muted', run: true, text, ...(link && !ctx.away ? { link } : {}) }); break; }
       case 'flow': { const { text, link } = flowLine(b.name, ctx.realm); out.push({ k: 'line', key: b.key, tone: 'muted', text, ...(link && !ctx.away ? { link } : {}) }); break; }
@@ -157,14 +177,15 @@ export function blocksOf(bs: readonly C.Block[], ctx: { createKey?: string; now?
         if (b.state === 'failed') {
           const credit = failureKey(b.code) === 'ask.creditNeeded';
           const hoody = b.creditProvider === 'hoody';
-          out.push({ k: 'line', key: b.key, text: credit && !hoody ? t('ask.providerCreditNeeded') : failureWords(b.code, b.retryAt), tone: credit ? 'info' : 'bad', end, ...limitOf(b.code), ...signInOf(b.code),
+          out.push({ k: 'line', key: b.key, text: credit && !hoody ? t('ask.providerCreditNeeded') : failureWords(b.code, b.retryAt), tone: credit ? 'info' : 'bad', end, ...(b.turn !== undefined ? { turn: b.turn } : {}), ...limitOf(b.code), ...signInOf(b.code),
             ...(credit ? { credit: { switchHref: ctx.switchHref || aiLinks.list,
               ...(hoody ? { upgradeHref: billingLinks.plans } : { modelsHref: aiLinks.list }) } } : failureLink(b.code)) });
         }
-        else out.push({ k: 'line', key: b.key, text: t(b.state === 'cancelled' ? 'ask.o.cancelled' : b.unstarted ? 'ask.o.unstarted' : 'ask.o.interrupted'), tone: 'muted', end });
+        else out.push({ k: 'line', key: b.key, text: t(b.state === 'cancelled' ? 'ask.o.cancelled' : b.unstarted ? 'ask.o.unstarted' : 'ask.o.interrupted'), tone: 'muted', end, ...(b.turn !== undefined ? { turn: b.turn } : {}) });
         break;
       }
-      case 'error': out.push({ k: 'line', key: b.key, text: failureWords(b.code, b.retryAt), tone: 'bad', ...limitOf(b.code), ...failureLink(b.code) }); break;
+      case 'error': out.push(b.diagnostic ? diagnosticLine(b.key, b.code, b.turn)
+        : { k: 'line', key: b.key, text: failureWords(b.code, b.retryAt), tone: 'bad', ...(b.turn !== undefined ? { turn: b.turn } : {}), ...limitOf(b.code), ...failureLink(b.code) }); break;
       // Not known how the turn ended: the line offers Check again (recheck), which reads the conversation again and sends nothing.
       case 'unsure': out.push({ k: 'line', key: b.key, text: t('ask.o.unsure'), tone: 'info', recheck: true }); break;
       // A Stop whose answer was lost: the same Check again, which reads the turn's receipt (engine checkOutcome). Marked `stop`: the
@@ -357,12 +378,9 @@ function turnConfirmed(s: Snapshot): boolean {
   return s.stateTurn !== undefined && (runningTurnOf(s.conv).turnId ?? null) === s.stateTurn;
 }
 
-/** The folder that holds a file, as an absolute path, or null: a relative path is joined to the chat's folder when that one is absolute. */
-function folderOf(path: string, folder: string | undefined): string | null {
-  const abs = path.startsWith('/') ? path : folder && folder.startsWith('/') ? `${folder.replace(/\/+$/, '')}/${path}` : null;
-  if (!abs) return null;
-  const i = abs.lastIndexOf('/');
-  return i > 0 ? abs.slice(0, i) : '/';
+/** A file as an absolute path, or null: a relative path is joined to the chat's folder when that one is absolute. */
+function wholePath(path: string, folder: string | undefined): string | null {
+  return path.startsWith('/') ? path : folder && folder.startsWith('/') ? `${folder.replace(/\/+$/, '')}/${path}` : null;
 }
 
 /** The chat's edits for Details, memory only: built from the engine's state on every snapshot, never stored. `handle`: the
@@ -370,15 +388,15 @@ function folderOf(path: string, folder: string | undefined): string | null {
 function editsOf(s: Snapshot, host: Host, handle: string | undefined): { edits: EditView[]; editsMore?: number } {
   const { rows, more } = editRows([...(s.conv.saved?.turns ?? []), ...s.conv.turns].map((x) => x.s));
   const edits = rows.map((e): EditView => {
-    const dir = handle && !e.computer ? folderOf(e.path, host.folder) : null;
+    const file = handle && !e.computer ? wholePath(e.path, host.folder) : null;
     return {
       id: e.key, path: e.path, verb: e.verb,
       ...(e.verb === 'edited' && e.old !== undefined && e.new !== undefined ? { diff: { old: e.old, new: e.new, ...(e.all ? { all: true } : {}) } } : {}),
-      ...(e.verb === 'written' && e.size !== undefined ? { meta: t('ask.editSize', { n: e.size }) } : {}),
       ...(e.cut ? { cut: true } : {}),
       ...(e.unsure ? { unsure: true } : {}),
       ...(e.computer ? { computer: e.computer } : {}),
-      ...(dir ? { open: filesLinks.at(handle as string, dir) } : {}),
+      // Files shows the file itself; one that is gone, the folder it was in.
+      ...(file ? { open: e.verb === 'deleted' ? filesLinks.at(handle as string, file.slice(0, file.lastIndexOf('/')) || '/') : filesLinks.file(handle as string, file) } : {}),
     };
   });
   return { edits, ...(more > 0 ? { editsMore: more } : {}) };
@@ -414,10 +432,10 @@ function failedAtOf(t: C.TurnBlock | undefined): { failedAt?: number } {
 export function convSnapshot(s: Snapshot, host: Host, now: number, at?: string | ChatRef, away = false): ConvSnapshot {
   const handle = typeof at === 'string' ? at : at?.computer;
   const switchHref = at && typeof at !== 'string' ? chatLink(at, 'model') : undefined;
-  const blocks = blocksOf(C.blocks(s.conv, now), { createKey: s.createKey, now, gate: !!s.gate, switchHref, away, ...(at && typeof at !== 'string' ? { realm: at.realm } : {}),
+  const blocks = blocksOf(C.blocks(s.conv, now), { createKey: s.createKey, now, gate: !!s.gate, gates: s.gates, switchHref, away, ...(at && typeof at !== 'string' ? { realm: at.realm } : {}),
     retryChecking: s.retryChecking, visitRunning: s.status !== null || s.gates.length > 0 });
   for (const b of blocks) if (b.k === 'line' && b.signIn && b.operation) Object.assign(b, failedAtOf(s.conv.turns.find((x) => x.s.turnId === b.operation)));
-  if (s.conv.memory && !s.savedCuts) for (const block of blocks) if (block.k === 'reply') delete block.turn;
+  if (s.conv.memory && !s.savedCuts) for (const block of blocks) if (block.k === 'reply' || block.k === 'line') delete block.turn;
   const trim = blocks.find(b => b.key === 'ask.trimUnknown');
   if (trim) trim.trimHold = s.conv.trimUnknown;
   const why = reachLine(s, host.computer);
@@ -434,7 +452,7 @@ export function convSnapshot(s: Snapshot, host: Host, now: number, at?: string |
     facts: factsOf(s),
     ...activityOf(s),
     ...workOf(s),
-    title: host.title?.trim() ? host.title : firstText(s.conv),
+    title: chatTitle(host.title, null) || firstText(s.conv),
     blocks,
     gates: gatesOf(s.gates, s.conv),
     ...(s.conv.saved ? { historyVersion: s.conv.saved.version } : {}),
@@ -496,12 +514,12 @@ export function engineSource(handle: { current(): AskEngine; release(): void; ag
   const notify = () => { for (const f of [...subs]) f(); };
   void readCached(ref).then((c) => {
     if (!c || released) return;
-    older = c.legacy ?? (c.transcript ? [] : c.blocks);
+    older = olderBlocks(c.legacy ?? (c.transcript ? [] : c.blocks));
     if (!answered) {
       if (c.transcript) {
         const record = savedOf(c.transcript, c.at);
         const blocks = blocksOf(C.blocks({ ...C.emptyConv(ref.sid), saved: record }, c.at), { realm: ref.realm, away: runsElsewhere(handle.current().slot?.computer) });
-        for (const b of blocks) if (b.k === 'reply') delete b.turn;
+        for (const b of blocks) if (b.k === 'reply' || b.k === 'line') delete b.turn;
         saved = { blocks, at: c.at };
         if (c.transcript.messages.length) handle.copied?.();
       }

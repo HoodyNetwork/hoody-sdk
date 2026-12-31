@@ -22,12 +22,14 @@ const STARTED = { realm_selector: R1, computer_id: 'c1', owner_fingerprint: 'fp1
 const ANSWER = 'Summary: ok\n```ts\nreturn 1;\n```';
 let receipt: Record<string, unknown> = { turn_id: 't1', state: 'dispatched' };
 let sessions = 0;
+let loseCreate = false;
 const fake = (): void => {
   sessions = 0;
+  loseCreate = false;
   onFetch((c): Reply => {
     const p = route(c);
     if (c.method === 'GET' && p === '/version') return { status: 200, body: { api_version: '1', session_protocol_version: 3, capabilities: ['turn_idempotency', 'session_state', 'gate_envelope', 'computer_binding', 'script_writer'].map((name) => ({ name, supported: true, available: true })) } };
-    if (c.method === 'POST' && p === '/sessions') { sessions++; return { status: 201, body: { session_id: 's1', started: STARTED } }; }
+    if (c.method === 'POST' && p === '/sessions') { sessions++; if (loseCreate) return { status: 502, body: {} }; return { status: 201, body: { session_id: 's1', started: STARTED } }; }
     if (c.method === 'POST' && p === '/sessions/s1/turns') return { status: 202, body: { turn_id: 't1', state: 'accepted' } };
     if (c.method === 'GET' && p === '/sessions/s1/turns/t1') return { status: 200, body: receipt };
     if (c.method === 'GET' && p === '/sessions/s1/transcript') return { status: 200, body: { messages: [{ role: 'user', blocks: [{ kind: 'text', text: 'x' }] }, { role: 'assistant', blocks: [{ kind: 'text', text: ANSWER }] }] } };
@@ -47,6 +49,24 @@ describe('the live ask hook', () => {
     receipt = { turn_id: 't1', state: 'dispatched' };
     Object.assign(timing, { everyMs: 5, wakeMs: 2, maxMs: 40 });
     fake();
+  });
+
+  it('Check again goes on with a lost create: the same key and the same body, model included, then one turn', async () => {
+    const { result } = renderHook(() => useAiTurn());
+    loseCreate = true;
+    const pick = { model: 'openai/gpt-5' };
+    expect((await result.current.mutateAsync(vars('first words', { pick }))).outcome).toBe('pending');
+    expect(sessions).toBe(2);
+    loseCreate = false;
+    pick.model = 'google/gemini';
+    receipt = { turn_id: 't1', state: 'completed' };
+    expect((await result.current.check(place))?.outcome).toBe('done');
+    const creates = sent('POST', '/sessions');
+    expect(creates).toHaveLength(3);
+    expect(creates[0]!.body).toMatchObject({ model: 'openai/gpt-5' });
+    expect(new Set(creates.map((c) => JSON.stringify(c.body))).size).toBe(1);
+    expect(new Set(creates.map((c) => c.headers['idempotency-key'])).size).toBe(1);
+    expect(sent('POST', '/sessions/s1/turns')).toHaveLength(1);
   });
 
   it('an ask left pending is open at its place, and a press there continues it: one session, one turn, whatever the new words', async () => {

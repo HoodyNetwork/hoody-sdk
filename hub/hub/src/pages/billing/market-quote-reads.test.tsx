@@ -6,7 +6,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { bump } from '@core/ctx';
 import { purchaseRow } from './logic';
+import { PAY } from './order/order.testing';
 import page from './page';
+import lost from '@kit/states/lostAnswer.strings.en.json';
 import strings from './strings.en.json';
 
 type Answer = { stock: any[]; offers: any[]; errStock: unknown; errOffers: unknown };
@@ -51,6 +53,8 @@ const row = (kind: 'stock' | 'offer') => ({
   stockLeft: 3,
   deliveryHours: 1,
   days: ['30'],
+  // One listed drive: a machine whose drives are not listed has a second box to tick (order/drives.test.tsx).
+  disks: [{ count: 1, gb: 960, type: 'SSD', iface: null, model: null }],
   maps:
     kind === 'offer'
       ? { pricing: { '30': 1000 }, hold: { '30': 3 }, feeCents: 0 }
@@ -288,7 +292,7 @@ describe('a held purchase whose row no longer prices its term: its unknown outco
     const w = watchWords();
     await renderPage(page, { path: RESERVE });
     const d = await screen.findByRole('dialog');
-    expect(await within(d).findByText(strings['mkt.indeterminateTitle'], {}, { timeout: 10_000 })).toBeInTheDocument();
+    expect(await within(d).findByText(strings['mkt.indeterminateReserve'], {}, { timeout: 10_000 })).toBeInTheDocument();
     expect(w.seen()).toBe(0);
     w.stop();
     expect(within(d).queryByRole('checkbox')).toBeNull();
@@ -307,7 +311,7 @@ describe('a held purchase whose row no longer prices its term: its unknown outco
     const w = watchWords();
     await renderPage(page, { path: PATH });
     const d = await screen.findByRole('dialog');
-    expect(await within(d).findByText(/we couldn't confirm/i, {}, { timeout: 10_000 })).toBeInTheDocument();
+    expect(await within(d).findByText(lost.title, {}, { timeout: 10_000 })).toBeInTheDocument();
     expect(w.seen()).toBe(0);
     w.stop();
     await userEvent.click(within(d).getByRole('button', { name: /check again/i }));
@@ -332,15 +336,14 @@ const toReview = async () => {
   await renderPage(page, { path: PATH });
   const d = await screen.findByRole('dialog');
   const box = await within(d).findByRole('checkbox', {}, { timeout: 10_000 });
-  await userEvent.click(box);
   expect(box).toBeChecked();
   return d;
 };
 
 /** A Confirm that can be pressed (the footer keeps a disabled one outside the review). */
 const liveConfirm = (d: HTMLElement) => {
-  const c = within(d).queryByRole('button', { name: /^confirm/i });
-  return !!c && !c.hasAttribute('disabled');
+  const c = within(d).queryByRole('button', { name: PAY.rent });
+  return !!c && !c.hasAttribute('disabled') && c.getAttribute('aria-disabled') !== 'true';
 };
 
 /** Holds the next two listing reads (the drawer's own and the hook's, which a generation move starts together). */
@@ -398,7 +401,7 @@ describe('market review: it stands only on the row read for the current inputs',
 
   it('a send that comes back not sent while the re-read is out: no review on the earlier row; a lost row ends at the price error', async () => {
     const d = await toReview();
-    await userEvent.click(within(d).getByRole('button', { name: /^confirm/i }));
+    await userEvent.click(within(d).getByRole('button', { name: PAY.rent }));
     await wait(200);
     // Posting: the consent is locked while the send is out.
     expect(within(d).getByRole('checkbox')).toBeDisabled();
@@ -419,7 +422,7 @@ describe('market review: it stands only on the row read for the current inputs',
 
   it('a send that comes back not sent while the re-read is out: the fresh review asks consent again and still says why', async () => {
     const d = await toReview();
-    await userEvent.click(within(d).getByRole('button', { name: /^confirm/i }));
+    await userEvent.click(within(d).getByRole('button', { name: PAY.rent }));
     await wait(200);
     const release = holdNextTwo();
     await act(async () => { bump('late'); });
@@ -436,8 +439,8 @@ describe('market review: it stands only on the row read for the current inputs',
   it('an unknown outcome keeps its step through a generation move and its reads', async () => {
     fx.send = 'held';
     const d = await toReview();
-    await userEvent.click(within(d).getByRole('button', { name: /^confirm/i }));
-    const title = await within(d).findByText(/we couldn't confirm/i, {}, { timeout: 10_000 });
+    await userEvent.click(within(d).getByRole('button', { name: PAY.rent }));
+    const title = await within(d).findByText(lost.title, {}, { timeout: 10_000 });
     const words = title.textContent ?? '';
     const release = holdNextTwo();
     await act(async () => { bump('late'); });
@@ -472,7 +475,7 @@ describe('the backstops behind the buttons: a callback kept or called directly s
     fx.rent = [{ server_id: 'mkt_sin_m', sending: false }];
     await renderPage(page, { path: PATH });
     const d = await screen.findByRole('dialog');
-    await within(d).findByText(/we couldn't confirm/i, {}, { timeout: 10_000 });
+    await within(d).findByText(lost.title, {}, { timeout: 10_000 });
     await userEvent.click(within(d).getByRole('button', { name: /check again/i }));
     await wait(500);
     expect(fx.api.state.quote).toBeNull();
@@ -488,7 +491,7 @@ describe('Rent again only at the price the drawer shows', () => {
     fx.rent = [{ server_id: 'mkt_sin_m', sending: false }];
     await renderPage(page, { path: PATH });
     const d = await screen.findByRole('dialog');
-    await within(d).findByText(/we couldn't confirm/i, {}, { timeout: 10_000 });
+    await within(d).findByText(lost.title, {}, { timeout: 10_000 });
     await userEvent.click(within(d).getByRole('button', { name: /check again/i }));
     expect(await within(d).findByRole('button', { name: strings['mkt.rentAgain'] }, { timeout: 10_000 })).toBeInTheDocument();
     expect(fx.api.state.quote?.chargeCents).toBe(1000);

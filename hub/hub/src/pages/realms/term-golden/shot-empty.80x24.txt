@@ -10,7 +10,7 @@
  its project. Skip this to start empty.
  · No computers yet
    The realm can start empty.
-   [Get a computer]
+    + Get a computer
 
 
 

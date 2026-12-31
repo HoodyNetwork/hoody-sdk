@@ -1,35 +1,35 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
- Home                  │ Buy a plan                                                                           [× Close]
+ Home                  │ ▪ Buy a plan                                                                         [× Close]
  Computers             │ Plus · $10.00 / month
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Bots                  │
+ Bots                2 │
  Email               3 │ │ i It didn't go through, and nothing was charged. Try again.
- Domains               │
- Board                 │   You buy
- Demo                  │   Plus
- Vault                 │   You’re adding a separate server. Your free server Vivid Hawk stays as it is.
+ Addresses             │
+ Apps                  │ You buy
+ Board                 │ Plus
+ Browsers              │ You’re adding a separate server. Your free server Vivid Hawk stays as it is.
+ Demo                  │
+ Vault                 │ Where should your server be?
+                       │ The location can't be changed later.
+On atlas ▾             │ (•) Automatic
+ Programs              │     Right now that is Frankfurt, Germany. The location is set when you confirm.
+ Schedules             │ ( ) DE Frankfurt, Germany
+ Scripts               │ ( ) FI Helsinki, Finland
+ Logs                  │ ( ) SG Singapore
+ Tunnels               │ ( ) US New York, United States (unavailable)                                              Full
+ Notes                 │
+ AI    Waiting for you │
+ VMs                   │ You pay now                                                                             $10.00
+                       │ Plus in Frankfurt, Germany (Automatic)
+                       │ Renews on Dec 11, 2026 at $10.00 a month from your wallet.
                        │
-On atlas ▾             │ Where should your server be?
- Programs              │ The location can't be changed later.
- Schedules             │ (•) Automatic
- Scripts               │     Right now that is Frankfurt, Germany. The location is set when you confirm.
- Logs                  │ ( ) DE Frankfurt, Germany
- Tunnels               │ ( ) FI Helsinki, Finland
- Notes                 │ ( ) SG Singapore
- AI    Waiting for you │ ( ) US New York, United States (unavailable)                                              Full
- VMs                   │
-                       │   You pay now                                                                         $10.00
-                       │   Plus in Frankfurt, Germany (Automatic)
-                       │   Renews on Dec 11, 2026 at $10.00 a month from your wallet.
-                       │
-                       │   Wallet balance now                                                                  $42.50
-                       │   Wallet balance after                                                                $32.50
-Account                │
-▌Plans & Billing       │ ▸ What you get
- Referrals             │
- Keys and tokens       │ [x] I understand this purchase is not eligible for a customer-requested refund, and I agree to
- API                   │     the Terms of Service and Privacy Policy.
- Notifications      26 │
+                       │ Wallet balance now                                                                      $42.50
+Account                │ Wallet balance after                                                                    $32.50
+▌Billing               │
+ Referrals             │ ▸ What you get
+ Keys and tokens       │
+ API                   │ [x] I understand this purchase is not eligible for a customer-requested refund, and I agree to
+ Notifications      17 │     the Terms of Service and Privacy Policy.
  Account               │
                        │
  + Rent servers        │

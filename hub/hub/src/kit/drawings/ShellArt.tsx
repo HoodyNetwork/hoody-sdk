@@ -1,12 +1,12 @@
 // ShellArt: the drawings behind ShellPicture. ShellPicture loads this module on its own when such a state shows, so the start
 // holds no drawing.
 import { artCable } from './art/cable';
-import { artComputerNone } from './art/computerNone';
 import { artComputerOff } from './art/computerOff';
 import { artComputerStarting } from './art/computerStarting';
 import { artFeed } from './art/feed';
 import { artLostPage } from './art/lostPage';
 import { artRepair } from './art/repair';
+import { EmptyPicture } from '../states/EmptyPicture';
 import { Drawing } from './Drawing';
 import type { Art } from './shapes';
 
@@ -14,11 +14,10 @@ import type { Art } from './shapes';
  *  `repair`: Hoody is under maintenance. `feed`: the computer is too old for the Feed (RestartFrame `picture`). */
 export type ShellPictureKind = 'none' | 'off' | 'starting' | 'lost' | 'offline' | 'repair' | 'feed';
 
-const PICTURES: Record<ShellPictureKind, Art> = {
-  none: artComputerNone,
+const PICTURES: Record<Exclude<ShellPictureKind, 'none'>, Art> = {
+  lost: artLostPage,
   off: artComputerOff,
   starting: artComputerStarting,
-  lost: artLostPage,
   offline: artCable,
   repair: artRepair,
   feed: artFeed,
@@ -30,5 +29,6 @@ export interface ShellPictureProps {
 
 /** Draw the picture of a state of the shell. */
 export function ShellArt({ kind }: ShellPictureProps) {
-  return <Drawing art={PICTURES[kind]} />;
+  if (kind === 'none') return <EmptyPicture icon="computer" size="md" />;
+  return <Drawing art={PICTURES[kind]} grain={kind === 'lost' ? 3 : 2} />;
 }

@@ -9,6 +9,8 @@ import strings from './strings.en.json';
 import kitStates from '@kit/states/strings.en.json';
 import './testWaits';
 
+vi.mock('./door', () => ({ withoutServer: () => false })); // the setup itself, behind the closed door (door.ts)
+
 const hidden = vi.hoisted(() => new Set<string>());
 vi.mock('@kit', async (orig) => {
   const kit = await orig<Record<string, unknown>>();
@@ -29,7 +31,7 @@ const FULL_ID = /[0-9a-f]{24}/;
 describe('computer links carry the handle, never the full id', () => {
   it('pick-one links go to name.last4', async () => {
     await renderPage(page, { state: 'pickOne', computer: false });
-    const link = await screen.findByRole('link', { name: 'orion' });
+    const link = await screen.findByRole('link', { name: /^orion/ });
     expect(link.getAttribute('href')).toContain('orion.bbbb');
     expect(link.getAttribute('href')).not.toMatch(FULL_ID);
   });
@@ -94,7 +96,7 @@ describe('an account with computers in another realm', () => {
   });
 
   it('gets the empty-realm view, not the setup panel, in an empty realm', async () => {
-    await renderPage(page, { state: 'mailbox' });
+    await renderPage(page, { state: 'emptyRealm' });
     expect(await screen.findByText(strings['empty.body'])).toBeInTheDocument();
     // The setup read answers after the first paint: give it time to (wrongly) swap the view.
     await new Promise((r) => setTimeout(r, 300));

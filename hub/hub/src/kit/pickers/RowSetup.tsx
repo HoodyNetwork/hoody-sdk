@@ -70,6 +70,7 @@ export function RowSetup({ connect, spec, catalogue, target, computer, started, 
   }, [started]);
   /** Connections finished here: each has the models read again. */
   const [round, setRound] = useState(0);
+  const signedIn = useRef(false);
   const [result, setResult] = useState<AttemptResult | null>(null);
   const cat = useRef(catalogue);
   cat.current = catalogue;
@@ -77,7 +78,7 @@ export function RowSetup({ connect, spec, catalogue, target, computer, started, 
   told.current = onReady;
   useEffect(() => {
     if (round === 0) return;
-    const a = cat.current.attempt({ provider: connect.provider, spec, intent: 'choose', onSettle: setResult });
+    const a = cat.current.attempt({ provider: connect.provider, spec, signedIn: signedIn.current, intent: 'choose', onSettle: setResult });
     return () => a.end();
   }, [round]); // eslint-disable-line react-hooks/exhaustive-deps -- one attempt per connection
   // Judged on the evidence that settled it: the row's own model, else one that this account can use.
@@ -86,7 +87,8 @@ export function RowSetup({ connect, spec, catalogue, target, computer, started, 
     if (use !== null) told.current(use);
   }, [use]);
 
-  const connected = () => {
+  const connected = (result?: { how: string }) => {
+    signedIn.current = result?.how === 'signin';
     setResult({ kind: 'checking' });
     setRound((n) => n + 1);
     onConnected?.();
@@ -102,7 +104,7 @@ export function RowSetup({ connect, spec, catalogue, target, computer, started, 
       <Stack gap={2}>
         <p className={s.line}>{t(result.kind === 'none_ready' ? 'row.noneReady' : 'row.unread', { name, computer })}</p>
         <Row>
-          <Button variant="primary" size="sm" busy={catalogue.reading} onPress={connected}>{t('row.look')}</Button>
+          <Button variant="primary" size="sm" busy={catalogue.reading} onPress={() => connected()}>{t('row.look')}</Button>
         </Row>
       </Stack>
     );

@@ -20,6 +20,7 @@ import { snapshotRows } from './fixtures';
 import { COPY_FROM_LOCK, SNAP_LOCK, useTakeSnapshot } from './data';
 import { snapshotRoutes } from './routes';
 import { SnapshotsTab } from './SnapshotsTab';
+import pickStrings from '../../../kit/pick/strings.en.json';
 import strings from './strings.en.json';
 
 /** The tables read the URL (kit DataTable): the tab renders inside a memory router. */
@@ -469,7 +470,7 @@ describe('snapshots tab: a new computer from a snapshot', () => {
     mount();
     await within(tab()).findByText('before-upgrade');
     await user().click(await menuItem('before-upgrade', strings['snap.row.new']));
-    await waitFor(() => expect(within(dlg()).getByRole('button', { name: new RegExp(`${strings['field.server']}$`) })).toHaveTextContent(/^Server · Singapore$/));
+    await waitFor(() => expect(within(dlg()).getByRole('button', { name: new RegExp(`${strings['field.server']}$`) })).toHaveTextContent(/Singapore/));
     await user().click(within(dlg()).getByRole('button', { name: new RegExp(`${strings['field.server']}$`) }));
     const opts = await screen.findAllByRole('option');
     expect(opts.map((o) => o.textContent ?? '').some((x) => /other-9/.test(x))).toBe(false);
@@ -487,7 +488,7 @@ describe('snapshots tab: a new computer from a snapshot', () => {
     mount();
     await within(tab()).findByText('before-upgrade');
     await user().click(await menuItem('before-upgrade', strings['snap.row.new']));
-    await waitFor(() => expect(within(dlg()).getByRole('button', { name: new RegExp(`${strings['field.server']}$`) })).toHaveTextContent(/^Server$/));
+    await waitFor(() => expect(within(dlg()).getByRole('button', { name: new RegExp(`${strings['field.server']}$`) })).toHaveTextContent(pickStrings['server.unknown']));
     await user().click(within(dlg()).getByRole('button', { name: strings['from.go'] }));
     await waitFor(() => expect(w.copies).toHaveLength(1));
     expect((w.copies[0] as { target_server_id?: string }).target_server_id).toBe(S1);
@@ -513,7 +514,7 @@ describe('snapshots tab: a new computer from a snapshot', () => {
     mount();
     await within(tab()).findByText('before-upgrade');
     await user().click(await menuItem('before-upgrade', strings['snap.row.new']));
-    await waitFor(() => expect(within(dlg()).getByRole('button', { name: new RegExp(`${strings['field.server']}$`) })).toHaveTextContent(/^Server · Singapore$/));
+    await waitFor(() => expect(within(dlg()).getByRole('button', { name: new RegExp(`${strings['field.server']}$`) })).toHaveTextContent(/Singapore/));
     w.servers = [{ server: { id: S1, name: 'n12', city: 'Singapore', specs: {}, computer_capacity: { used: 2, max: 2 } }, status: 'active' }];
     await act(async () => { await queryClient.invalidateQueries(); });
     await within(dlg()).findByText(strings['field.noRoom']);

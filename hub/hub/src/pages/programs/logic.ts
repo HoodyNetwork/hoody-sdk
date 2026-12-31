@@ -1,14 +1,20 @@
 // Pure rules of the programs page (no React, no I/O): the State filter, the system-program ask, port parsing and
 // the words. The overview's model (one meaning of "running" for the whole Hub), the proof of a change and the
 // restart receipt verdict are core's (core/program-model.ts); the page keeps its own names for the types it draws.
-import { aliasAtPort, type ProgramAction as Action, type ProgramRow as Row, type ProgramStateKey as StateKey } from '@core';
+import { aliasAtPort, type ProgramAction as Action, type ProgramModel, type ProgramRow, type ProgramStateKey as StateKey } from '@core';
 import { hubLocale } from '@kit';
+
+/** Core's row. `downloading`: it is starting, and its Docker image still downloads (parts/phase.ts). `refused`: Docker did not
+ *  start it, in Docker's own words ('' without any). `waits`: its container doesn't run yet, or Docker does not
+ *  say whether it does ('unsure': starting in its first minute, running after that). */
+export type Row = ProgramRow & { downloading?: true; refused?: string; waits?: 'image' | 'unsure' };
+export type Model = Omit<ProgramModel, 'rows'> & { rows: Row[] };
 
 export type {
   ProgramRawOverview as RawOverview, ProgramRawProgram as RawProgram, ProgramRawTemporary as RawTemporary,
   ProgramRawInstance as RawInstance, ProgramRawResult as RawResult, ProgramStateKey as StateKey, ProgramScope as Scope,
-  ProgramAction as Action, ProgramCan as Can, ProgramPart as Part, ProgramStopInfo as StopInfo, ProgramRow as Row,
-  ProgramCounts as Counts, ProgramModel as Model,
+  ProgramAction as Action, ProgramCan as Can, ProgramPart as Part, ProgramStopInfo as StopInfo,
+  ProgramCounts as Counts,
 } from '@core';
 
 /** Hub parts that stop working while a system program is down, by the kit name. */
@@ -34,6 +40,20 @@ export function programAliases<A extends { port: number; program?: string }>(row
   const mine = (p: number): boolean => p === row.port || row.parts.some((x) => x.port === p) || (row.range !== null && p >= row.range.start && p <= row.range.end);
   for (const a of aliases) if (aliasAtPort(a) && a.port > 0 && mine(a.port)) out.set(a.port, [...(out.get(a.port) ?? []), a]);
   return out;
+}
+
+const TROUBLE: ReadonlySet<StateKey> = new Set<StateKey>(['fatal', 'restarting', 'ended', 'failed', 'unknown']);
+
+/**
+ * A program with several ports of which only some run: how many of how many; null when all run, or none. `short`: all of
+ * them should: one is in trouble, or the program starts with the computer (the daemon then starts every port of it, except
+ * where each waits for its first request). Otherwise each port is started by hand, so one that is off is no fault.
+ */
+export function portsUp(r: Row): { up: number; n: number; short: boolean } | null {
+  if (!r.range) return null;
+  const n = r.range.end - r.range.start + 1;
+  if (r.partsUp < 1 || r.partsUp >= n) return null;
+  return { up: r.partsUp, n, short: r.parts.some((p) => TROUBLE.has(p.state)) || (r.boot && !r.lazy) };
 }
 
 /** The state chip: running | stopped | problems. */

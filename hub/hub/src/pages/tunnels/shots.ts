@@ -9,6 +9,9 @@ const sel = (id: string) => `?sel=${encodeURIComponent(id)}`;
 const S1_MENU = 'css=tr:has-text("127.0.0.1:5432") >> role=button[name="Row actions"]';
 const MENU_DISCONNECT = 'menu';
 const DETAIL_DISCONNECT = 'css=header:has-text("Web address :3000") >> role=button[name=/more/i]';
+const GO_RUN = 'role=button[name="Show the command"]';
+// The sample world's port 3000 is held by a tunnel: the way on is the next free one.
+const USE_NEXT = 'role=button[name="Use 3001"]';
 const openDisconnect = (via: string) =>
   via === MENU_DISCONNECT
     ? [{ waitFor: 'text=127.0.0.1:5432' }, { click: S1_MENU }, { click: 'role=menuitem[name=/^Disconnect session/]' }]
@@ -26,7 +29,7 @@ export default [
   { name: 'web-detail-shown', path: sel(`${S1}~1`), click: 'role=button[name=/^Show the connection address/]', act: [{ waitFor: 'text=203.0.113.42' }] },
   { name: 'web-detail-why', path: sel(`${S1}~1`), act: [{ waitFor: 'text=Not loading?' }, { click: 'role=button[name="Not loading?"]' }, { waitFor: 'text=Each cause, explained' }] },
   { name: 'pull-detail', path: sel(`${S2}~2`), waitForText: 'The address is private' },
-  { name: 'reconnecting-detail', path: sel(`r~${OLD}~4`), waitForText: 'This address is reserved' },
+  { name: 'reconnecting-detail', path: sel(`r~${OLD}~4`), waitForText: 'This address is held' },
   { name: 'filter-pull', path: '?kind=pull' },
   { name: 'no-match', path: '?q=zzzz' },
   { name: 'many', state: 'many' },
@@ -48,17 +51,18 @@ export default [
   { name: 'daemon-error', state: 'daemon-error' },
   { name: 'token', state: 'token', path: sel(`${S1}~1`), waitForText: 'Not loading?' },
   { name: 'no-computer', computer: false },
-  // The Setup drawer: the default command, a database port's warning, a pull with a fixed port, a password-protected computer.
-  // Waits on the drawer's first heading: the whole body draws in one pass, and "Run it on the device" sits below a 40-row fold.
+  // The Setup drawer, one step at a time: the choice, the command, a database port's warning, a pull with a fixed port, a
+  // password-protected computer. `?setup=expose` and `?setup=pull` open on the second step.
   { name: 'setup', path: '?setup=new', waitForText: 'What to connect' },
-  { name: 'setup-command', path: '?setup=new', act: [{ waitFor: 'text=Open the tunnel' }, { hover: 'text=If it fails' }] },
-  { name: 'setup-risky', path: '?setup=new', act: [{ fill: 'role=textbox[name="Port"s]', text: '5432' }, { waitFor: 'text=often belongs to a database' }, { hover: 'text=often belongs to a database' }] },
-  { name: 'setup-pull', path: '?setup=new', act: [{ click: 'text=Reach a service on your device' }, { click: 'role=button[name=/^Advanced/]' }, { fill: 'role=textbox[name="Port on atlas"s]', text: '5432' }, { waitFor: 'text=tunnel pull' }, { hover: 'text=tunnel pull' }] },
-  { name: 'setup-login', path: '?setup=new', act: [{ click: 'role=button[name=/^Advanced/]' }, { click: 'text=atlas protects its programs with a password' }, { fill: 'role=textbox[name="User name"s]', text: 'ops' }, { waitFor: 'text=--kit-user' }, { hover: 'text=--kit-user' }] },
-  { name: 'setup-sdk', path: '?setup=new', act: [{ click: 'role=radio[name="SDK"s]' }, { waitFor: 'text=box.tunnel.expose' }, { hover: 'text=box.tunnel.expose' }] },
-  // The first step's Why open, and a field to fix (the run step waits and says so).
+  { name: 'setup-command', path: '?setup=expose', act: [{ click: USE_NEXT }, { waitFor: 'text=Waiting for your device' }] },
+  { name: 'setup-taken', path: '?setup=expose', waitForText: 'Already used by a tunnel' },
+  { name: 'setup-risky', path: '?setup=expose', act: [{ fill: 'role=textbox[name="Port"s]', text: '5432' }, { waitFor: 'text=often belongs to a database' }, { hover: 'text=often belongs to a database' }] },
+  { name: 'setup-pull', path: '?setup=pull', act: [{ click: 'role=button[name=/^Advanced/]' }, { fill: 'role=textbox[name="Port on atlas"s]', text: '5433' }, { click: GO_RUN }, { waitFor: 'text=tunnel pull' }, { hover: 'text=tunnel pull' }] },
+  { name: 'setup-login', path: '?setup=expose', act: [{ click: 'role=button[name=/^Advanced/]' }, { click: 'text=atlas protects its programs with a password' }, { fill: 'role=textbox[name="User name"s]', text: 'ops' }, { click: USE_NEXT }, { waitFor: 'text=--kit-user' }, { hover: 'text=--kit-user' }] },
+  { name: 'setup-sdk', path: '?setup=expose', act: [{ click: USE_NEXT }, { click: 'role=radio[name="SDK"s]' }, { waitFor: 'text=box.tunnel.expose' }, { hover: 'text=box.tunnel.expose' }] },
+  // The first step's Why open, and a field to fix (the way to the command is off and says why).
   { name: 'setup-why', path: '?setup=new', act: [{ waitFor: 'text=Run on your device' }, { click: 'role=button[name="Which one should I pick?"]' }, { waitFor: 'text=Both ways, compared' }] },
-  { name: 'setup-fix', path: '?setup=new', act: [{ fill: 'role=textbox[name="Port"s]', text: '0' }, { waitFor: 'text=Fix the fields above to see the command.' }] },
+  { name: 'setup-fix', path: '?setup=expose', act: [{ fill: 'role=textbox[name="Port"s]', text: '0' }, { waitFor: 'text=Fix the fields above to see the command.' }] },
   // Rows that came after the drawer opened carry New.
   { name: 'new-rows', state: 'appears', path: '?setup=new', act: [{ waitFor: 'text=Run on your device' }, { press: 'Escape' }, { click: 'Refresh' }, { waitFor: 'text=127.0.0.2:5432' }] },
   // Disconnect: the confirm, Disconnecting (the kit has not closed it yet), a lost answer, a refusal; the

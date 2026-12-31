@@ -1,14 +1,13 @@
 // A closing review of a complete choice, in normal flow at the end of the form (never pinned over the fields): the
 // computer itself (mark, name, system), then where it runs and how big that server is, then the project and realms,
 // then what comes with it, folded. Server capacity lives with the server, each recovery action with its field.
-import { Disclosure, Facts, FormSection, Icon, MarkCell, Row, RowNote, Stack, Tag, useStrings, type Fact, type IconName } from '@kit';
+import { Disclosure, Facts, FormSection, SignText, MarkCell, Row, RowNote, Stack, Tag, useStrings, type Fact, type IconName } from '@kit';
+import { hostEnv } from '@core';
 import { computerColor, serverWords, serverCpuKind, sizeText } from '../../logic';
 import strings from '../../strings.en.json';
 import type { Server } from '../../types';
 import { Flag, RealmDot } from '../Bits';
 import { MachineMark } from '../MachineMark';
-import { ProjectDot } from '../ProjectDot';
-
 interface Named { name: string; color?: string | undefined }
 
 type Props = {
@@ -41,7 +40,7 @@ function Included({ kit, dev, ai }: { kit: boolean; dev: boolean; ai: boolean })
     <Disclosure heading={false} title={t('create.sum.comes')}>
       <Row gap={2} wrap>
         {comes.map(({ icon, label }) => (
-          <Tag key={icon}><Icon name={icon} size="sm" /> {label}</Tag>
+          <Tag key={icon} sign={{ icon }}>{label}</Tag>
         ))}
       </Row>
     </Disclosure>
@@ -55,10 +54,15 @@ export function Summary(p: Props) {
   const city = server.place?.split(',')[0] || t('create.placeUnknown');
   const size = sizeText({ cores: server.cpu ?? null, ramGb: server.ram ?? null, kind: serverCpuKind(server) }, t);
   const realms = p.realms ?? [];
+  // In the browser the fields above say it, so the whole of it is one line.
+  if (hostEnv().browserPage === true) {
+    const line = [name, p.copyOf === undefined ? t('create.imageFixed') : t('create.copyFiles', { name: p.copyOf }), city, size, project.name, ...realms.map((r) => r.name)];
+    return <RowNote sign={{ computer: p.color }}><bdi>{[...new Set(line.filter(Boolean))].join(' · ')}</bdi></RowNote>;
+  }
   // A spec row puts its value at the row's end: each value is one Row justified there.
   const facts: Fact[] = [
     { label: t('field.server'), value: <Row justify="end"><Flag cc={server.cc}><bdi>{[shown.label, !shown.includesCity && city, !shown.includesSize && size].filter(Boolean).join(' · ')}</bdi></Flag></Row> },
-    { label: t('field.project'), value: <Row gap={1} justify="end"><ProjectDot color={computerColor(project) ?? undefined} />{project.name}</Row> },
+    { label: t('field.project'), value: <Row justify="end"><SignText sign={{ colour: computerColor(project) ?? undefined }}>{project.name}</SignText></Row> },
     ...(realms.length > 0 ? [{
       label: t(realms.length > 1 ? 'create.realms' : 'create.realm'),
       value: (
@@ -75,7 +79,7 @@ export function Summary(p: Props) {
         <Stack gap={0}>
           <MarkCell gutter={false} weight="strong">{name}</MarkCell>
           {p.copyOf === undefined
-            ? <RowNote><Icon name="debian" size="sm" /> {t('create.imageFixed')}</RowNote>
+            ? <RowNote sign={{ icon: 'linux' }}>{t('create.imageFixed')}</RowNote>
             : <RowNote>{t('create.copyFiles', { name: p.copyOf })}</RowNote>}
         </Stack>
       </Row>

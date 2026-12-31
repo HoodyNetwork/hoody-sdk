@@ -5,6 +5,7 @@
 // The panel can carry one quiet call: a short mono caption over one link button whose own icon is the single brand mark. It
 // stands frameless at the bottom end, or on a line of its own under the words and the drawing where there is less room.
 import { forwardRef, type ReactNode, type Ref } from 'react';
+import { cx } from '../controls/Button';
 import { Drawing } from '../drawings/Drawing';
 import type { Art } from '../drawings/shapes';
 import { Widget } from '../layouts/Layouts';
@@ -24,6 +25,8 @@ export interface IntroPanelProps {
   hide: ReactNode;
   /** The picture: one of the kit's drawings (`art…`). */
   art: Art;
+  /** The page's own picture in the drawing's place. */
+  shot?: ReactNode;
   /** A quiet call beside the drawing: one short caption naming what `calloutAction` is for. */
   calloutLine?: string;
   /** The call's one button (a secondary link button carrying the brand mark with `chip={false}`). */
@@ -31,13 +34,14 @@ export interface IntroPanelProps {
 }
 
 /** Introduce a feature with supporting information and actions. */
-export const IntroPanel = forwardRef<HTMLElement, IntroPanelProps>(function IntroPanel({ labelId, eyebrow, lead, actions, hide, art, calloutLine, calloutAction }, ref) {
+export const IntroPanel = forwardRef<HTMLElement, IntroPanelProps>(function IntroPanel({ labelId, eyebrow, lead, actions, hide, art, shot, calloutLine, calloutAction }, ref) {
   const calloutId = `${labelId}-callout`;
   // Twice as wide as tall and more: it needs a line of its own where the panel is narrow.
   const wide = art.size[0] > 2 * art.size[1];
+  const called = !!calloutLine && !!calloutAction;
   return (
     <Widget size="l" flush fit className={s.card}>
-      <div ref={ref as Ref<HTMLDivElement>} role="group" className={wide ? `${s.root} ${s.wide}` : s.root} aria-labelledby={labelId} tabIndex={-1}>
+      <div ref={ref as Ref<HTMLDivElement>} role="group" className={cx(s.root, wide && s.wide, wide && !called && s.roomy)} aria-labelledby={labelId} tabIndex={-1}>
         <div className={s.text}>
           <p className={s.eyebrow}>{eyebrow}</p>
           {/* One text, a line break after each phrase (the CSS keeps the breaks). */}
@@ -48,8 +52,8 @@ export const IntroPanel = forwardRef<HTMLElement, IntroPanelProps>(function Intr
           {/* After the actions, so Tab goes Open, the tour, then Hide; drawn on its plate at the top end corner. */}
           <span className={s.hide}>{hide}</span>
         </div>
-        <div className={s.picture} aria-hidden="true" data-intro-picture=""><Drawing art={art} /></div>
-        {calloutLine && calloutAction && (
+        <div className={s.picture} aria-hidden="true" data-intro-picture="">{shot ?? <Drawing art={art} />}</div>
+        {called && (
           <div role="group" className={s.callout} aria-labelledby={calloutId} data-intro-callout="">
             <p id={calloutId} className={s.calloutLine}>
               {calloutLine}

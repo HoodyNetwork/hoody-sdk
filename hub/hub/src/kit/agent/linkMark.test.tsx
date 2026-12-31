@@ -134,13 +134,17 @@ describe('marks in a reply', () => {
     expect(c.textContent).not.toContain(PROXY);
     expect(screen.getByRole('button', { name: 'Open atlas · port 3000' })).toBeTruthy();
   });
-  it('a labelled link keeps the agent words and gains the mark after them', () => {
+  it('a labelled link: the agent words are the button, and say where they lead; its other actions follow', () => {
     // A link holding a computer's ids is the kit's secret link (a button that opens it), so its words are read as text.
     const c = draw(`See [the shop](${on('http', 3000)}).`, hostOf(list('running')));
     expect(c.textContent).not.toContain(C);
-    const words = screen.getByText('the shop');
-    const open = screen.getByRole('button', { name: 'Open atlas · port 3000' });
-    expect(words.compareDocumentPosition(open) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const words = screen.getByRole('button', { name: 'the shop (Open atlas · port 3000)' });
+    const more = screen.getByRole('button', { name: 'More for atlas · port 3000' });
+    expect(words.compareDocumentPosition(more) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const tab = vi.spyOn(window, 'open').mockReturnValue(null);
+    fireEvent.click(words);
+    expect(tab).toHaveBeenCalledOnce();
+    tab.mockRestore();
   });
   it('words that hold an id are not shown: the mark stands alone', () => {
     const c = draw(`See [${C}](${on('http', 3000)}).`, hostOf(list('running')));
@@ -167,10 +171,10 @@ describe('marks in a reply', () => {
     expect(openHub).toHaveBeenCalledWith(`/scripts?computer=${SEL}`);
     expect(open).not.toHaveBeenCalled();
   });
-  it('inline code that is one address keeps its look and gains the mark', () => {
+  it('inline code that is one address keeps its look and is the button', () => {
     const c = draw(`Open \`${on('terminal', 2)}\` please`, hostOf(list('running')));
     expect(c.querySelector('code')?.textContent).toBe(on('terminal', 2));
-    expect(screen.getByRole('button', { name: 'Open atlas · Terminal 2' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /\(Open atlas · Terminal 2\)$/ })).toContainElement(c.querySelector('code'));
   });
   it('one mark per target, at most 8 per reply', () => {
     const same = draw(`${on('terminal', 1)} and again ${on('terminal', 1)}`, hostOf(list('running')));

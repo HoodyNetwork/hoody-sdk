@@ -6,8 +6,11 @@
 // never a dead route. The states and their words live in ComputerRequired.shared.tsx (the terminal
 // draws the same ones, ComputerRequired.term.tsx).
 import { useLayoutEffect, useRef } from 'react';
+import { useRouter } from '@tanstack/react-router';
 import { PageFrame } from '@kit/layouts/Layouts';
-import { PageHeader } from '@kit/layouts/PageHeader';
+import { PageHeader, PrimaryButton } from '@kit/layouts/PageHeader';
+import { LookPage, PageLead } from '@kit/look';
+import { windowArea, windowAreas } from '@kit/overlays/windowAreas';
 import { type ComputerRequiredProps, useComputerRequiredContent } from './ComputerRequired.shared';
 import { focusPage } from './focusPage';
 
@@ -33,6 +36,7 @@ function useFocusStaysOnPage(starting: boolean): void {
 export function ComputerRequired(props: ComputerRequiredProps) {
   const { top, className } = props;
   const content = useComputerRequiredContent(props);
+  const pathname = useRouter({ warn: false })?.state.location.pathname ?? '';
   useFocusStaysOnPage(props.state === 'stopped' && props.lifecycle === 'starting');
   if (props.inline) {
     return (
@@ -40,6 +44,23 @@ export function ComputerRequired(props: ComputerRequiredProps) {
         {top}
         {content}
       </div>
+    );
+  }
+  const { title, subtitle, actions, menu, primary, primaryQuiet, ...rest } = props.header;
+  // The head every page has now: its sign and its name at 24 px. A header that says more than that keeps its own.
+  if (typeof title === 'string' && (subtitle === undefined || typeof subtitle === 'string') && Object.values(rest).every((v) => v === undefined || v === false)) {
+    return (
+      <LookPage {...(className ? { className } : {})}>
+        <PageLead
+          title={title}
+          sign={windowAreas[windowArea(pathname)][2]}
+          why={subtitle}
+          more={actions || menu ? <>{actions}{menu}</> : undefined}
+          action={primary ? <PrimaryButton action={primary} quiet={primaryQuiet ?? false} /> : undefined}
+        />
+        {top}
+        {content}
+      </LookPage>
     );
   }
   return (

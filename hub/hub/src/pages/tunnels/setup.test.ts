@@ -1,6 +1,6 @@
 // The Setup panel's pure command builder: inputs → checked values, CLI and SDK text, warnings.
 import { describe, expect, it } from 'vitest';
-import { RISKY_PORTS, buildSetup, checkSetup, kitUserErrorKey, openRow, placeKey, shq, type SetupInput } from './setup';
+import { RISKY_PORTS, arrivedPlaces, buildSetup, checkSetup, kitUserErrorKey, nextPort, openRow, placeKey, shq, takenPorts, type SetupInput } from './setup';
 import strings from './strings.en.json';
 
 const CID = '6a00c0a7e1f2a3b4c5d6e7f8';
@@ -105,13 +105,21 @@ describe('buildSetup: CLI', () => {
 describe('buildSetup: SDK', () => {
   it('expose: computerPort 0 when none is fixed, the local target, and the address printed', () => {
     const s = ok({});
-    expect(s.sdk).toContain(`await hoody.withComputer('${CID}')`);
-    expect(s.sdk).toContain("box.tunnel.expose({ computerPort: 0, to: { host: 'localhost', port: 3000 } })");
+    expect(s.sdk).toContain(`await hoody.api.computers.get('${CID}')`);
+    expect(s.sdk).toContain("const to = { host: 'localhost', port };");
+    expect(s.sdk).toContain('box.tunnel.expose({ computerPort, to })');
+    expect(s.sdk).toContain('await open(0, 3000);');
+    expect(s.sdk).toContain('tunnel.publicUrl');
     expect(s.sdk).toContain('process.env.HOODY_TOKEN');
   });
   it('pull: the fixed port and the host string escaped for JS', () => {
     const s = ok({ mode: 'pull', host: 'db.lan', port: '5432', computerPort: '6543' });
-    expect(s.sdk).toContain("box.tunnel.pull({ computerPort: 6543, to: { host: 'db.lan', port: 5432 } })");
+    expect(s.sdk).toContain("const to = { host: 'db.lan', port };");
+    expect(s.sdk).toContain('box.tunnel.pull({ computerPort, to })');
+    expect(s.sdk).toContain('await open(6543, 5432);');
+  });
+  it('says when a tunnel is over: one that was disconnected does not come back by itself', () => {
+    expect(ok({}).sdk).toContain("kept.ended.then((end) => console.log(port, 'ended:', end.reason));");
   });
 });
 
@@ -191,5 +199,91 @@ describe('the user name box', () => {
     expect(strings[kitUserErrorKey(p!)]).toMatch(/64 characters/);
     const e = checkSetup({ ...base, kitLogin: true, kitUser: '  ' });
     expect(!e.ok && kitUserErrorKey(e.problems.kitUser!)).toBe('setup.err.user');
+  });
+});
+
+describe('the port on the computer: the laptop\'s own number, or a free one', () => {
+  it('same: every port keeps its number, in the command, the program and the address preview', () => {
+    const s = ok({ port: '5173', more: ['3000'], same: true });
+    expect(s.cli).toMatch(/tunnel expose 5173 --port 5173$/);
+    expect(s.cliMore[0]?.cli).toMatch(/tunnel expose 3000 --port 3000$/);
+    expect(s.sdk).toContain('await open(5173, 5173);\nawait open(3000, 3000);');
+    expect(s.previewPort).toBe(5173);
+  });
+  it('a free one: no --port, nothing to preview; a typed port wins over the choice', () => {
+    const s = ok({ port: '5173', same: false });
+    expect(s.cli).not.toContain('--port');
+    expect(s.previewPort).toBeNull();
+    expect(ok({ port: '5173', same: true, computerPort: '8080' }).cli).toMatch(/expose 5173 --port 8080$/);
+  });
+  it('a port below 80 cannot keep its number: a free one is picked', () => {
+    expect(ok({ port: '22', same: true }).cli).not.toContain('--port');
+  });
+  it('take-over reaches each port with a fixed number, and never a service', () => {
+    const s = ok({ port: '5173', more: ['3000'], same: true, takeover: true });
+    expect(s.cli).toMatch(/--port 5173 --takeover$/);
+    expect(s.cliMore[0]?.cli).toMatch(/--port 3000 --takeover$/);
+    expect(ok({ mode: 'pull', port: '5432', same: true, takeover: true }).cli).not.toContain('--takeover');
+  });
+  it('knows which wanted ports a tunnel holds, and which may be taken over', () => {
+    const at = (i: Partial<SetupInput>, ...used: Parameters<typeof takenPorts>[1]) => {
+      const c = checkSetup({ ...base, same: true, ...i });
+      if (!c.ok) throw new Error('not ok');
+      return takenPorts(c.value, used);
+    };
+    const web = { port: 3000, kind: 'expose' as const, addr: null, key: 'a~1', away: false };
+    const inside = { port: 5432, kind: 'pull' as const, addr: '127.0.0.1', key: 'b~1', away: false };
+    expect(at({}, web)).toEqual({ ports: [3000], canTake: true });
+    expect(at({ port: '5432' }, inside)).toEqual({ ports: [5432], canTake: false });
+    expect(at({ mode: 'pull', port: '5432' }, inside)).toEqual({ ports: [5432], canTake: false });
+    expect(at({ mode: 'pull', port: '5432' }, { ...inside, addr: '127.0.0.2' }).ports).toEqual([]);
+    expect(at({ same: false }, web).ports).toEqual([]);
+  });
+});
+
+describe('nextPort (the way out of a held port)', () => {
+  const next = (i: Partial<SetupInput>, ...ports: number[]) => {
+    const c = checkSetup({ ...base, same: true, ...i });
+    if (!c.ok) throw new Error('not ok');
+    const used = ports.map((port) => ({ port, kind: 'expose' as const, addr: null, key: `a~${port}`, away: false }));
+    return nextPort(c.value, used, takenPorts(c.value, used).ports);
+  };
+  it('is the next one no tunnel holds, past those held and those the command itself asks for', () => {
+    expect(next({}, 3000)).toBe(3001);
+    expect(next({}, 3000, 3001)).toBe(3002);
+    expect(next({ more: ['3001'] }, 3000)).toBe(3002);
+    expect(next({ port: '443' }, 443)).toBe(1024);
+  });
+  it('is none where a further port is the held one, or no number is left', () => {
+    expect(next({ more: ['5173'] }, 5173)).toBeNull();
+    expect(next({ more: ['5173'] }, 3000, 5173)).toBeNull();
+    expect(next({ port: '65535' }, 65535)).toBeNull();
+  });
+});
+
+describe('arrivedPlaces (is the laptop there?)', () => {
+  const came = (i: Partial<SetupInput>, now: Parameters<typeof arrivedPlaces>[1], before: Parameters<typeof arrivedPlaces>[2] = []) => {
+    const c = checkSetup({ ...base, same: true, ...i });
+    if (!c.ok) throw new Error('not ok');
+    return arrivedPlaces(c.value, now, before).map((p) => p.key);
+  };
+  const web = (key: string, port: number, away = false) => ({ port, kind: 'expose' as const, addr: null, key, away });
+  it('counts a new place at the port asked for, not an old one, not another port and not one whose device is away', () => {
+    expect(came({}, [web('a~1', 3000)])).toEqual(['a~1']);
+    expect(came({}, [web('a~1', 3000)], [web('a~1', 3000)])).toEqual([]);
+    expect(came({}, [web('a~1', 5173)])).toEqual([]);
+    expect(came({}, [web('a~1', 3000, true)])).toEqual([]);
+    expect(came({ mode: 'pull' }, [web('a~1', 3000)])).toEqual([]);
+  });
+  it('a port taken over counts once the new session holds it', () => {
+    expect(came({ takeover: true }, [web('new~1', 3000)], [web('old~1', 3000)])).toEqual(['new~1']);
+  });
+  it('a free port is any one nobody held, and only as many as the command asks for', () => {
+    expect(came({ same: false }, [web('a~1', 40001), web('b~1', 40002)])).toEqual(['a~1']);
+    expect(came({ same: false }, [web('new~1', 5173)], [web('old~1', 5173)])).toEqual([]);
+  });
+  it('two ports are both waited for', () => {
+    expect(came({ more: ['5173'] }, [web('a~1', 3000)])).toHaveLength(1);
+    expect(came({ more: ['5173'] }, [web('a~1', 3000), web('b~1', 5173)])).toHaveLength(2);
   });
 });

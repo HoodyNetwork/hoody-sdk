@@ -1,13 +1,15 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
- Home                  │ Buy a plan                                                                           [× Close]
+ Home                  │ ▪ Buy a plan                                                                         [× Close]
  Computers             │ Plus
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Bots                  │
+ Bots                2 │
  Email               3 │ │ ✗ Setup failed
- Domains               │ │   We charged $10.00 to your wallet, but setting up your server failed. Give support this
- Board                 │ │   reference.
+ Addresses             │ │   We charged $10.00 to your wallet, but setting up your server failed. Give support this
+ Apps                  │ │   reference.
+ Board                 │
+ Browsers              │ Reference  sub_…1f03 [copy]
  Demo                  │
- Vault                 │ Reference  sub_…1f03 [copy]
+ Vault                 │
                        │
 On atlas ▾             │
  Programs              │
@@ -22,14 +24,12 @@ On atlas ▾             │
                        │
                        │
                        │
-                       │
-                       │
 Account                │
-▌Plans & Billing       │
+▌Billing               │
  Referrals             │
  Keys and tokens       │
  API                   │
- Notifications      26 │
+ Notifications      17 │
  Account               │
                        │
  + Rent servers        │

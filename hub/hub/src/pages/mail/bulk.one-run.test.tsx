@@ -5,8 +5,8 @@ import { act, cleanup, renderPage, screen, userEvent, waitFor, within } from '@a
 import { answers, reply } from '@core';
 import { resetChanges } from '@core/changes';
 import { bump } from '@core/ctx';
-import tableStrings from '@kit/data/DataTable.strings.en.json';
 import { MB_WORK } from './fixtures';
+import { boxes, inBar } from './list.testkit';
 import page from './page';
 import { routes } from './routes';
 import strings from './strings.en.json';
@@ -51,20 +51,16 @@ const rules = [
     return sent.length > 1 ? answer : new Promise<typeof answer>((res) => { end = () => res(answer); });
   }),
 ];
-const button = async (name: string) => (await screen.findAllByRole('button', { name }, WAIT)).at(-1)!;
+/** A button of the bar above the list: it acts on the ticked emails (a line's own button has the same name). */
+const button = inBar;
 const question = () => screen.queryByRole('alertdialog');
 const settle = () => act(async () => { await new Promise((res) => setTimeout(res, 300)); }); // reason: a second run would have been sent, or asked for, by now
 
 /** Trash with its first conversation picked. */
 async function pickOne() {
   const r = await renderPage(page, { path: '/mail?box=trash', rules });
-  await userEvent.click(await screen.findByRole('button', { name: tableStrings['select.start'] }, WAIT));
-  const box = await waitFor(() => {
-    const first = screen.queryAllByRole('checkbox').find((c) => c.closest('tr[data-row-id]') !== null);
-    expect(first).toBeDefined();
-    return first!;
-  }, WAIT);
-  await userEvent.click(box);
+  await waitFor(() => expect(boxes().length).toBeGreaterThan(0), WAIT);
+  await userEvent.click(boxes()[0]!);
   return r;
 }
 /** Press `name` while the conversation cannot be read: its message with Try again. */

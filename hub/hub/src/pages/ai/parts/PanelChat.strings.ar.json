@@ -1,0 +1,16 @@
+{
+  "panel.chats": "Bots والوكلاء",
+  "panel.opening": "جار الفتح…",
+  "panel.make": "جديد",
+  "panel.new": "دردشة جديدة",
+  "panel.newSays": "وكيل يعمل على مهمة واحدة في مجلد",
+  "panel.newBot": "Bot جديد",
+  "panel.newBotSays": "يعمل دائمًا، وله اسم ووظيفة",
+  "panel.search": "ابحث في الدردشات وBots",
+  "panel.show": "ما الذي يُعرض",
+  "panel.show.all": "الكل",
+  "panel.show.bots": "Bots",
+  "panel.show.agents": "الوكلاء",
+  "panel.full": "افتح الصفحة الكاملة",
+  "panel.close": "إغلاق"
+}

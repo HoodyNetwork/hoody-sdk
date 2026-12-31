@@ -8,14 +8,16 @@ import { READ_TIMEOUT_MS, readBodyOk } from './readTime';
 const CRON = '/api/v1/cron';
 const ENTRY = `${CRON}/users/:user/entries`;
 const EDIT = ['schedule', 'command', 'name', 'comment', 'expires_at', 'enabled'] as const;
+// Why a save was refused. Its body may hold a key, so core drops the whole refusal but the codes named here (words: parts/words.ts saveRefused).
+const CRON_NO = ['ENTRY_EXISTS', 'INVALID_SCHEDULE', 'INVALID_COMMAND', 'INVALID_NAME', 'INVALID_EXPIRES_AT', 'EXPIRES_IN_PAST', 'ENTRY_NOT_FOUND', 'PRECONDITION_FAILED'];
 
 export const routes = {
   // commands (cron kit)
   health: defineRoute({ method: 'GET', path: `${CRON}/health`, scope: 'kit', kit: 'cron', index: 1 }),
   info: defineRoute({ method: 'GET', path: `${CRON}/info`, scope: 'kit', kit: 'cron', index: 1 }),
   entries: defineRoute({ method: 'GET', path: `${CRON}/entries`, scope: 'kit', kit: 'cron', index: 1, query: ['page', 'limit'], framed: false, maxBytes: 4 * 1048576 }),
-  create: defineRoute({ method: 'POST', path: ENTRY, scope: 'kit', kit: 'cron', index: 1, body: [...EDIT], secret: ['command'] }),
-  edit: defineRoute({ method: 'PATCH', path: `${ENTRY}/:id`, scope: 'kit', kit: 'cron', index: 1, body: [...EDIT, 'clear_expiration', 'expected_revision'], secret: ['command'] }),
+  create: defineRoute({ method: 'POST', path: ENTRY, scope: 'kit', kit: 'cron', index: 1, body: [...EDIT], secret: ['command'], codes: CRON_NO }),
+  edit: defineRoute({ method: 'PATCH', path: `${ENTRY}/:id`, scope: 'kit', kit: 'cron', index: 1, body: [...EDIT, 'clear_expiration', 'expected_revision'], secret: ['command'], codes: CRON_NO }),
   remove: defineRoute({ method: 'DELETE', path: `${ENTRY}/:id`, scope: 'kit', kit: 'cron', index: 1, query: ['expected_revision'] }),
   run: defineRoute({ method: 'POST', path: `${ENTRY}/:id/run`, scope: 'kit', kit: 'cron', index: 1, body: ['expected_revision'], idem: true }),
   runs: defineRoute<{ runs: RawCronRun[] }>({ method: 'GET', path: `${CRON}/runs`, scope: 'kit', kit: 'cron', index: 1, query: ['user', 'entry_id', 'limit', 'before', 'run_id', 'key'] }),
@@ -31,7 +33,7 @@ export const routes = {
   // How a one-time timer ended, from the file its script keeps (kit/onceTimer.ts). The list waits for it, so not for long.
   once: defineRoute({ method: 'GET', path: '/api/v1/files/*parts', scope: 'kit', kit: 'files', index: 1, maxBytes: 4096, timeoutMs: 5000 }),
   // The address and the data may hold a key. The program answers the id of the schedule it made, or of the same one it already had.
-  curlCreate: defineRoute({ method: 'POST', path: '/api/v1/curl/schedule', scope: 'kit', kit: 'curl', index: 1, body: ['cron', 'request'], secret: ['request'] }),
+  curlCreate: defineRoute({ method: 'POST', path: '/api/v1/curl/schedule', scope: 'kit', kit: 'curl', index: 1, body: ['cron', 'request'], secret: ['request'], codes: ['SCHEDULE_EXISTS', 'INVALID_URL', 'INVALID_CRON_EXPRESSION'] }),
   curlEdit: defineRoute({ method: 'PATCH', path: '/api/v1/curl/schedule/:id', scope: 'kit', kit: 'curl', index: 1, body: ['cron'] }),
   curlRemove: defineRoute({ method: 'DELETE', path: '/api/v1/curl/schedule/:id', scope: 'kit', kit: 'curl', index: 1 }),
   curlToggle: defineRoute({ method: 'PATCH', path: '/api/v1/curl/schedule/:id/toggle', scope: 'kit', kit: 'curl', index: 1, body: ['enabled'] }),

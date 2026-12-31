@@ -11,7 +11,7 @@
  How to start                                                                 █
  ┌───────────────────────┐ ┌───────────────────────┐ ┌───────────────────────┐█
  │                       │ │                       │ │                       │█
- │  (•) Describe it      │ │  ( ) Start from an    │ │  ( ) Write the code   │█
+ │  (•) Describe it      │ │  ( ) Start from an    │ │  ( ) Write the code   │▀
  │  The assistant        │ │      idea             │ │      myself           │
  │  builds it from your  │ │  Ready-made scripts   │ │  For when you         │
  │  words.               │ │  you set up in a      │ │  already know the     │

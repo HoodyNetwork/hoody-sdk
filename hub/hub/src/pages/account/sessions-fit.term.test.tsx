@@ -11,5 +11,6 @@ test('ended sessions at 80x24: what stays is whole', async () => {
   const f = s.frame;
   const row = f.split('\n').find((l) => l.includes('Firefox on Linux'))!;
   expect(row).not.toContain('…');
-  expect(row).toContain('21 days ago');
+  // It ended 20 full days and some hours before the terminal's fixed clock (scripts/term/clock.ts).
+  expect(row).toContain('20 days ago  198.51.100.7 · DE');
 }, 180_000);

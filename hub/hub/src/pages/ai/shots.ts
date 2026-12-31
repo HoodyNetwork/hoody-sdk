@@ -22,21 +22,21 @@ const INSTR_SAVE = (band: string, then: readonly ActStep[] = []): readonly ActSt
 const INSTR_EXTRA = ['1350-light', '1350-dark', '390-dark'] as const;
 // A chat the fixture agent has on atlas, and the steps that open its composer's add menu.
 const CONV = '/c/s-old?computer=atlas.00a1&realm=f1f1f1f1f1f1f1f1f1f1f1f1';
-const ADD_MENU: readonly ActStep[] = [{ click: 'role=button[name="Add files"]' }, { waitFor: 'role=menuitem[name=/From a computer/]' }];
+const ADD_MENU: readonly ActStep[] = [{ click: 'role=button[name="Attach files"]' }, { waitFor: 'role=menuitem[name=/From a computer/]' }];
 // The automations, skills and agents shots are taken at 1350 and 390, light and dark.
 const REVIEW = ['1350-light', '1350-dark', '390-dark'] as const;
 const LOOP_BAR = 'role=group[name="Actions for this loop"]';
 // Open the Skill Hub and search it for "change" (the fixture hub's changelog skill).
 // Waits for the button first: the terminal gate's settle can end before the Skills view is drawn, and a click never waits.
 const HUB_SEARCH: readonly ActStep[] = [
-  { waitFor: 'role=button[name="Add a skill"]' },
-  { click: 'role=button[name="Add a skill"]' }, { click: 'role=menuitem[name=/Find one in the Skill Hub/]' }, { fill: 'role=searchbox[name="Search the Skill Hub"]', text: 'change' },
+  { waitFor: 'role=button[name="New skill"]' },
+  { click: 'role=button[name="New skill"]' }, { click: 'role=menuitem[name=/Find one in the Skill Hub/]' }, { fill: 'role=searchbox[name="Search the Skill Hub"]', text: 'change' },
   { click: 'role=dialog >> role=button[name="Search"]' }, { waitFor: 'role=dialog >> role=table' },
 ];
 
 // The default model's chooser, at Anthropic's setup step (its two ways).
 const CHOOSER_ANTHROPIC: readonly ActStep[] = [
-  { click: 'css=[data-def-change="helper"]' }, { click: 'role=dialog >> role=radio[name=/Needs setup/]' },
+  { click: 'css=[data-def-change="helper"]' }, { click: 'role=dialog >> role=button[name=/^Filters/]' }, { click: 'role=dialog[name="Filters"] >> role=button[name=/^Show/]' }, { click: 'role=menuitemradio[name=/Needs setup/]' }, { press: 'Escape' },
   { click: 'role=dialog >> role=option[name=/Claude Sonnet/]' }, { waitFor: 'role=dialog >> role=radio[name=/Use your Claude plan/]' },
 ];
 
@@ -69,14 +69,14 @@ export default [
   { name: 'spending', path: '/models?section=spending', scrolled: true },
   { name: 'failed-default', state: 'failed', path: '/models?pick=helper', click: 'role=dialog >> role=option[name=/GPT-5/]', act: [CONFIRM, { waitFor: 'text=OpenAI needs a key before this model can answer.' }] },
   { name: 'advanced', path: '/models?section=advanced', click: 'role=region[name="Advanced"] >> role=button[name="Advanced"]', scrolled: true, extra: ['390-dark'] },
-  { name: 'agent-overview', path: '/agents/reviewer', waitForText: 'How much it thinks', extra: ['390-dark'] },
+  { name: 'agent-overview', path: '/agents/reviewer', waitForText: 'Thinking level', extra: ['390-dark'] },
   // A computer whose agent cannot create agents yet: Create agent is refused and the dialog asks for an update.
   {
     name: 'agent-create-unavailable', state: 'agentCreateUnavailable', path: '/agents',
     act: [
-      { click: 'role=button[name="New agent"]' },
+      { click: 'role=button[name="New role"]' },
       { fill: 'role=dialog >> role=textbox[name="Name"]', text: 'team-notes' },
-      { click: 'role=dialog >> role=button[name="Create agent"]' },
+      { click: 'role=dialog >> role=button[name="Create role"]' },
       { waitFor: 'role=dialog >> text=needs an update' },
     ],
   },
@@ -86,13 +86,13 @@ export default [
   { name: 'connect-key-pending', state: 'pending', path: '/models?connect=google', act: SEND_KEY },
   { name: 'connect-key-failed', state: 'failed', path: '/models?connect=google', act: SEND_KEY },
   { name: 'connect-choice', path: '/models?connect=openai' },
-  // Anthropic's two ways: it opens on "Use your Claude plan" (Claude Code's own rows drawn in the drawer); the key beside it.
-  { name: 'connect-plan-install', path: '/models?connect=anthropic' },
-  { name: 'connect-plan-signed-out', state: 'claudeSignedOut', path: '/models?connect=anthropic', extra: ['390-dark'] },
+  // Claude and Google, the same form: the question alone, then one step at a time. The sample computer answers no terminal, so the
+  // steps after a press (installing, the link and the code) are in the tests of Connect and PlanSignIn, not here.
+  { name: 'connect-plan-question', state: 'claudeSignedOut', path: '/models?connect=anthropic', extra: ['390-dark'] },
+  { name: 'connect-plan-install', state: 'needsKey', path: '/models?connect=anthropic', click: 'text=Use your Claude account', extra: ['390-dark'] },
+  { name: 'connect-plan-install-google', state: 'needsKey', path: '/models?connect=google', click: 'text=Use your Google account' },
   { name: 'connect-plan-ready', state: 'claude', path: '/models?connect=anthropic' },
-  // "Use your Claude plan", signing in: the same link and code field in the drawer.
-  { name: 'connect-plan-signin-link', state: 'claudeSignedOut', path: '/models?connect=anthropic', act: [{ click: 'role=dialog >> role=button[name="Open a terminal to sign in"]' }, { waitFor: 'role=dialog >> text=Sign-in link' }], extra: ['390-dark'] },
-  { name: 'connect-plan-key', path: '/models?connect=anthropic', click: 'text=Use an API key' },
+  { name: 'connect-plan-key', state: 'claudeSignedOut', path: '/models?connect=anthropic', click: 'text=Use an API key' },
   // The model chooser's own setup step for Anthropic (the default model's picker): the Claude plan beside the API key. The key
   // is chosen (the way that works for a model from this list); the plan way says where a Claude plan works and leads to its setup.
   { name: 'chooser-plan-ways', path: '/models', act: [...CHOOSER_ANTHROPIC], extra: ['390-dark'] },
@@ -190,7 +190,7 @@ export default [
   // New chat (the AI start page): the composer plate with its agent, model and Options chips over the ways to start; then
   // the agent picker and Options, each in its panel.
   { name: 'new-chat', path: '/new', waitForText: 'What should we do?', extra: ['390-dark'] },
-  { name: 'new-chat-agent-picker', path: '/new', act: [{ click: 'role=button[name=/^Agent: /]' }, { waitFor: 'role=dialog[name="Choose an agent"]' }] },
+  { name: 'new-chat-agent-picker', path: '/new', act: [{ click: 'role=button[name=/^Role: /]' }, { waitFor: 'role=dialog[name="Choose a role"]' }] },
   { name: 'new-chat-model', path: '/new', act: [{ click: 'role=button[name=/^Model: /]' }, { waitFor: 'role=dialog[name="Model for this chat"] >> role=radio' }] },
   { name: 'new-chat-options', path: '/new', act: [{ click: 'role=button[name=/^Options/]' }, { waitFor: 'role=dialog[name="Options for this chat"]' }] },
   // The pause read failed: "Pause state unknown" with Try again in the pane foot (where the pane is beside the screen)
@@ -206,13 +206,13 @@ export default [
   { name: 'loop-new', path: '/auto/loops', act: [{ click: 'role=button[name="New loop"]' }, { waitFor: 'role=dialog[name="New loop"]' }], extra: REVIEW },
   // Skills: the ways to add one (with the agent that writes skills) and the empty list; the Skill Hub's results and a preview
   // (Install at its end, Back in the drawer header); a skill's trust part.
-  { name: 'skill-add', state: 'skillsWriter', path: '/knowledge/skills', act: [{ waitFor: 'role=button[name="Add a skill"]' }, { click: 'role=button[name="Add a skill"]' }, { waitFor: 'role=menuitem[name=/Have one written/]' }], extra: REVIEW },
+  { name: 'skill-add', state: 'skillsWriter', path: '/knowledge/skills', act: [{ waitFor: 'role=button[name="New skill"]' }, { click: 'role=button[name="New skill"]' }, { waitFor: 'role=menuitem[name=/Have one written/]' }], extra: REVIEW },
   { name: 'skill-empty', state: 'skillsEmpty', path: '/knowledge/skills', waitForText: 'No skills here yet', extra: REVIEW },
   { name: 'skill-hub', path: '/knowledge/skills', act: HUB_SEARCH, extra: REVIEW },
   // Knowledge → Memory with Details open: the store's hosts and the on/off switch; then a store that cannot be read.
-  { name: 'memory', path: '/knowledge/memory', waitForText: 'shop', act: [{ click: 'Details' }], extra: REVIEW },
+  { name: 'memory', path: '/knowledge/memory', waitForText: 'my-app', act: [{ click: 'Details' }], extra: REVIEW },
   { name: 'memory-down', state: 'memoryDown', path: '/knowledge/memory', act: [{ click: 'Details' }], extra: REVIEW },
-  { name: 'skill-hub-preview', path: '/knowledge/skills', act: [...HUB_SEARCH, { click: 'role=dialog >> role=button[name=/^Read /]' }, { waitFor: 'role=dialog >> text=Package' }], extra: REVIEW },
-  { name: 'skill-hub-install', path: '/knowledge/skills', act: [...HUB_SEARCH, { click: 'role=dialog >> role=button[name=/^Read /]' }, { waitFor: 'role=dialog >> text=Package' }, { hover: 'role=dialog >> role=button[name="Install"]' }], extra: ['390-dark'] },
+  { name: 'skill-hub-preview', path: '/knowledge/skills', act: [...HUB_SEARCH, { click: 'role=dialog >> [data-row-opens]' }, { waitFor: 'role=dialog >> text=Package' }], extra: REVIEW },
+  { name: 'skill-hub-install', path: '/knowledge/skills', act: [...HUB_SEARCH, { click: 'role=dialog >> [data-row-opens]' }, { waitFor: 'role=dialog >> text=Package' }, { hover: 'role=dialog >> role=button[name="Install"]' }], extra: ['390-dark'] },
   { name: 'skill-trust', path: `/knowledge/skills?sel=${encodeURIComponent('/home/ada/.hoody/skills/deploy-check')}`, waitForText: 'Review and trust…', extra: REVIEW },
 ] satisfies Shots;

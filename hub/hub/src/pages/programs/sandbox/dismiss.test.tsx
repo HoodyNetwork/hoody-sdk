@@ -17,6 +17,7 @@ import { sandboxBusy } from './busy';
 import { SANDBOX_LOCK, dismissHold, sandboxHold, usePart } from './data';
 import { sandboxRulesFor, statusFor, type SandboxWorld } from './fixtures';
 import { check, fromBlock, toBlock, formRestricts } from './form';
+import { limitField } from './limitField.testkit';
 import { readStatus } from './model';
 import { getNote, noteSession, putNote, swapNote } from './notes';
 import { SandboxChip } from './SandboxChip';
@@ -44,7 +45,7 @@ const st = (w: SandboxWorld) => w.status as Record<string, unknown>;
 async function addMemory(v = '64M') {
   await userEvent.click(await screen.findByRole('button', { name: t('sb.add') }));
   const d = await screen.findByRole('dialog');
-  await userEvent.type(within(d).getByRole('textbox', { name: t('sb.ed.maxMemory') }), v);
+  await userEvent.type(await limitField(d), v);
   await userEvent.click(within(d).getByRole('button', { name: t('sb.ed.save') }));
   return d;
 }
@@ -104,7 +105,7 @@ describe('a save never overwrites a policy that changed after the editor opened'
     panel(w);
     await userEvent.click(await screen.findByRole('button', { name: t('sb.add') }));
     const d = await screen.findByRole('dialog');
-    await userEvent.type(within(d).getByRole('textbox', { name: t('sb.ed.maxMemory') }), '64M');
+    await userEvent.type(await limitField(d), '64M');
     st(w)['7'] = statusFor({ network: { mode: 'none' } });
     await userEvent.click(within(d).getByRole('button', { name: t('sb.ed.save') }));
     expect(await within(d).findByText(t('sb.ed.changed', { lines: t('sb.w.netNone') }))).toBeInTheDocument();
@@ -118,7 +119,7 @@ describe('a save never overwrites a policy that changed after the editor opened'
     panel(w);
     await userEvent.click(await screen.findByRole('button', { name: t('sb.add') }));
     const d = await screen.findByRole('dialog');
-    await userEvent.type(within(d).getByRole('textbox', { name: t('sb.ed.maxMemory') }), '64M');
+    await userEvent.type(await limitField(d), '64M');
     w.failStatus = true;
     await userEvent.click(within(d).getByRole('button', { name: t('sb.ed.save') }));
     expect(await within(d).findByText(t('sb.ed.readFailed'))).toBeInTheDocument();

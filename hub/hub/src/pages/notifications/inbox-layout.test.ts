@@ -28,7 +28,7 @@ describe('Inbox on the kit list/detail layout', () => {
   });
 
   it('a selected notice opens in the kit detail pane, with its title as the heading and the kit close button', async () => {
-    await renderPage(page);
+    await renderPage(page, { state: 'many', path: '/notifications?box=unread' });
     await openAtlas();
     const pane = await screen.findByRole('region', { name: kitStrings['listDetail.detail'] });
     expect(within(pane).getByRole('heading', { level: 2, name: /Computer atlas stopped/ })).toBeInTheDocument();
@@ -37,7 +37,7 @@ describe('Inbox on the kit list/detail layout', () => {
 
   // A feed row shows one action beside it, where its notice leads; Mark read is in its ⋯ menu, once.
   it('an unread row offers where it leads as its one button, and Mark read once, in its menu', async () => {
-    await renderPage(page, { state: 'ack-pending-unreadable' });
+    await renderPage(page, { state: 'ack-pending-unreadable', path: '/notifications?box=unread' });
     const table = await screen.findByRole('table', {}, { timeout: 8000 });
     const [id] = await firstRowIds(1);
     const row = await rowOf(id!);
@@ -49,7 +49,7 @@ describe('Inbox on the kit list/detail layout', () => {
   });
 
   it('where a notice leads is a kit link in its detail: Computers, the one place it can name', async () => {
-    await renderPage(page);
+    await renderPage(page, { state: 'many', path: '/notifications?box=unread' });
     await openAtlas();
     const pane = await screen.findByRole('region', { name: kitStrings['listDetail.detail'] });
     const link = within(pane).getByRole('link', { name: strings['action.computers'] });

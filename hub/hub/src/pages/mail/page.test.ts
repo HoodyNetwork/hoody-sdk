@@ -5,6 +5,7 @@ import { act, cleanup, renderHook, renderPage, screen, waitFor } from '@app/test
 import { answers, CoreQueryProvider, reply } from '@core';
 import { useWrite } from './data';
 import { MB_MAIN } from './fixtures';
+import { arrived, replyButton } from './list.testkit';
 import { routes } from './routes';
 import {
   addressRows, allows, encodedSize, hookUrlProblem, isPrivateKeyBlock, isPublicKeyBlock, isSafeLink, limitState, localPartProblem, outsideHoody, parseAccount, parseAddress,
@@ -199,7 +200,8 @@ describe('mail page', () => {
     await waitFor(() => expect(screen.getAllByText('Your invoice for October').length).toBeGreaterThan(0), { timeout: 5000 });
     cleanup();
     await renderPage(page, { path: `/mail?sel=${MB_MAIN}%2Ft0001` });
-    await waitFor(() => expect(screen.getAllByRole('button', { name: strings['reader.reply'] }).length).toBeGreaterThan(0), { timeout: 5000 });
+    await replyButton();
+    await arrived();
     // The reader shows the opened message itself: its facts (Date is the reader's alone) and its sender checks.
     await waitFor(() => expect(screen.getAllByText(strings['reader.date']).length).toBeGreaterThan(0), { timeout: 5000 });
     expect(screen.getAllByText(/^SPF /).length).toBeGreaterThan(0);

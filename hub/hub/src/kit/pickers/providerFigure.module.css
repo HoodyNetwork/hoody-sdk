@@ -1,0 +1,62 @@
+/* The scene's computer with the maker's mark on its screen. */
+.figure {
+  position: relative;
+  display: block;
+  block-size: 64px;
+}
+
+/* In dark the case is as dark as the window: one square of the pixel figures' own edge round it (kit/pro/screens.css; none in light). */
+.case {
+  fill: var(--window-case);
+  stroke: var(--art-edge);
+  stroke-width: 2;
+  paint-order: stroke;
+}
+
+.figure > svg { overflow: visible; }
+.screen { fill: var(--hx-raised); }
+
+/* The screen's own box: 50 px of the 64. */
+.middle {
+  position: absolute;
+  inset-block: 4px 14px;
+  inset-inline: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mark {
+  --mark: 34px;
+
+  display: inline-flex;
+  flex: none;
+  color: var(--hx-ink);
+}
+
+/* These carry their own room in the drawing: a larger box, the same mark to the eye. */
+.mark[data-padded] { --mark: 40px; }
+
+.mark.mark svg {
+  inline-size: var(--mark);
+  block-size: var(--mark);
+}
+
+/* Before the title, where the head has no room for the scene. */
+.small {
+  display: inline-flex;
+  align-items: center;
+}
+
+.small .mark { --mark: 22px; }
+.small .mark[data-padded] { --mark: 26px; }
+
+/* The mark stands once: on the scene's screen where the head draws the scene, else before the title. These are the places where it draws
+   it (overlays/windowSky.css, Drawer.module.css, WindowHeading.module.css). The title's own box for a mark goes with it, so no gap stays. */
+@media (height > 650px) and (forced-colors: none) {
+  @container window (width >= 360px) {
+    [data-window-head]:has([data-window-figure]):not([data-panel-short] *) [data-window-mark]:has(> .small) {
+      display: none;
+    }
+  }
+}

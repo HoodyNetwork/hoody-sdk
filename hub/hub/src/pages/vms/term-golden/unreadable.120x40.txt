@@ -10,7 +10,7 @@
  Vault                 │  ── VMs ──────────────────────────────────────────────────────────────────────────────────────
                        │  · The VMs inside atlas cannot be shown.
 On atlas ▾             │    This Hub cannot read what its VM program
- Programs              │    answered. Check again later; if it stays,
+ Programs & apps       │    answered. Check again later; if it stays,
  Schedules             │    contact support.
  Scripts               │     Check again
  Logs                  │

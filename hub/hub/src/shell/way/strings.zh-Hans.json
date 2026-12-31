@@ -1,0 +1,16 @@
+{
+  "back": "返回 {{name}}",
+  "forward": "前进到 {{name}}",
+  "hint": "返回 {{name}}。按住可显示最近到过的位置。",
+  "list": "你到过的位置",
+  "open": "显示最近到过的位置",
+  "program.terminal": "{{computer}} 的终端",
+  "program.display": "{{computer}} 的桌面",
+  "program.other": "{{computer}} 的程序",
+  "said.computer": "已回到 {{computer}}。",
+  "said.realm": "已回到 {{realm}}。",
+  "said.both": "已回到 {{realm}} 中的 {{computer}}。",
+  "realm.all": "所有领域",
+  "realm.every": "所有领域",
+  "computer.every": "所有电脑"
+}

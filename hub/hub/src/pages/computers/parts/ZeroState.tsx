@@ -10,7 +10,7 @@
 // nothing to press (it moves on to Get a computer by itself), and never names a free server.
 // When the state moves on by itself (a read again after the browser check, the free server added), the computer list is
 // read again too, so a computer that came is shown.
-import { Band, Button, ConfirmDialog, Drawing, EmptyState, ErrorState, FreePlanAvailability, NotifyHint, artComputerNone, artComputerStarting, useGo, useStrings } from '@kit';
+import { Band, Button, ConfirmDialog, Drawing, EmptyState, ErrorState, FreePlanAvailability, NotifyHint, artComputerNone, artComputerStarting, useGo, useStrings, useWindow } from '@kit';
 import { reinstalledOffers, useRealms } from '@core';
 import { useEffect, useRef, useState } from 'react';
 import { useCreate, useZeroState, type ZeroKind } from '../data';
@@ -18,7 +18,8 @@ import { links } from '../links';
 import { availabilityLinks } from '../../billing/links';
 import { useOut } from './useOut';
 import strings from '../strings.en.json';
-import { NoServer, isNoServer, useInviteCode } from './NoServer';
+import { ComputerPitch } from './ComputerPitch';
+import { NoServer, isInLine, isNoServer, useInviteCode } from './NoServer';
 import { ZeroLoading } from './ZeroBits';
 import s from './parts.module.css';
 
@@ -31,10 +32,15 @@ const START: readonly ZeroKind[] = ['invite', 'unavailable', 'mailbox'];
 export function ZeroState({ onDone, onCreate, onImport, realmCount }: { onDone: () => void; onCreate?: () => void; onImport?: () => void; realmCount: number }) {
   const t = useStrings(strings);
   const zero = useZeroState();
-  const pinned = useRealms().pinned;
+  const { pinned, selected } = useRealms();
   const create = useCreate();
   // The unclaimed holds the person was asked about (null: no question open). Only those are freed.
   const [asked, setAsked] = useState<typeof zero.unclaimed | null>(null);
+  const [dismissOpen, setDismissOpen] = useWindow(`dismiss-create.${selected}`);
+  useEffect(() => {
+    if (!dismissOpen) setAsked(null);
+    else if (zero.kind === 'unknown' && zero.unclaimed.length) setAsked((current) => current ?? zero.unclaimed);
+  }, [dismissOpen, zero.kind, zero.unclaimed]);
   const out = useOut();
   const go = useGo();
   const kind = zero.kind;
@@ -56,7 +62,9 @@ export function ZeroState({ onDone, onCreate, onImport, realmCount }: { onDone: 
 
   // An account the Free plan is closed to may still have a server on its way: said by the line below.
   if (isNoServer(kind) && !(kind === 'unavailable' && zero.preparing)) {
-    return <div className={s.stack}>{receipt}<NoServer kind={kind} releaseAt={zero.releaseAt} busy={zero.isFetching} again={again} invite={invite} out={out} /></div>;
+    const own = <NoServer kind={kind} releaseAt={zero.releaseAt} busy={zero.isFetching} again={again} invite={invite} out={out} />;
+    // Who is in line already asked for a server: the place in line, the star and the paid servers, in every realm. The pitch is for the rest.
+    return <div className={s.stack}>{receipt}{isInLine(kind) ? own : <ComputerPitch before={own} />}</div>;
   }
   if (kind === 'unavailable' || kind === 'replacing' || kind === 'paidReserved' || kind === 'owned') {
     return <>{receipt}<FreePlanAvailability mode={zero.preparing ? 'preparing' : kind === 'owned' && zero.room === 'none' ? 'full' : kind} destinations={availabilityLinks} onRefresh={again} /></>;
@@ -68,7 +76,7 @@ export function ZeroState({ onDone, onCreate, onImport, realmCount }: { onDone: 
         {/* A held create (outcome unknown) never updates by itself: its check and Dismiss live in the Create drawer's
             Held band. Never shown as failed. */}
         <EmptyState
-          icon="computer"
+          icon="hourglass"
           // A held create does not move on by itself: no lights that take turns.
           picture={zero.held ? undefined : <Drawing art={artComputerStarting} />}
           title={t('zero.provisioning.title')}
@@ -96,25 +104,26 @@ export function ZeroState({ onDone, onCreate, onImport, realmCount }: { onDone: 
     return (
       <div className={s.stack}>
         <EmptyState
-          icon="computer"
+          icon="not-found"
           title={t('zero.unknown.title')}
           body={t(old.length > 0 ? 'zero.unknown.oldBody' : 'zero.unknown.body')}
           action={
             <>
               <Button variant="secondary" busy={zero.isFetching} onPress={again}>{t('zero.retry')}</Button>
-              {old.length > 0 ? <Button variant="ghost" onPress={() => setAsked(old)}>{t('zero.unknown.dismiss')}</Button> : null}
+              {old.length > 0 ? <Button variant="ghost" onPress={() => { setAsked(old); setDismissOpen(true); }}>{t('zero.unknown.dismiss')}</Button> : null}
             </>
           }
         />
-        <ConfirmDialog overlayId="computers-zero-state-held-dismiss"
-          isOpen={asked !== null}
-          onOpenChange={(open) => !open && setAsked(null)}
+        <ConfirmDialog sign="computer" overlayId="computers-zero-state-held-dismiss"
+          isOpen={dismissOpen && asked !== null}
+          onOpenChange={setDismissOpen}
           title={t('held.dismissTitle')}
           body={<p>{t('held.dismissBody')}</p>}
           confirmIcon="x"
           confirmLabel={t('held.dismissGo')}
           onConfirm={() => {
             const shown = asked ?? [];
+            setDismissOpen(false);
             setAsked(null);
             void Promise.all(shown.map((row) => create.dismissHeld(row))).finally(onDone);
           }}
@@ -128,6 +137,14 @@ export function ZeroState({ onDone, onCreate, onImport, realmCount }: { onDone: 
     // One realm is enough: a computer in no realm (a new account's first one) is outside it too.
     // A page never switches the realm.
     const elsewhere = zero.accountComputers === true && realmCount >= 1 && pinned === null;
+    // Every server is full, or waits for a payment: the window could make none, so the reason stands here at once. A computer
+    // the account has can still be added to this realm.
+    const add = elsewhere && onImport ? <Button variant="secondary" onPress={onImport}>{t('zero.empty.import')}</Button> : undefined;
+    if (zero.blocked === 'full') return <FreePlanAvailability mode="full" title={t('zero.empty.title')} destinations={availabilityLinks} also={add} />;
+    if (zero.blocked) {
+      return <EmptyState icon="server" title={t('zero.empty.title')} body={t('zero.expired.body')} secondary={add}
+        action={out.has.buy ? <Button variant="primary" onPress={() => out.billing()}>{t('zero.expired.renew')}</Button> : undefined} />;
+    }
     return (
       <div className={s.stack}>
         <EmptyState
@@ -138,7 +155,7 @@ export function ZeroState({ onDone, onCreate, onImport, realmCount }: { onDone: 
           body={elsewhere ? t('zero.empty.bodyElsewhere') : onCreate ? t('zero.empty.body') : t('zero.empty.bodyNoCreate')}
           // Not the first computer when the account has one in another realm.
           action={onCreate ? <Button variant="primary" icon="plus" onPress={onCreate}>{t(elsewhere ? 'action.get' : 'zero.empty.create')}</Button> : undefined}
-          secondary={elsewhere && onImport ? <Button variant="secondary" onPress={onImport}>{t('zero.empty.import')}</Button> : undefined}
+          secondary={add}
         />
       </div>
     );
@@ -159,8 +176,8 @@ export function ZeroState({ onDone, onCreate, onImport, realmCount }: { onDone: 
   const rent = gone && offers.rent && out.has.market ? <Button variant="secondary" onPress={() => out.market()}>{t('zero.capacity.rent')}</Button> : null;
   const projects = gone ? <Button variant="primary" onPress={() => go(links.projects)}>{t('zero.reinstalled.projects')}</Button> : null;
   const renew = ended && out.has.buy ? <Button variant="primary" onPress={() => out.billing()}>{t('zero.expired.renew')}</Button> : null;
-  return (
-    <div className={s.stack}>
+  const says = (
+    <>
       {!setting && (offers.reserved || offers.unread) ? <FreePlanAvailability
         mode={offers.reserved ? 'paidReserved' : 'reservedUnread'}
         icon={ended ? 'error' : 'warn'}
@@ -182,6 +199,12 @@ export function ZeroState({ onDone, onCreate, onImport, realmCount }: { onDone: 
         action={projects ?? renew ?? undefined}
         secondary={getOne || rent ? <>{getOne}{rent}</> : undefined}
       />}
+    </>
+  );
+  return (
+    <div className={s.stack}>
+      {/* An ended server with none reserved: on the web the page's own part says it, with the plans and Your servers. */}
+      {ended ? <ComputerPitch before={says} /> : says}
       {roomUnknown ? <Band tone="warn" /* noDetails: the setup answers only that the server list could not be read (room unknown); no rejection reaches this page */ actions={<Button variant="secondary" size="sm" icon="reload" busy={zero.isFetching} onPress={again}>{t('zero.retry')}</Button>}>{t('zero.reinstalled.serversDown')}</Band> : null}
       {receipt}
     </div>

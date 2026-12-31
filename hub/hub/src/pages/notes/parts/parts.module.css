@@ -54,6 +54,11 @@
   }
 }
 
+/* What stands in the frame's place beside a chat while there is none (NoteBeside.tsx). */
+.besideSay {
+  padding: var(--sp-6);
+}
+
 .frame {
   flex: 1 1 auto;
   inline-size: 100%;
@@ -68,11 +73,25 @@
   display: flex;
   flex-direction: column;
   gap: var(--sp-2);
-  padding: var(--sp-4);
+  padding: var(--sp-6) var(--column, var(--sp-4));
   pointer-events: none;
   z-index: var(--z-raised);
 }
 
 .frameWait a {
   pointer-events: auto;
+}
+
+/* The ways of a group's computer: there on hover and for the keyboard, not at rest. They keep their place, so nothing moves. */
+.onHover {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-3);
+  align-items: center;
+}
+
+@media (hover: hover) {
+  tr:not(:hover, :focus-within) .onHover {
+    opacity: 0;
+  }
 }

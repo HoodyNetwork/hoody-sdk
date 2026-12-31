@@ -57,12 +57,12 @@ describe('usability', () => {
     expect(within(dlg).getByText(new RegExp(strings['edit.sentCleared']))).toBeInTheDocument();
   });
 
-  it('a refused save without a value still says "Enter a value"', async () => {
+  it('without a value Save waits and says "Enter a value"', async () => {
     await renderPage(page, { path: `/vault` });
     await userEvent.click(await screen.findByRole('button', { name: strings['action.new'] }));
     await userEvent.type(await screen.findByLabelText(strings['edit.name']), 'ci-token');
     await userEvent.click(screen.getByRole('button', { name: strings['edit.save'] }));
-    expect(await screen.findByText(strings['value.required'])).toBeInTheDocument();
+    expect((await screen.findAllByText(strings['value.required'])).length).toBeGreaterThan(0);
     expect(requestLog.filter((r) => r.method === 'PUT')).toEqual([]);
   });
 
@@ -78,8 +78,8 @@ describe('usability', () => {
   it('the value hint holds whether the value is unread or shown, and says it is read on the eye or Copy and hiding removes it', async () => {
     expect(strings['value.desc']).not.toMatch(/until you press Show\b/);
     expect(strings['value.desc']).not.toMatch(/Masked|Forget value/);
-    expect(strings['value.desc']).toMatch(/hiding it removes it from this page/);
-    expect(strings['value.desc']).toMatch(/Read only on the eye or Copy/);
+    expect(strings['value.desc']).toMatch(/Hide it and it is gone from this page, not from the vault/);
+    expect(strings['value.desc']).toMatch(/Loaded only when you show or copy it/);
   });
 
   it('an entry without the encrypted marker is not called plain before its value was read', async () => {

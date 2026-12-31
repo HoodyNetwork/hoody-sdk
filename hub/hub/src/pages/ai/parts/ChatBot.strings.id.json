@@ -1,8 +1,8 @@
 {
   "chat": "Chat {{bot}}",
   "chatUnnamed": "Chat sebuah Bot",
-  "task": "Tugas untuk {{bot}}",
-  "taskUnnamed": "Tugas untuk sebuah Bot",
+  "task": "Untuk {{bot}}",
+  "taskUnnamed": "Untuk sebuah Bot",
   "gone": "Bot-nya sudah dihapus",
   "unread": "Bot-nya tidak dapat dibaca saat ini",
   "elsewhere": "Bot-nya ada di ranah lain"

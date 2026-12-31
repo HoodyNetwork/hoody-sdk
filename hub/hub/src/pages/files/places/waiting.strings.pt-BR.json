@@ -1,0 +1,7 @@
+{
+  "lede": "Salvo aqui, ainda não no serviço.",
+  "none": "Nenhum arquivo aguardando envio.",
+  "files": "Ver e baixar os arquivos",
+  "since": "{{size}}, desde {{date}}",
+  "more": "Mais opções para {{name}}"
+}

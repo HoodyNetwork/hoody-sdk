@@ -19,9 +19,12 @@
   scrollbar-gutter: stable;
 }
 
+/* What scrolls sideways only lets the wheel and the finger go on up and down: "contain" holds both ways, also the one in which it
+   cannot scroll, and a chat stood still under a pointer over a table (Chrome 156: 0 px of 120). */
 .inline {
   overflow-x: auto;
   overflow-y: hidden;
+  overscroll-behavior-y: auto;
 }
 
 .both {

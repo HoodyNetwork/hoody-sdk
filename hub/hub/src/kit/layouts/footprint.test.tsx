@@ -74,11 +74,13 @@ describe('the CSS says what footprint.ts says', () => {
     expect(decl('.widget[data-footprint=l]', 'grid-column', two)).toBe('span 2');
     expect(decl('.widget[data-footprint]', 'grid-column', one)).toBe('1 / -1');
   });
-  it('one track: a card is as high as its content, the footprint height its cap; xs keeps its own cap', () => {
+  it('on a phone every footprint, including xs, shows the whole body without scrolling', () => {
     const one = '@container content (width < 600px) {\n  .widget[data-footprint]';
-    const body = '.widget[data-footprint]:not([data-footprint=xs]) > .widgetBody:not(.levelRows, .levelFill)';
-    expect(decl(body, 'height', one)).toBe('auto');
-    expect(decl(body, 'max-height', one)).toBe('var(--fp-body)');
+    const body = '.widget[data-footprint] > .widgetBody:not(.levelRows, .levelFill)';
+    expect(decl(body, 'block-size', one)).toBe('auto');
+    expect(decl(body, 'max-block-size', one)).toBe('none');
+    expect(decl(body, 'overflow', one)).toBe('visible');
+    expect(decl(body, 'scrollbar-gutter', one)).toBe('auto');
   });
   it('body heights: s 240, m 320, l (and xl, full) 360', () => {
     expect(FOOTPRINT_BODY).toEqual({ xs: 'fit', s: 240, m: 320, l: 360, xl: 360, full: 360 });

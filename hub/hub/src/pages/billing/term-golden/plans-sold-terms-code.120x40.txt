@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Billing                              ! Wallet $42.50  Low · 1 unpaid server  [⋯]  [Add funds]
+ Computers             │  Manage your servers, check your balance and track AI usage.
+ Files                 │
+ Bots                2 │   Wallet & usage   Plans   Bare metal   Documents
+ Email               3 │  ━━━━━━━━━━━━━━━━─────────────────────────────────────────────────────────────────────────────
+ Addresses             │  │ ! Bright Lynx is on hold. Deleted after Nov 17, 2026 if not paid.                 Pay now
+ Apps                  │
+ Board                 │                                                                                              █
+ Browsers              │    ▪ Available balance                            ◷ Next renewals and end dates              █
+ Demo                  │    $42.50                                         Manage servers and renewals                █
+ Vault                 │                                                                                              █
+                       │    Pays for servers and domains. Bonus and        ▪ Tokyo Workshop                           █
+On atlas ▾             │    Referral credit normally pay for servers       Rental ends Nov 14, 2026                   █
+ Programs              │    only.                                                                                     █
+ Schedules             │                                                   ▪ Swift Otter                              █
+ Scripts               │    Review AI usage Your reservations              Renews Nov 22, 2026             $10.00/mo  █
+ Logs                  │                                                                                              ▀
+ Tunnels               │
+ Notes                 │
+ AI    Waiting for you │  Your servers                                                          How to cancel a server
+ VMs                   │
+                       │  / Search                   Filters ▾                                  6 servers  [↻ Refresh]
+                       │
+                       │    DE Bright Lynx                                          ✗ On hold                [Pay now]
+                       │    Pro plan · Frankfurt, Germany · Unpaid since Oct 20, 2026 · $25.00/mo
+Account                │
+▌Billing               │    Plus · 3 vCPU · 6 GB                                    ● Setting up                     ⋯
+ Referrals             │    Plus plan · Renews Dec 11, 2026 · $10.00/mo · [■ on ] Auto-renew on
+ Keys and tokens       │     · Add $2.50 before this renewal.
+ API                   │
+ Notifications      17 │    SG Swift Otter                                          ● Active               [Upgrade] ⋯
+ Account               │    Plus plan · Singapore · Renews Nov 22, 2026 · $10.00/mo · [■ on ] Auto-renew on
+                       │
+ + Rent servers        │    SG Calm Falcon                                          ● Active               [Upgrade] ⋯
+ Guide                 │    Pro plan · Singapore · Paid until Dec 5, 2026, then stops a day later · $25.00/mo
+ Support             2 │     · [□ off] Auto-renew off · Turn on auto-renew and add $17.50 to cover this renewal.
+                       │
+hub.example.test       │    JP Tokyo Workshop                                       ● Manual renewal   [Extend rental]
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -10,7 +10,7 @@
 ▌Vault                 │  ▌ O old-secret           · Not marked     Yours           251 B                19 days ago
                        │
 On atlas ▾             │
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

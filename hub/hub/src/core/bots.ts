@@ -1,18 +1,24 @@
 // One Bot list per computer serves the shell badge, Bots page and Board picker.
 // The badge skips held computers and failed reads. A partial count is a lower
 // bound. Zero requires a complete list and an answer from every running computer.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { botReportOf, byReport, stillUnseen, useReportsSeenRev, type UnseenReport, type UnseenReports } from './botReports';
+import { useCapableComputers } from './agent-capabilities';
 import { hashKey } from '@tanstack/react-query';
-import { agentHeld, useAgentBackoffRev } from './agent-backoff';
+import { agentHeld, onAgentAnswered, useAgentBackoffRev } from './agent-backoff';
+import { listSource } from './chat-attention.pure';
 import { useVisible } from './chat-attention.web';
+import { chatListRealm, chatPlace, markPinned, onPinned, pinnedRev, type ChatListIn, type ChatSessionPage } from './chat-lists';
 import { computerState } from './computer';
-import type { Target } from './ctx';
+import { snapshot, type Target } from './ctx';
 import { routingNode } from './hosts';
 import { computersPage, type ComputerWire } from './power';
-import { queryClient, useCore } from './query';
-import { coreSource, sourceReads } from './source';
+import { keyComputer, prefix, queryClient, useCore } from './query';
+import { useRealms } from './realms';
+import { coreSource, endRest, sourceReads } from './source';
 import { defineRoute } from './routes';
 import { isoTime } from './shape';
+import { refusalOf } from './shut-note';
 import { useCan } from './token';
 import type { Reading } from '../kit/tiles/tile.read';
 
@@ -95,7 +101,7 @@ export function useBotsWaiting(): number | undefined {
  *  while the page is visible, every WAITING_POLL_MS while a fresh answer shows a Bot waiting: computerBotsRead). A caller
  *  that passes `away` is the Bot alert's: it never polls a visible page itself (the badge does), and unless false it goes on
  *  reading while the page is hidden, about once a minute (computerBotsRead whileAway). */
-function useRunningBotLists(away?: BotsAway) {
+function useRunningBotLists(away?: BotsAway, observeOnly = false) {
   const core = useCore();
   const readable = useCan('computers.read');
   const visible = useVisible();
@@ -112,15 +118,17 @@ function useRunningBotLists(away?: BotsAway) {
   const waiting = missing && retryAt > Date.now();
   // A page that knew them keeps this read enabled while hidden, which asks nothing: turned off and on again it would read them on
   // every return, under an open dialog too. The return's own read is the shell's, with its rules (shell/returnWatch.ts).
-  const rows = computersPage.use(undefined, { enabled: on && (visible || (missing ? !waiting : known.current === place)) });
+  const rows = computersPage.use(undefined, { enabled: !observeOnly && on && (visible || (missing ? !waiting : known.current === place)) });
   const [looks, lookAgain] = useState(0); // counted, so that a look that came too early (the clock was set back) waits again
-  const failedAt = rows.errorUpdatedAt; // read here, so that a failure draws again and retryAt is known
+  // Read here, so that a failure draws again and retryAt is known. The count, never errorUpdatedAt: of an answer that cannot be
+  // read (no list in it) that one is the time of each draw, and reading it would draw without end.
+  const failures = rows.errorUpdateCount;
   useEffect(() => {
     if (!waiting) return undefined;
     // A look a minute at most: a browser timer cannot hold a wait of weeks (it fires at once, and would again without end).
     const id = setTimeout(() => lookAgain((n) => n + 1), Math.min(Math.max(0, retryAt - Date.now()), AWAY_POLL_MS) + 50);
     return () => clearTimeout(id);
-  }, [waiting, retryAt, failedAt, looks]);
+  }, [waiting, retryAt, failures, looks]);
   const listed = rows.data !== undefined;
   useEffect(() => { if (listed) known.current = place; }, [listed, place]);
   // A failed refresh keeps its last answer (the read is keyed by account and realm, so it is this account's, in this realm):
@@ -138,9 +146,10 @@ function useRunningBotLists(away?: BotsAway) {
     ids.push(target.container.id);
   }
   const lists = botsSource.useQueries<BotList, string>('computerBots', ids, {
-    enabled: reads,
-    refetchInterval: away === undefined ? 30_000 : false,
+    enabled: !observeOnly && reads,
+    refetchInterval: !observeOnly && away === undefined ? 30_000 : false,
     away: !visible && !!away,
+    shared: true,
   });
   return { on, rows, targets, unaddressed, ids, lists };
 }
@@ -182,6 +191,20 @@ function waitStatesOf(computer: string, bot: Record<string, unknown>, bots: Set<
   });
 }
 
+/** Nothing answered there: no answer at all, or the proxy in front of the computer said so. A list that fails with an answer of its own
+ *  is no sign of a computer that was away. */
+function wasSilent(error: unknown): boolean {
+  // A read on its way: a list that never answered has no error meanwhile, and its own answer comes anyway.
+  if (error == null) return false;
+  const status = (error as { status?: number | null }).status ?? 0;
+  return status === 0 || (status >= 502 && status <= 504);
+}
+// A computer that was silent for long answers something again, whoever started it and however quickly: its Bots are asked for at once.
+onAgentAnswered((computer) => {
+  const list = sourceReads('bots', ['computerBots']);
+  endRest((q) => list(q.queryKey) && JSON.stringify(q.queryKey[8]) === computer && wasSilent(q.state.error) && !refused(q.state, Date.now()));
+});
+
 /** What waits on the running computers' Bots, one entry per computer whose list answered (a list whose last read failed is
  *  left out: unknown), for the shell's Bot alert; undefined with no account. The lists are the badge's own reads. `away`:
  *  go on reading while the page is hidden (useRunningBotLists); shown again after that, the lists are read at once, so what
@@ -208,6 +231,16 @@ export function useBotWaits(away: BotsAway): readonly BotWaits[] | undefined {
         && (visible || Math.max(q.state.dataUpdatedAt, q.state.errorUpdatedAt) < behindAt.current),
     }, { cancelRefetch: false }).catch(() => undefined);
   }, [visible, away, watched]);
+  // A computer that runs again after it was off: if its list failed for long, it is not left to the long pause of that.
+  const ran = useRef<ReadonlySet<string> | null>(null);
+  useEffect(() => {
+    const runs = new Set(watched ? watched.split(' ') : []), was = ran.current;
+    ran.current = runs;
+    const back = was ? [...runs].filter((id) => !was.has(id)) : [];
+    if (back.length === 0) return;
+    const list = sourceReads('bots', ['computerBots']);
+    endRest((q) => list(q.queryKey) && back.includes(String((q.queryKey[8] as readonly unknown[] | null)?.[1])) && !refused(q.state, Date.now()));
+  }, [watched]);
   if (!on) return undefined;
   const out: BotWaits[] = [];
   lists.forEach((list, i) => {
@@ -395,7 +428,9 @@ export function useBotsAwaitingDecision(watch: readonly WatchedBot[] = []): Bots
   const running = new Set(on ? targets.map((t) => t.container.id) : []);
   const watched = new Set(watch.filter((w) => botIdOk(w.bot) && botRealmOk(w.realm)).map((w) => botKeyOf(w.computer, w.realm, w.bot)));
   const last = memo.current.known;
-  for (const key of [...last.keys()]) if (!watched.has(key) || !running.has(key.slice(0, key.indexOf('~')))) last.delete(key);
+  // Nor is a Bot of a computer whose access rules keep this Hub out: nothing here can answer it, and the page says why.
+  const shut = (computer: string): boolean => refusalOf(computer)?.programs.get('agent-1') === 'rules';
+  for (const key of [...last.keys()]) if (!watched.has(key) || !running.has(key.slice(0, key.indexOf('~'))) || shut(key.slice(0, key.indexOf('~')))) last.delete(key);
   for (const key of watched) {
     if (!running.has(key.slice(0, key.indexOf('~')))) continue;
     const was = last.get(key);
@@ -446,6 +481,67 @@ export function useBotsWaitingRead(): BotsWaitingRead | undefined {
   // Zero requires the complete fleet and a complete answer from every running computer.
   if (answered !== targets.length) whole = false;
   return total === 0 && !whole ? undefined : { count: total, atLeast: !whole };
+}
+
+interface BotNeedingYou {
+  computerId: string;
+  realm: string;
+  id: string;
+  name: string;
+}
+
+/** Observe the badge's answers without starting a read or a poll. Only unambiguous keys can open a Bot. */
+export function useBotsNeedingYou(): readonly BotNeedingYou[] {
+  const { on, rows, ids, lists } = useRunningBotLists(undefined, true);
+  const found: BotNeedingYou[] = [];
+  if (on && rows.data && !rows.isError) {
+    lists.forEach(({ data, isError }, i) => {
+      const computerId = ids[i];
+      if (!computerId || isError || !data || data.computerId !== computerId) return;
+      const waiting = new Set<string>();
+      for (const b of data.items) {
+        if (botIdOk(b.id) && botRealmOk(b.realm) && typeof b.name === 'string' && b.name.trim() && botNeedsYou(b)) {
+          waiting.add(botKeyOf(computerId, b.realm, b.id));
+        }
+      }
+      for (const { realm, id, name } of data.bots) {
+        if (waiting.has(botKeyOf(computerId, realm, id))) found.push({ computerId, realm, id, name });
+      }
+    });
+  }
+  const sig = JSON.stringify(found);
+  return useMemo(() => JSON.parse(sig) as BotNeedingYou[], [sig]);
+}
+
+/** The Bots whose last scheduled run nobody has looked at yet, from the badge's own reads (none of its own): failed ones first. Only
+ *  what an agent said is here: a computer that has not answered, or whose last read failed, adds nothing. A Bot another agent program
+ *  serves is left out, as on the badge. undefined: no account, or no computer has answered. The answer keeps its identity while
+ *  nothing in it changes. */
+export function useUnseenReports(): UnseenReports | undefined {
+  const { on, rows, targets, unaddressed, ids, lists } = useRunningBotLists();
+  const capable = useReportComputers(ids, lists);
+  useReportsSeenRev();
+  let sig = '';
+  if (on && rows.data && !rows.isError) {
+    const found: UnseenReport[] = [];
+    let answered = 0;
+    let whole = rows.data.complete && unaddressed === 0;
+    lists.forEach((list, i) => {
+      const computer = ids[i];
+      if (computer === undefined || list.isError || !list.data) return;
+      answered++;
+      if (list.data.hasMore) whole = false;
+      for (const bot of list.data.items) {
+        if (botServedElsewhere(bot) || !botIdOk(bot.id) || !botRealmOk(bot.realm)) continue;
+        const key = botKeyOf(computer, bot.realm, bot.id);
+        if (!capable.has(computer) || typeof bot.uid !== 'string' || !bot.uid.trim()) continue;
+        const report = stillUnseen(key, bot.uid, botReportOf(bot));
+        if (report) found.push({ key, name: typeof bot.name === 'string' && bot.name.trim() ? bot.name : bot.id, report });
+      }
+    });
+    if (answered > 0) sig = JSON.stringify({ rows: found.sort(byReport), atLeast: !(whole && answered === targets.length) } satisfies UnseenReports);
+  }
+  return useMemo(() => (sig ? (JSON.parse(sig) as UnseenReports) : undefined), [sig]);
 }
 
 /** One running computer's Bots by when they last did something. `at`: null for a Bot nobody wrote to yet, undefined where its
@@ -623,9 +719,21 @@ export const computerBotsRead = {
   staleTime: 15_000,
   refetchMs: 15_000,
   waitAfterRefusal: true as const,
+  restsWhenFailing: true as const,
   keepFailed: true as const,
   paceWhile: { ms: WAITING_POLL_MS, when: (d: unknown) => listWaits(d) },
   whileAway: { ms: AWAY_POLL_MS, when: (d: unknown) => ((d as BotList | null)?.items.length ?? 0) > 0 },
+};
+/** One computer's Bots of every realm this login serves, whichever realm is chosen: for what waits elsewhere (shell/waitingChats.ts). */
+export const everyRealmBotsRead = {
+  route: botsListRoute,
+  input: (target: Target) => ({ query: { limit: 100 }, realm: 'all', target }),
+  select: (raw: unknown): BotList => {
+    const l = parseBotList(raw);
+    if (!l) throw new Error('bots: not a list');
+    return l;
+  },
+  waitAfterRefusal: true as const,
 };
 /** One Bot's approval state, read on its own (useBotsAwaitingDecision's watched Bots the lists do not show). */
 interface BotGate { readonly waiting: boolean; readonly gate: string }
@@ -725,4 +833,76 @@ export function useComputerBots(target: Target | null): { bots: ComputerBot[] | 
   const retry = useCallback(() => void refetch(), [refetch]);
   const bots = useMemo(() => (q.isError || !q.data ? undefined : [...q.data.bots]), [q.isError, q.data]);
   return { bots, failed: q.isError, retry };
+}
+
+/** How old an answer may be and still say what works now. */
+const WORK_FRESH_MS = 60_000;
+/** How long a question waits for its lists before it says that it can't tell: most answers come sooner, so no line comes and goes. */
+const WORK_WAIT_MS = 1_000;
+
+/** The names of the work in recent successful lists from this account, realm and computer. Sends no reads (useWorkAtRestart does).
+ *  `chatName`: what the chat list calls a chat, which often has no name of its own; a working one is never left out for that. */
+export function workAtRestart(id: string, chatName: (name: string, firstMessage: string) => string): string[] {
+  const here = prefix(snapshot());
+  const bots = sourceReads('bots', 'computerBots');
+  const chats = sourceReads('ai', ['chats.sessions', 'chats.sessionsHere']);
+  const names = new Map<string, string>();
+  for (const { queryKey: k, state } of queryClient.getQueryCache().getAll()) {
+    if (!here.every((part, i) => k[i] === part) || keyComputer(k)?.[1] !== id || state.status !== 'success' || state.isInvalidated || Date.now() - state.dataUpdatedAt > WORK_FRESH_MS) continue;
+    const data = rec(state.data);
+    const rows = bots(k) ? data?.items : chats(k) ? data?.sessions : undefined;
+    if (!Array.isArray(rows)) continue;
+    for (const row of rows) {
+      const r = rec(row);
+      if (!r || typeof r.id !== 'string' || typeof r.realm !== 'string') continue;
+      const own = typeof r.name === 'string' ? r.name.trim() : '';
+      const name = bots(k) ? own : chatName(own, typeof r.firstMessage === 'string' ? r.firstMessage : '');
+      if (!name) continue;
+      const working = bots(k) ? r.turn_running === true && !botServedElsewhere(r) && !botWaiting(r)
+        : r.state === 'running' && r.agent !== 'bot' && !r.origin && !r.pendingGate;
+      if (working) names.set(JSON.stringify([bots(k), r.realm, r.id]), name);
+    }
+  }
+  return [...names.values()];
+}
+
+/** What works on a computer while its restart is asked about: both lists are read when the question opens, and again while it stays
+ *  open. `unknown`: a list could not be read, or takes long, so no names doesn't mean that nothing works. An agent without such a
+ *  list at all (404) has nothing of that kind. */
+export function useWorkAtRestart(id: string, chatName: (name: string, firstMessage: string) => string): { names: string[]; unknown: boolean } {
+  const shown = useRealms().selected;
+  useSyncExternalStore(onPinned, pinnedRev, pinnedRev);
+  useAgentBackoffRev();
+  const target = botTargetOf(id);
+  const on = target.project.id !== '' && !agentHeld(target);
+  const place = chatPlace(target, shown);
+  const { realm, here } = chatListRealm(place, shown);
+  const bots = botsSource.useQuery<BotList, string>('computerBots', id, { enabled: on });
+  const chats = listSource.useQuery<ChatSessionPage, ChatListIn>(here ? 'chats.sessionsHere' : 'chats.sessions', { target, realm, page: 1 }, { enabled: on, refetchInterval: 20_000 });
+  const pinned = on && !here && shown === 'all' && chats.error?.code === 'realm_scope_unsupported';
+  useEffect(() => { if (pinned) markPinned(place); }, [pinned, place]);
+  // A list that failed before the question opened says nothing about now, and does not read itself again (keepFailed).
+  const [opened] = useState(() => Date.now());
+  const before = on && bots.isError && bots.errorUpdatedAt < opened;
+  const { refetch } = bots;
+  useEffect(() => { if (before) void refetch(); }, [before, refetch]);
+  const botsNone = !before && bots.error?.kind === 'not_found';
+  const chatsNone = chats.error?.kind === 'not_found';
+  const fresh = (at: number): boolean => Date.now() - at <= WORK_FRESH_MS;
+  const failed = !on || (bots.isError && !before && !botsNone) || (chats.isError && !chatsNone && !pinned);
+  const told = !failed && (botsNone || (bots.isSuccess && fresh(bots.dataUpdatedAt))) && (chatsNone || (chats.isSuccess && fresh(chats.dataUpdatedAt)));
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    setLate(false);
+    if (told) return undefined;
+    const timer = setTimeout(() => setLate(true), WORK_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [told, id]);
+  return { names: workAtRestart(id, chatName), unknown: failed || (!told && late) };
+}
+
+/** Only ask for capabilities where a list actually carries a report. */
+export function useReportComputers(ids: readonly string[], lists: readonly { data?: BotList; isError: boolean }[]): Set<string> {
+  const wanted = ids.filter((_, i) => !lists[i]?.isError && lists[i]?.data?.items.some((b) => !!botReportOf(b)));
+  return useCapableComputers(wanted.map(botTargetOf), 'bot_unseen_report');
 }

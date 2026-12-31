@@ -10,7 +10,7 @@
  Vault                 │                                                                                              █
                        │ To (unavailable)                                                                             █
 On atlas ▾             │ │ ___________________________________________________________________________________________█
- Programs              │                                                                                              █
+ Programs & apps       │                                                                                              █
  Schedules             │ [+ Add Cc] [+ Add Bcc]                                                                       █
  Scripts               │                                                                                              █
  Logs                  │ Subject (read only)                                                                          █

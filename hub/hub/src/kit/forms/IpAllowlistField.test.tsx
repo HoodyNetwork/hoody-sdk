@@ -2,7 +2,7 @@
 // gives readIp (its own GET /ip read); the button only fills the field, nothing is sent. The address read shows as a
 // kit IpInfo chip; a private or already listed address is shown and never added; an IPv6 answer only asks for an IPv4
 // address (the address is not shown: the Hub offers no IPv6).
-import { act, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { startTransition, Suspense, useState } from 'react';
 import { describe, expect, it } from 'vitest';
@@ -45,6 +45,20 @@ describe('kit IpAllowlistField: Add my IP', () => {
     await press();
     await screen.findByText(strings['ipf.added']);
     expect(box().value).toBe('198.51.100.0/24, 203.0.113.7');
+  });
+
+  it('a key pressed right after the answer keeps both the address and the key', async () => {
+    let answer: (d: IpDetails | null) => void = () => {};
+    render(<Plain readIp={() => new Promise<IpDetails | null>((r) => { answer = r; })} initial="198.51.100." />);
+    await press();
+    await act(async () => {
+      box().focus();
+      answer(V4);
+      for (let i = 0; i < 5; i++) await Promise.resolve();
+      // A key adds to what the box shows in this moment, and sends the whole of it.
+      fireEvent.change(box(), { target: { value: `${box().value}1` } });
+    });
+    expect(box().value).toBe('203.0.113.7, 198.51.100.1');
   });
 
   it('an address already listed says so and is not added twice', async () => {

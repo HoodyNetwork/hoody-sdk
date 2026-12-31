@@ -3,6 +3,8 @@
 // from the nav (navDoc.ts; FULL's by default).
 import { Button as AriaButton, Link as AriaLink } from 'react-aria-components';
 import { useMemo } from 'react';
+import { PixelSign } from '@kit';
+import { pageSign } from './nav';
 import { useAskDock } from '@kit/ask';
 import { useAskActivityLabel, useAskWaiting } from '../ask';
 import { cx } from '@kit/controls/Button';
@@ -22,27 +24,28 @@ import { preloadPage } from './preload';
 import strings from './strings.en.json';
 import s from './BottomNav.module.css';
 
-/** FULL's tabs (navDoc.ts TODAY_TABS, pinned equal); the page manifest supplies each visible tab's translated label and path. */
+/** Full's tabs. The page manifest supplies each visible tab's translated label and path. */
 export const BOTTOM_TABS: readonly { id: string; icon: IconName }[] = [
-  { id: 'home', icon: 'page-home' },
+  { id: 'home', icon: 'hoody-bots' },
+  { id: 'bots', icon: 'hoody-bots' },
   { id: 'ai', icon: 'hoody-ai' },
   { id: 'computers', icon: 'hoody-virtual-server' },
-  { id: 'bots', icon: 'hoody-bots' },
 ];
 
-const under = (path: string, base: string) => path === base || path.startsWith(`${base}/`) || (base === '/home' && (path === '/' || path === ''));
+const under = (path: string, base: string) => path === base || path.startsWith(`${base}/`) || (base === '/overview' && (path === '/' || path === ''));
 
 /** `inert`: behind the open phone More drawer (its scrim covers the bar): out of Tab order and of the accessibility tree. */
 export function BottomNav({ pages, nav = fullShellNav(), onMore, moreOpen, className, inert = false }: { pages: readonly PageManifest[]; nav?: ShellNav; onMore: () => void; moreOpen: boolean; className?: string; inert?: boolean }) {
   const t = useStrings(strings);
   const path = usePathname();
   const ask = useAskDock();
-  const askWaiting = useAskWaiting();
+  const full = nav === fullShellNav();
+  const { botsWaiting, botsWaitingAtLeast, waitingChats } = useShellData();
+  const askWaiting = useAskWaiting() || (full && !!waitingChats?.length);
   const act = useAskActivityLabel();
   const askRunning = !ask.isOpen && act.label ? act.activity?.running ?? 0 : 0;
   // As the top bar's (askButtonName): the waiting words name the AI tab themselves ("AI, waiting for you").
   const askName = askButtonName({ ask: t('top.ask'), waiting: t('top.askWaiting') }, askWaiting, askRunning ? act.label : '', !!act.activity?.waiting);
-  const { botsWaiting, botsWaitingAtLeast } = useShellData();
   const waiting = botsWaiting ?? 0;
   const atLeast = !!botsWaitingAtLeast;
   const lang = hubLanguage();
@@ -61,16 +64,17 @@ export function BottomNav({ pages, nav = fullShellNav(), onMore, moreOpen, class
   const { totals, probes } = useSharedNavTotals(behindMore);
   const moreCounts = counts !== 'none' && behindMore.some((p) => (totals[p.id] ?? 0) > 0);
   return (
-    <nav className={cx(s.bar, className)} data-hub-tabbar="" aria-label={t('bottom.label')} hidden={ask.isOpen} inert={inert}>
+    <nav className={cx(s.bar, full && s.full, className)} data-hub-tabbar="" aria-label={t('bottom.label')} hidden={ask.isOpen} inert={inert}>
       {tabs.map((tab) => {
+        const sign = full && pageSign[tab.id];
         const current = !ask.isOpen && !moreOpen && under(path, tab.path);
         const needs = botsCount && tab.id === 'bots' && waiting > 0;
-        const needsDot = needs && counts === 'dot';
+        const needsDot = needs && (full || counts === 'dot');
         const count = countText(waiting, atLeast);
-        // The running count takes priority over the waiting dot.
+        // Full keeps a pending request visible even while another chat runs.
         const ai = tab.id === 'ai';
         const aiRunning = ai ? askRunning : 0;
-        const aiWaiting = ai && !aiRunning && askWaiting;
+        const aiWaiting = ai && (full || !aiRunning) && askWaiting;
         return (
           <AriaLink
             key={tab.id}
@@ -81,7 +85,7 @@ export function BottomNav({ pages, nav = fullShellNav(), onMore, moreOpen, class
             // the sidebar's badged links do; the badge is aria-hidden, so the name carries it.
             aria-label={
               needs
-                ? atLeast
+                ? full ? t('nav.badge.aiWaiting', { name: tab.text }) : atLeast
                   ? t('bottom.botsWaitingAtLeast', { shown: count, name: tab.text, count: Math.min(waiting, 99) })
                   : t('bottom.botsWaiting', { count, name: tab.text })
                 : aiRunning
@@ -99,7 +103,7 @@ export function BottomNav({ pages, nav = fullShellNav(), onMore, moreOpen, class
             }}
           >
             <span className={s.icon}>
-              <Icon name={tab.icon} />
+              {sign ? <PixelSign name={sign} /> : <Icon name={tab.icon} />}
               {needs && !needsDot && <CountMark n={waiting} capped={atLeast} tone="accent" className={s.count} />}
               {needsDot && <span className={s.dot} aria-hidden="true" />}
               {aiRunning > 0 && <CountMark n={aiRunning} tone="accent" className={s.count} />}
@@ -115,7 +119,7 @@ export function BottomNav({ pages, nav = fullShellNav(), onMore, moreOpen, class
       {nav.more !== 'none' && (
         <AriaButton className={cx(s.tab, (moreOpen || (!onTab && !ask.isOpen)) && s.current)} aria-expanded={moreOpen} aria-label={moreCounts ? t('bottom.moreUnread') : undefined} onPress={onMore}>
           <span className={s.icon}>
-            <Icon name="menu" />
+            {full ? <PixelSign name="hub" /> : <Icon name="menu" />}
             {moreCounts && <span className={cx(s.dot, s.dotCount)} aria-hidden="true" />}
           </span>
           <span className={s.label}>{t('bottom.more')}</span>

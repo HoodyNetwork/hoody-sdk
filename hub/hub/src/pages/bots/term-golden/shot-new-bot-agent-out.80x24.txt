@@ -8,8 +8,8 @@
  This Bot will belong only to the                                             █
  Personal realm.                                                              █
                                                                               █
- i The Bot can't work on a timer: the agent on atlas isn't   Sign the agent in█
-   signed in to your Hoody account. Signing in gives                          ▀
+ i The Bot can't work on a timer: the agent on atlas isn't   Sign the agent in▀
+   signed in to your Hoody account. Signing in gives
    everything it runs a key to your whole account. hoody
    logout on this device ends it.
  ─────────────────────────────────────────────────────────────────────────────
@@ -19,6 +19,6 @@
  ( ) Claude  Your Claude plan
  ( ) Gemini  Your Google account
  ( ) ChatGPT  Your ChatGPT account
- More models
  ──────────────────────────────────────────────────────────────────────────────
+ ! Allow everything is on
                                                           [Cancel]  Create Bot

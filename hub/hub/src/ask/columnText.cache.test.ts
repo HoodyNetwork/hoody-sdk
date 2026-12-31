@@ -49,6 +49,26 @@ describe('shown reply text', () => {
     expect(scrubbed.length - n).toBe(1);
   });
 
+  it('a chat with more text than the cache holds is scrubbed once all the same, its steps too, and again after an account change', () => {
+    const reply = (i: number) => ({ k: 'reply' as const, key: 'c' + i, text: `long ${i} ` + 'word '.repeat(9000), streaming: false, final: true, cost: null, at: null });
+    const trail = (i: number) => ({ k: 'trail' as const, key: 't' + i, rows: [{ k: 'step', step: { id: `s${i}`, n: 0, name: 'bash', summary: `$ make part-${i}`, ok: true } }, { k: 'note', text: `Then part ${i}.` }],
+      total: 1, shown: 1, live: null, failed: false, unknown: false, done: true, ms: 2000 });
+    const saved = Array.from({ length: 60 }, (_, i) => [trail(i), reply(i)]).flat();
+    const paint = (live: string) => blocksOf([...saved, { k: 'reply', key: 'live', text: live, streaming: true, final: false, cost: null, at: null }] as never);
+    const first = paint('Writing');
+    const n = scrubbed.length;
+    const next = paint('Writing on');
+    expect(scrubbed.length - n).toBe(1);
+    expect(next.slice(0, -1)).toEqual(first.slice(0, -1));
+    // The same rows, so that nobody has to compare them, in a block that the next paint does not share.
+    const [a, b] = [first[0], next[0]];
+    expect(a?.k === 'steps' && b?.k === 'steps' && a !== b && a.rows === b.rows).toBe(true);
+    bump('account');
+    const m = scrubbed.length;
+    paint('Writing on');
+    expect(scrubbed.length - m).toBeGreaterThan(120);
+  });
+
   it('a chat drawn on each paint scrubs only the reply that changed', () => {
     const saved = Array.from({ length: 20 }, (_, i) => ({ k: 'reply' as const, key: 'r' + i, text: `answer number ${i}`, streaming: false, final: true, cost: null, at: null }));
     const paint = (live: string) => blocksOf([...saved, { k: 'reply', key: 'live', text: live, streaming: true, final: false, cost: null, at: null }] as never);

@@ -4,10 +4,11 @@
 // written, when either changed. It ends done, waiting for Hoody's servers or for the answering Bot's link (its page goes on
 // showing that after the drawer is closed), half-finished (Finish setup and Remove are in the list), stopped, or unknown
 // (Check again reads it). The drawer never sees a key secret, and never signs the other Bot's agent in.
-import { Band, Button, Drawer, Facts, OutcomeBanner, RuleChecklist, Select, Stack, useStrings, type Option } from '@kit';
+import { Band, Button, Drawer, Facts, LinkButton, OutcomeBanner, Row, RuleChecklist, Select, Stack, useStrings, type Option } from '@kit';
 import { useSignInWords } from '@app/AgentSignIn';
 import { useEffect, useRef, useState } from 'react';
 import type { Computer } from '../data';
+import { botLinks } from '../links';
 import { botRefOf, checkPeerAttempt, ownerGateOf, readOtherMessaging, startPeerAttempt, usePeerAttempt, useQuickReads, type OtherMessaging, type PeerAttempt } from '../peers.data';
 import { ALLOW_STEPS, unavailableReason, type PeerChoice, type PeerDirection, type PeerSide, type PeerStep } from '../peers.logic';
 import { formatBotFingerprint } from '../peers.sdk';
@@ -143,13 +144,14 @@ export function PeerAllowDrawer({ open, direction, onClose, self, choices, compu
   const stepRules = steps.map((s) => ({ id: s, label: working === s ? t('peers.working', { step: t(`peers.step.${s}`) }) : t(`peers.step.${s}`), met: mine?.done.includes(s) === true }));
 
   return (
-    <Drawer
+    <Drawer sign="bot"
       overlayId="bots-peers-allow-drawer"
       resizeKey="bots-peers-allow"
       isOpen={open}
       onOpenChange={(o) => !o && onClose()}
       size="sm"
       title={direction === 'in' ? t('peers.drawer.inTitle', { name: self.name }) : t('peers.drawer.outTitle', { name: self.name })}
+      why={t('peers.drawer.sub')}
       busy={running}
       cancel={ended ? false : t('peers.cancel')}
       topNote={mine && !mine.running ? (mine.end ?? null) : null}
@@ -176,13 +178,17 @@ export function PeerAllowDrawer({ open, direction, onClose, self, choices, compu
                     ? otherUnavailable
                     : otherOff
                       ? t('peers.otherOff', { name: otherName })
-                      : t('peers.drawer.sub')
+                      : undefined
           }
           options={options}
           value={picked}
           onChange={(v) => setPicked(v)}
           isDisabled={running || ended}
         />
+        {/* Only that Bot's own page can turn its messaging on (and sign its agent in): the way there. */}
+        {choice && !thisOff && (otherGate === 'signIn' || (otherOff && otherUnavailable === null)) && (
+          <Row><LinkButton href={botLinks.tab(choice.key, 'link')} literal iconEnd="arrow-right">{t('peers.openOther', { name: otherName })}</LinkButton></Row>
+        )}
         {choice && (
           <>
             <Facts

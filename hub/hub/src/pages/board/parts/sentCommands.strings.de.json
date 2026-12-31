@@ -1,0 +1,20 @@
+{
+  "menu": "Befehle von Programmen …",
+  "title": "An Terminal {{n}} gesendete Befehle",
+  "hint": "Befehle, die Programme an dieses Terminal gesendet haben, neueste zuerst. Was du selbst eingibst, wird nicht aufgeführt, und alte Einträge werden entfernt.",
+  "none": "In letzter Zeit hat kein Programm einen Befehl an dieses Terminal gesendet. Was du selbst eingibst, wird hier nicht aufgeführt.",
+  "unread": "Die Befehle von Terminal {{n}} konnten nicht gelesen werden.",
+  "state.waiting": "Wartet",
+  "state.running": "Läuft",
+  "state.ok": "Abgeschlossen",
+  "state.code": "Exit-Code {{code}}",
+  "state.timeout": "Zeitlimit erreicht",
+  "state.stopped": "Gestoppt",
+  "state.notRun": "Nicht ausgeführt",
+  "state.unknown": "Ergebnis unbekannt",
+  "printed": "Was ausgegeben wurde",
+  "printed.none": "Es wurde nichts ausgegeben.",
+  "printed.notYet": "Es wurde noch nichts ausgegeben.",
+  "printed.cut": "Es wurde mehr ausgegeben, als das Terminal behält. Der Rest fehlt.",
+  "printed.unread": "Die Ausgabe konnte nicht gelesen werden. Möglicherweise hat das Terminal sie entfernt."
+}

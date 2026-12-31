@@ -55,20 +55,11 @@ for (const [width, height] of [[844, 390], [932, 430], [1000, 560], [1440, 480],
 // The card and the chat box are each about as tall as the pane: the card is what a waiting Bot is opened for, the box is a
 // scroll below, and from older messages Show brings the card back. Where its question, the command and the buttons have no room
 // together, the card is shown from its start and the buttons are a turn of the wheel below: what a button allows is read before
-// it is met. The tip about browser alerts comes over the page a moment after a
-// waiting Bot opens and takes 40 px of this height, so each size is measured without it (dismissed before) and with it.
-for (const [width, height, tip] of [[844, 390, false], [1440, 480, false], [844, 390, true], [1440, 480, true]] as const) {
-  test(`a waiting card in a window of ${width}x${height}${tip ? ' under the tip about browser alerts' : ''}: its command is on screen as the Bot opens, its buttons with it or a turn of the wheel below, and Show brings the card back from older messages`, async ({ page }) => {
+// it is met. The tip about browser alerts, 40 px high, stays away while a card waits.
+for (const [width, height] of [[844, 390], [1440, 480]] as const) {
+  test(`a waiting card in a window of ${width}x${height}: its command is on screen as the Bot opens, its buttons with it or a turn of the wheel below, and Show brings the card back from older messages`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await gotoHub(page, URL, { state: 'waitingApprove' });
-    const note = page.locator('[data-hub-notify-hint="bot"]');
-    await expect(note).toBeVisible();
-    if (!tip) {
-      await note.getByRole('button', { name: 'Dismiss this tip' }).click();
-      await page.reload();
-      await expect(page.locator('#hub-main [data-card-end]')).toBeVisible();
-      await expect(note).toHaveCount(0);
-    }
     const card = page.locator('#hub-main [data-card-end]');
     const allow = card.getByRole('button', { name: /^Allow once/ });
     const lines = card.locator('pre > *');
@@ -76,6 +67,7 @@ for (const [width, height, tip] of [[844, 390, false], [1440, 480, false], [844,
     await expect(lines.last()).toContainText('npm run build');
     // The card's last line comes with a read of its own.
     await expect(card.getByText(strings['allow.gateWhy'])).toBeAttached();
+    await expect(page.locator('[data-hub-notify-hint="bot"]')).toHaveCount(0);
     // From the card's heading to its end, against the part of the thread on screen.
     const spare = await card.evaluate((el) => el.closest('[data-scroll-restoration-id]')!.clientHeight - (el.getBoundingClientRect().bottom - el.querySelector('h3')!.getBoundingClientRect().top));
     if (spare >= 8) {
@@ -97,9 +89,9 @@ for (const [width, height, tip] of [[844, 390, false], [1440, 480, false], [844,
     const pane = page.locator('[data-bot-pane]');
     await pane.evaluate((el) => { el.scrollTop = el.scrollHeight; });
     await expect(page.getByRole('textbox', { name: 'Message the Bot' })).toBeInViewport({ ratio: 1 });
-    // Beside the whole chat box a window of 390 px keeps about 50 px for the card, and under the tip next to nothing.
+    // Beside the whole chat box a window of 390 px keeps about 50 px for the card.
     if (height === 480) await expect(allow, 'its buttons stand over the chat box').toBeInViewport({ ratio: 1 });
-    if (height === 480 || !tip) await expect(bar).toHaveCount(0);
+    await expect(bar).toHaveCount(0);
     // Up at the oldest messages none of it is.
     await card.evaluate((el) => { el.closest('[data-scroll-restoration-id]')!.scrollTop = 0; });
     await expect(bar).toBeVisible();

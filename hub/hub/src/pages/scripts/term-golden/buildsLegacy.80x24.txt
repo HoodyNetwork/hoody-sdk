@@ -17,8 +17,8 @@
  / Search               Filters ▾
  10 scripts  [Recently deleted · 2]  [↻ Refresh]  View options ▾
  ▾ atlas · 7
- ▌   Daily digest  Idea …                                ● Working…          ⋯
+ ▌   Build status…                                          ✗ Failing…       ⋯
+     /builds/:id · 1290 calls today · 61 failed · Key
+     Daily digest  Idea …                                ● Working…          ⋯
      /daily-digest · 30 calls today · Open
-     Health check…                                       ● Working…          ⋯
-     /health · 5120 calls today · Open
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

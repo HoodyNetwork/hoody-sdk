@@ -1,6 +1,6 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  [✎ Compose]            │ ‹ Addresses
- Computers             │     Mail                │ ada@hoody.email
+ Computers             │     Email               │ ada@hoody.email
  Files                 │  ▌@ Addresses           │ ‹ 2   Auto-reply   Sharing   Storage and data   PGP keys    1 ›
  Bots                  │     Domains             │ ─────━━━━━━━━━━━━───────────────────────────────────────────────────
 ▌Email               3 │     Forwarding          │ ── Auto-reply ─────────────────────────────────────────────────────
@@ -10,8 +10,8 @@
  Vault                 │                         │ Send the message below when someone emails this mailbox.
                        │   Inboxes               │
 On atlas ▾             │   A ada@hoody.email  2  │ Subject * (required)
- Programs              │   A work@ada.hoody.… 1  │ │ On leave
- Schedules             │   O orders@hoodymail.…  │ Message * (required)                                               █
+ Programs & apps       │   A work@ada.hoody.… 1  │ │ On leave
+ Schedules             │   A alerts@hoodymail.…  │ Message * (required)                                               █
  Scripts               │                         │ │ Back in June                                                     █
  Logs                  │                         │                                                                    █
  Tunnels               │                         │                                                                    █

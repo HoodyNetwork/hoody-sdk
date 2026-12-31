@@ -24,22 +24,21 @@ const eng = () => ({ send: vi.fn(), newConversation: vi.fn(), decide: vi.fn(), a
 const draw = (conv: C.Conv) =>
   render(<Column eng={eng()} snap={{ phase: 'ready', conv, status: null, dormant: false, gates: [] } as unknown as Snapshot} typing empty={null} />);
 const WORDS = [strings['ask.mark.running'], strings['ask.mark.ok'], strings['ask.mark.failed'], strings['ask.mark.unknown']];
-// The one disclosure button whose text ends with an outcome word: the step trail's.
+// The one disclosure button that says how the work stands: the step trail's.
 const trailButton = () => {
-  const found = screen.getAllByRole('button').filter((b) => b.hasAttribute('aria-expanded') && WORDS.some((w) => (b.textContent ?? '').endsWith(w)));
+  const found = screen.getAllByRole('button').filter((b) => b.hasAttribute('aria-expanded') && /^(?:So far|Worked)/.test(b.textContent ?? ''));
   expect(found).toHaveLength(1);
   return found[0]!;
 };
 
 describe('the AI column step trail names what it shows', () => {
-  it('a running trail is named by its visible label and its outcome word; opening flips aria-expanded only', () => {
+  it('a running trail is named by its visible words; opening flips aria-expanded only', () => {
     draw(call(started(), 'a', 2000));
     const btn = trailButton();
     expect(btn.hasAttribute('aria-label')).toBe(false);
     expect(btn.getAttribute('aria-expanded')).toBe('false');
-    // The running duration belongs to the working bar. The trail names the count and previews the current command.
-    const full = `1 step ${strings['ask.mark.running']}`;
-    expect(btn.parentElement!.querySelector('[data-trail-peek]')!.textContent).toBe(`${strings['ask.tool.run']}$ make a`);
+    // The running time and the current command belong to the working bar. The trail names the count.
+    const full = 'So far 1 step';
     expect(screen.getByRole('button', { expanded: false, name: full })).toBe(btn);
     fireEvent.click(btn);
     expect(btn.getAttribute('aria-expanded')).toBe('true');
@@ -55,7 +54,7 @@ describe('the AI column step trail names what it shows', () => {
     c = C.onTurn(c, { type: 'receipt', body: { turn_id: 'T1', state: 'completed' } }, 5000);
     draw(c);
     const btn = trailButton();
-    expect(btn.textContent).toContain(strings['ask.mark.failed']);
+    expect(btn.textContent).toContain('3 steps, 1 failed');
     expect(btn.textContent).toContain(strings['ask.mark.unknown']);
     fireEvent.click(btn);
     // Each row's first word is its outcome, and assistive technology reads it (not aria-hidden, hidden, display:none or visibility:hidden, itself or any ancestor).

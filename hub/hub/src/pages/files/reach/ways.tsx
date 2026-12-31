@@ -8,7 +8,8 @@ import { refreshFolders, useServed } from '../data';
 import { StorageTab as PlainTab } from '../storage';
 import { placed, useBackends, useMounts } from '../storage/data';
 import type { FolderWay, StorageWays } from '../storage/ways';
-import { useBrowse, useOutsideUrl, useWhyWords } from './reach';
+import { useStorageMore } from './more';
+import { useBrowse,useOutsideUrl, useWhyWords } from './reach';
 import { mountWhy, pathWhy } from './reach.pure';
 import strings from './strings.en.json';
 
@@ -59,5 +60,6 @@ function useStorageWays(c: Computer): StorageWays {
 
 /** The Storage tab whose open folders lead to their files, for Files and for a computer's own page. */
 export function StorageTab(props: ComponentProps<typeof PlainTab>) {
-  return <PlainTab {...props} ways={useStorageWays(props.computer)} />;
+  const more = useStorageMore(props.computer, props.canWrite);
+  return <PlainTab {...props} ways={useStorageWays(props.computer)} {...(more ? { more } : {})} />;
 }

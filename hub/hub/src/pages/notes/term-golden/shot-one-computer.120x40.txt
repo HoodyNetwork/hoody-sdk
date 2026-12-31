@@ -8,9 +8,9 @@
  Board                 │      Title                                  Section                             Changed ↓
  Demo                  │  ▾ borealis · 4  Open Notes ⇗
  Vault                 │  ▌   S Staging release notes                Work                           40 minutes ago    ⋯
-                       │      C Customer feedback                    Work                              5 hours ago    ⋯
+                       │      U User feedback                        Work                              5 hours ago    ⋯
 On atlas ▾             │      L Launch timeline                      Projects                           3 days ago    ⋯
- Programs              │      O Open questions                       Work                                             ⋯
+ Programs & apps       │      O Open questions                       Work                                             ⋯
  Schedules             │
  Scripts               │
  Logs                  │

@@ -1738,6 +1738,32 @@ export function parsePlanSale(rawPlan: unknown): PlanSale | null {
   return { percentOff: off, listCentsPerMonth: list, listTerms: parsePlanBillingTerms(listed), code };
 }
 
+/** What a discount code of this account does to a machine in stock. Not the listing's own offer (a tier's `list_price`):
+ *  that one lowers the first payment only, a code lowers the rental of every payment. */
+export interface RentalSale {
+  /** Up to two decimals ("2.5"). */
+  percentOff: number;
+  /** The normal rental per term in days, in cents. */
+  listCents: Readonly<Record<string, number>>;
+  /** The code a rental uses up; null when the caller may not see it. */
+  code: string | null;
+}
+
+/** A stock row's `sale`; null when there is none (an older API sends no such field) or a field of it is not readable: the
+ *  row's own prices stand, with no reduction said. */
+export function parseRentalSale(rawRow: unknown): RentalSale | null {
+  if (!isObj(rawRow) || !isObj(rawRow.sale) || Array.isArray(rawRow.sale)) return null;
+  const { percent_off: off, list_prices: listed, code = null } = rawRow.sale;
+  if (typeof off !== 'number' || !(off > 0 && off <= TERM_DISCOUNT_MAX) || !isObj(listed) || Array.isArray(listed)) return null;
+  if (code !== null && !saleCode(code)) return null;
+  const listCents: Record<string, number> = {};
+  for (const [day, price] of Object.entries(listed)) {
+    const c = centsFromUsdString(price);
+    if (c !== null) listCents[day] = c;
+  }
+  return { percentOff: off, listCents, code };
+}
+
 const CODE_STATES = ['usable', 'used', 'ended', 'unavailable'] as const;
 /** One of the account's own discount codes (GET /subserver-plans, `codes`). */
 export interface PlanCode {

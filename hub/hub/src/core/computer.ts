@@ -49,7 +49,7 @@ import { serverDisplay, computerPresentation } from './server-display';
 import { routingNode } from './hosts';
 import { noteRoutingRows } from './routing';
 import { localSetting } from './prefs';
-import { displayName, filterRows, rowRealmsKnown, tint } from './realm';
+import { displayName, filterRows, noteComputerRealms, rowRealmsKnown, tint } from './realm';
 import { isRealmId } from './realm-id';
 import type { RealmRow } from './realms';
 import { defineRoute } from './routes';
@@ -145,6 +145,18 @@ export type ComputerStanding = ComputerDisplayState | 'expired';
 export function computerStanding(row: { readonly status?: unknown; readonly server_expired?: unknown }): ComputerStanding {
   const s = computerDisplayState(row.status);
   return row.server_expired === true && s !== 'gone' && s !== 'reinstalled' ? 'expired' : s;
+}
+
+/** The API's words for a computer that was never made: its creation or the copy never ended. */
+const NEVER_MADE: ReadonlySet<unknown> = new Set(['CREATE_NOT_STARTED', 'CREATE_FAILED', 'COPY_FAILED']);
+/** Whether nothing can be on a computer, so no list asks it or says that it could not: it is deleted (an admin's archive is that too),
+ *  its server was reinstalled, or it was never made. By its state alone, never by its name. One that is `failed` without such a reason
+ *  did run once (it is gone from its server, or did not start): what was on it is missed, so it is still told. */
+export function computerHoldsNothing(row: { readonly status?: unknown; readonly failure_reason?: unknown }): boolean {
+  const s = computerDisplayState(row.status);
+  if (s === 'gone' || s === 'reinstalled') return true;
+  const why = row.failure_reason;
+  return s === 'failed' && typeof why === 'object' && why !== null && NEVER_MADE.has((why as { code?: unknown }).code);
 }
 
 /** The one rule for "needs a look": Home's count, the Computers page's count and its "Need a look" filter all ask it, so
@@ -337,8 +349,10 @@ export function noteComputerRows(account: string | null | undefined, rows: reado
   if (!account) return;
   noteRoutingRows(account, rows);
   const s = snapshot();
+  if (s.account !== account) return;
+  noteComputerRealms(rows);
   const t = s.target;
-  if (!t || s.account !== account) return;
+  if (!t) return;
   const row = rows.find((r): r is { id: string; server_name?: unknown } => !!r && typeof r === 'object' && (r as { id?: unknown }).id === t.container.id);
   if (!row) return;
   const node = routingNode(row);

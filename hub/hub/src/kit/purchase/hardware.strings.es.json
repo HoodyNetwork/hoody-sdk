@@ -1,0 +1,16 @@
+{
+  "processor": "Procesador",
+  "processor.cores_one": "{{count}} núcleo",
+  "processor.cores_many": "{{count}} núcleos",
+  "processor.cores_other": "{{count}} núcleos",
+  "memory": "Memoria",
+  "memory.speed": "{{memory}}, {{mhz}} MHz",
+  "drives": "Unidades",
+  "network": "Red",
+  "network.guaranteed": "{{speed}} garantizado",
+  "network.unlimited": "Tráfico ilimitado",
+  "network.traffic": "{{n}} TB de tráfico al mes",
+  "network.ipv4_one": "{{count}} dirección IPv4",
+  "network.ipv4_many": "{{count}} direcciones IPv4",
+  "network.ipv4_other": "{{count}} direcciones IPv4"
+}

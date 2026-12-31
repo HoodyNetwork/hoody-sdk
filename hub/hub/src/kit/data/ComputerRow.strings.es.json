@@ -1,5 +1,6 @@
 {
   "state.running": "En ejecución",
+  "state.silent": "Sin respuesta",
   "state.starting": "Iniciando",
   "state.stopped": "Detenida",
   "state.paused": "En pausa",
@@ -7,5 +8,16 @@
   "state.unknown": "Estado desconocido",
   "state.expired": "Vencida",
   "state.gone": "Ya no está",
-  "state.reinstalled": "Servidor reinstalado"
+  "state.reinstalled": "Servidor reinstalado",
+  "says.running": "La computadora está en ejecución",
+  "says.starting": "La computadora se está iniciando",
+  "says.restarting": "La computadora se está reiniciando",
+  "says.stopping": "La computadora se está deteniendo",
+  "says.stopped": "La computadora está detenida",
+  "says.paused": "La computadora está en pausa",
+  "says.failed": "La computadora falló",
+  "says.unknown": "No se conoce el estado de la computadora",
+  "says.expired": "La computadora venció",
+  "says.gone": "La computadora ya no está",
+  "says.reinstalled": "Se reinstaló el servidor de la computadora"
 }

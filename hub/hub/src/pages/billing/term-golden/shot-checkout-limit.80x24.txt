@@ -1,10 +1,10 @@
- Buy a plan                                                           [× Close]
+ ▪ Buy a plan                                                         [× Close]
  Plus · $10.00 / month
  ──────────────────────────────────────────────────────────────────────────────
- · Paid server limit reached
-   You have reached your limit of 3 paid servers.
+ · Plus and Pro server limit reached
+   You have reached your limit of 3 Plus and Pro
+   servers.
     Manage your servers
-
 
 
 

@@ -24,7 +24,10 @@ vi.mock('../data', async (orig) => {
 });
 
 const line = (Model: string, TotalCostUSD: number) => ({ Model, Provider: Model.slice(0, Model.indexOf('/')), Calls: 3, Successes: 3, SuccessRate: 1, TotalCostUSD, AvgLatencyMs: 100, CostPerSuccessUSD: 0 });
-const ROLLUP = { rollup: [line('openai/gpt-5', 2.5), line('anthropic/claude-sonnet', 0.004), line('google/gemini-pro', 0.006)] };
+const THREE = [line('openai/gpt-5', 2.5), line('anthropic/claude-sonnet', 0.004), line('google/gemini-pro', 0.006)];
+// Up to six models are plain rows; the table with its columns to sort comes with the seventh.
+/** With four others, whose cost puts them behind the three on the first page. */
+const rollup = (others: number) => ({ rollup: [...THREE, ...['a', 'b', 'c', 'd'].map((x) => line(`acme/other-${x}`, others))] });
 const LABELS = ['GPT-5', 'Claude Sonnet', 'Gemini Pro'];
 
 /** The three models in the order the table draws them. */
@@ -46,15 +49,24 @@ beforeEach(() => { spend.answer = undefined; });
 
 describe('Spending: the Recorded cost column', () => {
   it('sorts by the recorded number, ascending: the two sub-cent charges apart, the dollar charge last', async () => {
-    spend.answer = { body: ROLLUP };
+    spend.answer = { body: rollup(9) };
     await renderPage(page, { path: '/ai/models?section=spending&spendsort=cost' });
     expect(await drawnOrder()).toEqual(['Claude Sonnet', 'Gemini Pro', 'GPT-5']);
   });
 
   it('descending: the dollar charge first, then the larger sub-cent charge', async () => {
-    spend.answer = { body: ROLLUP };
+    spend.answer = { body: rollup(0.001) };
     await renderPage(page, { path: '/ai/models?section=spending&spendsort=-cost' });
     expect(await drawnOrder()).toEqual(['GPT-5', 'Gemini Pro', 'Claude Sonnet']);
+  });
+
+  it('up to six models: plain rows, each with its calls and its cost', async () => {
+    spend.answer = { body: { rollup: THREE } };
+    await renderPage(page, { path: '/ai/models?section=spending' });
+    const rows = await screen.findByRole('list', { name: strings['spend.title'] }, SLOW);
+    expect(rows).toHaveTextContent('GPT-5');
+    expect(rows).toHaveTextContent('3 calls');
+    expect(rows).toHaveTextContent('$2.50');
   });
 });
 

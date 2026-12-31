@@ -1,6 +1,6 @@
 // Download folders as the user meets it: the up-front count decides what each folder offers (a download link built
 // from the computer's files-program address, subfolders in the row's ⋯ menu when it is too big, or the link with an
-// honest note when the count cannot say), the started mark never claims an end, and the picker (the Add folder drawer)
+// honest note when the count cannot say), the started mark never claims an end, and the one field of Add a folder
 // reads folders one level at a time.
 import { answers, bootFixtureCore, queryClient, reply, type FixtureRequest, type FixtureRule } from '@core';
 // eslint-disable-next-line no-restricted-imports -- a test harness for the tab, not page code
@@ -64,18 +64,20 @@ async function openAdd() {
   await userEvent.click(await screen.findByRole('button', { name: strings['zip.add'] }));
   return screen.findByRole('dialog');
 }
-/** Opens the drawer and its picker (Browse folders): only then are folders read. */
-async function openPicker() {
-  const d = await openAdd();
-  await userEvent.click(within(d).getByRole('button', { name: strings['pick.open'] }));
-  return d;
+const field = () => screen.getByRole('combobox', { name: strings['zip.field'] });
+/** One step of the walk: a folder of the list under the field. */
+const step = async (name: string) => userEvent.click(await screen.findByRole('option', { name: `${name}/` }));
+/** Closes the list, then adds what the field holds. */
+async function addIt() {
+  await userEvent.type(field(), '{Escape}');
+  await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: strings['zip.add'] }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 }
 /** Types a folder into the drawer and adds it. */
 async function typeFolder(path: string) {
   const d = await openAdd();
   await userEvent.type(within(d).getByRole('combobox', { name: strings['zip.field'] }), `${path}{Escape}`);
   await userEvent.click(within(d).getByRole('button', { name: strings['zip.add'] }));
-  await userEvent.keyboard('{Escape}');
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 }
 
@@ -119,14 +121,17 @@ describe('files as .zip', () => {
     expect(await within(await findRow('/home')).findByText(strings['zip.over'])).toBeInTheDocument();
     expect(within(row('/home')).getByRole('link', go('/home'))).toBeInTheDocument();
     await userEvent.click(within(await menuOf('/home')).getByRole('menuitem', { name: new RegExp(strings['zip.subfolders']) }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Add amy to the list' }));
-    await userEvent.keyboard('{Escape}');
+    await screen.findByRole('dialog');
+    expect(field()).toHaveValue('home/');
+    await userEvent.click(field());
+    await step('amy');
+    await addIt();
     expect(await within(await findRow('/home/amy')).findByRole('link', go('/home/amy'))).toBeInTheDocument();
   });
 
   // Core writes a first part the files program would read as a command (stat, grep, glob, realpath, its
   // health check ...) with its first letter as %XX on every request (core/files-path.ts), so such a top folder is
-  // listed like any other: its subfolders are offered, and the picker opens it.
+  // listed like any other: its subfolders are offered, and the field's list opens it.
   it('an oversized top folder named like a files-program command offers its subfolders, read with its first letter encoded', async () => {
     const listed: string[] = [], raw: string[] = [];
     bootFixtureCore({ rules: rules({ '/stat': 'over', '/health': 'over' }, { '/stat': ['logs'], '/health': ['probe'] }, [], listed, raw) });
@@ -135,27 +140,30 @@ describe('files as .zip', () => {
     expect(await within(await findRow('/stat')).findByText(strings['zip.over'])).toBeInTheDocument();
     expect(within(row('/stat')).getByRole('link', go('/stat'))).toHaveAttribute('href', expect.stringContaining('/api/v1/files/%73tat?zip'));
     await userEvent.click(within(await menuOf('/stat')).getByRole('menuitem', { name: new RegExp(strings['zip.subfolders']) }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Add logs to the list' }));
-    await userEvent.keyboard('{Escape}');
+    await screen.findByRole('dialog');
+    await userEvent.click(field());
+    await step('logs');
+    await addIt();
     expect(await within(await findRow('/stat/logs')).findByRole('link', go('/stat/logs'))).toHaveAttribute('href', expect.stringContaining('/api/v1/files/%73tat/logs?zip'));
     expect(raw).toContain('/api/v1/files/%73tat');
     expect(listed).toContain('/stat');
     await typeFolder('/health');
     expect(await within(await findRow('/health')).findByText(strings['zip.over'])).toBeInTheDocument();
     await userEvent.click(within(await menuOf('/health')).getByRole('menuitem', { name: new RegExp(strings['zip.subfolders']) }));
-    expect(await screen.findByRole('button', { name: 'Add probe to the list' })).toBeInTheDocument();
+    await screen.findByRole('dialog');
+    await userEvent.click(field());
+    expect(await screen.findByRole('option', { name: 'probe/' })).toBeInTheDocument();
     expect(raw).toContain('/api/v1/files/%68ealth');
   });
 
-  it('the picker opens a top folder named like a files-program command (read with its first letter encoded)', async () => {
+  it('the list opens a top folder named like a files-program command (read with its first letter encoded)', async () => {
     const raw: string[] = [];
     bootFixtureCore({ rules: rules({}, { '/': ['glob', 'home'], '/glob': ['deep'] }, [], [], raw) });
     mount();
-    await openPicker();
-    const open = await screen.findByRole('button', { name: 'Open glob' });
-    expect(open).toBeEnabled();
-    await userEvent.click(open);
-    expect(await screen.findByRole('button', { name: 'Open deep' })).toBeInTheDocument();
+    await openAdd();
+    await userEvent.click(field());
+    await step('glob');
+    expect(await screen.findByRole('option', { name: 'deep/' })).toBeInTheDocument();
     expect(raw).toEqual(['/api/v1/files/%67lob']);
   });
 
@@ -182,33 +190,29 @@ describe('files as .zip', () => {
     bootFixtureCore({ rules: rules({}, {}, seen, listed) });
     mount();
     const d = await openAdd();
-    const field = within(d).getByRole('combobox', { name: strings['zip.field'] });
-    await userEvent.type(field, 'home/../etc{Escape}');
+    await userEvent.type(field(), 'home/../etc{Escape}');
     expect(within(d).getByRole('button', { name: strings['zip.add'] })).toBeDisabled();
-    await userEvent.clear(field);
-    await userEvent.type(field, '/srv//my app/{Escape}');
+    await userEvent.clear(field());
+    await userEvent.type(field(), '/srv//my app/{Escape}');
     await userEvent.click(within(d).getByRole('button', { name: strings['zip.add'] }));
-    await userEvent.keyboard('{Escape}');
     const link = await within(await findRow('/srv/my app')).findByRole('link', go('/srv/my app'));
     expect(link.getAttribute('href')).toMatch(/\/api\/v1\/files\/srv\/my%20app\?zip$/);
     await waitFor(() => expect(seen).toContain('/srv/my app'));
-    // The picker never opened: the field's own list read only the folders on the path as it was typed (kit PathField),
+    // The field's own list read only the folders on the path as it was typed (kit PathField),
     // never one past a ".." (the path refused stops its reads).
     expect([...new Set(listed)]).toEqual(['/', '/home', '/srv', '/srv/my app']);
   });
 
-  it('the picker walks folders and adds one; Up goes back', async () => {
+  it('the field walks folders one level at a time and adds the one it holds', async () => {
     bootFixtureCore({ rules: rules({}, { '/': ['root'], '/root': ['code'], '/root/code': ['site'] }) });
     mount();
-    await openPicker();
-    await userEvent.click(await screen.findByRole('button', { name: 'Open root' }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Open code' }));
-    expect(await screen.findByRole('button', { name: 'Open site' })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: strings['pick.add'] }));
-    expect(await screen.findByRole('button', { name: strings['pick.added'] })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: strings['pick.up'] }));
-    expect(await screen.findByRole('button', { name: 'Open code' })).toBeInTheDocument();
-    await userEvent.keyboard('{Escape}');
+    await openAdd();
+    await userEvent.click(field());
+    await step('root');
+    await step('code');
+    expect(await screen.findByRole('option', { name: 'site/' })).toBeInTheDocument();
+    expect(field()).toHaveValue('root/code/');
+    await addIt();
     expect(await within(await findRow('/root/code')).findByRole('link', go('/root/code'))).toBeInTheDocument();
   });
 
@@ -231,14 +235,11 @@ describe('files as .zip', () => {
     });
     mount();
     const d = await openAdd();
-    // The drawer alone reads no folders: the picker opens on Browse folders.
-    await new Promise((r) => setTimeout(r, 50));
-    expect(seen).toEqual([]);
-    await userEvent.click(within(d).getByRole('button', { name: strings['pick.open'] }));
-    expect(await screen.findByRole('button', { name: 'Open root' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Open data' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Open notes.txt' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Open link.txt' })).toBeNull();
+    await userEvent.click(within(d).getByRole('combobox', { name: strings['zip.field'] }));
+    expect(await screen.findByRole('option', { name: 'root/' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'data/' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /notes\.txt/ })).toBeNull();
+    expect(screen.queryByRole('option', { name: /link\.txt/ })).toBeNull();
     expect(rootRoute.path).toBe('/');
     expect(seen[0]?.path.split('?')[0]).toBe('/');
     expect(seen[0]?.query).toEqual({ json: '' });
@@ -253,12 +254,10 @@ describe('files as .zip', () => {
     expect(screen.queryByRole('link')).toBeNull();
     expect(seen).toEqual([]);
     const d = await openAdd();
-    // No browser fold to open; the drawer says why in its place.
-    expect(within(d).queryByRole('button', { name: strings['pick.open'] })).toBeNull();
+    // Nothing to browse; the line under the field says why.
     expect(within(d).getByText(strings['zip.notRunning'])).toBeInTheDocument();
     await userEvent.type(within(d).getByRole('combobox', { name: strings['zip.field'] }), '/srv/data{Escape}');
     await userEvent.click(within(d).getByRole('button', { name: strings['zip.add'] }));
-    await userEvent.keyboard('{Escape}');
     await findRow('/srv/data');
     await new Promise((r) => setTimeout(r, 50));
     expect(seen).toEqual([]);
@@ -273,37 +272,30 @@ describe('files as .zip', () => {
   });
 });
 
-// Add folder and Close are the drawer's own footer, the field stands alone on its line, and the folder
-// browser is a fold (closed until asked; the ⋯ menu's Subfolders opens it at that folder).
-describe('Add a folder drawer', () => {
-  it('the footer holds Add folder and Close; Browse folders is a closed fold that opens the picker', async () => {
+// One question, asked once: the field, Add folder and Close. Nothing below the field asks for the same folder again.
+describe('Add a folder', () => {
+  it('holds one field and no second way to choose; Close leaves', async () => {
     bootFixtureCore({ rules: rules({}, { '/': ['srv'] }) });
     mount();
     const d = await openAdd();
-    const footer = d.querySelector('footer') ?? d;
-    expect(within(footer as HTMLElement).getByRole('button', { name: strings['zip.add'] })).toBeInTheDocument();
-    expect(within(footer as HTMLElement).getByRole('button', { name: strings['zip.close'] })).toBeInTheDocument();
-    const fold = within(d).getByRole('button', { name: strings['pick.open'] });
-    expect(fold).toHaveAttribute('aria-expanded', 'false');
-    expect(within(d).queryByRole('region', { name: strings['pick.title'] })).toBeNull();
-    await userEvent.click(fold);
-    expect(fold).toHaveAttribute('aria-expanded', 'true');
-    expect(await within(d).findByRole('region', { name: strings['pick.title'] })).toBeInTheDocument();
+    expect(within(d).getAllByRole('combobox')).toHaveLength(1);
+    expect(within(d).queryByRole('list')).toBeNull();
+    const footer = d.querySelector('footer');
+    expect(footer).not.toBeNull();
+    expect(within(footer as HTMLElement).getByRole('button', { name: strings['zip.add'] })).toBeDisabled();
+    await userEvent.type(field(), '{Escape}');
     await userEvent.click(within(footer as HTMLElement).getByRole('button', { name: strings['zip.close'] }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
-  it('a typed folder is added from the footer and the field empties', async () => {
+  it('Add folder closes the window, the folder is in the list, and the next one starts empty', async () => {
     bootFixtureCore({ rules: rules() });
     mount();
-    const d = await openAdd();
-    await userEvent.type(within(d).getByRole('combobox', { name: strings['zip.field'] }), '/srv/site{Escape}');
-    // The drawer's own footer holds Add folder, never an inline button outside it.
-    const footer = d.querySelector('footer');
-    expect(footer).not.toBeNull();
-    await userEvent.click(within(footer as HTMLElement).getByRole('button', { name: strings['zip.add'] }));
-    expect(within(d).getByRole('combobox', { name: strings['zip.field'] })).toHaveValue('');
-    await userEvent.keyboard('{Escape}');
+    await openAdd();
+    await userEvent.type(field(), '/srv/site');
+    await addIt();
     expect(await findRow('/srv/site')).toBeInTheDocument();
+    await openAdd();
+    expect(field()).toHaveValue('');
   });
 });

@@ -4,12 +4,15 @@
 // ListDetailPage pane), so hub:shots --kit can frame each state without clicks.
 import { lazy, type ReactNode, Suspense, useMemo, useState } from 'react';
 import { Button, IconButton, LinkButton, type ButtonSize } from '../controls/Button';
+import { OutLink } from '../controls/OutLink';
 import { ButtonStrip } from '../controls/ButtonStrip';
 import { CountBadge } from '../controls/CountBadge';
 import { ExtLink, Link, autolink } from '../controls/Link';
 import { DataTable } from '../data/DataTable';
 import { Facts, StatTile, StatusPill, Tag, type Tone } from '../data/Display';
-import type { HlLang } from '../data/highlight';
+import type { ColouredLang } from '../data/codeLang';
+import { CODE_SAMPLES } from './codeSamples';
+import { CopyId } from '../data/CopyId';
 import { CodeBlock, CopyField, IdChip } from '../data/Ids';
 import { When } from '../data/When';
 import { Checkbox, Switch, TextField } from '../forms/fields';
@@ -27,6 +30,7 @@ import { GalleryAiConversation } from './aiConversation';
 import { OverlaysTab, useOverlaysStrings } from './overlays';
 import { ToastsTab, useToastsStrings } from './toasts';
 import { RestartFrame, RestartLine, RestartReason } from '../states/RestartComputer';
+import { StartBehind } from '../states/StartBehind';
 import { EmptyState, ErrorState, OutcomeBanner, Skeleton, Spinner } from '../states/States';
 import { useStrings } from '../strings';
 import { createColumnHelper } from '@tanstack/react-table';
@@ -43,7 +47,6 @@ import dataViewStrings from './dataview.strings.en.json';
 import s from './gallery.module.css';
 import m from './controls.module.css';
 import chooserStrings from './chooser.strings.en.json';
-import modelsStrings from './models.strings.en.json';
 import modelPickStrings from './modelPick.strings.en.json';
 import controlsStrings from './controls.strings.en.json';
 import voiceStrings from './voice.strings.en.json';
@@ -59,8 +62,7 @@ const SECRET_URL = 'https://6a0000000000000000000001-c0ffee0000000000000000aa-ht
 const LONG_URL = 'https://docs.example.test/guides/connect-a-computer/step-by-step/with-a-very-long-path/that-never-fits-one-line';
 const SSH_HOST = 'ssh://root@host.example.test:22';
 
-// The models and chooser tabs read the 7k-model fixture: loaded only when the tab opens.
-const ModelsTab = lazy(() => import('./models'));
+// The chooser tab reads the 7k-model fixture: loaded only when the tab opens.
 const ChooserTab = lazy(() => import('./chooser'));
 // The one model picker: panel, field and chip on the same fixture.
 const ModelPickTab = lazy(() => import('./modelPick'));
@@ -122,7 +124,6 @@ export default function KitGallery() {
         { id: 'secure', label: hf('tab.secure'), content: <HubFormsSecure /> },
         { id: 'pieces', label: k3('tab'), content: <Kit3Pieces /> },
         { id: 'groups', label: sg('tab'), content: <SettingGroupsTab /> },
-        { id: 'models', label: modelsStrings.tab, content: <Suspense fallback={<Skeleton variant="table" rows={6} />}><ModelsTab /></Suspense> },
         { id: 'chooser', label: chooserStrings.tab, content: <Suspense fallback={<Skeleton variant="table" rows={6} />}><ChooserTab /></Suspense> },
         { id: 'modelpick', label: modelPickStrings.tab, content: <Suspense fallback={<Spinner />}><ModelPickTab /></Suspense> },
         { id: 'voice', label: voiceStrings.tab, content: <Suspense fallback={null}><VoiceTab /></Suspense> },
@@ -617,6 +618,8 @@ function Data({ t }: { t: T }) {
                 { label: t('fact.changed'), value: <When at="2026-09-14T08:30:00Z" /> },
                 { label: t('fact.owner'), value: t('fact.ownerValue') },
                 { label: t('fact.reference'), value: <IdChip id="6512a0f0c4e3b1d2a0f19c7e" label={t('id.label')} /> },
+                // The id under a page's name, copied by a press anywhere on it.
+                { label: t('id.label'), value: <CopyId id="6512a0f0c4e3b1d2a0f19c7e" kind="computerId" /> },
                 { label: t('fact.backups'), value: t('fact.backupsValue'), meter: { value: 30, label: t('fact.backupsMeter') } },
               ]}
             />
@@ -647,6 +650,7 @@ function Data({ t }: { t: T }) {
               </StatusPill>
             </Row>
             <p className={s.p}>{autolink(t('ext.text', { url: DOCS_URL }))}</p>
+            <OutLink url={DOCS_URL}>{t('btn.linkOut')}</OutLink>
             <Facts
               columns={2}
               items={[
@@ -665,27 +669,16 @@ function Data({ t }: { t: T }) {
           <Stack gap={4}>
             <CopyField label={t('copy.label')} value="https://5d1c0a9e3b7f2468ace13579-b2d4f6a8c0e1357924680ace-http-8080.quiet-amber-heron-1234-fra.computers.hoody.com" description={t('copy.desc')} />
             <CodeBlock label={t('code.label')} lang="shell" prompt code={'curl -fsSL https://install.hoody.com | sh\nhoody login'} />
-            {SYNTAX_SAMPLES.map(([lang, code]: readonly [HlLang | 'bash', string]) => (
-              <CodeBlock key={lang} label={t('code.sample', { lang })} lang={lang} code={code} />
-            ))}
+            {CODE_SAMPLES.map(({ name, code, ...x }) => {
+              const lang: ColouredLang | 'bash' = x.lang;
+              return <CodeBlock key={name} label={t('code.sample', { lang: name })} lang={lang} code={code} />;
+            })}
           </Stack>
         </Panel>
       </div>
     </Stack>
   );
 }
-
-// Syntax colour samples for the Code panel (CodeBlock lang): one per language. Shell colours commands, flags and
-// variables only; its strings and comments stay plain.
-const SYNTAX_SAMPLES: readonly (readonly ['bash' | 'json' | 'ts' | 'yaml' | 'http' | 'python', string])[] = [
-  ['bash', 'hoody login\nhoody computers list --realm $HOODY_REALM -o json\nexport API=$HOODY_URL/v1 && curl -fsSL $API/ping'],
-  ['json', '{\n  "name": "web-1",\n  "ports": [80, 443],\n  "public": true,\n  "owner": null\n}'],
-  ['ts', "// Ask the agent for its bots\nconst res = await fetch(`${base}/bots?limit=${n}`, { headers: { 'X-Realm': realm } });\nif (!res.ok) throw new Error(`status ${res.status}`);\nexport type Bot = { id: string; name: string };"],
-  ['yaml', 'name: web # the app\nports:\n  - 8080\n  - "9090"\nenabled: true\nimage: ghcr.io/acme/web:1.4'],
-  ['http', 'POST /api/v1/agent/sessions HTTP/1.1\nContent-Type: application/json\nIdempotency-Key: k-42\n\n{"agent": "general", "realm": "global"}'],
-  ['python', '@app.get("/health")\ndef health(verbose: bool = False):  # liveness\n    """Report the state."""\n    return {"ok": True, "n": 3}'],
-];
-
 // ── Forms ───────────────────────────────────────────────────────────────────────────
 
 function Forms({ t }: { t: T }) {
@@ -887,6 +880,8 @@ function States({ t }: { t: T }) {
           <Row gap={3}>
             <RestartLine computer={{ id: 'sample', name: 'atlas' }} target={null}>{t('restart.title')}</RestartLine>
             <RestartReason computer={{ id: 'sample', name: 'atlas' }} target={null} label={t('restart.again')} reason={t('restart.title')} />
+            {/* A place that needs a computer which is off: this one is in no list, so the way to Computers stands there. */}
+            <StartBehind computer={{ id: 'sample', name: 'atlas' }}>{t('restart.title')}</StartBehind>
           </Row>
         </div>
       </Widget>

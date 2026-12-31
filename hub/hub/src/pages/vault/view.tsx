@@ -9,31 +9,36 @@
 import {
   ActionMenu,
   AgentHint,
+  BackButton,
   Band,
   Button,
   DataTable,
-  Drawing,
   EmptyState,
-  InfoTip,
-  ListDetailPage,
+  IconButton,
   MarkCell,
-  RowNote,
+  type MenuEntry,
   When,
-  Row,
+  Faq,
   NoAccessState,
   StatusPill,
   Tag,
-  artVault,
   statusPillMetrics,
   createColumnHelper,
   formatBinaryBytes,
-  keepUnits,
   lazyPanel,
   useDataView,
   useDrawerParam,
+  usePresentation,
   useSearchParam,
   useStrings,
+  useWindow,
 } from '@kit';
+import { HeadCompact } from '@kit/layouts/headCompact';
+import { useContentNarrow, useMedia } from '@kit/media';
+import hintStrings from '@kit/widgets/AgentHint.strings.en.json';
+import { useHintOffered } from '@kit/widgets/AgentHintParts';
+import { Area, EmptyScene, LookPage, PageLead, Term } from '@kit/look';
+import { WayBackContext } from '@kit/look/places';
 import { hostEnv, realmLabel, useAgentScopeFacts, useRealms } from '@core';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { moveEpoch, problemOf, takeLeftImportReports, useIsAccount, useVaultHolds, useVaultList, useVaultStats, type Change } from './data';
@@ -43,8 +48,12 @@ import { pageFaq } from './faq';
 import { EntryMark } from './parts/EntryMark';
 import { Entry } from './parts/Entry';
 import { Holds } from './parts/Holds';
-import { changeText, rateUntil, useCountdown } from './parts/words';
+import { changeText, entryName, rateUntil, useCountdown } from './parts/words';
+import { UseIt } from './parts/UseIt';
+import { Readers } from './parts/Readers';
+import { Room } from './parts/Room';
 import strings from './strings.en.json';
+import css from './view.module.css';
 
 // The create/replace drawer and the import and export dialogs arrive the first time they open: the list and an entry's
 // facts never wait for them. Import and export stay mounted once opened (a run cut short reports through them).
@@ -66,18 +75,35 @@ function useNameOf(): (p: Partition) => string {
   };
 }
 
+function usePageActions() {
+  const t = useStrings(strings);
+  const facts = useAgentScopeFacts(null);
+  const hint = useStrings(hintStrings);
+  const [open, setOpen] = useWindow('vault-agent');
+  const offered = useHintOffered('vault', facts);
+  // The kit's own trigger includes the prompt preview, compact header action and Hide on this page. `oneMenu` (a phone, where
+  // the head has one "..."): it is an entry of the menu, never a second "..." behind the first.
+  return (items: MenuEntry[] = [], oneMenu = false) => {
+    // While the list still loads too: the head measures its buttons once and keeps a wide one folded.
+    const agent: MenuEntry[] = oneMenu && offered ? [{ id: 'agent', label: hint('hint.label'), icon: 'agent', opens: true, onAction: () => setOpen(true) }] : [];
+    const entries: MenuEntry[] = agent.length && items.length ? [...agent, '-', ...items] : [...agent, ...items];
+    return {
+      actions: <AgentHint page="vault" facts={facts} {...(open || oneMenu ? { isOpen: open, onOpenChange: setOpen } : {})} />,
+      menu: entries.length ? <ActionMenu label={t('action.more')} items={entries} /> : undefined,
+    };
+  };
+}
+
 export default function VaultPage() {
   const t = useStrings(strings);
   const isAccount = useIsAccount();
-  const agentFacts = useAgentScopeFacts(null);
+  const pageActions = usePageActions();
   if (!isAccount) {
     return (
-      <ListDetailPage
-        emptyAsFrame
-        header={{ title: t('title'), subtitle: t('subtitle'), actions: <AgentHint page="vault" facts={agentFacts} /> }}
-        list={<NoAccessState title={t('token.title')} body={t('token.body')} signOut />}
-        detail={null}
-      />
+      <LookPage>
+        <PageLead title={t('title.page')} why={t('lead.line')} scene="vault" more={pageActions().actions} />
+        <NoAccessState title={t('token.title')} body={t('token.body')} signOut />
+      </LookPage>
     );
   }
   return <AccountVault />;
@@ -85,11 +111,15 @@ export default function VaultPage() {
 
 function AccountVault() {
   const t = useStrings(strings);
+  const [narrowRef, narrow] = useContentNarrow(760);
+  // Known in the first render: the head decides then whether its buttons fit.
+  const phone = useMedia('(width < 768px)');
   const { items } = pageFaq(t);
   const realms = useRealms();
-  const agentFacts = useAgentScopeFacts(null);
+  const pageActions = usePageActions();
   const nameOf = useNameOf();
   const [inParam, setIn] = useSearchParam('in');
+  const [windowName, setWindowName] = useSearchParam('win');
   const partition: Partition = partitionOf(realms.selected) ?? GLOBAL;
   const allRealms = partitionOf(realms.selected) === null;
   const partitionName = nameOf(partition);
@@ -101,8 +131,17 @@ function AccountVault() {
   // `new` is never read as New). Anything else opens nothing.
   const [editing, openEdit, closeEdit] = useDrawerParam('edit');
   const editKey = editing?.startsWith(REPLACE) ? editing.slice(REPLACE.length) : undefined;
-  const editOpen = editing === 'new' || (editKey !== undefined && keyProblem(editKey) === null);
   const editRow = editKey === undefined ? undefined : list.data?.find((r) => r.key === editKey);
+  // An old link to replace an entry that is gone opens nothing: there is no value to replace. One that goes while its window
+  // is open keeps the window, with what was typed.
+  const [replacing, setReplacing] = useState<string | undefined>(undefined);
+  if (editRow && replacing !== editKey) setReplacing(editKey);
+  const editGone = editKey !== undefined && !!list.data && !editRow && replacing !== editKey;
+  const editOpen = editing === 'new' || (editKey !== undefined && keyProblem(editKey) === null && !editGone);
+  useEffect(() => {
+    if (editGone) closeEdit();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the list says the entry is gone
+  }, [editGone]);
   // A saved entry to open once its drawer has closed: the close may step back in history, which lands later, so
   // opening it at once would race the close (and the drawer's guard would ask to discard what was just saved).
   const [openAfterClose, setOpenAfterClose] = useState<string | null>(null);
@@ -113,10 +152,12 @@ function AccountVault() {
     // The drawer closed: the next Replace, however it opens, starts unticked.
     if (editing === undefined) setEncryptFirst(false);
   }, [editing]);
-  const [clearing, setClearing] = useState(false);
-  const [exporting, setExporting] = useState(false);
+  const [clearing, setClearing] = useWindow('vault-clear');
+  const [exportWindow, setExporting] = useWindow('vault-export');
+  const exporting = (exportWindow || windowName === 'vault-export-readable') && !editOpen && hostEnv().browserPage === true;
   // Import: the kit Dialog closes itself at a context end (a realm switch), and a run cut short reports below.
-  const [importing, setImporting] = useState(false);
+  const [importWindow, setImporting] = useWindow('vault-import');
+  const importing = importWindow && !editOpen;
   // Mounted from their first open on, as before from the start: a dialog never opened holds nothing to keep.
   const [exportSeen, setExportSeen] = useState(false);
   if (exporting && !exportSeen) setExportSeen(true);
@@ -148,42 +189,59 @@ function AccountVault() {
   }, [list.data]);
 
   const isBrowser = hostEnv().browserPage === true;
+  const [presentation, setPresentation] = usePresentation('vault');
+  // On the web the column stands only where it says something: with no encrypted entry it would be empty in every row.
+  const anyLocked = !isBrowser || !!list.data?.some((r) => looksEncrypted(r, seen));
   const columns = useMemo(
     () => [
+      ...(isBrowser ? [col.display({
+        id: 'mark',
+        meta: { table: false, list: 'lead', listWraps: true },
+        cell: (c) => <EntryMark name={c.row.original.key} />,
+      }), col.display({
+        id: 'entry',
+        meta: { table: false, list: 'primary', listWraps: true },
+        cell: (c) => {
+          // Whose it is stands in its mark here, and in a column of its own in the table: a tag beside the name cut the name.
+          return <MarkCell gutter={false} weight="strong">{entryName(t, c.row.original.key)}</MarkCell>;
+        },
+      })] : []),
       col.accessor('key', {
         header: t('col.name'),
-        meta: { pinned: true, list: 'primary' },
+        meta: { pinned: true, list: isBrowser ? false : 'primary', wraps: isBrowser },
         cell: (c) => {
           const name = c.getValue();
-          return isHoodyKey(name) || !isBrowser ? <MarkCell mark={<EntryMark name={name} />}>{name}</MarkCell> : name;
+          return <MarkCell weight="strong" mark={<EntryMark name={name} />}>{entryName(t, name)}</MarkCell>;
         },
       }),
-      col.accessor((r) => (looksEncrypted(r, seen) ? 0 : 1), {
+      ...(anyLocked ? [col.accessor((r) => (looksEncrypted(r, seen) ? 0 : 1), {
         id: 'lock',
         header: t('col.lock'),
         // Sized to its pill's words (as web and terminal draw them), not a fixed 150 px: the terminal then keeps Kind and Size.
         meta: { size: 'fit', fitText: (r: VaultRow) => (looksEncrypted(r, seen) ? t('lock.yes') : t('lock.no')), fitMetrics: statusPillMetrics(), fitPad: 24, priority: 1, list: 'status' },
         cell: (c) =>
           looksEncrypted(c.row.original, seen) ? (
-            <StatusPill tone="ok">{t('lock.yes')}</StatusPill>
+            // Encrypted is what the entry is, not a state it is in: no sign.
+            isBrowser ? <>{t('lock.yes')}</> : <StatusPill tone="ok">{t('lock.yes')}</StatusPill>
           ) : isBrowser ? null : (
             <StatusPill tone="neutral">{t('lock.no')}</StatusPill>
           ),
-      }),
+      })] : []),
       col.accessor((r) => (isHoodyKey(r.key) ? 0 : 1), {
         id: 'kind',
         header: t('col.kind'),
-        meta: { size: 'fit', fitText: (r: VaultRow) => (isHoodyKey(r.key) ? t('kind.hoody') : t('kind.own')), priority: 2, list: 'meta' },
-        cell: (c) => (isHoodyKey(c.row.original.key) ? <Tag>{t('kind.hoody')}</Tag> : isBrowser ? null : t('kind.own')),
+        meta: { size: 'fit', fitText: (r: VaultRow) => (isHoodyKey(r.key) ? t('kind.hoody') : t('kind.own')), priority: isBrowser ? 3 : 2, list: isBrowser && !phone ? false : 'meta' },
+        // On a phone the line under the name says it only where the entry is not one's own.
+        cell: (c) => (isHoodyKey(c.row.original.key) ? (isBrowser && phone ? t('kind.hoody') : <Tag>{t('kind.hoody')}</Tag>) : isBrowser && phone ? null : t('kind.own')),
       }),
-      col.accessor('size_bytes', { header: t('col.size'), cell: (c) => formatBinaryBytes(c.getValue()), meta: { align: 'end', width: '104px', priority: 4, list: 'meta' } }),
+      col.accessor('size_bytes', { header: t('col.size'), cell: (c) => formatBinaryBytes(c.getValue()), meta: { align: 'end', width: '104px', priority: 4, list: isBrowser ? false : 'meta' } }),
       col.accessor('updated_at', {
         header: t('col.updated'),
         cell: (c) => (c.getValue() ? <When at={c.getValue()} /> : null),
-        meta: { width: '200px', align: 'end', priority: 3, list: 'meta' },
+        meta: { width: isBrowser ? '148px' : '200px', align: 'end', priority: isBrowser ? 2 : 3, list: 'meta' },
       }),
     ],
-    [t, seen, isBrowser],
+    [t, seen, isBrowser, anyLocked, phone],
   );
 
   const problem = list.error ? problemOf(list.error) : null;
@@ -244,22 +302,34 @@ function AccountVault() {
     setSeen(new Map());
     setClearResult(null);
     setClearUntil(null);
-    setClearing(false);
-    setExporting(false);
+    if (windowName) setWindowName(undefined, { replace: true });
     setExported(null);
     setOpenAfterClose(null);
-    closeEdit();
+    if (editing !== undefined) closeEdit();
     view.open(undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only a partition change closes them
   }, [partition]);
 
   const current = list.data?.find((r) => r.key === view.activeId);
+  // A change of selection cannot carry an open confirmation to another entry.
+  const deleting = windowName === 'vault-delete' || windowName === 'vault-delete-hoody';
+  const target = deleting && view.activeId ? { partition, key: view.activeId } : null;
+  const [deleteTarget, setDeleteTarget] = useState(target);
+  if (deleting && !deleteTarget && target) setDeleteTarget(target);
+  if (!deleting && deleteTarget) setDeleteTarget(null);
+  const moved = deleting && (!target || !deleteTarget || deleteTarget.key !== target.key || deleteTarget.partition !== partition);
+  const clearEmpty = clearing && list.data?.length === 0;
+  useEffect(() => {
+    if (moved || clearEmpty || (editOpen && windowName)) setWindowName(undefined, { replace: true });
+  }, [moved, clearEmpty, editOpen, windowName, setWindowName]);
   // While a detail shows, every hold shows in it, the open entry's first: a narrow page (or Hide list) puts the
   // list and its toolbar off screen, and after a held save's drawer closes the banner is the hold's one place.
   const aboutOpen = (h: (typeof holds)[number]) => !!current && h.id.partition === partition && h.id.op !== 'clear' && h.id.key === current.key;
   const detailShown = view.activeId !== undefined && (!!current || !!list.data);
   const detailHolds = [...holds.filter(aboutOpen), ...holds.filter((h) => !aboutOpen(h))];
   const isEmpty = list.data?.length === 0;
+  // A link that brings a search or a filter keeps its tools, whatever the count.
+  const few = isBrowser && !!list.data && list.data.length <= 10 && !view.isFiltered;
   // One way into the import, from the More menu and from the empty vault alike: a new run starts with no old report.
   const openImport = () => {
     setImportReports([]);
@@ -272,16 +342,10 @@ function AccountVault() {
   // A 403 points at the top bar: the login may have the vault of another realm, or of Global ("All realms").
   if (problem?.kind === 'forbidden') {
     return (
-      <ListDetailPage
-        emptyAsFrame
-        header={{
-          title: t('title'),
-          subtitle: t('subtitle'),
-          actions: <AgentHint page="vault" facts={agentFacts} />,
-        }}
-        // Holds stay reachable here too: Stop watching needs no read of the refused partition.
-        banner={holds.length > 0 ? <Holds holds={holds} nameOf={nameOf} /> : undefined}
-        list={
+      <LookPage>
+        <PageLead title={t('title.page')} why={t('lead.line')} scene="vault" more={pageActions().actions} />
+        {/* Holds stay reachable here too: Stop watching needs no read of the refused partition. */}
+        <Holds holds={holds} nameOf={nameOf} />
           <NoAccessState
             title={t('forbidden.title')}
             body={
@@ -291,155 +355,155 @@ function AccountVault() {
             }
             signOut
           />
-        }
-        detail={null}
-      />
+      </LookPage>
     );
   }
 
   const hasBanner = (!detailShown && holds.length > 0) || !!clearText || !!exported || importReports.length > 0;
-  const hasRows = !!list.data && list.data.length > 0 && !list.error;
   const partitionHelp = partition === GLOBAL
     ? `${t('partition.noteGlobal')}${allRealms ? ` ${t('partition.pickHint')}` : ''}`
     : t('partition.noteRealm', { name: partitionName });
-  const headerContext = detailShown ? (
-    <RowNote>{partition === GLOBAL ? t('partition.lineGlobal') : t('partition.lineRealm', { name: partitionName })}</RowNote>
-  ) : hasRows && s ? (
-    <Row gap={1} wrap align="center">
-      <RowNote>
-        {t('header.metaLine', {
-          partition: partitionName,
-          entries: t('count', { count: s.totalKeys }),
-          size: formatBinaryBytes(s.totalBytes),
-          used: t('stats.usedValue', { percent: Math.round(s.usedPercent), detail: keepUnits(t('stats.usedDetail', { limit: s.limitMb })) }),
-        })}
-      </RowNote>
-      <InfoTip text={partitionHelp} subject={partitionName} />
-    </Row>
-  ) : (
-    // No rows to count (empty, loading or unread): the partition is still named, with where other entries live.
-    <RowNote>{partitionHelp}</RowNote>
-  );
+  const pageMenu: MenuEntry[] = list.data && list.data.length > 0 ? [
+    // Export saves a file to the device (exportVault.ts saveExport: a download link). A terminal has no
+    // download, so the item is left out there rather than fail after every value was read.
+    ...(isBrowser ? [{ id: 'export', label: t('action.export'), icon: 'download' as const, opens: true, onAction: () => setExporting(true) }] : []),
+    { id: 'import', label: t('action.import'), icon: 'upload', opens: true, onAction: openImport },
+    '-',
+    {
+      id: 'clear',
+      icon: 'trash',
+      label: t('action.clear'),
+      tone: 'danger',
+      opens: true,
+      isDisabled: clearLeft > 0,
+      disabledReason: t('problem.rateButton', { seconds: clearLeft }),
+      onAction: () => setClearing(true),
+    },
+  ] : [];
+  const { actions, menu } = pageActions(pageMenu, isBrowser && phone);
+  // The line to read one by its name, shown with a name of this list (the person's own first).
+  const names = (list.data ?? []).map((r) => r.key).sort();
+  const example = names.find((k) => !isHoodyKey(k)) ?? names[0];
+  const place = <Term tip={partitionHelp}>{partition === GLOBAL ? t('partition.headGlobal') : partitionName}</Term>;
 
   return (
     <>
-      <ListDetailPage
-        emptyAsFrame
-        storageKey="vault"
-        faq={{ items }}
-        header={{
-          title: t('title'),
-          subtitle: t('subtitle'),
-          ...(headerContext ? { context: headerContext } : {}),
-          primary: isEmpty ? undefined : { label: t('action.new'), icon: 'plus', onPress: () => openEdit('new') },
-          // The agent hint shows in every state, in the header's actions as on every page; More is the header's own ⋯
-          // (PageHeader `menu`), apart from it and only while the vault has entries.
-          actions: <AgentHint page="vault" facts={agentFacts} />,
-          menu:
-            list.data && list.data.length > 0 ? (
-              <ActionMenu
-                label={t('action.more')}
-                items={[
-                  // Export saves a file to the device (exportVault.ts saveExport: a download link). A terminal has no
-                  // download, so the item is left out there rather than fail after every value was read.
-                  ...(hostEnv().browserPage === true
-                    ? [{ id: 'export', label: t('action.export'), icon: 'download' as const, opens: true, onAction: () => setExporting(true) }]
-                    : []),
-                  {
-                    id: 'import',
-                    label: t('action.import'),
-                    icon: 'upload',
-                    opens: true,
-                    onAction: openImport,
-                  },
-                  '-',
-                  {
-                    id: 'clear',
-                    icon: 'trash',
-                    label: t('action.clear'),
-                    tone: 'danger',
-                    opens: true,
-                    isDisabled: clearLeft > 0,
-                    disabledReason: t('problem.rateButton', { seconds: clearLeft }),
-                    onAction: () => setClearing(true),
-                  },
-                ]}
-              />
-            ) : undefined,
-        }}
-        banner={
-          hasBanner ? (
-            <>
-              {!detailShown && <Holds holds={holds} nameOf={nameOf} />}
-              {clearText && <Band tone="warn" error={clearResult?.outcome === 'failed' ? clearResult.error : undefined} /* noDetails: only a failed clear (refused by the API, or by core before sending) carries a rejection; held and stale have none */>{clearText}</Band>}
-              {exported && <Band tone="neutral">{t('export.done', { file: exported.file, count: exported.count })}</Band>}
-              {importReports.map((text, i) => (
-                // The list only grows or clears, so the index is each band's own.
-                <Band key={i} tone="warn" /* noDetails: counts and names of a cut-short import */>
-                  {text}
-                </Band>
-              ))}
-            </>
-          ) : undefined
-        }
-        list={
-          <DataTable
-            label={t('title')}
-            columns={columns}
-            presentation={isBrowser ? 'list' : 'auto'}
-            view={view}
-            onRetry={() => void list.refetch()}
-            onRefresh={() => void list.refetch()}
-            noMatch={t('noMatch')}
-            countLabel={(n) => t('count', { count: n })}
-            onRowAction={(r) => view.open(r.key)}
-            storageKey="vault"
-            empty={
-              <EmptyState
-                icon="lock"
-                picture={<Drawing art={artVault} />}
-                title={t('empty.title')}
-                body={t('empty.body')}
-                action={
-                  <Button variant="primary" icon="plus" onPress={() => openEdit('new')}>
-                    {t('action.new')}
-                  </Button>
-                }
-                secondary={<Button variant="secondary" icon="upload" onPress={openImport}>{t('empty.import')}</Button>}
-              />
-            }
-          />
-        }
-        detail={
-          view.activeId === undefined ? null : current ? (
-            <Entry
-              key={`${partition}\u0000${current.key}`}
-              row={current}
-              partition={partition}
-              partitionName={partitionName}
-              seen={seen}
-              holds={detailHolds}
-              nameOf={nameOf}
-              onValueRead={(k, version, encrypted) => setSeen((prev) => noteRead(prev, k, version, encrypted))}
-              onReplace={() => openEdit(`${REPLACE}${current.key}`)}
-              onEncrypt={() => {
-                setEncryptFirst(true);
-                openEdit(`${REPLACE}${current.key}`);
-              }}
-              onDeleted={() => {
-                const gone = current.key;
-                setSeen((prev) => forgetSeen(prev, (k) => k === gone));
-                view.open(undefined);
-              }}
-            />
-          ) : list.data ? (
-            <>
-              <Holds holds={holds} nameOf={nameOf} />
-              <EmptyState icon="not-found" title={t('detail.notFound')} action={<Button onPress={() => view.open(undefined)}>{t('detail.back')}</Button>} />
-            </>
-          ) : null
-        }
-      />
+      <LookPage>
+        {/* On a phone an opened entry has the screen to itself, under its own name with the way back; without entries the list's
+            place says how to start. */}
+        {narrow && detailShown ? (
+          <WayBackContext value={{ name: t('entries.title'), back: () => view.open(undefined) }}>
+            <PageLead title={entryName(t, view.activeId ?? '')} scene="vault" />
+          </WayBackContext>
+        ) : <PageLead
+          title={t('title.page')}
+          why={t('lead.line')}
+          scene="vault"
+          short={isEmpty ? undefined : t('short.new')}
+          action={isEmpty ? undefined : <Button variant="primary" icon="plus" onPress={() => openEdit('new')}>{t('action.new')}</Button>}
+          more={<HeadCompact.Provider value={false}>{menu}{actions}</HeadCompact.Provider>}
+        />}
+        {hasBanner && (
+          <div className={css.notices}>
+            {!detailShown && <Holds holds={holds} nameOf={nameOf} />}
+            {clearText && <Band tone="warn" error={clearResult?.outcome === 'failed' ? clearResult.error : undefined} /* noDetails: only a failed clear (refused by the API, or by core before sending) carries a rejection; held and stale have none */>{clearText}</Band>}
+            {exported && <Band tone="neutral">{t('export.done', { file: exported.file, count: exported.count })}</Band>}
+            {importReports.map((text, i) => (
+              // The list only grows or clears, so the index is each band's own.
+              <Band key={i} tone="warn" /* noDetails: counts and names of a cut-short import */>
+                {text}
+              </Band>
+            ))}
+          </div>
+        )}
+        <div ref={narrowRef} className={css.areas} data-open={detailShown ? '' : undefined}>
+          <div className={css.entries}>
+            <Area flush mainList sign="lock" title={t('entries.title')} action={<>{place}{few && !isEmpty && <IconButton icon="reload" label={t('entries.reload')} busy={list.isFetching} onPress={() => void list.refetch()} />}</>} foot={s && !isEmpty && !detailShown ? <Room stats={s} /> : undefined}>
+              <div className={css.table}>
+              {isEmpty && (
+                <EmptyScene
+                  scene="vault"
+                  title={t('empty.title')}
+                  why={t('empty.body')}
+                  action={
+                    <>
+                      <Button variant="primary" icon="plus" onPress={() => openEdit('new')}>{t('action.new')}</Button>
+                      <Button icon="upload" onPress={openImport}>{t('empty.import')}</Button>
+                    </>
+                  }
+                />
+              )}
+              {!isEmpty && <DataTable
+                label={t('title')}
+                columns={columns}
+                view={few ? { ...view, chips: [] } : view}
+                fill={false}
+                maxHeight={560}
+                // A handful is read at a glance: search, filters and the cards come with the eleventh entry.
+                {...(few ? { bare: true, search: false as const } : {})}
+                presentation={isBrowser && !few && presentation === 'cards' ? 'cards' : 'auto'}
+                presentChoice={isBrowser && !few ? { value: presentation, onChange: setPresentation } : undefined}
+                onRetry={() => void list.refetch()}
+                onRefresh={() => void list.refetch()}
+                noMatch={t('noMatch')}
+                countLabel={(n) => t('count', { count: n })}
+                onRowAction={(r) => view.open(r.key)}
+                // Beside an opened entry the list is narrow; the entry has the same actions.
+                actions={isBrowser && !detailShown ? (r) => [
+                  { id: 'copy', label: t('action.copyName'), icon: 'copy', copy: r.key, onAction: () => undefined },
+                  // The Hub's own entries are not replaced by hand, as in the opened entry.
+                  ...(isHoodyKey(r.key) ? [] : [{ id: 'replace', label: t('action.replace'), icon: 'pen' as const, opens: true, onAction: () => openEdit(`${REPLACE}${r.key}`) }]),
+                ] : undefined}
+                menuAbout={(r) => ({ name: entryName(t, r.key), sign: 'lock' })}
+                storageKey="vault"
+              />}
+              </div>
+            </Area>
+            {!detailShown && example && <div className={css.use}><UseIt name={example} partition={partition} /></div>}
+          </div>
+          {detailShown ? (
+            // Esc leads back to the list, as in every list with an opened thing.
+            // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the pane only listens for Esc
+            <section className={css.side} aria-label={t('detail.pane')} onKeyDown={(e) => { if (e.key === 'Escape' && !e.defaultPrevented) view.open(undefined); }}>
+              {current ? (
+                <Entry
+                  key={`${partition}\u0000${current.key}`}
+                  row={current}
+                  deleteOpen={deleting && !moved && !editOpen}
+                  partition={partition}
+                  partitionName={partitionName}
+                  seen={seen}
+                  holds={detailHolds}
+                  nameOf={nameOf}
+                  onClose={() => view.open(undefined)}
+                  named={narrow}
+                  onValueRead={(k, version, encrypted) => setSeen((prev) => noteRead(prev, k, version, encrypted))}
+                  onReplace={() => openEdit(`${REPLACE}${current.key}`)}
+                  onEncrypt={() => {
+                    setEncryptFirst(true);
+                    openEdit(`${REPLACE}${current.key}`);
+                  }}
+                  onDeleted={() => {
+                    const gone = current.key;
+                    setSeen((prev) => forgetSeen(prev, (k) => k === gone));
+                    view.open(undefined);
+                  }}
+                />
+              ) : (
+                <Area sign="lock" title={narrow ? t('detail.pane') : entryName(t, view.activeId ?? '')}>
+                  <Holds holds={holds} nameOf={nameOf} />
+                  <EmptyState icon="not-found" title={t('detail.notFound')} action={<BackButton onPress={() => view.open(undefined)}>{t('detail.back')}</BackButton>} />
+                </Area>
+              )}
+            </section>
+          ) : (
+            <div className={css.side}>
+              <Readers partition={partition} name={partitionName} />
+            </div>
+          )}
+        </div>
+        <Faq faq={{ items }} />
+      </LookPage>
       {editOpen && (
         <EditDrawer
           key={`${partition}\u0000${editing}`}
@@ -467,7 +531,7 @@ function AccountVault() {
       )}
       {importSeen && <ImportDialog isOpen={importing} onOpenChange={setImporting} partition={partition} partitionName={partitionName} seen={seen} onReport={addImportReport} />}
       <ClearDialog
-        isOpen={clearing && clearLeft === 0}
+        isOpen={clearing && !editOpen && !!list.data?.length && clearLeft === 0}
         onOpenChange={setClearing}
         partition={partition}
         partitionName={partitionName}

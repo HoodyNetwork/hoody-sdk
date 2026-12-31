@@ -1,0 +1,15 @@
+{
+  "docs": "Read more in the docs",
+  "http": "Everything is HTTP",
+  "http.tip": "Every terminal, file, desktop and app on your computers has a web address of its own. You decide who can open it.",
+  "api": "Full API and SDK",
+  "api.tip": "Create computers, run commands and read files from your own code, with the HTTP API, the TypeScript SDK or the CLI.",
+  "agents": "Ready for agents",
+  "agents.tip": "Claude Code, Codex and your own agents can work on your computers, with the Hoody Skill, the CLI or the SDK.",
+  "root": "Linux with root",
+  "root.tip": "Every computer is a Linux machine with full rights. Install what you want, Docker too.",
+  "folders": "Share folders between computers",
+  "folders.tip": "Use a folder of one computer on another. Only on paid plans and bare metal.",
+  "pay": "Card or crypto",
+  "pay.tip": "You add money to your wallet by card or crypto. A renewal takes it from there and never charges your card. Free needs no card."
+}

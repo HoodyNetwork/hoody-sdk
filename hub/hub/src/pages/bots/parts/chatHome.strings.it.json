@@ -1,0 +1,11 @@
+{
+  "back": "Torna a {{name}}",
+  "asks_one": "{{count}} gruppo chiede di accedere",
+  "asks_many": "{{count}} gruppi chiedono di accedere",
+  "asks_other": "{{count}} gruppi chiedono di accedere",
+  "asksSay_one": "{{count}} gruppo chiede di accedere.",
+  "asksSay_many": "{{count}} gruppi chiedono di accedere.",
+  "asksSay_other": "{{count}} gruppi chiedono di accedere.",
+  "answer": "Rispondi",
+  "rows": "Altro su quest'app di chat"
+}

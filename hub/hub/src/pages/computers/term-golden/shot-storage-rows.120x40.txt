@@ -9,15 +9,15 @@
  Demo                  │  ‹ 3   Ports & addresses   Desktop   Network   Run   Programs   Snapshots   Storage
  Vault                 │  ──────────────────────────────────────────────────────────────────────────━━━━━━━━━──────────
                        │  Connected storage  1 connected · From SFTP server
-On atlas ▾             │  Open as folders    1 open · At /mnt/hoody/box
- Programs              │  Waiting to upload  Can't tell
+On atlas ▾             │  Open as folders    1 open
+ Programs & apps       │  Waiting to upload  Can't tell
  Schedules             │
  Scripts               │
  Logs                  │  ── Connected storage ──────────────────────────────────────────────────────  + Add storage  ─
  Tunnels               │  Connect storage you have elsewhere, then open it as a folder on this
  Notes                 │  computer.
- AI    Waiting for you │     deploy on SFTP server                                               ● Open [Check again] ⋯
- VMs                   │     Backups box at /mnt/hoody/box · Sync unknown
+ AI    Waiting for you │     deploy on SFTP server                                              ● Open [Browse files] ⋯
+ VMs                   │     Backups box at /mnt/hoody/box · Sync unknown · Open in Hoody Files ⇗
                        │
                        │
                        │

@@ -3,6 +3,11 @@
 import { definePage } from '@kit';
 import strings from './strings.en.json';
 
+// All tools names this place from the manifest's strings, and the boot table keeps only the keys written here.
+export const PLACE_WORDS = ['views.projects'] as const;
+// The terminal Hub's search names its way to a terminal from the same strings (term/shell/Palette.tsx).
+export const SEARCH_WORDS = ['menu.openTerminal'] as const;
+
 export default definePage({
   id: 'computers',
   path: '/computers',
@@ -20,6 +25,8 @@ export default definePage({
   widgets: [{ id: 'your-computer', title: 'widget.title', size: 'm', order: 10, load: () => import('./widget') }],
   commands: [
     { id: 'open', label: 'cmd.open' },
+    // The current computer's Storage & snapshots, where its disk is shown.
+    { id: 'disk', label: 'cmd.disk', to: '/computers?snapshots=1', keywords: ['disk', 'space', 'storage', 'full'] },
     {
       id: 'snapshots',
       label: 'cmd.snapshots',

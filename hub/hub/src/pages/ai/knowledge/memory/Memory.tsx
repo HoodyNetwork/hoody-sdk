@@ -8,18 +8,28 @@
 // The status read decides what the library may show: rows only when a store resolved; an off realm, a store that cannot
 // be read, a realm whose memory is not connected and a failed read each say so, never an empty library (the agent lists
 // an off realm as an empty page). Mounted at /ai/knowledge/memory (tab.tsx): the host gives the computer's name.
+import { useActionLink } from '../../auto/actionLink';
+import { useKnowledgeViews } from '../views';
 import {
-  artMemory, Band, Button, CellLines, ComputerRequired, ConfirmDialog, DataTable, Disclosure, Drawing, EmptyState, ErrorState, Icon, InfoTip, LinkButton, ListDetailPage, MarkCell, Outcome, Panel, RowNote, SegmentedControl, SettingGroup, SettingRow, SettingSwitch, Skeleton, Stack, Row,
-  Facts, SubSection, type Fact, type IconName, type RealmBandHost, createColumnHelper, formatNumber, useDataView, useGo, useSearchParam, useStrings, RealmBand, When,
+  Band, Button, CellLines, ConfirmDialog, DataTable, Disclosure, EmptyState, ErrorState, PixelSign, InfoTip, LinkButton, MarkCell, Outcome, RowNote, SegmentedControl, SettingGroup, SettingRow, SettingSwitch, Skeleton, Stack, Row,
+  Facts, SubSection, type Fact, type PixelSignName, type RealmBandHost, createColumnHelper, formatNumber, useDataView, useGo, useSearchParam, useStrings, RealmBand, When,
 } from '@kit';
-import { isRealmId, realmLabel, refusal, useCurrentComputer, useRealms } from '@core';
+import cards from '../../auto/cards.module.css';
+import { ReadAgain, isFew } from '../../auto/few';
+import { Name } from '../../place/Name';
+import { Nothing } from '../../place/Nothing';
+import { NoComputer, Part, Place as ListDetailPage } from '../../place/Place';
+import { MemoryCards } from './MemoryCards';
+import { computerSel, isRealmId, realmLabel, refusal, useCurrentComputer } from '@core';
 import { LEAD, LIST_NAME, TABLE_NAME } from '../../auto/nameColumns';
 import { useAiRealm } from '../../aiRealm';
+import { usePickRealm } from '@app/PickRealm';
 import { links } from '../../links';
+import { links as computerLinks } from '../../../computers/links';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AdminBar, ManageMemory, UseSelfAction } from './Admin';
 import { useAdmin } from './admin';
-import { type MemoryAt, useDataHost, useEnable, useGlobalOpen, useMemoryAt, useMemoryStatus, useProjects, manageable, writable } from './data';
+import { type MemoryAt, useDataHost, useEnable, useGlobalOpen, useMemoryAt, useMemoryStatus, useProjects, useShowsGlobal, manageable, writable } from './data';
 import { bandHost, hostName, keptIn, libraryState, type DataHost, type HostState, type LibraryState, type MemoryStatus, type ProjectRow } from './logic';
 import { Library } from './Library';
 import strings from './Memory.strings.en.json';
@@ -38,11 +48,8 @@ export function realmWord(id: string): string {
   return n.kind === 'alias' || n.kind === 'short' ? n.text : id;
 }
 
-/** The page's store choice: the top bar's realm, or Global (?realm=global). */
-const globalOf = (v: unknown) => v === 'global';
-
 /** What the page says at its top: the title, one sentence, and quietly who uses it (`usedLine`). */
-interface PageHead { title: string; subtitle: string; context?: ReactNode; breadcrumbs?: ReadonlyArray<{ label: string; href?: string }>; actions?: ReactNode }
+interface PageHead { title: string; leading?: ReactNode; subtitle: string; context?: ReactNode; breadcrumbs?: ReadonlyArray<{ label: string; href?: string }>; actions?: ReactNode }
 
 /** "Memory of": the page's realm (the top bar's, or under All realms the computer's own one realm, aiRealm.ts) or Global.
  *  A change opens the chosen store's project list (a project, search or open record of one store means nothing in
@@ -51,25 +58,26 @@ interface PageHead { title: string; subtitle: string; context?: ReactNode; bread
  *  two are. */
 function ScopeRow({ global }: { global: boolean }) {
   const t = useStrings(strings);
+  return <SettingRow label={t('scope.label')} info={t('scope.tip')} wide children={<ScopeChoice global={global} />} />;
+}
+
+/** The choice alone, at the end of the line over the cards. */
+function ScopeChoice({ global }: { global: boolean }) {
+  const t = useStrings(strings);
   const go = useGo();
   const selected = useAiRealm().realm;
   const open = useGlobalOpen();
   const one = isRealmId(selected);
   return (
-    <SettingRow
+    <SegmentedControl
       label={t('scope.label')}
-      info={t('scope.tip')}
-      actions={
-        <SegmentedControl
-          label={t('scope.label')}
-          value={global ? 'global' : 'realm'}
-          onChange={(v) => go(v === 'global' ? `${links.memory}?realm=global` : links.memory)}
-          items={[
-            { id: 'realm', label: one ? t('scope.realm', { realm: realmWord(selected) }) : t('scope.allRealms'), isDisabled: !one },
-            { id: 'global', label: t('scope.global'), isDisabled: !open },
-          ]}
-        />
-      }
+      fullWidth
+      value={global ? 'global' : 'realm'}
+      onChange={(v) => go(v === 'global' ? `${links.memory}?realm=global` : links.memory)}
+      items={[
+        { id: 'realm', label: one ? t('scope.realm', { realm: realmWord(selected) }) : t('scope.allRealms'), isDisabled: !one },
+        { id: 'global', label: t('scope.global'), isDisabled: !open },
+      ]}
     />
   );
 }
@@ -79,19 +87,18 @@ function ScopeRow({ global }: { global: boolean }) {
 const usedLine = (t: T): ReactNode => <>{t('used.line')} <InfoTip text={t('used.tip')} subject={t('det.who')} /></>;
 
 export default function MemoryView({ computer }: MemoryViewProps) {
+  const views = useKnowledgeViews('memory');
   const t = useStrings(strings);
   const target = useCurrentComputer();
   const [scope] = useSearchParam('realm');
   const ai = useAiRealm();
-  const shown = useRealms().selected;
-  // Under All realms a computer in no realm has Global as its own (aiRealm.ts): its memory is Global's, shown as Global.
-  const global = globalOf(scope) || (shown === 'all' && ai.realm === 'global');
+  const global = useShowsGlobal(scope);
   const at = useMemoryAt(global);
   const open = useGlobalOpen();
-  const header = { title: t('title'), subtitle: t('subtitle'), context: usedLine(t) };
-  if (!target) return <ComputerRequired state="none" header={{ title: header.title }} />;
+  const header = { leading: <PixelSign name="memory" size={32} />, title: t('title'), subtitle: t('subtitle'), context: usedLine(t) };
+  if (!target) return <NoComputer header={header} />;
   // Under All realms, while the computer's realms are read: loading, not the realm question.
-  if (!at && ai.deciding) return <ListDetailPage header={header} state={{ kind: 'loading' }} list={null} detail={null} />;
+  if (!at && ai.deciding) return <ListDetailPage views={views} header={header} state={{ kind: 'loading' }} list={null} detail={null} />;
   if (!at) return <AllRealms header={header} closed={global && !open} />;
   // Keyed by computer and realm: nothing of one place (outcomes, open Details) is carried to another.
   return <MemoryAtView key={`${at.target.container.id}\u0000${at.realm}`} at={at} computer={computer} />;
@@ -100,12 +107,15 @@ export default function MemoryView({ computer }: MemoryViewProps) {
 /** Nothing to read here: All realms at the top (Global, a store of its own, can be read instead), or Global asked for by a
  *  token session, which reaches its own realm only (useGlobalOpen); its action goes back to that realm's memory. */
 function AllRealms({ header, closed }: { header: PageHead; closed: boolean }) {
+  const views = useKnowledgeViews('memory');
   const t = useStrings(strings);
   const go = useGo();
+  const pick = usePickRealm();
   const action = closed
     ? { id: 'memory-scope-realm', label: t('scope.showRealm'), onPress: () => go(links.memory) }
     : { id: 'memory-scope-global', label: t('scope.showGlobal'), onPress: () => go(`${links.memory}?realm=global`) };
-  return <ListDetailPage header={header} state={{ kind: 'notHere', icon: 'realm', title: closed ? t('scope.closed.title') : t('allRealms.title'), body: closed ? t('scope.closed.body') : t('allRealms.body'), action }} list={null} detail={null} />;
+  const way = closed || !pick ? {} : { body: pick.body, way: pick.wayOr(action) };
+  return <ListDetailPage views={views} header={header} state={{ kind: 'notHere', icon: 'realm', title: closed ? t('scope.closed.title') : t('allRealms.title'), body: closed ? t('scope.closed.body') : t('allRealms.body'), action, ...way }} list={null} detail={null} />;
 }
 
 function MemoryAtView({ at, computer }: { at: MemoryAt; computer: string }) {
@@ -154,7 +164,9 @@ function MemoryAtView({ at, computer }: { at: MemoryAt; computer: string }) {
   else if (inLibrary && known && !known.enabled) stays.current = true;
   const whole = !inLibrary || (state !== 'ready' && state !== 'loading');
   const above = whole || stays.current;
-  const card = <MemoryCard at={at} canWrite={canWrite} computer={computer} realm={realm} status={known} reading={!status.error && !status.data} scope={whole ? <ScopeRow global={global} /> : null} />;
+  // With what is remembered in sight and memory on, whose memory it is stands over the cards; else in the page's card.
+  const listed = !inLibrary && state === 'ready' && known !== null && known.enabled && (projects.data?.some((p) => keptIn(p) > 0) ?? false);
+  const card = <MemoryCard at={at} canWrite={canWrite} computer={computer} realm={realm} status={known} reading={!status.error && !status.data} scope={whole && !listed ? <ScopeRow global={global} /> : null} />;
   const band = (
     <>
       {hostSpeaks(hostNow, state) && (
@@ -164,10 +176,12 @@ function MemoryAtView({ at, computer }: { at: MemoryAt; computer: string }) {
           host={hostNow}
           memory={null}
           onRetry={retry}
-          action={canManage ? <UseSelfAction admin={admin} host={host.data ?? null} computer={computer} realm={realm} /> : undefined}
+          action={host.data?.ruleOn
+            ? <LinkButton size="sm" href={computerLinks.permissions(computerSel({ id: host.data.ruleOn, name: hostName(host.data, computer) }))}>{t('rule.look')}</LinkButton>
+            : canManage ? <UseSelfAction admin={admin} host={host.data ?? null} computer={computer} realm={realm} /> : undefined}
         />
       )}
-      {above && card}
+      {above && !whole && card}
       {canManage
         ? <AdminBar admin={admin} computer={computer} realm={realm} row={row ?? null} ready={state === 'ready'} />
         : <Band tone="neutral" size="table" /* noDetails: a fact of the page, not a failure */>{t('scope.noManage')}</Band>}
@@ -175,10 +189,10 @@ function MemoryAtView({ at, computer }: { at: MemoryAt; computer: string }) {
   );
   // Always the last thing on the page: where it is kept, and the store's numbers (few at first, the rest one press on).
   // "More numbers" comes with Details open and stands beside it, not in it: the kit draws the arrow of a fold inside an
-  // open fold as open. One card holds both, as every other block of the page has its frame.
+  // open fold as open. No frame around a closed fold: it is one quiet line under the blocks.
   const where = global ? t('det.where.global') : t('det.where.realm', { realm });
   const fold = (
-    <Panel>
+    <Stack gap={3}>
       <Disclosure title={t('det.title')} level={2} isExpanded={details} onExpandedChange={setDetails}>
         {details && (
           <Stack gap={5}>
@@ -188,47 +202,49 @@ function MemoryAtView({ at, computer }: { at: MemoryAt; computer: string }) {
         )}
       </Disclosure>
       {details && known?.available && <MoreNumbers status={known} project={project ?? undefined} where={where} />}
-    </Panel>
+    </Stack>
   );
   // The way back stands above the title, as on Models & keys; the actions beside it are the page's own.
-  const back = (name: string) => [{ label: t('allProjects'), href: global ? `${links.memory}?realm=global` : links.memory }, { label: name }];
+  const back = (name: string) => [{ label: t('title'), href: global ? `${links.memory}?realm=global` : links.memory }, { label: name }];
   const manage = canManage && state === 'ready' ? <ManageMemory admin={admin} realm={realm} row={row ?? null} /> : null;
   const header: PageHead = project
     ? {
-      title: t('titleProject', { name: row?.name ?? project }),
+      // Until the projects are read the project has no name for people, only its key.
+      title: row || projects.data ? t('titleProject', { name: row?.name ?? project }) : t('title'),
       subtitle: row?.root ? t('subtitleProject', { root: row.root }) : t('subtitle'),
       context: usedLine(t),
       breadcrumbs: back(row?.name ?? project),
       ...(manage ? { actions: manage } : {}),
     }
     : wide
-      ? { title: t('titleProject', { name: t('p.wide') }), subtitle: t('subtitleWide', { realm }), context: usedLine(t), breadcrumbs: back(t('p.wide')), ...(manage ? { actions: manage } : {}) }
-      : { title: t('title'), subtitle: t('subtitle'), context: usedLine(t), ...(manage ? { actions: manage } : {}) };
+      ? { title: t('titleWide'), subtitle: t('subtitleWide', { realm }), context: usedLine(t), breadcrumbs: back(t('p.wide')), ...(manage ? { actions: manage } : {}) }
+      : { title: t('title'), leading: <PixelSign name="memory" size={32} />, subtitle: t('subtitle'), context: usedLine(t), ...(manage ? { actions: manage } : {}) };
 
   if (state !== 'ready') {
     // One message: while no computer keeps the memory, the band above says why nothing can be read, and what can be done.
-    if (unserved(hostNow) && unread(state)) return <ListPage header={header} band={band} fold={fold}>{null}</ListPage>;
-    return <ListPage header={header} band={band} fold={fold}><NotReady state={state} status={status.data} error={status.error} realm={realm} computer={computer} onRetry={retry} /></ListPage>;
+    if (unserved(hostNow) && unread(state)) return <ListPage header={header} band={band} fold={fold} side={card}>{null}</ListPage>;
+    return <ListPage header={header} band={band} fold={fold} side={card}><NotReady state={state} status={status.data} error={status.error} realm={realm} computer={computer} onRetry={retry} /></ListPage>;
   }
   const partial = status.data && status.data.degradedReads.length > 0 ? <Band tone="warn" size="table" /* noDetails: the status answer names counts it could not read; no rejection */>{t('st.partial')}</Band> : null;
   if (key === undefined) {
-    return <Projects header={header} band={<>{band}{partial}</>} fold={fold} off={known !== null && !known.enabled} q={projects} onOpen={(k) => (k === '' ? setWide('1') : setProject(k))} />;
+    return <Projects at={at} computer={computer} header={header} band={<>{band}{partial}</>} fold={fold} side={card} scope={listed ? <div className={s.scope}><ScopeChoice global={global} /></div> : null} off={known !== null && !known.enabled} q={projects} onOpen={(k) => (k === '' ? setWide('1') : setProject(k))} />;
   }
   if (wide) {
-    return <Library key="" at={at} project="" wide row={row ?? null} status={status.data as MemoryStatus} header={header} band={<>{band}{partial}</>} fold={fold} realm={realm} projectsError={projects.error} onRetryProjects={() => void projects.refetch()} />;
+    return <Library key="" at={at} computer={computer} project="" wide row={row ?? null} status={status.data as MemoryStatus} header={header} band={<>{band}{partial}</>} fold={fold} realm={realm} projectsError={projects.error} onRetryProjects={() => void projects.refetch()} />;
   }
   // A project the list no longer names (its last item erased, or another realm's) still opens its library: a held
   // edit or delete of one of its records stays reachable there (Check again, Stop waiting).
   const unknown = projects.data && !row ? (
-    <Band tone="warn" size="table" /* noDetails: the project list answered without it; no rejection */ actions={<Button size="sm" onPress={allProjects}>{t('allProjects')}</Button>}>
+    <Band tone="warn" size="table" /* noDetails: the project list answered without it; no rejection */ actions={<Button size="sm" onPress={allProjects}>{t('p.unknown.all')}</Button>}>
       {t('p.unknown.band', { name: key })}
     </Band>
   ) : null;
-  return <Library key={key} at={at} project={key} row={row ?? null} status={status.data as MemoryStatus} header={header} band={<>{band}{partial}{unknown}</>} fold={fold} realm={realm} projectsError={projects.error} onRetryProjects={() => void projects.refetch()} />;
+  return <Library key={key} at={at} computer={computer} project={key} row={row ?? null} status={status.data as MemoryStatus} header={header} band={<>{band}{partial}{unknown}</>} fold={fold} realm={realm} projectsError={projects.error} onRetryProjects={() => void projects.refetch()} />;
 }
 
-/** No computer keeps the realm's memory right now: one is being chosen, none could be, or the chosen one is out of reach. */
-const unserved = (h: RealmBandHost): boolean => h.kind === 'state' && (h.state === 'electing' || h.state === 'unavailable' || h.state === 'stuck');
+/** No computer keeps the realm's memory right now: one is being chosen, none could be, or the chosen one is out of reach
+ *  (an access rule keeps the agent out of it, too). */
+const unserved = (h: RealmBandHost): boolean => h.kind === 'rule' || h.kind === 'state' && (h.state === 'electing' || h.state === 'unavailable' || h.state === 'stuck');
 /** The realm's memory is closed to this computer (blocked, not a member, shared memory off): the reason of an unread list, which the
  *  list's own words don't give. */
 const shut = (h: RealmBandHost): boolean => h.kind === 'state' && (h.state === 'realm_blocked' || h.state === 'not_realm_member' || h.state === 'fleet_disabled');
@@ -247,8 +263,9 @@ function hostSpeaks(h: RealmBandHost, state: LibraryState): boolean {
 }
 
 /** The page without an open project: its card and notices, what is listed (or why nothing can be), then Details. */
-function ListPage({ header, band, fold, children }: { header: PageHead; band: ReactNode; fold: ReactNode; children: ReactNode }) {
-  return <ListDetailPage header={header} toolbar={band} list={<Stack gap={4}>{children}{fold}</Stack>} detail={null} />;
+function ListPage({ header, band, fold, side, children }: { header: PageHead; band: ReactNode; fold: ReactNode; side: ReactNode; children: ReactNode }) {
+  const views = useKnowledgeViews('memory');
+  return <ListDetailPage views={views} header={header} toolbar={band} list={<Stack gap={5}>{side}{children}{fold}</Stack>} detail={null} />;
 }
 
 /** The library cannot list anything: the status read says why, in words that never read as "nothing stored" unless the
@@ -269,31 +286,37 @@ function NotReady({ state, status, error, realm, computer, onRetry }: { state: L
         /* noDetails: the status read answered; the agent's remedy is the detail */
       />;
   }
-  return <NothingYet off={!status?.enabled} />;
+  return <NothingYet computer={computer} off={!status?.enabled} />;
 }
 
 /** The agent said the store holds nothing. On: how something gets there, and the step (a chat). Off: what that means; the
  *  switch stands right above. */
-function NothingYet({ off }: { off: boolean }) {
+function NothingYet({ computer, off }: { computer: string; off: boolean }) {
   const t = useStrings(strings);
   return off
     ? <EmptyState size="sm" icon="database" title={t('st.off.title')} body={t('st.off.body')} />
-    : <EmptyState size="sm" icon="database" picture={<Drawing art={artMemory} />} title={t('st.empty.title')} body={t('st.empty.body')} action={<LinkButton href={links.newChat}>{t('st.empty.go')}</LinkButton>} />;
+    : <Nothing scene="notes" title={t('st.empty.title')} body={t('st.empty.body', { computer: computer.trim() || t('det.self') })} action={<LinkButton href={links.newChat}>{t('st.empty.go')}</LinkButton>} />;
 }
 
 const pcol = createColumnHelper<ProjectRow>();
 /** A project's mark: a folder, or the realm for what is kept for every project of it. */
-const markOf = (r: ProjectRow): IconName => (r.key === '' ? 'realm' : 'files');
+const markOf = (r: ProjectRow): PixelSignName => (r.key === '' ? 'projects' : 'folder');
 /** What the projects' search box matches: the name and the folder the name cell shows (the folder has no column of its own,
  *  so a list of column ids would never search it). */
 const projectSearch = (r: ProjectRow): readonly string[] => [r.name, r.root];
 
 /** The projects, one line each: the folder and its path, how much is remembered (keptIn) and when it last changed. The
  *  numbers by kind are inside the project. */
-function Projects({ header, band, fold, off, q, onOpen }: {
+function Projects({ at, computer, header, band, fold, side, scope, off, q, onOpen }: {
+  computer: string;
+  at: MemoryAt;
   header: PageHead;
   band: ReactNode;
   fold: ReactNode;
+  /** The page's card: over the projects. */
+  side: ReactNode;
+  /** Whose memory it is, for the line over the cards; null: nothing is remembered or memory is off, and the page's card asks it. */
+  scope: ReactNode;
   /** Memory is switched off: an empty list says so instead of saying that agents will add to it. */
   off: boolean;
   q: ReturnType<typeof useProjects>;
@@ -309,9 +332,9 @@ function Projects({ header, band, fold, off, q, onOpen }: {
         header: t('p.col.name'),
         meta: TABLE_NAME,
         cell: (c) => (
-          <MarkCell weight="strong" mark={<Icon name={markOf(c.row.original)} size="sm" />}>
+          <MarkCell weight="strong" mark={<PixelSign name={markOf(c.row.original)} />}>
             <CellLines>
-              {c.row.original.name}
+              <Name>{c.row.original.name}</Name>
               {c.row.original.root && <RowNote cut><bdi>{c.row.original.root}</bdi></RowNote>}
             </CellLines>
           </MarkCell>
@@ -324,17 +347,17 @@ function Projects({ header, band, fold, off, q, onOpen }: {
         cell: (c) => (
           <MarkCell weight="strong" gutter={false}>
             <CellLines>
-              {c.row.original.name}
+              <Name>{c.row.original.name}</Name>
               {c.row.original.root && <RowNote cut><bdi>{c.row.original.root}</bdi></RowNote>}
             </CellLines>
           </MarkCell>
         ),
       }),
-      pcol.display({ id: 'mark', header: t('p.col.name'), meta: LEAD, cell: (c) => <Icon name={markOf(c.row.original)} tone="muted" /> }),
+      pcol.display({ id: 'mark', header: t('p.col.name'), meta: LEAD, cell: (c) => <PixelSign name={markOf(c.row.original)} /> }),
       pcol.accessor(keptIn, {
         id: 'kept',
         header: t('p.col.kept'),
-        meta: { width: '240px', list: 'meta' },
+        meta: { width: '176px', list: 'meta' },
         cell: (c) => {
           const n = c.getValue();
           if (n > 0) return t('p.kept', { count: n, n: formatNumber(n) });
@@ -343,7 +366,7 @@ function Projects({ header, band, fold, off, q, onOpen }: {
       }),
       pcol.accessor('updatedAt', {
         header: t('p.col.updated'),
-        meta: { width: '160px', list: 'meta', priority: 4 },
+        meta: { width: '136px', list: 'meta', priority: 4 },
         cell: (c) => (c.getValue() ? <When at={c.getValue()} /> : t('unknown')),
       }),
     ],
@@ -361,10 +384,13 @@ function Projects({ header, band, fold, off, q, onOpen }: {
     isLoading: q.isPending,
     error: q.error,
   });
+  const few = isFew(view);
   return (
-    <ListPage header={header} band={band} fold={fold}>
+    <ListPage header={few ? { ...header, actions: <><ReadAgain onPress={() => void q.refetch()} />{header.actions}</> } : header} band={band} fold={fold} side={scope && rows ? <><MemoryCards at={at} rows={rows} side={scope} onOpen={onOpen} />{side}</> : side}>
       <DataTable
-        label={t('title')}
+        fill={false}
+        bare={few}
+        label={t('cards.projects')}
         view={view}
         columns={columns}
         search={t('p.search')}
@@ -374,7 +400,7 @@ function Projects({ header, band, fold, off, q, onOpen }: {
         noViewMenu
         countLabel={(n) => t('p.count', { count: n })}
         noMatch={t('p.noMatch')}
-        empty={<NothingYet off={off} />}
+        empty={<NothingYet computer={computer} off={off} />}
       />
     </ListPage>
   );
@@ -388,28 +414,32 @@ function MemoryCard({ at, canWrite, computer, realm, status, reading, scope }: {
   const [asked, setAsked] = useState(false);
   const [last, setLast] = useState<boolean | null>(null);
   const held = runner.outcome?.kind === 'pending';
+  useActionLink('remember-', true, (what) => {
+    if (what === 'stop' && held && !runner.elsewhere) setAsked(true);
+  });
   const sent = runner.held as { enabled?: unknown } | null;
   const heldState = sent && typeof sent.enabled === 'boolean' ? t(sent.enabled ? 'det.on' : 'det.off') : '';
   // The runner's own Dismiss frees only the hold this band shows (passed by reference, never a bare core settle).
   const stopWaiting = runner.dismiss;
   // Whom the switch is for and what turning it off does not do; while it is off, first what that means.
   const note = at.realm === 'global' ? t('det.switchNoteGlobal', { computer }) : t('det.switchNote', { realm, computer });
-  return (
-    <Stack gap={2}>
-      <SettingGroup label={t('det.capture')}>
-        {status ? (
-          <SettingSwitch
-            label={t('det.switch')}
-            help={status.enabled ? note : `${t('empty.off')} ${note}`}
-            isSelected={status.enabled}
-            isDisabled={!canWrite || runner.busy || held}
-            onChange={(next) => { if (!canWrite) return; setLast(next); void runner.run({ ...at, enabled: next }); }}
-          />
-        ) : (
-          <SettingRow label={t('det.switch')} help={t(reading ? 'det.state.loading' : 'det.unknown')} />
-        )}
-        {scope}
-      </SettingGroup>
+  const onOff = (
+    <SettingGroup label={t('det.capture')}>
+      {status ? (
+        <SettingSwitch
+          label={t('det.switch')}
+          help={status.enabled ? note : `${t('empty.off')} ${note}`}
+          isSelected={status.enabled}
+          isDisabled={!canWrite || runner.busy || held}
+          onChange={(next) => { if (!canWrite) return; setLast(next); void runner.run({ ...at, enabled: next }); }}
+        />
+      ) : (
+        <SettingRow label={t('det.switch')} help={t(reading ? 'det.state.loading' : 'det.unknown')} />
+      )}
+    </SettingGroup>
+  );
+  const answer = (
+    <>
       <Outcome
         outcome={runner.outcome}
         onCheck={held ? runner.check : undefined}
@@ -418,7 +448,7 @@ function MemoryCard({ at, canWrite, computer, realm, status, reading, scope }: {
         error={refusal(runner.outcome)}
       />
       {held && !runner.elsewhere && <Row><Button size="sm" variant="ghost" onPress={() => setAsked(true)}>{t('held.dismiss')}</Button></Row>}
-      <ConfirmDialog
+      <ConfirmDialog sign="memory"
         overlayId="ai-memory-enable-stop"
         isOpen={asked}
         onOpenChange={setAsked}
@@ -427,8 +457,15 @@ function MemoryCard({ at, canWrite, computer, realm, status, reading, scope }: {
         confirmLabel={t('held.dismiss')}
         onConfirm={() => { setAsked(false); void stopWaiting(); }}
       />
-    </Stack>
+    </>
   );
+  // With the choice of whose memory it is: one line above the projects. Alone (in a project): a block with its name.
+  return scope ? (
+    <section aria-label={t('card.title')} className={s.stripWhole}>
+      <div className={`${cards.card} ${s.strip}`}>{onOff}<SettingGroup label={t('scope.label')}>{scope}</SettingGroup></div>
+      {answer}
+    </section>
+  ) : <Part title={t('card.title')}>{onOff}{answer}</Part>;
 }
 
 /** Details: where this memory is kept (the data-host read: its state, the computers it names, what the agent says) and
@@ -437,7 +474,7 @@ function MemoryDetails({ computer, project, host, hostState, status, where }: { 
   const t = useStrings(strings);
   // The data-host read as label and value pairs: its state, the hosts it names (one per line) and what the agent says.
   const hostFacts: Fact[] = [
-    { label: t('det.state'), value: t(`det.state.${hostState}`) },
+    { label: t('det.state'), value: t(host?.ruleOn ? 'det.state.rule' : `det.state.${hostState}`) },
     ...(host
       ? [{
           label: t('det.computers'),
@@ -454,7 +491,8 @@ function MemoryDetails({ computer, project, host, hostState, status, where }: { 
           ) : t('det.noHosts'),
         }]
       : []),
-    ...(host?.reason ? [{ label: t('det.reason'), value: host.reason }] : []),
+    // The rule is said in the person's own words already.
+    ...(host?.reason && !host.ruleOn ? [{ label: t('det.reason'), value: host.reason }] : []),
   ];
   return (
     <>

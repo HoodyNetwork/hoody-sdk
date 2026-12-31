@@ -1,0 +1,18 @@
+{
+  "reboot": "컴퓨터 시작 시",
+  "every": "{{d}}마다",
+  "everyMinute": "매분",
+  "everyHour": "매시간",
+  "hourly": "매시간 {{m}}분",
+  "minutes": "매시간 {{list}}분",
+  "from": "{{at}}부터 {{d}}마다",
+  "span": "{{rule}}, {{from}}~{{to}}",
+  "daily": "매일 {{at}}",
+  "weekdays": "평일 {{at}}",
+  "weekly": "매주 {{days}} {{at}}",
+  "monthly": "매월 {{d}}일 {{at}}",
+  "dates": "매월 {{d}}일",
+  "more_other": "{{shown}} 외 {{count}}개",
+  "min_other": "{{count}}분",
+  "h_other": "{{count}}시간"
+}

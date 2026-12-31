@@ -15,7 +15,7 @@
  Every port a program listens on; only web ports get an address on the        █
  internet.                                                                    █
        3000 node                                        ● Web   [Create alias]█
-       https://••••  [copy] · Aliases  shop                                   █
+       https://••••  [copy] · Aliases  my-app                                 █
        5432 postgres                                    ● Other               █
        No web address
        8080 caddy                                       ● Web   [Create alias]

@@ -4,6 +4,7 @@
 // its plan and a payment return shows its verified result; a token session, a stale stash or an explicit place stays
 // where it was. The way through login and 2FA to this signed-in page is
 // covered by a separate test (the real login and 2FA pages).
+import '@app/fixtures';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider } from '@tanstack/react-router';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
@@ -14,6 +15,7 @@ import { definePage, type PageManifest } from '@kit/page';
 import gateSource from '../../../public/auth/hub-boot-gate.js?raw';
 import { buildRouter } from '../app/router';
 import billing from '../pages/billing/page';
+import plans from '../pages/plans/page';
 import { adoptViewParam } from './hubUrl';
 
 // The Billing hooks as a production build binds them. data.ts picks Fx or Live once, when it first loads; here that is
@@ -45,7 +47,7 @@ function Home() {
 }
 const PAGES: PageManifest[] = [
   definePage({ id: 'home', path: '/home', title: 'title', layout: 'settings', load: async () => ({ default: Home }), status: 'ready', sensitive: false, strings: { title: 'Home' } }),
-  billing,
+  billing, plans,
 ];
 
 // What the boot gate (public/auth/hub-boot-gate.js) stashes, word for word.
@@ -101,6 +103,9 @@ async function bootAt(url: string, gate = false) {
   return router;
 }
 
+/** The page Plans, by its title. `hidden`: an open Checkout drawer takes the page behind it out of the accessibility tree. */
+const plansPage = () => screen.findByRole('heading', { level: 1, name: 'Plans', hidden: true });
+
 beforeEach(() => {
   boot();
   // A live page: no fixtures compiled in. Set after the modules loaded, so it reaches the boot's checks and Billing's
@@ -113,6 +118,7 @@ beforeAll(async () => {
   vi.stubGlobal('__HUB_FIXTURES__', false);
   try {
     await billing.load();
+    await plans.load();
   } finally {
     vi.unstubAllGlobals();
   }
@@ -135,11 +141,11 @@ describe('a waiting buy link or payment return opens the real Billing page', () 
     );
     const router = await bootAt(`/auth/home?buy=subserver&plan=${PLAN}`, true);
     expect(window.location.search).toBe('');
-    await screen.findByRole('heading', { level: 1, name: 'Plans & Billing' });
+    await plansPage();
     await waitFor(() => expect(router.state.location.search).toEqual({ checkout: 'buy', plan: PLAN }));
-    expect(router.state.location.pathname).toBe('/billing');
-    const drawer = await screen.findByRole('dialog', { name: 'Buy a plan' });
-    // The plan's name: under the drawer's title, and as what is bought.
+    expect(router.state.location.pathname).toBe('/plans');
+    const drawer = await screen.findByRole('dialog', { name: 'Get Builder' });
+    // The plan's name also as what is bought.
     expect((await within(drawer).findAllByText('Builder', { exact: false })).length).toBeGreaterThan(0);
     expect(intentLeft()).toBeNull();
   });
@@ -151,8 +157,8 @@ describe('a waiting buy link or payment return opens the real Billing page', () 
     shared('hub_return_v1', { route: '/home?tab=old' }, 60_000);
     shared('hub_buy_intent', { kind: 'subserver', plan: PLAN }, 30_000);
     const router = await bootAt('/auth/home');
-    await screen.findByRole('heading', { level: 1, name: 'Plans & Billing' });
-    expect(router.state.location.pathname).toBe('/billing');
+    await plansPage();
+    expect(router.state.location.pathname).toBe('/plans');
     expect(localStorage.getItem('hub_return_v1')).toBeNull();
   });
   it('a route kept after the buy link: its page, and the buy link waits for Billing', async () => {
@@ -206,7 +212,7 @@ describe('a waiting buy link or payment return opens the real Billing page', () 
     );
     const router = await bootAt(`/auth/home?payment=${PAY}&status=success&provider=card`, true);
     expect(window.location.search).toBe('');
-    await screen.findByRole('heading', { level: 1, name: 'Plans & Billing' });
+    await screen.findByRole('heading', { level: 1, name: 'Wallet & usage' });
     expect(router.state.location.pathname).toBe('/billing');
     await waitFor(() => expect(document.querySelector('[data-band="return-received"]')).not.toBeNull());
     expect(calls.some((c) => c.method === 'GET' && c.url.includes(`/wallet/payments/card/intents/${PAY}`))).toBe(true);

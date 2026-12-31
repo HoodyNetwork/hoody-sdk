@@ -10,7 +10,7 @@
  Vault                 │      Open, edit and save them with your own programs, at any size. Needs the Hoody CLI.      █
                        │  ( ) Open them as a network drive                                                            █
 On atlas ▾             │      Nothing to install: Finder, File Explorer or GNOME Files. Best for a quick look and     █
- Programs              │      small files.                                                                            █
+ Programs & apps       │      small files.                                                                            █
  Schedules             │  ( ) Give atlas a folder from your PC                                                        █
  Scripts               │      The folder shows up inside atlas while a command runs on your PC. Needs the Hoody CLI.  █
  Logs                  │  ( ) Do it from your code                                                                    █

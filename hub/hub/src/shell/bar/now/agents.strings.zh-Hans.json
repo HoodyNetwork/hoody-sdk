@@ -1,0 +1,7 @@
+{
+  "of": "{{name}} 的智能体",
+  "waits": "等待你回复",
+  "works": "正在处理",
+  "more_other": "另外 {{count}} 个任务",
+  "many_other": "{{count}} 个任务进行中"
+}

@@ -18,7 +18,7 @@ function boxOf(el: Element, root: HTMLElement): HTMLElement | null {
 }
 
 /** The line in the middle of the pane that scrolls. */
-function readPlace(root: HTMLElement | null): Place | null {
+export function readPlace(root: HTMLElement | null): Place | null {
   if (!root || typeof document.elementFromPoint !== 'function') return null;
   const r = root.getBoundingClientRect();
   if (r.height === 0) return null;
@@ -28,6 +28,12 @@ function readPlace(root: HTMLElement | null): Place | null {
     if (el && box) return { el, top: el.getBoundingClientRect().top, box, end: box.scrollHeight - box.scrollTop - box.clientHeight < 2 };
   }
   return null;
+}
+
+export function restorePlace(p: Place | null) {
+  if (!p || !p.el.isConnected || !p.box.isConnected) return;
+  p.box.scrollTop += p.el.getBoundingClientRect().top - p.top;
+  if (p.end && p.box.scrollHeight - p.box.scrollTop - p.box.clientHeight > 8) p.box.scrollTop = p.box.scrollHeight;
 }
 
 /** Keeps the reading place in `root` while `shape` changes. */
@@ -41,9 +47,6 @@ export function useKeptPlace(root: RefObject<HTMLElement | null>, shape: string)
     drawn.current = shape;
     const p = place.current;
     place.current = null;
-    if (!p || !p.el.isConnected || !p.box.isConnected) return;
-    p.box.scrollTop += p.el.getBoundingClientRect().top - p.top;
-    // The end of the conversation stays in sight too when what is under that line got taller; a few pixels are no reason to move.
-    if (p.end && p.box.scrollHeight - p.box.scrollTop - p.box.clientHeight > 8) p.box.scrollTop = p.box.scrollHeight;
+    restorePlace(p);
   }, [shape]);
 }

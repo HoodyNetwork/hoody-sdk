@@ -1,0 +1,23 @@
+{
+  "terminal.name": "Terminal {{n}}",
+  "terminal.new": "Nuevo terminal",
+  "terminal.running": "Ya en ejecución en {{computer}}",
+  "terminal.none": "No hay otro terminal en ejecución",
+  "terminal.reading": "Buscando terminales en ejecución…",
+  "terminal.failed": "Ahora no se pueden leer los terminales en ejecución",
+  "terminal.closed": "{{name}} está cerrado aquí. Sigue en ejecución en {{computer}}.",
+  "terminal.noNew": "No se pudo abrir un terminal nuevo. Finaliza antes uno en {{computer}}.",
+  "terminal.end": "Finalizar {{name}}…",
+  "terminal.endTitle": "¿Finalizar {{name}}?",
+  "terminal.endBody": "Todo lo que siga en ejecución en él se detiene y su texto desaparece. No se puede deshacer.",
+  "terminal.endGo": "Finalizar terminal",
+  "terminal.endFailed": "No se pudo finalizar {{name}}. Puede que siga en ejecución en {{computer}}.",
+  "add": "Abrir otro",
+  "close": "Cerrar {{name}}, sigue en ejecución",
+  "rename": "Renombrar {{name}}",
+  "more": "{{n}} más",
+  "moreName": "{{n}} más, no se ven en la fila",
+  "undo": "Deshacer",
+  "in": "{{shell}} en {{folder}}",
+  "ssh": "Conectado a {{host}}"
+}

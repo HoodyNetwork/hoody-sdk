@@ -1,0 +1,37 @@
+/* Two columns of a form in a window. The distance between the parts is the one of the form that holds them. */
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: inherit;
+  min-inline-size: 0;
+}
+
+.column {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: inherit;
+  min-inline-size: 0;
+}
+
+.column:empty {
+  display: none;
+}
+
+/* One under the other: the line that parts two sections of a form stands between the columns too (FormSection.module.css). */
+.column + .column:has(> [data-form-section]:first-child) {
+  padding-block-start: var(--sp-5);
+  border-block-start: var(--bw) solid var(--pop-sep);
+}
+
+@container window (width >= 860px) {
+  .columns:not([data-whole]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--sp-8);
+  }
+
+  .columns:not([data-whole]) > .column + .column:has(> [data-form-section]:first-child) {
+    padding-block-start: 0;
+    border-block-start: 0;
+  }
+}

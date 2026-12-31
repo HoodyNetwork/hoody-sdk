@@ -3,9 +3,10 @@
 // that cannot be read, or of a kind this page does not know yet, is passed over quietly: the contract only grows.
 import { agent } from '@core';
 import {
-  ANSWER_KINDS, CARD_KINDS, DISPATCHES, FILE_CHANGES, FILE_KINDS, ITEM_STATES, LED_WHATS, LINK_ANSWERS, NO_CARD_CODES, OUTCOME_STATES, OVER_WHYS, PROBLEM_CODES, SENT_STATES, SHOW_KINDS, TONES, UNDONE_WHATS, VIAS, WORK_STATES,
+  ANSWER_KINDS, CARD_KINDS, DISPATCHES, FILE_CHANGES, FILE_KINDS, HUB_TABS, ITEM_STATES, LED_WHATS, LINK_ANSWERS, NO_CARD_CODES, OUTCOME_STATES, OVER_WHYS, PROBLEM_CODES, SENT_STATES, SHOW_KINDS, TONES, UNDONE_WHATS, VIAS, WANTS, WORK_STATES,
+  type CardLink, type LevelNote,
   type FileContent, type GoesOnFrom, type Making, type NoCard, type Outcome, type OutcomeFile, type Ready,
-  type Answer, type AnswerKind, type Attached, type Card, type CardKind, type Feed, type FeedPage, type Item, type Led, type Made, type MadeContent, type Match, type ModelChoice, type ModelRef, type Models, type Place, type Problem, type ProblemCode, type Progress, type SentNews, type Settings, type Show, type Since, type Suggested, type Undone, type Wish, type Work, type WorkItem, type Working,
+  type Answer, type AnswerKind, type Approval, type Attached, type Card, type CardKind, type Feed, type FeedPage, type Item, type Led, type Made, type MadeContent, type Match, type ModelChoice, type ModelRef, type Models, type Place, type Problem, type ProblemCode, type Progress, type SentNews, type Settings, type Show, type Since, type Suggested, type Undone, type Wish, type Work, type WorkItem, type Working,
 } from './types';
 
 type Raw = Record<string, unknown>;
@@ -78,7 +79,24 @@ const fileOf = (v: unknown): OutcomeFile => {
   return { path: str(f.path), change: oneOf(FILE_CHANGES, f.change) ?? 'changed', kind: oneOf(FILE_KINDS, f.kind) ?? 'other', bytes: num(f.bytes), sum: str(f.sum), ...(f.measure === true ? { measure: true } : {}) };
 };
 /** Only the web's own addresses: anything else is no link. */
-const webOf = (v: unknown): string => (/^https?:\/\//i.test(str(v)) && URL.canParse(str(v)) ? str(v) : '');
+const webOf = (v: unknown): string => (/^https?:\/\//i.test(str(v).trim()) && URL.canParse(str(v)) ? str(v).trim() : '');
+/** A page of a computer, exactly as the agent writes it: the computer by its name and the last twelve characters of its id, and one of
+ *  five tabs. Any other path is no link. */
+const HUB_PAGE = /^\/computers\?sel=([\w.-]+)\.[0-9a-f]{12}&tab=([a-z]+)$/;
+function linkOf(v: unknown): CardLink | null {
+  const [path = '', computer = '', tab] = HUB_PAGE.exec(str(v)) ?? [];
+  const known = oneOf(HUB_TABS, tab);
+  if (known) return { to: 'hub', path, computer, tab: known };
+  const url = webOf(v);
+  return url === '' ? null : { to: 'web', url };
+}
+/** What a question of the Bot asks for besides words. No other card has it. */
+function asksForOf(v: Raw, kind: CardKind): Pick<Card, 'wants' | 'link'> {
+  if (kind !== 'question' || v.from !== 'bot') return {};
+  const wants = oneOf(WANTS, v.wants);
+  const link = linkOf(v.link);
+  return { ...(wants ? { wants } : {}), ...(link ? { link } : {}) };
+}
 /** One without a state this page knows is left out: it would else have to guess whether it is done. */
 const outcomeOf = (v: unknown): Outcome | null => {
   const state = isObj(v) ? oneOf(OUTCOME_STATES, v.state) : null;
@@ -111,12 +129,33 @@ function newerOf(v: Raw, kind: CardKind, choices: Card['choices']): Pick<Card, '
   };
 }
 
+/** null: it does not say which request it is, so nobody could answer it. */
+const approvalOf = (v: unknown): Approval | null => (isObj(v) && str(v.session_id) !== '' && str(v.gate_id) !== ''
+  ? { session: str(v.session_id), gate: str(v.gate_id), question: v.question === true, helper: str(v.helper), tool: str(v.tool), summary: str(v.summary), cut: v.cut === true, state: v.state === 'ended' ? 'ended' : 'open' }
+  : null);
+
+/** GET /feeds/{feed}/cards/{card}: one card, also one that was answered long ago. */
+export function oneCardOf(v: unknown): Card {
+  const card = cardOf(v);
+  if (!card) throw bad('card');
+  return card;
+}
+
 /** A card, or null for one this page cannot show. */
 export function cardOf(v: unknown): Card | null {
   if (!isObj(v)) return null;
-  const kind = oneOf<CardKind>(CARD_KINDS, v.kind);
+  const read = oneOf<CardKind>(CARD_KINDS, v.kind);
+  const approval = read === 'approval' ? approvalOf(v.approval) : null;
+  // A kind this page does not know, or a request that does not say which one it is: shown with its text and "Later", and with nothing to
+  // answer, for what an answer would do is not known here. Never left out in silence: once a Bot waited eight minutes for a yes that way.
+  if (read === null || (read === 'approval' && approval === null)) {
+    const text = str(v.body) || (isObj(v.approval) ? str(v.approval.summary) : '');
+    const can = strs(v.can).filter((k) => k === 'skip');
+    return str(v.title) === '' && text === '' ? null : cardOf({ id: v.id, feed: v.feed, bot: v.bot, from: v.from, state: v.state, made_at: v.made_at, why: v.why, kind: 'notice', title: str(v.title) || text, body: str(v.title) ? text : '', can });
+  }
+  const kind = read;
   const state = oneOf(['waiting', 'answered', 'skipped', 'withdrawn'] as const, v.state);
-  if (kind === null || state === null || str(v.id) === '' || str(v.title) === '' || !Array.isArray(v.can)) return null;
+  if (state === null || str(v.id) === '' || str(v.title) === '' || !Array.isArray(v.can)) return null;
   const choices = rows(v.choices, (x) => (isObj(x) && str(x.id) !== '' && str(x.text) !== '' ? { id: str(x.id), text: str(x.text), sub: str(x.sub), ...showOf(x.show) } : null));
   // "Not sure" finds the best of the answers given: for a question without any the agent has nothing to suggest.
   const helpless = kind === 'question' && choices.length === 0;
@@ -146,6 +185,8 @@ export function cardOf(v: unknown): Card | null {
     madeAt: at(v.made_at),
     progress: progressOf(v.progress),
     ...newerOf(v, kind, choices),
+    ...asksForOf(v, kind),
+    ...(approval ? { approval } : {}),
   };
 }
 
@@ -212,6 +253,7 @@ const workItemOf = (v: unknown): WorkItem | null => {
   return {
     id: str(v.id), what: str(v.what), question: str(v.question), value: str(v.value), before: str(v.before),
     ...(num(v.point) > 0 ? { point: num(v.point) } : {}), ...(state ? { state } : {}), ...(str(v.card) !== '' ? { card: str(v.card) } : {}), ...(str(v.note) !== '' ? { note: str(v.note) } : {}),
+    ...(str(v.asked_again) !== '' ? { askedAgain: str(v.asked_again) } : {}),
   };
 };
 /** A message whose state this page does not know is left out: nothing is said about it then, and nothing guessed. */
@@ -238,7 +280,9 @@ export function workOf(v: unknown): Work | null {
   if (!isObj(v) || state === null) return null;
   const sends = at(v.sends_at);
   const making = makingOf(v.making);
-  return { ...(making ? { making } : {}), state, bot: str(v.bot), sendsAt: state === 'waits' && sends > 0 ? sends : null, trouble: str(v.trouble), waiting: rows(v.waiting, workItemOf), sent: rows(v.sent, sentNewsOf), onTheWay: typeof v.on_the_way === 'number' ? v.on_the_way : null };
+  // Only a field that is not there at all is an older agent. Empty or unreadable, the agent knows of it, and names nothing.
+  const forOthers = v.others === undefined ? undefined : rows(v.others, (o) => (isObj(o) ? rows(o.waiting, workItemOf) : null)).flat();
+  return { ...(making ? { making } : {}), ...(forOthers ? { forOthers } : {}), state, bot: str(v.bot), sendsAt: state === 'waits' && sends > 0 ? sends : null, trouble: str(v.trouble), waiting: rows(v.waiting, workItemOf), sent: rows(v.sent, sentNewsOf), onTheWay: typeof v.on_the_way === 'number' ? v.on_the_way : null };
 }
 
 /** A row without a readable `cards_day` is left out: what is not said is never "no limit". */
@@ -248,6 +292,16 @@ const attachedOf = (v: unknown): Attached | null => {
   if (day !== null && !(typeof day === 'number' && Number.isInteger(day) && day >= 0)) return null;
   return { bot: str(v.bot), cardsDay: day, cardsToday: num(v.cards_today), waiting: num(v.waiting) };
 };
+
+const LEVEL_ROWS = { 'models.questions_effort': 'small', 'models.work_effort': 'model' } as const;
+function levelNotesOf(v: unknown): Pick<Feed, 'levelNotes'> {
+  const notes = rows(v, (x): LevelNote | null => {
+    const field = isObj(x) ? oneOf(Object.keys(LEVEL_ROWS) as (keyof typeof LEVEL_ROWS)[], x.field) : null;
+    const asked = isObj(x) ? oneOf(agent.EFFORTS, x.asked) : null;
+    return isObj(x) && field && asked ? { row: LEVEL_ROWS[field], asked, takes: strs(x.efforts).flatMap((e) => oneOf(agent.EFFORTS, e) ?? []) } : null;
+  });
+  return notes.length > 0 ? { levelNotes: notes } : {};
+}
 
 export function feedOf(v: unknown): Feed {
   const f = obj(v, 'feed');
@@ -275,6 +329,8 @@ export function feedOf(v: unknown): Feed {
     problem: problemOf(f.problem),
     checksOut: isObj(f.checks_out) ? { until: at(f.checks_out.until) || null } : null,
     matchSmall: matchOf(f.match_small),
+    ...(isObj(f.unread) && f.unread.folder === true ? { folderUnread: true as const } : {}),
+    ...levelNotesOf(f.effort_notes),
   };
 }
 

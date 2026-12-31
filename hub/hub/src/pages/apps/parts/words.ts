@@ -11,7 +11,7 @@ export const TONE: Record<LaunchTone, Tone> = { busy: 'info', ok: 'ok', warn: 'w
 export const opensWord = (t: T, o: Opens | 'unknown'): string => t(`opens.short.${o}` as 'opens.short.web');
 
 const SOURCES: Record<Provider, string> = { system: 'src.system', registry: 'src.registry', nix: 'src.nix', pkgx: 'src.pkgx', appimage: 'src.appimage', oci: 'src.oci', other: 'src.other' };
-export const sourceWord = (t: T, p: Provider | null): string => (p ? t(SOURCES[p] as 'src.nix') : t('src.registry'));
+export const sourceWord = (t: T, p: Provider | null, computer: string): string => (p ? t(SOURCES[p] as 'src.nix', { computer: computer || t('launch.thisComputer') }) : t('src.registry'));
 
 /** The short state word of a launch view key ("st.ready" is "Ready"). */
 export function shortState(t: T, key: string): string {

@@ -13,6 +13,8 @@ export interface ScrollProps extends Omit<BoxProps, 'boxRef' | 'wrap' | 'clip'> 
   scrollRef?: Ref<ScrollBoxRenderable>;
   /** Keep the focused thing in view: Tab to something below the fold scrolls it up (the browser's focus scroll). */
   followFocus?: boolean;
+  /** What is shown (a page's route), for a Scroll that outlives it: a bar kept for one thing is not kept for the next. */
+  showing?: string;
 }
 
 /** Hosts content that can scroll within a terminal viewport. */
@@ -68,6 +70,8 @@ export function Scroll(p: ScrollProps): ReactElement {
   // box (a card inside that chooses by its own width settles by itself; asking it again each time made the two go
   // back and forth).
   const follows = p.stickBottom === true;
+  const what = useRef('');
+  what.current = p.showing ?? '';
   const watch = useMemo(() => {
     const asked = new Set<string>();
     // Paints left with the bar held hidden: the words inside wrap again one layout after the view got its cell back.
@@ -76,6 +80,56 @@ export function Scroll(p: ScrollProps): ReactElement {
     // answer is drawn.
     let debt = 0;
     let place = 0;
+    // Content that chooses its own height by its width (a list that shows as many whole rows as fit) can need the bar only while
+    // the bar is away: the bar came and went without end (Bots at 120x40). A bar that turned BAR_TURNS times in quick succession
+    // stays, whatever fits. It is let go when the box has another size, shows something else (`showing`) or stops scrolling, and
+    // when the content has another height than it was kept for, once it stood still for `calm` ms (in time, not in paints: a page
+    // nobody touches is not painted). Each time that brings the turning back, the next wait is twice as long.
+    let of = '';
+    let shown = false;
+    let turns = 0;
+    let since = 0;
+    let kept = false;
+    let keptAt = 0;
+    let height = 0;
+    let stood = 0;
+    let changed = false;
+    let calm = BAR_CALM_MS;
+    /** Whether the bar is kept for now, so that nothing below asks for it. */
+    const keeps = (n: ScrollBoxRenderable, bar: { visible: boolean | null }): boolean => {
+      const box = n.scrollY ? `${n.width}x${n.height}:${what.current}` : 'still';
+      if (of !== box) {
+        of = box; turns = 0; since = 0; calm = BAR_CALM_MS;
+        if (kept) { kept = false; bar.visible = null; n.requestRender(); }
+        shown = bar.visible === true;
+        return false;
+      }
+      if (kept) {
+        const tall = contentRows(n);
+        const at = performance.now();
+        const rested = at - stood >= calm;
+        if (tall !== height) {
+          height = tall; stood = at;
+          // Right after the bar was kept the content only takes its place beside it: the last turn, not a change.
+          if (at - keptAt >= calm / 2) changed = true;
+        }
+        if (!changed || !rested) return true;
+        kept = false; turns = 0; calm *= 2;
+        bar.visible = null;
+        n.requestRender();
+        return true;
+      }
+      since++;
+      const now = bar.visible === true;
+      if (now === shown) return false;
+      shown = now;
+      turns = since <= BAR_QUICK_PAINTS ? turns + 1 : 1;
+      since = 0;
+      if (!now || turns < BAR_TURNS) return false;
+      kept = true; changed = false; height = contentRows(n); keptAt = stood = performance.now();
+      bar.visible = true;
+      return true;
+    };
     return (n: ScrollBoxRenderable | null): void => {
       if (!n) { if (debt) { paidMeasurement(debt); debt = 0; } return; }
       (n as unknown as { renderBefore?: () => void }).renderBefore = function () {
@@ -86,7 +140,7 @@ export function Scroll(p: ScrollProps): ReactElement {
           paidMeasurement(debt); debt = 0;
           if (bar.visible === true && n.scrollTop !== place) n.scrollTop = place;
         }
-        if (bar.visible !== true) return;
+        if (keeps(n, bar) || bar.visible !== true) return;
         // Only when the content is a row or two over (what words wrapped a cell narrower add): a longer page keeps
         // its bar without a paint that drops it, and so does a transcript that follows its end.
         if (follows || n.scrollHeight - view > BAR_ASK_ROWS) return;
@@ -135,6 +189,17 @@ export function Scroll(p: ScrollProps): ReactElement {
 
 /** The most rows over its view a content may be for its bar to be asked whether it is needed (Scroll, below). */
 const BAR_ASK_ROWS = 2;
+/** So many turns of the bar (it comes, it goes), each within BAR_QUICK_PAINTS of the one before, and it stays (Scroll, above). */
+const BAR_TURNS = 6;
+const BAR_QUICK_PAINTS = 12;
+/** So long (ms) a content under a kept bar stands still before another height lets the bar go. */
+const BAR_CALM_MS = 1000;
+
+/** The rows the content's own boxes take: scrollHeight is never less than the view, so it hides that a short content got shorter. */
+function contentRows(n: ScrollBoxRenderable): number {
+  const content = (n as unknown as { content: { y: number; getChildren(): { y: number; height: number }[] } }).content;
+  return Math.max(0, ...content.getChildren().map((c) => c.y + c.height - content.y));
+}
 
 /** True when `n` is taller than the scroll's viewport and its first row is inside it. */
 function tallTopShown(n: unknown, box: ScrollBoxRenderable): boolean {

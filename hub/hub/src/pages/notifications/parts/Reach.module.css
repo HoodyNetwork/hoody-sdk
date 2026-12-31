@@ -1,0 +1,195 @@
+/* Get notified: the one press, then what comes where as one table with straight columns. */
+.hero {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-6);
+  padding-block: var(--sp-3);
+}
+
+.heroDo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.heroWords {
+  min-inline-size: 0;
+}
+
+.big {
+  margin: 0;
+  font: 600 24px/32px var(--font-text);
+  letter-spacing: -0.02em;
+}
+
+.line {
+  margin: var(--sp-1) 0 0;
+  max-inline-size: 90ch;
+  color: var(--hx-muted-text);
+  font: 400 16px/24px var(--font-text);
+}
+
+.helps {
+  display: grid;
+  gap: var(--sp-1);
+  margin-block-start: var(--sp-3);
+}
+
+.head,
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 96px 128px 176px;
+  align-items: center;
+  column-gap: var(--sp-4);
+}
+
+.head {
+  min-block-size: 48px;
+}
+
+.head b {
+  font: 600 14px/20px var(--font-text);
+}
+
+.col {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  font: 400 14px/20px var(--font-text);
+}
+
+.col:last-child {
+  justify-content: flex-end;
+}
+
+.none {
+  inline-size: 10px;
+  block-size: 2px;
+  background: var(--hx-line-strong);
+}
+
+.group {
+  border-block-start: 1px solid var(--hx-line-2);
+}
+
+.group > summary {
+  min-block-size: 64px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.group > summary::-webkit-details-marker {
+  display: none;
+}
+
+.group > summary:hover b {
+  text-decoration: underline;
+}
+
+.group[open] > summary > .col:last-child > svg:last-child {
+  transform: rotate(180deg);
+}
+
+.group > div {
+  min-block-size: 40px;
+}
+
+.group > div:last-child {
+  margin-block-end: var(--sp-3);
+}
+
+/* The mark of a kind stands under the mark of its group: the arrow's room is kept. */
+.group > div > .col:last-child {
+  padding-inline-end: var(--sp-6);
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-inline-size: 0;
+}
+
+.name b {
+  display: block;
+  font: 600 16px/24px var(--font-text);
+}
+
+.few {
+  display: block;
+  color: var(--hx-muted-text);
+  font: 400 14px/20px var(--font-text);
+}
+
+.kind {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding-inline-start: 36px;
+  font: 400 14px/20px var(--font-text);
+}
+
+/* An account that is offered neither switch has no empty card. */
+.mails:not(:has(input, [data-wait])) {
+  display: none;
+}
+
+/* The card is the frame: the switches draw none of their own inside it, and stand at its text edge. */
+.mails [data-setting-group] > div {
+  border: 0;
+  background: none;
+}
+
+.mails [data-setting-group] > div > * {
+  padding-inline: 0;
+}
+
+.more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-6);
+  font: 400 14px/20px var(--font-text);
+}
+
+.more > span {
+  font-weight: 600;
+}
+
+@media (width < 768px) {
+  .hero {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--sp-4);
+  }
+
+  .heroDo {
+    grid-column: 1 / -1;
+  }
+
+  .head,
+  .row {
+    grid-template-columns: minmax(0, 1fr) 40px 56px 72px;
+    column-gap: var(--sp-2);
+  }
+
+  .name {
+    gap: var(--sp-3);
+  }
+
+  .few {
+    display: none;
+  }
+
+  .kind {
+    padding-inline-start: 0;
+  }
+
+  .head > .col:not(:last-child) > :not(b) {
+    display: none;
+  }
+
+  .head > .col:last-child {
+    text-align: end;
+  }
+}

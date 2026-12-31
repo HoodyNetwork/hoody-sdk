@@ -22,7 +22,7 @@ async function openStop(task: string) {
 }
 
 it('a refused stop of one task, cancelled, leaves the next task\'s Stop clean', async () => {
-  await renderPage(page, { path: `/bots?sel=${encodeURIComponent(CHIEF)}&tab=work`, state: 'stopFailed' });
+  await renderPage(page, { path: `/bots?sel=${encodeURIComponent(CHIEF)}&tab=work&wview=list`, state: 'stopFailed' });
   const first = await openStop('Read deploy log');
   await userEvent.click(within(first).getByRole('checkbox', { name: strings['work.alsoClose'] }));
   await userEvent.click(within(first).getByRole('button', { name: strings['work.stopGo'] }));

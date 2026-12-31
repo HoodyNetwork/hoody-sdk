@@ -103,7 +103,7 @@ async function openImport(state = 'import') {
   rendered = r;
   await userEvent.click(await screen.findByRole('button', { name: strings['action.more'] }));
   await userEvent.click(await screen.findByRole('menuitem', { name: strings['action.import'] }));
-  const dlg = await screen.findByRole('dialog', { name: 'Import into Personal' });
+  const dlg = await screen.findByRole('dialog', { name: 'Import entries' });
   sweep('opened');
   return dlg;
 }
@@ -286,7 +286,7 @@ describe('Import: what the preview never shows', () => {
     sweep('closed after show');
     await userEvent.click(await screen.findByRole('button', { name: strings['action.more'] }));
     await userEvent.click(await screen.findByRole('menuitem', { name: strings['action.import'] }));
-    const again = await screen.findByRole('dialog', { name: 'Import into Personal' });
+    const again = await screen.findByRole('dialog', { name: 'Import entries' });
     expect(within(again).getByRole('button', { name: formWords['secretInput.show'] })).toBeInTheDocument();
     expect(within(again).queryByRole('button', { name: formWords['secretInput.hide'] })).toBeNull();
     expect(pasteBox(again).value).toBe('');
@@ -694,7 +694,7 @@ describe('Import: leaving the page mid-run', () => {
   };
   /** The view has mounted and taken whatever waited (its header stats line is drawn), and a moment more. */
   const settled = async () => {
-    await screen.findByText(/of \d+ MB/, {}, { timeout: 10_000 });
+    await screen.findByText(/\d+ MB used/, {}, { timeout: 10_000 });
     await act(() => new Promise((r) => setTimeout(r, 300)));
   };
 
@@ -920,7 +920,7 @@ describe('Import: an empty vault', () => {
     expect(screen.queryByRole('button', { name: strings['action.more'] })).toBeNull();
     expect(screen.getByRole('button', { name: strings['action.new'] })).toBeInTheDocument();
     await userEvent.click(await screen.findByRole('button', { name: strings['empty.import'] }));
-    const dlg = await screen.findByRole('dialog', { name: 'Import into Personal' });
+    const dlg = await screen.findByRole('dialog', { name: 'Import entries' });
     sweep('opened from empty');
     await pasteAndRead(dlg, `A=${v('a')}\nB=${v('b')}`);
     await statusOf(dlg, 'A', strings['import.st.new']);

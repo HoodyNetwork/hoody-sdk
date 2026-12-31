@@ -3,6 +3,8 @@
 // where Settings' own Delete is: a script the agent manages or a computer that cannot delete shows its reason instead. Replaced:
 // the overview (one computer) and the remove mutation (a double that records what it was sent); the rest runs.
 import { act, renderPage, screen, userEvent, within } from '@app/testing';
+import { bump as switchContext } from '@core/ctx';
+import { runToastAction, toastActionOf, type ToastContentData } from '@kit/states/Toast.store';
 import { useMemo, useSyncExternalStore } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -14,6 +16,11 @@ const world = vi.hoisted(() => ({
   held: false,
   /** The saved-tests removal becomes held once the script delete was sent. */
   testsAfterDelete: false,
+  /** The saved-tests removals sent; with `testsLost` their answer is lost, so the removal is held. */
+  testsSends: [] as Array<Record<string, unknown>>,
+  testsLost: false,
+  /** How often a computer was asked what became of a change. */
+  settles: 0,
   /** Holds of the other changes of the delete (alias remove / make of this script's address, the saved-tests removal), and another page's. */
   aliasRemoveHeld: false,
   aliasCreateHeld: false,
@@ -26,7 +33,7 @@ const world = vi.hoisted(() => ({
   /** Holds of the alias lock that another page sent (core's heldChanges lists every sender's; the mutations here list their own). */
   aliasHolds: [] as Array<{ identity: unknown }>,
   /** The toasts shown. */
-  toasts: [] as Array<{ title: string }>,
+  toasts: [] as ToastContentData[],
   ver: 0,
   subs: new Set<() => void>(),
 }));
@@ -40,7 +47,7 @@ vi.mock('./data', async (orig) => {
   const mutation = (log: Array<Record<string, unknown>>, on: () => boolean = () => false, identity: () => Record<string, unknown> = () => ({ path: 'default/1/probe.ts' })) => ({
     pending: on(),
     isPending: false,
-    mutateAsync: async (v: Record<string, unknown>) => { log.push(v); if (log === world.removes && world.testsAfterDelete) { world.testsHeld = true; bump(); } return { outcome: 'done' as const }; },
+    mutateAsync: async (v: Record<string, unknown>) => { log.push(v); if (log === world.removes && world.testsAfterDelete) { world.testsHeld = true; bump(); } if (log === world.testsSends && world.testsLost) { world.testsHeld = true; bump(); return { outcome: 'pending' as const, hold: 'h1' }; } return { outcome: 'done' as const }; },
     held: () => (on() ? [{ hold: 'h1', account: 'a', identity: identity(), target: { container: { id: ID } } }] : []),
     holdOf: async () => undefined,
     readBack: async () => false,
@@ -52,14 +59,14 @@ vi.mock('./data', async (orig) => {
     ...real,
     useRemove: () => mutation(world.removes, () => world.held),
     useRemoveManaged: () => mutation(world.removes),
-    useTestsDelete: () => mutation([], () => world.testsHeld),
+    useTestsDelete: () => mutation(world.testsSends, () => world.testsHeld),
     useAliasState: () => mutation([]),
     useAliasCreate: () => mutation([], () => world.aliasCreateHeld, () => ({ compId: ID, target: '/probe' })),
     useAliasRemove: () => mutation([], () => world.aliasRemoveHeld, () => ({ alias: 'al1' })),
     useAliasHeldElsewhere: () => (world.elsewhere ? { from: null } : null),
     useTests: () => ({ data: { revision: 't1' }, refetch: async () => undefined }),
     useFile: () => ({ data: { revision: 'r1', content: 'export default 1;\n' }, refetch: async () => undefined }),
-    useSettle: () => ({ mutateAsync: async () => ({ data: null }), readBack: async () => false, holdOf: async () => undefined, isPending: false }),
+    useSettle: () => ({ mutateAsync: async () => { world.settles++; return { data: null }; }, readBack: async () => false, holdOf: async () => undefined, isPending: false }),
     useOverview: () => {
       const ver = useSyncExternalStore((f: () => void) => { world.subs.add(f); return () => { world.subs.delete(f); }; }, () => world.ver);
       const data = useMemo(() => ({
@@ -79,7 +86,7 @@ vi.mock('./data', async (orig) => {
 });
 
 vi.mock('@core', async (orig) => ({ ...(await orig<Record<string, unknown>>()), sendingChanges: () => world.sending, heldChanges: () => world.aliasHolds }));
-vi.mock('@kit', async (orig) => ({ ...(await orig<Record<string, unknown>>()), showToast: (c: { title: string }) => { world.toasts.push(c); return 'toast-1'; } }));
+vi.mock('@kit', async (orig) => ({ ...(await orig<Record<string, unknown>>()), showToast: (c: ToastContentData) => { world.toasts.push(c); return 'toast-1'; } }));
 
 import page from './page';
 import strings from './strings.en.json';
@@ -91,7 +98,7 @@ const menuDelete = async () => {
 };
 
 describe('Delete in the detail menu', () => {
-  beforeEach(() => { world.removes.length = 0; world.managed = false; world.canDelete = true; world.held = false; world.aliasRemoveHeld = false; world.aliasCreateHeld = false; world.testsHeld = false; world.elsewhere = false; world.offLink = false; world.testsAfterDelete = false; world.sending = []; world.aliasHolds = []; world.toasts.length = 0; });
+  beforeEach(() => { world.removes.length = 0; world.managed = false; world.canDelete = true; world.held = false; world.aliasRemoveHeld = false; world.aliasCreateHeld = false; world.testsHeld = false; world.elsewhere = false; world.offLink = false; world.testsAfterDelete = false; world.testsSends.length = 0; world.testsLost = false; world.settles = 0; world.sending = []; world.aliasHolds = []; world.toasts.length = 0; });
 
   it('opens the same confirmation as Settings, naming the script, and sends one delete when confirmed', async () => {
     await open();
@@ -344,6 +351,21 @@ describe('Delete in the detail menu', () => {
     // That removal was sent by another view, so the toast says so and carries no Check again this tab could not answer.
     await vi.waitFor(() => expect(world.toasts.map((x) => x.title)).toContain(strings['delete.testsHeldOlder']));
     expect(world.toasts.map((x) => x.title)).not.toContain(strings['delete.testsLeft']);
+  });
+
+  it('Check again of a saved-tests removal nobody answered for is gone after a switch of realm: the computer left is not asked', async () => {
+    world.testsLost = true;
+    await open();
+    await userEvent.click(await menuDelete());
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: strings['delete.confirm'] }));
+    await vi.waitFor(() => expect(world.toasts.map((x) => x.title)).toContain(strings['delete.testsPending']));
+    const toast = world.toasts.find((x) => x.title === strings['delete.testsPending'])!;
+    expect(toastActionOf(toast)?.label).toBe(strings['delete.testsCheck']);
+    act(() => { switchContext('switch'); });
+    expect(toastActionOf(toast)).toBeUndefined();
+    const before = world.settles;
+    await act(async () => { runToastAction(toast, false, { close: () => undefined, setBusy: () => undefined, setNoAnswer: () => undefined }); });
+    expect(world.settles).toBe(before);
   });
 
   it('a delete link for a script that is not there is dropped: it does not open the next script\'s confirmation', async () => {

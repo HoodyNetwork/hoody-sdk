@@ -1,0 +1,16 @@
+{
+  "title": "Ordini",
+  "sub": "Tutti i server che hai ordinato e a che punto sono.",
+  "refresh": "Aggiorna",
+  "ordered.term": "Ordinato il {{date}}, noleggiato per {{term}}.",
+  "coming": "In preparazione",
+  "takes": "Pronto {{time}}, {{date}}.",
+  "takes.late": "{{time}}, era previsto per il {{date}}.",
+  "takes.unknown": "In attesa di consegna.",
+  "ordered": "Ordinato il {{date}}",
+  "open": "Apri questo server",
+  "again": "Riprova",
+  "amount.why": "Hoody non ha inviato alcun importo per questo ordine. Gli accessi senza diritti di fatturazione non lo ricevono.",
+  "read": "{{n}} di {{all}} ordini caricati.",
+  "more": "Carica altro"
+}

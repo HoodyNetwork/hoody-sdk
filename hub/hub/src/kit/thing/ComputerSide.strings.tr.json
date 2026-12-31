@@ -1,0 +1,20 @@
+{
+  "server": "Sunucu",
+  "disk": "Disk",
+  "disk.of": "{{name}} diski",
+  "disk.server": "{{name}} sunucusunun diski",
+  "disk.reading": "Okunuyor",
+  "free": "{{free}} boş",
+  "free.most": "En çok {{free}} boş",
+  "most.why": "Bu sunucudaki diğer bilgisayarlar bir kısmını kullanabilir.",
+  "low": "Neredeyse dolu",
+  "full": "Dolu",
+  "fact.this": "{{name}} üzerinde",
+  "fact.others": "Diğer bilgisayarlar",
+  "fact.used": "Kullanılan",
+  "fact.free": "Boş",
+  "fact.total": "Boyut",
+  "clean": "Yer aç",
+  "ways": "{{name}} üzerinde aç",
+  "programs": "Programlar"
+}

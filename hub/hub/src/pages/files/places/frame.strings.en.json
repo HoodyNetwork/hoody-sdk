@@ -1,4 +1,5 @@
 {
+  "show.columns": "Columns",
   "to.copy": "Copy to…",
   "to.move": "Move to…",
   "to.copyTitle": "Copy {{name}} to which folder?",
@@ -7,6 +8,8 @@
   "to.copyMany_other": "Copy {{count}} items to which folder?",
   "to.moveMany_one": "Move {{count}} item to which folder?",
   "to.moveMany_other": "Move {{count}} items to which folder?",
+  "to.choose": "Choose {{name}}",
+  "to.chooseNone": "Choose",
   "to.here": "This is the folder it is in now. Open another one.",
   "to.inside": "A folder can't go into itself. Open another one.",
   "to.deep": "This folder is too deep to put anything in. Open another one.",
@@ -18,9 +21,17 @@
   "odd.lossy": "Its name has a broken character.",
   "odd.title": "Can't be opened here",
   "odd.name": "The Hub can't open names with {{sign}}.",
-  "odd.alias": "The files program reads its name as a command.",
+  "odd.alias": "The Hub can't open a folder with this name.",
   "odd.deep": "It is more than 8 folders deep, too deep to open here.",
   "odd.long": "Its path is too long to open here.",
   "odd.rename": "Rename in a terminal",
-  "odd.outside": "Open in a tab of its own"
+  "odd.outside": "Open in a tab of its own",
+  "odd.tab": "New tab",
+  "made.copied": "Copied {{name}} to {{folder}}",
+  "made.moved": "Moved {{name}} to {{folder}}",
+  "made.copiedMany_one": "Copied {{count}} item to {{folder}}",
+  "made.copiedMany_other": "Copied {{count}} items to {{folder}}",
+  "made.movedMany_one": "Moved {{count}} item to {{folder}}",
+  "made.movedMany_other": "Moved {{count}} items to {{folder}}",
+  "made.open": "Open folder"
 }

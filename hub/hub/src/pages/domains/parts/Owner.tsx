@@ -14,10 +14,10 @@
 // never says what public WHOIS shows: only that the choice is saved, and that with it off the contact details may be
 // shown. Turning it off sends a security email. A change whose answer was lost is held (Check again reads the domain).
 import {
-  Band, Button, ChoiceCards, CountryFlag, Drawer, Facts, Form, FormSection, HeldBand, PageLinkTo, SecretInput, Select, Stack, StateBody, StatusPill, SubSection, Switch,
+  Band, Button, ChoiceCards, CountryFlag, Drawer, Form, FormSection, HeldBand, PageLinkTo, SecretInput, Select, Stack, StateBody, StatusPill, Switch,
   TextField, hubLocale, useDrawerParam, useStrings, useWipeOn, type Tone,
 } from '@kit';
-import { sendProved } from '@core';
+import { hostEnv, sendProved } from '@core';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { contactLimits, countryChoices, countryName, firstProblem, isCountryCode, mergeProblems, withoutOptionalPostcode } from '../contactChecks';
 import { invalidate, useContacts, useMe, useRegistrant, useTlds, useWrite, type OwnerVars, type VerifySendVars, type WhoisPrivacyVars } from '../data';
@@ -26,9 +26,10 @@ import {
   addressChanges, addressFields, contactProblems, registrantShows, tldFor, type ContactField, type ContactFields, type Domain, type RegistrantAnswer, type RegistrantChange, type Verification, type WhoisPrivacy,
 } from '../logic';
 import strings from '../strings.en.json';
+import { About } from './About';
 import { AgreementBox } from './agreement';
 import { RefusalBand, VERIFY_TONE, formatDay, heldFor, ofDomain, useAcceptance, useRefusal, verifyBand, type T } from './common';
-import { PhoneField } from './ContactForm';
+import { Duo, PhoneField } from './ContactForm';
 
 /** Owner-email states in which the address is where the confirmation went (else it is the address on record). */
 const SENT_STATES: ReadonlySet<string | null> = new Set(['pending', 'unverified', 'suspended']);
@@ -42,6 +43,8 @@ export function OwnerSection({ d, unset }: { d: Domain; unset: string }) {
   const set = useWrite<OwnerVars, RegistrantAnswer | null>('registrantSet');
   // A change answered "confirming": the registry has it, the record shows it once confirmed (an owner, or an address).
   const [confirming, setConfirming] = useState<'owner' | 'address' | null>(null);
+  // Only the send tells that the owner can't be changed yet; from then on the menu says so before the window opens.
+  const [unavailable, setUnavailable] = useState(false);
   const v = d.verification;
   const pending = d.status === 'pending';
   // A registered domain, also in its grace period after expiry (the API takes owner and address changes then too).
@@ -90,7 +93,7 @@ export function OwnerSection({ d, unset }: { d: Domain; unset: string }) {
           { id: 'address', label: t('owner.address'), icon: 'pen' as const, opens: 'dialog' as const, ...(busy ? { disabledReason: busy } : {}), onPress: () => openDrawer('address') },
         ] as const,
         menu: [
-          { id: 'owner', label: t('owner.change'), icon: 'account' as const, opens: true, ...(busy ? { isDisabled: true, disabledReason: busy } : {}), onAction: () => openDrawer('change') },
+          { id: 'owner', label: t('owner.change'), icon: 'account' as const, opens: true, ...(busy || unavailable ? { isDisabled: true, disabledReason: busy ?? t('owner.notYetTitle') } : {}), onAction: () => openDrawer('change') },
         ],
       }
     : undefined;
@@ -111,11 +114,19 @@ export function OwnerSection({ d, unset }: { d: Domain; unset: string }) {
   return (
     // The registry may ask the owner to confirm their details by email, with no state of it reaching Hoody: said in place
     // of the usual note.
-    <SubSection
+    <About
+      sign="account"
       title={t('ov.owner')}
+      line={[
+        [d.registrant?.firstName, d.registrant?.lastName].filter(Boolean).join(' ') || d.registrant?.organization,
+        // What is still to confirm goes before the address: the row has room for one of them.
+        pending ? '' : v?.status && v.status !== 'verified' ? t(`verify.${v.status}`) : v?.emailMasked,
+      ].filter(Boolean).join(', ') || (pending ? t('domain.pendingDetails') : unset)}
+      facts={ownerItems}
+      // Something the owner has to do may come by email: said on the page, not only behind the dots.
+      why={!pending && v?.status === 'not_reported' && live ? t('verify.notReportedNote', { name: d.name }) : undefined}
       description={pending ? t('domain.pendingDetails') : v?.status === 'not_reported' && live ? t('verify.notReportedNote', { name: d.name }) : v?.status === 'verified' ? undefined : t('ov.ownerNote')}
       actions={actions}
-      state={{ kind: 'ready' }}
     >
       {held.map((h) => (
         <HeldBand
@@ -142,7 +153,6 @@ export function OwnerSection({ d, unset }: { d: Domain; unset: string }) {
           {t('owner.addressNotApplied')}
         </Band>
       ) : null}
-      {ownerItems.length > 0 ? <Facts layout="spec" label={t('ov.owner')} items={ownerItems} /> : null}
       {actions && drawer === 'change' ? (
         <OwnerChangeDrawer
           d={d}
@@ -150,6 +160,7 @@ export function OwnerSection({ d, unset }: { d: Domain; unset: string }) {
           onClose={closeDrawer}
           onAddress={() => openDrawer('address')}
           onConfirming={() => setConfirming('owner')}
+          onUnavailable={() => setUnavailable(true)}
         />
       ) : null}
       {actions && drawer === 'address' ? (
@@ -168,13 +179,13 @@ export function OwnerSection({ d, unset }: { d: Domain; unset: string }) {
           onApplied={addressApplied}
         />
       ) : null}
-    </SubSection>
+    </About>
   );
 }
 
 /** Make a saved contact the legal owner. */
-function OwnerChangeDrawer({ d, write, onClose, onAddress, onConfirming }: {
-  d: Domain; write: ReturnType<typeof useWrite<OwnerVars, RegistrantAnswer | null>>; onClose: () => void; onAddress: () => void; onConfirming: () => void;
+function OwnerChangeDrawer({ d, write, onClose, onAddress, onConfirming, onUnavailable }: {
+  d: Domain; write: ReturnType<typeof useWrite<OwnerVars, RegistrantAnswer | null>>; onClose: () => void; onAddress: () => void; onConfirming: () => void; onUnavailable: () => void;
 }) {
   const t = useStrings(strings);
   const contacts = useContacts();
@@ -213,7 +224,10 @@ function OwnerChangeDrawer({ d, write, onClose, onAddress, onConfirming }: {
       return setLockKept(true);
     }
     // Not available yet: said kindly, with the change that is (the address and phone).
-    if (r.outcome === 'failed' && r.code === 'REGISTRANT_CHANGE_UNAVAILABLE') return setNotYet(true);
+    if (r.outcome === 'failed' && r.code === 'REGISTRANT_CHANGE_UNAVAILABLE') {
+      onUnavailable();
+      return setNotYet(true);
+    }
     if (r.outcome === 'pending') return onClose();
     refusal.settle(t('owner.failed'), r);
   };
@@ -382,10 +396,12 @@ function AddressDrawer({ d, write, onClose, onConfirming, onApplied }: {
               <FormSection title={t('contact.g.address')}>
                 <TextField label={t('contact.f.address1')} autoComplete="address-line1" value={f.address1} onChange={onField('address1')} errorMessage={err('address1')} focusOnError={focus === 'address1'} />
                 <TextField label={t('contact.f.address2')} autoComplete="address-line2" value={f.address2} onChange={onField('address2')} errorMessage={err('address2')} focusOnError={focus === 'address2'} />
+                <Duo>
                 <TextField label={t('contact.f.city')} autoComplete="address-level2" value={f.city} onChange={onField('city')} errorMessage={err('city')} focusOnError={focus === 'city'} />
                 <TextField label={t('contact.f.state')} autoComplete="address-level1" value={f.state} onChange={onField('state')} errorMessage={err('state')} focusOnError={focus === 'state'} />
                 <TextField label={t('contact.f.postalCode')} autoComplete="postal-code" value={f.postalCode} onChange={onField('postalCode')} errorMessage={err('postalCode')} focusOnError={focus === 'postalCode'} />
                 <Select label={t('contact.f.country')} options={countries} maxRows={countries.length} value={isCountryCode(f.country) ? f.country.trim().toUpperCase() : undefined} onChange={onField('country')} errorMessage={err('country')} />
+                </Duo>
               </FormSection>
             </>
           ) : null}
@@ -410,6 +426,8 @@ export function PrivacySection({ d }: { d: Domain }) {
   const write = useWrite<WhoisPrivacyVars, WhoisPrivacy | null>('whoisPrivacy');
   const held = heldFor(write as never, ofDomain(d.name));
   const p = d.whoisPrivacy;
+  // The web row says it all in its line: no details behind the dots.
+  const web = hostEnv().browserPage === true;
   if (p === null) return null;
   const live = d.status === 'active' || d.status === 'expired';
   const offered = live && p.status !== 'unavailable' && p.enabled !== null;
@@ -417,7 +435,7 @@ export function PrivacySection({ d }: { d: Domain }) {
     ? { secondary: [{ id: 'privacy', label: t('privacy.change'), icon: 'eye-off' as const, opens: 'dialog' as const, ...(held.length > 0 ? { disabledReason: t('privacy.waiting') } : {}), onPress: () => openDrawer('1') }] as const }
     : undefined;
   return (
-    <SubSection title={t('privacy.title')} actions={actions} state={{ kind: 'ready' }}>
+    <About sign="shield" title={t('privacy.title')} line={privacyWords(t, p)} actions={actions} facts={web ? [] : [{ label: t('privacy.label'), value: privacyWords(t, p) }]}>
       {held.map((h) => (
         <HeldBand
           key={h.hold}
@@ -430,9 +448,8 @@ export function PrivacySection({ d }: { d: Domain }) {
           attempt={h.hold}
         />
       ))}
-      <Facts layout="spec" label={t('privacy.title')} items={[{ label: t('privacy.label'), value: privacyWords(t, p) }]} />
       {offered && open ? <PrivacyDrawer d={d} on={p.enabled === true} write={write} onClose={closeDrawer} /> : null}
-    </SubSection>
+    </About>
   );
 }
 

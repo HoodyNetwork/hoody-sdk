@@ -1,0 +1,19 @@
+{
+  "att.lines_one": "{{n}} linha · incluído como texto",
+  "att.lines_many": "{{n}} linhas · incluído como texto",
+  "att.lines_other": "{{n}} linhas · incluído como texto",
+  "att.resized": "Redimensionada para caber ({{from}} → {{to}})",
+  "att.imgBig": "{{name}} tem {{size}}. O limite por imagem é de 4 MB e não foi possível reduzir esta o suficiente.",
+  "att.imgMany": "{{name}} não foi adicionado. Cada mensagem aceita até 4 imagens.",
+  "att.bodyFull": "{{name}} não foi adicionado. A mensagem ficaria grande demais para enviar (cerca de 7,5 MB no total).",
+  "att.textBig": "{{name}} tem {{size}}. Arquivos de texto de até 24 KB entram na mensagem. Se for maior, diga ao agente onde está no computador ou coloque o arquivo lá pelo recurso Arquivos.",
+  "att.notText": "{{name}} não é uma imagem nem um arquivo de texto.",
+  "att.empty": "{{name}} está vazio.",
+  "att.textMany": "{{name}} não foi adicionado. Cada mensagem aceita até 3 arquivos de texto.",
+  "att.textFull": "{{name}} não foi adicionado. Com os arquivos de texto, a mensagem passaria de 28 KB.",
+  "att.readFail": "Não foi possível ler {{name}}.",
+  "att.skipped": "{{name}} não foi lido. O limite é de 10 arquivos por vez.",
+  "att.imgBroken": "{{name}} parece uma imagem, mas não pôde ser lido como tal e não foi adicionado.",
+  "att.tooLong": "A mensagem com os arquivos é grande demais para enviar. Remova um arquivo ou encurte o texto.",
+  "att.reading": "Lendo seus arquivos. O envio aguarda até que eles sejam adicionados."
+}

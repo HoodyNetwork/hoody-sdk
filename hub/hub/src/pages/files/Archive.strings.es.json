@@ -30,10 +30,10 @@
   "extract.taken": "Ya existe una carpeta con ese nombre. Se rellena el campo con el siguiente nombre disponible.",
   "extract.unread": "No se pudo revisar la carpeta. Reintenta.",
   "extract.noName": "No hay un nombre de carpeta disponible. Escribe uno.",
-  "extract.off": "La extracción está desactivada en esta computadora",
+  "extract.off": "La extracción está desactivada en {{name}}",
   "extract.checking": "Revisando si la extracción está activada",
   "extract.offTop": "No se puede extraer un archivo comprimido en la carpeta raíz. Muévelo primero a otra carpeta.",
-  "extract.changesOff":"Esta sesión del Hub no permite hacer cambios.",
+  "extract.changesOff": "Esta sesión del Hub no permite hacer cambios.",
   "extract.done_one": "Se extrajo {{count}} archivo en {{dest}}.",
   "extract.done_many": "Se extrajeron {{count}} archivos en {{dest}}.",
   "extract.done_other": "Se extrajeron {{count}} archivos en {{dest}}.",
@@ -54,5 +54,14 @@
   "held.extract": "Puede que {{name}} se haya extraído en {{dest}}. Revisa la carpeta.",
   "held.stop": "Dejar de seguir",
   "held.stopTitle": "¿Dejar de seguir esta extracción?",
-  "held.stopBody": "El Hub dejará de revisar la extracción. Puede que ya se haya realizado. Revisa {{dest}}."
+  "held.stopBody": "El Hub dejará de revisar la extracción. Puede que ya se haya realizado. Revisa {{dest}}.",
+  "extract.running_one": "{{count}} archivo hasta ahora.",
+  "extract.running_many": "{{count}} archivos hasta ahora.",
+  "extract.running_other": "{{count}} archivos hasta ahora.",
+  "extract.stop": "Detener",
+  "extract.stopping": "Deteniendo…",
+  "extract.stopFailed": "No se pudo detener. Inténtalo de nuevo.",
+  "extract.stopped": "Se detuvo la extracción de {{name}}.",
+  "extract.stoppedClean": "No se conservó nada.",
+  "held.running": "Extrayendo {{name}} en {{dest}}."
 }

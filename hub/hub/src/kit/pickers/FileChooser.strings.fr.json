@@ -19,6 +19,7 @@
   "fc.topAt": "Dossier racine ({{root}})",
   "fc.recentPlaces": "Emplacements récents",
   "fc.recentFiles": "Fichiers récents",
+  "fc.recentGone": "{{name}} ne se trouve plus dans ce dossier.",
   "fc.recentOn": "{{name}} sur {{computer}}",
   "fc.where": "Dossiers",
   "fc.crumbsMore": "Dossiers intermédiaires",

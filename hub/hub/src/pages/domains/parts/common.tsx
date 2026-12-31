@@ -4,9 +4,11 @@
 import { hostEnv, useCan, type HeldRow } from '@core';
 import { Band, Button, HeldBand, PageLinkTo, StatusPill, byLocale, formatDate, useGo, useStrings, type PageViews, type Tone } from '@kit';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { links as accountLinks } from '../../account/links';
 import { links as supportLinks } from '../../support/links';
 import { useAddressesShown } from '../addresses/limits';
 import addressStrings from '../addresses/strings.en.json';
+import { useBuyable } from '../buying';
 import { unprovableHold, type Write, type WriteResult } from '../data';
 import { cents, confirmingAt, daysUntil, pillOf, renewJumps, stillConfirming, type CheckStatus, type Domain, type DomainStatus, type VerificationStatus } from '../logic';
 import strings from '../strings.en.json';
@@ -105,13 +107,14 @@ export function ThenPrice({ first, renew }: { first: number | null | undefined; 
   const t = useStrings(strings);
   const p = cents(renew);
   if (!p) return <>{t('notYet')}</>;
-  return renewJumps(first, renew) ? <StatusPill plain dot tone="warn" tip={t('price.renewJumpTip')}>{p}</StatusPill> : <>{p}</>;
+  return renewJumps(first, renew) ? <StatusPill plain icon="warn" tone="warn" tip={t('price.renewJumpTip')}>{p}</StatusPill> : <>{p}</>;
 }
 
 /** The lists of the page, as one view switch: Free addresses only while the API has them. */
 export type View = 'list' | 'addresses' | 'find' | 'prices' | 'contacts';
 const VIEW_PATH: Readonly<Record<View, string>> = { list: '/domains', addresses: '/domains/addresses', find: '/domains/new', prices: '/domains/tlds', contacts: '/domains/contacts' };
 export function useViews(value: View): PageViews<View> {
+  const buyable = useBuyable();
   const t = useStrings(strings);
   const a = useStrings(addressStrings);
   const go = useGo();
@@ -119,7 +122,7 @@ export function useViews(value: View): PageViews<View> {
   const items: PageViews<View>['items'] = [
     { id: 'list', label: t('view.list') },
     ...(addresses ? [{ id: 'addresses' as const, label: a('title') }] : []),
-    ...(['find', 'prices', 'contacts'] as const).map((id) => ({ id, label: t(`view.${id}`) })),
+    ...(['find', 'prices', 'contacts'] as const).map((id) => ({ id, label: t(id === 'find' && buyable ? 'buy.domain' : `view.${id}`) })),
   ];
   return { label: t('views'), value, items, onChange: (id) => go(VIEW_PATH[id]) };
 }
@@ -189,8 +192,9 @@ export function domainPillWords(t: T, d: Pick<Domain, 'status' | 'holds'>): stri
 export function DomainPill({ d }: { d: Pick<Domain, 'status' | 'holds'> }) {
   const t = useStrings(strings);
   const p = pillOf(d);
-  const tone = p.key === 'paused' ? 'danger' : p.key === 'restricted' ? 'warn' : DOMAIN_TONE[d.status];
-  return <StatusPill plain tone={tone} dot>{domainPillWords(t, d)}</StatusPill>;
+  const tone = p.key === 'status' ? DOMAIN_TONE[d.status] : 'warn';
+  // On the web 'accent' draws the Hub's "!" (needs you), as the list and the menu do.
+  return <StatusPill plain tone={tone === 'warn' && hostEnv().browserPage === true ? 'accent' : tone} dot>{domainPillWords(t, d)}</StatusPill>;
 }
 
 /** The page's sentence for a refusal, or null (the kit's words then). */
@@ -247,7 +251,9 @@ export function RefusalBand({ refused, onDismiss }: { refused: Refused | null; o
       icon="warn"
       error={refused.r}
       onDismiss={onDismiss}
-      actions={refused.go ? <Button literal variant="secondary" size="sm" onPress={refused.go.onPress}>{refused.go.label}</Button> : code && ASKS_SUPPORT.has(code) ? <PageLinkTo href={supportLinks.newTicket}>{t('contactSupport')}</PageLinkTo> : undefined}
+      actions={refused.go ? <Button literal variant="secondary" size="sm" onPress={refused.go.onPress}>{refused.go.label}</Button> : code && ASKS_SUPPORT.has(code) ? <PageLinkTo href={supportLinks.newTicket}>{t('contactSupport')}</PageLinkTo>
+        // Asks for a password or two-step sign-in, whichever words say it: both are set in Account.
+        : refused.r.code === 'DOMAIN_TWO_FACTOR_REQUIRED' ? <PageLinkTo href={accountLinks.account}>{t('refusal.openAccount')}</PageLinkTo> : undefined}
     >
       {wait === null ? said : waitKey ? t(waitKey, { count: wait }) : t('refusal.withWait', { text: said, count: wait })}
     </Band>

@@ -15,22 +15,27 @@
 //     running yet → still unknown (it may still be starting), and Add comes back to start that same number again
 //     (create-or-get: a start that lands late cannot make a second browser). Leaving the form while unknown moves it
 //     to the kit's sticky notice (usePendingToast).
-//   - Nothing here is stored: the tile is {program: browser, session: N, view: display}; the proxy password lives in
+//   - Of all this only the session name is stored, as the tile's name: {program: browser, session: N, view: display, name?}; the proxy password lives in
 //     this form only, is sent once, in the start, exactly as typed, and is wiped when a kept Board hides.
 //   - The number is the next free one within the browser range (1-7500), wrapping to the lowest free one past it; the
 //     picker offers this form on the same rule.
-import { Button, Disclosure, Notice, PanelSummary, NumberField, Outcome, Row, SecretInput, Select, SettingSwitch, TextField, useHiddenNow, usePendingToast, type OutcomeLike } from '@kit';
+import { Button, FormSection, Disclosure, Notice, PanelSummary, NumberField, Outcome, Row, SecretInput, SettingSwitch, TextField, useFieldAboveFoot, useHiddenNow, usePendingToast, type OutcomeLike } from '@kit';
+import { PickField, PlainPick } from '../../../kit/pick';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { CATALOG, startView } from '../embed/catalog';
 import { BROWSER_DEFAULTS, browserProblems, CHROMIUM_ONLY, FINGERPRINT_SUGGESTIONS, startQuery, type BrowserField, type BrowserOptions, type Engine } from '../browserOptions';
 import type { BoardComputer } from '../computers';
-import type { Tile } from '../model/boards';
+import { cleanName, type Tile } from '../model/boards';
 import { nextFree } from '../termSessions';
 import { browserUp, startBrowser } from './browserStart';
 import { useReportDirty, type OnDirty } from './formDirty';
 import { useFormFocus } from './formFocus';
 import { useT } from './text';
 import s from './board.module.css';
+
+/** An extension's ID in the store and a folder as examples: the same in every language. */
+const STORE_ID_EXAMPLE = 'ddkjiahejlhfcafbddmgiahcphecmpfh';
+const FOLDER_EXAMPLE = '/home/user/my-extension';
 
 export interface BrowserFormProps {
   computer: BoardComputer;
@@ -46,6 +51,8 @@ export interface BrowserFormProps {
   onDirty?: OnDirty;
 }
 
+/** The profile choice that asks for a name (never a profile's own id: ids have no space). */
+const OTHER_PROFILE = 'another profile';
 type Section = 'identity' | 'network' | 'extensions' | 'advanced';
 const SECTION_OF: Partial<Record<BrowserField, Section>> = {
   userAgent: 'identity', locale: 'identity', timezone: 'identity', width: 'identity', height: 'identity', latitude: 'identity', longitude: 'identity', accuracy: 'identity',
@@ -68,6 +75,7 @@ export function BrowserForm({ computer, taken, max, onPick, onBack, mayFocus, on
   const n = nextFree([...taken, ...skip], max);
   // The number an unknown start went to: Check again reads that one, and Add (once a read found it not running) starts it again.
   const [held, setHeld] = useState<number | null>(null);
+  const foot = useFieldAboveFoot();
   const heldNow = useRef<number | null>(null);
   heldNow.current = held;
   const [open, setOpen] = useState<ReadonlySet<Section>>(new Set());
@@ -110,7 +118,9 @@ export function BrowserForm({ computer, taken, max, onPick, onBack, mayFocus, on
 
   const done = (k: number) => {
     settledToast.current();
-    onPick({ project: computer.project_id, computer: computer.id, program: 'browser', session: k, view: startView(CATALOG, 'browser')! });
+    // The name the person gave the browser is the tile's; one a tile cannot carry (too long) leaves it browser-N.
+    const own = cleanName(o.sessionName);
+    onPick({ project: computer.project_id, computer: computer.id, program: 'browser', session: k, view: startView(CATALOG, 'browser')!, ...(own ? { name: own } : {}) });
   };
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -187,7 +197,8 @@ export function BrowserForm({ computer, taken, max, onPick, onBack, mayFocus, on
   const err = (k: BrowserField) => (tried && problems[k] ? t('browser.problem.' + problems[k]) : undefined);
   const chromiumOnly = (k: BrowserField) => firefox && CHROMIUM_ONLY.includes(k);
   const why = (k: BrowserField) => (chromiumOnly(k) ? t('browser.chromiumOnly') : undefined);
-  const text = (k: 'fingerprint' | 'sessionName' | 'userAgent' | 'locale' | 'timezone' | 'proxyServer' | 'proxyUser' | 'proxyBypass' | 'dohUrl' | 'chromiumVersion', extra: { placeholder?: string; description?: string; mono?: boolean; isDisabled?: boolean } = {}) => (
+  const [ownProfile, setOwnProfile] = useState(() => o.fingerprint !== '' && !(FINGERPRINT_SUGGESTIONS as readonly string[]).includes(o.fingerprint));
+  const text = (k:'sessionName' | 'userAgent' | 'locale' | 'timezone' | 'proxyServer' | 'proxyUser' | 'proxyBypass' | 'dohUrl' | 'chromiumVersion', extra: { placeholder?: string; description?: string; mono?: boolean; isDisabled?: boolean } = {}) => (
     <TextField label={t('browser.f.' + k)} value={o[k]} onChange={(v) => set({ [k]: v })} errorMessage={err(k)} isDisabled={lock || chromiumOnly(k) || extra.isDisabled} description={why(k) ?? extra.description} placeholder={extra.placeholder} mono={extra.mono} />
   );
   const num = (k: 'width' | 'height' | 'latitude' | 'longitude' | 'accuracy', extra: { isDisabled?: boolean; unit?: string } = {}) => (
@@ -214,10 +225,27 @@ export function BrowserForm({ computer, taken, max, onPick, onBack, mayFocus, on
       <PanelSummary icon="browser" tone="selection" label={computer.name} value={name}>
         {t('browser.intro', { name, computer: computer.name })}
       </PanelSummary>
-      <Select label={t('browser.f.engine')} options={[{ value: 'chromium', label: t('browser.engine.chromium') }, { value: 'firefox', label: t('browser.engine.firefox') }]} value={o.engine} onChange={(v) => set({ engine: v as Engine })} isDisabled={lock} />
-      {text('fingerprint', { placeholder: FINGERPRINT_SUGGESTIONS[0], description: t('browser.fingerprintHint', { a: FINGERPRINT_SUGGESTIONS[0], b: FINGERPRINT_SUGGESTIONS[1] }), mono: true })}
-      <SettingSwitch label={t('browser.f.stealth')} help={why('stealth') ?? t('browser.stealthHint')} isSelected={o.stealth && !firefox} onChange={(v) => set({ stealth: v })} isDisabled={lock || firefox} />
-      {text('sessionName')}
+      <FormSection label={t('picker.newBrowser')}>
+        <PickField label={t('browser.f.engine')}>
+          {(f) => <PlainPick {...f} options={[{ value: 'chromium', label: t('browser.engine.chromium') }, { value: 'firefox', label: t('browser.engine.firefox') }]} value={o.engine} onChange={(v) => set({ engine: v as Engine })} isDisabled={lock} />}
+        </PickField>
+        {/* The two shipped profiles; "Another profile" asks for the name of one the person made on the computer. */}
+        <PickField label={t('browser.f.fingerprint')} description={why('fingerprint')}>
+          {(f) => (
+            <PlainPick
+              {...f}
+              options={[...FINGERPRINT_SUGGESTIONS.map((id) => ({ value: id as string, label: id as string })), { value: OTHER_PROFILE, label: t('browser.profile.other') }]}
+              usual={FINGERPRINT_SUGGESTIONS[0]}
+              value={ownProfile ? OTHER_PROFILE : o.fingerprint || FINGERPRINT_SUGGESTIONS[0]}
+              onChange={(v) => { setOwnProfile(v === OTHER_PROFILE); set({ fingerprint: v === OTHER_PROFILE || v === FINGERPRINT_SUGGESTIONS[0] ? '' : v }); }}
+              isDisabled={lock || chromiumOnly('fingerprint')}
+            />
+          )}
+        </PickField>
+        {ownProfile && <TextField label={t('browser.profile.name')} description={t('browser.profile.nameHint', { a: FINGERPRINT_SUGGESTIONS[0] })} value={o.fingerprint} onChange={(v) => set({ fingerprint: v })} errorMessage={err('fingerprint')} isDisabled={lock || chromiumOnly('fingerprint')} mono />}
+        <SettingSwitch label={t('browser.f.stealth')} help={why('stealth') ?? t('browser.stealthHint')} isSelected={o.stealth && !firefox} onChange={(v) => set({ stealth: v })} isDisabled={lock || firefox} />
+        {text('sessionName')}
+      </FormSection>
       {section('identity', <>
         {text('userAgent', { mono: true })}
         {text('locale', { placeholder: 'en-US', mono: true })}
@@ -243,15 +271,15 @@ export function BrowserForm({ computer, taken, max, onPick, onBack, mayFocus, on
         {text('dohUrl', { placeholder: 'https://cloudflare-dns.com/dns-query', mono: true, isDisabled: !o.doh })}
       </>)}
       {section('extensions', <>
-        <TextField label={t('browser.f.storeIds')} value={o.storeIds} onChange={(v) => set({ storeIds: v })} multiline rows={2} mono errorMessage={err('storeIds')} description={why('storeIds') ?? t('browser.storeIdsHint')} isDisabled={lock || firefox} />
-        <TextField label={t('browser.f.extensionDirs')} value={o.extensionDirs} onChange={(v) => set({ extensionDirs: v })} multiline rows={2} mono errorMessage={err('extensionDirs')} description={why('extensionDirs') ?? t('browser.extensionDirsHint')} isDisabled={lock || firefox} />
+        <TextField label={t('browser.f.storeIds')} placeholder={STORE_ID_EXAMPLE} value={o.storeIds} onChange={(v) => set({ storeIds: v })} multiline rows={2} mono errorMessage={err('storeIds')} description={why('storeIds') ?? t('browser.storeIdsHint')} isDisabled={lock || firefox} />
+        <TextField label={t('browser.f.extensionDirs')} placeholder={FOLDER_EXAMPLE} value={o.extensionDirs} onChange={(v) => set({ extensionDirs: v })} multiline rows={2} mono errorMessage={err('extensionDirs')} description={why('extensionDirs') ?? t('browser.extensionDirsHint')} isDisabled={lock || firefox} />
       </>)}
       {section('advanced', <>
         <SettingSwitch label={t('browser.f.devtools')} help={why('devtools') ?? t('browser.devtoolsHelp')} isSelected={o.devtools && !firefox} onChange={(v) => set({ devtools: v })} isDisabled={lock || firefox} />
         {text('chromiumVersion', { placeholder: '136', mono: true })}
       </>)}
       {/* The kit popover is at most 480px tall and this form is longer: the outcome and Start stay in view at its foot. */}
-      <div className={s.formFoot}>
+      <div ref={foot} className={s.formFoot}>
         {/* The form's own sentence (it names the browser and the kit's code) stays the detail; Details holds the facts. */}
         {outcome && <Outcome outcome={outcome} variant="block" {...(unknown ? { onCheck: check } : {})} error={refusal} detail={outcome.message} />}
         <div className={s.pickerFormActions}>

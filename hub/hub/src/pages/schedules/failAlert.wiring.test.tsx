@@ -26,7 +26,7 @@ vi.mock('./data', async (orig) => {
 
 describe('Schedules failure alert wiring', () => {
   it('the page passes its list rows, scoped by the computer they were read from', async () => {
-    await renderPage(page);
+    await renderPage(page, { path: '/schedules?view=all' });
     expect(await screen.findAllByRole('table')).not.toHaveLength(0);
     const read = world.calls.filter(([rows]) => rows !== undefined);
     expect(read.length).toBeGreaterThan(0);

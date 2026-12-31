@@ -4,11 +4,11 @@ import { type Page, expect, test } from '@playwright/test';
 import { gotoHub } from '@app/e2e';
 import strings from './strings.en.json';
 
-// "Order status" has the tallest detail in the fixtures (failures and a public link): taller than a 900 px window.
+// "Build status" has the tallest detail in the fixtures (failures and a public link): taller than a 900 px window.
 async function openTallScript(page: Page): Promise<void> {
   await gotoHub(page, '/scripts');
   const rows = page.getByRole('table', { name: strings.title }).locator('tbody tr[data-row-id]');
-  await rows.filter({ hasText: 'Order status' }).first().locator('td').first().click(); // reason: atlas and borealis both list an Order status; atlas's row comes first
+  await rows.filter({ hasText: 'Build status' }).first().locator('td').first().click(); // reason: atlas and borealis both list a Build status; atlas's row comes first
   await expect(page.getByRole('tab', { name: strings['tab.code'] })).toBeVisible();
 }
 

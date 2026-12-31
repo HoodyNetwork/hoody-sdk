@@ -1,11 +1,8 @@
 {
   "none": "{{bot}} is in no Feed yet",
-  "noneBody": "In a Feed your Bots ask small questions while you talk here. You tap an answer, and your answers become drafts.",
+  "noneBody": "In a Feed your Bots ask small questions while you talk here. You tap an answer, and the Bot works from it.",
   "start": "Start a Feed with {{bot}}",
   "startNew": "Start a new Feed with {{bot}}",
-  "begin": "Start",
-  "newFeed": "A new Feed",
-  "newHelp": "{{bot}} asks the questions",
   "putTitle": "Put {{bot}} into a Feed",
   "put": "Put it in",
   "putName": "Put {{bot}} into the Feed {{feed}}",

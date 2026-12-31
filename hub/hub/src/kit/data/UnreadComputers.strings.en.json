@@ -1,0 +1,23 @@
+{
+  "row.fault_one": "{{name}} could not be read",
+  "row.fault_other": "{{count}} computers could not be read",
+  "row.off_one": "{{name}} is off",
+  "row.off_other": "{{count}} computers are off",
+  "row.rest_one": "{{name}} is not read",
+  "row.rest_other": "{{count}} computers are not read",
+  "title": "Computers not read",
+  "lede": "What is on them is missing from this list.",
+  "group.signedOut": "Agent signed out",
+  "group.unsure": "Sign-in not confirmed",
+  "group.noAnswer": "Not read, or only a part",
+  "group.attention": "Needs attention",
+  "group.starting": "Starting",
+  "group.limit": "Running, but too many to read at once",
+  "group.off": "Off",
+  "refresh": "Refresh",
+  "signIn": "Sign in",
+  "open": "Open",
+  "on": "{{action}}: {{name}}",
+  "all": "Show all {{count}}",
+  "less": "Show fewer"
+}

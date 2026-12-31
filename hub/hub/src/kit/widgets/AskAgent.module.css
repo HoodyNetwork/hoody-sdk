@@ -48,7 +48,9 @@
 
 .foldCopy {
   grid-area: 1 / 2 / 2 / 3;
-  margin-block-start: calc(-1 * var(--sp-1));
+
+  /* Its middle on the middle of the fold's first line; it adds no height to the row. */
+  margin-block: calc((var(--sp-4) + var(--sp-half) - var(--icon-hit)) / 2 - var(--sp-1));
 }
 
 /* A prose text the Agent reads (kind 'prose'): paragraphs in the body font across the fold's width, a paragraph's gap

@@ -5,12 +5,12 @@
  Folder 3 Back to folder 1
  / Search               Filters ▾
  2 scripts  [Recently deleted · 2]  [↻ Refresh]  View options ▾
-     Script ↑                         Status              Address
+     Script ↑                     Status              Address
  ▾ atlas · 2
- ▌   Inventory count                  ● Working           /inventory          ⋯
-     Counts what is left in the shop. Last run succeeded
-     Weekly report                    ● Working           /reports/weekly     ⋯
-     A short report every Monday.     Last run succeeded
+ ▌   Open bug count               ● Working           /open-bugs              ⋯
+     Counts open bugs in my-app.  Last run succeeded
+     Weekly report                ● Working           /reports/weekly         ⋯
+     A short report every Monday. Last run succeeded
    borealis Runs an older Scripts program. You can read and test its scripts.…
    cedar Turned off. Start it to see its scripts.
    harbor Keeps its scripts private from the Hub. Allow access in the computer…

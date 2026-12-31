@@ -14,7 +14,7 @@
 /* The model is never cut (its number tells two machines apart): in a narrow column it wraps onto another line. */
 .hero {
   min-inline-size: 0;
-  font: var(--t-stat);
+  font: var(--t-group);
   text-align: start;
 }
 .nameCell .name { font: var(--t-group); }
@@ -26,14 +26,6 @@
   text-align: start;
 }
 
-/* Let the page size to its rows. Only the two-pane inspector uses a bounded list. */
-@container content (inline-size >= 600px) {
-  .browse.browse {
-    block-size: auto;
-    min-block-size: 100%;
-    flex-shrink: 0;
-  }
-}
 .withOverview {
   display: flex;
   flex: 1;
@@ -51,9 +43,4 @@
   flex-direction: column;
 }
 
-/* Let search give a selected range room for its value and clear button. */
-.inlineFilters { --toolbar-search-min: var(--toolbar-search-min-tight); }
-
-/* At the final phone layout step, search takes the room left by the touch targets. */
-.phoneFilters { --toolbar-search-min-tight: 0px; }
 .places { flex: 1 1 20rem; min-inline-size: 0; --seg-fit-align: flex-end; }

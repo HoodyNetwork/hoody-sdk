@@ -45,18 +45,21 @@ describe('Button shrink', () => {
   });
 
   it('its CSS: no minimum, at most the parent; it outweighs the zero-weight words minimum; marks never shrink', () => {
-    expect(body('.shrink')).toBe('min-inline-size: 0; max-inline-size: 100%;');
-    // The words minimum is :where (0,0,0): one class outweighs it in any order.
-    expect(css).toMatch(/:where\(\.button:not\(\.iconOnly, \.bubble\)\) \{\s*min-inline-size: max-content;/);
+    expect(body('.shrink')).toBe('min-inline-size: 0; max-inline-size: 100%; block-size: var(--plate-h); white-space: nowrap;');
+    expect(body(':where(.button:not(.iconOnly, .bubble))')).toContain('max-inline-size: 100%;');
+    expect(body(':where(.button:not(.iconOnly, .bubble) > .label)')).toBe('inline-size: max-content; overflow-wrap: normal; word-break: normal; hyphens: none;');
+    expect(body('.button.wrapped')).toContain('white-space: normal;');
     // The label still cuts with an ellipsis, trimmed to its capitals and padded back (kit/base.css --label-box, always
     // with --label-pad) and one pixel of room for the tails of Arabic letters, taken back as margin; icons and the glyph
     // keep their box.
     expect(body('.label')).toBe('overflow: hidden; box-sizing: content-box; margin: calc(-1 * var(--sp-px)); padding: calc(var(--label-pad) + var(--sp-px)) var(--sp-px); text-overflow: ellipsis; text-box: var(--label-box);');
-    expect(body('.shrink > :not(.label)')).toBe('flex: none;');
-    // The coarse touch floor is on the label, and no shrink rule lowers it.
+    expect(body(':where(.button:not(.iconOnly, .bubble) > :not(.label))')).toBe('flex: none;');
+    // A shrink button has its coarse touch floor on the box, so its label has none of its own.
     const shrinkRules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((r) => /\.shrink\b/.test(r[1]!));
-    for (const r of shrinkRules) expect(r[2], r[1]!.trim()).not.toMatch(/min-block-size|block-size/);
-    expect(shrinkRules.map((r) => r[1]!.trim()).filter((s) => s.replace(/:not\([^)]*\)/g, '').includes('.label'))).toEqual([]);
+    for (const r of shrinkRules) expect(r[2], r[1]!.trim()).not.toMatch(/min-block-size/);
+    expect(shrinkRules.map((r) => r[1]!.trim()).filter((s) => s.replace(/:not\([^)]*\)/g, '').includes('.label'))).toEqual(['.shrink > .label']);
+    expect(body('.shrink > .label')).toBe('min-inline-size: 0;');
+    expect(css).toMatch(/@media \(pointer: coarse\) \{\s*\.shrink \{\s*min-inline-size: var\(--touch-min\);\s*\}/);
   });
 
   // The label's one pixel of room is taken back by its margin. A rule elsewhere that sets the margin alone ("auto", to push
@@ -67,6 +70,8 @@ describe('Button shrink', () => {
       .filter((f) => f.endsWith('.css'))
       .flatMap((f) =>
         [...readFileSync(join(src, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{};]*\[data-btn-label\][^{};]*)\{([^{}]*)\}/g)]
+          // Named in :not() or :has() the label is not what the rule styles.
+          .filter((r) => r[1]!.replace(/:(?:not|has)\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)/g, '').includes('[data-btn-label]'))
           .filter((r) => /(?:^|[;\s])(?:margin|padding)[\w-]*\s*:/.test(r[2]!))
           .map((r) => `${f.replaceAll('\\', '/')}: ${r[1]!.trim()}`),
       );

@@ -1,0 +1,21 @@
+{
+  "failed.title": "Eksekusi ini gagal",
+  "failed.text": "Eksekusi berhenti sebelum selesai.",
+  "failed.step": "Langkah terakhir ({{step}}) gagal: {{why}}",
+  "failed.command": "Langkah terakhir, sebuah perintah, gagal: {{why}}",
+  "failed.show": "Tampilkan perintah",
+  "busy.title": "Model tidak merespons",
+  "limit.title": "Batas paket Anda sudah habis terpakai",
+  "limit.until": "Batas tersedia lagi pada {{at}}. Model lain dapat melanjutkan sekarang.",
+  "limit.noTime": "Model lain dapat melanjutkan sekarang.",
+  "hoody.out": "Kuota Hoody AI di {{server}} habis.",
+  "hoody.until": "Kuota Hoody AI di {{server}} habis sampai {{at}}.",
+  "hoody.more": "Tambah kapasitas AI",
+  "hoody.close": "Tutup catatan ini",
+  "free.title": "Batas paket Anda tersedia lagi",
+  "free.text": "Pesan terakhir Anda belum dijawab.",
+  "again": "Coba lagi",
+  "fill": "Tulis lagi",
+  "model": "Ubah model",
+  "writing": "Kirim atau kosongkan dulu yang sedang Anda tulis."
+}

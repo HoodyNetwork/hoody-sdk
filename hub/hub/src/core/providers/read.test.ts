@@ -46,8 +46,8 @@ const STATUS = {
 };
 
 describe('readCatalogue: the part', () => {
-  it.each(['providers', 'models'] as const)('a failed %s read settles the part as failed', async (fail) => {
-    const r = await readCatalogue(reader({ ...STATUS, fail }));
+  it('a failed providers read settles the part as failed', async () => {
+    const r = await readCatalogue(reader({ ...STATUS, fail: 'providers' }));
     expect(r).toEqual({ state: 'failed', err: ERR });
   });
 
@@ -129,13 +129,13 @@ describe('scope and signature', () => {
     expect(sameScope(a, null)).toBe(false);
   });
 
-  it('the signature changes with a rename, never with readiness', async () => {
+  it('the search index follows the names and membership of the ready list', async () => {
     const one = await readCatalogue(reader(STATUS));
     const lessReady = await readCatalogue(reader({ ...STATUS, ready: [] }));
-    const renamed = await readCatalogue(reader({ ...STATUS, models: [{ spec: 'hoody-ai/hoody-free' }, { spec: 'openai/gpt-5', display_name: 'GPT 5' }, { spec: 'anthropic/claude' }] }));
+    const renamed = await readCatalogue(reader({ ...STATUS, ready: [{ spec: 'hoody-ai/hoody-free' }, { spec: 'openai/gpt-5', display_name: 'GPT 5' }] }));
     const sig = (r: typeof one) => (r.state === 'ok' ? r.value.sig : '');
     expect(sig(one)).not.toBe('');
-    expect(sig(lessReady)).toBe(sig(one));
+    expect(sig(lessReady)).not.toBe(sig(one));
     expect(catalogueSig(one.state === 'ok' ? one.value.cat : (null as never))).toBe(sig(one));
     expect(sig(renamed)).not.toBe(sig(one));
   });

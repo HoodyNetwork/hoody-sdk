@@ -1,12 +1,12 @@
-// Vitest, the Email list as a message list (kit MessageRows): the subject first with a dot and bold while unread, the
-// sender under it, newest first with no groups; an email opened under "Unread" keeps its place; "Mark all read (n)" reads
-// every unread email of the folder in the mailboxes the person may change, and nothing else; Archive stands in the open email's header, or on the row pointed at.
+// Vitest, the Email list on the web: one line per email, newest first with no groups, strong while unread; an email
+// opened under "Unread" keeps its place; "Mark all read (n)" in the list's "..." reads every unread email of the folder in
+// the mailboxes the person may change, and nothing else; Archive stands on every line and in the opened email's bar.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { act, cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { answers, mailSummaryRoute, reply } from '@core';
 import messages from '@kit/data/MessageRows.strings.en.json';
-import kitStrings from '@kit/strings.en.json';
 import { MB_MAIN, MB_SHARED, MB_WORK } from './fixtures';
+import { WAIT, back, go, idOf, inMailBar, lineOf, lines, listed, menu, menuItem as markItem, noPane, open, search } from './list.testkit';
 import page from './page';
 import { routes } from './routes';
 import strings from './strings.en.json';
@@ -14,15 +14,12 @@ import strings from './strings.en.json';
 const log = vi.hoisted(() => ({ titles: [] as string[] }));
 vi.mock('@kit/states/Toast', async (orig) => ({ ...(await orig<Record<string, unknown>>()), showErrorToast: (title: string) => { log.titles.push(title); return 'toast-1'; } }));
 
-const WAIT = { timeout: 8000 };
 beforeEach(() => { log.titles.length = 0; });
-afterEach(() => cleanup());
+afterEach(() => { cleanup(); noPane(); });
 
 const markAll = (n: number) => messages['messages.markAll'].replace('{{n}}', String(n));
-const rows = () => Array.from(document.querySelectorAll<HTMLElement>('tr[data-row-id]'));
-const rowOf = (id: string) => rows().find((r) => r.getAttribute('data-row-id') === id);
-const look = (r: HTMLElement | undefined) => r?.querySelector('[data-message-title]')?.getAttribute('data-message-title');
-const ready = () => waitFor(() => expect(rows().length).toBeGreaterThan(3), WAIT);
+const unread = (l: Element | null) => l?.hasAttribute('data-unread');
+const ready = () => listed(4);
 
 interface Sent {
   action: string;
@@ -40,46 +37,53 @@ const summary = (sent: readonly Sent[], per: Record<string, number>) => reply(ma
   return answers.ok({ statusCode: 200, message: 'OK', data: { mailboxes, unread_total: mailboxes.reduce((k, m) => k + m.unread.inbox, 0), sending_state: 'ok', forwarding_paused: false, domains_failing: 0 } });
 });
 
-describe('a row of the list', () => {
-  it('leads with the subject, says who under it, and only an unread one is bold with a dot', async () => {
+describe('a line of the list', () => {
+  it('says who, then the subject, and only an unread one says Unread', async () => {
     await renderPage(page, { path: '/mail?group=0' });
     await ready();
-    const looks = rows().map(look);
-    expect(looks).toContain('unread');
-    expect(looks).toContain('read');
-    for (const r of rows()) {
-      expect(within(r).queryAllByText(strings['col.unreadMark'])).toHaveLength(look(r) === 'unread' ? 1 : 0);
-      const text = r.textContent ?? '';
-      const title = r.querySelector('[data-message-title]')?.textContent ?? '';
-      expect(title).not.toContain('@');
-      expect(text.indexOf(title)).toBeLessThan(text.indexOf('@'));
+    expect(lines().some((l) => unread(l))).toBe(true);
+    expect(lines().some((l) => !unread(l))).toBe(true);
+    for (const l of lines()) {
+      expect(within(l).queryAllByText(strings['col.unreadMark'])).toHaveLength(unread(l) ? 1 : 0);
+      const [who, subject] = [...l.querySelectorAll('[data-email] bdi')];
+      expect(who!.textContent).not.toBe('');
+      expect(who!.compareDocumentPosition(subject!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     }
-    // Newest first, read and unread together: no Unread and Read groups.
-    expect(document.querySelectorAll('tr:not([data-row-id]) button[aria-expanded]')).toHaveLength(0);
+  });
+
+  it('a name that looks like an address is not believed: the real address stands there', async () => {
+    const fake = { mailbox_id: MB_MAIN, message_id: 'm9100', thread_id: 't9100', folder: 'inbox', from: 'someone@lab.example.test', from_name: 'billing@bank.example.test', to_address_id: null, tag: null, subject: 'Your account', snippet: 'Hello', received_at: 1_700_000_000, size: 100, unread: true, flagged: false, has_attachments: false, verified_hoody_sender: false, send_id: null, trashed_at: null, recipients: null };
+    await renderPage(page, { path: '/mail?group=0', rules: [reply(routes.messages, () => answers.ok({ items: [fake], next_cursor: null }))] });
+    await listed(1);
+    expect(lines()[0]!.querySelector('[data-email] bdi')).toHaveTextContent('someone@lab.example.test');
   });
 });
 
 describe('an email opened under "Unread"', () => {
-  it('keeps its place as read; another filter starts again', async () => {
+  it('keeps its place as read', async () => {
     await renderPage(page, { path: '/mail?group=0&unread=1' });
     await ready();
-    const before = rows().map((r) => r.getAttribute('data-row-id'));
-    const second = before[1]!;
-    await userEvent.click(within(rowOf(second)!).getAllByText(/./)[0]!);
-    await waitFor(() => expect(look(rowOf(second))).toBe('read'), WAIT);
-    expect(rows().map((r) => r.getAttribute('data-row-id')).slice(0, 3)).toEqual(before.slice(0, 3));
-    await userEvent.click(await screen.findByRole('button', { name: kitStrings['listDetail.close'] }, WAIT));
-    expect(rows().map((r) => r.getAttribute('data-row-id')).slice(0, 3)).toEqual(before.slice(0, 3));
+    const before = lines().map(idOf);
+    await open(lines()[1]!);
+    await waitFor(() => expect(document.querySelector('[data-read]')).not.toBeNull(), WAIT);
+    await inMailBar(strings['reader.markUnread']);
+    await back();
+    await ready();
+    await waitFor(() => expect(unread(lineOf(before[1]!))).toBe(false), WAIT);
+    expect(lines().map(idOf).slice(0, 3)).toEqual(before.slice(0, 3));
   });
 
   it('one that is archived goes', async () => {
     await renderPage(page, { path: '/mail?group=0&unread=1' });
     await ready();
-    const id = rows()[1]!.getAttribute('data-row-id')!;
-    await userEvent.click(within(rowOf(id)!).getAllByText(/./)[0]!);
-    await waitFor(() => expect(look(rowOf(id))).toBe('read'), WAIT);
-    await userEvent.click(await screen.findByRole('button', { name: strings['reader.archive'] }, WAIT));
-    await waitFor(() => expect(rowOf(id)).toBeUndefined(), WAIT);
+    const id = idOf(lines()[1]!);
+    await open(lines()[1]!);
+    await inMailBar(strings['reader.archive']);
+    // For a moment after it opens, an email's moves take no press (Reader.tsx MOVE_SETTLE_MS): a double press on the line is no Archive.
+    await act(async () => { await new Promise((r) => setTimeout(r, 700)); });
+    await userEvent.click(await inMailBar(strings['reader.archive']));
+    await ready();
+    await waitFor(() => expect(lineOf(id)).toBeNull(), WAIT);
   });
 });
 
@@ -88,19 +92,21 @@ describe('Mark all read', () => {
     const { sent, spy } = batches();
     await renderPage(page, { path: '/mail?group=0', rules: [spy, summary(sent, { [MB_MAIN]: 2, [MB_WORK]: 1 })] });
     await ready();
-    await userEvent.click(await screen.findByRole('button', { name: markAll(3) }, WAIT));
-    await waitFor(() => expect(screen.queryByRole('button', { name: /^Mark all read/ })).toBeNull(), WAIT);
+    const before = lines().filter((l) => unread(l)).length;
+    await userEvent.click(await markItem(markAll(3)));
+    await waitFor(() => expect(lines().some((l) => unread(l))).toBe(false), WAIT);
     expect(sent.every((b) => b.action === 'read')).toBe(true);
     const items = sent.flatMap((b) => b.items);
-    expect(items.length).toBeGreaterThan(rows().filter((r) => look(r) === 'unread').length);
+    expect(items.length).toBeGreaterThanOrEqual(before);
     expect(new Set(items.map((i) => `${i.mailbox_id}/${i.message_id}`)).size).toBe(items.length);
-    await waitFor(() => expect(rows().map(look)).not.toContain('unread'), WAIT);
+    await menu();
+    expect(screen.queryByRole('menuitem', { name: /^Mark all read/ })).toBeNull();
   });
 
   it('a chosen mailbox: its emails only', async () => {
     const { sent, spy } = batches();
     await renderPage(page, { path: `/mail?group=0&mb=${MB_WORK}`, rules: [spy, summary(sent, { [MB_MAIN]: 2, [MB_WORK]: 1 })] });
-    await userEvent.click(await screen.findByRole('button', { name: markAll(1) }, WAIT));
+    await userEvent.click(await markItem(markAll(1)));
     await waitFor(() => expect(sent.length).toBeGreaterThan(0), WAIT);
     expect(new Set(sent.flatMap((b) => b.items).map((i) => i.mailbox_id))).toEqual(new Set([MB_WORK]));
   });
@@ -108,69 +114,54 @@ describe('Mark all read', () => {
   it('a mailbox shared to read only is not counted and never sent', async () => {
     const { sent, spy } = batches();
     await renderPage(page, { state: 'memberRead', path: '/mail?group=0', rules: [spy, summary(sent, { [MB_MAIN]: 2, [MB_SHARED]: 5 })] });
-    await userEvent.click(await screen.findByRole('button', { name: markAll(2) }, WAIT));
+    await userEvent.click(await markItem(markAll(2)));
     await waitFor(() => expect(sent.length).toBeGreaterThan(0), WAIT);
     expect(sent.flatMap((b) => b.items).map((i) => i.mailbox_id)).not.toContain(MB_SHARED);
   });
 
-  it('while a filter hides some it names the folder, and a folder without a count has no button', async () => {
+  it('while a filter hides some it names the folder, and a folder without a count does not offer it', async () => {
     const { sent, spy } = batches();
-    await renderPage(page, { path: '/mail?group=0&att=1', rules: [spy, summary(sent, { [MB_MAIN]: 2 })] });
+    const r = await renderPage(page, { path: '/mail?group=0&att=1', rules: [spy, summary(sent, { [MB_MAIN]: 2 })] });
     const words = strings['markAll.folder'].replace('{{folder}}', strings['box.inbox']);
-    expect(await screen.findByRole('button', { name: messages['messages.markAllOf'].replace('{{label}}', words).replace('{{n}}', '2') }, WAIT)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('tab', { name: new RegExp(strings['box.archive']) }));
-    await waitFor(() => expect(screen.queryByRole('button', { name: /^Mark (all|everything)/ })).toBeNull(), WAIT);
+    expect(await markItem(messages['messages.markAllOf'].replace('{{label}}', words).replace('{{n}}', '2'))).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    await go(r, '/mail?group=0&box=archive');
+    await menu();
+    expect(screen.queryByRole('menuitem', { name: /^Mark (all|everything)/ })).toBeNull();
   });
 
-  it('a refused read changes nothing and offers Try again', async () => {
+  it('a refused read changes nothing and says so', async () => {
     const { sent, spy } = batches();
     const refused = reply(routes.messages, () => answers.refused(503, 'MAIL_UNAVAILABLE'), { when: (r) => r.query.limit === '100' });
     await renderPage(page, { path: '/mail?group=0', rules: [refused, spy, summary(sent, { [MB_MAIN]: 2 })] });
-    await userEvent.click(await screen.findByRole('button', { name: markAll(2) }, WAIT));
+    await userEvent.click(await markItem(markAll(2)));
     await waitFor(() => expect(log.titles).toEqual([strings['bulk.failed']]), WAIT);
     expect(sent).toEqual([]);
-    expect(screen.getByRole('button', { name: markAll(2) })).toBeEnabled();
+    expect(await markItem(markAll(2))).not.toHaveAttribute('aria-disabled', 'true');
   });
 });
 
 describe('Archive', () => {
-  const words = () => rows().filter((x) => within(x).queryByRole('button', { name: strings['bulk.archive'] }));
-  const selOf = (r: Awaited<ReturnType<typeof renderPage>>) => (r.router.state.location.search as { sel?: string }).sel;
+  const id = `${MB_MAIN}/t0001`;
 
-  it('beside an open email: once, in its header, on no row; it closes the email it moved', async () => {
-    const id = `${MB_MAIN}/t0001`;
+  it('in the opened email: once, in its bar; the email closes and leaves the list', async () => {
     const r = await renderPage(page, { path: `/mail?sel=${encodeURIComponent(id)}` });
-    await waitFor(() => expect(rowOf(id)).toBeDefined(), WAIT);
-    // The narrow rows name every sender with the address too: a name alone can pretend.
-    for (const x of rows()) expect(x.textContent).toMatch(/@/);
-    // The time ends the title's line, before the sender.
-    for (const x of rows()) expect(x.textContent).toMatch(/^[^@]*\d+d ago[^@]*@/);
-    const all = await screen.findAllByRole('button', { name: /^Archive/ }, WAIT);
-    expect(all).toHaveLength(1);
-    expect(all[0]!.closest('header')?.querySelector('[data-hub-title]')).not.toBeNull();
-    expect(all[0]!.closest('[data-answers]')).toBeNull();
-    expect(words()).toHaveLength(0);
-    expect(document.querySelector('[data-point-word]')).toBeNull();
-    await userEvent.click(all[0]!);
-    await waitFor(() => expect(selOf(r)).toBeUndefined(), WAIT);
-    await waitFor(() => expect(rowOf(id)).toBeUndefined(), WAIT);
+    const archive = await inMailBar(strings['reader.archiveMany_other'].replace('{{count}}', '2')).catch(() => inMailBar(strings['reader.archive']));
+    expect(screen.getAllByRole('button', { name: /^Archive/ })).toEqual([archive]);
+    await userEvent.click(archive);
+    await waitFor(() => expect(search(r).sel).toBeUndefined(), WAIT);
+    await listed();
+    await waitFor(() => expect(lineOf(id)).toBeNull(), WAIT);
   });
 
-  it('with no email open: every row keeps the place of the word, which archives that email; a screen reader has it in the menu', async () => {
+  it('on every line: it archives that email, without opening it', async () => {
     const { sent, spy } = batches();
-    await renderPage(page, { path: '/mail', rules: [spy] });
+    const r = await renderPage(page, { path: '/mail', rules: [spy] });
     await ready();
-    const word = (r: HTMLElement) => r.querySelector<HTMLElement>('[data-point-word][aria-hidden="true"] button');
-    for (const r of rows()) {
-      expect(word(r)).toHaveTextContent(strings['reader.archive']);
-      expect(word(r)).toHaveAttribute('tabindex', '-1');
-      expect(within(r).getByRole('button', { name: kitStrings['table.rowActions'] })).toBeInTheDocument();
-    }
-    expect(words()).toHaveLength(0);
-    const id = `${MB_MAIN}/t0001`;
-    // jsdom has no pointer on the row, so the word is reached as an element here; the CSS that shows it: DataTable.rowmenu.
-    word(rowOf(id)!)!.click();
+    for (const l of lines()) expect(within(l).getByRole('button', { name: strings['bulk.archive'] })).toBeInTheDocument();
+    await userEvent.click(within(lineOf(id)!).getByRole('button', { name: strings['bulk.archive'] }));
     await waitFor(() => expect(sent[0]?.action).toBe('archive'), WAIT);
-    await waitFor(() => expect(rowOf(id)).toBeUndefined(), WAIT);
+    await waitFor(() => expect(lineOf(id)).toBeNull(), WAIT);
+    expect(search(r).sel).toBeUndefined();
   });
 });

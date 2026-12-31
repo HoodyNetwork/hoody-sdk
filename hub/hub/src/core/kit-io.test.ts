@@ -263,6 +263,24 @@ describe('stream: bounds and ends', () => {
     expect(s.closed()).toEqual([{ state: 'closed', reason: 'hidden' }]);
     spy.mockRestore();
   });
+  it('with idleMs, no byte for that long closes with network; a comment is a byte; without it a silent stream stays', async () => {
+    page();
+    const beat = new TextEncoder().encode(': keepalive\n\n');
+    const senders: ReadableStreamDefaultController<Uint8Array>[] = [];
+    installTransport({ ...fakeTransport, fetch: () => Promise.resolve(new Response(new ReadableStream<Uint8Array>({ start: (c) => { senders.push(c); } }), { status: 200, headers: SSE })) });
+    vi.useFakeTimers();
+    const s = open({ idleMs: 45000 }), plain = open();
+    await vi.advanceTimersByTimeAsync(40000);
+    senders[0]!.enqueue(beat);
+    await vi.advanceTimersByTimeAsync(40000);
+    expect(s.closed()).toEqual([]);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(s.closed()).toEqual([{ state: 'closed', reason: 'network' }]);
+    expect(s.events).toEqual([]);
+    await vi.advanceTimersByTimeAsync(600000);
+    expect(plain.closed()).toEqual([]);
+    plain.h.close();
+  });
   it('an event that arrives after the context died is not delivered (closed aborted)', async () => {
     page();
     const ctx = capture(TARGET);
@@ -1079,7 +1097,7 @@ describe('postBytes', () => {
     expect(reqs.length).toBe(1);
     const q = reqs[0]!;
     expect(q.url).toBe(AGENT + '/audio/speech?realm=' + R1);
-    expect([q.init.method, q.init.body, q.init.credentials, q.init.cache, q.init.redirect]).toEqual(['POST', '{"input":"hello","voice":"v1"}', 'omit', 'no-store', 'manual']);
+    expect([q.init.method, q.init.body, q.init.credentials, q.init.cache, q.init.redirect]).toEqual(['POST', '{"input":"hello","voice":"v1"}', 'omit', 'default', 'manual']);
     expect((q.init.headers as Record<string, string>)['Content-Type']).toBe('application/json');
   });
   it('maxBytes is required and bounded by the route; an answer over it is too_large, by Content-Length or while reading', async () => {

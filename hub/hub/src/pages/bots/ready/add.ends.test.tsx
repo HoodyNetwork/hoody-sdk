@@ -1,9 +1,9 @@
 // An Add that was refused or broke off: what the person reads, what stays typed, and the way on.
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { act, screen, userEvent, waitFor, within } from '@app/testing';
 import { plan } from '@core';
 import signStrings from '@kit/pickers/PlanSignIn.strings.en.json';
-import page from '../page';
+import { CREATE, button, drawer, formOf, loadWindow, made, nameField, openForm, pressCreate, website } from './add.testkit';
 import type * as Create from './create';
 import type { AddInput, AddResult, AddStepNews, CreateBotFromTemplate } from './create';
 import { forgetLeft } from './left';
@@ -28,9 +28,7 @@ vi.mock('./create', async (original) => {
   return { ...real, createBotFromTemplate: create };
 });
 
-beforeAll(async () => {
-  await Promise.all([import('../view'), import('./Ready'), import('./AddDrawer')]);
-}, 60_000);
+beforeAll(async () => { await loadWindow(); }, 60_000);
 beforeEach(() => {
   forgetLeft();
   sent.length = 0;
@@ -48,20 +46,11 @@ const steps = async () => within(await screen.findByRole('list', { name: 'The st
 });
 
 const KEY = 'c-atlas~global~site-guard';
-const drawer = async () => within(await screen.findByRole('dialog'));
-const website = async () => (await drawer()).findByRole('textbox', { name: /^Which website should I watch\?/ });
-const button = async (name: string) => (await drawer()).findByRole('button', { name });
-const pressAdd = async () => {
-  const add = await button('Add');
-  await waitFor(() => expect(add).not.toBeDisabled());
-  await waitFor(() => expect(add).not.toHaveAttribute('aria-disabled', 'true'));
-  await userEvent.click(add);
-};
-/** Opens the drawer, answers its question and presses Add. */
+/** Opens the window, answers its question and presses Create. */
 const add = async (state?: string) => {
-  const r = await renderPage(page, { path: '/bots/ready/hoody/site-guard?drawer=add', ...(state ? { state } : {}) });
+  const r = await openForm(state);
   await userEvent.type(await website(), 'shop.example');
-  await pressAdd();
+  await pressCreate();
   return r;
 };
 
@@ -77,11 +66,11 @@ describe('refused: nothing was made, and what was typed stays', () => {
     await add('readyFolder');
     expect(await screen.findByText('A folder of this name is there already. Nothing is overwritten. Choose another name.')).toBeInTheDocument();
     expect(await website()).toHaveValue('https://shop.example');
-    expect((await drawer()).getByRole('textbox', { name: 'Name' })).toHaveValue('Site Guard');
+    expect(await nameField()).toHaveValue('Site Guard');
     await userEvent.click(await button('Use the name Site Guard 2'));
     answers = [{ state: 'ready', botKey: `${KEY}-2`, programsMissing: [] }];
-    await pressAdd();
-    expect(await screen.findByText('Site Guard 2 is ready')).toBeInTheDocument();
+    await pressCreate();
+    await made('site-guard-2');
     expect(sent[1]).toMatchObject({ botId: 'site-guard-2', name: 'Site Guard 2', answers: { address: 'https://shop.example' } });
   });
 
@@ -101,8 +90,8 @@ describe('refused: nothing was made, and what was typed stays', () => {
     expect(await screen.findByText(words)).toBeInTheDocument();
     expect(await website()).toHaveValue('https://shop.example');
     await userEvent.click(await button('Use the name Site Guard 2'));
-    await pressAdd();
-    expect(await screen.findByText('Site Guard 2 is ready')).toBeInTheDocument();
+    await pressCreate();
+    await made('site-guard-2');
     expect(sent[1]).toMatchObject({ botId: 'site-guard-2' });
   });
 
@@ -118,8 +107,8 @@ describe('refused: nothing was made, and what was typed stays', () => {
     await userEvent.click(await button('Go on'));
     await userEvent.click(await button('Use the name Site Guard 2'));
     expect(await website()).toHaveValue('https://shop.example');
-    await pressAdd();
-    expect(await screen.findByText('Site Guard 2 is ready')).toBeInTheDocument();
+    await pressCreate();
+    await made('site-guard-2');
     expect(wentOn).toEqual([false, true, false]);
   });
 
@@ -144,7 +133,7 @@ describe('refused: nothing was made, and what was typed stays', () => {
     expect(await website()).toHaveValue('https://shop.example');
     await userEvent.click(await button('Discard'));
     // Only the Bots page is served here, so the address of Computers itself is not reached.
-    await waitFor(() => expect(router.state.location.pathname).not.toContain('/ready'));
+    await waitFor(() => expect(router.state.location.searchStr).not.toContain('templateBot'));
   });
 
   it.each([
@@ -156,7 +145,7 @@ describe('refused: nothing was made, and what was typed stays', () => {
     await add();
     expect(await screen.findByText(words)).toBeInTheDocument();
     expect(await website()).toHaveValue('https://shop.example');
-    expect(await button('Add')).toBeInTheDocument();
+    expect(await button(CREATE)).toBeInTheDocument();
   });
 
   it('for Claude Code that is too old for a Bot: the sentence, never the code, and its update by one press, which ends the refusal', async () => {
@@ -171,7 +160,7 @@ describe('refused: nothing was made, and what was typed stays', () => {
     expect(await website()).toHaveValue('https://shop.example');
     await userEvent.click(await button(signStrings.update));
     await waitFor(() => expect(screen.queryByText('Not added')).toBeNull());
-    expect(await button('Add')).toBeInTheDocument();
+    expect(await button(CREATE)).toBeInTheDocument();
     // Pressed once, for the update: the Bot is asked for again only by the person.
     expect(sent).toHaveLength(1);
   });
@@ -185,7 +174,7 @@ describe('broken off', () => {
     // The words of the dialog's own × are the same: the footer's one is the one with text.
     expect((await drawer()).getAllByRole('button', { name: 'Close' }).length).toBeGreaterThan(0);
     await userEvent.click(await button('Go on'));
-    expect(await screen.findByText('Site Guard is ready')).toBeInTheDocument();
+    await made();
     expect(sent).toHaveLength(2);
     expect(sent[1]).toEqual(sent[0]);
   });
@@ -209,7 +198,7 @@ describe('broken off', () => {
     await add();
     expect(await screen.findByText(/^The connection broke off, so it is not known how far it came\. .*It never makes a second Bot\./)).toBeInTheDocument();
     await userEvent.click(await button('Go on'));
-    expect(await screen.findByText('Site Guard is ready')).toBeInTheDocument();
+    await made();
     expect(sent[1]).toEqual(sent[0]);
   });
 
@@ -221,8 +210,8 @@ describe('broken off', () => {
     expect(await screen.findByText('A Bot with this identifier already exists on this computer.')).toBeInTheDocument();
     expect(await website()).toHaveValue('https://shop.example');
     await userEvent.click(await button('Use the name Site Guard 2'));
-    await pressAdd();
-    expect(await screen.findByText('Site Guard 2 is ready')).toBeInTheDocument();
+    await pressCreate();
+    await made('site-guard-2');
     expect(wentOn).toEqual([false, false, false]);
   });
 
@@ -234,7 +223,7 @@ describe('broken off', () => {
     await waitFor(() => expect(wentOn).toHaveLength(2));
     news = [];
     await userEvent.click(await button('Go on'));
-    expect(await screen.findByText('Site Guard is ready')).toBeInTheDocument();
+    await made();
     expect(wentOn).toEqual([false, true, true]);
   });
 
@@ -260,12 +249,12 @@ describe('broken off', () => {
     expect(screen.getByText(/^Claude Code on .+ is too old\.$/)).toBeInTheDocument();
     expect(document.body.textContent?.match(/too old/g)).toHaveLength(1);
     expect(document.body.textContent).not.toContain('delegated_version_unsupported');
-    const made = ends.some((e) => e.state === 'unfinished' && e.botKey !== null);
+    const botThere = ends.some((e) => e.state === 'unfinished' && e.botKey !== null);
     const stands = async () => {
       expect(screen.getByText('Not finished yet')).toBeInTheDocument();
       expect(await button('Add another one instead')).toBeInTheDocument();
       expect(await button('Go on')).toBeInTheDocument();
-      if (made) {
+      if (botThere) {
         expect(screen.getByText(/^The Bot is made\. Still missing: the first message\./)).toBeInTheDocument();
         expect(await button('Open the Bot')).toBeInTheDocument();
       }
@@ -280,9 +269,9 @@ describe('broken off', () => {
 describe('the drawer was closed after it broke off', () => {
   /** Away from the drawer and back to it, within one Hub (a page drawn anew is a new start, which keeps nothing). */
   const again = async ({ router }: Awaited<ReturnType<typeof add>>) => {
-    await act(() => router.navigate({ href: '/bots/ready/hoody/site-guard', ignoreBlocker: true }));
+    await act(() => router.navigate({ href: '/bots', ignoreBlocker: true }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    await act(() => router.navigate({ href: '/bots/ready/hoody/site-guard?drawer=add' }));
+    await act(() => router.navigate({ href: formOf() }));
   };
   it('the next Add opens on it: Go on sends the same again and makes no second Bot', async () => {
     answers = [unfinished({ botKey: KEY, missing: ['first message'] })];
@@ -291,7 +280,7 @@ describe('the drawer was closed after it broke off', () => {
     await again(r);
     expect(await screen.findByText(/^The Bot is made\. Still missing: the first message\./)).toBeInTheDocument();
     await userEvent.click(await button('Go on'));
-    expect(await screen.findByText('Site Guard is ready')).toBeInTheDocument();
+    await made();
     expect(sent[1]).toEqual(sent[0]);
     expect(wentOn).toEqual([false, true]);
   });
@@ -310,9 +299,9 @@ describe('the drawer was closed after it broke off', () => {
     const r = await add();
     await userEvent.click(await button('Add another one instead'));
     expect(await website()).toHaveValue('https://shop.example');
-    expect((await drawer()).getByRole('textbox', { name: 'Name' })).toHaveValue('Site Guard 2');
-    await pressAdd();
-    expect(await screen.findByText('Site Guard 2 is ready')).toBeInTheDocument();
+    expect(await nameField()).toHaveValue('Site Guard 2');
+    await pressCreate();
+    await made('site-guard-2');
     expect(wentOn).toEqual([false, false]);
     // Finished: the next Add is a fresh form.
     await again(r);
@@ -329,7 +318,7 @@ describe('nothing could be read back at the end', () => {
     expect((await drawer()).queryByText(/missing|not made yet|not all of its programs|accepting any file|first message/i)).toBeNull();
     expect(await steps()).toEqual(['Done', 'Done', "Can't tell", "Can't tell", 'To do']);
     await userEvent.click(await button('Go on'));
-    expect(await screen.findByText('Site Guard is ready')).toBeInTheDocument();
+    await made();
     expect(sent).toHaveLength(2);
     expect(sent[1]).toEqual(sent[0]);
   });
@@ -377,7 +366,7 @@ describe('only the first message is missing', () => {
     expect(await button('Open the Bot')).toBeInTheDocument();
     expect(await copy()).toBeNull();
     await userEvent.click(await button('Go on'));
-    expect(await screen.findByText('Site Guard is ready')).toBeInTheDocument();
+    await made();
     expect(sent).toHaveLength(2);
     expect(sent[1]).toEqual(sent[0]);
   });
@@ -390,7 +379,7 @@ describe('only the first message is missing', () => {
     expect(await copy()).toBeNull();
     expect(screen.queryByText(LOOK)).toBeNull();
     await userEvent.click(await button('Go on'));
-    expect(await screen.findByText('Site Guard is ready')).toBeInTheDocument();
+    await made();
     expect(sent[1]).toEqual(sent[0]);
   });
 

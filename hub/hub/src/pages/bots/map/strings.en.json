@@ -1,0 +1,18 @@
+{
+  "switch": "How the tasks are shown",
+  "list": "List",
+  "map": "Map",
+  "label": "{{bot}} and its tasks",
+  "last": "Last message",
+  "failed": "Its last workflow failed",
+  "step": "Step {{at}} of {{of}}",
+  "nothingSaid": "No message yet",
+  "answer": "Answer",
+  "openOf": "Open the chat of {{name}}",
+  "write": "Reply",
+  "more_one": "{{count}} more request",
+  "more_other": "{{count}} more requests",
+  "empty": "No tasks yet",
+  "emptyBody": "Write to {{bot}}. Each task it starts appears here, joined to it by a line.",
+  "writeBot": "Write to {{bot}}"
+}

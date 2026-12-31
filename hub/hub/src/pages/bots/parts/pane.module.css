@@ -3,13 +3,11 @@
 /* Supporting text, labels and surfaces shared by the list, thread and drawers. */
 .help,
 .place,
-.filterHint,
 .logArchive,
 .railApps,
 .railHost,
 .keyShareNote,
 .lockedRow,
-.nameMark,
 .log[data-reading] > .runtime:not([data-tone]) .runtimeText,
 .log[data-reading] .runtimeReport [data-report-words],
 .log[data-reading] .runtimePlace {
@@ -18,7 +16,6 @@
 
 .help,
 .place,
-.filterHint,
 .logArchive,
 .railApps,
 .railHost,
@@ -65,10 +62,6 @@
   overflow-wrap: anywhere;
 }
 
-.senderMark {
-  margin-inline-end: var(--sp-1);
-}
-
 /* A table cell's content (computer link, chat apps): bounded by the cell, so a long name ends in an ellipsis. */
 .cell {
   display: inline-flex;
@@ -84,13 +77,6 @@
   row-gap: var(--sp-1);
 }
 
-.cellText {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .field {
   display: flex;
   flex-direction: column;
@@ -98,6 +84,18 @@
 }
 
 /* ── list ─────────────────────────────────────────────────────────────────────────── */
+
+.readActions {
+  display: contents;
+}
+
+.readActions [data-text-button],
+.startHere[data-text-button] {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
 
 .note {
   display: inline-flex;
@@ -112,17 +110,13 @@
   padding: var(--sp-2) var(--band-flush-pad, var(--sp-3));
 }
 
-.nameMark {
-  display: inline-flex;
-  flex: none;
+.noticeBox:empty {
+  display: none;
 }
 
-.lockedRow {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-2);
-  min-inline-size: 0;
-  max-inline-size: 100%;
+/* The table toolbar draws the closing rule. Above an empty state the boxes keep their own. */
+[data-table-frame] > * > .noticeBox:last-child {
+  border-block-end: 0;
 }
 
 .stoppedList {
@@ -278,11 +272,13 @@
 }
 
 .paneBody {
+  --body-end: var(--sp-3); /* its room below; a panel beside the talk reaches over exactly this much (.inspector) */
+
   display: flex;
   flex: 1;
   flex-direction: column;
   min-width: 0;
-  padding: var(--sp-4) var(--sp-5) var(--sp-3);
+  padding: var(--sp-4) var(--sp-5) var(--body-end);
 }
 
 /* The body pays the pane's inset, as the kit's DetailBody does: what it holds starts flush (a SettingGroup's rows, the
@@ -337,6 +333,12 @@
 }
 
 /* the waiting card: the kit GateCard and the lines under it */
+/* Under a finger the last row ("Why am I asked?") is 44 px high with its words at the top: its own rest is the card's lower edge.
+   Only where it is the last: a line under it (why nothing can be answered here) keeps the card's own edge. That it is open the card
+   says itself (kit GateCard): aria-expanded inside a :has() makes every press on the page dear. */
+@media (pointer: coarse) {
+  .gate > section:not([data-why-open]):has(> div:last-child > [data-row-fold]:last-child) { padding-block-end: 0; }
+}
 .gate {
   display: flex;
   flex-direction: column;
@@ -381,6 +383,14 @@
 .sayDock > .inFeed {
   flex-wrap: nowrap;
 }
+/* A plate like the message box under it: its ground, one line all around. */
+.sayDock > .inFeed.inFeed { border: var(--bw) solid var(--hx-line-strong); background: var(--hx-card); }
+/* One line with a button: its sign stands level with both, on a phone too. */
+.sayDock > .inFeed.inFeed.inFeed > svg { align-self: center; }
+/* Its button keeps its whole word: the sentence beside it wraps. */
+.inFeed.inFeed :is(button, :has(> button)) { flex: none; inline-size: max-content; max-inline-size: none; }
+/* A stopped computer, said above a page of the Bot: as wide as that page, not as a line of a talk. */
+.offHere > * { max-inline-size: none; margin-inline: 0; border-block-start: 0; }
 
 /* The thread's end: a running turn's working row (the kit Spinner, named), then the waiting card, directly above the chat
    box. */
@@ -427,6 +437,13 @@
    container), so an absolute box in the thread (a visually hidden status line: Copy beside an address, a checkbox's input)
    would be placed against it, at its unscrolled place far down a long thread, outside the thread's scroll: the detail pane
    then scrolled that far past the chat box, and fitThread opened it at that end, the header and tabs scrolled away. */
+/* Not handed down: fitThread writes it once the tab is laid out, and handed to every message it made the browser style the whole
+   thread a second time at each opening. The thread asks for it by name where it needs it (below). */
+@property --chat-h {
+  syntax: '*';
+  inherits: false;
+}
+
 @supports (overflow: clip) {
   .activity {
     display: flex;
@@ -442,6 +459,7 @@
     gap: var(--sp-4);
     min-height: 0;
     overflow-y: auto;
+    overscroll-behavior-y: contain; /* its end is the end: nothing around it moves on (a low pane and a phone, below, do) */
     overflow-anchor: none;
     scroll-padding-block-start: var(--sp-2);
     scrollbar-gutter: stable;
@@ -461,6 +479,13 @@
     align-self: center;
     inline-size: 100%;
     max-inline-size: var(--conversation-width);
+  }
+
+  /* A question stands on the box, no gap between them; its line is the box's own, 5 px outside of both. */
+  .sayDock > [data-gate-dock] {
+    inline-size: calc(100% - 10px);
+    max-inline-size: calc(var(--conversation-width) - 10px);
+    margin-block-end: calc(-1 * var(--sp-2));
   }
 
   /* A plain row now, over nothing: it needs no plate of its own (on a phone the pane's ground is the page's). As wide as the
@@ -525,16 +550,17 @@
       /* About five lines whatever stands under them (the Bot at work, a long message being written): the pane scrolls. */
       .activity > .thread {
         min-height: 120px;
+        overscroll-behavior-y: auto;
       }
 
       /* A waiting card gets the whole room, its buttons with it, and the chat box is a scroll below. */
-      .activity:has([data-card-end]) > .thread {
+      .activity[data-end-card] > .thread {
         min-height: calc(100cqb - var(--tabs-h) - var(--sp-4));
       }
 
       /* The chat box brings its own space below (.say). */
-      .paneBody:has(> .activity) {
-        padding-block-end: 0;
+      .paneBody[data-pane-tab='activity'] {
+        --body-end: 0px;
       }
     }
 
@@ -548,7 +574,7 @@
         min-block-size: calc(100cqb - var(--sp-4));
       }
 
-      .activity:has([data-card-end]) > .thread {
+      .activity[data-end-card] > .thread {
         min-height: calc(100cqb - var(--sp-4));
       }
     }
@@ -559,6 +585,17 @@
       block-size: var(--chat-h, auto);
     }
 
+    /* The bar and the gap beside it lie in the page's own margin: messages, card and line end where the chat box does. */
+    .thread {
+      overscroll-behavior-y: auto;
+      margin-inline-end: calc(-1 * (var(--bar-room) + var(--sp-2)));
+    }
+
+    /* Stop has its plate here and ends with the line. */
+    .thread .logCol[data-reading] > .lineSlot[data-line-slot] {
+      padding-inline-end: 0;
+    }
+
     /* A waiting card taller than what the chat box leaves of the screen (activityScroll.ts fitThread): the whole room is its
        thread's, as in a low pane, and the chat box is a scroll below. */
     .activity[data-card-tall] {
@@ -567,6 +604,8 @@
     }
 
     .activity[data-card-tall] > .thread {
+      --chat-h: inherit;
+
       min-height: var(--chat-h);
     }
   }
@@ -589,6 +628,16 @@
   padding-block-end: var(--sp-3);
 }
 
+.logActs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1);
+
+  /* The signs stand on the edge of the messages below, also in a second row of long words: the line reaches out by the buttons' unseen padding. */
+  margin-inline-start: calc(-1 * var(--sp-2));
+}
+
 .logArchive {
   margin-inline-start: auto;
 }
@@ -600,6 +649,10 @@
 
 .log > li {
   flex: none;
+}
+
+@keyframes rowIn {
+  from { opacity: 0; }
 }
 
 .log {
@@ -621,12 +674,23 @@
   overflow-wrap: anywhere;
 }
 
-.byline,
-.author {
+/* The name, where it came from and the time stand on one line of writing. */
+.byline {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   flex-wrap: wrap;
   gap: var(--sp-1) var(--sp-2);
+}
+
+/* The door's sign stands in the middle of the name's line; a door's name is a word of the line, as the time is. */
+.from {
+  color: var(--hx-muted-text);
+  font: var(--t-small);
+}
+
+.from:has(svg) {
+  display: inline-flex;
+  align-self: center;
 }
 
 /* Who wrote a message, and what a task row is: one strong line (a task row's head: its kind, title and place). Read on the
@@ -649,6 +713,9 @@
 }
 
 .author {
+  display: flex;
+  align-items: baseline;
+  min-inline-size: 0;
   overflow-wrap: anywhere;
 }
 
@@ -751,11 +818,8 @@
   box-shadow: var(--focus-ring);
 }
 
-/* It stands at the pane's edges: its ring lies inside, over what it holds. */
-.inspector:focus-visible {
-  outline: calc(2 * var(--bw)) solid var(--hx-focus);
-  outline-offset: calc(-2 * var(--bw));
-}
+/* The page moves the focus here as it opens; it is no control. Its tabs and buttons draw their own ring. */
+.inspector:focus-visible { outline: none; }
 
 /* The Details rail: its groups are kit SubSections, which draw one rule and one gap between siblings; the rail adds no
    space of its own. */
@@ -766,6 +830,14 @@
   min-inline-size: 0;
   overflow-wrap: anywhere;
 }
+
+/* Its groups are named as every other card names its parts, not in capitals. */
+.rail [data-hub-section] > header [data-hub-heading][data-hub-heading] {
+  font: 600 16px/24px var(--font-text);
+  letter-spacing: normal;
+  text-transform: none;
+}
+.railNames { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; column-gap: var(--sp-3); }
 
 /* Access: its two label → value rows, a line step apart. */
 .railRows {
@@ -781,6 +853,14 @@
   grid-template-rows: minmax(0, 1fr) auto;
   flex: 1 1 0;
 }
+
+.inspector[data-details-panel] { background: var(--hx-card); }
+/* Its own facts stand in the panel's last tab, on the panel's edge. */
+.sideFacts { padding: var(--sp-4); }
+/* No room for both: the panel stands in the talk's place, which stays where it was under it. */
+.activity.activity[data-side-fills] { position: relative; }
+.activity[data-side-fills] > :not(.inspector) { visibility: hidden; }
+.activity[data-side-fills] > .inspector { position: absolute; z-index: var(--z-raised); inset: 0; margin: 0; border: 0; }
 
 .activity[data-inspecting] > .sayDock {
   grid-column: 1;
@@ -803,9 +883,17 @@
 }
 
 /* Focus mode: what stands beside the conversation steps aside and comes back as it was. */
+.pane[data-focus] { --chat-edge-reach: 8px; } /* the thread's bar begins there (.thread) */
+.pane[data-focus]:has([data-activity]) { border-image: linear-gradient(var(--chat-ground) 0 0) fill 0 / 0 / 0 100vmax; }
+
+@media (forced-colors: active) { .pane[data-focus]:has([data-activity]) { border-image: none; } }
+
 .pane[data-focus] .activity {
   grid-template-columns: minmax(0, 1fr);
 }
+
+/* The message box is as wide as the messages and the card above it, as beside the menus (place/desk.module.css). */
+.pane[data-focus] [data-say-dock] [data-message-box] { inline-size: calc(100% + 2 * var(--sp-3)); max-inline-size: none; margin-inline: calc(-1 * var(--sp-3)); padding-inline: 0; }
 
 .pane[data-focus] .inspector,
 .pane[data-focus] [data-panel-opener] {
@@ -813,7 +901,7 @@
 }
 
 /* The grip that opens Details stands in the pane's free end, 24 px, clear of the thread's scrollbar. */
-.pane:not([data-focus]) .paneBody:has([data-panel-opener]) {
+.pane:not([data-focus]) .paneBody[data-opener] {
   padding-inline-end: var(--sp-6);
 }
 
@@ -823,7 +911,7 @@
   min-block-size: 0;
 }
 
-.pane > .paneBody:has(> .feedTab) {
+.pane > .paneBody[data-pane-tab='feed']:has(> .feedTab) {
   padding: 0;
 }
 
@@ -834,7 +922,7 @@
 
 /* On a phone the pane has no card and no inset: the page's edge is the Feed's own, not a second one around it. */
 @container bot-pane (max-width: 640px) {
-  .pane > .paneBody:has(> .feedTab) {
+  .pane > .paneBody[data-pane-tab='feed']:has(> .feedTab) {
     margin-inline: calc(-1 * max(0px, var(--pad-page) - 100 * var(--pane-inset, 0px)));
   }
 }
@@ -849,7 +937,7 @@
   flex-direction: column;
   min-block-size: 0;
   min-inline-size: 0;
-  margin-block: calc(-1 * var(--sp-4)) calc(-1 * var(--sp-3));
+  margin-block: calc(-1 * var(--sp-4)) calc(-1 * var(--body-end));
   margin-inline-end: calc(-1 * var(--sp-5));
   border-inline-start: var(--bw) solid var(--hx-panel-line);
 }
@@ -916,7 +1004,7 @@
   }
 
   /* The log's head (the task filter, the Archive) stands at the thread's start. Further down it comes back over the thread's
-     top while the reader moves up, and goes again as they move down (activityScroll.ts moveHead: data-head). It keeps its
+     top while the reader moves up, and goes again as they move down (activityScroll.ts moveHead: data-log-top). It keeps its
      place in the thread all the while, so no row moves. Hidden it is only clear, not gone: the keyboard still reaches it,
      and it shows then, without a scroll. `off` (a thread opened at its end) has no fade. */
   .logCol[data-reading] > .logHead {
@@ -925,7 +1013,45 @@
     position: sticky;
     inset-block-start: 0;
     z-index: var(--z-sticky);
-    background: var(--tabs-sticky-bg);
+    justify-content: flex-end;
+    min-block-size: 20px;
+    padding-block: var(--sp-2);
+
+    /* One low bar over the thread's whole width, its acts at the end. Its ground and its line reach the surface's edges. (An image of the
+       border paints past the box and gives the thread nothing to scroll.) */
+    border-image: linear-gradient(var(--chat-ground) calc(100% - 1px), var(--hx-line) 0) fill 0 / 0 / 0 100vmax;
+
+    @media (forced-colors: active) { border-image-source: linear-gradient(Canvas calc(100% - 1px), CanvasText 0); }
+
+    /* Buttons made for a finger bring that room themselves. */
+    @media (pointer: coarse) { row-gap: 0; padding-block: 0; }
+  }
+
+  /* There its words can have a line of their own over the buttons: it is as high as a line of small ones. */
+  @media (pointer: coarse) {
+    .logCol[data-reading] > .logHead > :is(.help, .logArchive) { align-content: center; min-block-size: 32px; }
+  }
+
+  /* The column is as wide as the thread for that bar; all else in it keeps the messages' width (.thread > * above). */
+  .thread > .logCol[data-reading] {
+    max-inline-size: none;
+  }
+
+  .thread > .logCol[data-reading] > :not(.logHead) {
+    align-self: center;
+    inline-size: 100%;
+    max-inline-size: var(--conversation-width);
+  }
+
+  /* What it only says stands before what it does; the last word ends on the bar's edge, its button's unseen padding past it. */
+  .logCol[data-reading] > .logHead > .logActs {
+    order: 1;
+    justify-content: flex-end;
+    margin-inline: 0 calc(-1 * var(--sp-2));
+  }
+
+  .logCol[data-reading] > .logHead > .logArchive {
+    margin-inline-start: 0;
   }
 
   /* A press on a control of the head focuses it at the thread's very top: the thread's scroll padding asks for no scroll. */
@@ -933,18 +1059,24 @@
     scroll-margin-block: calc(-1 * var(--sp-2)) 0;
   }
 
-  .logCol[data-head='in'] > .logHead,
-  .logCol[data-head='out'] > .logHead {
+  .logCol[data-log-top='in'] > .logHead,
+  .logCol[data-log-top='out'] > .logHead {
     transition: opacity var(--dur-2) var(--ease-out);
   }
 
-  .logCol:is([data-head='out'], [data-head='off']) > .logHead:not(:has([data-focus-visible])) {
+  .logCol:is([data-log-top='out'], [data-log-top='off']) > .logHead:not([data-key-within]) {
     opacity: 0;
     pointer-events: none;
   }
 
+  /* A short talk stands right over the message box, as the end of a long one does; the free room is above it, under the head. */
+  .logCol[data-reading] {
+    flex: 1 0 auto;
+  }
+
   .logCol[data-reading] > .log {
-    --log-space: var(--sp-4);
+    margin-block-start: auto;
+    padding-block-start: var(--sp-4);
   }
 
   .logCol[data-reading] > .log ~ * {
@@ -952,7 +1084,7 @@
   }
 
   /* Right under a message there is its Copy. */
-  .logCol[data-reading] > .log:where(:has(> .bubble:last-child)) + * {
+  .logCol[data-reading] > .log:where([data-ends-message]) + * {
     --log-space: var(--sp-6);
   }
 
@@ -963,6 +1095,11 @@
   .logCol[data-reading] > [data-waiting-message],
   .log[data-reading] > li[data-space='turn'] {
     --log-space: var(--turn-space);
+  }
+
+  /* An answer that goes on under the name above it: the room of the foot between them, no more. */
+  .log[data-reading] > li[data-space='turn'][data-goes-on] {
+    --log-space: var(--sp-6);
   }
 
   /* The conversation's line, always the column's last row: a turn's space above its picture, which so stands where the next
@@ -1001,6 +1138,23 @@
     --log-space: var(--sp-1);
   }
 
+  /* A message that did not go says so under its words, with what to do about it. */
+  .notGone {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-1) var(--sp-3);
+    color: var(--hx-danger);
+    font: var(--t-small);
+  }
+
+  /* A row that comes while the thread is on screen: once, by its opacity alone (the log's glide is the move). */
+  @media (prefers-reduced-motion: no-preference) {
+    .log[data-reading] > li[data-fresh] {
+      animation: rowIn var(--dur-enter) var(--ease-out);
+    }
+  }
+
   /* Every message stretches to the column: its sender line at the start, then its words; the person's words on the kit's
      quiet plate, as wide as they are. Attached files sit --sp-2 under the words. */
   [data-reading] > .bubble {
@@ -1014,14 +1168,18 @@
     justify-content: flex-start;
   }
 
+  /* More room from the head to the words than between the lines, less than between two paragraphs of them. */
+  .bubble > :is(.byline, .author) {
+    margin-block-end: var(--sp-1);
+  }
+
   /* Copy on a message (kit MessageCopy) is in the same place under every one, the person's and the Bot's: on the edge of its words,
      in the space that is there anyway (--sp-6 or more, also over a task row and over what ends the thread).
      The files' own buttons lie over the message's Copy, whose press area on touch reaches into them: a tap on a Download is the
-     file's. (The controls in the words: kit Conversation.module.css .proseReading.) The files are what a message with a Copy holds
-     beside its sender line and its words. The message is asked with :has, never the files (`> :has(+ …)`): with no name on that
-     element the browser asks every element around every button, up to the whole document, and then works out the whole page's
-     styles again at each hover, in a menu too (app/conformance.openhas.test.ts). */
-  [data-reading] > .bubble:has(> [data-message-copy]) > :where(:not(.byline, .reading, [data-message-copy])) button {
+     file's. (The controls in the words: kit Conversation.module.css .proseReading.) A message of files only has its Copy beside
+     them and says so itself (ActivityTab data-only-files). Never asked with :has: before a part that has only its tag, or none, the
+     browser works out the whole page's styles again at each hover and page change (app/conformance.openhas.test.ts). */
+  [data-reading] > .bubble[data-only-files] > :where(:not(.byline, .reading, [data-message-copy])) button {
     position: relative;
     z-index: calc(var(--z-raised) + 1);
   }
@@ -1029,12 +1187,18 @@
   /* The last message has that space too, when nothing follows the log (the conversation's line brings its own); and so has the
      reply being written, which would otherwise move up by it as its row replaces it. */
   .logCol[data-reading] > [data-live-reply]:last-child,
-  .logCol[data-reading] > .log:last-child:has(> .bubble:last-child) {
+  .logCol[data-reading] > .log:last-child[data-ends-message] {
     padding-block-end: var(--turn-space);
   }
 
   [data-reading] > .bubble > .reading:not(:last-child) {
     padding-block-end: var(--sp-1);
+  }
+
+  /* Copy of the words stands between them and the files. */
+  [data-reading] > .bubble > .reading[data-over-files] {
+    position: relative;
+    margin-block-end: var(--sp-6);
   }
 
   /* A task row: the column's width, the waiting card's inset (its start edge drawn --bw-2 where the card's is
@@ -1049,6 +1213,56 @@
     border-radius: var(--r-card); /* a content container's corner (tokens.css corner roles) */
   }
 
+  /* What only tells how the work went has no box: it stands on the words' own edge, and its time shows while one points at it. A row
+     the person has to see (a stop, a failure) keeps its frame. */
+  .log[data-reading] > .runtime:not([data-tone]) {
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  .log[data-reading] > .runtime:not([data-tone])[data-space='seq'] {
+    --log-space: var(--sp-4);
+  }
+
+  .log[data-reading] > .runtime:not([data-tone]) > .runtimeHead,
+  .log[data-reading] > .runtime:not([data-tone]) > .runtimeHead > :is(.runtimeKind, a) {
+    color: var(--hx-muted);
+    font: var(--t-small);
+  }
+
+  .log[data-reading] > .runtime:not([data-tone]) .runtimeReport [data-report-words] {
+    color: var(--hx-ink);
+  }
+
+  .log[data-reading] > .runtime:not([data-tone], [data-foot-shown], :hover, :focus-within) > .time {
+    opacity: 0;
+  }
+
+  /* When the talk went on (kit dayLine.ts). */
+  .log[data-reading] > .dayLine {
+    --log-space: var(--turn-space);
+
+    padding-block-end: var(--sp-3);
+    color: var(--hx-muted);
+    font: var(--t-small);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+
+  .log[data-reading] > .dayLine:first-child {
+    --log-space: 0;
+  }
+
+  /* Who wrote it, where the side says it already: for a screen reader. */
+  [data-reading] > .bubble > .quietByline {
+    position: absolute;
+    overflow: hidden;
+    inline-size: 1px;
+    block-size: 1px;
+    clip-path: inset(50%);
+  }
+
   .log[data-reading] > .runtime > .runtimeIcon {
     align-self: start;
     padding-block-start: var(--sp-half);
@@ -1061,7 +1275,7 @@
   }
 
   .log[data-reading] > .runtime > .runtimeText {
-    max-inline-size: calc(var(--measure) * 0.75);
+    max-inline-size: max(calc(var(--measure) * 0.75), min(var(--chat-own, 0px), var(--measure) * 0.75 + (var(--chat-own, 0px) - 760px) * 2)); /* as the replies (kit --reading-measure) */
     padding-block-start: var(--sp-1);
     text-wrap-style: pretty;
   }
@@ -1087,9 +1301,19 @@
     padding-inline-start: calc(var(--sp-4) + var(--bw-notice));
   }
 
-  /* The dock under the thread: its rows --sp-2 apart (the dock's gap), the chat box right under the last of them. */
+  /* The dock under the thread: its rows --sp-2 apart (the dock's gap), the chat box right under the last of them. The box brings the
+     room under it (kit .composerWrap): neither this row nor the body adds any. */
   .sayDock > .say {
-    padding-block-start: 0;
+    padding-block: 0;
+  }
+
+  .paneBody[data-pane-tab='activity']:has(.say) {
+    --body-end: 0px;
+  }
+
+  /* The thread ends with the room of its last row: half the gap is enough over the dock. */
+  .activity > .sayDock {
+    margin-block-start: calc(-1 * var(--sp-2));
   }
 
   @container bot-pane (width < 600px) {
@@ -1099,12 +1323,13 @@
       block-size: calc(var(--icon-md) + var(--bw-2));
     }
 
-    /* A task row on a phone: its icon and what it is on the first line, its time under that. */
-    .log[data-reading] > .runtime {
+    /* A stop or a failure on a phone: its icon and what it is on the first line, its time under that. (A quiet row's time stays at the
+       end of its first line: it shows only on a press, and a line of its own would be an empty one.) */
+    .log[data-reading] > .runtime[data-tone] {
       grid-template-columns: auto minmax(0, 1fr);
     }
 
-    .log[data-reading] > .runtime > .time {
+    .log[data-reading] > .runtime[data-tone] > .time {
       grid-row: 2;
       grid-column: 2;
     }
@@ -1114,6 +1339,24 @@
 .reading {
   min-inline-size: 0;
   max-inline-size: 100%;
+}
+
+/* Who can open a reply's links (LinkCheck): small and quiet under the words, a little room after its first words. */
+.linkCheck {
+  display: grid;
+  gap: var(--sp-1);
+  margin-block-start: var(--sp-2);
+  color: var(--hx-muted-text);
+  font: var(--t-small);
+  overflow-wrap: anywhere;
+}
+
+.linkCheck > p {
+  margin: 0;
+}
+
+.linkCheck button {
+  margin-inline-end: var(--sp-1);
 }
 
 /* ── tab bodies ───────────────────────────────────────────────────────────────────── */
@@ -1133,21 +1376,7 @@
   flex: 1 1 280px;
 }
 
-.taskCell {
-  white-space: normal;
-  overflow-wrap: anywhere;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
 /* chat apps */
-
-.withMark {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-2);
-}
 
 .appField {
   display: flex;
@@ -1217,6 +1446,13 @@
   gap: var(--sp-3);
 }
 
+/* A short title: on a phone its buttons stay beside it. */
+@media (width < 640px) {
+  .openTasks > section > header > :first-child {
+    flex-basis: auto;
+  }
+}
+
 .finishedBar {
   display: flex;
   align-items: center;
@@ -1236,6 +1472,10 @@
   gap: var(--sp-3);
 }
 
+/* Rows inside an opened row (a group of settings): the open row's look is not theirs until one of them is opened. */
+.innerRows button[aria-expanded='false'] > span:first-of-type { font-weight: 400; }
+.innerRows button[aria-expanded='false'] > svg:last-child { rotate: none; }
+
 .keyShareNote {
   margin: 0;
   font-size: var(--fs-sm);
@@ -1248,40 +1488,7 @@
 }
 
 .flowDone {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
   margin: 0;
-}
-
-/* The public link among them: a mark and its word, as a chat app's. */
-.reachLink {
-  display: inline-flex;
-  gap: var(--sp-1);
-  align-items: center;
-  white-space: nowrap;
-}
-
-.place .reachLink {
-  white-space: normal;
-  min-inline-size: 0;
-}
-
-/* On a coarse pointer the computer's name is a touch-sized box, wider than a short name. The box lies over the flag before
-   it and its words start after the flag, so it leaves no hole after the name, and the flag opens the computer too. */
-@media (pointer: coarse) {
-  .reachLink:has(> a) {
-    display: inline-grid;
-    justify-items: start;
-  }
-
-  .reachLink:has(> a) > * {
-    grid-area: 1 / 1;
-  }
-
-  .reachLink > a {
-    padding-inline-start: calc(var(--sp-5) + var(--sp-half));
-  }
 }
 
 /* The rail's status column (beside an open Bot): the status's dot and word at one width on every row, so what follows
@@ -1382,68 +1589,12 @@
   white-space: nowrap;
 }
 
-.botMark {
-  display: block;
-  flex: none;
-  inline-size: var(--sp-8);
-  block-size: var(--sp-8);
-}
-
-.botMark:dir(rtl) {
-  transform: scaleX(-1);
-}
-
-.botMark[data-size='header'] {
-  inline-size: var(--sp-7);
-  block-size: var(--sp-7);
-}
-
-.botMark[data-size='rail'] {
-  inline-size: var(--sp-6);
-  block-size: var(--sp-6);
-}
-
-.botMark[data-size='reply'] {
-  inline-size: var(--sp-5);
-  block-size: var(--sp-5);
-}
-
-.loadingCards,
-.filters,
-.filters dd {
-  margin: 0;
-  min-inline-size: 0;
-}
-
-.loadingCards,
-.filters {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--sp-2);
-}
-
 .loadingCards {
+  display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(9 * var(--sp-10))), 1fr));
-  padding: var(--sp-4);
-}
-
-.filters > * {
-  min-inline-size: 0;
-}
-
-.filterLabel {
-  display: flex;
-  align-items: center;
   gap: var(--sp-2);
-  white-space: normal;
-  overflow-wrap: anywhere;
-  min-block-size: var(--sp-7);
   min-inline-size: 0;
-}
-
-.number {
-  font: var(--t-stat);
-  font-variant-numeric: tabular-nums;
+  padding: var(--sp-4);
 }
 
 .teamCard {
@@ -1518,18 +1669,6 @@
   background-position-x: 100%;
 }
 
-@container content (width < 960px) {
-  .filterHint {
-    display: none;
-  }
-}
-
-@container content (width < 760px) {
-  .filters {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 @container content (width < 600px) {
   .teamCard {
     border-block-end: var(--bw) solid var(--hx-line);
@@ -1601,6 +1740,39 @@
   padding-block: var(--sp-3);
   border-block-end: var(--bw) solid var(--hx-panel-line);
 }
+
+/* The outline of the talk (kit/chat Outline) lies over the thread, never in it: in its free margin, or opened from the menu. It asks
+   for the talk's own width, so a panel at the side is left out. */
+.outline {
+  --conv-col: var(--conversation-width);
+  --conv-inset: var(--sp-4);
+  --outline-from: 0px; /* the pane has its own room at the side already */
+
+  position: absolute;
+  z-index: calc(var(--z-sticky) + 1); /* over the log's head, whose line it starts on */
+  inset: 0;
+  container: conv / inline-size;
+  pointer-events: none;
+}
+
+/* Where the hint about alerts stands here above the thread, the list begins under it. */
+.activity > :has(+ .outline) { anchor-name: --hint; }
+
+@supports (top: anchor(--hint bottom, 0)) { .activity > .outline { inset-block-start: anchor(--hint bottom, 0); } }
+
+.outline > [data-open] { pointer-events: auto; }
+
+/* A message jumped to stands under the log's head, which comes back with a move up. */
+.log[data-reading] > [data-ask-key] { scroll-margin-block-start: 60px; }
+.activity:has(> .outline) { anchor-scope: --hint; position: relative; }
+.activity[data-inspecting] > .outline { inset-inline-end: var(--panel-w, 330px); }
+.activity[data-feeding] > .outline { inset-inline-end: var(--panel-w, 400px); }
+
+/* The room the column may take (kit/chat ChatEdges): the thread's box without its bar and the gap beside it, never the panel's. */
+.activity:has(> .edges) { position: relative; }
+.edges.edges { inset-inline: 0 calc(var(--bar-room) + var(--sp-2)); }
+.activity[data-inspecting] > .edges { inset-inline-end: calc(var(--panel-w, 330px) + var(--sp-4) + var(--bar-room) + var(--sp-2)); }
+.activity[data-feeding] > .edges { inset-inline-end: calc(var(--panel-w, 400px) + var(--sp-4) + var(--bar-room) + var(--sp-2)); }
 
 /* Keep the compact draft and the setup links easy to tap on phones. */
 @media (pointer: coarse) {

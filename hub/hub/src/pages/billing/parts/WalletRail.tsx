@@ -1,77 +1,33 @@
-// The wallet overview cards (balance, next renewals) and the bounded visit receipts disclosure when charges were
-// confirmed during this visit.
-import { CutFrame, Disclosure, ErrorState, Icon, Ledger, Link, Row, RowNote, Skeleton, Stack } from '@kit';
-import { type Balance, useBalance } from '../data';
-import { usd } from '../logic';
+// Under the sentence of the sheet: what the wallet pays for, its credits, and the charges confirmed during this visit.
+import { Disclosure, Ledger, RowNote, Stack, StatusPill } from '@kit';
+import { Term } from '@kit/look';
+import { useBalance, useTopUpHeld } from '../data';
 import type { T } from './Bits';
-import { links } from '../links';
+import s from './look.module.css';
 import type { Receipt } from './Receipt';
-import type { ServerRow } from '../inventory';
-import { AccountSummary } from './AccountSummary';
 import { ReferralLines } from './ReferralLines';
-import s from './parts.module.css';
 
-/** The wallet and renewals remain independent when only one read succeeds. */
-export function WalletBand({ t, upcoming, receipts }: { receipts: readonly Receipt[]; t: T; upcoming: readonly ServerRow[] }) {
+export function WalletBand({ t, receipts }: { receipts: readonly Receipt[]; t: T; banned?: boolean }) {
+  const balance = useBalance();
+  const { held } = useTopUpHeld();
   return (
-    <Stack gap={3}>
-      <div className={s.walletOverview}>
-        <CutFrame as="section" aria-labelledby="bill-wallet" data-card="wallet" innerClassName={s.walletBand}>
-          <WalletTop t={t} />
-          <div className={s.walletLinks}>
-            <Row gap={3} wrap>
-              <Link variant="nav" href={links.usage}>{t('story.aiLink')}</Link>
-              <Link variant="nav" href={links.servers({ tab: 'reservations' })}>{t('overview.reservations')}</Link>
-            </Row>
-          </div>
-        </CutFrame>
-        {!!upcoming.length && <CutFrame innerClassName={s.walletStats}><AccountSummary t={t} upcoming={upcoming} /></CutFrame>}
-      </div>
+    <>
+      <span className={s.small}><Term tip={t('wallet.credits')}>{t('wallet.pays')}</Term></span>
+      {held && <StatusPill plain dot tone="neutral" wrap>{t('balance.pending')}</StatusPill>}
+      {!balance.isError && balance.data && <ReferralLines t={t} balance={balance.data} />}
       {receipts.length > 0 && (
-        <div className={s.receiptList}>
+        <div className={s.whole}>
           <Disclosure key={receipts.length} title={t('story.receipts')} level={2} defaultExpanded>
             <Stack gap={2}>
               <RowNote>{t('story.recentHint')}</RowNote>
               <Ledger
                 label={t('story.receipts')}
-                rows={receipts.map((receipt, i) => ({
-                  id: String(receipts.length - i),
-                  label: receipt.detail,
-                  amount: receipt.amount,
-                }))}
+                rows={receipts.map((receipt, i) => ({ id: String(receipts.length - i), label: receipt.detail, amount: receipt.amount }))}
               />
             </Stack>
           </Disclosure>
         </div>
       )}
-    </Stack>
-  );
-}
-
-function WalletTop({ t }: { t: T }) {
-  const balance = useBalance();
-  return (
-    <div className={s.walletMain}>
-      <div className={s.walletFace}>
-        <h2 id="bill-wallet" className={s.cardLabel}>
-          <Icon name="wallet" size="sm" /> {t('story.wallet')}
-        </h2>
-        {!balance.isPending && !balance.isError && (
-          <p className={s.balance} data-balance="">{usd((balance.data as Balance).general)}</p>
-        )}
-      </div>
-      <div className={s.walletBody}>
-        {balance.isPending ? (
-          <Skeleton rows={2} variant="text" />
-        ) : balance.isError ? (
-          <ErrorState size="sm" title={t('balanceErr')} error={balance.error} onRetry={() => void balance.refetch()} />
-        ) : (
-          <>
-            <RowNote>{t('generalNote')}</RowNote>
-            <ReferralLines t={t} balance={balance.data as Balance} />
-          </>
-        )}
-      </div>
-    </div>
+    </>
   );
 }

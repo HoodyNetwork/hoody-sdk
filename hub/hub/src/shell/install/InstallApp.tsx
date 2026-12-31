@@ -55,7 +55,7 @@ function InstallSteps({ guide, fallback, trigger, open, setOpen }: {
 }
 
 /** Show the install control or the appropriate browser instructions. */
-export function InstallApp({ placement }: { placement: 'home' | 'account' }) {
+export function InstallApp({ placement, brief = false }: { placement: 'home' | 'account'; /** Its title alone, on a page that is read at a glance. */ brief?: boolean }) {
   const { path, status, dismissed } = useSyncExternalStore(subscribeInstall, readInstall);
   const [open, setOpen] = useState(false);
   const [closed, setClosed] = useState(false);
@@ -73,10 +73,11 @@ export function InstallApp({ placement }: { placement: 'home' | 'account' }) {
     if (await requestInstall() === 'steps') setOpen(true);
   };
   const showGuide = status === 'steps' || open || (!waiting && path.kind === 'steps');
+  // `shrink` with `wrap`: never wider than its row, and words longer than a phone's card take a second line in the button.
   const trigger = showGuide ? (
-    <Button variant="secondary" chip={false} icon="download" aria-haspopup="dialog">{t('how')}</Button>
+    <Button variant="secondary" chip={false} icon="download" shrink wrap aria-haspopup="dialog">{t('how')}</Button>
   ) : (
-    <Button variant={home ? 'secondary' : 'primary'} chip={false} icon="download" busy={waiting} onPress={start}>
+    <Button variant={home ? 'secondary' : 'primary'} chip={false} icon="download" shrink wrap busy={waiting} onPress={start}>
       {t(waiting ? 'waiting' : 'install')}
     </Button>
   );
@@ -111,7 +112,7 @@ export function InstallApp({ placement }: { placement: 'home' | 'account' }) {
       <div className={s.card} data-install="home">
         <div className={s.offer} data-beside="" aria-live="polite">
           <span aria-hidden="true" className={s.mark}><BrandMark words={false} size="lg" /></span>
-          <SubSection title={t('home')} description={message ?? t('homeLead')} />
+          <SubSection title={t('home')} description={message ?? (brief ? undefined : t('homeLead'))} />
           <div className={s.action}><Row wrap>{action}<HubFileOffer placement="home" /></Row></div>
           <Row>
             <IconButton label={t('dismiss')} icon="x" onPress={() => { setClosed(true); dismissCard(); }} />

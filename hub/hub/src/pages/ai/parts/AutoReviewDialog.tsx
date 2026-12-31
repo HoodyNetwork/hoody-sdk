@@ -16,18 +16,27 @@
 // A refusal is a definite failure in plain words. The dialog is bound to the chat that opened it: another chat, a lost capability
 // or a lost computer closes it and refuses Save.
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { agent } from '@core';
-import { Band, ConfirmDialog, InlineActions, StatusLine, Switch, TextButton, useStrings, type FaqItem, type OutcomeLike } from '@kit';
+import { agent, type Target } from '@core';
+import { Band, ConfirmDialog, Disclosure, InlineActions, NumberField, RowNote, SettingGroup, SettingRow, Stack, StatusLine, Switch, TextButton, numberFits, useStrings, type FaqItem, type OutcomeLike } from '@kit';
+import { ReviewModel, type PickRefusal } from '../agents/ReviewModel';
+import { nameOfSpec } from '../logic';
+import fileStrings from '../agents/FileSettings.strings.en.json';
 import type { ChatId } from './closeAttempts';
 import { checkAutoReview, reviewRefusalKey, sendAutoReview, type AutoReviewAttempt, type AutoReviewAttempts } from './reviewAttempts';
+import { useComputerName } from '../useComputerName';
 import newStrings from '../new/NewChat.strings.en.json';
 import strings from './ConvMenu.strings.en.json';
 
 export interface AutoReviewDialogProps {
   isOpen: boolean;
   onClose: () => void;
+  /** After the close that a saved change brought (never one whose save is unconfirmed): what comes next.
+   *  `reviewer`: the change chose another model to review. */
+  onSaved?: ((reviewer: boolean) => void) | undefined;
   /** The chat and computer this dialog acts on now (null: none). */
   chat: (ChatId & { key: string }) | null;
+  /** The chat's computer: its models are the ones that can review (null: none can be chosen). */
+  target?: Target | null;
   /** The review's requests (its reads of the chat too); null when no computer is shown. */
   calls: agent.AutoReviewApi | null;
   /** Whether the change is allowed right now, asked when Save is pressed (the open chat's `source.can('setAutoReview').ok`). */
@@ -44,17 +53,32 @@ export interface AutoReviewDialogProps {
 
 type Ui = OutcomeLike & { message?: string };
 type Read = { k: 'reading' } | { k: 'ok'; s: agent.AutoReviewSettings } | { k: 'none' } | { k: 'failed' };
+/** What is set here beside the switch, as changed and not saved. */
+type Edits = Pick<agent.AutoReviewLayer, 'reviewer_model' | 'max_rounds' | 'max_cost_usd'>;
+/** The most the agent takes as a cost limit, in dollars. */
+const COST_MOST = 10_000, COST_STEP = 0.5;
+const ROUNDS_MOST = 5;
 
-export function AutoReviewDialog({ isOpen, onClose, chat, calls, allowed, unavailable, attempts, reviewNow, faqItem, faqLabel, returnFocus }: AutoReviewDialogProps) {
+export function AutoReviewDialog({ isOpen, onClose, onSaved, chat, target = null, calls, allowed, unavailable, attempts, reviewNow, faqItem, faqLabel, returnFocus }: AutoReviewDialogProps) {
   const t = useStrings(strings);
   const tn = useStrings(newStrings);
+  const tf = useStrings(fileStrings);
   useSyncExternalStore(attempts.subscribe, attempts.version, attempts.version);
   const key = chat?.key ?? null;
+  const computer = useComputerName(chat?.target);
   // The dialog's chat key, the read, the draft and the attempt it shows (null: a fresh one), taken in the render that opens it.
   const [wasOpen, setWasOpen] = useState(false);
   const [boundKey, setBoundKey] = useState<string | null>(null);
   const [read, setRead] = useState<Read>({ k: 'reading' });
+  /** Where the switch was put here; null while nobody moved it: it stands as what was read. */
   const [draft, setDraft] = useState<boolean | null>(null);
+  const [edits, setEdits] = useState<Edits>({});
+  const [listOpen, setListOpen] = useState(false);
+  /** A model that was picked and not taken, and why. */
+  const [notTaken, setNotTaken] = useState<{ model: string; why: PickRefusal } | null>(null);
+  /** Save found a setting changed here changed elsewhere too, and sent nothing. */
+  const [elsewhere, setElsewhere] = useState(false);
+  const cost = useRef<HTMLInputElement>(null);
   const [shown, setShown] = useState<AutoReviewAttempt | null>(null);
   const [tries, setTries] = useState(0);
   if (isOpen !== wasOpen) {
@@ -63,7 +87,11 @@ export function AutoReviewDialog({ isOpen, onClose, chat, calls, allowed, unavai
       const a = key ? attempts.get(key) : undefined;
       setBoundKey(key);
       setShown(a ?? null);
-      setDraft(a ? a.layer.enabled === true : null);
+      setDraft(a && a.layer.enabled !== undefined ? a.layer.enabled : null);
+      setEdits(a ? editsIn(a.layer) : {});
+      setListOpen(false);
+      setNotTaken(null);
+      setElsewhere(false);
       setRead({ k: 'reading' });
     }
   }
@@ -82,16 +110,20 @@ export function AutoReviewDialog({ isOpen, onClose, chat, calls, allowed, unavai
       if (stale || live.current.boundKey !== boundKey) return;
       const got = readOf(r, sid, realm);
       setRead(got);
-      if (got.k === 'ok') setDraft((d) => (d === null ? baseOf(got.s) : d));
     });
     return () => { stale = true; };
   }, [isOpen, boundKey, calls, sid, realm, chatKey, tries]);
 
   // Bound to the chat that opened it; the end of the change it shows closes it too.
+  // (against the read Save made right before it sent)
+  const newReviewer = read.k === 'ok' && changesOf(edits, read.s).reviewer_model !== undefined;
   useEffect(() => {
     // A change Check again settled from a read applies, but its save is unconfirmed: the dialog stays to say so.
-    if (isOpen && (boundKey !== key || unavailable !== '' || (shown?.phase === 'done' && !shown.unconfirmed))) onClose();
-  }, [isOpen, boundKey, key, unavailable, shown?.phase, shown?.unconfirmed, onClose]);
+    const here = boundKey === key && unavailable === '', saved = shown?.phase === 'done' && !shown.unconfirmed;
+    if (!isOpen || (here && !saved)) return;
+    onClose();
+    if (here) onSaved?.(newReviewer);
+  }, [isOpen, boundKey, key, unavailable, shown?.phase, shown?.unconfirmed, onClose, onSaved, newReviewer]);
 
   const held = key ? attempts.get(key) : undefined;
   const busy = shown?.phase === 'sending' || prep;
@@ -100,16 +132,21 @@ export function AutoReviewDialog({ isOpen, onClose, chat, calls, allowed, unavai
       : undefined;
   const s = read.k === 'ok' ? read.s : null;
   const want = draft ?? (s ? baseOf(s) : false);
-  // Nothing to save: the read is not whole, the switch shows what holds now, or it would turn review on where this computer
+  const changed = s ? changesOf(edits, s) : {};
+  const edited = Object.keys(changed).length > 0;
+  // Nothing to save: the read is not whole, everything shows what holds now, or it would turn review on where this computer
   // turns it off.
-  const same = !s || want === baseOf(s) || (!s.allowed && want);
+  const same = !s || (want === baseOf(s) && !edited) || (!s.allowed && want);
+  // A number changed here that no review can have: it stands as typed, its field says so, and Save waits.
+  const outside = !numberFits(changed.max_rounds ?? Number.NaN, 1, ROUNDS_MOST) || !numberFits(changed.max_cost_usd ?? Number.NaN, 0, COST_MOST);
 
   const confirm = async () => {
     const { allowed: ok, chat: c, calls: api } = live.current;
-    if (preparing.current || !c || !api || !s || live.current.boundKey !== c.key || !ok() || attempts.get(c.key) || same) return;
+    if (preparing.current || !c || !api || !s || live.current.boundKey !== c.key || !ok() || attempts.get(c.key) || same || outside) return;
     const on = want;
     // The chat's own layer as it is NOW (a read, nothing sent yet): what the switch keeps beside `enabled`.
     preparing.current = true;
+    setElsewhere(false);
     setPrep(true);
     const r = await api.read(c.sid, c.realm);
     preparing.current = false;
@@ -122,10 +159,19 @@ export function AutoReviewDialog({ isOpen, onClose, chat, calls, allowed, unavai
     if (got.k !== 'ok') return;
     const now = got.s;
     // What holds now already is the switch, or this computer turned review off meanwhile: shown as it is, nothing sent.
-    if (on === baseOf(now) || (!now.allowed && on)) { setDraft(baseOf(now)); return; }
+    // Only what was changed here goes out, the switch too: one that nobody moved here stays as it was put elsewhere. While this computer
+    // turns review off nothing but the chat's own On can change.
+    const mine = now.allowed ? changed : {};
+    const more = changesOf(mine, now), turns = on !== baseOf(s) && on !== baseOf(now);
+    if (on === baseOf(s)) setDraft(null);
+    if ((!turns && Object.keys(more).length === 0) || (!now.allowed && on && turns)) { setDraft(null); setEdits({}); return; }
+    // The same setting was changed elsewhere meanwhile: nothing is sent, its field shows what holds now, and the person decides again.
+    const clash = clashes(more, s, now);
+    if (clash.length > 0) { setEdits(Object.fromEntries(Object.entries(mine).filter(([k]) => !clash.includes(k as keyof Edits)))); setElsewhere(true); return; }
+    setEdits(mine);
     const a: AutoReviewAttempt = {
       key: c.key, chat: { computer: c.computer, realm: c.realm, sid: c.sid, target: c.target }, sid: c.sid, realm: c.realm, calls: api,
-      layer: agent.autoReviewWithEnabled(now.session, on), revision: now.revision, phase: 'sending',
+      layer: { ...(turns ? agent.autoReviewWithEnabled(now.session, on) : now.session ?? {}), ...more }, revision: now.revision, phase: 'sending',
     };
     attempts.set(a);
     setShown(a);
@@ -135,11 +181,11 @@ export function AutoReviewDialog({ isOpen, onClose, chat, calls, allowed, unavai
   // save was not confirmed (a refusal the read reports comes first) until the switch changes again.
   const checkOf = (a: AutoReviewAttempt) => async () => {
     const ok = await checkAutoReview(attempts, a);
-    if (ok) { setDraft(null); setRead({ k: 'reading' }); setTries((n) => n + 1); }
+    if (ok) { setDraft(null); setEdits({}); setRead({ k: 'reading' }); setTries((n) => n + 1); }
     return ok;
   };
   const stopTracking = (a: AutoReviewAttempt) => () => {
-    if (attempts.drop(a)) { setShown(null); setDraft(null); setRead({ k: 'reading' }); setTries((n) => n + 1); }
+    if (attempts.drop(a)) { setShown(null); setDraft(null); setEdits({}); setRead({ k: 'reading' }); setTries((n) => n + 1); }
   };
   const unsure = shown?.phase === 'unknown' ? shown : null;
   // "Applies now" only while the latest read still holds exactly the change: a read that shows another layer (another client, a
@@ -157,12 +203,16 @@ export function AutoReviewDialog({ isOpen, onClose, chat, calls, allowed, unavai
       default: return t('review.err.other');
     }
   };
-  const line = !s ? '' : s.source === 'settings' ? t(s.session?.enabled === true ? 'autoReview.src.settings.chatOn' : 'autoReview.src.settings')
+  const line = !s ? '' : s.source === 'settings' ? t(s.session?.enabled === true ? 'autoReview.src.settings.chatOn' : 'autoReview.src.settings', { computer })
     : s.source === 'session' ? (s.enabled ? t('autoReview.src.session.on') : t('autoReview.src.session.off'))
       : s.source === 'agent' ? (s.enabled ? t('autoReview.src.agent.on') : t('autoReview.src.agent.off')) : t('autoReview.src.default');
-  // The switch holds a change nobody saved: it differs from what was read, or it was moved and a later read (Save's own) failed.
-  const unsaved = s ? !same : draft !== null;
-  const nowWhy = reviewNow.why || (busy || held !== undefined ? t('autoReview.nowWaits') : unsaved ? t('autoReview.nowUnsaved') : '');
+  // Something here is changed and not saved: it differs from what was read, or it was moved and a later read (Save's own) failed.
+  const unsaved = s ? !same : draft !== null || Object.keys(edits).length > 0;
+  // The line under the switch goes with the switch: with an unsaved change it says what Save will do, else what holds and why.
+  const will = !s || same ? '' : want !== baseOf(s) ? t(want ? 'autoReview.will.on' : 'autoReview.will.off') : t(want ? 'autoReview.will.change' : 'autoReview.will.kept');
+  const locked = !s || !s.allowed || busy || held !== undefined || unavailable !== '';
+  const change = (more: Edits) => { if (shown?.phase === 'done' || shown?.phase === 'failed') setShown(null); setNotTaken(null); setElsewhere(false); setEdits((e) => ({ ...e, ...more })); };
+  const limit = s ? edits.max_cost_usd ?? s.maxCostUsd : 0;
   // One band at most: the read failed (Try again), or the chat is not live. A refusal an enabled review meets is the switch's line.
   return (
     <ConfirmDialog
@@ -178,14 +228,16 @@ export function AutoReviewDialog({ isOpen, onClose, chat, calls, allowed, unavai
       onCheck={shown ? checkOf(shown) : undefined}
       outcomeDetail={unsure ? t('autoReview.dismissWarn') : undefined}
       outcomeActions={unsure ? ({ detailId }) => <TextButton aria-describedby={detailId} onPress={stopTracking(unsure)}>{t('autoReview.dismiss')}</TextButton> : undefined}
-      confirmDisabled={unavailable !== '' || held !== undefined || same}
+      // Enter in a number takes the number; Save is its own press.
+      fieldEnter="field"
+      confirmDisabled={unavailable !== '' || held !== undefined || same || outside}
       onConfirm={() => void confirm()}
       returnFocus={returnFocus}
       faq={shown?.phase === 'unknown' && faqItem && faqLabel ? { item: faqItem, label: faqLabel } : undefined}
     >
       <Switch
         label={t('autoReview.switch')}
-        description={s?.refusal ? refusalLine(s.refusal) : applies ? t('review.appliesUnconfirmed') : line}
+        description={will !== '' ? will : s?.refusal ? refusalLine(s.refusal) : applies ? t('review.appliesUnconfirmed') : line}
         isSelected={want}
         onChange={(v) => { if (shown?.phase === 'done') setShown(null); setDraft(v); }}
         isDisabled={!s || (!s.allowed && !baseOf(s)) || busy || held !== undefined || unavailable !== ''}
@@ -198,11 +250,66 @@ export function AutoReviewDialog({ isOpen, onClose, chat, calls, allowed, unavai
       ) : read.k === 'none' ? (
         <Band tone="neutral" size="table" /* noDetails: a chat that is not live reports no settings */>{t('autoReview.notLive')}</Band>
       ) : null}
-      {/* The other half of the same thing: one review of the last reply, now. Not while the switch holds a change nobody saved
-          (leaving would drop it) or one that is still out. */}
-      <InlineActions actions={[{ id: 'review-now', label: t('menu.reviewNow'), icon: 'search', onPress: reviewNow.onPress, ...(nowWhy !== '' ? { disabledReason: nowWhy } : {}) }]} />
+      {s && elsewhere && <Band tone="warn" size="table" /* noDetails: nothing was sent; what holds now is shown */>{t('review.err.changed')}</Band>}
+      {s && (
+        <Stack gap={3}>
+          <SettingGroup variant="field" label={t('autoReview.title')}>
+            <SettingRow label={t('autoReview.model')} help={tf('review.reviewer_model.help')}>
+              <ReviewModel
+                member="reviewer_model" label={t('autoReview.model')} warns value={edits.reviewer_model ?? s.reviewerModel} target={target} realm={chat?.realm ?? null}
+                isOpen={listOpen && !locked} onOpenChange={setListOpen} isDisabled={locked}
+                onPick={(_, spec) => { setListOpen(false); change({ reviewer_model: spec }); }}
+                onRefused={(_, model, why) => { setListOpen(false); setNotTaken({ model, why }); }}
+              />
+            </SettingRow>
+          </SettingGroup>
+          {notTaken && <Band tone="warn" size="table" /* noDetails: a choice made here, nothing was sent */>{notTaken.why === 'unread' ? tf('review.pick.unread') : tf('review.pick.cannot', { model: nameOfSpec(notTaken.model) })}</Band>}
+          <Disclosure title={t('autoReview.more')} heading={false}>
+            <SettingGroup variant="field" label={t('autoReview.more')}>
+              <SettingRow label={t('autoReview.rounds')} help={t('autoReview.rounds.help')}>
+                <NumberField aria-label={t('autoReview.rounds')} width="sm" minValue={1} maxValue={ROUNDS_MOST} step={1} isDisabled={locked} value={edits.max_rounds ?? s.maxRounds} onChange={(n) => { if (Number.isInteger(n)) change({ max_rounds: n }); }} />
+              </SettingRow>
+              <SettingRow label={t('autoReview.cost')} help={t('autoReview.cost.help')}>
+                {/* From an empty field ("No limit"), plus begins at the smallest limit, and minus, which would begin at the highest, does nothing. */}
+                <NumberField
+                  aria-label={t('autoReview.cost')} width="sm" minValue={0}maxValue={COST_MOST} step={COST_STEP} formatOptions={{ style: 'currency', currency: 'USD' }} placeholder={t('autoReview.cost.none')} isDisabled={locked} inputRef={cost}
+                  value={limit || Number.NaN} onChange={(n) => { const empty = !cost.current?.value; if (!empty || n !== COST_MOST) change({ max_cost_usd: !Number.isFinite(n) ? 0 : empty && n === 0 ? COST_STEP : n }); }}
+                />
+              </SettingRow>
+            </SettingGroup>
+          </Disclosure>
+        </Stack>
+      )}
+      {/* The other half of the same thing: one review of the last reply, now. Not there while something is unsaved (leaving would drop
+          it) or still out; where the chat cannot be reviewed now, the reason stands beside it. */}
+      {!unsaved && !busy && held === undefined && (
+        <Stack gap={1}>
+          <InlineActions actions={[{ id: 'review-now', label: t('menu.reviewNow'), icon: 'search', onPress: reviewNow.onPress, ...(reviewNow.why !== '' ? { disabledReason: reviewNow.why } : {}) }]} />
+          {reviewNow.why !== '' && <RowNote>{reviewNow.why}</RowNote>}
+        </Stack>
+      )}
     </ConfirmDialog>
   );
+}
+
+/** The members set here that `layer` holds. */
+function editsIn({ reviewer_model, max_rounds, max_cost_usd }: agent.AutoReviewLayer): Edits {
+  return { ...(reviewer_model !== undefined ? { reviewer_model } : {}), ...(max_rounds !== undefined ? { max_rounds } : {}), ...(max_cost_usd !== undefined ? { max_cost_usd } : {}) };
+}
+
+/** Those of `edits` that differ from what holds: only they are sent, so the rest stays the chat agent's. */
+function changesOf(edits: Edits, s: agent.AutoReviewSettings): Edits {
+  return editsIn({
+    ...(edits.reviewer_model !== s.reviewerModel ? { reviewer_model: edits.reviewer_model } : {}),
+    ...(edits.max_rounds !== s.maxRounds ? { max_rounds: edits.max_rounds } : {}),
+    ...(edits.max_cost_usd !== s.maxCostUsd ? { max_cost_usd: edits.max_cost_usd } : {}),
+  } as agent.AutoReviewLayer);
+}
+
+/** The settings about to be sent that were changed elsewhere since they were shown. */
+function clashes(more: Edits, shown: agent.AutoReviewSettings, now: agent.AutoReviewSettings): (keyof Edits)[] {
+  const moved = { reviewer_model: shown.reviewerModel !== now.reviewerModel, max_rounds: shown.maxRounds !== now.maxRounds, max_cost_usd: shown.maxCostUsd !== now.maxCostUsd };
+  return (Object.keys(moved) as (keyof Edits)[]).filter((k) => moved[k] && more[k] !== undefined);
 }
 
 /** What the switch starts from: the effective value, or, while this computer turns review off, the chat's own On (which the

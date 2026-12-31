@@ -1,7 +1,7 @@
 // The vault's held changes: one status row (in detail) or banner (at page level) per change that may have gone
 // through, in every partition. A held PUT has Check again (a fresh read of its own partition, by its write id);
 // a held DELETE or Clear has only the warned Stop tracking (a read cannot prove them).
-import { Button, ConfirmDialog, OutcomeBanner, Row, RowNote, Stack, StatusPill, useStrings } from '@kit';
+import { Button, ConfirmDialog, OutcomeBanner, Row, RowNote, Stack, StatusPill, useStrings, useWindow } from '@kit';
 import { useState } from 'react';
 import { checkHold, dismissHold, type CheckResult, type VaultHold } from '../data';
 import strings from '../strings.en.json';
@@ -29,7 +29,8 @@ function HoldItem({ hold, nameOf, compact }: { hold: VaultHold; nameOf: (partiti
   const t = useStrings(strings);
   const [checking, setChecking] = useState(false);
   const [note, setNote] = useState<CheckResult | null>(null);
-  const [asking, setAsking] = useState(false);
+  // A page-local sequence distinguishes simultaneous holds without putting a hold ticket in the address.
+  const [asking, setAsking] = useWindow(`vault-stop-${hold.change.seq}`);
   const { id } = hold;
   const partition = nameOf(id.partition);
   const title = id.op === 'clear' ? t('hold.title.clear', { partition }) : t(`hold.title.${id.op}`, { key: id.key, partition });
@@ -49,6 +50,8 @@ function HoldItem({ hold, nameOf, compact }: { hold: VaultHold; nameOf: (partiti
   const stopDialog = (
     <ConfirmDialog
       overlayId="vault-hold-stop"
+      sign="lock"
+      why={title}
       isOpen={asking}
       onOpenChange={setAsking}
       title={t('hold.dismissTitle')}

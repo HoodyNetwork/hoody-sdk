@@ -27,10 +27,8 @@ function clean(p: PageSession): void {
 }
 
 test('See output keeps the schedule and its History on screen', async () => {
-  s = await renderPage({ page: 'schedules', cols: 120, rows: 40 });
-  await s.settle();
-  await s.keys.press('down');
-  await s.keys.press('enter');
+  // By its address: the order of the list goes with the time.
+  s = await renderPage({ page: 'schedules', path: '/schedules?sel=exec%3Adefault%2F1%2Fqueue-drain.ts', cols: 120, rows: 40 });
   expect(await s.settle()).toContain('queue-drain: lock held by pid 4411');
   await tabTo(s, /^See output$/);
   await s.keys.press('enter');

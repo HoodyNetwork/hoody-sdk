@@ -26,7 +26,7 @@ const edges = (page: Page) =>
 
 for (const [width, height] of [[1920, 1080], [3840, 2160]] as const) {
   test(`a wall screen of ${width} x ${height} is filled from edge to edge`, async ({ page }) => {
-    await open(page, 'pool', width, height);
+    await open(page, 'room', width, height);
     const at = await edges(page);
     expect(at.left).toBeLessThanOrEqual(40);
     expect(at.right).toBeLessThanOrEqual(48);
@@ -116,6 +116,6 @@ for (const [name, tiles] of Object.entries(WALLS)) {
 }
 
 test('beside the menu a dashboard keeps the width of the Hub', async ({ page }) => {
-  await open(page, 'shop', 3840, 2160);
+  await open(page, 'app', 3840, 2160);
   expect((await edges(page)).across).toBeLessThanOrEqual(1440);
 });

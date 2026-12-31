@@ -18,6 +18,7 @@ import { useMintFlow } from "./mint-flow";
 import { mintBanner, mintPhaseView, type MintFoot } from "./mint-phase";
 import { PROOF_FIELD_CODES, TransferProof, grantsTransfer } from "./TransferProof";
 import type { Catalogue } from "../types";
+import { shownName } from "./webName";
 import { enterSubmits } from "./words";
 import s from "./keys.module.css";
 
@@ -103,12 +104,12 @@ export function CopyKeyDrawer({
     onClose();
   };
   // The copy is a new key: its outcome names the copy, never the original (which was not touched).
-  const banner = mintBanner(t, flow, input.name.trim() || t("cp.copyOf", { name: source.name || t("unnamed") }));
+  const banner = mintBanner(t, flow, input.name.trim() || t("cp.copyOf", { name: shownName(t, source, realms) }));
   const result = mintPhaseView(t, flow, realms, banner);
 
   let body;
   let foot: MintFoot = {};
-  let title = t("cp.title", { name: source.name || t("unnamed") });
+  let title = t("cp.title", { name: shownName(t, source, realms) });
   if (result) {
     body = result.body;
     foot = result.foot;

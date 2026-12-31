@@ -2,6 +2,7 @@
 // router's visiblePages, handed to AppShell) get a link. A page this load hides has none (there is no
 // other Hub to send it to): the control should not show, never a link that lands on Not Found.
 import { createContext, type ReactNode, useCallback, useContext } from 'react';
+import { isOldHome } from '@kit/firstPage';
 import type { PageManifest } from '@kit/page';
 import { destinationOf } from './navDoc';
 
@@ -12,12 +13,14 @@ export const SIGNIN_VIEW: Readonly<Record<string, string>> = {
   home: 'home',
   bots: 'bots',
   board: 'board',
+  browsers: 'browsers',
   guide: 'guide',
   computers: 'computers',
   keys: 'keys',
   market: 'market',
   account: 'account',
   billing: 'wallet',
+  plans: 'plans',
   notifications: 'notify',
   scripts: 'scripts',
   logs: 'logs',
@@ -36,6 +39,7 @@ export const SIGNIN_VIEW: Readonly<Record<string, string>> = {
   realms: 'realms',
   referrals: 'referrals',
   support: 'support',
+  tools: 'tools',
   tunnels: 'tunnels',
   vault: 'vault',
   vms: 'vms',
@@ -58,10 +62,10 @@ export function pageLink(pages: readonly PageManifest[], id: string): PageLink |
 /** The first path segment ('/computers/abc?x' → 'computers'). */
 export const segment = (path: string): string => path.replace(/^\/+/, '').split(/[/?#]/)[0] ?? '';
 
-/** Whether `to` (a path inside the Hub) lands under a page this load serves. */
+/** Whether `to` (a path inside the Hub) lands under a page this load serves. An address of the former Home lands on the first page. */
 export function servesPath(pages: readonly PageManifest[], to: string): boolean {
   const id = segment(to);
-  return id === '' || pages.some((p) => segment(p.path) === id);
+  return id === '' || pages.some((p) => segment(p.path) === id) || isOldHome(pages, to);
 }
 
 const PagesCtx = createContext<readonly PageManifest[] | null>(null);

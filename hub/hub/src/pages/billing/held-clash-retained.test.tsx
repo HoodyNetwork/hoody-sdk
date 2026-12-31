@@ -3,6 +3,7 @@
 // resend, only the plain refusal. (billing-held-band.)
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { describe, expect, it, vi } from 'vitest';
+import { PAY } from './order/order.testing';
 import page from './page';
 import strings from './strings.en.json';
 
@@ -22,8 +23,8 @@ vi.mock('./data', async (orig) => {
 const refused = async () => {
   const d = await screen.findByRole('dialog');
   expect(await within(d).findByText(strings.payAmbiguous, {}, { timeout: 10_000 })).toBeInTheDocument();
-  expect(within(d).queryByText(strings['held.unknownTitle'])).toBeNull();
-  expect(within(d).queryByRole('button', { name: strings['subs.payConfirm'] })).toBeNull();
+  expect(within(d).queryByText(strings['held.unknownBody'])).toBeNull();
+  expect(within(d).queryByRole('button', { name: PAY.pay })).toBeNull();
   // No consent box either: no review step of any kind (pay or upgrade) is drawn.
   expect(within(d).queryByRole('checkbox')).toBeNull();
 };
@@ -34,8 +35,8 @@ describe("clash-1's kept request, opened from clash-2", () => {
     const own = await screen.findAllByRole('button', { name: /^Pay now.*Build 2/ }, { timeout: 10_000 });
     await userEvent.click(own[own.length - 1] as HTMLElement);
     const d = await screen.findByRole('dialog');
-    expect(await within(d).findByRole('button', { name: strings['subs.payConfirm'] }, { timeout: 10_000 })).toBeInTheDocument();
-    expect(within(d).queryByText(strings['held.unknownTitle'])).toBeNull();
+    expect(await within(d).findByRole('button', { name: PAY.pay }, { timeout: 10_000 })).toBeInTheDocument();
+    expect(within(d).queryByText(strings['held.unknownBody'])).toBeNull();
     expect(within(d).queryByText(strings.payAmbiguous)).toBeNull();
   });
 
@@ -66,7 +67,7 @@ describe("clash-1's kept request, opened from clash-2", () => {
     // clash-1 is not in the list; its full id names it with no doubt, so its kept payment is shown for checking.
     await renderPage(page, { state: 'held-clash-gone', path: '/billing?view=wallet&checkout=pay&sub=' + KEPT });
     const d = await screen.findByRole('dialog');
-    expect(await within(d).findByText(strings['held.unknownTitle'], {}, { timeout: 10_000 })).toBeInTheDocument();
+    expect(await within(d).findByText(strings['held.unknownBody'], {}, { timeout: 10_000 })).toBeInTheDocument();
   });
 
   it("a listed clash-2 with a gone plan never takes clash-1's kept upgrade: matching is by full id", async () => {
@@ -75,6 +76,6 @@ describe("clash-1's kept request, opened from clash-2", () => {
     await renderPage(page, { state: 'held-clash-gone', path: `/billing?view=wallet&checkout=upgrade&sub=${'b'.repeat(16)}deadbeef&plan=gone-plan` });
     const d = await screen.findByRole('dialog');
     expect(await within(d).findByText(strings['co.planGone'], {}, { timeout: 10_000 })).toBeInTheDocument();
-    expect(within(d).queryByText(strings['held.unknownTitle'])).toBeNull();
+    expect(within(d).queryByText(strings['held.unknownBody'])).toBeNull();
   });
 });

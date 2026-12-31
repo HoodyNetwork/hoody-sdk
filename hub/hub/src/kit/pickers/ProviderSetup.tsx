@@ -24,11 +24,12 @@
 // Creating a custom endpoint happens on the AI page: callers link there.
 import { providers } from '@core';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { BackButton } from '../controls/BackButton';
 import { Button } from '../controls/Button';
-import { Form, FormFooter, RadioGroup, SecretField, SecretInput } from '../forms/more';
+import { Form, FormFooter, RadioGroup, SecretInput } from '../forms/more';
 import { useOutcome, usePendingToast } from '../forms/Outcome';
 import type { OutcomeLike } from '../outcome';
-import { openOutside } from '../states/openOutside';
+import { DeviceCode } from './SignInSteps';
 import { Stack, Row } from '../layouts/Stack';
 import { Notice } from '../states/Band';
 import { EmptyState, ErrorState, OutcomeBanner } from '../states/States';
@@ -136,7 +137,7 @@ export function ProviderSetup(p: ProviderSetupProps) {
         <RadioGroup
           variant="cards"
           columns={2}
-          label={cc ? t('ps.how.planQ', { computer: here }) : t('ps.how', { provider: p.providerLabel })}
+          aria-label={cc ? t('ps.how.planQ', { computer: here }) : t('ps.how', { provider: p.providerLabel })}
           value={how}
           onChange={setHow}
           isDisabled={keyLocked}
@@ -653,49 +654,26 @@ export function ChatGptSetup({ api, env, failedText, onConnected, onBack }: Omit
   const link = code.uri ? providers.linkFor(code.uri, code.code ?? seen.current.code) : null;
   if (st === 'starting' || st === 'verifying' || st === 'busy') return <p className={s.muted}>{t(st === 'verifying' ? 'gpt.verifying' : st === 'busy' ? 'gpt.cancelling' : 'gpt.starting')}</p>;
   if (st === 'waiting') {
+    const more = (
+      <>
+        {adopted && <Button variant="secondary" onPress={restart}>{t('gpt.restart')}</Button>}
+        <Button variant="ghost" onPress={cancel}>{t('gpt.cancel')}</Button>
+      </>
+    );
     return (
-      <div className={s.stack}>
-        <p>{t('gpt.steps')}</p>
-        {code.code && (
-          <SecretField
-            label={t('gpt.code')}
-            value={code.code}
-            once={false}
-            description={t('gpt.codeHint')}
-            onWipe={() => {
-              seen.current.wiped = true;
-              setCode((x) => ({ ...x, code: null }));
-            }}
-          />
-        )}
-        <div className={s.actions}>
-          {link && (
-            <Button variant="primary" onPress={() => void openOutside(link)} iconEnd="external">
-              {t('gpt.open')}
-            </Button>
-          )}
-          {adopted && (
-            <Button variant="secondary" onPress={restart}>
-              {t('gpt.restart')}
-            </Button>
-          )}
-          <Button variant="ghost" onPress={cancel}>
-            {t('gpt.cancel')}
-          </Button>
-        </div>
-        {!link && code.uri && <p className={`${s.muted} ${s.small}`}>{t('gpt.noLink')}</p>}
-        <p className={`${s.muted} ${s.small}`}>{t('gpt.minutes')}</p>
-        <p className={s.muted}>{t('gpt.waiting')}</p>
-      </div>
+      <DeviceCode link={link} open={t('gpt.open')} gives={t('ps.how.gpt')} code={code.code} label={t('gpt.code')} more={more} noLink={!link && code.uri ? t('gpt.noLink') : null}
+        quiet={`${t('gpt.waiting')} · ${t('gpt.minutes')}`}
+        onWipe={() => {
+          seen.current.wiped = true;
+          setCode((x) => ({ ...x, code: null }));
+        }} />
     );
   }
   if (st === 'unconfirmed') {
     return (
       <div className={s.stack}>
         <OutcomeBanner kind="pending" title={t('gpt.unconfirmedTitle')} body={t('gpt.unconfirmed')} onCheck={check} />
-        <Button variant="secondary" onPress={back}>
-          {t('gpt.back')}
-        </Button>
+        <BackButton onPress={back}>{t('gpt.back')}</BackButton>
       </div>
     );
   }

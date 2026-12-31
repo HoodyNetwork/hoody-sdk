@@ -9,6 +9,7 @@ import { answers } from '@core';
 import type * as Kit from '@kit';
 import { interpolate } from '@kit';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { pressIn } from './cards.testing';
 import { computers, defaultRules, defaultSends, removeSends, resetFixtureServer, type DefaultWorld } from './fixtures';
 import type { Computer } from './types';
 import page from './page';
@@ -22,19 +23,9 @@ vi.mock('@kit', async (orig) => {
 
 const id = (name: string) => computers.find((c) => c.name === name)!.id;
 const CEDAR = id('cedar');
-const rowOf = (name: string) =>
-  waitFor(() => {
-    const row = screen.queryAllByRole('row').find((r) => within(r).queryByText(name, { selector: 'h3, strong' }));
-    if (!row) throw new Error(`${name} row`);
-    return row;
-  }, { timeout: 8000 });
 const show = (w: Partial<DefaultWorld> = {}, rows?: readonly Computer[]) =>
   renderPage(page, { path: '/computers', realm: 'all', rules: defaultRules({ defaultId: CEDAR, ...w }, rows) });
-const pressDelete = async (name: string) => {
-  await userEvent.click(within(await rowOf(name)).getByRole('button', { name: 'Row actions' }));
-  const menu = await screen.findByRole('menu', {}, { timeout: 8000 });
-  await userEvent.click(within(menu).getByRole('menuitem', { name: new RegExp(strings['menu.delete']) }));
-};
+const pressDelete = (name: string) => pressIn(name, strings['menu.delete']);
 const guided = async () => {
   await pressDelete('cedar');
   return screen.findByRole('dialog', { name: interpolate(strings['gdel.title'], { name: 'cedar' }) }, { timeout: 8000 });
@@ -80,6 +71,31 @@ describe('the guided delete of the default', () => {
     expect(defaultSends.make).toEqual([]);
   }, 30000);
 
+  // Where the words name the next step, its button stands under them; the other three only ask to wait or for support.
+  it('blocked because it is the free server\'s last computer: New computer opens the form', async () => {
+    await show({ deleteBlocked: { [CEDAR]: 'LAST_COMPUTER_ON_FREE_SERVER' } });
+    const d = await guided();
+    await userEvent.click(await within(d).findByRole('button', { name: strings['gdel.get'] }, { timeout: 8000 }));
+    expect(await screen.findByRole('dialog', { name: strings['create.title'] }, { timeout: 8000 })).toBeInTheDocument();
+    expect(removeSends).toEqual([]);
+  }, 30000);
+
+  it('blocked because its server takes no changes: Open server leads to that server', async () => {
+    const r = await show({ deleteBlocked: { [CEDAR]: 'SUBSERVER_DORMANT' } });
+    const d = await guided();
+    await userEvent.click(await within(d).findByRole('button', { name: strings['wall.server'] }, { timeout: 8000 }));
+    await waitFor(() => expect(r.router.state.location.pathname).toBe('/computers/servers'));
+    expect(screen.queryByRole('dialog', { name: interpolate(strings['gdel.title'], { name: 'cedar' }) })).toBeNull();
+    expect(removeSends).toEqual([]);
+  }, 30000);
+
+  it.each(['COMPUTER_SERVER_MISSING', 'COMPUTER_QUARANTINED', 'COMPUTER_FINALIZING'])('blocked (%s): no button of either kind', async (code) => {
+    await show({ deleteBlocked: { [CEDAR]: code } });
+    const d = await guided();
+    await waitFor(() => expect(d).toHaveTextContent(block(code)), { timeout: 8000 });
+    for (const k of ['gdel.get', 'wall.server'] as const) expect(within(d).queryByRole('button', { name: strings[k] })).toBeNull();
+  }, 30000);
+
   it.each(BLOCKS)('after the switch, a delete still blocked (%s) says why and stops: no typed delete', async (code) => {
     await show({ deleteBlockedAfter: { [CEDAR]: code } });
     const d = await guided();
@@ -102,10 +118,12 @@ describe('the guided delete of the default', () => {
     await show({ reasons: { [id('atlas')]: 'DEFAULT_COMPUTER_STATE', [id('fjord')]: 'DEFAULT_SERVER_NOT_ELIGIBLE' } });
     const d = await guided();
     await waitFor(() => expect(d).toHaveTextContent(strings['gdel.none']), { timeout: 8000 });
-    expect(strings['gdel.none']).toBe('This is your only computer that can be the default. Get another computer, make it your default, then delete this one.');
+    expect(strings['gdel.none']).toBe('This is your only computer that can be the default. Create another computer, make it your default, then delete this one.');
     expect(within(d).queryByRole('radiogroup')).toBeNull();
     await userEvent.click(within(d).getByRole('button', { name: strings['gdel.get'] }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: interpolate(strings['gdel.title'], { name: 'cedar' }) })).toBeNull());
+    // It opens the form for a new computer.
+    expect(await screen.findByRole('dialog', { name: strings['create.title'] }, { timeout: 8000 })).toBeInTheDocument();
     expect(defaultSends.make).toEqual([]);
   }, 30000);
 
@@ -160,5 +178,19 @@ describe('deletes that are not guided', () => {
     // COMPUTER_IS_DEFAULT disarms the typed confirm: its reason shows in its place (default.reopen.test.tsx).
     expect(await screen.findByText(words, {}, { timeout: 8000 })).toBeInTheDocument();
     expect(removeSends.map((x) => x.id)).toEqual([id('atlas')]);
+  }, 30000);
+
+  it('a typed delete refused because it is the free server\'s last computer: New computer opens the form, and nothing is sent again', async () => {
+    await show({ remove: answers.refused(409, 'LAST_COMPUTER_ON_FREE_SERVER') });
+    await pressDelete('atlas');
+    const del = await typed('atlas');
+    await userEvent.type(within(del).getByRole('textbox', { name: 'Type atlas to confirm' }), 'atlas');
+    await userEvent.click(within(del).getByRole('button', { name: strings['delete.go'] }));
+    const why = await screen.findByRole('dialog', { name: interpolate(strings['delete.title'], { name: 'atlas' }) }, { timeout: 8000 });
+    expect(why).toHaveTextContent(strings['delblock.LAST_COMPUTER_ON_FREE_SERVER']);
+    expect(within(why).queryByRole('textbox')).toBeNull();
+    await userEvent.click(within(why).getByRole('button', { name: strings['gdel.get'] }));
+    expect(await screen.findByRole('dialog', { name: strings['create.title'] }, { timeout: 8000 })).toBeInTheDocument();
+    expect(removeSends).toHaveLength(1);
   }, 30000);
 });

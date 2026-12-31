@@ -59,7 +59,7 @@ export function Connect({ c, canSshKey, onSshKey }: { c: Computer; canSshKey: bo
             isDisabled={!running}
             onPress={() => openOutside(u)}
             address={address}
-            {...(p === 'notifications' ? { about: t('connect.notificationsAbout'), aboutShown: true } : {})}
+            {...(p === 'notifications' ? { about: t('connect.notificationsAbout', { name: c.name || t('computer.this') }), aboutShown: true } : {})}
             meta={running ? <>{t('use.newTab')}<Icon name="external" size="sm" /></> : t(`state.${state}`)}
             actions={
               <ProgramActions c={c} url={u} what={what} reach={qrReachOf(slug)} board={{ program: p, session: boardSession(p) }} off={off} extra={p === 'files' ? mount.entries : []}>
@@ -90,7 +90,7 @@ export function Connect({ c, canSshKey, onSshKey }: { c: Computer; canSshKey: bo
     return (
       <TabColumn>
         <ConnectSsh c={c} canSshKey={canSshKey} onSshKey={onSshKey} />
-        <AnatomySection headingStyle="group" id="connect-links" title={t('connect.links')} description={t('connect.noKit')} />
+        <AnatomySection headingStyle="group" id="connect-links" title={t('connect.links')} description={t('connect.noKit', { name: c.name || t('computer.thisStart') })} />
       </TabColumn>
     );
   return (

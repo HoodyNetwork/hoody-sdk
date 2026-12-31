@@ -1,6 +1,6 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  [✎ Compose]            │ ‹ Domains
- Computers             │     Mail                │ ada.example.test  ✗ Paused                        [⋯]  [↻ Check now]
+ Computers             │     Email               │ ada.example.test  ✗ Paused                        [⋯]  [↻ Check now]
  Files                 │   @ Addresses           │
  Bots                  │  ▌  Domains             │ │ ! This domain is paused while Hoody support       Contact support
 ▌Email               3 │     Forwarding          │ │   reviews it. Its addresses can't receive or send
@@ -10,8 +10,8 @@
  Vault                 │                         │  ✓  Prove it's yours                                           Found
                        │   Inboxes               │  ✓  Sign email                                               2 found
 On atlas ▾             │   A ada@hoody.email  2  │  ✓  Receive email                                            2 found
- Programs              │   A work@ada.hoody.… 1  │
- Schedules             │   O orders@hoodymail.…  │ Help with these records
+ Programs & apps       │   A work@ada.hoody.… 1  │
+ Schedules             │   A alerts@hoodymail.…  │ Help with these records
  Scripts               │                         │ ▸ Can I remove the records later?
  Logs                  │                         │
  Tunnels               │                         │

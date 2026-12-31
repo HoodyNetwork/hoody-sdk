@@ -2,9 +2,10 @@
 // (the reply reaches them). In All realms, Block waits for the whole read of the person's own addresses: when that read
 // fails, Block shows off with the reason instead of going without a word.
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { cleanup, renderPage, screen, waitFor } from '@app/testing';
 import { answers, fixtureWorld, reply } from '@core';
 import { MB_MAIN, PD_MAIN, world } from './fixtures';
+import { mailMenu } from './list.testkit';
 import page from './page';
 import { routes } from './routes';
 import strings from './strings.en.json';
@@ -25,12 +26,10 @@ describe('Reply all on received mail with an own Reply-To', () => {
 
 describe('Block when the read of the own addresses failed', () => {
   it('shows off, with the reason', async () => {
-    const user = userEvent.setup();
     await renderPage(page, { path: `/mail?group=0&sel=${MB_MAIN}/m0001`, realm: 'all', shell: { realms: [], realmId: 'all', computers: [] }, rules: [reply(routes.addresses, () => answers.refused(500, 'SERVER_ERROR'))] });
     await screen.findAllByRole('button', { name: strings['reader.forward'] }, WAIT);
     await pause(400);
-    const heads = [...document.querySelectorAll('header')].filter((h) => within(h as HTMLElement).queryAllByRole('button', { name: /more|actions|⋯/i }).length > 0);
-    await user.click(within(heads.at(-1) as HTMLElement).getAllByRole('button', { name: /more|actions|⋯/i })[0]!);
+    await mailMenu();
     const item = await screen.findByRole('menuitem', { name: new RegExp(strings['reader.blockSender']) }, WAIT);
     expect(item).toHaveAttribute('aria-disabled', 'true');
     await waitFor(() => expect(item).toHaveAccessibleDescription(strings['reader.blockReadFailed']), WAIT);

@@ -2,12 +2,13 @@
 // rail; the links share one set of columns with Copy link as the one primary button; Levels are three cards with the
 // API's shares and the creator_customers band (never a ratio or a "how many to go"); People you invited is a stat strip.
 import { describe, expect, it } from 'vitest';
-import { render, renderPage, screen, userEvent, within } from '@app/testing';
+import { render, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { useStrings } from '@kit';
 import { MEMBER } from './fixtures';
 import { ROW_A, SECTIONS } from './layout';
 import { selectMe } from './logic';
 import page from './page';
+import { CodesCard } from './parts/CodesCard';
 import { LinkCard } from './parts/LinkCard';
 import strings from './strings.en.json';
 
@@ -16,33 +17,35 @@ const open = (state?: string) => renderPage(page, { path: '/referrals', ...(stat
 const section = (id: string) => document.getElementById(id) as HTMLElement;
 const ready = async (state?: string) => {
   await open(state);
-  await screen.findByRole('heading', { name: strings['link.title'] }, { timeout: T });
+  // The first read is in: the waiting page has the same area names already, so a heading alone does not tell.
+  await waitFor(() => expect(section('referral-link')).not.toBeNull(), { timeout: T });
 };
 
 describe('referrals layout', () => {
-  it('no facts rail: Referral credit sits beside Your referral link in Row 1, followed by Levels, People, Your own codes and Monthly', async () => {
+  it('no facts rail: Your referral link sits beside credit, people with their months beside the level, then the own codes', async () => {
     await ready();
     expect(ROW_A).toEqual(['links', 'credit']);
     expect(SECTIONS).toEqual(['levels', 'people', 'monthly']);
     expect(screen.queryByRole('complementary')).toBeNull();
     const credit = section('referral-credit');
     const links = section('referral-link');
-    expect(credit.compareDocumentPosition(links) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    // One grid: both cards are cells of the same Row 1 container, not a page beside an aside.
-    expect(credit.parentElement!.parentElement).toBe(links.parentElement!.parentElement);
-    expect(credit.parentElement).not.toBe(links.parentElement);
-    const order = ['referral-credit', 'referral-link', 'referral-levels', 'referral-people', 'referral-custom', 'referral-monthly'].map(section);
+    expect(links.compareDocumentPosition(credit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // One grid: both cards are cells of the same container, not a page beside an aside; so are people and level.
+    expect(credit.parentElement).toBe(links.parentElement);
+    expect(section('referral-people').parentElement).toBe(section('referral-levels').parentElement);
+    expect(section('referral-people')).toContainElement(section('referral-monthly'));
+    const order = ['referral-link', 'referral-credit', 'referral-people', 'referral-levels', 'referral-custom'].map(section);
     for (let i = 1; i < order.length; i++) expect(order[i - 1]!.compareDocumentPosition(order[i]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('the main link shows the full address, Main code InfoTip, and Copy link as the one primary button that copies it', async () => {
     await ready();
-    const main = section('referral-main');
+    const main = section('referral-link');
     expect(within(main).getByText('https://api.hoody.com/auth/signup?ref=k7m2q9xa')).toBeInTheDocument();
-    expect(within(main).getByRole('button', { name: `About ${strings['link.main']}` })).toBeInTheDocument();
-    const copy = within(main).getByRole('button', { name: strings['link.copyMain'] });
+    expect(within(main).getByRole('button', { name: strings['link.main'] })).toBeInTheDocument();
+    const copy = screen.getByRole('button', { name: strings['link.copyMain'] });
     expect(copy).toHaveTextContent(strings['link.copyMain']);
-    expect(within(main).getAllByRole('button', { name: /^Copy/ })).toHaveLength(1);
+    expect(copy.closest('header')).not.toBeNull();
     let written = '';
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: (x: string) => ((written = x), Promise.resolve()) } });
     await userEvent.click(copy);
@@ -52,7 +55,7 @@ describe('referrals layout', () => {
   it('custom codes: the counter in plain words from the list and what is left, and the lifetime rule inside Choosing a code', async () => {
     await ready();
     const custom = section('referral-custom');
-    expect(within(custom).getByText('1 of 3 active · 2 more can be made now')).toBeInTheDocument();
+    expect(within(custom).getByText('1 of 3 active, 2 more can be made now')).toBeInTheDocument();
     await userEvent.click(within(custom).getByRole('button', { name: strings['tip.codeShape.subject'] }));
     expect(within(custom).getByText(strings['codes.rule.limits'], { exact: false })).toBeInTheDocument();
     expect(within(custom).getByRole('link', { name: new RegExp(strings['codes.limits']) })).toBeInTheDocument();
@@ -64,12 +67,17 @@ describe('referrals layout', () => {
     function Card({ left, noCustom }: { left: number; noCustom: boolean }) {
       const t = useStrings(strings);
       const me = selectMe({ data: { ...MEMBER, codes: [], vanity_codes_left: left } });
-      return <LinkCard t={t} me={me} copy noCustom={noCustom} form={left > 0 ? <input aria-label="the form" /> : undefined} />;
+      return (
+        <>
+          <LinkCard t={t} me={me} copy noCustom={noCustom} />
+          <CodesCard t={t} me={me} noCustom={noCustom} form={left > 0 ? <input aria-label="the form" /> : undefined} />
+        </>
+      );
     }
     const { unmount } = render(<Card left={2} noCustom={false} />);
     expect(screen.getByText(strings['code.none'])).toBeInTheDocument();
     expect(within(section('referral-custom')).getByRole('textbox', { name: 'the form' })).toBeInTheDocument();
-    expect(within(section('referral-custom')).getByText('0 of 3 active · 2 more can be made now')).toBeInTheDocument();
+    expect(within(section('referral-custom')).getByText('0 of 3 active, 2 more can be made now')).toBeInTheDocument();
     unmount();
     render(<Card left={0} noCustom />);
     expect(screen.getByText(strings['code.none'])).toBeInTheDocument();
@@ -83,10 +91,10 @@ describe('referrals layout', () => {
       const t = useStrings(strings);
       const codes = Array.from({ length: n }, (_, i) => ({ code: `mine-${i}`, kind: 'vanity', state: 'active', link: `https://hoody.com/signup?ref=mine-${i}` }));
       const me = selectMe({ data: { ...MEMBER, codes, vanity_codes_left: 0 } });
-      return <LinkCard t={t} me={me} copy noCustom />;
+      return <CodesCard t={t} me={me} noCustom />;
     }
     const { unmount } = render(<Card n={3} />);
-    const line = '3 of 3 active · No more codes of your own can be made now.';
+    const line = '3 of 3 active. No more codes of your own can be made now.';
     // No lifetime sentence after the active cap (it would read as the reason); the rule line carries both limits
     expect(strings['codes.unavailableFull']).not.toMatch(/10|never resets/);
     expect(within(section('referral-custom')).getByText(line)).toBeInTheDocument();
@@ -103,7 +111,7 @@ describe('referrals layout', () => {
       const t = useStrings(strings);
       const codes = [{ code: 'mine-0', kind: 'vanity', state: 'active', link: 'https://hoody.com/signup?ref=mine-0' }];
       const me = selectMe({ data: { ...MEMBER, codes, vanity_codes_left: left } });
-      return <LinkCard t={t} me={me} copy noCustom={false} />;
+      return <CodesCard t={t} me={me} noCustom={false} />;
     }
     for (const left of [null, undefined, -1, 1.5]) {
       const { unmount } = render(<Card left={left} />);
@@ -135,7 +143,7 @@ describe('referrals layout', () => {
       return <LinkCard t={t} me={me} copy noCustom={false} />;
     }
     render(<Card />);
-    expect(within(section('referral-main')).getByText(strings['code.blocked'])).toBeInTheDocument();
+    expect(within(section('referral-link')).getByText(strings['code.blocked'])).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: strings['link.copyMain'] })).toBeNull();
   });
 
@@ -144,7 +152,7 @@ describe('referrals layout', () => {
     const levels = section('referral-levels');
     expect(within(levels).getByText('5%')).toBeInTheDocument();
     expect(within(levels).getByText(strings['levels.referrer'])).toBeInTheDocument();
-    expect(within(levels).getByText(strings['path.now'])).toBeInTheDocument();
+    expect(within(levels).getByText(strings['road.now'])).toBeInTheDocument();
     expect(within(levels).getByText('10%')).toBeInTheDocument();
     expect(within(levels).getByText(strings['levels.creator'])).toBeInTheDocument();
     expect(within(levels).getByText('From 11 qualifying customers')).toBeInTheDocument();
@@ -161,19 +169,24 @@ describe('referrals layout', () => {
   it('a Creator: Referrer shows the base rate with no number, Creator is this month with the API share, and the exact qualifying count', async () => {
     await ready('creator');
     const levels = section('referral-levels');
-    expect(within(levels).getByText(`${strings['levels.referrer']} · ${strings['path.base']}`)).toBeInTheDocument();
-    expect(within(levels).getByText('7.5%')).toBeInTheDocument();
-    expect(within(levels).getByText(strings['path.now'])).toBeInTheDocument();
+    const [referrer, creator] = within(levels).getAllByRole('listitem') as [HTMLElement, HTMLElement];
+    expect(within(referrer).getByText(strings['levels.referrer'])).toBeInTheDocument();
+    expect(within(referrer).getByText(strings['path.base'])).toBeInTheDocument();
+    expect(referrer.textContent).not.toMatch(/\d/);
+    expect(within(creator).getByText('7.5%')).toBeInTheDocument();
+    expect(within(creator).getByText(strings['road.now'])).toBeInTheDocument();
     expect(within(levels).getByText('12')).toBeInTheDocument();
     await userEvent.click(within(levels).getByRole('button', { name: strings['path.how'] }));
-    expect(within(levels).getByText('From 11 qualifying customers')).toBeInTheDocument();
+    expect(within(section('referral-earn')).getByText('From 11 qualifying customers')).toBeInTheDocument();
   });
 
   it('an older API without the Creator fields: no Creator share is invented and qualifying customers shows a dash', async () => {
     await ready('noCreatorFields');
     const levels = section('referral-levels');
-    expect(within(levels).getByText('5%')).toBeInTheDocument();
-    expect(within(levels).getByText(strings['level.notKnown'])).toBeInTheDocument();
+    const [referrer, creator] = within(levels).getAllByRole('listitem') as [HTMLElement, HTMLElement];
+    expect(within(referrer).getByText('5%')).toBeInTheDocument();
+    expect(within(creator).getByText(strings['levels.share'])).toBeInTheDocument();
+    expect(creator.textContent).not.toMatch(/%/);
     expect(within(levels).getByText(strings['band.unknown'])).toBeInTheDocument();
   });
 
@@ -184,12 +197,16 @@ describe('referrals layout', () => {
     expect(levels.textContent).not.toMatch(/\b11\b/);
   });
 
-  it('people you invited: setting rows of band words, each with its hint and privacy caption', async () => {
+  it('people you invited: three totals in band words, each word with its hint, and the privacy caption', async () => {
     await ready();
     const people = section('referral-people');
     expect(within(people).getByText('7')).toBeInTheDocument();
     expect(within(people).getAllByText(strings['band.few'])).toHaveLength(2);
-    for (const k of ['counts.signedUpHint', 'counts.payingHint', 'counts.activeHint'] as const) expect(within(people).getByText(strings[k])).toBeInTheDocument();
+    for (const [word, hint] of [['counts.n.signedUp', 'counts.signedUpHint'], ['counts.n.paying', 'tip.paying'], ['counts.n.active', 'counts.activeHint']] as const) {
+      await userEvent.click(within(people).getByRole('button', { name: strings[word] }));
+      expect(await screen.findByText(strings[hint])).toBeInTheDocument();
+      await userEvent.keyboard('{Escape}');
+    }
     expect(within(people).getByText(strings['counts.caption'])).toBeInTheDocument();
   });
 
@@ -203,12 +220,12 @@ describe('referrals layout', () => {
     }
   });
 
-  it('a level the API did not name is said to be unknown: neither tier shows This month and Referrer shows Not known', async () => {
+  it('a level the API did not name is said to be unknown: neither tier is "here" and Referrer names no share', async () => {
     await ready('unknownLevel');
     const levels = section('referral-levels');
     expect(within(levels).getByText(strings['levels.captionUnknown'])).toBeInTheDocument();
-    expect(within(levels).queryByText(strings['path.now'])).toBeNull();
-    expect(within(levels).getByText(strings['level.notKnown'])).toBeInTheDocument();
+    expect(within(levels).queryByText(strings['road.now'])).toBeNull();
+    expect(within(levels).getByText(strings['levels.share'])).toBeInTheDocument();
     expect(within(levels).queryByText('7.5%')).toBeNull();
     expect(within(levels).getByText('10%')).toBeInTheDocument();
   });
@@ -217,7 +234,7 @@ describe('referrals layout', () => {
     await ready();
     const levels = section('referral-levels');
     expect(within(levels).queryByText(strings['levels.captionUnknown'])).toBeNull();
-    expect(within(levels).getByText(strings['path.now'])).toBeInTheDocument();
+    expect(within(levels).getByText(strings['road.now'])).toBeInTheDocument();
     expect(within(levels).getByText('5%')).toBeInTheDocument();
     expect(within(levels).getByText('10%')).toBeInTheDocument();
   });

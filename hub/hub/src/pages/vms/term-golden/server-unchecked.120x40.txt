@@ -10,7 +10,7 @@
  Vault                 │  · No VMs inside atlas yet
                        │    A VM is a full machine that runs inside this computer, with its own
 On atlas ▾             │    system, memory and disk. Press New VM to make one.
- Programs              │
+ Programs & apps       │
  Schedules             │     + New VM
  Scripts               │
  Logs                  │  ── This computer ────────────────────────────────────────────────────────────────────────────

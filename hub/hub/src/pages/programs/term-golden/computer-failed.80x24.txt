@@ -1,5 +1,5 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ○ atlas ▾  [A]  ^K · ?
- Programs                                                 [Use with your agent]
+ Programs & apps                                          [Use with your agent]
  · atlas failed
    The Hub can't tell whether it is running. See its state in Computers.
    [Open Computers]

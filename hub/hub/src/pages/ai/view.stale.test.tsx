@@ -38,7 +38,7 @@ const SLOW = { timeout: 5000 };
 
 async function open() {
   const r = await renderPage(page, { path: links.list });
-  await screen.findByText(strings['def.helper'], undefined, SLOW);
+  await screen.findAllByText(strings['def.helper'], undefined, SLOW);
   const search = () => r.router.state.location.search as Record<string, unknown>;
   const go = (href: string) => act(async () => { await r.router.navigate({ href } as never); });
   return { r, search, go };

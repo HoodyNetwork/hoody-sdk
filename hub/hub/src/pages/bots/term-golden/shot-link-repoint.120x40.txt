@@ -10,7 +10,7 @@
  Vault                 │
                        │ ( ) atlas (unavailable)
 On atlas ▾             │     SG Singapore · Swift Otter · Running · Current
- Programs              │ ( ) cinder
+ Programs & apps       │ ( ) cinder
  Schedules             │     US Ashburn · Vivid Hawk · Running
  Scripts               │
  Logs                  │

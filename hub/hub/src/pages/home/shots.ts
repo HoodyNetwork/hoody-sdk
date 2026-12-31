@@ -63,6 +63,8 @@ export default [
   // The Welcome panel's reference sizes (desktop light and dark, phone dark, ultrawide with the centred column).
   { name: 'intro-reopened', path: '?intro=1', extra: ['1350-light', '1350-dark', '390-dark', '3440-light'] },
   { name: 'attention', state: 'attention' },
+  { name: 'reports', state: 'reports', waitForText: '3 Bots have new reports', extra: ['1350-light', '390-dark'] },
+  { name: 'report-one', state: 'reportOne', waitForText: 'Digest has a new report' },
   { name: 'pick-one', state: 'pickOne', computer: false },
   { name: 'long-name', state: 'longName' },
 ] satisfies Shots;

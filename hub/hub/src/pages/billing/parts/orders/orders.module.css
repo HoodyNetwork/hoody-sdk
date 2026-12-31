@@ -1,0 +1,4 @@
+/* The quiet row over many orders: search, status, sorting. */
+.tools { display: flex; align-items: center; gap: var(--sp-2); }
+.find { flex: 1 1 0; min-inline-size: 0; }
+.state { flex: 0 0 144px; min-inline-size: 0; }

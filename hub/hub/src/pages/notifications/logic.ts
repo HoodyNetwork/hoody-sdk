@@ -344,3 +344,19 @@ export function readAllShown(r: { outcome: string; code?: string }): 'done' | 'p
   if (r.code === 'BUSY' || r.outcome === 'stale') return null;
   return r.code === 'READ_BACK_FIRST' ? 'pending' : 'failed';
 }
+
+/** A "Computer failed" notice's message in plain words: "ember on fra-7 entered FAILED state (host reported error)." becomes
+ *  "ember on fra-7 stopped working." What follows stays. A "Support reply" does not ask a person who is signed in to sign in.
+ *  A notice about a server or an email address does not send the person to Notifications: they read it there, or in a row that leads
+ *  there. Any other message stays as it is written. */
+export const plainMessage = (n: { title: string; message: string }): string =>
+  /^Notice about (one of your servers|your email)$/.test(n.title) ? n.message.replace(/\s*Open Notifications in your Hub to read it and reply\.?$/, '')
+  : n.title === 'Support reply' ?n.message.replace(/\s*Sign in to read it\.?$/, '') : n.title === 'Computer failed' ? n.message.replace(/^(\S+(?: on \S+)?) entered FAILED state(?: \([^)\n]*\))?/, '$1 stopped working') : n.message;
+
+/** The computer a "Computer failed" notice names at its start ("ember on fra-7 entered FAILED state"), when exactly one of the
+ *  shown computers has that name and stands failed. The notice carries no id, so any doubt is no computer. */
+export function failedNamed<C extends { name: string; state?: string }>(n: { title: string; message: string }, computers: readonly C[]): C | undefined {
+  if (n.title !== 'Computer failed') return undefined;
+  const fits = computers.filter((c) => c.state === 'failed' && (n.message.startsWith(`${c.name} on `) || n.message.startsWith(`${c.name} entered `)));
+  return fits.length === 1 ? fits[0] : undefined;
+}

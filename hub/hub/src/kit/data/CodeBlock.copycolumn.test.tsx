@@ -44,6 +44,13 @@ describe('CodeBlock Copy button column', () => {
     expect(rule('.pre')).toMatch(/padding:\s*var\(--sp-3\);/);
   });
 
+  it('beside a wrapped change, whose box reaches under it, the button is lifted to take its presses and the text keeps clear of it', () => {
+    const box = rule('.withCopy > .toEdge');
+    expect(box).toMatch(/padding-inline-end:\s*var\(--line-end\)/);
+    expect(box).toMatch(/--line-end:\s*calc\(44px \+ 2 \* var\(--sp-2\)\)/);
+    expect(rule('.withCopy > .toEdge + button.codeCopy')).toMatch(/position:\s*relative/);
+  });
+
   it('a footer spans both columns; without Copy the block is one column', () => {
     expect(rule('.withCopy > .codeFooter')).toMatch(/grid-column:\s*1\s*\/\s*-1/);
     const { container } = render(<CodeBlock lang="plain" label="Log" code="x" noCopy />);

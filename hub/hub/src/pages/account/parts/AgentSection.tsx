@@ -1,7 +1,7 @@
 // Agent sign-in lifetime: how many days an agent stays signed in from this browser. Kept in this browser only; the
 // section's save footer saves or discards edits.
 import { hostEnv } from '@core';
-import { Row, SettingGroup, SettingRow, TextField, useStrings } from '@kit';
+import { Row, SettingGroup, SettingRow, NumberTextField, useStrings } from '@kit';
 import strings from '../strings.en.json';
 
 export interface AgentSectionProps {
@@ -17,17 +17,16 @@ export function AgentSection({ value, onChange, error }: AgentSectionProps) {
   if (web) {
     return (
       <SettingGroup variant="field">
-        {/* The card's line says whose sign-ins these are (ag.rowHelp, view.tsx); the numbers stand under the label, as the
-            narrow day field has no room for a description of its own. */}
-        <SettingRow label={t('ag.row')} help={t('ag.help')}>
+        {/* Whose sign-ins these are, then the numbers: under the label, as the narrow day field has no room for a
+            description of its own. */}
+        <SettingRow label={t('ag.row')} help={`${t('ag.rowHelp')} ${t('ag.help')}`}>
           <Row justify="end">
-            <TextField
+            <NumberTextField
               aria-label={t('ag.days')}
               width="xs"
-              inputMode="numeric"
-              maxLength={3}
-              mono
-              suffix={t('ag.daysUnit')}
+              minValue={1}
+              maxValue={365}
+              measure="day"
               value={value}
               onChange={onChange}
               errorMessage={error}
@@ -39,12 +38,12 @@ export function AgentSection({ value, onChange, error }: AgentSectionProps) {
   }
   return (
     <SettingRow label={t('ag.row')} help={t('ag.rowHelp')}>
-      <TextField
+      <NumberTextField
         aria-label={t('ag.days')}
         description={t('ag.help')}
-        inputMode="numeric"
-        maxLength={3}
-        mono
+        minValue={1}
+        maxValue={365}
+        measure="day"
         value={value}
         onChange={onChange}
         errorMessage={error}

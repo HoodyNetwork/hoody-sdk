@@ -37,9 +37,18 @@ describe('activityOf', () => {
 });
 
 describe('readActivity', () => {
+  it('counts a saved approval in Recent once, leaving a missed one quiet', async () => {
+    const realm = 'global';
+    const a = await readActivity(io({ s1: { state: 'idle' }, s2: { state: 'idle' } }),
+      [rec('a', 's1', { r: realm }), rec('b', 's2', { r: realm })],
+      [{ realm, sid: 's1', status: 'waiting' }, { realm, sid: 's2', status: 'not_decided' }]);
+    expect(a?.waiting).toBe(1);
+    expect(recentState('completed', a?.by.a)).toBe('Waiting');
+    expect(recentState('failed', a?.by.b)).toBe('NotDecided');
+  });
   it('counts running and waiting conversations, waiting ones counted in both', async () => {
     const a = await readActivity(io({ s1: { state: 'running' }, s2: { state: 'parked' }, s3: { state: 'idle' } }), [rec('a', 's1'), rec('b', 's2'), rec('c', 's3')]);
-    expect(a).toEqual({ running: 2, waiting: 1, by: { a: 'running', b: 'waiting', c: 'idle' } });
+    expect(a).toEqual({ running: 2, waiting: 1, by: { a: 'running', b: 'waiting', c: 'idle' }, now: [`${rec('a', 's1').r}/s1`] });
   });
   it('one read that fails makes the whole round unknown (no badge, never 0 or a partial count)', async () => {
     const a = await readActivity(io({ s1: { state: 'running' }, s2: { status: 503 } }), [rec('a', 's1'), rec('b', 's2')]);
@@ -49,7 +58,7 @@ describe('readActivity', () => {
   });
   it('a deleted session (404) is not running', async () => {
     const a = await readActivity(io({ s1: { status: 404 } }), [rec('a', 's1')]);
-    expect(a).toEqual({ running: 0, waiting: 0, by: { a: 'gone' } });
+    expect(a).toEqual({ running: 0, waiting: 0, by: { a: 'gone' }, now: [] });
   });
   it('records without a session, and gone ones, are not read', async () => {
     const x = io({ s1: { state: 'running' } });
@@ -66,7 +75,7 @@ describe('readActivity', () => {
     expect(x.asked[0]).toBe('s0');
   });
   it('nothing to read: known, zero', async () => {
-    expect(await readActivity(io({}), [])).toEqual({ running: 0, waiting: 0, by: {} });
+    expect(await readActivity(io({}), [])).toEqual({ running: 0, waiting: 0, by: {}, now: [] });
   });
 });
 
@@ -96,7 +105,7 @@ describe('Recent with the agent\'s word (recentState, orderRecent)', () => {
   });
   it('orders waiting, then running, then the rest as stored; a stale stored "waiting" that is idle is not first', () => {
     const rows = [{ k1: 'done' }, { k1: 'stale' }, { k1: 'run' }, { k1: 'wait' }];
-    const act = { running: 2, waiting: 1, by: { done: 'idle', stale: 'idle', run: 'running', wait: 'waiting' } } as const;
+    const act = { running: 2, waiting: 1, by: { done: 'idle', stale: 'idle', run: 'running', wait: 'waiting' }, now: ['global/run'] } as const;
     expect(orderRecent(rows, act).map((r) => r.k1)).toEqual(['wait', 'run', 'done', 'stale']);
     expect(orderRecent(rows, null).map((r) => r.k1)).toEqual(['done', 'stale', 'run', 'wait']);
   });

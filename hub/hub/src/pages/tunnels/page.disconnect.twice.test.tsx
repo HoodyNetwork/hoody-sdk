@@ -25,8 +25,8 @@ function deletes(): string[] {
 }
 /** Opens Disconnect's confirm from the ⋯ menu of a row of S1 (its inside :5432). */
 async function pressDisconnect(): Promise<HTMLElement> {
-  const tb = await screen.findByRole('table', { name: strings.title });
-  const row = (await within(tb).findByText('127.0.0.1:5432')).closest('tr') as HTMLElement;
+  const tb = await screen.findByRole('group', { name: strings.title });
+  const row = (await within(tb).findByText('127.0.0.1:5432')).closest('li') as HTMLElement;
   await userEvent.click(within(row).getByRole('button', { name: /actions|more/i }));
   await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['disc.menu']}`) }));
   return screen.findByRole('alertdialog', { name: strings['disc.title'] });

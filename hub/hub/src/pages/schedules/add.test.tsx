@@ -41,9 +41,12 @@ describe('schedules: adding one', () => {
     expect(await newWindow()).toBeInTheDocument();
   });
 
-  it('keeps New schedule in the header when a filter replaces the empty card', async () => {
-    await renderPage(page, { state: 'empty', path: '/schedules?status=attention' });
-    await screen.findByText('Nothing matches these filters');
+  it.each([
+    ['nothing is listed at all: it says so, whatever the filter', 'empty', 'status=attention', 'No schedules on atlas yet'],
+    ['the filter hides every schedule', 'many', 'q=no-such-schedule', 'Nothing matches these filters'],
+  ] as const)('keeps New schedule in the header under a filter: %s', async (_n, state, query, says) => {
+    await renderPage(page, { state, path: `/schedules?${query}` });
+    await screen.findByText(says);
     expect(newButtons()).toHaveLength(1);
     expect(newButtons()[0]!.closest('header')).not.toBeNull();
     await userEvent.click(newButtons()[0]!);

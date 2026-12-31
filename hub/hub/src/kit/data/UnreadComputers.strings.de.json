@@ -1,0 +1,23 @@
+{
+  "row.fault_one": "{{name}} konnte nicht gelesen werden",
+  "row.fault_other": "{{count}} Computer konnten nicht gelesen werden",
+  "row.off_one": "{{name}} ist aus",
+  "row.off_other": "{{count}} Computer sind aus",
+  "row.rest_one": "{{name}} wird nicht gelesen",
+  "row.rest_other": "{{count}} Computer werden nicht gelesen",
+  "title": "Nicht gelesene Computer",
+  "lede": "Was darauf liegt, fehlt in dieser Liste.",
+  "group.signedOut": "Agent abgemeldet",
+  "group.unsure": "Anmeldung nicht bestätigt",
+  "group.noAnswer": "Nicht oder nur teilweise gelesen",
+  "group.attention": "Prüfung nötig",
+  "group.starting": "Startet",
+  "group.limit": "An, aber zu viele, um alle zugleich zu lesen",
+  "group.off": "Aus",
+  "refresh": "Aktualisieren",
+  "signIn": "Anmelden",
+  "open": "Öffnen",
+  "on": "{{action}}: {{name}}",
+  "all": "Alle {{count}} anzeigen",
+  "less": "Weniger anzeigen"
+}

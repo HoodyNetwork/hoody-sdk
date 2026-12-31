@@ -39,6 +39,13 @@ describe('the lists agree with each other and with the agent\'s documented codes
       expect(undocumented, `${r}: listed but not documented`).toEqual([]);
     }
   });
+  it('a refusal the agent documents as "nothing was made" is one; an answer without its code proves nothing', () => {
+    const REAL: [Route, number, string][] = [['create', 422, 'model_unavailable'], ['create', 422, 'provider_endpoint_disabled'], ['create', 409, 'untrusted_setting'],
+      ['create', 400, 'parallel_helpers_invalid'], ['create', 400, 'upgrade_required'], ['command', 400, 'slash_command_unsupported']];
+    for (const [route, status, code] of REAL) expect(classifyReply(reply(route), err(status, code)).t, `${route}: ${code}`).toBe('notAdmitted');
+    expect(classifyReply(reply('create'), err(422, '')).t, 'no code').toBe('unknown');
+    expect(classifyReply(reply('create'), err(0, '')).t, 'no answer').toBe('unknown');
+  });
   it('no row proves anything from a 404, on any route', () => {
     for (const r of ROUTES) {
       const v = classifyReply(reply(r), err(404, 'session_not_found'));

@@ -1,0 +1,68 @@
+.sheet { display: flex; flex-direction: column; gap: var(--sp-2); inline-size: 100%; min-inline-size: 0; color: var(--hx-muted-text); font: var(--t-small); }
+
+.head { display: flex; gap: var(--sp-3); align-items: center; min-inline-size: 0; }
+
+/* The drawing has air of its own over and under it, so it reaches into the room around it. */
+.picture { display: grid; flex: none; place-items: center; inline-size: calc(var(--sp-10) + var(--sp-6)); margin-block: calc(-1 * var(--sp-1)); }
+.sheet[data-small] .picture { inline-size: var(--sp-9); }
+.name { display: flex; flex-direction: column; gap: var(--sp-half); align-items: flex-start; min-inline-size: 0; }
+.about { display: flex; flex-direction: column; gap: var(--sp-half); align-items: flex-start; }
+.sheet[data-small] .about { flex-flow: row wrap; gap: 0 var(--sp-3); }
+
+/* What needs the person: tinted, its words, then its step in a row of its own, so that no language lays one over the other. */
+.problem {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--sp-1) var(--gap-dot);
+  align-items: center;
+  padding: var(--sp-1) var(--sp-2);
+  color: var(--hx-ink);
+  background: var(--hx-warn-t);
+  border: var(--bw) solid var(--hx-notice-warn-line);
+  border-radius: var(--r-card);
+}
+.problem[data-tone='danger'] { background: var(--hx-danger-t); border-color: var(--hx-notice-danger-line); }
+.problem > :first-child { align-self: start; margin-block-start: var(--gap-dot); }
+.words { display: flex; flex-wrap: wrap; gap: 0 var(--gap-dot); min-inline-size: 0; }
+.words > strong { font-weight: var(--fw-semibold); }
+.step { grid-column: 2; justify-self: start; max-inline-size: 100%; }
+
+/* The line under a row is its bar where the thing can fill up. */
+.facts { display: flex; flex-direction: column; margin: 0; }
+.facts > div {
+  position: relative;
+  display: flex;
+  gap: var(--sp-3);
+  align-items: center;
+  justify-content: space-between;
+  min-block-size: var(--sp-6);
+  border-block-end: var(--bw) solid var(--hx-line);
+}
+.facts > div:last-child:not([data-level]) { border-block-end-color: transparent; }
+.facts > div[data-level]::after {
+  position: absolute;
+  inset-block-end: calc(-1 * var(--bw));
+  inset-inline: 0;
+  block-size: var(--sp-half);
+  background: linear-gradient(var(--level), var(--level)) no-repeat 0 / var(--full) 100%, var(--hx-meter-track);
+  content: "";
+  --level: var(--hx-ink);
+}
+.facts > div[data-level='high']::after { --level: var(--hx-warn-fill); }
+.facts > div[data-level]:dir(rtl)::after { background-position: 100%; }
+.facts dt { flex: none; }
+.facts dd { margin: 0; color: var(--hx-ink); font-variant-numeric: tabular-nums; text-align: end; }
+.facts dd > span:first-child { margin-inline-end: var(--sp-2); color: var(--hx-muted-text); }
+.notes { display: flex; flex-direction: column; gap: var(--sp-half); margin: 0; }
+
+@media (width < 768px) {
+  .sheet .picture { inline-size: var(--sp-9); }
+  .sheet .about { flex-flow: row wrap; gap: 0 var(--sp-3); }
+  .problem { display: flex; flex-wrap: wrap; }
+  .words { flex: 1 1 auto; }
+
+  /* The width carries two facts side by side; one with long words takes a line of its own. */
+  .facts { flex-flow: row wrap; gap: 0 var(--sp-5); }
+  .facts > div { flex: 1 1 40%; min-inline-size: max-content; }
+  .facts > div[data-own] { flex-basis: 100%; }
+}

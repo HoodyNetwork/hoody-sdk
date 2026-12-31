@@ -1,3 +1,3 @@
 {
-  "warn": "Siapa pun yang menemukan Bot bisa mengirim pesan kepadanya. Agen bantu yang dijalankan Bot untuk orang itu bisa mengakses file Anda."
+  "warn": "Siapa pun yang bisa mengirim pesan ke Bot ini bisa meminta hal-hal yang ada di komputer Anda. Agen bantunya bisa membaca file dan chat tersimpan Anda serta menjalankan perintah, sering kali tanpa bertanya kepada Anda. Jangan membukanya untuk orang asing jika mereka tidak boleh melihat isinya."
 }

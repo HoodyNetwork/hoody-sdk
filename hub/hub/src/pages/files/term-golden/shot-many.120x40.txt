@@ -10,7 +10,7 @@
  Vault                 │                                                                                              █
                        │    [ ] Name                                  Size  Modified                 Kind ↑           █
 On atlas ▾             │  ▌ [ ] Image photo-001.jpg                 180 KB  Oct 23, 2025, 6:13 AM    Image          ⋯██
- Programs              │    [ ] Image photo-002.jpg                 188 KB  Oct 23, 2025, 5:13 AM    Image          ⋯██
+ Programs & apps       │    [ ] Image photo-002.jpg                 188 KB  Oct 23, 2025, 5:13 AM    Image          ⋯██
  Schedules             │    [ ] Image photo-003.jpg                 196 KB  Oct 23, 2025, 4:13 AM    Image          ⋯██
  Scripts               │    [ ] Image photo-004.jpg                 204 KB  Oct 23, 2025, 3:13 AM    Image          ⋯██
  Logs                  │    [ ] Image photo-005.jpg                 212 KB  Oct 23, 2025, 2:13 AM    Image          ⋯██

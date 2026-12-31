@@ -61,6 +61,11 @@ export function useRealms(): RealmsView {
   return useSyncExternalStore(onChange, realmsView, realmsView);
 }
 
+/** The realm shown now: 'all' or an id. For a place that needs no more (a row, a tile): the list with its names is not built for it. */
+export function useSelectedRealm(): string {
+  return useSyncExternalStore(subscribe, selectedRealm, selectedRealm);
+}
+
 /** One realm's name for a row (alias, else short id; 'all' / 'none' are the page's words). */
 export function realmLabel(id: string): RealmName { return displayName(id); }
 

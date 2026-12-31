@@ -10,7 +10,7 @@
  Vault                 │ [Get a computer]
                        │
 On atlas ▾             │ On which computer is the folder?
- Programs              │ │ Pick a computer ▾
+ Programs & apps       │ │ Pick a computer ▾
  Schedules             │
  Scripts               │ Which folder should it copy? * (required)
  Logs                  │ │ ____________________________________________________________________________________________

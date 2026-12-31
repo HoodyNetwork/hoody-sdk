@@ -7,6 +7,7 @@
   "conv.add.url.desc": "Dosya olarak bir web sayfası",
   "conv.add.url.noComputer": "Sayfayı Bot'un bilgisayarı okur ve şu anda buradan ona ulaşılamıyor.",
   "add.note": "Dosyalar en fazla {{max}} olabilir. Resimler daha büyük olabilir ve küçültülür. Henüz hiçbir şey gönderilmez.",
+  "add.notePdf": "Dosyalar en fazla {{max}} olabilir. PDF'ler ve resimler daha büyük olabilir; resimler küçültülür. Henüz hiçbir şey gönderilmedi.",
   "add.large": "“{{name}}” çok büyük. Bir dosya en fazla {{max}} olabilir. Bot'tan kendi sözlerinizle onu {{computer}} üzerinde açmasını isteyin.",
   "add.reach.realm": "Bu Bot'un grubunda değil",
   "add.reach.list": "Bu Bot'un izinli bilgisayarlar listesinde değil. Listeyi Bot'un ayarlarında değiştirebilirsiniz.",

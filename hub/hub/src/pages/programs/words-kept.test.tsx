@@ -30,8 +30,13 @@ const edit = async () => {
   await userEvent.click(within(pane.querySelector('header') as HTMLElement).getByRole('button', { name: 'More actions' }));
   await press('menuitem', new RegExp(`^${web(strings['action.editName'])}`));
 };
+/** The limits stand in a fold of their own. */
+const sandboxForm = async () => {
+  await press('button', new RegExp(`^(${sandbox['sb.add']}|${sandbox['sb.edit']})$`));
+  await press('button', new RegExp(`^${sandbox['sb.ed.resources']}`), await screen.findByRole('dialog', undefined, WAIT));
+};
 
 keepsWords(page, [
   { what: "a program's name and command", ...OPEN, title: web(strings['ed.title']), enter: edit, ...typed(new RegExp(`^${sandbox['np.command']}`), ' --kept') },
-  { what: "a program's sandbox", ...OPEN, title: web(sandbox['sb.ed.title']), enter: () => press('button', new RegExp(`^(${sandbox['sb.add']}|${sandbox['sb.edit']})$`)), ...typed(new RegExp(`^${sandbox['sb.ed.maxMemory']}`), '64M') },
+  { what: "a program's sandbox", ...OPEN, title: web(sandbox['sb.ed.title']), enter: sandboxForm, ...typed(new RegExp(`^${sandbox['sb.ed.maxMemory']}`), '64M') },
 ]);

@@ -10,7 +10,7 @@
  Vault                 │
                        │ In which chat * (required)
 On atlas ▾             │ │ Pick an open chat ▾
- Programs              │ For a Bot, ask it in its chat: it sets a timer.
+ Programs & apps       │ For a Bot, ask it in its chat: it sets a timer.
  Schedules             │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Scripts               │ How often
  Logs                  │

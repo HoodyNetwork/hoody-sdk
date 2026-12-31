@@ -32,14 +32,19 @@ export function useFolderReads(c: FilesComputer | undefined): PathReads {
   // Only the listing of the folder asked for now: an older folder's entries are never offered for another.
   const listed = dir !== null && q.data && q.data.path === path ? q.data : null;
   const failed = dir !== null && !listed && (q.isError || !c);
+  const { refetch } = q;
+  const retry = useCallback(() => void refetch(), [refetch]);
+  // Only a read that is on: one held back (no computer, not placed on a server yet, a path that is never read) must not be sent by a press.
+  const canRetry = dir !== null && !!c && (q.isError || q.isFetching);
   return useMemo(
     () => ({
       entries: listed ? listed.entries.filter((e) => !e.lossy).map((e) => ({ name: e.name, dir: e.dir })) : [],
       dir: listed ? dir : null,
       reading: dir !== null && !listed && !failed,
       failed,
+      ...(canRetry ? { retry } : {}),
       want,
     }),
-    [listed, dir, failed, want],
+    [listed, dir, failed, canRetry, retry, want],
   );
 }

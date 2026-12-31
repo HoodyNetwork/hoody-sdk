@@ -5,6 +5,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { act, renderPage, screen, userEvent, within } from '@app/testing';
 import { ADDRESS_UNKNOWN, addressOf, linkAddressOf, linkMap, linkOf, resetLinkWritesForTests } from './data';
 import { ADDRESS_FAST_FOR_MS, ADDRESS_POLL_MS, ADDRESS_POLL_SLOW_MS, JUST_LIVE_MS, NO_ANSWER_CLOCK, addressFault, addressPollMs, clockAnswer, justLive, shownAddress, type AnswerClock } from './logic';
+import { jobField, openMore } from './newbot.testkit';
 import page from './page';
 import strings from './strings.en.json';
 
@@ -253,7 +254,7 @@ describe('Link tab: the address line', () => {
   it('live for a while: no line at all', async () => {
     vi.useFakeTimers({ now: LIVE_NOW + JUST_LIVE_MS, toFake: ['Date'] });
     await linkTab('linkAddressLive');
-    await screen.findAllByText(/shop-bot/);
+    await screen.findAllByText(/my-app-bot/);
     expect(screen.queryByText(LIVE)).toBeNull();
     expect(screen.queryByText(PENDING)).toBeNull();
   });
@@ -261,7 +262,7 @@ describe('Link tab: the address line', () => {
   it('a link that is off says nothing about its address, even just live', async () => {
     vi.useFakeTimers({ now: LIVE_NOW, toFake: ['Date'] });
     await linkTab('linkAddressLiveOff');
-    await screen.findAllByText(/shop-bot/);
+    await screen.findAllByText(/my-app-bot/);
     for (const re of [PENDING, LIVE, FAILED]) expect(screen.queryByText(re)).toBeNull();
   });
 
@@ -275,7 +276,7 @@ describe('Link tab: the address line', () => {
   it('the newer read shows the link private (changed elsewhere): no line, even just live', async () => {
     vi.useFakeTimers({ now: LIVE_NOW, toFake: ['Date'] });
     await linkTab('linkAddressLiveNowPrivate');
-    await screen.findAllByText(/shop-bot/);
+    await screen.findAllByText(/my-app-bot/);
     for (const re of [PENDING, LIVE, FAILED]) expect(screen.queryByText(re)).toBeNull();
   });
 
@@ -291,13 +292,13 @@ describe('Link tab: the address line', () => {
 
   it('an older link whose address answers: no line', async () => {
     await linkTab('linkAddressReadyOld');
-    await screen.findAllByText(/shop-bot/);
+    await screen.findAllByText(/my-app-bot/);
     for (const re of [PENDING, LIVE, FAILED, FRESH]) expect(screen.queryByText(re)).toBeNull();
   });
 
   it('a link read only from the list (no address read): no line', async () => {
     await linkTab();
-    await screen.findAllByText(/shop-bot/);
+    await screen.findAllByText(/my-app-bot/);
     for (const re of [PENDING, LIVE, FAILED, FRESH]) expect(screen.queryByText(re)).toBeNull();
   });
 });
@@ -306,6 +307,8 @@ describe('New Bot: the done screen', () => {
   it('a link whose address is still spreading says "Getting your link ready…", not the one-minute note', async () => {
     await renderPage(page, { state: 'newBotLinkPending', path: '/bots?drawer=new&initial=c-atlas' });
     const dialog = await screen.findByRole('dialog', { name: strings['newBot.title'] });
+    await userEvent.type(jobField(dialog), 'Read the build log');
+    await openMore(dialog);
     const link = within(dialog).getByRole('switch', { name: strings['newBot.link'] });
     if (!(link as HTMLInputElement).checked) await userEvent.click(link);
     await userEvent.click(within(dialog).getByRole('button', { name: strings['newBot.create'] }));

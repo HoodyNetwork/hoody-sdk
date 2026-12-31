@@ -1,0 +1,84 @@
+/* The one lamp for a state: in the strip, in rows, on a face. */
+.lamp,
+.count {
+  --lamp: var(--run-lamp, light-dark(#128051, #2f9d69));
+  --lamp-sign: #c9f8de;
+
+  display: block;
+  flex: none;
+}
+
+.lamp {
+  inline-size: 8px;
+  block-size: 8px;
+  overflow: visible; /* the edge below lies around it */
+}
+
+.lamp[data-size='12'] {
+  inline-size: 12px;
+  block-size: 12px;
+}
+
+.lamp[data-state='needs'],
+.count[data-state='needs'] {
+  --lamp: #eeff22;
+  --lamp-sign: #141413;
+}
+
+.lamp[data-state='failed'],
+.count[data-state='failed'] {
+  --lamp: light-dark(#c4321f, #e0523d);
+  --lamp-sign: #fff;
+}
+
+.count[data-state='failed'] {
+  --lamp-sign: light-dark(#fff, #141413);
+}
+
+/* --lamp-edge: a thin edge where the lamp stands on a ground of its own yellow (kit/PointSign). */
+.ground {
+  fill: var(--lamp);
+  stroke: var(--lamp-edge, none);
+  stroke-width: 2px;
+  paint-order: stroke;
+}
+
+.sign {
+  fill: var(--lamp-sign);
+}
+
+/* A number is read, so by day the green is deeper than a plain lamp's; at night the lamp stays bright and the number is dark. */
+.count {
+  --lamp: light-dark(#107a4c, #2f9d69);
+  --lamp-sign: light-dark(#c9f8de, #141413);
+
+  min-inline-size: var(--count-size);
+  block-size: var(--count-size);
+  padding-inline: var(--sp-1);
+  border-radius: var(--count-radius);
+  background: var(--lamp);
+  color: var(--lamp-sign);
+  font: var(--count-font);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  text-align: center;
+}
+
+.count[data-soft] {
+  border-radius: var(--r-swatch);
+}
+
+.lamp[data-state='working'] .sign {
+  animation: lit 1.2s steps(2, jump-none) 25;
+}
+
+@keyframes lit {
+  50% { opacity: 0.25; }
+}
+
+/* Performance mode (kit/perf.ts) stops it. */
+:root[data-hx-perf] .lamp[data-state='working'] .sign { animation: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lamp[data-state='working'] .sign { animation: none; }
+}

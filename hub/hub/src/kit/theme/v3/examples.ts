@@ -68,26 +68,26 @@ const tile = (n: number, title: string, does: Does<Tile>) => ({ id: `tile-${n}`,
 // Every own entry of the shapes that can have one carries an example: small plausible values with each field its tiles read, for
 // the time before the person connects it (tiles.test.ts holds that).
 
-/** A shop: one script feeds four tiles, the server is a computer the person picks, the Bots come from the Hub. The week
+/** An app: one script feeds four tiles, the server is a computer the person picks, the Bots come from the Hub. The week
  *  leads as a chart that names its days (an `l` followed by two `s` stands beside them), the server is one line, the rest
  *  is below. */
-const shop = (): Json =>
+const app = (): Json =>
   dashboard({
-    name: 'My shop',
-    reason: 'Orders first, then the rest.',
+    name: 'My app',
+    reason: 'Sign-ups first.',
     columns: 4,
     cards: [['tile-1', 'l'], ['tile-2', 's'], ['tile-3', 's'], ['tile-4', 'full'], ['tile-5', 'm'], ['tile-6', 'm']],
     tiles: [
-      tile(1, 'Orders this week', { chart: { form: 'bars', series: [{ name: '', reads: { from: 'own-1', field: 'orders_week' } }], labels: { from: 'own-1', field: 'days' }, as: 'default', unit: '' } }),
-      tile(2, 'Orders today', { number: { reads: { from: 'own-1', field: 'orders_today' }, as: 'number', unit: '', before: { from: 'own-1', field: 'orders_yesterday' }, better: 'up', line: 'none' } }),
-      tile(3, 'Sales today', { number: { reads: { from: 'own-1', field: 'sales_today' }, as: 'money', unit: 'EUR', before: 'none', better: 'up', line: 'none' } }),
-      tile(4, 'Shop server', { state: { reads: { computer: 'own-2', reads: 'state' }, says: 'none' } }),
-      tile(5, 'Last orders', {
+      tile(1, 'Sign-ups this week', { chart: { form: 'bars', series: [{ name: '', reads: { from: 'own-1', field: 'signups_week' } }], labels: { from: 'own-1', field: 'days' }, as: 'default', unit: '' } }),
+      tile(2, 'Sign-ups today', { number: { reads: { from: 'own-1', field: 'signups_today' }, as: 'number', unit: '', before: { from: 'own-1', field: 'signups_yesterday' }, better: 'up', line: 'none' } }),
+      tile(3, 'Revenue today', { number: { reads: { from: 'own-1', field: 'revenue_today' }, as: 'money', unit: 'EUR', before: 'none', better: 'up', line: 'none' } }),
+      tile(4, 'App server', { state: { reads: { computer: 'own-2', reads: 'state' }, says: 'none' } }),
+      tile(5, 'Last sign-ups', {
         table: {
-          rows: { from: 'own-1', field: 'last_orders' },
+          rows: { from: 'own-1', field: 'signups' },
           columns: [
-            { head: 'Order', field: 'no', as: 'text', unit: '' },
-            { head: 'Total', field: 'total', as: 'money', unit: 'EUR' },
+            { head: 'User', field: 'id', as: 'text', unit: '' },
+            { head: 'Fee', field: 'fee', as: 'money', unit: 'EUR' },
             { head: 'Time', field: 'at', as: 'time', unit: '' },
           ],
           show: 10,
@@ -97,10 +97,10 @@ const shop = (): Json =>
     ],
     own: [
       {
-        id: 'own-1', says: 'shop orders', shape: 'values', every: 60,
-        example: { orders_today: 14, orders_yesterday: 11, orders_week: [9, 12, 8, 15, 10, 11, 14], days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], sales_today: 512.4, last_orders: [{ no: 'A-14', total: 39.9, at: '10:42' }, { no: 'A-13', total: 18.5, at: '10:15' }] },
+        id: 'own-1', says: 'app sign-ups', shape: 'values', every: 60,
+        example: { signups_today: 14, signups_yesterday: 11, signups_week: [9, 12, 8, 15, 10, 11, 14], days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], revenue_today: 512.4, signups: [{ id: 'U-14', fee: 39.9, at: '10:42' }, { id: 'U-13', fee: 18.5, at: '10:15' }] },
       },
-      { id: 'own-2', says: 'shop computer', shape: 'computer', every: 'default', example: { state: 'fine' } },
+      { id: 'own-2', says: 'app server', shape: 'computer', every: 'default', example: { state: 'fine' } },
     ],
   });
 
@@ -152,25 +152,25 @@ const beginner = (): Json => {
 /** A screen on a wall: no menu, the largest letters, four tiles of half a row each, all from one script. */
 const wall = (): Json =>
   dashboard({
-    name: 'Pool entrance',
-    reason: 'What a guest at the door wants to know, in the largest letters.',
+    name: 'Team room',
+    reason: 'Show app health across the room.',
     columns: 4,
     look: lookFromV1({ ...HOODY_SEEDS, type: { ...HOODY_SEEDS.type, scale: 1.25 } }),
     cards: [['tile-1', 'm'], ['tile-2', 'm'], ['tile-3', 'm'], ['tile-4', 'm']],
     tiles: [
-      tile(1, 'Pool', { state: { reads: { from: 'own-1', field: 'pool_open' }, says: 'none' } }),
-      tile(2, 'People inside', { number: { reads: { from: 'own-1', field: 'people_inside' }, as: 'number', unit: '', before: 'none', better: 'none', line: 'none' } }),
-      tile(3, 'Free lockers', { number: { reads: { from: 'own-1', field: 'lockers_free' }, as: 'number', unit: '', before: 'none', better: 'none', line: 'none' } }),
-      tile(4, 'Water', { number: { reads: { from: 'own-1', field: 'water_degrees' }, as: 'number', unit: '°C', before: 'none', better: 'none', line: 'none' } }),
+      tile(1, 'App', { state: { reads: { from: 'own-1', field: 'app_status' }, says: 'none' } }),
+      tile(2, 'Visitors now', { number: { reads: { from: 'own-1', field: 'visitors' }, as: 'number', unit: '', before: 'none', better: 'none', line: 'none' } }),
+      tile(3, 'Errors today', { number: { reads: { from: 'own-1', field: 'errors_today' }, as: 'number', unit: '', before: 'none', better: 'none', line: 'none' } }),
+      tile(4, 'Response', { number: { reads: { from: 'own-1', field: 'response_ms' }, as: 'number', unit: 'ms', before: 'none', better: 'none', line: 'none' } }),
     ],
-    own: [{ id: 'own-1', says: 'swimming pool', shape: 'values', every: 60, example: { pool_open: 'Open', people_inside: 38, lockers_free: 74, water_degrees: 26.5 } }],
+    own: [{ id: 'own-1', says: 'app health', shape: 'values', every: 60, example: { app_status: 'Up', visitors: 38, errors_today: 74, response_ms: 26.5 } }],
   });
 
 export function dashboardExamples(): DashboardExample[] {
   return [
-    { id: 'shop', place: 'beside', wish: 'My shop: orders today and through the week, sales, how the server is, the last ten orders, and my Bots', doc: shop() },
+    { id: 'app', place: 'beside', wish: 'My app with sign-ups today and this week, revenue, server status, the last ten sign-ups and my Bots', doc: app() },
     { id: 'developer', place: 'beside', wish: 'Processor, memory and disk of my two computers, a row for each, their programs and what is unread, dense and always dark', doc: developer() },
     { id: 'beginner', place: 'home', wish: 'My mother uses this. Big letters, only chat, mail and help', doc: beginner() },
-    { id: 'wall', place: 'screen', wish: 'A screen on the wall at the entrance of a swimming pool, read from afar: whether it is open, people inside, free lockers, water temperature', words: 'wall screen tv television lobby afar metres meters', doc: wall() },
+    { id: 'wall', place: 'screen', wish: 'A wall screen in our team room showing app status, visitors now, errors today and response time', words: 'wall screen tv television lobby afar metres meters', doc: wall() },
   ];
 }

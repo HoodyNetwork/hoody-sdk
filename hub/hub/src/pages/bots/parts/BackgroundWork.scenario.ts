@@ -18,12 +18,12 @@ const task = (sessionId: string, title: string, state: Delegate['state'], asks: 
   sessionId, title, state, computerId: 'c-atlas', model: 'hoody-ai/hoody-free', waitingOn: asks[0]?.summary ?? null, startedAt: at, asks,
 });
 const WAITING = task('s-wait', 'Deploy the staging site', 'waiting', [{ id: 'g1', kind: 'approval', summary: 'bash: ./deploy.sh staging' }]);
-const WORKING = task('s-work', 'Fix the failing checkout tests', 'working');
+const WORKING = task('s-work', 'Fix the failing sign-up tests', 'working');
 const IDLE = task('s-idle', 'Plan the backup job', 'idle');
 const links = { taskHref: (sid: string) => `#/bots?wsel=${sid}`, aiHref: () => '', tasksHref: '#/bots?tab=work' };
 
 export default scenarios('BackgroundWork', BackgroundWork, {
-  ignored: { lineSays: 'spoken only: whether the end of the work is said here too; a terminal has no such region', stale: PANEL, readAt: PANEL, unreadFailed: PANEL, taskHref: PANEL, onOpenTask: PANEL, aiHref: PANEL, tasksHref: PANEL },
+  ignored: { lineSays: 'spoken only: whether the end of the work is said here too; a terminal has no such region', stale: PANEL, readAt: PANEL, unreadFailed: PANEL, taskHref: PANEL, onOpenTask: PANEL, onStopTask: PANEL, aiHref: PANEL, tasksHref: PANEL },
   cases: [
     {
       name: 'the label is drawn while tasks work or wait',

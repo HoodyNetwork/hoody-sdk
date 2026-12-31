@@ -30,6 +30,8 @@ function show(o: { knows?: boolean; spec?: string; read?: MemberRead }) {
   return onPick;
 }
 const list = () => screen.queryByRole('button', { name: new RegExp(`${levels['tl.title']} · Checker`) });
+/** A level in the open list, by its first word: each has a line about it under its name. */
+const option = (name: string) => screen.getAllByRole('option').find((o) => o.textContent?.startsWith(name))!;
 
 afterEach(() => { cleanup(); queryClient.clear(); });
 
@@ -38,7 +40,7 @@ it('offers the levels of its model and no other; a pick names its member once', 
   await waitFor(() => expect(list()).toBeEnabled());
   await userEvent.click(list()!);
   expect((await screen.findAllByRole('option')).map((x) => x.textContent)).toEqual([levels['tl.default'], levels['tl.low'], levels['tl.high']].map((name) => expect.stringContaining(name)));
-  await userEvent.click(screen.getByRole('option', { name: levels['tl.high'] }));
+  await userEvent.click(option(levels['tl.high']));
   expect(onPick.mock.calls).toEqual([['verifier_effort', 'high']]);
 });
 
@@ -59,6 +61,7 @@ it('Automatic has none, but a level that is held there can be taken away', async
   const onPick = show({ spec: '', read: set('high') });
   await waitFor(() => expect(list()).toHaveTextContent(levels['tl.high']));
   await userEvent.click(list()!);
-  await userEvent.click(await screen.findByRole('option', { name: levels['tl.default'] }));
+  await screen.findAllByRole('option');
+  await userEvent.click(option(levels['tl.default']));
   expect(onPick.mock.calls).toEqual([['verifier_effort', '']]);
 });

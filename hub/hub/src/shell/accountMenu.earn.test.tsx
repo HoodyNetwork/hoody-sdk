@@ -9,7 +9,7 @@ import { ShellDataProvider } from './context';
 import { PagesProvider } from './pageLinks';
 import { AccountMenu } from './Switchers';
 
-vi.mock('@core', () => ({ useCan: () => true }));
+vi.mock('@core', async (load) => ({ ...(await load<object>()), useCan: () => true }));
 
 const pg = (id: string) => ({ id, path: `/${id}`, title: id, strings: {}, status: 'ready' }) as unknown as PageManifest;
 const navigate = vi.fn();
@@ -54,18 +54,20 @@ describe('account menu: Earn · Affiliates', () => {
     await press(screen.getByRole('button', { name: 'Account menu' }));
     const item = screen.getByRole('menuitem', { name: 'Earn · Affiliates' });
     expect(item).toHaveAttribute('href', '/referrals');
-    // The separator under the links counts Earn, so Earn alone still gets it (2 separators: here and above Keyboard
-    // shortcuts).
+    // The separator under the account's pages counts Earn, so Earn alone still gets it (3 separators: here, under the links
+    // to Docs and What's new, and above Keyboard shortcuts).
     const seps = Array.from(document.querySelectorAll('[role="separator"]'));
-    expect(seps).toHaveLength(2);
-    expect(item.compareDocumentPosition(seps[0]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(seps).toHaveLength(3);
+    expect(item.nextElementSibling).toBe(seps[0]);
+    expect(seps[0]!.nextElementSibling).toHaveTextContent('Docs');
   });
 
-  it('no served account pages: no leading separator (only the one above Keyboard shortcuts)', async () => {
+  it('no served account pages: no leading separator (only the ones under the links and above Keyboard shortcuts)', async () => {
     mount(<AccountMenu />, []);
     await press(screen.getByRole('button', { name: 'Account menu' }));
     expect(screen.queryByRole('menuitem', { name: 'Earn · Affiliates' })).toBeNull();
-    expect(document.querySelectorAll('[role="separator"]')).toHaveLength(1);
+    expect(document.querySelectorAll('[role="separator"]')).toHaveLength(2);
     expect(screen.getByRole('menu').firstElementChild).not.toHaveAttribute('role', 'separator');
+    expect(screen.getByRole('menuitem', { name: 'Docs' }).previousElementSibling).not.toHaveAttribute('role', 'separator');
   });
 });

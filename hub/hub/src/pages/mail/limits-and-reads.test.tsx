@@ -34,7 +34,7 @@ describe('a limit of 0 without a count', () => {
   it('reads "Not included", never "Unknown"', async () => {
     const items = usageItems({ noUsed: true }).map((i) => ((i as { key: string }).key === 'max_throwaways' ? { key: 'max_throwaways', kind: 'count', max: 0 } : i));
     await renderPage(page, {
-      path: '/mail/usage',
+      path: '/mail/usage?all=1',
       rules: [reply(routes.usage, () => answers.ok({
         resets_at: NOW + 3600, items,
         sending: { mode: 'full', state: 'ok', external_available: true }, forwarding: { available: 'on' }, hooks: { computer_targets_available: true }, image_proxy: true, mailboxes: [],

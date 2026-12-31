@@ -27,26 +27,30 @@ interface Props {
   card: UrlCard;
   web: Pick<UrlWidgets, 'rename' | 'resize' | 'remove'>;
   onHide: (key: string) => void;
+  windowName?: string;
+  changeWindow?: (name?: string) => void;
 }
 
-export function UrlWidgetCard({ card, web, onHide }: Props) {
+export function UrlWidgetCard({ card, web, onHide, windowName, changeWindow }: Props) {
   const t = useStrings(strings);
   const [generation, setGeneration] = useState(0);
-  const [renaming, setRenaming] = useState<string | null>(null);
-  const [removing, setRemoving] = useState(false);
+  const [local, setLocal] = useState<string>();
+  const current = changeWindow ? windowName : local;
+  const show = changeWindow ?? setLocal;
+  const rename = `rename-widget-${card.id}`;
+  const remove = `remove-widget-${card.id}`;
   const name = card.title;
   const sizes: readonly [WidgetSize, 'menu.small' | 'menu.medium' | 'menu.large'][] = [['s', 'menu.small'], ['m', 'menu.medium'], ['l', 'menu.large']];
   const menu: MenuEntry[] = [
     { id: 'open', label: t('menu.open', { name }), icon: 'external', onAction: () => openTab(card.url) },
     ...(card.frame ? [{ id: 'reload', label: t('menu.reload', { name }), icon: 'reload' as const, onAction: () => setGeneration((g) => g + 1) }] : []),
-    { id: 'rename', label: t('menu.rename', { name }), icon: 'pen', onAction: () => setRenaming(card.name) },
+    { id: 'rename', label: t('menu.rename', { name }), icon: 'pen', onAction: () => show(rename) },
     '-',
     ...sizes.map(([size, key]) => ({ id: `size-${size}`, label: t(key), checked: card.size === size, onAction: () => web.resize(card.id, size) })),
     '-',
     { id: 'hide', label: t('menu.hide', { name }), icon: 'eye-off', onAction: () => onHide(card.key) },
-    { id: 'remove', label: t('menu.remove', { name }), icon: 'trash', onAction: () => setRemoving(true) },
+    { id: 'remove', label: t('menu.remove', { name }), icon: 'trash', onAction: () => show(remove) },
   ];
-  const nameBad = renaming !== null && cleanName(renaming) === null;
   return (
     <Widget size={card.size} title={<WidgetTitle><bdi>{name}</bdi></WidgetTitle>} menu={menu} flush={card.frame}>
       <div className={s.body} data-size={card.size} data-frame={card.frame || undefined}>
@@ -71,35 +75,49 @@ export function UrlWidgetCard({ card, web, onHide }: Props) {
           <AddressText url={card.url} />
         </p>
       </div>
-      <Dialog
-        overlayId="home-widget-rename"
-        centered
-        primaryIcon="pen"
-        isOpen={renaming !== null}
-        onOpenChange={(open) => !open && setRenaming(null)}
-        title={t('rename.title')}
-        primaryLabel={t('rename.save')}
-        primaryDisabled={nameBad}
-        onPrimary={() => {
-          if (renaming !== null && web.rename(card.id, renaming)) setRenaming(null);
-        }}
-      >
-        <TextField label={t('rename.label')} description={t('rename.hint')} value={renaming ?? ''} onChange={setRenaming} maxLength={NAME_MAX + 20} errorMessage={nameBad ? t('add.nameBad') : undefined} />
-      </Dialog>
+      {current === rename && <Rename card={card} web={web} close={() => show(undefined)} />}
       <ConfirmDialog
         overlayId="home-widget-remove"
+        sign="web"
         confirmIcon="trash"
-        isOpen={removing}
-        onOpenChange={setRemoving}
+        isOpen={current === remove}
+        onOpenChange={(open) => { if (!open) show(undefined); }}
         tone="danger"
         title={t('remove.title')}
         body={t('remove.body', { name })}
         confirmLabel={t('remove.confirm')}
         onConfirm={() => {
           web.remove(card.id);
-          setRemoving(false);
+          show(undefined);
         }}
       />
     </Widget>
+  );
+}
+
+function Rename({ card, web, close }: Pick<Props, 'card' | 'web'> & { close: () => void }) {
+  const t = useStrings(strings);
+  const [renaming, setRenaming] = useState(card.name);
+  const nameBad = cleanName(renaming) === null;
+  return (
+    <Dialog
+      overlayId="home-widget-rename"
+      sign="web"
+      why={<AddressText url={card.url} />}
+      dirty={renaming !== card.name}
+      guardParams={['win']}
+      centered
+      primaryIcon="pen"
+      isOpen
+      onOpenChange={(open) => { if (!open) close(); }}
+      title={t('rename.title')}
+      primaryLabel={t('rename.save')}
+      primaryDisabled={nameBad}
+      onPrimary={() => {
+        if (web.rename(card.id, renaming)) close();
+      }}
+    >
+      <TextField label={t('rename.label')} description={t('rename.hint')} value={renaming} onChange={setRenaming} maxLength={NAME_MAX + 20} errorMessage={nameBad ? t('add.nameBad') : undefined} />
+    </Dialog>
   );
 }

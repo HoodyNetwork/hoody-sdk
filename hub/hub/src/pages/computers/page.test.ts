@@ -5,8 +5,10 @@ import { checkSshKey } from './ssh-logic';
 import { check as checkCommand, destructive, keepable, looksSecret, readHistory, addHistory, historyDoc } from './cmd-logic';
 import { parseEnv } from './create-logic';
 import { computerNeedsLook, suggestName } from '@core';
-import { allowedOps, allows, bucket, findByHandle, handleOf, maskUrl, opsFor, stateGroup, stripParts, subView, uptimeParts } from './logic';
+import { allowedOps, allows, bucket, findByHandle, handleOf, maskUrl, opsFor, projectKey, stateGroup, stripParts, subView, uptimeParts } from './logic';
+import { formatFilter, parseFilter } from '@kit/data/DataTableViewLogic';
 import { computers } from './fixtures';
+import { projectOptions } from './parts/filterFaces';
 import { links } from './links';
 import page from './page';
 import strings from './strings.en.json';
@@ -75,6 +77,13 @@ describe('ids and handles', () => {
     expect(findByHandle(list, 'alpha.0000')).toBeUndefined();
     expect(findByHandle(list, undefined)).toBeUndefined();
   });
+  it('several projects in the address keep each name whole, with a comma in it too', () => {
+    const [a, b] = [{ id: HEX, name: 'Web, API' }, { id: 'f'.repeat(24), name: 'Lab' }];
+    const picked = projectOptions([a, b]).map((o) => o.value);
+    expect(picked).toEqual([projectKey(a), projectKey(b)]);
+    expect(parseFilter('multi', formatFilter({ kind: 'multi', values: picked }))).toEqual({ kind: 'multi', values: picked });
+    expect(projectKey(b)).toBe(handleOf(b));
+  });
   it('groups states for the State chip', () => {
     const list = [mk('a', 'running'), mk('b', 'stopped'), mk('c', 'failed')];
     expect(list.map((c) => stateGroup(c.status))).toEqual(['running', 'stopped', 'problems']);
@@ -142,9 +151,9 @@ describe('ssh key and create form rules', () => {
 describe('computers page', () => {
   it('lists computers and opens one into the detail', async () => {
     const { router } = await renderPage(page);
-    const table = await screen.findByRole('table', {}, { timeout: 8000 });
-    await within(table).findByText('atlas');
-    await userEvent.click(within(table).getByText('borealis'));
+    // Each computer is a tile; its picture is the way in.
+    expect((await screen.findAllByRole('link', { name: 'atlas' }, { timeout: 8000 })).length).toBeGreaterThan(0);
+    await userEvent.click(screen.getAllByRole('link', { name: 'borealis' })[0]!);
     expect(router.state.location.search).toMatchObject({ sel: expect.stringMatching(/^borealis\.[0-9a-f]{12}$/) });
   });
 
@@ -171,21 +180,20 @@ describe('computers page', () => {
   it('shows the detail of a deep-linked computer without its full id', async () => {
     const { container } = await renderPage(page, { path: '/computers?sel=atlas.00a1' });
     expect((await screen.findAllByText('atlas', {}, { timeout: 8000 })).length).toBeGreaterThan(0);
-    // The page never shows the full id. Its uses in the markup: the Files link's `cid`, which the Files page reads as
-    // that computer exactly (files/logic.ts startHref), so the link opens it even past the list Files reads; and the
-    // server links' `?server=`, the server's id (never the computer's), which opens exactly that server's panel (a
-    // name can belong to more than one server), read once and dropped from the address.
+    // The page never shows the full id. Its one use in the markup is the server links' `?server=`, the server's id (never
+    // the computer's), which opens exactly that server's window (a name can belong to more than one server), read once
+    // and dropped from the address. The way to its files (parts/DetailView.tsx) carries the id as `cid`, which the Files page
+    // reads as that computer exactly (files/logic.ts startHref): this one address and nothing else.
     expect(container.textContent?.match(/[0-9a-f]{24}/g) ?? []).toEqual([]);
-    const files = [...container.querySelectorAll('a[href^="#/files?"]')].map((a) => a.getAttribute('href'));
-    expect(files).toEqual(['#/files?computer=atlas.0000000000a1&cid=c0a7150000000000000000a1']);
     const atlas = computers.find((c) => c.name === 'atlas')!;
     const toServer = [...container.querySelectorAll('a[href^="#/computers/servers?"]')].map((a) => a.getAttribute('href'));
     expect(toServer.length).toBeGreaterThan(0);
     expect(new Set(toServer)).toEqual(new Set([`#${links.server(atlas.server_id!)}`]));
     const rest = container.innerHTML
-      .replaceAll('#/files?computer=atlas.0000000000a1&amp;cid=c0a7150000000000000000a1"', '#/files?computer=atlas.0000000000a1"')
+      .replaceAll('#/files?computer=atlas.0000000000a1&amp;cid=c0a7150000000000000000a1&amp;path=%2F"', '#/files?computer=atlas.0000000000a1"')
       .replaceAll(`#${links.server(atlas.server_id!)}"`, '#/computers/servers"');
-    expect(rest.match(/.{40}[0-9a-f]{24}.{12}/g) ?? []).toEqual([]);
+    // As one text, so that a failure names the places.
+    expect((rest.match(/.{0,60}[0-9a-f]{24}.{0,12}/g) ?? []).join('\n')).toBe('');
   });
 
   it('says so when the selected computer is gone', async () => {

@@ -79,12 +79,12 @@ describe('the checkout', () => {
 
   it('reads in the shared order: what you buy, the owner, what you pay now with every later price, then the agreement', async () => {
     const { dialog } = await openCheckout();
-    const item = within(dialog).getByRole('group', { name: 'You buy' });
+    // What is bought is the window's own head: its name, and what comes with it.
+    const item = within(dialog).getByRole('heading', { name: 'Buy ada-studio.com' });
     const owner = within(dialog).getByRole('button', { name: /Registered to/ });
     const pay = within(dialog).getByRole('group', { name: 'You pay now' });
     const agree = within(dialog).getByRole('checkbox', { name: AGREE });
-    expect(item).toHaveTextContent('ada-studio.com');
-    expect(item).toHaveTextContent(strings['buy.dnsNote']);
+    expect(within(dialog).getByText(strings['buy.dnsNote'])).toBeVisible();
     const parts = [item, owner, pay, agree];
     for (let i = 1; i < parts.length; i += 1) expect(parts[i - 1]!.compareDocumentPosition(parts[i]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // The price, what it is for, and each year after; the wallet as the quote says it, never an amount the quote has not.
@@ -115,7 +115,7 @@ describe('the checkout', () => {
     const dialog = await screen.findByRole('dialog', { name: `Buy ${name}` }, { timeout: 20000 });
     await within(dialog).findByText('You pay now', undefined, { timeout: 20000 });
     expect(within(dialog).getAllByRole('button', { name: /^Buy for \$/ }).length).toBeGreaterThan(0);
-    expect(within(dialog).getByRole('group', { name: 'You buy' })).toHaveTextContent(name);
+    expect(within(dialog).getByRole('heading', { name: `Buy ${name}` })).toBeVisible();
   });
 
   it('Buy sends the shown total as the most it may charge, the saved owner and the agreement, then opens the order', async () => {
@@ -368,12 +368,14 @@ describe('renewing', () => {
     expect(await screen.findByText(say('order.band.renewedUndated', { name: 'ada.dev' }))).toBeTruthy();
   });
 
-  it('in the grace period: 1 year at the late price, the band offers Renew now', async () => {
-    await renderPage(page, { path: '/domains/borealis.shop' });
-    expect(await screen.findByText(/Renew it soon to keep it\./)).toBeTruthy();
+  it('in the grace period: 1 year at the late price, the name itself says Expired and offers Renew now', async () => {
+    await renderPage(page, { path: '/domains/borealis.dev' });
+    const way = await screen.findByRole('list', { name: strings['way.label'] }, { timeout: 20000 });
+    expect(await within(way).findByRole('button', { name: strings['renew.expiredAction'] }, { timeout: 20000 })).toBeTruthy();
+    expect(way).toHaveTextContent(strings['status.expired']);
     cleanup();
-    await renderPage(page, { path: '/domains/borealis.shop?renewal=now' });
-    const dialog = await screen.findByRole('dialog', { name: say('renew.title', { name: 'borealis.shop' }) }, { timeout: 20000 });
+    await renderPage(page, { path: '/domains/borealis.dev?renewal=now' });
+    const dialog = await screen.findByRole('dialog', { name: say('renew.title', { name: 'borealis.dev' }) }, { timeout: 20000 });
     expect(await within(dialog).findByText(strings['renew.late'])).toBeTruthy();
     expect(await within(dialog).findByText(say('quote.years_one', { count: 1 }))).toBeTruthy();
     expect(within(dialog).queryByRole('button', { name: /Term/ })).toBeNull();
@@ -386,7 +388,8 @@ describe('renewing', () => {
     await user.click(within(dialog).getByRole('switch', { name: strings['renew.auto'] }));
     await user.click(within(dialog).getAllByRole('button', { name: strings['renew.save'] }).at(-1)!);
     await waitFor(() => expect(screen.queryByRole('dialog', { name: say('renew.settingsTitle', { name: 'ada.dev' }) })).toBeNull());
-    await waitFor(() => expect(screen.getByText(strings['renew.auto']).closest('dt')?.nextElementSibling?.textContent).toBe(strings.off));
+    // The row of the renewal says it at once.
+    expect(await screen.findByText((text) => text.startsWith(`${strings['renew.auto']}: ${strings.off}`), undefined, { timeout: 10000 })).toBeTruthy();
   });
 
   it('a lead time that makes it due says it renews within the hour', async () => {

@@ -53,10 +53,10 @@ describe('words', () => {
 
   it('the storage summary shows its percentage once', async () => {
     await renderPage(page, { path: '/vault' });
-    const meta = await screen.findByText(/of \d+ MB/);
+    // One line under the entries: "3% of the account's 50 MB used".
+    const meta = await screen.findByText(/\d+ MB used/);
     const used = meta.textContent ?? '';
-    expect(used).toMatch(/\d+\s*%/);
     expect(used.match(/\d+\s*%/g) ?? []).toHaveLength(1);
-    expect(used).toMatch(/of \d+\sMB/);
+    expect(screen.getAllByText(/\d+\s*%/)).toHaveLength(1);
   });
 });

@@ -10,6 +10,7 @@ import { reply, type FixtureAnswer, type FixtureRequest } from '@core';
 import { formatDate } from '@kit';
 import { contactLimits } from './contactChecks';
 import { table } from './data';
+import { detailsOf } from './details.testing';
 import { resetFixtureServer } from './fixtures';
 import { EMPTY_CONTACT, NS_MAX, nsProblem, parseDomain, parseRecordLines, priorityRange, recordProblem, registerBody, renewJumps, renewYears, renewalTerms } from './logic';
 import page from './page';
@@ -123,7 +124,7 @@ describe('a domain whose transfer code is got on request', () => {
 
   it('the overview says the lock is on, managed by Hoody', async () => {
     await renderPage(page, { state: 'byRequest', path: '/domains/ada.dev' });
-    expect((await screen.findAllByText(strings['lock.managed'], undefined, { timeout: 20000 })).length).toBeGreaterThan(0);
+    expect(within(await detailsOf(strings['ov.registration'])).getAllByText(strings['lock.managed']).length).toBeGreaterThan(0);
   });
 
   it('requesting the code sends the password; the request then shows from the domain read, and again after a reload', async () => {
@@ -304,9 +305,10 @@ describe('checkout: WHOIS privacy and the renewal price', () => {
     expect(renewJumps(null, 3999)).toBe(false);
     await renderPage(page, { path: '/domains/tlds' });
     expect((await screen.findAllByText('.shop', undefined, { timeout: 20000 })).length).toBeGreaterThan(0);
-    // Louder: a pill whose tip says why (its trigger is a button named by the price); an equal renewal is plain text.
-    expect(screen.getAllByRole('button', { name: '$39.99' }).length).toBeGreaterThan(0);
-    expect(screen.queryAllByRole('button', { name: '$18.99' })).toEqual([]);
+    // Louder: the words stand under the price; an equal renewal is the price alone.
+    const cell = (price: string) => screen.getAllByText(price).map((x) => x.closest('td, [role="gridcell"]')?.textContent ?? '');
+    expect(cell('$39.99').some((x) => x.includes(strings['price.renewJump']))).toBe(true);
+    expect(cell('$18.99').some((x) => x.includes(strings['price.renewJump']))).toBe(false);
   });
 
   it('the price list marks the endings with privacy included, once the catalogue says it', async () => {
@@ -693,7 +695,7 @@ describe('privacy, receipt and renewal fixes', () => {
   it('a renewal under way: no Renew now, the row leads to Orders; expired, a band says so instead of Renew now', async () => {
     const underway = { auto_renew: true, renew_lead_days: 35, renews_at: null, charge_cents: null, will_renew: true, wallet_coverage: null, years: null, renewing: true };
     await renderPage(page, { path: '/domains/brook-lane.dev', rules: [reads(viewOf({ renewal: underway }))] });
-    expect(await screen.findByText(strings['renew.underway'], undefined, { timeout: 20000 })).toBeTruthy();
+    expect(within(await detailsOf(strings['ov.renewal'])).getByText(strings['renew.underway'])).toBeTruthy();
     expect(screen.queryByRole('button', { name: strings['renew.now'] })).toBeNull();
     cleanup();
     resetFixtureServer();

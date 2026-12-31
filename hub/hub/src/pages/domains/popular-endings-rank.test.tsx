@@ -1,6 +1,6 @@
-// Vitest: the popular endings follow the catalogue's ranking when it gives one: Find a domain's strip and the Prices
-// page's "Popular endings" group name the same endings (only endings on sale count). With no rank, both keep the
-// page's own short list.
+// Vitest: the popular endings follow the catalogue's ranking when it gives one: the "Popular endings" group of the price
+// list names them, at the address of Find a domain and at the one of Prices (only endings on sale count). With no rank,
+// both keep the page's own short list.
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, renderPage, screen, waitFor } from '@app/testing';
 import { reply, type FixtureAnswer } from '@core';
@@ -21,13 +21,9 @@ const row = (tld: string, rank?: number, register: number | null = 1000) => ({
 /** The catalogue: com unranked, two ranked endings outside the page's own list, and a ranked one not on sale. */
 const ranked = () => [reply(routes.tlds, () => answer([row('com'), row('net'), row('zz', 2), row('qq', 1), row('gone', 3, null)]))];
 const ids = () => [...document.querySelectorAll('tr[data-row-id]')].map((r) => r.getAttribute('data-row-id'));
-/** An ending shown as a card of Find's popular strip: the grid under its heading (the drawing beside the field and the
- *  "Cheapest endings" row also write endings: not counted). */
-const inStrip = (ending: string): boolean => {
-  const grid = screen.getByText(strings['find.popular']).closest('div')?.nextElementSibling;
-  return [...(grid?.children ?? [])].some((card) => card.textContent?.startsWith(ending) === true);
-};
-/** The rows of the Prices page under its "Popular endings" heading, before the next group. */
+/** The endings under "Popular endings" on Find a domain. */
+const popularFound = () => [...document.querySelectorAll(`#domains-endings section[aria-label="${strings['prices.popular']}"] li b`)].map((b) => b.textContent?.slice(1));
+/** The rows of the price list under its "Popular endings" heading, before the next group. */
 const popularGroup = () => {
   const all = [...document.querySelectorAll('tr')];
   const at = all.findIndex((tr) => tr.textContent?.includes(strings['prices.popular']));
@@ -44,16 +40,13 @@ describe('the popular endings follow the catalogue ranking', () => {
     expect(popularGroup().sort()).toEqual(['qq', 'zz']);
   });
 
-  it('Find: the strip shows the same ranked endings on sale (the unpriced one is skipped)', async () => {
+  it('Find: the list under the field shows the same ranked endings on sale (the unpriced one is skipped)', async () => {
     await renderPage(page, { path: '/domains/new', rules: ranked() });
-    await screen.findByText(strings['find.popular']);
-    await waitFor(() => expect(inStrip('.qq')).toBe(true));
-    expect(inStrip('.zz')).toBe(true);
-    expect(inStrip('.gone')).toBe(false);
-    expect(inStrip('.com')).toBe(false);
+    await screen.findByText('.zz');
+    await waitFor(() => expect(popularFound().sort()).toEqual(['qq', 'zz']));
   });
 
-  it('no rank anywhere and a popular ending not on sale: Prices leaves it out of the popular group, as Find\'s strip does', async () => {
+  it('no rank anywhere and a popular ending not on sale: it is left out of the popular group, at both addresses', async () => {
     const unpricedCom = [reply(routes.tlds, () => answer([row('com', undefined, null), row('net'), row('zz')]))];
     await renderPage(page, { path: '/domains/tlds', rules: unpricedCom });
     await screen.findByText('.zz');
@@ -61,12 +54,11 @@ describe('the popular endings follow the catalogue ranking', () => {
     cleanup();
     resetFixtureServer();
     await renderPage(page, { path: '/domains/new', rules: unpricedCom });
-    await screen.findByText(strings['find.popular']);
-    await waitFor(() => expect(inStrip('.net')).toBe(true));
-    expect(inStrip('.com')).toBe(false);
+    await screen.findByText('.zz');
+    await waitFor(() => expect(popularFound()).toEqual(['net']));
   });
 
-  it('no rank anywhere: both keep the page\'s own list (com first on Prices, .com in the strip)', async () => {
+  it('no rank anywhere: both keep the page\'s own list, com first', async () => {
     const plain = [reply(routes.tlds, () => answer([row('zz'), row('com'), row('net')]))];
     await renderPage(page, { path: '/domains/tlds', rules: plain });
     await screen.findByText('.zz');
@@ -74,8 +66,7 @@ describe('the popular endings follow the catalogue ranking', () => {
     cleanup();
     resetFixtureServer();
     await renderPage(page, { path: '/domains/new', rules: plain });
-    await screen.findByText(strings['find.popular']);
-    await waitFor(() => expect(inStrip('.com')).toBe(true));
-    expect(inStrip('.zz')).toBe(false);
+    await screen.findByText('.zz');
+    await waitFor(() => expect(popularFound()).toEqual(['com', 'net']));
   });
 });

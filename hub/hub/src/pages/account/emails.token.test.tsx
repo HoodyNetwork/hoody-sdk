@@ -26,7 +26,7 @@ describe('Support replies in a token session', () => {
   it('is off, says why, and a press changes nothing', async () => {
     as.token = true;
     const user = userEvent.setup();
-    await renderPage(page, {});
+    await renderPage(page, { path: '/account?section=emails' });
     const sw = await support();
     expect(sw).toBeChecked();
     expect(sw).toBeDisabled();
@@ -38,7 +38,7 @@ describe('Support replies in a token session', () => {
 
   it('an account session can press it', async () => {
     as.token = false;
-    await renderPage(page, {});
+    await renderPage(page, { path: '/account?section=emails' });
     const sw = await support();
     await waitFor(() => expect(sw).toBeEnabled(), { timeout: 8000 });
     expect(sw).toHaveAccessibleDescription(strings['mail.supportHelp']);
@@ -54,7 +54,7 @@ describe('Product updates in a token session', () => {
   it('is off, says why, and a press changes nothing', async () => {
     as.token = true;
     const user = userEvent.setup();
-    await renderPage(page, {});
+    await renderPage(page, { path: '/account?section=emails' });
     const sw = await updates();
     expect(sw).toBeChecked();
     expect(sw).toBeDisabled();
@@ -66,7 +66,7 @@ describe('Product updates in a token session', () => {
 
   it('an account session can press it', async () => {
     as.token = false;
-    await renderPage(page, {});
+    await renderPage(page, { path: '/account?section=emails' });
     const sw = await updates();
     await waitFor(() => expect(sw).toBeEnabled(), { timeout: 8000 });
     expect(sw).toHaveAccessibleDescription(strings['mail.updatesHelp']);

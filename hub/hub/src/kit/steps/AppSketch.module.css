@@ -1,0 +1,69 @@
+/* A small drawing of Telegram, Discord or Slack: each in its own colours, light and dark. */
+.figure { container: glimpse / inline-size; display: grid; align-content: start; gap: var(--sp-2); min-inline-size: 0; margin: 0; }
+.caption { color: var(--hx-muted); font: var(--t-small); }
+
+.window {
+  --g-ground: #dfe7ec;
+  --g-bar: #fff;
+  --g-ink: #17212b;
+  --g-soft: #5f7280;
+  --g-them: #fff;
+  --g-me: #e2f8cb;
+  --g-do: #2481cc;
+  --g-line: rgb(16 16 16 / 14%);
+
+  overflow: hidden;
+  border: 1px solid var(--g-line);
+  border-radius: 8px;
+  background: var(--g-ground);
+  color: var(--g-ink);
+  font: var(--t-small);
+  user-select: none;
+}
+
+.window[data-app="discord"] { --g-ground: #fff; --g-bar: #f2f3f5; --g-ink: #1e1f22; --g-soft: #5c5e66; --g-them: #f2f3f5; --g-me: #e6e8fd; --g-do: #4752c4; }
+.window[data-app="slack"] { --g-ground: #fff; --g-bar: #f6f2f7; --g-ink: #1d1c1d; --g-soft: #616061; --g-them: #f5f4f5; --g-me: #e4f1ed; --g-do: #007a5a; }
+
+:global(:root[data-hx-theme="dark"]) .window { --g-ground: #0e1621; --g-bar: #17212b; --g-ink: #f0f3f5; --g-soft: #93a4b1; --g-them: #1f2c39; --g-me: #2b5278; --g-do: #2b7fc0; --g-line: rgb(255 255 255 / 16%); }
+:global(:root[data-hx-theme="dark"]) .window[data-app="discord"] { --g-ground: #313338; --g-bar: #2b2d31; --g-ink: #f2f3f5; --g-soft: #b5bac1; --g-them: #3b3d44; --g-me: #41456b; --g-do: #4752c4; }
+:global(:root[data-hx-theme="dark"]) .window[data-app="slack"] { --g-ground: #1a1d21; --g-bar: #27242c; --g-ink: #e8e8e8; --g-soft: #ababad; --g-them: #2a2d31; --g-me: #21423a; --g-do: #007a5a; }
+
+.bar { display: flex; align-items: center; gap: var(--sp-2); min-block-size: 32px; padding: 0 var(--sp-3); border-block-end: 1px solid var(--g-line); background: var(--g-bar); font-weight: var(--fw-semibold); }
+.bar > span { overflow: hidden; min-inline-size: 0; text-overflow: ellipsis; white-space: nowrap; }
+.bar > svg { flex: none; }
+
+.chat { display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; min-block-size: 128px; padding: var(--sp-3); }
+.said { align-self: flex-start; max-inline-size: 88%; margin: 0; padding: 6px 10px; border-radius: 8px; background: var(--g-them); overflow-wrap: anywhere; }
+.said[data-by="me"] { align-self: flex-end; background: var(--g-me); }
+.mark { padding: 1px 3px; background: var(--g-do); color: #fff; font: var(--t-mono); box-decoration-break: clone; overflow-wrap: anywhere; }
+.first { display: block; font-weight: var(--fw-semibold); }
+/* What happens there, in our words: no bubble, so nobody looks for this sentence. */
+.happens { align-self: center; margin: 0; color: var(--g-soft); text-align: center; }
+.keys { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 6px; }
+
+.key,
+.start,
+.button { padding: 6px 12px; border-radius: 6px; background: var(--g-bar); text-align: center; }
+
+.key[data-on],
+.start,
+.button { background: var(--g-do); color: #fff; font-weight: var(--fw-semibold); }
+
+.page { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); min-block-size: 128px; }
+.menu { margin: 0; padding: var(--sp-2); border-inline-end: 1px solid var(--g-line); background: var(--g-bar); list-style: none; }
+.menu li { padding: 4px 6px; border-radius: 4px; color: var(--g-soft); font-size: var(--fs-xs); }
+.menu li[data-on] { background: var(--g-me); color: var(--g-ink); font-weight: var(--fw-semibold); }
+.sheet { display: grid; align-content: start; gap: 10px; min-inline-size: 0; padding: var(--sp-3); }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.rowText { flex: 1 1 96px; min-inline-size: 0; }
+.field { min-inline-size: 0; padding: 4px 6px; border: 1px solid var(--g-line); border-radius: 4px; background: var(--g-ground); font: var(--t-mono); font-size: var(--fs-xs); overflow-wrap: anywhere; }
+.switch { position: relative; flex: none; inline-size: 28px; block-size: 16px; border-radius: 8px; background: var(--g-do); }
+.switch::after { position: absolute; inset-block-start: 2px; inset-inline-end: 2px; inline-size: 12px; block-size: 12px; border-radius: 6px; background: #fff; content: ''; }
+
+.small { display: grid; align-content: center; gap: 10px; min-block-size: 128px; padding: var(--sp-3) var(--sp-4); }
+.small .button { justify-self: end; }
+.items { display: grid; gap: var(--sp-1); margin: 0; padding: 0; list-style: none; }
+.items li { display: flex; align-items: center; gap: var(--sp-2); padding: 6px 8px; border-radius: 6px; }
+.items li[data-on] { background: var(--g-them); font-weight: var(--fw-semibold); }
+.dot { flex: none; inline-size: 16px; block-size: 16px; border-radius: 8px; background: var(--g-soft); }
+.items li[data-on] .dot { background: var(--g-do); }

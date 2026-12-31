@@ -4,8 +4,10 @@ import { answers, bootFixtureCore, reply, type FixtureRequest } from '@core';
 import { renderPage, screen, userEvent, within } from '@app/testing';
 import { useState } from 'react';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { drawnForTerminal, openPart } from './chatApp.testing';
 import { ROUTES, channelChangeCall, registerTargets, type Change, type Channel, type ChannelChange, type ChannelVars } from './data';
 import { ChatsSection as ChatsBody } from './parts/ChatChats';
+import openWords from './parts/ChatOpen.strings.en.json';
 import { emptyDraft as noDraft } from './parts/ChatSettings';
 import page from './page';
 import { mount } from './routed';
@@ -39,7 +41,7 @@ beforeAll(async () => {
 const KEY = 'c-atlas~a1b2c3d4e5f60718293a4b5c~chief';
 const open = async (state: string | undefined, app = 'ch-tg', section: 'chats' | 'settings' | 'setup' = 'chats') => {
   await renderPage(page, { state, path: `/bots?sel=${encodeURIComponent(KEY)}&tab=apps&app=${app}` });
-  if (section !== 'setup') await userEvent.click(await screen.findByRole('button', { name: strings[`chan.rail.${section}`] }));
+  if (section !== 'setup') await openPart(section);
 };
 
 type Seen = { method: string; path: string; body: unknown };
@@ -191,6 +193,8 @@ describe('the Chats section', () => {
     await pickItem(tableRows(await screen.findByRole('table', { name: /Chats of/ }))[0] as HTMLElement, strings['chan.chat.approve']);
     const dlg = within(await screen.findByRole('alertdialog', { name: /Approve general/ }));
     expect(dlg.getByText(new RegExp(strings['chan.chat.approveBody'].slice(0, 30)))).toBeInTheDocument();
+    // Also what whoever writes there can ask the Bot for.
+    expect(dlg.getByText(openWords.warn)).toBeInTheDocument();
     expect(dlg.getByRole('button', { name: strings['chan.chat.approveGo'] })).toBeInTheDocument();
   }, 60_000);
 
@@ -225,7 +229,9 @@ describe('the Chats section', () => {
   }, 60_000);
 });
 
+// The browser's own steps are in apps.guide.page.test.tsx.
 describe('Settings and the webhook notice', () => {
+  drawnForTerminal();
   it('Rename is offered through the unified Save footer only for a changed, non-empty name', async () => {
     await open(undefined, 'ch-tg', 'settings');
     const field = await screen.findByRole('textbox', { name: strings['chan.name.label'] });
@@ -355,6 +361,7 @@ describe('which chat may be the home chat', () => {
 });
 
 describe('the setup steps of the add flow', () => {
+  drawnForTerminal();
   const addAt = async (state: string | undefined, kindName?: RegExp) => {
     await renderPage(page, { state, path: `/bots?sel=${encodeURIComponent(KEY)}&tab=apps&app=new` });
     if (kindName) await userEvent.click(await screen.findByRole('radio', { name: kindName }));

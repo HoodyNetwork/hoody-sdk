@@ -9,14 +9,15 @@
 // refresh in flight or paused included), the containers rows no computer can be built from, the computers not read (or
 // whose feed is refused, or with no answer yet) and every read computer's own sources; coverage() proves them complete
 // or not. The list reads only that, to hide its generic notice.
-import { capture, containersRoute, hostEnv, queryClient, useComputersAll, type Target } from '@core';
+import { capture, computerHoldsNothing, computerRealmsKnown, containersRoute, hostEnv, isComputerRow, pickComputer, queryClient, recentComputers, useComputersAll, type ComputerRow, type Target } from '@core';
 import { usePageShown } from '@kit';
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import { useChangeFeed, type ChatFeed, type FeedWhy } from './allChats';
-import { allComputerOf, allSources, computerGap, followedComputers, listGap, mergeRows, type AllComputer, type ComputerGap, type Followed } from './allChats.logic';
+import { ALL_MAX, allComputerOf, allSources, computerGap, followedComputers, listGap, mergeRows, restedRows, type AllComputer, type ComputerGap, type Followed } from './allChats.logic';
 import type { ChatRow } from './chats.logic';
-import { coverage, settled, type Source } from './coverage.logic';
+import { coverage, settled, wholeNow, type Source } from './coverage.logic';
 import { useChats, type ChatsAt, type ChatsRead } from './data';
+import { useBarCatchesUp } from './stoppedHere';
 
 export interface Part {
   feed: ChatFeed;
@@ -28,31 +29,50 @@ const REFUSED: ReadonlySet<FeedWhy | undefined> = new Set<FeedWhy | undefined>([
 /** What a computer's part shows (exported for its test): a change of it wakes the list. */
 export function digest(p: Part): string {
   const r = p.read;
-  const rows = r?.rows?.map((x) => [x.key, x.mark, x.title, x.at, x.when, x.bot, x.group, x.claude, x.agy, x.cwd].join('\u0001')).join('\u0002') ?? '-';
-  return [p.feed.why, p.feed.live, rows, r ? coverage(r.sources) : '-', r ? settled(r.sources) : '-', r?.isPending, r?.error?.code, r?.error?.status, r?.error?.perm, r?.error?.retryAfterMs, r?.shown, r?.total, !!r?.loadMore, r?.loadingMore].join('|');
+  const rows = r?.rows?.map((x) => [x.key, x.mark, x.title, x.at, x.when, x.bot, x.group, x.claude, x.agy, x.model, x.cwd].join('\u0001')).join('\u0002') ?? '-';
+  return [p.feed.why, p.feed.live, rows, r ? coverage(r.sources) : '-', r ? settled(r.sources) : '-', r ? wholeNow(r.sources) : '-', r?.isPending, r?.error?.code, r?.error?.status, r?.error?.perm, r?.error?.retryAfterMs, r?.shown, r?.total, !!r?.loadMore, r?.loadingMore].join('|');
 }
 
+/** So long the changes of several computers are gathered after the list was told of one: it is drawn once for all of them. */
+export const GATHER_MS = 100;
+
 /** Each computer's latest Part; subscribers hear only a change of what the list shows (the digest). */
-function createParts() {
+export function createParts() {
   const parts = new Map<string, Part>();
   const digests = new Map<string, string>();
   const subs = new Set<() => void>();
   let version = 0;
   const notify = () => { version++; for (const l of [...subs]) l(); };
+  let gathering = false;
+  let more = false;
+  // The first change is told at once, so what was read before stands there without a wait.
+  const tell = () => {
+    if (gathering) { more = true; return; }
+    gathering = true;
+    setTimeout(() => {
+      gathering = false;
+      if (more) { more = false; tell(); }
+    }, GATHER_MS);
+    notify();
+  };
   return {
     put(id: string, p: Part) {
       // A retry clears the query error until the answer arrives. Keep the last rejection
       // within this list's own account, realm and computer while the request is pending.
-      const prior = parts.get(id)?.read?.error;
-      const next = prior && p.read?.isPending ? { ...p, read: { ...p.read, error: prior } } : p;
+      // The rows shown before stay as long: a computer that is read again does not lose them first.
+      const was = parts.get(id)?.read;
+      const next = was && p.read?.isPending ? { ...p, read: { ...p.read, error: was.error ?? p.read.error, rows: p.read.rows ?? was.rows } } : p;
       parts.set(id, next);
       const d = digest(next);
-      if (digests.get(id) !== d) { digests.set(id, d); notify(); }
+      if (digests.get(id) !== d) { digests.set(id, d); tell(); }
     },
-    drop(id: string) {
-      if (!parts.delete(id)) return;
-      digests.delete(id);
-      notify();
+    /** The list looks again which computers it reads. */
+    wake: notify,
+    /** What the others had goes. */
+    only(ids: readonly string[]) {
+      const gone = [...parts.keys()].filter((id) => !ids.includes(id));
+      for (const id of gone) { parts.delete(id); digests.delete(id); }
+      if (gone.length) notify();
     },
     get: (id: string) => parts.get(id),
     subscribe(l: () => void) { subs.add(l); return () => { subs.delete(l); }; },
@@ -64,6 +84,9 @@ type Parts = ReturnType<typeof createParts>;
 function Reads({ at, feed, id, parts }: { at: ChatsAt; feed: ChatFeed; id: string; parts: Parts }) {
   const read = useChats(at, { feed: { tokens: feed.tokens, live: feed.live } });
   useEffect(() => parts.put(id, { feed, read }));
+  // A computer that was stopped or started elsewhere: its refusal has the computer list read again, so the top bar says the same.
+  const refusal = read.refusal ?? null;
+  useBarCatchesUp(id, { refusal, answered: read.rows !== undefined && !refusal, listSays: false });
   return null;
 }
 
@@ -74,7 +97,7 @@ function ComputerChats({ f, realm, parts }: { f: Followed; realm: string; parts:
   const feed = useChangeFeed(at);
   const refused = REFUSED.has(feed.why);
   useEffect(() => { if (refused) parts.put(id, { feed, read: null }); });
-  useEffect(() => () => parts.drop(id), [id, parts]);
+  // It drops nothing when it ends: a list that is only out of sight (React Activity) ends its effects too, and keeps its rows.
   return refused ? null : <Reads at={at} feed={feed} id={id} parts={parts} />;
 }
 
@@ -86,6 +109,8 @@ export interface AllChatsRead {
   /** Re-reads ONE followed computer's chats (a finished rename or close on it); nothing else is read. */
   refetchOf: (computerId: string) => void;
   rows: ChatRow[] | undefined;
+  /** Every read as it is now, for a list that judges them itself (coverage.logic wholeNow). */
+  sources: readonly Source[];
   /** coverage() over every source (allChats.logic allSources): true only when the list is provably all there is (it
    *  hides the generic notice; nothing ever claims there are no chats). */
   complete: boolean;
@@ -114,6 +139,9 @@ export interface AllChatsRead {
   readers: ReactNode;
 }
 
+/** One of the containers-list reads. */
+const ofList = (q: { queryKey: readonly unknown[] }) => q.queryKey.includes(containersRoute.id);
+
 /** The query cache's events as useListBusy hears them. An answer or a removed entry (`updated`, `removed`) wakes it at
  *  once. Every other event (an entry the cache builds, an observer's options or result, an observer gained or lost) is
  *  told after the caller has finished: the cache sends those while a component that reads a query renders, and waking a
@@ -128,12 +156,17 @@ export function onListCacheChange(cb: () => void): () => void {
     queued = true;
     queueMicrotask(() => { queued = false; if (on) cb(); });
   };
-  const off = queryClient.getQueryCache().subscribe((e) => { if (e.type === 'updated' || e.type === 'removed') cb(); else later(); });
+  const off = queryClient.getQueryCache().subscribe((e) => {
+    // Every other read of the Hub says nothing of the list: with a hundred computers they come by the hundred, and each had the whole
+    // cache searched twice.
+    if (!ofList(e.query)) return;
+    if (e.type === 'updated' || e.type === 'removed') cb(); else later();
+  });
   return () => { on = false; off(); };
 }
 
 /** The containers-list reads something on screen watches: what useListBusy judges and useListReread reads again. */
-const watched = { predicate: (q: { queryKey: readonly unknown[]; getObserversCount: () => number }) => q.queryKey.includes(containersRoute.id) && q.getObserversCount() > 0 };
+const watched = { predicate: (q: { queryKey: readonly unknown[]; getObserversCount: () => number }) => ofList(q) && q.getObserversCount() > 0 };
 const watchedLists = () => queryClient.getQueryCache().findAll(watched);
 
 /** The computer list has no answer of now (core's useComputersAll keeps `complete` while it refreshes a whole answer):
@@ -177,7 +210,8 @@ export function useListReread(): void {
   }, [due]);
 }
 
-export function useAllChats(at: ChatsAt): AllChatsRead {
+/** `skip`: a computer the caller reads by itself (its chats are not read a second time here). */
+export function useAllChats(at: ChatsAt, skip?: string): AllChatsRead {
   const list = useComputersAll();
   const listBusy = useListBusy();
   useListReread();
@@ -185,16 +219,33 @@ export function useAllChats(at: ChatsAt): AllChatsRead {
   const parts = useMemo(createParts, [account, gen, at.realm]);
   useSyncExternalStore(parts.subscribe, parts.version, parts.version);
   const current = at.target.container.id;
+  const recent = recentComputers(current);
   const built = useMemo(() => {
     if (!list.rows) return null;
-    const rows = list.rows.map(allComputerOf).filter((c): c is AllComputer => c !== null);
-    return { followed: followedComputers(rows, current), unbuilt: list.rows.length - rows.length };
-  }, [list.rows, current]);
+    // The answer can be the whole account's: core's one rule sorts it by realm, as for the top bar's numbers and "Stop everything".
+    const elsewhere = (c: (typeof list.rows)[number]) => isComputerRow(c) && computerRealmsKnown(c) && !pickComputer([c as ComputerRow], { realm: at.realm, remembered: c.id });
+    // One that is deleted or was never made has no chats to miss: neither asked nor told (core computerHoldsNothing).
+    const here = list.rows.filter((c) => !elsewhere(c) && !computerHoldsNothing(c as ComputerRow));
+    // One whose realms cannot be read may belong here: it is not shown, and the list does not pass for whole.
+    const rows = here.filter((c) => at.realm === 'all' || computerRealmsKnown(c)).map(allComputerOf).filter((c): c is AllComputer => c !== null);
+    return { followed: followedComputers(rows, current, ALL_MAX, recent), unbuilt: here.length - rows.length };
+  }, [list.rows, current, at.realm, recent]);
   const followed = built?.followed ?? null;
 
-  const read = (followed ?? []).filter((f) => f.read);
+  const read = (followed ?? []).filter((f) => f.read && f.computer.id !== skip);
+  // A computer that made room for another one keeps the rows it has shown, as long as it runs: they are no longer followed, so none of
+  // them says that it works or waits (allChats.logic restedRows).
+  const rested = (followed ?? []).filter((f) => f.why === 'cap' && f.computer.id !== skip);
+  const ids = [...read, ...rested].map((f) => f.computer.id).join();
+  useEffect(() => parts.only(ids.split(',')), [parts, ids]);
   const got = read.map((f) => ({ f, part: parts.get(f.computer.id) }));
-  const rows = followed ? mergeRows(got.flatMap(({ f, part }) => (part?.read?.rows ? [{ f, rows: part.read.rows }] : []))) : undefined;
+  const reading = new Set(read.map((f) => f.computer.id));
+  const rows = followed ? mergeRows([
+    ...got.flatMap(({ f, part }) => (part?.read?.rows ? [{ f, rows: part.read.rows }] : [])),
+    ...rested.flatMap((f) => { const was = parts.get(f.computer.id)?.read?.rows; return was ? [{ f, rows: restedRows(was, Date.now()) }] : []; }),
+  ]) : undefined;
+  /** Reads one that made room again: it counts as the latest after the top bar's. */
+  const readAgain = (id: string) => { recentComputers(id); recentComputers(current); parts.wake(); };
   // Each read computer's sources carry its own staleness (useChats: its feed, the network).
   const sources: Source[] = allSources({
     list: followed ? listGap(list, listBusy) : 'reading',
@@ -216,15 +267,19 @@ export function useAllChats(at: ChatsAt): AllChatsRead {
   return {
     followed: followed ? followed.map((f) => f.computer) : null,
     targetOf: (id) => followed?.find((f) => f.computer.id === id)?.target ?? null,
-    refetchOf: (id) => { if (followed?.some((f) => f.computer.id === id)) parts.get(id)?.read?.refetch(); },
+    refetchOf: (id) => {
+      if (reading.has(id)) parts.get(id)?.read?.refetch();
+      else if (rested.some((f) => f.computer.id === id)) readAgain(id);
+    },
     rows,
+    sources,
     complete: coverage(sources),
     settled: settled(sources),
     listComplete: coverage(listSources),
     // Offline is known at once for the computer list too: the network mark the computers' reads carry.
     listSettled: settled([...listSources, ...sources.filter((x) => x.kind === 'network')]),
-    busyOf: (id) => parts.get(id)?.read?.isPending ?? false,
-    errorOf: (id) => parts.get(id)?.read?.error ?? null,
+    busyOf: (id) => (reading.has(id) && parts.get(id)?.read?.isPending) || false,
+    errorOf: (id) => (reading.has(id) ? parts.get(id)?.read?.error ?? null : null),
     gapOf: (id) => {
       const f = followed?.find((x) => x.computer.id === id);
       if (!f) return null;
@@ -234,6 +289,7 @@ export function useAllChats(at: ChatsAt): AllChatsRead {
     refreshOf: (id) => {
       const part = parts.get(id);
       if (!part) return;
+      if (!reading.has(id)) { readAgain(id); return; }
       if (REFUSED.has(part.feed.why)) part.feed.retry();
       else part.read?.refetch();
     },

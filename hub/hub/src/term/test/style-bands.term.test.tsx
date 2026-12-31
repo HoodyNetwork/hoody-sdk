@@ -15,7 +15,7 @@ let close: (() => void) | null = null;
 afterEach(() => { close?.(); close = null; });
 
 const ALT = { meta: true } as never; // Alt+J: the Agent dock (as ask-open-type.term.test.tsx presses it)
-const TWO_COLUMNS = /│▌Ask your agent {4,}Every computer comes with its own agent/; // the index's current item and the first section's words on one row
+const TWO_COLUMNS = /│▌✦ Ask your agent {4,}Every computer comes with its own agent/; // the index's current item and the first section's words on one row
 const STRIP = /▌Ask your agent\s+Connect\s+Skills\b/; // the index as one wrapping row
 
 test('Guide: two columns at 120, one column and a strip at 100 and 80; back at 120 the same table', async () => {

@@ -12,9 +12,16 @@ const SIZES = { studio: { row: 40, body: 368 }, hoody: { row: 36, body: 332 } } 
 type Look = keyof typeof SIZES;
 const LOOKS = ['studio', 'hoody'] as const;
 
+async function revealRealms(page: Page) {
+  const more = page.getByRole('button', { name: strings['cards.show'] });
+  await more.or(page.locator('#hub-main button[data-realm]').first()).first().waitFor();
+  if (await more.isVisible()) await more.click();
+}
+
 const open = async (page: Page, width: number, theme: 'light' | 'dark' = 'light', look: Look = 'studio') => {
   await page.setViewportSize({ width, height: 1000 });
   await gotoHub(page, '/home', { theme, look });
+  await revealRealms(page);
   await expect(page.locator('#hub-main button[data-realm]').first()).toBeVisible();
 };
 const realmsCard = (page: Page) => page.locator('#hub-main section').filter({ has: page.locator('button[data-realm]') });
@@ -255,6 +262,7 @@ for (const width of [1350, 390]) {
 
 test('coarse pointer: a realm row button is a 44 px target', async ({ hubPageCoarse: page }) => {
   await gotoHub(page, '/home');
+  await revealRealms(page);
   const row = page.locator('#hub-main button[data-realm]').first();
   await expect(row).toBeVisible();
   expect(Math.round((await box(row)).height)).toBeGreaterThanOrEqual(44);

@@ -1,13 +1,15 @@
 // Playwright: on a coarse pointer every kit button that carries words (Button and LinkButton of any size, TextButton,
 // so a Band's actions too) is a real 44px target in the layout: its own box is at least 44 x 44, it overlaps no other
 // target (rows that wrap included; two icon-only buttons are judged by their own placement, not here), a touch 21px
-// off its centre lands on it, wrapped rows of targets leave the 8px touch gap, and compact density does not shrink it.
+// off its centre lands on it as far out as its round corners let it (8px at most), wrapped rows of targets leave the
+// 8px touch gap, and compact density does not shrink it.
 // Icon-only buttons keep the size they had (none is given a minimum, none is past 44). With a fine pointer nothing
-// changes: the touch tokens resolve to 0 and no kit button takes a minimum size or the touch layout.
+// changes. The touch tokens resolve to 0 and buttons keep their own plate sizes.
 import { expect, test, type Page } from '@playwright/test';
 import { gotoHub } from '@app/e2e';
 import computers from '../../pages/computers/strings.en.json';
 import firewall from '../../pages/computers/parts/Firewall.strings.en.json';
+import logs from '../../pages/logs/strings.en.json';
 import table from '../data/DataTable.strings.en.json';
 import forms from '../forms/forms.strings.en.json';
 import gallery from '../gallery/strings.en.json';
@@ -22,10 +24,8 @@ const ICON = '[class*="Button-module__iconOnly"]';
 const LINE_CELL = '[class*="Ids-module__lineCopy"], [class*="Ids-module__codeInlineCopy"]';
 // Gallery tabs that draw no kit button with words (only icon buttons or other controls): no non-empty floor there.
 const NO_WORDS = new Set(['nav', 'qr']);
-// A button with words is never narrower than them: at 390 on a touch screen the Data tab's only button
-// with words, its table's Filters, no longer fits beside the search whole, so the toolbar's own fit (useRowFit) draws it as
-// its icon there, as it already does on a fine pointer at 390 (it once showed "Filt…"). That tab waits for the icon.
-const COARSE_NO_WORDS = new Set([...NO_WORDS, 'data']);
+// At 390 a table's toolbar shows Filters as its icon beside the search field. These tabs wait for the icon.
+const COARSE_NO_WORDS = new Set([...NO_WORDS, 'data', 'dataview']);
 const GALLERY_TABS = ['actions', 'controls', 'data', 'forms', 'overlays', 'states', 'text', 'feedback', 'nav', 'qr', 'widgets', 'table', 'dataview', 'secure', 'pieces'];
 
 interface Problems {
@@ -152,8 +152,17 @@ async function audit(page: Page, scope: string, opts: { gaps?: boolean } = {}): 
         const r = el.getBoundingClientRect();
         const y = r.top + r.height / 2;
         const misses: string[] = [];
+        const cs = getComputedStyle(el);
+        // The outermost point the button has at this height: 2px in from its side, or 1px inside its round corner. What
+        // lies past the curve is not the button's. Never more than 8px in: a rounder plate would lose real room.
+        const inset = (dy: number, side: 'Left' | 'Right') => {
+          const radius = parseFloat(cs[`border${dy < 0 ? 'Top' : 'Bottom'}${side}Radius`]) || 0;
+          const fromEdge = r.height / 2 - Math.abs(dy);
+          if (fromEdge < 0 || fromEdge >= radius) return 2; // on the reach outside the drawn plate, or below the curve
+          return Math.min(8, Math.max(2, radius - Math.sqrt(radius ** 2 - (radius - fromEdge) ** 2) + 1));
+        };
         for (const dy of [-21, 21])
-          for (const x of [r.left + 2, r.left + r.width / 2, r.right - 2]) {
+          for (const x of [r.left + inset(dy, 'Left'), r.left + r.width / 2, r.right - inset(dy, 'Right')]) {
             const t = document.elementFromPoint(x, y + dy);
             if (!t || !(t === el || el.contains(t))) misses.push(`${Math.round(x - r.left)},${dy}`);
           }
@@ -376,27 +385,37 @@ test.describe('coarse pointer at 390', () => {
     });
   }
 
-  // Notes' group New note over its table toolbar; Logs' problem strip toggle beside the chips' More actions.
+  // Notes' group New note over its table toolbar; Logs' notice of a burst, with its way into the kinds of problem beside
+  // Around this moment.
   for (const [path, ready] of [
-    ['/notes', 'DataTable-module__wrap'],
-    ['/logs', 'Logs-module__strip'],
+    ['/notes', (page: Page) => page.locator('[class*="DataTable-module__wrap"]').first()], // reason: a ready wait; any table shows the page drew
+    ['/logs', (page: Page) => page.getByRole('button', { name: logs['act.around'], exact: true })],
   ] as const) {
     test(`${path}: the page's kit buttons with words are 44px targets that overlap no other`, async ({ page }) => {
       await gotoHub(page, path);
-      await page.locator(`[class*="${ready}"]`).first().waitFor();
+      await ready(page).waitFor();
       await page.waitForLoadState('networkidle');
       await expectClean(page, '#hub-main');
     });
   }
 
-  // The Firewall tab's No internet group only partly in place: its warning Band carries Finish blocking and Remove its rules.
-  test('Firewall partial No internet band: Finish blocking and Remove its rules are 44px targets that overlap no other', async ({ page }) => {
+  // The Firewall tab's No internet group only partly in place: its line carries Finish blocking and Remove its rules.
+  test('Firewall partial No internet line: Finish blocking and Remove its rules are 44px targets that overlap no other', async ({ page }) => {
     await gotoHub(page, '/computers?sel=atlas.00a1&tab=network', { state: 'netNoInternetPartial' });
-    const band = page.locator('[class*="Band-module__band"]').filter({ has: page.getByRole('button', { name: firewall['ni.finish'], exact: true }) });
-    await expect(band.getByRole('button', { name: firewall['ni.remove'], exact: true })).toBeVisible();
-    await expect(band).toHaveCount(1);
+    const finish = page.getByRole('button', { name: firewall['ni.finish'], exact: true });
+    const remove = page.getByRole('button', { name: firewall['ni.remove'], exact: true });
+    await expect(finish).toBeVisible();
+    await expect(remove).toBeVisible();
     await page.waitForLoadState('networkidle');
-    await expectClean(page, '[class*="Band-module__band"]', { gaps: true });
+    // The two buttons' own row: the nearest element that holds both.
+    await finish.evaluate((el, other) => {
+      let row = el.parentElement!;
+      while (!row.contains(other)) row = row.parentElement!;
+      row.setAttribute('data-audit', '');
+    }, await remove.elementHandle());
+    const { words, ...problems } = await audit(page, '[data-audit]', { gaps: true });
+    expect(words, 'both buttons are measured').toBe(2);
+    expect(problems).toEqual(clean);
   });
 });
 
@@ -456,9 +475,9 @@ test.describe('coarse pointer at 320', () => {
   });
 });
 
-/** With a fine pointer: the touch tokens, and the kit buttons under #hub-main that have a minimum size. 0px passes:
- *  kit containers zero some buttons' minimum on purpose (row actions, chip removes). That the touch minimums sit only
- *  in coarse blocks (so a fine pointer keeps `auto`) is pinned by touch-tokens.test.ts. */
+/** With a fine pointer: the touch tokens, and the kit buttons under #hub-main with a minimum that is not their own. A
+ *  button's own minimum is the height it is drawn at (its plate; the small plate for a text button in an action slot)
+ *  and the width of its words. Some containers set their buttons' minimum to zero. */
 async function fineState(page: Page) {
   return page.evaluate(
     ({ words, icon, lineCell }) => {
@@ -471,12 +490,20 @@ async function fineState(page: Page) {
         sized: els
           .filter((el) => {
             const cs = getComputedStyle(el);
-            // A button with words takes its whole words as its minimum on every pointer: not a touch
-            // minimum.
-            const wordsMin = cs.minWidth === 'max-content' && el.matches(words);
+            const slotted = el.matches('[class*="Link-module__textButton"]') && !!el.parentElement?.closest('[data-act-slot]');
+            const plate = el.matches(words) ? cs.getPropertyValue(slotted ? '--btn-h-sm' : '--plate-h').trim() : '';
+            let plateMin = cs.minHeight === plate;
+            // A toolbar can express its plate height as a CSS calculation.
+            if (plate && !plateMin && !free.includes(cs.minHeight)) {
+              const probe = document.createElement('div');
+              probe.style.height = plate;
+              document.body.append(probe);
+              plateMin = getComputedStyle(probe).height === cs.minHeight;
+              probe.remove();
+            }
             // A code line's copy cell keeps its line's height (LINE_CELL); its width is its own, never a touch minimum.
             const lineMin = el.matches(lineCell) && free.includes(cs.minWidth);
-            return !(free.includes(cs.minHeight) || lineMin) || !(free.includes(cs.minWidth) || wordsMin);
+            return !(free.includes(cs.minHeight) || plateMin || lineMin) || ![...free, 'min-content'].includes(cs.minWidth);
           })
           .map((el) => (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 40)),
         count: els.length,
@@ -496,7 +523,7 @@ for (const width of [1440, 390]) {
         await gotoHub(page, `/_kit?tab=${tab}`);
         expect(await page.evaluate(() => matchMedia('(pointer: fine)').matches)).toBe(true);
         await page.waitForLoadState('networkidle');
-        // Any kit button (at 1440 the data tab draws icon buttons only): the check is that none takes a minimum.
+        // At 1440 the data tab draws icon buttons only.
         if (!NO_WORDS.has(tab)) await page.locator(`#hub-main :is(${WORDS}, ${ICON})`).first().waitFor({ state: 'attached' });
         const r = await fineState(page);
         if (!NO_WORDS.has(tab)) expect(r.count).toBeGreaterThan(0);

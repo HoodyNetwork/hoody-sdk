@@ -1,0 +1,12 @@
+{
+  "said": "마지막 말",
+  "started": "시작",
+  "since.needs": "대기 시작",
+  "since.done": "쉬기 시작",
+  "runs": "담당",
+  "hoody": "Hoody",
+  "model": "모델",
+  "computer": "컴퓨터",
+  "workflow": "마지막 워크플로",
+  "waits_other": "요청 {{count}}개"
+}

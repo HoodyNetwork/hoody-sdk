@@ -1,0 +1,129 @@
+/* An agent's chat on the same desk as a Bot's: head, the talk on one stepped surface, what it works on at the right. */
+.desk {
+  --conv-col: var(--conversation-width);
+  --conv-inset: var(--sp-6);
+
+  box-sizing: border-box;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  block-size: 100%;
+  min-block-size: 0;
+  padding: 0 var(--sp-6) var(--sp-4);
+}
+
+/* The side grows only once the talk has its column and the widest list of requests beside it (1576px and the gap). */
+.desk[data-side] { grid-template-columns: minmax(0, 1fr) clamp(320px, 100% - 1592px, 420px); column-gap: var(--sp-4); }
+.desk[data-side='details'] { grid-template-columns: minmax(0, 1fr) var(--side-w); }
+.desk[data-side='full'] { grid-template-columns: minmax(0, 1fr); }
+.desk > [data-chat-head] { grid-column: 1 / -1; }
+
+.talk,
+.details { position: relative; isolation: isolate; display: flex; flex-direction: column; min-inline-size: 0; min-block-size: 0; }
+
+/* The surface: its line, then the card one pixel inside. Only these are cut, never a focus ring of the content. */
+.talk::before,
+.talk::after,
+.details::before,
+.details::after {
+  --steps: var(--pro-card, var(--own-steps));
+  --own-steps: polygon(12px 0, calc(100% - 12px) 0, calc(100% - 12px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 12px, 100% 12px, 100% calc(100% - 12px), calc(100% - 4px) calc(100% - 12px), calc(100% - 4px) calc(100% - 4px), calc(100% - 12px) calc(100% - 4px), calc(100% - 12px) 100%, 12px 100%, 12px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 12px), 0 calc(100% - 12px), 0 12px, 4px 12px, 4px 4px, 12px 4px);
+
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: color-mix(in srgb, var(--hx-ink) 17%, var(--hx-bg));
+  clip-path: var(--steps);
+  content: '';
+  pointer-events: none;
+}
+
+.talk::after,
+.details::after { inset: 1px; background: var(--hx-card); }
+.talk::after { background: var(--chat-ground); }
+.talk { padding: 1px 1px var(--sp-2); }
+.talk:has(> .lane [data-message-box]) { padding-block-end: 1px; } /* the box brings the room under it */
+/* --side-reach: how far a program in the panel (side.module.css) goes out to reach the line, over the panel's own space. */
+.details { --side-reach: 3px; --side-shape: var(--pro-card); padding: var(--sp-1); }
+.talk[hidden],
+.details[hidden] { display: none; }
+
+.lane {
+  box-sizing: border-box;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  inline-size: 100%;
+  max-inline-size: calc(var(--conv-col) + 2 * var(--conv-inset));
+  margin-inline: auto;
+  padding-inline: calc(var(--conv-inset) - var(--sp-3));
+}
+
+/* The shared message box brings its own column. What stands beside it is asked without :has(): this column always holds one, and a
+   :has() before a part without a name makes the browser work out the whole page anew at every change. */
+.lane:has([data-message-box]) { max-inline-size: none; padding-inline: 0; }
+.lane.lane > :not([data-message-box]) { inline-size: calc(100% - 2 * var(--conv-inset)); }
+
+/* The restart that updates its computer, over the message box: as wide as the messages. */
+.updateRow { flex: none; box-sizing: border-box; inline-size: calc(100% - 2 * var(--conv-inset)); max-inline-size: var(--conv-col); margin-block: var(--sp-2); margin-inline: auto; }
+
+/* The room the talk's column may take (kit/chat ChatEdges). */
+.edges.edges { inset-inline: var(--conv-inset); }
+
+.model.model { flex: 0 1 auto; min-inline-size: 0; color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); }
+.model.model:hover { color: var(--hx-ink); }
+
+/* Older messages fade out under the edge instead of being cut in half. */
+.talk [role='log'] { mask-image: linear-gradient(transparent 4px, #000 24px); }
+
+/* The kit takes a press on Allow only once the button has stood still. It looks ready from the start; a press that comes too
+   early still allows nothing (the same rule as on a Bot's page). */
+.desk.desk.desk [data-ask-gate] button[data-allows][data-standing]:first-child {
+  --plate: var(--hx-acc);
+  --plate-line: var(--hx-btn-primary-line);
+
+  color: var(--hx-acc-ink);
+  cursor: default;
+  opacity: 1;
+}
+
+/* Narrow by its own width: a phone, the AI panel beside a page. One head line, the talk is the page. */
+.desk[data-narrow] { --conv-inset: var(--sp-4); padding: 0; }
+.desk[data-narrow] > .talk::before,
+.desk[data-narrow] > .talk::after,
+.desk[data-narrow] > .details::before,
+.desk[data-narrow] > .details::after { content: none; }
+.desk[data-narrow] > .talk { background: var(--chat-ground); }
+.desk[data-narrow] > .details { --side-reach: 0px; --side-shape: none; grid-row: 1 / -1; padding: 0; background: var(--hx-bg); }
+
+@container content (width < 840px) {
+  .desk { --conv-inset: var(--sp-4); padding: 0; }
+
+  .talk::before,
+  .talk::after,
+  .details::before,
+  .details::after { content: none; }
+
+  .talk { background: var(--chat-ground); }
+}
+
+/* ── The list on a phone: the page head, one quiet row, then the menu's own list with rows as high as a thumb ── */
+.phone.phone { gap: 0; min-inline-size: 0; }
+.phone.phone > header { margin: 0; }
+.find { display: flex; align-items: center; gap: var(--sp-2); padding-block: var(--sp-1) var(--sp-2); }
+.find > :first-child { flex: 1 1 0; min-inline-size: 0; }
+.find > :last-child { flex: none; }
+.notices { margin-block-end: var(--sp-2); }
+/* The faces stand on the page's edge, a pressed row reaches past it. */
+.people { margin-inline: -10px; }
+.all { display: flex; align-items: center; min-block-size: 44px; }
+/* The list's own buttons (a group's head, "3 more", an arrow) are rows and words here as in the menu, without the browser's plate. */
+.people :where(button[data-row], button[aria-expanded]:not([aria-haspopup])) { margin: 0; border: 0; background: transparent; }
+.people :where(button[aria-expanded]:not([aria-haspopup], [data-row])) { padding: 0; }
+
+/* What a Bot is set to, in the card behind its title: name at the start, setting at the end. */
+.set { margin: 0; }
+.set > div { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); min-block-size: 44px; border-block-start: 1px solid var(--hx-line-2); }
+.set > div:first-child { border: 0; }
+.set dt { flex: none; max-inline-size: 100%; color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); }
+.set dd { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 var(--sp-2); min-inline-size: 0; margin: 0; font: 500 14px/20px var(--font-text); }
+.set dd a { color: var(--hx-ink); }

@@ -15,10 +15,12 @@ export interface StarButtonProps {
   name: string;
   /** Runs once each time the link is followed, right after the browser has opened it. */
   onPress?: () => void;
+  /** The page's one highlighted button (the web only; a terminal keeps its plain one). */
+  primary?: boolean;
 }
 
 /** Ask for a star on a public repository, with its number of stars. */
-export function StarButton({ href, label, count, name, onPress }: StarButtonProps) {
+export function StarButton({ href, label, count, name, onPress, primary = false }: StarButtonProps) {
   // The browser's own click says that the link was followed. React Aria's onPress does not always: Enter opens the new tab
   // as the key goes down, the key comes up in that tab, and onPress waits for it here; and it never comes for the middle
   // mouse button, which opens a new tab too (auxclick, button 1). A task later, so that a caller who takes the button away
@@ -26,7 +28,7 @@ export function StarButton({ href, label, count, name, onPress }: StarButtonProp
   const followed = onPress && (() => { setTimeout(onPress, 0); });
   return (
     <span className={s.root} data-star-button="">
-      <LinkButton variant="secondary" literal chip={false} icon="star" href={href} aria-label={name} onClickCapture={followed} onAuxClickCapture={(e) => { if (e.button === 1) followed?.(); }}>
+      <LinkButton variant={primary ? 'primary' : 'secondary'} literal chip={false} icon="star" href={href} aria-label={name} onClickCapture={followed} onAuxClickCapture={(e) => { if (e.button === 1) followed?.(); }}>
         {label}
         {count !== undefined && <span className={s.count}>{count}</span>}
       </LinkButton>

@@ -6,6 +6,7 @@ import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { PageManifest } from '@kit/page';
+import { foundRows, said } from './bar/find/rows.testkit';
 import { CommandPalette } from './CommandPalette';
 import type { DeepEntry } from './search/types';
 
@@ -37,15 +38,15 @@ async function open() {
   return navigate;
 }
 
-const rows = () => screen.getAllByRole('menuitem').map((e) => e.textContent);
-const active = () => screen.getAllByRole('menuitem').find((e) => e.getAttribute('data-focused') === 'true')?.textContent;
+const rows = foundRows;
+const active = () => said(screen.getAllByRole('menuitem').find((e) => e.getAttribute('data-focused') === 'true')!);
 
 describe('CommandPalette ranking', () => {
   it('passcode: the section first, then its row, then the question that mentions it; each shows its page', async () => {
     await open();
     await userEvent.keyboard('passcode');
     expect(rows()).toEqual(['Passcode lockAccount', 'No passcodeAccount · Passcode lock', 'What does the lock protect?Account']);
-    expect(screen.getByText('Best matches')).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Best match' })).toBeInTheDocument();
   });
 
   it('a synonym (PIN) and a typo (pascode) find the passcode lock first', async () => {
@@ -77,8 +78,7 @@ describe('CommandPalette ranking', () => {
     await open();
     await userEvent.keyboard('pass');
     await userEvent.clear(screen.getByRole('searchbox'));
-    expect(screen.queryByText('Best matches')).toBeNull();
-    expect(screen.getByText('Pages')).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Best match' })).toBeNull();
     expect(screen.queryByRole('menuitem', { name: /^Passcode lock/ })).toBeNull();
   });
 });

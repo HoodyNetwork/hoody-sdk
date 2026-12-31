@@ -1,20 +1,20 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Programs                                               [Use with your agent]   + New program
- Computers             │  19 programs on atlas · 11 running · ✗ 4 need a look
- Files                 │   Running programs   Apps   Ports & aliases
- Bots                  │  ━━━━━━━━━━━━━━━━━━───────────────────────────────────────────────────────────────────────────
- Email               3 │
- Domains               │  / Search programs          ( ) Any  ( ) Running 11  ( ) Stopped 4  (•) Problems 4
- Board                 │  4 programs  [↻ Refresh]
- Demo                  │
- Vault                 │      Name                                   State                  Ports
-                       │  ▌   ! nightly-sync                         ✗ Ended with an error  —                         ⋯
-On atlas ▾             │      ! worker                               ✗ Not working          —                         ⋯
-▌Programs              │      ! mystery                              ● Can't tell           —                         ⋯
- Schedules             │
- Scripts               │  ▾ System programs · 1 ✗ 1 problem
- Logs                  │      ! hoody-exec                           ✗ Not working          —                         ⋯
- Tunnels               │
+ Home                  │  Programs & apps               [Use with your agent]  [Open an app]  + Keep a program running
+ Computers             │  Apps open when you need them. Programs stay on in the background.
+ Files                 │  19 programs on atlas · 11 running · ✗ 4 need a look
+ Bots                  │   Background programs   Apps   Ports & aliases
+ Email               3 │  ━━━━━━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────────────────────
+ Domains               │
+ Board                 │  / Search programs          ( ) Any  ( ) Running 11  ( ) Stopped 4  (•) Problems 4
+ Demo                  │  4 programs  [↻ Refresh]
+ Vault                 │
+                       │      Name                                   State                  Ports
+On atlas ▾             │  ▌   ! nightly-sync                         ✗ Ended with an error  —                         ⋯
+▌Programs & apps       │      ! worker                               ✗ Not working          —                         ⋯
+ Schedules             │      ! mystery                              ● Can't tell           —                         ⋯
+ Scripts               │
+ Logs                  │  ▾ System programs · 1 ✗ 1 problem
+ Tunnels               │      ! hoody-exec                           ✗ Not working          —                         ⋯
  Notes                 │
  AI    Waiting for you │
  VMs                   │

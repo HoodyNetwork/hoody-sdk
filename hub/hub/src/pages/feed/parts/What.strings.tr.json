@@ -1,11 +1,11 @@
 {
-  "bots_one": "Bot'unuz {{bots}} sorar, siz bir yanıta dokunursunuz ve taslaklar oluşur.",
-  "bots_other": "Bot'larınız {{bots}} sorar, siz bir yanıta dokunursunuz ve taslaklar oluşur.",
+  "bots_one": "Bot'unuz {{bots}} sorar, siz bir yanıta dokunursunuz ve işi o yapar.",
+  "bots_other": "Bot'larınız {{bots}} sorar, siz bir yanıta dokunursunuz ve işi onlar yapar.",
   "nobody": "Küçük sorular gelir, siz bir yanıta dokunursunuz ve taslaklar oluşur.",
-  "short_one": "Bot'unuz {{bots}} sorar, siz dokunursunuz, taslak oluşur.",
-  "short_other": "Bot'larınız {{bots}} sorar, siz dokunursunuz, taslak oluşur.",
-  "many_one": "Bot'unuz sorar, siz dokunursunuz, taslak oluşur.",
-  "many_other": "{{count}} Bot'unuz sorar, siz dokunursunuz, taslak oluşur.",
+  "short_one": "Bot'unuz {{bots}} sorar, siz dokunursunuz, işi o yapar.",
+  "short_other": "Bot'larınız {{bots}} sorar, siz dokunursunuz, işi onlar yapar.",
+  "many_one": "Bot'unuz sorar, siz dokunursunuz, işi o yapar.",
+  "many_other": "{{count}} Bot'unuz sorar, siz dokunursunuz, işi onlar yapar.",
   "shortNobody": "Bir yanıta dokunursunuz, taslak oluşur.",
   "more_one": "{{count}} Bot daha",
   "more_other": "{{count}} Bot daha"

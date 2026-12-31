@@ -5,6 +5,7 @@
 // the Idempotency-Key replay for agent writes).
 import { agentSignInRoutes, aliasRoutes, defineRoute, execIndex } from '@core';
 import { INSTANTIATE_CODES, WRITE_CODES, WRITE_UNKNOWN_CODES } from './new/liveErrors';
+import { READ_TIMEOUT_MS, readBodyOk } from './new/readTime';
 import type { EnvKeys, ResolveAnswer, ScriptFile, Summary, TestsDoc, Usage, Validation, Version, WriteResult } from './types';
 
 const MIB = 1 << 20;
@@ -62,7 +63,7 @@ export const routes = {
   // core's route (agent-signin.ts reads it to prove a sign-in): one route object, so fixture states answer both.
   authStatus: agentSignInRoutes.status,
   // The writing session: one session of the script-writer per ask, one turn in it, read back through its own record
-  sessionCreate: defineRoute({ method: 'POST', path: '/sessions', scope: 'agent', body: ['agent', 'model', 'realm', 'computer', 'tool_mode', 'dir_scope', 'approval', 'expected_binding'], idem: true }),
+  sessionCreate: defineRoute({ method: 'POST', path: '/sessions', scope: 'agent', keepDetails: true, body: ['realm', 'computer', 'agent', 'tool_mode', 'dir_scope', 'backend', 'delegated_agent', 'approval', 'expected_binding', 'model', 'effort'], idem: true }),
   turn: defineRoute({ method: 'POST', path: '/sessions/:sid/turns', scope: 'agent', body: ['text'], secret: ['text'], codes: ['gate_parked', 'turn_in_flight', 'idempotency_key_reused'], idem: true, maxBytes: 2 * MIB }),
   cancel: defineRoute({ method: 'POST', path: '/sessions/:sid/cancel', scope: 'agent', body: ['turn_id'], idem: true }),
   turnRead: defineRoute({ method: 'GET', path: '/sessions/:sid/turns/:tid', scope: 'agent' }),
@@ -76,6 +77,12 @@ export const routes = {
   stream: defineRoute({ method: 'GET', path: '/sessions/:sid/stream', scope: 'agent', query: ['since', 'incarnation'], stream: { id: 2 * MIB, noId: 256 * 1024 }, maxBytes: 64 * MIB, timeoutMs: 20000 }),
   // public links (Hoody API)
   aliases: aliasRoutes.list,
+  // The time in a new script's description, read by the model chosen for it (new/readTime.ts): one answer, no tools, only that body.
+  readTime: defineRoute({
+    method: 'POST', path: '/completions', scope: 'agent', realm: 'none',
+    body: ['model', 'system', 'messages', 'settings', 'timeout_ms'], maxBytes: 64 * 1024, timeoutMs: READ_TIMEOUT_MS + 5000,
+    guard: (req) => readBodyOk(req.body),
+  }),
   aliasCreate: aliasRoutes.create,
   aliasState: aliasRoutes.state,
   aliasRemove: aliasRoutes.remove,

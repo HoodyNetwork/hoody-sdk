@@ -1,0 +1,41 @@
+/* Under the window's title: the app, its bot, and how it stands. */
+.under { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 var(--sp-3); }
+
+/* Every field and switch ends at the row's edge; the way back to the default stands before it. */
+@container settings-form (width >= 440px) {
+  .page.page [data-chat-field=""] > [data-sg-action] { grid-area: 1 / 2; }
+  .page.page [data-chat-field=""] > :has(+ [data-sg-action]) { grid-area: 1 / 3; }
+}
+
+/* Where there is room, a choice with long words stands beside its name too, and every field has the width it needs. */
+@container settings-form (width >= 640px) {
+  .page.page [data-chat-field]:not([data-chat-field="below"]) > :has(:where([data-field-control], [data-pick-field])) {
+    inline-size: var(--setting-field-w);
+    max-inline-size: none;
+  }
+
+  .page.page [data-chat-field="choice"] > :first-child { grid-area: 1 / 1; }
+  .page.page [data-chat-field="choice"] > [data-sg-action] { grid-area: 1 / 2; margin: 0; }
+  .page.page [data-chat-field="choice"] > :has(:where([data-field-control], [data-pick-field])) { grid-area: 1 / 3; justify-self: end; margin: 0; }
+}
+
+/* Narrower, under its name over the whole width: the way back stays at the name's height. */
+@container settings-form (width < 640px) {
+  .page.page [data-chat-field="choice"] > :first-child { grid-area: 1 / 1 / 2 / 3; }
+  .page.page [data-chat-field="choice"] > [data-sg-action] { grid-area: 1 / 3; margin: 0; }
+}
+
+/* Over the whole width: the way back stays at the name's height. */
+.page.page [data-chat-field="below"] > :first-child { grid-area: 1 / 1 / 2 / 3; }
+.page.page [data-chat-field="below"] > [data-sg-action] { grid-area: 1 / 3; margin: 0; }
+
+/* The updates in two parts, each under its own small head; side by side where both fit. */
+.parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--sp-3) var(--sp-4); }
+.part { display: grid; align-content: start; gap: var(--sp-2); min-inline-size: 0; }
+.part > p { margin: var(--sp-1) 0 0; color: var(--hx-muted); font: var(--t-small); }
+
+/* The word beside the switch in the head. */
+.isOn { color: var(--hx-muted); font: var(--t-small); }
+
+/* A phone's head has no room for it: the state stands under the name. */
+@media (width < 680px) { .isOn { display: none; } }

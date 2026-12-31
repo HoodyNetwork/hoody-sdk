@@ -1,0 +1,14 @@
+{
+  "title": "Quelle liberté a-t-il ?",
+  "tools": "Ses propres outils uniquement",
+  "tools.line": "Il utilise uniquement ses outils d’origine. Il demande avant de créer quoi que ce soit de nouveau.",
+  "build": "Tout créer",
+  "build.line": "Il peut ajouter du code et des planifications. Il demande avant de publier ce que vous n’avez pas demandé.",
+  "all": "Sans limites",
+  "all.line": "Il décide et publie seul. Il demande uniquement avant d’acheter quelque chose ou de laisser entrer d’autres personnes, et quand une étape ne peut être faite que par vous.",
+  "note": "Il demande toujours avant d’acheter quelque chose ou de laisser entrer d’autres personnes. Les clés et mots de passe restent masqués, sauf si vous le demandez.",
+  "confirm.title": "Laisser {{name}} travailler sans limites ?",
+  "confirm.body": "Il peut décider et publier seul. Il demande uniquement avant d’acheter quelque chose ou de laisser entrer d’autres personnes, et quand une étape ne peut être faite que par vous.",
+  "confirm.yes": "Utiliser « Sans limites »",
+  "cancel": "Annuler"
+}

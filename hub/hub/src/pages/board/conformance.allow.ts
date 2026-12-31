@@ -21,6 +21,11 @@ export const allow: PageAllow = {
     // classic Board link the action does not exist (Apps' row, the same reason).
     'BoardAddButton.tsx': 1,
   },
+  'std.meter': {
+    // No meter: the value of the kit's own Splitter, written onto it while a divider is dragged, so the Board is not drawn
+    // again for every move.
+    'parts/livePlaces.ts': 1,
+  },
   'noarg.allowed': {
     'parts/Tile.tsx': { 'power.dismiss()': 'board lifecycle.ts wrapper: computerLifecycle.dismiss({ id, op }) (hold required by tsc)' },
   },
@@ -139,7 +144,7 @@ export const allow: PageAllow = {
     'broadcast/broadcast.module.css': 18,
     'options/options.module.css': 17,
     'options/Preview.tsx overlay:board-options-panel': 13, // Scoped to this overlay by its literal overlayId.
-    'parts/board.module.css': 109, // Page CSS applies theme surface, border, or type tokens to bespoke layout parts.
+    'parts/board.module.css': 107, // Page CSS applies theme surface, border, or type tokens to bespoke layout parts.
     'parts/ConvTile.module.css': 2,
   },
   'ui.rawControl': {

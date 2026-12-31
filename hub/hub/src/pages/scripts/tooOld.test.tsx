@@ -1,7 +1,7 @@
 // Scripts of a computer whose Scripts program is too old: the list, one script and its tabs offer the restart of that computer.
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { answers, chooseComputer, computerHandle, computerLifecycleRoute, reply, resetRestarts, type FixtureAnswer } from '@core';
-import type { ShellData } from '@kit';
+import { interpolate, type ShellData } from '@kit';
 import restart from '@kit/states/RestartComputer.strings.en.json';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import page from './page';
@@ -70,6 +70,7 @@ it.each([
 ])('one script, %s: "Restart borealis" once in its line, with the question', async (_place, tab, own) => {
   await open(script(tab));
   const line = await placeOf(own);
+  if (own === strings['overview.noUsageBody']) expect(screen.getByText(interpolate(strings['overview.noUsage'], { computer: 'borealis' }))).toBeVisible();
   expect(restarts(line)).toEqual(['Restart borealis']);
   await press(await ask(line), 'Not now');
   expect(sent).toEqual([]);

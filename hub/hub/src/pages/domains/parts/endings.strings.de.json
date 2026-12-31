@@ -1,0 +1,9 @@
+{
+  "help": "Wähle eine Endung und gib dann den Namen davor ein.",
+  "year": "pro Jahr",
+  "then": "danach {{price}} pro Jahr",
+  "until": "bis {{date}}",
+  "off": "{{percent}} Rabatt",
+  "ends": "Dieser Angebotspreis gilt {{until}}.",
+  "failed": "Die Preise konnten nicht geladen werden."
+}

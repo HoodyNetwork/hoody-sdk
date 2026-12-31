@@ -34,7 +34,7 @@ import { call } from '../providers/call';
 import type { Settled } from '../providers/types';
 import { agyCodeOf, agyCommandsOf } from './agyLink';
 import { CODE_PROMPT, printedLines, signInLinkIn, sinceCommand } from './claudeLink';
-import { AGY, claudeLoginOf, COMMANDS, planOf, UPDATE, type ClaudeCode, type PlanMember } from './read';
+import { AGY, claudeLoginOf, COMMANDS, installOf, planOf, UPDATE, type ClaudeCode, type PlanMember } from './read';
 import { checkSetupCreate, closeSetup, looksLikeKey, planRoutes, readAgyLogin, sendAgyCode, sendCode, setupDone, signInCodeOf, termApi, typeSetup, waitAttached, type SetupStep, type TermApi, type TermOwned } from './terminal';
 
 /** What stands in the way, one word per sentence a page says. */
@@ -170,13 +170,13 @@ export function planOver(v: Pick<PlanView, 'at' | 'why' | 'doneAt' | 'seenAt' | 
 
 const START: PlanView = { at: 'idle', doing: null, url: null, code: 'open', note: null, why: null, term: null, doneAt: null };
 
-/** What an install's or an update's output says went wrong, or null while nothing did. Only npm's, sudo's and the shell's own words;
+/** What an install's or an update's output says went wrong, or null while nothing did. Only npm's, curl's, sudo's and the shell's own words;
  *  npm's warnings (about install scripts, say) are none. */
 export function installTrouble(output: string, command: string = COMMANDS.install): 'installFailed' | 'installPassword' | null {
   const lines = printedLines(sinceCommand(output, command));
   const last = lines[lines.length - 1] ?? '';
   if (/^\[sudo\] password for .*:?$/i.test(last) || /^password:?$/i.test(last)) return 'installPassword';
-  return lines.some((l) => /^npm (ERR!|error\b)/.test(l) || /^sudo: (?!.*unable to resolve host)/.test(l) || /\bnpm: (command )?not found/.test(l)) ? 'installFailed' : null;
+  return lines.some((l) => /^npm (ERR!|error\b)/.test(l) || /^curl: \(\d+\)/.test(l) || /^sudo: (?!.*unable to resolve host)/.test(l) || /\bnpm: (command )?not found/.test(l)) ? 'installFailed' : null;
 }
 
 /** Claude's words for a code it did not take. Its sentence also names "expired" as one of the reasons, so it is read before that word. */
@@ -345,12 +345,14 @@ export function createPlanJob(member: PlanMember, deps: PlanDeps, onDone: () => 
   const install = async (cc: ClaudeCode, left: () => boolean): Promise<ClaudeCode | null> => {
     const update = cc.state !== 'not_installed';
     // The agent names the install, or (a newer one) the same with @latest; none where npm would renew another copy than the one in use.
-    if (agy || (cc.installHint !== COMMANDS.install && cc.installHint !== UPDATE)) {
+    // Google's program is only ever installed where it is missing: it renews itself.
+    const first = installOf(member, cc.installHint);
+    if (first === null || (agy && update)) {
       problem(update ? 'ownCopy' : 'byHand', update ? cc : null);
       return null;
     }
     const doing = update ? 'update' as const : 'install' as const;
-    const command = update ? UPDATE : COMMANDS.install;
+    const command = update ? UPDATE : first;
     set({ at: 'working', doing, url: null, code: 'open', note: null, why: null });
     if (!(await type('install', cc, command, false, left))) return null;
     // Looks that found the new version while the terminal still works, and looks after its end that found the old one.
@@ -362,7 +364,7 @@ export function createPlanJob(member: PlanMember, deps: PlanDeps, onDone: () => 
       const raw = await deps.term.termRaw(owned as TermOwned);
       if (left()) return null;
       const bad = raw.ok ? installTrouble(raw.body, command) : null;
-      const over = update && raw.ok && promptBack(raw.body, command);
+      const over = (update || agy) && raw.ok && promptBack(raw.body, command);
       if (bad !== null || over || i % 2 === 1) {
         const now = await state();
         if (left()) return null;
@@ -380,6 +382,11 @@ export function createPlanJob(member: PlanMember, deps: PlanDeps, onDone: () => 
         }
         if (over && bad === null && now?.old && (stale += 1) >= UPDATE_LOOKS) {
           problem('inWay', now);
+          return null;
+        }
+        // Google's installer has ended, and the computer still has no program: its own words are not known here, so its end is what counts.
+        if (agy && over && bad === null && now?.state === 'not_installed' && (stale += 1) >= UPDATE_LOOKS) {
+          problem('installFailed');
           return null;
         }
       }

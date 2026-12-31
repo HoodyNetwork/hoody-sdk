@@ -4,6 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { interpolate } from '@kit';
+import copyWords from '@kit/overlays/copyEntry.strings.en.json';
 // eslint-disable-next-line no-restricted-imports -- the shell's page-key reader, a test harness for the key list, not page code
 import { livePageShortcuts } from '@shell/pageShortcuts.pure';
 import { computers } from './fixtures';
@@ -21,7 +22,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-const head = async () => (await screen.findByRole('heading', { level: 2, name: 'atlas' }, { timeout: 20000 })).closest('header') as HTMLElement;
+const head = async () => (await screen.findByRole('heading', { level: 1, name: 'atlas' }, { timeout: 20000 })).closest('header') as HTMLElement;
 
 describe('computers: no c key; the menu copies the terminal link', () => {
   it('with a computer open, no plain c key is offered, and a press writes nothing', async () => {
@@ -36,11 +37,22 @@ describe('computers: no c key; the menu copies the terminal link', () => {
     expect(written).toEqual([]);
   }, 40000);
 
-  it('the menu\'s Copy terminal URL copies once, never a second time from the page\'s action', async () => {
+  it('the head has the masked id, and a press copies the whole one', async () => {
+    await renderPage(page, { path: '/computers?sel=atlas.00a1' });
+    const id = await within(await head()).findByRole('button', { name: new RegExp(copyWords.computerId) });
+    expect(id).toHaveTextContent('c0a7…00a1');
+    expect(id.textContent).not.toContain(atlas.id);
+    await userEvent.click(id);
+    await waitFor(() => expect(written).toEqual([atlas.id]));
+  }, 40000);
+
+  it('the terminal\'s address in the menu\'s Copy list copies once, never a second time from the page\'s action', async () => {
     await renderPage(page, { path: '/computers?sel=atlas.00a1' });
     const hd = await head();
     await userEvent.click(within(hd).getByRole('button', { name: interpolate(strings['menu.actions'], { name: 'atlas' }) }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp('^' + strings['menu.copyTerminal']) }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Copy' }));
+    expect(written).toEqual([]);
+    await userEvent.click(await screen.findByRole('menuitem', { name: `Copy ${copyWords.terminalUrl}` }));
     await waitFor(() => expect(written).toEqual([programUrl(atlas, 'terminal')]));
     await act(() => new Promise((r) => setTimeout(r, 100)));
     expect(written).toHaveLength(1);

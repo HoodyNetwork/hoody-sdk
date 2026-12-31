@@ -1,5 +1,6 @@
 {
   "state.running": "قيد التشغيل",
+  "state.silent": "لا استجابة",
   "state.starting": "قيد البدء",
   "state.stopped": "متوقف",
   "state.paused": "متوقف مؤقتًا",
@@ -7,5 +8,16 @@
   "state.unknown": "الحالة غير معروفة",
   "state.expired": "منتهي الصلاحية",
   "state.gone": "لم يعد موجودا",
-  "state.reinstalled": "أعيد تثبيت الخادم"
+  "state.reinstalled": "أعيد تثبيت الخادم",
+  "says.running": "الجهاز قيد التشغيل",
+  "says.starting": "الجهاز قيد البدء",
+  "says.restarting": "الجهاز قيد إعادة التشغيل",
+  "says.stopping": "الجهاز قيد الإيقاف",
+  "says.stopped": "الجهاز متوقف",
+  "says.paused": "الجهاز متوقف مؤقتًا",
+  "says.failed": "تعطّل الجهاز",
+  "says.unknown": "حالة الجهاز غير معروفة",
+  "says.expired": "انتهت صلاحية الجهاز",
+  "says.gone": "الجهاز لم يعد موجودًا",
+  "says.reinstalled": "أُعيد تثبيت خادم الجهاز"
 }

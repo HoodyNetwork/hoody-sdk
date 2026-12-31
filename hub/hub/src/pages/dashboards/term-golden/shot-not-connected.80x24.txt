@@ -1,12 +1,12 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Shop of a friend
+ A friend’s app
 
- · Nothing is connected yet. Needs: orders of the shop · the server of the
-   shop · the restock script
+ · Nothing is connected yet. Needs: sign-ups for the app · the app server ·
+   the backup script
     Connect
  ── Your Bots ──────────────────────────────────────────────────────── Open › ─
  ! support-desk                           Send the weekly mail? · Waits for you
- ✓ order-watch                                                             Fine
+ ✓ error-watch                                                             Fine
  ✓ release-notes                                                           Fine
 
 

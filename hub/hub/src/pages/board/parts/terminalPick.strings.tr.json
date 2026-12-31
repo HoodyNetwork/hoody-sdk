@@ -1,0 +1,14 @@
+{
+  "back": "Geri dön: {{name}}",
+  "pick": "Terminal",
+  "n": "Terminal {{n}}",
+  "new": "Yeni terminal",
+  "shell": "Kabuk",
+  "elsewhere": "Başka bir klasörde yeni terminal",
+  "ssh": "ssh {{to}}",
+  "in": "{{folder}} klasöründe {{what}}",
+  "used": "kullanım: {{when}}",
+  "ended": "kabuk sona erdi",
+  "viewers_one": "{{count}} görüntüleyici",
+  "viewers_other": "{{count}} izleyici"
+}

@@ -38,7 +38,7 @@ export function NeedsYou({ at, feed, waits, framed = false }: NeedsYouProps) {
     <ActionMenu
       label={t('needs.you', { count })}
       placement="bottom end"
-      items={bots.map((b) => ({ id: b.id, label: b.name, description: what(b), onAction: () => go(wayTo(at, feed, b)) }))}
+      items={bots.map((b) => ({ id: b.id, icon: 'bot' as const, label: b.name, description: what(b), onAction: () => go(wayTo(at, feed, b)) }))}
       trigger={<Button {...look}><i className={s.needsDot} aria-hidden="true" />{t('needs.you', { count })}</Button>}
     />
   );

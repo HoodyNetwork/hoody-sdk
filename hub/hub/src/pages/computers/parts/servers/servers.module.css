@@ -4,7 +4,7 @@
 
 .planTip .title,
 .planTip > span:not(:has(.title)) {
-  text-decoration: underline dotted;
+  text-decoration: var(--pro-term, underline dotted);
   text-underline-offset: 0.2em;
 }
   display: grid;
@@ -249,12 +249,13 @@
 }
 
 .allowance > :first-child {
-  flex: 1 1 135px;
+  flex: 1 1 var(--first-room, 135px);
   min-inline-size: 0;
 }
 
-.allowance:has([data-expanded]) > :first-child {
-  flex-basis: 100%;
+/* Said on the box, read by its first part: never `:has(…) > :first-child`, a part without a name (the whole page is worked out anew). */
+.allowance:has([data-expanded]) {
+  --first-room: 100%;
 }
 
 @container server (width < 360px) {

@@ -146,6 +146,28 @@ describe('a computer change feed in the stream budget', () => {
     expect(result.current.live).toBe(false);
   });
 
+  it('two readers of one computer share a stream and both hear it, also after the one that began it has left', async () => {
+    const budget = createStreamBudget();
+    const f = fakeConnect();
+    const page = renderHook(() => useChangeFeed(AT, { budget, connect: f.connect }));
+    const menu = renderHook(() => useChangeFeed(AT, { budget, connect: f.connect }));
+    await act(async () => {});
+    await act(async () => { f.last().ev.state('open'); f.last().ev.frame('snapshot', snap({ sessions: 't1' })); });
+    expect(f.opened).toHaveLength(1);
+    expect([page, menu].map((x) => [x.result.current.live, x.result.current.tokens?.tokens.sessions])).toEqual([[true, 't1'], [true, 't1']]);
+    page.unmount();
+    await act(async () => f.last().ev.frame('changed', JSON.stringify({ topic: 'sessions', token: 't2' })));
+    expect([menu.result.current.live, menu.result.current.tokens?.tokens.sessions]).toEqual([true, 't2']);
+    // One that comes later knows at once what the others know.
+    const late = renderHook(() => useChangeFeed(AT, { budget, connect: f.connect }));
+    expect(late.result.current.tokens?.tokens.sessions).toBe('t2');
+    late.unmount();
+    menu.unmount();
+    await act(async () => {});
+    expect(f.last().closed).toBe(true);
+    expect(budget.slotsInUse(COMPUTER)).toBe(0);
+  });
+
   it('unmount releases the slot and closes the stream', async () => {
     const budget = createStreamBudget();
     const f = fakeConnect();

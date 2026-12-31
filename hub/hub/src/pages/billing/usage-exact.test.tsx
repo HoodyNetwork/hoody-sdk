@@ -6,7 +6,7 @@ import page from './page';
 
 describe('AI usage upgrade link', () => {
   it('carries exact=true with the suggested version', async () => {
-    const { router } = await renderPage(page, { path: '/billing?view=wallet' });
+    const { router } = await renderPage(page, { path: '/billing?view=wallet&show=usage' });
     const ups = await screen.findAllByRole('button', { name: /^Upgrade \S/ }, { timeout: 20000 });
     // The AI usage section's own (the Subscriptions rows have an Upgrade too).
     const usage = ups.find((b) => b.closest('[data-section="usage"]'));

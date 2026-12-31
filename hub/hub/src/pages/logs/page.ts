@@ -15,5 +15,5 @@ export default definePage({
   sensitive: true,
   needs: { computer: 'required' },
   strings,
-  commands: [{ id: 'open', label: 'cmd.open', keywords: ['activity', 'errors', 'failed', 'visits', 'history', 'export'] }],
+  commands: [{ id: 'open', label: 'cmd.open', keywords: ['activity', 'errors', 'failed', 'crash', 'crashed', 'visits', 'history', 'export'] }],
 });

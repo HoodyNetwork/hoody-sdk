@@ -1,7 +1,7 @@
 // Words for the keyed values logic.ts returns. Nothing here decides anything; it only spells.
 import { formatRelative, type Tone, type Translate } from '@kit';
 import { hubLocale } from '@kit';
-import { onceTime } from '@kit/pure';
+import { type CronClock, cronFits, cronText, onceTime } from '@kit/pure';
 import type { Kit, Label, Last, Next, Preset, SchedRow, SourceKey, SourceState } from '../logic';
 import { clock, dayIndex, dayText, recognise } from '../logic';
 import { offsetOf } from '../newTime';
@@ -22,6 +22,14 @@ export function labelText(t: T, l: Label): string {
   }
 }
 
+/** Why a save was refused, by the code the cron or the web program answered with. */
+const SAVE_NO: Readonly<Record<string, 'no.exists' | 'no.invalid' | 'no.badUrl' | 'no.changed' | 'no.gone' | 'e.badName' | 'e.badCmd'>> = {
+  EXISTS: 'no.exists', ENTRY_EXISTS: 'no.exists', INVALID: 'no.invalid', INVALID_SCHEDULE: 'no.invalid', INVALID_CRON_EXPRESSION: 'no.invalid',
+  INVALID_EXPIRES_AT: 'no.invalid', EXPIRES_IN_PAST: 'no.invalid', INVALID_URL: 'no.badUrl', INVALID_NAME: 'e.badName', INVALID_COMMAND: 'e.badCmd',
+  CHANGED: 'no.changed', PRECONDITION_FAILED: 'no.changed', GONE: 'no.gone', ENTRY_NOT_FOUND: 'no.gone',
+};
+export const saveRefused = (t: T, code: string): string => t(SAVE_NO[code.toUpperCase()] ?? 'no.generic');
+
 /** "5 minutes", "2 hours": the whole units an interval is made of. */
 function durationText(t: T, msec: number): string {
   const s = Math.max(1, Math.round(msec / 1000));
@@ -39,27 +47,62 @@ const weekday = (d: number): string => new Intl.DateTimeFormat(hubLocale(), { we
  *  hour than the reader's own, else nothing (nor when the computer's clock is not known). */
 export function zoneName(zone: Zone, source: ZoneSource | undefined, now: number): string {
   const off = source === 'mine' ? null : source === 'utc' ? 0 : zone.offset;
-  if (off === null || off === offsetOf(zone.mine, now)) return '';
+  return off === null || off === offsetOf(zone.mine, now) ? '' : utcName(off);
+}
+function utcName(off: number): string {
   const min = Math.round(Math.abs(off) / 60);
   return min === 0 ? 'UTC' : `UTC${off < 0 ? '-' : '+'}${Math.floor(min / 60)}${min % 60 ? `:${pad(min % 60)}` : ''}`;
 }
 /** The same for one schedule. One with a time zone of its own names none here: which one is not known, and its next run says so. */
 export const ruleZone = (zone: Zone, r: SchedRow, now: number): string => (r.sched.own ? '' : zoneName(zone, r.sched.zone, now));
-/** Whether an expression names an hour of the day: its hour field is anything but "every hour" (five fields, or six with the seconds first). */
-const namesHour = (expr: string): boolean => {
-  const f = expr.trim().split(/\s+/);
-  return f.length >= 5 && !f[f.length - 4]!.startsWith('*');
+/** A rule's clock (cronText), and whether it is one of its own that has no name here. */
+export type RuleClock = CronClock & { unnamed?: true };
+
+/** Every distance two clocks can have, in minutes. */
+const APART = Array.from({ length: 113 }, (_, i) => (i - 56) * 15);
+/** Whether one run (`local`, as in cronFits) could also belong to this rule kept hours away, read in other words: 12:00 fits "09:00 to
+ *  17:00" on many clocks, and "Every day at 12:00" on one only. */
+const couldBeAnother = (expr: string, local: number): boolean => {
+  const here = cronText(expr);
+  return APART.some((far) => far !== 0 && cronFits(expr, far, local) && cronText(expr, { ahead: far }) !== here);
 };
 
-/** The schedule in words: "Every day at 08:00". The expression itself goes in a tooltip. `on`: the clock its hour is kept
- *  on, when that is not the reader's (zoneName): "Every day at 08:00 UTC". */
-export function scheduleText(t: T, r: SchedRow, on = ''): string {
+/** How a rule kept on another clock is moved to the reader's: by how much, and that clock's name. The words never contradict the next
+ *  run beside them: where the moved rule does not hold it (a clock that is not known, a time zone of the schedule's own, clocks that
+ *  change before it), the rule stays on its own clock and says so. On a clock that is not known one run proves the reader's hours only
+ *  where no other clock would give it too. */
+export function ruleClock(zone: Zone, r: SchedRow, now: number): RuleClock {
+  const off = r.sched.own ? null : r.sched.zone === 'utc' ? 0 : r.sched.zone === 'mine' ? null : zone.offset;
+  const at = 'at' in r.next ? r.next.at : null;
+  const mine = offsetOf(zone.mine, at ?? now);
+  const ahead = off === null ? 0 : Math.round((mine - off) / 60);
+  const expr = r.sched.expr ?? '';
+  const unsure = off === null && (r.sched.own === true || r.sched.zone !== 'mine');
+  const fits = at === null ? !r.sched.own : cronFits(expr, ahead, at + mine * 1000) && !(unsure && couldBeAnother(expr, at + mine * 1000));
+  // Both clocks show the same hour now and change together before that run: the rule holds it as it is written.
+  if (!fits && off !== null && at !== null && off === offsetOf(zone.mine, now) && cronFits(expr, 0, at + mine * 1000)) return {};
+  if (!fits) return off === null ? { unnamed: true } : { own: utcName(off) };
+  return ahead !== 0 && off !== null ? { ahead, own: utcName(off) } : {};
+}
+
+/** The schedule in words: "Every hour at :55", "Every day at 08:00", on the reader's clock when `clock` moves it there (ruleClock);
+ *  with only the name of its own clock (ruleZone) on that one, named. The expression itself goes in a tooltip. */
+export function scheduleText(t: T, r: SchedRow, clock: RuleClock = {}): string {
   if (r.sched.once !== undefined) return t('p.once', { at: onceTime(r.sched.once) });
   if (r.sched.every !== undefined) return t('p.interval', { d: durationText(t, r.sched.every) });
-  const p: Preset | undefined = r.sched.preset;
-  if (p && p.k !== 'custom') return presetText(t, p, on);
-  const said = r.sched.human || p?.expr || r.sched.expr || '';
-  return on && said && namesHour(p?.expr ?? r.sched.expr ?? '') ? `${said} (${on})` : said;
+  const expr = r.sched.expr ?? '';
+  const said = cronText(expr, clock);
+  if (said !== null) return clock.unnamed ? t('p.itsClock', { rule: said }) : said;
+  // What the words can't say (a day of the month together with a weekday) is as the program wrote it, on its own clock.
+  const written = r.sched.human || expr;
+  return written && clock.own ? `${written} (${clock.own})` : written;
+}
+
+/** What pointing at a rule says: its hours on its own clock where they were moved, and the expression. */
+export function ruleTip(t: T, r: SchedRow, clock: CronClock = {}): string | undefined {
+  if (!r.sched.expr) return undefined;
+  const tip = t('tip.expr', { expr: r.sched.expr });
+  return clock.ahead && clock.own ? `${cronText(r.sched.expr, { own: clock.own }) ?? ''}\n${tip}`.trim() : tip;
 }
 
 function presetText(t: T, p: Exclude<Preset, { k: 'custom' }>, on: string): string {
@@ -110,7 +153,7 @@ const HOUR = 60 * MINUTE;
 export function relText(when: number, now: number, zone: string | number): string {
   const diff = when - now;
   const abs = Math.abs(diff);
-  if (abs >= 45 * MINUTE && abs < 2 * HOUR) return new Intl.RelativeTimeFormat(hubLocale(), { numeric: 'auto' }).format(Math.round(diff / MINUTE), 'minute');
+  if (abs >= 45 * MINUTE && abs < 2 * HOUR && Math.round(abs / MINUTE) !== 60) return new Intl.RelativeTimeFormat(hubLocale(), { numeric: 'auto' }).format(Math.round(diff / MINUTE), 'minute');
   if (abs >= 22 * HOUR && abs < 30 * 24 * HOUR) {
     const a = dayIndex(when, zone);
     const b = dayIndex(now, zone);
@@ -120,8 +163,8 @@ export function relText(when: number, now: number, zone: string | number): strin
   return formatRelative(when, now);
 }
 
-/** How long ago a run ended, in words. `now` is when the list began to load: one that ended while it did is just over, never still to come. */
-export const agoText = (at: number, now: number, zone: string | number): string => relText(Math.min(at, now), now, zone);
+/** How long ago a run ended, in the words of every page. `now` is when the list began to load: one that ended while it did is just over, never still to come. */
+export const agoText = (at: number, now: number): string => formatRelative(Math.min(at, now), now);
 
 type ZoneSource = 'system' | 'utc' | 'mine';
 /** The clock a row's times are written on: UTC for scripts and web requests, yours for a one-time timer, else the computer's, else yours. */
@@ -136,11 +179,14 @@ export function nextText(t: T, r: SchedRow, now: number, zone: Zone): string {
   return (NEXT_KEYS as readonly string[]).includes(n.k) ? t(`next.${n.k}` as 'next.paused') : t('next.unknown');
 }
 
-/** The short next-run line for table cells: relative time, then the hour on the clock the row's rule is kept on, named when it is not the reader's. */
+/** A row with its times on the reader's own clock: a list over several computers shows one clock, and each rule names its own. */
+export const onYours = <R extends SchedRow>(r: R): R => ({ ...r, sched: { ...r.sched, zone: 'mine' } });
+
+/** The short next-run line for table cells:relative time, then the hour on the clock the row's rule is kept on, named when it is not the reader's. */
 export function nextShort(t: T, r: SchedRow, now: number, zone: Zone): { rel: string; clock: string | null } | null {
   if (!('at' in r.next)) return null;
   const z = zoneOf(zone, r.sched.zone);
-  const hour = clock(r.next.at, z, hubLocale(), Math.abs(r.next.at - now) >= 20 * 3600000);
+  const hour = clock(r.next.at, z, hubLocale(), Math.abs(r.next.at - now) >= 20 * 3600000, now);
   const on = zoneName(zone, r.sched.zone, now);
   void t;
   return { rel: relText(r.next.at, now, z), clock: hour && on ? `${hour} ${on}` : hour };
@@ -176,7 +222,8 @@ export function lastText(t: T, l: Last, when: (at: number) => string): string {
   if (l.k === 'failed' && l.n != null) return t('last.failedN', { n: l.n });
   if (l.k === 'running' && l.n && l.n > 1) return t('last.runningN', { n: l.n });
   if (l.k === 'skipped' && l.why) return t(`last.skipped.${l.why}` as 'last.skipped.off');
-  // An agent timer that ended well: only that it ran. `last.chat` (over the inspector's History) says what is not known.
+  // An agent timer that ended well: only that it ran, for its script ends the same way when it skipped the run. `last.chat` (over the
+  // inspector's History, and on pointing in the list) says what is not known.
   if (l.k === 'chat') return t('last.chatShort');
   return (LAST_KNOWN as readonly string[]).includes(l.k) ? t(`last.${l.k}` as 'last.worked') : t('last.unknown');
 }
@@ -244,11 +291,20 @@ export function runFact(t: T, when: number, now: number, zone: Zone, source: Zon
   return { label: rel, value: at };
 }
 
+/** One of several next runs under each other: every one with its date, and counted in calendar days ("tomorrow", "in 2 days"),
+ *  so no day seems to be left out between a run in 6 hours and the one after it. A run of today says its hours. */
+export function listedRun(when: number, now: number, zone: Zone, source: ZoneSource = 'system') {
+  const z = zoneOf(zone, source);
+  const a = dayIndex(when, z), b = dayIndex(now, z);
+  const label = a !== null && b !== null && a > b ? new Intl.RelativeTimeFormat(hubLocale(), { numeric: 'auto' }).format(a - b, 'day') : relText(when, now, z);
+  return { label, value: clock(when, z, hubLocale(), true) ?? '' };
+}
+
 function runTimes(when: number, now: number, zone: Zone, source: ZoneSource) {
   const rel = relText(when, now, zoneOf(zone, source));
   const far = Math.abs(when - now) >= 20 * 3600000;
-  const at = clock(when, zoneOf(zone, source), hubLocale(), far) ?? '';
-  const local = clock(when, zone.mine, hubLocale(), far);
+  const at = clock(when, zoneOf(zone, source), hubLocale(), far, now) ?? '';
+  const local = clock(when, zone.mine, hubLocale(), far, now);
   return { rel, at, local: local !== at && source !== 'utc' ? local : null };
 }
 
@@ -266,7 +322,7 @@ export function whenText(t: T, at: number, now: number, zone: Zone, source: Zone
   if (delta === 1) return t('hist.yesterday', { at: time });
   // The day is formatted alone: cutting the time off a date-and-time text only works where the language writes the
   // time last and as 05:18 (Indonesian writes 05.18, Arabic leaves its comma behind).
-  const date = dayText(at, z, hubLocale()) ?? '';
+  const date = dayText(at, z, hubLocale(), now) ?? '';
   return t('hist.on', { date, at: time });
 }
 

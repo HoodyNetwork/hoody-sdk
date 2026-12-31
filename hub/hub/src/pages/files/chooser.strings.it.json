@@ -1,4 +1,6 @@
 {
+  "chooser.make.failed": "Impossibile creare la cartella. Riprova.",
+  "chooser.make.unsure": "La cartella potrebbe essere stata creata. Cercala prima di riprovare.",
   "chooser.off.stopped": "Computer fermo. Avvialo per leggere i file.",
   "chooser.off.starting": "Computer ancora in avvio. Potrai leggere i file quando sarà in esecuzione.",
   "chooser.off.attention": "Controlla lo stato in “Computer”. Per ora non puoi leggere i file.",

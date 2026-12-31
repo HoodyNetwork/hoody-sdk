@@ -17,8 +17,9 @@ export function leaseTtl(body: unknown): number {
   return Math.min(Math.trunc(ms), LEASE_MAX_MS);
 }
 
-/** `known`: the session ids the fixture agent has (anything with has()). `now`: the clock leases expire by. */
-export function attachRules(known: () => { has(sid: string): boolean }, now: () => number = Date.now) {
+/** `known`: the session ids the fixture agent has (anything with has()). `now`: the clock leases expire by, read at each
+ *  call: the sample clock may be put in place after these rules are made, and a Date.now taken here would stay the real one. */
+export function attachRules(known: () => { has(sid: string): boolean }, now: () => number = () => Date.now()) {
   const leases = new Map<string, { sid: string; expiresAt: number }>();
   let n = 0;
   const parts = (r: FixtureRequest) => {

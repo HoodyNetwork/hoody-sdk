@@ -1,0 +1,14 @@
+{
+  "processor": "Prozessor",
+  "processor.cores_one": "{{count}} Kern",
+  "processor.cores_other": "{{count}} Kerne",
+  "memory": "Arbeitsspeicher",
+  "memory.speed": "{{memory}}, {{mhz}} MHz",
+  "drives": "Laufwerke",
+  "network": "Netzwerk",
+  "network.guaranteed": "{{speed}} garantiert",
+  "network.unlimited": "Traffic ohne Limit",
+  "network.traffic": "{{n}} TB Traffic pro Monat",
+  "network.ipv4_one": "{{count}} IPv4-Adresse",
+  "network.ipv4_other": "{{count}} IPv4-Adressen"
+}

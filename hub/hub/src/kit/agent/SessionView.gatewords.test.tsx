@@ -8,6 +8,7 @@ import type { CapFacts } from './capability';
 import strings from './Conversation.strings.en.json';
 import { withGateArm } from './gateArm';
 import { SessionView } from './SessionView';
+import { openMore } from './slim/openMore.testing';
 import type { ActiveSource, ConvRef, ConvSnapshot, GateEntry } from './source';
 
 const FACTS: CapFacts = {
@@ -55,6 +56,7 @@ describe('the words on a waiting card', () => {
 
   it('so is the reason for a No', () => {
     const first = draw(snap([APPROVAL]));
+    openMore();
     fireEvent.click(screen.getByRole('button', { name: strings['agent.addReason'] }));
     write('Push only after the tests');
     first.unmount();

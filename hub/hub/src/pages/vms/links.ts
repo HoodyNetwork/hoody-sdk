@@ -15,3 +15,6 @@ export { kvmFactsOfRow, useKvmFlow, type KvmFlow, type KvmTarget } from './kvm';
 export { kvmAction, type KvmAction, type KvmFacts } from './kvm-logic';
 export { KvmDialog, KvmOutcome, heldKey as kvmHeldKey } from './parts/KvmSection';
 export { default as kvmStrings } from './strings.en.json';
+
+// ── The VMs by the computer they run on, for the lists of computers ──────────────────────────────────────────────────
+export { useVmsOn, type VmOn } from './on';

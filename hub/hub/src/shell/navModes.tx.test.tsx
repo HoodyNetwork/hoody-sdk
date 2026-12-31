@@ -1,7 +1,7 @@
 // The nav's drawing modes per tier through the shell (controller + regions), the theme's nav reaching the sidebar, and
 // the rail's More tools panel.
 // - "list": today's sidebar; "rail": always the rail, no fold toggle, no width handle; "none": no nav and a 0 track;
-//   "tabs" at an inline tier: no sidebar. FULL is "list" everywhere.
+//   "tabs" at an inline tier: no sidebar. FULL is "list" everywhere; beside Home, which has no list, its strip alone.
 // - The rail panel: the More tools button's next sibling, not a dialog, an open overlay; closes on Escape (default
 //   prevented, focus back on the button), a press outside, focus leaving and the groups scrolling; the button toggles.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -9,6 +9,7 @@ import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } fr
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import '../app/fixtures'; // the shell reads the sample data
 import { definePage, type PageManifest } from '@kit/page';
 import { buildSimple, FULL_SHELL } from '@kit/theme/v3/documents';
 import { canonicalText, readReadyMade, type Normalized } from '@kit/theme/v3/read';
@@ -26,6 +27,7 @@ vi.mock('../ask', () => ({
   focusAsk: () => false,
   askHasFocus: () => false,
   useAskWaiting: () => false,
+  useOpenGates: () => new Set<string>(),
   useAskActivityLabel: () => ({ activity: null, label: '' }),
 }));
 
@@ -67,9 +69,9 @@ const titled = (name: string) =>
 const page = (id: string, name: string, group = 'main', order = 0): PageManifest =>
   definePage({ id, path: `/${id}`, title: 'title', layout: 'settings', load: async () => ({ default: titled(name) }), status: 'ready', sensitive: false, strings: { title: name }, nav: { group, order, icon: 'apps', label: 'title' } } as never);
 
-async function shellAt(width: number, doc?: Normalized) {
+async function shellAt(width: number, doc?: Normalized, at = { path: '/home', name: 'Home' }) {
   setViewport(width);
-  const history = createMemoryHistory({ initialEntries: ['/home'] });
+  const history = createMemoryHistory({ initialEntries: [at.path] });
   const pages = [page('home', 'Home'), page('mail', 'Email'), page('programs', 'Programs', 'build', 10)];
   const router = buildPageRouter(pages, { queryClient: new QueryClient(), history }, (ps, routed) => (
     <AppShell pages={ps} dock={null} shell={doc ? shellOf(doc) : undefined} nav={doc ? shellNavOf(doc) : undefined}>
@@ -84,7 +86,7 @@ async function shellAt(width: number, doc?: Normalized) {
     );
     await router.load();
   });
-  await screen.findByRole('heading', { level: 1, name: 'Home' });
+  await screen.findByRole('heading', { level: 1, name: at.name });
 }
 const shellEl = () => document.querySelector<HTMLElement>('[data-hub-shell]')!;
 const sidebar = () => document.querySelector<HTMLElement>('[data-hub-sidebar]');
@@ -103,10 +105,11 @@ afterEach(() => {
 describe('nav modes', () => {
   it('FULL: the list, with its fold toggle and width handle', async () => {
     localStorage.setItem('hub.v3.shell', JSON.stringify({ collapsed: false }));
-    await shellAt(1440);
+    // On a page whose area has a list: beside Home only the strip stands, and nothing folds.
+    await shellAt(1440, undefined, { path: '/programs', name: 'Programs' });
     expect(sidebar()).not.toBeNull();
     expect(screen.getByRole('button', { name: 'Collapse sidebar' })).toBeInTheDocument();
-    expect(screen.getByRole('separator')).toBeInTheDocument();
+    expect(screen.getByRole('separator', { name: 'Sidebar width' })).toBeInTheDocument();
   });
   it('"rail": the rail whatever the person chose, no fold toggle, no handle', async () => {
     localStorage.setItem('hub.v3.shell', JSON.stringify({ collapsed: false }));

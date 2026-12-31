@@ -10,7 +10,7 @@
  Vault                 │    VMs and their images are read from the computer
                        │    while it runs. KVM can be changed while it is
 On atlas ▾             │    stopped.
- Programs              │     Open Computers
+ Programs & apps       │     Open Computers
  Schedules             │
  Scripts               │  ── This computer ────────────────────────────────────────────────────────────────────────────
  Logs                  │  VMs need a bare-metal server, with KVM on for the computer.

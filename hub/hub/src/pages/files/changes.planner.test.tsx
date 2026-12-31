@@ -58,6 +58,15 @@ const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{\{(
 beforeEach(() => { h.held = []; h.asked = []; h.outcomes = []; h.read = 0; h.can = true; h.hang = false; h.reads = null; h.sharesOff = false; });
 
 describe('delete planner', () => {
+  it('names each of several items under What you lose, five at most, and never the folder they are in', () => {
+    const items = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((x) => file(`${x}.txt`));
+    h.reads = ready(items.map((i) => i.path));
+    render(<DeletePlanner c={ATLAS} items={items} onClose={() => undefined} />);
+    const d = screen.getByRole('alertdialog');
+    expect(within(d).getAllByRole('listitem').map((x) => x.textContent)).toEqual(['a.txt', 'b.txt', 'c.txt', 'd.txt', 'e.txt', fill(strings['delete.andMore_other'], { count: 2 })]);
+    expect(within(d).getByText(fill(strings['delete.inFolder'], { folder: '/home/ada' }))).toBeInTheDocument();
+  });
+
   it('a partial run never sends again: Delete stays off, and it says the batch stopped', async () => {
     const items = [file('a.txt'), file('b.txt')];
     h.reads = ready(items.map((i) => i.path));

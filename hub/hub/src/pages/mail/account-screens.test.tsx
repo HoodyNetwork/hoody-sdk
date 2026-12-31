@@ -14,13 +14,15 @@
 //   a card;
 // - Your subdomain says at rest why Change name and Remove are off in one realm's view (a phone has no hover).
 // - a New alias with no name and a subdomain name left as it is say in the drawer's footer what the button waits for;
-// - the reader's header holds Reply alone; Reply all and Forward lead More actions.
+// - the bar above an opened email holds the moves; the answers stand after the conversation.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, isOff, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { answers, fixtureWorld, reply } from '@core';
 import type { ShellData } from '@kit';
 import { world } from './fixtures';
+import { inMailBar, mailMenu, replyButton } from './list.testkit';
 import page from './page';
+import lanes from './parts/Lanes.strings.en.json';
 import { routes } from './routes';
 import strings from './strings.en.json';
 
@@ -111,22 +113,23 @@ describe('the AI filter with no model chosen', () => {
 });
 
 describe('a list section never repeats the page title or the tab', () => {
-  const cases: readonly { path: string; wait?: string; once: string; section: string }[] = [
-    { path: '/mail/domains', wait: 'shop.example.test', once: strings['tab.domains'], section: strings['domain.listTitle'] },
-    { path: '/mail/hooks', wait: 'https://hooks.example.test/mail', once: strings['tab.hooks'], section: strings['hook.listTitle'] },
-    { path: '/mail/forwarding', wait: 'ada@example.com', once: strings['tab.forwarding'], section: strings['fwd.rulesTitle'] },
-    { path: '/mail/forwarding?tab=destinations', wait: 'backup@example.test', once: strings['tab.forwarding'], section: strings['fwd.destsTitle'] },
+  // A handful of webhooks or rules stands as drawn ways right under the page title: there the list itself carries the name.
+  const cases: readonly { path: string; wait?: string; once: string; section: string; drawn?: true }[] = [
+    { path: '/mail/domains', wait: 'my-app.example.test', once: strings['tab.domains'], section: strings['domain.listTitle'] },
+    { path: '/mail/hooks', wait: 'https://hooks.example.test/mail', once: strings['tab.hooks'], section: strings['hook.listTitle'], drawn: true },
+    { path: '/mail/forwarding', wait: 'ada@example.com', once: strings['tab.forwarding'], section: strings['fwd.rulesTitle'], drawn: true },
+    { path: '/mail/forwarding', wait: 'backup@example.test', once: strings['tab.forwarding'], section: strings['fwd.tab.destinations'] },
     { path: '/mail/senders', wait: strings['empty.block.title'], once: strings['tab.senders'], section: strings['senders.blockTitle'] },
     { path: '/mail/senders?list=allow', once: strings['tab.senders'], section: strings['senders.allowTitle'] },
   ];
   for (const c of cases) {
-    it(`${c.path}: one "${c.once}" heading, and the section says "${c.section}"`, async () => {
+    it(`${c.path}: one "${c.once}" heading, and the ${c.drawn ? 'list' : 'section'} says "${c.section}"`, async () => {
       await renderPage(page, { path: c.path });
-      await waitFor(() => expect(headings(c.section)).toHaveLength(1), WAIT);
+      await waitFor(() => expect(c.drawn ? screen.queryAllByRole('list', { name: c.section }) : headings(c.section)).toHaveLength(1), WAIT);
       if (c.wait !== undefined) await waitFor(() => expect(screen.getAllByText(c.wait!).length).toBeGreaterThan(0), WAIT);
       expect(headings(c.once)).toHaveLength(1);
       // No heading is a tab's or a list's bare name again.
-      for (const echo of [strings['fwd.tab.rules'], strings['fwd.tab.destinations'], strings['senders.lists.block'], strings['senders.lists.allow']]) expect(headings(echo)).toHaveLength(0);
+      for (const echo of [strings['fwd.tab.rules'], strings['senders.lists.block'], strings['senders.lists.allow']]) expect(headings(echo)).toHaveLength(0);
       cleanup();
     });
   }
@@ -134,11 +137,15 @@ describe('a list section never repeats the page title or the tab', () => {
 
 describe('webhooks', () => {
   it('a webhook on a computer names the computer, its port and its path', async () => {
-    const name = fixtureWorld.computers[0]!.name;
-    await renderPage(page, { path: '/mail/hooks' });
-    const want = strings['hook.computerTarget'].replace('{{name}}', name).replace('{{port}}', '8080').replace('{{path}}', '/mail');
-    await waitFor(() => expect(screen.getAllByText(want).length).toBeGreaterThan(0), WAIT);
-    expect(want.startsWith(name)).toBe(true);
+    const { id, name } = fixtureWorld.computers[0]!;
+    const hook = {
+      id: '400000000000000000000003', kind: 'incoming', target_kind: 'computer', url: null, computer_id: id, port: 3000, path: '/mail', mailbox_ids: [],
+      timeout_ms: 5000, on_timeout: 'spam', state: 'active', pause_reason: null, fail_streak: 0, secret_last4: 'k3Qz', created_at: NOW - 86400, updated_at: NOW - 86400,
+    };
+    await renderPage(page, { path: '/mail/hooks', rules: [reply(routes.hooks, () => answers.ok({ items: [hook] }))] });
+    // A handful of webhooks stands as drawn ways: the computer, and under it the port and the path.
+    const under = await screen.findByText(lanes['hook.port'].replace('{{port}}', '3000').replace('{{path}}', '/mail'), undefined, WAIT);
+    expect(within(under.closest('li')!).getByText(name)).toBeInTheDocument();
     cleanup();
   });
 
@@ -167,9 +174,9 @@ describe('webhooks', () => {
     expect(screen.getAllByText('https://hooks.example.test/mail').length).toBe(1);
     // A narrow row may break the address after a "/" or a ".", never inside a word: the break points are in it.
     expect(screen.getByText('https://hooks.example.test/mail').querySelectorAll('wbr').length).toBeGreaterThan(2);
-    // The address is the first line of the webhook's facts, in reading order (never moved under the short ones).
+    // Whether it works, then the address: the first lines of the webhook's facts, in reading order (never moved under the short ones).
     const facts = screen.getByText('https://hooks.example.test/mail').closest('dl')!;
-    expect(facts.querySelector('dt')?.textContent).toBe(strings['col.target']);
+    expect([...facts.querySelectorAll('dt')].slice(0, 2).map((x) => x.textContent)).toEqual([lanes['hook.last'], strings['col.target']]);
     expect(facts.querySelectorAll('dt').length).toBeGreaterThan(3);
     // Single-column spec list in reading order.
     expect(facts.className).toMatch(/cols1/);
@@ -186,18 +193,17 @@ describe('webhooks', () => {
 describe('senders', () => {
   const row = () => screen.getAllByRole('row').find((r) => r.textContent?.includes('spam.example.test'))!;
 
-  it('in a realm: names the mailbox the list is for outside the filter, and holds that mailbox\'s rules only (a rule for every mailbox is not in it)', async () => {
+  it('in a realm: says that these are the rules of its mailboxes, and holds no rule for every mailbox', async () => {
     await renderPage(page, { path: '/mail/senders' });
     await waitFor(() => expect(screen.getByText(strings['empty.block.title'])).toBeTruthy(), WAIT);
     const section = document.getElementById('mail-senders')!;
-    // Drawn without the shell's realm switch: the note names the mailbox, with no way to a switch that is not there.
-    const [before, after] = strings['senders.mailboxNoteOnly'].split('{{address}}') as [string, string];
-    expect(within(section).getByText((text) => text.startsWith(before) && text.endsWith(after) && text.includes('@'))).toBeTruthy();
+    // Drawn without the shell's realm switch: the note names no way to a switch that is not there.
+    expect(within(section).getByText(strings['senders.hereNoteOnly'])).toBeTruthy();
     expect(screen.queryByText('spam.example.test')).toBeNull();
     cleanup();
   });
 
-  it('in All realms: the list is the account-wide rules and says so', async () => {
+  it('in All realms: the list is every rule and says so', async () => {
     shell.realmId = 'all';
     await renderPage(page, { path: '/mail/senders', realm: 'all' });
     await waitFor(() => expect(screen.getAllByText('spam.example.test').length).toBeGreaterThan(0), WAIT);
@@ -233,7 +239,7 @@ describe('a new mailbox', () => {
     cleanup();
     shell.realmId = 'all';
     await renderPage(page, { path: '/mail/addresses?new=mailbox', realm: 'all' });
-    await screen.findByRole('radiogroup', { name: strings['pdomain.label'] }, WAIT);
+    await screen.findByRole('button', { name: new RegExp(`${strings['pdomain.label']}$`) }, WAIT);
     expect(screen.queryByText(strings['pdomain.ownInAll'])).toBeNull();
     cleanup();
   });
@@ -246,94 +252,78 @@ describe('a new mailbox', () => {
 });
 
 describe('usage: account storage', () => {
-  const cellOf = () => screen.getByText(strings['usage.label.storage_per_account_mb']).closest('dl')!;
+  const rowOf = () => screen.getByText(strings['usage.label.storage_per_account_mb']).closest('li')!;
 
-  it('in a realm, where the account sum is not told: the limit is a plain row, never a grid box of its own', async () => {
-    await renderPage(page, { state: 'usageNear', path: '/mail/usage' });
+  it('in a realm, where the account sum is not told: the limit is a plain row without a bar', async () => {
+    await renderPage(page, { state: 'usageNear', path: '/mail/usage?all=1' });
     await waitFor(() => expect(screen.getByText(strings['usage.label.storage_per_account_mb'])).toBeTruthy(), WAIT);
-    expect(cellOf().hasAttribute('data-across')).toBe(false);
+    expect(within(rowOf()).queryByRole('meter')).toBeNull();
     cleanup();
   });
 
   it('in All realms: the sum of the mailboxes is counted against the limit, as a row with its bar (one count alone is never a grid box)', async () => {
     shell.realmId = 'all';
-    await renderPage(page, { state: 'usageNear', path: '/mail/usage', realm: 'all' });
+    await renderPage(page, { state: 'usageNear', path: '/mail/usage?all=1', realm: 'all' });
     await waitFor(() => expect(screen.getByText(strings['usage.label.storage_per_account_mb'])).toBeTruthy(), WAIT);
-    expect(cellOf().hasAttribute('data-across')).toBe(false);
     // The storage card also holds the fast-reading space row: this is the account storage's own bar.
-    expect(within(cellOf()).getByRole('meter', { name: (n) => n.includes(strings['usage.label.storage_per_account_mb']) })).toBeTruthy();
+    expect(within(rowOf()).getByRole('meter', { name: (n) => n.includes(strings['usage.label.storage_per_account_mb']) })).toBeTruthy();
     cleanup();
   });
 
   it('Sending today: the one account count is a row with its bar at the same edge as the per-mailbox rows, and an amount never breaks inside', async () => {
-    await renderPage(page, { state: 'usageNear', path: '/mail/usage' });
+    await renderPage(page, { state: 'usageNear', path: '/mail/usage?all=1' });
     const label = await screen.findByText(strings['usage.label.sends_per_account_per_day'], undefined, WAIT);
-    const dl = label.closest('dl')!;
-    expect(dl.hasAttribute('data-across')).toBe(false);
-    expect(within(dl).getByRole('meter')).toBeTruthy();
+    expect(within(label.closest('li')!).getByRole('meter')).toBeTruthy();
     // "12 of 100", "1.9 GB of 2 GB": no plain space inside, so no line break inside.
-    const amounts = Array.from(document.querySelectorAll('dd')).map((x) => x.textContent ?? '').filter((x) => /\d.*\bof\b/.test(x.replace(/\u00A0/g, ' ')));
+    const amounts = screen.getAllByRole('meter').map((m) => m.closest('li')!.textContent ?? '').map((x) => /\d[\d.,]*(?:\u00A0\w+)?\u00A0of\u00A0\d[\d.,]*(?:\u00A0\w+)?/.exec(x)?.[0]);
     expect(amounts.length).toBeGreaterThan(3);
-    for (const a of amounts) expect(a.replace(/^.*?(?=\d)/, '')).not.toMatch(/ /);
+    for (const a of amounts) expect(a).toBeDefined();
     cleanup();
   });
 
   it('every card reads one way: counts are rows with the same bar (no boxed grid in some cards)', async () => {
-    await renderPage(page, { state: 'usageNear', path: '/mail/usage' });
+    await renderPage(page, { state: 'usageNear', path: '/mail/usage?all=1' });
     await screen.findByText(strings['usage.label.max_mailboxes'], undefined, WAIT);
     expect(document.querySelectorAll('dl[data-across]')).toHaveLength(0);
     // Mailboxes (Addresses), Webhooks (Automation), Forwarding addresses and Emails sent today: each row holds its own bar.
     for (const k of ['max_mailboxes', 'max_hooks', 'max_forward_destinations', 'sends_per_account_per_day'] as const) {
-      const row = screen.getAllByText(strings[`usage.label.${k}`]).find((x) => x.tagName === 'DT')!.parentElement!;
-      expect(within(row).getByRole('meter'), k).toBeTruthy();
+      const rows = screen.getAllByText(strings[`usage.label.${k}`]).map((x) => x.closest('li')).filter((x) => x !== null);
+      expect(rows.some((row) => within(row).queryByRole('meter')), k).toBe(true);
     }
     cleanup();
   });
 
-  it('a count is its amount, then its bar: the bar ends every counted row (so the bars of a card share their edges), and a mailbox\'s count has its bar too', async () => {
-    await renderPage(page, { state: 'usageNear', path: '/mail/usage' });
+  it('a counted row is its name, its bar and its amount, each in a column of its own, and a mailbox\'s count has its bar too', async () => {
+    await renderPage(page, { state: 'usageNear', path: '/mail/usage?all=1' });
     await screen.findByText(strings['usage.label.max_mailboxes'], undefined, WAIT);
     const meters = screen.getAllByRole('meter');
     expect(meters.length).toBeGreaterThan(10);
     for (const m of meters) {
-      const dd = m.closest('dd')!;
-      // Nothing of the row is drawn after its bar, and the amount is before it.
-      const after = document.createRange();
-      after.setStartAfter(m);
-      after.setEndAfter(dd.lastChild!);
-      expect(after.toString().trim(), dd.textContent ?? '').toBe('');
-      const before = document.createRange();
-      before.setStart(dd, 0);
-      before.setEndBefore(m);
-      expect(before.toString(), dd.textContent ?? '').toMatch(/\d/);
-      // The amount and its bar are a pair (a box of their own): a narrow row moves a tag above the pair before the pair parts.
-      expect(m.parentElement).not.toBe(dd);
-      expect(m.parentElement!.textContent).toMatch(/^\d/);
-      // Beside its bar, the pair holds only its amount (a mailbox's storage amount is the link to its settings).
-      expect(Array.from(m.parentElement!.children).filter((c) => c !== m && c.tagName !== 'A')).toHaveLength(0);
+      const track = m.parentElement!;
+      expect(track.children, 'the bar stands alone in its column').toHaveLength(1);
+      expect(track.previousElementSibling?.textContent ?? '').not.toBe('');
+      expect(track.nextElementSibling?.textContent ?? '').toMatch(/\d/);
+      // The bar says for a reader what the row says.
+      expect(m.getAttribute('aria-label')?.replace(/\u00A0/g, ' ')).toContain(/\d.*$/.exec((track.nextElementSibling?.textContent ?? '').replace(/\u00A0/g, ' '))![0]);
     }
-    // Each mailbox, in Sending today and in Storage: its count has a bar like every other count.
-    const boxes = Array.from(document.querySelectorAll('dt')).filter((x) => /^work@/.test(x.textContent ?? ''));
+    // Each mailbox stands in Sending today and in Storage. Its space has a bar like every other count; what it sent today stands
+    // alone here, because the account may send less than the mailbox's own ceiling, so that ceiling is no limit anyone reaches.
+    const boxes = screen.getAllByRole('listitem').filter((x) => /^work@/.test(x.textContent ?? ''));
     expect(boxes).toHaveLength(2);
-    for (const b of boxes) expect(within(b.parentElement!).getByRole('meter')).toBeTruthy();
+    const [sent, space] = [boxes.find((b) => !within(b).queryByRole('meter')), boxes.find((b) => within(b).queryByRole('meter'))];
+    expect(sent?.textContent ?? '').toMatch(/\d$/);
+    expect(sent?.textContent ?? '').not.toMatch(/ of |\u00A0of\u00A0/);
+    expect(space?.textContent ?? '').toMatch(/\u00A0of\u00A0\d/);
     cleanup();
   });
 
-  it('every card takes one track, so no row\'s name is a screen away from its count; the plan\'s features are a card of their own', async () => {
-    await renderPage(page, { state: 'usageNear', path: '/mail/usage' });
+  it('every group of limits is an area of its own; the plan\'s features are one too', async () => {
+    await renderPage(page, { state: 'usageNear', path: '/mail/usage?all=1' });
     await screen.findByText(strings['usage.label.max_mailboxes'], undefined, WAIT);
-    // A card is the nearest box around its title that the dashboard grid sizes (the kit's one-, two- or full-track class).
-    const card = (title: string) => {
-      let el: HTMLElement | null = screen.getByRole('heading', { name: title });
-      while (el && !/w_[sml]/.test(el.className)) el = el.parentElement;
-      return el!;
-    };
+    const card = (title: string) => screen.getByRole('heading', { name: title }).closest('section')!;
     const titles = (['sending', 'storage', 'addresses', 'automation', 'forwarding', 'rules', 'features'] as const).map((k) => strings[`usage.card.${k}`]);
-    for (const title of titles) {
-      expect(card(title), title).toBeTruthy();
-      expect(card(title).className, title).toMatch(/w_s/);
-      expect(card(title).className, title).not.toMatch(/w_m|w_l/);
-    }
+    expect(new Set(titles.map(card)).size).toBe(titles.length);
+    for (const title of titles) expect(card(title), title).toBeTruthy();
     // A feature is in the features card, a rule in the rules card.
     expect(within(card(strings['usage.card.features'])).getByText(strings['usage.feature.catch_all_allowed'])).toBeTruthy();
     expect(within(card(strings['usage.card.rules'])).queryByText(strings['usage.feature.catch_all_allowed'])).toBeNull();
@@ -342,25 +332,26 @@ describe('usage: account storage', () => {
   });
 
   it('the way to a bigger plan keeps the width of its words: it sits in a footnote row, never stretched across the card', async () => {
-    await renderPage(page, { state: 'usageNear', path: '/mail/usage' });
+    await renderPage(page, { state: 'usageNear', path: '/mail/usage?all=1' });
     await screen.findByText(strings['usage.label.max_mailboxes'], undefined, WAIT);
     const links = screen.getAllByRole('link', { name: strings['usage.upgrade'] });
     expect(links.length).toBeGreaterThan(0);
     for (const link of links) {
       const box = link.parentElement!;
-      expect(box.className).toMatch(/\brow\b/);
+      // In a card a footnote row; in the first area, close to a limit, the action beside its heading.
+      expect(box.className).toMatch(/\b(row|acts)\b/);
       expect(box.querySelector('dl')).toBeNull();
     }
     cleanup();
   });
 
   it('in a realm the Storage card says where the account total is; in All realms, where the total is shown, it does not', async () => {
-    await renderPage(page, { state: 'usageNear', path: '/mail/usage' });
+    await renderPage(page, { state: 'usageNear', path: '/mail/usage?all=1' });
     await screen.findByText(strings['usage.label.storage_per_account_mb'], undefined, WAIT);
     expect(screen.getByText((text) => text.includes(strings['usage.sumInAll']))).toBeTruthy();
     cleanup();
     shell.realmId = 'all';
-    await renderPage(page, { state: 'usageNear', path: '/mail/usage', realm: 'all' });
+    await renderPage(page, { state: 'usageNear', path: '/mail/usage?all=1', realm: 'all' });
     await screen.findByText(strings['usage.label.storage_per_account_mb'], undefined, WAIT);
     expect(screen.queryByText((text) => text.includes(strings['usage.sumInAll']))).toBeNull();
     cleanup();
@@ -417,13 +408,13 @@ describe('addresses: actions that are off say why where a phone reads it', () =>
 describe('the reader byline on a narrow pane', () => {
   it('draws the sender and the date as two pieces with no separator glyph, so a wrapped line never starts or ends with a dot', async () => {
     await renderPage(page, { path: '/mail?sel=7b0000000000000000000001%2Ft0001' });
-    await screen.findByRole('button', { name: strings['reader.reply'] }, WAIT);
-    const current = document.querySelector('[role="listitem"][aria-current="true"]')!;
+    await replyButton();
+    const current =document.querySelector('[role="listitem"][aria-current="true"]')!;
     const date = current.querySelector('time')!;
     expect(date.getAttribute('datetime') ?? '').toMatch(/^\d{4}-/);
-    expect(date.getAttribute('title') ?? '').toMatch(/\d{4}/);
+    expect(date.textContent ?? '', 'the whole date stands in sight').toMatch(/\d{4}/);
     // The date is its own piece of the byline: the sender stands before it, outside it, with no middot separator.
-    const byline = date.closest('[class*="byline"]')!;
+    const byline = date.closest('[class*="date"]')!.parentElement!;
     expect(byline.textContent ?? '').toMatch(/@/);
     expect(date.textContent ?? '').not.toMatch(/@/);
     expect(byline.textContent ?? '').not.toMatch(/·/);
@@ -431,25 +422,24 @@ describe('the reader byline on a narrow pane', () => {
   });
 });
 
-describe('the reader header', () => {
-  it('holds no answer: the quiet Reply sits on the open email\'s byline; Reply all and Forward sit after the conversation and in More actions', async () => {
+describe('the bar above an opened email', () => {
+  it('holds the moves; Reply, Reply all and Forward stand once, after the conversation, the last two in More actions too', async () => {
     // m0001 also went to a colleague: Reply all reaches someone Reply does not, so it is offered.
     await renderPage(page, { path: '/mail?sel=7b0000000000000000000001%2Ft0001', rules: world({ ccFirst: true }) });
-    const reply = await screen.findByRole('button', { name: strings['reader.reply'] }, WAIT);
-    // The quiet Reply is the open email's own, beside who sent it, never in the header.
-    expect(reply.closest('[role="listitem"][aria-current="true"]')).not.toBeNull();
-    // The pane's own header: the nearest one outside the conversation (each email has its own inside it).
-    const list = await screen.findByRole('list', { name: strings['reader.thread'] }, WAIT);
-    let head: Element | undefined;
-    for (let p = list.parentElement; p && !head; p = p.parentElement) head = [...p.querySelectorAll('header')].find((h) => !list.contains(h));
-    const header = head as HTMLElement;
-    expect(header).toBeTruthy();
-    expect(within(header).queryByRole('button', { name: strings['reader.reply'] })).toBeNull();
-    expect(within(header).queryByRole('button', { name: strings['reader.replyAll'] })).toBeNull();
-    expect(within(header).queryByRole('button', { name: strings['reader.forward'] })).toBeNull();
-    expect(screen.getByRole('button', { name: strings['reader.replyAll'] })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: strings['reader.forward'] })).toBeInTheDocument();
-    await userEvent.click(within(header).getAllByRole('button', { name: /more|actions|⋯/i })[0]!);
+    const reply = await replyButton();
+    const list = screen.getByRole('list', { name: strings['reader.thread'] });
+    // The answers are the foot of the conversation's last card: one place, in no earlier card.
+    const cards = within(list).getAllByRole('listitem');
+    expect(reply.closest('[role="listitem"]')).toBe(cards.at(-1));
+    expect(screen.getAllByRole('button', { name: /^Reply to / })).toHaveLength(1);
+    for (const answer of [reply, screen.getByRole('button', { name: strings['reader.replyAll'] }), screen.getByRole('button', { name: strings['reader.forward'] })])
+      expect(list.compareDocumentPosition(answer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The bar stands before the email and has what moves it, never a second Reply.
+    await inMailBar(strings['reader.spam']);
+    const top = document.querySelector<HTMLElement>('[data-read]')!;
+    expect(top.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(top).queryByRole('button', { name: /^(Reply|Forward)/ })).toBeNull();
+    await mailMenu();
     const items = (await screen.findAllByRole('menuitem', undefined, WAIT)).map((x) => x.textContent ?? '');
     expect(items.some((x) => x.includes(strings['reader.replyAll']))).toBe(true);
     expect(items.some((x) => x.includes(strings['reader.forward']))).toBe(true);

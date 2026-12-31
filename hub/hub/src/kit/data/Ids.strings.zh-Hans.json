@@ -7,5 +7,6 @@
   "code.placeholderReason": "先补全缺少的部分",
   "code.placeholder": "缺少：{{name}}",
   "code.region": "代码",
+  "code.tooLarge": "内容过大，不显示颜色",
   "tag.remove": "移除 {{label}}"
 }

@@ -36,6 +36,7 @@ function toReservation(raw: unknown): Reservation {
     cores: row?.cores ?? null,
     ramGb: row?.ramGb ?? null,
     diskGb: row?.diskGb ?? null,
+    ...(row?.bandwidthMbps ? { bandwidthMbps: row.bandwidthMbps } : {}),
     readyBy: Number.isFinite(ready) ? ready : null,
     createdAt: Number.isFinite(created) ? created : 0,
     quoted: {
@@ -148,6 +149,16 @@ export function holdSuspension(held: Held, ctx: string, x: Finding, now: number)
   if (mine && !(x.answeredAt > held.at)) return held;
   return held.ctx === ctx && !held.banned ? held : { ...NOT_HELD, ctx };
 }
+
+/** Plans and Billing are two pages with one suspension: what one of them found goes along when the person changes to the other, and
+ *  nowhere else. `left`: when the page that found it was left; undefined while it is still drawn. */
+let carried: { held: Held; plans: boolean; left?: number } | null = null;
+const CHANGE_MS = 5_000;
+export const carrySuspension = (held: Held, plans: boolean): void => { carried = { held, plans }; };
+export const leaveSuspension = (plans: boolean, now: number): void => { if (carried?.plans === plans) carried = { ...carried, left: now }; };
+/** What the other page found, for a page that is drawn anew. */
+export const carriedSuspension = (plans: boolean, now: number): Held =>
+  carried && carried.plans !== plans && (carried.left === undefined || now - carried.left < CHANGE_MS) ? carried.held : NOT_HELD;
 
 /** When a TanStack read last answered clean (epoch ms), or 0 while it is on its way, failed or has no answer. */
 export const cleanAt = (q: { data: unknown; error: unknown; isFetching: boolean; dataUpdatedAt: number }): number =>

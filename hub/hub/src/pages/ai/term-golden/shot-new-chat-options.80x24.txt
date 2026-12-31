@@ -12,12 +12,12 @@
  turn.                                                                        █
                                                                               █
  Approvals                       (•) Default  ( ) Ask every time              █
- This chat starts with Allow                                                  █
- everything on: it approves                                                   █
- actions for you, though some                                                 █
- can still ask. Turn it off in                                                █
- the chat, or pick Ask every                                                  ▀
- time here.
+ This chat tries to start with                                                █
+ Allow everything on: it then                                                 █
+ approves actions for you,                                                    █
+ though some can still ask.                                                   █
+ Turn it off in the chat, or                                                  ▀
+ pick Ask every time here.
 
  Automatic review                                                     [□ off]
  ──────────────────────────────────────────────────────────────────────────────

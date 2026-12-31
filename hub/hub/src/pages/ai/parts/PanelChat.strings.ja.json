@@ -1,0 +1,16 @@
+{
+  "panel.chats": "Botとエージェント",
+  "panel.opening": "開いています…",
+  "panel.make": "新規",
+  "panel.new": "新規チャット",
+  "panel.newSays": "エージェントがフォルダー内で1つのタスクを実行",
+  "panel.newBot": "新規Bot",
+  "panel.newBotSays": "名前と仕事を持ち、常に稼働",
+  "panel.search": "チャットとBotを検索",
+  "panel.show": "表示対象",
+  "panel.show.all": "すべて",
+  "panel.show.bots": "Bot",
+  "panel.show.agents": "エージェント",
+  "panel.full": "全体を開く",
+  "panel.close": "閉じる"
+}

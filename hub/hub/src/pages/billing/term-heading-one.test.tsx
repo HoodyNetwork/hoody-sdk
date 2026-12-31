@@ -1,4 +1,4 @@
-// Vitest: the buy checkout's subtitle names the plan's catalogue monthly price only for a plan sold monthly alone. A
+// Vitest: the order of a plan names the plan's catalogue monthly price only for a plan sold monthly alone. A
 // plan whose one term on sale is longer (monthly off for new sales) shows no catalogue price: it is not what is sold.
 import { describe, expect, it, vi } from 'vitest';
 import { renderPage, screen, within } from '@app/testing';
@@ -43,15 +43,16 @@ async function open(plan: string, state = 'plans-terms') {
   return dialog;
 }
 
-describe('buy checkout subtitle and the catalogue monthly price', () => {
+describe('the order of a plan and the catalogue monthly price', () => {
   it('a plan whose only term on sale is yearly shows no monthly list price', async () => {
     const dialog = await open('fam-plus');
-    expect(within(dialog).getByText('Plus · Yearly')).toBeInTheDocument();
-    expect(within(dialog).queryByText('Plus · $10.00 / month')).toBeNull();
+    expect(within(dialog).getByRole('heading', { name: 'Get Plus' })).toBeInTheDocument();
+    expect(dialog.textContent).not.toMatch(/\$10(\.00)? ?(\/|a) ?month/);
   });
-  it('a plan sold monthly alone keeps its monthly price', async () => {
+  it('a plan sold monthly alone says its monthly price', async () => {
     const dialog = await open('fam-pro', 'checkout-terms-medium');
-    expect(within(dialog).getByText('Pro · $25.00 / month')).toBeInTheDocument();
+    expect(within(dialog).getByRole('heading', { name: 'Get Pro' })).toBeInTheDocument();
+    expect(dialog.textContent).toMatch(/\$25\.00 a month/);
   });
   it('a price read that says another price: the catalogue\'s is not named beside it', async () => {
     const dialog = await open('fam-pro');

@@ -8,17 +8,13 @@
   block-size: 100%;
   padding-inline: var(--sp-3) var(--sp-2);
   border: 0;
-  border-radius: 0;
+  border-radius: var(--topbar-pick-r);
   background: transparent;
   color: var(--hx-ink);
   font-size: var(--fs-md);
   font-weight: var(--fw-medium);
   cursor: pointer;
   outline: none;
-}
-
-.trigger + .trigger {
-  border-inline-start: var(--bw) solid var(--hx-line-strong);
 }
 
 .realmName {
@@ -67,7 +63,7 @@
 .trigger[data-hovered],
 .trigger[data-pressed],
 .trigger[aria-expanded="true"] {
-  background: var(--hx-hover);
+  background: var(--hx-topbar-pick-hover);
 }
 
 .trigger[data-focus-visible] {
@@ -173,7 +169,6 @@
 .item[data-focused] {
   background: var(--pop-hover);
 }
-
 .item[data-selected],
 .sheetCurrent {
   position: relative;
@@ -343,12 +338,7 @@
   content: none;
 }
 
-/* The account menu's rows: no box of their own, so the popover lays out its head and menu as before. */
-.pane {
-  display: contents;
-}
-
-/* The account menu's Style row: the current look's name at the end (muted by .itemSub), on one line. */
+/* The account menu's Look row: the current look's name at the end (muted by .itemSub), on one line. */
 .itemValue {
   flex: none;
   max-inline-size: 45%;
@@ -483,7 +473,7 @@
    at the side the account menu is on, the page beside it. */
 @media (width >= 768px) {
   .sheetSide {
-    inset-inline: auto 0;
+    inset-inline: auto var(--hub-side);
     inline-size: var(--drawer-sm);
   }
 }
@@ -553,6 +543,34 @@
 
 .sheetItem[data-focus-visible] {
   box-shadow: var(--focus-ring-inset);
+}
+
+/* A computer in the sheet: the row that picks it, its way (Start) and the arrow that unfolds its buttons under it. */
+.sheetLine { display: flex; }
+.sheetLine > .sheetItem:first-child { flex: 1; min-width: 0; }
+.sheetPlace { margin: 0 0 var(--sp-2); color:var(--hx-muted); font: var(--t-small); }
+
+.sheetItem.sheetWay {
+  flex: none;
+  width: auto;
+  color: var(--hx-link);
+  font-weight: var(--fw-semibold);
+}
+
+.sheetItem.sheetTurn {
+  flex: none;
+  justify-content: center;
+  width: var(--hit-narrow);
+  padding: 0;
+  color: var(--hx-muted);
+}
+
+.sheetTurn[aria-expanded='true'] > * { rotate: 180deg; }
+
+/* Under the name: the row's own padding, the letter and the gap after it. */
+.sheetPower {
+  padding-block: var(--sp-1) var(--sp-3);
+  padding-inline: calc(var(--sp-3) + var(--sp-6) + var(--sp-2)) var(--sp-3);
 }
 
 /* The sheet's footer sits below the scrolling body, in MenuFooter's look; its two links share the row and
@@ -625,13 +643,37 @@
   }
 }
 
-/* On the narrowest phones the letter gives its place to the name: only its colour mark stays, in the row. */
+/* On the narrowest phones the sign gives some of its place to the name. */
 @container topbar (width < 360px) {
-  .chipLetter > [data-monogram] {
-    display: none;
+  .chipLetter > svg {
+    inline-size: 16px;
+    block-size: 16px;
   }
+}
 
-  .chipLetter > :not([data-monogram]) {
-    position: static;
-  }
+.resources {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: var(--pad-menu);
+}
+
+.resources:not(:has(button, a)) {
+  padding: 0;
+}
+
+.stateDot {
+  flex: none;
+  inline-size: var(--sp-2);
+  block-size: var(--sp-2);
+  background: var(--sign-off);
+}
+
+.stateDot[data-state='running'] {
+  background: var(--sign-works);
+}
+
+.stateDot:is([data-state='failed'], [data-state='expired']) {
+  background: var(--sign-failed);
 }

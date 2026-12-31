@@ -78,6 +78,7 @@ const head = scenarios('DetailHeader', loose(DetailHeader), {
     leading: 'look only: a mark beside the title (a colour mark, an avatar); the terminal header draws the title alone',
     ruled: 'look only: a hairline under the web header; the terminal header ends without a rule',
     titleWraps: 'the web cuts a long title unless this is set; the terminal title always takes the lines it needs',
+    titleUnseen: "a frame under the web header may draw the title itself; a terminal draws no frame, so its header always shows it",
   },
   unsupported: {},
   cases: [

@@ -20,61 +20,37 @@
 // Every other type the files program can connect has a form generated from its openapi (providers.gen.json),
 // picked from one searchable list with the S3-compatible services as their own choices.
 import { computerStanding, portAddress, readBeforeSend, refusal, routingNode, subjectOf, useHeldChangeOf, useRunner, type HeldChange } from '@core';
-import { AnatomySection, artDrive, Band, Button, Checkbox, cliCommand, CodeBlock, Combobox, ComputerRequired, ConfirmDialog, createColumnHelper, currentPlatformHosts, DangerConfirm, DataTable, Disclosure, Drawer, Drawing, EmptyState, ErrorState, ExtLink, Facts, FeaturePlate, formatBinaryBytes, formatBytes, formatDate, formatRelative, FormFooter, HeldBand, Icon, maskId, Meter, Outcome, Row, RowNote, SecretInput, Select, Skeleton, Stack, StatusPill, StepList, SubSection, Tag, TextField, useNow, useStrings, useWipeOn, Verdict, VerdictMark, type ActionSpec, type Fact, type OutcomeLike, type PlateStat, type RowActionEntry, type SectionState, type Tone } from '@kit';
+import { useQuestionAddress } from '../questionAddress';
+import { AnatomySection, artDrive, Band, Button, cliCommand, CodeBlock, ComputerRequired, ConfirmDialog, createColumnHelper, currentPlatformHosts, DangerConfirm, DataTable, Drawer, Drawing, EmptyState, ErrorState, ExtLink, Facts, FeaturePlate, formatBinaryBytes, formatBytes, formatDate, formatRelative, FormFooter, HeldBand, Icon, maskId, Meter, Outcome, Row, RowNote, Skeleton, Stack, StatusPill, Tag, TextField, useNow, useStrings, VerdictMark, type ActionSpec, type Fact, type PlateStat, type RowActionEntry, type SectionState, type Tone, useSearchParam } from '@kit';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { CONNECT_LOCK, DELIVER_LOCK, DISCARD_LOCK, MOUNT_LOCK, REMOVE_LOCK, STOP_LOCK, UNMOUNT_LOCK, downloadHeld, placed, storageHeldBy, type ConnectVars, type HeldVars, type MountVars, useBackendTest, useBackends, useConnect, useDeliver, useDiscard, useHeld, useHeldFiles, useMount, useMounts, useRemove, useStopHeld, useUnmount } from './data';
-import { HELD_REASONS, LABEL_MAX, STALE_MS, addressHasCredentials, boolShown, connectBody, folderLeaf, heldFileArgs, heldGone, isMounted, mountFound, mountMade, ownLabel, portOk, rowTitles, shortPath, staleRead, suggestLabel, syncOf, tokenText, validLabel, validName, type Backend, type Held, type HeldFile, type Listed, type Mount, type WriteSync } from './logic';
+import { HELD_REASONS, LABEL_MAX, STALE_MS, folderLeaf, heldFileArgs, heldGone, isMounted, mountFound, mountMade, ownLabel, rowTitles, shortPath, staleRead, suggestLabel, syncOf, validLabel, type Backend, type Held, type HeldFile, type Listed, type Mount, type WriteSync } from './logic';
+import { PlaceLine } from '../../../kit/path/PlaceLine';
 import { EmptyBody } from './EmptyBody';
-import { BEST_KNOWN, CHOICES, SECRET_KEYS, STORAGE_KINDS, choiceOf, providerOf, type Choice, type Field, type ProviderId } from './providers';
+import { BEST_KNOWN, STORAGE_KINDS, choiceOf, type ProviderId } from './providers';
+import deskStrings from '../places/desk.strings.en.json';
+import { storageName } from '../places/storageName';
+import placesStrings from '../places/strings.en.json';
 import strings from './strings.en.json';
+import { AddStorage, type Opened } from './AddStorage';
+import { backendName, choiceLabel, dismissBodyFor, provName, type Key } from './words';
 import s from './storage.module.css';
-import type { StorageWays } from './ways';
+import type { StorageMore, StorageWays } from './ways';
 
 type T = ReturnType<typeof useStrings<typeof strings>>;
-type Key = keyof typeof strings;
-const PROV_LABEL = {
-  s3: 'prov.s3', sftp: 'prov.sftp', webdav: 'prov.webdav', mega: 'prov.mega', smb: 'prov.smb', ftp: 'prov.ftp',
-  drive: 'prov.drive', dropbox: 'prov.dropbox', onedrive: 'prov.onedrive', pcloud: 'prov.pcloud', box: 'prov.box',
-} as const satisfies Record<string, Key>;
-type HandId = keyof typeof PROV_LABEL;
-/** A generated field (f.label) speaks the openapi's words: the page's strings name only the hand-made fields. */
-const fieldLabel = (t: T, f: Field): string => f.label ?? t(`f.${f.key}` as Key);
-function fieldHelp(t: T, f: Field): string | undefined {
-  if (f.label === undefined) return `f.${f.key}.help` in strings ? t(`f.${f.key}.help` as Key) : undefined;
-  const parts = [f.hint ?? ''];
-  if (f.default !== undefined && f.kind !== 'boolean') parts.push(t('f.default', { value: String(f.default) }));
-  if (f.suggest?.length) parts.push(t('f.examples', { list: f.suggest.slice(0, 6).join(', ') }));
-  return parts.filter(Boolean).join(' ') || undefined;
-}
-/** A provider's name: the page's words, a generated type's own name, or (connected elsewhere, unknown here) as it is. */
-export const provName = (t: T, type: string): string => (type in PROV_LABEL ? t(PROV_LABEL[type as HandId]) : providerOf(type)?.label ?? type);
-export const choiceLabel = (t: T, c: Choice): string => c.label ?? provName(t, c.type);
-export const backendName =(t: T, type: string, user: string): string => (user ? t('row.name', { provider: provName(t, type), user }) : provName(t, type));
+export { backendName, choiceLabel, dismissBodyFor, provName } from './words';
 /** The name with the end of the id, where one entry must be told from another of the same kind (removal). */
 const backendNameId = (t: T, b: Backend): string => t('row.nameId', { name: backendName(t, b.type, b.user), id: b.id.slice(-6) });
-/** A choice's starting values: the fields' own (never a secret's), and an S3-compatible service's provider. */
-function initialValues(value: string): Record<string, string> {
-  const c = choiceOf(value);
-  const v: Record<string, string> = Object.fromEntries((providerOf(c?.type ?? value)?.fields ?? []).filter((f) => f.initial !== undefined && !SECRET_KEYS.includes(f.key)).map((f) => [f.key, f.initial as string]));
-  if (c?.provider) v.provider = c.provider;
-  return v;
-}
-/** What to read before dismissing a lost connect. Sign-in storage names no account, so the program tells it apart by
- *  its refresh token (the files program's identity rule): adding it again with a new token makes a second entry. Other
- *  storage, sent again with the same details, keeps one. */
 // A removal refused after it closed some of the storage's folders (the files program's removal: a folder opened
 // elsewhere meanwhile refuses, the ones closed before stay closed, the storage stays): failed, worded as such.
 const REMOVE_PARTIAL = new Set(['MOUNT_PATH_CHANGED', 'MOUNT_PATH_IN_USE']);
 export const removedInPart = (o: { outcome?: string; kind?: string; code?: string } | null | undefined): boolean =>
   !!o && (o.outcome ?? o.kind) === 'failed' && typeof o.code === 'string' && REMOVE_PARTIAL.has(o.code);
-export const dismissBodyFor = (t: T, type: string): string =>
-  providerOf(type)?.token ? t('held.dismissBodyToken', { name: provName(t, type) }) : t('held.dismissBodyConnect');
-const withoutSecrets = (v: Record<string, string>): Record<string, string> => Object.fromEntries(Object.entries(v).filter(([k]) => !SECRET_KEYS.includes(k)));
 /** Whether a hold may be dismissed here: not one core says another sender made (that sender settles it). */
 export const ownHold = (key: string, h: HeldChange | null): boolean => !h || storageHeldBy(key, h) !== 'other';
 
 /** What Storage reads of a computer (the API's computer row has these fields, and more). */
-export interface StorageComputer { id: string; status: string; server_expired?: boolean; project_id: string; server_name?: string; name?: string }
+export interface StorageComputer { id: string; status: string; server_expired?: boolean; project_id: string; server_name?: string; name?: string; color?: string | null | undefined }
 type Computer = StorageComputer;
 
 /** A file written into a storage folder, in words (Files shows it beside the file; logic.ts writeSync). `storage`:
@@ -86,11 +62,27 @@ export function SyncWords({ state, storage }: { state: WriteSync; storage: strin
 
 /** What the host page adds. `disk`: the computer's own disk use in bytes (Files: its stats read while it runs; the
  *  computer page: its usage read while usage is on), 'reading' before it answers, null when it cannot say; `onStart`:
- *  Start for a stopped computer, given only when the person can start it; `ways`: from each open folder to its files. */
+ *  Start for a stopped computer, given only when the person can start it; `ways`: from each open folder to its files.
+ *  `draw`: the page draws the rows itself, in place of the table, the totals and the lede; an empty list, loading, a failed or
+ *  partial read and every question stay here. `drawWaiting`: the same for what waits to upload, which then stands under the list. */
 export interface StorageExtras {
   disk?: { used: number; total: number } | null | 'reading';
   onStart?: () => void;
   ways?: StorageWays;
+  /** The terminal's own additions (ways.ts); the web has none. */
+  more?: StorageMore;
+  draw?: (rows: readonly StorageRow[]) => ReactNode;
+  drawWaiting?: (rows: readonly WaitingRow[], says: ReactNode) => ReactNode;
+}
+
+/** One storage, or one folder of it, for a page that draws its own row. `type`: the storage's kind, '' when it is gone. `stateText`:
+ *  the state in words ('' where only its storage says it is open). `test`: a test's answer, only on the storage being tested. `note`:
+ *  where it is open and how its uploads stand. */
+export interface StorageRow {
+  readonly key: string; readonly name: string; readonly type: string;
+  readonly state: 'open' | 'opening' | 'error' | 'closing' | 'closed' | 'unknown';
+  readonly stateText: string; readonly note: ReactNode; readonly actions: readonly RowActionEntry[];
+  readonly test?: { readonly word: 'checking' | 'unknown' | 'connected' | 'disconnected'; readonly text: string };
 }
 
 /** One row of the storage list: a connected storage with one folder it is open as (or none), or a folder whose
@@ -101,8 +93,9 @@ const STORAGE_COL = createColumnHelper<Row>();
 const HELD_COL = createColumnHelper<Held>();
 
 /** Show disk use, sharing and unresolved file operations for one computer. */
-export function StorageTab({ computer: c, canWrite, disk, onStart, ways }: { computer: Computer; canWrite: boolean } & StorageExtras) {
+export function StorageTab({ computer: c, canWrite, disk, onStart, ways, more, draw, drawWaiting }: { computer: Computer; canWrite: boolean } & StorageExtras) {
   const t = useStrings(strings);
+  const tp = useStrings(placesStrings);
   const id = c.id;
   const subject = subjectOf(c);
   // The files program's own address (the computers page's programUrl for 'files'): '' when it is not known.
@@ -135,7 +128,12 @@ export function StorageTab({ computer: c, canWrite, disk, onStart, ways }: { com
     remove: ownHold('remove', useHeldChangeOf(REMOVE_LOCK, pick)),
   };
 
-  const [adding, setAdding] = useState(false);
+  // Add storage has one address in the whole Hub (?win=storage), so any page can link to it.
+  // Its own place in the address (?win=storage). Closing passes the window's guard: it has asked about typed details itself.
+  const [win, setWin] = useSearchParam('win');
+  const adding = win === 'storage';
+  const setAdding = (on: boolean) => { if (on !== adding) setWin(on ? 'storage' : undefined, on ? undefined : { replace: true, gone: true }); };
+  const before = useRef(id);
   const [opening, setOpening] = useState<Backend | null>(null);
   const [closing, setClosing] = useState<Mount | null>(null);
   const [removing, setRemoving] = useState<Backend | null>(null);
@@ -151,7 +149,9 @@ export function StorageTab({ computer: c, canWrite, disk, onStart, ways }: { com
   const test = useBackendTest(c, testing ?? '', testing !== null);
   // Nothing kept from another computer: open forms, questions, tests and the last outcomes.
   useEffect(() => {
-    setAdding(false);
+    // Not on the first drawing: the address may have opened the window.
+    if (before.current !== id) setAdding(false);
+    before.current = id;
     setOpening(null);
     setClosing(null);
     setRemoving(null);
@@ -299,12 +299,14 @@ export function StorageTab({ computer: c, canWrite, disk, onStart, ways }: { com
     const told = !m.label || m.label === m.path || rowName(r).includes(m.label) || (!!b && !ownLabel(m.label, backendName(t, b.type, b.user)));
     return told ? pathText(m.path) : t('row.folder', { label: m.label, path: pathText(m.path) });
   };
-  /** The state column's words, for its width (RowState draws them). */
-  const stateText = ({ b, m }: Row): string => {
+  /** A row's own state in words, and the answer of its test while it is tested. */
+  const ownState = ({ b, m }: Row): string => {
     const f = m ? FOLDER_PILL[m.status as keyof typeof FOLDER_PILL] : undefined;
-    const tw = b && b.id === testing && testWord ? t(`test.pill.${testWord}`) : '';
-    return [f ? t(f.key) : '', !m && !(b && b.mountPaths.length) ? (foldersWhole ? t('row.notMounted') : t('row.folderUnread')) : '', tw].filter(Boolean).join(' ');
+    return f ? t(f.key) : !m && !(b && b.mountPaths.length) ? (foldersWhole ? t('row.notMounted') : t('row.folderUnread')) : '';
   };
+  const testOf = ({ b }: Row): StorageRow['test'] => (b && b.id === testing && testWord ? { word: testWord, text: t(`test.pill.${testWord}`) } : undefined);
+  /** The state column's words, for its width (RowState draws them). */
+  const stateText = (r: Row): string => [ownState(r), testOf(r)?.text].filter(Boolean).join(' ');
   /** Line 2: the folder it is open as, its sync in a word or two, and the same folder in the computer's own files program, or
    *  why its files can't be opened; for storage not open yet, what to do. Each part is its own element, so the folder's words
    *  and the sync's words are each found as written. */
@@ -399,11 +401,12 @@ export function StorageTab({ computer: c, canWrite, disk, onStart, ways }: { com
         { id: 'files', label: ways.words.browseName(rowName(r)), rowOpen: true as const, onAction: browse },
         { id: 'browse', label: ways.words.browseName(rowName(r)), short: ways.words.browse, inline: true, onAction: browse },
       ] : []),
-      ...(b ? [{ id: 'open', label: t('row.mountName', { name }), short: t('row.mount'), inline: !m, opens: true, onAction: () => { mount.reset(); setOpened(null); setOpening(b); }, ...off(writeWhy) }] : []),
-      ...(ways ? paths.map((path) => ({ id: `copy-path:${path}`, label: paths.length > 1 ? ways.words.copyPathOf(shortPath(path)) : ways.words.copyPath, icon: 'copy' as const, copy: path, onAction: () => undefined })) : []),
+      ...(b ? [{ id: 'open', label: draw && m ? t('row.mount') : t('row.mountName', { name }), short: t('row.mount'), inline: !m, opens: true, onAction: () => { mount.reset(); setOpened(null); setOpening(b); }, ...off(writeWhy) }] : []),
+      ...(ways || draw ? paths.map((path) => ({ id: `copy-path:${path}`, label: !ways ? t('row.copyPath') : paths.length > 1 ? ways.words.copyPathOf(shortPath(path)) : ways.words.copyPath, icon: 'copy' as const, copy: path, onAction: () => undefined })) : []),
       // Reads only: the folder list again, and with it whether the folders that couldn't be checked open.
       ...(unknownSync || way?.again ? [{ id: 'check', label: t('held.check'), inline: true, onAction: () => { void mounts.refetch(); ways?.again(); }, ...off(mounts.isFetching ? t('why.reading') : undefined) }] : []),
       ...(b ? [{ id: 'test', label: t('row.test'), onAction: () => (testing === b.id ? void test.refetch() : setTesting(b.id)), ...off(testing === b.id && test.isFetching ? t('test.checking') : undefined) }] : []),
+      ...(more?.actions({ b, m, name: rowName(r), open: !!b && isMounted(b, mItems), why: writeWhy }) ?? []),
       ...(m ? ['-' as const, { id: 'close', label: t('m.unmount'), tone: 'danger' as const, opens: true, onAction: () => setClosing(m), ...off(closeWhy) }] : []),
       ...(b ? [...(m ? [] : ['-' as const]), { id: 'remove', label: t('row.remove'), tone: 'danger' as const, opens: true, onAction: () => setRemoving(b), ...off(isMounted(b, mItems) ? t('row.removeBlocked') : writeWhy) }] : []),
     ];
@@ -420,6 +423,23 @@ export function StorageTab({ computer: c, canWrite, disk, onStart, ways }: { com
     if (!made) void findOpened(sent);
   };
   const checkMount = async () => { if (await mount.check()) refresh(); };
+  /** Add storage: what it connected is opened as a folder of the name typed there. A connection the answer does not name is never
+   *  guessed from the list: the window closes and the list shows it. One open as a folder already keeps that folder. */
+  const openAdded = async (made: { id: string } | null, label: string): Promise<Opened> => {
+    const [l, f] = await Promise.all([backends.refetch(), mounts.refetch()]);
+    const b = made && l.isSuccess ? l.data.items.find((x) => x.id === made.id) : undefined;
+    if (shownId.current !== id || !b) return null;
+    const there = f.isSuccess ? f.data.items.find((m) => m.backend === b.id) : undefined;
+    if (there) { setOpened({ id: there.id, label: there.label, at: Date.now() }); return { kind: 'open' }; }
+    const go = async (): Promise<Opened> => {
+      const sent: MountSent = { backend: b.id, label, leaf: folderLeaf(label) };
+      const r = await mount.run({ ...subject, ...sent });
+      if (r.outcome !== 'done') return { kind: 'half', again: go };
+      openedNow(sent, mountMade(r.data));
+      return { kind: 'open' };
+    };
+    return go();
+  };
 
   const unreadB = (backends.isError && !backends.data?.listed) || (!!backends.data && !backends.data.listed);
   const unreadM = (mounts.isError && !mounts.data?.listed) || (!!mounts.data && !mounts.data.listed);
@@ -435,24 +455,39 @@ export function StorageTab({ computer: c, canWrite, disk, onStart, ways }: { com
         : !backends.data.complete || !mounts.data.complete
           ? { kind: 'partial', shown: rows.length, onRecheck: reread, busy: fetching }
           : { kind: 'ready' };
-  const addAction: ActionSpec = { id: 'add', label: t('add'), icon: 'plus', opens: 'dialog', onPress: () => { connect.reset(); setAdding(true); }, ...(!canWrite ? { disabledReason: t('noWrite') } : !backendsWhole ? { disabledReason: backends.data || backends.isError ? t('why.unread') : t('why.reading') } : {}) };
+  const addAction: ActionSpec = { id: 'add', label: t('add'), icon: 'plus', opens: 'dialog', onPress: () => { connect.reset(); setAdding(true); }, ...(!canWrite ? { disabledReason: t('noWrite') } : !listsWhole ? { disabledReason: [backends, mounts].every((q) => q.data || q.isError) ? t('why.unread') : t('why.reading') } : {}) };
   // Show the glance strip only when something is connected, open, waiting, or unread; when empty, show disk use inline.
   const showGlance = bItems.length > 0 || mItems.length > 0 || (held.data?.items.length ?? 0) > 0
     || unreadB || unreadM || backends.isError || mounts.isError
     || (!!backends.data && !backends.data.complete) || (!!mounts.data && !mounts.data.complete);
 
+  /** For a page that draws the rows: the name and the words the Files page has for the same storage. Where the folder lies is said
+   *  only by Copy path. */
+  const drawn = (r: Row): StorageRow => {
+    const test = testOf(r);
+    const { name, which } = storageName(tp, t, r.b ?? undefined, r.m ?? undefined, bItems, mItems);
+    const sync = r.m && (r.m.status === 'active' || r.m.status === 'mounting') ? syncShort(t, r.m) : '';
+    return {
+      key: r.key, name: r.b || storageWhole ? name : rowName(r), type: r.b?.type ?? '', stateText: ownState(r), note: r.m ? [which, sync].filter(Boolean).join('\u00a0· ') : facts(r), actions: rowActions(r),
+      state: r.m ? FOLDER_STATE[r.m.status as keyof typeof FOLDER_STATE] ?? 'unknown' : !foldersWhole || r.b?.mountPaths.length ? 'unknown' : 'closed',
+      ...(test ? { test } : {}),
+    };
+  };
+  const waiting = <PendingSection c={c} canWrite={canWrite} live={live} held={held} backends={bItems} mounts={mItems} storageWhole={backendsWhole} foldersWhole={!mounts.isError && !!mounts.data?.complete} {...(drawWaiting ? { draw: drawWaiting } : {})} />;
+
   return (
     <Stack>
-      {showGlance ? (
+      {draw ? null : showGlance ? (
         <StorageGlance backends={backends.data} mounts={mounts.data} unreadB={unreadB || backends.isError} unreadM={unreadM || mounts.isError} held={held} disk={disk} kinds={[...new Set(bItems.map((b) => backendName(t, b.type, '')))]} />
       ) : disk !== undefined ? (
         <Facts layout="line" label={t('glance.disk')} items={[diskFact(t, disk)]} />
       ) : null}
-      <PendingSection c={c} canWrite={canWrite} live={live} held={held} backends={bItems} mounts={mItems} storageWhole={backendsWhole} foldersWhole={!mounts.isError && !!mounts.data?.complete} />
+      {draw ? null : waiting}
+      {more?.under(live)}
       <AnatomySection
         id="storage"
         title={t('backends.title')}
-        description={t('lede')}
+        {...(draw ? {} : { description: t('lede', { name: c.name || t('computer.this') }) })}
         actions={{ primary: addAction }}
         notices={
           <>
@@ -477,7 +512,7 @@ export function StorageTab({ computer: c, canWrite, disk, onStart, ways }: { com
             ) : (
               <Outcome outcome={remove.outcome} doneText={t('remove.done')} detail={removedInPart(remove.outcome) ? t('remove.partial') : undefined} />
             )}
-            {mount.held && opening === null ? (
+            {mount.held && opening === null && !adding ? (
               <HeldBand overlayId="files-storage-dismiss-confirm-mount" text={t('held.mount', { name: String(mount.held.label ?? '') })} readOnly={!own.mount} onCheck={checkMount} attempt={mount.hold} onDismiss={mount.dismiss} />
             ) : null}
             {ways && opened && openedState !== 'none' ? (
@@ -502,7 +537,7 @@ export function StorageTab({ computer: c, canWrite, disk, onStart, ways }: { com
         note={mounts.data && staleRead(mounts.dataUpdatedAt, now) ? t('mounts.checked', { time: formatRelative(mounts.dataUpdatedAt, now) }) : undefined}
         flush
       >
-        <DataTable
+        {draw && rows.length > 0 ? draw(rows.map(drawn)) : <DataTable
           label={t('backends.title')}
           data={rows}
           columns={columns}
@@ -516,20 +551,23 @@ export function StorageTab({ computer: c, canWrite, disk, onStart, ways }: { com
           countLabel={(n) => t('rows.count', { count: n })}
           empty={<EmptyState icon="link" size="sm" picture={<Drawing art={artDrive} />} title={t('backends.empty')} body={<EmptyBody names={known} more={STORAGE_KINDS - known.length} />} />}
           actions={rowActions}
-        />
+        />}
       </AnatomySection>
+      {draw ? waiting : null}
 
-      <ConnectDrawer
+      <AddStorage
         key={id}
         c={c}
-        isOpen={adding}
+        isOpen={adding && canWrite && live}
         onClose={() => setAdding(false)}
-        runner={connect}
-        ownHold={own.connect}
+        connect={{ runner: connect, own: own.connect, check: async () => { if (await connect.check()) refresh(); } }}
+        mount={{ runner: mount, own: own.mount, check: checkMount }}
         forget={connectM.reset}
-        canSend={canWrite && live && backendsWhole}
-        onDone={() => { refresh(); setAdding(false); }}
-        onCheck={async () => { if (await connect.check()) refresh(); }}
+        canSend={canWrite && live && listsWhole && !mountLocked && !removeLocked}
+        why={writeWhy}
+        mounts={mItems}
+        open={(made, _type, label) => openAdded(made, label)}
+        show={openedWay?.browse}
       />
       <MountDrawer
         c={c}
@@ -543,24 +581,24 @@ export function StorageTab({ computer: c, canWrite, disk, onStart, ways }: { com
         onDone={(sent, data) => openedNow(sent, mountMade(data))}
         onCheck={checkMount}
       />
-      <ConfirmDialog
+      <ConfirmDialog sign="disk"
         overlayId="files-storage-close-confirm"
         isOpen={closing !== null}
         onOpenChange={(o) => !o && setClosing(null)}
         title={t('unmount.title', { name: closing?.label || closing?.path || '' })}
-        body={t('unmount.body', { path: closing?.path ?? '' })}
+        body={t('unmount.body', { path: closing?.path ?? '', name: c.name || t('computer.this') })}
         confirmIcon="x"
         confirmLabel={t('unmount.go')}
         tone="danger"
         confirmDisabled={closeBlocked}
         onConfirm={() => { if (closing) closeNow(closing); }}
       />
-      <ConfirmDialog
+      <ConfirmDialog sign="disk"
         overlayId="files-storage-remove-confirm"
         isOpen={removing !== null}
         onOpenChange={(o) => !o && setRemoving(null)}
         title={t('remove.title', { name: removing ? backendNameId(t, removing) : '' })}
-        body={t('remove.body', { name: removing ? backendNameId(t, removing) : '' })}
+        body={t('remove.body', { name: removing ? backendNameId(t, removing) : '', computer: c.name || t('computer.thisStart'), on: c.name || t('computer.this') })}
         confirmIcon="trash"
         confirmLabel={t('remove.go')}
         tone="danger"
@@ -604,8 +642,8 @@ function StorageGlance({ backends, mounts, unreadB, unreadM, held, disk, kinds }
   ];
   return <FeaturePlate id="storage-glance" label={t('glance.title')} items={items} />;
 }
-/** Between the facts of a row's second line. */
-const SEP = ' · ';
+/** Between the facts of a row's second line. Its dot stays with the words before it: no line begins with one. */
+const SEP = '\u00a0· ';
 /** How many names a plate figure spells out before "+N more". */
 const NAMED = 2;
 
@@ -651,6 +689,8 @@ const FOLDER_PILL = {
   unmounting: { tone: 'neutral', key: 'm.closing' },
   unmounted: { tone: 'neutral', key: 'm.closing' },
 } as const satisfies Record<string, { tone: Tone; key: Key }>;
+/** The same states by name, for a page that draws the row itself. */
+const FOLDER_STATE = { active: 'open', mounting: 'opening', error: 'error', unmounting: 'closing', unmounted: 'closing' } as const satisfies Record<keyof typeof FOLDER_PILL, StorageRow['state']>;
 const TEST_TONE = { checking: 'info', unknown: 'neutral', connected: 'ok', disconnected: 'warn' } as const satisfies Record<string, Tone>;
 
 /** Whether what was written into a folder has arrived is not known: its row says "Sync unknown", or that it is closing or not
@@ -674,6 +714,9 @@ const HELD_PILL = { pending: 'warn', uploading: 'info', delivering: 'info' } as 
  *  written to ('' when it is closed); and how many files it sends, the ones that are whole. */
 export interface DeliverNames { readonly account: string; readonly folder: string; readonly files: number }
 
+/** One item that waits, for a page that draws its own row. `type`: its storage's kind, '' when that is gone. */
+export interface WaitingRow { readonly h: Held; readonly name: string; readonly type: string; readonly why: string; readonly actions: readonly RowActionEntry[] }
+
 /** What waits on the computer (pending uploads). Deliver, stop and discard are each sent once; a lost answer holds
  *  them all (one change at a time here) until a fresh list proves it or its sender dismisses exactly that hold. A
  *  deliver or stop whose item is gone from the list is not proved: the band then says it was delivered or discarded
@@ -683,9 +726,11 @@ export interface DeliverNames { readonly account: string; readonly folder: strin
  *    `only`: the items this place shows (a page about one storage shows that storage's); the changes that may have gone through
  *  show whatever they are of, as they hold every one. `onDeliver`: asks before a delivery itself, with what it is about and the way
  *  to send it; without it this section asks. `always`: drawn also when empty, and says so (the page that is about nothing else). */
-export function PendingSection({ c, canWrite, live, held, backends, mounts, storageWhole, foldersWhole, only, onDeliver, always = false }: {
+export function PendingSection({ c, canWrite, live, held, backends, mounts, storageWhole, foldersWhole, only, onDeliver, delivery, always = false, draw }: {
+  /** The Files page draws the list itself, once it was read whole (places/Waiting.tsx); every question and send stays here. */
+  draw?: (rows: readonly WaitingRow[], says: ReactNode) => ReactNode;
   c: Computer; canWrite: boolean; live: boolean; held: HeldQuery; backends: readonly Backend[]; mounts: readonly Mount[]; storageWhole: boolean; foldersWhole: boolean;
-  only?: (h: Held) => boolean; onDeliver?: (x: DeliverNames, send: () => void) => void; always?: boolean;
+  only?: (h: Held) => boolean; onDeliver?: (x: DeliverNames, send: () => void, id: string) => void; delivery?: { id: string | undefined; close: () => void }; always?: boolean;
 }) {
   const t = useStrings(strings);
   const id = c.id;
@@ -753,11 +798,27 @@ export function PendingSection({ c, canWrite, live, held, backends, mounts, stor
   const rowActions = (h: Held): RowActionEntry[] => {
     const name = nameOf(h);
     return [
-      ...(h.state === 'pending' && h.deliverable ? [{ id: 'deliver', label: t('pu.deliverName', { name }), short: t('pu.deliver'), inline: true, opens: true, onAction: () => (onDeliver ? onDeliver(names(h), () => sendNow.current('deliver', h, name)) : setAsking({ kind: 'deliver', item: h, name })), ...off(why) }] : []),
+      ...(h.state === 'pending' && h.deliverable ? [{ id: 'deliver', label: t('pu.deliverName', { name }), short: t('pu.deliver'), inline: true, opens: true, onAction: () => (onDeliver ? onDeliver(names(h), () => sendNow.current('deliver', h, name), h.id) : setAsking({ kind: 'deliver', item: h, name })), ...off(why) }] : []),
       { id: 'files', label: t('pu.files'), opens: true, onAction: () => setFiles({ item: h, name }), ...off(!live ? t('notRunning') : undefined) },
       ...(h.state !== 'pending' ? ['-' as const, { id: 'stop', label: t('pu.stop'), tone: 'danger' as const, opens: true, onAction: () => setAsking({ kind: 'stop', item: h, name }), ...off(why) }] : []),
       ...(h.state === 'pending' ? ['-' as const, { id: 'discard', label: t('pu.discard'), tone: 'danger' as const, opens: true, onAction: () => setAsking({ kind: 'discard', item: h, name }), ...off(why) }] : []),
     ];
+  };
+  const pendingKey = files ? 'files:' + files.item.id : asking ? asking.kind + ':' + asking.item.id : delivery?.id ? 'deliver:' + delivery.id : null;
+  useQuestionAddress('files-waiting-', pendingKey, (key) => {
+    if (!live || held.isError) return false;
+    const kind = key.slice(0, key.indexOf(':'));
+    if (kind !== 'files' && kind !== 'deliver' && kind !== 'stop' && kind !== 'discard') return false;
+    const h = items.find((item) => item.id === key.slice(kind.length + 1));
+    if (!h) return false;
+    const question = rowActions(h).find((a) => a !== '-' && a.id === kind);
+    if (!question || question === '-' || question.isDisabled) return false;
+    question.onAction();
+    return true;
+  }, () => { setAsking(null); setFiles(null); delivery?.close(); });
+  const whyOf = (h: Held): string => {
+    const reasons = HELD_REASONS.filter((r) => h.reasons[r]).map((r) => t(`pu.reason.${r}`));
+    return [reasons.length ? reasons.join('; ') : '', h.incomplete > 0 ? t('pu.incomplete', { n: h.incomplete }) : '', h.lastFailed ? t('pu.lastFailed') : ''].filter(Boolean).join(' ');
   };
   const columns = [
     HELD_COL.display({ id: 'mark', meta: { list: 'lead', table: false }, cell: () => <Icon name="upload" tone="warn" /> }),
@@ -769,8 +830,7 @@ export function PendingSection({ c, canWrite, live, held, backends, mounts, stor
       meta: { list: 'meta', listWraps: true, table: false },
       cell: (x) => {
         const h = x.row.original;
-        const reasons = HELD_REASONS.filter((r) => h.reasons[r]).map((r) => t(`pu.reason.${r}`));
-        const why = [reasons.length ? reasons.join('; ') : '', h.incomplete > 0 ? t('pu.incomplete', { n: h.incomplete }) : '', h.lastFailed ? t('pu.lastFailed') : ''].filter(Boolean).join(' ');
+        const why = whyOf(h);
         // Each fact is its own element, so each is found as written.
         return (
           <RowNote>
@@ -794,10 +854,13 @@ export function PendingSection({ c, canWrite, live, held, backends, mounts, stor
         : { kind: 'ready' };
   // Proven empty, with nothing of its own to say: the card is not drawn (the glance says "Nothing").
   const says = (['deliver', 'stop', 'discard'] as const).some((k) => run[k].held !== null || !!run[k].outcome);
-  const quiet = !always && !!held.data && held.data.listed && held.data.complete && !held.isError && items.length === 0 && !says;
+  // Nor while the first read is out: a heading that goes away again would make everything under it jump.
+  const quiet = !always && !held.isError && items.length === 0 && !says && (!held.data || (held.data.listed && held.data.complete));
   return (
     <>
-      {quiet ? null : (
+      {quiet ? null : draw && state.kind === 'ready' ? (
+        draw(items.map((h) => ({ h, name: nameOf(h), type: backends.find((x) => x.id === h.backend)?.type ?? '', why: whyOf(h), actions: rowActions(h) })), says ? <>{band('deliver')}{band('stop')}{band('discard')}</> : null)
+      ) : (
         <AnatomySection
           id="storage-waiting"
           title={t('pu.title')}
@@ -825,24 +888,24 @@ export function PendingSection({ c, canWrite, live, held, backends, mounts, stor
           />
         </AnatomySection>
       )}
-      <ConfirmDialog
+      <ConfirmDialog sign="disk"
         overlayId="files-storage-pending-confirm"
         isOpen={asking?.kind === 'deliver' || asking?.kind === 'stop'}
         onOpenChange={(o) => !o && setAsking(null)}
         title={asking?.kind === 'stop' ? t('pu.stop.title') : t('pu.deliver.title')}
-        body={asking?.kind === 'stop' ? t('pu.stop.body') : t('pu.deliver.body')}
+        body={asking?.kind === 'stop' ? t('pu.stop.body', { name: c.name || t('computer.this') }) : t('pu.deliver.body')}
         confirmIcon={asking?.kind === 'stop' ? 'stop' : 'upload'}
         confirmLabel={asking?.kind === 'stop' ? t('pu.stop.go') : t('pu.deliver.go')}
         tone={asking?.kind === 'stop' ? 'danger' : 'default'}
         onConfirm={() => { if (asking) send(asking.kind, asking.item, asking.name); }}
       />
-      <DangerConfirm
+      <DangerConfirm sign="disk"
         overlayId="files-storage-discard-confirm"
         isOpen={asking?.kind === 'discard'}
         onOpenChange={(o) => !o && setAsking(null)}
         title={t('pu.discard.title', { name: asking?.name ?? '' })}
-        body={t('pu.discard.c1')}
-        consequences={[t('pu.discard.c2')]}
+        lose={[{ sign: 'folder', text: t('pu.discard.c1', { name: c.name || t('computer.this') }) }]}
+        safe={t('pu.discard.c2')}
         confirmText={asking?.name ?? ''}
         confirmLabel={t('pu.discard.go')}
         onConfirm={() => { if (asking) send('discard', asking.item, asking.name); }}
@@ -853,14 +916,14 @@ export function PendingSection({ c, canWrite, live, held, backends, mounts, stor
 }
 
 /** The files of one pending upload, a page at a time, each downloadable as it is held (reads only). A short list of
- *  names with one small action each: the narrow drawer (480 px), with no footer (the header's x and Esc close it). */
+ *  names with one small action each, with no footer (the header's x and Esc close it). */
 function HeldFilesDrawer({ c, open, onClose }: { c: Computer; open: { item: Held; name: string } | null; onClose: () => void }) {
   const t = useStrings(strings);
   const [pages, setPages] = useState<string[]>(['']);
   const item = open?.item.id ?? '';
   useEffect(() => setPages(['']), [item, c.id]);
   return (
-    <Drawer overlayId="files-storage-pending-files" resizeKey="computers-held-files" height="fit" isOpen={open !== null} onOpenChange={(o) => !o && onClose()} title={t('pu.files.title', { name: open?.name ?? '' })} size="sm">
+    <Drawer sign="disk" overlayId="files-storage-pending-files" resizeKey="computers-held-files" height="fit" isOpen={open !== null} onOpenChange={(o) => !o && onClose()} title={t('pu.files.title', { name: open?.name ?? '' })} size="md">
       {open ? (
         <>
           <HeldVerdict held={open.item} />
@@ -875,8 +938,8 @@ function HeldFilesDrawer({ c, open, onClose }: { c: Computer; open: { item: Held
   );
 }
 
-/** The batch at the drawer's top: a calm Verdict whose one marked phrase is the files that may be incomplete,
- *  with its facts (how many, how large, why held) in the plate's `facts` slot. */
+/** The batch at the window's top, in plain lines without a box of its own: where the files are, with the one marked phrase
+ *  for those that may be incomplete, then how many, how large and why held. */
 function HeldVerdict({ held }: { held: Held }) {
   const t = useStrings(strings);
   const why = HELD_REASONS.filter((r) => (held.reasons[r] ?? 0) > 0).map((r) => t('pu.files.why', { reason: t(`pu.reason.${r}`), n: held.reasons[r] ?? 0 }));
@@ -886,15 +949,20 @@ function HeldVerdict({ held }: { held: Held }) {
     ...(why.length ? [{ label: t('pu.files.f.why'), value: why.join(' · ') }] : []),
   ];
   return (
-    <Verdict label={t('pu.files.verdict')} facts={<Facts layout="spec" columns={1} label={t('pu.files.verdict')} items={facts} />}>
+    <div role="group" aria-label={t('pu.files.verdict')}>
+      <Stack gap={3}>
+        <span>
       {held.incomplete > 0 ? (
         <>
           {t('pu.files.s.some')}
           <VerdictMark tone="warn">{t('pu.files.s.mark', { n: held.incomplete })}</VerdictMark>
           {t('pu.files.s.end')}
         </>
-      ) : t('pu.files.s.all')}
-    </Verdict>
+      ) : <span>{t('pu.files.s.all')}</span>}
+        </span>
+        <Facts layout="spec" columns={1} label={t('pu.files.verdict')} items={facts} />
+      </Stack>
+    </div>
   );
 }
 
@@ -953,225 +1021,6 @@ function HeldFileRow({ c, item, f }: { c: Computer; item: string; f: HeldFile })
   );
 }
 
-/** The add form. Order: where the keys go (the verdict), the storage's type, then its fields; a sign-in storage puts
- *  them in the one open step that says how to get its token. Rarely needed fields are folded under More options. Its
- *  secret fields are never prefilled and are cleared on send, close, failure and computer change. `start`: the service it opens
- *  with (a picker value); S3 without one. `onDone`: connected, with the connection the answer named (none: null) and the kind that
- *  was sent. */
-export function ConnectDrawer({ c, isOpen, start, onClose, runner, ownHold: mine, forget, canSend, onDone, onCheck }: {
-  c: Computer; isOpen: boolean; start?: string | undefined; onClose: () => void; runner: Runner<ConnectVars>; ownHold: boolean; forget: () => void; canSend: boolean; onDone: (made: { id: string } | null, type: ProviderId) => void; onCheck: () => Promise<void>;
-}) {
-  const t = useStrings(strings);
-  const [choice, setChoice] = useState('s3');
-  const type: ProviderId = choiceOf(choice)?.type ?? 's3';
-  const [values, setValues] = useState<Record<string, string>>(() => initialValues('s3'));
-  const [edited, setEdited] = useState(false);
-  const [more, setMore] = useState(false);
-  const p = providerOf(type) ?? providerOf('s3')!;
-  const body = connectBody(type, values);
-  const reset = (next: string = choice) => {
-    setChoice(next);
-    setValues(initialValues(next));
-    setEdited(false);
-    setMore(false);
-  };
-  const choices = useMemo(() => CHOICES.map((c) => ({ value: c.value, label: choiceLabel(t, c), ...(c.s3 ? { group: t('pick.s3') } : {}) })), [t]);
-  const field = (f: Field) => (
-    <FieldInput
-      key={`${type}.${f.key}`}
-      t={t}
-      f={f}
-      value={values[f.key] ?? ''}
-      onChange={(v) => set(f.key, v)}
-      resetKey={c.id}
-      needsMissing={!!f.needs && !(values[f.needs] ?? '').trim()}
-      locked={runner.busy}
-    />
-  );
-  const main = p.fields.filter((f) => !f.more);
-  const extra = p.fields.filter((f) => f.more);
-  // Closed: nothing typed survives, secrets least of all (another computer remounts the form: key={id}).
-  useEffect(() => {
-    if (!isOpen) reset('s3');
-    else if (start && choiceOf(start)) reset(start);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, start]);
-  // The typed values live here, so their wipe does too: a hold band unmounts the fields and their own wipe with them.
-  const dropSecrets = () => setValues((x) => (SECRET_KEYS.some((k) => x[k]) ? withoutSecrets(x) : x));
-  useWipeOn(dropSecrets);
-  // A hold (this form's send or another) replaces the form: secrets typed and not sent leave with it.
-  const heldNow = runner.held !== null;
-  useEffect(() => {
-    if (heldNow) dropSecrets();
-  }, [heldNow]);
-  const set = (k: string, v: string) => {
-    setEdited(true);
-    setValues((x) => ({ ...x, [k]: v }));
-  };
-  const send = () => {
-    if (!body || !canSend || runner.busy || runner.held) return;
-    // The secrets leave the form now: the body below is the only copy, handed to the one send.
-    setValues((x) => withoutSecrets(x));
-    void runner.run({ ...subjectOf(c), type, body }).then((r) => {
-      // Settled, whatever the outcome: the send's variables (the keys) leave the mutation cache now, and nothing
-      // secret is left in the form (the fields are locked while the send is out; this holds even if one was not).
-      forget();
-      setValues((x) => withoutSecrets(x));
-      if (r.outcome === 'done') onDone((r.data as { id: string } | null | undefined) ?? null, type);
-    });
-  };
-  const outcome: OutcomeLike | undefined = runner.outcome?.kind === 'failed' ? { ...runner.outcome, message: t('connect.failed') } : runner.outcome;
-  return (
-    <Drawer overlayId="files-storage-connect" resizeKey="computers-storage-connect"
-      isOpen={isOpen}
-      onOpenChange={(o) => !o && !runner.busy && onClose()}
-      title={t('add')}
-      subtitle={t('where')}
-      size="md"
-      dirty={edited && !runner.held && !runner.busy}
-      guardParams={['sel', 'tab', 'place', 'a', 'acid']}
-      footer={
-        runner.held ? undefined : (
-          <FormFooter
-            dirty={!!body}
-            requireDirty={false}
-            submitDisabled={!body || !canSend}
-            busy={runner.busy}
-            busyLabel={t('connect.busy')}
-            doneText={t('connect.done')}
-            outcome={outcome}
-            onCheck={onCheck}
-            submitLabel={t('connect.go')}
-            onSubmit={send}
-          />
-        )
-      }
-    >
-      {runner.held ? (
-        <HeldBand overlayId="files-storage-dismiss-confirm-connect-form"
-          text={t('held.connect', { name: backendName(t, String(runner.held.type ?? ''), String(runner.held.user ?? '')) })}
-          readOnly={!mine}
-          dismissBody={dismissBodyFor(t, String(runner.held.type ?? ''))}
-          onCheck={onCheck}
-          attempt={runner.hold}
-          onDismiss={runner.dismiss}
-        />
-      ) : (
-        <Stack gap={3}>
-          <RowNote>{t('connect.nothingSent')}</RowNote>
-          <Combobox<string>
-            label={t('f.type')}
-            value={choice}
-            onChange={(v) => { if (choiceOf(v)) { reset(v); setEdited(true); } }}
-            options={choices}
-            emptyText={t('pick.none')}
-            isDisabled={runner.busy}
-            {...(type === 'box' || type === 'onedrive' ? { description: t('token.box') } : {})}
-          />
-          <FieldsCard token={p.token ? { type, clientId: validName((values.client_id ?? '').trim()) ? (values.client_id ?? '').trim() : '' } : null}>
-            {main.map(field)}
-          </FieldsCard>
-          {p.oneOf ? <Band tone="neutral">{t('f.oneOf')}</Band> : null}
-          {extra.length ? (
-            <Disclosure title={t('f.more', { count: extra.length })} isExpanded={more} onExpandedChange={setMore}>
-              {more ? <Stack gap={3}>{extra.map(field)}</Stack> : null}
-            </Disclosure>
-          ) : null}
-        </Stack>
-      )}
-    </Drawer>
-  );
-}
-
-/** The storage's main fields: inside the token step for a sign-in storage, as they are for a key storage. */
-function FieldsCard({ token, children }: { token: { type: ProviderId; clientId: string } | null; children: ReactNode }) {
-  return token ? <TokenStep type={token.type} clientId={token.clientId}>{children}</TokenStep> : <>{children}</>;
-}
-
-/** The token instructions for a sign-in storage: how to make its token with rclone on the person's own machine as a
- *  plain numbered list in body font with commands in one code block, followed by the token fields. The command carries
- *  the person's own client id when typed and a plain name (validName: it is pasted into a shell); their secret only as
- *  a placeholder, never echoed. OneDrive also needs its drive, so its commands go through an rclone config. Drive warns
- *  that rclone's shared app is being retired. */
-function TokenStep({ type, clientId, children }: { type: ProviderId; clientId: string; children: ReactNode }) {
-  const t = useStrings(strings);
-  const ownClient = `${t('token.ownClient')}${type === 'drive' ? ` ${t('token.retiring.fix')}` : ''}`;
-  // rclone's own type name: "google-cloud-storage" is "google cloud storage" (as the files program reads it).
-  const cmd = `rclone authorize "${type.replace(/-/g, ' ')}"${clientId ? ` "${clientId}" "${t('token.secretPlaceholder')}"` : ''}`;
-  const oneDrive = type === 'onedrive';
-  return (
-    <SubSection
-      title={t('token.title')}
-      {...(oneDrive ? { description: t('token.od.why') } : {})}
-    >
-      {type === 'drive' ? (
-        <Band tone="warn" size="table" /* noDetails: notice about rclone's retiring shared app, not an error */>
-          {t('token.retiring')}
-        </Band>
-      ) : null}
-      <StepList
-        label={t('token.title')}
-        groups={[{
-          where: t('token.where'),
-          items: oneDrive
-            ? [
-                { id: 'install', text: t('token.step.install') },
-                { id: 'add', text: t('token.od.step.add') },
-                { id: 'show', text: t('token.od.step.show'), note: t('token.od.show.note') },
-                { id: 'delete', text: t('token.od.step.delete'), note: t('token.od.delete.note') },
-              ]
-            : [
-                { id: 'install', text: t('token.step.install') },
-                { id: 'run', text: t('token.step.run') },
-                { id: 'paste', text: t('token.step.paste') },
-              ],
-        }]}
-      />
-      <CodeBlock
-        code={oneDrive ? 'rclone config\nrclone config show\nrclone config delete' : cmd}
-        lang="shell"
-        label={oneDrive ? t('token.od.cmdLabel') : t('token.cmdLabel')}
-        wrap
-      />
-      {children}
-      {oneDrive ? null : <Disclosure title={t('token.ownClient.q')}>{ownClient}</Disclosure>}
-    </SubSection>
-  );
-}
-
-function FieldInput({ t, f, value, onChange, resetKey, needsMissing, locked }: {
-  t: T; f: Field; value: string; onChange: (v: string) => void; resetKey: unknown; needsMissing: boolean; locked: boolean;
-}) {
-  const label = fieldLabel(t, f);
-  const help = fieldHelp(t, f);
-  const missing = needsMissing && value.trim() !== '' && f.needs ? t(`f.${f.key}.needs` as Key) : undefined;
-  if (f.kind === 'secret') {
-    return <SecretInput label={label} description={help} value={value} onChange={onChange} isRequired={f.required} resetKey={resetKey} errorMessage={missing} isDisabled={locked} />;
-  }
-  if (f.kind === 'pem' || f.kind === 'token') {
-    const bad = f.kind === 'token' && value.trim() !== '' && tokenText(value) === null;
-    // A private key or a token spans lines: the kit's multiline secret field, masked until the person shows it.
-    return <SecretInput multiline label={label} description={help} value={value} onChange={onChange} isRequired={f.required} resetKey={resetKey} errorMessage={bad ? t('f.token.bad') : undefined} isDisabled={locked} />;
-  }
-  if (f.kind === 'select') return <Select label={label} description={help} value={value || undefined} onChange={onChange} options={(f.options ?? []).map((o) => ({ value: o, label: o }))} isDisabled={locked} />;
-  if (f.kind === 'boolean') return <Checkbox label={label} description={help} isSelected={boolShown(value, f.default)} onChange={(on) => onChange(on ? 'true' : 'false')} isDisabled={locked} />;
-  const bad = (f.kind === 'number' && value.trim() !== '' && !portOk(value.trim())) || (f.kind === 'int' && value.trim() !== '' && !/^\d{1,15}$/.test(value.trim()));
-  const creds = !!f.address && addressHasCredentials(value);
-  const notName = !!f.name && value.trim() !== '' && !validName(value.trim());
-  return (
-    <TextField
-      label={label}
-      description={help}
-      value={value}
-      onChange={onChange}
-      isRequired={f.required}
-      inputMode={f.kind === 'number' || f.kind === 'int' ? 'numeric' : undefined}
-      errorMessage={bad ? t(f.kind === 'int' ? 'f.int.bad' : 'f.port.help') : creds ? t('f.address.creds') : notName ? t('f.client_id.bad') : missing}
-      isDisabled={locked}
-    />
-  );
-}
-
 /** What a folder was opened with: its storage, the folder made for it, and its name. */
 interface MountSent { backend: string; leaf: string; label: string }
 
@@ -1181,6 +1030,7 @@ export function MountDrawer({ c, backend, name, mounts, onClose, runner, ownHold
   c: Computer; backend: Backend | null; name: string; mounts: readonly Mount[]; onClose: () => void; runner: Runner<MountVars>; ownHold: boolean; canSend: boolean; onDone: (sent: MountSent, data: unknown) => void; onCheck: () => Promise<void>;
 }) {
   const t = useStrings(strings);
+  const td = useStrings(deskStrings);
   const [label, setLabel] = useState('');
   const [edited, setEdited] = useState(false);
   useEffect(() => {
@@ -1192,14 +1042,15 @@ export function MountDrawer({ c, backend, name, mounts, onClose, runner, ownHold
   const clean = label.trim();
   const ok = !!backend && validLabel(clean, mounts);
   return (
-    <Drawer overlayId="files-storage-open-folder" resizeKey="computers-storage-mount"
+    <Drawer sign="disk" overlayId="files-storage-open-folder" resizeKey="computers-storage-mount"
       isOpen={backend !== null}
       onOpenChange={(o) => !o && !runner.busy && onClose()}
       title={t('mount.title', { name })}
-      subtitle={t('mount.lede')}
+      why={t('mount.lede', { name: c.name || t('computer.this') })}
+      safe={runner.held ? undefined : td('folder.safe')}
       size="sm" height="fit"
       dirty={edited && !runner.held && !runner.busy}
-      guardParams={['sel', 'tab', 'place', 'a', 'acid']}
+      guardParams={['win', 'sel', 'tab', 'place', 'a', 'acid']}
       footer={
         runner.held ? undefined : (
           <FormFooter
@@ -1227,16 +1078,20 @@ export function MountDrawer({ c, backend, name, mounts, onClose, runner, ownHold
       {runner.held ? (
         <HeldBand overlayId="files-storage-dismiss-confirm-mount-form" text={t('held.mount', { name: String(runner.held.label ?? '') })} readOnly={!mine} onCheck={onCheck} attempt={runner.hold} onDismiss={runner.dismiss} />
       ) : (
-        <TextField
-          label={t('mount.label')}
-          value={label}
-          onChange={(v) => { setEdited(true); setLabel(v); }}
-          // Locked from the press until the answer: what was typed meanwhile would be in neither the folder nor the form.
-          isDisabled={runner.busy}
-          maxLength={LABEL_MAX}
-          description={t('mount.labelHelp')}
-          errorMessage={label && !validLabel(clean, mounts) ? t('mount.labelHelp') : undefined}
-        />
+        <Stack gap={4}>
+          {/* The computer alone: where its new folder lies is the files program's to say. */}
+          {c.name ? <PlaceLine computer={{ name: c.name, color: c.color }} /> : null}
+          <TextField
+            label={t('mount.label')}
+            value={label}
+            onChange={(v) => { setEdited(true); setLabel(v); }}
+            // Locked from the press until the answer: what was typed meanwhile would be in neither the folder nor the form.
+            isDisabled={runner.busy}
+            maxLength={LABEL_MAX}
+            description={t('mount.labelHelp', { name: c.name || t('computer.this') })}
+            errorMessage={label && !validLabel(clean, mounts) ? t('mount.labelHelp', { name: c.name || t('computer.this') }) : undefined}
+          />
+        </Stack>
       )}
     </Drawer>
   );

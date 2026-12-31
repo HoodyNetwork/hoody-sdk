@@ -2,7 +2,7 @@
   "group": "Auch kopieren",
   "group.now": "Auch kopieren (Stand jetzt, nicht der des Snapshots)",
   "firewall": "Firewall-Regeln",
-  "firewall.on": "Gesperrter Internetzugang bleibt auf der Kopie gesperrt, sonst schlägt die Kopie fehl.",
+  "firewall.on": "Die Kopie sperrt denselben Internetzugang. Wenn die Regeln nicht kopiert werden können, wird keine Kopie erstellt.",
   "firewall.off": "Was die Firewall blockiert, ist auf der Kopie offen, auch der Internetzugang.",
   "firewall.cannot": "Mit dieser Anmeldung kannst du keine Firewall-Regeln kopieren: Was sie blockieren, ist auf der Kopie offen.",
   "network": "Netzwerkeinstellung (Proxy oder Sperre)",

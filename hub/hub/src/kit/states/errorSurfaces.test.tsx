@@ -87,10 +87,10 @@ describe('ErrorDetails', () => {
     expect(screen.getByText('Trace id', { selector: 'dt' }).nextElementSibling).toHaveTextContent('none');
   });
 
-  it('button mode opens the same lines in a dialog', () => {
+  it('button mode opens the same lines in a dialog', async () => {
     render(<ErrorDetails error={info} mode="button" />);
     openDetails();
-    const dialog = screen.getByRole('dialog', { name: 'Error details' });
+    const dialog = await screen.findByRole('dialog', { name: 'Error details' });
     expect(within(dialog).getByText('NOT_FOUND')).toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: 'Copy details for support' })).toBeInTheDocument();
   });

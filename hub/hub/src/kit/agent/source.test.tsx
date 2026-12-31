@@ -2,7 +2,7 @@
 // keeps its class until the element has a width; every refusal reason has words.
 import { render, renderHook, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { ACTIONS, can, type CapFacts, type Reason } from './capability';
+import { ACTIONS, can, type CapFacts, type Prerequisite, type Reason } from './capability';
 import { convKey, isActive, type ConversationSource } from './source';
 import { useSizeClass } from './useSizeClass';
 import { useWhy } from './why';
@@ -57,8 +57,13 @@ describe('useWhy', () => {
       expect(v.replace(/\{\{[^}]+\}\}/g, 'x').match(/[.!?](\s|$)/g)?.length, k).toBe(1);
     }
   });
-  it('prerequisites name what is missing', () => {
+  it('not ready yet: one sentence for each case, and what does not come back by waiting goes first', () => {
     const { result } = renderHook(() => useWhy());
-    expect(result.current({ ok: false, reason: 'prerequisites', missing: ['journal', 'approver'] })).toBe('Sending is not ready yet: the record that keeps sends safe, this window\'s hold on the approvals.');
+    const say = (...missing: Prerequisite[]) => result.current({ ok: false, reason: 'prerequisites', missing });
+    expect(say('attachment')).toBe('This chat is still connecting, so try again in a moment.');
+    expect(say('attachmentGone')).toBe('This chat is closing or no longer on its computer, so it takes no messages.');
+    expect(say('attachment', 'approver')).toBe(say('attachment'));
+    expect(say('approver', 'journal')).toBe(strings['sv.wait.journal']);
+    for (const [k, v] of Object.entries(strings).filter(([k]) => k.startsWith('sv.wait.'))) expect(v.match(/[.!?](\s|$)/g)?.length, k).toBe(1);
   });
 });

@@ -62,8 +62,9 @@ test('own listener reachable', async () => {
 test('no subprocess', () => {
   expect(() => Bun.spawn(['true'])).toThrow('TERM_SPAWN_DENIED');
   expect(() => Bun.spawnSync(['true'])).toThrow('TERM_SPAWN_DENIED');
-  // node:child_process runs on Bun.spawn(Sync): spawnSync reports the refusal as its error, execSync throws it.
-  expect(String(spawnSync('true').error)).toContain('TERM_SPAWN_DENIED');
+  // node:child_process runs on Bun.spawn(Sync): spawnSync reports the refusal as its error, execSync throws it. After
+  // node-test-env.mjs was loaded in this process (its own test does) the named spawnSync is the wrapped one, which throws it.
+  expect(() => { const { error } = spawnSync('true'); if (error) throw error; }).toThrow('TERM_SPAWN_DENIED');
   expect(() => execSync('true')).toThrow('TERM_SPAWN_DENIED');
 });
 

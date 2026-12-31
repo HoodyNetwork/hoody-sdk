@@ -1,21 +1,21 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- My shop
+ My app
 
- ── Orders this week ─────────────────────────────────────────────────────────█
+ ── Sign-ups this week ───────────────────────────────────────────────────────█
  ✗ The script reports an error                                                █
    It answered with the code 503. Its log says more.                          █
    [Try again]                                                                █
- ── Orders today ─────────────────────────────────────────────────────────────█
+ ── Sign-ups today ───────────────────────────────────────────────────────────█
  ✗ The script reports an error                                                █
    It answered with the code 503. Its log says more.                          █
    [Try again]                                                                █
- ── Sales today ──────────────────────────────────────────────────────────────█
+ ── Revenue today ────────────────────────────────────────────────────────────█
  ✗ The script reports an error                                                █
    It answered with the code 503. Its log says more.                          █
    [Try again]                                                                █
- ── Shop server ───────────────────────────────────────────────────── Open › ─█
+ ── App server ────────────────────────────────────────────────────── Open › ─█
  ✓ Running                                                                    █
- ── Last orders ──────────────────────────────────────────────────────────────█
+ ── Last sign-ups ────────────────────────────────────────────────────────────█
  ✗ The script reports an error                                                █
    It answered with the code 503. Its log says more.                          █
    [Try again]                                                                █

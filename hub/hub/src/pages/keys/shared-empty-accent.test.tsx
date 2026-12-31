@@ -18,7 +18,7 @@ describe("Shared tab: one accent", () => {
     sharedServer.reset([]);
     await renderPage(page, { state: "sharedServer", path: "/keys/shared" });
     act(() => setRealm(REALM_A));
-    await screen.findByText(strings["share.empty.title"], {}, { timeout: 10000 });
+    await screen.findByText(strings["share.first.title"], {}, { timeout: 10000 });
     await waitFor(() => expect(accents()).toHaveLength(1));
   }, 30000);
 

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { useRouter } from '@tanstack/react-router';
 import { capture, holdSecret, hostEnv, lockCount, onLockChange, type Ctx } from '@core';
+import { useHiddenNow } from '../navhold';
 
 export function safeCapture(): Ctx | null {
   try {
@@ -37,6 +38,13 @@ export function useWipeOn(wipe: () => void, resetKey?: unknown, enabled = true):
     seen.current = { path, resetKey };
     if (enabled) latest.current();
   }, [path, resetKey, enabled]);
+  // A page kept loaded behind another one runs no effect, so it would not see the route change: being hidden is that change.
+  const hidden = useRef<() => boolean>(() => false);
+  hidden.current = useHiddenNow();
+  useEffect(() => {
+    if (!enabled) return;
+    return () => { if (hidden.current()) latest.current(); };
+  }, [enabled]);
   useEffect(() => {
     if (!enabled) return;
     let live = true;

@@ -1,0 +1,15 @@
+{
+  "docs": "Daha fazlası belgelerde",
+  "http": "Her şey HTTP",
+  "http.tip": "Bilgisayarlarınızdaki her terminalin, dosyanın, masaüstünün ve uygulamanın kendi web adresi vardır. Kimin açabileceğine siz karar verirsiniz.",
+  "api": "Tam API ve SDK",
+  "api.tip": "HTTP API, TypeScript SDK veya CLI ile kendi kodunuzdan bilgisayar oluşturun, komut çalıştırın ve dosya okuyun.",
+  "agents": "Ajanlara hazır",
+  "agents.tip": "Claude Code, Codex ve kendi ajanlarınız Hoody Skill, CLI veya SDK ile bilgisayarlarınızda çalışabilir.",
+  "root": "Root yetkili Linux",
+  "root.tip": "Her bilgisayar, tam yetkili bir Linux makinesidir. İstediğinizi kurun, Docker dahil.",
+  "folders": "Bilgisayarlar arasında klasör paylaşın",
+  "folders.tip": "Bir bilgisayardaki klasörü başka bir bilgisayarda kullanın. Yalnızca ücretli planlarda ve fiziksel sunucularda.",
+  "pay": "Kart veya kripto",
+  "pay.tip": "Cüzdanınıza kart veya kripto ile para eklersiniz. Yenileme ücreti oradan alınır, kartınızdan asla çekilmez. Free için kart gerekmez."
+}

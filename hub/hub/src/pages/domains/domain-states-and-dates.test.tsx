@@ -16,6 +16,7 @@ import { pointShown } from './parts/Point';
 import { requestLine } from './parts/Transfer';
 import { routes } from './routes';
 import strings from './strings.en.json';
+import { detailsOf } from './details.testing';
 
 afterEach(() => {
   cleanup();
@@ -72,8 +73,9 @@ describe('a request whose domain Hoody already unlocked', () => {
 
   it('the Overview lock row says so too; a request the domain is still locked for reads managed by Hoody', async () => {
     await renderPage(page, { path: '/domains/brook-lane.dev', rules: [reads(viewOf({ transfer_out: { method: 'by_request', request: requestRow({ status: 'requested', code_works_after_unlock: false, can_cancel: false }) } }))] });
-    expect(await screen.findByText(strings['lock.unlockedForTransfer'], undefined, { timeout: 20000 })).toBeTruthy();
-    expect(screen.queryByText(strings['lock.managed'])).toBeNull();
+    const facts = within(await detailsOf(strings['ov.registration']));
+    expect(facts.getByText(strings['lock.unlockedForTransfer'])).toBeTruthy();
+    expect(facts.queryByText(strings['lock.managed'])).toBeNull();
     cleanup();
     resetFixtureServer();
     await renderPage(page, { path: '/domains/brook-lane.dev?tab=transfer', rules: [reads(viewOf({ transfer_out: { method: 'by_request', request: requestRow() } }))] });
@@ -258,7 +260,7 @@ describe('WHOIS privacy refused', () => {
   it('a registration that failed shows no privacy at all', async () => {
     await renderPage(page, { path: '/domains/brook-lane.dev', rules: [reads(viewOf({ status: 'failed', registered_at: null, expires_at: null, whois_privacy: { enabled: true, status: 'updating' } }))] });
     expect(await screen.findByText(strings['ov.nameservers'], undefined, { timeout: 20000 })).toBeTruthy();
-    expect(screen.queryByText(strings['privacy.label'])).toBeNull();
+    expect(screen.queryByText(strings['privacy.title'])).toBeNull();
   });
 });
 

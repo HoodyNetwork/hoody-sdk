@@ -14,6 +14,7 @@ import computers from '../pages/computers/page';
 import computerStrings from '../pages/computers/strings.en.json';
 import home from '../pages/home/page';
 import { parsePrefs, type Prefs } from '../pages/home/logic';
+import nowStrings from '../pages/home/now/strings.en.json';
 import strings from '../pages/home/strings.en.json';
 import '../pages/home/testWaits';
 import { AppShell } from './AppShell';
@@ -38,6 +39,7 @@ vi.mock('../ask', () => ({
   focusAsk: () => false,
   askHasFocus: () => false,
   useAskWaiting: () => false,
+  useOpenGates: () => new Set<string>(),
   useAskActivityLabel: () => ({ activity: null, label: '' }),
 }));
 
@@ -81,11 +83,9 @@ async function open(width: number, saved?: Partial<Prefs>) {
     );
     await router.load();
   });
-  await screen.findByRole('heading', { level: 2, name: COMPUTER });
-  await screen.findByRole('heading', { level: 2, name: SHORTCUTS });
+  await formDrawn();
   if (!saved) return;
   act(() => void expect(prefs().set({ ...prefs().get(), ...saved })).toBe(true));
-  await waitFor(() => expect(titles()).not.toContain(COMPUTER));
 }
 
 /** The cards' titles, in the order Home draws them. */
@@ -93,6 +93,15 @@ const titles = () => [...document.querySelectorAll('main section h2')].map((h) =
 /** A card Simple leaves out, and one it keeps. */
 const SHORTCUTS = strings['keys.title'];
 const COMPUTER = computerStrings['widget.title'];
+/** Full draws the overview's own form (pages/home/now): who works and what is finished, each under its title, and no cards. */
+const FORM = [nowStrings.works, nowStrings.done];
+const inTitles = (name: string) => titles().some((x) => x.startsWith(name));
+const formDrawn = () => waitFor(() => expect(FORM.filter((x) => !inTitles(x))).toEqual([]));
+/** Simple draws cards and nothing of Full's form: Shortcuts is left out, not behind a row. */
+const expectNoForm = () => {
+  expect(FORM.filter(inTitles)).toEqual([]);
+  expect(screen.queryByRole('button', { name: new RegExp(`^${SHORTCUTS}`) })).toBeNull();
+};
 
 let rev = 100;
 const give = (ready: 'full' | 'simple') => act(() => void projectReadyTheme('u1', { data: { hub_ready_theme: ready, hub_ready_theme_rev: ++rev } }));
@@ -124,18 +133,22 @@ describe('Simple on Home', () => {
     expect(built.pages.length).toBe(builtBefore);
     expect(built.all).toBe(0);
     give('simple');
-    await waitFor(() => expect(titles()).not.toContain(SHORTCUTS));
-    expect(titles()).toContain(COMPUTER);
+    await waitFor(() => expect(titles()).toContain(COMPUTER));
+    expect(titles()).not.toContain(SHORTCUTS);
+    expectNoForm();
     // Under Simple, Home asks for its own layout only (built once for the whole file).
     expect([...new Set(built.pages)]).toEqual(['home']);
     give('full');
+    await formDrawn();
     await waitFor(() => expect(titles()).toEqual(before));
   });
 
   it('what the person chose stays theirs under Simple, and comes back whole under Full; the theme stores nothing', async () => {
     await open(1440, { order: ['home:keys', 'computers:your-computer'], hidden: ['computers:your-computer'], shown: ['home:keys'] });
     const before = titles();
-    const saved = JSON.stringify(prefs().get());
+    // Without `seen`: the time of this visit, which the overview writes by itself whatever the theme (what is finished since then).
+    const stored = () => { const { seen: _seen, ...rest } = prefs().get(); return JSON.stringify(rest); };
+    const saved = stored();
     give('simple');
     // The person's own show and hide beat the theme, which leaves Shortcuts out and keeps Your computer.
     await waitFor(() => expect(document.querySelector('main [data-flow]')).not.toBeNull());
@@ -143,7 +156,7 @@ describe('Simple on Home', () => {
     expect(titles()).not.toContain(COMPUTER);
     give('full');
     await waitFor(() => expect(titles()).toEqual(before));
-    expect(JSON.stringify(prefs().get())).toBe(saved);
+    expect(stored()).toBe(saved);
   });
 
   it('a reset load draws Full\'s Home whatever the account says', async () => {
@@ -154,7 +167,8 @@ describe('Simple on Home', () => {
     expect(titles()).toEqual(before);
     // Picking Simple there ends the reset: the page draws it at once.
     act(() => choosePageOnly('simple'));
-    await waitFor(() => expect(titles()).not.toContain(SHORTCUTS));
-    expect(titles()).toContain(COMPUTER);
+    await waitFor(() => expect(titles()).toContain(COMPUTER));
+    expect(titles()).not.toContain(SHORTCUTS);
+    expectNoForm();
   });
 });

@@ -1,0 +1,14 @@
+{
+  "you": "Dein Konto",
+  "balance": "Guthaben {{amount}}",
+  "hub": "Dieser Hub",
+  "looks": "Looks",
+  "developers": "Entwickler",
+  "help": "Hilfe",
+  "docs": "Dokumentation",
+  "hoody": "Hoody",
+  "news": "Neuigkeiten",
+  "leave": "Verlassen",
+  "sdk": "SDK",
+  "file": "Hub herunterladen (.html)"
+}

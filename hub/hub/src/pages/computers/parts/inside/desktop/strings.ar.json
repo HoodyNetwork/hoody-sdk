@@ -1,0 +1,13 @@
+{
+  "new": "سطح مكتب جديد",
+  "making": "جار إنشاء سطح المكتب {{n}} على {{name}}…",
+  "nothing": "لا شيء مفتوح",
+  "first": "افتح سطح المكتب {{n}} باستخدام",
+  "get": "غير مثبت. للحصول عليه، شغّل في طرفية: {{command}}",
+  "viewers_zero": "لا مشاهدين",
+  "viewers_one": "مشاهد واحد",
+  "viewers_two": "مشاهدان",
+  "viewers_few": "{{count}} مشاهدين",
+  "viewers_many": "{{count}} مشاهدًا",
+  "viewers_other": "{{count}} مشاهد"
+}

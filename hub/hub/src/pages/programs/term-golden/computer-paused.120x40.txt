@@ -1,5 +1,5 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ○ atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Programs                                                                [Use with your agent]
+ Home                  │  Programs & apps                                                         [Use with your agent]
  Computers             │
  Files                 │
  Bots                  │  · atlas is paused
@@ -10,7 +10,7 @@
  Vault                 │
                        │
 On atlas ▾             │
-▌Programs              │
+▌Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

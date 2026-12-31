@@ -2,9 +2,10 @@
 // main drops its padding and scroll (.canvas), focus mode marks the shell (.focus) and closes the phone
 // More drawer, and a keyboard restore puts focus back where it was before focus mode (else on the
 // element the page marks with data-hub-restore-focus, else main), never on <body>.
+import '../app/fixtures'; // the top bar reads the sample data
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { useState, type ReactElement } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { definePage, type PageManifest } from '@kit/page';
@@ -55,6 +56,8 @@ async function open(path: string) {
 }
 
 const main = () => document.getElementById('hub-main') as HTMLElement;
+/** The shell's own element: the page may stand in a frame inside it. */
+const shellOf = () => main().closest('.shell') as HTMLElement;
 const classes = (el: Element | null | undefined) => (el ? [...el.classList].join(' ') : '');
 
 afterEach(() => {
@@ -76,18 +79,21 @@ describe('AppShell and focus mode', () => {
 
   it('focus mode marks the shell and the restore button brings it back', async () => {
     await open('/board');
-    const shell = main().parentElement as HTMLElement;
+    const shell = shellOf();
     expect(classes(shell)).not.toMatch(/focus/);
+    expect(document.documentElement).not.toHaveAttribute('data-shell-focus');
     fireEvent.click(screen.getByRole('button', { name: 'Focus' }));
     expect(classes(shell)).toMatch(/focus/);
+    expect(document.documentElement).toHaveAttribute('data-shell-focus');
     fireEvent.click(screen.getByRole('button', { name: 'Leave focus mode' }));
     expect(classes(shell)).not.toMatch(/focus/);
+    expect(document.documentElement).not.toHaveAttribute('data-shell-focus');
   });
 
   it('focus mode closes the phone More drawer', async () => {
     await open('/board');
-    const shell = main().parentElement as HTMLElement;
-    fireEvent.click(screen.getByRole('button', { name: 'More' }));
+    const shell = shellOf();
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Quick navigation' })).getByRole('button', { name: 'More' }));
     expect(classes(shell)).toMatch(/moreOpen/);
     fireEvent.click(screen.getByRole('button', { name: 'Focus' }));
     expect(classes(shell)).not.toMatch(/moreOpen/);

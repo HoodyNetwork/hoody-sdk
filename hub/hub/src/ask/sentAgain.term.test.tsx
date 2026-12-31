@@ -1,7 +1,8 @@
 // The terminal's chat after a message failed, was sent again and is answered: nothing below the answer says that it failed. The rules:
 // engine.sentAgain.test.ts; the web page and the panel: conversation.page.test.tsx, dock.parity.test.tsx.
-import { expect, test } from 'bun:test';
+import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { SessionView } from '@kit/agent/SessionView';
+import { installShared, SHARED_NAMES } from '../core/session';
 import { Box, FocusRoot } from '../term/prim';
 import { drawTest } from '../term/prim/testing';
 import { namesTurns } from './accept/namesTurns';
@@ -9,6 +10,10 @@ import { AskEngine } from './engine';
 import { FakeAgent, manualClock } from './fake';
 import { engineSource } from './source';
 import strings from './strings.en.json';
+
+// Core reads who is signed in from the stored session: here nobody.
+beforeAll(() => installShared(Object.fromEntries([...SHARED_NAMES, 'readAccessToken'].map((n) => [n, () => null])) as unknown as Parameters<typeof installShared>[0]));
+afterAll(() => installShared(null));
 
 test('failed, sent again, answered: the answer is the last thing', async () => {
   const account = '64f0ada00000000000000001', realm = 'f1f1f1f1f1f1f1f1f1f1f1f1';

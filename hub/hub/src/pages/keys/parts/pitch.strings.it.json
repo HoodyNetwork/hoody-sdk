@@ -1,0 +1,6 @@
+{
+  "title": "I tuoi computer dal tuo terminale",
+  "why": "Aggiungi la tua chiave pubblica a un computer, poi accedi con ssh o aprilo nel tuo editor.",
+  "list": "Computer e relative chiavi SSH",
+  "none": "Ancora nessuna chiave"
+}

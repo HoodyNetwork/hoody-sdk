@@ -1,7 +1,7 @@
 {
   "cp.hex": "Hex code",
   "cp.hexPlaceholder": "#RRGGBB",
-  "cp.any": "Any colour",
+  "cp.any": "Any color",
   "cp.hexInvalid": "Use a hex code such as #4ECDC4 or #4CC.",
   "cp.c.FF6B6B": "Coral",
   "cp.c.4ECDC4": "Turquoise",

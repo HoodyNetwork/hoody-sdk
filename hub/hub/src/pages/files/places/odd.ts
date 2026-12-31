@@ -27,7 +27,8 @@ export function oddOf(folder: string, e: Entry): Odd | null {
 export function oddWords(t: ReturnType<typeof useStrings<typeof strings>>, o: Odd): string {
   switch (o.why) {
     case 'lossy': return t('odd.lossy');
-    case 'name': return t('odd.name', { sign: displayName(o.sign ?? '') });
+    // A character nobody can see or type has no name a person knows: it is a broken one to them.
+    case 'name': return o.sign !== undefined && (o.sign < ' ' || o.sign === '\u007f') ? t('odd.lossy') : t('odd.name', { sign: displayName(o.sign ?? '') });
     case 'alias': return t('odd.alias');
     case 'deep': return t('odd.deep');
     case 'long': return t('odd.long');

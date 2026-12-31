@@ -5,6 +5,7 @@
 import type { AgentHintFacts, FaqItem, RowActionEntry } from '@kit';
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import type { FilesComputer, FilesComputers } from '../data';
+import type { ShareRow } from '../shares/wire';
 import type { PanesMode } from '../viewmode';
 
 /** Whether the page with the places list is drawn: always, unless the address asks for the one before it (?files=old). */
@@ -30,8 +31,7 @@ export interface FilesFrame {
   readonly render: (parts: FrameParts) => ReactNode;
 }
 
-/** Whether the page around the folders is the one with the places list. The header there says the place's name and the panes'
- *  switch, so a folder leaves out what would say it twice; and it has one search field and a sort by name (view.tsx Folder). */
+/** Whether the page around the folders is the one with the places list. Its folders have one search field and sort by name. */
 const Around = createContext(false);
 export const InFrame = Around.Provider;
 export const useInFrame = (): boolean => useContext(Around);
@@ -41,11 +41,26 @@ export const useInFrame = (): boolean => useContext(Around);
  *  header is not drawn yet. */
 const Head = createContext<HTMLElement | null | undefined>(undefined);
 export const HeadSlot = Head.Provider;
+/** Where the head keeps a folder's Upload: apart from its quiet buttons, so it never goes behind the phone's "...". */
+const HeadMain = createContext<HTMLElement | null>(null);
+export const HeadMainSlot = HeadMain.Provider;
+export const useHeadMainSlot = (): HTMLElement | null => useContext(HeadMain);
 export const useHeadSlot = (): HTMLElement | null | undefined => useContext(Head);
 
-/** What the page around a folder puts in that folder's menu, before and after the folder's own items, so there is one menu and not
- *  two. `live`: the folder can be read now; `alone`: it is the only pane. */
-export interface MenuAt { readonly computer: FilesComputer; readonly path: string; readonly live: boolean; readonly alone: boolean }
+/** Only already-read shares for the visible computers are available to the inspector. */
+const Shares = createContext<{ first: string; rows: readonly ShareRow[]; computers: readonly FilesComputer[] } | null>(null);
+export const FolderShares = Shares.Provider;
+export const useFolderShares = () => useContext(Shares);
+
+/** The area beside the only folder shown. `looking`: a file is open in it (else it says what the folder can do); `wide`: the file has the
+ *  whole desk. */
+const Side = createContext<{ slot: HTMLElement | null; closePreview: { current: (() => void) | null }; show: (visible: boolean) => void; looking: boolean; wide: boolean; setWide: (wide: boolean) => void } | null>(null);
+export const PreviewSlot = Side.Provider;
+export const usePreviewSlot = () => useContext(Side);
+
+/** Page actions for the header menu, combined with folder actions on a phone or in two panes. `live`: the folder can be read now; `alone`: it is the only pane.
+ *  `computer`: undefined in a pane that has none yet. */
+export interface MenuAt { readonly computer: FilesComputer | undefined; readonly path: string; readonly live: boolean; readonly alone: boolean }
 export interface PageItems { readonly first: readonly RowActionEntry[]; readonly last: readonly RowActionEntry[] }
 const Items = createContext<((at: MenuAt) => PageItems) | null>(null);
 export const FolderMenu = Items.Provider;
@@ -55,8 +70,8 @@ export function usePageItems(at: MenuAt): PageItems {
 }
 
 /** A place on a computer that holds files: the folder it starts at, its name, and whether it was shared with that computer to be
- *  read alone. */
-export interface PlaceRoot { readonly computer: string; readonly path: string; readonly name: string; readonly readOnly?: boolean }
+ *  read alone. `service`: a cloud storage's kind, for its logo. `key`: the list's own ('home', 'top', else one storage or share). */
+export interface PlaceRoot { readonly key?: string; readonly computer: string; readonly path: string; readonly name: string; readonly readOnly?: boolean; readonly service?: string }
 const Roots = createContext<readonly PlaceRoot[]>([]);
 export const PlaceRoots = Roots.Provider;
 

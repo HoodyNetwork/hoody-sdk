@@ -15,7 +15,8 @@
 // with the order. A name's first word decides the order's course: `wait-…` waits for its registry (completed after two
 // reads of the order), `refused-…` is refused by its registry (failed, refunded), `confirm-…` stays unconfirmed
 // (outcome_pending); any other name completes at once. Sales off (`sales: false`): every money write answers 503.
-import { answers, defineFixtures, fixtureSession, fixtureWorld, manyNames, reply, type FixtureAnswer, type FixtureRequest, type FixtureRule } from '@core';
+import { aliasRoutes, answers, buyerFixtures, defineFixtures, fixtureSession, fixtureWorld, manyNames, reply, type FixtureAnswer, type FixtureRequest, type FixtureRule } from '@core';
+import { openToAll } from '../computers/fixtures.links';
 import { addressStates, resetAddressFixtures } from './addresses/fixtures';
 import { routes } from './routes';
 
@@ -143,7 +144,7 @@ function sampleWorld(apexRedirect = false): World {
         rec(9, 'SRV', '_sip._tcp', 'sip.example.net', { priority: 10, weight: 5, port: 5060 }),
       ],
     }),
-    domain(2, 'acme-storefront.com', {
+    domain(2, 'acme-staging.com', {
       // Half a day past 9 days: "9 days left" whether the clock runs on (web) or is frozen at the answer (terminal).
       verification: { status: 'pending', deadline_at: fromNow(9 * DAY + DAY / 2), email_masked: 'o**@example.com' },
       // Its owner changed last week (the new owner's email is still to confirm): it stays locked for 60 days from then.
@@ -162,12 +163,12 @@ function sampleWorld(apexRedirect = false): World {
       point: { computer_id: GRANITE.id, host: 'www', apex: 'none', status: 'waiting_dns', port: 8080, program: 'http', target_path: null },
       records: [rec(40, 'CNAME', 'www', 'p-91ab0e.example.net', { managed_by: 'point' })],
     }),
-    domain(5, 'borealis.shop', {
-      status: 'expired', expires_at: fromNow(-6 * DAY),
-      renewal: { auto_renew: false, renew_lead_days: 35, renews_at: null, charge_cents: 3999, will_renew: false, wallet_coverage: 'covers_nothing' },
+    domain(5, 'borealis.dev', {
+      status: 'expired', created_at: fromNow(-371 * DAY), expires_at: fromNow(-6 * DAY),
+      renewal: { auto_renew: false, renew_lead_days: 35, renews_at: null, charge_cents: 1699, will_renew: false, wallet_coverage: 'covers_nothing' },
     }),
     domain(6, 'ember-lab.com', { holds: [{ kind: 'abuse', since: fromNow(-3 * DAY) }], renewal: { auto_renew: true, renew_lead_days: 35, renews_at: fromNow((94 - 35) * DAY), charge_cents: 1899, will_renew: false, wallet_coverage: 'covers_term' } }),
-    domain(7, 'cedar-garden.xyz', { verification: { status: 'suspended', deadline_at: fromNow(-2 * DAY), email_masked: 'a**@example.com' }, holds: [{ kind: 'verification', since: fromNow(-2 * DAY) }] }),
+    domain(7, 'cedar-builds.xyz', { verification: { status: 'suspended', deadline_at: fromNow(-2 * DAY), email_masked: 'a**@example.com' }, holds: [{ kind: 'verification', since: fromNow(-2 * DAY) }] }),
     // Ended rows: shown only under "All".
     domain(8, 'harbor-sail.com', { status: 'transferred_out', expires_at: fromNow(200 * DAY), renewal: { auto_renew: false, renew_lead_days: 35, renews_at: null, charge_cents: null, will_renew: false, wallet_coverage: null } }),
     domain(9, 'quill-press.net', {
@@ -415,8 +416,8 @@ function account(make: () => World, o: Opts = {}): FixtureRule[] {
     if (o.wallet !== undefined) made.wallet = o.wallet;
     if (o.byRequest) {
       made.domains = made.domains.map(asByRequest);
-      // acme-storefront.com: a transfer code asked for two days ago, due in three.
-      const acme = made.domains.find((d) => d.name === 'acme-storefront.com');
+      // acme-staging.com: a transfer code asked for two days ago, due in three.
+      const acme = made.domains.find((d) => d.name === 'acme-staging.com');
       // granite-labs.net: its last request could not be completed (a new one can be asked).
       const granite = made.domains.find((d) => d.name === 'granite-labs.net');
       if (granite) {
@@ -484,6 +485,8 @@ function account(make: () => World, o: Opts = {}): FixtureRule[] {
     return f(req);
   });
   return [
+    // Who can open an address is said beside it, from its computer's access rules.
+    ...openToAll,
     reply(routes.domains, (req) => {
       if (o.list) return o.list;
       const all = w().domains;
@@ -496,6 +499,14 @@ function account(make: () => World, o: Opts = {}): FixtureRule[] {
       const d = domainOfReq(w(), req);
       return d ? ok(domJson(d)) : refused(404, 'DOMAIN_NOT_FOUND');
     }),
+    // The short names of the account's computers: a port, a script and a Hoody program, one of them turned off. A new
+    // account (nothing of its own yet) has none.
+    reply(aliasRoutes.list, () => ({ status: 200, body: { data: w().domains.length === 0 ? { count: 0, aliases: [], servers: [{ server_id: ATLAS.server_id, used: 0, limit: 5 }] } : { count: 3, servers: [{ server_id: ATLAS.server_id, used: 2, limit: 5 }], aliases: [
+      // The computers page's own sample short name: its windows open from here.
+      { id: 'al1', alias: 'my-app', url: 'https://my-app.example.test/', index: 3000, program: 'http', computer_id: ATLAS.id, enabled: true, created_at: fromNow(-12 * DAY) },
+      { id: 'al-atlas-hook', alias: 'deploy-hook', url: 'https://deploy-hook.atlas.computers.example.test/', index: 1, program: 'exec', target_path: '/deploy', allow_path_override: false, computer_id: ATLAS.id, enabled: true, created_at: fromNow(-5 * DAY) },
+      { id: 'al-granite-term', alias: 'granite-shell', url: 'https://granite-shell.granite.computers.example.test/', index: 1, program: 'terminal', computer_id: GRANITE.id, enabled: false, created_at: fromNow(-30 * DAY) },
+    ] } } })),
     reply(routes.limits, () => ok({
       registrations_day: { used: 0, max: 5 }, domains_held: { used: w().domains.filter((d) => ['pending', 'active', 'expired', 'redemption'].includes(d.status)).length, max: 50 },
       contacts: { used: w().contacts.length, max: 20 }, years_per_order: { max: 3 },
@@ -939,11 +950,11 @@ export const stateOpens: Readonly<Record<string, { path: string }>> = {
   walletShort: { path: '/new?quote=ada-studio.com' },
   ownerChange: { path: '/ada.dev?owner=change' },
   agreement: { path: '/new?quote=ada-studio.com' },
-  byRequest: { path: '/acme-storefront.com?tab=transfer' },
+  byRequest: { path: '/acme-staging.com?tab=transfer' },
   addresses: { path: '/addresses' },
   addressesFull: { path: '/addresses' },
   addressesOver: { path: '/addresses' },
-  addressesNoChanges: { path: '/addresses?address=corner-bakery.link.example' },
+  addressesNoChanges: { path: '/addresses?address=release-notes.hoody.link' },
   addressesHeld: { path: '/addresses' },
   addressesLost: { path: '/addresses?new=1' },
   addressesError: { path: '/addresses' },
@@ -958,7 +969,7 @@ export const stateOpens: Readonly<Record<string, { path: string }>> = {
 const slow = <T,>(data: T) => answers.slow({ statusCode: 200, data }, 600_000);
 
 export default defineFixtures({
-  default: 'many',
+  default: 'addresses',
   states: {
     many: account(sampleWorld),
     empty: account(emptyWorld),
@@ -983,13 +994,16 @@ export default defineFixtures({
     ownerChange: account(sampleWorld, { ownerChange: true }),
     /** An empty wallet: the checkout says what is missing and leads to Add funds. */
     walletShort: account(sampleWorld, { wallet: 0 }),
-    /** Domains whose lock Hoody keeps and whose transfer code it gets on request (acme-storefront.com has one asked for),
+    /** Domains whose lock Hoody keeps and whose transfer code it gets on request (acme-staging.com has one asked for),
      *  with WHOIS privacy on and a DNS of A, CNAME, MX and TXT records; the catalogue says each ending's privacy. */
     byRequest: account(sampleWorld, { byRequest: true }),
     /** Free addresses: one in every state, beside the sample domains. */
     addresses: [...addressStates.every, ...account(sampleWorld)],
+    /** The same, with two on a computer the list does not hold. */
+    addressesElsewhere: [...addressStates.elsewhere, ...account(sampleWorld)],
     /** No domain and no free address: the empty state offers both. */
     addressesNone: [...addressStates.none, ...account(emptyWorld)],
+    eligible: [...buyerFixtures('eligible'), ...addressStates.none, ...account(emptyWorld)],
     /** No domain, buying switched off, one free address, which is all the plan has. */
     addressesFull: [...addressStates.full, ...account(emptyWorld, { sales: false })],
     /** More addresses than the plan includes now. */

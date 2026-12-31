@@ -6,11 +6,13 @@
 // from fixtures. The page shows the Bots of every running computer of the selected realm: one list
 // read per computer (useBotLists), joined in useBots. Agent routes go to the Bot's own computer's
 // agent, Bot URL routes to the Hoody API.
-import { agentLoginOf, agentSignInRoutes, type AgentLogin, computerPresentation, computerShownState, type ComputerShownState, type ServerPresentation, alive, api, download, save, projectReadRoute, budgetedStream, capture, hostEnv, outcomeOf, coreSource, queryClient, refreshFresh, FIXTURE_TARGET, loginCheckRoutes, botsListRoute, botGetRoute, botAtLimit, botTasksWaiting, botWaiting, refreshWaitingBot, routingNode, myIpRoute, computerLifecycle, heldChanges, sendingChanges, changeHoldRefs, useChangesVersion, sourceReads, containersRoute, computerDisplayState, defineRoute, useCurrentComputer, fixtureModeActive, fixtureComputer, useLockedChange, useRealms as useCoreRealms, realmLabel, realmDomain, providers, agent, computerBotsRead, noteBotTarget, versionRoute, computerHandle, stringOrEmpty as str, type HeldChange, type HoldRef, type BotList, type Target, type Ctx as PressCtx, pageFixtures, plan } from '@core';
-import { agentSignedOut, countryFlag, ipDetailsFrom, type BotHome, type IpDetails, type OutcomeKind } from '@kit';
+import { agentLoginOf, agentSignInRoutes, type AgentLogin, computerPresentation, computerShownState, type ComputerShownState, type ServerPresentation, alive, api, download, save, uploadAgent, projectReadRoute, budgetedStream, capture, hostEnv, outcomeOf, coreSource, queryClient, refreshFresh, FIXTURE_TARGET, loginCheckRoutes, botsListRoute, botGetRoute, botReportOf, sendReportSeen, useReportComputers, type BotReport, botAtLimit, botTasksWaiting, botWaiting, refreshWaitingBot, routingNode, myIpRoute, computerLifecycle, heldChanges, sendingChanges, changeHoldRefs, useChangesVersion, sourceReads, containersRoute, computerDisplayState, defineRoute, useCurrentComputer, fixtureModeActive, fixtureComputer, useLockedChange, useRealms as useCoreRealms, realmLabel, realmDomain, providers, agent, computerBotsRead, noteBotTarget, versionRoute, computerHandle, stringOrEmpty as str, type HeldChange, type HoldRef, type BotList, type Target, type Ctx as PressCtx, pageFixtures, plan } from '@core';
+import { agentSignedOut, countryFlag, ipDetailsFrom, type BotHome, type IpDetails, type OutcomeKind, type ShownComputer } from '@kit';
 import { attach, botMessageByKey, classifyBotMessage, listedRun, type RunView } from '@ask/io';
-import { FILE_COUNT, FILE_MAX, filePolicyKept, filePolicyOf, fileRefOf, fileRefsOf, fileUsageOf, leadFilesOf, manifestOf, receiptMatches, type BotFileRef, type FileManifest, type FilePolicy, type FileUsage, type InlineFile, type LeadFiles } from './files.logic';
+import { FILE_COUNT, FILE_MAX, filePolicyKept, filePolicyOf, fileRefOf, fileRefsOf, fileUsageOf, leadFilesOf, manifestOf, receiptMatches, type BotFileRef, type FileManifest, type FilePolicy, type FilePolicyPatch, type FileUsage, type InlineFile, type LeadFiles } from './files.logic';
 import { listedOf, sessionFolderOf, type ListedFiles } from './made.logic';
+import { sampleDecides, sampleFirst, sampleHears, sampleMakes, sampleSaves } from './ready/sampleSeam';
+import { dayLimitOf, holdsForToday, spendTodayOf, type SpendToday } from './spend';
 import type { FileCap } from './add/whyOff';
 import { gateReadOf, gateWholeOf, lineBegins, lineCut, lineText, type GateRead, type GateWhole, type GateWholeParam } from './gateWhole';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
@@ -23,6 +25,7 @@ import { LABEL_WORDS, botModelLabel, resolveBotModel, specLabel } from './models
 import { botFeedsOf, feedsKnown, feedsRefused, type BotFeed } from './inFeed';
 import { startLogWaker } from './logstream';
 import { peerMarkOf, type PeerMark } from './peers.logic';
+import { linkCheckOf, type LinkAnswer } from './linkCheck';
 import { rowGateOf, type RowGate } from './parts/gateRow.pure';
 import { BOT_PROOFS, CLOSED_PROOF_PAGE, closedPagesFor, isBotKeyId, rawDelegateIdle, rawListOk, rawViewOk, uniqueKeyIds, type KeyFacts } from './parts/proofs';
 
@@ -93,6 +96,8 @@ export interface BotRow {
   ownStatus?: BotStatus;
   /** With its own request: messages wait behind it (Gate.messageWaits). */
   messageWaits?: MessageWaits;
+  /** It is at its limit for today and starts nothing new. */
+  dayHeld?: true;
   queued: number;
   model: string;
   modelLabel: string;
@@ -117,6 +122,9 @@ export interface BotRow {
   tasksBusy?: number;
   /** Those of them that wait on the person (the agent's `waiting_delegates`, core botTasksWaiting); absent as above. */
   tasksWaiting?: number;
+  /** The report of a scheduled run nobody has looked at, as the agent says it (core botReportOf). What this window has shown already is
+   *  taken out where it is drawn (core stillUnseen); the open chat reads it whole, to tell the agent (useReportSeen). */
+  report?: BotReport;
 }
 
 /** The agent's `working_delegates` as a count; undefined when absent or not a whole count (never 0 for "not read"). */
@@ -170,6 +178,8 @@ export interface BotView {
   yoloUnknown?: true;
   /** Open helpers whose mode does not match `yolo` yet: waiting for their session to confirm, or refused by their approval policy. Absent on an old read. */
   yoloUnapplied?: { pending: number; refused: number };
+  /** Those helpers by their session; absent when there is none. */
+  yoloLate?: ReadonlyArray<{ sessionId: string; refused: boolean }>;
   gate: Gate | null;
   turnRunning: boolean;
   turnId: string | null;
@@ -199,7 +209,14 @@ export interface BotView {
   waitSeconds: number;
   /** Whether MCP answers end with the count of waiting messages and approvals (agent mcp_hints); null or absent when the read does not carry it: the switch is then not shown. */
   mcpHints?: boolean | null;
+  /** How many messages it takes over live connections in all, and how many it has taken: the agent refuses a limit below those. 0: the
+   *  read does not carry it, as waitSeconds; the setting is then not shown. */
   realtimeMaxItems: number;
+  realtimeUsed?: number;
+  /** What it and everything it starts used today (spend.ts); null or absent when the read does not say it: the limit is then not shown. */
+  spendToday?: SpendToday | null;
+  /** The most it may use in a day, in dollars; null: no limit. */
+  dayLimit?: number | null;
   speech: { enabled: boolean; ready: boolean | null; why: string | null; config: SpeechConfig | null };
   /** Today's speech use and limits (agent capability bot_speech_usage); null (or absent) when the read carries none or an incomplete one, never zeros. */
   speechUsage?: SpeechUsage | null;
@@ -517,6 +534,11 @@ export interface LogRow {
   sessionId?: string | null;
   /** A user row's door and sender as the agent recorded them; null on rows without (a plain post, or written before it was recorded). */
   sender: { via: string; who: string } | null;
+  /** The chat a user row was written in (its sender's `ref`): the chat app's connection and the app's own id of the chat. Absent from
+   *  every other door, and on a row the agent wrote without it. */
+  chat?: { channel: string; chat: string };
+  /** A user row's own id, which the Bot's answer names in its messageIds. */
+  messageId?: string;
   /** A spoken user row's voice (agent capability bot_log_voice); null (or absent) on every other row, and on a row the agent wrote without it. */
   voice?: LogVoice | null;
   /** The messages the turn this row ends answered (message_ids: on the Bot's reply and its turn's [error], [provider], [limit] rows); absent on every other row. */
@@ -532,6 +554,8 @@ export interface LogRow {
   files?: readonly BotFileRef[] | null;
   /** The request a runtime row is about (`gate`, capability bot_row_facts); absent on every other row and from an older agent. */
   gate?: RowGate;
+  /** On a Bot's reply: who can open its links, as the agent checked it (linkCheck.ts); `text` is then without those lines. */
+  check?: readonly LinkAnswer[];
 }
 
 /** Where a spoken message came in (as the agent names the door); 'unknown' for a door this Hub does not name yet. */
@@ -592,6 +616,8 @@ export interface Channel {
   id: string;
   kind: ChannelKind;
   label: string;
+  /** The name as the agent has it, where `label` stands in for a blank one (withNames): what a rename starts from. */
+  given?: string;
   enabled: boolean;
   /** The agent's connection state, one word each (degraded: reconnecting, rate limited or a local fault;
    *  standby: another channel runs this bot account; conflict: another poller or a webhook holds the account). An unknown word reads 'stopped'. */
@@ -610,7 +636,7 @@ export interface Channel {
   /** Notes the agent attaches to a setting ({code, field}); shown beside it when there are words. */
   notes: readonly { code: string; field: string }[];
   /** Who the Bot is on the chat app, as the agent last read it (absent until it has): its @username (Telegram, Discord), the Discord invite link. */
-  identity?: { name: string; username: string; inviteUrl: string };
+  identity?: { name: string; username: string; inviteUrl: string; /** Slack only: the workspace's name. */ team?: string };
   /** The home chat in force, as the agent computes it at each read (homeOf): the one `home_chat` names, or the owner's direct
    *  message while nobody chose one (`owner_dm`). Absent when there is none, and on an agent that does not say. */
   home?: ChannelHome;
@@ -738,6 +764,8 @@ export interface ModelRow {
   reasoning?: boolean;
   /** The thinking levels it takes, lowest first, as the catalogue lists them (none: it takes no level); absent: the list does not say. */
   efforts?: readonly agent.Effort[];
+  /** Whether it can be shown pictures, as the catalogue says; absent: the list does not say. */
+  pictures?: boolean;
   /** Listed only because some field holds it (not ready, or unread): only the field that holds it offers it. */
   heldOnly?: boolean;
 }
@@ -773,6 +801,14 @@ const L50 = ['page', 'limit'] as const;
 const EXP = ['expect_uid'] as const;
 const EXPR = ['expect_uid', 'expect_revision'] as const;
 const CH = '/bots/:id/channels/:cid';
+// What the agent says when a chat app's token, or its second use, is refused: its own fixed codes and reason words, never the token.
+const CREDS_REFUSED = {
+  codes: ['channel_credentials_invalid', 'channel_conflict', 'channel_identity_in_use', 'channel_identity_changed', 'channel_exists', 'channels_exhausted'],
+  reasonOn: {
+    channel_credentials_invalid: ['unauthorized', 'unreachable', 'missing_scope', 'app_unverified', 'mismatched_app', 'missing_access', 'binding_changed'],
+    channel_conflict: ['webhook_set', 'bot_paused'],
+  },
+} as const;
 
 /** The one refusal code a key mint keeps (a secret route passes only declared codes): the 2FA lockout. */
 const MINT_CODES = [MINT_LOCKED] as const;
@@ -793,9 +829,14 @@ export const ROUTES = {
   list: botsListRoute,
   resume: defineRoute({ method: 'POST', path: '/bots/resume', scope: 'agent', realm: 'list' }),
   get: botGetRoute, // core's: the Board reads one Bot's waiting state with it too
+  // The chat was on the screen: clears the Bot's unseen report up to that row, on every device. Asked only while a row carries one
+  // (an agent without the field has no such route).
+  seen: defineRoute<unknown, { seq: number }>({ method: 'POST', path: '/bots/:id/seen', scope: 'agent', realm: 'bot', query: EXP, body: ['seq'], codes: ['bot_changed'] }),
   files: defineRoute({ method: 'GET', path: '/bots/:id/files', scope: 'agent', realm: 'bot', query: ['limit'] }),
   file: defineRoute({ method: 'GET', path: '/bots/:id/files/:file', scope: 'agent', realm: 'bot' }),
   fileContent: defineRoute({ method: 'GET', path: '/bots/:id/files/:file/content', scope: 'agent', realm: 'bot', query: ['variant'], maxBytes: FILE_MAX }),
+  /** One file for the Bot, before anything names it (uploadBotFile). The same key and bytes give the same file again. */
+  fileUpload: defineRoute({ method: 'POST', path: '/bots/:id/files', scope: 'agent', realm: 'bot', query: ['name'], rawBody: true, idem: true, maxBytes: FILE_MAX, timeoutMs: 120_000 }),
   // keepDetails: a 503 may have applied only with details.reason outcome_unknown (useFileDelete).
   fileDelete: defineRoute({ method: 'DELETE', path: '/bots/:id/files/:file', scope: 'agent', realm: 'bot', query: EXP, keepDetails: true }),
   log: defineRoute({ method: 'GET', path: '/bots/:id/log', scope: 'agent', realm: 'bot', query: ['tail', 'before', 'since', 'limit'] }),
@@ -822,10 +863,11 @@ export const ROUTES = {
     scope: 'agent',
     realm: 'bot',
     query: EXPR,
-    body: ['name', 'role', 'instructions', 'model', 'allowed_computers', 'allowed_agents', 'yolo', 'guardrail_check', 'async', 'wait_seconds', 'mcp_hints', 'routing', 'realtime_max_items', 'speech', 'worker_backend', 'allowed_worker_backends', 'worker_delegated_agent', 'worker_delegated_model', 'worker_model', 'worker_thinking', 'worker_delegated_effort', 'parallel_helpers', 'max_parallel_helpers', 'backend', 'delegated_model', 'delegated_agent', 'effort', 'files'],
+    body: ['name', 'role', 'instructions', 'model', 'allowed_computers', 'allowed_agents', 'yolo', 'guardrail_check', 'async', 'wait_seconds', 'mcp_hints', 'routing', 'realtime_max_items', 'speech', 'worker_backend', 'allowed_worker_backends', 'worker_delegated_agent', 'worker_delegated_model', 'worker_model', 'worker_thinking', 'worker_delegated_effort', 'parallel_helpers', 'max_parallel_helpers', 'backend', 'delegated_model', 'delegated_agent', 'effort', 'files', 'day_limit_usd'],
   }),
   remove: defineRoute({ method: 'DELETE', path: '/bots/:id', scope: 'agent', realm: 'bot', query: EXP }),
   guardrails: defineRoute({ method: 'PUT', path: '/bots/:id/guardrails', scope: 'agent', realm: 'bot', query: EXPR, body: ['guardrails'] }),
+  continueSpend: defineRoute({ method: 'POST', path: '/bots/:id/spend/continue', scope: 'agent', realm: 'bot', query: EXP, body: ['allowed_usd', 'resets_at'] }),
   reset: defineRoute({ method: 'POST', path: '/bots/:id/reset', scope: 'agent', realm: 'bot', query: EXP }),
   forget: defineRoute({ method: 'POST', path: '/bots/:id/forget', scope: 'agent', realm: 'bot', query: EXP }),
   purge: defineRoute({ method: 'POST', path: '/bots/:id/purge', scope: 'agent', realm: 'bot', query: EXP }),
@@ -849,10 +891,11 @@ export const ROUTES = {
     body: ['kind', 'label', 'token', 'app_token', 'delete_webhook', 'enrolment', 'settings'],
     idem: true,
     secret: ['token', 'app_token'],
+    ...CREDS_REFUSED,
   }),
   chanGet: defineRoute({ method: 'GET', path: CH, scope: 'agent', realm: 'bot' }),
   chanPatch: defineRoute({ method: 'PATCH', path: CH, scope: 'agent', realm: 'bot', body: ['label', 'enabled', 'home_chat', 'delete_webhook', 'settings', 'unset'] }),
-  chanCreds: defineRoute({ method: 'PUT', path: `${CH}/credentials`, scope: 'agent', realm: 'bot', body: ['token', 'app_token'], secret: ['token', 'app_token'] }),
+  chanCreds: defineRoute({ method: 'PUT', path: `${CH}/credentials`, scope: 'agent', realm: 'bot', body: ['token', 'app_token'], secret: ['token', 'app_token'], ...CREDS_REFUSED }),
   chanDelete: defineRoute({ method: 'DELETE', path: CH, scope: 'agent', realm: 'bot' }),
   pairCreate: defineRoute({ method: 'POST', path: `${CH}/pairing`, scope: 'agent', realm: 'bot', body: ['rights', 'owner', 'make_home'], secret: true }),
   pairCancel: defineRoute({ method: 'DELETE', path: `${CH}/pairing`, scope: 'agent', realm: 'bot' }),
@@ -985,7 +1028,7 @@ function lastActivityOf(b: Raw): string | null | undefined {
   return v === null ? null : str(v) || undefined;
 }
 
-export function rowOf(b: Raw, computerId: string): BotRow {
+export function rowOf(b: Raw, computerId: string, reports = false): BotRow {
   const id = str(b?.id);
   const realm = str(b?.realm);
   const model = str(b?.model);
@@ -994,6 +1037,7 @@ export function rowOf(b: Raw, computerId: string): BotRow {
   const locked = b?.owned_elsewhere === true;
   const tasksWaiting = botTasksWaiting(b);
   const messageWaits = locked ? undefined : gateOf(b)?.messageWaits;
+  const report = reports && !locked && str(b?.uid).trim() ? botReportOf(b) : undefined;
   // A task that waits on the person makes its Bot wait, as the Bot's own request does.
   const forTasks = !locked && own !== 'waiting' && (tasksWaiting ?? 0) > 0;
   return {
@@ -1006,9 +1050,11 @@ export function rowOf(b: Raw, computerId: string): BotRow {
     realmName: realm,
     computerId,
     status: forTasks ? 'waiting' : own,
+    ...(report ? { report } : {}),
     ...(forTasks ? { ownStatus: own } : {}),
     ...(messageWaits ? { messageWaits } : {}),
     queued: num(b?.queued),
+    ...(holdsForToday(spendTodayOf(b?.spend_today)) ? { dayHeld: true as const } : {}),
     model,
     modelLabel: onPlan ? plan.planModelName(onPlan) : heldLabel(model),
     ...(onPlan ? { modelSpec: onPlan } : {}),
@@ -1201,6 +1247,8 @@ export const keyFilesCapOf = (raw: unknown): boolean => keyCapOf(raw, 'bot_key_f
 export const helperLevelCapOf = (raw: unknown): boolean => keyCapOf(raw, 'bot_worker_thinking_alone');
 /** The same answer → whether a Bot there has a thinking level of its own (capability bot_effort). An agent without it refuses the field. */
 export const botEffortCapOf = (raw: unknown): boolean => keyCapOf(raw, 'bot_effort');
+/** The same answer → whether a Bot there can have a limit a day (capability bot_day_limit). An agent without it refuses the field. */
+export const dayLimitCapOf = (raw: unknown): boolean => keyCapOf(raw, 'bot_day_limit');
 /** The same answer → whether its agent has Feeds (capability feeds). */
 export const feedsCapOf = (raw: unknown): boolean => keyCapOf(raw, 'feeds');
 
@@ -1234,6 +1282,9 @@ export function yoloUnappliedOf(rows: readonly Raw[]): { pending: number; refuse
   const refused = rows.filter((r) => r?.state === 'refused').length;
   return { pending: rows.length - refused, refused };
 }
+/** The same tasks by their session, for the places that name them. */
+const yoloLateOf = (rows: readonly Raw[]): NonNullable<BotView['yoloLate']> =>
+  rows.map((r) => ({ sessionId: str(r?.session_id), refused: r?.state === 'refused' }));
 
 export function workersOf(b: Raw): Workers {
   const allowed = arr(b?.allowed_worker_backends);
@@ -1329,6 +1380,7 @@ export function viewOf(b: Raw, key: string): BotView {
     yolo: b?.yolo === true,
     ...(typeof b?.yolo === 'boolean' ? {} : { yoloUnknown: true as const }),
     ...(Array.isArray(b?.yolo_unapplied) ? { yoloUnapplied: yoloUnappliedOf(arr(b?.yolo_unapplied).map(obj)) } : {}),
+    ...(arr(b?.yolo_unapplied).length > 0 ? { yoloLate: yoloLateOf(arr(b?.yolo_unapplied).map(obj)) } : {}),
     gate: gateOf(b),
     turnRunning: turn,
     turnId: str(b?.turn_id) || null,
@@ -1352,6 +1404,10 @@ export function viewOf(b: Raw, key: string): BotView {
     waitSeconds: num(b?.wait_seconds),
     mcpHints: typeof b?.mcp_hints === 'boolean' ? b.mcp_hints : null,
     realtimeMaxItems: num(obj(b?.realtime_items)?.max),
+    // No count, or null: the agent does not know it yet. Never shown as none.
+    ...(typeof obj(b?.realtime_items)?.used === 'number' ? { realtimeUsed: num(obj(b?.realtime_items)?.used) } : {}),
+    spendToday: spendTodayOf(b?.spend_today),
+    dayLimit: dayLimitOf(b?.day_limit_usd),
     speech: { enabled: str(sp?.tts_model) !== '' || str(sp?.stt_model) !== '', ready: null, why: null, config: speechConfigOf(sp) },
     speechUsage: speechUsageOf(b?.speech_usage),
     files: filePolicyOf(b?.files),
@@ -1382,16 +1438,19 @@ export function logOf(raw: unknown): LogPage {
       const kind: LogKind = failed !== null ? 'channel' : role === 'user' ? (str(r?.kind) === 'stop' ? 'stop' : 'user') : role === 'bot' ? 'bot' : (LOG_KINDS[str(r?.kind)] ?? 'note');
       const sd = obj(r?.sender);
       const sender = kind === 'user' && sd ? { via: str(sd.via), who: str(sd.who) || str(sd.name) } : null;
+      const ref = obj(sd?.ref);
+      const chat = kind === 'user' && str(ref?.channel) && str(ref?.chat) ? { channel: str(ref?.channel), chat: str(ref?.chat) } : null;
+      const messageId = kind === 'user' ? str(r?.message_id) : '';
       const ids = arr(r?.message_ids).filter((x): x is string => typeof x === 'string' && x !== '');
-      const text = failed?.text ?? str(r?.text);
-      const code = kind === 'error' && typeof r?.error_code === 'string' && /^[a-z0-9_]{1,64}$/.test(r.error_code) ? r.error_code : '';
+      const { words: text, answers } = kind === 'bot' ? linkCheckOf(str(r?.text), str(r?.link_line)) : { words: failed?.text ?? str(r?.text), answers: [] };
+      const code =kind === 'error' && typeof r?.error_code === 'string' && /^[a-z0-9_]{1,64}$/.test(r.error_code) ? r.error_code : '';
       const peer = peerMarkOf(r?.peer);
       const gate = kind === 'note' ? rowGateOf(r?.gate) : null;
       // A message row that also names a runtime kind (a Bot reply marked file_delivery_unknown) contradicts itself: its files
       // are unreadable, never drawn as delivered cards.
       const runtime = (kind === 'user' || kind === 'bot') && LOG_KINDS[str(r?.kind)] !== undefined;
       const files = r?.files === undefined ? undefined : (kind === 'user' || kind === 'bot') && !peer && !runtime ? fileRefsOf(r.files, kind === 'user' ? FILE_COUNT : Infinity) : null;
-      return { seq: num(r?.seq), kind, text, at: str(r?.at), raw: null, delegateTitle: str(r?.delegate_title) || null, sessionId: str(r?.session_id) || null, sender, voice: kind === 'user' ? logVoiceOf(r?.voice) : null, ...(ids.length > 0 ? { messageIds: ids } : {}), ...(code ? { errorCode: code } : {}), ...(failed?.say ? { say: failed.say } : {}), ...(peer ? { peer } : {}), ...(files !== undefined ? { files } : {}), ...(gate ? { gate } : {}) };
+      return { seq: num(r?.seq), kind, text, at: str(r?.at), raw: null, delegateTitle: str(r?.delegate_title) || null, sessionId: str(r?.session_id) || null, sender, voice: kind === 'user' ? logVoiceOf(r?.voice) : null, ...(ids.length > 0 ? { messageIds: ids } : {}), ...(messageId ? { messageId } : {}), ...(chat ? { chat } : {}), ...(code ? { errorCode: code } : {}), ...(failed?.say ? { say: failed.say } : {}), ...(peer ? { peer } : {}), ...(files !== undefined ? { files } : {}), ...(gate ? { gate } : {}), ...(answers.length > 0 ? { check: answers } : {}) };
     }),
     live: 'up_to_date',
     hasOlder: o?.has_more === true,
@@ -1463,7 +1522,7 @@ export function channelOf(c: Raw): Channel {
   const view = settingsViewOf(c);
   const notes = arr(eff?.notes).map(obj).filter((n): n is Record<string, unknown> => n !== undefined && str(n.code) !== '' && str(n.field) !== '').map((n) => ({ code: str(n.code), field: str(n.field) }));
   const chatRows = arr(c?.chats).map(obj).filter((x): x is Record<string, unknown> => x !== undefined && str(x.id) !== '').map((x) => chatOf(x, view, kind, notes, str(c?.state_reason)));
-  return {
+  return withNames({
     id: str(c?.id),
     kind: kind === 'slack' || kind === 'discord' ? kind : 'telegram',
     label: str(c?.label),
@@ -1481,8 +1540,27 @@ export function channelOf(c: Raw): Channel {
     ...(identityOf(obj(c?.identity)) ?? {}),
     ...homeOf(c, notes),
     ...lastErrorOf(obj(c?.last_error)),
-  };
+  });
 }
+
+const APP_WORD: Record<ChannelKind, string> = { telegram: 'Telegram', discord: 'Discord', slack: 'Slack' };
+
+/** Names in place of blanks and raw numbers: an app nobody named has its bot's name, and a direct message without a title (or with
+ *  the bare user number as one) has the name of the person it is with, as the app's own list of people knows them. */
+export function withNames(c: Channel): Channel {
+  const label = c.label.trim() !== '' ? c.label : c.identity?.name || (c.identity?.username ? `@${c.identity.username}` : APP_WORD[c.kind]);
+  const chatRows = c.chatRows.map((x) => {
+    if (x.kind !== 'dm' || (x.title !== '' && x.title !== x.platformChat)) return x;
+    const person = c.principals.find((p) => (x.requestedBy !== undefined ? p.id === x.requestedBy : p.platformUser !== '' && p.platformUser === x.platformChat));
+    return person?.name ? { ...x, title: person.name } : x;
+  });
+  return { ...c, label, ...(label === c.label ? {} : { given: c.given ?? c.label }), chatRows };
+}
+
+/** The name a rename starts from: never the one that stands in for a blank. */
+export const givenName = (c: Channel): string => c.given ?? c.label;
+/** What a name field asks for: null while nobody typed in it, or typed what the app has. */
+export const renameOf = (c: Channel, typed: string | null): string | null => (typed === null || typed.trim() === givenName(c).trim() ? null : typed.trim());
 
 const HOME_SOURCES = new Set(['home_chat', 'owner_dm']);
 
@@ -1542,7 +1620,7 @@ function createdChannelStated(c: Record<string, unknown> | undefined): boolean {
 function identityOf(i: Record<string, unknown> | undefined): { identity: NonNullable<Channel['identity']> } | undefined {
   if (!i) return undefined;
   const username = str(i.username).replace(/^@/, '');
-  return { identity: { name: str(i.name), username, inviteUrl: discordInvite(i.invite_url) } };
+  return { identity: { name: str(i.name), username, inviteUrl: discordInvite(i.invite_url), ...(str(i.team) ? { team: str(i.team) } : {}) } };
 }
 
 const DISCORD_HOSTS = new Set(['discord.com', 'discordapp.com']);
@@ -1789,7 +1867,12 @@ const mintOf = (d: Raw): MintResult => ({ key: keyOf(obj(d?.key)), secret: str(d
 // filled by the computers read; a computer it does not know gets a target without a server, which has no
 // address: the call fails closed and never lands on the top bar's computer (Bot ids repeat across computers).
 const targets = new Map<string, Target>();
+const names = new Map<string, string>();
 export const computerTarget = (computerId: string): Target => targets.get(computerId) ?? { project: { id: '' }, container: { id: computerId } };
+
+/** The samples' atlas, by its short id or by the shared fixture world's own, while no computers answer brought its address. */
+const sampleAtlas = (id: string | undefined): boolean => __HUB_FIXTURES__ && fixtureModeActive() && id !== undefined
+  && (id === 'c-atlas' || id === FIXTURE_TARGET.container.id) && !targets.has(id);
 
 /**
  * Where a Bot's tasks' conversations live: each task is an ordinary session of the BOT's own computer's agent, in the Bot's realm,
@@ -1801,7 +1884,7 @@ export const computerTarget = (computerId: string): Target => targets.get(comput
 export function taskHome(key: string, computer: Pick<Computer, 'id' | 'name'> | undefined): BotHome | null {
   const k = parseBotKey(key);
   if (!k || !computer || computer.id !== k.computerId) return null;
-  if (__HUB_FIXTURES__ && fixtureModeActive() && computer.id === 'c-atlas' && !targets.has('c-atlas')) {
+  if (__HUB_FIXTURES__ && sampleAtlas(computer.id)) {
     const fx = { project: FIXTURE_TARGET.project.id, id: FIXTURE_TARGET.container.id, name: computer.name, server: FIXTURE_TARGET.container.server_name ?? '' };
     const world = fixtureModeActive() ? fixtureComputer(fx.id) : undefined;
     return { computer: computerHandle(fx), realm: world?.realm_ids[0] ?? k.realm, at: fx };
@@ -1815,9 +1898,20 @@ export function taskHome(key: string, computer: Pick<Computer, 'id' | 'name'> | 
 /** The address of a computer that is to be restarted from its "too old" words; null while it is not known (no button then). The
  *  fixtures' atlas stands on the shared fixture world's, as in taskHome. */
 export function restartTarget(computerId: string): Target | null {
-  if (__HUB_FIXTURES__ && fixtureModeActive() && computerId === 'c-atlas' && !targets.has('c-atlas')) return FIXTURE_TARGET;
+  if (__HUB_FIXTURES__ && sampleAtlas(computerId)) return FIXTURE_TARGET;
   const t = computerTarget(computerId);
   return t.project.id === '' ? null : t;
+}
+
+/** The computer a task runs on, whose files and local addresses its conversation names: the Bot's own (`home`, where the
+ *  conversation lives) when the task names none or that one, else the one it names. Null while that one is not known: nothing
+ *  of the task's is then looked for on the Bot's computer. The same object as long as it is the same computer. */
+export function useTaskComputer(computerId: string, home: ShownComputer | null | undefined): ShownComputer | null {
+  const to = computerId === '' ? null : restartTarget(computerId);
+  const own = !!home && (computerId === '' || computerId === home.id || to?.container.id === home.id);
+  const name = names.get(computerId) ?? '', project = to?.project.id ?? '', server = to?.container.server_name ?? '';
+  const other = useMemo(() => (name && project && server ? { id: computerId, project, name, server } : null), [computerId, project, name, server]);
+  return own ? home : other;
 }
 
 /** What tells the computers a Bot can reach: its realm, and its own computer (add/reach.ts). The fixtures' Chief lives
@@ -1825,15 +1919,17 @@ export function restartTarget(computerId: string): Target | null {
 export function botReach(key: string): { realm: string; own: string } {
   const k = parseBotKey(key);
   const own = restartTarget(k?.computerId ?? '')?.container.id ?? k?.computerId ?? '';
-  const world = __HUB_FIXTURES__ && fixtureModeActive() && k?.computerId === 'c-atlas' && !targets.has('c-atlas') ? fixtureComputer('c0a7150000000000000000b2') : undefined;
+  const world = __HUB_FIXTURES__ && fixtureModeActive() && sampleAtlas(k?.computerId) ? fixtureComputer('c0a7150000000000000000b2') : undefined;
   return { realm: world?.realm_ids[0] ?? k?.realm ?? '', own };
 }
 
 /** Remembers each computer's address from a containers answer (the computers read calls it). */
 export function registerTargets(rows: ReadonlyArray<Record<string, unknown> | undefined>): void {
   targets.clear();
+  names.clear();
   for (const c of rows) {
     const id = str(c?.id);
+    names.set(id, str(c?.name));
     const server = routingNode(c);
     if (!id || !server) continue;
     const t: Target = { project: { id: str(c?.project_id) }, container: { id, server_name: server } };
@@ -1971,7 +2067,7 @@ export function fileCapOf(raw: unknown): boolean | 'away' {
 // The Bots fixtures' selected computer has a short key. Its wire fixtures run on the shared fixture world's atlas.
 function fileBotCall(key: string) {
   const call = botCall(key);
-  if (__HUB_FIXTURES__ && fixtureModeActive() && call.target.container.id === 'c-atlas' && !call.target.container.server_name) {
+  if (__HUB_FIXTURES__ && sampleAtlas(call.target.container.id) && !call.target.container.server_name) {
     return { ...call, target: FIXTURE_TARGET };
   }
   return call;
@@ -1983,6 +2079,7 @@ const sayChange = {
   input: (v: SayVars) => ({
     ...fileBotCall(v.botKey),
     body: { ...(v.text || !v.attachments?.length ? { text: v.text } : {}), ...(v.attachments?.length ? { attachments: v.attachments } : {}) },
+    ...(v.idem ? { idem: v.idem } : {}),
   }),
   select: (raw: unknown) => sayAnswerOf(raw),
   settles: (raw: unknown, v: SayVars) => {
@@ -1999,6 +2096,8 @@ const sayChange = {
   },
   reads: ['log', 'view'],
   lock: SAY_LOCK,
+  // The Bot answers for one key (botMessageByKey) and reads a key once.
+  confirmable: true as const,
   lockKey: (v: SayVars) => ({ botKey: v.botKey, ...(v.uid ? { uid: v.uid } : {}) }),
   identity: (v: SayVars) => ({ botKey: v.botKey, ...(v.uid ? { uid: v.uid } : {}), ...(v.manifest?.length ? { manifest: v.manifest } : {}) }),
 };
@@ -2099,6 +2198,8 @@ const source = coreSource(
               computerDefault: false,
               reasoning: m?.reasoning === true,
               ...(Array.isArray(m?.efforts) ? { efforts } : {}),
+              // An empty list is "unknown" on the agent, as a missing one is.
+              ...(arr(m?.input_modalities).length > 0 ? { pictures: arr(m?.input_modalities).includes('image') } : {}),
             };
           }),
       },
@@ -2106,6 +2207,8 @@ const source = coreSource(
       // The zone is the platform's Bot link domain. The suggestion carries it only when the API adds the address
       // (`url`); otherwise `useLinkOffer` takes it from a link that already exists, else from the platform.
       linkOffer: { route: ROUTES.urlSuggest, select: (raw) => ({ door: 'ready', suggestedLabel: str(dataOf(raw)?.label), zone: zoneOfUrl(str(dataOf(raw)?.url), str(dataOf(raw)?.label)) }) },
+      // Whose account a computer's project is ('' when the answer does not say): that account alone may give its Bots an address.
+      projectOwner: { route: ROUTES.project, input: (computerId: string) => ({ params: { pid: computerTarget(computerId).project.id } }), select: (raw): string => str(dataOf(raw)?.user_id) },
       // The account's links, newest first: one page (the API's largest). A Bot it does not show while more follow is read on linkHere.
       link: {
         route: ROUTES.urlList,
@@ -2193,6 +2296,8 @@ const source = coreSource(
       helperLevelCap: { route: versionRoute, input: (computerId: string) => ({ target: computerTarget(computerId) }), select: helperLevelCapOf, refetchMs: 300000 },
       // Whether a Bot there has a thinking level of its own (capability bot_effort).
       botEffortCap: { route: versionRoute, input: (computerId: string) => ({ target: computerTarget(computerId) }), select: botEffortCapOf, refetchMs: 300000 },
+      // Whether a Bot there can have a limit a day (capability bot_day_limit).
+      dayLimitCap: { route: versionRoute, input: (computerId: string) => ({ target: computerTarget(computerId) }), select: dayLimitCapOf, refetchMs: 300000 },
       // Whether that agent has Feeds (capability feeds), and the Feeds of a Bot's realm there.
       feedsCap: { route: versionRoute, input: (computerId: string) => ({ target: computerTarget(computerId) }), select: feedsCapOf, refetchMs: 300000 },
       feeds: {
@@ -2433,6 +2538,7 @@ export function heldFailure<Q extends ReadState>(q: Q | undefined, held: Map<str
 function useBotLists(computers: readonly Computer[] | undefined): Readonly<Record<string, ListEntry>> {
   const ids = fixtureModeActive() ? [] : (computers ?? []).filter((c) => c.state === 'running' && targets.has(c.id)).map((c) => c.id);
   const qs = source.useQueries<BotList, string>('computerBots', ids);
+  const capable = useReportComputers(ids, qs);
   const { gen, account, realm } = capture();
   // eslint-disable-next-line react-hooks/exhaustive-deps -- a new session, account or realm starts with an empty memory
   const held = useMemo(() => new Map<string, { at: number; error: unknown }>(), [gen, account, realm]);
@@ -2453,9 +2559,9 @@ function useBotLists(computers: readonly Computer[] | undefined): Readonly<Recor
   });
   // A new rejection can have a different reason even with no data and unchanged status.
   // A held rejection keeps its original stamp and count while the next request is out.
-  const sig = JSON.stringify([gen, account, realm, ids, qs.map((q, i) =>
+  const sig = JSON.stringify([gen, account, realm, ids, [...capable], qs.map((q, i) =>
     [shown[i]?.failed ? 'failed' : q.status, shown[i]?.agentOut, q.dataUpdatedAt, q.errorUpdatedAt, q.errorUpdateCount])]);
-  const entry = (id: string, l: BotList | undefined): ComputerBots | undefined => (l ? { rows: l.items.map((b) => rowOf(b, id)), suspended: l.suspended, hasMore: l.hasMore } : undefined);
+  const entry = (id: string, l: BotList | undefined): ComputerBots | undefined => (l ? { rows: l.items.map((b) => rowOf(b, id, capable.has(id))), suspended: l.suspended, hasMore: l.hasMore } : undefined);
   return useMemo(
     () =>
       Object.fromEntries(
@@ -2589,6 +2695,15 @@ export function useLinkOffer() {
     return fromLink !== '' ? { zone: fromLink } : { zone: zoneOfApiHost(realmDomain()), zoneFrom: 'platform' };
   }, [links.data]);
   return useMemo(() => linkOfferOf(q, fill), [q, fill]);
+}
+
+/** Whether the Bot's computer is in a project of this account: only then can it get an address (403 BOT_URL_OWNER_ONLY otherwise).
+ *  Undefined while it is not known; then the form is offered and the API decides. */
+export function useBotMine(key: string, enabled: boolean): boolean | undefined {
+  const computerId = parseBotKey(key)?.computerId ?? '';
+  const q = source.useQuery<string, string>('projectOwner', computerId, { enabled: enabled && (fixtureModeActive() || (targets.get(computerId)?.project.id ?? '') !== ''), quiet: true });
+  const me = capture().account;
+  return !q.data || !me ? undefined : q.data === me;
 }
 
 /** A per-Bot read waits for its computer's address (live) so it never goes to another computer. */
@@ -2980,6 +3095,8 @@ export function useLinkUrls() {
     /** The read answered that this Bot has no link: it has no address. Unread, failed, a Bot the page did not show while more pages
      *  follow, or a link without an address yet: false. */
     noAddress: (key: string): boolean => !!q.data && (key in q.data || !(LINKS_MORE in q.data)) && (q.data[key] ?? null) === null,
+    /** The Bot's link; null where the read answered that it has none, undefined while that is not known. */
+    linkOf: (key: string): BotLink | null | undefined => (q.data && (key in q.data || !(LINKS_MORE in q.data)) ? (q.data[key] ?? null) : undefined),
   };
 }
 
@@ -3392,6 +3509,13 @@ function parallelOnlyProof(identity: unknown): Record<string, unknown> | null {
   return others.every((k) => p[k] === null) && (p.leadAgent ?? null) === null && (p.workerFollow ?? null) === null && (p.options ?? null) === null ? p : null;
 }
 
+/** A Behaviour save that sent only settings for programs (parts/proofs.ts PROGRAM), as its held identity records it; null for any other save. */
+function programOnlyProof(identity: unknown): Record<string, unknown> | null {
+  const p = obj(obj(identity)?.proof);
+  if (!p || !obj(p.program)) return null;
+  return Object.entries(p).every(([k, v]) => k === 'program' || k === 'botKey' || k === 'uid' || k === 'revision' || (v ?? null) === null) ? p : null;
+}
+
 /** The 'link' read-back answers ({ [botKey]: BotLink | null }) as the link index the key proofs read (parts/proofs.ts
  *  LinkIndex): every link listed, never  (one link's read is no whole list). A malformed link is left out. */
 export function linkIndexOf(answers: readonly unknown[]): { complete: false; links: unknown[] } {
@@ -3511,7 +3635,7 @@ export const PROVES: Readonly<Record<string, (identity: unknown, answers: readon
   mintKey: (identity, answers) => (BOT_PROOFS.mintKey.proves(identity, [[linkIndexOf(answers[0] ?? [])]]) === 'applied' ? 'applied' : undefined),
   // A Runs on save stuck as unknown is applied once a fresh view of the same Bot (its id and the press's uid, a raw view that
   // carried every field: `ok`) shows the backend and model it sent at a revision above the one its press saw (parts/proofs.ts
-  // saveSettings); so is a Helpers save that sent only the parallel-helpers pair, once such a view shows that pair. The other
+  // saveSettings); so is a save that sent only the parallel-helpers pair or only settings for programs, once such a view shows them. The other
   // sections' saves have no read wired here: a warned Dismiss frees them.
   saveSettings: (identity, answers) => {
     const held = obj(identity);
@@ -3525,7 +3649,7 @@ export const PROVES: Readonly<Record<string, (identity: unknown, answers: readon
           now.guardrailRevision > (held.revision as number) && filePolicyKept(filePolicyOf(now.files), patch);
       }) ? 'applied' : undefined;
     }
-    const p = runsOnlyProof(identity) ?? parallelOnlyProof(identity);
+    const p = runsOnlyProof(identity) ?? parallelOnlyProof(identity) ?? programOnlyProof(identity);
     return p && BOT_PROOFS.saveSettings.proves(p, [answers[0] ?? []]) === 'applied' ? 'applied' : undefined;
   },
   // A gate decision stuck as unknown is applied once the Bot's view no longer shows that gate.
@@ -3546,9 +3670,27 @@ const FIXTURE_SHAPE: Partial<Record<string, (data: unknown, vars: Record<string,
   // Key were skipped while it showed a key and an address). The Bot has the name that was sent.
   createBot: (data, vars) => {
     const d = data as NewBotResult | undefined;
-    return d && { ...d, name: str(vars.name) || d.name, ...(vars.withLink === false && d.state === 'done' ? { link: null, secret: null } : {}) };
+    const v = vars as unknown as NewBotVars;
+    // The answer names the Bot that was asked for, which the sample has from then on.
+    const made = d?.state === 'done' && str(v.name) !== '' ? sampleMakes({
+      id: botIdFromName(v.name), name: v.name, computerId: v.computerId, instructions: v.instructions, yolo: v.yolo, withLink: v.withLink, effort: v.effort ?? '',
+      model: v.claude ? plan.specOfLead({ backend: 'acp', model: v.claude.model, ...(v.agy ? { agent: 'antigravity' as const } : {}) }, '') : v.model,
+    }) : null;
+    return d && { ...d, ...(made ? { botKey: made.botKey, link: made.link } : {}), name: str(vars.name) || d.name, ...(vars.withLink === false && d.state === 'done' ? { link: null, secret: null } : {}) };
   },
 };
+
+/** Let a Bot at its limit for today go on, up to the amount the person was shown. The agent takes it once. */
+export const useContinueSpend = (c: { botKey: string; uid: string }) =>
+  useChange<{ continued: boolean }, { allowed: number; resetsAt: string }>(
+    'continueSpend',
+    async (v: { botKey: string; uid: string; allowed: number; resetsAt: string }) => {
+      const raw = await api(ROUTES.continueSpend, { ...botCall(v.botKey), query: botQuery({ uid: v.uid }), body: { allowed_usd: v.allowed, resets_at: v.resetsAt } });
+      return { continued: asObj(raw)?.continued === true };
+    },
+    ['view', 'bots', 'computerBots', 'log'],
+    { ...c },
+  );
 
 /** The changes whose answer holds a secret (a new or rotated key's, a new Bot's first key). Their hook keeps that answer
  *  only for the change on screen: a slot whose id the hook has left keeps its outcome and nothing else (useChange), and
@@ -3573,9 +3715,11 @@ async function refreshLinkPeers(key: string, vars: Ctx, press: PressCtx): Promis
 function useChange<T, V = void>(key: string, send: Send, reads: readonly string[] | ((k: readonly unknown[]) => boolean), ctx: Ctx = {}, fixtureReads: ReadonlyArray<{ refetch: () => unknown }> = []): Change<T, V> {
   const m = source.useMutation<T, unknown>(key);
   const id = changeId(key, ctx);
-  // What the read-back reads: the change's read names (only this Bot's computer's, for a change keyed by Bot), or the
-  // caller's own predicate (keyRevokeAllReads).
-  const readPred = typeof reads === 'function' ? reads : readsOf(reads, parseBotKey(typeof ctx.botKey === 'string' ? ctx.botKey : undefined)?.computerId);
+  // What the read-back reads: the change's read names (only this Bot's computer's, for a change keyed by Bot, and only the create's own
+  // computer's), or the caller's own predicate (keyRevokeAllReads). Another computer's list cannot hold the Bot; one that does not
+  // answer could only fail the read-back.
+  const on = parseBotKey(typeof ctx.botKey === 'string' ? ctx.botKey : undefined)?.computerId ?? (key === 'createBot' ? str(ctx.computerId) || undefined : undefined);
+  const readPred = typeof reads === 'function' ? reads : readsOf(reads, on);
   const lockOpts = { realm: true, quietCancel: true, ...(LOCK_KEYS[key] ? { lockKey: LOCK_KEYS[key] as (v: unknown) => unknown } : {}), ...(IDENTITIES[key] ? { identity: IDENTITIES[key] as (v: unknown) => unknown } : {}), ...(PROVES[key] ? { proves: PROVES[key] } : {}), ...(SECRET_ANSWERS.has(key) ? { secret: true } : {}) };
   // The core change is the id without its slot: a slot's operation and its neighbour are one lock, shown apart (holdView).
   const view = holdView(key, ctx);
@@ -3655,7 +3799,9 @@ function useChange<T, V = void>(key: string, send: Send, reads: readonly string[
       const got = await m.mutateAsync(all);
       const shape = FIXTURE_SHAPE[key];
       const res = shape && got.data !== undefined ? { ...got, data: shape(got.data, all as Record<string, unknown>) as T } : got;
-      setState({ outcome: res.outcome, data: res.data, code: res.code });
+      setState({ outcome: res.outcome, data: res.data, code: res.code, details: (res as Own).details });
+      if (__HUB_FIXTURES__ && key === 'decideGate' && res.outcome === 'done') sampleDecides(String(ctx.botKey), (vars as { approve?: boolean }).approve === true);
+      if (__HUB_FIXTURES__ && key === 'saveSettings' && res.outcome === 'done') sampleSaves(String(ctx.botKey), (vars as { patch?: Record<string, unknown> }).patch ?? {});
       return res;
     } catch {
       setState({ outcome: 'failed' });
@@ -3787,7 +3933,7 @@ export interface BotCtx {
 }
 
 export interface SettingsPatch {
-  files?: Partial<FilePolicy>;
+  files?: FilePolicyPatch;
   name?: string;
   role?: string;
   instructions?: string;
@@ -3795,6 +3941,13 @@ export interface SettingsPatch {
   yolo?: boolean;
   /** MCP answers end with the count of waiting messages and approvals (Behaviour); sent only to an agent that reports it. */
   mcp_hints?: boolean;
+  /** For programs that call the Bot (Behaviour): answer at once, else how many seconds an answer waits for helpers it started, and
+   *  how many messages it takes over live connections. Only the ones the person changed are sent. */
+  async?: boolean;
+  wait_seconds?: number;
+  realtime_max_items?: number;
+  /** The most the Bot may use in a day, in dollars; null takes the limit away. Sent only when the person changed it. */
+  day_limit_usd?: number | null;
   guardrail_check?: 'strict' | 'lenient' | 'off';
   allowed_computers?: string[];
   allowed_agents?: string[];
@@ -3849,6 +4002,8 @@ export interface NewBotVars {
    *  computer's whole list with no Bot of this name in it. */
   realm?: string;
   unlisted?: true;
+  /** Under All realms: the realm its agent serves, where that is not Global (botPlace.ts). */
+  place?: string;
 }
 
 /** The Bot a held create made if it went through, as its hold records it; null when the press recorded none. */
@@ -3883,7 +4038,8 @@ export function adviceOf(raw: Raw): boolean {
 export async function createBotFlow(v: NewBotVars): Promise<NewBotResult> {
   const ctx = capture();
   const id = botIdFromName(v.name);
-  const into = newBotRealm(ctx.realm);
+  const all = newBotRealm(ctx.realm);
+  const into = all === undefined ? undefined : v.place ?? all;
   const make = (model: string) => api(ROUTES.create, { ctx, target: computerTarget(v.computerId), ...(into ? { realm: into } : {}), body: { id, name: v.name, instructions: v.instructions, model, yolo: v.yolo, ...(v.claude ? { backend: 'acp', ...(v.agy ? { delegated_agent: 'antigravity' } : {}), ...(v.claude.model.trim() !== '' ? { delegated_model: v.claude.model.trim() } : {}) } : {}), ...(v.effort !== undefined ? { effort: v.effort } : {}), ...(v.helpers !== undefined ? helperFieldsOf(v.helpers, v.helpersLevel) : {}) } });
   // Beside a plan's model `model` only writes titles and does small checks, so it never stands in the way: refused here
   // (a definite answer: nothing was made), the Bot is made with the agent's own choice for them.
@@ -4203,6 +4359,22 @@ export function useBotEffortCap(computerId: string | undefined): boolean {
   return enabled && !q.isError && q.data === true;
 }
 
+/** The same read where a control says why it is off: false only once the computer's agent answered without it; undefined: not known. */
+export function useBotEffortSaid(computerId: string | undefined): boolean | undefined {
+  const { enabled } = onComputer(computerId);
+  const q = source.useQuery<boolean, string>('botEffortCap', computerId ?? '', { enabled });
+  return enabled && !q.isError ? q.data : undefined;
+}
+
+/** Whether the Bot's agent keeps a limit a day. A limit in its read says so by itself; without one its capabilities say it, asked
+ *  only where the read carries what was used. false while that is not read: a limit is never offered to an agent that would refuse it. */
+export function useKeepsDayLimit(bot: Pick<BotView, 'key' | 'spendToday' | 'dayLimit'>): boolean {
+  const computerId = parseBotKey(bot.key)?.computerId;
+  const enabled = Boolean(bot.spendToday) && onComputer(computerId).enabled;
+  const q = source.useQuery<boolean, string>('dayLimitCap', computerId ?? '', { enabled });
+  return Boolean(bot.spendToday) && (bot.dayLimit != null || (enabled && !q.isError && q.data === true));
+}
+
 /** The Feeds beside a Bot: all of its realm on its computer. null while nothing can be said: not read yet, an agent without
  *  Feeds, or Feeds switched off there (it refuses the list then). An answer that was only lost takes nothing away: the cards of
  *  the tab "Feed" stand on it too (useFeedsThere), and somebody may be writing in one. */
@@ -4295,6 +4467,8 @@ export interface SayVars {
   text: string;
   attachments?: readonly InlineFile[];
   manifest?: readonly FileManifest[];
+  /** A key of its own, the same for every send of these words (firstWords.ts): the agent takes a key once. */
+  idem?: string;
 }
 /** What the Bot answered a message: posted (its turn started: turnId) or queued (it waits for the Bot's current turn to end). */
 export interface SayAnswer {
@@ -4520,11 +4694,17 @@ function useLeadRead(botKey: string, sessionId: string | null | undefined, uid: 
   return { live, q };
 }
 
+/** The file's own bytes, unchanged; over `max` it rejects with `code: 'too_large'`. */
+export async function readBotFile(botKey: string, id: string, max: number | undefined, signal: AbortSignal): Promise<Uint8Array> {
+  const got = await download(ROUTES.fileContent, { ...fileInput({ botKey, id }), query: { variant: 'original' }, maxBytes: Math.min(max ?? FILE_MAX, FILE_MAX), signal });
+  return new Uint8Array(await new Blob(got.parts).arrayBuffer());
+}
+
 export async function readFilePreview(botKey: string, id: string, signal: AbortSignal): Promise<Blob | null> {
   const got = await download(ROUTES.fileContent, { ...fileInput({ botKey, id }), query: { variant: 'preview' }, maxBytes: FILE_MAX, signal });
   const bytes = new Uint8Array(await new Blob(got.parts).arrayBuffer());
   const type = attach.sniff(bytes);
-  return type === 'image/png' || type === 'image/jpeg' || type === 'image/gif' ? new Blob([bytes], { type }) : null;
+  return type === 'image/png' || type === 'image/jpeg' || type === 'image/gif' || type === 'image/webp' ? new Blob([bytes], { type }) : null;
 }
 
 export async function saveBotFile(botKey: string, file: Pick<BotFileRef, 'id' | 'name'>, signal: AbortSignal): Promise<void> {
@@ -4532,6 +4712,15 @@ export async function saveBotFile(botKey: string, file: Pick<BotFileRef, 'id' | 
   if (signal.aborted) return;
   const result = save(file.name, got.parts, { maxBytes: FILE_MAX, type: 'application/octet-stream' });
   if ('refused' in result) throw { code: result.refused };
+}
+
+/** Puts one file into the Bot's chat, before anything names it: its id, for what is sent next (an answer in a Feed). `key`: the file's
+ *  own, the same for every try. null: the Bot does not hold it ready any more, so it has to go up under a new key. */
+export async function uploadBotFile(botKey: string, file: { readonly name: string; readonly bytes: Uint8Array<ArrayBuffer> }, key: string, signal: AbortSignal): Promise<string | null> {
+  const raw = await uploadAgent(ROUTES.fileUpload, { ...fileBotCall(botKey), query: { name: file.name }, body: file.bytes, idem: key, signal });
+  const kept = fileRefOf(obj(raw)?.file);
+  if (kept === null) throw { kind: 'unavailable', status: 200, code: 'BAD_ANSWER' };
+  return kept.state === 'staged' ? kept.id : null;
 }
 
 export function useFileDelete(v: FileTarget) {
@@ -4579,12 +4768,16 @@ export function useSay(botKey: string, uid = '') {
   };
   const held = botKey === '' ? undefined : heldChanges(SAY_LOCK).find((h) => mine(h.identity) && source.heldBy('say', h) === 'self');
   // Also a send that another box of this Bot began (closed since, or in another tab): until it is answered, a new one is refused.
-  const out = botKey !== '' && sendingChanges(SAY_LOCK).some((x) => mine(x.identity));
+  const sends = botKey === '' ? [] : sendingChanges(SAY_LOCK).filter((x) => mine(x.identity));
+  const out = sends.length > 0;
   const [checking, setChecking] = useState(false);
+  /** Fixture mode holds nothing: a first message whose answer the sample loses is held here. */
+  const [sampleHeld, setSampleHeld] = useState(false);
   // The held send's own lock: it names the uid only when that send did.
   const heldUid = obj(held?.identity)?.uid;
   const vars: SayVars = { botKey, text: '', ...(typeof heldUid === 'string' ? { uid: heldUid } : {}) };
   const check = async (): Promise<SayCheck> => {
+    if (sampleHeld) return { t: 'missing' };
     const h = held;
     const identity = obj(h?.identity);
     const manifest = identity?.manifest === undefined ? [] : manifestOf(identity.manifest);
@@ -4621,15 +4814,59 @@ export function useSay(botKey: string, uid = '') {
       setChecking(false);
     }
   };
-  const send = async (text: string, attachments?: readonly InlineFile[], manifest?: readonly FileManifest[]) => {
-    const to = { botKey, ...(uid ? { uid } : {}), text };
-    if (!attachments?.length) return m.mutateAsync(to);
-    const r = await fm.mutateAsync({ ...to, attachments, manifest });
-    if (r.outcome === 'done') void source.invalidate(['log', 'view']);
+  /** Asks the Bot for a message of words alone by its key, where nothing is held yet: after a reload the send of the page that is gone
+   *  counts as under way for up to two minutes (core/change-store.ts). Reads only; letGo below ends that wait. */
+  const ask = async (key: string): Promise<SayAnswer | null> => {
+    const target = parseBotKey(botKey);
+    if (!target) return null;
+    try {
+      const answer = sayAnswerOf(await api(botMessageByKey, { target: fileBotCall(botKey).target, realm: target.realm, params: { id: target.id, key }, recovers: true }));
+      return answer === null || answer.state === 'dropped' ? null : answer;
+    } catch { return null; }
+  };
+  /** Ends the wait for a message whose page is gone, once the Bot confirms that very message by its key and with its files: the
+   *  next one can go. null: it still waits (that page lives, or the Bot did not confirm it), as it does without this. */
+  const letGo = async (): Promise<SayAnswer | null> => {
+    const target = parseBotKey(botKey);
+    if (!target) return null;
+    let answer: SayAnswer | null = null;
+    const done = await fm.letGo({ botKey, text: '', ...(uid ? { uid } : {}) }, async (key, identity) => {
+      const of = obj(identity);
+      const manifest = of?.manifest === undefined ? [] : manifestOf(of.manifest);
+      if (of?.botKey !== botKey || !manifest) return false;
+      const b = obj(await api(botMessageByKey, { target: fileBotCall(botKey).target, realm: target.realm, params: { id: target.id, key }, recovers: true }));
+      const r = classifyBotMessage({ ok: true, b });
+      if (r.t !== 'found' || b?.state === 'dropped' || b?.reason !== undefined || !receiptMatches(b?.files, manifest)) return false;
+      answer = { messageId: r.id, state: r.state, turnId: r.turn ?? null };
+      return true;
+    });
+    return done ? answer : null;
+  };
+  const send = async (text: string, attachments?: readonly InlineFile[], manifest?: readonly FileManifest[], idem?: string) => {
+    const to = { botKey, ...(uid ? { uid } : {}), text, ...(idem ? { idem } : {}) };
+    const plain = !attachments?.length;
+    const r = await (plain ? m.mutateAsync(to) : fm.mutateAsync({ ...to, attachments, manifest }));
+    if (__HUB_FIXTURES__ && fixtureModeActive() && r.outcome === 'done') {
+      const end = idem ? sampleFirst(botKey) : null;
+      if (end) {
+        setSampleHeld(end.outcome === 'pending');
+        return { ...r, ...end, data: undefined };
+      }
+      sampleHears(botKey, text);
+    }
+    if (!plain && r.outcome === 'done') void source.invalidate(['log', 'view']);
     return r;
   };
-  const stopTracking = async () => (held?.hold ? fm.dismiss(vars, held.hold) : false);
-  return { send, held: held !== undefined, hold: held?.hold, heldFiles: manifestOf(obj(held?.identity)?.manifest), check, checking, stopTracking, sending: m.isPending || fm.isPending || out };
+  const stopTracking = async () => {
+    if (sampleHeld) {
+      setSampleHeld(false);
+      return true;
+    }
+    return held?.hold ? fm.dismiss(vars, held.hold) : false;
+  };
+  const own = m.isPending || fm.isPending;
+  // `away`: the send that is out left from another tab, or from this one before it was loaded again (isPending is true for those too).
+  return { send, ask, letGo, held: held !== undefined || sampleHeld, hold: held?.hold, heldFiles: manifestOf(obj(held?.identity)?.manifest), check, checking, stopTracking, sending: own || out, away: sends.some((x) => !x.here) };
 }
 
 /**
@@ -5077,8 +5314,9 @@ export function useStartComputer() {
   return {
     holds,
     heldComputer: (id: string): boolean => holds.some((h) => h.computerId === id),
-    run: async (v: { computerId: string }) => {
-      const r = await m.run({ id: v.computerId, op: 'start' });
+    /** `paused`: a paused computer goes on, as its own page does it. */
+    run: async (v: { computerId: string; paused?: boolean }) => {
+      const r = await m.run({ id: v.computerId, op: v.paused ? 'resume' : 'start' });
       void source.invalidate(['computers', 'computerBots']);
       return r;
     },
@@ -5088,7 +5326,7 @@ export function useStartComputer() {
     dismiss: async (shown: { computerId: string; hold: string }): Promise<boolean> => {
       const x = holdsNow().find((y) => y.hold.computerId === shown.computerId && y.hold.hold === shown.hold && y.hold.ours);
       if (!x) return false;
-      return lifecycle.dismiss({ id: shown.computerId, op: 'start' }, shown.hold);
+      return lifecycle.dismiss({ id: shown.computerId, op: x.hold.op === 'resume' ? 'resume' : 'start' }, shown.hold);
     },
   };
 }
@@ -5220,3 +5458,16 @@ export const useChannelChange = (botKeyOf: string, uid: string) =>
     ['channels', 'view', 'channelSettings'],
     { botKey: botKeyOf, uid },
   ));
+
+export function useReportSeen({ botKey, uid, report, on: shown, rows, readAt }: {
+  botKey: string; uid: string; report?: BotReport; on: boolean; rows?: readonly LogRow[]; readAt: number;
+}): void {
+  const visible = useHostVisible();
+  const seq = report?.seq;
+  const there = shown && visible && !!uid.trim() && rows?.some((r) => r.seq === seq);
+  useEffect(() => {
+    if (!there || seq === undefined || !hostEnv().visible()) return;
+    sendReportSeen(botKey, uid, seq, readAt, () =>
+      api(ROUTES.seen, { ...botCall(botKey), query: { expect_uid: uid }, body: { seq } }));
+  }, [there, seq, botKey, uid, readAt]);
+}

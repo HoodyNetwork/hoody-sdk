@@ -10,7 +10,7 @@
  Vault                 │     -H "Authorization: Bearer $HOODY_TOKEN"
                        │
 On atlas ▾             │  ── About this endpoint ───────────────────────────────────────────────────── [Create a key] ─
- Programs              │  Operation ID   api_listAuthTokens  [copy]
+ Programs & apps       │  Operation ID   api_listAuthTokens  [copy]
  Schedules             │  Service        Account API
  Scripts               │  Docs           https://docs.hoody.com/api/auth-tokens/ ⇗
  Logs                  │  Authorisation  Set HOODY_TOKEN to a key from Keys and tokens. Grant only the rights this call

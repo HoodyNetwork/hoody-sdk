@@ -32,8 +32,8 @@ test('held top-up band: Send the same request again, confirmed, opens the paymen
   await press('button', 'Add funds');
   await press('radio' as Role, 'Card');
   await press('button', 'Continue to payment');
-  expect(s.frame).toContain('Payment page: not confirmed');
-  await press('button', 'Cancel');
+  expect(s.frame).toContain('This may have gone through');
+  await press('button', 'Close');
   expect(s.frame).toContain('top-up may have gone through');
   expect(opened).toEqual([]);
   fixtureStore.set({ state: null });

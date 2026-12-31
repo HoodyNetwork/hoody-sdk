@@ -4,13 +4,13 @@
  Files                 │ the new space.
  Bots                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Email               3 │
- Domains               │ New size (GiB)
+ Domains               │ New size (GB)
  Board                 │ ┃ [−]  65                  [+]
  Demo                  │ Now 64 GB. 410 GB free on this computer.
  Vault                 │
                        │
 On atlas ▾             │
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

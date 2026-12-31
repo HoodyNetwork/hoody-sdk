@@ -21,7 +21,7 @@
 //     only, so a decision about such a number cannot rest on this read). A malformed answer is never "not listed" or
 //     "no shell".
 //   - nextFree(taken, top?) → the next number after the highest taken one (at least 1), or, past the last number (top:
-//     the Board's last terminal number unless given, e.g. the browser range's), the lowest one nobody holds; null when
+//     the last number a new terminal gets, LAST_NEW, unless given, e.g. the browser range's), the lowest one nobody holds; null when
 //     every number is held. Numbers above top are not counted.
 //   - bandOf(body) → the numbers in the launch band (core RUN_BAND, 8001-9999) a row names (terminal_id or id, as
 //     listedNumber reads them), whatever else the row says: what "Open by number" accepts there (sessionNumber.ts).
@@ -110,7 +110,12 @@ export function sessionsOf(body: unknown): TermSession[] {
   return [...byN.values()].sort((a, b) => a.n - b.n);
 }
 
-export function nextFree(taken: Iterable<number>, top: number = BOARD_IDS[1]): number | null {
+/** The last number a new terminal gets. Above it stand the desktops' (desktop N is terminal 1600 + N, 1601-4500: a plain shell there and that
+ *  desktop never starts), those kept for agents (4501-5000, refused at a terminal's address) and those the terminal itself gives to
+ *  short-lived sessions (5001-7999). One of them running must not make the next terminal "1602" or "5092". */
+const LAST_NEW = 1600;
+
+export function nextFree(taken: Iterable<number>, top: number = LAST_NEW): number | null {
   const held = new Set<number>();
   let max = 0;
   for (const n of taken) { if (Number.isInteger(n) && n >= BOARD_IDS[0] && n <= top) { held.add(n); if (n > max) max = n; } }

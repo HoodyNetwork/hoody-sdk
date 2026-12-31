@@ -8,33 +8,51 @@
 // The hold is the Notes store's (holds.ts), shared with the Board's New page and other tabs: a create is sent only once
 // the store confirms this dialog's claim on the computer, never over a hold put there since the dialog opened.
 export { notesUrl } from './NewNote.pure';
-import { ConfirmDialog, Dialog, IconButton, Link, RowNote, Stack, TextButton, TextField, formatDateTime, useStrings } from '@kit';
+import { hostEnv } from '@core';
+import { ConfirmDialog, Dialog, FormSection, IconButton, Link, RowNote, TextButton, TextField, formatDateTime, useStrings } from '@kit';
 import { useEffect, useRef, useState } from 'react';
 import type { Api } from '../api';
 import { checkNote, createNote, type CreateResult } from '../flows';
-import { checkTitle } from '../logic';
+import { checkTitle, createTarget, openRefusal } from '../logic';
 import strings from '../strings.en.json';
 import type { HeldNote } from '../holds';
-import type { Computer, Me, SentNote } from '../types';
+import type { SectionRefusal } from '../sections';
+import type { Computer, Me, Section, SentNote } from '../types';
 import { notesUrl } from './NewNote.pure';
+import { useMakeSection } from './NewSection';
+import { NoteComputer } from './NoteComputer';
+import { NEW, NoteSection } from './NoteSection';
 import { HOLD_ENDS_AT_CLOSE, QUICK_TITLE_SHORT } from './notesPlan';
 
 export interface NewNoteProps {
   api: Api;
   computer: Computer;
-  me: Me;
-  place: { parentId: string; section: string };
+  me: Me | null;
+  /** A title typed before another computer was picked. */
+  title?: string | undefined;
+  /** The computers a note can be made on now: with more than one, the window asks which. */
+  computers?: readonly Computer[];
+  onComputer?: (id: string, title: string) => void;
+  place: { parentId: string; section: string } | null;
+  /** The computer's sections; undefined where they are not known: the note goes to `place` then. */
+  sections?: readonly Section[] | undefined;
+  /** The section it was asked for in; else `place`. */
+  section?: string | undefined;
+  /** A section was made here. */
+  onSection?: ((section: Section) => void) | undefined;
   /** The create held for this computer, as the store holds it now (an unknown answer from here, the Board or another
    *  tab): check it again, or stop tracking it. It is never sent a second time from here. */
   held?: HeldNote | null;
   /** The held create's send is out right now (its shared record says sending): no Check again, no Stop tracking. */
   sendingOut?: boolean;
+  stopRequested?: boolean;
+  onStopChange?: (open: boolean) => void;
   onClose: () => void;
   /** `note` is proven to exist (the create answered created, or Check again read it back) and this dialog is still
    *  the one on screen: the page reads the computer's notes again, closes this dialog and opens the note, as `userId` (the
-   *  person's id in the notebook the note went to: a recovered hold's own, never the current notebook's). Never called
-   *  for an unknown outcome, and never once this dialog has gone. */
-  onCreated: (note: SentNote, userId: string) => void;
+   *  person's id in the notebook the note went to, `nb`: a recovered hold's own, never the current notebook's). Never
+   *  called for an unknown outcome, and never once this dialog has gone. */
+  onCreated: (note: SentNote, userId: string, nb: string) => void;
   /** A note was proven to exist after this dialog had gone: read the computer's notes again, nothing else. */
   onAdded: () => void;
   /** Takes the computer's hold for a new note before its send (true once the store keeps it); false: not sent. The
@@ -58,14 +76,25 @@ type Phase =
   | { k: 'sending' }
   | { k: 'checking'; sent: SentNote }
   | { k: 'result'; r: Exclude<CreateResult, { kind: 'created' }> }
-  | { k: 'done'; sent: SentNote; uid: string }
+  | { k: 'done'; sent: SentNote; uid: string; nb: string }
   // `blind`: Check again could not read (a held create kept without the notebook it went to).
   | { k: 'unsure'; sent: SentNote; blind?: boolean }
-  | { k: 'notClaimed' };
+  | { k: 'notClaimed' }
+  | { k: 'noSection'; why: SectionRefusal };
 
-export function NewNote({ api, computer, me, place, held = null, sendingOut = false, onClose, onCreated, onAdded, onClaim, onMove, onAnswered, onSettle, onRelease }: NewNoteProps) {
+export function NewNote({ api, computer, me: initialMe, title: initialTitle = '', computers = [], onComputer, place: initialPlace, sections: known, section: asked, onSection, held = null, sendingOut = false, stopRequested, onStopChange, onClose, onCreated, onAdded, onClaim, onMove, onAnswered, onSettle, onRelease }: NewNoteProps) {
   const t = useStrings(strings);
-  const [title, setTitle] = useState('');
+  const [destination, setDestination] = useState({ me: initialMe, place: initialPlace });
+  const { me, place } = destination;
+  // The place Notes gives stands in the list also where the list doesn't name it.
+  const sections = known && place && !known.some((x) => x.id === place.parentId) ? [{ id: place.parentId, name: place.section, canAdd: true, open: false }, ...known] : known;
+  const [chosen, setChosen] = useState(asked);
+  const into = chosen ?? place?.parentId;
+  const makes = !!sections && into === NEW;
+  const makeSection = useMakeSection(api, computer);
+  const [sectionName, setSectionName] = useState('');
+  const [sectionErr, setSectionErr] = useState<string | null>(null);
+  const [title, setTitle] = useState(initialTitle);
   // The name the clock wrote: one press, not typed text.
   const [quick, setQuick] = useState('');
   const [err, setErr] = useState<string | null>(null);
@@ -98,8 +127,8 @@ export function NewNote({ api, computer, me, place, held = null, sendingOut = fa
     return () => { here.current = false; };
   }, []);
   // A proven note: on screen, the dialog draws itself settled first (done), then hands over to the page, once.
-  const proven = (sent: SentNote, uid: string) => {
-    if (here.current) setPhase({ k: 'done', sent, uid });
+  const proven = (sent: SentNote, uid: string, nb: string) => {
+    if (here.current) setPhase({ k: 'done', sent, uid, nb });
     else onAdded();
   };
   const created = useRef(onCreated);
@@ -108,15 +137,45 @@ export function NewNote({ api, computer, me, place, held = null, sendingOut = fa
   useEffect(() => {
     if (phase.k !== 'done' || handed.current) return;
     handed.current = true;
-    created.current(phase.sent, phase.uid);
+    created.current(phase.sent, phase.uid, phase.nb);
   }, [phase]);
 
+  // Set at once: a second press can come before the first is drawn, and no hold stops it while the notebook opens.
+  const opening = useRef(false);
   const create = async () => {
-    if (phase.k === 'sending' || phase.k === 'checking') return;
+    if (opening.current || phase.k === 'sending' || phase.k === 'checking') return;
     const c = checkTitle(title);
     if ('err' in c) return setErr(t(`err.${c.err}`));
     setErr(null);
+    const named = makes ? checkTitle(sectionName) : null;
+    if (named && 'err' in named) return setSectionErr(t(named.err === 'empty' ? 'section.nameFirst' : `err.${named.err}`));
+    setSectionErr(null);
     setPhase({ k: 'sending' });
+    let target = destination;
+    if (!target.me) {
+      opening.current = true;
+      const loaded = await api.load(computer, 'create').finally(() => { opening.current = false; });
+      if (!here.current) return;
+      const opened = createTarget(loaded);
+      if (!opened?.me) {
+        const outcome = openRefusal(loaded);
+        return setPhase({ k: 'result', r: outcome ? { kind: 'final', outcome } : { kind: 'notSent' } });
+      }
+      setDestination(opened);
+      target = opened;
+    }
+    const { me, place } = target;
+    if (!me || !place) return setPhase({ k: 'result', r: { kind: 'notSent' } });
+    let parentId = sections && into && into !== NEW ? into : place.parentId;
+    if (named) {
+      const made = await makeSection(me.notebookId, named.value);
+      if (made.k !== 'ok') return setPhase({ k: 'noSection', why: made.k });
+      onSection?.(made.section);
+      parentId = made.section.id;
+      // Made: a second Create after a refusal puts the note into it, and makes no other one.
+      setChosen(parentId);
+      if (!here.current) return;
+    }
     // The note this create holds (the one its answer is about; a 409 sends a second), once the store kept it.
     let cur: string | undefined;
     let refused = false;
@@ -135,12 +194,12 @@ export function NewNote({ api, computer, me, place, held = null, sendingOut = fa
       onSettle(sent.id);
       return false;
     };
-    const r = await createNote(api, computer, { nb: me.notebookId, parentId: place.parentId }, c.value, undefined, { hold: holdBeforeSend });
+    const r = await createNote(api, computer, { nb: me.notebookId, parentId }, c.value, undefined, { hold: holdBeforeSend });
     if (cur !== undefined) {
       if (r.kind === 'unknown') onAnswered(cur);
       else onSettle(cur);
     }
-    if (r.kind === 'created') return proven(r.sent, me.userId);
+    if (r.kind === 'created') return proven(r.sent, me.userId, me.notebookId);
     if (r.kind === 'unknown') {
       // The store confirmed holding this very note (the last claim or move kept): only then does it follow the store.
       mineStored.current = cur === r.sent.id;
@@ -154,10 +213,10 @@ export function NewNote({ api, computer, me, place, held = null, sendingOut = fa
     // notebook it sent to. A hold kept without its notebook has no known destination: nothing is read (it stays held).
     const stored = heldRef.current?.id === sent.id;
     const own = !stored && mineRef.current?.id === sent.id;
-    const nb = stored ? heldRef.current?.nb : own ? me.notebookId : undefined;
+    const nb = stored ? heldRef.current?.nb : own ? me?.notebookId : undefined;
     // The person's id in that notebook, to open the note with: a hold kept without it is not opened by a guess. One kept
     // with its notebook only (written before holds kept the id) takes the id Notes gives for that same notebook now.
-    const uid = stored ? (heldRef.current?.uid ?? (nb !== undefined && nb === me.notebookId ? me.userId : undefined)) : own ? me.userId : undefined;
+    const uid = stored ? (heldRef.current?.uid ?? (nb !== undefined && nb === me?.notebookId ? me.userId : undefined)) : own ? me?.userId : undefined;
     if (nb === undefined || uid === undefined) {
       setPhase({ k: 'unsure', sent, blind: true });
       return false;
@@ -174,7 +233,7 @@ export function NewNote({ api, computer, me, place, held = null, sendingOut = fa
     if (m === 'matching') {
       onRelease(sent.id);
       if (mineRef.current?.id === sent.id) setMine(null);
-      proven(sent, uid);
+      proven(sent, uid, nb);
       return true;
     }
     setPhase({ k: 'unsure', sent });
@@ -186,12 +245,16 @@ export function NewNote({ api, computer, me, place, held = null, sendingOut = fa
   };
   // The explicit way out of a hold whose create never applied: never free, the person says so.
   // The note the warning was opened for: confirming lets go of that note only (never one held in its place since).
-  const [warn, setWarn] = useState<string | null>(null);
+  const [warn, setWarn] = useState<string | null>(() => stopRequested && !sendingOut && held ? held.id : null);
+  const changeWarning = (id: string | null) => {
+    setWarn(id);
+    onStopChange?.(id !== null);
+  };
   // A send that starts elsewhere while the warning is open closes it: there is nothing to stop tracking yet.
   useEffect(() => { if (sendingOut) setWarn(null); }, [sendingOut]);
   const allowAgain = () => {
     const note = warn;
-    setWarn(null);
+    changeWarning(null);
     // Only the note the warning was opened for, while the store still holds it (a hold put in its place since stays).
     if (note === null || sendingOut || (held && held.id !== note)) return;
     onRelease(note);
@@ -207,6 +270,8 @@ export function NewNote({ api, computer, me, place, held = null, sendingOut = fa
   // not kept, and once a hold this dialog showed was let go elsewhere (its Check again or Stop tracking there).
   const editable = !sentOf && phase.k !== 'sending' && phase.k !== 'checking' && phase.k !== 'done';
 
+  const untitled = hostEnv().browserPage === true && editable && title.trim() === '';
+
   let outcome: { kind: 'pending' | 'failed' | 'not_sent'; message: string } | undefined;
   // Where a held note lasts only while the Hub is open (notesPlan HOLD_ENDS_AT_CLOSE), the warning says so: closing it
   // forgets the note, and creating it again could make a second one.
@@ -214,12 +279,17 @@ export function NewNote({ api, computer, me, place, held = null, sendingOut = fa
   const notSentInline = !sentOf && phase.k === 'result' && phase.r.kind === 'notSent';
   if (sentOf) outcome = { kind: 'pending', message: t(sendingOut ? 'new.sendingOut' : phase.k === 'unsure' && phase.sent.id === sentOf.id ? (phase.blind ? 'new.cantCheck' : 'new.unsure') : 'new.pending') + keepOpen };
   else if (phase.k === 'notClaimed') outcome = { kind: 'not_sent', message: t('new.notClaimed') };
+  else if (phase.k === 'noSection') outcome = { kind: phase.why === 'notSent' ? 'not_sent' : 'failed', message: t(`section.${phase.why}`) };
   else if (phase.k === 'result') {
     const r = phase.r;
     if (r.kind === 'final') outcome = { kind: 'failed', message: t(`new.${r.outcome}`) };
   }
 
-  const body = place.section ? t('new.body', { computer: computer.name, section: place.section }) : t('new.bodyNoSection', { computer: computer.name });
+  const target = makes ? undefined : sections?.find((x) => x.id === into);
+  const sectionTo = target ? target.name : place?.section;
+  const body = makes ? undefined
+    : target && !target.open && known?.includes(target) && target.name ? t('new.bodyShared', { computer: computer.name, section: target.name })
+      : sectionTo ? t('new.body', { computer: computer.name, section: sectionTo }) : t('new.bodyNoSection', { computer: computer.name });
   // A refusal the same Create would only meet again (no right to add, no place, the notebook gone): drop Create and
   // leave one Close button — the outcome already explains why. A protected Notes puts Open Notes inside the outcome.
   const refusal = phase.k === 'result' && phase.r.kind === 'final' ? phase.r.outcome : null;
@@ -234,6 +304,9 @@ export function NewNote({ api, computer, me, place, held = null, sendingOut = fa
   return (
     <>
     <Dialog
+      overlayId="notes-new"
+      why={editable && !repeats ? t('new.why') : undefined}
+      {...(phase.k === 'sending' || phase.k === 'done' ? {} : { guardParams: ['win', 'computer'] })}
       isOpen
       onOpenChange={close}
       title={t('new.title')}
@@ -247,16 +320,18 @@ export function NewNote({ api, computer, me, place, held = null, sendingOut = fa
         : repeats
           ? {}
           : { primaryLabel: t('new.create'), onPrimary: () => void create() })}
-      primaryDisabled={phase.k === 'sending' || isChecking || phase.k === 'done'}
+      // As in every window: Create waits for a title and says so. The terminal keeps the press that answers under the field.
+      primaryDisabled={phase.k === 'sending' || isChecking || phase.k === 'done' || untitled}
+      {...(untitled ? { primaryDisabledReason: t('err.empty') } : {})}
       // A held create or fatal refusal has nothing to cancel: its way out is Close.
       {...(sentOf || repeats ? { cancelLabel: t('new.close') } : {})}
       // A title typed and not sent. One that is out or held is kept with its note, so closing then loses nothing.
-      dirty={editable && !repeats && title.trim() !== '' && title !== quick}
+      dirty={editable && !repeats && ((title.trim() !== '' && title !== quick) || (makes && sectionName.trim() !== ''))}
       busy={phase.k === 'sending' || phase.k === 'done'}
       {...(outcome ? { outcome } : {})}
       // Keep Stop tracking on the pending outcome, and place Open Notes inside protected/noPlace failed outcomes.
       {...(sentOf
-        ? { outcomeActions: <TextButton isDisabled={isChecking || sendingOut} onPress={() => setWarn(sentOf.id)}>{t('new.allowAgainShort')}</TextButton> }
+        ? { outcomeActions: <TextButton isDisabled={isChecking || sendingOut} onPress={() => changeWarning(sentOf.id)}>{t('new.allowAgainShort')}</TextButton> }
         : notesAt && outcome
           ? {
               outcomeDetail: (
@@ -274,7 +349,7 @@ export function NewNote({ api, computer, me, place, held = null, sendingOut = fa
         // The held create stays where it was typed: the Title field, off, holding the name that is out.
         <TextField label={t('new.field')} value={sentOf.name} onChange={() => undefined} isDisabled />
       ) : (
-        <Stack gap={2}>
+        <FormSection label={t('new.title')}>
           <TextField
             label={t('new.field')}
             value={title}
@@ -292,10 +367,16 @@ export function NewNote({ api, computer, me, place, held = null, sendingOut = fa
             {...(editable ? { suffix: <IconButton icon="clock" size="sm" label={quickLabel} onPress={() => { const name = t('new.quickTitle', { when: formatDateTime(Date.now()) }); setTitle(name); setQuick(name); setErr(null); }} /> } : {})}
           />
           {notSentInline && <RowNote>{t('new.notSentLine')}</RowNote>}
-        </Stack>
+          {onComputer && computers.length > 1 && editable && (
+            <NoteComputer label={t('new.on')} value={computer.id} computers={computers} onChange={(id) => { if (id !== computer.id) onComputer(id, title); }} />
+          )}
+          {sections && editable && (
+            <NoteSection sections={sections} value={into} onChange={(id) => { setChosen(id); setSectionErr(null); if (phase.k !== 'idle') setPhase({ k: 'idle' }); }} name={sectionName} onName={(name) => { setSectionName(name); setSectionErr(null); }} nameError={sectionErr} />
+          )}
+        </FormSection>
       )}
     </Dialog>
-    <ConfirmDialog isOpen={warn !== null} onOpenChange={(o) => { if (!o) setWarn(null); }} title={t('new.allowAgain')} body={t('new.allowAgainBody')} confirmLabel={t('new.allowAgainConfirm')} tone="danger" onConfirm={allowAgain} />
+    <ConfirmDialog overlayId="notes-new-stop" sign="book" isOpen={warn !== null} onOpenChange={(o) => { if (!o) changeWarning(null); }} title={t('new.allowAgain')} body={t('new.allowAgainBody')} confirmLabel={t('new.allowAgainConfirm')} tone="danger" onConfirm={allowAgain} />
     </>
   );
 }

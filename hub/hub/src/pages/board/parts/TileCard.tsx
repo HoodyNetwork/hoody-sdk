@@ -7,7 +7,7 @@
 //     than the card.
 //   - `note` is drawn under the actions: an outcome block (SSH Connect) or a failed read's ErrorState.
 //   - `hostRef` is the host element, for a picker step that moves the keys to its notice.
-import { EmptyState, type IconName } from '@kit';
+import { EmptyState, WaitingScreen, type IconName } from '@kit';
 import type { ReactNode, Ref } from 'react';
 import s from './board.module.css';
 
@@ -25,13 +25,17 @@ export interface TileCardProps {
   icon?: IconName;
   note?: ReactNode;
   hostRef?: Ref<HTMLDivElement>;
+  /** The card stands for the screen of a computer that is off, starting or failed: its desktop's wallpaper is behind the words. */
+  screen?: boolean;
 }
 
 /** Fill a tile with its current state and available recovery actions. */
-export function TileCard({ title, body, actions, icon = 'info', note, hostRef, held, heldKey }: TileCardProps) {
+export function TileCard({ title, body, actions, icon = 'info', note, hostRef, held, heldKey, screen = false }: TileCardProps) {
+  const words = title !== undefined && <EmptyState size="sm" icon={icon} title={title} body={body} action={actions} />;
+  if (screen && words) return <WaitingScreen className={s.cardScreen}>{words}</WaitingScreen>;
   return (
     <div ref={hostRef} className={s.card} data-outcome={held ? 'pending' : undefined} data-outcome-key={held && heldKey !== undefined ? heldKey ?? '' : undefined} aria-live={held ? 'polite' : undefined}>
-      {title !== undefined && <EmptyState size="sm" icon={icon} title={title} body={body} action={actions} />}
+      {words}
       {note}
       {title === undefined && actions}
     </div>

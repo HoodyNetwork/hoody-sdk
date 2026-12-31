@@ -10,7 +10,7 @@
  Vault                 │  │ ● atlas ▾
                        │  Address
 On atlas ▾             │  │ /count-last-week                                                                     ✓ Free
- Programs              │  https://atlas-exec-1.cloud.example.test/count-last-week [copy] ⓘ
+ Programs & apps       │  https://atlas-exec-1.cloud.example.test/count-last-week [copy] ⓘ
  Schedules             │  When it runs
 ▌Scripts               │  ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐
  Logs                  │  │ (•) Only when its address is called        │ │ ( ) Also on a schedule                     │
@@ -20,10 +20,10 @@ On atlas ▾             │  │ /count-last-week                              
  VMs                   │  └────────────────────────────────────────────┘ └────────────────────────────────────────────┘
                        │  [□ off] Also make a public link
                        │          Once the script is live, make a link anyone can open. Off by default.
+                       │  Model [Hoody Free ▾]
                        │  │ ✗ The agent wasn't signed in, so nothing was written. The agent has a sign-  [Check again]
                        │  │   in set on the computer that the Hub can't replace. Change it there, where
                        │  │   the agent is started.
-                       │
 Account                │
  Plans & Billing       │
  Referrals             │

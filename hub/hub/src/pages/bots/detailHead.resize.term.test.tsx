@@ -9,7 +9,7 @@ let s: S | null = null;
 afterEach(() => { s?.close(); s = null; });
 
 const PATH = '/bots?sel=c-atlas~a1b2c3d4e5f60718293a4b5c~chief';
-const HEAD = /Chief\s+● Waiting for you/;
+const HEAD = /Chief\s+● Needs you/;
 const STRIP = /Messages\s+.*Link and keys/;
 
 test('growing 120x24 to 120x40: the tab strip sticks under the Bot\'s header, not over it', async () => {

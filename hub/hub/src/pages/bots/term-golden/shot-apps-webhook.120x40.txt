@@ -10,7 +10,7 @@
  Vault                 │                             │   │ Next: Remove the webhook                                 │
                        │                             │   │ ╳╳╳╳╳╳╳╳╳ ───────── ━━━━━━━━━ ╍╍╍╍╍╍╍╍ ━━━━━━━━ ━━━━━━━━ │
 On atlas ▾             │                             │   └──────────────────────────────────────────────────────────┘
- Programs              │                             │
+ Programs & apps       │                             │
  Schedules             │                             │   ┌──────────────────────────────────────────────────────────┐
  Scripts               │                             │   │ Remove the webhook                                       │
  Logs                  │                             │   │ Telegram sends this bot's messages to a webhook, so this │

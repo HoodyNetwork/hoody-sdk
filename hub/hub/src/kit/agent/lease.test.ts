@@ -65,6 +65,41 @@ beforeEach(() => {
 });
 afterEach(() => { m.reset(); vi.useRealTimers(); });
 
+describe('a clock that is wrong', () => {
+  const DAY = 86_400_000;
+  const MIN = 60_000;
+  /** When the renewals of the first twenty minutes came, in minutes, with this clock `behind` the agent's by so much
+   *  (negative: ahead). The agent holds for 15 minutes. Ends early once they come without end. */
+  const renewals = async (behind: number): Promise<number[]> => {
+    m = createLeaseManager({ api: () => fa.api, now: () => Date.now() - behind, graceMs: 0 });
+    m.track(REF, { busy: true });
+    const at: number[] = [];
+    for (let s = 1; s <= 20 * 60 && at.length < 100; s++) {
+      await adv(1000);
+      for (let n = names('renew').length; at.length < n;) at.push(s / 60);
+    }
+    expect(m.state(REF).phase).toBe('held');
+    return at;
+  };
+  it.each([['right', 0], ['3 seconds behind', 3000], ['30 minutes behind', 30 * MIN], ['two hours behind', 120 * MIN], ['50 days behind', 50 * DAY]])(
+    '%s: renewed at half the hold, before the agent drops the lease', async (_what, behind) => {
+      expect((await renewals(behind)).slice(0, 5)).toEqual([7.5, 15]);
+    });
+  it.each([['almost the whole hold', 15 * MIN - 2000], ['two hours', 120 * MIN]])('ahead by %s: once a minute, not again and again', async (_what, ahead) => {
+    const at = await renewals(-ahead);
+    expect(at[0]).toBe(1);
+    expect(at.length).toBeGreaterThanOrEqual(19);
+    expect(at.length).toBeLessThanOrEqual(20);
+  });
+  it('no wait is longer than setTimeout can count', async () => {
+    const set = vi.spyOn(globalThis, 'setTimeout');
+    m = createLeaseManager({ api: () => fa.api, graceMs: 100 * DAY });
+    m.track(REF, { busy: true });
+    expect(set.mock.calls.map((c) => c[1])).toEqual([2_147_483_647]);
+    set.mockRestore();
+  });
+});
+
 describe('when a lease is needed', () => {
   it('idle takes none: no handle busy, nothing pinned', async () => {
     m.track(REF);

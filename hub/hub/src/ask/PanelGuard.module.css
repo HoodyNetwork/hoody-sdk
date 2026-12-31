@@ -1,0 +1,1 @@
+.failed { display: flex; flex: 1; flex-direction: column; justify-content: center; min-block-size: 0; padding: var(--sp-4); background: var(--hx-bg); color: var(--hx-ink); }

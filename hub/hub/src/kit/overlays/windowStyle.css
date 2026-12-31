@@ -1,0 +1,154 @@
+/* Scene. Three overlapping strips leave a two-step corner. Paint the edge
+   beneath the paper so the outer shadow follows the steps even on a scroller. */
+:root {
+  --window-step: var(--sp-1);
+  --window-cut: var(--sp-3);
+  --window-radius: 0px;
+  --window-stroke: var(--bw);
+  --window-depth: 3px;
+  --window-line: color-mix(in srgb, var(--hx-ink) 32%, var(--hx-raised));
+  --window-paper: var(--pop-bg);
+  --window-head: var(--bar-bg);
+  --window-band: var(--pop-band);
+  --window-group: var(--hx-table-head-bg);
+  --window-confirm-head: var(--hx-raised);
+  /* The picture in a window's head: ink on plain paper, and the machines in graphite as on Home. */
+  --window-slate: color-mix(in srgb, var(--hx-r-blue) 12%, var(--hx-muted));
+  --window-haze: var(--hx-raised);
+  --window-sky: var(--hx-raised);
+  --window-case: color-mix(in srgb, var(--hx-r-blue) 8%, var(--hx-verdict-bg));
+  --window-front: color-mix(in srgb, var(--window-slate) 38%, var(--hx-verdict-bg));
+  --window-light: color-mix(in srgb, var(--window-slate) 78%, var(--hx-verdict-bg));
+  --window-danger-sky: color-mix(in srgb, var(--hx-danger-fill) 22%, var(--hx-raised));
+  --window-shadow-ink: color-mix(in srgb, var(--hx-verdict-bg) 18%, transparent);
+  --window-button-depth: inset 0 calc(-1 * var(--bw-2)) var(--hx-acc-edge);
+  --window-enter: var(--dur-2);
+  --window-rise: var(--sp-2);
+}
+
+:root[data-hx-theme='dark'] {
+  --window-shadow-ink: color-mix(in srgb, var(--hx-verdict-bg) 56%, transparent);
+}
+
+[data-window-frame], [data-trigger][data-placement], [data-hub-tray], [data-slash-menu], [data-hover-card] {
+  --window-side: 0px;
+  --window-near: var(--window-side);
+  --window-inline-stroke: calc(var(--window-stroke) - var(--window-side));
+  --window-far: calc(100% - var(--window-near));
+  --step-x: calc(100% - 2 * var(--window-step));
+  --cut-x: calc(100% - 2 * var(--window-cut));
+  --window-shadow: drop-shadow(0 4px 4px var(--window-shadow-ink)) drop-shadow(0 14px 18px var(--window-shadow-ink));
+  --window-inner: linear-gradient(var(--window-paper) 0 0);
+  --window-outer: linear-gradient(var(--window-line) 0 0);
+  --window-lift: calc(50% - (var(--window-depth) - var(--window-stroke)) / 2);
+  --window-y: calc(var(--window-depth) + var(--window-stroke));
+  --window-x: calc(2 * var(--window-stroke));
+  --window-paint:
+    var(--window-inner) center var(--window-lift) / calc(var(--cut-x) - var(--window-x)) calc(100% - var(--window-y)) no-repeat border-box,
+    var(--window-inner) center var(--window-lift) / calc(var(--step-x) - var(--window-x)) calc(var(--step-x) - var(--window-y)) no-repeat border-box,
+    var(--window-inner) center var(--window-lift) / calc(100% - var(--window-x)) calc(var(--cut-x) - var(--window-y)) no-repeat border-box,
+    var(--window-outer) center / var(--cut-x) 100% no-repeat border-box,
+    var(--window-outer) center / var(--step-x) var(--step-x) no-repeat border-box,
+    var(--window-outer) center / 100% var(--cut-x) no-repeat border-box;
+  --window-top:
+    var(--window-near) var(--window-cut), var(--window-step) var(--window-cut),
+    var(--window-step) var(--window-step), var(--window-cut) var(--window-step),
+    var(--window-cut) 0, calc(100% - var(--window-cut)) 0,
+    calc(100% - var(--window-cut)) var(--window-step), calc(100% - var(--window-step)) var(--window-step),
+    calc(100% - var(--window-step)) var(--window-cut), var(--window-far) var(--window-cut);
+  --window-bottom:
+    var(--window-far) calc(100% - var(--window-cut)), calc(100% - var(--window-step)) calc(100% - var(--window-cut)),
+    calc(100% - var(--window-step)) calc(100% - var(--window-step)), calc(100% - var(--window-cut)) calc(100% - var(--window-step)),
+    calc(100% - var(--window-cut)) 100%, var(--window-cut) 100%,
+    var(--window-cut) calc(100% - var(--window-step)), var(--window-step) calc(100% - var(--window-step)),
+    var(--window-step) calc(100% - var(--window-cut)), var(--window-near) calc(100% - var(--window-cut));
+  --window-silhouette: polygon(var(--window-top), var(--window-bottom));
+  --window-cap: polygon(var(--window-top), 100% 100%, 0 100%);
+  --window-base: polygon(0 0, 100% 0, var(--window-bottom));
+}
+
+/* A part's title inside a window is a plain heading under a thin line, from text edge to text edge: no grey band (the
+   owner's window form). Read by FormSection, SettingGroup and layouts/anatomy. */
+[data-window-frame] {
+  --part-fill: transparent;
+  --part-under: 0px;
+  --part-out: 0px;
+  --part-pad: var(--sp-5) 0;
+}
+
+/* The body clips one pixel inside each side without taking any of the measured drawer width. */
+[data-window-frame='drawer'] {
+  --window-side: var(--window-stroke);
+}
+
+/* A side window touches the browser's edge: steps and line only on its free side. On a phone it lies over the page. */
+@media (width >= 600px) {
+  [data-window-frame='drawer'] {
+    --window-wall: right;
+    --window-paint:
+      var(--window-inner) var(--window-wall) var(--window-lift) / calc(100% - var(--window-cut) - var(--window-stroke)) calc(100% - var(--window-y)) no-repeat border-box,
+      var(--window-inner) var(--window-wall) var(--window-lift) / calc(100% - var(--window-step) - var(--window-stroke)) calc(var(--step-x) - var(--window-y)) no-repeat border-box,
+      var(--window-inner) var(--window-wall) var(--window-lift) / calc(100% - var(--window-stroke)) calc(var(--cut-x) - var(--window-y)) no-repeat border-box,
+      var(--window-outer) var(--window-wall) center / calc(100% - var(--window-cut)) 100% no-repeat border-box,
+      var(--window-outer) var(--window-wall) center / calc(100% - var(--window-step)) var(--step-x) no-repeat border-box,
+      var(--window-outer) var(--window-wall) center / 100% var(--cut-x) no-repeat border-box;
+    --window-top:
+      var(--window-near) var(--window-cut), var(--window-step) var(--window-cut),
+      var(--window-step) var(--window-step), var(--window-cut) var(--window-step),
+      var(--window-cut) 0, 100% 0;
+    --window-bottom:
+      100% 100%, var(--window-cut) 100%,
+      var(--window-cut) calc(100% - var(--window-step)), var(--window-step) calc(100% - var(--window-step)),
+      var(--window-step) calc(100% - var(--window-cut)), var(--window-near) calc(100% - var(--window-cut));
+  }
+
+  [data-window-frame='drawer']:dir(rtl) {
+    --window-wall: left;
+    --window-top:
+      0 0, calc(100% - var(--window-cut)) 0,
+      calc(100% - var(--window-cut)) var(--window-step), calc(100% - var(--window-step)) var(--window-step),
+      calc(100% - var(--window-step)) var(--window-cut), var(--window-far) var(--window-cut);
+    --window-bottom:
+      var(--window-far) calc(100% - var(--window-cut)), calc(100% - var(--window-step)) calc(100% - var(--window-cut)),
+      calc(100% - var(--window-step)) calc(100% - var(--window-step)), calc(100% - var(--window-cut)) calc(100% - var(--window-step)),
+      calc(100% - var(--window-cut)) 100%, 0 100%;
+  }
+}
+
+[data-window-scene] {
+  --window-ground: linear-gradient(110deg, var(--window-haze) 32%, var(--window-sky));
+}
+
+[data-window-scene]:dir(rtl) {
+  --window-ground: linear-gradient(250deg, var(--window-haze) 32%, var(--window-sky));
+}
+
+[data-window-danger], [data-window-scene='delete'] {
+  --window-haze: var(--hx-danger-t);
+  --window-sky: var(--hx-danger-t);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --window-enter: 0ms;
+    --window-rise: 0px;
+  }
+}
+
+:root[data-hx-perf='on'] {
+  --window-shadow-ink: transparent;
+  --window-button-depth: none;
+}
+
+:root[data-hx-perf='on'] :is([data-window-frame], [data-trigger][data-placement], [data-hub-tray], [data-slash-menu], [data-hover-card]) {
+  --window-shadow: none;
+  filter: none !important; /* a menu and a picker set a shadow of their own */
+}
+
+@media (forced-colors: active) {
+  [data-window-frame] {
+    --window-silhouette: none;
+    --window-cap: none;
+    --window-base: none;
+  }
+}

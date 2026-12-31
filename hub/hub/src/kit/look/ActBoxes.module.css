@@ -1,0 +1,125 @@
+.room {
+  container: actboxes / inline-size;
+  min-inline-size: 0;
+}
+
+.boxes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.box {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: start;
+  column-gap: var(--sp-3);
+  box-sizing: border-box;
+  min-inline-size: 0;
+  padding: var(--sp-3) var(--sp-4);
+  border: var(--bw) solid var(--hx-line);
+  border-radius: var(--r-tile);
+}
+
+.box[data-opens]:hover {
+  border-color: var(--hx-line-strong);
+  background: var(--hx-hover);
+}
+
+.box:has(.name:focus-visible) {
+  outline: var(--bw-2) solid var(--hx-focus);
+  outline-offset: -2px;
+}
+
+.label,
+.name {
+  grid-column: 1;
+  justify-self: start;
+}
+
+.label,
+.line {
+  color: var(--hx-muted-text);
+  font: var(--t-body);
+}
+
+.label[data-bad] {
+  color: var(--hx-danger-text);
+}
+
+.name {
+  max-inline-size: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--hx-ink);
+  font: var(--t-group);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  text-align: start;
+  text-decoration: none;
+}
+
+:is(a, button).name {
+  cursor: pointer;
+}
+
+:is(a, button).name::after {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r-tile);
+  content: "";
+}
+
+.line {
+  grid-column: 1 / -1;
+  text-wrap: pretty;
+}
+
+.act {
+  position: relative;
+  z-index: 1;
+  grid-row: 1 / 3;
+  grid-column: 2;
+  align-self: center;
+}
+
+/* With a sign: the words beside it and the button under them, on one line in all boxes of a row. */
+.box[data-sign] {
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  align-content: stretch;
+  row-gap: var(--sp-half);
+  padding-block: var(--sp-4);
+}
+
+.sign {
+  grid-row: 1 / 3;
+  grid-column: 1;
+}
+
+.box[data-sign] > :is(.label, .name, .line) {
+  grid-column: 2;
+}
+
+.box[data-sign] > .act {
+  grid-row: 3;
+  align-self: end;
+  justify-self: start;
+  padding-block-start: var(--sp-3);
+}
+
+@container actboxes (width >= 720px) {
+  .boxes[data-count="2"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .boxes[data-count="3"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

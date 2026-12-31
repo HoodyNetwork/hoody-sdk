@@ -7,11 +7,17 @@ import type { OwAsk, OwFile, OwPressedAt } from './launch/openWith/OpenWith';
 import { choiceFor, typeOf, useRememberedDoc } from './launch/openWith/rememberDoc';
 import { studioUrlFor } from './launch/openWith/sqlite';
 import { templateById } from './launch/openWith/templates';
-export { GH_PARAM, LAUNCH_PARAM, LAUNCH_Q, launchSearch, links, loadLauncher, OW_PROGRAM_MAX, OW_LABEL_UNITS } from './links.pure';
+export type { RunParts } from './launch/run/parts';
+export type { ImageWay as RunImageWay } from './launch/run/RunWindow';
+export { GH_PARAM, LAUNCH_PARAM, LAUNCH_Q, RUN_WAY, RUN_WIN, launchSearch, links, loadLauncher, OW_PROGRAM_MAX, OW_LABEL_UNITS } from './links.pure';
 export type { OwLast } from './links.pure';
 import type { OwLast } from './links.pure';
 import { parseRepo } from './github-repo';
 import { repoPath } from './github/ready';
+
+/** A maker's logo by its name, or the one calm sign: the Hub's one set, for the rows of other pages. Its code and its list
+ *  come with the first logo drawn; the row is whole without it. */
+export const AppLogo = lazyPanel(() => import('./shelf/AppLogo'), 'AppLogo', { failed: 'nothing', ahead: false });
 
 // ── Open with, for Files ─────────────────────────────────────────────────────────────────────────────────────
 /** Open with's drawer and the Preview's Open in ‹Top›, loaded on demand (the run code stays out of Files' chunk). */
@@ -52,7 +58,7 @@ const owHere = (): string => (hostEnv().browserPage === true ? window.location.h
 
 /** Files' entry points of Open with on one computer (the pane's). `running`: the computer is running; nothing is
  *  offered otherwise (the computer-running gate, before any check is sent). */
-export function useOpenWithEntry(o: { target: Target | null; running: boolean }): OpenWithEntry {
+export function useOpenWithEntry(o: { target: Target | null; computerName?: string; running: boolean }): OpenWithEntry {
   const exec = useCan(EXEC);
   const cid = o.target?.container.id ?? null;
   const doc = useRememberedDoc(cid);
@@ -70,7 +76,7 @@ export function useOpenWithEntry(o: { target: Target | null; running: boolean })
     const t = templateById(c.id);
     return t ? { kind: 'tpl', name: t.name } : null;
   };
-  const overlay = ask && target ? createElement(OpenWithDrawer, { target, ask, onClose: close, ...(held ? { pressedAt: held.at } : {}) }) : null;
+  const overlay = ask && target ? createElement(OpenWithDrawer, { target, computerName: o.computerName, ask, onClose: close, ...(held ? { pressedAt: held.at } : {}) }) : null;
   const studio = (file: OwFile): string => (o.running ? studioUrlFor(target, file) : '');
   const top = (file: OwFile, decodedText: boolean): ReactNode =>
     target && (can || studio(file)) ? createElement(OpenTop, { target, file, decodedText, onOpen: (tpl) => open({ kind: 'tpl', file, tpl, decodedText }) }) : null;

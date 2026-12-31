@@ -1,5 +1,5 @@
 // The tab "Feed" of a Bot: it always stands, its number says how many questions wait, and in every case there is one way on. The same
-// Feed beside the conversation: one button opens and closes it, this browser remembers it, and it is in the tab or at the side, never
+// Feed beside the conversation: the Bot's menu opens and closes it, this browser remembers it, and it is in the tab or at the side, never
 // in both. What the cards themselves do is the Feed's own (pages/feed/beside.test.tsx); here a plain view stands in for it. The width
 // a page needs for the side is measured in a browser (besideFeed.spec.ts).
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -10,12 +10,14 @@ import { act, renderHook } from '@testing-library/react';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { CoreQueryProvider, fixtureWorld } from '@core';
 import { backToFeed, besideOf, feedOfSide, feedTabOf } from './fromFeed';
+import kit from '@kit/strings.en.json';
 import page from './page';
 import { focusFeed, useFeedBeside } from './parts/InFeed';
 import strings from './parts/InFeed.strings.en.json';
 import pageStrings from './strings.en.json';
 
-const host = vi.hoisted(() => ({ on: true }));
+/** `cards`: the stand-in has a card of its own for each Feed, which takes the keyboard and goes with its Feed. */
+const host = vi.hoisted(() => ({ on: true, cards: false }));
 vi.mock('@kit', async (orig) => {
   const kit = await orig<typeof Kit>();
   const View = ({ target, onTarget, end, menuAt }: { target: string; onTarget?: (target: string) => void; end?: ReactNode; menuAt?: HTMLElement | null }) => {
@@ -25,6 +27,7 @@ vi.mock('@kit', async (orig) => {
       <>
         {end}
         {menuAt && createPortal(<button type="button">Menu of the Feed</button>, menuAt)}
+        {host.cards && <div key={feed} data-now="" tabIndex={-1}>{`Question in ${feed}`}</div>}
         <p>{`Cards of ${bot}: ${feed}`}</p>
         <button type="button" onClick={() => onTarget?.(`${key}~feed_000l`)}>Another Feed</button>
         <button type="button" onClick={() => onTarget?.(key)}>In no Feed</button>
@@ -43,7 +46,7 @@ beforeAll(async () => { await import('./view'); }, 30000);
 // eslint-disable-next-line no-restricted-properties -- reads what the browser keeps of the person's choice
 const kept = () => window.localStorage.getItem(KEPT);
 // eslint-disable-next-line no-restricted-properties -- each test starts without a choice
-beforeEach(() => { host.on = true; window.localStorage.removeItem(KEPT); });
+beforeEach(() => { host.on = true; host.cards = false; window.localStorage.removeItem(KEPT); });
 afterEach(() => { vi.restoreAllMocks(); });
 
 const REALM = fixtureWorld.realms[0]?.id ?? 'global';
@@ -54,14 +57,15 @@ const open = async (state: string, key: string, more = '&tab=feed', o: { realm?:
   return () => router.state.location.search as Record<string, unknown>;
 };
 const mine = (bot: string) => `${COMPUTER}~${REALM}~${bot}`;
-const tab = (name: RegExp = /^Feed/) => screen.findByRole('tab', { name }, { timeout: 8000 });
+const FEED = new RegExp(`^${strings.row}`);
+const tab = (name: RegExp = FEED) => screen.findByRole('tab', { name }, { timeout: 8000 });
 const press = async (name: string) => userEvent.click(await screen.findByRole('button', { name }, { timeout: 8000 }));
 
 describe('the tab', () => {
-  it('stands right after Messages, with the questions this Bot has in its Feeds as its number', async () => {
+  it('stands after Files, with the questions this Bot has in its Feeds as its number', async () => {
     await open('beside', mine('support-desk'), '');
-    expect(await tab()).toHaveAccessibleName('Feed 6 waiting');
-    expect(screen.getAllByRole('tab').slice(0, 2).map((x) => x.textContent)).toEqual([pageStrings['tab.activity'], expect.stringMatching(/^Feed/)]);
+    expect(await tab()).toHaveAccessibleName(`${strings.row} 6 waiting`);
+    expect(screen.getAllByRole('tab').map((x) => x.getAttribute('data-tab-id'))).toEqual(['activity', 'work', 'files', 'feed', 'apps', 'link']);
   }, 30000);
 
   it.each([['a Bot in no Feed', 'beside', mine('scout')], ['an agent without Feeds', 'ready', CHIEF], ['a list that cannot be read', 'feedUnread', CHIEF]])('%s has it too, without a number', async (_, state, key) => {
@@ -73,7 +77,7 @@ describe('the tab', () => {
     host.on = false;
     await open('beside', mine('support-desk'));
     expect(await screen.findByRole('textbox', { name: /Message/ }, { timeout: 8000 })).toBeInTheDocument();
-    expect(screen.queryByRole('tab', { name: /^Feed/ })).toBeNull();
+    expect(screen.queryByRole('tab', { name: FEED })).toBeNull();
   }, 30000);
 });
 
@@ -98,22 +102,38 @@ describe('what it shows', () => {
     await waitFor(() => expect(screen.getByRole('region', { name: strings.row })).toHaveFocus());
   }, 30000);
 
-  it('in none, and there is none: what a Feed is and one button, which begins one', async () => {
-    const at = await open('besideNone', mine('support-desk'));
-    expect(await screen.findByText(strings['none.body'], undefined, { timeout: 8000 })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: strings.put })).toBeNull();
-    await press(strings.begin);
-    expect(await screen.findByText('Cards of support-desk: new')).toBeInTheDocument();
-    expect(at().feed).toBe('new');
+  it.each([['there is none', 'besideNone', 'support-desk'], ['there are others', 'beside', 'scout']])('in none, and %s: the Feed’s own view says so, with its example and the way on', async (_, state, bot) => {
+    await open(state, mine(bot));
+    expect(await screen.findByText(`Cards of ${bot}: none named`, undefined, { timeout: 8000 })).toBeInTheDocument();
+    expect(screen.queryByText(strings['none.body'])).toBeNull();
   }, 30000);
 
-  it('in none, but there are others: it can be put into one, and the list of them does not fall back to the first words', async () => {
-    const at = await open('beside', mine('scout'));
-    await press(strings.put);
-    expect(await screen.findByText('Cards of scout: put')).toBeInTheDocument();
+  it('an address that leads to the list of Feeds to put it into stays there', async () => {
+    const at = await open('beside', mine('scout'), '&tab=feed&feed=put');
+    expect(await screen.findByText('Cards of scout: put', undefined, { timeout: 8000 })).toBeInTheDocument();
     await press('In no Feed');
     expect(at().feed).toBe('put');
-    expect(screen.queryByText(strings['none.body'])).toBeNull();
+  }, 30000);
+
+  it('a new one that is closed leaves the address, also where there are other Feeds', async () => {
+    const at = await open('beside', mine('scout'), '&tab=feed&feed=new');
+    await screen.findByText('Cards of scout: new', undefined, { timeout: 8000 });
+    await press('In no Feed');
+    await waitFor(() => expect(at().feed).toBeUndefined());
+  }, 30000);
+
+  it('an address cannot put the example in the place of the cards that wait', async () => {
+    await open('beside', mine('support-desk'), '&tab=feed&feed=example');
+    expect(await screen.findByText('Cards of support-desk: none named', undefined, { timeout: 8000 })).toBeInTheDocument();
+    expect(backToFeed('feed', 'example')).toBe(backToFeed('feed', undefined));
+  }, 30000);
+
+  it('a Bot of another realm in none: what a Feed is, the example, and the button that begins one there', async () => {
+    const at = await open('beside', mine('scout'), '&tab=feed', { realm: 'all' });
+    expect(await screen.findByText(strings['none.body'], undefined, { timeout: 8000 })).toBeInTheDocument();
+    expect(await screen.findByText('Cards of scout: example')).toBeInTheDocument();
+    await press(strings.begin);
+    await waitFor(() => expect(at()).toMatchObject({ tab: 'feed', feed: 'new' }));
   }, 30000);
 
   it('a Bot of another realm: says how many wait and where, and the button changes the Hub to that realm, on this tab', async () => {
@@ -157,26 +177,81 @@ describe('what it shows', () => {
 });
 
 describe('the ways to it', () => {
-  it('the line over the chat box opens it at that Feed, and the keyboard goes to the tab', async () => {
+  const beside = () => screen.findByRole('complementary', { name: strings.row });
+
+  it('the line over the chat box opens that Feed beside the conversation: what is written stays, and the keyboard goes with it', async () => {
     const at = await open('beside', mine('support-desk'), '');
+    await userEvent.type(await screen.findByRole('textbox', { name: /Message/ }, { timeout: 8000 }), 'half a line');
     expect(await screen.findByText(/6 questions wait/, undefined, { timeout: 8000 })).toHaveTextContent('In the Feed CLI launch: 6 questions wait');
     await press('Open the Feed CLI launch');
-    expect(await screen.findByText('Cards of support-desk: feed_0001')).toBeInTheDocument();
-    expect(at()).toMatchObject({ tab: 'feed', feed: 'feed_0001' });
-    await waitFor(async () => expect(await tab()).toHaveFocus());
+    expect(within(await beside()).getByText('Cards of support-desk: feed_0001')).toBeInTheDocument();
+    expect(at().feed).toBe('feed_0001');
+    expect(at().tab).toBeUndefined();
+    await waitFor(async () => expect(await beside()).toHaveFocus());
+    expect(screen.getByRole('textbox', { name: /Message/ })).toHaveValue('half a line');
   }, 30000);
 
-  it('Details names each of its Feeds, and the one pressed is the one that opens', async () => {
-    await open('beside', mine('support-desk'), '&details=1');
-    const side = await screen.findByRole('complementary', { name: pageStrings['rail.details'] }, { timeout: 8000 });
-    await userEvent.click(await within(side).findByRole('button', { name: 'Open the Feed API docs' }));
-    expect(await screen.findByText('Cards of support-desk: feed_000l')).toBeInTheDocument();
+  it('opened from the line it stands beside this Bot only, and neither that nor its Close is remembered', async () => {
+    const { router } = await renderPage(page, { state: 'beside', path: `/bots?sel=${encodeURIComponent(mine('support-desk'))}` });
+    await press('Open the Feed CLI launch');
+    await beside();
+    expect(kept()).toBeNull();
+    act(() => { router.history.push(`/bots?sel=${encodeURIComponent(mine('release-notes'))}`); });
+    // Its own line is there, so its Feeds are read and there is room: the side would stand by now.
+    expect(await screen.findByText(/In the Feed/, undefined, { timeout: 8000 })).toBeInTheDocument();
+    expect(screen.queryByRole('complementary', { name: strings.row })).toBeNull();
+    act(() => { router.history.push(`/bots?sel=${encodeURIComponent(mine('support-desk'))}`); });
+    await userEvent.click(within(await beside()).getByRole('button', { name: strings['side.close'] }));
+    await waitFor(() => expect(screen.queryByRole('complementary', { name: strings.row })).toBeNull());
+    expect(kept()).toBeNull();
+  }, 30000);
+
+  it('the keyboard goes to the question of the Feed that was pressed, also where the address still names another; Back has no step more', async () => {
+    host.cards = true;
+    const { router } = await renderPage(page, { state: 'beside', path: `/bots?sel=${encodeURIComponent(mine('support-desk'))}&feed=feed_000l` });
+    await screen.findByRole('button', { name: 'Open the Feed CLI launch' }, { timeout: 8000 });
+    const steps = router.history.length;
+    await press('Open the Feed CLI launch');
+    await waitFor(async () => expect(within(await beside()).getByText('Question in feed_0001')).toHaveFocus());
+    expect(router.history.length).toBe(steps);
+  }, 30000);
+
+  it('opened from the line and then shown in its tab, the button there is what is remembered', async () => {
+    await open('beside', mine('support-desk'), '');
+    await press('Open the Feed CLI launch');
+    await userEvent.click(within(await beside()).getByRole('button', { name: strings['side.tab'] }));
+    await waitFor(() => expect(screen.queryByRole('complementary', { name: strings.row })).toBeNull());
+    expect(kept()).toBeNull();
+    await press(strings['side.show']);
+    await beside();
+    expect(kept()).toBe('1');
+  }, 30000);
+
+  it('where it cannot stand beside the conversation the line opens the tab, and the keyboard goes there', async () => {
+    const at = await open('beside', mine('support-desk'), '', { realm: 'all' });
+    await press('Open the Feed CLI launch');
+    await waitFor(() => expect(at()).toMatchObject({ tab: 'feed', feed: 'feed_0001' }));
+    await waitFor(async () => expect(await tab()).toHaveFocus());
+    expect(kept()).toBeNull();
+  }, 30000);
+
+  it('Details names each of its Feeds; the one pressed opens in the place of Details, also where the Feed stood before it', async () => {
+    const at = await open('beside', mine('support-desk'), '&details=1');
+    const details = () => screen.findByRole('complementary', { name: pageStrings['rail.details'] }, { timeout: 8000 });
+    await userEvent.click(await within(await details()).findByRole('button', { name: 'Open the Feed API docs' }));
+    expect(within(await beside()).getByText('Cards of support-desk: feed_000l')).toBeInTheDocument();
+    expect(at().details).toBeUndefined();
+    await userEvent.click(document.querySelector<HTMLElement>('[data-details-toggle]')!);
+    await userEvent.click(await within(await details()).findByRole('button', { name: 'Open the Feed CLI launch' }));
+    expect(within(await beside()).getByText('Cards of support-desk: feed_0001')).toBeInTheDocument();
+    await waitFor(async () => expect(await beside()).toHaveFocus());
+    expect(kept()).toBeNull();
   }, 30000);
 
   it('an address of before the tab, for a Bot in no Feed, leads to it: it says what a Feed is', async () => {
     const at = await open('beside', mine('scout'), '&details=feed');
     await waitFor(() => expect(at().tab).toBe('feed'), { timeout: 8000 });
-    expect(await screen.findByText(strings['none.body'])).toBeInTheDocument();
+    expect(await screen.findByText('Cards of scout: none named')).toBeInTheDocument();
     expect(kept()).toBeNull();
   }, 30000);
 
@@ -192,35 +267,42 @@ describe('the ways to it', () => {
 
 describe('beside the conversation', () => {
   const chat = () => screen.findByRole('textbox', { name: /Message/ }, { timeout: 8000 });
-  const toggle = () => document.querySelector<HTMLElement>('[data-feed-toggle]');
-  const opener = () => screen.findByRole('button', { name: strings.row }, { timeout: 8000 });
+  /** The Bot's "..." menu, which has the way to it and, while it stands, the way to close it. */
+  const menu = async () => {
+    await chat();
+    await userEvent.click(within(document.querySelector<HTMLElement>('[data-chat-head]')!).getByRole('button', { name: kit['action.more'] }));
+    return screen.findByRole('menu');
+  };
+  const choose = async (name: string) => userEvent.click(within(await menu()).getByRole('menuitem', { name }));
+  const show = async () => {
+    await waitFor(async () => expect(await tab()).toHaveAccessibleName(/waiting/), { timeout: 8000 });
+    await choose(strings['side.menu']);
+  };
+  const close = () => choose(strings['side.close']);
   const side = () => screen.queryByRole('complementary', { name: strings.row });
   const stands = () => waitFor(() => expect(side()).not.toBeNull(), { timeout: 8000 });
   const CARDS = /^Cards of/;
   /** The page with the Feed at the side, opened by its button (a page load that finds it open: besideFeed.spec.ts). */
   const opened = async (more = '') => {
     const at = await open('beside', mine('support-desk'), more);
-    await userEvent.click(await opener());
+    await show();
     await stands();
     return at;
   };
 
-  it('is closed until its button, which has the word, opens it; the keyboard goes with it, and what is written stays', async () => {
+  it('is closed until the menu opens it; the keyboard goes with it, and what is written stays', async () => {
     await open('beside', mine('support-desk'), '');
     await userEvent.type(await chat(), 'half a line');
     expect(side()).toBeNull();
-    expect(await opener()).toHaveTextContent(/^Feed$/);
-    expect(toggle()).toHaveAttribute('aria-pressed', 'false');
-    await userEvent.click(toggle()!);
+    await show();
+    await stands();
     expect(within(side()!).getByText(CARDS)).toBeInTheDocument();
-    expect(side()).toHaveFocus();
-    expect(toggle()).toHaveAccessibleName(strings.row);
-    expect(toggle()).toHaveAttribute('aria-pressed', 'true');
+    await waitFor(() => expect(side()).toHaveFocus());
     expect(kept()).toBe('1');
     expect(await chat()).toHaveValue('half a line');
-    await userEvent.click(toggle()!);
+    await userEvent.click(within(side()!).getByRole('button', { name: strings['side.close'] }));
     await waitFor(() => expect(side()).toBeNull());
-    expect(toggle()).toHaveFocus();
+    expect(await tab()).toHaveFocus();
     expect(kept()).toBe('0');
     expect(await chat()).toHaveValue('half a line');
   }, 30000);
@@ -228,7 +310,7 @@ describe('beside the conversation', () => {
   it('while it stands nothing is said of the Feed over the chat box', async () => {
     await opened();
     expect(screen.queryByText(/In the Feed/)).toBeNull();
-    await userEvent.click(toggle()!);
+    await close();
     expect(await screen.findByText(/In the Feed/)).toBeInTheDocument();
   }, 30000);
 
@@ -264,6 +346,15 @@ describe('beside the conversation', () => {
     await waitFor(() => expect(names().filter((n) => head.includes(n))).toEqual(head));
   }, 30000);
 
+  it('what a Feed is stands behind the sign right after the title, not on a line of its own', async () => {
+    await opened();
+    const title = within(side()!).getByRole('heading', { name: strings.row });
+    const sign = within(title.parentElement!).getByRole('button', { name: `About ${strings.row}` });
+    expect(title.nextElementSibling!.contains(sign)).toBe(true);
+    await userEvent.click(sign);
+    expect(await screen.findByRole('dialog')).toHaveTextContent(strings['none.body']);
+  }, 30000);
+
   it('Details takes its place while it is open and gives it back; its button takes the place of Details', async () => {
     await opened();
     const details = () => screen.queryByRole('complementary', { name: pageStrings['rail.details'] });
@@ -275,7 +366,7 @@ describe('beside the conversation', () => {
     await stands();
     await userEvent.click(detailsButton());
     await waitFor(() => expect(side()).toBeNull());
-    await userEvent.click(await opener());
+    await show();
     await stands();
     expect(details()).toBeNull();
   }, 30000);
@@ -287,14 +378,13 @@ describe('beside the conversation', () => {
     within(side()!).getByRole('button', { name: 'Another Feed' }).focus();
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(side()).toBeNull());
-    expect(toggle()).toHaveFocus();
+    expect(await tab()).toHaveFocus();
   }, 30000);
 
-  it('a Bot in no Feed has no button for it', async () => {
+  it('the menu of a Bot in no Feed does not offer it', async () => {
     await open('beside', mine('scout'), '');
-    await chat();
-    expect(await tab()).toBeInTheDocument();
-    expect(toggle()).toBeNull();
+    const items = await menu();
+    expect(within(items).queryByRole('menuitem', { name: strings['side.menu'] })).toBeNull();
   }, 30000);
 
   it('an address of before the tab opens it at that Feed', async () => {
@@ -324,6 +414,15 @@ describe('beside the conversation', () => {
     panel.innerHTML = `<div ${mark} tabindex="-1"></div>`;
     focusFeed(pane, 'panel');
     expect(panel.firstElementChild).toHaveFocus();
+    pane.remove();
+  });
+
+  it('the side keeps the keyboard while only the end of the cards stands there, which goes when a card comes', () => {
+    const pane = document.createElement('div');
+    pane.innerHTML = '<aside data-feed-panel tabindex="-1"><div data-now data-feed-end="coming" tabindex="-1"></div></aside>';
+    document.body.append(pane);
+    focusFeed(pane, 'panel');
+    expect(pane.querySelector('aside')).toHaveFocus();
     pane.remove();
   });
 });

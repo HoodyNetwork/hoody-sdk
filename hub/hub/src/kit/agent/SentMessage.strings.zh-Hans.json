@@ -1,5 +1,9 @@
 {
   "sent.you": "你",
+  "sent.bot": "你的 Bot",
+  "sent.through": "通过 {{bot}}",
+  "sent.chat": "另一个聊天",
+  "sent.system": "Hoody",
   "sent.agent": "智能体",
   "sent.atSent": "已发送：{{when}}",
   "sent.atAnswered": "已回答：{{when}}",

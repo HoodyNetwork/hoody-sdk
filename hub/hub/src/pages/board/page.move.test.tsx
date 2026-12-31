@@ -7,9 +7,11 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { FIXTURE_REALM } from '@core';
+import { bump } from '@core/ctx';
 import { cryptIdleForTests, storedForTests, writeSealedForTests } from '@core/cryptStore';
 import type * as Kit from '@kit';
 import type { PageShortcut } from '@kit';
+import { toastActionOf } from '@kit/states/Toast.store';
 import { BOARDS_KEY, resetBoardsForTests } from './data';
 import { addTile, closeSlot, createBoard, findTileSlot, freshRealm, isRefusal, onActive, renameBoard, type Board, type RealmBoards, type Refusal, type Tile } from './model/boards';
 import { parseRealmBoards, toStored } from './model/persist';
@@ -107,6 +109,10 @@ describe('Move to Board', () => {
     await waitFor(async () => expect(boardOf(await stored(), tid)).toEqual(['Start']));
     // The other tile never moved, and each tile is stored once.
     expect(boardOf(await stored(), kept)).toEqual(['Start']);
+    // Its button belongs to the realm the tile was moved in: another realm's Boards are never changed by it.
+    expect(toastActionOf(toast as never)).toBeDefined();
+    act(() => { bump('switch'); });
+    expect(toastActionOf(toast as never)).toBeUndefined();
   });
 
   it('B opens the dialog for the active tile; New Board makes a Board named after the tile', async () => {

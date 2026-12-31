@@ -13,9 +13,14 @@ import type { Slot } from './engine';
 import type { activitySource as ActivitySource } from './registry';
 import strings from './strings.en.json';
 
+/** Where the panel's chat is: the parts that name its engine. */
+export interface AskPlace { account: string; project: string; computer: string; realm: string }
+
 /** The registry's reads the shell needs (registry.ts binds them when it loads). */
 export interface AskRegistryReads {
   anyWaiting: (account: string | null) => boolean;
+  openGates?: (account: string | null) => string[];
+  gateIn?: (at: AskPlace) => string | null;
   activitySource: typeof ActivitySource;
   slotKey: (s: Slot) => string;
   subscribeAll: (l: () => void) => () => void;
@@ -74,12 +79,38 @@ export function askHasFocus(): boolean { return !!panelEl && hostEnv().browserPa
 /** True while any conversation of the shown account waits for the person: the "needs you" dot. */
 export function useAskWaiting(): boolean {
   const r = useReads();
-  // Re-renders when any engine changes (registry useEnginesVersion).
-  useSyncExternalStore(r?.subscribeAll ?? noSub, r?.version ?? zero, r?.version ?? zero);
   // The shell's chat-attention observer: gates in chats nobody is looking at (core).
-  useChatAttentionRev();
+  const seen = useChatAttentionRev();
   const account = useSyncExternalStore(subscribe, accountNow, accountNow);
-  return r ? r.anyWaiting(account) : false;
+  // The answer itself is followed, not the engines' count: that one rises with every piece of a reply, and the menu and the
+  // top bar would be drawn again with each.
+  const now = () => (r ? waitingNow(r, account, seen) : false);
+  return useSyncExternalStore(r?.subscribeAll ?? noSub, now, now);
+}
+/** anyWaiting reads the stored conversations: asked once per change, however many parts of the shell show the dot. */
+let waitingRead: { r: AskRegistryReads; version: number; account: string | null; seen: number; is: boolean } | null = null;
+function waitingNow(r: AskRegistryReads, account: string | null, seen: number): boolean {
+  const version = r.version(), was = waitingRead;
+  if (was && was.r === r && was.version === version && was.account === account && was.seen === seen) return was.is;
+  const is = r.anyWaiting(account);
+  waitingRead = { r, version, account, seen, is };
+  return is;
+}
+
+/** The open chats that wait for the person now, each as `<computer>|<realm>/<sid>`: every list of chats adds them to what it read
+ *  (registry openGates). The same set until one comes or goes. */
+export function useOpenGates(): ReadonlySet<string> {
+  const r = useReads();
+  const now = () => r?.openGates?.(accountNow()).join('\n') ?? '';
+  const keys = useSyncExternalStore(r?.subscribeAll ?? noSub, now, now);
+  return useMemo(() => new Set(keys ? keys.split('\n') : []), [keys]);
+}
+
+/** The panel's own chat in this place when it waits for the person, as `<realm>/<sid>` (registry gateIn); null when it does not. */
+export function usePanelGate(at: AskPlace | null): string | null {
+  const r = useReads();
+  const now = () => (at ? r?.gateIn?.(at) ?? null : null);
+  return useSyncExternalStore(r?.subscribeAll ?? noSub, now, now);
 }
 
 /** The panel's computer: the slot its engine is keyed by, and the target its agent is reached at; null without one. */

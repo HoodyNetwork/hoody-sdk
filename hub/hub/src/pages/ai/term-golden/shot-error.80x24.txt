@@ -3,7 +3,7 @@
  ▌Models & keys   Connections & MCP   Rules & hooks
  atlas › Models & keys
  Models & keys
- Which AI this computer uses, and what it costs.
+ Choose which AI answers on this computer, and connect your own accounts.
  ✗ Could not load the AI settings
    Check that the computer is running, then try again.
    [Try again]

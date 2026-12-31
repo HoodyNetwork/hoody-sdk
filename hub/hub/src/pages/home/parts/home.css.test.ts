@@ -8,6 +8,9 @@ const read = (p: string) => fs.readFileSync(path.join(__dirname, p), 'utf8').rep
 const HOME = read('home.module.css');
 const WIDGETS = read('../widgets/widgets.module.css');
 const PARTS = read('parts.module.css');
+const FRAME = read('frame.module.css');
+const STEPS = read('steps.module.css');
+const NOW = read('../now/now.module.css');
 
 /** Every rule as [selector list, declarations]; nested at-rules contribute their inner rules. */
 function rules(css: string): [string[], Map<string, string>][] {
@@ -40,7 +43,7 @@ describe('Home CSS: gap, not margin', () => {
     expect(decl(HOME, '.quick', 'gap')).toBe('var(--sp-3)');
     expect(decl(HOME, '.tile', 'gap')).toBe('var(--sp-2)');
     expect(decl(HOME, '.tileText', 'gap')).toBe('var(--sp-1)');
-    expect(read('Customize.tsx')).toMatch(/<Stack\s+gap=\{4\}>[\s\S]*?<OrderList\b[\s\S]*?\{add\}\s*<\/Stack>/);
+    expect(read('Customize.tsx')).toMatch(/<Stack\s+gap=\{[^}]+\}>[\s\S]*?<OrderList\b[\s\S]*?\{add\}\s*<\/Stack>/);
     expect(HOME).not.toContain('.customizeBody');
     expect(decl(HOME, '.needMark', 'block-size')).toBe('var(--ctl-h)');
   });
@@ -72,5 +75,18 @@ describe('Home CSS: no kit internals, no display type', () => {
   it('sets no display font size', () => {
     for (const css of [HOME, PARTS, WIDGETS])
       for (const [sels, d] of rules(css)) for (const [p, v] of d) expect(`${sels.join(', ')} ${p}: ${v}`).not.toMatch(/--(fs-(lg|xl|2xl|3xl)|t-(section|heading|title|display))\b/);
+  });
+});
+
+describe('Home CSS: both reading directions', () => {
+  it('keeps no room at a fixed side: what differs left and right is written from start to end', () => {
+    for (const css of [HOME, PARTS, WIDGETS, FRAME, STEPS, NOW])
+      for (const [sels, d] of rules(css)) for (const [p, v] of d) {
+        const say = `${sels.join(', ')} { ${p}: ${v} }`;
+        expect(p, say).not.toMatch(/^(padding|margin)-(left|right)$/);
+        // Four values: the second is the right side, the fourth the left one.
+        const four = /^(padding|margin|inset)$/.test(p) ? v.match(/(?:[^\s()]|\((?:[^()]|\([^()]*\))*\))+/g) ?? [] : [];
+        if (four.length === 4) expect(four[1], say).toBe(four[3]);
+      }
   });
 });

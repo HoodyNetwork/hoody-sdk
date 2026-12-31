@@ -10,7 +10,7 @@
  Vault                 │    Nothing runs on it any more. Pick another
                        │    computer in the top bar.
 On atlas ▾             │     Open Computers
- Programs              │
+ Programs & apps       │
  Schedules             │  ── This computer ────────────────────────────────────────────────────────────────────────────
  Scripts               │  VMs need a bare-metal server, with KVM on for the computer.
  Logs                  │  ─────────────────────────────────────────────────────────────────────────────────────────────

@@ -1,10 +1,10 @@
-// Vitest (New script): the scripts page's questions at the bottom of the flow. They are drawn under the step as the kit's
-// Questions section, after the step's body, one closed row; opened, each is a closed disclosure with its `#faq-<id>` anchor;
+// Vitest (New script): the scripts page's questions behind the "?" of the flow's head. In its panel each
+// is a closed disclosure with its `#faq-<id>` anchor;
 // opening one sends nothing. The two questions a first script raises (what can a script do, how does the assistant write
 // one) come first; that nobody has to code is said by the step's own three choices. Replaced: the overview (one computer whose assistant is on) and the bound sends (spies).
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { answerLines } from '@kit/layouts/faq.testing';
 import kitStrings from '@kit/strings.en.json';
-import { openQuestions } from '@kit/layouts/faq.testkit';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const io = vi.hoisted(() => ({ sent: [] as string[] }));
@@ -43,31 +43,26 @@ describe('New script questions', () => {
     const { items } = pageFaq(t);
     expect(items.slice(0, 2).map((i) => i.id)).toEqual(['whatCan', 'assistant']);
     for (const text of [S['faq.assistant.a'], S['flow.what.lead']]) expect(text).toContain('you check it before it goes live');
-    expect(S['flow.what.aiCardBody']).toBe('The assistant builds it from your words.');
+    expect(S['flow.what.aiCardBody']).toBe('The agent builds it from your words.');
     expect(S['flow.what.writeCard']).toBe('Write the code myself');
     expect(S['flow.what.ideaCard']).toBe('Start from an idea');
   });
 
-  it('are drawn under the step as closed questions with their anchors, and opening one sends nothing', async () => {
+  it('stand behind the "?" of the page with their anchors, the first one open, and opening one sends nothing', async () => {
     const user = userEvent.setup();
     await renderPage(page, { state: 'many', path: '/scripts/new/aaaaaaaaaa' });
-    const describeBox = await screen.findByRole('textbox', { name: strings['flow.what.describe'] }, SLOW);
-    const heading = await screen.findByRole('heading', { name: kitStrings['faq.title'] }, SLOW);
-    const section = heading.closest('section') as HTMLElement;
-    expect(section).toBeTruthy();
-    // After the step's body in reading order.
-    expect(describeBox.compareDocumentPosition(section) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    const row = within(section).getByRole('button', { name: kitStrings['faq.title'] });
-    expect(row.getAttribute('aria-expanded')).toBe('false');
-    openQuestions();
+    await screen.findByRole('textbox', { name: strings['flow.what.describe'] }, SLOW);
+    expect(screen.queryByRole('button', { name: strings['faq.whatCan.q'] })).toBeNull();
+    await user.click(await screen.findByRole('button', { name: kitStrings['faq.title'] }, SLOW));
+    const section = await screen.findByRole('dialog', { name: kitStrings['faq.title'] }, SLOW);
     const { items } = pageFaq(t);
     const questions = items.map((i) => within(section).getByRole('button', { name: i.q }));
-    for (const b of questions) expect(b.getAttribute('aria-expanded')).toBe('false');
+    for (const [n, b] of questions.entries()) expect(b.getAttribute('aria-expanded')).toBe(String(n === 0));
     for (const i of items) expect(document.getElementById(`faq-${i.id}`), i.id).not.toBeNull();
-    const whatCan = within(section).getByRole('button', { name: strings['faq.whatCan.q'] });
-    await user.click(whatCan);
-    await waitFor(() => expect(whatCan.getAttribute('aria-expanded')).toBe('true'));
-    expect(section.textContent).toContain(strings['faq.whatCan.a'].replace(/^- /gm, '').replace(/\n+/g, ''));
+    const assistant = within(section).getByRole('button', { name: strings['faq.assistant.q'] });
+    await user.click(assistant);
+    await waitFor(() => expect(assistant.getAttribute('aria-expanded')).toBe('true'));
+    for (const id of ['faq.whatCan.a', 'faq.assistant.a'] as const) expect(section.textContent).toContain(answerLines(strings[id]).join(''));
     expect(io.sent).toEqual([]);
   });
 });

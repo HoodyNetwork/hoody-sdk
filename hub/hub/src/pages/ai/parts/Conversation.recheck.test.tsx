@@ -11,6 +11,7 @@ import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } fr
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import '@app/fixtures';
 import AiTab from '../tab';
 import { chatRules } from './fixtures.chats';
 import { resetAttemptsForTests } from '@kit/agent/convComposer';

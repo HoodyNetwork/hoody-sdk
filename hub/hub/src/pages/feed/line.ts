@@ -7,7 +7,7 @@
 //   - What nobody has seen yet follows the agent's order: a new card that knows an answer stands behind the edge. A card goes only
 //     when the agent says that it is put away (`withdrawn`), or when it was answered. That a page does not name it says nothing:
 //     while the agent compares the cards with what the Bot has answered, it names the first two alone.
-import { withSheet, type Deck, type DeckState } from './deck';
+import { withAdvice, withSheet, type Deck, type DeckState } from './deck';
 import { typedFor } from './own';
 import type { Card } from './types';
 
@@ -60,11 +60,15 @@ export interface Line {
   sees(place: number): void;
   /** The cards before this place were gone past: whoever has no answer is left for later. */
   passes(place: number): void;
+  /** Somebody goes to this place because a line of the page led there ("Show it"). What stands on the way was not gone past: it stays
+   *  open, until they rest on it and go on. */
+  leads(place: number): void;
   rests(place: number): void;
 }
 
-/** `bot`: only the cards of this one stand in it (beside its chat). What was answered there counts here as well: the deck is the same. */
-export function createLine(deck: Deck, bot?: string): Line {
+/** `bot`: only the cards of this one stand in it (beside its chat, and on the page when it is open). What was answered there counts here
+ *  as well: the deck is the same. `takesLoose`: also those that name no Bot, as a finished draft does. */
+export function createLine(deck: Deck, bot?: string, takesLoose = false): Line {
   let st: LineState = { stops: [], at: 0 };
   let seen = -1;
   let isFresh = false;
@@ -84,6 +88,15 @@ export function createLine(deck: Deck, bot?: string): Line {
   /** The card whose answer was just taken back: it is open where it stands, and the page is on its way there. What is moved over on
    *  that way is not gone past. */
   let reopened = '';
+  /** The answers whose files did not arrive and whose card somebody has rested on since: it said so there. Until then such a card is
+   *  not gone past, also when the page went on from it by itself. */
+  const read = new Set<string>();
+  const isUnread = (id: string): boolean => {
+    const lost = deck.state().unfiled[id];
+    return lost !== undefined && !read.has(lost.key);
+  };
+  /** Cards that were open when a line of the page led past them. */
+  const kept = new Set<string>();
   const listeners = new Set<() => void>();
   const set = (next: Partial<LineState>): void => {
     st = { ...st, ...next };
@@ -105,7 +118,7 @@ export function createLine(deck: Deck, bot?: string): Line {
         past = 0;
         reopened = '';
         dealt = new Set();
-        for (const kept of [away, known, due]) kept.clear();
+        for (const old of [away, known, due, kept]) old.clear();
         st = { stops: [], at: 0 };
       }
       born = feed.createdAt;
@@ -113,7 +126,9 @@ export function createLine(deck: Deck, bot?: string): Line {
     const here = st.stops[st.at]?.card.id;
     // An answer, or words somebody is writing: their card stays where it is.
     if (here !== undefined && (isDealtWith(here) || typedFor(here) !== null)) isFresh = false;
-    const waiting = waitingIn(deck.state()).filter((c) => bot === undefined || c.bot === bot);
+    // A request for a yes goes before everything else that waits: the agent puts it second, for it does not know what is on the screen.
+    const mine = waitingIn(deck.state()).filter((c) => bot === undefined || c.bot === bot || (takesLoose && c.bot === ''));
+    const waiting = [...mine.filter((c) => c.kind === 'approval'), ...mine.filter((c) => c.kind !== 'approval')];
     for (const { card } of st.stops.slice(0, seen + 1)) if (gone.includes(card.id)) away.add(card.id);
     // An Undo: it was dealt with, waits again, and the agent did not bring it back. It is open in its old place and in no other, and
     // whatever stands from there on was not gone past any more.
@@ -132,16 +147,19 @@ export function createLine(deck: Deck, bot?: string): Line {
     }
     // What the Bot has finished, or asks back, comes right behind the card on the screen: the edge that is seen there makes room. Only
     // where the agent has it so far in front, and never twice.
-    const isBots = (c: Card): boolean => c.from === 'bot' && (c.kind === 'outcome' || c.kind === 'question');
+    // A request for the person's yes is news as well: work stands still until it is given.
+    const isBots = (c: Card): boolean => c.kind === 'approval' || (c.from === 'bot' && (c.kind === 'outcome' || c.kind === 'question'));
     const isNews = waiting.slice(0, waiting.findIndex((c) => c.id === here) + 2).some((c) => isBots(c) && !st.stops.slice(0, seen + 2).some((x) => x.card.id === c.id));
     const edge = st.stops[seen + 1];
-    const fixed = isFresh ? st.at : edge && !isDealtWith(edge.card.id) && !(isNews && !isBots(edge.card)) ? seen + 2 : seen + 1;
+    // For a yes even something of the Bot makes room there.
+    const isAsked = waiting[0]?.kind === 'approval' && edge?.card.kind !== 'approval' && !st.stops.slice(0, seen + 2).some((x) => x.card.id === waiting[0]?.id);
+    const fixed = isFresh ? st.at : edge && !isDealtWith(edge.card.id) && !isAsked && !(isNews && !isBots(edge.card)) ? seen + 2 : seen + 1;
     // One that waits takes in what is finished meanwhile, as a further quiet line: it is always shown as the agent has it now. Also on
     // the screen, where the agent does not know yet that it is there: else that result would be seen nowhere.
-    // A question keeps its words, and only its sheet can be a newer one.
+    // A question keeps its words: only its sheet can be a newer one, and the suggested answer somebody asked for comes to it.
     const newest = ({ card }: Stop): Card => {
       const now = waiting.find((c) => c.id === card.id);
-      return now?.kind === 'outcome' ? now : withSheet(card, now);
+      return now?.kind === 'outcome' ? now : withAdvice(withSheet(card, now), now);
     };
     if (st.stops.some((x, i) => i >= st.at && newest(x) !== x.card)) st = { ...st, stops: st.stops.map((x, i) => (i >= st.at ? { ...x, card: newest(x) } : x)) };
     const put = (): readonly Stop[] => arrange(st.stops, waiting, { fixed, isDue: (id, been) => due.get(id) === been, drops: isDealtWith });
@@ -162,7 +180,7 @@ export function createLine(deck: Deck, bot?: string): Line {
     past = Math.max(0, back < 0 ? place : Math.min(place, back));
     for (const [i, { card }] of stops.slice(0, past).entries()) {
       // It stands further down once more: there it is still to come.
-      if (!isDealtWith(card.id) && card.can.includes('skip') && !stops.slice(i + 1).some((x) => x.card.id === card.id)) deck.post(card, { kind: 'skip' });
+      if (!isDealtWith(card.id) && !isUnread(card.id) && !kept.has(card.id) && card.can.includes('skip') && !stops.slice(i + 1).some((x) => x.card.id === card.id)) deck.post(card, { kind: 'skip' });
     }
   };
   deck.subscribe(look);
@@ -189,21 +207,32 @@ export function createLine(deck: Deck, bot?: string): Line {
       seen = Math.max(seen, place);
     },
     passes,
+    leads(place) {
+      for (const { card } of st.stops.slice(st.at, place)) if (!isDealtWith(card.id)) kept.add(card.id);
+    },
     rests(place) {
+      kept.delete(st.stops[place]?.card.id ?? '');
       // Wherever the way there has ended, also when somebody stopped it: from now on going on counts again.
       reopened = '';
       if (place !== st.at) set({ at: place });
       passes(place);
+      const lost = deck.state().unfiled[st.stops[place]?.card.id ?? ''];
+      if (lost) read.add(lost.key);
+      // What was left open on the way comes once more, soon and not only at the end. Nothing was put off that would make the deck speak.
+      for (const id of kept) comes(id);
+      if (kept.size > 0) look();
     },
   };
 }
 
 /** One line per deck, and one more for each Bot it is seen beside: it is there again after a look at another page. */
 const lines = new WeakMap<Deck, Map<string, Line>>();
-export function lineOf(deck: Deck, bot?: string): Line {
+export function lineOf(deck: Deck, bot?: string, takesLoose = false): Line {
   const all = lines.get(deck) ?? new Map<string, Line>();
   lines.set(deck, all);
-  const line = all.get(bot ?? '') ?? createLine(deck, bot);
-  all.set(bot ?? '', line);
+  // "Of nobody" ('') is one line, and "of all" (no `bot`) is another.
+  const key = bot === undefined ? 'all' : `${takesLoose ? 'with' : 'only'} ${bot}`;
+  const line = all.get(key) ?? createLine(deck, bot, takesLoose);
+  all.set(key, line);
   return line;
 }

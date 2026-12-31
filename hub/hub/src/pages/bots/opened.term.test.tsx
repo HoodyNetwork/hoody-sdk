@@ -8,7 +8,7 @@ import { renderPage, type PageSession } from '../../../scripts/term/render';
 import { act, queryAllByRole, semanticsOf, type Role } from '../../term/prim/semantics';
 
 const CHIEF = 'c-atlas~a1b2c3d4e5f60718293a4b5c~chief';
-const ORIGIN = 'https://chief-shop-bot.hoody.bot/';
+const ORIGIN = 'https://chief-my-app-bot.hoody.bot/';
 
 let s: PageSession | null = null;
 afterEach(() => { s?.close(); s = null; });

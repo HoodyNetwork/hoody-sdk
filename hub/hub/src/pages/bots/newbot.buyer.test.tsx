@@ -9,6 +9,7 @@ import { readSetupState } from '@core/setup';
 import { installTransport, transport } from '@core/transport';
 import availability from '@kit/states/strings.en.json';
 import kit from '@kit/strings.en.json';
+import { jobField } from './newbot.testkit';
 import page from './page';
 import strings from './strings.en.json';
 
@@ -84,8 +85,8 @@ describe('New Bot with no server', () => {
     const d = await openRead(setupFixtures(kind, { full: true, servers: true, rental: true }));
     keepsForm(d);
     await userEvent.click(within(d).getByRole('button', { name: strings['list.noComputer.action'] }));
-    // Get a computer opens over the Bot's form, which stays where it is.
-    expect(await screen.findByRole('dialog', { name: 'Get a computer' }, { timeout: 30000 })).toBeInTheDocument();
+    // New computer opens over the Bot's form, which stays where it is.
+    expect(await screen.findByRole('dialog', { name: 'New computer' }, { timeout: 30000 })).toBeInTheDocument();
     expect(where()).toBe('/bots');
     expect(d).toBeInTheDocument();
   }, 60000);
@@ -125,7 +126,7 @@ describe('New Bot with no server', () => {
     noForm(d);
   }, 60000);
 
-  it('a name typed before the reservations could not be read: the form stays, says it, and asks before it closes', async () => {
+  it('a job typed before the reservations could not be read: the form stays, says it, and asks before it closes', async () => {
     let answer = () => {};
     const held = new Promise<void>((res) => { answer = res; });
     const base = setupFixtures('expired', { full: true });
@@ -134,28 +135,26 @@ describe('New Bot with no server', () => {
     const rules = [reply(reservations, async () => { await held; return answers.refused(500, 'SERVER_ERROR'); }), ...base];
     await renderPage(page, { path: '/bots?drawer=new', state: 'eligible', rules, realm: 'all', computer: false, shell: { realms: [], realmId: 'all', computers: [] } });
     const d = await screen.findByRole('dialog', { name: strings['newBot.title'] }, { timeout: 30000 });
-    const name = () => within(d).getByRole<HTMLInputElement>('textbox', { name: strings['newBot.name'] });
-    await within(d).findByRole('textbox', { name: strings['newBot.name'] }, { timeout: 20000 });
-    await userEvent.clear(name());
-    await userEvent.type(name(), 'my-own');
+    const job = await waitFor(() => jobField(d), { timeout: 20000 });
+    await userEvent.type(job, 'my-own');
     answer();
     await within(d).findByText(availability['availability.reservedUnread'], {}, { timeout: 20000 });
-    expect(name()).toHaveValue('my-own');
+    expect(jobField(d)).toHaveValue('my-own');
     expect(within(d).getByRole('button', { name: availability['availability.retry'] })).toBeInTheDocument();
     expect(getServer(d)).toBeNull();
-    await userEvent.click(name());
+    await userEvent.click(jobField(d));
     await userEvent.keyboard('{Escape}');
     expect(await screen.findByText(kit['drawer.discardAsk'])).toBeInTheDocument();
   }, 60000);
 
-  it('a name typed before the answer: the way to a server takes the form\'s place and closes without a question', async () => {
+  it('a job typed before the answer: the way to a server takes the form\'s place and closes without a question', async () => {
     let answer = () => {};
     const held = new Promise<void>((res) => { answer = res; });
     const rules = setupFixtures('unavailable', { full: true }).map((r) => (r.route !== (freeTierRoute as unknown) ? r
       : { ...r, answer: async (req: FixtureRequest) => { await held; return typeof r.answer === 'function' ? r.answer(req) : r.answer; } }));
     await renderPage(page, { path: '/bots?drawer=new', state: 'buyer', rules, realm: 'all', computer: false, shell: { realms: [], realmId: 'all', computers: [] } });
     const d = await screen.findByRole('dialog', { name: strings['newBot.title'] }, { timeout: 30000 });
-    await userEvent.type(await within(d).findByRole('textbox', { name: strings['newBot.name'] }, { timeout: 20000 }), 'x');
+    await userEvent.type(await waitFor(() => jobField(d), { timeout: 20000 }), 'x');
     answer();
     await within(d).findByRole('link', { name: availability['availability.get'] }, { timeout: 20000 });
     await userEvent.keyboard('{Escape}');

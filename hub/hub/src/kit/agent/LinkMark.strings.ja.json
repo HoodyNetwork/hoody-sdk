@@ -55,5 +55,7 @@
   "path.why.missing": "{{name}}に該当するファイルやフォルダーがありません。",
   "path.why.refused": "{{name}}はこのパスの確認を拒否しました。",
   "path.why.failed": "{{name}}でこのパスを確認できませんでした。",
-  "path.why.other": "{{name}}では、このパスはファイルでもフォルダーでもありません。"
+  "path.why.other": "{{name}}では、このパスはファイルでもフォルダーでもありません。",
+  "mark.beside": "チャットの横に開く",
+  "mark.newTab": "新しいタブで開く"
 }

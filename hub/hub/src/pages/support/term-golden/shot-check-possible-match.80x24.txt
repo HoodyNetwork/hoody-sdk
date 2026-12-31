@@ -12,7 +12,7 @@
  │ ◷ This may have gone through
  │   Your message may have been sent. We couldn't confirm it.
  │   Check again looks through your tickets. It never sends anything.
- │   A message like this one is in the ticket (09:00 AM). It may be this one,
+ │   A message like this one is in the ticket (9:00 AM). It may be this one,
  │   or an earlier copy.
  │   Stop tracking this message: the draft unlocks. If it did go through,
  │   sending it again can post it twice.

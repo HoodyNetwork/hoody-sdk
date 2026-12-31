@@ -60,19 +60,19 @@ test('not a date: nothing is drawn', async () => {
 });
 
 test('another moment in the same place reads its own age at once, never the last moment\'s clock sample', async () => {
-  // Two hour-cadence moments (no tick between them): the second, shown 50 minutes after the first was drawn, is
-  // 36 h 1 min old now ("2 days ago"); read at the first one's sample it would be 35 h 11 min ("yesterday").
+  // Two moments, no tick between them: the second, shown 50 minutes after the first was drawn, is 48 h 1 min old now
+  // ("2 days ago"); read at the first one's sample it would be 47 h 11 min ("1 day ago").
   const start = Date.now();
   let open: ((at: number) => void) | null = null;
   function Place() {
-    const [at, setAt] = useState(start - 36 * H + M);
+    const [at, setAt] = useState(start - 48 * H + M);
     open = setAt;
     return <When at={at} live="past" />;
   }
   const f = await draw(<Place />);
-  expect(f).toContain('yesterday');
+  expect(f).toContain('1 day ago');
   setSystemTime(new Date(start + 50 * M));
-  open!(start + 50 * M - 36 * H - M);
+  open!(start + 50 * M - 48 * H - M);
   const g = await t!.settle();
   expect(g).toContain('2 days ago');
 });

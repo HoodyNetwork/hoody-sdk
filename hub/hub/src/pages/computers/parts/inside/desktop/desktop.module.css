@@ -1,0 +1,60 @@
+/* The place Desktop: one bar, the screen, and the way back to the Hub's own keys. */
+.window {
+  container: desktop-window / inline-size;
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.bar { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); align-items: center; min-block-size: 44px; padding-block-end: var(--sp-3); }
+.ident { display: flex; flex: 0 0 auto; gap: var(--sp-3); align-items: center; min-inline-size: 0; white-space: nowrap; }
+.name, .firstTitle { color: var(--hx-title); font: 600 16px/24px var(--font-text); }
+.envSign { flex: none; inline-size: 16px; block-size: 16px; vertical-align: -3px; }
+.tools { display: flex; flex: 1 1 auto; flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); align-items: center; justify-content: flex-end; min-inline-size: 0; }
+.icons { display: inline-flex; gap: var(--sp-1); align-items: center; }
+.field { display: inline-flex; gap: var(--sp-2); align-items: center; min-inline-size: 0; }
+.fieldLabel { color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); }
+
+.notes { display: grid; gap: var(--sp-2); padding-block-end: var(--sp-3); }
+.notes:empty { display: none; }
+
+.body { display: flex; flex-direction: column; gap: var(--sp-3); min-inline-size: 0; }
+.body[data-fill] { gap: 0; }
+
+/* Stopped or stopping: the screen with its wallpaper nearly out, not the whole height of a screen, and the words on a plate. */
+.stage { min-block-size: 400px; clip-path: var(--shape-card); }
+
+/* As high as the window leaves below the Hub's bar, the page's head and this bar; the desktop's own bar stays in sight. */
+.live { --live-high: max(400px, calc(100dvh - 364px)); }
+.out:focus-visible { outline: 2px solid var(--hx-focus); outline-offset: 2px; }
+.shown { display: flex; flex-direction: column; }
+.screen { position: relative; flex: 1 1 auto; box-sizing: border-box; inline-size: 100%; min-inline-size: 0; min-block-size: 0; overflow: hidden; background: #1b1e24; }
+.screen[data-desktop='asks'] { background: var(--hx-fill); }
+.frame { display: block; inline-size: 100%; block-size: 100%; border: 0; }
+.screen[data-desktop='loading'] .frame { visibility: hidden; }
+
+.cover { position: absolute; inset: 0; display: flex; flex-direction: column; gap: var(--sp-4); align-items: center; justify-content: center; padding: var(--sp-6); color: #f4f5f7; font: 600 20px/28px var(--font-text); text-align: center; }
+.says { position: relative; }
+.dots { position: relative; display: flex; gap: var(--sp-2); }
+.cover i { inline-size: 8px; block-size: 8px; background: #8f96a3; animation: opening 1.2s steps(2, jump-none) infinite; }
+.cover i:nth-child(2) { animation-delay: .2s; }
+.cover i:nth-child(3) { animation-delay: .4s; }
+
+/* The sample's still desktop (Sample.tsx): the wallpaper fills every width, the windows keep their size. */
+.sample { position: absolute; inset: 0; overflow: hidden; }
+.wall { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; object-position: right bottom; }
+.windows { position: absolute; inset: 12px 24px 46px; inline-size: calc(100% - 48px); block-size: calc(100% - 58px); object-fit: contain; object-position: left center; }
+.tasks { position: absolute; inset: auto 0 0; display: flex; align-items: center; justify-content: space-between; block-size: 34px; background: #181b1e; }
+.tasks img { block-size: 34px; }
+
+@keyframes opening { from { opacity: .3; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .cover i { animation: none; } }
+
+.slow { flex: none; background: var(--hx-card); }
+.row { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); align-items: center; }
+
+@container desktop-window (width < 600px) {
+  .ident { flex: 1 1 100%; flex-wrap: wrap; gap: var(--sp-1) var(--sp-2); }
+  .tools { flex-basis: 100%; justify-content: flex-start; }
+  .live { --live-high: max(280px, calc(100dvh - 480px)); }
+}

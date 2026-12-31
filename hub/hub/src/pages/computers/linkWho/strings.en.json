@@ -1,0 +1,9 @@
+{
+  "anyone": "Anyone with the link can open it.",
+  "some": "Only people its access rules let in can open it.",
+  "own": "Its access rules decide who can open it.",
+  "nobody": "Nobody can open it, this computer is private.",
+  "unknown": "Can't tell who can open it now. Access rules may keep people out.",
+  "reading": "Checking who can open it…",
+  "general": "Anyone with the link can open it, unless access rules say no."
+}

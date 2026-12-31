@@ -11,7 +11,7 @@ import { acpWire, parseAcpAgents } from '../acp';
 import {
   FIRST, agentLine, agentName, approvalsStart, claudeReady, defaultAgent, defaultModel, folderChoices, folderName, folderOk, foldersOf, homeOf, linkedAgent, noModelReady, otherAgents, parseRemembered,
   pickFilterValues, pickRows, reconcileAgent, rememberedOf,
-  claudeModelFor, claudeView, memberOf, startOptsOf, withPicks, type Choices,
+  claudeModelFor, claudeView, memberOf, onComputer, pickedLast, pickedOn, startOptsOf, withPicks, type Choices,
 } from './logic';
 import { modelName, planStands } from '@kit';
 
@@ -47,6 +47,25 @@ describe('remembered choice', () => {
     expect(Object.keys(stored).sort()).toEqual(['agent', 'approvals', 'runsWith', 'v']);
     expect(parseRemembered(JSON.parse(JSON.stringify(stored)))).toEqual({ v: 2, ...c });
     expect(parseRemembered(rememberedOf({ agent: { kind: 'general' }, approvals: 'default', runsWith: 'hoody' }))).toEqual({ v: 2, agent: { kind: 'general' }, approvals: 'default', runsWith: 'hoody' });
+  });
+
+  it('a model kept for a computer stands there; a malformed one is dropped alone', () => {
+    const at = (n: number) => n.toString(16).padStart(24, '0');
+    const base = rememberedOf({ agent: null, approvals: 'strict', runsWith: 'claude', model: 'claude-code/claude-opus-5-6' });
+    // Only read now: what an earlier Hub kept. The Hub's one last choice (kit lastModel) reads the same way.
+    const r = { ...base, on: [{ cid: at(1), runsWith: 'hoody' as const, model: 'openai/gpt-5', level: 'high' }] };
+    expect(pickedLast(at(1), { spec: 'openai/gpt-5', level: 'high' })).toEqual(r.on[0]);
+    expect(pickedLast(at(1), { spec: 'claude-code/claude-opus-5-6' })).toEqual({ cid: at(1), runsWith: 'claude', model: 'claude-code/claude-opus-5-6' });
+    expect(parseRemembered(JSON.parse(JSON.stringify(r)))).toEqual(r);
+    // On that computer its own pick stands, on another the account's.
+    expect(onComputer(r, at(1))).toMatchObject({ runsWith: 'hoody', approvals: 'strict' });
+    expect(onComputer(r, at(1)).model).toBeUndefined();
+    expect(onComputer(r, at(2))).toBe(r);
+    // Another pick (approvals) keeps it.
+    expect(pickedOn(withPicks(r, { approvals: 'default' }), at(1))).toEqual({ cid: at(1), runsWith: 'hoody', model: 'openai/gpt-5', level: 'high' });
+    const mixed = parseRemembered({ ...base, on: [{ cid: 'x', runsWith: 'hoody', model: 'a/b' }, { cid: at(3), runsWith: 'hoody', model: 'claude-code/claude-opus-5-6' }, { cid: at(4), runsWith: 'claude', model: 'openai/gpt-5' }, null] });
+    // A plan with a model that is not its own keeps the plan alone.
+    expect(mixed.on).toEqual([{ cid: at(4), runsWith: 'claude', model: '' }]);
   });
 
   it('no agent picked is stored as none, and a picked Just chat as a pick: both come back as stored', () => {
@@ -330,6 +349,9 @@ describe('startOptsOf: what a start is handed', () => {
   it('Automatic review is handed on only when turned on; off says nothing (the agent decides)', () => {
     expect(startOptsOf({ ...base, autoReview: true })).toEqual({ agent: 'chat', model: providers.FREE, strict: false, autoReview: true });
     expect(startOptsOf({ ...base, autoReview: false })).toEqual({ agent: 'chat', model: providers.FREE, strict: false });
+    expect(startOptsOf({ ...base, autoReview: true, reviewer: 'openai/gpt-5' })).toMatchObject({ autoReview: true, reviewer: 'openai/gpt-5' });
+    expect(startOptsOf({ ...base, autoReview: true, reviewer: '' })).not.toHaveProperty('reviewer');
+    expect(startOptsOf({ ...base, autoReview: false, reviewer: 'openai/gpt-5' })).not.toHaveProperty('reviewer');
   });
   it('Claude Code carries its model ("" = its default) and no Hoody model', () => {
     expect(startOptsOf({ ...base, runsWith: 'claude', model: '' })).toEqual({ agent: 'chat', claude: { model: '' }, strict: false });
@@ -349,7 +371,7 @@ describe('the chip\'s model name: the kit\'s one function, before the computer\'
   it('a Hoody AI spec with no name to show reads the word, never the spec', () => {
     expect(modelName(null, 'hoody-ai/upstream', 'A model')).toBe('A model');
     expect(modelName(null, 'hoody-ai/hoody-fast', 'A model')).toBe('hoody-fast');
-    expect(modelName(null, 'openai/gpt-5', 'A model')).toBe('openai/gpt-5');
+    expect(modelName(null, 'openai/gpt-5', 'A model')).toBe('GPT-5');
   });
 });
 

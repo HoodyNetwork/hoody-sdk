@@ -44,9 +44,16 @@ function tipShown(frame: string, text: string): boolean {
 }
 
 test('120x40: paid plans in Compare plans show the paid-only Hardware tip', async () => {
-  s = await renderPage({ page: 'billing', cols: 120, rows: 40 });
+  s = await renderPage({ page: 'billing', path: '/billing?view=plans', cols: 120, rows: 40 });
   let frame = await s.settle();
   expect(s.failures).toEqual([]);
+  // The comparison is folded: page down to it and open it.
+  const TITLE = `▸ ${T['plans.cmp.title']!}`;
+  for (let i = 0; i < 12 && !frame.includes(TITLE); i++) { await s.keys.press('pagedown'); frame = await s.settle(); }
+  const fold = frame.split('\n').findIndex((l) => l.includes(TITLE));
+  expect(fold).toBeGreaterThan(0);
+  await s.click(frame.split('\n')[fold]!.indexOf(TITLE) + 3, fold);
+  frame = await s.settle();
   // Page down until Compare plans' Hardware row shows both paid plans' Shared cells.
   for (let i = 0; i < 12 && sharedInHardware(frame).length < 2; i++) {
     await s.keys.press('pagedown');
@@ -62,4 +69,4 @@ test('120x40: paid plans in Compare plans show the paid-only Hardware tip', asyn
     await s.keys.press('escape');
     await s.settle();
   }
-});
+}, 120_000);

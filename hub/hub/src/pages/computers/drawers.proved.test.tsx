@@ -8,6 +8,7 @@ import type * as dataModule from './data';
 import { computers } from './fixtures';
 import { handleOf } from './logic';
 import page from './page';
+import { openKeyWindow } from './ssh.testing';
 import strings from './strings.en.json';
 
 // What each Check again's read-back answers here: true = it proved the change applied.
@@ -29,8 +30,7 @@ beforeEach(() => { h.proves = true; h.checks = 0; h.gate = Promise.resolve(); })
 
 async function heldSsh() {
   const page_ = await renderPage(page, { state: 'pendingOps', path: '/computers?sel=atlas.00a1&tab=connect' });
-  await userEvent.click(await screen.findByRole('button', { name: /^(Replace key|Add a key)$/ }, { timeout: 30000 }));
-  const d = await screen.findByRole('dialog', { name: sshTitle });
+  const d = await openKeyWindow('atlas', { timeout: 30000 });
   // The key is pasted, as a person brings one in: typed, each of its 98 characters draws the whole page again.
   await userEvent.click(within(d).getByRole('textbox', { name: strings['sshd.field'] }));
   await userEvent.paste(KEY);

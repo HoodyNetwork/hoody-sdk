@@ -56,6 +56,15 @@ export function openOutside(url: string, o: { shownAs?: string } = {}): boolean 
   return false;
 }
 
+/** An empty tab for content a page still has to read (a browser refuses a tab that comes after the press). Null where none
+ *  opened: the browser refused it, or the host is not a web page. The caller says so, and closes the tab if nothing comes. */
+export function openEmptyTab(): Window | null {
+  if (!hostEnv().browserPage) return null;
+  const tab = window.open('about:blank', '_blank');
+  if (tab) tab.opener = null;
+  return tab;
+}
+
 /** Opens a page of the Hub's own site that is not a Hub route ('/auth/…': sign-in, the token page), from a host
  *  that is not a web page: the path is resolved against the web Hub's origin as the host gave it (never guessed) and
  *  handed to openOutside. With no known origin it says, in a toast, that the page opens on the web: never a dead

@@ -2,14 +2,18 @@
 // and with which words and way out. Each side only wraps the result: the web in a PageFrame or a plain block, the
 // terminal in a PageFrame or a column box.
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { useCan, type ComputerStanding } from '@core';
+import { isFramed, useCan, useSetupState, type ComputerStanding, type SetupState } from '@core';
 import { Button } from '@kit/controls/Button';
+import { TextButton } from '@kit/controls/Link';
 import { ShellPicture } from '@kit/drawings/ShellPicture';
 import type { PageHeaderProps } from '@kit/layouts/PageHeader';
 import { useGo } from '@kit/nav';
 import { Band } from '@kit/states/Band';
 import { EmptyState, ErrorState, Skeleton } from '@kit/states/States';
+import { OffScreen } from '@kit/states/OffScreen';
+import { useKeepsPress, useRestartComputer } from '@kit/states/RestartComputer';
 import { FreePlanAvailability } from '@kit/states/FreePlanAvailability';
+import type { ServerStep } from '@kit/states/serverStep.pure';
 import { type Translate, useStrings } from '@kit/strings';
 import { type ShellComputer, type ShellData, useInShell, useShellData } from './context';
 import { followPageLink, type PageLink, usePageLink } from './pageLinks';
@@ -19,8 +23,8 @@ import strings from './strings.en.json';
 interface ComputerRequiredBase {
   /** none: no computer chosen · stopped: the chosen one is not running · failed: reading it failed. none shows as
    *  loading, or as not loaded with Try again, until the shell's computer list is known. A known list with no
-   *  computer at all is not "none": it says there are none yet, with Get a computer (or, in a realm that is empty
-   *  while other realms hold computers, Show all realms); the page's title, body and action are for the pick. */
+   *  computer at all is not "none": it says there are none yet, or none in this realm, with New computer (in a realm it goes
+   *  into that realm) or, where none can be made, why and the way out; the page's title, body and action are for the pick. */
   state: 'none' | 'stopped' | 'failed';
   /** With `stopped`: how the computer stands, in core's words (computerStanding). One that is not stopped but paused,
    *  starting, failed, unclear, expired, deleted or on a reinstalled server is said to be that, in one wording for every
@@ -84,6 +88,38 @@ function notRunningWords(t: Translate<typeof strings>, lifecycle: ComputerStandi
   }
 }
 
+/** The computer's dark screen with its one button: Start, sent and followed by the kit's one journey (kit/states/RestartComputer,
+ *  core/restart.ts), the same as in the menu. That journey is kept outside the page, so between the press and the open page the screen
+ *  says "Starting" all the way, whatever the lists say meanwhile. A page's own `action` stays the only button. */
+function Off({ id, name, standing, title, why, open, openWhy, own }: {
+  id: string; name: string | undefined; standing: 'stopped' | 'paused' | 'starting'; title: string; why: ReactNode; open: ReactNode; openWhy: string; own: ReactNode;
+}) {
+  const t = useStrings(strings);
+  const listed = useShellData().computers.find((c) => c.id === id);
+  // A restart pressed on the page under this screen, and not sent yet, goes on waiting.
+  useKeepsPress(id);
+  const start = useRestartComputer({
+    computer: { id, ...(name ? { name } : {}) },
+    // Start itself goes to the account API by the id alone, so it is offered without a known server too; whether the computer
+    // answers again can then only be told by the list.
+    target: listed?.target ?? (listed?.project ? { project: { id: listed.project }, container: { id } } : null),
+  });
+  const who = name || listed?.name;
+  const going = listed?.making || !who ? title : t('cr.on.title', { name: who });
+  // Nothing was sent yet: what it waits for, with Cancel where there is a title of its own ("Waiting for atlas").
+  if (start.at === 'working' && start.before !== undefined) return <OffScreen waits title={start.title ?? going} why={start.line} action={own === undefined && start.title !== null ? start.button : own} />;
+  // The page's own button stays beside the wait.
+  if (start.at === 'working') return <OffScreen waits title={going} why={listed?.making ? why : t('cr.starting.bodyOpens')} action={own} />;
+  // Started from elsewhere and not followed here: the way to Computers stays.
+  if (standing === 'starting') return <OffScreen waits title={going} why={why} action={own === undefined ? open : own} />;
+  // Start only for a computer that is known to be stopped, here and in the top bar's list.
+  const mine = own === undefined && standing === 'stopped' && listed?.lifecycle === 'stopped';
+  if (mine && start.at === 'ask' && start.button) return <OffScreen title={title} kept={t('cr.off.kept')} why={why} action={start.button} />;
+  // It did not come back, was refused, or this sign-in may not start it: its own words, with its button or the way to Computers.
+  if (mine && start.at === 'ended') return <OffScreen title={title} why={start.line} action={start.button ?? open} />;
+  return <OffScreen title={title} kept={t('cr.off.kept')} why={why === undefined ? openWhy : why} action={own === undefined ? open : own} />;
+}
+
 /** The state to draw under the header (or alone, inline). */
 export function useComputerRequiredContent(props: ComputerRequiredProps): ReactNode {
   const { state, lifecycle, name, title, body, action, error, onRetry, retrying } = props;
@@ -97,6 +133,10 @@ export function useComputerRequiredContent(props: ComputerRequiredProps): ReactN
   const inShell = useInShell();
   const mayCreate = useCan('account');
   const canPick = shell.computers.length > 0 && switcher;
+  const billing = usePageLink('billing');
+  // The account's own state says whether a computer can be made: the same read as the card about the server.
+  const empty = state === 'none' && inShell && shell.computers.length === 0;
+  const setup = useSetupState({ enabled: empty && mayCreate && !shell.computersRead });
   // none needs a known list: while the shell's list loads it reads as loading, and a failed read as not loaded
   // with the shell's Try again, never "No computer selected". The person's Try again keeps that button on screen,
   // busy, through its own read (focus stays on it); any other read shows loading. The attempt ends when its read is
@@ -133,26 +173,51 @@ export function useComputerRequiredContent(props: ComputerRequiredProps): ReactN
     // The words name Computers while this load has it, unless the host wants no way out here (`action={null}`: it is on
     // the computer's own page already).
     const about = props.computerId ?? shell.computerId ?? '';
-    const other = notRunningWords(t, lifecycle, name, computers !== null && action !== null, !inMenu && action !== null && shell.computers.some((c) => c.id !== shell.computerId), shell.startsWatched?.has(about) === true, shell.computers.find((c) => c.id === about)?.making);
-    const said = other?.title ?? title ?? (name ? t('cr.stopped.titleNamed', { name }) : t('cr.stopped.title'));
+    const listed = shell.computers.find((c) => c.id === about);
+    const other = notRunningWords(t, lifecycle, name, computers !== null && action !== null, !inMenu && action !== null && shell.computers.some((c) => c.id !== shell.computerId), shell.startsWatched?.has(about) === true, listed?.making);
+    const said = other?.title ?? title ?? (name?.trim() ? t('cr.stopped.titleNamed', { name }) : t('cr.stopped.title', { name: listed?.name?.trim() || t('computer.thisStart') }));
     if (props.inline && props.line) return <Band tone="warn" size="table" /* noDetails: how the computer stands as last read, not a rejection */>{said}</Band>;
+    // Off, paused or starting: the computer's dark screen, as on its own page. The page's words say what it is needed for.
+    if (other === null || lifecycle === 'paused' || lifecycle === 'starting') {
+      return (
+        <Off
+          id={about}
+          name={name}
+          standing={lifecycle === 'starting' ? 'starting' : other ? 'paused' : 'stopped'}
+          title={other ? other.title : name?.trim() ? t('cr.off.title', { name }) : said}
+          why={other ? other.body : body}
+          open={showsOpen ? <Button variant="primary" onPress={() => followPageLink(computers, go)}>{t('cr.openComputers')}</Button> : undefined}
+          openWhy={showsOpen ? t('cr.stopped.body') : t('cr.stopped.bodyNoLink')}
+          own={action}
+        />
+      );
+    }
     return (
       <EmptyState
-        icon="computer"
-        waiting={lifecycle === 'starting'}
-        // Stopped and starting have a drawing; paused, failed, expired and the rest are not "off" and keep the icon.
-        picture={lifecycle === 'starting' ? <ShellPicture kind="starting" /> : other === null ? <ShellPicture kind="off" /> : undefined}
+        icon={lifecycle === 'gone' ? 'not-found' : 'warn'}
         title={said}
-        body={other ? other.body : body === undefined ? (showsOpen ? t('cr.stopped.body') : t('cr.stopped.bodyNoLink')) : (body ?? undefined)}
+        body={other.body}
         action={action === undefined ? open : (action ?? undefined)}
       />
     );
   }
   // No computer at all in what the top bar lists: not a pick; the page's pick words give way to the shell's.
-  const none = inShell && shell.computers.length === 0 ? noComputersYet(t, shell, mayCreate, computers, go) : null;
+  const none = empty ? noComputersYet(t, shell, setup.data, mayCreate, computers, go) : null;
+  // In a box of its own, so it takes no plate beside the one button.
+  const all = none?.others && shell.setRealm ? <span><TextButton onPress={() => shell.setRealm?.('all')}>{t('cr.showAllRealms')}</TextButton></span> : undefined;
+  const stuck = none && mayCreate ? noneToMake(setup.data) : null;
   // With a computer to pick, the way out is the pick itself, in place.
   const pick = action === undefined && canPick ? <Button onPress={openComputerSwitcher}>{t('cr.pickComputer')}</Button> : undefined;
-  const fallback = (
+  const renew = billing && !isFramed() ? <Button variant="primary" onPress={() => followPageLink(billing, go)}>{t('cr.ended.renew')}</Button> : undefined;
+  const fallback = stuck?.mode ? (
+    <FreePlanAvailability
+      mode={stuck.mode}
+      title={stuck.ended ? t('cr.ended.title') : none?.title}
+      {...(stuck.ended ? { icon: 'error' as const, body: t('cr.ended.body'), action: renew } : {})}
+      also={all}
+      onRefresh={setup.refetch}
+    />
+  ) : stuck ? <EmptyState icon={stuck.ended ? 'error' : 'server'} title={stuck.ended ? t('cr.ended.title') : none?.title ?? ''} body={t('cr.ended.body')} action={renew} secondary={all} /> : (
     <EmptyState
       icon="computer"
       // None here, and a way to one: its free place. With one to pick, or no way to one, the icon.
@@ -161,6 +226,7 @@ export function useComputerRequiredContent(props: ComputerRequiredProps): ReactN
       // The pick's words, the page's own too, name the top bar: with the pick in the account menu the button says it alone.
       body={none ? none.body : inMenu && pick ? undefined : body === undefined ? t('cr.none.body') : (body ?? undefined)}
       action={none ? (none.way ? <Button variant="primary" onPress={none.way.press}>{none.way.label}</Button> : undefined) : action === undefined ? pick : (action ?? undefined)}
+      secondary={all}
     />
   );
   // No server either: the same card in its place, about the server (inline, in the page's own words for what needs it).
@@ -169,25 +235,38 @@ export function useComputerRequiredContent(props: ComputerRequiredProps): ReactN
 
 /** The known computer list is empty: what the top bar lists has no computer at all. In one realm that says only that
  *  this realm is empty (a computer in no realm counts for no realm, so the other realms' counts cannot prove the account
- *  has none), with All realms as the way out where the session may switch. "None yet" is said only for All realms: its
- *  way out is the Computers page's Get a computer drawer; a session that cannot create a computer (a token session never
- *  has the account capability) or a load without Computers gets the words alone, never a dead button. */
+ *  has none); "none yet" is said only for All realms. The way out is the same in both, the Computers page's New computer
+ *  window: with a realm picked it makes the computer in that realm. A session that cannot create a computer (a token
+ *  session never has the account capability) or a load without Computers gets the words alone, never a dead button.
+ *  `others`: computers are known outside this realm, so All realms has something to show. */
 function noComputersYet(
   t: Translate<typeof strings>,
   shell: ShellData,
+  setup: SetupState | undefined,
   mayCreate: boolean,
   computers: PageLink | null,
   go: (to: string) => void,
-): { title: string; body: string; way?: { label: string; press: () => void } } {
-  const setRealm = shell.setRealm;
-  if (shell.realmId !== 'all') {
-    if (!setRealm) return { title: t('cr.emptyRealm.title'), body: t('cr.emptyRealm.bodyPinned') };
-    return { title: t('cr.emptyRealm.title'), body: t('cr.emptyRealm.body'), way: { label: t('cr.showAllRealms'), press: () => setRealm('all') } };
-  }
+): { title: string; body?: string; way?: { label: string; press: () => void }; others?: boolean } {
   const get = mayCreate && computers ? { kind: computers.kind, href: `${computers.href}?get=1` } : null;
+  const way = get ? { way: { label: t('cr.getComputer'), press: () => followPageLink(get, go) } } : {};
+  if (shell.realmId === 'all') return { title: t('cr.empty.title'), body: t(mayCreate ? 'cr.empty.body' : 'cr.empty.bodyCannot'), ...way };
+  const body = get ? t('cr.emptyRealm.body') : !shell.setRealm ? t('cr.emptyRealm.bodyPinned') : mayCreate ? undefined : t('cr.empty.bodyCannot');
   return {
-    title: t('cr.empty.title'),
-    body: t(mayCreate ? 'cr.empty.body' : 'cr.empty.bodyCannot'),
-    ...(get ? { way: { label: t('cr.getComputer'), press: () => followPageLink(get, go) } } : {}),
+    title: t('cr.emptyRealm.title'),
+    ...(body ? { body } : {}),
+    ...way,
+    others: setup?.accountComputers === true || shell.realms.some((r) => r.id !== shell.realmId && !!r.computers),
   };
+}
+
+/** Why New computer could make none now, as far as the account's state says it (the Computers page says the same); null:
+ *  nothing known stands in its way. `mode`: said by the card about the server. `ended`: the last server's time is over;
+ *  neither: its servers wait for a payment, and Renew is the way out, as after an end. An
+ *  account that never had a server is not here: the card about the server speaks for it first. */
+function noneToMake(setup: SetupState | undefined): { mode?: ServerStep; ended?: boolean } | null {
+  if (!setup) return null;
+  const coming = setup.reserved ? { mode: 'paidReserved' as const } : setup.reservedUnread ? { mode: 'reservedUnread' as const } : {};
+  if (setup.kind === 'expired') return { ended: true, ...coming };
+  if (setup.kind === 'reinstalled' && setup.room === 'none') return { mode: 'choices', ...coming };
+  return setup.blocked === 'full' ? { mode: 'full' } : setup.blocked ? {} : null;
 }

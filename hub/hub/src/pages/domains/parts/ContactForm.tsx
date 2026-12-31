@@ -7,12 +7,13 @@
 // countries, and the number; it is sent as the API stores it (`+<code>.<number>`).
 import { hostEnv, useCore } from '@core';
 import { Button, CountryFlag, FormSection, PickerPanel, Popover, Select, TextField, hubLocale, useStrings, type PickerItem } from '@kit';
-import { type Dispatch, type SetStateAction, useEffect, useMemo, useRef, useState } from 'react';
+import { type Dispatch, type ReactNode, type SetStateAction, useEffect, useMemo, useRef, useState } from 'react';
 import {
   COUNTRY_CODES, callingCodes, composePhone, countryChoices, countryName, countryOfCode, internationalPhone, isCountryCode, mainCallingCode, phoneParts, type ContactProblem,
 } from '../contactChecks';
 import type { ContactField, ContactFields } from '../logic';
 import strings from '../strings.en.json';
+import s from './Domains.module.css';
 
 /** What a new owner starts with: the account's email and the browser's country ('' when unknown). */
 export interface OwnerPrefill {
@@ -207,6 +208,11 @@ export function PhoneField({ value, onChange, country, draft, errorMessage, prob
   );
 }
 
+/** Two short fields side by side on the web; a terminal keeps one field a line. */
+export function Duo({ children }: { children: ReactNode }) {
+  return hostEnv().browserPage === true ? <div className={s.duo}>{children}</div> : <>{children}</>;
+}
+
 export function OwnerFields({ f, draft, onField, err, problem, focus }: {
   f: ContactFields;
   /** See PhoneField's `draft`. */
@@ -224,8 +230,10 @@ export function OwnerFields({ f, draft, onField, err, problem, focus }: {
     <>
       {/* Calm and first: nothing here is checked against the world, the owner email is (the registry's confirmation). */}
       <FormSection title={t('contact.g.owner')} description={t('contact.realDetails')}>
-        <TextField label={t('contact.f.firstName')} autoComplete="given-name" value={f.firstName} onChange={onField('firstName')} errorMessage={err('firstName')} focusOnError={focus === 'firstName'} />
-        <TextField label={t('contact.f.lastName')} autoComplete="family-name" value={f.lastName} onChange={onField('lastName')} errorMessage={err('lastName')} focusOnError={focus === 'lastName'} />
+        <Duo>
+          <TextField label={t('contact.f.firstName')} autoComplete="given-name" value={f.firstName} onChange={onField('firstName')} errorMessage={err('firstName')} focusOnError={focus === 'firstName'} />
+          <TextField label={t('contact.f.lastName')} autoComplete="family-name" value={f.lastName} onChange={onField('lastName')} errorMessage={err('lastName')} focusOnError={focus === 'lastName'} />
+        </Duo>
         <TextField label={t('contact.f.organization')} autoComplete="organization" value={f.organization} onChange={onField('organization')} errorMessage={err('organization')} focusOnError={focus === 'organization'} />
       </FormSection>
       <FormSection title={t('contact.g.reach')}>
@@ -235,17 +243,19 @@ export function OwnerFields({ f, draft, onField, err, problem, focus }: {
       <FormSection title={t('contact.g.address')}>
         <TextField label={t('contact.f.address1')} autoComplete="address-line1" value={f.address1} onChange={onField('address1')} errorMessage={err('address1')} focusOnError={focus === 'address1'} />
         <TextField label={t('contact.f.address2')} autoComplete="address-line2" value={f.address2} onChange={onField('address2')} errorMessage={err('address2')} focusOnError={focus === 'address2'} />
-        <TextField label={t('contact.f.city')} autoComplete="address-level2" value={f.city} onChange={onField('city')} errorMessage={err('city')} focusOnError={focus === 'city'} />
-        <TextField label={t('contact.f.state')} autoComplete="address-level1" value={f.state} onChange={onField('state')} errorMessage={err('state')} focusOnError={focus === 'state'} />
-        <TextField label={t('contact.f.postalCode')} autoComplete="postal-code" value={f.postalCode} onChange={onField('postalCode')} errorMessage={err('postalCode')} focusOnError={focus === 'postalCode'} />
-        <Select
-          label={t('contact.f.country')}
-          options={countries}
-          maxRows={countries.length}
-          value={isCountryCode(f.country) ? f.country.trim().toUpperCase() : undefined}
-          onChange={onField('country')}
-          errorMessage={err('country')}
-        />
+        <Duo>
+          <TextField label={t('contact.f.city')} autoComplete="address-level2" value={f.city} onChange={onField('city')} errorMessage={err('city')} focusOnError={focus === 'city'} />
+          <TextField label={t('contact.f.state')} autoComplete="address-level1" value={f.state} onChange={onField('state')} errorMessage={err('state')} focusOnError={focus === 'state'} />
+          <TextField label={t('contact.f.postalCode')} autoComplete="postal-code" value={f.postalCode} onChange={onField('postalCode')} errorMessage={err('postalCode')} focusOnError={focus === 'postalCode'} />
+          <Select
+            label={t('contact.f.country')}
+            options={countries}
+            maxRows={countries.length}
+            value={isCountryCode(f.country) ? f.country.trim().toUpperCase() : undefined}
+            onChange={onField('country')}
+            errorMessage={err('country')}
+          />
+        </Duo>
       </FormSection>
     </>
   );

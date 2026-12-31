@@ -1,0 +1,3 @@
+/* The percent takes one width, so the bars under each other start at one line. */
+.pct { min-inline-size: 5ch; font-variant-numeric: tabular-nums; }
+.track { flex: none; inline-size: 60px; }

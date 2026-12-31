@@ -10,7 +10,7 @@
  Vault                 │     How do I add a domain?         Networking             9 days ago  · Closed
                        │     Old question about bots        Bots                   9 days ago  · Closed for good
 On atlas ▾             │
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

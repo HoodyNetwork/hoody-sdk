@@ -66,7 +66,7 @@ describe.each(links)('%s to B while the top bar shows A', (_what, link) => {
     await renderPage(schedules, { realm: 'all', rules, path: at('/schedules?sel=cron%3Auser%2Fa3') });
     await userEvent.click((await screen.findAllByRole('button', { name: /More actions/ }, LONG))[0]!);
     await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(schedulesStrings['action.delete']) }));
-    await screen.findByText('Delete sync-photos?');
+    await screen.findByText('Delete sync-assets?');
     await userEvent.click(screen.getAllByRole('button', { name: schedulesStrings['action.delete'] }).at(-1)!);
     await waitFor(() => expect(w.to).toEqual([B.id]), LONG);
     expect(shown()).toBe(B.id);
@@ -75,7 +75,8 @@ describe.each(links)('%s to B while the top bar shows A', (_what, link) => {
   it('Files: a new folder is made on B, and the pane names B', async () => {
     await renderPage(files, { realm: 'all', rules, path: at('/files?path=%2Fsrv') });
     const pane = await screen.findByRole('region', { name: filesStrings['pane.a'] }, LONG);
-    await userEvent.click(await within(pane).findByRole('button', { name: filesStrings['action.newFolder'] }, LONG));
+    // With one folder shown its buttons stand in the page's head, beside the name of the place.
+    await userEvent.click(await screen.findByRole('button', { name: filesStrings['action.newFolder'] }, LONG));
     const dialog = await screen.findByRole('dialog').catch(() => screen.findByRole('alertdialog'));
     await userEvent.type(within(dialog).getByRole('textbox', { name: filesStrings['name.label'] }), 'made');
     await userEvent.click(within(dialog).getByRole('button', { name: filesStrings['action.create'] }));
@@ -91,7 +92,7 @@ describe.each(links)('%s to B while the top bar shows A', (_what, link) => {
 });
 
 describe('Scripts, a script of B while the top bar shows A', () => {
-  const at = (computer: string) => `/scripts?sel=${encodeURIComponent(`${computerHandle(B)}~daily-digest.ts`)}&computer=${encodeURIComponent(computer)}`;
+  const at = (computer: string) => `/scripts?sel=${encodeURIComponent(`${computerHandle(B)}~daily-digest.ts`)}&tab=overview&computer=${encodeURIComponent(computer)}`;
 
   it('opened by a link that names B: Run now goes to B', async () => {
     await renderPage(scripts, { realm: 'all', rules, path: at(computerSel(B)) });

@@ -33,24 +33,36 @@ function rule(css: string, selector: string): string {
 describe('ListDetailPage detail header at phone width', () => {
   const phone = phoneBlocks(read('ListDetailPage.module.css'));
 
-  it('the header wraps and the name takes its own line', () => {
-    expect(rule(phone, '.detailHeader')).toMatch(/flex-wrap:\s*wrap/);
-    expect(rule(phone, '.detailTitles')).toMatch(/flex-basis:\s*100%/);
+  it('the name keeps its line with the end buttons, and the page buttons take the whole line under it', () => {
+    const css = read('ListDetailPage.module.css');
+    expect(css).toMatch(/\n\.detailStacked,\n\.detailNarrow \{\s*display: grid;\s*grid-template-columns: minmax\(0, 1fr\) auto;/);
+    expect(css).toMatch(/\n\.detailStacked \.detailActions,\n\.detailNarrow \.detailActions \{\s*grid-column: 1 \/ -1;/);
+    expect(read('ListDetailPage.tsx')).toContain('narrow && s.detailNarrow');
   });
 
-  it('the name wraps instead of being cut to a few letters', () => {
-    expect(rule(phone, '.detailTitle')).toMatch(/white-space:\s*normal/);
-    expect(rule(phone, '.detailTitle')).toMatch(/overflow-wrap:\s*anywhere/);
+  it('a title made of words wraps; a name beside Back stays one line, cut at its end, and is read whole in its title and its menu', () => {
+    const css = read('ListDetailPage.module.css');
+    expect(rule(css, '.detailTitle.detailTitleWraps')).toMatch(/white-space:\s*normal/);
+    expect(rule(css, '.detailTitle.detailTitleWraps')).toMatch(/overflow-wrap:\s*anywhere/);
+    expect(rule(phone, '.backSlot:has(> .back) ~ .detailTitle')).toMatch(/text-overflow:\s*ellipsis/);
+    const tsx = read('ListDetailPage.tsx');
+    expect(tsx).toContain('title={plainText(title) || undefined}');
+    expect(tsx).toContain("about={menuAbout ?? (typeof title === 'string' ? { name: title } : undefined)}");
   });
 
-  it('the name wraps beside the mark while the status moves to the meta line', () => {
-    expect(rule(phone, '.detailTitleLine')).toMatch(/flex-wrap:\s*nowrap/);
-    expect(rule(phone, '.detailLeading + .detailTitle')).toMatch(/min-inline-size:\s*0/);
-    expect(read('ListDetailPage.tsx')).toContain('narrow && status && <span className={s.detailStatus}>');
+  it('the name gives way beside its mark and its status, and the facts move under the header', () => {
+    const css = read('ListDetailPage.module.css');
+    expect(rule(css, '.detailTitle')).toMatch(/min-inline-size:\s*0/);
+    expect(rule(css, '.detailLeading')).toMatch(/flex:\s*none/);
+    const tsx = read('ListDetailPage.tsx');
+    expect(tsx).toContain('const metaBelow = narrow || below;');
+    expect(tsx).toContain('{metaBelow && metaLine && <div className={s.detailFacts}');
   });
 
-  it('the actions wrap onto a row of their own', () => {
-    expect(rule(phone, '.detailActions')).toMatch(/flex-wrap:\s*wrap/);
+  it('the actions wrap among themselves, inside the header', () => {
+    const line = rule(read('ListDetailPage.module.css'), ':is(.detailActions, .detailEnd)');
+    expect(line).toMatch(/flex-wrap:\s*wrap/);
+    expect(line).toMatch(/max-inline-size:\s*100%/);
   });
 });
 

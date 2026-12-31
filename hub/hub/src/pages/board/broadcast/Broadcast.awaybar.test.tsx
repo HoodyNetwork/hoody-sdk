@@ -7,6 +7,8 @@ import { Drawer } from '@kit';
 import { BroadcastView, type BroadcastViewProps } from './Broadcast';
 import { goLive, rig } from './test/rig';
 
+vi.mock('../../computers/linkWho', () => ({ useLinkWho: () => 'who' }));
+
 function phoneViewport(phone: boolean) {
   vi.spyOn(window, 'matchMedia').mockImplementation(
     (q: string) =>

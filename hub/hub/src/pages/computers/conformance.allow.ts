@@ -5,6 +5,16 @@ import type { PageAllow } from '@app/conformance/allow';
 export const allow: PageAllow = {
   'std.deepImport': {
     'parts/CreateDrawer.tsx': true,
+    // The parts below are not exported from the kit's barrel; a row goes when its part is.
+    'parts/inside/all/ServerPlate.tsx': true, // SpecSheet, the sheet of a server, and the lamp of its state
+    'parts/inside/all/usePlateFacts.ts': true, // the types of SpecSheet's facts and problems
+    'parts/inside/all/card/Counts.tsx': true, // the lamp of what waits or failed
+    'parts/inside/all/card/Groups.tsx': true, // Lit, the block with a coloured head
+    'parts/inside/all/card/bits.tsx': true, // the face of a Bot, the lamp and the sign of a computer
+    'parts/inside/all/card/off.tsx': true, // openAskDock, the way to ask an agent why it is down
+    'parts/inside/overview/Now.tsx': true, // Lit, the same block as on the card, the lamp and the look's rows
+    'parts/inside/overview/Version.tsx': true, // the lamp of the menu's row for a new version
+    'parts/VersionUpdates.tsx': true, // UpdateBand, the yellow band of a restart that waits, and its words
   },
   'literal.debt': {
     // RealmsLine 1 = the realm chip button (moved here from Bits.tsx RealmIds): the kit
@@ -39,7 +49,7 @@ export const allow: PageAllow = {
     'parts/projects/ProjectCard.tsx': 1, // the two shortcuts beside the card's Access word, as in Overview.tsx
   },
   'layout.cssGap': {
-    'parts/parts.module.css': 9,
+    'parts/parts.module.css': 8,
     'parts/Desktop.module.css': 2, // own distances
     'parts/Run.module.css': 2, // own distances
     'parts/TabA.module.css': 3, // own distances
@@ -115,7 +125,10 @@ export const allow: PageAllow = {
     'snapshots/SnapshotsTab.tsx overlay:computers-snapshots-tab-from': 2, // 1 -> 2: the project picker's last line (its `add` prop: the label "New project" and a press)
     'snapshots/ZipBackup.tsx': 1,
     'snapshots/ZipBackup.tsx overlay:computers-snapshots-tab-zip-add': 1,
-    'view.tsx': 12, // the ⋯ list in the DetailPage menu (read, fail-closed); text the rule cannot read here (a list over data, a prop, a key chosen at run time)
+    // the ⋯ list in the DetailPage menu (read, fail-closed); text the rule cannot read here (a list over data, a prop, a key chosen at run time).
+    // 16 since 28 Dec, 19 before; may only fall. This list still said 12; the 4 above that are the props of the version line in Overview.tsx.
+    'view.tsx': 16,
+    'parts/VersionUpdates.tsx overlay:computers-version-restart': 1, // 1 since 28 Dec, 1 before without a row; may only fall. One line per computer: a list over data
     'widget.tsx': 6, // OwnServerLabel: the server's own name comes from a hook (useServerName), a call the explain walk does not measure
     'parts/Permissions.tsx': 1, // permissions tab: the access drawer content is counted in its overlay region
     'parts/OpenOn.tsx': 1, // what each row opens, one sentence of the list openUses.ts, said to screen readers only
@@ -162,7 +175,7 @@ export const allow: PageAllow = {
     // Bits.tsx 4: Popover.trigger of MoreRealms (Tooltip + Popover on tap, as kit IpInfo) and OutsideTag,
     // plus two older; allowed while the kit slot table lacks Popover.trigger.
     'parts/Bits.tsx': 4,
-    'parts/ComputersList.tsx': 13, // 11 -> 13: own markup in a kit place
+    'parts/ComputersList.tsx': 12, // own markup in a kit place
     'parts/CreateDrawer.tsx overlay:computers-create': 1, // slot-direct-fail-closed (until=slot-direct-platform): a value written directly in a slot that takes no text must be one the check can read
     'parts/Desktop.tsx': 5,
     'parts/Firewall.tsx': 3, // slot-direct-fail-closed (until=slot-direct-platform): 1 -> 2, a value written directly in a slot that takes no text must be one the check can read; 2 -> 3: own markup in a kit place
@@ -182,7 +195,6 @@ export const allow: PageAllow = {
     'parts/ZeroState.tsx overlay:computers-zero-state-held-dismiss': 1,
     'snapshots/ZipBackup.tsx': 2, // anatomy-wrapper-root-check (until=slot-wrapper-store): a page-local wrapper in a slot is judged by what it renders
     'parts/AccessPeople.tsx overlay:computers-access-people-add': 2, // own markup in a kit place
-    'parts/Features.tsx': 2, // own markup in a kit place
     'parts/HoodyAiHelp.tsx': 1, // own markup in a kit place
     'parts/projects/ProjectCard.tsx': 1, // own markup in a kit place
     'view.tsx': 2, // own markup in a kit place
@@ -275,10 +287,10 @@ export const allow: PageAllow = {
     'parts/ServerAi.tsx': 1,
   },
   'ui.pageLook': {
-    'parts/ComputerCard.module.css': 34, // 32 -> 34: the unseen copy of the realm's name (its least width) and the rule between two figures
+    'parts/ComputerCard.module.css': 33, // the unseen copy of the realm's name (its least width) and the rule between two figures
     'parts/Firewall.module.css': 9, // 2 -> 9: own font, colour or fill set by the page
     'parts/Network.module.css': 27, // 21 -> 27: own font, colour or fill set by the page
-    'parts/parts.module.css': 52, // includes the popover title and realm list of the shared MoreRealms
+    'parts/parts.module.css': 51, // includes the popover title and realm list of the shared MoreRealms
     'parts/Desktop.module.css': 21, // own font, colour or fill set by the page
     'parts/TabA.module.css': 41, // own font, colour or fill set by the page
     'parts/projects/projects.module.css': 26, // own font, colour or fill set by the page

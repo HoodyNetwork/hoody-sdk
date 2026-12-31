@@ -3,22 +3,22 @@
  ▌Skills   Instructions   Memory
  Skills                                                          + Add a skill
  Know-how for a task, such as f┌──────────────────────────────────────────────┐
- Bots’ helpers here, not by the│▌    Find one in the Skill Hub                │
- / Search               Filters│       Skills other people published. You read│
-     Name ↑                    │       one before you install it.             │
- ▾ Needs you · 2               │  ↓  Bring over from Claude or Codex          │
-       broken                  │       Copies the skills they already keep on │
-       Its SKILL.md could not b│       this computer.                         │
-       read, so agents can’t us│  ✎  Have one written                         │
-       it.                     │       Starts a new chat with an agent that   │
-       deploy-check            │       writes skills with you.                │
-       Check a deploy before it└──────────────────────────────────────────────┘
-       goes out.                                                              █
- ▾ Other skills · 4                                                           █
-       pdf-tools                   ● Off                  Made here           █
-       Fill and read PDF forms.                                               ▀
-       release-notes               ● Another copy is used Made here
-       Write release notes from
+ Bots’ helpers here, not by the│▌ +  Write it yourself                        │
+ / Search               Filters│       A name, what it is for, and the        │
+     Name ↑                    │       instructions.                          │
+ ▾ Needs you · 2               │     Paste a link                             │
+       broken                  │       To a skill on GitHub, skills.sh or a   │
+       Its SKILL.md could not b│       website. You read it before you add it.│
+       read, so agents can’t us│     Find one in the Skill Hub                │
+       it.                     │       Skills other people published. You read│
+       deploy-check            │       one before you install it.             │
+       Check a deploy before it│  ↓  Bring over from Claude or Codex          │
+       goes out.               │       Copies the skills they already keep on │
+ ▾ Other skills · 4            │       this computer.                         │
+       pdf-tools               │  ✎  Have one written                         │
+       Fill and read PDF forms.│       Starts a new chat with an agent that   │
+       release-notes           │       writes skills with you.                │
+       Write release notes from└──────────────────────────────────────────────┘
        the merged changes.
        release-notes               ● On                   This project
  Page shortcuts paused

@@ -1,0 +1,19 @@
+/* The page's first thing without a server: a domain, which needs none. */
+.first {
+  display: grid;
+  justify-items: start;
+  gap: var(--sp-2);
+}
+
+.first h2 {
+  margin: 0;
+  color: var(--hx-title);
+  font: var(--t-title-phone);
+}
+
+.first p {
+  max-inline-size: 56ch;
+  margin: 0 0 var(--sp-2);
+  color: var(--hx-muted-text);
+  font: var(--t-body);
+}

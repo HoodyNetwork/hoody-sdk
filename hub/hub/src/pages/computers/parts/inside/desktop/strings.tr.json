@@ -1,0 +1,9 @@
+{
+  "new": "Yeni masaüstü",
+  "making": "{{name}} üzerinde Masaüstü {{n}} oluşturuluyor…",
+  "nothing": "Açık bir şey yok",
+  "first": "Masaüstü {{n}} şununla açılsın",
+  "get": "Kurulu değil. Kurmak için bir terminalde çalıştırın: {{command}}",
+  "viewers_one": "{{count}} izleyici",
+  "viewers_other": "{{count}} izleyici"
+}

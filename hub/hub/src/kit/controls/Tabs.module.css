@@ -1,4 +1,5 @@
-/* Underline tabs. The control group sets the target height. The scroller's
+/* The strip of tabs. How a tab is joined to the page under it stands in joined.module.css; among a row's toolbar controls (the
+   Board) a tab is underlined instead. The control group sets the target height. The scroller's
    fades use the alpha channel of an opaque ink token. */
 .tabs {
   display: flex;
@@ -19,8 +20,7 @@
 
   /* The line is the bar's own inset shadow, painted under its children, never a border: the strip scrolls
      (overflow-x clips its children to its box), so only a line inside that box can pass under the current tab, whose
-     fill covers it (open at the bottom). */
-  box-shadow: inset 0 calc(-1 * var(--bw)) 0 var(--hx-folder-line);
+     fill covers it (open at the bottom). joined.module.css draws it. */
 }
 
 /* The computer's colour band sits on the bar's top edge. The bar is its containing block (a sticky bar already
@@ -110,8 +110,8 @@
   inset-inline-start: calc(50% + var(--sp-half));
   inline-size: var(--sp-2);
   block-size: var(--sp-2);
-  border-radius: var(--r-round);
-  background: var(--hx-warn-fill);
+  border-radius: 0;
+  background: var(--sign-needs);
   color: var(--tabs-sticky-bg, var(--hx-bg)); /* the ring's */
   box-shadow: 0 0 0 var(--bw) currentcolor;
   content: '';
@@ -168,6 +168,14 @@
   height: var(--tabs-h);
 }
 
+/* Joined tabs stand close: the room between two words is mostly their own padding. The first one starts at the page's edge; after
+   the last one the open tab's foot has its room (the scroller clips what lies outside). */
+.bar:not([data-toolbar-row]) .list {
+  --tabs-gap: var(--sp-1);
+
+  padding-inline-end: max(var(--sp-2), var(--r-1));
+}
+
 .tab {
   position: relative;
   display: inline-flex;
@@ -192,9 +200,9 @@
   transition: color var(--dur-press) linear;
 }
 
-.tab[data-clipped]:not(:focus-visible, [data-dragging]) {
-  opacity: 0;
-  pointer-events: none;
+/* A tab's pixel sign before its label (TabItem.sign), never squeezed. */
+.sign {
+  flex: none;
 }
 
 .tab[data-hovered] {
@@ -211,6 +219,20 @@
   box-shadow: var(--focus-ring-inset);
 }
 
+[data-hx-look='studio'] .bar[data-toolbar-row] .tab {
+  border-block-end: var(--bw-2) solid transparent;
+}
+
+/* Keep the selection visible when the inset focus ring replaces the shadow. */
+[data-hx-look='studio'] .bar[data-toolbar-row] .tab[data-selected] {
+  border-block-end: var(--bw-2) solid var(--tab-bar, currentcolor);
+  font-weight: var(--fw-medium);
+}
+
+[data-hx-look='studio'] .bar[data-toolbar-row] .tab[data-selected]:not([data-focus-visible], [data-drop-target]) {
+  box-shadow: none;
+}
+
 .tab[data-disabled] {
   color: var(--hx-faint);
   cursor: default;
@@ -220,8 +242,8 @@
 /* Forced colours drop shadows and gradients. Only the leaves may opt out of forced colours (the
    accent contract), so the line becomes a real bottom border on the tab list, in a system colour the mode keeps, and
    every tab reaches one line width over it (a negative bottom margin; the list is border-box, so the bar keeps its height): a
-   grey tab's clear bottom edge lets it show, the chosen tab's Canvas edge covers it (open at the bottom). A grey tab is
-   a GrayText frame, the chosen one CanvasText on Canvas; keyboard focus is a Highlight outline inside the frame (the
+   closed tab's clear bottom edge lets it show, the open tab's Canvas edge covers it (open at the bottom). A closed tab is words
+   only, the open one has a CanvasText frame on Canvas (joined.module.css); keyboard focus is a Highlight outline inside the frame (the
    inset focus ring is a shadow, which forced colours remove). */
 @media (forced-colors: active) {
   .list {
@@ -281,12 +303,25 @@
 
 /* Close the gaps before scrolling. The drop bar follows --tabs-gap.
    A count's unit belongs to the accessible name at every width. */
-.scroller[data-tight] {
+.scroller[data-tight]:not([data-view-strip] *) {
   --tabs-gap: var(--sp-3);
 }
 
-.scroller[data-tight] .tab {
+.scroller[data-tight]:not([data-view-strip] *) .tab {
   gap: var(--sp-1);
+}
+
+.bar:not([data-toolbar-row]) .scroller[data-tight]:not([data-view-strip] *) .list {
+  --tabs-gap: var(--sp-half);
+}
+
+.bar:not([data-toolbar-row]) .scroller[data-tight]:not([data-view-strip] *) .tab {
+  padding-inline: var(--sp-2);
+}
+
+/* The first word stays where the page's words start. */
+.bar:not([data-toolbar-row]) .scroller[data-tight]:not([data-view-strip] *) .tab:first-child {
+  padding-inline-start: max(var(--tab-bleed, 0px), var(--sp-2));
 }
 
 .badgeUnit {
@@ -309,11 +344,21 @@
 
 /* The count of what waits for the person: the accent, framed, as the count of the Bots list's "Needs your attention". */
 .badge[data-tone='attention'] {
+  min-inline-size: var(--count-size);
   padding-inline: var(--sp-1);
   border-radius: var(--r-1);
+  font: var(--count-font);
   background: var(--hx-acc);
   box-shadow: 0 0 0 var(--bw) var(--hx-acc-edge);
   color: var(--hx-acc-ink);
+}
+
+[data-hx-look='studio'] .badge[data-tone='attention'] {
+  padding-inline: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--hx-ink);
+  font-weight: var(--fw-bold);
 }
 
 /* What a tab holds, as small marks after its label (TabItem.marks): one colour, on the label's middle line, 6 px apart at
@@ -341,13 +386,13 @@
   flex: none;
   inline-size: var(--sp-2);
   block-size: var(--sp-2);
-  border-radius: var(--r-round);
-  background: var(--hx-warn-fill);
+  border-radius: 0;
+  background: var(--sign-needs);
   content: '';
 }
 
 .marks[data-tab-look='danger']::after {
-  background: var(--hx-danger-fill);
+  background: var(--sign-failed);
 }
 
 .marksMore {
@@ -390,7 +435,7 @@
 .bar[data-stacked] .strip {
   margin-inline: calc(-1 * var(--pane-inset, 0px));
   padding-inline: var(--pane-inset, 0);
-  box-shadow: inset 0 calc(-1 * var(--bw)) 0 var(--hx-folder-line);
+  box-shadow: inset 0 calc(-1 * var(--bw)) 0 var(--tab-edge, var(--hx-folder-line));
 }
 
 .bar[data-stacked] .end {
@@ -553,6 +598,6 @@
 }
 
 /* Keep focus on the active descendant when the tab group also reports it. */
-.tabs[data-focus-visible]:has(:focus-visible):not(:focus) {
+.tabs[data-focus-visible]:not(:focus) {
   outline: none;
 }

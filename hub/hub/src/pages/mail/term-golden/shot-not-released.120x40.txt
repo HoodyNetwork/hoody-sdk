@@ -1,6 +1,6 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  [✎ Compose]            │ Forwarding
- Computers             │     Mail                │
+ Computers             │     Email               │
  Files                 │   @ Addresses           │
  Bots                  │     Domains             │ · Coming soon
 ▌Email               3 │     Webhooks            │   Forwarding isn't available yet.
@@ -10,7 +10,7 @@
  Vault                 │   Inboxes               │
                        │   A ada@hoody.email  2  │
 On atlas ▾             │   A work@ada.hoody.… 1  │
- Programs              │   O orders@hoodymail.…  │
+ Programs & apps       │   A alerts@hoodymail.…  │
  Schedules             │                         │
  Scripts               │                         │
  Logs                  │                         │

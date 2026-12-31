@@ -16,8 +16,8 @@ const SRC = join(HUB, 'src');
 /** The membership: a name joins an entry only together with this list, and only if the closure stays clean. */
 const MEMBERS: Record<string, readonly string[]> = {
   'kit/pure.ts': [
-    'agentLogin', 'agentSignedOut', 'bytesToGb', 'bytesToMemoryGb', 'cityAndCountry', 'codeLangOfPath', 'countryFlag', 'formatDate', 'formatDateTime', 'formatDateTimeUtc', 'formatMemory', 'formatMoment', 'formatNumber', 'formatPercent', 'formatRelative', 'formatStorage', 'formatTime',
-    'hubDir', 'hubLocale', 'ipDetailsFrom', 'makeT', 'matchesSearch', 'normalizeHexColor', 'platformHosts', 'platformText', 'type IpDetails', 'type PlatformHosts',
+    'agentLogin', 'agentSignedOut', 'bytesToGb', 'bytesToMemoryGb', 'cityAndCountry', 'codeLangOfPath', 'countryFlag', 'formatAge', 'formatDate', 'formatDateTime', 'formatDateTimeUtc', 'formatDay', 'formatMemory', 'formatMoment', 'formatNumber', 'formatPercent', 'formatRelative', 'formatStorage', 'formatTime',
+    'hubDir', 'hubLocale', 'ipDetailsFrom', 'makeT', 'matchesSearch', 'normalizeHexColor', 'placeBeside', 'placeLine', 'platformHosts', 'platformText', 'type IpDetails', 'type PlatformHosts',
     // Bots voice: the Talk machine, for pages/bots/voice (pending.ts, runner.ts).
     'VOICE_NOTES_CAP', 'VOICE_NOTE_TTL_MS', 'voiceInitial', 'voicePendingOf', 'voiceRestorePending', 'voiceStep',
     'type MaybeSent', 'type PendingIdentity', 'type VoiceEffect', 'type VoiceEvent', 'type VoiceMode', 'type VoiceState',
@@ -29,6 +29,8 @@ const MEMBERS: Record<string, readonly string[]> = {
     'botShape',
     // The cron preset model, for pages/schedules/logic.ts and pages/scripts (schedule words and picker).
     'CRON_EVERY', 'cronNextRuns', 'cronRecognise', 'cronToExpr', 'type CronField', 'type CronKit', 'type CronPreset', 'type CronPreview',
+    // A schedule in words on the reader's clock, for pages/schedules/parts/words.ts.
+    'cronFits', 'cronText', 'type CronClock',
     // An agent's timer that runs once, for pages/schedules (logic.ts, live.ts, parts/words.ts, parts/Detail.tsx).
     'onceState', 'onceTime', 'onceTimer', 'type OnceState',
     // The usage rollup parser, for pages/ai/logic.ts (spendTable).
@@ -43,6 +45,8 @@ const MEMBERS: Record<string, readonly string[]> = {
     'addressRoom', 'isMailAddress', 'splitAddresses',
     // Whether a two-key jump waits for its letter, for pages/files/folderKeys.ts.
     'jumpTakes',
+    // The address of the Logs page, for pages/logs/links.ts and pages/home/logic.ts.
+    'logsAddress', 'logsLinkFor', 'type LogsLinkOptions',
   ],
   'kit/hooks.ts': ['useNow', 'useShellData', 'useStrings'],
   // @core/pure: Node-loaded code (Playwright specs, the links.ts files they import) uses it.

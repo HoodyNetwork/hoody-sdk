@@ -5,6 +5,7 @@
   "aa.on": "{{computer}} 컴퓨터의 에이전트와 새 대화를 시작해요. 답변은 에이전트 패널에 표시돼요.",
   "aa.onShown": "현재 표시된 컴퓨터의 에이전트와 새 대화를 시작해요. 답변은 에이전트 패널에 표시돼요.",
   "aa.reads": "에이전트가 읽는 내용",
+  "aa.readsAll_other": "텍스트 {{count}}개 원문 그대로 보기",
   "aa.request": "내 요청",
   "aa.requestExact": "함께 보내는 지침 원문",
   "aa.copyText": "텍스트 복사",

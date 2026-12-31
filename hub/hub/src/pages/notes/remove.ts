@@ -1,5 +1,5 @@
 // Delete a note: the answer rules and the attempt record (no React here, so the unknown-outcome rules are tested without a browser).
-//   - Notes deletes a note for good, with everything inside it (it keeps no bin), so the page asks first (parts/DeleteNote.tsx).
+//   - The note and its contents go to the Trash for 30 days or, on older Notes, are deleted for good; the page asks first (parts/DeleteNote.tsx).
 //   - The delete is sent once. Only Notes' own `{ success: true }` is "deleted"; only Notes' own refusal is "not deleted".
 //   - Any other answer is unknown: the attempt stays on record under its note (`<computer id>~<note id>`), outside the dialog
 //     and the render, and offers Check again, which reads the CAPTURED note through the Api that sent the delete. Nothing
@@ -12,7 +12,7 @@
 //     sent, and Delete can be pressed again.
 //   - The records end with the session (sessionRemoveAttempts): after a sign-out, the next person in this tab sees no
 //     attempt of the last one, and an answer still out then finds its record gone and says nothing.
-import { onAuthPurge } from '@core';
+import { onAuthPurge, type Ctx } from '@core';
 import type { RemoveApi, Settled } from './api';
 import { notesCode } from './logic';
 import type { Computer, Rejection } from './types';
@@ -64,6 +64,10 @@ export interface RemoveTarget {
   readonly id: string;
   /** The title as the row showed it ('' for a note the list does not hold). */
   readonly title: string;
+  /** This Notes has a trash: the note can be restored there for 30 days. */
+  readonly trash?: boolean;
+  /** The account and realm it was asked in: a message about its end has a button only there. */
+  readonly from?: Ctx;
 }
 
 /** How an attempt ended. */

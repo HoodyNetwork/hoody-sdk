@@ -1,0 +1,15 @@
+{
+  "title": "Nicht lesbar",
+  "note": "Dateien, die auf den Upload gewartet haben, deren Eintrag der Computer aber nicht lesen kann. Worum es sich handelt, ist unbekannt.",
+  "item": "Eintrag {{n}}",
+  "why.damaged": "Der Eintrag ist beschädigt.",
+  "why.unreadable": "Er konnte gerade nicht gelesen werden. Später funktioniert es vielleicht.",
+  "size": "Die Größe des Datensatzes beträgt {{size}}.",
+  "go": "Löschen …",
+  "ask": "Eintrag {{n}} und seine Dateien löschen?",
+  "lose": "Jede Datei, die er auf {{name}} gespeichert hat, wird gelöscht. Sie sind möglicherweise die einzige Kopie von Änderungen, die den Dienst nie erreicht haben.",
+  "safe": "Beim Dienst ändert sich nichts. Dies lässt sich nicht rückgängig machen.",
+  "yes": "Löschen",
+  "done": "Gelöscht",
+  "held": "Ein nicht lesbarer Eintrag wurde möglicherweise gelöscht."
+}

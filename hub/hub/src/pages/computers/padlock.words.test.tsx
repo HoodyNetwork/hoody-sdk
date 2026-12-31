@@ -27,8 +27,9 @@ describe('computers: the padlock says what is set, never Private or Locked', () 
   it('a row with rules reads "Has access rules", and its popover lands on the Permissions tab', async () => {
     await renderPage(page, { path: '/computers' });
     const lock = await lockOf(strings['access.set']);
+    // The screen has the sign alone beside the name; its name and its popover say the words.
     const row = lock.closest('[data-row-id]') as HTMLElement;
-    expect(within(row).getByText(strings['access.short.set'])).toBeInTheDocument();
+    expect(row).toHaveTextContent(ruled.name);
     expect(row).not.toHaveTextContent(/Private|Locked/);
     await userEvent.click(lock);
     const pop = await screen.findByRole('dialog', { name: strings['access.title'] });
@@ -42,13 +43,14 @@ describe('computers: the padlock says what is set, never Private or Locked', () 
     const pop = await screen.findByRole('dialog', { name: strings['access.title'] });
     await userEvent.click(within(pop).getByRole('button', { name: strings['access.view'] }));
     await landedOnPermissions(strings, accessStrings['perm.who.title']);
-    // The page's list query holds the selected rows.
-    type Row = { id: string; name: string };
-    const lists = r.queryClient.getQueryCache().getAll().filter((q) => Array.isArray(q.state.data) && (q.state.data as Row[]).some((c) => c?.id === ruled.id && c.name === ruled.name));
-    expect(lists.length).toBeGreaterThan(0);
-    const edit = (f: (cs: Row[]) => Row[]) => act(() => { for (const q of lists) r.queryClient.setQueryData(q.queryKey, (d: Row[]) => f(d)); });
-    edit((cs) => cs.filter((c) => c.id !== ruled.id));
-    await waitFor(() => expect(screen.queryByText(accessStrings['perm.who.title'])).toBeNull());
+    // The page's list is its first page and the walk through all of them: the row leaves every list that holds it.
+    const isRow = (x: unknown) => { const c = x as { id?: string; name?: string } | null; return c?.id === ruled.id && c.name === ruled.name; };
+    const without = (d: unknown): unknown => (Array.isArray(d) ? d.filter((x) => !isRow(x)).map(without)
+      : d !== null && typeof d === 'object' && Object.getPrototypeOf(d) === Object.prototype ? Object.fromEntries(Object.entries(d).map(([k, v]) => [k, without(v)])) : d);
+    const held = r.queryClient.getQueryCache().getAll().filter((q) => JSON.stringify(without(q.state.data)) !== JSON.stringify(q.state.data));
+    expect(held.length).toBeGreaterThan(0);
+    act(() => { for (const q of held) r.queryClient.setQueryData(q.queryKey, without); });
+    await waitFor(() => expect(screen.queryAllByText(accessStrings['perm.who.title'])).toHaveLength(0), { timeout: 8000 });
     expect(screen.queryByRole('radiogroup', { name: accessStrings['acc.choice'] })).toBeNull();
   }, 40000);
 

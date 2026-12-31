@@ -21,7 +21,7 @@ const STATUS_KEY = {
   void: 'doc.status.void',
   issued: 'doc.status.issued',
 } as const satisfies Record<DocStatus, string>;
-const STATUS_TONE: Record<DocStatus, Tone> = { draft: 'neutral', sent: 'info', paid: 'ok', void: 'neutral', issued: 'info' };
+const STATUS_TONE: Record<DocStatus, Tone> = { draft: 'neutral', sent: 'accent', paid: 'ok', void: 'neutral', issued: 'info' };
 
 export const kindWord = (t: DocT, k: DocKind): string => t(KIND_KEY[k]);
 export const statusWord = (t: DocT, s: DocStatus): string => t(STATUS_KEY[s]);
@@ -47,18 +47,18 @@ export function useDocColumns(t: DocT) {
     const col = createColumnHelper<DocSummary>();
     return [
       col.accessor('number', { id: 'number', header: t('doc.col.number'), meta: { pinned: true, mono: true, listLabel: true }, cell: (c) => displayNumber(c.getValue()) }),
-      col.accessor('kind', { id: 'kind', header: t('doc.col.kind'), meta: { width: '150px', priority: 2 }, cell: (c) => kindWord(t, c.getValue()) }),
-      col.accessor('issueDate', { id: 'issued', header: t('doc.col.issued'), meta: { width: '130px', priority: 1 }, cell: (c) => dayOf(t, c.getValue()) }),
+      col.accessor('kind', { id: 'kind', header: t('doc.col.kind'), meta: { width: '110px', priority: 2 }, cell: (c) => kindWord(t, c.getValue()) }),
+      col.accessor('issueDate', { id: 'issued', header: t('doc.col.issued'), meta: { width: '120px', priority: 1 }, cell: (c) => dayOf(t, c.getValue()) }),
       col.accessor('status', {
         id: 'status',
         header: t('doc.col.status'),
-        meta: { width: '220px', priority: 2 },
+        meta: { width: '200px', priority: 2 },
         cell: (c) => {
           const mark = rowMark(t, c.row.original);
           return <StatusPill tone={statusTone(c.getValue())}>{mark ? t('doc.statusWithMark', { status: statusWord(t, c.getValue()), mark }) : statusWord(t, c.getValue())}</StatusPill>;
         },
       }),
-      col.accessor('amount', { id: 'amount', header: t('doc.col.amount'), meta: { width: '120px', align: 'end', priority: 1 }, cell: (c) => docTotal(c.getValue(), c.row.original.currency) }),
+      col.accessor('amount', { id: 'amount', header: t('doc.col.amount'), meta: { width: '100px', align: 'end', priority: 1 }, cell: (c) => docTotal(c.getValue(), c.row.original.currency) }),
     ];
   }, [t]);
 }

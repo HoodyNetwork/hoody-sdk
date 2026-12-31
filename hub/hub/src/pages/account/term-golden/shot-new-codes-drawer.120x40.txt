@@ -10,7 +10,7 @@
  Vault                 │ 6-digit code
                        │ │ [_][_][_][_][_][_]
 On atlas ▾             │ The 6-digit code from your authenticator app.
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

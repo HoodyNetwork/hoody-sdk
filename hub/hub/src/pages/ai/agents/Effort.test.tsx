@@ -76,7 +76,8 @@ async function pick(label: string) {
   // Its model's levels are read first.
   await waitFor(() => expect(change()).toBeEnabled());
   await userEvent.click(change());
-  await userEvent.click(await screen.findByRole('option', { name: label }));
+  // A level says its name first, then what it is good for.
+  await userEvent.click(await screen.findByRole('option', { name: (n) => n.startsWith(label) }));
 }
 
 afterEach(() => {
@@ -181,7 +182,10 @@ describe('the effort on the agent page', () => {
     await show('applies', { efforts: ['low', 'high'] });
     await waitFor(() => expect(change()).toBeEnabled());
     await userEvent.click(change());
-    expect((await screen.findAllByRole('option')).map((o) => o.getAttribute('data-key'))).toEqual(['default', 'low', 'high']);
+    const offered = await screen.findAllByRole('option');
+    const names = [levels['tl.default'], levels['tl.low'], levels['tl.high']];
+    expect(offered).toHaveLength(names.length);
+    names.forEach((n, i) => expect(offered[i]!.textContent!.startsWith(n), n).toBe(true));
     cleanup();
     await show('applies', { efforts: [] });
     await waitFor(() => expect(screen.queryByRole('button', { name: new RegExp(strings['ov.effort']) })).toBeNull());

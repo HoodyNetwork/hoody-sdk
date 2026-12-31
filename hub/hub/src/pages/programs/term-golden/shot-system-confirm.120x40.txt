@@ -1,6 +1,6 @@
- ▐━┓ HOODY HUB            Programs                               ◆ Personal ▾  ● atlas ▾  [A]
- Home                  │  ‹ Programs  Esc
- Computers             │  hoody-agent  ● Running                                                   + Launch an app  [⋯]
+ ▐━┓ HOODY HUB            Programs & apps                        ◆ Personal ▾  ● atlas ▾  [A]
+ Home                  │  ‹ Programs & apps  Esc
+ Computers             │  hoody-agent  ● Running                                                     + Open an app  [⋯]
  Files                 │
  Bots                  │  ── At a glance ──────────────────────────────────────────────────────────────────────────────
  Email               3 │  Kind      System program ⓘ
@@ -10,7 +10,7 @@
  Vault                 │      │ Restart hoody-agent?                               Esc × │
                        │  ── P│ ──────────────────────────────────────────────────────── │─────────────────────────────
 On atlas ▾             │  No a│ hoody-agent is one of the programs that keep this        │mputer
-▌Programs              │  they│ computer and the Hub working.                            │
+▌Programs & apps       │  they│ computer and the Hub working.                            │
  Schedules             │  1500│                                                          │                          [⋯]
  Scripts               │      │ • Bots and the agent stop answering until it runs again. │
  Logs                  │      │ • It stops for a moment, then starts again.              │

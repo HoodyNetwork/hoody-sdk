@@ -1,16 +1,16 @@
  ▐━┓ HOODY HUB                                        ◆ Personal ▾  Loading computers… ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Schedules                                        [Use with your agent]   + New schedule   [⋯]
- Computers             │
- Files                 │  / Search schedules
- Bots                  │  (•) Any  ( ) Commands  ( ) Scripts  ( ) Web requests  ( ) Agent  Status ▾
- Email                 │  [↻ Refresh]  View options ▾
- Domains               │
- Board                 │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
- Demo                  │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+ Computers             │  Commands, web requests, scripts and agent tasks that run by themselves
+ Files                 │  at set times.
+ Bots                  │
+ Email                 │  / Search schedules
+ Domains               │  (•) Any  ( ) Commands  ( ) Scripts  ( ) Web requests  ( ) Agent  Status ▾
+ Board                 │  [↻ Refresh]  View options ▾
+ Demo                  │
  Vault                 │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
                        │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
-On this computer       │
- Programs              │
+On this computer       │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+ Programs & apps       │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
 ▌Schedules             │
  Scripts               │
  Logs                  │

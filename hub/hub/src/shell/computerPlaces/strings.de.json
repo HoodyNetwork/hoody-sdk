@@ -1,0 +1,12 @@
+{
+  "work": "KI und Bots",
+  "schedules": "Zeitpläne",
+  "browsers": "Browser",
+  "programs": "Programme",
+  "vms": "VMs",
+  "scripts": "Skripte",
+  "moreSchedules": "Vielleicht gibt es mehr. Einige Zeitpläne konnten nicht gelesen werden.",
+  "morePrograms": "Vielleicht gibt es mehr. Öffne den Computer, um alles zu sehen, was läuft.",
+  "manage": "Einstellungen, Zugriff",
+  "manageTip": "Einstellungen, Zugriff, Speicher und Snapshots"
+}

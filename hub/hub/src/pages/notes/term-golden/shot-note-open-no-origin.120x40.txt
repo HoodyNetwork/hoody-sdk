@@ -10,7 +10,7 @@
  Vault                 │   │ /auth/home?realm=f1f1…f1f1&computer=c0a7…00a1#/notes                                    │
                        │   │ [c Copy link]                                                                           │
 On atlas ▾             │   └─────────────────────────────────────────────────────────────────────────────────────────┘
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

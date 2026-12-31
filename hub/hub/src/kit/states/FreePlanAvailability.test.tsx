@@ -128,6 +128,17 @@ describe('the card', () => {
     expect(show(<FreePlanAvailability mode="invite" />, { realm: 'r1' }).links[1]).toEqual([strings['availability.code'], '/home?setup=1&open_realm=all']);
   });
 
+  it('where Plans is a page of its own, the free server\'s next step is there, and the words say so', () => {
+    const pages = ['billing', 'home', 'plans'];
+    expect(show(<FreePlanAvailability mode="home" />, { pages }).links).toEqual([[strings['availability.goPlans'], '/plans?setup=1'], GET]);
+    expect(screen.getByText(strings['availability.plansNext'])).toBeInTheDocument();
+    expect(screen.queryByText(strings['availability.home'])).toBeNull();
+    cleanup();
+    expect(show(<FreePlanAvailability mode="claim" />, { pages }).links).toEqual([[strings['availability.claim'], '/plans?setup=1'], GET]);
+    cleanup();
+    expect(show(<FreePlanAvailability mode="status" />, { pages, realm: 'r1' }).links[1]).toEqual([strings['availability.status'], '/plans?setup=1&open_realm=all']);
+  });
+
   it('plans not allowed: the button opens the list this session may rent from', () => {
     gate.denied = [PLANS];
     expect(show(<FreePlanAvailability mode="choices" />).links).toEqual([[strings['availability.get'], '/billing?view=servers']]);
@@ -154,6 +165,7 @@ describe('the card', () => {
     ['queue', strings['availability.queue']],
     ['full', strings['availability.full']],
     ['home', strings['availability.home']],
+    ['claim', strings['availability.home']],
   ])('%s, with nothing to press here: the reason stays, and where to go follows it', (mode, reason) => {
     gate.framed = true;
     for (const compact of [false, true]) {

@@ -1,0 +1,9 @@
+{
+  "of": "Agenten von {{name}}",
+  "waits": "Wartet auf dich",
+  "works": "Arbeitet",
+  "more_one": "{{count}} weitere Aufgabe",
+  "more_other": "{{count}} weitere Aufgaben",
+  "many_one": "{{count}} Aufgabe in Arbeit",
+  "many_other": "{{count}} Aufgaben in Arbeit"
+}

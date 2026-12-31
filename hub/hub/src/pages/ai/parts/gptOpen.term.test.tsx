@@ -1,8 +1,7 @@
-// The ChatGPT sign-in step's "Open the sign-in page" (GptStep): it opened the page with window.open, a browser global the
-// terminal Hub has none of (TERM_GLOBAL). It now goes through the kit's openOutside: on the web
-// the same new tab (hostEnv openExternal, noopener,noreferrer); in the terminal the host browser, or the link copied.
+// Both actions on the terminal device step must work without browser globals.
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage } from '../../../../scripts/term/render';
+import { copiesOf } from '../../../term/prim/testing';
 
 type S = Awaited<ReturnType<typeof renderPage>>;
 let s: S | null = null;
@@ -23,7 +22,12 @@ async function press(text: string): Promise<void> {
 
 test('Sign in with ChatGPT, then "Open the sign-in page": no browser global is read', async () => {
   s = await renderPage({ page: 'ai', path: '/ai/models?connect=openai', cols: 120, rows: 40, settleMs: 3000 });
-  await press('Sign in with ChatGPT');
+  // The window asks once, account or key; the answer leads to the sign-in at once.
+  await press('Use your ChatGPT account');
+  const copied = copiesOf(s.renderer);
+  await press('Copy link');
+  expect(copied).toEqual(['https://auth.openai.com/codex/device']);
+  expect(s.frame).toContain('auth.openai.com/codex/device');
   await press('Open the sign-in page');
   await s.settle();
   expect(s.trapsAt).toEqual([]);

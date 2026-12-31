@@ -32,7 +32,7 @@ test('@search search folds case, never writes the search to the URL and narrows 
   await open(page);
   await dataRows(page).first().waitFor();
   // The search stays out of the URL, proved by the shared helper. 'atl' was the old text: 'atlas' is the fixture world's computer, shown in the
-  // shell, so the term is the project "Acme storefront" of borealis, ember and granite. Typed as 'ACME', the three rows
+  // shell, so the term is the project "Acme staging" of borealis, ember and granite. Typed as 'ACME', the three rows
   // are the proof that the search folds case (the rows show no project text, so the ids say which rows answered).
   await expectSearchStaysOutOfUrl(page, view(page), {
     text: 'ACME',

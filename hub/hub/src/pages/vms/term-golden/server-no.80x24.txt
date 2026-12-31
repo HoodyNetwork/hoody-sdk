@@ -5,9 +5,9 @@
  ━━━━━─────────────────────────────────────────────────────────────────────────
  ── VMs ──────────────────────────────────────────────────────────────────────█
  · No VMs inside atlas yet                                                    █
-   This server does not allow VMs, so none can be made here. VMs need a       █
-   bare-metal server that allows them.                                        █
-   [See bare-metal servers]                                                   █
+   This server does not allow VMs right now, so none can be made here. If     █
+   you rent it, contact support.                                              █
+   [Contact support]                                                          █
  ── This computer ────────────────────────────────────────────────────────────█
  VMs need a bare-metal server, with KVM on for the computer.                  █
  ─────────────────────────────────────────────────────────────────────────────█

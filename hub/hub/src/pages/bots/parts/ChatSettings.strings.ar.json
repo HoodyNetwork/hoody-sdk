@@ -1,0 +1,23 @@
+{
+  "settings_zero": "لا إعدادات",
+  "settings_one": "إعداد واحد",
+  "settings_two": "إعدادان",
+  "settings_few": "{{count}} إعدادات",
+  "settings_many": "{{count}} إعدادًا",
+  "settings_other": "{{count}} إعداد",
+  "changed_zero": "لم يتغيّر شيء",
+  "changed_one": "تغيّر واحد",
+  "changed_two": "تغيّر اثنان",
+  "changed_few": "تغيّرت {{count}}",
+  "changed_many": "تغيّر {{count}}",
+  "changed_other": "تغيّر {{count}}",
+  "entries_zero": "لا إدخالات",
+  "entries_one": "إدخال واحد",
+  "entries_two": "إدخالان",
+  "entries_few": "{{count}} إدخالات",
+  "entries_many": "{{count}} إدخالًا",
+  "entries_other": "{{count}} إدخال",
+  "look": "ألق نظرة على هذا",
+  "push.tasks": "حول المهام",
+  "push.wrong": "عند حدوث خلل"
+}

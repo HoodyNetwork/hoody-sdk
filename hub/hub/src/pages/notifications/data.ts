@@ -28,7 +28,16 @@ import { markAllProves, markReadProves } from './logic';
 
 export type Severity = NoticeSeverity;
 export type NoticeType = CoreNoticeType;
-export type Notice = NotificationRow;
+/** Where a notice came from when a program on one of the person's computers sent it (computerNotices.ts), not the account. */
+export interface FromComputer {
+  readonly id: string;
+  readonly name: string;
+  readonly app: string;
+  readonly display: string;
+  readonly number: number;
+  readonly urgent: boolean;
+}
+export type Notice = NotificationRow & { readonly from?: FromComputer };
 
 export type Box = 'unread' | 'archive';
 

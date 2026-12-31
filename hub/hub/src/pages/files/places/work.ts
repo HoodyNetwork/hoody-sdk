@@ -47,10 +47,12 @@ export function useStorageWork(c: FilesComputer, read: PlacesRead, canWrite: boo
   };
   /** Both lists read whole: only then may a folder open or a service go. */
   const ready = read.live && !read.backends.isError && !!read.backends.data?.complete && !read.mounts.isError && !!read.mounts.data?.complete;
+  /** Both have answered, and not whole: said so also while they are read again, which happens by itself every so often. */
+  const stalled = read.live && !ready && [read.backends, read.mounts].every((q) => q.data !== undefined || q.isError);
   const others = mount.busy || mount.held !== null || unmount.busy || unmount.held !== null;
   const removal = useRemoval({ c, at, able: canWrite && ready && !others && !remove.busy && remove.held === null, backends: read.backends, mounts: read.mounts, send: remove.run, changed: read.retry });
   return {
-    connect, mount, unmount, remove, own, ready,
+    connect, mount, unmount, remove, own, ready, stalled,
     forget: connectM.reset,
     /** Something of this computer's storage is under way; a removal from its press on, before anything of it is sent. */
     locked: others || removal.checking || remove.busy || remove.held !== null,
@@ -66,10 +68,10 @@ export function useStorageWork(c: FilesComputer, read: PlacesRead, canWrite: boo
       const open = folders.isSuccess ? folders.data.items.filter((m) => m.backend === b.id) : [];
       return { b, m: open.find((m) => m.status === 'active') ?? open[0] ?? null };
     },
-    /** Opens a service as a folder under the name the Storage tab suggests; the folder from a fresh list, or null. */
-    open: async (b: Backend): Promise<Mount | null> => {
+    /** Opens a service as a folder, under `name` or the one the Storage tab suggests; the folder from a fresh list, or null. */
+    open: async (b: Backend, name?: string): Promise<Mount | null> => {
       if (removal.holds()) return null;
-      const label = suggestLabel(backendName(ts, b.type, b.user), read.mounts.data?.items ?? []);
+      const label = name ?? suggestLabel(backendName(ts, b.type, b.user), read.mounts.data?.items ?? []);
       const sent = { backend: b.id, leaf: folderLeaf(label) };
       const r = await mount.run({ ...subject, ...sent, label });
       return r.outcome === 'done' ? find(sent) : null;

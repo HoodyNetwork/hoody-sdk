@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Plans & Billing                           ! Wallet $42.50  Low · 1 unpaid server  [Add funds]
- Computers             │  Your computers run on a server. A larger plan lets you run more of them
- Files                 │  or give each one more power.
- Bots                  │
- Email               3 │   Plans   Bare metal   Wallet & usage   Documents
- Domains               │  ━━━━━━━──────────────────────────────────────────────────────────────────────────────────────
- Board                 │  │ ✗ Bright Lynx: On hold — deleted in 6 days (Nov 17, 2026 UTC)                    [Pay now]
- Demo                  │
- Vault                 │  (•) Buy a new server  ( ) Upgrade a server 2  Manage servers and renewals                   █
-                       │                                                                                              █
-On atlas ▾             │  Available in Germany, Finland, Singapore · Choose in checkout                               █
- Programs              │  Plus  ✦ Recommended · 2 on this plan                         $8.33 / month   Choose Plus →  █
- Schedules             │    $100.00 billed yearly  Usually $10.00 · 2 months free · Save $20.00                       █
- Scripts               │    3 vCPU · 6 GB memory · 75 GB disk · Network up to 50 Mbps                                 █
- Logs                  │    Up to 12 computers · 10 mailboxes @hoody.email · 50 emails a day                          █
- Tunnels               │    Host a site or keep a bot running.                                                        █
- Notes                 │    Best rate per computer if you use all the slots.                                          █
- AI    Waiting for you │    ▸ Everything in Plus                                                                      █
+ Home                  │  Billing                              ! Wallet $42.50  Low · 1 unpaid server  [⋯]  [Add funds]
+ Computers             │  Manage your servers, check your balance and track AI usage.
+ Files                 │
+ Bots                2 │   Wallet & usage   Plans   Bare metal   Documents
+ Email               3 │  ━━━━━━━━━━━━━━━━─────────────────────────────────────────────────────────────────────────────
+ Addresses             │  │ ! Bright Lynx is on hold. Deleted after Nov 17, 2026 if not paid.                 Pay now
+ Apps                  │
+ Board                 │                                                                                              █
+ Browsers              │    ▪ Available balance                            ◷ Next renewals and end dates              █
+ Demo                  │    $42.50                                         Manage servers and renewals                █
+ Vault                 │                                                                                              █
+                       │    Pays for servers and domains. Bonus and        ▪ Tokyo Workshop                           █
+On atlas ▾             │    Referral credit normally pay for servers       Rental ends Nov 14, 2026                   █
+ Programs              │    only.                                                                                     █
+ Schedules             │                                                   ▪ Swift Otter                              █
+ Scripts               │    Review AI usage Your reservations              Renews yearly on Nov 22, 2026 ($108.00)    █
+ Logs                  │                                                                                              █
+ Tunnels               │                                                                                              ▀
+ Notes                 │
+ AI    Waiting for you │  Your servers                                                          How to cancel a server
  VMs                   │
-                       │  ───────────────────────────────────────────────────────────────────────────────────────────
-                       │  Pro  Shared server · 2 on this plan                          $20.83 / month  [Choose Pro →]
-                       │    $250.00 billed yearly  Usually $25.00 · 2 months free · Save $50.00
-                       │    6 vCPU · 16 GB memory · 200 GB disk · Network up to 200 Mbps
-                       │    Up to 30 computers · 10 mailboxes @hoody.email · 250 emails a day
-                       │    Build larger projects in parallel.
-Account                │    ▸ Everything in Pro
-▌Plans & Billing       │
- Referrals             │  ───────────────────────────────────────────────────────────────────────────────────────────
- Keys and tokens       │
- API                   │  Bare metal                                              From $29.90/mo  [Browse machines →]
- Notifications      26 │    ▸ Your own physical server  Instant delivery
- Account               │
-                       │   Free · $0/mo Up to 3 computers · Your server Vivid Hawk stays on Free.          About Free
- + Rent servers        │   @ 3 mailboxes @hoody.email · 5 emails a day
- Guide                 │
- Support             2 │  Without a server: 1 mailbox @hoody.email · receive only
+                       │  / Search                   Filters ▾                                  6 servers  [↻ Refresh]
                        │
-hub.example.test       │  Included with every plan
+                       │    DE Bright Lynx                                          ✗ On hold                [Pay now]
+                       │    Pro plan · Frankfurt, Germany · Unpaid since Oct 20, 2026 · $25.00/mo
+Account                │
+▌Billing               │    Plus · 3 vCPU · 6 GB                                    ● Setting up                     ⋯
+ Referrals             │    Plus plan · Renews monthly on Dec 11, 2026 ($10.00) · $10.00/mo · [■ on ] Auto-renew on
+ Keys and tokens       │     · Add $370.50 before this renewal.
+ API                   │
+ Notifications      17 │    SG Swift Otter                                          ● Active               [Upgrade] ⋯
+ Account               │    Plus plan · Singapore · Renews yearly on Nov 22, 2026 ($108.00) · $108.00/yr
+                       │     · [■ on ] Auto-renew on · Add $90.50 before this renewal.
+ + Rent servers        │
+ Guide                 │    SG Calm Falcon                                          ● Active               [Upgrade] ⋯
+ Support             2 │    Pro plan · Singapore · Switches to yearly billing ($270.00) on Dec 5, 2026
+                       │     · $270.00/yr · Switch scheduled · [■ on ] Auto-renew on
+hub.example.test       │     · Add $360.50 before this renewal.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

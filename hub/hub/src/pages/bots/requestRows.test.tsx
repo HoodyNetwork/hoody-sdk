@@ -73,7 +73,7 @@ describe('the Messages tab', () => {
 
   it('the request with the card is not repeated above it; the other open one and the ended ones stand', async () => {
     const { container } = await renderPage(page, { state: 'requestRows', path: `/bots?sel=${encodeURIComponent('c-atlas~a1b2c3d4e5f60718293a4b5c~chief')}` });
-    await screen.findByText('edit_file: /home/user/garden-costs.csv');
+    await screen.findByText('edit_file: /home/user/server-costs.csv');
     const seqs = [...container.querySelectorAll('ol > li[data-seq]')].map((li) => li.getAttribute('data-seq'));
     expect(seqs).toEqual(['401', '402', '403', '404', '405']);
     expect(container.querySelector('li[data-seq="402"]')).not.toHaveTextContent(en['gateRow.end.denied']);

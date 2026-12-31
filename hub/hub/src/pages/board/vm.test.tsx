@@ -8,7 +8,7 @@ import { computerOf, vmSupportOf, type BoardComputer, type VmSupport } from './c
 import { Picker } from './parts/Picker';
 import { VM_SYSTEMS } from './parts/VmCard';
 import { resetBoardsForTests } from './data';
-import { findTile, toKind } from './parts/browse.testkit';
+import { findTile } from './parts/browse.testkit';
 
 // A running computer's step also draws the apps launcher, which reads the page's router. These tests render the
 // Picker alone and are about its own rows: the launcher never loads here (its place shows the loading rows).
@@ -79,9 +79,11 @@ describe('Add a program: Virtual machine', () => {
   it('on a shared server: the selling point, the systems, bare metal needed, a way to the Market; never "coming soon"', async () => {
     const user = await open('shared');
     const row = await findTile(/^Virtual machine/);
-    expect(row).toHaveTextContent('Run full virtual machines: Linux, Windows, Android');
+    // The tile shows a short line; its name says the whole sentence.
+    expect(row).toHaveTextContent('A whole system');
+    expect(row).toHaveAccessibleName(expect.stringContaining('Run full virtual machines: Linux, Windows, Android'));
     // The row's systems are the card's: one array.
-    expect(row).toHaveTextContent(VM_SYSTEMS.join(', '));
+    expect(row).toHaveAccessibleName(expect.stringContaining(VM_SYSTEMS.join(', ')));
     await user.click(row);
     expect(await screen.findByRole('heading', { name: 'Run full virtual machines' })).toBeInTheDocument();
     expect(systems()).toEqual([...VM_SYSTEMS]);
@@ -95,7 +97,7 @@ describe('Add a program: Virtual machine', () => {
   it('on bare metal that can run VMs: says so, with the systems, and its one button opens the VMs page for this computer; never "coming soon"', async () => {
     const user = await open('ready');
     const row = await findTile(/^Virtual machine/);
-    expect(row).toHaveTextContent("This computer's server can run them");
+    expect(row).toHaveAccessibleName(expect.stringContaining("This computer's server can run them"));
     await user.click(row);
     expect(await screen.findByRole('heading', { name: 'This server can run virtual machines' })).toBeInTheDocument();
     expect(screen.getByText('Full virtual machines run inside atlas. Create and manage them on the VMs page.')).toBeInTheDocument();
@@ -117,7 +119,7 @@ describe('Add a program: Virtual machine', () => {
     L.vms = false;
     const user = await open('ready');
     const row = await findTile(/^Virtual machine/);
-    expect(row).toHaveTextContent("This computer's server can run them");
+    expect(row).toHaveAccessibleName(expect.stringContaining("This computer's server can run them"));
     await user.click(row);
     expect(await screen.findByRole('heading', { name: 'This server can run virtual machines' })).toBeInTheDocument();
     expect(screen.getByText("Full virtual machines can run inside atlas. This Hub doesn't show the VMs page.")).toBeInTheDocument();
@@ -137,12 +139,16 @@ describe('Add a program: Virtual machine', () => {
     expect(document.body.textContent).not.toMatch(/coming soon/i);
   });
 
-  it('on bare metal without KVM: the selling point and bare metal that supports them', async () => {
+  it('on bare metal whose check says no: it cannot right now, and support is the way on', async () => {
     const user = await open('none', 'stopped');
     await user.click(await findTile(/^Virtual machine/));
     expect(await screen.findByRole('heading', { name: 'Run full virtual machines' })).toBeInTheDocument();
-    expect(screen.getByText(/needs? a rented bare-metal server that supports them/)).toBeInTheDocument();
+    expect(screen.getByText(/server can't run virtual machines right now\. If you rent it, contact support\.$/)).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/coming soon/i);
+    // The one button goes where the words point: a new ticket, not the servers on sale.
+    expect(ways()).toEqual(['Contact support']);
+    await user.click(screen.getByRole('button', { name: 'Contact support' }));
+    expect(L.went).toEqual(['/support?new=1']);
   });
 
   it('a page that opens programs only never offers it', async () => {
@@ -155,8 +161,8 @@ describe('Add a program: Virtual machine', () => {
     for (const vm of ['unchecked', 'unknown'] as const) {
       const user = await open(vm);
       const row = await findTile(/^Virtual machine/);
-      expect(row).toHaveTextContent("Whether this computer's server can run them");
-      expect(row.textContent).not.toMatch(/Linux|Windows|Android|coming soon/i);
+      expect(row).toHaveAccessibleName(expect.stringContaining("Whether this computer's server can run them"));
+      expect(row).not.toHaveAccessibleName(expect.stringMatching(/Linux|Windows|Android|coming soon/i));
       if (vm === 'unknown') {
         await user.click(row);
         expect(await screen.findByText("Whether atlas's server can run virtual machines isn't known.")).toBeInTheDocument();
@@ -178,8 +184,7 @@ describe('Add a program: Virtual machine', () => {
 
   it('a stopped computer still offers it, under More; its Apps offer to start the computer', async () => {
     await open('shared', 'stopped');
-    expect(within(await screen.findByRole('grid', { name: 'More' })).getByRole('row', { name: /^Virtual machine/ })).toBeInTheDocument();
-    toKind('Apps');
+    expect(within(await screen.findByRole('grid', { name: 'Web, SSH, GitHub' })).getByRole('row', { name: /^Virtual machine/ })).toBeInTheDocument();
     expect(within(screen.getByRole('group', { name: 'Apps' })).getByText('Start it to open apps.')).toBeInTheDocument();
   });
 
@@ -254,7 +259,7 @@ describe('Add a program: Virtual machine', () => {
     try {
       const user = await open('shared');
       const row = await findTile(/^Virtual machine/);
-      expect(row).toHaveTextContent('Run full virtual machines: Linux, Windows, Android, macOS');
+      expect(row).toHaveAccessibleName(expect.stringContaining('Run full virtual machines: Linux, Windows, Android, macOS'));
       await user.click(row);
       expect(systems()).toEqual(['Linux', 'Windows', 'Android', 'macOS']);
     } finally {

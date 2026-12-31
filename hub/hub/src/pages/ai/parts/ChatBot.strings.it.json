@@ -1,8 +1,8 @@
 {
   "chat": "Chat di {{bot}}",
   "chatUnnamed": "Chat di un Bot",
-  "task": "Attività di {{bot}}",
-  "taskUnnamed": "Attività di un Bot",
+  "task": "Per {{bot}}",
+  "taskUnnamed": "Per un Bot",
   "gone": "Il suo Bot è stato eliminato",
   "unread": "Ora non è possibile leggere il suo Bot",
   "elsewhere": "Il suo Bot è in un'altra area"

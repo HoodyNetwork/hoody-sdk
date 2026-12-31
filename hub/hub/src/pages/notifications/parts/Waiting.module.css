@@ -1,0 +1,57 @@
+/* Server notices that wait for an answer: the row says what and where, the answer opens under it. */
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item + .item {
+  border-block-start: 1px solid var(--hx-line-2);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto auto;
+  align-items: center;
+  column-gap: var(--sp-3);
+  min-block-size: 72px;
+}
+
+.title {
+  display: block;
+  font: 600 16px/24px var(--font-text);
+}
+
+.fact {
+  display: block;
+  color: var(--hx-muted-text);
+  font: 400 14px/20px var(--font-text);
+}
+
+.talk {
+  display: grid;
+  gap: var(--sp-4);
+  max-inline-size: 760px;
+  padding: var(--sp-1) 0 var(--sp-6) 36px;
+}
+
+.search {
+  margin-block-end: var(--sp-2);
+}
+
+@media (width < 768px) {
+  .row {
+    grid-template-columns: 24px minmax(0, 1fr);
+    row-gap: var(--sp-2);
+    padding-block: var(--sp-3);
+  }
+
+  .row > :nth-child(n + 3) {
+    grid-column: 2;
+    justify-self: start;
+  }
+
+  .talk {
+    padding-inline-start: 0;
+  }
+}

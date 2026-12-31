@@ -64,7 +64,14 @@ describe('Antigravity sign-in: the code field and Sign in again', () => {
     const u = userEvent.setup();
     const field = () => screen.getByLabelText(s['agy.code']) as HTMLInputElement;
     const send = () => screen.getByRole('button', { name: s['claude.codeSend'] });
-    await waitFor(() => expect(screen.getByRole('link', { name: new RegExp(s['claude.linkOpen']) })).toHaveAttribute('href', LINK));
+    const open = await screen.findByRole('link', { name: s['claude.linkOpen'] });
+    expect(open).toHaveAttribute('href', LINK);
+    expect(open).toHaveAttribute('target', '_blank');
+    expect(open).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(screen.getByText('accounts.google.com')).toBeVisible();
+    await u.click(screen.getByRole('button', { name: 'Copy link' }));
+    expect(await navigator.clipboard.readText()).toBe(LINK);
+    expect(t.writes).toEqual([]);
     await u.click(field());
     await u.paste(CODE);
     await u.click(send());

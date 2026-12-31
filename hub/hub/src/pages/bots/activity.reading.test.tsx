@@ -16,7 +16,7 @@ const row = (seq: number, o: Partial<LogRow> = {}): LogRow => ({ seq, kind: 'bot
 const logProps = { loading: false, error: false, onRetry: () => undefined, onLoadOlder: () => undefined, loadingOlder: false, olderFailed: false, onHideTasks: () => undefined };
 const pageOf = (rows: LogRow[]): LogPage => ({ rows, live: 'up_to_date', hasOlder: false, archiveRows: 0 });
 const rows = [row(1, { kind: 'user', text: 'List the files' }), row(2), row(3, { kind: 'note', text: '[gate] answered' }), row(4, { kind: 'user', text: 'approve' }), row(5), row(6, { kind: 'report', text: '[report] done' }), row(7)];
-const spaces = (c: HTMLElement) => [...c.querySelectorAll('ol > li')].map((li) => li.getAttribute('data-space'));
+const spaces = (c: HTMLElement) => [...c.querySelectorAll('ol > li[data-seq]')].map((li) => li.getAttribute('data-space'));
 
 describe('ActivityLog reading', () => {
   it('each row carries its relation to the row shown before it; the column says who ends the thread', () => {
@@ -40,9 +40,23 @@ describe('ActivityLog reading', () => {
     expect(container.querySelector('[data-last]')?.getAttribute('data-last')).toBe('person');
   });
 
+  it('the column says whether the row shown last is a message: a task row at the end, or one that is hidden, counts as what is seen', () => {
+    const r = [row(1), row(2, { kind: 'report', text: '[report] done' })];
+    const ends = (page: LogRow[], hideTasks: boolean) => {
+      const { container, unmount } = render(<ActivityLog {...logProps} hideTasks={hideTasks} page={pageOf(page)} reading />);
+      const flag = container.querySelector('ol')!.hasAttribute('data-ends-message');
+      unmount();
+      return flag;
+    };
+    expect(ends([row(1)], false)).toBe(true);
+    expect(ends([row(1), row(2, { kind: 'user', text: 'go on' })], false)).toBe(true);
+    expect(ends(r, false)).toBe(false);
+    expect(ends(r, true)).toBe(true);
+  });
+
   it('the person\'s message on its plate, the Bot\'s in the reading presentation, both at the column\'s start', () => {
     const { container } = render(<ActivityLog {...logProps} hideTasks={false} page={pageOf(rows)} reading />);
-    const [person, bot] = [...container.querySelectorAll('ol > li')] as HTMLElement[];
+    const [person, bot] = [...container.querySelectorAll('ol > li[data-seq]')] as HTMLElement[];
     expect(person!.querySelector(SENT)?.textContent).toBe('List the files');
     expect(bot!.querySelector(READING)).not.toBeNull();
     expect(bot!.querySelector(SENT)).toBeNull();
@@ -51,7 +65,7 @@ describe('ActivityLog reading', () => {
   it('a message keeps the interface\'s direction on its row; its words take their own (an Arabic plate stays at the start edge)', () => {
     const r = [row(1, { kind: 'user', text: 'هل يمكنك إعادة تشغيل الخادم؟' }), row(2, { text: 'Restarting it now.' })];
     const { container } = render(<ActivityLog {...logProps} hideTasks={false} page={pageOf(r)} reading />);
-    const [person, bot] = [...container.querySelectorAll('ol > li')] as HTMLElement[];
+    const [person, bot] = [...container.querySelectorAll('ol > li[data-seq]')] as HTMLElement[];
     for (const li of [person!, bot!]) {
       expect(li.hasAttribute('dir'), 'the row has no direction of its own').toBe(false);
       expect(li.querySelector(READING)?.getAttribute('dir')).toBe('auto');

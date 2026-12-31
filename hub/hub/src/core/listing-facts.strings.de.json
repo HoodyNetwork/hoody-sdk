@@ -58,7 +58,7 @@
   "value.stockLeft.none": "Keine mehr verfügbar",
   "promise.label": "Sofort lieferbar*",
   "promise.short": "Sofort*",
-  "promise.body": "Bis dein Server bereit ist, dauert es meist zwischen 5 Sekunden und 60 Minuten. Dauert es länger, bekommst du einen Gutschein.",
+  "promise.body": "Dein Server ist meist in weniger als 15 Sekunden bereit. Dauert es länger als 60 Minuten, bekommst du einen Gutschein.",
   "promise.footnote": "*{{promise}}",
   "promise.review": "Sofort lieferbar*: {{promise}}"
 }

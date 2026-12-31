@@ -34,12 +34,13 @@ describe('LogList: row formatting and details', () => {
     expect(container.querySelector('button[data-key="k2"]')?.textContent).toContain('4.2 s');
   });
 
-  it('omits From on single-source tabs and includes it on Everything', () => {
-    const { container, unmount } = render(<LogList {...props(tOf())} snap={snap([visit(1)], 'visits')} />);
-    expect(container.querySelector('button[data-key="k1"]')?.textContent).not.toContain(table['src.visits']);
+  it('names the source of a change on Everything, and not where only changes show', () => {
+    const change: DataItem = { kind: 'changes', k: 'c1', t: 1_700_000_000_000, id: 'c1', row: { event_type: 'program.restarted' } };
+    const { container, unmount } = render(<LogList {...props(tOf())} snap={snap([change], 'changes')} />);
+    expect(container.querySelector('button[data-key="c1"]')?.textContent).not.toContain(table['src.changes']);
     unmount();
-    const { container: c2 } = render(<LogList {...props(tOf())} snap={snap([visit(1)], 'everything')} />);
-    expect(c2.querySelector('button[data-key="k1"]')?.textContent).toContain(table['src.visits']);
+    const { container: c2 } = render(<LogList {...props(tOf())} snap={snap([change], 'everything')} />);
+    expect(c2.querySelector('button[data-key="c1"]')?.textContent).toContain(table['src.changes']);
   });
 
   it('shows non-OK outcome words and keeps ISO timestamp on the row title', () => {

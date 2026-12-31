@@ -21,6 +21,7 @@ vi.mock('./data', async (orig) => {
 import { MINT_LOCKED } from './logic';
 import type * as dataModule from './data';
 import { ROUTES, createBotFlow, registerTargets, type NewBotVars } from './data';
+import { jobField, openMore } from './newbot.testkit';
 import page from './page';
 import strings from './strings.en.json';
 
@@ -48,6 +49,8 @@ describe('New Bot: the first key refused by the two-step lock', () => {
     world.stop = 'keylocked';
     await renderPage(page, { state: 'newBotNameTaken', path: '/bots?drawer=new&initial=c-atlas' });
     const dialog = await screen.findByRole('dialog', { name: strings['newBot.title'] });
+    await userEvent.type(jobField(dialog), 'Read the build log');
+    await openMore(dialog);
     const sw = within(dialog).getByRole('switch', { name: strings['newBot.link'] });
     if (!(sw as HTMLInputElement).checked) await userEvent.click(sw);
     await userEvent.click(within(dialog).getByRole('button', { name: strings['newBot.create'] }));

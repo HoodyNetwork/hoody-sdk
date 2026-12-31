@@ -10,7 +10,7 @@
  Vault                 │ ( ) Gemini
                        │     Your Google account
 On atlas ▾             │ ( ) ChatGPT
- Programs              │     Your ChatGPT account
+ Programs & apps       │     Your ChatGPT account
  Schedules             │ More models
  Scripts               │
  Logs                  │

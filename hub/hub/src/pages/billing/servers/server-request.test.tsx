@@ -8,7 +8,11 @@ import { bump, identity, realm, resetCore, setIdentity, setRealm, startLoggingOu
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadSupportView, requestLog, supportFixtures, supportRoutes, T_OPEN } from '../../support/fixtures.links';
 import { links, putPrefill } from '../../support/links';
+import lineup from '../lineup/strings.en.json';
+// eslint-disable-next-line hub/page-boundaries -- Plans is drawn by this folder: its test mounts that page
+import plansPage from '../../plans/page';
 import page from '../page';
+import billing from '../strings.en.json';
 import strings from './strings.en.json';
 
 const path = '/billing?view=servers';
@@ -58,50 +62,60 @@ async function submit(box: HTMLElement, value = message) {
 describe('where a server request is offered', () => {
   it.each(['', '&sort=from', '&cores=32..&price=..25'])('keeps one invitation and the normal catalogue controls %s', async (query) => {
     const { router } = await renderPage(page, { path: path + query });
-    await screen.findByText(strings['request.title']);
+    const list = await screen.findByRole('list', { name: lineup.table }, slow);
+    expect(within(list).getByText(lineup['table.missing'])).toBeVisible();
     expect(screen.getAllByRole('button', { name: share })).toHaveLength(1);
     if (query.includes('cores')) {
-      expect(screen.getByText(strings['nomatch.title'])).toBeVisible();
-      expect(button('Clear filters')).toAppearBefore(button(share));
-      await userEvent.click(button('Clear filters'));
+      const nothing = screen.getByText(lineup['table.none']);
+      expect(nothing).toBeVisible();
+      expect(nothing).toAppearBefore(button(share));
+      await userEvent.click(within(nothing).getByRole('button', { name: lineup['table.clear'] }));
       await waitFor(() => expect(router.state.location.search).not.toHaveProperty('cores'));
     }
-    const machine = await screen.findByRole('row', { name: /AMD Ryzen 9 5950X/ });
+    const machine = (await within(list).findAllByText(/Ryzen 9 5950X/))[0]!;
     expect(machine).toAppearBefore(button(share));
     expect(screen.getAllByRole('button', { name: share })).toHaveLength(1);
   });
   it('keeps the partial read warning and offers the prompt with usable listings', async () => {
     await renderPage(page, { path, state: 'servers-one-failed' });
-    await screen.findByText(strings['band.offers']);
+    await screen.findByText(lineup['part.machines'], {}, slow);
     expect(button(share)).toBeVisible();
   });
-  it('offers just the action beside reservations when nothing is for sale', async () => {
-    const { router } = await renderPage(page, { path, state: 'servers-empty', rules: states.default });
-    await screen.findByText(strings['empty.title']);
-    expect(screen.queryByText(strings['request.title'])).toBeNull();
+  it('without any machine the one invitation stands under the shared servers', async () => {
+    await renderPage(page, { path, state: 'servers-empty', rules: states.default });
+    await screen.findByText(lineup.sold, { exact: false }, slow);
+    expect(screen.queryByRole('list', { name: lineup.table })).toBeNull();
+    expect(screen.getAllByRole('button', { name: share })).toHaveLength(1);
     const { drawer } = await open();
     await userEvent.click(within(drawer).getByRole('button', { name: 'Cancel' }));
-    await userEvent.click(button(strings['empty.reservations']));
-    await waitFor(() => expect(router.state.location.search).toHaveProperty('tab', 'reservations'));
-    expect(screen.queryByRole('button', { name: share })).toBeNull();
+    await waitFor(() => expect(drawer).not.toBeInTheDocument());
     expect(writes()).toHaveLength(0);
   });
+  it.each(['u01', 'l01', 'o01'])('an opened machine (%s) carries no invitation of its own; the one at the end of the list stays', async (id) => {
+    await renderPage(page, { path: `${path}&sel=${id}`, state: 'servers-many' });
+    await screen.findByRole('list', { name: lineup.table }, slow);
+    await waitFor(() => expect(document.getElementById(`row-machine:${id}`)).not.toBeNull(), slow);
+    expect(within(document.getElementById(`row-machine:${id}`)!).queryByText(share)).toBeNull();
+    expect(screen.getAllByRole('button', { name: share })).toHaveLength(1);
+  });
+  it('a link to a machine that is gone says so, and the invitation stays', async () => {
+    await renderPage(page, { path: `${path}&sel=missing`, state: 'servers-many' });
+    await screen.findByText(lineup['table.gone'], {}, slow);
+    expect(screen.getAllByRole('button', { name: share })).toHaveLength(1);
+  });
   it.each([
-    ['&sel=u01', 'servers-many', strings['buy.similar']],
-    ['&sel=l01', 'servers-many', strings['buy.rent']],
-    ['&sel=o01', 'servers-many', strings['buy.reserve']],
-    ['&sel=missing', 'servers-many', strings['detail.notFound']],
-    ['', 'servers-banned', strings['banned.title']],
-    ['', 'servers-both-failed', strings['error.title']],
-    ['&tab=reservations', 'servers-res-empty', strings['res.empty.title']],
-  ])('keeps %s %s free of invitations', async (query, state, expected) => {
-    await renderPage(page, { path: path + query, state });
-    await screen.findByText(expected);
+    ['servers-banned', billing['band.suspendedTitle']],
+    ['servers-both-failed', lineup['part.machines.all']],
+  ])('keeps %s free of invitations', async (state, expected) => {
+    await renderPage(page, { path, state });
+    await screen.findByText(expected, {}, slow);
+    await screen.findByRole('button', { name: 'Get Plus' }, slow);
     expect(screen.queryByText(share)).toBeNull();
-    if (query === '&sel=u01') {
-      await userEvent.click(button(strings['buy.similar']));
-      await screen.findByText(share);
-    }
+  });
+  it('the window of orders, empty, carries no invitation', async () => {
+    await renderPage(page, { path: `${path}&tab=reservations`, state: 'servers-res-empty' });
+    const orders = await screen.findByRole('dialog', {}, slow);
+    expect(within(orders).queryByText(share)).toBeNull();
   });
   it.each(['loading', 'token'])('offers nothing while %s and never reads Support limits', async (kind) => {
     const limits = vi.fn(() => ({ status: 500 }));
@@ -109,7 +123,8 @@ describe('where a server request is offered', () => {
       path, state: kind === 'loading' ? 'servers-loading' : 'servers-many',
       rules: [reply(supportRoutes.limits, limits), ...(kind === 'token' ? states.token : states.default)],
     });
-    await screen.findByText(strings['tab.listings']);
+    if (kind === 'loading') await screen.findByLabelText(lineup.loading, {}, slow);
+    else await screen.findByRole('list', { name: lineup.table }, slow);
     expect(screen.queryByText(share)).toBeNull();
     expect(limits).not.toHaveBeenCalled();
   });
@@ -162,7 +177,7 @@ describe('the one-field drawer', () => {
   });
   it('holds the country at open even if the filter changes before Send', async () => {
     const { box, router } = await browse('default', '&country=DE');
-    await act(async () => { await router.navigate({ href: path + '&country=US' } as never); });
+    await act(async () => { await router.navigate({ href: path + '&win=server-request&country=US' } as never); });
     await submit(box);
     await screen.findByText('Request sent');
     expect(writes()[0]?.body).toMatchObject({ body: message + '\n\nBrowsing: Germany (DE)' });
@@ -252,15 +267,18 @@ describe('the one-field drawer', () => {
 });
 
 describe('late answers under the shared create lock', () => {
+  // All of it on the page Plans, at its own address: a request on its way holds every step to another page, and the old
+  // address (`path`) is Billing's.
+  const plans = '/plans';
   // renderPage boots a fresh account context on each call. Switch real views within one test router
   // so the answer survives, just as it does on a trip from Billing to New ticket and back.
   const load = async () => {
-    const { default: Billing } = await page.load();
+    const { default: Plans } = await plansPage.load();
     const { default: Support } = await loadSupportView();
     return {
       default: function View() {
         const [newTicket] = useSearchParam('new');
-        return newTicket ? <Support /> : <Billing />;
+        return newTicket ? <Support /> : <Plans />;
       },
     };
   };
@@ -280,7 +298,7 @@ describe('late answers under the shared create lock', () => {
         },
       };
     });
-    const { router } = await renderPage({ ...page, load }, { path: path + '&country=DE', rules });
+    const { router } = await renderPage({ ...plansPage, load }, { path: plans + '?country=DE', rules });
     const go = (href: string) => act(async () => { await router.navigate({ href } as never); });
     const answer = async () => {
       expect(heldAttempts(lock)).toHaveLength(1);
@@ -295,16 +313,16 @@ describe('late answers under the shared create lock', () => {
     const { box } = await open();
     await submit(box, '  ' + message + '  ');
     await waitFor(() => expect(writes()).toHaveLength(1));
-    await go(path + '&sel=l01');
+    await go(plans + '?sel=l01');
     await waitFor(() => expect(box).not.toBeInTheDocument());
     await answer();
 
-    await go('/billing?new=1');
+    await go(plans + '?new=1');
     const ordinary = await screen.findByRole('textbox', { name: 'Subject' }, slow);
     expect(ordinary).toHaveValue('');
     expect(screen.getByRole('textbox', { name: 'Message' })).toHaveValue('');
     expect(screen.queryByText(/most new tickets allowed today/)).toBeNull();
-    await go(path);
+    await go(plans);
     await userEvent.click(await screen.findByRole('button', { name: share }, slow));
     if (fx === 'default') {
       await screen.findByRole('dialog', { name: 'Request sent' });
@@ -324,9 +342,9 @@ describe('late answers under the shared create lock', () => {
     const { box } = await open();
     await submit(box);
     await waitFor(() => expect(writes()).toHaveLength(1));
-    await go(path + '&sel=l01');
+    await go(plans + '?sel=l01');
     await waitFor(() => expect(box).not.toBeInTheDocument());
-    await go(path);
+    await go(plans);
     const reopened = await open();
     expect(reopened.box).toHaveValue(message);
     expect(reopened.box).toHaveAttribute('readonly');
@@ -338,17 +356,17 @@ describe('late answers under the shared create lock', () => {
   it('leaves a late New ticket refusal for New ticket even with the same subject and category', async () => {
     const { go, answer } = await delayCreate('quotaReached');
     putPrefill({ category: 'sales', subject, body: message });
-    await go('/billing?new=1');
+    await go(plans + '?new=1');
     await userEvent.click(await screen.findByRole('button', { name: 'Send ticket' }, slow));
     await waitFor(() => expect(writes()).toHaveLength(1));
-    await go(path);
+    await go(plans);
     await screen.findByRole('button', { name: share }, slow);
     await answer();
     const { box } = await open();
     expect(box).toHaveValue('');
     expect(screen.queryByText(/most new tickets allowed today/)).toBeNull();
     await userEvent.click(button('Cancel'));
-    await go('/billing?new=1');
+    await go(plans + '?new=1');
     await screen.findByText(/most new tickets allowed today/);
     expect(screen.getByRole('textbox', { name: 'Subject' })).toHaveValue(subject);
     expect(screen.getByRole('textbox', { name: 'Message' })).toHaveValue(message);

@@ -20,6 +20,7 @@
 //
 // Put sections side by side as direct children of the form's column. A section holds fields and their notes, never
 // another section. An untitled section is the leading group (a name, a kind); give it a `label`.
+import { useFieldAboveFoot } from '../layouts/fieldAboveFoot';
 import { useId, type ReactNode } from 'react';
 import { cx } from '../controls/Button';
 import { Heading } from '../layouts/anatomy/Heading';
@@ -57,11 +58,13 @@ export interface FormSectionProps {
 
 /** Group fields under a heading and optional instructions. */
 export function FormSection({ title, description, kind = 'group', docked = false, label, choice, className, children }: FormSectionProps) {
+  const summary = useFieldAboveFoot(undefined, { within: '[role=dialog]' });
   const titleId = useId();
   const descId = useId();
   const named = Boolean(title || label);
   return (
     <div
+      ref={kind === 'summary' ? summary : undefined}
       className={cx(s.section, title && kind === 'group' && s.titled, kind === 'summary' && s.summary, kind === 'summary' && docked && s.docked, className)}
       data-form-section={kind}
       // Drawer.module.css lets a docked summary's column fill the body (the plate then sits on the footer).

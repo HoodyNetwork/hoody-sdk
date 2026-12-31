@@ -1,7 +1,9 @@
 // Vitest: when the log's head (the task filter, the Archive) shows over a long thread, and which row holds the reader's place
 // when the task filter is pressed there. In a browser: activity.head.spec.ts.
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { headOver, moveHead, readingAt } from './activityScroll';
+import { headOver, moveHead, readingAt, visibleOf } from './activityScroll';
 import { headShown } from './activityScroll.pure';
 
 const far = { top: 500, room: 40, end: false };
@@ -60,23 +62,48 @@ describe('the head on the page', () => {
     const { sc, col } = thread([1, 2, 3, 4, 5, 6, 7, 8]);
     sc.scrollTop = 400;
     moveHead(col, sc, 'own');
-    expect(col.dataset.head).toBe('off');
+    expect(col.dataset.logTop).toBe('off');
     expect(headOver(col)).toBe(0);
     sc.scrollTop = 350;
     moveHead(col, sc, 'up');
-    expect(col.dataset.head).toBe('in');
+    expect(col.dataset.logTop).toBe('in');
     expect(headOver(col)).toBe(40);
     sc.scrollTop = 380;
     moveHead(col, sc, 'down');
-    expect(col.dataset.head).toBe('out');
+    expect(col.dataset.logTop).toBe('out');
+  });
+
+  it('where the page keeps it there for good (--stays), it always stands over the thread', () => {
+    const { sc, col } = thread([1, 2, 3, 4, 5, 6, 7, 8]);
+    col.querySelector<HTMLElement>('[data-log-head]')!.style.setProperty('--stays', '1');
+    sc.scrollTop = 400;
+    moveHead(col, sc, 'own');
+    expect(col.dataset.logTop).toBe('off');
+    // What is seen of the thread starts below it, so a waiting card opens there and not under it.
+    expect(visibleOf(col)?.top).toBe(40);
+    expect(headOver(col), 'not counted twice').toBe(0);
+    // Row 4 ends where the head does: row 5 is the first one read.
+    expect(readingAt(col, [1, 2, 3, 4, 5])).toEqual({ seq: 5, top: 40 });
   });
 
   it('a log in a Board tile has no such head', () => {
     const { sc, col } = thread([1, 2, 3, 4, 5, 6, 7, 8], { reading: false });
     sc.scrollTop = 350;
     moveHead(col, sc, 'up');
-    expect(col.dataset.head).toBeUndefined();
+    expect(col.dataset.logTop).toBeUndefined();
     expect(headOver(col)).toBe(0);
+  });
+});
+
+describe('what is written after the thread is laid out', () => {
+  const css = readFileSync(path.join(__dirname, 'pane.module.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ on: m[1]!.trim(), says: m[2]! }));
+
+  it('the tab\'s height is not handed down to every message: a child that needs it asks by name', () => {
+    expect(rules.find((r) => r.on === '@property --chat-h')?.says).toMatch(/inherits:\s*false/);
+    const users = rules.filter((r) => r.says.includes('var(--chat-h'));
+    expect(users.length).toBeGreaterThan(1);
+    for (const { on, says } of users) if (!/^\.activity(\[[^\]]+\])?$/.test(on)) expect(says, on).toMatch(/--chat-h:\s*inherit/);
   });
 });
 

@@ -1,9 +1,9 @@
-// Vitest: Billing > Documents, the documents list (documents/fixtures.ts: 29 documents, more than one page of 20). The view
-// bar names the fourth view; the list pages on the server (the request carries page and limit, the count is the server's
+// Vitest: Billing > Documents, the documents list (documents/fixtures.ts: 29 documents, more than one page of 20). The page
+// is named Documents; the list pages on the server (the request carries page and limit, the count is the server's
 // total); the number search, the kind and status filters run on the server and the search text never reaches the address;
 // an older number shows masked; an empty account and a failed read say so, and Try again reads again.
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
-import { findByEitherRole, findTable } from '@app/testing.either';
+import { findTable } from '@app/testing.either';
 import { resetChanges } from '@core/changes';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { docRules, docsSent, resetDocsFixture } from './documents/fixtures';
@@ -23,9 +23,9 @@ beforeEach(() => {
 });
 
 describe('Documents: the list', { timeout: 90_000 }, () => {
-  it('the view bar offers Documents, and the list reads its first page from the server', async () => {
+  it('the page is named Documents, and the list reads its first page from the server', async () => {
     await renderPage(page, { path: PATH });
-    expect(await findByEitherRole(['radio', 'tab'], { name: s['view.documents'] }, T)).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: s['view.documents'] }, T)).toBeTruthy();
     const grid = await table();
     await within(grid).findByText('INV-20261217-000001', undefined, T);
     expect(lastList()).toMatchObject({ page: '1', limit: '20', sort_by: 'issue_date', sort_order: 'desc' });
@@ -76,7 +76,7 @@ describe('Documents: the list', { timeout: 90_000 }, () => {
   it('the kind filter is a server query', async () => {
     await renderPage(page, { path: `${PATH}&dockind=credit_note` });
     const grid = await table();
-    await within(grid).findByText('CN-20261215-000001', undefined, T);
+    await within(grid).findByText('CN-20261217-000001', undefined, T);
     expect(lastList().document_kind).toBe('credit_note');
     expect(within(grid).queryByText('INV-20261217-000001')).toBeNull();
   });

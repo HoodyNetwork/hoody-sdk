@@ -19,6 +19,7 @@
   "fc.topAt": "最上位フォルダー（{{root}}）",
   "fc.recentPlaces": "最近開いた場所",
   "fc.recentFiles": "最近のファイル",
+  "fc.recentGone": "{{name}}はこのフォルダーにはもうありません。",
   "fc.recentOn": "{{computer}}の{{name}}",
   "fc.where": "フォルダー",
   "fc.crumbsMore": "途中のフォルダー",

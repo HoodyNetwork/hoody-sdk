@@ -1,16 +1,16 @@
  ▐━┓ HOODY HUB                                      ◆ Personal ▾  Computers not loaded ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Bots                                                 [Use with your agent]  [Ready-made Bots]
- Computers             │  Answer requests, follow tasks and choose who can reach your Bots.
- Files                 │
+ Computers             │  Bots control Agents. Write to a Bot, and its agents do the work on your
+ Files                 │  computer.
 ▌Bots                  │
  Email                 │
- Domains               │  ✗ Couldn’t load your Bots
- Board                 │    No answer from the server. Check your connection, then try again.
- Demo                  │
- Vault                 │    [Try again]
-                       │    ▸ Details
-On this computer       │
- Programs              │
+ Domains               │
+ Board                 │  ✗ Couldn’t load your Bots
+ Demo                  │    No answer from the server. Check your connection, then try again.
+ Vault                 │
+                       │    [Try again]
+On this computer       │    ▸ Details
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

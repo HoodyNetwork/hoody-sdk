@@ -1,0 +1,16 @@
+{
+  "title": "Pesanan",
+  "sub": "Semua server yang Anda pesan dan statusnya saat ini.",
+  "refresh": "Segarkan",
+  "ordered.term": "Dipesan {{date}}, disewa selama {{term}}.",
+  "coming": "Sedang disiapkan",
+  "takes": "Siap {{time}}, {{date}}.",
+  "takes.late": "{{time}}, seharusnya siap {{date}}.",
+  "takes.unknown": "Menunggu pengiriman.",
+  "ordered": "Dipesan {{date}}",
+  "open": "Buka server ini",
+  "again": "Coba lagi",
+  "amount.why": "Hoody tidak mengirimkan nominal untuk pesanan ini. Akses tanpa izin penagihan tidak mendapatkannya.",
+  "read": "{{n}} dari {{all}} pesanan dimuat.",
+  "more": "Muat lainnya"
+}

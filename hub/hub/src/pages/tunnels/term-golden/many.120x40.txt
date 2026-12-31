@@ -10,7 +10,7 @@
  Vault                 │        https://6a00…0001-c0a7…00a1-http-3000.n12.fixture.invalid                            ██
                        │        :3001 · Web address                                                                 ⋯██
 On atlas ▾             │        https://6a00…0001-c0a7…00a1-http-3001.n12.fixture.invalid                            ██
- Programs              │        :3002 · Web address                                                                 ⋯██
+ Programs & apps       │        :3002 · Web address                                                                 ⋯██
  Schedules             │        https://6a00…0001-c0a7…00a1-http-3002.n12.fixture.invalid                            ██
  Scripts               │        :3003 · Web address                                                                 ⋯██
  Logs                  │        https://6a00…0001-c0a7…00a1-http-3003.n12.fixture.invalid                            ██

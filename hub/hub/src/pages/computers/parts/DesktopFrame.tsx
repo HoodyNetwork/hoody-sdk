@@ -10,7 +10,7 @@
 // Their own file so a terminal, which cannot draw a frame or this window, can put a hand-off and a plain row of the
 // same controls in their place (DesktopFrame.term.tsx).
 import { noteComputerOpened } from '@core';
-import { Button, IconMark, InfoTip, LinkButton, OutcomeBanner, ProgramDoor, Row, Select, Skeleton, StatusPill, useStrings, type SelectProps, type Tone } from '@kit';
+import { Button, SignText, InfoTip, LinkButton, OutcomeBanner, ProgramDoor, Row, Select, Skeleton, StatusPill, useStrings, type SelectProps, type Tone } from '@kit';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { DESKTOP_FRAME_SANDBOX, DESKTOP_SLOW_MS } from '../desktop';
 import strings from '../strings.en.json';
@@ -58,9 +58,10 @@ export function DesktopWindow({ name, lead, state, switcher, env, open, reload, 
       {/* One bar: which desktop and how it is on one side (the sentence of what this is behind the ?), every tool and
           the way out on the other. It wraps to two lines only when the window is too narrow for one. */}
       <div className={d.head}>
-        <IconMark icon="display" size="md" tone={shown.tone === 'ok' ? 'ok' : shown.tone === 'warn' ? 'warn' : 'neutral'} />
         <div className={d.ident}>
-          {switcher ?? <span className={d.title}>{name}</span>}
+          <SignText sign={{ icon: 'display', tone: shown.tone === 'ok' || shown.tone === 'warn' ? shown.tone : 'muted' }}>
+            {switcher ?? <span className={d.title}>{name}</span>}
+          </SignText>
           <StatusPill tone={shown.tone} dot plain live={state === 'frame' && frame === 'loaded'}>
             {shown.word}
           </StatusPill>

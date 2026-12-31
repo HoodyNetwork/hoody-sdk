@@ -66,6 +66,47 @@ describe('a reviewed turn from history', () => {
     expect(shown(bs)).not.toContain('REVIEW FINDINGS');
   });
 
+  const NOTE = '[The agent restarted before it finished its reply. Answer the message above.]';
+  const ASKED = NOTE + '\nBefore the restart you asked the user: Which folder?\nThe user has answered: old-photos';
+  const afterRestart = (note: string) => [
+    { role: 'user', blocks: [text('Delete the old photos')] },
+    { role: 'assistant', blocks: [text('I need your approval.')] },
+    { role: 'user', blocks: [text(note)] },
+    { role: 'assistant', blocks: [text('Deleted.')] },
+  ];
+  it('the agent\'s own line after a restart is one quiet line, never the person\'s message and never its raw text', () => {
+    // after a closed turn, and inside one the record never closed
+    for (const bounds of [[1, 3], [3]]) {
+      const bs = history(afterRestart(NOTE), bounds);
+      expect(bs.filter((b) => b.k === 'user')).toHaveLength(1);
+      expect(bs.filter((b) => b.k === 'notice').map((b) => (b as { label: string }).label)).toEqual(['ask.restarted']);
+      expect(bs.filter((b) => b.k === 'reply').map((b) => (b as { text: string }).text)).toEqual(['I need your approval.', 'Deleted.']);
+      expect(shown(bs)).not.toContain('Answer the message above');
+    }
+  });
+  const told = (bs: C.Block[]) => bs.flatMap((b) => b.k === 'user' ? ['person: ' + b.msg.text] : b.k === 'reply' ? ['agent: ' + b.text] : b.k === 'notice' ? [b.label] : []);
+  it('an answer the line carries stays, as the person\'s own message below the agent\'s question', () => {
+    for (const bounds of [[1, 3], [3]]) {
+      expect(told(history(afterRestart(ASKED), bounds))).toEqual(['person: Delete the old photos', 'agent: I need your approval.', 'ask.restarted',
+        'agent: Which folder?', 'person: old-photos', 'agent: Deleted.']);
+    }
+    const two = ASKED + '\nBefore the restart you asked the user: How many? / Since when?\nThe user has answered: Count: 12\nDate: May';
+    expect(told(history(afterRestart(two), [1, 3])).slice(2)).toEqual(['ask.restarted', 'agent: Which folder?', 'person: old-photos',
+      'agent: How many? / Since when?', 'person: Count: 12\nDate: May', 'agent: Deleted.']);
+  });
+  it('what can\'t be told apart in it stays whole, as the person\'s', () => {
+    const bs = history(afterRestart(NOTE + '\nBefore the restart you asked the user: Which folder? old-photos'), [1, 3]);
+    expect(told(bs).slice(2)).toEqual(['ask.restarted', 'person: Which folder? old-photos', 'agent: Deleted.']);
+  });
+  it('a person\'s message that only holds or begins with that line stays theirs', () => {
+    for (const note of ['What does this mean? ' + NOTE, NOTE + ' What does this mean?', NOTE + '\nWhat does this mean?', '[The agent restarted]']) {
+      const bs = history(afterRestart(note), [1, 3]);
+      expect(bs.filter((b) => b.k === 'user')).toHaveLength(2);
+      expect(shown(bs)).toContain(JSON.stringify(note).slice(1, -1));
+      expect(shown(bs)).not.toContain('ask.restarted');
+    }
+  });
+
   it('a transcript whose provenance is not a word is refused', () => {
     const msgs = [{ role: 'user', provenance: 'Not A Word', blocks: [text('x')] }];
     expect(transcript({ session_id: 's1', after_turn: 0, turns_total: 1, turns_returned: 1, turn_boundaries: [0], messages: msgs }, 's1')).toBeNull();

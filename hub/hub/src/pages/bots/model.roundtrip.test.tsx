@@ -13,13 +13,15 @@ import { bootFixtureCore, capture, containersRoute, CoreQueryProvider, fixtureWo
 // eslint-disable-next-line no-restricted-imports -- a test harness mounting the app's router with the shell, not page code
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import mcStrings from '@kit/pickers/ModelChooser.strings.en.json';
-import pickStrings from '@kit/pickers/ModelPick.strings.en.json';
+import listWords from '@kit/pick/strings.en.json';
 // eslint-disable-next-line hub/page-boundaries -- a round-trip test mounting Bots and AI in the app's router, not page code
 import { buildRouter } from '../../app/router';
 // eslint-disable-next-line hub/page-boundaries -- a round-trip test mounting Bots and AI in the app's router, not page code
 import aiPage from '../ai/page';
 // eslint-disable-next-line hub/page-boundaries -- a round-trip test mounting Bots and AI in the app's router, not page code
 import aiStrings from '../ai/strings.en.json';
+import { modelField, queryModelField } from './modelField.testing';
+import { modelField as newBotField, openMore } from './newbot.testkit';
 import page from './page';
 import strings from './strings.en.json';
 
@@ -44,7 +46,7 @@ vi.mock('@core', async (orig) => {
   const api = (): providers.ProvidersApi => ({
     version: () => Promise.resolve(ok({ capabilities: [] })),
     providers: () => Promise.resolve(W.catalogueFails ? fail() : ok({ providers: [{ id: 'hoody-ai', prefix: 'hoody-ai/', display_name: 'Hoody AI', status: { state: 'ready', via: 'included', methods: [] } }] })),
-    models: (q: { ready?: boolean } = {}) => Promise.resolve(W.catalogueFails ? fail() : ok({ models: q.ready ? [{ spec: 'hoody-ai/hoody-free' }] : [{ spec: 'hoody-ai/hoody-free', display_name: 'Hoody Free' }] })),
+    models: (q: { ready?: boolean } = {}) => Promise.resolve(W.catalogueFails ? fail() : ok({ models: q.ready ? [{ spec: 'hoody-ai/hoody-free', display_name: 'Hoody Free' }] : [{ spec: 'hoody-ai/hoody-free', display_name: 'Hoody Free' }] })),
     provider: none, auth: () => Promise.resolve(ok({ auth: { ready: false } })),
     catalogue: none as never,
     oauthPoll: none, pkcePoll: none, pkceStart: none, pkceCode: none, pkceCancel: none,
@@ -137,16 +139,26 @@ async function mountApp(path: string) {
   return { router, loc, go, step, back };
 }
 
-const failedRead = (root: HTMLElement) => within(root).findByText(/Models couldn't be read/, undefined, SLOW);
-const newBotDialog = () => screen.findByRole('dialog', { name: strings['newBot.title'] }, SLOW);
+const failedRead = () => screen.findByText(listWords.failed, undefined, SLOW);
+/** The form of New Bot, with the fields under "More". After a trip the window it left from is over it for a moment: it reads the models
+ *  again, hands the model back and closes by itself. */
+const newBotDialog = async () => {
+  await screen.findByRole('dialog', { name: strings['newBot.title'], hidden: true }, SLOW);
+  await act(async () => { await new Promise((r) => setTimeout(r, 500)); });
+  const d = await screen.findByRole('dialog', { name: strings['newBot.title'] }, SLOW);
+  await openMore(d);
+  return d;
+};
 const nameBox = (d: HTMLElement) => within(d).getByRole('textbox', { name: strings['newBot.name'] });
 
 /**
- * Leaves through the chooser and lands on the AI page with its band; the catalogue answers again from here, as a
- * computer would once set up. Returns the trip id the address carries.
+ * Leaves through the open list ("All models", "Connect a provider") and lands on the AI page with its band; the catalogue answers again
+ * from here, as a computer would once set up. Returns the trip id the address carries.
  */
-async function departToAI(app: Awaited<ReturnType<typeof mountApp>>, root: HTMLElement, origin: string): Promise<string> {
-  await userEvent.click(within(root).getByRole('button', { name: mcStrings['dir.endpoint'] }));
+async function departToAI(app: Awaited<ReturnType<typeof mountApp>>, origin: string): Promise<string> {
+  await userEvent.click(screen.getByRole('button', { name: new RegExp(`^${listWords['model.all']}`) }));
+  await userEvent.click(await screen.findByRole('button', { name: listWords['model.connect'] }, SLOW));
+  await userEvent.click(await screen.findByRole('button', { name: mcStrings['dir.endpoint'] }, SLOW));
   W.catalogueFails = false;
   await waitFor(() => expect(app.loc().pathname.startsWith('/ai')).toBe(true), SLOW);
   const band = aiStrings['ho.band'].replace('{{origin}}', origin).replace('{{computer}}', 'cinder');
@@ -176,11 +188,10 @@ describe('New Bot to the AI page and back, through the shell', () => {
     const d = await newBotDialog();
     await userEvent.clear(nameBox(d));
     await userEvent.type(nameBox(d), 'quiet-heron');
-    // The chooser is the drawer's body behind "More models"; the trip leaves from there, by the way it keeps for an endpoint
-    // of the person's own.
-    await userEvent.click(await within(d).findByRole('button', { name: pickStrings['row.more'] }, SLOW));
-    await failedRead(d);
-    const id = await departToAI(app, d, strings['newBot.title']);
+    // The trip leaves from the window behind the model list, by the way it keeps for an endpoint of the person's own.
+    await userEvent.click(newBotField(d));
+    await failedRead();
+    const id = await departToAI(app, strings['newBot.title']);
     expect(handoff.readHandoff(BOT_COMPUTER, id)?.draft).toMatchObject({ kind: 'newBot', name: 'quiet-heron', computer: BOT_COMPUTER });
     return { app, id };
   }
@@ -188,8 +199,13 @@ describe('New Bot to the AI page and back, through the shell', () => {
   async function expectRestoredOnce(app: Awaited<ReturnType<typeof mountApp>>, id: string) {
     await waitFor(() => expect(app.loc().pathname).toBe('/bots'), SLOW);
     // The models are read again and the model held before is ready: the form stands there by itself, with what was typed.
+    await waitFor(() => expect(handoff.readHandoff(BOT_COMPUTER, id)).toBeNull(), SLOW);
     const d = await newBotDialog();
-    expect(await within(d).findByDisplayValue('quiet-heron', undefined, SLOW)).toBeInTheDocument();
+    // Filled from the trip it stands as it opens: "More" is closed again.
+    await waitFor(async () => {
+      await openMore(d);
+      expect(within(d).getAllByRole<HTMLInputElement>('textbox').map((x) => x.value)).toContain('quiet-heron');
+    }, SLOW);
     await waitFor(() => expect(handoff.readHandoff(BOT_COMPUTER, id), 'taken: the trip is gone from storage').toBeNull(), SLOW);
     expect((app.loc().search as Record<string, unknown>).handoff, 'and from the address').toBeUndefined();
     // Taken once: closing and opening New Bot again starts fresh.
@@ -224,10 +240,9 @@ describe('New Bot to the AI page and back, through the shell', () => {
     await app.go(href);
     const d = await newBotDialog();
     expect(await within(d).findByDisplayValue('quiet-heron', undefined, SLOW)).toBeInTheDocument();
-    // The first is the Bot's own model, the second that of its helpers.
-    await userEvent.click((await within(d).findAllByRole('button', { name: pickStrings['row.more'] }, SLOW))[0]!);
-    await failedRead(d);
-    const id = await departToAI(app, d, strings['newBot.title']);
+    await userEvent.click(newBotField(d));
+    await failedRead();
+    const id = await departToAI(app, strings['newBot.title']);
     expect(handoff.readHandoff(BOT_COMPUTER, id)?.draft).toMatchObject({ model: { spec: 'fusion/council' }, helpers: 'hoody-ai/hoody-free', follow: true });
   }, 60_000);
 });
@@ -237,14 +252,16 @@ describe('Bot Settings to the AI page and back, through the shell', () => {
   const instructions = () => screen.findByRole('textbox', { name: strings['behaviour.instructions'] }, SLOW);
 
   async function typeAndLeave() {
-    const app = await startOnAnotherComputer(at('behaviour'));
+    // A Bot's address names its computer, and the shell goes there by itself (shell/LinkedComputer.tsx).
+    const app = await mountApp(at('behaviour'));
     const box = await instructions();
     await userEvent.clear(box);
     await userEvent.type(box, 'Typed before the trip.');
     await section(strings['model.title']);
-    await userEvent.click(await screen.findByRole('button', { name: pickStrings['row.more'] }, SLOW));
-    await failedRead(document.body);
-    const id = await departToAI(app, document.body, strings['settings.title'].replace('{{name}}', 'Scout'));
+    await waitFor(() => expect(queryModelField(strings['model.title'])).not.toBeNull(), SLOW);
+    await userEvent.click(modelField(strings['model.title']));
+    await failedRead();
+    const id = await departToAI(app, strings['settings.title'].replace('{{name}}', 'Scout'));
     const draft = handoff.readHandoff(BOT_COMPUTER, id)?.draft;
     expect(draft).toMatchObject({ kind: 'settings', botKey: SCOUT, instructions: 'Typed before the trip.' });
     const revision = (draft as { revision?: unknown } | undefined)?.revision;

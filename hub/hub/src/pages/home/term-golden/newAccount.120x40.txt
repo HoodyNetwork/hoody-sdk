@@ -10,8 +10,8 @@
  Vault                 │  3 Make your first Bot  After you opened atlas                                               █
                        │                                                                                              █
 On atlas ▾             │  ────────────────────────────────────────────────────────────────────────────────────────────█
- Programs              │  │ Ask atlas to…                                                                        [Ask]█
- Schedules             │  [Install or update coding agents] [↻ Start my apps after every restart]                     █
+ Programs & apps       │  │ Ask atlas to…                                                                        [Ask]█
+ Schedules             │  [Install or update coding agents] [↻ Start my programs after every restart]                 █
  Scripts               │  [What is running on atlas?] [◷ Copy my home folder every night] [Create a Bot that…]        █
  Logs                  │                                                                                              █
  Tunnels               │  ── Your computer ────────────────────────────────────────────────────────────── View all › ─█

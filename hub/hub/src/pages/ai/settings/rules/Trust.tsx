@@ -34,7 +34,7 @@ export function TrustDialog({ review, computer, busy, when, onTrust, onClose }: 
   // A command or a path reads from its first sign on, on a right-to-left page too.
   const written = (text: string) => <span className={s.command} dir={web ? 'ltr' : undefined}>{text}</span>;
   return (
-    <Dialog
+    <Dialog sign="shield"
       isOpen
       onOpenChange={(o) => { if (!o) onClose(); }}
       overlayId="ai-hook-trust"

@@ -97,6 +97,18 @@ function probe(e: unknown): Promise<Probe> {
   return p;
 }
 
+/** How long a part a person has opened may take to arrive; past it the open counts as failed. */
+export const LOAD_TIMEOUT_MS = 10_000;
+
+/** The load, or the error of a failed load when it neither arrives nor fails in time: what waits for it lets go and says
+ *  so. A part that arrives later is there for the next open. */
+export function inTime<T>(load: Promise<T>): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(Object.assign(new Error('a part of the Hub did not arrive in time'), { name: 'ChunkLoadError' })), LOAD_TIMEOUT_MS);
+    void load.then(resolve, reject).finally(() => clearTimeout(timer));
+  });
+}
+
 /** A page view a render needs failed to load (shell/preload.ts): the update notice for a deploy, else the neutral one. */
 export async function chunkLoadFailed(e: unknown): Promise<void> {
   if (!isChunkLoadError(e)) return;

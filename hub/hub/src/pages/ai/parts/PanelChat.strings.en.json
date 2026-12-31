@@ -1,0 +1,16 @@
+{
+  "panel.chats": "Bots and agents",
+  "panel.opening": "Opening…",
+  "panel.make": "New",
+  "panel.new": "New chat",
+  "panel.newSays": "An agent works on one task in a folder",
+  "panel.newBot": "New Bot",
+  "panel.newBotSays": "Always on, with a name and a job",
+  "panel.search": "Search chats and Bots",
+  "panel.show": "Which to show",
+  "panel.show.all": "All",
+  "panel.show.bots": "Bots",
+  "panel.show.agents": "Agents",
+  "panel.full": "Open in full",
+  "panel.close": "Close"
+}

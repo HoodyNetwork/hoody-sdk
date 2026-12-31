@@ -10,7 +10,7 @@
  Vault                 │    Background job number 1.                                                                                                                                                 ██
                        │    Job 2                                                  ● Working             /jobs/job-02                          37 calls today  Open          —                      ⋯██
 On atlas ▾             │    Background job number 2.                               Last run succeeded                                                                                                ██
- Programs              │    Job 3                                                  ● Working             /jobs/job-03                          74 calls today  Open          —                      ⋯██
+ Programs & apps       │    Job 3                                                  ● Working             /jobs/job-03                          74 calls today  Open          —                      ⋯██
  Schedules             │    Background job number 3.                               Last run succeeded                                                                                                ██
 ▌Scripts               │    Job 4                                                  ● Working             /jobs/job-04                         111 calls today  Open          —                      ⋯██
  Logs                  │    Background job number 4.                               Last run succeeded                                                                                                ██

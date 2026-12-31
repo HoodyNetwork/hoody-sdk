@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderPage, screen, userEvent, waitFor } from '@app/testing';
 import { answers, redeemRoute, reply, retrySetupRoute, type FixtureRule } from '@core';
 import { links as guide } from '../guide/links';
-import { onboardingStrings as offer } from '../onboarding/fixtures.links';
+import { OFFER } from '../onboarding/fixtures.links';
 import page from './page';
 import strings from './strings.en.json';
 
@@ -34,8 +34,7 @@ afterEach(() => {
 });
 
 const R1 = 'aaaaaaaaaaaaaaaaaaaaaaa1';
-const button = (name: string) => screen.queryByRole('button', { name });
-const link = (name: string) => screen.queryByRole('link', { name });
+const button = (name: string | RegExp) => screen.queryByRole('button', { name });
 
 describe('computers zero state: on the list for a free server', () => {
   it('says it once, with the email line; the Guide, then the paid offers; nothing to claim or check', async () => {
@@ -45,17 +44,35 @@ describe('computers zero state: on the list for a free server', () => {
     expect(screen.getByText(new RegExp(strings['zero.waiting.email'].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))).toBeInTheDocument();
     expect(screen.getByText(new RegExp(strings['zero.waiting.body'].slice(0, 40).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))).toBeInTheDocument();
     expect(button(strings['zero.waiting.guide'])!.getAttribute('data-variant')).toBe('secondary');
-    // One button for the plan, on its card, after the Guide: it holds the page's accent.
-    const plans = await screen.findAllByRole('link', { name: offer['offer.shared.go'] }, { timeout: 8000 });
-    expect(plans.map((x) => x.getAttribute('data-variant'))).toEqual(['primary']);
+    // One button for each plan, on its card, after the Guide.
+    const plans = await screen.findAllByRole('button', { name: OFFER.plus }, { timeout: 8000 });
+    expect(plans).toHaveLength(1);
     expect(plans[0]!.compareDocumentPosition(button(strings['zero.waiting.guide'])!) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
-    expect(link(offer['offer.metal.go'])).not.toBeNull();
+    for (const name of [OFFER.pro, OFFER.metal]) expect(button(name)).not.toBeNull();
     // A paid server does not cost the place on the list.
-    expect(screen.getByText(offer['plans.notice'])).toBeInTheDocument();
-    expect(document.querySelectorAll('a[data-variant="primary"], button[data-variant="primary"]')).toHaveLength(1);
+    expect(screen.getByText(/you keep your place/i)).toBeInTheDocument();
+    // The cards have the Servers page's own dark buttons: the star alone holds the page's accent.
+    await waitFor(() => expect(document.querySelector('[data-star-button] a')).not.toBeNull(), { timeout: 8000 });
+    const lit = document.querySelectorAll('a[data-variant="primary"], button[data-variant="primary"]');
+    expect(lit).toHaveLength(1);
+    expect(lit[0]!.closest('[data-star-button]')).not.toBeNull();
     for (const k of ['zero.retry', 'zero.capacity.rent', 'zero.empty.create', 'zero.invite.go'] as const) expect(button(strings[k])).toBeNull();
     expect(screen.queryByText(strings['zero.capacity.title'])).toBeNull();
     expect(posts).toEqual({ retry: 0, redeem: 0 });
+  }, 30000);
+
+  it('one star button, between the Guide and the paid offers; it goes once it was followed', async () => {
+    await renderPage(page, { state: 'emptyWaiting', realm: R1, rules: counting });
+    const star = await waitFor(() => {
+      const all = document.querySelectorAll('[data-star-button] a');
+      expect(all).toHaveLength(1);
+      return all[0]!;
+    }, { timeout: 8000 });
+    const plus = await screen.findByRole('button', { name: OFFER.plus }, { timeout: 8000 });
+    expect(star.compareDocumentPosition(button(strings['zero.waiting.guide'])!) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+    expect(star.compareDocumentPosition(plus) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await userEvent.click(star);
+    await waitFor(() => expect(document.querySelector('[data-star-button]')).toBeNull());
   }, 30000);
 
   it('Explore the guide opens the Guide', async () => {
@@ -67,14 +84,34 @@ describe('computers zero state: on the list for a free server', () => {
   it('a session that may not buy a plan sees only the machine; a framed page sees no offer', async () => {
     gate.purchase = false;
     const r = await renderPage(page, { state: 'emptyWaiting', realm: R1, rules: counting });
-    expect(await screen.findAllByRole('link', { name: offer['offer.metal.go'] }, { timeout: 8000 })).toHaveLength(1);
-    expect(link(offer['offer.shared.go'])).toBeNull();
+    expect(await screen.findAllByRole('button', { name: OFFER.metal }, { timeout: 8000 })).toHaveLength(1);
+    for (const plan of [OFFER.plus, OFFER.pro]) expect(button(plan)).toBeNull();
     r.unmount();
     gate.framed = true;
     await renderPage(page, { state: 'emptyWaiting', realm: R1, rules: counting });
     await screen.findByText(strings['zero.waiting.title'], undefined, { timeout: 8000 });
-    for (const k of ['offer.shared.go', 'offer.metal.go'] as const) expect(link(offer[k])).toBeNull();
+    for (const name of [OFFER.plus, OFFER.pro, OFFER.metal]) expect(button(name)).toBeNull();
+    expect(document.querySelector('[data-offers]')).toBeNull();
     expect(button(strings['zero.waiting.guide'])).not.toBeNull();
+  }, 30000);
+
+  // Within the Hub's frame the account's own step is known (without it the pitch never shows): the list still goes before it.
+  it.each([['one realm', R1], ['all realms', 'all']] as const)('in the Hub, %s: the place on the list, the star and the paid servers, not the pitch', async (_, realm) => {
+    await renderPage(page, { state: 'emptyWaiting', realm, shell: { realms: [], realmId: realm, computers: [] }, rules: counting });
+    expect(await screen.findByText(strings['zero.waiting.title'], undefined, { timeout: 8000 })).toBeInTheDocument();
+    await waitFor(() => expect(document.querySelectorAll('[data-star-button] a')).toHaveLength(1), { timeout: 8000 });
+    expect(await screen.findAllByRole('button', { name: OFFER.plus }, { timeout: 8000 })).toHaveLength(1);
+    expect(document.querySelector('[data-server-pitch]')).toBeNull();
+    // Its picture is decoration, once.
+    const pictures = document.querySelectorAll('[data-arrival] img[data-illus="waitinglist"]');
+    expect(pictures).toHaveLength(1);
+    expect(pictures[0]!.getAttribute('aria-hidden')).toBe('true');
+  }, 30000);
+
+  it.each([['one realm', R1], ['all realms', 'all']] as const)('in the Hub, %s, not on the list: the pitch', async (_, realm) => {
+    await renderPage(page, { state: 'emptyCapacity', realm, shell: { realms: [], realmId: realm, computers: [] } });
+    await waitFor(() => expect(document.querySelector('[data-server-pitch]')).not.toBeNull(), { timeout: 8000 });
+    expect(screen.queryByText(strings['zero.waiting.title'])).toBeNull();
   }, 30000);
 
   it('not on the list: the capacity state, with its neutral words', async () => {

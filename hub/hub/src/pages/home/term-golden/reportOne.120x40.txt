@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+▌Home                  │  Good morning, Ada                                             [i What is Hoody?]  [Customize]
+ Computers             │  ■ Personal · ✓ atlas (Running) · SG Swift Otter
+ Files                 │
+ Bots                  │  │ New from your Bots                                                                        █
+ Email               3 │  │ Digest has a new report.  [Open Digest]                                                   █
+ Domains               │  ────────────────────────────────────────────────────────────────────────────────────────────█
+ Board                 │  │ Ask atlas to…                                                                         Ask █
+ Demo                  │  [Install or update coding agents] [↻ Start my programs after every restart]                 █
+ Vault                 │  [What is running on atlas?] [◷ Copy my home folder every night] [Create a Bot that…]        █
+                       │                                                                                              █
+On atlas ▾             │  ── Your computer ────────────────────────────────────────────────────────────── View all › ─█
+ Programs & apps       │  atlas ● Running · SG Swift Otter · Up 5d 0h                                                 █
+ Schedules             │                                                                                              █
+ Scripts               │  Terminal ⇗  [copy] [QR] [Put Terminal on Board]                                             █
+ Logs                  │  Desktop ⇗   [copy] [QR] [Put Desktop on Board]                                              █
+ Tunnels               │  Files ⇗     [copy] [QR] [Put Files on Board]                                                █
+ Notes                 │  Browser ⇗   [copy] [QR] [Put Browser on Board]                                              █
+ AI    Waiting for you │                                                                                              █
+ VMs                   │  Programs: 10 running ! 4 need a look                                                        █
+                       │                                                                                              █
+                       │  ── Start something ─────────────────────────── ── Bots ──────────────────────── View all › ─█
+                       │                                                   Chief · atlas    ◆ Waiting for you [Review]█
+                       │  New Bot                 Open the Board           Support · atlas                   ✓ Working█
+                       │  Assistants that work    Programs, terminals      Digest · atlas         i 2 messages waiting█
+                       │  on your computers       and displays side by     Ledger · cinder                    ! Paused▀
+Account                │                          side                     Scout · cinder                       · Idle
+ Plans & Billing       │
+ Referrals             │  New script              New schedule
+ Keys and tokens       │  Saved commands you can  Run something every
+ API                   │  run again               hour, day or week
+ Notifications      27 │
+ Account               │  MORE
+                       │  Open Keys and tokens  Open Vault
+ + Rent servers        │  Connect an AI account  Get another computer
+ Guide                 │
+ Support             2 │  ── Billing ────────────────────── View all › ─ ── Notifications ─────────────── View all › ─
+                       │  $42.50                                         ✗ Computer atlas stopped          19 days ago
+hub.example.test       │  Wallet balance                                 ✓ Payment received for borealis   19 days ago
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

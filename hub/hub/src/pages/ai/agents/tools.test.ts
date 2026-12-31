@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { agentsOf, type AgentRow } from './logic';
 import {
-  GROUP_IDS, baseOf, bodyOf, catalogueOf, changedChat, changesOf, countOf, countsOf, groupsOf, identityOf, othersOf, reachOf, rowShows, sameTools, saveCountOf, saveOf, tickedOf, toolsProved, wouldChange,
+  GROUP_IDS, baseOf, bodyOf, catalogueOf, changedChat, changesOf, countOf, countsOf, groupsOf, identityOf, othersOf, mayOf, reachOf, rowShows, sameTools, saveCountOf, saveOf, tickedOf, toolsProved, wouldChange,
   type CatalogTool,
 } from './tools';
 import { TOOL_CATALOGUE } from './toolsFixtures';
@@ -167,6 +167,39 @@ describe('proof of a lost save', () => {
     expect(toolsProved(id, [], agentsOf)).toBeUndefined();
     expect(toolsProved({ ...id, kind: 'odd' }, [[list([], true)]], agentsOf)).toBeUndefined();
     expect(toolsProved(null, [[list([], true)]], agentsOf)).toBeUndefined();
+  });
+});
+
+describe('mayOf: what a role may do, from its own list', () => {
+  const may = (o: Partial<AgentRow>) => mayOf(row(o), cat);
+  it('names only what the list holds', () => {
+    expect(may({ tools: ['read_file', 'grep'], strict: true })).toMatchObject({ does: ['read'], more: 0, added: false, servers: 'none' });
+    expect(may({ tools: ['read_file', 'write_file'], strict: true }).does).toEqual(['read', 'edit']);
+    expect(may({ tools: ['bash', 'spawn_agent'], strict: true }).does).toEqual(['run', 'help']);
+    // A name the agent does not know is no tool; another coding agent's tool is one, though no catalogue has it.
+    expect(may({ tools: ['grep', 'mystery'], strict: true })).toMatchObject({ does: ['read'], more: 0 });
+    expect(may({ tools: ['run_codex'], strict: true })).toMatchObject({ does: [], more: 1 });
+    expect(may({ tools: ['run_tests'], strict: true })).toMatchObject({ does: [], more: 0 });
+    expect(may({ tools: ['review_with_panel'], strict: true })).toMatchObject({ does: ['help'], more: 0 });
+    // Waiting for a command starts none.
+    expect(may({ tools: ['bash_job_wait'], strict: true })).toMatchObject({ does: [], more: 0 });
+  });
+  it('skills: all of them, those its file names, or none; a strict role has them only with the skill tool', () => {
+    expect(may({ tools: ['grep'] }).skills).toBe('all');
+    expect(may({ tools: ['grep'], skills: [] }).skills).toBe('none');
+    expect(may({ tools: ['grep'], skills: ['release-notes'] }).skills).toBe('some');
+    expect(may({ tools: ['grep'], skills: ['release-notes'], strict: true }).skills).toBe('none');
+    expect(may({ tools: ['grep', 'skill'], strict: true }).skills).toBe('all');
+  });
+  it('a list without strict also gets workflows, skills and the servers its file leaves open', () => {
+    expect(may({ tools: ['read_file', 'grep'] })).toMatchObject({ does: ['read'], added: true, servers: 'all' });
+    // Named in the list as well, they are not counted a second time.
+    expect(may({ tools: ['read_file', 'skill', 'run_workflow'] })).toMatchObject({ does: ['read'], more: 0, added: true });
+    expect(may({ tools: ['read_file'], mcpTools: [] })).toMatchObject({ added: true, servers: 'none' });
+    expect(may({ tools: ['read_file'], mcpTools: ['a/b'] })).toMatchObject({ added: true, servers: 'some' });
+    expect(may({ tools: ['read_file'], strict: true, mcpTools: ['a/b'] })).toMatchObject({ added: false, servers: 'some' });
+    // Strict without named servers gets none.
+    expect(may({ tools: ['read_file'], strict: true, mcpTools: null }).servers).toBe('none');
   });
 });
 

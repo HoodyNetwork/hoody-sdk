@@ -252,6 +252,7 @@ describe('the dialog the button opens', () => {
     return d;
   };
   const now = (d: HTMLElement) => within(d).getByRole('button', { name: strings['menu.reviewNow'] });
+  const noNow = (d: HTMLElement) => expect(within(d).queryByRole('button', { name: strings['menu.reviewNow'] })).toBeNull();
 
   it('says what a review does and costs, and leads to Review now in its own place', async () => {
     const r = REVIEW(AUTO);
@@ -267,14 +268,11 @@ describe('the dialog the button opens', () => {
     expect(r.set).not.toHaveBeenCalled();
   });
 
-  it('Review now waits while the switch holds a change nobody saved, and says so', async () => {
+  it('Review now is not offered while the switch holds a change nobody saved', async () => {
     const d = await open(chat().source, REVIEW(AUTO));
     expect(isOff(now(d))).toBe(false);
     await userEvent.click(within(d).getByRole('switch'));
-    expect(isOff(now(d))).toBe(true);
-    expect(now(d)).toHaveAccessibleDescription(strings['autoReview.nowUnsaved']);
-    await userEvent.click(now(d));
-    expect(screen.queryByRole('alertdialog', { name: strings['reviewNow.title'] })).toBeNull();
+    noNow(d);
     await userEvent.click(within(d).getByRole('switch'));
     expect(isOff(now(d))).toBe(false);
   });
@@ -284,14 +282,12 @@ describe('the dialog the button opens', () => {
     const a = { key: attemptKey(c), chat: c, sid: 's-1', realm: 'global', calls: {}, layer: { enabled: true }, revision: null, phase: 'sending' } as unknown as AutoReviewAttempt;
     const d = await open(chat().source, REVIEW(AUTO));
     await userEvent.click(within(d).getByRole('switch'));
-    expect(now(d)).toHaveAccessibleDescription(strings['autoReview.nowUnsaved']);
+    noNow(d);
     act(() => { store.set(a); });
-    expect(isOff(now(d))).toBe(true);
-    expect(now(d)).toHaveAccessibleDescription(strings['autoReview.nowWaits']);
+    noNow(d);
     act(() => { store.lost(a); });
     await flush();
-    expect(isOff(now(d))).toBe(true);
-    expect(now(d)).toHaveAccessibleDescription(strings['autoReview.nowWaits']);
+    noNow(d);
   });
 
   it('Save’s own read failed: the change is still unsaved, so Review now waits and nothing was sent', async () => {
@@ -303,14 +299,14 @@ describe('the dialog the button opens', () => {
     await flush();
     expect(within(d).getByText(strings['autoReview.readFailed'])).toBeInTheDocument();
     expect(r.set).not.toHaveBeenCalled();
-    expect(isOff(now(d))).toBe(true);
-    expect(now(d)).toHaveAccessibleDescription(strings['autoReview.nowUnsaved']);
+    noNow(d);
   });
 
   it('while a reply runs the switch still works, and Review now says why it waits', async () => {
     const d = await open(chat({ turn: true, state: 'running' }).source, REVIEW(AUTO));
     expect(isOff(now(d))).toBe(true);
     expect(now(d)).toHaveAccessibleDescription(sv['sv.why.turn_in_flight']);
+    expect(within(d).getAllByText(sv['sv.why.turn_in_flight']).some((e) => e.hasAttribute('data-row-note'))).toBe(true);
     expect(within(d).getByRole('switch')).toBeEnabled();
   });
 });

@@ -25,7 +25,7 @@ afterEach(async () => {
 
 it('they go out although their Feed is not shown, and then nothing waits any more', async () => {
   // Every answer is lost on its way back.
-  const first = await renderPage(page, { state: 'waiting', path: '/feed' });
+  const first = await renderPage(page, { state: 'unsent', path: '/feed' });
   await expect.poll(onScreen, { timeout: 5000 }).not.toBeNull();
   // A card that has just come up takes no press for a moment.
   await new Promise((done) => { setTimeout(done, 400); });

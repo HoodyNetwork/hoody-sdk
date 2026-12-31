@@ -42,6 +42,16 @@ describe('the Bot working row is steady', () => {
     expect(working()).not.toBeNull();
   });
 
+  it('the row comes back even when the timer for it fires a little before the clock is there', () => {
+    const r = render(<ActivityLog {...logProps} working tail="Looking." page={pageOf(3)} />);
+    r.rerender(<ActivityLog {...logProps} working page={pageOf(4)} />);
+    vi.setSystemTime(Date.now() - 50); // the clock is 50 ms behind the timer
+    later(1210); // the timer has fired and drawn; by the clock the moment isn't over
+    expect(working()).toBeNull();
+    later(100);
+    expect(working()).not.toBeNull();
+  });
+
   it('a running Bot shows the row at once; when the turn ends it stands a moment, collapses, then is gone', () => {
     const r = render(<ActivityLog {...logProps} working page={pageOf(3)} />);
     expect(working()).not.toBeNull();

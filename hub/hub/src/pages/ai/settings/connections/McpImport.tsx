@@ -7,7 +7,7 @@
 // whole when it does not; the agent's advisories quote values, so only fixed words stand for them. A name the list shows
 // from another layer, or in another case, refuses the import. Every imported server lands off. Replace is off unless the person ticks it, and
 // the confirm then names EVERY incoming server as one it may replace. The send itself is the section's (Mcp.tsx).
-import { Band, Button, Checkbox, Dialog, Facts, OutcomeBanner, Row, SecretInput, Select, Stack, useWipeOn } from '@kit';
+import { Band, Checkbox, Dialog, Facts, FormSection, OutcomeBanner, SecretInput, Select, Stack, useWipeOn } from '@kit';
 import type { useStrings } from '@kit';
 import { useRef, useState } from 'react';
 import type { Hold, SettingsAt } from '../rules/Session';
@@ -101,34 +101,34 @@ export function ImportDialog({ computer, t, at, hold, list, addScopes, folderPla
   };
 
   return (
-    <Dialog
+    <Dialog sign="plug" why={t('imp.effect.off')}
       isOpen
-      overlayId="ai.mcp.import"
+      guardParams={['win']} overlayId="ai.mcp.import"
       onOpenChange={(o) => { if (!o) onClose(); }}
       title={t('imp.title')}
       size="lg"
       dirty={doc !== ''}
-      primaryLabel={t('dlg.next')}
-      primaryDisabled={!list || !ok || ok.servers.length === 0 || blocks.length > 0 || busy}
-      primaryDisabledReason={list && !busy && !current ? t('imp.needPreview') : undefined}
-      onPrimary={() => { if (list && ok && ok.servers.length > 0 && blocks.length === 0 && !busy) onNext({ doc, preview: ok, scope, replace }); }}
+      // One button that goes on: it reads the config first, and once that text is read it leads to the import.
+      primaryLabel={t(ok ? 'dlg.next' : 'imp.preview')}
+      primaryVariant={doc.trim() === '' ? 'secondary' : 'primary'}
+      primaryDisabled={!list || busy || (!!ok && (ok.servers.length === 0 || blocks.length > 0))}
+      onPrimary={() => { if (!ok) runPreview(); else if (list && ok && ok.servers.length > 0 && blocks.length === 0 && !busy) onNext({ doc, preview: ok, scope, replace }); }}
     >
-      <Stack gap={3}>
+      <FormSection label={t('imp.title')}>
         <SecretInput
           label={t('imp.doc')} description={t('imp.docHint')} value={doc} multiline rows={8}
           onChange={(v) => { setDoc(v); setProblem(null); }}
           errorMessage={problem ? word(t, `imp.problem.${problem}`) : undefined}
         />
-        <Row gap={2}>
-          <Button size="sm" variant="secondary" onPress={runPreview} isDisabled={busy || !list}>{t('imp.preview')}</Button>
-        </Row>
         {stale && <Band tone="neutral" size="table">{t('imp.stale')}</Band>}
         {current && list && <PreviewView computer={computer} t={t} res={current} same={same} blocks={blocks} scopeLabel={scopeLabel} scope={scope} />}
+      </FormSection>
+      <FormSection kind="summary" label={t('dlg.savedIn')}>
         {folderPlace && addScopes.length > 1 && (
           <Select label={t('dlg.savedIn')} options={addScopes.map((s) => ({ value: s, label: scopeLabel(s) }))} value={scope} onChange={setScope} />
         )}
         <Checkbox isSelected={replace} onChange={setReplace} label={t('imp.replace')} />
-      </Stack>
+      </FormSection>
     </Dialog>
   );
 }
@@ -165,11 +165,12 @@ function PreviewView({ computer, t, res, same, blocks, scopeLabel, scope }: {
         // Each server as facts: what it does, then its value NAMES (the preview has no value to show).
         <Facts
           key={e.name}
+          layout="plain"
           columns={1}
           label={e.name}
           items={[
             { label: t('col.effect'), value: importEffectText(e, computer, t), wide: true },
-            ...(e.transport === 'stdio' ? [{ label: t('dlg.env'), value: e.envKeys.join(', ') || '—' }] : [{ label: t('dlg.headers'), value: e.headerKeys.join(', ') || '—' }]),
+            ...(e.transport === 'stdio' ? e.envKeys.length ? [{ label: t('dlg.env'), value: e.envKeys.join(', ') }] : [] : e.headerKeys.length ? [{ label: t('dlg.headers'), value: e.headerKeys.join(', ') }] : []),
           ]}
         />
       ))}

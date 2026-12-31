@@ -1,12 +1,13 @@
 // The phone drawer's account item opens Account settings inside the Hub when that page is served,
 // and is absent when it is hidden (never a link that lands on Not Found or on another Hub).
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
-import { act, cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, screen, within } from '@testing-library/react';
+import { render } from './oneColumn.testkit';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { PageManifest } from '@kit/page';
 import { ShellDataProvider } from './context';
 import { PagesProvider } from './pageLinks';
-import { Sidebar } from './Sidebar';
+import { Sidebar } from './oneColumn.testkit';
 
 const pg = (id: string, order = 0) => ({
   id, path: `/${id}`, title: id, strings: { [id]: id === 'account' ? 'Account' : id }, status: 'ready', nav: { group: 'main', order },
@@ -40,7 +41,7 @@ describe('Sidebar drawer account item', () => {
 });
 
 const groups = [
-  ['home', 'computers', 'files', 'bots', 'mail', 'domains', 'board', 'demo', 'vault'],
+  ['home', 'computers', 'files', 'bots', 'mail', 'domains', 'board', 'vault'],
   ['programs', 'schedules', 'scripts', 'logs', 'tunnels', 'notes', 'ai', 'vms'],
   ['billing', 'referrals', 'keys', 'api', 'notifications', 'account'],
   ['market', 'guide', 'support'],
@@ -55,7 +56,7 @@ describe('Sidebar destinations', () => {
       const links = screen.getAllByRole('group').map((group) =>
         within(group).getAllByRole('link').map((a) => a.getAttribute('href')?.slice(1)),
       );
-      expect(links).toEqual(groups.map((ids) => ids.filter((id) => !drawer || !['home', 'ai', 'computers', 'bots'].includes(id)).map((id) => id === 'market' ? 'billing?view=servers' : id)));
+      expect(links).toEqual(groups.map((ids) => ids.filter((id) => !drawer || !['home', 'ai', 'computers', 'bots'].includes(id)).map((id) => id === 'market' ? 'billing?view=plans' : id)));
     });
   }
 });

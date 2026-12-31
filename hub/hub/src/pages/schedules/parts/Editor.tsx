@@ -2,9 +2,10 @@
 // one). The preview is computed from the fields themselves (logic.nextRuns), so it can never disagree with them; the kit is asked
 // only for what that cannot read.
 import {
-  Band, ConfirmDialog, useWipeOn, Drawer, Form, FormFooter, FormSection, Facts, NumberField, Row, RowNote, Select, Stack, SubSection, TextButton, TextField, TimeField, When, normalizeTime, useStrings,
-  type OutcomeLike, type Option, type StringKey,
+  Band, ConfirmDialog, useWipeOn, Drawer, Form, FormFooter, FormSection, NumberField, RowNote, TextButton, TextField, When, normalizeTime, useStrings,
+  type OutcomeLike, type Option,
 } from '@kit';
+import { hostEnv } from '@core';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { useDescribe } from '../data';
 import {
@@ -12,11 +13,10 @@ import {
 } from '../logic';
 import strings from '../strings.en.json';
 import { DayPicker } from './DayPicker';
-import s from './Editor.module.css';
-import { type Zone, exprText, labelText, pad, ruleZone, runFact } from './words';
-
-type Key = StringKey<typeof strings>;
-const NO_CODES = ['exists', 'disabled', 'expired', 'invalid', 'inProgress', 'tooMany', 'didntStart', 'changed', 'gone'] as const;
+import { Choice } from './Choice';
+import { AtTime } from './Times';
+import s from './Window.module.css';
+import { type Zone, exprText, labelText, listedRun, pad, ruleZone, saveRefused } from './words';
 
 export interface EditorProps {
   target: SchedRow;
@@ -39,6 +39,7 @@ export interface EditorProps {
   onForget?: (held: unknown) => void;
   /** The held save shown now (any value naming it: the page's record of that send); a change closes an open question. */
   held?: unknown;
+  askOnOpen?: boolean;
   onSave: (draft: Draft, expr: string, row: SchedRow) => void;
   onClose: () => void;
 }
@@ -48,7 +49,7 @@ const KINDS: Preset['k'][] = ['every', 'hourly', 'daily', 'weekdays', 'weekly', 
 type Shown = { kind: 'runs'; runs: number[]; never: boolean } | { kind: 'error'; text: string } | { kind: 'text'; text: string } | { kind: 'wait' } | null;
 
 /** Edit the schedule and preview upcoming runs in the computer’s time zone. */
-export function Editor({ target, now, zone, busy, lost, outcome, onCheck, checking, stuck, earlier, onForget, held, onSave, onClose }: EditorProps) {
+export function Editor({ target, now, zone, busy, lost, outcome, onCheck, checking, stuck, earlier, onForget, held, askOnOpen, onSave, onClose }: EditorProps) {
   const t = useStrings(strings);
   // The row as it was when the editor opened: the draft starts from it and the save names its revision, so a poll that
   // brings a newer revision (someone else's edit) never authorizes this draft over it. A newer revision shows a band and
@@ -61,7 +62,9 @@ export function Editor({ target, now, zone, busy, lost, outcome, onCheck, checki
   // Allowing another save lets the held one go: asked once more (the band's text is the warning, the question the second step).
   // The question keeps the held save it was opened for; it closes when that save is no longer the one shown (cleared, or another
   // took its place), so a confirm never lets a later send go.
-  const [allowAsk, setAllowAsk] = useState<{ held: unknown } | null>(null);
+  const [allowAsk, setAllowAsk] = useState<{ held: unknown } | null>(() =>
+    askOnOpen && (stuck || earlier) && held !== undefined ? { held } : null,
+  );
   const shownHeld = stuck || earlier ? held : undefined;
   const showsBand = !!(stuck || earlier);
   useEffect(() => {
@@ -139,7 +142,8 @@ export function Editor({ target, now, zone, busy, lost, outcome, onCheck, checki
   const fieldError = (f: NonNullable<Extract<Preview, { ok: false; field: string }>['field']>, min: number, max: number): string =>
     f === 'weekday' ? t('pv.errWeekday') : t('pv.err', { field: t(`pv.f.${f}` as 'pv.f.hour'), min, max });
   const shown: Shown = (() => {
-    if (kit === 'curl') return { kind: 'text', text: t('e.checkedOnSave') };
+    // Nothing changed yet: the run the list names. A new time is read once it is saved.
+    if (kit === 'curl') return !dirty && 'at' in row.next ? { kind: 'runs', runs: [row.next.at], never: false } : { kind: 'text', text: t('e.checkedOnSave') };
     if (!expr) return { kind: 'text', text: t('e.incomplete') };
     if (expr === '@reboot') return { kind: 'text', text: t('p.reboot') };
     if (local?.ok) return { kind: 'runs', runs: local.runs, never: local.never };
@@ -182,16 +186,16 @@ export function Editor({ target, now, zone, busy, lost, outcome, onCheck, checki
   };
   const saveCode = outcome?.kind === 'failed' ? (outcome.code ?? '') : '';
   const failedDetail = outcome?.kind === 'failed'
-    ? ((NO_CODES as readonly string[]).includes(saveCode) ? t(`no.${saveCode}` as Key) : t('no.generic'))
+    ? saveRefused(t, saveCode)
     : undefined;
-  const showEditFooter = formWork || busy || !!outcome;
+  // In the browser Save stands in the foot from the start; it is off, with its reason, until something is changed.
+  const web = hostEnv().browserPage === true;
+  const touched = formWork || busy || !!outcome;
+  const showEditFooter = web || touched;
 
   const form = (
     <Form onSubmit={submitForm} busy={busy} lockFields={false} {...(outcome ? { outcome } : {})} {...(onCheck ? { onCheck } : {})}>
-      {/* The column's gap is the room over the "Next runs" band, the same as over the form's own bands. A time field that
-          ends the form keeps an empty line for its error, which is most of that room already. */}
-      <Stack gap={needsTime && draft.kind !== 'weekly' ? 2 : 6}>
-        <Stack gap={2}>
+      <div className={s.blocks}>
           {!pending && (lost ?? null)}
           {changed && !lost && !pending && <Band tone="warn" size="table" /* noDetails: a newer revision read by the poll, not a rejection; Save stays off until the editor is reopened */>{t('ed.changed')}</Band>}
           {(stuck || earlier) && onForget && (
@@ -199,8 +203,8 @@ export function Editor({ target, now, zone, busy, lost, outcome, onCheck, checki
               {t(earlier ? (kit === 'curl' ? 'ed.earlierCurl' : 'ed.earlier') : 'ed.stuck')}
             </Band>
           )}
-          <FormSection label={title}>
-            <TextField label={t('e.name')} value={draft.name} onChange={(v) => set({ name: v })} placeholder={t('ed.name.ph')} maxLength={MAX_NAME + 1} errorMessage={err('name')} isDisabled={kit === 'curl' || busy} isReadOnly={pending} inputRef={nameBox} />
+          <FormSection label={title}><div className={s.blocks}>
+            <TextField label={t('e.name')} {...(kit === 'curl' ? { description: t('ed.nameFixed') } : {})} value={draft.name} onChange={(v) => set({ name: v })} placeholder={t('ed.name.ph')} maxLength={MAX_NAME + 1} errorMessage={err('name')} isDisabled={kit === 'curl' || busy} isReadOnly={pending} inputRef={nameBox} />
             {kit === 'cron' && (
               <TextField
                 label={t('e.cmd')}
@@ -216,14 +220,13 @@ export function Editor({ target, now, zone, busy, lost, outcome, onCheck, checki
                 errorMessage={err('command')}
               />
             )}
-          </FormSection>
-          <FormSection title={t('e.when')}>
-            <div className={s.when}>
-              {/* Eight kinds of schedule: one Select, never a stack of radios. */}
-              <Select label={t('ed.when')} options={kindOptions} value={draft.kind} onChange={(k) => set({ kind: k })} isDisabled={locked} errorMessage={err('when')} />
-              {draft.kind !== 'custom' && draft.kind !== 'reboot' && <Row wrap align="end">
+          </div></FormSection>
+          <FormSection label={t('e.when')}>
+            <div className={s.pair}>
+              {/* Eight kinds of schedule: one list, never a stack of radios. */}
+              <Choice label={t('e.when')} options={kindOptions} value={draft.kind} onChange={(k) => set({ kind: k })} isDisabled={locked} errorMessage={err('when')} />
                 {draft.kind === 'every' && (
-                  <Select
+                  <Choice
                     label={t('e.everyN')}
                     options={EVERY.map((n) => ({ value: String(n), label: t('dur.min', { count: n }) }))}
                     value={String(draft.every)}
@@ -232,15 +235,13 @@ export function Editor({ target, now, zone, busy, lost, outcome, onCheck, checki
                   />
                 )}
                 {draft.kind === 'hourly' && <NumberField label={t('e.minute')} minValue={0} maxValue={59} value={draft.minute} isDisabled={locked} onChange={(v) => set({ minute: Number.isFinite(v) ? v : 0 })} />}
-                {needsTime && <TimeField label={t('ed.time')} value={timeText} isDisabled={locked} onChange={onTime} errorMessage={timeBad ? t('ed.timeErr') : undefined} />}
+                {needsTime && <AtTime label={t('ed.time')} value={timeText} isDisabled={locked} onChange={onTime} errorMessage={timeBad ? t('ed.timeErr') : undefined} />}
                 {draft.kind === 'monthly' && <NumberField label={t('e.dom')} minValue={1} maxValue={31} value={draft.dom} isDisabled={locked} onChange={(v) => set({ dom: Number.isFinite(v) ? v : 1 })} />}
-              </Row>}
-            </div>
             {draft.kind === 'weekly' && (
-              <DayPicker selected={draft.days} isDisabled={locked} onChange={(next) => set({ days: next })} />
+              <div className={s.wide}><DayPicker selected={draft.days} isDisabled={locked} onChange={(next) => set({ days: next })} /></div>
             )}
             {draft.kind === 'custom' && (
-              <TextField
+              <div className={s.wide}><TextField
                 label={t('e.expr')}
                 description={kit === 'curl' ? t('e.exprCurl') : t('e.exprCron')}
                 placeholder={kit === 'curl' ? t('e.exprPhCurl') : t('e.exprPh')}
@@ -251,10 +252,10 @@ export function Editor({ target, now, zone, busy, lost, outcome, onCheck, checki
                 isReadOnly={pending}
                 mono
                 errorMessage={exprError ?? err('curl')}
-              />
+              /></div>
             )}
+            </div>
           </FormSection>
-        </Stack>
         {/* What the schedule means and when it runs next, re-read as the fields change and announced politely. */}
         <div aria-live="polite">
           {shown?.kind === 'error' ? (
@@ -262,42 +263,40 @@ export function Editor({ target, now, zone, busy, lost, outcome, onCheck, checki
             exprError ? null : <RowNote>{shown.text}</RowNote>
           ) : (
             // Whose clock the times are on stands under the title, as in the inspector.
-            <SubSection title={t('pv.runs')} {...(shown?.kind === 'runs' && !shown.never ? { description: kit === 'curl' ? t('tip.zoneUtc') : offsetKnown ? t('tip.zoneSystem') : t('pv.zoneMine') } : {})}>
+            <div className={s.outcome}>
+              <div className={s.field}>
+                <strong className={s.label}>{t('pv.runs')}</strong>
+                {shown?.kind === 'runs' && !shown.never && <RowNote>{`${meaning ?? t('pv.runsLead')} · ${kit === 'curl' ? t('tip.zoneUtc') : offsetKnown ? t('tip.zoneSystem') : t('pv.zoneMine')}`}</RowNote>}
+              </div>
               {shown?.kind === 'runs' ? (
                 shown.never ? (
                   <RowNote>{t('pv.never')}</RowNote>
                 ) : (
-                  <Stack gap={1}>
-                    <RowNote>{meaning ?? t('pv.runsLead')}</RowNote>
-                    <Facts
-                      label={t('pv.runs')}
-                      layout="spec"
-                      columns={1}
-                      items={shown.runs.map((at) => {
-                        const r = runFact(t, at, now, zone);
-                        return { label: r.label, value: <When at={at} text={r.value} /> };
-                      })}
-                    />
-                  </Stack>
+                  <ul className={s.runs} aria-label={t('pv.runs')}>
+                    {shown.runs.map((at) => {
+                      const r = listedRun(at, now, zone);
+                      return <li key={at}><strong><When at={at} text={r.value} /></strong><span>{r.label}</span></li>;
+                    })}
+                  </ul>
                 )
               ) : (
                 <RowNote>{shown?.kind === 'text' ? shown.text : t('ed.previewWait')}</RowNote>
               )}
-            </SubSection>
+            </div>
           )}
         </div>
-      </Stack>
+      </div>
     </Form>
   );
 
   return (
-    <Drawer resizeKey="schedules-editor"
+    <Drawer sign="schedule" resizeKey="schedules-editor" className={s.window}
       isOpen
       onOpenChange={(o) => !o && onClose()}
       title={title}
       subtitle={kit === 'curl' ? t('ed.sub.curl') : t('ed.sub.cron')}
-      height="full"
-      size="md"
+      height="fit"
+      size="lg"
       // Closing asks while it would drop what was typed.
       dirty={formWork}
       {...(busy || checking ? {} : { guardParams: ['edit'] })}
@@ -307,7 +306,8 @@ export function Editor({ target, now, zone, busy, lost, outcome, onCheck, checki
             footer: (
               <FormFooter
                 dirty={formWork}
-                requireDirty={false}
+                requireDirty={!touched}
+                explain={web}
                 onDiscard={discardForm}
                 submitDisabled={!canSave}
                 busy={busy}
@@ -324,7 +324,7 @@ export function Editor({ target, now, zone, busy, lost, outcome, onCheck, checki
         : {})}
     >
       {form}
-      <ConfirmDialog overlayId="schedules-allow-again" confirmIcon="x"
+      <ConfirmDialog sign="schedule" overlayId="schedules-allow-again" confirmIcon="x"
         isOpen={allowAsk !== null && !!onForget && showsBand && allowAsk.held === shownHeld}
         onOpenChange={(o) => !o && setAllowAsk(null)}
         title={t('ed.stuck.go')}

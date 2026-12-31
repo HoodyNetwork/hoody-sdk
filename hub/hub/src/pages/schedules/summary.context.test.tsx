@@ -1,19 +1,20 @@
-// Vitest: the header's summary line holds facts only (no cross-page links crammed into the subtitle), while
-// Computers and running Programs links live in the page header's ⋯ menu.
-import { renderPage, screen, userEvent } from '@app/testing';
+// Vitest: the summary line at the head of the list holds facts only (no cross-page links crammed into it), and the page's head has
+// no menu that holds nothing about schedules.
+import { renderPage, screen, waitFor, within } from '@app/testing';
 import { expect, it } from 'vitest';
 import page from './page';
 import strings from './strings.en.json';
 
-it('the summary line holds facts only and Computers / Programs sit in the header menu', async () => {
+it('the summary line holds facts only, and the head has no menu of the computer', async () => {
   await renderPage(page);
-  const title = await screen.findByRole('heading', { name: strings.title });
-  const head = title.closest('header')!;
-  expect(head.textContent).toMatch(/schedules? on .+/);
+  // The area shown while loading is another one, so it is asked for again each time.
+  const line = () => screen.getByRole('heading', { name: strings['ah.next'] }).closest('section')!.querySelector('p')!;
+  await waitFor(() => expect(line().textContent).toMatch(/^\d+ schedules?( on \d+ computers)?\.$/));
+  expect(within(line()).queryAllByRole('link')).toEqual([]);
+  expect(within(line()).queryAllByRole('button')).toEqual([]);
   expect(screen.queryByRole('button', { name: strings['sum.computers'] })).toBeNull();
   expect(screen.queryByRole('button', { name: /running ›$/ })).toBeNull();
 
-  await userEvent.click(screen.getByRole('button', { name: strings['action.more'] }));
-  expect(await screen.findByRole('menuitem', { name: strings['menu.computers'] })).toBeInTheDocument();
-  expect(screen.getByRole('menuitem', { name: /programs? running$/ })).toBeInTheDocument();
+  // The computer's own places are behind its name at the top, not in a menu of the schedules.
+  expect(screen.queryByRole('button', { name: strings['action.more'] })).toBeNull();
 });

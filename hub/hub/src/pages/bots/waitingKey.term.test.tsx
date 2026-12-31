@@ -36,7 +36,7 @@ async function onTab(): Promise<void> {
 }
 
 for (const [where, extra, cols, rows] of [['in the chat', '', 120, 40], ['in the chat, small', '', 80, 24], ['on another tab', '&tab=work', 120, 40]] as const) {
-  test(`w puts the keyboard on the card, and Deny is at most four presses on (${where})`, async () => {
+  test(`w puts the keyboard on the card, and Deny is one Shift+Tab on, from the card and from the empty message box (${where})`, async () => {
     await open(extra, cols, rows);
     await onTab();
     await s!.keys.press('w');
@@ -46,9 +46,16 @@ for (const [where, extra, cols, rows] of [['in the chat', '', 120, 40], ['in the
     expect(at?.role, s!.frame).toBe('region');
     expect(at?.name).toBe(K['agent.needsApproval']);
     expect(s!.frame, 'nothing is decided').toContain('Allow once');
-    let n = 0;
-    while (n < 10 && !(focusedNode(tree())?.name ?? '').startsWith('Deny')) { await s!.keys.press('tab'); n++; }
-    expect(n, s!.frame).toBeLessThanOrEqual(4);
+    // From the card one Shift+Tab, as its line says; Tab goes on to the message box, and the empty box leads back the same way.
+    expect(s!.frame).toContain(K['agent.toAnswer']);
+    await s!.keys.press('tab', { shift: true });
+    expect(focusedNode(tree())?.name, s!.frame).toStartWith('Deny');
+    act(queryAllByRole(tree(), 'region').find((r) => r.name === K['agent.needsApproval'])!, 'focus');
+    await s!.settle();
+    await s!.keys.press('tab');
+    expect(focusedNode(tree())?.role, s!.frame).toBe('textbox');
+    await s!.keys.press('tab', { shift: true });
+    expect(focusedNode(tree())?.name, s!.frame).toStartWith('Deny');
     expect(s!.failures).toEqual([]);
   }, 240_000);
 }

@@ -2,7 +2,7 @@
 // shows it as one number at the end of New realm's line ("3/5"), whose hint says what it is and links the plans while a
 // higher one exists. While the API says the limit is reached New realm is off (still reachable, with its reason).
 // With no cap from the API the menu is exactly as before: nothing shown, nothing off.
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { RouterProvider } from 'react-aria-components';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -11,11 +11,12 @@ import type { PageManifest } from '@kit/page';
 import { ShellDataProvider, type ShellData } from './context';
 import { PagesProvider } from './pageLinks';
 import { PhoneContext, RealmSwitcher } from './Switchers';
+import { render } from './testing/inHub';
 
 let canAccount = true;
 let cap: RealmCapView = { k: 'none' };
-vi.mock('@core', () => ({ useCan: (c: string) => c === 'account' && canAccount }));
-vi.mock('@core/realms', () => ({ useRealmCap: () => cap }));
+vi.mock('@core', async (importOriginal) => ({ ...(await importOriginal<object>()), useCan: (c: string) => c === 'account' && canAccount }));
+vi.mock('@core/realms', async (importOriginal) => ({ ...(await importOriginal<object>()), useRealmCap: () => cap }));
 
 const pg = (id: string) => ({ id, path: `/${id}`, title: id, strings: {}, status: 'ready' }) as unknown as PageManifest;
 const realmsPage = { ...pg('realms'), path: '/realms/new' } as PageManifest;

@@ -1,0 +1,36 @@
+/* A sign of the Hub in its own hand (pro/HandSign): only its bright mark has the tool's color. A logo is one color: its own, else the ink. */
+.tool {
+  --hand-mark: var(--tool);
+  --box: 32px;
+  --logo: 28px;
+
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--box);
+  block-size: var(--box);
+}
+
+/* The one color of each tool. OpenAI and Cursor draw their logos in black or white only: they have none and take the ink of the page. */
+.tool[data-tool-sign='claudeCode'] { --tool: var(--hand-tool-claude); }
+.tool[data-tool-sign='coding'] { --tool: var(--hand-tool-coding); }
+.tool[data-tool-sign='chat'] { --tool: var(--hand-tool-chat); }
+.tool[data-tool-sign='cli'] { --tool: var(--hand-tool-cli); }
+.tool[data-tool-sign='sdk'] { --tool: var(--hand-tool-sdk); }
+.tool[data-tool-sign='ssh'] { --tool: var(--hand-tool-ssh); }
+.tool[data-tool-sign='http'] { --tool: var(--hand-tool-api); }
+.tool[data-tool-sign='browser'] { --tool: var(--hand-tool-browser); }
+
+.tool[data-size='list'] { --box: 24px; --logo: 20px; }
+.tool[data-size='head'] { --box: 44px; --logo: 34px; }
+
+/* A logo is a full shape: a little smaller than the drawn signs, so that they weigh the same. */
+.tool > svg:not([data-sign]) {
+  inline-size: var(--logo);
+  block-size: var(--logo);
+  color: var(--tool, currentcolor);
+}
+
+@media (forced-colors: active) {
+  .tool > svg:not([data-sign]) { color: canvastext; }
+}

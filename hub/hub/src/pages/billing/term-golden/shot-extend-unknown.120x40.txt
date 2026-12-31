@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
- Home                  │  Plans & Billing                           ! Wallet $42.50  Low · 1 unpaid server   Add funds
+ Home                  │  Billing                              ! Wallet $42.50  Low · 1 unpaid server  [⋯]  [Add funds]
  Computers             │  Manage your servers, check your balance and track AI usage.
  Files                 │
- Bots                  │   Plans   Bare metal   Wallet & usage   Documents
- Email               3 │  ─────────────────────━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────
- Domains               │  │ ✗ Bright Lynx: On hold — deleted in 6 days (Nov 17, 2026 UTC)                    [Pay now]
- Board                 │
- Demo                  │ ┌────────────────────────────────────────────────────────────────────┐──────────────────────┐█
- Vault                 │ │ Extend Swift Otter                                           Esc × │d dates               │█
-                       │ │ ────────────────────────────────────────────────────────────────── │                      │█
-On atlas ▾             │ │ Rental ends: Nov 12, 2026                                          │                      │█
- Programs              │ │                                                                    │, 2026                │█
- Schedules             │ │ (•) 30 days                                                        │                      │█
- Scripts               │ │     $35.00 · until Dec 12, 2026                                    │                      │█
- Logs                  │ │ ( ) 90 days                                                        │6                     │█
- Tunnels               │ │     $99.00 · until Feb 10, 2027                                    │                      │█
- Notes                 │ │                                                                    │enewals               │█
- AI    Waiting for you │ │ New end date                                          Dec 12, 2026 │──────────────────────┘█
- VMs                   │ │ Charged now, at most                                      ⓘ $35.00 │                       ▀
-                       │ │ Wallet balance                                              $42.50 │
-                       │ │                                                                    │ How to cancel a server
-                       │ │ ◷ This may have gone through                                       │llet, never your card.
-                       │ │ We could not confirm the extension. Check again reads your rental; │e day after the paid
-                       │ │ nothing is sent again, and it can't be charged twice.              │
+ Bots                2 │   Wallet & usage   Plans   Bare metal   Documents
+ Email               3 │  ━━━━━━━━━━━━━━━━─────────────────────────────────────────────────────────────────────────────
+ Addresses             │  │ ! Bright Lynx is on hold. Deleted after Nov 17, 2026 if not paid.                 Pay now
+ Apps                  │
+ Board                 │ ┌────────────────────────────────────────────────────────────────────┐                       █
+ Browsers              │ │ ◷ Extend Swift Otter                                         Esc × │end dates              █
+ Demo                  │ │ ────────────────────────────────────────────────────────────────── │enewals                █
+ Vault                 │ │ │ ◷ This may have gone through                                     │                       █
+                       │ │ │   Your extension was sent, but no answer came back. It can't be  │                       █
+On atlas ▾             │ │ │   charged twice.                                                 │2026                   █
+ Programs              │ │ │   “Check again” only looks and sends nothing.                    │                       █
+ Schedules             │ │ │   [Stop tracking]                                                │                       █
+ Scripts               │ │                                                                    │            $10.00/mo  █
+ Logs                  │ │ Rental ends: Nov 12, 2026                                          │                       █
+ Tunnels               │ │                                                                    │                       █
+ Notes                 │ │ (•) 30 days                                                        │
+ AI    Waiting for you │ │     $35.00 · until Dec 12, 2026                                    │ How to cancel a server
+ VMs                   │ │ ( ) 90 days                                                        │
+                       │ │     $99.00 · until Feb 10, 2027                                    │ 6 servers  [↻ Refresh]
                        │ │                                                                    │
-Account                │ │ [Check again]                                                      │ 6 servers  [↻ Refresh]
-▌Plans & Billing       │ │ [Stop tracking]                                                    │
- Referrals             │ │                                                                    │              [Pay now]
- Keys and tokens       │ │                                           [Close]  [Extend rental] │mo
+                       │ │ ────────────────────────────────────────────────────────────────── │              [Pay now]
+                       │ │ New end date                                          Dec 12, 2026 │mo
+Account                │ │ Charged now, at most                                      ⓘ $35.00 │
+▌Billing               │ │ In your wallet                                              $42.50 │p                     ⋯
+ Referrals             │ │                                                                    │
+ Keys and tokens       │ │                                             [Close]   Check again  │
  API                   │ └────────────────────────────────────────────────────────────────────┘
- Notifications      26 │    Plus · 3 vCPU · 6 GB                                    ● Setting up                     ⋯
- Account               │    Plus plan · Renews Dec 11, 2026 · $10.00/mo · [■ on ] Auto-renew on
+ Notifications      17 │    SG Swift Otter                                          ● Active               [Upgrade] ⋯
+ Account               │    Plus plan · Singapore · Renews Nov 22, 2026 · $10.00/mo · [■ on ] Auto-renew on
                        │
- + Rent servers        │    SG Swift Otter                                          ● Active               [Upgrade] ⋯
- Guide                 │    Plus plan · Singapore · Renews Nov 22, 2026 · $10.00/mo · [■ on ] Auto-renew on
- Support             2 │
-                       │    SG Calm Falcon                                          ● Active               [Upgrade] ⋯
-hub.example.test       │    Pro plan · Singapore · Paid until Dec 5, 2026, then stops a day later · $25.00/mo
+ + Rent servers        │    SG Calm Falcon                                          ● Active               [Upgrade] ⋯
+ Guide                 │    Pro plan · Singapore · Paid until Dec 5, 2026, then stops a day later · $25.00/mo
+ Support             2 │     · [□ off] Auto-renew off · Turn on auto-renew and add $17.50 to cover this renewal.
+                       │
+hub.example.test       │    JP Tokyo Workshop                                       ● Manual renewal   [Extend rental]
  Page shortcuts paused

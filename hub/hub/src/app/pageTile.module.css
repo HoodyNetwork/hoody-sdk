@@ -1,0 +1,20 @@
+/* A page inside a tile (pageTile.tsx): its content region, as the shell's own is for a page that fills the Hub. It scrolls
+   itself, and the `@container content` rules of the page measure it. */
+.region {
+  --pad-page: 16px;
+  --shell-fab-room: 0px;
+  --shell-main-pad-end: 0px;
+  --page-top: var(--sp-2);
+  --page-end: var(--sp-4);
+  --head-art: 0px; /* the tile's bar shows the page's sign and name */
+  --head-art-phone: 0px;
+
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  container: content / inline-size;
+  background: var(--hx-bg);
+  color: var(--hx-ink);
+}

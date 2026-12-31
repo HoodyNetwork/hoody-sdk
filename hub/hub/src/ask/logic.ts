@@ -12,7 +12,8 @@
 //       realm_isolation_by_realm. 'renew' is a same-account sign-in.
 //   realmFor(input)  the session realm. 'all' becomes the pin, Global (unpinned, unrestricted) or the one realm
 //       the login and the computer share. Several shared realms are offered, never picked; 'all' is never a
-//       session realm, and nothing here switches the agent's realm.
+//       session realm, and nothing here switches the agent's realm. With `own` (the side panel) 'all' becomes the
+//       computer's own realm also for an unrestricted login, and Global only for a computer in no realm.
 //   checkText(text)  the message sent: a custom message, unchanged. The recipe ids (RECIPE_IDS) remain only to read
 //       older stored records (validRec); no recipe text is built or sent.
 //   createBody / checkStarted / turnBody / confirmBody / answerBody / cancelBody  the exact request bodies, and
@@ -27,9 +28,11 @@
 //       token, gate detail or result URL.
 import { agent, parseAgentStatus, type SignInResult } from '@core';
 import { hash53 } from '@core/pure';
+import { notesOf, type NoteCall } from '@kit/agent/things/calls.pure';
 import { addEdit, editOf, settleEdit, withoutContent, type Edit } from './edits';
 import * as A from './attach';
 import { clean, scrubSecrets } from './code';
+import { callFacts, endedWithCode, logsAsked, resultFacts, type RanFacts } from './ranFacts';
 import * as R from './run';
 import type { RunAt } from './run';
 
@@ -237,6 +240,9 @@ export interface RealmInput {
   /** The computer row's realm_ids; null = not known. */
   computerRealms?: readonly string[] | null;
   picked?: string | null;
+  /** Under All realms a new chat goes to the computer's own realm, as on New and in Browsers (kit/chat realmPlace): Global only for a
+   *  computer in none, a choice where there are several. Without it an unrestricted login starts in Global. */
+  own?: boolean;
 }
 export type RealmPick =
   | { realm: string; shown?: true }
@@ -272,13 +278,16 @@ export function realmFor(input: RealmInput | null | undefined): RealmPick {
     if (pm === null) return { error: 'UNKNOWN' };
     return pm ? { realm: pin, shown: true } : { error: 'NOT_MEMBER' };
   }
-  if (!i.restricted) return { realm: 'global', shown: true };
-  if (!Array.isArray(i.computerRealms) || !Array.isArray(i.loginRealms)) return { error: 'UNKNOWN' };
+  if (!i.restricted && !i.own) return { realm: 'global', shown: true };
+  if (!Array.isArray(i.computerRealms) || (i.restricted && !Array.isArray(i.loginRealms))) return { error: 'UNKNOWN' };
   const cr = i.computerRealms;
-  const both = i.loginRealms.filter((r) => REALM.test(r) && cr.includes(r));
+  if (!i.restricted && !cr.length) return { realm: 'global', shown: true };
+  const both = [...new Set(i.restricted ? (i.loginRealms ?? []).filter((r) => cr.includes(r)) : cr)].filter((r) => REALM.test(r));
   if (!both.length) return { error: 'NONE' };
   if (both.length === 1) return { realm: both[0] as string, shown: true };
-  if (i.picked != null) return both.includes(i.picked) ? { realm: i.picked, shown: true } : { error: 'UNKNOWN' };
+  if (i.picked != null && both.includes(i.picked)) return { realm: i.picked, shown: true };
+  // A realm picked before that the computer has left since: with `own` the person is asked again.
+  if (i.picked != null && !i.own) return { error: 'UNKNOWN' };
   return { choices: both };
 }
 
@@ -309,7 +318,7 @@ export interface CreateBody {
   expected_binding: { realm: string; computer: string; cwd?: string };
   /** New chat's "Review the agent's work": the chat's own automatic-review layer turns it on. Absent: the chat agent's own setting
    *  (or the default, off) applies; the Hub never sends a layer that turns it off at start. */
-  auto_review?: { enabled: true };
+  auto_review?: { enabled: true; reviewer_model?: string };
 }
 /** What a chat is created with beyond its place. The Hub never sends follow_realm_backend: the backend
  *  is always explicit (engine.ts dockOpts reads the realm default first). No options: the body of today's callers, byte for byte (ask/io.test.ts:34). */
@@ -330,6 +339,8 @@ export interface CreateOpts {
   helperGates?: boolean;
   /** Automatic review on for this chat (its own layer, {enabled: true}). */
   autoReview?: true;
+  /** The model that reviews; absent: the agent picks one. Only beside `autoReview`. */
+  reviewer?: string;
 }
 /** The body of a fork: a create that branches from a live session (fork.ts builds it). It carries none of agent, tool_mode, dir_scope
  *  or approval: a fork inherits them, and the agent refuses an agent beside a fork. */
@@ -366,6 +377,7 @@ export function createBody(realm: unknown, container: unknown, opts?: CreateOpts
   if (o.effort !== undefined && (o.antigravity !== undefined || !agent.EFFORTS.includes(o.effort))) return null;
   if (o.cwd !== undefined && !absFolder(o.cwd)) return null;
   if (o.autoReview !== undefined && o.autoReview !== true) return null;
+  if (o.reviewer !== undefined && (o.autoReview !== true || o.reviewer === '' || !agent.autoReviewLayerOf({ reviewer_model: o.reviewer }))) return null;
   // Key order is the wire order; with no options it is exactly today's body (ask/io.test.ts:34).
   const b: CreateBody = { realm: realm as string, computer: container } as CreateBody;
   if (o.agent !== undefined) b.agent = o.agent;
@@ -390,7 +402,7 @@ export function createBody(realm: unknown, container: unknown, opts?: CreateOpts
   b.expected_binding = o.cwd !== undefined ? { realm: realm as string, computer: container, cwd: o.cwd } : { realm: realm as string, computer: container };
   if (o.model !== undefined) b.model = o.model;
   if (o.effort !== undefined) b.effort = o.effort;
-  if (o.autoReview === true) b.auto_review = { enabled: true };
+  if (o.autoReview === true) b.auto_review = { enabled: true, ...(o.reviewer !== undefined ? { reviewer_model: o.reviewer } : {}) };
   return b;
 }
 // The created session must report the captured binding before a turn is sent to it. The agent spells its own
@@ -608,8 +620,15 @@ export interface StepPic { path: string; name: string; bytes?: number }
 export interface Step { id: string; name: string; summary: string; ok: boolean | null; n: number; seg: number; at?: number; end?: number; why?: string; held?: true; unknown?: true; pics?: StepPic[];
   /** A person refused this call at its approval: it did not run, and it did not fail. */
   denied?: true;
+  notDecided?: true;
+  /** The saved result can survive the approval card. */
+  waits?: true;
   /** The workflow this step saves (upsert_workflow): saved once its result says so. */
-  saves?: string }
+  saves?: string;
+  /** The notes its command worked on, by their ids (a hoody command in the call itself, never its shortened summary). */
+  notes?: readonly NoteCall[];
+  /** A command step: the whole command, its purpose, its output and how it ended (ranFacts.ts). */
+  ran?: RanFacts }
 
 // The image tool's result is JSON naming the files it saved: {images: [{path, width, height, bytes}], ...}. Only that tool's
 // successful result is read, only as JSON of a bounded size, and only paths that are one picture file directly inside a
@@ -650,6 +669,9 @@ const HELD_TEXT = /^Blocked: [^\n]*Don't retry this tool or try another route to
 const DENY_TAIL = '. Do not achieve the same effect another way (another tool, bash, a different path); if you still need it, say so in your reply.';
 /** The agent's text for a call a person refused without a reason. */
 export const PERSON_REFUSED = `The user refused this action${DENY_TAIL}`;
+/** The agent's error_code for a step whose approval nobody answered in time: nothing ran. */
+export const NOT_DECIDED_CODE = 'not_decided';
+export const LEFT_WAITING = 'A step was left waiting for your approval.';
 const personRefused = (x: string): boolean =>
   x === PERSON_REFUSED || (x.startsWith('The user refused this action — their reason: ') && x.endsWith(DENY_TAIL) && !x.includes('\n'));
 // A failed step's reason has credential-shaped parts masked (best effort; it is shown only to the person whose
@@ -723,13 +745,16 @@ export function maskSecrets(line: string): string {
 // An OSC is removed only when it ends on its own line; an unterminated one is left to clean(), which keeps the lines after it.
 const ESCAPES = /\u001b\][^\u0007\u001b\n]*(?:\u0007|\u001b\\)|\u001b\[[0-?]*[ -/]*[@-~]/g;
 const WHY_WINDOW = 65536;
+type StepResult = Pick<Step, 'ok' | 'why' | 'held' | 'unknown' | 'denied' | 'notDecided' | 'waits'>;
 /** A tool result's ok and failure facts, from a live event.tool_result or a history tool_result block. */
-export function resultOf(r: Record<string, unknown>): Pick<Step, 'ok' | 'why' | 'held' | 'unknown' | 'denied'> {
+export function resultOf(r: Record<string, unknown>): StepResult {
   if (r.is_error !== true) return { ok: true };
-  const out: Pick<Step, 'ok' | 'why' | 'held' | 'unknown' | 'denied'> = { ok: false };
+  const out: StepResult = { ok: false };
   const text = typeof r.output === 'string' ? r.output : '', code = typeof r.error_code === 'string' ? r.error_code : '';
   if (code === 'hook_held' || (!code && HELD_TEXT.test(text))) out.held = true;
   else if (code === 'outcome_unknown' || (!code && (UNKNOWN_TEXT.test(text) || text.startsWith(UNKNOWN_DELEGATED)))) out.unknown = true;
+  else if (code === NOT_DECIDED_CODE) out.notDecided = true;
+  else if (r.error_code === undefined && text === LEFT_WAITING) out.waits = true;
   else if (!code && personRefused(text)) out.denied = true;
   else {
     // The window ends at its last whole line (none when the first line alone is longer): a line cut at the window
@@ -747,6 +772,14 @@ export function resultOf(r: Record<string, unknown>): Pick<Step, 'ok' | 'why' | 
     if (line) out.why = line.slice(0, WHY_MAX);
   }
   return out;
+}
+/** What a step's result adds to it: how it went, its pictures and, of a command that ran, its facts. What the agent writes to the model
+ *  in place of an output (held, refused, not decided, never came back) is no output of the command. */
+export function endOfStep(st: Step, r: Record<string, unknown>): Partial<Step> {
+  const got = resultOf(r);
+  const ranAtAll = !(got.held || got.unknown || got.notDecided || got.waits || got.denied);
+  const how = ranAtAll && !got.ok && endedWithCode(st.name, r) !== undefined ? { ok: true } : got;
+  return { ...how, ...picsOf(st.name, r), ...(ranAtAll ? resultFacts(st.name, r, st.ran, maskSecrets) : {}) };
 }
 export interface Envelope { seq: number; incarnation?: string; turn_id?: string; gate?: unknown; event: { type: string; data?: unknown } }
 export interface Decision { requestId: string; gateId: string; generation: number }
@@ -1603,7 +1636,7 @@ function onEvent(s: AskState, env: Envelope, now?: number, backlog?: boolean): v
       // (the next response starts after it: a new model request, as after a retry)
       requestBoundary(s);
       s.gapNext = false;
-      const st: Step = { id: str(d.tool_id), name: str(d.name), summary: str(d.summary), ok: null, n: s.stepsTotal, seg: s.segs.length - 1, ...R.savesFlow(str(d.name), d.arguments) };
+      const st: Step = { id: str(d.tool_id), name: str(d.name), summary: str(d.summary) || logsAsked(str(d.name), d.arguments), ok: null, n: s.stepsTotal, seg: s.segs.length - 1, ...R.savesFlow(str(d.name), d.arguments), ...callFacts(str(d.name), d.arguments, d.reason), ...notesOf(str(d.name), d.arguments, str(d.summary)) };
       if (safeInt(now)) st.at = now;
       s.stepsTotal++;
       s.steps.push(st);
@@ -1621,7 +1654,7 @@ function onEvent(s: AskState, env: Envelope, now?: number, backlog?: boolean): v
       if (!d.helper_id) settleEdit(s, str(d.tool_id), resultOf(d));
       for (let i = s.steps.length - 1; i >= 0; i--) {
         const st = s.steps[i] as Step;
-        if (st.id && st.id === d.tool_id) { s.steps[i] = { ...st, ...resultOf(d), ...picsOf(st.name, d) }; if (safeInt(now) && st.at !== undefined) (s.steps[i] as Step).end = now; break; }
+        if (st.id && st.id === d.tool_id) { s.steps[i] = { ...st, ...endOfStep(st, d) }; if (safeInt(now) && st.at !== undefined) (s.steps[i] as Step).end = now; break; }
       }
       return;
     case 'event.confirm_request':
@@ -2310,6 +2343,8 @@ export function errorView(e: unknown): ErrorView {
   if (code === 'binding_mismatch') return { key: 'ask.bindingFailed', consumed: true };
   // The start's automatic-review settings were refused (nothing was created): the words say which part of the start it was.
   if ((code === 'auto_review_invalid' && st === 400) || (code === 'auto_review_refused_reviewer' && st === 422)) return { key: 'ask.reviewRefused', consumed: true };
+  // The folder is not there, is a file, or the agent may not open it: nothing was created, and the same folder is refused again.
+  if (code === 'cwd_not_found') return { key: 'ask.folderRefused', consumed: true };
   // The realm's default is Claude Code and it can't start there: nothing was created.
   if (code === 'delegated_agent_unavailable') return { key: 'claude', consumed: true };
   if (code === 'turn_in_flight' && gateInDetails(e)) return { key: 'ask.busyWaits' };

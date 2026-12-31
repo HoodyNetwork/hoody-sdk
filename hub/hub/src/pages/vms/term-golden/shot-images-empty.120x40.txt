@@ -10,7 +10,7 @@
  Vault                 │    Add one from a link. Already have the file? Put
                        │    it on this computer with Files, then pick it
 On atlas ▾             │    when you create the VM.
- Programs              │     + Add from a link
+ Programs & apps       │     + Add from a link
  Schedules             │
  Scripts               │
  Logs                  │

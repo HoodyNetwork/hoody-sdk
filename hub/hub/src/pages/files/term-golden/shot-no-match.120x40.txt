@@ -10,7 +10,7 @@
  Vault                 │
                        │
 On atlas ▾             │  · No items match
- Programs              │    [Clear filters]
+ Programs & apps       │    [Clear filters]
  Schedules             │
  Scripts               │
  Logs                  │

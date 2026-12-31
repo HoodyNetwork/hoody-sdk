@@ -1,6 +1,6 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  [✎ Compose]            │ ‹ Addresses
- Computers             │     Mail                │ orders@hoodymail.test
+ Computers             │     Email               │ alerts@hoodymail.test
  Files                 │  ▌@ Addresses           │ You can read this mailbox.
  Bots                  │     Domains             │ │ i The mailbox's owner sets its AI filter, auto-reply, PGP keys,
 ▌Email               3 │     Forwarding          │ │   webhooks and forwarding.
@@ -8,10 +8,10 @@
  Board                 │     Senders             │ ━━━━━━━━━━━━━━━━━━━━────────────────────────────────────────────────
  Demo                  │     Usage               │ ── Name and signature ─────────────────────────────────────────────█
  Vault                 │                         │ Display name (unavailable)                                         █
-                       │   Inboxes               │ │ Orders                                                           █
+                       │   Inboxes               │ │ Alerts                                                           █
 On atlas ▾             │   A ada@hoody.email  2  │ The name people see next to your address.                          █
- Programs              │   A work@ada.hoody.… 1  │ Signature (unavailable)                                            █
- Schedules             │   O orders@hoodymail.…  │ │ Ada                                                              █
+ Programs & apps       │   A work@ada.hoody.… 1  │ Signature (unavailable)                                            █
+ Schedules             │   A alerts@hoodymail.…  │ │ Ada                                                              █
  Scripts               │                         │   Sent from Hoody                                                  █
  Logs                  │                         │                                                                    █
  Tunnels               │                         │                                                                    █

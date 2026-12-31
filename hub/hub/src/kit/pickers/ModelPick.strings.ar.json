@@ -58,8 +58,8 @@
   "f.clear": "امسح عوامل التصفية",
   "none.title": "لا نماذج مطابقة.",
   "none.all": "ابحث لدى كل المزودين",
-  "star.add": "أضف إلى المفضلة: {{model}}",
-  "star.remove": "أزل من المفضلة: {{model}}",
+  "star.add": "أضف {{model}} إلى المفضلة",
+  "star.remove": "أزل {{model}} من المفضلة",
   "star.addShort": "أضف إلى المفضلة",
   "star.removeShort": "أزل من المفضلة",
   "stale_zero": "كل النماذج المفضلة موجودة على هذا الجهاز.",
@@ -91,6 +91,7 @@
   "row.claude": "خطتك في Claude",
   "row.signClaude": "تسجيل الدخول لدى Claude",
   "row.antigravity": "خطتك في Google",
+  "row.signGoogle": "تسجيل الدخول باستخدام Google",
   "row.chatgpt": "خطتك في ChatGPT",
   "row.key": "مفتاحك",
   "row.more": "نماذج أخرى",
@@ -108,5 +109,5 @@
   "row.look": "تحقق مرة أخرى",
   "row.why.unread": "لم يوضّح هذا الكمبيوتر ما إذا كان بإمكانه استخدام {{name}}. اضغط لإعادة التحقق.",
   "row.why.missing": "البرنامج الخاص بـ {{name}} غير مثبّت على هذا الكمبيوتر بعد.",
-  "row.why.none":"الوكيل على هذا الكمبيوتر لا يوفّر {{name}} بعد."
+  "row.why.none": "الوكيل على هذا الكمبيوتر لا يوفّر {{name}} بعد."
 }

@@ -119,6 +119,12 @@ describe('accountPref', () => {
     const h = accountPref('hub_qcmd_v1', parseList, { scope: 'account+computer' });
     const g = accountPref('hub_guide_v1', parseGuide, { keepAtSignOut: true });
     h.set(['ls'], 'c1');
+    const picks = accountPref('hub_scripts_v1', (raw) => raw, { scope: 'account+computer' });
+    const pick = { model: 'openai/gpt-5', effort: 'high' };
+    picks.set(pick, 'scripts:c1');
+    expect(picks.get('scripts:c1')).toEqual(pick);
+    expect(picks.get('scripts:c2')).toBeNull();
+    expect(picks.get('github:c1')).toBeNull();
     g.set({ cl: 'codex', hid: 0 });
     await cryptIdleForTests();
     const undo = blockWrites();
@@ -132,6 +138,7 @@ describe('accountPref', () => {
     await showOpen(UID); // the same person signing back in
     expect(h.get('c1')).toEqual([]);
     expect(h.get('c2')).toEqual([]);
+    expect(picks.get('scripts:c1')).toBeNull();
     expect(g.get()).toEqual({ cl: 'codex', hid: 0 });
   });
   it('the same stored value gives the same object (stable for React)', () => {
@@ -447,10 +454,24 @@ describe('ACCOUNT_PREF_KEYS (the encrypted store learns these keys at load)', ()
   it('lists every accountPref key the pages use, with the scope and keepAtSignOut they pass, and only those', () => {
     const files = import.meta.glob('../**/*.{ts,tsx}', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
     const used: Record<string, { scope: string; keepAtSignOut: boolean }> = {};
+    const CALL = /\b(?:useAccountPref|accountPref|usePrefStatus|usePrefUpdate)\b/;
+    const pathOf = (g: string): string => new URL(g, 'file:///hub/src/core/').pathname;
+    const byPath = new Map(Object.entries(files).map(([g, text]) => [pathOf(g), text]));
     for (const [f, src] of Object.entries(files)) {
       if (/\.(test|spec)\.tsx?$/.test(f) || f === './prefs.ts' || f.endsWith('/conformance.allow.ts') || f.endsWith('/core/prefs.ts')) continue; // the definitions; allowlist rows quote calls
       const consts = new Map([...src.matchAll(/const ([A-Za-z_$][\w$]*) = (['"])([a-z0-9_]+)\2/g)].map((m) => [m[1], m[3]] as [string, string]));
-      // Every call counts: one whose key is not a quoted literal or a string constant of the file fails the check.
+      if (!CALL.test(src)) continue;
+      // A constant taken by name from another file (`import { PREF_KEY } from './logic'`) is read there.
+      for (const im of src.matchAll(/import \{([^}]*)\} from '(\.\.?\/[^']+)'/g)) {
+        const at = pathOf(new URL(im[2] as string, 'file://' + pathOf(f)).pathname);
+        const from = byPath.get(at + '.ts') ?? byPath.get(at + '.tsx') ?? '';
+        for (const name of (im[1] as string).split(',').map((n) => n.trim())) {
+          const v = /^[A-Za-z_]\w*$/.test(name) && !consts.has(name) ? new RegExp(`export const ${name} = (['"])([a-z0-9_]+)\\1`).exec(from)?.[2] : undefined;
+          if (v) consts.set(name, v);
+        }
+      }
+      // Every call counts: one whose key is not a quoted literal or a string constant of the file, or of the file it takes
+      // the constant from, fails the check.
       for (const m of src.matchAll(/\b(?:useAccountPref|accountPref|usePrefStatus|usePrefUpdate)(?:<[^>(]*>)?\(([^;]*)/g)) {
         const arg = /^\s*(?:'([a-z0-9_]+)'|"([a-z0-9_]+)"|([A-Za-z_$][\w$]*))\s*[,)]/.exec(m[1] as string);
         const key = arg ? (arg[1] ?? arg[2] ?? consts.get(arg[3] as string)) : undefined;
@@ -463,7 +484,8 @@ describe('ACCOUNT_PREF_KEYS (the encrypted store learns these keys at load)', ()
     }
     expect(Object.keys(used).length).toBeGreaterThan(3); // the scan found the pages
     for (const [key, o] of Object.entries(used)) expect(ACCOUNT_PREF_KEYS[key], key).toEqual(o);
-    for (const key of Object.keys(ACCOUNT_PREF_KEYS)) if (key !== 'hub_guide_v1') expect(used[key], key + ' is listed but no page uses it').toBeTruthy();
+    // hub_scripts_v1: no page writes it any more (kit lastModel took its place); listed, so that what it still holds goes at sign-out.
+    for (const key of Object.keys(ACCOUNT_PREF_KEYS)) if (key !== 'hub_guide_v1' && key !== 'hub_scripts_v1') expect(used[key], key + ' is listed but no page uses it').toBeTruthy();
   });
 });
 

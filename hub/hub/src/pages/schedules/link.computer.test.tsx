@@ -49,7 +49,7 @@ async function open(computer: string, list: readonly unknown[]) {
 async function pressDelete() {
   await userEvent.click((await screen.findAllByRole('button', { name: /More actions/ }))[0] as HTMLElement);
   await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(strings['action.delete']) }));
-  await screen.findByText('Delete sync-photos?');
+  await screen.findByText('Delete sync-assets?');
   await userEvent.click(screen.getAllByRole('button', { name: strings['action.delete'] }).at(-1) as HTMLElement);
   await waitFor(() => expect(w.sent).toHaveLength(1));
 }

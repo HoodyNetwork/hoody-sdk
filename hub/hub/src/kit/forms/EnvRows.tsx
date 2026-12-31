@@ -5,6 +5,7 @@
 // writes one into its label, description or error line.
 import { useLayoutEffect, useRef } from 'react';
 import { Button, IconButton, cx } from '../controls/Button';
+import { SR_ONLY } from '../controls/SrOnly';
 import { SecretInput } from './Secret';
 import { TextField } from './fields';
 import { useFieldLock } from './lock';
@@ -35,6 +36,10 @@ interface EnvRowsBaseProps {
   isDisabled?: boolean;
   /** The legend is a group title (a SettingGroup `title`'s look), for rows that sit among setting groups in one frame. */
   titled?: boolean;
+  /** The group's name stands right above already: it is only read out. */
+  labelHidden?: boolean;
+  /** The values are no secrets: they stand readable, in plain fields. */
+  valuesShown?: boolean;
 }
 
 /** The group's words, named as every kit field names them. */
@@ -62,7 +67,7 @@ interface EnvRowsLegacyWords {
 export type EnvRowsProps = EnvRowsBaseProps & (EnvRowsWords | EnvRowsLegacyWords);
 
 /** Edit environment entries as name and value pairs. */
-export function EnvRows({ rows, onEdit, onRemove, onAdd, helpBelow, labels, isDisabled, titled, ...words }: EnvRowsProps) {
+export function EnvRows({ rows, onEdit, onRemove, onAdd, helpBelow, labels, isDisabled, titled, labelHidden = false, valuesShown = false, ...words }: EnvRowsProps) {
   const legend = words.label ?? words.legend;
   const help = words.description ?? words.help;
   const error = words.errorMessage ?? words.error;
@@ -74,12 +79,21 @@ export function EnvRows({ rows, onEdit, onRemove, onAdd, helpBelow, labels, isDi
   // row now in that place, else the row before, else Add. Focus the person moved elsewhere is left alone.
   const boxRef = useRef<HTMLFieldSetElement>(null);
   const removedAt = useRef<{ at: number; id: number } | null>(null);
+  // Add puts the cursor into the new row's name. The rows there were at the press, until the new one is drawn.
+  const addedTo = useRef<readonly EnvRow[] | null>(null);
   const shown = useRef(rows);
   shown.current = rows;
   useLayoutEffect(() => {
     const at = removedAt.current?.at ?? null;
     removedAt.current = null;
     const box = boxRef.current;
+    const was = addedTo.current;
+    const fresh = was ? rows.findIndex((r) => !was.some((x) => x.id === r.id)) : -1;
+    if (box && fresh >= 0) {
+      addedTo.current = null;
+      box.querySelectorAll(`.${s.envRow}`)[fresh]?.querySelector<HTMLElement>('input')?.focus();
+      return;
+    }
     if (at === null || !box) return;
     if (document.activeElement && document.activeElement !== document.body) return;
     // Found by the kit's own classes, so the drawn markup stays as it was (pages pin it byte for byte).
@@ -100,21 +114,30 @@ export function EnvRows({ rows, onEdit, onRemove, onAdd, helpBelow, labels, isDi
       if (removedAt.current === mark && shown.current.some((r) => r.id === id)) removedAt.current = null;
     });
   };
+  const addRow = () => {
+    if (locked) return;
+    addedTo.current = rows;
+    onAdd();
+    // An addition the page refused leaves no mark behind, as with Remove.
+    requestAnimationFrame(() => { addedTo.current = null; });
+  };
   return (
     <fieldset ref={boxRef} className={cx(s.envEditor, titled && s.titled)}>
       {/* A field label, as a TextField's or a Fieldset's (fields.module.css), unless titled. */}
-      <legend className={cx(f.label, f.legend, !titled && s.fieldLegend)}>{legend}</legend>
+      <legend className={labelHidden ? SR_ONLY : cx(f.label, f.legend, !titled && s.fieldLegend)}>{legend}</legend>
       {!below && <p className={s.help}>{help}</p>}
       {!below && (error ? <p className={s.envError} role="alert">{error}</p> : null) /* reason: one-line group error */}
       {rows.map((r, i) => (
         <div key={r.id} className={s.envRow}>
           <TextField aria-label={labels.key(i + 1)} value={r.key} onChange={(v) => onEdit(r.id, { key: v })} placeholder={labels.keyHint} mono spellCheck="false" autoComplete="off" {...held} />
-          <SecretInput aria-label={labels.value(i + 1)} value={r.value} onChange={(v) => onEdit(r.id, { value: v })} placeholder={labels.valueHint} {...held} />
+          {valuesShown
+            ? <TextField aria-label={labels.value(i + 1)} value={r.value} onChange={(v) => onEdit(r.id, { value: v })} placeholder={labels.valueHint} autoComplete="off" {...held} />
+            : <SecretInput aria-label={labels.value(i + 1)} value={r.value} onChange={(v) => onEdit(r.id, { value: v })} placeholder={labels.valueHint} {...held} />}
           <IconButton icon="trash" size="sm" variant="ghost" label={labels.remove(i + 1)} isDisabled={locked} onPress={() => remove(r.id, i)} />
         </div>
       ))}
       <div>
-        <Button size="sm" icon="plus" isDisabled={locked} onPress={() => !locked && onAdd()}>
+        <Button size="sm" icon="plus" isDisabled={locked} onPress={addRow}>
           {labels.add}
         </Button>
       </div>

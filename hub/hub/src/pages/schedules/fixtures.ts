@@ -1,6 +1,6 @@
 // Fake-API states of the schedules page for hub:dev, hub:shots, tests and specs.
 import { defineFixtures, type StateOpen } from '@app/fixtures';
-import { WORLD_NOW, answers, fixtureWorld, reply } from '@core';
+import { WORLD_NOW, answers, botKeyOf, buyerFixtures, fixtureWorld, reply, worldColours } from '@core';
 import type { HistoryRun } from './data';
 import { routes } from './routes';
 import { type Caps, type RawCronEntry, type RawCurl, type RawExec, type RawLoop, type RawSchedules, type Source, model } from './logic';
@@ -23,6 +23,8 @@ function nextLocal(match: (d: Date) => boolean, h: number, m: number): number {
   }
   return NOW + 24 * HOUR;
 }
+/** From now to the next full `step` of the UTC clock: what a rule of every so many minutes or hours runs at. */
+const grid = (step: number) => step - (NOW % step);
 const daily = (h: number, m: number) => nextLocal(() => true, h, m);
 const weekly = (dow: number, h: number, m: number) => nextLocal((d) => d.getUTCDay() === dow, h, m);
 const monthly = (dom: number, h: number, m: number) => nextLocal((d) => d.getUTCDate() === dom, h, m);
@@ -38,7 +40,7 @@ const missing = <T,>(state: Source<T>['state']): Source<T> => ({ state, complete
 const entries: RawCronEntry[] = [
   { user: 'user', id: 'a1', name: 'Nightly backup', command: 'restic backup /home --password-file /root/.pw', schedule: '0 2 * * *', schedule_human: 'At 02:00', enabled: true, run_reports: true, last_run: run('r1', 15 * HOUR, 0, 94000), next_runs: [0, 1, 2, 3, 4].map((d) => iso(daily(2, 0) + d * 24 * HOUR)) },
   { user: 'user', id: 'a2', name: 'rotate-logs', command: 'logrotate /etc/logrotate.conf', schedule: '30 3 * * 1', schedule_human: 'At 03:30 on Monday', enabled: true, run_reports: true, last_run: run('r2', 3 * 24 * HOUR + 5 * HOUR, 0, 3200), next_runs: [0, 1, 2, 3, 4].map((w) => iso(weekly(1, 3, 30) + w * 7 * 24 * HOUR)) },
-  { user: 'user', id: 'a3', name: 'sync-photos', command: 'rclone sync ~/photos remote:photos', schedule: '*/15 * * * *', schedule_human: 'Every 15 minutes', enabled: true, run_reports: true, last_run: run('r3', 7 * MIN, 1, 41000), next_runs: [8, 23, 38, 53, 68].map((n) => inn(n * MIN)) },
+  { user: 'user', id: 'a3', name: 'sync-assets', command: 'rclone sync ~/assets remote:assets', schedule: '*/15 * * * *', schedule_human: 'Every 15 minutes', enabled: true, run_reports: true, last_run: run('r3', 7 * MIN, 1, 41000), next_runs: [0, 1, 2, 3, 4].map((n) => inn(grid(15 * MIN) + n * 15 * MIN)) },
   { user: 'user', id: 'a4', name: 'old-report', command: 'bash ~/bin/report.sh', schedule: '0 7 * * 1-5', schedule_human: 'At 07:00 on weekdays', enabled: false, run_reports: true, last_run: run('r4', 9 * 24 * HOUR, 0, 5200), next_runs: [] },
   { user: 'root', id: 'a5', name: '', command: '/usr/local/bin/cleanup-tmp --older-than 7d', schedule: '15 4 1 * *', schedule_human: 'At 04:15 on day 1', enabled: true, run_reports: true, next_runs: [iso(monthly(1, 4, 15))] },
   { user: 'user', id: 'a6', name: 'hoody-timer-morning-check', command: 'hoody-agent timer fire morning-check', schedule: '0 8 * * *', schedule_human: 'At 08:00', enabled: true, run_reports: true, last_run: run('r6', 1 * HOUR, 0, 21000), next_runs: [iso(daily(8, 0))] },
@@ -55,25 +57,25 @@ const onceEntry = (id: string, name: string, dueIn: number, once?: RawCronEntry[
   };
 };
 export const onceEntries: RawCronEntry[] = [
-  onceEntry('o1', 'call-the-dentist', 26 * HOUR),
+  onceEntry('o1', 'renew-the-certificate', 26 * HOUR),
   onceEntry('o2', 'send-the-invoice', -3 * HOUR, { k: 'done', at: NOW - 3 * HOUR }),
-  onceEntry('o3', 'water-the-plants', -28 * HOUR, { k: 'missed', at: NOW - 4 * HOUR }),
-  onceEntry('o4', 'back-up-photos', -5 * HOUR, { k: 'cut', at: NOW - 5 * HOUR }),
-  onceEntry('o5', 'ask-about-the-flight', -2 * MIN, { k: 'waiting' }),
-  onceEntry('o6', 'renew-the-passport', -9 * HOUR, null),
+  onceEntry('o3', 'check-the-build', -28 * HOUR, { k: 'missed', at: NOW - 4 * HOUR }),
+  onceEntry('o4', 'back-up-data', -5 * HOUR, { k: 'cut', at: NOW - 5 * HOUR }),
+  onceEntry('o5', 'review-the-pull-request', -2 * MIN, { k: 'waiting' }),
+  onceEntry('o6', 'renew-the-domain', -9 * HOUR, null),
 ];
 // More commands than one page (50) holds, for the pager and reload tests.
 const manyEntries: RawCronEntry[] = Array.from({ length: 60 }, (_, i) => ({ user: 'user', id: `m${String(i + 1).padStart(2, '0')}`, name: `Nightly backup ${i + 2}`, command: `restic backup /srv/data-${i + 2}`, schedule: '0 2 * * *', schedule_human: 'At 02:00', enabled: true, run_reports: true, next_runs: [0, 1, 2, 3, 4].map((d) => iso(daily(2, 0) + d * 24 * HOUR)) }));
 const hand = [{ user: 'user', line: 12, schedule: '*/7 * * * *', schedule_human: 'Every 7 minutes', command: '/opt/legacy/poll.sh' }];
 
 const execs: RawExec[] = [
-  { scriptRel: 'default/1/nightly-digest.ts', expression: '0 6 * * *', enabled: true, nextFire: iso(daily(6, 0)), lastFireAt: ago(3 * HOUR), lastFireStatus: 'ok' },
-  { scriptRel: 'default/1/queue-drain.ts', expression: '*/10 * * * *', enabled: true, nextFire: inn(4 * MIN), lastFireAt: ago(6 * MIN), lastFireStatus: 'error' },
+  { scriptRel: 'default/1/nightly-digest.ts', expression: '0 6 * * *', enabled: true, nextFire: iso(daily(14, 0)) /* 06:00 UTC on the computer's clock */, lastFireAt: ago(3 * HOUR), lastFireStatus: 'ok' },
+  { scriptRel: 'default/1/queue-drain.ts', expression: '*/10 * * * *', enabled: true, nextFire: inn(grid(10 * MIN)), lastFireAt: ago(6 * MIN), lastFireStatus: 'error' },
   { scriptRel: 'default/1/archive.ts', expression: '0 0 1 * *', enabled: false, lastFireStatus: 'disabled', lastFireAt: ago(30 * 24 * HOUR) },
 ];
 const curls: RawCurl[] = [
-  { id: 'c1', name: 'ping-api', cron: '0 */5 * * * *', enabled: true, next_run: inn(3 * MIN), last_run: ago(2 * MIN), last_status: 'completed', request: { url: 'https://api.example.com/health?token=hidden', method: 'GET' } },
-  { id: 'c2', cron: '0 0 9 * * MON-FRI', enabled: true, next_run: inn(20 * HOUR), last_run: ago(4 * HOUR), last_status: 'failed', request: { url: 'https://hooks.example.org/daily', method: 'POST' } },
+  { id: 'c1', name: 'ping-api', cron: '0 */5 * * * *', enabled: true, next_run: inn(grid(5 * MIN)), last_run: ago(2 * MIN), last_status: 'completed', request: { url: 'https://api.example.com/health?token=hidden', method: 'GET' } },
+  { id: 'c2', cron: '0 0 9 * * MON-FRI', enabled: true, next_run: iso(nextLocal((d) => d.getUTCDay() > 0 && d.getUTCDay() < 6, 17, 0)), last_run: ago(4 * HOUR), last_status: 'failed', request: { url: 'https://hooks.example.org/daily', method: 'POST' } },
 ];
 const loops: RawLoop[] = [
   { id: 'loop_1a2b3c4d', session_id: 'sess_01', session_title: 'Watch the build', interval_ms: 10 * MIN, state: 'running', next_run_at: inn(4 * MIN), last_fire: { outcome: 'ok', started_at: ago(6 * MIN), ended_at: ago(5 * MIN) } },
@@ -103,7 +105,7 @@ function runs(every: number, lastAgo: number, results: readonly ('ok' | 'failed'
   }));
 }
 const okRuns = (n: number, failAt?: number): ('ok' | 'failed')[] => Array.from({ length: n }, (_, i) => (i === failAt ? 'failed' : 'ok'));
-const fail = 'rclone: Failed to sync: couldn\'t connect to remote:photos (dial tcp: i/o timeout)\nexit status 1';
+const fail = 'rclone: Failed to sync: couldn\'t connect to remote:assets (dial tcp: i/o timeout)\nexit status 1';
 const HISTORY: Record<string, HistoryRun[]> = {
   'cron:user/a1': runs(24 * HOUR, 15 * HOUR, okRuns(14, 5), 94000, 'restic: repository is locked by another run\nexit status 1'),
   'cron:user/a2': runs(7 * 24 * HOUR, 3 * 24 * HOUR + 5 * HOUR, okRuns(6), 3200),
@@ -111,6 +113,8 @@ const HISTORY: Record<string, HistoryRun[]> = {
   'cron:user/a4': runs(24 * HOUR, 9 * 24 * HOUR, okRuns(8), 5200),
   'cron:root/a5': [],
   'timer:user/a6': runs(24 * HOUR, 1 * HOUR, okRuns(7), 21000),
+  'curl:c1': runs(5 * MIN, 2 * MIN, okRuns(12), 400),
+  'curl:c2': [],
   'exec:default/1/nightly-digest.ts': runs(24 * HOUR, 3 * HOUR, okRuns(10), 12000),
   'exec:default/1/queue-drain.ts': runs(10 * MIN, 6 * MIN, ['failed', ...okRuns(11)], 8000, 'queue-drain: lock held by pid 4411\nexit status 1'),
 };
@@ -118,7 +122,39 @@ const historyFor = (key: string): { data: { runs: HistoryRun[] } } => ({ data: {
 const histories = Object.fromEntries(model(base()).rows.map((r) => [`history:${r.key}`, historyFor(r.key)]));
 
 const press = { outcome: 'done' as const };
-const same = { ...histories, reveal: { outcome: 'done' as const, data: { text: 'restic backup /home --password-file /root/.pw --token=abc123' } }, describe: { outcome: 'done' as const, data: { next: [1, 2, 3, 4, 5].map((n) => NOW + n * 24 * HOUR) } }, act: press, save: press, readTime: { outcome: 'done' as const, data: '{"repeat":"daily","time":"08:00"}' } };
+// Two more running computers, and what two Bots reported.
+const borealis = fixtureWorld.computer('borealis');
+const granite = fixtureWorld.computer('granite');
+const HOURS = Array.from({ length: 24 }, (_, h) => h);
+/** From now to the next five to the hour. */
+const to55 = HOUR - ((NOW + 5 * MIN) % HOUR);
+const elsewhere = [
+  { id: borealis.id, name: 'borealis', color: worldColours.borealis, flag: 'DE', raw: {
+    ...base({
+      utcOffset: 2 * 3600,
+      cron: { ...complete<RawCronEntry>([
+        { user: 'user', id: 'b1', name: 'Renew certificates', command: 'certbot renew', schedule: '30 4 1 * *', schedule_human: 'At 04:30 on day 1', enabled: false, run_reports: true, last_run: run('rb1', 22 * 24 * HOUR, 0, 9000), next_runs: [] },
+        { user: 'user', id: 'b2', name: 'hoody-timer-inbox-triage', command: 'hoody-agent timer fire inbox-triage', schedule: '0 * * * *', schedule_human: 'Every hour', enabled: true, run_reports: true, last_run: run('rb2', NOW % HOUR || HOUR, 0, 18000), next_runs: [0, 1, 2, 3, 4].map((n) => inn(grid(HOUR) + n * HOUR)) },
+        // Every hour, written as its 24 hours: the program's own words for it are a sentence of 24 times.
+        { user: 'user', id: 'b3', name: 'hoody-timer-hourly-test-site', command: 'hoody-agent timer fire hourly-test-site', schedule: `55 ${HOURS.join(',')} * * *`, schedule_human: `At ${HOURS.map((h) => `${String(h).padStart(2, '0')}:55`).join(', ')} every day`, enabled: true, run_reports: true, last_run: run('rb3', HOUR - to55, 0, 21000), next_runs: [0, 1, 2, 3, 4].map((n) => inn(to55 + n * HOUR)) },
+      ]), hand: [], caps },
+      exec: complete([]), curl: complete([]), loop: { ...complete([]), caps },
+    }), computer: borealis.id } },
+  { id: granite.id, name: 'granite', color: '#14B8A6', flag: 'SG', raw: {
+    ...base({
+      cron: { ...complete<RawCronEntry>([
+        { user: 'user', id: 'g1', name: 'Weekly error report', command: 'python3 reports/weekly.py', schedule: '0 8 * * 1', schedule_human: 'At 08:00 on Monday', enabled: true, run_reports: true, last_run: run('rg1', 4 * 24 * HOUR + 9 * HOUR, 1, 12000), next_runs: [0, 1, 2, 3, 4].map((w) => iso(weekly(1, 8, 0) + w * 7 * 24 * HOUR)) },
+      ]), hand: [], caps },
+      exec: complete<RawExec>([{ scriptRel: 'default/1/health-check.ts', expression: '0 */4 * * *', enabled: true, nextFire: inn(grid(4 * HOUR)), lastFireAt: ago(NOW % (4 * HOUR) || 4 * HOUR), lastFireStatus: 'ok' }]),
+      curl: complete([]), loop: { ...complete([]), caps },
+    }), computer: granite.id } },
+];
+const report = (seq: number, minutes: number, title: string, firstLine: string, failed: boolean) => ({ seq, at: NOW - minutes * MIN, title, firstLine, failed });
+const NO_OTHERS = { data: { list: [], colours: worldColours } };
+const OTHERS = { data: { list: elsewhere, colours: worldColours, reports: { atLeast: false, rows: [
+  { key: botKeyOf(fixtureWorld.current.id, fixtureWorld.realms[0]!.id, 'release-notes'), name: 'release-notes', report: report(4, 95, 'Release notes', 'Three changes went out yesterday. The draft is ready to read.', false) },
+] } } };
+const same = { others: NO_OTHERS, ...histories, ...Object.fromEntries(elsewhere.flatMap((c) => model(c.raw).rows.map((r) => [`history:${r.key}`, historyFor(r.key)]))), reveal: { outcome: 'done' as const, data: { text: 'restic backup /home --password-file /root/.pw --token=abc123' } }, describe: { outcome: 'done' as const, data: { next: [1, 2, 3, 4, 5].map((n) => NOW + n * 24 * HOUR) } }, act: press, save: press, readTime: { outcome: 'done' as const, data: '{"repeat":"daily","time":"08:00"}' } };
 
 const small = base({
   cron: { ...complete(entries.slice(0, 2)), hand: [], caps },
@@ -131,7 +167,7 @@ const small = base({
 export default defineFixtures({
   default: 'many',
   states: {
-    many: { computer: { data: computer }, schedules: { data: base() }, ...same },
+    many: { computer: { data: computer }, schedules: { data: base() }, ...same, others: OTHERS },
     small: { computer: { data: computer }, schedules: { data: small }, ...same },
     // A current agent says in which realm a loop's chat is, so the loop leads to that chat.
     'loop-chat': { computer: { data: computer }, schedules: { data: base({ loop: { ...complete(loops.map((l) => ({ ...l, realm: fixtureWorld.realms[0]!.id }))), caps } }) }, ...same },
@@ -150,6 +186,11 @@ export default defineFixtures({
     'computer-starting': { computer: { data: { name: atlas, status: 'creating' } }, schedules: { pending: true }, ...same },
     'computer-failed': { computer: { data: { name: atlas, status: 'failed' } }, schedules: { pending: true }, ...same },
     'no-computer': { computer: { data: null }, schedules: { pending: true }, ...same },
+    // An account with no server: no free one for it, one it can have, in line for one, and an availability that could not be read.
+    inLine: { computer: { data: null }, schedules: { pending: true }, ...same, others: NO_OTHERS, rules: buyerFixtures('inLine') },
+    buyer: { computer: { data: null }, schedules: { pending: true }, ...same, others: NO_OTHERS, rules: buyerFixtures('buyer') },
+    eligible: { computer: { data: null }, schedules: { pending: true }, ...same, others: NO_OTHERS, rules: buyerFixtures('eligible') },
+    availabilityUnread: { computer: { data: null }, schedules: { pending: true }, ...same, others: NO_OTHERS, rules: buyerFixtures('availabilityUnread') },
     // The computer list is not known yet (no computer chosen): loading, then a failed read.
     'computers-loading': { computer: { pending: true }, schedules: { pending: true }, ...same },
     'computers-unknown': { computer: { error: 'server' }, schedules: { pending: true }, ...same },

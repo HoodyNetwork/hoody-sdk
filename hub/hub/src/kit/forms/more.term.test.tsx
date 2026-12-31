@@ -75,6 +75,18 @@ test('Select: Esc closes without a change; typeahead on the closed trigger', asy
   t.renderer.destroy();
 });
 
+test('Select with letters={false} (saved at once): a letter on the closed trigger changes nothing', async () => {
+  const got: string[] = [];
+  const t = await drawTest(<FocusRoot><Select label="Letter" letters={false} options={opts} value="a" onChange={(v) => got.push(v)} /></FocusRoot>, { width: 60, height: 20 });
+  t.mockInput.pressTab();
+  await t.mockInput.typeText('c');
+  expect(await t.settle()).toMatch(/Alpha\s+▾/);
+  expect(got).toEqual([]);
+  t.mockInput.pressEnter();
+  expect(await t.settle()).toContain('Charlie');
+  t.renderer.destroy();
+});
+
 test('Select: more than 7 options get a search box; typing narrows; Esc clears the search first', async () => {
   const many: Option[] = Array.from({ length: 12 }, (_, i) => ({ value: `v${i}`, label: `Zone ${String.fromCharCode(65 + i)}`, group: i < 6 ? 'Europe' : 'Asia' }));
   const got: string[] = [];
@@ -215,7 +227,7 @@ test('RadioGroup: a value that is no option puts the cursor on the first row: Sp
   t.renderer.destroy();
 });
 
-test('NumberField: steps, clamps, commits typed text on leaving', async () => {
+test('NumberField: steps, commits typed text on leaving as typed, and says when it is outside the limits', async () => {
   const got: number[] = [];
   function P() {
     const [v, setV] = useState(4);
@@ -230,8 +242,9 @@ test('NumberField: steps, clamps, commits typed text on leaving', async () => {
   await t.mockInput.typeText('42');
   t.mockInput.pressTab();
   const f = await t.settle();
-  expect(got).toEqual([5, 8]);
-  expect(f).toContain('8');
+  expect(got).toEqual([5, 42]);
+  expect(f).toContain('42');
+  expect(f).toContain('Enter a number from 1 to 8.');
   expect(f).toContain('[+]');
   t.renderer.destroy();
 });

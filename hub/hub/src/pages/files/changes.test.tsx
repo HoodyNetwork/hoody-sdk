@@ -10,6 +10,7 @@ import { answerJumpWait } from '@kit/jumpWait';
 import { resetFiles, sentChanges } from './fixtures';
 import page from './page';
 import { mountsRoute } from './routes';
+import { interpolate } from '@kit';
 import strings from './strings.en.json';
 
 const ADA = '/files?a=atlas.00a1&ap=%2Fhome%2Fada';
@@ -22,7 +23,7 @@ const dialog = () => findDialog();
 async function rowAction(name: RegExp, action: string) {
   const r = await row(name);
   await userEvent.click(within(r).getByRole('button', { name: /actions|more/i }));
-  await userEvent.click(await screen.findByRole('menuitem', { name: action }));
+  await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${action}`) }));
 }
 
 // Load the page's view once before the first test, so that test is not timed on the import.
@@ -134,7 +135,7 @@ describe('rename', () => {
     await renderPage(page, { path: '/files?a=atlas.00a1' });
     await rowAction(/\bsrv\b/, strings['action.rename']);
     const d = await dialog();
-    expect(await within(d).findByText(fill(strings['rename.holdsMount'], { name: 'Photos' }))).toBeInTheDocument();
+    expect(await within(d).findByText(interpolate(strings['rename.holdsMount'], { name: 'Photos', computer: 'atlas' }))).toBeInTheDocument();
     const field = within(d).getByRole('textbox', { name: strings['name.label'] });
     await userEvent.clear(field);
     await userEvent.type(field, 'srv2');
@@ -145,7 +146,7 @@ describe('rename', () => {
     await renderPage(page, { path: ADA, state: 'mountsDown' });
     await rowAction(/projects/, strings['action.rename']);
     const d = await dialog();
-    expect(await within(d).findByText(strings['rename.mountsUnknown'])).toBeInTheDocument();
+    expect(await within(d).findByText(interpolate(strings['rename.mountsUnknown'], { name: 'atlas' }))).toBeInTheDocument();
     const field = within(d).getByRole('textbox', { name: strings['name.label'] });
     await userEvent.clear(field);
     await userEvent.type(field, 'projects2');
@@ -168,6 +169,9 @@ describe('rename', () => {
     d = await dialog();
     expect(await within(d).findByText(/may have gone through/i)).toBeInTheDocument();
     expect(within(d).getByRole('textbox', { name: strings['name.label'] })).toBeDisabled();
+    // Its name and its full path are the ones that were sent, not the old name once more.
+    expect(within(d).getByRole('textbox', { name: strings['name.label'] })).toHaveValue('lost');
+    expect(within(d).getByTitle('/home/ada/lost')).toBeInTheDocument();
     expect(within(d).getByRole('button', { name: strings['action.rename'] })).toBeDisabled();
   }, 20_000);
 
@@ -221,7 +225,7 @@ describe('delete: the one planner', () => {
     await rowAction(/\bsrv\b/, strings['action.delete']);
     const d = await dialog();
     expect(await within(d).findByRole('heading', { name: fill(strings['delete.refusedTitleOne'], { name: 'srv' }) })).toBeInTheDocument();
-    expect(within(d).getByText(fill(strings['delete.holdsMount'], { name: 'Photos' }))).toBeInTheDocument();
+    expect(within(d).getByText(interpolate(strings['delete.holdsMount'], { name: 'Photos', computer: 'atlas' }))).toBeInTheDocument();
     expect(within(d).getByRole('button', { name: strings['delete.openStorage'] })).toBeInTheDocument();
     expect(within(d).queryByRole('button', { name: strings['action.delete'] })).toBeNull();
   });
@@ -229,7 +233,7 @@ describe('delete: the one planner', () => {
   it('while the open storages cannot be read, a folder is refused and a file is typed', async () => {
     await renderPage(page, { path: ADA, state: 'mountsDown' });
     await rowAction(/projects/, strings['action.delete']);
-    expect(await within(await dialog()).findByText(strings['delete.mountsUnknown'])).toBeInTheDocument();
+    expect(await within(await dialog()).findByText(interpolate(strings['delete.mountsUnknown'], { name: 'atlas' }))).toBeInTheDocument();
     await userEvent.keyboard('{Escape}');
     await rowAction(/notes\.txt/, strings['action.delete']);
     const d = await dialog();
@@ -241,7 +245,7 @@ describe('delete: the one planner', () => {
     await renderPage(page, { path: ADA, rules: [reply(mountsRoute, () => { asked += 1; return answers.refused(500, 'SERVER_ERROR'); })] });
     await rowAction(/projects/, strings['action.delete']);
     const d = await dialog();
-    expect(await within(d).findByText(strings['delete.mountsUnknown'])).toBeInTheDocument();
+    expect(await within(d).findByText(interpolate(strings['delete.mountsUnknown'], { name: 'atlas' }))).toBeInTheDocument();
     const before = asked;
     await userEvent.click(within(d).getByRole('button', { name: strings['action.checkAgain'] }));
     await waitFor(() => expect(asked).toBeGreaterThan(before));

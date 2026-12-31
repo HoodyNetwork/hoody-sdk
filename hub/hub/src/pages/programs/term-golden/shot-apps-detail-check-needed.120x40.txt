@@ -1,5 +1,5 @@
- ▐━┓ HOODY HUB            Programs                               ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  ‹ Programs  Esc
+ ▐━┓ HOODY HUB            Programs & apps                        ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Programs & apps  Esc
  Computers             │  sqlite-web  ● Check needed                                                                [⋯]
  Files                 │  Web ·  3 minutes ago
  Bots                  │
@@ -10,7 +10,7 @@
  Vault                 │
                        │  ▸ Details
 On atlas ▾             │
-▌Programs              │  ── Stop or remove ───────────────────────────────────────────────────────────────────────────
+▌Programs & apps       │  ── Stop or remove ───────────────────────────────────────────────────────────────────────────
  Schedules             │
  Scripts               │  Stop sqlite-web                                                                     [■ Stop]
  Logs                  │  It closes the app and anything unsaved in it. You can open it again later.

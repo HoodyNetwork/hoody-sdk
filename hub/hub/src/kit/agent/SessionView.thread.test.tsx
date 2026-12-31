@@ -39,7 +39,7 @@ describe('the thread says who wrote what', () => {
     // The Agent's label sits over its steps (its first block of the turn), not over each block.
     const first = container.querySelector('[data-k="author"]');
     expect(first?.nextElementSibling?.getAttribute('data-k')).toBe('steps');
-    expect(container.querySelectorAll('time')).toHaveLength(2);
+    expect(container.querySelectorAll('[data-author] time')).toHaveLength(2);
   });
   it('a conversation the host does not name: plain "Agent"', () => {
     render(<SessionView source={source(snap({ meta: undefined }))} size="l" />);

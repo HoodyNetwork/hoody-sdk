@@ -15,13 +15,19 @@
 //
 // Buying switched off (limits purchase_enabled false): the price shows and Buy stays off with a neutral sentence. The
 // terminal and the standalone Hub buy nothing: they say where (money.tsx).
-import { capture, commerce, sendProved } from '@core';
+import { capture, commerce, hostEnv, sendProved } from '@core';
 import {
   Band, Button, CellLines, Checkbox, ConfirmDialog, Drawer, Facts, Form, FormSection, HeldBand, LinkButton, PageLinkTo, ReasonLine, RowNote, Select, SettingGroup, SettingRow, Stack, Switch, TextButton, focusSection, formatDate, useGateArm, useGo, usePageLink, useSearch, useSearchParam, useStrings,
 } from '@kit';
 import linkStrings from '@kit/controls/Link.strings.en.json';
+import { LostAnswer } from '@kit/states/LostAnswer';
+import { LostAnswerCheck, LostAnswerResend } from '@kit/states/LostAnswerFoot';
+import { runCheck } from '@kit/states/runCheck';
+import { useStopQuestion } from '@kit/states/stopQuestion';
+import kitStrings from '@kit/strings.en.json';
 import { Amount } from './Collection';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Children, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import s from './Domains.module.css';
 import { links as billingLinks } from '../../billing/links';
 import { links } from '../links';
 import { contactLimits, firstProblem, mergeProblems, withoutOptionalPostcode } from '../contactChecks';
@@ -80,6 +86,33 @@ const HOLDS_NAME: ReadonlySet<string> = new Set(['pending', 'active', 'expired',
 const ofName = (name: string) => (identity: unknown): boolean => (identity as { n?: unknown } | null)?.n === name;
 /** This page's address without the checkout (the palette's "Find a domain") counts as leaving it. */
 const OWN_GUARD = ['quote'] as const;
+
+/** How long, then whose: one column. On the web each stands in a box of its own, so no rule is drawn between them. */
+function Pair({ children }: { children: ReactNode }) {
+  return hostEnv().browserPage === true ? <div className={s.pair}>{Children.map(children, (c) => <div>{c}</div>)}</div> : <>{children}</>;
+}
+
+/** An order whose answer did not arrive, first in the window: what was sent, or what the last check saw, and behind the
+ *  dots Stop tracking with this page's own question. `still`: nothing of it is out, so it can be stopped. */
+function LostOrder({ sent, found, checks, hold, still, onStop }: { sent: string; found: string | null; checks: boolean; hold: string; still: boolean; onStop: () => unknown }) {
+  const t = useStrings(strings);
+  const k = useStrings(kitStrings);
+  const question = useStopQuestion(hold, still);
+  return (
+    <>
+      <LostAnswer sent={<span>{sent}</span>} found={found} checks={checks} attempt={hold} stopWarned onStop={() => question.ask(onStop)} />
+      <ConfirmDialog
+        overlayId="domains-buy-held-stop"
+        isOpen={question.open}
+        onOpenChange={(o) => !o && question.close()}
+        title={k('held.dismissTitle')}
+        body={t('held.buyDismissBody')}
+        confirmLabel={k('held.dismissGo')}
+        onConfirm={question.confirm}
+      />
+    </>
+  );
+}
 
 /** `onDone`: the order was accepted (its id; null when the answer named none): the opener closes the drawer, then opens
  *  the order (a drawer with a send in flight refuses to be navigated away from). */
@@ -235,6 +268,8 @@ export function CheckoutDrawer({ result, availability = 'ok', recheck, onClose, 
   // A held order that leaves without this checkout's own answer or Stop tracking (`settled`): another tab proved it,
   // repeated it with success, had its refusal answered, or stopped tracking it. The name's row says which.
   const settled = useRef(new Set<string>());
+  /** The held send whose last check saw no order yet. */
+  const [seen, setSeen] = useState<string | null>(null);
   const lastHeld = useRef(last);
   useLayoutEffect(() => {
     const was = lastHeld.current;
@@ -525,8 +560,6 @@ export function CheckoutDrawer({ result, availability = 'ok', recheck, onClose, 
   // that renews for several years at once, what one renewal charges.
   const term = Math.max(1, tld?.minYears ?? 1);
   const renewalFacts = term > 1 && q?.renewalChargeCents != null ? [{ label: t('quote.renewsEvery', { count: term }), value: cents(q.renewalChargeCents * term) ?? t('notYet') }] : [];
-  // The quote's own answer first: the catalogue speaks only when the quote says nothing.
-  const httpsOnly = (q?.httpsOnly ?? tld?.httpsOnly) === true;
   const lateFacts = [
     // An ending with no grace period: renewing after expiry is never offered there (never "not available yet").
     { label: t('col.lateRenew'), value: noLateRenewal(tld) ? t('price.notOffered') : cents(tld?.postExpiryCents) ?? t('notYet') },
@@ -537,6 +570,7 @@ export function CheckoutDrawer({ result, availability = 'ok', recheck, onClose, 
   const heldFacts = heldIdent ? (
     <Facts
       layout="spec"
+      columns={1}
       label={t('quote.facts')}
       items={[
         { label: t('buy.heldMax'), value: cents(heldIdent.max) ?? t('notYet') },
@@ -555,7 +589,6 @@ export function CheckoutDrawer({ result, availability = 'ok', recheck, onClose, 
       // A short wallet has its own row under the term.
       wallet={walletShort || !coverage ? null : q.coverage === 'covers_nothing' ? { says: coverage } : { covers: coverage }}
       renewal={renewalFacts}
-      httpsOnly={httpsOnly}
       late={lateFacts}
     />
   ) : q ? (
@@ -580,7 +613,6 @@ export function CheckoutDrawer({ result, availability = 'ok', recheck, onClose, 
         ...(!walletShort && coverage ? [{ label: t('quote.wallet'), value: coverage }] : []),
         ...renewalFacts,
         ...lateFacts,
-        ...(httpsOnly ? [{ label: t('quote.browsers'), value: t('quote.httpsOnly') }] : []),
       ]}
     />
   ) : null;
@@ -646,7 +678,7 @@ export function CheckoutDrawer({ result, availability = 'ok', recheck, onClose, 
   const summary = buyable ? money : <FormSection title={t('quote.facts')}>{money}</FormSection>;
   // In the checkout the part's title says what the field is, so its own name is only read out.
   const years$ = ready ? (
-    <Select {...(buyable ? { 'aria-label': t('quote.term') } : { label: t('quote.term') })} options={options} value={String(termYears)} onChange={(v) => setYears(Number(v))} isDisabled={options.length < 2 || last !== null} />
+    <Select {...(buyable ? { 'aria-label': t('quote.term') } : { label: t('quote.term') })} options={options} value={String(termYears)} onChange={(v) => setYears(Number(v))} isDisabled={options.length < 2 || last !== null} {...(options.length < 2 && !heldIdent ? { description: discounted ? t('quote.offerTerm') : t('quote.oneTerm', { count: termYears }) } : {})} />
   ) : null;
 
   // A held send of this name: its band (Check again reads the name's own row; Stop tracking is warned). Shown also while
@@ -673,6 +705,19 @@ export function CheckoutDrawer({ result, availability = 'ok', recheck, onClose, 
       attempt={h.hold}
     />
   ));
+
+  // One such send in a browser: the Hub's one bar for a lost answer, and its two buttons in the window's foot. Several, or
+  // one sent again from another tab: a band each, as before.
+  const lost = hostEnv().browserPage === true && held.length === 1 && out === null ? last : null;
+  const provable = lost !== null && heldIdent?.before !== null;
+  const look = () => {
+    if (!lost) return;
+    setSeen(null);
+    runCheck(async () => {
+      if (await buy.check(lost)) onDone(null);
+      else setSeen(lost.hold);
+    }, () => undefined);
+  };
 
   // Buying is off for now, or happens elsewhere: the price, and where it is bought (or that it opens later).
   if (sales === false || !here) {
@@ -710,6 +755,7 @@ export function CheckoutDrawer({ result, availability = 'ok', recheck, onClose, 
   // neither the tick for public details nor an unticked "Save as a contact" with it. Typed details count also while a
   // saved owner is chosen: choosing "someone new" again shows them, so they are still there to lose.
   const dirty = !last && !made && taken === null && (agreed || (privacy === false && publicOk) || typedOwner || (isNew && !save));
+  const web = hostEnv().browserPage === true;
   const ownerOptions = [...(saved ?? []).map((c) => ({ value: c.id, label: ownerOption(t, c) })), { value: 'new', label: t('buy.owner.new') }];
   return (
     <>
@@ -720,6 +766,7 @@ export function CheckoutDrawer({ result, availability = 'ok', recheck, onClose, 
         isOpen
         onOpenChange={(o) => (o ? undefined : onClose())}
         title={t('buy.title', { name })}
+        {...(web ? { subtitle: t('buy.dnsNote') } : {})}
         busy={buy.running}
         dirty={dirty}
         // Only while there is something to lose: an order on its way is kept by the page, as before.
@@ -733,14 +780,15 @@ export function CheckoutDrawer({ result, availability = 'ok', recheck, onClose, 
         reason={taken !== null && off === taken ? (refusal.shown ? undefined : <ReasonLine onPress={() => onDone(null)}>{taken}</ReasonLine>)
           : offSaid !== undefined && offSaid === t('buy.off.agree') && !recovering ? <ReasonLine box={agreeBox}>{offSaid}</ReasonLine>
           : off !== undefined && fundsHref && fundsServed && !dirty && !buy.running && off === t('buy.off.wallet') ? <ReasonLine onPress={() => { onFunds(); go(fundsHref); }}>{off}</ReasonLine>
-          : offSaid ?? (shown && fix && !last ? t('contact.fixFields') : undefined)}
+          : provable ? undefined : offSaid ?? (shown && fix && !last ? t('contact.fixFields') : undefined)}
         topNote={refusal.shown || last ? presses : null}
         // The name's check again was refused or couldn't check it (the footer's reason says to check it again): checked
         // again from here, keeping what was chosen and typed.
         {...(availability === 'unknown' && !last && recheck
           ? { secondary: <Button variant="secondary" icon="reload" busy={recheck.busy} onPress={recheck.run}>{t('buy.recheckGo')}</Button> }
-          : {})}
-        primary={
+          : provable && resend ? { secondary: <LostAnswerResend onResend={press} isDisabled={buy.checking || buy.running} /> } : {})}
+        {...(last ? { cancel: t('close') } : {})}
+        primary={provable ? <LostAnswerCheck onCheck={look} checking={buy.checking || buy.running} /> :
           // A read again that failed: the last price is no price to buy at, so the button names none (`off` says why).
           <Button variant="primary" literal={!last && priced} busy={buy.running || looking || made} isDisabled={off !== undefined} disabledReason={offSaid} onPress={press}>
             {last ? t('buy.again') : priced ? buyLabel(name, price) : t('buy.ctaNoPrice')}
@@ -749,9 +797,23 @@ export function CheckoutDrawer({ result, availability = 'ok', recheck, onClose, 
       >
         <Form id="domains-checkout-form" layout="bare" busy={buy.running} locked={last !== null} onSubmit={press}>
           <Stack gap={4}>
-            {heldBands}
+            {lost ? (
+              <LostOrder
+                sent={t('held.buy', { name })}
+                found={seen === lost.hold ? t('lost.found') : null}
+                checks={provable}
+                hold={lost.hold}
+                still={!buy.checking && !buy.running}
+                onStop={() => {
+                  settled.current.add(lost.hold);
+                  return buy.stop(lost);
+                }}
+              />
+            ) : heldBands}
             <RefusalBand refused={refused} onDismiss={refusal.clear} />
-            <BuyName name={name} />
+            {/* The web window's head names it already. */}
+            {!web && <BuyName name={name} />}
+            <Pair>
             {/* The question is asked only while it can be answered: the years are read first. */}
             <FormSection {...(years$ ? { title: parts.years } : {})}>
               {years$}
@@ -784,6 +846,7 @@ export function CheckoutDrawer({ result, availability = 'ok', recheck, onClose, 
                 />
               )}
             </FormSection>
+            </Pair>
             {isNew && (saved !== undefined || contacts.error) ? <OwnerFields f={fields} draft={{ country: phoneCountry, onCountry: setPhoneCountry }} onField={onField} err={err} problem={(k) => (shown ? problems[k] : undefined)} focus={focus} /> : null}
             {privacy === null ? null : (
             <FormSection title={t('privacy.title')}>

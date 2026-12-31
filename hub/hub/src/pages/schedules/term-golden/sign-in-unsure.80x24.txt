@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Schedules                         [Use with your agent]   + New schedule   [⋯]
- On atlas · next: ping-api in 3 minutes · 3 failed today
- │
- │  The agent on atlas can't confirm its sign-in right now.
- │
- │  [Sign the agent in] [Check again]
- │
- │  It then stays signed in to your Hoody account until you sign out with
- │  hoody logout on this device or its key ends (Keys page).
- │
- / Search schedules     Filters ▾
- At least 13 schedules  [↻ Refresh]  View options ▾
-   Next run ↑     Name                                     Last result
- ▌ in 3 minutes     ping-api   Web request                 ✓ Worked          ⋯█
-   in 4 minutes   ! queue-drain   Script                   ✗ Failed          ⋯█
-   in 8 minutes   ! sync-photos   Command                  ✗ Failed          ⋯█
-   in 9 hours       Nightly backup   Command               ✓ Worked          ⋯█
-   in 13 hours      nightly-digest   Script                ✓ Worked          ⋯█
-   in 15 hours      morning-check   Agent timer            · Ran             ⋯█
-   in 20 hours    ! POST hooks.example.org   Web request   ✗ Failed          ⋯░
-   in 3 days        rotate-logs   Command                  ✓ Worked          ⋯░
-   in 9 days        cleanup-tmp   Command                  · Not run yet     ⋯░
+ Schedules                        [Use with your agent]   + New schedule   [⋯] █
+ Commands, web requests, scripts and agent tasks that run by themselves        █
+ at set times.                                                                 █
+ On atlas · next: ping-api in 3 minutes · 3 failed today                       █
+ │                                                                             █
+ │  The agent on atlas can't confirm its sign-in right now.                    █
+ │                                                                             █
+ │  [Sign the agent in] [Check again]                                          █
+ │                                                                             █
+ │  It then stays signed in to your Hoody account until you sign out with      █
+ │  hoody logout on this device or its key ends (Keys page).                   █
+ │                                                                             █
+ / Search schedules     Filters ▾                                              █
+ At least 13 schedules  [↻ Refresh]  View options ▾                            █
+   Next run ↑            Name                               Last result        █
+ ▌ in 3 minutes            ping-api   Web request           ✓ Worked         ⋯ █
+   in 4 minutes          ! queue-drain   Script             ✗ Failed         ⋯ █
+   in 8 minutes          ! sync-assets   Command            ✗ Failed         ⋯
+   in 9 hours              Nightly backup   Command         ✓ Worked         ⋯
+   in 13 hours             nightly-digest   Script          ✓ Worked         ⋯
+   in 15 hours             morning-check   Agent timer      · Ran            ⋯
+   in 20 hours           ! POST hooks.example.org           ✗ Failed         ⋯
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

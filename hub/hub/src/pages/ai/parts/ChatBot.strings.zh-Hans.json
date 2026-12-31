@@ -1,8 +1,8 @@
 {
   "chat": "{{bot}} 的聊天",
   "chatUnnamed": "Bot 的聊天",
-  "task": "{{bot}} 的任务",
-  "taskUnnamed": "Bot 的任务",
+  "task": "用于 {{bot}}",
+  "taskUnnamed": "用于 Bot",
   "gone": "此聊天的 Bot 已被删除",
   "unread": "目前无法读取此聊天的 Bot",
   "elsewhere": "此聊天的 Bot 位于其他领域"

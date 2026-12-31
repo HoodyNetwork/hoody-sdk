@@ -3,7 +3,7 @@
 //
 // Order of one ask: create the session (Idempotency-Key) -> check what it reports (binding, owner, and that its tools are
 // fixed to the script-writer ceiling) -> only then send the turn (Idempotency-Key) -> read the turn's receipt until it ends
-// -> read the transcript for the answer. The session names New chat's default model (the free Hoody model), as New chat does:
+// -> read the transcript for the answer. The session names the chosen model (Hoody Free by default):
 //    without one the agent takes the computer's default chat agent's pin, which may be a provider with no key there.
 //
 // The unknown-outcome rule. A turn is sent once. If its answer is lost, the session's own list of receipts says whether it was admitted (a fresh
@@ -21,8 +21,8 @@
 // ask of another moment. What a run keeps in memory (the prompt until the turn is sent, the context of its reads, the one
 // flight driving it) is only the way to continue it from the stored phase. A final answer is not kept anywhere: while the ask
 // stays stored a Check again derives it again from the session's own record.
-import { agentLoginOf, alive, api, capture, versionRoute, claimScriptAsk, onBump, outcomeOf, providers, putScriptAsk, readScriptAsks, budgetedStream, hash53, subscribeScriptAsks, subscribeScriptAsksVersion, stringOrEmpty as str, type Ctx, type ScriptAsk, type ScriptAskPhase, type Target } from '@core';
-import { bindsComputer, checkStarted, gatedCreate } from '@ask/io';
+import { plan, agent, agentLoginOf, alive, api, capture, versionRoute, claimScriptAsk, endsSession, onBump, outcomeOf, providers, putScriptAsk, readScriptAsks, budgetedStream, hash53, subscribeScriptAsks, subscribeScriptAsksVersion, stringOrEmpty as str, type Ctx, type ScriptAsk, type ScriptAskPhase, type Target } from '@core';
+import { createBody, type CreateBody, bindsComputer, checkStarted, gatedCreate } from '@ask/io';
 import { newKey } from './logic';
 import { routes as R } from './routes';
 import type { AgentCaps } from './types';
@@ -166,7 +166,11 @@ export interface AiAnswer {
 /** Where an ask stands: each phase is entered once, and a Check again resumes the phase it stopped in. */
 type Phase = 'create' | 'turn' | 'lost' | 'wait' | 'read';
 
+export interface WriterPick { model: string; effort?: agent.Effort }
+
 export interface WriterRun {
+  readonly pick?: WriterPick;
+  body?: CreateBody;
   ctx: Ctx;
   target: Target;
   /** The place this ask belongs to (computer, script, realm, owner) as its stored id: what finds it again after the view is reopened. */
@@ -355,7 +359,7 @@ export const forgetHeldValues = (): void => {
 // Core's own account-end signal: endAccount bumps with one of these reasons, whether or not an auth purge ran (a logout that finds
 // another tab's newer session purges nothing). A realm switch or fallback keeps the asks, so it keeps their values too.
 const ENDS_ACCOUNT: ReadonlySet<string> = new Set(['account', 'signout', 'logout', 'suspended']);
-onBump((reason) => { if (ENDS_ACCOUNT.has(reason)) forgetHeldValues(); });
+onBump((reason) => { if (ENDS_ACCOUNT.has(reason) || endsSession(reason)) forgetHeldValues(); });
 /** Tests: how many asks this tab holds hidden values for. */
 export const heldCount = (): number => held.size;
 /** Answers of an ask this press did not make: it found one already out at its place (a run, a stored record) and continued it
@@ -416,6 +420,7 @@ export async function closeAsk(p: Place, removed?: (a: ScriptAsk) => void): Prom
 export const forgetRuns = (): void => { runs.clear(); forgetHeldValues(); };
 
 export interface AiVars {
+  pick?: WriterPick;
   compId: string;
   path: string | null;
   text: string;
@@ -433,6 +438,9 @@ const left = (outcome: Exclude<AiOutcome, 'done'>, code: string): AiAnswer => ({
 function answerOf(e: unknown, code: string): AiAnswer {
   const o = outcomeOf(e, true);
   const c = isObj(e) && typeof e.code === 'string' && /^[a-z0-9_.-]{1,64}$/i.test(e.code) ? e.code : code;
+  const details = isObj(e) && isObj(e.details) ? e.details : null;
+  if (o !== 'pending' && agent.refusedLevel(c, details) !== undefined) return left(o, 'unsupported_setting');
+  if (o !== 'pending' && c === 'model_unavailable' && (details?.reason === 'no_credentials' || details?.reason === 'unknown_model')) return left(o, details.reason);
   return left(o, o === 'pending' ? code : c);
 }
 
@@ -440,7 +448,7 @@ const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms
 
 export function startRun(v: AiVars, env: { target: Target; realm: string; owner: string; still?: () => boolean }, mint: () => string = () => newKey((n) => crypto.getRandomValues(new Uint8Array(n)))): WriterRun {
   const createKey = mint();
-  return { ctx: capture(env.target), target: env.target, key: askIdOf({ compId: v.compId, path: v.path, realm: env.realm, owner: env.owner }), compId: v.compId, path: v.path, realm: env.realm, owner: env.owner, createKey, turnKey: mint(), text: v.text, values: v.values, sid: null, turnId: null, phase: 'create', signal: { stop: false }, flight: null, stored: null, dead: false, ...(env.still ? { still: env.still } : {}) };
+  return { pick: { ...(v.pick ?? { model: providers.FREE }) }, ctx: capture(env.target), target: env.target, key: askIdOf({ compId: v.compId, path: v.path, realm: env.realm, owner: env.owner }), compId: v.compId, path: v.path, realm: env.realm, owner: env.owner, createKey, turnKey: mint(), text: v.text, values: v.values, sid: null, turnId: null, phase: 'create', signal: { stop: false }, flight: null, stored: null, dead: false, ...(env.still ? { still: env.still } : {}) };
 }
 
 /**
@@ -518,11 +526,28 @@ async function createStep(rec: WriterRun): Promise<AiAnswer | null> {
     }
     holdValues(rec.createKey, values);
   }
-  const body = { agent: WRITER_AGENT, model: providers.FREE, realm: rec.realm, computer: rec.compId, tool_mode: 'standard', dir_scope: 'home', approval: { mode: 'default' }, expected_binding: { realm: rec.realm, computer: rec.compId } };
+  const { model, effort } = rec.pick ?? { model: providers.FREE };
+  const delegated = plan.planModelOf(model);
+  let version: unknown;
   let res: unknown;
   for (let i = 0; i < 2; i++) {
     try {
-      res = await gatedCreate(() => api(versionRoute, { ctx: rec.ctx, target: rec.target, recovers: true, ...(rec.still ? { still: rec.still } : {}) } as never), () => api(R.sessionCreate, { ...call(rec), body, idem: rec.createKey } as never));
+      res = await gatedCreate(async () => {
+        version = await api(versionRoute, { ctx: rec.ctx, target: rec.target, recovers: true, ...(rec.still ? { still: rec.still } : {}) } as never);
+        return version;
+      }, async () => {
+        const block = plan.startBlock(WRITER_AGENT, model, capOn(version, 'script_writer_claude'));
+        if (block) throw { code: block === 'google' ? 'writer_google' : 'writer_claude', status: 400 };
+        // The first send fixes the wire body even if the Agent changes between reads.
+        const body = rec.body ?? createBody(rec.realm, rec.compId, {
+          agent: WRITER_AGENT,
+          ...(delegated ? { claude: { model: delegated.model ? model : '' } } : { model }),
+          ...(effort && capOn(version, providers.CAPS.sessionEffort) ? { effort } : {}),
+        });
+        if (!body) throw { code: 'unknown_model', status: 400 };
+        rec.body = body;
+        return api(R.sessionCreate, { ...call(rec), body, idem: rec.createKey } as never);
+      });
       break;
     } catch (e) {
       // A create whose answer was lost may have made the session. Every later attempt carries the same key: one refused or never

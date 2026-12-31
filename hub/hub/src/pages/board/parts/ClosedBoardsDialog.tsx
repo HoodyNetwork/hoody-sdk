@@ -18,7 +18,8 @@
 // is never told as a failure, nor an unconfirmed one as done or not done (closeText, restoreText: one place for both the
 // menu's Close and the dialog). closed.ts answers NOT_STORED / BOARD_NOT_STORED / entryKept also when a write was only
 // not confirmed (it may land later), so their words say "not confirmed", never "not saved".
-import { ConfirmDialog, Dialog, ItemList, formatRelative, showToast } from '@kit';
+import { capture } from '@core';
+import { Button, ConfirmDialog, Dialog, ItemList, formatRelative, showToast } from '@kit';
 import { useCallback, useRef, useState } from 'react';
 import { BOARD_CHANGED, BOARD_NOT_STORED, HISTORY_FULL, NOT_STORED, type ClosedBoardsApi, type ClosedRefusal } from '../closed';
 import { filledCount } from '../model/boards';
@@ -81,6 +82,7 @@ export function useOneAtATime(): OneAtATime {
 }
 
 export function ClosedBoardsDialog(p: {
+  readonly clearRequest?: readonly [readonly string[] | null, (ids: readonly string[] | null) => void];
   readonly isOpen: boolean;
   readonly onClose: () => void;
   readonly closed: ClosedBoardsApi;
@@ -91,16 +93,24 @@ export function ClosedBoardsDialog(p: {
   /** The page's one-at-a-time gate (Close's Undo shares it). */
   readonly one: OneAtATime;
   /** What the page says after a restore (restoreText; the nine-Board text is the page's). */
+  /** A restored Board opens in place of the one shown, which may ask first (words typed in a tile). */
+  readonly beforeOpen?: (go: () => void) => void;
   readonly sayRestore: (name: string, r: { readonly entryKept: boolean } | ClosedRefusal) => void;
 }) {
   const { closed } = p;
   const t = useT();
   // Clear all: the cids listed when it asked (never one closed after).
-  const [clearing, setClearing] = useState<readonly string[] | null>(null);
+  const local = useState<readonly string[] | null>(null);
+  const [clearing, setClearing] = p.clearRequest ?? local;
   const { busy, run } = p.one;
   const entries = closed.entries;
 
-  const restore = async (e: ClosedBoard) => {
+  const restore = (e: ClosedBoard) => {
+    const go = () => { void restoreNow(e); };
+    if (p.beforeOpen) p.beforeOpen(go);
+    else go();
+  };
+  const restoreNow = async (e: ClosedBoard) => {
     const r = await run(() => closed.restore(e.cid));
     if (r === null) return;
     p.sayRestore(p.nameOf(e), r);
@@ -108,15 +118,16 @@ export function ClosedBoardsDialog(p: {
   };
   const remove = async (e: ClosedBoard) => {
     // The entry is this realm's and this account's: its Undo puts it back only there. putBack writes under whatever the
-    // page shows when it runs, and the toast outlives a realm switch or a Forget, so the scope is taken now and asked at
-    // the press (recentUndo.ts).
+    // page shows when it runs, so the scope is taken now: a realm switch takes the toast away (`from`), and a Forget is
+    // asked at the press (recentUndo.ts).
     const still = recentScope();
+    const from = capture();
     const r = await run(() => closed.remove(e.cid));
     if (r === null) return;
     if ('refused' in r) { showToast({ title: closedRefusalText(t, r), tone: 'info' }); return; }
     showToast({
       title: t('closed.removed', { name: p.nameOf(r) }),
-      action: { label: t('undo.label'), onAction: () => {
+      action: { from, label: t('undo.label'), onAction: () => {
         if (!still()) { showToast({ title: t('closed.notPutBack', { name: p.nameOf(r) }), tone: 'info' }); return; }
         void run(() => closed.putBack(r)).then((b) => {
           if (b === null) showToast({ title: t('closed.busy'), tone: 'info' });
@@ -136,16 +147,12 @@ export function ClosedBoardsDialog(p: {
   return (
     <>
       <Dialog
-        overlayId="board-closed"
+        overlayId="board-closed" sign="clock"
         isOpen={p.isOpen && clearing === null}
         onOpenChange={(o) => { if (!o) p.onClose(); }}
         size="lg"
         title={t('closed.title')}
         body={entries.length === 0 ? t('closed.empty') : t('closed.body')}
-        primaryLabel={entries.length > 0 ? t('closed.clearAll') : undefined}
-        primaryTone="danger"
-        primaryDisabled={busy}
-        onPrimary={() => setClearing(entries.map((e) => e.cid))}
         cancelLabel={t('closed.done')}
         busy={busy}
       >
@@ -160,7 +167,7 @@ export function ClosedBoardsDialog(p: {
                 meta: [t('board.tileCount', { count: filledCount(e.board) }), t('closed.when', { when: formatRelative(e.closedAt) })] as const,
                 actions: {
                   inline: [
-                    { id: 'restore', label: t('closed.restore'), name: t('closed.restoreName', { name }), onPress: () => { void restore(e); }, ...(wait ?? p.fullReason ? { disabledReason: (wait ?? p.fullReason) as string } : {}) },
+                    { id: 'restore', label: t('closed.restore'), name: t('closed.restoreName', { name }), onPress: () => restore(e), ...(wait ?? p.fullReason ? { disabledReason: (wait ?? p.fullReason) as string } : {}) },
                     { id: 'remove', label: t('closed.remove'), name: t('closed.removeName', { name }), icon: 'trash', tone: 'danger', onPress: () => { void remove(e); }, ...(wait ? { disabledReason: wait } : {}) },
                   ] as const,
                 },
@@ -168,10 +175,17 @@ export function ClosedBoardsDialog(p: {
             })}
           />
         )}
+        {/* One comes here to get a Board back: Clear all is a quiet button under the list, not the window's own act (which
+            would make the whole window a warning). It asks first, in a window that does warn. */}
+        {entries.length > 0 && (
+          <div>
+            <Button size="sm" icon="trash" tone="danger" isDisabled={busy} {...(wait ? { disabledReason: wait } : {})} onPress={() => setClearing(entries.map((e) => e.cid))}>{t('closed.clearAll')}</Button>
+          </div>
+        )}
       </Dialog>
       <ConfirmDialog
-        overlayId="board-closed-clear"
-        isOpen={clearing !== null}
+        overlayId="board-closed-clear" sign="clock"
+        isOpen={p.isOpen && clearing !== null}
         onOpenChange={(o) => { if (!o) setClearing(null); }}
         title={t('closed.clearTitle', { count: clearing?.length ?? 0 })}
         body={t('closed.clearBody')}

@@ -1,9 +1,34 @@
 // Vitest: the Board hands its computer read to Broadcast, so a failed first read shows Broadcast's read error
 // with Try again inside the mounted panel, never "no computers" and never a reading state that does not end.
-import { cleanup, renderPage, screen, userEvent, within } from '@app/testing';
+import { act, cleanup, renderPage, screen, userEvent, within } from '@app/testing';
+import { FIXTURE_REALM, fixtureWorld } from '@core';
+import { cryptIdleForTests, writeSealedForTests } from '@core/cryptStore';
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { resetBoardsForTests } from './data';
+import { BOARDS_KEY, resetBoardsForTests } from './data';
+import { addTile, freshRealm, isRefusal, onActive, type Board, type Refusal } from './model/boards';
+import { toStored } from './model/persist';
 import page from './page';
+
+/** The Board with one tile (an empty one has nothing to broadcast), its computers unreadable. */
+async function failedBoard() {
+  const atlas = fixtureWorld.computers.find((c) => c.name === 'atlas')!;
+  let n = 0;
+  const rand = () => ((n = (n * 9301 + 49297) % 233280) / 233280);
+  const s = onActive(freshRealm(rand), (b): Board | Refusal => {
+    const r = addTile(b, { project: atlas.project_id, computer: atlas.id, program: 'terminal', session: 1 }, rand);
+    return isRefusal(r) ? r : r.board;
+  });
+  if (isRefusal(s)) throw new Error('refused');
+  await renderPage(page, { state: 'failed' });
+  await screen.findAllByRole('heading', { level: 1 });
+  await act(async () => {
+    await cryptIdleForTests();
+    await writeSealedForTests(BOARDS_KEY, FIXTURE_REALM, toStored(s));
+    // eslint-disable-next-line no-restricted-globals -- the storage event another tab's write raises names its area
+    window.dispatchEvent(new StorageEvent('storage', { key: BOARDS_KEY, storageArea: localStorage }));
+    await cryptIdleForTests();
+  });
+}
 
 const g = globalThis as unknown as Record<string, unknown>;
 
@@ -35,17 +60,17 @@ afterEach(() => { cleanup(); restore(); });
 
 describe('Broadcast on the Board: a computer list that is not known', () => {
   it('a failed first read: the panel says the computers could not be read, with Try again', async () => {
-    await renderPage(page, { state: 'failed' });
+    await failedBoard();
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: 'Broadcast' }));
     const panel = await screen.findByRole('dialog', { name: 'Broadcast this Board' });
     expect(await within(panel).findByText("Couldn't read your computers")).toBeInTheDocument();
     expect(within(panel).getByRole('button', { name: 'Try again' })).toBeInTheDocument();
-    expect(within(panel).queryByText('Broadcasting needs a computer. Get one, or add one to this realm, on the Computers page.')).toBeNull();
+    expect(within(panel).queryByText('Broadcasting needs a computer. Create one, or add one to this realm, on the Computers page.')).toBeNull();
   });
 
   it('the failed read carries its rejection: the read error offers Details', async () => {
-    await renderPage(page, { state: 'failed' });
+    await failedBoard();
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: 'Broadcast' }));
     const panel = await screen.findByRole('dialog', { name: 'Broadcast this Board' });

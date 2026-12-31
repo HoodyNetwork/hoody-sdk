@@ -7,12 +7,13 @@ import { within } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { act, renderPage, screen, userEvent, waitFor } from '@app/testing';
 import { answers, reply } from '@core';
-import { interpolate } from '@kit';
 import { DEFAULT_FORM, check } from './create-logic';
 import { routes } from './routes';
 import { sshKeySends } from './fixtures';
 import { checkSshKey, secretLike } from './ssh-logic';
+import { toPlace } from './create.testkit';
 import page from './page';
+import { openKeyWindow } from './ssh.testing';
 import strings from './strings.en.json';
 
 const ch = (code: number): string => String.fromCharCode(code);
@@ -111,7 +112,8 @@ describe('Get a computer, the SSH key field', () => {
     await renderPage(page, { path: '/computers' });
     await userEvent.click(await screen.findByRole('button', { name: strings['action.get'] }, { timeout: 8000 }));
     const d = await screen.findByRole('dialog', { name: strings['create.title'] }, { timeout: 8000 });
-    await userEvent.click(within(d).getByRole('button', { name: new RegExp(`^${strings['create.more']}`) }));
+    await userEvent.click(within(d).getByRole('button', { name: strings['create.changeAll'] }));
+    await toPlace(d, strings['create.ssh']);
     const field = () => within(d).getByRole('textbox', { name: strings['create.ssh'] }) as HTMLTextAreaElement;
     return { d, field };
   }
@@ -133,7 +135,7 @@ describe('Get a computer, the SSH key field', () => {
     expect(field().value).toMatch(/first\r?\nsecond$/);
     await userEvent.click(within(d).getByRole('button', { name: strings['create.go'] }));
     expect(await within(d).findByText(strings['create.error.ssh_notkey'])).toBeInTheDocument();
-    expect(screen.getByRole('dialog', { name: strings['create.title'] })).toBe(d);
+    expect(screen.getByRole('dialog', { name: strings['create.mine'] })).toBe(d);
   }, 40000);
 
   it.each([
@@ -149,7 +151,7 @@ describe('Get a computer, the SSH key field', () => {
     await userEvent.click(within(d).getByRole('button', { name: strings['create.go'] }));
     expect(await within(d).findByText(strings['create.error.ssh_notkey'])).toBeInTheDocument();
     expect(field().value).toBe(text);
-    expect(screen.getByRole('dialog', { name: strings['create.title'] })).toBe(d);
+    expect(screen.getByRole('dialog', { name: strings['create.mine'] })).toBe(d);
   }, 40000);
 
   it('a text over the size is refused as it comes in, and the form sends nothing until the field changes', async () => {
@@ -160,7 +162,7 @@ describe('Get a computer, the SSH key field', () => {
     expect(field()).toHaveValue('');
     await userEvent.click(within(d).getByRole('button', { name: strings['create.go'] }));
     expect(within(d).getByText(strings['create.error.ssh_notkey'])).toBeInTheDocument();
-    expect(screen.getByRole('dialog', { name: strings['create.title'] })).toBe(d);
+    expect(screen.getByRole('dialog', { name: strings['create.mine'] })).toBe(d);
   }, 40000);
 });
 
@@ -172,7 +174,8 @@ describe('a key text Get a computer emptied holds the form until the field is ed
     await renderPage(page, { path: '/computers', rules: [reply(routes.create, (r) => (creates.push(r.body), answers.refused(500, 'INTERNAL')))] });
     await userEvent.click(await screen.findByRole('button', { name: strings['action.get'] }, { timeout: 8000 }));
     const d = await screen.findByRole('dialog', { name: strings['create.title'] }, { timeout: 8000 });
-    await userEvent.click(within(d).getByRole('button', { name: new RegExp(`^${strings['create.more']}`) }));
+    await userEvent.click(within(d).getByRole('button', { name: strings['create.changeAll'] }));
+    await toPlace(d, strings['create.ssh']);
     const field = () => within(d).getByRole('textbox', { name: strings['create.ssh'] }) as HTMLTextAreaElement;
     const go = () => userEvent.click(within(d).getByRole('button', { name: strings['create.go'] }));
     return { d, field, go };
@@ -234,8 +237,7 @@ describe('the SSH key drawer sends and shows the one-spaced key', () => {
 
   async function openDrawer() {
     await renderPage(page, { path: '/computers?sel=atlas.00a1&tab=connect' });
-    await userEvent.click(await screen.findByRole('button', { name: /^(Replace key|Add a key)$/ }, { timeout: 8000 }));
-    const d = await screen.findByRole('dialog', { name: interpolate(strings['sshd.title'], { name: 'atlas' }) });
+    const d = await openKeyWindow('atlas');
     const box = within(d).getByRole('textbox', { name: strings['sshd.field'] }) as HTMLTextAreaElement;
     await userEvent.click(box);
     const save = () => userEvent.click(within(d).getByRole('button', { name: /^(Replace key|Save key)$/ }));

@@ -10,7 +10,7 @@
  Vault                 │                                                                                              █
                        │ To                                                                                           █
 On atlas ▾             │ │ name@example.com                                                                           █
- Programs              │                                                                                              █
+ Programs & apps       │                                                                                              █
  Schedules             │ [+ Add Cc] [+ Add Bcc]                                                                       █
  Scripts               │                                                                                              █
  Logs                  │ Subject                                                                                      █

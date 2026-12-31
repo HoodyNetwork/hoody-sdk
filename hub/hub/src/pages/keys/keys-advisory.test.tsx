@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { renderPage, screen, userEvent, waitFor } from '@app/testing';
 import page from './page';
 import strings from './strings.en.json';
+import { askSshRemove, SSH_PATH } from './testSsh';
 
 const answer = vi.hoisted(() => ({ next: null as Record<string, unknown> | null }));
 vi.mock('./data', async (orig) => {
@@ -32,9 +33,8 @@ describe('keys: the empty state and a refused remove', () => {
 
   it('a remove refused under another page\'s hold closes the dialog', async () => {
     answer.next = { outcome: 'pending', code: 'HELD_BY_OTHER', from: null };
-    await renderPage(page);
-    await userEvent.click(await screen.findByRole('tab', { name: new RegExp(strings['tab.ssh']) }));
-    await userEvent.click(await screen.findByRole('button', { name: strings['ssh.remove'] }, { timeout: 8000 }));
+    await renderPage(page, { path: SSH_PATH });
+    await askSshRemove();
     await userEvent.click(await screen.findByRole('button', { name: strings['ssh.rmGo'] }));
     await waitFor(() => expect(screen.queryByRole('button', { name: strings['ssh.rmGo'] })).toBeNull());
     answer.next = null;

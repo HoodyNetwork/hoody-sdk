@@ -15,23 +15,23 @@ import strings from './tiles.strings.en.json';
 
 /** The sample words. They stand in for what a person wrote on their own dashboard, so no language has them. */
 const WORDS = {
-  orders: 'Orders today',
-  ordersUnit: 'orders',
+  signups: 'Sign-ups today',
+  signupsUnit: 'sign-ups',
   revenue: 'Revenue this month',
   disk: 'Disk of atlas',
-  stock: 'Coffee in stock',
-  stockUnit: 'bags',
-  shop: 'Shop',
-  shopSays: 'All 12 checks passed',
-  week: 'Orders by day',
+  memory: 'Free memory',
+  memoryUnit: 'GB',
+  app: 'App',
+  appSays: 'All 12 checks passed',
+  week: 'Sign-ups by day',
   thisWeek: 'This week',
   lastWeek: 'Last week',
   plan: 'Plan',
   load: 'Load of atlas',
-  latest: 'Latest orders',
-  'col.order': 'Order',
-  'col.customer': 'Customer',
-  'col.total': 'Total',
+  latest: 'Latest sign-ups',
+  'col.user': 'User ID',
+  'col.account': 'Account',
+  'col.fee': 'Fee',
   'col.when': 'When',
   'col.state': 'State',
   computers: 'Computers',
@@ -43,16 +43,16 @@ const WORDS = {
   running: 'Running',
   stopped: 'Stopped',
   note: 'This week',
-  noteText: 'The new price list goes live on Monday.\nAsk Ada before changing the shop’s front page.',
+  noteText: 'The new version goes live on Monday.\nAsk Ada before changing the app’s start page.',
   links: 'Links',
   bots: 'Bots',
   docs: 'Hoody docs',
-  page: 'Shop floor',
+  page: 'App status',
   buttons: 'Quick actions',
   loading: 'Still loading',
   emptyList: 'Empty list',
   connect: 'Not connected',
-  connectSays: 'orders of the shop',
+  connectSays: 'sign-ups for the app',
   connectPage: 'Page not connected',
   asleep: 'Computer off',
   late: 'Last values kept',
@@ -66,7 +66,7 @@ const WORDS = {
   negative: 'Balance after costs',
   small: 'A small card',
   longTitle: 'A title that is much longer than it should ever be',
-  longWord: 'Waiting for the supplier to confirm the delivery',
+  longWord: 'Waiting for the last build to finish on the server',
 } as const;
 type T = (key: keyof typeof WORDS) => string;
 const words: T = (key) => WORDS[key];
@@ -81,17 +81,17 @@ const wave = (n: number, base: number, reach: number) => Array.from({ length: n 
 
 function answers(t: T, now: number): Record<string, Reading<unknown>> {
   const ok = (v: unknown): Reading<unknown> => ({ s: 'ok', v, at: now });
-  const orders = {
+  const signups = {
     today: 128, yesterday: 112, trend: [84, 91, 88, 102, 97, 112, 128], revenue: 48210.5, revenueBefore: 51800,
     days: Array.from({ length: 7 }, (_, i) => new Date(now - (6 - i) * DAY).toISOString().slice(0, 10)),
     thisWeek: [84, 91, 88, 102, 97, 112, 128], lastWeek: [72, 80, null, 95, 99, 90, 104], plan: [90, 90, 90, 100, 100, 110, 110],
-    stock: 9, room: 120, state: true, says: t('shopSays'),
+    memory: 9, room: 120, state: true, says: t('appSays'),
     latest: [
-      { id: '4812', who: 'Ada Lovelace', total: 129.9, at: new Date(now - HOUR).toISOString(), state: 'ok' },
-      { id: '4811', who: 'Acme client', total: 2450, at: new Date(now - 3 * HOUR).toISOString(), state: 'pending' },
-      { id: '4810', who: 'Grace Hopper', total: 18.5, at: new Date(now - 5 * HOUR).toISOString(), state: 'failed' },
-      { id: '4809', who: 'Alan Turing', total: null, at: new Date(now - 26 * HOUR).toISOString(), state: 'ok' },
-      { id: '4808', who: 'Ada Lovelace', total: 64, at: new Date(now - 30 * HOUR).toISOString(), state: 'ok' },
+      { id: '4812', who: 'Ada Lovelace', fee: 129.9, at: new Date(now - HOUR).toISOString(), state: 'ok' },
+      { id: '4811', who: 'Acme client', fee: 2450, at: new Date(now - 3 * HOUR).toISOString(), state: 'pending' },
+      { id: '4810', who: 'Grace Hopper', fee: 18.5, at: new Date(now - 5 * HOUR).toISOString(), state: 'failed' },
+      { id: '4809', who: 'Alan Turing', fee: null, at: new Date(now - 26 * HOUR).toISOString(), state: 'ok' },
+      { id: '4808', who: 'Ada Lovelace', fee: 64, at: new Date(now - 30 * HOUR).toISOString(), state: 'ok' },
     ],
     issues: [
       { title: t('issue1'), when: new Date(now - 2 * HOUR).toISOString(), state: 'failed', url: 'https://example.com/issues/12' },
@@ -104,13 +104,13 @@ function answers(t: T, now: number): Record<string, Reading<unknown>> {
     a: [3, 5, 4, 8, 6, 9], names: ['A', 'B', 'C', 'D', 'E', 'F'],
   };
   return {
-    'own-1': ok(orders),
+    'own-1': ok(signups),
     'own-2': ok({ times: Array.from({ length: 288 }, (_, i) => now - (287 - i) * 300_000), load: wave(288, 42, 24) }),
     'own-3': ok(odd),
     'own-4': { s: 'loading' },
     'own-5': { s: 'no', why: { w: 'connect', id: 'own-5', says: t('connectSays'), shape: 'values' } },
     'own-6': { s: 'no', why: { w: 'asleep', computer: 'atlas', to: '/computers' } },
-    'own-7': { s: 'ok', v: orders, at: now - 2 * HOUR, late: { w: 'unreachable' } },
+    'own-7': { s: 'ok', v: signups, at: now - 2 * HOUR, late: { w: 'unreachable' } },
     'own-8': { s: 'no', why: { w: 'refused', status: 500 } },
     'own-9': { s: 'no', why: { w: 'unreachable' } },
     'own-10': { s: 'no', why: { w: 'tooLarge' } },
@@ -138,7 +138,7 @@ function useSources(t: T): TileSources {
     computerState: () => ({ s: 'ok', v: { state: 'fine' }, at: now }),
     button: (id, act) => {
       if (id === 'own-22') return { s: 'no', why: { w: 'connect', id, says: t('connectSays'), shape: 'script' } };
-      if (act === 'script.run') return { s: 'ok', v: { name: 'shop/restock', computer: 'atlas', can: true, last: 'done' } };
+      if (act === 'script.run') return { s: 'ok', v: { name: 'my-app/backup', computer: 'atlas', can: true, last: 'done' } };
       if (act === 'computer.restart') return { s: 'ok', v: { name: 'atlas', can: true, last: 'failed' } };
       return { s: 'ok', v: { name: 'atlas', can: act !== 'computer.start', ...(act === 'computer.open' ? { to: '/computers' } : {}) } };
     },
@@ -147,20 +147,20 @@ function useSources(t: T): TileSources {
 }
 
 const ready = (t: T): Placed[] => [
-  { size: 's', tile: { id: 't1', title: t('orders'), number: { reads: of('own-1', 'today'), as: 'default', unit: t('ordersUnit'), before: of('own-1', 'yesterday'), better: 'up', line: of('own-1', 'trend') } } },
+  { size: 's', tile: { id: 't1', title: t('signups'), number: { reads: of('own-1', 'today'), as: 'default', unit: t('signupsUnit'), before: of('own-1', 'yesterday'), better: 'up', line: of('own-1', 'trend') } } },
   { size: 's', tile: { id: 't2', title: t('revenue'), number: { reads: of('own-1', 'revenue'), as: 'money', unit: 'EUR', before: of('own-1', 'revenueBefore'), better: 'up', line: 'none' } } },
   { size: 's', tile: { id: 't3', title: t('disk'), meter: { reads: { computer: 'own-c', reads: 'disk' }, ...plain, most: 'default', warn: 75, danger: 90 } } },
-  { size: 's', tile: { id: 't4', title: t('stock'), meter: { reads: of('own-1', 'stock'), as: 'number', unit: t('stockUnit'), most: of('own-1', 'room'), warn: 25, danger: 10 } } },
+  { size: 's', tile: { id: 't4', title: t('memory'), meter: { reads: of('own-1', 'memory'), as: 'number', unit: t('memoryUnit'), most: of('own-1', 'room'), warn: 25, danger: 10 } } },
   { size: 'm', tile: { id: 't5', title: t('week'), chart: { form: 'bars', series: [{ name: t('thisWeek'), reads: of('own-1', 'thisWeek') }, { name: t('lastWeek'), reads: of('own-1', 'lastWeek') }], labels: of('own-1', 'days'), ...plain } } },
   { size: 'm', tile: { id: 't6', title: t('load'), chart: { form: 'line', series: [{ name: '', reads: of('own-2', 'load') }], labels: of('own-2', 'times'), as: 'percent', unit: '' } } },
   { size: 'm', tile: { id: 't7', title: t('latest'), table: { rows: of('own-1', 'latest'), show: 4, columns: [
-    { head: t('col.order'), field: 'id', as: 'text', unit: '' },
-    { head: t('col.customer'), field: 'who', as: 'text', unit: '' },
-    { head: t('col.total'), field: 'total', as: 'money', unit: 'EUR' },
+    { head: t('col.user'), field: 'id', as: 'text', unit: '' },
+    { head: t('col.account'), field: 'who', as: 'text', unit: '' },
+    { head: t('col.fee'), field: 'fee', as: 'money', unit: 'EUR' },
     { head: t('col.when'), field: 'at', as: 'time', unit: '' },
     { head: t('col.state'), field: 'state', as: 'state', unit: '' },
   ] } } },
-  { size: 's', tile: { id: 't8', title: t('shop'), state: { reads: of('own-1', 'state'), says: of('own-1', 'says') } } },
+  { size: 's', tile: { id: 't8', title: t('app'), state: { reads: of('own-1', 'state'), says: of('own-1', 'says') } } },
   { size: 's', tile: { id: 't9', title: t('note'), note: { text: t('noteText') } } },
   { size: 'm', tile: { id: 't10', title: t('issues'), list: { rows: { from: 'own-1', field: 'issues', name: 'title', small: 'when', state: 'state', link: 'url' }, show: 10 } } },
   { size: 's', tile: { id: 't11', title: t('computers'), list: { rows: { hub: 'computers' }, show: 5 } } },
@@ -170,26 +170,26 @@ const ready = (t: T): Placed[] => [
   { size: 'm', tile: { id: 't15', title: t('buttons'), actions: { buttons: [{ do: 'computer.open', on: 'own-c' }, { do: 'computer.start', on: 'own-c' }, { do: 'computer.restart', on: 'own-c' }, { do: 'script.run', on: 'own-23' }, { do: 'script.run', on: 'own-22' }] } } },
 ];
 
-const orderCount = (id: string, title: string, from: string, field = 'today'): TileDoc => ({ id, title, number: { reads: of(from, field), ...plain, before: 'none', better: 'none', line: 'none' } });
+const signupCount = (id: string, title: string, from: string, field = 'today'): TileDoc => ({ id, title, number: { reads: of(from, field), ...plain, before: 'none', better: 'none', line: 'none' } });
 const states = (t: T): Placed[] => [
-  { size: 's', tile: orderCount('s1', t('loading'), 'own-4') },
+  { size: 's', tile: signupCount('s1', t('loading'), 'own-4') },
   { size: 's', tile: { id: 's2', title: t('emptyList'), list: { rows: { from: 'own-3', field: 'nothing', name: 'name', small: 'none', state: 'none', link: 'none' }, show: 5 } } },
-  { size: 's', tile: orderCount('s3', t('connect'), 'own-5') },
+  { size: 's', tile: signupCount('s3', t('connect'), 'own-5') },
   { size: 's', tile: { id: 's4', title: t('connectPage'), frame: { shows: 'own-21' } } },
-  { size: 's', tile: orderCount('s5', t('asleep'), 'own-6') },
-  { size: 's', tile: orderCount('s6', t('late'), 'own-7') },
-  { size: 's', tile: orderCount('s7', t('missing'), 'own-1', 'orders.today') },
-  { size: 's', tile: orderCount('s8', t('wrong'), 'own-3', 'text') },
-  { size: 's', tile: orderCount('s9', t('refused'), 'own-8') },
-  { size: 's', tile: orderCount('s10', t('unreachable'), 'own-9') },
-  { size: 's', tile: orderCount('s11', t('large'), 'own-10') },
+  { size: 's', tile: signupCount('s5', t('asleep'), 'own-6') },
+  { size: 's', tile: signupCount('s6', t('late'), 'own-7') },
+  { size: 's', tile: signupCount('s7', t('missing'), 'own-1', 'signups.today') },
+  { size: 's', tile: signupCount('s8', t('wrong'), 'own-3', 'text') },
+  { size: 's', tile: signupCount('s9', t('refused'), 'own-8') },
+  { size: 's', tile: signupCount('s10', t('unreachable'), 'own-9') },
+  { size: 's', tile: signupCount('s11', t('large'), 'own-10') },
   { size: 's', tile: { id: 's12', title: t('part'), chart: { form: 'line', series: [{ name: t('thisWeek'), reads: of('own-3', 'a') }, { name: t('lastWeek'), reads: of('own-3', 'b') }], labels: of('own-3', 'names'), ...plain } } },
-  { size: 's', tile: orderCount('s13', t('huge'), 'own-3', 'huge') },
+  { size: 's', tile: signupCount('s13', t('huge'), 'own-3', 'huge') },
   { size: 's', tile: { id: 's14', title: t('negative'), number: { reads: of('own-3', 'negative'), as: 'money', unit: 'USD', before: of('own-3', 'before'), better: 'up', line: 'none' } } },
   { size: 's', tile: { id: 's15', title: t('longTitle'), state: { reads: of('own-3', 'word'), says: 'none' } } },
   { size: 'xs', tile: { id: 's16', title: t('small'), number: { reads: of('own-1', 'today'), ...plain, before: of('own-1', 'yesterday'), better: 'up', line: 'none' } } },
-  { size: 'xs', tile: orderCount('s17', t('connect'), 'own-5') },
-  { size: 'xs', tile: orderCount('s18', t('unreachable'), 'own-9') },
+  { size: 'xs', tile: signupCount('s17', t('connect'), 'own-5') },
+  { size: 'xs', tile: signupCount('s18', t('unreachable'), 'own-9') },
 ];
 
 /** Stands in for the host a dashboard's page has (pages/dashboards/host.tsx): it hands the board how a tile is drawn, and the

@@ -1,0 +1,9 @@
+{
+  "new": "New desktop",
+  "making": "Making desktop {{n}} on {{name}}…",
+  "nothing": "Nothing open",
+  "first": "Open desktop {{n}} with",
+  "get": "Not installed. To get it, run in a terminal: {{command}}",
+  "viewers_one": "{{count}} viewer",
+  "viewers_other": "{{count}} viewers"
+}

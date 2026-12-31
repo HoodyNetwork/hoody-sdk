@@ -1,0 +1,7536 @@
+{
+  "part.factsInRow": {},
+  "part.labelTwice": {
+    "src/pages/vms/parts/ScreenTab.tsx": {
+      "AddressField": 1
+    }
+  },
+  "part.offButShown": {},
+  "part.offNoWay": {
+    "src/pages/account/parts/Access.tsx": {
+      "Button": 1
+    },
+    "src/pages/account/parts/LockSection.tsx": {
+      "Button": 1
+    },
+    "src/pages/account/parts/LockSheet.tsx": {
+      "Button": 2
+    },
+    "src/pages/account/parts/MyThemes.tsx": {
+      "FileButton": 1,
+      "TextButton": 1,
+      "Button": 3
+    },
+    "src/pages/account/parts/ProfileSection.tsx": {
+      "Button": 1
+    },
+    "src/pages/ai/Allowance.tsx": {
+      "IconButton": 1
+    },
+    "src/pages/ai/agents/AgentsView.tsx": {
+      "TextButton": 1
+    },
+    "src/pages/ai/agents/FileSettings.tsx": {
+      "TextButton": 2
+    },
+    "src/pages/ai/agents/NewAgent.tsx": {
+      "Button": 1
+    },
+    "src/pages/ai/agents/Source.tsx": {
+      "Button": 4,
+      "TextButton": 5
+    },
+    "src/pages/ai/auto/loops/Edit.tsx": {
+      "TextButton": 1,
+      "Button": 2
+    },
+    "src/pages/ai/auto/todos/Actions.tsx": {
+      "TextButton": 1,
+      "Button": 2
+    },
+    "src/pages/ai/auto/todos/New.tsx": {
+      "Button": 3,
+      "TextButton": 2
+    },
+    "src/pages/ai/auto/todos/Reply.tsx": {
+      "Button": 1
+    },
+    "src/pages/ai/auto/todos/Thread.tsx": {
+      "Button": 2
+    },
+    "src/pages/ai/auto/workflows/New.tsx": {
+      "Button": 1,
+      "TextButton": 2
+    },
+    "src/pages/ai/auto/workflows/RunForm.tsx": {
+      "Button": 2
+    },
+    "src/pages/ai/auto/workflows/Source.tsx": {
+      "Button": 4,
+      "TextButton": 5
+    },
+    "src/pages/ai/beside/Files.tsx": {
+      "IconButton": 1
+    },
+    "src/pages/ai/folders/Commit.tsx": {
+      "Button": 2,
+      "TextButton": 1
+    },
+    "src/pages/ai/folders/Repository.tsx": {
+      "Button": 1
+    },
+    "src/pages/ai/knowledge/instructions/InstructionsView.tsx": {
+      "IconButton": 1,
+      "TextButton": 5,
+      "Button": 1
+    },
+    "src/pages/ai/knowledge/memory/Admin.tsx": {
+      "Button": 2
+    },
+    "src/pages/ai/knowledge/memory/DeleteMany.tsx": {
+      "Button": 1
+    },
+    "src/pages/ai/knowledge/memory/Detail.tsx": {
+      "Button": 2
+    },
+    "src/pages/ai/knowledge/skills/Beside.tsx": {
+      "Button": 1
+    },
+    "src/pages/ai/knowledge/skills/FromLink.tsx": {
+      "Button": 3
+    },
+    "src/pages/ai/knowledge/skills/Hub.tsx": {
+      "Button": 3
+    },
+    "src/pages/ai/knowledge/skills/Import.tsx": {
+      "Button": 1
+    },
+    "src/pages/ai/knowledge/skills/NewSkill.tsx": {
+      "Button": 5
+    },
+    "src/pages/ai/knowledge/skills/Trust.tsx": {
+      "Button": 2
+    },
+    "src/pages/ai/models/claude/Transfer.tsx": {
+      "Button": 7
+    },
+    "src/pages/ai/new/AgentPicker.tsx": {
+      "Button": 1
+    },
+    "src/pages/ai/new/NewChat.tsx": {
+      "Button": 3
+    },
+    "src/pages/ai/parts/Accounts.tsx": {
+      "Button": 1
+    },
+    "src/pages/ai/parts/ChatSettings.tsx": {
+      "Button": 2
+    },
+    "src/pages/ai/parts/Claude.tsx": {
+      "Button": 6
+    },
+    "src/pages/ai/parts/EndpointStep.tsx": {
+      "Button": 1
+    },
+    "src/pages/ai/parts/ReviewChip.tsx": {
+      "Button": 1
+    },
+    "src/pages/ai/parts/Spending.tsx": {
+      "IconButton": 1
+    },
+    "src/pages/ai/place/Place.tsx": {
+      "Button": 1
+    },
+    "src/pages/ai/safety.tsx": {
+      "Button": 1
+    },
+    "src/pages/ai/settings/Things.tsx": {
+      "Button": 1
+    },
+    "src/pages/ai/settings/connections/Accounts.tsx": {
+      "IconButton": 1,
+      "Button": 1
+    },
+    "src/pages/ai/settings/connections/Mcp.tsx": {
+      "IconButton": 1,
+      "Button": 3
+    },
+    "src/pages/ai/settings/rules/HookEdit.tsx": {
+      "Button": 2
+    },
+    "src/pages/ai/settings/rules/Hooks.tsx": {
+      "TextButton": 2,
+      "Button": 3
+    },
+    "src/pages/ai/settings/rules/Rules.tsx": {
+      "Button": 2
+    },
+    "src/pages/ai/settings/rules/Sentence.tsx": {
+      "Button": 1
+    },
+    "src/pages/ai/settings/rules/StarterBand.tsx": {
+      "TextButton": 1
+    },
+    "src/pages/apps/github/Ready.tsx": {
+      "Button": 1
+    },
+    "src/pages/apps/launch/openWith/OpenWith.tsx": {
+      "Button": 6
+    },
+    "src/pages/apps/launch/run/RunWindow.tsx": {
+      "Button": 1
+    },
+    "src/pages/apps/shelf/Tile.tsx": {
+      "Button": 1
+    },
+    "src/pages/attach/AttachUrlDialog.tsx": {
+      "TextButton": 1
+    },
+    "src/pages/billing/documents/DocumentDrawer.tsx": {
+      "Button": 1
+    },
+    "src/pages/billing/documents/DocumentsView.tsx": {
+      "Button": 4
+    },
+    "src/pages/billing/documents/ProfileDrawer.tsx": {
+      "Button": 2
+    },
+    "src/pages/billing/frame.tsx": {
+      "Button": 1
+    },
+    "src/pages/billing/free/NextSteps.tsx": {
+      "Button": 4
+    },
+    "src/pages/billing/lineup/Cards.tsx": {
+      "Button": 2
+    },
+    "src/pages/billing/lineup/Opened.tsx": {
+      "Button": 1
+    },
+    "src/pages/billing/lineup/RentList.tsx": {
+      "Button": 1
+    },
+    "src/pages/billing/order/Order.tsx": {
+      "Button": 2
+    },
+    "src/pages/billing/order/Renew.tsx": {
+      "Button": 1
+    },
+    "src/pages/billing/parts/AccountSummary.tsx": {
+      "Button": 2
+    },
+    "src/pages/billing/parts/BuyPlan.tsx": {
+      "Button": 1
+    },
+    "src/pages/billing/parts/CheckoutDrawer.tsx": {
+      "Button": 6
+    },
+    "src/pages/billing/parts/ExtendDialog.tsx": {
+      "Button": 1
+    },
+    "src/pages/billing/parts/Funds.tsx": {
+      "Button": 2
+    },
+    "src/pages/billing/parts/HeldTopUp.tsx": {
+      "Button": 3
+    },
+    "src/pages/billing/parts/Machines.tsx": {
+      "Button": 3
+    },
+    "src/pages/billing/parts/PlansSection.tsx": {
+      "Button": 3
+    },
+    "src/pages/billing/parts/ReserveNew.tsx": {
+      "Button": 1
+    },
+    "src/pages/billing/parts/SubscriptionsSection.tsx": {
+      "Button": 1
+    },
+    "src/pages/billing/parts/UsageSection.tsx": {
+      "Button": 1
+    },
+    "src/pages/board/BoardAddButton.tsx": {
+      "Button": 1,
+      "IconButton": 1
+    },
+    "src/pages/board/broadcast/Broadcast.tsx": {
+      "Button": 5
+    },
+    "src/pages/board/options/Rows.tsx": {
+      "Button": 1
+    },
+    "src/pages/board/parts/BrowserForm.tsx": {
+      "Button": 2
+    },
+    "src/pages/board/parts/Chips.tsx": {
+      "IconButton": 3
+    },
+    "src/pages/board/parts/ClosedBoardsDialog.tsx": {
+      "Button": 1
+    },
+    "src/pages/board/parts/NotesNew.tsx": {
+      "Button": 1
+    },
+    "src/pages/board/parts/Processes.tsx": {
+      "Button": 3
+    },
+    "src/pages/board/parts/ProgramView.tsx": {
+      "Button": 1
+    },
+    "src/pages/board/parts/SshForm.tsx": {
+      "Button": 2
+    },
+    "src/pages/board/parts/SshGate.tsx": {
+      "Button": 1
+    },
+    "src/pages/board/parts/SshSignIn.tsx": {
+      "FileButton": 1
+    },
+    "src/pages/board/parts/Strip.tsx": {
+      "IconButton": 1,
+      "Button": 1
+    },
+    "src/pages/board/parts/Tile.tsx": {
+      "IconButton": 1
+    },
+    "src/pages/bots/add/StartHere.tsx": {
+      "TextButton": 1
+    },
+    "src/pages/bots/parts/ActivityTab.tsx": {
+      "TextButton": 2
+    },
+    "src/pages/bots/parts/AnswerBox.tsx": {
+      "Button": 1,
+      "FileButton": 1
+    },
+    "src/pages/bots/parts/Bits.tsx": {
+      "Button": 1
+    },
+    "src/pages/bots/parts/ChatAppsTab.tsx": {
+      "action": 2,
+      "Button": 9
+    },
+    "src/pages/bots/parts/ChatChats.tsx": {
+      "Button": 3
+    },
+    "src/pages/bots/parts/ChatPeople.tsx": {
+      "action": 1,
+      "Button": 2
+    },
+    "src/pages/bots/parts/ChatSettings.tsx": {
+      "Button": 3
+    },
+    "src/pages/bots/parts/FileCards.tsx": {
+      "TextButton": 1,
+      "IconButton": 1
+    },
+    "src/pages/bots/parts/LinkDrawers.tsx": {
+      "IconButton": 1
+    },
+    "src/pages/bots/parts/LinkTab.tsx": {
+      "Button": 3,
+      "action": 6
+    },
+    "src/pages/bots/parts/ModelSettings.tsx": {
+      "TextButton": 1
+    },
+    "src/pages/bots/parts/Peers.tsx": {
+      "TextButton": 4,
+      "action": 2
+    },
+    "src/pages/bots/parts/PeersAllow.tsx": {
+      "Button": 1
+    },
+    "src/pages/bots/parts/PlanCard.tsx": {
+      "Button": 2,
+      "TextButton": 1
+    },
+    "src/pages/bots/parts/Say.tsx": {
+      "Button": 1
+    },
+    "src/pages/bots/parts/SettingsDrawer.tsx": {
+      "Button": 1
+    },
+    "src/pages/bots/parts/TaskView.tsx": {
+      "Button": 1
+    },
+    "src/pages/bots/parts/VoiceSettings.tsx": {
+      "Button": 1
+    },
+    "src/pages/bots/parts/WorkAlone.tsx": {
+      "TextButton": 3
+    },
+    "src/pages/bots/parts/apps/AppPages.tsx": {
+      "IconButton": 1
+    },
+    "src/pages/bots/parts/apps/AppStands.tsx": {
+      "Button": 1
+    },
+    "src/pages/bots/parts/apps/Guide.tsx": {
+      "Button": 1
+    },
+    "src/pages/bots/parts/link/AsModel.tsx": {
+      "Button": 1
+    },
+    "src/pages/bots/parts/link/KeyAccess.tsx": {
+      "TextButton": 2
+    },
+    "src/pages/bots/parts/newbot2/FromNothing.tsx": {
+      "TextButton": 1,
+      "IconButton": 1
+    },
+    "src/pages/bots/parts/newbot2/parts.tsx": {
+      "Button": 1
+    },
+    "src/pages/bots/view.tsx": {
+      "Button": 2
+    },
+    "src/pages/browsers/AddressBar.tsx": {
+      "IconButton": 5,
+      "Button": 1
+    },
+    "src/pages/browsers/BrowserRows.tsx": {
+      "IconButton": 1
+    },
+    "src/pages/browsers/Stage.tsx": {
+      "Button": 3
+    },
+    "src/pages/browsers/Wall.tsx": {
+      "Button": 5,
+      "CopyButton": 3,
+      "IconButton": 2
+    },
+    "src/pages/browsers/agent/Control.tsx": {
+      "Button": 4
+    },
+    "src/pages/browsers/inside/MoreOptions.tsx": {
+      "Button": 1
+    },
+    "src/pages/browsers/inside/Network.tsx": {
+      "Button": 5,
+      "IconButton": 1
+    },
+    "src/pages/browsers/inside/Page.tsx": {
+      "Button": 4
+    },
+    "src/pages/browsers/inside/SignIns.tsx": {
+      "Button": 5,
+      "FileButton": 1,
+      "IconButton": 1
+    },
+    "src/pages/browsers/inside/StartWith.tsx": {
+      "TextButton": 1
+    },
+    "src/pages/browsers/view.tsx": {
+      "Button": 1
+    },
+    "src/pages/computers/parts/AccessDrawer.tsx": {
+      "Button": 1
+    },
+    "src/pages/computers/parts/AccessProject.tsx": {
+      "action": 1
+    },
+    "src/pages/computers/parts/AccessReplace.tsx": {
+      "Button": 2
+    },
+    "src/pages/computers/parts/AccessSites.tsx": {
+      "TextButton": 1,
+      "action": 1
+    },
+    "src/pages/computers/parts/ComputerCard.tsx": {
+      "Button": 1
+    },
+    "src/pages/computers/parts/CreateDrawer.tsx": {
+      "IconButton": 2
+    },
+    "src/pages/computers/parts/DetailView.tsx": {
+      "Button": 1
+    },
+    "src/pages/computers/parts/Drawers.tsx": {
+      "TextButton": 1,
+      "Button": 2
+    },
+    "src/pages/computers/parts/Elsewhere.tsx": {
+      "TextButton": 1
+    },
+    "src/pages/computers/parts/Env.tsx": {
+      "Button": 3,
+      "IconButton": 1
+    },
+    "src/pages/computers/parts/ExitIp.tsx": {
+      "action": 2,
+      "Button": 1
+    },
+    "src/pages/computers/parts/Features.tsx": {
+      "Button": 1
+    },
+    "src/pages/computers/parts/Firewall.tsx": {
+      "action": 6
+    },
+    "src/pages/computers/parts/NewProject.tsx": {
+      "Button": 2
+    },
+    "src/pages/computers/parts/Ports.tsx": {
+      "Button": 1
+    },
+    "src/pages/computers/parts/Programs.tsx": {
+      "action": 2
+    },
+    "src/pages/computers/parts/ProjectPeople.tsx": {
+      "action": 1,
+      "Button": 2
+    },
+    "src/pages/computers/parts/ProjectRulesChange.tsx": {
+      "Button": 3
+    },
+    "src/pages/computers/parts/RenameServer.tsx": {
+      "Button": 1
+    },
+    "src/pages/computers/parts/Run.tsx": {
+      "Button": 2
+    },
+    "src/pages/computers/parts/ServerDetail.commands.tsx": {
+      "action": 1
+    },
+    "src/pages/computers/parts/VersionUpdates.tsx": {
+      "TextButton": 1
+    },
+    "src/pages/computers/parts/create/ComesWith.tsx": {
+      "Button": 1
+    },
+    "src/pages/computers/parts/inside/all/Picture.tsx": {
+      "Button": 2
+    },
+    "src/pages/computers/parts/inside/all/card/bits.tsx": {
+      "TextButton": 1
+    },
+    "src/pages/computers/parts/inside/desktop/EnvPick.tsx": {
+      "Button": 1
+    },
+    "src/pages/computers/parts/inside/overview/Monitor.tsx": {
+      "Button": 1
+    },
+    "src/pages/computers/parts/inside/overview/RunOrAsk.tsx": {
+      "Button": 2
+    },
+    "src/pages/computers/parts/inside/programs/index.tsx": {
+      "Button": 1
+    },
+    "src/pages/computers/parts/inside/settings/Self.tsx": {
+      "Button": 2
+    },
+    "src/pages/computers/parts/inside/storage/Connected.tsx": {
+      "Button": 1
+    },
+    "src/pages/computers/parts/inside/storage/Downloads.tsx": {
+      "Button": 1
+    },
+    "src/pages/computers/parts/inside/storage/Timeline.tsx": {
+      "Button": 2
+    },
+    "src/pages/computers/parts/wall/Dock.tsx": {
+      "TextButton": 2
+    },
+    "src/pages/computers/parts/wall/Opened.tsx": {
+      "Button": 1
+    },
+    "src/pages/computers/snapshots/SnapshotsTab.tsx": {
+      "Button": 1,
+      "action": 1
+    },
+    "src/pages/computers/snapshots/ZipBackup.tsx": {
+      "action": 1,
+      "Button": 2
+    },
+    "src/pages/computers/widget.tsx": {
+      "Button": 1
+    },
+    "src/pages/domains/addresses/Computer.tsx": {
+      "action": 1
+    },
+    "src/pages/domains/addresses/Create.tsx": {
+      "Button": 2
+    },
+    "src/pages/domains/addresses/Edit.tsx": {
+      "Button": 11
+    },
+    "src/pages/domains/addresses/Fix.tsx": {
+      "Button": 1
+    },
+    "src/pages/domains/addresses/View.tsx": {
+      "Button": 1
+    },
+    "src/pages/domains/parts/About.tsx": {
+      "Button": 1
+    },
+    "src/pages/domains/parts/Checkout.tsx": {
+      "Button": 2
+    },
+    "src/pages/domains/parts/Contacts.tsx": {
+      "Button": 2
+    },
+    "src/pages/domains/parts/Dns.tsx": {
+      "action": 3,
+      "Button": 2
+    },
+    "src/pages/domains/parts/Domain.tsx": {
+      "TextButton": 2
+    },
+    "src/pages/domains/parts/Frame.tsx": {
+      "Button": 1
+    },
+    "src/pages/domains/parts/Nameservers.tsx": {
+      "Button": 1
+    },
+    "src/pages/domains/parts/Owner.tsx": {
+      "Button": 3
+    },
+    "src/pages/domains/parts/Part.tsx": {
+      "Button": 1
+    },
+    "src/pages/domains/parts/Renewal.tsx": {
+      "Button": 2
+    },
+    "src/pages/domains/parts/Transfer.tsx": {
+      "Button": 2
+    },
+    "src/pages/feed/beside.tsx": {
+      "Button": 1
+    },
+    "src/pages/feed/parts/Begin.tsx": {
+      "Button": 2
+    },
+    "src/pages/feed/parts/BotLine.tsx": {
+      "TextButton": 1
+    },
+    "src/pages/feed/parts/BotWaits.tsx": {
+      "Button": 1
+    },
+    "src/pages/feed/parts/FeedCard.tsx": {
+      "Button": 2
+    },
+    "src/pages/feed/parts/ImproveSheet.tsx": {
+      "Button": 2
+    },
+    "src/pages/feed/parts/MadeSheet.tsx": {
+      "Button": 5,
+      "TextButton": 1
+    },
+    "src/pages/feed/parts/MapSheet.tsx": {
+      "Button": 1
+    },
+    "src/pages/feed/parts/OneCard.tsx": {
+      "Button": 2
+    },
+    "src/pages/feed/parts/Start.tsx": {
+      "Button": 1
+    },
+    "src/pages/feed/view.tsx": {
+      "Button": 1
+    },
+    "src/pages/files/Archive.tsx": {
+      "Button": 3
+    },
+    "src/pages/files/Extract.tsx": {
+      "TextButton": 1
+    },
+    "src/pages/files/Find.tsx": {
+      "Button": 1
+    },
+    "src/pages/files/Preview.tsx": {
+      "Button": 8
+    },
+    "src/pages/files/Several.tsx": {
+      "TextButton": 1
+    },
+    "src/pages/files/Upload.tsx": {
+      "IconButton": 1,
+      "Button": 1,
+      "TextButton": 2
+    },
+    "src/pages/files/Versions.tsx": {
+      "Button": 1
+    },
+    "src/pages/files/link/LinkDialog.tsx": {
+      "TextButton": 2
+    },
+    "src/pages/files/link/LinkList.tsx": {
+      "TextButton": 2
+    },
+    "src/pages/files/oneFile/OneFileWindow.tsx": {
+      "Button": 1
+    },
+    "src/pages/files/places/FolderSettings.tsx": {
+      "Button": 2
+    },
+    "src/pages/files/places/Head.tsx": {
+      "Button": 1
+    },
+    "src/pages/files/places/PickedActs.tsx": {
+      "Button": 1
+    },
+    "src/pages/files/places/Unreadable.tsx": {
+      "Button": 1
+    },
+    "src/pages/files/places/Waiting.tsx": {
+      "Button": 1
+    },
+    "src/pages/files/storage/AddStorage.tsx": {
+      "Button": 2
+    },
+    "src/pages/files/storage/StorageTab.tsx": {
+      "action": 1
+    },
+    "src/pages/files/transfers/MovingRows.tsx": {
+      "Button": 1
+    },
+    "src/pages/files/view.tsx": {
+      "IconButton": 1,
+      "Button": 2
+    },
+    "src/pages/home/parts/AskStrip.tsx": {
+      "Button": 1
+    },
+    "src/pages/home/parts/Customize.tsx": {
+      "Button": 1
+    },
+    "src/pages/home/parts/SetupPanel.tsx": {
+      "Button": 5
+    },
+    "src/pages/home/parts/StartHere.tsx": {
+      "Button": 1
+    },
+    "src/pages/home/stage/NewSite.tsx": {
+      "Button": 1
+    },
+    "src/pages/home/stage/Programs.tsx": {
+      "Button": 1
+    },
+    "src/pages/home/stage/Stage.tsx": {
+      "Button": 1
+    },
+    "src/pages/home/widgets/AddWidget.tsx": {
+      "Button": 1
+    },
+    "src/pages/home/widgets/OrderList.tsx": {
+      "IconButton": 2
+    },
+    "src/pages/keys/parts/CopyKeyDrawer.tsx": {
+      "Button": 1
+    },
+    "src/pages/keys/parts/Dismiss.tsx": {
+      "Button": 1
+    },
+    "src/pages/keys/parts/EditKeyDrawer.tsx": {
+      "Button": 2
+    },
+    "src/pages/keys/parts/HeldField.tsx": {
+      "CopyButton": 1
+    },
+    "src/pages/keys/parts/KeyInspector.tsx": {
+      "Button": 2
+    },
+    "src/pages/keys/parts/KeysLook.tsx": {
+      "Button": 1
+    },
+    "src/pages/keys/parts/NewKeyDrawer.tsx": {
+      "Button": 1
+    },
+    "src/pages/keys/parts/ShareComputers.tsx": {
+      "TextButton": 1
+    },
+    "src/pages/keys/parts/ShareDrawer.tsx": {
+      "Button": 3
+    },
+    "src/pages/keys/parts/ShareShown.tsx": {
+      "Button": 1
+    },
+    "src/pages/keys/parts/SshList.tsx": {
+      "Button": 1
+    },
+    "src/pages/keys/parts/SshNow.tsx": {
+      "TextButton": 1
+    },
+    "src/pages/keys/parts/SshTab.tsx": {
+      "Button": 4
+    },
+    "src/pages/logs/parts/ExplainDrawer.tsx": {
+      "Button": 1
+    },
+    "src/pages/logs/parts/ProgramOutput.tsx": {
+      "Button": 1
+    },
+    "src/pages/mail/parts/Addresses.tsx": {
+      "Button": 7,
+      "action": 2
+    },
+    "src/pages/mail/parts/Compose.tsx": {
+      "Button": 7,
+      "FileButton": 3
+    },
+    "src/pages/mail/parts/Domains.tsx": {
+      "Button": 2
+    },
+    "src/pages/mail/parts/ExportWindow.tsx": {
+      "Button": 1
+    },
+    "src/pages/mail/parts/Forwarding.tsx": {
+      "Button": 7
+    },
+    "src/pages/mail/parts/HeldMail.tsx": {
+      "Button": 2
+    },
+    "src/pages/mail/parts/Hooks.tsx": {
+      "Button": 4
+    },
+    "src/pages/mail/parts/Inbox.tsx": {
+      "IconButton": 4
+    },
+    "src/pages/mail/parts/MailLead.tsx": {
+      "Button": 1
+    },
+    "src/pages/mail/parts/MailList.tsx": {
+      "Button": 1
+    },
+    "src/pages/mail/parts/MailboxSettings.tsx": {
+      "Button": 2,
+      "FileButton": 1
+    },
+    "src/pages/mail/parts/ReadBar.tsx": {
+      "IconButton": 1
+    },
+    "src/pages/mail/parts/Reader.tsx": {
+      "Button": 7,
+      "IconButton": 1
+    },
+    "src/pages/mail/parts/Senders.tsx": {
+      "Button": 2
+    },
+    "src/pages/mail/parts/Sharing.tsx": {
+      "action": 2
+    },
+    "src/pages/mail/parts/common.tsx": {
+      "Button": 2
+    },
+    "src/pages/mail/view.tsx": {
+      "Button": 1
+    },
+    "src/pages/notes/parts/NewNote.tsx": {
+      "TextButton": 1
+    },
+    "src/pages/notes/parts/NoteAsk.tsx": {
+      "IconButton": 1,
+      "Button": 1
+    },
+    "src/pages/notes/parts/NoteDetail.tsx": {
+      "Button": 1,
+      "IconButton": 1
+    },
+    "src/pages/notes/parts/NoteRead.tsx": {
+      "Button": 1
+    },
+    "src/pages/notes/view.tsx": {
+      "Button": 2,
+      "IconButton": 1
+    },
+    "src/pages/notifications/bell.tsx": {
+      "IconButton": 2,
+      "Button": 1
+    },
+    "src/pages/notifications/parts/Inbox.tsx": {
+      "Button": 2
+    },
+    "src/pages/notifications/parts/NeedsFirst.tsx": {
+      "IconButton": 1
+    },
+    "src/pages/notifications/parts/NoticeDrawer.tsx": {
+      "Button": 1
+    },
+    "src/pages/notifications/widget.tsx": {
+      "Button": 1
+    },
+    "src/pages/onboarding/askCard.tsx": {
+      "Button": 2
+    },
+    "src/pages/programs/keep/Keep.tsx": {
+      "Button": 1
+    },
+    "src/pages/programs/keep/KeepForm.tsx": {
+      "Button": 2
+    },
+    "src/pages/programs/parts/Addresses.tsx": {
+      "action": 1,
+      "Button": 2
+    },
+    "src/pages/programs/parts/Detail.tsx": {
+      "Button": 1
+    },
+    "src/pages/programs/parts/DockerEdit.tsx": {
+      "Button": 2
+    },
+    "src/pages/programs/parts/EditProgram.tsx": {
+      "Button": 1
+    },
+    "src/pages/programs/runwin/CommandForm.tsx": {
+      "Button": 1
+    },
+    "src/pages/programs/runwin/docker/DockerForm.tsx": {
+      "Button": 1
+    },
+    "src/pages/programs/runwin/docker/DockerParts.tsx": {
+      "IconButton": 2,
+      "Button": 2
+    },
+    "src/pages/programs/sandbox/SandboxEditor.tsx": {
+      "Button": 2
+    },
+    "src/pages/programs/sandbox/SandboxFields.tsx": {
+      "TextButton": 1
+    },
+    "src/pages/programs/sandbox/SandboxPanel.tsx": {
+      "action": 1,
+      "Button": 2
+    },
+    "src/pages/programs/sandbox/SandboxWeb.tsx": {
+      "Button": 1
+    },
+    "src/pages/realms/parts/MoveWindow.tsx": {
+      "Button": 3
+    },
+    "src/pages/realms/parts/NewRealm.tsx": {
+      "Button": 1
+    },
+    "src/pages/referrals/parts/LinkCard.tsx": {
+      "LinkButton": 1
+    },
+    "src/pages/schedules/parts/DayPicker.tsx": {
+      "Button": 1
+    },
+    "src/pages/schedules/parts/New.tsx": {
+      "TextButton": 1
+    },
+    "src/pages/schedules/parts/NewParts.tsx": {
+      "Button": 1
+    },
+    "src/pages/schedules/parts/OpNote.tsx": {
+      "TextButton": 1
+    },
+    "src/pages/schedules/parts/RowActions.tsx": {
+      "Button": 2
+    },
+    "src/pages/schedules/parts/ahead/Brief.tsx": {
+      "Button": 1
+    },
+    "src/pages/schedules/view.tsx": {
+      "TextButton": 1
+    },
+    "src/pages/scripts/new/Flow.tsx": {
+      "Button": 4
+    },
+    "src/pages/scripts/new/StepWhat.tsx": {
+      "TextButton": 1
+    },
+    "src/pages/scripts/parts/AiDrawer.tsx": {
+      "Button": 2
+    },
+    "src/pages/scripts/parts/CodeTab.tsx": {
+      "Button": 2
+    },
+    "src/pages/scripts/parts/DeletedDrawer.tsx": {
+      "Button": 1
+    },
+    "src/pages/scripts/parts/Detail.tsx": {
+      "Button": 4
+    },
+    "src/pages/scripts/parts/LinkName.tsx": {
+      "IconButton": 1
+    },
+    "src/pages/scripts/parts/MagicPanel.tsx": {
+      "IconButton": 1,
+      "Button": 2
+    },
+    "src/pages/scripts/parts/OverviewTab.tsx": {
+      "action": 2,
+      "Button": 1,
+      "IconButton": 1
+    },
+    "src/pages/scripts/parts/OwnerHeld.tsx": {
+      "TextButton": 1,
+      "Button": 2
+    },
+    "src/pages/scripts/parts/RunIt.tsx": {
+      "action": 1
+    },
+    "src/pages/scripts/parts/SettingsTab.tsx": {
+      "Button": 1
+    },
+    "src/pages/scripts/parts/TestTab.tsx": {
+      "Button": 2
+    },
+    "src/pages/support/parts/NewTicket.tsx": {
+      "Button": 1
+    },
+    "src/pages/support/parts/OneField.tsx": {
+      "Button": 1
+    },
+    "src/pages/support/parts/ReplyBox.tsx": {
+      "Button": 1
+    },
+    "src/pages/tunnels/parts/Detail.tsx": {
+      "TextButton": 1,
+      "Button": 1
+    },
+    "src/pages/tunnels/parts/Groups.tsx": {
+      "Button": 1
+    },
+    "src/pages/tunnels/parts/Setup.tsx": {
+      "Button": 2
+    },
+    "src/pages/tunnels/view.tsx": {
+      "TextButton": 1
+    },
+    "src/pages/vault/parts/DetailRows.tsx": {
+      "TextButton": 3
+    },
+    "src/pages/vault/parts/Entry.tsx": {
+      "Button": 1
+    },
+    "src/pages/vault/parts/Holds.tsx": {
+      "Button": 1
+    },
+    "src/pages/vault/parts/Readers.tsx": {
+      "Button": 1
+    },
+    "src/pages/vms/parts/ImageTiles.tsx": {
+      "Button": 1
+    },
+    "src/pages/vms/parts/Images.tsx": {
+      "Button": 1
+    },
+    "src/pages/vms/parts/KvmSection.tsx": {
+      "Button": 1
+    },
+    "src/pages/vms/parts/KvmTab.tsx": {
+      "Button": 2
+    },
+    "src/pages/vms/parts/Logs.tsx": {
+      "action": 1
+    },
+    "src/pages/vms/parts/Ports.tsx": {
+      "action": 1,
+      "IconButton": 1,
+      "Button": 1
+    },
+    "src/pages/vms/parts/Snapshots.tsx": {
+      "action": 1
+    },
+    "src/pages/vms/parts/Storage.tsx": {
+      "action": 1
+    },
+    "src/pages/vms/parts/VmPage.tsx": {
+      "Button": 1
+    },
+    "src/pages/vms/parts/VmScreen.tsx": {
+      "Button": 1
+    }
+  },
+  "page.ownLayout": {
+    "src/pages/account/parts/AccountTabs.module.css": {
+      "display": 2,
+      "gap": 1,
+      "padding-block-end": 1,
+      "align-self": 1,
+      "border-block-start": 1
+    },
+    "src/pages/account/parts/Mono.module.css": {
+      "display": 2,
+      "flex-wrap": 2,
+      "align-items": 2,
+      "gap": 2,
+      "padding": 2,
+      "font-size": 1,
+      "padding-block": 1
+    },
+    "src/pages/account/parts/Profile.module.css": {
+      "display": 8,
+      "grid-template-columns": 3,
+      "align-items": 3,
+      "gap": 4,
+      "padding": 1,
+      "grid-row": 4,
+      "place-items": 1,
+      "inline-size": 1,
+      "block-size": 1,
+      "border-radius": 1,
+      "font-size": 2,
+      "font-weight": 2,
+      "grid-column": 5,
+      "line-height": 1,
+      "flex-wrap": 1,
+      "font": 1,
+      "min-block-size": 1,
+      "column-gap": 1,
+      "padding-block-start": 1,
+      "border-block-start": 1
+    },
+    "src/pages/account/parts/Review.module.css": {
+      "display": 8,
+      "grid-template-columns": 1,
+      "gap": 8,
+      "align-content": 2,
+      "justify-items": 2,
+      "align-items": 3,
+      "font": 5,
+      "letter-spacing": 1,
+      "justify-self": 1,
+      "min-block-size": 1,
+      "flex-wrap": 1
+    },
+    "src/pages/account/parts/Rules.module.css": {
+      "display": 2,
+      "flex-direction": 1,
+      "gap": 2,
+      "padding-block-end": 3,
+      "flex-wrap": 1,
+      "align-items": 1,
+      "flex": 1
+    },
+    "src/pages/account/parts/SignInRow.module.css": {
+      "flex-basis": 1
+    },
+    "src/pages/account/parts/Wipe.module.css": {
+      "display": 2,
+      "padding-block-start": 1,
+      "padding-inline-start": 1,
+      "flex": 1,
+      "flex-direction": 1,
+      "gap": 1,
+      "font": 1,
+      "padding-block-end": 1
+    },
+    "src/pages/ai/LaneReading.module.css": {
+      "min-inline-size": 1,
+      "font-variant-numeric": 1,
+      "inline-size": 1
+    },
+    "src/pages/ai/Models.module.css": {
+      "min-inline-size": 1
+    },
+    "src/pages/ai/agents/Source.module.css": {
+      "display": 4,
+      "flex-direction": 2,
+      "gap": 4,
+      "flex-wrap": 1,
+      "align-items": 1,
+      "font-size": 4,
+      "font-weight": 1,
+      "max-block-size": 1,
+      "border": 1,
+      "border-radius": 1,
+      "font-family": 1,
+      "padding-inline": 1,
+      "inline-size": 1
+    },
+    "src/pages/ai/agents/Tools.module.css": {
+      "font": 1,
+      "display": 5,
+      "flex-wrap": 1,
+      "align-items": 2,
+      "gap": 4,
+      "flex": 2,
+      "flex-direction": 2,
+      "grid-template-columns": 2
+    },
+    "src/pages/ai/agents/agents.module.css": {
+      "display": 2,
+      "flex-direction": 1,
+      "gap": 2,
+      "align-items": 1,
+      "font": 1,
+      "flex": 1
+    },
+    "src/pages/ai/auto/cards.module.css": {
+      "--*": 5,
+      "position": 6,
+      "display": 23,
+      "flex": 5,
+      "inset": 1,
+      "font": 8,
+      "letter-spacing": 3,
+      "grid-template-columns": 8,
+      "align-items": 13,
+      "gap": 23,
+      "padding": 6,
+      "flex-direction": 8,
+      "flex-wrap": 4,
+      "justify-content": 7,
+      "inline-size": 4,
+      "align-self": 5,
+      "padding-inline-end": 1,
+      "inset-block-start": 1,
+      "inset-inline": 1,
+      "block-size": 5,
+      "place-items": 1,
+      "border": 5,
+      "max-inline-size": 1,
+      "padding-block-start": 2,
+      "font-variant-numeric": 1,
+      "border-block-start": 1,
+      "grid-row": 10,
+      "grid-column": 10,
+      "justify-self": 1,
+      "margin-block": 1,
+      "min-inline-size": 1
+    },
+    "src/pages/ai/auto/loops/Edit.module.css": {
+      "display": 2,
+      "gap": 2,
+      "max-inline-size": 1,
+      "align-items": 1,
+      "grid-template-columns": 1
+    },
+    "src/pages/ai/auto/todos/Actions.module.css": {
+      "display": 1,
+      "gap": 1
+    },
+    "src/pages/ai/auto/todos/List.module.css": {
+      "font-size": 2,
+      "position": 2,
+      "display": 5,
+      "align-items": 3,
+      "inset-block-start": 1,
+      "inset-inline-end": 1,
+      "padding-inline-start": 3,
+      "flex-flow": 1,
+      "align-content": 1,
+      "justify-content": 2,
+      "block-size": 2,
+      "flex": 1,
+      "padding-block-start": 1,
+      "gap": 3,
+      "flex-wrap": 1
+    },
+    "src/pages/ai/auto/todos/TodosPitchWide.module.css": {
+      "display": 2,
+      "flex-direction": 1,
+      "gap": 2,
+      "margin-block-start": 1,
+      "padding": 1,
+      "border": 1,
+      "border-radius": 1,
+      "flex-wrap": 1
+    },
+    "src/pages/ai/auto/workflows/Source.module.css": {
+      "display": 4,
+      "flex-direction": 2,
+      "gap": 4,
+      "flex-wrap": 1,
+      "align-items": 1,
+      "font-size": 5,
+      "font-weight": 1,
+      "max-block-size": 1,
+      "border": 1,
+      "border-radius": 1,
+      "font-family": 1,
+      "padding-inline": 1,
+      "inline-size": 1
+    },
+    "src/pages/ai/beside/Sample.module.css": {
+      "position": 6,
+      "font": 6,
+      "display": 3,
+      "gap": 3,
+      "padding": 4,
+      "border-block-end": 1,
+      "font-size": 1,
+      "max-inline-size": 1,
+      "margin": 3,
+      "letter-spacing": 1,
+      "border-radius": 1,
+      "inline-size": 2,
+      "block-size": 4,
+      "border": 1,
+      "inset": 3,
+      "align-items": 2,
+      "padding-inline": 2,
+      "font-weight": 2
+    },
+    "src/pages/ai/chatlook/chatlook.module.css": {
+      "--*": 2,
+      "padding": 3,
+      "align-items": 1,
+      "justify-content": 1,
+      "font": 1,
+      "border": 2,
+      "border-radius": 1
+    },
+    "src/pages/ai/crew/crew.module.css": {
+      "display": 21,
+      "flex-direction": 3,
+      "gap": 11,
+      "inline-size": 7,
+      "position": 8,
+      "inset": 3,
+      "grid-template-columns": 4,
+      "padding": 11,
+      "flex": 7,
+      "font": 11,
+      "box-shadow": 2,
+      "align-items": 10,
+      "place-items": 2,
+      "block-size": 5,
+      "border-radius": 4,
+      "min-block-size": 6,
+      "justify-content": 2,
+      "font-weight": 1,
+      "flex-wrap": 2,
+      "margin-block-start": 1,
+      "--*": 3,
+      "padding-block-start": 2,
+      "padding-inline-end": 2,
+      "inset-block-start": 1,
+      "inset-inline-end": 1,
+      "padding-block": 1,
+      "min-inline-size": 1,
+      "border": 2,
+      "margin-inline-end": 1,
+      "letter-spacing": 2,
+      "padding-block-end": 1,
+      "border-block-start": 1,
+      "margin-inline-start": 1
+    },
+    "src/pages/ai/folders/FolderPage.module.css": {
+      "display": 2,
+      "flex-direction": 2,
+      "padding": 1,
+      "gap": 1
+    },
+    "src/pages/ai/folders/Repository.module.css": {
+      "display": 3,
+      "flex-direction": 2,
+      "gap": 3,
+      "flex-wrap": 1,
+      "align-items": 1,
+      "font-size": 3,
+      "padding-inline-start": 1,
+      "font-family": 2
+    },
+    "src/pages/ai/folders/home/home.module.css": {
+      "display": 9,
+      "grid-template-columns": 7,
+      "align-items": 6,
+      "gap": 9,
+      "max-inline-size": 2,
+      "padding-block": 1,
+      "font": 1,
+      "font-weight": 3,
+      "flex": 1,
+      "flex-wrap": 2,
+      "font-family": 3,
+      "justify-content": 1,
+      "font-size": 3
+    },
+    "src/pages/ai/folders/repo/repo.module.css": {
+      "--*": 4,
+      "display": 16,
+      "flex-direction": 4,
+      "padding": 15,
+      "flex-wrap": 2,
+      "align-items": 7,
+      "gap": 11,
+      "min-block-size": 4,
+      "padding-inline": 2,
+      "border-block-end": 3,
+      "flex": 6,
+      "font": 11,
+      "font-weight": 4,
+      "padding-block-start": 1,
+      "min-inline-size": 1,
+      "block-size": 3,
+      "grid-template-columns": 2,
+      "border-end-start-radius": 1,
+      "border-end-end-radius": 1,
+      "border-inline-end": 1,
+      "inline-size": 3,
+      "border-radius": 2,
+      "grid-row": 3,
+      "place-items": 1,
+      "grid-column": 2,
+      "justify-content": 1,
+      "font-variant-numeric": 1,
+      "border-block-start": 1,
+      "position": 1,
+      "padding-block-end": 1,
+      "margin": 1,
+      "margin-inline": 1,
+      "margin-block": 1
+    },
+    "src/pages/ai/knowledge/instructions/Sheet.module.css": {
+      "flex-direction": 2,
+      "gap": 2,
+      "padding": 2,
+      "inline-size": 2,
+      "font": 3,
+      "letter-spacing": 1,
+      "display": 1,
+      "align-items": 1,
+      "font-size": 1,
+      "line-height": 1
+    },
+    "src/pages/ai/knowledge/memory/Admin.module.css": {
+      "display": 1,
+      "flex-direction": 1,
+      "gap": 1,
+      "font-size": 1
+    },
+    "src/pages/ai/knowledge/memory/Memory.module.css": {
+      "display": 9,
+      "flex-direction": 5,
+      "gap": 9,
+      "padding-block-start": 1,
+      "padding-inline-start": 1,
+      "flex-wrap": 1,
+      "align-items": 3,
+      "justify-content": 3,
+      "flex": 2,
+      "grid-template-columns": 4,
+      "min-block-size": 1,
+      "padding": 4,
+      "font": 2,
+      "flex-basis": 1
+    },
+    "src/pages/ai/knowledge/shelves/shelves.module.css": {
+      "display": 3,
+      "grid-template-columns": 1,
+      "gap": 2,
+      "--*": 2,
+      "position": 2,
+      "flex-direction": 1,
+      "padding": 3,
+      "inset": 1,
+      "inline-size": 1,
+      "block-size": 2,
+      "margin": 1,
+      "font": 2,
+      "letter-spacing": 2,
+      "min-block-size": 1,
+      "padding-inline": 2,
+      "padding-block-end": 1,
+      "font-size": 2,
+      "line-height": 2
+    },
+    "src/pages/ai/knowledge/skills/Import.module.css": {
+      "display": 13,
+      "grid-template-columns": 6,
+      "gap": 11,
+      "align-items": 6,
+      "padding": 2,
+      "border": 1,
+      "border-radius": 1,
+      "box-shadow": 1,
+      "inline-size": 4,
+      "block-size": 4,
+      "place-items": 1,
+      "flex-direction": 6,
+      "font": 10,
+      "letter-spacing": 2,
+      "border-block-start": 1,
+      "border-block-end": 1,
+      "min-block-size": 3,
+      "padding-block": 2,
+      "padding-inline-start": 1,
+      "align-self": 2,
+      "max-block-size": 1,
+      "justify-content": 1,
+      "padding-block-end": 2,
+      "grid-column": 1,
+      "font-size": 1
+    },
+    "src/pages/ai/menu/ChatsMenu.module.css": {
+      "margin-block": 2,
+      "--*": 2,
+      "position": 5,
+      "display": 11,
+      "align-items": 8,
+      "gap": 7,
+      "padding-inline": 8,
+      "flex": 4,
+      "flex-wrap": 2,
+      "inline-size": 10,
+      "min-block-size": 7,
+      "border-radius": 7,
+      "justify-content": 2,
+      "font": 7,
+      "padding-inline-start": 2,
+      "font-weight": 3,
+      "margin-inline-start": 1,
+      "font-variant-numeric": 2,
+      "min-inline-size": 2,
+      "block-size": 4,
+      "box-shadow": 2,
+      "place-items": 2,
+      "max-inline-size": 1,
+      "inset-inline-end": 4,
+      "padding-inline-end": 3,
+      "inset-block-start": 1,
+      "padding": 2
+    },
+    "src/pages/ai/menu/Foot.module.css": {
+      "display": 1,
+      "flex-wrap": 1,
+      "align-items": 1,
+      "justify-content": 1,
+      "gap": 1,
+      "max-inline-size": 1,
+      "padding-inline": 2,
+      "font-weight": 2,
+      "flex": 1,
+      "padding-block": 1
+    },
+    "src/pages/ai/menu/Team.module.css": {
+      "margin-block": 1,
+      "display": 3,
+      "grid-template-columns": 1,
+      "gap": 2,
+      "padding": 2,
+      "position": 6,
+      "justify-items": 1,
+      "align-content": 1,
+      "border-radius": 2,
+      "max-inline-size": 2,
+      "padding-inline": 1,
+      "font": 3,
+      "block-size": 2,
+      "margin-block-start": 1,
+      "inset-block-start": 1,
+      "inset-inline-end": 1,
+      "place-items": 1,
+      "inline-size": 2,
+      "border": 1,
+      "border-style": 1,
+      "inset-inline": 1,
+      "min-block-size": 1
+    },
+    "src/pages/ai/models/more.module.css": {
+      "margin": 1,
+      "font": 2,
+      "display": 4,
+      "grid-template-columns": 3,
+      "gap": 4,
+      "flex-direction": 2,
+      "align-items": 1,
+      "padding": 2,
+      "border": 1,
+      "border-radius": 1,
+      "box-shadow": 1,
+      "place-items": 1,
+      "inline-size": 2,
+      "block-size": 2
+    },
+    "src/pages/ai/models/now.module.css": {
+      "border-block-start": 2,
+      "display": 11,
+      "grid-template-columns": 6,
+      "gap": 9,
+      "padding-block": 2,
+      "place-items": 1,
+      "inline-size": 3,
+      "block-size": 2,
+      "font": 6,
+      "align-items": 5,
+      "flex": 3,
+      "flex-wrap": 2,
+      "padding-block-start": 2,
+      "column-gap": 1,
+      "grid-column": 2,
+      "grid-area": 1,
+      "margin-inline-end": 1,
+      "margin": 2,
+      "grid-row": 2,
+      "grid-template-rows": 1,
+      "row-gap": 1,
+      "padding": 1,
+      "border": 1,
+      "border-radius": 1,
+      "box-shadow": 1,
+      "align-self": 2,
+      "margin-block-start": 1
+    },
+    "src/pages/ai/new/NewChat.module.css": {
+      "display": 11,
+      "flex": 3,
+      "align-items": 6,
+      "gap": 7,
+      "flex-direction": 7,
+      "grid-template-columns": 2,
+      "padding": 5,
+      "grid-column": 1,
+      "align-self": 2,
+      "justify-content": 1,
+      "position": 3,
+      "inset-block": 1,
+      "inset-inline-start": 1,
+      "inline-size": 1,
+      "box-shadow": 1,
+      "padding-block-start": 1,
+      "flex-wrap": 2,
+      "padding-inline-end": 1,
+      "inset-inline-end": 1,
+      "inset-block-start": 1,
+      "font": 2,
+      "padding-block": 1
+    },
+    "src/pages/ai/new/start/start.module.css": {
+      "position": 3,
+      "display": 12,
+      "flex-direction": 3,
+      "gap": 11,
+      "inline-size": 4,
+      "margin-block": 2,
+      "grid-template-columns": 2,
+      "align-items": 3,
+      "min-block-size": 3,
+      "padding": 3,
+      "border": 1,
+      "border-radius": 2,
+      "box-shadow": 1,
+      "font-size": 5,
+      "font-weight": 4,
+      "line-height": 6,
+      "flex-wrap": 2,
+      "padding-inline": 2,
+      "justify-content": 2,
+      "border-collapse": 1,
+      "border-block-start": 1,
+      "flex": 1,
+      "margin-block-start": 1,
+      "margin-inline": 2,
+      "inset-block-end": 1,
+      "inset-inline-end": 1,
+      "block-size": 1,
+      "grid-column": 1
+    },
+    "src/pages/ai/parts/Conversation.module.css": {
+      "block-size": 1,
+      "display": 2,
+      "flex-direction": 1,
+      "margin-inline": 2,
+      "align-items": 1,
+      "gap": 1,
+      "max-inline-size": 1,
+      "padding": 1
+    },
+    "src/pages/ai/parts/Pane.module.css": {
+      "inline-size": 5,
+      "block-size": 4,
+      "border-radius": 2,
+      "box-shadow": 2,
+      "display": 4,
+      "flex-wrap": 2,
+      "gap": 3,
+      "align-items": 1,
+      "font": 3,
+      "max-block-size": 1,
+      "padding-inline": 1,
+      "flex-direction": 1,
+      "padding": 2,
+      "border-block-end": 1,
+      "align-self": 1,
+      "position": 3,
+      "inset-block-start": 1,
+      "inset-inline-end": 1
+    },
+    "src/pages/ai/parts/PanelChat.module.css": {
+      "--*": 2,
+      "display": 5,
+      "flex": 3,
+      "flex-direction": 1,
+      "block-size": 5,
+      "align-items": 1,
+      "gap": 3,
+      "min-block-size": 1,
+      "padding": 3,
+      "border-block-end": 1,
+      "font": 2,
+      "padding-inline": 2,
+      "border-radius": 1,
+      "position": 1
+    },
+    "src/pages/ai/parts/parts.module.css": {
+      "display": 5,
+      "flex-direction": 2,
+      "gap": 3,
+      "font-size": 2,
+      "font-weight": 1,
+      "inline-size": 1,
+      "max-inline-size": 1,
+      "block-size": 1,
+      "padding-inline-start": 1,
+      "align-items": 1
+    },
+    "src/pages/ai/place/place.module.css": {
+      "min-block-size": 3,
+      "max-inline-size": 1,
+      "display": 16,
+      "flex-direction": 7,
+      "gap": 18,
+      "font": 7,
+      "margin": 3,
+      "align-items": 7,
+      "margin-inline-end": 1,
+      "flex": 8,
+      "min-inline-size": 2,
+      "flex-wrap": 3,
+      "position": 1,
+      "inset-block-end": 1,
+      "padding": 2,
+      "border-block-start": 2,
+      "padding-inline": 1,
+      "--*": 4,
+      "padding-block": 1,
+      "justify-content": 1,
+      "inline-size": 1,
+      "font-size": 1,
+      "font-weight": 2,
+      "line-height": 1,
+      "grid-template-columns": 1,
+      "padding-inline-end": 1,
+      "font-variant-numeric": 1,
+      "margin-block-end": 1,
+      "padding-block-start": 1
+    },
+    "src/pages/ai/settings/Things.module.css": {
+      "position": 4,
+      "display": 4,
+      "align-items": 2,
+      "gap": 4,
+      "min-block-size": 1,
+      "margin-inline": 1,
+      "padding": 1,
+      "border-radius": 2,
+      "inset": 1,
+      "border-block-start": 1,
+      "box-shadow": 1,
+      "place-items": 1,
+      "inline-size": 1,
+      "block-size": 1,
+      "font": 5,
+      "flex": 2,
+      "letter-spacing": 1,
+      "justify-self": 1,
+      "max-inline-size": 1,
+      "justify-content": 2,
+      "flex-wrap": 1,
+      "flex-basis": 1,
+      "padding-inline-start": 1
+    },
+    "src/pages/ai/settings/rules/Sentence.module.css": {
+      "position": 1,
+      "display": 8,
+      "align-items": 5,
+      "gap": 9,
+      "min-block-size": 1,
+      "padding": 2,
+      "border-block-start": 2,
+      "flex": 4,
+      "font": 2,
+      "letter-spacing": 1,
+      "justify-self": 1,
+      "max-inline-size": 1,
+      "box-shadow": 1,
+      "justify-content": 2,
+      "inline-size": 1,
+      "flex-wrap": 3,
+      "flex-basis": 1
+    },
+    "src/pages/ai/settings/rules/Trust.module.css": {
+      "display": 1,
+      "flex-direction": 1,
+      "gap": 1,
+      "max-block-size": 1,
+      "font": 1
+    },
+    "src/pages/api/desk.module.css": {
+      "--*": 2,
+      "flex": 1,
+      "display": 21,
+      "grid-template-columns": 8,
+      "gap": 16,
+      "position": 4,
+      "align-content": 2,
+      "column-gap": 1,
+      "min-block-size": 3,
+      "padding": 6,
+      "border": 2,
+      "border-radius": 4,
+      "grid-row": 1,
+      "align-self": 1,
+      "inline-size": 3,
+      "block-size": 3,
+      "font": 14,
+      "box-shadow": 2,
+      "flex-direction": 2,
+      "padding-block": 4,
+      "flex-wrap": 4,
+      "align-items": 7,
+      "justify-content": 2,
+      "border-block-start": 1,
+      "margin-inline-start": 1,
+      "margin-block-start": 1,
+      "padding-block-start": 2,
+      "margin-inline": 1,
+      "padding-inline": 1,
+      "font-size": 3,
+      "line-height": 2,
+      "max-block-size": 1,
+      "border-block-end": 1,
+      "inset-block-start": 1,
+      "inset-inline-end": 1,
+      "max-inline-size": 2,
+      "place-items": 2,
+      "margin-block-end": 1,
+      "grid-column": 1
+    },
+    "src/pages/apps/AppPitch.module.css": {
+      "display": 2,
+      "flex": 1,
+      "grid-template-columns": 1,
+      "padding": 1,
+      "border-inline-end": 1,
+      "flex-basis": 1
+    },
+    "src/pages/apps/github/github.module.css": {
+      "display": 4,
+      "flex-direction": 2,
+      "gap": 4,
+      "padding-block": 1,
+      "flex-wrap": 1,
+      "align-items": 1,
+      "font": 3,
+      "font-weight": 1,
+      "flex": 2
+    },
+    "src/pages/apps/github/library.module.css": {
+      "position": 1,
+      "flex": 2
+    },
+    "src/pages/apps/launch/launch.module.css": {
+      "--*": 2,
+      "display": 23,
+      "flex-direction": 11,
+      "gap": 16,
+      "padding-block-start": 1,
+      "align-items": 13,
+      "block-size": 3,
+      "position": 3,
+      "inset-block-start": 1,
+      "max-inline-size": 3,
+      "flex-wrap": 6,
+      "padding-block-end": 1,
+      "flex": 6,
+      "font": 8,
+      "margin": 1,
+      "margin-block-start": 1,
+      "padding-block": 2,
+      "border-block-end": 2,
+      "font-weight": 2,
+      "justify-content": 3,
+      "padding": 2,
+      "inline-size": 3,
+      "align-self": 1,
+      "font-variant-numeric": 1,
+      "min-block-size": 1,
+      "margin-inline": 1,
+      "border-block-start": 1
+    },
+    "src/pages/apps/launch/openWith/openWith.module.css": {
+      "display": 5,
+      "flex-direction": 2,
+      "gap": 5,
+      "flex-wrap": 3,
+      "align-items": 2,
+      "font": 1,
+      "padding-block-start": 1,
+      "border-block-start": 1
+    },
+    "src/pages/apps/launch/run/run.module.css": {
+      "display": 18,
+      "gap": 12,
+      "grid-template-columns": 7,
+      "align-items": 7,
+      "grid-column": 1,
+      "justify-content": 2,
+      "font-weight": 6,
+      "font-size": 11,
+      "line-height": 2,
+      "position": 3,
+      "align-content": 1,
+      "justify-items": 1,
+      "padding": 3,
+      "border": 6,
+      "border-radius": 6,
+      "box-shadow": 5,
+      "place-items": 2,
+      "block-size": 6,
+      "margin-block-end": 1,
+      "inline-size": 4,
+      "inset-block-start": 1,
+      "inset-inline-end": 1,
+      "padding-inline": 3,
+      "font-family": 1,
+      "border-block-start": 1,
+      "min-block-size": 1,
+      "flex": 1,
+      "border-inline-start": 1
+    },
+    "src/pages/apps/parts/parts.module.css": {
+      "font": 3,
+      "padding-block-start": 1,
+      "border-block-start": 1,
+      "display": 2,
+      "flex-wrap": 1,
+      "align-items": 2,
+      "gap": 2,
+      "padding": 2,
+      "border-block-end": 2,
+      "min-inline-size": 1,
+      "justify-content": 1,
+      "font-size": 1,
+      "line-height": 1
+    },
+    "src/pages/apps/shelf/shelf.module.css": {
+      "display": 14,
+      "place-items": 1,
+      "inline-size": 9,
+      "block-size": 5,
+      "padding": 2,
+      "border-radius": 4,
+      "gap": 13,
+      "margin-block": 1,
+      "margin-block-start": 3,
+      "flex": 3,
+      "min-inline-size": 2,
+      "flex-shrink": 2,
+      "font": 10,
+      "letter-spacing": 3,
+      "position": 7,
+      "grid-template": 1,
+      "column-gap": 1,
+      "align-content": 1,
+      "align-items": 3,
+      "justify-items": 1,
+      "min-block-size": 1,
+      "grid-area": 5,
+      "inset": 1,
+      "box-shadow": 1,
+      "border": 1,
+      "max-inline-size": 3,
+      "padding-block-end": 2,
+      "justify-self": 1,
+      "padding-inline-end": 1,
+      "margin-inline-start": 2,
+      "grid-template-columns": 2,
+      "padding-block": 7,
+      "flex-direction": 3,
+      "flex-wrap": 2,
+      "padding-inline-start": 1,
+      "border-inline-start": 1,
+      "justify-content": 1,
+      "border-block-start": 1,
+      "font-weight": 1,
+      "flex-basis": 1
+    },
+    "src/pages/billing/answers/answers.module.css": {
+      "font-size": 1,
+      "line-height": 1,
+      "padding-block": 4,
+      "display": 4,
+      "align-content": 1,
+      "gap": 4,
+      "grid-template-columns": 3,
+      "margin": 1,
+      "font": 3,
+      "letter-spacing": 1,
+      "border-block-start": 2,
+      "flex-direction": 1,
+      "align-items": 2,
+      "justify-content": 1,
+      "inline-size": 1,
+      "margin-inline": 1,
+      "padding": 1,
+      "justify-items": 1,
+      "padding-block-end": 1,
+      "max-inline-size": 1,
+      "flex-wrap": 1,
+      "padding-inline-start": 1,
+      "column-gap": 1,
+      "padding-block-start": 1
+    },
+    "src/pages/billing/codes/codes.module.css": {
+      "position": 1,
+      "inline-size": 1,
+      "block-size": 1,
+      "display": 3,
+      "justify-items": 1,
+      "gap": 3,
+      "padding-block-start": 2,
+      "font": 2,
+      "letter-spacing": 2,
+      "grid-template-columns": 3,
+      "grid-column": 1,
+      "padding-block": 1,
+      "border-block-start": 1,
+      "font-weight": 1,
+      "font-size": 2,
+      "line-height": 2,
+      "margin-block-start": 1
+    },
+    "src/pages/billing/concept/Showroom.module.css": {
+      "display": 5,
+      "flex-direction": 3,
+      "gap": 5,
+      "margin-block-start": 1,
+      "max-inline-size": 2,
+      "font": 7,
+      "font-weight": 1,
+      "justify-content": 3,
+      "block-size": 2,
+      "min-block-size": 2,
+      "font-variant-numeric": 1,
+      "letter-spacing": 1,
+      "flex-wrap": 1,
+      "inline-size": 1,
+      "flex": 1
+    },
+    "src/pages/billing/documents/documents.module.css": {
+      "display": 4,
+      "grid-template-columns": 2,
+      "align-items": 1,
+      "gap": 3,
+      "font-weight": 1,
+      "letter-spacing": 1,
+      "font": 1,
+      "justify-content": 1,
+      "padding-block": 1,
+      "border-block-start": 1,
+      "align-content": 1
+    },
+    "src/pages/billing/documents/paper.module.css": {
+      "font-size": 4,
+      "align-content": 3,
+      "min-block-size": 3,
+      "padding-inline-end": 4,
+      "--*": 6,
+      "max-inline-size": 1,
+      "display": 6,
+      "gap": 6,
+      "font": 5,
+      "grid-template-columns": 2,
+      "font-weight": 2,
+      "margin-inline-end": 1,
+      "flex-wrap": 1,
+      "padding-block": 1,
+      "border-block": 1,
+      "font-variant-numeric": 1,
+      "align-items": 2,
+      "margin-block": 1,
+      "justify-content": 1,
+      "margin-block-start": 4,
+      "padding-block-start": 2,
+      "border-block-start": 2,
+      "letter-spacing": 1,
+      "flex": 1
+    },
+    "src/pages/billing/free/art.module.css": {
+      "position": 2,
+      "display": 1,
+      "place-items": 1,
+      "block-size": 1,
+      "inline-size": 1
+    },
+    "src/pages/billing/free/bot.module.css": {
+      "--*": 6,
+      "position": 6,
+      "inline-size": 8,
+      "inset-inline-start": 6,
+      "inset-block-start": 5,
+      "block-size": 3,
+      "inset": 1
+    },
+    "src/pages/billing/free/do.module.css": {
+      "margin-block-start": 1,
+      "margin": 1,
+      "font": 2,
+      "letter-spacing": 1,
+      "display": 3,
+      "grid-template-columns": 6,
+      "grid-auto-rows": 1,
+      "gap": 5,
+      "align-items": 3,
+      "justify-content": 1,
+      "block-size": 2,
+      "max-inline-size": 1
+    },
+    "src/pages/billing/free/facts.module.css": {
+      "display": 3,
+      "flex-wrap": 1,
+      "gap": 3,
+      "padding": 2,
+      "font": 1,
+      "grid-template-columns": 1,
+      "align-items": 1,
+      "margin-block-start": 1,
+      "margin-inline-start": 2,
+      "border-block-end": 1,
+      "padding-inline": 1,
+      "font-size": 1,
+      "line-height": 1
+    },
+    "src/pages/billing/free/free.module.css": {
+      "display": 16,
+      "grid-template-columns": 11,
+      "align-items": 12,
+      "gap": 16,
+      "--*": 2,
+      "margin": 2,
+      "padding-inline": 8,
+      "font": 16,
+      "margin-block-start": 4,
+      "grid-template-rows": 1,
+      "min-block-size": 15,
+      "position": 1,
+      "block-size": 2,
+      "border-radius": 2,
+      "grid-area": 6,
+      "align-self": 2,
+      "padding": 10,
+      "letter-spacing": 4,
+      "padding-block-start": 7,
+      "flex-wrap": 4,
+      "margin-block": 2,
+      "border-inline-start": 3,
+      "font-variant-numeric": 2,
+      "margin-inline-start": 4,
+      "padding-inline-start": 3,
+      "line-height": 5,
+      "font-weight": 2,
+      "grid-column": 4,
+      "max-inline-size": 1,
+      "border-block-start": 2,
+      "column-gap": 2,
+      "justify-items": 1,
+      "justify-self": 1,
+      "padding-block-end": 2,
+      "font-size": 3,
+      "flex-basis": 1,
+      "padding-block": 3,
+      "margin-inline-end": 1
+    },
+    "src/pages/billing/getserver/getserver.module.css": {
+      "display": 23,
+      "grid-template-columns": 8,
+      "gap": 16,
+      "align-items": 8,
+      "justify-content": 1,
+      "padding": 10,
+      "border": 3,
+      "border-radius": 3,
+      "flex-direction": 1,
+      "align-self": 2,
+      "margin-block": 2,
+      "inline-size": 4,
+      "flex-wrap": 3,
+      "font": 16,
+      "letter-spacing": 3,
+      "padding-block-start": 2,
+      "font-variant-numeric": 2,
+      "margin-inline-start": 1,
+      "font-weight": 1,
+      "margin-block-start": 1,
+      "border-block-start": 5,
+      "position": 2,
+      "block-size": 1,
+      "min-block-size": 3,
+      "grid-column": 1,
+      "justify-items": 1,
+      "flex": 3,
+      "max-block-size": 1,
+      "border-inline-start": 1,
+      "align-content": 1,
+      "border-block-end": 1,
+      "inset-inline-start": 1,
+      "margin": 1,
+      "padding-block": 1,
+      "border-block": 1
+    },
+    "src/pages/billing/lineup/lineup.module.css": {
+      "font": 17,
+      "display": 23,
+      "--*": 4,
+      "margin-block": 3,
+      "inline-size": 13,
+      "gap": 13,
+      "font-size": 7,
+      "grid-template-columns": 15,
+      "grid-template-rows": 4,
+      "padding-inline-start": 1,
+      "padding-inline-end": 1,
+      "max-inline-size": 4,
+      "line-height": 3,
+      "row-gap": 2,
+      "grid-row": 5,
+      "padding-inline": 5,
+      "border-inline-start": 2,
+      "padding-block-start": 6,
+      "border-block-start": 8,
+      "letter-spacing": 4,
+      "flex-wrap": 5,
+      "align-items": 7,
+      "font-variant-numeric": 3,
+      "align-content": 5,
+      "font-weight": 6,
+      "padding-block": 8,
+      "padding-block-end": 1,
+      "padding": 3,
+      "margin-inline-start": 1,
+      "block-size": 8,
+      "margin-block-end": 1,
+      "column-gap": 4,
+      "position": 10,
+      "inset-block-end": 3,
+      "inset-inline-start": 5,
+      "inset": 1,
+      "inset-inline": 1,
+      "inset-block-start": 4,
+      "place-items": 1,
+      "border-radius": 2,
+      "box-shadow": 1,
+      "flex-direction": 2,
+      "border-block-end": 2,
+      "flex": 2,
+      "justify-content": 1,
+      "grid-column": 5,
+      "grid-auto-flow": 1
+    },
+    "src/pages/billing/lineup/plansFoot.module.css": {
+      "display": 6,
+      "flex": 1,
+      "flex-wrap": 3,
+      "align-items": 4,
+      "justify-content": 2,
+      "gap": 4,
+      "min-block-size": 1,
+      "grid-template-columns": 1,
+      "column-gap": 1,
+      "inline-size": 2
+    },
+    "src/pages/billing/lineup/rent.module.css": {
+      "display": 16,
+      "grid-template-columns": 13,
+      "gap": 14,
+      "grid-row": 4,
+      "align-self": 7,
+      "inline-size": 11,
+      "font": 11,
+      "letter-spacing": 4,
+      "margin": 2,
+      "grid-auto-columns": 1,
+      "grid-auto-flow": 2,
+      "align-items": 7,
+      "grid-column": 4,
+      "margin-block-start": 2,
+      "padding-block-end": 2,
+      "padding-block": 3,
+      "border-block-start": 3,
+      "font-weight": 2,
+      "flex-wrap": 2,
+      "flex": 7,
+      "padding": 1,
+      "border-block-end": 2,
+      "position": 5,
+      "block-size": 5,
+      "column-gap": 4,
+      "place-items": 1,
+      "margin-inline-end": 1,
+      "grid-template-rows": 2,
+      "font-variant-numeric": 2,
+      "padding-block-start": 2,
+      "line-height": 5,
+      "font-size": 5,
+      "align-content": 1,
+      "min-block-size": 2,
+      "justify-content": 2,
+      "border": 1,
+      "border-radius": 1,
+      "padding-inline": 1,
+      "inset-inline-start": 1,
+      "inset-block-start": 1,
+      "row-gap": 1,
+      "grid-area": 8,
+      "justify-self": 1,
+      "max-inline-size": 1
+    },
+    "src/pages/billing/lineup/safety.module.css": {
+      "display": 10,
+      "gap": 12,
+      "padding": 2,
+      "border-block-start": 2,
+      "align-items": 2,
+      "justify-content": 2,
+      "font": 5,
+      "letter-spacing": 2,
+      "grid-template-columns": 8,
+      "justify-items": 1,
+      "min-block-size": 1,
+      "margin-inline-end": 1,
+      "justify-self": 1,
+      "margin": 1,
+      "padding-block": 1,
+      "flex": 1
+    },
+    "src/pages/billing/movements/Movements.module.css": {
+      "position": 1,
+      "inline-size": 4,
+      "block-size": 2,
+      "padding-block-start": 2,
+      "font": 2,
+      "letter-spacing": 2,
+      "font-variant-numeric": 3,
+      "display": 4,
+      "gap": 4,
+      "margin": 1,
+      "align-items": 2,
+      "margin-block-end": 1,
+      "border-block-end": 1,
+      "font-weight": 3,
+      "font-size": 3,
+      "line-height": 3,
+      "margin-block-start": 1,
+      "grid-template-columns": 1
+    },
+    "src/pages/billing/order/order.module.css": {
+      "position": 5,
+      "inset-block-end": 1,
+      "inset-inline-end": 6,
+      "inline-size": 9,
+      "align-content": 1,
+      "min-block-size": 3,
+      "padding-inline-end": 2,
+      "display": 17,
+      "grid-template-columns": 14,
+      "gap": 14,
+      "font": 6,
+      "border": 3,
+      "border-radius": 2,
+      "flex-direction": 1,
+      "border-block-start": 9,
+      "padding": 3,
+      "border-block-end": 2,
+      "padding-block": 5,
+      "column-gap": 1,
+      "justify-content": 2,
+      "flex": 1,
+      "justify-items": 2,
+      "border-inline-start": 1,
+      "grid-column": 1,
+      "align-items": 7,
+      "font-weight": 4,
+      "font-variant-numeric": 3,
+      "font-size": 1,
+      "line-height": 1,
+      "margin-inline-start": 1,
+      "inset-block-start": 1,
+      "padding-block-start": 3,
+      "flex-wrap": 2,
+      "letter-spacing": 1,
+      "min-inline-size": 1,
+      "align-self": 1,
+      "margin-block": 1,
+      "box-shadow": 1,
+      "block-size": 3,
+      "place-items": 1
+    },
+    "src/pages/billing/parts/FreeBadge.module.css": {
+      "display": 1,
+      "flex-wrap": 1,
+      "gap": 1,
+      "margin-block-start": 1
+    },
+    "src/pages/billing/parts/Funds.module.css": {
+      "display": 13,
+      "gap": 8,
+      "padding": 4,
+      "border": 2,
+      "border-radius": 2,
+      "flex-wrap": 4,
+      "align-items": 8,
+      "justify-content": 5,
+      "flex": 1,
+      "font": 10,
+      "min-block-size": 1,
+      "padding-inline": 2,
+      "font-weight": 4,
+      "block-size": 2,
+      "inline-size": 3,
+      "font-family": 1,
+      "grid-template-columns": 3,
+      "row-gap": 1,
+      "column-gap": 2,
+      "box-shadow": 1,
+      "justify-items": 1,
+      "border-inline-start": 1,
+      "padding-inline-start": 1,
+      "font-variant-numeric": 2,
+      "border-block-start": 2,
+      "padding-block-start": 3
+    },
+    "src/pages/billing/parts/Machines.module.css": {
+      "font": 9,
+      "display": 10,
+      "grid-template-columns": 6,
+      "column-gap": 3,
+      "padding-block-end": 1,
+      "border-block-end": 3,
+      "align-items": 5,
+      "padding-block": 2,
+      "gap": 8,
+      "inline-size": 5,
+      "letter-spacing": 1,
+      "max-inline-size": 1,
+      "position": 2,
+      "inset": 1,
+      "justify-items": 5,
+      "font-variant-numeric": 2,
+      "font-weight": 1,
+      "margin-inline-end": 2,
+      "border-radius": 2,
+      "align-content": 2,
+      "padding-inline-start": 1,
+      "grid-column": 4,
+      "flex-wrap": 1,
+      "padding-block-start": 1,
+      "row-gap": 1,
+      "grid-row": 1,
+      "grid-auto-flow": 1,
+      "justify-content": 1
+    },
+    "src/pages/billing/parts/MayBuy.module.css": {
+      "max-inline-size": 1,
+      "font": 1
+    },
+    "src/pages/billing/parts/Statement.module.css": {
+      "position": 1,
+      "inline-size": 2,
+      "block-size": 1,
+      "display": 14,
+      "gap": 12,
+      "padding-block-start": 4,
+      "flex-wrap": 4,
+      "align-items": 11,
+      "flex": 2,
+      "justify-items": 1,
+      "justify-content": 2,
+      "--*": 2,
+      "margin": 1,
+      "padding": 1,
+      "font": 5,
+      "letter-spacing": 1,
+      "font-variant-numeric": 2,
+      "margin-block-start": 3,
+      "grid-template-columns": 5,
+      "padding-block": 2,
+      "column-gap": 2,
+      "grid-auto-rows": 1,
+      "grid-column": 2,
+      "border-block-start": 1,
+      "font-weight": 2,
+      "justify-self": 1,
+      "grid-template-areas": 1,
+      "row-gap": 1,
+      "grid-area": 4,
+      "font-size": 3,
+      "margin-inline-end": 1,
+      "padding-inline-start": 1,
+      "line-height": 1,
+      "flex-direction": 2,
+      "flex-basis": 1
+    },
+    "src/pages/billing/parts/have/card.module.css": {
+      "display": 2,
+      "gap": 2,
+      "inline-size": 1,
+      "max-inline-size": 1,
+      "align-items": 1,
+      "font-weight": 1,
+      "align-self": 1
+    },
+    "src/pages/billing/parts/have/facts.module.css": {
+      "display": 5,
+      "align-items": 2,
+      "gap": 3,
+      "place-items": 1,
+      "inline-size": 5,
+      "block-size": 4,
+      "font": 3,
+      "letter-spacing": 1,
+      "align-content": 1,
+      "justify-items": 1,
+      "font-variant-numeric": 1,
+      "position": 1,
+      "margin-block": 1,
+      "max-inline-size": 1,
+      "font-weight": 1,
+      "margin-block-start": 1
+    },
+    "src/pages/billing/parts/have/mine.module.css": {
+      "display": 4,
+      "flex-wrap": 2,
+      "align-items": 4,
+      "gap": 4,
+      "min-block-size": 1,
+      "padding": 1,
+      "font": 5,
+      "font-variant-numeric": 2,
+      "flex": 4,
+      "font-weight": 1,
+      "flex-basis": 1
+    },
+    "src/pages/billing/parts/included/included.module.css": {
+      "font-size": 2,
+      "line-height": 2,
+      "display": 10,
+      "grid-template-columns": 7,
+      "gap": 12,
+      "padding": 11,
+      "align-items": 5,
+      "justify-self": 2,
+      "font": 8,
+      "letter-spacing": 2,
+      "margin": 1,
+      "inline-size": 8,
+      "border-collapse": 1,
+      "position": 2,
+      "border-block-end": 1,
+      "font-weight": 7,
+      "font-variant-numeric": 2,
+      "border-block-start": 2,
+      "flex-wrap": 2,
+      "justify-items": 2,
+      "padding-block": 2,
+      "grid-template-rows": 2,
+      "align-self": 1,
+      "align-content": 1,
+      "justify-content": 1,
+      "max-inline-size": 1,
+      "flex-direction": 1,
+      "grid-column": 3,
+      "grid-row": 2
+    },
+    "src/pages/billing/parts/look.module.css": {
+      "display": 25,
+      "grid-template-columns": 12,
+      "gap": 20,
+      "font-weight": 2,
+      "font-variant-numeric": 4,
+      "font": 17,
+      "flex-wrap": 6,
+      "align-items": 8,
+      "flex": 4,
+      "inline-size": 1,
+      "padding-block": 3,
+      "grid-column": 4,
+      "padding-inline-start": 2,
+      "justify-content": 2,
+      "column-gap": 1,
+      "grid-row": 2,
+      "grid-template-rows": 1,
+      "padding-inline": 1,
+      "border-inline-start": 1,
+      "padding-block-start": 3,
+      "letter-spacing": 2,
+      "padding-block-end": 2,
+      "border-block": 1,
+      "flex-direction": 1,
+      "align-content": 3,
+      "line-height": 1,
+      "margin-block-start": 2,
+      "border-block-start": 1,
+      "max-inline-size": 1,
+      "align-self": 1
+    },
+    "src/pages/billing/parts/orders/orders.module.css": {
+      "display": 1,
+      "align-items": 1,
+      "gap": 1,
+      "flex": 2
+    },
+    "src/pages/billing/parts/parts.module.css": {
+      "display": 12,
+      "flex-direction": 1,
+      "gap": 14,
+      "align-items": 5,
+      "justify-content": 2,
+      "flex-wrap": 4,
+      "font": 8,
+      "box-shadow": 1,
+      "font-variant-numeric": 2,
+      "font-weight": 2,
+      "grid-template-columns": 2,
+      "padding": 1,
+      "padding-block-end": 1,
+      "padding-inline": 3,
+      "padding-block-start": 2,
+      "max-inline-size": 1,
+      "position": 2,
+      "inset-inline-start": 3,
+      "inline-size": 3,
+      "grid-column": 1,
+      "min-inline-size": 1,
+      "padding-inline-start": 2,
+      "border-inline-start": 1
+    },
+    "src/pages/billing/servers/View.module.css": {
+      "display": 3,
+      "flex-direction": 3,
+      "align-items": 1,
+      "gap": 2,
+      "min-block-size": 1,
+      "justify-content": 1,
+      "padding-block": 1,
+      "font": 2,
+      "font-weight": 1,
+      "flex": 3,
+      "--*": 1
+    },
+    "src/pages/billing/servers/parts/Catalogue.module.css": {
+      "display": 7,
+      "inline-size": 1,
+      "grid-template-columns": 9,
+      "grid-auto-flow": 1,
+      "gap": 7,
+      "font": 12,
+      "grid-column": 1,
+      "row-gap": 1,
+      "flex": 2,
+      "--*": 5,
+      "grid-template-areas": 3,
+      "grid-template-rows": 2,
+      "align-items": 5,
+      "padding": 1,
+      "box-shadow": 1,
+      "grid-area": 4,
+      "flex-wrap": 4,
+      "column-gap": 3,
+      "align-self": 4,
+      "font-weight": 1,
+      "justify-items": 1,
+      "font-variant-numeric": 2,
+      "padding-inline-start": 1,
+      "border-inline-start": 1,
+      "margin-inline-start": 1,
+      "align-content": 1,
+      "margin-block-start": 3,
+      "border-block-start": 1,
+      "padding-block-start": 1,
+      "min-inline-size": 3,
+      "max-inline-size": 1,
+      "font-size": 1,
+      "justify-self": 1
+    },
+    "src/pages/billing/servers/parts/Detail.module.css": {
+      "display": 5,
+      "grid-template-columns": 4,
+      "gap": 4,
+      "border": 1,
+      "align-content": 1,
+      "padding": 1,
+      "font": 1,
+      "align-items": 2,
+      "min-inline-size": 1,
+      "min-block-size": 1,
+      "font-weight": 1,
+      "font-variant-numeric": 1
+    },
+    "src/pages/billing/usage/usage.module.css": {
+      "position": 3,
+      "inline-size": 8,
+      "block-size": 3,
+      "display": 14,
+      "align-items": 3,
+      "justify-content": 2,
+      "gap": 10,
+      "padding-block-start": 1,
+      "justify-items": 3,
+      "font": 2,
+      "letter-spacing": 2,
+      "font-variant-numeric": 2,
+      "flex-wrap": 2,
+      "inset-block-start": 1,
+      "inset-inline-end": 1,
+      "place-items": 1,
+      "border-radius": 1,
+      "font-weight": 2,
+      "grid-template-columns": 2,
+      "max-inline-size": 1,
+      "padding-block": 1,
+      "border-block-start": 1,
+      "font-size": 2,
+      "line-height": 2,
+      "margin-block-start": 1
+    },
+    "src/pages/billing/widget.module.css": {
+      "padding-block": 1,
+      "font": 1,
+      "font-weight": 1
+    },
+    "src/pages/board/broadcast/broadcast.module.css": {
+      "display": 9,
+      "align-items": 6,
+      "gap": 8,
+      "font": 6,
+      "inline-size": 4,
+      "block-size": 2,
+      "border-radius": 2,
+      "position": 2,
+      "inset-block-start": 2,
+      "max-inline-size": 1,
+      "flex-wrap": 3,
+      "justify-content": 1,
+      "padding": 1,
+      "border": 1,
+      "inset-inline": 3,
+      "inset-block": 1,
+      "padding-block-end": 1,
+      "--*": 1,
+      "padding-inline-end": 1,
+      "flex-direction": 2,
+      "flex": 2
+    },
+    "src/pages/board/options/options.module.css": {
+      "display": 12,
+      "flex-direction": 8,
+      "gap": 10,
+      "position": 1,
+      "padding-block-end": 1,
+      "justify-content": 1,
+      "block-size": 3,
+      "border": 1,
+      "padding-inline": 1,
+      "border-radius": 1,
+      "font-family": 1,
+      "inline-size": 5,
+      "border-inline-start-style": 1,
+      "border-block-end": 1,
+      "font": 3,
+      "flex-wrap": 2,
+      "align-items": 1,
+      "grid-template-columns": 3,
+      "grid-column": 5,
+      "grid-row": 3,
+      "place-self": 1,
+      "margin-block": 1,
+      "align-self": 1,
+      "justify-self": 1,
+      "margin-inline-start": 1
+    },
+    "src/pages/board/output/output.module.css": {
+      "display": 5,
+      "flex-direction": 3,
+      "align-items": 3,
+      "gap": 3,
+      "min-block-size": 2,
+      "padding-inline": 1,
+      "flex": 1,
+      "justify-content": 2,
+      "max-inline-size": 1,
+      "align-self": 1,
+      "font-weight": 1,
+      "position": 3,
+      "block-size": 3,
+      "margin": 1,
+      "border": 1,
+      "border-radius": 1,
+      "border-block-start": 1,
+      "padding": 2,
+      "font": 2,
+      "inline-size": 1
+    },
+    "src/pages/board/parts/BoardPitch.module.css": {
+      "grid-template-rows": 2,
+      "grid-column": 1,
+      "padding-inline": 1,
+      "display": 1,
+      "flex": 1,
+      "grid-template-columns": 1,
+      "gap": 1,
+      "padding": 1,
+      "grid-row": 1,
+      "grid-area": 1
+    },
+    "src/pages/board/parts/ConvTile.module.css": {
+      "display": 5,
+      "flex-direction": 3,
+      "block-size": 1,
+      "inline-size": 1,
+      "align-items": 2,
+      "gap": 2,
+      "padding-block": 1,
+      "padding-inline": 1,
+      "flex": 2,
+      "justify-content": 1,
+      "padding": 1
+    },
+    "src/pages/board/parts/HubPageTile.module.css": {
+      "display": 1,
+      "flex": 1,
+      "box-shadow": 1
+    },
+    "src/pages/board/parts/board.module.css": {
+      "display": 51,
+      "flex-direction": 25,
+      "block-size": 16,
+      "--*": 8,
+      "align-items": 21,
+      "column-gap": 3,
+      "padding-block": 6,
+      "padding-inline": 8,
+      "border-block-end": 4,
+      "gap": 37,
+      "align-self": 2,
+      "inline-size": 18,
+      "font": 18,
+      "min-block-size": 8,
+      "flex": 25,
+      "position": 21,
+      "border": 3,
+      "box-shadow": 6,
+      "border-inline-end": 2,
+      "max-inline-size": 5,
+      "font-weight": 5,
+      "margin-inline": 3,
+      "flex-wrap": 5,
+      "align-content": 1,
+      "min-inline-size": 2,
+      "justify-content": 14,
+      "border-radius": 4,
+      "padding": 13,
+      "inset-block-end": 3,
+      "inset-inline-start": 2,
+      "grid-template-columns": 3,
+      "grid-auto-rows": 2,
+      "margin": 1,
+      "margin-block-start": 4,
+      "padding-inline-end": 2,
+      "border-block-start": 3,
+      "margin-block-end": 1,
+      "padding-block-end": 1,
+      "max-block-size": 2,
+      "border-inline-start": 1,
+      "margin-inline-end": 1,
+      "place-items": 2,
+      "font-variant-numeric": 1,
+      "inset-block": 1,
+      "flex-basis": 1,
+      "margin-inline-start": 1
+    },
+    "src/pages/board/parts/browserLive.module.css": {
+      "block-size": 1
+    },
+    "src/pages/board/parts/drawn.module.css": {
+      "display": 17,
+      "flex": 7,
+      "flex-direction": 4,
+      "margin": 1,
+      "padding": 14,
+      "font": 10,
+      "position": 1,
+      "border-block-start": 2,
+      "gap": 12,
+      "block-size": 2,
+      "letter-spacing": 1,
+      "margin-inline": 3,
+      "border-block-end": 4,
+      "font-weight": 9,
+      "box-shadow": 1,
+      "border": 2,
+      "grid-template-columns": 3,
+      "align-content": 3,
+      "padding-block-start": 1,
+      "inline-size": 5,
+      "border-collapse": 1,
+      "max-inline-size": 1,
+      "justify-self": 1,
+      "align-items": 2,
+      "font-size": 4,
+      "justify-content": 1,
+      "line-height": 1,
+      "margin-block-start": 1,
+      "min-block-size": 1,
+      "border-inline-end": 2,
+      "padding-inline": 2,
+      "padding-inline-end": 1
+    },
+    "src/pages/board/parts/processes.module.css": {
+      "display": 4,
+      "flex-wrap": 2,
+      "align-items": 2,
+      "gap": 4,
+      "margin-block-end": 1,
+      "flex": 1,
+      "grid-column": 1,
+      "padding": 1,
+      "max-block-size": 1,
+      "font-family": 1,
+      "font-size": 1,
+      "margin-block-start": 1
+    },
+    "src/pages/board/parts/ready.module.css": {
+      "display": 28,
+      "align-items": 10,
+      "padding": 22,
+      "border-block-end": 4,
+      "max-inline-size": 3,
+      "min-block-size": 2,
+      "block-size": 28,
+      "inline-size": 16,
+      "min-inline-size": 1,
+      "flex": 18,
+      "flex-direction": 13,
+      "gap": 29,
+      "padding-inline": 6,
+      "font": 13,
+      "flex-wrap": 3,
+      "justify-content": 6,
+      "letter-spacing": 4,
+      "grid-template-columns": 10,
+      "padding-block-start": 1,
+      "font-size": 8,
+      "line-height": 5,
+      "--*": 2,
+      "border-block-start": 1,
+      "grid-row": 2,
+      "grid-area": 1,
+      "margin": 2,
+      "border": 4,
+      "flex-basis": 3,
+      "max-block-size": 1,
+      "grid-auto-rows": 1,
+      "position": 1,
+      "margin-inline-start": 1,
+      "margin-block-start": 1,
+      "align-self": 1,
+      "margin-block-end": 1,
+      "margin-block": 1,
+      "grid-column": 1
+    },
+    "src/pages/board/parts/sentCommands.module.css": {
+      "display": 1,
+      "grid-column": 1,
+      "gap": 1,
+      "padding": 1,
+      "max-block-size": 1,
+      "font-family": 1,
+      "font-size": 1
+    },
+    "src/pages/board/parts/shot.module.css": {
+      "--*": 2,
+      "display": 3,
+      "block-size": 2,
+      "border": 1,
+      "border-radius": 1,
+      "align-content": 1,
+      "padding": 2,
+      "grid-template-columns": 1,
+      "align-items": 1,
+      "gap": 1,
+      "min-block-size": 1,
+      "place-items": 1,
+      "inline-size": 2,
+      "max-inline-size": 1,
+      "max-block-size": 1,
+      "font": 4,
+      "margin-block-end": 1,
+      "border-block-end": 1,
+      "padding-inline": 2,
+      "box-shadow": 1
+    },
+    "src/pages/board/parts/terminalPick.module.css": {
+      "display": 3,
+      "align-items": 3,
+      "gap": 4,
+      "margin-inline-end": 1,
+      "flex": 2,
+      "padding-inline-end": 1,
+      "max-inline-size": 1
+    },
+    "src/pages/board/parts/terminalSearch.module.css": {
+      "display": 2,
+      "gap": 2,
+      "min-block-size": 1,
+      "align-content": 1,
+      "margin-block-start": 1,
+      "font-family": 1,
+      "font-size": 1,
+      "font-weight": 1
+    },
+    "src/pages/board/scroll/scroll.module.css": {
+      "position": 1,
+      "display": 1,
+      "flex": 1,
+      "flex-direction": 1
+    },
+    "src/pages/bots/map/switch.module.css": {
+      "display": 2,
+      "justify-content": 1,
+      "flex": 2,
+      "flex-direction": 1,
+      "gap": 1,
+      "block-size": 1,
+      "min-block-size": 1,
+      "padding": 1,
+      "border": 1,
+      "border-radius": 1
+    },
+    "src/pages/bots/map/taskHover.module.css": {
+      "display": 1,
+      "gap": 1
+    },
+    "src/pages/bots/one/one.module.css": {
+      "--*": 5,
+      "display": 7,
+      "grid-template": 1,
+      "block-size": 1,
+      "padding": 3,
+      "grid-template-columns": 3,
+      "column-gap": 1,
+      "grid-column": 1,
+      "position": 2,
+      "flex-direction": 2,
+      "inset": 1,
+      "padding-block-end": 1,
+      "inline-size": 3,
+      "max-inline-size": 3,
+      "padding-inline": 1,
+      "margin-block": 1,
+      "inset-inline": 1,
+      "flex": 2,
+      "font": 3,
+      "grid-row": 1,
+      "align-items": 3,
+      "gap": 3,
+      "padding-block": 1,
+      "margin-block-end": 1,
+      "margin-inline": 1,
+      "min-block-size": 2,
+      "justify-content": 2,
+      "border-block-start": 1,
+      "flex-wrap": 1
+    },
+    "src/pages/bots/parts/BotPitch.module.css": {
+      "display": 6,
+      "gap": 3,
+      "align-items": 2,
+      "flex-direction": 1,
+      "font": 2,
+      "font-weight": 1,
+      "justify-content": 1,
+      "padding": 2,
+      "inline-size": 1,
+      "max-inline-size": 1,
+      "grid-template-columns": 2,
+      "grid-row": 2,
+      "grid-column": 2,
+      "margin-inline-start": 1,
+      "flex": 2,
+      "border-inline-end": 1,
+      "max-block-size": 1,
+      "align-content": 1
+    },
+    "src/pages/bots/parts/KeyShare.module.css": {
+      "display": 3,
+      "flex-wrap": 1,
+      "gap": 2,
+      "justify-content": 1,
+      "align-items": 2,
+      "flex-direction": 1,
+      "font": 1
+    },
+    "src/pages/bots/parts/NightWork.module.css": {
+      "--*": 2,
+      "position": 3,
+      "display": 7,
+      "flex": 3,
+      "align-self": 1,
+      "border": 3,
+      "border-radius": 4,
+      "inline-size": 6,
+      "margin-block-end": 1,
+      "align-items": 2,
+      "gap": 3,
+      "padding": 5,
+      "font": 3,
+      "block-size": 1,
+      "margin-inline-start": 1,
+      "inset-inline-end": 1,
+      "flex-direction": 2,
+      "border-block-end": 1,
+      "font-weight": 2,
+      "justify-content": 1,
+      "margin-block-start": 1
+    },
+    "src/pages/bots/parts/ReportMark.module.css": {
+      "display": 2,
+      "align-items": 1,
+      "gap": 1,
+      "max-inline-size": 1,
+      "flex": 2,
+      "min-inline-size": 1
+    },
+    "src/pages/bots/parts/Team.module.css": {
+      "--*": 1,
+      "align-items": 6,
+      "align-self": 1,
+      "min-block-size": 2,
+      "font": 3,
+      "display": 7,
+      "flex": 3,
+      "gap": 6,
+      "margin-inline-start": 3,
+      "inline-size": 2,
+      "block-size": 1,
+      "font-weight": 1,
+      "flex-wrap": 1,
+      "margin-inline-end": 1,
+      "grid-template-columns": 1,
+      "column-gap": 1,
+      "grid-row": 3,
+      "grid-column": 3
+    },
+    "src/pages/bots/parts/apps/pages.module.css": {
+      "display": 3,
+      "flex-wrap": 1,
+      "align-items": 1,
+      "gap": 3,
+      "grid-area": 9,
+      "inline-size": 1,
+      "justify-self": 1,
+      "grid-template-columns": 1,
+      "align-content": 1,
+      "margin": 1,
+      "font": 2
+    },
+    "src/pages/bots/parts/files.module.css": {
+      "display": 1,
+      "grid-template-columns": 2,
+      "gap": 1,
+      "align-content": 1,
+      "align-items": 1
+    },
+    "src/pages/bots/parts/handle.module.css": {
+      "display": 1,
+      "align-items": 1,
+      "gap": 1,
+      "max-inline-size": 1,
+      "margin-block": 1,
+      "margin-inline": 1
+    },
+    "src/pages/bots/parts/link.module.css": {
+      "margin-block-start": 1,
+      "display": 19,
+      "gap": 17,
+      "padding-inline": 2,
+      "padding": 11,
+      "border-block-end": 1,
+      "font": 12,
+      "grid-template-columns": 5,
+      "align-items": 9,
+      "flex-direction": 2,
+      "padding-block-end": 3,
+      "flex-wrap": 6,
+      "flex": 4,
+      "min-block-size": 1,
+      "border": 3,
+      "border-radius": 3,
+      "font-weight": 2,
+      "border-block-start": 3,
+      "justify-content": 1,
+      "place-items": 2,
+      "inline-size": 2,
+      "block-size": 2,
+      "font-variant-numeric": 2,
+      "flex-basis": 2,
+      "padding-block": 2,
+      "margin-inline-start": 1,
+      "--*": 1,
+      "grid-column": 1,
+      "padding-block-start": 1
+    },
+    "src/pages/bots/parts/link/AsModel.module.css": {
+      "display": 4,
+      "grid-template-columns": 2,
+      "gap": 4,
+      "padding": 1,
+      "border": 1,
+      "border-radius": 1,
+      "font": 3,
+      "align-items": 2,
+      "flex-wrap": 1,
+      "justify-content": 1,
+      "flex": 1,
+      "padding-inline-start": 1
+    },
+    "src/pages/bots/parts/newbot2/window.module.css": {
+      "display": 3,
+      "align-items": 3,
+      "gap": 3,
+      "font-size": 1,
+      "font-weight": 1,
+      "line-height": 1,
+      "margin-block-start": 2,
+      "align-self": 1,
+      "grid-template-columns": 1,
+      "min-block-size": 1,
+      "padding-inline": 1,
+      "border": 1
+    },
+    "src/pages/bots/parts/pane.module.css": {
+      "font": 13,
+      "border-block-end": 5,
+      "font-variant-numeric": 2,
+      "display": 61,
+      "align-items": 27,
+      "gap": 45,
+      "max-inline-size": 15,
+      "flex-wrap": 15,
+      "row-gap": 3,
+      "flex-direction": 23,
+      "padding": 20,
+      "inline-size": 9,
+      "justify-content": 10,
+      "padding-block": 7,
+      "flex": 20,
+      "position": 20,
+      "block-size": 7,
+      "margin-block": 2,
+      "margin-inline-end": 5,
+      "margin-inline-start": 4,
+      "padding-block-start": 4,
+      "padding-inline": 4,
+      "--*": 23,
+      "min-block-size": 13,
+      "align-self": 11,
+      "grid-template-columns": 14,
+      "grid-column": 8,
+      "border": 2,
+      "padding-inline-end": 4,
+      "margin-block-end": 3,
+      "padding-block-end": 5,
+      "font-weight": 3,
+      "border-inline-start": 2,
+      "grid-row": 4,
+      "box-shadow": 1,
+      "column-gap": 2,
+      "grid-template-rows": 2,
+      "border-image": 2,
+      "margin-inline": 3,
+      "font-size": 3,
+      "margin-block-start": 3,
+      "border-image-source": 1,
+      "align-content": 2,
+      "padding-inline-start": 3,
+      "border-radius": 2,
+      "min-inline-size": 2,
+      "border-inline-end": 1,
+      "max-block-size": 1,
+      "inset-block-start": 1,
+      "inset-inline-end": 4,
+      "inset-inline": 1
+    },
+    "src/pages/bots/parts/panelEdge.module.css": {
+      "position": 2,
+      "display": 1,
+      "inline-size": 2,
+      "inset-inline-end": 1
+    },
+    "src/pages/bots/parts/place/desk.module.css": {
+      "position": 14,
+      "inline-size": 5,
+      "block-size": 6,
+      "flex": 4,
+      "display": 17,
+      "grid-template-columns": 2,
+      "grid-template-rows": 1,
+      "margin": 4,
+      "grid-area": 8,
+      "column-gap": 1,
+      "grid-column": 1,
+      "inset": 3,
+      "--*": 13,
+      "margin-inline": 4,
+      "padding-inline": 3,
+      "margin-block-start": 2,
+      "border-image": 1,
+      "inset-inline-start": 1,
+      "max-inline-size": 3,
+      "font": 8,
+      "flex-direction": 5,
+      "gap": 12,
+      "align-items": 8,
+      "justify-content": 4,
+      "min-block-size": 3,
+      "border-block-start": 2,
+      "flex-wrap": 2,
+      "padding-inline-end": 2,
+      "padding": 4,
+      "min-inline-size": 2,
+      "border-radius": 2,
+      "font-variant-numeric": 1,
+      "inset-block-start": 2,
+      "inset-inline-end": 1,
+      "align-self": 2,
+      "font-weight": 2,
+      "border": 2,
+      "margin-inline-end": 3,
+      "padding-block-start": 2,
+      "font-size": 2,
+      "padding-block": 2,
+      "border-block-end": 1,
+      "padding-block-end": 1,
+      "line-height": 1,
+      "grid-template": 1,
+      "margin-block": 1,
+      "margin-inline-start": 1
+    },
+    "src/pages/bots/parts/place/reach.module.css": {
+      "display": 2,
+      "flex-direction": 1,
+      "align-items": 1,
+      "gap": 1,
+      "align-self": 1,
+      "position": 1
+    },
+    "src/pages/bots/parts/taskReport.module.css": {
+      "display": 3,
+      "flex-direction": 1,
+      "gap": 1,
+      "padding-block-start": 1,
+      "grid-template-columns": 2,
+      "align-items": 2,
+      "justify-content": 1,
+      "column-gap": 1,
+      "grid-column": 1,
+      "block-size": 1,
+      "max-block-size": 1
+    },
+    "src/pages/bots/parts/tasks.module.css": {
+      "display": 3,
+      "flex-direction": 2,
+      "gap": 1,
+      "block-size": 2,
+      "flex": 2,
+      "min-block-size": 2,
+      "align-items": 1,
+      "justify-content": 1
+    },
+    "src/pages/bots/ready/Everyone.module.css": {
+      "display": 8,
+      "gap": 5,
+      "flex": 3,
+      "grid-template-columns": 3,
+      "--*": 1,
+      "flex-wrap": 2,
+      "align-items": 1,
+      "margin-block-end": 2,
+      "font": 5,
+      "letter-spacing": 2,
+      "align-content": 2,
+      "justify-items": 2,
+      "column-gap": 1,
+      "padding": 3,
+      "grid-row": 1,
+      "align-self": 2,
+      "padding-block-end": 1,
+      "row-gap": 1,
+      "min-block-size": 1,
+      "padding-block": 1,
+      "inline-size": 1,
+      "block-size": 1,
+      "border-radius": 1
+    },
+    "src/pages/bots/ready/Ready.module.css": {
+      "display": 5,
+      "grid-template-columns": 6,
+      "gap": 4,
+      "align-items": 1,
+      "border-radius": 1,
+      "padding": 1,
+      "padding-block-start": 1,
+      "align-self": 1,
+      "padding-block-end": 1,
+      "grid-row": 1,
+      "inline-size": 1,
+      "block-size": 1,
+      "column-gap": 1
+    },
+    "src/pages/bots/start/start.module.css": {
+      "display": 4,
+      "gap": 6,
+      "flex": 3,
+      "inline-size": 1,
+      "grid-template-columns": 2,
+      "flex-direction": 1,
+      "flex-basis": 3,
+      "padding": 4,
+      "border": 1,
+      "border-radius": 2,
+      "margin": 1,
+      "font": 4,
+      "flex-wrap": 2,
+      "align-items": 1,
+      "justify-content": 1,
+      "max-inline-size": 1,
+      "margin-block-end": 1,
+      "min-block-size": 1
+    },
+    "src/pages/bots/tile.module.css": {
+      "display": 3,
+      "flex-direction": 2,
+      "block-size": 1,
+      "position": 2,
+      "flex": 3,
+      "gap": 2,
+      "padding": 1,
+      "min-block-size": 1,
+      "padding-inline-end": 1,
+      "align-items": 1,
+      "font": 1
+    },
+    "src/pages/browsers/BrowserPitch.module.css": {
+      "position": 1,
+      "margin-block-start": 1,
+      "border": 1,
+      "border-radius": 1,
+      "display": 2,
+      "flex": 3,
+      "flex-direction": 1,
+      "border-inline-start": 1,
+      "padding": 1,
+      "border-width": 1
+    },
+    "src/pages/browsers/agent/agent.module.css": {
+      "display": 11,
+      "grid-template-columns": 3,
+      "gap": 9,
+      "flex-direction": 4,
+      "block-size": 1,
+      "padding": 2,
+      "position": 1,
+      "inset": 1,
+      "flex": 4,
+      "justify-content": 3,
+      "padding-block": 1,
+      "align-self": 1,
+      "justify-items": 1,
+      "align-items": 3,
+      "margin-inline": 1,
+      "flex-wrap": 2,
+      "font": 3,
+      "font-weight": 2,
+      "--*": 1,
+      "min-block-size": 1
+    },
+    "src/pages/browsers/browser.module.css": {
+      "padding": 9,
+      "display": 15,
+      "flex-wrap": 5,
+      "align-items": 11,
+      "gap": 12,
+      "justify-content": 3,
+      "border-block-start": 2,
+      "font": 9,
+      "flex": 9,
+      "min-inline-size": 1,
+      "max-inline-size": 1,
+      "block-size": 3,
+      "padding-inline": 1,
+      "border-radius": 3,
+      "margin-inline": 1,
+      "position": 3,
+      "flex-direction": 2,
+      "max-block-size": 2,
+      "border-block": 1,
+      "inline-size": 1,
+      "inset-block-end": 2,
+      "inset-inline-end": 1,
+      "border": 1,
+      "margin": 1,
+      "place-content": 1,
+      "justify-items": 1,
+      "letter-spacing": 2,
+      "margin-block-start": 2,
+      "margin-block-end": 1,
+      "padding-block-end": 1
+    },
+    "src/pages/browsers/inside/startWith.module.css": {
+      "font": 1,
+      "margin-inline-start": 1
+    },
+    "src/pages/browsers/sample.module.css": {
+      "position": 1,
+      "inline-size": 4,
+      "block-size": 3,
+      "display": 13,
+      "flex-direction": 1,
+      "gap": 9,
+      "padding": 8,
+      "font": 6,
+      "letter-spacing": 1,
+      "border-radius": 7,
+      "margin-inline": 1,
+      "border-block-end": 1,
+      "font-weight": 6,
+      "box-shadow": 1,
+      "border": 5,
+      "grid-template-columns": 4,
+      "align-content": 3,
+      "justify-content": 2,
+      "border-block-start": 1,
+      "flex": 1,
+      "max-inline-size": 1,
+      "margin-block-start": 2,
+      "font-size": 1,
+      "align-self": 1,
+      "align-items": 2
+    },
+    "src/pages/browsers/wall.module.css": {
+      "display": 24,
+      "gap": 15,
+      "flex-wrap": 2,
+      "align-items": 8,
+      "justify-content": 3,
+      "min-block-size": 7,
+      "max-block-size": 2,
+      "margin": 1,
+      "border-block-end": 1,
+      "padding": 7,
+      "border-radius": 2,
+      "font": 10,
+      "grid-template-columns": 9,
+      "flex-direction": 3,
+      "block-size": 3,
+      "grid-template": 2,
+      "column-gap": 2,
+      "grid-area": 5,
+      "justify-self": 1,
+      "max-inline-size": 1,
+      "inline-size": 4,
+      "flex": 4,
+      "place-items": 1,
+      "position": 9,
+      "border-block": 1,
+      "font-weight": 2,
+      "place-content": 1,
+      "justify-items": 2,
+      "inset-block-end": 2,
+      "inset-inline-end": 1,
+      "border": 1,
+      "inset-inline-start": 1,
+      "padding-inline": 2
+    },
+    "src/pages/computers/parts/ComputerCard.module.css": {
+      "flex": 7,
+      "display": 17,
+      "gap": 14,
+      "align-items": 12,
+      "min-block-size": 5,
+      "padding": 4,
+      "font": 8,
+      "max-inline-size": 2,
+      "flex-wrap": 5,
+      "flex-direction": 1,
+      "min-inline-size": 4,
+      "block-size": 4,
+      "border-radius": 1,
+      "grid-template-columns": 2,
+      "grid-area": 2,
+      "column-gap": 2,
+      "font-variant-numeric": 3,
+      "position": 2,
+      "inset-inline-start": 2,
+      "border-inline-start": 1,
+      "inline-size": 1,
+      "justify-content": 2,
+      "border-block-start": 1,
+      "font-family": 1
+    },
+    "src/pages/computers/parts/ComputerPitch.module.css": {
+      "display": 2,
+      "flex": 2,
+      "flex-direction": 1,
+      "border-inline-start": 1,
+      "padding": 1
+    },
+    "src/pages/computers/parts/Desktop.module.css": {
+      "display": 10,
+      "grid-template-columns": 2,
+      "border": 1,
+      "flex-wrap": 5,
+      "align-items": 6,
+      "gap": 9,
+      "padding": 8,
+      "box-shadow": 1,
+      "font": 3,
+      "letter-spacing": 1,
+      "flex": 2,
+      "justify-content": 2,
+      "font-weight": 1,
+      "border-block-start": 3,
+      "justify-items": 1,
+      "align-content": 1,
+      "min-block-size": 2,
+      "position": 2,
+      "inline-size": 2,
+      "max-block-size": 1,
+      "block-size": 1,
+      "border-block-end": 1,
+      "flex-basis": 1,
+      "padding-inline": 1
+    },
+    "src/pages/computers/parts/EnvInputs.module.css": {
+      "min-block-size": 1,
+      "min-inline-size": 1
+    },
+    "src/pages/computers/parts/Firewall.module.css": {
+      "display": 5,
+      "flex-direction": 1,
+      "border-block-start": 1,
+      "flex-wrap": 3,
+      "align-items": 4,
+      "gap": 4,
+      "padding-block": 1,
+      "border-block-end": 1,
+      "flex": 1,
+      "font": 2,
+      "grid-template-columns": 1,
+      "grid-column": 1,
+      "font-weight": 2
+    },
+    "src/pages/computers/parts/Network.module.css": {
+      "display": 8,
+      "align-items": 4,
+      "gap": 6,
+      "padding": 3,
+      "border": 2,
+      "flex-direction": 2,
+      "justify-content": 2,
+      "font-size": 3,
+      "font-weight": 5,
+      "line-height": 1,
+      "flex": 3,
+      "font": 2,
+      "inline-size": 1,
+      "block-size": 1,
+      "border-radius": 1,
+      "font-family": 1,
+      "align-self": 4,
+      "padding-inline-start": 1,
+      "flex-wrap": 2,
+      "margin-block-start": 1,
+      "grid-template-columns": 1,
+      "grid-column": 1,
+      "grid-row": 1,
+      "margin": 1
+    },
+    "src/pages/computers/parts/Run.module.css": {
+      "display": 1,
+      "grid-template-columns": 2,
+      "gap": 2,
+      "align-items": 1
+    },
+    "src/pages/computers/parts/ServerComputers.module.css": {
+      "--*": 1,
+      "border-block-start": 1,
+      "display": 4,
+      "grid-template-columns": 2,
+      "gap": 3,
+      "align-items": 2,
+      "min-block-size": 2,
+      "border-block-end": 1,
+      "font": 3,
+      "justify-content": 3,
+      "margin-inline-end": 1
+    },
+    "src/pages/computers/parts/ServerFold.module.css": {
+      "border-block-start": 1,
+      "align-items": 2,
+      "gap": 3,
+      "min-block-size": 1,
+      "padding": 1,
+      "display": 1,
+      "flex": 1,
+      "flex-flow": 1,
+      "justify-content": 1,
+      "font": 2,
+      "inline-size": 1
+    },
+    "src/pages/computers/parts/ServerHardware.module.css": {
+      "display": 1,
+      "flex-direction": 1,
+      "align-items": 1,
+      "font": 1
+    },
+    "src/pages/computers/parts/ServerStop.module.css": {
+      "display": 2,
+      "flex-wrap": 1,
+      "gap": 2,
+      "align-items": 2,
+      "justify-content": 1,
+      "font": 1
+    },
+    "src/pages/computers/parts/TabA.module.css": {
+      "display": 19,
+      "grid-template-columns": 8,
+      "gap": 10,
+      "align-items": 14,
+      "padding": 3,
+      "border-block-end": 3,
+      "padding-block-start": 2,
+      "padding-inline": 3,
+      "padding-block-end": 1,
+      "border-inline-start": 1,
+      "border-inline-end": 1,
+      "flex-wrap": 5,
+      "justify-content": 7,
+      "min-block-size": 2,
+      "padding-inline-end": 1,
+      "flex": 4,
+      "align-self": 1,
+      "padding-block": 2,
+      "box-shadow": 1,
+      "inline-size": 1,
+      "block-size": 1,
+      "border": 2,
+      "border-radius": 2,
+      "flex-direction": 2,
+      "font": 5,
+      "font-weight": 2,
+      "padding-inline-start": 2,
+      "column-gap": 2,
+      "grid-row": 5,
+      "grid-column": 4,
+      "min-inline-size": 1
+    },
+    "src/pages/computers/parts/WhoTable.module.css": {
+      "display": 13,
+      "grid-template-columns": 7,
+      "gap": 9,
+      "align-items": 7,
+      "max-inline-size": 3,
+      "font": 6,
+      "column-gap": 2,
+      "grid-column": 5,
+      "padding-block-end": 1,
+      "padding-inline-start": 2,
+      "min-block-size": 2,
+      "padding-block": 3,
+      "border-block-start": 2,
+      "border-block-end": 2,
+      "font-weight": 1,
+      "justify-items": 1,
+      "block-size": 1,
+      "padding-block-start": 1,
+      "flex-wrap": 1,
+      "row-gap": 2,
+      "flex-direction": 1
+    },
+    "src/pages/computers/parts/create/window.module.css": {
+      "display": 5,
+      "grid-template-columns": 1,
+      "gap": 5,
+      "align-items": 4,
+      "grid-column": 1,
+      "flex-wrap": 2,
+      "font": 3
+    },
+    "src/pages/computers/parts/inside/access/calm.module.css": {
+      "display": 19,
+      "flex-direction": 2,
+      "gap": 17,
+      "position": 2,
+      "flex-flow": 2,
+      "align-items": 9,
+      "inset-block-start": 1,
+      "inset-inline-end": 1,
+      "min-block-size": 5,
+      "inline-size": 6,
+      "block-size": 3,
+      "margin-inline": 2,
+      "padding-block": 1,
+      "padding-inline-end": 1,
+      "border-block-start": 3,
+      "grid-template-columns": 10,
+      "padding": 5,
+      "font": 5,
+      "font-weight": 2,
+      "padding-block-start": 1,
+      "margin-block-start": 3,
+      "justify-content": 2,
+      "margin-inline-end": 2,
+      "flex": 1,
+      "max-inline-size": 2,
+      "flex-wrap": 2,
+      "border": 2,
+      "border-radius": 2,
+      "margin-block-end": 2,
+      "margin-inline-start": 1,
+      "grid-column": 4,
+      "border-block-end": 1,
+      "column-gap": 1,
+      "min-inline-size": 1,
+      "padding-inline": 4,
+      "grid-row": 2,
+      "padding-inline-start": 1
+    },
+    "src/pages/computers/parts/inside/all/all.module.css": {
+      "--*": 5,
+      "display": 30,
+      "flex-direction": 8,
+      "gap": 33,
+      "flex-wrap": 9,
+      "align-items": 22,
+      "min-block-size": 6,
+      "margin-inline": 1,
+      "flex": 3,
+      "justify-content": 6,
+      "font": 9,
+      "margin-inline-end": 1,
+      "grid-template-columns": 5,
+      "block-size": 3,
+      "align-content": 1,
+      "grid-auto-flow": 1,
+      "grid-row-end": 1,
+      "grid-template-rows": 1,
+      "margin": 1,
+      "margin-inline-start": 1,
+      "font-weight": 2,
+      "padding-block": 2,
+      "border-block-start": 3,
+      "position": 4,
+      "inset-block": 2,
+      "inset-inline-end": 1,
+      "border-inline-start": 1,
+      "inset-block-end": 1,
+      "inline-size": 4,
+      "margin-block": 1,
+      "max-inline-size": 1,
+      "padding-block-start": 2,
+      "padding": 1,
+      "border": 1,
+      "border-radius": 1,
+      "border-style": 2,
+      "grid-column": 1,
+      "flex-flow": 2,
+      "padding-inline": 2,
+      "flex-basis": 1
+    },
+    "src/pages/computers/parts/inside/all/card/Counts.module.css": {
+      "--*": 1,
+      "gap": 3,
+      "padding": 3,
+      "margin": 1,
+      "display": 3,
+      "align-items": 2,
+      "justify-content": 1,
+      "flex-direction": 1,
+      "margin-inline": 1,
+      "min-block-size": 1,
+      "padding-inline": 1,
+      "font": 1,
+      "border-radius": 1,
+      "font-weight": 1,
+      "max-block-size": 1
+    },
+    "src/pages/computers/parts/inside/all/card/Groups.module.css": {
+      "display": 3,
+      "flex-direction": 2,
+      "gap": 3,
+      "padding": 4,
+      "flex": 3,
+      "--*": 1,
+      "padding-block": 2,
+      "border-block-start": 2,
+      "font-weight": 1,
+      "flex-wrap": 1,
+      "align-items": 1,
+      "padding-inline-start": 1,
+      "flex-flow": 1,
+      "align-content": 1
+    },
+    "src/pages/computers/parts/inside/all/card/bits.module.css": {
+      "position": 4,
+      "display": 11,
+      "flex-direction": 1,
+      "font": 3,
+      "border-radius": 3,
+      "box-shadow": 3,
+      "gap": 7,
+      "align-items": 8,
+      "min-block-size": 4,
+      "margin-inline-start": 2,
+      "margin-block": 1,
+      "margin-inline": 2,
+      "flex-wrap": 1,
+      "justify-content": 1,
+      "padding-inline": 2,
+      "place-items": 1,
+      "inline-size": 1,
+      "font-weight": 1
+    },
+    "src/pages/computers/parts/inside/all/list.module.css": {
+      "position": 1,
+      "inline-size": 3,
+      "block-size": 4,
+      "padding-block": 2,
+      "display": 13,
+      "gap": 11,
+      "align-items": 11,
+      "font-weight": 1,
+      "margin-inline": 1,
+      "flex-wrap": 2,
+      "flex": 1,
+      "max-inline-size": 2,
+      "padding-inline-start": 1,
+      "font-variant-numeric": 1,
+      "font": 2
+    },
+    "src/pages/computers/parts/inside/desktop/desktop.module.css": {
+      "display": 13,
+      "flex-direction": 4,
+      "flex-wrap": 4,
+      "gap": 11,
+      "align-items": 8,
+      "min-block-size": 2,
+      "padding-block-end": 2,
+      "font": 3,
+      "inline-size": 6,
+      "block-size": 7,
+      "flex": 3,
+      "justify-content": 4,
+      "--*": 2,
+      "position": 8,
+      "padding": 1,
+      "inset": 1,
+      "flex-basis": 1
+    },
+    "src/pages/computers/parts/inside/overview/overview.module.css": {
+      "display": 22,
+      "flex-direction": 4,
+      "gap": 21,
+      "grid-template-columns": 12,
+      "flex": 7,
+      "position": 3,
+      "align-items": 14,
+      "justify-content": 3,
+      "padding": 1,
+      "font": 9,
+      "margin-block-end": 2,
+      "max-inline-size": 3,
+      "padding-inline": 3,
+      "min-inline-size": 2,
+      "block-size": 2,
+      "margin-block": 3,
+      "padding-block": 2,
+      "flex-wrap": 6,
+      "min-block-size": 2,
+      "margin-block-start": 1,
+      "grid-column": 1,
+      "font-variant-numeric": 2,
+      "border-block-start": 1,
+      "margin": 2,
+      "font-weight": 1,
+      "column-gap": 1,
+      "grid-template-rows": 1,
+      "flex-basis": 1,
+      "margin-inline-end": 1,
+      "padding-inline-end": 1
+    },
+    "src/pages/computers/parts/inside/programs/programs.module.css": {
+      "display": 35,
+      "gap": 27,
+      "grid-template-columns": 5,
+      "column-gap": 2,
+      "align-items": 18,
+      "justify-items": 2,
+      "margin-block-start": 2,
+      "font": 18,
+      "letter-spacing": 2,
+      "inline-size": 2,
+      "min-block-size": 7,
+      "grid-column": 13,
+      "justify-self": 2,
+      "margin": 1,
+      "position": 5,
+      "inset": 1,
+      "border-block-start": 3,
+      "row-gap": 1,
+      "padding": 3,
+      "max-inline-size": 2,
+      "flex-wrap": 10,
+      "padding-block": 3,
+      "font-weight": 2,
+      "font-size": 3,
+      "justify-content": 7,
+      "margin-inline-start": 1,
+      "grid-row": 10,
+      "max-block-size": 1,
+      "padding-block-start": 1,
+      "margin-block": 1,
+      "padding-block-end": 1,
+      "grid-area": 14,
+      "align-self": 1
+    },
+    "src/pages/computers/parts/inside/settings/settings.module.css": {
+      "display": 16,
+      "flex-direction": 3,
+      "gap": 13,
+      "grid-template-columns": 4,
+      "align-items": 9,
+      "padding-block-start": 2,
+      "inline-size": 6,
+      "min-block-size": 2,
+      "font": 5,
+      "flex-wrap": 4,
+      "flex": 4,
+      "grid-column": 1,
+      "margin-inline-start": 2,
+      "place-items": 2,
+      "block-size": 4,
+      "box-shadow": 2,
+      "margin-block-start": 2,
+      "position": 4,
+      "border-block-start": 2,
+      "padding-block-end": 1,
+      "min-inline-size": 1,
+      "padding-block": 1,
+      "padding-inline-end": 1,
+      "justify-content": 1
+    },
+    "src/pages/computers/parts/inside/storage/storage.module.css": {
+      "gap": 10,
+      "display": 13,
+      "position": 6,
+      "grid-template-columns": 3,
+      "align-items": 7,
+      "min-block-size": 3,
+      "padding-block": 2,
+      "inset-inline-start": 1,
+      "inline-size": 6,
+      "inset-block-start": 2,
+      "inset-block-end": 1,
+      "place-items": 1,
+      "block-size": 5,
+      "font": 9,
+      "flex-wrap": 3,
+      "letter-spacing": 2,
+      "justify-content": 1,
+      "margin-inline-start": 1,
+      "--*": 2,
+      "padding": 2,
+      "inset": 1,
+      "padding-block-start": 3,
+      "margin-block": 1,
+      "border-block-start": 3,
+      "padding-block-end": 2,
+      "flex-direction": 1,
+      "grid-column": 4,
+      "justify-self": 2,
+      "grid-row": 1,
+      "margin-block-start": 2,
+      "align-self": 1
+    },
+    "src/pages/computers/parts/parts.module.css": {
+      "font-family": 3,
+      "font-size": 6,
+      "font-variant-numeric": 2,
+      "display": 41,
+      "align-items": 27,
+      "gap": 36,
+      "max-inline-size": 7,
+      "inline-size": 6,
+      "block-size": 3,
+      "border-radius": 1,
+      "flex-direction": 15,
+      "font": 4,
+      "font-weight": 3,
+      "flex-wrap": 9,
+      "line-height": 1,
+      "flex": 7,
+      "grid-template-columns": 4,
+      "border-block": 1,
+      "border-inline-start": 1,
+      "position": 2,
+      "justify-content": 9,
+      "min-block-size": 7,
+      "padding": 1,
+      "padding-block": 4,
+      "inset-block-start": 1,
+      "inset-inline-end": 1,
+      "box-shadow": 3,
+      "padding-inline": 8,
+      "border-block-start": 4,
+      "margin-inline-end": 1,
+      "--*": 1,
+      "grid-template-areas": 1,
+      "grid-area": 3,
+      "min-inline-size": 1,
+      "padding-inline-start": 1,
+      "align-self": 1,
+      "padding-block-end": 1,
+      "max-block-size": 2,
+      "border-block-end": 1,
+      "padding-block-start": 1
+    },
+    "src/pages/computers/parts/projects/projects.module.css": {
+      "--*": 1,
+      "display": 10,
+      "grid-template-columns": 6,
+      "align-content": 1,
+      "gap": 7,
+      "padding-block": 5,
+      "align-items": 4,
+      "column-gap": 2,
+      "padding-inline": 4,
+      "border-inline-start": 2,
+      "font": 8,
+      "font-weight": 4,
+      "flex": 2,
+      "justify-content": 3,
+      "padding": 3,
+      "padding-inline-start": 1,
+      "border-block-end": 1,
+      "max-inline-size": 1,
+      "flex-direction": 1,
+      "flex-wrap": 1,
+      "min-block-size": 1,
+      "padding-block-end": 2,
+      "align-self": 1,
+      "padding-block-start": 1,
+      "border-block-start": 1,
+      "position": 2,
+      "inset-inline-start": 1,
+      "padding-inline-end": 1
+    },
+    "src/pages/computers/parts/room/room.module.css": {
+      "display": 2,
+      "gap": 2,
+      "align-items": 1,
+      "max-inline-size": 1,
+      "font": 1,
+      "flex": 1,
+      "inline-size": 3,
+      "min-inline-size": 2,
+      "block-size": 2
+    },
+    "src/pages/computers/parts/servers/servers.module.css": {
+      "--*": 2,
+      "display": 12,
+      "grid-template-columns": 3,
+      "align-content": 2,
+      "gap": 10,
+      "flex": 3,
+      "font": 8,
+      "align-items": 7,
+      "justify-content": 2,
+      "padding": 5,
+      "column-gap": 1,
+      "min-block-size": 5,
+      "font-weight": 2,
+      "max-inline-size": 1,
+      "min-inline-size": 1,
+      "font-size": 2,
+      "flex-wrap": 3,
+      "border-block": 1,
+      "border-inline-start": 2,
+      "padding-inline-start": 2,
+      "border-block-end": 1,
+      "grid-auto-flow": 1,
+      "grid-auto-columns": 1,
+      "padding-inline-end": 2,
+      "font-variant-numeric": 1,
+      "flex-direction": 1,
+      "row-gap": 1,
+      "inline-size": 1,
+      "padding-block": 3,
+      "border-block-start": 1,
+      "padding-inline": 1
+    },
+    "src/pages/computers/parts/ssh/ssh.module.css": {
+      "display": 9,
+      "grid-template-columns": 1,
+      "gap": 8,
+      "flex-wrap": 2,
+      "align-items": 6,
+      "min-block-size": 1,
+      "flex": 2,
+      "flex-direction": 1,
+      "font": 4,
+      "inline-size": 1,
+      "margin-block-start": 1
+    },
+    "src/pages/computers/parts/wall/wall.module.css": {
+      "display": 33,
+      "flex-wrap": 8,
+      "gap": 27,
+      "align-items": 24,
+      "block-size": 12,
+      "column-gap": 2,
+      "align-content": 3,
+      "row-gap": 1,
+      "padding-block": 1,
+      "margin-block": 3,
+      "--*": 2,
+      "position": 11,
+      "padding-inline-start": 3,
+      "border-inline-start": 1,
+      "flex": 10,
+      "justify-content": 3,
+      "max-inline-size": 3,
+      "inline-size": 9,
+      "font": 10,
+      "inset-block": 1,
+      "inset-inline": 1,
+      "font-weight": 1,
+      "border": 2,
+      "flex-direction": 7,
+      "inset": 1,
+      "padding": 10,
+      "border-block-start": 2,
+      "inset-block-end": 2,
+      "inset-inline-end": 2,
+      "min-block-size": 3,
+      "margin-inline": 1,
+      "border-radius": 2,
+      "padding-inline": 1,
+      "grid-template-columns": 5,
+      "align-self": 1,
+      "inset-block-start": 1,
+      "grid-column": 2,
+      "padding-inline-end": 2,
+      "grid-row": 1
+    },
+    "src/pages/dashboards/HomeTiles.module.css": {
+      "grid-template-columns": 1,
+      "align-self": 1,
+      "max-block-size": 1
+    },
+    "src/pages/dashboards/List.module.css": {
+      "display": 8,
+      "grid-template-columns": 2,
+      "gap": 5,
+      "flex": 6,
+      "flex-direction": 3,
+      "font": 3,
+      "margin-block-start": 1,
+      "margin": 1,
+      "align-self": 2,
+      "grid-auto-rows": 1,
+      "block-size": 7,
+      "padding": 2,
+      "border": 2,
+      "align-items": 1,
+      "inline-size": 3,
+      "max-inline-size": 1
+    },
+    "src/pages/domains/addresses/Book.module.css": {
+      "font": 2,
+      "display": 6,
+      "flex-wrap": 2,
+      "align-items": 3,
+      "gap": 6,
+      "font-weight": 1,
+      "flex": 1,
+      "justify-items": 2
+    },
+    "src/pages/domains/addresses/Edit.module.css": {
+      "display": 1,
+      "flex-wrap": 1,
+      "align-items": 1,
+      "gap": 1,
+      "line-height": 1,
+      "padding-block": 1,
+      "padding-block-start": 1,
+      "border-block-start": 1
+    },
+    "src/pages/domains/addresses/Fields.module.css": {
+      "display": 2,
+      "grid-template-columns": 1,
+      "align-items": 3,
+      "gap": 2,
+      "align-self": 1,
+      "min-block-size": 1
+    },
+    "src/pages/domains/parts/About.module.css": {
+      "display": 1,
+      "grid-column": 1,
+      "gap": 1,
+      "margin-inline": 1,
+      "padding-block-end": 2,
+      "border-block-end": 1,
+      "inline-size": 1
+    },
+    "src/pages/domains/parts/Board.module.css": {
+      "display": 10,
+      "flex-wrap": 3,
+      "gap": 11,
+      "margin": 3,
+      "align-items": 5,
+      "min-block-size": 2,
+      "padding": 3,
+      "border-radius": 1,
+      "font": 9,
+      "font-weight": 3,
+      "inline-size": 1,
+      "block-size": 1,
+      "font-size": 2,
+      "letter-spacing": 2,
+      "padding-block-start": 1,
+      "border-block-start": 1,
+      "grid-template-columns": 1,
+      "grid-column": 1
+    },
+    "src/pages/domains/parts/DomainPitch.module.css": {
+      "display": 1,
+      "justify-items": 1,
+      "gap": 1,
+      "font": 2,
+      "max-inline-size": 1,
+      "margin": 1
+    },
+    "src/pages/domains/parts/Domains.module.css": {
+      "font-family": 3,
+      "font-size": 2,
+      "line-height": 1,
+      "font-weight": 2,
+      "font-variant-numeric": 1,
+      "display": 7,
+      "grid-template-columns": 10,
+      "gap": 5,
+      "align-items": 4,
+      "border": 2,
+      "padding": 6,
+      "padding-inline": 2,
+      "flex": 1,
+      "font": 1,
+      "letter-spacing": 1,
+      "max-inline-size": 1,
+      "grid-column": 1,
+      "justify-content": 1,
+      "flex-direction": 1
+    },
+    "src/pages/domains/parts/Endings.module.css": {
+      "padding-block-start": 1,
+      "padding-block-end": 1,
+      "font": 5,
+      "display": 5,
+      "column-gap": 1,
+      "border-block-start": 1,
+      "grid-template-columns": 6,
+      "gap": 4,
+      "align-items": 2,
+      "padding": 2,
+      "font-weight": 2,
+      "grid-column": 4,
+      "position": 2,
+      "inline-size": 2,
+      "min-block-size": 1,
+      "border-radius": 1,
+      "--*": 2,
+      "box-shadow": 1,
+      "font-variant-numeric": 1,
+      "font-size": 1,
+      "grid-template-rows": 2,
+      "grid-auto-flow": 1,
+      "block-size": 1,
+      "grid-row": 2
+    },
+    "src/pages/domains/parts/Frame.module.css": {
+      "padding": 4,
+      "min-block-size": 1,
+      "font": 1,
+      "letter-spacing": 1,
+      "display": 1,
+      "align-items": 1,
+      "gap": 1,
+      "--*": 2
+    },
+    "src/pages/domains/parts/PointLine.module.css": {
+      "display": 11,
+      "gap": 10,
+      "max-inline-size": 2,
+      "grid-template-columns": 5,
+      "flex-direction": 1,
+      "align-items": 2,
+      "flex": 1,
+      "inline-size": 2,
+      "margin-block-end": 1,
+      "align-content": 2,
+      "font": 6,
+      "letter-spacing": 1,
+      "place-items": 2,
+      "block-size": 1,
+      "border": 1,
+      "border-radius": 1,
+      "padding-inline-end": 1
+    },
+    "src/pages/domains/parts/Way.module.css": {
+      "display": 5,
+      "grid-template-columns": 3,
+      "padding": 1,
+      "gap": 5,
+      "align-content": 1,
+      "padding-inline-end": 1,
+      "align-items": 3,
+      "flex": 1,
+      "block-size": 1,
+      "margin-inline-end": 1,
+      "justify-items": 1,
+      "font": 2,
+      "letter-spacing": 1,
+      "margin-block-start": 1
+    },
+    "src/pages/feed/feed.module.css": {
+      "--*": 27,
+      "position": 8,
+      "block-size": 11,
+      "padding": 9,
+      "display": 41,
+      "flex-direction": 20,
+      "align-items": 20,
+      "gap": 26,
+      "min-block-size": 16,
+      "flex": 25,
+      "font": 24,
+      "letter-spacing": 2,
+      "padding-inline": 7,
+      "padding-block": 7,
+      "font-weight": 5,
+      "inline-size": 11,
+      "align-self": 3,
+      "flex-wrap": 5,
+      "margin-block-start": 4,
+      "flex-basis": 1,
+      "border": 2,
+      "border-radius": 3,
+      "border-block-end": 3,
+      "border-block-start": 4,
+      "justify-content": 3,
+      "line-height": 4,
+      "box-shadow": 2,
+      "margin-inline-end": 1,
+      "padding-block-start": 5,
+      "margin-block-end": 2,
+      "grid-template-columns": 2,
+      "grid-auto-rows": 1,
+      "font-size": 1,
+      "flex-flow": 3,
+      "grid-template-rows": 1,
+      "column-gap": 1,
+      "grid-area": 4,
+      "max-block-size": 1,
+      "margin": 1,
+      "margin-inline-start": 2,
+      "padding-inline-end": 1,
+      "max-inline-size": 1,
+      "inset-inline-start": 1,
+      "grid-column": 1
+    },
+    "src/pages/feed/parts/Bots.module.css": {
+      "display": 26,
+      "flex": 15,
+      "flex-direction": 8,
+      "padding": 16,
+      "grid-auto-columns": 4,
+      "grid-auto-flow": 4,
+      "gap": 25,
+      "position": 1,
+      "align-items": 9,
+      "margin-block-end": 3,
+      "border": 3,
+      "border-radius": 8,
+      "font": 20,
+      "box-shadow": 2,
+      "padding-block-end": 2,
+      "--*": 7,
+      "place-items": 1,
+      "inline-size": 3,
+      "block-size": 2,
+      "justify-self": 3,
+      "max-inline-size": 4,
+      "grid-template-columns": 3,
+      "grid-template-rows": 3,
+      "max-block-size": 3,
+      "padding-block": 4,
+      "grid-auto-rows": 1,
+      "justify-content": 4,
+      "min-block-size": 5,
+      "padding-block-start": 2,
+      "border-block-start": 3,
+      "flex-wrap": 3,
+      "align-content": 1,
+      "justify-items": 4,
+      "margin-inline": 1,
+      "padding-inline": 2,
+      "font-size": 1,
+      "line-height": 1,
+      "font-weight": 2
+    },
+    "src/pages/feed/parts/Desk.module.css": {
+      "padding": 8,
+      "padding-block-start": 2,
+      "margin-inline-start": 1,
+      "display": 13,
+      "flex": 6,
+      "grid-template-columns": 3,
+      "grid-template-rows": 3,
+      "inline-size": 7,
+      "align-content": 2,
+      "gap": 9,
+      "margin-inline": 1,
+      "padding-inline": 2,
+      "font": 12,
+      "padding-block": 8,
+      "flex-direction": 2,
+      "align-items": 8,
+      "max-inline-size": 2,
+      "font-weight": 2,
+      "font-size": 4,
+      "position": 6,
+      "place-items": 2,
+      "block-size": 4,
+      "inset-block-end": 1,
+      "inset-inline-end": 1,
+      "justify-content": 1,
+      "min-block-size": 5,
+      "border-block": 1,
+      "margin-inline-end": 1,
+      "inset": 6,
+      "justify-items": 1,
+      "letter-spacing": 4,
+      "--*": 3,
+      "grid-auto-rows": 2,
+      "grid-auto-flow": 1,
+      "border-radius": 1,
+      "align-self": 1,
+      "line-height": 3
+    },
+    "src/pages/feed/parts/First.module.css": {
+      "--*": 4,
+      "display": 17,
+      "flex": 7,
+      "gap": 11,
+      "margin-block-start": 1,
+      "flex-direction": 5,
+      "padding": 6,
+      "flex-wrap": 6,
+      "align-items": 8,
+      "justify-content": 1,
+      "padding-block-end": 6,
+      "border-block-end": 3,
+      "min-block-size": 7,
+      "font": 11,
+      "padding-inline": 2,
+      "padding-block": 9,
+      "letter-spacing": 1,
+      "box-shadow": 1,
+      "inline-size": 3,
+      "block-size": 3,
+      "border-block-start": 3,
+      "row-gap": 1,
+      "flex-basis": 2,
+      "max-inline-size": 1,
+      "grid-template-columns": 2,
+      "column-gap": 1,
+      "padding-block-start": 4,
+      "grid-column": 1,
+      "position": 1,
+      "grid-area": 1,
+      "padding-inline-start": 1
+    },
+    "src/pages/feed/parts/Run.module.css": {
+      "--*": 12,
+      "display": 35,
+      "flex-direction": 10,
+      "block-size": 12,
+      "padding-block": 12,
+      "padding-inline": 4,
+      "align-items": 20,
+      "gap": 23,
+      "min-block-size": 15,
+      "flex-wrap": 7,
+      "flex": 19,
+      "grid-column": 3,
+      "font": 24,
+      "inline-size": 11,
+      "max-inline-size": 8,
+      "padding-block-end": 7,
+      "letter-spacing": 2,
+      "padding-inline-start": 2,
+      "position": 11,
+      "padding-block-start": 9,
+      "inset-block-start": 1,
+      "inset-inline-end": 1,
+      "justify-content": 10,
+      "box-shadow": 4,
+      "align-self": 2,
+      "border-block-end": 1,
+      "grid-template-columns": 7,
+      "grid-area": 5,
+      "padding-inline-end": 1,
+      "align-content": 2,
+      "row-gap": 1,
+      "grid-row": 1,
+      "padding": 5,
+      "border": 6,
+      "border-radius": 5,
+      "justify-items": 1,
+      "justify-self": 2,
+      "max-block-size": 3,
+      "margin-block-start": 1,
+      "inset": 1,
+      "inset-inline": 1,
+      "line-height": 3,
+      "margin": 2,
+      "border-block-start": 1,
+      "flex-shrink": 1,
+      "font-size": 2,
+      "margin-inline-end": 1,
+      "font-weight": 1,
+      "grid-auto-rows": 1,
+      "margin-block": 1,
+      "column-gap": 2,
+      "grid-auto-columns": 1,
+      "grid-auto-flow": 1
+    },
+    "src/pages/files/files.module.css": {
+      "display": 24,
+      "grid-template-columns": 1,
+      "gap": 16,
+      "flex-direction": 7,
+      "flex": 12,
+      "padding-block": 2,
+      "align-items": 9,
+      "min-inline-size": 6,
+      "max-inline-size": 4,
+      "min-block-size": 4,
+      "margin-block-end": 2,
+      "font": 2,
+      "flex-wrap": 4,
+      "row-gap": 1,
+      "justify-content": 2,
+      "flex-basis": 1,
+      "padding-inline-end": 2,
+      "flex-shrink": 1,
+      "font-size": 1,
+      "max-block-size": 1,
+      "align-self": 1,
+      "border-radius": 1,
+      "padding": 2,
+      "border-block-end": 2,
+      "padding-block-start": 1,
+      "padding-block-end": 1,
+      "font-variant-numeric": 1,
+      "padding-inline-start": 1,
+      "margin-inline": 1,
+      "position": 1,
+      "inset-block-end": 1
+    },
+    "src/pages/files/flow/flow.module.css": {
+      "display": 3,
+      "grid-template-columns": 2,
+      "align-items": 3,
+      "justify-content": 1,
+      "gap": 4,
+      "max-inline-size": 3,
+      "flex-direction": 1,
+      "font": 1,
+      "block-size": 3,
+      "flex": 1,
+      "inline-size": 1,
+      "font-size": 1,
+      "line-height": 1
+    },
+    "src/pages/files/pc/guide.module.css": {
+      "display": 8,
+      "flex-direction": 3,
+      "gap": 7,
+      "padding-block": 2,
+      "flex-wrap": 3,
+      "align-items": 3,
+      "inline-size": 3,
+      "border-block-start": 2,
+      "min-block-size": 1,
+      "font": 5,
+      "letter-spacing": 2,
+      "flex": 2,
+      "box-shadow": 1,
+      "place-items": 1,
+      "block-size": 1,
+      "border": 1,
+      "border-radius": 1,
+      "max-inline-size": 3,
+      "padding-block-end": 1,
+      "padding-inline-start": 1
+    },
+    "src/pages/files/places/FileTile.module.css": {
+      "display": 2,
+      "align-items": 2,
+      "justify-content": 2,
+      "inline-size": 5,
+      "block-size": 5
+    },
+    "src/pages/files/places/KindSign.module.css": {
+      "display": 1
+    },
+    "src/pages/files/places/columns.module.css": {
+      "display": 8,
+      "grid-template-columns": 2,
+      "grid-area": 1,
+      "position": 3,
+      "align-self": 1,
+      "justify-self": 2,
+      "block-size": 5,
+      "margin-block-start": 1,
+      "margin-inline-start": 1,
+      "flex-direction": 1,
+      "border-inline-end": 1,
+      "flex": 1,
+      "align-items": 2,
+      "justify-content": 2,
+      "padding-inline": 2,
+      "border-block-end": 1,
+      "font": 4,
+      "padding": 2,
+      "--*": 2,
+      "gap": 1,
+      "inset-inline-end": 1
+    },
+    "src/pages/files/places/desk.module.css": {
+      "block-size": 2,
+      "padding-block-end": 1,
+      "--*": 2,
+      "display": 13,
+      "flex": 5,
+      "grid-template-columns": 4,
+      "position": 2,
+      "inset": 2,
+      "padding": 6,
+      "padding-block-start": 2,
+      "flex-direction": 4,
+      "gap": 9,
+      "grid-template-rows": 1,
+      "justify-content": 1,
+      "min-block-size": 3,
+      "margin-block-end": 1,
+      "font": 6,
+      "align-items": 3,
+      "border-block-start": 1,
+      "margin": 1,
+      "margin-block-start": 1,
+      "flex-wrap": 2,
+      "margin-inline-end": 1,
+      "max-inline-size": 1,
+      "max-block-size": 1,
+      "border": 1,
+      "inline-size": 1,
+      "border-collapse": 1,
+      "border-block-end": 1,
+      "font-variant-numeric": 1
+    },
+    "src/pages/files/places/folderTree.module.css": {
+      "display": 7,
+      "grid-template-columns": 4,
+      "grid-area": 1,
+      "position": 3,
+      "flex-direction": 1,
+      "align-self": 1,
+      "justify-self": 1,
+      "inline-size": 2,
+      "block-size": 3,
+      "margin-block-start": 1,
+      "border-inline-end": 1,
+      "margin-inline-start": 2,
+      "align-items": 4,
+      "justify-content": 1,
+      "padding-inline": 1,
+      "font": 4,
+      "flex": 1,
+      "padding": 1,
+      "min-block-size": 2,
+      "padding-inline-start": 1,
+      "border-radius": 1,
+      "place-items": 1,
+      "gap": 1,
+      "inset-inline-end": 1
+    },
+    "src/pages/files/places/places.module.css": {
+      "padding-block": 2,
+      "padding-inline": 4,
+      "display": 6,
+      "gap": 4,
+      "flex-direction": 3,
+      "padding-block-end": 3,
+      "margin-block": 1,
+      "margin-inline-end": 1,
+      "margin-block-start": 1,
+      "flex-wrap": 1,
+      "padding-inline-start": 1,
+      "align-items": 1,
+      "block-size": 1,
+      "padding": 1,
+      "padding-block-start": 1,
+      "min-block-size": 1,
+      "border-block-end": 1,
+      "margin-inline": 1
+    },
+    "src/pages/files/places/tileName.module.css": {
+      "inline-size": 1,
+      "max-inline-size": 1
+    },
+    "src/pages/files/shares/shareTiles.module.css": {
+      "position": 3,
+      "display": 6,
+      "grid-template-columns": 2,
+      "align-items": 6,
+      "gap": 5,
+      "min-block-size": 1,
+      "padding-block": 2,
+      "border-block-start": 1,
+      "flex-direction": 2,
+      "font": 6,
+      "max-inline-size": 3,
+      "letter-spacing": 2,
+      "border-radius": 1,
+      "box-shadow": 1,
+      "padding-inline-start": 1,
+      "justify-self": 1,
+      "grid-column": 1,
+      "flex-wrap": 1,
+      "flex": 1,
+      "margin": 2,
+      "grid-template-areas": 1,
+      "grid-area": 7
+    },
+    "src/pages/files/storage/storage.module.css": {
+      "display": 2,
+      "flex-direction": 1,
+      "border-block-start": 1,
+      "flex-wrap": 1,
+      "align-items": 1,
+      "justify-content": 1,
+      "gap": 1,
+      "padding": 1,
+      "border-block-end": 1,
+      "font-weight": 1
+    },
+    "src/pages/files/transfers/movingRows.module.css": {
+      "display": 4,
+      "grid-template-columns": 3,
+      "column-gap": 1,
+      "grid-column": 3,
+      "align-items": 2,
+      "gap": 3,
+      "min-block-size": 1,
+      "padding-block": 1,
+      "border-block-start": 1,
+      "flex-direction": 1,
+      "font": 2,
+      "justify-content": 2,
+      "max-inline-size": 1,
+      "flex-wrap": 1
+    },
+    "src/pages/guide/parts/guide.module.css": {
+      "flex": 5,
+      "display": 13,
+      "grid-template-columns": 12,
+      "row-gap": 2,
+      "column-gap": 4,
+      "align-items": 7,
+      "position": 3,
+      "inset-block-start": 2,
+      "flex-direction": 5,
+      "gap": 5,
+      "font-size": 1,
+      "padding-block-start": 2,
+      "padding-inline": 1,
+      "max-inline-size": 4,
+      "grid-column": 8,
+      "min-block-size": 3,
+      "padding-inline-end": 2,
+      "font-weight": 1,
+      "min-inline-size": 1,
+      "grid-row": 6,
+      "--*": 6,
+      "max-block-size": 1,
+      "padding": 1,
+      "padding-block": 2,
+      "padding-inline-start": 2,
+      "border-block-start": 1,
+      "line-height": 1
+    },
+    "src/pages/guide/parts/start.module.css": {
+      "min-block-size": 2,
+      "display": 13,
+      "flex-wrap": 5,
+      "align-items": 4,
+      "justify-content": 2,
+      "gap": 10,
+      "padding-block-start": 2,
+      "border-block-start": 1,
+      "font": 7,
+      "flex-direction": 5,
+      "position": 3,
+      "grid-template-columns": 1,
+      "column-gap": 1,
+      "padding-block": 1,
+      "inset-block": 1,
+      "inset-inline-start": 1,
+      "block-size": 2,
+      "border-inline-start": 1,
+      "place-items": 1,
+      "inline-size": 1,
+      "box-shadow": 1,
+      "flex": 1,
+      "min-inline-size": 1,
+      "max-inline-size": 1,
+      "font-weight": 1,
+      "flex-basis": 4
+    },
+    "src/pages/guide/quick/quick.module.css": {
+      "display": 7,
+      "flex-direction": 1,
+      "gap": 7,
+      "padding": 2,
+      "grid-template-columns": 3,
+      "margin-inline": 1,
+      "padding-block-end": 1,
+      "border-block-end": 1,
+      "position": 2,
+      "justify-items": 2,
+      "align-content": 1,
+      "min-block-size": 1,
+      "font": 4,
+      "box-shadow": 1,
+      "font-weight": 1,
+      "align-items": 1,
+      "padding-block-start": 1,
+      "border-block-start": 1,
+      "justify-self": 1,
+      "margin": 1
+    },
+    "src/pages/home/away/away.module.css": {
+      "display": 5,
+      "flex-direction": 2,
+      "align-items": 2,
+      "gap": 2,
+      "margin-inline": 1,
+      "padding": 1,
+      "border-radius": 1,
+      "font": 4,
+      "font-variant-numeric": 1,
+      "min-inline-size": 1,
+      "place-items": 1,
+      "inline-size": 2,
+      "block-size": 2,
+      "flex": 1,
+      "flex-wrap": 1
+    },
+    "src/pages/home/now/computersRow.module.css": {
+      "display": 5,
+      "grid-template-columns": 2,
+      "column-gap": 2,
+      "position": 1,
+      "align-items": 4,
+      "gap": 3,
+      "flex": 1,
+      "min-block-size": 3,
+      "border-radius": 2,
+      "grid-area": 2,
+      "justify-self": 1,
+      "align-self": 3,
+      "font": 3,
+      "grid-column": 1,
+      "inline-size": 1,
+      "block-size": 1,
+      "border": 1,
+      "font-weight": 1
+    },
+    "src/pages/home/now/now.module.css": {
+      "--*": 11,
+      "display": 20,
+      "grid-column": 2,
+      "grid-template-columns": 9,
+      "gap": 10,
+      "flex-direction": 5,
+      "align-items": 10,
+      "min-block-size": 7,
+      "font": 12,
+      "font-size": 3,
+      "min-inline-size": 2,
+      "padding-inline": 5,
+      "border-radius": 8,
+      "margin-inline-end": 2,
+      "padding": 7,
+      "border": 3,
+      "margin-inline": 4,
+      "position": 4,
+      "padding-block": 3,
+      "border-block-start": 5,
+      "justify-content": 3,
+      "inline-size": 4,
+      "block-size": 5,
+      "box-shadow": 3,
+      "flex": 2,
+      "column-gap": 2,
+      "margin": 1,
+      "max-inline-size": 2,
+      "font-variant-numeric": 1,
+      "flex-wrap": 1,
+      "padding-inline-start": 1,
+      "align-self": 2,
+      "margin-block": 2,
+      "margin-inline-start": 1,
+      "margin-block-end": 2,
+      "grid-auto-flow": 1,
+      "align-content": 1,
+      "grid-area": 10,
+      "font-weight": 1
+    },
+    "src/pages/home/parts/frame.module.css": {
+      "position": 1,
+      "padding-inline": 1,
+      "row-gap": 2
+    },
+    "src/pages/home/parts/home.module.css": {
+      "display": 33,
+      "grid-template-columns": 8,
+      "gap": 27,
+      "padding": 5,
+      "box-shadow": 2,
+      "padding-block-start": 4,
+      "padding-inline-end": 1,
+      "align-items": 14,
+      "flex-wrap": 4,
+      "justify-content": 5,
+      "font": 4,
+      "padding-block": 1,
+      "max-inline-size": 1,
+      "font-variant-numeric": 3,
+      "flex-direction": 12,
+      "font-size": 7,
+      "font-weight": 7,
+      "letter-spacing": 1,
+      "position": 2,
+      "inline-size": 7,
+      "block-size": 7,
+      "border": 2,
+      "border-radius": 6,
+      "inset-block-start": 1,
+      "inset-inline-end": 1,
+      "line-height": 6,
+      "grid-column": 8,
+      "min-block-size": 6,
+      "flex": 5,
+      "column-gap": 2,
+      "flex-basis": 3,
+      "border-block-start": 2,
+      "min-inline-size": 1,
+      "--*": 4,
+      "grid-auto-rows": 1,
+      "grid-template-rows": 1,
+      "padding-inline-start": 1,
+      "padding-block-end": 2
+    },
+    "src/pages/home/parts/parts.module.css": {
+      "max-inline-size": 4,
+      "display": 13,
+      "flex-direction": 3,
+      "gap": 9,
+      "flex-wrap": 2,
+      "align-items": 5,
+      "flex-basis": 1,
+      "padding": 3,
+      "font": 1,
+      "position": 1,
+      "inline-size": 5,
+      "block-size": 2,
+      "--*": 1,
+      "grid-template-columns": 3,
+      "margin-inline": 1,
+      "padding-inline": 3,
+      "padding-block-end": 1,
+      "flex": 1,
+      "justify-content": 2,
+      "min-block-size": 2,
+      "grid-column": 3,
+      "padding-block": 1,
+      "border-radius": 2,
+      "border": 1,
+      "font-size": 1,
+      "min-inline-size": 1,
+      "margin-inline-end": 1,
+      "align-self": 1
+    },
+    "src/pages/home/parts/solid.module.css": {
+      "display": 1,
+      "align-items": 1,
+      "justify-content": 1,
+      "align-self": 1,
+      "inline-size": 1,
+      "block-size": 2,
+      "border-radius": 1
+    },
+    "src/pages/home/parts/starLink.module.css": {
+      "display": 1,
+      "align-items": 1,
+      "gap": 1,
+      "font-variant-numeric": 1
+    },
+    "src/pages/home/parts/steps.module.css": {
+      "display": 6,
+      "grid-template-columns": 3,
+      "gap": 8,
+      "padding": 3,
+      "align-items": 3,
+      "border-radius": 2,
+      "flex": 1,
+      "flex-direction": 1,
+      "justify-content": 1,
+      "inline-size": 1,
+      "block-size": 1,
+      "font": 3,
+      "box-shadow": 1,
+      "flex-wrap": 1,
+      "padding-block-start": 1
+    },
+    "src/pages/home/stage/stage.module.css": {
+      "--*": 15,
+      "display": 38,
+      "flex-direction": 16,
+      "grid-column": 3,
+      "gap": 29,
+      "flex-wrap": 5,
+      "align-items": 22,
+      "inline-size": 15,
+      "block-size": 14,
+      "margin-inline-end": 1,
+      "font": 16,
+      "justify-content": 10,
+      "margin-block-end": 2,
+      "position": 9,
+      "flex": 12,
+      "padding-inline-start": 2,
+      "min-inline-size": 1,
+      "max-inline-size": 6,
+      "padding": 12,
+      "border-radius": 3,
+      "padding-block-end": 3,
+      "padding-inline-end": 2,
+      "grid-template": 1,
+      "grid-area": 4,
+      "padding-inline": 7,
+      "inset-block-end": 1,
+      "inset-inline": 1,
+      "inset-block-start": 1,
+      "grid-template-columns": 5,
+      "min-block-size": 2,
+      "border": 1,
+      "grid-template-rows": 2,
+      "border-start-start-radius": 1,
+      "border-end-start-radius": 1,
+      "box-shadow": 2,
+      "margin-block-start": 1,
+      "padding-block-start": 1,
+      "column-gap": 1,
+      "margin-inline": 1,
+      "place-items": 1,
+      "margin-block": 1
+    },
+    "src/pages/home/widgets/widgets.module.css": {
+      "display": 3,
+      "flex-direction": 1,
+      "gap": 3,
+      "position": 1,
+      "inline-size": 1,
+      "block-size": 3,
+      "padding": 3,
+      "font-size": 2,
+      "border-block-start": 1,
+      "align-items": 2,
+      "min-block-size": 2,
+      "border-block-end": 1,
+      "justify-content": 1,
+      "min-inline-size": 1,
+      "box-shadow": 2,
+      "flex": 1
+    },
+    "src/pages/keys/parts/KeysLook.module.css": {
+      "display": 3,
+      "grid-template-columns": 3,
+      "gap": 2,
+      "align-content": 1,
+      "padding-block-end": 1,
+      "padding": 1,
+      "max-inline-size": 1,
+      "font-size": 1,
+      "font-weight": 1,
+      "--*": 1,
+      "padding-block-start": 1
+    },
+    "src/pages/keys/parts/SshWeb.module.css": {
+      "display": 12,
+      "gap": 9,
+      "padding": 4,
+      "grid-template-columns": 4,
+      "grid-column": 4,
+      "column-gap": 1,
+      "align-items": 5,
+      "min-block-size": 2,
+      "border-block-start": 1,
+      "justify-self": 1,
+      "font-weight": 1,
+      "font": 3,
+      "row-gap": 1,
+      "padding-block": 1,
+      "grid-row": 3,
+      "padding-inline-start": 1,
+      "flex": 1,
+      "flex-direction": 1
+    },
+    "src/pages/keys/parts/keys.module.css": {
+      "font": 1,
+      "font-weight": 2,
+      "display": 24,
+      "gap": 20,
+      "flex-wrap": 4,
+      "justify-content": 3,
+      "--*": 1,
+      "flex-direction": 7,
+      "padding-block": 5,
+      "padding-inline": 1,
+      "border-block-end": 2,
+      "padding-inline-start": 2,
+      "grid-template-columns": 5,
+      "font-size": 6,
+      "grid-column": 2,
+      "align-items": 9,
+      "padding": 4,
+      "font-family": 1,
+      "align-self": 1,
+      "border-radius": 1,
+      "padding-block-end": 1,
+      "border-block-start": 1,
+      "line-height": 1
+    },
+    "src/pages/logs/parts/Elsewhere.module.css": {
+      "display": 2,
+      "flex-wrap": 1,
+      "align-items": 2,
+      "gap": 2,
+      "font": 1,
+      "min-block-size": 2,
+      "padding": 1,
+      "border": 1,
+      "border-radius": 1,
+      "font-weight": 1,
+      "font-variant-numeric": 1,
+      "margin-inline-start": 1
+    },
+    "src/pages/logs/parts/Logs.module.css": {
+      "display": 22,
+      "flex": 12,
+      "flex-direction": 6,
+      "gap": 19,
+      "padding-block-end": 3,
+      "--*": 7,
+      "padding-block": 2,
+      "padding-inline-end": 1,
+      "flex-wrap": 5,
+      "align-items": 12,
+      "min-inline-size": 2,
+      "inline-size": 6,
+      "block-size": 6,
+      "flex-basis": 1,
+      "grid-template-rows": 3,
+      "min-block-size": 6,
+      "max-block-size": 2,
+      "grid-template-columns": 2,
+      "position": 7,
+      "padding-inline": 2,
+      "font": 12,
+      "inset": 2,
+      "padding": 6,
+      "font-variant-numeric": 5,
+      "justify-content": 5,
+      "max-inline-size": 2,
+      "font-weight": 3,
+      "grid-template-areas": 1,
+      "grid-area": 5,
+      "justify-self": 1,
+      "box-shadow": 3,
+      "border-inline-start": 1,
+      "padding-inline-start": 2,
+      "border-block-start": 1,
+      "border-block-end": 1,
+      "font-size": 5,
+      "inset-block-start": 1,
+      "padding-block-start": 1,
+      "border": 2,
+      "font-family": 2,
+      "line-height": 2,
+      "border-radius": 1
+    },
+    "src/pages/logs/parts/Nearby.module.css": {
+      "margin": 1,
+      "display": 1,
+      "grid-template-columns": 1,
+      "gap": 1,
+      "align-items": 1,
+      "inline-size": 1,
+      "min-block-size": 2,
+      "padding": 1,
+      "border-radius": 1,
+      "font": 3,
+      "font-weight": 1
+    },
+    "src/pages/logs/parts/TimeLine.module.css": {
+      "--*": 4,
+      "display": 12,
+      "flex-direction": 6,
+      "position": 10,
+      "grid-template-columns": 9,
+      "align-items": 12,
+      "padding-inline-end": 2,
+      "font": 7,
+      "font-weight": 2,
+      "font-variant-numeric": 3,
+      "block-size": 6,
+      "border-block-end": 1,
+      "box-shadow": 1,
+      "justify-content": 6,
+      "inline-size": 5,
+      "min-block-size": 6,
+      "inset-block": 2,
+      "margin-inline-start": 3,
+      "padding": 2,
+      "border-radius": 3,
+      "grid-column": 2,
+      "gap": 7,
+      "inset": 1,
+      "border-block-start": 1,
+      "flex": 3,
+      "flex-wrap": 2,
+      "margin-block-start": 1,
+      "row-gap": 2,
+      "padding-block": 1,
+      "margin-inline-end": 1,
+      "align-self": 1
+    },
+    "src/pages/mail/parts/AddressWay.module.css": {
+      "display": 4,
+      "grid-auto-columns": 1,
+      "grid-auto-flow": 2,
+      "padding": 1,
+      "position": 2,
+      "align-content": 1,
+      "gap": 2,
+      "padding-inline-end": 1,
+      "inset-block-start": 1,
+      "inset-inline": 2,
+      "border-block-start": 1,
+      "place-items": 1,
+      "block-size": 1,
+      "justify-items": 2,
+      "max-inline-size": 1,
+      "font": 3,
+      "padding-block-start": 1,
+      "grid-template-columns": 2,
+      "inset-block": 1,
+      "border-inline-start": 1,
+      "column-gap": 1,
+      "grid-area": 1,
+      "align-self": 1
+    },
+    "src/pages/mail/parts/Addresses.module.css": {
+      "display": 3,
+      "flex-wrap": 2,
+      "align-items": 2,
+      "gap": 3,
+      "flex": 1,
+      "margin-block-start": 1,
+      "margin": 1,
+      "font": 2,
+      "font-weight": 1,
+      "grid-template-columns": 2
+    },
+    "src/pages/mail/parts/Compose.module.css": {
+      "--*": 2
+    },
+    "src/pages/mail/parts/HeldMail.module.css": {
+      "display": 5,
+      "gap": 4,
+      "align-items": 3,
+      "padding-block": 1,
+      "border-block-start": 1,
+      "flex": 1,
+      "flex-wrap": 2,
+      "font": 5,
+      "justify-self": 1,
+      "max-inline-size": 2,
+      "flex-basis": 1
+    },
+    "src/pages/mail/parts/Inbox.module.css": {
+      "display": 23,
+      "flex": 20,
+      "flex-direction": 5,
+      "block-size": 9,
+      "border-inline-start": 1,
+      "position": 10,
+      "padding": 8,
+      "margin": 5,
+      "font": 12,
+      "letter-spacing": 2,
+      "align-items": 12,
+      "gap": 11,
+      "grid-template-columns": 4,
+      "padding-inline": 9,
+      "column-gap": 1,
+      "grid-column": 2,
+      "margin-inline-start": 3,
+      "padding-inline-end": 1,
+      "border": 2,
+      "border-radius": 2,
+      "box-shadow": 3,
+      "min-block-size": 5,
+      "border-block-end": 2,
+      "margin-inline": 2,
+      "font-variant-numeric": 2,
+      "margin-inline-end": 3,
+      "place-items": 1,
+      "inline-size": 5,
+      "inset": 3,
+      "max-inline-size": 4,
+      "font-weight": 1,
+      "min-inline-size": 1,
+      "inset-block": 2,
+      "inset-inline-end": 3,
+      "padding-inline-start": 1,
+      "flex-wrap": 2,
+      "align-content": 1,
+      "line-height": 1,
+      "--*": 2,
+      "inset-block-end": 1,
+      "flex-flow": 1,
+      "justify-items": 1
+    },
+    "src/pages/mail/parts/Lanes.module.css": {
+      "display": 7,
+      "gap": 4,
+      "position": 5,
+      "grid-template-columns": 3,
+      "align-items": 5,
+      "column-gap": 1,
+      "min-block-size": 2,
+      "padding": 5,
+      "inset": 2,
+      "border-block-start": 3,
+      "margin-inline-end": 1,
+      "place-items": 1,
+      "justify-items": 1,
+      "max-inline-size": 2,
+      "font": 3,
+      "flex-direction": 1,
+      "padding-inline-start": 1,
+      "grid-column": 4,
+      "padding-inline-end": 1,
+      "block-size": 1,
+      "margin-inline-start": 1,
+      "border-inline-start": 1,
+      "flex-flow": 2,
+      "margin-block-start": 1,
+      "inset-block-start": 1,
+      "inset-inline-end": 1,
+      "border": 1,
+      "--*": 2,
+      "place-content": 1,
+      "justify-content": 1,
+      "padding-block": 1
+    },
+    "src/pages/mail/parts/MailDesk.module.css": {
+      "display": 9,
+      "flex": 4,
+      "grid-template-columns": 8,
+      "gap": 10,
+      "grid-template-rows": 1,
+      "position": 4,
+      "flex-direction": 3,
+      "inset": 2,
+      "padding": 3,
+      "margin-block-end": 1,
+      "font": 7,
+      "align-items": 2,
+      "inline-size": 3,
+      "min-block-size": 1,
+      "padding-inline": 2,
+      "border-radius": 1,
+      "margin-inline": 1,
+      "justify-items": 1,
+      "padding-block-start": 2,
+      "column-gap": 1,
+      "grid-row": 1,
+      "align-self": 1,
+      "max-inline-size": 1,
+      "flex-wrap": 1,
+      "letter-spacing": 1
+    },
+    "src/pages/mail/parts/MailLead.module.css": {
+      "display": 3,
+      "gap": 4,
+      "block-size": 1,
+      "padding-block-end": 1,
+      "flex": 1,
+      "flex-direction": 1,
+      "font": 1
+    },
+    "src/pages/mail/parts/MailList.module.css": {
+      "display": 4,
+      "align-items": 4,
+      "min-inline-size": 2,
+      "gap": 4,
+      "padding-inline": 2,
+      "padding-block-start": 2,
+      "flex-wrap": 2,
+      "min-block-size": 2,
+      "position": 1,
+      "inline-size": 3,
+      "block-size": 2,
+      "font": 4,
+      "border-radius": 2,
+      "flex": 5,
+      "margin-inline-start": 2,
+      "font-weight": 3,
+      "align-self": 1,
+      "box-shadow": 1,
+      "--*": 3,
+      "padding-block": 1
+    },
+    "src/pages/mail/parts/MailPitchWide.module.css": {
+      "display": 3,
+      "flex-direction": 2,
+      "gap": 3,
+      "max-inline-size": 1,
+      "padding": 1,
+      "border": 1,
+      "border-radius": 1,
+      "align-items": 1,
+      "font-weight": 1,
+      "font": 1
+    },
+    "src/pages/mail/parts/Reader.module.css": {
+      "display": 22,
+      "align-items": 9,
+      "gap": 16,
+      "padding-inline-start": 1,
+      "border-inline-start": 1,
+      "font-variant-numeric": 2,
+      "--*": 6,
+      "flex-direction": 5,
+      "margin-block-start": 1,
+      "padding": 5,
+      "grid-template": 3,
+      "column-gap": 1,
+      "grid-area": 4,
+      "place-items": 2,
+      "inline-size": 3,
+      "font": 8,
+      "flex-wrap": 5,
+      "min-block-size": 5,
+      "margin-inline": 1,
+      "flex": 2,
+      "max-inline-size": 3,
+      "grid-template-columns": 2,
+      "padding-block": 2,
+      "border-block": 1,
+      "justify-content": 3,
+      "margin-block": 1,
+      "margin-inline-end": 1,
+      "align-content": 1,
+      "padding-block-start": 1,
+      "border-block-start": 1,
+      "padding-inline": 1,
+      "border": 1,
+      "border-radius": 1,
+      "letter-spacing": 1
+    },
+    "src/pages/mail/parts/Trail.module.css": {
+      "margin-inline-start": 1,
+      "display": 2,
+      "align-items": 2,
+      "gap": 2,
+      "flex": 2,
+      "min-inline-size": 1,
+      "border-block-start": 1,
+      "flex-wrap": 1,
+      "flex-basis": 1
+    },
+    "src/pages/mail/parts/domains/Lists.module.css": {
+      "grid-template-columns": 2
+    },
+    "src/pages/mail/parts/domains/Records.module.css": {
+      "display": 1,
+      "grid-template-columns": 1,
+      "gap": 1
+    },
+    "src/pages/noserver/Cut.module.css": {
+      "display": 4,
+      "flex": 3,
+      "inline-size": 1,
+      "padding": 2,
+      "flex-direction": 2,
+      "border-inline-start": 1,
+      "align-items": 1,
+      "justify-content": 1,
+      "gap": 2,
+      "min-block-size": 1,
+      "padding-inline": 1,
+      "border-block-end": 1,
+      "font": 3,
+      "font-weight": 1
+    },
+    "src/pages/noserver/Desk.module.css": {
+      "position": 2,
+      "display": 4,
+      "flex": 3,
+      "min-block-size": 2,
+      "inset": 1,
+      "align-items": 1,
+      "gap": 1,
+      "padding": 3,
+      "flex-direction": 2,
+      "max-inline-size": 1,
+      "max-block-size": 2,
+      "border": 1,
+      "border-radius": 1,
+      "margin-block-start": 1,
+      "border-block-end": 1,
+      "font": 2
+    },
+    "src/pages/noserver/ServerPitch.module.css": {
+      "display": 9,
+      "flex-direction": 5,
+      "gap": 8,
+      "inline-size": 1,
+      "padding": 5,
+      "align-items": 2,
+      "justify-content": 1,
+      "font": 7,
+      "flex-basis": 1,
+      "max-inline-size": 1,
+      "flex-wrap": 2,
+      "margin": 2,
+      "font-weight": 2,
+      "margin-block-start": 1,
+      "border": 1,
+      "border-radius": 1,
+      "align-self": 2,
+      "grid-template-columns": 2,
+      "flex": 2,
+      "border-inline-start-width": 1,
+      "border-block-end": 1,
+      "block-size": 1,
+      "min-block-size": 1
+    },
+    "src/pages/notes/parts/NotesPitchWide.module.css": {
+      "display": 2,
+      "flex-direction": 1,
+      "gap": 2,
+      "margin-block-start": 1,
+      "padding": 1,
+      "border": 1,
+      "border-radius": 1,
+      "align-items": 1,
+      "font": 1
+    },
+    "src/pages/notes/parts/desk.module.css": {
+      "display": 25,
+      "flex-direction": 9,
+      "block-size": 9,
+      "padding": 20,
+      "flex": 9,
+      "padding-inline-start": 2,
+      "--*": 4,
+      "position": 8,
+      "inset": 2,
+      "min-block-size": 4,
+      "font": 14,
+      "flex-wrap": 3,
+      "align-content": 1,
+      "column-gap": 1,
+      "max-inline-size": 5,
+      "line-height": 2,
+      "align-items": 11,
+      "gap": 16,
+      "inset-block-start": 1,
+      "inset-inline": 4,
+      "border-radius": 3,
+      "justify-content": 3,
+      "inline-size": 6,
+      "grid-column": 1,
+      "place-items": 1,
+      "padding-block-end": 1,
+      "align-self": 1,
+      "grid-template-columns": 2,
+      "padding-block-start": 1,
+      "border-block-start": 1,
+      "margin": 2,
+      "letter-spacing": 1,
+      "margin-block-start": 5,
+      "justify-items": 1,
+      "padding-inline": 1,
+      "font-size": 1,
+      "font-weight": 1,
+      "margin-inline-start": 1
+    },
+    "src/pages/notes/parts/parts.module.css": {
+      "display": 7,
+      "flex": 4,
+      "flex-wrap": 3,
+      "align-items": 5,
+      "gap": 5,
+      "column-gap": 1,
+      "position": 2,
+      "min-block-size": 2,
+      "flex-direction": 2,
+      "padding-inline-start": 1,
+      "padding": 2,
+      "inline-size": 1
+    },
+    "src/pages/notifications/bell.module.css": {
+      "padding": 4,
+      "display": 5,
+      "align-items": 3,
+      "gap": 5,
+      "flex": 1,
+      "min-block-size": 1,
+      "inline-size": 1,
+      "block-size": 1,
+      "margin": 1,
+      "font": 4,
+      "justify-items": 1
+    },
+    "src/pages/notifications/parts/Inbox.module.css": {
+      "display": 2,
+      "flex-direction": 2,
+      "gap": 2,
+      "font-size": 1,
+      "line-height": 1,
+      "padding-inline-start": 1,
+      "padding-block-end": 2,
+      "padding-block-start": 1
+    },
+    "src/pages/notifications/parts/Learn.module.css": {
+      "display": 9,
+      "grid-template-columns": 5,
+      "column-gap": 2,
+      "grid-column": 3,
+      "align-items": 6,
+      "gap": 2,
+      "border-block-end": 1,
+      "padding-block-end": 1,
+      "padding-block": 2,
+      "block-size": 1,
+      "flex-direction": 3,
+      "font-weight": 1,
+      "justify-items": 1,
+      "min-inline-size": 1,
+      "flex": 2
+    },
+    "src/pages/notifications/parts/NeedsFirst.module.css": {
+      "--*": 4,
+      "margin-inline": 1,
+      "margin-block-end": 1,
+      "padding-inline": 1,
+      "display": 5,
+      "flex-direction": 2,
+      "gap": 3,
+      "flex": 1,
+      "grid-template-columns": 2,
+      "align-items": 4,
+      "column-gap": 1,
+      "padding-block": 1,
+      "border-block-start": 1,
+      "flex-wrap": 1,
+      "min-block-size": 2,
+      "font": 4,
+      "letter-spacing": 2,
+      "padding-block-start": 2,
+      "font-family": 1,
+      "font-size": 1,
+      "font-weight": 1,
+      "margin": 2,
+      "position": 2,
+      "inset": 1,
+      "justify-content": 1,
+      "grid-column": 1
+    },
+    "src/pages/notifications/parts/Reach.module.css": {
+      "display": 8,
+      "grid-template-columns": 4,
+      "align-items": 5,
+      "gap": 9,
+      "padding-block": 1,
+      "flex-wrap": 2,
+      "font": 8,
+      "letter-spacing": 1,
+      "margin": 1,
+      "max-inline-size": 1,
+      "margin-block-start": 1,
+      "column-gap": 2,
+      "min-block-size": 3,
+      "justify-content": 2,
+      "inline-size": 1,
+      "block-size": 1,
+      "border-block-start": 1,
+      "margin-block-end": 1,
+      "padding-inline-end": 1,
+      "padding-inline-start": 1,
+      "font-weight": 1,
+      "grid-column": 1
+    },
+    "src/pages/notifications/parts/Waiting.module.css": {
+      "border-block-start": 1,
+      "display": 2,
+      "grid-template-columns": 2,
+      "align-items": 1,
+      "column-gap": 1,
+      "min-block-size": 1,
+      "font": 2,
+      "gap": 1,
+      "max-inline-size": 1,
+      "padding": 1,
+      "margin-block-end": 1,
+      "row-gap": 1,
+      "padding-block": 1,
+      "grid-column": 1,
+      "justify-self": 1
+    },
+    "src/pages/notifications/widget.module.css": {
+      "display": 1,
+      "align-items": 1,
+      "min-block-size": 1
+    },
+    "src/pages/onboarding/arrival.module.css": {
+      "block-size": 4,
+      "inline-size": 5,
+      "padding": 6,
+      "display": 19,
+      "flex-direction": 1,
+      "gap": 12,
+      "grid-template-columns": 11,
+      "flex-basis": 1,
+      "row-gap": 1,
+      "align-content": 1,
+      "align-items": 7,
+      "font": 7,
+      "margin": 1,
+      "border-radius": 3,
+      "font-weight": 3,
+      "font-size": 1,
+      "place-items": 4,
+      "border": 3,
+      "column-gap": 5,
+      "align-self": 2,
+      "max-inline-size": 2,
+      "flex-flow": 4,
+      "grid-row": 1,
+      "grid-column": 1,
+      "justify-content": 1,
+      "flex": 4,
+      "justify-self": 1,
+      "padding-block": 1,
+      "border-block-start": 3,
+      "padding-block-start": 3,
+      "margin-block-start": 1,
+      "flex-wrap": 2,
+      "padding-block-end": 1,
+      "position": 2,
+      "--*": 1,
+      "letter-spacing": 1,
+      "margin-inline-end": 1
+    },
+    "src/pages/onboarding/door/door.module.css": {
+      "position": 1,
+      "inset": 1,
+      "display": 12,
+      "flex-direction": 3,
+      "align-items": 3,
+      "justify-content": 3,
+      "gap": 10,
+      "padding": 3,
+      "inline-size": 4,
+      "grid-template-columns": 5,
+      "border": 2,
+      "border-radius": 2,
+      "font": 8,
+      "letter-spacing": 1,
+      "margin": 2,
+      "align-self": 1,
+      "margin-block-start": 2,
+      "flex": 1,
+      "border-block-start": 1,
+      "font-size": 2,
+      "padding-block-start": 2,
+      "place-items": 1,
+      "block-size": 1,
+      "font-weight": 1
+    },
+    "src/pages/programs/look/Look.module.css": {
+      "--*": 2,
+      "display": 2,
+      "flex": 1,
+      "flex-direction": 1,
+      "gap": 3,
+      "padding-block-end": 1,
+      "margin-block": 1,
+      "margin-inline-end": 1,
+      "font": 2,
+      "flex-wrap": 1,
+      "align-items": 2,
+      "row-gap": 1
+    },
+    "src/pages/programs/parts/NameCell.module.css": {
+      "display": 2,
+      "gap": 1,
+      "align-items": 1
+    },
+    "src/pages/programs/run/run.module.css": {
+      "display": 20,
+      "grid-template-columns": 10,
+      "gap": 18,
+      "align-items": 17,
+      "flex": 5,
+      "flex-wrap": 6,
+      "font": 12,
+      "padding": 5,
+      "border": 3,
+      "border-radius": 4,
+      "--*": 9,
+      "padding-inline-end": 3,
+      "position": 7,
+      "inset-inline-end": 3,
+      "block-size": 4,
+      "padding-block-start": 2,
+      "border-block-start": 1,
+      "box-shadow": 2,
+      "column-gap": 1,
+      "padding-block": 2,
+      "grid-area": 12,
+      "justify-self": 2,
+      "min-block-size": 3,
+      "min-inline-size": 2,
+      "grid-template-rows": 1,
+      "max-inline-size": 3,
+      "grid-column": 7,
+      "flex-direction": 3,
+      "justify-content": 4,
+      "row-gap": 3,
+      "flex-flow": 1,
+      "align-self": 1,
+      "padding-block-end": 1,
+      "font-size": 3,
+      "padding-inline-start": 2,
+      "inline-size": 3,
+      "align-content": 1,
+      "line-height": 1,
+      "padding-inline": 2,
+      "inset-block-start": 1,
+      "inset-inline-start": 1,
+      "inset": 1
+    },
+    "src/pages/programs/sandbox/SandboxFields.module.css": {
+      "flex": 1,
+      "min-inline-size": 1,
+      "display": 2,
+      "gap": 2,
+      "grid-template-columns": 1,
+      "justify-content": 1
+    },
+    "src/pages/programs/sandbox/SandboxWeb.module.css": {
+      "display": 4,
+      "flex-wrap": 1,
+      "gap": 4,
+      "align-items": 2,
+      "grid-template-columns": 3
+    },
+    "src/pages/realms/parts/realms.module.css": {
+      "inline-size": 3,
+      "block-size": 3,
+      "border-radius": 4,
+      "box-shadow": 4,
+      "display": 13,
+      "grid-template-columns": 3,
+      "gap": 12,
+      "flex": 1,
+      "position": 4,
+      "padding-inline-start": 1,
+      "inset-block-start": 1,
+      "inset-inline-start": 1,
+      "font": 6,
+      "align-items": 4,
+      "flex-direction": 6,
+      "flex-wrap": 2,
+      "min-block-size": 2,
+      "inset": 1,
+      "border": 1,
+      "padding": 1,
+      "border-block-start": 1,
+      "font-weight": 1
+    },
+    "src/pages/referrals/parts/look.module.css": {
+      "display": 13,
+      "flex-direction": 2,
+      "gap": 13,
+      "flex-wrap": 2,
+      "align-items": 7,
+      "flex": 2,
+      "justify-content": 2,
+      "margin": 2,
+      "font": 8,
+      "min-block-size": 2,
+      "padding": 2,
+      "border": 2,
+      "margin-block-start": 1,
+      "padding-block": 2,
+      "border-block-start": 2,
+      "max-inline-size": 1,
+      "grid-template-columns": 4,
+      "padding-block-start": 1,
+      "position": 3,
+      "padding-inline-start": 1,
+      "padding-block-end": 1,
+      "inset-inline-start": 2,
+      "inset-block-start": 1,
+      "inline-size": 2,
+      "block-size": 1,
+      "inset-block": 1,
+      "letter-spacing": 1,
+      "font-variant-numeric": 1
+    },
+    "src/pages/referrals/parts/parts.module.css": {
+      "display": 4,
+      "grid-template-columns": 6,
+      "column-gap": 2,
+      "align-items": 2,
+      "padding-block-start": 1,
+      "max-inline-size": 2,
+      "gap": 1
+    },
+    "src/pages/schedules/parts/SummaryLine.module.css": {
+      "display": 5,
+      "align-items": 3,
+      "gap": 3,
+      "grid-template-columns": 1,
+      "flex-basis": 1,
+      "position": 3,
+      "inline-size": 3,
+      "max-inline-size": 1,
+      "font-variant-numeric": 1,
+      "justify-content": 1,
+      "min-inline-size": 1,
+      "align-self": 1,
+      "inset-block-start": 1,
+      "block-size": 1
+    },
+    "src/pages/schedules/parts/Window.module.css": {
+      "inline-size": 1,
+      "block-size": 1,
+      "max-block-size": 1,
+      "display": 10,
+      "gap": 9,
+      "grid-template-columns": 4,
+      "align-items": 2,
+      "grid-column": 3,
+      "align-content": 1,
+      "font-size": 1,
+      "font-weight": 1,
+      "line-height": 1,
+      "font": 11,
+      "padding-block-start": 1,
+      "border-block-start": 1,
+      "grid-row": 1,
+      "align-self": 1,
+      "margin-inline-end": 1,
+      "font-variant-numeric": 2
+    },
+    "src/pages/schedules/parts/ahead/Brief.module.css": {
+      "display": 17,
+      "flex-direction": 1,
+      "gap": 14,
+      "padding-block-end": 1,
+      "block-size": 4,
+      "--*": 2,
+      "position": 5,
+      "grid-template-columns": 4,
+      "align-items": 8,
+      "min-block-size": 3,
+      "padding-block": 4,
+      "border-block-start": 1,
+      "place-content": 1,
+      "inline-size": 5,
+      "font": 9,
+      "max-inline-size": 3,
+      "font-weight": 2,
+      "flex-wrap": 2,
+      "padding": 1,
+      "border-inline-start": 1,
+      "margin-inline-end": 4,
+      "justify-items": 2,
+      "align-self": 1,
+      "padding-block-start": 1,
+      "inset": 1,
+      "border-radius": 2,
+      "box-shadow": 1,
+      "inset-inline-start": 1,
+      "inset-inline-end": 1,
+      "padding-inline": 1,
+      "border": 1,
+      "justify-content": 1,
+      "font-size": 1,
+      "line-height": 1,
+      "grid-column": 1
+    },
+    "src/pages/scripts/new/Flow.module.css": {
+      "margin": 1,
+      "font": 8,
+      "display": 9,
+      "flex-direction": 4,
+      "gap": 8,
+      "grid-template-columns": 1,
+      "padding": 3,
+      "border": 2,
+      "border-radius": 1,
+      "box-shadow": 3,
+      "letter-spacing": 2,
+      "align-items": 3,
+      "--*": 1,
+      "position": 2,
+      "padding-block-end": 1,
+      "inset": 1,
+      "flex-wrap": 2,
+      "column-gap": 1,
+      "flex-basis": 1,
+      "margin-block-start": 1,
+      "border-block-start": 1,
+      "flex": 1,
+      "max-inline-size": 1
+    },
+    "src/pages/scripts/parts/Bench.module.css": {
+      "display": 22,
+      "padding": 15,
+      "flex": 15,
+      "flex-direction": 7,
+      "padding-block-start": 1,
+      "align-items": 8,
+      "gap": 21,
+      "padding-inline-end": 1,
+      "--*": 2,
+      "margin-inline-end": 1,
+      "font-size": 2,
+      "line-height": 1,
+      "grid-template-columns": 10,
+      "min-block-size": 6,
+      "grid-template-rows": 2,
+      "column-gap": 1,
+      "padding-inline": 2,
+      "border-block-start": 5,
+      "font": 8,
+      "border": 2,
+      "max-block-size": 2,
+      "justify-content": 5,
+      "padding-block": 1,
+      "margin-inline": 1,
+      "position": 4,
+      "border-radius": 2,
+      "inline-size": 2,
+      "block-size": 1,
+      "border-inline-end": 1,
+      "flex-wrap": 2,
+      "align-content": 3,
+      "grid-column": 4,
+      "max-inline-size": 3,
+      "margin": 2,
+      "border-inline-start": 1,
+      "grid-row": 1,
+      "align-self": 1
+    },
+    "src/pages/scripts/parts/Building.module.css": {
+      "display": 6,
+      "flex-direction": 2,
+      "gap": 5,
+      "align-items": 3,
+      "justify-content": 3,
+      "border": 1,
+      "border-radius": 1,
+      "grid-template-columns": 2,
+      "padding": 1,
+      "min-block-size": 1,
+      "font": 2,
+      "border-block-start": 1,
+      "flex": 1
+    },
+    "src/pages/scripts/parts/parts.module.css": {
+      "display": 20,
+      "flex-direction": 8,
+      "flex": 5,
+      "gap": 17,
+      "align-items": 7,
+      "flex-wrap": 3,
+      "row-gap": 1,
+      "font-family": 3,
+      "font-size": 1,
+      "font-variant-numeric": 1,
+      "grid-template-columns": 6,
+      "font": 4,
+      "justify-content": 1,
+      "padding": 2,
+      "min-block-size": 1,
+      "border-block-start": 2,
+      "min-inline-size": 1,
+      "flex-basis": 2,
+      "max-inline-size": 1,
+      "font-weight": 1,
+      "padding-inline-start": 1,
+      "column-gap": 1,
+      "padding-block": 1
+    },
+    "src/pages/support/parts/desk.module.css": {
+      "display": 8,
+      "flex-direction": 2,
+      "gap": 7,
+      "align-items": 7,
+      "flex-wrap": 2,
+      "padding-block": 2,
+      "border-block-start": 2,
+      "position": 4,
+      "inline-size": 2,
+      "block-size": 1,
+      "inset-block-start": 1,
+      "inset-inline-end": 1,
+      "flex": 2,
+      "font": 5,
+      "letter-spacing": 1,
+      "min-block-size": 2,
+      "grid-template-columns": 2,
+      "flex-basis": 1,
+      "padding-inline-start": 1,
+      "margin": 2,
+      "padding": 2,
+      "border-radius": 1,
+      "font-weight": 1,
+      "box-shadow": 1,
+      "max-inline-size": 1,
+      "font-size": 1,
+      "line-height": 1,
+      "inset": 1,
+      "--*": 1
+    },
+    "src/pages/support/parts/parts.module.css": {
+      "display": 3,
+      "flex-direction": 2,
+      "gap": 3,
+      "padding": 1,
+      "border": 1,
+      "border-radius": 1,
+      "align-self": 2,
+      "inline-size": 1,
+      "max-inline-size": 1,
+      "margin-block-start": 1,
+      "border-style": 1,
+      "flex-wrap": 1,
+      "align-items": 1,
+      "justify-content": 1,
+      "font": 2,
+      "font-weight": 1
+    },
+    "src/pages/tools/tools.module.css": {
+      "--*": 2,
+      "column-gap": 1,
+      "padding-block-end": 1,
+      "padding-inline-start": 1,
+      "margin": 1,
+      "font": 1
+    },
+    "src/pages/tunnels/parts/Tunnels.module.css": {
+      "display": 24,
+      "align-items": 15,
+      "padding-inline-start": 1,
+      "grid-template-columns": 9,
+      "column-gap": 1,
+      "row-gap": 1,
+      "align-content": 2,
+      "gap": 23,
+      "font": 16,
+      "font-size": 1,
+      "line-height": 1,
+      "--*": 4,
+      "inline-size": 2,
+      "block-size": 2,
+      "justify-items": 2,
+      "padding": 3,
+      "padding-block-end": 1,
+      "max-inline-size": 2,
+      "flex-wrap": 7,
+      "padding-block": 5,
+      "min-block-size": 2,
+      "border-block-start": 3,
+      "flex": 2,
+      "min-inline-size": 4,
+      "justify-content": 2,
+      "padding-block-start": 1,
+      "align-self": 1,
+      "position": 5,
+      "justify-self": 1,
+      "grid-row": 1,
+      "grid-column": 1,
+      "grid-area": 1,
+      "flex-basis": 1
+    },
+    "src/pages/vault/view.module.css": {
+      "display": 4,
+      "gap": 4,
+      "flex": 3,
+      "grid-template-columns": 3,
+      "align-self": 1,
+      "flex-direction": 2,
+      "padding-block-end": 1,
+      "--*": 1
+    },
+    "src/pages/vms/parts/CreateForm.module.css": {
+      "display": 1,
+      "align-items": 1,
+      "gap": 1,
+      "grid-template-columns": 2
+    },
+    "src/pages/vms/parts/ImageTiles.module.css": {
+      "display": 6,
+      "grid-template-columns": 4,
+      "gap": 5,
+      "position": 1,
+      "grid-template-rows": 1,
+      "align-items": 4,
+      "min-block-size": 3,
+      "padding": 1,
+      "border": 1,
+      "border-radius": 1,
+      "place-items": 1,
+      "inline-size": 2,
+      "block-size": 2,
+      "font": 3,
+      "align-self": 1,
+      "flex-wrap": 1,
+      "grid-column": 1,
+      "padding-block": 1,
+      "border-block-end": 1,
+      "flex-direction": 1,
+      "justify-self": 1,
+      "grid-area": 2
+    },
+    "src/pages/vms/parts/KvmLine.module.css": {
+      "max-inline-size": 1,
+      "font": 2,
+      "margin": 1,
+      "display": 3,
+      "grid-template-columns": 2,
+      "gap": 3,
+      "align-items": 2,
+      "min-block-size": 1,
+      "border-block-end": 1,
+      "justify-content": 2,
+      "padding-block": 1,
+      "grid-column": 1
+    },
+    "src/pages/vms/parts/Screen.module.css": {
+      "position": 5,
+      "inline-size": 2,
+      "block-size": 2,
+      "--*": 1,
+      "padding": 1,
+      "font": 1,
+      "display": 1,
+      "place-items": 1
+    },
+    "src/pages/vms/parts/Vm.module.css": {
+      "display": 4,
+      "flex-wrap": 1,
+      "gap": 4,
+      "align-items": 3,
+      "padding": 1,
+      "grid-template-columns": 2,
+      "padding-block": 1,
+      "padding-block-start": 1
+    }
+  },
+  "page.inlineLayout": {
+    "src/pages/billing/movements/Movements.tsx": {
+      "block-size": 1
+    },
+    "src/pages/board/options/Preview.tsx": {
+      "font-weight": 1
+    },
+    "src/pages/board/parts/ProgramView.tsx": {
+      "position": 1,
+      "flex": 1
+    },
+    "src/pages/computers/parts/inside/overview/Monitor.tsx": {
+      "align-self": 1
+    },
+    "src/pages/files/places/FolderSettings.tsx": {
+      "min-block-size": 1
+    },
+    "src/pages/files/twoPanes.tsx": {
+      "grid-template-columns": 1
+    },
+    "src/pages/support/parts/Answers.tsx": {
+      "padding-inline-start": 1
+    }
+  },
+  "page.partClass": {
+    "src/pages/account/parts/LockSection.tsx": {
+      "SettingRow": 2
+    },
+    "src/pages/account/parts/PasswordSection.tsx": {
+      "SettingRow": 1
+    },
+    "src/pages/account/parts/TwoFactorSection.tsx": {
+      "SettingRow": 1
+    },
+    "src/pages/ai/agents/Tools.tsx": {
+      "Checkbox": 1
+    },
+    "src/pages/ai/auto/loops/List.tsx": {
+      "DataTable": 1
+    },
+    "src/pages/ai/auto/todos/List.tsx": {
+      "CountBadge": 1,
+      "DataTable": 1
+    },
+    "src/pages/ai/auto/workflows/Card.tsx": {
+      "Link": 1
+    },
+    "src/pages/ai/auto/workflows/List.tsx": {
+      "DataTable": 1
+    },
+    "src/pages/ai/auto/workflows/Runs.tsx": {
+      "DataTable": 1
+    },
+    "src/pages/ai/beside/Files.tsx": {
+      "ListSearch": 1
+    },
+    "src/pages/ai/beside/Program.tsx": {
+      "LiveView": 1
+    },
+    "src/pages/ai/crew/Arrive.tsx": {
+      "Link": 1
+    },
+    "src/pages/ai/crew/Dock.tsx": {
+      "Link": 1
+    },
+    "src/pages/ai/folders/Repository.tsx": {
+      "SoftRow": 1
+    },
+    "src/pages/ai/folders/home/Remembered.tsx": {
+      "Area": 1
+    },
+    "src/pages/ai/folders/repo/Changes.tsx": {
+      "CopyButton": 1
+    },
+    "src/pages/ai/knowledge/instructions/InstructionsView.tsx": {
+      "TextField": 1
+    },
+    "src/pages/ai/knowledge/memory/MemoryCards.tsx": {
+      "Link": 1
+    },
+    "src/pages/ai/knowledge/shelves/Shelves.tsx": {
+      "Link": 1
+    },
+    "src/pages/ai/menu/Foot.tsx": {
+      "Button": 1
+    },
+    "src/pages/ai/place/LinkRow.tsx": {
+      "Link": 1
+    },
+    "src/pages/ai/place/Place.tsx": {
+      "LookPage": 1,
+      "Faq": 1,
+      "IconButton": 1,
+      "Area": 1
+    },
+    "src/pages/ai/settings/Things.tsx": {
+      "PressWords": 1
+    },
+    "src/pages/ai/settings/rules/Sentence.tsx": {
+      "PressWords": 2
+    },
+    "src/pages/api/CodeScreen.tsx": {
+      "CopyButton": 1
+    },
+    "src/pages/api/Connect.tsx": {
+      "CopyButton": 1
+    },
+    "src/pages/api/Overview.tsx": {
+      "LookPage": 1
+    },
+    "src/pages/apps/launch/AgentsPane.tsx": {
+      "CardGrid": 1
+    },
+    "src/pages/apps/launch/AppsSection.tsx": {
+      "ListDetailPage": 1
+    },
+    "src/pages/apps/launch/BoardApps.tsx": {
+      "CardGrid": 1
+    },
+    "src/pages/apps/launch/FindPane.tsx": {
+      "CardGrid": 2,
+      "SearchField": 1
+    },
+    "src/pages/apps/launch/LaunchHold.tsx": {
+      "Surface": 1,
+      "Button": 1
+    },
+    "src/pages/apps/launch/LaunchList.tsx": {
+      "DataTable": 1
+    },
+    "src/pages/apps/launch/RecentSection.tsx": {
+      "CardGrid": 1
+    },
+    "src/pages/apps/shelf/Tile.tsx": {
+      "Button": 5,
+      "LinkButton": 5
+    },
+    "src/pages/billing/answers/Answers.tsx": {
+      "Area": 1,
+      "Disclosure": 1
+    },
+    "src/pages/billing/codes/Codes.tsx": {
+      "Area": 1
+    },
+    "src/pages/billing/documents/DocumentDrawer.tsx": {
+      "Drawer": 1
+    },
+    "src/pages/billing/lineup/RentList.tsx": {
+      "Area": 1,
+      "ListSearch": 1
+    },
+    "src/pages/billing/movements/Movements.tsx": {
+      "Area": 1
+    },
+    "src/pages/billing/parts/AccountSummary.tsx": {
+      "Area": 1,
+      "ErrorState": 1
+    },
+    "src/pages/billing/parts/CheckoutDrawer.tsx": {
+      "Drawer": 1
+    },
+    "src/pages/billing/parts/FreeBadge.tsx": {
+      "Button": 1
+    },
+    "src/pages/billing/parts/Funds.tsx": {
+      "CutFrame": 2
+    },
+    "src/pages/billing/parts/PayPicture.tsx": {
+      "PixelSign": 1
+    },
+    "src/pages/billing/parts/UsageSection.tsx": {
+      "Area": 1
+    },
+    "src/pages/billing/parts/have/Mine.tsx": {
+      "Surface": 1
+    },
+    "src/pages/billing/parts/included/Compare.tsx": {
+      "Area": 1
+    },
+    "src/pages/billing/parts/included/Included.tsx": {
+      "Area": 1
+    },
+    "src/pages/billing/parts/orders/OrdersWindow.tsx": {
+      "ListSearch": 1
+    },
+    "src/pages/board/broadcast/Broadcast.tsx": {
+      "Popover": 1,
+      "CodeLine": 1
+    },
+    "src/pages/board/options/Panel.tsx": {
+      "Button": 2,
+      "Dialog": 1
+    },
+    "src/pages/board/options/Rows.tsx": {
+      "RadioGroup": 1
+    },
+    "src/pages/board/output/OutputHere.tsx": {
+      "Button": 1,
+      "Icon": 1
+    },
+    "src/pages/board/parts/BoardView.tsx": {
+      "Band": 1,
+      "Dialog": 1
+    },
+    "src/pages/board/parts/EmptySlot.tsx": {
+      "Dialog": 1
+    },
+    "src/pages/board/parts/Picker.tsx": {
+      "CardGrid": 2
+    },
+    "src/pages/board/parts/PickerRail.tsx": {
+      "SoftRow": 1
+    },
+    "src/pages/board/parts/ReadyLayouts.tsx": {
+      "CardGrid": 1
+    },
+    "src/pages/board/parts/Strip.tsx": {
+      "Tabs": 1
+    },
+    "src/pages/board/parts/TileCard.tsx": {
+      "WaitingScreen": 1
+    },
+    "src/pages/board/parts/terminalPick.tsx": {
+      "ToolbarScope": 1
+    },
+    "src/pages/bots/add/StartHere.tsx": {
+      "TextButton": 1
+    },
+    "src/pages/bots/one/AgentTalk.tsx": {
+      "Button": 1,
+      "ChatEdges": 1
+    },
+    "src/pages/bots/one/PhoneList.tsx": {
+      "LookPage": 1,
+      "Link": 1
+    },
+    "src/pages/bots/parts/ActivityTab.tsx": {
+      "Icon": 1,
+      "ChatEdges": 1
+    },
+    "src/pages/bots/parts/AppHandle.tsx": {
+      "Link": 1,
+      "CopyButton": 1
+    },
+    "src/pages/bots/parts/BotPane.tsx": {
+      "DetailHeader": 1,
+      "Tabs": 1
+    },
+    "src/pages/bots/parts/ChatSettings.tsx": {
+      "CheckboxGroup": 1
+    },
+    "src/pages/bots/parts/InFeed.tsx": {
+      "Band": 1
+    },
+    "src/pages/bots/parts/Peers.tsx": {
+      "SettingGroup": 1,
+      "SettingRow": 1
+    },
+    "src/pages/bots/parts/Team.tsx": {
+      "Row": 2
+    },
+    "src/pages/bots/parts/newbot2/FromReady.tsx": {
+      "Drawer": 1
+    },
+    "src/pages/bots/parts/newbot2/NewBotWindow.tsx": {
+      "Drawer": 1
+    },
+    "src/pages/bots/parts/place/About.tsx": {
+      "Button": 1
+    },
+    "src/pages/bots/parts/place/Machine.tsx": {
+      "Link": 2
+    },
+    "src/pages/bots/parts/place/UpdateSide.tsx": {
+      "Area": 1,
+      "Band": 1,
+      "Lamp": 1
+    },
+    "src/pages/bots/ready/Everyone.tsx": {
+      "Surface": 1
+    },
+    "src/pages/bots/start/Field.tsx": {
+      "TextField": 1
+    },
+    "src/pages/bots/view.tsx": {
+      "DataTable": 1
+    },
+    "src/pages/browsers/AddressBar.tsx": {
+      "SearchField": 1
+    },
+    "src/pages/browsers/BrowserRows.tsx": {
+      "Area": 1
+    },
+    "src/pages/browsers/Stage.tsx": {
+      "LiveView": 1,
+      "Area": 2
+    },
+    "src/pages/browsers/Wall.tsx": {
+      "Surface": 1,
+      "Checkbox": 1
+    },
+    "src/pages/browsers/agent/Beside.tsx": {
+      "Surface": 1
+    },
+    "src/pages/computers/parts/Bits.tsx": {
+      "Tag": 1,
+      "TextButton": 3,
+      "StatusToggle": 1
+    },
+    "src/pages/computers/parts/ComputerCard.tsx": {
+      "CutFrame": 1,
+      "Tag": 1,
+      "Meter": 1,
+      "Button": 1
+    },
+    "src/pages/computers/parts/ComputersList.tsx": {
+      "DataTable": 1
+    },
+    "src/pages/computers/parts/CreateDrawer.tsx": {
+      "SettingGroup": 3,
+      "IconButton": 1
+    },
+    "src/pages/computers/parts/DesktopFrame.tsx": {
+      "Skeleton": 1
+    },
+    "src/pages/computers/parts/Elsewhere.tsx": {
+      "TextButton": 2
+    },
+    "src/pages/computers/parts/ProgramStrip.tsx": {
+      "Icon": 1
+    },
+    "src/pages/computers/parts/RealmsLine.tsx": {
+      "TextButton": 4
+    },
+    "src/pages/computers/parts/ServerComputers.tsx": {
+      "Link": 1
+    },
+    "src/pages/computers/parts/ServerFold.tsx": {
+      "Disclosure": 1
+    },
+    "src/pages/computers/parts/TabA.tsx": {
+      "Stack": 1
+    },
+    "src/pages/computers/parts/inside/access/Calm.tsx": {
+      "Area": 2
+    },
+    "src/pages/computers/parts/inside/access/Ssh.tsx": {
+      "CodeBlock": 2
+    },
+    "src/pages/computers/parts/inside/access/TunnelRow.tsx": {
+      "Link": 1
+    },
+    "src/pages/computers/parts/inside/all/card/bits.tsx": {
+      "Link": 3,
+      "TextButton": 3
+    },
+    "src/pages/computers/parts/inside/all/card/off.tsx": {
+      "TextButton": 2
+    },
+    "src/pages/computers/parts/inside/all/cells.tsx": {
+      "Link": 4
+    },
+    "src/pages/computers/parts/inside/desktop/DesktopScreen.tsx": {
+      "WaitingScreen": 1,
+      "LiveView": 1
+    },
+    "src/pages/computers/parts/inside/overview/Asking.tsx": {
+      "Pick": 1
+    },
+    "src/pages/computers/parts/inside/overview/Events.tsx": {
+      "Area": 1
+    },
+    "src/pages/computers/parts/inside/overview/Monitor.tsx": {
+      "Drawing": 1,
+      "LiveView": 2
+    },
+    "src/pages/computers/parts/inside/overview/Now.tsx": {
+      "Area": 2
+    },
+    "src/pages/computers/parts/inside/overview/RunOrAsk.tsx": {
+      "Area": 1,
+      "SoftRow": 1
+    },
+    "src/pages/computers/parts/inside/overview/Where.tsx": {
+      "Area": 1
+    },
+    "src/pages/computers/parts/inside/programs/Row.tsx": {
+      "Icon": 1
+    },
+    "src/pages/computers/parts/inside/programs/index.tsx": {
+      "Area": 1
+    },
+    "src/pages/computers/parts/inside/settings/Self.tsx": {
+      "Area": 1
+    },
+    "src/pages/computers/parts/inside/settings/index.tsx": {
+      "Area": 1
+    },
+    "src/pages/computers/parts/inside/storage/Downloads.tsx": {
+      "Area": 1
+    },
+    "src/pages/computers/parts/projects/ProjectCard.tsx": {
+      "TextButton": 3,
+      "CutFrame": 1,
+      "Link": 1
+    },
+    "src/pages/computers/parts/room/Room.tsx": {
+      "Link": 2
+    },
+    "src/pages/computers/parts/servers/ServerCard.tsx": {
+      "CutFrame": 1
+    },
+    "src/pages/computers/parts/wall/Dock.tsx": {
+      "TextButton": 2,
+      "Link": 1
+    },
+    "src/pages/computers/parts/wall/Part.tsx": {
+      "Area": 1
+    },
+    "src/pages/computers/parts/wall/Stage.tsx": {
+      "Area": 1
+    },
+    "src/pages/computers/parts/wall/WallHead.tsx": {
+      "Link": 1
+    },
+    "src/pages/dashboards/List.tsx": {
+      "CopyButton": 1
+    },
+    "src/pages/domains/addresses/Edit.tsx": {
+      "FormSection": 1
+    },
+    "src/pages/domains/parts/Endings.tsx": {
+      "Link": 1
+    },
+    "src/pages/domains/parts/Find.tsx": {
+      "Row": 1
+    },
+    "src/pages/domains/parts/Frame.tsx": {
+      "Surface": 2
+    },
+    "src/pages/feed/parts/Bots.tsx": {
+      "PressWords": 4,
+      "SoftRow": 1
+    },
+    "src/pages/feed/parts/FeedCard.tsx": {
+      "Button": 3
+    },
+    "src/pages/feed/parts/MadeSheet.tsx": {
+      "ScrollRegion": 1
+    },
+    "src/pages/feed/parts/MapSheet.tsx": {
+      "TextButton": 1,
+      "Button": 1
+    },
+    "src/pages/feed/parts/OneCard.tsx": {
+      "Button": 2,
+      "LinkButton": 1,
+      "TextButton": 1
+    },
+    "src/pages/feed/parts/Real.tsx": {
+      "TextButton": 1
+    },
+    "src/pages/feed/parts/Run.tsx": {
+      "SoftRow": 1
+    },
+    "src/pages/feed/parts/What.tsx": {
+      "Link": 1
+    },
+    "src/pages/files/places/Columns.tsx": {
+      "Link": 1
+    },
+    "src/pages/files/places/FolderTree.tsx": {
+      "PaneSeparator": 1,
+      "Link": 1
+    },
+    "src/pages/files/places/Head.tsx": {
+      "LookPage": 1
+    },
+    "src/pages/files/places/PlacesPage.tsx": {
+      "Area": 1
+    },
+    "src/pages/home/away/AwayList.tsx": {
+      "Section": 1,
+      "Link": 1
+    },
+    "src/pages/home/now/ComputersRow.tsx": {
+      "Link": 3
+    },
+    "src/pages/home/now/pieces.tsx": {
+      "Button": 1,
+      "Link": 1
+    },
+    "src/pages/home/parts/AskBox.tsx": {
+      "Pick": 1,
+      "Button": 1
+    },
+    "src/pages/home/parts/AskStrip.tsx": {
+      "Button": 3
+    },
+    "src/pages/home/parts/EmptyRealm.tsx": {
+      "Surface": 1
+    },
+    "src/pages/home/parts/QuickActions.tsx": {
+      "Link": 2
+    },
+    "src/pages/home/stage/Lists.tsx": {
+      "Button": 1,
+      "Link": 2
+    },
+    "src/pages/home/stage/NowLine.tsx": {
+      "Link": 1
+    },
+    "src/pages/home/stage/Programs.tsx": {
+      "LiveView": 1,
+      "Button": 1
+    },
+    "src/pages/home/stage/Stage.tsx": {
+      "WaitingScreen": 1,
+      "Button": 2,
+      "Link": 1,
+      "LinkButton": 1,
+      "Panel": 1,
+      "Splitter": 1
+    },
+    "src/pages/home/view.tsx": {
+      "TextButton": 1,
+      "DashboardPage": 1,
+      "Widget": 1,
+      "Link": 1
+    },
+    "src/pages/logs/view.tsx": {
+      "SearchField": 1,
+      "ListDetailPage": 1
+    },
+    "src/pages/mail/parts/AddressWay.tsx": {
+      "Link": 1,
+      "PressWords": 1
+    },
+    "src/pages/mail/parts/Choose.tsx": {
+      "PickTiles": 1
+    },
+    "src/pages/mail/parts/Compose.tsx": {
+      "FormSection": 2,
+      "Surface": 1
+    },
+    "src/pages/mail/parts/Domains.tsx": {
+      "DetailPage": 3
+    },
+    "src/pages/mail/parts/Forwarding.tsx": {
+      "Area": 1
+    },
+    "src/pages/mail/parts/HeldMail.tsx": {
+      "Link": 1
+    },
+    "src/pages/mail/parts/Hooks.tsx": {
+      "DetailPage": 3
+    },
+    "src/pages/mail/parts/Inbox.tsx": {
+      "ListSearch": 1,
+      "Checkbox": 2,
+      "Surface": 1
+    },
+    "src/pages/mail/parts/Lanes.tsx": {
+      "Link": 1,
+      "PressWords": 1
+    },
+    "src/pages/mail/parts/MailLead.tsx": {
+      "LookPage": 1
+    },
+    "src/pages/mail/parts/MailList.tsx": {
+      "PressWords": 1,
+      "ListDetailPage": 1,
+      "DataTable": 1
+    },
+    "src/pages/mail/parts/MailboxSettings.tsx": {
+      "SettingsPage": 2
+    },
+    "src/pages/mail/parts/Reader.tsx": {
+      "Surface": 2,
+      "TextButton": 2,
+      "Row": 1
+    },
+    "src/pages/mail/parts/Usage.tsx": {
+      "Area": 1
+    },
+    "src/pages/mail/parts/common.tsx": {
+      "Area": 1
+    },
+    "src/pages/mail/parts/domains/Summary.tsx": {
+      "Surface": 1
+    },
+    "src/pages/notes/view.tsx": {
+      "ListDetailPage": 1
+    },
+    "src/pages/notifications/bell.tsx": {
+      "Link": 1
+    },
+    "src/pages/notifications/parts/NeedsFirst.tsx": {
+      "Area": 1,
+      "Link": 3
+    },
+    "src/pages/notifications/widget.tsx": {
+      "WidgetRow": 1,
+      "Link": 1
+    },
+    "src/pages/onboarding/door/Door.tsx": {
+      "Link": 1,
+      "Button": 3,
+      "LinkButton": 1
+    },
+    "src/pages/programs/parts/PortsTab.tsx": {
+      "ListDetailPage": 1
+    },
+    "src/pages/programs/run/Card.tsx": {
+      "Link": 1,
+      "IconButton": 1
+    },
+    "src/pages/programs/run/RunBox.tsx": {
+      "TextField": 1
+    },
+    "src/pages/programs/run/Store.tsx": {
+      "SearchField": 1
+    },
+    "src/pages/programs/view.tsx": {
+      "ListDetailPage": 4,
+      "Button": 1,
+      "DataTable": 1
+    },
+    "src/pages/realms/parts/AllRealms.tsx": {
+      "Area": 1
+    },
+    "src/pages/schedules/parts/Editor.tsx": {
+      "Drawer": 1
+    },
+    "src/pages/schedules/parts/New.tsx": {
+      "Drawer": 1
+    },
+    "src/pages/scripts/new/Flow.tsx": {
+      "WizardPage": 1
+    },
+    "src/pages/scripts/parts/Bench.tsx": {
+      "Tabs": 1,
+      "Area": 1
+    },
+    "src/pages/scripts/parts/CodeTab.tsx": {
+      "CodeEditor": 1
+    },
+    "src/pages/scripts/view.tsx": {
+      "ListDetailPage": 1,
+      "Area": 1
+    },
+    "src/pages/support/view.tsx": {
+      "ListDetailPage": 1
+    },
+    "src/pages/tools/view.tsx": {
+      "LookPage": 1
+    },
+    "src/pages/tunnels/parts/Detail.tsx": {
+      "AddressText": 1
+    },
+    "src/pages/tunnels/parts/Groups.tsx": {
+      "Surface": 1
+    },
+    "src/pages/tunnels/parts/Setup.tsx": {
+      "AddressText": 1
+    },
+    "src/pages/tunnels/view.tsx": {
+      "ListDetailPage": 2
+    },
+    "src/pages/vms/parts/Screen.tsx": {
+      "LiveView": 1
+    },
+    "src/pages/vms/parts/VmPage.tsx": {
+      "Surface": 1
+    }
+  },
+  "page.ownHead": {
+    "src/pages/ai/beside/Sample.tsx": {
+      "head": 1
+    },
+    "src/pages/ai/parts/Pane.tsx": {
+      "head": 1
+    },
+    "src/pages/api/look.tsx": {
+      "head": 1
+    },
+    "src/pages/billing/parts/have/Mine.tsx": {
+      "head": 1
+    },
+    "src/pages/computers/parts/DesktopFrame.tsx": {
+      "head": 1
+    },
+    "src/pages/feed/parts/Run.tsx": {
+      "head": 1
+    },
+    "src/pages/mail/parts/Inbox.tsx": {
+      "head": 1
+    },
+    "src/pages/mail/parts/Reader.tsx": {
+      "head": 1
+    },
+    "src/pages/onboarding/door/Door.tsx": {
+      "head": 1
+    }
+  },
+  "load.reactLazy": {
+    "src/app/main.tsx": {
+      "lazy": 1
+    },
+    "src/ask/PanelParts.tsx": {
+      "lazy": 3
+    },
+    "src/kit/drawings/ShellPicture.tsx": {
+      "lazy": 1
+    },
+    "src/kit/gallery/view.tsx": {
+      "lazy": 7
+    },
+    "src/kit/states/ErrorDetails.tsx": {
+      "lazy": 1
+    },
+    "src/pages/account/links.ts": {
+      "lazy": 1
+    },
+    "src/pages/ai/links.ts": {
+      "lazy": 1
+    },
+    "src/pages/ai/parts/PanelBot.tsx": {
+      "lazy": 1
+    },
+    "src/pages/billing/lineup/ServersPage.tsx": {
+      "lazy": 3
+    },
+    "src/pages/board/links.ts": {
+      "lazy": 1
+    },
+    "src/pages/bots/links.ts": {
+      "lazy": 9
+    },
+    "src/pages/bots/menu/index.ts": {
+      "lazy": 1
+    },
+    "src/pages/bots/parts/WorkTab.tsx": {
+      "lazy": 1
+    },
+    "src/pages/bots/ready/Ways.tsx": {
+      "lazy": 1
+    },
+    "src/pages/browsers/agent/Beside.tsx": {
+      "lazy": 1
+    },
+    "src/pages/computers/links.ts": {
+      "lazy": 3
+    },
+    "src/pages/dashboards/links.ts": {
+      "lazy": 2
+    },
+    "src/pages/domains/addresses/entry.tsx": {
+      "lazy": 1
+    },
+    "src/pages/home/parts/AskBox.tsx": {
+      "lazy": 1
+    },
+    "src/pages/home/parts/Picture.tsx": {
+      "lazy": 1
+    },
+    "src/pages/home/view.tsx": {
+      "lazy": 5
+    },
+    "src/pages/notes/links.ts": {
+      "lazy": 1
+    },
+    "src/pages/programs/goesTo.tsx": {
+      "lazy": 1
+    },
+    "src/pages/programs/view.tsx": {
+      "lazy": 1
+    },
+    "src/shell/AreasWeb.tsx": {
+      "lazy": 1
+    },
+    "src/shell/ChatsMenuSlot.tsx": {
+      "lazy": 1
+    },
+    "src/shell/bar/find/Addresses.tsx": {
+      "lazy": 2
+    },
+    "src/shell/bar/find/Things.tsx": {
+      "lazy": 1
+    },
+    "src/shell/bar/glance.tsx": {
+      "lazy": 1
+    },
+    "src/shell/bar/money.tsx": {
+      "lazy": 1
+    },
+    "src/shell/contributions.tsx": {
+      "lazy": 1
+    },
+    "src/shell/needNotices.tsx": {
+      "lazy": 1
+    }
+  },
+  "page.signInText": {
+    "src/pages/account/parts/Review.tsx": {
+      "PixelSign": 1
+    },
+    "src/pages/ai/auto/loops/Card.tsx": {
+      "Icon": 1
+    },
+    "src/pages/ai/beside/Files.tsx": {
+      "PixelSign": 1,
+      "Icon": 1
+    },
+    "src/pages/ai/crew/Kit.tsx": {
+      "Icon": 1
+    },
+    "src/pages/ai/menu.tsx": {
+      "Icon": 1
+    },
+    "src/pages/ai/menu/Team.tsx": {
+      "Icon": 1
+    },
+    "src/pages/ai/parts/ListMark.tsx": {
+      "PixelSign": 1
+    },
+    "src/pages/api/Connect.tsx": {
+      "PixelSign": 1
+    },
+    "src/pages/api/Ways.tsx": {
+      "PixelSign": 1
+    },
+    "src/pages/api/look.tsx": {
+      "PixelSign": 1
+    },
+    "src/pages/apps/launch/AgentsPane.tsx": {
+      "Icon": 1
+    },
+    "src/pages/apps/launch/run/parts.tsx": {
+      "Icon": 1,
+      "PixelSign": 1
+    },
+    "src/pages/billing/free/Countries.tsx": {
+      "PixelSign": 1,
+      "Icon": 1
+    },
+    "src/pages/billing/free/FreeFacts.tsx": {
+      "PixelSign": 1
+    },
+    "src/pages/billing/free/PlanFacts.tsx": {
+      "PixelSign": 2
+    },
+    "src/pages/billing/lineup/Opened.tsx": {
+      "Icon": 1,
+      "PixelSign": 1
+    },
+    "src/pages/billing/lineup/PlansFoot.tsx": {
+      "PixelSign": 1
+    },
+    "src/pages/billing/parts/AccountSummary.tsx": {
+      "Icon": 1
+    },
+    "src/pages/billing/parts/Machines.tsx": {
+      "Icon": 1,
+      "CountryFlag": 1
+    },
+    "src/pages/billing/parts/ServerCell.tsx": {
+      "PixelSign": 1
+    },
+    "src/pages/billing/parts/UsageSection.tsx": {
+      "PixelSign": 1
+    },
+    "src/pages/billing/parts/have/ServerFacts.tsx": {
+      "CountryFlag": 1
+    },
+    "src/pages/board/output/OutputHere.tsx": {
+      "Icon": 2
+    },
+    "src/pages/board/parts/BoardPitch.tsx": {
+      "PixelSign": 1
+    },
+    "src/pages/board/parts/Picker.tsx": {
+      "Icon": 1
+    },
+    "src/pages/board/parts/PickerRail.tsx": {
+      "PixelSign": 1
+    },
+    "src/pages/board/parts/ReadyLayouts.tsx": {
+      "PixelSign": 2,
+      "ComputerMark": 1,
+      "Icon": 1
+    },
+    "src/pages/bots/parts/ActivityTab.tsx": {
+      "Icon": 1
+    },
+    "src/pages/bots/parts/link/LinkSetup.tsx": {
+      "PixelSign": 1
+    },
+    "src/pages/bots/parts/place/Machine.tsx": {
+      "CountryFlag": 1,
+      "PixelSign": 1
+    },
+    "src/pages/bots/parts/place/Places.tsx": {
+      "PixelSign": 2
+    },
+    "src/pages/bots/view.tsx": {
+      "BotMark": 1
+    },
+    "src/pages/browsers/Wall.tsx": {
+      "PixelSign": 1
+    },
+    "src/pages/computers/parts/Connect.tsx": {
+      "Icon": 1
+    },
+    "src/pages/computers/parts/ProgramStrip.tsx": {
+      "PixelSign": 1,
+      "Icon": 1
+    },
+    "src/pages/computers/parts/create/ComesWith.tsx": {
+      "PixelSign": 1
+    },
+    "src/pages/computers/parts/inside/access/ActRow.tsx": {
+      "PixelSign": 1
+    },
+    "src/pages/computers/parts/inside/access/Facts.tsx": {
+      "PixelSign": 1
+    },
+    "src/pages/computers/parts/inside/access/TunnelRow.tsx": {
+      "PixelSign": 1
+    },
+    "src/pages/computers/parts/inside/all/List.tsx": {
+      "PixelSign": 1
+    },
+    "src/pages/computers/parts/inside/all/Picture.tsx": {
+      "PixelSign": 1
+    },
+    "src/pages/computers/parts/inside/all/ProjectPlate.tsx": {
+      "ComputerMark": 1,
+      "Icon": 1
+    },
+    "src/pages/computers/parts/inside/all/card/Counts.tsx": {
+      "Icon": 1
+    },
+    "src/pages/computers/parts/inside/all/card/bits.tsx": {
+      "PixelSign": 1
+    },
+    "src/pages/computers/parts/inside/all/card/off.tsx": {
+      "PixelSign": 2
+    },
+    "src/pages/computers/parts/inside/storage/Downloads.tsx": {
+      "PixelSign": 1
+    },
+    "src/pages/computers/parts/projects/ProjectCard.tsx": {
+      "Icon": 4
+    },
+    "src/pages/computers/parts/servers/ServerCard.tsx": {
+      "Icon": 1
+    },
+    "src/pages/computers/parts/ssh/KeyNow.tsx": {
+      "PixelSign": 1
+    },
+    "src/pages/computers/parts/wall/Dock.tsx": {
+      "PixelSign": 2,
+      "Icon": 1
+    },
+    "src/pages/domains/addresses/Book.tsx": {
+      "ComputerMark": 1
+    },
+    "src/pages/domains/parts/Endings.tsx": {
+      "PixelSign": 1
+    },
+    "src/pages/domains/parts/Way.tsx": {
+      "ComputerMark": 1
+    },
+    "src/pages/feed/parts/Bots.tsx": {
+      "PixelSign": 1
+    },
+    "src/pages/feed/parts/Desk.tsx": {
+      "PixelSign": 1
+    },
+    "src/pages/feed/parts/Run.tsx": {
+      "Icon": 1
+    },
+    "src/pages/feed/widget.tsx": {
+      "Icon": 1
+    },
+    "src/pages/files/flow/Flow.tsx": {
+      "PixelSign": 1
+    },
+    "src/pages/files/pc/PcGuide.tsx": {
+      "Icon": 1
+    },
+    "src/pages/files/places/FolderTree.tsx": {
+      "PixelSign": 1
+    },
+    "src/pages/files/shares/ShareTiles.tsx": {
+      "PixelSign": 1
+    },
+    "src/pages/files/transfers/MovingRows.tsx": {
+      "PixelSign": 1
+    },
+    "src/pages/files/view.tsx": {
+      "Icon": 1
+    },
+    "src/pages/guide/parts/aims.tsx": {
+      "BotMark": 1
+    },
+    "src/pages/home/away/AwayList.tsx": {
+      "Icon": 1
+    },
+    "src/pages/home/now/ComputersRow.tsx": {
+      "Icon": 1
+    },
+    "src/pages/home/parts/FitsTogether.tsx": {
+      "Icon": 1
+    },
+    "src/pages/home/parts/StarLink.tsx": {
+      "Icon": 1
+    },
+    "src/pages/home/stage/Programs.tsx": {
+      "Icon": 1
+    },
+    "src/pages/home/stage/Stage.tsx": {
+      "Icon": 1
+    },
+    "src/pages/keys/parts/SshNow.tsx": {
+      "PixelSign": 1
+    },
+    "src/pages/logs/parts/Elsewhere.tsx": {
+      "ComputerMark": 1
+    },
+    "src/pages/logs/parts/TimeLine.tsx": {
+      "Icon": 1
+    },
+    "src/pages/mail/parts/Compose.tsx": {
+      "Icon": 1
+    },
+    "src/pages/mail/parts/MailList.tsx": {
+      "PixelSign": 1,
+      "Icon": 1
+    },
+    "src/pages/mail/parts/Reader.tsx": {
+      "Icon": 2
+    },
+    "src/pages/mail/parts/Trail.tsx": {
+      "PixelSign": 1
+    },
+    "src/pages/notes/parts/NotesPitchWide.tsx": {
+      "PixelSign": 1
+    },
+    "src/pages/notifications/parts/Reach.tsx": {
+      "PixelSign": 1
+    },
+    "src/pages/notifications/parts/Waiting.tsx": {
+      "PixelSign": 1
+    },
+    "src/pages/onboarding/view.tsx": {
+      "CountryFlag": 1
+    },
+    "src/pages/programs/run/Card.tsx": {
+      "PixelSign": 1
+    },
+    "src/pages/programs/run/Live.tsx": {
+      "PixelSign": 2
+    },
+    "src/pages/programs/sandbox/SandboxWeb.tsx": {
+      "PixelSign": 1
+    },
+    "src/pages/realms/parts/DeleteWindow.tsx": {
+      "PixelSign": 1
+    },
+    "src/pages/schedules/parts/New.tsx": {
+      "PixelSign": 1
+    },
+    "src/pages/schedules/parts/ahead/Brief.tsx": {
+      "ComputerMark": 1,
+      "CountryFlag": 1,
+      "Icon": 1
+    },
+    "src/pages/scripts/new/Flow.tsx": {
+      "PixelSign": 1
+    },
+    "src/pages/scripts/parts/AiDrawer.tsx": {
+      "PixelSign": 1
+    },
+    "src/pages/scripts/parts/Bench.tsx": {
+      "PixelSign": 1
+    },
+    "src/pages/support/parts/Answers.tsx": {
+      "Icon": 1
+    },
+    "src/pages/tunnels/parts/Groups.tsx": {
+      "PixelSign": 2
+    },
+    "src/pages/tunnels/parts/Row.tsx": {
+      "PixelSign": 1
+    },
+    "src/shell/BottomNav.tsx": {
+      "PixelSign": 2,
+      "Icon": 2
+    },
+    "src/shell/CommandPalette.tsx": {
+      "PixelSign": 1,
+      "Icon": 1
+    },
+    "src/shell/FrameStatus.tsx": {
+      "PixelSign": 8,
+      "Icon": 1
+    },
+    "src/shell/Sidebar.tsx": {
+      "Icon": 6,
+      "PixelSign": 1
+    },
+    "src/shell/Switchers.tsx": {
+      "Icon": 53
+    },
+    "src/shell/TopBar.tsx": {
+      "Icon": 1
+    },
+    "src/shell/bar/Bar.tsx": {
+      "Icon": 1
+    },
+    "src/shell/bar/BarWindow.tsx": {
+      "PixelSign": 1
+    },
+    "src/shell/bar/ComputerPart.tsx": {
+      "PixelSign": 1,
+      "Icon": 2
+    },
+    "src/shell/bar/ConnectPart.tsx": {
+      "Icon": 1,
+      "PixelSign": 1
+    },
+    "src/shell/bar/WalletPart.tsx": {
+      "PixelSign": 1
+    },
+    "src/shell/bar/WorkPart.tsx": {
+      "PixelSign": 1
+    },
+    "src/shell/bar/find/FindFrame.tsx": {
+      "Icon": 1
+    },
+    "src/shell/bar/find/FindWindow.tsx": {
+      "CountryFlag": 1,
+      "Icon": 1
+    },
+    "src/shell/notify/NotifyHint.tsx": {
+      "Icon": 1
+    },
+    "src/shell/way/BackPart.tsx": {
+      "Icon": 1
+    }
+  },
+  "checksum": "6cacde08ec7be9131fd7dc4364a4657eeae9ed0ae0dfa38c0ac67421fd69c3b7"
+}

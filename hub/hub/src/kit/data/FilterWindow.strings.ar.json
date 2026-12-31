@@ -1,0 +1,13 @@
+{
+  "chosen": "عوامل التصفية المختارة",
+  "remove": "أزل {{name}}: {{value}}",
+  "shows": "يظهر {{shown}} من {{total}}",
+  "lead": "اختر ما تريد رؤيته",
+  "kinds": "أنواع عوامل التصفية",
+  "clearKind": "امسح",
+  "find": "ابحث في {{name}}",
+  "none": "لا شيء بهذا الاسم.",
+  "chosenCount": "المختار: {{count}}",
+  "done": "تم",
+  "showResults": "أظهر {{shown}} من {{total}}"
+}

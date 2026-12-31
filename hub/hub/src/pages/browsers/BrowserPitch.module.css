@@ -1,0 +1,44 @@
+/* The drawn page fills its place as wide as a real browser's window, so it needs that window's shape. */
+.screen {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  margin-block-start: var(--sp-3);
+  overflow: hidden;
+  border: var(--bw) solid var(--hx-line);
+  border-radius: var(--r-2);
+}
+
+/* On a wide page: two browsers side by side, a third where there is the width. */
+.wall {
+  container: wall / inline-size;
+  display: flex;
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.tile {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.tile + .tile { border-inline-start: var(--bw) solid var(--hx-line); }
+
+.tile > :first-child {
+  flex: none;
+  padding: var(--sp-1) var(--sp-5);
+  background: var(--hx-raised);
+}
+
+.tile .screen {
+  flex: 1;
+  aspect-ratio: auto;
+  margin: 0;
+  border-width: var(--bw) 0 0;
+  border-radius: 0;
+}
+
+@container wall (width < 1200px) {
+  .tile[data-third] { display: none; }
+}

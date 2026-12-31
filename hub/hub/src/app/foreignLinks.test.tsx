@@ -4,7 +4,8 @@
 //
 // Pages with an address of their own (a program, a website, a note: a frame with `src`) are not here: their links count from it.
 // An email's formatted view is one too; the mail server takes every link out of it that is not http, https or mailto.
-// The one frame the Hub fills with words itself is a page draft: pages/feed/draftLinks.test.ts.
+// The Hub fills two frames with words itself, each behind an empty sandbox and a content policy, with links that lead nowhere: a page
+// draft (pages/feed/draftLinks.test.ts) and a web page that is a file, beside a talk (kit/chat/side/lookPage.test.ts).
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import { cleanup, render, waitFor } from '@testing-library/react';
@@ -51,6 +52,10 @@ it('no other place fills a frame with words, or puts foreign markup into the pag
   const files = readdirSync(src, { recursive: true, encoding: 'utf8' }).map((f) => f.split(sep).join('/'))
     .filter((f) => /\.tsx?$/.test(f) && !/\.(test|spec|gen|scenario)\./.test(f) && !f.startsWith('term/'));
   const having = (what: RegExp) => files.filter((f) => what.test(readFileSync(join(src, f), 'utf8')));
-  expect(having(/\bsrcDoc=|\.srcdoc\b|setAttribute\('srcdoc'/)).toEqual(['pages/feed/parts/DraftFrame.tsx']);
+  expect(having(/\bsrcDoc=|\.srcdoc\b|setAttribute\('srcdoc'/).sort()).toEqual(['kit/chat/side/FileLook.tsx', 'pages/feed/parts/DraftFrame.tsx']);
+  // The file's page goes into its frame only through lookPage, and the frame has no right at all.
+  const look = readFileSync(join(src, 'kit/chat/side/FileLook.tsx'), 'utf8');
+  expect(look.match(/<iframe\b[^>]*>/g)).toEqual([expect.stringMatching(/ sandbox="" .* srcDoc=\{page\} \/>$/)]);
+  expect(look).toContain('const page = useMemo(() => lookPage(text), [text]);');
   expect(having(/dangerouslySetInnerHTML=|\.innerHTML\s*=|\.outerHTML\s*=|insertAdjacentHTML\(|document\.write\(/)).toEqual([]);
 });

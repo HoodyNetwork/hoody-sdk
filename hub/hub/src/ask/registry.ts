@@ -178,7 +178,8 @@ export function engineFor(slot: Slot, target: Target): AskEngine {
   const handle = computerHandle({ id: slot.computer, name: slot.name });
   handles.set(slot.computer, handle);
   migrateNow();
-  const eng = new AskEngine(slot, io, store, realClock, { journal: { j: journal, handle }, usage, conversations });
+  // Under All realms the panel's new chat goes to the computer's own realm; where it is in several, PanelRealm.tsx asks which.
+  const eng = new AskEngine(slot, io, store, realClock, { journal: { j: journal, handle }, usage, conversations, ownRealm: true });
   routed.set(eng, routingAllows(slot.computer, slot.server));
   eng.revokeUrl = revoke;
   // The dock's engine never takes up a conversation a pinned engine holds (its stored front record, a Recent row).
@@ -570,6 +571,26 @@ export function anyWaiting(account: string | null): boolean {
   return C.waitingRecs(store.read(account), account).some((r) => !live.has(r.k1));
 }
 
+/** The open conversations of the account that wait for the person now, each as `<computer>|<realm>/<sid>`. An open chat hears of a
+ *  request at once, the lists of chats only at their next read: with this no list says "Working" of a chat whose page asks. */
+export function openGates(account: string | null): string[] {
+  if (!account) return [];
+  const out = new Set<string>();
+  for (const e of engines.values()) {
+    const sid = e.session(), realm = e.record?.r;
+    if (e.slot.account === account && sid && realm && e.getSnapshot().gate) out.add(`${e.slot.computer}|${realm}/${sid}`);
+  }
+  for (const p of pinned.values()) if (p.account === account && p.eng.getSnapshot().gate) out.add(`${p.c.id}|${p.ref.realm}/${p.ref.sid}`);
+  return [...out].sort();
+}
+
+/** The panel's own chat in one place when it waits for the person, as `<realm>/<sid>` (a part is empty while it has none); null when
+ *  it does not wait, or no engine is there: none is made for the question. */
+export function gateIn(at: Pick<Slot, 'account' | 'project' | 'computer' | 'realm'>): string | null {
+  const e = [...engines.values()].find(({ slot: s }) => s.account === at.account && s.project === at.project && s.computer === at.computer && s.realm === at.realm);
+  return e?.getSnapshot().gate ? `${e.record?.r ?? ''}/${e.session() ?? ''}` : null;
+}
+
 /** Subscribes to changes across the registered sessions. */
 export function subscribeAll(l: () => void): () => void { listeners.add(l); return () => { listeners.delete(l); }; }
 const versionNow = () => version;
@@ -623,7 +644,9 @@ function actRound(k: string, now = false): void {
   a.busy = true;
   const gen = a.gen, round = ++a.round;
   noteServer(k, a.slot);
-  void readActivity(sharedIO(k, a.slot, a.target), recs).catch(() => null).then((v) => {
+  const seen = attentionGates();
+  const cards = seen?.account === a.slot.account && seen.computer === a.slot.computer ? seen.cards : undefined;
+  void readActivity(sharedIO(k, a.slot, a.target), recs, cards).catch(() => null).then((v) => {
     // A round given up for a newer one (the slot moved to its known server) is dropped whole: the newer round owns `busy`.
     if (a.round !== round) return;
     a.busy = false;
@@ -681,7 +704,7 @@ export function activitySource(slot: Slot, target: Target): { get: () => Activit
 }
 // The shell's reads (the "needs you" dot, the Agent button's count) reach the registry through dockState.ts, which the boot
 // chunk holds without the engines: bound as this module loads.
-bindAskRegistry({ anyWaiting, activitySource, slotKey, subscribeAll, version: versionNow });
+bindAskRegistry({ anyWaiting, openGates, gateIn, activitySource, slotKey, subscribeAll, version: versionNow });
 // Subscribed at load. A browser env with no document (a node-run test importing this module) throws there by design
 // (host-env.test.ts): no page, nothing to follow, as the original `typeof document` guard had it.
 try {
@@ -763,12 +786,14 @@ function askfx(): string {
 /** Dev and shots: the scripted agent on fixtureWorld, in the scenario `?askfx=` names. */
 function fakeFor(slot: Slot): AgentIO {
   const fx = askfx();
-  const k = slotKey(slot) + '|' + fx;
+  const pc = fixtureComputer(slot.computer);
+  // Under all realms a chat is made in Global, and the sample's list names it by the computer's own realm: three names, one agent.
+  const realm = slot.realm === 'all' || slot.realm === 'global' ? pc?.realm_ids[0] ?? slot.realm : slot.realm;
+  const k = slotKey({ ...slot, realm }) + '|' + fx;
   const had = fakes.get(k);
   if (had) return had;
-  const pc = fixtureComputer(slot.computer);
   const o: FakeOptions = {
-    account: slot.account, pace: 260, computerStatus: pc?.status ?? 'running',
+    account: slot.account, pace: 260, namesTurns: true, computerStatus: pc?.status ?? 'running',
     realms: pc ? [...pc.realm_ids] : undefined,
     // The AI page's fixture chats (pages/ai/parts/fixtures.chats.ts chatWorld ids) exist on every fixture agent, then the other
     // chats the fixture list shows on this computer, so opening one shows its transcript (and a waiting one its card); a
@@ -777,7 +802,7 @@ function fakeFor(slot: Slot): AgentIO {
     ...scenarios()[fx],
   };
   const agentFx = new FakeAgent(o, realClock);
-  addFixtureAgent(agentFx);
+  addFixtureAgent(agentFx, slot.computer);
   const io = withFixtureDest(agentFx, slot.computer);
   fakes.set(k, io);
   return io;
@@ -797,7 +822,7 @@ function flowSeed(name: string, at: 'command' | 'tool' | 'text' | 'asks' | 'choo
   const { ask, said, found, command, choose } = scripts.flow;
   const moment: Beat[] = at === 'tool' ? [ev('tool_call', { tool_id: 'flow-1', name: 'bash', summary: command, arguments: { command } })]
     : at === 'text' ? [ev('stream_chunk', { text: found })]
-    : at === 'asks' ? [{ k: 'confirm', tool: 'bash', params: { command: 'npm publish' }, risk: 'exec' }]
+    : at === 'asks' ? [{ k: 'confirm', tool: 'bash', params: { command: 'npm publish' }, risk: 'high' }]
     : at === 'chooses' ? [{ k: 'question', question: choose.question, options: [], rich: choose.rich }]
     : [];
   return [{ sid: 's-today', turns: [
@@ -817,6 +842,14 @@ function flowSeed(name: string, at: 'command' | 'tool' | 'text' | 'asks' | 'choo
 // Built on call, never at module load, so a production build (no fixtures) drops the fake and its scripts.
 /** A fixture agent that can replace another account's sign-in: the fake's default capabilities plus replace_dead_login. */
 const REPLACE_CAPS = ['turn_idempotency', 'session_state', 'gate_envelope', 'computer_binding', 'approval_policy', 'replace_dead_login'];
+function approveChat(asks: Beat[]): FakeOptions['seed'] {
+  return scripts.seed.map((c) => {
+    const turn = c.turns[0];
+    if (c.sid !== 'c-approve' || !turn || typeof turn.script === 'string') return c;
+    return { ...c, turns: [{ ...turn, script: [...turn.script.slice(0, turn.script.findIndex((b) => b.k === 'confirm')), ...asks] }] };
+  });
+}
+const streamLines = (from: number, to: number): string => Array.from({ length: to - from + 1 }, (_, i) => `${from + i}. A line of the answer, long enough to be read.`).join('\n');
 function scenarios(): Record<string, Partial<FakeOptions>> {
   const hold: Beat = { k: 'hold' };
   return {
@@ -826,6 +859,11 @@ function scenarios(): Record<string, Partial<FakeOptions>> {
   approvalStrict: { strictApproval: true, script: [scripts.approval] },
   // The same with the chat's approvals held by another window, and a helper that asks for an approval and a question at once.
   approvalElsewhere: { strictApproval: true, approvalsTaken: true, script: [scripts.approval] },
+  // Two approvals that come while a long answer is still being written, the second with a command of 45 lines: they must stand whole at once.
+  approveStream: { strictApproval: true, script: [[
+    { k: 'text', text: streamLines(1, 40) }, { k: 'confirm', tool: 'bash', params: { command: 'touch notes.txt && date' }, offerSession: true },
+    { k: 'text', text: streamLines(41, 80) }, { k: 'confirm', tool: 'bash', params: { command: Array.from({ length: 45 }, (_, i) => `echo line ${i + 1} of a long command`).join('\n') }, offerSession: true },
+    { k: 'text', text: streamLines(81, 90) }]] },
   helperAsks: { script: [[...scripts.helperAsks, hold]] },
   // The chat s-wait asks to run a command of 24 lines, more than a phone shows at once, and offers it for the session too.
   approveLong: { seed: [
@@ -833,6 +871,16 @@ function scenarios(): Record<string, Partial<FakeOptions>> {
       { k: 'confirm', tool: 'bash', params: { command: Array.from({ length: 24 }, (_, i) => `mkdir -p site/part-${String(i + 1).padStart(2, '0')}`).join('\n') }, offerSession: true }] }] },
     ...scripts.seed.filter((c) => c.sid !== 's-wait'),
   ] },
+  // The chat c-approve with a question at its message box, and with three requests at once: its own and two of a helper's.
+  chatAsks: { seed: approveChat([{ k: 'question', question: 'The benchmark can run on two maps. Which one do your players use most?', options: ['The small arena', 'The open world'] }]) },
+  chatAsksMore: { seed: approveChat([
+    { k: 'tool', name: 'spawn_agent', summary: 'Check the grid and its tests', input: { prompt: 'Check the grid and its tests' } },
+    { k: 'helper', tool: 'bash', params: { command: 'bun test src/world' }, lifeMs: 3_600_000 },
+    { k: 'helper', tool: 'bash', params: { command: 'git log --stat -- src/world/grid.ts' }, lifeMs: 3_600_000 },
+    { k: 'confirm', tool: 'bash', params: { command: 'bun run bench --players 60 --ticks 5000' } },
+  ]) },
+  // The chat c-failed, on Hoody AI, refused for its limit.
+  chatHoodyOut: { seed: scripts.seed.map((c) => (c.sid === 'c-failed' && c.turns[0] ? { ...c, turns: [{ ...c.turns[0], script: [{ k: 'fail', code: 'rate_limit' }] }] } : c)) },
   // A workflow that runs in the chat s-today, at each moment of it, and one whose name is longer than the line.
   flowCommand: { seed: flowSeed('nightly-check', 'command') },
   flowTool: { seed: flowSeed('nightly-check', 'tool') },
@@ -841,7 +889,7 @@ function scenarios(): Record<string, Partial<FakeOptions>> {
   // One that asks the person to choose (its answers are the choices alone), and the same with every answer refused.
   flowChooses: { seed: flowSeed('nightly-check', 'chooses') },
   flowRefuses: { seed: flowSeed('nightly-check', 'chooses'), answerRefuse: scripts.flow.refused },
-  flowLong: { seed: flowSeed('quarterly-accounts-reconciliation-and-report-for-every-shop', 'tool') },
+  flowLong: { seed: flowSeed('quarterly-server-costs-and-response-times-for-every-release', 'tool') },
   // Hostile agent output: terminal escapes (clear screen, cursor moves, a hyperlink and a clipboard write),
   // bidi overrides and a hand-drawn look-alike of the approval card, then a real approval. The transcript must show the
   // look-alike as inert text and the real card only in the approvals area.
@@ -868,6 +916,9 @@ function scenarios(): Record<string, Partial<FakeOptions>> {
   lost: { streamDrops: true, script: [[...scripts.dashboard.slice(0, 2), hold]] },
   unreachable: { health: 'lost' },
   forbidden: { health: 'forbidden' },
+  // Every computer in atlas's and borealis's realm at once, and one whose realms cannot be read: what a new chat asks under All realms.
+  severalRealms: { realms: ['f1f1f1f1f1f1f1f1f1f1f1f1', 'f2f2f2f2f2f2f2f2f2f2f2f2'] },
+  realmsUnread: { realms: undefined },
   unsupported: { caps: ['approval_policy'] },
   other: { auth: 'other' },
   // The agent holds another account's sign-in and can replace it from the Hub (replace_dead_login): each scenario names what

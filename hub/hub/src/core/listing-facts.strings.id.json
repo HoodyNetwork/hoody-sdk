@@ -53,7 +53,7 @@
   "value.stockLeft.none": "Habis",
   "promise.label": "Pengiriman instan*",
   "promise.short": "Instan*",
-  "promise.body": "Biasanya siap dalam 5 detik sampai 60 menit. Jika lebih dari 60 menit, Anda mendapat voucher.",
+  "promise.body": "Biasanya siap dalam waktu kurang dari 15 detik. Jika lebih dari 60 menit, Anda mendapat voucher.",
   "promise.footnote": "*{{promise}}",
   "promise.review": "Pengiriman instan*: {{promise}}"
 }

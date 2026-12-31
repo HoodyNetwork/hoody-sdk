@@ -79,6 +79,7 @@ const FACT_CONTROLS = new Set([
   'Checkbox',
   'Button',
   'LinkButton',
+  'OutLink',
   'TextButton',
   'IconButton',
   'TextField',

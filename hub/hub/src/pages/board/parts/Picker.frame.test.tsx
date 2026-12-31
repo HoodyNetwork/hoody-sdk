@@ -1,5 +1,5 @@
 // Vitest: every step of Add a program is one frame (the way here, and the search when the step has one, in its head;
-// the step below). The wide dialog (`roomy`) shows a computer's kinds in a rail; a program's sessions are a section
+// the step below). A computer's kinds stand in named groups; a program's sessions are a section
 // card of tiles (the sessions, then New session and Open by number); the first screen's empty search says so as a
 // computer's own does; a form of the wide dialog sits in the same frame.
 import { bootFixtureCore, CoreQueryProvider } from '@core';
@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BoardComputer } from '../computers';
 import { Picker, type PickerProps } from './Picker';
 import strings from '../strings.en.json';
-import { cardTitles, kindsRail, tileNames } from './browse.testkit';
+import { cardTitles, groupNames, tileNames } from './browse.testkit';
 
 vi.mock('../../apps/links', async (orig) => ({ ...(await orig<object>()), loadLauncher: () => new Promise<never>(() => {}) }));
 
@@ -26,17 +26,16 @@ beforeEach(() => { bootFixtureCore({ rules: [] }); });
 afterEach(() => { cleanup(); });
 
 describe('Add a program in the wide dialog', () => {
-  it('a computer\'s kinds stand in a rail (the dialog renders: roomy is read)', async () => {
-    render(picker({ roomy: true }));
+  it('a computer\'s tiles stand in named groups under one another, the programs first', async () => {
+    render(picker({}));
     await userEvent.setup().click(screen.getByRole('row', { name: /^atlas/ }));
-    const rail = kindsRail();
-    expect(rail).not.toBeNull();
-    expect(rail!.getAttribute('role')).toBe('group');
+    expect(groupNames()[0]).toBe(S['picker.kit']);
+    expect(groupNames()).toContain(S['picker.more']);
   });
 
   it('a search on the first screen that finds no computer says so as a computer\'s own search does', async () => {
     const user = userEvent.setup();
-    render(picker({ roomy: true }));
+    render(picker({}));
     await user.type(screen.getByRole('searchbox'), 'zzzz');
     expect(screen.queryAllByRole('row')).toHaveLength(0);
     expect(screen.getByText(S['picker.noMatchTitle']!.replace('{{q}}', 'zzzz'))).toBeInTheDocument();
@@ -44,7 +43,7 @@ describe('Add a program in the wide dialog', () => {
   });
 
   it('a program\'s sessions are one card of tiles in the frame: the sessions counted, then New session and Open by number', async () => {
-    render(picker({ roomy: true, start: { step: 'session', computer: 'c1', program: 'terminal' } }));
+    render(picker({start: { step: 'session', computer: 'c1', program: 'terminal' } }));
     expect(cardTitles()).toEqual([S['browse.count']!.replace('{{title}}', S['picker.sessions']!).replace('{{count}}', '1')]);
     expect(tileNames()).toEqual([
       expect.stringMatching(/^terminal-1/),
@@ -61,7 +60,7 @@ describe('Add a program in the wide dialog', () => {
   it('the sessions step puts the focus on its first tile; Enter on New session picks it; Backspace goes back a step', async () => {
     const user = userEvent.setup();
     const onPick = vi.fn();
-    const { unmount } = render(picker({ roomy: true, onPick, start: { step: 'session', computer: 'c1', program: 'terminal' } }));
+    const { unmount } = render(picker({onPick, start: { step: 'session', computer: 'c1', program: 'terminal' } }));
     const first = screen.getAllByRole('row')[0]!;
     await waitFor(() => expect(first).toHaveFocus());
     await user.keyboard('{ArrowRight}');
@@ -70,7 +69,7 @@ describe('Add a program in the wide dialog', () => {
     // A new session by number: the picker filled in the program's start view itself, and says so.
     expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ computer: 'c1', program: 'terminal', session: 2 }), { startView: true });
     unmount();
-    render(picker({ roomy: true, start: { step: 'session', computer: 'c1', program: 'terminal' } }));
+    render(picker({start: { step: 'session', computer: 'c1', program: 'terminal' } }));
     await waitFor(() => expect(screen.getAllByRole('row')[0]).toHaveFocus());
     await user.keyboard('{Backspace}');
     expect(await screen.findByRole('searchbox', { name: S['picker.searchPrograms'] })).toBeInTheDocument();
@@ -78,7 +77,7 @@ describe('Add a program in the wide dialog', () => {
 
   it('Open by number is a form in the same frame, under the same crumbs', async () => {
     const user = userEvent.setup();
-    render(picker({ roomy: true, start: { step: 'session', computer: 'c1', program: 'terminal' } }));
+    render(picker({start: { step: 'session', computer: 'c1', program: 'terminal' } }));
     await user.click(screen.getByRole('row', { name: new RegExp('^' + S['picker.byNumber']) }));
     const field = await screen.findByRole('textbox', { name: S['picker.nameLabel'] });
     const head = nav().parentElement!;

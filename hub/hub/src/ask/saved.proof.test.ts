@@ -50,6 +50,26 @@ describe('a turn of this visit that saved history holds', () => {
     expect(labels(out)).toEqual([]);
   });
 
+  // The page came into a turn that ran already: what was saved of it so far is its question and the first words. Between its end and
+  // the record that has it whole nothing is drawn twice, and no heading comes for that moment.
+  it('one the page came into reads the same before its end, at its end and until the record is read again', () => {
+    const half = wire({ turns_total: 0, turns_returned: 0, turn_boundaries: [], turn_boundary_ids: [], saved_turns: {},
+      messages: [said('Hello!', 'user'), said("Hello! I'm hoody,", 'assistant')] });
+    const came = (state: L.Terminal['state'] | null, words = ANSWER): C.Conv => {
+      let c: C.Conv = { ...C.addTurn({ ...C.emptyConv(SID), memory: true }, { turnId: ID, now: 1000 }), };
+      c = { ...c, turns: c.turns.map((t) => ({ ...t, noPrompt: true as const })) };
+      c = C.onTurn(c, chunk(words));
+      return withSaved(state ? C.onTurn(c, { type: 'receipt', body: { turn_id: ID, state } }, 2000) : c, half);
+    };
+    for (const state of [null, 'completed'] as const) {
+      const out = C.blocks(came(state), 3000);
+      expect(texts(out), String(state)).toEqual(['Hello!', ANSWER]);
+      expect(labels(out), String(state)).toEqual([]);
+    }
+    // Words that only the record has are never left out.
+    expect(texts(C.blocks(came('completed', 'Something else.'), 3000))).toEqual(['Hello!', "Hello! I'm hoody,", 'Something else.']);
+  });
+
   it('keeps an earlier turn whose id is unknown, and draws the proven one once', () => {
     const body = wire({ turns_total: 2, turns_returned: 2, turn_boundaries: [1, 3], turn_boundary_ids: ['', ID],
       messages: [said('First', 'user'), said('Done', 'assistant'), said('Hello!', 'user'), said(ANSWER, 'assistant')] });
@@ -158,13 +178,50 @@ describe('a turn of this visit that failed, and what came after it', () => {
         expect(drawn(read({ ...c, turns }, body))).toEqual(['one', MARK, '<failed>', 'two', MARK, '<failed>', 'three', ANSWER]);
       }
     });
-    it('the later turn stays in this visit for its file: the failure stands above it all the same', () => {
+    it('the later turn has a file: it stands once, with its file, in the place of its saved copy, and the failure above it', () => {
       const c = send(send(fresh, 1, 'Read it', MARK), 2, 'Read it', 'Read.', { p: { files: [{ id: 'f', name: 'a.txt', text: 'x', lines: 1 }] as any } });
-      expect(drawn(read(c, record([[1, 'Read it', MARK], [2, 'Read it', 'Read.']])))).toEqual(['Read it', MARK, '<failed>', 'Read it', 'Read.', '--', 'Read it', 'Read.']);
+      const now = read(c, record([[1, 'Read it', MARK], [2, 'Read it', 'Read.']]));
+      expect(drawn(now)).toEqual(['Read it', MARK, '<failed>', 'Read it', 'Read.']);
+      expect(C.blocks(now, 5000).flatMap((b) => (b.k === 'user' ? [b.msg.files?.length ?? 0] : []))).toEqual([0, 1]);
     });
     it('a message sent after the answer still comes last', () => {
       const c = C.addUser(again, user('3', 'And now?', { state: 'sending' }));
       expect(drawn(read(c, record(both)))).toEqual(['Hello!', MARK, '<failed>', 'Hello!', ANSWER, '--', 'And now?']);
+    });
+  });
+
+  describe('a completed turn that shows more than its saved copy: it stands once, whole, where the copy stood', () => {
+    const imgs = [{ id: 'i', name: 'shot.png' }] as any;
+    it('what the person decided stays, also with later turns that only the record draws', () => {
+      const c = send(send(fresh, 1, 'Paint it', 'Painted.', { decided: true }), 2, 'Thanks', ANSWER);
+      expect(drawn(read(c, record([[1, 'Paint it', 'Painted.'], [2, 'Thanks', ANSWER]])))).toEqual(['Paint it', '(decided)', 'Painted.', 'Thanks', ANSWER]);
+    });
+    it('a message with an image: the record names the image on a line of its own, this visit shows it', () => {
+      for (const o of [{}, { saved_turns: {} }]) {
+        const now = read(send(fresh, 1, 'What is this?', 'A cat.', { p: { imgs } }), record([[1, '[Image: shot.png]\n\nWhat is this?', 'A cat.']], o));
+        expect(drawn(now)).toEqual(['What is this?', 'A cat.']);
+        expect(C.blocks(now, 5000).find((b) => b.k === 'user')).toMatchObject({ msg: { imgs } });
+      }
+    });
+    it('an approval that waited already when this page came: the saved question stays, what this visit saw stands under it once', () => {
+      const turnId = idOf(1);
+      let c = C.addTurn(fresh, { turnId, now: 1000 });
+      c = C.onTurn(c, chunk('Let me look. ', turnId));
+      c = C.addDecided(c, { kind: 'deny', tool: 'bash', text: 'Use the lock file' });
+      c = C.onTurn(c, chunk('Okay, not then.', turnId));
+      c = C.onTurn(c, { type: 'receipt', body: { turn_id: turnId, state: 'completed' } }, 2000);
+      const out = drawn(read(c, record([[1, 'Clean up', 'Let me look. Okay, not then.']])));
+      expect(out.filter((x) => x === 'Clean up')).toHaveLength(1);
+      expect(out).toContain('(decided)');
+      expect(out.join(' ').split('Okay, not then.')).toHaveLength(2);
+      expect(out).not.toContain('--');
+    });
+    it('anything less than sure keeps both: other words of the agent, other words of the person unproven, no name for the turn', () => {
+      const c = send(fresh, 1, 'What is this?', 'A cat.', { p: { imgs } });
+      const two = (turn: Turn, o = {}) => drawn(read(c, record([turn], o)));
+      expect(two([1, '[Image: shot.png]\n\nWhat is this?', 'A dog.'])).toContain('--');
+      expect(two([1, '[Image: shot.png]\n\nWhat is that?', 'A cat.'], { saved_turns: {} })).toContain('--');
+      expect(two(['', '[Image: shot.png]\n\nWhat is this?', 'A cat.'])).toContain('--');
     });
   });
 
@@ -195,32 +252,42 @@ describe('a turn of this visit that failed, and what came after it', () => {
         // That very message, not another one with its words.
         expect(users.find((b) => b.key === 'u1f1')?.text, reply).toBe('Don’t publish.');
         expect(users.find((b) => b.key === 'u1f0')?.files?.map((f) => f.name), reply).toEqual(['a.txt']);
-        // Two more failures after it, the newest with the same words. The one between must not go and leave them side by side.
+        // The saved failure between them still separates the two messages with the same words.
         const later = send(send(send(fresh, 1, 'Build it', reply, { into: [{ text: 'Use this', p: { files } }, { text: 'Don’t publish.' }] }), 2, 'Status?', MARK), 3, 'Don’t publish.', MARK);
         const all = blocksOf(C.blocks(read(later, record([[1, 'Build it', 'Starting.', one, reply], [2, 'Status?', MARK], [3, 'Don’t publish.', MARK]])), 5000));
-        expect(all.flatMap((b) => (b.k === 'user' && !b.key.startsWith('saved-') ? [b.key] : [])), reply).toEqual(['u1', 'u1f0', 'u1f1', 'u2', 'u3']);
+        expect(all.flatMap((b) => (b.k === 'user' && !b.key.startsWith('saved-') ? [b.key] : [])), reply).toEqual(['u1', 'u1f0', 'u1f1', 'u3']);
+        expect(all.flatMap(b => b.k === 'user' ? [b.text] : []).slice(-4)).toEqual(['Use this', 'Don’t publish.', 'Status?', 'Don’t publish.']);
       }
+    });
+    it('folds both failures behind recovered activity while keeping an unproven one and the later answer', () => {
+      const base = send(fresh, 1, 'earlier', MARK);
+      const recovered = { ...base, turns: [{ ...base.turns[0]!, recovered: true as const }] };
+      const c = send(send(send(send(recovered, 2, 'two', MARK), 3, 'three', MARK), 4, 'four', MARK), 5, 'five', ANSWER);
+      const now = read(c, record([[1, 'earlier', MARK], [2, 'two', MARK], ['', 'three', MARK], [4, 'four', MARK], [5, 'five', ANSWER]]));
+      expect(drawn(now)).toEqual(['earlier', MARK, '--', 'earlier', MARK, '<failed>', 'two', MARK, '<failed>',
+        'three', MARK, 'three', MARK, '<failed>', 'four', MARK, '<failed>', 'five', ANSWER]);
+      expect(labels(C.blocks(now, 5000))).toContain('ask.recovered');
     });
     it('a failure behind one that stays keeps its place: how they ended stands in the order it happened', () => {
       const files = [{ id: 'f', name: 'a.txt', text: 'x', lines: 1 }] as any;
       const c = send(send(send(send(fresh, 1, 'one', MARK), 2, 'two', MARK, { p: { files } }), 3, 'three', MARK, { code: 'network' }), 4, 'four', ANSWER);
       const bs = C.blocks(read(c, record([[1, 'one', MARK], [2, 'two', MARK], [3, 'three', MARK], [4, 'four', ANSWER]])), 5000);
       expect(bs.flatMap((b) => (b.k === 'user' ? [b.key.startsWith('saved-') ? 'saved' : b.key] : b.k === 'outcome' ? [b.code] : b.k === 'notice' && b.label === 'ask.visit' ? ['--'] : [])))
-        .toEqual(['saved', 'auth', 'saved', 'saved', 'saved', '--', 'u2', 'auth', 'u3', 'network']);
+        .toEqual(['saved', 'auth', 'saved', '--', 'u2', 'auth', 'saved', 'network', 'saved']);
       // So the end of the chat asks for no sign-in: it was answered since.
       expect(signInKeyOf(blocksOf(bs))).toBeNull();
     });
-    it('a message or a decision that stands before it in this visit keeps it there too', () => {
+    it('a message or decision stays ahead of the proven failure', () => {
       const first = { ...user('0', 'Not sent yet', { state: 'notSent' }), afterTurn: null };
       const plain = read(again, record(both));
-      expect(drawn({ ...plain, users: { ...plain.users, 0: first }, loose: ['0'] })).toEqual(['Hello!', MARK, 'Hello!', ANSWER, '--', 'Not sent yet', 'Hello!', MARK, '<failed>']);
+      expect(drawn({ ...plain, users: { ...plain.users, 0: first }, loose: ['0'] })).toEqual(['--', 'Not sent yet', 'Hello!', MARK, '<failed>', 'Hello!', ANSWER]);
       expect(drawn({ ...plain, notices: [{ k: 'decided', key: 'decision-1', d: { kind: 'answered', tool: '', text: 'Which colour?', answer: 'Blue' } as any }] }))
-        .toEqual(['Hello!', MARK, 'Hello!', ANSWER, '--', '(decided)', 'Hello!', MARK, '<failed>']);
+        .toEqual(['--', '(decided)', 'Hello!', MARK, '<failed>', 'Hello!', ANSWER]);
     });
-    it('the record holds two failures the other way round: the second stays, so nothing changes its order', () => {
+    it('two proven failures in reverse record order still read in visit order', () => {
       const c = send(send(send(fresh, 1, 'one', MARK), 2, 'two', MARK), 3, 'three', ANSWER);
       expect(drawn(read(c, record([[2, 'two', MARK], [1, 'one', MARK], [3, 'three', ANSWER]]))))
-        .toEqual(['two', MARK, 'one', MARK, '<failed>', 'three', ANSWER, '--', 'two', MARK, '<failed>']);
+        .toEqual(['one', MARK, '<failed>', 'two', MARK, '<failed>', 'three', ANSWER]);
     });
     it('the same word sent twice into the running turn, and the record holds it once: both stand there', () => {
       const c = send(send(fresh, 1, 'Build it', 'Built.', { into: [{ text: 'work' }, { text: 'work' }] }), 2, 'Thanks', ANSWER);
@@ -276,6 +343,100 @@ describe('a turn of this visit that failed, and what came after it', () => {
     const picture = { role: 'user', blocks: [{ kind: 'text', text: 'Hello!' }, { kind: 'image', image_id: 'img1', media_type: 'image/png' }] };
     const ran = { role: 'assistant', blocks: [{ kind: 'tool_use', tool_id: 'x1', tool_name: 'bash', input: { command: 'ls' } }] };
     const rest = [said('Thanks', 'user'), said(ANSWER, 'assistant')];
+    const halted = send(send(fresh, 1, 'Hello!', '', { state: 'cancelled' }), 2, 'Thanks', ANSWER);
+    const haltedAfter = (steps: L.Step[]) => ({ ...halted, turns: halted.turns.map((t, i) => (i ? t : { ...t, s: { ...t.s, steps, stepsTotal: steps.length } })) });
+    const asSaved = record([[1, 'Hello!', 'x'], [2, 'Thanks', ANSWER]], { messages: [said('Hello!', 'user'), ran, ...rest] });
+    it('a turn stopped after a step stands once, with its line, above what was said after it', () => {
+      const all = drawn(read(haltedAfter([step, { ...step, id: 'x2', n: 1 }]), asSaved));
+      expect(all.filter((x) => x === 'Hello!')).toHaveLength(1);
+      expect(all.filter((x) => x === '<cancelled>')).toHaveLength(1);
+      expect(all.indexOf('Hello!')).toBeLessThan(all.indexOf('<cancelled>'));
+      expect(all.indexOf('<cancelled>')).toBeLessThan(all.indexOf('Thanks'));
+      expect(all).not.toContain('--');
+    });
+    const CANCELLED = '[response interrupted: cancelled by the user]';
+    /** Stopped, and seen to its end frame. */
+    const stoppedAt = (text: string, live: string): C.Conv => {
+      const turnId = idOf(1);
+      let c = C.addTurn(C.addUser(fresh, user('1', text, { state: 'sending' })), { turnId, user: '1', now: 1000 });
+      c = C.patchUser(c, '1', { state: 'sent', turnId });
+      if (live) c = C.onTurn(c, chunk(live, turnId));
+      c = C.onTurn(c, chunk('\n\n' + CANCELLED, turnId));
+      c = C.onTurn(c, { type: 'frame', name: 'agent_done', data: { seq: ++SEQ, incarnation: 'i1', turn_id: turnId, event: { type: 'event.agent_done', data: { outcome: 'cancelled' } } } });
+      return C.onTurn(c, { type: 'receipt', body: { turn_id: turnId, state: 'cancelled' } }, 2000);
+    };
+    /** As drawn, without the agent's closing line (display.ts turns it into how the turn ended). */
+    const shown = (c: C.Conv) => drawn(c).map((x) => x.replace(CANCELLED, '').trim()).filter((x) => x !== '');
+    it.each<[string, string, string]>([['the record holds only that it was stopped', 'The lighthouse had', CANCELLED],
+      ['the record holds its first words too', 'The lighthouse had', 'The light\n\n' + CANCELLED], ['nothing was written yet', '', CANCELLED]])(
+      'an answer stopped before any step stands once, with its line: %s', (_why, live, kept) => {
+        const c = stoppedAt('Tell me a story', live), told = ['Tell me a story', ...(live ? [live] : []), '<cancelled>'];
+        for (const o of [{}, { saved_turns: { [idOf(1)]: REV } }]) expect(shown(read(c, record([[1, 'Tell me a story', kept]], o)))).toEqual(told);
+        const later = send(c, 2, 'Thanks', ANSWER);
+        expect(shown(read(later, record([[1, 'Tell me a story', kept], [2, 'Thanks', ANSWER]])))).toEqual([...told, 'Thanks', ANSWER]);
+      });
+    it('the review the agent keeps of a stopped turn, unknown to this visit: the turn still stands once, with that review under it', () => {
+      const c = send(stoppedAt('Tell me a story', 'The lighthouse had'), 2, 'Thanks', ANSWER);
+      const kept = { turnId: idOf(1), state: 'done' } as unknown as NonNullable<L.AskState['review']>;
+      const both = { ...read(c, record([[1, 'Tell me a story', 'The light\n\n' + CANCELLED], [2, 'Thanks', ANSWER]])), savedReviews: new Map([[idOf(1), kept]]) };
+      expect(shown(both)).toEqual(['Tell me a story', 'The lighthouse had', '<cancelled>', 'Thanks', ANSWER]);
+      expect(C.blocks(both, 5000).flatMap((b) => (b.k === 'review' ? [b.review] : []))).toEqual([kept]);
+    });
+    it('its end frame never came: once, with the words the record holds, as soon as the record proves it', () => {
+      const c = send(fresh, 1, 'Tell me a story', 'The lighthouse had', { state: 'cancelled' });
+      const body = (o = {}) => record([[1, 'Tell me a story', 'The lighthouse\n\n' + CANCELLED]], o);
+      const all = shown(read(c, body({ saved_turns: { [idOf(1)]: REV } })));
+      expect(all.map((x) => x.replace(CANCELLED, '').trim())).toEqual(['Tell me a story', 'The lighthouse', '<cancelled>']);
+      expect(shown(read(c, body({ saved_turns: {} })))).toContain('--');
+    });
+    it('words, a step, then the closing line in a part of its own: once, with what this page saw', () => {
+      const looked = record([[1, 'Hello!', 'x']], { messages: [said('Hello!', 'user'), { role: 'assistant', blocks: [{ kind: 'text', text: 'Looking.' }, ...ran.blocks] }, said(CANCELLED, 'assistant')], turn_boundaries: [2] });
+      const alone = stoppedAt('Hello!', 'Looking.');
+      const c = { ...alone, turns: alone.turns.map((t) => ({ ...t, s: { ...t.s, segs: ['Looking.', 'It is'], steps: [{ ...step, seg: 1 }], stepsTotal: 1 } })) };
+      const all = drawn(read(c, looked));
+      expect(all.filter((x) => x === 'Hello!')).toHaveLength(1);
+      expect(all).toContain('It is');
+      expect(all).not.toContain('--');
+    });
+    const kept = 'The light\n\n' + CANCELLED, proven = { saved_turns: { [idOf(1)]: REV } };
+    it('the words of the message went with a reload: the saved ones stay, above the answer that stands once', () => {
+      const c = C.patchUser(stoppedAt('Tell me a story', 'The lighthouse had'), '1', { text: '' });
+      for (const o of [{}, proven]) expect(shown(read(c, record([[1, 'Tell me a story', kept]], o)))).toContain('Tell me a story');
+      expect(shown(read(c, record([[1, 'Tell me a story', kept]], proven)))).toEqual(['Tell me a story', 'The lighthouse had', '<cancelled>']);
+    });
+    it('the agent read it together with a message this page does not know: the saved words stay', () => {
+      const alone = stoppedAt('Tell me a story', 'The lighthouse had');
+      const c = { ...alone, turns: alone.turns.map((t) => ({ ...t, batch: ['cmd-1', 'cmd-2'] })) };
+      expect(shown(read(c, record([[1, 'Tell me a story\n\nAnd a poem', kept]], proven)))).toContain('Tell me a story\n\nAnd a poem');
+    });
+    it('the same before this page heard which messages were read together', () => {
+      const alone = stoppedAt('Tell me a story', 'The lighthouse had');
+      const c = { ...alone, turns: alone.turns.map((t) => ({ ...t, batch: ['cmd-1'], awaitingBatch: true })) };
+      expect(shown(read(c, record([[1, 'Tell me a story\n\nAnd a poem', kept]], proven)))).toContain('Tell me a story\n\nAnd a poem');
+    });
+    it('a picture only the record knows (sent from another tab) stays with its message', () => {
+      const body = record([[1, 'Hello!', kept]], { ...proven, messages: [picture, said(kept, 'assistant')] });
+      const all = C.blocks(read(stoppedAt('Hello!', 'The lighthouse had'), body), 9000);
+      expect(all.some((b) => b.k === 'user' && b.msg.pics?.length === 1)).toBe(true);
+    });
+    it('keeps the number of the turn, for its menu', () => {
+      const body = record([[1, 'Tell me a story', kept]], proven);
+      const before = C.blocks(read({ ...C.emptyConv(SID), memory: true }, body), 9000).flatMap((b) => ('turn' in b && b.turn !== undefined ? [b.turn] : []));
+      const all = C.blocks(read(stoppedAt('Tell me a story', 'The lighthouse had'), body), 9000);
+      expect(before).toHaveLength(1);
+      expect(all.flatMap((b) => ('turn' in b && b.turn !== undefined ? [b.turn] : []))).toEqual(before);
+    });
+    it('a turn that went to sleep was not stopped: both stay', () => {
+      const alone = stoppedAt('Tell me a story', 'The lighthouse had');
+      const c = { ...alone, turns: alone.turns.map((t) => ({ ...t, slept: true as const })) };
+      expect(drawn(read(c, record([[1, 'Tell me a story', kept]], proven)))).toContain('--');
+    });
+    it('other words in the record than this page saw: both stay', () => {
+      expect(drawn(read(stoppedAt('Tell me a story', 'The lighthouse'), record([[1, 'Tell me a story', 'A harbour\n\n' + CANCELLED]])))).toContain('--');
+    });
+    it('a stopped turn whose record holds a step this page did not see stays in both', () => {
+      expect(drawn(read(haltedAfter([{ ...step, id: 'other' }]), asSaved))).toContain('--');
+    });
     it.each<[string, C.Conv, Record<string, unknown>]>([
       ['a step ran, and the record holds only the message', stepped, record([[1, 'Hello!'], [2, 'Thanks', ANSWER]])],
       ['the record holds a step this page did not see', unmarked, record([[1, 'Hello!', 'x'], [2, 'Thanks', ANSWER]], { messages: [said('Hello!', 'user'), ran, ...rest] })],

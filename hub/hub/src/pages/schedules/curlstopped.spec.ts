@@ -18,8 +18,8 @@ for (const width of [1440, 1100, 390]) {
       await expect(page.getByText(strings['line.curl_stopped'])).toHaveCount(0);
       await page.screenshot({ path: test.info().outputPath(`curlstopped-page-${width}.png`) });
       await page.getByRole('button', { name: strings['action.new'] }).click();
-      await page.getByRole('dialog').getByRole('button', { name: new RegExp(`^${strings['nw.kind']}: `) }).click();
-      await page.getByRole('menuitemradio', { name: strings['nw.kind.web'] }).click();
+      await page.getByRole('dialog').getByRole('button', { name: new RegExp(`${strings['nw.kind']}$`) }).click();
+      await page.getByRole('option', { name: new RegExp(`^${strings['nw.kind.web']}`) }).click();
       const web = page.getByRole('dialog').getByRole('textbox', { name: strings['nw.web'] });
       await expect(page.getByRole('dialog').getByText(/Curl/)).toHaveCount(0);
       await expect(web).toBeInViewport();

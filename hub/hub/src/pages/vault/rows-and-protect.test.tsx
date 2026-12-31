@@ -1,7 +1,7 @@
-// Vitest: a vault row offers nothing beyond opening it (a click or Enter does that), and the Encrypt setting of an
-// unencrypted entry is named once: the row carries the name, its group adds no second copy for a screen reader.
+// Vitest: a vault row opens by a click or Enter and has one small menu (Copy name, Replace value), and the Encrypt setting
+// of an unencrypted entry is named once: the row carries the name, its group adds no second copy for a screen reader.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { renderPage, screen, within } from '@app/testing';
+import { renderPage, screen, userEvent, within } from '@app/testing';
 import { resetChanges } from '@core/changes';
 import page from './page';
 import strings from './strings.en.json';
@@ -16,10 +16,16 @@ beforeEach(() => {
 });
 
 describe('vault rows', () => {
-  it('draw no row menu and no Open button: opening is the row itself', async () => {
+  it('have one menu (Copy name, Replace value) and no Open button: opening is the row itself', async () => {
     await renderPage(page, { path: '/vault' });
     const row = await screen.findByRole('row', { name: /github-token/ });
-    expect(within(row).queryAllByRole('button')).toEqual([]);
+    const buttons = within(row).getAllByRole('button');
+    expect(buttons).toHaveLength(1);
+    await userEvent.click(buttons[0]!);
+    const items = (await screen.findAllByRole('menuitem')).map((i) => i.textContent ?? '');
+    expect(items).toHaveLength(2);
+    expect(items[0]).toContain(strings['action.copyName']);
+    expect(items[1]).toContain(strings['action.replace']);
   });
 });
 

@@ -2,6 +2,7 @@
 // (the shell's read, one cache entry with computersPage, staleTime 30 s) read again wherever the change is proved:
 // an immediate done answer, and a pending answer later proved by a read-back. A pending answer whose read-back proves
 // nothing reads it no more than the read-back itself did: no loop.
+import '@app/fixtures';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';

@@ -45,9 +45,11 @@ describe.each(['list', 'own'] as const)('Reset asked while both reads say Runnin
     const r = await renderPage(page, { state: 'power-ok', path: '/vms?q=web-1' });
     const table = await screen.findByRole('table', { name: say('list.label', { name: 'atlas' }) }, WAIT);
     await within(table).findByText('web-1', undefined, WAIT);
-    await waitFor(() => expect(isOff(within(table).getByRole('button', { name: say('power.named.stop', { vm: 'web-1' }) }))).toBe(false), WAIT);
     await userEvent.click(within(table).getByRole('button', { name: 'Row actions' }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${say('power.named.reset', { vm: 'web-1' })}`) }, WAIT));
+    // Offered once both reads say Running.
+    const reset = await screen.findByRole('menuitem', { name: new RegExp(`^${say('power.named.reset', { vm: 'web-1' })}`) }, WAIT);
+    await waitFor(() => expect(isOff(reset)).toBe(false), WAIT);
+    await userEvent.click(reset);
     await closesUnsent(r, await dialogOf(), read);
   }, 30000);
 
@@ -60,6 +62,26 @@ describe.each(['list', 'own'] as const)('Reset asked while both reads say Runnin
     await closesUnsent(r, await dialogOf(), read);
   }, 30000);
 });
+
+it('the VM\'s screen has a way back to the list, in its head', async () => {
+  await renderPage(page, { state: 'power-ok', path: '/vms/web-1' });
+  await screen.findByRole('heading', { level: 1, name: 'web-1' }, WAIT);
+  await userEvent.click(await screen.findByRole('button', { name: strings['vm.crumb'] }, WAIT));
+  expect(await screen.findByRole('table', { name: say('list.label', { name: 'atlas' }) }, WAIT)).toBeInTheDocument();
+}, 30000);
+
+it('on a phone too, when it was opened from a link', async () => {
+  const real = window.matchMedia;
+  window.matchMedia = ((q: string) => ({ ...real.call(window, q), media: q, matches: /width < 768px/.test(q), addEventListener: () => undefined, removeEventListener: () => undefined })) as typeof window.matchMedia;
+  try {
+    const r = await renderPage(page, { state: 'power-ok', path: '/vms/web-1' });
+    await screen.findByRole('heading', { level: 1, name: 'web-1' }, WAIT);
+    await userEvent.click(await screen.findByRole('button', { name: new RegExp(strings['vm.crumb']) }, WAIT));
+    await waitFor(() => expect(r.router.state.location.pathname).toBe('/vms'), WAIT);
+  } finally {
+    window.matchMedia = real;
+  }
+}, 30000);
 
 // The VM's screen while its two reads give it different states, with no question open: the list uses
 // readsDisagree for "unsure", and the screen must too. Without it the header button and every menu action stay
@@ -85,7 +107,8 @@ describe.each([['list', 'power.stop'], ['own', 'power.resume']] as const)('the V
     await userEvent.click(screen.getByRole('button', { name: strings[primary] }));
     // The menu's actions too (Delete among them when the state offers it).
     await userEvent.click(screen.getByRole('button', { name: 'More actions' }));
-    const items = within(await screen.findByRole('menu', undefined, WAIT)).getAllByRole('menuitem');
+    // Copying its name or its id changes nothing, so that one stays on.
+    const items = within(await screen.findByRole('menu', undefined, WAIT)).getAllByRole('menuitem').filter((x) => x.textContent !== 'Copy');
     expect(items.length).toBeGreaterThan(0);
     for (const item of items) {
       expect(item.getAttribute('aria-disabled')).toBe('true');

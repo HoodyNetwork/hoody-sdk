@@ -8,6 +8,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { PAY } from './order/order.testing';
+import order from './order/strings.en.json';
 import page from './page';
 import strings from './strings.en.json';
 
@@ -165,10 +167,13 @@ beforeEach(() => {
   fx.cardMin = 5;
 });
 
-/** The money row whose label matches, as [label, amount]. Buy a plan says its money in two Ledgers (the order, then the
- * wallet); every other kind keeps the one summary list. */
+const WALLET = new RegExp(`^${order.wallet}$`);
+/** What is missing stands on the wallet's own line. */
+const missing = (amount: string) => order['wallet.missing'].replace('{{amount}}', amount);
+
+/** The money row whose label matches, as [label, amount]. */
 function line(dialog: HTMLElement, label: RegExp): [string, string] | null {
-  const lists = dialog.querySelectorAll(`dl[aria-label="Price and wallet"], dl[aria-label="${strings['co.summary']}"], dl[aria-label="${strings.wallet}"]`);
+  const lists = dialog.querySelectorAll('dl');
   for (const dl of Array.from(lists)) {
     for (const div of Array.from(dl.children)) {
       const dt = div.querySelector('dt')?.textContent ?? '';
@@ -178,33 +183,25 @@ function line(dialog: HTMLElement, label: RegExp): [string, string] | null {
   return null;
 }
 
-// A body sentence, exactly once outside the footer: Buy a plan's footer may say the first failing gate as its reason line.
-async function inBody(dialog: HTMLElement, text: RegExp | string): Promise<HTMLElement> {
-  const all = await within(dialog).findAllByText(text);
-  const body = all.filter((e) => !e.closest('footer'));
-  expect(body).toHaveLength(1);
-  return body[0]!;
-}
-
 async function openBuy(state: string) {
   await renderPage(page, { state, path: '/billing?checkout=buy&plan=fam-plus' });
   const dialog = await screen.findByRole('dialog');
-  const confirm = await within(dialog).findByRole('button', { name: /^Buy Plus/ });
+  const confirm = await within(dialog).findByRole('button', { name: PAY.buy });
   await waitFor(() => expect(fx.att.quote).toHaveBeenCalled());
   return { dialog, confirm };
 }
 /** Buy a plan's Confirm, read now: the reasoned (action-less) one while its gate is closed, the real one once it opens. */
-const confirmOf = (dialog: HTMLElement) => within(dialog).getByRole('button', { name: /^Buy Plus/ });
+const confirmOf = (dialog: HTMLElement) => within(dialog).getByRole('button', { name: PAY.buy });
 
 describe('Checkout: Referral credit counts toward the charge', () => {
   it('referral_credit_covers_charge: general 5.00 + Referral credit 10.00 on a 12.00 charge confirms, no Add funds', async () => {
     const { dialog } = await openBuy('checkout-referral-covers');
     await waitFor(() => expect(line(dialog, /referral credit/i)).not.toBeNull());
     expect(line(dialog, /referral credit/i)![1]).toContain('$10.00');
-    expect(line(dialog, new RegExp(strings['buy.wallet'], 'i'))![1]).toContain('$5.00');
+    expect(line(dialog, WALLET)![1]).toContain('$5.00');
     expect(within(dialog).queryByRole('button', { name: strings.addFunds })).toBeNull();
     expect(within(dialog).queryByText(/short for this purchase/i)).toBeNull();
-    await userEvent.click(within(dialog).getByRole('checkbox'));
+    expect(within(dialog).getByRole('checkbox')).toBeChecked();
     await waitFor(() => expect(confirmOf(dialog)).toBeEnabled());
     expect(confirmOf(dialog)).not.toHaveAttribute('aria-disabled');
   });
@@ -213,10 +210,10 @@ describe('Checkout: Referral credit counts toward the charge', () => {
     const { dialog } = await openBuy('checkout-referral-partial');
     await waitFor(() => expect(line(dialog, /referral credit/i)).not.toBeNull());
     expect(line(dialog, /referral credit/i)![1]).toContain('$4.00');
-    expect(line(dialog, new RegExp(strings['buy.wallet'], 'i'))![1]).toContain('$5.00');
-    expect(line(dialog, new RegExp(strings['buy.shortBy'], 'i'))![1]).toContain('$3.00');
+    expect(line(dialog, WALLET)![1]).toContain('$5.00');
+    expect(line(dialog, WALLET)![1]).toContain(missing('$3.00'));
     expect(within(dialog).getByRole('button', { name: strings.addFunds })).toBeInTheDocument();
-    await userEvent.click(within(dialog).getByRole('checkbox'));
+    expect(within(dialog).getByRole('checkbox')).toBeChecked();
     expect(confirmOf(dialog)).toHaveAttribute('aria-disabled', 'true');
   });
 
@@ -242,24 +239,23 @@ describe('Checkout: Referral credit counts toward the charge', () => {
 
   it('unreadable_general_stays_unknown: Referral credit alone never lets an unreadable wallet confirm', async () => {
     const { dialog } = await openBuy('checkout-referral-nogeneral');
-    expect(await inBody(dialog, strings['mkt.balanceUnavailable'])).toBeInTheDocument();
+    await waitFor(() => expect(line(dialog, WALLET)?.[1]).toContain(order['wallet.unread']));
     expect(line(dialog, /referral credit/i)).toBeNull();
-    await userEvent.click(within(dialog).getByRole('checkbox'));
+    expect(within(dialog).getByRole('checkbox')).toBeChecked();
     expect(confirmOf(dialog)).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('wallet_card_line_only_above_zero (review): no Referral credit line when the account has none', async () => {
     const { dialog } = await openBuy('many');
-    await waitFor(() => expect(line(dialog, new RegExp(strings['buy.wallet'], 'i'))).not.toBeNull());
+    await waitFor(() => expect(line(dialog, WALLET)).not.toBeNull());
     expect(line(dialog, /referral credit/i)).toBeNull();
   });
 
   it('malformed_referral_counts_zero (review): a malformed Referral credit adds no line and counts 0 (short by $7.00)', async () => {
     const { dialog } = await openBuy('checkout-referral-malformed');
-    await waitFor(() => expect(line(dialog, new RegExp(strings['buy.wallet'], 'i'))).not.toBeNull());
+    await waitFor(() => expect(line(dialog, WALLET)).not.toBeNull());
     expect(line(dialog, /referral credit/i)).toBeNull();
-    const short = line(dialog, new RegExp(`^${strings['buy.shortBy']}$`));
-    expect(short?.[1]).toContain('$7.00');
+    expect(line(dialog, WALLET)![1]).toContain(missing('$7.00'));
   });
 
   it('baremetal_setup_in_affordability: rental 90.00 + setup 20.00 against 60.00 + 40.00 is short by $10.00', async () => {
@@ -268,8 +264,7 @@ describe('Checkout: Referral credit counts toward the charge', () => {
     const dialog = await screen.findByRole('dialog');
     await waitFor(() => expect(line(dialog, /referral credit/i)).not.toBeNull());
     expect(line(dialog, /referral credit/i)![1]).toContain('$40.00');
-    const short = line(dialog, new RegExp(`^${strings['buy.shortBy']}$`));
-    expect(short?.[1]).toContain('$10.00');
+    expect(line(dialog, WALLET)![1]).toContain(missing('$10.00'));
     await userEvent.click(within(dialog).getByRole('button', { name: strings.addFunds }));
     const amount = await within(dialog).findByRole('textbox', { name: strings['top.amount'] });
     await waitFor(() => expect(amount).toHaveValue('10.00'));
@@ -286,14 +281,14 @@ describe('Checkout: Referral credit counts toward the charge', () => {
     const dialog = await screen.findByRole('dialog');
     await waitFor(() => expect(fx.att.quote).toHaveBeenCalled());
     await waitFor(() => expect(line(dialog, /referral credit/i)).not.toBeNull());
-    expect(line(dialog, new RegExp(strings['buy.wallet'], 'i'))![1]).toContain('$10.00');
+    expect(line(dialog, WALLET)![1]).toContain('$10.00');
     expect(line(dialog, /referral credit/i)![1]).toContain('$5.00');
     const isBalance = (k: readonly unknown[]) => JSON.stringify(k).includes('"balance"');
     expect(r.queryClient.getQueryCache().findAll({ predicate: (q) => isBalance(q.queryKey) }).length).toBeGreaterThan(0);
     await act(async () => {
       r.queryClient.setQueriesData({ predicate: (q) => isBalance(q.queryKey) }, { general: '5.00', referral: '10.00', owed: '0.00' });
     });
-    await waitFor(() => expect(line(dialog, new RegExp(strings['buy.wallet'], 'i'))![1]).toContain('$5.00'));
+    await waitFor(() => expect(line(dialog, WALLET)![1]).toContain('$5.00'));
     expect(line(dialog, /referral credit/i)![1]).toContain('$10.00');
   });
 });

@@ -32,7 +32,8 @@ describe('ListDetailPage: the list pane state', () => {
     expect(within(pane).getByText('Pick a realm')).toBeInTheDocument();
     expect(pane).toHaveTextContent('Skills belong to one realm. Choose one in the realm menu.');
     expect(pane).not.toHaveTextContent('the rows');
-    expect(pane).toHaveTextContent('What is a skill?');
+    // The questions stand behind the "?" of the list's head.
+    expect(pane.querySelector('[data-head-row] [data-faq-folded]')).toHaveAttribute('data-faq-folded', 'skill');
   });
 
   it('notHere shows its own action and no other', async () => {

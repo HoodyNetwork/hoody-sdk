@@ -7,12 +7,16 @@ import { describe, expect, it } from 'vitest';
 const strip = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, '');
 const css = (p: string) => strip(readFileSync(join(import.meta.dirname, p), 'utf8'));
 
-/** The declarations of the first rule whose selector list is exactly `sel` (whitespace folded). */
+/** The selectors of a list: split at its own commas, never at those inside :is() or :has(). */
+const list = (sel: string) => sel.trim().replace(/\s+/g, ' ').split(/,\s*(?![^()]*\))/);
+
+/** The declarations of every rule that names `sel`: alone, as its whole list, or as one selector of it (whitespace folded). */
 function rule(sheet: string, sel: string): string {
-  for (const m of sheet.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-    if ((m[1] ?? '').trim().replace(/\s+/g, ' ') === sel) return (m[2] ?? '').replace(/\s+/g, ' ');
-  }
-  throw new Error(`no rule ${sel}`);
+  const found = [...sheet.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    .filter((m) => (m[1] ?? '').trim().replace(/\s+/g, ' ') === sel || list(m[1] ?? '').includes(sel))
+    .map((m) => (m[2] ?? '').replace(/\s+/g, ' '));
+  if (found.length === 0) throw new Error(`no rule ${sel}`);
+  return found.join(' ');
 }
 
 describe('kit look rules', () => {
@@ -74,9 +78,9 @@ describe('kit look rules', () => {
     expect(rule(menu, '.item')).toMatch(/position:\s*relative/);
   });
 
-  it('the tab strip\'s attention mark is a dot clear of the faded tab\'s frame', () => {
+  it('the tab strip\'s attention mark is the sign Needs you, clear of the faded tab\'s frame', () => {
     const tabs = rule(css('controls/Tabs.module.css'), '.more[data-attention]::after');
-    expect(tabs).toMatch(/border-radius:\s*var\(--r-round\)/);
+    expect(tabs).toMatch(/background:\s*var\(--sign-needs\)/);
     // On the chevron's own corner, measured from the slot's middle.
     expect(tabs).toMatch(/inset-block-start:\s*calc\(50% - var\(--icon-sm\) \/ 2 - var\(--sp-half\)\)/);
     expect(tabs).toMatch(/inset-inline-start:\s*calc\(50% \+ var\(--sp-half\)\)/);
@@ -124,16 +128,11 @@ describe('kit look rules', () => {
     expect(css('layouts/Layouts.module.css')).toMatch(/@container content \(width >= 600px\) \{\s*\.inPane > \[data-ruled\] \+ :is\(\.paneNotice, \.paneBody\) \{\s*padding-block-start:\s*var\(--sp-3\)/);
   });
 
-  it('the page header lifts its actions only under a subtitle or context line; a short title keeps its action on its line', () => {
+  it('the page header measures its row: only a crowded one gives its actions a line of their own, and they wrap there', () => {
     const p = css('layouts/PageHeader.module.css');
-    expect(p).toContain('.header:not(.sm) .row:not(.stacked):has(> .titles > :is(.subtitle, .context)) > .actions {');
-    expect(p).toContain('.header:not(.sm) .row:not(.stacked):has(> .titles > :is(.subtitle, .context)) > .menuEnd {');
-    expect(p).not.toMatch(/\n  \.row:not\(\.stacked\) > \.(actions|menuEnd) \{/);
-    // Under 600 px a title with no line under it keeps about its own width beside the actions (up to 240 px), so two actions wrap under "Addresses"
-    // instead of squeezing it to "Addr / esses", while "Mail" keeps its action on its line.
-    const narrow = p.slice(p.indexOf('@container pagehead (width < 600px) {'));
-    expect(rule(narrow, '.titles')).toMatch(/min-width:\s*min\(100%, 240px\)/);
-    expect(rule(narrow, '.row:not(:has(> .titles > :is(.subtitle, .context))) > .titles')).toMatch(/min-width:\s*min\(100%, 240px, calc\(var\(--title-chars, 99\) \* 0\.7 \* var\(--fs-xl\)\)\)/);
-    expect(rule(narrow, '.title')).toMatch(/overflow-wrap:\s*break-word/);
+    expect(rule(p, '.row[data-crowded] > :is(.actions, .meta)')).toMatch(/order:\s*1/);
+    expect(rule(p, '.row[data-crowded] > .actions')).toMatch(/max-inline-size:\s*100%;\s*flex-wrap:\s*wrap/);
+    // The title takes the room the measurement leaves it, never a fixed share.
+    expect(rule(p, '.row > .titles')).toMatch(/max-inline-size:\s*var\(--title-room, none\)/);
   });
 });

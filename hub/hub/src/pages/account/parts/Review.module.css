@@ -1,0 +1,86 @@
+/* The answer, then a box for each thing to look at, then what can use the account: three parts of one width. */
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-4);
+}
+
+.answer {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: var(--sp-3);
+}
+
+.verdict {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  margin: 0;
+  font: 600 30px/36px var(--font-text);
+  letter-spacing: -.035em;
+  color: var(--hx-title);
+  text-wrap: balance;
+}
+
+.verdict > svg {
+  flex: none;
+}
+
+.verdict[data-calm] {
+  color: var(--hx-ok);
+}
+
+.todo {
+  display: grid;
+  align-content: start;
+  justify-items: stretch;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+}
+
+.todo > button {
+  justify-self: start;
+}
+
+.fine {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  margin: 0;
+  min-block-size: 56px;
+  font: var(--t-body);
+  color: var(--hx-dim);
+}
+
+/* ── Who has access, by how much each can do ── */
+.groups {
+  display: grid;
+  gap: var(--sp-5);
+}
+
+.group {
+  display: grid;
+  gap: var(--sp-1);
+  min-inline-size: 0;
+}
+
+.groupHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--sp-2);
+  margin: 0;
+  font: var(--t-body-strong);
+  color: var(--hx-title);
+}
+
+.groupHead > span {
+  font: var(--t-small);
+  color: var(--hx-muted-text);
+}
+
+.unread {
+  font: var(--t-small);
+  color: var(--hx-muted-text);
+}

@@ -44,26 +44,35 @@ export interface AppHintProps {
   /** Given: the line is about the program this command starts, and says nothing when the name already does. */
   command?: string;
   /** The app was asked to open (or a copy already opening held it): its row in the Apps list. */
-  onOpened: (key: string) => void;
+  onOpened?: (key: string) => void;
+  /** The host opens it itself (Run a program: its machine lives on after the window closed). */
+  onOpen?: (app: Item) => void;
 }
 
-export function AppHint({ target, name, command, onOpened }: AppHintProps) {
+export function AppHint({ target, name, command, onOpened, onOpen }: AppHintProps) {
   const own = name.trim();
   const started = command === undefined ? own : programOf(command);
   const said = command !== undefined && started.toLowerCase() === own.toLowerCase();
   const app = useAppNamed(said ? '' : started, target);
-  return app ? <Offer app={app} target={target} onOpened={onOpened} /> : null;
+  if (!app) return null;
+  return onOpen ? <Line app={app} onPress={() => onOpen(app)} /> : <Offer app={app} target={target} onOpened={(key) => onOpened?.(key)} />;
 }
 
 function Offer({ app, target, onOpened }: { app: Item; target: Target | null; onOpened: (key: string) => void }) {
-  const t = useStrings(strings);
   const a = useApps({ target, keepCodes: true, nav: { select: () => undefined, onListed: onOpened, onHeld: onOpened } });
   return (
     <>
-      <Band size="table" tone="neutral" icon="apps" actions={<Button literal size="sm" onPress={() => a.open(app)}>{t('hint.open', { name: app.name })}</Button>}>
-        {t('hint.isApp', { name: app.name })}
-      </Band>
+      <Line app={app} onPress={() => a.open(app)} />
       <AppsDialogs a={a} />
     </>
+  );
+}
+
+function Line({ app, onPress }: { app: Item; onPress: () => void }) {
+  const t = useStrings(strings);
+  return (
+    <Band size="table" tone="neutral" icon="apps" actions={<Button literal size="sm" onPress={onPress}>{t('hint.open', { name: app.name })}</Button>}>
+      {t('hint.isApp', { name: app.name })}
+    </Band>
   );
 }

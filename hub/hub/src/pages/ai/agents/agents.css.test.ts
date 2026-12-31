@@ -14,14 +14,15 @@ describe('agents.module.css', () => {
     expect(css).not.toMatch(/@container/);
     expect(css).not.toMatch(/grid-template-columns/);
   });
-  it('the line under an agent\'s name is a line of its own, starts where the name starts, and may shrink with its column', () => {
-    expect(rule('.goodFor')).toMatch(/display:\s*block/);
-    expect(rule('.goodFor')).toMatch(/min-inline-size:\s*0/);
-    expect(rule('.goodFor')).toMatch(/padding-inline-start:\s*calc\(var\(--icon-md\) \+ var\(--sp-1\)\)/);
+  it('the name and the line under it are the kit\'s two lines beside one sign, so the sign stands in the middle of the row', () => {
+    const list = readFileSync(join(__dirname, 'List.tsx'), 'utf8');
+    expect(rule('.goodFor')).toBe('');
+    expect(list).toMatch(/<MarkCell mark=\{<Mark row=\{c\.row\.original\} \/>\} weight="strong"><Lines /);
+    expect(list).toMatch(/<CellLines>[\s\S]*<Name>[\s\S]*<RowNote cut>[\s\S]*<\/CellLines>/);
   });
   it('the detail is one article that holds the settings, the tools and, in the More settings fold, the file, with room between them', () => {
     expect(rule('.detail')).toBe('');
-    expect(rule('.overview')).toMatch(/gap:\s*var\(--sp-5\)/);
+    expect(rule('.overview')).toMatch(/gap:\s*28px/);
     expect(view).toMatch(/<AgentOverview[\s\S]*<AgentTools[\s\S]*<Disclosure[\s\S]*<AgentFacts[\s\S]*<AgentFileSettings[\s\S]*<AgentSource[\s\S]*<\/Disclosure>[\s\S]*<\/AgentOverview>/);
   });
 });

@@ -2,14 +2,15 @@
 // link named by the words it shows, not counted as a row); More tools (rows mounted only while open, open while the
 // current page is in it); the tabs and a nav without More. FULL draws neither the chip nor More tools.
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { render } from './oneColumn.testkit';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { PageManifest } from '@kit/page';
 import { BottomNav } from './BottomNav';
 import { ShellDataProvider } from './context';
 import type { ShellNav } from './navDoc';
 import { PagesProvider } from './pageLinks';
-import { Sidebar } from './Sidebar';
+import { Sidebar } from './oneColumn.testkit';
 
 const page = (id: string, title: string, group = 'main', order = 0) =>
   ({ id, path: `/${id}`, title, strings: { [title]: title }, status: 'ready', nav: { group, order, icon: 'apps', label: title } }) as unknown as PageManifest;
@@ -93,7 +94,8 @@ describe('a theme nav in the sidebar', () => {
   });
   it('Email, Notifications and Bots marks together: counts "number", "dot" and "none"', async () => {
     await show('sidebar', { nav: THEME, waiting: 2, unread: 4 });
-    expect(screen.getByRole('link', { name: 'Notifications 4 unread' })).toHaveTextContent('4');
+    // The number of the bell: four unread and the two Bots that wait.
+    expect(screen.getByRole('link', { name: 'Notifications 6 unread' })).toHaveTextContent('6');
     expect(screen.getByRole('link', { name: '2 Bots waiting for you' })).toBeInTheDocument();
     cleanup();
     await show('sidebar', { nav: { ...THEME, marks: { bots: 'chip', counts: 'dot' } }, unread: 4 });

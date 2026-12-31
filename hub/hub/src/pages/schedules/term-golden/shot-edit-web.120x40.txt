@@ -10,7 +10,7 @@
  Vault                 │
                        │ Runs                                                                         How often
 On atlas ▾             │ ┃ Every few minutes ▾                                                        │ 5 minutes ▾
- Programs              │
+ Programs & apps       │
 ▌Schedules             │
  Scripts               │
  Logs                  │ Next runs

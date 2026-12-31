@@ -10,7 +10,7 @@
  Vault                 │        :5173 · Web address                                                                                                                                                   ⋯
                        │        https://6a00…0001-c0a7…00a1-http-5173.n12.fixture.invalid
 On atlas ▾             │        :5432 · Inside this computer                                                                                                                                          ⋯
- Programs              │        127.0.0.1:5432
+ Programs & apps       │        127.0.0.1:5432
  Schedules             │
  Scripts               │  ▾ Device at 192.0.2.x · 2 ● Connected
  Logs                  │        :5432 · Inside this computer                                                                                                                                          ⋯

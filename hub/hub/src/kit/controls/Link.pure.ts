@@ -257,6 +257,21 @@ export function hostLabel(web: string): string {
   return `${/^https/i.test(web) ? 'https' : 'http'}://${host}/${BULLETS}`;
 }
 
+/**
+ * What an address of a computer shows where a person must be able to read it (a link in a reply written to them): scheme,
+ * host and path, each id in them cut (idsCut), so it says which program it is and still opens nothing by itself. A name,
+ * a password or a query in it can be a key: those show as bullets. An id hidden another way leaves the mask, whole.
+ */
+export function cutLabel(web: string): string {
+  try {
+    const u = new URL(web);
+    const cut = `${u.protocol}//${idsCut(u.host)}${idsCut(u.pathname)}${u.search || u.hash ? `?${BULLETS}` : ''}`;
+    return u.host === '' || u.username !== '' || u.password !== '' || holdsId(cut) ? maskedLabel(web) : cut;
+  } catch {
+    return maskedLabel(web);
+  }
+}
+
 /** Every 8-character run of a text, lower case. */
 function runs(text: string): Set<string> {
   const out = new Set<string>();

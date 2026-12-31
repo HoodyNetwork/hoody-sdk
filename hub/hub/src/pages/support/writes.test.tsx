@@ -91,7 +91,7 @@ describe('Check again after a lost reply', () => {
     const box = await sendReply('sendUnknown', 'Any news on the invoice?');
     await userEvent.click(screen.getByRole('button', { name: kitStates['err.stopTracking'] }));
     const dialog = await screen.findByRole('alertdialog').catch(() => screen.findByRole('dialog'));
-    expect(dialog).toHaveTextContent(kitStates['outcome.pending.dismissTitle']);
+    expect(dialog).toHaveTextContent(strings['send.stopTitle']);
     expect(heldAttempts(replyLock(OPEN_ID))).toHaveLength(1);
     await userEvent.click(screen.getByRole('button', { name: kitStates['outcome.pending.dismissConfirm'] }));
     await waitFor(() => expect(heldAttempts(replyLock(OPEN_ID))).toHaveLength(0));

@@ -65,7 +65,7 @@ describe('files: a name and four characters, while the list goes on', () => {
     expect(await screen.findByText(transfers['storage.pick.title'], {}, { timeout: 12_000 })).toBeInTheDocument();
     r.unmount();
     await renderPage(page, { path: `/files?a=${encodeURIComponent(OLD)}&ap=%2Fsrv&tab=pc`, rules: [paged] });
-    expect(await screen.findByText(pc['pick.title'], {}, { timeout: 12_000 })).toBeInTheDocument();
+    expect(await screen.findByRole('list', { name: pc['pick.here'] }, { timeout: 12_000 })).toBeInTheDocument();
   }, 40_000);
 
   it('opening a folder keeps the exact link: neither the whole id nor the four characters go into the address', async () => {

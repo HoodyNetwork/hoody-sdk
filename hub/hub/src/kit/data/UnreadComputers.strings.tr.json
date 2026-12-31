@@ -1,0 +1,23 @@
+{
+  "row.fault_one": "{{name}} okunamadı",
+  "row.fault_other": "{{count}} bilgisayar okunamadı",
+  "row.off_one": "{{name}} kapalı",
+  "row.off_other": "{{count}} bilgisayar kapalı",
+  "row.rest_one": "{{name}} okunmuyor",
+  "row.rest_other": "{{count}} bilgisayar okunmuyor",
+  "title": "Okunmayan bilgisayarlar",
+  "lede": "İçlerindekiler bu listede yok.",
+  "group.signedOut": "Ajanın oturumu kapalı",
+  "group.unsure": "Oturum doğrulanmadı",
+  "group.noAnswer": "Okunmadı veya yalnızca bir kısmı okundu",
+  "group.attention": "İnceleme gerekiyor",
+  "group.starting": "Başlatılıyor",
+  "group.limit": "Açık, ama hepsi aynı anda okunamayacak kadar çok",
+  "group.off": "Kapalı",
+  "refresh": "Yenile",
+  "signIn": "Oturum aç",
+  "open": "Aç",
+  "on": "{{action}}: {{name}}",
+  "all": "Tümünü göster ({{count}})",
+  "less": "Daha az göster"
+}

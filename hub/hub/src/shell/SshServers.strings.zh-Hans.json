@@ -1,0 +1,16 @@
+{
+  "title": "其他 SSH 服务器",
+  "new": "连接 SSH 服务器",
+  "new.tip": "Hoody 之外的机器，通过你的一台电脑连接",
+  "via": "通过 {{name}}",
+  "tip": "{{to}}，通过 {{name}}",
+  "open": "打开",
+  "change": "更改",
+  "forget": "忘记",
+  "forgotten": "{{name}} 已不在菜单中",
+  "undo": "撤销",
+  "failed": "{{name}} 未更改",
+  "failed.body": "存放已保存服务器的保险库没有响应或拒绝了请求。",
+  "unread": "服务器未加载",
+  "unread.again": "按下重试"
+}

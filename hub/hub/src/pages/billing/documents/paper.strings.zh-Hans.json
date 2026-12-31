@@ -1,0 +1,17 @@
+{
+  "from": "来源",
+  "to": "开票至",
+  "to.receipt": "收款自",
+  "to.credit": "贷记至",
+  "number": "编号",
+  "number.copy": "复制编号",
+  "payment.copy": "复制付款",
+  "issued": "{{date}} 开具",
+  "period": "{{from}} 至 {{to}}",
+  "way": "打开 {{name}}",
+  "way.server": "打开服务器",
+  "way.reservation": "打开预订",
+  "print": "打印",
+  "open": "未支付 · {{date}} 开具",
+  "pay": "立即支付"
+}

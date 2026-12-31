@@ -1,0 +1,19 @@
+{
+  "choose": "複数を選択",
+  "choose.not": "選択を解除",
+  "choose.range": "Shiftを押しながら範囲を選択",
+  "choose.named": "{{name}}を選択",
+  "bar": "選択したコンピューター",
+  "chosen": "{{count}}台を選択済み",
+  "snapshot": "それぞれのスナップショットを作成",
+  "restart": "{{count}}台を再起動",
+  "start": "{{count}}台を起動",
+  "stop": "{{count}}台を停止",
+  "none.run": "稼働中のものはありません",
+  "lost": "このメニューを読み込めませんでした",
+  "lost.body": "接続を確認してから、もう一度押してください。",
+  "lost.reload": "ページを再読み込み",
+  "realm": "レルムに追加",
+  "more": "選択したコンピューターのその他の操作",
+  "clear": "すべての選択を解除"
+}

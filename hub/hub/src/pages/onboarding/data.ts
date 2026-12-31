@@ -1,7 +1,8 @@
 // The onboarding page's data: reads only, all through @core. The computer list (the shell's own read, one cache
 // entry), while that list is empty the account's setup state, and while the person waits in line for a free server
-// the plans on sale (core's plans route, the one Billing reads). The page sends nothing: every action that changes
-// something lives on Home, Computers or Billing (the purchase is Billing's checkout).
+// the plans on sale (core's plans route, the one Billing reads). This file sends nothing: every action that changes
+// something lives on Home, Computers or Billing (the purchase is Billing's checkout; Start of a stopped computer is
+// Computers' own part, view.tsx).
 import { computerPresentation, serverDisplay, commerce, commerceRules, computerSel, computersPage, coreSource, pickComputer, realmSetOf, useCan, useCurrentComputer, useRealms, useSetupState } from '@core';
 import { routes } from './routes';
 import { maskId } from '@kit';
@@ -19,6 +20,7 @@ interface RawComputer {
   realm_ids?: unknown;
   server?: unknown;
   server_name?: unknown;
+  server_expired?: unknown;
 }
 
 const text = (v: unknown): string | undefined => (typeof v === 'string' && v.trim() !== '' && v.length <= 80 ? v.trim() : undefined);
@@ -46,7 +48,7 @@ export function rowOf(r: unknown): Row | null {
   const handle = computerSel({ id: x.id, name: named ? (x.name as string) : x.id.slice(0, 8) });
   const phase = phaseOf(x.status);
   const place = placeOf(x);
-  return { id: x.id, name: named ? (/^[a-f0-9]{24}$/i.test(x.name as string) ? maskId(x.name as string) : x.name as string) : maskId(x.id), handle, phase, ...(phase === 'making' ? { work: workOf(x.status) } : {}), ...(place ? { place } : {}) };
+  return { id: x.id, name: named ? (/^[a-f0-9]{24}$/i.test(x.name as string) ? maskId(x.name as string) : x.name as string) : maskId(x.id), handle, phase, ...(phase === 'making' ? { work: workOf(x.status) } : {}), ...(phase === 'stopped' && String(x.status).toLowerCase() === 'paused' ? { paused: true as const } : {}), ...(x.server_expired === true ? { expired: true as const } : {}), ...(place ? { place } : {}) };
 }
 
 /**

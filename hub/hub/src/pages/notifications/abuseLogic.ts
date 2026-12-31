@@ -13,6 +13,8 @@ export type Restriction = 'active' | 'lifted' | null;
 export interface AbuseNotice {
   readonly id: string;
   readonly title: string;
+  /** What it is about: a server, or the account's email (it has no server, and its restriction is a pause of the email). */
+  readonly about: 'server' | 'mail';
   /** The server's name when the notice was sent; null when the API has none. */
   readonly serverLabel: string | null;
   readonly status: AbuseStatus;
@@ -84,7 +86,7 @@ function noticeFields(o: Obj): AbuseNotice | null {
   if (!isTimeOrNull(created_at) || !isTimeOrNull(updated_at) || !isTimeOrNull(resolved_at)) return null;
   // Contradictions: a resolved notice has its time, an open one has none.
   if ((status === 'resolved') !== (resolved_at !== null)) return null;
-  return { id, title, serverLabel: savedServerName(server_label) || null, status, restriction, createdAt: created_at, updatedAt: updated_at, resolvedAt: resolved_at };
+  return { id, title, about: o.subject_kind === 'mail' ? 'mail' : 'server', serverLabel: savedServerName(server_label) || null, status, restriction, createdAt: created_at, updatedAt: updated_at, resolvedAt: resolved_at };
 }
 
 /** One list row, or null. */

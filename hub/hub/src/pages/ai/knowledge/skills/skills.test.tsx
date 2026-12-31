@@ -11,10 +11,12 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
+import { HOODY_SIGN_PATH } from '@kit/hubMark.pure';
 import type { ShownComputer } from './Files';
 import { computerRealms } from '../../realmRules.testing';
 import { skillRules, type SkillFixture, type SkillOpts } from './fixtures';
 import SkillsView from './List';
+import place from '../../place/place.strings.en.json';
 import add from './add.strings.en.json';
 import strings from './strings.en.json';
 import { routes } from '../../routes';
@@ -22,7 +24,7 @@ import aiStrings from '../../strings.en.json';
 import { answerParts } from '../../faq.testing';
 
 const USER = '/home/ada/.hoody/skills';
-const PROJECT = '/home/ada/projects/shop/.hoody/skills';
+const PROJECT = '/home/ada/projects/my-app/.hoody/skills';
 let sent: FixtureRequest[] = [];
 const lists = () => sent.filter((r) => r.method === 'GET');
 const toggles = () => sent.filter((r) => r.method === 'POST');
@@ -117,23 +119,40 @@ describe('skills list', () => {
     expect(await screen.findByRole('button', { name: /try again/i })).toBeInTheDocument();
   });
 
-  it('the skills that need the person stand first under their own heading', async () => {
+  const rowNames = (table: HTMLElement) => [...table.querySelectorAll('tbody tr')].map((r) => r.textContent ?? '');
+
+  it('the skills that need the person stand first, and the words over the list show them alone', async () => {
     await show();
     const table = await screen.findByRole('table', { name: strings.title });
     await within(table).findByText('pdf-tools');
-    const names = [...table.querySelectorAll('tbody tr')].map((r) => r.textContent ?? '');
-    const at = (text: string) => names.findIndex((n) => n.includes(text));
-    expect(at(strings['group.needs'])).toBe(0);
-    for (const name of ['broken', 'deploy-check']) expect(at(name), name).toBeLessThan(at(strings['group.rest']));
-    for (const name of ['pdf-tools', 'sql-review']) expect(at(name), name).toBeGreaterThan(at(strings['group.rest']));
+    const at = (text: string) => rowNames(table).findIndex((n) => n.includes(text));
+    for (const needs of ['broken', 'deploy-check']) for (const rest of ['pdf-tools', 'sql-review']) expect(at(needs), `${needs} before ${rest}`).toBeLessThan(at(rest));
+    const words = within(screen.getByRole('group', { name: strings['show.label'] }));
+    const counts = words.getAllByRole('button').map((b) => Number(/\d+/.exec(b.textContent ?? '')?.[0]));
+    expect(counts[0]).toBeGreaterThan(0);
+    expect(counts.slice(1).reduce((a, b) => a + b, 0), 'the kinds add up to all').toBe(counts[0]);
+    expect(words.getByRole('button', { name: new RegExp(`^${strings['show.all']}`) })).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(words.getByRole('button', { name: new RegExp(`^${strings['show.needs']}`) }));
+    await waitFor(() => expect(within(table).queryByText('pdf-tools')).toBeNull());
+    expect(rowNames(table)).toHaveLength(2);
+    await userEvent.click(words.getByRole('button', { name: new RegExp(`^${strings['show.off']}`) }));
+    await waitFor(() => expect(within(table).getByText('pdf-tools')).toBeInTheDocument());
+    expect(within(table).queryByText('deploy-check')).toBeNull();
   });
 
-  it('nothing to look at: no heading, only the skills', async () => {
+  it('nothing to look at: no word for it over the list', async () => {
     await show({ seed: [skill('notes')] });
     const table = await screen.findByRole('table', { name: strings.title });
     await within(table).findByText('notes');
-    expect(within(table).queryByText(strings['group.needs'])).toBeNull();
-    expect(within(table).queryByText(strings['group.rest'])).toBeNull();
+    expect(screen.queryByRole('button', { name: new RegExp(`^${strings['show.needs']}`) })).toBeNull();
+  });
+
+  it('a skill that comes with Hoody has Hoody\'s H in front of its name, the person\'s own does not', async () => {
+    await show({ seed: [skill('notes'), skill('release-notes', { root_id: 'bundled', root_dir: '/opt/hoody/skills', dir: '/opt/hoody/skills/release-notes' })] });
+    const table = await screen.findByRole('table', { name: strings.title });
+    const hasH = (name: string) => within(table).getByText(name).closest('td, th')!.querySelector(`path[d="${HOODY_SIGN_PATH}"]`) !== null;
+    await within(table).findByText('release-notes');
+    expect([hasH('release-notes'), hasH('notes')]).toEqual([true, false]);
   });
 });
 
@@ -218,7 +237,7 @@ describe('on/off (enable ≠ trust)', () => {
   });
 
   it('a shadowed copy and a broken skill have no switch, and say why; the copy in use has it', async () => {
-    await show({}, `/ai/knowledge/skills?sel=${encodeURIComponent('/home/ada/projects/shop/.hoody/skills/release-notes')}`);
+    await show({}, `/ai/knowledge/skills?sel=${encodeURIComponent('/home/ada/projects/my-app/.hoody/skills/release-notes')}`);
     expect(await screen.findByRole('switch', { name: strings['use.switch'] })).toBeInTheDocument();
     cleanup();
     queryClient.clear();
@@ -333,9 +352,13 @@ describe('on/off: refusals and switch state', () => {
     await waitFor(() => expect(sw()).not.toBeChecked());
     await userEvent.click(sw());
     await screen.findByRole('alert');
-    const table = screen.getByRole('table', { name: strings.title });
-    const row = within(table).getAllByRole('row').find((r) => within(r).queryAllByText('deploy-check').length > 0)!;
-    await userEvent.click(within(row).getByText('deploy-check'));
+    // An opened skill has the page to itself: the arrow before its name leads back to the list, and there to the other one.
+    const go = async (name: string) => {
+      await userEvent.click(screen.getByRole('button', { name: fill(place.back, { page: strings.title }) }));
+      const table = await screen.findByRole('table', { name: strings.title });
+      await userEvent.click(within(table).getAllByRole('row').flatMap((r) => within(r).queryAllByText(name))[0]!);
+    };
+    await go('deploy-check');
     await waitFor(() => expect(screen.getByRole('heading', { name: 'deploy-check' })).toBeInTheDocument());
     expect(screen.queryByRole('alert')).toBeNull();
     expect(sw()).not.toBeDisabled();
@@ -346,8 +369,7 @@ describe('on/off: refusals and switch state', () => {
     const dlg = await screen.findByRole('alertdialog').catch(() => screen.getByRole('dialog'));
     await userEvent.click(within(dlg).getByRole('button', { name: strings['use.dismiss'] }));
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
-    const back = within(table).getAllByRole('row').find((r) => within(r).queryAllByText('pdf-tools').length > 0)!;
-    await userEvent.click(within(back).getByText('pdf-tools'));
+    await go('pdf-tools');
     await waitFor(() => expect(screen.getByRole('heading', { name: 'pdf-tools' })).toBeInTheDocument());
     expect(await screen.findByRole('alert')).toHaveAttribute('data-outcome', 'pending');
     expect(sw()).toBeDisabled();
@@ -438,7 +460,7 @@ describe('files in this skill', () => {
     await userEvent.click(screen.getByRole('button', { name: fill(strings['files.readName'], { file: 'SKILL.md' }) }));
     let d = await screen.findByRole('dialog', { name: fill(strings['files.readTitle'], { name: 'release-notes' }) });
     expect((await within(d).findAllByText(/Write release notes from the merged changes\./)).length).toBeGreaterThan(0);
-    expect(within(d).queryByText(/The shop’s own release notes\./)).toBeNull();
+    expect(within(d).queryByText(/The app’s own release notes\./)).toBeNull();
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     cleanup();
@@ -447,7 +469,7 @@ describe('files in this skill', () => {
     await fileList();
     await userEvent.click(screen.getByRole('button', { name: fill(strings['files.readName'], { file: 'SKILL.md' }) }));
     d = await screen.findByRole('dialog', { name: fill(strings['files.readTitle'], { name: 'release-notes' }) });
-    expect((await within(d).findAllByText(/The shop’s own release notes\./)).length).toBeGreaterThan(0);
+    expect((await within(d).findAllByText(/The app’s own release notes\./)).length).toBeGreaterThan(0);
     expect(within(d).queryByText(/Write release notes from the merged changes\./)).toBeNull();
     expect(sources().map((r) => r.query.root_dir)).toEqual([PROJECT]);
   });
@@ -539,8 +561,7 @@ describe('the SKILL.md reader across a computer or realm switch', () => {
     await waitFor(() => expect(lists().some((r) => r.target?.container.id === other.id)).toBe(true));
     await act(async () => { h.gates[0]!(); await new Promise((r) => setTimeout(r, 20)); });
     expect(screen.queryByText(h.words(first))).toBeNull();
-    await fileList();
-    await userEvent.click(readBtn());
+    // The window stays open (its place is in the address) and reads the new computer's file by itself.
     await waitFor(() => expect(sources()).toHaveLength(2));
     const second = sources()[1]!;
     expect(second.target?.container.id).toBe(other.id);
@@ -565,8 +586,7 @@ describe('the SKILL.md reader across a computer or realm switch', () => {
     await waitFor(() => expect(lists().filter((r) => r.path === '/skills').length).toBe(listed + 1));
     await act(async () => { h.gates[0]!(); await new Promise((r) => setTimeout(r, 20)); });
     expect(screen.queryByText(h.words(first))).toBeNull();
-    await fileList();
-    await userEvent.click(readBtn());
+    // As above: the open window reads the new realm's file by itself.
     await waitFor(() => expect(sources()).toHaveLength(2));
     const second = sources()[1]!;
     expect(h.words(second)).toContain(other);

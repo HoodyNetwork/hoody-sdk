@@ -10,7 +10,7 @@
  Vault                 │  1 computer  [ ] Show usage  [Ask the Agent]  [↻ Refresh]  View options ▾
                        │
 On design ▾            │  ▌ █ design · Home base  Current                                                   ● Running ⋯
- Programs              │     █ Personal  · US مختبر هندسة الحاسوب ومعالجة البيانات في دنفر · Denver · 6 vCPU · 16 GB R…
+ Programs & apps       │     █ Personal  · US مختبر هندسة الحاسوب ومعالجة البيانات في دنفر · Denver · 6 vCPU · 16 GB R…
  Schedules             │
  Scripts               │
  Logs                  │

@@ -1,0 +1,17 @@
+{
+  "now": "{{name}} : votre portefeuille est débité de {{price}} dans environ une minute.",
+  "nowUnread": "{{name}} : votre portefeuille est débité de {{price}} dans environ une minute, si son solde est suffisant.",
+  "nowDue": "Le paiement de {{name}} est dû maintenant : {{price}}, débité de votre portefeuille.",
+  "nowShort": "Il manque {{amount}} dans votre portefeuille. Le paiement est effectué dès que l’argent y est.",
+  "nowMonth": "{{name}} coûte {{price}} pour toute sa période, et votre portefeuille contient moins. Un mois est donc payé maintenant, {{month}}, puis il se renouvelle chaque mois.",
+  "keepTerm": "Pour conserver la période plus longue, ajoutez d’abord {{amount}}.",
+  "othersShort": "Il manque {{amount}} dans votre portefeuille pour tout ce qui est dû maintenant ; un autre paiement pourrait donc partir en premier.",
+  "later": "{{name}} : aucun montant n’est débité avant le {{date}}. À partir de là, votre portefeuille paie {{rate}}, jusqu’à ce que vous le désactiviez.",
+  "laterNoDate": "{{name}} : votre portefeuille paie {{rate}} à la fin de chaque période payée, jusqu’à ce que vous le désactiviez.",
+  "laterShort": "Il manque {{amount}} dans votre portefeuille pour ce paiement. Ajoutez ce montant d’ici là.",
+  "after": "Ensuite, votre portefeuille paie {{rate}}, jusqu’à ce que vous le désactiviez.",
+  "neverCard": "Nous ne débitons jamais votre carte.",
+  "noPrice": "Impossible de lire le prix de {{name}} ; le renouvellement automatique reste donc désactivé pour le moment. Aucun montant n’est débité.",
+  "payNow": "Activer, payer {{price}} maintenant",
+  "on": "Activer"
+}

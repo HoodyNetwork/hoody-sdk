@@ -1,45 +1,38 @@
-// What a log row is about, as an icon at its start: the app a visit went to, else the row's own source. Decoration
-// only: the row's words name the app and the source.
-import type { IconName } from '@kit';
+// What a log row is about, as one of our own signs at its start: the app a visit went to, else the row's own source.
+// Decoration only: the row's words name the app and the source.
+import type { PixelSignName } from '@kit';
 import { sourceOf, type DataItem } from '../logic';
 
-/** The app of a visit, by the name the computer's proxy gives it: each program of Hoody's shows its official mark. */
-const APP_ICON: Readonly<Record<string, IconName>> = {
-  agent: 'agent',
-  app: 'apps',
-  browser: 'browser',
-  code: 'kit-code',
-  cron: 'kit-cron',
-  curl: 'kit-curl',
-  daemon: 'kit-daemon',
-  display: 'display',
-  egress: 'kit-egress',
-  exec: 'kit-exec',
-  files: 'kit-files',
+/** Our own signs, as the menu draws them: a program of ours by what it is, any other program by the sign of Programs. */
+const APP_SIGN: Readonly<Record<string, PixelSignName>> = {
+  agent: 'chat',
+  browser: 'window',
+  code: 'code',
+  cron: 'schedule',
+  display: 'screen',
+  exec: 'scripts',
+  files: 'folder',
   logs: 'logs',
-  notes: 'kit-notes',
-  notifications: 'kit-notifications',
-  pipe: 'kit-pipe',
-  run: 'kit-run',
-  sqlite: 'kit-sqlite',
+  notes: 'notes',
+  run: 'terminal',
+  sqlite: 'disk',
   terminal: 'terminal',
-  tunnel: 'kit-tunnel',
-  vm: 'kit-vm',
-  watch: 'kit-watch',
+  tunnel: 'tunnel',
+  vm: 'vm',
 };
-const SOURCE_ICON: Readonly<Record<Exclude<ReturnType<typeof sourceOf>, 'visits'>, IconName>> = {
+const SOURCE_SIGN: Readonly<Record<Exclude<ReturnType<typeof sourceOf>, 'visits'>, PixelSignName>> = {
   bots: 'bot',
   decisions: 'lock',
-  changes: 'pen',
+  changes: 'computer',
   scripts: 'scripts',
   account: 'account',
-  helper: 'sparkle',
+  helper: 'chat',
 };
 
-/** The icon of one row: a visit to an app this list does not know, or to a website, is the web's. */
-export function rowIcon(it: DataItem): IconName {
+/** The sign of one row. */
+export function rowSign(it: DataItem): PixelSignName {
   const source = sourceOf(it);
-  if (source !== 'visits') return SOURCE_ICON[source];
+  if (source !== 'visits') return SOURCE_SIGN[source];
   const app = String((it.row as { serviceName?: unknown }).serviceName ?? '');
-  return Object.hasOwn(APP_ICON, app) ? (APP_ICON[app] as IconName) : 'link';
+  return Object.hasOwn(APP_SIGN, app) ? (APP_SIGN[app] as PixelSignName) : 'program';
 }

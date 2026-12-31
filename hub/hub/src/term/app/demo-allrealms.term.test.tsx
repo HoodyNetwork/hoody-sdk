@@ -11,10 +11,12 @@
 // | # | Behaviour | Test |
 // |---|---|---|
 // | 1 | The demo opens on the recorded realm; after a switch to All realms the Bots page lists every sample Bot | 'all realms, drawn: Bots' |
-// | 2 | After the switch the chat page lists the recorded chats with no load failure | 'all realms, drawn: chats' |
+// | 2 | After the switch the chat page lists the recorded chats with no load failure, and the demo answers which realms the computer is in | 'all realms, drawn: chats' |
 // | 3 | After the switch Home shows the waiting chat | 'all realms, drawn: Home' |
 import { afterEach, expect, setDefaultTimeout, test } from 'bun:test';
 import { queryClient } from '@core';
+import { interpolate } from '@kit';
+import chatStrings from '../../kit/chat/chat.strings.en.json';
 import { DEMO_CONTEXT, demoClient } from '../../../scripts/term/build/demo-client';
 import { realm as selectedRealm } from '../../core/ctx';
 import { switchTo } from '../../core/realm';
@@ -94,24 +96,33 @@ async function drawnOnAll(page: string, path: string, settled: (s: string) => bo
 }
 
 test('all realms, drawn: Bots', async () => {
-  // order-watch is in another realm than the recorded one: only All realms lists it.
-  const bots = await drawnOnAll('bots', '/bots', (s) => s.includes('order-watch'));
+  // error-watch is in another realm than the recorded one: only All realms lists it.
+  const bots = await drawnOnAll('bots', '/bots', (s) => s.includes('error-watch'));
   expect(bots.startedOn).toBe(DEMO_CONTEXT.realmId);
   expect(bots.switched).toBe(true);
   expect(bots.realm).toBe('all');
-  for (const name of ['support-desk', 'release-notes', 'order-watch']) expect(bots.shown, name).toContain(name);
+  for (const name of ['support-desk', 'release-notes', 'error-watch']) expect(bots.shown, name).toContain(name);
 });
 
+/** The screen without New chat's line about the computer's realms. On All realms New chat asks which realms the computer is
+ *  in. This process compiles the sample data in, so the page takes that from the sample table (pages/ai/data.ts
+ *  useFixtureComputer), which the demo's client does not fill, and says it could not be read. A build without samples reads
+ *  the computer's record (useLiveComputer): the test below asks the demo for that record. */
+const withoutRealmLine = (s: string): string => s.replace(`${interpolate(chatStrings['realm.unread'], { computer: 'atlas' })}[Try again]`, '');
+
 test('all realms, drawn: chats', async () => {
-  // The new-chat band asks for one realm only on All realms (pages/ai/new NewChat band.pickRealm).
-  const chats = await drawnOnAll('ai', '/ai', (s) => (s.includes('Pick one realm') && s.includes('Yesterday') && s.includes('Review')) || s.includes('Try again'));
+  const record = await demoClient().request('GET', `/computers/${DEMO_CONTEXT.containerId}`) as { data: { id: string; realm_ids: string[] } };
+  expect(record.data.id).toBe(DEMO_CONTEXT.containerId);
+  expect(record.data.realm_ids).toContain(DEMO_CONTEXT.realmId);
+  // The terminal's /ai has the list of chats beside New chat; the top bar names the realm it is read for.
+  const chats = await drawnOnAll('ai', '/ai', (s) => (s.includes('All realms') && s.includes('Yesterday') && s.includes('Review')) || withoutRealmLine(s).includes('Try again'));
   expect(chats.startedOn).toBe(DEMO_CONTEXT.realmId);
   expect(chats.switched).toBe(true);
   expect(chats.realm).toBe('all');
-  expect(chats.shown).toContain('Pick one realm');
+  expect(chats.shown).toContain('All realms');
   expect(chats.shown).toContain('Yesterday');
   expect(chats.shown).toContain('Review');
-  expect(chats.shown).not.toContain('Try again');
+  expect(withoutRealmLine(chats.shown)).not.toContain('Try again');
 });
 
 test('all realms, drawn: Home', async () => {

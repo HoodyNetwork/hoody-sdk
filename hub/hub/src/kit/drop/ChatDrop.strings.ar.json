@@ -1,0 +1,17 @@
+{
+  "add": "إضافة إلى رسالتك",
+  "fits": "صور حتى 4 MB، بحد أقصى 4. ملفات نصية حتى 24 KB، بحد أقصى 3.",
+  "images_zero": "{{count}} صورة",
+  "images_one": "صورة واحدة ({{count}})",
+  "images_two": "صورتان ({{count}})",
+  "images_few": "{{count}} صور",
+  "images_many": "{{count}} صورة",
+  "images_other": "{{count}} صورة",
+  "files_zero": "{{count}} ملف",
+  "files_one": "ملف واحد ({{count}})",
+  "files_two": "ملفان ({{count}})",
+  "files_few": "{{count}} ملفات",
+  "files_many": "{{count}} ملفًا",
+  "files_other": "{{count}} ملف",
+  "none": "لا يمكن إضافة ملفات هنا"
+}

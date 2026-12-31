@@ -1,17 +1,17 @@
  ▐━┓ HOODY HUB                                        ◆ Personal ▾  Loading computers… ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Programs                                             [Use with your agent]   + Launch an app
- Computers             │  Apps on atlas: programs you open only when you need them.
- Files                 │   Running programs   Apps   Ports & aliases
- Bots                  │  ───────────────────━━━━━━────────────────────────────────────────────────────────────────────
- Email                 │
- Domains               │  / Search opened apps       (•) Any  ( ) Running  ( ) Stopped  ( ) Needs attention
- Board                 │  [↻ Refresh]
- Demo                  │
- Vault                 │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+ Home                  │  Programs & apps              [Use with your agent]  [Keep a program running]   + Open an app
+ Computers             │  Apps open when you need them. Programs stay on in the background.
+ Files                 │  On atlas
+ Bots                  │   Background programs   Apps   Ports & aliases
+ Email                 │  ──────────────────────━━━━━━─────────────────────────────────────────────────────────────────
+ Domains               │
+ Board                 │  / Search opened apps       (•) Any  ( ) Running  ( ) Stopped  ( ) Needs attention
+ Demo                  │  [↻ Refresh]
+ Vault                 │
                        │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
 On this computer       │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
-▌Programs              │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
- Schedules             │
+▌Programs & apps       │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+ Schedules             │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
  Scripts               │
  Logs                  │
  Tunnels               │

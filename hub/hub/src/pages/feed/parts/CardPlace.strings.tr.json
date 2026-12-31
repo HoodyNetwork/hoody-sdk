@@ -1,0 +1,10 @@
+{
+  "place.unnamed": "bir bilgisayarın",
+  "place.permissions": "{{computer}} izinlerini aç",
+  "place.ports": "{{computer}} portlarını aç",
+  "place.network": "{{computer}} ağını aç",
+  "place.connect": "{{computer}} bağlantı yollarını aç",
+  "place.programs": "{{computer}} programlarını aç",
+  "place.whole": "Adresin tamamını göster",
+  "place.less": "Adresi gizle"
+}

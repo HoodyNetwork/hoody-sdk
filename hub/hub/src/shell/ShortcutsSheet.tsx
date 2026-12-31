@@ -21,7 +21,7 @@ export function ShortcutsSheet({ isOpen, onOpenChange }: { isOpen: boolean; onOp
   const global = useShortcuts().map((g) => ({ id: g.id, title: g.title, rows: g.rows.map((r) => ({ label: r.label, alts: [r.keys] })) }));
   const groups = [...page, ...global];
   return (
-    <Drawer resizeKey="shell-shortcuts" isOpen={isOpen} onOpenChange={onOpenChange} title={t('keys.title')} subtitle={t('keys.sub')} size="sm">
+    <Drawer sign="book" resizeKey="shell-shortcuts" isOpen={isOpen} onOpenChange={onOpenChange} title={t('keys.title')} subtitle={t('keys.sub')} size="sm">
       <div className={s.groups}>
         {groups.map((g) => (
           <section key={g.id} className={s.group}>

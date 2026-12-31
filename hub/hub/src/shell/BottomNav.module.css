@@ -25,7 +25,8 @@
   justify-content: center;
   gap: var(--sp-half);
   flex: 1 1 auto;
-  min-inline-size: var(--hit-narrow);
+  min-inline-size: min-content; /* its longest word; .label holds the least width for a finger */
+  padding-inline: var(--bw);
   border: 0;
   background: transparent;
   color: var(--nav-muted);
@@ -53,7 +54,7 @@
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   text-align: center;
 }
 
@@ -69,6 +70,23 @@
   font-weight: var(--fw-bold);
 }
 
+.full .current {
+  background: var(--tab-here);
+  box-shadow: none;
+}
+
+.full .current[data-focus-visible] {
+  box-shadow: var(--focus-ring-inset);
+}
+
+.full .current .label {
+  color: var(--hx-blue-text, var(--hx-link));
+}
+
+.full .current::before {
+  content: none;
+}
+
 .current::before {
   position: absolute;
   inset-block-start: 0;
@@ -81,6 +99,27 @@
 .icon {
   position: relative;
   display: inline-flex;
+}
+
+/* Tonal: a pill around the open tab's sign, as in the menu's strip. */
+:root[data-hx-skin="tonal"] .full .current .icon {
+  isolation: isolate;
+}
+
+:root[data-hx-skin="tonal"] .full .current .icon::before {
+  position: absolute;
+  z-index: -1;
+  inset-block: calc(50% - 14px);
+  inset-inline: calc(50% - 28px);
+  border-radius: var(--press-r);
+  background: var(--here-bg);
+  content: "";
+}
+
+@media (forced-colors: active) {
+  :root[data-hx-skin="tonal"] .full .current .icon::before {
+    outline: var(--bw) solid highlight;
+  }
 }
 
 /* Bots "needs you" and the AI tab's running count: the kit's accent count on the icon's top end corner. Placement only,
@@ -101,31 +140,22 @@
   inset-inline-end: -4px;
   width: 8px;
   height: 8px;
-  border: var(--bw-2) solid var(--bottom-nav-bg);
-  border-radius: var(--r-round);
-  background: var(--nav-ink);
-  box-sizing: content-box;
+  background: var(--list-wait-dot);
+  box-shadow: 0 0 0 var(--bw-2) var(--bottom-nav-bg);
 }
 
-/* Chalk in the light theme makes the accent white on the light bar: the accent marks take a line in the
-   muted mark grey, about 3:1 on it. */
-:global(:root[data-hx-hl="chalk"]:not([data-hx-theme="dark"])) .dot {
-  box-shadow: inset 0 0 0 var(--bw) var(--hx-muted-fill);
+.count + .dot {
+  inset-inline: -4px auto;
 }
 
-/* More's dot for unread items behind it (Email, Support): a count, not the AI waiting on you, so the muted grey,
-   never the accent. */
+/* Unread messages share the folded menu's quieter blue. */
 .dot.dotCount {
-  background: var(--hx-muted-fill);
+  background: color-mix(in srgb, var(--hx-selected-bar) 70%, var(--hx-bg));
 }
 
 .current :is(.dot, .count) {
   border-color: var(--nav-pick);
   outline-color: var(--nav-pick);
-}
-
-.current .dotCount {
-  background: var(--nav-pick-ink);
 }
 
 @media (forced-colors: active) {
@@ -144,10 +174,6 @@
   color: var(--hx-on-ink);
   box-shadow: none;
   font-family: var(--font-head);
-}
-
-.current .dot {
-  background: var(--nav-pick-ink);
 }
 
 .current .count > * {

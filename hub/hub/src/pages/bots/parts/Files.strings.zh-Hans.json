@@ -47,7 +47,7 @@
   "attention": "{{computer}} 需要关注",
   "starting.band": "{{computer}} 正在启动。它运行后，可以在这里打开文件。",
   "attention.band": "需要先处理 {{computer}} 的问题，才能打开它的文件。",
-  "first.title": "{{bot}} 分享给你的内容会放在这里",
+  "first.title": "{{bot}} 分享给你的内容会显示在这里",
   "first.body": "图片、表格、文本：点一下即可打开或下载。",
   "first.go": "请它做第一个网页",
   "first.hint": "这会把一个示例放进消息框，由你来发送。",

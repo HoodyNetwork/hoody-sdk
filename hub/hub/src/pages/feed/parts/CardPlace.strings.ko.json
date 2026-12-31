@@ -1,0 +1,10 @@
+{
+  "place.unnamed": "컴퓨터",
+  "place.permissions": "{{computer}}의 권한 열기",
+  "place.ports": "{{computer}}의 포트 열기",
+  "place.network": "{{computer}}의 네트워크 열기",
+  "place.connect": "{{computer}} 접속 방법 열기",
+  "place.programs": "{{computer}}의 프로그램 열기",
+  "place.whole": "전체 주소 보기",
+  "place.less": "주소 숨기기"
+}

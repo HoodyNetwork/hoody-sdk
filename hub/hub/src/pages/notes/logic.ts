@@ -15,7 +15,7 @@
 //   emptyOpenTarget()  the computer the empty list's Open Notes opens.
 //   noteLink(base, u, n, ro)   a note's Copy link (its own address in the computer's Notes), read-only with `ro`.
 //   agentCommand(c, nb, n)     a note's Copy for an agent: the in-computer CLI read of it as Markdown, or none.
-import type { Computer, CreateBody, CreateOutcome, Loaded, Me, NotesState, Recent, Rejection, SentNote } from './types';
+import type { Computer, CreateBody, CreateOutcome, Loaded, Me, NotesState, Recent, Rejection, Row, SentNote } from './types';
 
 export const ID = /^[0-9a-z]{24,28}$/;
 const OURS = /^[0-9a-f]{22}08$/;
@@ -25,10 +25,12 @@ const HIDDEN = /[­؜ᅟᅠ឴឵᠋-᠏​‎‏‪-‮⁠-⁤⁦-⁯ㅤ﻿ﾠ]
 const LONE = /[\ud800-\udbff](?![\udc00-\udfff])|(^|[^\ud800-\udbff])[\udc00-\udfff]/g;
 // Codes the Notes handlers send. Only these count as Notes' own answer: an edge or proxy body that happens to
 // carry `code` stays out.
-const CODES = ['unauthorized', 'forbidden', 'notebook_no_access', 'notebook_readonly', 'notebook_not_found', 'not_found', 'bad_request', 'validation_error', 'parent_required', 'section_must_be_root', 'root_not_found', 'too_many_requests', 'notes_busy', 'unknown'];
+const CODES = ['unauthorized', 'forbidden', 'notebook_no_access', 'notebook_readonly', 'notebook_not_found', 'not_found', 'bad_request', 'validation_error', 'parent_required', 'section_must_be_root', 'root_not_found', 'node_moved', 'threads_stay', 'too_many_requests', 'notes_busy', 'unknown'];
 
 export const MAX_COMPUTERS = 8;
+/** How many of a computer's latest notes are asked for: more where its Notes says it can (`recent-since` came with it). */
 export const RECENT = 10;
+export const RECENT_MANY = 100;
 export const TITLE_MAX = 200;
 export const MD_BYTES = 5 * 1024 * 1024;
 
@@ -80,6 +82,8 @@ export function notesCode(e: unknown): string | null {
 export function stateOf(e: unknown): NotesState {
   const x = (obj(e) ? e : {}) as Rejection;
   if (!obj(e) || x.stale || x.superseded || x.kind === 'stale' || x.kind === 'aborted') return 'dropped';
+  // The computer's access rules keep the Hub out (the proxy's own code, never Notes'): a failed read, whose notice says why.
+  if (x.code === 'ACCESS_DENIED' || x.code === 'ACCESS_DENIED_BY_RULE') return 'cantTell';
   const k = x.kind;
   const c = notesCode(e);
   if (k === 'private') return c === 'forbidden' ? 'notOwner' : c ? 'noAccess' : 'protected';
@@ -91,10 +95,32 @@ export function stateOf(e: unknown): NotesState {
   return 'unexpected';
 }
 
+export function unusedNotebook(views = false): Loaded {
+  return { state: 'ok', me: null, recent: { items: [], partial: false, create: null }, ...(views ? { views } : {}) };
+}
+
+/** An unused computer can take a note, but its destination is only known after Create. */
+export function createTarget(load: Loaded | null | undefined) {
+  if (load?.state !== 'ok') return null;
+  if (!load.me) return { me: null, place: null };
+  return load.recent.create ? { me: load.me, place: load.recent.create } : null;
+}
+
+/** Why an unused notebook could not be opened for a create: a refusal the same Create would only meet again, else null. */
+export function openRefusal(load: Loaded | null): 'cantAdd' | 'protected' | 'noPlace' | null {
+  if (load?.state === 'notOwner' || load?.state === 'noAccess') return 'cantAdd';
+  if (load?.state === 'protected') return 'protected';
+  return load?.state === 'ok' ? 'noPlace' : null;
+}
+
 /** Capabilities: {service:'hoody-notes', features:[...]}. Only a 404 not_found says "older Notes". */
-export function capsState(body: unknown): 'ok' | 'older' | 'unexpected' {
+export function capsState(body: unknown): 'unused' | 'ok' | 'older' | 'unexpected' {
   if (!obj(body) || body.service !== 'hoody-notes' || !Array.isArray(body.features)) return 'unexpected';
-  return body.features.includes('recent') ? 'ok' : 'older';
+  if (!body.features.includes('recent')) return 'older';
+  return body.hasNotebook === false ? 'unused' : 'ok';
+}
+export function hasFeature(body: unknown, name: string): boolean {
+  return obj(body) && Array.isArray(body.features) && body.features.every((feature) => typeof feature === 'string') && body.features.includes(name);
 }
 export function capsRefused(e: unknown): NotesState {
   return obj(e) && e.status === 404 && notesCode(e) === 'not_found' ? 'older' : stateOf(e);
@@ -111,6 +137,11 @@ function stamp(s: unknown): number | null {
   return Number.isFinite(t) ? t : null;
 }
 
+/** `lastWriter` of a recent note: a Bot's name, else nothing (an older Notes has no such field). */
+function botOf(w: unknown): string {
+  return obj(w) && w.kind === 'bot' ? clean(w.name, 80) : '';
+}
+
 /** The recent answer. A malformed answer is null ("unexpected"); one malformed row is skipped and the answer marked partial. */
 export function parseRecent(b: unknown, me: Me | null): Recent | null {
   if (!obj(b) || !Array.isArray(b.items) || typeof b.partial !== 'boolean' || (me && b.notebookId !== me.notebookId)) return null;
@@ -122,23 +153,30 @@ export function parseRecent(b: unknown, me: Me | null): Recent | null {
     create = { parentId: c.parentId, section: clean(c.sectionName, 60) };
   }
   const items: Recent['items'] = [];
-  for (let i = 0; i < b.items.length && i < 20; i++) {
+  for (let i = 0; i < b.items.length && i < RECENT_MANY; i++) {
     const r: unknown = b.items[i];
     if (!obj(r) || typeof r.nodeId !== 'string' || !ID.test(r.nodeId) || typeof r.hasBody !== 'boolean') {
       partial = true;
       continue;
     }
-    items.push({ id: r.nodeId, title: clean(r.name, 120), section: clean(r.sectionName, 60), at: stamp(r.changedAt), hasBody: r.hasBody });
+    const bot = botOf(r.lastWriter);
+    items.push({ id: r.nodeId, title: clean(r.name, 120), section: clean(r.sectionName, 60), at: stamp(r.changedAt), hasBody: r.hasBody, ...(bot ? { bot } : {}) });
   }
-  return { items, partial: partial || b.items.length > 20, create };
+  return { items, partial: partial || b.items.length > RECENT_MANY, create };
+}
+
+/** The pages in one answer of a note's links: pages only, no other kind of node. */
+export function parseLinks(b: unknown, way: 'in' | 'out'): { id: string; title: string; way: 'in' | 'out' }[] {
+  if (!obj(b) || !Array.isArray(b.items)) return [];
+  return b.items.slice(0, 20).flatMap((r: unknown) => (obj(r) && r.type === 'page' && typeof r.nodeId === 'string' && ID.test(r.nodeId) ? [{ id: r.nodeId, title: clean(r.name, 120), way }] : []));
 }
 
 /**
  * The New note answer table. Final only for a definite Notes refusal (400/403/404/409 with a Notes code) or an
  * uncoded 401/403 from the edge, which never reached Notes. Everything else after the send is unknown: one read-back.
  */
-export function createOutcome(r: { ok: true; body: unknown } | { ok: false; err: unknown }, ourId: string): CreateOutcome {
-  if (r.ok) return obj(r.body) && r.body.id === ourId && r.body.type === 'page' ? 'created' : 'unknown';
+export function createOutcome(r: { ok: true; body: unknown } | { ok: false; err: unknown }, ourId: string, type: 'page' | 'section' = 'page'): CreateOutcome {
+  if (r.ok) return obj(r.body) && r.body.id === ourId && r.body.type === type ? 'created' : 'unknown';
   const e = r.err;
   if (!obj(e)) return 'unknown';
   const x = e as Rejection;
@@ -178,13 +216,20 @@ export function fileName(title: string): string {
   return (base || 'note') + '.md';
 }
 
-/** The create body admitted by the route's guard: a page with an id the Hub picked and nothing else. */
+/** The create body admitted by the route's guard: a page in a place, or a section with its name, with an id the Hub picked and nothing else. */
 export function createGuard(body: unknown): boolean {
   const b = obj(body) ? body : null;
   const a = b && obj(b.attributes) ? b.attributes : null;
+  if (b && a && b.type === 'section') return typeof b.id === 'string' && OURS.test(b.id) && b.parentId === undefined && typeof a.name === 'string' && Object.keys(a).length === 1;
   if (!b || !a || b.type !== 'page' || typeof b.id !== 'string' || !OURS.test(b.id) || typeof b.parentId !== 'string' || !ID.test(b.parentId) || typeof a.name !== 'string') return false;
   for (const k of Object.keys(a)) if (!['type', 'parentId', 'name'].includes(k)) return false;
   return (a.type === undefined || a.type === 'page') && (a.parentId === undefined || a.parentId === b.parentId);
+}
+
+/** A move names the new place, and at most where the note was. */
+export function moveGuard(body: unknown): boolean {
+  if (!obj(body) || typeof body.parentId !== 'string' || !ID.test(body.parentId)) return false;
+  return (body.fromParentId === undefined || (typeof body.fromParentId === 'string' && ID.test(body.fromParentId))) && (body.dryRun === undefined || body.dryRun === true);
 }
 
 export function createBody(id: string, parentId: string, name: string): CreateBody {
@@ -193,9 +238,10 @@ export function createBody(id: string, parentId: string, name: string): CreateBo
 
 
 /** The address of one note in a computer's Notes program, from the program's base address (notesUrl): the page route
- *  /notebook/<userId>/<nodeId>. `embedded` adds the sidebar-hidden look the Hub's own detail pane wants. null when the base is
- *  not an https address or an id is not a Notes id (nothing is linked then). */
-export function noteUrl(base: string | null, userId: string, nodeId: string, embedded = false): string | null {
+ *  /notebook/<userId>/<nodeId>. `embedded` adds the sidebar-hidden look the Hub's own detail pane wants, and `label` the name its
+ *  tab tells what is open under (aware.ts). null when the base is not an https address or an id is not a Notes id (nothing is
+ *  linked then). */
+export function noteUrl(base: string | null, userId: string, nodeId: string, embedded = false, label: string | null = null): string | null {
   if (!base || !ID.test(userId) || !ID.test(nodeId)) return null;
   let u: URL;
   try {
@@ -204,7 +250,7 @@ export function noteUrl(base: string | null, userId: string, nodeId: string, emb
     return null;
   }
   if (u.protocol !== 'https:') return null;
-  return `${u.origin}/notebook/${userId}/${nodeId}${embedded ? '?sidebar=hidden' : ''}`;
+  return `${u.origin}/notebook/${userId}/${nodeId}${embedded ? `?sidebar=hidden${label ? `&view=${label}` : ''}` : ''}`;
 }
 
 /** What the empty list names when no computer lists a note, each kind with its computers in the
@@ -294,4 +340,31 @@ export function noteLink(base: string | null, userId: string, nodeId: string, re
 export function agentCommand(computerId: string, notebookId: string, noteId: string): string | null {
   if (![computerId, notebookId, noteId].every((x) => ID.test(x))) return null;
   return `hoody --computer ${computerId} notes document get --notebook-id ${notebookId} --node-id ${noteId} --format md`;
+}
+
+/** This computer's notes cannot be read now: it does not run, or its Notes gave no list. One still being read is not away. */
+export function isAway(c: Computer, l: Loaded | undefined): boolean {
+  return c.state !== 'running' || (l !== undefined && l.state !== 'ok' && l.state !== 'loading');
+}
+
+export type Day = 'today' | 'yesterday' | 'earlier';
+/** The day a note was changed, by this computer's calendar. */
+export function dayOf(at: number | null, now: number = Date.now()): Day {
+  const today = new Date(now).setHours(0, 0, 0, 0);
+  if (at === null || at < new Date(today - 1).setHours(0, 0, 0, 0)) return 'earlier';
+  return at < today ? 'yesterday' : 'today';
+}
+
+/** Notes with the same title: what tells each from the others beside its computer, the section where every one has another
+ *  place, else the time. A title that stands once is not in the answer. */
+export function twinWord(rows: readonly Row[]): ReadonlyMap<string, 'section' | 'time'> {
+  const byTitle = new Map<string, Row[]>();
+  for (const r of rows) byTitle.set(r.title, [...(byTitle.get(r.title) ?? []), r]);
+  const words = new Map<string, 'section' | 'time'>();
+  for (const same of byTitle.values()) {
+    if (same.length < 2) continue;
+    const word = same.every((r) => r.section) && new Set(same.map((r) => `${r.computerId} ${r.section}`)).size === same.length ? 'section' : 'time';
+    for (const r of same) words.set(r.id, word);
+  }
+  return words;
 }

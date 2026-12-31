@@ -9,8 +9,10 @@
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { useMemo, useSyncExternalStore } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import lost from '@kit/states/lostAnswer.strings.en.json';
 import type * as Data from './data';
 import page from './page';
+import moves from './parts/ExtendDialog.strings.en.json';
 import strings from './strings.en.json';
 
 const N12 = 'a1b2c3d4e5f60718293a4b01';
@@ -32,6 +34,10 @@ const ctl = vi.hoisted(() => {
     sendRefused: null as null | string,
     held: false,
     runs: 0,
+    // The reads before a send, one that is still out, and what the price's own read answers now.
+    reads: 0,
+    waitRead: null as Promise<void> | null,
+    quote: {} as { chargeCents?: number; savingsCents?: number; paidThrough?: string; nextPaidThrough?: string },
     asked: [] as string[],
     version: 0,
   };
@@ -92,7 +98,7 @@ vi.mock('./data', async (orig) => {
           subs: q.data.subs.map((s: any) => {
             if (s.id !== N12 || !s.terms) return s;
             const monthly = s.terms.planTerms.find((x: any) => x.termMonths === 1);
-            return { ...s, terms: { ...s.terms, termMonths: 1, nextTermMonths: 6, renewal: { ...monthly, fallsBackToMonthly: true } } };
+            return { ...s, terms: { ...s.terms, planTerms: s.terms.planTerms.filter((x: any) => x.termMonths !== 6), termMonths: 1, nextTermMonths: 6, renewal: { ...monthly, fallsBackToMonthly: true } } };
           }),
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -102,8 +108,10 @@ vi.mock('./data', async (orig) => {
         () => ({
           ...q,
           data,
-          refetch: (...a: Parameters<typeof refetch>) =>
-            ctl.c.failRead
+          refetch: async (...a: Parameters<typeof refetch>) => {
+            ctl.c.reads++;
+            if (ctl.c.waitRead) await ctl.c.waitRead;
+            return ctl.c.failRead
               ? Promise.resolve({ ...q, data, isError: true, error: new Error('read failed') })
               : ctl.c.moveRead
                 ? // A fresh read in which n12 now has a switch to 3 months scheduled (moved since the dialog opened).
@@ -117,7 +125,8 @@ vi.mock('./data', async (orig) => {
                       ctl.shift();
                       return { ...r, data: r.data && { ...r.data, subs: r.data.subs.map(changed) } };
                     })
-                  : refetch(...a),
+                  : refetch(...a);
+          },
         }),
         [q, data, refetch],
       );
@@ -131,6 +140,7 @@ vi.mock('./data', async (orig) => {
       if (!q.data) return q;
       if (ctl.c.priceRefused) return { ...q, data: undefined, isError: true, error: Object.assign(new Error('refused'), { code: ctl.c.priceRefused, status: 409 }) } as unknown as typeof q;
       if (ctl.c.priceFails) return { ...q, isError: true, error: new Error('price not read') } as unknown as typeof q;
+      if (Object.keys(ctl.c.quote).length) return { ...q, data: { ...q.data, ...ctl.c.quote } } as unknown as typeof q;
       // The changed row has another price, once it is read; under the old schedule the old one stands.
       if (!ask || ask.schedule === ctl.c.asked[0]!.split(' at ')[1]) return q;
       return (ctl.c.priceOut ? { ...q, data: undefined, isPending: true } : { ...q, data: { ...q.data, chargeCents: 4321 } }) as unknown as typeof q;
@@ -162,6 +172,9 @@ afterEach(() => {
   ctl.c.sendRefused = null;
   ctl.c.held = false;
   ctl.c.runs = 0;
+  ctl.c.reads = 0;
+  ctl.c.waitRead = null;
+  ctl.c.quote = {};
   ctl.c.asked = [];
 });
 
@@ -174,6 +187,71 @@ const radio = (dialog: HTMLElement, name: string) => within(within(dialog).getBy
 // Confirm is off in two ways (kit Dialog): with a reason it is aria-disabled and says why; while the price is still being
 // read there is no reason to give, and it is natively disabled.
 describe('Change billing term', () => {
+  it.each([
+    ['a higher price', { chargeCents: 2500 }, '$25.00', false],
+    ['a lower price', { chargeCents: 1500 }, '$15.00', false],
+    ['another saving', { savingsCents: 300 }, null, false],
+    ['another renewal date', { paidThrough: '2032-01-01T00:00:00.000Z' }, null, false],
+    ['another paid period', { nextPaidThrough: '2033-01-01T00:00:00.000Z' }, null, false],
+    ['a price that moves during the read before the send', { chargeCents: 3000 }, '$30.00', true],
+  ] as const)('%s under the press sends nothing, is said, and the next press sends', async (_what, update, price, during) => {
+    ctl.c.quote = { chargeCents: 2000 };
+    const dialog = await open();
+    await waitFor(() => expect(radio(dialog, 'Yearly')).toBeChecked());
+    const user = userEvent.setup();
+    await user.click(radio(dialog, 'Monthly'));
+    const total = async (text: string) => waitFor(() => expect(within(dialog).getAllByText(text).length).toBeGreaterThan(0));
+    await total('$20.00');
+    const target = within(dialog).getByRole('button', { name: strings['switch.confirm'] });
+    await waitFor(() => expect(target).toBeEnabled());
+    ctl.c.reads = 0;
+    let resume = (): void => undefined;
+    if (during) {
+      ctl.c.waitRead = new Promise<void>((resolve) => { resume = resolve; });
+      await user.click(target);
+      expect(ctl.c.reads).toBe(1);
+    } else await user.pointer({ target, keys: '[MouseLeft>]' });
+    act(() => {
+      Object.assign(ctl.c.quote, update);
+      ctl.price();
+    });
+    if (price) await total(price);
+    if (during) await act(async () => resume());
+    else await user.pointer({ target, keys: '[/MouseLeft]' });
+    const said = price ? moves['ext.priceChanged'].replace('{{from}}', '$20.00').replace('{{to}}', price) : moves['switch.changed'];
+    await waitFor(() => expect(ctl.c.runs || dialog.textContent?.includes(said)).toBeTruthy());
+    expect([ctl.c.reads, ctl.c.runs]).toEqual([during ? 1 : 0, 0]);
+    expect(dialog).toHaveTextContent(said);
+    await user.click(target);
+    await waitFor(() => expect(ctl.c.runs).toBe(1));
+  });
+  // Coming back onto the button with the mouse still down is the same press: it agreed to the price at its first down.
+  it('a price that moves while the held pointer is off the button: back on it and let go sends nothing, and says so', async () => {
+    ctl.c.quote = { chargeCents: 2000 };
+    const dialog = await open();
+    await waitFor(() => expect(radio(dialog, 'Yearly')).toBeChecked());
+    const user = userEvent.setup();
+    await user.click(radio(dialog, 'Monthly'));
+    const total = async (text: string) => waitFor(() => expect(within(dialog).getAllByText(text).length).toBeGreaterThan(0));
+    await total('$20.00');
+    const target = within(dialog).getByRole('button', { name: strings['switch.confirm'] });
+    await waitFor(() => expect(target).toBeEnabled());
+    ctl.c.reads = 0;
+    await user.pointer([{ target, keys: '[MouseLeft>]' }, { target: within(dialog).getByRole('radiogroup', { name: strings['term.label'] }) }]);
+    act(() => {
+      Object.assign(ctl.c.quote, { chargeCents: 2500 });
+      ctl.price();
+    });
+    await total('$25.00');
+    await user.pointer([{ target }, { target, keys: '[/MouseLeft]' }]);
+    const said = moves['ext.priceChanged'].replace('{{from}}', '$20.00').replace('{{to}}', '$25.00');
+    await waitFor(() => expect(ctl.c.reads || dialog.textContent?.includes(said)).toBeTruthy());
+    expect([ctl.c.reads, ctl.c.runs]).toEqual([0, 0]);
+    expect(dialog).toHaveTextContent(said);
+    await user.click(target);
+    await waitFor(() => expect(ctl.c.runs).toBe(1));
+  });
+
   it('a scheduled term no longer sold opens on monthly (what the renewal bills), checked, with its quote', async () => {
     ctl.set('orphanNext', true);
     const dialog = await open();
@@ -188,6 +266,10 @@ describe('Change billing term', () => {
     expect(within(dialog).queryByText(/^Next renewal/)).toBeNull();
     expect(send).toHaveAttribute('aria-disabled', 'true');
     expect(send).toHaveAccessibleDescription(strings['switch.pick']);
+    // Every term says what it costs before one is picked, and the way out beside the change is Cancel.
+    const group = within(dialog).getByRole('radiogroup', { name: strings['term.label'] });
+    await waitFor(() => expect(group.textContent?.match(/\$\d[\d,.]*/g)).toHaveLength(within(group).getAllByRole('radio').length));
+    expect(within(dialog).getByRole('button', { name: strings['action.cancel'] })).toBeInTheDocument();
     // Another term picked: the quote (its Ledger) comes back and Schedule switch enables.
     await userEvent.click(radio(dialog, 'Monthly'));
     await within(dialog).findByText(/^Next renewal/, undefined, { timeout: 20000 });
@@ -290,11 +372,21 @@ describe('Change billing term', () => {
     expect(within(dialog).queryByText(strings['switch.failed'])).toBeNull();
     expect(ctl.c.runs).toBe(1);
   });
+  it('while a change is unread nothing that sends is offered, and Check again sends nothing', async () => {
+    ctl.c.held = true;
+    const dialog = await open();
+    await userEvent.click(await within(dialog).findByRole('button', { name: lost.check }, { timeout: 20000 }));
+    await waitFor(() => expect(within(dialog).getByRole('button', { name: lost.check })).not.toHaveAttribute('aria-disabled', 'true'));
+    expect(within(dialog).queryByRole('button', { name: strings['switch.confirm'] })).toBeNull();
+    expect(ctl.c.runs).toBe(0);
+  });
   it('an unread change of a server no longer in the list still offers Check again and Stop tracking', async () => {
     ctl.c.held = true;
     await renderPage(page, { state: 'subs-terms', path: '/billing?view=wallet&termSwitch=ffffffffffffffffffffffff' });
     const dialog = await screen.findByRole('dialog', { name: strings['switch.title'] }, { timeout: 20000 });
-    expect(await within(dialog).findByRole('button', { name: strings['hold.dismiss'] }, { timeout: 20000 })).toBeEnabled();
-    expect(within(dialog).getByRole('button', { name: strings['buy.checkAgain'] })).toBeInTheDocument();
+    const more = await within(dialog).findByRole('button', { name: lost.more }, { timeout: 20000 });
+    expect(within(dialog).getByRole('button', { name: lost.check })).toBeInTheDocument();
+    await userEvent.click(more);
+    expect(await screen.findByRole('menuitem', { name: /Stop tracking/ })).toBeInTheDocument();
   });
 });

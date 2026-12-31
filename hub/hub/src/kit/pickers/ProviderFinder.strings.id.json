@@ -1,0 +1,23 @@
+{
+  "search": "Cari di {{n}} penyedia",
+  "all": "Semua {{n}} penyedia",
+  "sort": "Urutkan menurut",
+  "byName": "Nama",
+  "byModels": "Model terbanyak",
+  "found_other": "{{count}} penyedia ditemukan",
+  "none": "Tidak ada penyedia atau model dengan nama ini",
+  "noneNamed": "Tidak ada penyedia dengan nama ini",
+  "noneSays": "Semua alamat yang kompatibel dengan OpenAI dapat dipakai sebagai endpoint Anda sendiri.",
+  "known": "Penyedia terkenal",
+  "connected": "Terhubung",
+  "rest": "Tidak terhubung",
+  "named": "Penyedia",
+  "withModel": "Dengan model bernama sama",
+  "hasMore": "{{model}} dan {{n}} lainnya",
+  "reading": "Menelusuri model...",
+  "readFailed": "Model tidak dapat dicari, hanya namanya.",
+  "more": "Tampilkan {{n}} lagi",
+  "unread": "Gagal membaca penyedia.",
+  "retry": "Coba lagi",
+  "connect": "Hubungkan {{name}}"
+}

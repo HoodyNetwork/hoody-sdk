@@ -26,7 +26,7 @@ describe('realm_ids only when the realms changed', () => {
     const bodies: Record<string, unknown>[] = [];
     const user = userEvent.setup();
     await renderPage(page, {
-      path: `/mail/addresses/${MB_MAIN}`,
+      path: `/mail/addresses/${MB_MAIN}?section=identity`,
       rules: [reply(routes.mailboxSet, (r) => { bodies.push((r.body ?? {}) as Record<string, unknown>); return answers.refused(500, 'SERVER_ERROR'); })],
     });
     const name = await screen.findByLabelText(strings['box.displayName'], undefined, { timeout: 8000 });

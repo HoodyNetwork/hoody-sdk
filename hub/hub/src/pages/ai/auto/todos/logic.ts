@@ -36,6 +36,9 @@ export interface TodoRow {
   tab: TodoTab;
 }
 
+/** Its card takes a yes: for the runs an agent proposed, or for finished work. */
+export const takesYes = (r: TodoRow): boolean => r.pendingProposals > 0 || r.state === 'review';
+
 type Rec = Record<string, unknown>;
 const rec = (x: unknown): Rec | null => (x && typeof x === 'object' && !Array.isArray(x) ? (x as Rec) : null);
 const int = (x: unknown): number => (typeof x === 'number' && Number.isInteger(x) && x >= 0 ? x : 0);
@@ -84,7 +87,8 @@ export function todoRow(x: Rec, now: number): TodoRow {
   const pendingProposals = proposalCount(x.pending_proposals);
   const closed = state === 'done' || state === 'dropped';
   // A proposed run waits for a person as much as triage's question does: either puts an open todo on Waiting for you.
-  const waiting = needsHuman || pendingProposals > 0;
+  // So does finished work: only a person accepts it or sends it back.
+  const waiting = needsHuman || pendingProposals > 0 || state === 'review';
   const tab: TodoTab = closed ? 'done' : running ? 'running' : waiting ? 'waiting' : wakeAt !== null ? 'snoozed' : 'open';
   const realm = str(x.realm);
   const id = str(x.id);
@@ -123,9 +127,41 @@ export interface Proposal {
   prompt: string;
   status: 'pending' | 'approved' | 'denied' | 'expired' | 'unknown';
   expiresAt: string;
+  /** The TODO's revision it was made against, as actions.ts reads it: a yes is for this one and no other. */
+  rev: string;
+  /** A yes runs one stored step (`prompt` is its whole text), not an agent: what kind of step it is and what the agent read about it. */
+  step?: WaitingStep;
+}
+export interface WaitingStep {
+  ended?: 'not_decided' | 'todo_closed' | 'todo_changed';
+  /** The agent's names, in its order (`buy`, `opens`, …); one this Hub has no words for is kept (stepWords.ts). */
+  kinds: string[];
+  /** What the agent itself read of the step, never what the model said: "Why", "Later", or an id with what it belongs to. */
+  facts: Array<{ name: string; value: string }>;
+  /** The most a purchase may cost, in cents; the service refuses more. Absent on a purchase: the price is not known. */
+  maxCents?: number;
+}
+
+/** The step a yes would run: only where the proposal says it is one. Without a kind or a fact it is a step all the same. */
+function stepOf(p: Rec): WaitingStep | undefined {
+  if (p.action !== 'run_step') return undefined;
+  const step = rec(p.step), cents = step?.max_charge_cents;
+  const ended = p.status === 'expired' ? step?.ended : undefined;
+  const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+  return {
+    ...(ended === 'not_decided' || ended === 'todo_closed' || ended === 'todo_changed' ? { ended } : {}),
+    kinds: [...new Set(list(step?.kinds).filter((k): k is string => typeof k === 'string' && k !== ''))],
+    facts: list(step?.facts).flatMap((x) => {
+      const f = rec(x), name = str(f?.name).trim(), value = str(f?.value).trim();
+      return name && value ? [{ name, value }] : [];
+    }),
+    ...(typeof cents === 'number' && Number.isSafeInteger(cents) && cents >= 0 ? { maxCents: cents } : {}),
+  };
 }
 export interface Thread {
   row: TodoRow;
+  /** The revision of what the TODO says ('' when not told): a move from the page is for this one. */
+  contentRev: string;
   body: string;
   entries: ThreadEntry[];
   proposals: Proposal[];
@@ -160,16 +196,22 @@ export function threadOf(raw: unknown, now: number): Thread {
   const proposals = recs(t.proposals, 'proposal').map((p) => {
     if (!str(p.id)) throw new Error('not a proposal');
     const st = str(p.status);
+    const step = stepOf(p);
     return {
       id: str(p.id),
       agent: str(p.agent),
       prompt: str(p.prompt),
       status: ((PSTATUS as readonly string[]).includes(st) ? st : 'unknown') as Proposal['status'],
       expiresAt: str(p.expires_at),
+      rev: typeof p.todo_revision === 'number' && Number.isFinite(p.todo_revision) ? String(p.todo_revision) : '',
+      ...(step ? { step } : {}),
     };
   });
-  return { row: todoRow(t, now), body: str(t.body), entries, proposals };
+  return { row: todoRow(t, now), contentRev: typeof t.content_rev === 'number' && Number.isFinite(t.content_rev) ? String(t.content_rev) : '', body: str(t.body), entries, proposals };
 }
+
+/** It waits for words. One that waits for a person only because of steps to approve asks nothing: its approvals are the answer. */
+export const asksWords = (r: Pick<TodoRow, 'needsHuman' | 'question' | 'pendingProposals'>): boolean => r.needsHuman && (r.question !== '' || r.pendingProposals === 0);
 
 /** True when the store moved past the revision the list was read at. Not read yet on either side: no claim. */
 export function moved(listRev: number | undefined, polled: number | undefined): boolean {

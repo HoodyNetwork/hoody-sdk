@@ -1,0 +1,11 @@
+{
+  "title": "Grup nedir?",
+  "own": "Ayrı bir görünüm",
+  "ownNote": "Yalnızca oradaki bilgisayarları, Bot'ları ve gizli bilgileri görürsünüz.",
+  "one": "Staging için bir tane",
+  "oneNote": "Production ortamından ayrı.",
+  "share": "Bir grubu paylaşın",
+  "shareNote": "Karşı taraf içindeki tüm bilgisayarlara erişir; diğer gruplarınıza, kasanıza veya cüzdanınıza erişemez.",
+  "more": "Daha fazla bilgi",
+  "uncounted": "Bilgisayarlar henüz sayılmadı"
+}

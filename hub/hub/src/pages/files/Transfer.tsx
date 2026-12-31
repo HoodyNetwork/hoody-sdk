@@ -29,7 +29,7 @@
 // One change at a time on a computer (data.ts FILES_LOCK): while any change there may have gone through, the dialog
 // says so before the press.
 import { newKey } from '@core';
-import { Band, Dialog, Disclosure, Facts, ItemList, RowNote, SubSection, TextField, useStrings, type ItemProps } from '@kit';
+import { Band, Dialog, Disclosure, ItemList, RowNote, SubSection, TextField, useStrings, type ItemProps } from '@kit';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { shownOutcome } from './changes';
 import { SKIP_LIST_MAX, skippedOf, reasonKind, verdictWords, partWords, walkRefusal } from './Transfer.pure';
@@ -39,6 +39,10 @@ export type { TransferKind } from './Transfer.pure';
 import type { TransferKind } from './Transfer.pure';
 import { CHANGED, matchOf, readBackShown, transferDestOk, useCanChange, useFilesChange, useFolder, useHeldOn, usePlanReads, usePartial, useTreeWalk, verdictOf, type ChangeVars, type FilesComputer } from './data';
 import { displayName, joinPath, parentOf, type Entry } from './logic';
+import { useWriteOff } from './places/off';
+import { Where } from './places/Where';
+import placeWords from './places/where.strings.en.json';
+import { ToPick } from './places/WherePick';
 import { keepBothName, nameProblem, placeOf, renameTyped, storageIn } from './plan';
 import type { Walk } from './tree';
 import again from './again.strings.en.json';
@@ -51,8 +55,10 @@ export interface TransferProps {
   /** The folder the item is in, and the item as the listing showed it (its version is what the person approved). */
   readonly folder: string;
   readonly entry: Entry;
-  /** The other side's folder, on the same computer. */
+  /** The folder it opens with (the other side's, or the one asked for), on the same computer; another one can be chosen until the press. */
   readonly destFolder: string;
+  /** It was made for certain, under this name in this folder: said once, right before the dialog closes. */
+  readonly onMade?: (how: TransferKind, name: string, op: string, folder: string) => void;
   readonly onClose: () => void;
 }
 
@@ -60,9 +66,12 @@ export interface TransferProps {
 export function TransferDialog(p: TransferProps) {
   const t = useStrings(strings);
   const tf = useStrings(fileStrings);
+  const tw = useStrings(placeWords);
   const ta = useStrings(again);
   const [kind, setKind] = useState<TransferKind>(p.kind);
-  const { c, folder, entry, destFolder, onClose } = p;
+  const { c, folder, entry, onMade, onClose } = p;
+  const [destFolder, setDestFolder] = useState(p.destFolder);
+  const computer = c.name || tf('computer.this');
   const copy = useFilesChange('copy');
   const move = useFilesChange('move');
   const change = kind === 'copy' ? copy : move;
@@ -76,6 +85,8 @@ export function TransferDialog(p: TransferProps) {
   const newName = taken ? (taken.includes(entry.name) ? keepBothName(entry.name, taken, entry.dir) : entry.name) : null;
   const nameBad = newName !== null && nameProblem(newName, destFolder) !== null;
   const target = newName !== null && !nameBad ? joinPath(destFolder, newName) : null;
+  // Why nothing can go into the folder shown: said under its field.
+  const off = useWriteOff(c)(destFolder) ?? (dest.isError ? tw('unread') : null);
 
   // A move: where both ends resolve and which storages are open, read fresh.
   const realPaths = useMemo(() => (kind === 'move' ? (destFolder === '/' ? [src] : [src, destFolder]) : []), [kind, destFolder, src]);
@@ -90,6 +101,8 @@ export function TransferDialog(p: TransferProps) {
   const placesDiffer = !!fromPlace && !!toPlace && fromPlace.key !== toPlace.key;
   const mustType = kind === 'move' && ((realSrc !== undefined && renameTyped(realSrc)) || (realDest !== undefined && destFolder !== '/' && renameTyped(realDest)));
   const [typed, setTyped] = useState('');
+  // The name typed for one folder is no word for another.
+  const goTo = (next: string) => { setDestFolder(next); setTyped(''); };
 
   const [sent, setSent] = useState<{ kind: TransferKind; dest: string; name: string; op: string } | null>(null);
   const [result, setResult] = useState<Result>(null);
@@ -105,13 +118,14 @@ export function TransferDialog(p: TransferProps) {
   let refusal: string | null = null;
   let offerCopy = false;
   if (!sent) {
-    if (overlap) refusal = tf('changes.overlap');
+    if (overlap) refusal = tf('changes.overlap', { name: computer });
     else if (taken && newName === null) refusal = t('takenNoName', { name: displayName(entry.name), folder: displayName(destFolder) });
     else if (nameBad) refusal = t('badName', { folder: displayName(destFolder) });
     else if (kind === 'move') {
-      if (plan.failed) refusal = t('move.checkFailed');
-      else if (holds) refusal = t('move.holdsMount', { name: holds.label || t('move.aStorage') });
-      else if (entry.dir && plan.mounts !== undefined && !mountsKnown) refusal = t('move.mountsUnknown');
+      // A folder that can't be read says so under its field already.
+      if (plan.failed) refusal = off === null ? t('move.checkFailed') : null;
+      else if (holds) refusal = t('move.holdsMount', { name: holds.label || t('move.aStorage'), computer });
+      else if (entry.dir && plan.mounts !== undefined && !mountsKnown) refusal = t('move.mountsUnknown', { computer });
       else if (placesDiffer) { refusal = t('move.places', { from: placeName(fromPlace!), to: placeName(toPlace!) }); offerCopy = true; }
     } else if (folderCopy) refusal = walkRefusal(t, walk, displayName(entry.name));
     // Changes off in this session: said as the refusal when nothing else refuses (the press is off either way).
@@ -122,7 +136,7 @@ export function TransferDialog(p: TransferProps) {
   const moveReady = kind !== 'move' || (realSrc !== undefined && realDest !== undefined && plan.mounts !== undefined && (!mustType || typed === entry.name));
   const walkReady = !folderCopy || walk.state === 'done';
   const busy = change.state === 'running';
-  const ready = !sent && canChange && !!target && !refusal && moveReady && walkReady && transferDestOk(src, target ?? undefined);
+  const ready = !sent && canChange && off === null && !!target && !refusal && moveReady && walkReady && transferDestOk(src, target ?? undefined);
 
   const changed = !!sent && result?.code === CHANGED;
   const send = async () => {
@@ -143,9 +157,17 @@ export function TransferDialog(p: TransferProps) {
     const skipped = r.outcome === 'done' && frozen.kind === 'copy' ? skippedOf(r.data) : undefined;
     setResult({ kind: r.outcome, ...(r.code ? { code: r.code } : {}), ...(skipped ? { skipped } : {}) });
   };
-  // Done: the listing shows the result (core re-reads it), so the dialog closes; one that left items out stays.
+  // Done: whoever opened the dialog says it where the listing can't show it, and the dialog closes; one that left items out stays.
+  const told = useRef(false);
+  const close = () => {
+    if (sent && !told.current) onMade?.(sent.kind, sent.name, sent.op, parentOf(sent.dest));
+    told.current = true;
+    onClose();
+  };
+  const closeNow = useRef(close);
+  useEffect(() => { closeNow.current = close; });
   const done = result?.kind === 'done' && !result.skipped;
-  useEffect(() => { if (done) onClose(); }, [done, onClose]);
+  useEffect(() => { if (done) closeNow.current(); }, [done]);
   // A pending send settled by a read (core's own read-back, or the held band's Check again): proved made, it closes;
   // proved NOT made, it stays and says what the read found (verdictWords). The verdict is the frozen send's.
   const settled = result?.kind === 'pending' && !heldHere;
@@ -155,7 +177,7 @@ export function TransferDialog(p: TransferProps) {
   const partial = usePartial(sentId);
   // Proved NOT made here, or settled where this tab cannot see what was proved: it stays and says so.
   const notMade = settled && !madeHere;
-  useEffect(() => { if (madeHere) onClose(); }, [madeHere, onClose]);
+  useEffect(() => { if (madeHere) closeNow.current(); }, [madeHere]);
   // Copy instead (a move across places): a fresh, unsent copy dialog over the same item and folder.
   const toCopy = () => { setKind('copy'); setResult(null); setSent(null); once.current = false; };
 
@@ -165,8 +187,9 @@ export function TransferDialog(p: TransferProps) {
   // Stays open with only Close (no greyed Copy/Move button): pending, proved not made, settled elsewhere, or left items out.
   const stays = notMade || !!result?.skipped || pending;
   const outcome = result?.skipped ? undefined : notMade && sentId && verdict ? { kind: 'failed' as const, message: verdictWords(t, sentId, verdict) }
-    : notMade ? undefined
-    : result ? shownOutcome(result.kind, result.code, tf) : undefined;
+    // Proved made: nothing is unknown any more, so the closing window leaves no "may have gone through".
+    : notMade || madeHere ? undefined
+    : result ? shownOutcome(result.kind, result.code, (key) => tf(key, { name: computer })) : undefined;
   const failedWords = result?.kind === 'failed' && result.code === 'DESTINATION_EXISTS' ? t('exists', { name: displayName(shownName), folder: displayName(destFolder) })
     : result?.kind === 'failed' && result.code === 'FILE_MOVE_CROSSES_DEVICES' ? t('move.crosses') : null;
   const finished = (!!result && result.kind !== 'pending') || notMade;
@@ -210,7 +233,7 @@ export function TransferDialog(p: TransferProps) {
         };
 
   return (
-    <Dialog overlayId="files-transfer"
+    <Dialog sign="folder" overlayId="files-transfer"
       centered
       isOpen
       onOpenChange={(open) => { if (!open) onClose(); }}
@@ -219,16 +242,17 @@ export function TransferDialog(p: TransferProps) {
       {...(dialogBody ? { body: dialogBody } : {})}
       {...footerProps}
       busy={busy}
+      // Never on the folder's button, the window's first control: Enter would open its chooser.
+      initialFocus="cancel"
       // The page's own words replace the code's (the kit would map a code before a message).
       outcome={outcome ? (failedWords ? { kind: outcome.kind, message: failedWords } : outcome) : undefined}
       {...(pendingDetail ? { outcomeDetail: pendingDetail } : {})}
       // Check again only reads; what it proved decides (the settled effect closes a proved change, a not-made one stays).
       onCheck={() => readBackShown(change.readBack, heldRow ? [heldRow.hold] : [])}
     >
-      <Facts layout="spec" columns={1} label={t('ends')} items={[
-        { label: t('from'), value: t('where', { computer: c.name, path: displayName(src) }), mono: true },
-        { label: t('to'), value: t('where', { computer: c.name, path: displayName(shownDest) }), mono: true },
-      ]} />
+      <Where c={c} folder={src} label={t('from')} />
+      {sent ? <Where c={c} folder={shownDest} label={t('to')} />
+        : <ToPick c={c} label={t('to')} items={[{ path: src, name: entry.name, dir: entry.dir, size: entry.size, modified: entry.modified }]} folder={destFolder} onFolder={goTo} name={shownName} off={off} />}
       {extraStatus ? <RowNote>{extraStatus}</RowNote> : null}
       {/* With links it cannot compare, a lost answer cannot be checked: one quiet line below the paths. */}
       {opaque ? <RowNote>{t('walk.opaque')}</RowNote> : null}

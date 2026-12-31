@@ -1,0 +1,51 @@
+.pad {
+  display: grid;
+  gap: var(--sp-5);
+  min-inline-size: 0;
+  padding: var(--sp-3) var(--sp-5) var(--sp-6);
+}
+
+/* ── All computers, one row each. The columns are the list's, so keys and buttons stand under one another. ── */
+.search { padding: 0 var(--sp-4) var(--sp-3); }
+
+.list {
+  display: grid;
+  grid-template-columns: minmax(170px, 1fr) minmax(170px, 1fr) auto;
+  margin: 0;
+  padding: 0 var(--sp-4) var(--sp-3);
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  column-gap: var(--sp-4);
+  align-items: center;
+  min-block-size: 68px;
+  border-block-start: 1px solid var(--hx-line);
+}
+
+.row > button { justify-self: end; }
+.who { display: flex; align-items: center; gap: var(--sp-3); min-inline-size: 0; }
+.two { display: grid; gap: var(--sp-half); min-inline-size: 0; font-weight: 600; }
+.quiet { display: inline-flex; align-items: center; gap: 6px; min-inline-size: 0; color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); overflow-wrap: anywhere; }
+.keyOf { display: grid; gap: var(--sp-half); min-inline-size: 0; overflow-wrap: anywhere; }
+.keyLine { display: flex; align-items: center; gap: var(--sp-1); min-inline-size: 0; }
+.none { margin: 0; padding: 0 var(--sp-4) var(--sp-5); color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); }
+
+@container content (width < 640px) {
+  .list { grid-template-columns: minmax(0, 1fr) auto; }
+  .row { row-gap: var(--sp-1); padding-block: var(--sp-3); }
+  .who { grid-column: 1; grid-row: 1; }
+  .row > button { grid-column: 2; grid-row: 1 / span 2; }
+  /* Under the name, clear of the letter. */
+  .keyOf { grid-column: 1; grid-row: 2; padding-inline-start: 36px; }
+}
+
+/* ── The window: the command, the key it takes now, then the box for another. ── */
+.window { display: grid; gap: var(--sp-5); min-inline-size: 0; }
+.now { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); }
+.key { display: flex; align-items: center; gap: var(--sp-2) var(--sp-3); min-block-size: 44px; }
+.keyWords { display: flex; flex: 1 1 0; flex-direction: column; min-inline-size: 0; }
+.keyName { font: 600 14px/20px var(--font-text); overflow-wrap: anywhere; }

@@ -10,7 +10,7 @@
  Vault                 │    The read didn't finish, so this folder's contents aren't known.
                        │    [Try again]
 On atlas ▾             │    ▸ Details
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

@@ -1,0 +1,67 @@
+/* The sign of the entry one points at (PointSign.tsx). Colors only, nothing moves. */
+.sign,
+.word {
+  transition: color var(--dur-2) var(--ease-out);
+}
+
+.sign {
+  --sign-lit: light-dark(var(--hx-ink), var(--hx-brand-yellow));
+  --sign-ground: light-dark(var(--hx-brand-yellow), transparent);
+
+  position: relative;
+  display: flex;
+  isolation: isolate;
+}
+
+.sign::before {
+  position: absolute;
+  z-index: var(--z-thumb);
+  inset: calc(-1 * var(--bw)); /* a number beside the sign begins at 2 px */
+  border-radius: var(--r-swatch);
+  background: transparent;
+  transition: background-color var(--dur-2) var(--ease-out);
+  content: '';
+}
+
+/* What such a sign draws in the color of the words is dark on its yellow ground, at night too. */
+.sign[data-own-colors] {
+  --sign-lit: light-dark(var(--hx-ink), var(--hx-on-ink));
+  --sign-ground: var(--hx-brand-yellow);
+  --sign-edge: var(--sign-lit); /* around a yellow lamp, which would melt into the ground */
+}
+
+/* Tonal: the sign of an area and of the Board stands in a pill of its own, which is the ground (skins.css). A pin has none. */
+:root[data-hx-skin='tonal'] :is([data-area], [data-board]) > .sign::before {
+  inset: 0;
+  border-radius: inherit;
+}
+
+:is([data-hovered], [data-focus-visible]):not([aria-current]) > .sign {
+  --hand-line: var(--sign-lit); /* the lines of the Hub's signs (pro/HandSign) */
+  --lamp-edge: var(--sign-edge);
+
+  color: var(--sign-lit);
+}
+
+:is([data-hovered], [data-focus-visible]):not([aria-current]) > .sign::before {
+  background: var(--sign-ground);
+}
+
+:is([data-hovered], [data-focus-visible]):not([aria-current]) > .word {
+  color: var(--hx-brand-yellow);
+}
+
+/* A row of the menu (data-row), and one of a page (kit/look ThingRow, ThingTiles: data-opens): there the sign stands in a column of
+   its own. */
+[data-row]:not([aria-current], [aria-disabled='true']):is(:hover, :focus-visible) > * > .sign,
+[data-opens]:not([data-selected]):is(:hover, :has(:focus-visible)) > * > .sign {
+  --hand-line: var(--sign-lit); /* the lines of the Hub's signs (pro/HandSign) */
+  --lamp-edge: var(--sign-edge);
+
+  color: var(--sign-lit);
+}
+
+[data-row]:not([aria-current], [aria-disabled='true']):is(:hover, :focus-visible) > * > .sign::before,
+[data-opens]:not([data-selected]):is(:hover, :has(:focus-visible)) > * > .sign::before {
+  background: var(--sign-ground);
+}

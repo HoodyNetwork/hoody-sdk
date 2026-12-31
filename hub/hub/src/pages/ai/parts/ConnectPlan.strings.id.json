@@ -1,0 +1,23 @@
+{
+  "how": "Bagaimana Anda ingin memakai {{provider}} di {{computer}}?",
+  "line": "Dengan paket {{provider}} Anda sendiri",
+  "install.title": "Instal {{program}} sekali",
+  "install.why.claude": "Claude bekerja di {{computer}} melalui Claude Code. Program ini belum diinstal di sana.",
+  "install.why.antigravity": "Gemini bekerja di {{computer}} melalui Antigravity, program milik Google sendiri. Program ini belum diinstal di sana.",
+  "install.go": "Instal di {{computer}}",
+  "install.then": "Ini memerlukan beberapa menit. Setelah itu, login Anda menyusul di sini.",
+  "install.byHand": "Hub tidak dapat menginstalnya di sini. Instal {{program}} di terminal pada {{computer}}, lalu periksa lagi.",
+  "install.terminal": "Buka terminal",
+  "install.how": "Cara menginstal {{program}}",
+  "update.title": "Perbarui Claude Code",
+  "update.why": "Versi Claude Code di {{computer}} terlalu lama.",
+  "update.go": "Perbarui di {{computer}}",
+  "myself": "Lakukan sendiri",
+  "myself.why": "Jalankan ini di terminal pada {{computer}}, lalu periksa lagi.",
+  "command": "Perintah",
+  "check": "Periksa lagi",
+  "import": "Pakai login yang sudah ada di {{computer}}",
+  "terms": "Ketentuan Anthropic",
+  "program.claude": "Claude Code",
+  "program.antigravity": "Antigravity"
+}

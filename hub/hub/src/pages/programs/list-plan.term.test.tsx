@@ -1,78 +1,86 @@
-// The Running list in the terminal (parts/listPlan.term.ts): what a row keeps when the pane is narrow.
-// A list row has one meta line of three fields. With the kind, Up, the port and the Sandbox field, Sandbox was the one
-// dropped: a sandbox problem or warning showed on no row at 80x24. At 120x40 the table dropped Up, and with it the
-// time a temporary program ends. A stopped program's port stayed a link to an address nothing answers, and a list
-// row's bare "3000" did not say what it was.
+// The program list in the terminal (parts/listPlan.term.ts). It draws no cards, so a row's own line says what a card says
+// on the web: its state, its address, or why it needs a look.
 //
 // | # | Behaviour | Test |
 // |---|---|---|
-// | 1 | 80x24: a sandbox problem and a sandbox warning show under their rows; "No policy" is not repeated per row | 'sandbox on line 2' |
-// | 2 | 80x24: no row repeats its group as a "Temporary" tag | 'no kind tag' |
-// | 3 | 80x24 and 120x40: the temporary program's end shows in its State cell | 'end stays' |
-// | 4 | 80x24: a stopped program's port reads "Port 3000" and is not a link; a running one's is a link | 'port' |
-// | 5 | 120x40 is still a table, with its Ports column | 'end stays' |
-// | 7 | An end time after today says its day (the weekday, then the date), in the reader's language | 'end day' |
-// | 6 | 86 columns: still list rows, so the Sandbox field is not lost to a three-column table | 'a little wider is still a list' |
+// | 1 | Why a program needs a look, and a sandbox that needs one, stand under its name; a quiet sandbox says nothing. A web program's reason stands before its address | 'note', 'note with address' |
+// | 2 | A web program's address stands under its name: it opens while the program runs, and is plain text while it is stopped | 'address' |
+// | 3 | No row repeats its group as a "Temporary" tag | 'no kind tag' |
+// | 4 | How long a program has been up, and when a temporary one ends, stand beside its state, narrow and wide | 'end stays' |
+// | 5 | An end time after today says its day (the weekday, then the date), in the reader's language | 'end day' |
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
-import { queryAllByRole, semanticsOf, type SemNode } from '../../term/prim/semantics';
+import { focusedNode, queryAllByRole, semanticsOf, type SemNode } from '../../term/prim/semantics';
 import { endsShort } from './parts/words';
 import strings from './strings.en.json';
+import run from './run/strings.en.json';
 import sb from './sandbox/strings.en.json';
 
 let s: PageSession | null = null;
 afterEach(() => { s?.close(); s = null; });
 
 const tree = (): SemNode[] => { const r = s!.renderer as unknown as { root: never; stdin: never }; return semanticsOf({ root: r.root, stdin: r.stdin }); };
-async function draw(fx: string | null, cols: number, rows: number): Promise<string[]> {
+async function draw(fx: string | null, cols: number, rows = 90): Promise<string[]> {
+  s?.close();
   s = await renderPage({ page: 'programs', fx, cols, rows });
-  return (await s.settle()).split('\n');
+  // Each program's sandbox is read on its own, after the list.
+  for (let i = 0; i < 4; i++) { await new Promise((r) => setTimeout(r, 60)); await s.settle(); }
+  return s.frame.split('\n');
 }
-const lineOf = (lines: string[], re: RegExp): number => lines.findIndex((l) => re.test(l));
-// The whole clock, uncut: "Running · Ends 09:40 AM".
-const ENDS = new RegExp(`${strings['state.running']} · ${strings['ends.short'].replace('{{time}}', '\\d{2}:\\d{2} [AP]M')}(\\s|$)`);
+/** The list's last rows: the list scrolls inside the page. */
+async function toEnd(): Promise<string[]> {
+  for (let i = 0; i < 60 && focusedNode(tree())?.role !== 'row'; i++) await s!.keys.press('tab');
+  expect(focusedNode(tree())?.role).toBe('row');
+  await s!.keys.press('end');
+  return (await s!.settle()).split('\n');
+}
+/** The line under a program's name. */
+function under(lines: string[], name: string): string {
+  const at = lines.findIndex((l) => new RegExp(`(^|[\\s▌│])${name}\\s.*⋯`).test(l));
+  expect(at, lines.join('\n')).toBeGreaterThan(-1);
+  return lines[at + 1]!;
+}
+// The whole clock, uncut: "Running · Ends 9:40 AM".
+const ENDS = new RegExp(`${strings['state.running']} · ${strings['ends.short'].replace('{{time}}', '\\d{1,2}:\\d{2} [AP]M')}(\\s|$)`);
+const HOST = 'my-app-web.custom-domain.example.test';
+const OPEN_WEB = run['addr.open'].replace('{{name}}', 'web');
 
-test('sandbox on line 2', async () => {
-  const f = await draw('web-stopped', 80, 24);
-  const worker = lineOf(f, /! worker\b/);
-  expect(worker, f.join('\n')).toBeGreaterThan(-1);
-  expect(f[worker + 1]).toContain(sb['sb.chip.problem']);
-  const docs = lineOf(f, /docs-preview/);
-  expect(f[docs + 1]).toContain(sb['sb.chip.draining']);
-  // What needs no look is not said under every row.
-  expect(f.join('\n')).not.toContain(sb['sb.chip.none']);
-}, 240_000);
+for (const cols of [80, 120]) {
+  test(`note ${cols}`, async () => {
+    const f = await draw('web-stopped', cols);
+    expect(under(f, 'worker')).toContain(strings['why.start']);
+    expect(under(f, 'nightly-sync')).toContain(strings['why.ended'].replace('{{n}}', '2'));
+    expect(under(f, 'docs-preview')).toContain(sb['sb.chip.draining']);
+    expect(f.join('\n')).not.toContain(sb['sb.chip.none']);
+  }, 240_000);
 
-test('a little wider is still a list', async () => {
-  // 86 columns have room for a table of Name, State and Ports at the kit's least name width, which has no Sandbox
-  // column: the name's own least width keeps the list rows, and with them the Sandbox field.
-  const f = await draw('web-stopped', 86, 24);
-  const worker = lineOf(f, /! worker\b/);
-  expect(worker, f.join('\n')).toBeGreaterThan(-1);
-  expect(f[worker + 1]).toContain(sb['sb.chip.problem']);
-}, 240_000);
+  test(`address ${cols}`, async () => {
+    const running = await draw(null, cols);
+    expect(under(running, 'web')).toContain(HOST);
+    expect(under(running, 'web')).toContain(`${strings['state.running']} · 3`);
+    expect(queryAllByRole(tree(), 'button', { name: OPEN_WEB })).toHaveLength(1);
+    const stopped = await draw('web-stopped', cols);
+    expect(under(stopped, 'web')).toContain(HOST);
+    expect(queryAllByRole(tree(), 'button', { name: OPEN_WEB })).toHaveLength(0);
+  }, 240_000);
 
-test('no kind tag', async () => {
-  const f = await draw('web-stopped', 80, 24);
-  expect(lineOf(f, /http-server/)).toBeGreaterThan(-1);
-  // "Temporary" is said by the group row only, never again under the program.
-  expect(f.some((l) => l.includes(strings['group.temporary']))).toBe(true);
-  expect(f.filter((l) => l.includes(strings.tempTag) && !l.includes(strings['group.temporary']))).toEqual([]);
-}, 240_000);
+  test(`note with address ${cols}`, async () => {
+    const f = await draw('web-failed', cols);
+    // The reason and the address share the lines under the name.
+    const at = f.indexOf(under(f, 'web'));
+    expect(f[at]).toContain(strings['why.start']);
+    expect(f.slice(at, at + 2).join('\n')).toContain(HOST);
+  }, 240_000);
 
-test('end stays', async () => {
-  const narrow = await draw(null, 80, 24);
-  expect(narrow[lineOf(narrow, /http-server/)]).toMatch(ENDS);
-  s!.close(); s = null;
-  const wide = await draw(null, 120, 40);
-  // A table: its header row names the Ports column.
-  expect(lineOf(wide, new RegExp(`${strings['col.name']}\\s+${strings['col.state']}\\s+${strings['col.ports']}`)), wide.join('\n')).toBeGreaterThan(-1);
-  expect(wide[lineOf(wide, /http-server/)]).toMatch(ENDS);
-  expect(wide[lineOf(wide, /\bweb\b.*●/)]).toMatch(new RegExp(`${strings['state.running']} · 3`));
-  s!.close(); s = null;
-  const widest = await draw(null, 200, 50);
-  expect(widest[lineOf(widest, /http-server/)]).toMatch(ENDS);
-}, 240_000);
+  test(`end stays, no kind tag ${cols}`, async () => {
+    await draw(null, cols);
+    const f = await toEnd();
+    expect(under(f, 'http-server')).toMatch(ENDS);
+    // "Temporary" is said by the group row only, never again under the program.
+    expect(f.some((l) => l.includes(strings['group.temporary']))).toBe(true);
+    expect(f.filter((l) => l.includes(strings.tempTag) && !l.includes(strings['group.temporary']))).toEqual([]);
+  }, 240_000);
+}
 
 test('end day', () => {
   const t = ((k: 'ends.short', v: { time: string }) => strings[k].replace('{{time}}', v.time)) as never;
@@ -80,10 +88,10 @@ test('end day', () => {
   const at = (days: number) => new Date(2026, 10, 2 + days, 9, 40).getTime();
   const day = (ms: number, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-US', o).format(new Date(ms));
   // Today: the clock alone.
-  expect(endsShort(t, at(0), now)).toMatch(/^Ends \d{2}:\d{2} [AP]M$/);
-  // In two days: the weekday with the clock, so it does not read as today's 09:40.
+  expect(endsShort(t, at(0), now)).toMatch(/^Ends 9:40 AM$/);
+  // In two days: the weekday with the clock, so it does not read as today's 9:40.
   expect(endsShort(t, at(2), now)).toContain(day(at(2), { weekday: 'short' }));
-  expect(endsShort(t, at(2), now)).toMatch(/\d{2}:\d{2} [AP]M$/);
+  expect(endsShort(t, at(2), now)).toMatch(/ 9:40 AM$/);
   expect(endsShort(t, at(2), now)).not.toBe(endsShort(t, at(0), now));
   // Tomorrow before this hour is another day too, though less than 24 hours away.
   expect(endsShort(t, new Date(2026, 10, 3, 8, 0).getTime(), now)).toContain(day(at(1), { weekday: 'short' }));
@@ -91,15 +99,3 @@ test('end day', () => {
   expect(endsShort(t, at(10), now)).toContain(day(at(10), { month: 'short' }));
   expect(endsShort(t, at(10), now)).toContain('12');
 }, 10_000);
-
-test('port', async () => {
-  const stopped = await draw('web-stopped', 80, 24);
-  const web = lineOf(stopped, /^\s+web\s/);
-  const label = strings['pa.aliases.port'].replace('{{port}}', '3000');
-  expect(stopped[web + 1], stopped.join('\n')).toContain(label);
-  expect(queryAllByRole(tree(), 'link', { name: label }).length).toBe(0);
-  s!.close(); s = null;
-  const running = await draw(null, 80, 24);
-  expect(running[lineOf(running, /^\s+web\s/) + 1]).toContain(label);
-  expect(queryAllByRole(tree(), 'link', { name: label }).length).toBe(1);
-}, 240_000);

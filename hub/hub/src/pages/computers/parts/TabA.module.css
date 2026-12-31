@@ -159,6 +159,9 @@
   color: var(--hx-ink);
 }
 
+/* A drawn sign stands on its own, without the plate. */
+.mark[data-sign] { border-color: transparent; background: none; }
+
 /* It gives way in a narrow row: said outright, since a box in the terminal shrinks only when told to. */
 .rowText {
   display: flex;
@@ -168,7 +171,7 @@
 }
 
 .rowName {
-  color: var(--hx-ink);
+  color: var(--hx-title);
   font: var(--t-body-strong);
   font-weight: var(--fw-semibold);
   overflow-wrap: anywhere;
@@ -250,6 +253,14 @@
   min-block-size: 56px;
   padding: var(--sp-2) var(--pad-card);
   border-block-end: var(--bw) solid var(--hx-line-2);
+}
+
+.factRows[data-flat] .factRow {
+  padding-inline: 0;
+}
+
+.factRows[data-flat] .factLead {
+  justify-content: flex-start;
 }
 
 .factRow[data-single] .factLead,

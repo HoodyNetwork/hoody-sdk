@@ -1,6 +1,6 @@
 {
   "add.title": "添加网页小组件",
-  "add.body": "在首页显示网页。使用 Hoody 电脑地址的网页会直接显示在卡片内，其他网站可通过卡片上的按钮在新标签页打开。",
+  "add.body": "在此页以卡片形式显示网页。使用 Hoody 电脑地址的网页会直接显示在卡片内，其他网站可通过卡片上的按钮在新标签页打开。",
   "add.url": "地址",
   "add.urlPlaceholder": "https://",
   "add.name": "名称（可选）",
@@ -18,7 +18,7 @@
   "toast.notKept": "无法在此浏览器中保存对网页小组件所做的更改。",
   "card.frame": "网页小组件：{{name}}",
   "card.blocked": "此网站无法在这里显示。",
-  "card.blockedBody": "只有使用 Hoody 电脑地址的网页才能在首页内显示。在新标签页打开此网站。",
+  "card.blockedBody": "只有使用 Hoody 电脑地址的网页才能在卡片内显示。在新标签页打开此网站。",
   "card.slow": "仍在加载。有些网站不允许嵌入其他网页。",
   "card.open": "在新标签页打开",
   "menu.open": "在新标签页打开 {{name}}",
@@ -34,7 +34,7 @@
   "rename.hint": "留空则显示网站地址。",
   "rename.save": "重命名",
   "remove.title": "要移除此小组件吗？",
-  "remove.body": "{{name}} 及其地址将从此领域的首页移除。",
+  "remove.body": "{{name}} 及其地址将从此领域的此页移除。",
   "remove.confirm": "移除",
-  "order.list": "首页卡片"
+  "order.list": "此页上的卡片"
 }

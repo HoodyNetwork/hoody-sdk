@@ -21,6 +21,7 @@
   "cache.pct": "{{pct}}% من رموز الموجّه",
   "cost.atLeast": "{{cost}} على الأقل",
   "model.title": "حسب النموذج",
+  "model.table": "طلبات النماذج والرموز والتكلفة",
   "model.col.model": "نموذج",
   "model.col.requests": "الطلبات",
   "model.col.tokens": "رموز الإدخال والإخراج",
@@ -69,6 +70,5 @@
   "side_two": "الأسئلة الجانبية: استدعاءان ({{count}})، {{cost}}",
   "side_few": "الأسئلة الجانبية: {{count}} استدعاءات، {{cost}}",
   "side_many": "الأسئلة الجانبية: {{count}} استدعاء، {{cost}}",
-  "side_other": "الأسئلة الجانبية (الاستدعاءات: {{count}})، {{cost}}",
-  "model.table": "طلبات النماذج والرموز والتكلفة"
+  "side_other": "الأسئلة الجانبية (الاستدعاءات: {{count}})، {{cost}}"
 }

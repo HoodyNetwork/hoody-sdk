@@ -40,11 +40,11 @@ describe('no memory limit set', () => {
     const room = document.querySelector('#vms-computer') as HTMLElement;
     expect(within(room).getByText(say('host.memory.valueNoLimit', { used: '0 B' }))).toBeInTheDocument();
     expect(within(room).getByText(strings['host.fits.noLimit'])).toBeInTheDocument();
-    // No bar on the memory cell (the two budgets below carry theirs).
-    const memory = within(room).getByText(say('host.memory.valueNoLimit', { used: '0 B' })).closest('dd')!.parentElement!;
+    // No bar on the memory line.
+    const memory = within(room).getByText(say('host.memory.valueNoLimit', { used: '0 B' })).closest('li')!;
     expect(within(memory).queryByRole('meter')).toBeNull();
     expect(room.textContent).not.toMatch(/16,777,216|18446744/);
-    expect(within(room).getByText(say('host.budget', { used: 0, max: 16 }))).toBeInTheDocument();
+    expect(within(room).getByText(strings['host.running']).closest('li')).toHaveTextContent(say('host.budget', { used: 0, max: 16 }));
   });
 
   it('offers New VM', async () => {

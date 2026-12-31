@@ -1,5 +1,6 @@
  ≡  ▐━┓ HOODY    !            ◆ Personal ▾  Computers not loaded ▾  [A]  ^K · ?
  Logs                                                     [Use with your agent]
+ What happened on this computer, newest first.
  6 changes.
  │ Everything ▾                                                        [More ▾]
  │ Computer · Not loaded ▾ Result ▾  When: 1 hour │ / Search
@@ -16,7 +17,6 @@
    ── Yesterday ──
    23:55:00          Changes Computer stopped
    21:45:00          Changes Program started
-
 
 
 

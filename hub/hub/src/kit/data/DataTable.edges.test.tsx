@@ -70,7 +70,7 @@ function widthOf(head: string): number {
 }
 
 describe('DataTable: the edge cells\' padding goes to the fit columns drawn at the ends', () => {
-  it('the cells the planner budgets for: the first cell --dt-first-inset (--sp-4) at the start, the last --actions-pad-end (--dt-actions-end, --sp-4) at the end', () => {
+  it('the cells the planner budgets for: the first cell --dt-first-inset (--sp-4) at the start, the last --actions-pad-end (--dt-actions-end, --sp-4; never less than --sp-1) at the end', () => {
     const css = readFileSync(path.join(import.meta.dirname, 'DataTable.module.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     const rule = (sel: RegExp) => {
       const m = sel.exec(css);
@@ -79,7 +79,7 @@ describe('DataTable: the edge cells\' padding goes to the fit columns drawn at t
     };
     expect(rule(/\.tr > td:first-child \{([^}]*)\}/)).toMatch(/padding-inline-start:\s*var\(--dt-first-inset, var\(--sp-4\)\)/); // 16 px, or the section head's inset in a flush table
     expect(rule(/\.tr > td:last-child \{([^}]*)\}/)).toMatch(/padding-inline-end:\s*var\(--actions-pad-end\)/);
-    expect(rule(/\.table \{([^}]*)\}/)).toMatch(/--actions-pad-end:\s*var\(--dt-actions-end, var\(--sp-4\)\)/);
+    expect(rule(/\.table \{([^}]*)\}/)).toMatch(/--actions-pad-end:\s*max\(var\(--sp-1\), var\(--dt-actions-end, var\(--sp-4\)\)\)/);
   });
 
   // The planner reads --dt-first-inset / --dt-actions-end off the table's computed style (edgePadOf). These tests feed

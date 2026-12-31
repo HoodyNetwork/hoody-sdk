@@ -10,7 +10,7 @@
  Vault                 │  ▌   D Deploy checklist                     Work                              2 hours ago    ⋯
                        │
 On atlas ▾             │    cedar This computer is stopped. Computers
- Programs              │
+ Programs & apps       │
  Schedules             │    dune This computer is starting. Its notes show when it is ready. Computers
  Scripts               │
  Logs                  │    ember This computer needs attention before its notes can be read. Computers

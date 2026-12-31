@@ -189,6 +189,7 @@ export function attemptChange(r: commerce.AttemptConfirm, errorCode: string | nu
         ref: str(op.id) ?? str(sub.id),
         until: str(sub.paid_through),
         place: commerceRules.paidPlace(sub.region),
+        sub: str(sub.id),
       },
     };
   }
@@ -217,6 +218,7 @@ export function purchaseChange(s: commerce.PurchaseSnapshot): Change<SendData> |
           at: str(rc.created_at) ?? str(rental.created_at),
           replayed: s.replayed,
           readyBy: str(rc.ready_by) ?? str(rental.ready_by),
+          serverId: str(rental.server_id),
         },
       };
     }

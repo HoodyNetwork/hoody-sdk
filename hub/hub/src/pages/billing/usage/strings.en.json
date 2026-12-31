@@ -1,0 +1,23 @@
+{
+  "full": "{{server}} has used up its allowance for {{lane}}.",
+  "fullMany": "{{count}} allowances are used up, the first is {{lane}} on {{server}}.",
+  "high": "{{server}} has used {{pct}}% of its allowance for {{lane}}.",
+  "room": "All your servers have AI allowance left.",
+  "roomOne": "{{server}} has AI allowance left.",
+  "roomRead": "Every server that could be read has AI allowance left.",
+  "unread": "None of your servers could be read right now.",
+  "back": "It drops back about {{time}}.",
+  "backFirst": "It drops back first, about {{time}}.",
+  "own": "Use your own AI plan",
+  "lane.chat": "chat",
+  "lane.decisions": "titles and quick checks",
+  "lane.search": "web search",
+  "lane.speech": "speech",
+  "lane.transcription": "transcription",
+  "empty": "Every server comes with its own AI allowance.",
+  "emptyWhy": "Once you have a server, you see here how much its Bots and coding agents have used, for example 40% of the chat allowance, and when it drops back.",
+  "servers": "What each server has used",
+  "until": "Until {{time}}",
+  "notHere": "Not here",
+  "readAt": "Read {{time}}"
+}

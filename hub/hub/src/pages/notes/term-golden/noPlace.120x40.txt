@@ -10,13 +10,13 @@
  Vault                 │  ▌   W Weekly plan                          Work                           12 minutes ago    ⋯
                        │      D Deploy checklist                     Work                              2 hours ago    ⋯
 On atlas ▾             │      R Reading list                         Personal                          7 hours ago    ⋯
- Programs              │      M Meeting notes: storefront review     Work                                yesterday    ⋯
+ Programs & apps       │      M Meeting notes on the start page      Work                                yesterday    ⋯
  Schedules             │      T Trip ideas                           Personal                           4 days ago    ⋯
  Scripts               │      B Backup schedule                      Projects                           9 days ago    ⋯
  Logs                  │
  Tunnels               │  ▾ borealis · 4  Open Notes ⇗
 ▌Notes                 │      S Staging release notes                Work                           40 minutes ago    ⋯
- AI    Waiting for you │      C Customer feedback                    Work                              5 hours ago    ⋯
+ AI    Waiting for you │      U User feedback                        Work                              5 hours ago    ⋯
  VMs                   │      L Launch timeline                      Projects                           3 days ago    ⋯
                        │      O Open questions                       Work                                             ⋯
                        │

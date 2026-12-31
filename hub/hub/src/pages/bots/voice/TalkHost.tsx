@@ -60,7 +60,7 @@ export function useTalkSlots(bot: BotView, botKey: string, rows: readonly LogRow
 
   const reason = micReason({ framed: isFramed(), caps, check: bot.speech?.ready === false ? { ready: false, ...NO_CHECK } : undefined });
   // The computer this Bot is on is what has to restart, whichever the top bar shows.
-  const old = reason === 'agentOld' ? restartTarget(parseBotKey(botKey)?.computerId ?? '') : null;
+  const old = reason === 'agentOld' || snap.overflow === 'old' ? restartTarget(parseBotKey(botKey)?.computerId ?? '') : null;
   const mic = (
     <span ref={micBox}>
       <MicButton reason={reason === 'unknownYet' || reason === null ? undefined : reason} {...(old ? { restart: { target: old } } : {})} busy={v.phase === 'starting' || stale} onPress={starts(() => session.press())} />
@@ -82,7 +82,7 @@ export function useTalkSlots(bot: BotView, botKey: string, rows: readonly LogRow
       stopping={stopping}
       {...(snap.check ? { notReadyStage: t(snap.check.stt?.ok === false ? 'stage.stt' : 'stage.tts') } : {})}
       {...(v.ended ? { ended: v.ended } : {})}
-      {...(snap.overflow ? { overflow: snap.overflow } : {})}
+      {...(snap.overflow ? { overflow: snap.overflow, ...(old ? { restart: { target: old } } : {}) } : {})}
       inputs={snap.inputs}
       {...(snap.input ? { input: snap.input } : {})}
       outputs={snap.outputs}

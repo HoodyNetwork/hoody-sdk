@@ -3,16 +3,24 @@
 // from there, one alone is shown at once. What the Skill Hub calls a skill is the name in its SKILL.md, which need not be its folder's:
 // a folder it does not know leads to the same list. "Add skill" installs exactly what was read (Hub.tsx useHubInstall) and then turns
 // it on; it never trusts it. When only the turning on did not go through, the skill opens, where its switch says so.
+import { useActionLink } from '../../auto/actionLink';
+import { OnComputer } from '../../parts/OnComputer';
 import { alive, capture } from '@core';
-import { Button, ConfirmDialog, Drawer, FormSection, type SectionState, Stack, SubSection, TextField, useStrings } from '@kit';
+import { Button, ConfirmDialog, Drawer, type SectionState, Stack, SubSection, TextField, useStrings } from '@kit';
 import { useEffect, useRef, useState } from 'react';
+import { Lead } from '../../../../kit/calm';
+import calmStrings from '../../calm.strings.en.json';
 import { type SkillsAt, useHubPreview, useHubSearch, useToggle } from './data';
 import { HubReading, HubResults, InstallSays, useHubInstall } from './Hub';
 import { folderNote, hitsOf, skillLink, type SkillLink } from './link';
+import addStrings from './add.strings.en.json';
 import strings from './link.strings.en.json';
 import type { HubRef } from './logic';
 import type { MadeSkill } from './NewSkill';
 import listStrings from './strings.en.json';
+
+/** The shape of an address, the same in every language. */
+const EXAMPLE = 'https://github.com/owner/repo/tree/main/skill';
 
 export function FromLink({ at, start = '', onClose, onAdded, onOpen }: {
   at: SkillsAt;
@@ -26,6 +34,8 @@ export function FromLink({ at, start = '', onClose, onAdded, onOpen }: {
 }) {
   const t = useStrings(strings);
   const ts = useStrings(listStrings);
+  const tc = useStrings(calmStrings);
+  const addWords = useStrings(addStrings);
   const [text, setText] = useState(start);
   // The link being shown, once it was asked for; another text in the field waits for the button.
   const [asked, setAsked] = useState<{ text: string; link: SkillLink }>(() => ({ text: start, link: skillLink(start) }));
@@ -73,6 +83,9 @@ export function FromLink({ at, start = '', onClose, onAdded, onOpen }: {
   const steps = useRef({ last, handBack });
   steps.current = { last, handBack };
   const there = install.done !== undefined;
+  useActionLink('link-', !!p, (what) => {
+    if (what === 'replace' && install.taken && !there && !install.busy && !busy) setReplacing(true);
+  }, 'confirm');
   useEffect(() => { if (there) void steps.current.last(); }, [there]);
   const over = ended !== null && !busy;
   useEffect(() => { if (over) steps.current.handBack(); }, [over]);
@@ -103,13 +116,14 @@ export function FromLink({ at, start = '', onClose, onAdded, onOpen }: {
 
   return (
     <>
-      <Drawer
+      <Drawer sign="book"
         overlayId="ai-skill-link"
         resizeKey="ai-skill-link"
         isOpen
         onOpenChange={(open) => { if (!open) onClose(); }}
         title={t('title')}
-        size="lg"
+        why={addWords('way.link.line')}
+        size="lg" height="fit"
         busy={busy}
         {...(back ? { onBack: () => setPicked(null), backLabel: ts('hub.back') } : {})}
         reason={p ? (install.taken ? ts('hub.taken', { folder: p.ref.skillId }) : t('help')) : !typed ? t('need') : undefined}
@@ -124,11 +138,12 @@ export function FromLink({ at, start = '', onClose, onAdded, onOpen }: {
           : <Button variant="primary" isDisabled={!typed || fault !== '' || (now.k !== 'none' && !missing)} busy={missing && read.isFetching} disabledReason={!typed ? t('need') : fault || undefined} onPress={show}>{t('show')}</Button>}
       >
         <Stack gap={4}>
-          <FormSection label={t('title')}>
-            <TextField label={t('field')} value={text} mono maxLength={2048} onChange={setText} onEnter={show} errorMessage={linkError || undefined} description={folder !== '' ? t('folder', { folder }) : branch !== '' ? t('branch', { branch }) : undefined} isDisabled={busy || install.held}
+          <Lead>
+            <TextField label={tc('link.what')} value={text} placeholder={EXAMPLE} mono maxLength={2048} onChange={setText} onEnter={show} errorMessage={linkError || undefined} description={folder !== '' ? t('folder', { folder }) : branch !== '' ? t('branch', { branch }) : undefined} isDisabled={busy || install.held}
               // eslint-disable-next-line jsx-a11y/no-autofocus -- the panel opens on its one field while there is no link to read
               autoFocus={start === ''} />
-          </FormSection>
+          </Lead>
+          {p ? <OnComputer target={at.target} /> : null}
           {state ? (
             <SubSection title={ref ? ref.skillId : t('pick', { source })} state={state}>
               {p ? <HubReading p={p} t={ts}>{null}</HubReading> : null}
@@ -141,7 +156,7 @@ export function FromLink({ at, start = '', onClose, onAdded, onOpen }: {
           )}
         </Stack>
       </Drawer>
-      <ConfirmDialog
+      <ConfirmDialog sign="book"
         overlayId="ai-skill-link-replace"
         isOpen={replacing && p !== null}
         onOpenChange={(open) => { if (!open) setReplacing(false); }}

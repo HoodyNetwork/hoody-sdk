@@ -1,7 +1,8 @@
 // Jump to leaves out the deep places a page's view does not draw now:
 // Account's passcode lock on a token page, all but Sign-in sessions (and its password and
 // two-step commands) on a suspended account, Referrals' questions where the page invites nobody, the places of Files,
-// Programs, Tunnels and AI's Models with no computer, Support's questions without account access. Each such page names
+// Programs, Tunnels and AI's Models with no computer, Support's questions without account access, the overview's
+// questions without a server and in a terminal. Each such page names
 // its reader in its manifest (searchHide); the shell loads it on its own, never the page, and boxes it as it does a
 // navCount (lazyReader): while it loads, if its load fails or it throws, and while it answers null, nothing of the
 // page is hidden (the jump lands on the page, as a manifest command does).

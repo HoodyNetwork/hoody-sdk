@@ -1,0 +1,14 @@
+{
+  "title": "Trabalho que começa sozinho",
+  "why": "Comandos, requisições web e tarefas de agentes rodam no seu computador no horário que você definir.",
+  "list": "O que roda a seguir",
+  "one": "Fazer backup do banco e testar a cópia",
+  "one.line": "Toda noite às 2h",
+  "one.next": "em 5 horas",
+  "two": "Entrar no site no ar em um navegador real",
+  "two.line": "A cada hora. Escreve para você se falhar",
+  "two.next": "em 12 minutos",
+  "three": "Corrigir uma issue e enviar um pull request",
+  "three.line": "Toda manhã às 6h",
+  "three.next": "em 9 horas"
+}

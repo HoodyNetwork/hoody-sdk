@@ -6,7 +6,7 @@ import type { BotFileRef } from '../files.logic';
 import { FileCards } from './FileCards';
 import strings from '../strings.en.json';
 
-const ORDERS: BotFileRef = { id: 'bf_7KQ2M9T4XW1HB3ZD', ref: 'f1', name: 'orders.csv', kind: 'csv', media: 'text/csv', state: 'bound', size: 28 };
+const ERRORS: BotFileRef = { id: 'bf_7KQ2M9T4XW1HB3ZD', ref: 'f1', name: 'errors.csv', kind: 'csv', media: 'text/csv', state: 'bound', size: 28 };
 
 export default scenarios('FileCards', FileCards, {
   ignored: { bot: 'the terminal reads, saves and deletes no file, so it needs no Bot to act on (FileCards.term.tsx)' },
@@ -14,8 +14,8 @@ export default scenarios('FileCards', FileCards, {
     {
       name: 'a file shows by its name',
       steps: [],
-      props: { files: [ORDERS] },
-      expect: { nodes: [{ target: { text: /orders\.csv/ } }] },
+      props: { files: [ERRORS] },
+      expect: { nodes: [{ target: { text: /errors\.csv/ } }] },
     },
     {
       name: 'unreadable file data says so instead of listing files',

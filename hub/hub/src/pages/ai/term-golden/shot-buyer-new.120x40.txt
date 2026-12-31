@@ -3,14 +3,14 @@
  Computers             │
  Files                 │
  Bots                  │  What should we do?
- Email                 │
+ Email                 │  Give an agent a task, or just chat with a model.
  Domains               │
  Board                 │
- Demo                  │  · AI chats run on a computer.
- Vault                 │    The Free plan isn’t available for your account or region right now.
-                       │
-On this computer       │     Get a server
- Programs              │
+ Demo                  │
+ Vault                 │  · AI chats run on a computer.
+                       │    The Free plan isn’t available for your account or region right now.
+On this computer       │
+ Programs & apps       │     Get a server
  Schedules             │
  Scripts               │
  Logs                  │

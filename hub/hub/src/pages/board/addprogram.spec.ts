@@ -12,7 +12,7 @@ const S = strings as Record<string, string>;
 
 async function openAdd(page: Page) {
   await gotoHub(page, '/board');
-  await page.getByRole('button', { name: S['board.addProgram'] }).first().click(); // reason: the chips row's + (a phone, or a paged Board) has the same name, after the strip's or the empty slot's own
+  await page.getByRole('button', { name: S['board.addProgram'], exact: true }).first().click(); // reason: the chips row's + (a phone, or a paged Board) has the same name, after the strip's or the empty slot's own
   const d = page.getByRole('dialog').last();
   await expect(d.getByRole('row', { name: /^atlas/ })).toBeVisible();
   return d;

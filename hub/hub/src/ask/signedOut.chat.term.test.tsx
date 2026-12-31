@@ -40,9 +40,11 @@ async function written(fx: string): Promise<void> {
   expect(words()).not.toContain('gone through');
   expect(words()).not.toContain(EMPTY_BOX);
 }
-/** The message stands in the chat, once, and the box is empty again. */
+/** The message stands in the chat, once, and the box is empty again. While the agent is still being signed in the row says "Sending…":
+ *  that is not there yet, and a sign-in that ends after its test is the next test's. */
 async function arrived(text: string): Promise<void> {
-  await until(() => words().includes(EMPTY_BOX) && words().includes(text));
+  await until(() => words().includes(EMPTY_BOX) && words().includes(text) && !words().includes('Sending…'));
+  expect(words()).not.toContain('Sending…');
   expect(words()).toContain(EMPTY_BOX);
   expect(times(text)).toBe(1);
   expect(words()).not.toContain('Not sent');

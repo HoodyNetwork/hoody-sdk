@@ -2,6 +2,7 @@
 // (isPresetAmount). The API has no "low" flag: the rule reads the subscriptions and the wallet as they were read, and
 // says nothing from what was not read.
 import { describe, expect, it } from 'vitest';
+import { stopName, stopsOff } from './stops.pure';
 import { LOW_AHEAD_MS, isPresetAmount, lowBalance } from './logic';
 
 /** Seven days, written out: the test does not take the rule's own constant as its expectation. */
@@ -90,5 +91,23 @@ describe('isPresetAmount', () => {
   it('a quick amount in either spelling, and nothing else', () => {
     for (const ok of ['10', '20', '50', '100', '20.0', '20.00', ' 50 ']) expect(isPresetAmount(ok), ok).toBe(true);
     for (const no of ['', '7.50', '21', '20.01', '200', 'abc', null, undefined]) expect(isPresetAmount(no), String(no)).toBe(false);
+  });
+});
+
+describe('stopsOff', () => {
+  it('counts the servers that stop because auto-renew is off, and names the first stop', () => {
+    const off = (days: number) => sub({ paid_through: at(-0.25), hold_stop_at: at(days), auto_renew: false });
+    expect(stopsOff([off(0.75), off(0.5), sub({ paid_through: at(-0.25), hold_stop_at: at(0.1), auto_renew: true }), sub({})])).toEqual({ count: 2, date: at(0.5), cents: 2400 });
+    // A price that was not read is never counted as nothing.
+    expect(stopsOff([off(0.75), sub({ paid_through: at(-0.25), hold_stop_at: at(0.5), auto_renew: false }, null)])).toEqual({ count: 2, date: at(0.5), cents: null });
+    expect(stopsOff([sub({})])).toBeNull();
+    expect(stopsOff(null)).toBeNull();
+  });
+  it('names the server only where one stops and somebody gave it a name', () => {
+    const off = (name: string | null) => sub({ paid_through: at(-0.25), hold_stop_at: at(0.5), auto_renew: false, server_id: 'c'.repeat(24), server_display_name: name });
+    expect(stopName([off('Bright Lynx'), sub({})])).toBe('Bright Lynx');
+    expect(stopName([off('Bright Lynx'), off('Swift Otter')])).toBe('');
+    expect(stopName([off(null)])).toBe('');
+    expect(stopName(null)).toBe('');
   });
 });

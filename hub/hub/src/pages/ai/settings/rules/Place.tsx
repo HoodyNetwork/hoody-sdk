@@ -3,10 +3,11 @@
 // place at a time, so both sections read this one choice; two pickers would close each other's chat. On the page the bar
 // sits above both sections (Settings.tsx) and says what it moves, so a folder chosen there visibly moves both.
 import type { Target } from '@core';
-import { Button, SegmentedControl, SettingGroup, SettingRow, useStrings } from '@kit';
+import { Button, InfoTip, SegmentedControl, useStrings } from '@kit';
+import sc from './Sentence.module.css';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useFolders, type FoldersRead } from '../../new/data';
-import { FolderField } from '../../new/Options';
+import { FolderField } from '../../new/FolderField';
 import type { SettingsAt } from './data';
 import strings from './Rules.strings.en.json';
 
@@ -111,16 +112,17 @@ export function PlaceBar({ computer, shared, onJump }: { computer: string; share
   return (
     <>
       {shared ? (
-        <SettingGroup label={t('place')}>
-          <SettingRow label={t('place')} info={t('place.tip')} actions={onJump ? <Button size="sm" variant="secondary" icon="arrow-down" onPress={onJump}>{t('place.jump')}</Button> : undefined}>
-            <SegmentedControl
-              label={t('place')}
-              items={[{ id: 'realm', label: t('place.realm') }, { id: 'folder', label: t('place.folder') }]}
-              value={place}
-              onChange={setPlace}
-            />
-          </SettingRow>
-        </SettingGroup>
+        // One plain line above both lists: it chooses what they show, it is no card of its own.
+        <div className={sc.place}>
+          <SegmentedControl
+            label={t('place')}
+            items={[{ id: 'realm', label: t('place.realm') }, { id: 'folder', label: t('place.folder') }]}
+            value={place}
+            onChange={setPlace}
+          />
+          <InfoTip subject={t('place')} text={t('place.tip')} />
+          {onJump && <span className={sc.jump}><Button variant="secondary" icon="arrow-down" onPress={onJump}>{t('place.jump')}</Button></span>}
+        </div>
       ) : (
         <SegmentedControl
           label={t('place')}

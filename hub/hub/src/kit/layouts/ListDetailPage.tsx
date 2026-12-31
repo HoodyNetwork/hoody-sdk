@@ -7,31 +7,38 @@
 //   side: the table stays full width; a selection opens a 440 px inspector on the right
 //         (resizable 360-640) that follows the keyboard's active row. Esc closes it.
 // There is never an empty detail pane. When the page's own width cannot hold both pane minimums
-// (list 280 + separator + detail 560 = 846 px inside its padding) both modes become one pane: the
+// (list 280 + separator + detail 560 = 846 px) both modes become one pane: the
 // list, or the detail with "‹ <page>". Above that, side mode keeps the inspector beside the table, which drops
 // columns by priority for the room it has.
 // The selection lives in the URL (?sel=<id> by default, or the page passes `selected` when it
 // keeps it in the path), so Back and deep links work.
-import { Children, type KeyboardEvent, type ReactNode, type RefObject, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useFieldAboveFoot } from './fieldAboveFoot';
+import { createPortal } from 'react-dom';
+import { Children, createContext, useContext, type KeyboardEvent, type ReactNode, type RefObject, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { computerColor } from '@core';
 import { EmptyPlace, useEmptyPlace } from '../states/emptyScope';
-import { Button, IconButton, cx } from '../controls/Button';
+import { IconButton, cx } from '../controls/Button';
 import { latinDir } from '../data/latinDir';
 import { usePageShortcuts } from '../../shell/pageShortcuts';
-import { rowContentSig, titledRowNeed, useContainerNarrow, useContentNarrow, useRowFit } from '../media';
+import { useContentNarrow } from '../media';
 import { useLocationHash, useSearchParam } from '../nav';
-import { ActionMenu, type MenuEntry } from '../overlays/Overlays';
+import { plainText } from '../overlays/InfoTip';
+import { MarkOpens, NamedMenu, NameMenuScope, NameOpens } from '../overlays/NameMenu';
+import type { MenuAbout, MenuList } from '../overlays/Overlays';
 import { useStrings } from '../strings';
 import kitStrings from '../strings.en.json';
 import { HeadingBelow } from './anatomy/Heading';
 import { StateBody } from './anatomy/StateBody';
 import type { EmptySpec, SectionState } from './anatomy/types';
-import { Faq, type FaqSpec, isFaqHash } from './Faq';
+import { Faq, type FaqSpec } from './Faq';
+import { QuestionsSlot } from './headQuestions';
+import { ColumnHead } from './ColumnHead';
+import { HeadCompact } from './headCompact';
 import { PageHeader, type PageHeaderProps, TitleText } from './PageHeader';
 import { useKeptPlace } from './keepPlace';
 import { PaneGrip } from './PaneGrip';
 import { PaneStrip, type PaneStripProps } from './PaneStrip';
-import { PaneSeparator, type PaneRange, useElementWidth, usePaneWidth } from './PaneSeparator';
+import { PaneSeparator, type PaneRange, usePaneWidth } from './PaneSeparator';
 import { useStoredPaneFlag } from './paneWidth';
 import { type PageViews, ViewStrip } from './views';
 import { DetailPaneContext, type DetailPane, ListPaneContext, type ListPane, useDetailPane } from './pane';
@@ -39,6 +46,19 @@ import { keepSlot, type ArrangedSlots } from './annotate';
 import lay from './Layouts.module.css';
 import sep from './PaneSeparator.module.css';
 import s from './ListDetailPage.module.css';
+
+const BackSlot = createContext<((slot: HTMLSpanElement | null) => void) | null>(null);
+
+function DetailContent({ label, close, children }: { label: string; close: () => void; children: ReactNode }) {
+  const [slot, setSlot] = useState<HTMLSpanElement | null>(null);
+  const back = <span className={s.back}><IconButton icon="chevron-left" label={label} onPress={close} /></span>;
+  return (
+    <BackSlot.Provider value={setSlot}>
+      {slot ? createPortal(back, slot) : back}
+      {children}
+    </BackSlot.Provider>
+  );
+}
 
 /** The selected item id from the URL and its setter (pushes a history entry unless `replace`). */
 export function useSelection(param = 'sel'): [string | undefined, (id: string | undefined, opts?: { replace?: boolean }) => void] {
@@ -49,17 +69,16 @@ export function useSelection(param = 'sel'): [string | undefined, (id: string | 
 
 export interface ListDetailPageProps<K extends string = string> {
   /** Page header (title, actions, primary). */
-  header?: PageHeaderProps;
+  header?: PageHeaderProps & { count?: ReactNode };
   /** 'fill' for a rich object with tabs, 'side' for a light record. Default 'fill'. */
   mode?: 'fill' | 'side';
   /** Where an open detail goes (a theme's `detail`):'side' (default) beside the list while the page
    *  holds both panes; 'replace' in the list's place at every width, as the one-pane screen below 846 px draws it (the
    *  list, header and list's views give way, "‹ <page>" leads back, Esc closes). */
   detailAt?: 'side' | 'replace';
-  /** Above the list: notices. Search and filters belong to the DataTable's own toolbar. */
+  /** Above the list: notices. DataTable supplies the header search and the filters below it. */
   toolbar?: ReactNode;
-  /** The page's view switch: under the header and above the banner, at the same place as a DetailPage's,
-   * so the bar keeps its y when a switch changes the layout. */
+  /** The page's view switch under the list header. */
   views?: PageViews<K>;
   /** The views belong to the list: while a detail owns a one-pane screen (the list is gone, "‹ <page>" leads back) they are
    * hidden too, not left standing above the back link. Unset: they stay (a page-level switch, as on Computers). */
@@ -187,9 +206,26 @@ export function ListDetailPage<K extends string = string>({
   const [folded, setFolded] = useStoredPaneFlag(storageKey, 'fold');
   const listHidden = mode === 'fill' && hasDetail && (folded || listParam === '0');
   const listRef = useRef<HTMLElement>(null);
+  const listBodyRef = useRef<HTMLDivElement>(null);
   const detailRef = useRef<HTMLElement>(null);
-  const splitRef = useRef<HTMLDivElement>(null);
-  const splitW = useElementWidth(splitRef, hasDetail);
+  const detailFoot = useFieldAboveFoot();
+  const pageRef = useRef<HTMLDivElement>(null);
+  // The split loses its outer insets when both panes fit. Observe the unchanged outer box so
+  // that switching insets cannot itself cross the breakpoint.
+  const [splitW, setSplitW] = useState<number>();
+  useLayoutEffect(() => {
+    const page = pageRef.current;
+    if (!page) return;
+    // Beyond the largest two-pane width neither grip's range changes.
+    const size = (width: number) => setSplitW(width > 0 ? Math.min(width, LIST_MAX + DETAIL_MIN + SEP) : undefined);
+    size(page.clientWidth);
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) size(entry.borderBoxSize?.[0]?.inlineSize ?? entry.contentRect.width);
+    });
+    observer.observe(page, { box: 'border-box' });
+    return () => observer.disconnect();
+  }, []);
   // The CSS draws the inspector at most at the split's width less the list's least width and the
   // separator. The separator works from that drawn width (keys, drag, ARIA), so a saved width wider
   // than the room never makes it lag; the saved width itself is kept for a wider page.
@@ -214,10 +250,13 @@ export function ListDetailPage<K extends string = string>({
     setListParam(listHidden ? undefined : '0', { replace: true, keepScroll: true });
   }, [listHidden, setFolded, setListParam]);
   useKeptPlace(detailRef, `${listHidden ? 'folded' : 'beside'}${focused ? ' alone' : ''}`);
-  const focusActiveRow = useCallback(() => {
-    const row = listRef.current?.querySelector<HTMLElement>('tr[tabindex="0"]') ?? listRef.current?.querySelector<HTMLElement>('[tabindex="0"]');
-    row?.focus();
+  useKeptPlace(listBodyRef, hasDetail ? 'split' : 'full');
+  const focusActiveRow = useCallback((still = false) => {
+    const row = listBodyRef.current?.querySelector<HTMLElement>('tr[tabindex="0"]') ?? listBodyRef.current?.querySelector<HTMLElement>('[tabindex="0"]');
+    row?.focus({ preventScroll: still });
   }, []);
+  // The list stood beside the last detail, where the person sees it: closing that detail does not move it.
+  const stoodBeside = useRef(false);
 
   // A new selection in fill mode moves focus to the detail title (unless focus is in the
   // detail already); a closed selection returns it to the list's active row.
@@ -226,8 +265,9 @@ export function ListDetailPage<K extends string = string>({
     const before = prevKey.current;
     prevKey.current = selKey;
     if (before === selKey) return;
+    if (listRef.current?.contains(document.activeElement) && isTyping(document.activeElement)) return;
     if (selKey === undefined) {
-      if (detailRef.current === null || !document.activeElement || document.activeElement === document.body) requestAnimationFrame(focusActiveRow);
+      if (detailRef.current === null || !document.activeElement || document.activeElement === document.body) requestAnimationFrame(() => focusActiveRow(stoodBeside.current));
       return;
     }
     // A side inspector leaves focus on the row it follows, unless the detail replaces the list (the row is gone then).
@@ -263,15 +303,15 @@ export function ListDetailPage<K extends string = string>({
     if (!hasDetail && listParam !== undefined) setListParam(undefined, { replace: true });
   }, [hasDetail, listParam, setListParam]);
 
-  // `\` hides or shows the list beside a fill-mode detail. A page key (usePageShortcuts): never under
-  // an open dialog or in a field, and listed in the `?` sheet.
-  usePageShortcuts([{ key: '\\', label: listHidden ? t('listDetail.showList') : t('listDetail.hideList'), run: toggleList, enabled: mode === 'fill' && hasDetail && detailAt !== 'replace' && !focused }]);
-
   // One pane under the page width that holds both minimums: the list is then the whole screen, on the same rail grid.
-  const narrowPage = useContainerNarrow(STACK_MAX_PX + 1, splitRef);
+  const narrowPage = !!splitW && splitW < STACK_MAX_PX + 1;
   // detailAt 'replace': an open detail is the one pane at every width (the CSS `.replace.hasDetail` draws it as below 846).
   const replaced = detailAt === 'replace' && hasDetail;
   const stacked = narrowPage || replaced;
+  useLayoutEffect(() => {
+    if (hasDetail) stoodBeside.current = !stacked && !listHidden;
+  }, [hasDetail, stacked, listHidden]);
+  usePageShortcuts([{ key: '\\', label: listHidden ? t('listDetail.showList') : t('listDetail.hideList'), run: toggleList, enabled: mode === 'fill' && hasDetail && !stacked && !focused }]);
   // A pane that is always there is not closed while it stands beside the list.
   const staysOpen = detailStays && !stacked;
 
@@ -294,7 +334,7 @@ export function ListDetailPage<K extends string = string>({
     if (listShown || staysOpen) focusActiveRow();
     else {
       close();
-      requestAnimationFrame(focusActiveRow);
+      requestAnimationFrame(() => focusActiveRow(stoodBeside.current));
     }
   };
 
@@ -303,49 +343,48 @@ export function ListDetailPage<K extends string = string>({
     () => ({ list: true, ...(mode === 'fill' ? (hasDetail ? { presentation: 'list', rail: true } : stacked ? { rail: true } : {}) : hasDetail ? { follow } : {}) }),
     [mode, hasDetail, stacked, follow],
   );
-  // A rail does not hold the questions: beside a detail the rows get the pane, and a FaqLink in the detail opens its
-  // peek. A hash that targets them still draws them, so the link lands.
-  const hash = useLocationHash();
-  const faqShown = faq && (mode !== 'fill' || !hasDetail || isFaqHash(hash));
-  const faqAsked = isFaqHash(hash);
   const detailPane = useMemo<DetailPane>(() => ({ mode, onePane: stacked, listHidden, toggleList, close, closable: closeDetail, stays: detailStays }), [mode, stacked, listHidden, toggleList, close, closeDetail, detailStays]);
   const title = typeof header?.title === 'string' ? header.title : undefined;
   const compact = mode === 'fill' && hasDetail;
+  const detailOnly = hasDetail && (stacked || listHidden || focused);
   const strip = listHidden && !stacked && !focused && listStrip ? listStrip : null;
 
   return (
     <div
-      className={cx(s.page, s[mode], hasDetail && s.hasDetail, listHidden && s.listHidden, detailAt === 'replace' && s.replace, detailStays && s.stays, strip !== null && s.hasStrip, focused && hasDetail && s.alone, className)}
+      ref={pageRef}
+      className={cx(s.page, s[mode], hasDetail && s.hasDetail, hasDetail && !stacked && s.beside, listHidden && s.listHidden, detailAt === 'replace' && s.replace, detailStays && s.stays, strip !== null && s.hasStrip, focused && hasDetail && s.alone, className)}
       data-detail-at={detailAt === 'replace' ? 'replace' : undefined}
       data-detail-alone={focused && hasDetail ? '' : undefined}
       style={{ ['--ld-list-w' as string]: `${listW}px`, ['--ld-insp-w' as string]: `${inspW}px` }}
     >
-      {header && (
-        <div className={s.header}>
-          <PageHeader {...header} size={compact ? 'sm' : header.size} primaryAsFab={!hasDetail && header.primaryAsFab !== false} primaryQuiet={header.primaryQuiet} tabsFollow={header.tabsFollow ?? views !== undefined} />
-        </div>
-      )}
-      {views && <ViewStrip views={views} className={cx(s.views, viewsBelongToList && s.viewsOfList)} />}
+      {header && detailOnly && <h1 className={lay.srOnly} tabIndex={-1} data-hub-title="">{header.title}</h1>}
       {banner && <div className={cx(lay.noticeStack, s.banner)}>{banner}</div>}
-      <div ref={splitRef} className={s.split}>
+      {views && detailOnly && !viewsBelongToList && !focused && <ViewStrip views={views} className={s.views} />}
+      <div className={s.split}>
         <ListPaneContext.Provider value={listPane}>
           {/* Esc inside the list clears the selection; the rows own every other key. */}
           {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
           <section ref={listRef} className={cx(s.list, emptyAsFrame && s.listEmptyAsFrame)} aria-label={title} onKeyDown={onListKey}>
+            {header && !detailOnly && (
+              <div className={s.header}>
+                {compact ? <ColumnHead {...header} /> : (
+                  <PageHeader
+                    {...header}
+                    primaryAsFab={false}
+                    tabsFollow={header.tabsFollow ?? !!views}
+                  />
+                )}
+              </div>
+            )}
+            {views && !detailOnly && <ViewStrip views={views} className={s.views} />}
             {toolbar && <div className={cx(lay.noticeStack, s.listToolbar)}>{toolbar}</div>}
-            {/* A location naming the questions: the rows give way (faqAsked, the CSS), so the question lands and stays in view
-                however long the rows take to arrive. */}
-            <div className={cx(s.listBody, faqAsked && s.faqAsked)}>
+            <div ref={listBodyRef} className={s.listBody}>
               <EmptyPlace place={emptyAsFrame ? 'frame' : parentPlace}>
                 <StateBody state={state} empty={empty} primary={undefined}>
                   {list}
                 </StateBody>
               </EmptyPlace>
-              {faqShown && (
-                <div className={s.listFaq}>
-                  <Faq faq={faq} titleLevel={3} />
-                </div>
-              )}
+              {faq && <Faq faq={faq} />}
             </div>
           </section>
         </ListPaneContext.Provider>
@@ -377,14 +416,9 @@ export function ListDetailPage<K extends string = string>({
             {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
             <section ref={detailRef} className={s.detail} aria-label={t('listDetail.detail')} onKeyDown={onDetailKey}>
               <div className={s.detailScroll} data-detail-scroll="">
-                <div className={s.back}>
-                  <Button variant="ghost" size="sm" icon="chevron-left" onPress={close}>
-                    {title ?? t('listDetail.backToList')}
-                  </Button>
-                </div>
-                {detail}
+                <DetailContent label={title ?? t('listDetail.backToList')} close={close}>{detail}</DetailContent>
               </div>
-              {detailFooter && <footer className={s.detailFooter} data-hub-sticky-foot="">{detailFooter}</footer>}
+              {detailFooter && <footer ref={detailFoot} className={s.detailFooter} data-hub-sticky-foot="">{detailFooter}</footer>}
             </section>
           </DetailPaneContext.Provider>
         )}
@@ -403,6 +437,11 @@ export interface DetailHeaderProps {
   titleFacts?: PageHeaderProps['titleFacts'];
   /** The title is a sentence (a message's subject): it takes the lines it needs and is never cut. A name stays one line. */
   titleWraps?: boolean;
+  /** It wraps and is a name all the same: it opens the ⋯ menu, as every name does. */
+  titleIsName?: boolean;
+  /** Something right below says the title already, or may (a program's own page in a frame): it is not seen here, but keeps its room, so
+   *  the header never changes its height, and is still read out. With the keyboard on it, it is seen. */
+  titleUnseen?: boolean;
   /** A mark that belongs WITH the name (a computer's colour mark, an avatar): drawn before the title on its line,
    *  centred on it, and kept beside it when the header stacks. Not a status (that is `status`) and not a control row. */
   leading?: ReactNode;
@@ -418,9 +457,11 @@ export interface DetailHeaderProps {
   /** Everything else, in the ⋯ menu: the header's end, before the pane control (Close stays the last
    * control, as a Drawer's ×), drawn as the bordered three-dot button (3:1 or more on every ground, WCAG 1.4.11): it
    * holds the irreversible actions (Delete, Remove, Copy with a new secret), so it is never a ghost. */
-  menu?: readonly MenuEntry[];
+  menu?: MenuList;
   /** The ⋯ menu's name ("Actions for atlas"); defaults to "More actions". */
   menuLabel?: string;
+  /** The ⋯ menu's head: the thing's sign, its name and one fact. Defaults to the title, when that is plain text. */
+  menuAbout?: MenuAbout;
   /** The computer's colour: a 4 px band at the header's top edge, inside the header so the measured sticky height
    * includes it. Normalised here (a raw value never reaches a style); a missing or invalid colour draws nothing. Below
    * 600 px the header scrolls away, so the band is hidden and DetailPage's tab bar carries it instead. */
@@ -431,16 +472,59 @@ export interface DetailHeaderProps {
   className?: string;
 }
 
-/** Below this many px a detail's name is squeezed: the header stacks instead (name on its own line, actions under it). */
-const DETAIL_TITLE_FLOOR = 200;
-const detailHeadTitle = titledRowNeed(DETAIL_TITLE_FLOOR);
-/** A chip wider than the title column runs under the actions without widening the row, which no scroll width sees: the
- * row lacks what the widest chip lacks, so the actions drop below the chips instead of painting over them. */
-const detailHeadNeed = (el: HTMLElement): number => {
-  const meta = el.querySelector<HTMLElement>(`.${s.detailMeta}`);
-  const widest = meta ? Math.max(0, ...[...meta.children].map((c) => c.getBoundingClientRect().width)) : 0;
-  return detailHeadTitle(el) + Math.max(0, Math.ceil(widest) - (meta?.clientWidth ?? 0));
-};
+/** The facts use only the space the name leaves. Both the facts and the buttons keep their
+ * natural width in either position (capped at the full pane). Observe those boxes, so a font,
+ * translation or new action can change the fit without probing layout during a drag. */
+function useDetailFit(head: RefObject<HTMLElement | null>, hasActions: boolean, hasEnd: boolean, hasMeta: boolean, narrow: boolean) {
+  const actions = useRef<HTMLDivElement>(null);
+  const end = useRef<HTMLDivElement>(null);
+  const room = useRef<HTMLDivElement>(null);
+  const facts = useRef<HTMLDivElement>(null);
+  // A link that moves with the facts keeps keyboard focus in its new place.
+  const focusedLink = useRef(-1);
+  const attachFacts = useCallback((node: HTMLDivElement | null) => {
+    const focusable = 'a[href], button, [tabindex="0"]';
+    const old = facts.current;
+    if (!node && old?.contains(document.activeElement)) {
+      focusedLink.current = Array.from(old.querySelectorAll(focusable)).findIndex((el) => el === document.activeElement);
+      queueMicrotask(() => { focusedLink.current = -1; });
+    } else if (node && focusedLink.current >= 0) {
+      node.querySelectorAll<HTMLElement>(focusable)[focusedLink.current]?.focus({ preventScroll: true });
+      focusedLink.current = -1;
+    }
+    facts.current = node;
+  }, []);
+  const [stacked, setStacked] = useState(false);
+  const [below, setBelow] = useState(false);
+  const metaBelow = narrow || below;
+  useLayoutEffect(() => {
+    if (typeof ResizeObserver === 'undefined') return;
+    const header = head.current;
+    const buttons = actions.current;
+    const controls = end.current;
+    const space = room.current;
+    const line = facts.current;
+    if (!header) return;
+    let width = 0, acts = 0, tools = 0, available = 0, needed = 0;
+    const observer = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        const w = entry.contentRect.width;
+        if (entry.target === header) width = w;
+        if (entry.target === buttons) acts = w;
+        if (entry.target === controls) tools = w;
+        if (entry.target === space) available = w;
+        if (entry.target === line) needed = w;
+      }
+      if (!width) return;
+      // Keep room for the name, mark and state, including the gaps to the controls.
+      setStacked(acts > 0 && width < acts + tools + 200);
+      if (!narrow && line) setBelow(needed > available);
+    });
+    for (const el of [header, buttons, controls, space, line]) if (el) observer.observe(el);
+    return () => observer.disconnect();
+  }, [head, hasActions, hasEnd, hasMeta, metaBelow, narrow]);
+  return { actions, end, room, attachFacts, stacked, metaBelow };
+}
 
 /**
  * Tells the tab strip under a detail header how far down to stick: the header's height while it sticks, 0 while it
@@ -448,37 +532,32 @@ const detailHeadNeed = (el: HTMLElement): number => {
  * box its tab strip sits in, and followed as the header wraps, stacks or changes height (a fixed
  * offset left a gap or an overlap).
  */
-function useStickyHeight(ref: RefObject<HTMLElement | null>): void {
+function useStickyHeight(ref: RefObject<HTMLElement | null>, narrow: boolean, className?: string): void {
   // The value this header wrote last: cleanup removes only that, and gives back what the parent had before.
   const wrote = useRef<{ host: HTMLElement; value: string; before: string } | null>(null);
-  const put = useCallback(() => {
+  const put = useCallback((height: number) => {
     const el = ref.current;
     const host = el?.parentElement;
     if (!el || !host) return;
-    const value = `${getComputedStyle(el).position === 'sticky' ? el.offsetHeight : 0}px`;
+    const value = `${getComputedStyle(el).position === 'sticky' ? height : 0}px`;
     if (wrote.current?.host !== host) wrote.current = { host, value, before: host.style.getPropertyValue('--detail-head-live') };
     wrote.current.value = value;
     if (host.style.getPropertyValue('--detail-head-live') !== value) host.style.setProperty('--detail-head-live', value);
   }, [ref]);
-  // After every commit: a header that stacked, or changed position by a class alone (no box resized), is read again.
-  useLayoutEffect(() => put());
   useLayoutEffect(() => {
     const el = ref.current;
-    const host = el?.parentElement;
-    if (!el || !host) return;
-    const stops: Array<() => void> = [];
-    if (typeof ResizeObserver !== 'undefined') {
-      const ro = new ResizeObserver(put);
-      ro.observe(el);
-      // The pane crossing a width where the header stops sticking changes its position, not always its size.
-      ro.observe(host);
-      stops.push(() => ro.disconnect());
-    } else {
-      window.addEventListener('resize', put);
-      stops.push(() => window.removeEventListener('resize', put));
-    }
+    if (!el) return;
+    let height = el.offsetHeight;
+    put(height);
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(([entry]) => {
+      const next = entry?.borderBoxSize?.[0]?.blockSize;
+      if (next === undefined || height === next) return;
+      height = next;
+      put(height);
+    });
+    ro?.observe(el, { box: 'border-box' });
     return () => {
-      stops.forEach((stop) => stop());
+      ro?.disconnect();
       const w = wrote.current;
       wrote.current = null;
       // Another header may have written since: its value stays.
@@ -486,79 +565,74 @@ function useStickyHeight(ref: RefObject<HTMLElement | null>): void {
       if (w.before) w.host.style.setProperty('--detail-head-live', w.before);
       else w.host.style.removeProperty('--detail-head-live');
     };
-  }, [ref, put]);
+  }, [ref, put, narrow, className]);
 }
 
-/** The 64 px header of a detail: name, status, meta chips, actions, then the
- * pane control: × in a side-mode inspector, and in a fill-mode pane whose page asks for it (closeDetail). It fits its own
- * width, not the page's: when the actions leave the name less than DETAIL_TITLE_FLOOR (or the
- * row overflows), the name takes its own line and wraps, and the actions go to the line below. */
-export function DetailHeader({ title, titleFacts, titleWraps, leading, status, meta, actions, tools, menu, menuLabel, accent, ruled, className }: DetailHeaderProps) {
+/** The name and actions stick together. Facts that need another line scroll with the body. */
+export function DetailHeader({ title, titleFacts, titleWraps, titleIsName = !titleWraps, titleUnseen, leading, status, meta, actions, tools, menu, menuLabel, menuAbout, accent, ruled, className }: DetailHeaderProps) {
   const t = useStrings(kitStrings);
   const pane = useDetailPane();
+  const backSlot = useContext(BackSlot);
   const ref = useRef<HTMLElement>(null);
-  const stacked = useRowFit(ref, 1, typeof title === 'string' ? title : '', true, detailHeadNeed, rowContentSig) === 1;
   const [anchor, narrow] = useContentNarrow(XS_PX);
-  useStickyHeight(ref);
+  const attach = useCallback((el: HTMLElement | null) => {
+    ref.current = el;
+    anchor(el);
+  }, [anchor]);
+  useStickyHeight(ref, narrow, className);
   const band = computerColor({ color: accent });
   // The end group (⋯, pane control): drawn only with a control in it (one pane draws no pane control). On a wrapped
   // header (stacked, or under 600 px) it keeps the name row and the page's buttons go below, so it comes first in the
   // DOM there too and Tab follows what is seen; on one line it ends the header.
   // Folding the list is the grip's between the panes (PaneGrip), no button here.
   const paneCtl = pane && !pane.onePane && !pane.stays && (pane.mode === 'side' || pane.closable);
-  const end =
-    paneCtl || (menu && menu.length > 0) || tools ? (
-      <div className={s.detailEnd} data-detail-end="">
-        {tools}
-        {menu && menu.length > 0 && <ActionMenu items={menu} label={menuLabel} />}
-        {paneCtl && pane.mode === 'fill' && pane.closable && <IconButton className={s.paneCtl} icon="x" label={t('listDetail.close')} onPress={pane.close} />}
-        {paneCtl && pane.mode === 'side' && <IconButton className={s.paneCtl} icon="x" label={t('listDetail.close')} onPress={pane.close} shortcut="Esc" />}
-      </div>
-    ) : null;
+  const hasEnd = !!(paneCtl || menu?.length || tools);
+  const hasMeta = meta != null && meta !== false;
+  const fit = useDetailFit(ref, !!actions, hasEnd, hasMeta, narrow);
+  const { stacked, metaBelow } = fit;
+  const end = hasEnd ? (
+    <div key="end" ref={fit.end} className={s.detailEnd} data-detail-end="">
+      {tools}
+      <QuestionsSlot />
+      {menu && menu.length > 0 && <NamedMenu items={menu} label={menuLabel} about={menuAbout ?? (typeof title === 'string' ? { name: title } : undefined)} />}
+      {paneCtl && pane.mode === 'fill' && pane.closable && <IconButton className={s.paneCtl} icon="x" label={t('listDetail.close')} onPress={pane.close} />}
+      {paneCtl && pane.mode === 'side' && <IconButton className={s.paneCtl} icon="x" label={t('listDetail.close')} onPress={pane.close} shortcut="Esc" />}
+    </div>
+  ) : <QuestionsSlot key="end" />;
   const wrapped = stacked || narrow;
-  // Under 600 px (narrow) the name has its line to itself and the state starts the meta line, so every phone
-  // header reads the same: name, then state and facts on one quiet line. The meta's own tags and pills are drawn
-  // plain there (data-quiet-tags, Display.module.css); the state keeps its pill. With `tools` on the name's row the line
-  // comes after them, at the header's whole width: seen and tabbed in one order.
-  const metaBelow = narrow && Boolean(tools);
-  const metaLine =
-    meta || (narrow && status) ? (
-      <div className={s.detailMeta}>
-        {narrow && status && <span className={s.detailStatus}>{status}</span>}
-        {meta && (narrow ? <span className={s.detailMetaItems} data-quiet-tags="">{meta}</span> : meta)}
-      </div>
-    ) : null;
+  const metaLine = hasMeta ? (
+    <div ref={fit.attachFacts} className={s.detailMeta} data-quiet-tags="">{meta}</div>
+  ) : null;
+  const buttons = actions ? <div key="actions" ref={fit.actions} className={s.detailActions}>{actions}</div> : null;
   return (
-    <header
-      ref={(el) => {
-        ref.current = el;
-        anchor(el);
-      }}
-      className={cx(s.detailHeader, stacked && s.detailStacked, narrow && s.detailNarrow, ruled && s.detailRuled, className)}
-      data-acts=""
-      data-ruled={ruled ? '' : undefined}
-      data-tools={tools ? '' : undefined}
-    >
-      {band && <span className={s.detailAccent} aria-hidden="true" data-detail-accent={band} style={{ ['--computer' as string]: band }} />}
-      <div className={s.detailTitles}>
-        <div className={s.detailTitleLine}>
-          {leading && (
-            <span className={s.detailLeading} data-detail-leading="">
-              {leading}
-            </span>
-          )}
-          <h2 className={cx(s.detailTitle, titleWraps && s.detailTitleWraps)} dir={latinDir(title)} tabIndex={-1} data-hub-title="">
-            <TitleText title={title} facts={titleFacts} />
-          </h2>
-          {status && !narrow && <span className={s.detailStatus}>{status}</span>}
+    <NameMenuScope off={!titleIsName || !!titleFacts || !!titleUnseen}>
+      <header
+        ref={attach}
+        className={cx(s.detailHeader, stacked && s.detailStacked, narrow && s.detailNarrow, ruled && s.detailRuled, className)}
+        data-acts=""
+        data-ruled={ruled ? '' : undefined}
+        data-tools={tools ? '' : undefined}
+      >
+        {band && <span className={s.detailAccent} aria-hidden="true" data-detail-accent={band} style={{ ['--computer' as string]: band }} />}
+        <div className={s.detailTitles}>
+          <div className={s.detailTitleLine}>
+            {backSlot && <span className={s.backSlot} ref={backSlot} />}
+            {leading && (
+              <MarkOpens className={s.detailLeading} data-detail-leading="">
+                {leading}
+              </MarkOpens>
+            )}
+            <h2 className={cx(s.detailTitle, titleWraps && s.detailTitleWraps)} data-unseen={titleUnseen ? '' : undefined} dir={latinDir(title)} title={plainText(title) || undefined} tabIndex={-1} data-hub-title="">
+              {titleFacts ? <TitleText title={title} facts={titleFacts} /> : <NameOpens>{title}</NameOpens>}
+            </h2>
+            {status && <span className={s.detailStatus}>{status}</span>}
+          </div>
+          {metaLine && <div ref={fit.room} className={s.detailRoom}>{!metaBelow && metaLine}</div>}
         </div>
-        {!metaBelow && metaLine}
-      </div>
-      {wrapped && end}
-      {metaBelow && metaLine}
-      {actions && <div className={s.detailActions}>{actions}</div>}
-      {!wrapped && end}
-    </header>
+        <HeadCompact.Provider value>{wrapped ? [end, buttons] : [buttons, end]}</HeadCompact.Provider>
+      </header>
+      {metaBelow && metaLine && <div className={s.detailFacts} data-acts="">{metaLine}</div>}
+    </NameMenuScope>
   );
 }
 

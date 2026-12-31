@@ -99,14 +99,21 @@ test('with checkboxes the mark stands apart from the box; a table without row ma
 });
 
 // Catches a cell taken from the words where the mark already stands apart: grouped rows are indented, and a message
-// list's leading column (nothing drawn here) leaves its gap.
-test('a blank that is already there is not doubled: grouped rows, a list with an empty leading column', async () => {
+// list's leading column keeps its one cell (nothing drawn here) and its gap. So the mark adds no cell of its own: the
+// names start where they start in the same list without row marks.
+test('where a blank is there already the mark adds none: grouped rows, a list with an empty leading column', async () => {
   let f = await draw(<Table groupBy={(r) => r.state} groups={[{ id: 'Stopped', label: 'Halted' }, { id: 'Running', label: 'Busy' }]} />, 60, 14);
   expect(line(f, 'bravo')).toMatch(/•  bravo/);
   expect(line(f, 'alpha').indexOf('alpha')).toBe(line(f, 'bravo').indexOf('bravo'));
   t!.renderer.destroy();
   const withLead: ColumnDef<Row, any>[] = [{ id: 'mark', header: 'Mark', meta: { list: 'lead', table: false }, cell: () => null }, ...columns];
   f = await draw(<Table columns={withLead} presentation="list" />, 40, 12);
-  expect(line(f, 'bravo')).toContain('• bravo');
-  expect(line(f, 'bravo')).not.toContain('•  bravo');
+  expect(line(f, 'bravo')).toContain('▌•  bravo');
+  const names = ['bravo', 'alpha', 'charlie'];
+  const marked = names.map((n) => line(f, n).indexOf(n));
+  expect(marked).toEqual([4, 4, 4]); // the bar, the mark, the lead's cell, its gap
+  t!.renderer.destroy();
+  f = await draw(<Table columns={withLead} presentation="list" rowMark={undefined} />, 40, 12);
+  expect(f).not.toContain('•');
+  expect(names.map((n) => line(f, n).indexOf(n))).toEqual(marked);
 });

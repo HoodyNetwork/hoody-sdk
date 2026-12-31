@@ -1,0 +1,224 @@
+/* The one source of every dark color of the Hub. The dark theme (studio.css), the menu with areas, the menus, the dropdown, the
+   chats and Home's drawings read these names and hold no dark value of their own.
+   Order of the grounds, from deep to near: strip, ground, fill, card, raised, plate.
+   The palette that stands behind the line `:root,` is the one in use: to choose another, move that line to its block. In the
+   preview `?night=slate|ink|graphite|before` shows each of them (app/main.tsx). */
+
+/* Before 29 December: nearly black. Only to compare, until a palette is chosen. */
+:root[data-hx-night="before"] {
+  --night-strip: #060605; /* the strip of signs */
+  --night-ground: #0e0e0d; /* the page and the menu */
+  --night-fill: #161614; /* a well, a table's head */
+  --night-card: #1b1b19;
+  --night-raised: #232321;
+  --night-plate: #272724; /* a button */
+  --night-plate-hover: #32322e;
+  --night-plate-press: #3c3c38;
+  --night-plate-line: #393935;
+  --night-tint: #2c2c29; /* a neutral tag, a soft mark */
+  --night-off: #2f2f2c; /* a switch that is off */
+  --night-track: #3a3a36; /* the empty part of a meter */
+  --night-pop-line: #54544e; /* the frame of a menu or a dropdown */
+  --night-pop-sep: #33332f;
+  --night-pop-hover: #2b2b28;
+  --night-ink: #f2f2ee;
+  --night-dim: #c4c4bf;
+  --night-muted: #adada6;
+  --night-muted-fill: #8d8d87;
+  --night-field: #6e6e68; /* the line of a field: 3 to 1 on a card */
+  --night-frame: #91918b;
+  --night-blue: #97aeff;
+  --night-here: #1f2a4a; /* the chosen place */
+  --night-pick: #18191e; /* the chosen row of a list */
+  --night-me: #1c2847; /* what the person said */
+  --night-me-line: #2f4270;
+  --night-yellow: #eeff22;
+  --night-yellow-hover: #e0f012;
+  --night-yellow-press: #cede0a;
+  --night-bot: #050505; /* the plate of a Bot */
+  --night-bot-edge: #4b4b46;
+  --night-screen: #15161a; /* the glass of a computer that is off */
+  --night-case: #43464d; /* the frame around a computer's screen */
+  --night-ok-ground: #16301f;
+  --night-ok-line: #2b5940;
+  --night-warn-ground: #342415;
+  --night-warn-line: #604326;
+  --night-bad-ground: #411e18;
+  --night-bad-line: #6b3127;
+  --night-shade: #000; /* shadows and the veil behind a window */
+}
+
+/* Graphite: a warm gray. */
+:root[data-hx-night="graphite"] {
+  --night-strip: #1a1a18;
+  --night-ground: #20201e;
+  --night-fill: #262624;
+  --night-card: #2b2b28;
+  --night-raised: #343431;
+  --night-plate: #383834;
+  --night-plate-hover: #41413c;
+  --night-plate-press: #464641;
+  --night-plate-line: #4b4b46;
+  --night-tint: #3a3a36;
+  --night-off: #4b4b46;
+  --night-track: #4b4b46;
+  --night-pop-line: #595953;
+  --night-pop-sep: #3d3d39;
+  --night-pop-hover: #363632;
+  --night-ink: #e6e5df;
+  --night-dim: #cbcac3;
+  --night-muted: #b5b4ac;
+  --night-muted-fill: #9b9a92;
+  --night-field: #85847c;
+  --night-frame: #93928a;
+  --night-blue: #a3b7ff;
+  --night-here: #333d5c;
+  --night-pick: #2d3040;
+  --night-me: #323b57;
+  --night-me-line: #465379;
+  --night-yellow: #e6f23c;
+  --night-yellow-hover: #d9e52f;
+  --night-yellow-press: #c9d523;
+  --night-bot: #141413;
+  --night-bot-edge: #5b5b55;
+  --night-screen: #1b1b19;
+  --night-case: #474743;
+  --night-ok-ground: #283b2f;
+  --night-ok-line: #3c654c;
+  --night-warn-ground: #43351f;
+  --night-warn-line: #6b5130;
+  --night-bad-ground: #4a2e28;
+  --night-bad-line: #76463c;
+  --night-shade: #0d0d0c;
+}
+
+/* Ink: a night blue, one hand with the planet on Home. */
+:root[data-hx-night="ink"] {
+  --night-strip: #161a27;
+  --night-ground: #1b2030;
+  --night-fill: #202638;
+  --night-card: #252c40;
+  --night-raised: #2e364d;
+  --night-plate: #323b54;
+  --night-plate-hover: #3b4561;
+  --night-plate-press: #3f4a67;
+  --night-plate-line: #455070;
+  --night-tint: #343d56;
+  --night-off: #455070;
+  --night-track: #455070;
+  --night-pop-line: #535f80;
+  --night-pop-sep: #364059;
+  --night-pop-hover: #303950;
+  --night-ink: #e3e7f0;
+  --night-dim: #c6cddc;
+  --night-muted: #b0b9cb;
+  --night-muted-fill: #939db3;
+  --night-field: #7f8aa5;
+  --night-frame: #8c97b0;
+  --night-blue: #a3b7ff;
+  --night-here: #314173;
+  --night-pick: #29335a;
+  --night-me: #304070;
+  --night-me-line: #465a94;
+  --night-yellow: #e6f23c;
+  --night-yellow-hover: #d9e52f;
+  --night-yellow-press: #c9d523;
+  --night-bot: #10131d;
+  --night-bot-edge: #56617f;
+  --night-screen: #171b28;
+  --night-case: #424c67;
+  --night-ok-ground: #213c3c;
+  --night-ok-line: #34655a;
+  --night-warn-ground: #413730;
+  --night-warn-line: #6c553c;
+  --night-bad-ground: #472e39;
+  --night-bad-line: #754650;
+  --night-shade: #080a12;
+}
+
+/* Slate: a cool gray. */
+:root,
+:root[data-hx-night="slate"] {
+  --night-strip: #1e2125;
+  --night-ground: #24272c;
+  --night-fill: #292d32;
+  --night-card: #2e3238;
+  --night-raised: #373c43;
+  --night-plate: #3a3f47;
+  --night-plate-hover: #434951;
+  --night-plate-press: #494f58;
+  --night-plate-line: #4e555f;
+  --night-tint: #3d434b;
+  --night-off: #4e555f;
+  --night-track: #4e555f;
+  --night-pop-line: #5c646f;
+  --night-pop-sep: #40464e;
+  --night-pop-hover: #393e46;
+  --night-ink: #e5e7ea;
+  --night-dim: #ccd0d6;
+  --night-muted: #b8bdc5;
+  --night-muted-fill: #9ea5af;
+  --night-field: #8b929d;
+  --night-frame: #979ea8;
+  --night-blue: #a9bcff;
+  --night-here: #364265;
+  --night-pick: #313747;
+  --night-me: #35405f;
+  --night-me-line: #4a5a84;
+  --night-yellow: #e6f23c;
+  --night-yellow-hover: #d9e52f;
+  --night-yellow-press: #c9d523;
+  --night-bot: #15171a;
+  --night-bot-edge: #5e6671;
+  --night-screen: #1f2226;
+  --night-case: #4a505a;
+  --night-ok-ground: #2a4039;
+  --night-ok-line: #3e6957;
+  --night-warn-ground: #473b2c;
+  --night-warn-line: #715a3b;
+  --night-bad-ground: #4c3333;
+  --night-bad-line: #7a4a46;
+  --night-shade: #0b0d10;
+}
+
+/* The palettes above belong to Studio, whose dark colors read them. In every other look the same names give that look's own
+   colors, so a part that reads one at night follows whatever look is on. Not set here: the plate of a Bot and the glass and
+   frame of a computer, which are drawings and stay dark in every look. */
+:root:not([data-hx-look="studio"]) {
+  --night-strip: var(--strip-bg);
+  --night-ground: var(--hx-bg);
+  --night-fill: var(--hx-fill);
+  --night-card: var(--hx-card);
+  --night-raised: var(--hx-raised);
+  --night-plate: var(--hx-btn-plate);
+  --night-plate-hover: var(--hx-btn-plate-hover);
+  --night-plate-press: var(--hx-btn-plate-press);
+  --night-plate-line: var(--hx-btn-line);
+  --night-tint: var(--hx-tag-neutral-bg);
+  --night-off: var(--hx-switch-off);
+  --night-track: var(--hx-meter-track);
+  --night-pop-line: var(--menu-line);
+  --night-pop-sep: var(--menu-sep);
+  --night-pop-hover: var(--menu-hover);
+  --night-ink: var(--hx-ink);
+  --night-dim: var(--hx-dim);
+  --night-muted: var(--hx-muted-text);
+  --night-muted-fill: var(--hx-muted-fill);
+  --night-field: var(--hx-field-line);
+  --night-frame: var(--hx-frame);
+  --night-blue: var(--hx-blue-text);
+  --night-here: var(--here-bg);
+  --night-pick: var(--nav-pick);
+  --night-me: var(--me-bg);
+  --night-me-line: var(--me-line);
+  --night-yellow: var(--hx-acc);
+  --night-yellow-hover: var(--hx-acc-hover);
+  --night-yellow-press: var(--hx-acc-press);
+  --night-ok-ground: var(--hx-ok-t);
+  --night-ok-line: var(--hx-notice-ok-line);
+  --night-warn-ground: var(--hx-warn-t);
+  --night-warn-line: var(--hx-notice-warn-line);
+  --night-bad-ground: var(--hx-danger-t);
+  --night-bad-line: var(--hx-notice-danger-line);
+  --night-shade: #000;
+}

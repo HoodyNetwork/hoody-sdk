@@ -1,0 +1,23 @@
+{
+  "how": "你想在 {{computer}} 上如何使用 {{provider}}？",
+  "line": "使用你自己的 {{provider}} 方案",
+  "install.title": "安装 {{program}}（仅需一次）",
+  "install.why.claude": "Claude 通过 Claude Code 在 {{computer}} 上工作。那里尚未安装 Claude Code。",
+  "install.why.antigravity": "Gemini 通过 Google 自家的程序 Antigravity 在 {{computer}} 上工作。那里尚未安装 Antigravity。",
+  "install.go": "在 {{computer}} 上安装",
+  "install.then": "需要几分钟。之后可在此处继续登录。",
+  "install.byHand": "Hub 无法在此处安装。在 {{computer}} 的终端中安装 {{program}}，然后重新检查。",
+  "install.terminal": "打开终端",
+  "install.how": "如何安装 {{program}}",
+  "update.title": "更新 Claude Code",
+  "update.why": "{{computer}} 上的 Claude Code 版本过旧。",
+  "update.go": "在 {{computer}} 上更新",
+  "myself": "自行操作",
+  "myself.why": "在 {{computer}} 的终端中运行此命令，然后重新检查。",
+  "command": "命令",
+  "check": "重新检查",
+  "import": "使用 {{computer}} 上已有的登录信息",
+  "terms": "Anthropic 条款",
+  "program.claude": "Claude Code",
+  "program.antigravity": "Antigravity"
+}

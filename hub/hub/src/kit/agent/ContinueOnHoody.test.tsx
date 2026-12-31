@@ -59,7 +59,7 @@ describe('the offer under a limit', () => {
     view([user('u1'), limit('l1')], continueOnHoodyItems(hosted().host), reading('rejected'));
     // Until when, where the reading names it; without a time it says "for now".
     const [before, after] = strings['tm.hoodyUsedUntil'].split('{{time}}') as [string, string];
-    expect(screen.getByText((x) => x.startsWith(before) && x.endsWith(after) && /\d\d:\d\d/.test(x))).toBeTruthy();
+    expect(screen.getByText((x) => x.startsWith(before) && x.endsWith(after) && /\b\d{1,2}:\d\d\b/.test(x))).toBeTruthy();
     expect(button()).toBeTruthy();
     cleanup();
     const timeless = reading('rejected');

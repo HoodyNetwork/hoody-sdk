@@ -50,7 +50,7 @@ describe('a send refused for the mailbox\'s own daily count', () => {
       return { status: 429, body: { statusCode: 429, error: 'MAIL_SEND_LIMIT_REACHED', message: 'refused', data: { limit: 'sends_per_mailbox_per_day', max: 250, used: 250, resets_at: NOW_S + 15 * 3600, ramp: null } } };
     });
     await renderPage(page, { rules: [usageWith(state), sent, ...world()], path: '/mail?new=1' });
-    const d = await screen.findByRole('dialog', { name: strings['compose.title'] }, WAIT);
+    const d = await screen.findByRole('region', { name: strings['compose.title'] }, WAIT);
     const from = () => within(d).getAllByRole('button', { name: (n) => n.includes(strings['compose.from']) })[0]!;
     await waitFor(() => expect(from().textContent).toContain('ada@'), WAIT);
     await fill(d, 'pat@example.test, ');
@@ -74,7 +74,7 @@ describe('some sends left, fewer than the draft\'s recipients', () => {
     const user = userEvent.setup();
     // 98 of 100 used today: 2 left.
     await renderPage(page, { rules: world({ sendsUsed: 98 }), path: '/mail?new=1' });
-    const d = await screen.findByRole('dialog', { name: strings['compose.title'] }, WAIT);
+    const d = await screen.findByRole('region', { name: strings['compose.title'] }, WAIT);
     await waitFor(() => expect(within(d).getAllByRole('button', { name: (n) => n.includes(strings['compose.from']) })[0]!.textContent).toContain('ada@'), WAIT);
     await fill(d, 'pat@example.test, lee@example.test, sam@example.test, ');
     await waitFor(() => expect(sendBtn(d)).toHaveAccessibleDescription(shortText(2)), WAIT);

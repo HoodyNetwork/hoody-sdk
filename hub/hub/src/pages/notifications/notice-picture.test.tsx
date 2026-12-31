@@ -11,6 +11,7 @@ import { CAMPAIGN, CAMPAIGN_PICTURES, resetFixtureServer } from './fixtures';
 import { inboxTestkit } from './inbox.testkit';
 import { routes } from './data';
 import page from './page';
+import { SIGN } from './sign';
 import strings from './strings.en.json';
 
 const { rowOf } = inboxTestkit(kitStrings);
@@ -37,6 +38,12 @@ describe('the picture', () => {
     const row = await rowOf(CAMPAIGN.both);
     expect(within(row).getByText('Follow @Hoody_AI')).toBeInTheDocument();
     expect(document.querySelectorAll('img')).toHaveLength(0);
+  });
+
+  it('news in the list has Hoody\'s H in front of it, and no other kind has that sign', async () => {
+    await renderPage(page, { state: 'campaign', path: '/notifications' });
+    expect((await rowOf(CAMPAIGN.both)).querySelector('[data-sign="hoody"]')).not.toBeNull();
+    expect(Object.entries(SIGN).filter(([, sign]) => sign === 'hoody').map(([kind]) => kind)).toEqual(['news']);
   });
 
   it('is drawn above the words, from its id, with its words, its size and no referrer', async () => {

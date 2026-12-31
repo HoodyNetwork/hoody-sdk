@@ -5,7 +5,7 @@
 
    Virtual machine                                                    [□ off]
    Gives the computer /dev/kvm, so you can run VMs inside it. Only
-   on servers allowed to run VMs: rented bare-metal servers.
+   on rented bare-metal servers.
 
 
    ── Access ─────────────────────────────────────────────────────────────────

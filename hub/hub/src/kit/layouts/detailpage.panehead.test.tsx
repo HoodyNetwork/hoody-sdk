@@ -1,6 +1,6 @@
 // Vitest: in a ListDetail pane DetailPage draws a
 // DetailHeader, not a PageHeader. The page's `primary` is still its one main action, so the pane draws it as the last
-// action button (after `actions`, before the ⋯ menu and the pane control); `primaryQuiet` styles it there as on the full page. The leading
+// action button (after `actions` and the ⋯ menu, as on the full page; the pane control ends the header); `primaryQuiet` styles it there as on the full page. The leading
 // element sits before the name in both. Breadcrumbs and
 // `size` are full-page only: the pane draws none of them.
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
@@ -63,21 +63,20 @@ describe('DetailPage in a pane: the header', () => {
     const up = buttons.indexOf('Upgrade');
     expect(up).toBeGreaterThan(buttons.indexOf('Export'));
     expect(buttons.indexOf('Export')).toBeGreaterThanOrEqual(0);
-    // DetailHeader: actions, then the ⋯ menu last (the grip between the panes folds the list), so the focus order is
-    // actions, primary, menu.
-    expect(buttons.at(-1)).toBe(overlayStrings.more);
-    expect(buttons.indexOf(overlayStrings.more)).toBeGreaterThan(up);
+    // As in a page's own head: the name (it opens the menu too), actions, the ⋯ menu, then the primary at the end; the menu is
+    // there once.
+    expect(buttons).toEqual(['Plan', 'Export', overlayStrings.more, 'Upgrade']);
     const btn = within(header()).getByRole('button', { name: 'Upgrade' });
     expect(btn.className).toMatch(/primary/);
     await act(async () => fireEvent.click(btn));
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
-  it('a disabled primary is disabled in the pane; primaryQuiet styles it secondary', async () => {
+  it('a disabled primary is disabled in the pane; primaryQuiet draws it as a quiet button', async () => {
     await mount(() => <Detail pane header={{ title: 'Plan', primaryQuiet: true, primary: { label: 'Upgrade', onPress: () => undefined, isDisabled: true } }} />);
     const btn = within(header()).getByRole('button', { name: 'Upgrade' });
     expect(btn).toBeDisabled();
-    expect(btn.className).toMatch(/secondary/);
+    expect(btn.className).toMatch(/\bsecondary\b/);
     expect(btn.className).not.toMatch(/\bprimary/);
   });
 

@@ -1,13 +1,13 @@
 // SshKeyHelp: the one way the Hub explains getting an SSH key, wherever a key is added (Keys > SSH
-// key, the SSH key drawer, the Get a computer form). One way is open, the other folded:
+// key, the SSH key drawer, the Get a computer form). Two ways, one shown at a time; a button swaps them:
 // - Make one here: WebCrypto Ed25519 (sshKey.ts), then two steps, one open at a time: download the file (which also puts
 //   the public line into the form's field), then save and connect. The private file is downloaded once, then wiped from
 //   memory; it is never stored, logged, shown or sent. The public line shows only after that download, so nobody sets a
 //   key whose private half they never got. Nothing is sent here: the form's own Save sends the public line.
 //   Wiped too on a route change, a context end (realm switch, sign-out) and unmount.
-// - Or a terminal, behind a fold: ssh-keygen with the computer's own file name, per system (Windows, macOS, Linux). The
-//   fold goes while a key made here is on its way (Discard brings it back), and opens by itself where the browser cannot
-//   make keys.
+// - Or a terminal, in its place: ssh-keygen with the computer's own file name, per system (Windows, macOS, Linux). Its
+//   button goes while a key made here is on its way (Discard brings it back), and it shows by itself where the browser
+//   cannot make keys.
 // Each key gets its own file, named for the computer plus a random tag (sshKeyFileName): the API refuses a key another
 // computer already uses, so reusing id_ed25519 would fail, and a new key must never overwrite an older one. Every
 // command, the move, the connect line and the SSH config, uses that one name. The config takes ~/ (OpenSSH expands it
@@ -51,6 +51,8 @@ export interface SshKeyHelpProps {
   os?: KeyOs;
   /** Start expanded when uncontrolled. */
   defaultExpanded?: boolean;
+  /** The help stands inside another fold ("More options"): it shows open under its own line, with no second fold. */
+  inFold?: boolean;
   /** Puts a key made here into the form's field, with the file it was downloaded as: called once its private file is
    *  downloaded. It must send nothing (the form's own Save does). An empty line takes the key out again: the person makes
    *  another one instead. False: the field did not take it, and "Use this key" offers it again. Without it, the public
@@ -96,12 +98,15 @@ function Quiet({ icon, tone, children, tip }: { icon: IconName; tone?: IconTone;
   );
 }
 
-/** A small fold inside a step: one line for what only some people need. */
+/** What only some people need, under its own small line. The help is a fold already, so this stands open: no fold in a fold. */
 function Small({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <Disclosure heading={false} centred title={title} className={cx(s.fold, s.small)}>
-      {children}
-    </Disclosure>
+    <div role="group" aria-label={title}>
+      <Stack gap={1}>
+        <p className={cx(s.say, s.small)}>{title}</p>
+        {children}
+      </Stack>
+    </div>
   );
 }
 
@@ -189,8 +194,8 @@ export function SshKeyFinish({ file, host, os, savedOn }: SshKeyFinishProps) {
   );
 }
 
-/** The other way, behind its fold: the system first (the commands follow it), then make, copy and paste, each with its
- *  one command and the warnings that belong to it. Connecting comes after the key is saved, so it is folded and last. */
+/** The other way: the system first (the commands follow it), then make, copy and paste, each with its one command and the
+ *  warnings that belong to it. Connecting comes after the key is saved, so it is last. */
 function TerminalSteps({ os, onOs, file, host }: { os: KeyOs; onOs: (os: KeyOs) => void; file: string; host?: string }) {
   const t = useStrings(strings);
   const k = sshKeyCommands(os, file, host);
@@ -234,7 +239,7 @@ function TerminalSteps({ os, onOs, file, host }: { os: KeyOs; onOs: (os: KeyOs) 
 }
 
 /** Show the available instructions for providing a public key. */
-export function SshKeyHelp({ host, computer, os, defaultExpanded, onKey, value, saveLabel, finishesAfterSave, sentKeys, isDisabled }: SshKeyHelpProps) {
+export function SshKeyHelp({ host, computer, os, defaultExpanded, inFold, onKey, value, saveLabel, finishesAfterSave, sentKeys, isDisabled }: SshKeyHelpProps) {
   const t = useStrings(strings);
   const [shown, setShown] = useState<KeyOs>(() => os ?? guessKeyOs());
   const [made, setMade] = useState<Made>({ state: 'idle' });
@@ -246,7 +251,7 @@ export function SshKeyHelp({ host, computer, os, defaultExpanded, onKey, value, 
   const [termOpen, setTermOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const makeButton = useRef<HTMLButtonElement>(null);
-  const termFold = useRef<HTMLButtonElement>(null);
+  const termSteps = useRef<HTMLElement>(null);
   // The terminal steps' name: one tag per mount, so every command shown names the same new file.
   const [tag] = useState(sshKeyTag);
   const file = sshKeyFileName(computer, tag);
@@ -262,7 +267,7 @@ export function SshKeyHelp({ host, computer, os, defaultExpanded, onKey, value, 
     const to = next.current;
     if (to === null) return;
     next.current = null;
-    const el = to === 'make' ? makeButton.current : to === 'term' ? termFold.current : box.current?.querySelector<HTMLElement>(`[data-step="${to}"] [tabindex="-1"]`);
+    const el = to === 'make' ? makeButton.current : to === 'term' ? termSteps.current : box.current?.querySelector<HTMLElement>(`[data-step="${to}"] [tabindex="-1"]`);
     el?.focus();
   });
 
@@ -346,9 +351,12 @@ export function SshKeyHelp({ host, computer, os, defaultExpanded, onKey, value, 
   // The whole answer to "is that safe?" (what is sent, never kept, no passphrase), until the file is downloaded.
   const about = <InfoTip text={t('sshhelp.safe.more')} subject={t('sshhelp.track')} />;
 
-  return (
-    <div ref={box}>
-      <Disclosure title={t('sshhelp.title')} isExpanded={expanded} onExpandedChange={setExpanded}>
+  const swap = (terminal: boolean) => {
+    goOn(terminal ? 'term' : 'make');
+    setTermOpen(terminal);
+  };
+  const body = (
+      <>
         <section aria-label={t('sshhelp.make.title')}>
           <Stack gap={3}>
             {/* Always there, empty or not, so that what it comes to say is announced. */}
@@ -356,7 +364,7 @@ export function SshKeyHelp({ host, computer, os, defaultExpanded, onKey, value, 
               {made.state === 'unsupported' && <Quiet icon="warn" tone="warn">{t('sshhelp.make.unsupported')}</Quiet>}
               {made.state === 'notSaved' && <Quiet icon="warn" tone="warn">{t('sshhelp.made.notSaved')}</Quiet>}
             </div>
-            {(made.state === 'idle' || made.state === 'making' || made.state === 'notSaved') && (
+            {!termOpen && (made.state === 'idle' || made.state === 'making' || made.state === 'notSaved') && (
               <>
                 {/* The main button only where the form is about the key (its Save waits for one). In a larger form, as Get a
                     computer, the footer has the one main button. */}
@@ -435,19 +443,36 @@ export function SshKeyHelp({ host, computer, os, defaultExpanded, onKey, value, 
           </Stack>
         </section>
 
-        {made.state !== 'made' && !saved && (
-          <section aria-label={t('sshhelp.term.title')}>
-            <Disclosure level={4} className={s.fold} title={t('sshhelp.term.fold')} isExpanded={termOpen} onExpandedChange={setTermOpen} triggerRef={termFold}>
+        {made.state !== 'made' && !saved && (termOpen ? (
+          <section ref={termSteps} tabIndex={-1} aria-label={t('sshhelp.term.title')} className={s.other}>
+            <Stack gap={3}>
               <TerminalSteps os={shown} onOs={setShown} file={file} {...(host ? { host } : {})} />
-            </Disclosure>
+              {made.state !== 'unsupported' && <Row><TextButton onPress={() => swap(false)}>{t('sshhelp.make.title')}</TextButton></Row>}
+            </Stack>
           </section>
-        )}
-      </Disclosure>
+        ) : (
+          <div className={s.other}>
+            <TextButton onPress={() => swap(true)}>{t('sshhelp.term.fold')}</TextButton>
+          </div>
+        ))}
+      </>
+  );
+
+  return (
+    <div ref={box}>
+      {inFold ? (
+        <div role="group" aria-label={t('sshhelp.title')}>
+          <Stack gap={2}>
+            <p className={cx(s.say, s.small)}>{t('sshhelp.title')}</p>
+            <div>{body}</div>
+          </Stack>
+        </div>
+      ) : <Disclosure title={t('sshhelp.title')} isExpanded={expanded} onExpandedChange={setExpanded}>{body}</Disclosure>}
     </div>
   );
 }
 
-/** The public line of a key made here: folded beside "Use this key", which carries it; open where it is to be copied. */
+/** The public line of a key made here: under its own line beside "Use this key", which carries it; alone where it is to be copied. */
 function PublicKey({ line, folded }: { line: string; folded: boolean }) {
   const t = useStrings(strings);
   const block = (

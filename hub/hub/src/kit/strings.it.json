@@ -1,5 +1,6 @@
 {
   "action.cancel": "Annulla",
+  "mark.unread": "Da leggere",
   "action.close": "Chiudi",
   "action.back": "Indietro",
   "action.next": "Successivo",
@@ -61,7 +62,7 @@
   "breadcrumbs": "Percorso di navigazione",
   "page.notFound.title": "Pagina non trovata",
   "page.notFound.body": "Questo indirizzo non corrisponde a nessuna pagina dell'Hub.",
-  "page.notFound.home": "Vai a Home",
+  "page.notFound.home": "Vai ad AI e Bot",
   "page.loadError": "La pagina non si è caricata. Riprova tra poco.",
   "page.framed.title": "Apri questa pagina in una scheda a parte",
   "page.framed.body": "L'Hub non mostra questa pagina all'interno di altre pagine.",
@@ -125,6 +126,10 @@
   "select.more_many": "Altri {{count}} risultati. Digita per restringere l'elenco.",
   "select.more_other": "Altri {{count}} risultati. Digita per restringere l'elenco.",
   "faq.title": "Domande",
+  "faq.search": "Cerca nelle risposte",
+  "faq.none": "Nessuna risposta contiene queste parole.",
+  "faq.noneAsk": "Nessuna risposta contiene queste parole. Il tuo agente può risponderti.",
+  "faq.ask": "Chiedi al tuo agente",
   "faq.peek": "Risposta",
   "upgrade.near": "Quasi al limite: {{label}}",
   "upgrade.full": "Al limite: {{label}}",
@@ -135,6 +140,5 @@
   "held.elsewhere": "Puoi smettere di seguire l'operazione solo dalla scheda o dalla pagina da cui l'hai inviata.",
   "held.inFlight": "Ancora in attesa di risposta.",
   "rule.met": "Fatto",
-  "rule.unmet": "Non ancora",
-  "mark.unread": "Da leggere"
+  "rule.unmet": "Non ancora"
 }

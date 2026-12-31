@@ -9,6 +9,7 @@ import { act, render, screen, userEvent, within } from '@app/testing';
 import { CoreQueryProvider, answers, bootFixtureCore, outcomeOf, reply, type FixtureRequest } from '@core';
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
+import { drawnForTerminal } from './chatApp.testing';
 import { LOCK_KEYS, ROUTES, channelChangeCall, registerTargets, type BotView, type Change, type Channel, type ChannelChange, type ChannelSettings, type ChannelVars } from './data';
 import { ChatAppsTab } from './parts/ChatAppsTab';
 import strings from './strings.en.json';
@@ -110,7 +111,9 @@ async function show(ch: Channel, change: Change<ChannelChange, ChannelVars>, set
   return screen.findByRole('region', { name: step('setup.step.privacy') });
 }
 
+// The browser's own steps are in apps.guide.page.test.tsx.
 describe('Restart and check in the privacy step', () => {
+  drawnForTerminal();
   const press = async (card: HTMLElement) => userEvent.click(within(card).getByRole('button', { name: strings['setup.privacy.restartGo'] }));
   const said = async (card: HTMLElement, k: keyof typeof strings) => expect((await within(card).findByText(strings[k])).closest('[role="status"]')).not.toBeNull();
 

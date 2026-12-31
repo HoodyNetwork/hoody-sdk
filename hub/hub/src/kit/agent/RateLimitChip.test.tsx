@@ -2,6 +2,7 @@
 // silently, and ages itself out at the window's reset.
 import { act, render, screen } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { formatTime } from '../format';
 import { RateLimitChip, rateLimitResetText } from './RateLimitChip';
 import { parseRateLimit, rateLimitSupersedes, type RateLimitReading } from './rateLimit';
 
@@ -16,7 +17,9 @@ const NOW = Date.UTC(2026, 10, 2, 11, 0, 0);
 const S = NOW / 1000;
 const reading = (o: Record<string, unknown>): RateLimitReading => parseRateLimit({ status: 'allowed', rev: 1, epoch: 1, ...o })!;
 const five = (u: number | null, resetsIn: number, limiting = true) => ({ name: 'five_hour', utilization: u ?? 0, has_utilization: u !== null, resets_at: S + resetsIn, limiting });
-const at = (secs: number) => rateLimitResetText(S + secs, NOW);
+/** As the page's text reads: the narrow space before "PM" as any other. */
+const plain = (text: string) => text.replace(/\s/g, ' ');
+const at = (secs: number) => plain(rateLimitResetText(S + secs, NOW));
 const apply = (held: RateLimitReading | null, raw: unknown) => {
   const next = parseRateLimit(raw);
   return next && rateLimitSupersedes(held, next) ? next : held;
@@ -29,13 +32,15 @@ describe('RateLimitChip', () => {
   it('shows the governing window, its percent and its reset time', () => {
     render(<RateLimitChip reading={reading({ windows: [{ name: 'seven_day', utilization: 0.95, has_utilization: true, resets_at: S + 86400 * 3, limiting: false }, five(0.92, 4 * 3600)] })} />);
     expect(screen.getByText(`5-hour window 92%, resets ${at(4 * 3600)}`)).toBeInTheDocument();
-    expect(at(4 * 3600)).toBe('16:00');
+    // The clock every other time of the Hub has, in this language.
+    expect(at(4 * 3600)).toBe('4:00 PM');
+    expect(rateLimitResetText(S + 4 * 3600, NOW)).toBe(formatTime(NOW + 4 * 3600_000));
   });
   it('reset text is the calendar in the viewer\'s zone: the clock today, the weekday on another day', () => {
     // Berlin: Wednesday 2026-11-04 12:00; Tuesday 00:30 is after the next midnight; Monday 23:59 is still today.
-    expect(rateLimitResetText(Date.UTC(2026, 10, 4, 11, 0) / 1000, NOW)).toMatch(/^Wed,? 12:00$/);
-    expect(rateLimitResetText(Date.UTC(2026, 10, 2, 23, 30) / 1000, NOW)).toMatch(/^Tue,? 00:30$/);
-    expect(rateLimitResetText(Date.UTC(2026, 10, 2, 22, 59) / 1000, NOW)).toBe('23:59');
+    expect(rateLimitResetText(Date.UTC(2026, 10, 4, 11, 0) / 1000, NOW)).toMatch(/^Wed,? 12:00\sPM$/);
+    expect(rateLimitResetText(Date.UTC(2026, 10, 2, 23, 30) / 1000, NOW)).toMatch(/^Tue,? 12:30\sAM$/);
+    expect(plain(rateLimitResetText(Date.UTC(2026, 10, 2, 22, 59) / 1000, NOW))).toBe('11:59 PM');
     expect(rateLimitResetText(0, NOW)).toBe('');
   });
   it('a frame with a reset Date cannot render is refused, so the chip keeps the held reading and never throws', () => {
@@ -99,8 +104,8 @@ describe('RateLimitChip', () => {
     // Berlin Monday 23:59; the weekly window resets Tuesday 09:00.
     vi.setSystemTime(Date.UTC(2026, 10, 2, 22, 59));
     render(<RateLimitChip reading={reading({ windows: [{ name: 'seven_day', utilization: 0.3, has_utilization: true, resets_at: Date.UTC(2026, 10, 3, 8, 0) / 1000, limiting: true }] })} />);
-    expect(screen.getByText(/^Weekly window 30%, resets Tue,? 09:00$/)).toBeInTheDocument();
+    expect(screen.getByText(/^Weekly window 30%, resets Tue,? 9:00 AM$/)).toBeInTheDocument();
     act(() => { vi.advanceTimersByTime(61_000); });
-    expect(screen.getByText('Weekly window 30%, resets 09:00')).toBeInTheDocument();
+    expect(screen.getByText('Weekly window 30%, resets 9:00 AM')).toBeInTheDocument();
   });
 });

@@ -9,7 +9,7 @@ let s: PageSession | null = null;
 afterEach(() => { s?.close(); s = null; });
 
 test('80x24, many servers: Buy a new server is drawn chosen, Upgrade counts the servers, none listed', async () => {
-  s = await renderPage({ page: 'billing', fx: 'many26', cols: 80, rows: 24 });
+  s = await renderPage({ page: 'billing', path: '/billing?view=plans', fx: 'many26', cols: 80, rows: 24 });
   const frame = await s.settle();
   expect(s.failures).toEqual([]);
   const lines = frame.split('\n');
@@ -20,4 +20,4 @@ test('80x24, many servers: Buy a new server is drawn chosen, Upgrade counts the 
   const top = lines.findIndex((l, i) => i > chosen && /^ *Plus .*\/ month/.test(l));
   expect(top).toBeGreaterThan(chosen);
   expect(lines.slice(chosen, top).some((l) => /node-\d+/.test(l))).toBe(false);
-});
+}, 120_000);

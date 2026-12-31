@@ -3,16 +3,17 @@
 // per question that has a stored answer or skip, so the person sees everything they told us. A single choice
 // is a radio group; several is a check group that says its limit in words. Next sends the picks and Skip a skip; both
 // show the next question at once.
-import { Button, Checkbox, CheckboxGroup, Icon, RadioGroup, Row, hubLocale, useStrings, type IconName } from '@kit';
+import { Button, Checkbox, CheckboxGroup, SignText, RadioGroup, hubLocale, useStrings, type PixelSignName } from '@kit';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Asking } from './ask';
 import { canPick, pick, type Question } from './questions';
 import strings from './strings.en.json';
 
 type T = ReturnType<typeof useStrings<typeof strings>>;
-const goalIcons: Readonly<Record<string, IconName>> = {
-  ai_agents: 'ai', browser: 'globe', learn: 'guide', files: 'files',
-  host_app: 'programs', dev_env: 'terminal', automation: 'schedules', other: 'plus',
+/** The drawn sign of each goal, as on the steps beside the question. */
+const goalSigns: Readonly<Record<string, PixelSignName>> = {
+  ai_agents: 'ai', browser: 'window', learn: 'book', files: 'folder',
+  host_app: 'web', dev_env: 'terminal', automation: 'clock', other: 'chat',
 };
 
 type Key = keyof typeof strings;
@@ -184,11 +185,8 @@ export function useAskBlock(asking: Asking & { total: number }, o: { accent: boo
                 key={x}
                 value={x}
                 label={
-                  q.key === 'first_goal' && goalIcons[x] ? (
-                    <Row gap={2} align="center">
-                      <Icon name={goalIcons[x]} size="sm" />
-                      <span>{word(t, q, `o.${x}`)}</span>
-                    </Row>
+                  q.key === 'first_goal' && goalSigns[x] ? (
+                    <SignText sign={{ pixel: goalSigns[x] }}>{word(t, q, `o.${x}`)}</SignText>
                   ) : (
                     word(t, q, `o.${x}`)
                   )

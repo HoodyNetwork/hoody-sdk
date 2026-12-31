@@ -1,6 +1,7 @@
 // Your own endpoint: create (name, https address, models, protocol under Advanced) and edit. The id is
 // planned before the first send; a lost create is replayed once with the same key and read back.
-import { Button, Checkbox, ConfirmDialog, showToast, Disclosure, Form, FormFooter, HeldBand, RowNote, Select, Skeleton, Stack, ErrorState, TextField, useStrings } from '@kit';
+import { Button, Checkbox, ConfirmDialog, showToast, MoreSettings, Form, FormFooter, HeldBand, RowNote, Select, Skeleton, Stack, ErrorState, TextField, useStrings } from '@kit';
+import { LostAnswer } from '@kit/states/LostAnswer';
 import { usePrefUpdate } from '@core';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { checkEdit, sendEdit, stopEdit, useHeldEdit, type EditAt } from '../endpointEditHold';
@@ -9,7 +10,10 @@ import { onlyOn, shownComputer } from '../shownGate';
 import strings from '../strings.en.json';
 import { useAi } from './ctx';
 import { failedUi, type Ui } from './outcome';
+import { useTellDirty, type TellDirty } from './tellDirty';
 
+/** Two model names as an example: the same in every language. */
+const MODELS_EXAMPLE = 'llama-3.3-70b\nqwen3-coder';
 const BAD: Record<BadField, string> = { display_name: 'ep.badName', base_url: 'ep.badAddress', models: 'ep.badModels' };
 
 type HeldForm = { name: string; address: string; models: string; wire: string };
@@ -46,7 +50,7 @@ export const parseHolds = (raw: unknown): Record<string, HeldCreate> => {
 const NOWHERE = '\u0000';
 
 /** Create an endpoint and keep an uncertain result tied to its original form. */
-export function EndpointCreate({ onCreated }: { onCreated: (id: string, label: string, rev: string | null) => void }) {
+export function EndpointCreate({ onCreated, onDirty }: { onCreated: (id: string, label: string, rev: string | null) => void; onDirty?: TellDirty }) {
   const t = useStrings(strings);
   const { api, env, m } = useAi();
   const where = m.computer?.id ?? '';
@@ -80,6 +84,9 @@ export function EndpointCreate({ onCreated }: { onCreated: (id: string, label: s
   const [bad, setBad] = useState<Partial<Record<BadField, string>>>({});
   const [busy, setBusy] = useState(false);
   const [out, setOut] = useState<Ui | null>(held ? { kind: 'pending', message: t('ep.notConfirmed') } : null);
+  const typed = Boolean(f.name || f.address || f.models);
+  // An unknown answer is held with its form: closing loses nothing then.
+  useTellDirty(typed && !busy && out?.kind !== 'pending', onDirty);
   const plan = useRef<CreatePlan | null>(held?.plan ?? null);
   const drop = () => {
     const gone = plan.current?.id;
@@ -175,7 +182,7 @@ export function EndpointCreate({ onCreated }: { onCreated: (id: string, label: s
       }
       return true;
     }
-    if (live.current) setOut({ kind: 'pending', message: t('ep.notConfirmed') });
+    if (live.current) setOut({ kind: 'pending', message: t('ep.stillNot') });
     return false;
   };
 
@@ -193,14 +200,15 @@ export function EndpointCreate({ onCreated }: { onCreated: (id: string, label: s
     <>
       <Form onSubmit={() => void submit()} locked={busy || out?.kind === 'pending'}>
         <Stack>
+          {out?.kind === 'pending' && <LostAnswer sent={t('ep.lostSent')} found={!busy && out.message === t('ep.stillNot') ? out.message : null} />}
           <TextField label={t('ep.name')} value={f.name} onChange={set('name')} errorMessage={bad.display_name} isDisabled={busy} isRequired />
           <TextField label={t('ep.address')} description={t('ep.addressHint')} value={f.address} onChange={set('address')} errorMessage={bad.base_url} isDisabled={busy} mono placeholder={t('ep.placeholder')} isRequired />
-          <TextField label={t('ep.models')} description={t('ep.modelsHint')} value={f.models} onChange={set('models')} errorMessage={bad.models} isDisabled={busy} multiline mono rows={4} isRequired />
-          <Disclosure title={t('ep.advanced')}>
+          <TextField label={t('ep.models')} description={t('ep.modelsHint')} placeholder={MODELS_EXAMPLE} value={f.models} onChange={set('models')} errorMessage={bad.models} isDisabled={busy} multiline mono rows={4} isRequired />
+          <MoreSettings title={t('ep.advanced')}>
             <Select label={t('ep.protocol')} options={WIRES.map((w) => ({ value: w, label: t(`ep.wire.${w}` as never) }))} value={f.wire} onChange={set('wire')} isDisabled={busy} />
-          </Disclosure>
-          {!f.name && !f.address && !f.models && <RowNote>{t('ep.enter')}</RowNote>}
-          <FormFooter dirty={Boolean(f.name || f.address || f.models)} busy={busy} outcome={out ?? undefined} onCheck={check} submitLabel={t('ep.add')} />
+          </MoreSettings>
+          {!typed && <RowNote>{t('ep.enter')}</RowNote>}
+          <FormFooter pendingAbove dirty={typed} busy={busy} outcome={out ?? undefined} onCheck={check} submitLabel={t('ep.add')} />
         </Stack>
       </Form>
       {stuck && (
@@ -214,13 +222,13 @@ export function EndpointCreate({ onCreated }: { onCreated: (id: string, label: s
           </Button>
         </Stack>
       )}
-      <ConfirmDialog overlayId="ai-endpoint-allow-again" isOpen={warn} onOpenChange={setWarn} title={t('ep.allowAgain')} body={t('ep.allowAgainBody')} confirmLabel={t('ep.allowAgainConfirm')} tone="danger" onConfirm={allowAgain} />
+      <ConfirmDialog sign="plug" overlayId="ai-endpoint-allow-again" isOpen={warn} onOpenChange={setWarn} title={t('ep.allowAgain')} body={t('ep.allowAgainBody')} confirmLabel={t('ep.allowAgainConfirm')} tone="danger" onConfirm={allowAgain} />
     </>
   );
 }
 
 /** Edit an endpoint against its current revision and check any held change. */
-export function EndpointEdit({ providerId, onSaved }: { providerId: string; onSaved: () => void }) {
+export function EndpointEdit({ providerId, onSaved, onDirty }: { providerId: string; onSaved: () => void; onDirty?: TellDirty }) {
   const t = useStrings(strings);
   const { m, api, reload } = useAi();
   const [before, setBefore] = useState<(Saved & { wire: string }) | null | 'failed'>(null);
@@ -265,6 +273,9 @@ export function EndpointEdit({ providerId, onSaved }: { providerId: string; onSa
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [providerId]);
+
+  const changed = before !== null && before !== 'failed' && (f.name !== before.name || f.address !== before.base_url || f.models !== before.models.join('\n'));
+  useTellDirty(changed && !busy && held === null, onDirty);
 
   if (before === null) return <Skeleton variant="rows" rows={3} />;
   if (before === 'failed') return <ErrorState size="compact" title={t('ep.loadFailed')} onRetry={() => void load()} />;

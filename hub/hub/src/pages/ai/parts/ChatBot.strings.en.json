@@ -1,8 +1,8 @@
 {
   "chat": "{{bot}}'s chat",
   "chatUnnamed": "A Bot's chat",
-  "task": "Task of {{bot}}",
-  "taskUnnamed": "Task of a Bot",
+  "task": "For {{bot}}",
+  "taskUnnamed": "For a Bot",
   "gone": "Its Bot was deleted",
   "unread": "Can't read its Bot now",
   "elsewhere": "Its Bot is in another realm"

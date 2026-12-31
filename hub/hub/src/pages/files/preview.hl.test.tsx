@@ -17,7 +17,7 @@ async function preview(folder: string, name: string, shows: string) {
   const table = await within(pane).findByRole('table', { name: fill(strings['table.label'], { name: 'atlas' }) });
   const row = await within(table).findByRole('row', { name: new RegExp(esc(name)) });
   await userEvent.click(within(row).getByRole('button', { name: /actions|more/i }));
-  await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp('^' + esc(strings['action.preview'])) }));
+  await userEvent.click(await screen.findByRole('menuitem', { name: 'Open' }));
   const block = await screen.findByRole('figure', { name: fill(strings['preview.textLabel'], { name }) });
   await waitFor(() => expect(block.textContent).toContain(shows));
   return block;

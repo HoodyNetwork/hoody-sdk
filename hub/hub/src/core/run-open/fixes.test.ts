@@ -458,7 +458,7 @@ describe('an OCI app is gone only after two clean Docker reads 3 s apart, as the
     k.faults.push((s: Sent) => {
       if (planted || s.target.index !== 0 || !/docker ps/.test(String(s.body?.command))) return undefined;
       planted = true;
-      k.containers.set('b'.repeat(64), /hoody\.run\.tag=([0-9a-f]{16})/.exec(String(s.body.command))![1]!); // created right after this read
+      k.containers.set('b'.repeat(64), /hoody-run-([0-9a-f]{16})/.exec(String(s.body.command))![1]!); // created right after this read
       return { status: 200, body: { mode: 'raw', exit_code: 0, user: s.body.user, uid: 1000, stdout_b64: '', stdout_truncated: false, stderr_b64: '' } };
     });
     const r = await machine(k).open({ app: 'alpine' });

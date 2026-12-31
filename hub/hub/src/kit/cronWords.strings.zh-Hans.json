@@ -1,0 +1,18 @@
+{
+  "reboot": "电脑启动时",
+  "every": "每 {{d}}",
+  "everyMinute": "每分钟",
+  "everyHour": "每小时",
+  "hourly": "每小时第 {{m}} 分钟",
+  "minutes": "每小时第 {{list}} 分钟",
+  "from": "从 {{at}} 起每 {{d}}",
+  "span": "{{rule}}，{{from}} 至 {{to}}",
+  "daily": "每天 {{at}}",
+  "weekdays": "周一至周五 {{at}}",
+  "weekly": "每 {{days}} {{at}}",
+  "monthly": "每月{{d}}日 {{at}}",
+  "dates": "每月{{d}}日",
+  "more_other": "{{shown}} 和另外 {{count}} 个",
+  "min_other": "{{count}} 分钟",
+  "h_other": "{{count}} 小时"
+}

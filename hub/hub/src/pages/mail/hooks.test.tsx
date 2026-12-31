@@ -46,6 +46,8 @@ describe('new webhook drawer', () => {
     await renderPage(page, { path: '/mail/hooks?new=1', rules: [reply(routes.hookAdd, (r) => { bodies.push(r.body as Record<string, unknown>); return answers.refused(500, 'SERVER_ERROR'); })] });
     const d = await screen.findByRole('dialog', { name: new RegExp(strings['hook.add']) }, WAIT);
     await userEvent.click(within(d).getByRole('radio', { name: new RegExp(strings['hook.kind.incoming_strict']) }));
+    const dTimeout = within(d).getByRole('button', { name: new RegExp(strings['hook.sec.timeout']) });
+    if (dTimeout.getAttribute('aria-expanded') === 'false') await userEvent.click(dTimeout);
     expect(within(d).getByRole('radio', { name: strings['hook.onTimeout.tempfail'] })).toBeChecked();
     await userEvent.click(within(d).getByRole('radio', { name: new RegExp(strings['hook.kind.presend']) }));
     expect(within(d).queryByRole('radio', { name: strings['hook.onTimeout.spam'] })).toBeNull();
@@ -66,6 +68,8 @@ describe('new webhook drawer', () => {
     await renderPage(page, { path: '/mail/hooks?new=1' });
     const d = await screen.findByRole('dialog', { name: new RegExp(strings['hook.add']) }, WAIT);
     await userEvent.click(within(d).getByRole('radio', { name: new RegExp(strings['hook.kind.presend']) }));
+    const dTimeout = within(d).getByRole('button', { name: new RegExp(strings['hook.sec.timeout']) });
+    if (dTimeout.getAttribute('aria-expanded') === 'false') await userEvent.click(dTimeout);
     expect(await within(d).findByText(strings['hook.onTimeout.presend'], undefined, WAIT)).toBeInTheDocument();
     cleanup();
   });
@@ -322,9 +326,11 @@ describe('webhook page', () => {
     cleanup();
   });
 
+  // A handful stands as drawn ways, with nothing to search: the search comes with the ninth. One of these goes to atlas.
+  const nine = () => [reply(routes.hooks, () => answers.ok({ items: Array.from({ length: 9 }, (_, i) => hookRow({ id: `40000000000000000000001${i}`, ...(i === 0 ? {} : { target_kind: 'external', url: `https://app${i}.example.test/mail`, computer_id: null, port: null, path: null }) })) }))];
+
   it('searching for nothing there says no webhook matches', async () => {
-    const h = hookRow({});
-    await renderPage(page, { path: '/mail/hooks', rules: rulesFor(h), shell: ONE_PC });
+    await renderPage(page, { path: '/mail/hooks', rules: nine(), shell: ONE_PC });
     await waitFor(() => expect(seen()).toContain('atlas'), WAIT);
     await userEvent.type(screen.getAllByRole('searchbox')[0]!, 'zzzz');
     await waitFor(() => expect(seen()).toContain(strings['hook.noMatchList']), WAIT);
@@ -332,13 +338,13 @@ describe('webhook page', () => {
   });
 
   it('the list finds a webhook by its computer name', async () => {
-    const h = hookRow({});
-    await renderPage(page, { path: '/mail/hooks', rules: rulesFor(h), shell: ONE_PC });
+    await renderPage(page, { path: '/mail/hooks', rules: nine(), shell: ONE_PC });
     await waitFor(() => expect(seen()).toContain('atlas'), WAIT);
     await userEvent.type(screen.getAllByRole('searchbox')[0]!, 'atlas');
     await waitFor(() => expect(screen.getByRole('searchbox')).toHaveValue('atlas'), WAIT);
-    await new Promise((r) => setTimeout(r, 400));
-    expect(screen.queryByText(strings['noMatch'])).toBeNull();
+    // The others go, the one on atlas stays.
+    await waitFor(() => expect(seen()).not.toContain('app1.example.test'), WAIT);
+    expect(screen.queryByText(strings['hook.noMatchList'])).toBeNull();
     expect(seen()).toContain('atlas');
     cleanup();
   });

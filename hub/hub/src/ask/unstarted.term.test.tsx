@@ -1,7 +1,8 @@
 // The terminal Hub's words under a message whose work never began (the turn's receipt: interrupted, accepted, never handed on), drawn
 // by the chat's own view. The rules and the web: unstarted.test.tsx.
-import { expect, test } from 'bun:test';
+import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { SessionView } from '@kit/agent/SessionView';
+import { installShared, SHARED_NAMES } from '../core/session';
 import { Box, FocusRoot } from '../term/prim';
 import { drawTest } from '../term/prim/testing';
 import type { AgentIO } from './data';
@@ -11,6 +12,10 @@ import { engineSource } from './source';
 import strings from './strings.en.json';
 
 const AT = '2026-12-12T23:10:22Z';
+
+// Core reads who is signed in from the stored session: here nobody.
+beforeAll(() => installShared(Object.fromEntries([...SHARED_NAMES, 'readAccessToken'].map((n) => [n, () => null])) as unknown as Parameters<typeof installShared>[0]));
+afterAll(() => installShared(null));
 
 test.each([
   ['never handed on', {}, strings['ask.o.unstarted'], strings['ask.o.interrupted']],

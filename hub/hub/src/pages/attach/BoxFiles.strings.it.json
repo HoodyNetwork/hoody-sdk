@@ -1,0 +1,19 @@
+{
+  "att.lines_one": "{{n}} riga · aggiunta come testo",
+  "att.lines_many": "{{n}} di righe · aggiunte come testo",
+  "att.lines_other": "{{n}} righe · aggiunte come testo",
+  "att.resized": "Ridotto per rientrare nel limite ({{from}} → {{to}})",
+  "att.imgBig": "{{name}} occupa {{size}}. Il limite per le immagini è 4 MB. Non è stato possibile ridurla abbastanza.",
+  "att.imgMany": "Impossibile aggiungere {{name}}. Puoi allegare fino a 4 immagini per messaggio.",
+  "att.bodyFull": "Impossibile aggiungere {{name}}. Il messaggio sarebbe troppo grande da inviare (circa 7,5 MB in totale).",
+  "att.textBig": "{{name}} occupa {{size}}. Il messaggio può contenere file di testo fino a 24 KB. Per un file più grande, indica all'agente dove si trova sul computer oppure mettilo lì con File.",
+  "att.notText": "{{name}} non è un'immagine né un file di testo.",
+  "att.empty": "{{name}} non contiene dati.",
+  "att.textMany": "Impossibile aggiungere {{name}}. Puoi allegare fino a 3 file di testo per messaggio.",
+  "att.textFull": "Impossibile aggiungere {{name}}. Con i file di testo, il messaggio supererebbe 28 KB.",
+  "att.readFail": "Impossibile leggere {{name}}.",
+  "att.skipped": "Il sistema non ha letto {{name}}. Può leggere fino a 10 file alla volta.",
+  "att.imgBroken": "{{name}} sembra un'immagine, ma non si riesce a leggerla come tale. L'allegato non è stato aggiunto.",
+  "att.tooLong": "Il messaggio con gli allegati è troppo grande da inviare. Rimuovi un file o accorcia il testo.",
+  "att.reading": "Lettura dei file in corso. Potrai inviare il messaggio quando saranno stati aggiunti."
+}

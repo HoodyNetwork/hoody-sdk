@@ -9,19 +9,24 @@
 // draws inside the AI layout (parts/Pane.tsx): the pane (New chat, the switcher, the chat list, the computer
 // foot) beside the main region. /ai, /ai/new and /ai/c/<sid> are the chat routes (their main region:
 // parts/Main.tsx). Every other route not built yet replaces itself with /ai/models.
-import { computerHandle, useCurrentComputer } from '@core';
+import { computerHandle, hostEnv, useCurrentComputer } from '@core';
 import {
-  ComputerRequired, DetailPage, Skeleton, lazyPanel, useGo, useLiveRoute, useLocationHash, usePathname, useSearch, useShellData, useStrings, useSubPath, type PauseStore, type PauseView,
+  ComputerRequired, Faq, Skeleton, lazyPanel, useGo, useLiveRoute, useLocationHash, usePathname, useSearch, useShellData, useStrings, useSubPath, type PauseStore, type PauseView,
 } from '@kit';
+import { LookPage, PageLead } from '@kit/look';
+import { useSettingsTabs } from './settings/SettingsTabs';
 import type { AgentsViewProps } from './agents/AgentsView';
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
+import { Start } from '../bots/start/Start';
 import { pageFaq } from './faq';
+import { namedAnswers } from './faqNamed';
 import { chatLink, links, tailOf } from './links';
 import { ChatsHome } from './parts/Main';
 import { Conversation } from './parts/Conversation';
 import { AiLayout, useAiPause, type AiDest } from './parts/Pane';
 import { keyOf } from './parts/chats.logic';
 import strings from './strings.en.json';
+import { useForeignQuestion } from './windowPlace';
 import ModelsView from './view';
 import type { ShownComputer } from './knowledge/skills/Files';
 
@@ -42,8 +47,8 @@ const GitHubAccounts = lazyPanel(() => import('./settings/connections/Accounts')
 const McpServers = lazyPanel(() => import('./settings/connections/Mcp'), 'default', WAIT);
 const FolderPage = lazyPanel(() => import('./folders/FolderPage'), 'default', WAIT);
 
-/** The chat list's own URL keys (useDataView: search, folder filter, sort, page): /ai with only these is the list. */
-const CHAT_KEYS: ReadonlySet<string> = new Set(['q', 'folder', 'sort', 'page']);
+/** The chat list and agent picker's URL keys: /ai with only these is the list. */
+const CHAT_KEYS: ReadonlySet<string> = new Set(['q', 'folder', 'sort', 'page', 'win', 'pickq', 'pickcan', 'picksort', 'pickpage', 'picksel']);
 
 /** One of the models page's old links: /ai with a query key the chat list does not own (?connect=, ?pick=, ?section=,
  *  ?handoff=, its list keys), or with an anchor of its own (/ai#spending; the router keeps it on the move). */
@@ -105,6 +110,7 @@ export default function AiTab() {
   }, [to, go, path, live]);
   if (to !== null) return null;
   const view = viewOf(parts) ?? 'models';
+  const composerWindow = ['chat-agent', 'chat-model', 'chat-options', 'chat-folder'].includes(String(search.win));
   const dest: AiDest = view === 'skills' || view === 'instructions' || view === 'memory' ? 'knowledge'
     : view === 'agents' ? 'agents'
       : view === 'workflows' || view === 'loops' || view === 'todos' ? 'auto'
@@ -120,10 +126,14 @@ export default function AiTab() {
       </AiLayout>
     );
   }
+  // Bare /ai: nobody is chosen. A link to one of New chat's own windows still opens New chat; every other window (Stop everything, the
+  // command search) opens over the page that is there. The terminal has no menu with the chats: there /ai is their list (AiLayout).
+  if (view === 'chats' && !composerWindow && hostEnv().browserPage === true) return <Start />;
   return (
-    // On phones bare /ai is the chat list; every other route shows its main screen. New chat offers a signed-out agent's sign-in
-    // itself; a folder's page does so only on its tab Chats, so the list beside it keeps the button.
-    <AiLayout dest={dest} paneScreen={view === 'chats'} signsIn={view === 'chats' || view === 'new'}>
+    // New chat offers a signed-out agent's sign-in itself; a folder's page does so only on its tab Chats, so the list beside it keeps
+    // the button.
+    <AiLayout dest={dest} paneScreen={view === 'chats' && !composerWindow} signsIn={view === 'chats' || view === 'new'}
+      needsSignIn={dest !== 'chats' || (view === 'folder' && ['repository', 'memory', 'automations'].includes(String(search.tab)))}>
       {view === 'chats' || view === 'new' ? <ChatsHome /> : <Screen view={view} parts={parts} />}
     </AiLayout>
   );
@@ -171,6 +181,7 @@ function LazyScreen({ view, parts }: { view: Exclude<AiView, 'chats' | 'new' | '
   const handle = computer.handle;
   const id = computer.link?.id;
   const chatHref = useMemo(() => (handle ? (sid: string, realm: string) => chatLink({ computer: handle, realm, sid, ...(id ? { id } : {}) }) : undefined), [handle, id]);
+  if (useForeignQuestion(id)) return null;
   switch (view) {
     case 'agents':
       // The chosen agent is the route's: Back and reload keep it.
@@ -201,13 +212,23 @@ function LazyScreen({ view, parts }: { view: Exclude<AiView, 'chats' | 'new' | '
     case 'folder':
       return <FolderPage />;
     case 'connections':
-      // No computer: neither section has anything to show, so the page says once how to get or pick one.
-      if (!computer.link) return <ComputerRequired state="none" header={{ title: t('connections.title') }} />;
-      return (
-        <DetailPage header={{ title: t('connections.title'), subtitle: t('connections.subtitle') }} faq={{ items: pageFaq(t).items, on: 'connections', appearance: 'panel' }}>
-          <GitHubAccounts />
-          <McpServers computer={computer.name} />
-        </DetailPage>
-      );
+      return <Connections />;
   }
+}
+
+/** Settings → Connections & MCP: the GitHub accounts and the tool servers agents on this computer may use. */
+function Connections() {
+  const t = useStrings(strings);
+  const computer = useShownComputer();
+  const tabs = useSettingsTabs();
+  // No computer: neither section has anything to show, so the page says once how to get or pick one.
+  if (!computer.link) return <ComputerRequired state="none" header={{ title: t('connections.title') }} />;
+  return (
+    <LookPage>
+      <PageLead title={t('connections.title')} sign="plug" why={t('connections.subtitle', { computer: computer.name || t('name.computer') })} tabs={tabs} />
+      <GitHubAccounts />
+      <McpServers computer={computer.name} />
+      <Faq faq={{ items: pageFaq(t).items, answers: namedAnswers(t, computer.name), on: 'connections', appearance: 'panel' }} titleLevel={2} />
+    </LookPage>
+  );
 }

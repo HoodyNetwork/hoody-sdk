@@ -1,7 +1,8 @@
 // The toast store: the one queue and every rule about what a toast is, shared by the web Toaster
 // (Toast.tsx) and the terminal ToastHost (Toast.term.tsx). The copy and tone rules are written at the top of Toast.tsx.
 // Nothing here draws or touches a document.
-import { onAuthPurge, outcomeOf, type ErrorInfo } from '@core';
+import { useSyncExternalStore } from 'react';
+import { alive, capture, onAuthPurge, onBump, outcomeOf, type Ctx, type ErrorInfo } from '@core';
 import type { DialogFaq } from '../overlays/Dialog';
 import type { IconName } from '../icons';
 import { OUTCOME_ICON } from '../outcome';
@@ -24,6 +25,15 @@ export interface ToastAction {
    * tones it closes on any answer but `false` (an Undo that returns nothing closes at once).
    */
   onAction: () => unknown;
+  /**
+   * The account and realm the action belongs to. After a switch away from them the button is gone and the words stay; an
+   * `ok` toast goes whole, and one that comes only then is not shown (showToast returns '').
+   *   left out  those shown when the toast is shown
+   *   a Ctx     those of the press, captured there: for a toast shown after an await, which a switch may have overtaken
+   *   'any'     the button stays: the action is right in every realm, or checks the context by itself
+   * A change of computer alone never takes a button away.
+   */
+  from?: Ctx | 'any';
 }
 
 export interface ToastContentData {
@@ -59,8 +69,18 @@ export const toastQueue = (): ToastQueue<ToastContentData> => {
       q.close(last);
     }
   });
+  // At a switch the good news of the realm left goes; what went wrong or is not known keeps its words (toastActionOf).
+  onBump(() => {
+    for (const [key, c] of [...goodNews]) if (leftBehind(c)) q.close(key);
+  });
   return q;
 };
+
+// The `ok` toasts with a button that are up or wait for their turn, by key.
+const goodNews = new Map<string, ToastContentData>();
+
+/** Good news about an account or realm that was left: nothing the person has to know in the one shown now. */
+const leftBehind = (c: ToastContentData): boolean => (c.tone ?? 'ok') === 'ok' && c.action !== undefined && toastActionOf(c) === undefined;
 
 // `unknown` is the pending outcome: the same clock as every other pending surface (OUTCOME_ICON).
 export const TOAST_ICON: Readonly<Record<ToastTone, IconName>> = { ok: 'check', info: 'info', warn: 'warn', error: 'error', unknown: OUTCOME_ICON.pending };
@@ -71,12 +91,34 @@ export const STICKY: ReadonlySet<ToastTone> = new Set(['error', 'unknown']);
 /** Whether a toast stays until closed (no timer). */
 export const toastStays = (c: ToastContentData): boolean => STICKY.has(c.tone ?? 'ok') || c.faq !== undefined;
 
+/** The content with its action bound to the context shown now, unless the action names its own. */
+function bound(c: ToastContentData): ToastContentData {
+  if (!c.action || c.action.from !== undefined) return c;
+  // Before a session can be read there is no realm to leave; a toast is shown all the same.
+  let from: Ctx;
+  try { from = capture(); } catch { return c; }
+  return { ...c, action: { ...c.action, from } };
+}
+
+/** The action a toast offers now: none once the account or realm it belongs to was left. */
+export function toastActionOf(c: ToastContentData): ToastAction | undefined {
+  const from = c.action?.from;
+  return from === undefined || from === 'any' || alive(from) ? c.action : undefined;
+}
+
+/** toastActionOf for a drawing: read again at every switch. */
+export function useToastAction(c: ToastContentData): ToastAction | undefined {
+  const now = () => toastActionOf(c);
+  return useSyncExternalStore(onBump, now, now);
+}
+
 // The toast showing for each id, and how many times it was shown while up (showToast `id`).
 const byId = new Map<string, { key: string; count: number }>();
 
 // What runs when a toast leaves, by its key (whenToastCloses).
 const closeWatch = new Map<string, Set<() => void>>();
 const closed = (key: string): void => {
+  goodNews.delete(key);
   const fns = closeWatch.get(key);
   closeWatch.delete(key);
   for (const fn of fns ?? []) {
@@ -99,11 +141,16 @@ export function whenToastCloses(key: string, fn: () => void): () => void {
  * Show a toast. ok/info/warn close after `timeout` ms (default 4 s, paused while hovered or
  * focused); error and unknown stay until closed whatever `timeout` says.
  */
-export function showToast(content: ToastContentData, timeout = TOAST_TIMEOUT_MS): string {
+export function showToast(given: ToastContentData, timeout = TOAST_TIMEOUT_MS): string {
+  const content = bound(given);
+  // Its realm was left before it could be said (an answer that came late).
+  if (leftBehind(content)) return '';
   const id = content.id;
   const stays = toastStays(content);
+  const good = (key: string) => { if ((content.tone ?? 'ok') === 'ok' && content.action) goodNews.set(key, content); };
   if (id === undefined) {
     const k: string = toastQueue().add(content, { ...(stays ? {} : { timeout }), onClose: () => closed(k) });
+    good(k);
     return k;
   }
   const was = byId.get(id);
@@ -113,6 +160,7 @@ export function showToast(content: ToastContentData, timeout = TOAST_TIMEOUT_MS)
   const shown = more ? { ...content, body: content.body ? content.body + ' ' + more : more } : content;
   const key = toastQueue().add(shown, { ...(stays ? {} : { timeout }), onClose: () => { if (byId.get(id)?.key === key) byId.delete(id); closed(key); } });
   byId.set(id, { key, count });
+  good(key);
   return key;
 }
 
@@ -181,10 +229,12 @@ export interface ToastRunHooks {
 
 /**
  * Run a toast's action by the rules above: a promise keeps it busy until it settles; `unknown` closes only on `true`
- *, other tones on anything but `false`; `false`, a throw or a rejection shows the "couldn't check" line.
+ *, other tones on anything but `false`; `false`, a throw or a rejection shows the "couldn't check" line (drawn only
+ * beside the button it tells to press again). After a switch away from the action's realm a press does nothing; an
+ * action already running then is not broken off.
  */
 export function runToastAction(content: ToastContentData, busy: boolean, h: ToastRunHooks): void {
-  const action = content.action;
+  const action = toastActionOf(content);
   if (!action || busy) return;
   const tone = content.tone ?? 'ok';
   let r: unknown;

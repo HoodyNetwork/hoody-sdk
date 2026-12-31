@@ -3,9 +3,8 @@
 //     it works or waits for a person the tab shows the current values and one reason; a change the agent refuses as busy
 //     (409 gate_parked / turn_in_flight) changed nothing and says so.
 //   - "Fixed when it started": computer, realm, folder, what it runs with, folder access and tool mode, read-only.
-// A model switch changes only this chat: the agent file is left alone. A picked model is
-// never sent at once: the line under it says what it changes, and "Use this model" sends it. A Claude Code or Antigravity chat
-// applies it from its next turn, and chooses only among its own agent's models and efforts as the computer lists them (GET
+// A model switch changes only this chat: the agent file is left alone. A pressed model is
+// sent at once, as in the message box. A Claude Code or Antigravity chat applies it from its next turn, and chooses only among its own agent's models and efforts as the computer lists them (GET
 // /acp/agents), never the catalogue's. An answer that says it also rewrote the agent's default (scope "agent") is said once, plainly.
 // Every change is sent once and is "Saved" only when the conversation read back shows it; a lost answer reads "may
 // have gone through" with Check again, never a resend. The two hooks behind the tab (model/agent, effort/reply
@@ -15,7 +14,7 @@
 // Approvals are ApprovalSection's, on a third hook under the same lock: while it
 // sends, reads or holds an unsettled change the others wait, and it waits for them.
 import { Fragment, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { agent, plan, type Target } from '@core';
+import { agent, plan, providers, type Target } from '@core';
 import { Button } from '../controls/Button';
 import { TextButton } from '../controls/Link';
 import { Facts } from '../data/Display';
@@ -23,20 +22,21 @@ import { Outcome } from '../forms/Outcome';
 import { Select, type Option } from '../forms/more';
 import { SubSection } from '../layouts/anatomy/Section';
 import { Row } from '../layouts/Stack';
-import { Disclosure } from '../controls/Disclosure';
-import { PanelSummary } from '../states/PanelSummary';
 import type { FaqItem } from '../layouts/Faq';
-import { ModelPicker, type ModelChoice } from '../pickers/ModelPicker';
+import { ModelField, type ModelFieldProps, type PickModel } from '../pick';
+import pickStrings from '../pick/strings.en.json';
+import { usePagesOf } from '../pick/usePagesOf';
+import { choseModel } from '../pickers/lastModel';
+import type { ThinkingLevel } from '../pickers/modelPickLogic';
+import { useWanted } from '../pickers/useModelDetails';
+import { useModelCatalogue } from '../pickers/useModelCatalogue';
 import { usePickerFocus } from '../pickers/pickerFocus.web';
 import { ErrorState } from '../states/States';
 import { useStopQuestion } from '../states/stopQuestion';
 import stateStrings from '../states/strings.en.json';
 import { ConfirmDialog } from '../overlays/Dialog';
 import { useStrings } from '../strings';
-import { SpeedBars } from '../widgets/SpeedBars';
 import { ApprovalSection } from './ApprovalSection';
-import { ChatModels, ROW_PROVIDERS } from './ChatModels';
-import newChatWords from './states/AgentStates.strings.en.json';
 import type { Action, Capability } from './capability';
 import { useAgentSettings, type FieldState } from './useAgentSettings';
 import { useApproval, type ApprovalData } from './useApproval';
@@ -47,6 +47,8 @@ import { useLiveSession, type LiveChangeState } from './useLiveSession';
 import { useWhy } from './why';
 import strings from './SessionTab.strings.en.json';
 import s from './AgentSettings.module.css';
+
+const RULES = providers.rulesFor('agent', { plans: true });
 
 export interface SessionTabProps {
   /** The computer whose agent runs the chat. */
@@ -65,17 +67,9 @@ export interface SessionTabProps {
   fusion?: boolean;
   /** Claude Code models are offered here. */
   claudeCode?: boolean;
-  /** A model whose provider needs setup was picked. */
-  onSetup?: (model: ModelChoice) => void;
-  /** Opens the place where a provider is set up (the line under the model list). */
-  onProviders?: () => void;
-  /** Without onSetup: the chat's computer, whose providers are set up elsewhere than this page reaches (kit ModelPicker). */
-  setupElsewhere?: string;
-  /** The rows of a new chat stand above the model list (ChatModels): Claude, Gemini and ChatGPT in sight, each connected right there on
-   *  the chat's computer. The tab then reads that computer's models a second time, for them. Absent: the list alone. */
-  modelRows?: boolean;
-  /** Opens a new chat: a chat on Claude's or Google's own program cannot move to another provider's models. */
-  onNewChat?: () => void;
+  /** What the list does with models this chat's own program can't run: they stand there too, and lead to a new chat (ask/panel ModelBox
+   *  useOtherPrograms, as in the message box). Absent: only the chat's own models are listed. */
+  other?: Pick<ModelFieldProps, 'adjust' | 'left'> & { elsewhere: NonNullable<ModelFieldProps['elsewhere']> };
   /**
    * The agents this chat may switch to, from the caller's own listAgents read of the chat's realm (core agent
    * agentNamesOf). null: that read failed; absent: not offered, so the agent shows but cannot be changed here.
@@ -124,8 +118,8 @@ function HeldGroup({ label, children }: { label: string; children: ReactNode }) 
   );
 }
 
-/** A quiet line under the model field. One element for both of its lines, so the tab gains no raw site. */
-function ModelLine({ children }: { children: ReactNode }) {
+/** A quiet line under a field. One element for all of them, so the tab gains no raw site. */
+function QuietLine({ children }: { children: ReactNode }) {
   return <p className={s.help}>{children}</p>;
 }
 
@@ -155,20 +149,23 @@ function liveOutcome(t: T, c: LiveChangeState, field: agent.LiveChange['field'],
 /** Edit the settings specific to the current chat. */
 export function SessionTab(p: SessionTabProps) {
   const t = useStrings(strings) as T;
-  const tt = useStrings(newChatWords);
   const lacksLine = useLacksLine();
+  const pages = usePagesOf();
   const data = useAgentSettings(p.target, p.session, p.claudeCode === true, p.realmId);
   // A catalogue Retry that could not run when pressed (see settingsRetry), and the same for the approvals' Retry.
-  const retryWanted = useRef(false);
+  // 'saved': only a change was saved, so the list of models need not be fetched anew.
+  const retryWanted = useRef<false | 'saved' | 'list'>(false);
   const apRetryWanted = useRef(false);
+  const readAgain = () => {
+    const list = retryWanted.current === 'list';
+    retryWanted.current = false;
+    if (list) data.retry(); else data.reread();
+  };
   // A model or agent change can move the effort and reply length: read them again once it is saved.
   // That read also answers a catalogue Retry still waiting. While the settings hook still runs it waits the same way.
   const lv = useLiveSession(p.target, p.session, () => {
-    if (data.active()) retryWanted.current = true;
-    else {
-      retryWanted.current = false;
-      data.retry();
-    }
+    if (data.active()) retryWanted.current ||= 'saved';
+    else readAgain();
   }, data.busyNoCat, p.realmId);
   const live = lv.live;
   // The approvals are read and changed in the conversation's own realm, known once the conversation is read.
@@ -208,6 +205,9 @@ export function SessionTab(p: SessionTabProps) {
   const delegated = claude || agy;
   const agentName = live?.agent ?? t('st.thatAgent');
 
+  // A pressed model on its way to the chat (sendPicked below); it belongs to this conversation only, as do a waiting catalogue or approvals Retry.
+  const [picked, setPicked] = useState<string | null>(null);
+  const catalogue = useWanted(data.cat, delegated ? [] : [live?.model ?? '', picked ?? '']);
   const names = useMemo<agent.AgentNames>(
     () => ({ model: t('st.model'), provider: t('st.model'), claude: t('st.claude'), claudeDefault: t('st.claude') }),
     [t],
@@ -219,11 +219,11 @@ export function SessionTab(p: SessionTabProps) {
     // answers there is nothing to show yet, and a slow or failed catalogue neither hides nor gates them.
     if (claude && p.claudeCode === true) {
       if (data.claude === null) return undefined;
-    } else if (data.phase === 'loading' && !data.cat) return undefined;
-    const all = agent.agentChoices({ cat: data.cat, claude: data.claude, names, fusion: p.fusion === true && !claude, claudeCode: p.claudeCode === true });
+    } else if (data.phase === 'loading' && !catalogue) return undefined;
+    const all = agent.agentChoices({ cat: catalogue, claude: data.claude, names, fusion: p.fusion === true && !claude, claudeCode: p.claudeCode === true });
     // Named as every other list names them, also where the computer sent an id for a label.
     return claude ? all.filter((c) => c.source === 'claude_code' && c.spec !== agent.CLAUDE).map((c) => ({ ...c, label: plan.planModelName(c.spec, c.label) || c.label })) : all.filter((c) => c.source !== 'claude_code');
-  }, [data.phase, data.cat, data.claude, names, p.fusion, p.claudeCode, claude]);
+  }, [data.phase, catalogue, data.claude, names, p.fusion, p.claudeCode, claude]);
 
   // A Claude Code chat switches only among Claude Code models. Where the caller does not offer them (`claudeCode`), or the computer
   // lists none (no Claude Code routes, or the read failed), the section says so instead of a picker with nothing to pick, and a chat
@@ -250,27 +250,37 @@ export function SessionTab(p: SessionTabProps) {
     !delegated ? null : kind === 'done' ? <p className={s.help} role="status">{t('st.nextTurn')}</p>
       : kind === 'pending' && field !== 'model' ? <p className={s.help} role="status">{t(agy ? 'st.heldAgy' : 'st.heldClaude')}</p> : null;
 
-  // A picked model waits for "Use this model"; it belongs to this conversation only, as do a waiting catalogue or approvals Retry.
-  const [picked, setPicked] = useState<string | null>(null);
-  // How often a model was chosen in the whole list: that ends what the rows above it are connecting.
-  const [listPicks, setListPicks] = useState(0);
-  // What connects a row stands in the rows.
-  const [connects, setConnects] = useState(false);
-  // How the rows were drawn when that began: folded or not.
-  const [fold, setFold] = useState(false);
-  // "Use this model" leaves with the pick it applies: focus goes back to the model picker, not to the page.
+  const tp = useStrings(pickStrings);
+  // The model whose provider is connected from the line of a refused change.
+  const [begin, setBegin] = useState<{ spec: string } | null>(null);
+  // The model the chat was on when a change was refused: once it is on another, that refusal's way on is over.
+  const past = useRef(new WeakSet<object>());
+  const stoodOn = useRef<{ change: object; model: string | null; over: boolean } | null>(null);
+  // Handed to the field once: the window it opened is the field's own then, and never opens by itself again.
+  useEffect(() => { if (begin) setBegin(null); }, [begin]);
+  // The level that was pressed together with another model.
+  const withModel = useRef<{ spec: string; effort: agent.Effort } | null>(null);
+  // The whole list is read as it is opened first, not for every chat whose Details are looked at.
+  const [asked, setAsked] = useState(false);
+  const mc = useModelCatalogue(asked ? p.target : null, { claude: true, realm: p.realmId, wanted: live?.model ? [live.model] : [] });
+  const { id: cid = '', server_name: server } = p.target?.container ?? {}, project = p.target?.project.id;
+  const at = useMemo(() => (project === undefined ? null : { id: cid, name: p.computer, row: { id: cid, project_id: project, ...(server ? { server_name: server } : {}) } }), [cid, project, server, p.computer]);
+  // The list is locked while the change is sent: focus goes back to the model picker, not to the page.
   const modelField = useRef<HTMLDivElement>(null);
   const refocusModel = useRef(false);
   // Where the focus is, asked of the host (the document on the web, the focus scope in the terminal).
   const focus = usePickerFocus(modelField);
   useEffect(() => {
-    if (p.modelFocus) focus.toFirst(modelField.current, 'input');
+    if (p.modelFocus) focus.toFirst(modelField.current, 'button');
   }, [focus, p.modelFocus]);
 
   // The computer as the hooks identify it: an equal target object is the same computer.
   const where = p.target ? `${p.target.project.id}|${p.target.container.id}|${p.target.container.server_name ?? ''}` : '';
   useEffect(() => {
     setPicked(null);
+    setAsked(false);
+    setBegin(null);
+    withModel.current = null;
     retryWanted.current = false;
     apRetryWanted.current = false;
   }, [p.session, where]);
@@ -299,7 +309,27 @@ export function SessionTab(p: SessionTabProps) {
     if (!focus.fell()) return;
     modelField.current?.querySelector<HTMLElement>('button, input, [role="combobox"]')?.focus({ preventScroll: true });
   });
+  // A pressed model is sent at once; one the list being read again brings, as soon as it stands there. A chat that began to work meanwhile,
+  // or another change still unsettled, drops the press: nothing is ever sent later on its own. A Hoody chat's list has only the models that
+  // answer now, so a model that a search or "All models" brought is sent all the same, as from the message box: the agent judges it.
+  const awaitsList = useRef(false);
+  useEffect(() => {
+    if (picked === null) { awaitsList.current = false; return; }
+    const unsettled = lv.change?.kind === 'pending' || fieldsPending || ap.change?.kind === 'pending' || ap.change?.kind === 'running';
+    if (busyNow || asleep !== '' || unsettled || picked === (agy ? live?.agyModel : live?.model)) { setPicked(null); return; }
+    const listed = agy ? agyModels?.some((m) => agent.agyLiveSpec(m.id) === picked) : choices?.some((c) => c.spec === picked && c.ready !== 'needs_key');
+    const beyond = !delegated && awaitsList.current && !data.catalogueReading && !choices?.some((c) => c.spec === picked);
+    if (listed || beyond) {
+      if (modelLocked || !take('live')) return;
+      refocusModel.current = true;
+      setPicked(null);
+      lv.save({ field: 'model', value: picked });
+    } else if (data.catalogueReading) awaitsList.current = true;
+    else if (awaitsList.current) setPicked(null);
+  });
   const fieldLocked = (f: agent.Field) => locked || st === null || st[f] === null;
+  // A chat that is not loaded on the computer reports no level; one that is pressed is sent all the same, as from the message box.
+  const levelLocked = locked || st === null;
   // A change no read will ever prove (its request lost before the agent, or another value set since) would hold every
   // control of the conversation for good: its line carries the warned Stop tracking. The question is bound to the change
   // shown (useStopQuestion): a change that settled or was replaced meanwhile takes it along, and its confirm ends only
@@ -359,13 +389,10 @@ export function SessionTab(p: SessionTabProps) {
   // operation in this same commit.
   const settingsRetry = () => {
     if (!data.active() && take('field')) data.retry();
-    else retryWanted.current = true;
+    else retryWanted.current = 'list';
   };
   useEffect(() => {
-    if (retryWanted.current && !data.active() && take('field')) {
-      retryWanted.current = false;
-      data.retry();
-    }
+    if (retryWanted.current && !data.active() && take('field')) readAgain();
     if (apRetryWanted.current && take('ap')) {
       apRetryWanted.current = false;
       ap.retry();
@@ -383,6 +410,21 @@ export function SessionTab(p: SessionTabProps) {
         {f === 'effort' ? claudeNote(data.fields.effort?.kind, 'effort') : null}
       </HeldGroup>
     ) : null;
+
+  // An Antigravity chat's model is its own spec (antigravity/<id>, or antigravity for its default), never a catalogue model.
+  const model = agy ? (live?.agyModel ?? null) : (live?.model ?? null);
+  // The model's own levels, as the message box offers them: none where it takes none or the computer does not list them.
+  const efforts: readonly agent.Effort[] = claude ? agent.claudeLevels(data.claude, agent.claudeModelOf(model ?? '') ?? '') : agy ? (data.agy?.efforts ?? []) : catalogueLevels(catalogue, model ?? '');
+  // A level pressed at another model goes once the chat runs on that model; it is dropped with the model.
+  useEffect(() => {
+    const w = withModel.current;
+    if (!w || picked !== null || lv.running || data.busyNoCat || ap.running || st === null) return;
+    if (w.spec === model && !levelLocked && !efforts.includes(w.effort)) return;
+    if (w.spec !== model || levelLocked) { if (lv.change?.kind !== 'done') withModel.current = null; return; }
+    if (!take('field')) return;
+    withModel.current = null;
+    if (st.effort !== w.effort) void data.save({ field: 'effort', value: w.effort });
+  });
 
   // The conversation could not be read. A change of it still unproven (sent from an earlier visit) keeps its line beside the
   // error, under the field it changes: its Check again reads it once (and fills the tab when it answers), Try again reads the
@@ -405,23 +447,11 @@ export function SessionTab(p: SessionTabProps) {
     );
   }
 
-  // An Antigravity chat's model is its own spec (antigravity/<id>, or antigravity for its default), never a catalogue model.
-  const model = agy ? (live?.agyModel ?? null) : (live?.model ?? null);
-  const pickedChoice = agy ? undefined : picked && picked !== model ? choices?.find((c) => c.spec === picked && c.ready !== 'needs_key') : undefined;
-  // Antigravity's pick: one of the models listed now (its own default is never a live switch).
-  const pickedAgy = agy && picked && picked !== model && agyModels?.some((m) => agent.agyLiveSpec(m.id) === picked) ? picked : null;
-  const pickedSpec = pickedChoice?.spec ?? pickedAgy;
-  // Its list: the models the computer lists, with the one it runs now named even when it is not (its default is not a pick).
-  const agyOptions: Option<string>[] = (agyModels ?? []).map((m) => ({ value: agent.agyLiveSpec(m.id), label: m.label }));
-  if (agy && model && !agyOptions.some((o) => o.value === model)) {
-    const id = agent.agyLiveModelOf(model);
-    agyOptions.unshift({ value: model, label: id ? id : t('st.agyDefault'), isDisabled: true });
-  }
+  // The model an Antigravity chat runs is named even when the computer doesn't list it.
+  const agyName = agy && model ? agyModels?.find((m) => agent.agyLiveSpec(m.id) === model)?.label ?? (agent.agyLiveModelOf(model) || t('st.agyDefault')) : undefined;
   const modelNote = modelGated ? (claudeUnread ? t('st.modelClaudeUnread') : claudeNone ? t('st.modelClaudeNone') : t('st.modelClaudeGated'))
     : agyNone ? (agyUnread ? t('st.modelAgyUnread') : t('st.modelAgyNone')) : null;
   const choice = choices?.find((c) => c.spec === model);
-  // The model's own levels, as the message box offers them: none where it takes none or the computer does not list them.
-  const efforts: readonly agent.Effort[] = claude ? agent.claudeLevels(data.claude, agent.claudeModelOf(model ?? '') ?? '') : agy ? (data.agy?.efforts ?? []) : catalogueLevels(data.cat, model ?? '');
   // The thinking the chat's create fixed wins over a live change (the agent's rule): the level shows, read-only, with why; a live
   // switch it would ignore is never offered (its read-back could never show it).
   const fixed = st?.fixedEffort;
@@ -438,146 +468,107 @@ export function SessionTab(p: SessionTabProps) {
   const effortValue = lacks ? st?.applied ?? '' : fixed ?? st?.effort;
   const effortLabel = effortOptions.find((o) => o.value === effortValue)?.label ?? t('st.unknown');
   const lengthLabel = verbosityOptions.find((o) => o.value === st?.verbosity)?.label ?? (st ? t('st.lengthUnknown') : t('st.unknown'));
-  const currentModel = agy ? agyOptions.find((o) => o.value === model)?.label : choice?.label;
+  const currentModel = agy ? agyName : choice?.label;
   const fx = live?.fixed;
   // A value outside the known words is shown as the agent reported it.
   const word = (k: string, known: readonly string[], v: string | null | undefined) => (!v ? t('st.unknown') : known.includes(v) ? t(`${k}.${v}`) : v);
   // A realm id is shown masked (never a 24-hex id as text); `global` and the caller's name as they are.
-  const realmFact = p.realm ? { value: p.realm } : fx?.realm && fx.realm !== 'global' ? { id: fx.realm } : { value: fx?.realm ?? t('st.unknown') };
+  const realmFact = p.realm ? { value: p.realm, href: pages.realm({ id: p.realmId || undefined, name: p.realm }) } : fx?.realm && fx.realm !== 'global' ? { id: fx.realm } : { value: fx?.realm ?? t('st.unknown') };
 
-  // The rows of a new chat, for a chat of Hoody's own agent once it is read.
-  const rowsAt = p.modelRows === true && live && !delegated ? p.target : null;
-  const now = currentModel ? (
-    <PanelSummary tone="selection" icon="hoody-ai" label={t('st.model')} value={currentModel} beside={<SpeedBars spec={choice?.spec} />}
-      meta={choice && choice.source !== 'claude_code' ? { value: choice.providerLabel } : undefined} />
-  ) : null;
-  const pickModel = (spec: string) => setPicked(spec === model ? null : spec);
-  /** The rows above the list read the computer on their own, also later (a return to the page, a press that checks again). A model ready
-   *  there which this tab's list does not have, or has without a sign-in, is picked, and the list is read again: the pick then holds. */
-  const pickRow = (spec: string) => {
-    pickModel(spec);
-    if (spec !== model && !choices?.some((c) => c.spec === spec && c.ready !== 'needs_key')) settingsRetry();
+  /** A press takes the tab's claim at once, as every other write does: pressed together with one of them, only the first is sent. */
+  const pickModel = (spec: string) => {
+    if (spec === model) setPicked(null);
+    else if (take('live')) setPicked(spec);
   };
-  /** A pick the list being read may still bring keeps its mark meanwhile. */
-  const awaited = picked && data.catalogueReading ? picked : null;
-  // Keep catalogue failures and their Retry visible even when a reply prevents a switch.
-  const list = modelGated ? null : agy ? (
-    <Select<string>
-      indicator="radio"
+  /** The list reads the computer on its own, also later (a return to the page, a press that checks again). A model ready there which this
+   *  tab's read does not have, or has without a sign-in, is picked, and the tab reads again: the pick then holds. */
+  const pickRow = (spec: string, level: ThinkingLevel) => {
+    const effort = level === '' ? '' : agent.EFFORTS.find((e) => e === level);
+    if (spec === model) {
+      setPicked(null);
+      if (effort !== undefined && effort !== (st?.effort ?? '') && !levelLocked && take('field')) void data.save({ field: 'effort', value: effort });
+      return;
+    }
+    withModel.current = effort ? { spec, effort } : null;
+    choseModel(spec, effort ?? '', choices?.find((c) => c.spec === spec)?.label ?? '');
+    pickModel(spec);
+    const listed = agy ? agyModels?.some((m) => agent.agyLiveSpec(m.id) === spec) : choices?.some((c) => c.spec === spec && c.ready !== 'needs_key');
+    if (!listed) settingsRetry();
+  };
+  // The level stands beside its model in that list; there is no second field for it then.
+  const levelInRow = effortShown && fixed === undefined;
+  // Only this chat's own models, where nobody takes the others further.
+  const ownOnly = (models: PickModel[]) => models.filter((m) => (plan.planModelOf(m.spec)?.member ?? null) === (claude ? 'claude' : agy ? 'antigravity' : null));
+  const others = p.other?.adjust ?? ownOnly;
+  // Several models as one only where the host says that a chat runs them, and in a plan's chat, where a pick of one goes on in a new chat.
+  // Refused, and its provider isn't connected: the line says so and leads there; once connected, the model is picked again by that window.
+  const refused = lv.change?.kind === 'failed' && lv.change.change.field === 'model' ? lv.change.change.value : '';
+  // Another change since, also one made in the message box, ends it too: the old refusal may be read again after that one.
+  if (stoodOn.current && stoodOn.current.change !== lv.change) stoodOn.current.over = true;
+  if (refused && lv.change && stoodOn.current?.change !== lv.change && !past.current.has(lv.change)) stoodOn.current = { change: lv.change, model, over: false };
+  if (lv.change) past.current.add(lv.change);
+  const stands = refused !== '' && stoodOn.current?.change === lv.change && !stoodOn.current?.over && stoodOn.current?.model === model;
+  // The list's own read, where there is one: it is read again after a provider was connected.
+  const known = mc.evidence?.catalogue.state === 'ok' ? mc.evidence.catalogue.value.cat : data.cat;
+  const keyless = stands && !delegated && providers.catalogueReadiness(known, refused) === 'needs_key' ? known?.byPrefix[providers.prefixOf(refused)] : undefined;
+  const adjust = (models: PickModel[]) => others(p.fusion === true || (delegated && p.other) ? models : models.filter((m) => m.source !== 'fusion' || m.spec === model));
+  const picker = (
+    <ModelField
+      key={`${p.session}|${where}|${p.realmId}`}
       label={t('st.model')}
-      options={agyOptions}
-      value={pickedAgy ?? model ?? undefined}
-      placeholder={data.agy === null ? t('st.modelAgyReading') : t('st.unknown')}
-      onChange={(v) => setPicked(v === model ? null : v)}
-      isDisabled={modelLocked || agyOptions.every((o) => o.isDisabled)}
-    />
-  ) : (
-    <ModelPicker
-      label={t('st.model')}
-      showLabel={!choice}
-      summary={!busyNow && !rowsAt}
-      models={choices as ModelChoice[] | undefined}
-      value={pickedChoice ? pickedChoice.spec : (model ?? '')}
-      current={model ?? ''}
-      onChange={(spec) => { setListPicks((n) => n + 1); pickModel(spec); }}
-      fusion={p.fusion === true && !claude}
-      {...(p.onSetup ? { onSetup: p.onSetup } : p.setupElsewhere ? { setupElsewhere: p.setupElsewhere } : {})}
-      {...(p.onProviders ? { onProviders: p.onProviders } : {})}
-      {...(rowsAt ? { connectedAbove: ROW_PROVIDERS } : {})}
-      status={data.phase === 'failed' && !claude ? { error: data.catError, onRetry: settingsRetry } : undefined}
+      value={picked ?? model ?? ''}
+      {...(picked === null && currentModel ? { name: currentModel } : {})}
+      placeholder={live ? t('st.unknown') : t('st.reading')}
+      level={effortValue && effortValue !== 'unknown' ? effortValue : ''}
+      {...(fixed === undefined ? { levels: 'own' as const } : {})}
+      families
+      catalogue={asked ? mc : null}
+      computer={at}
+      rules={RULES}
+      purpose="default"
+      {...(p.realmId ? { planSignIn: { realm: p.realmId } } : {})}
+      {...p.other}
+      adjust={adjust}
+      begin={begin}
       isDisabled={modelLocked}
-      // The line under the list keeps its action reachable while locked, with the reason the field shows.
-      disabledReason={asleep || (busyNow ? t('st.busyModel') : t('st.modelWait'))}
+      onOpenChange={(open) => { if (open) setAsked(true); }}
+      onPick={(c, level) => {
+        if (c.kind !== 'model') return;
+        if (p.other && !ownOnly([{ spec: c.spec } as PickModel]).length) p.other.elsewhere.onGo(c.spec, level);
+        else pickRow(c.spec, level);
+      }}
     />
   );
-  // In that list the level stands in the row of the chat's model; there is no second field for it then.
-  const levelInRow = list !== null && rowsAt !== null && effortShown && fixed === undefined && !busyNow;
-  const picker = list && rowsAt ? (
-    <>
-      {busyNow ? null : now}
-      <ChatModels
-        target={rowsAt}
-        computer={p.computer}
-        realm={p.realmId}
-        label={t('st.model')}
-        value={pickedChoice?.spec ?? awaited ?? model ?? ''}
-        onPick={pickRow}
-        onConnecting={() => setPicked(null)}
-        onSetup={setConnects}
-        listPicks={listPicks}
-        onConnected={(spec) => {
-          if (spec !== null) pickModel(spec);
-          settingsRetry();
-        }}
-        // Another model picked, and not used yet, has none: the level is saved for the model the chat runs on.
-        think={levelInRow && !pickedChoice && !awaited ? {
-          levels: efforts, value: st?.effort ?? null, runs: st?.applied, busy: data.fields.effort?.kind === 'running', isDisabled: fieldLocked('effort'),
-          onPick: (to) => { const v = to === '' ? to : efforts.find((e) => e === to); if (v !== undefined && take('field')) void data.save({ field: 'effort', value: v }); },
-        } : null}
-        all={list}
-        allOpen={data.phase === 'failed'}
-        isDisabled={modelLocked}
-      />
-    </>
-  ) : list;
-  // While the chat works its models stand folded. Not turned round while a row is being connected there: that would take the typed key, or
-  // the sign-in that is on, away.
-  const folded = Boolean(busyNow && picker && currentModel && (claude || agy || data.phase !== 'failed'));
-  if (!connects && fold !== folded) setFold(folded);
-  const inFold = connects ? fold : folded;
 
   return (
     <div className={s.stack} aria-label={t('st.title')} role="group">
-      <SubSection title={t('st.live')} description={asleep || (!live ? t('st.reading') : busyNow ? t('st.liveBusy') : t('st.liveIdle'))}>
+      <SubSection title={t('st.live')} description={asleep || (!live ? t('st.reading') : busyNow ? t('st.liveBusy') : t('st.liveNow'))}>
         {busyNow && (
-          <>
-            {now}
-            <Facts layout="spec" columns={1} items={[
-              { label: t('st.agent'), value: live?.agent ?? t('st.agentUnknown') },
-              ...(effortShown ? [{ label: t('st.effort'), value: effortLabel }] : []),
-              { label: t('st.verbosity'), value: lengthLabel },
-            ]} />
-          </>
+          <Facts layout="spec" columns={1} items={[
+            { label: t('st.agent'), value: live?.agent ?? t('st.agentUnknown') },
+            ...(effortShown ? [{ label: t('st.effort'), value: effortLabel }] : []),
+            { label: t('st.verbosity'), value: lengthLabel },
+          ]} />
         )}
         <div className={s.fields}>
           <div className={s.field} ref={modelField} data-model-field="">
-            {inFold
-              ? <Disclosure title={t('st.models')} defaultExpanded={choice?.ready === 'needs_key'} level={4}>{picker}</Disclosure>
-              : picker}
+            <p className={s.help} aria-hidden="true">{t('st.model')}</p>
+            {picker}
+            {/* A host that takes other programs' models on has a message box: a pick there waits for the end of the reply. */}
+            {busyNow && p.other ? <QuietLine>{t('st.modelAtBox')}</QuietLine> : null}
+            {/* The levels and the lock come from the tab's own read: its failure and Try again stay in sight. */}
+            {data.phase === 'failed' && !delegated ? <ErrorState size="compact" title={t('st.modelsUnread')} error={data.catError} onRetry={settingsRetry} /> : null}
             {/* Why the delegated agent's model has no picker or nothing to pick (one line, with Try again for an unreadable list). */}
-            {modelNote ? <ModelLine>{modelNote}</ModelLine> : null}
+            {modelNote ? <QuietLine>{modelNote}</QuietLine> : null}
             {claudeUnread || agyRetry ? <Button size="sm" variant="secondary" isDisabled={data.claudeReading} onPress={data.retryClaude}>{t('st.modelClaudeRetry')}</Button> : null}
-            {delegated && p.onNewChat ? (
-              <Row gap={2} wrap>
-                <ModelLine>{t('st.modelOther')}</ModelLine>
-                <TextButton onPress={p.onNewChat}>{tt('st.newChat')}</TextButton>
-              </Row>
-            ) : null}
             {live && model === null ? <p className={s.help}>{t('st.modelUnknown')}</p> : null}
-            {pickedSpec && !busyNow ? (
-              <div className={s.row}>
-                <p className={s.help}>{delegated ? t('st.modelNextTurn') : t('st.modelThisChat')}</p>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  isDisabled={modelLocked}
-                  onPress={() => {
-                    if (!take('live')) return;
-                    refocusModel.current = true;
-                    setPicked(null);
-                    lv.save({ field: 'model', value: pickedSpec });
-                  }}
-                >
-                  {t('st.modelUse')}
-                </Button>
-              </div>
-            ) : null}
             {liveLines('model')}
+            {keyless ? <QuietLine>{tp('model.notConnected', { name: keyless.label || keyless.id })}{' '}<TextButton isDisabled={modelLocked} onPress={() => { setAsked(true); setBegin({ spec: refused }); }}>{tp('model.connect')}</TextButton></QuietLine> : null}
           </div>
 
           <div className={s.field}>
             {!busyNow && <Select
-              indicator="radio"
+              indicator="radio" letters={false}
               label={t('st.agent')}
               description={t('st.agentScope')}
               options={agentOptions}
@@ -598,8 +589,8 @@ export function SessionTab(p: SessionTabProps) {
 
           {effortShown ? (
             <div className={s.field}>
-              {busyNow ? (fixed !== undefined && <p className={s.help}>{t('st.effortFixed')}</p>) : !levelInRow && <Select
-                indicator="radio"
+              {levelInRow ? !busyNow && lacks && <QuietLine>{lacks}</QuietLine> : busyNow ? <QuietLine>{t('st.effortFixed')}</QuietLine> : <Select
+                indicator="radio" letters={false}
                 label={t('st.effort')}
                 options={effortOptions}
                 // What counts stands there while a level is set that does not; it is not the chosen one, so a press on it is a choice.
@@ -619,7 +610,7 @@ export function SessionTab(p: SessionTabProps) {
 
           <div className={s.field}>
             {!busyNow && <Select
-              indicator="radio"
+              indicator="radio" letters={false}
               label={t('st.verbosity')}
               description={st?.verbosity === null ? t('st.replyUnavailable') : t('st.replyHelp')}
               options={verbosityOptions}
@@ -641,7 +632,7 @@ export function SessionTab(p: SessionTabProps) {
           columns={1}
           label={t('st.fixed')}
           items={[
-            { label: t('st.computer'), value: p.computer },
+            { label: t('st.computer'), value: p.computer, href: pages.computer({ id: cid || undefined, name: p.computer }) },
             { label: t('st.realm'), ...realmFact },
             { label: t('st.folder'), value: fx?.folder ?? t('st.unknown'), mono: true },
             { label: t('st.backend'), value: fx ? t(`st.backend.${fx.backend}`) : t('st.unknown') },

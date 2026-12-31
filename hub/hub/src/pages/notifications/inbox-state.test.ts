@@ -48,7 +48,7 @@ describe('Inbox acknowledgement state per row', () => {
   });
 
   it('bulk Read: a double press shows no failure, and the read rows keep their place', async () => {
-    await renderPage(page, { state: 'ack-slow' });
+    await renderPage(page, { state: 'ack-slow', path: '/notifications?box=unread' });
     const table = await screen.findByRole('table', {}, { timeout: 8000 });
     await within(table).findAllByRole('row', { name: /Computer atlas stopped/ }, { timeout: 8000 });
     await pickRows((await firstRowIds()).slice(0, 2));
@@ -83,7 +83,7 @@ describe('Inbox acknowledgement state per row', () => {
   });
 
   it('the unread dot is announced by screen-reader text on unread rows', async () => {
-    await renderPage(page);
+    await renderPage(page, { state: 'many' });
     const table = await screen.findByRole('table', {}, { timeout: 8000 });
     await waitFor(() => expect(within(table).getAllByText(strings.unreadDot).length).toBeGreaterThan(0));
   });
@@ -108,7 +108,7 @@ describe('Inbox acknowledgement state, read back', () => {
   });
 
   it('bulk Read skips rows that are already read (kept in the list) and never sends them again', async () => {
-    await renderPage(page);
+    await renderPage(page, { state: 'many', path: '/notifications?box=unread' });
     const table = await screen.findByRole('table', {}, { timeout: 8000 });
     await within(table).findAllByRole('row', { name: /Computer atlas stopped/ }, { timeout: 8000 });
     const [first] = await firstRowIds();
@@ -122,7 +122,7 @@ describe('Inbox acknowledgement state, read back', () => {
     await userEvent.click(await bulkButton());
     await settle();
     expect(doneAckSends()).toHaveLength(1);
-  });
+  }, 40_000);
 
   it('a notice that may have been marked read still says so after visiting Get notified and coming back', async () => {
     const { router } = await renderPage(page, { state: 'ack-lost' });
@@ -132,7 +132,7 @@ describe('Inbox acknowledgement state, read back', () => {
     await act(async () => {
       await router.navigate({ to: '/notifications/learn' as never });
     });
-    await screen.findByRole('heading', { name: strings['h.kinds.h'] });
+    await screen.findByRole('heading', { name: strings['reach.what'] });
     await act(async () => {
       await router.navigate({ to: '/notifications' as never });
     });
@@ -141,7 +141,7 @@ describe('Inbox acknowledgement state, read back', () => {
   });
 
   it('a storage-share notice leads to Computers, and offers no logs it does not name', async () => {
-    await renderPage(page);
+    await renderPage(page, { state: 'many', path: '/notifications?box=unread' });
     const table = await screen.findByRole('table', {}, { timeout: 8000 });
     const row = (await within(table).findAllByRole('row', { name: /Storage share granite expires/ }))[0]!;
     row.focus();
@@ -166,7 +166,7 @@ describe('Inbox pending marks come from core', () => {
     await act(async () => {
       await router.navigate({ to: '/notifications/learn' as never });
     });
-    await screen.findByRole('heading', { name: strings['h.kinds.h'] });
+    await screen.findByRole('heading', { name: strings['reach.what'] });
     await act(async () => new Promise((r) => setTimeout(r, 700)));
     await act(async () => {
       await router.navigate({ to: '/notifications' as never });

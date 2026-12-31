@@ -6,19 +6,19 @@
  Computers 60 · 31 running · 17 stopped · 6 failed · 6 starting    Servers 3  █
  / Search computers     Filters ▾                                             █
  60 computers  [ ] Show usage  [Ask the Agent]  [↻ Refresh]  View options ▾   █
- ▌ █ atlas · Home base  Current                                  ● Running  ⋯██
-    █ Personal  · SG Swift Otter · Singapore · 4 dedicated cores · 8 GB RAM  ██
-   █ borealis · Acme storefront                                  ● Running  ⋯░█
+ atlas can take a new version. Restart… Later                                 █
+ ▌ █ atlas · Home base  Current   New version                    ● Running  ⋯██
+    █ Personal  · SG Swift Otter · Singapore · 4 dedicated cores · 8 GB RAM  ░█
+   █ borealis · Acme staging                                     ● Running  ⋯░█
     █ Acme client  · DE Bright Lynx · Frankfurt · 2 vCPU · 4 GB RAM          ░█
    █ cedar · Home base                                           ● Stopped  ⋯░█
     █ Personal  · SG Swift Otter · Singapore · 2 dedicated cores · 4 GB RAM  ░█
    █ dune · Experiments                                          ● Starting ⋯░█
     █ Lab  · US Vivid Hawk · Ashburn · 1 vCPU · 2 GB RAM                     ░█
-   █ ember · Acme storefront                                     ✗ Failed   ⋯░█
+   █ ember · Acme staging                                        ✗ Failed   ⋯░█
     █ Acme client  · DE Bright Lynx · Frankfurt · 2 vCPU · 4 GB RAM          ░█
    █ fjord · Home base                                           ● Paused   ⋯░█
     █ Personal  · US Vivid Hawk · Ashburn · 1 vCPU · 2 GB RAM                ░█
-   █ granite · Acme storefront                                   ● Running  ⋯░█
-    █ Acme client  · SG Swift Otter · Singapore · 4 dedicated cores · 16 GB… ░
- 1–50 of 60 ‹ ›
+ 1–50 of 60 ‹ ›                                                               █
+
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

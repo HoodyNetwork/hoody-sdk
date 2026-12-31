@@ -1,0 +1,18 @@
+{
+  "att.lines_one": "{{n}} Zeile · als Text eingefügt",
+  "att.lines_other": "{{n}} Zeilen · als Text eingefügt",
+  "att.resized": "Verkleinert (von {{from}} auf {{to}})",
+  "att.imgBig": "{{name}} ist {{size}} groß. Bilder dürfen höchstens 4 MB groß sein. Dieses Bild ließ sich nicht ausreichend verkleinern.",
+  "att.imgMany": "{{name}} wurde nicht hinzugefügt. Pro Nachricht sind bis zu 4 Bilder möglich.",
+  "att.bodyFull": "{{name}} wurde nicht hinzugefügt. Die Nachricht wäre zu groß zum Senden (insgesamt etwa 7,5 MB).",
+  "att.textBig": "{{name}} ist {{size}} groß. Textdateien bis zu 24 KB passen in die Nachricht. Nenne deinem Agenten bei größeren Dateien den Speicherort auf dem Computer oder lege sie dort über „Dateien“ ab.",
+  "att.notText": "{{name}} ist weder ein Bild noch eine Textdatei.",
+  "att.empty": "{{name}} ist leer.",
+  "att.textMany": "{{name}} wurde nicht hinzugefügt. Pro Nachricht sind bis zu 3 Textdateien möglich.",
+  "att.textFull": "{{name}} wurde nicht hinzugefügt. Die Nachricht wäre mit ihren Textdateien größer als 28 KB.",
+  "att.readFail": "{{name}} ließ sich nicht lesen.",
+  "att.skipped": "{{name}} wurde nicht gelesen. Es lassen sich höchstens 10 Dateien auf einmal lesen.",
+  "att.imgBroken": "{{name}} sieht wie ein Bild aus, lässt sich aber nicht als Bild lesen. Die Datei wurde daher nicht hinzugefügt.",
+  "att.tooLong": "Die Nachricht mit ihren Dateien ist zu groß zum Senden. Entferne eine Datei oder kürze den Text.",
+  "att.reading": "Deine Dateien werden gelesen. Senden ist erst möglich, wenn sie hinzugefügt sind."
+}

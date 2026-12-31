@@ -8,7 +8,7 @@
 // change stores only the order and the hidden list, never a show.
 import { usePrefUpdate } from '@core';
 import { useCallback } from 'react';
-import { arrange, cardVisible, DEFAULT_PREFS, moveKey, parsePrefs, resetArrangement, setHidden, storedOrder, type Arrangeable, type HomeTool, type PrefFlag, type ThemeDefault } from '../logic';
+import { arrange, cardVisible, DEFAULT_PREFS, moveKey, parsePrefs, resetArrangement, setHidden, storedOrder, type Arrangeable, type HomeTool, type PrefFlag, type ThemeDefault, type WriteTo } from '../logic';
 import { moveKeyTo } from '../widgets';
 import { withStartHidden } from './start';
 
@@ -17,6 +17,13 @@ export function useHomeTool(): [HomeTool | undefined, (tool: HomeTool) => void] 
   const { value, update } = usePrefUpdate('hub_home_v1', parsePrefs);
   const keep = useCallback((tool: HomeTool) => update((p) => (p.tool === tool ? p : { ...p, tool })), [update]);
   return [value.tool, keep];
+}
+
+/** Who gets what is written on Home, kept for the next visit. */
+export function useWriteTo(): { to: WriteTo | undefined; ready: boolean; keep: (to: WriteTo) => void } {
+  const { value, update, status } = usePrefUpdate('hub_home_v1', parsePrefs);
+  const keep = useCallback((to: WriteTo) => update((p) => (p.to?.id === to.id && p.to.name === to.name ? p : { ...p, to })), [update]);
+  return { to: value.to, ready: status !== 'loading', keep };
 }
 
 export function useWidgetPrefs() {
@@ -40,5 +47,7 @@ export function useWidgetPrefs() {
   const setFlag = useCallback((flag: PrefFlag) => update((p) => (p[flag] ? p : { ...p, [flag]: true })), [update]);
   /** Hides the Start here card, or brings it back (start.ts). */
   const setStartHidden = useCallback((hidden: boolean) => update((p) => withStartHidden(p, hidden)), [update]);
-  return { prefs, status, hide, show, move, moveTo, reset, setFlag, setStartHidden, defaults: DEFAULT_PREFS };
+  /** Takes the button Look out of the head, or brings it back. */
+  const setLooksHidden = useCallback((hidden: boolean) => update(({ looksHidden: _was, ...p }) => (hidden ? { ...p, looksHidden: true } : p)), [update]);
+  return { prefs, status, hide, show, move, moveTo, reset, setFlag, setStartHidden, setLooksHidden, defaults: DEFAULT_PREFS };
 }

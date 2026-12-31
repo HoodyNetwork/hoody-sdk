@@ -3,6 +3,7 @@
 // reads and writes of the editor, the kit's page frame (it draws the Settings tab only) and the Settings tab (a button that
 // reports the delete as done); Detail and the editor run.
 import { act, render, renderHook, screen } from '@app/testing';
+import { CoreQueryProvider } from '@core';
 import { describe, expect, it, vi } from 'vitest';
 
 const A = { container: { id: 'c1' }, project: { id: 'p1' } };
@@ -45,12 +46,12 @@ describe('a deleted script\'s unsaved draft goes with it', () => {
   it('deleted from Settings: the page keeps no draft, and a script opened later at the same path starts from its own read', async () => {
     const drafts = unsaved();
     const deleted = vi.fn();
-    const view = render(<Detail item={item} comp={comp} onChanged={() => undefined} onDeleted={deleted} drafts={drafts} />);
+    const view = render(<Detail item={item} comp={comp} onChanged={() => undefined} onDeleted={deleted} drafts={drafts} />, { wrapper: CoreQueryProvider });
     await act(async () => { screen.getByRole('button', { name: 'deleted' }).click(); });
     expect(deleted).toHaveBeenCalledTimes(1);
     view.unmount();
     expect(drafts.size).toBe(0);
-    const again = renderHook(() => useEditor(item, comp, () => undefined, t, drafts));
+    const again = renderHook(() => useEditor(item, comp, () => undefined, t, drafts), { wrapper: CoreQueryProvider });
     await act(async () => { await Promise.resolve(); });
     expect(again.result.current.text).toBe('export default 1;\n');
     expect(again.result.current.dirty).toBe(false);
@@ -58,7 +59,7 @@ describe('a deleted script\'s unsaved draft goes with it', () => {
 
   it('control: closed without a delete, the unsaved draft is kept for the next opening', async () => {
     const drafts = unsaved();
-    const view = render(<Detail item={item} comp={comp} onChanged={() => undefined} onDeleted={() => undefined} drafts={drafts} />);
+    const view = render(<Detail item={item} comp={comp} onChanged={() => undefined} onDeleted={() => undefined} drafts={drafts} />, { wrapper: CoreQueryProvider });
     await act(async () => { await Promise.resolve(); });
     view.unmount();
     expect(drafts.get(draftKey(A as never, item))?.text).toBe('unsaved\n');

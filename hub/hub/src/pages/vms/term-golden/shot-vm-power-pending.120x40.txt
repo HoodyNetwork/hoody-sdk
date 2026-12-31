@@ -10,7 +10,7 @@
  Vault                 │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
                        │  ── Overview ─────────────────────────────────────────────────────────────────────────────────
 On atlas ▾             │  Memory    CPUs    Disk
- Programs              │  2 GB      2       20 GB
+ Programs & apps       │  2 GB      2       20 GB
  Schedules             │  Screen                On ›                      Disk connection       VirtIO
  Scripts               │  Open ports            2 ›                       Firmware              UEFI
  Logs                  │  Starts with computer  Yes                       TPM                   No

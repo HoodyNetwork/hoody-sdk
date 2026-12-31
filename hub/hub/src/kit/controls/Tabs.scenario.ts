@@ -15,6 +15,7 @@ const LOOK = 'look only: the terminal draws no colour band or sticky bar';
 
 const tabs = scenarios('Tabs', Tabs, {
   ignored: {
+    onPage: 'look only: the terminal draws no ground under the page',
     sticky: LOOK, accent: LOOK, accentWhen: LOOK, panelClassName: 'no CSS classes in a terminal',
     edit: 'GAP: rename / reorder / tab menu gestures are not drawn in the terminal (web-only editing)',
     editRef: 'GAP: no rename gesture to start (see edit)', dropTargetId: 'drag and drop is not in the terminal',

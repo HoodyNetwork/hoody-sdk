@@ -105,8 +105,7 @@ describe('Stop on the Bot page', () => {
     const SAW = Date.UTC(2026, 10, 7, 14, 2);
     const clock = vi.spyOn(Date, 'now').mockReturnValue(SAW);
     try {
-      await renderPage(page, { state: 'working', path: at() });
-      await userEvent.click(await screen.findByRole('button', { name: 'Stop Chief' }));
+      await renderPage(page, { state: 'working', path: at('&do=stop') });
       const dlg = await screen.findByRole('alertdialog');
       const saw = formatDateTime(SAW);
       expect(dlg).toHaveTextContent(S['bot.stopAt'].replace('{{time}}', saw));
@@ -128,8 +127,7 @@ describe('Stop on the Bot page', () => {
   });
 
   it('a frozen turn that ends with nothing running after it says the work running now is not stopped', async () => {
-    await renderPage(page, { state: 'working', path: at() });
-    await userEvent.click(await screen.findByRole('button', { name: 'Stop Chief' }));
+    await renderPage(page, { state: 'working', path: at('&do=stop') });
     const dlg = await screen.findByRole('alertdialog');
     act(() => W.setTurn(ENDED));
     expect(dlg).toHaveTextContent(MOVED_HEAD);
@@ -143,8 +141,7 @@ describe('Stop on the Bot page', () => {
     const clock = vi.spyOn(Date, 'now').mockReturnValue(SAW);
     let dlg: HTMLElement;
     try {
-      await renderPage(page, { state: 'working', path: at() });
-      await userEvent.click(await screen.findByRole('button', { name: 'Stop Chief' }));
+      await renderPage(page, { state: 'working', path: at('&do=stop') });
       dlg = await screen.findByRole('alertdialog');
       // Later reads of the same turn keep the time the Hub first picked it.
       clock.mockReturnValue(SAW + 7_200_000);
@@ -185,14 +182,13 @@ describe('Stop on the Bot page', () => {
     expect(sentOf('stopTurn')).toEqual([]);
   });
 
-  it('a Stop opened again after the turn moved takes the turn read then', async () => {
+  it('a Stop pressed after the turn moved goes at once to the turn read then', async () => {
     await renderPage(page, { state: 'working', path: at() });
     act(() => W.setTurn('turn-later'));
     await userEvent.click(await screen.findByRole('button', { name: 'Stop Chief' }));
-    const dlg = await screen.findByRole('alertdialog');
-    await userEvent.click(within(dlg).getByRole('button', { name: S['bot.stopGo'] }));
     await waitFor(() => expect(sentOf('stopTurn')).toHaveLength(1));
     expect(sentOf('stopTurn')[0]).toMatchObject({ turnId: 'turn-later' });
+    expect(screen.queryByRole('alertdialog')).toBeNull();
   });
 });
 

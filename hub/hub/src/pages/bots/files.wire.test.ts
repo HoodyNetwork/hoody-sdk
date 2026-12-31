@@ -153,7 +153,8 @@ describe('the row for a file whose delivery is unknown', () => {
 
 describe('an inline attachment declares the type its bytes show', () => {
   const policy: FilePolicy = {
-    accept_owner: true, any_type_owner: false, allowed_kinds: ['image', 'text', 'markdown', 'csv', 'json'],
+    accept_owner: true, any_type_owner: false, allowed_kinds: ['image', 'text', 'markdown', 'csv', 'json', 'pdf'],
+    supported_kinds: ['image', 'text', 'markdown', 'csv', 'json', 'pdf'],
     max_file_bytes: 10 * 1024 * 1024, max_files_per_message: 4, max_disk_bytes: 256 * 1024 * 1024, retention_days: 7, vision_fallback: 'agent',
   };
   const png = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2ZkAAAAASUVORK5CYII='), (c) => c.charCodeAt(0));
@@ -170,7 +171,8 @@ describe('an inline attachment declares the type its bytes show', () => {
   // files.types.json: examples the agent sorts too, so both sides give a file the same type.
   it.each(types)('sorts $name as $kind', async ({ name, text, kind }) => {
     const file = new File([text], name);
-    expect(await prepareFile(file, policy, 'Unnamed')).toMatchObject(kind === 'other' ? { reason: 'type' } : { file: { kind } });
+    // An SVG is a picture the Bot is not shown: it is drawn for it, and no browser draws one here.
+    expect(await prepareFile(file, policy, 'Unnamed')).toMatchObject(kind === 'other' ? { reason: name.endsWith('.svg') ? 'undrawn' : 'type' } : { file: { kind } });
     expect(await prepareFile(file, { ...policy, any_type_owner: true }, 'Unnamed')).toMatchObject({ file: { kind } });
   });
 });

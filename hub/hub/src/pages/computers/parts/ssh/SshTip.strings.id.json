@@ -1,0 +1,7 @@
+{
+  "tip": "Tips: SSH bersifat opsional. Anda juga bisa memakai terminal dan agen langsung di sini, di Hub.",
+  "terminal": "Buka terminal",
+  "ask": "Tanya agen",
+  "own": "Hubungkan dari klien SSH Anda sendiri.",
+  "one": "{{name}} menerima satu kunci, dan satu kunci hanya berlaku untuk satu komputer."
+}

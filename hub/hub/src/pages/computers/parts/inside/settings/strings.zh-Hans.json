@@ -1,0 +1,11 @@
+{
+  "has": "现有配置",
+  "made": "创建时已选定。",
+  "colour.pick": "将 {{name}} 设为 {{colour}}",
+  "colour.other": "其他颜色",
+  "name.save": "保存",
+  "name.cancel": "取消",
+  "up.tip": "开始运行于",
+  "up.for": "持续 {{duration}}",
+  "up.about": "已运行时长"
+}

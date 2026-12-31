@@ -6,6 +6,9 @@ import { definePage } from '@kit';
 import { SCREENS } from './screens';
 import strings from './strings.en.json';
 
+// The frame names this page's places from the manifest's strings, and the boot table keeps only the keys written here.
+export const PLACE_WORDS = ['rail.all', 'tab.addresses', 'tab.domains', 'tab.forwarding', 'tab.hooks', 'tab.senders', 'tab.usage'] as const;
+
 export default definePage({
   id: 'mail',
   path: '/mail',

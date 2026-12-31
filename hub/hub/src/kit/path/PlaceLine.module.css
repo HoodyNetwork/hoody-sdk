@@ -1,0 +1,139 @@
+/* Where something goes: the label of a field over one quiet row, not a field (nothing is typed or chosen here). */
+.place {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-dot);
+  min-inline-size: 0;
+}
+
+.label {
+  color: var(--hx-ink);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-box-small);
+}
+
+/* Where both fields do not fit, each has a line of its own. */
+.fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+/* The folder has the longer words. */
+.fields > button {
+  flex: 2 1 14rem;
+  min-inline-size: 0;
+}
+
+.fields > button:first-child:not(:last-child) {
+  flex: 1 1 9rem;
+}
+
+.note {
+  color: var(--hx-muted);
+  font-size: var(--fs-sm);
+}
+
+/* A drive's name and a long path take a second line on a phone. */
+.box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-3);
+  min-inline-size: 0;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-1);
+  background: var(--hx-fill);
+  color: var(--hx-ink);
+  font-size: var(--fs-md);
+  line-height: var(--lh-box-body);
+}
+
+.name {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+  font-weight: var(--fw-semibold);
+}
+
+.name > svg {
+  flex: none;
+}
+
+.word {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The folders before the last one give way first ("/home/user/pro…/photos"); the last piece only when it is alone too long. */
+.path {
+  position: relative;
+  display: flex;
+  min-inline-size: 0;
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+}
+
+.head,
+.tail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+
+/* All the room that is missing comes out of the folders, down to five letters of them; only then out of the last piece. Shorter ones
+   ("/tmp") stay whole: without them the path would read as one at the root. */
+.head {
+  flex: none;
+}
+
+.long {
+  flex: 0 1000000 auto;
+  min-inline-size: 5ch;
+}
+
+.last {
+  display: flex;
+  flex: 0 1 auto;
+  min-inline-size: 0;
+}
+
+.tail {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+}
+
+.end {
+  flex: none;
+  white-space: pre;
+}
+
+/* Heard, not drawn: the whole path in one piece. Not selected, or a copied path would hold it twice. */
+.srOnly {
+  user-select: none;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.result {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+}
+
+.said {
+  flex: none;
+}
+
+.result .path {
+  color: var(--hx-ink);
+}

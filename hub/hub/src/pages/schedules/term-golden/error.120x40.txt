@@ -1,16 +1,16 @@
  ▐━┓ HOODY HUB                                      ◆ Personal ▾  Computers not loaded ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Schedules
- Computers             │
- Files                 │  !  Schedules couldn't load                                                 Try again  Details
- Bots                  │     The Hub couldn’t load this information.
- Email                 │
- Domains               │
+ Computers             │  Commands, web requests, scripts and agent tasks that run by themselves
+ Files                 │  at set times.
+ Bots                  │
+ Email                 │  !  Schedules couldn't load                                                 Try again  Details
+ Domains               │     The Hub couldn’t load this information.
  Board                 │
  Demo                  │
  Vault                 │
                        │
 On this computer       │
- Programs              │
+ Programs & apps       │
 ▌Schedules             │
  Scripts               │
  Logs                  │

@@ -35,7 +35,8 @@ for (const [cols, rows, name, was, now] of [
     unArm = withGateArm(600, () => performance.now());
     s = await renderPage({ page: 'bots', fx: 'waitingApprove', path: `/bots?sel=${CHIEF}`, cols, rows, settleMs: 3000 });
     await until(() => s!.frame.includes('Deny'));
-    for (let i = 0; i < 80 && !focused().startsWith(name); i++) await s.keys.press('tab');
+    // From the card the first Tab goes to the message box, so this is once round the whole page: 81 steps at 120x40.
+    for (let i = 0; i < 90 && !focused().startsWith(name); i++) await s.keys.press('tab');
     expect(focused().startsWith(name), focused()).toBe(true);
     await sleep(800); await s.settle();
     await s.keys.press('return');

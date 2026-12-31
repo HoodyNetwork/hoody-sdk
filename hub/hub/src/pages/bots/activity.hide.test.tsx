@@ -25,17 +25,17 @@ describe('which lines are task updates', () => {
 });
 
 describe('the Activity log', () => {
-  it('shows every line until the box is ticked', async () => {
+  it('shows every line until the button is pressed', async () => {
     await open();
     const l = await log();
     expect((await l.findAllByText(REPORT)).length).toBeGreaterThan(0);
-    expect(screen.getByRole('checkbox', { name: strings['activity.hideTasks'] })).not.toBeChecked();
+    expect(screen.getByRole('button', { name: strings['activity.hideTasks'] })).toHaveAttribute('aria-pressed', 'false');
     expect(screen.queryByText(/task updates? hidden/)).toBeNull();
   });
 
   it('ticking it hides the reports and ended tasks, keeps the rest, says how many, and writes tasks=hide', async () => {
     const { router } = await open();
-    await userEvent.click(await screen.findByRole('checkbox', { name: strings['activity.hideTasks'] }));
+    await userEvent.click(await screen.findByRole('button', { name: strings['activity.hideTasks'] }));
     await waitFor(() => expect(screen.queryAllByText(REPORT)).toHaveLength(0));
     expect(screen.queryAllByText(ENDED)).toHaveLength(0);
     const l = await log();
@@ -47,8 +47,8 @@ describe('the Activity log', () => {
 
   it('opens already hidden from the address, and unticking brings the lines back', async () => {
     const { router } = await open('&tasks=hide');
-    const box = await screen.findByRole('checkbox', { name: strings['activity.hideTasks'] });
-    expect(box).toBeChecked();
+    const box = await screen.findByRole('button', { name: strings['activity.hideTasks'] });
+    expect(box).toHaveAttribute('aria-pressed', 'true');
     expect(screen.queryAllByText(REPORT)).toHaveLength(0);
     await userEvent.click(box);
     expect((await screen.findAllByText(REPORT)).length).toBeGreaterThan(0);

@@ -27,7 +27,9 @@ import AiTab from '../tab';
 import { attemptKey, closeAttempts, createCloseAttempts, type CloseAttempt } from './closeAttempts';
 import { CloseDialog } from './CloseDialog';
 import menu from './ConvMenu.strings.en.json';
-import cl from './Pane.strings.en.json';
+import { folderRules } from '../folders/fixtures';
+import home from '../folders/home/home.strings.en.json';
+import { folderLink } from '../links';
 import { resetAttemptsForTests } from '@kit/agent/convComposer';
 import { createDeleteAttempts, deleteAttempts, type DeleteAttempt } from './deleteAttempts';
 import { DeleteDialog } from './DeleteDialog';
@@ -217,7 +219,8 @@ const provider: ActiveConversationProvider = {
 };
 
 async function openTab(path: string) {
-  bootFixtureCore({ rules: [...chatRules({}), reply(agent.usageRoutes.session, () => answers.ok({ items: [], totals: null, next_after_id: 0, has_more: false }))] });
+  // The folder's page finds its computer in the account's own list.
+  bootFixtureCore({ rules: [...folderRules(), ...chatRules({}), reply(agent.usageRoutes.session, () => answers.ok({ items: [], totals: null, next_after_id: 0, has_more: false }))] });
   act(() => chooseComputer(atlas));
   const router = createRouter({ routeTree: createRootRoute({ component: AiTab }), history: createMemoryHistory({ initialEntries: [path] }) });
   await act(async () => {
@@ -272,25 +275,22 @@ describe('the AI tab passes the settle answer to every mount', () => {
     await linksTheAnswer(await dlg());
   });
 
-  // Both chat list variants (This computer: HereList; All computers: AllList), each
-  // row dialog (Rename, Close, Delete), each with a trim of the chat still waiting.
-  for (const scope of ['here', 'all'] as const) {
-    for (const kind of ['rename', 'close', 'delete'] as const) {
-      it(`the chat list (${scope}) row ${kind}, with a trim of the chat still waiting, links the settle answer`, async () => {
-        trimAttempts.set({ key: key(), chat: heldRec().chat, turn: 0, calls, phase: 'unknown' } as TrimAttempt);
-        await openTab('/ai');
-        const rowId = scope === 'all' ? `${atlas.id}|${PERSONAL}/${SID}` : `${PERSONAL}/${SID}`;
-        if (scope === 'all') {
-          await waitFor(() => { if (!document.querySelector(`tr[data-row-id="${PERSONAL}/${SID}"]`)) throw new Error('no row'); });
-          await act(async () => { fireEvent.click(screen.getByRole('radio', { name: cl['scope.all'] })); });
-        }
-        const row = await waitFor(() => { const r = document.querySelector(`tr[data-row-id="${rowId}"]`); if (!r) throw new Error('no row'); return r as HTMLElement; });
-        await act(async () => { fireEvent.click(within(row).getByRole('button', { name: 'Row actions' })); });
-        await act(async () => { fireEvent.click(await screen.findByRole('menuitem', { name: new RegExp(menu[`menu.${kind}`]) })); });
-        const d = await dlg();
-        expect(within(d).getByText(menu[`${kind}.busy`], { exact: false })).toBeInTheDocument();
-        await linksTheAnswer(d);
-      });
-    }
+  // The list of a folder's chats, each row dialog (Rename, Close, Delete), each with a trim of the chat still waiting.
+  for (const kind of ['rename', 'close', 'delete'] as const) {
+    it(`a folder's chats: row ${kind}, with a trim of the chat still waiting, links the settle answer`, async () => {
+      trimAttempts.set({ key: key(), chat: heldRec().chat, turn: 0, calls, phase: 'unknown' } as TrimAttempt);
+      await openTab(folderLink({ computer: HANDLE, realm: PERSONAL, path: '/home/ada/projects/my-app' }));
+      // The folder's page draws its chats as rows of its own (folders/home/parts.tsx ChatLines): the row is the one that opens this chat and has its menu.
+      const acts = await waitFor(() => {
+        const row = [...document.querySelectorAll('li')].find((r) => r.querySelector(`a[href*="/ai/c/${SID}?"]`));
+        if (!row) throw new Error(`no row in ${document.body.textContent}`);
+        return within(row).getByRole('button', { name: new RegExp(`^${home['row.actions'].replace('{{name}}', '')}`) });
+      }, { timeout: 5000 });
+      await act(async () => { fireEvent.click(acts); });
+      await act(async () => { fireEvent.click(await screen.findByRole('menuitem', { name: new RegExp(menu[`menu.${kind}`]) })); });
+      const d = await dlg();
+      expect(within(d).getByText(menu[`${kind}.busy`], { exact: false })).toBeInTheDocument();
+      await linksTheAnswer(d);
+    });
   }
 });

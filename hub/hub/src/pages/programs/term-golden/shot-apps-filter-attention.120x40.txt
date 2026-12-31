@@ -1,20 +1,20 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Programs                                             [Use with your agent]   + Launch an app
- Computers             │  Apps on atlas: programs you open only when you need them.
- Files                 │   Running programs   Apps   Ports & aliases
- Bots                  │  ───────────────────━━━━━━────────────────────────────────────────────────────────────────────
- Email               3 │
- Domains               │  / Search opened apps       ( ) Any  ( ) Running 4  ( ) Stopped 2  (•) Needs attention 3
- Board                 │  3 apps  [↻ Refresh]
- Demo                  │
- Vault                 │    Name                             State                 Opens in        Action
-                       │  ▌   btop                           ✗ Error               Terminal        [Open again]       ⋯
-On atlas ▾             │      Installed
-▌Programs              │      sqlite-web                     ● Check needed        Web             [Check again]      ⋯
- Schedules             │      pkgx
- Scripts               │      Open WebUI                     ✗ Port in use         Web             [See open apps]    ⋯
- Logs                  │      Registry
- Tunnels               │
+ Home                  │  Programs & apps              [Use with your agent]  [Keep a program running]   + Open an app
+ Computers             │  Apps open when you need them. Programs stay on in the background.
+ Files                 │  On atlas
+ Bots                  │   Background programs   Apps   Ports & aliases
+ Email               3 │  ──────────────────────━━━━━━─────────────────────────────────────────────────────────────────
+ Domains               │
+ Board                 │  / Search opened apps       ( ) Any  ( ) Running 4  ( ) Stopped 2  (•) Needs attention 3
+ Demo                  │  3 apps  [↻ Refresh]
+ Vault                 │
+                       │    Name                             State                 Opens in        Action
+On atlas ▾             │  ▌   btop                           ✗ Error               Terminal        [Open again]       ⋯
+▌Programs & apps       │      Installed
+ Schedules             │      sqlite-web                     ● Check needed        Web             [Check again]      ⋯
+ Scripts               │      pkgx
+ Logs                  │      Open WebUI                     ✗ Port in use         Web             [See open apps]    ⋯
+ Tunnels               │      Registry
  Notes                 │
  AI    Waiting for you │
  VMs                   │

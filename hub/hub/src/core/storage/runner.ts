@@ -11,7 +11,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import type { Outcome as OutcomeKind } from '../api';
 import { heldChanges, useChangesVersion, type HeldChange, type HeldFrom } from '../changes';
-import { useRealms } from '../realms';
+import { useSelectedRealm } from '../realms';
 
 /** The kit's OutcomeLike, as the runner keeps it (core does not import the kit; the shapes are the same). */
 export interface RunnerOutcome { kind: OutcomeKind; code?: string; message?: string }
@@ -74,7 +74,7 @@ export interface HeldOpts<V> {
 /** The realm shown now: holds sent in another realm are left out (a page can neither check nor dismiss them here),
  *  except those of a change that names its own realm (query.ts MutationOpts explicitRealm, e.g. Global): they show in
  *  every realm view, and `pick` keeps the ones this place shows. */
-export const useShownRealm = (): string => useRealms().selected;
+export const useShownRealm = (): string => useSelectedRealm();
 
 /** The first held change of a lock that `pick` accepts (its identity), re-read when core's changes move. */
 export function useHeldOf(lock: string, pick: (identity: Record<string, unknown>) => boolean): Record<string, unknown> | null {

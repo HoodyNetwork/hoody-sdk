@@ -180,7 +180,7 @@ for (const width of [1440, 390]) {
     await ledger.click();
     await expect(line(page).getByRole('heading', { name: 'Ledger' })).toBeVisible();
     // Why it waits, and the box to answer in, are both on the screen, the one above the other.
-    const why = page.getByText('Paused at its limit').filter({ visible: true });
+    const why = page.getByText('The Bot waits for you').filter({ visible: true });
     await expect(why).toBeInViewport({ ratio: 1 });
     await expect(box(page)).toBeInViewport({ ratio: 1 });
     expect((await why.boundingBox())!.y).toBeLessThan((await box(page).boundingBox())!.y);

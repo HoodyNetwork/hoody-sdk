@@ -1,28 +1,33 @@
-// Behaviour contract of New realm's picked list (web and terminal): the count and every picked computer by name,
-// however many there are. The terminal draws no inner scroll (the page scrolls), so nothing is cut off.
+// Behaviour contract of the picked computers' names (web and terminal): with one picked nothing stands there (the field names it), and
+// with many a button opens every name. The terminal shows the first six at once; the web leaves them to the field's own line.
 import { scenarios } from '../../../kit/scenario-types';
 import { PickedList } from './PickedList';
 
 const MANY = Array.from({ length: 12 }, (_, i) => ({ id: `c${i}`, name: `node-${String(i + 1).padStart(2, '0')}`, color: null }));
+const OPEN = { role: 'button', name: /Show all 12 names|and 6 more/ } as const;
 
 export default scenarios('PickedList', PickedList, {
   ignored: {
-    label: 'the web list\'s accessible name; in the terminal the rows sit under the summary\'s own "Computers" label',
-    preview: 'the initial number of names on the web. The terminal lists every name in the page.',
+    label: 'the web list\'s accessible name; in the terminal the names stand under the field, which has its own "Computers" label',
   },
   unsupported: {},
   cases: [
     {
-      name: 'one picked: the count and the name',
-      props: { count: '1 computer', label: 'Picked computers', items: [{ id: 'a', name: 'atlas', color: null }] },
+      name: 'one picked: nothing is said twice',
+      props: { label: 'Picked computers', items: MANY.slice(0, 1) },
       steps: [],
-      expect: { nodes: [{ target: { text: /1 computer/ } }, { target: { text: /atlas/ } }] },
+      expect: { nodes: [{ target: { text: /node-01/ }, absent: true }] },
     },
     {
-      name: 'a long list: every name is there, the first and the last',
-      props: { count: '12 computers', label: 'Picked computers', items: MANY },
-      steps: [],
-      expect: { nodes: [{ target: { text: /12 computers/ } }, { target: { text: /node-01/ } }, { target: { text: /node-12/ } }] },
+      name: 'a long list: a button opens every name, and folds them again',
+      props: { label: 'Picked computers', items: MANY },
+      steps: [
+        { expect: { nodes: [{ target: { text: /node-12/ }, absent: true }] } },
+        { press: OPEN },
+        { expect: { nodes: [{ target: { text: /node-01/ } }, { target: { text: /node-12/ } }] } },
+        { press: { role: 'button', name: 'Show less' } },
+      ],
+      expect: { nodes: [{ target: { text: /node-12/ }, absent: true }, { target: OPEN }] },
     },
   ],
 });

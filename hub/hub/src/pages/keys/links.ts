@@ -10,6 +10,9 @@ export const links = {
   find: (name: string) => `/keys?q=${encodeURIComponent(name)}`,
   /** Open the New key form once (Home's first steps). */
   create: "/keys?new=1",
+  /** The same form with a set of rights already ticked, for a page that shows how to call it from one's own program. The set
+   *  is one of the fixed ones this page knows (logic.ts KEY_SETS), never a list; the person can change every tick. */
+  createFor: (set: "mail-read" | "mail-send") => `/keys?new=1&for=${set}`,
   /** Open "Share a realm" once (the shell's realm menu); `realm` is preselected when the account lists it. It rides
    *  the shell's realm-link key (shell/realmParam.tsx OPEN_REALM, pinned equal there): the shell switches to it
    *  first. */

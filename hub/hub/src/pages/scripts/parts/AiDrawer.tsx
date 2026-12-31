@@ -2,9 +2,10 @@
 // worth knowing, the checker's verdict), then put it in the editor. Nothing is saved from here: the proposal
 // becomes the editor's text and goes through the same check and Save as a hand edit.
 // Known secrets in the code are masked before anything is sent and restored byte for byte in the answer.
-import { Button, CodeBlock, Drawer, EmptyState, ItemList, ProblemList, Section, Stack, SubSection, TextField, Verdict, VerdictMark, useStrings } from '@kit';
+import { Button, CodeBlock, Drawer, IconButton, InfoTip, LeaveGuard, PixelSign, EmptyState, FormSection, ItemList, ProblemList, Section, Stack, SubSection, TextField, Verdict, VerdictMark, useStrings } from '@kit';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useValidate } from '../data';
+import { WriterModel, useWriterModel } from './WriterModel';
+import { useScriptsTarget, useValidate } from '../data';
 import { changesOf, diff, extract, folderOf, verdictOf, type Verdict as CheckVerdict } from '../logic';
 import { detectLiterals, mask, unmask } from '../secrets';
 import strings from '../strings.en.json';
@@ -13,6 +14,7 @@ import { ChangeBanner } from './Bits';
 import { askNoteKey, askNoteVars, useAsk, type AskResult } from './useAsk';
 import { AgentSignIn, useAgentSignIn } from './AgentSignIn';
 import s from './parts.module.css';
+import b from './Bench.module.css';
 
 export interface AiDrawerProps {
   isOpen: boolean;
@@ -28,6 +30,8 @@ export interface AiDrawerProps {
   /** false while the editor cannot take a new text (a save or a read is out, or a change is held): Use it is off. */
   canUse?: boolean;
   onUse: (code: string) => void;
+  /** On the bench: drawn in place under the code, not as a drawer over it. Folded keeps the words and the proposal. */
+  inline?: { folded: boolean; onFold: (folded: boolean) => void; /** Its button is the one main action now (no change waits for Save). */ lead: boolean };
 }
 
 interface Proposal {
@@ -40,11 +44,13 @@ interface Proposal {
 }
 
 /** Ask the assistant for a script change and show the proposal for review. */
-export function AiDrawer({ isOpen, onClose, item, comp, current, readFailed = false, failure, canUse = true, onUse }: AiDrawerProps) {
+export function AiDrawer({ isOpen, onClose, item, comp, current, readFailed = false, failure, canUse = true, onUse, inline }: AiDrawerProps) {
   const t = useStrings(strings);
   const validate = useValidate();
   // A closed drawer is away from the place: an answer that comes in meanwhile is not claimed (it stays stored for the next view).
   const ask = useAsk(`${comp.id}\u0000${item.path}${isOpen ? '' : '\u0000closed'}`, comp, item.path);
+  const target = useScriptsTarget();
+  const [failureCode, setFailureCode] = useState<string>();
   const [text, setText] = useState('');
   const [proposal, setProposal] = useState<Proposal | null>(null);
   const [verdict, setVerdict] = useState<CheckVerdict | null>(null);
@@ -57,10 +63,12 @@ export function AiDrawer({ isOpen, onClose, item, comp, current, readFailed = fa
   // Send signs the agent in first when it is signed out and the box is ticked; the ask goes after the proof.
   // The drawer's open lifetime is the sign-in's view: closing it drops a pending ask and the next opening starts ticked.
   const signIn = useAgentSignIn(comp, () => void sendNow(), isOpen ? 'open' : 'closed');
+  const model = useWriterModel(isOpen && target?.container.id === comp.id ? target : null, comp.agentRealm, comp.name, signIn.busy || ask.busy || ask.locked);
 
   // A fix starts from what failed; the words are the person's to change.
   useEffect(() => {
     if (!isOpen) {
+      setFailureCode(undefined);
       seq.current++;
       setProposal(null);
       setVerdict(null);
@@ -105,9 +113,10 @@ export function AiDrawer({ isOpen, onClose, item, comp, current, readFailed = fa
     if (seq.current === mine) setVerdict(verdictOf(v?.data ?? null));
   };
 
-  const send = async () => {
+  const pressedModel = useRef(model.pick);
+  const send = () => {
     if (!current || !text.trim()) return;
-    await signIn.press();
+    model.request((now) => { pressedModel.current = now.pick; void signIn.press(); });
   };
   const sendNow = async () => {
     if (!current || !text.trim()) return;
@@ -118,7 +127,8 @@ export function AiDrawer({ isOpen, onClose, item, comp, current, readFailed = fa
     const m = mask(current, secrets);
     if ('error' in m) return setNote(t('ai.err.placeholder'));
     const prompt = `${text.trim()}\n\n${t('ai.codeIntro')}\n\`\`\`ts\n${m.text}\n\`\`\``;
-    const r = await ask.ask(prompt, m);
+    setFailureCode(undefined);
+    const r = await ask.ask(prompt, m, pressedModel.current);
     // A press that found another ask out at its place continued that one and sent nothing of its own: the answer that comes in is
     // of that ask, not of this prompt, so it is not put in front of the person as the answer to it.
     if (r?.joined) {
@@ -132,7 +142,9 @@ export function AiDrawer({ isOpen, onClose, item, comp, current, readFailed = fa
   };
   const checkAsk = async () => {
     const token = seq.current;
-    await take(await ask.check(), token);
+    const r = await ask.check();
+    if (seq.current === token) setFailureCode(r?.code);
+    await take(r, token);
   };
 
   const changes = useMemo(() => (proposal && current ? changesOf(current, proposal.code) : []), [proposal, current]);
@@ -151,44 +163,25 @@ export function AiDrawer({ isOpen, onClose, item, comp, current, readFailed = fa
     </Button>
   );
 
-  return (
-    <Drawer resizeKey="scripts-ai-drawer" overlayId="scripts-ai"
-      isOpen={isOpen}
-      onOpenChange={(o) => !o && onClose()}
-      title={t(failing ? 'ai.titleFix' : 'ai.title')}
-      subtitle={t('ai.sub', { name: item.name })}
-      size="lg"
-      height={proposal ? 'full' : 'fit'}
-      dirty={proposal !== null || (text.trim() !== '' && text !== prefill.current)}
-      // Not `tab`: Use this change opens the Code tab itself.
-      guardParams={['sel']}
-      // One primary per state: Send until there is a proposal, then Use this change (Send stays as the way to ask again).
-      // Close is the kit's Cancel, so it asks first over unsent words, as × and Esc do.
-      cancel={t('ai.close')}
-      primary={
-        proposal ? (
-          <Button
-            key="use"
-            variant="primary"
-            icon="check"
-            isDisabled={useOff}
-            onPress={() => {
-              if (useOff || !proposal) return;
-              onUse(proposal.code);
-              onClose();
-            }}
-          >
-            {t('ai.use')}
-          </Button>
-        ) : (
-          sendButton('primary')
-        )
-      }
-      secondary={ask.busy ? <Button key="stop" variant="ghost" onPress={() => void ask.stop()}>{t('ai.stop')}</Button> : proposal ? sendButton('secondary') : undefined}
+  const dirty = proposal !== null || (text.trim() !== '' && text !== prefill.current);
+  const useButton = (
+    <Button
+      key="use"
+      variant="primary"
+      icon="check"
+      isDisabled={useOff}
+      onPress={() => {
+        if (useOff || !proposal) return;
+        onUse(proposal.code);
+        onClose();
+      }}
     >
-      <Stack gap={4}>
-        <TextField label={t('ai.ask')} description={secrets.length > 0 ? t('ai.masked', { count: secrets.length }) : t('ai.askBody')} value={text} onChange={setText} multiline rows={4} />
-        <AgentSignIn comp={comp} state={signIn} button={t('ai.send')} myself={false} blocked={blocked} />
+      {t('ai.use')}
+    </Button>
+  );
+  const stopButton = <Button key="stop" variant="ghost" onPress={() => void ask.stop()}>{t('ai.stop')}</Button>;
+  const result = (
+    <>
         <ChangeBanner out={ask.out} what="ask" onDismiss={ask.settle} onCheck={checkAsk} onForce={ask.force} />
         {note ? <p className={s.hint} role="status">{note}{/* one-line live hint */}</p> : null}
         {proposal ? (
@@ -212,6 +205,7 @@ export function AiDrawer({ isOpen, onClose, item, comp, current, readFailed = fa
                 <CodeBlock
                   wrap
                   lang="diff"
+                  diffOf="ts"
                   label={t('ai.diff')}
                   code={stat.ops
                     .filter((o) => o.t !== ' ')
@@ -222,9 +216,68 @@ export function AiDrawer({ isOpen, onClose, item, comp, current, readFailed = fa
               ) : null}
             </Stack>
           </Section>
-        ) : !ask.busy && !note ? (
+        ) : !ask.busy && !note && !inline ? (
           <EmptyState size="sm" icon="sparkle" title={t('ai.empty')} body={t('ai.emptyBody')} />
         ) : null}
+    </>
+  );
+
+  // The bench: the same ask under the code. Closing over words or a proposal only folds it, so nothing is lost by it.
+  if (inline) {
+    if (!isOpen) return null;
+    return (
+      <section className={b.assistant} aria-label={t('ai.title')} hidden={inline.folded}>
+        <LeaveGuard active={dirty} params={['sel']} />
+        <div className={b.assistantHead}>
+          <PixelSign name="bot" />
+          <strong>{t(failing ? 'ai.titleFix' : 'ai.title')}</strong>
+          <InfoTip subject={t('ai.title')} text={t('ai.sub', { name: item.name })} />
+          <span className={b.free} />
+          <IconButton icon="chevron-down" size="sm" label={t('ai.close')} onPress={() => (dirty || ask.busy || ask.locked ? inline.onFold(true) : onClose())} />
+        </div>
+        <div className={b.assistantBody}>
+          <Stack gap={3}>
+            <TextField label={t('ai.ask')} description={secrets.length > 0 ? t('ai.masked', { count: secrets.length }) : t('ai.askBody')} value={text} onChange={setText} multiline rows={2} />
+            <WriterModel model={model} code={ask.out?.code ?? failureCode} />
+            <AgentSignIn comp={comp} state={{ ...signIn, press: async () => send() }} button={t('ai.send')} myself={false} blocked={blocked} />
+            {result}
+          </Stack>
+        </div>
+        <div className={b.assistantFoot}>
+          {ask.busy ? stopButton : null}
+          {/* Close only folds it over a proposal; this lets it go. Never over typed words alone: one press would lose them. */}
+          {proposal && !ask.busy && !ask.locked ? <Button key="discard" variant="ghost" onPress={onClose}>{t('magic.discard')}</Button> : null}
+          {sendButton(inline.lead && !proposal ? 'primary' : 'secondary')}
+          {proposal ? useButton : null}
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <Drawer sign="scripts" resizeKey="scripts-ai-drawer" overlayId="scripts-ai"
+      isOpen={isOpen}
+      onOpenChange={(o) => !o && onClose()}
+      title={t(failing ? 'ai.titleFix' : 'ai.title')}
+      subtitle={t('ai.sub', { name: item.name })}
+      size="lg"
+      height={proposal ? 'full' : 'fit'}
+      dirty={dirty}
+      // Not `tab`: Use this change opens the Code tab itself.
+      guardParams={['sel']}
+      // One primary per state: Send until there is a proposal, then Use this change (Send stays as the way to ask again).
+      // Close is the kit's Cancel, so it asks first over unsent words, as × and Esc do.
+      cancel={t('ai.close')}
+      primary={proposal ? useButton : sendButton('primary')}
+      secondary={ask.busy ? stopButton : proposal ? sendButton('secondary') : undefined}
+    >
+      <Stack gap={4}>
+        <FormSection label={t('ai.ask')}>
+          <TextField label={t('ai.ask')} description={secrets.length > 0 ? t('ai.masked', { count: secrets.length }) : t('ai.askBody')} value={text} onChange={setText} multiline rows={4} />
+          <WriterModel model={model} code={ask.out?.code ?? failureCode} />
+          <AgentSignIn comp={comp} state={{ ...signIn, press: async () => send() }} button={t('ai.send')} myself={false} blocked={blocked} />
+        </FormSection>
+        {result}
       </Stack>
     </Drawer>
   );

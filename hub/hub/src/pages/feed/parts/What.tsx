@@ -1,7 +1,7 @@
 // What a Feed does, said once at the top of it: its Bots ask, a press answers, drafts come of it. The sentence names the Bots of
 // this Feed, and each name leads to that Bot. A wide page has the whole sentence under its title; a phone a short one under the
 // Feed's name, which counts the Bots where their names do not fit.
-import { InfoTip, Link, SrOnly, byLocale, useSearchParam, useStringParts, useStrings } from '@kit';
+import { SignText, InfoTip, Link, byLocale, useSearchParam, useStringParts, useStrings } from '@kit';
 import { botKeyOf } from '@core';
 import { Fragment, useRef, type ReactElement } from 'react';
 import { links as botLinks } from '../../bots/links';
@@ -34,7 +34,7 @@ function named(all: readonly Named[], marks: boolean, rest: ReactElement | null)
         if (!x) return <Fragment key="~rest">{rest}</Fragment>;
         return (
           <Link key={x.key} href={x.to} variant="plain">
-            <span className={s.whatBot}>{marks && <Mark name={x.name} />}<span data-literal="">{x.name}</span></span>
+            <span className={s.whatBot}><SignText sign={marks ? { bot: x.name } : undefined}><span data-literal="">{x.name}</span></SignText></span>
           </Link>
         );
       })}
@@ -102,19 +102,6 @@ export function What({ at, feed, bots, isBeside }: WhatProps) {
   };
   // Behind the last word, also when the sentence takes a second line; on a phone, whose line is measured, beside it.
   return <div className={s.whatLine}><p ref={words} className={s.what} data-feed-what="">{said()}{wide && <>{'\u00a0'}<FeedTip /></>}</p>{!wide && <FeedTip />}</div>;
-}
-
-/** The Bots of a Feed beside its name: their marks, and their number for a screen reader. */
-export function Faces({ feed, bots }: { feed: Feed; bots: FeedBots }) {
-  const t = useStrings(feedStrings);
-  const names = feed.bots.flatMap((id) => bots.nameOf(id) ?? []);
-  if (names.length === 0) return feed.bots.length > 0 ? <span className={s.small}>{t('top.bots', { count: feed.bots.length })}</span> : null;
-  return (
-    <span className={s.faces}>
-      <SrOnly>{t('top.bots', { count: feed.bots.length })}</SrOnly>
-      <Marks names={names} />
-    </span>
-  );
 }
 
 /** The marks of some Bots side by side, and how many more there are. For the eye only: the words beside it say the number. */

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type ReactElement, useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -67,7 +67,11 @@ const KINDS: Kind[] = [
   {
     name: 'TimeField',
     field: (p) => <TimeField label="F" value={p.value} onChange={p.set} errorMessage={p.bad} />,
-    fix: async () => void (await userEvent.type(screen.getByLabelText('F'), '09:30')),
+    fix: async () => {
+      await userEvent.click(screen.getByRole('button', { name: /F/ }));
+      await userEvent.type(await screen.findByRole('textbox', { name: 'Time' }), '09:30{Enter}');
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    },
   },
 ];
 
@@ -146,17 +150,27 @@ describe('a page error that is still showing does not block the next Save', () =
 });
 
 describe('a field with no page error keeps the native refusal', () => {
-  it('a TimeField whose typed text is no time refuses the submit', async () => {
+  // A time is typed inside the field's window: what is no time is refused there and never reaches the page or the form.
+  it('typed text that is no time stays inside the TimeField: neither the page nor the form gets it', async () => {
     const onSend = vi.fn();
+    const onChange = vi.fn();
     render(
       <Form onSubmit={onSend}>
-        <TimeField label="F" value="zz" onChange={() => undefined} />
+        <TimeField label="F" value="08:00" onChange={onChange} />
         <button type="submit">Save</button>
       </Form>,
     );
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await userEvent.click(screen.getByRole('button', { name: /F/ }));
+    const box = await screen.findByRole('textbox', { name: 'Time' });
+    await userEvent.clear(box);
+    await userEvent.type(box, '99{Enter}');
+    expect(box).toBeInvalid();
+    expect(onChange).not.toHaveBeenCalled();
     expect(onSend).not.toHaveBeenCalled();
-    expect(screen.getByLabelText('F')).toBeInvalid();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.getByRole('button', { name: /F/ })).toHaveTextContent('08:00');
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it('an empty required TextField refuses the submit and shows itself invalid', async () => {

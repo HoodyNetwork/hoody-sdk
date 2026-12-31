@@ -12,7 +12,7 @@
   min-block-size: var(--option-row-h);
   padding: var(--pad-row-y) var(--pad-row-x);
   border: 0;
-  border-radius: var(--r-2);
+  border-radius: var(--r-btn-wide);
   background: transparent;
   color: var(--hx-ink);
   text-align: start;
@@ -89,4 +89,26 @@
     outline: var(--bw-2) solid Highlight;
     outline-offset: calc(var(--bw-2) * -1);
   }
+}
+
+/* stylelint-disable selector-attribute-quotes -- Pure kit selectors use unquoted identifiers. */
+:root[data-hx-look=studio] .item {
+  min-block-size: var(--list-row-h);
+  border-block-end: var(--bw) solid var(--hx-line);
+  border-radius: 0;
+  gap: var(--list-part-gap);
+  padding-inline: var(--sp-2);
+}
+
+:root[data-hx-look=studio] .item:first-child:has(+ .item) {
+  border-block-start: var(--bw) solid var(--hx-line);
+}
+
+:root[data-hx-look=studio] .label {
+  font: var(--t-list-name);
+}
+
+:root[data-hx-look=studio] :is(.label, .meta) {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }

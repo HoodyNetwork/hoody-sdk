@@ -1,8 +1,8 @@
  ≡  ▐━┓ HOODY                   ◆ All realms ▾  No computers yet ▾  [A]  ^K · ?
- Plans & Billing                                      Wallet $0.00   Add funds
+ Billing                                              Wallet $0.00   Add funds
  Choose a machine by location, hardware and first payment.
-  Plans   Bare metal   Wallet & usage   Documents
- ────────━━━━━━━━━━━━──────────────────────────────────────────────────────────
+  Wallet & usage   Plans   Bare metal   Documents
+ ─────────────────────────━━━━━━━━━━━━─────────────────────────────────────────
  The Free plan isn’t available for your account or region right now.
  (•) Rent a server  ( ) Your reservations  Manage servers and renewals
  / Search servers       Filters ▾                       12 servers  [↻ Refresh]

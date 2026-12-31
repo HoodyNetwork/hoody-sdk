@@ -4,6 +4,11 @@ import type { IconName } from '@kit/icons';
 
 /** The public repository of the Hoody SDK, where the Hub's source ships too. */
 export const HUB_REPO = 'https://github.com/HoodyNetwork/hoody-sdk';
+/** The one-file Hub on the web Hub's own site, for a terminal's rows; a web page asks core's hubFileUrl(). */
+export const HUB_FILE_PATH = '/auth/hoody-hub.html';
+/** Hoody's documentation, and what changed in Hoody. */
+export const HOODY_DOCS = 'https://docs.hoody.com';
+export const HOODY_NEWS = 'https://hoody.com/changelog/';
 /** Hoody's account on X. */
 export const HOODY_X = 'https://x.com/Hoody_AI';
 

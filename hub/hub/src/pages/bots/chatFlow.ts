@@ -106,6 +106,15 @@ export function commandText(c: Pick<Channel, 'kind' | 'view'>, cmd: string): str
   return on ? `${prefix}${cmd}` : null;
 }
 
+/** The same command as it must stand in a group. Telegram with privacy mode on passes on a command that names the bot (/bind@name);
+ *  a bare one only after that bot wrote there last. The other apps take the mention after it (`at`: words for it without a known name). */
+export function groupCommandText(c: Pick<Channel, 'kind' | 'view' | 'identity'>, cmd: string, at: string): string | null {
+  const text = commandText(c, cmd);
+  const name = botAddress(c)?.at;
+  if (text === null || c.kind !== 'telegram') return text && `${text} ${name ?? at}`;
+  return name && text.startsWith('/') ? `${text}${name}` : text;
+}
+
 /** In groups the Bot reads only messages for it (a mention, a reply, a command) unless the app turned that off. */
 export const mentionOnly = (c: Pick<Channel, 'view'>): boolean => effectiveOf(c.view, 'mention_only') !== false;
 

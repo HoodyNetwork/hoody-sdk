@@ -7,15 +7,15 @@ import { renderPage, screen, userEvent, waitFor } from "@app/testing";
 import { transport } from "@core/transport";
 import page from "./page";
 import strings from "./strings.en.json";
+import { openSshField, SSH_PATH } from "./testSsh";
 
 const SK = "sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIAABAgMEBQYHCAkKCwwNDg8QERITFBUWFxgZGhscHR4fAAAABHNzaDo= me@yubi";
 const box = () => screen.getByLabelText(strings["ssh.field"]) as HTMLTextAreaElement;
 
 describe("keys: a security key's public line in the SSH key box", () => {
   it("stays in the box when pasted, is never called private, and Save says it is not a key it takes", async () => {
-    await renderPage(page);
-    await userEvent.click(await screen.findByRole("tab", { name: new RegExp(strings["tab.ssh"]) }));
-    await userEvent.click(await screen.findByRole("button", { name: strings["ssh.replace"] }));
+    await renderPage(page, { path: SSH_PATH });
+    await openSshField("replace");
     await userEvent.click(box());
     await userEvent.paste(SK);
     expect(box()).toHaveValue(SK);

@@ -2,15 +2,18 @@
 //
 // | # | Behaviour | Test |
 // |---|---|---|
-// | 1 | Needs you names the computer that needs a look and the waiting Bot; Open goes to Computers, Review to Bots | 'Needs you: … leads to …' |
+// | 1 | Needs you names the computer that needs a look and the chats that wait; Open goes to Computers, Answer to the chat | 'Needs you: … leads to …' |
 // | 2 | Pressing a realm in Your realms shows that realm: the top bar names it, the card marks it Showing | 'Your realms: …' |
 // | 3 | Customize: a card switched off leaves Home and stays off; Reset to default brings it back | 'Customize: …' |
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
 import { act, semanticsOf, type SemNode } from '../../term/prim/semantics';
-import bots from '../bots/strings.en.json';
 import computers from '../computers/strings.en.json';
+import { showEveryCard } from './allCards.testing';
 import strings from './strings.en.json';
+
+/** The first chat that waits, in the fixture. */
+const CHAT = 'Find out why the game server stutters';
 
 let s: PageSession | null = null;
 afterEach(() => { s?.close(); s = null; });
@@ -35,30 +38,36 @@ const top = (): string => s!.frame.split('\n')[0] ?? '';
 /** The page header's title (the top bar names no page). */
 const pageTitle = (): string => flat(tree()).filter((n) => n.role === 'heading' && n.level === 1).map((n) => n.name ?? '').join(' ');
 
-// The fixture realm holds a computer that needs a look (ember, failed) and a running computer's Bot waits at a gate.
+// The fixture realm holds a computer that needs a look (ember, failed) and two chats that wait for an answer.
 // The computer's action names it ("Open ember"): the words sit beside the line, and "Open" alone names no object.
-for (const [action, page] of [[strings['needs.computer.action'].replace('{{name}}', 'ember'), computers.title], [strings['needs.bots.action'], bots.title]] as const) {
+for (const [action, page] of [[strings['needs.computer.action'].replace('{{name}}', 'ember'), computers.title], [strings['needs.answer'], 'AI']] as const) {
   test(`Needs you: "${action}" leads to ${page}`, async () => {
     s = await renderPage({ page: 'home', fx: 'attention', cols: 120, rows: 40 });
     await s.settle();
     clean();
     expect(says(strings['needs.title'])).toBe(true);
     expect(says(strings['needs.computer'].replace('{{name}}', 'ember'))).toBe(true);
-    expect(says(strings['needs.bots_one'])).toBe(true);
-    expect(pageTitle()).not.toContain(page);
+    expect(says(CHAT)).toBe(true);
+    // This page is "AI & Bots", so the name AI alone does not tell the pages apart.
+    const here = pageTitle();
+    expect(here).toBe(strings.title);
     // One band, no blank row inside it: the title, then a line per item with its action right after its words.
     const rows = s.frame.split('\n');
     const at = rows.findIndex((l) => l.includes(strings['needs.title']));
     expect(rows[at]).toMatch(/! Needs you\s*█?\s*$/);
-    expect(rows[at + 1]).toMatch(/ember needs a look {2}\[?Open ember\]?/);
-    expect(rows[at + 2]).toMatch(/1 Bot is waiting for you {2}\[?Review\]?/);
+    // First the restart that updates a computer, with its words as they are.
+    expect(rows[at + 1], s.frame).toContain('Restart atlas to update it');
+    expect(rows.find((l) => l.includes('ember needs a look')), s.frame).toMatch(/ember needs a look +\[?Open ember\]?/);
+    // A short note stands behind its words.
+    expect(rows.find((l) => l.includes(CHAT)), s.frame).toMatch(/stutters · Waits for your answer +\[?Answer\]?/);
     // The realm is on the header's context line, not on every line here; nothing drawn is for screen readers only.
     expect(s.frame).not.toContain('in Personal');
-    expect(s.frame).not.toContain('ember needs a look. 1 Bot is waiting for you.');
+    // The spoken summary makes sentences of the lines, with a full stop after each; a drawn line has none.
+    expect(s.frame).not.toContain('ember needs a look.');
     // Needs you comes before the cards, so its action is the first of that name.
     await press(named(action, 'link')[0]);
     // A page opened at one of its items in one pane names itself on its way back ("‹ Computers"), not in a header.
-    const shown = () => pageTitle().includes(page) || s!.frame.includes(`‹ ${page}`);
+    const shown = () => pageTitle() !== here && (pageTitle().includes(page) || s!.frame.includes(`‹ ${page}`) || top().includes(` ${page} `));
     await until(shown);
     expect(shown(), s.frame).toBe(true);
   }, 240_000);
@@ -66,7 +75,7 @@ for (const [action, page] of [[strings['needs.computer.action'].replace('{{name}
 
 // The fixture account's realms, in the card's order (core/world.ts): Personal, Acme client, Lab.
 test('Your realms: pressing a realm shows it; the top bar names it and the card marks it Showing', async () => {
-  s = await renderPage({ page: 'home', cols: 120, rows: 40 });
+  s = await renderPage({ page: 'home', cols: 120, rows: 40, afterBoot: showEveryCard });
   await s.settle();
   clean();
   // A realm's name in the card is the button that shows it.
@@ -107,13 +116,13 @@ test('Your realms: pressing a realm shows it; the top bar names it and the card 
 }, 240_000);
 
 test('Customize: a card switched off leaves Home and stays off; Reset to default brings it back', async () => {
-  s = await renderPage({ page: 'home', path: '/home?customize=1', cols: 120, rows: 40 });
+  s = await renderPage({ page: 'home', path: '/overview?customize=1', cols: 120, rows: 40 });
   await s.settle();
   clean();
   const drawer = (): SemNode | undefined => flat(tree()).find((n) => n.role === 'dialog' && n.name === strings['customize.title']);
   const inDrawer = (name: string): SemNode | undefined => { const d = drawer(); return d ? named(name, 'button', [d])[0] : undefined; };
-  // The card's switch in the Customize list is named by the card.
-  const toggle = (): SemNode | undefined => named(strings['actions.title'], 'switch')[0];
+  // The card's switch in the Customize list is named by the card. This card shows from the start; most others do not here.
+  const toggle = (): SemNode | undefined => named(computers['widget.title'], 'switch')[0];
   expect(drawer()).toBeDefined();
   expect(toggle()?.states.checked).toBe(true);
   await press(toggle());
@@ -121,8 +130,8 @@ test('Customize: a card switched off leaves Home and stays off; Reset to default
   await press(inDrawer(strings['customize.done']));
   await until(() => drawer() === undefined);
   expect(drawer()).toBeUndefined();
-  // The card is gone from Home: none of its tiles' words are left.
-  expect(says(strings['actions.bot.body'])).toBe(false);
+  // The card is gone from the page.
+  expect(says(computers['widget.title'])).toBe(false);
 
   // Customize again from the header: the card is still off.
   await press(named(strings['action.customize'], 'button')[0]);
@@ -132,6 +141,6 @@ test('Customize: a card switched off leaves Home and stays off; Reset to default
   expect(toggle()?.states.checked).toBe(true);
   await press(inDrawer(strings['customize.done']));
   await until(() => drawer() === undefined);
-  expect(says(strings['actions.bot.body'])).toBe(true);
+  expect(says(computers['widget.title'])).toBe(true);
   clean();
 }, 240_000);

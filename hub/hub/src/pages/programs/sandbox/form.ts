@@ -263,6 +263,38 @@ export function applyPreset(f: Form, p: Preset, facts: ProgramFacts | null): For
   return { ...f, maxMemory: f.maxMemory || '512M', maxPids: f.maxPids || '256', privateTmp: true };
 }
 
+/** The form holds what this preset sets, whether it was picked, typed or stored: its card is marked. */
+export function presetOn(f: Form, p: Preset): boolean {
+  if (p === 'noNetwork') return f.mode === 'none';
+  if (p === 'noOutgoingTcp') return f.mode === 'restricted' && f.connectPorts.trim() === '';
+  if (p === 'readOnly') return f.readOnlyRoot;
+  // Any limit of the person's own marks it too: a card that is not marked would say that nothing is limited.
+  return f.privateTmp || [f.maxMemory, f.maxCpu, f.maxPids, f.maxOpenFiles, f.maxFileSize].some((v) => v.trim() !== '');
+}
+
+/** What taking a marked preset away changes: everything its mark stands for, nothing else. */
+export function presetOff(f: Form, p: Preset): Partial<Form> {
+  if (p === 'noNetwork') return { mode: 'full' };
+  // An empty list of ports was only the place to type them.
+  if (p === 'noOutgoingTcp') return { mode: 'full', ...(f.bindMode === 'list' && f.bindPorts.trim() === '' ? { bindMode: 'program' as const } : {}) };
+  // The folders it may still write to mean nothing without it, and the computer refuses them alone.
+  if (p === 'readOnly') return { readOnlyRoot: false, writable: '' };
+  return { maxMemory: '', maxCpu: '', maxPids: '', maxOpenFiles: '', maxFileSize: '', privateTmp: false, tmpSize: '' };
+}
+
+/** What one press on a card changed: the fields as they were and as the press left them. */
+export interface CardPress { was: Partial<Form>; now: Partial<Form> }
+
+/** A press on a preset's card. The next press on the same card puts back what the first one took or filled, as long as
+ *  nobody changed it since: a person's own values are never lost by trying a card. */
+export function pressCard(f: Form, p: Preset, facts: ProgramFacts | null, last: CardPress | undefined): { change: Partial<Form>; press: CardPress | undefined } {
+  if (last && (Object.keys(last.now) as (keyof Form)[]).every((k) => f[k] === last.now[k])) return { change: last.was, press: undefined };
+  const next: Form = presetOn(f, p) ? { ...f, ...presetOff(f, p) } : applyPreset(f, p, facts);
+  const keys = (Object.keys(next) as (keyof Form)[]).filter((k) => next[k] !== f[k]);
+  const pick = (from: Form): Partial<Form> => Object.fromEntries(keys.map((k) => [k, from[k]]));
+  return { change: pick(next), press: { was: pick(f), now: pick(next) } };
+}
+
 // ── Checks (mirrors only) ───────────────────────────────────────────────────────────────────
 
 export type Field = keyof Form | 'program';

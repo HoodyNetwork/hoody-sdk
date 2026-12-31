@@ -74,7 +74,7 @@
   "bots.noneRunning": "正在运行的电脑上没有 Bot",
   "bots.reading": "正在查找你的 Bot",
   "bots.failed": "无法读取 {{names}} 上的 Bot。",
-  "bots.waits": "等待你处理",
+  "bots.waits": "需要你处理",
   "bots.last": "上次活动 {{time}}",
   "bots.fresh": "还没有人给它写过消息",
   "ask.next": "下一个问题",

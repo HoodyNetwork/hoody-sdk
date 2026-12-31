@@ -53,8 +53,10 @@ test('120 columns: the disks too, with $29.90 in the list; a long disks line is 
   // Most of this machine is HDD: its total alone ("19.8 TB") would not say so.
   const lines = await list(120, 80);
   const at = lines.findIndex((l) => l.includes('AMD EPYC 7502P'));
-  expect(lines[at]).toMatch(/32 \/ 64\s+JP Tokyo\s+256 GB\s+3\.84 TB NVMe \+\s+\$/);
-  expect(lines[at + 1]).toContain('16 TB HDD');
+  // Every cell of a table row starts on its first line (kit/data/DataTable.term.tsx); the second kind of disk stands under the first.
+  expect(lines[at]).toMatch(/AMD EPYC 7502P\s+32 \/ 64\s+JP Tokyo\s+256 GB\s+3\.84 TB NVMe \+\s+\$228 for 30 days/);
+  expect(lines[at + 1]).toMatch(/\s16 TB HDD\s/);
+  expect(lines[at + 1]!.indexOf('16 TB HDD')).toBe(lines[at]!.indexOf('3.84 TB NVMe'));
 }, 180_000);
 
 test('list rows beside the open Ask pane keep the whole words: they wrap, so nothing is saved by short ones', async () => {

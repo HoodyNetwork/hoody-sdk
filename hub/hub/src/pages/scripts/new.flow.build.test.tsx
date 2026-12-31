@@ -69,6 +69,7 @@ async function toBuild() {
   const user = userEvent.setup();
   const r = await renderPage(page, { state: 'many', path: '/scripts/new/aaaaaaaaaa' });
   await user.type(await screen.findByRole('textbox', { name: strings['flow.what.describe'] }, SLOW), 'Count sign-ups');
+  expect(screen.getByRole('button', { name: /Hoody Free/ })).toBeTruthy();
   await user.click(btn('flow.continue'));
   await waitFor(() => expect(loc(r)).toMatch(/step=where/));
   const address = screen.getByRole('textbox', { name: strings['new.address'] });
@@ -133,6 +134,20 @@ describe('New script flow: Build it', () => {
     await user.click(btn('flow.built.again'));
     await waitFor(() => expect(io.starts.map((x) => x.n)).toEqual([1, 2]));
   });
+
+  it('keeps the description after a model refusal and offers the list', async () => {
+    const { user, r } = await toBuild();
+    await end(1, { outcome: 'failed', code: 'unknown_model' });
+    await user.click(await screen.findByRole('button', { name: 'Choose another model' }));
+    // The one list of models opens: another one is picked there.
+    const list = await screen.findByRole('dialog', { name: 'Model' }, SLOW);
+    expect(await within(list).findByRole('option', { name: /^Hoody Free/ }, SLOW)).toBeTruthy();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.getByRole('button', { name: /Hoody Free/ })).toBeTruthy());
+    r.router.history.back();
+    r.router.history.back();
+    expect(await screen.findByRole('textbox', { name: strings['flow.what.describe'] }, SLOW)).toHaveValue('Count sign-ups');
+  }, 30000);
 
   it('a failed build says the assistant could not finish, never that anything was written', async () => {
     await toBuild();
@@ -339,9 +354,9 @@ describe('New script flow: Build it', () => {
 
   it('verdict: an agent code with no sentence of its own is named in the line', async () => {
     await toBuild();
-    await end(1, { outcome: 'failed', code: 'provider_error' });
+    await end(1, { outcome: 'failed', code: 'other_failure' });
     await screen.findByText(strings['flow.built.failed'], undefined, SLOW);
-    expect(within(verdict()).getByText(strings['ai.err.unknownCode'].replace('{{code}}', 'provider_error'))).toBeTruthy();
+    expect(within(verdict()).getByText(strings['ai.err.unknownCode'].replace('{{code}}', 'other_failure'))).toBeTruthy();
   });
 
   it('verdict: no usable script is the danger phrase, with the reason under it', async () => {

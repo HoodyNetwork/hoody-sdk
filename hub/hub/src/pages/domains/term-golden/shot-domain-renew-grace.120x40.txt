@@ -10,7 +10,7 @@
  Vault                 │                         The late renewal price
                        │ Term                    1 year
 On atlas ▾             │ Expires now             Nov 5, 2026
- Programs              │ Expires after renewing  Nov 5, 2027
+ Programs & apps       │ Expires after renewing  Nov 5, 2027
  Schedules             │ Your wallet             Covers this price
  Scripts               │
  Logs                  │

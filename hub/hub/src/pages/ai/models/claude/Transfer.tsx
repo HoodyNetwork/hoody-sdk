@@ -26,9 +26,10 @@
 //     settles through the agent's store (its settle), so a drawer gone before its answer changes nothing.
 //   - The drawers belong to the top bar's computer and one realm: another computer or realm starts them over.
 import {
-  Band, Beside, Button, Checkbox, CodeBlock, ComputerPicker, DataTable, Drawer, EmptyState, HeldBand, Outcome, PathField, RadioGroup, ReasonButton, SettingGroup, SettingRow,
-  createColumnHelper, formatBytes, listedChoice, maskId, useShellData, useStrings, type ComputerChoice, type OutcomeLike,
+  Band, Beside, Button, Checkbox, CodeBlock, DataTable, Drawer, EmptyState, HeldBand, Outcome, PickerField, RadioGroup, ReasonButton, SettingGroup, SettingRow, Stack,
+  createColumnHelper, formatBytes, listedChoice, maskId, useShellData, useStrings, useWindow, type ComputerChoice, type OutcomeLike,
 } from '@kit';
+import { ComputerPick } from '../../../../kit/pick';
 import { useCurrentComputer } from '@core';
 import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useNewComputer } from '../../../computers/links';
@@ -42,8 +43,7 @@ import {
 import { copyCtx, copyStoreOf, type CopyRecord, type CopyStore } from './copyStore';
 import { applyFiles, applyLogin, previewFiles, previewLogin, type CopyAt } from './transferApi';
 import type { Settled } from '../../types';
-import { useFolders } from '../../new/data';
-import { NO_PATH_READS, usePathReads } from '../../parts/mentionFiles';
+import { CopyPath } from './CopyPath';
 
 type T = ReturnType<typeof useStrings<typeof strings>>;
 const RE24 = /^[0-9a-f]{24}$/;
@@ -82,7 +82,9 @@ export function ClaudeTransfer({ agent = 'claude' }: { agent?: CopyAgent } = {})
   const t = useStrings(strings);
   const at = useCopyAt(agent);
   const hasComputer = useCurrentComputer() !== null;
-  const [open, setOpen] = useState<'login' | 'files' | null>(null);
+  const [login, setLogin] = useWindow(agent === 'claude' ? 'copy-claude-login' : 'copy-google-login');
+  const [files, setFiles] = useWindow('copy-claude-settings');
+  const open = !at ? null : login ? 'login' : files && agent === 'claude' ? 'files' : null;
   const why = at ? undefined : t(hasComputer ? 'noRealm' : 'noComputer');
   const key = at ? `${at.target.container.id}\u0000${at.realm}` : '';
   const copies = useCopies(agent);
@@ -99,18 +101,18 @@ export function ClaudeTransfer({ agent = 'claude' }: { agent?: CopyAgent } = {})
         <SettingRow
           label={t('login.row')}
           help={why ?? (agy ? t('agy.login.help') : t('login.help'))}
-          actions={<Button size="sm" variant="secondary" isDisabled={!at} onPress={() => setOpen('login')}>{t('login.open')}</Button>}
+          actions={<Button size="sm" variant="secondary" isDisabled={!at} onPress={() => setLogin(true)}>{t('login.open')}</Button>}
         />
         {!agy && (
           <SettingRow
             label={t('files.row')}
             help={why ?? t('files.help')}
-            actions={<Button size="sm" variant="secondary" isDisabled={!at} onPress={() => setOpen('files')}>{t('files.open')}</Button>}
+            actions={<Button size="sm" variant="secondary" isDisabled={!at} onPress={() => setFiles(true)}>{t('files.open')}</Button>}
           />
         )}
       </SettingGroup>
-      {at && <LoginDrawer key={`l${key}`} at={at} copies={copies} isOpen={open === 'login'} onClose={() => setOpen(null)} t={t} />}
-      {at && !agy && <FilesDrawer key={`f${key}`} at={at} copies={copies} isOpen={open === 'files'} onClose={() => setOpen(null)} t={t} />}
+      {at && <LoginDrawer key={`l${key}`} at={at} copies={copies} isOpen={open === 'login'} onClose={() => setLogin(false)} t={t} />}
+      {at && !agy && <FilesDrawer key={`f${key}`} at={at} copies={copies} isOpen={open === 'files'} onClose={() => setFiles(false)} t={t} />}
     </>
   );
 }
@@ -138,18 +140,22 @@ function useEnds(at: CopyAt, t: T, onPicked: () => void) {
   return { ends, setEnds, fromChoices, toChoices, source, nameOf, toRead, retry: shell.retryComputers, adding };
 }
 
-function EndPickers({ e, onChange, t, isDisabled }: { e: ReturnType<typeof useEnds>; onChange: () => void; t: T; isDisabled: boolean }) {
+function EndPickers({ e, onChange, t, tip, isDisabled }: { e: ReturnType<typeof useEnds>; onChange: () => void; t: T; tip: string; isDisabled: boolean }) {
   const set = (next: Ends) => { e.setEnds(next); onChange(); };
   return (
     <>
-      <ComputerPicker label={t('from')} computers={e.fromChoices} value={e.ends.from} isDisabled={isDisabled}
-        onChange={(id) => set({ from: id, to: e.ends.to === id ? undefined : e.ends.to })} />
+      <PickerField label={t('from')}>
+        <ComputerPick label={t('from')} computers={e.fromChoices} value={e.ends.from} isDisabled={isDisabled}
+          onChange={(id) => set({ from: id, to: e.ends.to === id ? undefined : e.ends.to })} />
+      </PickerField>
       {e.toChoices.length === 0 && !e.toRead ? (
         <EmptyState size="sm" icon="computer" title={t('to.none')} {...(e.adding.add ? { action: <Button literal isDisabled={isDisabled} onPress={e.adding.add.onPress}>{e.adding.add.label}</Button> } : {})} />
       ) : (
-        <ComputerPicker label={t('to')} add={e.adding.add} placeholder={t('to.placeholder')} computers={e.toRead ? undefined : e.toChoices} value={e.ends.to} isDisabled={isDisabled}
-          status={e.toRead === 'unknown' ? { error: true, ...(e.retry ? { onRetry: () => void e.retry?.() } : {}) } : undefined}
-          onChange={(id) => set({ ...e.ends, to: id })} />
+        <PickerField label={t('to')} description={tip}>
+          <ComputerPick label={t('to')} add={e.adding.add} placeholder={t('to.placeholder')} computers={e.toRead ? undefined : e.toChoices} value={e.ends.to} isDisabled={isDisabled}
+            status={e.toRead === 'unknown' ? { error: true, ...(e.retry ? { onRetry: () => void e.retry?.() } : {}) } : undefined}
+            onChange={(id) => set({ ...e.ends, to: id })} />
+        </PickerField>
       )}
     </>
   );
@@ -252,16 +258,17 @@ function useCopyState() {
   return { note, setNote, spend };
 }
 
-/** The plan is past its expiry margin now; turns true by itself when that moment comes. */
+/** The plan is past its expiry margin now; turns true by itself when that moment comes. A timer that fires before this
+ *  clock is there (`n` changed, the plan still good) waits again. */
 function useExpired(plan: { expiresMs: number } | null): boolean {
-  const [, tick] = useState(0);
+  const [n, tick] = useState(0);
   useEffect(() => {
     if (!plan) return;
     const ms = plan.expiresMs - EXPIRY_MARGIN_MS - Date.now();
     if (ms <= 0) return;
-    const id = setTimeout(() => tick((n) => n + 1), Math.min(ms, 2_147_000_000));
+    const id = setTimeout(() => tick((x) => x + 1), Math.min(ms + 20, 2_147_000_000));
     return () => clearTimeout(id);
-  }, [plan]);
+  }, [plan, n]);
   return !!plan && expired(plan, Date.now());
 }
 
@@ -385,11 +392,12 @@ function LoginDrawer({ at, copies, isOpen, onClose, t }: { at: CopyAt; copies: C
   );
   return (
     <>
-    <Drawer resizeKey="ai-claude-login-copy" overlayId="claude-copy-login" isOpen={isOpen} onOpenChange={(o) => { if (!o) onClose(); }} title={t(words.title)} subtitle={t('login.subtitle')}
+    <Drawer guardParams={['win']} sign="key" resizeKey="ai-claude-login-copy" overlayId="claude-copy-login" isOpen={isOpen} onOpenChange={(o) => { if (!o) onClose(); }} title={t(words.title)} why={t(at.agent === 'antigravity' ? 'agy.login.help' : 'login.help')}
       size="sm" height="fit" busy={busy !== null} primary={primary}
       outcome={<FooterOutcome note={c.note} />}>
+      <Stack gap={4}>
       <UnknownCopies list={unknown} store={copies.store} nameOf={e.nameOf} t={t} />
-      <EndPickers e={e} onChange={drop} t={t} isDisabled={busy !== null} />
+      <EndPickers e={e} onChange={drop} t={t} tip={t('login.subtitle')} isDisabled={busy !== null} />
       {plan && isExpired && (
         <Band
           // noDetails: the sign-in preview ran out on this page's clock; nothing was sent, so there is no rejection.
@@ -414,6 +422,7 @@ function LoginDrawer({ at, copies, isOpen, onClose, t }: { at: CopyAt; copies: C
           )}
         </>
       )}
+      </Stack>
     </Drawer>
     {isOpen && <Beside panel={e.adding.panel} />}
     </>
@@ -423,24 +432,6 @@ function LoginDrawer({ at, copies, isOpen, onClose, t }: { at: CopyAt; copies: C
 // ── the settings ─────────────────────────────────────────────────────────────────────────────────
 
 const col = createColumnHelper<FilePlanRow>();
-
-/** The path of "Another file or folder" (kit PathField), relative to the home folder: typed, picked from the
- *  list or browsed below the agent's home folder on this computer (GET /sessions/cwds `home`), with the "@" picker's reads and
- *  fence (usePathReads). Copied from another computer, nothing is listed (only this computer's files are read here): the path
- *  is typed. A folder picked on the way to a file is not called wrong; the path sent is askedPath's. */
-function CopyPath({ at, here, kind, path, onChange, isDisabled, t }: {
-  at: CopyAt; here: boolean; kind: 'file' | 'dir'; path: string; onChange: (v: string) => void; isDisabled: boolean; t: T;
-}) {
-  const home = useFolders(here ? at.target : null, at.realm).home;
-  const root = here ? home : null;
-  const reads = usePathReads(root ? { target: at.target, folder: root } : null) ?? NO_PATH_READS;
-  const bad = path !== '' && !pathOk(askedPath(kind, path)) && !onTheWay(kind, path);
-  return (
-    <PathField label={t('path')} mode={kind === 'file' ? 'file' : 'folder'} rootLabel={root} read={reads} value={path}
-      description={!here ? t('path.elsewhere') : root ? t('path.helpHome') : t('path.help')}
-      isRequired {...(bad ? { errorMessage: t('path.bad') } : {})} {...(isDisabled ? { isDisabled } : {})} onChange={(v) => onChange(v)} />
-  );
-}
 
 function FilesDrawer({ at, copies, isOpen, onClose, t }: { at: CopyAt; copies: Copies; isOpen: boolean; onClose: () => void; t: T }) {
   const e = useEnds(at, t, () => drop());
@@ -529,18 +520,19 @@ function FilesDrawer({ at, copies, isOpen, onClose, t }: { at: CopyAt; copies: C
   );
   return (
     <>
-    <Drawer resizeKey="ai-claude-files-copy" overlayId="claude-copy-files" isOpen={isOpen} onOpenChange={(o) => { if (!o) onClose(); }} title={t('files.title')} subtitle={t('files.subtitle')}
-      size="md" busy={busy !== null} primary={primary}
+    <Drawer guardParams={['win']} sign="folder" resizeKey="ai-claude-files-copy" overlayId="claude-copy-files" isOpen={isOpen} onOpenChange={(o) => { if (!o) onClose(); }} title={t('files.title')} why={t('files.help')}
+      size="md" height="fit" busy={busy !== null} primary={primary}
       outcome={<FooterOutcome note={c.note} />}>
+      <Stack gap={4}>
       <UnknownCopies list={unknown} store={copies.store} nameOf={e.nameOf} t={t} />
-      <EndPickers e={e} onChange={drop} t={t} isDisabled={busy !== null} />
+      <EndPickers e={e} onChange={drop} t={t} tip={t('files.subtitle')} isDisabled={busy !== null} />
       <RadioGroup label={t('what')} value={what} isDisabled={busy !== null} onChange={(v) => { setWhat(v); drop(); }}
         options={[{ value: 'settings', label: t('what.settings'), description: t('what.settingsNote') }, { value: 'path', label: t('what.path') }]} />
       {what === 'path' && (
         <>
           <RadioGroup label={t('kind')} orientation="horizontal" value={kind} isDisabled={busy !== null} onChange={(v) => { setKind(v); drop(); }}
             options={[{ value: 'file', label: t('kind.file') }, { value: 'dir', label: t('kind.dir') }]} />
-          <CopyPath at={at} here={e.source.kind === 'host'} kind={kind} path={path} isDisabled={busy !== null} t={t}
+          <CopyPath at={at} here={e.source.kind === 'host'} kind={kind} path={path} isDisabled={busy !== null}
             onChange={(v) => { setPath(v); drop(); }} />
         </>
       )}
@@ -569,6 +561,7 @@ function FilesDrawer({ at, copies, isOpen, onClose, t }: { at: CopyAt; copies: C
           )}
         </>
       )}
+      </Stack>
     </Drawer>
     {isOpen && <Beside panel={e.adding.panel} />}
     </>

@@ -1,0 +1,129 @@
+/* The Bot on the free server (FreeBot.tsx). 33 frames in one strip, frame n at n / 32 of the way: 12 walking, 9 turning, 5 lowering,
+   6 seated, one for the gesture. The place of .bot is the seat on the lid's front edge, --aside and --down lead from there to the
+   floor, --over is the top of the jump (as variables: the build drops a plain `translate: 0 0` from a keyframe). Without the
+   animations every rule below is the last pose. Left is left in every language: the pictures are not mirrored. */
+.stage { --x: 13%; position: relative; display: block; direction: ltr; inline-size: 100%; aspect-ratio: 560 / 329; }
+
+/* The Bot beside the server takes more room than the Bot on it: both groups are in the middle of the field. */
+.stage[data-ready] { --x: 22.2%; }
+.stage span { position: absolute; }
+.stage img:not([hidden]) { display: block; inline-size: 100%; block-size: auto; }
+.case { left: var(--x); top: 13%; inline-size: 74%; filter: drop-shadow(0 4px 4px rgb(0 0 0 / 20%)); }
+.stage .lit { position: absolute; inset: 0; }
+.led { left: 58.9%; top: 83.2%; inline-size: 12%; aspect-ratio: 1; translate: -50% -50%; background: radial-gradient(#fcffaf 6%, #efff26 12%, #edff2670 25%, transparent 70%); }
+
+/* What the seated Bot throws on the lid, cut to the shape of the server. */
+.seat { inset: 0; mask: url('./art/free-case.webp') 0 0 / 100% 100% no-repeat; }
+.seat::before { position: absolute; left: 3.5%; top: 42.5%; inline-size: 31%; block-size: 15%; background: radial-gradient(closest-side, rgb(0 0 0 / 58%), transparent); content: ''; }
+.stage[data-ready] .seat { scale: 0; }
+
+/* A soft entrance at the left edge of the dotted ground. */
+.path { left: -4%; top: 0; inline-size: 108%; block-size: 115%; mask-image: linear-gradient(to right, transparent, #000 4%); }
+.bot { --aside: -53.6%; --down: 43.3%; --on: 0%; --over: -15%; left: calc((var(--x) + 2.96%) / 1.08); top: 10.1%; inline-size: 27.1%; aspect-ratio: 112 / 116; }
+.bot::before { position: absolute; inset: 110.3% 0 -36.3%; scale: 0; background: radial-gradient(ellipse, rgb(0 0 0 / 36%), transparent 62%); content: ''; }
+.pose {
+  inset: 0; background: url('./art/bot-visit.webp') 81.25% 0 / 3300% 100% no-repeat; transform-origin: 50% 77%; filter: drop-shadow(0 2px 1px rgb(0 0 0 / 13%));
+}
+:root[data-hx-theme="dark"] .pose { filter: drop-shadow(0 0 1px #deefff8c) drop-shadow(0 0 3px #dfedff27); }
+:root[data-hx-perf="on"] .case, :root[data-hx-perf="on"] .pose { filter: none; } /* performance mode: no shadow */
+.stage[data-ready] .bot { --aside: -64%; translate: var(--aside) 0; }
+.stage[data-ready] .bot::before { scale: .8 .76; }
+.stage[data-ready] .pose { translate: 0 var(--down); background-position: 100% 0; }
+.stage[data-ready] .pose::after {
+  position: absolute; left: 71%; top: 35.6%; inline-size: 20%; block-size: 27%; content: '';
+  background: url('./art/bot-hand.webp') center / contain no-repeat; transform-origin: 25% 20%; rotate: -84deg;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The planted shoe goes back 7.5 units per frame on a 200-unit frame: the whole figure moves forward by as much on the same ticks. */
+  .stage:not([data-ready]) .bot { animation: free-cross 2.4s both, free-arrive .3s ease-in-out both; }
+  .stage:not([data-ready]) .pose { animation: free-visit 3.1s both, free-up 2.8s both, free-dangle 4.2s 3.6s step-end infinite; }
+  .stage:not([data-ready]) .bot::before { animation: free-leave 2.4s both; }
+  .stage:not([data-ready]) .seat { animation: free-seated 2.45s both; }
+
+  /* One power-up, then the jump down; the light answers when the Bot points. The shoulder and the last frame take over together. */
+  .led { animation: free-power .74s .27s backwards, free-wink .6s 2.15s ease-in-out; }
+  .stage .lit { animation: free-light .65s .46s backwards; }
+  .stage[data-ready] .bot { animation: free-aside 1.55s backwards; }
+  .stage[data-ready] .pose { animation: free-rise 1.75s backwards, free-off 2s backwards; }
+  .stage[data-ready] .bot::before { animation: free-landing 1.6s backwards; }
+  .stage[data-ready] .seat { animation: free-unseated 1.2s backwards; }
+  .stage[data-ready] .pose::after { animation: free-present 2.4s backwards; }
+}
+@keyframes free-cross {
+  0% { translate: calc(var(--aside) - 45%) 0; animation-timing-function: steps(12); }
+  40%, 79% { translate: var(--aside) 0; animation-timing-function: linear; }
+  100% { translate: 0 var(--on); }
+}
+@keyframes free-arrive { from { opacity: 0; } to { opacity: 1; } }
+@keyframes free-visit {
+  0% { background-position: 0 0; animation-timing-function: steps(12); }
+  31% { background-position: 37.5% 0; animation-timing-function: steps(8); }
+  51.6%, 66% { background-position: 62.5% 0; animation-timing-function: steps(4); }
+  73% { background-position: 75% 0; animation-timing-function: steps(2); }
+  77.4%, 100% { background-position: 81.25% 0; }
+}
+
+/* Up at 1.9 s, down on the lid at 2.4 s. */
+@keyframes free-up {
+  0%, 60% { translate: 0 var(--down); transform: none; animation-timing-function: ease-in-out; }
+  65% { translate: 0 var(--down); transform: scale(1.03, .93); animation-timing-function: ease-in; }
+  68% { translate: 0 var(--down); transform: scale(.98, 1.03); animation-timing-function: cubic-bezier(.2, .6, .5, 1); }
+  79% { translate: 0 var(--over); transform: rotate(3deg); animation-timing-function: cubic-bezier(.5, 0, .8, .5); }
+  85.7% { translate: 0 var(--on); transform: none; }
+  89% { translate: 0 var(--on); transform: scale(1.03, .94); }
+  95% { transform: scale(.995, 1.015); }
+  100% { translate: 0 var(--on); transform: none; }
+}
+@keyframes free-leave {
+  0%, 79% { opacity: 1; scale: .8 .76; }
+  92%, 100% { opacity: 0; scale: .55 .5; }
+}
+@keyframes free-seated { 0%, 90% { opacity: 0; } 100% { opacity: 1; } }
+
+/* A small swing, twice: these two frames keep the shoes above the word on the server. */
+@keyframes free-dangle {
+  0%, 26%, 38%, 100% { background-position: 81.25% 0; }
+  20%, 32% { background-position: 78.125% 0; }
+}
+@keyframes free-power {
+  from { opacity: 0; scale: .65; }
+  43% { opacity: 1; scale: 1.85; }
+  to { opacity: 1; scale: 1; }
+}
+@keyframes free-light { from { opacity: 0; } to { opacity: 1; } }
+@keyframes free-wink { 40% { scale: 1.7; } }
+
+/* Off the lid at 1.05 s, on the floor at 1.5 s. */
+@keyframes free-aside {
+  0%, 67.7% { translate: 0 var(--on); animation-timing-function: linear; }
+  96.8%, 100% { translate: var(--aside) 0; }
+}
+@keyframes free-rise {
+  0%, 62% { background-position: 81.25% 0; animation-timing-function: steps(5); }
+  84% { background-position: 65.625% 0; animation-timing-function: step-end; }
+  100% { background-position: 100% 0; }
+}
+@keyframes free-off {
+  0%, 42% { translate: 0 var(--on); transform: none; }
+  50% { translate: 0 var(--on); transform: scale(1.02, .95); animation-timing-function: ease-out; }
+  58% { translate: 0 var(--over); transform: rotate(-3deg); animation-timing-function: ease-in; }
+  75% { translate: 0 var(--down); transform: none; }
+  80% { translate: 0 var(--down); transform: scale(1.03, .94); }
+  90% { translate: 0 var(--down); transform: scale(.995, 1.015); }
+  100% { translate: 0 var(--down); transform: none; }
+}
+@keyframes free-landing {
+  0%, 72% { opacity: 0; scale: .55 .5; }
+  94% { opacity: 1; scale: .89 .8; }
+  100% { opacity: 1; scale: .8 .76; }
+}
+@keyframes free-unseated { 0%, 84% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: 1; } }
+
+@keyframes free-present {
+  0% { opacity: 0; rotate: 0deg; animation-timing-function: step-end; }
+  73% { opacity: 1; rotate: 0deg; animation-timing-function: ease-out; }
+  88% { rotate: -98deg; }
+  95% { rotate: -81deg; }
+  100% { rotate: -84deg; }
+}

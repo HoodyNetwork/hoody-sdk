@@ -148,7 +148,7 @@ export function PasswordSheet({ open, onClose, onChanged, onUnsure }: PasswordSh
       onOpenChange={(o) => {
         if (!o) close();
       }}
-      title={t('pw.title')}
+      title={t(noPassword ? 'pw.set' : 'pw.change')}
       subtitle={noPassword ? undefined : t('pw.signsOut')}
       size="sm"
       height="fit"

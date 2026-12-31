@@ -1,6 +1,7 @@
 // Playwright: the bots page's flows on fixtures (run by hub:check --page bots).
 import { expect, type Locator, type Page } from '@playwright/test';
 import { expectLinkSearchDroppedOnReload, expectSearchStaysOutOfUrl, gotoHub, test } from '@app/e2e';
+import newWords from './parts/newbot2/strings.en.json';
 import strings from './strings.en.json';
 import K from '@kit/agent/Conversation.strings.en.json';
 import N from '@kit/agent/NeedsBar.strings.en.json';
@@ -103,7 +104,7 @@ test('Cancel in a dirty New Bot drawer asks to discard, and Keep editing keeps t
   await gotoHub(page, '/bots');
   await page.getByRole('button', { name: strings['action.new'] }).first().click(); // reason: the toolbar button and the empty-state button share the name
   const drawer = page.getByRole('dialog', { name: strings['newBot.title'] });
-  const box = drawer.getByRole('textbox', { name: strings['newbot.instructions'] });
+  const box = drawer.getByRole('textbox', { name: newWords.job });
   await box.fill('Answer in French');
   await drawer.getByRole('button', { name: 'Cancel' }).click();
   await expect(drawer.getByText('Discard changes?')).toBeVisible();
@@ -154,8 +155,11 @@ test('@filter a Status chip filters the rows', async ({ hubPage: page }) => {
   await expect(page.getByRole('table', { name: strings.title })).toBeVisible();
   // A toolbar row too tight for the chips folds them under Filters: open it first.
   const chip = page.getByRole('button', { name: strings['filter.status'] }).first(); // reason: the filter bar repeats the chip in the narrow layout
-  if (!(await chip.isVisible())) await page.getByRole('button', { name: 'Filters' }).click();
-  await chip.click();
+  if (await chip.isVisible()) await chip.click();
+  else {
+    await page.getByRole('button', { name: 'Filters' }).click();
+    await page.getByRole('dialog', { name: 'Filters' }).getByRole('tab', { name: strings['filter.status'] }).click();
+  }
   await page.getByRole('option', { name: /Paused/ }).or(page.getByRole('menuitemradio', { name: /Paused/ })).or(page.getByRole('menuitemcheckbox', { name: /Paused/ })).first().click(); // reason: the option renders as an option or a menu item by layout
   await expect(page).toHaveURL(/[?&]status=paused/);
   await expect(page.getByRole('table', { name: strings.title }).getByText('Ledger')).toBeVisible();

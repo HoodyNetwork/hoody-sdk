@@ -4,23 +4,16 @@ import { describe, expect, it } from 'vitest';
 import { cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { answers, reply } from '@core';
 import { MB_MAIN } from './fixtures';
+import { mailMenu, replyButton } from './list.testkit';
 import page from './page';
 import { routes } from './routes';
 import strings from './strings.en.json';
 
 const WAIT = { timeout: 8000 };
 
-/** The pane's own header: the nearest one outside the conversation (each email has its own inside it). */
-async function readerHeader(): Promise<HTMLElement> {
-  const list = await screen.findByRole('list', { name: strings['reader.thread'] }, WAIT);
-  let head: Element | undefined;
-  for (let p = list.parentElement; p && !head; p = p.parentElement) head = [...p.querySelectorAll('header')].find((h) => !list.contains(h));
-  return head as HTMLElement;
-}
-
 async function openReport(): Promise<HTMLElement> {
-  await screen.findByRole('button', { name: strings['reader.reply'] }, WAIT);
-  await userEvent.click(within(await readerHeader()).getAllByRole('button', { name: /more|actions|⋯/i })[0]!);
+  await replyButton();
+  await mailMenu();
   await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(strings['report.title']) }, WAIT));
   return (await screen.findByText(strings['report.body'], undefined, WAIT)).closest('[role="alertdialog"], [role="dialog"]') as HTMLElement;
 }

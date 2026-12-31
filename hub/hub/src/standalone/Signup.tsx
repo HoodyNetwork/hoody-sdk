@@ -37,7 +37,7 @@
 //     closed) sets `focusTitle`, so the card's title takes it. A refusal hands it back to the form: the address when
 //     Hoody refused its domain, else the password, which every request empties.
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { Band, Button, Facts, Form, Link, LinkButton, SecretInput, StatusLine, TextButton, TextField } from '@kit';
+import { BackButton, Band, Button, Facts, Form, Link, LinkButton, SecretInput, StatusLine, TextButton, TextField } from '@kit';
 import { useStringParts, useStrings } from '@kit/strings';
 import { LEGAL } from '@core/site';
 import { passwordFitsRule, readSignupConfig, resendVerification, startSignup, type ResetResult, type SignInProvider, type SignupRefusal, type SignupRun, type SignupState } from '@core/signin';
@@ -299,7 +299,7 @@ export function useSignup({ enabled, active, onBack, onProvider, providerBusy = 
       body: (
         <>
           <p className={s.text}>{t(lost ? 'up.unknown' : 'up.sent', { email: email.trim() })}</p>
-          <Button className={s.hit} variant="primary" fullWidth onPress={back}>{t('forgot.back')}</Button>
+          <BackButton className={s.hit} variant="primary" fullWidth onPress={back}>{t('forgot.back')}</BackButton>
           <StatusLine>{resent}</StatusLine>
           <div className={s.links}>
             <TextButton className={s.action} busy={resending} onPress={() => { void resend(); }}>{t('up.resend')}</TextButton>
@@ -334,7 +334,7 @@ export function useSignup({ enabled, active, onBack, onProvider, providerBusy = 
       body: (
         <>
           <p className={s.text}>{t('up.closed')}</p>
-          <Button className={s.hit} variant="primary" fullWidth onPress={back}>{t('forgot.back')}</Button>
+          <BackButton className={s.hit} variant="primary" fullWidth onPress={back}>{t('forgot.back')}</BackButton>
         </>
       ),
     };

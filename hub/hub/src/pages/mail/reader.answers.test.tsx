@@ -4,13 +4,14 @@
 //   - Reply all only when it reaches someone Reply does not; the footer's Trash says "Trash".
 //   - a conversation row of an email with files says "Has files" in words (the terminal has no paperclip).
 //   - Report with Also block says the block was made, in the one toast.
-//   - Show headers opens them right under the message header, above the email and its Details.
+//   - Show headers opens them in "How it arrived", right under the message header, above the email.
 //   - under reply-only sending, Reply all and Forward say a reply may go to the sender only.
 //   - outside the All realms view Block shows off with the reason, and so does the dialog's box.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { answers, fixtureWorld, reply } from '@core';
 import { MB_MAIN, usageItems, world } from './fixtures';
+import { mailMenu, replyButton } from './list.testkit';
 import page from './page';
 import { routes } from './routes';
 import strings from './strings.en.json';
@@ -30,11 +31,10 @@ const pause = (ms: number) => new Promise((res) => setTimeout(res, ms));
 const titles = () => log.toasts.map((x) => x.title);
 /** A button of the open reader's footer (after any of the list's own). */
 const footerButton = async (name: string): Promise<HTMLElement> => (await screen.findAllByRole('button', { name }, WAIT)).at(-1)!;
-/** The reader's own ⋯ (its header is the last one with a More actions button). */
-async function readerMenu(user: ReturnType<typeof userEvent.setup>): Promise<void> {
+/** The opened email's "..." menu, once the email is read. */
+async function readerMenu(): Promise<void> {
   await footerButton(strings['reader.forward']);
-  const heads = [...document.querySelectorAll('header')].filter((h) => within(h as HTMLElement).queryAllByRole('button', { name: /more|actions|⋯/i }).length > 0);
-  await user.click(within(heads.at(-1) as HTMLElement).getAllByRole('button', { name: /more|actions|⋯/i })[0]!);
+  await mailMenu();
   await screen.findByRole('menuitem', { name: strings['reader.eml'] }, WAIT);
 }
 const dialogOf = async (text: string) => (await screen.findByText(text, undefined, WAIT)).closest('[role="alertdialog"], [role="dialog"]') as HTMLElement;
@@ -44,7 +44,7 @@ describe('no Reply on the person\'s own email', () => {
     await renderPage(page, { path: `/mail?group=0&box=sent&sel=${MB_MAIN}/m0012` });
     await footerButton(strings['reader.forward']);
     await pause(300);
-    expect(screen.queryByRole('button', { name: strings['reader.reply'] })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Reply to / })).toBeNull();
     expect(screen.queryByRole('button', { name: strings['reader.replyAll'] })).toBeNull();
   });
 
@@ -52,10 +52,10 @@ describe('no Reply on the person\'s own email', () => {
     await renderPage(page, { path: `/mail?group=0&sel=${MB_MAIN}/m0003` });
     await footerButton(strings['reader.forward']);
     await pause(300);
-    expect(screen.queryByRole('button', { name: strings['reader.reply'] })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Reply to / })).toBeNull();
     cleanup();
     await renderPage(page, { path: `/mail?group=0&sel=${MB_MAIN}/m0001` });
-    expect(await screen.findByRole('button', { name: strings['reader.reply'] }, WAIT)).toBeInTheDocument();
+    expect(await replyButton()).toBeInTheDocument();
   });
 });
 
@@ -93,7 +93,7 @@ describe('Report with Also block says the block was made', () => {
   async function reportAndBlock(reported: boolean): Promise<void> {
     const user = userEvent.setup();
     await renderPage(page, { path: `/mail?group=0&sel=${MB_MAIN}/m0001`, rules: [reportRule(reported)] });
-    await readerMenu(user);
+    await readerMenu();
     await user.click(await screen.findByRole('menuitem', { name: strings['reader.report'] }, WAIT));
     const d = await dialogOf(strings['report.body']);
     const box = within(d).getByRole('checkbox');
@@ -115,16 +115,17 @@ describe('Report with Also block says the block was made', () => {
   });
 });
 
-describe('Show headers opens them inside Details', () => {
-  it('opens the Details disclosure and shows the Headers section', async () => {
+describe('Show headers opens them inside "How it arrived"', () => {
+  it('opens it under the email\'s head and shows the Headers section in it', async () => {
     const user = userEvent.setup();
     await renderPage(page, { path: `/mail?group=0&sel=${MB_MAIN}/m0001` });
-    await readerMenu(user);
+    await readerMenu();
     await user.click(screen.getByRole('menuitem', { name: strings['reader.headers'] }));
     const headers = await screen.findByRole('heading', { name: strings['reader.headersTitle'] }, WAIT);
-    const details = screen.getByRole('button', { name: strings['reader.details'] });
-    expect(details).toHaveAttribute('aria-expanded', 'true');
-    expect(details.compareDocumentPosition(headers) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByRole('region', { name: strings['arrive.title'] })).toContainElement(headers);
+    // Its X closes it, headers and all.
+    await user.click(screen.getByRole('button', { name: strings['arrive.close'] }));
+    await waitFor(() => expect(screen.queryByRole('region', { name: strings['arrive.title'] })).toBeNull());
   });
 });
 
@@ -144,7 +145,7 @@ describe('a realm view shows Block off, with the reason', () => {
   it('Block sender and Block domain are off and say why; the dialog\'s box says why too', async () => {
     const user = userEvent.setup();
     await renderPage(page, { path: `/mail?group=0&sel=${MB_MAIN}/m0001`, shell: { realms: [], realmId: fixtureWorld.realms[0]!.id, computers: [] } });
-    await readerMenu(user);
+    await readerMenu();
     for (const name of [strings['reader.blockSender'], strings['reader.blockDomain']]) {
       const item = screen.getByRole('menuitem', { name: new RegExp(name) });
       expect(item).toHaveAttribute('aria-disabled', 'true');

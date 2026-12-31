@@ -1,0 +1,21 @@
+{
+  "open": "Messages you sent",
+  "search": "Search your messages",
+  "take": "Put it into the box: {{text}}",
+  "repeat": "Repeat",
+  "repeat.one": "Repeat: {{text}}",
+  "reading": "Reading your last messages…",
+  "failed": "Your last messages could not be read.",
+  "again": "Try again",
+  "none": "You have not sent a message here yet.",
+  "nothing": "No message with these words.",
+  "files": "It was sent with {{names}}. Repeat sends the words only.",
+  "foot": "Press a message to change it first.",
+  "here.line": "Repeat sends it again in this chat.",
+  "here.facts": "Again in this chat",
+  "here.box": "To repeat a message, first send or clear what is in the box.",
+  "here.wait": "Repeat works again when this chat can take a new message.",
+  "here.command": "Commands are not repeated. Press it to put it into the box.",
+  "walk": "A message you sent. Up goes to an older one, Down back, Escape clears the box.",
+  "starters": "Start from an example"
+}

@@ -1,0 +1,23 @@
+{
+  "full": "{{server}} ha esaurito la sua quota per {{lane}}.",
+  "fullMany": "{{count}} quote sono esaurite, la prima è quella per {{lane}} su {{server}}.",
+  "high": "{{server}} ha usato il {{pct}}% della sua quota per {{lane}}.",
+  "room": "Tutti i tuoi server hanno ancora quota AI.",
+  "roomOne": "{{server}} ha ancora quota AI.",
+  "roomRead": "Tutti i server che è stato possibile leggere hanno ancora quota AI.",
+  "unread": "Al momento non è stato possibile leggere nessuno dei tuoi server.",
+  "back": "L'utilizzo diminuisce verso {{time}}.",
+  "backFirst": "Il suo utilizzo diminuisce per primo, verso {{time}}.",
+  "own": "Usa il tuo piano AI",
+  "lane.chat": "chat",
+  "lane.decisions": "titoli e controlli rapidi",
+  "lane.search": "ricerca sul web",
+  "lane.speech": "voce",
+  "lane.transcription": "trascrizione",
+  "empty": "Ogni server ha la propria quota AI.",
+  "emptyWhy": "Quando avrai un server, vedrai qui quanto hanno usato i suoi Bot e agenti di programmazione, per esempio il 40% della quota per la chat, e quando l'utilizzo diminuisce.",
+  "servers": "Quanto ha usato ogni server",
+  "until": "Fino a {{time}}",
+  "notHere": "Qui non c'è",
+  "readAt": "Lettura: {{time}}"
+}

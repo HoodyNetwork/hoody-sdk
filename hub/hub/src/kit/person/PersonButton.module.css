@@ -1,0 +1,127 @@
+/* The button that stands for the person and the box it opens (PersonButton.tsx). What stands in the box: GroupMenu.module.css. */
+.box {
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: var(--bw) solid var(--pop-line);
+  background: var(--pop-bg);
+  box-shadow: var(--sh-pop);
+}
+
+.pop {
+  z-index: var(--z-popover);
+  inline-size: min(680px, 100vi - var(--sp-8));
+  max-block-size: calc(100dvh - var(--sp-10));
+  border-radius: var(--r-2);
+}
+
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-drawer);
+  display: flex;
+  align-items: flex-end;
+  background: var(--hx-scrim);
+}
+
+.sheet {
+  inline-size: 100%;
+  max-block-size: calc(100dvh - var(--sp-6));
+  padding-block-end: env(safe-area-inset-bottom, 0);
+  border-width: var(--bw) 0 0;
+  border-start-start-radius: var(--r-2);
+  border-start-end-radius: var(--r-2);
+}
+
+.sheet > section {
+  outline: none;
+}
+
+.waits {
+  block-size: 640px;
+}
+
+.face {
+  --face: calc(var(--sp-6) + var(--sp-1));
+
+  display: block;
+  flex: none;
+  inline-size: var(--face);
+  block-size: var(--face);
+  padding-block: var(--label-pad);
+  border-radius: var(--r-live);
+  background: var(--hx-selected-bar);
+  color: var(--hx-bg);
+  font-family: var(--font-text);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+  line-height: var(--face);
+  text-align: center;
+  text-box: var(--label-box);
+}
+
+.large {
+  --face: 44px;
+
+  font-size: var(--fs-lg);
+}
+
+.trigger {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--sp-1);
+  min-inline-size: var(--hit-narrow);
+  block-size: var(--ctl-h);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-1);
+  background: transparent;
+  color: var(--hx-ink);
+  cursor: pointer;
+}
+
+.trigger[data-hovered] {
+  background: var(--hx-hover);
+}
+
+.trigger[data-focus-visible] {
+  box-shadow: var(--focus-ring);
+  outline: none;
+}
+
+.foot {
+  inline-size: 100%;
+  block-size: auto;
+  min-block-size: max(var(--nav-item-h, 36px), var(--touch-min)); /* a menu may set its own row height */
+  gap: var(--sp-3);
+  padding: var(--sp-1) var(--sp-3);
+  font-size: inherit;
+}
+
+.footName {
+  flex: 1;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+
+.dot {
+  flex: none;
+  inline-size: var(--sp-2);
+  block-size: var(--sp-2);
+  background: var(--list-wait-dot);
+}
+
+[data-hub-sidebar]:not([data-cols]) .foot:has(.footName) .dot {
+  margin-inline-end: calc(var(--nav-item-h, 36px) - var(--sp-3) - var(--icon-sm));
+}
+
+.foot:not(:has(.footName)) .dot {
+  position: absolute;
+  inset-block-start: var(--sp-1);
+  inset-inline-end: var(--sp-2);
+}
+
+.foot[aria-expanded='true'] .dot {
+  visibility: hidden;
+}

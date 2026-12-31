@@ -5,6 +5,8 @@
 //     earlier row that will be sent) already holds is taken: the batch's choice is Keep both (the first free
 //     `name-N`, still create only) or Skip. Only names that will be sent count as taken for later rows, so with Skip
 //     a Keep-both name is never reserved.
+//     A picked name may be a path ("holiday/sea.jpg": a file that came with its folder). There the folder's own name is what is
+//     taken or free: Keep both gives the folder a number, Skip leaves all of it out, and nothing is mixed into the one there.
 //     A name the files program would refuse, or a path core cannot address, is refused (`bad`) and never sent. The
 //     limits are checked before anything is sent: 10 GiB a file, 5,000 files and 50 GiB a batch.
 //   - verdictOf(outcome) reads one sendFile outcome: done (2xx); taken (412: another file holds the name now;
@@ -54,10 +56,28 @@ export interface Plan { readonly rows: readonly PlanRow[]; readonly problem: Pla
 /** The plan for the picked files in `folder`, whose names are `taken` now. */
 export function planOf(folder: string, taken: readonly string[], picked: readonly PickedFile[], choice: Choice = 'keep'): Plan {
   const names = new Set(taken);
+  // The folders of this pick by their own name: taken or not, and the free name each gets, decided once for all its files.
+  const tops = new Map<string, { taken: boolean; as: string | null }>();
   const rows: PlanRow[] = [];
   let bytes = 0;
   picked.forEach((f, i) => {
     bytes += f.size;
+    const parts = f.name.split('/');
+    if (parts.length > 1) {
+      const own = parts[0]!;
+      let top = tops.get(own);
+      if (!top) {
+        const has = names.has(own);
+        top = { taken: has, as: has ? keepBothName(own, [...names], true) : own };
+        tops.set(own, top);
+        if (!has) names.add(own); else if (choice === 'keep' && top.as) names.add(top.as);
+      }
+      const as = top.as === null ? null : [top.as, ...parts.slice(1)].join('/');
+      const wrong = parts.reduce<{ at: string; bad: NameProblem | null }>((x, part) => ({ at: joinPath(x.at, part), bad: x.bad ?? nameProblem(part, x.at, []) }), { at: folder, bad: null }).bad;
+      const no: PlanRow['bad'] = wrong ?? (f.size > LIMITS.fileBytes ? 'tooBig' : top.taken && (!as || !addressable(joinPath(folder, as))) ? 'noKeepName' : null);
+      rows.push({ i, name: f.name, size: f.size, taken: top.taken, keepAs: top.taken ? as : null, bad: no });
+      return;
+    }
     const problem = nameProblem(f.name, folder, []);
     const isTaken = names.has(f.name);
     const keepAs = isTaken ? keepBothName(f.name, [...names]) : null;

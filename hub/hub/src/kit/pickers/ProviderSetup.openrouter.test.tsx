@@ -57,7 +57,9 @@ describe('ProviderSetup: OpenRouter sign-in', () => {
     const onConnected = vi.fn();
     render(<ProviderSetup api={api} env={env} providerId="openrouter" providerLabel="OpenRouter" signin at={null} onConnected={onConnected} />);
     expect(screen.getByRole('radio', { name: new RegExp(strings['ps.how.or']) })).toBeChecked();
-    expect(await screen.findByText(strings['or.step3'])).toBeInTheDocument();
+    expect(await screen.findByText(strings['or.step3'], { exact: false })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: strings['or.open'] })).toHaveAttribute('href', AUTH);
+    expect(screen.getByRole('button', { name: 'Copy link' })).toBeEnabled();
     expect(api.starts).toEqual([['openrouter', 'k-1']]);
     expect(screen.queryByLabelText(/OpenRouter API key/)).toBeNull();
     await act(async () => void sleepers.splice(0).forEach((r) => r()));
@@ -68,10 +70,12 @@ describe('ProviderSetup: OpenRouter sign-in', () => {
     const cancels: unknown[][] = [];
     const api = fakeApi({ pkcePoll: () => Promise.resolve(ok({ state: 'pending', needs_code: true, verification_uri: AUTH })), pkceCancel: (...a: unknown[]) => (cancels.push(a), Promise.resolve(ok({}))) });
     render(<ProviderSetup api={api} env={env} providerId="openrouter" providerLabel="OpenRouter" signin at={null} onConnected={() => {}} />);
-    await screen.findByText(strings['or.step3']);
+    await screen.findByText(strings['or.step3'], { exact: false });
     await userEvent.click(screen.getByRole('radio', { name: new RegExp(strings['ps.how.key']) }));
     expect(await screen.findByLabelText(/OpenRouter API key/)).toBeInTheDocument();
     expect(screen.getByText(strings['ps.how.keyHintOr'])).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: strings['or.open'] })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Copy link' })).toBeNull();
     await waitFor(() => expect(cancels).toEqual([['openrouter', 'j1']]));
   });
 

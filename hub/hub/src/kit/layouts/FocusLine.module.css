@@ -29,7 +29,7 @@
 .title > [data-hub-heading] {
   margin: 0;
   overflow: hidden;
-  color: var(--hx-ink);
+  color: var(--hx-title);
   font: var(--t-section);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -53,6 +53,7 @@
 /* Who else waits: a long name ends in an ellipsis before the way out would leave the screen. */
 .waiting {
   min-inline-size: 0;
+  block-size: var(--plate-h);
 }
 
 /* A button's line is as high as its letters: the space above and below keeps the tails of "g" and "y" inside the cut. */

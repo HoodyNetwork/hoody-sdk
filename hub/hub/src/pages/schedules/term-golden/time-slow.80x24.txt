@@ -1,0 +1,24 @@
+ New schedule                                                         [× Close]
+ On atlas
+ ──────────────────────────────────────────────────────────────────────────────
+ What should happen?                                                          █
+ ┃ Every morning at 8, check my backups and tell me if one failed             █
+                                                                              █
+                                                                              █
+                                                                              █
+ [AI task ▾] [Choose when ▾] [Hoody Free ▾]                                   █
+ Or take one of these                                                         █
+ ┌───────────────────────────────────────────────────────────────────────────┐█
+ │ Tell me if a backup failed                             Every day at 08:00 │█
+ └───────────────────────────────────────────────────────────────────────────┘█
+ ┌───────────────────────────────────────────────────────────────────────────┐█
+ │ Warn me of a full disk                                  Every hour at :00 │█
+ └───────────────────────────────────────────────────────────────────────────┘█
+ ┌───────────────────────────────────────────────────────────────────────────┐█
+ │ Sum up the errors                                   Every Monday at 09:00 │█
+ └───────────────────────────────────────────────────────────────────────────┘█
+ What will happen                                                             █
+ First run                                                                    █
+ Say it with its time. The AI chosen here reads it while you write. The first
+ ──────────────────────────────────────────────────────────────────────────────
+ Say what should happen.                             [Cancel]  Create schedule

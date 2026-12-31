@@ -1,0 +1,7 @@
+{
+  "tip": "Suggerimento: SSH è facoltativo. Puoi usare il terminale e l’agente anche direttamente qui nell’Hub.",
+  "terminal": "Apri terminale",
+  "ask": "Chiedi all’agente",
+  "own": "Connettiti dal tuo client SSH.",
+  "one": "{{name}} accetta una sola chiave e una chiave funziona su un solo computer."
+}

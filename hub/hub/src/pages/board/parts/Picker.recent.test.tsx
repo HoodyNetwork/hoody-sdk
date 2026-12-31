@@ -22,8 +22,8 @@ const picker = (p: Partial<PickerProps>) => (
     <Picker computers={[pc('c1', 'atlas')]} failed={false} onRetry={() => {}} recents={[ref(1), ref(2)]} known={[]} onBoard={[]} realmName="Personal" onComputers={null} onPick={() => {}} {...p} />
   </CoreQueryProvider>
 );
-/** The Recent card (its section, labelled by its heading "Recent · n") and its tiles. */
-const recentCard = () => screen.getByRole('region', { name: new RegExp('^' + S['picker.recent'] + ' · \\d+$') });
+/** The Recent group (under its heading) and its tiles. */
+const recentCard = () => screen.getByRole('heading', { name: S['picker.recent'] }).closest<HTMLElement>('[data-group]')!;
 const recentTiles = () => within(screen.getByRole('grid', { name: S['picker.recent'] })).getAllByRole('row');
 let seed = 0;
 const rand = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
@@ -36,8 +36,7 @@ describe('Recent you can clear', () => {
     const onRecent = { drop: vi.fn(), clear: vi.fn() };
     const onPick = vi.fn();
     render(picker({ onRecent, onPick }));
-    // The card counts the picks only; Clear is no tile.
-    expect(screen.getByRole('heading', { name: S['browse.count']!.replace('{{title}}', S['picker.recent']!).replace('{{count}}', '2') })).toBeInTheDocument();
+    // Clear is no tile.
     expect(recentTiles().map((o) => o.getAttribute('aria-label'))).toEqual([expect.stringMatching(/^terminal-1/), expect.stringMatching(/^terminal-2/)]);
     const clear = within(recentCard()).getByRole('button', { name: S['picker.recentClear'] });
     expect(clear).toHaveTextContent(S['picker.recentClearShort']!);
@@ -75,7 +74,7 @@ describe('Recent you can clear', () => {
     expect(onRecent.drop).toHaveBeenCalledTimes(1);
   });
 
-  it('a Recent tile\'s name says Delete removes it, which drops it without a pick; a computer tile\'s does not; Enter in the search picks the first tile', async () => {
+  it('a Recent tile\'s name says Delete removes it, which drops it without a pick; a computer tile\'s does not; Enter in the search picks the first find, and nothing before words are typed', async () => {
     const onRecent = { drop: vi.fn(), clear: vi.fn() };
     const onPick = vi.fn();
     render(picker({ onRecent, onPick }));
@@ -91,10 +90,12 @@ describe('Recent you can clear', () => {
     await user.keyboard('{Delete}');
     expect(onRecent.drop).toHaveBeenCalledWith(ref(1));
     expect(onPick).not.toHaveBeenCalled();
-    // Enter in the search field picks the first tile (the first Recent pick).
+    // Enter in the search field takes the first find; with nothing looked for it picks nothing.
     search.focus();
     await user.keyboard('{Enter}');
-    expect(onPick).toHaveBeenCalledWith(ref(1));
+    expect(onPick).not.toHaveBeenCalled();
+    await user.keyboard('atlas{Enter}');
+    expect(await screen.findByRole('searchbox', { name: S['picker.searchPrograms'] })).toBeInTheDocument();
   });
 
   it('the search field names no list, option or instruction that is not drawn (step 1\'s tiles, and a computer\'s, are grids of their own)', async () => {

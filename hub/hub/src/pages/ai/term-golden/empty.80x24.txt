@@ -2,12 +2,12 @@
 
 
  What should we do?
+ Give an agent a task, or just chat with a model.
 
 
  · No computers in this realm
    Show all realms to see every computer on this account, or to get one.
     Show all realms
-
 
 
 

@@ -22,7 +22,7 @@ export type Build =
   // reading: it is being asked now how the build stands.
   | { k: 'unknown'; n: number; stop?: boolean; reading?: boolean }
   | { k: 'refused'; why: RefusedWhy }
-  | { k: 'not_sent'; n: number };
+  | { k: 'not_sent'; n: number; code?: string };
 
 /** Why no attempt was started, or its answer is not the draft's: the words under flow.built.refused.*. */
 export type RefusedWhy = 'stale' | 'full' | 'unreadable' | 'deploying' | 'input' | 'placeholder';
@@ -44,7 +44,7 @@ export type Answer = Awaited<ReturnType<ReturnType<typeof useBuildApi>['start']>
  */
 export function buildOf(n: number, a: Answer | null, stopping = false, repair: { fix: boolean; map: SecretMap | null } = { fix: false, map: null }): Build {
   if (!a || a.outcome === 'pending' || a.outcome === 'stale') return { k: 'unknown', n };
-  if (a.outcome === 'not_sent') return { k: 'not_sent', n };
+  if (a.outcome === 'not_sent') return { k: 'not_sent', n, ...(a.code ? { code: a.code } : {}) };
   if (a.outcome === 'failed') return a.code === 'cancelled' ? { k: 'stopped', n } : { k: 'failed', n, code: a.code ?? '' };
   const reply = a.data?.reply;
   if (typeof reply !== 'string') return { k: 'no_script', n, why: 'none' };

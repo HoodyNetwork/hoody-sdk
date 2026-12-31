@@ -9,6 +9,7 @@ import { answers, fixtureWorld, reply } from '@core';
 import type { ShellData } from '@kit';
 import { MB_WORK, PD_MAIN } from './fixtures';
 import page from './page';
+import lanes from './parts/Lanes.strings.en.json';
 import { routes } from './routes';
 import strings from './strings.en.json';
 
@@ -21,14 +22,14 @@ const WAIT = { timeout: 5000 };
 beforeEach(() => { shell.realmId = fixtureWorld.realms[0]!.id; });
 
 describe('addresses: the account storage tile', () => {
-  it('in a realm, where the sum is not counted: "Storage limit" over the bare figure, and where the total is', async () => {
+  it('in a realm, where the sum is not counted: the bare figure without a bar, said to be for the whole account', async () => {
     await renderPage(page, { path: '/mail/addresses' });
-    const label = await screen.findByText(strings['usage.label.storageLimit'], undefined, WAIT);
-    const tile = label.closest('div')!.parentElement!;
+    const label = await screen.findByText(lanes['usage.spaceLimit'], undefined, WAIT);
+    const tile = label.closest('li')!;
     const text = tile.textContent ?? '';
+    expect(within(tile).queryByRole('meter')).toBeNull();
     expect(text).not.toMatch(/up to/);
     expect(text).toMatch(/\d+(\.\d+)?\s?[KMGT]B/);
-    expect(text).toContain(strings['usage.inAllRealms']);
     expect(screen.queryByText(strings['usage.label.storage_per_account_mb'])).toBeNull();
     cleanup();
   });
@@ -39,7 +40,8 @@ describe('addresses: which rows open', () => {
     await renderPage(page, { path: '/mail/addresses' });
     const link = await screen.findByRole('link', { name: 'ada@hoody.email' }, WAIT);
     expect(link.getAttribute('href') ?? '').toMatch(/\/mail\/addresses\/[0-9a-f]+$/);
-    expect(link.closest('[data-row-opens]')).not.toBeNull();
+    // Mailboxes have a list of their own over the table: its whole row opens.
+    expect(link.closest('li[data-opens]')).not.toBeNull();
     const rows = screen.getAllByRole('row').filter((r) => /@/.test(r.textContent ?? '') && within(r).queryByRole('link') === null);
     expect(rows.length).toBeGreaterThan(0);
     for (const r of rows) expect(r.hasAttribute('data-row-opens')).toBe(false);
@@ -52,7 +54,7 @@ describe('addresses: the drawers say where touch reads it why their button is of
     await renderPage(page, { state: 'accountFrozen', path: '/mail/addresses?new=alias' });
     const d = await screen.findByRole('dialog', { name: new RegExp(strings['addr.newAlias']) }, WAIT);
     await waitFor(() => expect(within(d).getAllByRole('status').some((b) => (b.textContent ?? '').includes(strings['account.stopped.why.frozen']))).toBe(true), WAIT);
-    expect(within(d).getByRole('button', { name: strings['addr.create'] })).toHaveAccessibleDescription(strings['account.stopped.why.frozen']);
+    expect(within(d).getByRole('button', { name: strings['addr.createAlias'] })).toHaveAccessibleDescription(strings['account.stopped.why.frozen']);
     cleanup();
   });
 
@@ -82,7 +84,7 @@ describe('addresses: a subdomain rename always asks first', () => {
     const title = await screen.findByText(strings['subdomain.renameTitle'].replace('{{domain}}', 'ada.hoody.email'), undefined, WAIT);
     const dialog = title.closest('[role="alertdialog"], [role="dialog"]') as HTMLElement;
     // A mailbox, an alias and a throwaway on the old name are all named.
-    for (const a of ['work@ada.hoody.email', 'shop@ada.hoody.email', 'agile-eagle-4144@ada.hoody.email']) expect(within(dialog).getAllByText(a).length).toBeGreaterThan(0);
+    for (const a of ['work@ada.hoody.email', 'signups@ada.hoody.email', 'agile-eagle-4144@ada.hoody.email']) expect(within(dialog).getAllByText(a).length).toBeGreaterThan(0);
     expect(sent).toEqual([]);
     cleanup();
   });

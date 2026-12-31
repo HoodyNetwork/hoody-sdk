@@ -2,13 +2,14 @@
 // Live: each key goes through core (coreSource) over the routes in routes.ts, for the computer the shell has
 // selected. Under the fixture transport (hub:dev, hub:shots, tests) the same keys answer from fixtures.ts.
 // The pure rules are in logic.ts.
-import { EXEC_DEFAULT, aliasLock, api, buildPortUrl, capture, computerHandle, computerStanding, coreSource, execOfParam, execRoot, heldChanges, mergeStoredChanges, useChangesVersion, useLockedChange, containersRoute, fixtureModeActive, refreshFresh, run as kitRun, versionRoute, sourceReads, useComputersAll, useCore, useCurrentComputer, useRealms, stringOrEmpty as str, type HeldRow, type Target, pageFixtures, wholeFirstPage } from '@core';
+import { EXEC_DEFAULT, aliasLock, api, buildPortUrl, capture, computerHandle, computerStanding, coreSource, execOfParam, execRoot, heldChanges, mergeStoredChanges, useChangesVersion, useLockedChange, chooseComputer, containersRoute, fixtureModeActive, noteComputerRows, pickComputer, refreshFresh, type ComputerRow, run as kitRun, versionRoute, sourceReads, useComputersAll, useCore, useCurrentComputer, useRealms, stringOrEmpty as str, type HeldRow, type Target, pageFixtures, wholeFirstPage } from '@core';
 
 type ReadVerdict = 'applied' | 'not_applied' | undefined;
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useSearchParam } from '@kit';
 import { ALIASES_FOR, agentRealmFor, aliasListOf, aliasesOf, tagAliasesRead, typedBodyKind, type BodyKind, caps, execOf, extract, instanceOf, parseItemId, settleView, toItems, type SettleView } from './logic';
 import { readDraftRecord } from './new/records';
+import { readBody, readText } from './new/readTime';
 import { routes as R } from './routes';
 import { advance, agentCapsOf, asksVersion, attemptOf, attemptPath, cancelRun, cancelTurn, claimAnswer, closeAsk, haltRun, joinedOf, markJoined, openRun, placeFits, projectOk, replyOf, restoreRun, resume, runOf, receiptOf, startRun, userPromptOf, storedAsk, subscribeAsks, valuesOf, type AiAnswer, type AiVars, type Place, type Receipt, type ViewSignal, type WriterRun } from './writer';
 import type { CommentsDry, CommentsRead, CompScripts, CompState, DeletedEntry, EnvKeys, Failure, Instance, ResolveAnswer, ScriptFile, ScriptItem, ScriptRow, ScriptsOverview, Summary, TestsDoc, Usage, Validation, Version, WriteResult } from './types';
@@ -62,6 +63,7 @@ const ExecFolder = createContext<number>(EXEC_DEFAULT);
 export const ExecFolderProvider = ExecFolder.Provider;
 export const useFolder = (): number => useContext(ExecFolder);
 type InFolder = { exec: number };
+type OnOther = { exec: number; target: Target };
 // `whole`: the answer held a list (an array under one of the kit's list keys) and every row of it names a path. Only such a
 // list can say a script is not there: a body without a list, or with a row the page cannot read, proves nothing.
 type Listed = { exec: number; rows: ScriptRow[]; whole?: boolean };
@@ -85,6 +87,11 @@ const reads = {
   // only when the folder is the change's own).
   list: { route: R.list, input: (p?: InFolder) => ({ query: { recursive: true, metadata: true, include_comments: true }, index: p?.exec ?? EXEC_DEFAULT }), select: (raw: unknown, p?: InFolder): Listed => { const exec = p?.exec ?? EXEC_DEFAULT; return { exec, rows: rowsOf(raw, exec), whole: listWhole(raw) }; } },
   summary: { route: R.summary, input: (p?: InFolder) => ({ index: p?.exec ?? EXEC_DEFAULT }) },
+  // The same three of the realm's other computers. Keys of their own: a change's read-back takes every answer of its keys as
+  // evidence, and a list of another computer proves nothing about this one.
+  otherHealth: { route: R.health, input: (p: OnOther) => ({ index: p.exec, target: p.target }), staleTime: 30_000 },
+  otherList: { route: R.list, input: (p: OnOther) => ({ query: { recursive: true, metadata: true, include_comments: true }, index: p.exec, target: p.target }), select: (raw: unknown, p: OnOther): Listed => ({ exec: p.exec, rows: rowsOf(raw, p.exec), whole: listWhole(raw) }), staleTime: 30_000 },
+  otherSummary: { route: R.summary, input: (p: OnOther) => ({ index: p.exec, target: p.target }), staleTime: 30_000 },
   instances: { route: R.instances, input: (p: { compId: string; realm?: string }) => ({ query: { computer_id: p.compId }, ...(p.realm ? { realm: p.realm } : {}) }) },
   // What the agent lists and whose it is: these two replace the old per-refresh read of the template list.
   version: { route: versionRoute },
@@ -299,7 +306,68 @@ export const useScriptsTarget = (): Target | null => useCurrentComputer();
 /** The script paths a fresh list answered, by computer handle. A script on one computer proves nothing about another. */
 export type ScriptPaths = Record<string, string[]>;
 
-/** The live overview: the computer the shell has selected, read through its Exec kit (folder `exec`) and the agent. */
+type Row = Record<string, unknown>;
+const NOTHING_READ = { caps: null, agent: NO_AGENT, rows: [], summary: {}, instances: {}, aliases: [], deleted: null };
+/** One computer's own facts, from its row of the computers list. */
+function baseOf(row: Row, target: Target | null, exec: number) {
+  const name = str(row.name), id = str(row.id);
+  return {
+    id, name, handle: computerHandle({ name, id }), state: stateOf(row.status), lifecycle: computerStanding(row), projectId: str(row.project_id), serverName: str(row.server_name), realmIds: arr(row.realm_ids).map(str),
+    origin: target ? buildPortUrl(target.project, target.container, 'exec', exec) : '', ...(typeof row.color === 'string' ? { color: row.color } : {}),
+  };
+}
+function sumsOf(raw: unknown): Record<string, Summary> {
+  const out: Record<string, Summary> = {};
+  for (const x of arr(raw, 'scripts').map(rec)) if (str(x.scriptPath)) out[str(x.scriptPath)] = x as unknown as Summary;
+  return out;
+}
+const unreadable = (error: unknown) => ({ ...NOTHING_READ, readError: error, err: (error as { kind?: string } | null)?.kind === 'forbidden' ? 'private' as const : 'unreachable' as const });
+
+/** How many of the other computers are asked at first; each one that answers, or fails, lets the next one in. */
+export const OTHERS_AT_ONCE = 8;
+
+/** The scripts of the realm's other computers, each as soon as it answers: a slow one holds up only itself. One read per running
+ *  computer, and two more (what its Scripts program can do, its calls) where it has scripts. */
+function useOtherComputers(exec: number, rows: readonly Row[], cid: string): CompScripts[] {
+  const { realm } = useCore();
+  const others = useMemo(() => rows
+    // The shown realm's only: the shell turns to no other (core pickComputer, the top bar's own rule).
+    .filter((c) => str(c.id) !== '' && str(c.id) !== cid && pickComputer([c as unknown as ComputerRow], { realm, remembered: str(c.id) }) !== null)
+    .map((row) => ({ row, target: { project: { id: str(row.project_id) }, container: { id: str(row.id), ...(str(row.server_name) ? { server_name: str(row.server_name) } : {}) } } as Target }))
+    .sort((a, b) => str(a.row.name).localeCompare(str(b.row.name))), [rows, cid, realm]);
+  const running = useMemo(() => others.filter((c) => stateOf(c.row.status) === 'on').map((c): OnOther => ({ exec, target: c.target })), [others, exec]);
+  const [upTo, setUpTo] = useState(OTHERS_AT_ONCE);
+  const asked = useMemo(() => running.slice(0, upTo), [running, upTo]);
+  const lists = source.useQueries<Listed, OnOther>('otherList', asked);
+  const settled = lists.filter((q) => !q.isPending).length;
+  useEffect(() => { if (settled + OTHERS_AT_ONCE > upTo && upTo < running.length) setUpTo(settled + OTHERS_AT_ONCE); }, [settled, upTo, running.length]);
+  const full = lists.map((q) => (listedRows(q.data, exec)?.length ?? 0) > 0);
+  const fullKey = full.join();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- fullKey is `full` as one value
+  const withScripts = useMemo(() => asked.filter((_, i) => full[i]), [asked, fullKey]);
+  const health = source.useQueries<unknown, OnOther>('otherHealth', withScripts);
+  const sums = source.useQueries<unknown, OnOther>('otherSummary', withScripts);
+  const mark = (qs: ReadonlyArray<{ status: string; dataUpdatedAt: number; errorUpdatedAt: number }>): string => qs.map((q) => `${q.status}${q.dataUpdatedAt}.${q.errorUpdatedAt}`).join();
+  const answers = `${mark(lists)}|${mark(health)}|${mark(sums)}`;
+  return useMemo(() => {
+    const byId = <T,>(params: readonly OnOther[], qs: readonly T[]) => new Map(params.map((p, i) => [p.target.container.id, qs[i]!]));
+    const l = byId(asked, lists), h = byId(withScripts, health), u = byId(withScripts, sums);
+    return others.map(({ row, target }): CompScripts => {
+      const base = { ...baseOf(row, target, exec), brief: true as const, err: null };
+      if (base.state !== 'on') return { ...base, ...NOTHING_READ };
+      const q = l.get(base.id), can = h.get(base.id);
+      if (q?.isError) return { ...base, ...unreadable(q.error) };
+      const found = listedRows(q?.data, exec);
+      if (!q || q.isPending || !found || (found.length > 0 && (!can || can.isPending))) return { ...base, ...NOTHING_READ, reading: true };
+      // Who owns them is not read here: unknown, so nothing that changes one is offered before the shell shows its computer.
+      return { ...base, ...NOTHING_READ, caps: found.length > 0 ? caps(can?.data) : null, rows: found, summary: sumsOf(u.get(base.id)?.data), instances: null, ownerRead: { k: 'reading' } };
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `answers` says when any of the reads changed
+  }, [others, asked, withScripts, exec, answers]);
+}
+
+/** The live overview: the computer the shell has selected, read through its Exec kit (folder `exec`) and the agent, and the
+ *  scripts of the realm's other computers. */
 function useLiveOverview(exec: number) {
   const target: Target | null = useCurrentComputer();
   const cid = target?.container.id ?? '';
@@ -308,9 +376,11 @@ function useLiveOverview(exec: number) {
   const body = rec(containers.data).data ? rec(rec(containers.data).data) : containers.data;
   const whole = wholeFirstPage(body);
   const first = arr(body, 'computers').map(rec).find((c) => str(c.id) === cid);
-  // The computer shown may be on a later page (a link chose it): those are read up to the one that holds it.
-  const further = useComputersAll({ enabled: containers.isSuccess && !first && !whole && !!cid, throughId: cid });
+  // The computer shown may be on a later page (a link chose it), and the others are listed too: a longer list is read to its end.
+  const further = useComputersAll({ enabled: containers.isSuccess && !whole && !!cid });
   const row = first ?? further.rows?.map(rec).find((c) => str(c.id) === cid);
+  const every = useMemo(() => (row ? (whole ? arr(body, 'computers') : (further.rows ?? arr(body, 'computers'))).map(rec) : []), [row, whole, body, further.rows]);
+  const others = useOtherComputers(exec, every, cid);
   const seeking = !row && !further.failed && !further.paused && (further.loading || further.more);
   // A computer missing from these pages proves nothing unless the first is the whole list: a body without a list, or a longer
   // list, is a read error (the page offers Try again), never "no computer selected".
@@ -334,22 +404,14 @@ function useLiveOverview(exec: number) {
   const aliases = source.useQuery<unknown, { compId: string }>('aliases', { compId: cid }, on);
   const deleted = source.useQuery<unknown, InFolder>('deleted', folder, on);
 
-  const data = useMemo<ScriptsOverview | undefined>(() => {
-    if (!row) return containers.isSuccess && (whole || !cid) ? { computers: [] } : undefined;
-    const name = str(row.name);
-    const handle = computerHandle({ name, id: cid });
-    const state = stateOf(row.status);
-    const origin = target ? buildPortUrl(target.project, target.container, 'exec', exec) : '';
-    const base = { id: cid, name, handle, state, lifecycle: computerStanding(row), serverName: str(row.server_name), realmIds: arr(row.realm_ids).map(str), origin, ...(typeof row.color === 'string' ? { color: row.color } : {}) };
-    if (state !== 'on') return { computers: [{ ...base, err: null, caps: null, agent: NO_AGENT, rows: [], summary: {}, instances: {}, aliases: [], deleted: null }] };
-    if (list.isError) {
-      const forbidden = (list.error as { kind?: string } | null)?.kind === 'forbidden';
-      return { computers: [{ ...base, readError: list.error, err: forbidden ? 'private' : 'unreachable', caps: null, agent: NO_AGENT, rows: [], summary: {}, instances: {}, aliases: [], deleted: null }] };
-    }
-    if (health.isPending || list.isPending) return undefined;
+  // The computer the shell shows, in full; null when the list has none, undefined while the list is not read.
+  const shown = useMemo<CompScripts | null | undefined>(() => {
+    if (!row) return containers.isSuccess && (whole || !cid) ? null : undefined;
+    const base = baseOf(row, target, exec);
+    if (base.state !== 'on') return { ...base, err: null, ...NOTHING_READ };
+    if (list.isError) return { ...base, ...unreadable(list.error) };
+    if (health.isPending || list.isPending) return { ...base, err: null, ...NOTHING_READ, reading: true };
     const rows = listedRows(list.data, exec) ?? [];
-    const sums: Record<string, Summary> = {};
-    for (const x of arr(summary.data, 'scripts').map(rec)) if (str(x.scriptPath)) sums[str(x.scriptPath)] = x as unknown as Summary;
     let inst: Record<string, Instance> | null = null;
     if (instances.isSuccess) {
       inst = {};
@@ -368,7 +430,7 @@ function useLiveOverview(exec: number) {
       agentRealm,
       ownerRealm,
       rows,
-      summary: sums,
+      summary: sumsOf(summary.data),
       instances: inst,
       // Why ownership is unknown, for the reason a blocked action shows: still reading, or the agent's read failed (and how).
       ...(inst ? {} : { ownerRead: instances.isError ? { k: 'failed' as const, kind: String((instances.error as { kind?: unknown } | null)?.kind ?? 'server'), error: instances.error } : { k: 'reading' as const } }),
@@ -378,15 +440,30 @@ function useLiveOverview(exec: number) {
       deleted: dl,
       ...(deleted.isError ? { deletedError: deleted.error } : {}),
     };
-    return { computers: [c] };
+    return c;
   }, [exec, row, cid, target, agentRealm, ownerRealm, containers.isSuccess, whole, health.isPending, health.data, list.isPending, list.isError, list.error, list.data, summary.data, instances.isSuccess, instances.isError, instances.error, instances.data, version.isSuccess, version.isPending, version.data, authStatus.isSuccess, authStatus.isPending, authStatus.data, account, aliases.data, deleted.data, deleted.isError, deleted.error]);
+  // Nothing to show before the first computer has answered; from then on each one comes in by itself.
+  const data = useMemo<ScriptsOverview | undefined>(() => {
+    if (shown === null) return { computers: [] };
+    if (!shown || (shown.reading && !others.some((c) => c.state === 'on' && !c.reading))) return undefined;
+    return { computers: [shown, ...others] };
+  }, [shown, others]);
 
   const failedAll = containers.isError ? containers.error : containers.isSuccess && !row && cid && !whole && !seeking ? { kind: 'unavailable', status: 0, code: 'BAD_LIST' } : null;
-  return { data, isPending: data === undefined && !failedAll, isError: !!failedAll, error: failedAll, refetch: async (): Promise<ScriptPaths | null> => {
+  // The shell shows this computer from now on, as picking it in the top bar does; its row is routing evidence first.
+  const turnTo = (id: string): void => {
+    const to = every.find((c) => str(c.id) === id);
+    if (!to) return;
+    noteComputerRows(account, [to]);
+    chooseComputer(to as unknown as ComputerRow);
+  };
+  return { data, turnTo, isPending: data === undefined && !failedAll, isError: !!failedAll, error: failedAll, refetch: async (): Promise<ScriptPaths | null> => {
       // The list of THIS computer, read now by its own key (not through the observer, which follows whatever computer the shell
       // shows by the time the read answers): core counts only a fetch's own success sent after this call. The other reads
       // only refresh what the page shows. A later page of the computers that failed is read again too: the row may be on it.
       if (further.failed) further.retry();
+      // The other computers' answers only refresh the list: nobody waits for them here.
+      void source.invalidate(['otherList', 'otherHealth', 'otherSummary']);
       const [f] = await Promise.all([refreshFresh(sourceReads('scripts', 'list', { computer: cid })), containers.refetch(), summary.refetch(), version.refetch(), authStatus.refetch(), instances.refetch(), aliases.refetch(), deleted.refetch(), health.refetch()]);
       // Only this folder's list answers; none of them means nothing was read for it (absent proves nothing).
       const mine = f.state === 'fresh' ? f.answers.map((a) => listedRows(a.data, exec)).filter((x): x is ScriptRow[] => x !== null) : [];
@@ -398,7 +475,8 @@ function useFixtureOverview(exec: number) {
   const q = source.useQuery<ScriptsOverview>('overview');
   // The fixture computers name folder 1's address; another folder shows its own (the rows are filtered by folder in toItems).
   const data = useMemo(() => (q.data && exec !== EXEC_DEFAULT ? { computers: q.data.computers.map((c) => ({ ...c, origin: c.origin.replace(/-exec-1\./, `-exec-${exec}.`) })) } : q.data), [q.data, exec]);
-  return { data, isPending: q.isPending, isError: q.isError, error: q.error, refetch: async (): Promise<ScriptPaths | null> => {
+  // The sample's computers are all read in full, so none of them is turned to.
+  return { data, turnTo: (_id: string): void => undefined, isPending: q.isPending, isError: q.isError, error: q.error, refetch: async (): Promise<ScriptPaths | null> => {
       const r = await q.refetch();
       // A computer whose list was not read has no entry: absent proves nothing.
       return r.data ? Object.fromEntries(r.data.computers.filter((c) => c.state === 'on' && !c.err).map((c) => [c.handle, c.rows.map((x) => x.path)])) : null;
@@ -776,6 +854,21 @@ export function useAiTurn(): AiTurnApi {
   const use = fixtureModeActive() ? useFixtureAiTurn : useLiveAiTurn;
   return use();
 }
+/** Asks `model` when a new script should run, from its description (new/readTime.ts checks what comes back). Null: no usable answer. */
+export function useReadTime(): (model: string, text: string, signal: AbortSignal) => Promise<string | null> {
+  // The mode is fixed at boot, so every render runs the same hooks.
+  const m = buildsFx && fixtureModeActive() ? buildsFx.useMutation<Record<string, unknown>[]>('readTime') : null;
+  return async (model, text, signal) => {
+    try {
+      if (!m) return readText(await api(R.readTime, { ctx: capture(null), body: readBody(model, text), signal } as never));
+      // A sample answers with the first of its times whose words stand in the text.
+      const res = await m.mutateAsync();
+      return JSON.stringify((res.data ?? []).find((x) => text.includes(String(x.words))) ?? { repeat: 'none' });
+    } catch {
+      return null;
+    }
+  };
+}
 // ── New script: the draft's bound computer ─────────────────────────────────────────────────────────────────────
 
 /**
@@ -1131,7 +1224,7 @@ export interface AwayCall { away?: boolean }
  * No claim on delivery: a build's record stays stored until a deploy, Discard or a replacing attempt closes it.
  */
 export interface BuildApi {
-  start: (b: Binding, draftId: string, n: number, text: string, values?: unknown) => Promise<AiAnswer>;
+  start: (b: Binding, draftId: string, n: number, text: string, values?: unknown, pick?: AiVars['pick']) => Promise<AiAnswer>;
   /** Read the attempt again (its turn is never sent again); null when no ask of it is stored. `running` hears each read that finds the
    *  turn still going. */
   check: (b: Binding, draftId: string, n: number, o?: AwayCall & { running?: () => void }) => Promise<AiAnswer | null>;
@@ -1155,7 +1248,7 @@ function useLiveBuildApi(): BuildApi {
   // The binding's send condition, read live: core asks it before each request of the ask goes out (create, turn, every read).
   const stillOf = (b: Binding) => (): boolean => sameComputer(shownRef.current, b.target);
   return useMemo<BuildApi>(() => ({
-    start: async (b, draftId, n, text, values) => {
+    start: async (b, draftId, n, text, values, pick) => {
       if (!projectOk(b.target.project.id)) return BAD_PROJECT;
       // Also only while the attempt is its draft's current one: a Discard or Build again from another tab after this tab reserved
       // it leaves the create and the turn unsent, whenever it lands before them.
@@ -1163,7 +1256,7 @@ function useLiveBuildApi(): BuildApi {
       if (!shownStill()) return NOT_SHOWN;
       if (!attemptCurrent(draftId, n)) return NOT_CURRENT;
       const still = (): boolean => shownStill() && attemptCurrent(draftId, n);
-      return sendAsk(b.target, { compId: compIdOf(b), path: attemptPath(b.target.project.id, draftId, n), text, realm: b.realm, owner: b.owner, ...(values === undefined ? {} : { values }) }, signal, still);
+      return sendAsk(b.target, { pick, compId: compIdOf(b), path: attemptPath(b.target.project.id, draftId, n), text, realm: b.realm, owner: b.owner, ...(values === undefined ? {} : { values }) }, signal, still);
     },
     check: async (b, draftId, n, o) => {
       if (!projectOk(b.target.project.id)) return BAD_PROJECT;
@@ -1193,7 +1286,7 @@ function useFixtureBuildApi(): BuildApi {
   const m = source.useMutation<{ reply: string }, AiVars>('aiTurn');
   const mutate = m.mutateAsync;
   return useMemo<BuildApi>(() => ({
-    start: async (b, draftId, n, text) => (!projectOk(b.target.project.id) ? BAD_PROJECT : sameComputer(shownRef.current, b.target) ? ((await mutate({ compId: compIdOf(b), path: attemptPath(b.target.project.id, draftId, n), text, realm: b.realm, owner: b.owner })) as unknown as AiAnswer) : NOT_SHOWN),
+    start: async (b, draftId, n, text, _values, pick) => (!projectOk(b.target.project.id) ? BAD_PROJECT : sameComputer(shownRef.current, b.target) ? ((await mutate({ pick, compId: compIdOf(b), path: attemptPath(b.target.project.id, draftId, n), text, realm: b.realm, owner: b.owner })) as unknown as AiAnswer) : NOT_SHOWN),
     check: async () => null,
     cancel: async () => false,
     discard: async () => 'ok',

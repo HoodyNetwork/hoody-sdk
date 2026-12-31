@@ -10,7 +10,7 @@
  Vault                 │  How to start                                                                                █
                        │  ┌────────────────────────────┐ ┌────────────────────────────┐ ┌────────────────────────────┐█
 On atlas ▾             │  │                            │ │                            │ │                            │█
- Programs              │  │  ( ) Describe it           │ │  (•) Start from an idea    │ │  ( ) Write the code        │█
+ Programs & apps       │  │  ( ) Describe it           │ │  (•) Start from an idea    │ │  ( ) Write the code        │█
  Schedules             │  │  The assistant builds it   │ │  Ready-made scripts you    │ │      myself                │█
 ▌Scripts               │  │  from your words.          │ │  set up in a minute.       │ │  For when you already      │█
  Logs                  │  │                            │ │                            │ │  know the code.            │█

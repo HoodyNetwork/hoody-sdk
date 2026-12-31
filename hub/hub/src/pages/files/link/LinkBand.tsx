@@ -141,7 +141,7 @@ export function StopLink({ c, held, onClose }: { c: FilesComputer; held: HeldLin
   const m = held.meta;
   const p = { name: m ? displayName(m.filename) : '?', folder: m ? folderName(c, m.folder) : '/', computer: c.name };
   return (
-    <Dialog centered primaryIcon="x"
+    <Dialog sign="folder" centered primaryIcon="x"
       overlayId="files-link-stop"
       isOpen
       onOpenChange={(open) => { if (!open) onClose(); }}

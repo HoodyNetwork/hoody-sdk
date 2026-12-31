@@ -1,7 +1,7 @@
 {
   "gateRow.ok": "Meminta persetujuan Anda",
   "gateRow.question": "Mengajukan pertanyaan kepada Anda",
-  "gateRow.end.open": "Menunggu Anda",
+  "gateRow.end.open": "Perlu tindakan Anda",
   "gateRow.end.gone": "Tidak lagi menunggu",
   "gateRow.end.approved": "Diizinkan sekali",
   "gateRow.end.allowed_session": "Diizinkan untuk sesi ini",

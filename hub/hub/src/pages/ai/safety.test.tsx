@@ -15,6 +15,7 @@ import rulesStrings from './settings/rules/Rules.strings.en.json';
 import featureStrings from './settings/rules/strings.en.json';
 import pauseStrings from '@kit/agent/Pause.strings.en.json';
 import stopStrings from '@kit/agent/StopAll.strings.en.json';
+import pickStrings from '@kit/pick/strings.en.json';
 
 const SLOW = { timeout: 5000 };
 // The computer the fixture world boots with (atlas, in one realm), and two of the world's realms: under All realms a
@@ -46,6 +47,8 @@ describe('Rules & safety says why a control is missing', () => {
     await renderPage(page, { path: '/ai/rules', realm: 'all', ...SEVERAL });
     expect(await screen.findByText(strings['rules.checked.allRealms.title'], {}, SLOW)).toBeInTheDocument();
     expect(screen.getByText(strings['rules.checked.allRealms.body'])).toBeInTheDocument();
+    // What a realm is stands behind the "?" beside the question.
+    expect(screen.getByRole('button', { name: pickStrings['realm.help'] })).toBeInTheDocument();
   });
 
   it('with All realms, a computer in one realm: its rules, hooks and stop are shown in that realm, no question', async () => {
@@ -98,7 +101,7 @@ describe('the page order and one scope bar', () => {
     expect(order).toEqual([...order].sort((a, b) => a - b));
   });
 
-  it('one bar named "Showing" (This realm | One folder), its label shown, sits above the rules, outside every section', async () => {
+  it('one bar named "Showing" (This realm | One folder), its explanation beside it, sits above the rules, outside every section', async () => {
     await renderPage(page, { path: '/ai/rules' });
     const rules = await screen.findByRole('heading', { name: rulesStrings.title }, SLOW);
     expect(rulesStrings.place).toBe('Showing');
@@ -110,8 +113,8 @@ describe('the page order and one scope bar', () => {
     expect(within(bar).getByRole('radio', { name: 'One folder' })).not.toBeChecked();
     expect(bar.compareDocumentPosition(rules) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(bar.closest('section')).toBeNull();
-    // Its label shows (a SegmentedControl field label), so the bar reads as what the page is showing.
-    expect(screen.getAllByText(rulesStrings.place).filter((el) => el.closest('section') === null).length).toBeGreaterThan(0);
+    // What the choice moves is behind the button beside it.
+    expect(screen.getByRole('button', { name: `About ${rulesStrings.place}` }).closest('section')).toBeNull();
   });
 
   // A guard, not a red: the place was already shared (one PlaceProvider); this keeps it so with the bar out of the rules.
@@ -123,7 +126,7 @@ describe('the page order and one scope bar', () => {
     // The rules show their place by what they hold (their settings-chat words sit behind About): a folder
     // lists the counts of each place it holds; the realm does not.
     const folderPlaces = () => within(rulesSection).queryByText(rulesStrings['scope.project']);
-    await within(rulesSection).findByText(rulesStrings.description, {}, SLOW);
+    await within(rulesSection).findByRole('button', { name: rulesStrings.add }, SLOW);
     expect(folderPlaces()).toBeNull();
     // The hooks show their place by what they hold too (their settings-chat words are not on the card): the folder
     // fixture adds its project hook (settings/rules/fixtures.ts hooksListFor), the realm does not.
@@ -171,8 +174,9 @@ const sectionOf = (name: string) => screen.getByRole('heading', { name }).closes
 const selfTrust = featureStrings['f.hooks_agent_self_trust'];
 
 describe('the switches and the folder path rules: once each, in order, where stated', () => {
-  it('one realm: Rules, Hooks, Files folders & accounts, Folder path rules, Emergency controls; each once', async () => {
+  it('one folder: Rules, Hooks, Files folders & accounts, Folder path rules, Emergency controls; each once', async () => {
     await renderPage(page, { path: '/ai/rules' });
+    await userEvent.click(await screen.findByRole('radio', { name: rulesStrings['place.folder'] }, SLOW));
     await screen.findByRole('heading', { name: featureStrings['where.title'] }, SLOW);
     await screen.findByRole('heading', { name: featureStrings['features.title'] }, SLOW);
     expect(headings(featureStrings['features.title'])).toHaveLength(1);
@@ -188,17 +192,16 @@ describe('the switches and the folder path rules: once each, in order, where sta
     expect(order).toEqual([...order].sort((a, b) => a - b));
   });
 
-  it('one realm: This realm says to choose a folder for the folder path rules; One folder in the bar shows its two lists', async () => {
+  it('one realm: This realm has no card of folder paths; One folder in the bar shows its two lists', async () => {
     await renderPage(page, { path: '/ai/rules' });
-    const where = (await screen.findByRole('heading', { name: featureStrings['where.title'] }, SLOW)).closest('section')!;
-    expect(await within(where).findByText(featureStrings['where.noFolder.body'], {}, SLOW)).toBeInTheDocument();
-    expect(within(where).queryByText('/srv/shared')).toBeNull();
+    await screen.findByRole('heading', { name: featureStrings['features.title'] }, SLOW);
+    expect(screen.queryByRole('heading', { name: featureStrings['where.title'] })).toBeNull();
     await userEvent.click(screen.getByRole('radio', { name: rulesStrings['place.folder'] }));
+    const where = (await screen.findByRole('heading', { name: featureStrings['where.title'] }, SLOW)).closest('section')!;
     // the page fixture's answer (fixtures.ts): one allowed place, two paths never touched
     expect(await within(where).findByText('/srv/shared', {}, SLOW)).toBeInTheDocument();
     expect(within(where).getByText('/home/ada/.ssh')).toBeInTheDocument();
     expect(within(where).getByText('/home/ada/.aws')).toBeInTheDocument();
-    expect(within(where).queryByText(featureStrings['where.noFolder.body'])).toBeNull();
   });
 
   it('one realm: trusting the agent\'s own hook edits is a value on the Hooks card, not among the switches', async () => {
@@ -212,11 +215,11 @@ describe('the switches and the folder path rules: once each, in order, where sta
     expect(screen.getAllByText(selfTrust)).toHaveLength(1);
   });
 
-  it('one realm, then All realms, then back: the switches once each time; folder path rules only in a realm', async () => {
+  it('one realm, then All realms, then back: the switches once each time; no folder paths without a folder', async () => {
     // The computer is in several realms: under All realms no one realm is told, so the page asks (in one realm it would show it).
     await renderPage(page, { path: '/ai/rules', ...SEVERAL });
     const one = realmsView().selected;
-    await screen.findByRole('heading', { name: featureStrings['where.title'] }, SLOW);
+    await screen.findByRole('heading', { name: featureStrings['features.title'] }, SLOW);
     expect(headings(featureStrings['features.title'])).toHaveLength(1);
     act(() => coreSetRealm('all'));
     await screen.findByText(ss('rules.checked.allRealms.title'), {}, SLOW);
@@ -224,10 +227,10 @@ describe('the switches and the folder path rules: once each, in order, where sta
     expect(headings(featureStrings['features.title'])).toHaveLength(1);
     expect(headings(featureStrings['where.title'])).toHaveLength(0);
     act(() => coreSetRealm(one));
-    await screen.findByRole('heading', { name: featureStrings['where.title'] }, SLOW);
-    expect(screen.queryByText(ss('rules.checked.allRealms.title'))).toBeNull();
+    await waitFor(() => expect(screen.queryByText(ss('rules.checked.allRealms.title'))).toBeNull(), SLOW);
+    await screen.findByRole('heading', { name: featureStrings['features.title'] }, SLOW);
     expect(headings(featureStrings['features.title'])).toHaveLength(1);
-    expect(headings(featureStrings['where.title'])).toHaveLength(1);
+    expect(headings(featureStrings['where.title'])).toHaveLength(0);
     // Wait for the features read (the headings come first), then exactly one self-trust row
     expect(await screen.findByText(selfTrust, {}, SLOW)).toBeInTheDocument();
     expect(screen.getAllByText(selfTrust)).toHaveLength(1);
@@ -260,15 +263,15 @@ describe('Emergency controls: Pause all and Stop everything, their words in view
   it('one realm: the last section, its body shown; one group of two rows, the pause described by its visible words (read once), the stop on with its words', async () => {
     await renderPage(page, { path: '/ai/rules' });
     const head = await screen.findByRole('heading', { name: ss('rules.emergency.title') }, SLOW);
-    await screen.findByRole('heading', { name: featureStrings['where.title'] }, SLOW);
+    await screen.findByRole('heading', { name: featureStrings['features.title'] }, SLOW);
     const names = headingNames();
     expect(names.filter((n) => n === ss('rules.emergency.title'))).toHaveLength(1);
     const sections = [...document.querySelectorAll('section[data-hub-section]')];
     expect(sections.at(-1)).toBe(head.closest('section'));
-    expect(within(emergency()).getByText(ss('rules.emergency.body'))).toBeInTheDocument();
     const group = within(emergency()).getByRole('group', { name: ss('rules.emergency.title') });
     expect(group.querySelectorAll('[data-sg-row]')).toHaveLength(2); // two rows, no more
-    // Pause all agents on <computer>: the kit's description, in view and read as the Pause button's description, once.
+    // Pause all agents on <computer>: one short line, in view and read as the Pause button's description; the kit's whole
+    // description is behind the row's "i".
     // The test shell names no computer (the top bar's name is ''), so the row and its words say "this computer", never "on ,".
     const where = ss('rules.pause.thisComputer');
     const pauseLabel = rowLabel(/^Pause all agents on /);
@@ -276,13 +279,15 @@ describe('Emergency controls: Pause all and Stop everything, their words in view
     const desc = pauseStrings['pause.description'].replace('{{computer}}', where);
     expect(desc).not.toMatch(/ on ,/);
     const pause = await within(group).findByRole('button', { name: /pause agents/i }, SLOW);
-    expect(within(group).getByText(desc)).toBeVisible();
-    expect(screen.getAllByText(desc)).toHaveLength(1);
-    expect(pause).toHaveAccessibleDescription(desc);
+    expect(within(group).getByText(featureStrings['now.pause'])).toBeVisible();
+    expect(pause).toHaveAccessibleDescription(featureStrings['now.pause']);
+    await userEvent.click(within(pauseLabel.closest('[data-sg-row]') as HTMLElement).getAllByRole('button')[0]!);
+    expect(await screen.findByText(desc)).toBeVisible();
+    await userEvent.keyboard('{Escape}');
     // Stop everything in realm <name>: its words in view, the button on
     const stopLabel = rowLabel(/^Stop everything in realm /);
     expect(group.contains(stopLabel)).toBe(true);
-    expect(within(group).getByText(ss('rules.stop.help'))).toBeVisible();
+    expect(within(group).getByText(featureStrings['now.stop'])).toBeVisible();
     const stop = within(group).getByRole('button', { name: ss('rules.stop.open') });
     expect(stop).not.toHaveAttribute('aria-disabled', 'true');
     // Both stand in their row's end cell, on the edge the switches above have, not in the value column that starts mid-row.

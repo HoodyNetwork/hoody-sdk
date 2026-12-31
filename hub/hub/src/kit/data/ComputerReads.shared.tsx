@@ -11,6 +11,7 @@ import { useStrings } from '../strings';
 import { When } from './When';
 import { maskId } from './Ids.pure';
 import { groupReads, readReason, type ComputerReadFailure, type ReadReason, type ReadSource, type ReadWords } from './computerRead';
+import { ShutOutLines, useShutErrors } from './ShutOut';
 import strings from './GroupNotes.strings.en.json';
 
 export interface ComputerReadsProps {
@@ -47,7 +48,7 @@ function describeRead(row: ComputerReadFailure, now: number) {
   const source = sourceOf(info?.route ?? (row.error instanceof SourceError ? row.error.route : null));
   const classified = info ? readReason(info, reachOf(row.error), source) : 'unknown';
   const forbidden = classified === 'unknown' && row.error instanceof SourceError && row.error.kind === 'forbidden';
-  const reason: ReadReason = row.reason ?? (forbidden ? (source === 'program' ? 'locked' : 'access') : classified);
+  const reason: ReadReason = row.reason ?? (forbidden ? (source === 'program' ? 'refused' : 'access') : classified);
   const until = info?.retryAfterMs ? (row.at || Date.parse(info.at)) + info.retryAfterMs : 0;
   const seconds = Math.max(0, Math.ceil((until - now) / 1000));
   const name = row.name?.replace(/[a-f0-9]{24}/gi, maskId);
@@ -56,7 +57,22 @@ function describeRead(row: ComputerReadFailure, now: number) {
 
 type Read = ReturnType<typeof describeRead>;
 
-export function ReadList({ failures, words, Line }: ComputerReadsProps &{ Line: ComponentType<ReadLineProps> }) {
+/** The failed reads, with those the computers' own access rules explain said once per reason (ShutOut.tsx) and never offered to
+ *  be read again: the same rule gives the same answer. */
+export function ReadList({ failures, words, Line }: ComputerReadsProps & { Line: ComponentType<ReadLineProps> }) {
+  const at = useShutErrors(failures.map((f) => (f.reason === undefined ? f.error : null)), (i) => failures[i]?.retry?.());
+  const shut = failures.flatMap((f, i) => { const computer = at[i] ?? null; return computer === null ? [] : [{ f, computer, name: f.name }]; });
+  const others = shut.length ? failures.filter((f) => !shut.some((s) => s.f === f)) : failures;
+  if (!shut.length) return <OtherReads failures={others} words={words} Line={Line} />;
+  return (
+    <>
+      <ShutOutLines rows={shut} Line={Line} />
+      {others.length > 0 && <OtherReads failures={others} words={words} Line={Line} />}
+    </>
+  );
+}
+
+function OtherReads({ failures, words, Line }: ComputerReadsProps & { Line: ComponentType<ReadLineProps> }) {
   const t = useStrings(strings);
   const ts = useStrings(stateStrings);
   const [clock, tick] = useState(0);

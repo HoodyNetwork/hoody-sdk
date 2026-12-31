@@ -1,35 +1,35 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
- Home                  │ Buy a plan                                                                           [× Close]
+ Home                  │ ▪ Buy a plan                                                                         [× Close]
  Computers             │ Plus · $10.00 / month
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Bots                  │
- Email               3 │   You buy
- Domains               │   Plus
- Board                 │   You’re adding a separate server. Your free server Vivid Hawk stays as it is.
- Demo                  │
- Vault                 │ Where should your server be?
-                       │ The location can't be changed later.
-On atlas ▾             │ (•) Automatic
- Programs              │ The locations couldn't be read. You can still buy with Automatic.
- Schedules             │ Try again Details
- Scripts               │
- Logs                  │   You pay now                                                                         $10.00
- Tunnels               │   Plus
- Notes                 │   Renews on Dec 11, 2026 at $10.00 a month from your wallet.
- AI    Waiting for you │
- VMs                   │   Wallet balance now                                                                  $42.50
-                       │   Wallet balance after                                                                $32.50
+ Bots                2 │
+ Email               3 │ You buy
+ Addresses             │ Plus
+ Apps                  │ You’re adding a separate server. Your free server Vivid Hawk stays as it is.
+ Board                 │
+ Browsers              │ Where should your server be?
+ Demo                  │ The location can't be changed later.
+ Vault                 │ (•) Automatic
+                       │ The locations couldn't be read. You can still buy with Automatic.
+On atlas ▾             │ Try again Details
+ Programs              │
+ Schedules             │
+ Scripts               │ You pay now                                                                             $10.00
+ Logs                  │ Plus
+ Tunnels               │ Renews on Dec 11, 2026 at $10.00 a month from your wallet.
+ Notes                 │
+ AI    Waiting for you │ Wallet balance now                                                                      $42.50
+ VMs                   │ Wallet balance after                                                                    $32.50
                        │
                        │ ▸ What you get
                        │
                        │ [ ] I understand this purchase is not eligible for a customer-requested refund, and I agree to
-                       │     the Terms of Service and Privacy Policy.
-Account                │
-▌Plans & Billing       │
+Account                │     the Terms of Service and Privacy Policy.
+▌Billing               │
  Referrals             │
  Keys and tokens       │
  API                   │
- Notifications      26 │
+ Notifications      17 │
  Account               │
                        │
  + Rent servers        │

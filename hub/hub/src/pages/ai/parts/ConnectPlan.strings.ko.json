@@ -1,0 +1,23 @@
+{
+  "how": "{{computer}}에서 {{provider}} 서비스를 어떻게 사용할까요?",
+  "line": "내 {{provider}} 요금제로 사용",
+  "install.title": "{{program}} 한 번 설치",
+  "install.why.claude": "Claude는 {{computer}}에서 Claude Code를 통해 작동해요. 아직 설치되어 있지 않아요.",
+  "install.why.antigravity": "Gemini는 {{computer}}에서 Google의 자체 프로그램인 Antigravity를 통해 작동해요. 아직 설치되어 있지 않아요.",
+  "install.go": "{{computer}}에 설치",
+  "install.then": "몇 분 정도 걸려요. 그다음 여기서 로그인이 이어져요.",
+  "install.byHand": "Hub에서는 여기에 설치할 수 없어요. {{computer}}의 터미널에서 {{program}} 프로그램을 설치한 뒤 다시 확인하세요.",
+  "install.terminal": "터미널 열기",
+  "install.how": "{{program}} 설치 방법",
+  "update.title": "Claude Code 업데이트",
+  "update.why": "{{computer}}의 Claude Code가 너무 오래됐어요.",
+  "update.go": "{{computer}}에서 업데이트",
+  "myself": "직접 하기",
+  "myself.why": "{{computer}}의 터미널에서 실행한 뒤 다시 확인하세요.",
+  "command": "명령어",
+  "check": "다시 확인",
+  "import": "{{computer}}에 이미 있는 로그인 사용",
+  "terms": "Anthropic 이용 약관",
+  "program.claude": "Claude Code",
+  "program.antigravity": "Antigravity"
+}

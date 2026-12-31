@@ -4,9 +4,7 @@
 import type { providers } from '@core';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { ModelPicker, type ModelChoice } from './ModelPicker';
 import { ProviderSetup } from './ProviderSetup';
 import strings from './ProviderSetup.strings.en.json';
 
@@ -94,25 +92,5 @@ describe('ChatGPT sign-in: only a new login connects', () => {
     view.unmount();
     answer(ok({ job_id: 'j-late', user_code: 'ABCD-1234' }));
     await waitFor(() => expect(oauthCancel).toHaveBeenCalledWith('j-late'));
-  });
-});
-
-describe('ModelPicker: the current model', () => {
-  it('a current model whose provider lost its connection opens setup when pressed', async () => {
-    const models: ModelChoice[] = [
-      { spec: 'hoody-ai/hoody-free', label: 'Hoody Free', providerId: 'hoody-ai', providerLabel: 'Hoody AI', ready: 'ready', source: 'provider' },
-      { spec: 'anthropic/claude-a', label: 'Claude A', providerId: 'anthropic', providerLabel: 'Anthropic', ready: 'needs_key', source: 'provider' },
-    ];
-    const onSetup = vi.fn();
-    const onChange = vi.fn();
-    function Host() {
-      const [v] = useState('anthropic/claude-a');
-      return <ModelPicker label="Model" models={models} value={v} onChange={onChange} onSetup={onSetup} />;
-    }
-    render(<Host />);
-    await userEvent.click(screen.getByRole('radio', { name: /Claude A/ }));
-    expect(onSetup).toHaveBeenCalledTimes(1);
-    expect(onSetup.mock.calls[0]?.[0]).toMatchObject({ spec: 'anthropic/claude-a', providerId: 'anthropic' });
-    expect(onChange).not.toHaveBeenCalled();
   });
 });

@@ -1,0 +1,12 @@
+{
+  "said": "最後の発言",
+  "started": "開始",
+  "since.needs": "待機開始",
+  "since.done": "休止開始",
+  "runs": "担当",
+  "hoody": "Hoody",
+  "model": "モデル",
+  "computer": "コンピューター",
+  "workflow": "最後のワークフロー",
+  "waits_other": "リクエスト{{count}}件"
+}

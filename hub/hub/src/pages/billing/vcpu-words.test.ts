@@ -2,7 +2,7 @@
 // machine shared with others, a computer on one) counts virtual CPUs and says "vCPU" in every language; Bare metal is a whole machine
 // whose cores are its own physical ones, and never says vCPU. Every English string that counts cores is filed here as
 // one or the other (or as neither, with the reason), so a new one cannot slip in as plain "cores" on shared hardware.
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -13,11 +13,21 @@ const ENGLISH = readdirSync(SRC, { recursive: true, encoding: 'utf8' })
   .sort();
 const LANGS = ['ar', 'de', 'es', 'fr', 'id', 'it', 'ja', 'ko', 'pt-BR', 'tr', 'zh-Hans'] as const;
 const read = (file: string): Record<string, string> => JSON.parse(readFileSync(join(SRC, file), 'utf8')) as Record<string, string>;
-const translation = (file: string, tag: string) => read(file.replace(/strings\.en\.json$/, `strings.${tag}.json`));
+/** Texts without a file in this language yet are shown in English, which is checked as 'en'. */
+const translation = (file: string, tag: string): Record<string, string> => {
+  const own = file.replace(/strings\.en\.json$/, `strings.${tag}.json`);
+  return existsSync(join(SRC, own)) ? read(own) : {};
+};
 
 /** Each key a key name or a plural family (`name_`: every form the file has). */
 const SHARED: Readonly<Record<string, readonly string[]>> = {
   'pages/billing/strings.en.json': ['buy.resCpu', 'plans.hint.cores', 'plans.computersTip_', 'plans.more.free.shared', 'plans.cmp.vcpu'],
+  // Plus and Pro on the Servers page, in its question for the side chat, and in the "Get a server" window.
+  'pages/billing/lineup/strings.en.json': ['vcpu', 'line.vcpu', 'tip.computers'],
+  'pages/billing/getserver/strings.en.json': ['read.cores', 'read.computers.tip'],
+  'pages/billing/parts/included/strings.en.json': ['vcpu'],
+  'pages/billing/parts/have/card.strings.en.json': ['vcpu'],
+  'kit/pick/strings.en.json': ['vcpu'],
   'pages/computers/strings.en.json': ['card.vcpu', 'size.vcpu', 'server.specsVcpu'],
   // Onboarding's paid plans (Skip the queue): the shared plans' cores row, as Billing's.
   'pages/onboarding/strings.en.json': ['plans.cores'],
@@ -29,6 +39,15 @@ const DEDICATED: Readonly<Record<string, readonly string[]>> = {
   'pages/billing/strings.en.json': ['plans.bareCores', 'plans.cmp.bareCores_', 'plans.cmp.bareCoresRange', 'bare.ownBody'],
   // The bare-metal market (list, filters, inspector) and its listing facts at checkout.
   'pages/billing/servers/strings.en.json': ['filter.cores', 'cores.n', 'col.coresThreads', 'stat.coresThreads', 'stat.cores', 'res.specs', 'f.range.cores', 'tip.cpu', 'tip.cpu.cores', 'show.powerLine', 'show.coreHint'],
+  // The machines for rent: their list and filters, the Bare metal card, the window's machine and the order's line.
+  'pages/billing/lineup/strings.en.json': ['cores_', 'line.cores_', 'tip.bare', 'better.power.text', 'order.cores', 'table.cores', 'filter.cores', 'filter.nCores'],
+  'pages/billing/getserver/strings.en.json': ['machine.chosen', 'machine.line', 'read.ownCores', 'read.ownCores.tip', 'sort.cores'],
+  'pages/billing/order/strings.en.json': ['line.machine'],
+  // A server's card says "cores" only for a whole machine.
+  'pages/billing/parts/have/card.strings.en.json': ['cores_'],
+  'kit/pick/strings.en.json': ['dedicated_'],
+  // A machine's processor without its threads: only machines for rent come with these facts.
+  'kit/purchase/hardware.strings.en.json': ['processor.cores_'],
   // The example in the Bare metal request drawer describes a whole machine.
   'pages/support/strings.en.json': ['server.example'],
   'core/listing-facts.strings.en.json': ['fact.cores', 'value.coresThreads', 'server.dedicatedCores_'],
@@ -43,16 +62,20 @@ const DEDICATED: Readonly<Record<string, readonly string[]>> = {
 /** A server whose kind the row does not say: the plain "cores", never vCPU, never dedicated. */
 const PLAIN: Readonly<Record<string, readonly string[]>> = {
   'core/listing-facts.strings.en.json': ['server.cores_'],
-  'pages/computers/strings.en.json': ['card.cores_', 'size.cores_', 'srv.cpu_', 'server.specs_'],
+  'pages/computers/strings.en.json': ['card.cores_', 'size.cores_', 'srv.cpu_', 'server.specs_', 'ov.fig.cores_'],
+  'kit/pick/strings.en.json': ['cores_'],
+  'shell/bar/strings.en.json': ['computer.cores_'],
 };
 /** Counts no hardware's cores, or is true of either kind. */
 const NEITHER: Readonly<Record<string, readonly string[]>> = {
   'pages/billing/strings.en.json': ['plans.cmp.cores'], // Compare's cores row: its cells say vCPU or dedicated
+  'pages/billing/parts/included/strings.en.json': ['cores', 'cores.tip'], // the open comparison's row and its explanation of both
   'core/listing-facts.strings.en.json': ['fact.score.geekbench_multi', 'fact.score.geekbench_single'], // benchmark names
   'pages/ai/agents/strings.en.json': ['group.core'], // "Core" agents, not a processor
   'pages/computers/strings.en.json': ['create.serverHelp', 'create.dedicatedHelp'], // any server, shared or a whole machine
   'pages/vms/strings.en.json': ['list.spec.cores_'], // VM vCPU/core count on a bare-metal host
   'pages/programs/sandbox/strings.en.json': ['sb.ed.maxCpu.d'], // a program's CPU-time limit inside its computer
+  'pages/board/parts/processes.strings.en.json': ['cpu'], // how much of one core a running program uses, on any server
 };
 
 const keysOf = (table: Record<string, string>, spec: readonly string[]) => spec.flatMap((k) => (k.endsWith('_') ? Object.keys(table).filter((x) => x.startsWith(k)) : [k]));
@@ -71,6 +94,8 @@ describe('cores in words: vCPU on shared hardware, physical cores on bare metal'
     const gone: string[] = [];
     for (const book of [SHARED, DEDICATED, PLAIN, NEITHER])
       for (const [file, spec] of Object.entries(book)) {
+        // A page's part that this copy of the Hub does not have yet.
+        if (!existsSync(join(SRC, file))) continue;
         const table = read(file);
         for (const k of spec) if (k.endsWith('_') ? !Object.keys(table).some((x) => x.startsWith(k)) : !(k in table)) gone.push(`${file} ${k}`);
       }

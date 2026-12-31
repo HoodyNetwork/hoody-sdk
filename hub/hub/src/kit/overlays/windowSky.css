@@ -1,0 +1,245 @@
+/* The head of a window. The picture's colours are in windowStyle.css, its drawing in WindowScene. A head with a picture says so
+   (`data-window-pictured`, Drawer and Dialog) where the target has no name of its own: `:has(...) > :last-child` or `:has(...) h2`
+   would make every change inside any :has() of the page restyle all below it. */
+[data-window-kind][data-window-low] [data-dialog-head] {
+  padding-block: var(--sp-3);
+}
+
+[data-window-kind] [data-window-head] {
+  position: relative;
+  overflow: clip;
+}
+
+/* Words that reach the planet's ring keep the head's own ground around each letter. */
+[data-window-kind] [data-window-head]:has([data-window-art]) {
+  text-shadow: 0 0 2px var(--window-haze), 0 0 2px var(--window-haze), 0 0 4px var(--window-haze), 0 0 4px var(--window-haze), 0 0 6px var(--window-haze);
+}
+
+/* The picture lies behind the words, over the whole head: its last row of squares under the head's edge, so the feet
+   stand on the line itself. The head keeps the machines' room free with its own end padding. */
+[data-window-kind] [data-window-head] [data-window-art] {
+  position: absolute;
+  grid-area: auto; /* measured from the head itself, not from a cell of its grid */
+  inset: 0;
+  z-index: -1;
+  align-items: flex-end;
+  justify-content: flex-end;
+  inline-size: auto;
+  block-size: auto;
+  margin: 0;
+  padding-inline-end: var(--sp-4);
+}
+
+[data-window-head] [data-window-art] > [data-window-thing]:last-child {
+  inline-size: auto; /* the same squares on a phone */
+  margin-block-end: -2px;
+}
+
+@media (height > 650px) and (forced-colors: none) {
+  @container window (width >= 360px) {
+    [data-window-kind]:not([data-window-low]) [data-window-head]:has([data-window-art]) {
+      min-block-size: 84px;
+      padding-inline-end: 120px;
+    }
+
+    /* The close control stands in the corner on a ground of its own, over the picture. */
+    [data-window-kind]:not([data-window-low]) [data-window-head]:has([data-window-art]) [data-window-trail] {
+      position: absolute;
+      grid-area: auto;
+      inset-block-start: var(--sp-2);
+      inset-inline-end: var(--sp-2);
+      z-index: var(--z-raised);
+      margin: 0;
+    }
+
+    [data-window-kind]:not([data-window-low]) [data-window-head][data-window-pictured] [data-window-trail]:is(button),
+    [data-window-kind]:not([data-window-low]) [data-window-head][data-window-pictured] [data-window-trail] > :last-child {
+      margin: 0;
+      background: color-mix(in srgb, var(--window-haze) 80%, transparent);
+    }
+  }
+
+  /* A short question has no line under its title. With the picture it needs one: the machines stand on it. */
+  @container window (width >= 360px) {
+    [data-window-kind='small']:not([data-window-low]) [data-window-head]:has([data-window-art]) {
+      padding-block: var(--sp-3);
+      border-block-end-color: var(--pop-sep);
+    }
+
+    [data-window-kind='small']:not([data-window-low]) [data-window-head][data-window-pictured] ~ [data-dialog-scroll] > :first-child {
+      margin-block-start: var(--sp-4);
+    }
+  }
+
+  @container window (360px <= width < 540px) {
+    /* A close control at the end: the machines and the ring end before it. */
+    [data-window-kind]:not([data-window-low]) [data-window-head]:has([data-window-art]):has([data-window-trail]) {
+      padding-inline-end: 176px;
+    }
+
+    [data-window-kind]:not([data-window-low]) [data-window-head]:has([data-window-trail]) [data-window-art] {
+      padding-inline-end: 56px;
+    }
+
+    [data-window-kind]:not([data-window-low]) [data-window-head]:has([data-window-trail]) [data-window-art] > [data-window-land] {
+      inset-inline-end: 56px;
+    }
+
+    /* More than one control there, one at each end, or a long title: the picture stands below the controls and every word ends
+       before it. 116 px: 52 of the controls, 64 of the picture. A skin's one thing: kit/skins.css. The questions' Bot has a
+       place of its own (kit/layouts/Faq.module.css). */
+    [data-window-kind]:not([data-window-low]) [data-window-head][data-window-head][data-window-head]:is([data-lead]:has([data-window-trail]), :has([data-window-trail] > :nth-child(2)), :has([data-window-art='wide'])):has([data-window-thing=''], [data-window-figure] > :not([data-questions-bot])):not([data-panel-short] *) {
+      align-content: start;
+      min-block-size: 116px;
+      padding-inline-end: max(calc(var(--window-trail, 44px) + 12px), 124px);
+    }
+
+    /* A dialog's head is one line without the drawer's gaps: its words start at the top too, and keep clear of the picture. */
+    [data-window-kind]:not([data-window-low]) [data-window-head][data-dialog-head][data-dialog-head][data-dialog-head]:has([data-window-art='wide']):has([data-window-thing=''], [data-window-figure] > :not([data-questions-bot])):not([data-panel-short] *) {
+      align-items: start;
+      padding-inline-end: 140px;
+    }
+
+    [data-window-kind]:not([data-window-low]) [data-window-head][data-window-head][data-window-head]:is([data-lead]:has([data-window-trail]), :has([data-window-trail] > :nth-child(2)), :has([data-window-art='wide'])) [data-window-art]:has([data-window-thing=''], [data-window-figure] > :not([data-questions-bot])) {
+      padding-inline-end: var(--sp-4);
+    }
+
+    [data-window-kind]:not([data-window-low]) [data-window-head][data-window-head][data-window-head]:is([data-lead]:has([data-window-trail]), :has([data-window-trail] > :nth-child(2)), :has([data-window-art='wide'])) [data-window-art]:has([data-window-thing=''], [data-window-figure] > :not([data-questions-bot])) > [data-window-land] {
+      inset-inline-end: 0;
+      mask-image: linear-gradient(transparent 46%, currentcolor 54%), linear-gradient(90deg, transparent 60%, currentcolor 72%);
+      mask-composite: intersect;
+    }
+  }
+
+  /* ── The high head ── 112 px, a sign of 32, a large title, the picture from the middle to the controls at the end
+     (--window-trail: their width, one close control of 44 px where nothing else is said). A window over another window, a
+     short question and a low screen keep the plain line. */
+  @container window (width >= 540px) {
+    [data-window-kind]:not([data-window-low]) [data-window-head]:has([data-window-art]) {
+      min-block-size: 112px;
+      padding-block: var(--sp-3);
+      padding-inline-end: calc(var(--window-trail, 44px) + 244px);
+    }
+
+    [data-window-kind]:not([data-window-low]) [data-window-head] [data-window-art] {
+      padding-inline-end: calc(var(--window-trail, 44px) + 8px);
+    }
+
+
+    [data-window-kind]:not([data-window-low]) [data-window-head][data-window-pictured] :is(h1, h2, h3, h4) {
+      font-size: 26px;
+      line-height: 32px;
+      letter-spacing: -.04em;
+    }
+
+    /* The title always wins: a longer one takes the planet's left part, and at least 16 px stay between the two. */
+    [data-window-kind]:not([data-window-low]) [data-window-head]:has([data-window-title="middle"]) {
+      padding-inline-end: calc(var(--window-trail, 44px) + 196px);
+    }
+
+    [data-window-kind]:not([data-window-low]) [data-window-head] [data-window-title="middle"] > [data-window-land] {
+      mask-image: linear-gradient(90deg, transparent 42%, currentcolor 56%);
+    }
+
+    [data-window-kind]:not([data-window-low]) [data-window-head]:has([data-window-title="long"]) {
+      padding-inline-end: calc(var(--window-trail, 44px) + 148px);
+    }
+
+    [data-window-kind]:not([data-window-low]) [data-window-head] [data-window-title="long"] > [data-window-land] {
+      mask-image: linear-gradient(90deg, transparent 58%, currentcolor 70%);
+    }
+
+    [data-window-kind]:not([data-window-low]) [data-window-head][data-window-pictured] :is(h1, h2, h3, h4) > span {
+      gap: var(--sp-3);
+    }
+
+    [data-window-kind]:not([data-window-low]) [data-window-head][data-window-pictured] :is(h1, h2, h3, h4) > span > svg:first-child {
+      inline-size: 32px;
+      block-size: 32px;
+      margin-block: 0;
+    }
+  }
+
+  @container window (width >= 680px) {
+    [data-window-kind]:not([data-window-low]) [data-window-head]:has([data-window-art]) {
+      padding-inline-end: calc(var(--window-trail, 44px) + 324px); /* the picture's 300, the controls, and air: the sentence ends before the ring */
+    }
+
+    [data-window-kind]:not([data-window-low]) [data-window-head]:has([data-window-title="middle"]) {
+      padding-inline-end: calc(var(--window-trail, 44px) + 260px);
+    }
+
+    [data-window-kind]:not([data-window-low]) [data-window-head] [data-window-title="middle"] > [data-window-land] {
+      mask-image: linear-gradient(90deg, transparent 20%, currentcolor 34%);
+    }
+
+    [data-window-kind]:not([data-window-low]) [data-window-head]:has([data-window-title="long"]) {
+      padding-inline-end: calc(var(--window-trail, 44px) + 196px);
+    }
+
+    [data-window-kind]:not([data-window-low]) [data-window-head] [data-window-title="long"] > [data-window-land] {
+      mask-image: linear-gradient(90deg, transparent 42%, currentcolor 56%);
+    }
+
+    [data-window-kind]:not([data-window-low]) [data-window-head] [data-window-art] {
+      padding-inline-end: calc(var(--window-trail, 44px) + 28px);
+    }
+  }
+
+  /* Up to 800 px, with words among the controls, several of them or one at each end: the same form, a little higher. */
+  @container window (540px <= width < 800px) {
+    [data-window-kind]:not([data-window-low]) [data-window-head][data-window-head][data-window-head]:is([data-trail-words], [data-lead]:has([data-window-trail]), :has([data-window-trail] > :nth-child(2))):has([data-window-thing=''], [data-window-figure] > :not([data-questions-bot])):not([data-panel-short] *) {
+      align-content: start;
+      min-block-size: 132px;
+      padding-inline-end: max(calc(var(--window-trail, 44px) + 24px), 152px);
+    }
+
+    [data-window-kind]:not([data-window-low]) [data-window-head][data-window-head][data-window-head]:is([data-trail-words], [data-lead]:has([data-window-trail]), :has([data-window-trail] > :nth-child(2))) [data-window-art]:has([data-window-thing=''], [data-window-figure] > :not([data-questions-bot])) {
+      padding-inline-end: var(--sp-6);
+    }
+
+    [data-window-kind]:not([data-window-low]) [data-window-head][data-window-head][data-window-head]:is([data-trail-words], [data-lead]:has([data-window-trail]), :has([data-window-trail] > :nth-child(2))) [data-window-art]:has([data-window-thing=''], [data-window-figure] > :not([data-questions-bot])) > [data-window-land] {
+      inset-inline-end: 0;
+      mask-image: linear-gradient(transparent 46%, currentcolor 54%), linear-gradient(90deg, transparent 50%, currentcolor 62%);
+      mask-composite: intersect;
+    }
+  }
+}
+
+/* A figure of 96 is what the window is about (a ready-made Bot): three pixels to a square of its drawing, two on a phone. Its feet
+   stand on the ground line: the drawing has three empty rows of 32 under them. */
+[data-window-figure][data-window-figure] > svg[width="96"] {
+  inline-size: 64px;
+  block-size: 64px;
+  translate: 0 9.375%;
+}
+
+@media (height > 650px) and (forced-colors: none) {
+  @container window (width >= 540px) {
+    [data-window-kind]:not([data-window-low]) [data-window-head][data-window-head][data-window-head]:has([data-window-figure] > svg[width="96"]):not([data-panel-short] *) { min-block-size: 136px; }
+    [data-window-figure][data-window-figure]:has(> svg[width="96"]) { block-size: 96px; }
+
+    [data-window-figure][data-window-figure] > svg[width="96"] {
+      inline-size: 96px;
+      block-size: 96px;
+    }
+  }
+}
+
+/* A keyboard is open: the picture is away, so the head needs no room for it. */
+[data-panel-short] [data-window-head][data-window-head][data-window-head]:has([data-window-art]) {
+  min-block-size: 52px;
+}
+
+/* Only where the controls stand in the corner over the picture (above): elsewhere they keep their own place in the row. */
+@media (height > 650px) and (forced-colors: none) {
+  @container window (width >= 360px) {
+    [data-panel-short] [data-window-head][data-window-head][data-window-head]:has([data-window-art]) {
+      padding-inline-end: var(--sp-4);
+    }
+
+    [data-panel-short] [data-window-head][data-window-head][data-window-head][data-window-head]:has([data-window-art]):has([data-window-trail]) {
+      padding-inline-end: calc(var(--window-trail, 44px) + 12px);
+    }
+  }
+}

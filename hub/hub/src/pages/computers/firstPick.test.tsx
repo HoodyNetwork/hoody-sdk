@@ -4,9 +4,10 @@
 // told goes by the computer's own state: being made first, ready only once it runs.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { answers, bootFixtureCore, capture, chooseComputer, chooseNoComputer, computersPage, fixtureWorld, nowRunning, queryClient, reply, resetWhenRuns } from '@core';
-import { setRealm } from '@core/ctx';
+import { bump, setRealm } from '@core/ctx';
+import { toastActionOf, type ToastContentData } from '@kit/states/Toast.store';
 import { containersRoute } from '@core/shell';
-import { afterProof, knownEmpty, markPress, resetFirstPick } from './firstPick';
+import { afterCopy, afterProof, knownEmpty, markPress, resetFirstPick } from './firstPick';
 import strings from './strings.en.json';
 
 const toasts = vi.hoisted(() => ({ calls: [] as { title: string; action?: { label: string; onAction: () => unknown } }[] }));
@@ -79,7 +80,7 @@ describe('firstPick: select the first computer only with proof of no pick since 
     expect(shown()).toBeUndefined();
     const c = toasts.calls[0]!;
     expect(c.title).toBe(t('first.ready', { name: 'birch' }));
-    expect(c.action?.label).toBe(strings['menu.makeCurrent']);
+    expect(c.action?.label).toBe(strings['menu.makeCurrent.short']);
     c.action!.onAction();
     expect(shown()).toBe(NEW.id);
   });
@@ -174,6 +175,50 @@ describe('firstPick: select the first computer only with proof of no pick since 
   });
 });
 
+describe('afterCopy: a copy that was taken on is always said, in the account it was sent from', () => {
+  const titles = () => toasts.calls.map((c) => c.title);
+  const said = (key: string) => t(key, { name: 'birch' });
+  const from = () => ({ account: capture().account, id: NEW.id });
+  beforeEach(() => boot());
+
+  it('listed as being copied: said once, "is ready" once it runs, and the current computer stays', async () => {
+    rows = [{ ...NEW, status: 'copying' }];
+    const before = shown();
+    await afterCopy(made, t, from());
+    expect(titles()).toEqual([said('first.making')]);
+    for (const c of nowRunning(capture().account, [NEW])) c.say();
+    expect(titles()).toEqual([said('first.making'), said('first.ready')]);
+    expect(shown()).toBe(before);
+  });
+
+  it.each([['the list does not show it yet', false], ['the list cannot be read', true]])('%s: said, and "is ready" follows by its id', async (_, broken) => {
+    fail = broken;
+    await afterCopy(made, t, from());
+    expect(titles()).toEqual([said('first.making')]);
+    for (const c of nowRunning(capture().account, [NEW])) c.say();
+    expect(titles()).toEqual([said('first.making'), said('first.ready')]);
+  });
+
+  it('another account by the time it is answered: nothing is said', async () => {
+    rows = [NEW];
+    await afterCopy(made, t, { account: 'another-account', id: NEW.id });
+    expect(titles()).toEqual([]);
+  });
+
+  it('failed while it was being made: "is ready" is never said, not at a later start either', async () => {
+    rows = [{ ...NEW, status: 'copying' }];
+    await afterCopy(made, t, from());
+    for (const now of [{ ...NEW, status: 'failed' }, NEW]) for (const c of nowRunning(capture().account, [now])) c.say();
+    expect(titles()).toEqual([said('first.making')]);
+  });
+
+  it('listed as failed: nothing is said, its card tells it', async () => {
+    rows = [{ ...NEW, status: 'failed' }];
+    await afterCopy(made, t, from());
+    expect(titles()).toEqual([]);
+  });
+});
+
 describe('firstPick: "is ready" only of a computer the list shows running', () => {
   const MAKING = { ...NEW, status: 'creating' };
   const titles = () => toasts.calls.map((c) => c.title);
@@ -210,6 +255,22 @@ describe('firstPick: "is ready" only of a computer the list shows running', () =
     toasts.calls[1]!.action!.onAction();
     expect(shown()).toBe(NEW.id);
     expect(capture().target?.container.server_name).toBe('sv1');
+  });
+
+  it('a switch of realm between the list that shows it running and the word: Make current belongs to the realm left, and chooses nothing', async () => {
+    chooseComputer(X);
+    rows = [MAKING];
+    await afterProof(made, t);
+    const due = nowRunning(capture().account, [NEW]);
+    expect(due).toHaveLength(1);
+    setRealm(W.realms[1]?.id ?? 'zzzzzzzzzzzzzzzzzzzzzzzz');
+    bump('switch');
+    due[0]!.say();
+    // The real queue does not show good news whose button is gone (kit/states/Toast.switch.test.tsx).
+    const { action } = toasts.calls.at(-1)! as unknown as ToastContentData;
+    expect(toastActionOf(toasts.calls.at(-1)! as unknown as ToastContentData)).toBeUndefined();
+    action!.onAction();
+    expect(shown()).not.toBe(NEW.id);
   });
 
   it.each(['claiming', 'copying', 'provisioning', 'pending', 'starting'])('%s is not ready either', async (status) => {

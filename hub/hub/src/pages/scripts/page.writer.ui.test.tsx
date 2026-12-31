@@ -405,6 +405,24 @@ describe('the Ask drawer on a script', () => {
     expect((await screen.findByRole('button', { name: strings['ai.send'] }) as HTMLButtonElement).disabled).toBe(false);
   });
 
+  it('keeps the words through a limit and a visit to the model list', async () => {
+    world.mutate = async () => ({ outcome: 'failed', code: 'rate_limit' });
+    // The script's computer is the one selected: only then is there a list of models to read.
+    const at = { ...(comp() as object), id: 'c0a7150000000000000000a1' } as never;
+    render(<AiDrawer isOpen onClose={() => undefined} item={item} comp={at} current={CURRENT} failure={undefined} onUse={() => undefined} />);
+    await sendIt();
+    const field = screen.getByRole('textbox', { name: strings['ai.ask'] });
+    expect(screen.getByRole('button', { name: /Hoody Free/ })).toBeTruthy();
+    const words = (field as HTMLTextAreaElement).value;
+    expect(words).toBeTruthy();
+    await userEvent.click(await screen.findByRole('button', { name: 'Choose another model' }));
+    // The one list of models opens: another one is picked there.
+    const list = await screen.findByRole('dialog', { name: 'Model' }, { timeout: 5000 });
+    await vi.waitFor(() => expect(within(list).queryAllByRole('option').map((o) => o.textContent).join(' | ')).toMatch(/(^|\| )Hoody Free/), { timeout: 14_000 });
+    await userEvent.keyboard('{Escape}');
+    expect(field).toHaveValue(words);
+  }, 30_000);
+
   it('a failed ask proposes nothing and says why', async () => {
     world.mutate = async () => ({ outcome: 'failed', code: 'cancelled' });
     drawer();

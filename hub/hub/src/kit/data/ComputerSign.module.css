@@ -1,0 +1,40 @@
+/* A computer's sign: square, never round (round is a state). The inset ring keeps white, near-black and surface-matching
+   colours apart from the page. */
+.sign {
+  display: inline-block;
+  flex: none;
+  border-radius: var(--r-swatch);
+  background: var(--computer, var(--hx-line-strong));
+  box-shadow: inset 0 0 0 var(--bw) var(--hx-swatch-ring);
+  color: var(--hx-ink);
+  vertical-align: middle; /* beside a name in plain text (a table cell) */
+}
+
+.sign > svg {
+  display: block;
+}
+
+/* The ink on a colour a person picks for their computer. It is chosen by contrast (inkOn, ComputerSign.tsx), so these two are the
+   same in every look and theme: a theme's ink could fall under 3:1 on that colour. */
+.sign[data-ink='dark'] {
+  color: #141413;
+}
+
+.sign[data-ink='light'] {
+  color: #fff;
+}
+
+/* It does not run: the colour pales, the drawing keeps the page's own ink and stays as clear as before. */
+.sign[data-off] {
+  background: color-mix(in srgb, var(--computer, var(--hx-line-strong)) 40%, transparent);
+  color: var(--hx-ink);
+}
+
+/* Forced colours: the sign keeps the computer's colour and its ink (it is a leaf with no text, so nothing else is
+   exempted); its ring takes the system text colour. */
+@media (forced-colors: active) {
+  .sign {
+    forced-color-adjust: none;
+    box-shadow: inset 0 0 0 var(--bw) canvastext;
+  }
+}

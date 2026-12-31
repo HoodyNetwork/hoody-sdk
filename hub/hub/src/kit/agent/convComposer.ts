@@ -6,16 +6,20 @@
 // Attempts bind to their target: the open chat's send and Stop attempts, and its
 // draft, kept OUTSIDE the render and bound to the chat they were made for. The target is captured when the person presses
 // (account, the computer's id, realm, session id); an answer lands on that target, never on whichever chat is shown when it
-// arrives, and leaving the chat and coming back shows the attempt again. Memory only (one page life): nothing here is ever
-// sent again, and a reload starts empty (the transcript's own rows say what became of a message).
+// arrives, and leaving the chat and coming back shows the attempt again. Nothing here is ever sent
+// again. A reload keeps the draft alone, in this tab (below); the transcript's own rows say what became of a message.
 //
 // The send: one send and one Stop at a time per chat (a second press, or the same chat opened again, while one is on its way does
 // nothing), and an answer lands on the chat it was sent to. `done` clears the draft; a refusal keeps it and offers Send it now
 // (a new send); an unknown or a throw clears the box and holds Send for that chat until the person dismisses it, having
 // checked the chat: nothing sends that text a second time, and dismissing records nothing as failed.
+import { capture, words } from '@core';
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
+import { askOwnWords } from '../ask.pure';
 import { composerCount, composerPlain } from './Composer';
 import { mainWaits, type CapFacts } from './capability';
+import { mentionsKept } from '../mention/mention.kept';
+import { stopHolding } from './queuedSend';
 import type { ActiveSource, Draft, SendOutcome } from './source';
 
 /** The commands the agent runs only as the exact text (the agent's own input handling: /clear, /skills, /hooks, /hooks reload);
@@ -29,7 +33,8 @@ const sendText = (typed: string): string => (EXACT.test(typed) ? typed.trimEnd()
 /** What became of the last message sent from this chat's composer. `sending`: on its way (Send is held). `notSent`: proven
  *  not admitted, the text kept for Send it now (`why`: the source's own sentence for it, which the page shows in place of its own). `auto`: sent with "Auto-approve this reply"; Send it now asks for it again. `unknown`: no proof either way; the text left the box and nothing resends it. */
 export type SendAttempt =
-  | { k: 'sending'; text: string; auto?: true }
+  /** `edited`: something was typed since: the box holds the next message, whatever its words. */
+  | { k: 'sending'; text: string; auto?: true; edited?: true }
   /** `pick`: `why` asks for the chat's computer to be picked in the top bar (ComposerNote.pick). */
   | { k: 'notSent'; text: string; why?: string; pick?: true; auto?: true }
   | { k: 'unresolved' }
@@ -48,8 +53,56 @@ const subs = new Set<() => void>();
  *  after a rename), its realm and session id. */
 export const attemptTarget = (account: string, computer: string, realm: string, sid: string): string => `${account}|${computer}|${realm}|${sid}`;
 
+// ── Over a reload of the tab ───────────────────────────────────────────────
+// The draft is there again (core/words.ts), with what it mentions, and is never sent by itself. Words that were on their way when the page
+// went may stand in the chat: they come back with Send held, as after any send of which nobody knows whether it arrived.
+
+/** The chats looked up since the page opened: once each, for from then on the record above counts. */
+const looked = new Set<string>();
+/** Where files stood at the box. */
+const withFiles = new Set<string>();
+/** Where files stood when the tab was reloaded. */
+const filesGone = new Set<string>();
+const ownerOf = (target: string): string => target.slice(0, target.indexOf('|'));
+const placeOf = (target: string): string => target.slice(target.indexOf('|') + 1);
+
+function keepDraft(target: string): void {
+  const who = ownerOf(target);
+  // An answer that comes after the sign-out writes nothing.
+  if (!who || capture().account !== who) return;
+  const a = byTarget.get(target);
+  words.keepWords(who, placeOf(target), mentionsKept.leaving(target, a?.draft ?? ''), { files: withFiles.has(target), sending: a?.send?.k === 'sending' || a?.send?.k === 'unknown' });
+}
+mentionsKept.subscribe(() => { for (const [target, a] of byTarget) if (a.draft.includes('@')) keepDraft(target); });
+
+/** Whether files stand at a chat's box: they cannot be kept, only that there were some. */
+export function filesStand(target: string, on: boolean): void {
+  if (withFiles.has(target) === on) return;
+  if (on) withFiles.add(target); else withFiles.delete(target);
+  keepDraft(target);
+}
+
+/** Whether files stood at this chat's box when the tab was reloaded: true once, for the box to say that they are gone. */
+export function filesWereHere(target: string): boolean {
+  attemptsOf(target);
+  return filesGone.delete(target);
+}
+
 /** Read the send attempts associated with a conversation. */
-export function attemptsOf(target: string): ChatAttempts { return byTarget.get(target) ?? EMPTY; }
+export function attemptsOf(target: string): ChatAttempts {
+  const here = byTarget.get(target);
+  if (here || looked.has(target)) return here ?? EMPTY;
+  looked.add(target);
+  const who = ownerOf(target);
+  const back = words.wordsKept(who, placeOf(target));
+  if (back?.files) filesGone.add(target);
+  if (!back || back.words === '') return EMPTY;
+  const found: ChatAttempts = { draft: askOwnWords(back.words), send: back.sending ? { k: 'unknown' } : null, stop: null };
+  byTarget.set(target, found);
+  // This is read while a page is drawn: what the words mention is told to its listeners right after.
+  queueMicrotask(() => { mentionsKept.signIn(who); mentionsKept.takenBack(target, back.words, found.draft, ''); });
+  return found;
+}
 
 /** Changes one chat's record; every holder repaints. */
 export function setAttempts(target: string, f: (a: ChatAttempts) => ChatAttempts): void {
@@ -57,12 +110,17 @@ export function setAttempts(target: string, f: (a: ChatAttempts) => ChatAttempts
   const after = f(before);
   if (after === before) return;
   if (!after.draft && !after.send && !after.stop) byTarget.delete(target); else byTarget.set(target, after);
+  if (after.draft !== before.draft || after.send?.k !== before.send?.k) keepDraft(target);
   for (const fn of [...subs]) fn();
 }
 
 /** Puts a message taken back (Edit under a message the agent did not take) into the chat's draft: into an empty draft as is, after
  *  other text with a blank line, never twice. The draft only: the send and Stop records are the composer's alone. */
-export function takeBackToDraft(target: string, text: string): void {
+export function takeBackToDraft(target: string, sent: string): void {
+  const own = askOwnWords(sent);
+  const standing = attemptsOf(target).draft;
+  // The same words already there are not added again, whatever they mention.
+  const text = standing === own ? own : mentionsKept.takenBack(target, sent, own, standing);
   setAttempts(target, (x) => (x.draft.trim() === '' ? { ...x, draft: text } : x.draft === text ? x : { ...x, draft: x.draft + '\n\n' + text }));
 }
 
@@ -74,7 +132,15 @@ export function subscribeAttempts(fn: () => void): () => void {
 
 /** Tests only (imported from this module, never through the kit's index): the raw writer above and this reset could wipe an
  *  unknown send's hold, so no surface may reach them. */
-export function resetAttemptsForTests(): void { byTarget.clear(); }
+export function resetAttemptsForTests(): void {
+  for (const target of new Set([...looked, ...byTarget.keys()])) words.dropWords(ownerOf(target), placeOf(target));
+  byTarget.clear();
+  looked.clear();
+  withFiles.clear();
+  filesGone.clear();
+}
+/** Tests only: what a reload of the tab leaves. */
+export function reloadForTests(): void { byTarget.clear(); looked.clear(); withFiles.clear(); filesGone.clear(); }
 
 /** The longest message a chat composer takes, in characters of the typed text. */
 export const CONV_MAX = 4000;
@@ -104,6 +170,10 @@ export interface ConvComposer {
   stopCap: ReturnType<ActiveSource['can']>;
   /** The draft as plain text. */
   plain: string;
+  /** What was sent already stands in the chat while its answer is out: the box shows empty (`shownDraft`, and no files), ready for the next
+   *  message. The draft itself is kept until the answer, so a refusal finds it in the box. */
+  away: boolean;
+  shownDraft: string;
   /** A send of this chat is on its way. */
   sending: boolean;
   /** An earlier message of this chat may have gone through: Send waits until the person has checked and dismissed it. */
@@ -124,6 +194,9 @@ export interface ConvComposer {
   dismiss(): void;
 }
 
+/** The sends whose message was seen in its chat. */
+const inChatNow = new WeakSet<SendAttempt>();
+
 /** The composer's send and Stop for `source`, bound to `target` (attemptTarget). */
 export function useConvComposer(source: ActiveSource, target: string, files?: ComposerFiles): ConvComposer {
   const snap = useSyncExternalStore(source.subscribe, source.snapshot);
@@ -134,6 +207,9 @@ export function useConvComposer(source: ActiveSource, target: string, files?: Co
   const cap = source.can(action);
   const plain = composerPlain(a.draft);
   const sending = a.send?.k === 'sending';
+  // (Once it stood in the chat it stands there, whatever is said of it until the answer.)
+  if (a.send?.k === 'sending' && snap.blocks.some((b) => b.k === 'user' && b.sending === true)) inChatNow.add(a.send);
+  const away = a.send?.k === 'sending' && !a.send.edited && sendText(plain) === a.send.text && inChatNow.has(a.send);
   // An earlier message of this chat may have gone through: Send waits until the person has checked and dismissed it.
   const held = a.send?.k === 'unknown';
   const canSendText = cap.ok && !sending && !held && plain.trim() !== '' && composerCount(plain) <= CONV_MAX;
@@ -159,7 +235,7 @@ export function useConvComposer(source: ActiveSource, target: string, files?: Co
     const ended = st0.turn !== null && snap.endedTurnId === st0.turn;
     if (ended || (certain && (!f.turn || (st0.turn !== null && turnNow !== null && st0.turn !== turnNow)))) setAttempts(target, (x) => (x.stop === st0 ? { ...x, stop: null } : x));
   }, [st0, certain, f.turn, turnNow, snap.endedTurnId, target]);
-  const setDraft = useCallback((d: string) => { setAttempts(target, (x) => (x.draft === d ? x : { ...x, draft: d })); }, [target]);
+  const setDraft = useCallback((d: string) => { setAttempts(target, (x) => (x.draft === d && x.send?.k !== 'sending' ? x : { ...x, draft: d, ...(x.send?.k === 'sending' ? { send: { ...x.send, edited: true as const } } : {}) })); }, [target]);
 
   // `pick`: "Auto-approve this reply" for this one send (the Send menu); kept on the attempt, so Send it now asks for it again.
   // `only`: the retry's own text. The policy rides only while the draft still is that text, never on text written after.
@@ -188,7 +264,7 @@ export function useConvComposer(source: ActiveSource, target: string, files?: Co
       else next = { k: 'unknown' };
       // Taken, in the chat, or no proof either way: the text leaves the box (unless the person already wrote something else there).
       const clear = o.k !== 'refused' || inChat;
-      setAttempts(at, (x) => ({ ...x, send: next, draft: clear && composerPlain(x.draft) === typed ? '' : x.draft }));
+      setAttempts(at, (x) => ({ ...x, send: next, draft: clear && !(x.send?.k === 'sending' && x.send.edited) && composerPlain(x.draft) === typed ? '' : x.draft }));
       if (clear) took.drop();
     };
     let p: Promise<SendOutcome>;
@@ -213,11 +289,19 @@ export function useConvComposer(source: ActiveSource, target: string, files?: Co
       // Only this press's record: a later turn's Stop pressed meanwhile (or a settled record) is never overwritten by a late answer.
       setAttempts(at, (x) => (x.stop === mine ? { ...x, stop: next } : x));
     };
-    let p: Promise<SendOutcome>;
-    try { p = source.stop('turn'); } catch { p = Promise.resolve({ k: 'unknown' }); }
-    void p.then(settle, () => settle({ k: 'unknown' }));
+    const waiting = source.withdraw && source.can('withdraw').ok
+      ? source.snapshot().blocks.flatMap((b) => (b.k === 'user' && b.req && b.actions?.includes('editQueued') ? [b.req] : [])) : [];
+    const asks = waiting.map((req) => async () => { const r = await source.withdraw!(req, 'edit'); return r.k === 'withdrawn' ? r.text ?? '' : ''; });
+    stopHolding(at, asks, (text) => takeBackToDraft(at, text), () => {
+      // While the waiting messages came back the turn may have ended: a Stop is only ever for the turn it was pressed for.
+      const running = source.snapshot().turnId ?? null;
+      if (asks.length && turn !== null && running !== turn) { setAttempts(at, (x) => (x.stop === mine ? { ...x, stop: null } : x)); return; }
+      let p: Promise<SendOutcome>;
+      try { p = source.stop('turn'); } catch { p = Promise.resolve({ k: 'unknown' }); }
+      void p.then(settle, () => settle({ k: 'unknown' }));
+    });
   }, [target, source, turnNow, certain]);
 
   const dismiss = useCallback(() => { setAttempts(target, (x) => ({ ...x, send: { k: 'dismissed' } })); }, [target]);
-  return { attempts: a, facts: f, action, cap, stopCap, plain, sending, held, canSendText, notSentInBox, stopHeld: !!stopHeld, stopShown, setDraft, send, stop, dismiss };
+  return { attempts: a, facts: f, action, cap, stopCap, plain, sending, held, canSendText, notSentInBox, away, shownDraft: away ? '' : a.draft, stopHeld: !!stopHeld, stopShown, setDraft, send, stop, dismiss };
 }

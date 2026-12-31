@@ -21,17 +21,19 @@ export interface NamesPickerProps {
   /** The names chosen, in order. */
   names: readonly string[];
   onChange: (next: string[]) => void;
-  /** What the empty list means, shown in place of the tags. */
-  noneText: string;
+  /** What the empty list means, shown in place of the tags; left out where the section's own line says it. */
+  noneText?: string;
   /** The names this computer reports, as options; undefined while the read runs or after it failed. */
   known: readonly Option<string>[] | undefined;
   loading: boolean;
   error: unknown;
   onRetry: () => void;
-  /** The field's own line: how to add a name the list does not hold. */
-  hint: string;
+  /** The field's own line: how to add a name the list does not hold; left out where it is said once for several fields. */
+  hint?: string;
   /** The mark on a tag whose name the computer's list does not hold. */
   notFound: string;
+  /** A name that list does not hold and that is right all the same (a hook's pattern): no mark. */
+  alsoTaken?: (name: string) => boolean;
   /** Whether a typed name has the shape the rule accepts. */
   valid: (name: string) => boolean;
   /** Said under the field when a typed name does not have that shape. */
@@ -47,7 +49,7 @@ export interface NamesPickerProps {
   isDisabled?: boolean;
 }
 
-export function NamesPicker({ label, names, onChange, noneText, known, loading, error, onRetry, hint, notFound, valid, invalidText, errorMessage, onRefusedChange, onWaitingChange, onTypedNames, isDisabled }: NamesPickerProps) {
+export function NamesPicker({ label, names, onChange, noneText, known, loading, error, onRetry, hint, notFound, alsoTaken, valid, invalidText, errorMessage, onRefusedChange, onWaitingChange, onTypedNames, isDisabled }: NamesPickerProps) {
   const [bad, setBadState] = useState(false);
   const setBad = (b: boolean) => { setBadState(b); onRefusedChange(b); };
   // A pick from the list draws the field again empty for the next one, and keeps the focus in it.
@@ -113,13 +115,13 @@ export function NamesPicker({ label, names, onChange, noneText, known, loading, 
         isDisabled={isDisabled}
         errorMessage={bad ? invalidText : errorMessage}
       />
-      <Row gap={1} wrap>
+      {(names.length > 0 || noneText !== undefined) && <Row gap={1} wrap>
         {names.length === 0 ? (
           <Tag>{noneText}</Tag>
         ) : (
           names.map((n, i) => {
             // Only a list that was read can say a name is not on it.
-            const missing = knownSet !== null && !knownSet.has(n);
+            const missing = knownSet !== null && !knownSet.has(n) && !alsoTaken?.(n);
             return (
               // By place: a stored rule may name one twice; removing takes that one only.
               <Tag key={`${i}:${n}`} tone={missing ? 'warn' : 'neutral'} {...(missing ? { tip: notFound } : {})} onRemove={() => onChange(names.filter((_, j) => j !== i))}>
@@ -128,7 +130,7 @@ export function NamesPicker({ label, names, onChange, noneText, known, loading, 
             );
           })
         )}
-      </Row>
+      </Row>}
     </>
   );
 }

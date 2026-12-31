@@ -9,11 +9,12 @@ import { heldChanges } from '@core';
 import { formatDateTime } from '@kit';
 import { resetActionHolds } from './data';
 import { resetFixtureServer, sent, turns } from './fixtures';
-import { links } from './links';
 import page from './page';
 import strings from './strings.en.json';
-import { onboardingStrings } from '../onboarding/fixtures.links';
+import { OFFER } from '../onboarding/fixtures.links';
 import './testWaits';
+
+vi.mock('./door', () => ({ withoutServer: () => false })); // the setup itself, behind the closed door (door.ts)
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -33,19 +34,24 @@ describe('home: a free server on hold or under review', () => {
     ['held', 'setup.held.title', 'setup.held.body'],
     ['heldNoTime', 'setup.held.title', 'setup.held.body'],
     ['heldEnded', 'setup.heldEnded.title', 'setup.heldEnded.body'],
-    ['heldClaim', 'setup.heldClaim.title', 'setup.heldClaim.body'],
+    // Ready to claim: "Claim it to start …" stands in Start here, beside the button, and not a second time under the title.
+    ['heldClaim', 'setup.heldClaim.title', null],
     ['emailChange', 'setup.emailChange.title', 'setup.emailChange.body'],
   ] as const)('%s: its own title and words, never the read error', async (state, title, body) => {
     await renderPage(page, { state, realm: 'all' });
     expect(await screen.findByText(strings[title])).toBeInTheDocument();
-    expect(screen.getByText(strings[body])).toBeInTheDocument();
+    if (body) expect(screen.getByText(strings[body])).toBeInTheDocument();
+    else expect(screen.queryByText(strings['setup.heldClaim.body'])).toBeNull();
     noReadError();
   });
 
   it('under review: where to write, Check again, and no claim or code field', async () => {
     await renderPage(page, { state: 'review', realm: 'all' });
-    expect(await screen.findByText(strings['setup.review.support'])).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: strings['setup.review.openSupport'] })).toHaveAttribute('href', expect.stringContaining('/support'));
+    const why = await screen.findByText(strings['setup.review.support']);
+    const support = screen.getByRole('link', { name: strings['setup.review.openSupport'] });
+    expect(support).toHaveAttribute('href', expect.stringContaining('/support'));
+    // What to write there is read before the button that leads there.
+    expect(why.compareDocumentPosition(support) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(button(strings['setup.capacity.again'])).toBeInTheDocument();
     expect(button(strings['setup.heldClaim.claim'])).toBeNull();
     expect(button(strings['setup.invite.redeem'])).toBeNull();
@@ -58,9 +64,8 @@ describe('home: a free server on hold or under review', () => {
     expect(screen.getByLabelText(strings['setup.invite.field'])).toBeInTheDocument();
     expect(button(strings['setup.invite.redeem'])).toBeInTheDocument();
     expect(button(strings['setup.rentFirst'])).toBeNull();
-    // Each leads to its list in Billing.
-    expect(screen.getByRole('link', { name: onboardingStrings['offer.shared.go'] })).toHaveAttribute('href', '#/billing?view=plans');
-    expect(screen.getByRole('link', { name: onboardingStrings['offer.metal.go'] })).toHaveAttribute('href', '#/billing?view=servers');
+    // The Servers page's own cards, with their buttons.
+    for (const name of [OFFER.plus, OFFER.pro, OFFER.metal]) expect(await screen.findByRole('button', { name }, { timeout: 10000 })).toBeInTheDocument();
     expect(button(strings['setup.heldClaim.claim'])).toBeNull();
   });
 
@@ -175,30 +180,27 @@ describe('home: a free server on hold or under review', () => {
     vi.restoreAllMocks();
   });
 
-  // Computers' "Go to Home" (links.setup) from a named realm: the panel shows there too, though other realms of the
-  // account hold computers; without the link's mark Home keeps the realm's own empty view.
+  // In a named realm the panel shows as it does over all realms: the account has no server at all, so the page never says that this one
+  // realm has no computers. (links.setup leads on to Plans: landing.test.tsx.)
   it.each([
     ['heldClaim', 'setup.heldClaim.title'],
     ['review', 'setup.review.title'],
     ['held', 'setup.held.title'],
     ['emailChange', 'setup.emailChange.title'],
-  ] as const)('%s in a named realm: shown with ?setup=1, not without', async (state, title) => {
-    const plain = await renderPage(page, { state });
-    expect(await screen.findByText('Personal has no computers yet')).toBeInTheDocument();
-    expect(screen.queryByText(strings[title])).toBeNull();
-    plain.unmount();
-    await renderPage(page, { state, path: links.setup });
+  ] as const)('%s in a named realm: shown there too', async (state, title) => {
+    await renderPage(page, { state });
     expect(await screen.findByText(strings[title])).toBeInTheDocument();
+    expect(screen.queryByText('Personal has no computers yet')).toBeNull();
     if (state === 'heldClaim') {
       await userEvent.click(screen.getByRole('button', { name: strings['setup.heldClaim.claim'] }));
       await waitFor(() => expect(sent.retry).toBe(1));
     }
   });
 
-  it('?setup=1 does not turn any other state into a setup panel in a realm', async () => {
-    await renderPage(page, { state: 'mailbox', path: links.setup });
-    expect(await screen.findByText('Personal has no computers yet')).toBeInTheDocument();
-    expect(screen.queryByText(strings['setup.mailbox.title'])).toBeNull();
+  it('a mailbox that had its free server: told in a realm too, never that the realm has no computers', async () => {
+    await renderPage(page, { state: 'mailbox' });
+    expect(await screen.findByText(strings['setup.mailbox.title'])).toBeInTheDocument();
+    expect(screen.queryByText('Personal has no computers yet')).toBeNull();
   });
 
   it('a redeem whose answer is lost, then a read showing a recent email change: still held (no proof the code was spent)', async () => {

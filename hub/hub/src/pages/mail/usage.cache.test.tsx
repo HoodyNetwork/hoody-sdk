@@ -20,19 +20,20 @@ const rowOf = (label: string) => screen.getAllByText(label).map((el) => el.close
 
 describe('usage: fast-reading space', () => {
   it('a full cache is a plain row: its amount, no limit tag', async () => {
-    await renderPage(page, { path: '/mail/usage', rules: [usage(500, 500)] });
+    await renderPage(page, { path: '/mail/usage?all=1', rules: [usage(500, 500)] });
     await screen.findAllByText(strings['usage.label.mail_cache_mb'], undefined, WAIT);
     await waitFor(() => expect(rowOf(strings['usage.label.mail_cache_mb'])).toContain('500'), WAIT);
     expect(rowOf(strings['usage.label.mail_cache_mb'])).not.toContain(strings['usage.atLimit']);
     expect(rowOf(strings['usage.label.mail_cache_mb'])).not.toContain(strings['usage.nearLimit']);
-    // Its bar stays neutral when full (the normal state), and the Storage card offers no upgrade for it.
+    // Its bar stays plain when full (the normal state): full to the end, and without the warning colour.
     const bar = screen.getAllByRole('meter').find((m) => (m.getAttribute('aria-label') ?? '').includes(strings['usage.label.mail_cache_mb']));
-    expect(bar?.getAttribute('data-tone')).toBe('neutral');
+    expect(bar?.getAttribute('aria-valuenow')).toBe('100');
+    expect(bar?.hasAttribute('data-tone')).toBe(false);
     cleanup();
   });
 
   it('no cache reads 0 MB, not Not included', async () => {
-    await renderPage(page, { path: '/mail/usage', rules: [usage(0, 0)] });
+    await renderPage(page, { path: '/mail/usage?all=1', rules: [usage(0, 0)] });
     await screen.findAllByText(strings['usage.label.mail_cache_mb'], undefined, WAIT);
     await waitFor(() => expect(rowOf(strings['usage.label.mail_cache_mb'])).toContain(keepUnits(strings['usage.mb'].replace('{{max}}', '0'))), WAIT);
     expect(rowOf(strings['usage.label.mail_cache_mb'])).not.toContain(strings['usage.notIncluded']);
@@ -40,7 +41,7 @@ describe('usage: fast-reading space', () => {
   });
 
   it('a key that is told no counts reads 0 MB for no space too, never Unknown', async () => {
-    await renderPage(page, { path: '/mail/usage', rules: [usage(0, undefined, { noUsed: true })] });
+    await renderPage(page, { path: '/mail/usage?all=1', rules: [usage(0, undefined, { noUsed: true })] });
     await screen.findAllByText(strings['usage.label.mail_cache_mb'], undefined, WAIT);
     await waitFor(() => expect(rowOf(strings['usage.label.mail_cache_mb'])).toContain(keepUnits(strings['usage.mb'].replace('{{max}}', '0'))), WAIT);
     expect(rowOf(strings['usage.label.mail_cache_mb'])).not.toContain(strings['usage.unknown']);

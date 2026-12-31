@@ -127,6 +127,16 @@ describe('resumableStream: reconnect and resume', () => {
     expect(s.states.find((x) => x.state === 'reconnecting')).toMatchObject({ cause: 'status', status: 503, inMs: 6000 });
     s.h.close();
   });
+  it('with idleMs a stream that went silent is opened again', async () => {
+    setup();
+    const s = open({ idleMs: 45000 });
+    await adv(45000);
+    expect(s.states.at(-1)).toMatchObject({ state: 'reconnecting', cause: 'network' });
+    await adv(1000);
+    expect(reqs.length).toBe(2);
+    expect(s.kinds().at(-1)).toBe('open');
+    s.h.close();
+  });
   it('401, 403, 404 and 400 end it for good: closed, no request after (a redirect is the named scenario below)', async () => {
     for (const [status, reason] of [[401, 'denied'], [403, 'denied'], [404, 'failed'], [400, 'failed']] as const) {
       setup();

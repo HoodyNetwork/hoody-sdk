@@ -12,8 +12,10 @@ vi.mock('@core', async (orig) => {
   return { ...m, api: async (...a: unknown[]) => { const r = await api(...a); resolved.answers.push(r); return r; } };
 });
 import { LOCK_KEYS, ROUTES, channelChangeCall, registerTargets, type Change, type Channel, type ChannelChange, type ChannelVars, type Right } from './data';
+import { openPart } from './chatApp.testing';
 import { beginIssue, clearCode, heldCode, offerCode, resetCodesForTests, settlePress } from './codes';
 import { personPatch } from './logic';
+import openWords from './parts/ChatOpen.strings.en.json';
 import { IssuedCodeField, PeopleSection } from './parts/ChatPeople';
 import page from './page';
 import { mount } from './routed';
@@ -30,7 +32,7 @@ afterEach(() => {
 const KEY = 'c-atlas~a1b2c3d4e5f60718293a4b5c~chief';
 const open = async (state: string | undefined, app = 'ch-tg') => {
   await renderPage(page, { state, path: `/bots?sel=${encodeURIComponent(KEY)}&tab=apps&app=${app}` });
-  await userEvent.click(await screen.findByRole('button', { name: strings['chan.rail.people'] }));
+  await openPart('people');
 };
 
 // The People table's body rows (the header row is left out); Edit and Remove sit in each row's menu.
@@ -383,10 +385,8 @@ describe('the People section', () => {
     await userEvent.keyboard('{Escape}');
     await userEvent.click(within(await screen.findByRole('alert')).getByRole('button', { name: strings['secret.closeNow'] }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: /Support chat/ })).toBeNull());
-    const row = await screen.findByRole('row', { name: /Support chat/ });
-    await userEvent.click(within(row).getByRole('button', { name: 'Row actions' }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['chan.manage']}`) }));
-    await userEvent.click(await screen.findByRole('button', { name: strings['chan.rail.people'] }));
+    await userEvent.click(await screen.findByRole('button', { name: /: Support chat$/ }));
+    await openPart('people');
     expect(await screen.findByRole('button', { name: strings['chan.invite.go'] })).toBeInTheDocument();
     expect(screen.queryByText(strings['chan.invite.codeNote'], { exact: false })).toBeNull();
   }, 60_000);
@@ -395,9 +395,19 @@ describe('the People section', () => {
     await open('channelPairing');
     await userEvent.click(await screen.findByRole('button', { name: strings['chan.invite.go'] }));
     expect(await screen.findByText(strings['chan.invite.codeNote'])).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: strings['chan.rail.settings'] }));
-    await userEvent.click(await screen.findByRole('button', { name: strings['chan.rail.people'] }));
+    await openPart('settings');
+    await openPart('people');
     expect(await screen.findByText(strings['chan.invite.codeNote'])).toBeInTheDocument();
+  }, 60_000);
+
+  it('an invite and Add a person both say what whoever may write to the Bot can ask it for', async () => {
+    await open('channelPairing');
+    const rights = within(await screen.findByRole('group', { name: strings['chan.person.rights'] }));
+    expect(rights.getByText(openWords.warn)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: strings['chan.person.add'] }));
+    const dlg = within(await screen.findByRole('dialog', { name: /Add a person to/ }));
+    await userEvent.click(dlg.getByRole('radio', { name: new RegExp(`^${strings['chan.person.roleTalk']}`) }));
+    expect(dlg.getAllByText(openWords.warn)).toHaveLength(1);
   }, 60_000);
 
   it('an invite with no right picked cannot be made', async () => {
@@ -415,11 +425,11 @@ describe('the People section', () => {
 
   it('an invite waits for the pairing policy: with direct messages owner-only it shows an EmptyState and offers Settings', async () => {
     await open(undefined);
-    expect(await screen.findByText(strings['chan.invite.blockedTitle'])).toBeInTheDocument();
-    expect(screen.getByText(strings['chan.invite.needsPolicy'])).toBeInTheDocument();
+    expect(await screen.findByText(strings['chan.invite.needsPolicy'])).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: strings['chan.invite.go'] })).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: strings['chan.invite.openSettings'] }));
-    expect(await screen.findByRole('textbox', { name: strings['chan.name.label'] })).toBeInTheDocument();
+    // It leads to the page that holds the setting the invite waits for.
+    expect(await screen.findByRole('button', { name: new RegExp(strings['set.n.dm_policy']) })).toBeInTheDocument();
   }, 60_000);
 
   it('an invite under the pairing policy has no policy note', async () => {
@@ -1192,6 +1202,7 @@ describe('an edit after a refresh', () => {
     const { calls, change, dlg, rerender } = await editOpen(bare([ana]), /Edit Ana/);
     await userEvent.type(dlg().getByRole('textbox', { name: strings['chan.person.name'] }), 'x');
     await userEvent.keyboard('{Escape}');
+    await userEvent.click(await screen.findByRole('button', { name: /^Discard/ }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: /Edit Ana/ })).toBeNull());
     await editAt(0);
     await rerender(bare([{ ...ana, name: 'Anabel' }]));

@@ -81,7 +81,7 @@ export function usePerf(): { on: boolean; set: (on: boolean) => void } {
   const on = useSyncExternalStore(subscribe, perfOn, () => false);
   // Undo turns it back, with its own toast: the whole page changed, wherever the switch was pressed.
   const set = (next: boolean) => {
-    const undo = { label: t('perf.undo'), onAction: () => set(!next) };
+    const undo = { from: 'any' as const, label: t('perf.undo'), onAction: () => set(!next) };
     if (setPerf(next)) showToast({ title: t(next ? 'perf.on' : 'perf.off'), tone: 'ok', action: undo });
     // The tab follows the choice; the browser would not remember it.
     else showToast({ title: t(next ? 'perf.on' : 'perf.off'), body: t('perf.notKept'), tone: 'warn', action: undo });

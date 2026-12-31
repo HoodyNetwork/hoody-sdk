@@ -10,7 +10,7 @@
  Vault                 │      │ ! Remove the SSH key from atlas?                   Esc × │
                        │  Comp│ ──────────────────────────────────────────────────────── │
 On atlas ▾             │      │ Whoever holds the matching private key can no longer log │
- Programs              │  Curr│ in to atlas with ssh.                                    │9 ⓘ                [Replace]
+ Programs & apps       │  Curr│ in to atlas with ssh.                                    │9 ⓘ                [Replace]
  Schedules             │      │                                                          │
  Scripts               │  Conn│                                   [Cancel]  [Remove key] │.example  [copy]
  Logs                  │      └──────────────────────────────────────────────────────────┘

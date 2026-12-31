@@ -1,12 +1,31 @@
-/* The bar is the kit Toolbar; all its controls wrap in one start group, .barStart below. */
-.bar {
-  padding-block: 0 var(--sp-2);
-}
+/* The page: its head, the time line, then the lines, which keep the rest of the window. */
+.page { display: flex; flex: 1 1 auto; flex-direction: column; gap: 28px; min-block-size: 0; padding-block-end: var(--sp-6); }
+/* On a low screen the page scrolls and the lines keep room for about ten; on a tall one they take what is left. */
+.page > .streamArea { container: lines / inline-size; flex: 1 0 auto; }
+/* With nothing to list the card ends below its words. */
+.page > .nothing { flex-grow: 0; }
+.page > .lineArea { container: lines / inline-size; flex: none; }
+.streamArea > :last-child { min-block-size: 0; }
+.whole { --pad-page: 24px; }
+.whole section:has(> [data-detail-scroll]) { padding-block: var(--sp-4) var(--sp-6); padding-inline-end: var(--sp-6); }
+
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); min-inline-size: 0; }
+.source { flex: 0 1 220px; min-inline-size: 160px; }
+.whenPick { inline-size: 180px; }
 
 .search {
-  flex: 1 1 160px;
-  min-inline-size: min(140px, 100%);
-  max-inline-size: 260px;
+  flex: 1 1 260px;
+  min-inline-size: min(200px, 100%);
+}
+
+/* The time line's place while it is counted: the same height, so the lines below do not jump. */
+.lineWaits { block-size: 236px; }
+
+@container content (width < 700px) {
+  .page { flex: none; gap: var(--sp-5); }
+  .whole { --pad-page: 16px; }
+  .whole section:has(> [data-detail-scroll]) { padding: 0; }
+  .search { flex-basis: 100%; }
 }
 
 /* The "around a moment" picker: a time field with its two buttons, one row that wraps on a narrow list. The buttons
@@ -26,37 +45,35 @@
 }
 
 /* The problem strip: plain collapsible heading above a compact ItemList of recurring problems. */
-.strip {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-1);
-  padding-block: 0;
-}
-
-/* The heading is a borderless button: it starts on the rows' edge (kit Button --words-start). */
-.stripHead > :first-child {
-  --words-start: 1;
-}
-
-.stripHead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-1) var(--sp-3);
-  min-block-size: 36px;
-}
-
 /* The stream takes the pane's remaining height (one minmax(0, 1fr) track), so the list below is a bounded box with its
    own scroll, and only the rows in that box are drawn. --stream-fit (set by LogList from the rows' measured total) caps
    it, so a short list's frame ends with its last row. */
 .stream {
+  --cols: 72px 20px minmax(0, 1fr) 64px 168px;
+
   display: grid;
-  padding-block-start: var(--sp-2);
-  grid-template-rows: minmax(0, 1fr);
+  grid-template-rows: 32px minmax(0, 1fr);
   flex: 1 1 auto;
-  min-block-size: min(12rem, var(--stream-fit, 12rem));
+  min-block-size: min(27rem, var(--stream-fit, 27rem));
   max-block-size: var(--stream-fit, none);
 }
+
+.stream[data-visitor] { --cols: 72px 20px minmax(0, 1fr) 148px 64px 168px; }
+
+/* The names of the columns, over the same tracks as the rows; the scrollbar's room at the end is the list's. */
+.heads {
+  display: grid;
+  grid-template-columns: var(--cols);
+  gap: var(--sp-3);
+  align-items: center;
+  /* The list's scrollbar room (7px) stays free here too; the line ends with the words, as each row's does. */
+  position: relative;
+  padding-inline: var(--sp-3) 19px;
+  padding-block-end: 1px;
+  color: var(--hx-muted-text);
+  font: 400 14px/20px var(--font-text);
+}
+.heads::after { position: absolute; inset: auto 19px 0 12px; block-size: 1px; background: var(--hx-line); content: ""; }
 
 /* The phone page has document height, so there is no leftover flex track to size a virtual window: the stream gets a
    viewport-sized box of its own there. */
@@ -80,18 +97,18 @@
   overflow-y: auto;
   overflow-anchor: none;
   scrollbar-gutter: stable;
-  background: var(--hx-card);
-  padding-inline: var(--sp-px);
 }
 
 .row {
-  display: flex;
+  display: grid;
+  grid-template-columns: var(--cols);
+  gap: var(--sp-3);
   align-items: center;
   inline-size: 100%;
-  min-block-size: calc(var(--sp-9) + var(--sp-1)); /* 52 px: LogList's ROW estimate */
+  min-block-size: 40px; /* LogList's ROW estimate */
   padding: var(--sp-1) var(--sp-3);
+  position: relative;
   border: 0;
-  border-block-end: var(--bw) solid var(--hx-line-2);
   background: transparent;
   color: var(--hx-ink);
   font: inherit;
@@ -99,8 +116,58 @@
   cursor: pointer;
 }
 
+/* The row's line, from the first word to the right edge of its result. */
+.row::after { position: absolute; inset: auto 12px 0; block-size: var(--bw); background: var(--hx-line-2); content: ""; }
+
+.row[data-level="danger"] { background: color-mix(in srgb, var(--hx-danger-text) 6%, transparent); }
+
 .row:hover {
   background: var(--hx-hover);
+}
+
+.cTime { color: var(--hx-muted-text); font: 400 14px/20px var(--font-mono);font-variant-numeric: tabular-nums; }
+.cIcon { display: flex; justify-content: center; color: var(--hx-muted-text); }
+.cWhat { display: flex; align-items: baseline; gap: var(--sp-2); min-inline-size: 0; font: 400 14px/20px var(--font-text); }
+.cWhat > b { flex: none; max-inline-size: 60%; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.cWhat > b:last-child { flex: 0 1 auto; max-inline-size: none; }
+.cWhat > span { flex: none; max-inline-size: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cPath { flex: 0 1 auto; min-inline-size: 0; overflow: hidden; color: var(--hx-muted-text); font: 400 14px/20px var(--font-mono);text-overflow: ellipsis; white-space: nowrap; }
+.cFrom { overflow: hidden; color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); font-variant-numeric: tabular-nums; }
+.cTook { color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); font-variant-numeric: tabular-nums; text-align: end; white-space: nowrap; }
+.cOut { display: flex; align-items: center; justify-content: flex-end; gap: var(--sp-2); color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); text-align: end; white-space: nowrap; }
+.cOut[data-tone="danger"] { color: var(--hx-danger-text); font-weight: 600; }
+.cOut[data-tone="warn"] { color: var(--hx-warn-text); }
+.code { font: 400 14px/20px var(--font-mono); }
+/* A normal answer is the quietest thing in its row. */
+.cOut[data-tone="ok"] .code { color: var(--hx-faint); font: 400 14px/20px var(--font-text); font-variant-numeric: tabular-nums; }
+.failSign { inline-size: 8px; block-size: 8px; background: var(--sign-failed); }
+
+/* Beside an opened line, and on a phone, the list has no room for everything: the visitor and the time taken go first. */
+@container lines (width < 820px) {
+  .stream[data-visitor], .stream { --cols: 72px 20px minmax(0, 1fr) 64px 168px; }
+  .cFrom { display: none; }
+}
+
+@container lines (width < 640px) {
+  .stream[data-visitor], .stream { --cols: 72px 20px minmax(0, 1fr) minmax(88px, max-content); }
+  .cTook, .cWhat > span { display: none; }
+  .heads { display: none; }
+  .stream { grid-template-rows: minmax(0, 1fr); }
+}
+
+@container content (width < 700px) {
+  .stream, .stream[data-visitor] { --cols: 20px minmax(0, 1fr) auto; }
+  .heads { display: none; }
+  .stream { grid-template-rows: minmax(0, 1fr); }
+  .row { grid-template-areas: "icon what time" ". path out"; gap: 0 var(--sp-3); min-block-size: 60px; padding: var(--sp-2) var(--sp-3); }
+  .cTime { grid-area: time; justify-self: end; }
+  .cIcon { grid-area: icon; }
+  .cWhat { display: contents; }
+  .cWhat > b { grid-area: what; max-inline-size: none; font: 600 14px/20px var(--font-text); }
+  .cWhat > span { display: none; }
+  .cPath { grid-area: path; }
+  .cOut { grid-area: out; }
+  .cTook { display: none; }
 }
 
 .row:focus-visible {
@@ -112,6 +179,32 @@
   background: var(--hx-selected);
   border-inline-start: var(--section-bar-w) solid var(--hx-selected-bar);
   padding-inline-start: calc(var(--sp-3) - var(--section-bar-w));
+}
+
+/* A marked line: its ground and the check in place of its sign. */
+.row[data-marked] { background: var(--hx-selected); }
+.row[data-marked] .cIcon { color: var(--hx-ink); }
+
+/* What to do with the marked lines, under the list, so no line moves when it comes. It stays in sight while the page scrolls. */
+.markBar {
+  display: flex;
+  position: sticky;
+  inset-block-end: 0;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border-block-start: var(--bw) solid var(--hx-line);
+  background: var(--hx-card);
+  color: var(--hx-ink);
+  font: 400 14px/20px var(--font-text);
+}
+.markBar > [role="status"] { flex: 1 1 200px; }
+
+/* A finger has no Shift key. */
+@media (pointer: coarse) {
+  .withShift { display: none; }
 }
 
 .rowFresh {
@@ -133,6 +226,12 @@
 .tabular {
   font-variant-numeric: tabular-nums;
 }
+
+/* How an opened line went stays in one piece beside its title, on a phone too: the title gives way, not the word. */
+.outcome { display: block; inline-size: max-content; }
+.outcome * { overflow-wrap: normal; white-space: nowrap; }
+
+.flag { padding-inline-start: var(--sp-1); }
 
 .ipText {
   white-space: nowrap;
@@ -215,6 +314,13 @@
   white-space: pre;
 }
 
+.block { content-visibility: auto; }
+
+/* Whose lines: the program, how it ended, and at the right edge what to do about it. */
+.whose { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); min-block-size: 44px; font: 400 14px/20px var(--font-text); }
+.ended { color: var(--hx-danger-text); }
+.whoseAct { display: flex; align-items: center; gap: var(--sp-1); margin-inline-start: auto; }
+
 /* The web only: the box is as tall as its lines up to 65% of the screen, and scrolls inside past that. */
 .outCap {
   flex: 0 1 auto;
@@ -260,8 +366,8 @@
   min-block-size: 160px;
   padding: var(--sp-3);
   border: var(--bw) solid var(--hx-field-line);
-  border-radius: var(--r-2);
-  background: var(--hx-input-bg);
+  border-radius: var(--r-btn-wide);
+  background: var(--field-bg);
   color: var(--hx-ink);
   font-family: var(--font-mono);
   font-size: var(--fs-sm);
@@ -286,34 +392,6 @@
 }
 
 /* The source radio group and its More menu sit together as one control. */
-.srcGroup {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-1);
-}
-
-.barStart {
-  display: flex;
-  flex: 1 1 auto;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-2);
-  min-inline-size: 0;
-}
-
-.barActs {
-  display: flex;
-  align-items: center;
-  column-gap: calc(var(--sp-2) + var(--sp-half));
-  margin-inline-start: auto;
-}
-
-/* On a phone (390 px) the search shares its row with Live, Refresh and ⋯ so no line has a dead left half. */
-.searchRow {
-  flex: 1 1 140px;
-  min-inline-size: min(120px, 100%);
-}
-
 /* The virtual window of the list: the rows not drawn above and below it are its padding. Its whole height is said as well: while
    the drawn rows are changed for others, the row with the focus leaves first, the browser measures the page at that moment, and a
    list shorter by the rows that are gone would have its scroll position cut (End after some PageUps stopped short of the last row). */

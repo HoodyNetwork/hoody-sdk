@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Bots                     [Use with your agent]  [Ready-made Bots]   + New Bot
- Answer requests, follow tasks and choose who can reach your Bots.
+ Bots control Agents. Write to a Bot, and its agents do the work on your
+ computer.
  Bots             ! Need you    Working now    In chat apps
  11               1             1              2
  on 1 computer    Show          Show           Show
  / Search               Filters ▾         11 Bots  [↻ Refresh]  View options ▾█
  !  ▸ 1 computer is starting. 1 computer didn’t answer   Retry failed requests█
       in time.                                                                █
+  New version ready. Restart atlas Later                                      █
  ▌ C Chief                                       ● Waiting for you [Answer] ⋯██
      Waiting for an answer or approval                                       ██
       · Runs the team day: triage, approvals and summaries                   ██
-      · atlas · Acme client · Model Hoody Free ▂▄___                         ██
-     Telegram Slack Discord                                                  ██
+      · atlas · Acme client · Model Hoody Free ▂▄___                         █
+     Telegram Slack Discord                                                  █
       Public link                                                            █
    S Support                                             ● Working          ⋯█
-     … Working on a reply                                                    █
-      · Answers questions about the shop and drafts replies                  █
+     … Working on a reply · Answers questions about my-app and drafts replies█
       · atlas · Acme client · Model Hoody Free ▂▄___                         █
      Discord                                                                 █
    D Digest                                   ● 2 messages waiting          ⋯█
      2 messages to read next · Writes the daily summary of what changed      █
-      · atlas · Acme client · Model Hoody Free ▂▄___                         █
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -5,7 +5,7 @@
 //   - Addresses at 80x24 keeps the State column;
 //   - a recipient in Compose is drawn once, with a short remove mark whose name says what it removes.
 // Words are read from the files on disk: the terminal app writes its own wording into the imported string tables.
-import { afterEach, expect, test } from 'bun:test';
+import { afterEach, expect, setDefaultTimeout, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
@@ -15,6 +15,8 @@ const SRC = path.resolve(import.meta.dir, '../..');
 const read = (name: string) => JSON.parse(readFileSync(path.join(SRC, name), 'utf8')) as Record<string, string>;
 const web = read('pages/mail/strings.en.json');
 const field = read('kit/forms/AddressListField.strings.en.json');
+
+setDefaultTimeout(180_000); // the first case loads the whole page: longer than Bun's 5 s on a busy machine
 
 let s: PageSession | null = null;
 afterEach(() => { s?.close(); s = null; });
@@ -42,10 +44,11 @@ test('the Inbox at 120x40 keeps its When column', async () => {
 
 test('the Inbox at 80x24 keeps a conversation\'s +1 after a long sender', async () => {
   s = await renderPage({ page: 'mail', cols: 80, rows: 24, path: '/mail' });
-  await until(() => s!.frame.includes('billing@acme'));
-  // The first conversation: billing@acme.example.test and one more, "Your invoice for October".
-  const row = linesWith('billing@acme')[0] ?? '';
-  expect(row, s.frame).toMatch(/\+1/);
+  await until(() => s!.frame.includes('notes@personal'));
+  // The second conversation: notes@personal.example.test and one more, "Welcome to Hoody Email". Its address is too long for
+  // the column, so it is cut; the count after it is whole.
+  const row = linesWith('notes@personal').find((l) => l.includes('Welcome to Hoody')) ?? '';
+  expect(row, s.frame).toMatch(/notes@personal\S*… +\+1 /);
 });
 
 test('Usage at 80 columns keeps "Almost at the limit" on the mailbox near its limit', async () => {

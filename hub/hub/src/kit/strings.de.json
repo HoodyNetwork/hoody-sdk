@@ -1,5 +1,6 @@
 {
   "action.cancel": "Abbrechen",
+  "mark.unread": "Ungelesen",
   "action.close": "Schließen",
   "action.back": "Zurück",
   "action.next": "Weiter",
@@ -59,7 +60,7 @@
   "breadcrumbs": "Navigationspfad",
   "page.notFound.title": "Seite nicht gefunden",
   "page.notFound.body": "Zu dieser Adresse gibt es keine Seite im Hub.",
-  "page.notFound.home": "Zur Startseite",
+  "page.notFound.home": "Zu KI und Bots",
   "page.loadError": "Die Seite konnte nicht geladen werden. Versuche es gleich noch einmal.",
   "page.framed.title": "Öffne diese Seite in einem eigenen Tab",
   "page.framed.body": "Der Hub zeigt diese Seite nicht eingebettet in einer anderen Seite an.",
@@ -122,6 +123,10 @@
   "select.more_one": "{{count}} weiterer Treffer. Gib mehr ein, um die Liste einzugrenzen.",
   "select.more_other": "{{count}} weitere Treffer. Gib mehr ein, um die Liste einzugrenzen.",
   "faq.title": "Fragen",
+  "faq.search": "Antworten durchsuchen",
+  "faq.none": "Keine Antwort enthält diese Wörter.",
+  "faq.noneAsk": "Keine Antwort enthält diese Wörter. Dein Agent kann sie beantworten.",
+  "faq.ask": "Frag deinen Agenten",
   "faq.peek": "Antwort",
   "upgrade.near": "Bald am Limit: {{label}}",
   "upgrade.full": "Voll: {{label}}",
@@ -132,6 +137,5 @@
   "held.elsewhere": "Die Anfrage wurde in einem anderen Tab oder auf einer anderen Seite gesendet. Nur dort kannst du die Statusverfolgung beenden.",
   "held.inFlight": "Die Antwort steht noch aus.",
   "rule.met": "Erfüllt",
-  "rule.unmet": "Noch nicht",
-  "mark.unread": "Ungelesen"
+  "rule.unmet": "Noch nicht"
 }

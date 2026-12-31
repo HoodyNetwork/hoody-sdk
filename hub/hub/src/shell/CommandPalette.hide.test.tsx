@@ -46,7 +46,7 @@ function pagesWith(load?: () => Promise<{ default: () => SearchHide | null }>, o
   ] as unknown as PageManifest[];
 }
 
-async function open(pages: PageManifest[]) {
+async function openWindow(pages: PageManifest[]) {
   const router = createRouter({
     routeTree: createRootRoute({ component: () => <CommandPalette pages={pages} isOpen onOpenChange={() => {}} /> }),
     history: createMemoryHistory({ initialEntries: ['/home'] }),
@@ -59,9 +59,14 @@ async function open(pages: PageManifest[]) {
 }
 
 // The arrowed row (React Aria marks the virtually focused item), by its label.
-const active = () => screen.getAllByRole('menuitem').find((e) => e.getAttribute('data-focused') === 'true')?.textContent?.replace(/Account.*|Home.*/, '');
+const nameIn = (e: Element | undefined) => e?.querySelector('bdi')?.textContent ?? '';
+const active = () => nameIn(screen.getAllByRole('menuitem').find((e) => e.getAttribute('data-focused') === 'true'));
 const focusedRows = () => screen.getAllByRole('menuitem').filter((e) => e.getAttribute('data-focused') === 'true');
-const listed = () => screen.queryAllByRole('menuitem').map((e) => e.textContent?.replace(/Account.*|Home.*/, '') ?? '');
+// Without the last row, which hands the words to the agent.
+const listed = () => screen.queryAllByRole('menuitem').map(nameIn).filter((x) => !x.startsWith('Ask '));
+
+/** All of them: the best match, three of the rest, and the row that leads to the others. */
+const EVERYTHING = ['Passcode lock', 'Passcode sessions', 'Passcode tips', 'Passcode on', 'More in Settings and answers'];
 
 async function typeAndSettle(text: string) {
   await userEvent.type(screen.getByRole('searchbox'), text);
@@ -75,6 +80,7 @@ beforeEach(() => {
 });
 
 describe('CommandPalette and a page searchHide', () => {
+  const open = openWindow;
   it('hide: leaves out the places whose tail starts with one, keeps the rest and other pages', async () => {
     setAnswer({ hide: ['?section=passcode'] });
     await open(pagesWith(async () => ({ default: useHide })));
@@ -107,7 +113,7 @@ describe('CommandPalette and a page searchHide', () => {
     await userEvent.keyboard('{ArrowDown}');
     const was = active();
     expect(was).toBeTruthy();
-    expect(was).not.toBe(screen.getAllByRole('menuitem')[0]!.textContent);
+    expect(was).not.toBe(nameIn(screen.getAllByRole('menuitem')[0]));
     act(() => setAnswer({ hide: ['?section=passcode'] }));
     await act(async () => {});
     expect(active()).toBe(was);
@@ -146,7 +152,7 @@ describe('CommandPalette and a page searchHide', () => {
     act(() => setAnswer({ hide: ['#faq-'] }));
     await act(async () => {});
     const [row] = focusedRows();
-    expect(row?.textContent?.replace(/Account.*|Home.*/, '')).toBe('Passcode sessions');
+    expect(nameIn(row)).toBe('Passcode sessions');
     expect(screen.getByRole('searchbox')).toHaveAttribute('aria-activedescendant', row!.id);
     await userEvent.keyboard('{Enter}');
     expect(navigate.mock.calls[0]?.[0]).toMatchObject({ href: '/account?section=sessions' });
@@ -194,7 +200,7 @@ describe('CommandPalette and a page searchHide', () => {
   ] as const)('%s: nothing is left out', async (_name, load) => {
     await open(pagesWith(load as (() => Promise<{ default: () => SearchHide | null }>) | undefined));
     await typeAndSettle('passcode');
-    expect(listed()).toEqual(['Passcode lock', 'Passcode sessions', 'Passcode tips', 'Passcode on', 'Passcode question']);
+    expect(listed()).toEqual(EVERYTHING);
   });
 
   it('the readers mount at the open (the empty field\'s Commands use them too): one load per page, kept while the text changes', async () => {
@@ -239,7 +245,7 @@ describe('CommandPalette and a page searchHide', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {}); // React reports the caught throw
     act(() => setAnswer('throw'));
     expect(listed()).toContain('Passcode lock');
-    expect(listed()).toEqual(['Passcode lock', 'Passcode sessions', 'Passcode tips', 'Passcode on', 'Passcode question']);
+    expect(listed()).toEqual(EVERYTHING);
   });
 
   it('a left-out place takes no row: the drawn ones past the row limit still show', async () => {
@@ -261,6 +267,8 @@ describe('CommandPalette: the empty field and a page searchHide', () => {
   // jsdom does not run the field's autoFocus on a portal mount: put the caret there as the open does, so the arrow
   // keys reach the list (the typed cases get it from userEvent.type's click).
   const caret = () => userEvent.click(screen.getByRole('searchbox'));
+  /** The commands stand in the empty field once "Pages and settings" is what is searched. */
+  const open = async (list: PageManifest[]) => { await openWindow(list); await userEvent.click(screen.getByText('Pages and settings')); };
   /** From the field, ArrowDown until `label` is the active row (the empty list starts with no active row). */
   async function arrowTo(label: string) {
     await caret();
@@ -326,7 +334,7 @@ describe('CommandPalette: the empty field and a page searchHide', () => {
     expect(screen.getByRole('searchbox')).toHaveAttribute('aria-activedescendant', rows[0]!.id);
   });
 
-  it('after that, a text typed and cleared again: the empty field has no active row', async () => {
+  it('after that, a text typed and cleared again: at most the first row is active', async () => {
     await open(pagesWith(async () => ({ default: useHide }), { commands: true }));
     await act(async () => {});
     await arrowTo('Passcode password sheet');
@@ -336,6 +344,6 @@ describe('CommandPalette: the empty field and a page searchHide', () => {
     await typeAndSettle('pa');
     await userEvent.clear(screen.getByRole('searchbox'));
     await act(async () => {});
-    expect(focusedRows()).toHaveLength(0);
+    expect([[], [screen.getAllByRole('menuitem')[0]]]).toContainEqual(focusedRows());
   });
 });

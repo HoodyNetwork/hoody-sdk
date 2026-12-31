@@ -11,6 +11,7 @@ import strings from './strings.en.json';
 
 interface Only { hold?: string; transition?: { own: boolean } }
 const h = vi.hoisted(() => ({ held: [] as unknown[], read: [] as string[], stopped: [] as { kind: string; identity: unknown; only: Only | undefined }[] }));
+vi.mock('./questionAddress', () => ({ useHeldQuestion: () => undefined, useQuestionAddress: () => undefined })); // the lines alone: no router here
 vi.mock('./data', async (importOriginal) => {
   const m = await importOriginal<typeof Data>();
   return {
@@ -26,6 +27,7 @@ vi.mock('./data', async (importOriginal) => {
       },
     }),
     verdictOf: () => undefined,
+    useExtractRun: () => undefined,
   };
 });
 

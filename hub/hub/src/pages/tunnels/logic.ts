@@ -14,6 +14,7 @@
 //     shown only when no reconnecting row accounts for it.
 //   - The connection address is masked on screen (maskIp); the page shows it in full only on request, and never in a
 //     shared-access session.
+import { edgeSays } from '@core';
 
 /** The page's own words for a kit answer that does not read. */
 export class Unreadable extends Error {
@@ -310,11 +311,11 @@ export const portOf = (r: TunnelRow): number => r.port ?? 70000;
 
 export type ReadFail = 'forbidden' | 'failed';
 
-/** A failed read's kind: 401/403 is Not allowed (the computer's access settings keep the Hub's reads out); anything
- *  else (5xx, timeout, a body that does not read) is a failed read. */
+/** A failed read's kind: Not allowed is the computer's access settings keeping the Hub's reads out (a 401, or a 403 with the code of
+ *  the computer's address); anything else (a program's own 403, 5xx, timeout, a body that does not read) is a failed read. */
 export function failOf(e: unknown): ReadFail {
-  const st = rec(e).status;
-  return st === 401 || st === 403 ? 'forbidden' : 'failed';
+  const { status, code } = rec(e);
+  return status === 401 || (status === 403 && typeof code === 'string' && edgeSays(code) === 'locked') ? 'forbidden' : 'failed';
 }
 
 // ── The kept snapshot ───────────────────────────────────────────────────────────────
@@ -448,3 +449,13 @@ export function markEnded(mark: DisconnectMark, snap: Snapshot, id: string): boo
   if (mark.kind === 'already') return true;
   return stillListed(id, snap.tunnels, snap.bindings) === false;
 }
+
+/** What usually answers on a port. A habit of these programs, not a finding: the tunnel program tells no names. */
+const USUAL: Readonly<Record<number, string>> = {
+  1433: 'SQL Server', 3306: 'MySQL', 4200: 'Angular', 4321: 'Astro', 5173: 'Vite', 5432: 'PostgreSQL', 5672: 'RabbitMQ', 6006: 'Storybook',
+  6379: 'Redis', 8888: 'Jupyter', 9092: 'Kafka', 9200: 'Elasticsearch', 11211: 'Memcached', 11434: 'Ollama', 27017: 'MongoDB',
+};
+export const usualName = (port: number | null): string | undefined => (port === null ? undefined : USUAL[port]);
+
+/** An address for reading: no scheme, and its two long ids as one short start, so the port and the server stay in sight. */
+export const midAddress = (address: string): string => address.replace(/^https?:\/\//, '').replace(/^([0-9a-f]{4})[0-9a-f]{20}-[0-9a-f]{24}-/i, '$1…');

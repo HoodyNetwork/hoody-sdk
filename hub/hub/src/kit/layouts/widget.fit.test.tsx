@@ -1,5 +1,5 @@
 // A Widget with `fit` is as high as its content (a one-line handoff card); without it the body keeps its
-// usual minimum height. Pages ask for it instead of reaching into the card (layout.cssReach).
+// usual minimum height above the phone tier. Pages ask for it instead of reaching into the card (layout.cssReach).
 import { render } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -26,9 +26,9 @@ describe('Widget fit', () => {
   });
 });
 
-// `tall`: the page's one card shows all of its content (no cap, so no scroll inside it); every other card keeps the cap.
+// A tall card shows all its content even on a wide page.
 describe('Widget tall', () => {
-  it('keeps the capped body without tall, and marks it with tall', () => {
+  it('marks the body only when tall is set', () => {
     render(<Widget>x</Widget>);
     expect(body().className).not.toMatch(/widgetTall/);
     document.body.innerHTML = '';
@@ -36,7 +36,7 @@ describe('Widget tall', () => {
     expect(body().className).toMatch(/widgetTall/);
   });
 
-  it('lets the actions in a tall widget wrap below its heading while dashboard rows stay level', () => {
+  it('lets tall widget actions wrap while wide dashboard rows stay level', () => {
     render(<Widget tall title="Accounts" actions={<button type="button">Add account</button>}>Connections</Widget>);
     const header = body().previousElementSibling!;
     expect(header.className).toMatch(/widgetHead/);
@@ -44,6 +44,8 @@ describe('Widget tall', () => {
     expect(rule('.widgetHead')).toMatch(/flex-wrap:\s*nowrap;/);
     expect(css).toMatch(/\.widgetHead:has\(\+ \.widgetTall\)\s*\{\s*flex-wrap:\s*wrap;/);
     expect(css).toMatch(/\.widgetHead:has\(\+ \.widgetTall\) \.widgetTitle\s*\{\s*white-space:\s*normal;/);
+    // On a phone its actions go under the heading too: the one-line grid there would leave the heading no width.
+    expect(css.indexOf('.widgetHead:has(> .panelActions):has(+ .widgetTall) {\n    display: flex;')).toBeGreaterThan(css.indexOf('.widgetHead:has(> .widgetMenu, > .panelActions) {\n    display: grid;'));
   });
 
   it('lifts the height cap, after the rule that sets it', () => {

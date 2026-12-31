@@ -10,6 +10,8 @@ const BOT = (x = '') => `/bots?sel=c-atlas~a1b2c3d4e5f60718293a4b5c~chief${x}`;
 // `allow`: a click on a choice that allows something, which counts only once the button has stood for a moment (kit useStandingPress).
 type Step = { click: string } | { allow: string } | { waitFor: string } | { fill: [string, string] } | { press: string };
 const APPROVE: Step[] = [{ click: 'role=button[name="Chats"]' }, { click: 'role=button[name="Approve"]' }, { waitFor: 'text=Approve group' }];
+// The settings' footer comes with the first change.
+const CHANGED: Step[] = [{ fill: ['role=textbox[name="Rules"]', 'Ask first.'] }, { waitFor: 'role=button[name="Cancel"]' }];
 const PLACES: Array<[string, string, string | undefined, Step[]]> = [
   ['gate recovery', BOT(), 'gateRecovery', [{ allow: `role=button[name="${conv['agent.allowOnce']}"]` }, { waitFor: 'role=button[name="Check again"]' }]],
   ['add a person', BOT('&tab=apps&app=ch-tg'), 'idle', [{ click: 'role=button[name="People"]' }, { click: 'role=button[name="Add a person"]' }, { waitFor: 'text=Add person' }]],
@@ -18,7 +20,7 @@ const PLACES: Array<[string, string, string | undefined, Step[]]> = [
   ['chat settings', BOT('&tab=apps&app=ch-tg'), 'idle', [{ click: 'role=button[name="Chats"]' }, { click: 'role=dialog >> role=button[name="Row actions"]' }, { click: 'role=menuitem[name=/^Chat settings/]' }, { waitFor: 'text=Message formatting' }]],
   ['new key, discard ask', BOT('&tab=link&drawer=key'), 'idle', [{ fill: ['role=textbox >> nth=0', 'x'] }, { press: 'Escape' }, { waitFor: 'role=button[name="Keep editing"]' }]],
   ['programs toolbar', '/programs', undefined, [{ waitFor: '[role=tablist]' }]],
-  ['bot settings footer', BOT('&settings=workers'), 'workersRouting', [{ waitFor: 'role=button[name="Cancel"]' }]],
+  ['bot settings footer', BOT('&settings=guardrails'), 'idle', CHANGED],
   // The kit's pending banner with both actions (Check again, Stop tracking), as Bots and Computers draw it: the gate
   // recovery shows its Check again on the gate card, so this is the place that draws the banner's action row.
   ['outcome banners', '/_kit?tab=states&part=outcomes', undefined, [{ waitFor: 'role=button[name="Check again"]' }]],
@@ -156,7 +158,7 @@ test.describe('rows that cannot hold their buttons', () => {
   test.use({ viewport: { width: 320, height: 844 }, hasTouch: true, isMobile: true });
 
   test('a form footer stacks its actions, the submit on top, when its row is narrower than their words', async ({ page }) => {
-    await open(page, BOT('&settings=workers'), 'workersRouting', [{ waitFor: 'role=button[name="Cancel"]' }]);
+    await open(page, BOT('&settings=guardrails'), 'idle', CHANGED);
     const row = page.locator('[class*="footerActions"]').first();
     await row.evaluate((el) => {
       (el as HTMLElement).style.maxInlineSize = '120px';
@@ -170,9 +172,10 @@ test.describe('rows that cannot hold their buttons', () => {
   });
 
   test('a Home idea with a long unbroken computer name wraps inside its plate and stays in its row', async ({ page }) => {
-    await open(page, '/', undefined, [{ waitFor: '[class*="bubble"]' }]);
-    const r = await page.locator('button[class*="bubble"]').first().evaluate((b) => {
-      const label = b.querySelector('span')!;
+    const IDEA = 'button[class*="ideaButton"]';
+    await open(page, '/', undefined, [{ waitFor: IDEA }]);
+    const r = await page.locator(IDEA).first().evaluate((b) => {
+      const label = b.querySelector('[data-btn-label]')!;
       label.textContent = 'Ask about computer averyveryveryverylongcomputernamewithnobreakatallanywhere today';
       const row = b.parentElement!.getBoundingClientRect();
       const box = b.getBoundingClientRect();
@@ -193,37 +196,28 @@ test.describe('a Select whose picked value is longer than its field', () => {
   test.use({ viewport: { width: 320, height: 844 }, hasTouch: true, isMobile: true });
 
   test('wraps the value inside its trigger, which grows to hold it; a value that fits keeps the one line at the field height', async ({ page }) => {
-    await open(page, BOT('&settings=workers'), 'workersRouting', [{ waitFor: 'role=button[name="Cancel"]' }]);
-    // Each field 200 px wide, so the long value needs a second line at any pane width (a narrower scrollbar, a wider
-    // drawer) and the short one still fits on one.
-    await page.evaluate(() => {
-      for (const b of document.querySelectorAll<HTMLElement>('button[class*="more-module__selectBtn"]')) b.style.inlineSize = '200px';
-    });
-    const r = await page.evaluate(() => {
-      const all = [...document.querySelectorAll<HTMLElement>('button[class*="more-module__selectBtn"]')].filter((b) => b.getBoundingClientRect().width > 0);
-      // The drawn lines of a box's words: the distinct tops of its text's line boxes.
-      const lineCount = (el: HTMLElement) => {
-        const rg = document.createRange();
-        rg.selectNodeContents(el);
-        return new Set([...rg.getClientRects()].filter((x) => x.width > 0).map((x) => Math.round(x.top))).size;
-      };
-      const m = (b: HTMLElement) => {
-        const box = b.getBoundingClientRect();
-        const words = b.querySelector<HTMLElement>('[class*="more-module__selectValue"]')!;
-        const w = words.getBoundingClientRect();
-        return { text: (b.textContent ?? '').trim(), h: box.height, min: parseFloat(getComputedStyle(b).minHeight), left: box.left, right: box.right, wl: w.left, wr: w.right, cut: words.scrollWidth > words.clientWidth + 1, lines: lineCount(words) };
-      };
-      return all.map(m);
-    });
-    const long = r.find((x) => x.text.includes("Claude Code default"));
-    const short = r.find((x) => !x.text.includes("Claude Code default"));
-    expect(long, JSON.stringify(r)).toBeTruthy();
-    expect(short, JSON.stringify(r)).toBeTruthy();
-    expect(long!.cut, JSON.stringify(long)).toBe(false);
-    expect(long!.wr, JSON.stringify(long)).toBeLessThanOrEqual(long!.right + 1);
-    expect(long!.lines, JSON.stringify(long)).toBe(2);
-    expect(long!.h, JSON.stringify(r)).toBeGreaterThan(short!.h); // the trigger grew for its second line
-    expect(Math.abs(short!.h - short!.min), JSON.stringify(short)).toBeLessThanOrEqual(1); // one line: the field height
+    const FIELD = 'button[class*="more-module__selectBtn"]:not([data-disabled])';
+    await open(page, '/_kit?tab=forms', undefined, [{ waitFor: FIELD }]);
+    // One field of the gallery, 200 px wide: the long value needs a second line, the short one fits on one.
+    const drawn = (value: string) => page.locator(FIELD).first().evaluate((b, value) => {
+      (b as HTMLElement).style.inlineSize = '200px';
+      const words = b.querySelector<HTMLElement>('[class*="more-module__selectValue"]')!;
+      document.createTreeWalker(words, NodeFilter.SHOW_TEXT).nextNode()!.nodeValue = value;
+      // The drawn lines of the words: the distinct tops of their line boxes.
+      const rg = document.createRange();
+      rg.selectNodeContents(words);
+      const lines = new Set([...rg.getClientRects()].filter((x) => x.width > 0).map((x) => Math.round(x.top))).size;
+      const box = b.getBoundingClientRect();
+      const letters = rg.getBoundingClientRect();
+      return { h: box.height, min: parseFloat(getComputedStyle(b).minHeight), left: box.left, right: box.right, wl: letters.left, wr: letters.right, cut: words.scrollWidth > words.clientWidth + 1, lines };
+    }, value);
+    const long = await drawn('Claude Code default, signed in');
+    const short = await drawn('Medium');
+    expect(long.cut, JSON.stringify(long)).toBe(false);
+    expect(long.wr, JSON.stringify(long)).toBeLessThanOrEqual(long.right + 1);
+    expect(long.lines, JSON.stringify(long)).toBe(2);
+    expect(long.h, JSON.stringify({ long, short })).toBeGreaterThan(short.h); // the trigger grew for its second line
+    expect(Math.abs(short.h - short.min), JSON.stringify(short)).toBeLessThanOrEqual(1); // one line: the field height
   });
 });
 
@@ -261,46 +255,111 @@ test.describe('a short label on a coarse pointer', () => {
 test.describe('a page that caps its own button', () => {
   test.use({ viewport: { width: 1350, height: 800 } });
 
-  // With and without the end glyph: the glyph keeps its place after the cut label, inside the frame.
-  for (const kind of ['plain', 'glyph'] as const) {
-    test(`${kind}: with its own minimum under a cap the label ellipsizes inside the frame; a cap alone keeps the words whole`, async ({ page }) => {
+  // With and without the end glyph: the glyph keeps its place after the label, inside the frame. Both caps leave the words
+  // the same 30 px: the glyph and its gap take 20 more. (At 60 a glyph button would have 10, less than one wide letter.)
+  for (const [kind, cap] of [['plain', 60], ['glyph', 80]] as const) {
+    test(`${kind}: under a cap the words take more lines inside the frame, none of them cut`, async ({ page }) => {
       // The glyph kind is the Bots list's New Bot (its plus): while a Bot is open the page shows no primary of its own.
       if (kind === 'glyph') await open(page, '/bots', undefined, [{ waitFor: 'role=button[name="New Bot"]' }]);
       else await open(page, BOT(), 'idle', [{ waitFor: '[role=tablist]' }]);
-      const r = await page.evaluate((kind) => {
+      const r = await page.evaluate(({ kind, cap }) => {
         const sel = kind === 'glyph' ? '[class*="Button-module__button"][data-glyph]' : '[class*="Button-module__button"]:not([data-glyph]):not([class*="Button-module__iconOnly"]):not([class*="Button-module__bubble"])';
         const b = [...document.querySelectorAll<HTMLElement>(sel)].find((x) => x.getBoundingClientRect().width > 90 && x.querySelector('[class*="Button-module__label"]'));
         if (!b) return null;
         const label = b.querySelector<HTMLElement>('[class*="Button-module__label"]')!;
         b.style.flex = '0 0 auto';
-        b.style.maxWidth = '60px';
-        const capOnly = { b: b.getBoundingClientRect().width, words: label.scrollWidth, shown: label.clientWidth };
-        b.style.minWidth = '0';
+        const before = b.getBoundingClientRect().height;
+        b.style.maxWidth = `${cap}px`;
         const box = b.getBoundingClientRect();
         const l = label.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(label);
+        const letters = range.getBoundingClientRect();
         const g = b.querySelector('[data-glyph-mark]')?.getBoundingClientRect();
-        return { capOnly, own: { b: box.width, right: box.right, labelRight: l.right, cut: label.scrollWidth > label.clientWidth, glyphRight: g ? g.right : null, glyphLeft: g ? g.left : null } };
-      }, kind);
+        return {
+          before, b: box.width, h: box.height, right: box.right, bottom: box.bottom, labelRight: l.right, labelTop: l.top, labelBottom: l.bottom,
+          words: label.scrollWidth, shown: label.clientWidth, lettersTop: letters.top, lettersBottom: letters.bottom,
+          glyphRight: g ? g.right : null, glyphLeft: g ? g.left : null,
+        };
+      }, { kind, cap });
       expect(r, 'a drawn button with words').not.toBeNull();
-      // A cap alone: the minimum (its words) wins, nothing is cut.
-      expect(r!.capOnly.b).toBeGreaterThan(60);
-      expect(r!.capOnly.words).toBeLessThanOrEqual(r!.capOnly.shown + 1);
-      // Its own minimum under the cap: 60 wide, the words cut with an ellipsis inside the frame, never spilling.
-      expect(r!.own.b).toBeLessThanOrEqual(60.5);
-      expect(r!.own.cut).toBe(true);
-      expect(r!.own.labelRight).toBeLessThanOrEqual(r!.own.right + 1);
+      expect(r!.b, 'the cap holds').toBeLessThanOrEqual(cap + 0.5);
+      expect(r!.h, 'the button grows with its lines').toBeGreaterThan(r!.before);
+      expect(r!.words, 'no word is cut across').toBeLessThanOrEqual(r!.shown + 1);
+      expect(r!.lettersTop, 'the first line is whole').toBeGreaterThanOrEqual(r!.labelTop);
+      expect(r!.lettersBottom, 'the last line is whole').toBeLessThanOrEqual(r!.labelBottom);
+      expect(r!.labelRight).toBeLessThanOrEqual(r!.right + 1);
+      expect(r!.labelBottom).toBeLessThanOrEqual(r!.bottom + 1);
       if (kind === 'glyph') {
-        expect(r!.own.glyphLeft, 'the glyph stays after the cut label').toBeGreaterThanOrEqual(r!.own.labelRight - 0.5);
-        expect(r!.own.glyphRight, 'and inside the frame').toBeLessThanOrEqual(r!.own.right + 1);
+        expect(r!.glyphLeft, 'the glyph stays after the label').toBeGreaterThanOrEqual(r!.labelRight - 0.5);
+        expect(r!.glyphRight, 'and inside the frame').toBeLessThanOrEqual(r!.right + 1);
       }
     });
   }
 });
 
+test.describe('a section action with a long label', () => {
+  test.use({ viewport: { width: 360, height: 844 }, hasTouch: true, isMobile: true });
+
+  const OFF = '[class*="reasonWrap"] > button';
+
+  test('stays inside its row and wraps, usable or off with its reason', async ({ page }) => {
+    await open(page, '/_kit?layout=rail&strip=1&screen=main', undefined, [{ waitFor: OFF }]);
+    const r = await page.locator(OFF).first().evaluate((button) => {
+      const measure = (action: HTMLElement) => {
+        const row = document.createElement('div');
+        row.style.cssText = 'display: flex; flex-wrap: wrap; inline-size: 278px';
+        row.append(action);
+        document.getElementById('hub-main')!.append(row);
+        const label = action.querySelector('[data-btn-label]')!;
+        label.textContent = 'Einem Bot erlauben, diesen Bot zu fragen';
+        const letters = document.createRange();
+        letters.selectNodeContents(label);
+        const [box, words, plate] = [row, letters, label.closest('button')!].map((x) => x.getBoundingClientRect());
+        row.remove();
+        return { past: Math.round(plate!.right - box!.right), cut: words!.right > plate!.right || words!.bottom > plate!.bottom, high: Math.round(plate!.height) };
+      };
+      const on = button.cloneNode(true) as HTMLElement;
+      on.removeAttribute('aria-disabled');
+      return { off: measure(button.parentElement!.cloneNode(true) as HTMLElement), on: measure(on) };
+    });
+    for (const [form, m] of Object.entries(r)) {
+      expect(m.past, `${form}: ${JSON.stringify(m)}`).toBeLessThanOrEqual(0);
+      expect(m.cut, `${form}: ${JSON.stringify(m)}`).toBe(false);
+      expect(m.high, `${form}: two lines`).toBeGreaterThanOrEqual(44);
+    }
+  });
+
+  test('beside a wide neighbour in a row that does not wrap, it is as wide off as on', async ({ page }) => {
+    await open(page, '/_kit?layout=rail&strip=1&screen=main', undefined, [{ waitFor: OFF }]);
+    const r = await page.locator(OFF).first().evaluate((button) => {
+      const measure = (action: HTMLElement) => {
+        const row = document.createElement('div');
+        row.style.cssText = 'display: flex; gap: 8px; inline-size: 278px';
+        const beside = document.createElement('span');
+        beside.style.whiteSpace = 'nowrap';
+        beside.textContent = 'Text neben dem Knopf, der auch Platz braucht';
+        row.append(action, beside);
+        document.getElementById('hub-main')!.append(row);
+        const label = action.querySelector('[data-btn-label]')!;
+        label.textContent = 'Bot erlauben zu fragen';
+        const plate = label.closest('button')!.getBoundingClientRect();
+        row.remove();
+        return { wide: Math.round(plate.width), high: Math.round(plate.height) };
+      };
+      const on = button.cloneNode(true) as HTMLElement;
+      on.removeAttribute('aria-disabled');
+      return { off: measure(button.parentElement!.cloneNode(true) as HTMLElement), on: measure(on) };
+    });
+    expect(r.on.wide).toBeGreaterThan(100);
+    expect(r.off).toEqual(r.on);
+  });
+});
+
 test.describe('tab badges past the strip', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-  test('a badge wholly past an edge of a tab strip marks that side’s chevron with a dot; one in view marks none', async ({ page }) => {
+  test('a badge on a tab cut by an edge of the strip marks that side’s chevron with a dot; one in view marks none', async ({ page }) => {
     await gotoHub(page, BOT(), { state: 'working' });
     await page.locator('[role=tablist]').first().waitFor({ timeout: 15_000 });
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
@@ -310,10 +369,12 @@ test.describe('tab badges past the strip', () => {
         const box = scroller.getBoundingClientRect();
         const strip = scroller.parentElement!;
         const past = { start: false, end: false };
-        for (const b of l.querySelectorAll<HTMLElement>('[class*="Tabs-module__badge"]')) {
-          const r = b.getBoundingClientRect();
-          if (r.right <= box.left + 1) past.start = true;
-          else if (r.left >= box.right - 1) past.end = true;
+        for (const b of l.querySelectorAll<HTMLElement>('[class*="Tabs-module__badge"], [data-tab-look]')) {
+          // A cut tab isn't drawn, so its badge is out of sight with it; a tab wider than the strip is judged by its badge.
+          const tab = b.closest('[role=tab]')!.getBoundingClientRect();
+          const r = tab.width <= box.width ? tab : b.getBoundingClientRect();
+          if (r.left < box.left - 1) past.start = true;
+          else if (r.right > box.right + 1) past.end = true;
         }
         const dot = (side: string) => strip.querySelector(`:scope > [data-more="${side}"]`)?.hasAttribute('data-attention') ?? false;
         return { name: l.getAttribute('aria-label'), past, dots: { start: dot('start'), end: dot('end') }, badges: l.querySelectorAll('[class*="Tabs-module__badge"]').length };

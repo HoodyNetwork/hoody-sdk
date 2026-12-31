@@ -1,0 +1,120 @@
+/* The way of an email through one address: its stops on one dotted line, a column on a narrow page. */
+.way {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  margin: 0;
+  padding: var(--sp-2) 0;
+  list-style: none;
+  container-type: normal;
+}
+
+.way > li {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+  padding-inline-end: var(--sp-3);
+}
+
+.way > li:not(:last-child)::before {
+  position: absolute;
+  inset-block-start: 15px;
+  inset-inline: 40px 8px;
+  border-block-start: 2px dotted color-mix(in srgb, var(--hx-ink) 34%, transparent);
+  content: '';
+}
+
+.sign {
+  display: grid;
+  place-items: center start;
+  block-size: 32px;
+}
+
+/* A stop nothing happens at yet. */
+.way > li:not([data-on]) .sign {
+  opacity: 0.45;
+}
+
+.stop {
+  display: grid;
+  justify-items: start;
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+span.stop {
+  cursor: default;
+}
+
+.name {
+  max-inline-size: 100%;
+  overflow: hidden;
+  color: var(--hx-title);
+  font: 600 14px/20px var(--font-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.says {
+  color: var(--hx-muted-text);
+  font: 400 13px/18px var(--font-text);
+}
+
+.way > li[data-bad] .says {
+  color: var(--hx-danger-text);
+}
+
+.act {
+  padding-block-start: var(--sp-1);
+  color: var(--hx-link);
+  font: 500 13px/20px var(--font-text);
+}
+
+.stop:hover .act {
+  text-decoration: underline;
+}
+
+.stop[data-focus-visible],
+.stop:focus-visible {
+  outline: 2px solid var(--hx-focus);
+  outline-offset: 2px;
+}
+
+@media (width < 900px) {
+  .way {
+    grid-auto-flow: row;
+    gap: var(--sp-4);
+  }
+
+  .way > li {
+    grid-template-columns: 32px minmax(0, 1fr);
+    padding: 0;
+  }
+
+  .way > li:not(:last-child)::before {
+    inset-block: 36px -12px;
+    inset-inline: 11px auto;
+    border-block-start: 0;
+    border-inline-start: 2px dotted color-mix(in srgb, var(--hx-ink) 34%, transparent);
+  }
+
+  .stop {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--sp-3);
+    justify-items: stretch;
+  }
+
+  .act {
+    grid-area: 1 / 2 / span 2;
+    align-self: center;
+    padding: 0;
+  }
+}

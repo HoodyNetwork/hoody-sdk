@@ -4,15 +4,17 @@
 // claim or a check, on Home): the offers then hold no accent. Every other state sells first and keeps its quiet ways
 // (Check again, Open Support, the Guide while it waits). Nothing here claims, and only a press sends a code.
 import { hostEnv, policyChanged, redeemedWithoutServer } from '@core';
-import { Button, FieldRow, FreePlanAvailability, LinkButton, OutcomeBanner, Row, RowNote, TextButton, TextField, formatDateTime, useContainerNarrow, useStrings } from '@kit';
+import { Button, FieldRow, FreePlanAvailability, LinkButton, OutcomeBanner, Row, RowNote, TextButton, TextField, formatDateTime, lazyPanel, useContainerNarrow, useStrings, useWipeOn } from '@kit';
 import { useRef, useState } from 'react';
 import { useRedeem, type ZeroKind } from '../data';
 import strings from '../strings.en.json';
 import { availabilityLinks } from '../../billing/links';
-import { GetServer, useFirstOffer, useOfferWords, useSells } from '../../onboarding/links';
+import { GetServer, loadStarBeside, useFirstOffer, useOfferWords, useSells } from '../../onboarding/links';
 import { refusal, useRunner } from './runner';
 import type { useOut } from './useOut';
 import { CheckHandoff, HomeWay, Reread } from './ZeroBits';
+
+const StarBeside = lazyPanel(loadStarBeside, 'StarBeside', { failed: 'nothing', ahead: false, fallback: null });
 
 /** The states with no server at all, where a paid one or a code is a way on. */
 const KINDS = ['unavailable', 'invite', 'waiting', 'capacity', 'mailbox', 'review', 'reviewDenied', 'held', 'heldClaim', 'emailChange',
@@ -22,6 +24,7 @@ export const isNoServer = (kind: ZeroKind | undefined): kind is NoServerKind => 
 
 /** In line for a free server: a paid one is the way past the line, and the place in it stays. */
 const IN_LINE: readonly NoServerKind[] = ['waiting', 'checkWaiting', 'checkPassed'];
+export const isInLine = (kind: NoServerKind): boolean => IN_LINE.includes(kind);
 /** The next step is on Home: the check, or a claim. */
 const ON_HOME: readonly NoServerKind[] = ['heldClaim', 'checkRequired', 'checkAhead', 'checkPhone'];
 /** Home says more about the state than this page. */
@@ -44,6 +47,8 @@ export function useInviteCode(again: () => void) {
   const [edited, setEdited] = useState(false);
   const [redeemed, setRedeemed] = useState(false);
   const field = useRef<HTMLInputElement>(null);
+  // The page stays loaded behind the next one: a code typed and not taken goes as the person leaves.
+  useWipeOn(() => { setCode(''); setEmpty(false); });
   const failed = redeem.outcome?.kind === 'failed';
   const refused = failed && CODE_REFUSED.includes(redeem.outcome?.facts?.status ?? 0);
   const send = () => {
@@ -134,6 +139,7 @@ export function NoServer({ kind, releaseAt, busy, again, invite, out }: NoServer
     buy && <LinkButton key="buy" variant="primary" literal iconEnd="arrow-right" href={buy.href}>{buy.label}</LinkButton>,
     HOME.includes(kind) && <HomeWay key="home" kind={kind} primary={ON_HOME.includes(kind)} onHome={out.has.home ? () => out.home() : undefined} />,
     IN_LINE.includes(kind) && out.has.guide && <Button key="guide" variant="secondary" icon="guide" onPress={() => out.guide()}>{t('zero.waiting.guide')}</Button>,
+    IN_LINE.includes(kind) && hostEnv().browserPage === true && <StarBeside key="star" />,
     // A review or a refused check: questions go to Support.
     (kind === 'checkRefused' || kind === 'review') && out.has.support && <Button key="support" variant="secondary" onPress={() => out.support()}>{t('zero.support')}</Button>,
     AGAIN.includes(kind) && <Button key="again" variant="secondary" icon="reload" busy={busy} onPress={again}>{t('zero.retry')}</Button>,
@@ -142,7 +148,8 @@ export function NoServer({ kind, releaseAt, busy, again, invite, out }: NoServer
   return (
     <GetServer
       title={t(start ? (sells ? 'zero.buy.title' : 'zero.invite.title') : `zero.${kind}.title`)}
-      body={start ? undefined : kind === 'waiting' ? <>{t('zero.waiting.body')} {t('zero.waiting.email')}</> : t(`zero.${kind}.body`)}
+      body={start ? undefined : kind === 'waiting' ? <>{t('zero.waiting.body')} {t('zero.waiting.email')}</>
+        : t(kind === 'heldClaim' && hostEnv().browserPage === true ? 'zero.heldClaim.plans' : `zero.${kind}.body`)}
       closed={kind === 'unavailable'}
       accent={!ON_HOME.includes(kind) && !buy}
       intro={IN_LINE.includes(kind) ? 'queue' : start || kind === 'reviewDenied' ? undefined : 'other'}

@@ -1,0 +1,21 @@
+/* The other providers: ten equal places in one line under the accounts. */
+.title { margin: var(--sp-2) 0 var(--sp-3); font: 600 15px/22px var(--font-text); }
+
+.picks { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: var(--sp-3); margin: 0; padding: 0; list-style: none; }
+.picks > li { display: grid; min-inline-size: 0; }
+.pick { display: flex; flex-direction: column; align-items: center; gap: 10px; box-sizing: border-box; min-inline-size: 0; padding: var(--sp-4) 6px var(--sp-3); border: 1px solid var(--hx-line); border-radius: var(--r-1); outline: none; background: none; color: var(--hx-ink); cursor: pointer; }
+.pick:hover { background: var(--hx-hover); }
+.pick:focus-visible { box-shadow: inset 0 0 0 2px var(--hx-focus); }
+.mark { display: grid; flex: none; place-items: center; inline-size: 48px; block-size: 48px; background: var(--hx-fill); clip-path: var(--shape-field); }
+.mark > * { zoom: 1.25; }
+.name { font: 400 15px/20px var(--font-text); text-align: center; overflow-wrap: anywhere; }
+
+@container accounts (width < 1100px) {
+  .picks { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+@container accounts (width < 560px) {
+  .picks { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-1) var(--sp-2); }
+  .pick { flex-direction: row; gap: 10px; padding: var(--sp-2); }
+  .mark { inline-size: 40px; block-size: 40px; }
+  .name { text-align: start; }
+}

@@ -23,9 +23,11 @@ describe('account: the Security card with failed reads', () => {
   it('with no read answered: one line for all, one Try again in it, and never "not verified" or "off"', async () => {
     await renderPage(page, { state: 'error' });
     const line = (await screen.findByText(strings['sum.allUnknown'], undefined, SLOW)).closest('[role="alert"]') as HTMLElement;
-    const card = line.closest('[data-section="security"]') as HTMLElement;
+    // The card "Is my account safe?" holds the line.
+    const card = line.closest('section') as HTMLElement;
     expect(within(card).queryByText(strings['sum.emailNo'])).toBeNull();
-    expect(within(card).queryByText(strings['2fa.off'])).toBeNull();
+    expect(within(card).queryByText(strings['safe.unread'])).toBeNull();
+    expect(screen.queryByText(strings['2fa.off'])).toBeNull();
     expect(within(line).getByRole('button', { name: strings['sum.tryAgain'] })).toBeInTheDocument();
     expect(within(card).getAllByRole('button', { name: strings['sum.tryAgain'] })).toHaveLength(1);
     expect(within(card).queryByRole('list', { name: strings['sum.railTitle'] })).toBeNull();

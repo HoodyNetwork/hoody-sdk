@@ -10,7 +10,7 @@
 ▌Vault                 │  ▌ D db-password          ✓ Encrypted      Yours           251 B                19 days ago
                        │    D deploy.notes         · Not marked     Yours            44 B                19 days ago
 On atlas ▾             │    G github-token         · Not marked     Yours            32 B                19 days ago
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

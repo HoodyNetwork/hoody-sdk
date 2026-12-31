@@ -12,14 +12,15 @@
 // A realm switch, a sign-out and the terminal's `q` are no navigation. They ask by themselves, and the kit names the unsaved
 // changes to them (unsavedLoss.ts): always without `onBlock`, with it when the page says `unsaved`.
 // Without a router (unit tests of a part) it renders nothing.
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useBlocker, useRouter } from '@tanstack/react-router';
 import { onLifecycle } from '@core/shell';
+import { useDiscardedWhenLeft } from '../navhold';
 import { useStrings } from '../strings';
 import { ConfirmDialog } from './Dialog';
-import { paramsMoved } from './Drawer.shared';
+import { paramsMoved, useStillDrawn } from './Drawer.shared';
 import strings from './strings.en.json';
-import { useUnsavedLoss } from './unsavedLoss';
+import { UnsavedIn, useUnsavedLoss } from './unsavedLoss';
 
 export interface LeaveGuardProps {
   /** Intercept navigation while edits are at risk. Two guards that leave the question to the kit ask it once; a guard with
@@ -34,6 +35,8 @@ export interface LeaveGuardProps {
   /** Without `onBlock`: the changes are being saved. A way out waits for the answer: saved (`active` ends), it goes on;
    *  refused, the question comes. */
   saving?: boolean;
+  /** Without `onBlock`: a realm switch and a sign-out hear of the loss from something else already. */
+  named?: boolean;
   /** The search values whose change takes the form away without leaving the path: its tab, the list's open item. */
   params?: readonly string[];
   /** The part of the address that keeps what is at risk ("/scripts" keeps its typed code on "/scripts/new" too): only a
@@ -48,15 +51,22 @@ interface Edges {
 }
 
 /** Confirm navigation when the current draft has unsaved changes. */
-export function LeaveGuard({ active, onBlock, unsaved = false, saving = false, params, within }: LeaveGuardProps) {
+export function LeaveGuard({ active, onBlock, unsaved = false, saving = false, named = false, params, within }: LeaveGuardProps) {
   const hasRouter = Boolean(useRouter({ warn: false }));
   if (!hasRouter) return null;
-  if (!onBlock) return <AskDiscard active={active} saving={saving} params={params} within={within} />;
-  return active ? <>{unsaved && <NamesLoss />}<Blocker onBlock={onBlock} params={params} within={within} /></> : null;
+  if (!onBlock) return <AskDiscard active={active} saving={saving} names={!named} params={params} within={within} />;
+  return active ? <>{unsaved && <NamesLoss />}<TellsAround /><Blocker onBlock={onBlock} params={params} within={within} /></> : null;
 }
 
 function NamesLoss() {
   useUnsavedLoss(true);
+  return null;
+}
+
+/** In a tile, what takes the tile away is no way out of the page, so its own question never comes: the page around it asks. */
+function TellsAround() {
+  const tell = useContext(UnsavedIn);
+  useEffect(() => tell?.(), [tell]);
   return null;
 }
 
@@ -69,10 +79,11 @@ const agree = () => {
 };
 
 /** The kit's own question over a held way out. */
-function AskDiscard({ active, saving, params, within }: { active: boolean; saving: boolean } & Edges) {
+function AskDiscard({ active, saving, names, params, within }: { active: boolean; saving: boolean; names: boolean } & Edges) {
   const t = useStrings(strings);
   // Not while they are being saved: a sent change goes on without the page, so "not kept" could be wrong.
-  useUnsavedLoss(active && !saving);
+  // `within` "": no path takes the words, only a reload does; nor does a tile that goes.
+  useUnsavedLoss(active && !saving, { names, tells: within !== '' });
   const [held, setHeld] = useState<{ go: () => void; stay: () => void } | null>(null);
   const answer = (go: boolean) => {
     if (go) {
@@ -118,10 +129,14 @@ function Blocker({ onBlock, params, within, kitAsks = false }: { onBlock: (proce
   useEffect(() => onLifecycle((e) => { if (e.kind === 'leaving') leaving.current = true; }), []);
   const edges = useRef<Edges>({ params, within });
   edges.current = { params, within };
+  const stillDrawn = useStillDrawn();
+  useDiscardedWhenLeft();
+  // The same functions from draw to draw, as in the Drawer's NavGuard: the guard keeps its registration.
   const blocker = useBlocker({
-    shouldBlockFn: ({ current, next }) => !(kitAsks && agreed)
-      && (leaves(current.pathname, next.pathname, edges.current.within) || paramsMoved(edges.current.params, current.search, next.search)),
-    enableBeforeUnload: () => !leaving.current,
+    shouldBlockFn: useCallback(({ action, current, next }) => !(kitAsks && agreed)
+      && (leaves(current.pathname, next.pathname, edges.current.within) || paramsMoved(edges.current.params, current.search, next.search))
+      && stillDrawn(action), [kitAsks, stillDrawn]),
+    enableBeforeUnload: useCallback(() => !leaving.current, []),
     withResolver: true,
   });
   const onBlockRef = useRef(onBlock);

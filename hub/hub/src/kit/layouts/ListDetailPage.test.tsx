@@ -1,7 +1,7 @@
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { type ReactElement } from 'react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { DetailBody, DetailFooter, DetailHeader, ListDetailPage, useSelection } from './ListDetailPage';
 import { SubSection } from './anatomy/Section';
 import { readFileSync } from 'node:fs';
@@ -103,6 +103,18 @@ describe('ListDetailPage', () => {
 });
 
 describe('ListDetailPage single pane (both pane minimums do not fit)', () => {
+  it.each(['side', 'fill'] as const)('%s: a step back that closes the detail beside the list gives the row the focus and leaves the list where it stands', async (mode) => {
+    const Rows = () => {
+      const [sel] = useSelection();
+      return <ListDetailPage mode={mode} header={{ title: 'Things' }} list={<div tabIndex={0} data-testid="row">atlas</div>} detail={sel ? <DetailHeader title={sel} /> : null} />;
+    };
+    const router = await mount('/?sel=atlas', () => <Rows />);
+    const focus = vi.spyOn(screen.getByTestId('row'), 'focus');
+    await act(async () => { await router.navigate({ to: '/', search: {} } as never); });
+    await vi.waitFor(() => expect(focus).toHaveBeenCalledWith({ preventScroll: true }));
+    expect(document.activeElement).toBe(screen.getByTestId('row'));
+  });
+
   it('switches on the page\'s own width at the sum of the pane minimums and the separator, read from the tokens', () => {
     const css = readFileSync(join(import.meta.dirname, 'ListDetailPage.module.css'), 'utf8');
     const tokens = readFileSync(join(import.meta.dirname, '../tokens.css'), 'utf8');
@@ -116,6 +128,14 @@ describe('ListDetailPage single pane (both pane minimums do not fit)', () => {
     // The fill grid keeps the detail at its least width and reserves it from the tokens, not a literal.
     expect(css).toMatch(/\.fill\.hasDetail \.split\s*\{[^}]*calc\(100% - var\(--detail-min\) - var\(--ld-sep\)\)\)\) var\(--ld-sep\) minmax\(var\(--detail-min\), 1fr\)/);
     expect(css).not.toMatch(/566px/);
+  });
+
+  // Measured on 30 December in a Bot's chat of 500 messages: one letter typed made 8 rounds of style work without this row, 1 with it.
+  it('gives the panes a row of its own, so that none is measured by its content first', () => {
+    const css = readFileSync(join(import.meta.dirname, 'ListDetailPage.module.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(/\n\.split\s*\{([^}]*)\}/.exec(css)?.[1]).toContain('grid-template-rows: minmax(0, 1fr);');
+    // No other rule takes it away again (`grid-template` and `grid` set the rows too).
+    expect([...css.matchAll(/([^{}]*\.split\b[^{}]*)\{([^}]*)\}/g)].filter((x) => /grid-template-rows|grid-template:|grid:|grid-auto-rows/.test(x[2]!))).toHaveLength(1);
   });
 
   it('shows one way out: "‹ <page>" and no × or Hide list beside it (apps at 390)', () => {
@@ -151,10 +171,11 @@ describe('ListDetailPage banner', () => {
         const banner = screen.getByText('the banner').parentElement!;
         const page = banner.parentElement!;
         const split = banner.nextElementSibling!;
-        // A sibling of the header and the split, so the one-pane rule (it hides .header and .list) cannot take it.
+        // A sibling of the split, first on the page: the one-pane rule hides .list, which holds the page header, and cannot take it.
         expect(split.contains(screen.getByText('the list'))).toBe(true);
-        expect(banner.previousElementSibling?.contains(screen.getByRole('heading', { name: 'Things' }))).toBe(true);
-        expect(page.children).toHaveLength(3);
+        expect(screen.getByText('the list').closest('section')!.contains(screen.getByRole('heading', { name: 'Things' }))).toBe(true);
+        expect(banner.previousElementSibling).toBeNull();
+        expect(page.children).toHaveLength(2);
         expect(split.contains(banner)).toBe(false);
         // The list's own toolbar stays in the list pane.
         expect(split.contains(screen.getByText('the toolbar'))).toBe(true);
@@ -163,7 +184,8 @@ describe('ListDetailPage banner', () => {
   it('draws nothing without a banner', async () => {
     await mount('/?sel=atlas');
     const split = screen.getByText('the list').closest('section')!.parentElement!;
-    expect(split.parentElement!.children).toHaveLength(2);
+    // The page header stands in the list's own column, so without a banner the split is all there is.
+    expect(split.parentElement!.children).toHaveLength(1);
   });
 
   it('the one-pane rule leaves the banner shown, and it is laid out like the DetailPage banner', async () => {
@@ -223,13 +245,15 @@ describe('ListDetailPage page end on phones (< 600)', () => {
     const at = css.indexOf('@container content (width < 600px)');
     const phone = css.slice(at, css.indexOf('\n}\n', at));
     const page = /\n {2}\.page\s*\{([^}]*)\}/.exec(phone)?.[1] ?? '';
-    expect(page).toMatch(/padding-block-end:\s*calc\(var\(--sp-4\) \+ var\(--shell-main-pad-end, 0px\)\)/);
+    // The strip is there only while the main area reaches under the bottom bar: with the action button drawn it ends above both.
+    expect(page).toMatch(/--ld-strip:\s*calc\(\(1 - var\(--shell-fab-drawn, 0\)\) \* var\(--shell-main-pad-end, 0px\)\)/);
+    expect(page).toMatch(/padding-block-end:\s*calc\(var\(--sp-4\) \+ var\(--ld-strip\)\)/);
     // A flex wrapper must not shrink the page below its content (the padding would land mid-content). The page is at least
     // the content area and the strip its end margin takes back out of the flow, so a short list's questions sit at its
     // bottom, right above the bar, and the strip is kept clear once (the main area keeps it too).
     expect(page).toMatch(/flex-shrink:\s*0/);
-    expect(page).toMatch(/min-height:\s*calc\(100% \+ var\(--shell-main-pad-end, 0px\)\)/);
-    expect(page).toMatch(/margin-block-end:\s*calc\(-1 \* var\(--shell-main-pad-end, 0px\)\)/);
+    expect(page).toMatch(/min-height:\s*calc\(100% \+ var\(--ld-strip\)\)/);
+    expect(page).toMatch(/margin-block-end:\s*calc\(-1 \* var\(--ld-strip\)\)/);
   });
 });
 

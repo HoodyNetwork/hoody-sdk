@@ -57,7 +57,7 @@ test('first computer running: no tour offer', async () => {
 
 test("the Welcome's tour line hands off to the web", async () => {
   const opened: string[] = [];
-  s = await renderPage({ page: 'home', fx: 'newAccount', path: '/home?intro=1', cols: 120, rows: 40, openExternal: (u) => { opened.push(u); } });
+  s = await renderPage({ page: 'home', fx: 'newAccount', path: '/overview?intro=1', cols: 120, rows: 40, openExternal: (u) => { opened.push(u); } });
   await s.settle();
   // The hand-off's keys work while any of its actions has the focus; Copy link is the one name only it carries.
   for (let i = 0; i < 160 && focused(s) !== 'Copy link'; i++) await s.keys.press('tab');

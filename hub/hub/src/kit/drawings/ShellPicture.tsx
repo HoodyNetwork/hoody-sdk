@@ -8,13 +8,13 @@ export type { ShellPictureKind, ShellPictureProps } from './ShellArt';
 
 /** Each drawing's size on the page, kept free while its file loads, so the words do not move when it comes. */
 const SIZES: Record<ShellPictureKind, readonly [width: number, height: number]> = {
-  none: [74, 76],
-  off: [110, 116],
-  starting: [90, 94],
-  lost: [48, 64],
-  offline: [140, 52],
-  repair: [126, 60],
-  feed: [142, 78],
+  none: [120, 95],
+  off: [120, 95],
+  starting: [120, 95],
+  lost: [179, 144],
+  offline: [120, 81],
+  repair: [120, 96],
+  feed: [116, 96],
 };
 
 /** A file that does not come leaves the place empty: the words say the same. */

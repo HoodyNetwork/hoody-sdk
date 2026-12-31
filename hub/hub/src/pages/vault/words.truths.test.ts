@@ -1,6 +1,7 @@
 // The vault's sentences say what the code does: a readable export leaves encrypted values encrypted, a refused read is
 // not called a refused change, and a note never points at a control or a list that is not where it is read.
 import { describe, expect, it } from 'vitest';
+import { said } from '@kit/layouts/faq.testing';
 import entrySource from './parts/Entry.tsx?raw';
 import importSource from './parts/ImportDialog.tsx?raw';
 import strings from './strings.en.json';
@@ -26,8 +27,8 @@ describe('vault words: reading and copying a value', () => {
     expect(strings['value.openCopyRefused']).toMatch(/Show the value again/);
   });
   it('the FAQ says what Copy copies for an encrypted entry', () => {
-    expect(strings['faq.showValue.a']).not.toMatch(/exact stored value/);
-    expect(strings['faq.showValue.a']).toMatch(/An encrypted value asks for its password first, then is shown or copied decrypted\./);
+    expect(said(strings['faq.showValue.a'])).not.toMatch(/exact stored value/);
+    expect(said(strings['faq.showValue.a'])).toMatch(/An encrypted value asks for its password first, then is shown or copied decrypted\./);
   });
 });
 

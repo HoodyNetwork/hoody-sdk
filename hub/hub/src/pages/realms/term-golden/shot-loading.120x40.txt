@@ -9,8 +9,8 @@
  Demo                  │  ── Add computers (optional) ─────────────────────────────────────────────────────────────────
  Vault                 │  Each computer you pick joins this realm and keeps its other realms and
                        │  its project. Skip this to start empty.
-On this computer       │  / Search computers                                                                [↻ Refresh]
- Programs              │
+On this computer       │  / Search computers                                              [+ New computer]  [↻ Refresh]
+ Programs & apps       │
  Schedules             │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
  Scripts               │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
  Logs                  │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░

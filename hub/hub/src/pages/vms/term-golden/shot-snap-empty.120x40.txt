@@ -10,7 +10,7 @@
  Vault                 │  · No snapshots yet
                        │    Hoody takes none by itself. Take one before a
 On atlas ▾             │    big change, so you can go back to it.
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

@@ -13,6 +13,10 @@ export const PLAN_NAMING = { everyMs: 2000, forMs: 20_000 };
 /** `named`: its models stand in the list. `reading`: asked for again. `none`: it names none. */
 export type PlanNaming = 'named' | 'reading' | 'none';
 
+/** What a list says of a plan chosen by its plain name, in its caller's words. */
+export const planPick = (name: string, naming: PlanNaming | null): { name: string; say: 'pick' | 'reading' | 'noneNamed' } | undefined =>
+  (naming === null ? undefined : { name, say: naming === 'named' ? 'pick' : naming === 'reading' ? 'reading' : 'noneNamed' });
+
 /** `spec`: the plan alone, while a model of it is to be picked, else null. `on`: the plan can answer. Null: nothing to say. */
 export function usePlanNaming(mc: Pick<ModelCatalogue, 'evidence' | 'scope' | 'retry'>, spec: string | null, on: boolean): PlanNaming | null {
   const waits = spec !== null && on;

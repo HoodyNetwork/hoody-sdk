@@ -11,6 +11,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import aiFixtures from '../../fixtures';
 import { setSettingsSessionsForTests, settingsSessions } from '../rules/Session';
+import { rowAct, rowOf } from '../testing';
 import McpServers from './Mcp';
 import strings from './Mcp.strings.en.json';
 
@@ -44,12 +45,7 @@ describe('MCP servers on the AI fixtures', () => {
   });
 
   // every change must settle: fixtures that answered only the list would leave each change pending for ever, holding the lock.
-  const rowMenu = async (text: RegExp, item: string) => {
-    let row: HTMLElement | null = await screen.findByText(text);
-    while (row && !row.querySelector('[data-row-menu]')) row = row.parentElement;
-    await userEvent.click(row!.querySelector('[data-row-menu] button') as HTMLElement);
-    await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(item) }));
-  };
+  const rowMenu = async (text: RegExp, item: string) => { await userEvent.click(await rowAct(rowOf(await screen.findByText(text)), item)); };
   it('a change is answered: turning one off, then removing another, both land and the list follows', async () => {
     await show();
     await rowMenu(/^pg$/, strings.turnOff);

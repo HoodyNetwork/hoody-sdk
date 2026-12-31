@@ -1,0 +1,116 @@
+/* The API page's own pieces: the sockets, the steps, the short list. Everything else is kit/look. */
+.page { container: apipage / inline-size; --icon-hit: max(var(--ctl-h-compact), var(--touch-min)); }
+.room { flex: 1; }
+
+.sockets { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--sp-2); }
+/* The same space inside as the cards of the endpoints below (kit/look ThingTiles). */
+.socket {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--sp-6) minmax(0, 1fr);
+  align-content: center;
+  column-gap: var(--sp-3);
+  min-block-size: 60px;
+  padding: var(--sp-2) var(--sp-3);
+  border: var(--sp-px) solid var(--hx-line);
+  border-radius: var(--r-1);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.socket svg { grid-row: 1 / 3; align-self: center; }
+.socket svg:not([data-sign]) { inline-size: var(--sp-6); block-size: var(--sp-6); }
+.socket input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.socket b { font: var(--t-group); }
+.socket span { font: var(--t-small); color: var(--hx-muted-text); }
+.socket:hover { background: var(--hx-hover); }
+.socket:has(input:checked) { border-color: var(--hx-blue-text); background: color-mix(in srgb, var(--hx-blue-text) 7%, transparent); box-shadow: inset 0 0 0 1px var(--hx-blue-text); }
+.socket:has(input:focus-visible) { outline: 2px solid var(--hx-focus); outline-offset: 2px; }
+
+.phoneWays { display: none; }
+.chosen { display: flex; flex-direction: column; gap: var(--sp-4); padding-block: var(--sp-3) var(--sp-2); overflow-wrap: anywhere; }
+.chosenHead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--sp-2); }
+.chosen a, .wideWays a, .phoneWays a { display: inline-flex; align-items: center; min-block-size: var(--icon-hit); }
+.act label, .act button { min-block-size: var(--icon-hit); }
+.chosenHead > div { display: grid; gap: var(--sp-2); }
+.chosen h3 { font: 600 20px/28px var(--font-text); }
+.chosenHead p, .step p { font: 400 14px/21px var(--font-text); color: var(--hx-muted-text); }
+.agents { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-5); font: 500 14px/20px var(--font-text); }
+.agents li { display: inline-flex; align-items: center; gap: 7px; }
+
+/* The number has its own gutter. Each instruction takes only the space it needs. */
+.steps { display: grid; grid-template-columns: minmax(0, 1fr); }
+.step { padding-block: var(--sp-4); border-block-start: var(--sp-px) solid var(--hx-line-2); }
+.step:last-child { padding-block-end: 0; }
+.step h4 { display: flex; align-items: flex-start; gap: var(--sp-2); font: 600 16px/24px var(--font-text); }
+.step > p, .step > .act { margin-inline-start: var(--sp-7); margin-block-start: var(--sp-1); }
+.act { display: flex; flex-direction: column; gap: var(--sp-2); padding-block-start: var(--sp-1); }
+.act small { font: 400 13px/20px var(--font-text); color: var(--hx-muted-text); }
+.picks { display: flex; flex-wrap: wrap; gap: var(--sp-half) var(--sp-2); margin-inline: calc(-1 * var(--sp-2)); }
+.picks label { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-1) var(--sp-2); border-radius: var(--r-1); font: 500 14px/20px var(--font-text); cursor: pointer; }
+.picks label:hover { background: var(--hx-hover); }
+.picks input { flex: none; inline-size: 16px; block-size: 16px; margin: 0; accent-color: var(--hx-blue-text); }
+
+/* The chosen example, over the whole width. */
+.shown { display: grid; gap: var(--sp-3); }
+.shown > p { font: 400 13px/20px var(--font-text); color: var(--hx-muted-text); }
+.screen, .message { position: relative; margin: 0; border-radius: var(--r-1); min-inline-size: 0; }
+.screen { --hx-muted-text: var(--cmd-muted); background: var(--cmd-bg); color: var(--cmd-ink); box-shadow: inset 0 0 0 1px var(--cmd-line); }
+/* A look with signs of its own (kit/pro) has round numbers of the steps. */
+:global(:root[data-hx-skin]) .num.num { clip-path: inset(0 round var(--r-swatch)); }
+.screen pre { margin: 0; padding-block: var(--sp-3); padding-inline: var(--sp-3) calc(var(--icon-hit) + var(--sp-4)); overflow: auto; font: 400 13px/20px var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; unicode-bidi: plaintext; border-radius: inherit; }
+.screen pre:focus-visible { outline: 2px solid var(--hx-focus); outline-offset: 2px; }
+.screen[data-big] pre { padding: 18px var(--sp-5) var(--sp-5); font-size: 14px; line-height: 23px; max-block-size: 420px; overflow-y: auto; }
+.screen figcaption, .message figcaption { display: flex; align-items: center; justify-content: space-between; padding: 6px var(--sp-2) 6px var(--sp-5); font: 500 13px/20px var(--font-text); color: var(--hx-muted-text); border-block-end: 1px solid var(--hx-line-2); }
+.screen figcaption { border-color: var(--cmd-line); }
+.screen [data-c="com"] { color: var(--cmd-faint); }
+.screen [data-c="str"] { color: var(--cmd-green); }
+.screen [data-c="value"] { color: var(--cmd-amber); }
+.screen [data-c="link"] { color: var(--cmd-teal); }
+.screen [data-c="option"] { color: var(--cmd-sky); }
+.screen [data-c="word"] { color: var(--cmd-coral); }
+.screen [data-c="command"], .screen [data-c="call"] { color: var(--cmd-blue); }
+.screen .copy { --plate: transparent; color: var(--cmd-muted); }
+.screen .copy svg { color: var(--cmd-muted); }
+.screen .copy:hover { --plate: var(--cmd-hover); }
+.screen > .copy { position: absolute; inset-block-start: var(--sp-1); inset-inline-end: var(--sp-1); }
+.message { background: var(--hx-bg); border: 1px solid var(--hx-line); }
+.chosenHead p, .shown > p { max-inline-size: 60ch; text-wrap: pretty; }
+.message blockquote { margin: 0; padding: var(--sp-5); max-inline-size: calc(62ch + 40px); font: 400 18px/28px var(--font-text); text-wrap: pretty; }
+.chosen .message ul { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-6); padding: 0 var(--sp-5) 18px; font: 500 14px/20px var(--font-text); }
+.message li { display: inline-flex; align-items: center; gap: var(--sp-2); }
+
+.programs { display: grid; gap: var(--sp-3); }
+/* Nine programs, three by three: no tile stands alone in a row and no one is wider than the others. */
+.programs > ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.num { flex: none; display: grid; place-items: center; inline-size: var(--sp-6); block-size: var(--sp-6); background: var(--hx-ink); color: var(--hx-card); font: 600 12px/1 var(--font-mono); border-radius: var(--count-radius); }
+
+/* As many in a row as leave each its longest word whole, in every language (the longest is Italian). Seven, else four and four with the way to the Guide as the eighth, else two. */
+@container apipage (width < 1340px) {
+  .sockets { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .wideWays { display: none; }
+  .phoneWays { display: grid; place-items: center; text-align: center; overflow-wrap: anywhere; }
+}
+
+@container apipage (width < 780px) {
+  .sockets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container apipage (width < 560px) {
+  .chosen, .sockets { --icon-hit: var(--hit-narrow); }
+  .screen:not([data-big]) pre { padding-block: var(--sp-4); }
+}
+
+/* A narrow phone: the sign over its words, which then have the whole width of the card. */
+@container apipage (width < 390px) {
+  .socket { grid-template-columns: minmax(0, 1fr); align-content: start; }
+  .socket svg { grid-row: auto; margin-block-end: var(--sp-1); }
+}
+@container apipage (width < 520px) {
+  .programs > ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .programs li:last-child { grid-column: 1 / -1; }
+  .chosen { padding-block-start: var(--sp-1); gap: 14px; }
+  .agents { gap: 6px 14px; font-size: 13px; }
+  .message blockquote { font-size: 16px; line-height: 25px; }
+}
+.chosen h3, .chosen h4, .chosenHead p, .shown > p, .chosen ul, .chosen ol { margin: 0; padding: 0; list-style: none; }
+.step p { margin-block-end: 0; margin-inline-end: 0; }

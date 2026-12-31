@@ -11,6 +11,7 @@ import type { BoardComputer } from '../computers';
 import { SESSIONS_PATH } from '../termSessions';
 import { RestartDialog, resetRestarts } from './RestartDialog';
 import { afterRestart } from './shellChange';
+import { interpolate } from '@kit';
 import boardStrings from '../strings.en.json';
 // Toast titles come from the strings file (a reworded or re-punctuated string needs no test edit).
 const said = (k: keyof typeof boardStrings, v: Record<string, string>): string => boardStrings[k].replace(/\{\{(\w+)\}\}/g, (_, x: string) => v[x] ?? '');
@@ -103,10 +104,10 @@ describe('Restart terminal: one send, naming the shell it read', () => {
   it('says which shell starts and that the folder and user go back to the defaults; a shell that is not a Board shell names none', async () => {
     const user = userEvent.setup();
     open({ sessions: () => answers.ok([sess({ shell: '/usr/bin/zsh' })]) });
-    expect(await within(dialog()).findByText(/starts zsh there again\. Its start folder and user go back to this computer's defaults/)).toBeTruthy();
+    expect(await within(dialog()).findByText(interpolate(boardStrings['restart.body'], { name: 'terminal-3', shell: 'zsh', computer: computer.name }))).toBeTruthy();
     cleanup();
     open({ sessions: () => answers.ok([sess({ shell: 'tmux' })]) });
-    expect(await within(dialog()).findByText(/starts this computer's default shell there/)).toBeTruthy();
+    expect(await within(dialog()).findByText(interpolate(boardStrings['restart.bodyDefault'], { name: 'terminal-3', computer: computer.name }))).toBeTruthy();
     await press(user);
     await vi.waitFor(() => expect(posts()).toHaveLength(1));
     expect(posts()[0]!.query).toEqual({ terminal_id: '3', reset: 'true' });

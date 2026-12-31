@@ -12,7 +12,7 @@ import { handleOf, type BoardComputer } from '../computers';
 import type { TileRef } from '../model/boards';
 import { Picker, type PickerProps } from './Picker';
 import strings from '../strings.en.json';
-import { cardTitles, findTile, kindNames, kindsRail, tile, tileNames, toKind } from './browse.testkit';
+import { findTile, groupNames, queryTile, tile, tileNames } from './browse.testkit';
 
 // A running computer's step also draws the apps launcher, which reads the page's router. These tests render the
 // Picker alone and are about its own rows: the launcher never loads here (its place shows the loading rows).
@@ -35,8 +35,8 @@ afterEach(() => { cleanup(); });
 describe('Add a program, first screen', () => {
   it('lists Recent, then the computers, with no Launch an app row and no Web address or SSH below them', () => {
     render(picker({}));
-    // Two section cards of tiles: Recent (counted), then the computers (counted); no list of options.
-    expect(cardTitles()).toEqual([S['browse.count']!.replace('{{title}}', S['picker.recent']!).replace('{{count}}', '1'), S['picker.computersCount']!.replace('{{count}}', '2')]);
+    // Two groups of tiles: Recent, then the computers (counted); no list of options.
+    expect(groupNames()).toEqual([S['picker.recent'], S['picker.computersCount']!.replace('{{count}}', '2')]);
     expect(screen.queryByRole('listbox')).toBeNull();
     // The crumbs name this step only: nothing ahead of it.
     expect(screen.getByRole('navigation', { name: S['picker.title'] })).toHaveTextContent(new RegExp('^' + S['picker.computer'] + '$'));
@@ -53,82 +53,66 @@ describe('Add a program, first screen', () => {
 });
 
 describe('Add a program, the chosen computer', () => {
-  it('a running computer shows one kind at a time: Programs first (Hoody Kit, More), Web address and Connect over SSH under Addresses, its Apps in place', async () => {
-    render(picker({ recents: [], roomy: true }));
+  it('a running computer shows everything on one page: the programs first, then Web address, SSH, GitHub and an extension under Something else, its Apps in place', async () => {
+    render(picker({ recents: [] }));
     await userEvent.setup().click(screen.getByRole('row', { name: /atlas/ }));
-    // Recent (the launcher's own recents) is a kind only once the launcher counts some; it never loads here. Apps and
-    // From GitHub stand right after Programs.
-    expect(kindNames()).toEqual([S['browse.tab.programs'], S['browse.tab.apps'], S['browse.tab.github'], S['browse.tab.addresses']]);
-    // Programs is open: one section card per group, each counted, its rows as tiles. No list of rows is left.
-    const cards = cardTitles();
-    expect(cards[0]).toMatch(new RegExp('^' + S['picker.kit'] + ' · \\d+$'));
-    expect(cards[1]).toMatch(new RegExp('^' + S['picker.more'] + ' · \\d+$'));
+    expect(groupNames().slice(0, 2)).toEqual([S['picker.kit'], S['picker.more']]);
     expect(screen.queryByRole('listbox')).toBeNull();
-    expect(tileNames()[0]).toMatch(new RegExp('^' + S['program.agent']));
+    const programs = within(screen.getByRole('grid', { name: S['picker.kit'] })).getAllByRole('row').map((r) => (r.getAttribute('aria-label') ?? '').split(',')[0]);
+    for (const p of ['terminal', 'code', 'browser', 'agent', 'display', 'files', 'notes', 'sqlite']) expect(programs).toContain(S['program.' + p]);
+    const others = within(screen.getByRole('grid', { name: S['picker.more'] })).getAllByRole('row').map((r) => (r.getAttribute('aria-label') ?? '').split(',')[0]);
+    expect(others).toEqual([S['picker.web'], S['picker.ssh'], S['browse.tab.github'], S['picker.extension'], S['picker.vm']]);
     expect(screen.queryByRole('row', { name: /^Launch an app/ })).toBeNull();
+    // The computer and the search stand in the head; another computer is chosen right there.
     expect(screen.getByRole('searchbox', { name: S['picker.searchPrograms'] })).toBeInTheDocument();
-    // The way here and the search sit in the frame's head, over the kinds: one frame.
-    const frame = kindsRail()!.parentElement!.parentElement!;
-    expect(frame).toContainElement(screen.getByRole('navigation', { name: S['picker.title'] }));
-    expect(frame).toContainElement(screen.getByRole('searchbox'));
-    toKind(S['browse.tab.addresses']!);
-    expect(cardTitles()).toEqual([S['picker.external'] + ' · 2']);
-    expect(tileNames()).toEqual([expect.stringMatching(new RegExp('^' + S['picker.web'])), expect.stringMatching(new RegExp('^' + S['picker.ssh']))]);
-    // The launcher is in the same frame, shown under its own kind.
-    const apps = screen.getByRole('group', { name: S['picker.apps'], hidden: true });
-    expect(frame).toContainElement(apps);
-    expect(apps.parentElement).not.toBeVisible();
-    toKind(S['browse.tab.apps']!);
-    expect(apps.parentElement).toBeVisible();
+    expect(screen.getByRole('button', { name: new RegExp(S['picker.on']!) })).toHaveTextContent('atlas');
+    expect(screen.getByRole('group', { name: S['picker.apps'] })).toBeVisible();
   });
 
   it('a stopped computer offers Web address but no SSH, and its Apps say to start it', async () => {
     render(picker({ computers: [pc(C1, 'atlas', 'stopped')], recents: [] }));
     await userEvent.setup().click(screen.getByRole('row', { name: /atlas/ }));
-    toKind(S['browse.tab.addresses']!);
-    expect(tileNames()).toEqual([expect.stringMatching(new RegExp('^' + S['picker.web']))]);
-    toKind(S['browse.tab.apps']!);
+    expect(tile(new RegExp('^' + S['picker.web']))).toBeInTheDocument();
+    expect(queryTile(new RegExp('^' + S['picker.ssh']))).toBeNull();
     expect(within(screen.getByRole('group', { name: S['picker.apps'] })).getByText(S['picker.appStart']!)).toBeInTheDocument();
     expect(screen.getByRole('searchbox', { name: S['picker.searchProgramsOnly'] })).toBeInTheDocument();
   });
 
   it('the one search field keeps the tiles that have the words, from every kind, and says when nothing has them', async () => {
     const user = userEvent.setup();
-    render(picker({ computers: [pc(C1, 'atlas', 'stopped')], recents: [], roomy: true }));
+    render(picker({ computers: [pc(C1, 'atlas', 'stopped')], recents: [] }));
     await user.click(screen.getByRole('row', { name: /atlas/ }));
     const search = screen.getByRole('searchbox', { name: S['picker.searchProgramsOnly'] });
     await user.type(search, 'web');
-    // Results opens: Browser ("A web browser ...") from Programs, Web address from Addresses, each kind counted.
-    expect(kindNames()[0]).toBe(S['browse.tabCount']!.replace('{{label}}', S['browse.tab.all']!).replace('{{count}}', '2'));
+    // Browser ("A web browser ...") from the programs, Web address from Something else.
     expect(tileNames()).toEqual([expect.stringMatching(new RegExp('^' + S['program.browser'])), expect.stringMatching(new RegExp('^' + S['picker.web']))]);
     await user.clear(search);
     await user.type(search, 'zzzz');
     expect(screen.queryAllByRole('row')).toHaveLength(0);
     expect(screen.getByText(S['browse.none']!.replace('{{q}}', 'zzzz'))).toBeInTheDocument();
-    // Cleared: back on Programs.
+    // Cleared: everything is back, the programs first.
     await user.clear(search);
-    expect(kindNames()[0]).toBe(S['browse.tab.programs']);
-    expect(tileNames()[0]).toMatch(new RegExp('^' + S['program.agent']));
+    expect(groupNames()[0]).toBe(S['picker.kit']);
+    expect(tile(new RegExp('^' + S['program.agent']))).toBeInTheDocument();
   });
 
-  it('entering the step puts the focus on the first tile; Enter on a tile picks it', async () => {
+  it('entering the step puts the focus in the search field (its first tiles are apps, still being read); Enter on a tile picks it', async () => {
     const user = userEvent.setup();
     render(picker({ recents: [] }));
     await user.click(screen.getByRole('row', { name: /atlas/ }));
-    const first = screen.getAllByRole('row')[0]!;
-    await waitFor(() => expect(first).toHaveFocus());
-    expect(first).toHaveAccessibleName(new RegExp('^' + S['program.agent']));
+    await waitFor(() => expect(screen.getByRole('searchbox')).toHaveFocus());
     tile(new RegExp('^' + S['program.terminal'])).focus();
     await user.keyboard('{Enter}');
     // Terminal's sessions: the next step.
     expect(await screen.findByRole('row', { name: /^New session/ })).toBeInTheDocument();
   });
 
-  it('typing with the focus on a tile or on the rail searches: the character lands in the search field', async () => {
+  it('typing with the focus on a tile searches: the character lands in the search field', async () => {
     const user = userEvent.setup();
-    render(picker({ recents: [], roomy: true }));
+    render(picker({ recents: [] }));
     await user.click(screen.getByRole('row', { name: /atlas/ }));
-    await waitFor(() => expect(screen.getAllByRole('row')[0]).toHaveFocus());
+    await waitFor(() => expect(screen.getByRole('searchbox')).toHaveFocus());
+    screen.getAllByRole('row')[0]!.focus();
     await user.keyboard('web');
     const search = screen.getByRole('searchbox');
     expect(search).toHaveFocus();
@@ -137,7 +121,7 @@ describe('Add a program, the chosen computer', () => {
     await user.keyboard('{ArrowDown}');
     expect(screen.getAllByRole('row')[0]).toHaveFocus();
     await user.clear(search);
-    within(kindsRail()!).getAllByRole('button')[1]!.focus();
+    tile(new RegExp('^' + S['picker.web'])).focus();
     await user.keyboard('s');
     expect(search).toHaveFocus();
     expect(search).toHaveValue('s');

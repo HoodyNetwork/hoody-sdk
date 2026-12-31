@@ -1,0 +1,279 @@
+/* A box of a Diagram in three parts with room in them: head, what it wants or does, last message. The head's ground is the state's colour,
+   much thinned; what waits for the person has the one strong frame, all else a calm one. No words under --fs-sm. */
+.box {
+  --tone: var(--hx-muted);
+  --dot: var(--hx-muted);
+
+  /* The last message: a light step from the box's own ground. */
+  --said: color-mix(in srgb, var(--hx-ink) 4%, var(--hx-card));
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  overflow: hidden;
+  inline-size: 100%;
+  border: var(--bw) solid color-mix(in srgb, var(--tone) 45%, var(--hx-card));
+  border-radius: var(--list-tile-radius); /* the look's corner of a card */
+  background: var(--hx-card);
+  color: var(--hx-ink);
+  box-shadow: var(--sh-lift);
+}
+
+.box[data-group='works'] { --tone: var(--hx-ok); --dot: var(--sign-works); }
+.box[data-group='failed'] { --tone: var(--hx-danger-text); --dot: var(--sign-failed); }
+
+.box[data-group='needs'] {
+  --tone: var(--hx-warn-fill);
+  --dot: var(--sign-needs);
+
+  border-color: var(--hx-warn-fill);
+}
+
+.box:hover { border-color: var(--tone); }
+
+.head {
+  display: flex;
+  gap: var(--sp-3);
+  align-items: center;
+  padding: var(--sp-3) var(--sp-4);
+  border-block-end: var(--bw) solid color-mix(in srgb, var(--tone) 24%, var(--hx-card));
+  background: color-mix(in srgb, var(--tone) 14%, var(--hx-card));
+}
+
+.tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 36px;
+  block-size: 36px;
+  border: var(--bw) solid color-mix(in srgb, var(--tone) 30%, var(--hx-card));
+  border-radius: var(--r-1);
+  background: var(--hx-card);
+}
+
+.box[data-root] .tile { border: 0; background: none; }
+
+.names {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--sp-half);
+  min-inline-size: 0;
+}
+
+.name {
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+  text-align: start;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* A title keeps the direction of its own words and still begins where the page's lines begin. */
+a.name { text-align: match-parent; }
+.box[data-root] .name { font-size: var(--fs-lg); }
+
+/* The whole box opens the chat; what can be pressed on it stands above that. */
+.name::after {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  content: '';
+}
+
+.name:focus-visible { outline: none; }
+.name:focus-visible::after { box-shadow: var(--focus-ring-inset); }
+.box[data-answering] .name::after, a.name::after { inset-block-end: auto; block-size: 60px; }
+
+.cover {
+  position: absolute;
+  z-index: 1;
+  inset: 60px 0 0;
+}
+
+.cover span { visibility: hidden; }
+
+.state {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: center;
+  font-size: var(--fs-sm);
+}
+
+.state::before {
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: var(--r-round);
+  background: var(--dot);
+  content: '';
+}
+
+.when {
+  margin-inline-start: auto;
+  color: var(--hx-dim);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-regular);
+  white-space: nowrap;
+}
+
+.body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+}
+
+.wants {
+  overflow: hidden;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-1);
+  background: var(--hx-fill);
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.doing {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3) var(--sp-2);
+  align-items: center;
+  font-size: var(--fs-sm);
+}
+
+.doing > span:first-of-type {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* One small block a step on a line of their own: done, the one it is on, to come. */
+.steps {
+  display: flex;
+  flex: 1 0 100%;
+  gap: var(--sp-half);
+}
+
+.steps i {
+  flex: 1;
+  block-size: 6px;
+  background: var(--hx-line-strong);
+}
+
+.steps [data-on='past'] { background: var(--hx-ok); }
+.steps [data-on='now'] { background: var(--hx-ink); }
+
+/* The last message: over the whole width at the foot, set off from the task above it. */
+.message {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-4);
+  border-block-start: var(--bw) solid var(--hx-line);
+  background: var(--said);
+}
+
+.head + .message { border-block-start: 0; }
+
+.label {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: center;
+  color: var(--hx-dim);
+  font-size: var(--fs-sm);
+}
+
+.line {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  font-size: var(--fs-md);
+  line-height: var(--lh-normal);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.line[data-none] { color: var(--hx-dim); }
+
+.acts {
+  display: flex;
+  gap: var(--sp-3);
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.more { flex: 1; color: var(--hx-dim); font-size: var(--fs-sm); }
+
+.acts button, .answer {
+  position: relative;
+  z-index: 2;
+}
+
+.answer { cursor: auto; }
+.answer:focus { outline: none; }
+.answer:focus-visible { border-radius: var(--r-1); box-shadow: var(--focus-ring); }
+
+/* Reply comes with the pointer or the keyboard: thirty boxes with a button each would be thirty buttons. It stands over the words, in the
+   place of the time, and never on them. */
+.quiet {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: 10px;
+  inset-inline-end: var(--sp-3);
+  opacity: 0;
+}
+
+.box:hover .quiet, .box:focus-within .quiet { opacity: 1; }
+.box:hover .quiet ~ .label .when, .box:focus-within .quiet ~ .label .when { visibility: hidden; }
+
+/* A close box (layout.ts formOf): name and state, what it does beside its state, and for one that waits the request and Answer on one line.
+   Its last message is on the card of its name. Its height is its place's (layout.ts CLOSE_H). */
+.now { display: none; }
+
+:global([data-diagram-close]) .box:not([data-root], [data-answering]) {
+  block-size: 100%;
+
+  .head { gap: var(--sp-1); padding: var(--sp-2); }
+  .state { gap: var(--sp-1); }
+  .tile { inline-size: 28px; block-size: 28px; border: 0; background: none; }
+  .message, .doing { display: none; }
+  .now { display: block; overflow: hidden; flex: 1; color: var(--hx-dim); text-overflow: ellipsis; white-space: nowrap; }
+  .cover { inset-block-start: 55px; }
+}
+
+:global([data-diagram-close]) .box[data-group='needs']:not([data-root], [data-answering]) {
+  .body { flex-direction: row; align-items: center; padding: var(--sp-1) var(--sp-2); }
+  .wants { flex: 1; min-inline-size: 0; }
+  .acts { flex: none; margin-inline-start: auto; }
+  .more { display: none; }
+
+  /* Drawn at the compact size on every pointer; a finger's press reaches --touch-min. */
+  .acts button { min-block-size: 0; block-size: var(--ctl-h-compact); }
+  .acts button::after { position: absolute; inset: calc((100% - max(100%, var(--touch-min))) / 2) 0; content: ''; }
+}
+
+:global([data-diagram-close]) .box[data-root]:not([data-answering]) {
+  .head, .message, .body { padding-inline: var(--sp-3); }
+  .label { flex-wrap: wrap; white-space: nowrap; }
+  .line { -webkit-line-clamp: 3; }
+}
+
+/* A finger has no hovering: there Reply is always seen, on a line of its own under the words. */
+@media (hover: none) {
+  .quiet { position: relative; inset: auto; order: 1; align-self: flex-end; opacity: 1; }
+  .box .quiet ~ .label .when { visibility: visible; }
+}

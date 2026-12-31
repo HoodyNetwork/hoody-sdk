@@ -179,8 +179,13 @@ function rowsOf(v: unknown): { step: SyncStepName; result: Record<string, unknow
 }
 
 const okResult = (x: Record<string, unknown>): boolean => x.status === 'ok' && x.success !== false;
+/** git ran to its end and said no: the agent's `status` is then "ok" (the command ran), with git's exit code beside it. A git that was
+ *  ended from outside has -1: what it did until then is not known. */
+const gitRefused = (x: Record<string, unknown>): boolean => x.success === false && x.timed_out === false && typeof x.exit_code === 'number' && x.exit_code > 0;
 /** Only an explicit error settles a step as failed (or timed out, as unknown). */
-const errorResult = (x: Record<string, unknown>): boolean => x.status === 'error' || (x.status !== 'ok' && x.success === false);
+const errorResult = (x: Record<string, unknown>): boolean => x.status === 'error' || (x.status !== 'ok' && x.success === false) || gitRefused(x);
+/** A pull only moves the branch forward (--ff-only): with commits on both sides git refuses it and changes nothing. */
+const DIVERGED = /not possible to fast-forward|diverging branches/i;
 
 /** sync's answer: one result per step of the direction; a step with no result is unknown (or not run after a failure). */
 export function syncAnswer(r: Reply, direction: SyncDirection): SyncAnswer {
@@ -218,7 +223,7 @@ export function syncAnswer(r: Reply, direction: SyncDirection): SyncAnswer {
     // The failing step: a timed-out command may or may not have reached GitHub.
     if (res.timed_out === true || r.details.timed_out === true) { steps.push({ step, state: 'unknown' }); continue; }
     if (account) { steps.push({ step, state: 'failed', account }); continue; }
-    const code = codeOf(res.code);
+    const code = codeOf(res.code) ?? (step === 'pull' && DIVERGED.test(`${wordsOf(res.output) ?? ''} ${wordsOf(res.message) ?? ''}`) ? 'diverged' : undefined);
     const reason = code ? undefined : wordsOf(res.message) ?? wordsOf(res.output);
     steps.push({ step, state: 'failed', ...(code ? { code } : {}), ...(reason ? { reason } : {}) });
   }

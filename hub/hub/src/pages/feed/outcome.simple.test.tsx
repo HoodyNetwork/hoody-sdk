@@ -146,6 +146,14 @@ describe('how far it is, by each single answer', () => {
     expect(say(all, other, [], { fresh: endedOf(feed({ work: all })) })).toEqual({ is: 'asks', title: 'Which shop is yours?', card: 'c52' });
     expect(say(all, other, [], { fresh: ['d9/7/done', 'd9/8/not_done'] })).toMatchObject({ is: 'done', more: 1 });
   });
+  test('what the line says keeps its turn: a question that comes meanwhile is said after it, or at once where its card is on the screen', () => {
+    const both = { ...WORK, sent: [{ ...D9, items: [D9.items[0], { ...D9.items[1], state: 'question', card: 'c52' }] }] };
+    const [done, asks] = endedOf(feed({ work: both }));
+    const fresh = [done!, asks!];
+    expect(say(both, other, [], { fresh, first: [done!] })).toMatchObject({ is: 'done', card: 'c51', more: 0 });
+    expect(say(both, card(C51), [], { fresh, first: [done!] })).toMatchObject({ is: 'asks', card: 'c52' });
+    expect(say(both, other, [], { fresh: [asks!], first: [asks!] })).toMatchObject({ is: 'asks', card: 'c52' });
+  });
   test.each([
     ['sent', {}, { is: 'sent', undo: null, until: null }],
     ['working', { helps: false }, { is: 'working', since: Date.parse('2026-12-27T02:10:10Z') }],

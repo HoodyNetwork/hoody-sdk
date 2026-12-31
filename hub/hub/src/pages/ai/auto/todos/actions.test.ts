@@ -5,7 +5,7 @@
 // the TODO first and sends nothing when what the confirm was opened for moved (identOf); a
 // proposal's status is a closed set where missing or unrecognised is unknown, and 'approved' (provisional) settles nothing.
 import { describe, expect, it } from 'vitest';
-import { createActionStore, identOf, proposalState, runOf, runSeenSince, SKEW_MS, seenOf, verdict, type PState, type Seen, type Settled, type TodoApi } from './actions';
+import { createActionStore, identOf, moveIdent, proposalState, runOf, runSeenSince, SKEW_MS, seenOf, verdict, type PState, type Seen, type Settled, type TodoApi } from './actions';
 
 const T = Date.parse('2026-10-29T12:00:00Z');
 const iso = (ms: number) => new Date(T + ms).toISOString();
@@ -13,7 +13,7 @@ const ok: Settled = { ok: true, body: { status: 'ok' } };
 const lost: Settled = { ok: false, err: { kind: 'pending', code: '', status: 0 } };
 const refused = (status = 400, code = 'bad_request'): Settled => ({ ok: false, err: { kind: 'failed', code, status } });
 const pr = (status: PState, expiresAt = iso(3_600_000), rev = '3') => ({ status, expiresAt, rev });
-const seen = (o: Partial<Seen> = {}): Seen => ({ lease: null, state: 'ready', contentRev: '3', proposals: {}, runs: [], ...o });
+const seen = (o: Partial<Seen> = {}): Seen => ({ lease: null, state: 'ready', contentRev: '3', revision: 7, gone: false, said: [], proposals: {}, runs: [], ...o });
 /** A TODO offering Run and proposals p1, p2 (what the read before a send sees unless a test says otherwise). */
 const free = () => seen({ proposals: { p1: pr('pending'), p2: pr('pending') } });
 const RUN = 'run\n3\nready';
@@ -25,15 +25,19 @@ const start = (ts: number, session: string, body = 'worker implementer started (
 const end = (ts: number, outcome: string, session = ''): Run => ({ kind: 'run_end', ts: iso(ts), outcome, body: '', session });
 const held = (session: string) => ({ acquiredAt: iso(-60_000), expiresAt: iso(60_000), session });
 
-function fakeApi(o: { replies?: Partial<Record<'run' | 'cancelRun' | 'approve' | 'deny', Settled[]>>; reads?: Array<Seen | null> } = {}) {
-  const sent: Array<{ op: string; pid?: string }> = [];
-  const next = (k: 'run' | 'cancelRun' | 'approve' | 'deny') => o.replies?.[k]?.shift() ?? ok;
+type Op = 'run' | 'cancelRun' | 'approve' | 'deny' | 'move' | 'archive' | 'comment';
+function fakeApi(o: { replies?: Partial<Record<Op, Settled[]>>; reads?: Array<Seen | null> } = {}) {
+  const sent: Array<{ op: string; pid?: string; with?: unknown }> = [];
+  const next = (k: Op) => o.replies?.[k]?.shift() ?? ok;
   const api: TodoApi = {
     read: async () => (sent.push({ op: 'read' }), o.reads?.length ? o.reads.shift()! : free()),
     run: async () => (sent.push({ op: 'run' }), next('run')),
     cancelRun: async () => (sent.push({ op: 'cancelRun' }), next('cancelRun')),
     approve: async (pid) => (sent.push({ op: 'approve', pid }), next('approve')),
     deny: async (pid) => (sent.push({ op: 'deny', pid }), next('deny')),
+    move: async (state, revision) => (sent.push({ op: 'move', with: [state, revision] }), next('move')),
+    archive: async (revision) => (sent.push({ op: 'archive', with: revision }), next('archive')),
+    comment: async (text) => (sent.push({ op: 'comment', with: text }), next('comment')),
   };
   return { api, sent, writes: () => sent.filter((x) => x.op !== 'read'), reads: () => sent.filter((x) => x.op === 'read').length };
 }
@@ -56,6 +60,9 @@ describe('seenOf', () => {
       lease: { acquiredAt: iso(0), expiresAt: iso(120_000), session: 'w1' },
       state: 'ready',
       contentRev: '4',
+      revision: null,
+      gone: false,
+      said: [],
       proposals: { p1: pr('pending', iso(60_000), '4'), p2: pr('unknown', '', ''), p3: pr('unknown', '', '') },
       runs: [{ kind: 'run_start', ts: iso(-60_000), outcome: '', body: '', session: 'w1' }, { kind: 'run_end', ts: iso(0), outcome: 'cancelled', body: 'run cancelled by user', session: '' }],
     });
@@ -63,7 +70,7 @@ describe('seenOf', () => {
   it('anything that is not an ok answer carrying this TODO proves nothing', () => {
     expect(seenOf(null, 'x')).toBeNull();
     expect(seenOf({ status: 'ok', todo: {} }, 'x')).toBeNull();
-    expect(seenOf({ status: 'ok', todo: { id: 'x' } }, 'x')).toEqual({ lease: null, state: '', contentRev: '', proposals: {}, runs: [] });
+    expect(seenOf({ status: 'ok', todo: { id: 'x' } }, 'x')).toEqual({ lease: null, state: '', contentRev: '', revision: null, gone: false, said: [], proposals: {}, runs: [] });
     // another TODO's record, a missing or other status: not this one's evidence
     expect(seenOf({ status: 'ok', todo: { id: 'y', state: 'ready' } }, 'x')).toBeNull();
     expect(seenOf({ todo: { id: 'x', state: 'ready' } }, 'x')).toBeNull();
@@ -165,6 +172,76 @@ describe('identOf: what a confirm is bound to', () => {
     ['approve, made against another revision', 'approve', 'p1', seen({ proposals: { p1: pr('pending', iso(3_600_000), '2') } }), 'proposal\np1\n2'],
   ] as const)('%s', (_n, a, pid, s, want) => {
     expect(identOf(a, pid, s, T)).toBe(want);
+  });
+});
+
+describe('a person moves a TODO', () => {
+  const review = (o: Partial<Seen> = {}) => seen({ state: 'review', ...o });
+  const id = moveIdent('3', 'review');
+  const back = async (api: TodoApi, text = 'Again') => { const s = store(api); s.write(text); await s.run('sendBack', '', id); return s; };
+
+  it('a move is offered from the states the agent takes it from, never while a worker holds the TODO or once it is deleted', () => {
+    expect(identOf('done', '', review(), T)).toBe(id);
+    expect(identOf('ready', '', review(), T)).toBeNull();
+    expect(identOf('sendBack', '', seen(), T)).toBeNull();
+    expect(identOf('done', '', review({ lease: held('w1') }), T)).toBeNull();
+    expect(identOf('remove', '', review({ gone: true }), T)).toBeNull();
+    expect(identOf('done', '', review({ revision: null }), T)).toBeNull();
+  });
+
+  it('a run is offered only where the agent takes it: not for finished, stuck or closed work', () => {
+    expect(['inbox', 'ready', 'review', 'blocked', 'done', 'dropped'].map((state) => identOf('run', '', seen({ state }), T) !== null)).toEqual([true, true, false, false, false, false]);
+  });
+
+  it('a lost move settles when the TODO stands where it was asked to; a lost delete when it is gone', async () => {
+    const f = fakeApi({ reads: [review(), review(), review({ state: 'done' })], replies: { move: [lost] } });
+    const s = store(f.api);
+    await s.run('done', '', id);
+    expect(s.view().phase).toBe('unsure');
+    await s.check();
+    expect(s.view()).toMatchObject({ phase: 'unsure', observed: 'same' });
+    await s.check();
+    expect(s.view()).toMatchObject({ phase: 'done', fromRead: true });
+    expect(f.writes()).toEqual([{ op: 'move', with: ['done', 7] }]);
+    expect(verdict('remove', '', review({ gone: true }), '')).toBe('made');
+  });
+
+  it('lost words are never taken as sent because the TODO moved: they stay, and nothing is claimed', async () => {
+    const f = fakeApi({ reads: [review(), seen({ state: 'ready' })], replies: { comment: [lost] } });
+    const s = await back(f.api);
+    expect(s.view().phase).toBe('unsure');
+    await s.check();
+    expect(s.view()).toMatchObject({ phase: 'unsure', observed: 'same', words: 'Again' });
+  });
+
+  it('lost words that are in are said to be in, and the next press sends only the move', async () => {
+    const f = fakeApi({ reads: [review(), review({ said: ['Again'] }), review({ said: ['Again'], revision: 8 })], replies: { comment: [lost] } });
+    const s = await back(f.api);
+    await s.check();
+    expect(s.view()).toMatchObject({ phase: 'refused', notSent: 'words' });
+    await s.run('sendBack', '', id);
+    expect(f.writes()).toEqual([{ op: 'comment', with: 'Again' }, { op: 'move', with: ['ready', 8] }]);
+    expect(s.view()).toMatchObject({ phase: 'done', words: '' });
+  });
+
+  it('the same words written there before are not these: they are sent, and an old one proves no lost one', async () => {
+    const old = review({ said: ['Again'] });
+    const f = fakeApi({ reads: [old, old], replies: { comment: [lost] } });
+    const s = await back(f.api);
+    expect(f.writes()).toEqual([{ op: 'comment', with: 'Again' }]);
+    await s.check();
+    expect(s.view()).toMatchObject({ phase: 'unsure', observed: 'same' });
+  });
+
+  it('a delete leaves no words behind, so the store is let go; a move that was answered is told', async () => {
+    let told = 0;
+    const s = createActionStore({ api: fakeApi({ reads: [review()] }).api, now: () => T, moved: () => { told += 1; } });
+    s.write('half a sentence');
+    expect(s.holds()).toBe(true);
+    await s.run('remove', '', id);
+    expect(s.view()).toMatchObject({ phase: 'done', words: '' });
+    expect(s.holds()).toBe(false);
+    expect(told).toBe(1);
   });
 });
 

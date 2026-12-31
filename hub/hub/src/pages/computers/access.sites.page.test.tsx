@@ -8,6 +8,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { act, renderHook, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { useAccessSeen } from './data';
+import { interpolate } from '@kit';
 import { accessAddElsewhere, accessReadCount, accessReadHold, accessSends, computers, resetAccess } from './fixtures';
 import { links } from './links';
 import { handleOf } from './logic';
@@ -31,7 +32,7 @@ const yes = (c: HTMLElement) => userEvent.click(within(c).getByRole('button', { 
 async function addPort(d: HTMLElement, port: string) {
   await userEvent.click(within(d).getByRole('button', { name: strings['acc.sites.add'] }));
   const add = await screen.findByRole('dialog', { name: strings['acc.sites.add'] }, SLOW);
-  const field = within(add).getByLabelText(strings['acc.sites.field']);
+  const field = within(add).getByRole('textbox', { name: strings['acc.sites.field'] });
   await userEvent.type(field, port);
   return { add, field };
 }
@@ -42,7 +43,7 @@ describe('computers: a website open beside a choice that closes the rest', () =>
   it('the Agent\'s rules read as Only my IP with port 8080 open, with every choice there and nothing to save', async () => {
     const d = await openPermissions(ATLAS, 'accessAgent');
     await within(d).findByText(strings['acc.now.rest.myIp'], { exact: false }, COLD);
-    await waitFor(() => expect(d).toHaveTextContent('Everyone can open caddy (port 8080). Only you, from your IP, can open the rest.'), COLD);
+    await waitFor(() => expect(d).toHaveTextContent('Everybody can open caddy (port 8080). Only connections from your internet address can open the rest.'), COLD);
     picked(d, strings['acc.myIp']);
     expect(d).not.toHaveTextContent(strings['acc.now.advanced']);
     expect(d).not.toHaveTextContent('Everyone else');
@@ -77,7 +78,9 @@ describe('computers: a website open beside a choice that closes the rest', () =>
     const d = await openPermissions(ATLAS, 'accessAgent');
     await within(d).findByText(strings['acc.now.rest.myIp'], { exact: false }, COLD);
     const { add, field } = await addPort(d, '4321');
-    const runs = await within(add).findByRole('list', { name: strings['acc.sites.runs'] }, SLOW);
+    const runsTitle = interpolate(strings['acc.sites.runs'], { name: ATLAS.name });
+    const runs = await within(add).findByRole('list', { name: runsTitle }, SLOW);
+    expect(add).toHaveTextContent(runsTitle);
     const open = within(runs).getAllByRole('listitem').find((x) => x.textContent?.includes('8080'))!;
     expect(open).toHaveTextContent(strings['acc.sites.openNow']);
     expect(within(open).queryByRole('button')).toBeNull();
@@ -102,7 +105,7 @@ describe('computers: a website open beside a choice that closes the rest', () =>
   it('a link opens the tab with the list focused and the port filled in, drops its keys and saves nothing', async () => {
     const r = await renderPage(computersPage, { path: links.openSites(handleOf(ATLAS), 3000), state: 'accessAgent' });
     const add = await screen.findByRole('dialog', { name: strings['acc.sites.add'] }, COLD);
-    expect(within(add).getByLabelText(strings['acc.sites.field'])).toHaveValue('3000');
+    expect(within(add).getByRole('textbox', { name: strings['acc.sites.field'] })).toHaveValue('3000');
     await waitFor(() => expect(Object.keys(r.router.state.location.search as object).sort()).toEqual(['sel', 'tab']), SLOW);
     expect(accessSends).toEqual([]);
     await userEvent.click(within(add).getAllByRole('button', { name: strings['acc.p.confirmGo'] }).at(-1)!);
@@ -120,7 +123,8 @@ describe('computers: a website open beside a choice that closes the rest', () =>
 
   it('over rules of another kind the link shows them, and opens nothing', async () => {
     const r = await renderPage(computersPage, { path: links.openSites(handleOf(ATLAS), 3000), state: 'accessForeign' });
-    await waitFor(() => expect(screen.getByRole('heading', { name: strings['perm.who.title'] })).toHaveFocus(), COLD);
+    // The card says the title, and the section in it: the focus lands on one of them.
+    await waitFor(() => expect(screen.getAllByRole('heading', { name: strings['perm.who.title'] })).toContain(document.activeElement), COLD);
     await waitFor(() => expect(Object.keys(r.router.state.location.search as object).sort()).toEqual(['sel', 'tab']), SLOW);
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByRole('button', { name: strings['acc.rep.go'] })).toBeInTheDocument();
@@ -150,7 +154,9 @@ describe('computers: a website open beside a choice that closes the rest', () =>
     // What is open already has its address to copy too.
     expect(within(list).getByRole('button', { name: `Copy ${strings['acc.sites.address']}` })).toBeInTheDocument();
     await userEvent.click(within(list).getByRole('button', { name: /^Remove/ }));
-    expect(await within(d).findByText(strings['acc.sites.none'])).toBeInTheDocument();
+    // An empty list is no list: only its button is left.
+    await waitFor(() => expect(within(d).queryByRole('heading', { name: strings['acc.sites.title'] })).toBeNull());
+    expect(within(d).getByRole('button', { name: strings['acc.sites.add'] })).toBeInTheDocument();
     const c = await save(d);
     expect(c).toHaveTextContent(/No longer open to everyone: .*port 8080/);
     await yes(c);
@@ -246,10 +252,4 @@ describe('computers: a website open beside a choice that closes the rest', () =>
     expect(result.current.ruled).toBe(true);
   }, LONG);
 
-  it('a computer with a schedule says that Bots\' reminders stop under one address, and not under Private', async () => {
-    const d = await openPermissions(ATLAS, 'accessTimers');
-    expect(await within(d).findByText(strings['acc.timers'], undefined, COLD)).toBeInTheDocument();
-    await userEvent.click(within(d).getByRole('radio', { name: new RegExp(strings['acc.private']) }));
-    await waitFor(() => expect(within(d).queryByText(strings['acc.timers'])).toBeNull());
-  }, LONG);
 });

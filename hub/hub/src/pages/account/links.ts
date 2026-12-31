@@ -1,4 +1,9 @@
 // Public hrefs of the account page: the only file other pages may import from this folder.
+import { lazy } from 'react';
+
+/** The account's two email switches (Support replies, Product updates), for Notifications. They save as Account's own do. */
+export const EmailSwitches = lazy(() => import('./parts/EmailsSection').then((m) => ({ default: m.EmailSwitches })));
+
 export const links = {
   account: '/account',
   password: '/account?sheet=password',

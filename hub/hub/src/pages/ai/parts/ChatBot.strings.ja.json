@@ -1,8 +1,8 @@
 {
   "chat": "{{bot}}のチャット",
   "chatUnnamed": "Botのチャット",
-  "task": "{{bot}}のタスク",
-  "taskUnnamed": "Botのタスク",
+  "task": "{{bot}}用",
+  "taskUnnamed": "Bot用",
   "gone": "このBotは削除されました",
   "unread": "現在、このBotを読み取れません",
   "elsewhere": "このBotは別のレルムにあります"

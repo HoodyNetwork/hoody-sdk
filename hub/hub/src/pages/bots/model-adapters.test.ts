@@ -38,7 +38,7 @@ describe('Bots fallback rows', () => {
     expect(fb.rows).toEqual([
       { spec: 'hoody-ai/hoody-free', label: 'Hoody Free' },
       { spec: 'acme/a', label: 'First' },
-      { spec: 'acme/held', label: 'acme/held' },
+      { spec: 'acme/held', label: 'Held' },
     ]);
     expect(fb.specs).toEqual(['hoody-ai/hoody-free', 'acme/a', 'acme/held']);
   });
@@ -62,7 +62,7 @@ describe('labelOf (the words around the chooser)', () => {
     expect(labelOf('hoody-ai/upstream', models, NAMES)).toBe('A model');
     expect(labelOf('acme/gizmo', models, NAMES)).toBe('Upstream: Gizmo');
     expect(labelOf('hoody-ai/hoody-free', [], NAMES)).toBe('Hoody Free');
-    expect(labelOf('acme/unlisted', [], NAMES)).toBe('acme/unlisted');
+    expect(labelOf('acme/unlisted', [], NAMES)).toBe('Unlisted');
     expect(labelOf('hoody-ai/upstream', [], NAMES)).toBe('A model');
     expect(labelOf('hoody-ai/hoody-fast', [], NAMES)).toBe('hoody-fast');
   });

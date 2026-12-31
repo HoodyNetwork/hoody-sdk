@@ -1,0 +1,8 @@
+/* What a part of "About this name" has to say or ask stands right under its row, over the line to the next part. */
+.under { display: grid; grid-column: 1 / -1; gap: var(--sp-3); margin-inline: var(--sp-3); padding-block-end: var(--sp-3); border-block-end: 1px solid var(--hx-line-2); list-style: none; }
+.under:empty { padding: 0; }
+.under:last-child { border: 0; }
+.none { inline-size: 36px; }
+/* How it stands, whole: an owner's address on a phone takes a second line. */
+.line { display: block; overflow-wrap: anywhere; white-space: normal; }
+.why { display: block; padding-block-end: 6px; white-space: normal; }

@@ -1,0 +1,10 @@
+/* Two parts of one kind in a card: both titles are plain words with their line under them, the second one on no band.
+   Set on the two titles alone, so a part inside one of them keeps its own look. */
+.alike {
+  display: contents;
+}
+
+.alike > [data-hub-section='sub'] > header {
+  --part-band: none;
+  --part-pad: 0;
+}

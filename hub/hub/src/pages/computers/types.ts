@@ -186,7 +186,7 @@ export interface Usage {
   /** The same disk reading in bytes, as the read sends it (the Storage tab formats bytes). */
   diskBytes?: { used: number; total: number } | null;
   at: string;
-  /** When the computer last started (the stats read's started_at); null or absent when the read does not say. */
+  /** The start time is known only when the stats read says started_at_exact is true. */
   started?: string | null;
   /** Processes running in it, when the read says. */
   processes?: number | null;
@@ -204,8 +204,14 @@ export interface Program {
   ports: number[];
   uptimeSeconds: number | null;
   boot: boolean | null;
+  /** The exit code of a program that ended; null: not known, or it did not end. */
+  exitCode?: number | null;
   /** A port-range program: a whole stop or restart covers every part (`all`), as on the Programs page. */
   range?: boolean;
+  /** Of several ports only some run: how many of how many. `short`: all of them should run (as on the Programs page). */
+  some?: { up: number; n: number; short: boolean };
+  /** Of several ports the first one in trouble: its log says why. */
+  broke?: number;
   /** What the program can do, as the shared model judges it on the Programs page (enabled, the daemon's advertised
    *  restart, a range starting per port only). */
   can: { start: boolean; stop: boolean; restart: boolean };

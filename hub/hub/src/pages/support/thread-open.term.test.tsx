@@ -7,7 +7,7 @@
 //   what is typed survive its growing;
 // - a possible match of a reply that may have gone through is brought into view, with Show the message instead of an
 //   Open it that would open the ticket already on screen;
-// - a ticket's status has its own mark (`!` Waiting for you, `◷` Waiting for support), the category is plain words;
+// - a ticket's status has its own mark (`!` Your turn, `◷` With support), the category is plain words;
 // - who wrote a message is followed by " · " and the time, with one blank row between messages;
 // - a session Support cannot serve offers Leave the Hub, never focused by itself; New ticket's limits are one warn note, its message box
 //   grows with its lines.
@@ -120,14 +120,15 @@ test('a reply that may have gone through: its possible match is brought into vie
 
 test('the list: each status has its own mark, the category is plain words', async () => {
   const frame = await open('/support', 120, 40);
-  expect(frame, frame).toContain('! Waiting for you');
-  expect(frame, frame).toContain('◷ Waiting for support');
+  expect(frame, frame).toContain('! Your turn');
+  expect(frame, frame).toContain('◷ With support');
   // Each mark on its own ticket's row.
   const row = (subject: string) => lines(frame).find((l) => l.includes(subject)) ?? '';
-  expect(row('Computer will not start'), frame).toContain('! Waiting for you');
-  expect(row('Invoice shows the wrong country'), frame).toContain('◷ Waiting for support');
+  expect(row('Computer will not start'), frame).toContain('! Your turn');
+  expect(row('Invoice shows the wrong country'), frame).toContain('◷ With support');
   expect(row('How do I add a domain?'), frame).toContain('· Closed');
-  expect(frame, frame).not.toContain('● Waiting');
+  expect(frame, frame).not.toContain('● Your turn');
+  expect(frame, frame).not.toContain('● With support');
   expect(frame, frame).not.toContain('· Computers');
   expect(frame, frame).toContain('Computers');
 }, 120_000);

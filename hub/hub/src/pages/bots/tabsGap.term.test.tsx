@@ -21,7 +21,9 @@ for (const c of CASES) for (const [cols, rows] of SIZES(c.name)) {
   test(`${c.name}: content starts under the tab strip at ${cols}x${rows}`, async () => {
     s = await renderPage({ page: 'bots', path: c.path, cols, rows, settleMs: 3000 });
     const end = performance.now() + 30_000;
-    while (!s.frame.includes(c.first) && performance.now() < end) { await new Promise((r) => setTimeout(r, 250)); await s.settle(); }
+    // Only a finished screen counts: on a slow computer the first one can still have the strip as it was before it was measured.
+    while (!(s.settled && s.frame.includes(c.first)) && performance.now() < end) { await new Promise((r) => setTimeout(r, 250)); await s.settle(); }
+    expect(s.settled, s.pendingText).toBe(true);
     const lines = s.frame.split('\n');
     const strip = lines.findIndex((l) => /Messages\s+.*Chat apps.*\s+Link and keys/.test(l));
     const first = lines.findIndex((l) => l.includes(c.first));

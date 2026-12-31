@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
- Home                  │ New program                                                                          [× Close]
+ Home                  │ Keep a program running                                                               [× Close]
  Computers             │ Runs a command of yours on this computer, in the background.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │                                                                                              █
- Email               3 │ How it runs                                                                                  █
- Domains               │ ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐█
- Board                 │ │ (•) Keep it                                │ │ ( ) Run once                               │█
- Demo                  │ │     Saved on this computer. Start it when  │ │     Starts now and isn't kept. After it    │█
- Vault                 │ │     you like, or with the computer.        │ │     ends, its result stays readable for 10 │█
-                       │ │                                            │ │     minutes.                               │█
-On atlas ▾             │ └────────────────────────────────────────────┘ └────────────────────────────────────────────┘█
-▌Programs              │ ▾ Which one should I pick?                                                                   █
- Schedules             │   Keep it for something you will start again, such as a server.                              █
- Scripts               │   Run once for a single job.                                                                 █
- Logs                  │   More about Keep it and Run once                                                            █
- Tunnels               │                                                                                              █
- Notes                 │ ─────────────────────────────────────────────────────────────────────────────────────────────█
- AI    Waiting for you │ What to run                                                                                  █
- VMs                   │                                                                                              █
+ Email               3 │ Looking for a browser, an editor or a game?                                     [Open an app]█
+ Domains               │                                                                                              █
+ Board                 │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+ Demo                  │ What to run                                                                                  █
+ Vault                 │                                                                                              █
                        │ Name * (required)                                                                            █
-                       │ │ ___________________________________________________________________________________________█
-                       │ Letters, digits, dots, dashes and underscores. Each program on this computer has its own     █
-                       │ name.                                                                                        █
+On atlas ▾             │ │ ___________________________________________________________________________________________█
+▌Programs & apps       │ Letters, digits, dots, dashes and underscores. Each program on this computer has its own     █
+ Schedules             │ name.                                                                                        █
+ Scripts               │                                                                                              █
+ Logs                  │ Command * (required)                                                                         █
+ Tunnels               │ │ ___________________________________________________________________________________________█
+ Notes                 │ The whole command line, like node server.js.                                                 █
+ AI    Waiting for you │                                                                                              █
+ VMs                   │ Run as * (required)                                                                          █
+                       │ │ user                                                                                       █
+                       │ The Linux account it runs under.                                                             █
                        │                                                                                              █
-                       │ Command * (required)                                                                         █
-Account                │ │ ___________________________________________________________________________________________▀
- Plans & Billing       │ The whole command line, like node server.js. For your own code; system services are managed
- Referrals             │ elsewhere.
- Keys and tokens       │
- API                   │ Run as * (required)
- Notifications      26 │ │ user
- Account               │ The Linux account it runs under.
-                       │
- + Rent servers        │ ─────────────────────────────────────────────────────────────────────────────────────────────
- Guide                 │ Ports and restarts
- Support             2 │
+                       │ How it runs                                                                                  █
+                       │ ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐█
+                       │ │ (•) Keep it                                │ │ ( ) Run once                               │█
+Account                │ │     Saved on this computer. Start it when  │ │     Starts now and isn't kept. After it    │
+ Plans & Billing       │ │     you like, or with the computer.        │ │     ends, its result stays readable for 10 │
+ Referrals             │ │                                            │ │     minutes.                               │
+ Keys and tokens       │ └────────────────────────────────────────────┘ └────────────────────────────────────────────┘
+ API                   │ ▾ Which one should I pick?
+ Notifications      26 │   Keep it for something you will start again, such as a server.
+ Account               │   Run once for a single job.
+                       │   More about Keep it and Run once
+ + Rent servers        │
+ Guide                 │ ─────────────────────────────────────────────────────────────────────────────────────────────
+ Support             2 │ Ports and restarts
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                                      [Cancel]   + Add program
  Page shortcuts paused

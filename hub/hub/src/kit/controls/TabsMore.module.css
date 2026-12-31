@@ -1,0 +1,26 @@
+.dot {
+  flex: none;
+  inline-size: var(--sp-2);
+  block-size: var(--sp-2);
+  border-radius: 0;
+  background: var(--sign-needs);
+}
+
+.row {
+  flex-wrap: wrap;
+  min-block-size: max(var(--touch-min), var(--pop-row-h));
+  padding-block: var(--sp-1);
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+.name {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+@media (forced-colors: active) {
+  .dot {
+    background: canvastext;
+  }
+}

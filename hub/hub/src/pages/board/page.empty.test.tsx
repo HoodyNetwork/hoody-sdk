@@ -12,6 +12,7 @@ import { addTile, boardSlots as boardSlotsOf, freshRealm, isRefusal, onActive, s
 import { toStored } from './model/persist';
 import { resetFixtureSessions, setListDown } from './fixtures';
 import page from './page';
+import { findComputerField, queryComputerField } from './parts/browse.testkit';
 import strings from './strings.en.json';
 
 const S = strings as Record<string, string>;
@@ -44,7 +45,7 @@ beforeEach(() => {
 describe('Board: an empty Board', () => {
   it('shows the welcome alone: no tile header, no Close, no "1 of 8 tiles"; the first tile brings the count (the Layout menu heads with it)', async () => {
     const r = await renderPage(page, { path: '/board' });
-    expect(await screen.findByText(S['empty.first']!)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: S['start.title'] })).toBeInTheDocument();
     const slot = await screen.findByRole('group', { name: S['empty.chip'] });
     expect(slot.querySelector('[class*="head"]')).toBeNull();
     expect(within(slot).queryByRole('button', { name: new RegExp(S['tile.closeEmptyTip']!) })).toBeNull();
@@ -54,6 +55,21 @@ describe('Board: an empty Board', () => {
     // The count heads the Layout menu.
     await userEvent.setup().click(screen.getByRole('button', { name: S['layout'] }));
     expect(within(await screen.findByRole('menu')).getByText('1 of 8 tiles')).toBeInTheDocument();
+  });
+
+  it('the last tile closed can come back from the Layout menu, which a Board with nothing to undo does not show', async () => {
+    const user = userEvent.setup();
+    const r = await renderPage(page, { path: '/board' });
+    await screen.findByRole('heading', { name: S['start.title'] });
+    expect(screen.queryByRole('button', { name: S['layout'] })).toBeNull();
+    await act(() => r.router.navigate({ href: `/board?add=terminal-1&cid=${atlas.id}` } as never));
+    expect(await screen.findByTitle('terminal-1 on atlas')).toBeInTheDocument();
+    screen.getByRole('group', { name: S['tiles'] }).focus();
+    await user.keyboard('x');
+    await waitFor(() => expect(screen.queryByTitle('terminal-1 on atlas')).toBeNull());
+    await user.click(screen.getByRole('button', { name: S['layout'] }));
+    await user.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: /^Undo/ }));
+    expect(await screen.findByTitle('terminal-1 on atlas')).toBeInTheDocument();
   });
 
   it('a Board of empty slots shows no count however many it has; the first tile brings "2 of 8 tiles"', async () => {
@@ -78,9 +94,9 @@ describe('Board: Recent you can clear', () => {
     await cryptIdleForTests();
     await store({ ...freshRealm(() => 0.5), recents: [rec(3), rec(2), rec(1)] });
     const user = userEvent.setup();
-    await user.click(await screen.findByRole('button', { name: new RegExp(S['empty.add']!) }));
-    // The Recent card (its section, named by its heading "Recent · n"): its tiles, and Clear in its header.
-    const recentCard = () => screen.getByRole('region', { name: new RegExp('^' + S['picker.recent'] + ' · \\d+$') });
+    await user.click(await screen.findByRole('button', { name: S['empty.add'] }));
+    // The Recent group: its tiles, and Clear beside its name.
+    const recentCard = () => screen.getByRole('grid', { name: S['picker.recent'] }).closest<HTMLElement>('[data-group]')!;
     const recentTiles = () => within(screen.getByRole('grid', { name: S['picker.recent'] })).getAllByRole('row');
     await screen.findByRole('grid', { name: S['picker.recent'] });
     // Delete on a focused Recent tile drops it (a tile holds no button).
@@ -99,7 +115,7 @@ describe('Board: Recent you can clear', () => {
 describe('Board: a visible Add a program', () => {
   it('with tiles, the strip has a labelled Add a program with its N key (no key cap), apart from New Board; it opens the picker', async () => {
     const r = await renderPage(page, { path: '/board' });
-    expect(await screen.findByText(S['empty.first']!)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: S['start.title'] })).toBeInTheDocument();
     // An empty Board: its welcome has the Add; the strip has none. (A shown key is not part of a kit button's name: it
     // is aria-hidden and given as aria-keyshortcuts.)
     const welcome = within(await screen.findByRole('group', { name: S['empty.chip'] })).getByRole('button', { name: S['board.addProgram'] });
@@ -111,10 +127,10 @@ describe('Board: a visible Add a program', () => {
     // No key cap in the label: N is in its tooltip and aria-keyshortcuts.
     expect(add.querySelector('kbd')).toBeNull();
     expect(add).toHaveAttribute('aria-keyshortcuts', 'N');
-    expect(screen.getByRole('button', { name: S['board.new'] })).not.toBe(add);
+    expect(screen.getByRole('button', { name: S['board.plus'] })).not.toBe(add);
     await userEvent.setup().click(add);
     // The picker: its first screen, the computers as tiles.
-    expect(await screen.findByRole('row', { name: /^atlas/ })).toBeInTheDocument();
+    expect(await findComputerField()).toHaveTextContent('atlas');
   });
 
   it('on a full Board, Tab reaches Add, which reads its reason and does nothing on Enter or Space', async () => {
@@ -135,12 +151,12 @@ describe('Board: a visible Add a program', () => {
     await user.keyboard('{Enter}');
     await user.keyboard(' ');
     // No picker opened (its first screen lists the computers as tiles).
-    expect(screen.queryByRole('row', { name: /^atlas/ })).toBeNull();
+    expect(queryComputerField()).toBeNull();
   });
 
   it('with tiles, Add a program has a tooltip naming it and its key (the label collapses under 1200px)', async () => {
     const r = await renderPage(page, { path: '/board' });
-    expect(await screen.findByText(S['empty.first']!)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: S['start.title'] })).toBeInTheDocument();
     await act(() => r.router.navigate({ href: `/board?add=terminal-1&cid=${atlas.id}` } as never));
     expect(await screen.findByTitle('terminal-1 on atlas')).toBeInTheDocument();
     const add = await screen.findByRole('button', { name: S['board.addProgram'] });

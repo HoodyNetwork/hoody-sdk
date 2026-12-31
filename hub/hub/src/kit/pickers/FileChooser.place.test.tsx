@@ -1,5 +1,5 @@
 // FileChooser's place: the title names the computer, Up reaches the computer's top folder when the root is "/" (and says
-// why it stops at a narrower root), the side column names the top folder and the home folder by what they are, each step
+// why it stops at a narrower root), the Places menu names the top folder and the home folder by what they are, each step
 // of the path opens its folder (a deep path folds its middle steps into one menu), and the box takes an absolute path or
 // "~" as well as a filter. A one-place host answers from a small tree.
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
@@ -36,6 +36,7 @@ function Host({ asked, ...p }: Partial<FileChooserProps> & { asked?: (place: Cho
 
 const dlg = () => screen.getByRole('dialog');
 const button = (name: string | RegExp) => within(dlg()).getByRole('button', { name });
+const places = async () => { await userEvent.click(await screen.findByRole('button', { name: 'Places' })); return within(await screen.findByRole('menu', { name: 'Places' })); };
 const current = () => dlg().querySelector('[aria-current="location"]')?.textContent;
 const box = () => within(dlg()).getByRole('searchbox', { name: 'Filter or path' });
 const rowNames = () => within(within(dlg()).getByRole('listbox', { name: 'In this folder' })).queryAllByRole('option').filter((o) => o.hasAttribute('data-key')).map((o) => o.textContent);
@@ -83,16 +84,17 @@ describe('Up, the places and the steps', () => {
     const up = button('Up one folder');
     expect(up).toHaveAttribute('aria-disabled', 'true');
     expect(up).toHaveAccessibleDescription(/Only \/srv\/shop and the folders in it can be shown here\./);
-    expect(button('Top folder (/srv/shop)')).toBeInTheDocument();
-    expect(within(dlg()).queryByRole('button', { name: /^Computer/ })).toBeNull();
+    const m = await places();
+    expect(m.getByRole('menuitem', { name: 'Top folder (/srv/shop)' })).toBeInTheDocument();
+    expect(m.queryByRole('menuitem', { name: /^Computer/ })).toBeNull();
   });
 
   it('the places name the computer\'s top folder and the home folder; each opens', async () => {
     const asked = vi.fn();
     render(<Host asked={asked} />);
-    await userEvent.click(button('Computer (/)'));
+    await userEvent.click((await places()).getByRole('menuitem', { name: 'Computer (/)' }));
     expect(asked).toHaveBeenLastCalledWith({ computer: null, dir: '' });
-    await userEvent.click(button('Home (/home/ada)'));
+    await userEvent.click((await places()).getByRole('menuitem', { name: 'Home (/home/ada)' }));
     expect(asked).toHaveBeenLastCalledWith({ computer: null, dir: 'home/ada/' });
   });
 
@@ -107,18 +109,12 @@ describe('Up, the places and the steps', () => {
     expect(asked).toHaveBeenLastCalledWith({ computer: null, dir: '' });
   });
 
-  it('a deep path folds its middle steps into one menu, whose entries open them', async () => {
+  it('a deep path keeps every step in sight, "/" first, while there is room', async () => {
     const asked = vi.fn();
     render(<Host asked={asked} start="home/ada/apps/one/two/three/" />);
-    // "/" › [Folders between] › two › three
-    expect(button('/')).toBeInTheDocument();
-    expect(button('two')).toBeInTheDocument();
+    expect([...within(dlg()).getByRole('list', { name: 'Path' }).querySelectorAll('[data-path-piece]')].map((x) => x.textContent)).toEqual(['/', 'home', 'ada', 'apps', 'one', 'two', 'three']);
     expect(current()).toBe('three');
-    expect(within(dlg()).queryByRole('button', { name: 'apps' })).toBeNull();
-    await userEvent.click(button('Folders between'));
-    const menu = await screen.findByRole('menu');
-    expect(within(menu).getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['home', 'ada', 'apps', 'one']);
-    await userEvent.click(within(menu).getByRole('menuitem', { name: 'apps' }));
+    await userEvent.click(button('apps'));
     expect(asked).toHaveBeenLastCalledWith({ computer: null, dir: 'home/ada/apps/' });
   });
 
@@ -199,6 +195,6 @@ describe('the box', () => {
     await userEvent.type(box(), '/etc/');
     expect(within(dlg()).getByText('Only paths inside ~ are listed.')).toBeInTheDocument();
     expect(asked.mock.calls.every(([p]) => p === null)).toBe(true);
-    expect(button('Home (~)')).toBeInTheDocument();
+    expect((await places()).getByRole('menuitem', { name: 'Home (~)' })).toBeInTheDocument();
   });
 });

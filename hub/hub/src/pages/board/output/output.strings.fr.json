@@ -1,0 +1,11 @@
+{
+  "row": "Sortie de l’application",
+  "whole": "Terminal complet",
+  "dismiss": "Masquer la sortie de l’application",
+  "title": "Sortie de {{name}}",
+  "again": "Réessayer",
+  "say.loading": "Ouverture du terminal…",
+  "say.slow": "Le terminal met longtemps à s’ouvrir.",
+  "say.failed": "Le terminal est inaccessible pour le moment.",
+  "say.ended": "Ce terminal est fermé. Sa sortie n’est plus disponible."
+}

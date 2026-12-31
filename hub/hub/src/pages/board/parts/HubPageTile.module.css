@@ -1,0 +1,12 @@
+/* The page fills the tile's body; it scrolls in its own region (app/pageTile.module.css). */
+.root {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.root:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring-inset);
+}

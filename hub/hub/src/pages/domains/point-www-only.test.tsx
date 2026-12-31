@@ -1,10 +1,11 @@
 // Vitest: Point serves www only until the API offers the redirect of the domain itself (limits apex_redirect_enabled),
 // and the cases beside it (email host case, address1 length, the old route's date after a re-point).
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, isOff, renderPage, screen, userEvent, waitFor } from '@app/testing';
+import { cleanup, isOff, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { fixtureWorld, reply, type FixtureAnswer, type FixtureRequest } from '@core';
 import { contactLimits, withoutOptionalPostcode } from './contactChecks';
 import { table } from './data';
+import { detailsOf } from './details.testing';
 import { resetFixtureServer } from './fixtures';
 import { contactBody, contactChanges, contactProblems, parseContacts, parseDomain, parseLimits, type ContactFields } from './logic';
 import page from './page';
@@ -142,11 +143,11 @@ describe('a renewal term longer than a year', () => {
   });
   it('a 2-year ending shows the whole term\'s price ("for 2 years"); a 1-year one keeps "a year"', async () => {
     await renderPage(page, { path: '/domains/lumen-labs.ai' });
-    expect(await screen.findByText(strings['renew.priceTerm'].replace('{{price}}', '$139.98').replace('{{years}}', '2'))).toBeTruthy();
+    expect(within(await detailsOf(strings['ov.renewal'])).getByText(strings['renew.priceTerm'].replace('{{price}}', '$139.98').replace('{{years}}', '2'))).toBeTruthy();
     cleanup();
     resetFixtureServer();
     await renderPage(page, { path: '/domains/ada.dev' });
-    expect(await screen.findByText(strings['renew.priceYear'].replace('{{price}}', '$16.99'))).toBeTruthy();
+    expect(within(await detailsOf(strings['ov.renewal'])).getByText(strings['renew.priceYear'].replace('{{price}}', '$16.99'))).toBeTruthy();
   });
 });
 

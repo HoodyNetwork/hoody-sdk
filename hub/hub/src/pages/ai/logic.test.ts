@@ -33,6 +33,7 @@ import {
   guarded,
   headline,
   helperBackend,
+  ownModelBots,
   idText,
   impactOf,
   labelOf,
@@ -54,7 +55,6 @@ import {
   tk,
   usable,
   usableOf,
-  onlyHoody,
   usedBy,
   withPlans,
   type Account,
@@ -693,14 +693,6 @@ describe('accountsOf, actions and impact', () => {
     expect(usedBy(row, d, bots)).toBe(1);
     expect(usedBy(acc({ prefix: 'openai' }), d, bots)).toBe(1);
   });
-  it('says only Hoody AI is connected when both plans answered too', () => {
-    const out = { ...signedIn, state: 'signed_out' as const };
-    const list = [acc({ id: 'hoody-ai' })];
-    expect(onlyHoody(list, out, out)).toBe(true);
-    expect(onlyHoody(list, { ...out, state: 'unknown' }, out)).toBe(false);
-    expect(onlyHoody(list, null, out)).toBe(false);
-    expect(onlyHoody(withPlans(list, signedIn, out), signedIn, out)).toBe(false);
-  });
   it('botList and botRows read either envelope; botRows is null when a row cannot be read', () => {
     expect(botList({ items: [{ id: 'a' }, 3] })).toEqual([{ id: 'a' }]);
     expect(botList({ bots: [{ id: 'a' }] })).toEqual([{ id: 'a' }]);
@@ -765,6 +757,17 @@ describe('problems and the headline', () => {
     const unready = headline({ ...withHelper(FREE), helperBackend: 'hoody' }, models, 'box', true);
     expect(unready).toBe(t('page.headClaudeUnready', { computer: 'box', model: 'Hoody Free' }));
     expect(unready).not.toBe(t('page.headClaude', { computer: 'box', model: 'Hoody Free' }));
+  });
+  it('headline: "for everything" only where no Bot differs; else how many do, and nothing about it where that is not known', () => {
+    const d = withHelper(FREE);
+    const say = (bots: readonly unknown[] | null, of = d) => headline(of, models, 'box', false, false, ownModelBots(of, bots));
+    expect(say([{ id: 'a' }, { id: 'b', model: FREE }])).toBe('box uses Hoody Free for everything.');
+    expect(say([{ id: 'a' }, { id: 'b', model: 'openai/gpt-5.5' }])).toBe('box uses Hoody Free by default. 1 Bot uses another model.');
+    expect(say([{ id: 'a', backend: 'acp' }, { id: 'b', model: 'openai/gpt-5.5' }])).toBe('box uses Hoody Free by default. 2 Bots use another model.');
+    expect(say(null)).toBe('box uses Hoody Free by default.');
+    expect(say([{ id: 'a' }, { id: 'b', owned_elsewhere: true }])).toBe('box uses Hoody Free by default.');
+    // Bots start with another model than chats: the one that has the chats' model is the one that differs.
+    expect(say([{ id: 'a' }, { id: 'b', model: FREE }], withHelper(FREE, 'openai/gpt-5.5'))).toBe('box uses Hoody Free for chat and GPT-5.5 for Bots. 1 Bot uses another model.');
   });
   it('logic.ts takes kit values only from @kit/pure, never the browser kit barrel', () => {
     const src = readFileSync(new URL('./logic.ts', import.meta.url), 'utf8');

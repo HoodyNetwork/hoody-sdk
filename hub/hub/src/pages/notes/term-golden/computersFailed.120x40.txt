@@ -10,7 +10,7 @@
  Vault                 │    No answer from the server. Check your connection, then try again.
                        │    [Try again]
 On atlas ▾             │    ▸ Details
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

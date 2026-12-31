@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { vi } from 'vitest';
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import kitSsh from '@kit/forms/SshKeyHelp.strings.en.json';
+import { toPlace } from './create.testkit';
 import page from './page';
 import strings from './strings.en.json';
 
@@ -40,7 +41,8 @@ async function openMore() {
   await renderPage(page, { path: '/computers' });
   await userEvent.click(await screen.findByRole('button', { name: strings['action.get'] }, { timeout: 8000 }));
   const d = await screen.findByRole('dialog', { name: strings['create.title'] }, { timeout: 8000 });
-  await userEvent.click(within(d).getByRole('button', { name: new RegExp(`^${strings['create.more']}`) }));
+  await userEvent.click(within(d).getByRole('button', { name: strings['create.changeAll'] }));
+  await toPlace(d, strings['create.ssh']);
   const field = () => within(d).getByRole('textbox', { name: strings['create.ssh'] }) as HTMLInputElement;
   return { d, field };
 }
@@ -135,7 +137,6 @@ describe('create: a private key in the SSH key field', () => {
       await userEvent.click(field());
       await userEvent.paste(BODY);
       expect(await within(d).findByText(strings['create.error.ssh_private'])).toBeInTheDocument();
-      await userEvent.click(within(d).getByRole('button', { name: kitSsh['sshhelp.title'] }));
       await userEvent.click(within(d).getByRole('button', { name: kitSsh['sshhelp.make.go'] }));
       await userEvent.click(await within(d).findByRole('button', { name: kitSsh['sshhelp.made.download'] }));
       await waitFor(() => expect(field().value).toMatch(/^ssh-ed25519 AAAA/));

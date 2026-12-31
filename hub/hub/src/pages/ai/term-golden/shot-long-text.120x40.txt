@@ -3,38 +3,38 @@
  Computers             │  ▌Models & keys   Connections & MCP   Rules & hooks
  Files                 │  atlas › Models & keys
  Bots                  │  Models & keys                                                           + Connect an account
- Email               3 │  atlas uses A provider display name that goes on and on to prove that the
- Domains               │  table row truncates it and keeps every action reachable for chat and
- Board                 │  Hoody Free for Bots.
- Demo                  │
- Vault                 │   Default model   Accounts   Your own plans   Hoody AI allowance   Spending   Advanced    1 ›
-                       │  ━━━━━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────
-On atlas ▾             │  ── Default model ────────────────────────────────────────────────────────────────────────█
- Programs              │  The model your AI helper and your Bots use unless told otherwise.                        █
- Schedules             │  ─────────────────────────────────────────────────────────────────────────────────────────█
- Scripts               │                                                                                           █
- Logs                  │  AI helper and tasks                        A provider display name that goes    [Change] █
- Tunnels               │  The model for chat and everyday work on    on and on to prove that the table             █
- Notes                 │  this computer.                             row truncates it and keeps every              █
-▌AI    Waiting for you │                                             action reachable
- VMs                   │                                              Your key
+ Email               3 │  Choose which AI answers on this computer, and connect your own accounts.
+ Domains               │  atlas uses A provider display name that goes on and on to prove that the
+ Board                 │  table row truncates it and keeps every action reachable for chat and
+ Demo                  │  Hoody Free for Bots.
+ Vault                 │
+                       │  New version ready. Restart atlas Later
+On atlas ▾             │   Default model   Accounts   Your own plans   Hoody AI allowance   Spending   Advanced    1 ›
+ Programs & apps       │  ━━━━━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────
+ Schedules             │  ── Default model ────────────────────────────────────────────────────────────────────────█
+ Scripts               │  The model your AI helper and your Bots use unless told otherwise.                        █
+ Logs                  │  ─────────────────────────────────────────────────────────────────────────────────────────█
+ Tunnels               │                                                                                           █
+ Notes                 │  AI helper and tasks                        A provider display name that goes    [Change] █
+▌AI    Waiting for you │  The model for chat and everyday work on    on and on to prove that the table             █
+ VMs                   │  this computer.                             row truncates it and keeps every
+                       │                                             action reachable
+                       │                                              Your key
                        │
                        │  Bots                                       Hoody Free ▂▄___  Included           [Change]
                        │  Bots follow the default.
                        │
-                       │
-                       │  ── Accounts ─────────────────────────────────────────────────────────────────────────────
-Account                │  The AI providers this computer can use, and how each one connects.
- Plans & Billing       │  / Search                                                          3 accounts  [↻ Refresh]
- Referrals             │
- Keys and tokens       │    Provider                     How it connects          Status               Used by
- API                   │    H Hoody AI                   Included with Hoody      ● Ready              2 Bots
- Notifications      26 │    A A provider display name…   Your key                 ● Ready              1 Bot      ⋯
- Account               │    A A provider display name…   Your key                 ● Ready              0 Bots     ⋯
-                       │
- + Rent servers        │  ── Your own plans ───────────────────────────────────────────────────────────────────────
- Guide                 │  Sign in with your own Claude, Google or ChatGPT account. Its models can
- Support             2 │  then answer on your own plan, not on Hoody AI credit.
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────
-hub.example.test       │
+Account                │
+ Plans & Billing       │  ── Accounts ─────────────────────────────────────────────────────────────────────────────
+ Referrals             │  The AI providers this computer can use, and how each one connects.
+ Keys and tokens       │  / Search                                                          3 accounts  [↻ Refresh]
+ API                   │
+ Notifications      26 │    Provider                     How it connects          Status               Used by
+ Account               │    H Hoody AI                   Included with Hoody      ● Ready              2 Bots
+                       │    A A provider display name…   Your key                 ● Ready              1 Bot      ⋯
+ + Rent servers        │    A A provider display name…   Your key                 ● Ready              0 Bots     ⋯
+ Guide                 │
+ Support             2 │  ── Your own plans ───────────────────────────────────────────────────────────────────────
+                       │  Sign in with your own Claude, Google or ChatGPT account. Its models can
+hub.example.test       │  then answer on your own plan, not on Hoody AI credit.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

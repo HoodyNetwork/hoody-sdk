@@ -86,9 +86,10 @@
   justify-content: center;
   inline-size: var(--pane-grip-w);
   block-size: var(--pane-grip-h);
-  border: var(--bw) solid var(--hx-line-strong);
-  border-radius: var(--r-1);
+  border: var(--bw) solid var(--hx-btn-line);
+  border-radius: var(--r-chip);
   background: var(--hx-card);
+  box-shadow: var(--sh-control);
   transition: border-color var(--dur-hover) linear, color var(--dur-hover) linear;
 }
 
@@ -105,4 +106,12 @@
   .gripButton[data-focus-visible] .gripPlate {
     outline: var(--bw-2) solid Highlight;
   }
+}
+
+/* stylelint-disable selector-attribute-quotes -- Pure kit selectors use unquoted identifiers. */
+/* Paint a single rule through the middle of the full drag target. Hover and focus keep their wider stroke. */
+:root[data-hx-look=studio] .handle:not(:hover, :focus-visible)::after {
+  inset-inline-start: calc(50% - var(--bw));
+  inline-size: var(--bw);
+  background: var(--pane-divider, transparent);
 }

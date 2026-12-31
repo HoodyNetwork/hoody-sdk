@@ -1,0 +1,16 @@
+{
+  "title": "订单",
+  "sub": "你订购的每台服务器及其当前状态。",
+  "refresh": "刷新",
+  "ordered.term": "下单于 {{date}}，租期 {{term}}。",
+  "coming": "正在准备",
+  "takes": "就绪时间：{{time}}，{{date}}。",
+  "takes.late": "{{time}}，原定于 {{date}}。",
+  "takes.unknown": "等待交付。",
+  "ordered": "下单于 {{date}}",
+  "open": "打开此服务器",
+  "again": "重试",
+  "amount.why": "Hoody 未返回此订单的金额。无账单权限的访问不会获取该信息。",
+  "read": "已加载 {{n}} / {{all}} 个订单。",
+  "more": "加载更多"
+}

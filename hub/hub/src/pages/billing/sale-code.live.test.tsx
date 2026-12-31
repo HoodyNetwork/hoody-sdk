@@ -16,7 +16,12 @@ import { boot, onFetch, settle, UID, type Call, type Reply } from '@core/test/en
 // eslint-disable-next-line hub/page-boundaries -- mounts the billing page in the app's router (as renderPage does), on the real core
 import { buildRouter } from '../../app/router';
 import { resetUnknownCheckouts } from './data';
+import { lineOf, PAY } from './order/order.testing';
+import lineup from './lineup/strings.en.json';
+import order from './order/strings.en.json';
 import page from './page';
+// eslint-disable-next-line hub/page-boundaries -- Plans is drawn by this folder: its test mounts that page
+import plansPage from '../plans/page';
 import strings from './strings.en.json';
 
 vi.mock('./data', async (orig) => {
@@ -58,6 +63,8 @@ interface Shop {
   lose: boolean;
   /** The version the account's server runs. */
   own: 'plus-n' | 'plus-s';
+  /** The code's percent; 30 where a test names none. */
+  pct?: number;
   /** The plan list can not be read. */
   down?: boolean;
   keys: Map<string, Reply>;
@@ -73,12 +80,12 @@ const listed = () => VERSIONS.filter((x) => sold(x.id)).map((x) => {
   return {
     id: x.id, family_id: x.fam, price_cents_per_month: x.price, hold_days: 7, sort_order: x.ram, text: { title: x.title }, max_bot_urls: x.bots,
     resources: resources(x), billing_terms: termsOf(x),
-    ...(S.codes ? { sale: x === n ? null : { percent_off: 30, list_price_cents_per_month: n.price, list_billing_terms: termsOf(n), code: S.codes.find((c) => c.state === 'usable')!.code } } : {}),
+    ...(S.codes ? { sale: x === n ? null : { percent_off: S.pct ?? 30, list_price_cents_per_month: n.price, list_billing_terms: termsOf(n), code: S.codes.find((c) => c.state === 'usable')!.code } } : {}),
   };
 });
 const ok = (data: unknown, total?: number): Reply => ({ status: 200, body: envelope(data, total) });
 const refused = (id: unknown): Reply => ({ status: 409, body: { error: 'PLAN_NOT_AVAILABLE', message: 'This plan is not available.', data: { plan_id: id } } });
-const row = () => ({ id: SUBID, state: 'active', plan_id: S.own, plan: { family_id: FAM, title: 'Plus', price_cents_per_month: v(S.own).price, resources: resources(v(S.own)) }, server_name: 'srv-one', paid_through: '2099-01-15T00:00:00Z', created_at: '2026-12-01T00:00:00Z', auto_renew: true, active_operation_id: null });
+const row = () => ({ id: SUBID, state: 'active', plan_id: S.own, plan: { family_id: FAM, title: 'Plus', price_cents_per_month: v(S.own).price, resources: resources(v(S.own)) }, server_id: '6600000000000000000000a1', server_name: 'srv-one', server_display_name: 'srv-one', paid_through: '2099-01-15T00:00:00Z', created_at: '2026-12-01T00:00:00Z', auto_renew: true, active_operation_id: null });
 
 function answer(c: Call): Reply {
   const [route, qs] = path(c).split('?') as [string, string?];
@@ -127,7 +134,7 @@ function answer(c: Call): Reply {
       ...(S.upDescribed ? { price_cents_per_month: x.price, resources: { ...resources(x), ram_gb: 24 }, max_bot_urls: x.bots, max_proxy_aliases: 50, max_storage_shares: 5, ai_tier: 'pro' } : {}),
     });
   }
-  if (route === '/wallet/balances') return ok({ general_balance: '100.00', referral_credit: '0.00', referral_credit_owed: '0.00' });
+  if (route === '/wallet/balances') return ok({ general_balance: S.pct ? '400.00' : '100.00', referral_credit: '0.00', referral_credit_owed: '0.00' });
   if (route === '/wallet/payment-availability') return ok({ card: { enabled: true, min_usd: 5, max_usd: 5000 }, crypto: { enabled: true, min_usd: 5, max_usd: 5000 } });
   if (route === '/rentals' || route === '/offers' || route === '/servers/available' || route === '/reservations') return ok([], 0);
   return { status: 404, body: { error: 'unmocked' } };
@@ -135,7 +142,7 @@ function answer(c: Call): Reply {
 
 const flush = async (): Promise<void> => { for (let i = 0; i < 10; i++) await settle(); };
 async function open(at: string) {
-  const router = buildRouter([page], { queryClient, shell: false, history: createMemoryHistory({ initialEntries: [at] }) });
+  const router = buildRouter([page, plansPage], { queryClient, shell: false, history: createMemoryHistory({ initialEntries: [at] }) });
   await act(async () => {
     render(createElement(QueryClientProvider, { client: queryClient }, createElement(RouterProvider, { router })));
     await router.load();
@@ -151,7 +158,8 @@ const card = async (id: string): Promise<HTMLElement> => waitFor(() => {
   return el!;
 }, WAIT);
 async function agreeAndPress(d: HTMLElement, name: RegExp | string) {
-  await userEvent.click(await within(d).findByRole('checkbox', {}, WAIT));
+  const box = await within(d).findByRole<HTMLInputElement>('checkbox', {}, WAIT);
+  if (!box.checked) await userEvent.click(box); // it opens ticked; after a refusal it does not
   await userEvent.click(within(d).getByRole('button', { name }));
   await act(flush);
 }
@@ -168,19 +176,64 @@ beforeEach(() => {
 });
 afterEach(() => commerce.resetCommerce());
 
+const SERVERS = '/billing?view=plans';
 describe('the plan list', () => {
   it('with a code: the reduced price, the normal one struck, and the code named as the reason', async () => {
-    await open('/billing');
+    await open(SERVERS);
     const plus = await card('plus-s');
-    expect(text(plus)).toContain('$7.00');
-    expect(plus.querySelector('del')).toHaveTextContent('$10.00');
+    expect(plus.querySelector('b')).toHaveTextContent('$7');
+    expect(plus.querySelector('del')).toHaveTextContent('$10');
     expect(text(plus)).toContain('30% off with your code');
-    expect((await card('pro-s')).querySelector('del')).toHaveTextContent('$25.00');
+    expect((await card('pro-s')).querySelector('del')).toHaveTextContent('$25');
+  }, T);
+
+  it('the code used up right after the plans were read: they are read again, and no card keeps the reduced price', async () => {
+    onFetch((c) => {
+      const r = answer(c);
+      if (path(c).split('?')[0] === '/subserver-plans') S.open = false;
+      return r;
+    });
+    await open(SERVERS);
+    expect(text(await card('plus-n'))).toContain('$10');
+    expect(document.querySelector('[data-plan-id="plus-s"]')).toBeNull();
+    expect(document.body.textContent).not.toContain('with your code');
+    // At most once for each of the two plans refused, not for ever.
+    await act(async () => { await new Promise((r) => setTimeout(r, 1500)); });
+    expect(gets('/subserver-plans').length).toBeLessThanOrEqual(3);
+  }, T);
+
+  // As an API answers that sells by the month only, knows no codes and has no whole machine in stock.
+  it('one billing term and no machine: both prices, no switch of terms, and the missing machines are said', async () => {
+    const one = (id: string, fam: string, title: string, cents: number, order: number, r: Record<string, number>, urls: number) => ({
+      id, family_id: fam, type: 'standard', sort_order: order, price_cents_per_month: cents,
+      billing_terms: [{ term_months: 1, billed_months: 1, free_months: 0, discount_percent: 0, list_cents: cents, charge_cents: cents, savings_cents: 0, effective_cents_per_month: cents }],
+      hold_days: 7, resources: r, max_proxy_aliases: 50, max_bot_urls: urls, max_storage_shares: 5, ai_tier: title.toLowerCase(),
+      text: { title, description: '', type_label: 'Standard', features: ['Shared CPU and RAM, full root access'] }, text_locales: { title: 'en', description: 'en', type_label: 'en', features: 'en' },
+    });
+    const PLUS = '953742d4c19ac8b447b019e8', PRO = 'b7e946a97cf25f6bd55cbe83';
+    const plans = [
+      one(PLUS, '4e3e69371c8441720cfe61ea', 'Plus', 1000, 10, { cpu_cores: 3, ram_gb: 6, disk_limit_gb: 75, disk_io_read_mib: 100, disk_io_write_mib: 100, network_limit_mbps: 50, max_computers: 12, snapshots_per_computer: 25, ai_multiplier: 2 }, 25),
+      one(PRO, 'f03772f0e1a571e0d13c09df', 'Pro', 2500, 20, { cpu_cores: 6, ram_gb: 16, disk_limit_gb: 200, disk_io_read_mib: 200, disk_io_write_mib: 200, network_limit_mbps: 200, max_computers: 30, snapshots_per_computer: 100, ai_multiplier: 5 }, 250),
+    ];
+    onFetch((c) => {
+      const [route, qs] = path(c).split('?') as [string, string?];
+      if (route === '/subserver-plans') return ok({ requested_locale: 'en', plans });
+      if (route === '/subserver-subscriptions/regions') return ok({ plan_id: new URLSearchParams(qs ?? '').get('plan_id'), regions: [{ region: 'de-fra', country: 'DE', city: 'Frankfurt', available: true }] });
+      return answer(c);
+    });
+    await open(SERVERS);
+    const plus = text(await card(PLUS)), pro = text(await card(PRO));
+    expect(plus).toMatch(/\$10(?!\d).*12\s.*6\s?GB.*75\s?GB/);
+    expect(pro).toMatch(/\$25(?!\d).*30\s.*16\s?GB.*200\s?GB/);
+    expect(document.querySelector('del')).toBeNull();
+    expect(screen.queryByRole('radio', { name: /^(Monthly|Yearly)/ })).toBeNull();
+    expect(await screen.findByText(new RegExp(lineup.sold), undefined, WAIT)).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/undefined|NaN|\{\{/);
   }, T);
 
   it('without a code: normal prices, nothing struck, no reduction', async () => {
     S.codes = [];
-    await open('/billing');
+    await open(SERVERS);
     const plus = await card('plus-n');
     expect(text(plus)).toContain('$10');
     expect(plus.querySelector('del')).toBeNull();
@@ -190,45 +243,27 @@ describe('the plan list', () => {
 
   it('an API that knows no codes: no field to ask about one', async () => {
     S.codes = null;
-    await open('/billing');
+    await open(SERVERS);
     await card('plus-n');
     expect(screen.queryByRole('button', { name: strings['code.title'] })).toBeNull();
   }, T);
 
-  it('a normal server while a code is there: its plan is the current one, and only the bigger plan is an upgrade', async () => {
-    await open(`/billing?sub=${SUBID}`);
-    const plus = await card('plus-s');
-    expect(text(plus)).toContain(strings['plans.currentPlan']);
-    expect(text(plus)).toContain('is on this plan, paid until');
-    expect(text(plus)).not.toContain('Not an upgrade');
-    expect(within(await card('pro-s')).getByRole('button', { name: /Pro/ })).toBeEnabled();
+  const upgrade = (el: HTMLElement) => within(el).queryByRole('link', { name: /^Upgrade srv-one to / });
+  it('a normal server while a code is there: only the bigger plan is an upgrade, and its link says the normal price', async () => {
+    await open(SERVERS);
+    const pro = await card('pro-s');
+    // An upgrade never uses a code: the card's reduced price is for a new server only.
+    await waitFor(() => expect(upgrade(pro)).toHaveTextContent('$25'), WAIT);
+    expect(upgrade(await card('plus-s'))).toBeNull();
   }, T);
 
-  it.each([['the code used', true], ['the sale over', false]] as const)('a server bought in the sale, %s: its plan stays the current one', async (_n, on) => {
+  it.each([['the code used', true], ['the sale over', false]] as const)('a server bought in the sale, %s: its own plan is still no upgrade for it', async (_n, on) => {
     S.codes = [{ code: CODE, state: on ? 'used' : 'ended', used_at: on ? '2026-12-27T10:00:00.000Z' : null }];
     S.open = on;
     S.own = 'plus-s';
-    await open(`/billing?sub=${SUBID}`);
-    const plus = await card('plus-n');
-    expect(text(plus)).toContain(strings['plans.currentPlan']);
-    expect(text(plus)).not.toContain('Not an upgrade');
-    expect(within(await card('pro-n')).getByRole('button', { name: /Pro/ })).toBeEnabled();
-  }, T);
-
-  it('the same server with no server picked: counted on its plan', async () => {
-    S.codes = [];
-    S.own = 'plus-s';
-    await open('/billing');
-    await waitFor(async () => expect(text(await card('plus-n'))).toContain('1 on this plan'), WAIT);
-    expect(text(await card('pro-n'))).not.toContain('1 on this plan');
-  }, T);
-
-  it('for an upgrade the cards show the normal prices: an upgrade never uses a code', async () => {
-    await open(`/billing?sub=${SUBID}`);
-    const pro = await card('pro-s');
-    expect(text(pro)).toContain('$25');
-    expect(text(pro)).not.toContain('$17.50');
-    expect(document.body.textContent).not.toContain('$17.50');
+    await open(SERVERS);
+    await waitFor(async () => expect(upgrade(await card('pro-n'))).not.toBeNull(), WAIT);
+    expect(upgrade(await card('plus-n'))).toBeNull();
   }, T);
 });
 
@@ -237,8 +272,11 @@ describe('buying with a code', () => {
     await open('/billing?checkout=buy&plan=plus-s&exact=true');
     const d = await dialog();
     await within(d).findByText(used('$7.00', '$10.00'), {}, WAIT);
+    // Card, window, button, request and receipt: one reduced price, the normal one struck beside it.
+    expect(lineOf(d, order.today)).toHaveTextContent('$10.00 $7.00');
+    expect(d.querySelector('del')).toHaveTextContent('$10.00');
     const before = gets('/subserver-plans').length;
-    await agreeAndPress(d, /^Buy Plus for \$7\.00/);
+    await agreeAndPress(d, /^Get Plus for \$7\.00/);
     await waitFor(() => expect(posts()).toHaveLength(1), WAIT);
     expect(posts()[0]!.body).toMatchObject({ plan_id: 'plus-s', max_charge_cents: 700 });
     await waitFor(() => expect(document.querySelector('[data-phase]')?.getAttribute('data-phase')).toBe('done'), WAIT);
@@ -249,13 +287,17 @@ describe('buying with a code', () => {
     expect(document.querySelector('[data-phase]')?.getAttribute('data-phase')).toBe('done');
     expect(text(await dialog())).not.toContain(strings['co.planGone']);
     expect(posts()).toHaveLength(1);
+    // Also now that the list has only the normal plan.
+    const paid = within(await dialog()).getByText(order['done.paid']).closest('li')!;
+    expect(paid).toHaveTextContent('$10.00 $7.00');
+    expect(paid.querySelector('del')).toHaveTextContent(/^\$10\.00$/);
   }, T);
 
   it('the same from a family link (the website\'s, or the way back from Add funds)', async () => {
     await open(`/billing?checkout=buy&plan=${FAM}`);
     const d = await dialog();
     await within(d).findByText(used('$7.00', '$10.00'), {}, WAIT);
-    await agreeAndPress(d, /^Buy Plus for \$7\.00/);
+    await agreeAndPress(d, /^Get Plus for \$7\.00/);
     await waitFor(() => expect(document.querySelector('[data-phase]')?.getAttribute('data-phase')).toBe('done'), WAIT);
     await card('plus-n');
     await act(flush);
@@ -269,43 +311,78 @@ describe('buying with a code', () => {
     await within(d).findByText(/\$75\.60 instead of \$108\.00 for 12 months\. For as long as you keep the plan, the monthly price is \$7\.00 instead of \$10\.00\./, {}, WAIT);
   }, T);
 
+  // The New Year code: 40 % off Plus and Pro, on every term, today and for as long as the plan is kept.
+  describe('40 %', () => {
+    const at40 = [['plus-s', { price: 600, six: 3420, year: 6480 }], ['pro-s', { price: 1500, six: 8550, year: 16200 }]] as const;
+    let before: V[] = [];
+    beforeEach(() => { before = at40.map(([id]) => ({ ...v(id) })); at40.forEach(([id, o]) => Object.assign(v(id), o)); S.pct = 40; });
+    afterEach(() => { before.forEach((o) => Object.assign(v(o.id), o)); });
+
+    it('both cards: the reduced price, the normal one struck, the percent named', async () => {
+      await open(SERVERS);
+      for (const [id, now, was] of [['plus-s', '$6', '$10'], ['pro-s', '$15', '$25']] as const) {
+        const el = await card(id);
+        expect(el.querySelector('b')).toHaveTextContent(now);
+        expect(el.querySelector('del')).toHaveTextContent(was);
+        expect(text(el)).toContain('40% off with your code');
+      }
+    }, T);
+
+    it.each([
+      ['plus-s', 'Plus', 1, 600, '$6.00', '$10.00', '$6.00', '$10.00'],
+      ['plus-s', 'Plus', 6, 3420, '$34.20', '$57.00', '$6.00', '$10.00'],
+      ['plus-s', 'Plus', 12, 6480, '$64.80', '$108.00', '$6.00', '$10.00'],
+      ['pro-s', 'Pro', 1, 1500, '$15.00', '$25.00', '$15.00', '$25.00'],
+      ['pro-s', 'Pro', 6, 8550, '$85.50', '$142.50', '$15.00', '$25.00'],
+      ['pro-s', 'Pro', 12, 16200, '$162.00', '$270.00', '$15.00', '$25.00'],
+    ] as const)('%s (%s) for %i months: %i cents are sent; today, the normal price and what stays are said', async (id, name, months, sent, now, was, month, monthWas) => {
+      await open(`/billing?checkout=buy&plan=${id}&exact=true${months > 1 ? `&term=${months}` : ''}`);
+      const d = await dialog();
+      await within(d).findByText(months === 1 ? used(now, was) : `Your code ${CODE} is used with this purchase: ${now} instead of ${was} for ${months} months. For as long as you keep the plan, the monthly price is ${month} instead of ${monthWas}.`, {}, WAIT);
+      await waitFor(() => expect(lineOf(d, order.today)).toHaveTextContent(`${was} ${now}`), WAIT);
+      await agreeAndPress(d, new RegExp(`^Get ${name} for \\${now}`));
+      await waitFor(() => expect(posts()).toHaveLength(1), WAIT);
+      expect(posts()[0]!.body).toMatchObject({ plan_id: id, max_charge_cents: sent });
+    }, T);
+  });
+
   it('the sale ends while the drawer is open: nothing is bought at another price; the normal price is read, said and agreed to anew, under a new key', async () => {
     await open('/billing?checkout=buy&plan=plus-s&exact=true');
     const d = await dialog();
     await within(d).findByText(used('$7.00', '$10.00'), {}, WAIT);
     S.open = false;
-    await agreeAndPress(d, /^Buy Plus for \$7\.00/);
-    await within(d).findByRole('button', { name: /^Buy Plus for \$10\.00/ }, WAIT);
+    await agreeAndPress(d, /^Get Plus for \$7\.00/);
+    await within(d).findByRole('button', { name: /^Get Plus for \$10\.00/ }, WAIT);
     expect(text(d)).toContain(strings['sale.over']);
     expect(text(d)).not.toContain(CODE);
     expect(within(d).getByRole('checkbox')).not.toBeChecked();
     expect(posts()).toHaveLength(1);
-    await agreeAndPress(d, /^Buy Plus for \$10\.00/);
+    await agreeAndPress(d, /^Get Plus for \$10\.00/);
     await waitFor(() => expect(posts()).toHaveLength(2), WAIT);
     expect(posts()[1]!.body).toMatchObject({ plan_id: 'plus-n', max_charge_cents: 1000 });
     expect(posts()[1]!.body!.idempotency_key).not.toBe(posts()[0]!.body!.idempotency_key);
   }, T);
 
   it('the version is refused at its price read: the plans are read again and the normal price stands', async () => {
-    await open('/billing');
+    await open(SERVERS);
     await card('plus-s');
     S.open = false;
     await userEvent.click(within(await card('plus-s')).getByRole('button', { name: /Plus/ }));
     const d = await dialog();
-    await within(d).findByRole('button', { name: /^Buy Plus for \$10\.00/ }, WAIT);
+    await within(d).findByRole('button', { name: /^Get Plus for \$10\.00/ }, WAIT);
     expect(text(d)).toContain(strings['sale.over']);
     expect(posts()).toEqual([]);
   }, T);
 
   it('an old tab names the normal version after a code arrived: the reduced version takes its place', async () => {
     S.codes = [];
-    await open('/billing');
+    await open(SERVERS);
     await card('plus-n');
     S.codes = [{ code: CODE, state: 'usable', used_at: null }];
     await userEvent.click(within(await card('plus-n')).getByRole('button', { name: /Plus/ }));
     const d = await dialog();
     await within(d).findByText(used('$7.00', '$10.00'), {}, WAIT);
-    await within(d).findByRole('button', { name: /^Buy Plus for \$7\.00/ }, WAIT);
+    await within(d).findByRole('button', { name: /^Get Plus for \$7\.00/ }, WAIT);
   }, T);
 
   // The page is loaded again, or an older tab's link opened, after the list changed: nothing the drawer remembers.
@@ -316,10 +393,10 @@ describe('buying with a code', () => {
     S.open = on;
     await open(`/billing?checkout=buy&plan=${id}&exact=true&family=${FAM}`);
     const d = await dialog();
-    await within(d).findByRole('button', { name: new RegExp(`^Buy Plus for \\${price}`) }, WAIT);
+    await within(d).findByRole('button', { name: new RegExp(`^Get Plus for \\${price}`) }, WAIT);
     expect(text(d)).not.toContain(strings['co.planGone']);
     expect(within(d).getByRole('checkbox')).not.toBeChecked();
-    await agreeAndPress(d, new RegExp(`^Buy Plus for \\${price}`));
+    await agreeAndPress(d, new RegExp(`^Get Plus for \\${price}`));
     await waitFor(() => expect(posts()).toHaveLength(1), WAIT);
     expect(posts()[0]!.body).toMatchObject({ plan_id: on ? 'plus-s' : 'plus-n', max_charge_cents: on ? 700 : 1000 });
   }, T);
@@ -328,12 +405,12 @@ describe('buying with a code', () => {
     S.open = false;
     await open(`/billing?checkout=buy&plan=plus-s&exact=true&family=${FAM}&sale=true`);
     const d = await dialog();
-    await within(d).findByRole('button', { name: /^Buy Plus for \$10\.00/ }, WAIT);
+    await within(d).findByRole('button', { name: /^Get Plus for \$10\.00/ }, WAIT);
     expect(text(d)).toContain(strings['sale.over']);
     cleanup();
     await open(`/billing?checkout=buy&plan=plus-n&exact=true&family=${FAM}`);
     const n = await dialog();
-    await within(n).findByRole('button', { name: /^Buy Plus for \$10\.00/ }, WAIT);
+    await within(n).findByRole('button', { name: /^Get Plus for \$10\.00/ }, WAIT);
     expect(text(n)).not.toContain(strings['sale.over']);
   }, T);
 
@@ -345,10 +422,10 @@ describe('buying with a code', () => {
   }, T);
 
   it('the page\'s own link names the plan beside the version', async () => {
-    const router = await open('/billing');
+    const router = await open(SERVERS);
     await userEvent.click(within(await card('plus-s')).getByRole('button', { name: /Plus/ }));
     await dialog();
-    expect(router.state.location.href).toContain(`plan=plus-s&exact=true&family=${FAM}&sale=true`);
+    expect(Object.fromEntries(new URL(router.state.location.href, 'http://x').searchParams)).toMatchObject({ checkout: 'buy', plan: 'plus-s', exact: 'true', family: FAM, sale: 'true' });
   }, T);
 
   it('an API that knows no codes: a version off sale is gone, the plan named or not', async () => {
@@ -367,7 +444,7 @@ describe('buying with a code', () => {
     await open(`/billing?checkout=buy&${at}`);
     await waitFor(() => expect(document.querySelector('[data-phase]')?.getAttribute('data-phase')).toBe('unknown'), WAIT);
     expect(text(await dialog())).not.toContain(strings['co.planGone']);
-    expect(within(await dialog()).queryByRole('button', { name: /^Buy Plus/ })).toBeNull();
+    expect(within(await dialog()).queryByRole('button', { name: /^Get Plus/ })).toBeNull();
     const b = commerce.createAttempt('buy', { plan: { id: 'plus-n', family_id: FAM }, title: 'Plus' });
     expect((await b.confirm(true)).ok).toBe(true);
     b.dispose();
@@ -381,13 +458,13 @@ describe('buying with a code', () => {
     S.codes = [{ code: CODE, state: 'usable', used_at: null }, { code: second, state: 'usable', used_at: null }];
     for (const [code, price, id] of [[CODE, '$7.00', 'plus-s'], [second, '$7.00', 'plus-s'], [null, '$10.00', 'plus-n']] as const) {
       const n = posts().length;
-      await open('/billing');
+      await open(SERVERS);
       await userEvent.click(within(await card(id)).getByRole('button', { name: /Plus/ }));
       const d = await dialog();
-      await within(d).findByRole('button', { name: new RegExp(`^Buy Plus for \\${price}`) }, WAIT);
+      await within(d).findByRole('button', { name: new RegExp(`^Get Plus for \\${price}`) }, WAIT);
       if (code) expect(text(d)).toContain(code);
       else expect(text(d)).not.toContain('YE30-');
-      await agreeAndPress(d, new RegExp(`^Buy Plus for \\${price}`));
+      await agreeAndPress(d, new RegExp(`^Get Plus for \\${price}`));
       await waitFor(() => expect(document.querySelector('[data-phase]')?.getAttribute('data-phase')).toBe('done'), WAIT);
       expect(posts()).toHaveLength(n + 1);
       cleanup();
@@ -419,7 +496,7 @@ describe('an upgrade', () => {
     expect(text(d)).toContain('$25.00');
     expect(text(d)).not.toContain('$17.50');
     expect(text(d)).toContain('24\u00a0GB');
-    await agreeAndPress(d, strings['up.confirm']);
+    await agreeAndPress(d, PAY.upgrade);
     await waitFor(() => expect(document.querySelector('[data-phase]')?.getAttribute('data-phase')).toBe('done'), WAIT);
     expect(posts().map((c) => c.body!.plan_id)).toEqual(['pro-n']);
   }, T);
@@ -432,7 +509,7 @@ describe('an upgrade', () => {
     await within(d).findByRole('checkbox', {}, WAIT);
     expect(text(d)).toContain('$17.50');
     expect(text(d)).not.toContain('$25.00');
-    await agreeAndPress(d, strings['up.confirm']);
+    await agreeAndPress(d, PAY.upgrade);
     await waitFor(() => expect(posts().map((c) => c.body!.plan_id)).toEqual(['pro-s']), WAIT);
   }, T);
 
@@ -474,41 +551,42 @@ describe('Have a code?', () => {
   const said = (k: 'code.usable' | 'code.ended' | 'code.unavailable' | 'code.unknown') => screen.findByText(strings[k].replace('{{code}}', CODE), { selector: '[data-notice] *' }, WAIT);
 
   it('its own code, typed in small letters without dashes: applied already', async () => {
-    await open('/billing');
+    await open(SERVERS);
     await ask(' ye30 7kq4m9xr ');
     await said('code.usable');
     expect(posts()).toEqual([]);
   }, T);
   it.each([['ended', 'code.ended'], ['unavailable', 'code.unavailable']] as const)('%s', async (state, k) => {
     S.codes = [{ code: CODE, state, used_at: null }];
-    await open('/billing');
+    await open(SERVERS);
     await ask(CODE);
     await said(k);
   }, T);
   it('used: the day', async () => {
     S.codes = [{ code: CODE, state: 'used', used_at: '2026-12-29T10:00:00.000Z' }];
-    await open('/billing');
+    await open(SERVERS);
     await ask(CODE);
     expect(await screen.findByText(new RegExp(`^Your code ${CODE} was used on .*29`), { selector: '[data-notice] *' }, WAIT)).toBeInTheDocument();
   }, T);
   it('not in this account: says to check it or to use the address of the email', async () => {
-    await open('/billing');
+    await open(SERVERS);
     await ask('YE30-AAAA-BBBB');
     await said('code.unknown');
   }, T);
   it('the list can not be read: said, and Try again finds the code', async () => {
-    await open('/billing');
+    await open(SERVERS);
     await card('plus-s');
     S.down = true;
     await ask(CODE);
     expect(await screen.findByText(strings['code.failed'], {}, WAIT)).toBeInTheDocument();
     S.down = false;
-    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    // The page's own band about the plans has one too, above: the code's own is the last.
+    await userEvent.click(screen.getAllByRole('button', { name: 'Try again' }).at(-1)!);
     await said('code.usable');
   }, T);
   it('a code that became usable since the page was read: the prices above follow', async () => {
     S.codes = [];
-    await open('/billing');
+    await open(SERVERS);
     await card('plus-n');
     S.codes = [{ code: CODE, state: 'usable', used_at: null }];
     await ask(CODE);

@@ -103,7 +103,7 @@ export function BuyPay({ q, plan, chosen, placeElsewhere, refused, short, onFund
       // Beside the wallet's amount only: without one, the credit read with it is not known to be right either.
       credit={now === null ? [] : q.lines.filter((l) => l.label === 'buy.referral').map(row)}
       {...(short > 0
-        ? { short: { amount: <Money cents={short} />, ...(onFunds ? { action: <Button variant="secondary" size="sm" isDisabled={lock} onPress={onFunds}>{t('addFunds')}</Button> } : {}) } }
+        ? { short: { amount: <Money cents={short} />, ...(onFunds ? { action: <Button variant="secondary" size="sm" icon="plus" isDisabled={lock} onPress={onFunds}>{t('addFunds')}</Button> } : {}) } }
         : {})}
     />
   );

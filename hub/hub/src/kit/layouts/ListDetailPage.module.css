@@ -1,6 +1,6 @@
 /* ListDetailPage and the parts of a detail pane (DetailHeader, DetailBody, DetailFooter). The page fills the content
    area's height; each pane scrolls on its own. Breakpoints key on the shell's `content` container, except the switch to
-   one pane: that keys on the page's own usable width (`ldpage`, inside its padding), which must hold both pane minimums
+   one pane: that keys on the page's own width (`ldpage`), which must hold both pane minimums
    and the separator. */
 .page {
   /* The separator between the panes, in the grid and in the one-pane width below. */
@@ -24,12 +24,66 @@
   flex: none;
 }
 
-/* The page's view switch (views), then its banner (page-level notices), above both panes. The one-pane rule below never
-   hides either, except a switch that belongs to the list (viewsBelongToList: Mail's folders). The banner and the list toolbar are notice stacks (Layouts.module.css .noticeStack, set beside these
-   classes in ListDetailPage.tsx); here they only keep their height in the page's and the pane's flex column. */
+/* Page-wide notices sit above the split. A page-level view switch stays visible when the list folds. */
+.beside {
+  padding: 0;
+}
+
+.beside > :is(.banner, .views) {
+  padding-inline: var(--pad-page);
+  padding-block-start: var(--sp-3);
+}
+
+.beside .list {
+  padding-inline: var(--pad-page) var(--sp-2);
+}
+
+.side.beside .list {
+  padding-block: var(--sp-4);
+}
+
+.fill.beside .header {
+  margin-inline: calc(-1 * var(--pad-page)) calc(-1 * var(--sp-2));
+}
+
+.fill.beside [data-column-head] {
+  --column-start: var(--pad-page);
+  --column-end: var(--sp-2);
+}
+
+.fill.beside .header + :is(.listBody, .listToolbar) {
+  padding-block-start: var(--sp-3);
+}
+
+.fill.beside .detail {
+  border: 0;
+  border-radius: 0;
+}
+
+/* The whole separator is draggable. Continue the two rules through the hit area. */
+.fill.beside .handle::before {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(50% - var(--bw));
+  border-inline-start: var(--bw) solid var(--hx-line);
+  pointer-events: none;
+  content: '';
+}
+
+.fill.beside:not(.listHidden) .handle::after {
+  position: absolute;
+  inset-block-start: calc(var(--column-head-h) - var(--bw));
+  inset-inline: 0;
+  border-block-end: var(--bw) solid var(--hx-line);
+  pointer-events: none;
+  content: '';
+}
+
 .views {
   flex: none;
   padding-block-end: var(--sp-3);
+  min-inline-size: 0;
+  max-inline-size: 100%;
 }
 
 .banner {
@@ -41,6 +95,10 @@
   display: grid;
   flex: 1;
   grid-template-columns: minmax(0, 1fr);
+
+  /* The panes are as high as the page from the start. Without a row of its own the grid measures them by their content first: a pane that
+     asks its own height (a Bot's) is then worked out at two heights, all its messages too, at every letter one types. */
+  grid-template-rows: minmax(0, 1fr);
   min-height: 0;
 }
 
@@ -56,8 +114,6 @@
 }
 
 .listBody {
-  --faq-row-h: calc(var(--table-row-h) + 2 * var(--bw)); /* the questions, closed (Faq.module.css .title and its frame) */
-
   /* Each pane's scroll box is the containing block of what it holds (see .detailScroll). */
   position: relative;
   display: flex;
@@ -65,37 +121,10 @@
   flex-direction: column;
   min-height: 0;
   overflow: auto;
-}
 
-/* Questions drawn beside a detail (a hash targets them): the rows keep a floor, or a fill table shrinks to nothing. */
-.hasDetail .listBody:has(> .listFaq) > :first-child {
-  flex: none;
-  min-height: 240px;
-}
-
-/* The page's questions end the list pane, in its own scroll. A fill table takes its rows' height up to the pane less the
-   questions' closed row and the gap above it: more rows than fit scroll inside the table, and the row shows at the pane's
-   bottom edge. Opened, the questions grow under that place and the pane scrolls to them; the table keeps its height. A
-   short table, an empty state or a message keeps its own height. While the location names a question (faqAsked) the table
-   flexes and the questions keep their place under it: a landing is placed once, and rows arriving after it must not push
-   it away.
-   A page that wraps its table (notices above it in a flex column) gets the same cap on the wrapper, whose table then
-   shrinks inside it as it does in the pane; a wrapper's own height gives way to its content, so a short wrapped table
-   is followed by the questions too. */
-.listBody:not(.faqAsked):has(> .listFaq) > [data-fill],
-.listBody:not(.faqAsked):has(> .listFaq) > :has([data-fill]) {
-  flex: none;
-  block-size: auto;
-  max-block-size: calc(100% - var(--sp-4) - var(--faq-row-h));
-}
-
-/* A short list leaves the free height above the questions: they sit at the pane's bottom edge, as on every page
-   (--faq-free: Layouts.module.css .faq). */
-.listFaq {
-  flex: none;
-  min-width: 0;
-  margin-block-start: var(--faq-free, auto);
-  padding-block-start: var(--sp-4);
+  /* It clips. Where a list has no frame, its search field stands on this edge: room for the field's focus ring. */
+  margin: calc(-1 * var(--cards-bleed)) calc(-1 * var(--cards-bleed)) 0;
+  padding: var(--cards-bleed) var(--cards-bleed) 0;
 }
 
 /* fill + selection: list 340 (280-560) | separator | detail (min --detail-min). The list gives way first; the page
@@ -134,7 +163,7 @@
   padding: 0;
 }
 
-.alone > :not(.split),
+.alone > :not(.split, h1),
 .alone .list,
 .page.alone .back {
   display: none;
@@ -165,7 +194,7 @@
      pane read them (DetailHeader, DetailPage's body, a Tabs bar and panel), so a page never sets
      them; a box that already pads by --pane-inset hands its contents 0. */
   --pane-inset: var(--sp-5);
-  --tabs-sticky-top: var(--detail-head-h);
+  --tabs-sticky-top: var(--column-head-h);
   --tabs-sticky-bg: var(--hx-card);
 
   /* A SettingGroup in the pane is bare while the pane paints its frame. The pane pads nothing itself: its rows keep
@@ -206,7 +235,7 @@
    past the page's end to reach it. */
 .detailScroll {
   position: relative;
-  scroll-padding-block: var(--detail-scroll-head, 0) var(--detail-scroll-foot, 0);
+  scroll-padding-block: var(--detail-scroll-head, var(--detail-head-live, 0px)) var(--detail-scroll-foot, 0);
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -241,12 +270,22 @@
   padding: var(--sp-2) var(--pane-inset, var(--sp-5)) 0; /* ends where the title and body do, not 12 px left of them */
 }
 
-/* Its words start where the title does (kit Button --words-start), not its unseen padding. */
-.back > button {
-  --words-start: 1;
+.backSlot {
+  display: contents;
 }
 
-/* Detail header (--detail-head-h): name, status, meta chips; actions and the pane control on the end. */
+.backSlot > .back {
+  padding: 0;
+}
+
+/* On a phone the drawn arrow starts at the page's edge, not its button's empty side: the title keeps that room. */
+@media (width < 768px) {
+  .backSlot > .back {
+    margin-inline-start: calc(-1 * var(--sp-3));
+  }
+}
+
+/* Detail header (--column-head-h): name, status, meta chips; actions and the pane control on the end. */
 .detailHeader {
   position: sticky;
   inset-block-start: 0;
@@ -258,14 +297,13 @@
   flex: none;
   align-items: center;
   gap: var(--sp-4);
-  min-height: var(--detail-head-h);
-  padding-block: var(--sp-2);
+  min-block-size: var(--column-head-h);
+  padding-block: var(--sp-1);
   padding-inline: var(--pane-inset, var(--sp-5)) var(--sp-3); /* the name starts where the body does, in Arabic too */
   background: var(--hx-card);
 }
 
-/* A header that no tab strip or view strip follows ends in a hairline, as the page header does: the body scrolls under the
-   sticky header and would otherwise clip against the same card fill with no seam. Under 600 px the header scrolls away. */
+.beside .detailHeader,
 .detailRuled {
   border-block-end: var(--bw) solid var(--hx-line);
 }
@@ -293,16 +331,23 @@
 .detailTitles {
   display: flex;
   flex: 1;
-  flex-direction: column;
-  gap: var(--sp-half);
-  min-width: 0;
+  align-items: center;
+  min-inline-size: 0;
 }
 
 .detailTitleLine {
   display: flex;
   align-items: center;
-  gap: var(--sp-3);
-  min-width: 0;
+  gap: var(--sp-2);
+  flex: none;
+  inline-size: max-content;
+  max-inline-size: 100%;
+}
+
+.detailRoom {
+  flex: 1;
+  min-inline-size: 0;
+  margin-inline-start: var(--sp-3);
 }
 
 .detailLeading {
@@ -328,8 +373,9 @@
 }
 
 .detailTitle {
+  min-inline-size: 0;
   overflow: hidden;
-  color: var(--hx-ink);
+  color: var(--hx-title);
   font: var(--t-heading);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -347,6 +393,10 @@
   white-space: normal;
 }
 
+.detailTitle[data-unseen]:not(:focus-visible) {
+  opacity: 0;
+}
+
 .detailTitle:focus {
   outline: none;
 }
@@ -359,19 +409,38 @@
 /* Status pills or a count beside the title: spaced as the page header's own (.meta). */
 .detailStatus {
   display: inline-flex;
-  flex: none;
+  flex-wrap: wrap;
+  max-inline-size: 100%;
+  min-inline-size: 0;
   gap: var(--sp-2);
   align-items: center;
 }
 
-/* The meta line's facts after the state (DetailHeader wraps them under 600 px): one flowing run with the state, so a
-   short link ("Location") stays on the line with the others instead of a line of its own. */
-.detailMetaItems {
-  display: contents;
+/* Facts below the sticky header keep the body's text edge and scroll away with it. */
+.detailFacts {
+  flex: none;
+  min-inline-size: 0;
+  padding: var(--sp-2) var(--pane-inset, var(--sp-5));
+  scroll-margin-block-start: var(--detail-head-live, var(--column-head-h));
+}
+
+.detailFacts:has(> :empty) {
+  display: none;
+}
+
+.detailFacts .detailMeta {
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+
+.detailFacts .detailMeta > * {
+  min-inline-size: 0;
+  max-inline-size: 100%;
 }
 
 .detailMeta {
   display: flex;
+  inline-size: max-content;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-2);
@@ -379,8 +448,14 @@
   font: var(--t-small);
 }
 
-.detailActions,
-.detailEnd,
+:is(.detailActions, .detailEnd) {
+  --group-control-h: max(var(--btn-h-sm), var(--touch-min));
+
+  inline-size: max-content;
+  max-inline-size: 100%;
+  flex-wrap: wrap;
+}
+
 .footerActions {
   --group-control-h: var(--ctl-h);
 }
@@ -491,84 +566,38 @@
   }
 }
 
-/* Stacked (DetailHeader measured its pane too narrow for one line): the name, with its status, keeps
-   the first line and wraps rather than being cut; the actions and the pane control take the line below, on the end
-   side. It still sticks; the tab strip under it follows its height (--detail-head-live). */
-.detailStacked {
-  flex-wrap: wrap;
+/* The menu stays beside the name. The actions keep their natural width even below it, so
+   returning to one line depends on the same widths in both arrangements. */
+.detailStacked,
+.detailNarrow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   row-gap: var(--sp-2);
 }
 
-.detailStacked .detailTitles {
-  flex: 1 1 0;
-}
-
-.detailStacked .detailTitleLine {
-  flex-wrap: wrap;
-  row-gap: var(--sp-1);
-}
-
-/* A stacked name wraps beside its leading mark instead of dropping under it (a zero basis), and its status follows its
-   last word: it grows only to its words' own width, never the whole line, which pushed the status to the far end beside
-   the close. A status with no room left still takes the next row, as before. */
-.detailStacked .detailLeading + .detailTitle {
-  flex: 1 1 0;
-  min-inline-size: 0;
-  max-inline-size: max-content;
-}
-
-.detailStacked .detailTitle {
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
-.detailStacked .detailActions {
-  flex: 1 1 100%;
-  flex-wrap: wrap;
+.detailStacked .detailActions,
+.detailNarrow .detailActions {
+  grid-column: 1 / -1;
+  margin-inline-start: auto;
   justify-content: flex-end;
 }
 
-/* A wrapped header draws the end group before the page's buttons (DetailHeader), so it keeps the name row. */
-.detailStacked .detailEnd {
-  align-self: flex-start;
-  margin-inline-start: 0;
-}
-
-/* Under 600 px of content (DetailHeader measures it: `.detailNarrow`) the same: the name shares its row with the end
-   group (the name wraps first), and the page's buttons take the line below. */
-.detailNarrow:has(> .detailEnd) > .detailTitles {
-  flex: 1 1 0;
-}
-
-.detailNarrow > .detailEnd {
-  align-self: flex-start;
-  margin-inline-start: 0;
-}
-
-.detailNarrow:has(> .detailEnd) > .detailActions {
-  flex-basis: 100%;
-}
-
-/* The tools and the ⋯ (DetailHeader `tools`) are one group of icons: each brings its own space around the glyph. */
-.detailHeader[data-tools] > .detailEnd {
-  gap: 0;
-}
-
-/* Under 600 px only the name shares the row of the tools and the ⋯: the state and facts under it take the header's whole
-   width, so a phone's header keeps to few lines. */
-.detailNarrow[data-tools] {
-  flex-wrap: wrap;
-}
-
-.detailNarrow[data-tools] > .detailMeta {
-  flex: 1 1 100%;
-}
-
-/* On their own line the page's buttons end at the pane's inset, where the body's cards end: the header's smaller end
-   padding (--sp-3) is for the frameless icons of the end group, whose glyphs then end at that same inset. */
 .detailStacked .detailActions,
 .detailNarrow:has(> .detailEnd) > .detailActions {
   padding-inline-end: max(0px, calc(var(--pane-inset, var(--sp-5)) - var(--sp-3)));
+}
+
+.detailHeader:not(:has(.detailEnd)) .detailTitles {
+  grid-column: 1 / -1;
+}
+
+.detailStacked .detailLeading + .detailTitle,
+.detailNarrow .detailLeading + .detailTitle {
+  min-inline-size: 0;
+}
+
+.detailHeader[data-tools] > .detailEnd {
+  gap: 0;
 }
 
 /* One pane: the list, or the detail with "‹ <page>", once the page's usable width cannot hold the list's least
@@ -583,14 +612,13 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .handle,
+  .split > .handle,
   .strip {
     display: none;
   }
 
   .hasDetail .list,
-  .hasDetail .header,
-  .hasDetail .viewsOfList {
+  .hasDetail .header {
     display: none;
   }
 
@@ -625,7 +653,6 @@
 .replace.hasDetail .handle,
 .replace.hasDetail .list,
 .replace.hasDetail .header,
-.replace.hasDetail .viewsOfList,
 .replace.hasDetail .paneCtl {
   display: none;
 }
@@ -646,6 +673,10 @@
   /* Phones: the page scrolls as one document (above the bottom bar and FAB padding the shell
      adds), not a short inner box cut off at the viewport. */
   .page {
+    /* The strip the bottom bar covers, as far as the main area reaches under it: while the action button is drawn at its
+       full width the main area ends above both (AppShell.module.css), and the page has nothing left to clear. */
+    --ld-strip: calc((1 - var(--shell-fab-drawn, 0)) * var(--shell-main-pad-end, 0px));
+
     height: auto;
     padding-block-start: var(--sp-3);
 
@@ -655,21 +686,27 @@
        here works whatever wraps the page. A flex wrapper would shrink the page below its content
        and put that padding mid-content, so the page keeps its content height here. */
     flex-shrink: 0;
-    padding-block-end: calc(var(--sp-4) + var(--shell-main-pad-end, 0px));
+    padding-block-end: calc(var(--sp-4) + var(--ld-strip));
 
     /* The main area keeps the same strip clear below its content, so where the page is laid out in the normal flow
        the strip would be kept twice: an empty band the height of the bottom bar above the bar. The end margin takes
        the page's copy back out of the flow (the two strips then overlap), and the least height grows by as much, so a
        short list's questions still sit at the bottom, right above the bar. A page that overflows a fixed-height frame
        is not moved by its margin and keeps the padding above as its only clearance. */
-    min-height: calc(100% + var(--shell-main-pad-end, 0px));
-    margin-block-end: calc(-1 * var(--shell-main-pad-end, 0px));
+    min-height: calc(100% + var(--ld-strip));
+    margin-block-end: calc(-1 * var(--ld-strip));
   }
 
   /* The slim line of Focus mode starts at the screen's top; the text keeps its inset. */
   .page.alone {
     min-height: 0;
     padding: 0 var(--pad-page) var(--sp-4);
+  }
+
+  /* The shared page head (kit/look) stands right under the bar, on the same left edge on every page. */
+  .page:has([data-phone-lead]) {
+    padding-block-start: 0;
+    padding-inline: var(--sp-4);
   }
 
   .split,
@@ -726,38 +763,6 @@
     background: var(--hx-bg);
   }
 
-  /* The name (with its status) gets its own line and wraps rather than being cut; the actions take the row below
-     and wrap among themselves. */
-  .detailTitles {
-    flex-basis: 100%;
-  }
-
-  /* The name has its line to itself here (DetailHeader starts the meta line with the state): a long name wraps beside
-     its mark, never drops under it, and the mark sits by its first line. */
-  .detailTitleLine {
-    flex-wrap: nowrap;
-    align-items: flex-start;
-  }
-
-  .detailLeading {
-    min-block-size: var(--lh-box-heading);
-  }
-
-  .detailLeading + .detailTitle {
-    flex: 1 1 0;
-    min-inline-size: 0;
-  }
-
-  .detailTitle {
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-
-  .detailActions {
-    flex: 1 1 auto;
-    flex-wrap: wrap;
-  }
-
   /* Thumb-size targets (--hit-narrow, whatever the pointer): the page's buttons in one row, and the ⋯, framed as in
      every head, centred on the name's first line. */
   .detailActions,
@@ -765,16 +770,19 @@
     --group-control-h: var(--hit-narrow);
   }
 
-  .detailNarrow > .detailEnd {
-    margin-block-start: calc((var(--lh-box-heading) - var(--hit-narrow)) / 2);
-  }
-
-  .detailNarrow:has([data-detail-leading]) > .detailEnd {
-    margin-block-start: calc((var(--sp-7) - var(--hit-narrow)) / 2);
-  }
-
   .back {
-    padding-inline: 0;
+    padding: 0;
+  }
+
+  .backSlot:has(> .back) ~ .detailTitle {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .back > button {
+    inline-size: var(--hit-narrow);
+    block-size: var(--hit-narrow);
   }
 
   /* The page scrolls as one document here, so the footer (Rent, Save) would sit below the fold:
@@ -795,4 +803,27 @@
     padding: var(--sp-3) var(--pane-page);
     background: var(--hx-bg);
   }
+}
+
+:root[data-hx-look="studio"] :is(.strip, .detail) {
+  --tabs-sticky-bg: var(--hx-bg);
+  --ring-gap: var(--hx-bg);
+
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+:root[data-hx-look="studio"] :is(.detailHeader, .detailFooter) {
+  background: var(--hx-bg);
+}
+
+:root[data-hx-look="studio"] .detail {
+  --sg-bw: 0px;
+  --sg-fill: transparent;
+}
+
+:root[data-hx-look="studio"] .detailTitle {
+  min-inline-size: 0;
+  font: var(--t-open-name);
 }

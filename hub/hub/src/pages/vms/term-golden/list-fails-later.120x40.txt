@@ -10,7 +10,7 @@
  Vault                 │
                        │    Name                    State ↑                     Memory        CPUs            Disk
 On atlas ▾             │    cache                   ● Starting                    1 GB           1           20 GB    ⋯
- Programs              │
+ Programs & apps       │
  Schedules             │  ── This computer ────────────────────────────────────────────────────────────────────────────
  Scripts               │  VMs need a bare-metal server, with KVM on for the computer.
  Logs                  │  ─────────────────────────────────────────────────────────────────────────────────────────────

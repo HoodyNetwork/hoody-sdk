@@ -238,7 +238,7 @@ const isStr = (v: unknown): v is string => typeof v === 'string';
 const optStr = (v: unknown): boolean => v === undefined || typeof v === 'string';
 type DecidedKind = Extract<ConvBlock, { k: 'decided' }>['d']['kind'];
 const DECIDED = new Set<string>(['once', 'session', 'deny', 'answered', 'declined', 'elsewhere', 'notUsed', 'ended'] satisfies DecidedKind[]);
-const STEP = new Set<string>(['ok', 'failed', 'unknown']);
+const STEP = new Set<string>(['ok', 'failed', 'unknown', 'notDone', 'notDecided']);
 /** A stored step row (never one still running), or null. What it says (the step's words, why it failed) is shown with its keys
  *  hidden, as the source hides them, whatever the stored copy holds. */
 function stepOf(v: unknown): StepView | null {
@@ -272,7 +272,7 @@ function blockOf(v: unknown): ConvBlock | null {
     case 'reply': return isStr(b.text) && typeof b.final === 'boolean' && (b.cost === null || typeof b.cost === 'number') && (b.at === null || typeof b.at === 'number')
       ? { k: 'reply', key: b.key, text: b.text, streaming: false, final: b.final, cost: b.cost as number | null, at: b.at as number | null, ...(isStr(b.cut) ? { cut: b.cut } : {}) } : null;
     case 'steps': {
-      if (!(b.state === 'ok' || b.state === 'failed' || b.state === 'unknown') || !isStr(b.label) || !Array.isArray(b.rows)) return null;
+      if (!(b.state === 'ok' || b.state === 'failed' || b.state === 'unknown' || b.state === 'notDone' || b.state === 'notDecided') || !isStr(b.label) || !Array.isArray(b.rows)) return null;
       const rows: StepView[] = [];
       for (const r of b.rows as unknown[]) { const x = stepOf(r); if (!x) return null; rows.push(x); }
       return { k: 'steps', key: b.key, label: b.label, state: b.state, rows };

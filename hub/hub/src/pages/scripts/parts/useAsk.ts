@@ -6,9 +6,8 @@
 // winner shows it, any other caller (a late read, another view, the warned close) shows nothing and changes no banner.
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useAiTurn, useAskStore } from '../data';
-import type { AiAnswer } from '../writer';
+import type { AiAnswer, Place, WriterPick } from '../writer';
 import type { CompScripts } from '../types';
-import type { Place } from '../writer';
 import { useChange } from './ops';
 
 export interface AskResult {
@@ -56,13 +55,13 @@ export function useAsk(scope: string, comp: CompScripts | undefined, path: strin
   });
   // Asked by the claim once it holds the store: only a view that still shows the place consumes the stored answer.
   const eligible = useCallback((): boolean => here.current === at, [at]);
-  const ask = useCallback(async (text: string, values?: unknown): Promise<AskResult | null> => {
+  const ask = useCallback(async (text: string, values?: unknown, pick?: WriterPick): Promise<AskResult | null> => {
     if (!comp || !text.trim() || !place) return null;
     let took = false;
     let held: unknown;
     let joined = false;
     const r = await ch.run(async () => {
-      const a = await ai.mutateAsync({ compId: comp.id, path, text, realm: comp.agentRealm ?? undefined, owner: comp.agent.writerOwner, values });
+      const a = await ai.mutateAsync({ pick, compId: comp.id, path, text, realm: comp.agentRealm ?? undefined, owner: comp.agent.writerOwner, values });
       // Read before the claim: the claim ends the ask and deletes them.
       held = ai.valuesOf(a);
       joined = ai.joined(a);
@@ -117,10 +116,31 @@ export function writerNote(agent: CompScripts['agent'] | undefined, o: { offered
 
 /** The agent's turn codes for a turn it ended at once, each with its own sentence (the agent: no model credential,
  *  another unconfigured session, a delegated agent not signed in, the realm gate unreadable or refusing). */
-const AGENT_TURN_NOTES = {
+const MODEL_NOTES = {
+  rate_limit: 'ai.err.limit',
+  rate_limited: 'ai.err.limit',
+  quota_wait_too_long: 'ai.err.limit',
+  hoody_budget_exceeded: 'ai.err.credit',
+  unknown_model: 'ai.err.model',
+  model_unavailable: 'ai.err.model',
+  unsupported_setting: 'ai.err.level',
+  unsupported_effort: 'ai.err.level',
+  provider_error: 'ai.err.provider',
+  provider_incomplete_response: 'ai.err.provider',
+  provider_unavailable: 'ai.err.provider',
+  provider_endpoint_disabled: 'ai.err.provider',
+  delegated_agent_unavailable: 'ai.err.provider',
+  writer_google: 'ai.err.google',
+  writer_claude: 'ai.err.claude',
   no_credentials: 'ai.err.noCredentials',
   session_unconfigured: 'ai.err.unconfigured',
   auth: 'ai.err.agentAuth',
+} as const;
+
+export const modelFailure = (code?: string): boolean => !!code && Object.hasOwn(MODEL_NOTES, code.toLowerCase());
+
+const AGENT_TURN_NOTES = {
+  ...MODEL_NOTES,
   restriction_unknown: 'ai.err.realmUnknown',
   realm_not_allowed: 'ai.err.realmNotAllowed',
 } as const;
@@ -134,6 +154,7 @@ type AskNoteKey = 'ai.err.cancelled' | 'ai.err.ceiling' | 'ai.err.binding' | 'ai
 /** The line for what ended an ask without an answer (its code), as the drawer, the form and the banner say it. An agent code with
  *  no sentence of its own is shown in the line (`ai.err.unknownCode`, `{{code}}` from askNoteVars). */
 export function askNoteKey(code: string | undefined): AskNoteKey {
+  if (code && modelFailure(code)) return MODEL_NOTES[code.toLowerCase() as keyof typeof MODEL_NOTES];
   if (code === 'cancelled') return 'ai.err.cancelled';
   if (code === 'NO_CEILING') return 'ai.err.ceiling';
   if (code === 'BINDING') return 'ai.err.binding';

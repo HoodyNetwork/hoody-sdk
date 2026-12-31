@@ -1,11 +1,11 @@
  ≡  ▐━┓ HOODY  AI                          ◆ Personal ▾  ○ atlas ▾  [A]  ^K · ?
+ Give an agent a task on this computer, or chat with a model.
   New chat
  ▌  Chats     Agents     Automations     Knowledge     Settings
 
   i atlas is stopped.
     [Start atlas] Open computer
     Show all computers
-
 
 
 

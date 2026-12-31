@@ -6,6 +6,7 @@ import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testin
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 // eslint-disable-next-line no-restricted-imports -- the shell's own words, to find its state, not page code
 import shell from '@shell/strings.en.json';
+import { startPicking } from './cards.testing';
 import { computers } from './fixtures';
 import { findByHandle, handleOf, pickByHandle, selOf } from './logic';
 import page from './page';
@@ -50,6 +51,7 @@ describe('computers: two with one name and the same last four characters', () =>
 
   it('ticking the second ticks it alone, and a bulk Stop goes to it alone', async () => {
     await openList();
+    await startPicking();
     await userEvent.click(within(rowOf(B)!).getByRole('checkbox'));
     expect(within(rowOf(B)!).getByRole('checkbox')).toBeChecked();
     expect(within(rowOf(A)!).getByRole('checkbox')).not.toBeChecked();
@@ -64,8 +66,8 @@ describe('computers: two with one name and the same last four characters', () =>
     const link = screen.getAllByRole('link').find((l) => decodeURIComponent(l.getAttribute('href') ?? '').includes(selOf(B)) && (l.getAttribute('href') ?? '').includes('tab=ports'));
     expect(link).toBeTruthy();
     await act(async () => { await userEvent.click(link!); });
-    await waitFor(() => expect(r.router.state.location.search).toMatchObject({ sel: selOf(B), tab: 'ports' }));
-    expect(await screen.findByRole('heading', { level: 2, name: B.name }, LONG)).toBeInTheDocument();
+    await waitFor(() => expect(r.router.state.location.search).toMatchObject({ sel: selOf(B), tab: 'programs' })); // where the ports stand now
+    expect(await screen.findByRole('heading', { name: B.name }, LONG)).toBeInTheDocument();
   }, 60000);
 });
 
@@ -76,7 +78,7 @@ describe('computers: a link from before in a list of several pages', () => {
 
   it('every page read, one match: it opens, nothing is asked', async () => {
     const r = await renderPage(page, { path, rules: [pages(() => answers.ok({ data: { computers: [computers.find((c) => c.name === 'atlas')!], pagination: { totalPages: 2 } } }))] });
-    expect(await screen.findByRole('heading', { level: 2, name: A.name }, LONG)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: A.name }, LONG)).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: shell['lc.pick.title'] })).toBeNull();
     await waitFor(() => expect(r.router.state.location.search).toMatchObject({ sel: selOf(A) }));
   }, 60000);

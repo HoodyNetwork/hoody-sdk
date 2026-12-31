@@ -5,7 +5,9 @@
 // named). Nothing here sends a message or changes the top bar; Start is the source's own (one start, a lost answer read
 // back from the computer, the chat opens by itself once its agent answers).
 // ComputerNotice: the same words and ways where a chat list stands empty for that reason.
+import { hostEnv } from '@core';
 import { Band, Button, Notice, Row, TextButton, followPageLink, useGo, usePageLink, useStrings, type IconName } from '@kit';
+import { StateNote, type StateNoteKind } from '@kit/chat/StateNote';
 import type { ReactNode } from 'react';
 import { links as computerLinks } from '../../computers/links';
 import strings from './Conversation.strings.en.json';
@@ -83,11 +85,23 @@ function useWords(state: ComputerBandState) {
       {rest.map((a) => <TextButton key={a.label} {...(a.literal ? { literal: true } : {})} onPress={a.onPress}>{a.label}</TextButton>)}
     </>
   ) : undefined;
-  return { text, tone, icon, actions };
+  return { text, tone, icon, actions, first, rest };
 }
 
+/** Which of the chat's states this is, for its sign. */
+const NOTE: Partial<Record<ComputerBandState['k'], StateNoteKind>> = { stopped: 'off', starting: 'starting', provisioning: 'starting', finding: 'starting' };
+
+/** In a browser the same note as every other reason a chat stands still (kit/chat StateNote); in the terminal a band. */
 export function ComputerBand({ state }: { state: ComputerBandState }) {
-  const { text, tone, icon, actions } = useWords(state);
+  const { text, tone, icon, actions, first, rest } = useWords(state);
+  if (hostEnv().browserPage === true) {
+    return (
+      <StateNote
+        band={state.k} kind={NOTE[state.k] ?? 'unreachable'} title={text} main={first}
+        other={rest.length > 0 ? rest.map((a) => <TextButton key={a.label} {...(a.literal ? { literal: true } : {})} onPress={a.onPress}>{a.label}</TextButton>) : undefined}
+      />
+    );
+  }
   return (
     <Band size="table" tone={tone} /* noDetails: the source keeps the computer's state only (ComputerBandState), never a rejection */{...(icon ? { icon } : {})} {...(actions ? { actions } : {})}>
       <span data-computer-band={state.k}>{text}</span>

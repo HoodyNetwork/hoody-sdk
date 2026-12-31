@@ -10,7 +10,7 @@
  Vault                 │  ┃
                        │  A key is made for you when it goes live.
 On atlas ▾             │
- Programs              │
+ Programs & apps       │
  Schedules             │
 ▌Scripts               │
  Logs                  │

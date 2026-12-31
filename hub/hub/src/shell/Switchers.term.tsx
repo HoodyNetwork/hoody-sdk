@@ -5,8 +5,9 @@
 // PhoneContext (the web's phone chip) draws nothing: a narrow terminal keeps both switchers in the top bar, shortened.
 import { useEffect } from 'react';
 import type * as Web from './Switchers';
+import { useRestartGoesOn } from '@kit/states/RestartComputer';
 import { useStrings } from '@kit/strings';
-import { initials, shownStateOf, switchTarget, useShellData } from './context';
+import { initials, shownStateOf, switchTarget, useComputerLight, useShellData } from './context';
 import { shownRealmName } from './realmName';
 import { useCan } from '@core';
 import { usePageLink, useServedPageLink } from './pageLinks';
@@ -29,6 +30,13 @@ export const useComputerSwitcherReady: typeof Web.useComputerSwitcherReady = () 
 /** A terminal's top bar keeps its switchers: no design draws there, so neither of these two is ever the case. */
 export const useSwitcherInMenu: typeof Web.useSwitcherInMenu = () => false;
 export const openMenuSwitcher: typeof Web.openMenuSwitcher = () => false;
+
+/** What the web's menu and top bar take from the switchers. The terminal's menus have their own rows for it
+ *  (src/term/shell/Menus.tsx), so nothing is offered here. */
+export const useGetComputerLink: typeof Web.useGetComputerLink = () => null;
+export const useGetServerLink: typeof Web.useGetServerLink = () => null;
+export const useSwitcherOpener: typeof Web.useSwitcherOpener = () => {};
+export const useRealmActions: typeof Web.useRealmActions = () => ({ share: null, create: null, rename: null, limit: { use: null, reached: false, reason: '' } });
 
 /** A realm label up to this many cells is never cut: a long computer name beside it takes the loss (at 80 columns the
  *  bar drew `◆ 0123…ef` beside `● my-computer-copy…`). A longer realm name shrinks like the computer's. */
@@ -81,6 +89,8 @@ export const ComputerSwitcher: typeof Web.ComputerSwitcher = () => {
   const getLink = usePageLink('computers');
   const canGet = useCan('account') && !!getLink;
   const current = data.computers.find((c) => c.id === data.computerId);
+  const goesOn = useRestartGoesOn(current?.id);
+  const lightOf = useComputerLight();
   const any = data.computers.length > 0;
   const read = any ? undefined : data.computersRead;
   const shows = any || canGet || (read !== undefined && !!data.retryComputers);
@@ -92,7 +102,9 @@ export const ComputerSwitcher: typeof Web.ComputerSwitcher = () => {
   // disagree on a flag's width (two cells, or two letters), which would shift the rest of the bar. While the list
   // loads the words say so themselves ("Loading computers…"): no mark of its own (it drew "… Loading computers…").
   // The mark says what the menu's word says: an expired server's computer may still report that it runs.
-  const mark = current ? (shownStateOf(current) === 'running' ? '● ' : '○ ') : '';
+  // While a restart pressed here goes on, it does not run, though the list may still say so. The width stays.
+  // One that gives no answer has no full mark either (useComputerLight); the menu says it in words.
+  const mark = current ? (lightOf(shownStateOf(current), current.id) === 'running' &&(goesOn === null || goesOn === 'back') ? '● ' : '○ ') : '';
   return <Trigger label={`${mark}${name}`} caret=" ▾" open={open} onPress={() => toggleMenu('computer')} />;
 };
 
@@ -106,6 +118,9 @@ export const AccountMenu: typeof Web.AccountMenu = ({ onOpenShortcuts }) => {
   const t = useStrings(strings);
   return <Trigger label={`[${initials(data.account?.name)}]`} name={t('top.account')} open={open} onPress={() => toggleMenu('account')} colour="muted" keep />;
 };
+
+/** A terminal has one palette, so no themes. */
+export const AccountThemes: typeof Web.AccountThemes = () => null;
 
 /** Leaves context selection to the terminal's individual switchers. */
 export const PhoneContext: typeof Web.PhoneContext = () => null;

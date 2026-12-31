@@ -24,7 +24,7 @@ export const RECENT_MAX = 5;
 
 const col = createColumnHelper<OpenApp>();
 
-export function RecentSection({ a, computer, cards, q = '', pick, onRun }: { a: Apps; computer: string; cards?: LauncherCards | undefined; q?: string; pick?: PickHost; onRun?: (p: LaunchPick) => void }) {
+export function RecentSection({ a, computer, cards, q = '', pick, onRun, but }: { a: Apps; computer: string; cards?: LauncherCards | undefined; q?: string; pick?: PickHost; onRun?: (p: LaunchPick) => void; /** Rows that stand elsewhere in the same place already, by key. */ but?: ReadonlySet<string> | undefined }) {
   const { rows } = a;
   const t = useStrings(strings);
   const go = useGo();
@@ -85,7 +85,7 @@ export function RecentSection({ a, computer, cards, q = '', pick, onRun }: { a: 
     [t, rows, a.snap.patches, picker, actions],
   );
   if (cards) {
-    const items = [...rows].sort((x, y) => y.startedAt - x.startedAt).filter((r) => matchesSearch([r.name], q)).slice(0, cards.show === 'recent' ? 12 : RECENT_MAX);
+    const items = [...rows].sort((x, y) => y.startedAt - x.startedAt).filter((r) => !but?.has(r.key) && matchesSearch([r.name], q)).slice(0, cards.show === 'recent' ? 12 : RECENT_MAX);
     if (items.length === 0) return null;
     const title = t('launch.recent', { computer });
     const press = (k: string) => {
@@ -109,11 +109,14 @@ export function RecentSection({ a, computer, cards, q = '', pick, onRun }: { a: 
           renderCard={(r) => {
             const v = launchOf(r, rows);
             const act = cellActionOf(r, v, a.seeOpen);
+            const mark = cardMark(cards, r.name, r.catalogId, r.agent);
+            const state = shortState(t, v.key);
+            if (cards.card) return cards.card({ title: r.name, mark, words: act ? t('cards.recent.next', { opens: state, action: t(actionKey(a, act)) }) : state });
             return (
               <PickCard
                 title={r.name}
-                mark={cardMark(cards, r.name, r.catalogId, r.agent)}
-                end={<StatusPill tone={TONE[v.tone]} dot><bdi className={s.appState}>{shortState(t, v.key)}</bdi></StatusPill>}
+                mark={mark}
+                end={<StatusPill tone={TONE[v.tone]} dot><bdi className={s.appState}>{state}</bdi></StatusPill>}
                 note={act ? t('cards.recent.next', { opens: opensWord(t, r.opensIn), action: t(actionKey(a, act)) }) : opensWord(t, r.opensIn)}
               />
             );

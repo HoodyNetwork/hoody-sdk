@@ -74,7 +74,7 @@
   "bots.noneRunning": "Tidak ada Bot di komputer yang sedang berjalan",
   "bots.reading": "Mencari Bot Anda",
   "bots.failed": "Bot di {{names}} tidak dapat dibaca.",
-  "bots.waits": "Menunggu Anda",
+  "bots.waits": "Perlu Anda",
   "bots.last": "Terakhir aktif {{time}}",
   "bots.fresh": "Belum ada yang menulis kepadanya",
   "ask.next": "Pertanyaan berikutnya",

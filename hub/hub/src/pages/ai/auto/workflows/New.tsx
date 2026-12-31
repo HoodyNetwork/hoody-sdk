@@ -13,9 +13,11 @@
 // run only while the context shown now names that same scope, under a capture taken at the press; otherwise nothing is
 // read or sent and the drawer says why.
 import { capture, useCore, type Ctx } from '@core';
+import { ActionLink } from '../actionLink';
 import {
-  Band, Button, CodeEditor, ConfirmDialog, Drawer, EntityPicker, Outcome, RadioGroup, ReasonButton, SegmentedControl, Stack, TextButton, TextField, useStrings,
+  Band, Button, CodeEditor, ConfirmDialog, Drawer, EntityPicker, FormSection, Outcome, ReasonButton, SegmentedControl, Stack, TextButton, TextField, useGo, useStrings,
 } from '@kit';
+import { PickField, PickTiles } from '../../../../kit/pick';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { nameProblem, nameTaken, type CheckResult } from './create';
 import { checkAgain, createAttempts as defaultStore, scopeOf, sendCreate, type CreateAttempt, type CreateAttempts } from './createAttempts';
@@ -46,6 +48,8 @@ export interface NewWorkflowProps {
   /** Opens with A copy of… this workflow (Make a copy…). */
   copyOf?: string;
   onClose(): void;
+  /** Closes the drawer and shows this chat, in one step; without it, the drawer closes and the page goes there. */
+  onLeave?: (href: string) => void;
   /** The workflow is on the computer (created, or proved by Check again): the list opens it. */
   onCreated(name: string): void;
   /** Tests. */
@@ -55,7 +59,7 @@ export interface NewWorkflowProps {
 
 type CopyRead = { phase: 'idle' } | { phase: 'reading'; of: string } | { phase: 'read'; of: string } | { phase: 'failed'; of: string; error: unknown };
 
-export function NewWorkflow({ computer, realm, listed, copyOf, onClose, onCreated, store = defaultStore, makeApi }: NewWorkflowProps) {
+export function NewWorkflow({ computer, realm, listed, copyOf, onClose, onLeave, onCreated, store = defaultStore, makeApi }: NewWorkflowProps) {
   const t = useStrings(strings);
   const [opened] = useState(() => {
     const c = capture(); const r = realm ?? c.realm ?? ''; const at = c.target;
@@ -90,7 +94,8 @@ export function NewWorkflow({ computer, realm, listed, copyOf, onClose, onCreate
   const out = useRef(false);
   // What the person typed on the source side: a name, a changed blank, another workflow to copy, a changed copy.
   const formWords = name !== '' || blank !== blankStart || pick !== copyOf || [...copies.values()].some((x) => x.text !== x.start);
-  const ask = useNewAsk({ computer, at: moved ? null : opened.at, stay: mode === 'source', formWords, onLeave: onClose });
+  const go = useGo();
+  const ask = useNewAsk({ computer, at: moved ? null : opened.at, stay: mode === 'source', formWords, onLeave: onLeave ?? ((href) => { onClose(); go(href); }) });
 
   // A copy reads its source once per pick (or Try again). Every change of pick or Start from retires the read out, so
   // only the read of the pick shown now can fill the editor; a cleared pick leaves nothing to create from. A copy the person
@@ -164,16 +169,13 @@ export function NewWorkflow({ computer, realm, listed, copyOf, onClose, onCreate
     }
   };
 
-  const primary = moved ? (
-    <ReasonButton variant="primary" reason={t('new.moved', { computer })}>{t('new.create')}</ReasonButton>
-  ) : heldName ? (
-    <ReasonButton variant="primary" reason={t('new.heldReason', { name, computer })}>{t('new.create')}</ReasonButton>
-  ) : live?.phase === 'unknown' ? undefined : !busy && name === '' ? (
-    // Nothing is typed yet: the field shows no error for an empty name, so the button says what it waits for.
-    <ReasonButton variant="primary" reason={t('new.name.empty')}>{t('new.create')}</ReasonButton>
-  ) : !busy && from === 'copy' && !pick ? (
-    <ReasonButton variant="primary" reason={t('new.copyOf.need')}>{t('new.create')}</ReasonButton>
-  ) : (
+  // What Create waits for, said beside it in the foot. The name's field shows no error while nothing is typed yet.
+  const why = moved ? t('new.moved', { computer })
+    : heldName ? t('new.heldReason', { name, computer })
+      : live?.phase === 'unknown' || busy ? ''
+        : name === '' ? t('new.name.empty')
+          : from === 'copy' && !pick ? t('new.copyOf.need') : '';
+  const primary = why ? <ReasonButton variant="primary" reason={why}>{t('new.create')}</ReasonButton> : live?.phase === 'unknown' ? undefined : (
     <Button variant="primary" isDisabled={busy || !def || !('def' in def) || problem !== null || taken !== null} onPress={() => void create()}>
       {t('new.create')}
     </Button>
@@ -184,19 +186,22 @@ export function NewWorkflow({ computer, realm, listed, copyOf, onClose, onCreate
   const existing = !moved && mode === 'source' && mine && !live && (mine.phase === 'done' || mine.outcome?.k === 'exists') ? mine.name : null;
 
   return (
-    <Drawer
+    <Drawer sign="steps"
       isOpen
       onOpenChange={(o) => !o && onClose()}
       title={t('new.title')}
-      subtitle={t('new.subtitle', { computer })}
-      size="md"
+      why={t('new.subtitle', { computer })}
+      size="md" height="fit"
       resizeKey="ai-workflow-new"
       overlayId="ai-workflow-new"
       busy={busy}
+      {...(busy ? {} : { guardParams: ['win', 'sel', 'view'] })}
       // The chat opened, on the asking side: leaving for it is the point, so nothing asks first (a leave guard read now would hold the chat back).
       dirty={(mode === 'source' || ask.phase.k !== 'opened') && !busy && (formWords || (!ask.busy && ask.text.trim() !== ''))}
       // Moved to another scope: the held create belongs to the opening one, so it is not shown (nor its Check again) here.
-      outcome={moved || mode === 'ask' ? undefined : <MineOutcome t={t} a={mine} live={live} name={mine?.name ?? name} computer={computer} checked={checked} checking={checking} onCheck={() => mine && void check(mine)} />}
+      outcome={moved || mode === 'ask' || !mine ? undefined : <MineOutcome t={t} a={mine} live={live} name={mine?.name ?? name} computer={computer} checked={checked} checking={checking} onCheck={() => mine && void check(mine)} />}
+      // Another computer or realm is said by the band in the window already.
+      reason={moved ? undefined : (mode === 'ask' ? ask.why : why) || undefined}
       primary={mode === 'ask' ? <AskPrimary ask={ask} moved={moved} computer={computer} /> : primary}
       secondary={existing !== null ? <TextButton onPress={() => onCreated(existing)}>{t('new.open')}</TextButton> : undefined}
     >
@@ -210,54 +215,61 @@ export function NewWorkflow({ computer, realm, listed, copyOf, onClose, onCreate
             { id: 'source', label: t('new.mode.write'), isDisabled: mode === 'ask' && ask.busy },
           ]}
         />
-        {mode === 'ask' ? <AskBody ask={ask} computer={computer} moved={moved} /> : <Stack gap={4}>
-          {moved && (
-            <Band tone="warn" size="table" /* noDetails: nothing was asked of the agent; the words say what changed */>{t('new.moved', { computer })}</Band>
-          )}
-          {!moved && <HeldCreates computer={computer} realm={r} store={store} makeApi={makeApi} onCreated={(n) => { if (n === mine?.name) onCreated(n); }} skip={live?.phase === 'unknown' ? live : null} />}
-          <TextField
-            label={t('new.name')}
-            placeholder={t('new.nameEx')}
-            value={name}
-            onChange={setName}
-            isDisabled={busy}
-            isRequired
-            description={taken ? t(`new.taken.${taken}`, { name, computer }) : undefined}
-            errorMessage={name !== '' && problem ? t(`new.name.${problem}`) : undefined}
-            isInvalid={name !== '' && problem !== null}
-          />
-          <RadioGroup<From>
-            variant="cards"
-            columns={2}
-            label={t('new.from')}
-            value={from}
-            onChange={setFrom}
-            isDisabled={busy}
-            options={[{ value: 'blank', label: t('new.from.blank') }, { value: 'copy', label: t('new.from.copy') }]}
-          />
-          {from === 'copy' && (
-            <EntityPicker<string>
-              label={t('new.copyOf')}
-              value={pick}
-              onChange={(v) => setPick(v ?? undefined)}
+        {mode === 'ask' ? <AskBody ask={ask} computer={computer} moved={moved} /> : <>
+          <FormSection label={t('new.mode.write')}>
+            {moved && (
+              <Band tone="warn" size="table" /* noDetails: nothing was asked of the agent; the words say what changed */>{t('new.moved', { computer })}</Band>
+            )}
+            {!moved && <HeldCreates computer={computer} realm={r} store={store} makeApi={makeApi} onCreated={(n) => { if (n === mine?.name) onCreated(n); }} skip={live?.phase === 'unknown' ? live : null} />}
+            <TextField
+              label={t('new.name')}
+              placeholder={t('new.nameEx')}
+              value={name}
+              onChange={setName}
               isDisabled={busy}
-              options={listed?.map((w) => ({ value: w.name, label: w.name }))}
-              isLoading={listed === undefined}
-              error={read.phase === 'failed' ? read.error ?? new Error(t('new.copyFailed')) : undefined}
-              onRetry={() => setRetry((n) => n + 1)}
+              isRequired
+              description={taken ? t(`new.taken.${taken}`, { name, computer }) : undefined}
+              errorMessage={name !== '' && problem ? t(`new.name.${problem}`) : undefined}
+              isInvalid={name !== '' && problem !== null}
             />
-          )}
+            <PickField label={t('new.from')}>
+              {({ label }) => (
+                <PickTiles<From>
+                  label={label}
+                  value={from}
+                  onChange={setFrom}
+                  isDisabled={busy}
+                  options={[{ value: 'blank', label: t('new.from.blank') }, { value: 'copy', label: t('new.from.copy') }]}
+                />
+              )}
+            </PickField>
+            {from === 'copy' && (
+              <EntityPicker<string>
+                label={t('new.copyOf')}
+                value={pick}
+                onChange={(v) => setPick(v ?? undefined)}
+                isDisabled={busy}
+                options={listed?.map((w) => ({ value: w.name, label: w.name }))}
+                isLoading={listed === undefined}
+                error={read.phase === 'failed' ? read.error ?? new Error(t('new.copyFailed')) : undefined}
+                onRetry={() => setRetry((n) => n + 1)}
+              />
+            )}
+          </FormSection>
           {text !== null && (
-            <CodeEditor
-              label={t('new.definition')}
-              value={text}
-              readOnly={busy}
-              onChange={from === 'blank' ? setBlank : changeCopy}
-              rows={14}
-              problems={problems}
-            />
+            <FormSection label={t('new.definition')}>
+              <CodeEditor
+                label={t('new.definition')}
+                value={text}
+                readOnly={busy}
+                onChange={from === 'blank' ? setBlank : changeCopy}
+                rows={14}
+                lang="json"
+                problems={problems}
+              />
+            </FormSection>
           )}
-        </Stack>}
+        </>}
       </Stack>
     </Drawer>
   );
@@ -269,6 +281,7 @@ function definitionProblems(t: T, d: Extract<ReturnType<typeof definitionOf>, { 
 }
 
 export interface HeldCreatesProps {
+  routed?: boolean;
   computer: string;
   /** The realm shown (null: the realm shown now). */
   realm: string | null;
@@ -284,7 +297,7 @@ export interface HeldCreatesProps {
  *  with Check again (it only reads) and Stop tracking (a confirm). A create still out (its PUT unanswered) is listed as
  *  sending, with both off: stopping it would free its name for a second PUT before the first settled. Nothing when none
  *  is held. */
-export function HeldCreates({ computer, realm, onCreated, skip = null, store = defaultStore, makeApi }: HeldCreatesProps) {
+export function HeldCreates({ routed, computer, realm, onCreated, skip = null, store = defaultStore, makeApi }: HeldCreatesProps) {
   const t = useStrings(strings);
   useSyncExternalStore(store.subscribe, store.version);
   const scope = scopeOf(capture(), realm ?? capture().realm ?? '');
@@ -306,6 +319,10 @@ export function HeldCreates({ computer, realm, onCreated, skip = null, store = d
   if (held.length === 0 && stopping === null) return null;
   return (
     <>
+      {routed && <ActionLink prefix="creation-stop-" review={(name) => {
+        const attempt = held.find((a) => a.name === name && a.phase === 'unknown');
+        if (attempt && !checking) setStopping(attempt);
+      }} />}
       {held.map((a) => (
         <Band
           key={a.key}
@@ -320,7 +337,7 @@ export function HeldCreates({ computer, realm, onCreated, skip = null, store = d
           {heldWords(t, a, checked.get(a), computer)}
         </Band>
       ))}
-      <ConfirmDialog
+      <ConfirmDialog sign="steps"
         isOpen={stopping !== null}
         onOpenChange={(o) => !o && setStopping(null)}
         overlayId="ai-workflow-new-stop"

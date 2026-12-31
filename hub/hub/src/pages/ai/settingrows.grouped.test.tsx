@@ -24,7 +24,7 @@ describe('AI page: no bare setting row', () => {
   it('Models & keys, Advanced opened', async () => {
     cleanup();
     await renderPage(page, { path: links.list });
-    await screen.findByText(strings['def.helper'], undefined, SLOW);
+    await screen.findAllByText(strings['def.helper'], undefined, SLOW);
     // The card's own title is the fold (the rail's entry of the same name folds nothing).
     await userEvent.click(screen.getByRole('button', { name: strings['sec.advanced'], expanded: false }));
     await screen.findByText(strings['adv.accounts'], undefined, SLOW);
@@ -47,7 +47,7 @@ describe('AI page: no bare setting row', () => {
     await userEvent.type(within(d).getByRole('searchbox', { name: skillStrings['hub.search'] }), 'change');
     await userEvent.click(within(d).getByRole('button', { name: skillStrings['hub.searchGo'] }));
     await within(d).findByText('changelog', undefined, SLOW);
-    await userEvent.click(within(d).getByRole('button', { name: skillStrings['hub.read'].replace('{{name}}', 'changelog') }));
+    await userEvent.click(within(d).getByText('changelog').closest('[data-row-opens]')!);
     await within(d).findByRole('button', { name: skillStrings['hub.install'] }, SLOW);
     expect(bareRows()).toEqual([]);
   });

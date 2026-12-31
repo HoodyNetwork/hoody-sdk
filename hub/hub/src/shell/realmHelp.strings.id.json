@@ -1,0 +1,11 @@
+{
+  "title": "Apa itu ranah?",
+  "own": "Tampilan terpisah",
+  "ownNote": "Anda hanya melihat komputer, Bot, dan rahasianya.",
+  "one": "Satu untuk staging",
+  "oneNote": "Terpisah dari production.",
+  "share": "Bagikan satu ranah",
+  "shareNote": "Penerima mendapat semua komputer di dalamnya, bukan ranah Anda yang lain, brankas, atau dompet Anda.",
+  "more": "Pelajari selengkapnya",
+  "uncounted": "Komputer belum dihitung"
+}

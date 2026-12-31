@@ -10,7 +10,7 @@ const SLOW = { timeout: 10000 };
 
 describe('account: the location cell shows the country flag and name', () => {
   it('sessions: shows IP beside flag and country name, with no dangling separator dot or bare code', async () => {
-    await renderPage(page);
+    await renderPage(page, { path: '/account?section=sessions' });
     const t = await screen.findByRole('table', { name: strings['s.title'] }, SLOW);
     const deRow = (await within(t).findAllByText(/198\.51\.100\.7/, undefined, SLOW))[0]!.closest('tr') as HTMLElement;
     expect(deRow.textContent).toContain('198.51.100.7\u2002🇩🇪\u2002Germany');

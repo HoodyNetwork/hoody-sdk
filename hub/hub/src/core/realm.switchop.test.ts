@@ -2,7 +2,7 @@
 // started, and switchRevision tells a switch started elsewhere from load()'s own fallback. The first three tests are
 // the original ones; the rest were added later.
 import { describe, expect, it } from 'vitest';
-import { bump, gen, realm as selected, snapshot } from './ctx';
+import { bump, gen, onBump, realm as selected, setTarget, snapshot } from './ctx';
 import { suspend } from './lifecycle';
 import { beginSwitch, endAccount, load, onRealmNotice, switching, switchRevision, switchTo, type RealmNotice } from './realm';
 import * as shell from './shell';
@@ -169,5 +169,30 @@ describe('a switch whose generation ended under it', () => {
     second.res();
     expect(await b.done).toBe(true);
     expect([selected(), switching()]).toEqual([R3, null]);
+  });
+});
+
+describe('the computer shown, after a switch', () => {
+  const A = { project: { id: 'p1' }, container: { id: 'c-a', server_name: 'n1' } };
+  it('a switch to a realm lets it go in the same step: nothing acts on it while that realm has not answered', async () => {
+    boot({ realm: R1 });
+    onFetch(() => ({ status: 200, body: {} }));
+    setTarget(A);
+    const seen: unknown[] = [];
+    const off = onBump(() => { seen.push([selected(), snapshot().target]); });
+    expect(await switchTo(R2)).toBe(true);
+    off();
+    expect(seen).toEqual([[R2, null]]);
+    expect(snapshot().target).toBeNull();
+  });
+  it('all realms hold it, so a switch to them keeps it; a failed switch does too', async () => {
+    boot({ realm: R1 });
+    onFetch(() => ({ status: 200, body: {} }));
+    setTarget(A);
+    expect(await switchTo('all')).toBe(true);
+    expect(snapshot().target).toEqual(A);
+    onFetch(() => ({ status: 500, body: {} }));
+    expect(await switchTo(R2)).toBe(false);
+    expect(snapshot().target).toEqual(A);
   });
 });

@@ -5,6 +5,7 @@ import { act, fireEvent } from '@testing-library/react';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { addOdd, finishCopy, oldListingWhile, removeItem, resetFiles, rewriteFile, sentChanges } from './fixtures';
 import page from './page';
+import { interpolate } from '@kit';
 import strings from './strings.en.json';
 import ts from './Transfer.strings.en.json';
 
@@ -24,11 +25,12 @@ async function openMenu(name: RegExp) {
   const r = await row(name);
   await userEvent.click(within(r).getByRole('button', { name: /actions|more/i }));
 }
+/** Of two folders shown, Copy and Move name the other one ("Copy to tmp"); every other entry has its own words. */
+const toSide = (action: string) => (action === ts['action.copy'] ? /^Copy to ./ : action === ts['action.move'] ? /^Move to ./ : new RegExp(`^${action}`));
 async function rowAction(name: RegExp, action: string) {
   await openMenu(name);
-  await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${action}`) }));
+  await userEvent.click(await screen.findByRole('menuitem', { name: toSide(action) }));
 }
-const where = (path: string) => fill(ts.where, { computer: 'atlas', path });
 
 beforeEach(() => resetFiles());
 
@@ -37,8 +39,9 @@ describe('copy to the other side', { timeout: LIMIT }, () => {
     await renderPage(page, two('/home/ada', '/tmp'));
     await rowAction(/notes\.txt/, ts['action.copy']);
     const d = await dialog();
-    expect(within(d).getByText(where('/home/ada/notes.txt'))).toBeInTheDocument();
-    expect(await within(d).findByText(where('/tmp/notes.txt'))).toBeInTheDocument();
+    expect(within(within(d).getByRole('group', { name: ts.from })).getByTitle('/home/ada/notes.txt')).toBeInTheDocument();
+    expect(await within(within(d).getByRole('group', { name: ts.to })).findByTitle('/tmp/notes.txt')).toBeInTheDocument();
+    expect(within(d).getByRole('group', { name: ts.from }).textContent).toContain('atlas');
     await userEvent.click(within(d).getByRole('button', { name: ts['copy.primary'] }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(sentChanges).toEqual(['copy:/home/ada/notes.txt>/tmp/notes.txt']);
@@ -54,7 +57,7 @@ describe('copy to the other side', { timeout: LIMIT }, () => {
     await rowAction(/notes\.txt/, ts['action.copy']);
     d = await dialog();
     expect(await within(d).findByText(fill(ts['copy.taken'], { name: 'notes.txt', folder: '/home/ada/projects', newName: 'notes-1.txt' }))).toBeInTheDocument();
-    expect(within(d).getByText(where('/home/ada/projects/notes-1.txt'))).toBeInTheDocument();
+    expect(within(d).getByTitle('/home/ada/projects/notes-1.txt')).toBeInTheDocument();
     await userEvent.click(within(d).getByRole('button', { name: ts['copy.primary'] }));
     await waitFor(() => expect(sentChanges).toEqual(['copy:/home/ada/notes.txt>/home/ada/projects/notes.txt', 'copy:/home/ada/notes.txt>/home/ada/projects/notes-1.txt']));
   });
@@ -71,13 +74,13 @@ describe('copy to the other side', { timeout: LIMIT }, () => {
     expect(await screen.findAllByText(fill(ts['held.copy'], { name: 'notes.txt', dest: '/tmp/notes.txt' }))).not.toHaveLength(0);
     await rowAction(/notes\.txt/, ts['action.copy']);
     const again = await dialog();
-    expect(await within(again).findByText(strings['changes.overlap'])).toBeInTheDocument();
+    expect(await within(again).findByText(interpolate(strings['changes.overlap'], { name: 'atlas' }))).toBeInTheDocument();
     expect(within(again).getByRole('button', { name: ts['copy.primary'] })).toBeDisabled();
     await userEvent.click(within(again).getByRole('button', { name: (n, el) => /^close$|^cancel$/i.test(n) && !el.hasAttribute('data-dialog-close') }));
     // So is any other item's copy on this computer: changes there go one at a time.
     await rowAction(/report\.pdf/, ts['action.copy']);
     const another = await dialog();
-    expect(await within(another).findByText(strings['changes.overlap'])).toBeInTheDocument();
+    expect(await within(another).findByText(interpolate(strings['changes.overlap'], { name: 'atlas' }))).toBeInTheDocument();
     expect(within(another).getByRole('button', { name: ts['copy.primary'] })).toBeDisabled();
     await userEvent.click(within(another).getByRole('button', { name: (n, el) => /^close$|^cancel$/i.test(n) && !el.hasAttribute('data-dialog-close') }));
     await userEvent.click(screen.getAllByRole('button', { name: /check again/i })[0]!);
@@ -160,8 +163,8 @@ describe('copy to the other side', { timeout: LIMIT }, () => {
     await act(async () => { await new Promise((r) => setTimeout(r, 300)); });
     expect(screen.getByRole('dialog')).toBe(d);
     expect(within(d).getByText(/may have gone through/i)).toBeInTheDocument();
-    expect(within(d).getByText(where('/tmp/notes.txt'))).toBeInTheDocument();
-    expect(within(d).queryByText(where('/tmp/notes-1.txt'))).toBeNull();
+    expect(within(d).getByTitle('/tmp/notes.txt')).toBeInTheDocument();
+    expect(within(d).queryByTitle('/tmp/notes-1.txt')).toBeNull();
   }, LIMIT);
 
   it('a lost copy whose destination now holds other bytes stays held (the copy may have landed and been changed since): never "wasn\'t copied", never done, never sent again', async () => {
@@ -278,7 +281,7 @@ describe('move to the other side', { timeout: LIMIT }, () => {
     await renderPage(page, two('/', '/tmp'));
     await rowAction(/\bsrv\b/, ts['action.move']);
     const d = await dialog();
-    expect(await within(d).findByText(fill(ts['move.holdsMount'], { name: 'Photos' }))).toBeInTheDocument();
+    expect(await within(d).findByText(interpolate(ts['move.holdsMount'], { name: 'Photos', computer: 'atlas' }))).toBeInTheDocument();
     expect(within(d).getByRole('button', { name: ts['move.primary'] })).toBeDisabled();
   });
 
@@ -286,7 +289,7 @@ describe('move to the other side', { timeout: LIMIT }, () => {
     await renderPage(page, two('/home/ada', '/tmp', 'atlas.00a1', 'mountsDown'));
     await rowAction(/projects/, ts['action.move']);
     const d = await dialog();
-    expect(await within(d).findByText(ts['move.mountsUnknown'])).toBeInTheDocument();
+    expect(await within(d).findByText(interpolate(ts['move.mountsUnknown'], { computer: 'atlas' }))).toBeInTheDocument();
     expect(within(d).getByRole('button', { name: ts['move.primary'] })).toBeDisabled();
   });
 
@@ -333,7 +336,7 @@ describe('when it is not offered', { timeout: LIMIT }, () => {
   const reasonFor = async (setup: ReturnType<typeof two>, item: RegExp, text: string, action = ts['action.copy']) => {
     await renderPage(page, setup);
     await openMenu(item);
-    const copy = await screen.findByRole('menuitem', { name: new RegExp(`^${action}`) });
+    const copy = await screen.findByRole('menuitem', { name: toSide(action) });
     expect(copy).toHaveAttribute('aria-disabled', 'true');
     // The menu says a reason on the item or once as its group's note; either way the item names it.
     expect(copy).toHaveAccessibleDescription(expect.stringContaining(text));
@@ -470,7 +473,7 @@ describe('copy a folder', { timeout: LIMIT }, () => {
     // Another change on this computer stays refused while it is held.
     await rowAction(/notes\.txt/, ts['action.copy']);
     const other = await dialog();
-    expect(await within(other).findByText(strings['changes.overlap'])).toBeInTheDocument();
+    expect(await within(other).findByText(interpolate(strings['changes.overlap'], { name: 'atlas' }))).toBeInTheDocument();
     expect(within(other).getByRole('button', { name: ts['copy.primary'] })).toBeDisabled();
     await userEvent.click(within(other).getByRole('button', { name: (n, el) => /^close$|^cancel$/i.test(n) && !el.hasAttribute('data-dialog-close') }));
     // The copy kept going and finished: Check again (reads only) proves it made.

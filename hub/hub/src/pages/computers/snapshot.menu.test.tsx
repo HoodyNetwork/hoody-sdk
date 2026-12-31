@@ -5,9 +5,11 @@
 import { describe, expect, it } from 'vitest';
 import { type Translate } from '@kit';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { menuOf } from './cards.testing';
 import { computerMenu } from './parts/menu';
 import { snapshotTakes } from './snapshots/fixtures';
 import page from './page';
+import quick from './quick/strings.en.json';
 import strings from './strings.en.json';
 import snapStrings from './snapshots/strings.en.json';
 import type { Computer } from './types';
@@ -23,17 +25,17 @@ const entry = (c: Computer, caps: Parameters<typeof computerMenu>[1]) => {
 
 let rendered: Awaited<ReturnType<typeof renderPage>> | null = null;
 
-async function menuItem(name: string, state?: string) {
-  rendered = await renderPage(page, { path: '/computers', ...(state ? { state } : {}) });
-  const card = await screen.findByRole('article', { name }, { timeout: 30000 });
-  await userEvent.click(within(card).getByRole('button', { name: /actions/i }));
-  const menu = await screen.findByRole('menu');
-  return within(menu).getByRole('menuitem', { name: new RegExp(strings['menu.snapshot']) });
+/** A card's menu takes one at a press ("Take a snapshot"), named by its date. */
+async function takeNow(name: string) {
+  rendered = await renderPage(page, { path: '/computers' });
+  return within(await menuOf(name)).getByRole('menuitem', { name: new RegExp(quick.snapshot) });
 }
 
-/** The Take drawer the menu opened, with `name` typed and given. */
+/** The Take drawer the opened computer's own menu opened, with `name` typed and given. */
 async function takeFromMenu(name: string, state?: string) {
-  await userEvent.click(await menuItem('atlas', state));
+  rendered = await renderPage(page, { path: '/computers?sel=atlas.00a1', ...(state ? { state } : {}) });
+  await userEvent.click(await screen.findByRole('button', { name: strings['menu.actions'].replace('{{name}}', 'atlas') }, { timeout: 15000 }));
+  await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(strings['menu.snapshot']) }));
   const d = await screen.findByRole('dialog', { name: snapStrings['take.title'] }, { timeout: 15000 });
   const field = within(d).getByRole('textbox', { name: snapStrings['field.snapName'] });
   await waitFor(() => expect((field as HTMLInputElement).value).toMatch(/^snap-/));
@@ -62,25 +64,23 @@ describe('computers menu: Take a snapshot…', () => {
   });
 
   it('in the row menu, a paused computer shows the status reason', { timeout: 60000 }, async () => {
-    const item = await menuItem('fjord');
+    const item = await takeNow('fjord');
     expect(item).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getByRole('menu').textContent).toContain(strings['menu.snapshotState']);
   });
 
   it('a key without the snapshot rights is not offered the item', { timeout: 60000 }, async () => {
     await renderPage(page, { path: '/computers', state: 'limited' });
-    const card = await screen.findByRole('article', { name: 'atlas' }, { timeout: 30000 });
-    await userEvent.click(within(card).getByRole('button', { name: /actions/i }));
-    const menu = await screen.findByRole('menu');
-    expect(within(menu).queryByRole('menuitem', { name: new RegExp(strings['menu.snapshot']) })).toBeNull();
+    const menu = await menuOf('atlas');
+    for (const label of [quick.snapshot, quick['snapshot.all']]) expect(within(menu).queryByRole('menuitem', { name: new RegExp(label) })).toBeNull();
   });
 
-  it('opens the Backups tab with the Take drawer; a proved take sends one POST and shows in the list', { timeout: 60000 }, async () => {
+  it('opens Storage & snapshots with the Take window; a proved take sends one POST and shows in the list', { timeout: 60000 }, async () => {
     const before = sent('from-menu');
     await takeFromMenu('from-menu');
-    await waitFor(() => expect(screen.getByRole('tab', { name: strings['tab.backups'] })).toHaveAttribute('aria-selected', 'true'));
+    await waitFor(() => expect(rendered?.router.state.location.search).toMatchObject({ tab: 'storage' }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: snapStrings['take.title'] })).toBeNull(), { timeout: 10000 });
-    expect(await within(document.getElementById('snapshots')!).findByText('from-menu', {}, { timeout: 10000 })).toBeInTheDocument();
+    expect((await screen.findAllByText('from-menu', {}, { timeout: 10000 })).length).toBeGreaterThan(0);
     expect(sent('from-menu')).toBe(before + 1);
     // The menu's ask is used once: the address no longer asks for the drawer.
     expect(rendered?.router.state.location.href).not.toMatch(/[?&]take=/);

@@ -1,7 +1,7 @@
-import type { ModelBrowserProps } from '@kit';
+import type { ModelChooserProps } from '@kit';
 import type { ClaudeCode } from '../types';
 
-type Accounts = NonNullable<ModelBrowserProps['accounts']>;
+type Accounts = NonNullable<ModelChooserProps['accounts']>;
 
 /** A card where `membershipState` can say nothing: still being read, not read, or an agent without the plan (the card then leads to the
  *  key). It never goes away. `load`: the read both rows come from. */

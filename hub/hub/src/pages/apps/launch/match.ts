@@ -10,7 +10,7 @@
 // as well: a hold whose handle names this place holds the tile even when its recent row was pushed
 // out (cap 20) or never saved. They are read synchronously and followed through subscribeAttempts.
 import { hostEnv, attemptsVersion, subscribeAttempts } from '@core';
-import { useMemo, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { placeOfTile, storedAt, heldAt } from './match.pure';
 import type { Snap } from './match.pure';
 export { placeOfTile, storedAt, heldAt } from './match.pure';
@@ -73,5 +73,13 @@ export function useLaunchMatched(project: string, cid: string, at: Placement | n
  *  on another tab's write to the recent list).
  *  `live`: whether live reads list stored rows (the build's, as data.ts LIVE; tests pass their own). */
 export function useLaunchHeld(computer: HoldComputer | null | undefined, tile: AnyTile | null | undefined, live = !__HUB_FIXTURES__): boolean {
+  const n = tile && 'session' in tile ? tile.session : undefined;
+  useEffect(() => {
+    // The sample Hub's app that takes long (sampleStart.ts); a real build has none of it.
+    if (!__HUB_FIXTURES__ || !computer || (n !== 8511 && n !== 8512)) return;
+    const at = placeOfTile(tile);
+    if (at) void import('./sampleStart').then((m) => m.sampleStart(computer, at));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per place, by value
+  }, [computer?.id, n]);
   return useLaunchMatched(computer?.project_id ?? '', computer?.id ?? '', placeOfTile(tile), live);
 }

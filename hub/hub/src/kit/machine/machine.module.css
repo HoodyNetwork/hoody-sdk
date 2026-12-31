@@ -1,0 +1,25 @@
+/* The website's machines, put together from its own layers, with the same figures as its pricing page. */
+/* stylelint-disable selector-attribute-quotes -- MachineArt.tsx is a pure kit module: kitpure C0 takes attribute values unquoted */
+.stage { position: relative; display: block; inline-size: 100%; aspect-ratio: 1.07; container-type: inline-size; pointer-events: none; user-select: none; }
+
+/* They stand on one floor and are of different height. One alone stands in the middle of its place: moved by what is free above and below it. */
+.stage[data-kind=free] { translate: 0 -10.6%; }
+.stage[data-kind=plus] { translate: 0 -4.4%; }
+.stage[data-kind=pro] { translate: 0 1.7%; }
+.stage[data-kind=bare] { translate: 0 10.2%; }
+.shade { position: absolute; inset: 62% -4% -4%; background: radial-gradient(closest-side, rgb(0 0 0 / .26), transparent); }
+.model { position: absolute; inset-inline: 0; bottom: 5%; display: block; aspect-ratio: 1; container-type: inline-size; direction: ltr; }
+.part { position: absolute; left: 0; bottom: var(--up, 0%); display: block; inline-size: 100%; aspect-ratio: 1; }
+.part img { position: absolute; inset: 0; display: block; inline-size: 100%; block-size: 100%; }
+.part[data-bay] { overflow: clip; clip-path: polygon(0 38.75%, 67.7% 51.57%, 67.7% 100%, 0 100%); }
+.part[data-bay] img { inset: -12.5%; inline-size: 125%; block-size: 125%; max-inline-size: none; translate: 4.07% -3.88%; }
+.print { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; fill: #484a50; }
+.word { position: absolute; left: 11.45%; top: 75.15%; inline-size: 17.55%; aspect-ratio: 242 / 76; transform: skewY(10.72deg); transform-origin: 0 0; fill: #151516; overflow: visible; }
+.lcd {
+  position: absolute; left: 31.5%; top: 77.95%; display: grid; place-items: center; inline-size: 20.05%; block-size: 8%; transform: skewY(10.72deg); transform-origin: 0 0;
+  border-radius: 1.04cqw; background: linear-gradient(#b2b4ae, #eceeea) center / calc(100% - 1.02cqw) calc(100% - 1.02cqw) no-repeat #20211f; color: #363732; font: var(--fw-medium) 4.9cqw var(--font-mono); overflow: hidden;
+}
+.part:is([data-lid=pro], [data-lid=bare]) .print { fill: #ef2; }
+.part:is([data-lid=pro], [data-lid=bare]) .word { fill: #fff; }
+.part[data-lid=bare] .word { left: 12.45%; top: 30.95%; }
+.part[data-lid=bare] .lcd { left: 32.8%; top: 33.55%; inline-size: 20.8%; block-size: 7.9%; }

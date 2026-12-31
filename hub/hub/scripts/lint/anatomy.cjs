@@ -96,7 +96,7 @@ const FORM_RULES = ['form.flat', 'form.handGroup'];
 const FORM_FIELDS = [
   'TextField', 'Select', 'Combobox', 'EntityPicker', 'NumberField', 'DateField', 'DateTimeField', 'TimeField', 'RadioGroup', 'RadioCards',
   'CheckboxGroup', 'Checkbox', 'Switch', 'SecretField', 'SecretInput', 'PathField', 'ScheduleField', 'OtpField', 'IpAllowlistField',
-  'ColorPicker', 'EnvRows', 'CodeEditor', 'PickerField', 'ComputerPicker', 'ModelPickField', 'AddressField',
+  'ColorPicker', 'EnvRows', 'CodeEditor', 'PickerField', 'ComputerPicker', 'ModelField', 'AddressField',
 ];
 const FORM_GROUPS = ['FormSection', 'SettingGroup'];
 const FORM_FLAT_MIN = 5;
@@ -115,7 +115,7 @@ const DEFAULT_REGISTRY = {
     { path: 'kit/states/', landmarks: [] },
     { path: 'kit/overlays/', landmarks: '*' },
     { path: 'kit/data/DataTable.tsx', landmarks: ['nav'] },
-    { path: 'kit/pickers/ModelListbox.tsx', landmarks: ['nav'] },
+    { path: 'kit/pickers/ModelPager.tsx', landmarks: ['nav'] },
     { path: 'kit/agent/', landmarks: '*' },
     { path: 'kit/forms/CodeEditor.tsx', landmarks: '*' },
     { path: 'shell/TopBar.tsx', landmarks: '*', text: true },
@@ -132,7 +132,7 @@ const DEFAULT_REGISTRY = {
   consumerRoots: ['pages/', 'shell/', 'ask/', 'kit/gallery/'],
   // The shell look owners: the app frame owns its look through tokens, so ui.pageLook skips them. A stem
   // names `<stem>.tsx` and `<stem>.module.css`; an entry ending in '/' names a folder. The kit's renderers.ts, when present, holds the list.
-  lookOwners: ['shell/AppShell', 'shell/regions', 'shell/shellBoundary', 'shell/TopBar', 'shell/TopBarParts', 'shell/Sidebar', 'shell/BottomNav', 'shell/LockScreen', 'shell/AskDock', 'shell/ShortcutsSheet', 'shell/notices'],
+  lookOwners: ['shell/AppShell', 'shell/regions', 'shell/shellBoundary', 'shell/TopBar', 'shell/TopBarParts', 'shell/Sidebar', 'shell/BottomNav', 'shell/LockScreen', 'shell/AskDock', 'shell/ShortcutsSheet', 'shell/notices', 'shell/firstLook'],
   pageRoots: ['pages/'],
   // Components that ARE the legacy API (defining module + name). Resolved through barrels, so any import path finds them.
   legacy: [
@@ -199,17 +199,16 @@ const DEFAULT_REGISTRY = {
     Widget: { actions: 'actions' },
     // A CodeEditor's own toolbar (kit/forms/CodeEditor.tsx): the page's controls after Find and the caret line.
     CodeEditor: { tools: 'actions' },
-    // A form's list of models (kit/pickers/ModelRows.tsx): what connects the chosen row, right under it.
-    ModelRows: { under: 'row-setup' },
   },
   slotTypes: {
-    // a plan's sign-in, or a provider's own sign-in or key
-    'row-setup': ['PlanSignIn', 'RowSetup'],
+    // a plan's sign-in, or a provider's own sign-in or key: in a page, the button that opens its window
+    'row-setup': ['PlanSignIn', 'PlanWindow', 'RowSetup', 'RowWindow'],
     // an IntroPanel's first actions: a button or a link button, or a Handoff around one (a web-only page's link)
     'intro-actions': ['Button', 'LinkButton', 'Handoff'],
-    text: ['IdChip', 'Ids', 'Code', 'CodeLine', 'StatusPill', 'Tag', 'Monogram', 'ComputerMark', 'Icon', 'Link', 'Kbd', 'Shortcut', 'AddressText', 'AddressRow', 'IpInfo', 'Spinner', 'When', 'Meter', 'ProgressCell', 'UnknownCell', 'Sparkline', 'ErrorDetails', 'FaqLink', 'ChatNames'],
+    text: ['IdChip', 'Ids', 'Code', 'CodeLine', 'StatusPill', 'Tag', 'Monogram', 'ComputerMark', 'Icon', 'Link', 'Kbd', 'Shortcut', 'AddressText', 'AddressRow', 'IpInfo', 'Spinner', 'When', 'Meter', 'ProgressCell', 'UnknownCell', 'Sparkline', 'ErrorDetails', 'FaqLink', 'ChatNames', 'SignText'],
     // AgentHint: the kit's "Use with your agent" button with its drawer, the action of the line on Domains and Email.
-    actions: ['FaqLink', 'Button', 'IconButton', 'LinkButton', 'TextButton', 'ActionMenu', 'ReasonButton', 'ItemActions', 'CopyButton', 'Fab', 'QrButton', 'PageLinkTo', 'FileButton', 'AgentHint'],
+    // ChatExport: the kit's Export button with its window (kit/agent/ChatExport.tsx).
+    actions: ['FaqLink', 'Button', 'IconButton', 'LinkButton', 'TextButton', 'ActionMenu', 'ReasonButton', 'ItemActions', 'CopyButton', 'Fab', 'QrButton', 'PageLinkTo', 'FileButton', 'AgentHint', 'ChatExport'],
     // DataTable's `markAll`: the one button of a message list with unread rows.
     'mark-all': ['MarkAllRead'],
     field: ['TextField', 'ScheduleField', 'SearchField', 'Switch', 'Checkbox', 'CheckboxGroup', 'NumberField', 'Select', 'Combobox', 'EntityPicker', 'RadioGroup', 'SecretField', 'SecretInput', 'SegmentedControl', 'ThinkLevelSelect', 'IdChip', 'Ids', 'Code', 'StatusPill', 'Tag', 'Icon', 'Link', 'AddressText', 'AddressRow', 'CopyField', 'Button', 'TextButton', 'IconButton', 'LinkButton', 'ActionMenu', 'ReasonButton'],
@@ -435,19 +434,31 @@ const DEFAULT_REGISTRY = {
       ComputerPicker: ['computers'],
       ComputerRows: ['computers'],
       ComputerStatePill: ['state'],
+      SignLine: ['state'], // the state of the thing in its small window, a tone and its word ("Working"; kit/look/SignLine.tsx): data, as a ComputerStatePill's
+      ApprovalChip: ['words', 'state'], // the button's own label, the state in words, and that state's key (kit/agent/ApprovalChip.tsx)
+      CountryFlag: ['place'], // where a server stands, in the flag's tip and its spoken name (kit/purchase/placeWords.ts): data
+      RestartWork: ['target'], // the computer whose Bots and chats are read (kit/states/RestartComputer.tsx): data, never shown
+      // the computer an access rule may lock this Hub out of, and the reads that failed (kit/data/ShutOut.tsx): data. The notice says it all in the kit's own words
+      ShutOutCheck: ['target'],
+      ShutOutOr: ['failures'],
       Drawing: ['art'], // a pixel drawing (kit/drawings): its pixels, data without a word
       Why: ['question'], // the disclosure's label
       CardGrid: ['keyOf', 'textOf', 'renderCard'],
       FilterChips: ['filters'],
       Verdict: ['segments'], // the progress bar's states, data (its words are `count`)
       AddressField: ['url'], // an address: data
-      CodeBlock: ['lines'], // captioned command lines: a caption is a label, the code is data
+      CodeBlock: ['lines', 'lang'], // captioned command lines: a caption is a label, the code is data; `lang` is the language's key
       // Allow everything's confirm (kit/agent/ApprovalMode.tsx): `data` is the approvals read, `setYolo` the host's switch (a
       // handler) and `yoloWhy` only takes the offer away (the confirm never draws it); its words are the kit's own strings
       AllowEverythingConfirm: ['data', 'setYolo', 'yoloWhy'],
       // a drop area's target (kit/data/drag.tsx DropArea `drop`): its words show beside the pointer only while something is
       // dragged over it, labels, as a DataTable's drop words are
       DropArea: ['drop'],
+      // the search over an area (kit/layouts/AreaFind.tsx): `who`, the names in its choice of who answers; `said`, how many it found,
+      // and `notes`, which computers were not searched: state lines, as a FormFooter's `reason` is
+      AreaFindAsk: ['who'],
+      AreaFinds: ['said'],
+      AreaFindNotes: ['notes'],
     },
     // own-label props that still carry explanation in some fields: every member of these names anywhere in the prop's value (an
     // inline option, one a callback returns) is read as text, before the whole value goes to the label sink. FilterChips: an
@@ -1373,9 +1384,11 @@ function isStringish(e) {
  * banner sentences), 'card-text' a PickCard's lines: text pieces that draw no control,
  * 'card-tag' a PickCard's end: its words ("Opens Programs") or a StatusPill, never a pressable part,
  * 'field-affix' a TextField's prefix or suffix: words ("https://", a unit) or a compact control,
- * 'foot-reason' why a Drawer's primary waits: 'inline-text' or the ReasonLine that leads to what is missing; all in
+ * 'foot-reason' why a Drawer's primary waits: 'inline-text' or the ReasonLine that leads to what is missing,
+ * 'title-help' a section's `info`: the words behind its "?" or the shared realm help, 'row-help' the same after a settings row's label,
+ * 'picked' a PickField's picker (its child is a function, read as a field is); all in
  * kit/layouts/anatomy/slots.ts. */
-const TEXT_SLOT_TYPES = ['text', 'cell', 'field', 'attached', 'header-text', 'inline-text', 'card-text', 'card-tag', 'field-affix', 'foot-reason'];
+const TEXT_SLOT_TYPES = ['text', 'cell', 'field', 'attached', 'header-text', 'inline-text', 'card-text', 'card-tag', 'field-affix', 'foot-reason', 'title-help', 'row-help', 'picked'];
 
 /** Named character references that render as whitespace; any other named reference (&amp;, &copy;) is visible text. */
 const WHITESPACE_ENTITIES = new Set(['nbsp', 'ensp', 'emsp', 'emsp13', 'emsp14', 'numsp', 'puncsp', 'thinsp', 'hairsp', 'ThinSpace', 'VeryThinSpace', 'ZeroWidthSpace', 'NonBreakingSpace', 'MediumSpace', 'Tab', 'NewLine']);
@@ -2833,7 +2846,7 @@ function scanUncached(files, opts = {}) {
    *  An element has at most one; a fragment has each of its parts'. */
   /** A slot type that takes a Row checks that Row's children as its own row type: a ticket's stub is one action, or a Row
    *  holding the action and its InfoTip, never a Row of anything. */
-  const ROW_SLOT = { 'ticket-footer': 'ticket-footer-row' };
+  const ROW_SLOT = { 'ticket-footer': 'ticket-footer-row', 'list-create': 'list-create-row' };
   function slotProblems(file, type, n, depth = 0, seen = new Set(), out = [], ctx = null) {
     if (ts.isJsxFragment(n)) {
       // a fragment already being checked on this path (a helper that returns one around a call of itself) is checked there

@@ -1,6 +1,6 @@
- ▐━┓ HOODY HUB            Programs                               ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  ‹ Programs  Esc
- Computers             │  web  ● Running                                                           + Launch an app  [⋯]
+ ▐━┓ HOODY HUB            Programs & apps                        ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Programs & apps  Esc
+ Computers             │  web  ● Running                                                             + Open an app  [⋯]
  Files                 │
  Bots                  │  │ ◷ This may have gone through                                                              █
  Email               3 │  │   We couldn't confirm web restarted.                                                      █
@@ -10,7 +10,7 @@
  Vault                 │  Kind      Your program                                                                      █
                        │  Up        3 days                                                                            █
 On atlas ▾             │  Restarts  Starts again whenever it ends                                                     █
-▌Programs              │                                                                                              █
+▌Programs & apps       │                                                                                              █
  Schedules             │  Startup                                      [■ on ] Start with the computer                █
  Scripts               │                                                       Waiting until the last action on this  █
  Logs                  │                                                       program is confirmed.                  █
@@ -18,7 +18,7 @@ On atlas ▾             │  Restarts  Starts again whenever it ends           
  Notes                 │                                                                                              █
  AI    Waiting for you │  ── Ports ───────────────────────────────────────────────────────────────────────────────────█
  VMs                   │  3000 ✓ Running                                                                           [⋯]█
-                       │    Aliases  shop-front                                                                       █
+                       │    Aliases  my-app-web                                                                       █
                        │                                                                                              █
                        │                                                                                              █
                        │  ── Sandbox ──────────────────────────────────────────────────────────────── [Edit sandbox] ─█

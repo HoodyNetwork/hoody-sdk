@@ -1,0 +1,23 @@
+{
+  "row": "Kunci",
+  "row.token": "Login",
+  "menu": "Ubah kunci...",
+  "menu.password": "Ubah kata sandi...",
+  "menu.token": "Masuk lagi...",
+  "menu.done": "{{name}}: detail login baru tersimpan.",
+  "help": "Saat kata sandi atau kunci di layanan tersebut baru.",
+  "help.token": "Saat layanan meminta Anda masuk lagi.",
+  "go": "Ubah...",
+  "blocked": "Dapat diubah setelah foldernya ditutup: hentikan tampilannya terlebih dahulu, lalu buka lagi.",
+  "title": "Kunci baru untuk {{name}}",
+  "row.password": "Sandi",
+  "title.password": "Kata sandi baru untuk {{name}}",
+  "title.token": "Login baru untuk {{name}}",
+  "safe": "Yang lama tetap dipakai sampai layanan menerima yang baru.",
+  "save": "Simpan",
+  "saving": "Memeriksa...",
+  "done": "Tersimpan",
+  "unsure": "{{service}} tidak menerimanya, atau tidak merespons. Periksa lalu simpan lagi. Menyimpan dua kali tidak masalah.",
+  "held": "Kunci baru untuk {{name}} sudah dikirim tetapi tidak ada balasan. Kunci mungkin sudah tersimpan.",
+  "held.dismiss": "Setelah itu, Anda dapat mengirim kuncinya lagi. Tidak masalah jika sudah tersimpan."
+}

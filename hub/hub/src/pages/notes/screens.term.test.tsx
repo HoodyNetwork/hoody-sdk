@@ -192,15 +192,16 @@ test('empty: one New note on screen, and Open Notes names its computer', async (
 
 test('nine: the notice says how many of how many, with Open Computers', async () => {
   s = await renderPage({ page: 'notes', fx: 'nine', cols: 120, rows: 40 });
-  await s.settle();
-  expect(words()).toContain(strings['moreComputersOf'].replace('{{shown}}', '8').replace('{{total}}', '9'));
+  // Read off the frame: beside its link the sentence is drawn word by word (kit/layouts/termParts.tsx Inline), so no node holds it whole.
+  let frame = await s.settle();
+  expect(frame).toContain(strings['moreComputersOf'].replace('{{shown}}', '8').replace('{{total}}', '9'));
   expect(all('button', strings['action.openComputers'])).toHaveLength(1);
   s.close();
   // The same nine as the first page of a longer list: how many there are is not known, so no total is said.
   s = await renderPage({ page: 'notes', fx: 'nineOfMore', cols: 120, rows: 40 });
-  await s.settle();
-  expect(words()).not.toContain(strings['moreComputersOf'].replace('{{shown}}', '8').replace('{{total}}', '9'));
-  expect(words()).toContain(strings['moreComputers'].replace('{{shown}}', '8'));
+  frame = await s.settle();
+  expect(frame).not.toContain(strings['moreComputersOf'].replace('{{shown}}', '8').replace('{{total}}', '9'));
+  expect(frame).toContain(strings['moreComputers'].replace('{{shown}}', '8'));
   clean(s);
 }, 180_000);
 

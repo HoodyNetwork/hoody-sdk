@@ -2,7 +2,7 @@
 // read error; the list is whole only when its pagination says one page, else when it holds fewer than 100 rows; "no computers"
 // (Get a computer) is claimed only from a whole read that succeeded, otherwise the read error shows with Try again (a failed
 // refetch: the stale band over the last whole answer, so a held setup change keeps its controls).
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderPage, screen, userEvent, waitFor } from '@app/testing';
 import { resetActionHolds } from './data';
 import { sent } from './fixtures';
@@ -10,6 +10,8 @@ import page from './page';
 import strings from './strings.en.json';
 import kitStates from '@kit/states/strings.en.json';
 import './testWaits';
+
+vi.mock('./door', () => ({ withoutServer: () => false })); // the setup itself, behind the closed door (door.ts)
 
 beforeEach(() => resetActionHolds());
 

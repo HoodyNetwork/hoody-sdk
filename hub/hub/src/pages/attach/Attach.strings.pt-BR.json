@@ -1,7 +1,7 @@
 {
   "conv.add.attach": "Anexar",
   "conv.add.computer.title": "Anexar arquivos de um computador",
-  "conv.add.computer.note": "Cada arquivo é lido uma vez e adicionado à mensagem. Nada é enviado ainda. Você pode anexar imagens de até {{img}} e até {{texts}} arquivos de texto de até {{text}} cada.",
+  "conv.add.computer.note": "Nada é enviado ainda. Imagens de até {{img}} e até {{texts}} arquivos de texto de {{text}} cada.",
   "conv.add.computer.chatFolder": "Pasta deste chat",
   "conv.add.computer.why.folder": "{{name}} agora é uma pasta. Escolha um arquivo nela.",
   "conv.add.computer.why.missing": "{{name}} não está mais nessa pasta.",
@@ -35,6 +35,7 @@
   "conv.add.notes.unread_one": "Não foi possível ler as notas de {{count}} computador ligado.",
   "conv.add.notes.unread_many": "Não foi possível ler as notas de {{count}} computadores ligados.",
   "conv.add.notes.unread_other": "Não foi possível ler as notas de {{count}} computadores ligados.",
+  "conv.add.notes.unreadOn": "Não foi possível ler as notas em {{computer}}.",
   "conv.add.notes.retry": "Tentar de novo",
   "conv.add.notes.failed": "Não foi possível ler uma nota, então nada foi anexado.",
   "conv.add.url.title": "Anexar página web",

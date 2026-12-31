@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Bots  Esc
+ Computers             │  Chief  ● Idle                                                                 [Settings] [⋯]█
+ Files                 │  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off                  █
+▌Bots                  │                                                                                              █
+ Email               3 │   Messages   Tasks   Files   Chat apps !Telegram !Slack ‖Discord   Link and keys             █
+ Domains               │  ───────────────────━━━━━━━──────────────────────────────────────────────────────────────────█
+ Board                 │                                                                                              █
+ Demo                  │    [□ off] By task                                                                           █
+ Vault                 │                                                                                              █
+                       │    ── Made by Chief ───────────────────────────────────────────────────────────────────────  █
+On atlas ▾             │    / Search files            Filters ▾                                60 files  [↻ Refresh]  █
+ Programs & apps       │                                                                                              █
+ Schedules             │      Name               From the task      Computer    When ↓                                █
+ Scripts               │      start-page-12.jpg  Capture the star…  atlas       20 minutes ago    [Show in folder] ⋯  █
+ Logs                  │      start-page-11.jpg  Capture the star…  atlas       1 hour ago        [Show in folder] ⋯  █
+ Tunnels               │      start-page-10.jpg  Capture the star…  atlas       2 hours ago       [Show in folder] ⋯  █
+ Notes                 │      start-page-09.jpg  Capture the star…  atlas       3 hours ago       [Show in folder] ⋯  █
+ AI    Waiting for you │      start-page-08.jpg  Capture the star…  atlas       3 hours ago       [Show in folder] ⋯  █
+ VMs                   │      start-page-07.jpg  Capture the star…  atlas       4 hours ago       [Show in folder] ⋯  █
+                       │      start-page-06.jpg  Capture the star…  atlas       5 hours ago       [Show in folder] ⋯  █
+                       │      start-page-05.jpg  Capture the star…  atlas       6 hours ago       [Show in folder] ⋯  █
+                       │      start-page-04.jpg  Capture the star…  atlas       7 hours ago       [Show in folder] ⋯  █
+                       │      start-page-03.jpg  Capture the star…  atlas       7 hours ago       [Show in folder] ⋯  █
+                       │      start-page-02.jpg  Capture the star…  atlas       8 hours ago       [Show in folder] ⋯  █
+                       │      start-page-01.jpg  Capture the star…  atlas       9 hours ago       [Show in folder] ⋯  █
+Account                │      notes-12.md        Write the releas…  atlas       10 hours ago      [Show in folder] ⋯  █
+ Plans & Billing       │      notes-11.md        Write the releas…  atlas       11 hours ago      [Show in folder] ⋯  █
+ Referrals             │      notes-10.md        Write the releas…  atlas       11 hours ago      [Show in folder] ⋯  ▀
+ Keys and tokens       │      notes-09.md        Write the releas…  atlas       12 hours ago      [Show in folder] ⋯
+ API                   │      notes-08.md        Write the releas…  atlas       13 hours ago      [Show in folder] ⋯
+ Notifications      26 │      notes-07.md        Write the releas…  atlas       14 hours ago      [Show in folder] ⋯
+ Account               │      notes-06.md        Write the releas…  atlas       14 hours ago      [Show in folder] ⋯
+                       │      notes-05.md        Write the releas…  atlas       15 hours ago      [Show in folder] ⋯
+ + Rent servers        │
+ Guide                 │    Showing 20 of 60  Show more
+ Support             2 │
+                       │
+hub.example.test       │    ── Where it works ──────────────────────────────────────────────────────────────────────
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

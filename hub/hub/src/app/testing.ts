@@ -7,6 +7,7 @@
 //   await renderPage(page, { state: 'empty' });
 //   expect(await screen.findByText('…')).toBeInTheDocument();
 import { bootFixtureCore, installFixtureSeam, queryClient as coreQueryClient, type FixtureRule } from '@core';
+import type { FixtureEdge } from '@core/transport';
 import { type QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import { act, render, type RenderResult } from '@testing-library/react';
@@ -49,11 +50,22 @@ export interface RenderPageOptions {
   shell?: ShellData;
   /** Core-format rules that answer before the page's own (e.g. the computer list with other realms, pages/ai/realmRules.testing.ts). */
   rules?: readonly FixtureRule[];
+  /** Access rules in front of the sample computers (core/fixtures.edge.ts edgeWorld). */
+  edge?: FixtureEdge;
+  /** Other pages the test can be led to, e.g. where an old address of this one goes on. */
+  beside?: readonly PageManifest[];
 }
 
 export interface RenderedPage extends RenderResult {
   router: ReturnType<typeof buildPageRouter>;
   queryClient: QueryClient;
+}
+
+/** Billing and Plans are two pages of one folder that lead to each other, and Billing's old addresses lead to Plans: a test of one has both. */
+async function withItsPair(page: PageManifest): Promise<PageManifest[]> {
+  if (page.id === 'billing') return [page, (await import('../pages/plans/page')).default];
+  if (page.id === 'plans') return [page, (await import('../pages/billing/page')).default];
+  return [page];
 }
 
 /** Renders a page with the test router and its providers. */
@@ -68,11 +80,13 @@ export async function renderPage(page: PageManifest, opts: RenderPageOptions = {
   // inside the render, a big page (computers, files, scripts) took longer than a test's find wait on a loaded host and
   // the test saw only the router's Suspense skeleton ("Loading…") while later tests in the same file passed.
   await pageReady(page);
-  bootFixtureCore({ rules, ...(opts.realm !== undefined && { realm: opts.realm }), ...(opts.computer === false && { target: null }) }).setExtraDelay(LATENCY_MS[latency]);
+  bootFixtureCore({ rules, ...(opts.edge && { edge: opts.edge }), ...(opts.realm !== undefined && { realm: opts.realm }), ...(opts.computer === false && { target: null }) }).setExtraDelay(LATENCY_MS[latency]);
   const queryClient = coreQueryClient;
   queryClient.clear();
   const history = createMemoryHistory({ initialEntries: [opts.path ?? page.path] });
-  const router = buildPageRouter([page], { queryClient, history }); // no shell: app/pageRouter.tsx
+  const pair = await withItsPair(page);
+  const pages = [...pair, ...(opts.beside ?? []).filter((x) => !pair.some((p) => p.id === x.id))];
+  const router = buildPageRouter(pages, { queryClient, history }); // no shell: app/pageRouter.tsx
   let result!: RenderResult;
   await act(async () => {
     const routed = createElement(RouterProvider, { router });

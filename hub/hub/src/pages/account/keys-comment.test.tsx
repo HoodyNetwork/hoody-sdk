@@ -3,6 +3,7 @@
 import { bootFixtureCore } from '@core';
 import { renderPage, screen, within } from '@app/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type * as Kit from '@kit';
 import type * as Data from './data';
 import { locks } from './parts/locks';
 import page from './page';
@@ -22,6 +23,12 @@ vi.mock('./data', async (orig) => {
   };
 });
 
+// Account keeps this list only in a load without the Keys page (AccountTabs).
+vi.mock('@kit', async (orig) => {
+  const kit = await orig<typeof Kit>();
+  return { ...kit, usePageLink: (id: string) => (id === 'keys' ? null : kit.usePageLink(id)) };
+});
+
 beforeEach(() => {
   bootFixtureCore();
   locks.clear();
@@ -29,7 +36,7 @@ beforeEach(() => {
 
 describe('a long SSH key comment', () => {
   it('is in the cell whole (cut by CSS only), cleaned of control characters, in a cut RowNote', async () => {
-    await renderPage(page);
+    await renderPage(page, { path: '/account?section=ssh' });
     const table = await screen.findByRole('table', { name: strings['k.title'] }, { timeout: 8000 });
     const note = await within(table).findByText(LONG, {}, { timeout: 8000 });
     expect(LONG.length).toBeGreaterThan(40);

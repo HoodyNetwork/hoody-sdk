@@ -125,14 +125,14 @@ describe('the danger plate, in the Button CSS', () => {
 describe('Dialog primaryTone', () => {
   const primary = () => document.querySelector('[data-dialog-primary]') as HTMLElement;
 
-  it('a danger primary in a default dialog: the danger plate, no glyph', () => {
+  it('a danger primary in a default dialog: the solid danger plate, no glyph', () => {
     render(<Dialog isOpen onOpenChange={() => undefined} title="Close boards" primaryLabel="Close all" primaryTone="danger" onPrimary={() => undefined} />);
-    expect(look(primary())).toMatchObject({ variant: 'danger', glyph: false });
+    expect(look(primary())).toMatchObject({ variant: 'dangerSolid', glyph: false });
   });
 
   it('a danger dialog with no primaryTone keeps its danger primary', () => {
     render(<Dialog isOpen onOpenChange={() => undefined} title="Delete" tone="danger" primaryLabel="Delete" onPrimary={() => undefined} />);
-    expect(look(primary())).toMatchObject({ variant: 'danger', glyph: false });
+    expect(look(primary())).toMatchObject({ variant: 'dangerSolid', glyph: false });
   });
 
   it('ConfirmDialog: a typed danger confirm is `danger` until armed, then `dangerSolid`; a default confirm is the primary with its glyph', () => {

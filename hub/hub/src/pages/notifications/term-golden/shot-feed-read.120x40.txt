@@ -10,7 +10,7 @@
  Vault                 │  ▌  Server rental confirmed                                      20 days ago    [Open Servers]
                        │     fra-7 (Frankfurt). Rented for 30 days.
 On atlas ▾             │
- Programs              │     Hoody SDK and CLI 1.0.1                                      24 days ago [Open github.com]
+ Programs & apps       │     Hoody SDK and CLI 1.0.1                                      24 days ago [Open github.com]
  Schedules             │      From Hoody   Hoody SDK and CLI 1.0.1 is out. It starts faster and fixes the sign-in from
  Scripts               │     a terminal.
  Logs                  │

@@ -12,6 +12,14 @@ test('draws the code as text, never the emoji; nothing for an unknown code', asy
   t.renderer.destroy();
 });
 
+test('a place that is given stands behind the code in words; quiet leaves the code alone', async () => {
+  const t = await drawTest(<FocusRoot><Text>on <CountryFlag code="US" place="Ashburn, US East" />;</Text><Text>at <CountryFlag code="US" place="Ashburn, US East" quiet />;</Text></FocusRoot>, { width: 40, height: 3 });
+  const f = await t.settle();
+  expect(f).toContain('on US Ashburn, US East;');
+  expect(f).toContain('at US;');
+  t.renderer.destroy();
+});
+
 test('with text: the code, one space, the text; the text alone for an unknown code', async () => {
   const t = await drawTest(<FocusRoot><Text>at <CountryFlag code="sg">Singapore</CountryFlag>;</Text><Text><CountryFlag code="x1">Nowhere</CountryFlag></Text></FocusRoot>, { width: 40, height: 3 });
   const f = await t.settle();

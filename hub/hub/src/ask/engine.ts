@@ -28,12 +28,15 @@ import { ForkRecovery, checkAnswer, drainReplyPending, markMaking, type ForkRow 
 import * as G from './gates';
 import * as L from './logic';
 import type { AskRecord, AskStore, Gate } from './logic';
-import { agent, computerBeingMade, computerDisplayState, computerStanding, computerState, plan, providers, RANKS, type Level, type Rank, type Target, type Ticket } from '@core';
-import { pickedLevel, pickedModel, pickLevel } from './modelPick';
+import { agent, computerBeingMade, computerDisplayState, computerStanding, computerState, hostEnv, plan, providers, RANKS, type Level, type Rank, type Target, type Ticket } from '@core';
+import { dropLevel, pickedLevel, pickedModel } from './modelPick';
 import { tix, type ApproverHandle, type ApproverRef } from '@kit/agent/approver';
 import { approvers } from '@kit/agent/approver-live';
 import { parseRateLimit, rateLimitSupersedes, type RateLimitReading } from '@kit/agent/rateLimit';
 import type { SendOutcome, WithdrawOutcome } from '@kit/agent/source';
+import { askOwnWords } from '@kit/ask.pure';
+import { aboutIds } from '@kit/askAbout.pure';
+import { aboutHolds, aboutSettled, aboutTime, aboutWaits } from '@kit/askAboutEnded';
 import { agentLogin } from '@kit/pure';
 import { canWithdraw, fileCount, retryFor, retryOutcome, retryWaits } from './rowActions';
 import { clearCandidates, idleKeys, judgeVerification, stillClearable, type ClearEnv, type ClearKey, type ClearOutcome, type ClearPlan } from './recentClear';
@@ -148,7 +151,8 @@ export type StartOutcome = 'sent' | 'notSent' | 'unknown';
 /** Hears how a start went, with the row its first message went as (null: no row was made, nothing left). */
 export type StartTell = (o: StartOutcome, row: string | null) => void;
 
-export interface RecentRow { k1: string; title: string; at: number; ph: string; current: boolean }
+/** `realm`: only where the list holds chats of more than one realm. */
+export interface RecentRow { k1: string; title: string; at: number; ph: string; current: boolean; realm?: string }
 
 export interface Snapshot {
   savedCuts?: number;
@@ -188,6 +192,8 @@ export interface Snapshot {
   /** Follow-ups while a turn runs (POST /sessions/{id}/commands) are supported by this agent. */
   followUps: boolean;
   recent: RecentRow[] | null;
+  /** The realms whose chats in Recent could not be read (their rows stay, without a title); loadRecent() reads again. */
+  recentUnread?: readonly string[];
   /** Recent is full of conversations that are still running or waiting to be checked, so this one is not listed there yet (a refused dock save). */
   recentFull?: true;
   version: unknown;
@@ -249,6 +255,12 @@ type Carry = Pick<C.UserMsg, 'imgs' | 'files'>;
 type LoginWords = 'ask.agentOut' | 'ask.agentUnsure' | 'ask.hoodyAway' | 'ask.signShared' | 'ask.signSharedUnsure';
 /** What waking a chat came to; the agent's own login may be what stopped it. */
 type Woken = 'ok' | 'failed' | 'helperGates' | 'gone' | LoginWords;
+type CardVisit = {
+  state: 'reading' | 'ready' | 'restoring' | 'failed' | 'done';
+  status?: 'waiting' | 'not_decided';
+  read?: Promise<void>;
+  retryAt?: number;
+};
 const wakeReason = (a: Exclude<Woken, 'ok'>): string => (a === 'helperGates' ? 'ask.helperGatesOff' : a === 'gone' ? 'ask.attachGone' : a === 'failed' ? 'ask.attachFailed' : a);
 const hasAtt = (u: Carry): boolean => !!(u.imgs?.length || u.files?.length);
 const carried = (c: Carry): Carry => ({ ...(c.imgs?.length ? { imgs: c.imgs } : {}), ...(c.files?.length ? { files: c.files } : {}) });
@@ -280,8 +292,16 @@ function lostAnswer(e: unknown): boolean {
  *  answer is about a key this conversation no longer holds, so it is applied nowhere). The turn list names no key, so it never stands in for this. */
 type KeyedTurn = { k: 'hit'; id: string; state: string } | { k: 'miss' } | { k: 'bad' } | { k: 'stale' };
 /** The person's plans on the computer; `def`: the one new chats run on here by the computer's own default (null: none, or not known).
+ *  `own`: the model the computer's default agent has, for its name; null where a plan is the default, or it was not read.
  *  `from`: when it was asked (epoch ms). */
-export interface PlansNow { claude: plan.ClaudeCode; agy: plan.Antigravity; def: plan.PlanMember | null; from: number }
+export interface PlansNow { claude: plan.ClaudeCode; agy: plan.Antigravity; def: plan.PlanMember | null; own?: string | null; from: number }
+/** The default agent's model as GET /agents says it; an agent without one runs on Hoody Free (pages/ai logic `defaults`). */
+export function ownModelOf(body: unknown): string | null {
+  const b = body as { agents?: unknown; items?: unknown } | null;
+  const rows = Array.isArray(b?.agents) ? b.agents : Array.isArray(b?.items) ? b.items : [];
+  const row = (rows as ReadonlyArray<{ is_configured_default?: unknown; model?: unknown } | null>).find((r) => r?.is_configured_default === true);
+  return !row ? null : typeof row.model === 'string' && row.model ? row.model : providers.FREE;
+}
 /** The person's plan a create runs on, or null for a Hoody model or one paid with a key. */
 const planOfOpts = (o: L.CreateOpts): plan.PlanMember | null => (o.claude ? 'claude' : o.antigravity ? 'antigravity' : null);
 /** The same choices on the model's own thinking level. */
@@ -499,6 +519,8 @@ export class AskEngine {
   private tokN = 0;
   private appliedTok = 0;
   private dormant = false;
+  private chatViews = new Set<() => void>();
+  private cardVisit: CardVisit | null = null;
   // The reconcile loop: one read of /state in flight; a trigger meanwhile asks for one more pass after it.
   private rcBusy = false;
   private rcDirty = false;
@@ -534,7 +556,7 @@ export class AskEngine {
   /** Off was pressed while the stored chat was not picked up yet: it is that chat's, and reopen notes it there (offOwed). */
   private offEarly = false;
   /** A page's start waiting to be sent or watched, and a prefill's owed new conversation. */
-  private pend: { text: string; tell: StartTell; uid: string | null; told: StartOutcome | null; opts?: L.CreateOpts; askFirst?: true; pick?: { spec: string; level: string } } | null = null;
+  private pend: { text: string; tell: StartTell; uid: string | null; told: StartOutcome | null; opts?: L.CreateOpts; askFirst?: true; pick?: { spec: string; level: string }; carry?: Carry; realm?: string; again?: boolean } | null = null;
   // A start's explicit choices while its send() runs (nextOpts), then by its row (rowOpts), and each create's options by its
   // key k1 (createOpts); in memory only: a reload recovers by reading, never by sending again.
   private nextOpts: L.CreateOpts | null = null;
@@ -584,6 +606,7 @@ export class AskEngine {
   private readonly wd404 = new Set<string>();
 
   private recent: RecentRow[] | null = null;
+  private recentUnread: readonly string[] = [];
   /** Each loadRecent() takes a fresh read generation; only the newest read's titles are published (and Clear bumps it). */
   private recentGen = 0;
   /** The Recent popover is open on this engine (the panel's effect sets it; unmount and engine replacement clear it). */
@@ -728,8 +751,9 @@ export class AskEngine {
   /** Keys this page settled or the person dismissed: a store that still holds their entry (a removal owed) never shows them
    *  as another tab's rows. */
   private settledHere = new Set<string>();
-  constructor(slot: Slot, io: AgentIO, store: StoreIO, clock: Clock = realClock, opts: { sid?: string; journal?: { j: Journal; handle: string }; usage?: UsageLedger; conversations?: Conversations } = {}) {
+  constructor(slot: Slot, io: AgentIO, store: StoreIO, clock: Clock = realClock, opts: { sid?: string; journal?: { j: Journal; handle: string }; usage?: UsageLedger; conversations?: Conversations; ownRealm?: boolean } = {}) {
     this.slot = slot; this.store = store; this.clock = clock;
+    this.ownRealm = opts.ownRealm === true;
     this.conversations = opts.conversations ?? new Conversations();
     this.usage = opts.usage ?? new UsageLedger();
     this.jr = opts.journal ?? null;
@@ -763,9 +787,16 @@ export class AskEngine {
   /** A stopped computer's check came back (its agent did not answer) while a Start ran, and so settled nothing: that Start's
    *  refusal settles it (stoppedSettled). Cleared by every new check. */
   private stoppedChecked = false;
+  /** A journaled decision can stay unknown after the agent reuses the id for another generation. */
+  private cardAttempt(x: G.SGate) {
+    const a = this.attempts.get(x.key);
+    if (this.jr && x.gate.kind === 'confirm' && a?.status === 'unknown' && a.kind !== 'answered' && a.kind !== 'declined' &&
+        a.origin && a.origin.generation !== x.gate.generation) return undefined;
+    return a;
+  }
   private cards(): CardView[] {
     return this.book.list.map((x) => {
-      const a = this.attempts.get(x.key);
+      const a = this.cardAttempt(x);
       const decision = a ? a.status : null;
       const held = decision ? null : this.claiming.has(x.key) ? 'claiming' as const : this.journalFull() ? 'full' as const : null;
       const declineKey = a && this.declineRow(x.key)?.key;
@@ -811,6 +842,7 @@ export class AskEngine {
       needLogin: !!this.rd && this.rd.state === 'login' && !Object.values(this.conv.users).some((u) => u.state === 'notSent' && u.reason === 'ask.otherAccount'),
       followUps: this.followUps,
       recent: this.recent,
+      ...(this.recentUnread.length ? { recentUnread: this.recentUnread } : {}),
       ...(this.recentFullNow() ? { recentFull: true as const } : {}),
       version: this.version,
       sendable: this.canSend(),
@@ -906,17 +938,22 @@ export class AskEngine {
     // for the person would stay "stopping" there for good, its approval locked.
     if (this.stopOut !== null) this.conv = C.onTurn(this.conv, { type: 'stopUnsure', turnId: this.stopOut });
     this.stopOut = null;
-    // A message that still waits for the agent's sign-in was not sent, for certain: its row says so before the conversation goes (a row
-    // still "sending" would read as one that may have gone through, and hold every later message back), and whoever waits for it learns
-    // it. In a chat that exists the row stays, with Send again; a conversation without one takes its rows with it.
+    // A message that still waits for the agent's sign-in, or for its page (postMessage), was not sent, for certain: its row says so
+    // before the conversation goes (a row still "sending" would read as one that may have gone through, and hold every later message
+    // back), and whoever waits for it learns it. In a chat that exists the row stays, with Send again; a conversation without one takes
+    // its rows with it. One that waits for its page has its key stored already: that goes too.
     for (const uid of this.signing) {
       const u = this.conv.users[uid];
       if (!u || !this.waitsForSignIn(uid)) continue;
+      this.unTurn(uid);
       this.unsent.set(u.key, !!this.owner.sid && !this.owner.deleted);
+      if (this.rec?.k2 === u.key || this.rec?.k3?.includes(u.key)) this.unlist(uid);
       this.conv = C.patchUser(this.conv, uid, { state: 'notSent', reason: 'ask.startNotSent' });
     }
     this.signing.clear();
     this.gen++;
+    this.cardVisit = null;
+    if (this.waking?.opening) this.waking = null; // This reset cancels the opening's timeout too.
     this.broke = false;
     this.want = null;
     this.dockOwed = null;
@@ -1174,9 +1211,74 @@ export class AskEngine {
   }
   private wokeAt = -Infinity;
 
+  /** Only a mounted chat (or a focused Board tile) opts in. A stream, a lease or a subscriber alone can be a background reader. */
+  showChat(onCleared?: () => void): () => void {
+    const cleared = () => onCleared?.();
+    // Coming back asks again: the agent may have been signed in, or another card saved, since. A read or a wake still out goes on, also
+    // when the person leaves, so that a message waiting for it never passes a card.
+    const arrive = () => {
+      if (this.cardVisit?.state === 'done' || this.cardVisit?.state === 'failed') this.cardVisit = null;
+      this.restoreCard();
+    };
+    const first = !this.chatViews.size;
+    this.chatViews.add(cleared);
+    const off = hostEnv().onVisibilityChange(() => { if (hostEnv().visible()) arrive(); });
+    if (first) arrive(); else this.restoreCard();
+    return () => {
+      off();
+      this.chatViews.delete(cleared);
+    };
+  }
+
+  /** /state cannot name a saved approval until attach. The row is read once per arrival and per sleep, never on every state read. */
+  private restoreCard(): void {
+    const rec = this.rec;
+    if (!rec?.s || !this.dormant || this.freshOwed || this.pend || this.phaseNow !== 'ready' || this.suspended || this.wLevel !== 'stream' ||
+        !this.chatViews.size || !L.capOn(this.version, 'chat_card_status') || !hostEnv().visible() || !this.checkAlive()) return;
+    const visit = this.cardVisit;
+    if (!visit || (visit.retryAt !== undefined && this.clock.now() >= visit.retryAt)) {
+      const check: CardVisit = { state: 'reading' };
+      this.cardVisit = check;
+      const retryAt = this.clock.now() + DORMANT_MS;
+      check.read = this.withinReadLimit(settle(this.io.cardStatus(rec.s, rec.r)), { ok: false, e: null } as const).then(r => {
+        delete check.read;
+        if (this.cardVisit !== check || check.state !== 'reading') return;
+        if (!r.ok || !r.b) {
+          check.state = 'done';
+          if (!r.ok) check.retryAt = retryAt;
+          return;
+        }
+        check.status = r.b;
+        check.state = 'ready';
+        this.restoreCard();
+      });
+      return;
+    }
+    if (visit.state === 'ready') this.wakeCard(rec.s, visit);
+  }
+
+  /** The opening and a message after sign-in both need the gate's new identity from /state. */
+  private wakeCard(sid: string, visit: CardVisit, then?: (answer: Woken) => void): void {
+    visit.state = 'restoring';
+    this.wakeNow(sid, answer => {
+      if (answer === 'ok') {
+        this.appliedTok = ++this.tokN; // A state read issued before attach cannot put the chat back to sleep.
+        if (visit.status === 'waiting') this.owner.noteSleep();
+        this.recon('card');
+        if (visit.status === 'not_decided' && this.cardVisit === visit) for (const cleared of this.chatViews) cleared();
+      } else if (this.cardVisit === visit && (this.dormant || answer === 'gone')) {
+        visit.state = 'failed';
+        if (answer === 'failed' || answer === 'gone' || answer === 'helperGates') this.set('ready', { band: { k: 'unreachable', chat: true } });
+        else this.publish(); // A login refusal leaves Send available to sign the agent in.
+      }
+      then?.(answer);
+    }, true);
+    if (visit.status === 'waiting') this.publish();
+  }
+
   // ---- the reconcile loop: the session's own state decides what the panel shows ----
   /** Reads GET /state (one in flight; a trigger meanwhile runs one more pass after it) and applies it: the gates it
-   *  holds, the turn it runs, and the stream from its watermark. It only reads. A failed or incomplete read is read
+   *  holds, the turn it runs, and the stream from its watermark. A failed or incomplete read is read
    *  again with backoff while the panel is open. */
   private recon(why: string): void {
     const rec = this.rec;
@@ -1236,8 +1338,14 @@ export class AskEngine {
     this.forgetAttempts(so.removed);
     if (!so.addressing) this.retireUnseen(issued);
     this.rcFail = 0;
+    // Only an awake snapshot ends this sleep. An accepted attach alone must not start another wake.
+    if (!so.dormant) this.cardVisit = null;
+    else if (!this.dormant && this.cardVisit && this.cardVisit.state !== 'failed') {
+      this.cardVisit.state = 'done';
+      delete this.cardVisit.retryAt;
+    }
     this.dormant = so.dormant;
-    if (this.bandNow?.k === 'unreachable') this.bandNow = null;
+    if (this.bandNow?.k === 'unreachable' && this.cardVisit?.state !== 'failed') this.bandNow = null;
     // The one read gate: an answer that arrives at a quiet `off` updates the gates it names and starts nothing (no adoption, receipt,
     // history, stream or next read).
     if (so.dormant && C.running(C.current(this.conv))) this.receipt();
@@ -1251,6 +1359,7 @@ export class AskEngine {
       if (this.rcTimer) this.cancel(this.rcTimer);
       this.rcTimer = this.later(() => { this.rcTimer = null; this.recon('dormant'); }, DORMANT_MS);
       this.historyLater(); // GET transcript reads a sleeping session without attaching
+      this.restoreCard();
       this.publish();
       return true;
     }
@@ -1643,8 +1752,26 @@ export class AskEngine {
       throw new SentErr(v, r && !r.ok ? r.e : undefined);
     }, (e: unknown) => { done(); throw e; });
   }
+  /** Whether the open thing a message names still counts: it may have been deleted since the message took it along. */
+  private pageHolds(u: C.UserMsg): boolean { return aboutHolds(u.text, u.pageAt ?? 0); }
+  /** Sign-in, session creation and journal admission can all wait: judged at the call that carries the words. */
+  private postMessage(u: C.UserMsg, call: () => Promise<unknown>): Promise<unknown> {
+    if (!this.pageHolds(u)) return Promise.reject(new NotSentErr('cancelled'));
+    const g = this.gen, at = u.pageAt ?? 0;
+    if (!aboutWaits(u.text, at)) return call();
+    // Whether it was taken back is known in a moment: nothing leaves before. Until then New waits, and a chat that is left keeps the
+    // message as not sent (reset); one that may have left earlier stays unknown.
+    if (!this.maybe.has(u.id)) this.signing.add(u.id);
+    return aboutSettled(u.text, at).then(() => {
+      if (!this.live(g)) return Promise.reject(new NotSentErr('cancelled'));
+      this.signing.delete(u.id);
+      if (this.conv.users[u.id]?.key !== u.key) return Promise.reject(new NotSentErr('cancelled'));
+      // The answer comes a step later: another wait may have begun since.
+      return this.postMessage(u, call);
+    });
+  }
   /** Why a send that never left says so. */
-  private notSentReason(e: NotSentErr): string { return e.why === 'full' ? 'ask.checkEarlier' : e.why === 'elsewhere' ? 'ask.chatElsewhere' : 'ask.notRemembered'; }
+  private notSentReason(e: NotSentErr, u?: C.UserMsg): string { return u && !this.pageHolds(u) ? 'ask.queuedNext.pageEnded' : e.why === 'full' ? 'ask.checkEarlier' : e.why === 'elsewhere' ? 'ask.chatElsewhere' : 'ask.notRemembered'; }
   /** The entries of the stored journal, or null when they cannot be read now (concludes nothing). */
   private scanSure(): readonly Entry[] | null {
     if (!this.jr) return null;
@@ -1676,8 +1803,11 @@ export class AskEngine {
     this.stoppedChecked = false;
     if (this.pinSid) this.realm = this.slot.realm;
     else if (!this.realm) this.realm = this.slot.realm;
+    this.entered = null;
+    this.enterFailed = false;
     const front = !this.pinSid && !known && this.realm &&
-      C.convsFor(this.store.read(this.slot.account), this.slot.account, this.slotKey())[0];
+      C.convsFor(this.store.read(this.slot.account), this.slot.account, this.recentScope())[0];
+    if (front && this.wide()) this.realm = front.r;
     const retained = this.pinSid ?? known ?? (front && front.s && !this.held?.(front.r, front.s) ? front.s : null);
     if (retained) this.bind(retained);
     this.set('checking', { blocked: null, band: null });
@@ -1819,16 +1949,95 @@ export class AskEngine {
     if (rd.state === 'identity') return this.block('ask.identityUnknown');
     if (rd.state === 'otherAccount') return this.otherAccount(g, rd);
     const login = rd.state === 'login';
-    const rr = L.realmFor({
-      selected: this.slot.realm, pinned: rd.pinned, restricted: login ? false : rd.restricted,
-      loginRealms: login ? null : rd.loginRealms, computerRealms: this.computerRealms, picked: null,
-    });
+    const rr = this.ruleFor(rd, this.slot.realm);
+    if (this.wide()) {
+      this.noteNew(rr);
+      const rec = this.pickUp();
+      return rec ? this.enter(g, rec.r, () => this.proceed(g)) : this.newHere(g, true);
+    }
     if ('choices' in rr) return this.block('ask.pickRealmTop', { act: 'none', agent: false });
     if ('error' in rr) return this.block(rr.error === 'PINNED' ? 'ask.pinned' : 'ask.realmNeeded', { act: 'none' });
     if (this.owner.sid && this.realm !== rr.realm) this.releaseConversation();
     this.realm = rr.realm;
     if (login) return this.proceed(g);
     this.canAct(g, (k) => { if (k === 'renew') this.rd = { state: 'login', renew: true, pinned: rd.pinned }; this.proceed(g); });
+  }
+
+  // ---- All realms at the top, a new chat in the computer's own realm (opts.ownRealm) ----
+  // The panel then lists this computer's chats of every realm. `realm` is that of the chat open here, so what is read and sent for it
+  // goes there; `newRealm` is where the next new chat is made, and says nothing about the open one.
+  private readonly ownRealm: boolean;
+  /** The person's pick, where the computer is in several realms. */
+  private realmPick: string | null = null;
+  /** Where a new chat is made; null: not known, and `newBlock` says why. */
+  private newRealm: string | null = null;
+  private newBlock: { key: string; o: Partial<Blocked> } = { key: 'ask.pickRealmTop', o: { act: 'none', agent: false } };
+  /** The realm the agent was last found able to act in, since open(). */
+  private entered: string | null = null;
+  private enterFailed = false;
+  private wide(): boolean { return this.ownRealm && !this.pinSid && this.slot.realm === 'all'; }
+  /** The conversations Recent holds: the slot's, or under All realms those of every realm. */
+  private recentScope(): { p: string; c: string; r: string | null } { return this.wide() ? { ...this.slotKey(), r: null } : this.slotKey(); }
+  private ruleFor(rd: Extract<L.Readiness, { state: 'ready' | 'login' }>, selected: string): L.RealmPick {
+    const login = rd.state === 'login';
+    return L.realmFor({
+      selected, pinned: rd.pinned, restricted: login ? false : rd.restricted, loginRealms: login ? null : rd.loginRealms,
+      computerRealms: this.computerRealms, picked: this.realmPick, own: this.ownRealm,
+    });
+  }
+  private noteNew(rr: L.RealmPick): void {
+    this.newRealm = 'realm' in rr ? rr.realm : null;
+    if ('choices' in rr) this.newBlock = { key: 'ask.pickRealmTop', o: { act: 'none', agent: false } };
+    else if ('error' in rr) this.newBlock = this.computerRealms === null ? { key: 'ask.realmsUnread', o: { agent: false } } : { key: rr.error === 'PINNED' ? 'ask.pinned' : 'ask.realmNeeded', o: { act: 'none' } };
+  }
+  /** Goes to a realm: `then` once the agent can act there; else the panel says why, and New chat and Recent still work. */
+  private enter(g: number, realm: string, then: () => void): void {
+    if (this.owner.sid && this.realm !== realm) this.releaseConversation();
+    this.realm = realm;
+    const rd = this.rd, inside = (): void => { this.entered = realm; this.enterFailed = false; then(); };
+    if (this.entered === realm || rd?.state === 'login') return inside();
+    this.canAct(g, (k) => { if (k === 'renew') this.rd = { state: 'login', renew: true, pinned: rd?.state === 'ready' ? rd.pinned : null }; inside(); },
+      () => { this.loaded = true; this.enterFailed = true; });
+  }
+  /** An empty new chat stands here, in its realm; where that is still to be chosen or not known, the panel says so. */
+  private newHere(g: number, opening = false): void {
+    this.loaded = true;
+    const to = this.newRealm;
+    if (this.owner.sid) this.releaseConversation();
+    if (to === null) return this.block(this.newBlock.key, this.newBlock.o);
+    const off = this.chatGone() || this.enterFailed || (opening && this.bandNow?.k !== 'stopped');
+    const here = (): void => {
+      // Another one picked while this one was being checked.
+      if (this.newRealm !== to) return this.newHere(g);
+      this.offEarly = false;
+      this.set('ready', { blocked: null, ...(off ? { band: null } : {}) });
+    };
+    if (this.entered !== to) this.set('checking', { blocked: null });
+    this.enter(g, to, here);
+  }
+  /** The realm the person's new chat goes to, where the computer is in several. It moves an empty new chat (what is typed stays); a chat
+   *  that is open or on its way keeps its own. */
+  pickRealm(realm: string, byStart = false): void {
+    // A start on its way has a realm of its own: what the panel's line shows meanwhile does not move it.
+    if (!byStart && this.pend?.realm && !this.pend.uid) return;
+    const rd = this.rd;
+    if (!this.wide() || this.realmPick === realm || !this.computerRealms?.includes(realm)) return;
+    this.realmPick = realm;
+    if (rd?.state !== 'ready' && rd?.state !== 'login') return;
+    this.noteNew(this.ruleFor(rd, 'all'));
+    if (!this.loaded || this.newRealm === null || this.hasConversation() || this.newWaits()) return;
+    // Blocked for want of a realm (noteNew): there is one now.
+    const asked = this.phaseNow === 'blocked' && ['ask.pickRealmTop', 'ask.realmNeeded', 'ask.pinned', 'ask.realmsUnread'].includes(this.blockedNow?.key ?? '');
+    if (asked || (this.phaseNow === 'ready' && this.realm !== this.newRealm)) this.newHere(this.gen);
+  }
+  /** What the realm choice rests on: the realms the computer is in (null: not read), those its agent's login is limited to (null: none)
+   *  and the one realm the agent itself is kept to (null: none). */
+  get realmFacts(): { computer: readonly string[] | null; allowed: readonly string[] | null; pinned: string | null } {
+    const rd = this.rd;
+    return {
+      computer: this.computerRealms, allowed: rd?.state === 'ready' && rd.restricted ? rd.loginRealms ?? [] : null,
+      pinned: rd?.state === 'ready' || rd?.state === 'login' ? rd.pinned : null,
+    };
   }
 
   // ---- the agent is signed in to another account ----
@@ -1881,12 +2090,14 @@ export class AskEngine {
   // that went (the old canAct, decided from typed signals only).
   // `failed`: told when it ends any other way than done (refused, timed out, dropped); nothing was sent by it.
   private canAct(g: number, done: (k: 'ok' | 'renew') => void, failed?: () => void): void {
-    if (L.realmAuth(null, this.realm, null) === 'ok') return done('ok');
+    // The realm asked about, whatever another pick makes of it meanwhile.
+    const realm = this.realm;
+    if (L.realmAuth(null, realm, null) === 'ok') return done('ok');
     let timedOut = false;
     const budget = this.later(() => { timedOut = true; this.unreachable(false); failed?.(); }, READ_MS);
     // The status read's place among sign-in holds, noted as it starts (after the probe).
     let since = signSeq;
-    void settle(this.io.probe(this.realm)).then((p) => { since = signSeq; return settle(this.io.authStatus()).then((s) => [p, s] as const); }).then(([p, s]) => {
+    void settle(this.io.probe(realm)).then((p) => { since = signSeq; return settle(this.io.authStatus()).then((s) => [p, s] as const); }).then(([p, s]) => {
       if (!this.live(g) || timedOut) return;
       this.cancel(budget);
       const fail = (key: string | null, o: Partial<Blocked> = {}) => { if (key) this.block(key, o); failed?.(); };
@@ -1898,13 +2109,30 @@ export class AskEngine {
       if (rd.state === 'otherAccount') return fail('ask.otherAccount', { act: 'agent' });
       if (rd.state === 'login') return done('renew');
       if (rd.state !== 'ready' || this.rd?.state !== 'ready' || rd.owner !== this.rd.owner) return fail('ask.identityUnknown');
-      const k = L.realmAuth(s.b, this.realm, p);
+      const k = L.realmAuth(s.b, realm, p);
       if (k === 'update') return fail('ask.unsupported', { act: 'agent' });
       if (k === 'read') { const v = L.readView((p as { e?: unknown }).e); return fail(v.drop ? null : (v.key as string)); }
       done(k);
     });
   }
 
+  /** The stored conversation this engine opens with: the one picked while it loaded, else the front one; null: an empty one. */
+  private pickUp(): AskRecord | null {
+    const convs = C.convsFor(this.store.read(this.slot.account), this.slot.account, this.recentScope());
+    const w = this.want && convs.find((r) => r.k1 === this.want?.k1);
+    if (w && !(w.s && this.held?.(w.r, w.s))) return w;
+    // Under All realms the last one of a realm this agent can be used in (one whose realms were not read may be).
+    const rd = this.rd;
+    const may = (r: AskRecord): boolean => {
+      if (!this.wide() || (rd?.state !== 'ready' && rd?.state !== 'login')) return true;
+      const x = this.ruleFor(rd, r.r);
+      return 'realm' in x || ('error' in x && x.error === 'UNKNOWN');
+    };
+    // The front record may be a conversation another engine holds now (handed to its reference), or a start without a session that the
+    // person stopped tracking: this engine starts blank. The stopped one stays in Recent, where a pick opens it with its Check.
+    const rec = convs.find(may);
+    return rec && !(rec.s ? this.held?.(rec.r, rec.s) : this.stoppedCreate(rec.k1)) ? rec : null;
+  }
   /** Ready: the slot's current conversation is picked up where it is, else an empty one. */
   private proceed(g: number): void {
     this.loaded = true;
@@ -1933,16 +2161,11 @@ export class AskEngine {
     }
     // The person picked a conversation while this engine loaded: it opens, unless another engine holds it now or it is gone (then the
     // front record decides, as without a pick).
-    const want = this.want;
+    const rec = this.pickUp();
     this.want = null;
-    if (want) {
-      const w = convs.find((r) => r.k1 === want.k1);
-      if (w && !(w.s && this.held?.(w.r, w.s))) return this.reopen(g, w);
-    }
-    // The front record may be a conversation another engine holds now (handed to its reference), or a start without a session that the
-    // person stopped tracking: this engine starts blank. The stopped one stays in Recent, where a pick opens it with its Check.
-    const rec = convs[0] ?? null;
-    if (rec && !(rec.s ? this.held?.(rec.r, rec.s) : this.stoppedCreate(rec.k1))) return this.reopen(g, rec);
+    // Under All realms another chat may have been picked meanwhile, of another realm: that one is gone to first.
+    if (rec) return this.wide() && this.entered !== rec.r ? this.enter(g, rec.r, () => this.reopen(g, rec)) : this.reopen(g, rec);
+    if (this.wide()) return this.newHere(g, true);
     this.offEarly = false;   // no stored chat: an Off pressed meanwhile is the new conversation's wish (wantAuto)
     if (this.owner.sid) this.releaseConversation();
     this.set('ready', { blocked: null, band: this.bandNow && this.bandNow.k === 'stopped' ? this.bandNow : null });
@@ -2197,6 +2420,8 @@ export class AskEngine {
   /** Whether Send can work now (the conversation is ready and the computer and its agent are up). */
   canSend(): boolean {
     const k = this.bandNow?.k;
+    // A new turn could end the saved approval before its new identity has even been read.
+    if (this.cardVisit?.state === 'restoring' && this.cardVisit.status === 'waiting') return false;
     // A helper's card holds no message back: the agent takes the main chat's next turn beside it.
     if (this.owner.deleted || this.conv.unnamedBusy || ((this.owner.busy || this.book.list.some((x) => !x.helper)) && this.messageRoute() === 'turn') || !this.journalReady() || (this.pinSid && !this.rec?.s)) return false;
     return this.phaseNow === 'ready' && k !== 'stopped' && k !== 'starting' && k !== 'unreachable' && k !== 'provisioning';
@@ -2230,13 +2455,15 @@ export class AskEngine {
     // A message in place of an answer lets the agent move on. A decline from a card
     // belongs only to that question, and never consumes the composer's draft files.
     const question = this.skipCard(decline)?.gate;
+    const pageAt = aboutIds(text).length ? aboutTime() : undefined;
     const via = this.messageRoute();
     if (decline && !question) return false;
     if (decline) carry = {};
     // Images ride a turn only (a follow-up carries text), and the message with its files must fit (attach.ts).
     if (this.attBlock(text, carry, via)) return false;
     // A page's prefill owes a new conversation: it is made first, never the open one appended to.
-    if (this.freshOwed) { if (this.unsettled() || !this.loaded) return false; this.freshNow(); }
+    // Under All realms that one may first have to go to its realm, or ask for it.
+    if (this.freshOwed) { if (this.unsettled() || !this.loaded) return false; this.freshNow(); if (!this.canSend()) return false; }
     // Only a lost first message or turn takes the retyped text (one of each at most); unsettled follow-ups never do.
     // With a journal nothing is ever asked again under a key that may have left: the retyped text goes as a new message.
     const lost = this.jr || question ? undefined : this.conv.loose.map((id) => this.conv.users[id]).find((x) => x && x.state === 'unknown' && !x.text && x.via !== 'command' && !x.lostFiles);
@@ -2244,7 +2471,7 @@ export class AskEngine {
       // A first message or turn a reload lost: the retyped text goes under its key, so it can never run twice (the
       // agent answers the stored receipt, or idempotency_key_reused when the earlier text differed: keyTaken).
       if (L.checkText(text)) return false;
-      this.conv = C.patchUser(this.conv, lost.id, { text, at: this.clock.now(), state: 'sending', reason: '' });
+      this.conv = C.patchUser(this.conv, lost.id, { text, pageAt, at: this.clock.now(), state: 'sending', reason: '' });
       this.publish();
       if (lost.via === 'create' && !this.rec?.s) this.postCreate(lost.id);
       else this.turnOut(lost.id);
@@ -2254,7 +2481,9 @@ export class AskEngine {
     // The same text as a follow-up still waiting, or a waiting follow-up a reload left without its text: ask before a
     // second copy goes (the person may think the first one was lost).
     const waiting = Object.values(this.conv.users).filter((x) => x.via === 'command' && (x.state === 'queued' || x.state === 'unknown' || x.state === 'sending'));
-    const same = waiting.some((x) => x.text === text);
+    // The words alone: what is open or selected beside them may have changed since.
+    const words = askOwnWords(text);
+    const same = waiting.some((x) => askOwnWords(x.text) === words);
     const blind = waiting.filter((x) => !x.text && !this.dupSeen.has(x.id));
     if (!decline && !anyway && (same || blind.length)) {
       this.dupNow = { text, earlier: !same };
@@ -2267,7 +2496,7 @@ export class AskEngine {
     const key = this.key(via === 'command' ? 'command' : 'turn');
     if (!key) return false;
     if (policy && via !== 'turn') return false;
-    const u: C.UserMsg = { id: 'u' + this.uid(), text, at: this.clock.now(), key, via, state: 'sending', turnId: null, commandId: null, reason: '', ...(carry ? carried(carry) : this.takeAtt()), ...(policy ? { auto: true as const } : {}) };
+    const u: C.UserMsg = { id: 'u' + this.uid(), text, ...(pageAt === undefined ? {} : { pageAt }), at: this.clock.now(), key, via, state: 'sending', turnId: null, commandId: null, reason: '', ...(carry ? carried(carry) : this.takeAtt()), ...(policy ? { auto: true as const } : {}) };
     if (question) u.skipQuestion = { id: question.id, generation: question.generation };
     if (decline) u.decline = true;
     if (via === 'create' && this.nextOpts) u.ownChoices = true;
@@ -2300,7 +2529,8 @@ export class AskEngine {
   private declineOut(uid: string, ref: NonNullable<C.UserMsg['skipQuestion']>): void {
     this.signInFirst(uid, () => { if (this.conv.users[uid]?.state === 'sending') this.claimDecline(uid, ref); });
   }
-  /** The rows that wait for the agent's sign-in; each leaves here before anything of it is sent. */
+  /** The rows that wait for the agent's sign-in, or until it is known that their page is still open; each leaves here before anything
+   *  of it is sent. */
   private signing = new Set<string>();
   /** The keys of rows that this engine let go while they waited there (reset): nothing of them was ever sent. True: the row stands in
    *  its chat. */
@@ -2438,9 +2668,9 @@ export class AskEngine {
   /** The dock's own create options: never follow_realm_backend. On an agent that has a realm default, it is read
    *  right before the create and sent explicitly; null when that answer cannot be read (the caller never falls back to a native start). */
   private dockOpts(then: (o: L.CreateOpts | null) => void): void {
-    // A model the person picked in the panel is the answer; the computer's default is asked only while they picked none.
-    const picked = pickedModel(this.slot.account);
-    if (picked !== null) return then(this.optsOf(picked, pickedLevel(this.slot.account, picked)));
+    // The model the person chose last is the answer; the computer's default is asked only while they chose none that runs there.
+    const picked = pickedModel(this.slot.account, this.slot.computer);
+    if (picked !== null) return then(this.optsOf(picked, pickedLevel(this.slot.account, picked, this.slot.computer)));
     if (!L.capOn(this.version, 'acp_default')) return then({ helperGates: true });
     const g = this.gen;
     void settle(this.io.acpDefault(this.realm)).then((r) => {
@@ -2501,6 +2731,9 @@ export class AskEngine {
       at: 0, i: null, q: 0, ph: 'opening', l: 'en',
     };
     if (hasAtt(u)) this.rec.wf = true;
+    // A chat that starts Off owes it from here until the session says Off: when the answer to the create or that first Off is lost, an
+    // On that shows meanwhile does not stay, and sending again puts Off first.
+    if (!this.wantAuto) this.owe();
     // The chat record is the recovery metadata of a create whose answer may be lost: no create leaves unless the journal kept it
     // first. A record that could not be kept is a request that was not sent (it can be tried again).
     if (!this.jr) { this.save({ front: true }); return this.postCreate(uid); }
@@ -2581,7 +2814,8 @@ export class AskEngine {
       if (!u || !u.text) { rec.ph = 'sending'; this.save(); return this.adoptTurn(g, u ? uid : undefined); }
       rec.ph = 'sending';
       this.save();
-      this.armAuto(uid, () => this.dispatch(uid));
+      // A create repeated by Check status is not a first try: the chat may have been changed since the answer was lost.
+      this.armAuto(uid, () => this.dispatch(uid), undefined, !this.maybe.has(uid));
     }, (e0: unknown) => {
       // A cancel that found the call claimed (the engine ended or reset): the call's own settlement arrives later, and a reply proving
       // another binding still takes its record away (the journal moved it to the session when it settled).
@@ -2653,7 +2887,7 @@ export class AskEngine {
     if (takes !== undefined) {
       const own = this.rowOpts.get(uid);
       if (own) this.rowOpts.set(uid, withoutLevel(own));
-      else pickLevel(this.slot.account, '', '');
+      else dropLevel(this.slot.account, this.slot.computer);
       return land('ask.failed', takes ? { efforts: takes } : {});
     }
     if (!member || !opts) return land(v.key === 'claude' ? 'ask.claudeUnavailable' : code === 'creation_interrupted' ? 'ask.notOpened' : provenKey(v));
@@ -2705,15 +2939,23 @@ export class AskEngine {
     // The row's policy rides every request under its key (C.UserMsg.auto).
     const policy = u.auto ? 'auto_approve' as const : undefined;
     let sent: Promise<unknown>;
-    if (this.jr) sent = this.sendJ({ route: 'turn', r: rec.r, sid, c: rec.k1, key, files: hasAtt(u) }, (t) => this.io.turn(sid, b.text, key, rec.r, b.attachments, policy, t), arm);
-    else { arm(); sent = this.io.turn(sid, b.text, key, rec.r, b.attachments, policy); }
+    if (this.jr) sent = this.sendJ({ route: 'turn', r: rec.r, sid, c: rec.k1, key, files: hasAtt(u) },
+      (t) => this.postMessage(u, () => this.io.turn(sid, b.text, key, rec.r, b.attachments, policy, t)), arm);
+    else { arm(); sent = this.postMessage(u, () => this.io.turn(sid, b.text, key, rec.r, b.attachments, policy)); }
     sent.then((res) => {
       if (!this.live(g)) return;
       if (!L.isObj(res) || !L.seg(res.turn_id)) { this.unknownTurn(uid); return; }
       this.accepted(uid, res);
     }, (e0: unknown) => {
       if (!this.live(g)) return;
-      if (e0 instanceof NotSentErr) { this.conv = C.patchUser(this.conv, uid, { state: 'notSent', reason: this.notSentReason(e0) }); this.unlist(uid); return this.publish(); }
+      if (e0 instanceof NotSentErr) {
+        // A Check may repeat a send whose first answer was lost: that one is never called unsent.
+        if (this.maybe.has(uid)) return this.unknownTurn(uid);
+        if (!this.pageHolds(u)) this.unTurn(uid);
+        this.conv = C.patchUser(this.conv, uid, { state: 'notSent', reason: this.notSentReason(e0, u) });
+        this.unlist(uid);
+        return this.publish();
+      }
       const e = e0 instanceof SentErr ? e0.e : e0;
       const unsure = e0 instanceof SentErr && e0.v.t === 'unknown';
       const v = L.errorView(e);
@@ -2900,13 +3142,15 @@ export class AskEngine {
     const q = u.skipQuestion;
     let stale = false;
     const post = (call: () => Promise<unknown>) => {
+      const over = (): Promise<unknown> | null => {
+        if (!q || this.skipCard(q, key)) return null;
+        stale = true;
+        return Promise.reject(new NotSentErr('cancelled'));
+      };
       const dispatch = () => {
         if (!this.live(g) || this.conv.users[uid]?.key !== key) return Promise.reject(new NotSentErr('cancelled'));
-        if (q && !this.skipCard(q, key)) {
-          stale = true;
-          return Promise.reject(new NotSentErr('cancelled'));
-        }
-        return call();
+        // Asked again at the call: the question may be answered while the message waits for its page.
+        return over() ?? this.postMessage(u, () => over() ?? call());
       };
       return prepare
         ? new Promise<unknown>((resolve, reject) => this.withMode(uid, () => resolve(dispatch()), () => reject(new NotSentErr('cancelled'))))
@@ -2927,6 +3171,12 @@ export class AskEngine {
       if (u.decline || this.maybe.has(uid) || this.conv.users[uid]?.key !== key) return false;
       const next = this.key('command');
       if (!next) return false;
+      // The question may still stand (another card came beside it): this message no longer answers it, so it can be answered again.
+      if (q && this.attempts.get(q.id)?.rid === key) {
+        this.attempts.delete(q.id);
+        this.settleRid(q.id, key, this.book.list.some((x) => x.key === q.id && x.gate.generation === q.generation));
+        this.saveAttempts();
+      }
       this.dropK3(key);
       this.conv = C.patchUser(this.conv, uid, { key: next, replaces: key, skipQuestion: undefined });
       this.publish();
@@ -2944,12 +3194,12 @@ export class AskEngine {
         const changed = q && (stale || e0.why === 'decided');
         // A non-journal Check may be repeating a command whose first reply was lost.
         // Never give that command another key or label it definitely unsent.
-        if (changed && this.maybe.has(uid)) {
+        if (this.maybe.has(uid)) {
           this.conv = C.patchUser(this.conv, uid, { state: 'unknown', reason: 'ask.cannotTell' });
           return this.publish();
         }
         if (changed && waitInstead()) return;
-        const reason = changed && u.decline ? 'ask.questionChanged' : this.conv.users[uid]?.reason || this.notSentReason(e0);
+        const reason = changed && u.decline ? 'ask.questionChanged' : this.conv.users[uid]?.reason || this.notSentReason(e0, u);
         this.conv = C.patchUser(this.conv, uid, { state: 'notSent', reason });
         this.unlist(uid);
         return this.publish();
@@ -3619,7 +3869,7 @@ export class AskEngine {
   /** Rows whose text goes back to the composer as a draft (the panel calls takeBack for each): a handed-off first message, and one
    *  another tab took over (its text never left, so the person decides). Not one whose files the draft has no room for: it keeps its Edit. */
   restorable(): string[] {
-    return Object.values(this.conv.users).filter((u) => (u.reason === 'ask.handedOff' || u.reason === 'ask.takenElsewhere') && !!u.text && this.canTakeBack(u) && !this.withDraft(u).refused.length).map((u) => u.id);
+    return Object.values(this.conv.users).filter((u) => (u.reason === 'ask.handedOff' || u.reason === 'ask.takenElsewhere' || u.reason === 'ask.queuedNext.pageEnded') && !!u.text && this.canTakeBack(u) && !this.withDraft(u).refused.length).map((u) => u.id);
   }
   /** The one predicate for a row whose text can come back to the composer: Not sent, no doubt left (not a row that may have gone through),
    *  in a chat that exists, or, where none does yet, a first message that waits for its plan (its create never left) or one with files
@@ -3723,7 +3973,7 @@ export class AskEngine {
   private prepAuto(uid: string, mode: 'owed' | 'supersede'): Promise<boolean> {
     return new Promise<boolean>((res) => {
       const ok = (): void => res(true), no = (): void => res(false);
-      if (mode === 'owed') return this.armAuto(uid, ok, no);
+      if (mode === 'owed') return this.armAuto(uid, ok, no, true);
       if (!this.auto.cap || this.wantAuto) return ok();
       const sid = this.rec?.s ?? null, off = this.auto.on === false;
       this.readAuto((known) => {
@@ -4129,7 +4379,13 @@ export class AskEngine {
     }
     if (historical && id && id !== this.stateTurn && !this.owner.identified.has(id)) return;
     if (accepted && !historical && id) this.watched = id;
+    const before = id && !historical ? this.owner.identified.get(id) : undefined;
     this.owner.merge({ kind: 'turn', id, action: { type: 'frame', name, data: d, now: this.clock.now(), ...(historical ? { backlog: true as const } : {}) } });
+    // A restored approval can continue the same turn. Replaying its old output is not a continuation.
+    if (id && before?.slept && !this.book.list.some(x => !x.helper && x.gate.kind === 'confirm')) {
+      const after = this.owner.identified.get(id)?.s;
+      if (after && (after.stepsTotal > before.s.stepsTotal || after.replyLen > before.s.replyLen)) this.owner.clearSleep(id);
+    }
     // A stream_done's counts are kept now: the paint that publishes them comes later, and a reopen before it would drop them.
     this.foldUsage();
     if (name === 'end') this.cgen++;
@@ -4326,7 +4582,7 @@ export class AskEngine {
       for (const x of o.resolved) this.jr.j.observe(this.io, { type: 'gate', r: this.rec.r, sid: this.rec.s, gate: { id: x.g.gate.id, generation: x.g.gate.generation, kind: x.g.gate.kind }, data: env.event.data });
     }
     for (const x of o.resolved) {
-      const a = this.attempts.get(x.g.key);
+      const a = this.cardAttempt(x.g);
       // A resolution while this page's answer is on its way: the answer says whose the decision was (the frame's
       // request id is the gateway's own, never the one this page sent).
       if (a && a.status === 'sending') continue;
@@ -4558,7 +4814,8 @@ export class AskEngine {
   private cardFor(kind: Gate['kind'], seen?: { id: string; generation: number }, mine?: string): G.SGate | null {
     const x = seen ? this.book.list.find((g) => g.gate.id === seen.id && g.gate.generation === seen.generation) : this.book.list.find((g) => !g.helper && !g.addressing);
     if (!x || x.addressing || x.gate.invalid || x.gate.blocked || x.gate.kind !== kind || this.claiming.has(x.key)) return null;
-    if (mine ? this.attempts.get(x.key)?.rid !== mine : this.attempts.has(x.key) || this.journalFull()) return null;
+    const attempt = this.cardAttempt(x);
+    if (mine ? attempt?.rid !== mine : attempt || this.journalFull()) return null;
     return x;
   }
   /** Claims a gate for one decision across tabs: under the store lock, another tab's stored attempt is taken in
@@ -4594,7 +4851,7 @@ export class AskEngine {
     if (!b || !rid) return null;
     this.claim('confirm', x.key, seen, rid, () => {
       this.notKept = null; this.decisionElsewhere = null;
-      this.attempts.set(x.key, { origin: this.origin(x), rid, status: 'sending', kind: choice, tool: x.gate.tool ?? '', text: choice === 'deny' && reason ? reason : gateLine(x.gate), own: true, tok: ++this.tokN });
+      this.attempts.set(x.key, { origin: this.origin(x), rid, status: 'sending', kind: choice, tool: x.gate.tool ?? '', text: choice === 'deny' && reason ? reason : gateLine(x.gate), ...(choice === 'deny' && reason ? { said: { typed: true as const } } : {}), own: true, tok: ++this.tokN });
       this.saveAttempts();
       this.publish();
       this.postDecision('confirm', x.key, b, rid, x.gate);
@@ -4621,6 +4878,7 @@ export class AskEngine {
   }
   private postDecision(kind: 'confirm' | 'answer', key: string, b: L.ConfirmBody | L.AnswerBody, rid: string, gate: Gate): void {
     const g = this.gen, rec = this.rec as AskRecord, sid = rec.s as string;
+    const out: SendOut = {};
     let p: Promise<unknown>;
     if (this.jr) p = this.sendJ({ route: kind, r: rec.r, sid, c: rec.k1, key: rid, gate: gate.id, gen: gate.generation, turn: this.attempts.get(key)?.origin?.turn, inc: this.book.inc }, (t) => {
       // The lease ticket and its generation exist only while this page displays the lease as held; else the decision carries the journal's alone.
@@ -4628,7 +4886,7 @@ export class AskEngine {
       return kind === 'confirm'
         ? this.io.confirm(sid, d && d.lease_generation !== undefined ? { ...(b as L.ConfirmBody), lease_generation: d.lease_generation } : (b as L.ConfirmBody), rec.r, tix(...t, d?.ticket))
         : this.io.answer(sid, b as L.AnswerBody, rec.r, tix(...t, d?.ticket));
-    });
+    }, undefined, undefined, out);
     else p = kind === 'confirm' ? this.io.confirm(sid, b as L.ConfirmBody, rec.r) : this.io.answer(sid, b as L.AnswerBody, rec.r);
     const mine = () => this.attempts.get(key)?.rid === rid;
     p.then((res) => {
@@ -4637,6 +4895,8 @@ export class AskEngine {
       // A 200 is this decision applied, even when the stream already closed the card without naming it.
       this.prove(rid, 'applied');
       this.settledDecision(key, true, gate);
+      // A 409 naming our own request also settles it, but the next gate may already be waiting.
+      if (out.v?.why === 'own') this.recon('decision');
     }, (e0: unknown) => {
       if (!this.live(g) || !mine()) return;
       if (e0 instanceof NotSentErr) return this.refuseUnkept(key, rid, e0, gate.generation);
@@ -4645,7 +4905,12 @@ export class AskEngine {
       const code = codeOf(e), ex = L.isObj(e) ? e : {};
       const det = L.isObj(ex.data) && L.isObj(ex.data.details) ? ex.data.details : L.isObj(ex.details) ? ex.details : {};
       // This request named as the one resolved settles the card; a 404 saying so proves nothing (below), like any other 404.
-      if (!this.jr && code === 'gate_already_resolved' && det.request_id === rid && !L.decisionProvesNothing(ex.status)) { if (ex.status === 409) this.prove(rid, 'applied'); return this.settledDecision(key, true, gate); }
+      if (!this.jr && code === 'gate_already_resolved' && det.request_id === rid && !L.decisionProvesNothing(ex.status)) {
+        if (ex.status === 409) this.prove(rid, 'applied');
+        this.settledDecision(key, true, gate);
+        if (ex.status === 409) this.recon('decision');
+        return;
+      }
       if (this.jr ? unsure : (lostAnswer(e) || code === 'gate_decision_pending' || L.decisionProvesNothing(ex.status))) {
         // Unknown (a lost answer, a decision still pending, or a 404, which proves nothing: L.decisionProvesNothing): read back from the
         // session (its gate list and the stream), never sent again on its own. A gate
@@ -4706,7 +4971,7 @@ export class AskEngine {
   dismissDecision(key: string, tok: number): boolean {
     if (!this.jr || !key) return false;
     const a = this.attempts.get(key);
-    if (!a || a.status !== 'unknown' || a.tok !== tok) return false;
+    if (!a || this.canDismiss(key) !== tok) return false;
     const row = this.declineRow(key);
     if (row) {
       this.dismiss(row.id);
@@ -4723,6 +4988,8 @@ export class AskEngine {
    *  that gate key (the first one, when no key). */
   canDismiss(key?: string): number | false {
     if (!this.jr) return false;
+    const card = key && this.book.list.find((x) => x.key === key);
+    if (card && !this.cardAttempt(card)) return false;
     for (const [k, a] of this.attempts) if (a.status === 'unknown' && (key === undefined || k === key)) return a.tok;
     return false;
   }
@@ -4759,6 +5026,7 @@ export class AskEngine {
     this.publish();
     void settle(this.io.cancel(rec.s, tid, rec.r)).then((r) => {
       if (!this.live(g)) return;
+      if (r.ok && this.owner.clearSleep(tid)) this.publish();
       // The answer belongs to the turn the Stop named: by now that turn may have ended and another begun in the same chat (a
       // follow-up, another tab's), and that one's Stop state is its own.
       if (!r.ok && !lostAnswer(r.e)) {
@@ -4898,8 +5166,45 @@ export class AskEngine {
       if (store.clearUpdate(updated) && this.owner === store) this.publish();
     }, 4000);
     if (stamp.publication && !this.conv.shorter) publishTranscript(stamp.publication, this.conv.rewritePending ? null : saved.body);
-    if (this.bandNow?.k === 'unreachable') this.bandNow = null;
+    if (this.bandNow?.k === 'unreachable' && this.cardVisit?.state !== 'failed') this.bandNow = null;
+    void this.readSavedReviews(store, rec.s, rec.r, ids);
     return true;
+  }
+  /** The reviews of saved turns: the record has no word of them, the agent keeps their newest reports beside it. Read once for each
+   *  opened chat, and only when it holds a turn this visit did not see. A failed read shows nothing. Only a lost answer is asked
+   *  for again, with the next record: an agent that refuses, or whose answer can't be read here, says the same every time. */
+  private async readSavedReviews(store: ConversationStore, sid: string, realm: string, ids: readonly string[]): Promise<void> {
+    if (store.reviewsRead || this.suspended || this.autoOff() || !ids.some((id) => id && !store.identified.has(id))) return;
+    store.reviewsRead = true;
+    let r: Settled;
+    try { r = await settle(this.io.reviewReports(sid, realm)); } catch (e) { r = { ok: false, e }; }
+    if (!r.ok) { store.reviewsRead = !lostAnswer(r.e); return; }
+    const reports = agent.parseAutoReviewReports(r.b, sid);
+    if (!reports) return;
+    void this.readAskedReview(store, sid, realm, ids, reports);
+    const own = new Map(reports.filter((x) => !x.requested).map((x) => [x.turnId, x] as const));
+    if (!own.size || store.deleted) return;
+    store.view = { ...store.view, savedReviews: own };
+    if (this.owner === store) this.publish();
+  }
+  /** The review a person asked for last stands below the chat's last turn again, when it was asked for after that turn began: a turn
+   *  begun later retires it, as in a visit that saw both. The turn's receipt says when it began; without a readable time nothing is
+   *  drawn (Details > Reviews lists every report). The record names closed turns only: a turn here that it does not name (one that
+   *  still runs) is newer than all of them. What the stream said of a requested review meanwhile stays. */
+  private async readAskedReview(store: ConversationStore, sid: string, realm: string, ids: readonly string[], reports: readonly agent.ReviewReport[]): Promise<void> {
+    const last = ids[ids.length - 1];
+    const asked = reports.filter((x) => x.requested).reduce<agent.ReviewReport | null>((a, x) => (a && a.endedAt >= x.endedAt ? a : x), null);
+    const moved = () => this.owner !== store || store.deleted || !!rqOf(store, sid) || this.conv.saved?.ids?.at(-1) !== last ||
+      this.conv.turns.some((t) => !t.s.turnId || !ids.includes(t.s.turnId));
+    if (!asked || !last || moved()) return;
+    const r = await settle(this.io.receipt(sid, last, realm));
+    const body = r.ok ? r.b : null;
+    if (!L.isObj(body) || body.turn_id !== last || typeof body.accepted_at !== 'string') return;
+    const began = Date.parse(body.accepted_at);
+    if (!(asked.endedAt - asked.spent.wallMs > began)) return;
+    if (moved()) return;
+    this.putRq({ sid, inc: '', seq: 0, r: asked, since: null });
+    this.publish();
   }
   trimmed(last: number, version?: object): void {
     if (this.owner.trim(version, last)) {
@@ -5196,13 +5501,31 @@ export class AskEngine {
   // Before the first message: as the chip says (off unless switched on); the message waits for the answer, so its
   // first action already runs in the chosen mode. Arming that fails never stops the send (the agent asks before
   // each action); an Off the session does not confirm does: the message is not sent while it may approve alone.
-  private armAuto(uid: string, next: () => void, fail?: () => void): void {
+  // `fresh`: a new chat's first try. Any other message had the mode read just before.
+  private armAuto(uid: string, next: () => void, fail?: () => void, fresh = false): void {
     if (!this.auto.cap) return next();
     // What the chip showed before the session existed is a wish: only the session's answer counts from here.
     this.auto.on = null;
+    // Started with "ask every time": that was chosen for this chat, so its start asks for no On. Its approvals are read, as after any
+    // start. Only in place of an On: where Off is wanted it is put first, as for every chat.
+    if (this.wantAuto && this.rowOpts.get(uid)?.strict) {
+      this.wantAuto = false;
+      this.readAuto(undefined, false, true);
+      return next();
+    }
     if (this.wantAuto) return this.putAuto(true, true, next);
+    // An Off owed since before the chat had a session is owed under the session's name too: another panel knows the chat by that only.
+    if (this.owesOff()) this.owe();
     this.putAuto(false, false, () => {
       if (this.auto.on === false) return next();
+      // Started with "ask every time" and the agent keeps that setting: nothing is approved alone there, so the message goes. Only
+      // in a new chat: a later one may have been changed since, and its read did not say Off.
+      const kept = codeOf(this.auto.errE), asks = fresh && this.hasOwnChoices(uid) && this.rowOpts.get(uid)?.strict && this.strictMode !== false && this.auto.on === null;
+      if (asks && (kept === 'approval_policy_active' || kept === 'approval_policy_locked')) {
+        this.auto.err = ''; this.auto.errE = undefined;
+        this.readAuto(undefined, false, true);
+        return next();
+      }
       // A message that may already have reached the agent stays "may have gone through", never "Not sent". Refused for the agent's own
       // Hoody login: said as for a message, and the next send signs it in first.
       this.conv = C.patchUser(this.conv, uid, this.maybe.has(uid) ? { state: 'unknown', reason: 'ask.autoOffUnchecked' } : { state: 'notSent', reason: this.loginStopped(this.auto.errE) ?? 'ask.autoOffFailed' });
@@ -5247,27 +5570,46 @@ export class AskEngine {
     }, true, true);
   }
   /** The one wake in flight for this engine's chat: every message sent while it is out waits for the same answer. */
-  private waking: { sid: string; p: Promise<Woken> } | null = null;
+  private waking: { sid: string; p: Promise<Woken>; opening: boolean } | null = null;
   /** Wakes the sleeping chat (POST /sessions with `attach`), then sends the message as turnOut would. Nothing of the message leaves
    *  before the wake answers ok, so a refused or unanswered wake is a message that definitely did not go: Not sent, with the reason,
    *  and Send again wakes again. A row whose own outcome is already in doubt (a retry under a key that may have left) keeps it. */
   private wakeThen(uid: string): void {
     const sid = this.rec?.s as string;
-    this.wakeNow(sid, (a) => {
+    const visit = this.cardVisit;
+    if (visit?.read) {
+      const g = this.gen;
+      void visit.read.then(() => {
+        if (this.live(g) && this.rec?.s === sid && this.conv.users[uid]) this.wakeThen(uid);
+      });
+      return;
+    }
+    // Another client may have woken the chat and exposed the gate while the row was out.
+    const waiting = visit?.status === 'waiting' || (!this.dormant && this.book.list.some(x => !x.helper));
+    const then = (a: Woken) => {
       const u = this.conv.users[uid];
       if (!u) return;
-      if (a === 'ok') return this.turnOut(uid);
+      if (a === 'ok' && !waiting && this.cardVisit?.status !== 'waiting') return this.turnOut(uid);
       if (u.state !== 'sending' || this.maybe.has(uid)) { this.conv = C.patchUser(this.conv, uid, { reason: 'ask.checkFailed' }); return this.publish(); }
-      this.conv = C.patchUser(this.conv, uid, { state: 'notSent', reason: wakeReason(a) });
+      this.conv = C.patchUser(this.conv, uid, { state: 'notSent', reason: a === 'ok' ? 'ask.busyWaits' : wakeReason(a) });
       this.publish();
-    });
+    };
+    if (!this.dormant) return then('ok');
+    if (visit?.status && visit.state !== 'restoring') return this.wakeCard(sid, visit, then);
+    this.wakeNow(sid, then);
+  }
+  private withinReadLimit<T>(p: Promise<T>, fallback: T): Promise<T> {
+    let timer: unknown;
+    const timeout = new Promise<T>(resolve => { timer = this.later(() => resolve(fallback), READ_MS); });
+    return Promise.race([p, timeout]).finally(() => this.cancel(timer));
   }
   /** Wakes `sid` (joining a wake already out) and calls `then` with its answer while this engine still shows that chat. An ok wake
    *  clears `dormant` first: the stream and the reads follow the chat again (the dormant re-read is not needed any more). */
-  private wakeNow(sid: string, then: (a: Woken) => void): void {
+  private wakeNow(sid: string, then: (a: Woken) => void, opening = false): void {
     const g = this.gen;
     if (!this.waking || this.waking.sid !== sid) {
-      const mine = { sid, p: this.attachSession(sid) };
+      const mine = { sid, opening, p: this.attachSession(sid) };
+      if (opening) mine.p = this.withinReadLimit(mine.p, 'failed');
       this.waking = mine;
       void mine.p.finally(() => { if (this.waking === mine) this.waking = null; });
     }
@@ -5400,6 +5742,7 @@ export class AskEngine {
         const original = at < 0 ? undefined : rows?.[at];
         const unchanged = store.incarnation === incarnation;
         const legacy = turns && !turns.ok && noTurnsRoute(turns.e);
+        let pageEnded = false;
         if (unchanged && eligible() && activity === 'idle') {
           if (legacy && !confirmed && ask) {
             let used = false;
@@ -5414,10 +5757,14 @@ export class AskEngine {
             const user = this.conv.users[uid]!;
             const turn = store.identified.get(id);
             const text = turn && C.retryText(this.conv, turn);
-            return !!text && this.send(text, false, { imgs: user.imgs, files: user.files });
+            if (!text) return false;
+            // Joined messages name their things in the text: each must still count since its own message took it along.
+            const from = [user, ...turn.users.map((x) => this.conv.users[x])].filter((x) => x !== undefined && x.text !== '' && text.includes(x.text));
+            pageEnded = !from.every((x) => !x || this.pageHolds(x));
+            if (!pageEnded) return this.send(text, false, { imgs: user.imgs, files: user.files });
           }
         }
-        store.refuseRetry(id, activity === 'busy' ? 'ask.retryBusy' :
+        store.refuseRetry(id, pageEnded ? 'ask.queuedNext.pageEnded' : activity === 'busy' ? 'ask.retryBusy' :
           at > 0 || original && !original.failed || !eligible() ? 'ask.retrySuperseded' : 'ask.retryUnavailable');
         store.merge({ kind: 'require' });
         this.historyLater();
@@ -5459,7 +5806,7 @@ export class AskEngine {
       else if (r.list.includes(i)) this.owner.draftImages.add(i.url);
       if (!r.list.includes(i)) this.letGoDraftUrl(i.url);
     }
-    this.att = { items: r.list, refused: r.refused, dropped: '' };
+    this.att = { items: r.list, refused: r.refused, dropped: u.reason === 'ask.queuedNext.pageEnded' ? u.reason : '' };
     const users = { ...this.conv.users };
     delete users[uid];
     this.conv = { ...this.conv, users, loose: this.conv.loose.filter((x) => x !== uid), turns: this.conv.turns.filter((t) => !t.users.includes(uid)) };
@@ -5518,6 +5865,7 @@ export class AskEngine {
     this.modeSeen = null;
     this.auto = { ...this.auto, on: null, busy: false, err: '', errE: undefined, note: '' };
     this.autoSid = null;
+    if (this.wide()) return this.newHere(this.gen);
     // "This chat is gone or not reachable" is of the chat left here: the agent itself answered, so the new one starts without it.
     this.set('ready', { blocked: null, ...(this.chatGone() ? { band: null } : {}) });
   }
@@ -5622,12 +5970,12 @@ export class AskEngine {
   /** A start (Home's quick ask): the text is sent as the first message of a new conversation once it can be, and
    *  `tell` hears how it went (unknown first, possibly sent later). One at a time: a second one while the first is
    *  still unsent is refused at once ('notSent'). `pick`: the AI chosen on the page that starts it, for this conversation only. */
-  queueStart(text: string, tell: StartTell, opts?: L.CreateOpts, askFirst?: boolean, pick?: { spec: string; level: string }): void {
+  queueStart(text: string, tell: StartTell, opts?: L.CreateOpts, askFirst?: boolean, pick?: { spec: string; level: string }, carry?: Carry, realm?: string): void {
     if (this.pinSid) { tell('notSent', null); return; }
     if (this.pend && !this.pend.uid) { tell('notSent', null); return; }
     // An earlier start still watched: its watch ends here, as far as it is known (it may have gone through).
     if (this.pend) this.endStart('unknown');
-    this.pend = { text: text.trim(), tell, uid: null, told: null, ...(opts ? { opts } : {}), ...(askFirst ? { askFirst: true as const } : {}), ...(pick ? { pick } : {}) };
+    this.pend = { text: text.trim(), tell, uid: null, told: null, ...(opts ? { opts } : {}), ...(askFirst ? { askFirst: true as const } : {}), ...(pick ? { pick } : {}), ...(carry ? { carry } : {}), ...(realm ? { realm } : {}) };
     this.pumpStart();
   }
   // ---- a start's key, read by the start provider (ask/active.ts starter) ----
@@ -5717,7 +6065,12 @@ export class AskEngine {
     const unsent = this.unsentFirsts().filter((u) => !u.ownChoices);
     // A conversation that never began already is the new one: a page's text goes below the message that was not sent. Not where a row of
     // unknown outcome stands in it that the person stopped tracking: that row would hold every send, so a new one is made.
-    if (!this.hasConversation() || (unsent.length && !this.rec && C.canSendMore(this.conv))) { this.wantAuto = want; return; }
+    if (!this.hasConversation() || (unsent.length && !this.rec && C.canSendMore(this.conv))) {
+      this.wantAuto = want;
+      // It stands in the realm of the message that was not sent; a start that names another one takes it there first.
+      if (this.pend?.realm && this.wide() && this.newRealm === this.pend.realm && this.realm !== this.newRealm) this.newHere(this.gen);
+      return;
+    }
     // A first message that was not sent goes along to the new conversation, its pictures too: Recent brings back only what was sent.
     const pics = unsent.flatMap((u) => u.imgs ?? []).map((i) => [i.url, this.urls.get(i.url)] as const);
     for (const [url] of pics) this.urls.delete(url);
@@ -5736,11 +6089,49 @@ export class AskEngine {
     const p = this.pend;
     this.pend = null;
     if (p && p.told !== o) { try { p.tell(o, p.uid); } catch { /* the page's own */ } }
+    this.startTold();
+  }
+  private readonly onStartTold = new Set<() => void>();
+  private startTold(): void { for (const f of [...this.onStartTold]) { try { f(); } catch { /* a listener's own */ } } }
+  /** A start is on its way and its page has not heard yet how it went: the next one waits until then (`afterStart`). */
+  startOut(): boolean { return this.pend !== null && this.pend.told === null; }
+  /** Called when a start's page hears how it went; returns the unsubscribe. */
+  afterStart(fn: () => void): () => void { this.onStartTold.add(fn); return () => { this.onStartTold.delete(fn); }; }
+  /** A start names a realm that the computer was not in, or its agent's login did not reach, when the panel was opened: both may have
+   *  changed since, so they are read once more for that start before it is refused. true while that read is out. */
+  private realmsAgain(): boolean {
+    const p = this.pend, ph = this.phaseNow;
+    if (!p?.realm || p.uid || ph === 'ended' || ph === 'checking' || !this.wide()) return false;
+    if (p.again !== undefined) return p.again;
+    const rd = this.rd, limited = rd?.state === 'ready' && rd.restricted && !rd.loginRealms?.includes(p.realm);
+    if (!this.computerRealms || (this.computerRealms.includes(p.realm) && !limited)) return false;
+    p.again = true;
+    const g = this.gen;
+    const read = Promise.all([settle(this.io.computer(this.slot.computer)), limited ? settle(this.io.authStatus()) : null]);
+    void this.withinReadLimit<Awaited<typeof read> | null>(read, null).then((got) => {
+      p.again = false;
+      if (this.pend !== p) return;
+      const [r, s] = got ?? [null, null];
+      const row = r?.ok && L.isObj(r.b) ? (L.isObj(r.b.data) ? r.b.data : r.b) : null;
+      if (this.live(g) && row && Array.isArray(row.realm_ids)) this.computerRealms = (row.realm_ids as unknown[]).filter((x): x is string => typeof x === 'string');
+      const now = s?.ok ? L.readiness(this.version, s.b, this.slot.account) : null;
+      // Another sign-in meanwhile is not looked at here: only what this one reaches.
+      if (this.live(g) && now?.state === 'ready' && this.rd === rd) {
+        this.rd = now;
+        // Chosen under the old limit: it is weighed again.
+        if (this.realmPick === p.realm) this.realmPick = null;
+      }
+      this.pumpStart();
+    });
+    return true;
   }
   private pumpStart(): void {
     if (this.pumping || (!this.pend && !this.freshOwed)) return;
     this.pumping = true;
     try {
+      // The realm chosen where the start was made, as soon as the computer's realms are known: also the way out of "pick a realm".
+      if (this.pend?.realm && !this.pend.uid) this.pickRealm(this.pend.realm, true);
+      if (this.realmsAgain()) return;
       const ph = this.phaseNow, k = this.bandNow?.k;
       if (ph === 'ended') return this.endStart(this.pend?.uid ? 'unknown' : 'notSent');
       // A stored chat the agent no longer has holds nothing back: the agent is there, and a new conversation needs only the agent.
@@ -5765,11 +6156,15 @@ export class AskEngine {
         if (gone) this.freshNow();
         if (!this.canSend()) return this.endStart('notSent');
         this.freshNow();
+        // Under All realms the new one goes to its realm first: the start goes on once it is there.
+        if ((this.phaseNow as Snapshot['phase']) === 'checking') return;
+        // Never in another realm than the one it was asked for (the agent's login may not reach that one).
+        if (p.realm && this.wide() && this.realm !== p.realm) return this.endStart('notSent');
         if (p.askFirst) { this.autoAside = this.wantAuto; this.wantAuto = false; }
         // A start's explicit choices are what its create is made with; send() reaches create() synchronously or not at all.
         this.nextOpts = p.opts ?? (p.pick ? this.optsOf(p.pick.spec, p.pick.level) : null);
-        // An empty carry: a start sends its own text only, never the dock's draft files (the draft is the place's, not the start's).
-        const went = this.send(p.text, false, {});
+        // Its own carry, empty when it named no files: never the dock's draft files (the draft is the place's, not the start's).
+        const went = this.send(p.text, false, p.carry ?? {});
         this.nextOpts = null;
         if (!went) { this.endAside(); return this.endStart('notSent'); }
         // The row just added is the last one: a first message that was not sent may stand above it.
@@ -5784,7 +6179,7 @@ export class AskEngine {
       // A refusal that cannot prove nothing ran (a reused key after a lost create) stays unknown.
       if (st === 'refused' && this.maybe.has(p.uid)) return this.endStart('unknown');
       if (st === 'notSent' || st === 'refused' || st === 'superseded') return this.endStart('notSent');
-      if (st === 'unknown') { if (p.told !== 'unknown') { p.told = 'unknown'; try { p.tell('unknown', p.uid); } catch { /* the page's own */ } } return; }
+      if (st === 'unknown') { if (p.told !== 'unknown') { p.told = 'unknown'; try { p.tell('unknown', p.uid); } catch { /* the page's own */ } this.startTold(); } return; }
       // No longer shown here (another conversation opened): it may have gone through.
       return this.endStart('unknown');
     } finally {
@@ -5797,21 +6192,30 @@ export class AskEngine {
   loadRecent(from?: readonly AskRecord[]): void {
     const g = this.gen;
     const rg = ++this.recentGen;
-    const recs = from ?? C.convsFor(this.store.read(this.slot.account), this.slot.account, this.slotKey());
-    const cur = this.rec?.k1;
-    this.recent = recs.map((r) => ({ k1: r.k1, title: '', at: r.at, ph: C.recentPhase(r), current: r.k1 === cur }));
+    const recs = from ?? C.convsFor(this.store.read(this.slot.account), this.slot.account, this.recentScope());
+    const cur = this.rec?.k1, wide = this.wide();
+    // Each realm answers for its own chats; a row says its realm only where the list holds more than one.
+    const realms = wide ? [...new Set(recs.map((r) => r.r))] : [this.realm];
+    const several = realms.length > 1;
+    let rows: RecentRow[] = recs.map((r) => ({ k1: r.k1, title: '', at: r.at, ph: C.recentPhase(r), current: r.k1 === cur, ...(several ? { realm: r.r } : {}) }));
+    this.recent = rows;
+    this.recentUnread = [];
     this.publish();
     if (!this.realm) return;
-    void settle(this.io.sessions(this.realm)).then((r) => {
+    for (const realm of realms) void settle(this.io.sessions(realm)).then((r) => {
       if (!this.live(g) || this.recentGen !== rg) return;
+      if (wide && !r.ok && this.rd?.state === 'ready') this.recentUnread = [...this.recentUnread, realm];
       const items = r.ok && L.isObj(r.b) && Array.isArray(r.b.items) ? (r.b.items as unknown[]).filter(L.isObj) : [];
       const by = new Map(items.map((x) => [String(x.id), x]));
-      this.recent = recs.map((rec) => {
+      rows = rows.map((was, i) => {
+        const rec = recs[i]!;
+        if (wide && rec.r !== realm) return was;
         const row = rec.s ? by.get(rec.s) : undefined;
         const first = row && typeof row.first_message === 'string' ? row.first_message : '';
         const last = row && typeof row.last_request_at === 'string' ? Date.parse(row.last_request_at) : NaN;
-        return { k1: rec.k1, title: first ? C.titleOf(first) : '', at: Number.isFinite(last) ? last : rec.at, ph: C.recentPhase(rec), current: rec.k1 === cur };
+        return { ...was, title: first ? C.titleOf(first) : '', at: Number.isFinite(last) ? last : rec.at };
       });
+      this.recent = rows;
       this.publish();
     });
   }
@@ -5820,7 +6224,7 @@ export class AskEngine {
    *  way (newWaits: its row would go with the reset, and the message with it). */
   openConversation(k1: string): boolean {
     if (this.pinSid || this.newWaits()) return false;
-    const rec = C.convsFor(this.store.read(this.slot.account), this.slot.account, this.slotKey()).find((r) => r.k1 === k1);
+    const rec = C.convsFor(this.store.read(this.slot.account), this.slot.account, this.recentScope()).find((r) => r.k1 === k1);
     if (!rec) return false;
     if (rec.s && this.held?.(rec.r, rec.s)) return false;
     // The person picked a conversation: a new one a page's prefill owed is no longer wanted.
@@ -5834,7 +6238,7 @@ export class AskEngine {
       void Promise.resolve(this.storeOp({ k: 'put', rec, front: true })).then(done, done);
     };
     // Still loading: it is the slot's current one now, and loading picks it up (a reset here would abandon it).
-    if (!this.loaded) { if (rec.s) this.bind(rec.s); this.want = { k1, seq }; moveFront(); this.publish(); return true; }
+    if (!this.loaded) { if (this.wide()) this.realm = rec.r; if (rec.s) this.bind(rec.s); this.want = { k1, seq }; moveFront(); this.publish(); return true; }
     this.reset();
     this.freshSession();
     this.conn = { lost: false, reconnecting: false };
@@ -5844,6 +6248,15 @@ export class AskEngine {
     this.autoSid = null;
     this.wantAuto = false;
     moveFront();
+    if (this.wide() && this.entered !== rec.r) {
+      // A chat of another realm: nothing of the one before stands here while the agent is asked about that realm.
+      this.rec = null;
+      this.conv = C.emptyConv();
+      this.set('checking', { blocked: null, ...(this.chatGone() || this.enterFailed ? { band: null } : {}) });
+      const g = this.gen;
+      this.enter(g, rec.r, () => this.reopen(g, rec));
+      return true;
+    }
     this.reopen(this.gen, rec);
     return true;
   }
@@ -5861,7 +6274,7 @@ export class AskEngine {
   private clearEnv(): ClearEnv | null {
     const jr = this.jr;
     if (!jr || this.pinSid || !this.inUse) return null;
-    return { account: this.slot.account, handle: jr.handle, slot: this.slotKey(), current: this.rec?.k1, j: jr.j, read: () => this.store.read(this.slot.account), inUse: this.inUse };
+    return { account: this.slot.account, handle: jr.handle, slot: this.recentScope(), current: this.rec?.k1, j: jr.j, read: () => this.store.read(this.slot.account), inUse: this.inUse };
   }
   /** How many references pass checks 0-5 right now (no server read): 0 disables Clear up front with its reason; -1: Clear is not available. */
   clearCandidatesNow(): number {
@@ -5918,7 +6331,7 @@ export class AskEngine {
     const jr = this.jr;
     if (!jr) return { t: 'unconfirmed', keys };
     const { out, base } = judgeVerification(account, keys, legacyRead());
-    if (base) this.loadRecent(C.convsFor(jr.j.dockRead(account, base), account, this.slotKey()));
+    if (base) this.loadRecent(C.convsFor(jr.j.dockRead(account, base), account, this.recentScope()));
     return out;
   }
 
@@ -5929,10 +6342,13 @@ export class AskEngine {
   async plans(): Promise<PlansNow> {
     const realm = this.realm || this.slot.realm;
     const from = this.clock.now();
-    const [a, d] = await Promise.all([settle(this.io.planAgents(realm)), L.capOn(this.version, 'acp_default') ? settle(this.io.acpDefault(realm)) : null]);
+    const [a, d, g] = await Promise.all([settle(this.io.planAgents(realm)), L.capOn(this.version, 'acp_default') ? settle(this.io.acpDefault(realm)) : null, settle(this.io.agents(realm))]);
     const acp = a.ok ? { ok: true as const, body: a.b } : null;
     const def = d?.ok ? agent.delegatedOf(d.b) : null;
-    return { claude: plan.claudeOf(acp, null), agy: plan.agyOf(acp, null), def: def === 'claude' || def === 'antigravity' ? def : null, from };
+    const member = def === 'claude' || def === 'antigravity' ? def : null;
+    // A default that was asked for and not answered may be a plan: then no model is named.
+    const own = member || (d && !d.ok) || !g.ok ? null : ownModelOf(g.b);
+    return { claude: plan.claudeOf(acp, null), agy: plan.agyOf(acp, null), def: member, own, from };
   }
   get record(): AskRecord | null { return this.rec ? { ...this.rec } : null; }
   /** Every unsettled row of a journaled engine can be checked (a read by its key); one without a journal only by an id it holds. */

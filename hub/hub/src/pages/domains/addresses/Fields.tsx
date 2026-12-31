@@ -1,11 +1,12 @@
 // The fields of an address, shared by Create and Change: which app or script it opens, and its name with "is it free".
-import { EXEC_DEFAULT, computerRuntime, defineQuery, errorInfo, scriptListRoute, type Listener, type Target } from '@core';
-import { Checkbox, IconButton, Select, SuggestionActions, TextField, useStrings, type Option } from '@kit';
-import { useEffect, useMemo, useState } from 'react';
+import { EXEC_DEFAULT, computerRuntime, defineQuery, errorInfo, hostEnv, scriptListRoute, type Listener, type Target } from '@core';
+import { Checkbox, IconButton, InfoTip, Select, NumberTextField, SuggestionActions, TextField, useStrings, type Option } from '@kit';
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { staticPath } from '../../scripts/links';
 import { useNameCheck, useSuggestion } from './data';
 import { appsOf, opensReading, pickIn, pickedOf, targetOfDraft, type OpensDraft } from './draft';
 import { labelOk, pathOk, portReserved, targetReserved, type AddressDomain, type NameReason } from './logic';
+import s from './Fields.module.css';
 import strings from './strings.en.json';
 import { at, type ComputerRow } from './words';
 
@@ -39,6 +40,11 @@ export function useApps(computer: ComputerRow | undefined): { apps: readonly Lis
   return { apps: useMemo(() => (on ? appsOf(yours) : []), [on, yours]), reading: on && q.isPending };
 }
 
+/** The computer and what the address opens on it: on the web two fields on a line, below each other where there is no room. */
+export function OpensPairs({ children }: { children: ReactNode }) {
+  return hostEnv().browserPage === true ? <div className={s.pairs}>{children}</div> : <>{children}</>;
+}
+
 export function OpensFields({ computer, apps, reading, draft, onChange, shown, isDisabled = false }: {
   computer: ComputerRow | undefined; apps: readonly Listener[]; reading: boolean; draft: OpensDraft; onChange: (d: OpensDraft) => void;
   /** Create or Save was pressed: an empty field says what it needs. */
@@ -46,6 +52,8 @@ export function OpensFields({ computer, apps, reading, draft, onChange, shown, i
   isDisabled?: boolean;
 }) {
   const t = useStrings(strings);
+  const web = hostEnv().browserPage === true;
+  const Https = web ? 'div' : Fragment;
   const picked = pickedOf(draft, apps);
   const target: Target | null = computer?.running && computer.project ? { project: { id: computer.project }, container: { id: computer.id, ...(computer.server ? { server_name: computer.server } : {}) } } : null;
   const scripts = scriptPaths.use(target, { enabled: picked === 'script' && target !== null });
@@ -74,12 +82,13 @@ export function OpensFields({ computer, apps, reading, draft, onChange, shown, i
         errorMessage={waiting || picked === 'port' ? undefined : reserved}
       />
       {picked === 'port' && !waiting ? (
-        <TextField
+        <NumberTextField
           label={t('f.port')}
           isDisabled={isDisabled}
-          inputMode="numeric"
+          minValue={1}
+          maxValue={65535}
           value={draft.port}
-          onChange={(v) => onChange({ ...draft, pick: 'port', port: v.trim() })}
+          onChange={(v) => onChange({ ...draft, pick: 'port', port: v })}
           errorMessage={bad && (draft.port !== '' || shown) ? t('f.portRule') : reserved}
         />
       ) : null}
@@ -94,10 +103,13 @@ export function OpensFields({ computer, apps, reading, draft, onChange, shown, i
             onChange={(v) => onChange({ ...draft, path: v.trim() })}
             errorMessage={bad && (draft.path !== '' || shown) ? t('f.pathRule') : undefined}
           />
-          <SuggestionActions label={t('f.scripts')} actions={(isDisabled ? [] : scripts.data ?? []).filter(pathOk).slice(0, SCRIPTS_SHOWN).map((p) => ({ id: `script-${p}`, label: p, literal: true, onPress: () => onChange({ ...draft, path: p }) }))} />
+          <SuggestionActions label={t('f.scripts', { name: computer?.name || t('computer.this') })} actions={(isDisabled ? [] : scripts.data ?? []).filter(pathOk).slice(0, SCRIPTS_SHOWN).map((p) => ({ id: `script-${p}`, label: p, literal: true, onPress: () => onChange({ ...draft, path: p }) }))} />
         </>
       ) : (
-        <Checkbox label={t('f.https')} isDisabled={isDisabled} isSelected={draft.https} onChange={(https) => onChange({ ...draft, https })} />
+        <Https {...(web ? { className: s.https } : {})}>
+          <Checkbox label={t('f.https')} isDisabled={isDisabled} isSelected={draft.https} onChange={(https) => onChange({ ...draft, https })} />
+          {web ? <InfoTip text={t('f.httpsTip')} subject={t('f.https')} /> : null}
+        </Https>
       )}
     </>
   );
@@ -183,8 +195,11 @@ export function NameFields({ name, domains, shown }: { name: NameState; domains:
   const usable = domains.filter((d) => d.usable);
   const host = `${name.label}.${name.domain}`;
   const { stands, reason } = name;
+  // On the web a name and its domain share one line, read together as the address.
+  const pair = usable.length > 1 && hostEnv().browserPage === true;
+  const Line = pair ? 'div' : Fragment;
   return (
-    <>
+    <Line {...(pair ? { className: s.pair } : {})}>
       <TextField
         label={t('f.name')}
         value={name.label}
@@ -203,6 +218,6 @@ export function NameFields({ name, domains, shown }: { name: NameState; domains:
         suffix={<IconButton icon="reload" size="sm" variant="ghost" label={t('f.random')} onPress={name.another} />}
       />
       {usable.length > 1 ? <Select label={t('f.domain')} options={usable.map((d) => ({ value: d.name, label: d.name }))} value={name.domain} onChange={name.setDomain} /> : null}
-    </>
+    </Line>
   );
 }

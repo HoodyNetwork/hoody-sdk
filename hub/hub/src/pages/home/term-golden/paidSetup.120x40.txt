@@ -10,7 +10,7 @@
  Vault                 │                                                                                              █
                        │  ── Setting up your paid server ─────────────────────────────────────────────────────────────█
 On this computer       │  ▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒█
- Programs              │  Your plan is in place. You can create your first computer as soon as the                    █
+ Programs & apps       │  Your plan is in place. You can create your first computer as soon as the                    █
  Schedules             │  server is ready.                                                                            █
  Scripts               │                                                                                              █
  Logs                  │  [Check again]                                                                               █

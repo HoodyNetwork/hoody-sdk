@@ -9,7 +9,7 @@ import type { AskRecord } from './logic';
 import * as L from './logic';
 
 /** 'gone': the agent no longer has the session (404); not running. */
-export type ConvActivity = 'running' | 'waiting' | 'idle' | 'gone';
+export type ConvActivity = 'running' | 'waiting' | 'idle' | 'gone' | 'notDecided';
 export interface Activity {
   /** Conversations running now; waiting ones are counted here too. */
   running: number;
@@ -17,6 +17,8 @@ export interface Activity {
   waiting: number;
   /** Per conversation (record k1): what the agent said. */
   by: Readonly<Record<string, ConvActivity>>;
+  /** The running ones that wait for nobody, each as `<realm>/<sid>`, to tell them from the chats a list names. */
+  now: readonly string[];
 }
 
 /** At most this many conversations are read per round, the most recent first. */
@@ -51,11 +53,14 @@ export function cleanIdle(body: unknown, sid: string): boolean {
 }
 
 /** One round over `recs` (a computer's stored conversations, most recent first). null = not every read answered. */
-export async function readActivity(io: AgentIO, recs: readonly AskRecord[]): Promise<Activity | null> {
+export async function readActivity(io: AgentIO, recs: readonly AskRecord[], cards: readonly { realm: string; sid: string; status: 'waiting' | 'not_decided' }[] = []): Promise<Activity | null> {
   const list = recs.filter((r) => !!r.s && r.ph !== 'gone').slice(0, ACTIVITY_MAX);
   const got = await Promise.all(list.map(async (r): Promise<ConvActivity | null> => {
     try {
-      return activityOf(await io.state(r.s as string, r.r));
+      const live = activityOf(await io.state(r.s as string, r.r));
+      const card = cards.find((c) => c.realm === r.r && c.sid === r.s);
+      if (live === 'idle' && card) return card.status === 'waiting' ? 'waiting' : 'notDecided';
+      return live;
     } catch (e) {
       // Gone from the agent: not running. Anything else (lost answer, refusal, timeout) is not known.
       return L.isObj(e) && e.status === 404 ? 'gone' : null;
@@ -63,26 +68,29 @@ export async function readActivity(io: AgentIO, recs: readonly AskRecord[]): Pro
   }));
   if (got.some((x) => x === null)) return null;
   const by: Record<string, ConvActivity> = {};
+  const now: string[] = [];
   let running = 0, waiting = 0;
   list.forEach((r, i) => {
     const a = got[i] as ConvActivity;
     by[r.k1] = a;
+    if (a === 'running') now.push(`${r.r}/${r.s}`);
     if (a === 'running' || a === 'waiting') running++;
     if (a === 'waiting') waiting++;
   });
-  return { running, waiting, by };
+  return { running, waiting, by, now };
 }
 
 /** A Recent row's state with the agent's word on it. Running or waiting: as the agent says. Idle or gone: never
  *  running or waiting (the stored phase may lag behind); 'Ended' when the stored phase still says so, as idle alone
  *  does not prove how the turn ended. A send whose outcome is unknown stays unknown. */
-export type RecentState = C.RowState | 'Ended';
+export type RecentState = C.RowState | 'Ended' | 'NotDecided';
 /** Determines the activity state to show for a recently used chat. */
 export function recentState(ph: string, live: ConvActivity | undefined): RecentState {
   const stored = C.rowState(ph);
   // A send whose outcome is unknown stays unknown whatever the session does: activity says nothing about that message.
   if (stored === 'Unknown') return stored;
   if (live === 'waiting') return 'Waiting';
+  if (live === 'notDecided') return 'NotDecided';
   if (live === 'running') return 'Running';
   if (live === 'gone') return 'Gone';
   if (live === 'idle' && (stored === 'Running' || stored === 'Waiting')) return 'Ended';

@@ -76,7 +76,7 @@ describe('create an account on the one-file Hub', () => {
   it('the form alone, under its own title: no device flow or key beside it, the password with its Show toggle', async () => {
     await openSignup();
     expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual(['Create your account']);
-    expect(document.title).toBe('Create your account — Hoody');
+    expect(document.title).toBe('Create your account · Hoody');
     expect(screen.getByLabelText(/^Email address/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Sign in on / })).toBeNull();
     expect(screen.queryByRole('button', { name: /^Use an access key/ })).toBeNull();

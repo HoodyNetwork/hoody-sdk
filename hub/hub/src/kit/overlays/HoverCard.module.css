@@ -8,18 +8,22 @@
 
 /* Unseen until it has its place (HoverCard.tsx sets it before the first paint). */
 .pop {
+  --card-y: var(--sp-3);
+  --card-x: var(--sp-4);
+
   position: fixed;
   inset: 0 auto auto 0;
   z-index: var(--z-popover);
   visibility: hidden;
   display: grid;
-  gap: var(--sp-2);
+  gap: var(--sp-3);
   box-sizing: border-box;
   inline-size: max-content;
-  max-inline-size: min(300px, calc(100vw - 2 * var(--sp-2)));
-  padding: var(--sp-3) var(--sp-4);
+  max-inline-size: min(360px, calc(100vw - 2 * var(--sp-2)));
+  padding: var(--card-y) var(--card-x);
   border: var(--bw) solid var(--pop-line);
   border-radius: var(--r-2); /* a floating shell's corner (tokens.css corner roles) */
+  border-end-end-radius: calc(var(--r-2) * (1 - var(--action-cut)));
   background: var(--pop-bg);
   box-shadow: var(--sh-pop);
   color: var(--hx-ink);
@@ -27,18 +31,88 @@
   overflow-wrap: anywhere;
 }
 
+/* Around the card's parts, with no look of their own. */
+.frame,
+.inside {
+  display: contents;
+}
+
+/* The head: whose card it is, on a ground of its own from edge to edge. */
 .head {
   display: flex;
   align-items: center;
   gap: var(--sp-3);
+  margin: calc(-1 * var(--card-y)) calc(-1 * var(--card-x)) 0;
+  padding: var(--sp-3) var(--card-x);
+  border-block-end: var(--bw) solid var(--pop-sep);
+  border-start-start-radius: calc(var(--r-2) - var(--bw));
+  border-start-end-radius: calc(var(--r-2) - var(--bw));
+  background: var(--window-head);
+}
+
+/* A card of one line (a message's time) has no ground to set apart. */
+.head:only-child {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.sign {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 32px;
+  block-size: 32px;
+}
+
+.sign img {
+  inline-size: 28px;
+  block-size: 28px;
+}
+
+.who {
+  display: grid;
+  flex: 1 1 auto;
+  justify-items: start;
+  gap: var(--sp-half);
+  min-inline-size: 0;
 }
 
 .title {
-  flex: 1 1 auto;
+  display: -webkit-box;
+  overflow: hidden;
   min-inline-size: 0;
   margin: 0;
-  font-weight: var(--fw-semibold);
+  color: var(--hx-title);
+  font: var(--t-body-strong);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
 }
+
+.state {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0;
+  font: var(--t-small);
+}
+
+/* The one set of state signs (kit/look, SIGNS). No round corners: they would cut the sign. */
+.dot {
+  flex: none;
+  inline-size: 8px;
+  block-size: 8px;
+  background: var(--sign-off);
+}
+
+.dot[data-tone='on'] { background: var(--sign-works); }
+.dot[data-tone='wait'] { background: var(--sign-needs); }
+.dot[data-tone='bad'] { background: var(--sign-failed); }
+.dot[data-tone='soon'] { background: var(--sign-soon); }
+.dot[data-tone='unsure'] { background: var(--sign-unsure); }
 
 /* What it is for, in the person's own words: two lines, the rest stands in its settings. */
 .about {
@@ -55,32 +129,58 @@
   margin: 0;
 }
 
+/* Signs, names and values stand in one column each, so the eye finds a value without reading. */
 .facts {
   display: grid;
-  gap: var(--sp-1);
+  grid-template-columns: var(--card-names, fit-content(50%)) minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--sp-2) var(--sp-4);
   margin: 0;
 }
 
-/* The names of the facts stand in one column, so the eye finds a value without reading. */
 .fact {
-  display: grid;
-  grid-template-columns: minmax(5rem, max-content) minmax(0, 1fr);
-  align-items: baseline;
-  column-gap: var(--sp-3);
+  display: contents;
 }
 
 .label {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
   color: var(--hx-muted);
   font: var(--t-small);
+}
+
+.small {
+  display: flex;
+  flex: none;
+  align-items: center;
+  align-self: start;
+  justify-content: center;
+  inline-size: 16px;
+  block-size: 1lh;
+  color: var(--hx-ink);
 }
 
 .value {
   min-inline-size: 0;
   margin: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.address {
+  font-family: var(--font-mono);
+  font-size: var(--fs-md);
 }
 
 .note {
   display: block;
   color: var(--hx-muted);
   font: var(--t-small);
+}
+
+@media (forced-colors: active) {
+  .dot {
+    forced-color-adjust: none;
+  }
 }

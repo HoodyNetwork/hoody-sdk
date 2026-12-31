@@ -2,6 +2,7 @@
 // and is absent otherwise. links.ports is the URL of
 // the computer's Ports & addresses tab, the one the page itself opens.
 import type { ReactElement } from 'react';
+import type * as Core from '@core';
 import { definePage } from '@kit';
 import { renderPage } from '@app/testing';
 import { screen } from '@testing-library/react';
@@ -17,6 +18,12 @@ const served = vi.hoisted(() => ({ pages: new Set<string>() }));
 vi.mock('@kit', async (orig) => {
   const kit = await orig<Record<string, unknown>>();
   return { ...kit, useGo: () => () => undefined, usePageLink: (id: string) => (served.pages.has(id) ? { kind: 'hub', href: `/${id}` } : null) };
+});
+
+// The terminal, which has no left menu: in the browser that menu has Files as a row under the computer.
+vi.mock('@core', async (orig) => {
+  const core = await orig<typeof Core>();
+  return { ...core, hostEnv: () => ({ ...core.hostEnv(), browserPage: false }) };
 });
 
 // OnThis reads the Programs tab's query (only while running), so it renders inside the page harness (query client,

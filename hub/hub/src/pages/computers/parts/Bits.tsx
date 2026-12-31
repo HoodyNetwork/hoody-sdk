@@ -6,19 +6,33 @@ import { Flag } from './Flag';
 import { RealmDot } from './RealmDot';
 export { Flag } from './Flag';
 export { RealmDot } from './RealmDot';
-import { Button, ComputerMark, ComputerStatePill, IconButton, Tag, TextButton, Tooltip, Popover, StatusToggle, useStrings, openOutside, type IconName, type Tone } from '@kit';
+import { Button, ComputerMark, ComputerStatePill, IconButton, Link, Tag, TextButton, Tooltip, Popover, StatusToggle, usePageLink, useStrings, openOutside, type IconName, type Tone } from '@kit';
+import { placeLine } from '@kit/pure';
+import { RealmHover, ServerHover, useOnServer } from '@kit/thing';
 import type { ReactNode } from 'react';
-import { computerShownState, useCan } from '@core';
+import { computerShownState, hostEnv, useCan } from '@core';
 import { access, serverLabel, sizeText } from '../logic';
 import { FactSep } from './FactSep';
 import strings from '../strings.en.json';
+import accessStrings from './AccessDrawer.strings.en.json';
 import type { Computer, Realm } from '../types';
 import s from './parts.module.css';
 import { useServerName } from './useServerName';
 
+/** The computer's colour before the title of a question about it. In a browser the window's sign stands there, and a dot beside it
+ *  says nothing. */
+export const colourInTitle = (c: Computer | null): { titleMark?: ReactNode } =>
+  hostEnv().browserPage === true ? {} : { titleMark: <ComputerMark color={c?.color} /> };
+
 /** The resolved display label and flag. Keep a city out of the secondary text if the fallback already includes it.
- *  `whole`: a fact's value, which wraps; without it the label is one line (a list row) and ends in an ellipsis. */
-export function ServerLabel({ computer, place = true, cityOnly = false, name, whole = false }: { computer: Computer; place?: boolean; cityOnly?: boolean; name?: string; whole?: boolean }) {
+ *  `whole`: a fact's value, which wraps; without it the label is one line (a list row) and ends in an ellipsis.
+ *  Without the place in words the flag says it; `cityUnder`: the city stands on a line below, so the flag says the rest.
+ *  `card`: the server's card (kit ServerHover) opens at the 'name', or stands 'around' the link that holds this label: then the
+ *  card says the place, and the flag does not say it too.
+ *  `href`: the name is a link to the server's panel and has the card. */
+export function ServerLabel({ computer, place = true, cityOnly = false, cityUnder = false, name, whole = false, card, href }: { computer: Computer; place?: boolean; cityOnly?: boolean; cityUnder?: boolean; name?: string; whole?: boolean; card?: 'name' | 'around'; href?: string | null }) {
+  // Only where there is a card: without one the flag goes on saying the place.
+  const carded = !!useOnServer({ computer: computer.id });
   const sv = { ...serverLabel(computer), ...(name !== undefined ? { name } : {}) };
   const city = sv.place ? sv.place.split(',')[0]?.trim() : '';
   if (cityOnly && city && !sv.name) {
@@ -35,9 +49,9 @@ export function ServerLabel({ computer, place = true, cityOnly = false, name, wh
   if (!sv.name && !(place && sv.place)) return null;
   return (
     <span className={whole ? `${s.serverLabel} ${s.serverWhole}` : s.serverLabel}>
-      <Flag cc={sv.cc}>
+      <Flag cc={sv.cc} place={(card === 'around' || href) && carded ? '' : placeLine(computer.server ?? {}, place || cityUnder ? `${sv.name} · ${sv.place}` : sv.name)}>
         <span>
-          <bdi>{sv.name}</bdi>
+          {href ? <ServerHover computer={computer.id}><Link variant="plain" href={href}><bdi>{sv.name}</bdi></Link></ServerHover> : card === 'name' && hostEnv().browserPage === true ? <ServerHover computer={computer.id}><bdi>{sv.name}</bdi></ServerHover> : <bdi>{sv.name}</bdi>}
           {place && sv.place && !sv.name.split(' · ').includes(sv.place) ? <span className={s.faint}>{sv.name ? ` · ${sv.place}` : sv.place}</span> : null}
         </span>
       </Flag>
@@ -45,14 +59,15 @@ export function ServerLabel({ computer, place = true, cityOnly = false, name, wh
   );
 }
 
-/** ServerLabel for one computer shown alone (the widget): it resolves the server's own name itself (useServerName). A
- *  list resolves the names once for all its rows and passes `name`. */
+/** ServerLabel for one computer shown alone (the widget): it resolves the server's own name itself (useServerName), and the name
+ *  is a link to the server. A list resolves the names once for all its rows and passes `name`. */
 export function OwnServerLabel({ computer, place = true, cityOnly = false, withSize = false }: { computer: Computer; place?: boolean; cityOnly?: boolean; withSize?: boolean }) {
   const t = useStrings(strings);
-  const { name, size } = useServerName(computer);
+  const { name, size, href } = useServerName(computer);
+  const page = usePageLink('computers');
   const specs = withSize && sizeText(size, t);
   return <>
-    <ServerLabel computer={computer} place={place} cityOnly={cityOnly} name={name} />
+    <ServerLabel computer={computer} place={place} cityOnly={cityOnly} name={name} href={page && href} />
     {specs && <><FactSep /><span className={s.faint}>{specs}</span></>}
   </>;
 }
@@ -61,7 +76,7 @@ export function OwnServerLabel({ computer, place = true, cityOnly = false, withS
  *  drawer. The name is shown as written (`literal`); the kit button keeps its own touch size. `mono`: the name is a short id. */
 export function RealmButton({ color, label, mono, aria, onPress }: { color: string | undefined; label: string; mono?: boolean; aria: string; onPress: () => void }) {
   return (
-    <TextButton literal aria-label={aria} onPress={onPress}>
+    <TextButton literal shrink aria-label={aria} onPress={onPress}>
       <span className={s.realmItem}>
         <RealmDot color={color} />
         <span className={mono ? s.realmItemId : s.realmItemName}>{label}</span>
@@ -83,21 +98,19 @@ export function RealmChips({ ids, realms, max = 2, open, plain }: { ids: readonl
       {shown.map((id) => {
         const r = realms?.find((x) => x.id === id);
         const label = r?.name ?? t('realm.unnamed');
-        if (open) return <RealmButton key={id} color={r?.color} label={label} aria={t('realm.open', { realm: label, name: open.name })} onPress={open.onPress} />;
-        if (plain) {
-          return (
-            <span key={id} className={s.realmItem}>
+        const chip = open ? <RealmButton color={r?.color} label={label} aria={t('realm.open', { realm: label, name: open.name })} onPress={open.onPress} />
+          : plain ? (
+            <span className={s.realmItem}>
               <RealmDot color={r?.color} />
               <span className={s.realmItemName}>{label}</span>
             </span>
+          ) : (
+            <Tag className={s.realmTag}>
+              <RealmDot color={r?.color} />
+              <span className={s.realmName}>{label}</span>
+            </Tag>
           );
-        }
-        return (
-          <Tag key={id} className={s.realmTag}>
-            <RealmDot color={r?.color} />
-            <span className={s.realmName}>{label}</span>
-          </Tag>
-        );
+        return <RealmHover key={id} realm={id}>{chip}</RealmHover>;
       })}
       {ids.length > shown.length ? <MoreRealms names={ids.slice(max).map((id) => realms?.find((x) => x.id === id)?.name ?? t('realm.unnamed'))} all={ids.map((id) => ({ id, realm: realms?.find((x) => x.id === id) }))} /> : null}
     </span>
@@ -154,8 +167,8 @@ export function ComputerDot({ computer }: { computer: Pick<Computer, 'color'> })
 }
 
 /** The computer's state as every computer row says it (kit ComputerStatePill); running pulses here, where it is watched. */
-export function StatePill({ computer, columnLabels, fullWidth }: { computer: Pick<Computer, 'status' | 'server_expired'>; columnLabels?: readonly string[]; fullWidth?: boolean }) {
-  return <ComputerStatePill state={computerShownState(computer)} live columnLabels={columnLabels} fullWidth={fullWidth} />;
+export function StatePill({ computer, columnLabels, fullWidth }: { computer: Pick<Computer, 'id' | 'status' | 'server_expired'>; columnLabels?: readonly string[]; fullWidth?: boolean }) {
+  return <ComputerStatePill state={computerShownState(computer)} id={computer.id} live columnLabels={columnLabels} fullWidth={fullWidth} />;
 }
 
 /** How the worded access reads as a state (the Computers card footer): a kit StatusPill, as the card's Running beside it.
@@ -177,17 +190,20 @@ const ACCESS_PILL: Readonly<Record<ReturnType<typeof access>['state'], { tone: T
  *  nothing), else the word then the state's own sentence ("Access not known. We could not tell who can reach cedar."), so
  *  the name still says what the state means. With no rules the popover's action reads "Set access rules" for a sign-in
  *  that may set them. `line`: what the rules read as in one line (AccessSites.tsx useAccessLine, which reads the cache,
- *  so the caller asks for it and this stays plain drawing). */
-export function AccessLock({ computer, onView, worded, className, line }: { computer: Computer; onView?: () => void; worded?: boolean; className?: string; line?: string }) {
+ *  so the caller asks for it and this stays plain drawing). `way`: rules were saved and are not in force yet (data.ts
+ *  useAccessLock); an hourglass then, never the closed lock, and the popover says that the rules from before still apply. */
+export function AccessLock({ computer, way, onView, worded, className, line }: { computer: Computer; way?: 'soon' | 'late'; onView?: () => void; worded?: boolean; className?: string; line?: string }) {
   const t = useStrings(strings);
+  const ta = useStrings(accessStrings);
   const a = access(computer);
-  const label = t(`access.${a.state}`);
-  const icon = a.state === 'set' ? 'lock' : a.state === 'unchecked' ? 'warn' : 'eye';
+  const label = way ? ta('acc.way.short') : t(`access.${a.state}`);
+  const icon = way ? 'hourglass' : a.state === 'set' ? 'lock' : a.state === 'unchecked' ? 'warn' : 'eye';
   const name = t('access.aria', { name: computer.name, state: label });
-  const short = t(`access.short.${a.state}`);
-  const about = a.state === 'set' ? t(`access.set.${a.scope}.body`, { name: computer.name }) : t(`access.${a.state}.body`, { name: computer.name });
+  const short = way ? label : t(`access.short.${a.state}`);
+  const about = way ? `${ta(`acc.way.${way}`)} ${ta(`acc.way.${way}Next`)}`
+    : a.state === 'set' ? t(`access.set.${a.scope}.body`, { name: computer.name }) : t(`access.${a.state}.body`, { name: computer.name });
   const wordedName = short === label || !/\p{L}/u.test(short) ? name : t('access.ariaWorded', { name: computer.name, short, about });
-  const pill = ACCESS_PILL[a.state];
+  const pill: { tone: Tone; icon?: IconName } = way ? { tone: 'neutral', icon: 'hourglass' } : ACCESS_PILL[a.state];
   // Set access rules only for a sign-in that may change them (the Permissions tab reads rules only for those); any
   // other opens the tab to look, as View access rules.
   const canSet = useCan('resources.proxy_aliases');
@@ -207,12 +223,12 @@ export function AccessLock({ computer, onView, worded, className, line }: { comp
     >
       <div className={s.popBody}>
         <strong>{label}</strong>
-        <p>{a.state === 'set' ? t(`access.set.${a.scope}.body`, { name: computer.name }) : t(`access.${a.state}.body`, { name: computer.name })}</p>
-        {line ? <p>{line}</p> : null}
+        <p>{about}</p>
+        {line && !way ? <p>{line}</p> : null}
         <p className={s.help}>{t('access.how')}</p>
         {onView ? (
           <Button size="sm" onPress={onView}>
-            {t(a.state === 'open' && canSet ? 'access.setRules' : 'access.view')}
+            {t(a.state === 'open' && !way && canSet ? 'access.setRules' : 'access.view')}
           </Button>
         ) : null}
         <Button size="sm" {...(onView ? { variant: 'ghost' as const } : {})} iconEnd="external" onPress={() => openOutside(DOCS_PERMISSIONS)}>

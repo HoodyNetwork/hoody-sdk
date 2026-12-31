@@ -9,10 +9,10 @@
  Demo                  │  / Se┌──────────────────────────────────────────────────────────┐  [↻ Refresh]  View options ▾
  Vault                 │      │ Can't delete srv yet                               Esc × │
                        │    [ │ ──────────────────────────────────────────────────────── │              Kind ↑
-On atlas ▾             │    [ │ This holds the open storage Photos. Close it in Storage  │5, 6:13 AM    Folder        ⋯
- Programs              │    [ │ first.                                                   │5, 6:13 AM    Folder        ⋯
+On atlas ▾             │    [ │ This holds the storage Photos, which is open on this     │5, 6:13 AM    Folder        ⋯
+ Programs & apps       │    [ │ computer. Stop showing that storage here first.          │5, 6:13 AM    Folder        ⋯
  Schedules             │    [ │                                                          │5, 6:13 AM    Folder        ⋯
- Scripts               │    [ │                                  [Close]   Open Storage  │5, 6:13 AM    Folder        ⋯
+ Scripts               │    [ │                                 [Close]   Go to storage  │5, 6:13 AM    Folder        ⋯
  Logs                  │    [ └──────────────────────────────────────────────────────────┘5, 6:13 AM    Folder        ⋯
  Tunnels               │    [ ] Folder srv                                     Oct 18, 2025, 6:13 AM    Folder        ⋯
  Notes                 │    [ ] Folder tmp                                     Oct 17, 2025, 6:13 AM    Folder        ⋯

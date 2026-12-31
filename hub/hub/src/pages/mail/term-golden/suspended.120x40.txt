@@ -1,6 +1,6 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │   ✎ Compose             │ Mail
- Computers             │  ▌  Mail                │
+ Home                  │   ✎ Compose             │ Email
+ Computers             │  ▌  Email               │
  Files                 │   @ Addresses           │  Inbox 3   Held 1   Spam 1   Sent   Trash   Archive
  Bots                  │     Domains             │ ━━━━━━━━━───────────────────────────────────────────────────────────
 ▌Email               3 │     Forwarding          │
@@ -10,8 +10,8 @@
  Vault                 │                         │ │ i you@your-domain, set up by your agent. ⓘ  [Use with your agent]
                        │   Inboxes               │ │   It can read and sort your email too.
 On atlas ▾             │   A ada@hoody.email  2  │ / Search Inbox       Filters ▾
- Programs              │   A work@ada.hoody.… 1  │ 50 conversations  [Mark all read (3)]  [↻ Refresh]  View options ▾
- Schedules             │   O orders@hoodymail.…  │
+ Programs & apps       │   A work@ada.hoody.… 1  │ 50 conversations  [Mark all read (3)]  [↻ Refresh]  View options ▾
+ Schedules             │   A alerts@hoodymail.…  │
  Scripts               │                         │    [ ] From                 Subject                         When
  Logs                  │                         │ ▌• [ ] billing@acme.ex…  +1 Your invoice for…  att  Oct 23, 2026  ⋯█
  Tunnels               │                         │  • [ ] ada@hoody.email  +1  Welcome to Hoody Email  Oct 23, 2026  ⋯█
@@ -22,8 +22,8 @@ On atlas ▾             │   A ada@hoody.email  2  │ / Search Inbox       Fi
                        │                         │  • [ ] notes@personal.exam… Build finished o…  att  Oct 23, 2026  ⋯█
                        │                         │    [ ] atlas@ada.hoody.ema… Weekly lab report       Oct 23, 2026  ⋯█
                        │                         │  • [ ] billing@acme.exampl… Meeting moved to Thur…  Oct 22, 2026  ⋯█
-                       │                         │    [ ] ada@hoody.email      Receipt for your order  Oct 22, 2026  ⋯█
-                       │                         │  • [ ] notes@personal.exam… Receipt for your order  Oct 22, 2026  ⋯█
+                       │                         │    [ ] ada@hoody.email      Receipt for your plan   Oct 22, 2026  ⋯█
+                       │                         │  • [ ] notes@personal.exam… Receipt for your plan   Oct 22, 2026  ⋯█
 Account                │                         │    [ ] atlas@ada.hoody.ema… Password reset reques…  Oct 22, 2026  ⋯░
  Plans & Billing       │                         │  • [ ] billing@acme.exampl… Shared folder updated   Oct 22, 2026  ⋯░
  Referrals             │                         │  • [ ] ada@hoody.email  +1  Your invoice for…  att  Oct 22, 2026  ⋯░
@@ -35,6 +35,6 @@ Account                │                         │    [ ] atlas@ada.hoody.em
  + Rent servers        │                         │    [ ] reports@lab.example… Build finished o…  att  Oct 22, 2026  ⋯░
  Guide                 │                         │  • [ ] billing@acme.ex…  +1 Weekly lab report       Oct 22, 2026  ⋯░
  Support             2 │                         │    [ ] ada@hoody.email      Meeting moved to Thur…  Oct 22, 2026  ⋯░
-                       │                         │    [ ] reports@lab.example… Receipt for your order  Oct 22, 2026  ⋯░
+                       │                         │    [ ] reports@lab.example… Receipt for your plan   Oct 22, 2026  ⋯░
 hub.example.test       │                         │ Show more
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

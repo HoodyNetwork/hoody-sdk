@@ -1,0 +1,15 @@
+{
+  "title": "Non leggibili",
+  "note": "File in attesa di essere caricati, ma il computer non riesce a leggere la voce che li riguarda. Non si sa quali siano.",
+  "item": "Voce {{n}}",
+  "why.damaged": "La voce è danneggiata.",
+  "why.unreadable": "Al momento non è stato possibile leggerla. Più tardi potrebbe funzionare.",
+  "size": "La dimensione della voce è {{size}}.",
+  "go": "Elimina…",
+  "ask": "Vuoi eliminare il record {{n}} e i suoi file?",
+  "lose": "Tutti i file che conservava su {{name}} vengono eliminati. Potrebbero essere l'unica copia di modifiche mai arrivate al servizio.",
+  "safe": "Sul servizio non cambia nulla. L'operazione non può essere annullata.",
+  "yes": "Elimina",
+  "done": "Eliminato",
+  "held": "Un record illeggibile potrebbe essere stato eliminato."
+}

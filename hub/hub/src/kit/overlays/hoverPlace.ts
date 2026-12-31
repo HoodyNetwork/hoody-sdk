@@ -4,8 +4,8 @@
 // thing's own line. No such place: no card. Pure numbers; HoverCard.tsx measures.
 export interface Box { left: number; top: number; right: number; bottom: number }
 
-/** The gap to the thing, in px. */
-export const GAP = 6;
+/** The gap to the thing, in px: the step that points at it stands in it (tipStyle.css). */
+export const GAP = 11;
 /** How much further under or over the thing it may stand, in px: near enough to cross into. */
 const STEP = 16;
 
@@ -17,8 +17,10 @@ export const common = (a: Box, b: Box): Box => ({ left: Math.max(a.left, b.left)
 /** The smallest box that holds both. */
 export const around = (a: Box, b: Box): Box => ({ left: Math.min(a.left, b.left), top: Math.min(a.top, b.top), right: Math.max(a.right, b.right), bottom: Math.max(a.bottom, b.bottom) });
 
-/** The card's corner, or null where it has no place. `keep`: what it never covers; `rtl`: the line runs to the left. */
-export function placeCard(thing: Box, card: { width: number; height: number }, area: Box, keep: readonly Box[], rtl: boolean): { left: number; top: number } | null {
+/** The card's corner, or null where it has no place. `keep`: what it never covers; `rtl`: the line runs to the left;
+ *  `under`: under or over the thing comes before beside it, where what belongs to it stands beside it. `panel`: the thing is a line of
+ *  a panel at the page's end, so beside it is on both sides before it is over the panel's next lines. */
+export function placeCard(thing: Box, card: { width: number; height: number }, area: Box, keep: readonly Box[], rtl: boolean, under = false, panel = false): { left: number; top: number } | null {
   const [toLeft, toRight] = [thing.left - GAP - card.width, thing.right + GAP];
   // Under or over: from the start of the words, pushed in where the box ends.
   const along = Math.max(area.left, Math.min(rtl ? thing.right - card.width : thing.left, area.right - card.width));
@@ -29,13 +31,14 @@ export function placeCard(thing: Box, card: { width: number; height: number }, a
     .filter((top) => top >= low && top <= high)
     .sort((a, b) => b - a);
   // Under and over: a control on the line itself can be higher than the words, so the card steps past its edge, a little.
-  const [under, over] = [thing.bottom + GAP, thing.top - GAP - card.height];
-  const places = [
-    ...tops.map((top) => ({ left: rtl ? toLeft : toRight, top })),
-    ...[under, ...keep.map((k) => k.bottom).filter((y) => y > under && y <= under + STEP)].sort((a, b) => a - b).map((top) => ({ left: along, top })),
+  const [below, over] = [thing.bottom + GAP, thing.top - GAP - card.height];
+  const after = tops.map((top) => ({ left: rtl ? toLeft : toRight, top }));
+  const stacked = [
+    ...[below, ...keep.map((k) => k.bottom).filter((y) => y > below && y <= below + STEP)].sort((a, b) => a - b).map((top) => ({ left: along, top })),
     ...[over, ...keep.map((k) => k.top - card.height).filter((y) => y < over && y >= over - STEP)].sort((a, b) => b - a).map((top) => ({ left: along, top })),
-    ...tops.map((top) => ({ left: rtl ? toRight : toLeft, top })),
   ];
+  const before = tops.map((top) => ({ left: rtl ? toRight : toLeft, top }));
+  const places = panel ? [...after, ...before, ...stacked] : [...(under ? [...stacked, ...after] : [...after, ...stacked]), ...before];
   return places.find((at) => {
     const box = { ...at, right: at.left + card.width, bottom: at.top + card.height };
     return within(box, area) && apart(box, thing) && keep.every((k) => apart(box, k));

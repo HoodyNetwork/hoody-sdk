@@ -187,7 +187,7 @@ describe('New script flow, Where: the computer picker shows each computer’s co
     expect(markIn(trigger())?.dataset.computerColor).toBe('#3B82F6');
     await user.click(trigger());
     const list = await screen.findByRole('dialog', { name: strings['new.computer'] }, SLOW);
-    const row = (name: string) => within(list).getByRole('radio', { name: new RegExp(`^${name}\\b`) });
+    const row = (name: string) => within(list).getByRole('option', { name: new RegExp(`\\b${name}\\b`) });
     expect(markIn(row('atlas'))?.dataset.computerColor).toBe('#3B82F6');
     expect(markIn(row('cedar'))).toBeNull();
     for (const el of document.querySelectorAll<HTMLElement>('[style]')) expect(el.getAttribute('style') ?? '').not.toContain('url(');

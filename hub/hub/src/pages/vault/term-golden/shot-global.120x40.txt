@@ -10,7 +10,7 @@
 ▌Vault                 │  ▌   hoody.realm-aliases · Not marked     Used by Hoody          113 B           19 days ago
                        │    S shared-webhook-url  · Not marked    Yours                    26 B           19 days ago
 On atlas ▾             │
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

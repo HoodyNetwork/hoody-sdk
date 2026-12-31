@@ -1,24 +1,24 @@
- Upgrade a server                                                     [× Close]
+ ▪ Upgrade a server                                                   [× Close]
  1 Choose plan │ 2 Review │ 3 Confirm
  ──────────────────────────────────────────────────────────────────────────────
- ↑ New plan                                                                   █
- Upgrade Swift Otter to Pro                                                   █
- Plan rate · $25.00 / month                                                   █
- This plan doesn't offer yearly billing. Your current rate runs until Nov 22, █
- 2026; after that it renews monthly ($59.00 at today's rate).                 █
- Swift Otter stops, changes and starts again. That takes a few minutes.       █
- Upgrades can't be undone: Swift Otter can't move back to a smaller plan      █
- later.                                                                       █
-                                                                              █
- ─────────────────────────────────────────────────────────────────────────────█
- Charged now                                                            $17.20█
-                                                                              █
- Wallet balance                                                         $42.50█
-                                                                              █
- ▸ What you get                                                               █
-                                                                              █
- This pays the difference until Nov 22, 2026. Then $59.00 a month from your
- wallet.
+ ↑ New plan
+ Upgrade Swift Otter to Pro
+ Plan rate · $25.00 / month
+ This plan doesn't offer yearly billing. Your current rate runs until Nov 22,
+ 2026; after that it renews monthly ($25.00 at today's rate).
+ Swift Otter stops, changes and starts again. That takes a few minutes.
+ Upgrades can't be undone: Swift Otter can't move back to a smaller plan later.
+
+ ──────────────────────────────────────────────────────────────────────────────
+ Charged now                                                             $17.20
+
+ Wallet balance                                                          $42.50
+
+ ▸ What you get
+
  Swift Otter stays in Singapore. A server's location can't be changed.
+
+ [ ] I understand this purchase is not eligible for a customer-requested
+     refund, and I agree to the Terms of Service and Privacy Policy.
  ──────────────────────────────────────────────────────────────────────────────
  Tick the box to agree to the terms first.          [Cancel]   Upgrade and pay

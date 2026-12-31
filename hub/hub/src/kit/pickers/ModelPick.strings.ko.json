@@ -48,8 +48,8 @@
   "f.clear": "필터 지우기",
   "none.title": "조건에 맞는 모델이 없어요.",
   "none.all": "모든 제공업체 검색",
-  "star.add": "즐겨찾기에 추가: {{model}}",
-  "star.remove": "즐겨찾기에서 제거: {{model}}",
+  "star.add": "즐겨찾기에 {{model}} 추가",
+  "star.remove": "즐겨찾기에서 {{model}} 제거",
   "star.addShort": "즐겨찾기 추가",
   "star.removeShort": "즐겨찾기 제거",
   "stale_other": "즐겨찾기 모델 {{count}}개가 이 컴퓨터에 없어요.",
@@ -76,6 +76,7 @@
   "row.claude": "내 Claude 요금제",
   "row.signClaude": "Claude에서 로그인",
   "row.antigravity": "내 Google 요금제",
+  "row.signGoogle": "Google로 로그인",
   "row.chatgpt": "내 ChatGPT 요금제",
   "row.key": "내 키",
   "row.more": "모델 더 보기",
@@ -93,5 +94,5 @@
   "row.look": "다시 확인",
   "row.why.unread": "이 컴퓨터에서 {{name}} 사용이 가능한지 확인하지 못했어요. 누르면 다시 확인해요.",
   "row.why.missing": "이 컴퓨터에는 아직 {{name}}용 프로그램이 설치되어 있지 않아요.",
-  "row.why.none":"이 컴퓨터의 에이전트에서는 아직 {{name}} 사용을 지원하지 않아요."
+  "row.why.none": "이 컴퓨터의 에이전트에서는 아직 {{name}} 사용을 지원하지 않아요."
 }

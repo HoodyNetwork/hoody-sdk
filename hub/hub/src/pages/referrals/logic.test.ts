@@ -2,6 +2,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { ErrorInfo } from '@core';
 import { above0, bandWords, checkRefusalWords, checkWords, codeArea, invites, monthLabel, normCode, readState, releaseDay, selectMe, stateOf } from './logic';
+import { said } from '@kit/layouts/faq.testing';
 import strings from './strings.en.json';
 
 const me = (over: Record<string, unknown> = {}) => ({
@@ -174,7 +175,10 @@ describe('release_date_label: the day in UTC', () => {
   });
   it('formats 00:00 UTC of the release day as that day, west of UTC too', () => {
     expect(new Date('2026-12-03T00:00:00.000Z').getDate()).toBe(2);
-    expect(releaseDay('2026-12-03T00:00:00.000Z')).toBe('Dec 3');
+    expect(releaseDay('2026-12-03T00:00:00.000Z', 'en', Date.UTC(2026, 10, 9))).toBe('Dec 3');
+    // 00:00 UTC of 1 January is still 31 December there: the year is read in UTC too.
+    expect(releaseDay('2027-01-01T00:00:00.000Z', 'en', Date.UTC(2026, 11, 29))).toBe('Jan 1, 2027');
+    expect(releaseDay('2027-01-01T00:00:00.000Z', 'en', Date.UTC(2027, 0, 1, 1))).toBe('Jan 1');
     expect(releaseDay(null)).toBeNull();
     expect(releaseDay('soon')).toBeNull();
   });
@@ -245,7 +249,7 @@ describe('earning_words_match_program_rules', () => {
   it('the not-eligible words name any paid server purchase, not only a plan, and say what does not count', () => {
     expect(strings['first.notEligible.title']).toBe('Join after a paid purchase');
     expect(strings['first.notEligible.body']).toBe('Join after your first paid server purchase.');
-    expect(strings['faq.eligible.a']).toBe("Any delivered server purchase, if part of what you paid by card or crypto was not refunded. Credits and promotions don't count.");
+    expect(said(strings['faq.eligible.a'])).toBe("Any delivered server purchase, if part of what you paid by card or crypto was not refunded. Credits and promotions don't count.");
     for (const k of ['first.notEligible.title', 'first.notEligible.body', 'faq.eligible.a'] as const) expect(strings[k]).not.toMatch(/server plan/i);
   });
 });

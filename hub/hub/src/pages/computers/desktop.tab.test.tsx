@@ -1,15 +1,17 @@
 // Vitest: the Desktop tab. A computer's desktop shows inside the Hub from the address the Hub builds
 // itself (urls.ts desktopUrl, core portAddress, the proxy's `desktop` service), in a frame whose sandbox and allow list
 // are the deliberate ones in desktop.ts; beside it "Open in a new tab", Put on Board (the display the desktop opens,
-// 1600 + N) and, only when the computer has more than desktop 1, a switcher. A stopped computer shows no frame.
+// 1600 + N) and, once the desktops are read, a switcher with New desktop as its last row. A stopped computer shows no frame.
 import { describe, expect, it } from 'vitest';
 import { fireEvent, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { tileHostFits } from '../board/links';
-import { DESKTOP_FRAME_FEATURES, DESKTOP_FRAME_SANDBOX, DESKTOP_MAX, desktopDisplay, desktopFrameAllow, desktopsOf } from './desktop';
-import { fixtureWorld } from '@core';
+import { DESKTOP_FRAME_FEATURES, DESKTOP_FRAME_SANDBOX, DESKTOP_MAX, desktopDisplay, desktopFrameAllow, desktopsOf, desktopsTaken } from './desktop';
+import { fixtureWorld, queryClient } from '@core';
 import { computers, ownedBy } from './fixtures';
 import { links } from './links';
+import { openedPlace } from './opened.testing';
 import page from './page';
+import desk from './parts/inside/desktop/strings.en.json';
 import strings from './strings.en.json';
 import { desktopUrl, desktopViewerUrl } from './urls';
 
@@ -40,6 +42,11 @@ describe('computers: desktop numbers', () => {
     expect(desktopsOf([{ terminal_id: '4500', desktop_mode: true }])).toEqual([1, 2900]);
     expect(desktopsOf({ data: [] })).toEqual([1]);
     expect(desktopsOf(undefined)).toEqual([1]);
+  });
+
+  it('names the numbers a plain shell or a program holds: no new desktop takes one', () => {
+    expect(desktopsTaken([{ terminal_id: '1601', desktop_mode: true }, { terminal_id: '1602', desktop_mode: false }, { terminal_id: 1605 }, { terminal_id: '1' }, { terminal_id: '4501' }, null])).toEqual([2, 5]);
+    expect(desktopsTaken({ data: [] })).toEqual([]);
   });
 
   it('builds the desktop address from the computer alone: desktop-N, no query, nothing out of range', () => {
@@ -92,10 +99,10 @@ describe('computers: Desktop tab', () => {
     await userEvent.click(tab);
     expect(tab).toHaveAttribute('aria-selected', 'true');
     await frameOf();
-    const ports = screen.getByRole('tab', { name: strings['tab.ports'] });
-    await userEvent.click(ports);
+    const overview = screen.getByRole('tab', { name: strings['tab.overview'] });
+    await userEvent.click(overview);
     expect(screen.queryByTitle(/desktop 1$/)).toBeNull();
-    ports.focus();
+    overview.focus();
     await userEvent.keyboard('{ArrowRight}');
     expect(screen.getByRole('tab', { name: strings['tab.desktop'] })).toHaveFocus();
   }, 30000);
@@ -122,9 +129,9 @@ describe('computers: Desktop tab', () => {
     expect(at).toBeGreaterThanOrEqual(0);
     await renderPage(page, { path: '/computers?sel=atlas.00a1&tab=desktop', rules: [ownedBy('f'.repeat(24), at)] });
     const want = desktopFrameAllow([desktopUrl(atlas, 1), desktopViewerUrl(atlas, 1)], { clipboardRead: false });
-    // The projects list is read (the head names the project), and the frame still has everything but clipboard-read.
+    // The projects list is read (no line of this place names the project), and the frame still has everything but clipboard-read.
     const name = fixtureWorld.projects[at]!.name;
-    await screen.findAllByText(name, undefined, { timeout: 8000 });
+    await waitFor(() => expect(JSON.stringify(queryClient.getQueriesData({}))).toContain(name), { timeout: 8000 });
     await waitFor(() => expect(document.querySelector('iframe')?.getAttribute('allow')).toBe(want), { timeout: 8000 });
     await new Promise((r) => setTimeout(r, 100));
     const allow = (await frameOf()).getAttribute('allow') ?? '';
@@ -149,11 +156,35 @@ describe('computers: Desktop tab', () => {
     const pick = await screen.findByRole('button', { name: new RegExp(`^${strings['desktop.pick']}`) }, { timeout: 8000 });
     await userEvent.click(pick);
     const list = await screen.findByRole('listbox');
-    expect(within(list).getAllByRole('option').map((o) => o.textContent)).toEqual(['Desktop 1', 'Desktop 3']);
-    await userEvent.click(within(list).getByRole('option', { name: 'Desktop 3' }));
+    expect(within(list).getAllByRole('option')).toHaveLength(2);
+    // What is open on each, and who looks at it.
+    await waitFor(() => expect(within(list).getByRole('option', { name: /^Desktop 1/ })).toHaveTextContent(/signup\.test\.ts - my-app.*1 viewer/));
+    expect(within(list).getByRole('option', { name: /^Desktop 3/ })).toHaveTextContent(desk.nothing);
+    await userEvent.click(within(list).getByRole('option', { name: /^Desktop 3/ }));
     const f3 = await screen.findByTitle('atlas, desktop 3');
     expect(f3.getAttribute('src')).toBe(desktopUrl(atlas, 3));
     expect(screen.getByRole('link', { name: strings['desktop.open'] })).toHaveAttribute('href', desktopUrl(atlas, 3));
+  }, 30000);
+
+  it('New desktop asks for the environment of the lowest free number, says that it is being made until it loads, and it stays in the list', async () => {
+    await renderPage(page, { path: '/computers?sel=atlas.00a1&tab=desktop' });
+    await frameOf();
+    const field = () => screen.getByRole('button', { name: new RegExp(`^${strings['desktop.pick']}`) });
+    await waitFor(field, { timeout: 8000 });
+    await userEvent.click(field());
+    await userEvent.click(await screen.findByRole('button', { name: desk.new }));
+    // 1 and 3 are there: the new one is 2.
+    expect(await screen.findByText(desk.first.replace('{{n}}', '2'))).toBeInTheDocument();
+    expect(screen.queryByTitle('atlas, desktop 2')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Xfce' }));
+    const f2 = await screen.findByTitle('atlas, desktop 2');
+    expect(f2.getAttribute('src')).toBe(desktopUrl(atlas, 2, 'xfce'));
+    const says = desk.making.replace('{{n}}', '2').replace('{{name}}', 'atlas');
+    expect(screen.getByText(says)).toBeInTheDocument();
+    fireEvent.load(f2);
+    await waitFor(() => expect(screen.queryByText(says)).toBeNull());
+    await userEvent.click(field());
+    expect(within(await screen.findByRole('listbox')).getAllByRole('option')).toHaveLength(3);
   }, 30000);
 
   it('keeps desktop 1, with no switcher, when the list does not answer', async () => {
@@ -166,8 +197,8 @@ describe('computers: Desktop tab', () => {
   it('puts the display the desktop opens (1600 + N) on the Board', async () => {
     const r = await renderPage(page, { path: '/computers?sel=atlas.00a1&tab=desktop' });
     await frameOf();
-    const panel = screen.getByRole('tabpanel');
-    await userEvent.click(within(panel).getByRole('button', { name: 'Put Desktop 1 on Board' }));
+    const panel = openedPlace();
+    await userEvent.click(within(panel).getByRole('button', { name: 'Put on Board' }));
     await waitFor(() => expect(r.router.state.location.pathname).toBe('/board'));
     const q = new URLSearchParams(r.router.state.location.searchStr);
     expect(q.get('add')).toBe('display-1601');
@@ -177,7 +208,7 @@ describe('computers: Desktop tab', () => {
   it('a stopped computer shows no frame and offers its Start', async () => {
     await renderPage(page, { path: '/computers?sel=cedar.00c3&tab=desktop' });
     await screen.findByText(strings['desktop.stopped'].replace('{{name}}', 'cedar'), undefined, { timeout: 8000 });
-    const panel = screen.getByRole('tabpanel');
+    const panel = openedPlace();
     expect(within(panel).getByRole('button', { name: strings['menu.start'] })).toBeInTheDocument();
     expect(panel.querySelector('iframe')).toBeNull();
     expect(within(panel).queryByRole('link', { name: strings['desktop.open'] })).toBeNull();
@@ -189,6 +220,6 @@ describe('computers: Desktop tab', () => {
     f.focus();
     await userEvent.click(screen.getByRole('button', { name: strings['desktop.leave'] }));
     expect(document.activeElement).not.toBe(f);
-    expect(screen.getByRole('tabpanel').contains(document.activeElement)).toBe(true);
+    expect(openedPlace().contains(document.activeElement)).toBe(true);
   }, 30000);
 });

@@ -1,23 +1,23 @@
-// Vitest: the guide's security checks (computer links, section index URLs).
-import { describe, expect, it, vi } from 'vitest';
-import { renderPage, screen, userEvent, waitFor } from '@app/testing';
+// Vitest: the guide's security checks (computer links, the URLs of its parts), and J.
+import { describe, expect, it } from 'vitest';
+import { renderPage, screen, userEvent, within } from '@app/testing';
+import { interpolate } from '@kit';
 import strings from './strings.en.json';
 import page from './page';
 
-// A jump scrolls the page's own scroller through the kit (scrollSettingsSection).
-const jump = vi.hoisted(() => vi.fn());
-vi.mock('@kit', async (orig) => ({ ...(await orig<Record<string, unknown>>()), scrollSettingsSection: jump }));
+const SLOW = { timeout: 30_000 };
 
 describe('guide links', () => {
-  it('the facts rail links the computer by its name and the last twelve of its id, never the full id', async () => {
-    await renderPage(page);
-    const link = await screen.findByRole('link', { name: /atlas/ });
+  it('"On this computer" links the computer by its name and the last twelve of its id, never the full id', async () => {
+    await renderPage(page, { path: '/guide#lookup' });
+    const here = await screen.findByRole('region', { name: interpolate(strings['rail.title'], { name: 'atlas' }) }, SLOW);
+    const link = await within(here).findByRole('link', { name: /atlas/ });
     expect(link.getAttribute('href')).toMatch(/sel=atlas\.[0-9a-f]{12}(&|$)/);
     expect(link.getAttribute('href')).not.toMatch(/[0-9a-f]{24}/);
-  });
+  }, 45_000);
 
-  it('the section index keeps a real router URL, so a new tab opens the section', async () => {
-    await renderPage(page);
+  it('a part keeps a real router URL, so a new tab opens it', async () => {
+    await renderPage(page, { path: '/guide#lookup' });
     const link = await screen.findByRole('link', { name: strings['ix.connect'] });
     expect(link.getAttribute('href')).toBe('#/guide#connect');
   });
@@ -31,17 +31,20 @@ describe('guide links', () => {
 });
 
 describe('guide j/k', () => {
-  it('moves between sections with j, and not while a dialog or menu is open', async () => {
-    jump.mockClear();
-    await renderPage(page);
-    await screen.findByRole('link', { name: strings['ix.connect'] });
+  it('moves between parts with j and k, and not while a dialog or menu is open', async () => {
+    await renderPage(page, { path: '/guide#connect' });
+    const connect = { name: strings['connect.title'] };
+    await screen.findByRole('region', connect);
     const menu = document.createElement('div');
     menu.setAttribute('role', 'menu');
     document.body.append(menu);
     await userEvent.keyboard('j');
-    expect(jump).not.toHaveBeenCalled();
+    expect(screen.getByRole('region', connect)).toBeInTheDocument();
     menu.remove();
     await userEvent.keyboard('j');
-    await waitFor(() => expect(jump).toHaveBeenCalledTimes(1));
+    expect(await screen.findByRole('region', { name: strings['skills.title'] })).toBeInTheDocument();
+    expect(screen.queryByRole('region', connect)).toBeNull();
+    await userEvent.keyboard('k');
+    expect(await screen.findByRole('region', connect)).toBeInTheDocument();
   });
 });

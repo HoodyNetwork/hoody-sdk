@@ -5,6 +5,7 @@
 //    shown computer stays;
 //  - a complete page holding a row that is not a computer (no id) proves nothing about the shown computer, which stays
 //    too; the valid rows still show.
+import '@app/fixtures';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -90,16 +91,16 @@ describe('a remembered computer after a reload', () => {
     await waitFor(() => expect(target()?.container.id).toBe('c-later'));
     expect(rememberedComputerId()).toBe('c-later');
     // The shell names it: the page walk has stopped and the read page still lacks it, yet the picker's
-    // trigger carries its name, never "Computer not listed", and its menu holds it as the selected row.
+    // trigger carries its name, never "Computer not listed", and its list holds it as the selected row.
     await waitFor(() => expect(screen.getAllByRole('button', { name: /later.* Computer$/ }).length).toBeGreaterThan(0));
     await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
     expect(document.body.textContent).not.toMatch(/Computer not listed/);
     const trigger = screen.getAllByRole('button', { name: /later.* Computer$/ })[0]!;
     await act(async () => { fireEvent.click(trigger); });
-    expect(screen.getByRole('menuitemradio', { name: /later/ })).toHaveAttribute('aria-checked', 'true');
-    expect(screen.getByRole('menuitemradio', { name: /first/ })).toHaveAttribute('aria-checked', 'false');
+    expect(screen.getByRole('option', { name: /later/ })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('option', { name: /first/ })).toHaveAttribute('aria-selected', 'false');
     // Picking the other computer and coming back goes through the same list.
-    await act(async () => { fireEvent.click(screen.getByRole('menuitemradio', { name: /first/ })); });
+    await act(async () => { fireEvent.click(screen.getByRole('option', { name: /first/ })); });
     await waitFor(() => expect(target()?.container.id).toBe('c-first'));
     expect(document.body.textContent).not.toMatch(/later/);
   });

@@ -1,0 +1,129 @@
+.window {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+}
+
+.search { flex: none; padding: var(--sp-2) var(--sp-4); }
+
+.list {
+  flex: 0 1 auto;
+  max-block-size: min(360px, 50vh);
+  margin: 0;
+  padding: 0 0 var(--sp-2);
+  overflow: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding-inline-end: var(--sp-4);
+}
+
+.row[data-on] { background: var(--hx-fill); }
+
+.take {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--sp-half);
+  min-inline-size: 0;
+  min-block-size: 56px;
+  padding: var(--sp-2) 0 var(--sp-2) var(--sp-4);
+  border: 0;
+  background: none;
+  color: var(--hx-ink);
+  text-align: start;
+  cursor: pointer;
+}
+
+.take:focus-visible { outline: 2px solid var(--hx-focus); outline-offset: -2px; }
+
+/* Two lines tell two long messages apart; the whole one is read in the box. */
+.text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font: var(--t-body);
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  display: flex;
+  gap: var(--sp-3);
+  min-inline-size: 0;
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+.where { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.when { flex: none; }
+
+/* As high with one line as with two: moving through the rows moves nothing. */
+.foot {
+  flex: none;
+  min-block-size: 56px;
+  padding: var(--sp-2) var(--sp-4);
+  border-block-start: var(--bw) solid var(--hx-line);
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+/* For readers only (the kit's recipe, Button.module.css .srOnly). */
+.spoken {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: calc(-1 * var(--bw));
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.how { display: none; color: var(--hx-muted); font: var(--t-small); }
+
+/* Start from an example: three cards in a row, one under the other where the part is narrow. */
+.starters { display: grid; gap: var(--sp-2); min-inline-size: 0; container-type: inline-size; }
+.starters h2 { margin: 0; color: var(--hx-title); font-size: 14px; font-weight: 600; line-height: 20px; }
+.starters ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-3); margin: 0; padding: 0; list-style: none; }
+
+.starter {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: 72px;
+  padding: 14px;
+  border: 1px solid var(--hx-line);
+  border-radius: var(--r-1);
+  background: var(--hx-card);
+  color: var(--hx-ink);
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  text-align: start;
+  cursor: pointer;
+}
+
+.starter:hover:not(:disabled) { border-color: var(--hx-blue-text); }
+.starter:focus-visible { outline: 2px solid var(--hx-focus); outline-offset: 2px; }
+.starter:disabled { cursor: default; opacity: .6; }
+.starter > svg { flex: none; }
+.starter > span { min-inline-size: 0; overflow-wrap: anywhere; }
+
+@container (width < 600px) {
+  .starters ul { grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); }
+  .starter { align-items: center; min-block-size: 48px; padding: 10px 14px; }
+}
+
+@media (width < 600px) {
+  .list { max-block-size: none; }
+  .how { display: block; }
+}

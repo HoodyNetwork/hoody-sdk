@@ -1,0 +1,17 @@
+{
+  "now": "{{name}}: {{price}} é descontado da sua carteira em cerca de um minuto.",
+  "nowUnread": "{{name}}: {{price}} é descontado da sua carteira em cerca de um minuto, se houver saldo suficiente.",
+  "nowDue": "{{name}} vence agora e custa {{price}}, com pagamento pela sua carteira.",
+  "nowShort": "Faltam {{amount}} na sua carteira. O pagamento é feito assim que o dinheiro estiver lá.",
+  "nowMonth": "{{name}} custa {{price}} pelo período inteiro, e sua carteira tem menos. Por isso, um mês é pago agora, {{month}}, e a renovação passa a ser mensal a partir daí.",
+  "keepTerm": "Para manter o período mais longo, adicione {{amount}} primeiro.",
+  "othersShort": "Faltam {{amount}} na sua carteira para tudo o que vence agora, então outro pagamento pode sair primeiro.",
+  "later": "{{name}}: nada é cobrado antes de {{date}}. A partir daí, sua carteira paga {{rate}}, até você desativar.",
+  "laterNoDate": "{{name}}: sua carteira paga {{rate}} toda vez que o período pago termina, até você desativar.",
+  "laterShort": "Faltam {{amount}} na sua carteira para esse pagamento. Adicione o valor antes disso.",
+  "after": "Depois disso, sua carteira paga {{rate}}, até você desativar.",
+  "neverCard": "Nunca cobramos no seu cartão.",
+  "noPrice": "Não foi possível consultar quanto {{name}} custa, então a renovação automática continua desativada por enquanto. Nada é cobrado.",
+  "payNow": "Ativar, pagar {{price}} agora",
+  "on": "Ativar"
+}

@@ -29,6 +29,8 @@ for (const [cols, rows] of [[80, 24], [120, 40]] as const) {
     setLiveGate(GATE);
     const frame = await open(BUY, cols, rows);
     const said = table(frame).join(' ').replace(/\s+/g, ' ');
+    // Billing's own first sample sells Plus in three locations with room. That a full one is not counted is
+    // location.term.test.tsx's case.
     const order = [
       'You buy Plus, a separate server', 'Your free server', 'Location 3 to choose from, at checkout in the web Hub',
       'You pay $10.00 each month, from your wallet', 'Wallet balance $42.50 now, $32.50 after',
@@ -40,7 +42,7 @@ for (const [cols, rows] of [[80, 24], [120, 40]] as const) {
     expect(frame).not.toContain('▸ What you get');
     const all = flat(frame);
     expect(all.indexOf('Payments and plan changes are made in the web Hub')).toBeGreaterThan(all.indexOf('What you get'));
-    expect(all.indexOf('#/billing?view=plans')).toBeGreaterThan(all.indexOf('Payments and plan changes'));
+    expect(all.indexOf('#/plans')).toBeGreaterThan(all.indexOf('Payments and plan changes'));
   }, 180_000);
 
   test(`${cols}x${rows}: no box to tick, the price said once with how often, nothing said to be paid now`, async () => {

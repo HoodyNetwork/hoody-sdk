@@ -1,0 +1,115 @@
+.answer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  min-inline-size: 0;
+  color: var(--hx-faq-answer);
+  font: 400 16px/24px var(--font-text); /* as large as its question, as at the end of Plans */
+}
+
+.answer :is(p, ul, ol) {
+  max-inline-size: 60ch;
+  margin: 0;
+  text-wrap: pretty;
+}
+
+/* The short answer: read alone it is enough. The question above it is the bold line, this one carries the marker. */
+.short {
+  color: var(--hx-ink);
+}
+
+.answer strong {
+  color: var(--hx-ink);
+  font-weight: var(--fw-semibold);
+}
+
+/* A marker pen's stroke behind the words, over two lines too, in the highlight colour the person chose. */
+.answer mark {
+  --stroke: light-dark(color-mix(in srgb, var(--hx-acc) 75%, transparent), color-mix(in srgb, var(--hx-acc) 24%, transparent));
+
+  padding-inline: var(--sp-half);
+  margin-inline: calc(-1 * var(--sp-half));
+  border-radius: var(--r-1);
+  background: linear-gradient(transparent 12%, var(--stroke) 12% 92%, transparent 92%);
+  color: var(--hx-ink);
+  box-decoration-break: clone;
+}
+
+.answer :is(ul, ol) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.answer li {
+  display: flex;
+  gap: var(--sp-2);
+}
+
+.answer li > span {
+  min-inline-size: 0;
+}
+
+.answer li::before {
+  --sign: 6px;
+
+  flex: none;
+  inline-size: var(--sign);
+  block-size: var(--sign);
+  margin-block-start: calc((1lh - var(--sign)) / 2);
+  background: var(--hx-ink);
+  content: '';
+}
+
+.answer ol > li {
+  gap: var(--sp-3);
+  counter-increment: step;
+}
+
+.answer ol > li::before {
+  --sign: 22px;
+
+  border-radius: var(--r-1);
+  background: var(--hx-ink);
+  color: var(--hx-card);
+  font: var(--fw-semibold) var(--fs-sm)/var(--sign) var(--font-head);
+  text-align: center;
+  content: counter(step);
+}
+
+.answer table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font: var(--t-small);
+}
+
+.answer :is(th, td) {
+  padding-block: var(--sp-2);
+  padding-inline: 0 var(--sp-3);
+  border-block-end: var(--bw) solid var(--hx-line);
+  color: var(--hx-ink);
+  font-weight: var(--fw-regular);
+  text-align: start;
+  vertical-align: top;
+}
+
+.answer tr > :last-child {
+  padding-inline-end: 0;
+}
+
+.answer thead th {
+  font-weight: var(--fw-semibold);
+}
+
+.answer tbody th {
+  color: var(--hx-muted-text);
+}
+
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}

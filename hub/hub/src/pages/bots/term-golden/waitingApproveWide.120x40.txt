@@ -3,14 +3,14 @@
  Computers             │  Chief  ● Waiting for you                                            [Settings] [Details] [⋯]
  Files                 │  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off
 ▌Bots                  │
- Email               3 │   Messages 2 waiting   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys
+ Email               3 │   Messages 2 waiting   Tasks · 2   Files   Chat apps !!‖   Link and keys
  Domains               │  ━━━━━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────────────────────
  Board                 │    │  photos/2028.jpg photos/2029.jpg photos/2030.jpg photos/2031.jpg photos/2032.jpg     │
  Demo                  │    │  photos/2033.jpg photos/2034.jpg photos/2035.jpg photos/2036.jpg photos/2037.jpg     │
  Vault                 │    │  photos/2038.jpg photos/2039.jpg photos/2040.jpg photos/2041.jpg photos/2042.jpg     │
                        │    │  photos/2043.jpg photos/2044.jpg photos/2045.jpg photos/2046.jpg photos/2047.jpg     │
 On atlas ▾             │    │  photos/2048.jpg photos/2049.jpg photos/2050.jpg photos/2051.jpg photos/2052.jpg     │
- Programs              │    │  photos/2053.jpg photos/2054.jpg photos/2055.jpg photos/2056.jpg photos/2057.jpg     │
+ Programs & apps       │    │  photos/2053.jpg photos/2054.jpg photos/2055.jpg photos/2056.jpg photos/2057.jpg     │
  Schedules             │    │  photos/2058.jpg photos/2059.jpg photos/2060.jpg photos/2061.jpg photos/2062.jpg     │
  Scripts               │    │  photos/2063.jpg photos/2064.jpg photos/2065.jpg photos/2066.jpg photos/2067.jpg     │
  Logs                  │    │  photos/2068.jpg photos/2069.jpg photos/2070.jpg photos/2071.jpg photos/2072.jpg     │
@@ -33,7 +33,7 @@ Account                │    │  last-word                                    
  Account               │    ┌──────────────────────────────────────────────────────────────────────────────────────┐  █
                        │    │ Message the Bot                                                                      │  █
  + Rent servers        │    └──────────────────────────────────────────────────────────────────────────────────────┘  █
- Guide                 │                                                  Write a message first.  [⇗ Talk]  [Send ↵]  █
+ Guide                 │    [+]                                           Write a message first.  [⇗ Talk]  [Send ↵]  █
  Support             2 │    If you send a message now, the waiting step won't run. The Bot can ask again.             █
                        │                                                                                              █
 hub.example.test       │                                                                                              █

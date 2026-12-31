@@ -12,15 +12,27 @@
 // store (kit useApproval's attempts, by computer|realm|conversation): the switch takes the conversation's attempt before
 // it sends and settles it from the engine's answer; while either surface holds one, the switch sends nothing and says
 // why, and a change that may have gone through offers Check again (one read, nothing resent).
-import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { Button, Composer as KitComposer, ConfirmDialog, IconButton, TextButton, composerPlain, formatBinaryBytes, formatBytes, formatNumber, queuedIsCommand, queuedOf, setQueued, unfinishedStart, useHeldQuestion, useQueuedSend, useStrings, type ComposerNote } from '@kit';
+import { isValidElement, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { Button, Composer as KitComposer, ConfirmDialog, IconButton, TextButton, composerPlain, formatBinaryBytes, formatBytes, formatNumber, mentionsKept, queuedIsCommand, queuedOf, setQueued, stopHolding, unfinishedStart, useHeldQuestion, useQueuedSend, useStrings, type ComposerNote, type MentionHost } from '@kit';
 import { checkApprovalAttempt, takeApprovalAttempt, useApprovalAttempt } from '@kit/agent/useApproval';
 import type { Target } from '@core';
+import { askOwnWords } from '@kit/ask';
+import { aboutHolds, aboutTime, aboutWaits, useAboutTime } from '@kit/askAboutEnded';
+import { MessageBox } from '@kit/chat/MessageBox';
 import * as A from './attach';
 import { readFiles } from './attachio';
 import * as C from './conv';
 import { targetOf, type AskEngine, type Snapshot } from './engine';
+import { beside } from '@kit/chat/before/before.pure';
+import { useSentHere } from '@kit/chat/before/useSentHere';
+import { ownWords, withMentions, type MentionFor } from '../pages/mention/links';
 import { MAX_TEXT } from './logic';
+import { PageLine, PanelMode } from './PanelParts';
+import { PanelRealm, REALM_BLOCKS, type RealmAsk } from './PanelRealm';
+import { aboutOf, NO_PAGE, releasePage, useHeldPage, usePageContext } from './pageContext';
+import type { PageSees } from './pageSees';
+import { slotKey } from './registry';
+import { canWithdraw } from './rowActions';
 import { OPEN_SUGGESTIONS } from './suggest';
 import strings from './strings.en.json';
 
@@ -49,6 +61,18 @@ export interface ComposerProps {
   onTyping: (v: boolean) => void;
   /** How hard the model thinks (ModelChoice PanelThink), beside the switch. */
   think?: ReactNode;
+  /** What the page beside the panel shows: it goes with the message (pageContext.ts). */
+  sees?: PageSees;
+  /** "@": the files, notes and more of the computers of the chat's realm (mentionFor); none: no such list. */
+  mentions?: MentionHost | null;
+}
+
+/** Where the "@" of this chat's box looks: the chat's realm and its computer; null while its server is not known. */
+export function mentionFor(eng: AskEngine, snap: Snapshot, computer: string): MentionFor | null {
+  const at = eng.slot;
+  // Under All realms the slot names none: the engine's is the chat's, once one is chosen.
+  const realm = REALM_BLOCKS.has(snap.blocked?.key ?? '') ? 'all' : eng.realmUsed || 'all';
+  return at?.server ? { realm, draft: slotKey(at), own: { id: at.computer, name: computer, project: at.project, server: at.server, folder: '' } } : null;
 }
 
 /** The conversation the switch writes, as Details → Session names it: null until its session exists. */
@@ -85,9 +109,21 @@ function dockId(eng: AskEngine): number {
   if (id === undefined) { id = ++dockSeq; dockIds.set(eng, id); }
   return id;
 }
+/** The key of what this chat's box holds back (kit queuedSend). */
+export const heldKey = (eng: AskEngine, sid: string | null | undefined): string => `dock|${dockId(eng)}|${sid ?? ''}`;
+
+/** Stop, as on the AI page: what waits for the end of the reply stays in the box (kit stopHolding). `put`: the box's own draft. */
+export function stopChat(eng: AskEngine, put?: (text: string) => void): void {
+  const { conv } = eng.getSnapshot(), turn = C.current(conv)?.s.turnId;
+  const waiting = put ? Object.values(conv.users).filter((u) => canWithdraw(u) && !!u.text && !u.files?.length && !u.imgs?.length) : [];
+  const asks = waiting.map((u) => async () => { const r = await eng.withdraw(u.id, 'edit'); return r.k === 'withdrawn' ? r.text ?? '' : ''; });
+  // (a Stop is only ever for the turn it was pressed for)
+  stopHolding(heldKey(eng, conv.sid), asks, (text) => put?.(text), () => { if (C.current(eng.getSnapshot().conv)?.s.turnId === turn) eng.stop(); });
+}
+
 
 /** Bind the dock's draft, attachments and turn controls to the kit composer. */
-export function Composer({ eng, snap, computer, ended = false, draft, setDraft, note, onDismissNote, flash, inputRef, onTyping, think }: ComposerProps) {
+export function Composer({ eng, snap, computer, ended = false, draft, setDraft, note, onDismissNote, flash, inputRef, onTyping, think, sees, mentions = null }: ComposerProps) {
   const t = useStrings(strings);
   // A new conversation starts with Approve automatically On; Off is one press, and On again (by hand) names its effect first.
   const [askOn, setAskOn] = useState(false);
@@ -99,7 +135,9 @@ export function Composer({ eng, snap, computer, ended = false, draft, setDraft, 
     void checkApprovalAttempt(own.target, own.realm, own.session).then(() => eng.checkMode());
   };
   const plain = composerPlain(draft);
-  const over = [...plain].length > MAX_TEXT;
+  // What the draft's "@" name goes with the message, and counts.
+  const packed = withMentions(plain, mentions);
+  const over = [...packed].length > MAX_TEXT;
   const t0 = C.current(snap.conv);
   const running = C.running(t0);
   const route = snap.gate && snap.followUps ? 'command' : C.routeFor(snap.conv);
@@ -107,18 +145,17 @@ export function Composer({ eng, snap, computer, ended = false, draft, setDraft, 
   const more = C.canSendMore(snap.conv);
   // Why Send cannot take the attached files with this text now (images wait for a turn; the whole must fit).
   // Images wait for a turn of their own: that one reason queues the message (below), judged as the turn it will be.
-  const attNow = eng.attBlock(plain);
+  const attNow = eng.attBlock(packed);
   const waits = attNow === 'ask.attImgLater';
-  const attWhy = waits ? A.sendBlock(plain, snap.att.items, 'turn') : attNow;
-  const qKey = `dock|${dockId(eng)}|${snap.conv.sid ?? ''}`;
+  const attWhy = waits ? A.sendBlock(packed, snap.att.items, 'turn') : attNow;
+  const qKey = heldKey(eng, snap.conv.sid);
   const queued = useQueuedSend(qKey);
   // A page's text owes a new conversation, but a first message that may exist still stands: nothing goes over it (its Check lives here).
   const freshHeld = snap.freshHeld === true;
   // An open idea ("Write me a small script that ") nobody finished yet: no way to send takes it, the queue included.
   const unfinished = unfinishedStart(plain, OPEN_SUGGESTIONS.map((id) => t(`ask.s.${id}.p`)));
-  const canGo = !!plain.trim() && !over && !unfinished && snap.sendable && more && (waits || !followBlocked) && !attWhy && !freshHeld;
-  // Already queued and still waiting: a second press has nothing to add (the queued message is this draft).
-  const canSend = canGo && !(waits && queued === 'on');
+  const asksRealm = useRef<RealmAsk | null>(null);
+  const fresh = !snap.conv.sid && Object.keys(snap.conv.users).length === 0;
   // Files are read off the event; the draft they are measured against is the one standing when the read ends.
   const plainNow = useRef(plain);
   plainNow.current = plain;
@@ -142,6 +179,36 @@ export function Composer({ eng, snap, computer, ended = false, draft, setDraft, 
   const sidNow = snap.conv.sid ?? '';
   const [shotChat, setShotChat] = useState({ sid: sidNow, n: 0 });
   if (shotChat.sid !== sidNow) setShotChat({ sid: sidNow, n: shotChat.sid === '' ? shotChat.n : shotChat.n + 1 });
+  // The page beside the panel goes along once per chat; the chat a first message makes is the same one.
+  // A queued message keeps the page it was queued with, and says so in the line over the box.
+  // By chat, from the moment its message is queued, or given back by Stop, and only as long as it is: the next one goes with what is open then.
+  const [goes, setGoes] = useState<Readonly<Record<string, { sees: PageSees; taken: number } | null>>>({});
+  const isQueued = queued === 'on' || queued === 'stopped';
+  // One taken back into the box goes with what it was sent with, until the box is empty again.
+  const boxKey = slot ? slotKey(slot) : '';
+  const heldSees = useHeldPage(boxKey);
+  const seesNow = heldSees ?? sees;
+  const empty = !plain.trim();
+  useEffect(() => { if (empty) releasePage(boxKey); }, [empty, boxKey]);
+  if (isQueued !== qKey in goes) {
+    const { [qKey]: _was, ...others } = goes;
+    setGoes(isQueued ? { ...goes, [qKey]: sees && seesNow ? { sees: seesNow, taken: aboutTime() } : null } : others);
+  }
+  const itsPage = isQueued ? goes[qKey] ?? null : null;
+  const page = usePageContext(`dock|${dockId(eng)}|${shotChat.n}`, itsPage?.sees ?? seesNow ?? NO_PAGE, aboutOf(snap.conv.users));
+  const out = sees ? page.wrap(packed) : packed;
+  // Too long for its page: it does not go without it unsaid. A shorter text goes, and so does one whose page the person takes off.
+  const noRoom = sees && !over ? page.noRoom(packed) : null;
+  const canGo = !!plain.trim() && !over && !noRoom && !unfinished && snap.sendable && more && (waits || !followBlocked) && !attWhy && !freshHeld;
+  // No realm chosen yet for a new chat (PanelRealm): Send is on and opens the choice; nothing goes before there is one.
+  const noRealm = !!sees && REALM_BLOCKS.has(snap.blocked?.key ?? '');
+  const toChoose = noRealm && snap.blocked?.key === 'ask.pickRealmTop' && !!plain.trim() && !over && !noRoom && !unfinished && !attWhy;
+  // Already queued and still waiting: a second press has nothing to add (the queued message is this draft).
+  const canSend = (canGo && !(waits && queued === 'on')) || toChoose;
+  // Drawn again when a thing ends: a message waiting with it is held back at once.
+  useAboutTime();
+  const pageEnded = !!itsPage && out !== packed && !aboutHolds(out, itsPage.taken);
+  const pageWaits = !!itsPage && out !== packed && aboutWaits(out, itsPage.taken);
   const shotTarget = useMemo(() => (shotServer ? targetOf(shotProject, shotComputer, shotServer) : null), [shotProject, shotComputer, shotServer]);
   // The question a send would skip: one that arrived while the person was writing holds the first send back (a queued message skips none).
   const heldQ = useHeldQuestion(qKey, !waits && snap.skipQuestion && snap.gate?.kind === 'question' ? `${snap.gate.id}~${snap.gate.generation}` : null);
@@ -150,14 +217,32 @@ export function Composer({ eng, snap, computer, ended = false, draft, setDraft, 
   const [clearAsk, setClearAsk] = useState<{ chat: string; anyway: boolean } | null>(null);
   const send = (anyway = false, cleared = false) => {
     if (!canSend) return;
+    if (asksRealm.current?.ask() || toChoose) return;
+    if (pageEnded) { setQueued(qKey, { no: t('ask.queuedNext.pageEnded'), early: true }); return; }
     if (waits) { setQueued(qKey, 'on'); return; }
     if (isClear && !cleared) { setClearAsk({ chat: qKey, anyway }); return; }
     setQueued(qKey, null);
     heldQ.sent();
-    if (eng.send(plain, anyway)) setDraft('');
+    if (eng.send(out, anyway)) { asksRealm.current?.used(); setDraft(''); page.went(); }
   };
-  const dup = snap.dup && snap.dup.text === plain ? snap.dup : null;
-  const why = !snap.sendable ? t(ended ? 'ask.expired' : 'ask.sendsWhenReady', { computer }) : followBlocked && !waits ? t('ask.followUnsupported') : freshHeld ? t('ask.freshWaitsCheck') : more ? (unfinished ? t('ask.unfinished') : '') : t(C.sendHeldBy(snap.conv) === 'unknown' ? 'ask.checkLastFirst' : 'ask.waitEarlier');
+  // The clock: this chat's own messages. One that is repeated goes with the page beside the panel, as any other; not taken, it stands in
+  // the box, where the reason is said.
+  const putBack = (raw: string, standing: string) => setDraft(beside(standing, mentionsKept.takenBack(boxKey,raw, ownWords(raw), standing)));
+  const before = useSentHere(() => Object.values(snap.conv.users).sort((a, b) => a.at - b.at).flatMap((u) => (u.state === 'notSent' || u.state === 'refused' ? [] : [{
+    id: u.id, text: u.text, at: u.at, files: [...(u.pics ?? []), ...(u.imgs ?? []), ...(u.files ?? [])].flatMap((x) => x.name || []),
+  }])), {
+    isEmpty: !plain.trim() && att.items.length === 0,
+    isFree: snap.sendable && more && route === 'turn' && !running && !snap.gate && !freshHeld && !noRealm,
+    put: putBack,
+    send: (raw) => {
+      setQueued(qKey, null);
+      if (!(sees && page.noRoom(raw)) && eng.send(sees ? page.wrap(raw) : raw)) page.went(); else putBack(raw, '');
+    },
+  });
+  // The words alone: what is open or selected beside them may have changed since.
+  const dup = snap.dup && (snap.dup.text === plain || askOwnWords(snap.dup.text) === askOwnWords(out)) ? snap.dup : null;
+  // (the line above the box says what is missing)
+  const why = noRealm ? '' : !snap.sendable ? t(ended ? 'ask.expired' : 'ask.sendsWhenReady', { computer }) : followBlocked && !waits ? t('ask.followUnsupported') : freshHeld ? t('ask.freshWaitsCheck') : more ? (unfinished ? t('ask.unfinished') : '') : t(C.sendHeldBy(snap.conv) === 'unknown' ? 'ask.checkLastFirst' : 'ask.waitEarlier');
   // A refused file's size stands beside its limit, which is set in 1024s (attach.ts), so it is counted the same way.
   const attNotes = att.refused.map((r) => t(r.key as 'ask.attNotText', { name: r.name, size: r.size === undefined ? '' : formatBinaryBytes(r.size) }));
   if (att.dropped) attNotes.push(t(att.dropped as 'ask.attDropped'));
@@ -181,21 +266,29 @@ export function Composer({ eng, snap, computer, ended = false, draft, setDraft, 
   // LOOKS idle (a lost stream, a reopened page not yet read) sends nothing by itself; the message stays queued until that read.
   const turnOver = route === 'turn' && !running && !snap.gate && snap.stateTurn === null;
   const nothing = !plain.trim() && att.items.length === 0;
+  // The words Stop gave back were taken out of the box, or were out of it already (a file may stay): the next message is a new one, and
+  // goes with what is open then. Words the agent gives back stand in the box before the mark does (kit stopHolding).
+  useEffect(() => { if (empty && queued === 'stopped' && queuedOf(qKey) === 'stopped') setQueued(qKey, null); }, [empty, queued, qKey]);
   const isCommand = queuedIsCommand(plain);
-  const noWhy = isCommand ? t('ask.queuedNext.command') : why || (!plain.trim() ? t('ask.queuedNext.empty') : over ? t('ask.queuedNext.long') : attWhy ? t(attWhy as 'ask.attTooLong') : t('ask.queuedNext.press'));
+  const noWhy = isCommand ? t('ask.queuedNext.command') : why || (!plain.trim() ? t('ask.queuedNext.empty') : over ? t('ask.queuedNext.long') : noRoom ? noRoom : attWhy ? t(attWhy as 'ask.attTooLong') : t('ask.queuedNext.press'));
   useEffect(() => {
-    if (queued !== 'on' || !turnOver || attNow === 'ask.attReading' || queuedOf(qKey) !== 'on') return;
+    if (queued !== 'on' || queuedOf(qKey) !== 'on') return;
+    if (pageEnded) { setQueued(qKey, { no: t('ask.queuedNext.pageEnded'), early: true }); return; }
+    // Whether its page was taken back is not known yet.
+    if (pageWaits || !turnOver || attNow === 'ask.attReading') return;
     setQueued(qKey, null);
-    if (canGo && !isCommand && eng.send(plain)) setDraft('');
+    if (canGo && !isCommand && eng.send(out)) { setDraft(''); page.went(); }
     else if (!nothing) setQueued(qKey, { no: noWhy });
-  }, [queued, turnOver, attNow, qKey, canGo, isCommand, eng, plain, setDraft, nothing, noWhy]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `out` and `page` follow `plain` and the page shown
+  }, [queued, turnOver, attNow, qKey, canGo, isCommand, eng, plain, setDraft, nothing, noWhy, pageEnded, pageWaits]);
   // A composer that goes (the dock closed, another conversation) sends nothing later: said when it is back.
   useEffect(() => () => { if (queuedOf(qKey) === 'on') setQueued(qKey, 'left'); }, [qKey]);
   // The queued note's own action is a row action at the kit's button size, as on the AI page.
-  const unqueue = <Button size="sm" variant="ghost" onPress={() => setQueued(qKey, null)}>{t(queued === 'on' ? 'ask.queuedNext.cancel' : 'ask.dismiss')}</Button>;
-  if (queued === 'on') notes.push({ key: 'queued', text: t(snap.gate ? 'ask.queuedNext.onGate' : 'ask.queuedNext.on'), status: true, describes: true, end: unqueue });
+  const unqueue = <Button size="sm" variant="ghost" onPress={() => setQueued(qKey, null)}>{t(queued === 'on' || queued === 'stopped' ? 'ask.queuedNext.cancel' : 'ask.dismiss')}</Button>;
+  if (queued === 'stopped') { if (!nothing) notes.push({ key: 'queued', mark: 'clock', text: t('ask.queuedNext.stopped'), status: true, describes: true, end: <><Button size="sm" variant="secondary" chip={false} onPress={() => setQueued(qKey, 'on')}>{t('ask.queuedNext.now')}</Button>{unqueue}</> }); }
+  else if (queued === 'on') notes.push({ key: 'queued', text: t(snap.gate ? 'ask.queuedNext.onGate' : 'ask.queuedNext.on'), status: true, describes: true, end: unqueue });
   else if (queued === 'left' || queued === 'gone') notes.push({ key: 'queued', text: t('ask.queuedNext.left'), warn: true, status: true, end: unqueue });
-  else if (queued) notes.push({ key: 'queued', text: [t('ask.queuedNext.kept'), queued.no], warn: true, status: true, end: unqueue });
+  else if (queued) notes.push({ key: 'queued', text: queued.early ? queued.no : [t('ask.queuedNext.kept'), queued.no], warn: true, status: true, end: unqueue });
   else if (waits && canGo) notes.push({ key: 'queueHint', text: t(snap.gate ? 'ask.queuedNext.hintGate' : 'ask.queuedNext.hint'), describes: true });
   else if (heldQ.note) notes.push(heldQ.note);
   else if (!waits && !followBlocked && snap.skipQuestion && snap.gate?.kind === 'question' && snap.sendable && more && !freshHeld && !attWhy) {
@@ -205,10 +298,17 @@ export function Composer({ eng, snap, computer, ended = false, draft, setDraft, 
     notes.push({ key, text: t(key), describes: true });
   }
   if (queued && heldQ.note) notes.push(heldQ.note);
+  // (a queued one that stayed says it itself)
+  if (noRoom && !(typeof queued === 'object' && queued !== null)) notes.push({ key: 'pageLong', text: noRoom, warn: true, status: true });
   if (attWhy) notes.push({ key: 'attWhy', text: t(attWhy as 'ask.attImgLater'), warn: attWhy !== 'ask.attReading', status: true });
+  // The Hub's one message box; the terminal keeps its own row.
+  const Box = (sees ? MessageBox : KitComposer) as typeof MessageBox & typeof KitComposer;
   return (
     <>
-    <KitComposer
+    {sees && slot?.realm === 'all' && fresh && snap.band?.k !== 'stopped' && <PanelRealm eng={eng} snap={snap} computer={computer} asks={asksRealm} />}
+    {sees && <PageLine page={page} />}
+    <Box
+      {...(sees ? { model: isValidElement(think) ? think : null, permissions: snap.auto.cap ? () => <PanelMode shown={shown} busy={snap.auto.busy || !!held} onAll={() => setAskOn(true)} onAsk={() => setAuto(false)} /> : null } : { tools: think })}
       draft={draft}
       setDraft={setDraft}
       inputRef={inputRef}
@@ -239,10 +339,11 @@ export function Composer({ eng, snap, computer, ended = false, draft, setDraft, 
       // Stop is drawn once, at the end of the working bar (or the Needs-you bar) under the transcript (DockSession), as the AI page
       // draws it: never a second one in the box.
       stop={null}
-      auto={snap.auto.cap ? { shown, busy: snap.auto.busy || !!held, onChange: (v) => (v ? setAskOn(true) : setAuto(false)) } : null}
-      tools={think}
+      auto={snap.auto.cap && !sees ? { shown, busy: snap.auto.busy || !!held, onChange: (v) => (v ? setAskOn(true) : setAuto(false)) } : null}
       flash={flash}
       onTyping={onTyping}
+      mentions={mentions}
+      before={before}
     />
     <ConfirmDialog
       overlayId="ask-auto-confirm"

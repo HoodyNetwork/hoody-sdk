@@ -1,5 +1,5 @@
-// A realm's name on a computer is a way into its Realms drawer: the chips in the head's meta row and the names on the
-// Overview's Realms line open the drawer the menu's Realms item opens. A session that may not change realms (no Realms
+// A realm's name on a computer is a way into its Realms drawer: the names on the line "Realms" of its Settings open the
+// drawer the menu's Realms item opens. A session that may not change realms (no Realms
 // item in its menu) gets plain names.
 import type { ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -13,8 +13,9 @@ import type { Realm } from './types';
 
 const drawerName = (name: string) => interpolate(strings['realmsd.title'], { name });
 const openName = (realm: string, name: string) => interpolate(strings['realm.open'], { realm, name });
-const head = async (name: string) => (await screen.findByRole('heading', { name, level: 2 }, { timeout: 8000 })).closest('header') as HTMLElement;
-const factRow = async () => (await screen.findByText(strings['fact.realms'], { selector: 'dt' }, { timeout: 8000 })).parentElement as HTMLElement;
+const SETTINGS = '/computers?sel=atlas.00a1&tab=settings';
+/** The line "Realms" of the computer's Settings. */
+const line = async () => (await screen.findByText(strings['fact.realms'], { selector: 'span' }, { timeout: 20000 })).parentElement as HTMLElement;
 const realms: Realm[] = [
   { id: 'a'.repeat(24), name: 'Acme client', named: true, color: 'orange' },
   { id: 'b'.repeat(24), name: 'Lab', named: true, color: 'purple' },
@@ -25,9 +26,9 @@ async function mount(el: ReactElement) {
 }
 
 describe('computers: a realm name opens the Realms drawer', () => {
-  it('the head\'s realm chip opens the drawer the menu\'s Realms item opens', async () => {
-    await renderPage(page, { path: '/computers?sel=atlas.00a1' });
-    const chip = within(await head('atlas')).getByRole('button', { name: openName('Personal', 'atlas') });
+  it('a realm on the line opens the drawer the menu\'s Realms item opens', async () => {
+    await renderPage(page, { path: SETTINGS });
+    const chip = within(await line()).getByRole('button', { name: openName('Personal', 'atlas') });
     expect(chip).toHaveTextContent('Personal');
     await userEvent.click(chip);
     const fromChip = await screen.findByRole('dialog', { name: drawerName('atlas') });
@@ -39,18 +40,9 @@ describe('computers: a realm name opens the Realms drawer', () => {
     expect(await screen.findByRole('dialog', { name: drawerName('atlas') })).toBeInTheDocument();
   }, 40000);
 
-  it('the name on the Overview\'s Realms line opens the same drawer', async () => {
-    await renderPage(page, { path: '/computers?sel=atlas.00a1' });
-    await userEvent.click(within(await factRow()).getByRole('button', { name: openName('Personal', 'atlas') }));
-    expect(await screen.findByRole('dialog', { name: drawerName('atlas') })).toBeInTheDocument();
-  }, 40000);
-
-  it('a session with no Realms item gets plain names: nothing to press in the head or on the line', async () => {
-    await renderPage(page, { state: 'limited', path: '/computers?sel=atlas.00a1' });
-    const hd = await head('atlas');
-    expect(hd).toHaveTextContent('Personal');
-    expect(within(hd).queryByRole('button', { name: openName('Personal', 'atlas') })).toBeNull();
-    const row = await factRow();
+  it('a session with no Realms item gets plain names: nothing to press on the line', async () => {
+    await renderPage(page, { state: 'limited', path: SETTINGS });
+    const row = await line();
     expect(row).toHaveTextContent('Personal');
     expect(within(row).queryByRole('button', { name: openName('Personal', 'atlas') })).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: interpolate(strings['menu.actions'], { name: 'atlas' }) }));

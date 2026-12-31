@@ -10,7 +10,7 @@
  Vault                 │         Web pages and WebSockets, at a web address.
                        │     ( ) Reach a service on your device
 On atlas ▾             │         Private to this computer. Any TCP service, such as a database.
- Programs              │     ▸ Which one should I pick?
+ Programs & apps       │     ▸ Which one should I pick?
  Schedules             │
  Scripts               │  2  ┌────────────────────────────────────────────────────────────────────────────────────────┐
  Logs                  │     │ On your device                                                                         │

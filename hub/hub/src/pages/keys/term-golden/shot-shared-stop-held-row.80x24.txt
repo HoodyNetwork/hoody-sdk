@@ -8,7 +8,7 @@
    Shared with ↓             Ends                State             Actions
      Access link             Nov 14, 2026        ● Not confirmed   [⋯]
      Created today
-     Access link             Tomorrow 05:00 AM   ● Ending soon     [⋯]
+     Access link             Tomorrow 5:00 AM    ● Ending soon     [⋯]
      Created yesterday
 
  ▸ Questions  7

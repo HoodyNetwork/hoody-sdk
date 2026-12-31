@@ -1,17 +1,17 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  [✎ Compose]            │ ‹ Addresses
- Computers             │     Mail                │ orders@hoodymail.test
+ Computers             │     Email               │ alerts@hoodymail.test
  Files                 │  ▌@ Addresses           │  Name and signature   AI filter   Auto-reply   Sharing    3 ›
  Bots                  │     Domains             │ ━━━━━━━━━━━━━━━━━━━━────────────────────────────────────────────────
 ▌Email               3 │     Forwarding          │ ── Name and signature ─────────────────────────────────────────────█
  Domains               │     Webhooks            │ Display name                                                       █
- Board                 │     Senders             │ │ Orders                                                           █
+ Board                 │     Senders             │ │ Alerts                                                           █
  Demo                  │     Usage               │ The name people see next to your address.                          █
  Vault                 │                         │ Signature                                                          █
                        │   Inboxes               │ │ Ada                                                              █
 On atlas ▾             │   A ada@hoody.email  2  │   Sent from Hoody                                                  █
- Programs              │   A work@ada.hoody.… 1  │                                                                    █
- Schedules             │   O orders@hoodymail.…  │                                                                    █
+ Programs & apps       │   A work@ada.hoody.… 1  │                                                                    █
+ Schedules             │   A alerts@hoodymail.…  │                                                                    █
  Scripts               │                         │ ───────────────────────────────────────────────────────────────────█
  Logs                  │                         │                                                                    █
  Tunnels               │                         │ Plus addressing                                            [■ on ] █

@@ -1,10 +1,12 @@
 // On Launch an app: a catalogue read the computer never answered is the shared not-reachable state, never
 // "The Hub couldn't reach the server"; any other failure keeps the catalogue error with its facts.
+// In Run a program > An app it is said at once, without See all: four tiles of coding agents alone would hide it.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SourceError } from '@core';
 import { renderPage, screen, userEvent } from '@app/testing';
 import type * as Data from './data';
 import strings from './strings.en.json';
+import run from './launch/run/strings.en.json';
 
 const S = vi.hoisted(() => ({ catalog: null as unknown, refetches: 0 }));
 vi.mock('./data', async (orig) => ({
@@ -43,7 +45,7 @@ describe('Launch an app: a failed catalogue while the places search', () => {
     S.catalog = failed(new SourceError('server', 'INTERNAL_SERVER_ERROR', 500));
     const { harness: page } = await import('./launch/harness');
     await renderPage(page, { path: '/apps?launch=1', state: 'search-none' });
-    await userEvent.type(await screen.findByRole('searchbox', { name: strings['launch.search'] }), 'zzzzzz');
+    await userEvent.type(await screen.findByRole('searchbox', { name: run['run.app.which'] }), 'zzzzzz');
     expect(await screen.findByText(strings['find.noneTitleIncomplete'].replace('{{q}}', 'zzzzzz'), undefined, { timeout: 8000 })).toBeInTheDocument();
     expect(screen.queryByText(strings['find.noneBody'])).toBeNull();
     expect(screen.getByText(strings['find.noneSomeFailed'])).toBeInTheDocument();

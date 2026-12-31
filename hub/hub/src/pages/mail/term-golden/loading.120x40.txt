@@ -1,6 +1,6 @@
  ▐━┓ HOODY HUB                                        ◆ Personal ▾  Loading computers… ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  [✎ Compose]            │ Mail
- Computers             │  ▌  Mail                │
+ Home                  │  [✎ Compose]            │ Email
+ Computers             │  ▌  Email               │
  Files                 │   @ Addresses           │ ◷ Loading…
  Bots                  │     Domains             │ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
 ▌Email                 │     Forwarding          │ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
@@ -10,7 +10,7 @@
  Vault                 │                         │ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
                        │                         │ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
 On this computer       │                         │ ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
- Programs              │                         │
+ Programs & apps       │                         │
  Schedules             │                         │
  Scripts               │                         │
  Logs                  │                         │

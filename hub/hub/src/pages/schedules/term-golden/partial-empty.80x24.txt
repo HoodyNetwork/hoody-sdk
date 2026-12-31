@@ -1,13 +1,13 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Schedules                                           [Use with your agent]  [⋯]
+ Commands, web requests, scripts and agent tasks that run by themselves
+ at set times.
  No schedules found so far on atlas
  Web request schedules can't be listed right now.
  · No schedules found
    Some sources couldn't be read, so schedules may
    be missing here.
     + New schedule
-
-
 
 
 

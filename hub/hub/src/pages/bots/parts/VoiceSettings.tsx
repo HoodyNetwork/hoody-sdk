@@ -78,18 +78,19 @@ function CheckRow({ canCheck, checking, failed, result, onRun, cantTell }: { can
     <>
       <SettingRow
         label={t('voice.checkLabel')}
-        help={summary === 'unknown' ? t('voice.unknownHelp') : undefined}
+        help={<>
+          <span aria-live="polite">{checkSentence(t, canCheck, checking, failed, summary)}</span>
+          {summary === 'unknown' ? <> {t('voice.unknownHelp')}</> : null}
+        </>}
         actions={
           <>
             {cantTell ? <TextButton onPress={onRun}>{t('voice.checkAgain')}</TextButton> : null}
-            <Button variant="secondary" size="sm" onPress={onRun} busy={checking} isDisabled={!canCheck}>
+            <Button variant="secondary" size="sm" chip={false} onPress={onRun} busy={checking} isDisabled={!canCheck}>
               {t('voice.check')}
             </Button>
           </>
         }
-      >
-        <div aria-live="polite">{checkSentence(t, canCheck, checking, failed, summary)}</div>
-      </SettingRow>
+      />
       {stages.length > 0 && <Facts label={t('voice.checkLabel')} layout="spec" columns={1} items={stages} />}
     </>
   );
@@ -195,7 +196,7 @@ export function VoiceSettings({ bot, form, onChange, disabled, refusal }: { bot:
               )}
             </SettingRow>
             {form.stt !== '' && (
-              <SettingRow label={t('voice.prompt')} help={t('voice.promptHelp')}>
+              <SettingRow below label={t('voice.prompt')} help={t('voice.promptHelp')}>
                 {(ids) => (
                   <TextField
                     aria-label={t('voice.prompt')}

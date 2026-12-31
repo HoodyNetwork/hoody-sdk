@@ -13,6 +13,7 @@ import { cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/te
 import { api, fixtureWorld, FIXTURE_OTP_CODE, newKey } from '@core';
 import { setOtpPrompt } from '@core/api';
 import { MB_MAIN, MB_SHARED, PD_MAIN, served, world } from './fixtures';
+import { arrived, mailMenu, replyButton } from './list.testkit';
 import {
   armorPublicKey, attachmentMark, dataOf, isPrivateKeyBlock, keyFileKind, parseDomain, parseMessageDetail, parsePaged, parseAddress, pgpPasteState, PGP_ARMORED_MAX, replyRecipients, savedFileName,
 } from './logic';
@@ -38,7 +39,7 @@ const shown = (root: HTMLElement): string =>
 const valueOf = (name: string): string => within(screen.getByRole('list', { name })).getAllByRole('listitem').map((li) => li.querySelector('[data-literal]')?.textContent ?? '').join(', ');
 
 describe('Reply all shows the whole audience', () => {
-  const own = new Set([PRIMARY, `shop@${SUBDOMAIN}`]);
+  const own = new Set([PRIMARY, `signups@${SUBDOMAIN}`]);
   const detail = (o: { from: string; replyTo?: string | null; to?: string[]; cc?: string[] }) => ({ from: o.from, replyTo: o.replyTo ?? null, to: o.to ?? [], cc: o.cc ?? [] });
   it('Reply-To other than the sender: both are shown, the sender once, the mailbox never, tagged forms included', () => {
     const r = replyRecipients(detail({ from: 'x@evil.example', replyTo: 'ceo@corp.example', to: [PRIMARY, 'x@evil.example'], cc: [`${USER}+promo@${PD_MAIN.name}`, 'a@example.test', 'A@example.test'] }), { all: true, replyOnly: false, own });
@@ -55,13 +56,13 @@ describe('Reply all shows the whole audience', () => {
   });
   it('in the page: a crafted message shows the Reply-To and the sender in To and the rest in Cc', async () => {
     await renderPage(page, { rules: world({ craftedReply: true }), path: `/mail?reply=${MB_MAIN}/m0001/all` });
-    await screen.findByRole('dialog', { name: strings['compose.replyAllTitle'] }, WAIT);
+    await screen.findByRole('region', { name: strings['compose.replyAllTitle'] }, WAIT);
     await waitFor(() => expect(valueOf(strings['compose.to'])).toBe('ceo@corp.example, x@evil.example'), WAIT);
     expect(valueOf(strings['compose.cc'])).toBe('dup@example.test, cc2@example.test');
   });
   it('in the page: a plain reply to the same message shows the Reply-To alone', async () => {
     await renderPage(page, { rules: world({ craftedReply: true }), path: `/mail?reply=${MB_MAIN}/m0001` });
-    await screen.findByRole('dialog', { name: strings['compose.replyTitle'] }, WAIT);
+    await screen.findByRole('region', { name: strings['compose.replyTitle'] }, WAIT);
     await waitFor(() => expect(valueOf(strings['compose.to'])).toBe('ceo@corp.example'), WAIT);
     expect(screen.queryByRole('list', { name: strings['compose.cc'] })).toBeNull();
   });
@@ -70,24 +71,24 @@ describe('Reply all shows the whole audience', () => {
 describe('the reply says the From it will use', () => {
   it('mail that came to a catch-all name: that name is the From, never the old fixed sentence', async () => {
     await renderPage(page, { rules: world({ catchAllReply: true }), path: `/mail?reply=${MB_MAIN}/m0001` });
-    const d = await screen.findByRole('dialog', { name: strings['compose.replyTitle'] }, WAIT);
-    await waitFor(() => expect(shown(d)).toContain(`shop-x@${SUBDOMAIN}`), WAIT);
+    const d = await screen.findByRole('region', { name: strings['compose.replyTitle'] }, WAIT);
+    await waitFor(() => expect(shown(d)).toContain(`signups-x@${SUBDOMAIN}`), WAIT);
     expect(shown(d)).not.toContain(OLD_SENTENCE);
   });
   it('the owner can pick another of the mailbox\'s addresses, and its id is sent; unpicked, none is sent', async () => {
     const user = userEvent.setup();
     await renderPage(page, { rules: world({ catchAllReply: true }), path: `/mail?reply=${MB_MAIN}/m0001` });
-    const d = await screen.findByRole('dialog', { name: strings['compose.replyTitle'] }, WAIT);
-    await waitFor(() => expect(shown(d)).toContain(`shop-x@${SUBDOMAIN}`), WAIT);
+    const d = await screen.findByRole('region', { name: strings['compose.replyTitle'] }, WAIT);
+    await waitFor(() => expect(shown(d)).toContain(`signups-x@${SUBDOMAIN}`), WAIT);
     const ads = parsePaged(dataOf(await api(routes.addresses, { query: { mailbox_id: MB_MAIN } })), parseAddress)!.items;
-    const shop = ads.find((a) => a.address === `shop@${SUBDOMAIN}`)!;
+    const signups = ads.find((a) => a.address === `signups@${SUBDOMAIN}`)!;
     await user.click(within(d).getByRole('button', { name: new RegExp(strings['compose.from']) }));
-    await user.click(await screen.findByRole('option', { name: new RegExp(`^shop@`) }, WAIT));
+    await user.click(await screen.findByRole('option', { name: new RegExp(`^signups@`) }, WAIT));
     await user.type(within(d).getByRole('textbox', { name: strings['compose.body'] }), 'Thanks');
     const send = within(d).getByRole('button', { name: strings['compose.send'] });
     await waitFor(() => expect(send.getAttribute('aria-disabled')).not.toBe('true'), WAIT);
     await user.click(send);
-    await waitFor(() => expect((served.reply as { from_address_id?: string } | null)?.from_address_id).toBe(shop.id), WAIT);
+    await waitFor(() => expect((served.reply as { from_address_id?: string } | null)?.from_address_id).toBe(signups.id), WAIT);
     expect(served.reply).not.toHaveProperty('expect_from');
   });
   const pressSend = async (user: ReturnType<typeof userEvent.setup>, d: HTMLElement) => {
@@ -100,31 +101,31 @@ describe('the reply says the From it will use', () => {
     const user = userEvent.setup();
     served.reply = null;
     await renderPage(page, { rules: world({ arrivalReply: true }), path: `/mail?reply=${MB_MAIN}/m0001` });
-    const d = await screen.findByRole('dialog', { name: strings['compose.replyTitle'] }, WAIT);
-    await waitFor(() => expect(shown(d)).toContain(`shop@${SUBDOMAIN}`), WAIT);
+    const d = await screen.findByRole('region', { name: strings['compose.replyTitle'] }, WAIT);
+    await waitFor(() => expect(shown(d)).toContain(`signups@${SUBDOMAIN}`), WAIT);
     await pressSend(user, d);
-    await waitFor(() => expect(served.reply).toMatchObject({ expect_from: `shop@${SUBDOMAIN}` }), WAIT);
+    await waitFor(() => expect(served.reply).toMatchObject({ expect_from: `signups@${SUBDOMAIN}` }), WAIT);
     expect(served.reply).not.toHaveProperty('from_address_id');
   });
   it('mail that came to a catch-all name (no stored address): the reply names that name, and sends no From id', async () => {
     const user = userEvent.setup();
     served.reply = null;
     await renderPage(page, { rules: world({ catchAllReply: true }), path: `/mail?reply=${MB_MAIN}/m0001` });
-    const d = await screen.findByRole('dialog', { name: strings['compose.replyTitle'] }, WAIT);
-    await waitFor(() => expect(shown(d)).toContain(`shop-x@${SUBDOMAIN}`), WAIT);
+    const d = await screen.findByRole('region', { name: strings['compose.replyTitle'] }, WAIT);
+    await waitFor(() => expect(shown(d)).toContain(`signups-x@${SUBDOMAIN}`), WAIT);
     await pressSend(user, d);
-    await waitFor(() => expect(served.reply).toMatchObject({ expect_from: `shop-x@${SUBDOMAIN}` }), WAIT);
+    await waitFor(() => expect(served.reply).toMatchObject({ expect_from: `signups-x@${SUBDOMAIN}` }), WAIT);
     expect(served.reply).not.toHaveProperty('from_address_id');
   });
   it('the catch-all is switched off while the reply is open: the send is refused, the From line shows the new address, and the next send names it', async () => {
     const user = userEvent.setup();
     served.reply = null;
     await renderPage(page, { rules: world({ catchAllReply: true, catchAllOffAtSend: true }), path: `/mail?reply=${MB_MAIN}/m0001` });
-    const d = await screen.findByRole('dialog', { name: strings['compose.replyTitle'] }, WAIT);
-    await waitFor(() => expect(shown(d)).toContain(`shop-x@${SUBDOMAIN}`), WAIT);
+    const d = await screen.findByRole('region', { name: strings['compose.replyTitle'] }, WAIT);
+    await waitFor(() => expect(shown(d)).toContain(`signups-x@${SUBDOMAIN}`), WAIT);
     await pressSend(user, d);
     // Said once, under From, with the address it changed from: the footer no longer repeats it.
-    await waitFor(() => expect(within(d).getByText(strings['compose.fromChangedFrom'].replace('{{old}}', `shop-x@${SUBDOMAIN}`))).toBeTruthy(), WAIT);
+    await waitFor(() => expect(within(d).getByText(strings['compose.fromChangedFrom'].replace('{{old}}', `signups-x@${SUBDOMAIN}`))).toBeTruthy(), WAIT);
     expect(served.reply).toBeNull();
     await waitFor(() => expect(shown(d)).toContain(PRIMARY), WAIT);
     await user.click(within(d).getByRole('button', { name: strings['compose.send'] }));
@@ -134,7 +135,7 @@ describe('the reply says the From it will use', () => {
     const user = userEvent.setup();
     served.reply = null;
     await renderPage(page, { rules: world({ oldApi: true }), path: `/mail?reply=${MB_MAIN}/m0001` });
-    const d = await screen.findByRole('dialog', { name: strings['compose.replyTitle'] }, WAIT);
+    const d = await screen.findByRole('region', { name: strings['compose.replyTitle'] }, WAIT);
     await waitFor(() => expect(shown(d)).toContain(PRIMARY), WAIT);
     expect(shown(d)).toContain(strings['compose.fromWhy.primary']);
     expect(shown(d)).not.toContain(OLD_SENTENCE);
@@ -224,10 +225,12 @@ describe('"Verified Hoody sender" rests on the API\'s own confirmation', () => {
   });
   it('in the reader: shown when confirmed, hidden when the API does not say', async () => {
     await renderPage(page, { path: `/mail?group=0&sel=${MB_MAIN}/m0002` });
+    await arrived();
     expect(await screen.findByText(strings['verdict.hoody'], undefined, WAIT)).toBeInTheDocument();
     cleanup();
     await renderPage(page, { rules: world({ oldApi: true }), path: `/mail?group=0&sel=${MB_MAIN}/m0002` });
-    await screen.findByRole('button', { name: strings['reader.reply'] }, WAIT);
+    await replyButton();
+    await arrived();
     expect(screen.queryByText(strings['verdict.hoody'])).toBeNull();
   });
 });
@@ -265,7 +268,7 @@ describe('a realm-limited owner still sees the domains', () => {
   it('the list in the page shows every domain, with its management left off', async () => {
     await renderPage(page, { rules: world({ reducedDomains: true }), path: '/mail/domains' });
     expect(await screen.findByText('ada.example.test', {}, WAIT)).toBeTruthy();
-    expect(screen.getByText('shop.example.test')).toBeTruthy();
+    expect(screen.getByText('my-app.example.test')).toBeTruthy();
   });
 });
 
@@ -281,18 +284,13 @@ describe('the name handed to the browser is the cleaned one', () => {
     const spy = saved();
     try {
       await renderPage(page, { rules: world({ oddAttachment: true }), path: `/mail?group=0&sel=${MB_MAIN}/m0001` });
-      await screen.findByRole('button', { name: strings['reader.reply'] }, WAIT);
-      // The pane's own header: the nearest one outside the conversation (each email has its own inside it).
-      const list = await screen.findByRole('list', { name: strings['reader.thread'] }, WAIT);
-      let head: Element | undefined;
-      for (let p = list.parentElement; p && !head; p = p.parentElement) head = [...p.querySelectorAll('header')].find((h) => !list.contains(h));
-      const pane = head as HTMLElement;
+      await replyButton();
       const cleaned = savedFileName(`${'a'.repeat(130)}.exe`);
       expect(cleaned.endsWith('.exe') && cleaned.length <= 120).toBe(true);
       expect(await screen.findByText(strings['attach.savedAs'].replace('{{name}}', cleaned), {}, WAIT)).toBeTruthy();
       await user.click(await screen.findByRole('button', { name: strings['attach.download'] }, WAIT));
       await waitFor(() => expect(spy.names).toEqual([cleaned]), WAIT);
-      await user.click(within(pane).getAllByRole('button', { name: /more|actions|⋯/i })[0]!);
+      await mailMenu();
       await user.click(await screen.findByRole('menuitem', { name: strings['reader.eml'] }, WAIT));
       await waitFor(() => expect(spy.names.length).toBe(2), WAIT);
       expect(spy.names[1]!.endsWith('.eml')).toBe(true);
@@ -305,8 +303,10 @@ describe('the name handed to the browser is the cleaned one', () => {
 describe('the quota tiles tell a zero ceiling and an unknown one from "no limit"', () => {
   const tile = async (rules: ReturnType<typeof world>): Promise<string> => {
     await renderPage(page, { rules, path: '/mail/addresses' });
-    const label = await screen.findByText(strings['usage.label.max_aliases'], {}, WAIT);
-    return label.parentElement?.parentElement?.textContent ?? '';
+    // "Aliases 0 of 0": the name, then its count, in one piece beside the list's title.
+    // The outermost of them holds the whole tile: its name, the figure and what goes with it.
+    const [said] = await screen.findAllByText((_, el) => el?.tagName === 'SPAN' && (el.textContent ?? '').startsWith(`${strings['usage.label.max_aliases']} `), {}, WAIT);
+    return said!.textContent ?? '';
   };
   it('a plan with no aliases reads 0, never "No limit"', async () => {
     const text = await tile(world({ realmLimited: true, zeroAliases: true }));
@@ -436,7 +436,7 @@ describe('the daily cap is the mailbox owner\'s', () => {
   it('a capped person can still send from a shared mailbox they do not own; their own mailbox stays blocked', async () => {
     const user = userEvent.setup();
     await renderPage(page, { rules: world({ sendsUsed: 100, editor: true }), path: `/mail?reply=${MB_SHARED}/m0001` });
-    const d = await screen.findByRole('dialog', { name: strings['compose.replyTitle'] }, WAIT);
+    const d = await screen.findByRole('region', { name: strings['compose.replyTitle'] }, WAIT);
     await user.type(within(d).getByRole('textbox', { name: strings['compose.body'] }), 'Thanks');
     const send = within(d).getByRole('button', { name: strings['compose.send'] });
     await waitFor(() => expect(send.getAttribute('aria-disabled'), shown(d)).not.toBe('true'), WAIT);
@@ -444,7 +444,7 @@ describe('the daily cap is the mailbox owner\'s', () => {
   });
   it('on their own mailbox the same cap still stops Send and says why', async () => {
     await renderPage(page, { rules: world({ sendsUsed: 100 }), path: `/mail?reply=${MB_MAIN}/m0001` });
-    const d = await screen.findByRole('dialog', { name: strings['compose.replyTitle'] }, WAIT);
+    const d = await screen.findByRole('region', { name: strings['compose.replyTitle'] }, WAIT);
     await waitFor(() => expect(within(d).getAllByText(strings['compose.capFull']).length).toBeGreaterThan(0), WAIT);
   });
 });

@@ -19,6 +19,7 @@
   "fc.topAt": "Folder teratas ({{root}})",
   "fc.recentPlaces": "Lokasi terbaru",
   "fc.recentFiles": "File terbaru",
+  "fc.recentGone": "{{name}} sudah tidak ada di folder ini.",
   "fc.recentOn": "{{name}} di {{computer}}",
   "fc.where": "Folder",
   "fc.crumbsMore": "Folder perantara",

@@ -1,21 +1,21 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Bots                                                 [Use with your agent]  [Ready-made Bots]
- Computers             │  Start a computer to bring its Bots online.
- Files                 │
-▌Bots                  │   │ ◷ Starting atlas may have gone through
- Email               3 │   │   The server didn't confirm the result. Don't send it again: check the current state
- Domains               │   │   first.
- Board                 │   │   [Check again]  [Stop tracking]
- Demo                  │
- Vault                 │
-                       │  · None of your computers is running
-On atlas ▾             │    Choose a computer to see its Bots or create a new one.
- Programs              │
- Schedules             │    SG atlas                                          [Start]
- Scripts               │    DE boreal                                         [Start]
- Logs                  │    US cinder                                         [Start]
- Tunnels               │
- Notes                 │
+ Computers             │  Bots control Agents. Write to a Bot, and its agents do the work on your
+ Files                 │  computer.
+▌Bots                  │  Start a computer to bring its Bots online.
+ Email               3 │
+ Domains               │   │ ◷ Starting atlas may have gone through
+ Board                 │   │   The server didn't confirm the result. Don't send it again: check the current state
+ Demo                  │   │   first.
+ Vault                 │   │   [Check again]  [Stop tracking]
+                       │
+On atlas ▾             │
+ Programs & apps       │  · None of your computers is running
+ Schedules             │    Choose a computer to see its Bots or create a new one.
+ Scripts               │
+ Logs                  │    SG atlas                                          [Start]
+ Tunnels               │    DE boreal                                         [Start]
+ Notes                 │    US cinder                                         [Start]
  AI    Waiting for you │
  VMs                   │
                        │

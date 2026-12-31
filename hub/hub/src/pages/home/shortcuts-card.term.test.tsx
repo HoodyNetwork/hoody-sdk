@@ -4,6 +4,7 @@
 // Beside another card (two cards a line at 80 columns) a long label wraps; its words go on down its own column.
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
+import { showEveryCard } from './allCards.testing';
 
 let s: PageSession | null = null;
 afterEach(() => { s?.close(); s = null; });
@@ -13,7 +14,7 @@ afterEach(() => { s?.close(); s = null; });
 // "[" opens the list of pages where the sidebar has no room (under 100 columns) and folds the sidebar elsewhere.
 for (const [cols, rows, bracket] of [[80, 220, 'Open the list of pages'], [120, 160, 'Expand or collapse the sidebar']] as const) {
   test(`${cols}x${rows}: every shortcut label starts on one column`, async () => {
-    s = await renderPage({ page: 'home', cols, rows });
+    s = await renderPage({ page: 'home', cols, rows, afterBoot: showEveryCard });
     const frame = await s.settle();
     // The card's rows: the lines under its title line, which also holds All shortcuts (the top bar's "Search or jump
     // to…" is above it; a card beside it on the same lines names none of these labels).

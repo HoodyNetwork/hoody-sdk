@@ -1,6 +1,6 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- │ Mail ▾
- Mail                                                                ✎ Compose
+ │ Email ▾
+ Email                                                               ✎ Compose
   Inbox 3   Held 1   Spam 1   Sent   Trash   Archive
  ━━━━━━━━━─────────────────────────────────────────────────────────────────────
  │ ! One of your domains failed its last check.                 [Open Domains]
@@ -18,7 +18,7 @@
   • [ ] notes@personal.example.test    Build finished o…  att  Oct 23, 2026  ⋯░
     [ ] atlas@ada.hoody.email          Weekly lab report       Oct 23, 2026  ⋯░
   • [ ] billing@acme.example.test      Meeting moved to Thur…  Oct 22, 2026  ⋯░
-    [ ] ada@hoody.email                Receipt for your order  Oct 22, 2026  ⋯░
-  • [ ] notes@personal.example.test    Receipt for your order  Oct 22, 2026  ⋯░
+    [ ] ada@hoody.email                Receipt for your plan   Oct 22, 2026  ⋯░
+  • [ ] notes@personal.example.test    Receipt for your plan   Oct 22, 2026  ⋯░
  Show more
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -2,6 +2,7 @@
 // never "Setting up Claude Code"; a setup create of one agent whose answer was lost never bands or holds the other's button.
 import { act, cleanup, render, screen, within } from '@app/testing';
 import userEvent from '@testing-library/user-event';
+import { interpolate } from '@kit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type providers, type Target } from '@core';
 import { resetAttempts } from '@core/attempts';
@@ -136,6 +137,7 @@ describe('import, sign-out and quota on Antigravity\'s section', () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(11_000); });
     expect(typed()).toEqual([`${CMD} --import`]);
     expect(screen.getByText(s('agy.importTitle'))).toBeInTheDocument();
+    expect(screen.getByText(interpolate(s('agy.typedImport'), { computer: 'atlas' }))).toBeInTheDocument();
     expect(screen.queryByLabelText(s('agy.code'))).toBeNull();
   });
   it('nothing to import: no import button', async () => {

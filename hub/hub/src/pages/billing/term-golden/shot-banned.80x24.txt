@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Plans & Billing            ! Wallet $42.50  Low · 1 unpaid server   Add funds
+ Billing               ! Wallet $42.50  Low · 1 unpaid server  [⋯]   Add funds
  Manage your servers, check your balance and track AI usage.
-  Plans   Bare metal   Wallet & usage   Documents
- ─────────────────────━━━━━━━━━━━━━━━━─────────────────────────────────────────
+  Wallet & usage   Plans   Bare metal   Documents
+ ━━━━━━━━━━━━━━━━──────────────────────────────────────────────────────────────
  │ ✗ Your account is suspended.                                 [Check status]
  │   Purchases and payments are off until it is reinstated.
- ┌────────────────────────────────────┐  ┌───────────────────────────────────┐█
- │                                    │  │ Next renewals and end dates       │█
- │    Available balance               │  │                                   │█
- │   $42.50                           │  │ T Tokyo Workshop                  │
- │                                    │  │   Rental ends Nov 14, 2026        │
- │   Pays for servers and domains.    │  │                                   │
- │   Bonus and Referral credit        │  │ S Swift Otter                     │
- │   normally pay for servers only.   │  │   Renews Nov 22, 2026             │
- │   Review AI usage                  │  │                                   │
- │                                    │  │ Manage servers and renewals       │
- │   Your reservations                │  │                                   │
- └────────────────────────────────────┘  └───────────────────────────────────┘
+                                                                              █
+   ▪ Available balance                     ◷ Next renewals and end dates      █
+   $42.50                                  Manage servers and renewals        █
+
+   Pays for servers and domains.           ▪ Tokyo Workshop
+   Bonus and Referral credit normally      Rental ends Nov 14, 2026
+   pay for servers only.
+                                           ▪ Swift Otter
+   Review AI usage Your reservations       Renews Nov 22, 2026     $10.00/mo
+
 
 
  Your servers                                           How to cancel a server
- Auto-renew is free to turn on. With it on, a plan renews from your wallet,
+
+ / Search               Filters ▾                       6 servers  [↻ Refresh]
+   DE Bright Lynx                           ✗ On hold                [Pay now]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

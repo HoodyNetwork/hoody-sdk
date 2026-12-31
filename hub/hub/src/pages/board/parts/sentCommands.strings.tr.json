@@ -1,0 +1,20 @@
+{
+  "menu": "Programlardan gelen komutlar…",
+  "title": "Terminal {{n}} için gönderilen komutlar",
+  "hint": "Programların bu terminale gönderdiği komutlar, en yeniden eskiye. Kendi yazdıklarınız listelenmez, eski komutlar kaldırılır.",
+  "none": "Son zamanlarda hiçbir program bu terminale komut göndermedi. Kendi yazdıklarınız burada listelenmez.",
+  "unread": "Terminal {{n}} komutları okunamadı.",
+  "state.waiting": "Bekliyor",
+  "state.running": "Çalışıyor",
+  "state.ok": "Tamamlandı",
+  "state.code": "Çıkış kodu {{code}}",
+  "state.timeout": "Zaman aşımına uğradı",
+  "state.stopped": "Durduruldu",
+  "state.notRun": "Çalışmadı",
+  "state.unknown": "Sonuç bilinmiyor",
+  "printed": "Komutun çıktısı",
+  "printed.none": "Komut çıktı vermedi.",
+  "printed.notYet": "Komut henüz çıktı vermedi.",
+  "printed.cut": "Komut, terminalin sakladığından fazla çıktı verdi. Gerisi eksik.",
+  "printed.unread": "Komutun çıktısı okunamadı. Terminal çıktıyı kaldırmış olabilir."
+}

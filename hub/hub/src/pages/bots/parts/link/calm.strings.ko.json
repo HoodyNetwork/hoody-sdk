@@ -1,0 +1,20 @@
+{
+  "address": "주소",
+  "name": "주소에 쓰이는 이름",
+  "sites": "다른 웹사이트(CORS)",
+  "on": "호출할 수 있음",
+  "off": "호출할 수 없음",
+  "files.yes": "파일을 보낼 수 있음",
+  "files.no": "파일을 보낼 수 없음",
+  "where": "사용 위치 및 기한",
+  "anyIp": "모든 IP",
+  "ips_other": "IP {{count}}개",
+  "more": "더 보기",
+  "moreWhat": "파일, 사용 위치 및 기한, 메모",
+  "means": "할 수 있는 일과 할 수 없는 일",
+  "never": "종료 없음",
+  "until": "{{date}}까지",
+  "notes": "메모",
+  "none": "없음",
+  "written": "표기"
+}

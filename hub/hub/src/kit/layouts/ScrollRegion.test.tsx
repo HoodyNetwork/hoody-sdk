@@ -65,6 +65,12 @@ describe('ScrollRegion', () => {
     expect(decls('.both')).toMatchObject({ overflow: 'auto' });
   });
 
+  it('keeps the wheel to itself, but only in a direction in which it scrolls', () => {
+    expect(decls('.region')['overscroll-behavior']).toBe('contain');
+    // A table in a chat: turned over it, the wheel moves the chat (scrollregion.wheel.spec.ts tries it in the browser).
+    expect(decls('.inline')['overscroll-behavior-y']).toBe('auto');
+  });
+
   it('is one stop before the controls inside it: Tab goes on into them', async () => {
     render(
       <ScrollRegion label="Plans" axis="inline">

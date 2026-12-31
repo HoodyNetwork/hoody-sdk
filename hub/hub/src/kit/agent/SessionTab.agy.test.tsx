@@ -1,5 +1,5 @@
 // SessionTab (Details → Session) for an Antigravity chat: the model switch offers only the Antigravity models the computer's agent
-// lists (GET /acp/agents `antigravity.models`), never the Hoody catalogue, sends the Antigravity id once with "Use this model",
+// lists (GET /acp/agents `antigravity.models`), never the Hoody catalogue, sends the Antigravity id once at the press,
 // and the effort offers only Antigravity's own levels. Claude Code's tab is SessionTab.test.tsx.
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -11,6 +11,7 @@ import { forgetApprovalAttempts } from './useApproval';
 import { forgetLiveAttempts } from './useLiveSession';
 import { forgetFieldAttempts } from './useAgentSettings';
 import strings from './SessionTab.strings.en.json';
+import levelStrings from './ThinkLevel.strings.en.json';
 
 type Settled = { ok: true; body: unknown } | { ok: false; err: { kind: 'failed'; code: string; status: number; retryAfter: null; details: Record<string, never> } };
 const W = vi.hoisted(() => ({
@@ -61,6 +62,11 @@ vi.mock('@core', async (orig) => {
     providers: {
       ...real.providers,
       providersApi: () => ({
+        // The list's own read of the computer.
+        providers: () => ok({ providers: [{ id: 'hoody-ai', prefix: 'hoody-ai/', display_name: 'Hoody AI', status: { state: 'ready', via: 'included', methods: [] } }] }),
+        models: () => ok({ models: [{ spec: 'hoody-ai/hoody-free', display_name: 'Hoody Free' }] }),
+        model: () => ok({ model: { spec: 'hoody-ai/hoody-free', display_name: 'Hoody Free' } }),
+        auth: () => ok({ auth: { ready: true } }),
         catalogue: () => ok(real.providers.catalogue({
           providers: { providers: [{ id: 'hoody-ai', display_name: 'Hoody AI', status: { state: 'ready' } }] },
           models: { models: [{ spec: 'hoody-ai/hoody-free', display_name: 'Hoody Free' }] },
@@ -73,6 +79,7 @@ vi.mock('@core', async (orig) => {
 
 const TARGET = { project: { id: 'p1' }, container: { id: 'c1', server_name: 'srv' } } as unknown as Target;
 const S = strings as Record<string, string>;
+const T = levelStrings as Record<string, string>;
 const AGY_ACP = {
   status: 'ok',
   report: { agents: [{ name: 'claude', enabled: true, startable: true }, { name: 'antigravity', installed: true, enabled: true, startable: true }] },
@@ -94,28 +101,25 @@ beforeEach(() => {
 
 const view = () => render(<SessionTab realmId="r-work" target={TARGET} session="s1" computer="atlas" claudeCode />);
 const field = (label: string) => screen.getByRole('button', { name: new RegExp(label) });
-const optionNames = async (label: string) => {
-  await userEvent.click(field(label));
-  const names = within(screen.getByRole('listbox')).getAllByRole('option').map((o) => o.textContent ?? '');
-  await userEvent.keyboard('{Escape}');
-  return names;
+/** The open list of models, once the computer's own are read. */
+const openModels = async () => {
+  await userEvent.click(field(S['st.model']!));
+  const list = await screen.findByRole('dialog');
+  await within(list).findByRole('option', { name: /Gemini 3 Flash/ });
+  return list;
 };
+const levelsOf = (list: HTMLElement) => within(list).getByRole('group', { name: T['tl.title'] });
 
 describe('Details → Session: an Antigravity chat', () => {
   it('offers only the Antigravity models the computer lists, and sends the picked id once from its next turn', async () => {
     view();
     await waitFor(() => expect(field(S['st.model']!)).not.toBeDisabled());
     expect(field(S['st.model']!)).toHaveTextContent('Gemini 3 Pro');
-    const names = await optionNames(S['st.model']!);
-    expect(names).toEqual(['Gemini 3 Pro', 'Gemini 3 Flash']);
-    expect(screen.queryByText(/Hoody Free/)).toBeNull();
-    expect(screen.queryByText(/Sonnet/)).toBeNull();
-    await userEvent.click(field(S['st.model']!));
-    await userEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: 'Gemini 3 Flash' }));
-    // Nothing is sent on the pick: the line says when it applies, and "Use this model" sends it.
-    expect(W.sent).toEqual([]);
-    expect(screen.getByText(S['st.modelNextTurn']!)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: S['st.modelUse'] }));
+    const list = await openModels();
+    expect(within(list).getAllByRole('option')).toHaveLength(2);
+    expect(within(list).getByRole('option', { name: /Gemini 3 Pro/ })).toBeInTheDocument();
+    expect(within(list).queryByRole('option', { name: /Hoody Free|Sonnet/ })).toBeNull();
+    await userEvent.click(screen.getByRole('option', { name: /Gemini 3 Flash/ }));
     await waitFor(() => expect(screen.getByText(S['st.saved']!)).toBeInTheDocument());
     expect(W.sent).toEqual(['model=gemini-3-flash']);
     expect(screen.getByText(S['st.nextTurn']!)).toBeInTheDocument();
@@ -124,11 +128,10 @@ describe('Details → Session: an Antigravity chat', () => {
 
   it('its effort offers Antigravity\'s own levels only (never max) and sends the one picked', async () => {
     view();
-    await waitFor(() => expect(field(S['st.effort']!)).not.toBeDisabled());
-    const names = await optionNames(S['st.effort']!);
-    expect(names).toEqual([S['st.effort.default'], S['st.effort.low'], S['st.effort.medium'], S['st.effort.high'], S['st.effort.xhigh']]);
-    await userEvent.click(field(S['st.effort']!));
-    await userEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: S['st.effort.xhigh'] }));
+    await waitFor(() => expect(field(S['st.model']!)).not.toBeDisabled());
+    const levels = levelsOf(await openModels());
+    expect(within(levels).getAllByRole('button').map((b) => b.textContent)).toEqual([T['tl.default'], T['tl.low'], T['tl.medium'], T['tl.high'], T['tl.xhigh']]);
+    await userEvent.click(within(levels).getByRole('button', { name: T['tl.xhigh'] }));
     await waitFor(() => expect(W.sent).toEqual(['effort=xhigh']));
   });
 
@@ -139,12 +142,12 @@ describe('Details → Session: an Antigravity chat', () => {
     expect(field(S['st.model']!)).toHaveTextContent(S['st.agyDefault']!);
   });
 
-  it('no models listed yet: the list is not offered, and the words say the chat keeps its model', async () => {
+  it('no models listed yet: the words say the chat keeps its model, and nothing is sent', async () => {
     W.acp = { ...AGY_ACP, antigravity: { ...AGY_ACP.antigravity, models: null } };
     view();
     await waitFor(() => expect(screen.getByText(S['st.modelAgyNone']!)).toBeInTheDocument());
-    expect(field(S['st.model']!)).toBeDisabled();
-    expect(screen.queryByRole('button', { name: S['st.modelUse'] })).toBeNull();
+    expect(field(S['st.model']!)).toHaveTextContent('gemini-3-pro');
+    expect(W.sent).toEqual([]);
   });
 
   it('a chat created with an effort keeps it (its create fixed it, and that wins over a live change): shown, never offered', async () => {
@@ -172,9 +175,8 @@ describe('Details → Session: an Antigravity chat', () => {
     W.fresh = true;
     view();
     await waitFor(() => expect(field(S['st.model']!)).not.toBeDisabled());
-    await userEvent.click(field(S['st.model']!));
-    await userEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: 'Gemini 3 Flash' }));
-    await userEvent.click(screen.getByRole('button', { name: S['st.modelUse'] }));
+    await openModels();
+    await userEvent.click(screen.getByRole('option', { name: /Gemini 3 Flash/ }));
     await waitFor(() => expect(screen.getByText(S['st.saved']!)).toBeInTheDocument());
     expect(W.sent).toEqual(['model=gemini-3-flash']);
   });
@@ -185,9 +187,8 @@ describe('Details → Session: an Antigravity chat', () => {
     W.receipt = 'gemini-3-pro';
     view();
     await waitFor(() => expect(field(S['st.model']!)).not.toBeDisabled());
-    await userEvent.click(field(S['st.model']!));
-    await userEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: 'Gemini 3 Flash' }));
-    await userEvent.click(screen.getByRole('button', { name: S['st.modelUse'] }));
+    await openModels();
+    await userEvent.click(screen.getByRole('option', { name: /Gemini 3 Flash/ }));
     await waitFor(() => expect(W.sent).toEqual(['model=gemini-3-flash']));
     await waitFor(() => expect(screen.getByRole('button', { name: /Check again/ })).toBeInTheDocument());
     expect(screen.queryByText(S['st.saved']!)).toBeNull();
@@ -200,7 +201,7 @@ describe('Details → Session: an Antigravity chat', () => {
     W.acp = AGY_ACP;
     await userEvent.click(screen.getByRole('button', { name: S['st.modelClaudeRetry'] }));
     await waitFor(() => expect(field(S['st.model']!)).not.toBeDisabled());
-    expect(await optionNames(S['st.model']!)).toEqual(['Gemini 3 Pro', 'Gemini 3 Flash']);
+    expect(within(await openModels()).getAllByRole('option')).toHaveLength(2);
   });
 
   it('an unreadable answer says so and offers Try again', async () => {

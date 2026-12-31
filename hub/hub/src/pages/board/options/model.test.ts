@@ -38,7 +38,7 @@ describe('every option is placed once', () => {
     expect(order('browser')).toEqual(['display', 'advanced']);
     expect(order('code')).toEqual(['opens', 'startup', 'advanced']);
     expect(order('sqlite')).toEqual(['opens', 'database', 'look', 'advanced']);
-    expect(order('notes')).toEqual(['opens', 'look', 'parts', 'advanced']);
+    expect(order('notes')).toEqual(['opens', 'look', 'advanced']);
   });
   it('the doc\'s per-section counts hold', () => {
     const counts = (p: (typeof TILE_PROGRAMS)[number]) => ({ ...Object.fromEntries(Object.entries(placementOf(p).sections).map(([k, v]) => [k, v.length])), advanced: placementOf(p).advanced.length });
@@ -46,7 +46,7 @@ describe('every option is placed once', () => {
     expect(counts('files')).toEqual({ opens: 3, listing: 2, look: 3, parts: 6, advanced: 1 });
     expect(counts('code')).toEqual({ opens: 2, startup: 3, advanced: 1 });
     expect(counts('sqlite')).toEqual({ opens: 1, database: 1, look: 1, advanced: 1 });
-    expect(counts('notes')).toEqual({ opens: 4, look: 2, parts: 2, advanced: 0 });
+    expect(counts('notes')).toEqual({ opens: 4, look: 4, advanced: 0 });
   });
   it('new tiles start on Root folder (files), Default folder (code) and Full display (browser), Overview (sqlite) and Home (notes); the others have one view', () => {
     expect(TILE_PROGRAMS.map((p) => startView(p))).toEqual([undefined, undefined, 'root', 'display', 'root', 'overview', 'home']);

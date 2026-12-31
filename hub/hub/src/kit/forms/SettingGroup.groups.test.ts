@@ -96,8 +96,11 @@ describe('SettingGroup: groups and stacked rows', () => {
 
   it('on a surface a titled group is a part: its title on the band as wide as the surface, no second line above', () => {
     const band = decls(REAL, '[data-parts] .wrap > [data-hub-heading]::before');
-    expect(band.background).toBe('var(--hx-sec-bg)');
-    expect(band['inset-inline']).toBe('calc(-1 * var(--part-bleed, var(--sp-2)))');
+    // In a window the band is left out: windowStyle.css sets --part-fill and --part-out there. On a page neither is set.
+    expect(band.background).toBe('var(--part-fill, var(--hx-sec-bg))');
+    expect(band['inset-inline']).toBe('calc(-1 * var(--part-out, var(--part-bleed, var(--sp-2))))');
+    const frame = decls(readFileSync(join(import.meta.dirname, '../overlays/windowStyle.css'), 'utf8'), '[data-window-frame]');
+    expect([frame['--part-fill'], frame['--part-out']]).toEqual(['transparent', '0px']);
     expect(band.display).toBe('var(--part-band, block)');
     expect(decls(REAL, '[data-parts] :not(:first-child).wrap:has(> [data-hub-heading])')['border-block-start']).toBe('0');
     expect(strip(REAL)).toMatch(/:is\(\[data-parts\]:not\(\[data-flush\]\), \[data-parts\] \[role=tabpanel\]\) > \.wrap:first-child > \[data-hub-heading\],[^{}]*\{\s*--part-band: none;/);

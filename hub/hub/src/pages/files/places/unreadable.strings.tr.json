@@ -1,0 +1,15 @@
+{
+  "title": "Okunamıyor",
+  "note": "Yüklenmeyi bekleyen dosyalar vardı ama bilgisayar bunlarla ilgili kaydını okuyamıyor. Hangi dosyalar oldukları bilinmiyor.",
+  "item": "Kayıt {{n}}",
+  "why.damaged": "Kayıt bozuk.",
+  "why.unreadable": "Şu anda okunamadı. Daha sonra okunabilir.",
+  "size": "Kaydın boyutu {{size}}.",
+  "go": "Sil…",
+  "ask": "Kayıt {{n}} ve dosyaları silinsin mi?",
+  "lose": "Kaydın {{name}} üzerinde tuttuğu tüm dosyalar silinir. Bunlar, hizmete hiç ulaşmamış değişikliklerin tek kopyası olabilir.",
+  "safe": "Hizmette hiçbir şey değişmez. Bu işlem geri alınamaz.",
+  "yes": "Sil",
+  "done": "Silindi",
+  "held": "Okunamayan bir kayıt silinmiş olabilir."
+}

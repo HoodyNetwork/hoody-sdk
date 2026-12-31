@@ -37,6 +37,34 @@ const answer = async (fn: (o: SendOutcome) => void, o: SendOutcome) => { await a
 beforeEach(() => { resetAttemptsForTests(); });
 afterEach(() => { cleanup(); });
 
+describe('useConvComposer: the box while a send is out', () => {
+  const stands = (sending: boolean) => ({ blocks: [{ k: 'user', key: 'uu1', text: 'hello', at: 1, ...(sending ? { sending: true } : {}) }] as unknown as ConvSnapshot['blocks'] });
+  it('is empty once the message stands in the chat, and stays empty until the answer, whatever is said of the message meanwhile', async () => {
+    const f = fakeSource();
+    const h = renderHook(() => useConvComposer(f.src, T1));
+    act(() => h.result.current.setDraft('hello'));
+    act(() => h.result.current.send());
+    expect(h.result.current.shownDraft, 'not in the chat yet: the words stay where they are').toBe('hello');
+    f.set(stands(true));
+    expect(h.result.current.shownDraft).toBe('');
+    f.set(stands(false));
+    expect(h.result.current.shownDraft).toBe('');
+    await answer(f.sends[0]!.answer, { k: 'done' });
+    expect(h.result.current.shownDraft).toBe('');
+  });
+  it('what is typed for the next message meanwhile stays, also when the answer comes', async () => {
+    const f = fakeSource();
+    const h = renderHook(() => useConvComposer(f.src, T1));
+    act(() => h.result.current.setDraft('hello'));
+    act(() => h.result.current.send());
+    f.set(stands(true));
+    act(() => h.result.current.setDraft('and then'));
+    expect(h.result.current.shownDraft).toBe('and then');
+    await answer(f.sends[0]!.answer, { k: 'done' });
+    expect(h.result.current.shownDraft).toBe('and then');
+  });
+});
+
 describe('useConvComposer: the send', () => {
   it('sends the typed text once; a second press while it is on its way sends nothing; done clears the box', async () => {
     const f = fakeSource();

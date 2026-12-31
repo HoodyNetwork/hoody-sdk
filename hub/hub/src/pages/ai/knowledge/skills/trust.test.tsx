@@ -12,13 +12,16 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { trustRules, trustSeed, type TrustOpts, type TrustSkill } from './fixtures.trust';
 import SkillsView from './List';
+import { interpolate } from '@kit';
+// eslint-disable-next-line no-restricted-imports -- provide the computer list in the test
+import { ShellDataProvider } from '@shell/context';
 import listStrings from './strings.en.json';
 import strings from './trust.strings.en.json';
 import { skillsOf } from './logic';
 import { relDirOf, trustProved } from './trust';
 
 const USER = '/home/ada/.hoody/skills';
-const PROJECT = '/home/ada/projects/shop/.hoody/skills';
+const PROJECT = '/home/ada/projects/my-app/.hoody/skills';
 let sent: FixtureRequest[] = [];
 const trusts = () => sent.filter((r) => r.method === 'POST' && r.path.endsWith('/skills/trust'));
 const toggles = () => sent.filter((r) => r.method === 'POST' && r.path.endsWith('/skills/toggle'));
@@ -33,7 +36,9 @@ async function open(dir: string, o: TrustOpts = {}) {
     history: createMemoryHistory({ initialEntries: [`/ai/knowledge/skills?sel=${encodeURIComponent(dir)}`] }),
   });
   await act(async () => {
-    render(<QueryClientProvider client={queryClient}><RouterProvider router={router} /></QueryClientProvider>);
+    render(<ShellDataProvider value={{ realms: [], realmId: 'all', computers: fixtureWorld.computers.map(({ id, name }) => ({ id, name })) }}>
+      <QueryClientProvider client={queryClient}><RouterProvider router={router} /></QueryClientProvider>
+    </ShellDataProvider>);
     await router.load();
   });
   await screen.findByRole('heading', { name: listStrings['trust.title'] });
@@ -53,7 +58,7 @@ describe('trust is its own action with a confirm naming the effect', () => {
     await open(`${USER}/deploy-check`);
     await userEvent.click(await grantBtn());
     const d = within(await dialog());
-    expect(d.getByText(fill(strings['grant.effectCommands'], { name: 'deploy-check' }))).toBeInTheDocument();
+    expect(d.getByText(interpolate(strings['grant.effectCommands'], { name: 'deploy-check', computer: 'atlas' }))).toBeInTheDocument();
     // The commands as one shell block (CodeBlock: a figure named for them).
     expect(d.getByRole('figure', { name: strings['grant.commands'] }).textContent).toContain('git status --short');
     expect(d.getByText('skill hub · hoody/deploy-check')).toBeInTheDocument();
@@ -93,7 +98,7 @@ describe('trust is its own action with a confirm naming the effect', () => {
     await open(`${USER}/sql-review`, { store });
     await userEvent.click(await grantBtn());
     const d = within(await dialog());
-    expect(d.getByText(fill(strings['grant.effect'], { name: 'sql-review' }))).toBeInTheDocument();
+    expect(d.getByText(interpolate(strings['grant.effect'], { name: 'sql-review', computer: 'atlas' }))).toBeInTheDocument();
     expect(d.queryByRole('figure', { name: strings['grant.commands'] })).toBeNull();
   });
 
@@ -110,6 +115,7 @@ describe('trust is its own action with a confirm naming the effect', () => {
 
   it('Stop trusting has its own confirm naming the effect and sends trusted false without a binding', async () => {
     await open(`${USER}/sql-review`);
+    expect(screen.getByText(interpolate(listStrings['trust.body.trusted'], { computer: 'atlas' }))).toBeInTheDocument();
     await userEvent.click(await revokeBtn());
     const d = within(await dialog());
     expect(d.getByText(fill(strings['revoke.effect'], { name: 'sql-review' }))).toBeInTheDocument();
@@ -155,8 +161,10 @@ describe('the confirm reviews what is sent', () => {
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     (s as TrustSkill).disk = 'v2';
     await reread();
+    // Its files changed after that: like every changed skill it offers the review again, and nothing went out by itself.
+    expect(await grantBtn()).toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(trusts()).toHaveLength(0);
-    expect(screen.queryByRole('button', { name: strings['grant.open'] })).toBeNull();
   });
 
   it('a Stop trusting confirm whose skill changed meanwhile shows the alert and sends nothing', async () => {

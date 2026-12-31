@@ -10,6 +10,7 @@ export { useMountEntry } from './Mount';
 export { StorageTab } from './reach/ways';
 /** A computer's shared folders, for the computer page's Storage tab, shown there only while sharesUiOn(). */
 export { SharesSection } from './shares/SharesSection';
+export type { ShareTile } from './shares/ShareTiles';
 export { sharesUiOn } from './shares/flag';
 /** The Storage tab's words, for the computer page's tests of that tab. */
 export { default as storageStrings } from './storage/strings.en.json';
@@ -23,9 +24,11 @@ export type { Entry as FolderEntry } from './logic';
 
 // ── The AI composer's "From a computer…" source: the realm's computers and one file's bytes, both read-only ──────────
 /** The shown realm's computers as the folder read takes them. */
-export { useFilesComputers } from './data';
+export { computerOf, useFilesComputers } from './data';
 /** One file's bytes on one computer, and the most one read answers (kit-graph safe: ./readBytes). */
 export { FILE_READ_MAX, readFileBytes } from './readBytes';
+/** The call that puts one new file on a computer (core sendFile), and the folders shown read again after it. */
+export { refreshFolders, uploadCall } from './data';
 
 // ── The kit FileChooser on the Files reads: any page's "choose a file on a computer" ─────────────────────────────────
 /** The chooser's host (computers of the shown realm, one folder at a time, preview, search) and its path helpers. */
@@ -37,3 +40,4 @@ export { parentOf } from './logic';
 // ── A kit PathField on one computer's folders: any page's "type or browse a path on this computer" ──────────────────
 /** The folder reads of a core Target's computer from its top folder (PathField `browseComputer`), null without one. */
 export { useTargetFolderReads } from './shares/folderReads';
+export { STANDARD_HOME } from './homeFolder';

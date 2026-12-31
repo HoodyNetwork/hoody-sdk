@@ -28,13 +28,16 @@ async function press(text: string): Promise<void> {
 }
 
 test("New Bot without a link: Create Bot opens the Bot's chat, with no Link or Key step and no key", async () => {
-  s = await renderPage({ page: 'bots', path: '/bots?drawer=new&initial=c-atlas', cols: 120, rows: 40, settleMs: 3000 });
-  // The Public link row, off, says what a link gives: an address ending in the Bot domain, whole on one line. It stands below
-  // the list of models, so the form is scrolled to it.
+  s = await renderPage({ page: 'bots', path: '/bots?drawer=new&initial=c-atlas', fx: 'newBotNoLink', cols: 120, rows: 40, settleMs: 3000 });
+  // The Public link row, off, says what a link gives: an address ending in the Bot domain, whole on one line. It stands under
+  // "More", so the form is opened and scrolled to it.
   await until((x) => x.includes('Create Bot'));
+  await press('More');
   for (let i = 0; i < 6 && !s.frame.includes('.hoody.bot'); i++) { await s.keys.press('pagedown'); await s.settle(); }
   expect(s.frame).toContain('Gives this Bot its own address ending in .hoody.bot,');
   await press('Create Bot');
+  // Nothing was written: that is asked about once.
+  await press('Create it anyway');
   // The fixture's answer names an existing Bot (Chief): the drawer is gone and that Bot's messages stand there.
   const f = await until((x) => x.includes('Message the Bot') || x.includes('Copy the key'));
   expect(f).toContain('Message the Bot');

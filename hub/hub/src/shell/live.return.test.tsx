@@ -1,5 +1,6 @@
 // Back in the tab, the top bar follows a computer that was stopped or started elsewhere, on a page that calls no computer
 // (returnWatch.ts, mounted by LiveShellData), end to end over core's reads. A page that calls one: live.standing.test.tsx.
+import '@app/fixtures'; // the shell reads the chats of the computer that runs (waitingChats.ts)
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';

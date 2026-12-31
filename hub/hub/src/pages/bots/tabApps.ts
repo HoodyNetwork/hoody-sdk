@@ -31,7 +31,8 @@ const LIVE: ReadonlySet<Channel['state']> = new Set(['running', 'starting']);
 function dotOf(c: Channel, botPaused: boolean): Dot | undefined {
   if (botPaused) return 'still';
   if (FAILED.has(c.state)) return 'danger';
-  if (TROUBLE.has(c.state) || waitingOf(c).length > 0) return 'warn';
+  // Telegram's privacy mode is a choice, not a fault: the app runs, and only its words tell of it.
+  if (TROUBLE.has(c.state) || waitingOf(c).some((w) => w.kind !== 'privacy')) return 'warn';
   return LIVE.has(c.state) ? undefined : 'still';
 }
 
@@ -52,7 +53,7 @@ export function appMarks(connected: readonly ChannelKind[], channels: readonly C
     const dot = dotOf(c, botPaused);
     const need = waitingOf(c, botPaused)[0];
     const state = [t(`chan.state.${botPaused ? 'paused' : c.state}`), ...(need && !(need.kind === 'owner' && c.state === 'needs_owner') && need.kind !== 'signin' ? [needWord(need, t)] : [])].join(' · ');
-    says.push(dot === undefined ? name : `${name} (${state})`);
+    says.push(dot === undefined && !need ? name : `${name} (${state})`);
     return { id: kind, icon: kind, name, state, ...(dot ? { dot } : {}) };
   });
   const names = listed(free.map((k) => t(`chan.kind.${k}`)));

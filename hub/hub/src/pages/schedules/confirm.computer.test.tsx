@@ -29,7 +29,7 @@ vi.mock('./data', async (orig) => {
 });
 
 const [A, B] = fixtureWorld.computers;
-const ASK = 'Delete sync-photos?';
+const ASK = 'Delete sync-assets?';
 
 async function askDelete(): Promise<void> {
   const data = (await import('./data')) as unknown as { __schedules: { data: RawSchedules } };

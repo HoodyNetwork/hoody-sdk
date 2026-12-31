@@ -10,7 +10,7 @@
  Vault                 │  │ ✓ Two-step sign-in is on.                                                             │█
                        │  │ ✓ No other browser or device is signed in.                                            │█
 On atlas ▾             │  └───────────────────────────────────────────────────────────────────────────────────────┘█
- Programs              │                                                                                           █
+ Programs & apps       │                                                                                           █
  Schedules             │  ── Profile ──────────────────────────────────────────────────────────────────────────────
  Scripts               │
  Logs                  │  Display name                               Ada                     [Change display name]

@@ -1,5 +1,5 @@
 // EnvRows focus: removing a row with its Remove button moves the focus to the row that took its place (the next one),
-// else to the row before, else to Add; focus that is somewhere else when the rows change is left alone.
+// else to the row before, else to Add; Add puts it into the new row's name; focus that is somewhere else when the rows change is left alone.
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
 import { render, screen, userEvent } from '@app/testing';
@@ -11,7 +11,7 @@ function Host({ start }: { start: EnvRow[] }) {
   const [rows, setRows] = useState(start);
   return (
     <>
-      <EnvRows rows={rows} label="Environment" description="Help text" labels={labels} onEdit={() => undefined} onRemove={(id) => setRows((r) => r.filter((x) => x.id !== id))} onAdd={() => undefined} />
+      <EnvRows rows={rows} label="Environment" description="Help text" labels={labels} onEdit={() => undefined} onRemove={(id) => setRows((r) => r.filter((x) => x.id !== id))} onAdd={() => setRows((r) => [...r, { id: 9, key: '', value: '' }])} />
       <button type="button" onClick={() => setRows((r) => r.slice(1))}>
         Drop first
       </button>
@@ -43,6 +43,12 @@ describe('EnvRows focus on remove', () => {
     render(<Host start={three.slice(0, 1)} />);
     await userEvent.click(screen.getByRole('button', { name: 'Remove 1' }));
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Add variable' }));
+  });
+
+  it('Add: the cursor stands in the new row, ready to type its name', async () => {
+    render(<Host start={three} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Add variable' }));
+    expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Name 4' }));
   });
 
   it('a row removed from outside, focus elsewhere: the focus stays where it is', async () => {

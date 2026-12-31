@@ -10,7 +10,7 @@
  Vault                 │ ██████████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ 2 of 8█
                        │ █ borealis › ● Running   █ ember › ✗ Failed                                                  █
 On atlas ▾             │                                                                                              █
- Programs              │                                                                                              █
+ Programs & apps       │                                                                                              █
  Schedules             │ ── About this server ────────────────────────────────────────────────────────────────────────█
  Scripts               │ Plan                Paid                                                                     █
  Logs                  │ Place               DE Frankfurt                                                             █

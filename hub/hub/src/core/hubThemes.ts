@@ -50,7 +50,8 @@ export const useHubThemes = (): HubThemesState => useSyncExternalStore(onHubThem
 
 // ---------------------------------------------------------------- the vault
 
-function vaultWhy(e: unknown): VaultWhy {
+/** Why a vault call failed, in one word. Also for the kept SSH servers (sshServers.ts). */
+export function vaultWhy(e: unknown): VaultWhy {
   const x = (e && typeof e === 'object' ? e : {}) as HubError;
   if (x.status === 412) return 'changed';
   if (x.code === 'VAULT_LIMIT_EXCEEDED') return 'room';
@@ -65,7 +66,7 @@ function portOf(ctx: Ctx, load: typeof KeeperModule): VaultPort {
   const asked = <T>(p: Promise<T>): Promise<T> => p.catch((e: unknown) => { throw new load.VaultTrouble(vaultWhy(e), e); });
   const dropValue = (r: unknown): void => { const d = (r as VaultKeyAnswer | null)?.data; if (d && typeof d === 'object' && 'value' in d) d.value = null; };
   return {
-    read: (key) => asked(readKey(ctx, key)),
+    read: (key) => asked(readVaultKey(ctx, key)),
     write: (key, value, on) => asked(api(vaultKeyPutRoute, { params: { key }, body: { value }, ctx, scrub: dropValue, timeoutMs: WAIT_MS, recovers: true, ...(on === null ? { ifNoneMatch: '*' as const } : { ifMatch: on }) }).then(() => undefined)),
     remove: (key) => asked(api(vaultKeyRemoveRoute, { params: { key }, ctx, timeoutMs: WAIT_MS, recovers: true }).then(() => undefined, (e: HubError) => { if (e?.status !== 404) throw e; })),
     names: () => asked((async () => {
@@ -83,7 +84,7 @@ function portOf(ctx: Ctx, load: typeof KeeperModule): VaultPort {
 }
 /** One key, or null when it is not there. Asked with if_missing=empty: a stored key always has its timestamps, so a value
  *  that something else took away is never read as "no such key". The scrub copies the value out and wipes the answer's. */
-async function readKey(ctx: Ctx, key: string): Promise<{ value: string; etag: string | null } | null> {
+export async function readVaultKey(ctx: Ctx, key: string): Promise<{ value: string; etag: string | null } | null> {
   let value: string | null = null;
   let none = false;
   let etag: string | null = null;
@@ -134,7 +135,7 @@ async function readShown(n: number): Promise<void> {
   if (!can('vault')) return set({ s: 'right', list: null });
   readAt = Date.now();
   try {
-    const stored = await readKey(myCtx(), LIST_KEY);
+    const stored = await readVaultKey(myCtx(), LIST_KEY);
     if (n !== turn) return;
     if (stored === null) return set({ s: 'none', list: null });
     const { readList } = await keptCode();

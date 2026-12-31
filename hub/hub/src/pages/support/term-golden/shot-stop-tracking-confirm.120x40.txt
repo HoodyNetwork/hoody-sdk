@@ -10,7 +10,7 @@
  Vault                 │      │ Stop tracking this?                                Esc × │
                        │      │ ──────────────────────────────────────────────────────── │
 On atlas ▾             │      │ Stop tracking only if you know it did not go through. If │
- Programs              │      │ it did, sending again makes a second one.                │
+ Programs & apps       │      │ it did, sending again makes a second one.                │
  Schedules             │      │                                                          │
  Scripts               │      │                         [Cancel]   Stop tracking anyway  │
  Logs                  │      └──────────────────────────────────────────────────────────┘

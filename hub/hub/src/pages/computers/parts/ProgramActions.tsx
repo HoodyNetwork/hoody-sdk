@@ -7,6 +7,7 @@ import { useBoardAddEntry } from '../../board/links';
 import { subjectOf } from '../data';
 import strings from '../strings.en.json';
 import type { Computer } from '../types';
+import { useAsCurrent } from './elsewhere';
 import { RowActions } from './TabRows';
 
 export function ProgramActions({ c, url, what, reach, board, off, extra = [], children }: {
@@ -27,6 +28,7 @@ export function ProgramActions({ c, url, what, reach, board, off, extra = [], ch
 }) {
   const t = useStrings(strings);
   const boardAdd = useBoardAddEntry();
+  const asCurrent = useAsCurrent(c);
   const at = useRef<HTMLDivElement>(null);
   // The code's own surface opens at the row's actions; null while the address has no code: no entry then.
   const [qr, setQr] = useState<(() => void) | null>(null);
@@ -34,13 +36,13 @@ export function ProgramActions({ c, url, what, reach, board, off, extra = [], ch
   const block = off === undefined ? {} : { isDisabled: true, disabledReason: off };
   const items: MenuAction[] = [
     ...(qr ? [{ id: 'qr', label: t('use.qr'), icon: 'qr' as const, onAction: qr }] : []),
-    ...(board ? boardAdd(subjectOf(c), { ...(board.program ? { program: board.program } : {}), session: board.session ?? 1 }).map((e) => ({ ...e, ...block })) : []),
+    ...(board ? boardAdd(subjectOf(c), { ...(board.program ? { program: board.program } : {}), session: board.session ?? 1 }).map((e) => ({ ...e, ...asCurrent.off, ...block })) : []),
     ...extra.map((e) => ({ ...e, ...block })),
   ];
   return (
     <RowActions label={t('use.actions', { what })} at={at}>
       <CopyButton text={url} label={t('copy.what', { what })} size="md" />
-      {items.length > 0 ? <ActionMenu plain items={items} label={t('menu.actions', { name: what })} /> : null}
+      {items.length > 0 ? <ActionMenu plain items={items} label={t('menu.actions', { name: what })} about={{ name: what, sign: 'program' }} /> : null}
       <QrButton url={url} name={what} {...(reach !== undefined ? { reach } : {})} resetKey={c.id} anchor={at} openRef={openRef} />
       {children}
     </RowActions>

@@ -177,8 +177,10 @@ const OWN: Array<[string, CheckoutEvent]> = [
  * Counters count only as zero or not, so the walk closes. Sound for `retryIn` because `tick` changes nothing else and
  * the walk also takes "the countdown runs out" in one step (one tick of 20 gives 19, the same key, so ticks
  * alone never reached zero). Nothing else reads a positive countdown's value; no Band reads `checks`.
+ * `agreed` is left out: no Band reads it, only the footer's line (quoteMoved) and whether the next price opens ticked, and
+ * the walk takes `consent` both on and off by itself.
  */
-const keyOf = (s: CheckoutState): string => JSON.stringify({ ...s, checks: Math.min(s.checks, 1), retryIn: Math.min(s.retryIn, 1) });
+const keyOf = (s: CheckoutState): string => JSON.stringify({ ...s, agreed: undefined, checks: Math.min(s.checks, 1), retryIn: Math.min(s.retryIn, 1) });
 
 function runOut(s: CheckoutState): CheckoutState {
   let cur = s;
@@ -308,10 +310,13 @@ const bandAttrs = (src: string): string[] => [...src.matchAll(/<Band\s+tone=(?:"
 
 describe("bands() is the drawer's own Band list (source pin)", () => {
   it('the drawer draws exactly these Bands, in this order, and no other', () => {
-    // As written: `blocked` and `balance` are made once, over the review that places them (blocked after the notice, the
-    // balance after the money, or in the terminal table's place for it).
-    expect(bandAttrs(drawer)).toEqual(['handoff', 'blocked', 'balance', 'requote', 'notice', 'suspended', 'notice', 'nolocks']);
-    expect(drawer.match(/<Band\b/g)).toHaveLength(8);
+    // As written: `drives-unread` stands over a machine's order while its drives can't be read (a fact no reducer state
+    // holds; order/drives.test.tsx renders it). `blocked`, `requote` and `notice` are made once, in `notices`, for the order
+    // window and for the terminal's and the one-file Hub's review. `balance` is drawn by the latter only: the order window
+    // says an unread wallet in its wallet line. The first `nolocks` belongs to the view of a held purchase that is no
+    // longer for sale, which draws none of the others.
+    expect(bandAttrs(drawer)).toEqual(['drives-unread', 'nolocks', 'handoff', 'blocked', 'requote', 'notice', 'balance', 'suspended', 'notice', 'nolocks']);
+    expect(drawer.match(/<Band\b/g)).toHaveLength(10);
     // The Location choice says its read error under its own rows (the kit PlaceChoice's `unread`), never in a Band.
     expect(location).toMatch(/\bunread: \{\s*text: t\('loc\.listErr'\)/);
     expect(location).not.toMatch(/<Band\b/);
@@ -349,15 +354,20 @@ describe("bands() is the drawer's own Band list (source pin)", () => {
     // A purchase refused for its location or its billing term is a warning; every other notice stays info.
     expect(review).toMatch(/const refusedTerm = state\.notice\?\.k === 'buy\.termGone';/);
     // "Too low" after a balance proven wrong carries Add funds: no "Short by" row stands under it then.
-    expect(review).toMatch(/\{state\.notice && \(\s*<Band tone=\{refusedLoc \|\| refusedTerm \? 'warn' : 'info'\} dataAttr="notice"(?: \/\* noDetails: [^*]+\*\/)?\s+\{\.\.\.\(outdated && !lock && !banned \? \{ actions: <Button variant="secondary" size="sm" onPress=\{onFunds\}>\{t\('addFunds'\)\}<\/Button> \} : \{\}\)\}\s*>\s*\{say\(t, state\.notice\)\}/);
+    expect(review).toMatch(/\{state\.notice && \(\s*<Band tone=\{refusedLoc \|\| refusedTerm \? 'warn' : 'info'\} dataAttr="notice"(?: \/\* noDetails: [^*]+\*\/)?\s+\{\.\.\.\(outdated && !lock && !banned \? \{ actions: <Button variant="secondary" size="sm" icon="plus" onPress=\{onFunds\}>\{t\('addFunds'\)\}<\/Button> \} : \{\}\)\}\s*>\s*\{say\(t, state\.notice\)\}/);
     // (An outdated balance whose new read failed says so too, with Check again: a fact of its own beside "too low".)
     expect(review).toMatch(/const unread = state\.quote\?\.balanceCents === null \|\| \(outdated && walletFailed\);/);
     expect(review).toMatch(/\{unread && \(\s*<Band tone="warn" dataAttr="balance"(?: \/\* noDetails: [^*]+\*\/)?\s+\{\.\.\.\(outdated && walletFailed && !lock \? \{ actions: <Button[^>]+onPress=\{co\.reload\}>\{t\('buy\.checkAgain'\)\}<\/Button> \} : \{\}\)\}\s*>\s*\{t\('mkt\.balanceUnavailable'\)\}/);
     expect(review.match(/\{blocked\}/g)).toHaveLength(1);
-    // Each Band is drawn once: the blocked element is named only where it is made and placed, and the
-    // only lists the body maps are notes, bodyWarnings and noteLines.
+    // Each Band is drawn once: the blocked element is named only where it is made, asked for and placed, the notices are
+    // handed to the order window or placed in the other review, never both, and the only lists the body maps are notes,
+    // bodyWarnings and noteLines.
     const code = review.replace(/\{\/\*[\s\S]*?\*\/\}/g, '').replace(/\/\/.*$/gm, '');
-    expect(code.match(/(?<![."\w])blocked\b(?!")/g)).toHaveLength(2);
+    expect(code.match(/(?<![."\w])blocked\b(?!")/g)).toHaveLength(3);
+    expect(code).toContain('const notices = (state.requote !== null || state.notice || blocked) && (');
+    expect(code).toContain('if (order) return orderBody(q, { top: notices });');
+    expect(code.match(/\{notices\}/g)).toHaveLength(1);
+    expect(code.match(/\bnotices\b/g)).toHaveLength(3);
     expect(review.match(/\.map\(/g)).toHaveLength(3);
     expect(review.match(/(?<![.\w])(?:notes|bodyWarnings|noteLines)\.map\(/g)).toHaveLength(3);
   });
@@ -386,16 +396,20 @@ describe("bands() is the drawer's own Band list (source pin)", () => {
     // prop takes `why`, the gate's words whether or not the body shows them.)
     const code = foot.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
     expect(code.match(/(?<![.\w])reason\b(?!=)/g)).toHaveLength(10);
-    expect(code.match(/(?<![.\w])why\b/g)).toHaveLength(3);
-    expect(foot).toMatch(/reason: !reason \? undefined\s*: reason\.k === 'consent' \? <ReasonLine id=\{REASON_ID\} box=\{consentBox\}>\{say\(t, reason\)\}<\/ReasonLine>\s*: reason\.k === 'buy\.addFirst' \|\| reason\.k === 'buy\.noFundsPlain' \? <ReasonLine id=\{REASON_ID\} onPress=\{onFunds\}>\{say\(t, reason\)\}<\/ReasonLine>\s*: <span id=\{REASON_ID\}>\{say\(t, reason\)\}<\/span>,/);
+    expect(code.match(/(?<![.\w])why\b/g)).toHaveLength(4);
+    // A machine whose drives aren't known holds the order first (`lock`), whatever else stands in the way.
+    expect(foot).toMatch(/const line = lock \? <span id=\{REASON_ID\}>\{lock\}<\/span> : !reason \? undefined\s*: reason\.k === 'consent' \? <ReasonLine id=\{REASON_ID\} box=\{consentBox\}>\{say\(t, reason\)\}<\/ReasonLine>\s*: reason\.k === 'buy\.addFirst' \|\| reason\.k === 'buy\.noFundsPlain' \? <ReasonLine id=\{REASON_ID\} onPress=\{onFunds\}>\{say\(t, reason\)\}<\/ReasonLine>\s*: <span id=\{REASON_ID\}>\{say\(t, reason\)\}<\/span>;/);
+    expect(code).toMatch(/reason: line,/);
+    // Above that line, and only when a changed price took the tick back: both prices.
+    expect(code).toMatch(/outcome: moved \? <Stack gap=\{2\}><Outcome\s+wrap alert outcome="not_sent" detail=\{moved\} \/>\{sum \?\? line\}<\/Stack> : sum,/);
     // The Drawer gets the structured parts, or another step's own footer, from one spread.
-    expect(drawer).toMatch(/\{\.\.\.\(frame\.foot \?\? \{ footer: frame\.footer \}\)\}/);
+    expect(drawer).toMatch(/\{\.\.\.\(frame\.foot \?\? \{ footer: frame\.footer, outcome: frame\.outcome \}\)\}/);
     expect(drawer).toMatch(/const reviewStep = \(phase: string\): boolean => phase === 'review' \|\| phase === 'quoting' \|\| phase === 'quote_error';/);
     expect(drawer).toMatch(/\.\.\.\(reviewStep\(shown\.phase\) && handoff === null && !moneyInWebHub\(\)\s*\? \{ foot: reviewFooter\(/);
     // renderFooter draws no reason and no Confirm of its own.
     const other = slice('function renderFooter(', '\n}\n');
     expect(other).not.toMatch(/REASON_ID|ReasonButton|co\.confirm/);
-    expect(drawer.match(/REASON_ID\b/g)).toHaveLength(5);
+    expect(drawer.match(/REASON_ID\b/g)).toHaveLength(6);
   });
 
   it('the review body draws the shortfall row once in OrderMoney on shortfall(q) > 0', () => {

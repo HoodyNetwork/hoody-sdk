@@ -2,11 +2,13 @@
 // and one secondary link button carrying the GitHub mark to star the Hoody SDK repository. It promises no reward for a
 // star and shows no star count.
 import { renderPage, screen } from '@app/testing';
-import { describe, expect, it } from 'vitest';
-import { SDK_REPO } from './parts/Welcome';
+import { describe, expect, it, vi } from 'vitest';
+import { SDK_REPO } from './stars';
 import page from './page';
 import en from './strings.en.json';
 import './testWaits';
+
+vi.mock('./door', () => ({ withoutServer: () => false })); // the setup itself, behind the closed door (door.ts)
 
 const panel = () => document.querySelector('[aria-labelledby="home-welcome-lead"]') as HTMLElement | null;
 

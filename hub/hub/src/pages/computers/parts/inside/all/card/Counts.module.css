@@ -1,0 +1,28 @@
+.card { --card-name: var(--t-group); gap: var(--sp-1); padding: var(--sp-2) var(--sp-3) var(--sp-3); }
+/* Its title from edge to edge, for the shade behind it; the same place for the words as without one. */
+.card > [data-card-title] { --title-inset: 0; margin: calc(-1 * var(--sp-2)) calc(-1 * var(--sp-3)) 0; padding: var(--sp-2) var(--sp-3) min(var(--sp-2), var(--pro-title-room, 0px)); }
+/* Its state, and at the end of the line the press that brings it back: no card needs a line more for it. */
+.line { display: flex; gap: var(--sp-2); align-items: center; justify-content: space-between; }
+.counts { display: flex; flex-direction: column; margin-inline: calc(-1 * var(--sp-2)); }
+.unread { margin: 0; color: var(--hx-muted-text); }
+
+.count {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: center;
+  min-block-size: max(24px, var(--touch-min));
+  padding-inline: var(--sp-2);
+  color: var(--hx-ink);
+  font: var(--t-small);
+  text-align: start;
+  background: none;
+  border: 0;
+  border-radius: var(--r-1);
+  cursor: pointer;
+}
+
+.count[data-lamp] { font-weight: var(--fw-semibold); }
+.count:hover { background: var(--hx-hover); }
+.count:focus-visible { outline: var(--bw-2) solid var(--hx-focus); }
+.count > :last-child { margin-inline-start: auto; color: var(--hx-muted-text); }
+.list { max-block-size: 232px; margin: 0; padding: 0 var(--sp-2); overflow-y: auto; pointer-events: auto; }

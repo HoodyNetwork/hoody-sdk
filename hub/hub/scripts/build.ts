@@ -12,6 +12,7 @@ import { isHubHashedName } from '../../src/utils/auth-static';
 import { flagCreditProblems } from './build-credits';
 import { bundleTexts, fixtureScanProblems, scanFixtureMarkers } from '../e2e-live/fixture-markers';
 import { LOCK_BUSY, lockOutcome } from './build-lock';
+import { pageWeight, shellParts, weightProblems } from './page-weight';
 import { API_ROOT, HUB, cacheBase, runTool } from './lib';
 
 const OUT = path.join(API_ROOT, 'dist', 'public', 'auth', 'hub');
@@ -96,6 +97,16 @@ async function main(): Promise<number> {
     fs.writeFileSync(`${file}.deflate`, zlib.deflateSync(buf, { level: 9 }));
     n++;
   }
+  // Home and the shell's small parts must not wait for other pages' code (page-weight.ts).
+  const assets = path.join(OUT, 'assets');
+  const scripts = new Map(fs.readdirSync(assets).filter((f) => f.endsWith('.js')).map((f) => [f, fs.readFileSync(path.join(assets, f), 'utf8')] as const));
+  const weight = pageWeight(scripts, fs.readFileSync(template, 'utf8'), shellParts(path.join(HUB, 'src', 'pages')), (f) => fs.statSync(path.join(assets, `${f}.br`)).size / 1024);
+  const heavy = weightProblems(weight);
+  if (heavy.length > 0) {
+    console.error(`hub:build: too much to load before the first page stands:\n  ${heavy.join('\n  ')}`);
+    return 1;
+  }
+  console.log(`hub:build: before the first page stands: Home ${weight.home} KB, shell parts ${weight.shell} KB (packed)`);
   console.log(`hub:build: ${n} assets (+ .br/.gz/.deflate) in dist/public/auth/hub, template dist/hub/index.html`);
   return 0;
 }

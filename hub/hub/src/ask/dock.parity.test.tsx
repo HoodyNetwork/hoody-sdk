@@ -52,6 +52,7 @@ import { fakeDaemon } from '@kit/agent/approver.fakedaemon';
 import type { ActiveDeps } from './active';
 import { ConvBody, dockConvRef } from './AskPanel';
 import { Composer, stopFor } from './Composer';
+import viewStrings from '@kit/agent/SessionView.strings.en.json';
 import { DockSessionView } from './DockSession';
 import { engineActive } from './active';
 import { slot, world, type World } from './accept/env';
@@ -160,14 +161,20 @@ describe('the dock\'s SessionView keeps what the column did', () => {
     // The card explains the wait while the dock source claims its own session's attachment hold in one POST.
     await vi.waitFor(() => expect(L.calls).toEqual(['acquire ' + sid]), { timeout: 5000 });
     expect((allow as HTMLButtonElement).disabled, 'Allow enabled before the hold landed').toBe(true);
-    expect(log()!.textContent).toMatch(/not ready yet/);
+    expect(log()!.textContent).toContain(viewStrings['sv.why.prerequisites']);
     expect(document.querySelector('[aria-live="assertive"]')!.textContent, 'the card\'s arrival is announced').toBe('Your agent needs your approval');
     await act(async () => { allow.click(); await tick(100); });
     expect(decisions(), 'a decision was sent before the hold').toBe(0);
     await act(async () => { L.land(); await tick(100); });
     await vi.waitFor(() => expect((screen.getByRole('button', { name: /Allow once/ }) as HTMLButtonElement).disabled, 'never decidable: ' + (log()?.textContent ?? '').slice(-260) + ' | strict=' + String(eng.activation().strict) + ' approval reads=' + fake().log.filter((x) => x[0] === 'approval').length).toBe(false), { timeout: 8000 });
     await act(async () => { screen.getByRole('button', { name: /Allow once/ }).click(); await tick(200); });
-    await vi.waitFor(() => expect(screen.getByText('Allowed once')).toBeTruthy(), { timeout: 8000 });
+    // The answer goes into the turn's one line of work once the agent goes on; opened, it says it.
+    await vi.waitFor(() => expect(eng.getSnapshot().gates.length).toBe(0), { timeout: 8000 });
+    await vi.waitFor(async () => {
+      const line = screen.queryAllByRole('button', { name: /^(Worked|So far)/ }).find((b) => b.getAttribute('aria-expanded') === 'false');
+      if (line) await act(async () => { line.click(); });
+      expect(log()!.textContent).toContain('Allowed once');
+    }, { timeout: 8000 });
     expect(decisions(), 'a gate was decided more than once').toBe(1);
     expect(eng.getSnapshot().gates.length).toBe(0);
     await vi.waitFor(() => expect(document.querySelector('[aria-live="assertive"]')!.textContent, 'announcement left after the card').toBe(''), { timeout: 3000 });
@@ -393,7 +400,7 @@ describe('the dock\'s SessionView keeps what the column did', () => {
     render(<Dock eng={eng} />);
     await vi.waitFor(() => expect(log()).not.toBeNull(), { timeout: 5000 });
     expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy();
-    expect(names()).not.toContain('New conversation');
+    expect(names()).not.toContain('New chat');
   });
 
   it('a failed message sent again and answered: nothing below the answer says that it failed', async () => {
@@ -420,10 +427,10 @@ describe('the dock\'s SessionView keeps what the column did', () => {
     const { eng } = await withScript([[{ k: 'text', text: 'ok' }, { k: 'fail', code: 'context_overflow' }]]);
     await vi.waitFor(() => expect(JSON.stringify(eng.getSnapshot().conv.turns)).toContain('failed'), { timeout: 8000 });
     render(<Dock eng={eng} />);
-    await vi.waitFor(() => expect(screen.queryByRole('button', { name: 'New conversation' }), 'no New conversation').not.toBeNull(), { timeout: 5000 });
+    await vi.waitFor(() => expect(screen.queryByRole('button', { name: 'New chat' }), 'no New chat').not.toBeNull(), { timeout: 5000 });
     expect(screen.queryByText('Open AI models'), 'no link to the models page after too long').not.toBeNull();
     const spy = vi.spyOn(eng, 'newConversation');
-    await act(async () => { screen.getByRole('button', { name: 'New conversation' }).click(); await tick(20); });
+    await act(async () => { screen.getByRole('button', { name: 'New chat' }).click(); await tick(20); });
     expect(spy).toHaveBeenCalledTimes(1);
   });
 
@@ -432,10 +439,11 @@ describe('the dock\'s SessionView keeps what the column did', () => {
     await vi.waitFor(() => expect(JSON.stringify(eng.getSnapshot().conv.turns)).toContain('failed'), { timeout: 8000 });
     render(<Dock eng={eng} />);
     await vi.waitFor(() => expect(screen.queryByText('Open AI models'), 'no link to the models page').not.toBeNull(), { timeout: 5000 });
-    expect(screen.queryByText(/No usable model/), 'the words of the failure').not.toBeNull();
+    // Saved and live both explain it until the turn can be proven. The action is offered once.
+    expect(screen.getAllByText(/No usable model/)).toHaveLength(2);
     // The dock's own way on, once: the transcript line's page link is left to pages without that tail.
     expect(screen.getAllByText('Open AI models')).toHaveLength(1);
-    expect(names()).not.toContain('New conversation');
+    expect(names()).not.toContain('New chat');
     expect(names()).not.toContain('Retry');
   });
 
@@ -445,6 +453,8 @@ describe('the dock\'s SessionView keeps what the column did', () => {
     const { eng } = await dock();
     eng.send('Build me a dashboard');
     await vi.waitFor(() => expect(sidOf(eng)).not.toBe(''), { timeout: 8000 });
+    // Before the hold, the next scripted step can take the follow-up immediately.
+    await vi.waitFor(() => expect(fake().held(sidOf(eng))).toBe(true), { timeout: 5000 });
     eng.send('and a chart');
     await vi.waitFor(() => expect(rowStates(eng)).toContain('queued'), { timeout: 5000 });
     render(<Dock eng={eng} />);
@@ -465,6 +475,8 @@ describe('the dock\'s SessionView keeps what the column did', () => {
     const { eng } = await dock();
     eng.send('Build me a dashboard');
     await vi.waitFor(() => expect(sidOf(eng)).not.toBe(''), { timeout: 8000 });
+    // Before the hold, the next scripted step can take the follow-up immediately.
+    await vi.waitFor(() => expect(fake().held(sidOf(eng))).toBe(true), { timeout: 5000 });
     eng.send('and a chart');
     await vi.waitFor(() => expect(rowStates(eng)).toContain('queued'), { timeout: 5000 });
     const row = Object.values(eng.getSnapshot().conv.users).find((u) => u.state === 'queued')!;

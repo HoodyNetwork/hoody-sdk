@@ -1,0 +1,11 @@
+{
+  "has": "Yang dimiliki",
+  "made": "Dipilih saat dibuat.",
+  "colour.pick": "Ubah {{name}} menjadi {{colour}}",
+  "colour.other": "Warna lain",
+  "name.save": "Simpan",
+  "name.cancel": "Batal",
+  "up.tip": "Berjalan sejak",
+  "up.for": "selama {{duration}}",
+  "up.about": "Lama berjalan"
+}

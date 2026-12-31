@@ -20,6 +20,9 @@
 import { bootGate, installLockHost, startLockReceiver } from '@core';
 // The fixture boot straight from its (dev-only) file: '@core' is the live barrel in a production build.
 import { bootFixtureCore } from '@core/fixture-boot';
+import { edgeOfAddress } from '@core/fixtures.edge';
+import { setProxyDomain } from '@core/hosts';
+import { SAMPLE_START } from '@core/sampleStart';
 import { cryptReady } from '@core/cryptStore';
 import { bootLive, checkMaintenance, configureLifecycle, initLive, maintenanceError, maintenanceSettled, maintenanceState, maintenanceTrigger, setMaintenanceHandler, setMaintenanceLift } from '@core/shell';
 import { hubLifecycle } from '../shell/hubUrl';
@@ -37,8 +40,11 @@ export async function bootCore(pageIds: readonly string[]): Promise<CoreBoot> {
     const boot = async () => {
       const rules = await loadCoreRules(bootPageOrder(pageIds, window.location.hash), shown.state);
       const q = new URLSearchParams(window.location.search);
-      const realm = q.get('fxrealm');
-      const t = bootFixtureCore({ rules, keepStorage: true, ...(realm && { realm }), ...(q.get('fxcomputer') === 'none' && { target: null }), ...(q.get('fxframed') === '1' && { framed: true }) });
+      const realm = q.get('fxrealm') ?? (SAMPLE_START.joined && !q.get('fx') ? 'all' : null);
+      // `?fxshut=six`: access rules stand in front of the sample computers (core/fixtures.edge.ts).
+      const edge = edgeOfAddress(window.location.search);
+      const t = bootFixtureCore({ rules, keepStorage: true, ...(edge && { edge }), ...(realm && { realm }), ...(q.get('fxcomputer') === 'none' && { target: null }), ...(q.get('fxframed') === '1' && { framed: true }) });
+      setProxyDomain('computers.hoody.com'); // as people see it: my-app.<server>.computers.hoody.com
       t.setExtraDelay(LATENCY_MS[shown.latency]);
       return t;
     };

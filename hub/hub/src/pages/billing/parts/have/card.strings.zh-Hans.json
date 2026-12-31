@@ -1,0 +1,8 @@
+{
+  "cores_other": "{{n}} 核",
+  "vcpu": "{{n}} vCPU",
+  "memory": "{{size}} RAM",
+  "disk": "{{size}} 存储",
+  "net": "{{speed}} 网络，有保障",
+  "open": "打开服务器"
+}

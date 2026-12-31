@@ -3,9 +3,12 @@
 import { answers, bootFixtureCore, reply, type FixtureRequest } from '@core';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { openPart, openSetting } from './chatApp.testing';
+import pages from './parts/apps/pages.strings.en.json';
 import { ROUTES, channelChangeCall, registerTargets } from './data';
 import fixtures from './fixtures';
 import page from './page';
+import guide from './parts/apps/guide.strings.en.json';
 import strings from './strings.en.json';
 
 beforeAll(async () => {
@@ -30,24 +33,24 @@ describe('the live send', () => {
 describe('the app drawer of an app waiting for its owner', () => {
   it('offers the owner code and cancelling the current code, though no code was made here', async () => {
     await open(undefined, 'ch-sl');
-    expect(await screen.findByRole('button', { name: strings['chan.ownerCode'] })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: guide['owner.get'] })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: strings['chan.cancelCode'] })).toBeInTheDocument();
   }, 60_000);
 
   it('says the code no longer works once cancelled, and drops a code shown here', async () => {
     await open(undefined, 'ch-sl');
-    await userEvent.click(await screen.findByRole('button', { name: strings['chan.ownerCode'] }));
+    await userEvent.click(await screen.findByRole('button', { name: guide['owner.get'] }));
     expect(await screen.findByText(strings['chan.codeNote'])).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: strings['chan.cancelCode'] }));
     expect(await screen.findByText(strings['chan.codeCancelled'])).toBeInTheDocument();
     expect(screen.queryByText(strings['chan.codeNote'])).toBeNull();
-    expect(screen.getByRole('button', { name: strings['chan.ownerCode'] })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: guide['owner.get'] })).toBeInTheDocument();
   });
 
   it('an app that has its owner has nothing to cancel', async () => {
     await open(undefined, 'ch-tg');
-    // a connected app keeps its token behind Replace; the page is drawn once that is there
-    await screen.findByRole('button', { name: strings['setup.token.replace'] });
+    // a connected app opens on its settings; the page is drawn once its menu is there
+    await screen.findByRole('button', { name: pages.limits });
     expect(screen.queryByRole('button', { name: strings['chan.cancelCode'] })).toBeNull();
   });
 
@@ -64,7 +67,7 @@ describe('the app drawer of an app waiting for its owner', () => {
 
   it('an owner code that was not sent says the earlier code may still work', async () => {
     await open('channelChangeNotSent', 'ch-sl');
-    await userEvent.click(await screen.findByRole('button', { name: strings['chan.ownerCode'] }));
+    await userEvent.click(await screen.findByRole('button', { name: guide['owner.get'] }));
     expect(await screen.findByText(strings['chan.press.issueNotSent'])).toBeInTheDocument();
     expect(screen.queryByText(strings['chan.codeNote'])).toBeNull();
   });
@@ -73,7 +76,7 @@ describe('the app drawer of an app waiting for its owner', () => {
     await open('channelChangeNotSent', 'ch-sl');
     await userEvent.click(await screen.findByRole('button', { name: strings['chan.cancelCode'] }));
     await screen.findByText(strings['chan.press.cancelNotSent']);
-    await userEvent.click(screen.getByRole('button', { name: strings['chan.ownerCode'] }));
+    await userEvent.click(screen.getByRole('button', { name: guide['owner.get'] }));
     await waitFor(() => expect(screen.queryByText(strings['chan.press.cancelNotSent'])).toBeNull());
     expect(await screen.findByText(strings['chan.press.issueNotSent'])).toBeInTheDocument();
   });
@@ -90,7 +93,7 @@ describe('the app drawer of an app waiting for its owner', () => {
 describe('a code press in Setup whose answer is lost', () => {
   it('pressing Owner code says the code may have changed, never an old code', async () => {
     await open('channelChangePending', 'ch-sl');
-    await userEvent.click(await screen.findByRole('button', { name: strings['chan.ownerCode'] }));
+    await userEvent.click(await screen.findByRole('button', { name: guide['owner.get'] }));
     expect(await screen.findByText(strings['chan.code.mayHaveChanged'])).toBeInTheDocument();
     expect(screen.queryByText(strings['chan.codeNote'])).toBeNull();
   });
@@ -105,7 +108,7 @@ describe('a code press in Setup whose answer is lost', () => {
 describe('the app drawer of an app with people but no owner, under any direct-message policy', () => {
   it('offers the owner code in Setup, where People sends the person who has no owner yet', async () => {
     await open('channelOwnerless', 'ch-tg');
-    expect(await screen.findByRole('button', { name: strings['chan.ownerCode'] })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: guide['owner.get'] })).toBeInTheDocument();
   }, 60_000);
 });
 
@@ -116,35 +119,37 @@ describe('an owner code under a direct-message policy that never redeems it', ()
     // a notice, not a paragraph in the step: a kit Band whose action opens Settings
     const band = note.closest('[role="status"], [role="alert"]') as HTMLElement;
     expect(band).not.toBeNull();
-    expect(screen.getByRole('button', { name: strings['chan.ownerCode'] })).toBeDisabled();
+    // no button that would make a code nobody can use
+    expect(screen.queryByRole('button', { name: guide['owner.get'] })).toBeNull();
     await userEvent.click(within(band).getByRole('button', { name: strings['chan.invite.openSettings'] }));
-    expect(await screen.findByRole('button', { name: new RegExp(strings['set.all']) })).toBeInTheDocument();
+    // The page with the setting that holds the code back, in sight.
+    expect(await screen.findByRole('heading', { name: pages.who })).toBeInTheDocument();
+    expect(screen.getAllByText(strings['set.n.dm_policy']).length).toBeGreaterThan(0);
   }, 60_000);
 
   it('the owner-code policies (owner, pairing) get no such note', async () => {
     await open('channelOwnerless', 'ch-tg');
-    await screen.findByRole('button', { name: strings['chan.ownerCode'] });
+    await screen.findByRole('button', { name: guide['owner.get'] });
     expect(screen.queryByText(strings['chan.ownerCode.needsPolicy'])).toBeNull();
-    expect(screen.getByRole('button', { name: strings['chan.ownerCode'] })).toBeEnabled();
+    expect(screen.getByRole('button', { name: guide['owner.get'] })).toBeEnabled();
   }, 60_000);
 });
 
 describe('a press that was dismissed', () => {
   it('leaves nothing open: a later, unrelated hold is not blamed on the code', async () => {
     await open('channelChangePending', 'ch-sl');
-    await userEvent.click(await screen.findByRole('button', { name: strings['chan.ownerCode'] }));
+    await userEvent.click(await screen.findByRole('button', { name: guide['owner.get'] }));
     expect(await screen.findByText(strings['chan.code.mayHaveChanged'])).toBeInTheDocument();
     // stop tracking the lost answer
     await userEvent.click(screen.getByRole('button', { name: 'Stop tracking' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Stop tracking anyway' }));
     await waitFor(() => expect(screen.queryByText(strings['chan.code.mayHaveChanged'])).toBeNull());
-    // an unrelated change now goes pending: Settings, rename (saved through the unified Save settings footer)
-    await userEvent.click(screen.getByRole('button', { name: strings['chan.rail.settings'] }));
-    const name = await screen.findByRole('textbox', { name: strings['chan.name.label'] });
-    await userEvent.type(name, ' two');
+    // an unrelated change now goes pending: a setting
+    await openSetting('push_events');
+    await userEvent.click(screen.getByRole('checkbox', { name: strings['set.v.push_events.gate'] }));
     await userEvent.click(screen.getByRole('button', { name: strings['set.save'] }));
     expect(await screen.findByText(strings['chan.maybe'])).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: strings['chan.rail.setup'] }));
+    await openPart('owner');
     expect(screen.queryByText(strings['chan.code.mayHaveChanged'])).toBeNull();
   }, 60_000);
 });
@@ -161,12 +166,12 @@ describe('a refused cancel belongs to the drawer\'s code, not to one tab', () =>
       expect(await screen.findByText(strings['chan.press.cancelNotSent'])).toBeInTheDocument();
       // the agent takes the next presses
       st.channelChange = { outcome: 'done', data: { issued: true, demo: { code: 'INV-X', expiresAt: 0 } } };
-      await userEvent.click(screen.getByRole('button', { name: strings['chan.rail.people'] }));
+      await openPart('people');
       // the refusal is about the app's code, so People shows it too
       expect(await screen.findByText(strings['chan.press.cancelNotSent'])).toBeInTheDocument();
       await userEvent.click(await screen.findByRole('button', { name: strings['chan.invite.go'] }));
       await userEvent.click(await screen.findByRole('button', { name: strings['chan.invite.cancel'] }));
-      await userEvent.click(screen.getByRole('button', { name: strings['chan.rail.setup'] }));
+      await openPart('owner');
       await screen.findByRole('button', { name: strings['chan.cancelCode'] });
       expect(screen.queryByText(strings['chan.press.cancelNotSent'])).toBeNull();
     } finally {

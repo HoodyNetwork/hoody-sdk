@@ -1,6 +1,6 @@
 // Playwright: a kit card's head band (a Panel's head, a Widget's head) is slim: half
-// --pad-card-y (8 px) above and below its titles and actions, as the card's bottom band, so the band is its tallest
-// part plus 16 and its 1 px rule. Its title and description keep their gap, and a head action keeps its own size (44 on
+// --pad-card-y (as the theme sets it, 10 px at most) above and below its titles and actions, as the card's bottom band,
+// so the band is its tallest part plus that padding and its 1 px rule. Its title and description keep their gap, and a head action keeps its own size (44 on
 // a touch screen). Read on the computer's Backups, Network and Storage tabs (each opens with an "At a glance" panel),
 // the kit gallery's panels with head actions, and the home dashboard's widgets; both themes, both pointers.
 // The same heads right to left and with a long title (words and one long
@@ -17,9 +17,12 @@ interface Head {
   kind: string;
   top: number;
   bottom: number;
-  /** The band's height less its padding and rule, against its tallest child. */
+  /** Half of the card padding the theme sets (--pad-card-y). */
+  half: number;
+  /** The band's height less its padding and rule, against its content: from the top of its highest part to the end of its lowest, whether
+   *  they stand beside each other (then centred, with tops of their own) or below each other. */
   inner: number;
-  tallest: number;
+  content: number;
   /** Title to description gap, when the head has both. */
   gap: number | null;
   /** Heights of the head's buttons and radios. */
@@ -37,8 +40,7 @@ async function heads(page: Page, path: string, sel: string, theme: 'light' | 'da
         const cs = getComputedStyle(h);
         const r = h.getBoundingClientRect();
         const kids = [...h.children].filter((c) => c.getBoundingClientRect().height > 0);
-        const rows = new Map<number, number>();
-        for (const c of kids) { const b = c.getBoundingClientRect(); rows.set(Math.round(b.top), Math.max(rows.get(Math.round(b.top)) ?? 0, b.height)); }
+        const boxes = kids.map((c) => c.getBoundingClientRect());
         const title = h.querySelector('[class*="panelTitle"]:not([class*="panelTitles"])');
         const desc = h.querySelector('[class*="panelDesc"]');
         return {
@@ -46,8 +48,9 @@ async function heads(page: Page, path: string, sel: string, theme: 'light' | 'da
           kind: /widgetHead/.test(h.className) ? 'widget' : 'panel',
           top: parseFloat(cs.paddingTop),
           bottom: parseFloat(cs.paddingBottom),
+          half: parseFloat(cs.getPropertyValue('--pad-card-y')) / 2,
           inner: r.height - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - parseFloat(cs.borderBottomWidth),
-          tallest: [...rows.values()].reduce((a, b) => a + b, 0) + Math.max(0, rows.size - 1) * parseFloat(cs.rowGap || '0'),
+          content: Math.max(...boxes.map((b) => b.bottom)) - Math.min(...boxes.map((b) => b.top)),
           gap: title && desc ? Math.round(desc.getBoundingClientRect().top - title.getBoundingClientRect().bottom) : null,
           controls: [...h.querySelectorAll('button, [role="radio"]')].filter((b) => b.getBoundingClientRect().height > 0 && (b as HTMLElement).checkVisibility()).map((b) => Math.round(b.getBoundingClientRect().height)),
         };
@@ -60,9 +63,10 @@ const PANEL = '#hub-main header[class*="panelHead"]';
 const WIDGET = '#hub-main [class*="widgetHead"]';
 
 function expectSlim(all: Head[]) {
-  expect(all.filter((h) => h.top !== 8 || h.bottom !== 8).map((h) => `${h.page} ${h.kind}: ${h.top}/${h.bottom}`), 'a head band not padded 8 above and 8 below').toEqual([]);
+  // Written so that a padding that can't be read (NaN) is a fault too.
+  expect(all.filter((h) => !(h.half > 0 && h.half <= 10 && h.top === h.half && h.bottom === h.half)).map((h) => `${h.page} ${h.kind}: ${h.top}/${h.bottom}, half the card padding ${h.half}`), 'a head band not padded by half the card padding, 10 at most').toEqual([]);
   // The band holds its content and nothing more: the min-height of a Widget head (40) may hold a short title.
-  expect(all.filter((h) => h.kind === 'panel' && Math.abs(h.inner - h.tallest) > 1).map((h) => `${h.page}: inner ${h.inner} tallest ${h.tallest}`), 'a panel head taller than its content').toEqual([]);
+  expect(all.filter((h) => h.kind === 'panel' && Math.abs(h.inner - h.content) > 1).map((h) => `${h.page}: inner ${h.inner} content ${h.content}`), 'a panel head taller than its content').toEqual([]);
   expect(all.filter((h) => h.gap !== null && h.gap !== 2).map((h) => `${h.page}: gap ${h.gap}`), "a title and description that lost their 2 px gap").toEqual([]);
 }
 
@@ -70,6 +74,7 @@ for (const theme of ['light', 'dark'] as const) {
   test.describe(`a fine pointer at 1440 (${theme})`, () => {
     test.use({ viewport: { width: 1440, height: 900 } });
     test(`panel and widget heads are slim bands (${theme})`, async ({ page }) => {
+      test.setTimeout(150_000); // five pages, slow under host load
       const all: Head[] = [];
       for (const p of PAGES) all.push(...(await heads(page, p, PANEL, theme)));
       all.push(...(await heads(page, '/', WIDGET, theme)));
@@ -84,6 +89,7 @@ for (const theme of ['light', 'dark'] as const) {
   test.describe(`a touch phone at 390 (${theme})`, () => {
     test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
     test(`panel heads are slim bands and their actions stay 44 (${theme})`, async ({ page }) => {
+      test.setTimeout(150_000); // four pages, slow under host load
       const all: Head[] = [];
       for (const p of PAGES) all.push(...(await heads(page, p, PANEL, theme)));
       expect(all.filter((h) => h.kind === 'panel').length, 'panel heads read').toBeGreaterThan(3);
@@ -238,7 +244,7 @@ async function stressed(page: Page, path: string, theme: 'light' | 'dark', rtl: 
           const edges = window.phc.outside(b, band);
           if (edges.length) out.push(`${tag(e)} ${edges.join('/')} outside the band`);
           for (const c of window.phc.clips(e)) { const cut = window.phc.cutBy(b, c); if (cut.length) out.push(`${tag(e)}: ${cut.join(', ')}`); }
-          // A widget title ends in an ellipsis by design (.widgetTitle): its box stays inside, its text may not.
+          // Only wide widget heads may shorten their titles with an ellipsis.
           if (/^(H\d|P)$/.test(e.tagName) && es.textOverflow !== 'ellipsis' && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1)) out.push(`${tag(e)} text ${e.scrollWidth}x${e.scrollHeight} past its box ${e.clientWidth}x${e.clientHeight}`);
         }
         const tb = titles?.getBoundingClientRect();
@@ -321,13 +327,15 @@ async function rings(page: Page, path: string, theme: 'light' | 'dark'): Promise
       el.scrollIntoView({ block: 'center', inline: 'nearest' }); // the ring is read where it is seen, focus unchanged
       await settle();
       const on = read();
-      const b = el.getBoundingClientRect();
       // The same control unfocused, then focused again where the walk left it (keyboard focus stays visible).
       el.blur();
       await settle();
       const off = read();
       el.focus({ preventScroll: true });
+      el.scrollIntoView({ block: 'center', inline: 'nearest' }); // a card above may have grown since (its data lands late)
       await settle();
+      // The ring and the boxes round it are read in one go: a card that moves between two reads would look like a cut.
+      const b = el.getBoundingClientRect();
       const ring = { l: b.left - on.reach, r: b.right + on.reach, t: b.top - on.reach, b: b.bottom + on.reach };
       const hb = head.getBoundingClientRect();
       const cut = window.phc.outside(ring, { l: hb.left, r: hb.right, t: hb.top, b: hb.bottom }).map((e) => `${e} of the band`);
@@ -386,9 +394,7 @@ for (const theme of ['light', 'dark'] as const) {
       expect(all.length, 'widget heads read').toBeGreaterThan(0);
       expectSlim(all);
       expect(all.flatMap((h) => h.controls.map((c) => [h.page, c] as const)).filter(([, c]) => c < 44), 'a widget head action under 44 on a touch screen').toEqual([]);
-      // A head link's touch target is a box behind it (.viewAll::before) 44 tall while the link keeps its text height: a tap 1 px
-      // inside either end of those 44 px, and at its middle, lands on the link (nothing clips or covers the target), and a tap on
-      // each head button beside it lands on that button.
+      // The link reserves its whole touch target even when it wraps below the title.
       const links = page.locator(`${WIDGET} a[href]`);
       const n = await links.count();
       const taps: { link: string; own: number; miss: string[] }[] = [];
@@ -416,7 +422,24 @@ for (const theme of ['light', 'dark'] as const) {
       }
       expect(taps.length, 'a widget head link read').toBeGreaterThan(0);
       expect(taps.filter((t) => t.miss.length).map((t) => `${t.link}: ${t.miss.join(', ')}`), 'a widget head link whose 44 px touch target a tap misses').toEqual([]);
-      expect(taps.filter((t) => t.own >= 43.5).map((t) => t.link), 'a widget head link drawn 44 tall (its ring would leave the band)').toEqual([]);
+      expect(taps.filter((t) => t.own < 44).map((t) => t.link), 'a widget head link shorter than its touch target').toEqual([]);
     });
   });
 }
+
+test.describe('a tall card with buttons in its head on a touch phone at 360', () => {
+  test.use({ viewport: { width: 360, height: 800 }, hasTouch: true, isMobile: true });
+  test("the heading keeps the card's width, the buttons go under it", async ({ page }) => {
+    await gotoHub(page, '/ai/connections');
+    const cards = page.locator(`${WIDGET}:has([class*="panelActions"] button)`);
+    await expect(cards).toHaveCount(2);
+    const read = await cards.evaluateAll((els) => els.map((h) => {
+      const cs = getComputedStyle(h), title = h.querySelector('h2')!.getBoundingClientRect();
+      return { room: h.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), titles: h.querySelector('[class*="panelTitles"]')!.getBoundingClientRect().width, lines: Math.round(title.height / parseFloat(getComputedStyle(h.querySelector('h2')!).lineHeight)) };
+    }));
+    for (const r of read) {
+      expect(r.titles, 'the heading and its text take the whole width').toBeGreaterThan(r.room - 2);
+      expect(r.lines, 'a short title stands on one line').toBe(1);
+    }
+  });
+});

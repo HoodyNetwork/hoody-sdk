@@ -69,11 +69,10 @@ describe('StatTile tip', () => {
 });
 
 describe('WidgetStat tip', () => {
-  it('without a tip the caption sits directly beside the number', () => {
-    const { container } = render(<WidgetStat value="12" caption="failed in the last hour" />);
-    expect(container.querySelector(`.${ws.statText}`)?.outerHTML).toBe(
-      `<div class="${ws.statText}"><span class="${ws.value} ${ws.t_neutral}">12</span><span class="${ws.caption}">failed in the last hour</span></div>`,
-    );
+  it('the number and its caption are one phrase, also as the quiet line with its bar, which says nothing of its own', () => {
+    const { container } = render(<><WidgetStat value="3" caption="unread" /><WidgetStat quiet value="12 of 100" caption="sent today" used={12} /></>);
+    expect([...container.querySelectorAll(`.${ws.statText}`)].map((x) => x.textContent)).toEqual(['3 unread', '12 of 100 sent today']);
+    expect(screen.queryByRole('meter')).toBeNull();
   });
 
   it('with a tip an icon-form InfoTip follows the caption, named by it', () => {

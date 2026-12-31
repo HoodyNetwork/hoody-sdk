@@ -1,7 +1,7 @@
 // Vitest: what waits on the person in a chat app, the Chat apps badge, the bind command as each app accepts
 // it, the Bot's private-chat address, the code lifetime and the Setup track's privacy step, all read from the channel list.
 import { describe, expect, it } from 'vitest';
-import { badgeCount, botAddress, commandText, groupMode, mentionOnly, pairingMinutes, privacyOn, setupSteps, waitingOf } from './chatFlow';
+import { badgeCount, botAddress, commandText, groupCommandText, groupMode, mentionOnly, pairingMinutes, privacyOn, setupSteps, waitingOf } from './chatFlow';
 import { channelOf, type Channel, type ChatRow } from './data';
 
 const view = (eff: Record<string, unknown> = {}) => ({ settings: {}, effective: Object.fromEntries(Object.entries(eff).map(([k, v]) => [k, { value: v, source: 'channel' }])) });
@@ -101,6 +101,15 @@ describe('commandText', () => {
   it('is null when the app turned the command off, and present when its list has it', () => {
     expect(commandText(app({ view: view({ chat_commands: ['status', 'help'] }) }), 'bind')).toBeNull();
     expect(commandText(app({ view: view({ chat_commands: ['bind'] }) }), 'bind')).toBe('/bind');
+  });
+
+  it('in a group the command names the bot: joined on Telegram, a mention after it elsewhere', () => {
+    const identity = { name: 'Atlas', username: 'atlas_bot', inviteUrl: '' };
+    expect(groupCommandText(app({ identity }), 'bind', '@Bot')).toBe('/bind@atlas_bot');
+    expect(groupCommandText(app(), 'bind', '@Bot')).toBe('/bind');
+    expect(groupCommandText(app({ kind: 'discord', identity }), 'bind', '@Bot')).toBe('!bind @atlas_bot');
+    expect(groupCommandText(app({ kind: 'slack' }), 'bind', '@Bot')).toBe('!bind @Bot');
+    expect(groupCommandText(app({ identity, view: view({ chat_commands: ['help'] }) }), 'bind', '@Bot')).toBeNull();
   });
 });
 

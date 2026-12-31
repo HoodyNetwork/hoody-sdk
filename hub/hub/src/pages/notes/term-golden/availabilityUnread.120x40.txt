@@ -10,7 +10,7 @@
  Vault                 │     Get a server   Try again
                        │
 On this computer       │
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

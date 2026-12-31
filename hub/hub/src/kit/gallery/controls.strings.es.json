@@ -1,5 +1,13 @@
 {
   "tab": "Controles",
+  "frame.title": "Tamaños de los controles",
+  "frame.meta": "Cambia el tamaño de toda la fila. Ambos tamaños conservan el área táctil completa.",
+  "frame.regular": "Normal",
+  "frame.compact": "Compacto",
+  "frame.reset": "Restablecer ejemplo",
+  "filter.label": "Control",
+  "filter.all": "Todos los controles",
+  "filter.empty": "No hay controles que coincidan. Cambia de control o borra la búsqueda.",
   "sec.soft": "Desactivado, con el motivo",
   "sec.softDesc": "Un control desactivado que puede recibir el foco y muestra el motivo. En un formulario, como enlace o como disparador, no hace nada.",
   "label.reason": "Detén primero la computadora",
@@ -34,13 +42,5 @@
   "label.radio": "Plan",
   "label.tabs": "Secciones",
   "sec.tabsRow": "Pestañas en una fila de controles de la barra de herramientas",
-  "sec.tabsRowDesc": "toolbarRow: las pestañas y los controles de ambos lados tienen la misma altura y están alineados.",
-  "frame.title": "Tamaños de los controles",
-  "frame.meta": "Cambia el tamaño de toda la fila. Ambos tamaños conservan el área táctil completa.",
-  "frame.regular": "Normal",
-  "frame.compact": "Compacto",
-  "frame.reset": "Restablecer ejemplo",
-  "filter.label": "Control",
-  "filter.all": "Todos los controles",
-  "filter.empty": "No hay controles que coincidan. Cambia de control o borra la búsqueda."
+  "sec.tabsRowDesc": "toolbarRow: las pestañas y los controles de ambos lados tienen la misma altura y están alineados."
 }

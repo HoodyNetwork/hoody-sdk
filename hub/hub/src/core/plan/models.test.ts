@@ -52,12 +52,14 @@ describe('the rows', () => {
   it('the short list: the newest of each family, no alias beside its full name', () => {
     const r = planRows('claude', [M('claude-opus-5-5'), M('claude-opus-5-6', 'Claude Opus 5.6'), M('claude-sonnet-5-6'), M('claude-haiku-5-5'), M('sonnet'), M('haiku')], 'Claude');
     expect(r.short.map((x) => x.label)).toEqual(['Claude Opus 5.6', 'Claude Sonnet 5.6', 'Claude Haiku 5.5']);
-    expect(r.all.map((x) => x.label)).toEqual(['Claude Opus 5.5', 'Claude Opus 5.6', 'Claude Sonnet 5.6', 'Claude Haiku 5.5']);
+    expect(r.all.map((x) => x.label)).toEqual(['Claude Opus 5.6', 'Claude Sonnet 5.6', 'Claude Opus 5.5', 'Claude Haiku 5.5']);
     expect(r.short[0]).toEqual({ spec: 'claude-code/claude-opus-5-6', label: 'Claude Opus 5.6', member: 'claude' });
   });
 
   it('an agent that names only aliases: those, by their names', () => {
-    expect(planRows('claude', [M('opus'), M('sonnet')], 'Claude').short.map((x) => x.label)).toEqual(['Claude Opus', 'Claude Sonnet']);
+    const rows = planRows('claude', [M('opus'), M('sonnet')], 'Claude');
+    expect(rows.short.map((x) => x.label)).toEqual(['Claude Opus']);
+    expect(rows.all.map((x) => x.label)).toEqual(['Claude Opus', 'Claude Sonnet']);
   });
 
   it('no list (not read, or an agent that names none): the plan\'s own default, one row; nothing is made up', () => {

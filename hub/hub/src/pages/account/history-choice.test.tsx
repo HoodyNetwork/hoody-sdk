@@ -32,11 +32,19 @@ describe('security history: one key for the switch and the list', () => {
   });
 
   it('choosing Everything loads the full history', async () => {
-    const { router } = await renderPage(page);
+    const { router } = await renderPage(page, { path: '/account?section=history' });
     expect(await refusedShown()).toBe(false);
     await userEvent.click(await segment(strings['h.all']));
     await waitFor(async () => expect(await refusedShown()).toBe(true), SLOW);
     expect((await segment(strings['h.all'])).getAttribute('aria-checked')).toBe('true');
     expect((router.state.location.search as Record<string, unknown>).histhistory).toBe('all');
+  });
+
+  it('a list that cannot be read keeps the switch: the other list stays one press away', async () => {
+    const { router } = await renderPage(page, { state: 'history-error', path: '/account?section=history' });
+    expect((await segment(strings['h.signins'])).getAttribute('aria-checked')).toBe('true');
+    await userEvent.click(await segment(strings['h.all']));
+    await waitFor(() => expect((router.state.location.search as Record<string, unknown>).histhistory).toBe('all'), SLOW);
+    expect((await segment(strings['h.all'])).getAttribute('aria-checked')).toBe('true');
   });
 });

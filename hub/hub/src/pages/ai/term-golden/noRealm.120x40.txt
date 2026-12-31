@@ -3,14 +3,14 @@
  Computers             │
  Files                 │
  Bots                  │  What should we do?
- Email               3 │
+ Email               3 │  Give an agent a task, or just chat with a model.
  Domains               │
  Board                 │
- Demo                  │  · Pick a computer
- Vault                 │    AI runs on one of your computers. Pick one in the top bar.
-                       │
-On this computer ▾     │    [Pick a computer]
- Programs              │
+ Demo                  │
+ Vault                 │  · Pick a computer
+                       │    AI runs on one of your computers. Pick one in the top bar.
+On this computer ▾     │
+ Programs & apps       │    [Pick a computer]
  Schedules             │
  Scripts               │
  Logs                  │

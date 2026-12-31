@@ -9,11 +9,13 @@
 // HeldBand, as in Browse), in the table's notices under their computer. Computers listed: the panes' computers, then
 // any computer something is on its way, held or followed on, in any realm (transfers stay listed under their
 // computer after a realm switch), or has a result on that nobody dismissed yet.
-import { AnatomySection, Band, createColumnHelper, DataTable, Facts, Meter, Stack, StatusPill, TextButton, hubLocale, useSearch, useStrings, type Fact, type SectionState } from '@kit';
-import { sendingChanges, useAttemptsVersion, useChangesVersion, useShownRealm } from '@core';
-import { useMemo, useState } from 'react';
+import { AnatomySection, Band, CellLines, createColumnHelper, DataTable, Facts, fitWidth, LinkButton, Meter, RowNote, Stack, StatusPill, TextButton, hubLocale, useDrawnType, useSearch, useStrings, type Fact, type SectionState } from '@kit';
+import { EmptyScene, Surface } from '@kit/look';
+import { hostEnv, sendingChanges, useAttemptsVersion, useChangesVersion, useCurrentComputer, useShownRealm } from '@core';
+import { useContext, useMemo, useState } from 'react';
 import { HeldBand } from '../changes';
-import { FILES_LOCK, stateOf, useComputersWithResults, useHeldOn, useUploadsOn, type ChangeIdentity, type FilesComputer, type FilesComputers } from '../data';
+import type { ExtractRun } from '../archive';
+import { FILES_LOCK, stateOf, useComputersWithResults, useExtractRuns, useHeldOn, useUploadsOn, type ChangeIdentity, type FilesComputer, type FilesComputers } from '../data';
 import { paneNamed, panesOf } from '../logic';
 import { RestDialog } from '../Rest';
 import { computerWhy } from '../reach/reach.pure';
@@ -21,8 +23,12 @@ import { useBatches, useComputersWithUploads } from '../uploadRun';
 import { busyComputers, useRoutes } from './routes';
 import { useHeldLinks, useLinkEntries, useRunning } from '../link/data';
 import { useLinkLines } from '../link/LinkBand';
-import { GLANCE_OF, HeldLinkRow, KeyedStore, LinkEntryRow, RowStore, RunningRow, STATE_TONE, orderOf, sendingRow, useStore, usePut, type TransferRow } from './rows';
+import { useSayMade } from '../made';
+import { DETAIL_ROOM } from './detailRoom';
+import { MovingRows } from './MovingRows';
+import { ExtractRow, GLANCE_OF, HeldLinkRow, KeyedStore, LinkEntryRow, RowStore, RunningRow, STATE_TONE, orderOf, sendingRow, useStore, usePut, type TransferRow } from './rows';
 import strings from './transfers.strings.en.json';
+import { AroundTransfers } from './waits';
 
 type T = ReturnType<typeof useStrings<typeof strings>>;
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' ? (v as Record<string, unknown>) : {});
@@ -43,7 +49,11 @@ export function useTransferComputers(computers: FilesComputers, single: boolean)
   const search = useSearch();
   const rows = computers.rows ?? [];
   const panes = panesOf(search);
-  const shown = new Set([panes.a, ...(single ? [] : [panes.b])].flatMap((u) => { const c = paneNamed(computers, u); return c ? [c.id] : []; }));
+  // An address that names none (the menu's own line) is about the top bar's computer: else what runs there would not be read.
+  const top = useCurrentComputer()?.container.id;
+  const named = [panes.a, ...(single ? [] : [panes.b])].flatMap((u) => { const c = paneNamed(computers, u); return c ? [c.id] : []; });
+  const own = !panes.a.handle && !panes.a.id ? rows.filter((c) => c.id === top).map((c) => c.id) : [];
+  const shown = new Set([...own, ...named]);
   const uploads = useComputersWithUploads();
   const results = useComputersWithResults(useShownRealm());
   const listed = new Map([...results, ...uploads, ...busyComputers(entries)]);
@@ -51,6 +61,15 @@ export function useTransferComputers(computers: FilesComputers, single: boolean)
   const rest = [...listed].filter(([id]) => !shown.has(id))
     .map(([id, name]): FilesComputer => rows.find((c) => c.id === id) ?? routed(id) ?? { id, name: name || id.slice(-4), project_id: '', server_name: '', status: '', rules: 'unknown' });
   return { list: [...first, ...rest.sort((a, b) => a.name.localeCompare(b.name, hubLocale()))], shown };
+}
+
+/** No folder is drawn on this tab. */
+const NO_FOLDER: readonly string[] = [];
+
+/** One computer's held changes; a copy or move proved made is said, with the way to its folder. */
+function HeldHere({ c, onRest }: { c: FilesComputer; onRest: (id: ChangeIdentity) => void }) {
+  const sayMade = useSayMade(c, NO_FOLDER);
+  return <HeldBand c={c} onMade={sayMade} onRest={onRest} />;
 }
 
 /** One computer's read of its running downloads, and what its held changes and uploads add to the glance. */
@@ -76,6 +95,13 @@ interface ComputerState {
 const COL = createColumnHelper<TransferRow>();
 const itemText = (r: TransferRow) => (r.to === null ? r.item : `${r.item} → ${r.to}`);
 
+/** The empty state on the web, unless files that wait stand on the page already. */
+function NothingMoves() {
+  const t = useStrings(strings);
+  const { waits, files } = useContext(AroundTransfers);
+  return waits ? null : <Surface><EmptyScene scene="files" picture="transfer" title={t('empty.title')} why={t('empty.body')} action={files ? <LinkButton href={files}>{t('empty.open')}</LinkButton> : undefined} /></Surface>;
+}
+
 export function Transfers({ computers, single }: { computers: FilesComputers; single: boolean }) {
   const t = useStrings(strings);
   const { list, shown } = useTransferComputers(computers, single);
@@ -87,17 +113,35 @@ export function Transfers({ computers, single }: { computers: FilesComputers; si
   useChangesVersion();
   // A change core cannot attribute is on no computer: its notice says so, and it still counts as moving.
   const unattributed = sendingChanges(FILES_LOCK).filter((x) => !x.attributed).length;
+  const drawn = useDrawnType();
+  // The name sets the preferred width. Progress sets the minimum, including the meter and gap when present.
+  const progressWidth = useMemo(() => Math.max(
+    220,
+    fitWidth(rows.map((r) => r.progress?.pct != null ? r.progress.words : ''), { drawn, extra: 72, max: 280 }),
+    fitWidth(rows.map((r) => r.progress?.pct === null ? r.progress.words : ''), { drawn, max: 280 }),
+  ), [drawn, rows]);
+  // A state may break between its words, never inside one: the widest word with the dot, its gap and the cell's padding.
+  const stateWidth = useMemo(() => fitWidth(rows.flatMap((r) => t(`state.${r.state}`).split(' ')), { drawn, extra: 14 }), [drawn, rows, t]);
   const columns = useMemo(() => [
     // A list row's line 2 holds three fields: "computer · what", the progress and the details (never cut off).
     COL.display({ id: 'onWhat', header: t('col.computer'), meta: { list: 'meta', table: false, label: t('col.computer') }, cell: (x) => t('list.onWhat', { computer: x.row.original.computer, what: t(`what.${x.row.original.what}`) }) }),
-    COL.display({ id: 'on', header: t('col.computer'), meta: { list: false, label: t('col.computer'), priority: 2, size: 'fit', fitText: (r) => r.computer, maxWidth: 200 }, cell: (x) => x.row.original.computer }),
-    COL.display({ id: 'what', header: t('col.what'), meta: { list: false, label: t('col.what'), priority: 3, size: 'fit', fitText: (r) => t(`what.${r.what}`) }, cell: (x) => t(`what.${x.row.original.what}`) }),
-    COL.display({ id: 'item', header: t('col.item'), meta: { pinned: true, list: 'primary', label: t('col.item'), size: 'fit', fitText: itemText, maxWidth: 360 }, cell: (x) => itemText(x.row.original) }),
+    COL.display({ id: 'on', header: t('col.computer'), meta: { list: false, label: t('col.computer'), priority: 2, size: 'fit', minWidth: 60, fitText: (r) => r.computer, maxWidth: 200 }, cell: (x) => x.row.original.computer }),
+    COL.display({ id: 'what', header: t('col.what'), meta: { list: false, label: t('col.what'), priority: 3, size: 'fit', minWidth: 60, fitText: (r) => t(`what.${r.what}`) }, cell: (x) => t(`what.${x.row.original.what}`) }),
+    COL.display({ id: 'listItem', header: t('col.item'), meta: { list: 'primary', table: false, label: t('col.item') }, cell: (x) => itemText(x.row.original) }),
+    COL.display({
+      id: 'item',
+      header: t('col.item'),
+      meta: { pinned: true, list: false, label: t('col.item'), size: 'fit', fitText: itemText, minWidth: progressWidth, maxWidth: 360 },
+      cell: (x) => {
+        const p = x.row.original.progress;
+        if (!p) return itemText(x.row.original);
+        return <CellLines>{itemText(x.row.original)}<RowNote>{p.pct === null ? null : <Meter value={p.pct} tone="neutral" label={t('progress.meter', { name: x.row.original.item, done: p.words })} />} {p.words}</RowNote></CellLines>;
+      },
+    }),
     COL.display({
       id: 'progress',
       header: t('col.progress'),
-      // The meter (60 px) and its gap beside the words.
-      meta: { list: 'meta', label: t('col.progress'), priority: 2, size: 'fit', fitText: (r) => r.progress?.words ?? '', fitPad: 72, maxWidth: 280 },
+      meta: { list: 'meta', table: false, listWraps: true, label: t('col.progress') },
       cell: (x) => {
         const p = x.row.original.progress;
         if (!p) return null;
@@ -107,16 +151,15 @@ export function Transfers({ computers, single }: { computers: FilesComputers; si
     COL.display({
       id: 'state',
       header: t('col.state'),
-      meta: { list: 'status', label: t('col.state'), size: 'fit', fitText: (r) => t(`state.${r.state}`), fitPad: 24 },
+      meta: { list: 'status', label: t('col.state'), size: 'fit', fitText: (r) => t(`state.${r.state}`), fitPad: 24, minWidth: stateWidth },
       cell: (x) => <StatusPill tone={STATE_TONE[x.row.original.state]} fullWidth>{t(`state.${x.row.original.state}`)}</StatusPill>,
     }),
-    // What the state alone does not say (a failed Cancel, what Check again found, a row that may have finished): cut with
-    // its tooltip when the row is narrow, kept at every table width (priority 1, as State) and on a list row's line 2.
-    COL.display({ id: 'detail', header: t('col.detail'), meta: { list: 'meta', label: t('col.detail'), priority: 1, size: 'fill' }, cell: (x) => x.row.original.detail }),
-  ], [t]);
+    // Details take the remaining room and wrap in both layouts.
+    COL.display({ id: 'detail', header: t('col.detail'), meta: { list: 'meta', listWraps: true, wraps: true, label: t('col.detail'), priority: 1, size: 'fill', ...DETAIL_ROOM }, cell: (x) => x.row.original.detail }),
+  ], [t, progressWidth, stateWidth]);
 
   if (list.length === 0 && unattributed === 0) {
-    return (
+    return hostEnv().browserPage === true ? <NothingMoves /> : (
       <AnatomySection
         id="files-transfers-none"
         title={t('title')}
@@ -135,11 +178,12 @@ export function Transfers({ computers, single }: { computers: FilesComputers; si
   // With no row yet and one computer, its failed read is the table's own state; otherwise every failed read is a notice
   // that names its computer, each with its own Check again.
   const ownFailed = rows.length === 0 && list.length === 1 ? failed[0] : undefined;
+  const scene = hostEnv().browserPage === true;
   const state: SectionState = rows.length > 0 ? { kind: 'ready' }
     : ownFailed ? { kind: 'failed', error: ownFailed.error, onRetry: () => void ownFailed.retry() }
       : reading.length > 0 ? { kind: 'loading', variant: 'table', rows: 1 }
         : quiet && unattributed === 0
-          ? { kind: 'notHere', icon: 'download', title: t('empty.title'), body: t('empty.body') }
+          ? scene ? { kind: 'ready' } : { kind: 'notHere', icon: 'download', title: t('empty.title'), body: t('empty.body') }
           : { kind: 'ready' };
 
   // Every notice of the table: a change on no computer, a failed read beside rows, then each computer's held Files
@@ -152,25 +196,26 @@ export function Transfers({ computers, single }: { computers: FilesComputers; si
           {x.stale ? t('running.stale', { computer: x.name }) : t('running.failed', { computer: x.name })}
         </Band>
       ))}
-      {list.map((c) => <HeldBand key={`held:${c.id}`} c={c} onRest={(id) => setRest({ c, id })} />)}
+      {list.map((c) => <HeldHere key={`held:${c.id}`} c={c} onRest={(id) => setRest({ c, id })} />)}
     </>
   );
 
   return (
     <Stack>
       {list.map((c, i) => <OnComputer key={c.id} c={c} index={i} shown={shown.has(c.id)} away={computerWhy(computers, c.id)} rowStore={rowStore} stateStore={stateStore} />)}
-      <Glance t={t} rows={rows} states={states} unattributed={unattributed} />
+      {scene ? null : <Glance t={t} rows={rows} states={states} unattributed={unattributed} />}
       <AnatomySection
         id="files-transfers"
         title={t('title')}
-        description={quiet && unattributed === 0 ? undefined : t('lede')}
-        headless={quiet && unattributed === 0}
+        description={scene || (quiet && unattributed === 0) ? undefined : t('lede')}
+        headless={scene || (quiet && unattributed === 0)}
         state={state}
         note={reading[0] ? t('running.reading', { computer: reading[0].name }) : rows.length > 0 || failed.length > 0 || (quiet && unattributed === 0) ? undefined : !quiet ? t('empty.others') : quietOn.length === 1 ? t('quiet', { computer: quietOn[0]!.name }) : t('empty.title')}
         notices={notices}
         flush
       >
-        {rows.length > 0 ? (
+        {scene && rows.length === 0 && !ownFailed && reading.length === 0 && quiet && unattributed === 0 ? <NothingMoves /> : null}
+        {rows.length > 0 && scene ? <MovingRows rows={rows} store={rowStore} /> : rows.length > 0 ? (
         <DataTable
           label={t('title')}
           data={rows}
@@ -241,13 +286,18 @@ function OnComputer({ c, index, shown, away, rowStore, stateStore }: { c: FilesC
     error: failed ? q.error : null, retry: () => void q.refetch(), busy, moving, unknown,
   });
   const put = rowStore.put;
-  const sendRows = sending.map((x, i) => sendingRow(t, c, obj(x.identity), `send:${c.id}:${i}`, orderOf(index, 1, i)));
+  // An extract this tab sent is one row: the computer's own, with how far it is and Stop. One that may have gone through keeps its
+  // line above, which has both already.
+  const isRun = (id: unknown, r: ExtractRun) => { const o = obj(id); return o.kind === 'extract' && text(o.path) === r.archive; };
+  const runs = useExtractRuns(c, on).filter((r) => !heldChanges.some((h) => isRun(h.identity, r)));
+  const sendRows = sending.filter((x) => !runs.some((r) => isRun(x.identity, r))).map((x, i) => sendingRow(t, c, obj(x.identity), `send:${c.id}:${i}`, orderOf(index, 1, i)));
   return (
     <>
       {sendRows.map((r) => <Put key={r.key} put={put} row={r} />)}
       {lines.mine.map(({ e, rec, retry }, i) => <LinkEntryRow key={e.id} c={c} e={e} rec={rec} retry={retry} away={away} put={put} order={orderOf(index, 2, i)} />)}
       {lines.held.map((h, i) => <HeldLinkRow key={h.hold.id} c={c} held={h} put={put} order={orderOf(index, 3, i)} />)}
       {running.map((r, i) => <RunningRow key={r.id} c={c} r={r} put={put} order={orderOf(index, 4, i)} stale={failed} />)}
+      {runs.map((r, i) => <ExtractRow key={r.id} c={c} r={r} own={sending.some((x) => isRun(x.identity, r))} put={put} order={orderOf(index, 5, i)} />)}
     </>
   );
 }

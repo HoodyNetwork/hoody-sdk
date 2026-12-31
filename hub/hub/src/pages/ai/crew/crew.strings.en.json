@@ -1,0 +1,18 @@
+{
+  "kit.model": "Model",
+  "kit.computer": "Computer",
+  "kit.agent": "Role",
+  "kit.agentTip": "A role says what the agent is good at in this chat and which tools it may use.",
+  "kit.folder": "Folder",
+  "kit.approvals": "Approvals",
+  "kit.all": "All options",
+  "acc.left": "{{pct}}% left",
+  "acc.week": "This week",
+  "acc.hours": "5 hours",
+  "acc.leftName": "{{pool}}: {{pct}}% left, resets {{when}}",
+  "more.title": "Carry on in a folder",
+  "more.none": "Folders you chat in are listed here.",
+  "shelf.label": "On {{computer}}",
+  "shelf.files": "Files",
+  "shelf.folder": "Changes"
+}

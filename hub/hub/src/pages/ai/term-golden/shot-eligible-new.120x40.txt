@@ -3,14 +3,14 @@
  Computers             │
  Files                 │
  Bots                  │  What should we do?
- Email                 │
+ Email                 │  Give an agent a task, or just chat with a model.
  Domains               │
  Board                 │
- Demo                  │  · AI chats run on a computer.
- Vault                 │    Take a shared plan, or rent a whole machine.
-                       │
-On this computer       │     Get a server   Have an invite code?
- Programs              │
+ Demo                  │
+ Vault                 │  · AI chats run on a computer.
+                       │    Take a shared plan, or rent a whole machine.
+On this computer       │
+ Programs & apps       │     Get a server   Have an invite code?
  Schedules             │
  Scripts               │
  Logs                  │

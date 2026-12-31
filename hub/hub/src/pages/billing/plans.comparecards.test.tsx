@@ -2,6 +2,7 @@
 // four values in each card (Free is not compared). Every card keeps its last field, Bare metal.
 import { renderPage, screen, within } from '@app/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { askHref } from './getserver/offers.pure';
 import page from './page';
 import strings from './strings.en.json';
 import type * as Kit from '@kit';
@@ -29,9 +30,10 @@ beforeEach(() => {
 
 describe('Compare plans as cards, three plans on sale', () => {
   it('every card names all four: each plan and Bare metal, in the columns order, and no Free', async () => {
-    await renderPage(page, { path: '/billing' });
-    const region = await screen.findByRole('region', { name: strings['plans.cmp.title'] }, { timeout: 15_000 });
-    const tb = await within(region).findByRole('table', {}, { timeout: 15_000 });
+    // In the "Get a server" window's step with every detail; the Servers page has a table of its own.
+    await renderPage(page, { path: askHref({ need: 'servers', from: null, sub: null, step: 'details', pick: null, city: null, months: null, days: null }) });
+    const win = await screen.findByRole('dialog', {}, { timeout: 15_000 });
+    const tb = await within(win).findByRole('table', {}, { timeout: 15_000 });
     const cards = [...tb.querySelectorAll('tbody tr[data-row-id]')].map((tr) => tr.textContent ?? '');
     const names = ['Alpha', 'Beta', 'Gamma', strings['plans.bareMetal']];
     for (const label of [strings['col.price'], strings['buy.resComputers'], strings['plans.hardware'], strings['plans.cmp.vms']]) {

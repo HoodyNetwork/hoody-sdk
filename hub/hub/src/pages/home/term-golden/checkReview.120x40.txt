@@ -10,7 +10,7 @@
  Vault                 │  3 Make your first Bot  The last step                                                        █
                        │                                                                                              █
 On this computer       │  ── We’re reviewing your check ──────────────────────────────────────────────────────────────█
- Programs              │  The team will post the result here in the Hub. You can quit the Hub.                        █
+ Programs & apps       │  The team will post the result here in the Hub. You can quit the Hub.                        █
  Schedules             │                                                                                              █
  Scripts               │  Prefer a paid server?                                                                       █
  Logs                  │                                                                                              █

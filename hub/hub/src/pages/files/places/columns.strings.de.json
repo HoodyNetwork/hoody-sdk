@@ -1,0 +1,5 @@
+{
+  "reading": "Ordner wird gelesen",
+  "failed": "Dieser Ordner lässt sich nicht lesen",
+  "all": "Alle {{count}} Einträge"
+}

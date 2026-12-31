@@ -1,13 +1,14 @@
 // The short word of a page in the menu (nav.tag, "BETA"): right after the page's name in the open sidebar and in the phone's
 // More drawer, a part of the row's name everywhere, in the rail's tooltip too. A count keeps its place at the row's end.
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, screen, waitFor } from '@testing-library/react';
+import { render } from './oneColumn.testkit';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { PageManifest } from '@kit/page';
 import { ShellDataProvider } from './context';
 import { PagesProvider } from './pageLinks';
-import { Sidebar } from './Sidebar';
+import { Sidebar } from './oneColumn.testkit';
 
 const page = (id: string, title: string, tag?: string) =>
   ({ id, path: `/${id}`, title, strings: { [title]: title, 'nav.tag': tag ?? '' }, load: async () => ({ default: () => null }), status: 'ready', nav: { group: 'main', order: 1, icon: 'apps', label: title, ...(tag ? { tag: 'nav.tag' } : {}) } }) as unknown as PageManifest;

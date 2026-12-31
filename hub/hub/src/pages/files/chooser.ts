@@ -8,9 +8,11 @@ import {
   useComputerChoice, useShellData, useStrings,
   type ChooserEntry, type ChooserFileRef, type ChooserFindAsk, type ChooserPlace, type ChooserPlaceLink, type ChooserPreviewState, type ChooserReads, type ComputerChoice,
 } from '@kit';
-import { hasAddress, stateOf, useFilesComputers, useFolder, type FilesComputer } from './data';
+import { hasAddress, stateOf, useCanChange, useFilesChange, useFilesComputers, useFolder, type FilesComputer } from './data';
+import { useHomeOrWait } from './homeFolder';
 import { previewLang } from './lang';
-import { blockedPath, partsOf, type Entry } from './logic';
+import { blockedPath, joinPath, partsOf, type Entry } from './logic';
+import { nameProblem } from './plan';
 import { findQuery } from './ro';
 import { useFind, usePreview } from './ro.data';
 import pageStrings from './strings.en.json';
@@ -25,10 +27,12 @@ export function chooserDir(abs: string): string {
 }
 
 export interface FileChooserHost {
-  reads: ChooserReads;
+  /** With what kit/pick/FolderPick takes too: the home folder of the computer asked for (null while it is found out), and a way to
+   *  make a folder, there only while this session may change files. */
+  reads: ChooserReads & { home: string | null; makeFolder?: (dir: string, name: string) => Promise<string | null> };
   /** The shown realm's computers as the chooser lists them; null while the list is read. */
   computers: readonly ComputerChoice[] | null;
-  computersStatus: { error?: unknown; onRetry?: () => void } | undefined;
+  computersStatus: { error: unknown; onRetry?: () => void } | undefined;
   /** The Files computer of an id the chooser handed back (for the host's own read of a chosen file). */
   computerOf: (id: string) => FilesComputer | undefined;
   /** The places every computer has, for the chooser's side column. */
@@ -77,10 +81,26 @@ export function useFileChooserHost(extra?: FilesComputer): FileChooserHost {
     reading: place !== null && !listed && !blocked && !q.isError && !!c,
     failed: place !== null && !listed && !blocked && (q.isError || !c),
     error: q.error,
+    ...(place !== null && c && q.isError && q.error?.status === 404 ? { gone: place } : {}),
     ...(blocked ? { blocked: tp(`blocked.${blocked}`) } : {}),
     ...(listed && (listed.hidden ?? 0) > 0 ? { hidden: listed.hidden } : {}),
     retry: () => { void refetch(); },
   }), [listed, place, blocked, q.isError, q.error, c, lossy, tp, refetch]);
+
+  // ── The home folder, and a new folder ──
+  const homeAt = useHomeOrWait(c, place !== null);
+  const home = homeAt === null ? null : chooserDir(homeAt);
+  const { run } = useFilesChange('mkdir');
+  const canChange = useCanChange();
+  const names = listed?.entries;
+  const makeFolder = useCallback(async (dir: string, name: string): Promise<string | null> => {
+    const parent = chooserAbs(dir);
+    const why = nameProblem(name, parent, names?.map((e) => e.name));
+    if (why) return tp(`name.${why}`);
+    if (!c) return t('chooser.make.failed');
+    const r = await run({ c, path: joinPath(parent, name) });
+    return r.outcome === 'done' ? null : t(r.outcome === 'pending' ? 'chooser.make.unsure' : 'chooser.make.failed');
+  }, [c, names, run, t, tp]);
 
   // ── The selected file's preview ──
   const [file, setFile] = useState<ChooserFileRef | null>(null);
@@ -119,7 +139,7 @@ export function useFileChooserHost(extra?: FilesComputer): FileChooserHost {
     want: wantFind,
   }), [ask, found, fq.isError, fq.error, words, fc, lossy, wantFind, t, tp]);
 
-  const reads = useMemo<ChooserReads>(() => ({ folder, want, preview, find }), [folder, want, preview, find]);
+  const reads = useMemo<FileChooserHost['reads']>(() => ({ folder, want, preview, find, home, ...(canChange ? { makeFolder } : {}) }), [folder, want, preview, find, home, canChange, makeFolder]);
   const places = useMemo<ChooserPlaceLink[]>(() => [
     { id: 'home', label: t('chooser.place.home'), dir: 'home/', icon: 'home' },
     { id: 'root', label: t('chooser.place.root'), dir: 'root/', icon: 'account' },

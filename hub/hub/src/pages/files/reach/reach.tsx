@@ -1,6 +1,7 @@
 // The two ways from a folder to its files, drawn once: Browse files (the Hub's own Files page) and Open in Hoody Files (the
 // computer's own files program, in a new tab). Whatever opens, makes or fills a folder uses these; reach.pure.ts says where they
 // lead and why they cannot, ways.tsx what holds for the folders a storage or a share is open as.
+import { useShowAllRealms } from '@app/PickRealm';
 import { routingNode, useCan } from '@core';
 import { Band, LinkButton, TextButton, useGo, usePathname, useSearch, useStrings } from '@kit';
 import { useCallback } from 'react';
@@ -49,6 +50,7 @@ export function ResultBand({ computer, path, tone, words, onDismiss }: { compute
   const t = useStrings(strings);
   const browse = useBrowse();
   const say = useWhyWords();
+  const all = useShowAllRealms();
   const at = usePathname();
   const search = useSearch();
   const [remembered] = usePanesChoice();
@@ -62,7 +64,7 @@ export function ResultBand({ computer, path, tone, words, onDismiss }: { compute
       size="table"
       onDismiss={onDismiss}
       /* noDetails: an answer's own words; no rejection to show */
-      actions={not || there ? undefined : <TextButton aria-label={t('browse.name', { name: displayName(path) })} onPress={() => browse(computer, path)}>{t('browse')}</TextButton>}
+      actions={!why && away === 'elsewhere' && all ? <TextButton literal onPress={all.press}>{all.label}</TextButton> : not || there ? undefined : <TextButton aria-label={t('browse.name', { name: displayName(path) })} onPress={() => browse(computer, path)}>{t('browse')}</TextButton>}
     >
       {not ? [words, not].join(' ') : words}
     </Band>

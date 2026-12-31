@@ -261,7 +261,7 @@ export interface PlanInfo {
   holdDays: number | null;
 }
 
-function planTitle(p: (Pick<RawPlan, 'text'> & { type?: string }) | null | undefined): string {
+export function planTitle(p: (Pick<RawPlan, 'text'> & { type?: string }) | null | undefined): string {
   const t = p?.text ?? {};
   return str(t.title, 120) || str(t.type_label, 120) || str(p?.type, 120);
 }
@@ -606,6 +606,25 @@ function renewDates(sub: RawSub, terms: SubTerms | null, date: string): Word {
   if (r.fallsBackToMonthly) return termSentence('subs.fallbackMonthly', terms.nextTermMonths ?? terms.termMonths, FALLBACK_MONTHLY, { charge, date });
   if (terms.nextTermMonths !== null) return termSentence('subs.switchTerm', r.termMonths, SWITCH_TERM, { charge, date });
   return termSentence('subs.renewsTerm', r.termMonths, RENEWS_TERM, { charge, date });
+}
+
+/** The API charges a renewal from 15 minutes before the paid period ends; one more, as the page's time moves once a minute. */
+const CHARGED_AHEAD_MS = 16 * 60_000;
+
+/** What turning auto-renew on does for a server whose switch is off: `due`: its renewal is charged at once (its paid time is
+ *  over or about to be). `dates`: its sentence with auto-renew on; for one that waits, when its computers stop and that the
+ *  renewal is charged within a minute. `longer`: it renews for more than a month, so a wallet that only covers one month
+ *  pays that month instead (`monthCents`, the plan's monthly price; null when it is not known or the term is a month). */
+export function turnOnTerms(sub: RawSub, now: number): { due: boolean; dates: Word | null; longer: boolean; monthCents: number | null } {
+  const date = day(sub.paid_through);
+  const longer = (subTermsOf(sub)?.renewal?.termMonths ?? 1) > 1, month = sub.plan?.price_cents_per_month;
+  const waits = !!commerceRules.stopAhead(sub);
+  return {
+    due: waits || (typeof sub.paid_through === 'string' && Date.parse(sub.paid_through) - CHARGED_AHEAD_MS <= now),
+    dates: date ? renewDates({ ...sub, auto_renew: !waits }, subTermsOf(sub), date) : null,
+    longer,
+    monthCents: longer && isCount(month) ? month : null,
+  };
 }
 
 // The Wallet dates sentences' own keys for the named terms (one name per term: "yearly", never "every 12 months").
@@ -1512,6 +1531,9 @@ export function marketWords(code: string | undefined, status?: number, totalCent
         word: totalCents != null ? word('mkt.priceChanged', { total: cents(totalCents) }) : word('mkt.priceChangedNoQuote'),
         requote: true,
       };
+    // The code was used or ended in the same second: the price is read again (data.ts) and agreed to again.
+    case 'SALE_CODE_STATE':
+      return { word: word('mkt.priceChangedNoQuote'), requote: true };
     case 'INVALID_DURATION':
       return { word: word('mkt.invalidDuration'), gone: true };
     case 'INSUFFICIENT_BALANCE':

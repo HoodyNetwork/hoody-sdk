@@ -63,7 +63,7 @@
   "value.stockLeft.none": "Esaurito",
   "promise.label": "Consegna immediata*",
   "promise.short": "Immediata*",
-  "promise.body": "Di solito il server è pronto tra 5 secondi e 60 minuti. Se ci mette più di 60 minuti, ricevi un buono.",
+  "promise.body": "Di solito il server è pronto in meno di 15 secondi. Se ci mette più di 60 minuti, ricevi un buono.",
   "promise.footnote": "*{{promise}}",
   "promise.review": "Consegna immediata*: {{promise}}"
 }

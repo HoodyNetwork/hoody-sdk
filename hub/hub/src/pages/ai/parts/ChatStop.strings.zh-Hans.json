@@ -1,0 +1,21 @@
+{
+  "failed.title": "本次运行失败",
+  "failed.text": "它在完成前停止了。",
+  "failed.step": "最后一步（{{step}}）失败：{{why}}",
+  "failed.command": "最后一步（一条命令）失败：{{why}}",
+  "failed.show": "显示命令",
+  "busy.title": "模型未响应",
+  "limit.title": "你的方案用量已达上限",
+  "limit.until": "{{at}} 恢复可用。现在可以换用其他模型继续。",
+  "limit.noTime": "现在可以换用其他模型继续。",
+  "hoody.out": "{{server}} 上的 Hoody AI 用量已用完。",
+  "hoody.until": "{{server}} 上的 Hoody AI 用量已用完，{{at}} 恢复。",
+  "hoody.more": "获取更多 AI 额度",
+  "hoody.close": "关闭此提示",
+  "free.title": "你的方案用量已恢复可用",
+  "free.text": "你的上一条消息未得到回复。",
+  "again": "重试",
+  "fill": "重新输入",
+  "model": "更改模型",
+  "writing": "先发送或清空你正在输入的内容。"
+}

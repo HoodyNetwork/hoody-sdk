@@ -32,7 +32,8 @@ describe('the line field on a wide ticket', () => {
   it('takes the grid only with a visible label and no action', () => {
     const sels = ticketSelectors();
     expect(sels.length).toBeGreaterThanOrEqual(2);
-    for (const sel of sels.filter((x) => x.startsWith('.line'))) expect(sel, sel).toMatch(/^\.line:has\(> \.label\):not\(\.withAction\)( |$)/);
+    // The grid asks for the label; what stands under the input only asks for the grid's place, which is nothing where there is no grid.
+    for (const sel of sels.filter((x) => x.startsWith('.line'))) expect(sel, sel).toMatch(/^\.line(:has\(> \.label\)|\.line):not\(\.withAction\)( |$)/);
     expect(sels).toContain('.line:has(> .label):not(.withAction)');
   });
 

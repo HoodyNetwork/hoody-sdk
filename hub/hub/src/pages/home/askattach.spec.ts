@@ -8,7 +8,7 @@ import { hubUrl } from '@app/e2e';
 // The Agent's words, as they show (a page spec imports no src/ask file).
 const COMPOSER = 'Message to your agent';
 // The + opens a menu (Upload files…, Screenshot of a display); the file picker is its first item.
-const ADD = 'Add files', UPLOAD = /^Upload files/;
+const ADD = 'Attach files', UPLOAD = /^From this device/;
 const LIST = 'Files with this message', SENT = 'Sent with this message';
 const HINT = "Images can't join a reply that is already running. Send queues this message for when the reply ends.";
 const QUEUED = 'Queued. Sends when this reply ends, while this stays open. You can still change it.';

@@ -1,10 +1,12 @@
-import { FreePlanAvailability } from '@kit';
 import { useFreePlanStatus } from '@core';
-import { availabilityLinks } from '../links';
+import { links as computers } from '../../computers/links';
+import { FreeCard } from '../free/FreeCard';
+import { useFreePart } from '../free/part';
+import freeStrings from '../free/strings.en.json';
 // One account selection and a catalogue of paid servers. A review is always a separate step.
-import { Band, Button, Disclosure, EmptyState, ErrorState, Facts, Link, Icon, type PlanCardProps, Row, RowNote, SegmentedControl, Select, Skeleton, Stack, useContainerNarrow, useGo } from '@kit';
+import { Band, Button, Disclosure, EmptyState, ErrorState, Facts, Link, SignText, type PlanCardProps, RowNote, SegmentedControl, Skeleton, Stack, useContainerNarrow, useGo, useStrings } from '@kit';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useFreeServer, useMailPlans, usePaysForServer, usePlans, usePlansRegions, useServerKinds, useSubs, useUsage } from '../data';
+import { useFreeServer, useKindsRead, useMailPlans, usePaysForServer, usePlans, usePlansRegions, useServerKinds, useSubs, useUsage } from '../data';
 import {
   aiUsage,
   atListPrice,
@@ -30,6 +32,7 @@ import {
   priceShort,
   serversOn,
   subByWholeId,
+  subPlaceName,
   subLabels,
   upgradeCandidates,
   refusedHere,
@@ -41,11 +44,13 @@ import { usePlace } from '../pagelinks';
 import { nextHint } from '../plans-next';
 import { type PlanRegions, planRegions } from '../plans-regions';
 import type { RawSub } from '../types';
-import { Section, say, type T } from './Bits';
+import { say, type T } from './Bits';
+import { ServerChoice } from './ServerChoice';
 import { Announced } from './Announced';
 import { CodeField } from './CodeField';
 import { BrowseMachines } from './BrowseMachines';
-import type { CompareChoice } from './CompareParts';
+import { type CompareChoice, HEAD_LEADS } from './CompareParts';
+import { compareMinWidth } from '../plans-compare-logic';
 import { gain, planFit } from './PlanFit';
 import { OpenNotice } from './OpenNotice';
 import { EmailLine, type PlanOfferProps } from './PlanOffer';
@@ -54,11 +59,13 @@ import { PlanOffers } from './PlanOffers';
 import { PlansCompare } from './PlansCompare';
 import { BareBand, type BareFactsCell, BareFactsRead, useBareFactsCell, useReadBareFacts } from './PlansExtras';
 import { PlansLinks, PlansMore } from './PlansMore';
-import s from '../concept/Showroom.module.css';
+import { PlansLayout } from './Layout';
+import s from './look.module.css';
 
 export interface PlansSectionProps {
   t: T;
   banned: boolean;
+  payFirst?: boolean;
   /** The plan the hand-off suggests (family or version id). */
   want: string | null;
   /** The paid server the plans speak about, when it can upgrade. */
@@ -88,6 +95,7 @@ function CompareOverRead({
   listPrices,
   choices,
   next,
+  lead,
 }: {
   t: T;
   cell: BareFactsCell;
@@ -96,19 +104,24 @@ function CompareOverRead({
   listPrices: boolean;
   choices: Readonly<Record<string, CompareChoice>>;
   next: readonly { label: string; value: string }[];
+  /** The comparison leads the view, so it is open. */
+  lead: boolean;
 }) {
   const bare = useReadBareFacts(cell);
+  const table = <PlansCompare t={t} bare={bare} regions={regions} term={term} listPrices={listPrices} choices={choices} />;
+  const guide = next.length > 0 && <Disclosure title={t('fit.next')}><Facts items={next} columns={1} /></Disclosure>;
+  if (lead) return <>{table}{guide}</>;
   return (
-    <Section id="compare" title={t('plans.cmp.title')} description={t('story.together')}>
+    <Disclosure id="compare" level={2} title={t('plans.cmp.title')} description={t('story.together')}>
       <Stack gap={3}>
-        <PlansCompare t={t} bare={bare} regions={regions} term={term} listPrices={listPrices} choices={choices} />
-        {next.length > 0 && <Disclosure title={t('fit.next')}><Facts items={next} columns={1} /></Disclosure>}
+        {table}
+        {guide}
       </Stack>
-    </Section>
+    </Disclosure>
   );
 }
 
-export function PlansSection({ t, banned, want, target, asked, term = null, titleRef }: PlansSectionProps) {
+export function PlansSection({ t, banned, payFirst, want, target, asked, term = null, titleRef }: PlansSectionProps) {
   const plans = usePlans();
   const subs = useSubs();
   const free = useFreeServer();
@@ -160,6 +173,9 @@ export function PlansSection({ t, banned, want, target, asked, term = null, titl
   const blocked = asked !== null && !target;
   const availability = useFreePlanStatus();
   const pays = usePaysForServer();
+  const part = useFreePart(banned);
+  const f = useStrings(freeStrings);
+  const freeId = useKindsRead().data?.servers.find((x) => x.kind === 'free')?.serverId;
   const status = availability.status;
   const freeData = status && (status.holding || status.policy === 'legacy') ? free.data ?? null : null;
   const showFree = !!status && (status.holding || status.offer);
@@ -229,8 +245,7 @@ export function PlansSection({ t, banned, want, target, asked, term = null, titl
     return undefined;
   };
 
-  // One action per plan, drawn twice: on its card, and compact in the head of its column in Compare plans. Everything but
-  // the size is the same, so the two never differ in what they do, say or refuse.
+  // Keep the compact comparison action quiet. A single held server takes the main action.
   const actionOf = (c: Plan, place: 'card' | 'head' = 'card') => {
     const size = place === 'head' ? 'sm' : undefined;
     const title = c.title || t('buy.kicker');
@@ -246,7 +261,7 @@ export function PlansSection({ t, banned, want, target, asked, term = null, titl
       );
     }
     if (plan === null || mode === 'current' || mode === 'notUp') return undefined;
-    const variant = c.id === pickId ? 'primary' : 'secondary';
+    const variant = c.id !== pickId ? 'secondary' : payFirst || place === 'head' ? 'ink' : 'primary';
     if (mode === 'upgrade' && target)
       // The server's name is the user's, any length: the button says Upgrade to {plan}; its accessible name and the note
       // above it name the server.
@@ -262,14 +277,14 @@ export function PlansSection({ t, banned, want, target, asked, term = null, titl
           aria-label={t('up.toPlanNamed', { server: serverName, plan: title })}
           // The whole id the person picked (subByWholeId resolves only that): an 8-character ending could name another server,
           // or, when the picked one leaves the list, the one that shares its ending.
-          onPress={() => go(links.checkout('upgrade', { sub: target.id, plan, exact: true, family: c.family }))}
+          onPress={() => go(links.checkout('upgrade', { view: 'plans', sub: target.id, plan, exact: true, family: c.family }))}
         >
           {t('up.toPlanShort', { plan: title })}
         </Button>
       );
     return (
       // The checkout opens on the term this card shows (its own shortest when it does not sell the one picked above).
-      <Button literal variant={variant} size={size} iconEnd="arrow-right" fullWidth isDisabled={banned} disabledReason={t('mkt.suspended')} onPress={() => go(links.checkout('buy', { plan, exact: true, family: c.family, sale: !!c.sale, term: cardTerm(c, activeTerm)?.term.termMonths ?? null }))}>
+      <Button literal variant={variant} size={size} iconEnd="arrow-right" fullWidth isDisabled={banned} disabledReason={t('mkt.suspended')} onPress={() => go(links.checkout('buy', { view: 'plans', plan, exact: true, family: c.family, sale: !!c.sale, term: cardTerm(c, activeTerm)?.term.termMonths ?? null }))}>
         {t('getNamed', { plan: title })}
       </Button>
     );
@@ -372,16 +387,20 @@ export function PlansSection({ t, banned, want, target, asked, term = null, titl
     ? undefined
     : choices.length > 1 || (blocked && choices.length > 0)
       ? (
-          <div className={s.upgradeSelect}>
-            <Select<string>
-              aria-label={t('plans.pickServer')}
-              placeholder={t('plans.pickServer')}
-              description={blockedReason}
-              size="toolbar"
-              options={choices.map((x, i) => ({ value: x.id, label: serverLabel(x, labels[i] as string) }))}
+          <div className={s.pick}>
+            <ServerChoice
+              t={t}
+              servers={choices.map((x, i) => {
+                const name = labels[i] as string, words = serverLabel(x, name);
+                return {
+                  id: x.id, name, words, plan: x.plan?.title ?? t('servers.paid'), place: subPlaceName(x), until: day(x.paid_through),
+                  computers: x.plan?.resources?.max_computers ?? null, note: atTop(x) ? words : t('plans.upgradeNote', { server: name }),
+                };
+              })}
               value={target?.id}
-              onChange={(v) => go(links.plansOn(v), { replace: true })}
+              onChange={(v) => { if (v) go(links.plansOn(v), { replace: true }); }}
             />
+            {blockedReason && <RowNote>{blockedReason}</RowNote>}
           </div>
         )
       : target && choices.length === 1
@@ -483,6 +502,8 @@ export function PlansSection({ t, banned, want, target, asked, term = null, titl
     ? planFit(t, eligible, readings, target, activeTerm, freeData, free.used, complete) : null;
   const pickId = suggested?.id ?? fit?.id;
   const narrow = useContainerNarrow(812);
+  // Where every plan fits as a column, the comparison is the view; with less room each plan is a card of its own.
+  const table = !useContainerNarrow(compareMinWidth(onSale.length + 1, HEAD_LEADS)) && HEAD_LEADS;
   const offers = [...onSale];
   const at = offers.findIndex((c) => c.id === pickId);
   // Put the recommendation within reach on a phone. Preserve the catalogue scale on a wide screen.
@@ -514,8 +535,8 @@ export function PlansSection({ t, banned, want, target, asked, term = null, titl
   // What each card offers, for the same plan's column in Compare plans.
   const shown = offers.map(offerOf);
   const heads: Record<string, CompareChoice> = {
-    ...Object.fromEntries(shown.map((o) => [`plan:${o.plan.id}`, { action: actionOf(o.plan, 'head'), actionNote: o.actionNote, pick: o.pick }] as const)),
-    ...(market ? { bare: { action: <BrowseMachines t={t} open={market.open} quiet place="head" /> } } : {}),
+    ...Object.fromEntries(shown.map((o) => [`plan:${o.plan.id}`, { action: actionOf(o.plan, 'head'), actionNote: o.actionNote, pick: o.pick, owned: target && columnMode(o.plan, target, ups, cols, raw) === 'current' ? o.owned ?? undefined : (subs.isError ? 0 : serversOn(o.plan, subs.data?.subs, raw)) ? t('plans.mine', { count: serversOn(o.plan, subs.data?.subs, raw) }) : undefined, purpose: o.warning ?? o.purpose }] as const)),
+    ...(market ? { bare: { action: <BrowseMachines t={t} open={market.open} quiet place="head" />, purpose: t('plans.bareUse') } } : {}),
   };
   const next = (showFree ? [null, ...onSale] : onSale).flatMap((c, i) => {
     const value = hintOf(showFree ? i : i + 1);
@@ -524,75 +545,74 @@ export function PlansSection({ t, banned, want, target, asked, term = null, titl
   const freeText = freeData && free.used !== undefined && freeData.max
     ? t('story.inUse', { used: free.used, max: freeData.max })
     : freeData?.max ? t('story.capacity', { count: freeData.max }) : null;
-  const freeKept = freeData ? (freeServer ? t('story.kept', { server: freeServer }) : t('story.keep')) : (status?.policy === 'legacy' || !status?.holding) && free.data === null ? t('fit.noFree') : null;
-  const freeMeta = freeText && freeKept ? t('story.freeMeta', { a: freeText, b: freeKept }) : (freeText ?? freeKept);
-  const freeFirst = !!freeData && !upgradeView && complete?.length === 0;
-  const freeRow = showFree && (
+  const freeKept = freeData ? (freeServer ? t('story.kept', { server: freeServer }) : t('story.keep')) : null;
+  // Who holds it: its line, and the way to it. Everyone else reads over the plans how to get it (FreeCard).
+  const freeRow = part.view === 'have' && (
     <div className={s.free} role="group" aria-label={t('plans.free')}>
-      <div className={s.freeSummary}>
-        <Row gap={2} wrap align="center">
-          {!narrow && <Icon name="computer" size="sm" />}
-          <bdi className={s.use}>{t('story.free', { price: priceShort(0) })}</bdi>
-          {freeMeta && <RowNote>{freeMeta}</RowNote>}
-        </Row>
+      <div className={s.freeWords}>
+        <SignText sign={{ pixel: 'computer' }}><bdi className={s.use}>{t('free.name', { price: priceShort(0) })}</bdi></SignText>
+        {freeText && <RowNote>{freeText}</RowNote>}
+        {freeKept && <RowNote>{freeKept}</RowNote>}
         <EmailLine t={t} limits={mailPlans.data?.free_server} />
       </div>
+      <Link href={freeId ? computers.server(freeId) : computers.servers}>{f('have.open')}</Link>
       <Link variant="nav" href={links.freeDetails(want, asked, term)}>{t('plans.freeDetails')}</Link>
     </div>
   );
-  const upgradeMeta = upgradeOn
-    ? keepsLine && target && ups.size > 0
-      ? t('story.freeMeta', { a: keepsLine, b: t('story.preview') })
-      : keepsLine ?? (target && ups.size > 0 ? t('story.preview') : undefined)
-    : undefined;
   return (
     <>
       {market && <BareFactsRead cell={bare} />}
-      <div className={s.showroom}>
-        <Section id="plans" title={t('plans')} titleHidden titleRef={titleRef}>
-          <Stack gap={4}>
-            {/* Only a settled answer from the new API (or a read that failed with no answer) speaks here, and never to an
-                account that already pays for a server (a plan or a rental): while the read runs the page is today's. */}
-            {!banned && !upgradeOn && !showFree && availability.active && !paid.length && pays === false &&
-              (status ? status.policy !== 'legacy' : availability.failed) &&
-              <FreePlanAvailability compact here="plans" destinations={availabilityLinks} onRefresh={availability.refresh}
-                mode={status?.next?.kind === 'replacing' ? 'replacing' : status?.policy === 'unavailable' ? 'unavailable' : status ? 'choices' : 'unknown'} />}
-            {freeFirst && freeRow}
-            <div className={s.controls}>
-              <Row gap={4} wrap>
-                <div className={s.selector}>{modeSwitch}</div>
-                {serverNote}
-                <Link href={links.subscriptions} variant="nav">{t('overview.manage')}</Link>
-              </Row>
-              {!upgradeOn && termControl && <div className={s.selector}>{termControl}</div>}
-            </div>
+      <PlansLayout
+        t={t}
+        titleRef={titleRef}
+        table={table}
+        notice={(
+          <>
+            {/* Free, as on the web: what comes next for this account. While that is read, only who has no server is told so. */}
+            {!upgradeOn && <FreeCard free={part.view === 'reading' && (paid.length > 0 || pays === true) ? { ...part, view: null } : part} />}
+          </>
+        )}
+        controls={(
+          <>
+            {modeSwitch}
+            {serverNote}
+            {!upgradeOn && termControl}
+          </>
+        )}
+        manage={<Link href={links.subscriptions} variant="nav">{t('overview.manage')}</Link>}
+        offers={(
+          <>
             {blockedBand}
-            {upgradeMeta && <RowNote>{upgradeMeta}</RowNote>}
+            {upgradeOn && (keepsLine || (target && ups.size > 0)) && <RowNote>{keepsLine}{keepsLine && '. '}{target && ups.size > 0 && t('story.preview')}</RowNote>}
             {termRow && (
               <Announced words={announced === null ? null : announced === 3 ? t('term.announcedQuarterly') : announced === 12 ? t('term.announcedYearly') : t('term.announced', { count: announced })} />
             )}
-            <PlanOffers offers={shown} />
-            {plans.isPending ? (
+            {table ? upgradeOn && fit?.why && pickId === fit.id && <RowNote>{t('plans.pickWhy', { plan: shown.find((o) => o.plan.id === pickId)?.plan.title ?? '', why: fit.why })}</RowNote> : <PlanOffers offers={shown} />}
+            {table ? null : plans.isPending ? (
               <Skeleton variant="table" rows={5} columns={1} />
             ) : plans.isError || !cmp ? (
               <ErrorState size="sm" title={t('buy.loadErr')} error={plans.error} onRetry={refusedHere(plans.error) ? undefined : () => void plans.refetch()} />
             ) : onSale.length === 0 ? (
               <EmptyState size="sm" icon="market" title={t('buy.noneOnSale')} />
             ) : null}
-            {market && <BandOverRead t={t} open={market.open} cell={bare} email={{ limits: mailPlans.data?.server_rental }} quiet />}
-            {!freeFirst && freeRow}
+          </>
+        )}
+        free={freeRow}
+        metal={market ? <BandOverRead t={t} open={market.open} cell={bare} email={{ limits: mailPlans.data?.server_rental }} quiet /> : null}
+        compare={<CompareOverRead t={t} cell={bare} regions={regionsBy} term={upgradeView ? null : activeTerm} listPrices={upgradeView} choices={heads} next={next} lead={table} />}
+        notes={(
+          <>
             {/* Only an answer that knows discount codes (every plan then says whether it has one). */}
             {!banned && !upgradeView && onSale.some((c) => c.sale !== undefined) && <CodeField t={t} onUsable={() => void refetchPlans()} />}
             {/* With no server at all, in the same words as an offer's email line (said only once the read answered); a plan
                 with no mailbox says there is no email without a server. */}
             {noServerMail && <RowNote>{noServerMail.max_mailboxes === 0 ? t('plans.emailNoServerNone') : t('plans.emailNoServer', { value: emailValue(noServerMail, t) })}</RowNote>}
             {!banned && <OpenNotice t={t} />}
-          </Stack>
-        </Section>
-        <PlansMore t={t} />
-        <CompareOverRead t={t} cell={bare} regions={regionsBy} term={upgradeView ? null : activeTerm} listPrices={upgradeView} choices={heads} next={next} />
-        <PlansLinks t={t} />
-      </div>
+          </>
+        )}
+        included={<PlansMore t={t} />}
+        links={<PlansLinks t={t} />}
+      />
     </>
   );
 }

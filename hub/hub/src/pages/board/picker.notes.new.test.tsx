@@ -18,6 +18,7 @@ import { useEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BoardComputer } from './computers';
 import { Picker, type PickerProps } from './parts/Picker';
+import { interpolate } from '@kit';
 import strings from './strings.en.json';
 import { useOtherTab } from '../notes/fixtures.links';
 
@@ -57,7 +58,7 @@ const PLACE = 'c3d4e5f6a7b8c9d0e1f2a3b4';
 const okLoad = (create: { parentId: string; section: string } | null = { parentId: PLACE, section: 'Work' }) => ({ state: 'ok', me: { userId: U, notebookId: NB, role: 'owner' }, recent: { items: [], partial: false, create } });
 
 let calls: { load: number; send: Body[]; node: number; heldAtSend: boolean[]; heldNow: boolean[] };
-let answers: { load: () => unknown; send: (b: Body) => Settled | Promise<Settled>; node: (sent: { id: string; parentId: string; name: string }) => Settled | Promise<Settled> };
+let answers: { load: (purpose?: 'create') => unknown; send: (b: Body) => Settled | Promise<Settled>; node: (sent: { id: string; parentId: string; name: string }) => Settled | Promise<Settled> };
 const created = (b: Body): Settled => ({ ok: true, body: { id: b.id, type: 'page' } });
 const lost = (): Settled => ({ ok: false, err: { kind: 'unreachable', code: 'NETWORK', pending: true } });
 const matching = (sent: { id: string; parentId: string; name: string }): Settled => ({ ok: true, body: { id: sent.id, type: 'page', parentId: sent.parentId, name: sent.name } });
@@ -69,7 +70,7 @@ beforeEach(() => {
   calls = { load: 0, send: [], node: 0, heldAtSend: [], heldNow: [] };
   answers = { load: () => okLoad(), send: created, node: missing };
   fake.api = {
-    async load() { calls.load++; return answers.load(); },
+    async load(_c: unknown, purpose?: 'create') { calls.load++; return answers.load(purpose); },
     async send(_c: unknown, _nb: string, b: Body) {
       calls.send.push(b);
       // Held already as the send starts (the store, as last rendered), with no waiting.
@@ -120,6 +121,45 @@ function expectPageTile(onPick: ReturnType<typeof vi.fn>, nodeId: string, name: 
 }
 
 describe('the New page row', () => {
+  it('opens an unused notebook only on Create and add', async () => {
+    answers.load = (purpose) => purpose === 'create' ? okLoad() : { ...okLoad(null), me: null };
+    const onPick = vi.fn();
+    atNew(onPick);
+    await userEvent.type(await enabledField(), 'Draft');
+    expect(calls.load).toBe(1);
+    await userEvent.click(createBtn()!);
+    await waitFor(() => expect(onPick).toHaveBeenCalled());
+    expect(calls.load).toBe(2);
+    expect(calls.send).toHaveLength(1);
+    expectPageTile(onPick, calls.send[0]!.id, 'Draft');
+  });
+
+  it('opens the notebook once for two presses at once', async () => {
+    answers.load = (purpose) => purpose === 'create' ? okLoad() : { ...okLoad(null), me: null };
+    const onPick = vi.fn();
+    atNew(onPick);
+    await userEvent.type(await enabledField(), 'Draft');
+    const press = createBtn()!;
+    act(() => { fireEvent.click(press); fireEvent.click(press); });
+    await waitFor(() => expect(onPick).toHaveBeenCalled());
+    expect(calls.load).toBe(2);
+    expect(calls.send).toHaveLength(1);
+  });
+
+  it('keeps the title from being closed away while the notebook is being made', async () => {
+    let open!: (v: unknown) => void;
+    answers.load = (purpose) => purpose === 'create' ? new Promise((r) => { open = r; }) : { ...okLoad(null), me: null };
+    const onDirty = vi.fn(), onPick = vi.fn();
+    render(picker({ start: { step: 'notesNew', computer: 'c1' }, onPick, onDirty }));
+    await userEvent.type(await enabledField(), 'Draft');
+    await userEvent.click(createBtn()!);
+    await waitFor(() => expect(calls.load).toBe(2));
+    expect(onDirty).toHaveBeenLastCalledWith(true);
+    open(okLoad());
+    await waitFor(() => expect(onPick).toHaveBeenCalled());
+    expect(calls.send).toHaveLength(1);
+  });
+
   it('is the fourth Notes row on a running computer, and is not offered on a stopped one', async () => {
     const { unmount } = render(picker({ start: { step: 'notes', computer: 'c1' } }));
     const opts = await screen.findAllByRole('row');
@@ -153,6 +193,7 @@ describe('the New page row', () => {
     expect(screen.getByRole('row', { name: new RegExp('^' + S['picker.notes.new']!) })).toHaveFocus();
     await user.keyboard('{Enter}');
     await waitFor(() => expect(screen.getByLabelText(S['picker.notesNew.field']!)).toHaveFocus());
+    expect(screen.getByText(interpolate(strings['picker.notesNew.body'], { computer: 'atlas', section: 'Work' }))).toBeInTheDocument();
     await user.keyboard('Q4 plan{Enter}');
     await waitFor(() => expect(onPick).toHaveBeenCalled());
     expect(calls.send).toHaveLength(1);

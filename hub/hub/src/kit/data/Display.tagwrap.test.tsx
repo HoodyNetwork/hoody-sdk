@@ -39,7 +39,9 @@ describe('Tag wrap', () => {
     // not the `.pill, .tag` one they share).
     expect(/(?<!,)\n\.tag \{([^}]*)\}/.exec(css)?.[1]).toMatch(/font-size:\s*var\(--fs-sm\)/);
     // A wrapped tag keeps a one-line tag's corners: the look's radius, never past half the tag's height.
-    expect(rule).toMatch(/border-radius:\s*min\(var\(--r-1\),\s*calc\(var\(--tag-h\) \/ 2\)\)/);
+    expect(rule).toMatch(/border-radius:\s*min\(var\(--r-chip\),\s*calc\(var\(--tag-h\) \/ 2\)\)/);
+    const tokens = readFileSync(join(import.meta.dirname, '..', 'tokens.css'), 'utf8');
+    expect(tokens).toMatch(/:root\s*\{[^}]*--r-chip:\s*var\(--r-1\);/);
     // Later than every .tag rule: it wins at equal specificity.
     expect(css.indexOf('.tagWrap {')).toBeGreaterThan(css.lastIndexOf('\n.tag {'));
     expect(/\.pill,\n\.tag \{([^}]*)\}/.exec(css)?.[1]).toMatch(/white-space:\s*nowrap/);

@@ -3,6 +3,7 @@
 // change of it on the open page; a saved Light or Dark ignores it. The pick is saved in localStorage only: never a
 // cookie. The account menu offers Light, Dark and System, with System checked when nothing is saved.
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
+import type * as Core from '@core';
 import { RouterProvider } from 'react-aria-components';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import foucSource from '../../../public/auth/fouc.js?raw';
@@ -30,6 +31,8 @@ function device(dark: boolean) {
 const fouc = () => new Function(foucSource as string)();
 /** prefs.ts as a page load reads it: a fresh module. */
 const loadPrefs = async () => { vi.resetModules(); return import('./prefs'); };
+/** The real core with every right held: the account menu reads more of the core than its rights. */
+const mockCore = () => vi.doMock('@core', async (original) => ({ ...(await original<typeof Core>()), useCan: () => true }));
 const theme = () => root.getAttribute('data-hx-theme');
 
 let cookieWrites: string[];
@@ -162,7 +165,7 @@ describe('the account menu: Light, Dark and System', () => {
   const item = (k: 'theme.light' | 'theme.dark' | 'theme.system') => screen.getByRole('menuitemradio', { name: strings[k] });
 
   it('System is offered and checked when nothing is saved', async () => {
-    vi.doMock('@core', () => ({ useCan: () => true }));
+    mockCore();
     device(true);
     await loadPrefs();
     await mount();
@@ -171,7 +174,7 @@ describe('the account menu: Light, Dark and System', () => {
     expect(item('theme.dark')).toHaveAttribute('aria-checked', 'false');
   });
   it('picking Light saves light in localStorage only and stops following the device; picking System follows it again', async () => {
-    vi.doMock('@core', () => ({ useCan: () => true }));
+    mockCore();
     const d = device(true);
     const p = await loadPrefs();
     p.applyTheme();

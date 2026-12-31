@@ -109,7 +109,7 @@ export const DEMO_TICKETS: readonly DemoTicket[] = [
     ['support', 50, 'Thanks for the details. A disk on its host was busy with a check, which finished an hour ago.\nCould you try again and tell us whether it is back to normal?'],
   ] },
   { n: 2, subject: 'How do I put my own domain on a program?', category: 'networking', status: 'open', unread: false, thread: [
-    ['you', 60 * 26, 'I would like shop.example.com to open the web program on atlas. Where do I set that up?'],
+    ['you', 60 * 26, 'I would like my-app.example.com to open the web program on atlas. Where do I set that up?'],
   ] },
   { n: 3, subject: 'Can one Bot answer in two Telegram groups?', category: 'bots', status: 'closed', unread: false, closedMin: 60 * 24 * 5 - 30, thread: [
     ['you', 60 * 24 * 6, 'Can one Bot answer in two Telegram groups, or do I need a second Bot?'],
@@ -146,7 +146,7 @@ function ticketThread(now: number, p: string) {
 
 // A project's people and access rules (pages/computers/parts/projectPerms.logic.ts membersFrom, access.logic.ts
 // rulesFrom). The sample projects are the recorded project list's (demo-world.term.test.ts): Home base is Ada's alone
-// and open to all; Acme storefront and Experiments let one documentation address range in.
+// and open to all; Acme staging and Experiments let one documentation address range in.
 const P_ACME = '6a0000000000000000000002', P_LAB = '6a0000000000000000000003';
 export const DEMO_PROJECTS: readonly string[] = [P_HOME, P_ACME, P_LAB];
 const segOf = (p: string, i: number): string => p.replace(/[?#].*$/s, '').split('/')[i] ?? '';
@@ -402,7 +402,7 @@ export const DEMO_COMPUTERS: Readonly<Record<string, string>> = {
 
 // Each computer's own access rules (GET /computers/:id/proxy/permissions; pages/computers/parts/access.logic.ts
 // rulesFrom, modeOf), stored as the drawer's choices store them, and in its project (the recorded list's project_id).
-// atlas lets in two address ranges (its visitors in Logs and the sample person's own address), granite its shop's
+// atlas lets in two address ranges (its visitors in Logs and the sample person's own address), granite its app's
 // range, dune only the sample person's address; borealis, ember and harbor add to their project's rules (ember with
 // its web addresses switched off). cedar and fjord keep none: the API answers the empty document, version 0.
 interface DemoAccess { project: string; version: number; deny?: true; ranges?: readonly string[]; mine?: string; proxyOff?: true }
@@ -438,10 +438,10 @@ function computerRules(_now: number, p: string) {
 interface DemoBot { computer: string; id: string; uid: string; realm: string; role: string; session: string; running: boolean; atLimit: boolean; lastMin: number; madeDays: number; instructions: string }
 /** The sample account's Bots, each on its own computer and in that computer's realm. */
 export const DEMO_BOTS: readonly DemoBot[] = [
-  { computer: ATLAS, id: 'support-desk', uid: '0193a1f0-7c11-4a52-9c1e-5b1a2f3c4d01', realm: PERSONAL, role: 'Answers support mail', session: 's-support-desk', running: true, atLimit: false, lastMin: 4, madeDays: 34, instructions: 'Answer support mail politely and briefly. Tag anything about refunds for me.' },
+  { computer: ATLAS, id: 'support-desk', uid: '0193a1f0-7c11-4a52-9c1e-5b1a2f3c4d01', realm: PERSONAL, role: 'Answers support mail', session: 's-support-desk', running: true, atLimit: false, lastMin: 4, madeDays: 34, instructions: 'Answer support mail politely and briefly. Tag anything about failed sign-ins for me.' },
   { computer: ATLAS, id: 'release-notes', uid: '0193a1f0-7c11-4a52-9c1e-5b1a2f3c4d02', realm: PERSONAL, role: 'Drafts release notes', session: 's-release-notes', running: false, atLimit: false, lastMin: 60 * 26, madeDays: 21, instructions: 'Each week, draft release notes from the merged changes and save them in notes/.' },
-  { computer: BOREALIS, id: 'inbox-triage', uid: '0193a1f0-7c11-4a52-9c1e-5b1a2f3c4d03', realm: ACME, role: 'Sorts the shared inbox', session: 's-inbox-triage', running: true, atLimit: false, lastMin: 12, madeDays: 12, instructions: 'Sort the shared inbox into sales, support and other, and flag anything urgent.' },
-  { computer: GRANITE, id: 'order-watch', uid: '0193a1f0-7c11-4a52-9c1e-5b1a2f3c4d04', realm: ACME, role: 'Watches new orders', session: 's-order-watch', running: false, atLimit: true, lastMin: 60 * 24 * 3, madeDays: 9, instructions: 'Watch new orders and tell me when one is paid but not shipped within a day.' },
+  { computer: BOREALIS, id: 'inbox-triage', uid: '0193a1f0-7c11-4a52-9c1e-5b1a2f3c4d03', realm: ACME, role: 'Sorts the shared inbox', session: 's-inbox-triage', running: true, atLimit: false, lastMin: 12, madeDays: 12, instructions: 'Sort the shared inbox into bugs, support and other, and flag anything urgent.' },
+  { computer: GRANITE, id: 'error-watch', uid: '0193a1f0-7c11-4a52-9c1e-5b1a2f3c4d04', realm: ACME, role: 'Watches new errors', session: 's-error-watch', running: false, atLimit: true, lastMin: 60 * 24 * 3, madeDays: 9, instructions: 'Watch new errors and tell me when one is still open after a day.' },
 ];
 const botView = (b: DemoBot, now: number) => ({
   id: b.id, uid: b.uid, name: b.id, role: b.role, realm: b.realm, model: 'hoody-ai/hoody-free', session_id: b.session,
@@ -457,8 +457,8 @@ const botDetail = (b: DemoBot, now: number) => ({
 type DemoLogRow = readonly [role: 'user' | 'bot', minutesAgo: number, text: string];
 export const DEMO_BOT_LOGS: Readonly<Record<string, readonly DemoLogRow[]>> = {
   'support-desk': [
-    ['user', 60 * 3, 'Answer the new support mail and tag anything about refunds for me.'],
-    ['bot', 60 * 3 - 4, 'Done: 6 messages answered. 2 are tagged "refund" for you to look at.'],
+    ['user', 60 * 3, 'Answer the new support mail and tag anything about failed sign-ins for me.'],
+    ['bot', 60 * 3 - 4, 'Done: 6 messages answered. 2 are tagged "sign-in" for you to look at.'],
     ['user', 30, 'Thanks. Keep the replies short, three sentences at most.'],
     ['bot', 4, 'Understood. Every reply stays at three sentences or fewer.'],
   ],
@@ -468,12 +468,12 @@ export const DEMO_BOT_LOGS: Readonly<Record<string, readonly DemoLogRow[]>> = {
   ],
   'inbox-triage': [
     ['user', 60 * 2, 'Sort what came in this morning.'],
-    ['bot', 60 * 2 - 3, '14 messages sorted: 5 sales, 7 support, 2 other. One support message is marked urgent.'],
+    ['bot', 60 * 2 - 3, '14 messages sorted: 5 bugs, 7 support, 2 other. One support message is marked urgent.'],
     ['bot', 12, '3 new messages sorted into support.'],
   ],
-  'order-watch': [
-    ['bot', 60 * 24 * 3 + 40, 'Order 1042 is paid and was shipped the same day.'],
-    ['bot', 60 * 24 * 3, 'Order 1043 is paid but not shipped after a day. I have reached my limit of actions and wait for you.'],
+  'error-watch': [
+    ['bot', 60 * 24 * 3 + 40, 'Error 1042 was fixed the same day.'],
+    ['bot', 60 * 24 * 3, 'Error 1043 is still open after a day. I have reached my limit of actions and wait for you.'],
   ],
 };
 const botLog = (b: DemoBot, now: number) => ({
@@ -504,9 +504,9 @@ function botRead(computer: string, rest: string, realm: string | null, now: numb
 type DemoNote = readonly [title: string, section: string, minutesAgo: number, hasBody?: boolean];
 /** Each sample computer's recent notes; a computer not named here has an empty notebook. */
 export const DEMO_NOTES: Readonly<Record<string, readonly DemoNote[]>> = {
-  [ATLAS]: [['Weekly plan', 'Work', 12], ['Deploy checklist', 'Work', 95], ['Reading list', 'Personal', 60 * 7], ['Meeting notes: storefront review', 'Work', 60 * 26], ['Trip ideas', 'Personal', 60 * 24 * 4, false], ['Backup schedule', 'Projects', 60 * 24 * 9]],
-  [BOREALIS]: [['Staging release notes', 'Work', 40], ['Customer feedback', 'Work', 60 * 5], ['Launch timeline', 'Projects', 60 * 24 * 3]],
-  [GRANITE]: [['Order export format', 'Work', 60 * 3], ['Weekly report outline', 'Work', 60 * 24 * 2]],
+  [ATLAS]: [['Weekly plan', 'Work', 12], ['Deploy checklist', 'Work', 95], ['Reading list', 'Personal', 60 * 7], ['Meeting notes on the start page', 'Work', 60 * 26], ['Trip ideas', 'Personal', 60 * 24 * 4, false], ['Backup schedule', 'Projects', 60 * 24 * 9]],
+  [BOREALIS]: [['Staging release notes', 'Work', 40], ['User feedback', 'Work', 60 * 5], ['Launch timeline', 'Projects', 60 * 24 * 3]],
+  [GRANITE]: [['Error export format', 'Work', 60 * 3], ['Weekly report outline', 'Work', 60 * 24 * 2]],
 };
 const noteId = (n: number): string => `0a1b2c3d4e5f6a7b8c9d${n.toString(16).padStart(4, '0')}`;
 const notebookOf = (computer: string): string => `0b${computer.slice(2)}`;
@@ -527,7 +527,7 @@ function notesAnswer(computer: string, path: string, now: number): unknown {
 interface DemoSchedule { computer: string; id: string; name: string; cron: string; human: string; command: string; enabled: boolean; lastMin: number; exit: number; everyMin: number }
 export const DEMO_SCHEDULES: readonly DemoSchedule[] = [
   { computer: ATLAS, id: '5c7e0a10-3b1d-4f6a-9d21-0c5b7a9e1f01', name: 'Nightly backup', cron: '0 2 * * *', human: 'Every day at 02:00', command: 'restic backup ~/projects', enabled: true, lastMin: 60 * 7, exit: 0, everyMin: 60 * 24 },
-  { computer: GRANITE, id: '5c7e0a10-3b1d-4f6a-9d21-0c5b7a9e1f02', name: 'Weekly sales report', cron: '0 8 * * 1', human: 'Every Monday at 08:00', command: 'python3 reports/weekly.py', enabled: true, lastMin: 60 * 24 * 3, exit: 1, everyMin: 60 * 24 * 7 },
+  { computer: GRANITE, id: '5c7e0a10-3b1d-4f6a-9d21-0c5b7a9e1f02', name: 'Weekly error report', cron: '0 8 * * 1', human: 'Every Monday at 08:00', command: 'python3 reports/weekly.py', enabled: true, lastMin: 60 * 24 * 3, exit: 1, everyMin: 60 * 24 * 7 },
   { computer: BOREALIS, id: '5c7e0a10-3b1d-4f6a-9d21-0c5b7a9e1f03', name: 'Renew certificates', cron: '30 4 1 * *', human: 'On day 1 of every month at 04:30', command: 'certbot renew', enabled: false, lastMin: 60 * 24 * 22, exit: 0, everyMin: 60 * 24 * 30 },
 ];
 const CRON_FEATURES = ['entries_all', 'next_runs', 'history_persisted'];
@@ -577,7 +577,7 @@ interface DemoScript { computer: string; file: string; label: string; about: str
 export const DEMO_SCRIPTS: readonly DemoScript[] = [
   { computer: ATLAS, file: 'deploy-site.ts', label: 'Deploy site', about: 'Builds the site and puts it online.' },
   { computer: ATLAS, file: 'rotate-logs.ts', label: 'Rotate logs', about: 'Archives old logs.' },
-  { computer: GRANITE, file: 'stock-check.ts', label: 'Stock check', about: 'Counts what is left in the shop.' },
+  { computer: GRANITE, file: 'health-check.ts', label: 'Health check', about: 'Asks every part of my-app whether it works.' },
 ];
 // Each script's finished calls, newest first (hoody-exec's record of calls): minutes before the read, method, response
 // status, duration and a failed call's error line. Every reader counts these: the list (scripts-summary), the Overview
@@ -587,8 +587,8 @@ type DemoRun = readonly [minutesAgo: number, method: string, status: number, ms:
 export const DEMO_RUNS: Readonly<Record<string, readonly DemoRun[]>> = {
   'deploy-site.ts': [[48, 'POST', 200, 11_840], [135, 'POST', 200, 12_310], [330, 'POST', 200, 10_920], [545, 'POST', 200, 13_400], [1120, 'POST', 200, 11_250], [1330, 'POST', 200, 12_060]],
   'rotate-logs.ts': [[390, 'POST', 200, 340]],
-  // About once an hour; the shop's own API was down for two of them.
-  'stock-check.ts': Array.from({ length: 24 }, (_, i): DemoRun => (i === 9 || i === 10 ? [10 + i * 57, 'GET', 500, 180 + i, 'Error: shop answered 503'] : [10 + i * 57, 'GET', 200, 380 + ((i * 37) % 90)])),
+  // About once an hour; my-app's own API was down for two of them.
+  'health-check.ts': Array.from({ length: 24 }, (_, i): DemoRun => (i === 9 || i === 10 ? [10 + i * 57, 'GET', 500, 180 + i, 'Error: my-app answered 503'] : [10 + i * 57, 'GET', 200, 380 + ((i * 37) % 90)])),
 };
 const HOUR = 60 * MIN;
 /** hoody-exec's outcome of a call: failed from 500, turned away on 401 and 403, else ok. */
@@ -670,17 +670,17 @@ export const DEMO_SCRIPT_CODE: Readonly<Record<string, DemoCode>> = {
     '}',
     '',
   ].join('\n') },
-  'stock-check.ts': { rev: 'b85d2f1c6e07a493', madeDays: 20, savedDays: 3, text: [
-    '// @label Stock check',
-    '// @description Counts what is left in the shop.',
-    'const SHOP = "https://shop.example.com/api/products";',
+  'health-check.ts': { rev: 'b85d2f1c6e07a493', madeDays: 20, savedDays: 3, text: [
+    '// @label Health check',
+    '// @description Asks every part of my-app whether it works.',
+    'const APP = "https://my-app.example.com/api/parts";',
     '',
     'export default async function () {',
-    '  const res = await fetch(SHOP, { headers: { authorization: "Bearer " + process.env.SHOP_API_KEY } });',
-    '  if (!res.ok) throw new Error("shop answered " + res.status);',
-    '  const products: Array<{ name: string; left: number }> = await res.json();',
-    '  const low = products.filter((p) => p.left < 5).map((p) => p.name);',
-    '  return Response.json({ left: products.reduce((n, p) => n + p.left, 0), low });',
+    '  const res = await fetch(APP, { headers: { authorization: "Bearer " + process.env.MY_APP_API_KEY } });',
+    '  if (!res.ok) throw new Error("my-app answered " + res.status);',
+    '  const parts: Array<{ name: string; works: boolean }> = await res.json();',
+    '  const down = parts.filter((p) => !p.works).map((p) => p.name);',
+    '  return Response.json({ checked: parts.length, down });',
     '}',
     '',
   ].join('\n') },
@@ -758,10 +758,10 @@ function execAnswer(computer: string, path: string, q: URLSearchParams, now: num
       effective: names.map((name) => ({ name, from: 'script' })),
     };
   }
-  // Saved tests: the stock check keeps one; the others none yet.
+  // Saved tests: the health check keeps one; the others none yet.
   if (path === '/tests/list') {
-    return x.file === 'stock-check.ts'
-      ? { revision: code.rev.slice(8), cases: [{ id: 'c1', name: 'answers with what is left', method: 'GET', route: routeOfScript(x), expect: { status: 200, contains: '"left"' } }] }
+    return x.file === 'health-check.ts'
+      ? { revision: code.rev.slice(8), cases: [{ id: 'c1', name: 'answers with what is down', method: 'GET', route: routeOfScript(x), expect: { status: 200, contains: '"down"' } }] }
       : { revision: null, cases: [] };
   }
   return undefined;
@@ -775,12 +775,12 @@ type DemoVisit = readonly [minutesAgo: number, port: number, method: string, url
 export const DEMO_VISITS: Readonly<Record<string, readonly DemoVisit[]>> = {
   [ATLAS]: [
     [52, 3000, 'GET', '/', 200, 6, '203.0.113.24'], [51, 3000, 'GET', '/style.css', 200, 2, '203.0.113.24'], [44, 8000, 'GET', '/health', 200, 2, '198.51.100.7'],
-    [27, 3000, 'GET', '/wp-login.php', 404, 2, '203.0.113.200'], [12, 8000, 'GET', '/orders', 200, 21, '198.51.100.7'], [9, 3000, 'GET', '/', 200, 5, '203.0.113.81'],
+    [27, 3000, 'GET', '/wp-login.php', 404, 2, '203.0.113.200'], [12, 8000, 'GET', '/builds', 200, 21, '198.51.100.7'], [9, 3000, 'GET', '/', 200, 5, '203.0.113.81'],
     [3, 3000, 'GET', '/index.html', 200, 3, '203.0.113.81'],
   ],
 };
-/** Who calls each script: Ada for the two of atlas, the shop's own checker for the stock check. */
-const CALLER: Readonly<Record<string, string>> = { 'deploy-site.ts': '198.51.100.23', 'rotate-logs.ts': '198.51.100.23', 'stock-check.ts': '203.0.113.140' };
+/** Who calls each script: Ada for the two of atlas, the app's own server for the health check. */
+const CALLER: Readonly<Record<string, string>> = { 'deploy-site.ts': '198.51.100.23', 'rotate-logs.ts': '198.51.100.23', 'health-check.ts': '203.0.113.140' };
 const LOGS_FEATURES = ['filters2', 'beforeId', 'buckets', 'retention'];
 const LOGS_RETENTION = { hours: 168, maxRows: 50_000, maxBytes: 104_857_600 };
 interface LogRow { id: number; tsMs: number; tsIso: string; kind: 'request'; level: string; source: 'edge'; computerId: string; serviceName: string; serviceIndex: number; method: string; url: string; status: number; durationMs: number; clientIp: string; traceId: string }
@@ -896,15 +896,15 @@ export const DEMO_FILE_TEXT: Readonly<Record<string, string>> = {
   'hostname': 'atlas\n',
   'hosts': '127.0.0.1 localhost\n::1 localhost\n10.0.0.12 atlas\n',
   'nginx.conf': 'server {\n    listen 8080;\n    root /srv/app/public;\n    location /api/ {\n        proxy_pass http://localhost:3000;\n    }\n}\n',
-  'todo.txt': '- Renew the shop certificate\n- Check the weekly sales report\n- Answer the storefront review notes\n',
-  'release-1.4.md': '# Release 1.4\n\n## New\n- Search in the shop\n- Gift cards\n- Order export\n\n## Fixed\n- Prices on the cart page\n- Slow checkout on phones\n',
-  'README.md': '# Projects\n\nsite/ is the shop\'s web site. Run deploy.sh to put it online.\n',
-  'config.yaml': 'name: shop\nport: 3000\nlog_level: info\n',
+  'todo.txt': '- Renew the certificate of my-app\n- Check the weekly error report\n- Answer the notes on the start page\n',
+  'release-1.4.md': '# Release 1.4\n\n## New\n- Search in the app\n- Sign in with a passkey\n- Error export\n\n## Fixed\n- Times on the start page\n- Slow sign-up on phones\n',
+  'README.md': '# Projects\n\nsite/ is the web site of my-app. Run deploy.sh to put it online.\n',
+  'config.yaml': 'name: my-app\nport: 3000\nlog_level: info\n',
   'deploy.sh': '#!/bin/sh\nset -e\nnpm run build\ncp -r dist/* /srv/app/public/\necho "Site deployed"\n',
-  'index.html': '<!doctype html>\n<html lang="en">\n<head><title>Shop</title><link rel="stylesheet" href="style.css"></head>\n<body><h1>Welcome to the shop</h1></body>\n</html>\n',
+  'index.html': '<!doctype html>\n<html lang="en">\n<head><title>My app</title><link rel="stylesheet" href="style.css"></head>\n<body><h1>Welcome to my app</h1></body>\n</html>\n',
   'style.css': 'body { font-family: sans-serif; margin: 2rem; }\nh1 { color: #2a6; }\n',
-  'package.json': '{\n  "name": "shop",\n  "version": "1.4.0",\n  "scripts": { "start": "node server.js" }\n}\n',
-  'server.js': 'const http = require("node:http");\nconst port = 3000;\nhttp.createServer((req, res) => {\n  res.end("Shop API is running");\n}).listen(port);\n',
+  'package.json': '{\n  "name": "my-app",\n  "version": "1.4.0",\n  "scripts": { "start": "node server.js" }\n}\n',
+  'server.js': 'const http = require("node:http");\nconst port = 3000;\nhttp.createServer((req, res) => {\n  res.end("my-app is running");\n}).listen(port);\n',
   'syslog': 'atlas systemd[1]: Started Daily backup.\natlas systemd[1]: Finished Daily backup.\natlas cron[412]: (user) CMD (restic backup ~/projects)\n',
 };
 /** Whether a file runs (mode 755): a program (its text is an executable's) or a shell script. */
@@ -995,7 +995,7 @@ const programView = (p: DemoProgram) => ({
 type DemoLine = readonly [minutesAgo: number, text: string];
 export const DEMO_PROGRAM_LOGS: Readonly<Record<string, { stdout?: readonly DemoLine[]; stderr?: readonly DemoLine[] }>> = {
   web: { stdout: [[60 * 74, 'web listening on port 3000'], [52, 'GET / 200 4ms'], [51, 'GET /style.css 200 1ms'], [27, 'GET /wp-login.php 404 1ms'], [9, 'GET / 200 3ms'], [3, 'GET /index.html 200 2ms']] },
-  api: { stdout: [[60, 'api listening on port 8000'], [44, 'GET /health 200 1ms'], [12, 'GET /orders 200 18ms']] },
+  api: { stdout: [[60, 'api listening on port 8000'], [44, 'GET /health 200 1ms'], [12, 'GET /builds 200 18ms']] },
   worker: { stderr: [[16, 'Traceback (most recent call last):'], [16, '  File "worker/main.py", line 3, in <module>'], [16, '    import redis'], [15, "ModuleNotFoundError: No module named 'redis'"]] },
   'nightly-sync': { stdout: [[121, 'nightly-sync: starting']], stderr: [[120, 'nightly-sync: folder /mnt/share/projects not found'], [120, 'nightly-sync: nothing copied (exit 2)']] },
   backup: { stdout: [[505, 'open repository'], [501, 'Files: 12 new, 41 changed, 2210 unmodified'], [500, 'snapshot 5d07c3b2 saved']] },
@@ -1100,33 +1100,33 @@ interface DemoChat { id: string; name?: string; cwd: string; agoMin: number; acp
 const say = (text: string): DemoBlock => ({ kind: 'text', text });
 const call = (tool_id: string, tool_name: string, input: Record<string, unknown>): DemoBlock => ({ kind: 'tool_use', tool_id, tool_name, input });
 const got = (tool_id: string, output: string, is_error = false): DemoBlock => ({ kind: 'tool_result', tool_id, output, is_error });
-export const DEMO_WAIT_ASK = 'Deploy the shop to the staging site and send me its address.';
+export const DEMO_WAIT_ASK = 'Deploy my-app to the staging site and send me its address.';
 export const DEMO_CHATS: readonly DemoChat[] = [
-  { id: 's-today', cwd: '/home/ada/projects/shop', agoMin: 2, messages: [
-    ['user', [say('Fix the failing checkout tests')]],
-    ['assistant', [say('I will run the checkout tests first.'), call('tu-1', 'bash', { command: 'npm test -- checkout' })]],
-    ['user', [got('tu-1', 'Tests: 2 failed, 12 passed, 14 total\n  x total rounds the tax once\n  x discount and tax together', true)]],
-    ['assistant', [say('Both failures round the tax on every line instead of once on the total. I changed that and ran the tests again.'),
-      call('tu-2', 'edit_file', { path: 'src/cart/total.ts', old_string: 'lines.reduce((sum, l) => sum + round(l.price * TAX), 0)', new_string: 'round(lines.reduce((sum, l) => sum + l.price, 0) * TAX)' }),
-      call('tu-3', 'bash', { command: 'npm test -- checkout' })]],
-    ['user', [got('tu-2', 'Edited src/cart/total.ts'), got('tu-3', 'Tests: 14 passed, 14 total')]],
-    ['assistant', [say('All 14 checkout tests pass now. The tax is rounded once, on the order total (src/cart/total.ts).')]],
+  { id: 's-today', cwd: '/home/ada/projects/my-app', agoMin: 2, messages: [
+    ['user', [say('Fix the failing sign-up tests')]],
+    ['assistant', [say('I will run the sign-up tests first.'), call('tu-1', 'bash', { command: 'npm test -- signup' })]],
+    ['user', [got('tu-1', 'Tests: 2 failed, 12 passed, 14 total\n  x trims the email address\n  x trims the email address and the name', true)]],
+    ['assistant', [say('Both failures keep the spaces around what the person typed. I changed that and ran the tests again.'),
+      call('tu-2', 'edit_file', { path: 'src/signup/form.ts', old_string: 'return check(form);', new_string: 'return check(trimmed(form));' }),
+      call('tu-3', 'bash', { command: 'npm test -- signup' })]],
+    ['user', [got('tu-2', 'Edited src/signup/form.ts'), got('tu-3', 'Tests: 14 passed, 14 total')]],
+    ['assistant', [say('All 14 sign-up tests pass now. The form is trimmed once, before it is checked (src/signup/form.ts).')]],
   ] },
   { id: 's-claude', cwd: '/home/ada', agoMin: 3 * 60, acp: true, messages: [
     ['user', [say('Review the release notes')]],
     ['assistant', [call('tu-1', 'read_file', { path: 'notes/release-1.4.md' })]],
     ['user', [got('tu-1', DEMO_FILE_TEXT['release-1.4.md']!)]],
-    ['assistant', [say('The notes are clear and short. Two suggestions: add the release date under the title, and say what changed for slow checkout on phones (for example "checkout loads twice as fast").')]],
+    ['assistant', [say('The notes are clear and short. Two suggestions: add the release date under the title, and say what changed for slow sign-up on phones (for example "sign-up loads twice as fast").')]],
   ] },
-  { id: 's-wait', name: 'Deploy the staging site', cwd: '/home/ada/projects/shop', agoMin: 40 * 24 * 60, gate: true, messages: [
+  { id: 's-wait', name: 'Deploy the staging site', cwd: '/home/ada/projects/my-app', agoMin: 40 * 24 * 60, gate: true, messages: [
     ['user', [say(DEMO_WAIT_ASK)]],
-    ['assistant', [say('I will build the shop first, then deploy it.'), call('tu-1', 'bash', { command: 'npm run build' })]],
+    ['assistant', [say('I will build the app first, then deploy it.'), call('tu-1', 'bash', { command: 'npm run build' })]],
     ['user', [got('tu-1', 'Build finished in 41 s.')]],
     ['assistant', [say('The build passed. Deploying to staging needs your OK.')]],
   ] },
   { id: 's-delegate', cwd: '/home/ada', agoMin: 26 * 60, fromBot: true, messages: [
     ['user', [say('Answer the support ticket')]],
-    ['assistant', [say('I answered the customer: their order 1042 left the warehouse today, and the tracking link follows by mail. I tagged the ticket "shipping".')]],
+    ['assistant', [say('I answered the ticket: the build stopped because the disk was full, and the reply says how to make room. I tagged the ticket "disk full".')]],
   ] },
   { id: 's-old', cwd: '/home/ada', agoMin: 30 * 24 * 60, messages: [
     ['user', [say('Plan the backup job')]],
@@ -1166,7 +1166,7 @@ function chatRead(c: DemoChat, rest: string, now: number): unknown {
     case '/state': return {
       session_id: c.id, live: true, state: c.gate ? 'parked' : 'idle', current_turn_id: null, queued_turn_ids: [], incarnation: 'inc-demo-1', seq: 42,
       ...(c.gate ? {
-        pending_gate: { type: 'confirm', gate_id: 1, generation: 1, tool_name: 'bash', gate_cause: 'static_stakes', risk: 'write', human_only: false, lease_required: false, params: { command: 'npm run deploy -- --target staging' }, detail: 'Deploys the shop to the staging site.' },
+        pending_gate: { type: 'confirm', gate_id: 1, generation: 1, tool_name: 'bash', gate_cause: 'static_stakes', risk: 'write', human_only: false, lease_required: false, params: { command: 'npm run deploy -- --target staging' }, detail: 'Deploys my-app to the staging site.' },
         pending_gate_ref: { id: 'g1-0', generation: 1, type: 'confirm', tool_name: 'bash', gate_cause: 'static_stakes', risk: 'write', human_only: false },
       } : {}),
     };
@@ -1188,6 +1188,52 @@ const NO_CHATS: Readonly<Record<string, unknown>> = {
   '/api/v1/agent/changes': { scope: 'scope-empty', tokens: { sessions: 'c0:s0', gates: 'c0:g0' } },
   '/api/v1/agent/pause': { paused: false, since_ms: 0, gen: 1 },
 };
+
+// The run program (Apps, and the coding agents in New chat): its starter catalogue, the same on every computer, and what
+// is installed there. A search over any other source finds nothing.
+interface DemoStarter { id: string; name: string; description: string; opens: 'window' | 'terminal' | 'web' }
+export const DEMO_STARTERS: readonly DemoStarter[] = [
+  { id: 'firefox', name: 'Firefox', description: 'Web browser', opens: 'window' },
+  { id: 'mousepad', name: 'Mousepad', description: 'Text editor', opens: 'window' },
+  { id: 'vscodium', name: 'VSCodium', description: 'Code editor', opens: 'window' },
+  { id: 'gimp', name: 'GIMP', description: 'Image editor', opens: 'window' },
+  { id: 'pcmanfm', name: 'PCManFM', description: 'File manager', opens: 'window' },
+  { id: 'htop', name: 'htop', description: 'Process viewer', opens: 'terminal' },
+  { id: 'ncdu', name: 'ncdu', description: 'Disk usage', opens: 'terminal' },
+  { id: 'btop', name: 'btop', description: 'Resource monitor', opens: 'terminal' },
+  { id: 'jupyterlab', name: 'JupyterLab', description: 'Notebooks in the browser', opens: 'web' },
+  { id: 'miniserve', name: 'Shared folder', description: 'Share files with a link', opens: 'web' },
+];
+/** The commands installed on each computer (atlas also has two coding agents). */
+const DEMO_INSTALLED: Readonly<Record<string, readonly string[]>> = {
+  [ATLAS]: ['firefox', 'htop', 'btop', 'jupyter-lab', 'miniserve', 'claude', 'codex'],
+  [BOREALIS]: ['htop', 'claude', 'codex', 'opencode'],
+  [GRANITE]: ['htop', 'firefox'],
+  [HARBOR]: ['claude', 'codium', 'jupyter-lab'],
+};
+function runAnswer(computer: string, path: string, q: URLSearchParams): unknown {
+  if (path === '/catalog') {
+    const words = (q.get('q') ?? '').toLowerCase().split(/\s+/).filter(Boolean);
+    return {
+      entries: DEMO_STARTERS.filter((x) => words.every((w) => `${x.id} ${x.name} ${x.description}`.toLowerCase().includes(w)))
+        .map((x) => ({ catalog_id: x.id, name: x.name, description: x.description, opens_in: x.opens, available: true })),
+    };
+  }
+  if (path !== '/search') return undefined;
+  const app = (q.get('app') ?? '').toLowerCase(), source = q.get('source') ?? 'system';
+  const here = source === 'system' && app ? (DEMO_INSTALLED[computer] ?? []).filter((x) => x.includes(app)) : [];
+  return {
+    set_id: `demo-${source}-${app}`,
+    candidates: here.map((x) => {
+      const exe = `/usr/bin/${x}`;
+      return {
+        candidate_id: `system:${exe}`, title: x, description: '', kind: 'any', provider: 'system', source_id: 'system', score: 1,
+        run_plan: { command: exe }, execution_plan: { mode: 'argv', argv: [exe] },
+      };
+    }),
+    warnings: [],
+  };
+}
 
 /** The hand-written answer of a GET to a computer's program, or null (the recorded answer, else 404, stands). A
  *  `type` other than JSON carries the body as text. */
@@ -1226,6 +1272,10 @@ export function demoKitAnswer(url: string, now: number): { status: number; body:
     const body = execAnswer(computer, u.pathname.slice('/api/v1/exec'.length), u.searchParams, now);
     return body === undefined ? null : { status: 200, body };
   }
+  if (program === 'run' && u.pathname.startsWith('/api/v1/run/')) {
+    const body = runAnswer(computer, u.pathname.slice('/api/v1/run'.length), u.searchParams);
+    return body === undefined ? null : { status: 200, body };
+  }
   if (program === 'agent' && computer === ATLAS) {
     const body = chatOf(u.pathname, u.searchParams.get('realm'), now);
     if (body !== undefined) return { status: 200, body };
@@ -1237,7 +1287,7 @@ export function demoKitAnswer(url: string, now: number): { status: number; body:
   }
   if (program === 'agent' && u.pathname === '/api/v1/agent/script-instances') return { status: 200, body: { instances: [] } };
   if (program === 'curl' && u.pathname === '/api/v1/curl/schedule') return { status: 200, body: { items: [] } };
-  if (program === 'agent' && u.pathname === '/api/v1/agent/loops') return { status: 200, body: { items: [] } };
+  if (program === 'agent' && u.pathname === '/api/v1/agent/loops') return { status: 200, body: { items: [], meta: { total: 0 } } };
   if (program === 'logs' && u.pathname === '/_logs') return { status: 200, body: logsList(computer, u.searchParams, now) };
   if (program === 'logs' && u.pathname === '/_logs/stats') return { status: 200, body: logsStats(computer, u.searchParams, now) };
   if (program === 'notes' && u.pathname.startsWith('/api/v1/notes/')) {

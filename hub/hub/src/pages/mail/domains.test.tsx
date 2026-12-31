@@ -114,13 +114,15 @@ describe('one domain\'s page in one realm', () => {
 describe('the domains list', () => {
   it('each name is a link to its page', async () => {
     await renderPage(page, { path: '/mail/domains' });
-    const link = await screen.findByRole('link', { name: 'shop.example.test' }, WAIT);
+    const link = await screen.findByRole('link', { name: 'my-app.example.test' }, WAIT);
     expect(link.getAttribute('href') ?? '').toMatch(/\/mail\/domains\/d0[0-9a-f]+$/);
     cleanup();
   });
 
   it('a search with no result talks about domains', async () => {
-    await renderPage(page, { path: '/mail/domains?q=zzzz-no-such-domain' });
+    // The search comes with the ninth domain; a few are read at a glance.
+    const items = Array.from({ length: 9 }, (_, i) => ({ id: `d0000000000000000000001${i}`, name: `app${i}.example.test`, name_unicode: `app${i}.example.test`, state: 'active', review: null, mx_state: 'ok', dkim_state: 'ok', catch_all_enabled: false, catch_all_mailbox_id: null, realm_ids: [], last_check_at: NOW - 3600, next_check_at: NOW + 3600, created_at: NOW - 86400, revision: 1 }));
+    await renderPage(page, { path: '/mail/domains?q=zzzz-no-such-domain', rules: [reply(routes.domains, () => answers.ok({ items, next_cursor: null }))] });
     await waitFor(() => expect(screen.getByText(strings['domain.noMatch'])).toBeTruthy(), WAIT);
     cleanup();
   });

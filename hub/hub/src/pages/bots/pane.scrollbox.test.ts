@@ -37,6 +37,22 @@ describe('the Bot pane: each scroll box is the containing block of what it holds
   });
 });
 
+describe('an open Bot in a low window', () => {
+  // There the pane scrolls as one and the place grows (.paneBody loses its own scroll). With a row that may shrink to nothing the
+  // surface under it (.plate) stayed as low as the window, and the chat ran out below it: seen in a browser, 294 px at 1600 x 500.
+  it('the place\'s row is never lower than what it holds, so the surface under it goes as far down', () => {
+    expect(read('parts/pane.module.css')).toMatch(/\.paneBody\s*\{\s*min-height:\s*auto;\s*overflow:\s*visible;/);
+    const rows = bodies(read('parts/place/desk.module.css'), '.desk.desk').map((b) => /grid-template-rows:\s*([^;]+);/.exec(b)?.[1]).filter(Boolean);
+    expect(rows).toEqual(['auto auto auto auto minmax(auto, 1fr)']);
+  });
+
+  // Alone in the notes' row, the 16 px corner under the open Messages tab gave that empty row its height: a gap over the messages.
+  it('the corner under the open tab gives no row a height: like the surface, it reaches into the row that takes the free room', () => {
+    const area = (sel: string) => bodies(read('parts/place/desk.module.css'), sel).map((b) => /grid-area:\s*([^;]+);/.exec(b)?.[1]).filter(Boolean);
+    expect(area('.desk > .corner')).toEqual(area('.plate'));
+  });
+});
+
 describe('the Board\'s Bot tile: its scroll boxes are the containing blocks of what they hold', () => {
   const css = read('tile.module.css');
   for (const sel of ['.tile', '.tileLog']) {
@@ -46,4 +62,10 @@ describe('the Board\'s Bot tile: its scroll boxes are the containing blocks of w
       for (const b of scrolling) expect(b, `${sel} {${b}}`).toMatch(/position:\s*relative;/);
     });
   }
+
+  // The box brings the room under it (the edge, a phone's home bar): a line under the box would stand on the very edge.
+  it('the message box is the last thing in its dock', () => {
+    expect(read('parts/Say.tsx')).toMatch(/<AttachDialogs [^>]*\/>\s*<\/div>\s*\);\s*\}/);
+    expect(read('parts/pane.module.css')).toMatch(/\.sayDock > \.say \{\s*padding-block: 0;/);
+  });
 });

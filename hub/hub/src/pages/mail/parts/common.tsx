@@ -1,17 +1,24 @@
 // What every Email screen shares: the account-wide reads (usage, account, mailboxes, offered domains), the session's
 // limits (token leaves, a realm-limited key), the refusal words, the limit and entitlement bands, and the held-write band
 // (a write that may have gone through: Check again only reads, Stop tracking is warned).
-import { errorInfo, isFramed, useFreePlanStatus, useCan, useRealms } from '@core';
+import { Area, ThingTiles } from '@kit/look';
+import { EmptyPicture } from '@kit/states/EmptyPicture';
+import desk from './MailDesk.module.css';
+import { errorInfo, hostEnv, isFramed, useFreePlanStatus, useCan, useRealms, type FreePlanStatus } from '@core';
+import kitStates from '@kit/states/strings.en.json';
 import { links as billing } from '../../billing/links';
-import { artMailbox, TextButton, Band, Button, Drawing, errorSentence, FirstUseState, followPageLink, formatDateTime, HeldBand, LinkButton, NoAccessState, PageLinkTo, showErrorToast, showToast, useGo, useIsPhone, usePageLink, useSearchParam, useShellData, useStrings, useWordsKept } from '@kit';
+import { artMailbox, TextButton, Band, Button, Drawing, errorSentence, FirstUseState, followPageLink, formatDateTime, HeldBand, LinkButton, NoAccessState, ownerStep, PageLinkTo, showErrorToast, showToast, useGo, useIsPhone, usePageLink, useSearchParam, useShellData, useStrings, useWordsKept } from '@kit';
 import { links as homeLinks } from '../../home/links';
 import { OPEN_REALM_KEY } from '../../realms/links';
 import { links as supportLinks } from '../../support/links';
 import { source, useAllPages, useWrite, type Write, type WriteResult } from '../data';
-import { freeServerMailboxes, freeServerSends, limitState, needsServer, pauseOf, type LimitKey, type MailAccount, type Mailbox, type PlatformDomain, type Usage } from '../logic';
+import { allows, freeServerMailboxes, freeServerSends, limitState, needsServer, pauseOf, receiveOnly, type LimitKey, type MailAccount, type Mailbox, type PlatformDomain, type Usage } from '../logic';
 import strings from '../strings.en.json';
 import { manageOff } from './access.pure';
+import { MailPitch } from './MailPitch';
+import pitchStrings from './pitch.strings.en.json';
 import { Upgrade, UpgradeButton, useUpgrade } from './upgrade';
+import { WayOn } from './WayOn';
 
 export { Upgrade, UpgradeButton };
 
@@ -27,7 +34,7 @@ export function usePurpose(sentence: string): { subtitle?: string } {
 const REFUSALS = new Set([
   'MAIL_ADDRESS_UNAVAILABLE', 'MAIL_ALL_RECIPIENTS_OPTED_OUT', 'MAIL_CHECK_TOO_SOON', 'MAIL_DESTINATION_REFUSED', 'MAIL_DESTINATION_UNCONFIRMED',
   'MAIL_DOMAIN_IN_USE', 'MAIL_DOMAIN_NOT_CLAIMABLE', 'MAIL_DOMAIN_NOT_VERIFIED', 'MAIL_EXPORT_RUNNING', 'MAIL_EXTERNAL_SENDING_NOT_AVAILABLE', 'MAIL_FEATURE_NOT_INCLUDED', 'MAIL_FEATURE_UNAVAILABLE',
-  'MAIL_FORWARDING_NOT_AVAILABLE', 'MAIL_FORWARDING_SUSPENDED', 'MAIL_FORWARD_LOOP', 'MAIL_FROM_NOT_ALLOWED', 'MAIL_HOOK_TARGET_INVALID', 'MAIL_INTERNAL_ONLY', 'MAIL_LIMIT_REACHED',
+  'MAIL_FORWARDING_NOT_AVAILABLE', 'MAIL_FORWARDING_SUSPENDED', 'MAIL_FORWARD_LOOP', 'MAIL_FROM_NOT_ALLOWED', 'MAIL_HOOKS_SUSPENDED', 'MAIL_HOOK_TARGET_INVALID', 'MAIL_INTERNAL_ONLY', 'MAIL_LIMIT_REACHED',
   'MAIL_MAILBOX_CHANGED', 'MAIL_MESSAGE_TOO_LARGE', 'MAIL_NAME_ACCOUNT_SCOPE', 'MAIL_OPTOUT_NOT_REMOVABLE', 'MAIL_PGP_PRIVATE_KEY_REFUSED', 'MAIL_PLATFORM_DOMAIN_NOT_AVAILABLE', 'MAIL_REPLY_FROM_CHANGED', 'MAIL_REPLY_ONLY',
   'MAIL_SENDING_SUSPENDED', 'MAIL_SEND_LIMIT_REACHED', 'MAIL_SETTINGS_SYNCING', 'MAIL_STORAGE_FULL', 'MAIL_SUBDOMAIN_CHANGE_TOO_SOON', 'MAIL_TOO_MANY_RECIPIENTS',
   // Already there, not possible any more, or to be confirmed once more: the kit's general words for a conflict ("It
@@ -54,11 +61,13 @@ export function noServerRefusal(t: T, r: Pick<WriteResult, 'code' | 'refusalData
 }
 /** How this account can be pointed at a free server (the plan fact `unlocked_by: free` is the API's; whether THIS
  *  account can get one is the owner read's `offer`): `true` = Get your free server (Home is here),
- *  `'words'` = it can, but this load serves no Home (said in words), `false` = it can't or it isn't known: no free promise. */
+ *  `'words'` = it can, but this load serves no Home (said in words), `false` = it can't, it isn't known, or the account
+ *  waits for one already or first needs an invite code: no free promise. */
 export type FreeWay = boolean | 'words';
 export function useFreeServerWay(): FreeWay {
   const go = useFreeServer();
   const { status } = useFreePlanStatus();
+  if (waitsForServer(status) || needsCode(status)) return false;
   return go ? true : status?.offer === true ? 'words' : false;
 }
 /** A new mailbox refused on a no-server plan at a ceiling above zero that a free server's plan raises (unlocked_by free,
@@ -98,7 +107,7 @@ export function tell(t: T, title: string, r: WriteResult, check?: () => Promise<
   if (r.cancelled) return false;
   const own = r.outcome === 'failed' ? (say?.(r.code ?? '') ?? refusalText(t, r.code)) : null;
   if (own) showToast({ title, body: own, tone: 'error', id: `mail-${r.code ?? ''}` /* noDetails: the refusal's own words are the body; nothing more to show */ });
-  else showErrorToast(title, r, check ? { check: { label: t('held.check'), onAction: () => check() } } : {});
+  else showErrorToast(title, r, check ? { check: { ...(r.from ? { from: r.from } : {}), label: t('held.check'), onAction: () => check() } } : {});
   return false;
 }
 
@@ -283,12 +292,31 @@ export function useFreeServer(): (() => void) | null {
   return () => (home.kind === 'hub' ? go(homeLinks.setup) : followPageLink(home, go));
 }
 
-/** "Get your free server" as a band's button (Home's free-server panel); nothing where this load serves no Home. */
-export function FreeServerButton() {
+/** The account asked for its free server and waits (in line, or held up): there is nothing to get now, only where it stands. */
+function waitsForServer(status: FreePlanStatus | undefined): boolean {
+  const step = status && ownerStep(status);
+  return step === 'queue' || step === 'status';
+}
+/** A free server only with an invite code: the paid ones are the way on, and the code is asked for beside them. */
+function needsCode(status: FreePlanStatus | undefined): boolean {
+  return !!status && ownerStep(status) === 'invite';
+}
+/** The words on the way to the free server: "Get your free server", "Free server status" for an account that waits, or
+ *  "Have an invite code?" for one that needs a code first. */
+export function useFreeServerWord(): string {
   const t = useStrings(strings);
+  const k = useStrings(kitStates);
+  const { status } = useFreePlanStatus();
+  return waitsForServer(status) ? k('availability.status') : needsCode(status) ? k('availability.code') : t('freeServer.get');
+}
+
+/** The way to the free server as a band's button (Home's free-server panel); nothing where this load serves no Home. */
+export function FreeServerButton({ beside }: { /** Where an email is half written: Home opens beside it, and this reads the limits again on the return. */ beside?: () => unknown } = {}) {
+  const word = useFreeServerWord();
   const get = useFreeServer();
   if (!get) return null;
-  return <Button size="sm" onPress={get}>{t('freeServer.get')}</Button>;
+  if (beside) return <WayOn href={homeLinks.setup} onBack={beside}>{word}</WayOn>;
+  return <Button size="sm" onPress={get}>{word}</Button>;
 }
 
 /** Mail usage establishes a requirement, never permission to claim. */
@@ -300,10 +328,13 @@ export function MailServerChoice({ receiveOnly = false }: { receiveOnly?: boolea
   const destination = usePageLink('billing');
   const plans = useCan('financial.subscriptions.purchase');
   const metal = useCan('financial.server_rental.rent_servers');
+  const word = useFreeServerWord();
+  const free = useFreeServer();
+  const code = needsCode(status);
   if (!active) return <Band>{lead}</Band>;
   // First paint: the requirement alone until the owner read answers (no "Checking" block, no links that may change).
   if (!status && pending) return <Band tone="neutral" icon="info" /* noDetails: a state of the account's plan, not a failed request */>{lead}</Band>;
-  if (!status?.offer) {
+  if (!status?.offer || code) {
     // A server is there (its own link and a read again); else one button to the list of paid servers, as everywhere an
     // account has none (the kit's FreePlanAvailability). A read that failed says so and is read again.
     const there = status?.next?.kind === 'replacing' ? 'replacing' as const : status?.holding ? 'owned' as const : null;
@@ -312,6 +343,7 @@ export function MailServerChoice({ receiveOnly = false }: { receiveOnly?: boolea
     const href = !open ? null : there ? billing.subscriptions : plans ? billing.plans : metal ? billing.servers() : null;
     return <Band tone="neutral" icon="info" actions={<>
       {href ? <LinkButton size="sm" variant="secondary" href={href}>{t(there ? 'choice.servers' : 'choice.get')}</LinkButton> : null}
+      {code && free ? <TextButton onPress={free}>{word}</TextButton> : null}
       {said ? <TextButton onPress={() => void refresh()}>{t(there ? 'choice.refresh' : 'choice.retry')}</TextButton> : null}
     </>}>
       {lead}{said ? <> {t(`choice.${said}`)}</> : null}{href || there ? null : <> {t('choice.noLinks')}</>}
@@ -402,6 +434,12 @@ export function limitReason(t: T, usage: Usage | undefined, k: LimitKey): string
   return limitState(usage?.items.get(k)) === 'full' ? t('limit.off', { what: t(`limit.what.${k}` as never) }) : undefined;
 }
 
+/** The inbox shortcut and the domain screen offer the same action. */
+export function addDomainOff(t: T, ctx: MailCtx): string | undefined {
+  if (ctx.usage && !allows(ctx.usage, 'custom_domains_allowed')) return t('ent.custom_domains_allowed.off');
+  return ctx.realmLimited ? t('tok.realm') : (manageOff(t, ctx) ?? limitReason(t, ctx.usage, 'max_custom_domains'));
+}
+
 /** The search value that keeps a create drawer open (`?new=<kind>`), as the drawer's `guardParams`: an address of the same
  *  screen without it (the command palette's "Email webhooks") would take the form away, so it asks before typed words go.
  *  While a create is out most forms name none, so that this page stays free to leave; the forms whose answer or files would
@@ -414,7 +452,7 @@ export const NEW_PARAM = ['new'] as const;
  *  with what was typed; the shell's ?open_realm=all switch keeps the address, so the same drawer opens again in All
  *  realms. `drawer.keep` saves what was typed first (the page mounts again after the switch), so this switch asks about
  *  no unsaved changes. */
-export function ShowAllRealms({ drawer }: { drawer?: { keep?: () => void } }) {
+export function ShowAllRealms({ drawer, quiet = false }: { drawer?: { keep?: () => void }; /** Inside a grey line of a form: a link, not a button. */ quiet?: boolean }) {
   const t = useStrings(strings);
   const setRealm = useShellData().setRealm;
   const [asked, setOpenRealm] = useSearchParam(OPEN_REALM_KEY);
@@ -429,6 +467,7 @@ export function ShowAllRealms({ drawer }: { drawer?: { keep?: () => void } }) {
     }
     setOpenRealm('all', { replace: true });
   };
+  if (quiet) return <TextButton onPress={press}>{t('realm.showAll')}</TextButton>;
   return <Button size="sm" variant="secondary" icon="realm" onPress={press}>{t('realm.showAll')}</Button>;
 }
 
@@ -447,6 +486,30 @@ export function FirstMailboxState() {
   const ctx = useMailCtx();
   const elsewhere = boxesElsewhere(ctx, useShellData().realmId === 'all');
   const off = manageOff(t, ctx) ?? limitReason(t, ctx.usage, 'max_mailboxes');
+  const create = <Button variant="primary" isDisabled={off !== undefined} disabledReason={off} onPress={() => go('/mail/addresses?new=mailbox')}>{t('empty.mail.action')}</Button>;
+  const tp = useStrings(pitchStrings);
+  // What the plan lacks stays in sight and says so, without a server and on the free one: only a paid plan has the two. Their pages
+  // lead to the plans. A key that is told no plan (one realm) gets no such sentence.
+  const needs = (key: LimitKey) => ctx.usage?.items.get(key)?.allowed === false;
+  if (hostEnv().browserPage === true) return (
+    <div className={desk.start}>
+      <div className={desk.first}>
+        <EmptyPicture icon="mail" size="md" />
+        <h2>{t(elsewhere ? 'empty.realm.title' : 'empty.mail.title')}</h2>
+        <p>{t(elsewhere ? 'empty.realm.body' : 'empty.mail.body')}</p>
+        <div>{create}{elsewhere ? <ShowAllRealms /> : null}</div>
+      </div>
+      <Area className={desk.next} sign="bolt" title={t('desk.then')}>
+        <ThingTiles items={[
+          { id: 'domain', sign: 'web', href: '/mail/domains', name: t('desk.yourDomain'), words: needs('custom_domains_allowed') ? tp('tile.domain') : t('desk.noDomain') },
+          ...(ctx.realmLimited ? [] : [{ id: 'hook', sign: 'computer' as const, href: '/mail/hooks', name: t('desk.programs'), words: t('desk.programsNote') }]),
+          { id: 'senders', sign: 'shield', href: '/mail/senders', name: t('tab.senders'), words: t('desk.sendersNote') },
+          ...(ctx.realmLimited || ctx.usage?.forwarding === 'off' ? [] : [{ id: 'forward', sign: 'plug' as const, href: '/mail/forwarding', name: t('tab.forwarding'), words: needs('forwarding_allowed') ? tp('tile.forward') : t('desk.forwardingNote') }]),
+        ]} />
+      </Area>
+      {ctx.usage?.tier === 'no_server' && receiveOnly(ctx.usage) && ctx.stopped === undefined && ctx.usage.sending.held !== true ? <MailPitch before={<ReceiveOnlyBand />} /> : null}
+    </div>
+  );
   return (
     <FirstUseState
       icon="inbox"

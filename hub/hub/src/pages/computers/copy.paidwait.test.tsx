@@ -27,7 +27,9 @@ async function mount(list: Server[]) {
 describe('Copy drawer: the paid server takes no computer now', () => {
   it('a payment due: says so, never "no room"', async () => {
     const d = await mount([own('paid_past_due')]);
-    expect(within(d).getByText(whyAndStep('create.paidPastDue'))).toBeTruthy();
+    expect(d).toHaveTextContent(whyAndStep('create.paidPastDue'));
+    // The step that is done in Billing is the link there.
+    expect(within(d).getByRole('link', { name: new RegExp(strings['create.sum.fixPaidPay']) })).toHaveAttribute('href', expect.stringContaining('/billing'));
     expect(d).not.toHaveTextContent(noRoom);
     expect(within(d).getByRole('button', { name: strings['copyd.go'] })).toBeDisabled();
   }, 60000);
@@ -40,7 +42,7 @@ describe('Copy drawer: the paid server takes no computer now', () => {
     ['a paid period that has just ended', 'paid_ended', 'create.paidEnded'],
   ] as const)('%s: says so, never "no room"', async (_n, status, mark) => {
     const d = await mount([own(status)]);
-    expect(within(d).getByText(whyAndStep(mark))).toBeTruthy();
+    expect(d).toHaveTextContent(whyAndStep(mark));
     expect(d).not.toHaveTextContent(noRoom);
   }, 60000);
 

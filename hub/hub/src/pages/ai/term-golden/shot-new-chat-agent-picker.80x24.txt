@@ -9,10 +9,11 @@
 │ ▾ Start here · 1                                                             │
 │   (•)   Work on this computer                                                │
 │ ──────────────────────────────────────────────────────────────────────────── │
+│ New agent                                                                    │
 │ In use for this chat now.                               [Cancel]  Use agent  │
 └──────────────────────────────────────────────────────────────────────────────┘
- [+ Attach a file]  [/ Commands]  [General] [Hoody Free ▂▄___] [! Options]     █
- [Send ↵]                                                                      ▀
+ [+ Attach a file]  [/ Commands]  [General] [Hoody Free ▂▄___] [! Options]
+ [Send ↵]
 
  ┌───────────────────────┐ ┌───────────────────────┐ ┌───────────────────────┐
  │                       │ │                       │ │                       │
@@ -20,5 +21,4 @@
  │   Work on this        │ │   Just chat           │ │   Work in a folder    │
  │   computer            │ │   Ask questions and   │ │   Pick a project      │
  │   Give the agent a    │ │   get answers.        │ │   folder: its         │
- │   task on atlas.      │ │                       │ │   chats, edits and    │
  Page shortcuts paused

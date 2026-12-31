@@ -4,11 +4,10 @@
 // replaces nobody's entry. Each arrival moves once, never in a loop.
 import { useCallback } from 'react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { renderPage, screen, waitFor } from '@app/testing';
+import { renderPage, screen, waitFor, within } from '@app/testing';
 import type * as Kit from '@kit';
 import { links } from './links';
 import page from './page';
-import strings from './strings.en.json';
 
 const S = vi.hoisted(() => ({ live: null as string | null, replaced: [] as string[] }));
 vi.mock('@kit', async (orig) => {
@@ -72,8 +71,8 @@ describe('Files moves itself only on its own route', () => {
   it('pane A binds nobody once the browser shows another route', async () => {
     reset('/notes');
     const { router } = await renderPage(page, { path: '/files' });
-    // The computers read has come back (pane A could bind now), and the pane still asks for a computer.
-    expect(await screen.findByText(strings['pick.placeholder'])).toBeInTheDocument();
+    // The computers read has come back (pane A could bind now): the list of places stands, with the other computers in it.
+    expect(await within(await screen.findByRole('navigation', { name: 'Places' })).findByRole('link', { name: 'cedar' })).toBeInTheDocument();
     expect(S.replaced).toEqual([]);
     expect(router.state.location.search).not.toHaveProperty('a');
   });

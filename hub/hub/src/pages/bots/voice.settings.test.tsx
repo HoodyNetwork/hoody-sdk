@@ -119,7 +119,7 @@ afterEach(() => cleanup());
 
 // The picker button of a field (the page has other buttons with the same word, such as the section of the rail).
 const selectButton = (label: string): HTMLElement => {
-  const b = screen.getAllByRole('button', { name: new RegExp(label) }).find((x) => x.getAttribute('aria-haspopup') === 'listbox');
+  const b = screen.getAllByRole('button', { name: new RegExp(label) }).find((x) => x.hasAttribute('data-pick-field'));
   if (!b) throw new Error(`no picker named ${label}`);
   return b;
 };

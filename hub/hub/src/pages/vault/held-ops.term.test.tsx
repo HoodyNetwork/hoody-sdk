@@ -92,13 +92,13 @@ async function typeInto(p: PageSession, find: () => SemNode, text: string): Prom
   else if (n.states.secret) expect(n.filled).toBe(true);
 }
 
-/** Opens deploy.notes' Delete… (the entry's own button, or its More actions menu) and confirms it. */
+/** Opens deploy.notes' Delete… (the entry's own button, or its "More for this entry" menu) and confirms it. */
 async function deleteEntry(p: PageSession): Promise<void> {
   let v = await look(p);
   const direct = find(v.tree, BUTTONS, t('action.delete'));
   if (direct) press(direct);
   else {
-    await pressIn(p, v.tree, BUTTONS, kt('action.more'));
+    await pressIn(p, v.tree, BUTTONS, t('action.entryMore'));
     v = await look(p);
     await pressIn(p, v.tree, ['menuitem', 'button'], t('action.delete'));
   }

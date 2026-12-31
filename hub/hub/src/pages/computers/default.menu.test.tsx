@@ -9,6 +9,7 @@ import type * as Core from '@core';
 import type * as Kit from '@kit';
 import { interpolate } from '@kit';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { cardOf as rowOf, menuOf } from './cards.testing';
 import { computers, defaultRules, defaultSends, ownedBy, resetFixtureServer, type DefaultWorld } from './fixtures';
 import page from './page';
 import strings from './strings.en.json';
@@ -25,16 +26,6 @@ vi.mock('@kit', async (orig) => {
 
 const id = (name: string) => computers.find((c) => c.name === name)!.id;
 const CEDAR = id('cedar');
-const rowOf = (name: string) =>
-  waitFor(() => {
-    const row = screen.queryAllByRole('row').find((r) => within(r).queryByText(name, { selector: 'h3, strong' }));
-    if (!row) throw new Error(`${name} row`);
-    return row;
-  }, { timeout: 8000 });
-const menuOf = async (name: string) => {
-  await userEvent.click(within(await rowOf(name)).getByRole('button', { name: 'Row actions' }));
-  return screen.findByRole('menu', {}, { timeout: 8000 });
-};
 const closeMenu = () => userEvent.keyboard('{Escape}');
 const show = (w: Partial<DefaultWorld> = {}, o: { realm?: string; rules?: Parameters<typeof renderPage>[1] extends infer R ? R extends { rules?: infer X } ? X : never : never } = {}) =>
   renderPage(page, { path: '/computers', realm: o.realm ?? 'all', rules: [...(o.rules ?? []), ...defaultRules({ defaultId: CEDAR, ...w })] });
@@ -62,7 +53,7 @@ describe('the Default badge', () => {
     expect(within(await rowOf('cedar')).queryByText(strings['default.chip'])).toBeNull();
   }, 30000);
 
-  const headOf = async (name: string) => (await screen.findByRole('heading', { level: 2, name }, { timeout: 20000 })).closest('header') as HTMLElement;
+  const headOf = async (name: string) => (await screen.findByRole('heading', { level: 1, name }, { timeout: 20000 })).closest('header') as HTMLElement;
 
   it('the detail head carries a Default tag whose tip says what it means', async () => {
     await renderPage(page, { path: '/computers?sel=cedar.00c3', realm: 'all', rules: defaultRules({ defaultId: CEDAR }) });
@@ -103,7 +94,7 @@ describe('Make default… in the menu', () => {
     for (const [name, code] of Object.entries(byName)) {
       const m = await menuOf(name);
       const item = await within(m).findByRole('menuitem', { name: new RegExp(`^${strings['menu.makeDefault']}`) }, { timeout: 8000 });
-      const words = code === 'SOMETHING_NEW' ? strings['mkdef.why.other'] : why(code);
+      const words = code === 'SOMETHING_NEW' ? strings['mkdef.why.other'] : code === 'DEFAULT_NOT_IN_FIRST_PROJECT' ? strings['menu.makeDefault.notFirst'] : why(code);
       await waitFor(() => expect(item).toHaveAccessibleDescription(words));
       expect(item).toHaveAttribute('aria-disabled', 'true');
       await closeMenu();
@@ -116,12 +107,23 @@ describe('Make default… in the menu', () => {
     await waitFor(() => expect(item).toHaveAccessibleDescription(why('DEFAULT_SUPPORT_REQUIRED')));
   }, 30000);
 
-  it('a candidates read that fails keeps the item off and says so', async () => {
+  it('a candidates read that fails: the window says so, takes no yes, and Try again reads once more', async () => {
     await show({ candidates: 'fail' });
     const item = await within(await menuOf('atlas')).findByRole('menuitem', { name: new RegExp(`^${strings['menu.makeDefault']}`) }, { timeout: 8000 });
-    await waitFor(() => expect(item).toHaveAccessibleDescription(strings['mkdef.unread']), { timeout: 8000 });
-    expect(item).toHaveAttribute('aria-disabled', 'true');
-  }, 30000);
+    await waitFor(() => expect(item).not.toHaveAttribute('aria-disabled', 'true'), { timeout: 8000 });
+    await userEvent.click(item);
+    const ask = await screen.findByRole('alertdialog', { name: interpolate(strings['mkdef.title'], { name: 'atlas' }) }, { timeout: 8000 });
+    // Said once.
+    await waitFor(() => expect(ask.textContent!.split(strings['mkdef.unread'])).toHaveLength(2), { timeout: 8000 });
+    // What a yes would change is not known, so nothing is said about it.
+    expect(ask).not.toHaveTextContent(interpolate(strings['mkdef.bodyNone'], { name: 'atlas' }));
+    await userEvent.click(within(ask).getByRole('button', { name: strings['mkdef.go'] }));
+    expect(defaultSends.make).toEqual([]);
+    const before = defaultSends.candidates;
+    await userEvent.click(within(ask).getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(defaultSends.candidates).toBeGreaterThan(before), { timeout: 8000 });
+    expect(defaultSends.make).toEqual([]);
+  }, 40000);
 
   it.each([
     ['a key session under All realms', false, 'all'],

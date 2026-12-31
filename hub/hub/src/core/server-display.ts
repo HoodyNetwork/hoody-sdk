@@ -63,13 +63,16 @@ export function computerPresentation(row: unknown): ServerPresentation {
     city: serverFragment(s.city ?? c.city), cpu: positive(specs.cpu_cores), ram: positive(specs.ram_gb) };
 }
 
+/** A server's processor in words: "4 vCPU" of a shared one, "6 dedicated cores" of a whole machine. */
+export const serverCores = (kind: Kind, count: number): string => keepUnits(t(kind === 'dedicated' ? 'server.dedicatedCores' : kind === 'server' ? 'server.cores' : 'server.vcpu', { count }));
+
 export function serverDisplay(f: ServerPresentation): ServerDisplay {
   const display = savedServerName(f.display);
   if (display) return { label: display, named: true, includesCity: false, includesSize: false, includesPlan: false };
   const kind = f.kind ?? 'server';
   const plan = serverFragment(f.plan), city = serverFragment(f.city);
   const cpu = positive(f.cpu), ram = positive(f.ram);
-  const count = cpu ? keepUnits(t(kind === 'dedicated' ? 'server.dedicatedCores' : kind === 'server' ? 'server.cores' : 'server.vcpu', { count: cpu })) : '';
+  const count = cpu ? serverCores(kind, cpu) : '';
   return { label: shownInOrder([plan || t(`server.${kind}`), city, count, ram ? formatMemory(ram) : ''].filter(Boolean).join(' · ')),
     named: false, includesCity: !!city, includesSize: !!(cpu || ram), includesPlan: !!plan };
 }
@@ -116,6 +119,8 @@ export interface ServerPlace {
   readonly saved?: true;
   readonly host?: string;
   readonly city?: string;
+  /** Its id, to find it in another list (the usage of its Hoody AI). Never shown. */
+  readonly id?: string;
 }
 
 /** The exact name of a row's server: a host name, and none that carries a whole id (an older API's paid server). */
@@ -131,9 +136,10 @@ export function computerServers(rows: readonly unknown[]): (ServerPlace | null)[
   const facts = rows.map(computerPresentation);
   return serverDisplays(facts).map((d, i) => {
     const host = exact(rows[i]);
-    if (!d.named && !d.includesCity && !d.includesSize) return host ? { name: host } : null;
+    const id = facts[i]!.id ? { id: facts[i]!.id! } : {};
+    if (!d.named && !d.includesCity && !d.includesSize) return host ? { name: host, ...id } : null;
     const city = d.includesCity ? '' : facts[i]!.city;
-    return { name: d.label, ...(d.named ? { saved: true as const } : {}), ...(host ? { host } : {}), ...(city ? { city } : {}) };
+    return { name: d.label, ...id,...(d.named ? { saved: true as const } : {}), ...(host ? { host } : {}), ...(city ? { city } : {}) };
   });
 }
 

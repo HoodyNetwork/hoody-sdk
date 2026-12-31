@@ -15,13 +15,16 @@ import { SegmentedControl } from '../controls/SegmentedControl';
 import { CodeBlock, type CodeLine } from '../data/Ids';
 import { Handoff } from '../states/Handoff';
 import { useStrings } from '../strings';
-import { OSES, sshKeyCommands, type KeyOs } from './SshKeyHelp.pure';
+import { OSES, guessKeyOs as guessFrom, sshKeyCommands, type KeyOs } from './SshKeyHelp.pure';
 import { sshKeyFileName, sshKeyTag } from './sshKey';
 import strings from './SshKeyHelp.strings.en.json';
 import termStrings from './term.strings.en.json';
 
-export { guessKeyOs, sshKeyCommands, type KeyOs } from './SshKeyHelp.pure';
+export { sshKeyCommands, type KeyOs } from './SshKeyHelp.pure';
 export type { SshKeyHelpProps, SshKeyFinishProps } from './SshKeyHelp';
+
+/** With a platform string the web's rule; without one the system this terminal runs on: there is no browser to ask. */
+export const guessKeyOs: typeof Web.guessKeyOs = (platform) => (platform === undefined ? termOs() : guessFrom(platform));
 
 /** The system this terminal runs on, as a KeyOs (Node's names: win32, darwin, linux, ...). */
 function termOs(): KeyOs {

@@ -12,13 +12,16 @@
 //     no client attempt;
 //   - what an answer said is kept by realm and computer until closed (data.ts keepExtractResult): leaving Browse or
 //     switching computer mid-send loses nothing; the band shows what no dialog shows.
-import { Band, ConfirmDialog, Dialog, Outcome, TextField, useStrings, type OutcomeLike } from '@kit';
+import { useHeldQuestion } from './questionAddress';
+import { Band, ConfirmDialog, Dialog, Outcome, Row, Spinner, TextButton, useStrings, type OutcomeLike } from '@kit';
 import { newKey, onBump, useShownRealm } from '@core';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { extractFolderName, type ExtractDone } from './archive';
+import { extractFolderName, type ExtractDone, type ExtractRun } from './archive';
 import { shownOutcome } from './changes';
-import { dropExtractResult, extractChangedOf, extractDoneOf, freshListing, keepExtractResult, showingInDialog, useCanChange, useExtractAllowed, useExtractResults, useFilesChange, useFolder, type ChangeIdentity, type ExtractWords, type FilesComputer } from './data';
+import { dropExtractResult, extractChangedOf, extractDoneOf, extractSent, useSentExtracts, freshListing, keepExtractResult, showingInDialog, stopExtract, useCanChange, useExtractAllowed, useExtractResults, useExtractRun, wasStopped, useFilesChange, useFolder, type ChangeIdentity, type ExtractWords, type FilesComputer } from './data';
 import { blockedPath, displayName, joinPath, parentOf, partsOf } from './logic';
+import { PathNameField } from '../../kit/path/PlaceLine';
+import { Where } from './places/Where';
 import { nameProblem } from './plan';
 import { ResultBand } from './reach/reach';
 import reachStrings from './reach/strings.en.json';
@@ -58,13 +61,15 @@ async function sendOne(change: ReturnType<typeof useFilesChange>, c: FilesComput
   if (r.outcome === 'failed') {
     const changed = extractChangedOf(r.details);
     const name = leaf(archive), where = leaf(dest);
-    if (changed === 'unknown') return { words: { tone: 'warn', words: `${t('extract.failed', { name })} ${t('extract.mayHaveChanged', { dest: where })}` } };
+    const ended = wasStopped(c, dest) ? 'extract.stopped' as const : 'extract.failed' as const;
+    if (ended === 'extract.stopped' && changed && changed !== 'unknown' && (changed === 'none' || changed.created + changed.replaced === 0)) return { words: { tone: 'ok', words: `${t(ended, { name })} ${t('extract.stoppedClean')}` } };
+    if (changed === 'unknown') return { words: { tone: 'warn', words: `${t(ended, { name })} ${t('extract.mayHaveChanged', { dest: where })}` } };
     if (changed && changed !== 'none' && changed.created + changed.replaced > 0) {
       return {
         words: {
           tone: 'warn',
           words: [
-            t('extract.failed', { name }),
+            t(ended, { name }),
             ...(changed.created > 0 ? [t('extract.leftAdded', { count: changed.created, dest: where })] : []),
             ...(changed.replaced > 0 ? [t('extract.leftReplaced', { count: changed.replaced, dest: where })] : []),
           ].join(' '),
@@ -73,7 +78,24 @@ async function sendOne(change: ReturnType<typeof useFilesChange>, c: FilesComput
       };
     }
   }
-  return { outcome: shownOutcome(r.outcome, r.code, tf) ?? { kind: r.outcome === 'pending' ? 'pending' : 'failed' } };
+  return { outcome: shownOutcome(r.outcome, r.code, (key) => tf(key, { name: c.name || tf('computer.this') })) ?? { kind: r.outcome === 'pending' ? 'pending' : 'failed' } };
+}
+
+/** How far a running extract is, with the way to stop it. The computer takes a moment to stop; the send's answer then says how it
+ *  ended. */
+function useStop(c: FilesComputer, run: ExtractRun | undefined) {
+  const t = useStrings(strings);
+  const [asked, setAsked] = useState<'stopping' | 'failed' | null>(null);
+  const canChange = useCanChange();
+  const stop = () => {
+    if (!run) return;
+    setAsked('stopping');
+    void stopExtract(c, run).then((ok) => { if (!ok) setAsked('failed'); });
+  };
+  return {
+    words: asked === 'failed' ? t('extract.stopFailed') : asked ? t('extract.stopping') : null,
+    button: run && canChange ? <TextButton isDisabled={asked === 'stopping'} onPress={stop}>{t('extract.stop')}</TextButton> : null,
+  };
 }
 
 /** Extract `path` (an archive) into a new folder beside it. `taken`: the names the folder shows now; `onOpenFolder`: the pane
@@ -96,6 +118,8 @@ export function ExtractDialog({ c, path, taken, onOpenFolder, onClose }: { c: Fi
   const [note, setNote] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const kept = useExtractResults(realm, c.id, false).find((r) => r.op === op);
+  const run = useExtractRun(c, path, joinPath(folder, name), sending);
+  const stopping = useStop(c, run);
   useEffect(() => {
     if (!op) return undefined;
     showingInDialog(op, true);
@@ -118,6 +142,7 @@ export function ExtractDialog({ c, path, taken, onOpenFolder, onClose }: { c: Fi
     setOp(id);
     // Kept whether or not this dialog still shows when the answer comes.
     const computer = c.id;
+    const answered = extractSent({ op: id, realm, computer, path, dest: joinPath(folder, name) });
     try {
       const r = await sendOne(change, c, path, name, id, t, tf);
       if ('words' in r) { keepExtractResult(realm, computer, id, r.words); return; }
@@ -131,7 +156,7 @@ export function ExtractDialog({ c, path, taken, onOpenFolder, onClose }: { c: Fi
         setFilled(next ?? '');
         setNote(next ? t('extract.taken') : t('extract.noName'));
       } else setNote(t('extract.unread'));
-    } finally { setSending(false); }
+    } finally { answered(); setSending(false); }
   };
   // The person closes the dialog: its result goes with it. A pending one stays in the held band. A context end (a
   // switch, a realm fallback, sign-out) closes it too (kit useCloseOnContextEnd): that keeps the result, and the band
@@ -148,40 +173,48 @@ export function ExtractDialog({ c, path, taken, onOpenFolder, onClose }: { c: Fi
   };
   const dest = kept?.words.dest;
   const made = onOpenFolder && dest !== undefined && !blockedPath(dest) ? dest : undefined;
-  const buttons = !shown ? { primaryLabel: t('extract.primary'), onPrimary: () => void send(), primaryDisabled: !ready || busy }
+  // Once the computer says that it runs, nobody has to wait here: the page's own line goes on saying how far it is.
+  const buttons = !shown ? { ...(run ? { cancelLabel: t('extract.close') } : {}), primaryLabel: t('extract.primary'), onPrimary: () => void send(), primaryDisabled: !ready || busy }
     : made ? { cancelLabel: t('extract.close'), primaryLabel: tr('browse'), onPrimary: () => { close(); onOpenFolder?.(made); } }
     : { cancelLabel: t('extract.close') };
   const said = outcome ? { outcome } : {};
 
   return (
-    <Dialog centered primaryIcon={made ? 'files' : 'download'}
+    <Dialog sign="folder" centered primaryIcon={made ? 'files' : 'download'}
       overlayId="files-extract"
       isOpen
       onOpenChange={(open) => { if (!open) close(); }}
       title={t('extract.title', { name: leaf(path) })}
-      body={t('extract.line')}
       size="sm"
       {...buttons}
-      busy={busy}
+      busy={busy && !run}
+      guardParams={['win', 'asel', 'bsel', 'ap', 'bp', 'a', 'b', 'acid', 'bcid', 'place', 'tab']}
       dirty={!shown && name !== filled}
       {...said}
     >
+      <Where c={c} folder={folder} />
       {kept ? (
         <Band tone={kept.words.tone === 'warn' ? 'warn' : 'neutral'} size="table" /* noDetails: an answer's own words; no rejection to show */>{kept.words.words}</Band>
       ) : (
-        <TextField
+        <PathNameField
           label={t('extract.field')}
+          folder={displayName(folder)}
+          shown={displayName(name)}
           value={name}
           onChange={(v) => { setName(v); setNote(null); }}
           isDisabled={locked}
           errorMessage={name !== '' && problem ? tf(`name.${problem}`) : undefined}
-          reserveError
-          mono
         />
       )}
+      {sending && run ? (
+        <Row gap={2} justify="between">
+          <Row gap={2}><Spinner /><span>{stopping.words ?? t('extract.running', { count: run.files })}</span></Row>
+          {stopping.button}
+        </Row>
+      ) : null}
       {note ? <p className={s.note}>{note}</p> : null}
       {!canChange && !shown ? <p className={s.note}>{t('extract.changesOff')}</p> : null}
-      {canChange && !shown && allowed !== true ? <p className={s.note}>{allowed === false ? t('extract.off') : t('extract.checking')}</p> : null}
+      {canChange && !shown && allowed !== true ? <p className={s.note}>{allowed === false ? t('extract.off', { name: c.name || tf('computer.this') }) : t('extract.checking')}</p> : null}
     </Dialog>
   );
 }
@@ -189,10 +222,15 @@ export function ExtractDialog({ c, path, taken, onOpenFolder, onClose }: { c: Fi
 /** One held extract in the held band: "may or may not have run", Check again (re-reads the folders shown, so the
  *  person can look; it settles nothing) and Stop tracking, warned first (core dismissOne: frees this one hold). A hold
  *  shown without its token gets no Stop tracking: nothing names the send it would free. */
-export function HeldExtract({ id, onCheck, onStop }: { id: ChangeIdentity; onCheck: () => Promise<void>; onStop?: () => void }) {
+export function HeldExtract({ c, id, onCheck, onStop }: { c: FilesComputer; id: ChangeIdentity; onCheck: () => Promise<void>; onStop?: () => void }) {
   const t = useStrings(strings);
+  // While the computer still runs it, the line says so and can stop it; only after that is it one that may have run.
+  const run = useExtractRun(c, id.path, id.dest ?? '', true);
+  const stopping = useStop(c, run);
   const [asked, setAsked] = useState(false);
+  useHeldQuestion('extract', asked, () => setAsked(false));
   const dest = leaf(id.dest ?? '');
+  if (run) return <Band tone="neutral" size="table" actions={stopping.button}>{`${t('held.running', { name: leaf(id.path), dest })} ${stopping.words ?? t('extract.running', { count: run.files })}`}</Band>;
   return (
     <>
       <Outcome
@@ -205,7 +243,7 @@ export function HeldExtract({ id, onCheck, onStop }: { id: ChangeIdentity; onChe
         {...(onStop ? { onStop: () => setAsked(true) } : {})}
       />
       {onStop ? (
-        <ConfirmDialog confirmIcon="x"
+        <ConfirmDialog sign="folder" confirmIcon="x"
           overlayId="files-extract-stop"
           isOpen={asked}
           onOpenChange={setAsked}
@@ -217,6 +255,18 @@ export function HeldExtract({ id, onCheck, onStop }: { id: ChangeIdentity; onChe
       ) : null}
     </>
   );
+}
+
+/** The extracts this tab sent that still run, each with how far it is and Stop. Until the computer lists one there is nothing to say. */
+export function RunningExtracts({ c, realm }: { c: FilesComputer; realm: string }) {
+  return <>{useSentExtracts(realm, c.id).map((x) => <RunningExtract key={x.op} c={c} path={x.path} dest={x.dest} />)}</>;
+}
+function RunningExtract({ c, path, dest }: { c: FilesComputer; path: string; dest: string }) {
+  const t = useStrings(strings);
+  const run = useExtractRun(c, path, dest, true);
+  const stopping = useStop(c, run);
+  if (!run) return null;
+  return <Band tone="neutral" size="table" actions={stopping.button}>{`${t('held.running', { name: leaf(path), dest: leaf(dest) })} ${stopping.words ?? t('extract.running', { count: run.files })}`}</Band>;
 }
 
 /** The results kept on this computer that no dialog shows, each until the person closes it. */

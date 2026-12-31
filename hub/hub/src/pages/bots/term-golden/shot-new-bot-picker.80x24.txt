@@ -9,8 +9,8 @@
 │ ┃ /  Find a computer                                                         │
 │  (•) A atlas                           SG Singapore · Swift Otter  ● Running │
 │  ( ) C cinder                          US Ashburn · Vivid Hawk     ● Running │
+│ New computer                                                                 │
 └──────────────────────────────────────────────────────────────────────────────┘
- (•) Hoody Free  Included                                                     █
  ( ) Claude  Your Claude plan
  ( ) Gemini  Your Google account
  ( ) ChatGPT  Your ChatGPT account
@@ -19,6 +19,6 @@
  [x] Use Hoody Free for its helpers too
      Helpers do the longer work for this Bot.
 
- Instructions (optional)
  ──────────────────────────────────────────────────────────────────────────────
+ ! Allow everything is on
                                                           [Cancel]  Create Bot

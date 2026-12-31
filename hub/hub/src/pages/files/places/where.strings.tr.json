@@ -1,0 +1,8 @@
+{
+  "folder": "Klasör",
+  "unread": "Bu klasör şu anda okunamıyor, bu yüzden içine bir şey konulamaz.",
+  "made": "{{name}}, {{computer}} üzerindeki {{folder}} içinde oluşturuldu",
+  "going": "{{name}}, {{computer}} üzerindeki {{folder}} klasörüne gidiyor",
+  "waits": "{{name}} bekliyor: {{computer}} üzerinde çok fazla indirme sürüyor. Bu sekme onu kendiliğinden yeniden gönderir.",
+  "unsure": "{{name}}, {{computer}} üzerindeki {{folder}} klasörüne gidiyor olabilir. Yeniden göndermeden önce oraya bakın."
+}

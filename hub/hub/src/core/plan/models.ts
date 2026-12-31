@@ -5,6 +5,7 @@
 // (GET /acp/agents: `claude_code` and `antigravity`); an agent that names none offers the plan's default model alone.
 import { claudeModelOf, claudeSpec } from '../agent/claude';
 import { agyLiveModelOf, agyLiveSpec } from '../agent/live';
+import { leadModels, rankModels } from '../providers/rank';
 import { AGY, type PlanMember } from './read';
 
 /** What a Bot's conversation runs on, as the create and settings bodies say it. */
@@ -14,6 +15,14 @@ export interface PlanLead {
   model: string;
   /** On 'acp': absent for Claude, 'antigravity' for Google. */
   agent?: 'antigravity';
+}
+
+/** Only these two agents restrict which plans can run their tools. */
+export function startBlock(agent: string, spec: string, writerClaude: boolean): 'claude' | 'google' | null {
+  if (agent !== 'script-writer' && agent !== 'github-installer') return null;
+  const member = planModelOf(spec)?.member;
+  if (member === AGY) return 'google';
+  return member === 'claude' && (agent === 'github-installer' || !writerClaude) ? 'claude' : null;
 }
 
 /** One row of a plan in a model list. */
@@ -76,7 +85,10 @@ export function planStandIn(spec: string): boolean {
  *  the strongest family it has (the order below), else the first of the short list; '' while it names none. */
 export function planStart(member: PlanMember, models: readonly { id: string; label: string }[] | null | undefined): string {
   if (!models || models.length === 0) return '';
-  const { short, all } = planRows(member, models, '');
+  return startOf(member, candidates(member, models, ''));
+}
+
+function startOf(member: PlanMember, { short, all }: { short: PlanRow[]; all: PlanRow[] }): string {
   const family = (rows: readonly PlanRow[], f: string) => rows.find((r) => new RegExp(`[/-]${f}(?:-|$)`).test(r.spec));
   const best = member === 'claude' ? family(short, 'opus') ?? family(all, 'opus') ?? family(short, 'sonnet') ?? family(all, 'sonnet') : undefined;
   return (best ?? short[0])?.spec ?? '';
@@ -88,7 +100,7 @@ export function planPick(spec: string, models: readonly { id: string; label: str
   const p = planModelOf(spec);
   if (!p || !planStandIn(spec) || !models || models.length === 0) return spec;
   if (p.model === '') return planStart(p.member, models) || spec;
-  return planRows(p.member, models, '').short.find((r) => familyOf(planModelOf(r.spec)?.model ?? '') === p.model)?.spec ?? spec;
+  return candidates(p.member, models, '').short.find((r) => familyOf(planModelOf(r.spec)?.model ?? '') === p.model)?.spec ?? spec;
 }
 
 const familyOf = (id: string): string | null => FULL.exec(id)?.[1] ?? (ALIAS.test(id) ? id : null);
@@ -97,17 +109,23 @@ const versionOf = (id: string): number => {
   return m ? Number(m[2]) * 100 + Number(m[3] ?? 0) : -1;
 };
 
-/** A plan's rows. `short`: what stands in a form (Claude: the newest of each family; Google: its first three); `all`: every
- *  model the agent names, an alias ("sonnet") only when no full id of its family is there. An agent that names none, or
- *  is not read yet, gives the plan's default as one row under the plan's plain name (`name`). */
 export function planRows(member: PlanMember, models: readonly { id: string; label: string }[] | null | undefined, name: string): { short: PlanRow[]; all: PlanRow[] } {
+  const choices = candidates(member, models, name);
+  const start = startOf(member, choices);
+  // Ranking preserves input order on ties. Give the default the first place in a tie.
+  const rows = choices.all.sort((a, b) => Number(b.spec === start) - Number(a.spec === start));
+  return { short: leadModels(rows), all: rankModels(rows) };
+}
+
+// Startup and alias resolution use the agent's order independently of the display order.
+function candidates(member: PlanMember, models: readonly { id: string; label: string }[] | null | undefined, name: string): { short: PlanRow[]; all: PlanRow[] } {
   const row = (m: { id: string; label: string }): PlanRow => ({ spec: planSpec(member, m.id), label: member === 'claude' ? claudeName(m.id, m.label) : m.label, member });
   const listed = models ?? [];
   if (listed.length === 0) {
     const only: PlanRow = { spec: planSpec(member, ''), label: name, member };
     return { short: [only], all: [only] };
   }
-  if (member === AGY) return { short: listed.slice(0, 3).map(row), all: listed.map(row) };
+  if (member === AGY) return { short: [row(listed[0]!)], all: listed.map(row) };
   const full = new Set(listed.filter((m) => FULL.test(m.id)).map((m) => familyOf(m.id)));
   const kept = listed.filter((m) => !(ALIAS.test(m.id) && full.has(m.id)));
   const best = new Map<string, { id: string; label: string }>();

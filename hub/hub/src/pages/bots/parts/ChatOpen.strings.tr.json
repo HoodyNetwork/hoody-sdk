@@ -1,3 +1,3 @@
 {
-  "warn": "Bot'u bulan herkes ona yazabilir. Bot'un bu kişi için başlattığı yardımcılar dosyalarınıza erişebilir."
+  "warn": "Bu Bot'a yazabilen herkes ondan bilgisayarınızdaki şeyleri isteyebilir. Yardımcıları, çoğu zaman size sormadan, dosyalarınızı ve kayıtlı sohbetlerinizi okuyabilir ve komut çalıştırabilir. Orada olanları görmemeleri gerekiyorsa onu yabancılara açmayın."
 }

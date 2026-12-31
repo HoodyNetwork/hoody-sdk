@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { computers } from './fixtures';
 import page from './page';
+import { openMenu } from './projects.testing';
 import { routes } from './routes';
 import strings from './strings.en.json';
 
@@ -46,9 +47,7 @@ describe('computers: a held edit proved while its form is open closes the form',
 
   it('project edit', async () => {
     await renderPage(page, { path: '/computers/projects', rules: projectRules });
-    const row = (await screen.findByText(ACME.name, { selector: 'strong' }, { timeout: 8000 })).closest('[data-row-id]') as HTMLElement;
-    await userEvent.click(within(row).getByRole('button', { name: 'Row actions' }));
-    await userEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: new RegExp(strings['proj.rename']) }));
+    await userEvent.click(within(await openMenu(ACME.name)).getByRole('menuitem', { name: new RegExp(strings['proj.rename']) }));
     const d = await screen.findByRole('dialog', { name: interpolate(strings['projd.editTitle'], { name: ACME.name }) });
     const field = within(d).getByLabelText(strings['projd.name']);
     await userEvent.clear(field);

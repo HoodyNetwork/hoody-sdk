@@ -3,13 +3,12 @@
 // refuses is said on the row of a download this tab did not start. "Another tab" is this module's memory hidden from the
 // page (`tab.other`); the hold is the stored one.
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
-import { cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { cleanup, screen, userEvent, waitFor, within } from '@app/testing';
 import { answers, reply } from '@core';
 import { resetFiles } from '../fixtures';
 import page from '../page';
-import places from '../places/strings.en.json';
-import ps from '../pc/pc.strings.en.json';
 import strings from '../strings.en.json';
+import { MORE, closeLink, openTab, renderPage, rowFor, rowsNow, toTransfers } from '../transfers/testing';
 import xs from '../transfers/transfers.strings.en.json';
 import us from '../Upload.strings.en.json';
 import type * as Links from './data';
@@ -42,15 +41,9 @@ async function send(state: string): Promise<void> {
   const go = within(d).getByRole('button', { name: ls.send });
   await waitFor(() => expect(go).toBeEnabled());
   await userEvent.click(go);
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  await closeLink(d);
 }
-/** To Transfers, by its line in the places list. */
-const toTransfers = async () => userEvent.click(within(await screen.findByRole('navigation', { name: places.list }, { timeout: 20_000 })).getByRole('link', { name: new RegExp(`^${xs['tab.transfers']}`) }));
-async function rowOf(timeout = 8000): Promise<HTMLElement> {
-  const row = (await screen.findByText('big.iso → tmp', {}, { timeout })).closest<HTMLElement>('[role="row"], tr');
-  if (!row) throw new Error('no row');
-  return row;
-}
+const rowOf = (timeout = 8000): Promise<HTMLElement> => rowFor('big.iso', timeout);
 
 beforeAll(async () => { await import('../view'); }, 120_000);
 // eslint-disable-next-line no-restricted-globals -- each case starts with nothing held in browser storage
@@ -67,7 +60,7 @@ it('a download its own tab sends again soon is waiting in the other tab, with no
   const row = await rowOf();
   expect(within(row).getByText(xs['state.waiting'])).toBeInTheDocument();
   expect(within(row).getByText(fill(xs['detail.waitingElsewhere'], { computer: 'atlas' }))).toBeInTheDocument();
-  expect(within(row).queryByRole('button', { name: /More actions|Row actions/ })).toBeNull();
+  expect(within(row).queryByRole('button', { name: MORE })).toBeNull();
   // The sending tab's wait ends: it does send again, the same id.
   endBusyWaitsForTest();
   await waitFor(() => expect(linkSends).toHaveLength(2), { timeout: 8000 });
@@ -81,14 +74,14 @@ it('once that tab can no longer be expected to send it, the row says not sent an
   await toTransfers();
   expect(within(await rowOf()).getByText(xs['state.waiting'])).toBeInTheDocument();
   // Away and back on the same page: a page drawn anew here would start with an empty storage.
-  await userEvent.click(within(screen.getByRole('navigation', { name: places.list })).getByRole('link', { name: new RegExp(`^${ps['tab.pc']}`) }));
-  await waitFor(() => expect(screen.queryByText('big.iso → tmp')).toBeNull());
+  await openTab('pc');
+  await waitFor(() => expect(rowsNow('big.iso')).toEqual([]));
   const real = Date.now.bind(Date);
   vi.spyOn(Date, 'now').mockImplementation(() => real() + HELD_WAIT + WAIT_GRACE_MS);
   await toTransfers();
   const row = await rowOf();
   expect(within(row).getByText(xs['state.notSent'])).toBeInTheDocument();
-  expect(within(row).getByRole('button', { name: /More actions|Row actions/ })).toBeInTheDocument();
+  expect(within(row).getByRole('button', { name: MORE })).toBeInTheDocument();
 }, 40_000);
 
 it('until when: only a waiting hold with its next send, never one further ahead than a wait', () => {

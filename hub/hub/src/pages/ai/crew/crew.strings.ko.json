@@ -1,0 +1,18 @@
+{
+  "kit.model": "모델",
+  "kit.computer": "컴퓨터",
+  "kit.agent": "역할",
+  "kit.agentTip": "역할은 에이전트가 이 채팅에서 무엇을 잘하고 어떤 도구를 쓸 수 있는지 정해요.",
+  "kit.folder": "폴더",
+  "kit.approvals": "승인",
+  "kit.all": "모든 옵션",
+  "acc.left": "{{pct}}% 남음",
+  "acc.week": "이번 주",
+  "acc.hours": "5시간",
+  "acc.leftName": "{{pool}}: {{pct}}% 남음, {{when}}에 초기화",
+  "more.title": "폴더에서 이어서 하기",
+  "more.none": "채팅한 폴더가 여기에 표시돼요.",
+  "shelf.label": "{{computer}} 컴퓨터",
+  "shelf.files": "파일",
+  "shelf.folder": "변경 사항"
+}

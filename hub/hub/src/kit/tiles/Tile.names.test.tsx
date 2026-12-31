@@ -20,6 +20,27 @@ const sources = (more: Partial<TileSources>): TileSources => ({
 });
 const draw = (tile: TileDoc, more: Partial<TileSources>, shape?: TileProps['shape']) => render(<Tile tile={tile} sources={sources(more)} shape={shape} onAct={() => undefined} />);
 
+describe('a count the API stops at', () => {
+  const unread: TileDoc = { id: 'tile-1', title: 'Unread', number: { reads: { hub: 'notifications.unread' }, as: 'default', unit: '', before: 'none', better: 'none', line: 'none' } } as TileDoc;
+  const at = (more: Partial<HubFigure>): Partial<TileSources> => ({ number: () => ({ s: 'ok', v: { v: 99, form: { as: 'number', unit: '' }, ...more } }) });
+  it.each([undefined, 'strip', 'compact'] as const)('is drawn as 99+, and an exact 99 as 99 (%s)', (shape) => {
+    const { unmount } = draw(unread, at({ atLeast: true }), shape);
+    expect(screen.getAllByText('99+').length).toBeGreaterThan(0);
+    expect(screen.queryByText('99')).toBeNull();
+    unmount();
+    draw(unread, at({}), shape);
+    expect(screen.queryByText('99+')).toBeNull();
+  });
+  it('has its plus at the number, not behind the unit, also over a meter; the full length has none', () => {
+    const { container, unmount } = draw({ ...unread, number: { ...(unread as unknown as { number: object }).number, unit: 'unread' } } as TileDoc, at({ atLeast: true }));
+    expect(container.textContent).toContain('99+\u00a0unread');
+    unmount();
+    const meter = draw({ id: 'tile-1', title: 'Unread', meter: { reads: { hub: 'notifications.unread' }, as: 'default', unit: '', most: 200, warn: 'none', danger: 'none' } } as TileDoc, at({ atLeast: true }));
+    expect(screen.getByRole('meter').getAttribute('aria-label') ?? '').toMatch(/99\+.*200(?!\+)/);
+    expect(meter.container.textContent).toContain('99+');
+  });
+});
+
 describe('the programs that failed', () => {
   const plain = { as: 'default', unit: '' } as const;
   const number: TileDoc = { id: 'tile-1', title: 'What failed', number: { reads: { computer: 'own-1', reads: 'programs.failed' }, ...plain, before: 'none', better: 'down', line: 'none' } };

@@ -7,7 +7,7 @@ import { links as keys } from '../../keys/links';
 import { links as bots } from '../../bots/links';
 import { links as computers } from '../../computers/links';
 import strings from '../strings.en.json';
-import { docsUrl, doorById, maskAddress, resolveDoor, type DoorId, type GuideFacts } from '../logic';
+import { docsUrl, doorById, maskAddress, resolveDoor, type DoorId, type GuideFacts, type ResolvedLine } from '../logic';
 import { DoorList } from './DoorList';
 import s from './guide.module.css';
 
@@ -83,7 +83,28 @@ export function DoorPanel({ doors, selected, onSelect, facts, label }: Props) {
   );
 }
 
-const DOOR_ICON: Readonly<Record<DoorId, IconName>> = {
+/** Some lines of one door as a block of their own: a step of an aim (aims.tsx). */
+export function DoorLines({ door, label, lines, facts }: { door: DoorId; label: string; lines: readonly ResolvedLine[]; facts: GuideFacts | undefined }) {
+  const t = useStrings(strings);
+  const c = facts?.computer;
+  const ids = c ? [c.id, c.project] : [];
+  const needs = new Set(lines.flatMap((l) => l.needs));
+  if (lines.length === 0) return null;
+  return (
+    <CodeBlock // reason: the door names its language, as in the panel above
+      label={needs.size > 0 ? label : undefined}
+      lines={lines.map((l) => ({
+        code: l.parts.map((p) => (typeof p === 'string' ? maskAddress(p, ids) : { placeholder: t(`ph.${p.placeholder}`) })),
+        copy: l.text || undefined,
+        lang: l.lang,
+      }))}
+      lang={LANG[door]}
+      placeholderReason={t(needs.has('computer') ? 'door.reasonComputer' : 'door.reasonBot')}
+    />
+  );
+}
+
+const DOOR_ICON:Readonly<Record<DoorId, IconName>> = {
   ai: 'message', coding: 'scripts', cli: 'terminal', sdk: 'file-code', http: 'server', ssh: 'key', browser: 'browser',
   boturl: 'link', models: 'apps', mcp: 'sliders', chat: 'message',
 };

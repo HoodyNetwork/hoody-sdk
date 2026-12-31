@@ -1,0 +1,10 @@
+{
+  "title": "Bulutta kendi Linux bilgisayarlarınız",
+  "why": "Her birinde masaüstü, terminal ve tarayıcı var. Herhangi bir cihazdan açın, ajanlarınız içinde çalışsın.",
+  "list": "Üç bilgisayar",
+  "one.line": "Masaüstü açık, 4 program",
+  "two.line": "2 Bot çalışıyor",
+  "three.line": "Denemeler için bir kopya",
+  "running": "Çalışıyor",
+  "stopped": "Durduruldu"
+}

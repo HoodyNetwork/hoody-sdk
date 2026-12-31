@@ -1,27 +1,27 @@
  ▐━┓ HOODY HUB                                                                                                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Programs                                                                                                                               [Use with your agent]   + New program
- Computers             │  19 programs on atlas · 11 running · ✗ 4 need a look
- Files                 │   Running programs   Apps   Ports & aliases
- Bots                  │  ━━━━━━━━━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
- Email               3 │
- Domains               │  / Search programs               (•) Any  ( ) Running 11  ( ) Stopped 4  ( ) Problems 4                                                               19 programs  [↻ Refresh]
- Board                 │
- Demo                  │      Name                                          State                         Ports                      Sandbox                      Restarts           At boot
- Vault                 │  ▌   ! nightly-sync                                ✗ Ended with an error         —                          · No policy                  Never              Off              ⋯
-                       │      ! worker                                      ✗ Not working                 —                          ✗ Problem                    Always             On               ⋯
-On atlas ▾             │      ! mystery                                     ● Can't tell                  —                          · No policy                  —                  —                ⋯
-▌Programs              │        api                                         ● Running                     8000-8003 · 2/4 up         ● Policy set                 After a failure    Off              ⋯
- Schedules             │        web                                         ● Running · 3 days            3000                       ● Policy set                 Always             On               ⋯
- Scripts               │        backup                                      ● Finished                    —                          · No policy                  Never              Off              ⋯
- Logs                  │        docs-preview                                ● Stopped                     —                          ! Old rules draining         Never              Off              ⋯
- Tunnels               │        legacy-cron                                 ● Turned off                  —                          · Policy set, turned off     —                  Off              ⋯
- Notes                 │        report-builder                              ● Starts when used            —                          ! Restricts nothing          —                  —                ⋯
- AI    Waiting for you │
- VMs                   │  ▾ Temporary programs · 1
-                       │        http-server                                 ● Running · Ends 09:40 AM     —                          —                            —                  —                ⋯
+ Home                  │  Programs & apps                                                                                               [Use with your agent]  [Open an app]  + Keep a program running
+ Computers             │  Apps open when you need them. Programs stay on in the background.
+ Files                 │  19 programs on atlas · 11 running · ✗ 4 need a look
+ Bots                  │   Background programs   Apps   Ports & aliases
+ Email               3 │  ━━━━━━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ Domains               │
+ Board                 │  / Search programs               (•) Any  ( ) Running 11  ( ) Stopped 4  ( ) Problems 4                                                               19 programs  [↻ Refresh]
+ Demo                  │
+ Vault                 │      Name                                           State                        Ports                      Sandbox                      Restarts           At boot
+                       │  ▌   ! nightly-sync                                 ✗ Ended with an error        —                          · No policy                  Never              Off              ⋯
+On atlas ▾             │      ! worker                                       ✗ Not working                —                          ✗ Problem                    Always             On               ⋯
+▌Programs & apps       │      ! mystery                                      ● Can't tell                 —                          · No policy                  —                  —                ⋯
+ Schedules             │        api                                          ● Running                    8000-8003 · 2/4 up         ● Policy set                 After a failure    Off              ⋯
+ Scripts               │        web                                          ● Running · 3 days           3000                       ● Policy set                 Always             On               ⋯
+ Logs                  │        backup                                       ● Finished                   —                          · No policy                  Never              Off              ⋯
+ Tunnels               │        docs-preview                                 ● Stopped                    —                          ! Old rules draining         Never              Off              ⋯
+ Notes                 │        legacy-cron                                  ● Turned off                 —                          · Policy set, turned off     —                  Off              ⋯
+ AI    Waiting for you │        report-builder                               ● Starts when used           —                          ! Restricts nothing          —                  —                ⋯
+ VMs                   │
+                       │  ▾ Temporary programs · 1
+                       │        http-server                                  ● Running · Ends 9:40 AM     —                          —                            —                  —                ⋯
                        │
                        │  ▸ System programs · 9 ✗ 1 problem
-                       │
                        │
                        │
                        │

@@ -353,7 +353,10 @@ describe('errorInfo code allow-list boundaries', () => {
       'sent (./plan/terminal.ts)', 'typed (./plan/terminal.ts)', 'failed (./plan/terminal.ts)', 'noPrompt (./plan/terminal.ts)',
       'unread (./plan/terminal.ts)', 'spent (./plan/terminal.ts)',
     ];
-    expect(dropped.sort()).toEqual([...PASTED_CODE].sort());
+    // Nor is this one: why a computer was never made (its failure_reason, here in the sample of an account with very many
+    // computers). The pages read it from the computer itself (computerHoldsNothing, the Overview's ov.failed.*), never as an error.
+    const NEVER_MADE = ['CREATE_FAILED (./world.crowded.ts)'];
+    expect(dropped.sort()).toEqual([...PASTED_CODE, ...NEVER_MADE].sort());
     // and at run time: an actual core refusal keeps its code
     expect(errorInfo({ code: ipv4Problem('::1') }).code).toBe('ipv6');
     // run-open's results carry one key of its MESSAGES catalogue as `code` (run-open-core.js contract), some through

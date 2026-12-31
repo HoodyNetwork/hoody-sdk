@@ -1,0 +1,20 @@
+{
+  "title": "Codes",
+  "line": "Codes, die den Preis eines Servers senken",
+  "off": "Mit deinem Code {{code}} erhältst du {{pct}} % Rabatt auf {{plans}}.",
+  "ready": "Dein Code {{code}} ist einsatzbereit.",
+  "keeps": "Er wird beim Kauf eines Servers automatisch angewendet. Der niedrigere Monatspreis gilt, solange du den Tarif behältst.",
+  "none": "Du hast gerade keinen Code, den du verwenden kannst.",
+  "noneWhy": "Wenn wir dir einen per E-Mail schicken, zum Beispiel für deinen nächsten Server, erscheint er hier und senkt den Preis automatisch.",
+  "plans": "Tarife ansehen",
+  "list": "Deine Codes",
+  "col.code": "Code",
+  "col.state": "Was daraus wurde",
+  "state.usable": "Einsatzbereit",
+  "state.used": "Verwendet",
+  "state.usedOn": "Am {{date}} verwendet",
+  "state.ended": "Beendet",
+  "state.unavailable": "Kann gerade nicht verwendet werden",
+  "usable": "Dein Code {{code}} ist in diesem Konto. Die Tarife zeigen bereits den Preis mit diesem Code.",
+  "failed": "Deine Codes konnten nicht gelesen werden."
+}

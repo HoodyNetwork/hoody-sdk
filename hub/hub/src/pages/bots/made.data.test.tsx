@@ -147,7 +147,7 @@ describe('the files of a Bot', () => {
   });
 
   it('rows that cannot be read are counted', async () => {
-    files = [file(1), { ...file(2), kind: 'film' }];
+    files = [file(1), { ...file(2), kind: '' }];
     const v = await mount();
     expect(names(v)).toEqual(['page-1.md']);
     expect(v.result.current.unread).toBe(1);

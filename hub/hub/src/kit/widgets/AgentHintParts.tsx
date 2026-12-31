@@ -1,5 +1,5 @@
 // Task prompts and controls shared by the web drawer and the terminal drawer.
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { capture, isFramed, maskAddress, onBump, useCan } from '@core';
 import { askOn, openAskDock } from '../ask';
 import { Button, type ButtonLook } from '../controls/Button';
@@ -23,6 +23,7 @@ import {
   starterPrompt,
   tipKeys,
   wordsKey,
+  type AgentCanGroup,
   type AgentHintComputer,
   type AgentHintFacts,
   type AgentHintPage,
@@ -303,19 +304,22 @@ export function PromptDetails({ why, children, reveal }: DetailProps & { why?: s
   );
 }
 
-/** Each capability group opens independently of the page's own list. */
-export function CapabilityGroups({ reveal }: DetailProps) {
+/** Each capability group opens independently of the page's own list. `around` draws something beside a group (its sign). */
+export function CapabilityGroups({ reveal, around = (_, group) => group }: DetailProps & { around?: (id: AgentCanGroup, group: ReactNode) => ReactNode }) {
   const t = useStrings(strings);
   return AGENT_CAN_EVERYWHERE.map(({ id, rows }) => (
-    <DetailList
-      key={id}
-      reveal={reveal}
-      title={t(key(`all.${id}.title`))}
-      rows={() => Array.from({ length: rows }, (_, i) => ({
-        id: `${id}-${i + 1}`,
-        leading: 'check' as const,
-        title: t(key(`all.${id}.${i + 1}`)),
-      }))}
-    />
+    <Fragment key={id}>
+      {around(id, (
+        <DetailList
+          reveal={reveal}
+          title={t(key(`all.${id}.title`))}
+          rows={() => Array.from({ length: rows }, (_, i) => ({
+            id: `${id}-${i + 1}`,
+            leading: 'check' as const,
+            title: t(key(`all.${id}.${i + 1}`)),
+          }))}
+        />
+      ))}
+    </Fragment>
   ));
 }

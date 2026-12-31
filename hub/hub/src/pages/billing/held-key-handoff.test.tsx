@@ -4,6 +4,7 @@
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { heldRef, pickHeld } from './logic';
+import { PAY } from './order/order.testing';
 import page from './page';
 import strings from './strings.en.json';
 
@@ -78,7 +79,7 @@ describe('a kept-request band opens its own kept request', () => {
     await waitFor(() => expect(fx.checked).toEqual([A]), { timeout: 10_000 });
     const d = screen.getByRole('dialog');
     expect(within(d).queryByRole('checkbox')).toBeNull();
-    expect(within(d).queryByRole('button', { name: strings['subs.payConfirm'] })).toBeNull();
+    expect(within(d).queryByRole('button', { name: PAY.pay })).toBeNull();
   });
 
   it("the band's link carries the fingerprint, never the key", async () => {
@@ -105,7 +106,7 @@ describe('a kept-request band opens its own kept request', () => {
     const d = await screen.findByRole('dialog');
     await waitFor(() => expect(d).toHaveTextContent(strings['held.settledTitle']), { timeout: 10_000 });
     expect(within(d).queryByRole('button', { name: strings['buy.checkAgain'] })).toBeNull();
-    expect(within(d).queryByRole('button', { name: strings['subs.payConfirm'] })).toBeNull();
+    expect(within(d).queryByRole('button', { name: PAY.pay })).toBeNull();
     expect(within(d).queryByRole('checkbox')).toBeNull();
     expect(fx.checked).toEqual([]);
   });
@@ -140,7 +141,7 @@ describe('a kept-request band opens its own kept request', () => {
     expect(await within(d).findByText(strings.payAmbiguous, {}, { timeout: 10_000 })).toBeInTheDocument();
     expect(fx.checked).toEqual([]);
     expect(within(d).queryByRole('checkbox')).toBeNull();
-    expect(within(d).queryByRole('button', { name: strings['subs.payConfirm'] })).toBeNull();
+    expect(within(d).queryByRole('button', { name: PAY.pay })).toBeNull();
   });
 });
 
@@ -154,7 +155,7 @@ describe("the automatic Check again never reads the handle's server in the named
     await new Promise((r) => setTimeout(r, 300));
     expect(fx.checked).toEqual([]);
     expect(fx.coChecks).toBe(0);
-    expect(within(d).queryByText(strings['held.unknownTitle'])).toBeNull();
+    expect(within(d).queryByText(strings['held.unknownBody'])).toBeNull();
     expect(within(d).queryByRole('button', { name: /send|again/i })).toBeNull();
   });
 

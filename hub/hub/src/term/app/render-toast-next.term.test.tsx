@@ -15,7 +15,7 @@ test('the second render of a process draws what a first render draws, after a to
   let clean = '';
   try {
     clean = await first.settle();
-    expect(clean).toContain('Good morning, Ada');
+    expect(clean).toContain('atlas (Running)');
     showToast({ title: 'Left over toast', tone: 'error' });
     expect(await first.settle()).toContain('Left over toast');
     await first.keys.press('j', ALT);

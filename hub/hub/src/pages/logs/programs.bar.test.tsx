@@ -1,5 +1,5 @@
 // Vitest: the Programs bar's inputs. The port field reports what is typed or
-// stepped, held to the program's own range; the program picker narrows as the person types and reports the pick; and
+// stepped inside the program's own range; the program picker narrows as the person types and reports the pick; and
 // only a program the daemon marks hoody_kit: true counts as a system program.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, userEvent, within } from '@app/testing';
@@ -49,22 +49,15 @@ describe('the port field', () => {
     await userEvent.keyboard('{ArrowDown}{ArrowDown}');
     expect(onPort).toHaveBeenLastCalledWith(8080);
   });
-  it('holds a typed port above the range to its last port', async () => {
+  it.each(['9999', '80'])('a port outside the range (%s) stays as typed with the range under it, and is never read', async (typed) => {
     const { onPort, box } = bar();
     await userEvent.clear(box);
-    await userEvent.type(box, '9999');
+    await userEvent.type(box, typed);
     await userEvent.tab();
-    expect(onPort).toHaveBeenLastCalledWith(8083);
-    expect(onPort.mock.calls.every(([p]) => p >= 8080 && p <= 8083)).toBe(true);
-  });
-  it('holds a typed port below the range to its first port', async () => {
-    // From the last port, so the held value is a change the field reports (the page owns the value).
-    const { onPort, box } = bar({ port: 8083 });
-    await userEvent.clear(box);
-    await userEvent.type(box, '80');
-    await userEvent.tab();
-    expect(onPort).toHaveBeenLastCalledWith(8080);
-    expect(onPort.mock.calls.every(([p]) => p >= 8080 && p <= 8083)).toBe(true);
+    expect(box).toHaveValue(typed);
+    expect(box).toHaveAttribute('aria-invalid', 'true');
+    expect(box).toHaveAccessibleDescription(/8080.*8083/);
+    expect(onPort).not.toHaveBeenCalled();
   });
 });
 

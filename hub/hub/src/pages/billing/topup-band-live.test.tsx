@@ -17,6 +17,8 @@ import { useTopUpHeld, useTopUpLive } from './data';
 import { useFunds } from './parts/Funds';
 import { HeldTopUpSlot } from './parts/HeldTopUp';
 import strings from './strings.en.json';
+import lost from '@kit/states/lostAnswer.strings.en.json';
+import states from '@kit/states/strings.en.json';
 import { isOff } from '@app/testing';
 
 const leave = vi.hoisted(() => vi.fn());
@@ -553,9 +555,10 @@ describe('Dismiss', () => {
       { wrapper: wrap },
     );
     await act(flush);
-    const forget = await inFunds().findByRole('button', { name: strings['top.forget'] });
-    await waitFor(() => expect(isOff(forget)).toBe(false));
-    await userEvent.click(forget);
+    const more = await inFunds().findByRole('button', { name: lost.more });
+    await waitFor(() => expect(isOff(more)).toBe(false));
+    await userEvent.click(more);
+    await userEvent.click(await screen.findByRole('menuitem', { name: states['err.stopTracking'] }));
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: strings['top.forgetConfirm'] }));
     await waitFor(() => expect(band()).toBeNull());
     await act(flush);
@@ -563,8 +566,9 @@ describe('Dismiss', () => {
     expect(noteShown()).toBe(false);
   });
 
-  it('the real Add funds form: an answered confirmed resend leaves for the provider, with no "no longer waiting" note', async () => {
-    await lostSend();
+  it('the real Add funds form: an answered confirmed resend is one more request with the same key and leaves for the provider, with no "no longer waiting" note', async () => {
+    const key = await lostSend();
+    expect(posts()).toHaveLength(1);
     onFetch((c) =>
       c.method === 'GET' ? availability : { status: 201, body: { data: { intent: {}, checkout_url: 'https://checkout.stripe.com/c/pay/cs_funds' } } },
     );
@@ -578,10 +582,35 @@ describe('Dismiss', () => {
     await act(flush);
     await resendFrom(inFunds());
     await waitFor(() => expect(leave).toHaveBeenCalledWith('https://checkout.stripe.com/c/pay/cs_funds'));
+    expect(posts()).toHaveLength(2);
+    expect((posts()[1]?.body as { idempotency_key: string }).idempotency_key).toBe(key);
     await waitFor(() => expect(stored()).toHaveLength(0));
     await act(flush);
     expect(band()).toBeNull();
     expect(noteShown()).toBe(false);
+  });
+
+  it('the real Add funds form: a confirmed resend that gets no answer either says when it was sent again; a resend that core refused to send says no such thing', async () => {
+    const key = await lostSend();
+    render(<Funds />, { wrapper: wrap });
+    await act(flush);
+    expect(document.body.textContent).not.toContain('Sent again');
+    await resendFrom(inFunds());
+    await waitFor(() => expect(posts()).toHaveLength(2));
+    expect((posts()[1]?.body as { idempotency_key: string }).idempotency_key).toBe(key);
+    expect(await inFunds().findByText(/^Sent again at \d{1,2}:\d{2}.*, still no answer\./)).toBeInTheDocument();
+    expect(stored()).toHaveLength(1);
+    // The question is open while another tab starts to send the same payment: this confirm sends nothing and tells of no send.
+    const btn = inFunds().getByRole('button', { name: strings['co.resend'] });
+    await waitFor(() => expect(isOff(btn)).toBe(false));
+    await userEvent.click(btn);
+    const ask = await screen.findByRole('alertdialog', { name: strings['co.resendTitle'] });
+    writeStored([{ ...(stored()[0] as Record<string, unknown>), sending: 'othertabattempt0001', sending_at: Date.now() }]);
+    await userEvent.click(within(ask).getByRole('button', { name: strings['co.resendConfirm'] }));
+    await act(flush);
+    expect(posts()).toHaveLength(2);
+    expect(inFunds().getByText(lost.title)).toBeInTheDocument();
+    expect(document.body.textContent).not.toContain('Sent again');
   });
 
   it('the real Add funds form: a Check again that finds the hold already resolved says so in the drawer, with no band note', async () => {
@@ -935,7 +964,7 @@ describe('while the account is suspended', () => {
     const check = await inFunds().findByRole('button', { name: strings['buy.checkAgain'] });
     await waitFor(() => expect(isOff(check)).toBe(false));
     expect(inFunds().queryByRole('button', { name: strings['co.resend'] })).toBeNull();
-    expect(inFunds().getByRole('button', { name: strings['top.forget'] })).toBeInTheDocument();
+    expect(inFunds().getByRole('button', { name: lost.more })).toBeInTheDocument();
     await userEvent.click(check);
     await act(flush);
     expect(posts()).toHaveLength(1);
@@ -968,7 +997,8 @@ describe('while the account is suspended', () => {
     const resend = await inFunds().findByRole('button', { name: strings['co.resend'] });
     await act(flush);
     expect(isOff(resend)).toBe(true);
-    expect(isOff(inFunds().getByRole('button', { name: strings['top.forget'] }))).toBe(true);
+    // Stop tracking is not offered at all while the request is out.
+    expect(inFunds().queryByRole('button', { name: lost.more })).toBeNull();
     expect(isOff(inFunds().getByRole('button', { name: strings['buy.checkAgain'] }))).toBe(true);
     expect(inFunds().getByText(strings['top.forgetSending'])).toBeInTheDocument();
     await userEvent.click(resend);
@@ -987,7 +1017,7 @@ describe('while the account is suspended', () => {
     await act(flush);
     expect(first.isConnected).toBe(true);
     expect(inFunds().getAllByRole('button', { name: strings['co.resend'] })).toEqual([first]);
-    expect(inFunds().getAllByRole('button', { name: strings['top.forget'] })).toHaveLength(1);
+    expect(inFunds().getAllByRole('button', { name: lost.more })).toHaveLength(1);
   });
 
   it('the same band, not suspended, still offers the resend in its menu (the control is only hidden while banned)', async () => {

@@ -15,10 +15,12 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { pressOffline } from '@app/testing.offline';
 import { ATLAS_ID, CEDAR_ID, shareRules, shareStates, shareWire, type ShareRulesOpts } from './fixtures';
 import { useFilesComputers } from '../data';
+import { folderField, typeFolder } from './dialog.testkit';
 import { useShareWrites } from './manage';
 import { ShareDialog } from './ShareDialog';
 import { SharesSection } from './SharesSection';
 import type { ShareList } from './wire';
+import { interpolate } from '@kit';
 import strings from './strings.en.json';
 
 const routed = (node: ReactElement) => <RouterProvider router={createRouter({ routeTree: createRootRoute({ component: () => node }), history: createMemoryHistory({ initialEntries: ['/'] }) })} />;
@@ -30,7 +32,8 @@ const toCedar = (w: Record<string, unknown>) => ({ ...w, target_computer_id: CED
 const ATLAS = { id: ATLAS_ID };
 const WAIT = { timeout: 8000 };
 const list = (name: string) => screen.findByRole('list', { name }, WAIT);
-const rowOf = async (text: string) => (await within(await list(strings['given.title'])).findAllByText(text, undefined, WAIT))[0]!.closest('li') as HTMLElement;
+const givenTitle = interpolate(strings['given.title'], { name: 'atlas' });
+const rowOf = async (text: string) => (await within(await list(givenTitle)).findAllByText(text, undefined, WAIT))[0]!.closest('li') as HTMLElement;
 async function openMenu(row: HTMLElement): Promise<HTMLElement> {
   await userEvent.click(within(row).getByRole('button', { name: kitStrings['action.more'] }));
   return screen.findByRole('menu');
@@ -43,23 +46,18 @@ const setup = (opts: ShareRulesOpts = {}, shares: Record<string, unknown>[] = [t
   show(<SharesSection computer={ATLAS} canWrite />, shareRules({ shares, sent, ...opts }));
   return sent;
 };
-/** Types into the folder field, then closes its list of folders (Escape closes the list only), as a person moving on does. */
-async function typeFolder(box: HTMLElement, text: string): Promise<void> {
-  await userEvent.type(box, text);
-  if (box.getAttribute('aria-expanded') === 'true') await userEvent.keyboard('{Escape}');
-}
 /** Chooses cedar in the open computer picker (its list is a dialog named as the field). */
 async function pickCedar(): Promise<void> {
   const list = await screen.findByRole('dialog', { name: strings['new.with'] }, WAIT);
-  await userEvent.click(within(list).getByText('cedar'));
+  await userEvent.click(within(list).getByRole('option', { name: /^cedar/ }));
 }
 const DEEP = 'open-share-link';
 const writesOf = (sent: string[]) => sent.map((s) => s.split(' ')[0]);
-/** Fills Share a folder for /srv/data (typed below the top folder, as the folder field takes it) with cedar and presses Share folder. */
+/** Fills Share a folder for /srv/data with cedar and presses its button. */
 async function shareData(): Promise<void> {
   await userEvent.click(await screen.findByRole('button', { name: strings['act.share'] }, WAIT));
   const dialog = await screen.findByRole('dialog', { name: strings['new.title'] }, WAIT);
-  await typeFolder(within(dialog).getByRole('combobox', { name: strings['new.folder'] }), 'srv/data');
+  await typeFolder(dialog, '/srv/data');
   await userEvent.click(within(dialog).getByRole('button', { name: new RegExp(strings['new.with']) }));
   await pickCedar();
   await userEvent.click(within(dialog).getByRole('button', { name: strings['new.go'] }));
@@ -86,11 +84,9 @@ describe('Share a folder', () => {
     expect(within(dialog).getAllByText(strings['why.empty']).length).toBeGreaterThan(0);
     await userEvent.click(within(dialog).getByRole('button', { name: strings['new.go'] }));
     expect(sent).toEqual([]);
-    const box = within(dialog).getByRole('combobox', { name: strings['new.folder'] });
-    await typeFolder(box, 'hoody/shares/x-0123abcd');
+    await typeFolder(dialog, '/hoody/shares/x-0123abcd');
     expect(within(dialog).getAllByText(strings['why.received']).length).toBeGreaterThan(0);
-    await userEvent.clear(box);
-    await typeFolder(box, 'srv/data/');
+    await typeFolder(dialog, '/srv/data');
     expect(within(dialog).getAllByText(strings['why.target']).length).toBeGreaterThan(0);
     await userEvent.click(within(dialog).getByRole('button', { name: new RegExp(strings['new.with']) }));
     await pickCedar();
@@ -105,15 +101,17 @@ describe('Share a folder', () => {
     const sent = setup();
     await userEvent.click(await screen.findByRole('button', { name: strings['act.share'] }, WAIT));
     const dialog = await screen.findByRole('dialog', { name: strings['new.title'] }, WAIT);
-    await typeFolder(within(dialog).getByRole('combobox', { name: strings['new.folder'] }), 'home/ada/projects');
+    await typeFolder(dialog, '/home/ada/projects');
     await userEvent.click(within(dialog).getByRole('button', { name: new RegExp(strings['new.with']) }));
     await pickCedar();
     expect(within(dialog).getAllByText(strings['why.exists'].replace('{{to}}', 'cedar')).length).toBeGreaterThan(0);
     await userEvent.click(within(dialog).getByRole('button', { name: strings['new.go'] }));
     expect(sent).toEqual([]);
-    await typeFolder(within(dialog).getByRole('combobox', { name: strings['new.folder'] }), '2');
-    expect(within(dialog).queryByText(/can change and delete/)).toBeNull();
-    await userEvent.click(within(dialog).getByRole('radio', { name: strings['access.readwrite'] }));
+    await typeFolder(dialog, '/home/ada/projects2');
+    const rw = within(dialog).getByRole('radio', { name: new RegExp(`^${strings['access.readwrite']}`) });
+    expect(rw).not.toBeChecked();
+    await userEvent.click(rw);
+    expect(rw).toBeChecked();
     expect(within(dialog).getByText(strings['new.rwWarn'].replace('{{to}}', 'cedar').replace('{{from}}', 'atlas'))).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole('button', { name: strings['new.go'] }));
     await waitFor(() => expect(sent).toHaveLength(1), WAIT);
@@ -129,7 +127,7 @@ describe('Share a folder', () => {
     // The form is gone: no second Share folder while the first may have gone through.
     const dialog = screen.getByRole('dialog', { name: strings['new.title'] });
     expect(within(dialog).queryByRole('button', { name: strings['new.go'] })).toBeNull();
-    expect(within(dialog).queryByRole('combobox', { name: strings['new.folder'] })).toBeNull();
+    expect(folderField(dialog)).toBeNull();
     await userEvent.click(within(dialog).getByRole('button', { name: kitStrings['outcome.pending.check'] }));
     await waitFor(() => expect(screen.queryByText(held)).toBeNull(), WAIT);
     expect(writesOf(sent)).toEqual(['POST']);
@@ -172,10 +170,10 @@ describe('what a create is bound to', () => {
   async function fill(access: 'readonly' | 'readwrite' = 'readonly'): Promise<HTMLElement> {
     await userEvent.click(await screen.findByRole('button', { name: strings['act.share'] }, WAIT));
     const dialog = await screen.findByRole('dialog', { name: strings['new.title'] }, WAIT);
-    await typeFolder(within(dialog).getByRole('combobox', { name: strings['new.folder'] }), 'srv/data');
+    await typeFolder(dialog, '/srv/data');
     await userEvent.click(within(dialog).getByRole('button', { name: new RegExp(strings['new.with']) }));
     await pickCedar();
-    if (access === 'readwrite') await userEvent.click(within(dialog).getByRole('radio', { name: strings['access.readwrite'] }));
+    if (access === 'readwrite') await userEvent.click(within(dialog).getByRole('radio', { name: new RegExp(`^${strings['access.readwrite']}`) }));
     return dialog;
   }
 
@@ -292,10 +290,10 @@ describe('what a create is bound to', () => {
     const dialog = await screen.findByRole('dialog', { name: strings['new.title'] }, WAIT);
     await userEvent.click(within(dialog).getByRole('button', { name: new RegExp(strings['new.with']) }));
     await pickCedar();
-    await userEvent.click(within(dialog).getByRole('radio', { name: strings['access.readwrite'] }));
+    await userEvent.click(within(dialog).getByRole('radio', { name: new RegExp(`^${strings['access.readwrite']}`) }));
     await userEvent.click(within(dialog).getByRole('button', { name: strings['new.go'] }));
     const ro = within(dialog).getByRole('radio', { name: new RegExp(`^${strings['access.readonly']}`) });
-    const rw = within(dialog).getByRole('radio', { name: strings['access.readwrite'] });
+    const rw = within(dialog).getByRole('radio', { name: new RegExp(`^${strings['access.readwrite']}`) });
     expect(ro).toBeDisabled();
     await userEvent.click(ro);
     expect(rw).toBeChecked();
@@ -376,7 +374,7 @@ describe('changing a share', () => {
     const ok = await openMenu(await rowOf('/home/ada/projects'));
     expect(within(ok).queryByRole('menuitem', { name: strings['act.tryAgain'] })).toBeNull();
     await userEvent.keyboard('{Escape}');
-    const failed = (await within(await list(strings['given.title'])).findAllByText(strings['pill.failed']))[0]!.closest('li') as HTMLElement;
+    const failed = (await within(await list(givenTitle)).findAllByText(strings['pill.failed']))[0]!.closest('li') as HTMLElement;
     await pick(failed, strings['act.tryAgain']);
     await waitFor(() => expect(sent).toHaveLength(1), WAIT);
     expect(sent[0]).toBe(`PATCH /computers/${ATLAS_ID}/storage/shares/sh_0004 {"enabled":true}`);
@@ -386,18 +384,18 @@ describe('changing a share', () => {
 describe('Stop sharing', () => {
   it('asks with what a read-and-write share leaves behind, sends once, and the share leaves the list', async () => {
     const sent = setup({}, [toCedar(shareStates.readWrite), toCedar(shareStates.on)]);
-    await pick(await rowOf('/srv/data'), strings['act.stop']);
+    await userEvent.click(within(await openMenu(await rowOf('/srv/data'))).getByRole('menuitem', { name: strings['act.stop'] }));
     expect(await screen.findByText(strings['stop.bodyRw'].replace(/{{to}}/g, 'cedar').replace('{{from}}', 'atlas'), undefined, WAIT)).toBeInTheDocument();
     expect(sent).toEqual([]);
-    await userEvent.click(screen.getByRole('button', { name: strings['stop.go'] }));
+    await userEvent.click(within(await screen.findByRole('alertdialog', undefined, WAIT)).getByRole('button', { name: strings['stop.go'] }));
     await waitFor(() => expect(screen.queryByText('/srv/data')).toBeNull(), WAIT);
     expect(sent).toEqual(['DELETE /storage/shares/sh_0002 null']);
   }, 60000);
 
   it('a lost stop is held; a list still holding the share proves nothing, one without it frees the hold', async () => {
     const sent = setup({ stop: 'lost' });
-    await pick(await rowOf('/home/ada/projects'), strings['act.stop']);
-    await userEvent.click(await screen.findByRole('button', { name: strings['stop.go'] }, WAIT));
+    await userEvent.click(within(await openMenu(await rowOf('/home/ada/projects'))).getByRole('menuitem', { name: strings['act.stop'] }));
+    await userEvent.click(within(await screen.findByRole('alertdialog', undefined, WAIT)).getByRole('button', { name: strings['stop.go'] }));
     const held = strings['held.stop'].replace('{{path}}', '/home/ada/projects');
     expect(await screen.findByText(held, undefined, WAIT)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: kitStrings['outcome.pending.check'] }));

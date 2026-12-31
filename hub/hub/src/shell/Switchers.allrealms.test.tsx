@@ -1,7 +1,7 @@
 // "All realms" in the realm menu: the first choice of the realm menu and of the phone
 // sheet's realm list, which switches the shell to 'all' through the same path as any realm pick. Hidden for a pinned
 // token session (it has no setRealm: it cannot switch), and with no realm listed (there is nothing to widen to).
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import userEvent from '@testing-library/user-event';
 import { RouterProvider } from 'react-aria-components';
@@ -10,8 +10,9 @@ import type { PageManifest } from '@kit/page';
 import { ShellDataProvider, type ShellData } from './context';
 import { PagesProvider } from './pageLinks';
 import { PhoneContext, RealmSwitcher } from './Switchers';
+import { render } from './testing/inHub';
 
-vi.mock('@core', () => ({ useCan: () => true, computerColor: () => null }));
+vi.mock('@core', async (importOriginal) => ({ ...(await importOriginal<object>()), useCan: () => true, computerColor: () => null }));
 
 const pg = (id: string) => ({ id, path: `/${id}`, title: id, strings: {}, status: 'ready' }) as unknown as PageManifest;
 const R1 = '6a00000000000000000000c1';
@@ -35,7 +36,7 @@ const press = async (el: Element) => act(async () => { fireEvent.click(el); });
 const radios = () => Array.from(document.querySelectorAll('[role="menuitemradio"]'));
 const openRealms = async () => press(screen.getByRole('button', { name: / Realm$/ }));
 const openSheet = async () => press(screen.getByRole('button', { name: / Realm and computer$/ }));
-const sheetRows = () => Array.from(screen.getByRole('heading', { name: 'Realm' }).nextElementSibling?.querySelectorAll('li') ?? []);
+const sheetRows = () => Array.from(screen.getByRole('heading', { name: 'Realm' }).parentElement?.querySelector(':scope > ul')?.children ?? []);
 
 afterEach(() => {
   navigate.mockReset();
@@ -83,7 +84,7 @@ describe('phone sheet: All realms', () => {
     const setRealm = vi.fn();
     mount(<PhoneContext />, { setRealm });
     await openSheet();
-    expect(sheetRows().map((li) => li.textContent)).toEqual(['All realms', 'Acme client', 'Personal']);
+    expect(sheetRows().map((li) => li.textContent)).toEqual(['All realms', 'Acme clientComputers not counted yet', 'PersonalComputers not counted yet']);
     const all = screen.getByRole('button', { name: 'All realms' });
     expect(all).not.toHaveAttribute('aria-current');
     expect(all.querySelectorAll('svg')).toHaveLength(1); // its realm icon, no check
@@ -109,7 +110,7 @@ describe('phone sheet: All realms', () => {
   it('one listed realm still offers it', async () => {
     mount(<PhoneContext />, { setRealm: vi.fn(), realms: [realms[0]!] as ShellData['realms'], realmId: R1 });
     await openSheet();
-    expect(sheetRows().map((li) => li.textContent)).toEqual(['All realms', 'Acme client']);
+    expect(sheetRows().map((li) => li.textContent)).toEqual(['All realms', 'Acme clientComputers not counted yet']);
   });
 
   it('with no realm listed (the sheet still opens for a computer) there is no All realms row', async () => {

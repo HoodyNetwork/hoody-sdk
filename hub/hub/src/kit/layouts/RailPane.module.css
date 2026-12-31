@@ -106,6 +106,11 @@
   flex: 1 1 auto;
 }
 
+.rail .head:has(> [data-column-head]) {
+  flex: none;
+  padding: 0;
+}
+
 /* The page's sentence over a rail that is the whole screen, in the type of a page header's subtitle. */
 .lead {
   margin: 0;
@@ -146,6 +151,7 @@
 }
 
 .navItem {
+  position: relative;
   display: grid;
   grid-template-columns: var(--rail-lead) minmax(0, 1fr) auto;
   column-gap: var(--rail-gap);
@@ -173,13 +179,23 @@
   color: var(--hx-ink);
 }
 
+/* The current place reads as in the side menu: a tinted row with the same short bar (Sidebar.module.css .current). */
 .navItem[aria-current] {
   border: var(--bw) solid var(--hx-rail-tile-now-line);
-  border-inline-start: var(--bw-notice) solid var(--hx-selected-bar);
-  padding-inline-start: calc(var(--rail-pad) - var(--sp-1) - var(--bw-notice));
   font-weight: var(--fw-semibold);
   background: var(--hx-selected);
   color: var(--hx-ink);
+}
+
+.navItem[aria-current]::before {
+  position: absolute;
+  inset-block: var(--nav-bar-inset);
+  inset-inline-start: calc(-1 * var(--bw));
+  inline-size: var(--bw-notice);
+  border-radius: min(var(--nav-bar-inset), var(--bw-2));
+  background: var(--hx-selected-bar);
+  content: '';
+  pointer-events: none;
 }
 
 .navLabel {
@@ -208,6 +224,7 @@
    sideways between the edge chevrons (kit Tabs StripMore), as the settings strip does; the page never scrolls. */
 .subStrip {
   --section-menu-flow: row;
+  --section-menu-wrap: nowrap;
   --section-menu-gap: var(--sp-half);
   --section-menu-marks: 0;
   --section-menu-current-line: var(--hx-selected-bar);
@@ -288,6 +305,11 @@
     background: CanvasText;
     forced-color-adjust: none;
   }
+
+  .navItem[aria-current]::before {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
 }
 
 /* The nav at the bottom (navAt="bottom"): under the list, above the foot, set off by a line, as one compact row of
@@ -328,10 +350,15 @@
 }
 
 .navLow .navItem[aria-current] {
-  border-inline-start-width: var(--bw);
-  border-block-end: var(--bw-notice) solid var(--hx-selected-bar);
-  padding-inline-start: var(--sp-half);
   font-weight: var(--fw-semibold);
+}
+
+/* A row of tiles: the bar lies under the current one. */
+.navLow .navItem[aria-current]::before {
+  inset-block: auto calc(-1 * var(--bw));
+  inset-inline: var(--nav-bar-inset);
+  inline-size: auto;
+  block-size: var(--bw-notice);
 }
 
 .navLow .navLabel {
@@ -342,4 +369,45 @@
   position: absolute;
   inset-block-start: var(--sp-1);
   inset-inline-end: var(--sp-1);
+}
+
+/* stylelint-disable selector-attribute-quotes -- Pure kit selectors use unquoted identifiers. */
+:root[data-hx-look=studio] .rail {
+  background: transparent;
+}
+
+:root[data-hx-look=studio] .rail .navList {
+  row-gap: 0;
+}
+
+:root[data-hx-look=studio] .navItem {
+  block-size: auto;
+  min-block-size: max(var(--section-row-h), var(--touch-min));
+  border: 0;
+  border-radius: var(--list-nav-radius);
+  font: var(--t-side-item);
+  color: var(--hx-ink);
+}
+
+:root[data-hx-look=studio] .navLow .navList > li {
+  flex-basis: auto;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+:root[data-hx-look=studio] .navLabel {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+:root[data-hx-look=studio] .navItem[aria-current] {
+  background: var(--nav-pick);
+  color: var(--nav-pick-ink);
+  font-weight: var(--fw-semibold);
+}
+
+@media (forced-colors: none) {
+  :root[data-hx-look=studio] .navItem[aria-current]::before {
+    content: none;
+  }
 }

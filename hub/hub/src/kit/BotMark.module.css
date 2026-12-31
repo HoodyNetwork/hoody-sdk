@@ -1,0 +1,38 @@
+.botMark {
+  flex: none;
+  inline-size: var(--sp-8);
+  block-size: var(--sp-8);
+}
+
+/* stylelint-disable selector-attribute-quotes -- BotMark.tsx is a pure kit module: kitpure C0 takes attribute values unquoted */
+.botMark[data-size=team] {
+  inline-size: var(--sp-9);
+  block-size: var(--sp-9);
+}
+
+.botMark[data-size=header] {
+  inline-size: var(--sp-7);
+  block-size: var(--sp-7);
+}
+
+/* In a row of a list: the smallest painted figure, with air to the lines above and below it. */
+.botMark[data-size=row] {
+  inline-size: 28px;
+  block-size: 28px;
+}
+
+.botMark[data-size=rail] {
+  inline-size: var(--sp-6);
+  block-size: var(--sp-6);
+}
+
+.botMark[data-size=reply] {
+  inline-size: var(--sp-5);
+  block-size: var(--sp-5);
+}
+
+.botMark[data-size=inline] {
+  inline-size: var(--icon-sm);
+  block-size: var(--icon-sm);
+  vertical-align: text-bottom;
+}

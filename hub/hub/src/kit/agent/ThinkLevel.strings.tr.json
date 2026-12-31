@@ -31,5 +31,7 @@
   "tl.max.line": "En dikkatlisi, en yavaşı, en pahalısı.",
   "tl.why.waits": "Önce bekleyen isteği yanıtlayın. Şimdi yapılan bir değişiklik kaybolur.",
   "tl.why.fixed": "Bu sohbet başlarken ayarlandı, bu yüzden bu sohbette böyle kalır.",
+  "tl.why.old": "Bu bilgisayardaki Hoody ajanı bunun için fazla eski. Önce güncelleyin.",
+  "tl.why.unread": "Bu modelde hangi düşünme düzeylerinin olduğu henüz bilinmiyor.",
   "tl.why.unproven": "Son değişiklik uygulanmış olabilir. Ayrıntılar içinde “Oturum” bölümünden kontrol edin."
 }

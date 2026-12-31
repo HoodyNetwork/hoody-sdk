@@ -4,11 +4,14 @@
 // focus back to the button that opened it. Account's app section has the same offer as a row. It is offered only where
 // the served page says its Hoody has the file (<html data-hub-file="1">): never on the one-file Hub itself, never in
 // the terminal Hub, never on a Hoody without the file.
+import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
+import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, userEvent, waitFor, within } from '@app/testing';
+import { act, cleanup, render, screen, userEvent, waitFor, within } from '@app/testing';
 import { installHostEnv, resetHostEnvForTests, webHostEnv } from '@core/host-env';
 import { installShared, shared } from '@core/session';
 import { HUB_REPO, HUB_SOURCE, HubFileOffer } from './HubFile';
+import { HUB_FILE_PATH } from '../publicLinks';
 import { InstallApp } from './InstallApp';
 import strings from './Install.strings.en.json';
 
@@ -23,6 +26,12 @@ vi.mock('./browser', () => ({
   dismissCard: () => undefined,
 }));
 
+/** Drawn at an address, as in the Hub: the dialog is a window with an address of its own (kit/overlays/useWindow). */
+async function show(ui: ReactElement): Promise<void> {
+  const router = createRouter({ routeTree: createRootRoute({ component: () => ui }), history: createMemoryHistory(), defaultNotFoundComponent: () => ui });
+  await act(async () => { render(<RouterProvider router={router} />); await router.load(); });
+}
+
 const offer = () => screen.queryByRole('button', { name: strings.file });
 const dialog = () => screen.getByRole('dialog', { name: strings['file.title'] });
 
@@ -36,8 +45,8 @@ afterEach(() => {
 });
 
 describe('Home install card: the Hub as one file', () => {
-  it('sits on the card beside the install action, quiet (not the card\'s primary)', () => {
-    render(<InstallApp placement="home" />);
+  it('sits on the card beside the install action, quiet (not the card\'s primary)', async () => {
+    await show(<InstallApp placement="home" />);
     const card = document.querySelector<HTMLElement>('[data-install="home"]')!;
     expect(card).not.toBeNull();
     const button = within(card).getByRole('button', { name: strings.file });
@@ -48,7 +57,7 @@ describe('Home install card: the Hub as one file', () => {
 
   it('opens a dialog with the three lines and its three actions; Close shuts it and gives the focus back', async () => {
     const user = userEvent.setup();
-    render(<InstallApp placement="home" />);
+    await show(<InstallApp placement="home" />);
     const button = offer()!;
     await user.click(button);
     const d = dialog();
@@ -65,6 +74,7 @@ describe('Home install card: the Hub as one file', () => {
 
     const download = within(d).getByRole('link', { name: strings['file.download'] });
     expect(download.getAttribute('href')).toBe('/auth/hoody-hub.html');
+    expect(HUB_FILE_PATH, "the terminal's rows open the same file").toBe('/auth/hoody-hub.html');
     expect(download.getAttribute('download')).toBe('hoody-hub.html');
     expect(download.hasAttribute('target')).toBe(false);
     expect(download.getAttribute('data-variant')).toBe('primary');
@@ -95,7 +105,7 @@ describe('Home install card: the Hub as one file', () => {
 
   it('Escape closes it too, and the focus goes back to the button', async () => {
     const user = userEvent.setup();
-    render(<InstallApp placement="home" />);
+    await show(<InstallApp placement="home" />);
     const button = offer()!;
     await user.click(button);
     dialog();
@@ -104,9 +114,9 @@ describe('Home install card: the Hub as one file', () => {
     await waitFor(() => expect(document.activeElement).toBe(button));
   });
 
-  it('a Hoody without the file: the card keeps only its install action', () => {
+  it('a Hoody without the file: the card keeps only its install action', async () => {
     document.documentElement.removeAttribute('data-hub-file');
-    render(<InstallApp placement="home" />);
+    await show(<InstallApp placement="home" />);
     expect(document.querySelector('[data-install="home"]')).not.toBeNull();
     expect(offer()).toBeNull();
   });
@@ -115,7 +125,7 @@ describe('Home install card: the Hub as one file', () => {
 describe('Account app section: the same offer as a row', () => {
   it('a row with its help and the same dialog, in the install row\'s own group', async () => {
     const user = userEvent.setup();
-    render(<InstallApp placement="account" />);
+    await show(<InstallApp placement="account" />);
     const help = screen.getByText(strings['file.help']);
     // One group holding both rows: the install row and the one-file row under it.
     const install = screen.getByText(strings.accountLabel);
@@ -132,9 +142,9 @@ describe('Account app section: the same offer as a row', () => {
     expect(screen.getAllByRole('dialog')).toHaveLength(1);
   });
 
-  it('a Hoody without the file: the section keeps only its install row', () => {
+  it('a Hoody without the file: the section keeps only its install row', async () => {
     document.documentElement.removeAttribute('data-hub-file');
-    render(<InstallApp placement="account" />);
+    await show(<InstallApp placement="account" />);
     expect(screen.getByText(strings.accountLabel)).toBeTruthy();
     expect(screen.getByRole('button', { name: strings.how })).toBeTruthy();
     expect(offer()).toBeNull();
@@ -144,14 +154,14 @@ describe('Account app section: the same offer as a row', () => {
 });
 
 describe('never offered where the file is not a download', () => {
-  it('the one-file Hub itself, whatever the page says', () => {
+  it('the one-file Hub itself, whatever the page says', async () => {
     const real = shared();
     installShared({ ...real, hubStandalonePage: () => true });
     try {
-      render(<HubFileOffer placement="home" />);
+      await show(<HubFileOffer placement="home" />);
       expect(offer()).toBeNull();
       cleanup();
-      render(<HubFileOffer placement="account" />);
+      await show(<HubFileOffer placement="account" />);
       expect(offer()).toBeNull();
       expect(screen.queryByText(strings['file.help'])).toBeNull();
     } finally {
@@ -159,13 +169,13 @@ describe('never offered where the file is not a download', () => {
     }
   });
 
-  it('the terminal Hub (a host that is not a web page)', () => {
+  it('the terminal Hub (a host that is not a web page)', async () => {
     resetHostEnvForTests({ unresolved: true });
     installHostEnv({ ...webHostEnv, browserPage: false });
-    render(<HubFileOffer placement="home" />);
+    await show(<HubFileOffer placement="home" />);
     expect(offer()).toBeNull();
     cleanup();
-    render(<HubFileOffer placement="account" />);
+    await show(<HubFileOffer placement="account" />);
     expect(offer()).toBeNull();
   });
 });

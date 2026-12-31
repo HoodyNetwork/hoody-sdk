@@ -2,8 +2,9 @@
 // lost) or still out takes that computer out of a bulk change and closes a one-computer confirm, even when the hold
 // arrives while the confirm is open. Nothing is sent for it.
 import { describe, expect, it, vi } from 'vitest';
-import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { act, renderPage, screen, userEvent, waitFor } from '@app/testing';
 import { useSyncExternalStore } from 'react';
+import { cardOf, pickComputers, pressIn } from './cards.testing';
 import { computers } from './fixtures';
 import page from './page';
 import strings from './strings.en.json';
@@ -29,23 +30,17 @@ vi.mock('./parts/ops', async (orig) => {
 const idOf = (name: string) => computers.find((c) => c.name === name)!.id;
 const hold = (id: string) => act(() => { h.held.add(id); h.v++; for (const f of h.subs) f(); });
 
-async function listRow(name: string): Promise<HTMLElement> {
-  const cells = await screen.findAllByText(name, {}, { timeout: 20000 });
-  return cells.map((e) => e.closest('[data-row-id]')).find((r) => r && r.tagName !== 'ARTICLE' && !r.querySelector('article')) as HTMLElement;
-}
-async function openList() {
+async function open() {
   h.runs.length = 0;
   h.held.clear();
   await renderPage(page, { path: '/computers' });
-  await screen.findAllByText('ember', {}, { timeout: 20000 });
-  await userEvent.click(screen.getByRole('radio', { name: /^List$/i }));
+  await cardOf('borealis');
 }
 
 describe('a lifecycle hold arriving while a confirm is open', () => {
   it('bulk Stop: the held computer drops out, the confirm closes, and nothing is stopped', async () => {
-    await openList();
-    const row = await listRow('borealis');
-    await userEvent.click(within(row).getByRole('checkbox'));
+    await open();
+    await pickComputers('borealis');
     await userEvent.click(await screen.findByRole('button', { name: strings['bulk.stop'] }));
     expect(await screen.findByRole('alertdialog')).toBeInTheDocument();
     hold(idOf('borealis'));
@@ -54,19 +49,17 @@ describe('a lifecycle hold arriving while a confirm is open', () => {
   }, 60000);
 
   it('bulk Stop with only a held computer selected is off and says why', async () => {
-    await openList();
+    await open();
     hold(idOf('borealis'));
-    await userEvent.click(within(await listRow('borealis')).getByRole('checkbox'));
+    await pickComputers('borealis');
     const stop = await screen.findByRole('button', { name: strings['bulk.stop'] });
     expect(stop).toHaveAttribute('aria-disabled', 'true');
     expect(stop).toHaveAccessibleDescription(strings['bulk.noneCan']);
   }, 60000);
 
   it("one computer's Stop: the confirm closes once its restart is held, and nothing is sent", async () => {
-    await openList();
-    const row = await listRow('borealis');
-    await userEvent.click(within(row).getByRole('button', { name: /Row actions/ }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: strings['menu.stop'] }));
+    await open();
+    await pressIn('borealis', strings['menu.stop']);
     expect(await screen.findByRole('alertdialog')).toBeInTheDocument();
     hold(idOf('borealis'));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());

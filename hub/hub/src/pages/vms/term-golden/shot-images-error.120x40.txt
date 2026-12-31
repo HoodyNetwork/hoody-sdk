@@ -10,7 +10,7 @@
  Vault                 │  ✗ This didn't load
                        │    The server had a problem. Try again in a moment.
 On atlas ▾             │    [Try again]
- Programs              │    ▸ Details
+ Programs & apps       │    ▸ Details
  Schedules             │
  Scripts               │  ── Downloads ────────────────────────────────────────────────────────────────────────────────
  Logs                  │  Images being fetched from a link. A finished one shows under Images.

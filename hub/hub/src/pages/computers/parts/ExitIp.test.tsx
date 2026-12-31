@@ -25,6 +25,12 @@ async function changeButton(root: HTMLElement = document.body): Promise<HTMLElem
   return within(root).getByRole('button', { name });
 }
 
+/** Opens "Use another exit" and goes on to the boxes of the choice it opens on, your own proxy. */
+async function openBoxes(): Promise<void> {
+  await userEvent.click(await changeButton());
+  await userEvent.click(within(screen.getByRole('dialog', { name: strings['exit.form.title'] })).getByRole('button', { name: strings['exit.next'] }));
+}
+
 const C = { id: 'c'.repeat(24), name: 'atlas', status: 'running', project_id: 'p'.repeat(24), server_id: 's'.repeat(24), server_name: 'n12' } as Computer;
 const SECRET = 'Hunter2-Pass/Word?#@:';
 const N = (k: keyof typeof strings, v: Record<string, string> = {}) => Object.entries({ name: C.name, ...v }).reduce((s, [a, b]) => s.replaceAll(`{{${a}}}`, b), strings[k]);
@@ -342,12 +348,12 @@ describe('Exit address', () => {
 
 describe('Exit address: setting another exit', () => {
   const fill = async (o: { host?: string; port?: string; user?: string; password?: string } = {}) => {
-    await userEvent.click(await changeButton());
+    await openBoxes();
     // The form opens in a drawer; its footer (Use this exit, Check again, Close) is the drawer's.
     const g = screen.getByRole('dialog', { name: strings['exit.form.title'] });
     expect(within(g).getByRole('group', { name: strings['exit.form.title'] })).toBeInTheDocument();
     await userEvent.type(within(g).getByLabelText(re(strings['exit.form.host'])), o.host ?? 'proxy.example.com');
-    await userEvent.type(within(g).getByLabelText(re(strings['exit.form.port'])), o.port ?? '1080');
+    await userEvent.type(within(g).getByRole('textbox', { name: re(strings['exit.form.port']) }), o.port ?? '1080');
     if (o.user) await userEvent.type(within(g).getByLabelText(re(strings['exit.form.user'])), o.user);
     if (o.password) await userEvent.type(within(g).getByLabelText(re(strings['exit.form.password'])), o.password);
     return g;
@@ -363,8 +369,8 @@ describe('Exit address: setting another exit', () => {
     expect(await within(g).findByText(strings['exit.reason.unread'])).toBeInTheDocument();
     expect(within(g).getByText(strings['exit.form.replaceLogin'])).toBeInTheDocument();
     expect(within(g).getByLabelText(re(strings['exit.form.host']))).toHaveValue('proxy.example.com');
-    const own = within(g).getByRole('radio', { name: new RegExp(esc(N('exit.pick.own'))) });
-    expect(own.closest('label')?.textContent ?? '').not.toMatch(/\(now\)/);
+    // Nothing says what sites see now while that is not known.
+    expect(within(g).queryByText(N('exit.pick.own.now'))).toBeNull();
     const go = within(g).getByRole('button', { name: strings['exit.form.go'] });
     expect(go).toBeDisabled();
     await userEvent.click(go);
@@ -375,7 +381,7 @@ describe('Exit address: setting another exit', () => {
     const sent = boot();
     mount();
     const g = await fill({ user: 'me', password: SECRET });
-    expect(within(g).getByText(new RegExp(N('exit.form.permissions').slice(0, 40)))).toBeInTheDocument();
+    expect(within(g).getByText(N('exit.form.care'))).toBeInTheDocument();
     expect(N('exit.form.refuse')).toMatch(/refuses requests \(502\) rather than sending them from its own address/);
     await userEvent.click(within(g).getByRole('button', { name: strings['exit.form.go'] }));
     expect(await screen.findByText(N('exit.active', { proxy: 'socks5h://proxy.example.com:1080' }))).toBeInTheDocument();
@@ -574,11 +580,11 @@ describe('Exit address: the form in its drawer', () => {
   it('today\'s form sends the same bytes: one PUT, the same URL line, to the same computer', async () => {
     const sent = boot();
     mount();
-    await userEvent.click(await changeButton());
+    await openBoxes();
     const d = screen.getByRole('dialog', { name: strings['exit.form.title'] });
     const typed: ExitForm = { scheme: 'socks5h', host: ' Proxy.Example.COM ', port: '08443', user: 'me@x', password: 'p:w/@' };
     await userEvent.type(within(d).getByLabelText(re(strings['exit.form.host'])), typed.host);
-    await userEvent.type(within(d).getByLabelText(re(strings['exit.form.port'])), typed.port);
+    await userEvent.type(within(d).getByRole('textbox', { name: re(strings['exit.form.port']) }), typed.port);
     await userEvent.type(within(d).getByLabelText(re(strings['exit.form.user'])), typed.user);
     await userEvent.type(within(d).getByLabelText(re(strings['exit.form.password'])), typed.password);
     await userEvent.click(within(d).getByRole('button', { name: strings['exit.form.go'] }));
@@ -597,14 +603,14 @@ describe('Exit address: the form in its drawer', () => {
   it('closing the drawer asks first when something is typed, and the login is gone when it opens again', async () => {
     const sent = boot();
     mount();
-    await userEvent.click(await changeButton());
+    await openBoxes();
     let d = screen.getByRole('dialog', { name: strings['exit.form.title'] });
     await userEvent.type(within(d).getByLabelText(re(strings['exit.form.user'])), 'me');
     await userEvent.type(within(d).getByLabelText(re(strings['exit.form.password'])), SECRET);
     await userEvent.click(within(d).getAllByRole('button', { name: /^close$/i })[0]!);
     await userEvent.click(await within(d).findByRole('button', { name: /^discard$/i }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: strings['exit.form.title'] })).toBeNull());
-    await userEvent.click(screen.getByRole('button', { name: opening(strings['exit.change']) }));
+    await openBoxes();
     d = screen.getByRole('dialog', { name: strings['exit.form.title'] });
     expect((within(d).getByLabelText(re(strings['exit.form.user'])) as HTMLInputElement).value).toBe('');
     expect((within(d).getByLabelText(re(strings['exit.form.password'])) as HTMLInputElement).value).toBe('');
@@ -614,7 +620,7 @@ describe('Exit address: the form in its drawer', () => {
 
   // The drawer can be closed by the page, not the person: the login goes with it.
   const typeLogin = async () => {
-    await userEvent.click(await changeButton());
+    await openBoxes();
     const d = screen.getByRole('dialog', { name: strings['exit.form.title'] });
     await userEvent.type(within(d).getByLabelText(re(strings['exit.form.host'])), 'proxy.example.com');
     await userEvent.type(within(d).getByLabelText(re(strings['exit.form.user'])), 'me');
@@ -622,7 +628,7 @@ describe('Exit address: the form in its drawer', () => {
   };
   const tree = (c: Computer, canWrite = true) => <QueryClientProvider client={queryClient}><ExitIp c={c} canWrite={canWrite} /></QueryClientProvider>;
   const expectEmptyWhenReopened = async () => {
-    await userEvent.click(await changeButton());
+    await openBoxes();
     const d = screen.getByRole('dialog', { name: strings['exit.form.title'] });
     expect((within(d).getByLabelText(re(strings['exit.form.host'])) as HTMLInputElement).value).toBe('');
     expect((within(d).getByLabelText(re(strings['exit.form.user'])) as HTMLInputElement).value).toBe('');
@@ -658,10 +664,10 @@ describe('Exit address: the form in its drawer', () => {
     // A set whose answer was lost: held. The page closing the drawer keeps the hold; nothing is sent again.
     const sent2 = boot({ pending: true });
     const w = mount();
-    await userEvent.click(await changeButton());
+    await openBoxes();
     const d = screen.getByRole('dialog', { name: strings['exit.form.title'] });
     await userEvent.type(within(d).getByLabelText(re(strings['exit.form.host'])), 'proxy.example.com');
-    await userEvent.type(within(d).getByLabelText(re(strings['exit.form.port'])), '1080');
+    await userEvent.type(within(d).getByRole('textbox', { name: re(strings['exit.form.port']) }), '1080');
     await userEvent.click(within(d).getByRole('button', { name: strings['exit.form.go'] }));
     await waitFor(() => expect(sent2).toHaveLength(1));
     w.rerender(tree({ ...C, status: 'stopped' } as Computer));
@@ -700,10 +706,10 @@ describe('Exit address: the form in its drawer', () => {
   it('a refused set stays said on the tab when the page closes the drawer; Change starts clean', async () => {
     const sent = boot({ refuseSet: true });
     const v = mount();
-    await userEvent.click(await changeButton());
+    await openBoxes();
     const d = screen.getByRole('dialog', { name: strings['exit.form.title'] });
     await userEvent.type(within(d).getByLabelText(re(strings['exit.form.host'])), 'proxy.example.com');
-    await userEvent.type(within(d).getByLabelText(re(strings['exit.form.port'])), '1080');
+    await userEvent.type(within(d).getByRole('textbox', { name: re(strings['exit.form.port']) }), '1080');
     await userEvent.click(within(d).getByRole('button', { name: strings['exit.form.go'] }));
     expect(await within(d).findByText(N('exit.form.failed'))).toBeInTheDocument();
     v.rerender(tree({ ...C, status: 'stopped' } as Computer));
@@ -726,7 +732,7 @@ describe('Exit address: the form in its drawer', () => {
   const typeAndSend = async () => {
     await typeLogin();
     const d = screen.getByRole('dialog', { name: strings['exit.form.title'] });
-    await userEvent.type(within(d).getByLabelText(re(strings['exit.form.port'])), '1080');
+    await userEvent.type(within(d).getByRole('textbox', { name: re(strings['exit.form.port']) }), '1080');
     await userEvent.click(within(d).getByRole('button', { name: strings['exit.form.go'] }));
   };
   const SET_LINE = 'socks5h://proxy.example.com:1080';

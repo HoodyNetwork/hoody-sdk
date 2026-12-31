@@ -30,7 +30,7 @@ export function ageOf(at: string | null, now: number): Exclude<PeriodId, 'needs'
 
 /** The group a notice sits in. `waiting`: the notice is unread, or was when this visit showed it (a row never moves
  *  under the reader): one that needs the person then sits first. Every other notice files by its age. */
-export function periodOf(n: Pick<Notice, 'title' | 'type' | 'severity' | 'global' | 'link' | 'at'>, now: number, waiting: boolean): PeriodId {
+export function periodOf(n: Pick<Notice, 'title' | 'type' | 'severity' | 'global' | 'link' | 'at' | 'from'>, now: number, waiting: boolean): PeriodId {
   return waiting && eventOf(n).level === 'needs' ? 'needs' : ageOf(n.at, now);
 }
 
@@ -58,6 +58,8 @@ const time = (n: Notice): number => {
   return Number.isFinite(t) ? t : -Infinity;
 };
 
+/** The words notices fold by: their title, and the computer that sent them. */
+export const foldTitle = (n: Pick<Notice, 'title' | 'from'>): string => (n.from ? `${n.from.id} ${n.title}` : n.title);
 export const foldKey = (period: PeriodId, title: string, unread: boolean): string => `${period}\n${unread ? 'unread' : 'read'}\n${title}`;
 
 /**
@@ -76,7 +78,7 @@ export function buildFeed(notices: readonly Notice[], now: number, waiting: (n: 
     if (!eventOf(n).folds) continue;
     const period = periodOf(n, now, waiting(n));
     if (period === 'needs') continue;
-    const key = foldKey(period, n.title, unread(n));
+    const key = foldKey(period, foldTitle(n), unread(n));
     const list = byKey.get(key);
     if (list) list.push(n);
     else byKey.set(key, [n]);

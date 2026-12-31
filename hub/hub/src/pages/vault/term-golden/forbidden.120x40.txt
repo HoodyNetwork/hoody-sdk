@@ -10,7 +10,7 @@
 ▌Vault                 │    that has it.
                        │    Pick another realm from the realm menu at the top (Alt+R) to try its
 On atlas ▾             │    vault.
- Programs              │
+ Programs & apps       │
  Schedules             │    [Leave the Hub]
  Scripts               │
  Logs                  │

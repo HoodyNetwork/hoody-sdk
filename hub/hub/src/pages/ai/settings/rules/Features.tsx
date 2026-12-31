@@ -3,8 +3,8 @@
 // switch: one PATCH of that feature alone, its outcome on the row (an unknown outcome locks the switch until a fresh read
 // shows the value sent, or the person stops tracking it after the kit's warning; a read still showing the old value proves
 // nothing, since the agent's write may be waiting on the settings lock). The agent's value of CLAUDE.md / AGENTS.md is the
-// Global realm's (a chat reads its own realm's settings for these), so in another realm those rows show neither a value nor
-// a switch. Trusting the agent's own hooks is shown, never changed: on the Hooks card when one is drawn. A failed or
+// Global realm's (a chat reads its own realm's settings for these), so in another realm those two rows say
+// that it is set per realm, without a value or a switch. Trusting the agent's own hooks is shown, never changed: on the Hooks card when one is drawn. A failed or
 // malformed read shows no value at all.
 //
 // The rows are one kit SettingGroup in an AnatomySection, whose state draws loading, failure and an unreadable answer. An
@@ -19,6 +19,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { portal as createPortal } from '../../parts/portal';
 import { computerOf, FEATURES_LOCK, featuresSource, useFeatures, type SetFeature } from './features.data';
 import { featureView, folderMayOverride, type FeatureRow } from './features.logic';
+import sc from './Sentence.module.css';
 import strings from './strings.en.json';
 
 type T = ReturnType<typeof useStrings<typeof strings>>;
@@ -39,13 +40,15 @@ export default function AgentFeatures({ target, realm, selfTrust = true }: { tar
   // Self-trust shows on the Hooks card, beside the hooks it is about, wherever that card is drawn.
   const rows = q.data?.filter((f) => selfTrust || f.name !== 'hooks_agent_self_trust') ?? [];
   return (
-    <AnatomySection id="ai-features" title={t('features.title')} description={t('features.body')} state={state}>
+    <AnatomySection id="ai-features" title={t('features.title')} state={state}>
+      <div className={sc.inset}>
       {rows.length > 0 && (
         <SettingGroup label={t('features.title')}>
           {rows.map((f) => <Feature key={f.name} f={f} target={target} realm={realm} readAt={q.dataUpdatedAt} slot={slot} t={t} />)}
         </SettingGroup>
       )}
       <div ref={setSlot} data-features-pending="" />
+      </div>
     </AnatomySection>
   );
 }
@@ -54,6 +57,7 @@ function Feature({ f, target, realm, readAt, slot, t }: { f: FeatureRow; target:
   const view = featureView(f, realm);
   const label = t(`f.${f.name}`);
   const help = t(`f.${f.name}.help`);
+  const info = f.name === 'session_titles' ? t('f.session_titles.info') : undefined;
   if (view === 'perRealm') {
     const n = realmLabel(realm);
     const name = n.kind === 'alias' || n.kind === 'short' ? n.text : null;
@@ -63,12 +67,12 @@ function Feature({ f, target, realm, readAt, slot, t }: { f: FeatureRow; target:
   if (view === 'value') {
     return <SettingRow label={label} help={`${help} ${t('readOnly.help')}`} actions={<StatusPill tone={f.value ? 'ok' : 'neutral'}>{f.value ? t('on') : t('off')}</StatusPill>} />;
   }
-  return <FeatureSwitch f={f} target={target} label={label} help={realm === 'global' && folderMayOverride(f) ? `${help} ${t('folderMayOverride')}` : help} readAt={readAt} slot={slot} t={t} />;
+  return <FeatureSwitch f={f} target={target} label={label} help={help} info={realm === 'global' && folderMayOverride(f) ? t('folderMayOverride') : info} readAt={readAt} slot={slot} t={t} />;
 }
 
 const useSet = () => featuresSource.useMutation<unknown, SetFeature>('setFeature');
 
-function FeatureSwitch({ f, target, label, help, readAt, slot, t }: { f: FeatureRow; target: Target; label: string; help: string; readAt: number; slot: HTMLDivElement | null; t: T }) {
+function FeatureSwitch({ f, target, label, help, info, readAt, slot, t }: { f: FeatureRow; target: Target; label: string; help: string; info: string | undefined; readAt: number; slot: HTMLDivElement | null; t: T }) {
   const computer = computerOf(target);
   const pick = useCallback((i: Record<string, unknown>) => i.computer === computer && i.name === f.name, [computer, f.name]);
   const heldBy = useCallback((h: Parameters<typeof featuresSource.heldBy>[1]) => featuresSource.heldBy('setFeature', h), []);
@@ -102,6 +106,7 @@ function FeatureSwitch({ f, target, label, help, readAt, slot, t }: { f: Feature
       <SettingSwitch
         label={label}
         help={help}
+        {...(info ? { info } : {})}
         isSelected={unknown ? f.value : (want ?? f.value)}
         isDisabled={run.busy || unknown}
         outcome={outcome}

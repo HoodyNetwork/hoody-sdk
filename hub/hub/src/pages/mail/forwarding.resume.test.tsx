@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { answers, reply } from '@core';
 import { MB_MAIN } from './fixtures';
+import { fwdMenu, fwdPress } from './forwarding.testkit';
 import page from './page';
 import { routes } from './routes';
 import strings from './strings.en.json';
@@ -22,21 +23,11 @@ function world(mode: 'forward_only' | 'keep_copy', ruleState: 'active' | 'paused
   ];
 }
 
-async function rowAction(rowText: string, action: string): Promise<void> {
-  await waitFor(() => expect(screen.getAllByRole('row').some((r) => (r.textContent ?? '').includes(rowText))).toBe(true), WAIT);
-  const row = screen.getAllByRole('row').find((r) => (r.textContent ?? '').includes(rowText));
-  expect(row).toBeTruthy();
-  const inline = within(row!).queryByRole('button', { name: action });
-  if (inline) { await userEvent.click(inline); return; }
-  await userEvent.click(within(row!).getAllByRole('button', { name: /more|actions|⋯/i })[0]!);
-  await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(action) }, WAIT));
-}
-
 describe('resuming forward-only forwarding asks first', () => {
   it('a paused forward-only rule: Resume opens the confirm naming the destination; nothing is sent until Resume there', async () => {
     const sets: unknown[] = [];
     await renderPage(page, { path: '/mail/forwarding', rules: world('forward_only', 'paused', 'confirmed', sets) });
-    await rowAction('ada@hoody.email', strings['fwd.resumeRule']);
+    await fwdPress('rule', 'ada@hoody.email', strings['fwd.resumeRule']);
     const dialog = await screen.findByRole('alertdialog', undefined, WAIT).catch(() => screen.findByRole('dialog', undefined, WAIT));
     expect(within(dialog).getByText(strings['fwd.resumeOnlyTitle'].replace('{{name}}', 'ada@example.com'))).toBeTruthy();
     expect(within(dialog).getByText(strings['fwd.resumeOnlyBody'])).toBeTruthy();
@@ -49,7 +40,7 @@ describe('resuming forward-only forwarding asks first', () => {
   it('a paused keep-a-copy rule resumes at once, with no confirm', async () => {
     const sets: unknown[] = [];
     await renderPage(page, { path: '/mail/forwarding', rules: world('keep_copy', 'paused', 'confirmed', sets) });
-    await rowAction('ada@hoody.email', strings['fwd.resumeRule']);
+    await fwdPress('rule', 'ada@hoody.email', strings['fwd.resumeRule']);
     await waitFor(() => expect(sets).toEqual([['rule', { state: 'active' }]]), WAIT);
     expect(screen.queryByText(strings['fwd.resumeOnlyBody'])).toBeNull();
     cleanup();
@@ -58,7 +49,7 @@ describe('resuming forward-only forwarding asks first', () => {
   it('a paused destination an active forward-only rule uses: Resume asks first', async () => {
     const sets: unknown[] = [];
     await renderPage(page, { path: '/mail/forwarding?tab=destinations', rules: world('forward_only', 'active', 'paused_bounce', sets) });
-    await rowAction('ada@example.com', strings['fwd.resume']);
+    await fwdPress('address', 'ada@example.com', strings['fwd.resume']);
     await screen.findByText(strings['fwd.resumeOnlyBody'], undefined, WAIT);
     expect(sets).toEqual([]);
     cleanup();
@@ -69,13 +60,7 @@ describe('resuming forward-only forwarding asks first', () => {
     const [dest] = world('forward_only', 'active', 'paused_bounce', sets);
     const never = reply(routes.fwdRules, () => new Promise<never>(() => undefined));
     await renderPage(page, { path: '/mail/forwarding?tab=destinations', rules: [dest!, never] });
-    await waitFor(() => expect(screen.getAllByRole('row').some((r) => (r.textContent ?? '').includes('ada@example.com'))).toBe(true), WAIT);
-    const row = screen.getAllByRole('row').find((r) => (r.textContent ?? '').includes('ada@example.com'))!;
-    const inline = within(row).queryByRole('button', { name: strings['fwd.resume'] });
-    const target = inline ?? (await (async () => {
-      await userEvent.click(within(row).getAllByRole('button', { name: /more|actions|⋯/i })[0]!);
-      return screen.findByRole('menuitem', { name: new RegExp(strings['fwd.resume']) }, WAIT);
-    })());
+    const target = within(await fwdMenu('address', 'ada@example.com')).getByRole('menuitem', { name: new RegExp(strings['fwd.resume']) });
     expect(target.getAttribute('aria-disabled')).toBe('true');
     expect(document.body.textContent ?? '').toContain(strings['fwd.rulesReading']);
     expect(sets).toEqual([]);
@@ -87,7 +72,7 @@ describe('resuming forward-only forwarding asks first', () => {
     const [dest, , , resume] = world('forward_only', 'active', 'paused_bounce', sets);
     const failed = reply(routes.fwdRules, () => answers.refused(500, 'SERVER_ERROR'));
     await renderPage(page, { path: '/mail/forwarding?tab=destinations', rules: [dest!, failed, resume!] });
-    await rowAction('ada@example.com', strings['fwd.resume']);
+    await fwdPress('address', 'ada@example.com', strings['fwd.resume']);
     const dialog = await screen.findByRole('alertdialog', undefined, WAIT).catch(() => screen.findByRole('dialog', undefined, WAIT));
     expect(within(dialog).getByText(strings['fwd.resumeUnreadBody'])).toBeTruthy();
     expect(sets).toEqual([]);

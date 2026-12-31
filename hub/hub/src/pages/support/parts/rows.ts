@@ -1,13 +1,17 @@
-// How tall the reply box and New ticket's Message box are. On the web the reply box keeps its four rows and Message the
-// rows its screen gives it (logic.ts messageRows). The terminal sibling (rows.term.ts) keeps both small while they are
-// idle, so a short terminal keeps room for the thread and for what a refusal says.
+// How tall the reply box and New ticket's Message box are. The reply box is two rows until somebody writes in it, so a short
+// ticket shows whole above it, on a phone too. Message starts at the rows it is given and grows with its lines. The terminal
+// sibling (rows.term.ts) has its own numbers.
 
-/** The reply box's rows: four. */
-export function replyRows(_o: { focused: boolean; empty: boolean }): number {
-  return 4;
+const REPLY_IDLE = 2;
+const REPLY_OPEN = 4;
+const MESSAGE_MOST = 14;
+
+/** The reply box's rows. */
+export function replyRows({ focused, empty }: { focused: boolean; empty: boolean }): number {
+  return focused || !empty ? REPLY_OPEN : REPLY_IDLE;
 }
 
-/** New ticket's Message rows: what the screen gives (`rows`, logic.ts messageRows). */
-export function messageBoxRows(rows: number, _body: string): number {
-  return rows;
+/** New ticket's Message rows: at least `rows`, more as lines are added. */
+export function messageBoxRows(rows: number, body: string): number {
+  return Math.max(rows, Math.min(MESSAGE_MOST, body.split('\n').length + 1));
 }

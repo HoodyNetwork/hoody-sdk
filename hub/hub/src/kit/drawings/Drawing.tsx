@@ -1,10 +1,11 @@
-// Drawing: a small picture on whole pixels, in the Bot's materials (shapes.ts), for a place that is empty, waits or is
-// done. It explains what the place is for; it never stands beside dense work (a table, a terminal, settings rows).
+// Drawing: the picture of a place that is empty, waits or is done: one of the Hub's illustrations (kit/illus), or a ready-made
+// Bot on whole pixels (shapes.ts). It explains what the place is for; it never stands beside dense work (a table, a terminal, settings rows).
 // Always decoration for assistive technology: the words beside it say the same, and no drawing holds a word.
 // A page passes it to EmptyState's `picture`, with the one drawing it shows, so the data loads with that page.
 // At most 2 KB of source each; what needs more is a scene in its page's folder (HUB-GUIDE.md "Drawings and scenes").
 // A ready-made Bot also stands beside its own words, and there it may do its one thing, one time (`play`).
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { Illustration } from '../illus/Illustration';
 import { machine, type Art, type HelperTone } from './shapes';
 import s from './Drawing.module.css';
 
@@ -68,6 +69,7 @@ function useSeen(wanted: boolean) {
 export function Drawing({ art, grain = GRAIN, play = false, className }: DrawingProps) {
   const { picture, seen } = useSeen(play);
   const [width, height] = art.size;
+  if (art.illus) return <Illustration name={art.illus} px={height * grain} {...(className ? { className } : {})} />;
   return (
     <svg
       ref={picture}

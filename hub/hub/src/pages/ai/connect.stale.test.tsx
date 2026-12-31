@@ -9,6 +9,7 @@ import { readCatalogue, type CatalogueReader } from '@core/providers/read';
 import { boot } from '@core/test/env';
 import chooser from '@kit/pickers/ModelChooser.strings.en.json';
 import type { Api } from './api';
+import finder from '@kit/pickers/ProviderFinder.strings.en.json';
 import { ConnectDrawer } from './parts/Connect';
 import { AiProvider, type AiCtx } from './parts/ctx';
 
@@ -22,7 +23,10 @@ async function snapshot(): Promise<providers.Snapshot> {
     providers: () => Promise.resolve(ok({ providers: [
       { id: 'hoody-ai', prefix: 'hoody-ai/', display_name: 'Hoody AI', status: st('ready', 'included') },
       { id: 'openai', prefix: 'openai/', display_name: 'OpenAI', status: st('ready') },
-      { id: 'anthropic', prefix: 'anthropic/', display_name: 'Anthropic', status: st('needs_key') },
+      { id: 'anthropic', prefix: 'anthropic/', display_name: 'Anthropic', model_count: 1, status: st('needs_key') },
+      { id: 'groq', prefix: 'groq/', display_name: 'Groq', model_count: 3, status: st('needs_key') },
+      // A second one beside the accounts: with a single one there is nothing to search, and no search is drawn.
+      { id: 'mistral', prefix: 'mistral/', display_name: 'Mistral', model_count: 2, status: st('needs_key') },
     ] })),
     models: (q: { ready?: boolean } = {}) =>
       Promise.resolve(ok(q.ready ? { models: [{ spec: 'hoody-ai/hoody-free' }, { spec: 'openai/gpt-5' }] } : { models: [
@@ -60,14 +64,15 @@ beforeEach(() => {
   setTarget(A);
 });
 
+const OTHERS = 'Connect Groq';
 const age = (n: string) => chooser['read.age'].replace('{{age}}', n);
 
 describe('Connect after a failed refresh', () => {
   it('keeps the directory, says how old its answer is, and Try again reads the page again', async () => {
     const { reload, dialog } = await mount({ at: Date.now() - 5 * 60_000, refreshFailed: true });
     expect(within(dialog).getByText(age(chooser['age.min'].replace('{{count}}', '5')))).toBeInTheDocument();
-    // The kept answer stays usable: the providers are still listed.
-    expect(within(dialog).getByRole('region', { name: chooser['dir.connected'] })).toBeInTheDocument();
+    // The kept answer stays usable: the providers are still one press away.
+    expect(within(dialog).getByRole('button', { name: OTHERS })).toBeEnabled();
     await userEvent.click(within(dialog).getByRole('button', { name: chooser['read.retry'] }));
     expect(reload).toHaveBeenCalledTimes(1);
   });
@@ -78,19 +83,14 @@ describe('Connect after a failed refresh', () => {
     expect(within(dialog).queryByRole('button', { name: chooser['read.retry'] })).toBeNull();
   });
 
-  it('Claude and OpenAI have their account card and stand in no list below it', async () => {
+  it('Claude and OpenAI have their own door, and the list of the others names neither, nor Hoody AI, which is included', async () => {
     const { dialog } = await mount({ at: Date.now(), refreshFailed: false });
-    expect(within(dialog).getByRole('radio', { name: chooser['mc.account.claude'] })).toBeInTheDocument();
-    expect(within(dialog).getByRole('radio', { name: chooser['mc.account.openai'] })).toBeInTheDocument();
-    expect([...dialog.querySelectorAll('[data-provider]')].map((x) => x.getAttribute('data-provider'))).toEqual(['hoody-ai']);
-  });
-
-  it('Hoody AI is included: its card says so and offers View, never a setup', async () => {
-    const { dialog } = await mount({ at: Date.now(), refreshFailed: false });
-    const card = dialog.querySelector<HTMLElement>('[data-provider="hoody-ai"]')!;
-    expect(card).toHaveTextContent(chooser['dir.included']);
-    expect(card).not.toHaveTextContent(chooser['dir.how.ai']);
-    expect(within(card).getByRole('button', { name: chooser['dir.viewFor'].replace('{{provider}}', 'Hoody AI') })).toBeInTheDocument();
-    expect(within(card).queryByRole('button', { name: /^Set up/ })).toBeNull();
+    expect(within(dialog).getAllByRole('button', { name: /^Claude/ })[0]).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: /^ChatGPT/ })).toBeInTheDocument();
+    const rows = within(within(dialog).getByRole('list', { name: finder.known })).getAllByRole('button');
+    expect(rows.map((row) => row.getAttribute('aria-label')).sort()).toEqual([OTHERS, 'Connect Mistral']);
+    // A search finds the accounts too, by the name people know.
+    await userEvent.type(within(dialog).getByRole('searchbox'), 'claude');
+    expect(await within(dialog).findByRole('list', { name: finder.named })).toHaveTextContent(/Anthropic/);
   });
 });

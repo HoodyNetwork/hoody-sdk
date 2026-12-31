@@ -1,4 +1,4 @@
-// Overview > Environment variables: the form lists the names and never a saved value; a new variable, a new
+// Settings > Environment variables: the form lists the names and never a saved value; a new variable, a new
 // value and a removal are one send each, new values first; a wrong name is said and nothing is sent; a refused send
 // stops the rest and the report names what was not sent; a lost answer is kept, never sent again, and Check again
 // only reads; closing the form drops what was typed.
@@ -56,17 +56,18 @@ vi.mock('@core', async (orig) => {
   };
 });
 
-const OVERVIEW = '/computers?sel=atlas.00a1';
+const SETTINGS = '/computers?sel=atlas.00a1&tab=settings';
 const sent = () => api.sends.map((x) => `${x.method} ${x.key}`);
-/** Opens the form from the Overview row and returns it. */
+/** Opens the form from its button in Settings and returns it. A file's first render pays the page's cold start. */
 const openForm = async () => {
-  await userEvent.click(await screen.findByRole('button', { name: strings['env.edit'] }, { timeout: 8000 }));
+  await userEvent.click(await screen.findByRole('button', { name: strings['env.edit'] }, { timeout: 20_000 }));
   const d = await screen.findByRole('dialog', { name: interpolate(strings['env.drawer'], { name: 'atlas' }) });
+  expect(d).toHaveTextContent(interpolate(strings['env.drawer'], { name: 'atlas' }));
   await waitFor(() => expect(within(d).getByText(strings['env.add.title'])).toBeInTheDocument());
   return d;
 };
 const start = async () => {
-  await renderPage(page, { path: OVERVIEW });
+  await renderPage(page, { path: SETTINGS });
   return openForm();
 };
 const save = (d: HTMLElement) => within(d).getByRole('button', { name: strings['env.save'] });

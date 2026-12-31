@@ -10,7 +10,7 @@
  Vault                 │                                                                                              █
                        │  ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  ┌─────────────────────────────────┐                    █
 On this computer       │  ┃ Shared plan              · Plus ┃  │ Bare metal   · Instant delivery │                    █
- Programs              │  ┃ Your own Computers+Bots on a    ┃  │ A whole machine for you alone.  │                    █
+ Programs & apps       │  ┃ Your own Computers+Bots on a    ┃  │ A whole machine for you alone.  │                    █
  Schedules             │  ┃ shared machine.                 ┃  │ From $29.90 / month             │                    █
  Scripts               │  ┃ From $10 / month                ┃  │ For 30 days, paid from your     │                    █
  Logs                  │  ┃ Paid monthly from your wallet   ┃  │ wallet                          │                    █

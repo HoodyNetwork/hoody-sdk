@@ -1,0 +1,236 @@
+/* The computer something is on, in a side panel. Every line that opens something has the same ground under the pointer, 12 px wider
+   than its words, and nothing moves when it comes. */
+.side {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  color: var(--hx-ink);
+  font: 400 14px/20px var(--font-text);
+}
+
+.head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin-inline: calc(-1 * var(--sp-3));
+  border-radius: var(--r-1);
+}
+
+/* The dots lie over the end of the row, so the whole row is the link. */
+.head > :global([data-thing-dots]) {
+  position: absolute;
+  inset-inline-end: var(--sp-2);
+}
+
+.press {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--sp-3);
+  box-sizing: border-box;
+  min-inline-size: 0;
+  min-block-size: 56px;
+  padding-block: var(--sp-2);
+  padding-inline: var(--sp-3) var(--sp-8);
+  border-radius: var(--r-1);
+  color: inherit;
+  text-decoration: none;
+}
+
+.who {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--sp-half);
+  min-inline-size: 0;
+}
+
+.name {
+  display: -webkit-box;
+  overflow: hidden;
+  font-weight: 600;
+  letter-spacing: -.01em;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.about {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--sp-4);
+  color: var(--hx-muted-text);
+  font: 400 13px/18px var(--font-text);
+}
+
+/* ── One fact in a line ── */
+.line,
+.disk {
+  position: relative;
+  box-sizing: border-box;
+  margin-inline: calc(-1 * var(--sp-3));
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-1);
+  color: inherit;
+  text-decoration: none;
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-block-size: 40px;
+}
+
+.line::before,
+.disk::before {
+  position: absolute;
+  inset: 0 var(--sp-3) auto;
+  border-block-start: var(--bw) solid var(--hx-line-2);
+  content: "";
+}
+
+.label {
+  flex: none;
+  color: var(--hx-muted-text);
+}
+
+.value {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.go {
+  flex: none;
+  margin-inline-end: calc(-1 * var(--sp-1));
+  color: var(--hx-muted-text);
+}
+
+/* ── The disk ── */
+.disk {
+  display: grid;
+  gap: var(--sp-2);
+  padding-block-end: var(--sp-3);
+}
+
+.diskWords {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--sp-3);
+}
+
+.diskWords .value {
+  font-weight: 600;
+}
+
+.low {
+  color: var(--hx-warn-text);
+  font-weight: 600;
+}
+
+.bar {
+  display: flex;
+  overflow: hidden;
+  block-size: var(--sp-2);
+  background: var(--hx-meter-track);
+}
+
+.bar > span {
+  min-inline-size: var(--sp-half);
+  background: var(--hx-ink);
+}
+
+.bar > [data-others] {
+  background: color-mix(in srgb, var(--hx-ink) 42%, var(--hx-meter-track));
+}
+
+.bar:is([data-level="low"], [data-level="full"]) > span {
+  background: var(--hx-warn-fill);
+}
+
+.bar:is([data-level="low"], [data-level="full"]) > [data-others] {
+  background: color-mix(in srgb, var(--hx-warn-fill) 55%, var(--hx-meter-track));
+}
+
+.clean {
+  align-self: flex-start;
+  padding-block: var(--sp-1);
+}
+
+/* ── The ways into it ── */
+.ways {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-2);
+  margin: var(--sp-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ways > li {
+  display: grid;
+  min-inline-size: 0;
+}
+
+.way {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  box-sizing: border-box;
+  min-inline-size: 0;
+  min-block-size: 40px;
+  padding: var(--sp-1) var(--sp-2);
+  border: var(--bw) solid var(--hx-line);
+  border-radius: var(--r-1);
+  outline: none;
+  background: none;
+  color: var(--hx-ink);
+  font: 500 13px/18px var(--font-text);
+  text-align: start;
+  text-decoration: none;
+  hyphens: auto;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+/* A finger gets its full height. */
+@media (pointer: coarse) {
+  .line,
+  .way {
+    min-block-size: 44px;
+  }
+
+  .clean {
+    padding-block: var(--sp-3);
+  }
+}
+
+/* ── Under the pointer, and with the keyboard's focus ── */
+.head:hover a.press,
+a.line:hover,
+a.disk:hover {
+  background: var(--hx-hover);
+  text-decoration: none;
+}
+
+.way:hover {
+  border-color: var(--hx-line-strong);
+  background: var(--hx-hover);
+  text-decoration: none;
+}
+
+a.line:hover .go {
+  color: var(--hx-ink);
+}
+
+:is(.press, .line, .disk, .way):focus-visible {
+  outline: var(--bw-2) solid var(--hx-focus);
+  outline-offset: calc(-1 * var(--bw-2));
+}

@@ -15,8 +15,9 @@
   outline: none;
 }
 
+/* An explanation in words has the head and the ground of every tip (tipStyle.css). */
 .body {
-  padding: var(--sp-2) var(--sp-3);
+  padding: var(--sp-2) var(--sp-4);
   color: var(--hx-ink);
   font: var(--t-body);
   overflow-wrap: anywhere;
@@ -37,12 +38,16 @@
   padding: 0;
 }
 
+/* The head of every small window (HoverCard.module.css .head). */
 .head {
   display: flex;
   align-items: center;
   gap: var(--sp-2);
   padding: var(--sp-2) var(--sp-3);
-  border-block-end: var(--bw) solid var(--hx-line);
+  border-block-end: var(--bw) solid var(--pop-sep);
+  border-start-start-radius: calc(var(--r-2) - var(--bw));
+  border-start-end-radius: calc(var(--r-2) - var(--bw));
+  background: var(--window-head);
 }
 
 .headTitle {
@@ -200,6 +205,17 @@
   margin: var(--sp-1) 0 0;
 }
 
+/* These two have no inset of their own: the link stands on the edge of what is above it. */
+.list .faq {
+  margin: 0;
+  padding: 0 var(--sp-3) var(--sp-2);
+}
+
+.card .faq {
+  margin: 0;
+  padding: 0 var(--sp-4) var(--sp-4);
+}
+
 /* Icon form: a small glyph in a 24 px box; --touch-min makes the box a thumb wide on a coarse pointer. */
 .icon {
   display: inline-grid;
@@ -233,7 +249,7 @@
   font: inherit;
   letter-spacing: inherit;
   text-align: start;
-  text-decoration: underline dotted;
+  text-decoration: var(--term-line);
   text-decoration-thickness: 1px;
   text-transform: inherit;
   text-underline-offset: 0.2em;
@@ -271,11 +287,6 @@
 
   margin-inline-start: var(--sp-1);
   cursor: inherit;
-}
-
-.title {
-  margin-block-end: var(--sp-half);
-  font-weight: var(--fw-semibold);
 }
 
 .icon:focus-visible,

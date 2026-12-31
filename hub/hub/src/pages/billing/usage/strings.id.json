@@ -1,0 +1,23 @@
+{
+  "full": "{{server}} telah menghabiskan kuotanya untuk {{lane}}.",
+  "fullMany": "{{count}} kuota sudah habis, yang pertama {{lane}} di {{server}}.",
+  "high": "{{server}} telah memakai {{pct}}% dari kuotanya untuk {{lane}}.",
+  "room": "Semua server Anda masih memiliki kuota AI.",
+  "roomOne": "{{server}} masih memiliki kuota AI.",
+  "roomRead": "Semua server yang dapat dibaca masih memiliki kuota AI.",
+  "unread": "Tidak ada server Anda yang dapat dibaca saat ini.",
+  "back": "Penggunaannya turun sekitar {{time}}.",
+  "backFirst": "Penggunaannya turun paling awal, sekitar {{time}}.",
+  "own": "Pakai paket AI Anda sendiri",
+  "lane.chat": "chat",
+  "lane.decisions": "judul dan pengecekan cepat",
+  "lane.search": "pencarian web",
+  "lane.speech": "ucapan",
+  "lane.transcription": "transkripsi",
+  "empty": "Setiap server dilengkapi kuota AI sendiri.",
+  "emptyWhy": "Setelah memiliki server, Anda dapat melihat di sini berapa banyak yang telah dipakai Bot dan agen coding di server itu, misalnya 40% dari kuota chat, dan kapan penggunaannya turun.",
+  "servers": "Penggunaan setiap server",
+  "until": "Sampai {{time}}",
+  "notHere": "Tidak ada di sini",
+  "readAt": "Dibaca {{time}}"
+}

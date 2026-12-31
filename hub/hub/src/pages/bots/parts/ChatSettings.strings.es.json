@@ -1,0 +1,14 @@
+{
+  "settings_one": "{{count}} ajuste",
+  "settings_many": "{{count}} ajustes",
+  "settings_other": "{{count}} ajustes",
+  "changed_one": "{{count}} cambio",
+  "changed_many": "{{count}} cambios",
+  "changed_other": "{{count}} cambios",
+  "entries_one": "{{count}} entrada",
+  "entries_many": "{{count}} entradas",
+  "entries_other": "{{count}} entradas",
+  "look": "Mira esto",
+  "push.tasks": "Sobre tareas",
+  "push.wrong": "Cuando algo sale mal"
+}

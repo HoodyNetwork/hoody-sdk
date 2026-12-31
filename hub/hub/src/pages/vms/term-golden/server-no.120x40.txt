@@ -8,10 +8,10 @@
  Board                 │  ── VMs ──────────────────────────────────────────────────────────────────────────────────────
  Demo                  │
  Vault                 │  · No VMs inside atlas yet
-                       │    This server does not allow VMs, so none can be made here. VMs need a
-On atlas ▾             │    bare-metal server that allows them.
- Programs              │
- Schedules             │    [See bare-metal servers]
+                       │    This server does not allow VMs right now, so none can be made here. If
+On atlas ▾             │    you rent it, contact support.
+ Programs & apps       │
+ Schedules             │    [Contact support]
  Scripts               │
  Logs                  │  ── This computer ────────────────────────────────────────────────────────────────────────────
  Tunnels               │  VMs need a bare-metal server, with KVM on for the computer.

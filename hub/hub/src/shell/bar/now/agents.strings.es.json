@@ -1,0 +1,11 @@
+{
+  "of": "Agentes de {{name}}",
+  "waits": "Te espera",
+  "works": "En curso",
+  "more_one": "{{count}} tarea más",
+  "more_many": "{{count}} tareas más",
+  "more_other": "{{count}} tareas más",
+  "many_one": "{{count}} tarea en curso",
+  "many_many": "{{count}} tareas en curso",
+  "many_other": "{{count}} tareas en curso"
+}

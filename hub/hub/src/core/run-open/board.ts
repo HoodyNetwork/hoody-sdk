@@ -13,9 +13,9 @@
 import { api } from '../api';
 import type { Ctx, Target } from '../ctx';
 import { defineRoute, type GuardInput, type Route } from '../routes';
-import { BOARD_KIT_ROUTES, BROWSER_START_CODES, BROWSE_TIMEOUT_MS, boardRoute, inBoard, inBrowser, type BoardKit } from './kitRoutes';
+import { BOARD_KIT_ROUTES, BROWSER_START_CODES, BROWSE_TIMEOUT_MS, CREATE_CODES, boardRoute, inBoard, inBrowser, type BoardKit } from './kitRoutes';
 
-export { BOARD_BROWSER_IDS, BOARD_IDS, BOARD_SHELLS, BROWSE_TIMEOUT_MS, outsideUrl, type BoardKit } from './kitRoutes';
+export { BOARD_BROWSER_IDS, BOARD_IDS, BOARD_SHELLS, BROWSE_TIMEOUT_MS, SSH_KEY_MAX, SSH_PASSWORD_MAX, SSH_PASSWORD_REFUSED, outsideUrl, type BoardKit } from './kitRoutes';
 
 const guardFor = (kit: BoardKit) => (g: GuardInput): boolean => {
   const q = g.path.indexOf('?');
@@ -37,7 +37,9 @@ const literalPath = (re: RegExp): string => SPEC_PATH[re.source] ?? re.source.re
 // pending and the Board reads the sessions back. A browse opens a new tab in the person's browser: refused in a framed
 // page, and a change (an unknown or late answer reads pending: the Board never sends it again); it waits for the kit's
 // own deadline plus a margin.
+// A create may carry the password or the private key for a server over SSH: secret too, a refusal keeps only its code.
 const ROW_EXTRA: Record<string, object> = {
+  '^\\/api\\/v1\\/terminal\\/create$': { secret: ['ssh_password', 'ssh_key'], codes: CREATE_CODES },
   '^\\/api\\/v1\\/terminal\\/execute$': { unknownCodes: ['SHELL_REPLACED'] },
   '^\\/api\\/v1\\/browser\\/start$': { framed: false, secret: true, codes: BROWSER_START_CODES, change: true, timeoutMs: 660_000 },
   '^\\/api\\/v1\\/browser\\/devtools-url$': { framed: false },

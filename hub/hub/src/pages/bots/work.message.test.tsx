@@ -11,7 +11,7 @@ beforeAll(async () => {
 }, 30000);
 
 const CHIEF = 'c-atlas~a1b2c3d4e5f60718293a4b5c~chief';
-const open = () => renderPage(page, { path: `/bots?sel=${encodeURIComponent(CHIEF)}&tab=work` });
+const open = () => renderPage(page, { path: `/bots?sel=${encodeURIComponent(CHIEF)}&tab=work&wview=list` });
 
 describe('the Work tab', () => {
   it('is one card: its title with the count in the head, then at once the tasks', async () => {

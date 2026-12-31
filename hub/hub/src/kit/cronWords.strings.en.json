@@ -1,0 +1,21 @@
+{
+  "reboot": "When the computer starts",
+  "every": "Every {{d}}",
+  "everyMinute": "Every minute",
+  "everyHour": "Every hour",
+  "hourly": "Every hour at :{{m}}",
+  "minutes": "Every hour at minutes {{list}}",
+  "from": "Every {{d}} from {{at}}",
+  "span": "{{rule}}, {{from}} to {{to}}",
+  "daily": "Every day at {{at}}",
+  "weekdays": "Weekdays at {{at}}",
+  "weekly": "Every {{days}} at {{at}}",
+  "monthly": "Monthly on day {{d}} at {{at}}",
+  "dates": "on day {{d}} of the month",
+  "more_one": "{{shown}} and {{count}} more",
+  "more_other": "{{shown}} and {{count}} more",
+  "min_one": "{{count}} minute",
+  "min_other": "{{count}} minutes",
+  "h_one": "{{count}} hour",
+  "h_other": "{{count}} hours"
+}

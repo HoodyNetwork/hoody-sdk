@@ -4,7 +4,8 @@
 import type { ConvSnapshot } from './source';
 
 /** The tool step shown beside the phase words: its verb and its one-line input, as the step trail shows them. */
-export interface PhaseStep { verb: string; summary?: string }
+/** `purpose`: what it is for, in the agent's own words, said in place of the two. */
+export interface PhaseStep { verb: string; summary?: string; purpose?: string }
 
 export type TurnPhase =
   /** Nothing to say: no turn runs, or the chat is still being read (the reading state says so itself). */
@@ -36,7 +37,7 @@ function runningStep(snap: ConvSnapshot): PhaseStep | undefined {
     if (b.k !== 'steps') continue;
     if (b.state !== 'running') return undefined;
     const row = [...b.rows].reverse().find((r) => r.state === 'running');
-    return row ? { verb: row.verb, ...(row.summary ? { summary: row.summary } : {}) } : undefined;
+    return row ? { verb: row.verb, ...(row.summary ? { summary: row.summary } : {}), ...(row.ran?.purpose ? { purpose: row.ran.purpose } : {}) } : undefined;
   }
   return undefined;
 }

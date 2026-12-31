@@ -53,7 +53,7 @@
   "value.stockLeft.none": "재고 없음",
   "promise.label": "즉시 인도*",
   "promise.short": "즉시*",
-  "promise.body": "보통 5초에서 60분 사이에 준비돼요. 60분을 넘기면 바우처가 지급돼요.",
+  "promise.body": "보통 15초 안에 준비돼요. 60분을 넘기면 바우처가 지급돼요.",
   "promise.footnote": "*{{promise}}",
   "promise.review": "즉시 인도*: {{promise}}"
 }

@@ -1,12 +1,12 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Schedules                         [Use with your agent]   + New schedule   [⋯]
+ Commands, web requests, scripts and agent tasks that run by themselves
+ at set times.
  15 schedules on atlas · next: ping-api in 3 minutes · 4 failed today
  / zzzz                 Filters ▾      0 schedules  [↻ Refresh]  View options ▾
 
  · Nothing matches these filters
    [Clear filters]
-
-
 
 
 

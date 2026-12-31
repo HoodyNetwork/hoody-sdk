@@ -10,7 +10,7 @@
  Vault                 │     I look again every 15 minutes and tell you when it is back.                              █
                        │                                                                                              █
 On atlas ▾             │                                                                                              █
- Programs              │                                                                                              █
+ Programs & apps       │                                                                                              █
  Schedules             │  What it costs                                                                               █
  Scripts               │   Two things can cost money: the AI, paid through the model you choose, and the computer it  █
  Logs                  │   lives on, which has to stay on.                                                            █

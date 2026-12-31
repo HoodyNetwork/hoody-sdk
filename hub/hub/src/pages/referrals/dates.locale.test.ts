@@ -12,8 +12,11 @@ describe('referral dates in the Hub language', () => {
   // vi.stubEnv restores TZ as it was, removing it when it was absent (an assignment would leave the string "undefined").
   beforeAll(() => {
     vi.stubEnv('TZ', 'America/New_York');
+    // A day of another year than today's has its year.
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.UTC(2026, 10, 9) });
   });
   afterAll(() => {
+    vi.useRealTimers();
     vi.unstubAllEnvs();
   });
   it('German: the release day and the month read in German, on the UTC day', () => {

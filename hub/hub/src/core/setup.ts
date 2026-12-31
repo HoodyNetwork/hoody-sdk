@@ -92,6 +92,9 @@ export interface SetupState {
   /** expired and reinstalled only: the reservations could not be read and none is known to be pending, so a new machine may
    *  be reserved already (never said where the status answer is the older API's, which has no reservations). */
   readonly reservedUnread?: boolean;
+  /** expired only: a server of the account may stand beside the ended one (a plan to pay or on hold, a rental, its free
+   *  server), or a read that would say so did not answer. Without it the account has no server any more. */
+  readonly standing?: boolean;
   /** With `reserved`: the account has a server a computer can be made on already, so nobody waits for the reserved one. */
   readonly reservedMore?: boolean;
   readonly inviteAllowed?: boolean;
@@ -106,6 +109,11 @@ export interface SetupState {
   readonly freeSetup?: boolean;
   /** empty in a realm only: the account has a computer in any realm (true/false), or null (unknown). */
   readonly accountComputers?: boolean | null;
+  /** empty in a realm only, with accountComputers true: no computer can be made now. 'full': every server of the account is
+   *  known to be full; 'renew': its servers wait for a payment. Absent when one may take a computer, or when that is not known. */
+  readonly blocked?: 'full' | 'renew';
+  /** empty in a realm only: the account has no computer and no server, and its free one can be claimed (all realms: freeSetup). */
+  readonly noServer?: boolean;
   readonly preparing?: boolean;
   /** empty or owned: true when the answer says the account already owns its free server (claim reason already_claimed),
    *  in every view; absent otherwise (reason none is no claim). */
@@ -129,7 +137,7 @@ export interface SetupState {
   readonly refusedMessage?: string;
 }
 
-type GateAnswer = { statusCode?: unknown; message?: unknown; data?: { free_eligible?: unknown; free_ineligibility_reason?: unknown; unlocked?: unknown; has_free_server?: unknown; can_claim?: unknown; claim_blocked_reason?: unknown; gate_enabled?: unknown; signup_code_failed?: unknown; free_server_waiting?: unknown; hold?: unknown; claim_check?: unknown } | null };
+type GateAnswer = { statusCode?: unknown; message?: unknown; data?: { free_eligible?: unknown; free_ineligibility_reason?: unknown; free_ineligibility_detail?: unknown; unlocked?: unknown; has_free_server?: unknown; can_claim?: unknown; claim_blocked_reason?: unknown; gate_enabled?: unknown; signup_code_failed?: unknown; free_server_waiting?: unknown; hold?: unknown; claim_check?: unknown } | null };
 // The check reasons and the claim state each one stands for (claim_check.state when the answer holds the object).
 const CHECK_REASONS: Readonly<Record<string, { kind: CheckKind; states: readonly string[] }>> = {
   check_waiting: { kind: 'checkWaiting', states: ['not_invited'] },
@@ -193,6 +201,8 @@ export const accountContainersRoute = defineRoute<{ data?: { computers?: unknown
 /** The account's servers (rentals and the free slice) on the page's host: reinstalled's room reads it, and the
  *  computers page's servers list and server detail read the same route (one fixture answer for all three). */
 export const serversRoute = defineRoute<{ data?: unknown }>({ method: 'GET', path: '/servers', scope: 'realm' });
+/** The same list for the whole account, whatever realm is shown: only there a slice says how full it is. */
+export const accountServersRoute = defineRoute<{ data?: unknown }>({ method: 'GET', path: '/servers', scope: 'base' });
 const policyCodes = ['FREE_TIER_NOT_ELIGIBLE', 'FREE_SERVER_REPLACEMENT_PENDING', 'FREE_TIER_STATUS_UNAVAILABLE'] as const;
 export function policyChanged(e: { status?: number; code?: string } | undefined): boolean {
   return (e?.status === 403 && e.code === policyCodes[0]) || (e?.status === 409 && e.code === policyCodes[1]) || (e?.status === 503 && e.code === policyCodes[2]);
@@ -326,6 +336,9 @@ export interface FreePlanStatus {
   holding: boolean;
   next: SetupState | null;
   offer: boolean;
+  /** Why the Free plan is closed to the account, only where the answer says it exactly: its country is not on the list
+   *  (core/freeCountries.ts). Absent for every other or unnamed reason: a page then names none. */
+  closedBy?: 'country';
 }
 const record = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
 const time = (v: unknown) => v === null || (typeof v === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z$/.test(v) && Number.isFinite(Date.parse(v)));
@@ -362,7 +375,8 @@ export function parseFreePlan(answer: GateAnswer): FreePlanStatus {
   const policy = yes ? 'eligible' : 'unavailable';
   if (r === 'already_claimed' || r === 'replacement_pending' || r === 'not_available') {
     if (g.hold !== null || g.claim_check !== null || (r === 'already_claimed' && !holding) || (r === 'not_available' && yes)) throw unreadable();
-    return { policy, holding, offer: false, next: r === 'already_claimed' ? null : { kind: r === 'replacement_pending' ? 'replacing' : 'unavailable' } };
+    return { policy, holding, offer: false, next: r === 'already_claimed' ? null : { kind: r === 'replacement_pending' ? 'replacing' : 'unavailable' },
+      ...(!yes && g.free_ineligibility_detail === 'country' ? { closedBy: 'country' as const } : {}) };
   }
   if (!yes || (r === 'invite_required' && (!g.gate_enabled || g.unlocked)) ||
       (g.hold !== null && !validHold(g.hold)) || (r.startsWith('hold_') && g.hold === null)) throw unreadable();
@@ -517,7 +531,7 @@ export async function readSetupState(ctx: Ctx = capture()): Promise<SetupState> 
   // this billing-led state names no free server). With a live paid server the account can make a computer now, so it
   // gets the plain empty state below (Get a computer); with a plan being set up, that plan's own state.
   const legacy = status?.policy === 'legacy';
-  if (expired === 'expired' && !isLive(paid) && paid !== 'settingUp' && legacy) return { kind: expired };
+  if (expired === 'expired' && !isLive(paid) && paid !== 'settingUp' && legacy) return { kind: expired, ...(paid !== 'none' || status.holding ? { standing: true } : {}) };
   if (expired === 'reinstalled') {
     // Its computers are gone: whether a new one can be made at once (Create) or a server must be rented first (Rent). A
     // new machine that is reserved has no row in the servers list, so the reservations say it. Nor has a server that is
@@ -562,13 +576,26 @@ export async function readSetupState(ctx: Ctx = capture()): Promise<SetupState> 
   const live = paid === 'livePlan' || (paid === 'liveRental' && (legacy || !status)) ||
     (pools?.rows.length ?? 0) > 0 || room === 'room';
   if (live) return { ...elsewhere, ...extras, ...(pending ? { reservedMore: true } : {}), ...claimed };
-  if (expired === 'expired' && paid !== 'settingUp') return { kind: expired, ...extras, ...goneOrders(orders) };
+  if (expired === 'expired' && paid !== 'settingUp') {
+    const standing = paid !== 'none' || !status || status.holding || active.length > 0 || !Array.isArray(servers) || !pools?.complete;
+    return { kind: expired, ...extras, ...goneOrders(orders), ...(standing ? { standing: true } : {}) };
+  }
   if (h.status === 'rejected') {
     // Paid and not there yet is known without the list of computers: no second server is offered over a failed read.
     if (pending && !legacy && elsewhere.accountComputers !== true) return { kind: paid === 'settingUp' ? 'paidSetup' : 'paidReserved', ...extras, ...noneElsewhere };
     throw h.reason;
   }
-  if (status && !legacy && elsewhere.accountComputers !== undefined && elsewhere.accountComputers !== false) return elsewhere;
+  if (status && !legacy && elsewhere.accountComputers !== undefined && elsewhere.accountComputers !== false) {
+    // The realm is empty and the account has computers elsewhere: why no new one can be made here, when that is known. A
+    // shared server, a machine on its way or a server that is not ready leaves it open. A realm's host never says how full a
+    // slice is, so only then the account's own list is read as well.
+    if (elsewhere.accountComputers !== true || !Array.isArray(servers) || !pools?.complete || pending || paid === 'settingUp') return elsewhere;
+    if (!active.length) return paid === 'renew' ? { ...elsewhere, blocked: 'renew' } : elsewhere;
+    if (usable.length !== active.length) return elsewhere;
+    const known = room !== 'maybe' ? room : await api(accountServersRoute, { ctx, timeoutMs: PAID_READ_MS }).then((r) => roomOf(r.data)).catch(() => null);
+    if (!alive(ctx)) throw { kind: 'stale', stale: true } as HubError;
+    return known === 'none' ? { ...elsewhere, blocked: 'full' } : elsewhere;
+  }
   if (paid === 'settingUp') {
     if (legacy && status.holding) return { ...elsewhere, claimed: true };
     if (elsewhere.accountComputers === true) return elsewhere;
@@ -592,7 +619,8 @@ export async function readSetupState(ctx: Ctx = capture()): Promise<SetupState> 
   if (!legacy && (!pools?.complete || !ordersRead || !Array.isArray(servers))) throw unreadable();
   if (pd.status === 'rejected' && (status.next || !legacy)) throw pd.reason;
   if (next) return paid === 'none' && ordersRead && !pending ? { ...next, nothingPaid: true } : next;
-  return { ...elsewhere, freeSetup: ctx.realm === 'all' && !status.holding, ...(status.holding ? { claimed: true } : {}) };
+  return { ...elsewhere, freeSetup: ctx.realm === 'all' && !status.holding, ...(status.holding ? { claimed: true } : {}),
+    ...(paid && !status.holding && elsewhere.accountComputers === false ? { noServer: true } : {}) };
 }
 
 /** The free-server claim's own state from the free-tier answer: a reason the account has no free server yet (invite,
@@ -758,11 +786,11 @@ export function claimRetryMinute(): { release: () => void } | null {
  *  The paid reads, after any page rule that answers them (a page's own subscriptions rule goes first): no plan and no
  *  rental, unless `settingUp` (a plan just bought, naming no server yet) or `rental` (a live marketplace rental).
  *  'paidSetup' is the free-server check's waiting list (check_waiting) with a plan being set up. */
-export function setupFixtures(kind: SetupKind, o: { full?: boolean; old?: boolean; partial?: boolean; signupCodeFailed?: boolean; accountComputers?: boolean; servers?: boolean | 'slice'; denied?: boolean; deniedReason?: string; releaseAt?: string | null; claim?: boolean; ahead?: boolean; ready?: boolean; refusedMessage?: string; settingUp?: boolean; rental?: boolean } = {}): FixtureRule[] {
+export function setupFixtures(kind: SetupKind, o: { full?: boolean; old?: boolean; partial?: boolean; signupCodeFailed?: boolean; accountComputers?: boolean; servers?: boolean | 'slice'; denied?: boolean; deniedReason?: string; releaseAt?: string | null; claim?: boolean; ahead?: boolean; ready?: boolean; refusedMessage?: string; settingUp?: boolean; rental?: boolean; /** unavailable only: the answer names the country as its reason. */ country?: boolean } = {}): FixtureRule[] {
   // The claim object of a check reason, as the free-tier read answers it (no address, device or reason code).
   const claim = (state: string, extra: Record<string, unknown> = {}) => ({ state, invited_at: state === 'not_invited' ? null : '2026-11-20T09:00:00.000Z', ahead: !!o.ahead, passed_at: null, review_reason: null, refused_reason: null, can_start: state === 'invited', ...extra });
   const gate: Record<SetupKind, Record<string, unknown>> = {
-    unavailable: { claim_blocked_reason: 'not_available' },
+    unavailable: { claim_blocked_reason: 'not_available', ...(o.country ? { free_ineligibility_detail: 'country' } : {}) },
     owned: { claim_blocked_reason: 'already_claimed', has_free_server: true },
     replacing: { claim_blocked_reason: 'replacement_pending' },
     paidReserved: { claim_blocked_reason: 'not_available' },

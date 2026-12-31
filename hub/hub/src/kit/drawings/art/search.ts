@@ -1,15 +1,4 @@
-// Nothing found: the Bot looks for it.
+// Nothing found.
 import type { Art } from '../shapes';
 
-export const artSearch: Art = {
-  size: [45, 26],
-  parts: [
-    { tone: 'line', d: '0 25 3 1 6 25 3 1 12 25 3 1 18 25 3 1 24 25 3 1 30 25 3 1 36 25 3 1 42 25 3 1' },
-    { tone: 'light', d: '35 2 8 11 33 3 2 9 32 5 1 5' },
-    { tone: 'pale', d: '0 18 4 3' },
-    { tone: 'top', d: '7 5 15 3 6 6 1 2 5 7 1 1 30 13 2 2' },
-    { tone: 'case', d: '34 0 7 2 33 1 2 2 41 1 1 2 32 2 1 3 40 2 3 1 31 3 1 9 42 3 2 2 30 4 1 7 44 4 1 7 22 5 1 14 43 5 1 7 21 6 1 14 20 7 1 14 4 8 16 14 32 10 1 3 42 10 1 3 33 12 2 2 40 12 2 2 28 13 2 4 35 13 6 2 1 14 27 2 34 14 1 1 30 15 1 2 1 16 2 2 8 22 2 2 14 22 2 2 7 23 4 1 13 23 4 1' },
-    { tone: 'screen', d: '6 9 12 12 5 10 14 10' },
-    { tone: 'lit', d: '34 5 3 1 33 6 1 3 8 12 2 4 14 12 2 4 7 24 4 1 13 24 4 1' },
-  ],
-};
+export const artSearch: Art = { size: [48, 48], parts: [], illus: 'search' };

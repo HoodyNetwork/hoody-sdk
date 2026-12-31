@@ -3,8 +3,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { bootFixtureCore } from '@core';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { answerLines } from '@kit/layouts/faq.testing';
+import { openAnswer, openQuestions } from '@kit/layouts/faq.testkit';
 import kitStrings from '@kit/strings.en.json';
-import { openQuestions } from '@kit/layouts/faq.testkit';
 import { resetFixtureServer } from './fixtures';
 import page from './page';
 import strings from './strings.en.json';
@@ -12,7 +13,7 @@ import strings from './strings.en.json';
 const IDS = ['kinds', 'bellInbox', 'timing', 'browser', 'email', 'iphone', 'android'] as const;
 const q = (id: (typeof IDS)[number]) => strings[`faq.${id}.q` as const];
 /** The answer's words as the page draws them: bold words split a paragraph over several elements. */
-const a = (id: 'kinds' | 'timing') => strings[`faq.${id}.a` as const].replaceAll('**', '');
+const a = (id: 'kinds' | 'timing') => answerLines(strings[`faq.${id}.a` as const]).join('');
 
 describe('notifications questions', () => {
   beforeEach(() => {
@@ -20,34 +21,37 @@ describe('notifications questions', () => {
     resetFixtureServer();
   });
 
-  it('Get notified holds one closed "Questions" row; opened, it lists the seven questions under their groups, each closed', async () => {
+  it('Get notified has one "Questions" button; its panel lists the seven questions under their groups, the first one open', async () => {
     await renderPage(page, { path: '/notifications/learn' });
-    const row = within(await screen.findByRole('heading', { name: kitStrings['faq.title'] })).getByRole('button');
-    expect(row).toHaveAttribute('aria-expanded', 'false');
+    const button = await screen.findByRole('button', { name: kitStrings['faq.title'] }, { timeout: 8000 });
     expect(screen.queryByRole('button', { name: q('kinds') })).toBeNull();
-    const questions = openQuestions();
+    await userEvent.click(button);
+    const questions = await screen.findByRole('dialog', { name: kitStrings['faq.title'] });
+    openQuestions();
     for (const g of ['faq.group.notices', 'faq.group.alerts', 'faq.group.phone'] as const) expect(within(questions).getByRole('heading', { name: strings[g] })).toBeVisible();
-    for (const id of IDS) {
-      const trigger = await screen.findByRole('button', { name: q(id) });
-      expect(trigger).toHaveAttribute('aria-expanded', 'false');
-    }
+    for (const id of IDS) expect(within(questions).getByRole('button', { name: q(id) })).toBeVisible();
+    expect(openAnswer()).toBe(q(IDS[0]));
+    // Closed again: a panel left open goes on to a page that is drawn anew within half a second (kit Faq), here the next test's.
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: kitStrings['faq.title'] })).toBeNull());
   });
 
   it('a short line on Get notified opens its answer: the timing link opens "how soon" and shows the answer', async () => {
     await renderPage(page, { path: '/notifications/learn' });
     await userEvent.click(await screen.findByRole('link', { name: strings['h.timing.more'] }));
-    const trigger = await screen.findByRole('button', { name: q('timing') });
-    await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', 'true'));
+    await waitFor(() => expect(openAnswer()).toBe(q('timing')), { timeout: 8000 });
     expect(document.getElementById('faq-timing')!.textContent).toContain(a('timing'));
   });
 
   it('the iPhone and Android lines each open their own question', async () => {
     await renderPage(page, { path: '/notifications/learn' });
     await userEvent.click(await screen.findByRole('link', { name: strings['h.phone.android.h'] }));
-    await waitFor(() => expect(screen.getByRole('button', { name: q('android') })).toHaveAttribute('aria-expanded', 'true'));
-    expect(screen.getByRole('button', { name: q('iphone') })).toHaveAttribute('aria-expanded', 'false');
+    await waitFor(() => expect(openAnswer()).toBe(q('android')), { timeout: 8000 });
+    // The panel is closed before the page can be pressed again.
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     await userEvent.click(screen.getByRole('link', { name: strings['h.phone.ios.h'] }));
-    await waitFor(() => expect(screen.getByRole('button', { name: q('iphone') })).toHaveAttribute('aria-expanded', 'true'));
+    await waitFor(() => expect(openAnswer()).toBe(q('iphone')), { timeout: 8000 });
   });
 
   it('the Inbox empty state links to what notices are; the answer opens in place, not on another page', async () => {

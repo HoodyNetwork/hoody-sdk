@@ -1,5 +1,5 @@
 // NeedsBar: the pinned "Waiting for you" row. It sits between the transcript and the composer, in the
-// column's flow, while a gate waits and no part of its card is in sight, or more than one gate waits. It never decides by
+// column's flow, while a waiting card or its answers are out of sight, or more than one gate waits. It never decides by
 // itself: Show brings the card into view and focus goes to the card (one decision surface, one focus owner). Nothing
 // draws over it and it draws over nothing.
 import type { ReactNode } from 'react';

@@ -63,7 +63,7 @@
   "value.stockLeft.none": "Épuisé",
   "promise.label": "Livraison immédiate*",
   "promise.short": "Immédiate*",
-  "promise.body": "Le serveur est généralement prêt dans un délai de 5 secondes à 60 minutes. Si le délai dépasse 60 minutes, vous recevez un bon.",
+  "promise.body": "Le serveur est généralement prêt en moins de 15 secondes. Si le délai dépasse 60 minutes, vous recevez un bon.",
   "promise.footnote": "*{{promise}}",
   "promise.review": "Livraison immédiate* : {{promise}}"
 }

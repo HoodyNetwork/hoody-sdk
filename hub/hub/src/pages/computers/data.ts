@@ -1,14 +1,17 @@
 // The computers page's data: its queries and mutations, declared in one place.
 // Every read and change goes through core (coreSource over the routes in routes.ts); in fixture mode core's rules
 // answer (fixtures.ts, in core's format). The pure rules are in logic.ts.
-import { api, useComputerBots, useSharedPlacement, paidPlaceable, paidSettingUp, aliasList, aliasLock, commerceRules, aliasRowsOf, customDomainRowsOf, type CustomDomainRow, realmSetOf, realmSetProves, sshKeyIdentity, sshKeyProves, computerLifecycle, queryClient, computersPage, computersPageOf, coreSource, readLanes, realmDomain, subjectOf, targetOf, defineQuery, defineRoute, defineWholeList, heldChanges, hostEnv, nobodysHeld, noteDecisionsUsed, programLock, programModel, programOp, programProves, sendingChanges, setupLocks, useCan, useChangesVersion, useCurrentComputer, useRealms as useCoreRealms, useSetupState, stringOrEmpty as str, type HubError, type SetupRoom, type Subject, type HeldChange, type HeldRow, type ProgramAct, type ProgramStateKey, type SourceTable } from '@core';
-import { bytesToMemoryGb, ipDetailsFrom, type IpDetails } from '@kit';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { exactStart, api, useComputerBots, useKnownVersion, useSharedPlacement, paidPlaceable, paidSettingUp, aliasList, aliasLock, commerceRules, aliasRowsOf, customDomainRowsOf, type CustomDomainRow, realmSetOf, realmSetProves, sshKeyIdentity, sshKeyProves, computerLifecycle, queryClient, computersPage, computersPageOf, coreSource, readLanes, realmDomain, subjectOf, targetOf, defineQuery, defineRoute, defineWholeList, heldChanges, hostEnv, nobodysHeld, noteDecisionsUsed, onAuthPurge, programLock, programModel, programOp, programProves, sendingChanges, setupLocks, useCan, useChangesVersion, useCurrentComputer, useRealms as useCoreRealms, useSetupState, stringOrEmpty as str, type HubError, type SetupRoom, type Subject, type HeldChange, type HeldRow, type ProgramAct, type ProgramStateKey, type SourceTable } from '@core';
+import { bytesToMemoryGb, ipDetailsFrom, serverStep, useNow, type IpDetails } from '@kit';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { fromAnswer, requestBody } from './cmd-logic';
 import { createdWith } from './create-logic';
-import { desktopDisplay, desktopEnvsOf, desktopSessionsOf, desktopShellOf, desktopsOf, type DesktopEnv, type DesktopShell } from './desktop';
+import { DESKTOP_ENV_PROGRAMS, desktopDisplay, desktopEnvsOf, desktopSessionsOf, desktopShellOf, desktopsOf, desktopsTaken, ENV_SESSION_FILTER, envSessionsOf, processDisplayOf, type DesktopEnv, type DesktopShell } from './desktop';
 import { bucket, classifyRuntime, paidPlaceIds, placeServers, serverFull, type Caps, type PlaceFacts } from './logic';
-import { clearVerdict, modeOf, onWayAfter, ownRulesFrom, ownStateOf, plainOpen, projectRulesOf, rulesFrom, wantIdentity, writeVerdict, type AccessMode, type AccessRules, type AccessWrite, type ClearWrite, type OnWay, type OwnState, type ProjectRules } from './parts/access.logic';
+import { accessReads, ON_WAY_LATE_POLL_MS, ON_WAY_POLL_MS, onWayPollMs, useAccessRules, useAccessScope } from './access.data';
+import { clearVerdict, modeOf, onWayAfter, ownRulesFrom, ownStateOf, plainOpen, rulesFrom, wantIdentity, writeVerdict, type AccessMode, type AccessRules, type AccessWrite, type ClearWrite, type OnWay, type OwnState, type ProjectRules } from './parts/access.logic';
+import { effectiveFrom, type Effective } from './parts/access.effective';
+import { holdsIn, LIST_AGAIN_MS, lockSays, rulesSay, scopeBy, seenAt, type LockFacts, type LockSays, type LockScope, type RulesChange, type RulesRead } from './parts/access.lock';
 import { KEY_PARAM, personName, stepVerdict, type StepWrite } from './parts/access.picked';
 import { copyRulesBody, type CopyRulesPicked } from './parts/CopyRules.pure';
 import { serverDetailRoutes } from './parts/ServerDetail.data';
@@ -62,6 +65,7 @@ const highReads = new Map<string, CpuHigh>();
 export const forgetCpuReads = (id: string): void => { highReads.delete(id); };
 /** The wire answer behind each selected programs value: the shared proves judges the wire, not the page shape. */
 const programsWire = new WeakMap<object, unknown>();
+const PART_TROUBLE: ReadonlySet<string> = new Set(['fatal', 'restarting', 'ended', 'failed', 'unknown']);
 function programsOf(raw: unknown): Program[] {
   const model = programModel(raw);
   if (!model) return [];
@@ -74,10 +78,19 @@ function programsOf(raw: unknown): Program[] {
     rows.delete(row.id);
     const inst = arr(x.instances).map(obj);
     const ports = inst.map((i) => num(i?.port)).filter((n): n is number => n !== null);
+    // Some of its ports run and some do not (the Programs page's portsUp): short when one is in trouble, or when the
+    // program starts with the computer and does not wait for its first request.
+    const n = row.range ? row.range.end - row.range.start + 1 : 0;
+    const some = row.partsUp > 0 && row.partsUp < n
+      ? { up: row.partsUp, n, short: row.parts.some((q) => PART_TROUBLE.has(q.state)) || (row.boot && !row.lazy) } : undefined;
+    const broke = row.range ? row.parts.find((q) => q.port !== null && PART_TROUBLE.has(q.state) && q.state !== 'unknown')?.port ?? undefined : undefined;
     return [{
       id: row.id, name: row.name, system: row.scope === 'system', state: COMPACT[row.state],
       ports, uptimeSeconds: num(x.uptime_s) ?? num(inst[0]?.uptime_s), boot: typeof x.boot === 'boolean' ? x.boot : null,
+      ...(row.exitCode === null ? {} : { exitCode: row.exitCode }),
       ...(row.range ? { range: true } : {}),
+      ...(some ? { some } : {}),
+      ...(broke === undefined ? {} : { broke }),
       can: { start: row.can.start, stop: row.can.stop, restart: row.can.restart },
     }];
   });
@@ -107,7 +120,7 @@ export const egressRoutes = {
 // read through rulesFrom (no credential), its lock and identity the computer and the step's names.
 const stepChange = (input: (v: StepWrite) => { params?: Record<string, string>; body?: Record<string, unknown> }) => ({
   input: (v: StepWrite) => ({ params: { id: v.id }, ...input(v), ifMatch: `file:v${v.from}` }),
-  reads: ['accessRules', 'accessScope'],
+  reads: ['accessRules', 'accessScope'], coreReads: LIST_AGAIN,
   select: (raw: unknown) => rulesFrom(raw),
   lock: 'computer.access', lockKey: (v: StepWrite) => ({ computer: v.id }),
   identity: (v: StepWrite) => ({ computer: v.id, from: v.from, ...v.step }),
@@ -248,6 +261,17 @@ export const listWholeOf = (rows: readonly Computer[] | undefined): boolean | un
 /** The top bar's computer list (core computersPage, one cache entry with the shell's read): a change that adds,
  *  removes or renames a computer, or moves its colour or realms, reads it again once proved. */
 const TOP_BAR = [computersPage] as const;
+/** Every page of the computers list, read again once a change of access rules is proved: its rows say whether rules are set.
+ *  Not one of the change's `reads`: those are what proves it, and a list that can't be read must not keep a saved change open.
+ *  A person or key is added in several changes, one right after the other: the list is read once, after the last. */
+let listAgain: ReturnType<typeof setTimeout> | undefined;
+const LIST_AGAIN: readonly { invalidate(): Promise<void> }[] = [{
+  invalidate: () => {
+    clearTimeout(listAgain);
+    listAgain = setTimeout(() => { void Promise.allSettled([source.invalidate(['computers']), computersPage.invalidate()]); }, LIST_AGAIN_MS);
+    return Promise.resolve();
+  },
+}];
 /** One page of the every-realm list. A body without a list throws. */
 function everyPageOf(raw: unknown, page: number): { rows: Computer[]; last: boolean } {
   const rows = computersPageOf(raw).rows as unknown as Computer[];
@@ -267,6 +291,8 @@ export const computersTable: SourceTable = {
       // The answer's own pagination is kept for its rows (listWholeOf): pressBefore and the page's one-page test read it.
       computers: {
         route: routes.list, input: () => ({ query: { limit: LIST_ROWS } }), structuralSharing: false,
+        // As the servers: what a press on the link read (ahead.tsx) is not read again by the page that opens on it.
+        staleTime: 5_000,
         select: (raw) => {
           const page = computersPageOf(raw);
           listComplete.set(page.rows, page.complete);
@@ -287,7 +313,7 @@ export const computersTable: SourceTable = {
         route: routes.accountList, input: (p: { page: number }) => ({ query: { page: p.page, limit: LIST_ROWS } }),
         select: (raw, p: { page: number }) => everyPageOf(raw, p.page),
       },
-      projects: { route: routes.projects, input: () => ({ query: { limit: 100 } }), select: projectRows },
+      projects: { route: routes.projects, input: () => ({ query: { limit: 100 } }), staleTime: 5_000, select: projectRows },
       // The account's default computer and which of its own computers may take its place (parts/defaultSwitch.logic.ts):
       // read only in a sign-in session under All realms (the API refuses it elsewhere). An answer the parser can't read
       // whole is a read error, never "no computer may be the default".
@@ -320,7 +346,7 @@ export const computersTable: SourceTable = {
         route: routes.projectRules,
         input: (p: { id: string }) => ({ params: { pid: p.id } }),
         select: (raw, p: { id: string }) => {
-          const r = rulesFrom(raw);
+          const r = ownRulesFrom(raw);
           if (!r) throw new Error('projectRules: not a document');
           return { [p.id]: r };
         },
@@ -339,6 +365,7 @@ export const computersTable: SourceTable = {
       },
       servers: {
         route: routes.servers,
+        staleTime: 5_000,
         select: (raw) =>
           arr(obj(raw)?.data).map((r) => {
             const x = obj(r);
@@ -396,6 +423,7 @@ export const computersTable: SourceTable = {
       // without a list is a failed read, not none.
       subscriptions: {
         route: routes.subscriptions,
+        staleTime: 5_000,
         // Bounded: placement waits for this read (usePlaceServers), so a stalled one must fail and fall back.
         input: (p?: { offset: number }) => ({ query: { limit: SUBS_PAGE, offset: p?.offset ?? 0 }, timeoutMs: PLACE_READ_MS }),
         select: (raw): SubsPage => {
@@ -439,8 +467,7 @@ export const computersTable: SourceTable = {
               disk: num(root?.usage) !== null && num(root?.total) !== null ? { used: usageGb(root?.usage), total: usageGb(root?.total) } : null,
               diskBytes: diskUsed !== null && diskTotal !== null ? { used: diskUsed, total: diskTotal } : null,
               at: new Date().toISOString(),
-              // The Overview's "Up for": a start time that is not a date is not said (never a guess).
-              started: str(x.started_at) && !Number.isNaN(Date.parse(str(x.started_at))) ? str(x.started_at) : null,
+              started: exactStart(x),
               processes: num(x.processes),
             },
           };
@@ -469,11 +496,30 @@ export const computersTable: SourceTable = {
         input: (p: Subject) => (p.id && p.project && p.server ? { target: targetOf(p) } : {}),
         select: (raw, p: { id: string }) => ({ [p.id]: desktopEnvsOf(raw) }),
       },
-      // Never the raw answer: rulesFrom keeps no credential (passwords, tokens, JWT secrets stay out of the page).
-      accessRules: {
-        route: routes.accessRules,
+      // Which environment runs on which display. Of a process only its display's number is kept, never its environment.
+      envSessions: {
+        route: routes.envSessions,
+        input: (p: Subject) => (p.id && p.project && p.server ? { target: targetOf(p), query: { filter: ENV_SESSION_FILTER } } : {}),
+        select: (raw) => envSessionsOf(raw),
+      },
+      envDisplay: {
+        route: routes.envProcess,
+        input: (p: Subject & { pid: number }) => ({ ...(p.id && p.project && p.server ? { target: targetOf(p) } : {}), params: { pid: p.pid } }),
+        select: (raw) => ({ display: processDisplayOf(raw) }),
+      },
+      envProgram: {
+        route: routes.envProgram,
+        // Built even while the read is off, so a computer whose server is not known must not make targetOf throw here.
+        input: (p: Subject & { program: string }) => ({ ...(p.id && p.project && p.server ? { target: targetOf(p) } : {}), params: { program: p.program }, query: { stat: '' } }),
+        select: () => true,
+      },
+      // The access rules and whether the project has some too (access.data.ts).
+      ...accessReads,
+      // Both documents as one. An answer that can't be read whole is null: the page then says what it can't tell.
+      accessEffective: {
+        route: routes.accessEffective,
         input: (p: { id: string }) => ({ params: { id: p.id } }),
-        select: (raw, p: { id: string }) => ({ [p.id]: ownRulesFrom(raw) }),
+        select: (raw, p: { id: string }) => ({ [p.id]: effectiveFrom(raw) }),
       },
       // Whether the computer has any schedule of its own: only that, never what one runs.
       cronEntries: {
@@ -485,12 +531,6 @@ export const computersTable: SourceTable = {
         },
       },
       myIp: { route: routes.myIp, select: (raw) => ipDetailsFrom(raw) },
-      // Whether the computer's project has rules too, read fresh with the rules (the list row may be older).
-      accessScope: {
-        route: routes.runtime,
-        input: (p: { id: string }) => ({ params: { id: p.id } }),
-        select: (raw, p: { id: string }) => ({ [p.id]: projectRulesOf(str(obj(obj(raw)?.data)?.proxy_permissions_scope) || undefined) }),
-      },
       // Whether the computer keeps a document of its own (proxy_permissions_computer_state): read on its own
       // key so the shapes accessScope's readers take stay as they are. An answer without the field is undefined.
       accessOwn: {
@@ -553,7 +593,7 @@ export const computersTable: SourceTable = {
       // Who can open the computer (parts/AccessDrawer.tsx): one held write per computer, made against the version the
       // drawer read (If-Match: it applies at most once). The echoed document never reaches the page (select). Only a
       // fresh read of the rules proves it (access.logic.ts writeVerdict).
-      access: { route: accessRoutes.set, input: (v: AccessWrite) => ({ params: { id: v.id }, body: v.body, ifMatch: `file:v${v.from}` }), reads: ['accessRules', 'accessScope'],
+      access: { route: accessRoutes.set, input: (v: AccessWrite) => ({ params: { id: v.id }, body: v.body, ifMatch: `file:v${v.from}` }), reads: ['accessRules', 'accessScope'], coreReads: LIST_AGAIN,
         select: () => null,
         lock: 'computer.access', lockKey: (v: AccessWrite) => ({ computer: v.id }),
         identity: (v: AccessWrite) => ({ computer: v.id, ...wantIdentity(v.want), from: v.from }),
@@ -563,7 +603,7 @@ export const computersTable: SourceTable = {
       // identity is the step's names only; a password or key rides only in the variables, which core never keeps.
       // "Use only the project's rules": a lost answer holds every access change of the computer until a fresh
       // read proves it; only "no document of its own" proves it (access.logic.ts clearVerdict, order-free).
-      accessClear: { route: accessRoutes.clear, input: (v: ClearWrite) => ({ params: { id: v.id }, ifMatch: `file:v${v.from}` }), reads: ['accessRules', 'accessOwn', 'accessScope'],
+      accessClear: { route: accessRoutes.clear, input: (v: ClearWrite) => ({ params: { id: v.id }, ifMatch: `file:v${v.from}` }), reads: ['accessRules', 'accessOwn', 'accessScope'], coreReads: LIST_AGAIN,
         select: () => null,
         lock: 'computer.access', lockKey: (v: ClearWrite) => ({ computer: v.id }),
         identity: (v: ClearWrite) => ({ computer: v.id, from: v.from, clear: true }),
@@ -758,9 +798,9 @@ export const computersTable: SourceTable = {
       // so held in every realm view. Only a fresh read of the rules proves it (projectPerms.logic.ts
       // projectWriteVerdict); the echoed document never reaches the page.
       projectRulesSet: { route: routes.projectRulesSet, input: (v: ProjectRulesWrite) => ({ params: { pid: v.pid }, body: v.body ?? {}, ifMatch: `file:v${v.from}` }), reads: ['projectRules'],
-        select: () => null, lock: 'project.rules', lockKey: rulesLockKey, identity: rulesIdentity, proves: projectWriteVerdict, acrossRealms: true },
+        coreReads: LIST_AGAIN, select: () => null, lock: 'project.rules', lockKey: rulesLockKey, identity: rulesIdentity, proves: projectWriteVerdict, acrossRealms: true },
       projectRulesClear: { route: routes.projectRulesClear, input: (v: ProjectRulesWrite) => ({ params: { pid: v.pid }, ifMatch: `file:v${v.from}` }), reads: ['projectRules'],
-        select: () => null, lock: 'project.rules', lockKey: rulesLockKey, identity: rulesIdentity, proves: projectWriteVerdict, acrossRealms: true },
+        coreReads: LIST_AGAIN, select: () => null, lock: 'project.rules', lockKey: rulesLockKey, identity: rulesIdentity, proves: projectWriteVerdict, acrossRealms: true },
       // No list proves a delete: the projects list is this realm's view, so a project missing from it may only be
       // out of view. The page proves it itself (projectGone: the base host's 404 for that project, then complete).
       projectRemove: { route: routes.projectRemove, input: (v: { id: string }) => ({ params: { pid: v.id } }), reads: ['projects'],
@@ -769,6 +809,8 @@ export const computersTable: SourceTable = {
 };
 const source = coreSource('computers', computersTable);
 
+/** Whether the page's list has been read, in this realm; asks nothing. */
+export const useComputersKnown = (): boolean => source.useQuery<Computer[]>('computers', undefined, { enabled: false }).data !== undefined;
 export function useComputers() {
   const q = source.useQuery<Computer[]>('computers');
   // A computer the list shows not running (stopped, restarting): every claim the Desktop tab keeps about its desktops
@@ -779,32 +821,174 @@ export function useComputers() {
   return q;
 }
 
+const READ_TOGETHER_MS = 5000;
+/** When the page of the list that holds this computer was read, for one that is not on the first page (core reads the later
+ *  ones, each by itself). 0 while none holds it: what was read of the computer itself is then the newest there is. */
+function laterPageOf(id: string): { at: number; scope?: Computer['proxy_permissions_scope'] } {
+  let got: { at: number; scope?: Computer['proxy_permissions_scope'] } = { at: 0 };
+  for (const q of queryClient.getQueryCache().findAll({ queryKey: computersPage.key(undefined).slice(0, 5) })) {
+    try {
+      const r = (computersPageOf(q.state.data).rows as unknown as Computer[]).find((x) => x.id === id);
+      if (r && q.state.dataUpdatedAt > got.at) got = { at: q.state.dataUpdatedAt, scope: r.proxy_permissions_scope };
+    } catch { /* not a list */ }
+  }
+  return got;
+}
+const openByDefault = (doc: AccessRules): boolean => plainOpen({ ...doc, allowByDefault: doc.allowByDefault ?? (doc.inherits ? true : null) });
 /** What a read of a computer's access newer than its list row says, from the cache only (never a request: the
  *  Permissions tab's own reads fill it, and a save re-reads them). `ruled`: such a read shows a rule (its project has
  *  rules, or the computer's own document is anything but the plain open one), so the row's "no rules" is out of date
  *  and the tab stops warning. A document that inherits counts as open here: only the project's answer proves rules.
  *  `mode`: which of the Permissions tab's choices those rules are, when both the document and the project were read and
- *  they read as one; the places that say a computer's access in one line name it (AccessSites.tsx useAccessLine). */
+ *  they read as one; the places that say a computer's access in one line name it (AccessSites.tsx useAccessLine). It also
+ *  counts when the list was read with it, moments later, and its row says the same: a save reads both again.
+ *  A read that failed last says nothing here: its data is from before. */
 export function useAccessSeen(id: string | undefined): { ruled: boolean; mode?: AccessMode } {
   const key = { id: id ?? '' };
   const list = source.useQuery<Computer[], void>('computers', undefined, { enabled: false });
   const rules = source.useQuery<Record<string, AccessRules | null>, { id: string }>('accessRules', key, { enabled: false });
   const scope = source.useQuery<Record<string, ProjectRules>, { id: string }>('accessScope', key, { enabled: false });
   if (!id) return { ruled: false };
-  const since = list.dataUpdatedAt;
-  const doc = rules.dataUpdatedAt > since ? rules.data?.[id] : undefined;
-  const project = scope.dataUpdatedAt > since ? scope.data?.[id] : undefined;
-  const own = doc ? !plainOpen({ ...doc, allowByDefault: doc.allowByDefault ?? (doc.inherits ? true : null) }) : false;
+  const held = rules.data?.[id];
+  const first = list.data?.find((c) => c.id === id);
+  const listed = first || !held ? { at: list.dataUpdatedAt, scope: first?.proxy_permissions_scope } : laterPageOf(id);
+  const since = listed.at;
+  const rulesAt = rules.isError ? 0 : rules.dataUpdatedAt;
+  const scopeAt = scope.isError ? 0 : scope.dataUpdatedAt;
+  const doc = rulesAt > since ? rules.data?.[id] : undefined;
+  const project = scopeAt > since ? scope.data?.[id] : undefined;
+  const own = doc ? !openByDefault(doc) : false;
   // Saved and not in force yet: the rules from before still hold, so no place says the new choice.
-  const mode = doc && project && !doc.onWay ? modeOf(doc, project) : undefined;
+  const near = (at: number) => at > 0 && at > since - READ_TOGETHER_MS;
+  const nearDoc = near(rulesAt) ? rules.data?.[id] : undefined;
+  const nearProject = near(scopeAt) ? scope.data?.[id] : undefined;
+  // Read just before the list: only when the list's own row agrees and they are not being read again, else they may be from
+  // before a save.
+  const agrees = (!!doc && !!project) || (!rules.isFetching && !!nearDoc && (listed.scope === undefined || listed.scope === scopeBy(!openByDefault(nearDoc), nearProject)));
+  const mode = nearDoc && nearProject && !nearDoc.onWay && agrees ? modeOf(nearDoc, nearProject) : undefined;
   return { ruled: project === 'yes' || own, ...(mode && mode.kind !== 'advanced' ? { mode } : {}) };
 }
 
-/** Whether a computer has at least one Bot or one schedule (its cron entries), read only while `enabled`. False while it is
- *  not known: a list that could not be read says nothing about the computer. */
-export function useHasTimers(c: { id: string; project_id: string; server_name?: string; server?: { name?: string } }, enabled: boolean): boolean {
+/** The last change of a document's rules sent from this tab, by computer or project id. Beside the cache, which a change of
+ *  realm empties while the list there says "has rules" at once. */
+const rulesChanged = new Map<string, RulesChange>();
+let changeSeq = 0;
+const changeListeners = new Set<() => void>();
+const changesSaid = () => { changeSeq += 1; for (const fn of [...changeListeners]) fn(); };
+const onChanges = (fn: () => void) => { changeListeners.add(fn); return () => { changeListeners.delete(fn); }; };
+/** Forgets the noted changes. The next account may not read these rules, and changed none of them; a test that sets the sample
+ *  computers back does it too, for their versions start again. */
+export const forgetRulesChanged = (): void => { rulesChanged.clear(); changesSaid(); };
+onAuthPurge(forgetRulesChanged);
+/** Keeps when a change was first seen as saved: later reads of the same rules must not ask for a newer list each time. The first
+ *  one does: a list read sent before the change may still be out, and asking again ends it. Whether a project has rules is asked
+ *  again with it: a change of a project's rules is sent under the project, and reads nothing of its computers. */
+function noteSeen(id: string | undefined, read: RulesRead | undefined): void {
+  const change = id ? rulesChanged.get(id) : undefined;
+  if (!change) return;
+  if (holdsIn(read, change)) change.held = true;
+  const at = change.seen === undefined ? seenAt(read, change) : undefined;
+  if (at === undefined) return;
+  change.seen = at;
+  for (const l of LIST_AGAIN) void l.invalidate();
+  void source.invalidate(['accessScope']);
+}
+/** Notes each send of a change before it goes out. One that was not applied leaves what was noted before it; one whose answer
+ *  was lost stays noted, and the reads after it decide (access.lock.ts). */
+type Sends<T, V> = ReturnType<typeof source.useMutation<T, V>>;
+function noting<T, V extends { from: number }>(m: Sends<T, V>, idOf: (v: V) => string): Sends<T, V> {
+  const send = m.mutateAsync as (v: V, o?: unknown) => Promise<{ outcome: string }>;
+  const noted = async (v: V, o?: unknown) => {
+    const id = idOf(v), was = rulesChanged.get(id), now = { from: v.from, at: Date.now() };
+    rulesChanged.set(id, now);
+    changesSaid();
+    const r = await send(v, o);
+    if ((r.outcome === 'not_sent' || r.outcome === 'failed') && rulesChanged.get(id) === now) {
+      if (was) rulesChanged.set(id, was);
+      else rulesChanged.delete(id);
+      changesSaid();
+    }
+    return r;
+  };
+  return { ...m, mutateAsync: noted as unknown as typeof m.mutateAsync };
+}
+const lockScope = (v: string | undefined): LockScope | undefined => (v === 'computer' || v === 'project' || v === 'both' || v === 'none' ? v : undefined);
+const rulesRead = (doc: AccessRules | null | undefined, at: number, failed: boolean): RulesRead | undefined =>
+  doc ? { version: doc.version, closes: !openByDefault(doc), onWay: doc.onWay === true, at, failed } : undefined;
+
+/** What the padlock needs of a computer. Without the list row's own word only the reads of its rules count. */
+export type LockOf = Pick<Computer, 'id' | 'project_id' | 'has_proxy_permissions' | 'proxy_permissions_scope'>;
+/** What the padlock and every line beside it say (access.lock.ts lockSays): the computer as its list row, with what newer reads
+ *  of its rules say in place of the row's own word; `way` while changed rules are not known to be in force. The rules are read
+ *  here only for a computer whose rules were read or changed in this tab, its project's only after a change of them. `rules`: for
+ *  a place that puts the rules it read itself into words (access.lock.ts rulesSay); the list has no say in that. */
+export function useAccessLock<C extends LockOf>(c: C): { computer: C; way?: 'soon' | 'late'; rules: 'holds' | 'way' | 'unread' } {
+  const [askOwn, setAskOwn] = useState(false);
+  const [askProject, setAskProject] = useState<'often' | 'seldom' | null>(null);
+  const [projectWay, setProjectWay] = useState<OnWay | null>(null);
+  const pid = c.project_id;
+  useSyncExternalStore(onChanges, () => changeSeq, () => 0);
+  // A sign-in that may not read the rules goes by the list: a change it can't follow would never end for it.
+  const canRead = useCan('resources.proxy_aliases');
+  const ownChange = canRead ? rulesChanged.get(c.id) : undefined, projectChange = canRead && pid ? rulesChanged.get(pid) : undefined;
+  const list = source.useQuery<Computer[], void>('computers', undefined, { enabled: false });
+  const held = source.useQuery<Record<string, AccessRules | null>, { id: string }>('accessRules', { id: c.id }, { enabled: false });
+  const own = useAccessRules(c.id, !!held.data?.[c.id] || !!ownChange, askOwn);
+  const has = source.useQuery<Record<string, ProjectRules>, { id: string }>('accessScope', { id: c.id }, { enabled: false });
+  const project = source.useQuery<Record<string, AccessRules>, { id: string }>('projectRules', { id: pid ?? '' }, {
+    enabled: !!projectChange, refetchInterval: askProject === null || !projectChange ? false : askProject === 'seldom' ? ON_WAY_LATE_POLL_MS : ON_WAY_POLL_MS,
+  });
+  const touched = !!own.data || !!ownChange || !!projectChange;
+  const listedAt = !touched || list.data?.some((x) => x.id === c.id) ? list.dataUpdatedAt : laterPageOf(c.id).at;
+  const hasValue = has.data?.[c.id];
+  const ownRead = rulesRead(own.data, own.dataUpdatedAt, own.isError);
+  const projectDoc = projectChange && pid ? project.data?.[pid] : undefined, projectAt = project.dataUpdatedAt;
+  const projectRead = rulesRead(projectDoc, projectAt, project.isError);
+  useEffect(() => { setProjectWay((was) => onWayAfter(was, projectDoc, projectAt)); }, [projectDoc, projectAt]);
+  const facts: LockFacts = {
+    listed: lockScope(c.proxy_permissions_scope), listedAt, listFailed: list.isError, ownChange, projectChange, own: ownRead, project: projectRead,
+    ...(own.isError && !own.data ? { ownFailed: true } : {}), ...(projectChange && project.isError && !project.data ? { projectFailed: true } : {}),
+    projectHas: hasValue || has.isError ? { value: hasValue ?? 'unknown', at: has.dataUpdatedAt, failed: has.isError } : undefined,
+  };
+  const says: LockSays = touched ? lockSays(facts) : { kind: 'listed' }, rules = touched ? rulesSay(facts) : 'holds';
+  // Only the list is missing: the rules are not asked for again, the list is, until a read from after the change arrives.
+  const missing = says.kind === 'way' || says.kind === 'unread' ? says : null;
+  // A caller without a list row waits for no list.
+  const behind = missing?.list === true && 'proxy_permissions_scope' in c, ownMissing = missing?.own === true;
+  const late = projectWay?.late === true;
+  const projectAsk = missing?.project !== true ? null : late || project.isError ? 'seldom' : 'often';
+  useEffect(() => { setAskOwn(ownMissing); setAskProject(projectAsk); }, [ownMissing, projectAsk]);
+  useEffect(() => { noteSeen(c.id, ownRead); noteSeen(pid, projectRead); });
+  // At once, then with each turn of the clock.
+  const now = useNow(behind, ON_WAY_LATE_POLL_MS), turn = behind ? Math.floor(now / ON_WAY_LATE_POLL_MS) : 0;
+  useEffect(() => { if (behind) for (const l of LIST_AGAIN) void l.invalidate(); }, [behind, turn]);
+  // First seen on its way here, changed elsewhere: noted as well, so that a change of realm does not lose it.
+  const { data, onWay } = own;
+  useEffect(() => {
+    if (!data?.onWay) return;
+    const known = rulesChanged.get(c.id);
+    if (!known || (known.seen !== undefined && data.version - 1 > known.from)) rulesChanged.set(c.id, { from: data.version - 1, at: Date.now() });
+  }, [data, c.id]);
+  if (says.kind === 'unread') return { computer: { ...c, has_proxy_permissions: null, proxy_permissions_scope: 'unknown' }, rules };
+  if (says.kind === 'way') return { computer: c, way: onWay === 'late' || late ? 'late' : 'soon', rules };
+  if (says.kind !== 'scope') return { computer: c, rules };
+  return { computer: { ...c, has_proxy_permissions: says.scope !== 'none', proxy_permissions_scope: says.scope }, rules };
+}
+
+/** From this version of the computer's programs on, the Agent sets its timers, and gets their messages, inside the computer.
+ *  Before it they went over the computer's address, where rules that let in
+ *  only some addresses refuse them. A version is the time its server got the programs, not the time they were built: this is
+ *  when the first servers of hoody.com got them, so that no server set up shortly before with older ones counts as new. */
+const TIMERS_INSIDE_SINCE = '20261229-075138';
+export const timersInside = (version: string | undefined): boolean => version !== undefined && version >= TIMERS_INSIDE_SINCE;
+
+/** Whether rules that let in only some addresses can stop reminders and watches here: the computer has a Bot or a schedule,
+ *  and its programs are older than the repair, or their build is not known. Read only while `enabled`. False while it is not
+ *  known whether it has any: a list that could not be read says nothing about the computer. */
+export function useTimersStop(c: { id: string; project_id: string; server_name?: string; server?: { name?: string } }, enabled: boolean): boolean {
   const subject = subjectOf(c);
-  const on = enabled && !!subject.id && !!subject.project && !!subject.server;
+  const running = useKnownVersion(c.id)?.programs?.running;
+  const on = enabled && !!subject.id && !!subject.project && !!subject.server && !timersInside(running);
   const { bots } = useComputerBots(on ? targetOf(subject) : null);
   const q = source.useQuery<Record<string, boolean>, Subject>('cronEntries', subject, { enabled: on });
   return on && ((bots?.length ?? 0) > 0 || (!q.isError && q.data?.[c.id] === true));
@@ -1312,7 +1496,7 @@ export function useRuntime(id: string | undefined, enabled: boolean) {
   return { ...q, data };
 }
 
-/** Usage is read on demand only: nothing is read until `enabled`. */
+/** Only show usage while enabled. The version check can share this same stats read. */
 export function useUsage(id: string | undefined, enabled: boolean) {
   const q = source.useQuery<Record<string, Usage | null>, { id: string }>('usage', { id: id ?? '' }, { enabled: enabled && !!id });
   const data = enabled && id && q.data ? (q.data[id] ?? null) : undefined;
@@ -1321,8 +1505,9 @@ export function useUsage(id: string | undefined, enabled: boolean) {
 
 /** While the Overview shows usage (`open`): a CPU found high, but not yet often enough for the upgrade link, is read again
  *  by itself after CPU_REREAD_MS, at most twice per opened view and only while the Hub is in sight. A normal or missing
- *  figure ends it, and so does a failed read. */
-export function useCpuReread(id: string, open: boolean, usage: ReturnType<typeof useUsage>): void {
+ *  figure ends it, and so does a failed read. `soon` is true while such a read is still to come: the version check, which
+ *  reads the same address, waits for that one instead of adding its own (DetailView). */
+export function useCpuReread(id: string, open: boolean, usage: ReturnType<typeof useUsage>, soon?: { current: boolean }): void {
   const left = useRef(0);
   useEffect(() => { left.current = open ? CPU_UPGRADE_READS - 1 : 0; }, [id, open]);
   const { refetch, dataUpdatedAt } = usage;
@@ -1336,9 +1521,10 @@ export function useCpuReread(id: string, open: boolean, usage: ReturnType<typeof
       if (left.current > 0 && hostEnv().visible()) timer = setTimeout(() => { left.current -= 1; void refetch(); }, CPU_REREAD_MS);
     };
     arm();
+    if (soon) soon.current = left.current > 0;
     const off = hostEnv().onVisibilityChange(arm);
-    return () => { off(); clearTimeout(timer); };
-  }, [again, id, refetch, dataUpdatedAt]);
+    return () => { off(); clearTimeout(timer); if (soon) soon.current = false; };
+  }, [again, id, refetch, dataUpdatedAt, soon]);
 }
 
 /** Reuse the Overview and Programs answers in the same account, realm and computer scope.
@@ -1353,6 +1539,13 @@ export function useLastPrograms(c: Computer) {
   return q.isSuccess && q.fetchStatus !== 'paused' && bucket(c.status) === 'running' ? q.data[c.id] : undefined;
 }
 
+/** The programs as they were last read, and when, for a computer that is down now: said as "before", never as its state. Starts no read. */
+export function useProgramsBefore(c: Computer): { programs: Program[]; at: number } | undefined {
+  const q = source.useQuery<Record<string, Program[]>, Subject>('programs', subjectOf(c), { enabled: false });
+  const programs = bucket(c.status) !== 'running' ? q.data?.[c.id] : undefined;
+  return programs && { programs, at: q.dataUpdatedAt };
+}
+
 export function useAllUsage(enabled: boolean) {
   const q = source.useQuery<Record<string, Usage | null>>('usageAll', undefined, { enabled });
   return { ...q, data: enabled ? q.data : undefined };
@@ -1365,9 +1558,16 @@ export function usePrograms(c: { id: string; project_id: string; server_name?: s
   return { ...q, data: enabled && id ? q.data?.[id] : undefined };
 }
 
+/** The programs as they were last read, by whichever part of the Hub; asks nothing itself. `at`: when that was, 0 for never. */
+export function useProgramsKnown(c: Parameters<typeof subjectOf>[0]): { data: readonly Program[] | undefined; at: number } {
+  const subject = subjectOf(c);
+  const q = source.useQuery<Record<string, Program[]>, Subject>('programs', subject, { enabled: false });
+  return { data: q.isError ? undefined : q.data?.[subject.id], at: q.dataUpdatedAt };
+}
+
 /** One session list read for the Desktop tab: the switcher's desktops (desktop 1 always), the desktops whose session
- *  is listed (null: not a list) and each one's session (incarnation, null when not named). */
-interface DesktopsRead { all: number[]; sessions: number[] | null; incs: Record<number, string | null> }
+ *  is listed (null: not a list), the numbers something else holds, and each one's session (incarnation, null when not named). */
+interface DesktopsRead { all: number[]; sessions: number[] | null; taken: number[]; incs: Record<number, string | null> }
 function desktopsRead(raw: unknown): DesktopsRead {
   const sessions = desktopSessionsOf(raw);
   const incs: Record<number, string | null> = {};
@@ -1375,7 +1575,7 @@ function desktopsRead(raw: unknown): DesktopsRead {
     const sh = desktopShellOf(raw, d);
     incs[d] = sh?.listed ? sh.incarnation : null;
   }
-  return { all: desktopsOf(raw), sessions, incs };
+  return { all: desktopsOf(raw), sessions, taken: desktopsTaken(raw), incs };
 }
 
 /** The desktops the computer's terminal program lists (desktop 1 always first), read only while the Desktop tab shows. */
@@ -1384,7 +1584,7 @@ export function useDesktops(c: { id: string; project_id: string; server_name?: s
   const subject = c ? subjectOf(c as Parameters<typeof subjectOf>[0]) : { id: '', project: '', server: '' };
   const q = source.useQuery<Record<string, DesktopsRead>, Subject>('desktops', subject, { enabled: enabled && !!subject.id && !!subject.project && !!subject.server });
   const d = enabled && id ? q.data?.[id] : undefined;
-  return { ...q, data: d?.all, sessions: d?.sessions ?? null, incs: d?.incs ?? {} };
+  return { ...q, data: d?.all, sessions: d?.sessions ?? null, taken: d?.taken ?? [], incs: d?.incs ?? {} };
 }
 
 /** The environments the computer's terminal program lists for a desktop (null: not a list), read only while the
@@ -1394,6 +1594,32 @@ export function useDesktopEnvs(c: { id: string; project_id: string; server_name?
   const subject = c ? subjectOf(c as Parameters<typeof subjectOf>[0]) : { id: '', project: '', server: '' };
   const q = source.useQuery<Record<string, DesktopEnv[] | null>, Subject>('desktopEnvs', subject, { enabled: enabled && !!subject.id && !!subject.project && !!subject.server });
   return { ...q, data: enabled && id && q.data ? (q.data[id] ?? null) : undefined };
+}
+
+type OnComputer = Parameters<typeof subjectOf>[0];
+/** The environment that really runs on each desktop, by the desktop's number: the computer's own process list says which, and each
+ *  process which display it draws on. `every`: read again after so many ms (a desktop that is opening has none yet). */
+export function useRunningEnvs(c: OnComputer, enabled: boolean, every: number | false): ReadonlyMap<number, string> {
+  const subject = subjectOf(c);
+  const on = enabled && !!subject.id && !!subject.project && !!subject.server;
+  const q = source.useQuery<{ pid: number; env: string }[], Subject>('envSessions', subject, { enabled: on, refetchInterval: every });
+  const rows = on && !q.isError ? q.data ?? [] : [];
+  const each = source.useQueries<{ display: number | null }, Subject & { pid: number }>('envDisplay', rows.map((r) => ({ ...subject, pid: r.pid })), { enabled: on });
+  const out = new Map<number, string>();
+  rows.forEach((r, i) => {
+    const at = each[i]?.data?.display;
+    if (at != null) out.set(at - desktopDisplay(0), r.env);
+  });
+  return out;
+}
+
+/** The environments this computer does not have. One is missing only where its program is not found and another one's is: an answer
+ *  that says "not found" to everything proves nothing. */
+export function useMissingEnvs(c: OnComputer, enabled: boolean): ReadonlySet<string> {
+  const subject = subjectOf(c);
+  const ids = Object.keys(DESKTOP_ENV_PROGRAMS);
+  const reads = source.useQueries<true, Subject & { program: string }>('envProgram', ids.map((id) => ({ ...subject, program: DESKTOP_ENV_PROGRAMS[id]!.start })), { enabled: enabled && !!subject.id && !!subject.project && !!subject.server });
+  return new Set(reads.some((r) => r.data === true) ? ids.filter((_, i) => reads[i]?.data === undefined && reads[i]?.error?.status === 404) : []);
 }
 
 const desktopShellQ = defineQuery<unknown, unknown, Subject>(routes.desktopSessions, { input: (p) => ({ target: targetOf(p) }) });
@@ -1429,24 +1655,7 @@ export function sendingDesktopSend(lock: 'computer.desktopStop' | 'computer.desk
 export const useDisplayStop = () => source.useMutation<unknown, Subject & { n: number }>('displayStop');
 export const useDesktopEnd = () => source.useMutation<unknown, Subject & { n: number; incarnation: string }>('desktopEnd');
 
-/** How often rules on their way are read again: at first, and once they are late. */
-const ON_WAY_POLL_MS = 2_000;
-const ON_WAY_LATE_POLL_MS = 10_000;
-
-/** The computer's access rules, read only while the access drawer is open; null when the answer is not a document. Saved
- *  rules take some seconds to hold at the computer's addresses: until then they are read again by themselves, and `onWay`
- *  says so ('late' after a minute); null: they hold. */
-export function useAccessRules(id: string | undefined, enabled: boolean) {
-  const [way, setWay] = useState<OnWay | null>(null);
-  const q = source.useQuery<Record<string, AccessRules | null>, { id: string }>('accessRules', { id: id ?? '' }, {
-    enabled: enabled && !!id, refetchInterval: way ? (way.late ? ON_WAY_LATE_POLL_MS : ON_WAY_POLL_MS) : false,
-  });
-  const data = enabled && id && q.data ? (q.data[id] ?? null) : undefined;
-  const at = q.dataUpdatedAt;
-  useEffect(() => { setWay((was) => onWayAfter(was, data, at)); }, [data, at]);
-  const onWay: 'soon' | 'late' | null = !data?.onWay ? null : way?.version === data.version && way.late ? 'late' : 'soon';
-  return { ...q, data, onWay };
-}
+export { useAccessRules, useAccessScope };
 
 /** A project's access rules, read only while enabled (never on a key session: projectPerms.logic.ts). `data` is
  *  this project's document; a refetch answers the keyed form (`x.data?.[id]`). */
@@ -1478,8 +1687,8 @@ function rulesIdentity(v: ProjectRulesWrite): Record<string, unknown> {
 }
 /** The variables that name a held project-rules write again (its Dismiss): they give the same lock key {project}. */
 export const rulesVarsOf = (i: Record<string, unknown>): ProjectRulesWrite => ({ pid: String(i.project ?? ''), want: { kind: 'none' }, from: Number(i.from ?? 0) });
-export const useSetProjectRules = () => source.useMutation<unknown, ProjectRulesWrite>('projectRulesSet');
-export const useClearProjectRules = () => source.useMutation<unknown, ProjectRulesWrite>('projectRulesClear');
+export const useSetProjectRules = () => noting(source.useMutation<unknown, ProjectRulesWrite>('projectRulesSet'), (v) => v.pid);
+export const useClearProjectRules = () => noting(source.useMutation<unknown, ProjectRulesWrite>('projectRulesClear'), (v) => v.pid);
 
 /** "Explain all my permissions" reads at most this many computers' rules (the snapshot names how many were left out). */
 export const EXPLAIN_ALL_MAX = 20;
@@ -1494,17 +1703,46 @@ export function useAccessMany(ids: readonly string[], enabled: boolean) {
 }
 
 /** Re-reads the access rules and the project scope (the drawer opens on fresh answers, never on older ones). */
-export const refreshAccess = () => source.invalidate(['accessRules', 'accessScope', 'accessOwn']);
+export const refreshAccess = () => source.invalidate(['accessRules', 'accessScope', 'accessOwn', 'accessEffective', 'projectRules']);
 
-/** Whether the computer's project has access rules, read fresh while the access drawer is open. */
-export function useAccessScope(id: string | undefined, enabled: boolean) {
-  const q = source.useQuery<Record<string, ProjectRules>, { id: string }>('accessScope', { id: id ?? '' }, { enabled: enabled && !!id });
-  return { ...q, data: enabled && id && q.data ? (q.data[id] ?? 'unknown') : undefined };
+/** `reading`: no answer yet, and one is on its way.
+ *  The rules that apply with the project's (parts/access.effective.ts), read while its project may have some. Only an answer
+ *  about the same version of the computer's own rules counts: after a change it is read again, and until then there is none.
+ *  `at`: when the own rules were read. A project's rules change without them, so each fresh read of those asks again.
+ *  `since`: when the page opened. An answer kept from before says nothing of now. */
+export function useAccessEffective(id: string | undefined, enabled: boolean, own: { version: number; at: number } | null, since = 0): { whole: Effective | null; reading: boolean } {
+  const q = source.useQuery<Record<string, Effective | null>, { id: string }>('accessEffective', { id: id ?? '' }, { enabled: enabled && !!id && !!own });
+  const { refetch, fetchStatus, dataUpdatedAt, errorUpdatedAt } = q;
+  const asked = useRef(0);
+  const at = own?.at ?? 0;
+  useEffect(() => {
+    if (!enabled || !id || !at || asked.current === at || fetchStatus !== 'idle' || Math.max(dataUpdatedAt, errorUpdatedAt) >= at) return;
+    asked.current = at;
+    void refetch();
+  }, [enabled, id, at, fetchStatus, dataUpdatedAt, errorUpdatedAt, refetch]);
+  const got = enabled && id && own && !q.isError && fetchStatus !== 'paused' ? q.data?.[id] : null;
+  const whole = got && dataUpdatedAt >= since && got.rules.version === own?.version ? got : null;
+  // Rules of the project on their way: asked again by themselves until they hold, slower once that takes long. An answer
+  // that fails in between ends nothing.
+  const waits = enabled && !!own && !!id && q.data?.[id]?.state === 'way';
+  const waitsFrom = useRef(0);
+  useEffect(() => {
+    if (!waits) { waitsFrom.current = 0; return; }
+    waitsFrom.current ||= Date.now();
+    if (fetchStatus !== 'idle') return;
+    const again = setTimeout(() => void refetch(), onWayPollMs(waitsFrom.current));
+    return () => clearTimeout(again);
+  }, [waits, fetchStatus, dataUpdatedAt, errorUpdatedAt, refetch]);
+  // Asked again after a read that failed is not "reading": what the page says without the answer stays, also while the own
+  // rules are read again and again. Only another version of those starts anew.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- when this version was first read, not each time it is read
+  const first = useMemo(() => at, [id, own?.version]);
+  return { whole, reading: enabled && !!own && !whole && fetchStatus === 'fetching' && Math.max(dataUpdatedAt, errorUpdatedAt) < Math.max(first, since) };
 }
 
 /** Replaces the computer's access rules with one of the drawer's three documents (never resent: a lost answer is
  *  read back). */
-export const useSetAccess = () => source.useMutation<unknown, AccessWrite>('access');
+export const useSetAccess = () => noting(source.useMutation<unknown, AccessWrite>('access'), (v) => v.id);
 
 /** Whether the computer keeps rules of its own, read only while enabled. */
 export function useAccessOwn(id: string | undefined, enabled: boolean) {
@@ -1513,16 +1751,17 @@ export function useAccessOwn(id: string | undefined, enabled: boolean) {
 }
 
 /** Removes the computer's own rules so it follows only its project's (never resent: a lost answer is read back). */
-export const useClearAccess = () => source.useMutation<unknown, ClearWrite>('accessClear');
+export const useClearAccess = () => noting(source.useMutation<unknown, ClearWrite>('accessClear'), (v) => v.id);
 
 /** The five step changes of "Only people or keys I pick", by the step each sends (access.picked.ts stepKey). */
+const stepOf = (v: StepWrite): string => v.id;
 export function useAccessSteps() {
   return {
-    accessPerson: source.useMutation<AccessRules | null, StepWrite>('accessPerson'),
-    accessKey: source.useMutation<AccessRules | null, StepWrite>('accessKey'),
-    accessGrant: source.useMutation<AccessRules | null, StepWrite>('accessGrant'),
-    accessDeny: source.useMutation<AccessRules | null, StepWrite>('accessDeny'),
-    accessDrop: source.useMutation<AccessRules | null, StepWrite>('accessDrop'),
+    accessPerson: noting(source.useMutation<AccessRules | null, StepWrite>('accessPerson'), stepOf),
+    accessKey: noting(source.useMutation<AccessRules | null, StepWrite>('accessKey'), stepOf),
+    accessGrant: noting(source.useMutation<AccessRules | null, StepWrite>('accessGrant'), stepOf),
+    accessDeny: noting(source.useMutation<AccessRules | null, StepWrite>('accessDeny'), stepOf),
+    accessDrop: noting(source.useMutation<AccessRules | null, StepWrite>('accessDrop'), stepOf),
   };
 }
 
@@ -1555,14 +1794,14 @@ export const ZERO_STARTABLE: readonly ZeroKind[] = ['checkRequired', 'checkAhead
  *  follows its caps). A failed setup read is 'unknown' even over an earlier answer still cached. 'empty': no computer and no such evidence (create offer; accountComputers for the import
  *  offer). 'unknown': the setup read failed: "we couldn't check", never "being prepared". undefined while the
  *  first read is out. 'review' / 'reviewDenied': the free server is given after a review (pending / declined); 'held' /
- *  'heldClaim': it is on hold for a while after sign-up (waiting / ended: Home claims it); 'emailChange': it waits on a
+ *  'heldClaim': it is on hold for a while after sign-up (waiting / it can be claimed now: Home claims it); 'emailChange': it waits on a
  *  recent email change; 'checkWaiting' … 'checkRefused': the free-server check (its states as Home names them; Home
  *  starts the check). Home holds what each can do. 'paidSetup': a paid plan was bought and is still being set up (core
  *  reads it again by itself, and so does this page's placement read: usePlaceServers), never a free-server reason. `room` ('reinstalled' only): core's read of the server list (core reinstalledOffers says what
  *  it offers). `reserved`: a new machine is reserved and not there yet; `reservedUnread`: the reservations could not be read, so one may be. `unclaimed`: the held creates that record no sender (core nobodysHeld), the way out of that
  *  'unknown': the person's warned Dismiss frees them (useCreate().dismissHeld), nothing else does. `releaseAt`
  *  ('held' only): when the hold ends, when the answer says. `error` ('unknown' only): the failed setup read (its Details). */
-export function useZeroState(): { kind: ZeroKind | undefined; preparing?: boolean; reserved?: boolean; reservedUnread?: boolean; held: boolean; unclaimed: readonly HeldRow[]; accountComputers: boolean | null; room: SetupRoom | null; releaseAt: string | null; error: HubError | null; refetch: () => Promise<unknown>; isFetching: boolean } {
+export function useZeroState(): { kind: ZeroKind | undefined; preparing?: boolean; reserved?: boolean; reservedUnread?: boolean; held: boolean; unclaimed: readonly HeldRow[]; accountComputers: boolean | null; blocked: 'full' | 'renew' | undefined; room: SetupRoom | null; releaseAt: string | null; error: HubError | null; refetch: () => Promise<unknown>; isFetching: boolean } {
   const setup = useSetupState();
   const account = useCan('account');
   const realm = useShownRealm();
@@ -1578,10 +1817,10 @@ export function useZeroState(): { kind: ZeroKind | undefined; preparing?: boolea
     : setup.isError ? 'unknown'
     : !d ? undefined
     : d.kind === 'review' && d.denied ? 'reviewDenied'
-    : d.kind === 'held' && d.claim ? 'heldClaim'
+    : serverStep(d) === 'claim' ? 'heldClaim'
     : d.kind === 'checkRequired' && d.ahead ? 'checkAhead'
     : d.kind;
-  return { kind, preparing: d?.preparing, reserved: d?.reserved, reservedUnread: d?.reservedUnread, held, unclaimed, accountComputers: d?.kind === 'empty' ? (d.accountComputers ?? null) : null, room: d?.kind === 'reinstalled' || d?.kind === 'owned' ? (d.room ?? null) : null,
+  return { kind, preparing: d?.preparing, reserved: d?.reserved, reservedUnread: d?.reservedUnread, held, unclaimed, accountComputers: d?.kind === 'empty' ? (d.accountComputers ?? null) : null, blocked: kind === 'empty' ? d?.blocked : undefined, room: d?.kind === 'reinstalled' || d?.kind === 'owned' ? (d.room ?? null) : null,
     releaseAt: kind === 'held' ? (d?.releaseAt ?? null) : null, error: kind === 'unknown' && setup.isError ? setup.error : null, refetch: setup.refetch, isFetching: setup.isFetching };
 }
 

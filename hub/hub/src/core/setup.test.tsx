@@ -251,7 +251,8 @@ describe('setup: provisioning only from a real signal', () => {
   ] as const)('accountComputers in a realm: %s', async (_n, acct, want) => {
     boot({ realm: R1 });
     answers3(rows(), gate({ claim_blocked_reason: 'none' }), acct);
-    expect(await readSetupState()).toEqual({ kind: 'empty', freeSetup: false, accountComputers: want });
+    // Without a computer and without a server the free one can be claimed: said, since freeSetup is for all realms only.
+    expect(await readSetupState()).toEqual({ kind: 'empty', freeSetup: false, accountComputers: want, ...(want === false ? { noServer: true } : {}) });
   });
   it('the account-wide read is page 1, limit 1 on the base host, made only for empty in a realm', async () => {
     boot({ realm: R1 });
@@ -295,7 +296,7 @@ describe('setup: provisioning only from a real signal', () => {
     ['provisioning', R1, {}, { kind: 'empty', freeSetup: false, accountComputers: false, claimed: true }],
     ['provisioning', 'all', {}, { kind: 'empty', freeSetup: false, claimed: true }],
     ['empty', 'all', {}, { kind: 'empty', freeSetup: true }],
-    ['empty', R1, {}, { kind: 'empty', freeSetup: false, accountComputers: false }],
+    ['empty', R1, {}, { kind: 'empty', freeSetup: false, accountComputers: false, noServer: true }],
     ['empty', R1, { accountComputers: true }, { kind: 'empty', freeSetup: false, accountComputers: true }],
     ['waiting', 'all', {}, { kind: 'waiting', nothingPaid: true }],
     ['waiting', R1, {}, { kind: 'waiting', nothingPaid: true }],

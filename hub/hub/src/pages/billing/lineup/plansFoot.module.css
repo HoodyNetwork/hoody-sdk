@@ -1,0 +1,13 @@
+/* The line of facts under the plans (PlansFoot.tsx): one line, the repository and the kind of price at its far end; on a phone two columns. */
+.foot { display: flex; flex: 1 1 100%; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2) var(--sp-6); min-inline-size: 0; }
+.facts { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-6); margin: 0; padding: 0; list-style: none; }
+.facts > li { display: flex; align-items: center; gap: var(--sp-2); min-inline-size: 0; }
+.facts > li > svg { flex: none; }
+.end { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-5); }
+.star { display: inline-flex; min-block-size: 20px; }
+
+@container billing (width < 745px) {
+  .facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--sp-4); inline-size: 100%; }
+  .facts > li { align-items: start; }
+  .end { justify-content: space-between; inline-size: 100%; }
+}

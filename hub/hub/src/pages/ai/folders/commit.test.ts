@@ -112,6 +112,21 @@ describe('sync: one result per step, stopping at the first failure', () => {
       { step: 'push', state: 'not_run' },
     ]);
   });
+  it("git's own no, as a real agent sends it (status ok, success false, git's exit code): failed, not unknown; both sides moved on is named", () => {
+    const git = (code: number, output: string) => ({ status: 'ok', success: code === 0, exit_code: code, timed_out: false, output });
+    const pull = syncAnswer(err(502, 'sync_step_failed', {
+      failed_step: 'github.pull', exit_code: 128,
+      steps: [step('fetch', git(0, 'From ssh://127.0.0.1/home/user/orbit')), step('pull', git(128, "hint: Diverging branches can't be fast-forwarded, you need to either:\nfatal: Not possible to fast-forward, aborting."))],
+    }), 'pull');
+    expect(pull.steps).toEqual([{ step: 'fetch', state: 'done' }, { step: 'pull', state: 'failed', code: 'diverged' }]);
+    const push = syncAnswer(err(502, 'sync_step_failed', { failed_step: 'github.push', steps: [step('push', git(1, '! [rejected] main -> main (fetch first)'))] }), 'push');
+    expect(push.steps).toEqual([{ step: 'push', state: 'failed', reason: '! [rejected] main -> main (fetch first)' }]);
+    const late = syncAnswer(err(502, 'sync_step_failed', { steps: [step('push', { ...git(1, ''), timed_out: true })] }), 'push');
+    expect(late.steps).toEqual([{ step: 'push', state: 'unknown' }]);
+    // Ended from outside (-1): the push may have arrived.
+    const ended = syncAnswer(err(502, 'sync_step_failed', { steps: [step('push', git(-1, ''))] }), 'push');
+    expect(ended.steps).toEqual([{ step: 'push', state: 'unknown' }]);
+  });
   it('a failing step with a repository-state code names it; a timed-out step is unknown', () => {
     expect(syncAnswer(err(502, 'sync_step_failed', { steps: [step('push', { status: 'error', code: 'detached_head' })] }), 'push').steps).toEqual([{ step: 'push', state: 'failed', code: 'detached_head' }]);
     expect(syncAnswer(err(502, 'sync_step_failed', { timed_out: true, steps: [step('fetch', { status: 'ok' }), step('pull', { status: 'ok' }), step('push', { status: 'error', timed_out: true })] }), 'full').steps.at(-1)).toEqual({ step: 'push', state: 'unknown' });

@@ -9,6 +9,7 @@ import { beginTermSession, type TermSession } from '../../term/env/session';
 import { closeToast, toastQueue } from '../states/Toast.store';
 import { LinkButton } from './Button';
 import { Link } from './Link';
+import { OutLink } from './OutLink';
 
 let t: TestTerm | null = null;
 let s: TermSession | null = null;
@@ -125,6 +126,26 @@ test('a secret address, or one with a credential in its query, shows only the ma
     expect(copied).toEqual([url]);
     expect(JSON.stringify(shown())).not.toContain('example.com');
     expect(shown().map((x) => x.body)).toEqual(['https://••••']);
+    t.renderer.destroy(); t = null; s.end(); s = null;
+  }
+});
+
+// Over SSH there is neither a browser nor a clipboard: a sign-in page's address (its challenge is public) is all the person
+// has, so OutLink shows it whole. One with a sign-in value, or with an id, still says that it cannot be handed over.
+test('OutLink with no browser and no clipboard: a public challenge is shown whole, a sign-in value or an id never', async () => {
+  const challenge = 'https://signin.example.com/auth?code=true&code_challenge=abc&code_challenge_method=S256';
+  const stuck = { title: "This private address can't be opened or copied from here. Open it from the Hub in a browser", body: undefined };
+  for (const [url, said] of [
+    [challenge, { title: 'Open this address in your browser', body: challenge }],
+    ['https://signin.example.com/auth?token=abc', stuck],
+    ['https://signin.example.com/auth/0123456789abcdef01234567', stuck],
+  ] as const) {
+    clear();
+    s = beginTermSession({});
+    t = await drawTest(<FocusRoot><OutLink url={url}>Open page</OutLink></FocusRoot>, { width: 60, height: 6 });
+    await t.settle();
+    await pressLink('Open page');
+    expect(shown()).toEqual([said]);
     t.renderer.destroy(); t = null; s.end(); s = null;
   }
 });

@@ -1,13 +1,14 @@
-// Vitest: the Programs summary names its computer as a link to that computer ("19 programs on atlas · 13 running":
-// atlas was plain text). It goes to the computer by its handle; a load that hides Computers keeps the name as text; the
-// loading line stays plain.
+// Vitest: Programs names its computer. With the list there the line at its head says it in plain words ("11 running on
+// atlas."; the bar above names the computer as a link). Where the list could not be read, the name is the way to that
+// computer: a link by its handle, or plain text in a load that hides Computers.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { renderPage, screen } from '@app/testing';
+import { renderPage, screen, waitFor } from '@app/testing';
 import { computerHref, computerSel, fixtureWorld } from '@core';
 import { links as computersLinks } from '../computers/links';
 import type * as Kit from '@kit';
 import type { PageLink } from '@kit';
 import page from './page';
+import words from './run/strings.en.json';
 
 const link = vi.hoisted(() => ({ current: undefined as PageLink | null | undefined }));
 const pick = (id: string, orig: (id: string) => PageLink | null) => (id === 'computers' && link.current !== undefined ? link.current : orig(id));
@@ -26,35 +27,35 @@ afterEach(() => {
   link.current = undefined;
 });
 
-describe('the Programs summary names its computer as a link', () => {
+const head = () => document.querySelector('h1[data-hub-title]')?.closest('header')?.textContent ?? '';
+
+describe('Programs names its computer', () => {
   it('core\'s computer href is the one Computers publishes (the kit link and the pages cannot drift)', () => {
     for (const h of ['atlas.4b5c', 'a b.1234', 'x/y.9999']) expect(computerHref(h)).toBe(computersLinks.item(h));
   });
 
-  it('the computer name in "N programs on <name> · M running" is a link to that computer, by handle', async () => {
+  it('with the list there: how many run, and on which computer', async () => {
     await renderPage(page);
-    await screen.findByRole('row', { name: /web/ });
+    await screen.findByText('web', { selector: 'article bdi' });
+    // At the head of the list, under its title; the page's own head says what the page is for.
+    const line = () => screen.getByRole('heading', { name: words['area.title'] }).closest('section')!.querySelector(':scope > p')?.textContent ?? '';
+    await waitFor(() => expect(line()).toMatch(/^\d+ running on atlas\./));
+    expect(head()).not.toMatch(/\d+ running/);
+  });
+
+  it('a list that could not be read: the name is a link to that computer, by handle', async () => {
+    await renderPage(page, { state: 'error' });
     const atlas = fixtureWorld.computers.find((c) => c.name === 'atlas');
     if (!atlas) throw new Error('no atlas');
     const a = await screen.findByRole('link', { name: 'atlas' });
     expect(a.getAttribute('href')).toMatch(new RegExp(`/computers\\?sel=${encodeURIComponent(computerSel(atlas))}$`));
-    // The line reads whole around the link, and the link is not inside a button or another link.
-    expect(a.parentElement?.textContent).toMatch(/19 programs on atlas · \d+ running/);
     expect(a.parentElement?.closest('a, button')).toBeNull();
   });
 
-  it('a computer with programs that need a look keeps that count after the linked name, in the same line', async () => {
-    await renderPage(page, { state: 'attention' });
-    const a = await screen.findByRole('link', { name: 'atlas' });
-    expect(a.parentElement?.textContent).toMatch(/^\d+ programs? on atlas · \d+ running · \d+ needs? a look$/);
-  });
-
-  it('a load that hides Computers keeps the name as plain text in the same line', async () => {
+  it('a load that hides Computers keeps the name there as plain text', async () => {
     link.current = null;
-    await renderPage(page);
-    await screen.findByRole('row', { name: /web/ });
-    // The line is the header's context row, not a <p> (summary.context.test.tsx).
-    expect(document.querySelector('h1[data-hub-title]')?.closest('header')?.textContent).toMatch(/19 programs on atlas · \d+ running/);
+    await renderPage(page, { state: 'error' });
+    await waitFor(() => expect(head()).toContain('atlas'));
     expect(screen.queryByRole('link', { name: 'atlas' })).toBeNull();
   });
 });

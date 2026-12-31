@@ -11,9 +11,6 @@ export const allow: PageAllow = {
     'view.tsx': 2,
     'parts/NewNote.tsx': 1, // text the rule cannot read here (a list over data, a prop, a key chosen at run time)
   },
-  'layout.overlayId': {
-    'parts/NewNote.tsx': 2,
-  },
   'layout.slot': {
     'parts/NoteDetail.tsx': 1, // a page-local wrapper in a slot is judged by what it renders
     'view.tsx': 4, // a value written directly in a slot that takes no text must be one the check can read; 1 -> 4: own markup in a kit place

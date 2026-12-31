@@ -29,6 +29,22 @@ describe('boardRoute: the rows it admits', () => {
     expect(create({ terminal_id: 7, ssh_host: '2001:db8::1', ssh_user: 'a.b-c_d', ssh_port: 1 })).toBeNull();
     expect(create({ terminal_id: 7, ssh_host: 'h', ssh_user: 'u', ssh_port: 65535 })).toBeNull();
   });
+  it('ssh as the computer\'s own user: only that one, only with a host; and the question whether the terminal can', () => {
+    const over = { terminal_id: 7, ssh_host: 'h', ssh_user: 'u' };
+    expect(create({ ...over, user: 'user' })).toBeNull();
+    for (const user of ['root', 'User', '', null, true, ['user']]) expect(create({ ...over, user })).toBe('ROUTE_REFUSED');
+    expect(create({ terminal_id: 7, user: 'user' })).toBe('ROUTE_REFUSED');
+    expect(create({ terminal_id: 7, shell: 'bash', user: 'user' })).toBe('ROUTE_REFUSED');
+    expect(create(over, 7, { user: 'user' })).toBe('ROUTE_REFUSED');
+    ok('terminal', 1, 'GET', '/api/v1/terminal/capabilities', {}, undefined);
+    no('terminal', 1, 'GET', '/api/v1/terminal/capabilities', { x: '1' }, undefined);
+  });
+  it('create with a start folder: a full path, in the body only, never over ssh', () => {
+    for (const cwd of ['/', '/home/user/my project', `/${'a'.repeat(1023)}`]) expect(create({ terminal_id: 7, shell: 'zsh', cwd })).toBeNull();
+    for (const cwd of ['', 'src', '~', '/a\nb', '/a\u0000', `/${'a'.repeat(1024)}`, null, 1, ['/a']]) expect(create({ terminal_id: 7, cwd })).toBe('ROUTE_REFUSED');
+    expect(create({ terminal_id: 7, ssh_host: 'h', ssh_user: 'u', cwd: '/srv' })).toBe('ROUTE_REFUSED');
+    expect(create({ terminal_id: 7 }, 7, { cwd: '/srv' })).toBe('ROUTE_REFUSED');
+  });
   it('create with exclusive, a boolean, in the body only', () => {
     for (const exclusive of [true, false]) {
       expect(create({ terminal_id: 7, exclusive })).toBeNull();

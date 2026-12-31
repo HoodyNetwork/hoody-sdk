@@ -73,7 +73,7 @@
 
   /* Focus never lands under the fixed bar (WCAG 2.4.11): the document scroller keeps the bar's rows clear when a
      control scrolls into view. Only on the page this screen is on. */
-  :global(html):has(.screen) {
+  :global(html)[data-first-run] {
     scroll-padding-block-end: calc(2 * var(--hit-narrow) + var(--sp-px) + env(safe-area-inset-bottom));
   }
 }
@@ -136,7 +136,7 @@
    kit/base.css); the screen takes the room the bar leaves, so the bar sits at the bottom of a short page and after the
    card on a long one. No room is kept for the bar under the card, and nothing is scrolled clear of it. */
 @media (width <= 600px) and (height >= 480px) {
-  :global(#root):has(> .screen) {
+  :global(html)[data-first-run] :global(#root) {
     display: flex;
     flex-direction: column;
     block-size: auto;
@@ -149,7 +149,7 @@
     padding-block-end: var(--sp-7);
   }
 
-  :global(html):has(.screen) {
+  :global(html)[data-first-run] {
     scroll-padding-block-end: 0;
   }
 }
@@ -160,7 +160,7 @@
   padding-block-end: calc(var(--sp-9) + var(--sp-2) + env(safe-area-inset-bottom));
 }
 
-:global(html):has(.screen):not(:has(.bar)) {
+:global(html)[data-first-run]:not([data-first-run-bar]) {
   scroll-padding-block-end: 0;
 }
 
@@ -473,7 +473,7 @@
 .bar {
   position: fixed;
   inset-block-end: 0;
-  inset-inline: 0;
+  inset-inline: var(--hub-side);
   z-index: var(--z-sticky);
   display: grid;
   grid-template-columns: minmax(0, 1fr) max-content minmax(max-content, 1fr);

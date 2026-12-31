@@ -10,7 +10,7 @@
  Vault                 │ This Bot will belong only to the Personal                                                    █
                        │ realm.                                                                                       █
 On atlas ▾             │                                                                                              █
- Programs              │ i The Bot can't work on a timer: the agent on atlas isn't signed in to your Sign the agent in█
+ Programs & apps       │ i The Bot can't work on a timer: the agent on atlas isn't signed in to your Sign the agent in█
  Schedules             │   Hoody account. Signing in gives everything it runs a key to your whole                     █
  Scripts               │   account. hoody logout on this device ends it.                                              █
  Logs                  │ ─────────────────────────────────────────────────────────────────────────────────────────────█
@@ -24,8 +24,8 @@ On atlas ▾             │                                                    
                        │     Your Google account                                                                      █
                        │ ( ) ChatGPT                                                                                  █
                        │     Your ChatGPT account                                                                     █
-Account                │ More models                                                                                  █
- Plans & Billing       │                                                                                              █
+Account                │ More models
+ Plans & Billing       │
  Referrals             │ [x] Use Hoody Free for its helpers too
  Keys and tokens       │     Helpers do the longer work for this Bot.
  API                   │
@@ -34,7 +34,7 @@ Account                │ More models                                          
                        │
  + Rent servers        │ You can change the model, instructions, helpers, voice and more later in the Bot's settings.
  Guide                 │ ─────────────────────────────────────────────────────────────────────────────────────────────
- Support             2 │ Permissions and access
-                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Support             2 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │ ! Allow everything is on
 hub.example.test       │                                                                          [Cancel]  Create Bot
  Page shortcuts paused

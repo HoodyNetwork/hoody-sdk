@@ -10,6 +10,7 @@
   "not_realm_member": "{{computer}} gehört nicht zum Realm {{realm}}",
   "fleet_disabled": "Gemeinsames Gedächtnis auf {{computer}} aus. Das Gedächtnis ist lokal",
   "realm_blocked": "Gedächtnis für Realm {{realm}} ist gesperrt",
+  "rule": "Eine Zugriffsregel auf {{host}} verlangt von Besuchern eine Anmeldung und lässt deshalb auch den Agenten nicht an das Gedächtnis dort. Was dort gespeichert ist, bleibt erhalten.",
   "cold": "Auf {{computer}} besteht gerade keine Verbindung zum Gedächtnis des Realms {{realm}}. Die Verbindung wird hergestellt, während das Realm auf {{computer}} genutzt wird.",
   "unreachable": "Gedächtnis derzeit nicht erreichbar",
   "on": "Gedächtnis an",

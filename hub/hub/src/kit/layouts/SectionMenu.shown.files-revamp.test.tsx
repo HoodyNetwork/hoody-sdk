@@ -51,7 +51,7 @@ describe('SectionMenuItem shown', () => {
     r.unmount();
     render(item({ shown: 'mark' }));
     await userEvent.tab();
-    expect(await screen.findByRole('tooltip')).toHaveTextContent('MEGAada@example.com');
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(/^MEGA ada@example\.com$/);
   });
 
   it('has no tip where everything is drawn', async () => {
@@ -61,7 +61,7 @@ describe('SectionMenuItem shown', () => {
     await userEvent.tab();
     expect(whole).toHaveFocus();
     act(() => mark!.focus());
-    expect(await screen.findByRole('tooltip')).toHaveTextContent('MEGAada@example.com');
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(/^MEGA ada@example\.com$/);
     act(() => whole!.focus());
     await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull());
   });

@@ -3,16 +3,17 @@
 // and the sign-out count (signOutHolds) drop it. Anything else keeps it: the computer there, a refusal (403), a lost
 // read, a computer the list shows, and a token session (its calls go to its pinned realm's host, so its 404 proves
 // nothing: no read is sent). The real core and the page's own create hook run over a fake fetch; every create's answer
-// is lost (502).
+// is lost (502). Below, Check again of such a create: it asks only the computer the Bot was made on, for another one that does not
+// answer cannot hold that Bot.
 // eslint-disable-next-line no-restricted-imports -- a router harness, as newbot.dismiss.test.tsx; not page code
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
-import { act, cleanup, render } from '@app/testing';
+import { act, cleanup, render, renderHook } from '@app/testing';
 import { changesOverview, CoreQueryProvider, queryClient } from '@core';
 import type * as Core from '@core';
 import { signOutHolds } from '@core/shell';
 import { boot, calls, onFetch, settle, type Call, type Reply } from '@core/test/env';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { registerTargets, useCreateBot, type Change, type NewBotResult, type NewBotVars } from './data';
+import { registerTargets, useBots, useCreateBot, type Change, type NewBotResult, type NewBotVars } from './data';
 import { GoneCreates } from './parts/GoneCreates';
 
 // useRealms().pinned says a token session; the rest of core is real.
@@ -117,5 +118,41 @@ describe('New Bot: a create held for a computer that is gone', () => {
     expect(computerReads()).toBe(0);
     expect(homeHeld()).toBe(1);
     expect(signOutHolds()).toHaveLength(1);
+  });
+});
+
+describe('New Bot: Check again after a lost answer', () => {
+  const COMPUTERS = [
+    { id: 'c1', name: 'Atlas', project_id: 'p1', server_name: 'sv1', status: 'running', realm_ids: [R1] },
+    { id: 'c2', name: 'Borea', project_id: 'p1', server_name: 'sv2', status: 'running', realm_ids: [R1] },
+  ];
+  const flush = async () => { for (let i = 0; i < 20; i++) await settle(); };
+  it.each([['both computers answer', false], ['another computer does not answer', true]])('%s: the Bot is found', async (_what, down) => {
+    let there = false, off = false, askedBorea = 0;
+    registerTargets(COMPUTERS);
+    onFetch((c) => {
+      const u = new URL(c.url, 'http://hub.test'), atBorea = u.hostname.includes('c2');
+      if (c.method === 'POST') return { status: 0, network: true };
+      if (/\/agent\/bots$/.test(u.pathname)) {
+        if (atBorea) askedBorea += 1;
+        if (atBorea && off) return { status: 0, network: true };
+        const items = !atBorea && there ? [{ id: 'build-watch', realm: R1, uid: 'u1', name: 'build-watch' }] : [];
+        return { status: 200, body: { items, meta: { total: items.length }, suspended_count: 0 } };
+      }
+      return { status: 200, body: { data: u.pathname.endsWith('/computers') ? { computers: COMPUTERS } : [] } };
+    });
+    const h = renderHook(() => ({ create: useCreateBot('c1'), bots: useBots() }), { wrapper: CoreQueryProvider });
+    await act(flush);
+    expect(askedBorea).toBeGreaterThan(0);
+    await act(async () => { await h.result.current.create.run({ ...vars, name: 'build-watch', computerId: 'c1', realm: R1, unlisted: true }); });
+    await act(flush);
+    expect(h.result.current.create.outcome).toBe('pending');
+    there = true;
+    off = down;
+    let found: boolean | undefined;
+    await act(async () => { found = await h.result.current.create.readBack(); });
+    await act(flush);
+    expect(found).toBe(true);
+    expect(h.result.current.create.proved).toBe(true);
   });
 });

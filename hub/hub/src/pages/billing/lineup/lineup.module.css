@@ -1,0 +1,204 @@
+/* The website's pricing page in the Hub: three machines on one line with all they can do, and an opened machine for rent. */
+.anchor { scroll-margin-block-start: 76px; outline: none; }
+.quiet { margin: 0; color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); }
+.soft { color: var(--hx-muted-text); }
+
+/* The switch of the terms: on a phone all three with what they save stay on one row under the title; where the words of
+   a language are too long for that row (the card less its 16 px at each side), they fold to one field. */
+.term { display: flex; min-inline-size: 0; }
+/* Beside the small button of the head: its height, on its middle line, 16 px under the card's edge. */
+@container content (width >= 560px) {
+  .term { --tb-ctl-h: 32px; --tog-h: 24px; margin-block: var(--sp-3); }
+}
+@container content (width < 560px) {
+  .term { inline-size: calc(100cqi - 32px); margin-block: var(--sp-2) var(--sp-1); }
+  .term.term [role="radio"] { --seg-pad-inline: 5px; gap: var(--sp-1); font-size: 13px; }
+}
+
+/* ── The three cards ── */
+.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(7, auto); }
+.cards[data-count="1"] { grid-template-columns: minmax(0, 440px); }
+.cards[data-count="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* A third plan in the catalogue: four, or two by two where that is too narrow. */
+.cards[data-count="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+/* Only side by side: under each other on a phone they all start at the edge. */
+@media (width >= 768px) {
+  .cards[data-count="4"] .card:not(:first-child) { padding-inline-start: 18px; }
+  .cards[data-count="4"] .card:not(:last-child) { padding-inline-end: 18px; }
+}
+.cards[data-count="4"] .stage { max-inline-size: 204px; }
+.cards[data-count="4"] .price b { font-size: 36px; line-height: 44px; }
+.cards[data-count="4"] .specs { font-size: 14px; }
+@container billing (width < 860px) {
+  .cards[data-count="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--sp-6); }
+  .cards[data-count="4"] .card:nth-child(odd) { padding-inline-start: 0; border-inline-start: 0; }
+  .cards[data-count="4"] .card:nth-child(even) { padding-inline-end: 0; }
+}
+.card { display: grid; grid-row: span 7; grid-template-columns: minmax(0, 1fr); grid-template-rows: subgrid; row-gap: 0; min-inline-size: 0; padding-inline: 28px; }
+.card:first-child { padding-inline-start: 0; }
+.card:last-child { padding-inline-end: 0; }
+.card + .card { border-inline-start: 1px solid var(--hx-line); }
+.card p, .card h3 { margin: 0; }
+.head { padding-block-start: 14px; border-block-start: 1px solid var(--hx-line-strong); }
+.head h3 { color: var(--hx-title); font: 600 24px/30px var(--font-text); letter-spacing: -.03em; }
+.head > span { color: var(--hx-muted-text); font: 400 13px/18px var(--font-text); }
+.price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; padding-block-start: 10px; color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); }
+.price b { color: var(--hx-ink); font: 600 44px/48px var(--font-text); font-variant-numeric: tabular-nums; letter-spacing: -.05em; }
+.price del { font: 400 20px/24px var(--font-text); }
+.pay { display: flex; flex-wrap: wrap; align-content: start; gap: 0 10px; color: var(--hx-muted-text); font: 400 13px/18px var(--font-text); }
+.pay em { color: var(--hx-ok); font-style: normal; font-weight: 600; }
+.do { padding-block: 14px var(--sp-4); }
+.do:empty { padding-block: 14px 0; }
+/* Who can buy, where a limited access key can't (parts/MayBuy.tsx). */
+.cannot { padding-block-end: var(--sp-4); }
+.cannot:empty { display: none; }
+.specs { display: grid; align-content: start; gap: var(--sp-2); margin: 0; padding: 14px 0 var(--sp-4); border-block-start: 1px solid var(--hx-line); color: var(--hx-ink); font: 400 15px/22px var(--font-text); list-style: none; }
+.specs li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: var(--sp-3); align-items: center; }
+.specs b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.flags { display: inline-flex; align-items: center; gap: 5px; }
+.blocks { display: inline-flex; gap: var(--sp-half); margin-inline-start: 10px; vertical-align: middle; }
+.blocks i { inline-size: 6px; block-size: 12px; background: var(--hx-blue); }
+.must { display: flex; flex-wrap: wrap; align-content: start; gap: var(--sp-1) 14px; padding-block-start: var(--sp-3); border-block-start: 1px solid var(--hx-line); color: var(--hx-muted-text); font: 400 13px/18px var(--font-text); }
+
+/* The short form on another page (Brief.tsx): the same cards, a smaller machine, two lines of what is in it and no foot. */
+.cards[data-brief] { grid-template-rows: repeat(6, auto); }
+.cards[data-brief] .card { grid-row: span 6; padding-inline: var(--sp-5); }
+.cards[data-brief] .card:first-child { padding-inline-start: 0; }
+.cards[data-brief] .card:last-child { padding-inline-end: 0; }
+.cards[data-brief] .stage { max-inline-size: 136px; margin-block-end: 6px; }
+.cards[data-brief] .price { flex-wrap: wrap; column-gap: var(--sp-1); row-gap: 0; white-space: nowrap; }
+.cards[data-brief] .price b { font-size: 32px; line-height: 40px; }
+.cards[data-brief] .specs { padding-block-end: 0; font-size: 14px; }
+.cards[data-brief] .specs li { gap: var(--sp-2); }
+.more { margin: 0; padding-block-start: var(--sp-4); font: 400 14px/20px var(--font-text); }
+
+/* One server with several computers in it, over the words of "12 computers". */
+.oneServer { display: block; inline-size: 100%; margin-block: var(--sp-half) var(--sp-3); }
+.oneCase { fill: #2a2c30; }
+.oneRoom { fill: #44474e; }
+.oneScreen { fill: #dfe3ea; }
+.oneGlass { fill: var(--hx-blue); }
+.oneLight { fill: #ef2; }
+
+/* ── The website's machines: layers on one floor ── */
+.stage { position: relative; display: block; inline-size: 100%; max-inline-size: var(--stage-max, 232px); margin: 0 auto; aspect-ratio: 1; container-type: inline-size; pointer-events: none; }
+.stage[data-small] { margin: 0; }
+.stage[data-small] .shade { display: none; }
+.model { position: absolute; inset-block-end: 3%; left: 0; inline-size: 100%; aspect-ratio: 1; }
+.model[data-kind="bare"] { inset-block-end: 5.4%; left: -.75%; }
+.part { position: absolute; left: 0; bottom: var(--up, 0); display: block; inline-size: 100%; aspect-ratio: 1; }
+.part img { position: absolute; inset: 0; display: block; inline-size: 100%; block-size: 100%; filter: brightness(1.3); }
+.part img[data-sled] { inset: -12.5%; inline-size: 125%; max-inline-size: none; block-size: 125%; transform: translate(4.07%, -3.88%); }
+.part[data-bay] { clip-path: polygon(0 38.75%, 67.7% 51.57%, 67.7% 100%, 0 100%); }
+.part[data-lid="plus"] img, .part img[data-plain] { filter: none; }
+.shade { position: absolute; inset-inline: 2%; inset-block-end: 0; block-size: 26%; background: radial-gradient(closest-side, rgb(0 0 0 / .34), transparent); }
+.print { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; fill: #ef2; }
+.part[data-lid="plus"] .print { fill: #484a50; }
+.word { position: absolute; left: 11.45%; top: 75.15%; inline-size: 17.55%; aspect-ratio: 242 / 76; overflow: visible; fill: #fff; transform: skewY(10.72deg); transform-origin: 0 0; }
+.part[data-lid="plus"] .word { fill: #151516; }
+.lcd {
+  position: absolute; left: 31.5%; top: 77.95%; display: grid; place-items: center; inline-size: 20.05%; block-size: 8%; border-radius: 1cqw;
+  background: linear-gradient(#b2b4ae, #eceeea); box-shadow: inset 0 0 0 .5cqw #20211f; color: #363732; font: 500 4.6cqw/1 var(--font-mono); transform: skewY(10.72deg); transform-origin: 0 0;
+}
+.part[data-lid="bare"] .word { left: 12.45%; top: 30.95%; inline-size: 17.5%; }
+.part[data-lid="bare"] .lcd { left: 32.8%; top: 33.55%; inline-size: 20.8%; block-size: 7.9%; }
+
+/* ── A machine for rent, opened in place ── */
+.openBox { container: opened / inline-size; }
+/* It continues its row, inside the row's frame (rent.module.css): from edge to edge, none of its own. The three heads are one band, as on a card. */
+.open { display: grid; grid-template-columns: 1.2fr 1.15fr 1fr; border-block-start: 1px solid var(--hx-line); }
+.block { display: flex; flex-direction: column; min-inline-size: 0; }
+.block + .block { border-inline-start: 1px solid var(--hx-line); }
+.block h3 { margin: 0; padding: 10px var(--sp-5); border-block-end: 1px solid var(--card-head-line); background: var(--card-head); color: var(--hx-title); font: 600 16px/24px var(--font-text); }
+.inBlock { display: flex; flex: 1; flex-direction: column; padding: var(--sp-2) var(--sp-5); }
+
+/* One kind of row in all three: a thin line between two, the rows share the height that is left. */
+.bill, .facts, .notes { display: grid; margin: 0; font: 400 14px/20px var(--font-text); }
+.facts, .notes { flex: 1; }
+.facts > div, .notes li { padding-block: 10px; }
+.bill > div + div, .facts > div + div, .notes li + li { border-block-start: 1px solid var(--hx-line-2); }
+.bill dt, .facts dt { color: var(--hx-muted-text); }
+.bill dd, .facts dd { min-inline-size: 0; margin: 0; color: var(--hx-ink); }
+.bill > div { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-4); padding-block: var(--sp-2); }
+.bill dt { flex: none; }
+.bill dd { text-align: end; font-variant-numeric: tabular-nums; }
+.bill [data-sum] dt { color: var(--hx-ink); font-weight: 600; }
+.bill [data-sum] dd { font: 600 26px/28px var(--font-text); letter-spacing: -.035em; }
+.bill del { color: var(--hx-muted-text); font: 400 15px/22px var(--font-text); letter-spacing: 0; }
+.bill em { display: block; color: var(--hx-ok); font: 600 13px/18px var(--font-text); letter-spacing: 0; }
+.bill [data-missing] dd { color: var(--hx-danger-text); font-weight: 600; }
+.terms { padding-block: var(--sp-2) var(--sp-1); }
+.openDo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-block-start: auto; padding-block-start: var(--sp-3); }
+
+/* Beside the button only where the column that says how fast it is delivered stands further down. */
+.soon { display: none; white-space: nowrap; }
+.prepaid { margin: 0; padding-block: var(--sp-2); color: var(--hx-muted-text); font: 400 13px/20px var(--font-text); }
+
+/* The machine's facts: the name, the fact that decides, what belongs to it small under it. */
+.facts > div { display: grid; grid-template-columns: 116px minmax(0, 1fr); align-content: start; gap: var(--sp-3); }
+.facts b { display: block; font-weight: 600; }
+.yes { display: inline-flex; align-items: center; block-size: 20px; color: var(--hx-ok); }
+.facts small { display: block; color: var(--hx-muted-text); font: 400 13px/20px var(--font-text); }
+
+/* A part of the small line goes to the next line whole. */
+.facts small > span { display: inline-block; }
+.notes { padding: 0; list-style: none; }
+.notes li { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-content: start; column-gap: var(--sp-3); }
+.notes svg { grid-row: 1 / 3; }
+.notes b { color: var(--hx-ink); font-weight: 600; }
+.notes p { grid-column: 2; margin: 0; color: var(--hx-muted-text); }
+.head .suggest, .ink { color: var(--hx-ink); }
+
+/* The terms stay on one line beside the other two parts: narrower than the kit's tiles with words, or this part grows past them. */
+@container opened (width >= 860px) {
+  .terms > [role="radiogroup"][data-words] { --pk-tile: 108px; }
+  .terms > [role="radiogroup"][data-words] > label { padding-inline: var(--sp-3); }
+  .terms b { white-space: nowrap; }
+}
+
+/* Room for the facts in two even columns, their rows on the same lines. */
+@container opened (width >= 1500px) {
+  .open { grid-template-columns: 1fr 1.5fr 1fr; }
+  .facts { grid-auto-flow: column; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(var(--rows), auto); column-gap: var(--sp-8); }
+  .facts > div { grid-row: span var(--span, 1); grid-column: 1; }
+  .facts > [data-beside] { grid-column: 2; }
+  .facts > div:not([data-beside]) + [data-beside] { border-block-start: 0; }
+}
+
+@container opened (width < 860px) {
+  .soon { display: inline-flex; }
+  .open { grid-template-columns: minmax(0, 1fr); }
+  .block + .block { border-inline-start: 0; border-block-start: 1px solid var(--hx-line); }
+  .block h3, .inBlock { padding-inline: var(--sp-4); }
+}
+
+@media (width < 1080px) {
+  .card { padding-inline: var(--sp-4); }
+}
+
+@media (width < 768px) {
+  .cards, .cards[data-count] { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; row-gap: 28px; }
+  .card, .card:first-child, .card:last-child { grid-row: auto; grid-template-rows: none; padding-inline: 0; }
+  .card + .card { padding-block-start: var(--sp-5); border-inline-start: 0; border-block-start: 1px solid var(--hx-line-strong); }
+  .cards[data-brief] { grid-template-rows: none; row-gap: 0; }
+}
+
+/* The short form on a phone: one row for each, the whole row opens it. */
+.row { border-block-end: 1px solid var(--hx-line); }
+.row:first-child { border-block-start: 1px solid var(--hx-line); }
+.rowHead { position: relative; display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; column-gap: var(--sp-3); padding-block: var(--sp-2); }
+.row h3, .row p { margin: 0; }
+.rowHead > :is(.stage, svg) { grid-row: 1 / span 2; }
+.rowHead > :is(h3, .price) { grid-column: 2; }
+.rowHead > svg { grid-column: 3; }
+.rowPress { padding: 0; border: 0; background: none; color: var(--hx-ink); font: 600 16px/24px var(--font-text); text-align: start; cursor: pointer; }
+.rowPress::after { position: absolute; inset: 0; content: ''; }
+.rowPress:focus-visible { outline: none; }
+.rowPress:focus-visible::after { border-radius: var(--r-1); outline: 2px solid var(--hx-focus); outline-offset: -2px; }
+.cards[data-brief] .rowHead .stage { max-inline-size: 48px; margin: 0; }
+.cards[data-brief] .rowHead .price { flex-wrap: nowrap; padding: 0; font-size: 13px; }
+.cards[data-brief] .rowHead .price b { font-size: 18px; line-height: 24px; letter-spacing: -.03em; }
+.rowBody { display: grid; gap: var(--sp-3); padding-block: var(--sp-1) var(--sp-4); }
+.cards[data-brief] .rowBody .specs { padding: 0; border: 0; }
+.rowBody .do { padding: 0; }

@@ -6,7 +6,8 @@
 // scope it began in (account, realm, computer), as the kit's KeySetup's does: its end, even one undone before anything
 // asks, drops the step's "may have been saved" line and closes the leave toast the step left.
 import { ConfirmDialog, EndpointRevNote, Form, FormFooter, HeldBand, Row, RowNote, SecretInput, Stack, TextButton, useEndpointRev, useOutcome, usePendingToast, useStrings } from '@kit';
-import { providers } from '@core';
+import { LostAnswer } from '@kit/states/LostAnswer';
+import { hostEnv, providers } from '@core';
 import { useEffect, useRef, useState } from 'react';
 import { checkDisconnect, disconnectAtOf, stopDisconnect, useHeldDisconnect } from '../disconnectHold';
 import { saveEndpointKey, saveKey, type KeyResult } from '../flows-key';
@@ -16,11 +17,12 @@ import { shownComputer } from '../shownGate';
 import strings from '../strings.en.json';
 import { useAi } from './ctx';
 import { failedUi, pendingUi, type Ui } from './outcome';
+import { useTellDirty, type TellDirty } from './tellDirty';
 
 export type Saved = { how: 'valid' | 'inconclusive' | 'untested' | 'saved' };
 
 /** Check and save a key for the selected provider or endpoint revision. */
-export function KeyStep({ providerId, providerLabel, endpoint = false, onSaved }: { providerId: string; providerLabel: string; endpoint?: boolean; onSaved: (r: Saved) => void }) {
+export function KeyStep({ providerId, providerLabel, endpoint = false, onSaved, onDirty }: { providerId: string; providerLabel: string; endpoint?: boolean; onSaved: (r: Saved) => void; onDirty?: TellDirty }) {
   const t = useStrings(strings);
   const { api, env, m } = useAi();
   const [key, setKey] = useState('');
@@ -30,6 +32,7 @@ export function KeyStep({ providerId, providerLabel, endpoint = false, onSaved }
   // "Stop tracking this save" asks first, as every other Stop tracking does (the kit's question, dis.stopWarn's line).
   const [askRetype, setAskRetype] = useState(false);
   const [checking, setChecking] = useState(false);
+  useTellDirty(key.trim() !== '' && !busy, onDirty);
   const live = useRef(true);
   const ep = useEndpointRev(api, providerId, endpoint);
   // A removal of this provider's key or endpoint on this computer whose answer is unknown is core's hold on the
@@ -87,10 +90,9 @@ export function KeyStep({ providerId, providerLabel, endpoint = false, onSaved }
     if (r.state === 'valid' || r.state === 'inconclusive' || r.state === 'untested' || r.state === 'saved') return onSaved({ how: r.state });
     if (r.state === 'stale' || r.state === 'ended') return;
     if (endpoint && (r.state === 'def_changed' || r.state === 'not_sent')) return r.state === 'def_changed' ? ep.changed() : ep.read();
-    if (r.state === 'refused') {
-      setField(t('key.refused', { provider: providerLabel }));
-      setOut({ kind: 'failed', message: t('key.refusedTitle') });
-    } else if (r.state === 'def_changed') setOut({ kind: 'failed', message: t('key.changed') });
+    // A refused key is the field's own line, and said there only: the field is empty again and has the focus.
+    if (r.state === 'refused') setField(t('key.refused', { provider: providerLabel }));
+    else if (r.state === 'def_changed') setOut({ kind: 'failed', message: t('key.changed') });
     else if (r.state === 'not_confirmed') setOut(pendingUi());
     // A built-in provider whose read failed: nothing was sent, the typed key stays.
     else if (r.state === 'not_sent') setOut({ kind: 'not_sent', message: t('key.revUnread', { provider: providerLabel }) });
@@ -224,10 +226,13 @@ export function KeyStep({ providerId, providerLabel, endpoint = false, onSaved }
     return proved;
   };
   const leftToast = usePendingToast(footerOut?.kind === 'pending' ? footerOut : null, leaveCheck);
+  // What the last Check again found: nothing before the first one (its words are then the plain ones of pendingUi).
+  const lostFound = out?.kind === 'pending' && !checking && out.message !== pendingUi().message ? out.message : null;
 
   return (
     <Form onSubmit={() => void submit()}>
       <Stack>
+        {out?.kind === 'pending' && <LostAnswer sent={t('key.lostSent', { provider: providerLabel })} found={lostFound} />}
         {removal && (
           <HeldBand
             text={t('key.removalHeld', { provider: providerLabel })}
@@ -264,15 +269,19 @@ export function KeyStep({ providerId, providerLabel, endpoint = false, onSaved }
           isRequired
           reveal={false}
           focusOnError
+          // In a terminal the pressed choice (Use an API key) takes the keyboard away with it: it goes on in the field. A browser's window keeps
+          // its own order, and a phone does not open its keyboard over the words.
+          autoFocus={hostEnv().browserPage !== true && (!endpoint || ep.state.s === 'ok')}
         />
         {out?.kind === 'pending' && (
           <Row gap={2} wrap align="center">
             <RowNote>{t('key.pendingHint')}</RowNote>
+            {/* A word of its own, not in the bar's menu: typing the key again is the usual way on from here. */}
             <TextButton onPress={() => setAskRetype(true)}>{t('key.typeAgain')}</TextButton>
           </Row>
         )}
         {endpoint && <EndpointRevNote rev={ep} endpoint={providerLabel} />}
-        <ConfirmDialog
+        <ConfirmDialog sign="key"
           overlayId="ai-key-save-retype"
           isOpen={askRetype && out?.kind === 'pending'}
           onOpenChange={(o) => !o && setAskRetype(false)}
@@ -284,7 +293,7 @@ export function KeyStep({ providerId, providerLabel, endpoint = false, onSaved }
             typeAgain();
           }}
         />
-        <FormFooter toastOnLeave={false} dirty={key.trim().length > 0} busy={busy} outcome={out ?? undefined} onCheck={again} checking={checking} submitLabel={t('key.save')} submitDisabled={removal !== null || band !== null || (endpoint && ep.state.s !== 'ok')} />
+        <FormFooter toastOnLeave={false} pendingAbove dirty={key.trim().length > 0} busy={busy} outcome={out ?? undefined} onCheck={again} checking={checking} submitLabel={t('key.save')} submitDisabled={removal !== null || band !== null || (endpoint && ep.state.s !== 'ok')} />
       </Stack>
     </Form>
   );

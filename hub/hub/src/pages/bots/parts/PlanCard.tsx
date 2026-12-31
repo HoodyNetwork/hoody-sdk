@@ -1,5 +1,5 @@
 // A Bot on a person's plan whose plan cannot answer: its chat says so at the end of the thread, in place of the failed row, with
-// the sign-in right there (kit PlanSignIn); once it is done, what the person had written goes again with one press.
+// the button to the sign-in's window (kit PlanWindow); once it is done, what the person had written goes again with one press.
 //
 // When it stands there: the computer's own answer says the plan cannot answer (signed out, missing, or not on for this Bot's
 // realm), also before the first message is written; or the thread ends on a turn that failed for that reason (its code, or
@@ -16,8 +16,10 @@
 // A plan at its limit: until when, where the turn said it in a form that can be read (logic limitEndOf), and a switch to Hoody Free
 // as one press (`onFree`, the pane's: it saves the model and asks about the new conversation). Nothing switches back by itself, and
 // the card says so. The time over, the message goes again; what the turn did before the limit may have gone through, said beside it.
-import { plan } from '@core';
-import { Button, OutcomeBanner, PlanSignIn, Row, Stack, StatusLine, TextButton, formatDateTime, formatTime, useNow, usePlanJob, usePlanView, useStrings } from '@kit';
+import { hostEnv, plan } from '@core';
+import { rateLimitResetText } from '@kit/agent/RateLimitChip';
+import { StateNote } from '@kit/chat/StateNote';
+import { ActionMenu, Button, OutcomeBanner, PlanWindow, Row, Stack, StatusLine, TextButton, formatDateTime, formatTime, useNow, usePlanJob, usePlanView, useStrings } from '@kit';
 import { useEffect, useMemo, useState, type MutableRefObject, type ReactNode } from 'react';
 import { PlanScreen } from '../../board/links';
 import { computerTarget, useClaudeSet, type BotView, type LogRow } from '../data';
@@ -65,8 +67,9 @@ export function usePlanWaits(bot: BotView | undefined, rows: readonly LogRow[] |
   return code === 'auth' || (member === 'claude' && claudeTooOld(code) && here.version === undefined);
 }
 
-/** The card, and the thread's row it stands in place of (null: none). */
-export function usePlanCard(bot: BotView, rows: readonly LogRow[] | undefined, computer: string, chatBox: MutableRefObject<ChatBoxHandle | null>, onFree?: UseFree): { card: ReactNode | null; standsFor: number | null } {
+/** The card, and the thread's row it stands in place of (null: none). `note`: the plan's limit in a browser, for the chat box (StateNote),
+ *  with the way to another model (`onModel`). */
+export function usePlanCard(bot: BotView, rows: readonly LogRow[] | undefined, computer: string, chatBox: MutableRefObject<ChatBoxHandle | null>, onFree?: UseFree, onModel?: () => void): { card: ReactNode | null; standsFor: number | null; note?: ReactNode } {
   const t = useStrings(strings);
   const member = bot.lead?.backend !== 'acp' ? null : leadAgentOf(bot.lead);
   const at = parseBotKey(bot.key);
@@ -157,7 +160,7 @@ export function usePlanCard(bot: BotView, rows: readonly LogRow[] | undefined, c
     return {
       card: (
         <Stack gap={2}>
-          <PlanSignIn
+          <PlanWindow
             member={member}
             target={target}
             realm={realm}
@@ -182,7 +185,8 @@ export function usePlanCard(bot: BotView, rows: readonly LogRow[] | undefined, c
     const row = rows?.find((r) => r.seq === stuck.seq);
     const end = row ? limitEndOf(`${row.raw ?? ''} ${row.text}`, Date.parse(row.at)) : null;
     const over = end !== null && end <= now;
-    const time = end === null ? '' : new Date(end).toDateString() === new Date(now).toDateString() ? formatTime(end) : formatDateTime(end);
+    // At the box in a browser as an agent's limit says it.
+    const time = end === null ? '' : hostEnv().browserPage === true ? rateLimitResetText(end / 1000, now) : new Date(end).toDateString() === new Date(now).toDateString() ? formatTime(end) : formatDateTime(end);
     const name = t(member === 'antigravity' ? 'plan.google' : 'plan.claude');
     const resend = stuck.text !== '' ? () => sendAgain(stuck.text, stuck.files, stuck.seq) : undefined;
     // The switch is on its way, sent by this card or by the one before it (another tab of the Bot was open meanwhile).
@@ -201,6 +205,37 @@ export function usePlanCard(bot: BotView, rows: readonly LogRow[] | undefined, c
         setAgain(stuck.seq);
       });
     };
+    if (hostEnv().browserPage === true) {
+      const once = resend && { label: t(stuck.files ? 'plan.fill' : 'action.tryAgain'), onPress: resend, ...(out ? { why: t('conv.checkFirst') } : {}) };
+      const hoody = !over && onFree && freeing !== 'pending';
+      return {
+        card: null,
+        standsFor: seq,
+        note: (
+          <StateNote
+            kind={over ? 'free' : 'limit'}
+            title={over ? t('plan.limit.over', { name }) : end !== null ? t('plan.limit.until', { name, time }) : t('plan.limit.now', { name })}
+            // Also when somebody else wrote: what they send again may be done already.
+            text={stuck.foreign ? <><span>{t('plan.foreign')}</span> <span>{t('log.claude.done')}</span></> : over ? (resend ? t('log.claude.done') : undefined) : hoody ? t('plan.limit.goes') : undefined}
+            main={hoody ? { label: t('plan.limit.free'), tip: t('plan.limit.stays'), onPress: () => free(false), busy: freeing === 'on', ...(onFree.settings !== undefined || (out && freeing !== 'on') ? { why: t('conv.checkFirst') } : {}) } : over ? once : undefined}
+            other={over || !(onModel || once) ? undefined : (
+              <>
+                {onModel && <TextButton onPress={onModel}>{t('plan.limit.model')}</TextButton>}
+                {/* The limit may be over sooner than the plan said: the message can go again now too. What it did before may be done. */}
+                {once && <ActionMenu size="sm" label={t('bot.more')} items={[{ id: 'again', label: once.label, description: t('log.claude.done'), onAction: once.onPress, ...(out ? { isDisabled: true, disabledReason: t('conv.checkFirst') } : {}) }]} />}
+              </>
+            )}
+            more={over || !(onFree?.settings || freeing === 'failed' || freeing === 'pending') ? undefined : (
+              <Stack gap={2}>
+                {onFree?.settings && freeing !== 'pending' && <Row wrap><StatusLine>{t('conv.checkFirst')}</StatusLine><TextButton onPress={onFree.settings}>{t('bot.settings')}</TextButton></Row>}
+                {freeing === 'failed' && <StatusLine>{t('plan.limit.notSaved')}</StatusLine>}
+                {freeing === 'pending' && <OutcomeBanner kind="pending" /* noDetails: a lost answer has no error to show */ title={t('settings.maybe')} body={t('settings.maybeBody')} attempt={onFree?.attempt} onCheck={() => free(true)} onDismiss={() => { onFree?.drop(); setFreeing(null); }} />}
+              </Stack>
+            )}
+          />
+        ),
+      };
+    }
     return {
       card: (
         <Stack gap={2}>

@@ -160,6 +160,8 @@ export function useStart({ ov, mode, setup, claim, buy, stopped = false }: { ov:
   };
   const make = (state: StartState): Said => {
     if (state === 'done') return { text: t('bot.done') };
+    // On the web the box above asks what the first Bot should do as soon as the computer runs: the step says what a Bot is, not that it has to wait.
+    if (state === 'later' && web && computer && openCase(computer.displayState) === 'running') return { text: t('bot.text') };
     if (state === 'later') return { text: steps[0]?.state === 'now' ? t('bot.last') : name ? t('bot.later', named) : t('bot.laterAny') };
     // A stopped computer's Start (on its card) is the screen's primary then.
     return { text: t('bot.text'), ...to(newBot, { label: th('actions.bot'), icon: 'plus', primary: !computer || openCase(computer.displayState) !== 'stopped' }, 'actions.bot.page') };

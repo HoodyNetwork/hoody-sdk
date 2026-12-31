@@ -1,0 +1,18 @@
+{
+  "switch": "So werden die Aufgaben angezeigt",
+  "list": "Liste",
+  "map": "Übersicht",
+  "label": "{{bot}} und die Aufgaben",
+  "last": "Letzte Nachricht",
+  "failed": "Letzter Workflow fehlgeschlagen",
+  "step": "Schritt {{at}} von {{of}}",
+  "nothingSaid": "Noch keine Nachricht",
+  "answer": "Antworten",
+  "openOf": "Chat von {{name}} öffnen",
+  "write": "Schreiben",
+  "more_one": "{{count}} weitere Anfrage",
+  "more_other": "{{count}} weitere Anfragen",
+  "empty": "Noch keine Aufgaben",
+  "emptyBody": "Schreib an {{bot}}. Jede gestartete Aufgabe erscheint hier und ist durch eine Linie verbunden.",
+  "writeBot": "An {{bot}} schreiben"
+}

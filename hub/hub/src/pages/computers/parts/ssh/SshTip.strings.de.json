@@ -1,0 +1,7 @@
+{
+  "tip": "Tipp: SSH ist optional. Du kannst das Terminal und den Agent auch direkt hier im Hub nutzen.",
+  "terminal": "Terminal öffnen",
+  "ask": "Agent fragen",
+  "own": "Verbinde dich aus deinem eigenen SSH-Client.",
+  "one": "{{name}} nimmt einen Schlüssel an, und ein Schlüssel gilt nur für einen Computer."
+}

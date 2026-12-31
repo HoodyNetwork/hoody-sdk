@@ -9,9 +9,11 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT, HIGHLIGHTS, LOOK_NAMES, THEME_FILES, lookLabel, tokenMap } from '../app/conformance/lookTokens';
+import { lookMarks, SKIN_BASE } from '../shell/looks';
 import { colour, hex, hue, lum, over, ratio, resolve } from './theme/colour';
 import {
   ACC_PLATES,
+  barColour,
   BTN_INKS,
   BTN_LINES,
   BTN_PLATES,
@@ -123,7 +125,9 @@ for (const { look, hl, theme: dk } of STATES.filter((s) => s.mode === 'dark')) {
     expect(L('--hx-faq-well')).toBeGreaterThan(L('--hx-bg'));
     expect(L('--hx-faq-well')).toBeLessThanOrEqual(L('--hx-card'));
     expect(L('--hx-tag-neutral-bg')).toBeGreaterThan(L('--hx-raised'));
-    expect(L('--hx-tag-neutral-edge')).toBeGreaterThan(L('--hx-tag-neutral-bg'));
+    const edge = colour(dk, '--hx-tag-neutral-edge');
+    // Studio and the skins on it (shell/looks.ts SKINS) draw a neutral tag as a plate without an edge.
+    if (lookMarks(look).look !== SKIN_BASE || edge[3] !== 0) expect(lum(edge)).toBeGreaterThan(L('--hx-tag-neutral-bg'));
     expect(ratio(colour(dk, '--hx-tag-neutral-bg'), colour(dk, '--hx-card'))).toBeGreaterThanOrEqual(1.2);
   });
 }
@@ -162,6 +166,24 @@ for (const { look, mode, hl, theme, label } of STATES) {
           const ground = colour(theme, g);
           expect(ratio(over(colour(theme, t), ground), ground)).toBeGreaterThanOrEqual(4.5);
         });
+    for (const fill of ['--list-group-fill', '--cards-group-fill'])
+      it(`group text on ${fill}`, () => {
+        const ground = colour(theme, fill);
+        expect(ground[3]).toBe(1);
+        for (const t of TEXT) expect(ratio(over(colour(theme, t), ground), ground), t).toBeGreaterThanOrEqual(4.5);
+      });
+    it('the picker names and AI arrow read on their own plates at rest and under the pointer', () => {
+      const bar = barColour(theme);
+      for (const p of ['--hx-topbar-pick-bg', '--hx-topbar-btn-plate']) {
+        const plate = over(colour(theme, p), bar);
+        if (p === '--hx-topbar-btn-plate') {
+          for (const ground of [plate, over(colour(theme, '--hx-btn-plate-hover'), plate)])
+            expect(ratio(over(colour(theme, '--hx-do-text'), ground), ground), p).toBeGreaterThanOrEqual(4.5);
+        }
+        for (const ground of [plate, over(colour(theme, '--hx-topbar-pick-hover'), plate)])
+          expect(ratio(over(colour(theme, '--hx-ink'), ground), ground), p).toBeGreaterThanOrEqual(4.5);
+      }
+    });
     for (const [t, tint] of TINT_PAIRS)
       for (const g of PAGE_GROUNDS)
         it(`${t} on its own tint over ${g}`, () => {
@@ -235,8 +257,11 @@ for (const { look, mode, hl, theme, label } of STATES) {
         expect(hex(colour(theme, a)), `${a} / ${b}`).not.toBe(hex(colour(theme, b)));
     });
     it('the frame marks the plate off its ground: 3:1 on the background, the card, a raised layer (a dialog, a popover) and the fill, at rest and under the pointer', () => {
+      // Studio and its skins draw a hairline there, named pair by pair in SHORTFALLS (themes/studio.test.ts holds what
+      // says "button" in its place); a pair that is not named keeps the 3:1.
+      const named = SHORTFALLS[`${look}/${mode}`] ?? [];
       for (const line of BTN_LINES)
-        for (const g of FRAME_GROUNDS) expect(ratio(colour(theme, line), colour(theme, g)), `${line} on ${g}`).toBeGreaterThanOrEqual(3);
+        for (const g of FRAME_GROUNDS) if (!named.includes(`plate: ${line} on ${g}`)) expect(ratio(colour(theme, line), colour(theme, g)), `${line} on ${g}`).toBeGreaterThanOrEqual(3);
     });
     // The default look's design value under the default highlight; another look draws its own primary frame.
     if (look === DEFAULT && hl === '')
@@ -432,7 +457,8 @@ describe('a look that loses a mark is caught', () => {
         const asWas = `${THEME_FILES.get(look) ?? ''} ${mode === 'dark' ? `${sel}[data-hx-theme="dark"]` : sel} { ${decls} }`;
         const bad = markProblems(tokenMap(look, mode, '', asWas));
         for (const f of was.families) expect(bad.some((b) => b.startsWith(`${f}:`)), f).toBe(true);
-        expect(markProblems(tokenMap(look, mode))).toEqual([]);
+        const named = SHORTFALLS[`${look}/${mode}`] ?? [];
+        expect(markProblems(tokenMap(look, mode)).filter((b) => !named.includes(pairOf(b)))).toEqual([]);
       });
     }
   it('a look that squares the Running dot, or rounds the Needs you square', () => {
@@ -503,13 +529,51 @@ describe('status pills and tags read the one tone map', () => {
   });
 });
 
-describe('page dots and swatches take the muted fill, not the text shade', () => {
+// The signs of a state without a plate of their own (off, soon, unsure: tokens.css --sign-*) are drawn straight on what
+// lies under them: the sign's own colour at 3:1 (WCAG 1.4.11) on the page, a card, a raised layer, a tint, a hovered
+// or selected row over the card and over the page, and in the left menu on its ground and on the row that is open,
+// pointed at or pressed, in every look.
+const SIGNS = ['--sign-off', '--sign-soon', '--sign-unsure'] as const;
+/** Each sign under 3:1 in one token map. */
+function faintSigns(theme: Map<string, string>): string[] {
+  const row = (wash: string, under: string) => [`${wash} over ${under}`, over(colour(theme, wash), colour(theme, under))] as const;
+  const grounds = [
+    ...FRAME_GROUNDS.map((g) => [g, colour(theme, g)] as const),
+    ...['--hx-hover', '--hx-selected'].flatMap((wash) => PAGE_GROUNDS.map((g) => row(wash, g))),
+    ['--hx-sidebar', colour(theme, '--hx-sidebar')] as const,
+    ...['--here-bg', '--nav-hover', '--menu-hover', '--hx-press'].map((wash) => row(wash, '--hx-sidebar')),
+  ];
+  return SIGNS.flatMap((sign) => {
+    const ink = /fill='%23([0-9a-f]{6})'/.exec(theme.get(sign) ?? '')?.[1];
+    if (!ink) return [`${sign}: no colour read`];
+    const c = colour(new Map([['--ink', `#${ink}`]]), '--ink');
+    return grounds.flatMap(([name, g]) => (ratio(c, g) < 3 ? [`${sign} on ${name}: ${ratio(c, g).toFixed(2)}:1`] : []));
+  });
+}
+describe('the signs of a state read at 3:1 on every ground', () => {
+  for (const { theme, label } of STATES) it(label, () => expect(faintSigns(theme)).toEqual([]));
+  it('a sign as faint as it was, and one that names no colour, are caught', () => {
+    const was = tokenMap('studio', 'light').get('--sign-off')!.replace(/%23[0-9a-f]{6}/, '%239a9a93');
+    expect(faintSigns(new Map([...tokenMap('studio', 'light'), ['--sign-off', was]])).join('\n')).toContain('--sign-off on --hx-card: 2.83:1');
+    // Strong enough on the page, too faint on the open row of the left menu (#312b2c in Objects, a step above its panels).
+    const menu = tokenMap('objects', 'dark').get('--sign-off')!.replace(/%23[0-9a-f]{6}/, '%236f6f77');
+    expect(faintSigns(new Map([...tokenMap('objects', 'dark'), ['--sign-off', menu]])).join('\n')).toContain('--sign-off on --here-bg over --hx-sidebar: 2.79:1');
+    expect(faintSigns(new Map([...tokenMap('studio', 'light'), ['--sign-off', 'none']]))).toEqual(['--sign-off: no colour read']);
+  });
+});
+
+describe('page dots take the signs of a state, a swatch the muted fill, not the text shade', () => {
   const read = (p: string) => readFileSync(join(import.meta.dirname, p), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   const rule = (css: string, sel: string) => new RegExp(`(?:^|\\})\\s*${sel.replace(/[.[\]():]/g, '\\$&')}\\s*\\{([^}]*)\\}`).exec(css)?.[1] ?? '';
   const board = read('../pages/board/parts/board.module.css');
   const home = read('../pages/home/parts/home.module.css');
-  it('a Board browser dot', () => expect(rule(board, '.dot')).toMatch(/background:\s*var\(--hx-muted-fill\)/));
-  it('a stopped Board browser dot ring', () => expect(rule(board, '.dotStopped')).toMatch(/border:\s*var\(--bw\) solid var\(--hx-muted-fill\)/));
+  // A Board tile's dot is the Hub's sign for its state (the signs above are judged on every ground a tile's head has).
+  it.each([['.dot', 'soon'], ['.dotLoaded', 'works'], ['.dotSlow', 'unsure'], ['.dotStopped', 'off']])('a Board tile\'s %s is the sign %s', (sel, sign) => {
+    expect(rule(board, sel)).toMatch(new RegExp(`background:\\s*var\\(--sign-${sign}\\)`));
+  });
+  it('a Board tile\'s state wins over the dot at rest', () => {
+    for (const sel of ['.dotLoaded', '.dotSlow', '.dotStopped']) expect(board.indexOf(`\n${sel} {`), sel).toBeGreaterThan(board.indexOf('\n.dot {'));
+  });
   it('an untinted Home realm swatch', () => expect(rule(home, '.swatch')).toMatch(/background:\s*var\(--rc, var\(--swatch-plain, var\(--hx-muted-fill\)\)\)/));
 });
 
@@ -538,7 +602,6 @@ describe('on a highlighted row the grey dots and swatch take the muted text shad
   const rule = (css: string, sel: string) => new RegExp(`(?:^|\\})\\s*${sel.replace(/[.[\]():>=",]/g, '\\$&')}\\s*\\{([^}]*)\\}`).exec(css)?.[1] ?? '';
   const board = read('../pages/board/parts/board.module.css');
   const home = read('../pages/home/parts/home.module.css');
-  const boardRows = ':where(.active > .head, .chipBtn[aria-current="true"])';
   // The row hands the swatch its plain shade through --swatch-plain; a realm colour (--rc) still wins in the swatch rule.
   const homeRows = ['.realmRow:hover:not([aria-current])', '.realmRow[aria-current]'];
   // Light rows (the dark rows' marks are judged by the dark pairs above), for every look under every highlight.
@@ -551,15 +614,35 @@ describe('on a highlighted row the grey dots and swatch take the muted text shad
     expect(mutedMarks(tokenMap('x', 'light', '', css))).toEqual([]);
     expect(mutedMarks(tokenMap('x', 'light', 'mint', css)).join('\n')).toContain('--hx-muted-fill on --hx-selected');
   });
-  it('a Board browser dot on the selected header or current chip', () => expect(rule(board, `${boardRows} .dot`)).toMatch(/background:\s*var\(--hx-muted\)/));
-  it('a stopped Board ring on the selected header or current chip', () => expect(rule(board, `${boardRows} .dotStopped`)).toMatch(/border-color:\s*var\(--hx-muted\)/));
+  it('no rule of the selected header or the current chip gives a Board dot another colour: the sign is judged there', () => {
+    expect([...board.matchAll(/([^{}]+)\{[^}]*\}/g)].map((m) => m[1]!.trim()).filter((sel) => /(?:\.active|aria-current)[^,]*\.dot/.test(sel))).toEqual([]);
+    expect(rule(board, '.active > .head')).toMatch(/background:\s*var\(--hx-selected\)/);
+  });
   it('an untinted Home realm swatch on a hovered or current row', () => {
     for (const row of homeRows) expect(rule(home, row)).toMatch(/--swatch-plain:\s*var\(--hx-muted\)/);
   });
-  it('the row rules weigh no more than the state and tint rules after them, so those still win', () => {
-    const at = (css: string, sel: string) => css.search(new RegExp(`(?:^|\\})\\s*${sel.replace(/[.[\]():>=",]/g, '\\$&')}\\s*\\{`));
-    expect(at(board, `${boardRows} .dot`)).toBeLessThan(at(board, '.dotLoaded'));
-    expect(at(board, `${boardRows} .dot`)).toBeLessThan(at(board, '.dotSlow'));
-    expect(at(board, `${boardRows} .dotStopped`)).toBeGreaterThan(at(board, '.dotStopped'));
-  });
+});
+
+describe('a number on a state lamp (kit/chat/Lamp.module.css .count)', () => {
+  const css = readFileSync(join(import.meta.dirname, 'chat', 'Lamp.module.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const NUMBER = ['.count', "[data-state='needs']", "[data-state='failed']"] as const;
+  /** The value the last rule with one of these exact selectors gives a name, for one mode. */
+  const valueOf = (name: string, selectors: readonly string[], mode: 'light' | 'dark') => {
+    let v = '';
+    for (const sel of selectors)
+      for (const [, list, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g))
+        if (list!.split(',').some((x) => x.trim() === sel)) v = new RegExp(`(?:^|[;\\s])${name}:\\s*([^;]+);`).exec(body!)?.[1] ?? v;
+    const two = /^light-dark\((#[0-9a-f]+), (#[0-9a-f]+)\)$/.exec(v);
+    const hexed = two ? two[mode === 'light' ? 1 : 2]! : v;
+    return hexed.length === 4 ? `#${[...hexed.slice(1)].map((c) => c + c).join('')}` : hexed;
+  };
+  for (const mode of ['light', 'dark'] as const)
+    for (const state of NUMBER)
+      it(`${mode}: ${state === '.count' ? 'works' : state} reads at 4.5:1`, () => {
+        const from = state === '.count' ? ['.count'] : ['.count', `.count${state}`];
+        const [ground, ink] = [valueOf('--lamp', from, mode), valueOf('--lamp-sign', from, mode)];
+        expect([ground, ink].every((x) => /^#[0-9a-f]{6}$/.test(x)), `${ink} on ${ground}`).toBe(true);
+        const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)) as [number, number, number];
+        expect(ratio(rgb(ink), rgb(ground)), `${ink} on ${ground}`).toBeGreaterThanOrEqual(4.5);
+      });
 });

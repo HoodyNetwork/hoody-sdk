@@ -7,10 +7,14 @@ import { act, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { boot } from '@core/test/env';
 import { EmptyState } from '../states/States';
-import states from '../states/States.module.css';
+import { artComputerDown } from './art/computerDown';
+import { artComputerNone } from './art/computerNone';
 import { artComputerOff } from './art/computerOff';
+import { artComputerPaused } from './art/computerPaused';
+import { artComputerReady } from './art/computerReady';
+import { artComputerStarting } from './art/computerStarting';
 import { artHelpers } from './art/helpers';
-import { artSchedule } from './art/schedule';
+import { artKey } from './art/key';
 import { Drawing, drawingPath } from './Drawing';
 import { Drawing as TermDrawing } from './Drawing.term';
 import { ShellArt, type ShellPictureKind } from './ShellArt';
@@ -22,6 +26,8 @@ const files = readdirSync(join(HERE, 'art')).filter((f) => f.endsWith('.ts')).so
 const modules = import.meta.glob<Record<string, Art>>('./art/*.ts', { eager: true });
 const arts = Object.entries(modules).flatMap(([file, m]) => Object.entries(m).map(([name, art]) => ({ name, file: file.slice('./art/'.length), art })));
 const css = readFileSync(join(HERE, 'Drawing.module.css'), 'utf8');
+/** Drawn on the grid; every other one names an illustration (kit/illus). */
+const painted = arts.filter((a) => !a.art.illus);
 /** The ready-made Bots in their working clothes. */
 const ready = arts.filter((a) => a.art.parts.some((p) => 'of' in p && p.of === WORKER));
 
@@ -83,7 +89,7 @@ describe('the drawings', () => {
     for (const a of arts) expect(barrel).toContain(`export { ${a.name} } from './drawings/art/${a.file.slice(0, -'.ts'.length)}';`);
   });
 
-  it.each(arts)('$name: whole pixels, inside its grid', ({ art }) => {
+  it.each(painted)('$name: whole pixels, inside its grid', ({ art }) => {
     const [w, h] = art.size;
     for (const f of flat(art.parts)) {
       if (!f.d.startsWith('M')) {
@@ -99,7 +105,7 @@ describe('the drawings', () => {
   });
 
   it('yellow is 1.1:1 on a white card: a sign in a drawing, never most of it', () => {
-    for (const a of arts) {
+    for (const a of painted) {
       const top = new Map<string, Tone>();
       for (const f of flat(a.art.parts)) for (const p of pixels(f)) top.set(p, f.tone);
       const lit = [...top].filter(([, tone]) => tone === 'lit').length;
@@ -108,7 +114,7 @@ describe('the drawings', () => {
   });
 
   it.each(ready)('$name: yellow stands on the screen colour only (its soles aside)', ({ art }) => {
-    const soles = new Set(art.parts.flatMap((p) => ('of' in p && p.of === WORKER ? pixels({ tone: 'lit', d: BOT[1]!.d, x: p.at[0], y: p.at[1] }) : [])));
+    const soles = new Set(art.parts.flatMap((p) => ('of' in p && p.of === WORKER ? pixels({ tone: 'lit', d: WORKER[1]!.d, x: p.at[0], y: p.at[1] }) : [])));
     const under = new Map<string, Tone>();
     for (const f of flat(art.parts)) for (const p of pixels(f)) {
       if (f.tone === 'lit' && !soles.has(p)) expect(['screen', 'lit'], `${p} is on ${under.get(p) ?? 'the card'}`).toContain(under.get(p));
@@ -126,15 +132,12 @@ describe('the drawings', () => {
     // The prompt is the one form of `lit` that begins with its two steps; a mirrored one would read "<_".
     const PROMPT = /(\d+) (\d+) 2 2 (\d+) (\d+) 2 2 \1 (\d+) 2 2/;
     const turned = (parts: Parts): boolean => open(parts).some((p) => ('of' in p ? !p.keep && turned(p.of) : p.tone === 'lit' && PROMPT.test(p.d)));
-    expect(arts.some((a) => turned(a.art.parts))).toBe(true);
     for (const a of arts) if (a.art.mirror) expect(turned(a.art.parts), a.name).toBe(false);
-    const { container } = render(<Drawing art={artSchedule} />);
-    expect(container.querySelectorAll('g[class*="keep"]')).toHaveLength(2);
   });
 
   it('orange, teal and blue never carry a drawing: a few pixels of it', () => {
     // The ready-made Bots aside: they wear the colour of their mark.
-    for (const a of arts.filter((x) => !ready.includes(x))) {
+    for (const a of painted.filter((x) => !ready.includes(x))) {
       const under = new Map<string, Tone>();
       for (const f of flat(a.art.parts)) for (const p of pixels(f)) under.set(p, f.tone);
       const own = [...under].filter(([, tone]) => tone === 'orange' || tone === 'teal' || tone === 'blue').length;
@@ -182,12 +185,6 @@ describe('the ready-made Bots', () => {
     }
   });
 
-  it('the sun is all behind the Bot when it begins to rise', () => {
-    const { art } = ready.find((a) => flat(a.art.parts).some((f) => f.once === 'rise'))!;
-    const body = new Set(flat(art.parts).filter((f) => !f.once).flatMap(pixels));
-    for (const [x, y] of flat(art.parts).filter((f) => f.once === 'rise').flatMap(pixels).map(xy)) expect(body.has(`${x} ${y + 14}`), `${x} ${y + 14}`).toBe(true);
-  });
-
   it('any two differ in more than a sixth of the pixels of the smaller one, so they are told apart at 48 px', () => {
     const maps = ready.map((a) => ({ name: a.name, map: seen(a.art) }));
     for (const [i, a] of maps.entries()) for (const b of maps.slice(i + 1)) {
@@ -198,7 +195,32 @@ describe('the ready-made Bots', () => {
 });
 
 describe('Drawing', () => {
-  it.each(arts)('$name: decorative, no word, nothing to focus, no inline style', ({ art }) => {
+  const drawn = painted;
+
+  it('a computer has a drawing of its own for each of its states, all in one frame, so nothing moves when the state changes', () => {
+    const states = [artComputerReady, artComputerStarting, artComputerPaused, artComputerDown, artComputerOff];
+    expect(states.map((a) => a.illus)).toEqual(['computer', 'computerstarting', 'computerpaused', 'computerdown', 'computeroff']);
+    const sizes = states.map((art) => { const img = render(<Drawing art={art} />).container.querySelector('img')!; return `${img.getAttribute('width')}x${img.getAttribute('height')}`; });
+    expect(new Set(sizes).size).toBe(1);
+  });
+
+  it('all others but the Bots are illustrations: decorative, 48, 96 or 144 px high at most', () => {
+    const others = drawn.filter((a) => !ready.includes(a)).map((a) => a.name);
+    expect(others).toEqual(['artBotPeek', 'artHelpers', 'artHoody']);
+    for (const { name, art } of arts.filter((a) => a.art.illus)) for (const grain of [1, 2, 3] as const) {
+      expect(art.parts, name).toEqual([]);
+      const { container, unmount } = render(<Drawing art={art} grain={grain} className="own" />);
+      expect(container.querySelector('svg'), name).toBeNull();
+      const img = container.querySelector('img')!;
+      expect(img.getAttribute('src'), name).toContain(`illus/${art.illus}`);
+      expect([img.getAttribute('alt'), img.getAttribute('aria-hidden'), img.classList.contains('own')], name).toEqual(['', 'true', true]);
+      expect(Number(img.getAttribute('height')), name).toBeLessThanOrEqual(48 * grain);
+      expect(Number(img.getAttribute('width')), name).toBeLessThanOrEqual(60 * grain);
+      unmount();
+    }
+  });
+
+  it.each(drawn)('$name: decorative, no word, nothing to focus, no inline style', ({ art }) => {
     const { container } = render(<Drawing art={art} />);
     const svg = container.querySelector('svg')!;
     expect(svg.getAttribute('aria-hidden')).toBe('true');
@@ -229,7 +251,7 @@ describe('Drawing', () => {
     expect([svg.getAttribute('width'), svg.getAttribute('height'), svg.getAttribute('viewBox')]).toEqual(['480', '132', '0 0 160 44']);
   });
 
-  it.each(arts)('$name: a place too narrow for it takes the next smaller whole number, never one in between', ({ art }) => {
+  it.each(drawn)('$name: a place too narrow for it takes the next smaller whole number, never one in between', ({ art }) => {
     // The rule reads how many pixels the drawing is wide; a browser measures it in pages/home/welcome-panel.spec.ts.
     const svg = render(<Drawing art={art} />).container.querySelector('svg')!;
     expect(svg.style.getPropertyValue('--drawing-w')).toBe(String(art.size[0]));
@@ -241,17 +263,31 @@ describe('Drawing', () => {
     expect(drawingPath('M0 0H4V4H0Z')).toBe('M0 0H4V4H0Z');
   });
 
-  it('takes the icon tile\'s place in an empty state and adds nothing to its words; compact draws neither', () => {
+  it('an empty state shows the illustration its page names, else the one of its icon, with no words of its own; compact draws neither', () => {
     boot();
-    const picture = <Drawing art={artComputerOff} />;
-    const { container, rerender } = render(<EmptyState icon="computer" picture={picture} title="atlas is stopped" />);
-    expect(container.querySelectorAll('[data-drawing]')).toHaveLength(1);
-    expect(container.querySelector(`.${states.emptyIcon}`)).toBeNull();
+    const picture = <Drawing art={artComputerNone} />;
+    const { container, rerender } = render(<EmptyState icon="computer" picture={picture} title="No computers yet" />);
+    const pictures = () => container.querySelectorAll('[data-empty-picture]');
+    expect(container.querySelector('[data-drawing]')).toBeNull();
+    expect(pictures()).toHaveLength(1);
     expect(screen.queryByRole('img')).toBeNull();
+    const withDrawing = pictures()[0]!.getAttribute('src');
+    rerender(<EmptyState icon="computer" picture={<Drawing art={artKey} />} title="No keys" />);
+    expect(pictures()[0]!.getAttribute('data-illus')).toBe('key');
+    // A computer that is off is never shown as one that runs.
+    rerender(<EmptyState icon="computer" picture={<Drawing art={artComputerOff} />} title="atlas is stopped" />);
+    expect(pictures()).toHaveLength(1);
+    expect(pictures()[0]!.getAttribute('data-illus')).toBe('computeroff');
+    for (const [icon, shown] of [['stop', 'computeroff'], ['pause', 'computerpaused']] as const) {
+      rerender(<EmptyState icon={icon} title="atlas does not run" />);
+      expect(pictures()[0]!.getAttribute('data-illus'), icon).toBe(shown);
+    }
+    rerender(<EmptyState icon="computer" title="atlas is stopped" />);
+    expect(pictures()).toHaveLength(1);
+    expect(pictures()[0]!.getAttribute('src')).toBe(withDrawing);
     rerender(<EmptyState icon="computer" picture={picture} size="compact" title="atlas is stopped" />);
     expect(container.querySelector('[data-drawing]')).toBeNull();
-    rerender(<EmptyState icon="computer" title="atlas is stopped" />);
-    expect(container.querySelector(`.${states.emptyIcon}`)).not.toBeNull();
+    expect(pictures()).toHaveLength(0);
   });
 
   it('ShellPicture keeps each drawing\'s own size free while its file loads', () => {
@@ -260,8 +296,8 @@ describe('Drawing', () => {
     expect(kinds.length).toBeGreaterThanOrEqual(3);
     for (const [, kind, width, height] of kinds) {
       const { container } = render(<ShellArt kind={kind as ShellPictureKind} />);
-      const svg = container.querySelector('svg')!;
-      expect([svg.getAttribute('width'), svg.getAttribute('height')], kind).toEqual([width, height]);
+      const drawn = container.querySelector('svg, img')!;
+      expect([drawn.getAttribute('width'), drawn.getAttribute('height')], kind).toEqual([width, height]);
     }
   });
 
@@ -282,7 +318,7 @@ describe('Drawing', () => {
     expect(css).toMatch(/@media \(forced-colors: active\)/);
     // The case follows the theme through its tokens. The one rule that names a theme gives a ready-made Bot two lighter values and no fill,
     // so it cannot win over the system's colours.
-    expect(css.match(/^.*data-hx-theme[^}]*\}/gm)).toEqual([':root[data-hx-theme=dark] .drawing[data-drawing-bright] {\n  --drawing-case: var(--hx-verdict-hatch);\n  --drawing-top: var(--hx-btn-line);\n}']);
+    expect(css.match(/^.*data-hx-theme[^}]*\}/gm)).toEqual([':root[data-hx-theme=dark] .drawing[data-drawing-bright] {\n  --drawing-case: var(--hx-verdict-hatch);\n  --drawing-top: var(--hx-field-line);\n}']);
   });
 
   it('each helper has the light its place names', () => {

@@ -1,8 +1,8 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Programs                                                 [Use with your agent]
+ Programs & apps                                          [Use with your agent]
  Open ports and aliases on atlas
-  Running programs   Apps   Ports & aliases
- ──────────────────────────━━━━━━━━━━━━━━━━━───────────────────────────────────
+  Background programs   Apps   Ports & aliases
+ ─────────────────────────────━━━━━━━━━━━━━━━━━────────────────────────────────
  ── Open ports ───────────────────────────────────────────────────────────────█
  Every port a program listens on. Web ports get an address you can open       █
  or share.                                                                    █
@@ -19,6 +19,6 @@
  is included.
  │ i No new addresses are possible right now. Try again later.
    Address                            Opens                        State
-   corner-bakery.link.example         node, port 3000              ● Off     ⋯
+   release-notes.link.example         node, port 3000              ● Off     ⋯
                                       Addresses on link.example
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

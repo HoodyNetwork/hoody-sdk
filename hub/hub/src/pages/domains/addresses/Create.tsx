@@ -1,14 +1,16 @@
 // Get a free address: a computer (unless the page has one), the app or script it opens, and a name. A create whose answer
 // was lost shows here instead of the form: Send again repeats it with its own key and choices, so it never makes two.
 import { newKey, useCurrentComputer } from '@core';
-import { Band, Beside, Button, ComputerPicker, Drawer, Facts, Form, FormSection, HeldBand, PageLinkTo, PickerField, Stack, useStrings } from '@kit';
+import { Band, Beside, Button, Drawer, Facts, Form, FormSection, HeldBand, PageLinkTo, PickerField, RowNote, Stack, useStrings } from '@kit';
+import { usePagesOf } from '@kit/pick';
 import { useEffect, useState } from 'react';
 import { links as billingLinks } from '../../billing/links';
-import { useNewComputer } from '../../computers/links';
+import { useLinkWho, useNewComputer } from '../../computers/links';
 import { identTarget, type CreateIdent } from './data';
 import { EMPTY_DRAFT, pickedOf, pickIn, targetOfDraft, type OpensDraft } from './draft';
-import { NameFields, OpensFields, nameReady, useApps, useName } from './Fields';
+import { NameFields, OpensFields, OpensPairs, nameReady, useApps, useName } from './Fields';
 import { targetReserved, type Address } from './logic';
+import { ComputerChoice } from '../parts/ComputerChoice';
 import strings from './strings.en.json';
 import { RefusedBand, useRefused, type AddressChanges } from './use';
 import { createOffText, nameOf, needsPlan, noDomainText, opensText, useLimitsNow, type Computers } from './words';
@@ -20,6 +22,7 @@ export function CreateDrawer({ ask, changes, computers, onClose, onMade }: {
   ask: CreateAsk; changes: AddressChanges; computers: Computers; onClose: () => void; onMade: (a: Address) => void;
 }) {
   const t = useStrings(strings);
+  const pages = usePagesOf();
   const now = useLimitsNow();
   const domains = now.limits?.domains ?? [];
   const [chosen, setChosen] = useState<string | undefined>(ask.computer);
@@ -45,6 +48,7 @@ export function CreateDrawer({ ask, changes, computers, onClose, onMade }: {
   const retry = create.held[create.held.length - 1];
   const sent = retry ? (retry.identity as CreateIdent) : null;
   const target = targetOfDraft(draft, apps);
+  const who = useLinkWho(computerId, target === null ? null : target.protocol === 'exec' ? 'kit' : target.protocol === 'https' ? { https: target.port } : target.port);
   const blocked = createOffText(t, now);
   /** The plan stands in the way: it is full, or no domain takes an address of it. */
   const plan = needsPlan(domains) || (now.full && !noDomainText(t, domains));
@@ -86,8 +90,9 @@ export function CreateDrawer({ ask, changes, computers, onClose, onMade }: {
       height="fit"
       isOpen
       onOpenChange={(o) => (o ? undefined : onClose())}
+      sign="web"
       title={t('new.title')}
-      subtitle={here ? t('new.subHere', { name: nameOf(t, computers.byId, ask.computer!) }) : t('new.sub')}
+      subtitle={here ? `${t('new.subHere', { name: nameOf(t, computers.byId, ask.computer!) })} ${who}` : who}
       dirty={dirty}
       {...(create.running ? {} : { guardParams: ['new'] })}
       busy={create.running}
@@ -119,18 +124,20 @@ export function CreateDrawer({ ask, changes, computers, onClose, onMade }: {
               items={[
                 { label: t('col.address'), value: `${sent.l}.${sent.d}` },
                 { label: t('col.opens'), value: opensText(t, identTarget(sent)) },
-                { label: t('col.computer'), value: nameOf(t, computers.byId, sent.c) },
+                { label: t('col.computer'), value: nameOf(t, computers.byId, sent.c), href: computers.byId.has(sent.c) ? pages.computer({ id: sent.c, name: nameOf(t, computers.byId, sent.c) }) : undefined },
               ]}
             />
           ) : (
             <>
+              {!plan && now.limits ? <RowNote>{now.limits.used === null ? t('limit.lineTotal', { total: now.limits.total }) : t('limit.room', { used: now.limits.used, total: now.limits.total })}</RowNote> : null}
               {plan && !refused.shown ? (
                 <Band tone="neutral" icon="info" actions={<PageLinkTo href={billingLinks.plans}>{t('limit.plans')}</PageLinkTo>}>{blocked}</Band>
               ) : null}
               <FormSection>
+                <OpensPairs>
                 {here ? null : (
                   <PickerField label={t('f.computer')} errorMessage={shown && computerId === undefined ? t('need.computer') : undefined}>
-                    <ComputerPicker
+                    <ComputerChoice
                       label={t('f.computer')}
                       computers={computers.loading ? undefined : computers.choices}
                       more={computers.more}
@@ -143,6 +150,7 @@ export function CreateDrawer({ ask, changes, computers, onClose, onMade }: {
                   </PickerField>
                 )}
                 <OpensFields computer={computer} apps={apps} reading={reading} draft={draft} onChange={setDraft} shown={shown} />
+                </OpensPairs>
                 <NameFields name={name} domains={domains} shown={shown} />
               </FormSection>
             </>

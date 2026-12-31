@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Notes                                                                   [Use with your agent]
+ Computers             │  The notes on your computers. Everyone who opens Notes on a computer
+ Files                 │  shares the same notes.
+ Bots                  │
+ Email               3 │
+ Domains               │  · No notes yet
+ Board                 │    Notes are saved on each of your computers, and none of them has a note
+ Demo                  │    yet.
+ Vault                 │
+                       │     + New note   [Open Notes on atlas]
+On atlas ▾             │
+ Programs & apps       │
+ Schedules             │
+ Scripts               │
+ Logs                  │
+ Tunnels               │
+▌Notes                 │
+ AI    Waiting for you │
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

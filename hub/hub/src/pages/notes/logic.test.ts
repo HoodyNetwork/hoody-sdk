@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Api, Settled } from './api';
 import { checkNote, createNote } from './flows';
-import { checkTitle, clean, createGuard, createOutcome, emptyIsError, emptyKinds, emptyNoneYet, emptyOpenTarget, emptyWays, fileName, listNote, newId, notesCode, parseRecent, readBack, stateOf } from './logic';
+import { capsState, checkTitle, clean, createGuard, createOutcome, emptyIsError, emptyKinds, emptyNoneYet, emptyOpenTarget, emptyWays, fileName, listNote, newId, notesCode, openRefusal, parseRecent, readBack, stateOf } from './logic';
 import type { Computer, CreateBody, Loaded, Rejection } from './types';
 
 const ID = 'a1b2c3d4e5f6a7b8c9d0e1f2';
@@ -20,6 +20,22 @@ describe('states', () => {
     expect(stateOf({ kind: 'unavailable', status: 502 })).toBe('unreachable');
     expect(stateOf({ kind: 'aborted' })).toBe('dropped');
     expect(stateOf({ kind: 'server', status: 500 })).toBe('unexpected');
+  });
+  it('says for good why an unused notebook was not opened, and lets the rest be tried again', () => {
+    expect(openRefusal({ state: 'notOwner' })).toBe('cantAdd');
+    expect(openRefusal({ state: 'noAccess' })).toBe('cantAdd');
+    expect(openRefusal({ state: 'protected' })).toBe('protected');
+    expect(openRefusal({ state: 'ok', me: null, recent: { items: [], partial: false, create: null } })).toBe('noPlace');
+    expect(openRefusal({ state: 'busy' })).toBeNull();
+    expect(openRefusal({ state: 'unreachable' })).toBeNull();
+    expect(openRefusal(null)).toBeNull();
+  });
+  it('calls Notes without the recent list older, used or not', () => {
+    const caps = (features: string[], hasNotebook?: boolean) => ({ service: 'hoody-notes', features, hasNotebook });
+    expect(capsState(caps([], false))).toBe('older');
+    expect(capsState(caps(['recent'], false))).toBe('unused');
+    expect(capsState(caps(['recent'], true))).toBe('ok');
+    expect(capsState(caps(['recent']))).toBe('ok');
   });
   it('trusts only Notes codes', () => {
     expect(notesCode(notesErr('bad_request', 400, 'parent_required'))).toBe('parent_required');
@@ -53,6 +69,15 @@ describe('recent', () => {
     expect(r?.items).toHaveLength(1);
     expect(r?.partial).toBe(true);
     expect(parseRecent({ items: 'x' }, null)).toBeNull();
+  });
+  it('names the Bot that changed a note last, and nobody else', () => {
+    const of = (lastWriter?: unknown) => parseRecent({ notebookId: ID, partial: false, create: null, items: [{ nodeId: ID, name: 'A', sectionName: 'S', changedAt: '2026-10-22T10:00:00Z', hasBody: true, ...(lastWriter === undefined ? {} : { lastWriter }) }] }, null);
+    expect(of({ kind: 'bot', id: 'b1', name: 'Atlas Bot' })?.items[0]?.bot).toBe('Atlas Bot');
+    for (const w of [undefined, null, 'bot', { kind: 'bot', id: 'b1' }, { kind: 'person', id: 'u1', name: 'Ada' }, { kind: 'agent', id: 's1', name: 'Agent chat' }]) {
+      const r = of(w);
+      expect(r?.partial).toBe(false);
+      expect(r?.items[0]).not.toHaveProperty('bot');
+    }
   });
 });
 

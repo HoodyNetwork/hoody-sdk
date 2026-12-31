@@ -1,4 +1,4 @@
- Rent a server                                                        [× Close]
+ ▪ Rent a server                                                      [× Close]
  1 Review │ 2 Confirm
  ──────────────────────────────────────────────────────────────────────────────
  Your purchase
@@ -12,10 +12,10 @@
  Wallet balance                                                          $42.50
 
  This charges at most $39.00. If the price goes up, you are asked again.
- Purchases are prepaid and not eligible for customer-requested refunds.
 
  [ ] I understand this purchase is not eligible for a customer-requested
      refund, and I agree to the Terms of Service and Privacy Policy.
+
 
 
 

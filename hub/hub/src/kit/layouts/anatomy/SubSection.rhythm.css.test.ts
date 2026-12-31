@@ -47,9 +47,10 @@ describe('SubSection rhythm', () => {
   it('stands the title of a part on a band as wide as the surface, its words on the text edge', () => {
     // Only on a surface (data-parts): a titled block on the page's ground has no edges for a band to run to.
     const band = rule(CSS, '[data-parts] .partBand::before');
-    expect(band.background).toBe('var(--hx-sec-bg)');
-    expect(band['inset-inline']).toBe('calc(-1 * var(--part-bleed, var(--sp-2)))');
-    expect(rule(CSS, '[data-parts] .partBand')['padding-block']).toBe('var(--sp-2)');
+    // A window draws a part's title without its grey (overlays/windowStyle.css); everywhere else the band has it.
+    expect(band.background).toBe('var(--part-fill, var(--hx-sec-bg))');
+    expect(band['inset-inline']).toBe('calc(-1 * var(--part-out, var(--part-bleed, var(--sp-2))))');
+    expect(rule(CSS, '[data-parts] .partBand')['padding-block']).toBe('var(--part-pad, var(--sp-2))');
     expect(rule(CSS, '[data-parts] .partBand')['padding-inline']).toBeUndefined();
     expect(rule(CSS, '.partBand::before')).toEqual({});
   });

@@ -1,6 +1,7 @@
 // Vitest: the "Other websites" setting names CORS wherever it is shown or chosen (the Link tab's glance, both link drawers),
 // says it is about calls from a browser, and the FAQ says servers and apps are not affected.
 import { describe, expect, it } from 'vitest';
+import { answerLines } from '@kit/layouts/faq.testing';
 import strings from './strings.en.json';
 
 const CORS_KEYS = ['linkGlance.cors', 'giveLink.cors', 'giveLink.corsHelp'] as const;
@@ -16,7 +17,8 @@ describe('the website setting says it is CORS', () => {
     expect(strings['giveLink.corsHelp']).toMatch(/from a browser/);
   });
   it('the FAQ answer says servers and apps are not affected', () => {
-    expect(strings['faq.corsLimits.a']).toMatch(/from a browser/);
-    expect(strings['faq.corsLimits.a']).toMatch(/Servers and apps are not affected\./);
+    const lines = answerLines(strings['faq.corsLimits.a']);
+    expect(lines[0]).toMatch(/from a browser/);
+    expect(lines).toContain('Servers and apps are not affected');
   });
 });

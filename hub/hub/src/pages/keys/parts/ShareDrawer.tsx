@@ -11,7 +11,6 @@ import {
   type DrawerProps,
   Facts,
   FormSection,
-  Icon,
   RadioGroup,
   RowNote,
   CellLines,
@@ -19,6 +18,8 @@ import {
   Notice,
   OutcomeBanner,
   PickerPanel,
+  PickField,
+  RealmHelp,
   Row,
   SegmentedControl,
   Spinner,
@@ -34,6 +35,7 @@ import {
   hubLocale,
   unisolateShown,
 } from "@kit";
+import { usePagesOf } from "@kit/pick";
 import {
   alive,
   capture,
@@ -44,7 +46,7 @@ import {
   type Ctx,
   type HeldSecret,
 } from "@core";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import {
   elsewhereOfChange,
   heldElsewhere,
@@ -108,6 +110,7 @@ import { ElsewhereNote } from "./Elsewhere";
 import { IpAllowlistField } from "./IpAllowlistField";
 import { Panel } from "./MintPanels";
 import { ShareComputers } from "./ShareComputers";
+import { ShareReview } from "./ShareReview";
 import { ShareShown, shareApiUrl, sharePromptOf } from "./ShareShown";
 import { realmName } from "./words";
 import s from "./keys.module.css";
@@ -130,6 +133,9 @@ type Phase =
   | { kind: "pending"; reading: boolean; failed: boolean }
   | { kind: "lost"; id: string | null };
 
+const WEB = hostEnv().browserPage === true;
+/** Two short fields share a line in the browser. */
+const sideBySide = (fields: ReactNode) => (WEB ? <div className={s.sharePair}>{fields}</div> : fields);
 const AREAS: readonly ShareArea[] = ["computers", "inside", "features", "projects", "network"];
 const TAG_ORDER: readonly ShareTag[] = ["money", "undo", "secrets", "outlast", "account"];
 /** The whole offer as a catalogue: what a right turns on with it, whatever the server lists now. */
@@ -167,6 +173,8 @@ export interface ShareDrawerProps {
   realm: string;
   /** In All realms: the realm picked when the drawer opens (a link named it); the person can still change it. */
   preselect?: string;
+  /** What the person already chose to give, on the empty page's tiles. */
+  start?: Exclude<ShareStart, "custom" | "all">;
   /** The ledger of the realm being shared (changes with the picked realm in All realms). */
   ledgerOf: (realm: string) => LedgerEntry[];
   onClose: () => void;
@@ -180,6 +188,7 @@ export function ShareDrawer({
   realms,
   realm,
   preselect,
+  start = "see",
   ledgerOf,
   onClose,
   onChanged,
@@ -189,6 +198,7 @@ export function ShareDrawer({
   const freshList = useFreshList();
   const go = useGo();
   const realmsLink = usePageLink("realms");
+  const pages = usePagesOf();
   const mint = useShareMint();
   const stop = useStopShare();
   const settleChange = useSettleChange();
@@ -218,8 +228,8 @@ export function ShareDrawer({
   // the one selection every view and the body read.
   // A replacement starts from the old share's rights and limits; a new share from See only, 7 days.
   const [from] = useState(() => (replace ? replaceStart(replace.raw) : null));
-  const [ticked, setTicked] = useState<string[]>(from?.ticked ?? []);
-  const [pick, setPick] = useState<ShareStart>(from ? startOf(from.ticked) : "see");
+  const [ticked, setTicked] = useState<string[]>(from?.ticked ?? [...SHARE_STARTS[start]]);
+  const [pick, setPick] = useState<ShareStart>(from ? startOf(from.ticked) : start);
   const [ends, setEnds] = useState<string>(from?.at ? "pick" : String(DEFAULT_DAYS));
   const [at, setAt] = useState<number | null>(from?.at ?? null);
   const [ips, setIps] = useState(from?.ips ?? "");
@@ -303,16 +313,13 @@ export function ShareDrawer({
   const effective = effectiveRights(ticked, known);
   const effKey = effective.join(",");
   const rightWords = (p: string) => t(`share.r.${p}` as "share.r.computers.read");
-  // Show the same consequences on each permission in Custom and on the final Review (Icon sibling of RowNote for terminal safety).
+  // Show the same consequences on each permission in Custom and on the final Review.
   const consequence = (path: string) => {
     const tags = tagsOf(path);
     if (!tags.length) return null;
     const danger = tags.includes("undo") || tags.includes("secrets");
     return (
-      <Row gap={1} align="center">
-        <Icon name={danger ? "warn" : "info"} size="sm" tone={danger ? "dangerQuiet" : "muted"} />
-        <RowNote>{tags.map((tag) => t(`share.tag.${tag}`)).join(" · ")}</RowNote>
-      </Row>
+      <RowNote sign={{ icon: danger ? "warn" : "info", tone: danger ? "dangerQuiet" : "muted" }}>{tags.map((tag) => t(`share.tag.${tag}`)).join(" · ")}</RowNote>
     );
   };
   const tagCountText = (rights: readonly string[]) =>
@@ -539,7 +546,7 @@ export function ShareDrawer({
           title: t("share.latePending"),
           tone: "unknown",
           // Only a read: the Shared access tab shows the share once listed, or its held state with Check again.
-          action: { label: t("share.checkShared"), onAction: () => go(links.shared) },
+          action: { from: ctx, label: t("share.checkShared"), onAction: () => go(links.shared) },
           /* noDetails: the answer was lost (pending), so there is no rejection to show */
         });
       else setPhase({ kind: "pending", reading: false, failed: false });
@@ -742,7 +749,7 @@ export function ShareDrawer({
   > = {};
   // Review freezes the instant, including for a duration. The preview never controls scope.
   const end = step === "review" ? reviewedEnd : limits.days === null ? at : Date.now() + limits.days * 86400000;
-  const date = end ? new Intl.DateTimeFormat(hubLocale(), { month: "short", day: "numeric" }).format(end) : "";
+  const date = end ? new Intl.DateTimeFormat(hubLocale(), { month: "short", day: "numeric", year: "numeric" }).format(end) : "";
   const preset = t(`share.start.${pick}`);
   const count = computers.isError || computers.data?.more ? undefined : computers.data?.rows.length;
   const summary = count === undefined
@@ -876,7 +883,8 @@ export function ShareDrawer({
         ) : undefined,
     };
   } else if (step === "review" && reviewed) {
-    // The Review shows exactly the selection Create sends: per area, in plain words with their tags.
+    // The Review shows exactly the selection Create sends, in plain words with their tags: the web in ShareReview, the
+    // terminal per area.
     const held = reviewed;
     const endMs = reviewedEnd;
     const tagKinds = TAG_ORDER.filter((tg) => held.some((r) => tagsOf(r).includes(tg)));
@@ -911,13 +919,29 @@ export function ShareDrawer({
               </ul>
             </Band>
           )}
+          {WEB ? (
+            <ShareReview
+              lead={t(who.trim() ? "share.rvLeadFor" : "share.rvLead", { who: who.trim(), preset, realm: place, date: endMs ? localTime(endMs) : "" })}
+              end={endMs ? `${ZONE} · ${utc(new Date(endMs).toISOString())}` : undefined}
+              reach={[
+                count === undefined ? t("share.compEvery") : count === 0 ? t("share.compNone") : t("share.rvReach", { count }),
+                ips.trim()
+                  ? t(who.trim() ? "share.rvFromFor" : "share.rvFrom", { ips: ips.trim() })
+                  : t(who.trim() ? "share.rvAnywhereFor" : "share.rvAnywhere"),
+              ]}
+              held={held}
+              tags={tagKinds}
+              isNew={!!from}
+            />
+          ) : (
+          <>
           <FormSection title={t("share.rvTitle")} description={t("share.introNext")}>
             <Facts
               layout="spec"
               columns={1}
               label={t("share.rvTitle")}
               items={[
-                { label: t("share.rvRealm"), value: place },
+                { label: t("share.rvRealm"), value: place, href: target ? pages.realm({ id: target, name: place }) : undefined },
                 { label: t("share.colCan"), value: preset },
                 {
                   label: t("share.rvEnds"),
@@ -944,21 +968,12 @@ export function ShareDrawer({
             </FormSection>
           )}
           <SubSection title={t("share.rvCan")} state={{ kind: "ready" }}>
-            {/* The web shows one ruled row an area: its name, then what they can do. The terminal lists them. */}
-            {hostEnv().browserPage === true ? (
-              <Facts
-                columns={1}
-                label={t("share.rvCan")}
-                items={canAreas.map(({ area, rights }) => ({ label: areaName(area), value: rights }))}
-              />
-            ) : (
-              canAreas.map(({ area, rights }) => (
-                <div key={area} className={s.reviewArea}>
-                  <RowNote>{areaName(area)}</RowNote>
-                  {rights}
-                </div>
-              ))
-            )}
+            {canAreas.map(({ area, rights }) => (
+              <div key={area} className={s.reviewArea}>
+                <RowNote>{areaName(area)}</RowNote>
+                {rights}
+              </div>
+            ))}
           </SubSection>
           <SubSection title={from ? t("share.rvCantNew") : t("share.rvCant")} description={t("share.cant.never")} state={{ kind: "ready" }}>
             <ul className={s.reviewList}>
@@ -972,6 +987,8 @@ export function ShareDrawer({
           </SubSection>
           <ShareComputers realm={picked} q={computers} locked={locked} />
           <Notice block title={t("share.noteTitle")}>{t("share.notePrograms")}</Notice>
+          </>
+          )}
           {/* The kit's one live line, kept mounted so the words are heard as they arrive; the spinner is only its mark. */}
           <StatusLine>
             {phase.kind === "sending" ? (
@@ -992,7 +1009,8 @@ export function ShareDrawer({
     );
     foot = {
       busy: phase.kind === "sending",
-      reason: isBlocked && phase.kind !== "sending" ? t("share.createBlocked") : summary,
+      // The web's first sentence already says who, how much and until when.
+      reason: isBlocked && phase.kind !== "sending" ? t("share.createBlocked") : WEB ? t("share.rvStop") : summary,
       // Back is the way out of the Review (the header's close stays): three buttons don't fit a phone footer.
       cancel: false,
       secondary: (
@@ -1034,20 +1052,23 @@ export function ShareDrawer({
       <Stack gap={0}>
         {!/^[0-9a-f]{24}$/.test(realm) && (
           <FormSection label={t("share.pickRealm")}>
-            <PickerPanel
-              label={t("share.pickRealm")}
-              showLabel
-              mode="single"
-              items={realms?.map((r) => ({
-                id: r.id,
-                label: r.name,
-                // Its short handle, never the full id: the id is the value only.
-                description: realmName(undefined, r.id),
-              }))}
-              value={picked ? [picked] : []}
-              onChange={(ids) => setPicked(ids[0])}
-              isDisabled={locked}
-            />
+            <PickField label={t("share.pickRealm")} help={<RealmHelp />}>
+              {({ label }) => (
+                <PickerPanel
+                  label={label}
+                  mode="single"
+                  items={realms?.map((r) => ({
+                    id: r.id,
+                    label: r.name,
+                    // Its short handle, never the full id: the id is the value only.
+                    description: realmName(undefined, r.id),
+                  }))}
+                  value={picked ? [picked] : []}
+                  onChange={(ids) => setPicked(ids[0])}
+                  isDisabled={locked}
+                />
+              )}
+            </PickField>
           </FormSection>
         )}
         <ShareComputers key={picked} realm={picked} q={computers} locked={locked} />
@@ -1141,7 +1162,8 @@ export function ShareDrawer({
             </Disclosure>
           </Stack>
         </FormSection>
-        <FormSection title={t("share.limits")}>
+        {/* In the browser "Ends" is the only name: one question needs no heading above its label. */}
+        <FormSection {...(WEB ? { label: t("share.limits") } : { title: t("share.limits") })}>
           <SegmentedControl
             label={t("share.ends")}
             showLabel
@@ -1174,6 +1196,7 @@ export function ShareDrawer({
           )}
         </FormSection>
         <FormSection title={t("share.advanced")}>
+          {sideBySide(<>
           <IpAllowlistField
             label={t("share.ips")}
             description={t("share.ipsH")}
@@ -1192,6 +1215,7 @@ export function ShareDrawer({
             errorMessage={problems.who ? t("share.whoBad") : undefined}
             isDisabled={locked}
           />
+          </>)}
           <Disclosure title={t("share.some")}>
             <RowNote>{t("share.someH")}</RowNote>
             {realmsLink && (

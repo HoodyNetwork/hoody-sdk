@@ -46,6 +46,9 @@ export const ButtonSpinner: typeof Web.ButtonSpinner = () => <Text colour="muted
 /** The inside of a self-drawn button: its label (the chip is not drawn in the terminal). */
 export const ButtonFace: typeof Web.ButtonFace = ({ children }) => <>{children}</>;
 
+/** No label floats over a terminal button, so none can cover what is beside it when focus comes back. */
+export const cameBack: typeof Web.cameBack = () => false;
+
 /** No element to watch here: the soft state is SoftPress's; this hands the caller's ref back unchanged. */
 export const useSoftDisabled: typeof Web.useSoftDisabled = (_soft, _busy, _isDisabled, next) => ({ ref: next, el: { current: null } });
 
@@ -136,12 +139,14 @@ export const LinkButton: typeof Web.LinkButton = ({ href, secret, leaveDrawer, v
   const soft = softDisabled(disabledReason, isDisabled);
   // An outside address that grants nothing is also a terminal hyperlink (OSC 8) to the whole address, so a terminal over
   // SSH (no browser to open here) still opens it in one click. One that could grant access is never linked
-  // (outsideLink: marked secret, an id, a credential in its query, a name before its host).
+  // (outsideLink: marked secret, an id, a credential in its query, a name before its host), and is drawn masked when it
+  // cannot be opened. secret={false}: the caller knows its query grants nothing (a sign-in page's public challenge), so
+  // the address is shown whole there, or nobody could open it; one that holds an id stays masked.
   const outside = outsideLink(href, secret);
   return (
     <SoftPress off={isDisabled === true} soft={soft} reason={disabledReason} autoFocus={autoFocus} shrink={shrink || wrap} onPress={() => {
       onPress?.(PRESS);
-      if (/^https?:\/\//i.test(href)) openOutside(href, secretHref(href) || !outside ? { shownAs: maskedLabel(href) } : {});
+      if (/^https?:\/\//i.test(href)) openOutside(href, secretHref(href) || (!outside && secret !== false) ? { shownAs: maskedLabel(href) } : {});
       else if (href.startsWith('/auth/')) openOnWeb(href);
       else if (routed) {
         if (leaveDrawer) allowNextNavigation();

@@ -26,10 +26,10 @@
   "extract.taken": "已存在同名文件夹。已填入下一个可用名称。",
   "extract.unread": "无法检查文件夹。重试。",
   "extract.noName": "没有可用的文件夹名称。输入一个名称。",
-  "extract.off": "这台电脑未启用解压功能",
+  "extract.off": "{{name}} 未启用解压功能",
   "extract.checking": "正在检查是否启用了解压功能",
   "extract.offTop": "无法在根文件夹中解压。先将压缩包移到其他文件夹。",
-  "extract.changesOff":"此 Hub 会话禁止更改。",
+  "extract.changesOff": "此 Hub 会话禁止更改。",
   "extract.done_other": "已将 {{count}} 个文件解压到 {{dest}}。",
   "extract.skipped_other": "有 {{count}} 项未解压。",
   "extract.replaced_other": "{{dest}} 已存在，其中有 {{count}} 个文件已被替换。",
@@ -40,5 +40,12 @@
   "held.extract": "将 {{name}} 解压到 {{dest}} 的操作可能已执行。查看该文件夹。",
   "held.stop": "停止跟踪",
   "held.stopTitle": "要停止跟踪此次解压吗？",
-  "held.stopBody": "Hub 将停止检查此次解压。解压可能已经执行，查看 {{dest}}。"
+  "held.stopBody": "Hub 将停止检查此次解压。解压可能已经执行，查看 {{dest}}。",
+  "extract.running_other": "目前已有 {{count}} 个文件。",
+  "extract.stop": "停止",
+  "extract.stopping": "正在停止…",
+  "extract.stopFailed": "无法停止，请重试。",
+  "extract.stopped": "已停止解压 {{name}}。",
+  "extract.stoppedClean": "没有保留任何内容。",
+  "held.running": "正在将 {{name}} 解压到 {{dest}}。"
 }

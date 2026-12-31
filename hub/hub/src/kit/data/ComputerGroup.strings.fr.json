@@ -1,0 +1,11 @@
+{
+  "start": "Démarrer",
+  "restart": "Redémarrer",
+  "update": "Mettre à jour",
+  "away.off_one": "{{count}} ordinateur n’est pas en marche",
+  "away.off_many": "{{count}} ordinateurs ne sont pas en marche",
+  "away.off_other": "{{count}} ordinateurs ne sont pas en marche",
+  "away.mixed_one": "{{count}} ordinateur n’est pas prêt",
+  "away.mixed_many": "{{count}} ordinateurs ne sont pas prêts",
+  "away.mixed_other": "{{count}} ordinateurs ne sont pas prêts"
+}

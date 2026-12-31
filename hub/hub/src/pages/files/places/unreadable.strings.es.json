@@ -1,0 +1,15 @@
+{
+  "title": "No se puede leer",
+  "note": "Archivos que esperaban para subirse, pero la computadora no puede leer su registro. No se sabe qué son.",
+  "item": "Registro {{n}}",
+  "why.damaged": "El registro está dañado.",
+  "why.unreadable": "No se pudo leer ahora mismo. Puede que funcione más tarde.",
+  "size": "El tamaño del registro es {{size}}.",
+  "go": "Eliminar…",
+  "ask": "¿Eliminar el registro {{n}} y sus archivos?",
+  "lose": "Se eliminan todos los archivos que guardaba en {{name}}. Pueden ser la única copia de cambios que nunca llegaron al servicio.",
+  "safe": "En el servicio no cambia nada. Esto no se puede deshacer.",
+  "yes": "Eliminar",
+  "done": "Eliminado",
+  "held": "Puede que se haya eliminado un registro que no se puede leer."
+}

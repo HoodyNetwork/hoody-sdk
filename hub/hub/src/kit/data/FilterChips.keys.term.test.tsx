@@ -12,7 +12,8 @@ import { useState } from 'react';
 import { drawTest, type TestTerm } from '../../term/prim/testing';
 import { FocusRoot } from '../../term/prim';
 import { OverlayHost } from '../../term/prim/Overlay';
-import { FilterChips, type FilterChip, type FilterOption } from './FilterChips';
+import * as sem from '../../term/prim/semantics';
+import { FilterChips, FiltersButton, type FilterChip, type FilterOption } from './FilterChips';
 
 const OPTS: FilterOption[] = [
   { value: 'running', label: 'Running', count: 3 },
@@ -143,6 +144,88 @@ test('range: From and To, Enter applies "2–8"; Any clears it', async () => {
   f = await step(() => t!.mockInput.pressEnter());
   expect(log).toEqual(['2..8', undefined]);
   expect(f).toContain('Memory ▾');
+});
+
+/** A range with bounds: 1 to 64. */
+function Bounded({ log }: { log: Log }) {
+  const [m, setM] = useState<string | undefined>();
+  return <FocusRoot><OverlayHost><FilterChips filters={[{ id: 'mem', label: 'Memory', options: [], kind: 'range', range: { min: 1, max: 64 }, value: m, onChange: (x) => { log.push(x); setM(x); } }]} /></OverlayHost></FocusRoot>;
+}
+const openBounded = async (log: Log): Promise<string> => {
+  t = await drawTest(<Bounded log={log} />, { width: 80, height: 16 });
+  await t.settle();
+  await step(() => t!.mockInput.pressTab());
+  return step(() => t!.mockInput.pressEnter());
+};
+
+test('range: letters do not go in, and a number outside the bounds stays as typed and holds the filter', async () => {
+  const log: Log = [];
+  await openBounded(log);
+  await t!.mockInput.typeText('9x9');
+  let f = await step(() => t!.mockInput.pressEnter());
+  expect(log).toEqual([]);
+  expect(f).toContain('] 99 ');
+  expect(f).toContain('Enter a number');
+  await step(() => t!.mockInput.pressBackspace());
+  f = await step(() => t!.mockInput.pressEnter());
+  expect(log).toEqual(['9..']);
+  expect(f).not.toContain('From');
+});
+
+test('range: the arrow keys step, and a number with Enter in one read is applied', async () => {
+  const log: Log = [];
+  await openBounded(log);
+  await t!.mockInput.typeText('4');
+  expect(await t!.settle()).toContain('] 4 ');
+  expect(await step(() => t!.mockInput.pressArrow('up'))).toContain('] 5 ');
+  await step(() => t!.mockInput.pressTab());
+  (t!.renderer as unknown as { stdin: { emit(e: 'data', b: Buffer): unknown } }).stdin.emit('data', Buffer.from('32\r'));
+  await t!.settle();
+  expect(log).toEqual(['5..32']);
+});
+
+test('range: a press on Apply takes the number just typed; both fields show their − and +', async () => {
+  const log: Log = [];
+  await openBounded(log);
+  await t!.mockInput.typeText('7');
+  const lines = (await t!.settle()).split('\n');
+  expect(lines.filter((l) => /\[−\].*\[\+\].*\[−\].*\[\+\]/.test(l))).toHaveLength(1);
+  const y = lines.findIndex((l) => l.includes('Apply'));
+  await t!.mockMouse.click(lines[y]!.indexOf('Apply') + 1, y);
+  await t!.settle();
+  expect(log).toEqual(['7..']);
+});
+
+test('range: both fields and Enter in one read apply both numbers', async () => {
+  const log: Log = [];
+  await openBounded(log);
+  (t!.renderer as unknown as { stdin: { emit(e: 'data', b: Buffer): unknown } }).stdin.emit('data', Buffer.from('7\t32\r'));
+  await t!.settle();
+  expect(log).toEqual(['7..32']);
+});
+
+test('range: Apply says it waits while a number is outside, and can still take the keys', async () => {
+  await openBounded([]);
+  const apply = () => { const r = t!.renderer as unknown as { root: never; stdin: never }; return sem.getByRole(sem.semanticsOf({ root: r.root, stdin: r.stdin }), 'button', { name: 'Apply' }); };
+  expect(apply().states.disabled).toBeUndefined();
+  await t!.mockInput.typeText('99');
+  await step(() => t!.mockInput.pressTab()); // To
+  await step(() => t!.mockInput.pressTab()); // Any
+  await step(() => t!.mockInput.pressTab()); // Apply
+  expect(apply().states).toMatchObject({ disabled: true, focused: true });
+});
+
+test('range: nine folded filters on 80x24, the last one open: Apply is on the screen', async () => {
+  const filters: FilterChip[] = Array.from({ length: 9 }, (_, i) => ({ id: `f${i}`, label: `Kind ${i + 1}`, options: [], kind: 'range', range: { min: 1, max: 64 }, value: undefined, onChange: () => {} }));
+  t = await drawTest(<FocusRoot><OverlayHost><FiltersButton filters={filters} /></OverlayHost></FocusRoot>, { width: 80, height: 24 });
+  await t.settle();
+  await step(() => t!.mockInput.pressTab());
+  const rows = (await step(() => t!.mockInput.pressEnter())).split('\n');
+  const y = rows.findIndex((l) => l.includes('Kind 9'));
+  await t.mockMouse.click(rows[y]!.indexOf('Kind 9') + 1, y);
+  const f = await t.settle();
+  expect(f).toContain('From');
+  expect(f).toContain('Apply');
 });
 
 // Catches Clear all's refocus (lines 222-235): it leaves with the filters it cleared and the first chip takes the focus.

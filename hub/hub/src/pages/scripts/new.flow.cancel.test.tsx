@@ -34,7 +34,7 @@ beforeEach(() => {
 });
 
 describe('New script: Cancel', () => {
-  it('sits in the footer row with Continue, before it, and the page header holds no button', async () => {
+  it('sits in the footer row with Continue, before it, and the page header holds no way out', async () => {
     await renderPage(page, { state: 'many', path: '/scripts/new/bbbbbbbbbb' });
     const go = await screen.findByRole('button', { name: strings['flow.continue'] }, SLOW);
     const cancel = screen.getByRole('button', { name: strings['new.cancel'] });
@@ -42,7 +42,8 @@ describe('New script: Cancel', () => {
     expect(footerOf(cancel)).toBe(footerOf(go));
     expect(cancel.compareDocumentPosition(go) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const header = screen.getByRole('heading', { level: 1, name: strings['new.title'] }).closest('header') as HTMLElement;
-    expect(header.querySelectorAll('button')).toHaveLength(0);
+    // The page's questions are the only button up there.
+    expect([...header.querySelectorAll('button')].map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual(['Questions']);
     // Cancel backs out: no forward glyph.
     expect(cancel.hasAttribute('data-glyph')).toBe(false);
   }, LIMIT);

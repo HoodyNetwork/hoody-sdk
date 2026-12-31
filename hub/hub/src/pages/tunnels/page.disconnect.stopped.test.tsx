@@ -22,7 +22,7 @@ vi.mock('@kit', async (importOriginal) => {
   return { ...kit, useShellData };
 });
 
-const GROUP1 = 'Device at 203.0.113.x';
+const GROUP1 = 'From 203.0.113.x';
 
 beforeEach(() => {
   // eslint-disable-next-line no-restricted-globals -- each test starts with no held change kept by an earlier one
@@ -36,10 +36,10 @@ describe('tunnels disconnect: the computer stopped since', () => {
   it('its held disconnect is still named, without Check again', async () => {
     expect(fixtureWorld.computers.some((x) => x.name === 'atlas')).toBe(true);
     const first = await renderPage(page, { state: 'disconnect-lost-listed' });
-    const tb = await screen.findByRole('table', { name: strings.title });
+    const tb = await screen.findByRole('group', { name: strings.title });
     await waitFor(() => expect(within(tb).getByText(GROUP1)).toBeInTheDocument());
-    const row = () => within(tb).getByText(GROUP1).closest('tr') as HTMLElement;
-    const s1 = within(tb).getByText('127.0.0.1:5432').closest('tr') as HTMLElement;
+    const row = () => within(tb).getByText('127.0.0.1:5432').closest('li') as HTMLElement;
+    const s1 = within(tb).getByText('127.0.0.1:5432').closest('li') as HTMLElement;
     await userEvent.click(within(s1).getByRole('button', { name: /actions|more/i }));
     await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['disc.menu']}`) }));
     const dlg = await screen.findByRole('alertdialog', { name: strings['disc.title'] });
@@ -54,7 +54,7 @@ describe('tunnels disconnect: the computer stopped since', () => {
     expect(screen.queryByRole('button', { name: strings['disc.check'] })).toBeNull();
     // Above the stopped state, never inside its text (a paragraph holds no blocks).
     expect(note.closest('p')).toBeNull();
-    expect(screen.getByRole('heading', { name: 'atlas is stopped' })).toBeInTheDocument();
+    expect(await screen.findByText('atlas is off')).toBeInTheDocument();
     expect(document.querySelector('p [role="status"], p div')).toBeNull();
   });
 });

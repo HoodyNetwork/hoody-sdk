@@ -10,7 +10,7 @@
  Vault                 │  │ Build your own           Coding agents  installation.
                        │  │ Every link               CLI
 On atlas ▾             │  │ Bots                     SDK            1. Connect through Hoody
- Programs              │  │ Tools                    HTTP API        ssh hoody.com                             [copy]
+ Programs & apps       │  │ Tools                    HTTP API        ssh hoody.com                             [copy]
  Schedules             │  │ Try this                ▌SSH
  Scripts               │  │ Realms                   Browser        This computer has no SSH address yet.
  Logs                  │  │ Topics

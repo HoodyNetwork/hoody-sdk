@@ -1,0 +1,14 @@
+{
+  "title": "Du travail qui démarre tout seul",
+  "why": "Les commandes, les requêtes web et les tâches d’agent s’exécutent sur votre ordinateur à l’heure que vous fixez.",
+  "list": "Ce qui s’exécute ensuite",
+  "one": "Sauvegarder la base et essayer la copie",
+  "one.line": "Chaque nuit à 2 h",
+  "one.next": "dans 5 heures",
+  "two": "Se connecter au site dans un vrai navigateur",
+  "two.line": "Chaque heure. Vous écrit en cas d’échec",
+  "two.next": "dans 12 minutes",
+  "three": "Corriger un ticket, envoyer une pull request",
+  "three.line": "Chaque matin à 6 h",
+  "three.next": "dans 9 heures"
+}

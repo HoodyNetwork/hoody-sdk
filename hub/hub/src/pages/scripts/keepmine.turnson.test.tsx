@@ -56,7 +56,8 @@ it('Keep my version over a script turned off meanwhile says that saving turns it
   await user.type(box, '// my edit');
   expect(screen.queryByText(strings['change.turned_on'])).toBeNull();
   await act(async () => { f.content = `// @enabled false\n// @schedule 0 8 * * *\n${BODY}`; f.revision = 'r2'; bump(); });
-  const save = () => screen.getByRole('button', { name: new RegExp(`^${strings['code.save']}`) });
+  // The whole name: "Save as test" stands with the request beside the code.
+  const save = () => screen.getByRole('button', { name: strings['code.save'] });
   await user.click(save());
   await user.click(await screen.findByRole('button', { name: strings['code.keepMine'] }, SLOW));
   expect(await screen.findByText(strings['change.turned_on'], undefined, SLOW)).toBeInTheDocument();

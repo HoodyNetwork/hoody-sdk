@@ -6,6 +6,8 @@ import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { IDENTITIES, LOCK_KEYS, PROVES, ROUTES, channelSettingsOf, registerTargets, sendChannelsPause } from './data';
 import page from './page';
+import cardWords from './parts/apps/apps.strings.en.json';
+import rowWords from './parts/TabRow.strings.en.json';
 import strings from './strings.en.json';
 
 const KEY = 'c-atlas~global~chief';
@@ -70,10 +72,13 @@ describe('the live send', () => {
 describe('the Chat apps tab', () => {
   const tab = (state?: string) => renderPage(page, { state, path: `/bots?sel=${encodeURIComponent(`${KEY.replace('global', 'a1b2c3d4e5f60718293a4b5c')}`)}&tab=apps` });
   beforeEach(() => undefined);
+  /** The head's menu, which holds Pause all. */
+  const openMenu = async () => userEvent.click(await screen.findByRole('button', { name: cardWords.menuAll }));
 
   it('offers Pause all while the apps run, and Resume all when the Bot has paused them', async () => {
     await tab();
-    expect(await screen.findByRole('button', { name: strings['chan.pauseAll'] })).toBeInTheDocument();
+    await openMenu();
+    expect(await screen.findByRole('menuitem', { name: strings['chan.pauseAll'] })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: strings['chan.resumeAll'] })).toBeNull();
   });
 
@@ -83,42 +88,39 @@ describe('the Chat apps tab', () => {
     expect(screen.getByText(new RegExp(strings['apps.meta.appsPaused_other'].replace('{{count}}', '3')))).toBeInTheDocument();
   });
 
-  /** No app's row says that anything waits, and none offers a fix (owner, privacy, requested groups, webhook...); no group's
-   *  row stands over the apps. */
-  const asksNothing = (table: HTMLElement) => {
-    const rows = within(table).getAllByRole('row').filter((r) => r.querySelector('td') !== null);
-    expect(rows).toHaveLength(3);
-    const said = Object.entries(strings).filter(([k]) => k.startsWith('flow.wait.'));
-    const fixes = said.filter(([k]) => k.startsWith('flow.wait.go.')).map(([, v]) => v);
-    const sentences = said.filter(([k]) => !k.startsWith('flow.wait.go.')).map(([, v]) => v.replace('{{count}} ', ''));
-    for (const r of rows) {
-      for (const w of sentences) expect(r).not.toHaveTextContent(w);
-      for (const f of fixes) expect(within(r).queryByRole('button', { name: f })).toBeNull();
+  /** No app's card says that anything waits, and its button is Open, never a fix (owner, privacy, requested groups, webhook...). */
+  const asksNothing = (list: HTMLElement) => {
+    const cards = [...list.querySelectorAll<HTMLElement>('[data-app-card]')];
+    expect(cards).toHaveLength(3);
+    const sentences = [rowWords.noOwner, ...Object.entries(strings).filter(([k]) => k.startsWith('flow.wait.') && !k.startsWith('flow.wait.go.')).map(([, v]) => v.replace('{{count}} ', ''))];
+    for (const c of cards) {
+      for (const w of sentences) expect(c).not.toHaveTextContent(w);
+      expect(within(c).getByRole('button', { name: new RegExp(`^${cardWords.open}: `) })).toBeInTheDocument();
     }
-    expect(document.querySelector('[data-app-asks]')).toBeNull();
   };
 
   // A paused app asks nothing (no badge, no waiting lines), as does every app while the Bot has them paused.
-  const waits = () => screen.getByRole('tab', { name: strings['tab.apps'] }).querySelectorAll('[data-mark][data-dot="warn"]').length;
+  const waits = () => screen.getByRole('tab', { name: new RegExp(`^${strings['tab.apps']}`) }).querySelectorAll('[data-mark][data-dot="warn"]').length;
 
   it('paused apps mark nothing as waiting on the Chat apps tab and in their rows', async () => {
     await tab('channelsPaused');
     await screen.findByRole('button', { name: strings['chan.resumeAll'] });
     expect(waits()).toBe(0);
-    asksNothing(await screen.findByRole('table', { name: strings['apps.table'].replace('{{name}}', 'Chief') }));
+    asksNothing(await screen.findByRole('list', { name: strings['apps.table'].replace('{{name}}', 'Chief') }));
   });
 
   it('while the Bot has its chat apps paused, apps that still read as running ask nothing either', async () => {
     await tab('channelsPausedBot');
     await screen.findByRole('button', { name: strings['chan.resumeAll'] });
     expect(waits()).toBe(0);
-    asksNothing(await screen.findByRole('table', { name: strings['apps.table'].replace('{{name}}', 'Chief') }));
+    asksNothing(await screen.findByRole('list', { name: strings['apps.table'].replace('{{name}}', 'Chief') }));
   });
 
   it('the same apps, not paused, are marked as waiting on the tab and say what waits in their rows', async () => {
     await tab();
-    await screen.findByRole('button', { name: strings['chan.pauseAll'] });
-    expect(waits()).toBe(2);
+    await screen.findByRole('button', { name: cardWords.menuAll });
+    // Slack has no owner. Telegram's privacy is a choice: said on its card, not marked on the tab.
+    expect(waits()).toBe(1);
     expect(await screen.findByText(strings['flow.wait.privacy'])).toBeInTheDocument();
   });
 
@@ -129,15 +131,17 @@ describe('the Chat apps tab', () => {
 
   it('an empty list of a Bot that is not paused offers no Pause all', async () => {
     await tab('noChannels');
-    await screen.findByText(strings['chan.empty']);
-    expect(screen.queryByRole('button', { name: strings['chan.pauseAll'] })).toBeNull();
+    await screen.findByRole('list', { name: strings['chan.empty'] });
+    expect(screen.queryByRole('button', { name: cardWords.menuAll })).toBeNull();
   });
 
   it('a lost answer says the pause may have gone through, with Check again, and holds the button', async () => {
     await tab('pauseUnknown');
-    await userEvent.click(await screen.findByRole('button', { name: strings['chan.pauseAll'] }));
+    await openMenu();
+    await userEvent.click(await screen.findByRole('menuitem', { name: strings['chan.pauseAll'] }));
     expect(await screen.findByText(strings['chan.pause.maybe'])).toBeInTheDocument();
-    // The head's Pause all is held with its reason (a head action, aria-disabled so the reason can show).
-    await waitFor(() => expect(screen.getByRole('button', { name: strings['chan.pauseAll'] })).toHaveAttribute('aria-disabled', 'true'));
+    // Pause all is held in the menu, with its reason.
+    await openMenu();
+    await waitFor(() => expect(screen.getByRole('menuitem', { name: new RegExp(`^${strings['chan.pauseAll']}`) })).toHaveAttribute('aria-disabled', 'true'));
   });
 });

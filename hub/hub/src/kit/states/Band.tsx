@@ -6,6 +6,7 @@
 // the field names it as its description, and the field's border takes its tone.
 import { type ReactElement, type ReactNode, cloneElement, useId } from 'react';
 import { Button, IconButton, cx } from '../controls/Button';
+import { ShutOutBand, useShutErrors } from '../data/ShutOut';
 import { Icon, type IconName } from '../icons';
 import { OUTCOME_ICON } from '../outcome';
 import { useStrings } from '../strings';
@@ -132,8 +133,16 @@ export function Notice({ level = 'calm', icon, inline = false, width, block = fa
   );
 }
 
-/** Pair a page or row notice with the actions that resolve it. */
-export function Band({ tone: given = 'neutral', size: givenSize = 'page', icon, children, actions: givenActions, onDismiss, error, errorWords, pendingActions, flush, attach, over, held = false, live = 'auto', lead, end, closeLabel, className }: BandProps) {
+/** Pair a page or row notice with the actions that resolve it. A read that a computer's own access rules refused is said in the
+ *  words every page has for it, with the way out (data/ShutOut.tsx): the page's own actions would only read it again. */
+export function Band(props: BandProps) {
+  const { size, flush, over, onDismiss, closeLabel, live, className } = props;
+  const shut = useShutErrors([props.attach ? null : props.error])[0] ?? null;
+  return shut === null ? <PlainBand {...props} />
+    : <ShutOutBand computer={shut} {...(size ? { size } : {})} {...(flush ? { flush } : {})} {...(over ? { over } : {})} {...(onDismiss ? { onDismiss } : {})} {...(closeLabel ? { closeLabel } : {})} {...(live ? { live } : {})} {...(className ? { className } : {})} />;
+}
+
+function PlainBand({ tone: given = 'neutral', size: givenSize = 'page', icon, children, actions: givenActions, onDismiss, error, errorWords, pendingActions, flush, attach, over, held = false, live = 'auto', lead, end, closeLabel, className }: BandProps) {
   const t = useStrings(kitStrings);
   const id = useId();
   const size = attach ? 'table' : givenSize;

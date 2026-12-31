@@ -2,7 +2,7 @@
  A disk only grows. Afterwards, extend the partition inside the VM to
  use the new space.
  ──────────────────────────────────────────────────────────────────────────────
- New size (GiB)
+ New size (GB)
  ┃ [−]  65                  [+]
  Now 64 GB. 410 GB free on this computer.
 

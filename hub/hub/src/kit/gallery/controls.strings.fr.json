@@ -1,5 +1,13 @@
 {
   "tab": "Contrôles",
+  "frame.title": "Taille des commandes",
+  "frame.meta": "Modifiez la taille de toute la ligne. Les deux tailles conservent la même surface tactile.",
+  "frame.regular": "Normale",
+  "frame.compact": "Compacte",
+  "frame.reset": "Réinitialiser l’exemple",
+  "filter.label": "Commande",
+  "filter.all": "Toutes les commandes",
+  "filter.empty": "Aucune commande ne correspond. Changez de commande ou effacez la recherche.",
   "sec.soft": "Contrôles désactivés avec motif",
   "sec.softDesc": "Un contrôle désactivé peut encore recevoir le focus et indique pourquoi il est désactivé. Il reste sans effet dans un formulaire, comme lien ou comme déclencheur.",
   "label.reason": "Arrêtez d’abord l’ordinateur",
@@ -34,13 +42,5 @@
   "label.radio": "Offre",
   "label.tabs": "Sections",
   "sec.tabsRow": "Onglets sur une rangée de commandes de barre d’outils",
-  "sec.tabsRowDesc": "toolbarRow : les onglets et les contrôles qui les encadrent ont la même hauteur et sont alignés.",
-  "frame.title": "Taille des commandes",
-  "frame.meta": "Modifiez la taille de toute la ligne. Les deux tailles conservent la même surface tactile.",
-  "frame.regular": "Normale",
-  "frame.compact": "Compacte",
-  "frame.reset": "Réinitialiser l’exemple",
-  "filter.label": "Commande",
-  "filter.all": "Toutes les commandes",
-  "filter.empty": "Aucune commande ne correspond. Changez de commande ou effacez la recherche."
+  "sec.tabsRowDesc": "toolbarRow : les onglets et les contrôles qui les encadrent ont la même hauteur et sont alignés."
 }

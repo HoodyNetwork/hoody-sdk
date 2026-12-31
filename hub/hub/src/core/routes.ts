@@ -97,7 +97,8 @@
 //     no other secret route keeps any detail.
 //     reasonOn: a `secret: true` Hoody API route names, per refusal code (each in `codes`), the `data.reason` values its
 //     refusal keeps (fixed lowercase words the API defines, never request text; api.ts bareRejection). Any other reason
-//     and every other field of the refusal's data are dropped, as on any secret route.
+//     and every other field of the refusal's data are dropped, as on any secret route. A secret agent route may do the same
+//     for the `details.reason` words the agent defines.
 //     cwd: the route takes X-Hoody-Cwd (input.cwd, an absolute path sent as its UTF-8 bytes); X-Hoody-Config-Dir and
 //     every other X-Hoody-* header are never sent. tickets: an agent route may declare {journal?, lease?} (each 'required',
 //     'optional' or a function of the checked body that says when it is required): the call must then carry core-minted
@@ -118,6 +119,8 @@
 //   - rawBody (POST/PUT on Hoody API routes, kit-io.ts uploadApi()): the body is one file's bytes, sent as
 //     application/octet-stream; the answer is the API's JSON. maxBytes (the body's bound) is required, timeoutMs
 //     optional; no body keys, idempotency key, If-Match or other leg's flag. build() refuses it, so api() never sends one.
+//     On an agent route (POST, kit-io.ts uploadAgent()): the same, with idem required: the same key and the same bytes give
+//     the same file, so a lost answer is asked for again and never makes a second one.
 //   - maxBytes and timeoutMs on a Hoody API route: only on a bytes or rawBody route.
 import type { Ctx, Target } from './ctx';
 import { encodePathParts } from './files-path';
@@ -127,7 +130,7 @@ import { declaredTickets, type RouteTickets, type Ticket } from './ticket';
 export type Method = 'GET' | 'HEAD' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 export type Scope = 'base' | 'realm' | 'agent' | 'kit';
 export type RealmKind = 'none' | 'realm' | 'bot' | 'list' | 'opt';
-export type KitName = 'exec' | 'logs' | 'daemon' | 'run' | 'notes' | 'terminal' | 'display' | 'cron' | 'curl' | 'files' | 'pipe' | 'egress' | 'browser' | 'tunnel' | 'code' | 'vm';
+export type KitName = 'exec' | 'logs' | 'daemon' | 'run' | 'notes' | 'terminal' | 'display' | 'cron' | 'curl' | 'files' | 'pipe' | 'egress' | 'browser' | 'tunnel' | 'code' | 'vm' | 'notifications';
 export type IdemHeader = 'Idempotency-Key' | 'X-Idempotency-Key';
 
 /** A write's compare-and-swap (see the contract): the ETag in If-Match, or body keys that must be present. */
@@ -207,8 +210,8 @@ export interface RouteSpec {
   /** Secret agent routes whose body carries no credential, opted in one by one: a 409 refusal with one of these codes
    *  (each also in `codes`) keeps `details.job_id`, a short id and nothing else (api.ts bareRejection). */
   jobIdOn?: readonly string[];
-  /** Secret Hoody API routes, opted in one by one: per refusal code (each also in `codes`), the `data.reason` values the
-   *  refusal keeps (api.ts bareRejection); nothing else of its data. */
+  /** Secret Hoody API and agent routes, opted in one by one: per refusal code (each also in `codes`), the `data.reason`
+   *  (an agent: `details.reason`) values the refusal keeps (api.ts bareRejection); nothing else of its data. */
   reasonOn?: Readonly<Record<string, readonly string[]>>;
   /** Agent routes: the route takes X-Hoody-Cwd. */
   cwd?: true;
@@ -218,7 +221,7 @@ export interface RouteSpec {
   ws?: true;
   /** Agent POST (kit-io.ts postBytes) or Hoody API GET (kit-io.ts downloadApi): the 2xx answer is bytes (see the contract). */
   bytes?: true;
-  /** Hoody API POST/PUT only: the body is one file's bytes, sent by kit-io.ts uploadApi alone (see the contract). */
+  /** Hoody API POST/PUT (kit-io.ts uploadApi) or agent POST (kit-io.ts uploadAgent): the body is one file's bytes (see the contract). */
   rawBody?: true;
 }
 
@@ -292,6 +295,9 @@ export interface CallInput<B = unknown> {
   scrub?: (answer: unknown) => void;
   /** The caller reads a pending outcome back itself: no notice while its context lives. */
   recovers?: boolean;
+  /** keepDetails routes: whether this answer's details prove what became of every step of the change. True: no notice
+   *  that it may have gone through (the outcome stays pending); false, a throw or no details: the notice as always. */
+  proven?: (answer: { readonly code?: string; readonly status: number; readonly details: Record<string, unknown> }) => boolean;
   /** Agent routes that declare tickets (ticket.ts): the core-minted tickets for this one call, at most one per kind. Wrappers
    *  between a caller and api() pass this through unchanged. */
   tickets?: readonly Ticket[];
@@ -313,7 +319,7 @@ export interface CallInput<B = unknown> {
 
 const METHODS: readonly Method[] = ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'];
 const SCOPES: readonly Scope[] = ['base', 'realm', 'agent', 'kit'];
-const KITS: readonly KitName[] = ['exec', 'logs', 'daemon', 'run', 'notes', 'terminal', 'display', 'cron', 'curl', 'files', 'pipe', 'egress', 'browser', 'tunnel', 'code', 'vm'];
+const KITS: readonly KitName[] = ['exec', 'logs', 'daemon', 'run', 'notes', 'terminal', 'display', 'cron', 'curl', 'files', 'pipe', 'egress', 'browser', 'tunnel', 'code', 'vm', 'notifications'];
 const REALM_KINDS: readonly RealmKind[] = ['none', 'realm', 'bot', 'list', 'opt'];
 // A literal may end in one custom verb (`/sessions:events`, the agent's multiplexed stream); a `:name` alone is a param.
 const SEGMENT = /^(?::[a-z][A-Za-z0-9_]*|\*[a-z][A-Za-z0-9_]*|[A-Za-z0-9._~@-]+(?::[a-z][A-Za-z0-9-]*)?)$/;
@@ -401,7 +407,7 @@ export function defineRoute<R = unknown, B = never>(spec: RouteSpec): Route<R, B
   if (s.jobIdOn !== undefined && (s.scope !== 'agent' || s.secret !== true || !Array.isArray(s.jobIdOn) || !s.jobIdOn.length || !s.codes || s.jobIdOn.some((c) => typeof c !== 'string' || !s.codes!.includes(c)))) invalid('jobIdOn');
   if (s.reasonOn !== undefined) {
     const ro = s.reasonOn as Record<string, unknown> | null;
-    const ok = (s.scope === 'base' || s.scope === 'realm') && s.secret === true && !!ro && typeof ro === 'object' && !Array.isArray(ro) &&
+    const ok = (((s.scope === 'base' || s.scope === 'realm') && s.secret === true) || (s.scope === 'agent' && (s.secret === true || Array.isArray(s.secret)))) && !!ro && typeof ro === 'object' && !Array.isArray(ro) &&
       Object.keys(ro).length > 0 && Object.entries(ro).every(([c, rs]) => !!s.codes && s.codes.includes(c) && Array.isArray(rs) && rs.length > 0 &&
         new Set(rs).size === rs.length && rs.every((r) => typeof r === 'string' && /^[a-z_]{1,32}$/.test(r)));
     if (!ok) invalid('reasonOn');
@@ -497,8 +503,12 @@ export function defineRoute<R = unknown, B = never>(spec: RouteSpec): Route<R, B
   if (s.bytes !== undefined && !agentish && (s.bytes !== true || s.method !== 'GET' || body || !s.maxBytes || s.idem || s.secret || s.reissues
     || s.ifMatch || s.etagMatch || refuses || unknownCodes || s.rawBody)) invalid('bytes');
   // A Hoody API upload of one file's bytes: POST or PUT, the body's bound, no body keys, no other leg's flag.
-  if (s.rawBody !== undefined && (s.rawBody !== true || agentish || (s.method !== 'POST' && s.method !== 'PUT') || body || !s.maxBytes || s.idem
+  if (s.rawBody !== undefined && !agentish && (s.rawBody !== true || (s.method !== 'POST' && s.method !== 'PUT') || body || !s.maxBytes || s.idem
     || s.reissues || s.ifMatch || s.etagMatch || s.bytes)) invalid('rawBody');
+  // An agent's: POST with a key, the body's bound, no body keys, no other leg's flag. Never a kit program's.
+  if (s.rawBody !== undefined && agentish && (s.rawBody !== true || s.scope !== 'agent' || s.method !== 'POST' || body || !s.maxBytes || !s.idem
+    || s.secret || s.stream || s.run || s.upload || s.file || s.ws || s.bytes || s.bodyText || s.change || s.cas || s.readsEtag || s.readsStatus
+    || s.refuses || s.envelope || s.keepDetails || s.cwd || s.tickets || unknownCodes)) invalid('rawBody');
   if (s.stream !== undefined) {
     const f = s.stream;
     const pos = (v: unknown) => Number.isInteger(v) && (v as number) > 0;

@@ -27,4 +27,4 @@ test('mono, notes 120x40: F6 then Tab puts a bold underline on the focused sideb
   expect(marked.length).toBe(1);
   expect(marked[0]).not.toContain('Notes');
   expect(lines.find((l) => /^.Notes\b/.test(l))!.startsWith('▌')).toBe(true);
-});
+}, 120_000); // a whole page is built first: longer than the 5 s a test has by itself on a busy computer

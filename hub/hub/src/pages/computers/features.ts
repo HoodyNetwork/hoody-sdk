@@ -11,7 +11,7 @@
 //     longer shows the RAM disk on, nothing is sent.
 //   - A definite refusal stays on its row until the next press of that switch. A done change shows nothing but the
 //     switch's new state.
-import { computersList, defineMutation, defineRoute, heldChanges, useChangesVersion, type HeldFrom, type HubError } from '@core';
+import { computersList, defineMutation, defineRoute, heldChanges, noteSending, settle, useChangesVersion, type HeldFrom, type HubError } from '@core';
 import type { OutcomeKind } from '@kit';
 import { useEffect, useCallback, useMemo, useRef, useState } from 'react';
 import { featureVerdict, isFeatureIdentity, isToggle, needsConfirm, type Toggle } from './features-logic';
@@ -131,7 +131,11 @@ export function useFeatureFlow(reread: () => void, valueNow: (id: string, featur
     if (inFlight.current.has(k) || helds.has(k)) return;
     mark(k, true);
     setResult(k, null);
+    // The switch stays where it was put: while the change is sent, and after a "done" until the computer's row says it (core/settling.ts).
+    const answered = noteSending(id, feature, on);
     const r = await featureSet.run({ id, feature, on }).finally(() => mark(k, false));
+    if (r.outcome === 'done') settle(id, feature, on, (row) => (row as Record<string, unknown>)[feature] === on);
+    answered();
     reread();
     if (r.outcome === 'pending' || r.outcome === 'done') return;
     setResult(k, { on, outcome: r.outcome, ...(r.error ? { error: r.error } : {}) });

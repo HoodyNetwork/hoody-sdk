@@ -41,30 +41,43 @@ for (const width of [390, 1440]) {
       await page.getByRole('button', { name: fill(strings['bg.trigger'], { summary: SUMMARY }) }).click();
       const panel = page.getByRole('dialog', { name: strings['work.title'] });
       await expect(panel).toBeVisible();
-      for (const title of ['Deploy the staging site', 'Fix the failing checkout tests', 'Plan the backup job']) {
+      for (const title of ['Deploy the staging site', 'Fix the failing sign-up tests', 'Plan the backup job']) {
         await expect(panel.getByRole('link', { name: fill(strings['work.openOne'], { title }) })).toBeVisible();
       }
-      await expect(panel.getByText('bash: ./deploy.sh staging')).toBeVisible();
+      await expect(panel.getByText(strings['work.asksCommand'])).toBeVisible();
       await expect(panel.getByRole('button', { name: /^(Allow|Approve|Deny)/ })).toHaveCount(0);
-      // In every row, a short title included, the state is under the title and the chevron is level with the title's words.
+      // Every row is two lines, the title and under it the state, whatever their length.
       for (const [title, state] of [['Deploy the staging site', strings['work.state.waiting']], ['Plan the backup job', strings['work.state.idle']]] as const) {
         const row = panel.getByRole('listitem').filter({ hasText: title });
-        const link = row.getByRole('link', { name: fill(strings['work.openOne'], { title }) });
-        const words = (await link.boundingBox())!;
-        const cue = (await link.locator('svg').boundingBox())!;
-        const pill = (await row.getByText(state, { exact: true }).boundingBox())!;
-        expect(pill.y, `${title}: the state is under the title`).toBeGreaterThanOrEqual(words.y + words.height - 1);
-        expect(Math.abs(cue.y + cue.height / 2 - (words.y + words.height / 2)), `${title}: the chevron is on the title line`).toBeLessThanOrEqual(2);
+        const words = (await row.getByRole('link', { name: fill(strings['work.openOne'], { title }) }).boundingBox())!;
+        const under = (await row.getByText(state, { exact: true }).boundingBox())!;
+        expect(words.height, `${title}: one line`).toBeLessThan(30);
+        expect(under.y, `${title}: the state is under the title`).toBeGreaterThanOrEqual(words.y + words.height - 1);
       }
-      // Nothing in the panel runs past its box.
-      const over = await panel.evaluate((root) => {
-        const edge = root.getBoundingClientRect();
-        return [...root.querySelectorAll<HTMLElement>('button, a, li')].filter((el) => {
+      // Nothing is cut: every row and control lies whole inside each box around it that clips, the first row's buttons too, with
+      // the 2 px a focus ring needs.
+      const cut = await panel.evaluate((root) => {
+        const out: string[] = [];
+        for (const el of root.querySelectorAll<HTMLElement>('button, a, li')) {
           const r = el.getBoundingClientRect();
-          return r.width > 0 && (r.right > edge.right + 1 || r.left < edge.left - 1);
-        }).map((el) => (el.textContent ?? '').trim().slice(0, 40));
+          if (r.width === 0) continue;
+          const ring = el.tagName === 'LI' ? 0 : 2;
+          for (let box = el.parentElement; box && root.contains(box); box = box.parentElement) {
+            const style = getComputedStyle(box);
+            if (style.overflowY === 'visible' || style.overflowY === 'clip') continue;
+            const b = box.getBoundingClientRect();
+            if (r.top - ring < b.top - 0.5 || r.right + ring > b.right + 0.5 || r.left - ring < b.left - 0.5) out.push(`${el.tagName} ${(el.getAttribute('aria-label') ?? el.textContent ?? '').trim().slice(0, 40)}`);
+          }
+        }
+        return out;
       });
-      expect(over).toEqual([]);
+      expect(cut).toEqual([]);
+      // The window stands clear of the line's own Stop and arrow.
+      if (width >= 600) {
+        const line = (await page.locator('#hub-main [data-activity-line]').boundingBox())!;
+        const box = (await panel.boundingBox())!;
+        expect(box.y + box.height).toBeLessThanOrEqual(line.y);
+      }
       await panel.getByRole('link', { name: fill(strings['work.openOne'], { title: 'Deploy the staging site' }) }).click();
       const view = page.getByRole('dialog', { name: 'Deploy the staging site' });
       await expect(view).toBeVisible();
@@ -107,7 +120,7 @@ test('hovering the line shows each task at work', async ({ hubPage: page }) => {
     await expect(tip).toBeVisible({ timeout: 5000 });
   }).toPass();
   await expect(tip).toContainText('Deploy the staging site');
-  await expect(tip).toContainText('Fix the failing checkout tests');
+  await expect(tip).toContainText('Fix the failing sign-up tests');
   // The idle task is not at work: it is in the panel, not in the tip.
   await expect(tip).not.toContainText('Plan the backup job');
 });

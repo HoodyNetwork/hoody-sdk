@@ -3,7 +3,9 @@
 // up is 'paidSetup'; a paid read that does not answer leaves a free-server reason unknown (never shown to an account
 // that may be paying), and the billing-led and empty states as the other reads say.
 import { afterEach, describe, expect, it } from 'vitest';
-import { liveRental, paidPlaceable, paidSettingUp, paidSetupPoll, paidSetupPollMs, readSetupState, resetSetup } from './setup';
+import { commerceRoutes } from './commerce';
+import { accountServersRoute, liveRental, paidPlaceable, paidSettingUp, paidSetupPoll, paidSetupPollMs, readSetupState, resetSetup, serversRoute, setupFixtures } from './setup';
+import { fixtureTransport, installTransport, reply } from './transport';
 import { boot, calls, onFetch, R1, type Call, type Reply } from './test/env';
 
 afterEach(() => { resetSetup(); });
@@ -132,14 +134,55 @@ describe('readSetupState with a paid plan', () => {
     expect(await readSetupState()).toEqual({ kind: 'paidSetup' });
   });
   it.each([
-    ['no plan', subs(), rentals()],
-    ['a plan on hold', subs({ ...live, state: 'held' }), rentals()],
-    ['the subscriptions read failing', failed, rentals()],
-    ['the rentals read failing', subs(), failed],
-  ] as const)('an expired server and %s: expired stays', async (_n, sub, rent) => {
+    ['no plan', subs(), rentals(), {}],
+    ['a plan that ended', subs({ ...live, state: 'terminated' }), rentals(), {}],
+    ['a plan on hold', subs({ ...live, state: 'held' }), rentals(), { standing: true }],
+    ['a plan to pay', subs({ ...live, state: 'past_due' }), rentals(), { standing: true }],
+    ['a rental on hold', subs(), rentals({ ...rental, status: 'suspended' }), { standing: true }],
+    ['the subscriptions read failing', failed, rentals(), { standing: true }],
+    ['the rentals read failing', subs(), failed, { standing: true }],
+  ] as const)('an expired server and %s: expired stays, and says whether a server may still stand', async (_n, sub, rent, more) => {
     boot({ realm: 'all' });
     answers(sub, rent, waiting, gone);
-    expect(await readSetupState()).toEqual({ kind: 'expired' });
+    expect(await readSetupState()).toEqual({ kind: 'expired', ...more });
+  });
+  it.each([
+    ['its servers read empty', [], {}],
+    ['another server of its own that is full', [{ id: 'r1', status: 'active', server: { id: 's1', name: 'n12', is_vm: false, computer_capacity: { used: 3, max: 3 } } }], { standing: true }],
+    ['its servers unread', null, { standing: true }],
+  ] as const)('an expired server and %s: says whether a server may still stand', async (_n, list, more) => {
+    boot({ realm: 'all' });
+    const servers = reply(serversRoute, list ? { status: 200, body: { data: list } } : { status: 500, body: {} });
+    installTransport(fixtureTransport([servers, ...setupFixtures('expired', { full: true })]));
+    expect(await readSetupState()).toEqual({ kind: 'expired', ...more });
+  });
+  // A realm's host says a slice is there, never how full it is: the account's own list does.
+  const slice = (cap?: { used: number; max: number }, more: object = {}) => ({ id: 'r1', status: 'active', is_free_tier: true, server: { id: 's1', name: 'n12', is_vm: true, ...more, ...(cap ? { computer_capacity: cap } : {}) } });
+  const whole = { id: 'r2', status: 'active', server: { id: 's2', name: 'n13', is_vm: false } };
+  it.each([
+    ['a free server that is full', [slice()], [slice({ used: 1, max: 1 })], {}, { blocked: 'full' }],
+    ['a free server with room', [slice()], [slice({ used: 0, max: 1 })], {}, {}],
+    ['a free server whose count nobody says', [slice()], [slice()], {}, {}],
+    ['a free server, the account\'s own list unread', [slice()], null, {}, {}],
+    ['a full free server beside a whole machine', [slice(), whole], [slice({ used: 1, max: 1 }), whole], {}, {}],
+    ['a server that is not ready yet', [slice(undefined, { is_ready: false })], [slice({ used: 1, max: 1 })], {}, {}],
+    ['no server that takes one and an unpaid plan', [], [], { state: 'past_due' }, { blocked: 'renew' }],
+    ['no server listed in this realm and nothing owed', [], [], null, {}],
+  ] as const)('an empty realm of an account with computers elsewhere, %s: says what stands in the way of a new one', async (_n, here, all, plan, more) => {
+    boot({ realm: R1 });
+    const list = (data: readonly unknown[] | null) => (data ? { status: 200, body: { data } } : { status: 500, body: {} });
+    const plans = plan && 'state' in plan ? [reply(commerceRoutes.subsListRoute, subs({ ...live, ...plan }))] : [];
+    installTransport(fixtureTransport([reply(serversRoute, list(here)), reply(accountServersRoute, list(all)), ...plans, ...setupFixtures('provisioning', { full: true, accountComputers: true })]));
+    const got = await readSetupState();
+    expect(got).toMatchObject({ kind: 'empty', accountComputers: true, ...more });
+    if (!('blocked' in more)) expect(got).not.toHaveProperty('blocked');
+  });
+  it('an expired server and a pool that could not be read: a server may still stand', async () => {
+    boot({ realm: 'all' });
+    const rules = setupFixtures('expired', { full: true });
+    const pools = rules.find((r) => r.route.path === '/pools')!.route;
+    installTransport(fixtureTransport([reply(pools, { status: 200, body: { data: [{ id: 'unreadable' }] } }), ...rules]));
+    expect(await readSetupState()).toEqual({ kind: 'expired', standing: true });
   });
   it('a live plan on the second page of subscriptions still counts', async () => {
     boot({ realm: 'all' });

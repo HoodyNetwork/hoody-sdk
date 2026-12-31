@@ -10,7 +10,7 @@
  Vault                 │ │ The helpers it starts     │   i From the next conversation:     [Restart the conversation]
                        │ │ Helpers                   │     Hoody Free.
 On atlas ▾             │ │ Guardrails and limits     │   (•) Hoody Free
- Programs              │ │                           │       Included
+ Programs & apps       │ │                           │       Included
  Schedules             │ │                           │   ( ) Claude
  Scripts               │ │ Advanced                  │       Your Claude plan
  Logs                  │                             │   ( ) Gemini

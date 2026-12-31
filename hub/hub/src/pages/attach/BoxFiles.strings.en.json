@@ -1,0 +1,18 @@
+{
+  "att.lines_one": "{{n}} line · goes in as text",
+  "att.lines_other": "{{n}} lines · goes in as text",
+  "att.resized": "Made smaller to fit ({{from}} → {{to}})",
+  "att.imgBig": "{{name}} is {{size}}. Images can be up to 4 MB, and this one couldn't be made smaller to fit.",
+  "att.imgMany": "{{name}} wasn't added: up to 4 images go with one message.",
+  "att.bodyFull": "{{name}} wasn't added: the message would be too big to send (about 7.5 MB in all).",
+  "att.textBig": "{{name}} is {{size}}. Text files up to 24 KB go into the message; for a bigger one, tell your agent where it is on the computer, or put it there with Files.",
+  "att.notText": "{{name}} isn't an image or a text file.",
+  "att.empty": "{{name}} is empty.",
+  "att.textMany": "{{name}} wasn't added: up to 3 text files go with one message.",
+  "att.textFull": "{{name}} wasn't added: the message with its text files would pass 28 KB.",
+  "att.readFail": "{{name}} couldn't be read.",
+  "att.skipped": "{{name}} wasn't read: up to 10 files at a time.",
+  "att.imgBroken": "{{name}} looks like an image but can't be read as one, so it wasn't added.",
+  "att.tooLong": "The message with its files is too big to send. Remove a file or shorten the text.",
+  "att.reading": "Reading your files. Send waits until they're added."
+}

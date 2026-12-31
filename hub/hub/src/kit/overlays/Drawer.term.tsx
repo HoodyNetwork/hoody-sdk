@@ -21,6 +21,7 @@
 // overlayId, the drag resize, the reload confirm.
 // Narrow terminals (the rule for every overlay; no phone sheet or tray): a Drawer takes its whole pane under 75 columns;
 // a Popover, Menu, InfoTip or Tooltip stays anchored and is clamped inside the screen; a Dialog is clamped to the width.
+import { SafetyNote, WindowTitle, WindowDescription } from './WindowHeading';
 import { secondOfOpening } from '../../term/prim/arrival';
 import { focusInk } from '../../term/prim/FocusInk';
 import { Children, Fragment, isValidElement, useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
@@ -191,6 +192,9 @@ export const Drawer: typeof Web.Drawer = ({
   isOpen,
   onOpenChange,
   title,
+  sign,
+  why,
+  safe,
   meta,
   subtitle = meta,
   tabs,
@@ -349,7 +353,7 @@ export const Drawer: typeof Web.Drawer = ({
   const structured = primary !== undefined || secondary !== undefined || outcome !== undefined || reason !== undefined;
   const showCancel = cancel === undefined ? structured : cancel !== false;
   const cancelLabel = typeof cancel === 'string' ? cancel : undefined;
-  const hasFooter = footer !== undefined || structured || showCancel;
+  const hasFooter = footer !== undefined || structured || showCancel || !!safe;
   const reasonNode: ReactNode = !reasonAtField && reason !== undefined && reason !== null ? (typeof reason === 'string' ? <Text colour="muted">{reason}</Text> : reason) : null;
   // What the structured footer says beside its actions: the outcome, else the reason, else nothing.
   const footNote: ReactNode = drawsSomething(outcome) ? outcome : drawsSomething(reason) ? reasonNode : null;
@@ -379,7 +383,8 @@ export const Drawer: typeof Web.Drawer = ({
             <Box dir="row" gap={1} shrink={0}>
               <Box grow={1}>
                 {onBack && <HeadButton label={`‹ ${backLabel ?? t('back', { title })}`} name={backLabel ?? t('back', { title })} disabled={busy} onPress={onBack} />}
-                <Text bold>{title}</Text>
+                {sign ? <Box dir="row" gap={1}><WindowTitle title={title} sign={sign} /></Box> : <Text bold>{title}</Text>}
+                <WindowDescription why={why} />
                 {subtitle !== undefined && subtitle !== null && (typeof subtitle === 'string' ? <Measure><Text colour="muted">{subtitle}</Text></Measure> : <Box dir="row">{subtitle}</Box>)}
               </Box>
               {actions !== undefined && actions !== null && <Box dir="row" gap={1} shrink={0}>{actions}</Box>}
@@ -390,6 +395,7 @@ export const Drawer: typeof Web.Drawer = ({
             {tabs}
             <PaneSize shrink={1}><DrawerBody topNote={topNote} scroll={bodyScroll}><WordsKept.Provider value={wordsKept}>{children}</WordsKept.Provider></DrawerBody></PaneSize>
             {(busyRefused || escRefused) && <Text colour="warn" shrink={0}>! {busyRefused ? t('busyLeave') : t('busyHint')}</Text>}
+            {(!ask || busy) && safe && <SafetyNote>{safe}</SafetyNote>}
             {ask && !busy ? (
               <DiscardAsk key={askPulse} text={discardText ?? t('discardAsk')} keepLabel={t('keepEditing')} discardLabel={discardLabel ?? t('discard')} body={bodyScroll} onKeep={keep} onDiscard={discard} />
             ) : (
@@ -397,7 +403,7 @@ export const Drawer: typeof Web.Drawer = ({
                 // The rule on its own box: the engine places wrap-reverse lines over a border of the wrapping box.
                 <Box border={['top']} borderColour="line" shrink={0}>
                   {/* The buttons end the row at every width (a note before them takes the room they leave). */}
-                  <Box dir="row" gap={2} justify="end" raw={FOOT_WRAP}>{footItems(footer, full || drawn < NARROW_BELOW)}</Box>
+                  <Box dir="row" gap={2} justify="end" raw={FOOT_WRAP}>{drawsSomething(outcome) && <Box grow={1} shrink={1} basis={0} minWidth={NOTE_MIN}>{outcome}</Box>}{footItems(footer, full || drawn < NARROW_BELOW)}</Box>
                 </Box>
               ) : (
                 // The structured footer wraps the same way: in a narrow drawer the actions that do not fit go to a line of

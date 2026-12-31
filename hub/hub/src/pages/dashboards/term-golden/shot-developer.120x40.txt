@@ -10,7 +10,7 @@
  Vault                 │  Live
                        │  Processor  74%
 On atlas ▾             │  Memory     70%
- Programs              │  Disk       48%
+ Programs & apps       │  Disk       48%
  Schedules             │
  Scripts               │  ── Programs on the build computer ────────────────────────────────────────────────── Open › ─
  Logs                  │  ✓ build-runner                                                                        Running

@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { renderPage, screen, userEvent, waitFor } from '@app/testing';
 import { computers } from './fixtures';
 import page from './page';
+import strings from './strings.en.json';
 
 const atlas = computers.find((c) => c.name === 'atlas');
 if (!atlas) throw new Error('fixture computer atlas');
@@ -12,7 +13,7 @@ if (!atlas) throw new Error('fixture computer atlas');
 describe('computers: Run tab, a new terminal on the Board', () => {
   it('Put on Board opens the Board with a new terminal of this computer', async () => {
     const r = await renderPage(page, { path: '/computers?sel=atlas.00a1&tab=run' });
-    const put = await screen.findByRole('button', { name: 'Put on Board' }, { timeout: 8000 });
+    const put = await screen.findByRole('button', { name: `Put ${strings['program.terminal']} on Board` }, { timeout: 8000 });
     await userEvent.click(put);
     await waitFor(() => expect(r.router.state.location.pathname).toBe('/board'));
     const q = new URLSearchParams(r.router.state.location.searchStr);

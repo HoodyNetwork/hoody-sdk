@@ -1,24 +1,24 @@
- New program                                                          [× Close]
+ Keep a program running                                               [× Close]
  Runs a command of yours on this computer, in the background.
  ──────────────────────────────────────────────────────────────────────────────
- How it runs                                                                  █
- ┌────────────────────────────────────┐ ┌────────────────────────────────────┐█
- │ (•) Keep it                        │ │ ( ) Run once                       │█
- │     Saved on this computer. Start  │ │     Starts now and isn't kept.     │█
- │     it when you like, or with the  │ │     After it ends, its result      │█
- │     computer.                      │ │     stays readable for 10 minutes. │█
- └────────────────────────────────────┘ └────────────────────────────────────┘█
- ▾ Which one should I pick?                                                   ▀
-   Keep it for something you will start again, such as a server.
-   Run once for a single job.
-   More about Keep it and Run once
-
- ─────────────────────────────────────────────────────────────────────────────
- What to run
-
- Name * (required)
- │ ___________________________________________________________________________
  Letters, digits, dots, dashes and underscores. Each program on this computer
  has its own name.
+
+ Command * (required)                                                         █
+ │ ___________________________________________________________________________█
+ The whole command line, like node server.js.                                 █
+                                                                              █
+ Run as * (required)                                                          █
+ │ user                                                                       █
+ The Linux account it runs under.                                             █
+
+ How it runs
+ ┌────────────────────────────────────┐ ┌────────────────────────────────────┐
+ │ (•) Keep it                        │ │ ( ) Run once                       │
+ │     Saved on this computer. Start  │ │     Starts now and isn't kept.     │
+ │     it when you like, or with the  │ │     After it ends, its result      │
+ │     computer.                      │ │     stays readable for 10 minutes. │
+ └────────────────────────────────────┘ └────────────────────────────────────┘
+ ▾ Which one should I pick?
  ──────────────────────────────────────────────────────────────────────────────
                                                       [Cancel]   + Add program

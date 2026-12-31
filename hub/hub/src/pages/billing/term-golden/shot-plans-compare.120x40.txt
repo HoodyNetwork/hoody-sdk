@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Plans & Billing                           ! Wallet $42.50  Low · 1 unpaid server  [Add funds]
+ Home                  │  Billing                                                       Wallet $42.50  [⋯]  [Add funds]
  Computers             │  Your computers run on a server. A larger plan lets you run more of them
  Files                 │  or give each one more power.
- Bots                  │
- Email               3 │   Plans   Bare metal   Wallet & usage   Documents
- Domains               │  ━━━━━━━──────────────────────────────────────────────────────────────────────────────────────
- Board                 │  │ ✗ Bright Lynx: On hold — deleted in 6 days (Nov 17, 2026 UTC)                    [Pay now]
- Demo                  │
- Vault                 │
-                       │  Paid monthly from your wallet
-On atlas ▾             │
- Programs              │  ───────────────────────────────────────────────────────────────────────────────────────────
- Schedules             │
- Scripts               │  Bare metal                                              From $29.90/mo  [Browse machines →] ▄
- Logs                  │    ▸ Your own physical server  Instant delivery                                              █
+ Bots                2 │
+ Email               3 │   Wallet & usage   Plans   Bare metal   Documents
+ Addresses             │  ─────────────────━━━━━━━─────────────────────────────────────────────────────────────────────
+ Apps                  │
+ Board                 │                                                                                              ▄
+ Browsers              │  (•) Monthly  ( ) Every 6 months (5% off)  ( ) Yearly (10% off)  Manage servers and renewals █
+ Demo                  │                                                                                              █
+ Vault                 │  FR DE FI SG IN CA US 8 locations · Choose in checkout                                       █
+                       │  Plus  ✦ Recommended · 2 on this plan                        $10.00 / month   Choose Plus →  █
+On atlas ▾             │    3 vCPU · 6 GB memory · 75 GB disk · Network up to 50 Mbps                                 █
+ Programs              │    Up to 12 computers · 5 mailboxes @hoody.email · 50 emails a day                           █
+ Schedules             │    Host a site or keep a bot running.                                                        █
+ Scripts               │    The lowest monthly rate among these plans.                                                █
+ Logs                  │    ▸ Everything in Plus                                                                      █
  Tunnels               │                                                                                              █
- Notes                 │   Free · $0/mo Up to 3 computers · Your server Vivid Hawk stays on Free.          About Free █
- AI    Waiting for you │   @ 3 mailboxes @hoody.email · 5 emails a day                                                █
- VMs                   │                                                                                              █
-                       │  Without a server: 1 mailbox @hoody.email · receive only                                     █
-                       │                                                                                              █
-                       │  Included with every plan                                                                    █
-                       │                                                                                              █
-                       │                                                                                              █
-                       │    Full Linux computers           The Hoody Kit                 Bots you can share
-Account                │    Each with its own files        Built-in tools for you and    One link per Bot: people
-▌Plans & Billing       │    and network, running even      your AI, each at its own      chat on the web, agents
- Referrals             │    when you quit the Hub.         URL.                          call it by API or MCP.
- Keys and tokens       │
- API                   │
- Notifications      26 │    Full SSH access                Sites & domains               Encryption on every host
- Account               │    SSH with your key, a           Host sites on your            Full-disk encryption is
-                       │    terminal on the web, or        computers. Connect your       always on, with keys held
- + Rent servers        │    the Hoody CLI.                 own domains, HTTPS            off the machine.
- Guide                 │                                   included.
- Support             2 │
+ Notes                 │  ─────────────────────────────────────────────────────────────────────────────────────────── ▀
+ AI    Waiting for you │  Pro  Shared server                                           $25.00 / month  [Choose Pro →]
+ VMs                   │    6 vCPU · 16 GB memory · 200 GB disk · Network up to 200 Mbps
+                       │    Up to 30 computers · 10 mailboxes @hoody.email · 250 emails a day
+                       │    Build larger projects in parallel.
+                       │    ▸ Everything in Pro
                        │
-hub.example.test       │  Compare plans
+Account                │  Paid monthly from your wallet
+▌Billing               │
+ Referrals             │  ───────────────────────────────────────────────────────────────────────────────────────────
+ Keys and tokens       │
+ API                   │  ▪ Free, $0 a month  Up to 3 computers  Your server Vivid Hawk stays on Free.
+ Notifications      17 │  @ 2 mailboxes @hoody.email · 5 emails a day
+ Account               │  About Free
+                       │
+ + Rent servers        │  Bare metal                                              From $29.90/mo  [Browse machines →]
+ Guide                 │    ▸ Your own physical server  Instant delivery when in stock
+ Support             2 │
+                       │  ▾ Compare plans
+hub.example.test       │    Each server shares its memory, storage and processing power across its computers.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

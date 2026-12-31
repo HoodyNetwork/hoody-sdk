@@ -14,6 +14,11 @@ div.staged[data-page-body] {
   max-inline-size: var(--measure);
 }
 
+/* On a web page the card's head says it all in some states: nothing under it, no gap for it either. */
+.setup:empty {
+  display: none;
+}
+
 /* With the paid servers side by side in it, it is as wide as the card's column; a person's or the team's own long text
    (.words) keeps the measure. */
 .selling {
@@ -59,10 +64,25 @@ div.staged[data-page-body] {
 }
 
 .ask {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
+  --ask-column: 832px;
+
   container: suggestions / inline-size;
+}
+
+/* The chats' own box, alone on the page: as wide as in a chat and in the middle, so that a line stays short on a wide screen. */
+.askAlone {
+  --conversation-width: var(--ask-column);
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-1);
+}
+
+/* On a phone it begins and ends where the lists under it do. */
+@container suggestions (width < 540px) {
+  .askAlone {
+    margin-inline: calc(-1 * var(--sp-4));
+  }
 }
 
 .chips.heroIdeas {
@@ -70,9 +90,26 @@ div.staged[data-page-body] {
   padding-block-end: var(--sp-2);
 }
 
+/* What stands under the box is as wide as the box, and its words begin where the box's do. */
+@container suggestions (width >= 540px) {
+  .askAlone > .chips.heroIdeas,
+  .askAlone + .askNote:not(.askNoteEmpty) {
+    box-sizing: border-box;
+    inline-size: min(100% - 2 * var(--sp-6), var(--ask-column));
+    margin-inline: auto;
+  }
+
+  .askAlone > .chips.heroIdeas {
+    padding-inline: var(--sp-2);
+  }
+}
+
+/* On a phone one under the other, their words at the left edge of the box above them. */
 @container suggestions (width < 540px) {
   .chips.heroIdeas {
-    padding-inline: var(--sp-2);
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding-inline: calc(var(--sp-1) - var(--bw));
   }
 }
 
@@ -138,6 +175,12 @@ div.staged[data-page-body] {
   }
 }
 
+/* "No computers yet" on the card every other area stands on. */
+.emptyCard {
+  grid-column: 1 / -1;
+  padding: var(--sp-4);
+}
+
 /* A message on the page itself, no card around it: an empty realm, no card shown, an error. Home shows the look's picture
    clear below its head (page.ts wallpaper), so its words stand on the page's plate (tokens.css --page-plate). */
 .canvas {
@@ -149,6 +192,11 @@ div.staged[data-page-body] {
   padding-block: var(--sp-4);
   border-radius: var(--r-card);
   background: var(--page-plate);
+}
+
+/* As wide as the message above it. */
+.failedWaits {
+  inline-size: min(100%, 560px);
 }
 
 /* Setup */
@@ -215,6 +263,13 @@ div.staged[data-page-body] {
   display: contents;
 }
 
+/* Its word ends on the right edge of the cards below: the button's own room at that end hangs over, as the kit does for a
+   ghost button that stands last in a head (kit/look .acts); this one stands in a wrapper, where that rule cannot see it. */
+.customizeFull > button {
+  max-inline-size: none; /* alone in the head, its own overhang would else cut its word */
+  margin-inline-end: calc(-1 * var(--sp-4));
+}
+
 .customizeMenu {
   display: none;
 }
@@ -223,6 +278,8 @@ div.staged[data-page-body] {
   display: none;
 }
 
+/* Where the greeting with a name and the buttons with their words do not fit side by side, the buttons go behind the ⋯: the greeting is never
+   cut for them. In a browser that is earlier (.headEarly) than in a terminal, whose words are narrower: 120 columns have room for them. */
 @container content (width < 640px) {
   .customizeFull {
     display: none;
@@ -232,12 +289,26 @@ div.staged[data-page-body] {
     display: inline-flex;
   }
 
+  .reopenPhone {
+    display: block;
+  }
+}
+
+@container content (width < 800px) {
+  .customizeFull.headEarly {
+    display: none;
+  }
+
+  .customizeMenu.headEarly {
+    display: inline-flex;
+  }
+
   /* The header's actions keep the title's line, so the ⋯ stays where it is when "What is Hoody?" comes or goes under it. */
-  :has(> .customizeMenu) {
+  :has(> .customizeMenu):not([data-phone-lead] *) {
     align-self: flex-start;
   }
 
-  .reopenPhone {
+  .reopenPhone.headEarly {
     display: block;
   }
 }

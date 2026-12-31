@@ -7,6 +7,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { act, render } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { useAgentScopeFacts } from './agentScope';
 import { containersRoute } from './computer';
 import { bootFixtureCore } from './fixture-boot';
 import { computersPage } from './power';
@@ -66,6 +67,22 @@ describe('a core read whose select throws settles in its error state', () => {
     for (let i = 0; i < 5; i++) await act(async () => { h.rerender(); });
     await flush();
     expect(h.seen.renders - settled).toBeLessThanOrEqual(5);
+    expect(h.failures.filter((m) => String(m).includes('Maximum update depth'))).toEqual([]);
+  });
+
+  it('the agent prompt without a computer, which uses nothing of the read, stands still too', async () => {
+    const h = harness({ data: { computers: [{ id: 'c1', status: 'running', project_id: 'p1' }] } });
+    let draws = 0;
+    function Hint() { useAgentScopeFacts(null); draws++; return null; }
+    render(<Hint />, { wrapper: wrap });
+    await flush();
+    h.list.body = { data: {} };
+    await act(async () => { await computersPage.invalidate(); });
+    await flush();
+    const settled = draws;
+    await flush();
+    await flush();
+    expect(draws - settled).toBeLessThanOrEqual(2);
     expect(h.failures.filter((m) => String(m).includes('Maximum update depth'))).toEqual([]);
   });
 });

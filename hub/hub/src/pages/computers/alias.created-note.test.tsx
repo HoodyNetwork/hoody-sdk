@@ -1,19 +1,15 @@
-// Make an alias says, before the person creates it, that a new link can take about a minute to work while
-// its address spreads (DNS). The kit's PropagatingNote, its "created" line; the port row's note covers the minute after.
+// The window for a new address says, before the person makes it, that a new link can take about a minute to work while its
+// address spreads (DNS). The kit's PropagatingNote, its "created" line; the note beside the address covers the minute after.
 import { describe, expect, it } from 'vitest';
-import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { renderPage, screen, within } from '@app/testing';
+import { links } from './links';
 import page from './page';
-import strings from './strings.en.json';
 import kitNote from '@kit/widgets/Propagating.strings.en.json';
 
-describe('computers: the alias drawer warns that a new address takes a minute', () => {
-  it('Make an alias shows the kit\'s DNS line in the drawer', async () => {
-    await renderPage(page, { path: '/computers?sel=atlas.00a1&tab=ports' });
-    const table = await screen.findByRole('table', { name: strings['ports.title'] }, { timeout: 8000 });
-    await waitFor(() => expect(within(table).getByText('3000')).toBeInTheDocument());
-    const row = within(table).getByText('3000', { selector: 'td, td *' }).closest('tr') as HTMLElement;
-    await userEvent.click(within(row).getByRole('button', { name: strings['alias.make'] }));
-    const d = await screen.findByRole('dialog');
+describe('computers: the window for a new address warns that it takes a minute', () => {
+  it('shows the kit\'s DNS line', async () => {
+    await renderPage(page, { path: links.alias('atlas.00a1', 3000) });
+    const d = await screen.findByRole('dialog', undefined, { timeout: 20_000 });
     expect(within(d).getByText(kitNote['propagating.created'])).toBeInTheDocument();
   }, 40000);
 });

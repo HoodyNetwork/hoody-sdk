@@ -8,6 +8,7 @@ import './fixtures';
 import { changeLog, resetChangeFixtures } from './fixtures.ports';
 import page from './page';
 import strings from './strings.en.json';
+import { chooseFile } from './testing.file';
 import { useVmChanges } from './update';
 
 const press = vi.hoisted(() => ({ unsure: false }));
@@ -86,7 +87,7 @@ describe('each handler asks at the press', () => {
     await userEvent.click(within(row).getByRole('button', { name: /more actions/i }));
     await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['storage.disc.insert']}`) }, WAIT));
     const d = await drawer(say('storage.disc.title', { n: 3, vm: 'win11' }));
-    await typeInto(within(d).getByRole('combobox', { name: strings['storage.disc.path'] }), '/isos/new.iso');
+    await chooseFile(d, strings['storage.disc.path'], '/isos/new.iso');
     press.unsure = true;
     await userEvent.click(within(d).getByRole('button', { name: strings['storage.disc.go'] }));
     await pause();
@@ -100,7 +101,7 @@ describe('each handler asks at the press', () => {
     await userEvent.click(within(row).getByRole('button', { name: /more actions/i }));
     await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['storage.disc.change']}`) }, WAIT));
     const d = await drawer(say('storage.disc.title', { n: 1, vm: 'web-1' }));
-    await typeInto(within(d).getByRole('combobox', { name: strings['storage.disc.path'] }), '/isos/new.iso');
+    await chooseFile(d, strings['storage.disc.path'], '/isos/new.iso');
     press.unsure = true;
     await userEvent.click(within(d).getByRole('button', { name: strings['storage.disc.go'] }));
     await pause();

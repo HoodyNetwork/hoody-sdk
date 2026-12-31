@@ -9,10 +9,15 @@
 // 's:<source id>:<key>', so a new id would make holds already sent another page's (no Dismiss here) for good.
 import { coreSource, download, hostEnv, save, subjectOf, targetOf, type HeldChange, type SourceTable, type Subject } from '@core';
 import { backendsOf, connectMade, connectProved, deliverProved, diskOf, heldFilesOf, heldOf, mountProved, mountsOf, removeProved, stopProved, unmountProved, type Backend, type Held, type HeldFile, type HeldFiles, type Listed, type Mount } from './logic';
+import { settingsOf, settingsProved, type FolderSettings } from './folderSettings';
 import type { ProviderId } from './providers';
 import { storageRoutes } from './routes';
+import { clearProved, unreadableOf, type Unreadable } from './unreadable';
 
 export const CONNECT_LOCK = 'computer.storage_connect';
+export const KEY_LOCK = 'computer.storage_key';
+export const SETTINGS_LOCK = 'computer.storage_settings';
+export const CLEAR_LOCK = 'computer.storage_unreadable';
 export const MOUNT_LOCK = 'computer.storage_mount';
 export const UNMOUNT_LOCK = 'computer.storage_unmount';
 export const REMOVE_LOCK = 'computer.storage_remove';
@@ -23,6 +28,8 @@ export const DISCARD_LOCK = 'computer.storage_discard';
 export const HELD_FILE_MAX = 256 * 1024 * 1024;
 
 export interface ConnectVars extends Subject { type: ProviderId; body: Record<string, string | number | boolean> }
+/** A new key for a storage; null takes a field away (key.ts). */
+export interface KeyVars extends Subject { backend: string; name: string; body: Record<string, string | null> }
 /** `leaf`: the folder it opens at, made once per press (logic.ts folderLeaf). */
 export interface MountVars extends Subject { backend: string; label: string; leaf: string }
 export interface UnmountVars extends Subject { mount: string; label: string }
@@ -31,6 +38,10 @@ export interface TestParams extends Subject { backend: string }
 /** A change of one pending upload; `name`: what the page called it when pressed (its folder or storage), `storage`:
  *  its storage's name then (the words of a band that outlives the lists). */
 export interface HeldVars extends Subject { item: string; name: string; storage: string }
+export interface SettingsParams extends Subject { mount: string }
+/** `sent`: only the settings that change. */
+export interface SettingsVars extends Subject { mount: string; label: string; sent: FolderSettings }
+export interface ClearVars extends Subject { record: string }
 export interface HeldFilesParams extends Subject { item: string; cursor: string }
 export type TestState = 'connected' | 'disconnected' | 'unknown';
 
@@ -40,15 +51,17 @@ const userOf = (body: Record<string, unknown>): string => (typeof body.user === 
 
 export const storageTable: SourceTable = {
   reads: {
-    backends: { route: storageRoutes.backends, input: (p: Subject) => at(p), select: (raw, p: Subject) => ({ ...backendsOf(raw), computer: p.id }) },
-    mounts: { route: storageRoutes.mounts, input: (p: Subject) => at(p), select: (raw, p: Subject) => ({ ...mountsOf(raw), computer: p.id }) },
-    held: { route: storageRoutes.held, input: (p: Subject) => at(p), select: (raw, p: Subject) => ({ ...heldOf(raw), computer: p.id }), staleTime: 0 },
+    backends: { route: storageRoutes.backends, staleTime: 5_000, input: (p: Subject) => at(p), select: (raw, p: Subject) => ({ ...backendsOf(raw), computer: p.id }) },
+    mounts: { route: storageRoutes.mounts, staleTime: 5_000, input: (p: Subject) => at(p), select: (raw, p: Subject) => ({ ...mountsOf(raw), computer: p.id }) },
+    held: { route: storageRoutes.held, input: (p: Subject) => at(p), select: (raw, p: Subject) => ({ ...heldOf(raw), computer: p.id }), staleTime: 5_000 },
     heldFiles: {
       route: storageRoutes.heldFiles,
       input: (p: HeldFilesParams) => ({ ...at(p), params: { id: p.item }, query: p.cursor ? { cursor: p.cursor } : {} }),
       select: (raw) => heldFilesOf(raw),
       staleTime: 0,
     },
+    folderSettings: { route: storageRoutes.folder, input: (p: SettingsParams) => ({ ...at(p), params: { id: p.mount } }), select: (raw, p: SettingsParams) => ({ computer: p.id, mount: p.mount, settings: settingsOf(raw) }), staleTime: 0 },
+    unreadable: { route: storageRoutes.unreadable, input: (p: Subject) => at(p), select: (raw, p: Subject) => ({ ...unreadableOf(raw), computer: p.id }), staleTime: 5_000 },
     // The computer's own disk (Files' glance), from the API's stats read of the computer.
     storageDisk: { route: storageRoutes.stats, input: (p: Subject) => ({ params: { id: p.id } }), select: (raw) => diskOf(raw) },
     test: {
@@ -73,6 +86,18 @@ export const storageTable: SourceTable = {
       select: (raw) => connectMade(raw),
       acrossRealms: true,
       proves: connectProved,
+    },
+    // As the connect: the lock and what it shows name the storage, never anything of its key. No list says which key is saved.
+    changeKey: {
+      route: storageRoutes.changeKey,
+      input: (v: KeyVars) => ({ target: targetOf(v), params: { id: v.backend }, body: { ...v.body } }),
+      reads: ['backends'],
+      lock: KEY_LOCK,
+      lockKey: (v: KeyVars) => ({ computer: v.id, backend: v.backend }),
+      identity: (v: KeyVars) => ({ computer: v.id, backend: v.backend, name: v.name }),
+      select: () => undefined,
+      acrossRealms: true,
+      proves: () => undefined,
     },
     mount: {
       route: storageRoutes.mount,
@@ -129,6 +154,27 @@ export const storageTable: SourceTable = {
       select: () => undefined,
       acrossRealms: true,
       proves: stopProved,
+    },
+    changeSettings: {
+      route: storageRoutes.changeSettings,
+      input: (v: SettingsVars) => ({ target: targetOf(v), params: { id: v.mount }, body: { vfs_config: { ...v.sent } } }),
+      reads: ['folderSettings', 'mounts'],
+      lock: SETTINGS_LOCK,
+      lockKey: (v: SettingsVars) => ({ computer: v.id, mount: v.mount }),
+      identity: (v: SettingsVars) => ({ computer: v.id, mount: v.mount, label: v.label, sent: { ...v.sent } }),
+      select: () => undefined,
+      acrossRealms: true,
+      proves: settingsProved,
+    },
+    clearUnreadable: {
+      route: storageRoutes.clearUnreadable,
+      input: (v: ClearVars) => ({ target: targetOf(v), params: { id: v.record } }),
+      reads: ['unreadable'],
+      lock: CLEAR_LOCK,
+      lockKey: (v: ClearVars) => ({ computer: v.id, record: v.record }),
+      identity: (v: ClearVars) => ({ computer: v.id, record: v.record }),
+      acrossRealms: true,
+      proves: clearProved,
     },
     discard: {
       route: storageRoutes.discard,
@@ -192,10 +238,20 @@ export async function downloadHeld(c: Who, item: string, f: HeldFile): Promise<'
   }
 }
 export const useConnect = () => source.useMutation<unknown, ConnectVars>('connect');
+export const useChangeKey = () => source.useMutation<unknown, KeyVars>('changeKey');
 export const useMount = () => source.useMutation<unknown, MountVars>('mount');
 export const useUnmount = () => source.useMutation<unknown, UnmountVars>('unmount');
 export const useRemove = () => source.useMutation<unknown, RemoveVars>('remove');
 export const useDeliver = () => source.useMutation<unknown, HeldVars>('deliver');
 export const useStopHeld = () => source.useMutation<unknown, HeldVars>('stop');
+/** An open folder's settings, read while its window is open. */
+export function useFolderSettings(c: Who, mount: string, enabled: boolean) {
+  return source.useQuery<{ computer: string; mount: string; settings: FolderSettings | null }, SettingsParams>('folderSettings', { ...subjectOf(c), mount }, { enabled: enabled && placed(c) && !!mount });
+}
+export const useChangeSettings = () => source.useMutation<unknown, SettingsVars>('changeSettings');
+export function useUnreadable(c: Who, enabled: boolean) {
+  return source.useQuery<Listed<Unreadable>, Subject>('unreadable', subjectOf(c), { enabled: enabled && placed(c), refetchInterval: 30_000 });
+}
+export const useClearUnreadable = () => source.useMutation<unknown, ClearVars>('clearUnreadable');
 export const useDiscard = () => source.useMutation<unknown, HeldVars>('discard');
 export const storageHeldBy = (key: string, h: HeldChange): 'self' | 'other' | undefined => source.heldBy(key, h);

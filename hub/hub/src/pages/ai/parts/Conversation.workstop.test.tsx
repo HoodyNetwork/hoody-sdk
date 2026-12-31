@@ -12,6 +12,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import '@app/fixtures';
 import AiTab from '../tab';
 import { chatRules } from './fixtures.chats';
 import { resetAttemptsForTests } from '@kit/agent/convComposer';

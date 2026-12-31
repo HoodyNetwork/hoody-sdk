@@ -4,12 +4,12 @@
 // program's own bounds are checked here. A save whose answer is lost is held until a fresh read of the same VM shows
 // every sent field, or the person stops tracking it; nothing is sent again by the page.
 import { isFramed } from '@core';
-import { AnatomySection, Band, Facts, Form, FormFooter, formatBinaryBytes, HeldBand, keepUnits, LeaveGuard, NumberField, Outcome, SettingGroup, SettingRow, Switch, useStrings, type Fact } from '@kit';
+import { AnatomySection, Band, Facts, Form, FormFooter, formatBinaryBytes, HeldBand, keepUnits, LeaveGuard, NumberField, Outcome, SettingGroup, SettingRow, SettingsForm, Switch, useStrings, type Fact } from '@kit';
 import { useEffect, useState } from 'react';
 import type { Host } from '../data';
 import { memoryUse, type VmReady } from '../logic';
 import strings from '../strings.en.json';
-import { editBlock, formOf, GRACE_DEFAULT, settingsBody, settingsProblems, type SettingsField, type SettingsForm } from '../update-logic';
+import { editBlock, formOf, GRACE_DEFAULT, settingsBody, settingsProblems, type SettingsField, type SettingsForm as VmForm } from '../update-logic';
 import { useVmChanges } from '../update';
 import { heldKey, heldReason, portsBlockKey, refusalKey, type Key } from './Ports';
 import { isVmUnsure, useVmUnsure } from './unsure';
@@ -30,9 +30,9 @@ const shown = (v: number | null, unit = 1) => (v === null || !Number.isFinite(v)
 const stored = (v: number, unit = 1) => (Number.isFinite(v) ? Math.round(v * unit) : Number.NaN);
 
 /** The edits the read does not show yet (the same object when none left). */
-function sameAsRead(e: Partial<SettingsForm>, read: SettingsForm): Partial<SettingsForm> {
-  const keep = Object.entries(e).filter(([k, v]) => !Object.is(v, read[k as keyof SettingsForm]));
-  return keep.length === Object.keys(e).length ? e : (Object.fromEntries(keep) as Partial<SettingsForm>);
+function sameAsRead(e: Partial<VmForm>, read: VmForm): Partial<VmForm> {
+  const keep = Object.entries(e).filter(([k, v]) => !Object.is(v, read[k as keyof VmForm]));
+  return keep.length === Object.keys(e).length ? e : (Object.fromEntries(keep) as Partial<VmForm>);
 }
 
 /** The Settings tab of one VM: editable while stopped, read-only summary while running. */
@@ -41,10 +41,10 @@ export function Settings({ vm, host }: { vm: VmReady; host: Host }) {
   const ch = useVmChanges(host.target, vm);
   // Only the fields the person changed are kept; every other field follows the VM's latest read, so a save never sends
   // back an older value of a field someone else changed meanwhile.
-  const [edits, setEdits] = useState<Partial<SettingsForm>>({});
-  const form: SettingsForm = { ...formOf(vm.spec), ...edits };
+  const [edits, setEdits] = useState<Partial<VmForm>>({});
+  const form: VmForm = { ...formOf(vm.spec), ...edits };
   const [tried, setTried] = useState(false);
-  const set = (p: Partial<SettingsForm>) => { setEdits((e) => ({ ...e, ...p })); ch.clearResult(); };
+  const set = (p: Partial<VmForm>) => { setEdits((e) => ({ ...e, ...p })); ch.clearResult(); };
   // A change the read now shows (saved, or made elsewhere) is no longer the person's: the field follows the read again.
   useEffect(() => { setEdits((e) => sameAsRead(e, formOf(vm.spec))); }, [vm.spec]);
   const framed = isFramed();
@@ -129,6 +129,7 @@ export function Settings({ vm, host }: { vm: VmReady; host: Host }) {
         <Facts label={t('settings.title')} items={readOnlyFacts} layout="spec" columns={1} />
       ) : (
         <Form layout="bare" onSubmit={submit} busy={ch.sending === 'settings'} locked={locked}>
+          <SettingsForm>
           <SettingGroup variant="field" title={t('settings.size')}>
             <SettingRow label={t('settings.memory')} help={free !== null ? (overFree ? t('settings.err.memoryFree', { free: gibOf(free) }) : t('settings.memory.help', { free: gibOf(free) })) : t('size.memoryHelp')}>
               {(ids) => (
@@ -139,13 +140,11 @@ export function Settings({ vm, host }: { vm: VmReady; host: Host }) {
                   onChange={(v) => set({ memoryMib: stored(v, 1024) })}
                   formatOptions={DEC}
                   step={0.5}
-                  errorMessage={err('memory')}
-                  width="sm"
-                />
+                  errorMessage={err('memory')}                />
               )}
             </SettingRow>
             <SettingRow label={t('settings.cpus')} help={t('size.cpuHelp')}>
-              <NumberField aria-label={t('settings.cpus')} value={form.vcpus} onChange={(v) => set({ vcpus: v })} formatOptions={NUM} errorMessage={err('vcpus')} width="sm" />
+              <NumberField aria-label={t('settings.cpus')} value={form.vcpus} onChange={(v) => set({ vcpus: v })} formatOptions={NUM} errorMessage={err('vcpus')} />
             </SettingRow>
           </SettingGroup>
           <SettingGroup variant="field" title={t('settings.startStop')}>
@@ -161,9 +160,7 @@ export function Settings({ vm, host }: { vm: VmReady; host: Host }) {
                   onChange={(v) => set({ graceSeconds: Number.isFinite(v) ? v : null })}
                   formatOptions={NUM}
                   placeholder={String(GRACE_DEFAULT)}
-                  errorMessage={err('grace')}
-                  width="sm"
-                />
+                  errorMessage={err('grace')}                />
               )}
             </SettingRow>
           </SettingGroup>
@@ -183,9 +180,7 @@ export function Settings({ vm, host }: { vm: VmReady; host: Host }) {
                   onChange={(v) => set({ diskBps: Number.isFinite(v) ? stored(v, MIB) : null })}
                   formatOptions={{ useGrouping: false, maximumFractionDigits: 4 }}
                   placeholder={t('settings.none')}
-                  errorMessage={err('diskBps')}
-                  width="sm"
-                />
+                  errorMessage={err('diskBps')}                />
               )}
             </SettingRow>
             <SettingRow label={t('settings.diskIops')} help={t('settings.diskIops.help')}>
@@ -197,9 +192,7 @@ export function Settings({ vm, host }: { vm: VmReady; host: Host }) {
                   onChange={(v) => set({ diskIops: Number.isFinite(v) ? v : null })}
                   formatOptions={NUM}
                   placeholder={t('settings.none')}
-                  errorMessage={err('diskIops')}
-                  width="sm"
-                />
+                  errorMessage={err('diskIops')}                />
               )}
             </SettingRow>
             {vm.spec.fileSharing && (
@@ -212,13 +205,12 @@ export function Settings({ vm, host }: { vm: VmReady; host: Host }) {
                     onChange={(v) => set({ shareQuotaBytes: Number.isFinite(v) ? stored(v, GIB) : null })}
                     formatOptions={DEC}
                     placeholder={t('settings.none')}
-                    errorMessage={err('shareQuota')}
-                    width="sm"
-                  />
+                    errorMessage={err('shareQuota')}                  />
                 )}
               </SettingRow>
             )}
           </SettingGroup>
+          </SettingsForm>
           <FormFooter
             /* noDetails: refusals and unknown outcomes are the section's notices, in the page's words */
             dirty={dirty}

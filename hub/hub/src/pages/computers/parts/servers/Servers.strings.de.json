@@ -26,5 +26,5 @@
   "items_other": "{{count}} Einträge",
   "more_one": "und {{count}} weiterer",
   "more_other": "und {{count}} weitere",
-  "peak": "{{lane}} · {{pct}} %"
+  "peak": "{{lane}} · {{pct}} % genutzt"
 }

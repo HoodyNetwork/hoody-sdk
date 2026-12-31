@@ -37,11 +37,10 @@ let repoChanged = 0;
 const posts = (path: string) => sent.filter((r) => r.method === 'POST' && r.path.endsWith(path));
 const gets = (path: string) => sent.filter((r) => r.method === 'GET' && r.path.endsWith(path));
 
-async function show(view: ReactNode | ((ui: 'issues' | 'pulls') => ReactNode), o: PrOpts = {}, ui: 'issues' | 'pulls' = 'issues') {
-  sent = [];
-  repoChanged = 0;
+async function show(view: ReactNode | ((ui: 'issues' | 'pulls') => ReactNode), o: PrOpts = {}, ui: 'issues' | 'pulls' = 'issues', keep = false) {
+  if (!keep) { sent = []; repoChanged = 0; }
   const onSend = (r: FixtureRequest) => sent.push(r);
-  bootFixtureCore({ rules: [...prRules({ ...o, onSend }), ...repoRules({ onSend })] });
+  if (!keep) bootFixtureCore({ rules: [...prRules({ ...o, onSend }), ...repoRules({ onSend })] });
   const el = typeof view === 'function' ? view(ui) : view;
   const router = createRouter({
     routeTree: createRootRoute({ component: () => <>{el}</> }),
@@ -60,6 +59,7 @@ afterEach(() => {
   cleanup();
   queryClient.clear();
   forgetSent();
+  sessionStorage.clear();
 });
 
 async function newIssue(title: string, body = '') {
@@ -78,7 +78,7 @@ describe('Issues: the list', () => {
     await screen.findByText('Port is fixed at 8080');
     const g = gets('/github/issues');
     expect(g.length).toBeGreaterThan(0);
-    expect(g[0]!.query).toMatchObject({ owner: 'ada', repo: 'shop', state: 'open' });
+    expect(g[0]!.query).toMatchObject({ owner: 'ada', repo: 'my-app', state: 'open' });
     expect(g[0]!.target?.container.id).toBe(BOREALIS.id);
     expect(screen.queryByText('Docs are old')).toBeNull();
     expect(screen.getByText(strings.slice)).toBeTruthy();
@@ -87,8 +87,8 @@ describe('Issues: the list', () => {
     await issues({ identityFails: agentError(502, 'git_command_failed', { output: 'no git remotes found', timed_out: false }) });
     await screen.findByText(strings['identity.failed.title']);
     expect(screen.getByText(strings['identity.failed.body'])).toBeTruthy();
-    // A refusal is the computer's own: its access settings, or the password they ask for. Never the Hub's sign-in or a realm.
-    for (const [answer, words] of [[agentError(403, 'forbidden'), readStrings['read.locked']], [agentError(401, 'AUTH_REQUIRED'), readStrings['read.password']]] as const) {
+    // A refusal is the computer's own: its agent's own no, or the password its access settings ask for. Never the Hub's sign-in or a realm.
+    for (const [answer, words] of [[agentError(403, 'forbidden'), readStrings['read.refused']], [agentError(401, 'AUTH_REQUIRED'), readStrings['read.password']]] as const) {
       cleanup();
       queryClient.clear();
       await issues({ identityFails: answer });
@@ -108,7 +108,7 @@ describe('Issues: an issue create is never resent', () => {
     await screen.findByText(strings['issue.made']);
     expect(posts('/github/issues')).toHaveLength(1);
     expect(posts('/github/issues')[0]!.body).toEqual({ title: 'New port bug', body: 'details' });
-    expect(screen.getByRole('link', { name: fill(strings.number, { number: 32 }) }).getAttribute('href')).toBe('https://github.com/ada/shop/issues/32');
+    expect(screen.getByRole('link', { name: fill(strings.number, { number: 32 }) }).getAttribute('href')).toBe('https://github.com/ada/my-app/issues/32');
   });
 
   it('a lost answer: "may have been created", nothing sent again, the same title cannot be sent until it is checked', async () => {
@@ -238,6 +238,25 @@ describe('Issues: an issue create is never resent', () => {
     expect(box(next.dialog, 'form.title')).toHaveValue('');
     expect(box(next.dialog, 'form.body')).toHaveValue('');
   });
+  it('words begun stand there again after a look at another page, an issue\'s apart from a pull request\'s; made, they are gone', async () => {
+    await issues();
+    await newIssue('Port again', 'first line');
+    cleanup();
+    await show(<PullRequests at={AT} names={NAMES} onRepoChanged={() => {}} />, {}, 'pulls', true);
+    await userEvent.setup().click(await screen.findByRole('button', { name: new RegExp(strings['pull.new'], 'i') }));
+    expect(box(await screen.findByRole('dialog'), 'form.title')).toHaveValue('');
+    cleanup();
+    await show(<Issues at={AT} names={NAMES} />, {}, 'issues', true);
+    const back = await newIssue('');
+    expect(box(back.dialog, 'form.title')).toHaveValue('Port again');
+    expect(box(back.dialog, 'form.body')).toHaveValue('first line');
+    await back.u.click(createBtn(back.dialog));
+    await screen.findByText(strings['issue.made']);
+    expect(posts('/github/issues')).toHaveLength(1);
+    cleanup();
+    await show(<Issues at={AT} names={NAMES} />, {}, 'issues', true);
+    expect(box((await newIssue('')).dialog, 'form.title')).toHaveValue('');
+  });
   it('a lost answer that is no longer tracked gives the words back, the description too', async () => {
     await issues({ issue: 'lost' });
     const { u, dialog } = await newIssue('Words of mine', 'a long description');
@@ -361,7 +380,7 @@ describe('Pull requests', () => {
   it('lists open pull requests of the folder repository; Merge only on an open one', async () => {
     await pulls();
     await screen.findByText('Read the port from the environment');
-    expect(gets('/github/pr')[0]!.query).toMatchObject({ owner: 'ada', repo: 'shop', state: 'open' });
+    expect(gets('/github/pr')[0]!.query).toMatchObject({ owner: 'ada', repo: 'my-app', state: 'open' });
   });
 
   it('Check out asks first, naming the detached checkout; Cancel sends nothing', async () => {

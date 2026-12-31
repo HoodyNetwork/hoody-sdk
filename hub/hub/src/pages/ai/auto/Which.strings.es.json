@@ -1,12 +1,12 @@
 {
-  "q": "¿Flujo de trabajo, bucle o pendiente?",
+  "q": "¿Flujo de trabajo, bucle o tarea?",
   "workflow": "Flujo de trabajo",
   "workflow.what": "Los mismos pasos en el mismo orden. Lo inicias cuando lo necesitas.",
   "loop": "Bucle",
-  "loop.what": "Una petición que se repite en un chat. Termina cuando se cierra ese chat o se reinicia la IA de la computadora, y también después de 50 veces si no lo cambias. En una computadora se ejecutan como máximo {{max}} a la vez.",
-  "todo": "Pendiente",
+  "loop.line": "Una solicitud, repetida en un chat mientras ese chat siga abierto.",
+  "todo": "Tarea",
   "todo.what": "Una tarea guardada para más adelante. Un agente la hace cuando tú lo digas.",
   "schedule": "Horarios",
-  "schedule.what": "Para una hora fija del día o para algo que debe seguir cuando todo está cerrado. También puedes pedirle a un Bot que lo haga a una hora fija.",
+  "schedule.line": "Para una hora fija del día o para lo que debe seguir cuando todo está cerrado.",
   "more": "Más sobre estas opciones"
 }

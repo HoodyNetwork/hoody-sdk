@@ -50,9 +50,10 @@ afterEach(() => {
 
 describe('restore button placement and size', () => {
   it('sits bottom-right at the 8 px inset plus the lift a page asks for, never top-right', () => {
+    // From the Hub's own edge: --hub-side is the room beside a Hub narrower than its window, 0 in every other window (kit/base.css).
     // On a coarse pointer the inset is at least the kit's --xs-press-out (11 px), so the whole xs press is on screen.
     const r = rule('.restore');
-    expect(r).toContain('inset-inline-end: max(var(--sp-2), var(--xs-press-out))');
+    expect(r).toContain('inset-inline-end: calc(var(--hub-side) + max(var(--sp-2), var(--xs-press-out)));');
     expect(r).toMatch(/inset-block-end: calc\(max\(var\(--sp-2\), var\(--xs-press-out\)\) \+ var\(--restore-lift, 0px\)\)/);
     expect(r).not.toContain('inset-block-start');
   });

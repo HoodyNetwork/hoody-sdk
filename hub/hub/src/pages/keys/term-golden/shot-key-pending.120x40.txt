@@ -10,7 +10,7 @@
  Vault                 │ │   moment. Stop tracking only if you are sure no key was made.
                        │
 On atlas ▾             │
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

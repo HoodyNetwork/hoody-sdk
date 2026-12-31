@@ -181,6 +181,10 @@ export function checkAdvanced(a: Advanced, sandboxed: boolean): AdvProblem[] {
   return out;
 }
 
+/** What a single run takes of it: the folder and the variables. The rest belongs to a program that is kept, so it is
+ *  neither checked nor sent. */
+export const forOnce = (a: Advanced): Advanced => ({ ...EMPTY_ADVANCED, directory: a.directory, env: a.env });
+
 /** What Advanced adds to the add body (ProgramInput): only what was set; values as typed, names trimmed. */
 export function advancedBody(a: Advanced): Record<string, unknown> {
   const body: Record<string, unknown> = {};

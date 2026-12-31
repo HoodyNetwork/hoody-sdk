@@ -13,6 +13,8 @@ import strings from './strings.en.json';
 import kitStates from '@kit/states/strings.en.json';
 import './testWaits';
 
+vi.mock('./door', () => ({ withoutServer: () => false })); // the setup itself, behind the closed door (door.ts)
+
 // The setup panel's 'provisioning' as it would show on a server signal of preparation: no read answers it today
 // (an owned free server alone reads 'empty'), so rows that test the panel force the answer.
 const forced = vi.hoisted(() => ({ provisioning: false }));

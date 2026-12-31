@@ -10,18 +10,20 @@
 //   the footer's one primary, Use agent, confirms it (Enter or a double click on a row does both); the page then closes the panel and remembers the pick. Nothing is
 //   sent. The pick that is already this chat's leaves the primary off with why. Manage agents stays with the introduction.
 // - New agent is the last line under the list: the Agents page's form opens over New chat, and the agent made is this chat's.
-import { AddRow, Band, CardScope, DataTable, FormFooter, Link, Popover, PopoverBody, PopoverFooter, Stack, TextButton, createColumnHelper, useDataView, useStrings, type PickerAdd, type ViewFilter } from '@kit';
-import { useCallback, useMemo, useState, type ReactElement } from 'react';
+// In a browser it is a window of its own (AgentWindow): one press takes an agent. The panel below it is the terminal's.
+import { hostEnv } from '@core';
+import { Picks } from '../../../kit/calm';
+import { AddRow, Band, Button, CardScope, DataTable, Drawer, FormFooter, IconButton, Link, Popover, PopoverBody, PopoverFooter, Row, RowNote, Stack, TextButton, createColumnHelper, useDataView, useStrings, useWindow, type PickerAdd, type ViewFilter } from '@kit';
+import { cloneElement, useCallback, useMemo, useState, type ReactElement } from 'react';
 import type { AgentsRead } from '../agents/data';
 import type { CatalogTool } from '../agents/tools';
 import { links } from '../links';
-import { Block } from '../parts/raw';
 import { PICK_GROUPS, agentName, pickFilterValues, pickRows, type AgentPick, type PickRow } from './logic';
 import strings from './NewChat.strings.en.json';
-import s from './NewChat.module.css';
 
 export interface AgentPickerProps {
   trigger: ReactElement;
+  enabled?: boolean;
   computer: string;
   agents: AgentsRead;
   /** The tool catalogue: undefined while it is read, null for an answer that is not the whole catalogue. */
@@ -41,10 +43,69 @@ const col = createColumnHelper<PickRow>();
 
 export function AgentPicker(p: AgentPickerProps) {
   const t = useStrings(strings);
+  const [open, setOpen] = useWindow('chat-agent');
+  if (hostEnv().browserPage === true)
+    return (
+      <>
+        {cloneElement(p.trigger as ReactElement<{ onPress?: () => void; 'aria-haspopup'?: 'dialog' }>, { onPress: () => setOpen(true), 'aria-haspopup': 'dialog' })}
+        <AgentWindow {...p} open={open && p.enabled !== false} setOpen={setOpen} />
+      </>
+    );
   return (
-    <Popover trigger={p.trigger} label={t('pick.title')} title={t('pick.title')} width="wide" phone="sheet" className={s.picker}>
+    <Popover isOpen={open && p.enabled !== false} onOpenChange={setOpen} trigger={p.trigger} label={t('pick.title')} title={t('pick.title')} width="wide" phone="sheet">
       {(close) => <PickerBody {...p} close={close} />}
     </Popover>
+  );
+}
+
+/** From this many agents on the window has the search and the filters. */
+const SHORT = 8;
+
+/** The browser's window: a short list, one press takes an agent. A long list, or one that could not be read, is the table with
+ *  its search, filters and its own words for what went wrong. */
+function AgentWindow({ open, setOpen, ...p }: AgentPickerProps & { open: boolean; setOpen: (o: boolean) => void }) {
+  const t = useStrings(strings);
+  const [sel, setSel] = useState<AgentPick | null>(null);
+  const close = () => { setSel(null); setOpen(false); };
+  const take = (a: AgentPick) => {
+    if (agentName(a) !== agentName(p.current)) p.onPick(a);
+    close();
+  };
+  const rows = p.agents.rows && !p.agents.failed ? pickRows(p.agents.rows, p.catalogueFailed ? null : p.catalogue) : undefined;
+  const short = rows !== undefined && rows.length > 0 && rows.length <= SHORT && !p.catalogueFailed;
+  const now = agentName(p.current);
+  const again = p.retryReads ?? p.agents.retry;
+  const fact = (r: PickRow) => [r.yours ? t('pick.yours') : '', r.isDefault ? t('pick.default') : '', r.model, r.reach === null ? t('pick.reach.loading') : t(`pick.reach.${r.reach}`), r.changed ? t('pick.changed') : ''].filter(Boolean).join(' · ');
+  return (
+    <Drawer sign="ai" overlayId="ai-chat-agent" resizeKey="ai-chat-agent" isOpen={open} onOpenChange={(o) => (o ? setOpen(true) : close())} size="md" height="fit"
+      {...(short || rows?.length === 0 || p.agents.failed ? {} : { primary: <Button variant="primary" isDisabled={sel === null || agentName(sel) === now} disabledReason={t('pick.already')} onPress={() => sel && take(sel)}>{t('pick.useAgent')}</Button> })}
+      title={t('pick.title')} subtitle={t('pick.sub', { computer: p.computer })}>
+      <Stack gap={4}>
+        {short ? (
+          <Picks
+            label={t('pick.table')}
+            items={rows.map((r) => ({ id: r.name, name: r.pick.kind === 'general' ? t('agent.general') : r.pick.kind === 'chat' ? t('agent.chat') : r.name, line: r.description, fact: fact(r), current: r.name === now }))}
+            onPick={(id) => {
+              const r = rows.find((x) => x.name === id);
+              if (r) take(r.pick);
+            }}
+          />
+        ) : (
+          <CardScope>
+            {/* The arrow keys walk through these rows, so here a press only selects. */}
+            <PickTable {...p} selected={agentName(sel ?? p.current)} onSelect={setSel} onConfirm={take} />
+          </CardScope>
+        )}
+        {p.add ? <AddRow add={p.add} close={close} /> : null}
+        <Row justify="between">
+          <RowNote>{t('pick.hidden')}</RowNote>
+          <Row>
+            {short && again && <IconButton icon="reload" size="sm" variant="ghost" label={t('pick.again')} onPress={again} />}
+            <Link variant="nav" href={links.agents}>{t('pick.manage')}</Link>
+          </Row>
+        </Row>
+      </Stack>
+    </Drawer>
   );
 }
 
@@ -69,10 +130,10 @@ function PickerBody(p: AgentPickerProps & { close: () => void }) {
     <>
       <PopoverBody label={t('pick.table')}>
         <Stack gap={2}>
-          <Block className={s.pickNote}>
-            {t('pick.subtitle', { computer: p.computer })}{' '}
-            <Link variant="nav" className={s.manage} href={links.agents}>{t('pick.manage')}</Link>
-          </Block>
+          <Row wrap justify="between">
+            <RowNote sign={{ pixel: 'computer' }}>{t('pick.subtitle', { computer: p.computer })}</RowNote>
+            <Link variant="nav" href={links.agents}>{t('pick.manage')}</Link>
+          </Row>
           <CardScope>
             <PickTable {...p} selected={agentName(chosen)} onSelect={setSel} onConfirm={confirm} />
           </CardScope>

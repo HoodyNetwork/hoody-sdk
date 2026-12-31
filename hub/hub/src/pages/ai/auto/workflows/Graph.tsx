@@ -10,10 +10,12 @@
 // the start and the ones reached by a route not shown. The pause read decides the paused state (data.ts).
 // Run… (first in "...") opens the run drawer (RunForm.tsx) in the realm the workflow was listed in, else the
 // realm shown; it is not offered when neither names one realm (All realms).
+import { useActionLink } from '../actionLink';
 import {
-  ActionBar, Band, Button, DetailBody, DetailHeader, EmptyState, Facts, ItemList, SectionGroup, Stack, SubSection, Tag, useStrings,
+  ActionBar, Band, Button, EmptyState, Facts, ItemList, SectionGroup, Tag, useDrawerParam, useStrings,
   type ItemProps, type SectionState, type Translate,
 } from '@kit';
+import { Cols, OpenedBody as DetailBody, OpenedHead as DetailHeader, Part as SubSection } from '../../place/Place';
 import { isRealmOrGlobal } from '@core';
 import { useAiRealm } from '../../aiRealm';
 import { useState } from 'react';
@@ -35,12 +37,12 @@ function duration(t: T, sec: number): string {
   return t('wf.sec', { n: sec });
 }
 
-function inputWords(t: T, params: readonly Param[]): string {
-  if (!params.length) return t('wf.noInputs');
+function needsWords(t: T, params: readonly Param[]): string {
+  if (!params.length) return t('wf.needs.none');
   const list = params.map((p) =>
     p.required ? t('wf.input.required', { name: p.name }) : p.default !== null ? t('wf.input.default', { name: p.name, value: p.default }) : p.name,
   );
-  return t('wf.inputs', { list: list.join(', ') });
+  return list.join(', ');
 }
 
 /** The next_steps links (answer links are listed per answer). */
@@ -149,12 +151,23 @@ function WorkflowShown({ w, readAt, onCopy, d, computer, runs, chatHref }: { w: 
   const shown = useAiRealm().realm;
   const runRealm = w.realm ?? (isRealmOrGlobal(shown) ? shown : null);
   // The realm the drawer opened for, kept until it closes (null: closed).
+  const [win, openDrawer, closeDrawer] = useDrawerParam('win');
   const [running, setRunning] = useState<string | null>(null);
   const own = useSourceActions(src, onCopy);
+  if (win !== 'run-workflow' && running !== null) setRunning(null);
+  if (win === 'run-workflow' && own && runRealm !== null && running === null) setRunning(runRealm);
+  useActionLink('definition-', true, (value) => {
+    if (value === 'stop' && src.dv.phase === 'unsure' && !src.dv.reading && (src.dv.kind === 'reset' || src.dv.kind === 'delete')) src.setForgetAsking(true);
+    if (!own || src.dangerBusy || src.saveBusy || src.asking) return;
+    if ((value === 'reset' || value === 'delete') && src.kinds.includes(value)) src.ask(value);
+  });
   // Run is what a workflow is for: the bar's primary (it never folds into "..." on a phone), Edit source beside it.
   const actions = own && runRealm !== null
-    ? { ...own, primary: { id: 'wf-run', label: tr('run.button'), icon: 'play' as const, opens: 'dialog' as const, onPress: () => setRunning(runRealm) }, ...(own.primary ? { secondary: [own.primary] as const } : {}) }
+    ? { ...own, primary: undefined, ...(own.primary ? { secondary: [own.primary] as const } : {}) }
     : own;
+  const run = own && runRealm !== null
+    ? <Button variant="primary" icon="play" aria-haspopup="dialog" data-action-id="wf-run" onPress={() => openDrawer('run-workflow')}>{tr('run.button')}</Button>
+    : undefined;
   const answers: Answers | undefined = d.state === 'ready' ? d.answers : undefined;
   const g = graphOf(w, answers);
   const marks = stepMarks(g);
@@ -162,10 +175,10 @@ function WorkflowShown({ w, readAt, onCopy, d, computer, runs, chatHref }: { w: 
   const items = g.rows.flatMap((row, i) => row.steps.map((x) => stepItem(t, x, g, marks, { row, next: g.rows[i + 1] }, answers?.get(x.id))));
   const side = (steps: readonly Step[]) => steps.map((x) => stepItem(t, x, g, marks, {}, answers?.get(x.id)));
   const settings = [
+    { label: t('wf.needs'), value: needsWords(t, w.params) },
     ...(w.timeoutSec !== null ? [{ label: t('wf.timeout'), value: t('wf.timeoutValue', { time: duration(t, w.timeoutSec) }) }] : []),
     ...(w.maxConcurrency !== null ? [{ label: t('wf.concurrency'), value: t('wf.concurrencyValue', { count: w.maxConcurrency }) }] : []),
   ];
-  const meta = [w.summary, t('wf.steps', { count: w.stepCount }), inputWords(t, w.params)].filter(Boolean).join(' · ');
   return (
     <>
       <DetailHeader
@@ -176,13 +189,13 @@ function WorkflowShown({ w, readAt, onCopy, d, computer, runs, chatHref }: { w: 
             {src.hidden && <Tag tip={t('wf.hiddenTip')}>{t('wf.hidden')}</Tag>}
           </>
         }
-        meta={meta}
-        actions={actions ? <ActionBar label={t('wf.actions', { name: w.name })} {...actions} /> : undefined}
+        meta={w.summary || undefined}
+        main={run}
+        actions={actions ? <ActionBar ofName label={t('wf.actions', { name: w.name })} {...actions} /> : undefined}
       />
       <DetailBody>
         <SectionGroup firstUse={{ title: t('wf.firstUse.title'), body: t('wf.firstUse.body') }}>
-          {/* Parts of one pane, each under its band (as a schedule's page), never framed cards inside it. */}
-          <Stack gap={4}>
+          <DetailBody>
             {d.state === 'failed' ? (
               <Band
                 tone="warn"
@@ -198,18 +211,28 @@ function WorkflowShown({ w, readAt, onCopy, d, computer, runs, chatHref }: { w: 
               </Band>
             ) : null}
             {/* Steps one after the other explain themselves; the words are for rows with several steps and for ways back. */}
-            <SubSection id="wf-steps" title={t('wf.section.steps')} description={g.back.size > 0 || g.rows.some((r) => r.steps.length > 1) ? t('wf.stepsInfo') : undefined} state={state}>
-              <ItemList label={t('wf.steps', { count: w.stepCount })} items={items} />
-            </SubSection>
-            <RunsSection workflow={w.name} realm={w.realm} runs={runs} chatHref={chatHref} />
-            {settings.length > 0 && (
-              <SubSection id="wf-settings" title={t('wf.settings')}>
-                <Facts items={settings} layout="spec" columns={1} />
-              </SubSection>
-            )}
-            <SubSection id="wf-source" title={ts('title')}>
-              <WorkflowSource source={src} computer={computer} />
-            </SubSection>
+            <Cols
+              main={(
+                <>
+                  <SubSection id="wf-steps" title={t('wf.section.steps')} count={w.stepCount} description={g.back.size > 0 || g.rows.some((r) => r.steps.length > 1) ? t('wf.stepsInfo') : undefined} state={state}>
+                    <ItemList label={t('wf.steps', { count: w.stepCount })} items={items} />
+                  </SubSection>
+                  <SubSection id="wf-source" title={ts('title')}>
+                    <WorkflowSource routed source={src} computer={computer} />
+                  </SubSection>
+                </>
+              )}
+              side={(
+                <>
+                  <RunsSection workflow={w.name} realm={w.realm} runs={runs} chatHref={chatHref} />
+                  {settings.length > 0 && (
+                    <SubSection id="wf-settings" title={t('wf.settings')}>
+                      <Facts items={settings} layout="spec" columns={1} />
+                    </SubSection>
+                  )}
+                </>
+              )}
+            />
             {g.unreachable.length > 0 && (
               <SubSection id="wf-unreachable" title={t('wf.unreachable.title')} state={state}>
                 <ItemList label={t('wf.unreachable.title')} items={side(g.unreachable)} />
@@ -220,10 +243,10 @@ function WorkflowShown({ w, readAt, onCopy, d, computer, runs, chatHref }: { w: 
                 <ItemList label={t('wf.other.title')} items={side(g.other)} />
               </SubSection>
             )}
-          </Stack>
+          </DetailBody>
         </SectionGroup>
       </DetailBody>
-      {running !== null ? <RunForm workflow={w} realm={running} computer={computer} chatHref={chatHref} onClose={() => setRunning(null)} /> : null}
+      {running !== null ? <RunForm workflow={w} realm={running} computer={computer} chatHref={chatHref} onClose={closeDrawer} /> : null}
     </>
   );
 }

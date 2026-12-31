@@ -3,7 +3,9 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { ComputerMark } from '@kit';
+import { PRESET_COLORS } from '../forms/ColorPicker.pure';
 import s from './ComputerMark.module.css';
+import { ComputerSign, ComputerSignSizeContext, inkOn } from './ComputerSign';
 
 const markIn = (el: HTMLElement) => el.querySelector<HTMLElement>('[data-computer-color]');
 
@@ -34,9 +36,18 @@ describe('ComputerMark', () => {
     }
   });
 
-  it('is a square (not the round state dot) in two sizes: sm by default, md on request', () => {
+  it('is a computer’s sign at the size of the text: 16 px, 20 px in a title line', () => {
     const sm = markIn(render(<ComputerMark color="#112233" />).container);
     const md = markIn(render(<ComputerMark color="#112233" size="md" />).container);
+    expect(sm).toHaveAttribute('data-computer-sign', '16');
+    expect(md).toHaveAttribute('data-computer-sign', '20');
+    expect(sm?.querySelector('svg')).not.toBeNull();
+  });
+
+  it('plain, for a project or a realm, is the bare colour: no computer in it, in two sizes', () => {
+    const sm = markIn(render(<ComputerMark color="#112233" plain />).container);
+    const md = markIn(render(<ComputerMark color="#112233" plain size="md" />).container);
+    expect(sm?.querySelector('svg')).toBeNull();
     expect(sm).toHaveClass(s.mark as string);
     expect(sm).not.toHaveClass(s.md as string);
     expect(md).toHaveClass(s.mark as string, s.md as string);
@@ -46,11 +57,52 @@ describe('ComputerMark', () => {
     for (const [given, drawn] of [['#abc', '#AABBCC'], ['3b82f6', '#3B82F6']] as const) {
       const { container, unmount } = render(<ComputerMark color={given} size="md" />);
       const md = markIn(container);
-      expect(md).toHaveClass(s.md as string);
       expect(md?.getAttribute('data-computer-color')).toBe(drawn);
       expect(md?.style.getPropertyValue('--computer')).toBe(drawn);
       unmount();
     }
+  });
+});
+
+const light = (hex: string) => {
+  const [r = 0, g = 0, b = 0] = [1, 3, 5].map((i) => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contrast = (a: string, b: string) => { const [x, y] = [light(a), light(b)]; return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+const INK = { light: '#FFFFFF', dark: '#141413' } as const;
+
+// The one sign of a computer, which the mark, the rows, the pickers and the menu all draw.
+describe('ComputerSign', () => {
+  it('its drawing keeps 3:1 on every colour: the ones offered, every grey, and a grid over all colours', () => {
+    const two = (n: number) => n.toString(16).padStart(2, '0');
+    const greys = Array.from({ length: 256 }, (_, i) => `#${two(i)}${two(i)}${two(i)}`);
+    const steps = [0, 51, 102, 153, 204, 255];
+    const grid = steps.flatMap((r) => steps.flatMap((g) => steps.map((b) => `#${two(r)}${two(g)}${two(b)}`)));
+    for (const hex of [...PRESET_COLORS, ...greys, ...grid]) expect(contrast(hex, INK[inkOn(hex)]), hex).toBeGreaterThanOrEqual(3);
+  });
+
+  it('draws the same whole computer in every size, as wide as high', () => {
+    const drawn = ([16, 20, 24, 36] as const).map((size) => {
+      const svg = render(<ComputerSign color="#3B82F6" size={size} />).container.querySelector('svg')!;
+      const [, , wide, high] = svg.getAttribute('viewBox')!.split(' ');
+      expect(wide).toBe(high);
+      expect(svg).toHaveAttribute('width', String(size));
+      expect(svg).toHaveAttribute('height', String(size));
+      return svg.innerHTML;
+    });
+    expect(new Set(drawn).size).toBe(1);
+    // Two drawings: the screen as a line, the keyboard filled in three parts.
+    const [screen, keys, ...more] = render(<ComputerSign color="#3B82F6" />).container.querySelectorAll('path');
+    expect(more).toEqual([]);
+    expect(screen).not.toHaveAttribute('fill');
+    expect(keys).toHaveAttribute('fill', 'currentColor');
+    expect(keys!.getAttribute('d')!.match(/M/g)).toHaveLength(3);
+  });
+
+  it('takes the size of the place it stands in, and says when its computer does not run', () => {
+    const { container } = render(<ComputerSignSizeContext value={16}><ComputerSign color="#3B82F6" size={24} off /></ComputerSignSizeContext>);
+    expect(container.firstElementChild).toHaveAttribute('data-computer-sign', '16');
+    expect(container.firstElementChild).toHaveAttribute('data-off', 'true');
   });
 });
 

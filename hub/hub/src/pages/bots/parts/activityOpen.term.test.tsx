@@ -1,12 +1,12 @@
 // Opening a Bot whose waiting card ends the log: the card is in view from the first frame that draws it, so the
-// collapsed "Waiting for you" strip (drawn only while the card is off screen) must never be drawn on the way. The card
+// collapsed "Needs you" strip (drawn only while the card is off screen) must never be drawn on the way. The card
 // was once measured before the terminal had laid it out (no height yet) and read as off screen: the strip flashed for
 // some frames on every open, and a loaded run could settle on such a frame (activityResize's "before").
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../../scripts/term/render';
 
 const NEWEST = 'Understood. I will change the limit and ask before any restart.';
-const STRIP = '◆ Waiting for you';
+const STRIP = '◆ Needs you';
 let s: PageSession | null = null;
 afterEach(() => { s?.close(); s = null; });
 

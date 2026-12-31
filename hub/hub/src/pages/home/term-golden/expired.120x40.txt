@@ -10,7 +10,7 @@
  Vault                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
                        │  HOW HOODY FITS TOGETHER
 On this computer       │
- Programs              │  1. Realms
+ Programs & apps       │  1. Realms
  Schedules             │     Separate spaces for work, a client or a project. The menu at the top picks one.
  Scripts               │
  Logs                  │  2. Computers

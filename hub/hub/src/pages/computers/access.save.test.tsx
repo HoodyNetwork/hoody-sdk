@@ -10,7 +10,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { act, render, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { refreshAccess, useSetAccess } from './data';
 import { accessAddElsewhere, accessSends, computers, resetAccess } from './fixtures';
-import { permissionsTesting, SLOW } from './permissions.testing';
+import { nowSays, permissionsTesting, SLOW } from './permissions.testing';
 import strings from './parts/AccessDrawer.strings.en.json';
 import pageStrings from './strings.en.json';
 
@@ -22,7 +22,7 @@ if (!ATLAS || !SECOND || !THIRD) throw new Error('fixture computers');
 async function openDrawer(c: (typeof computers)[number], state?: string) {
   const d = await openPermissions(c, state);
   // 30 s, to allow for a slow test machine.
-  await within(d).findByText(strings['acc.now.anyone'], undefined, { timeout: 30000 });
+  await within(d).findByText(nowSays('anyone', c), undefined, { timeout: 30000 });
   return d;
 }
 
@@ -66,7 +66,7 @@ describe('computers: saving who can open (Permissions tab)', () => {
     await within(d).findByText(strings['acc.saved'], undefined, SLOW);
     watch.disconnect();
     expect(said).toEqual([]);
-    expect(d).toHaveTextContent(strings['acc.now.private']);
+    expect(d).toHaveTextContent(nowSays('private', THIRD));
     expect(accessSends).toHaveLength(1);
     expect(accessSends[0]).toMatchObject({ id: THIRD.id, ifMatch: 'file:v0', body: { computer: THIRD.id, groups: {}, permissions: {}, default: 'deny' } });
   });
@@ -149,7 +149,7 @@ describe('computers: saving who can open (Permissions tab)', () => {
     await checkIfShown(d);
     expect(d).toHaveTextContent(strings['acc.held.private']);
     expect(d).not.toHaveTextContent(strings['acc.saved']);
-    expect(d).toHaveTextContent(strings['acc.now.anyone']);
+    expect(d).toHaveTextContent(nowSays('anyone', THIRD));
     expect(accessSends).toHaveLength(1);
   });
 
@@ -176,7 +176,7 @@ describe('computers: saving who can open (Permissions tab)', () => {
       await checkIfShown(d);
     }
     await within(d).findByText(strings['acc.saved'], undefined, SLOW);
-    expect(d).toHaveTextContent(strings['acc.now.private']);
+    expect(d).toHaveTextContent(nowSays('private', THIRD));
     expect(accessSends).toHaveLength(1);
   });
 
@@ -186,14 +186,19 @@ describe('computers: saving who can open (Permissions tab)', () => {
     await checkIfShown(d);
     await within(d).findByText(strings['acc.movedUnknown'], undefined, SLOW);
     expect(d).not.toHaveTextContent(strings['acc.saved']);
-    expect(d).toHaveTextContent(strings['acc.now.myIp'].replace('{{ip}}', '198.51.100.9'));
+    expect(d).toHaveTextContent(nowSays('ips', THIRD, '198.51.100.9'));
     expect(accessSends).toHaveLength(1);
   });
 
   it('Only my IP after the person moved: the new address is a change, saved over the read version', async () => {
     const d = await openPermissions(ATLAS, 'accessNewIp');
-    await within(d).findByText(strings['acc.now.myIp'].replace('{{ip}}', '203.0.113.7'), undefined, SLOW);
-    await within(d).findByText(/198\.51\.100\.4/, undefined, SLOW);
+    // The stored address is no longer the person's own: it reads as a list of one, never as "your internet address".
+    await within(d).findByText(nowSays('ips', ATLAS, '203.0.113.7'), undefined, SLOW);
+    await waitFor(() => expect(within(d).getByRole('radio', { name: new RegExp(strings['acc.ips']) })).toBeChecked(), SLOW);
+    // They are shut out by it, and the page says so and what to do.
+    expect(within(d).getByRole('group', { name: strings['acc.verdict'] })).toHaveTextContent(strings['acc.say.notYou'].replace('{{ip}}', '198.51.100.4'));
+    await userEvent.click(within(d).getByRole('radio', { name: new RegExp(strings['acc.myIp']) }));
+    await waitFor(() => expect(within(d).getAllByText(/198\.51\.100\.4/).length).toBeGreaterThan(1), SLOW);
     await userEvent.click(within(d).getByRole('button', { name: strings['acc.save'] }));
     const c = await screen.findByRole('alertdialog');
     expect(c).toHaveTextContent(strings['acc.confirm.myIp'].replace('{{ip}}', '198.51.100.4'));
@@ -218,7 +223,7 @@ describe('computers: saving who can open (Permissions tab)', () => {
     await within(d).findByText(strings['acc.held.private'], undefined, SLOW);
     await checkIfShown(d);
     await waitFor(() => expect(d).not.toHaveTextContent(strings['acc.held.private']), SLOW);
-    await within(d).findByText(strings['acc.now.private'], undefined, SLOW);
+    await within(d).findByText(nowSays('private', THIRD), undefined, SLOW);
     await within(d).findByText(strings['acc.saved'], undefined, SLOW);
     expect(accessSends).toHaveLength(1);
   });
@@ -228,10 +233,10 @@ describe('computers: saving who can open (Permissions tab)', () => {
     await confirmIn(await pickAndSave(d, 'acc.private'));
     // The rules re-read answers at once, the scope's 1.5 s later: no Private yet, no Saved.
     await new Promise((r) => setTimeout(r, 400));
-    expect(d).not.toHaveTextContent(strings['acc.now.private']);
+    expect(d).not.toHaveTextContent(nowSays('private', THIRD));
     expect(d).not.toHaveTextContent(strings['acc.saved']);
     await within(d).findByText(strings['acc.saved'], undefined, SLOW);
-    expect(d).toHaveTextContent(strings['acc.now.private']);
+    expect(d).toHaveTextContent(nowSays('private', THIRD));
   });
 
   it('rules set elsewhere under a project with rules: says the Hub leaves them as they are, offers no Save', async () => {

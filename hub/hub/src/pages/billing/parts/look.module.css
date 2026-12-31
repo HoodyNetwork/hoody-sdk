@@ -1,0 +1,379 @@
+/* What the shared look has no part for: a server's row with its money, plans side by side, what a machine is for. */
+.section {
+  display: grid;
+  min-inline-size: 0;
+  scroll-margin-block-start: var(--sp-6);
+}
+
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-3);
+  min-inline-size: 0;
+  container: list / inline-size;
+}
+
+.sum {
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.small {
+  font: var(--t-small);
+  color: var(--hx-muted-text);
+}
+
+.links,
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-4);
+}
+
+.controls > :not(.pick) { flex: 0 1 auto; }
+
+.controls {
+  padding-block-end: 0;
+}
+
+.controls:empty {
+  display: none;
+}
+
+.pick {
+  flex: 0 1 18rem;
+  min-inline-size: 0;
+}
+
+/* ── One server: what it is, how it stands and until when, what it costs ── */
+.serverBox {
+  flex: 1;
+  inline-size: 100%;
+  min-inline-size: 0;
+  padding-block: var(--sp-2);
+}
+
+.server {
+  display: grid;
+  /* Measured from the list, not from the row's own words, so the columns stand in line from row to row. */
+  grid-template-columns: 20cqi 9cqi 15cqi 18cqi 13cqi;
+  gap: var(--sp-1) var(--sp-4);
+  align-items: start;
+  white-space: normal;
+}
+
+.kind { min-inline-size: 0; font: var(--t-body); color: var(--hx-ink); overflow-wrap: anywhere; }
+
+.step {
+  grid-column: 1 / -1;
+  padding-inline-start: 34px;
+  font: var(--t-small);
+  color: var(--hx-ink);
+}
+
+.whole { flex: 1 1 100%; }
+
+.who {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: var(--sp-half) var(--sp-3);
+  align-items: center;
+}
+
+.who > :not(:first-child, .name) {
+  grid-column: 2;
+}
+
+.name {
+  font: var(--t-body-strong);
+  color: var(--hx-title);
+  overflow-wrap: anywhere;
+}
+
+.how {
+  display: grid;
+  gap: var(--sp-half);
+  font: var(--t-small);
+  color: var(--hx-dim);
+}
+
+.money > label { white-space: nowrap; }
+
+.money > bdi { min-inline-size: 0; overflow-wrap: anywhere; }
+
+.money {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-3);
+  font: var(--t-body);
+  font-variant-numeric: tabular-nums;
+  color: var(--hx-ink);
+}
+
+.full {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-1);
+  min-inline-size: 0;
+  font: var(--t-small);
+  color: var(--hx-muted-text);
+}
+
+.fullLine > :first-child {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fullLine > .sum { flex: none; }
+.sum[data-level="high"] { color: var(--hx-warn-text); }
+.sum[data-level="full"] { color: var(--hx-danger-text); }
+
+.fullLine {
+  white-space: nowrap;
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.hint {
+  grid-column: 1 / -1;
+  padding-inline-start: 34px;
+  font: var(--t-small);
+  color: var(--hx-muted-text);
+}
+
+/* Beside two buttons the columns stand closer, so the switch keeps its word. */
+@container list (width < 940px) {
+  .server { grid-template-columns: 17cqi 9cqi 15cqi 17cqi 13cqi; column-gap: var(--sp-3); }
+}
+
+@container list (width < 860px) {
+  .server {
+    grid-template-columns: minmax(0, 11fr) minmax(0, 10fr);
+  }
+
+  /* No room for a column: the kind stands across from the name, and how full it is under it. */
+  .who { grid-row: span 2; }
+
+  .step,
+  .hint {
+    padding-inline-start: 0;
+  }
+}
+
+/* ── Plans side by side: every line of one stands level with the same line of the next ── */
+.offers {
+  container: offers / inline-size;
+}
+
+.plans {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  column-gap: 0;
+}
+
+.plan {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: span 7;
+  row-gap: 0;
+  min-inline-size: 0;
+  padding-inline: var(--sp-5);
+  overflow-wrap: anywhere;
+}
+
+.plan:first-child {
+  padding-inline-start: 0;
+}
+
+.plan:last-child {
+  padding-inline-end: 0;
+}
+
+.plan + .plan {
+  border-inline-start: var(--bw) solid var(--hx-line);
+}
+
+.planHead {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.planTitle {
+  display: grid;
+}
+
+.planName {
+  font: var(--t-stat);
+  color: var(--hx-title);
+}
+
+.lead {
+  font: var(--t-small);
+  color: var(--hx-muted-text);
+}
+
+.lead[data-pick] {
+  font-weight: var(--fw-semibold);
+  color: var(--hx-link);
+}
+
+.price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sp-2);
+  padding-block-start: var(--sp-4);
+}
+
+.amount {
+  font: 600 38px/44px var(--font-text);
+  letter-spacing: -.035em;
+  font-variant-numeric: tabular-nums;
+  color: var(--hx-ink);
+}
+
+.billed {
+  display: grid;
+  gap: var(--sp-1);
+  padding-block-end: var(--sp-4);
+  font: var(--t-small);
+  color: var(--hx-muted-text);
+}
+
+.specs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-3);
+  margin: 0;
+  padding-block: var(--sp-4);
+  border-block: var(--bw) solid var(--hx-line);
+}
+
+.spec {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.spec dt {
+  font: var(--t-small);
+  color: var(--hx-muted-text);
+}
+
+.spec dd {
+  margin: 0;
+  font: var(--t-small);
+  color: var(--hx-dim);
+}
+
+.spec strong {
+  font: 600 20px/26px var(--font-text);
+  letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--hx-ink);
+}
+
+.why {
+  display: grid;
+  align-content: start;
+  gap: var(--sp-half);
+  padding-block: var(--sp-4);
+}
+
+.use {
+  font: var(--t-body-strong);
+  color: var(--hx-ink);
+}
+
+.within {
+  display: grid;
+  align-content: start;
+  gap: var(--sp-2);
+  padding-block-start: var(--sp-4);
+}
+
+.moreLines {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.flags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+  line-height: 1;
+}
+
+@container offers (width < 460px) {
+  .plans {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .plan {
+    padding-inline: 0;
+  }
+
+  .plan + .plan {
+    margin-block-start: var(--sp-5);
+    padding-block-start: var(--sp-5);
+    border-block-start: var(--bw) solid var(--hx-line);
+    border-inline-start: 0;
+  }
+}
+
+/* ── Free, and what every plan has ── */
+.free {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2) var(--sp-4);
+}
+
+.freeWords {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-4);
+}
+
+.tiles {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: var(--sp-4) var(--sp-6);
+  padding-block-end: var(--sp-4);
+}
+
+.tile {
+  display: grid;
+  align-content: start;
+  gap: var(--sp-half);
+}
+
+.sentence {
+  font: var(--t-small);
+  color: var(--hx-muted-text);
+}
+
+.four {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr));
+}
+
+/* A sentence to read, never wider than the eye follows. */
+.measure { display: block; max-inline-size: 80ch; }
+
+/* A band that waits for the person, on a phone: its small "!" stands before the sentence, the button under the words.
+   (The kit gives a band's lead a line of its own there, made for a label pill.) */
+@media (width < 640px) {
+  .waits > :first-child { grid-template-columns: auto minmax(0, 1fr); }
+  .waits > :first-child > :first-child { align-self: start; margin-block-start: var(--sp-1); }
+  .waits > :first-child > :not(:first-child) { grid-column: 2; }
+}

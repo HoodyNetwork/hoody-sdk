@@ -6,5 +6,5 @@
   "things": "Semua yang dibuat dari jawaban Anda",
   "tone": "Gaya bahasa Bot Anda saat bertanya.",
   "workOf": "tugas untuk Bot Anda",
-  "work": "Aturan ini berakhir bersama Feed terakhir Anda. Bot di luar Feed tetap menjawab orang lain berdasarkan apa yang diketahuinya."
+  "work": "Bot di dalam Feed hanya menjawab Anda. Bot yang tidak berada di Feed mana pun tetap menjawab tamu. Ini berakhir saat Anda menghapus Feed terakhir Anda atau menonaktifkan Feed."
 }

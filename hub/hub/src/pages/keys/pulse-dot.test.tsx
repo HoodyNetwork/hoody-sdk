@@ -1,9 +1,10 @@
 // A key change in flight keeps its words solid. Only the hidden mark carries the kit's pulse.
 import { describe, expect, it, vi } from "vitest";
-import { renderPage, screen, waitFor } from "@app/testing";
+import { renderPage, screen } from "@app/testing";
 import userEvent from "@testing-library/user-event";
 import page from "./page";
 import strings from "./strings.en.json";
+import { openKey } from "./testInsp";
 
 // The send never answers, so the row stays in its pausing state.
 vi.mock("./data", async (orig) => ({ ...(await orig<Record<string, unknown>>()), useSetEnabled: () => () => new Promise(() => undefined) }));
@@ -11,14 +12,7 @@ vi.mock("./data", async (orig) => ({ ...(await orig<Record<string, unknown>>()),
 describe("keys: a change in flight", () => {
   it("keeps the words solid and pulses only a dot", async () => {
     await renderPage(page);
-    await waitFor(
-      async () => {
-        const row = screen.getByRole("row", { name: /ci-deploy/ });
-        if (row.getAttribute("aria-selected") !== "true") await userEvent.click(row);
-        expect(screen.getByRole("row", { name: /ci-deploy/ })).toHaveAttribute("aria-selected", "true");
-      },
-      { timeout: 10000, interval: 300 },
-    );
+    await openKey(/ci-deploy/);
     await userEvent.click(await screen.findByRole("button", { name: strings["act.pause"] }));
     const words = await screen.findByText(strings["state.pausing"], {}, { timeout: 10000 });
     const cell = words.closest(".pill");

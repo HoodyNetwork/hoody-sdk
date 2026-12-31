@@ -1,5 +1,7 @@
 {
   "title": "Passaggi del pannello",
+  "thread.you": "Tu",
+  "thread.support": "Assistenza",
   "steps.label": "Come far leggere al bot i messaggi dei gruppi",
   "where.app": "Nell'app di chat",
   "where.here": "Di nuovo qui",
@@ -75,7 +77,5 @@
   "f.run.primary": "Copia comando",
   "t.steps.label": "Come disattivare la privacy",
   "t.steps.restart": "Riavvia quest'app",
-  "t.steps.restart.note": "L'agente legge l'impostazione all'avvio dell'app.",
-  "thread.you": "Tu",
-  "thread.support": "Assistenza"
+  "t.steps.restart.note": "L'agente legge l'impostazione all'avvio dell'app."
 }

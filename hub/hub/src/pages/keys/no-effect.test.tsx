@@ -2,21 +2,18 @@
 // that needs one. The picker says so beside the right, on such a key only.
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { renderPage, screen, waitFor, within } from "@app/testing";
+import { renderPage, screen, within } from "@app/testing";
 import page from "./page";
 import strings from "./strings.en.json";
+import { findRight } from "./testForm";
+import { openKey } from "./testInsp";
 
 const INVOICES = strings["right.financial.billing.download_invoices"];
 const READ = strings["right.computers.read"];
 
 /** A right's line in the picker, its area opened when it is folded. */
 const line = async (d: HTMLElement, label: string): Promise<HTMLElement> => {
-  const find = () => within(d).queryByRole("checkbox", { name: label });
-  for (const b of within(d).queryAllByRole("button", { expanded: false }).filter((x) => !x.hasAttribute("aria-haspopup"))) {
-    if (find()) break;
-    await userEvent.click(b);
-  }
-  const item = within(d).getByRole("checkbox", { name: label }).closest("label")?.parentElement;
+  const item = (await findRight(d, label)).closest("label")?.parentElement;
   if (!item) throw new Error(`no line for ${label}`);
   return item;
 };
@@ -24,11 +21,7 @@ const line = async (d: HTMLElement, label: string): Promise<HTMLElement> => {
 describe("keys: rights that do nothing on a key limited to realms", () => {
   it("Edit of a key limited to a realm says it beside the right, and beside no other", async () => {
     await renderPage(page, {});
-    await waitFor(async () => {
-      const row = screen.getByRole("row", { name: /ci-deploy/ });
-      if (row.getAttribute("aria-selected") !== "true") await userEvent.click(row);
-      expect(screen.getByRole("row", { name: /ci-deploy/ })).toHaveAttribute("aria-selected", "true");
-    }, { timeout: 10000, interval: 300 });
+    await openKey(/ci-deploy/);
     await userEvent.click(await screen.findByRole("button", { name: strings["act.editKey"] }));
     const d = await screen.findByRole("dialog", { name: /^Edit / });
     expect(await line(d, INVOICES)).toHaveTextContent(strings["nk.noEffect"]);

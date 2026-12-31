@@ -162,6 +162,15 @@ export interface DocDetail extends DocSummary {
   /** An older void duplicate's surviving document (billing_details.superseded_by); null for none. */
   supersededBy: string | null;
   reissueReason: ReissueReason | null;
+  /** What the document is about (the API's `service.reference`), with the name it had then; null when the API names none. */
+  belongsTo: BelongsTo | null;
+}
+
+export const BELONGS_TO = ['rental', 'reservation', 'subscription', 'domain', 'image'] as const;
+export interface BelongsTo {
+  type: (typeof BELONGS_TO)[number];
+  id: string;
+  name: string | null;
 }
 
 export type Eligibility = 'issued' | 'missing' | 'not_eligible';
@@ -482,6 +491,7 @@ export function parseDocDetail(raw: unknown, want?: string): DocDetail | null {
       remainingAmount: nmoney(d, 'remaining_amount'),
       supersededBy: supersededOf(d.billing_details, s),
       reissueReason: reason,
+      belongsTo: belongsToOf(d.service),
     };
     // Contradictions: a present buyer with no details, details on a document that has none or that this credential may not
     // read, the details flag out of step with the state, a successor on a live document, a replacement the reason refuses,
@@ -497,6 +507,17 @@ export function parseDocDetail(raw: unknown, want?: string): DocDetail | null {
     if (s.reissueEligible && reason !== 'eligible') bad('reissue_reason');
     return detail;
   });
+}
+
+/** What the document is about, for the way there. It is no part of the document's own words, so a kind or an id this Hub
+ *  doesn't know leaves the way out and never fails the document. */
+function belongsToOf(service: unknown): BelongsTo | null {
+  const r = isRec(service) ? service.reference : null;
+  if (!isRec(r)) return null;
+  const type = BELONGS_TO.find((x) => x === r.type);
+  if (!type || typeof r.id !== 'string' || !/^[\w.:-]{1,120}$/.test(r.id)) return null;
+  const subject = isRec(service) && isRec(service.subject) ? service.subject.name : null;
+  return { type, id: r.id, name: typeof subject === 'string' && subject.trim() !== '' && subject.length <= 200 ? subject : null };
 }
 
 /** The surviving document an older void duplicate records (billing_details.superseded_by, a 24-hex id in either case).

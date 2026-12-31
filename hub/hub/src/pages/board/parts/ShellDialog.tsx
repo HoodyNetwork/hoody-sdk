@@ -96,6 +96,8 @@ export function ShellDialog({ target, onClose, onChanged }: ShellDialogProps) {
     return () => {
       if (opening.current === me) opening.current = null;
       disown(me.tok);
+      // The next opening starts with the shell it was opened for.
+      setPick(null);
     };
   }, [key]);
 
@@ -120,7 +122,7 @@ export function ShellDialog({ target, onClose, onChanged }: ShellDialogProps) {
   const retry = !!rec?.retry;
   // A kept change keeps the facts read before it began; otherwise the read of this key at its generation.
   const before = rec ? rec.before : read && read.k === key && read.g === gen ? read.before : undefined;
-  const shell = rec ? rec.shell : pick?.k === key ? pick.s : undefined;
+  const shell = rec ? rec.shell : pick?.k === key ? pick.s : target.to;
   const programs = before?.offered === false;
   const now = before ? (before.ssh ? t('shell.nowSsh', { to: before.ssh }) : before.shell) : null;
   const choices = BOARD_SHELLS.filter((s) => !before || before.ssh || s !== before.shell);
@@ -148,7 +150,7 @@ export function ShellDialog({ target, onClose, onChanged }: ShellDialogProps) {
   };
   // The two sends: only for a record whose opening is still mounted (undefined: nothing left).
   const endStep = (h: Held, inc: string) => (owns(h) ? endSession(target.computer, n, inc) : undefined);
-  const startStep = (h: Held, sh: string) => (owns(h) ? startShell(target.computer, n, sh) : undefined);
+  const startStep = (h: Held, sh: string) => (owns(h) ? startShell(target.computer, n, sh, h.before && !h.before.ssh ? h.before.cwd : null) : undefined);
 
   const start = async (k: string, me: object, sh: string, b: TermSession | null, over: boolean) => {
     const h: Held = { phase: 'starting', before: b, shell: sh, owner: me, ...(over ? { over } : {}) };
@@ -285,7 +287,7 @@ export function ShellDialog({ target, onClose, onChanged }: ShellDialogProps) {
   return (
     <>
       <Dialog
-        overlayId="board-shell"
+        overlayId="board-shell" sign="terminal"
         isOpen
         onOpenChange={(o) => { if (!o) onClose(); }}
         title={t('shell.title', { name: target.name })}
@@ -321,7 +323,7 @@ export function ShellDialog({ target, onClose, onChanged }: ShellDialogProps) {
         )}
       </Dialog>
       <ConfirmDialog
-        overlayId="board-shell-dismiss"
+        overlayId="board-shell-dismiss" sign="terminal"
         isOpen={!!asked && asked.k === key && asked.h === rec}
         onOpenChange={(o) => { if (!o) setAsked(null); }}
         title={t('shell.dismissTitle')}

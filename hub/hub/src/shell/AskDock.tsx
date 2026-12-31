@@ -17,7 +17,7 @@ import { DOCK_MAX, DOCK_MIN, useAskDock } from "@kit/ask";
 import { cx, IconButton } from "@kit/controls/Button";
 import { EmptyState } from "@kit/states/States";
 import { useStrings } from "@kit/strings";
-import { shownStateOf, useShellData } from "./context";
+import { shownStateOf, useComputerLight, useShellData } from "./context";
 import { IS_MAC } from "./TopBar";
 import strings from "./strings.en.json";
 import s from "./AskDock.module.css";
@@ -43,6 +43,7 @@ export function AskDock({ width, max = DOCK_MAX, sheet = false, onNew, recent, c
   const t = useStrings(strings);
   const ask = useAskDock();
   const data = useShellData();
+  const lightOf = useComputerLight();
   const drag = useRef<{ x: number; w: number } | null>(null);
   const realm = data.realms.find((r) => r.id === data.realmId);
   const computer = data.computers.find((c) => c.id === data.computerId);
@@ -165,7 +166,7 @@ export function AskDock({ width, max = DOCK_MAX, sheet = false, onNew, recent, c
                     ·
                   </span>
                   <span
-                    className={cx(s.live, shownStateOf(computer) === "running" && s.liveOn)}
+                    className={cx(s.live, lightOf(shownStateOf(computer), computer.id) === "running" && s.liveOn)}
                     aria-hidden="true"
                   />
                   <span className={s.computerName}>{computer.name}</span>

@@ -10,7 +10,7 @@
  Vault                 │
                        │ Server
 On atlas ▾             │ │ SG Swift Otter ▾
- Programs              │
+ Programs & apps       │
  Schedules             │ Project
  Scripts               │ │ █ Home base ▾
  Logs                  │

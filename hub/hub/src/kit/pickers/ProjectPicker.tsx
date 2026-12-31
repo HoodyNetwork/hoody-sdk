@@ -43,7 +43,7 @@ export interface ProjectPickerProps {
   /** Hint shown while the field is empty. */
   placeholder?: string;
   /** Current availability of the choices. */
-  status?: { error?: unknown; onRetry?: () => void };
+  status?: { error: unknown; onRetry?: () => void };
   /** What `projects` leaves out of the account's list. */
   more?: ListMore | undefined;
   /** The panel's last stop, not searched ("New project"). */

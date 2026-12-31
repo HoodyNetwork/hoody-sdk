@@ -9,8 +9,12 @@ import type * as Data from './data';
 import defaultFixtures from './fixtures';
 import type { RawSchedules } from './logic';
 import page from './page';
+import { interpolate } from '@kit';
 import strings from './strings.en.json';
+
 import { box, fillCommand, newWindow } from './testNew';
+
+const stopped = interpolate(strings['st.title.stopped'], { name: 'atlas' });
 
 const raw = (defaultFixtures.states.many!.schedules as { data: RawSchedules }).data;
 const S = vi.hoisted(() => ({ data: null as unknown, status: 'running', lifecycle: undefined as string | undefined, ver: 0, listeners: new Set<() => void>() }));
@@ -72,11 +76,11 @@ describe('the schedule drawer keeps what was typed', () => {
     await typedIn(path);
     change({ status: 'stopped' });
     expect(field()).toHaveValue(CMD);
-    expect(drawer().getByText(strings['st.title.stopped'])).toBeInTheDocument();
+    expect(drawer().getByText(stopped)).toBeInTheDocument();
     expect(off(button)).toBe(true);
     change({ status: 'running' });
     expect(field()).toHaveValue(CMD);
-    expect(drawer().queryByText(strings['st.title.stopped'])).toBeNull();
+    expect(drawer().queryByText(stopped)).toBeNull();
     await waitFor(() => expect(off(button)).toBe(false));
   });
 
@@ -85,7 +89,7 @@ describe('the schedule drawer keeps what was typed', () => {
     await typedIn('/schedules?edit=new');
     change({ status: 'stopped' });
     expect(field()).toHaveValue(CMD);
-    expect(drawer().getByText(strings['st.title.stopped'])).toBeInTheDocument();
+    expect(drawer().getByText(stopped)).toBeInTheDocument();
     change({ status: 'running' });
     change({ data: raw });
     expect(field()).toHaveValue(CMD);
@@ -95,7 +99,9 @@ describe('the schedule drawer keeps what was typed', () => {
     S.data = undefined;
     S.status = 'stopped';
     await renderPage(page, { path: '/schedules?edit=new' });
-    expect(await screen.findByText(strings['st.title.stopped'], undefined, { timeout: 8000 })).toBeInTheDocument();
+    // The shared card names the computer; the page adds only what that means for its schedules.
+    expect(await screen.findByText(shell['cr.off.title'].replace('{{name}}', 'atlas'), undefined, { timeout: 8000 })).toBeInTheDocument();
+    expect(screen.getByText(strings['st.stoppedWeb'])).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
@@ -108,7 +114,7 @@ describe('the schedule drawer keeps what was typed', () => {
     change({ status: 'stopped', lifecycle });
     expect(field()).toHaveValue(CMD);
     expect(drawer().getByText(shell[words].replace('{{name}}', 'atlas'))).toBeInTheDocument();
-    expect(drawer().queryByText(strings['st.title.stopped'])).toBeNull();
+    expect(drawer().queryByText(stopped)).toBeNull();
     expect(drawer().getByRole('button', { name: strings['ed.save'] })).toBeDisabled();
   });
 
@@ -127,11 +133,11 @@ describe('the schedule drawer keeps what was typed', () => {
     const words = box(await newWindow(), 'ai');
     await userEvent.click(words);
     change({ status: 'stopped' });
-    expect(drawer().getByText(strings['st.title.stopped'])).toBeInTheDocument();
+    expect(drawer().getByText(stopped)).toBeInTheDocument();
     // The line comes in beside the box, not in its place: the person goes on typing where they were.
     expect(document.activeElement).toBe(words);
     change({ status: 'running' });
-    expect(drawer().queryByText(strings['st.title.stopped'])).toBeNull();
+    expect(drawer().queryByText(stopped)).toBeNull();
   });
 
   it('a link to a schedule that is not listed opens no drawer', async () => {

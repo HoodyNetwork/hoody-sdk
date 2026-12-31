@@ -14,6 +14,7 @@ import { findDialog } from '@app/testing.either';
 import { type ProjectRulesWrite, useSetProjectRules } from './data';
 import { myIpServer, projectListQueries, projectListReads, projectListServer, projectPutNext, projectRulesElsewhere, projectRulesFails, projectRulesSends, projectRulesSwap, resetAccess } from './fixtures';
 import page from './page';
+import { openPerms } from './projects.testing';
 import { rulesFrom } from './parts/access.logic';
 import { projectWriteVerdict } from './parts/projectPerms.logic';
 import strings from './strings.en.json';
@@ -30,10 +31,7 @@ async function openRules(state: string) {
   return openDrawer();
 }
 async function openDrawer() {
-  const row = (await screen.findByText(first.name, { selector: 'strong' }, COLD)).closest('[data-row-id]') as HTMLElement;
-  await userEvent.click(within(row).getByRole('button', { name: 'Row actions' }));
-  await userEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: new RegExp(strings['pp.open']) }));
-  const d = await screen.findByRole('dialog', { name: fill('pp.title', { name: first.name }) }, SLOW);
+  const d = await openPerms(first.name);
   await userEvent.click(within(d).getByRole('tab', { name: strings['pp.tab.rules'] }));
   return d;
 }

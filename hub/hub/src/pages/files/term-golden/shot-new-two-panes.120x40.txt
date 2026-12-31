@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Files                                      [Use with your agent]  ( ) One pane  (•) Two panes
+ Computers             │  The folders on your computers.
+▌Files                 │   Browse   Storage   Transfers   Use from your PC
+ Bots                  │  ━━━━━━━━─────────────────────────────────────────────────────────────────────────────────────
+ Email               3 │
+ Domains               │  (•) From  ( ) To
+ Board                 │
+ Demo                  │  [Up one folder] │ ● SG atl… ▾ / › … › pe… › ada-example-c… [Find] [+ New folder] [Upload] [⋯]
+ Vault                 │
+                       │  / Search                   Kind ▾                        4 items  [↻ Refresh]  View options ▾
+On atlas ▾             │
+ Programs & apps       │    [ ] Name                                   Size  Modified                 Kind ↑
+ Schedules             │  ▌ [ ] Folder Documents                             Oct 23, 2025, 6:13 AM    Folder          ⋯
+ Scripts               │    [ ] Folder Holiday 2026                          Oct 22, 2025, 6:13 AM    Folder          ⋯
+ Logs                  │    [ ] Spreadsheet budget.xlsx               48 KB  Oct 23, 2025, 6:13 AM    Spreadsheet     ⋯
+ Tunnels               │    [ ] PDF passport-scan.pdf                1.2 MB  Oct 23, 2025, 5:13 AM    PDF             ⋯
+ Notes                 │
+ AI    Waiting for you │
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │  ▸ Questions  6
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

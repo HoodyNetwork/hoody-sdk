@@ -3,17 +3,17 @@
  Your own pages, made by asking.
 
  ── Your dashboards ───────────────────────────────────────────────────────────
- · My shop                                                          In the menu
+ · My app                                                           In the menu
  · Machines                                                         In the menu
  · Easy Hub
- · Shop counter                                                     In the menu
- · Shop day                                                         In the menu
- · Shop wall                                                   Without the menu
- · Pool entrance                                               Without the menu
- · Shop of a friend                                                 In the menu
- · Shop with examples                                               In the menu
- · Waiting room                                                Without the menu
- · Orders on the wall                                          Without the menu
+ · App counter                                                      In the menu
+ · App day                                                          In the menu
+ · App wall                                                    Without the menu
+ · Team room                                                   Without the menu
+ · A friend’s app                                                   In the menu
+ · App with examples                                                In the menu
+ · Build queue                                                 Without the menu
+ · Sign-ups on the wall                                        Without the menu
  · My websites                                                      In the menu
  · Websites                                                         In the menu
 

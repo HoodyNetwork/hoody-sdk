@@ -1,0 +1,23 @@
+{
+  "row": "Clé",
+  "row.token": "Connexion",
+  "menu": "Changer la clé…",
+  "menu.password": "Changer le mot de passe…",
+  "menu.token": "Se reconnecter…",
+  "menu.done": "{{name}} : les nouvelles informations de connexion sont enregistrées.",
+  "help": "Quand le mot de passe ou la clé du service a changé.",
+  "help.token": "Quand le service vous demande de vous reconnecter.",
+  "go": "Changer…",
+  "blocked": "Modifiable une fois son dossier fermé : cessez d’abord de l’afficher, puis rouvrez-le.",
+  "title": "Nouvelle clé pour {{name}}",
+  "row.password": "Mot de passe",
+  "title.password": "Nouveau mot de passe pour {{name}}",
+  "title.token": "Nouvelle connexion pour {{name}}",
+  "safe": "L’ancien accès est conservé jusqu’à ce que le service accepte le nouveau.",
+  "save": "Enregistrer",
+  "saving": "Vérification…",
+  "done": "Enregistré",
+  "unsure": "{{service}} n’a pas accepté ces informations ou n’a pas répondu. Vérifiez-les et enregistrez à nouveau. Enregistrer deux fois ne pose aucun problème.",
+  "held": "Une nouvelle clé pour {{name}} a été envoyée, mais aucune réponse n’est arrivée. Elle est peut-être enregistrée.",
+  "held.dismiss": "Vous pourrez ensuite renvoyer la clé. C’est sans conséquence si elle est déjà enregistrée."
+}

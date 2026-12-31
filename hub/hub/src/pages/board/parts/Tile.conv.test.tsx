@@ -4,9 +4,10 @@
 // a gate arriving in a tile that is not the entered one never takes focus. Part 2: the tile acts: its gate cards decide (Y/N
 // only inside the card), its dense composer sends and stops through the kit's per-chat record (the AI tab's), and Escape in
 // the composer is the composer's until it is empty.
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { createRef } from 'react';
+import { act, cleanup, fireEvent, render as plainRender, screen, waitFor, within } from '@testing-library/react';
+import { createRef, type ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { CoreQueryProvider } from '@core';
 import { boot } from '@core/test/env';
 import { resetAttemptsForTests, setAttempts } from '@kit/agent/convComposer';
 import kitConv from '@kit/agent/Conversation.strings.en.json';
@@ -26,6 +27,9 @@ import { infoFor, type InfoCtx, type TileInfo } from './tileInfo';
 // The shell's keygate (shell/keygate.ts frameOwnsKeys, tested in keygate.frame.test.tsx) gives the keys to anything under
 // data-hub-keys="frame"; a page test may not import the shell, so it checks that marker.
 const ownsKeys = (el: Element) => el.closest('[data-hub-keys="frame"]') !== null;
+
+// The open chat reads its own row (where its work runs), as every read with the app's query client around it.
+const render = (ui: ReactElement) => plainRender(ui, { wrapper: CoreQueryProvider });
 
 const S = strings as Record<string, string>;
 const C = convStrings as Record<string, string>;
@@ -119,6 +123,23 @@ beforeEach(() => {
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
 });
 afterEach(() => { cleanup(); provideActiveConversations(null); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+
+describe('a sleeping chat whose waiting approval could not be opened', () => {
+  const asleep: CapFacts = { ...idle, reach: 'unreachable', asleep: true };
+  it('offers to try again, and only then', () => {
+    const src = fp.p.open('a', REF, null)!.source as ActiveSource;
+    src.reopen = vi.fn();
+    fp.set(REF, { ...snapOf([], 'needs', asleep), computer: { k: 'unreachable', chat: true } });
+    render(<Tile {...props(info(), { inside: true })} />);
+    fireEvent.click(screen.getByRole('button', { name: S['tile.tryAgain']! }));
+    expect(src.reopen).toHaveBeenCalledTimes(1);
+    // The computer itself does not answer: the tile tries again by itself.
+    fp.set(REF, { ...snapOf([], 'needs', asleep), computer: { k: 'unreachable' } });
+    expect(screen.queryByRole('button', { name: S['tile.tryAgain']! })).toBeNull();
+    fp.set(REF, snapOf([], 'needs', idle));
+    expect(screen.queryByRole('button', { name: S['tile.tryAgain']! })).toBeNull();
+  });
+});
 
 describe('a conversation tile: what it is', () => {
   it('names its reference and its computer by handle, has no frame address, and shares the canonical link', () => {

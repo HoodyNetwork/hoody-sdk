@@ -1,6 +1,7 @@
  ≡  ▐━┓ HOODY                     ◆ Personal ▾  No computers yet ▾  [A]  ^K · ?
  atlas › Models & keys
  Models & keys                                            + Connect an account
+ Choose which AI answers on this computer, and connect your own accounts.
  atlas uses Hoody Free for everything.
   Default model   Accounts   Your own plans   Hoody AI allowance    3 ›
  ━━━━━━━━━━━━━━━───────────────────────────────────────────────────────────────
@@ -20,5 +21,4 @@
  / Search                                               1 account  [↻ Refresh]
    Provider                    How it connects          Status
    H Hoody AI                  Included with Hoody      ● Ready
-
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -58,7 +58,8 @@ describe('langOf: the fence tag, then the file extension, else plain', () => {
     expect(fam('', '/a/x.unknown')).toBe('text');
     expect(fam('', '/x/Makefile')).toBe('text');
     expect(fam('go')).toBe('text');
-    expect(C.langOf('go', '').label).toBe('go');
+    expect(C.langOf('go', '').label).toBe('Go');
+    expect(C.langOf('elixir', '').label).toBe('elixir');
   });
 });
 

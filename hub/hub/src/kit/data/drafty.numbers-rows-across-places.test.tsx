@@ -50,7 +50,13 @@ describe('StepList', () => {
 
   it("puts the place's link at the end of its label, a note on its own line and a control at the row's end", () => {
     render(<StepList label="Steps" groups={groups} />);
-    expect(screen.getByRole('link', { name: /Open @BotFather/ })).toHaveAttribute('href', 'https://t.me/BotFather');
+    const link = screen.getByRole('link', { name: /Open @BotFather/ });
+    expect(link).toHaveAttribute('href', 'https://t.me/BotFather');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    const copy = screen.getByRole('button', { name: 'Copy link' });
+    expect(link.nextElementSibling).toBe(copy);
+    expect(copy.textContent).toBe('');
     expect(screen.getByText('It is the one you made').previousElementSibling).toHaveTextContent('Pick your bot');
     const row = screen.getByRole('button', { name: 'Check again' }).closest('li')!;
     expect(row.lastElementChild).toContainElement(screen.getByRole('button', { name: 'Check again' }));
@@ -60,6 +66,7 @@ describe('StepList', () => {
     render(<StepList label="Steps" groups={[{ items: [{ text: 'One' }, { text: 'Two' }] }]} />);
     const list = screen.getByRole('list');
     expect(list).not.toHaveAttribute('aria-labelledby');
+    expect(screen.queryByRole('button', { name: 'Copy link' })).toBeNull();
     expect(within(list).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['1One', '2Two']);
   });
 

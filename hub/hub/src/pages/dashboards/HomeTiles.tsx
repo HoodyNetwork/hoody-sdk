@@ -2,7 +2,7 @@
 // (links.ts homeTilesHands). The screen itself is Home's own, the same with tiles and without. Loaded only when a theme places
 // tiles on Home, so the usual Home carries none of it.
 import { homeCards, placedTiles, useDashboard, useDashboards } from '@core';
-import { HomeTileBoard, HomeTilePlace, useThemeLayout, type OwnEntry, type TileDoc } from '@kit';
+import { HomeTileBoard, HomeTilePlace, useSearchParam, useThemeLayout, type OwnEntry, type TileDoc } from '@kit';
 import { useLayoutEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react';
 import { TileQuestions, useTileHost } from './host';
 import s from './HomeTiles.module.css';
@@ -37,7 +37,9 @@ export function HomeTiles({ hands }: { hands: HomeTilesHands }) {
   const kept = useDashboard(row?.id);
   // Not read yet is not "nothing chosen": the tiles wait for it, and say so when it does not come.
   const behind = preview || kept ? 'read' : list === null ? (failed ? 'failed' : 'loading') : row && !row.trouble ? 'loading' : 'failed';
+  const windowRoute = useSearchParam('win');
   const host = useTileHost({
+    windowRoute,
     tiles, own, behind, again,
     connections: (preview ? connections : kept?.connections) ?? NOTHING,
     everConnected: kept?.everConnected,

@@ -2,12 +2,16 @@
 // every computer in the realm when it is used, so the list always ends with the computers added later, and a list
 // that could not be read still says plainly what the share reaches.
 import { ComputerRows, Disclosure, FormSection, Row, RowNote, Spinner, StatusLine, TextButton, useStrings } from "@kit";
+import { hostEnv } from "@core";
 import type { useShareComputers, ShareComputer } from "../data";
 import strings from "../strings.en.json";
 import s from "./keys.module.css";
 
 /** First rows visible without expanding the preview. */
 export const SHARE_COMPUTERS_SHOWN = 5;
+const WEB = hostEnv().browserPage === true;
+/** In the browser the folded list names this many. */
+const NAMED = 3;
 
 /** Each computer as the Hub's computer row: where it runs and its project under its name. `all`: the whole list, so the
  *  states of the first rows and of the rest start in one line. */
@@ -53,13 +57,18 @@ export function ShareComputers({ realm, q, locked = false }: { realm: string | u
     body = <RowNote>{t("share.compNone")}</RowNote>;
   } else {
     const { rows, more } = q.data;
-    const first = rows.slice(0, SHARE_COMPUTERS_SHOWN);
-    const rest = rows.slice(SHARE_COMPUTERS_SHOWN);
+    // Nothing is picked here: in the browser a longer list is one line with the first names, and opens.
+    const folded = WEB && rows.length > 1;
+    const first = folded ? [] : rows.slice(0, SHARE_COMPUTERS_SHOWN);
+    const rest = rows.slice(first.length);
     body = (
       <>
-        <Computers rows={first} all={rows} />
+        {first.length > 0 && <Computers rows={first} all={rows} />}
         {rest.length > 0 && (
-          <Disclosure title={t("share.compAll", { count: rows.length })}>
+          <Disclosure
+            title={t("share.compAll", { count: rows.length })}
+            {...(folded ? { aside: `${rows.slice(0, NAMED).map((c) => c.name).join(", ")}${rows.length > NAMED ? "…" : ""}` } : {})}
+          >
             <Computers rows={rest} all={rows} />
           </Disclosure>
         )}

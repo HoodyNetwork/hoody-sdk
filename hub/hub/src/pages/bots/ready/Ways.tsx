@@ -1,9 +1,12 @@
 // The ways from the Bots page and the New Bot drawer to the ready-made Bots. Each draws nothing while there is none to
 // show, so no link leads to an empty list.
 import { hostEnv } from '@core';
-import { AnatomySection, Button, Drawing, PickCard, Row, TablePage, TextButton, artMorningBrief, artSiteGuard, artWebsiteBuilder, useGo, useStrings } from '@kit';
+import { AnatomySection, Button, PickCard, Skeleton, TablePage, useGo, useStrings } from '@kit';
+import { LookPage, PageLead } from '@kit/look';
+import { Suspense, lazy } from 'react';
 import { links } from '../links';
 import { BotMark } from '../parts/BotMark';
+import { onShelf } from '../parts/newbot2/offered';
 import { shownBots, type ReadyBot } from './catalogue';
 import ownStrings from './Pages.strings.en.json';
 import s from './Ready.module.css';
@@ -25,6 +28,7 @@ export function ReadyButton({ first = false }: { first?: boolean }) {
 /** What stands at the addresses of the ready-made Bots until their code is here. */
 export function ReadyWait() {
   const t = useStrings(strings);
+  if (hostEnv().browserPage) return <LookPage><PageLead title={t('title')} sign="bot" /><Skeleton rows={6} /></LookPage>;
   return (
     <TablePage header={{ title: t('title') }}>
       <AnatomySection id="ready-wait" title={t('title')} headless state={{ kind: 'loading', variant: 'cards', rows: 6 }} />
@@ -32,29 +36,12 @@ export function ReadyWait() {
   );
 }
 
-/** The line at the top of New Bot, with the marks of the first few: that there are finished ones is seen, not only read. */
-export function OrPickReady() {
-  const t = useStrings(strings);
-  const go = useGo();
-  if (!readyOffered()) return null;
-  // A Row, not a RowNote: in the terminal a note is text, and a press inside text cannot be drawn.
-  return (
-    <Row gap={2}>
-      {hostEnv().browserPage === true && firstBots(shownBots()).map((b) => <BotMark key={b.id} name={b.title} size="reply" />)}
-      <TextButton onPress={() => go(links.ready)}>{t('orPick')}</TextButton>
-    </Row>
-  );
-}
-
-/** The Bots to begin with (words.ts FIRST) in their working clothes. Only these: the Bots page does not load the other nine,
- *  which a Bot's own page has (workers.ts). */
-const FIRST_ART: Readonly<Record<string, typeof artSiteGuard>> = { 'hoody/site-guard': artSiteGuard, 'hoody/morning-brief': artMorningBrief, 'hoody/website-builder': artWebsiteBuilder };
-
-/** The picture of a pick: the Bot in its working clothes, standing still. In the terminal, or without a drawing, its mark. */
-function PickMark({ bot }: { bot: ReadyBot }) {
-  const art = hostEnv().browserPage === true && Object.hasOwn(FIRST_ART, bot.id) ? FIRST_ART[bot.id] : undefined;
-  return art ? <Drawing art={art} /> : <BotMark name={bot.title} />;
-}
+/** The picture of a pick: the Bot's figure, the same as on its card, in New Bot and on its page. In the terminal its mark. The Bots page
+ *  loads the figures only where they are drawn: a person with a Bot never sees them there. */
+const Figure = lazy(async () => ({ default: (await import('./BotFigure')).BotFigure }));
+const PickMark = ({ bot }: { bot: ReadyBot }) => (hostEnv().browserPage === true
+  ? <span className={s.figure}><Suspense fallback={null}><Figure slug={bot.slug} size={96} /></Suspense></span>
+  : <BotMark name={bot.title} />);
 
 /** For a person without any Bot: the ones to begin with, each a press to its page. The way to all of them is the main button
  *  right above (ReadyButton first). */
@@ -62,7 +49,7 @@ export function ReadyPicks() {
   const own = useStrings(ownStrings);
   const t = useStrings(strings);
   const go = useGo();
-  const first = firstBots(shownBots());
+  const first = firstBots(onShelf());
   if (first.length === 0) return null;
   return (
     <AnatomySection id="ready-picks" title={own('picks')} state={{ kind: 'ready' }}>

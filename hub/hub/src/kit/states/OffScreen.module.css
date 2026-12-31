@@ -1,0 +1,101 @@
+/* The screen of a computer that is off, as on the computer's own page: its frame, its dark glass, the few words on it. */
+.off {
+  --edge: #1d1f24;
+
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: 560px;
+  margin: var(--sp-6) auto;
+  padding: 10px 10px 20px;
+  background: var(--edge);
+  clip-path: var(--shape-card);
+}
+
+:root[data-hx-theme='dark'] .off {
+  --edge: var(--night-raised);
+}
+
+.glass {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-1);
+  box-sizing: border-box;
+  min-block-size: 288px; /* the same with one line as with two */
+  padding: var(--sp-6);
+  background: light-dark(#121317, var(--night-screen));
+  color: #c9cdd5;
+  font: 400 14px/20px var(--font-text);
+  text-align: center;
+}
+
+.picture {
+  margin-block-end: var(--sp-3);
+}
+
+.title {
+  margin: 0;
+  color: #f4f5f7;
+  font: 600 20px/28px var(--font-text);
+  letter-spacing: -.02em;
+  overflow-wrap: anywhere;
+}
+
+.line {
+  margin: 0;
+  max-inline-size: 48ch;
+  text-wrap: pretty;
+}
+
+.act {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  justify-content: center;
+  margin-block-start: var(--sp-4);
+}
+
+/* As high as the button it stands for, so nothing moves when it is pressed. */
+.dots {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  block-size: 44px;
+  margin-block-start: var(--sp-4);
+}
+
+.dots i {
+  inline-size: 8px;
+  block-size: 8px;
+  background: #f4f5f7;
+  opacity: .25;
+  animation: off-dots 1.5s steps(1) infinite;
+}
+
+.dots i:nth-child(2) { animation-delay: .5s; }
+.dots i:nth-child(3) { animation-delay: 1s; }
+
+@keyframes off-dots {
+  0% { opacity: 1; }
+  33.4% { opacity: .25; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dots i {
+    opacity: .7;
+    animation: none;
+  }
+}
+
+@media (width < 768px) {
+  .off {
+    margin-block: var(--sp-4);
+    padding: 6px 6px 16px;
+  }
+
+  .glass {
+    padding: var(--sp-6) var(--sp-4);
+  }
+}

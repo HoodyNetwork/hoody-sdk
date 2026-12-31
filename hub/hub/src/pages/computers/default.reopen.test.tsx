@@ -3,28 +3,24 @@
 // delete reads the default state again (and, from the guided flow, goes back to it before any further confirmation);
 // a lost make-default is proved by reading back, never sent again; a default the caller can't see is repaired with
 // copy that names no computer. Fixtures answer the API's own shape (the default row is eligible with no reason).
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { answers, refreshFresh, type FixtureRule } from '@core';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { answers, containersRoute, refreshFresh, reply, type FixtureRule } from '@core';
 import type * as Core from '@core';
 import type * as Kit from '@kit';
 import { interpolate } from '@kit';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { cardOf as rowOf, menuOf } from './cards.testing';
 import { computers, defaultRules, defaultSends, ownedBy, projectsLate, removeSends, resetFixtureServer, type DefaultWorld } from './fixtures';
 import type { Computer } from './types';
 import page from './page';
 import strings from './strings.en.json';
 
-const gate = vi.hoisted(() => ({ account: true, toasts: [] as string[], pageRetries: 0 }));
+const gate = vi.hoisted(() => ({ account: true, toasts: [] as string[] }));
 vi.mock('@core', async (orig) => {
   const core = await orig<typeof Core>();
   return {
     ...core,
     useCan: (right: string) => (right === 'account' ? gate.account : core.useCan(right as never)),
-    // Counts re-reads of the list's later pages (core's paged reader, which a page-one refetch does not reach).
-    useComputersAll: (o?: { enabled?: boolean }) => {
-      const all = core.useComputersAll(o);
-      return { ...all, retry: () => { gate.pageRetries += 1; all.retry(); } };
-    },
   };
 });
 vi.mock('@kit', async (orig) => {
@@ -34,16 +30,6 @@ vi.mock('@kit', async (orig) => {
 
 const id = (name: string) => computers.find((c) => c.name === name)!.id;
 const CEDAR = id('cedar');
-const rowOf = (name: string) =>
-  waitFor(() => {
-    const row = screen.queryAllByRole('row').find((r) => within(r).queryByText(name, { selector: 'h3, strong' }));
-    if (!row) throw new Error(`${name} row`);
-    return row;
-  }, { timeout: 8000 });
-const menuOf = async (name: string) => {
-  await userEvent.click(within(await rowOf(name)).getByRole('button', { name: 'Row actions' }));
-  return screen.findByRole('menu', {}, { timeout: 8000 });
-};
 const show = (w: Partial<DefaultWorld> = {}, o: { rows?: readonly Computer[]; rules?: FixtureRule[]; realm?: string } = {}) =>
   renderPage(page, { path: '/computers', ...(o.realm === 'none' ? {} : { realm: o.realm ?? 'all' }), rules: [...(o.rules ?? []), ...defaultRules({ defaultId: CEDAR, ...w }, o.rows)] });
 const guidedName = (name: string) => interpolate(strings['gdel.title'], { name });
@@ -72,7 +58,6 @@ beforeEach(() => {
   resetFixtureServer();
   gate.account = true;
   gate.toasts.length = 0;
-  gate.pageRetries = 0;
 });
 
 describe('the guided delete judges only an answer of its own opening', () => {
@@ -231,11 +216,30 @@ describe('a refused typed delete reads the default state again', () => {
   }, 60000);
 
   it('a refusal re-reads every page of the list, not only the first', async () => {
-    await show({ remove: answers.refused(409, 'LAST_COMPUTER_ON_FREE_SERVER') });
+    // Of many computers a card gets its menu once it is in sight, and here nothing is ever in sight by itself: all of them are.
+    vi.stubGlobal('IntersectionObserver', class {
+      constructor(private readonly told: IntersectionObserverCallback) {}
+      observe(el: Element) { this.told([{ isIntersecting: true, target: el } as unknown as IntersectionObserverEntry], this as unknown as IntersectionObserver); }
+      unobserve() {}
+      disconnect() {}
+      takeRecords() { return []; }
+    });
+    onTestFinished(() => { vi.unstubAllGlobals(); });
+    // Two pages: the sample computers first, then more until the first page is full, and one on the second page.
+    const more = Array.from({ length: 101 - computers.length }, (_, i) => ({ ...computers[0]!, id: `ab${String(i).padStart(22, '0')}`, name: `more-${i}` }));
+    const rows = [...computers, ...more].map((c) => ({ ...c, is_default: c.id === CEDAR }));
+    const reads = { 1: 0, 2: 0 };
+    const paged = reply(containersRoute, (r) => {
+      const n = String(r.query.page ?? 1) === '2' ? 2 : 1;
+      reads[n] += 1;
+      return answers.ok({ data: { computers: n === 1 ? rows.slice(0, 100) : rows.slice(100), pagination: { page: n, limit: 100, total: rows.length, totalPages: 2 } } });
+    }, { when: (r) => r.query.include_expired !== 'true' });
+    await show({ remove: answers.refused(409, 'LAST_COMPUTER_ON_FREE_SERVER') }, { rules: [paged] });
     await pressDelete('atlas');
-    const before = gate.pageRetries;
+    await waitFor(() => expect(reads[2]).toBeGreaterThan(0), { timeout: 8000 });
+    const before = { ...reads };
     await typeAndDelete('atlas');
-    await waitFor(() => expect(gate.pageRetries).toBeGreaterThan(before), { timeout: 8000 });
+    for (const n of [1, 2] as const) await waitFor(() => expect(reads[n]).toBeGreaterThan(before[n]), { timeout: 8000 });
   }, 30000);
 });
 

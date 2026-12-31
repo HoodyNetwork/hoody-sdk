@@ -3,9 +3,12 @@
 // one computer there is no picker row to carry the reason: the step said only "Computer: <name>" and Continue did
 // nothing. The computer line now says why.
 import { render, screen } from '@app/testing';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { interpolate } from '@kit';
 import strings from '../strings.en.json';
 import { StepWhere, type StepWhereProps } from './StepWhere';
+
+vi.mock('../../computers/linkWho', () => ({ useLinkWho: () => 'who' }));
 
 const base: StepWhereProps = {
   computers: [],
@@ -26,6 +29,11 @@ const base: StepWhereProps = {
 const said = (key: 'flow.where.on' | 'flow.where.onCantTake') => strings[key].replace('{{name}}', 'atlas');
 
 describe('New script, Where: one computer that cannot take a script', () => {
+  it('names the bound computer when a general script already answers', () => {
+    render(<StepWhere {...base} check={{ state: 'general' }} />);
+    expect(screen.getByText(interpolate(strings['flow.where.general'], { route: base.route, computer: base.computerName }))).toBeInTheDocument();
+  });
+
   it('a computer that can take it is only named', () => {
     render(<StepWhere {...base} />);
     expect(screen.getByText(said('flow.where.on'))).toBeInTheDocument();

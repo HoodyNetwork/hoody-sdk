@@ -1,5 +1,5 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Mail
+ Home                  │  Email
  Computers             │
  Files                 │
  Bots                  │  · Email isn't available for your account yet
@@ -10,7 +10,7 @@
  Vault                 │
                        │
 On atlas ▾             │
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

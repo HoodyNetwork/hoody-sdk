@@ -10,7 +10,7 @@
  Vault                 │     Shell, 22 Dec, 58.90 EUR (travel).                                                       █
                        │     Please check the second (no. 35): the single amounts make 53.90.                         █
 On atlas ▾             │     December so far: 34 papers, 1012.40 EUR.                                                 █
- Programs              │     Not counted until you have checked it: no. 35.                                           █
+ Programs & apps       │     Not counted until you have checked it: no. 35.                                           █
  Schedules             │                                                                                              █
  Scripts               │                                                                                              █
  Logs                  │                                                                                              █

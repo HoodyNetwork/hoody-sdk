@@ -10,7 +10,7 @@
  Vault                 │    experiment. Its computers    │  top. Keys limited to that   │  decide who can open
                        │    can run on different         │  realm see only what’s in    │  programs by address.
 On this computer       │    servers.                     │  it.                         │
- Programs              │
+ Programs & apps       │
  Schedules             │  · No projects here
  Scripts               │    Make a project to group computers.
  Logs                  │  We couldn’t check Free plan availability.  Get a server  Try again

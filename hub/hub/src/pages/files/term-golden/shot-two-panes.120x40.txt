@@ -10,7 +10,7 @@
  Vault                 │
                        │  / Search                   Kind ▾                        3 items  [↻ Refresh]  View options ▾
 On atlas ▾             │
- Programs              │    [ ] Name                                   Size  Modified                 Kind ↑
+ Programs & apps       │    [ ] Name                                   Size  Modified                 Kind ↑
  Schedules             │  ▌ [ ] Folder public                                Oct 23, 2025, 6:13 AM    Folder          ⋯
  Scripts               │    [ ] Text or code package.json             612 B  Oct 23, 2025, 5:13 AM    Text or code    ⋯
  Logs                  │    [ ] Text or code server.js               9.8 KB  Oct 23, 2025, 6:13 AM    Text or code    ⋯

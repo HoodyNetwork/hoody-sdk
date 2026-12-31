@@ -1,0 +1,20 @@
+{
+  "title": "Codes",
+  "line": "Codes that lower the price of a server",
+  "off": "Your code {{code}} takes {{pct}}% off {{plans}}.",
+  "ready": "Your code {{code}} is ready to use.",
+  "keeps": "It works by itself when you buy a server, and the lower monthly price stays for as long as you keep the plan.",
+  "none": "You have no code to use right now.",
+  "noneWhy": "When we email you one, for example for your next server, it shows up here and lowers the price by itself.",
+  "plans": "See plans",
+  "list": "Your codes",
+  "col.code": "Code",
+  "col.state": "What became of it",
+  "state.usable": "Ready to use",
+  "state.used": "Used",
+  "state.usedOn": "Used on {{date}}",
+  "state.ended": "Ended",
+  "state.unavailable": "Can't be used right now",
+  "usable": "Your code {{code}} is in this account. The plans already show its price.",
+  "failed": "Your codes couldn't be read."
+}

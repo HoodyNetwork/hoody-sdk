@@ -88,6 +88,15 @@ describe('stripRowNeed', () => {
     // A wide row: the share is the floor while it is larger than the open tab, chevrons and slots.
     expect(stripRowNeed(slots(row({ client: 1032, list: 2000, open: 80, end: 300 }), 90, 32))).toBe(32 + 400 + 8 + 300);
   });
+  it('one Board, its tab out of sight: only the + counts; with the keyboard on the tab, the tab too', () => {
+    const el = slots(row({ client: 1000, list: 250, open: 250, end: 300 }), 0, 32);
+    el.setAttribute('data-strip-quiet', '');
+    expect(stripRowNeed(el)).toBe(32 + 32 + 8 + 300);
+    const tab = el.querySelector<HTMLElement>('[aria-selected="true"]')!;
+    tab.tabIndex = 0;
+    tab.focus();
+    expect(stripRowNeed(el)).toBe(32 + 250 + 32 + 8 + 300);
+  });
   it('a row with no tab list (not drawn yet): its scroll width', () => {
     const el = document.createElement('div');
     widths(el, { scroll: 321 });
@@ -112,6 +121,8 @@ function strip(over: Partial<StripProps> = {}) {
     canCreate: true,
     createReason: '',
     onCreate: vi.fn(),
+    onCopy: vi.fn(),
+    addTile: { onPress: vi.fn(), reason: null },
     note,
     onEven: vi.fn(),
     layoutMenu: [{ id: 'one', label: 'One', onAction: vi.fn() }],
@@ -135,7 +146,8 @@ describe('Strip steps', () => {
   it('step 0: every control in words, the note whole, New Board and Even out in the row', () => {
     fit.step = 0;
     strip();
-    expect(btn(strings.boards)).toHaveTextContent(strings.boards);
+    // The Boards menu is the "..." beside the Board's name, at every step.
+    expect(btn(strings.boards)).toHaveAttribute('aria-haspopup');
     expect(btn(strings['board.addProgram'])).toHaveTextContent(strings['board.addProgram']);
     expect(btn(strings.layout)).toHaveTextContent(strings.layout);
     expect(btn(strings.focus)).toHaveTextContent(strings.focus);
@@ -163,7 +175,7 @@ describe('Strip steps', () => {
     expect(btn(strings.focus)).not.toHaveTextContent(strings.focus);
     expect(btn(strings.focus)).toHaveAttribute('aria-keyshortcuts', 'F');
     expect(btn(strings['board.addProgram'])).toHaveTextContent(strings['board.addProgram']);
-    expect(btn(strings.boards)).toHaveTextContent(strings.boards);
+    expect(btn(strings.boards)).toHaveAttribute('aria-haspopup');
     expect(btn(strings['board.new'])).not.toBeNull();
   });
 
@@ -207,18 +219,34 @@ describe('Strip steps', () => {
     });
   }
 
-  it('the order: Boards ▾, the tabs (named Board tabs), New Board right after them, then the Board tools group, Add a program last past a rule', () => {
+  it('one Board: the + is a menu at the same place; a full Board keeps Add a tile there, off, with its reason; from two Boards on the keyboard stays on the +', async () => {
+    const user = userEvent.setup();
+    const { p, rerender } = strip({ items: items.slice(0, 1), addTile: { onPress: vi.fn(), reason: 'Full' } });
+    const plus = btn(strings['board.plus'])!;
+    expect(plus.closest('[data-tabs-after]')).not.toBeNull();
+    expect(plus).toHaveAttribute('data-board-new-drop');
+    await user.click(plus);
+    const tile = await screen.findByRole('menuitem', { name: new RegExp('^' + strings['board.addProgram']) });
+    expect(tile).toHaveAttribute('aria-disabled', 'true');
+    expect(tile).toHaveTextContent('Full');
+    await user.click(screen.getByRole('menuitem', { name: new RegExp('^' + strings['board.copyThis']) }));
+    expect(p.onCopy).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(btn(strings['board.plus'])).toHaveFocus());
+    rerender(<Strip {...p} items={items} />);
+    expect(btn(strings['board.new'])).toHaveFocus();
+  });
+
+  it('the order: the tabs (named Board tabs), New Board right after them, then the Board tools group with the "..." menu before the rule and Add a program last', () => {
     strip();
     const list = screen.getByRole('tablist', { name: strings['board.tabs'] });
     const boards = btn(strings.boards)!;
     const make = btn(strings['board.new'])!;
     const tools = screen.getByRole('group', { name: strings['board.tools'] });
     const add = btn(strings['board.addProgram'])!;
-    expect(boards.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(list.compareDocumentPosition(make) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(tools.contains(make)).toBe(false);
-    expect(tools.contains(boards)).toBe(false);
-    expect(boards.closest('[data-tabs-before]')).not.toBeNull();
+    expect(tools.contains(boards)).toBe(true);
+    expect([...tools.querySelectorAll('button')].slice(-2)).toEqual([boards, add]);
     expect(make.closest('[data-tabs-after]')).not.toBeNull();
     for (const name of [strings.layout, strings.focus, strings['board.addProgram']]) expect(tools.contains(btn(name))).toBe(true);
     expect(tools.lastElementChild).toBe(add);
@@ -256,12 +284,12 @@ describe('Strip steps', () => {
     expect(container.textContent).not.toContain(strings['board.addProgram']);
   });
 
-  it('at every step Boards ▾ starts the row and opens the menu the page gives it, named Boards', async () => {
+  it('at every step the "..." menu stands before Add a program and opens the menu the page gives it, named Boards', async () => {
     for (const step of [0, 1, 2, 3, 4]) {
       fit.step = step;
       strip({ boardMenuOpen: true });
       const row = document.querySelector('[data-strip-step]')!;
-      expect([...row.querySelectorAll('button')][0]).toBe(btn(strings.boards));
+      expect([...row.querySelectorAll('button')].at(-2)).toBe(btn(strings.boards));
       const menu = await screen.findByRole('menu', { name: strings.boards });
       expect(within(menu).getByRole('menuitem', { name: strings['board.rename'] })).toBeInTheDocument();
       cleanup();
@@ -341,17 +369,16 @@ describe('Strip steps', () => {
     expect(document.activeElement).toHaveTextContent(strings['board.addProgram']);
   });
 
-  it('the keyboard stays on Boards ▾ as it becomes an icon at step 3, and back', () => {
+  it('the keyboard stays on the Boards menu as the row narrows to step 3, and back', () => {
     fit.step = 2;
     const { rerender, p } = strip();
     btn(strings.boards)!.focus();
     fit.step = 3;
     rerender(<Strip {...p} />);
     expect(document.activeElement).toBe(btn(strings.boards));
-    expect(document.activeElement).not.toHaveTextContent(strings.boards);
     fit.step = 2;
     rerender(<Strip {...p} />);
-    expect(document.activeElement).toHaveTextContent(strings.boards);
+    expect(document.activeElement).toBe(btn(strings.boards));
   });
 
   it('the keyboard stays on Layout as it becomes an icon at step 2, and back', () => {

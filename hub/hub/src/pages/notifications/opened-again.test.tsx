@@ -28,8 +28,9 @@ const rules = [
 beforeEach(() => { marks.length = 0; });
 
 it('Back to an older notice that was opened and followed shows it again', async () => {
-  const { router } = await renderPage(page, { path: '/notifications', rules });
-  await userEvent.click(await screen.findByRole('row', { name: /server in hold: action required/i }, T));
+  const { router } = await renderPage(page, { state: 'many', path: '/notifications', rules });
+  // It needs the person, so it stands above the list; its name opens it.
+  await userEvent.click(await screen.findByRole('link', { name: /server in hold: action required/i }, T));
   expect(await screen.findByRole('heading', { name: /server in hold: action required/i }, T)).toBeInTheDocument();
   await waitFor(() => expect(marks).toEqual([OLD]));
   await act(async () => { await router.navigate({ href: '/computers/servers' } as never); });

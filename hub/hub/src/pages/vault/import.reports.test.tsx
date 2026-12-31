@@ -28,7 +28,7 @@ beforeEach(() => {
 
 async function mountVault() {
   const r = await renderPage(page, { state: 'import', path: '/vault' });
-  await screen.findByText(/Personal · /, {}, { timeout: 10_000 });
+  await screen.findByRole('table', { name: strings.title }, { timeout: 10_000 });
   return r;
 }
 
@@ -103,7 +103,7 @@ describe('Import reports: one per run', () => {
     expect(await screen.findByText(SECOND)).toBeInTheDocument();
     await userEvent.click(await screen.findByRole('button', { name: strings['action.more'] }));
     await userEvent.click(await screen.findByRole('menuitem', { name: strings['action.import'] }));
-    await screen.findByRole('dialog', { name: 'Import into Personal' });
+    await screen.findByRole('dialog', { name: 'Import entries' });
     expect(bands()).toEqual([]);
   }, 30_000);
 });

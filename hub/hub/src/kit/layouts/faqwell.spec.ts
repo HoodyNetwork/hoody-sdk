@@ -101,12 +101,23 @@ for (const theme of ['light', 'dark'] as const) {
     expect(await style(page, Q, 'box-shadow'), 'the ring stays while hovered').toBe(ring);
 
     // Opened from the keyboard: one card, its ring around question and answer together.
-    const rowTop = (await q.boundingBox())!.y;
+    const place = () =>
+      page.evaluate(([section, question]) => {
+        const card = document.querySelector(section!)!.getBoundingClientRect();
+        return { row: document.querySelector(question!)!.getBoundingClientRect().top, height: card.height, end: card.bottom };
+      }, ['#faq', Q]);
+    const before = await place();
     await page.keyboard.press('Enter');
     await expect(q).toHaveAttribute('aria-expanded', 'true');
     await expect(page.locator(`${ITEM} p`).first()).toBeVisible();
-    // The card stands at the page's bottom edge: the answer grows it downwards, so the row stays under the pointer.
-    expect((await q.boundingBox())!.y, 'the pressed question stays where it was').toBe(rowTop);
+    // The card stands at the page's bottom edge under free height, and the answer takes its room from there
+    // (faqspace.spec.ts): the card keeps its lower edge, and the row rises by the height of its answer, no more and no less.
+    const after = await place();
+    const grown = after.height - before.height;
+    expect(grown, 'the answer has a height of its own').toBeGreaterThan(20);
+    expect(Math.abs(after.end - before.end), `the card keeps its lower edge: ${before.end}, then ${after.end}`).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(before.row - after.row - grown), `the pressed question rises by its answer: ${before.row}, then ${after.row}, the card ${grown} taller`).toBeLessThanOrEqual(0.5);
+    await q.hover(); // the row has moved away from under the pointer
     expect(barLayer(await style(page, ITEM, 'background-image')), 'hovered and open: one bar, the accent').toBe(await bar(page, 'right', 'var(--hx-acc)'));
     expect(await style(page, Q, 'background-image'), 'the question draws no second one').toBe('none');
     await page.mouse.move(0, 0);

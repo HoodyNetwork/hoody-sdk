@@ -64,10 +64,11 @@ describe('Home Ask card and the dock', () => {
     await waitFor(() => expect(focus).toHaveBeenCalledTimes(1));
   });
 
-  it('on the Home page with the dock open: the handoff line shows, and Home draws no composer of its own', async () => {
+  it('on the Home page with the dock open: the box stays, for it writes to a Bot, and Home draws no composer for the agent', async () => {
     { const d = dock(); act(() => d.open()); }
     await renderPage(page);
-    expect(await screen.findByText('Agent is open beside this page.')).toBeInTheDocument();
+    await waitFor(() => expect(document.querySelector('[data-ask-box] textarea')).toBeInTheDocument());
+    expect(screen.queryByText('Agent is open beside this page.')).toBeNull();
     expect(screen.queryByRole('textbox', { name: /^Ask .* to do something$/ })).toBeNull();
   });
 });

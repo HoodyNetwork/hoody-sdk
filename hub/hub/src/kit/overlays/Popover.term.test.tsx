@@ -15,7 +15,7 @@
 import { expect, test } from 'bun:test';
 import { useState } from 'react';
 import { drawTest } from '../../term/prim/testing';
-import { FocusRoot, Pressable, Text } from '../../term/prim';
+import { Box, FocusRoot, Pressable, Text } from '../../term/prim';
 import { OverlayHost } from '../../term/prim/Overlay';
 import { Button } from '../controls/Button';
 import { SearchField } from '../forms/fields';
@@ -149,7 +149,24 @@ test('controlled isOpen / onOpenChange', async () => {
   t.renderer.destroy();
 });
 
-test('sheet: full screen, ‹ Close and title; Esc closes', async () => {
+test('without a trigger: the panel is centred, and no empty box takes room in the row', async () => {
+  const t = await draw(<Box dir="row" gap={2}><Text>A</Text><Popover trigger={null} placement="end top" label="Realms of atlas" isOpen onOpenChange={() => {}}>Inside</Popover><Text>B</Text></Box>);
+  const lines = (await t.settle()).split('\n');
+  expect(lines[0]!.trimEnd()).toBe('A  B');
+  const top = lines.findIndex((l) => l.includes('┌')), row = lines[top]!;
+  expect(top).toBeGreaterThan(3);
+  expect(Math.abs(row.indexOf('┌') - (79 - row.lastIndexOf('┐')))).toBeLessThanOrEqual(1);
+  t.renderer.destroy();
+});
+
+test('"end top": beside the trigger, from its first row on', async () => {
+  const t = await draw(<Popover trigger={<Button>Open</Button>} placement="end top" label="Side" isOpen onOpenChange={() => {}}>Inside</Popover>);
+  const lines = (await t.settle()).split('\n');
+  expect(lines[0]).toMatch(/^ ?\[Open\] *┌/);
+  t.renderer.destroy();
+});
+
+test('sheet: full screen,‹ Close and title; Esc closes', async () => {
   const seen: boolean[] = [];
   function S() {
     const [o, setO] = useState(true);

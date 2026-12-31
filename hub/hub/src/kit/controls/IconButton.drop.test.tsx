@@ -31,6 +31,12 @@ function forcedBlocks(css: string): string[] {
   }
   return out;
 }
+/** The last forced-colours block that has a rule for `sel`: a file may have a later block for another part (the tooltip). */
+function forcedFor(css: string, sel: string): string {
+  const block = forcedBlocks(css).findLast((b) => b.includes(sel));
+  if (block === undefined) throw new Error(`no forced-colours rule ${sel}`);
+  return block;
+}
 // Class/attribute/pseudo-class count of a compound selector (no ids or elements in these rules).
 const specificity = (sel: string) => (sel.match(/\.[\w-]+|\[[^\]]+\]|:(?!:)[\w-]+/g) ?? []).length;
 
@@ -86,10 +92,7 @@ describe('IconButton dropTarget', () => {
 
   it('marks the drop target in forced colours too, where the ring and text colour are dropped', () => {
     for (const [file, sel] of [['kit/controls/Tabs.module.css', '.tab[data-drop-target]'], ['kit/controls/Button.module.css', '.iconOnly[data-drop-target]']] as const) {
-      const css = read(file);
-      const forced = css.slice(css.lastIndexOf('@media (forced-colors: active)'));
-      expect(forced).toContain(sel);
-      expect(decl(rule(forced, sel), 'outline')).toBe('var(--bw-2) solid Highlight');
+      expect(decl(rule(forcedFor(read(file), sel), sel), 'outline')).toBe('var(--bw-2) solid Highlight');
     }
   });
 
@@ -102,7 +105,7 @@ describe('IconButton dropTarget', () => {
     ] as const;
     for (const [file, sel, borders] of cases) {
       const css = read(file);
-      const forced = rule(css.slice(css.lastIndexOf('@media (forced-colors: active)')), sel);
+      const forced = rule(forcedFor(css, sel), sel);
       // A flat tab only draws its start edge in forced colours.
       const edges = [forced, ...borders.map((b) => rule(css, b))];
       for (const block of forcedBlocks(css)) {

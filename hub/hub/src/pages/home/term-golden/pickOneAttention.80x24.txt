@@ -7,7 +7,7 @@
  ─────────────────────────────────────────────────────────────────────────────█
  │ Ask atlas to…                                                         [Ask]█
  atlas is not running. Start it first, then ask.                              █
- [Install or update coding agents] [↻ Start my apps after every restart]      █
+ [Install or update coding agents] [↻ Start my programs after every restart]  █
  [◷ Copy my home folder every night] [Create a Bot that…]                     ▀
  ── Your computer ─────────────────────────────────────────────── View all › ─
  atlas ● Stopped · SG Swift Otter  ▷ Start

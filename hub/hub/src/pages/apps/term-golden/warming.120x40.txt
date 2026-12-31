@@ -1,34 +1,34 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Programs                                             [Use with your agent]   + Launch an app
- Computers             │  Apps on atlas: programs you open only when you need them.
- Files                 │   Running programs   Apps   Ports & aliases
- Bots                  │  ───────────────────━━━━━━────────────────────────────────────────────────────────────────────
- Email               3 │
- Domains               │  / Search opened apps       (•) Any  ( ) Running 4  ( ) Stopped 2  ( ) Needs attention 3
- Board                 │  10 apps  [↻ Refresh]
- Demo                  │
- Vault                 │    Name                             State                 Opens in        Action
-                       │  ▌   Grafana                        ● Getting ready       Web                                ⋯
-On atlas ▾             │      Nix
-▌Programs              │      VS Code                        ● Replaced            Web                                ⋯
- Schedules             │      Registry
- Scripts               │      JupyterLab                     ● Ready               Web             [Open]             ⋯
- Logs                  │      Registry
- Tunnels               │      htop                           ● Ready               Terminal        [Open]             ⋯
- Notes                 │      Installed
- AI    Waiting for you │      Firefox                        ● Warming up          Display         [Open]             ⋯
- VMs                   │      Installed
+ Home                  │  Programs & apps              [Use with your agent]  [Keep a program running]   + Open an app
+ Computers             │  Apps open when you need them. Programs stay on in the background.
+ Files                 │  On atlas
+ Bots                  │   Background programs   Apps   Ports & aliases
+ Email               3 │  ──────────────────────━━━━━━─────────────────────────────────────────────────────────────────
+ Domains               │
+ Board                 │  / Search opened apps       (•) Any  ( ) Running 4  ( ) Stopped 2  ( ) Needs attention 3
+ Demo                  │  10 apps  [↻ Refresh]
+ Vault                 │
+                       │    Name                             State                 Opens in        Action
+On atlas ▾             │  ▌   Grafana                        ● Getting ready       Web                                ⋯
+▌Programs & apps       │      Nix
+ Schedules             │      VS Code                        ● Replaced            Web                                ⋯
+ Scripts               │      Registry
+ Logs                  │      JupyterLab                     ● Ready               Web             [Open]             ⋯
+ Tunnels               │      Registry
+ Notes                 │      htop                           ● Ready               Terminal        [Open]             ⋯
+ AI    Waiting for you │      Installed
+ VMs                   │      Firefox                        ● Warming up          Display         [Open]             ⋯
+                       │      Installed
                        │      VS Code                        ● Starting            Web                                ⋯
                        │      Registry
                        │      Shared folder                  ● Stopped             Web             [Open again]       ⋯
                        │      Registry
                        │      btop                           ✗ Error               Terminal        [Open again]       ⋯
-                       │      Installed
-Account                │      sqlite-web                     ● Check needed        Web             [Check again]      ⋯
- Plans & Billing       │      pkgx
- Referrals             │      Open WebUI                     ✗ Port in use         Web             [See open apps]    ⋯
- Keys and tokens       │      Registry
- API                   │
+Account                │      Installed
+ Plans & Billing       │      sqlite-web                     ● Check needed        Web             [Check again]      ⋯
+ Referrals             │      pkgx
+ Keys and tokens       │      Open WebUI                     ✗ Port in use         Web             [See open apps]    ⋯
+ API                   │      Registry
  Notifications      26 │
  Account               │
                        │

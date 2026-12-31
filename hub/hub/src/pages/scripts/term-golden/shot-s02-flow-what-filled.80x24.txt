@@ -14,7 +14,7 @@
  │                       │ │  minute.              │ │  code.                │█
  └───────────────────────┘ │                       │ │                       │█
                            └───────────────────────┘ └───────────────────────┘█
- What it does                                                                 ▀
+ What it does
  ┃ Count last week's sign-ups and send me the number
 
 

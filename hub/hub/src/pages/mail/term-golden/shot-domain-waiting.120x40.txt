@@ -1,6 +1,6 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  [✎ Compose]            │ ‹ Domains
- Computers             │     Mail                │ shop.example.test  ● Waiting for verification     [⋯]   ↻ Check now
+ Computers             │     Email               │ my-app.example.test  ● Waiting for verification   [⋯]   ↻ Check now
  Files                 │   @ Addresses           │
  Bots                  │  ▌  Domains             │
 ▌Email               3 │     Forwarding          │ ┌─────────────────────────────────────────────────────────────────┐█
@@ -10,8 +10,8 @@
  Vault                 │                         │ │ Next: step 1, Prove it's yours.                                 │█
                        │   Inboxes               │ │ ───────────────────── ──────────────────── ──────────────────── │█
 On atlas ▾             │   A ada@hoody.email  2  │ └─────────────────────────────────────────────────────────────────┘█
- Programs              │   A work@ada.hoody.… 1  │ ── Setup steps ────────────────────────────────────────────────────█
- Schedules             │   O orders@hoodymail.…  │ ┌─────────────────────────────────────────────────────────────────┐█
+ Programs & apps       │   A work@ada.hoody.… 1  │ ── Setup steps ────────────────────────────────────────────────────█
+ Schedules             │   A alerts@hoodymail.…  │ ┌─────────────────────────────────────────────────────────────────┐█
  Scripts               │                         │ │ Prove it's yours                                                │█
  Logs                  │                         │ │ Add this TXT record in your DNS provider's settings, then press │█
  Tunnels               │                         │ │ Check now. Changes can take a few minutes.                      │█
@@ -20,13 +20,13 @@ On atlas ▾             │   A ada@hoody.email  2  │ └──────�
  VMs                   │                         │ │                                                                 │█
                        │                         │ │ ● TXT not found yet                                             │█
                        │                         │ │ Name                                                            │█
-                       │                         │ │ _hoody.shop.example.test                                 [copy] │█
+                       │                         │ │ _hoody.my-app.example.test                               [copy] │█
                        │                         │ │ Value                                                           │█
                        │                         │ │ hoody-verify=7f3c9a1e40bd4c528ea6d15f2b7093ce            [copy] │█
                        │                         │ └─────────────────────────────────────────────────────────────────┘█
 Account                │                         │  2  Sign email                                                     █
  Plans & Billing       │                         │  3  Receive email                                                  ▀
- Referrals             │                         │ If your DNS provider adds .shop.example.test itself, leave it off
+ Referrals             │                         │ If your DNS provider adds .my-app.example.test itself, leave it off
  Keys and tokens       │                         │ the name (@ is the domain).
  API                   │                         │
  Notifications      26 │                         │ Help with these records

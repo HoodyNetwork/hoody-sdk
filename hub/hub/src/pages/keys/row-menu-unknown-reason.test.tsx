@@ -8,6 +8,7 @@ import userEvent from "@testing-library/user-event";
 import { resetChanges } from "@core/changes";
 import page from "./page";
 import strings from "./strings.en.json";
+import { closeKey, openKey } from "./testInsp";
 
 // The send's answer, per test (the rest of the data layer is the fixture world's), and every send made.
 const answer = vi.hoisted(() => ({
@@ -29,18 +30,13 @@ const NAME = "ci-deploy";
 const fill = (s: string) => s.replace("{{name}}", NAME);
 const row = () => screen.getByRole("row", { name: new RegExp(NAME) });
 
-/** Selects the key's row and presses its Pause in the inspector. */
+/** Opens the key, presses its Pause, and closes it again: its row is back in the list. */
 const pause = async () => {
   await renderPage(page);
-  await waitFor(
-    async () => {
-      if (row().getAttribute("aria-selected") !== "true") await userEvent.click(row());
-      expect(row()).toHaveAttribute("aria-selected", "true");
-    },
-    { timeout: 10000, interval: 300 },
-  );
+  await openKey(new RegExp(NAME));
   await userEvent.click(await screen.findByRole("button", { name: strings["act.pause"] }));
   await waitFor(() => expect(answer.sent.length).toBe(1), { timeout: 10000 });
+  await closeKey();
 };
 
 /** The text of the row's open action menu. */

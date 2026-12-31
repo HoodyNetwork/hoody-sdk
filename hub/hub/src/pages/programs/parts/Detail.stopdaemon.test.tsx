@@ -8,6 +8,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import type * as Nav from '@kit/nav';
 import type { Row as ProgramRow } from '../logic';
 import { Detail, type Confirm } from './Detail';
+import { interpolate } from '@kit';
 import strings from '../strings.en.json';
 
 // The table's URL state needs a router this harness does not mount.
@@ -24,13 +25,15 @@ async function question(kit: string, act: Confirm['act']): Promise<HTMLElement> 
   queryClient.clear();
   render(
     <QueryClientProvider client={queryClient}>
-      <Detail
+      <Detail computer="atlas"
         row={system(kit)} op={undefined} confirm={{ part: 'p', key: 'prog:9', act, port: null, range: false }}
         onAct={vi.fn()} onConfirm={vi.fn()} onCancelConfirm={vi.fn()} onCheck={vi.fn()} onDismiss={async () => false}
       />
     </QueryClientProvider>,
   );
-  return screen.findByRole('alertdialog').catch(() => screen.findByRole('dialog'));
+  const dialog = await screen.findByRole('alertdialog').catch(() => screen.findByRole('dialog'));
+  expect(within(dialog).getByText(interpolate(strings['ask.body'], { name: kit, computer: 'atlas' }))).toBeInTheDocument();
+  return dialog;
 }
 
 describe('the question before a system program stops', () => {
@@ -47,9 +50,10 @@ describe('the question before a system program stops', () => {
     expect(box.getByText(strings['ask.foot'])).toBeInTheDocument();
   });
 
-  it('a restart of the daemon keeps its own sentence', async () => {
+  it('a restart of the daemon says what depends on it, not how to start it again', async () => {
     const box = within(await question('daemon', 'restart'));
-    expect(box.getByText(strings['ask.restartFoot'])).toBeInTheDocument();
+    expect(box.getByText(strings['dep.daemon'])).toBeInTheDocument();
+    expect(box.queryByText(strings['ask.restartFoot'])).toBeNull();
     expect(box.queryByText(strings['ask.foot'])).toBeNull();
   });
 });

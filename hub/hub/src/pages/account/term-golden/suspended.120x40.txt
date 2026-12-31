@@ -10,7 +10,7 @@
  Vault                 │  ━━━━━━━━━━━━━━━━━━───────────────────────────────────────────────────────────────────────────
                        │  ── Sign-in sessions ─────────────────────────────────────────────────────────────────────█
 On atlas ▾             │  Each browser or device signed in to your account. End one you do not                     █
- Programs              │  recognise.                                                                               █
+ Programs & apps       │  recognise.                                                                               █
  Schedules             │                                                                                           █
  Scripts               │  This device's address ⓘ                    PT 203.0.113.7 · Lisbon [copy] (i)            █
  Logs                  │  / Search by device or…    Filters ▾    12 sessions  [End all other sessions]  [↻ Refresh]█

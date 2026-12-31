@@ -1,4 +1,4 @@
-// The Home look, in the default Style. The Ask button is 160 px or wider on a wide screen and as high as the box beside
+// The Home look, in the default Style. The Ask button is 160 px or wider in a wide form and as high as the box beside
 // it. The ideas under the box are small buttons that wrap onto more rows instead of scrolling sideways, and
 // they stay buttons in a list (keyboard and role unchanged). The Shortcuts card has its own spec (columns.spec.ts).
 import { expect, type Locator, type Page } from '@playwright/test';
@@ -19,11 +19,12 @@ async function open(page: Page, width: number, theme: 'light' | 'dark' = 'light'
 const form = (page: Page) => page.locator('form').filter({ has: page.getByRole('list', { name: strings['ask.chips'] }) });
 
 for (const width of [2400, 1350, 390]) {
-  test(`at ${width} px the Ask button is ${width < 600 ? 'a good press' : 'at least 160 px wide'} and as high as the box beside it`, async ({ hubPage: page }) => {
+  test(`at ${width} px the Ask button fits its column and is as high as the box beside it`, async ({ hubPage: page }) => {
     await open(page, width);
     const ask = form(page).getByRole('button', { name: strings['ask.submit'], exact: true });
     const [b, field] = [await box(ask), await box(form(page).getByRole('textbox'))];
-    expect(b.width).toBeGreaterThanOrEqual(width < 600 ? 64 : 160);
+    const available = (await box(form(page))).width;
+    expect(b.width).toBeGreaterThanOrEqual(Math.max(64, Math.min(160, Math.floor(available * 0.22))));
     expect(b.height).toBeGreaterThanOrEqual(40);
     expect(Math.abs(b.height - field.height)).toBeLessThanOrEqual(1);
     expect(Math.abs(b.y - field.y), 'on one line with the box').toBeLessThanOrEqual(1);

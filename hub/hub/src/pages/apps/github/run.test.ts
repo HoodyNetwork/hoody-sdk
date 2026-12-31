@@ -5,10 +5,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SENDING_STALE_MS } from '@core/change-store';
 import * as A from '@ask/io';
 import type { AgentIO } from '@ask/io';
-import { heldAttempts } from '@core';
+import { heldAttempts, providers } from '@core';
 import { BY, heldHandle } from './held';
-import { promptFor, type Repo } from '../github';
-import { DEFAULT_MODEL, GitHubRun, READ_MS, REOPEN_MS, WAKE_MS, type RunInput } from './run';
+import { INSTALLER_AGENT, INSTALLER_CAP, promptFor, type Repo } from '../github';
+import { DEFAULT_MODEL, GitHubRun, readMeta, READ_MS, REOPEN_MS, WAKE_MS, type RunInput } from './run';
 import { ACCT, bindCoreEnv, COMPUTER, INC, SID, flush, holds, manual, scripted } from './testing';
 import * as coreEnv from '@core/test/env';
 import { resetAttempts } from '@core/attempts';
@@ -28,7 +28,7 @@ bindCoreEnv({ UID: coreEnv.UID, boot: coreEnv.boot, resetAttempts });
 
 const REPO: Repo = { owner: 'octo', name: 'demo' };
 
-async function started(over: Parameters<typeof scripted>[0] = {}, input: Partial<Pick<RunInput, 'realm' | 'model' | 'approvals'>> = {}, store = holds()) {
+async function started(over: Parameters<typeof scripted>[0] = {}, input: Partial<Pick<RunInput, 'realm' | 'model' | 'effort' | 'approvals'>> = {}, store = holds()) {
   const m = manual();
   const io = scripted(over);
   // core's realm selection: 'all' (the agent picks Global for an unrestricted login) or one realm id.
@@ -148,6 +148,32 @@ describe('the happy path', () => {
 describe('a create resumed from persisted metadata passes the same create gate as a fresh one', () => {
   const caps = (f: (n: string) => { name: string; supported: boolean; available: boolean } | null) => A.REQUIRED_CAPS.map(f).filter((c) => c !== null);
   const on = (name: string) => ({ name, supported: true, available: true });
+  it('keeps the level and model with the create key across a reload, even if capabilities change', async () => {
+    const pick = { model: 'openai/gpt-5', effort: 'high' as const };
+    const version = { session_protocol_version: 3, capabilities: [...caps(on), on(INSTALLER_CAP), on(providers.CAPS.sessionEffort)] };
+    const first = await started({ version: [{ ok: version }], create: [{ err: { status: 0 } }] }, pick);
+    const [body, key] = first.io.of('create')[0]!.args;
+    expect(body).toEqual(A.createBody('global', 'c1', { ...pick, agent: INSTALLER_AGENT }));
+    expect(body).toMatchObject({ model: pick.model, effort: 'high' });
+    pageGone(first);
+    const second = reloaded(first.store);
+    expect(second.run.check()).toBe(true);
+    await settle();
+    expect(second.io.of('create')[0]!.args.slice(0, 2)).toEqual([body, key]);
+  });
+  it('reads earlier meta, rejects invalid levels and omits effort on older computers', async () => {
+    const old = { v: 1, repo: REPO, computer: 'c1', realm: 'global', owner: 'fp', model: 'google/gemini', step: 'create' };
+    expect(readMeta(old)).toEqual(old);
+    expect(readMeta({ ...old, effort: 'maybe' })).toBeNull();
+    const { io } = await started({}, { model: old.model, effort: 'high' });
+    expect(io.of('create')[0]!.args[0]).toEqual(A.createBody('global', 'c1', { model: old.model }));
+  });
+  it.each(['claude-code/sonnet', 'antigravity/gemini'])('never sends an installer request for %s', (model) => {
+    const io = scripted({});
+    const run = new GitHubRun(io.io, { computer: 'c1', account: ACCT, realm: 'all', model, admit: holds().admit }, manual().clock);
+    expect(run.start(REPO)).toBe(false);
+    expect(io.calls).toHaveLength(0);
+  });
   const gateways: Array<[string, unknown]> = [
     ['protocol 2 with all four capabilities', { session_protocol_version: 2, capabilities: caps(on) }],
     ['no protocol version', { capabilities: caps(on) }],
@@ -379,7 +405,7 @@ describe('Stop', () => {
   it('a computer read that never answers ends at the read budget', async () => {
     const { m, io, snap } = await started({ computer: ['hold'] });
     m.run(READ_MS);
-    expect(snap().block).toEqual({ key: 'unreachable', act: 'programs' });
+    expect(snap().block).toEqual({ key: 'noAnswer', act: 'programs' });
     io.held[0]!.res({ data: { status: 'running' } });
     await settle();
     expect(io.of('health')).toHaveLength(0);
@@ -481,10 +507,67 @@ describe('the agent check', () => {
     expect(snap().block).toEqual({ key: 'signIn', act: 'agent' });
   });
 
-  it('an unreachable agent (a CORS-hidden refusal looks the same) points to Programs and a new computer', async () => {
-    const { io, snap } = await started({ health: [{ err: { status: 0 } }] });
+  it('"isn\'t running" only on the proxy\'s word that nothing answers there, asked twice', async () => {
+    const { m, io, snap } = await started({ health: [{ err: { status: 502, code: 'BACKEND_UNREACHABLE' } }, { err: { status: 502, code: 'BACKEND_UNREACHABLE' } }] });
+    m.run(WAKE_MS);
+    await settle();
     expect(snap().block).toEqual({ key: 'unreachable', act: 'programs' });
+    expect(io.of('health')).toHaveLength(2);
     expect(io.of('version')).toHaveLength(0);
+  });
+
+  it.each([
+    ['no connection, or a refusal the browser hides', { status: 0 }],
+    ['an error the Hub does not know', { status: 500, code: 'internal_error' }],
+    ['a gateway error with no code', { status: 502 }],
+    ['the proxy waited too long', { status: 504, code: 'BACKEND_TIMEOUT' }],
+  ])('%s: no answer, never "isn\'t running"', async (_, err) => {
+    const { m, io, snap } = await started({ health: [{ err }, { err }] });
+    m.run(WAKE_MS);
+    await settle();
+    expect(snap()).toMatchObject({ phase: 'blocked', block: { key: 'noAnswer', act: 'programs' } });
+    expect(io.of('create')).toHaveLength(0);
+  });
+
+  it.each([
+    ['COMPUTER_STOPPED', { key: 'stopped', act: 'computers' }],
+    ['COMPUTER_PAUSED', { key: 'stopped', act: 'computers' }],
+    ['COMPUTER_STARTING', { key: 'starting', act: 'retry' }],
+    ['COMPUTER_PROVISIONING', { key: 'starting', act: 'retry' }],
+  ])('the proxy says %s although the row said running: the computer is named, not its agent', async (code, block) => {
+    const err = { status: 503, code };
+    const { m, snap } = await started({ health: [{ err }, { err }] });
+    m.run(WAKE_MS);
+    await settle();
+    expect(snap().block).toEqual(block);
+  });
+
+  it('Try again while the first check is still out: its late answer starts nothing, one create in all', async () => {
+    const { m, io, run, snap } = await started({ health: ['hold'] });
+    m.run(READ_MS);
+    expect(snap().block).toEqual({ key: 'noAnswer', act: 'programs' });
+    expect(run.retry()).toBe(true);
+    expect(run.retry()).toBe(false);
+    io.held[0]!.res({ status: 'ok' });
+    await settle();
+    m.run(READ_MS);
+    await settle();
+    expect(io.of('health')).toHaveLength(2);
+    expect(io.of('create')).toHaveLength(1);
+    // A second start would have met the first one's hold and said so.
+    expect(snap()).toMatchObject({ phase: 'working', block: null });
+  });
+
+  const nobody = { err: { status: 502, code: 'BACKEND_UNREACHABLE' } };
+  it.each([
+    ['it answered a moment before (a restart in between)', { version: [nobody] }],
+    ['the computer was still coming up the first time', { health: [{ err: { status: 503, code: 'COMPUTER_STARTING' } }, nobody] }],
+    ['the first answer named nothing', { health: [{ err: { status: 502 } }, nobody] }],
+  ])('the proxy finds nothing there only once, %s: not "isn\'t running"', async (_, over) => {
+    const { m, snap } = await started(over);
+    m.run(WAKE_MS);
+    await settle();
+    expect(snap().block).toEqual({ key: 'noAnswer', act: 'programs' });
   });
 
   it('the computer\'s row is read first: stopped, starting or failed says so, and the agent is not asked', async () => {
@@ -511,7 +594,7 @@ describe('the agent check', () => {
   it('a check that never answers ends at the read budget', async () => {
     const { m, snap } = await started({ health: ['hold'] });
     m.run(READ_MS);
-    expect(snap().block).toEqual({ key: 'unreachable', act: 'programs' });
+    expect(snap().block).toEqual({ key: 'noAnswer', act: 'programs' });
   });
 
   it('a realm the computer is not in is refused before anything is created', async () => {

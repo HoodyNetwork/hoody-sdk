@@ -24,7 +24,7 @@ export function DoorDrawer({ open, door, base, label, onClose, visitorsOff = fal
   const chatQr = useMemo(() => (door?.id === 'chat' ? qrMatrix(door.value) : null), [door]);
   const subtitle = door === null ? '' : examples.length > 0 ? t('connect.desc') : door.id === 'chat' ? t(saveFrom ? 'door.desc.chatSave' : 'door.desc.chat') : t('door.desc.skill');
   return (
-    <Drawer
+    <Drawer sign="web"
       overlayId="bots-link-door-drawer"
       resizeKey="bots-link-door"
       isOpen={open && door !== null}

@@ -20,6 +20,20 @@ export interface Term {
   /** True while a sale cuts this term's first payment (the row names a higher list price): its renewals cost the
    *  list price, so `priceCents` is not what a month costs after the first term. */
   sale?: boolean;
+  /** What this account's discount code does to the term. It is used up by the rental, and every renewal keeps its price. */
+  code?: TermCode;
+}
+
+export interface TermCode {
+  percentOff: number;
+  /** The normal rental of the term, without the code. */
+  listCents: number;
+  /** What the term costs again when it is renewed. */
+  renewCents: number;
+  /** The price paid today is the code's. False: the listing's own offer is cheaper today, the code lowers the renewals. */
+  today: boolean;
+  /** The code itself; null when this session may not see it. */
+  name: string | null;
 }
 
 export interface Listing {
@@ -80,26 +94,38 @@ export function splitTerm(term: Pick<Term, 'priceCents' | 'feeCents' | 'totalCen
   return { rental, setup };
 }
 
+/** The first payment without the code, to be struck beside today's; null when today's price is not the code's. */
+export const withoutCode = (term: Term): number | null =>
+  (term.code?.today && term.priceCents !== null ? term.totalCents - term.priceCents + term.code.listCents : null);
+
+/** Renewed at the list price: a sale cuts today's payment and no code of the account lowers the next ones. */
+export const saleEnds = (terms: readonly Pick<Term, 'sale' | 'code'>[]): boolean => terms.some((x) => x.sale && !x.code);
+
 // ── Price per month and the saving of a longer term ────────────────────────────────────
 
 /** The month a per-month price stands for: 30 days. A term's per-month price is its rental / its days x 30, for every
  *  term alike (a 365-day term is not "12 months"), so the prices of one listing compare as one rate. */
 export const MONTH_DAYS = 30;
 
-/** One term's rate: what it costs per month, and how much less per day than the listing's shortest term (whole
- *  percent, rounded down; null when it saves less than 1%, or for the shortest term itself). */
+/** One term's rate: what it costs per month, and how much less than the listing's shortest term paid again and again
+ *  (whole percent, rounded down; null when it saves less than 1%, or for the shortest term itself). */
 export interface TermRate {
   days: number;
   perMonthCents: number;
   savePercent: number | null;
 }
 
+/** A year saves against twelve payments of 30 days, as hoody.com counts it: 365 days compare as 360. Only the percent is
+ *  counted so; no price is. */
+const comparedDays = (d: number): number => (d % 365 === 0 ? (d / 365) * 12 * MONTH_DAYS : d);
+
 const goodDays = (d: number): boolean => Number.isSafeInteger(d) && d > 0;
 const goodCents = (c: number | null): c is number => c !== null && Number.isSafeInteger(c) && c > 0;
 
 /**
  * Every term's price per month and its saving. The API sends no term discount for a bare-metal term (only each term's
- * price), so the saving is worked out against the shortest term's daily rate: floor(100 x (1 - rate / shortest rate)).
+ * price), so the saving is worked out against the shortest term's daily rate: floor(100 x (1 - rate / shortest rate)),
+ * a year counted as twelve times 30 days (comparedDays).
  *
  * While a sale cuts any term of the listing (Term.sale), no term has a rate: the cut is on the first payment only and
  * renewals cost the list price, so a price per month or a saving worked out from it would not be what a month costs.
@@ -128,9 +154,10 @@ export function termRates(terms: readonly Pick<Term, 'days' | 'priceCents' | 'fe
     let savePercent: number | null = null;
     // A free shortest term has no daily rate to compare with: no saving is shown against it.
     if (base && base.cents > 0 && r.days > base.days) {
-      // 1 - (r.cents / r.days) / (base.cents / base.days), as one fraction of integers, floored.
-      const num = 100 * (base.cents * r.days - r.cents * base.days);
-      const den = base.cents * r.days;
+      // 1 - (r.cents / days) / (base.cents / base days), as one fraction of integers, floored.
+      const [days, baseDays] = [comparedDays(r.days), comparedDays(base.days)];
+      const num = 100 * (base.cents * days - r.cents * baseDays);
+      const den = base.cents * days;
       const pct = num > 0 ? (num - (num % den)) / den : 0;
       savePercent = pct >= 1 ? pct : null;
     }
@@ -300,6 +327,14 @@ export function delivery(hours: number | null): Delivery {
   return { k: 'days', n: Math.round(hours / 24) };
 }
 
+/** When a listing arrives. At once is only one in stock that is for sale: a pre-order that lists no wait says one hour, and
+ *  one that is not for sale promises nothing. */
+export function deliveryOf(l: Pick<Listing, 'kind' | 'terms' | 'deliveryHours'>): Delivery {
+  const d = delivery(l.deliveryHours);
+  if (d.k !== 'now') return d;
+  return l.kind !== 'stock' ? { k: 'hours', n: 1 } : buyable(l) ? d : { k: 'unknown' };
+}
+
 /** What a wallet balance means against a total: enough, or short by this much. */
 export function shortfall(balanceCents: number | null, totalCents: number | null): { ok: true } | { ok: false; shortBy: number } | null {
   if (balanceCents === null || totalCents === null) return null;
@@ -320,6 +355,8 @@ export interface Reservation {
   cores: number | null;
   ramGb: number | null;
   diskGb: number | null;
+  /** Absent where the order's snapshot does not say it. */
+  bandwidthMbps?: number;
   /** Promised delivery, epoch ms. */
   readyBy: number | null;
   createdAt: number;

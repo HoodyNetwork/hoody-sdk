@@ -10,7 +10,7 @@
  Vault                 │  ▸ 2 steps ✓ Done
                        │
 On atlas ▾             │  I wrote the plan to plan.md:
- Programs              │
+ Programs & apps       │
  Schedules             │  • Copy photos and projects every night at 02:00
  Scripts               │  • Keep the last 7 copies
  Logs                  │  • Send a note when a copy fails
@@ -24,7 +24,7 @@ On atlas ▾             │  I wrote the plan to plan.md:
                        │  │▌    Attach a file                            │
                        │  │       Add images (up to 4, 4 MB each) or text│
                        │  │       files (up to 24 KB)                    │
-Account                │  │     From a computer…                         │art a new one, or pick a model that can hold
+Account                │  │     From a computer…                         │Start a new one, or pick a model that can
  Plans & Billing       │  │       Attach files that are on any of your   │
  Referrals             │  │       computers                              │
  Keys and tokens       │  │     Notes…                                   │

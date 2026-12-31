@@ -1,22 +1,26 @@
 // The apps Jump to offers by name (manifest searchFind; the shell loads this, never the page): "Open an app: Firefox".
 // What there is to find is the running computer's own: the apps ready to install, the programs its system search finds,
-// and the coding agents the launcher lists. Matched by name only. A row leads to the launcher with that name typed; an
-// address alone never starts a program.
+// and the coding agents the launcher lists. Matched by name only. An app of the shelf leads to its own view in Apps,
+// another program to the launcher with its name typed; an address alone never starts a program.
 import { fixtureComputer, fixtureModeActive, useCurrentComputer } from '@core';
 import { foldText, useShellData, useStrings, type SearchFound } from '@kit';
 import { useEffect, useMemo, useState } from 'react';
-import { AGENTS } from './agents';
 import { appIcon } from './categories';
 import { useCatalog, useSystemFind } from './data';
 import { FIND_MIN, findView } from './logic';
 import { openable } from './launch/pick';
 import { links } from './links.pure';
+import { appHref, shelfOf } from './shelf/things';
 import strings from './strings.en.json';
 
 /** The most apps offered for one text: the launcher has the whole list. */
 export const FOUND_MAX = 5;
 /** How long typing pauses before the computer's programs are searched. */
 const PAUSE_MS = 250;
+
+/** Another name people know an app of the shelf by, said beside its own when it was looked for (the search keeps only rows
+ *  whose words hold the typed ones). Names of programs, in every language the same. */
+const ALSO: Readonly<Record<string, string>> = { vscodium: 'VS Code' };
 
 /** The words that name an app: the typed text without the words of "Open an app" itself ("open firefox"). */
 export function namePart(q: string, action: string): string {
@@ -63,10 +67,10 @@ export default function useAppsFound(q: string): readonly SearchFound[] | null {
     if (!on) return null;
     // An earlier text's programs are not this text's: they wait for their own answer.
     const own = asked === words && system ? system : {};
-    const found: { name: string; icon: SearchFound['icon'] }[] = [
-      ...AGENTS.map((a) => ({ name: a.name, icon: a.mark })),
-      ...findView(words, starters ?? [], own).list.filter(openable).map((i) => ({ name: i.name, icon: appIcon(i.id, i.name) ?? 'apps' as const })),
-    ].filter((a) => nameMatches(a.name, words));
+    const found = [
+      ...shelfOf(findView('', starters ?? [], {}).list.filter(openable)).map((x) => ({ name: x.name, icon: x.agent ? x.agent.mark : appIcon(x.item.id, x.name) ?? 'apps' as const, to: appHref.thing(x), also: ALSO[x.key] })),
+      ...findView(words, starters ?? [], own).list.filter(openable).map((i) => ({ name: i.name, icon: appIcon(i.id, i.name) ?? 'apps' as const, to: links.find(i.name), also: undefined })),
+    ].filter((a) => nameMatches(a.name, words) || (a.also !== undefined && (nameMatches(a.also, words) || nameMatches(a.also.replace(/\s/g, ''), words))));
     const seen = new Set<string>();
     const rows = found.filter((a) => {
       const k = a.name.toLowerCase();
@@ -74,8 +78,8 @@ export default function useAppsFound(q: string): readonly SearchFound[] | null {
     });
     return rows.slice(0, FOUND_MAX).map((a) => ({
       id: a.name.toLowerCase(),
-      label: t('found.open', { name: a.name }),
-      to: links.find(a.name),
+      label: t('found.open', { name: a.also && !nameMatches(a.name, words) ? `${a.name} (${a.also})` : a.name }),
+      to: a.to,
       icon: a.icon,
       ...(where ? { where } : {}),
     }));

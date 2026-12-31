@@ -4,12 +4,13 @@
 // empty list (core's pageAt).
 import { describe, expect, it } from 'vitest';
 import { act, renderPage, screen, userEvent, within } from '@app/testing';
-import { queryClient } from '@core';
+import { answers, containersRoute, queryClient, reply } from '@core';
 import { interpolate } from '@kit';
 import kitStrings from '@kit/states/strings.en.json';
 import { computersTable } from './data';
-import { listReads } from './fixtures';
+import { computers } from './fixtures';
 import page from './page';
+import all from './parts/inside/all/strings.en.json';
 import strings from './strings.en.json';
 
 describe('computers: a refused lifecycle press shows its details', () => {
@@ -29,6 +30,14 @@ describe('computers: a refused lifecycle press shows its details', () => {
   });
 });
 
+/** An empty list until `fail()`, then an answer without computers. Several parts read the list on arrival, so the
+ *  failure is switched on, never counted. */
+function emptyThenFails() {
+  let fails = false;
+  const rule = reply(containersRoute, () => answers.ok(fails ? { data: {} } : { data: { computers: [], pagination: { page: 1, limit: 100, total: 0, totalPages: 1 } } }), { when: (r) => r.query.include_expired !== 'true' });
+  return { rule, fail: () => { fails = true; } };
+}
+
 describe('computers: the list read is parsed at the boundary', () => {
   const select = computersTable.reads!.computers!.select!;
   it('a body without data.computers, or not an array, throws; an empty list is a list', () => {
@@ -45,17 +54,34 @@ describe('computers: the list read is parsed at the boundary', () => {
     expect(screen.queryByText(strings['empty.title'])).toBeNull();
   });
   it('an empty list, then a refetch without computers: the read error with Try again, not the zero state', async () => {
-    listReads.n = 0;
-    await renderPage(page, { state: 'listEmptyThenMalformed' });
+    const list = emptyThenFails();
+    await renderPage(page, { path: '/computers', rules: [list.rule] });
     expect(await screen.findByText(strings['zero.empty.title'], {}, { timeout: 30000 })).toBeInTheDocument();
+    list.fail();
     await act(() => queryClient.invalidateQueries());
     expect(await screen.findByRole('button', { name: kitStrings['state.retry'] }, { timeout: 30000 })).toBeInTheDocument();
     expect(screen.queryByText(strings['zero.empty.title'])).toBeNull();
-  });
+  }, 70000);
+  it.each(['Cards', 'List'])('%s: computers read once, then a read that failed: they stay, and one line says that they may be old', async (form) => {
+    // Several parts read the list on arrival, so the failure is switched on, never counted.
+    let fails = false;
+    const once = reply(containersRoute, () => answers.ok(!fails
+      ? { data: { computers, pagination: { page: 1, limit: 100, total: computers.length, totalPages: 1 } } } : { data: {} }), { when: (r) => r.query.include_expired !== 'true' });
+    await renderPage(page, { path: '/computers', rules: [once] });
+    await userEvent.click(await screen.findByRole('radio', { name: form }, { timeout: 30000 }));
+    expect((await screen.findAllByText('atlas', {}, { timeout: 30000 })).length).toBeGreaterThan(0);
+    expect(screen.queryByText(new RegExp(`^${all.stale}`))).toBeNull();
+    fails = true;
+    await act(() => queryClient.invalidateQueries());
+    expect(await screen.findByText(new RegExp(`^${all.stale}`), {}, { timeout: 30000 })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: strings['desktop.tryAgain'] })).toBeInTheDocument();
+    expect(screen.getAllByText('atlas').length).toBeGreaterThan(0);
+  }, 70000);
   it('the same failed refetch with a computer open: no "gone" detail from the kept empty list, and Get a computer stays', async () => {
-    listReads.n = 0;
-    await renderPage(page, { state: 'listEmptyThenMalformed', path: '/computers?sel=nope' });
+    const list = emptyThenFails();
+    await renderPage(page, { path: '/computers?sel=nope', rules: [list.rule] });
     expect(await screen.findByText(strings['zero.empty.title'], {}, { timeout: 30000 })).toBeInTheDocument();
+    list.fail();
     await act(() => queryClient.invalidateQueries());
     expect(await screen.findByRole('button', { name: kitStrings['state.retry'] }, { timeout: 30000 })).toBeInTheDocument();
     expect(screen.queryByText(strings['detail.gone'])).toBeNull();

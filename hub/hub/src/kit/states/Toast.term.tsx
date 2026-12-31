@@ -27,7 +27,7 @@ import { useStrings } from '../strings';
 import kitStrings from '../strings.en.json';
 import { ErrorDetails } from './ErrorDetails';
 import stateStrings from './strings.en.json';
-import { runToastAction, toastQueue, type ToastContentData, type ToastTone } from './Toast.store';
+import { runToastAction, toastQueue, useToastAction, type ToastContentData, type ToastTone } from './Toast.store';
 import { createToastQueue } from './Toast.queue';
 import { Box, Pressable, Text, useTerminalSize, type Colour } from '../../term/prim';
 import { Above, TOP_Z, opaqueRaw, useEnteredKeys, useGlobalKey, useLockOpen } from '../../term/prim/Overlay';
@@ -106,6 +106,7 @@ function ToastItem({ toast, queue, timed, hint }: { toast: Queued; queue: QueueL
   const [busy, setBusy] = useState(false);
   const [noAnswer, setNoAnswer] = useState(false);
   const c = toast.content;
+  const action = useToastAction(c);
   const tone = c.tone ?? 'ok';
   // The timer runs only while the toast shows (React Aria's useToast: reset on show, pause on leave).
   useEffect(() => {
@@ -130,11 +131,11 @@ function ToastItem({ toast, queue, timed, hint }: { toast: Queued; queue: QueueL
         </Box>
         {c.body ? <Text colour="muted">{c.body}</Text> : null}
         {c.faq ? <Box dir="row"><FaqLink item={c.faq.item}>{c.faq.label}</FaqLink></Box> : null}
-        {noAnswer ? <Text colour="warn">! {ts('toast.noAnswer')}</Text> : null}
-        {c.details || c.action ? (
+        {noAnswer && action ? <Text colour="warn">! {ts('toast.noAnswer')}</Text> : null}
+        {c.details || action ? (
           <Box dir="row" gap={2}>
             {c.details ? <ErrorDetails error={c.details} mode="button" /> : null}
-            {c.action ? <Button variant="ghost" size="sm" onPress={run} busy={busy}>{c.action.label}</Button> : null}
+            {action ? <Button variant="ghost" size="sm" onPress={run} busy={busy}>{action.label}</Button> : null}
           </Box>
         ) : null}
       </Box>

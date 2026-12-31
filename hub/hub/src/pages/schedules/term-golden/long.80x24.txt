@@ -1,14 +1,16 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Schedules                         [Use with your agent]   + New schedule   [⋯]
+ Commands, web requests, scripts and agent tasks that run by themselves
+ at set times.
  75 schedules on atlas · next: ping-api in 3 minutes · 4 failed today
  / Search schedules     Filters ▾     75 schedules  [↻ Refresh]  View options ▾
    Next run ↑         Name                             Last result
  ▌ in 3 minutes         ping-api   Web request         ✓ Worked              ⋯█
    in 4 minutes       ! queue-drain   Script           ✗ Failed              ⋯█
    in 4 minutes         Watch the build   Agent loop   ✓ Worked              ⋯█
-   in 8 minutes       ! sync-photos   Command          ✗ Failed              ⋯█
+   in 8 minutes       ! sync-assets   Command          ✗ Failed              ⋯█
    in 9 hours           Nightly backup   Command       ✓ Worked              ⋯█
-   in 9 hours           Nightly backup 2   Command     · Not run yet         ⋯█
+   in 9 hours           Nightly backup 2   Command     · Not run yet         ⋯░
    in 9 hours           Nightly backup 3   Command     · Not run yet         ⋯░
    in 9 hours           Nightly backup 4   Command     · Not run yet         ⋯░
    in 9 hours           Nightly backup 5   Command     · Not run yet         ⋯░
@@ -18,7 +20,5 @@
    in 9 hours           Nightly backup 9   Command     · Not run yet         ⋯░
    in 9 hours           Nightly backup 10   Command    · Not run yet         ⋯░
    in 9 hours           Nightly backup 11   Command    · Not run yet         ⋯░
-   in 9 hours           Nightly backup 12   Command    · Not run yet         ⋯░
-   in 9 hours           Nightly backup 13   Command    · Not run yet         ⋯░
  1–50 of 75 ‹ ›
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

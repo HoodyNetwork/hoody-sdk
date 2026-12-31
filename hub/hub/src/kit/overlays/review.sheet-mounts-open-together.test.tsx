@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { boot } from '@core/test/env';
 import { Button } from '../controls/Button';
-import { Dialog, Popover, Sheet } from './Overlays';
+import { Dialog, Drawer, Popover, Sheet } from './Overlays';
 
 vi.mock('../states/Toast', () => ({ showToast: () => 'k', closeToast: () => undefined }));
 
@@ -64,6 +64,58 @@ describe('a Sheet that mounts open together with its Dialog', () => {
     await act(async () => {});
     expect(screen.getByRole('dialog', { name: 'Places' }).closest('[data-over-dialog]')).toBeNull();
   });
+});
+
+describe('a Drawer opened while a Dialog is open', () => {
+  const both = (open: boolean) => (
+    <>
+      <Dialog isOpen onOpenChange={() => undefined} title="Move">
+        <p>body</p>
+      </Dialog>
+      <Drawer resizeKey="test-over-dialog" isOpen={open} onOpenChange={() => undefined} title="Choose a model">
+        <p>rows</p>
+      </Drawer>
+    </>
+  );
+
+  it('sits above the Dialog', async () => {
+    const r = render(both(false));
+    await act(async () => {});
+    r.rerender(both(true));
+    await act(async () => {});
+    expect(screen.getByRole('dialog', { name: 'Choose a model' }).closest('[data-over-dialog]')).not.toBeNull();
+  });
+
+  it('control: with no Dialog, or with one that opens later, it stays at the drawer layer', async () => {
+    const drawer = (ask: boolean) => (
+      <>
+        <Drawer resizeKey="test-over-dialog-two" isOpen onOpenChange={() => undefined} title="Choose a model">
+          <p>rows</p>
+        </Drawer>
+        <Dialog isOpen={ask} onOpenChange={() => undefined} title="Move">
+          <p>body</p>
+        </Dialog>
+      </>
+    );
+    const r = render(drawer(false));
+    await act(async () => {});
+    r.rerender(drawer(true));
+    await act(async () => {});
+    expect(screen.getByText('rows').closest('[data-over-dialog]')).toBeNull();
+  });
+});
+
+it('a Drawer that opens together with its own question stays under it', async () => {
+  render(
+    <Drawer resizeKey="test-over-dialog-own" isOpen onOpenChange={() => undefined} title="Settings">
+      <p>rows</p>
+      <Dialog isOpen onOpenChange={() => undefined} title="Switch it off?">
+        <p>body</p>
+      </Dialog>
+    </Drawer>,
+  );
+  await act(async () => {});
+  expect(screen.getByText('rows').closest('[data-over-dialog]')).toBeNull();
 });
 
 describe('a Popover whose caller takes and gives back control', () => {

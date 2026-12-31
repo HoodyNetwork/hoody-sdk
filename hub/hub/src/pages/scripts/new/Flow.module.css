@@ -6,10 +6,14 @@
   color: var(--hx-muted);
 }
 
-.note {
-  margin: 0;
+.note,
+.cardBody {
   font: var(--t-small);
   color: var(--hx-muted);
+}
+
+.note {
+  margin: 0;
 }
 
 .fact {
@@ -68,9 +72,159 @@
   font: var(--t-body-strong);
 }
 
-.cardBody {
-  font: var(--t-small);
+/* ── In the browser: the look of the current pages ── */
+
+/* The title as every page's title, and "Your script so far" quieter than the step beside it. */
+.flow h1 {
+  font: 600 24px/32px var(--font-text);
+  letter-spacing: -.035em;
+}
+
+.title {
+  color: var(--hx-title);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.flow aside[aria-label] section h2 {
+  font: 600 16px/24px var(--font-text);
+  letter-spacing: -.01em;
+}
+
+/* A part of a step has a bold line and space, no band behind it. */
+.flow {
+  --part-band: none;
+  --part-pad: 0px;
+}
+
+/* As wide as every other page, with the same edge; a phone keeps the shell's own. */
+.flow {
+  --flow-block-max: none;
+}
+
+@media (width >= 768px) {
+  .flow {
+    --pad-page: 24px;
+  }
+}
+
+/* The step with its foot, and "Your script so far", are the page's two white cards with stepped corners (kit/look's
+   surface). Only the two layers behind the content are cut, so a focus ring never is. */
+.flow :has(> div > .step),
+.flow aside[aria-label] {
+  --steps: var(--pro-card, var(--own-steps));
+  --own-steps: polygon(12px 0, calc(100% - 12px) 0, calc(100% - 12px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 12px, 100% 12px, 100% calc(100% - 12px), calc(100% - 4px) calc(100% - 12px), calc(100% - 4px) calc(100% - 4px), calc(100% - 12px) calc(100% - 4px), calc(100% - 12px) 100%, 12px 100%, 12px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 12px), 0 calc(100% - 12px), 0 12px, 4px 12px, 4px 4px, 12px 4px);
+
+  isolation: isolate;
+  padding: var(--sp-5);
+}
+
+/* The card ends where the steps above it end: no room beside it for a scroll bar that a card this short never has. */
+.flow aside[aria-label] {
+  margin-inline-end: 0;
+  scrollbar-gutter: auto;
+}
+
+.flow :has(> div > .step) {
+  position: relative;
+}
+
+.flow :has(> div > .step):has(> div > .foot) {
+  padding-block-end: var(--sp-1);
+}
+
+.flow :has(> div > .step)::before,
+.flow :has(> div > .step)::after,
+.flow aside[aria-label]::before,
+.flow aside[aria-label]::after {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  clip-path: var(--steps);
+  background: color-mix(in srgb, var(--hx-ink) 17%, var(--hx-bg));
+  content: "";
+}
+
+.flow :has(> div > .step)::after,
+.flow aside[aria-label]::after {
+  inset: 1px;
+  background: var(--hx-card);
+}
+
+.step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-6);
+}
+
+/* The other ways to start: one quiet line under the field, and why one of them can't be used. */
+.others {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
+.otherLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-4);
+}
+
+@container (width < 520px) {
+  .otherLine {
+    column-gap: var(--sp-2);
+  }
+}
+
+.or {
   color: var(--hx-muted);
+  font: 400 14px/20px var(--font-text);
+}
+
+/* The examples and the menu with the rest are one row: the kit's list gives up its own boxes. */
+.examples {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.examples > [data-hub-suggestions],
+.examples > [data-hub-suggestions] > ul {
+  display: contents;
+}
+
+.examples > [data-hub-suggestions] > span {
+  flex-basis: 100%;
+}
+
+/* On the first step nothing is chosen yet: folded over the question, the side card would only stand in the way. */
+.first :has(+ div > .step) {
+  display: none;
+}
+
+/* The foot is the card's last row, one line above it. It covers a field's focus ring that scrolls under it. */
+.flow :has(> .foot) {
+  margin-block-start: var(--sp-5);
+  padding-inline: 0;
+  border: 0 solid var(--hx-line);
+  border-block-start: 1px solid var(--hx-line);
+  border-radius: 0;
+  background: var(--hx-card);
+  box-shadow: -4px 0 0 var(--hx-card), 4px 0 0 var(--hx-card);
+}
+
+.foot {
+  display: flex;
+  flex: 1;
+  min-inline-size: 0;
+}
+
+/* Names left, values at one straight edge, not across the whole page. */
+.facts {
+  max-inline-size: 690px;
 }
 
 .clamp2 {

@@ -1,0 +1,23 @@
+{
+  "full": "{{server}} ha agotado su cuota de {{lane}}.",
+  "fullMany": "Se agotaron {{count}} cuotas. La primera es {{lane}} en {{server}}.",
+  "high": "{{server}} ha usado el {{pct}} % de su cuota de {{lane}}.",
+  "room": "Todos tus servidores tienen cuota de IA disponible.",
+  "roomOne": "{{server}} tiene cuota de IA disponible.",
+  "roomRead": "Cada servidor que se pudo leer tiene cuota de IA disponible.",
+  "unread": "No se pudo leer ninguno de tus servidores ahora.",
+  "back": "Baja hacia las {{time}}.",
+  "backFirst": "Baja primero, hacia las {{time}}.",
+  "own": "Usar tu propio plan de IA",
+  "lane.chat": "chat",
+  "lane.decisions": "títulos y revisiones rápidas",
+  "lane.search": "búsqueda web",
+  "lane.speech": "voz",
+  "lane.transcription": "transcripción",
+  "empty": "Cada servidor incluye su propia cuota de IA.",
+  "emptyWhy": "Cuando tengas un servidor, verás aquí cuánto han usado sus Bots y agentes de programación, por ejemplo el 40 % de la cuota de chat, y cuándo baja.",
+  "servers": "Lo que ha usado cada servidor",
+  "until": "Hasta {{time}}",
+  "notHere": "No está aquí",
+  "readAt": "Leído {{time}}"
+}

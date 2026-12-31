@@ -1,22 +1,29 @@
 // Public hrefs of the scripts page: the only file other pages may import from this folder.
-import { EXEC_DEFAULT, handleOfSel, namesOneComputer } from '@core';
-import { aliasesFor, excluded, execOf, friendlyName, fromHandoff, inFolder, isScript, itemId, routeWords } from './logic';
+import { EXEC_DEFAULT, portAddress, type Target } from '@core';
+import { aliasesFor, excluded, execOf, friendlyName, fromHandoff, inFolder, isScript, routeWords } from './logic';
 import { describeFile } from './routePattern';
 
-export const links = {
-  list: '/scripts',
-  new: '/scripts/new',
-  item: (id: string) => `/scripts?sel=${encodeURIComponent(id)}`,
-  /** One script selected on the page: `handle` is its computer's (core computerSel: the link then carries `computer=`, and the page shows
-   *  that computer first; a computerHandle selects on the computer shown), `rootRel` its root-relative path;
-   *  a folder other than 1 adds ?exec=. null when it could not select a script: no handle, or a path the page does not list as a
-   *  script (outside a folder, not .ts/.js, or under a reserved folder: the same filter as scriptRows). */
-  script: (handle: string, rootRel: string): string | null => {
-    const n = execOf(rootRel);
-    if (!handle || n === null || inFolder(rootRel) === null || !isScript(rootRel) || excluded(rootRel)) return null;
-    return `/scripts?sel=${encodeURIComponent(itemId(handleOfSel(handle), rootRel))}${n !== EXEC_DEFAULT ? `&exec=${n}` : ''}${namesOneComputer(handle) ? `&computer=${encodeURIComponent(handle)}` : ''}`;
-  },
-} as const;
+/** A new, empty temporary terminal (terminal-0, `ephemeral`, like Computers' Open terminal): no `cmd`, nothing typed in. */
+export function terminalUrl(base: string): string {
+  if (!base) return '';
+  try {
+    const u = new URL(base);
+    u.search = '';
+    u.searchParams.set('ephemeral', 'true');
+    return u.toString();
+  } catch {
+    return '';
+  }
+}
+
+export function scriptTerminal(target: Target | null, computer: string): string {
+  return target && target.container?.id === computer
+    ? terminalUrl(portAddress(target.project, target.container, 0, 'terminal'))
+    : '';
+}
+
+// The addresses themselves are in the kit's light file: this one also names scripts in words, which needs all of the page's logic.
+export { scriptLinks as links } from '@kit/path/pages.pure';
 
 // The script path and the Schedules hand-off code, one implementation for every page that links here.
 export { itemId, normRel, toHandoff, fromHandoff } from './logic';

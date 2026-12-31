@@ -214,6 +214,17 @@ describe('realm rule: never "all", never a silent pick', () => {
     ['All, limited login, a pick outside the choice', { selected: 'all', restricted: true, loginRealms: [R1, R2], picked: R3 }, { error: 'UNKNOWN' }],
     ['All, limited login, nothing shared', { selected: 'all', restricted: true, loginRealms: [R3] }, { error: 'NONE' }],
     ['All, limited login, computer realms unknown', { selected: 'all', restricted: true, loginRealms: [R1], computerRealms: null }, { error: 'UNKNOWN' }],
+    ['All, the computer\'s own: in no realm → Global', { selected: 'all', own: true, computerRealms: [] }, { realm: 'global', shown: true }],
+    ['All, the computer\'s own: in one → it', { selected: 'all', own: true, computerRealms: [R1] }, { realm: R1, shown: true }],
+    ['All, the computer\'s own: the same one named twice → it', { selected: 'all', own: true, computerRealms: [R1, R1] }, { realm: R1, shown: true }],
+    ['All, the computer\'s own: in two → a choice, never Global', { selected: 'all', own: true }, { choices: [R1, R2] }],
+    ['All, the computer\'s own: in two, one picked', { selected: 'all', own: true, picked: R2 }, { realm: R2, shown: true }],
+    ['All, the computer\'s own: a pick it has left since → asked again', { selected: 'all', own: true, picked: R3 }, { choices: [R1, R2] }],
+    ['All, the computer\'s own: its realms not known → never Global', { selected: 'all', own: true, computerRealms: null }, { error: 'UNKNOWN' }],
+    ['All, the computer\'s own, limited login: only what both share', { selected: 'all', own: true, restricted: true, loginRealms: [R2, R3] }, { realm: R2, shown: true }],
+    ['All, the computer\'s own, limited login, in no realm → none, never Global', { selected: 'all', own: true, restricted: true, loginRealms: [R1], computerRealms: [] }, { error: 'NONE' }],
+    ['All, the computer\'s own, pinned: the pin', { selected: 'all', own: true, pinned: R1 }, { realm: R1, shown: true }],
+    ['a named realm is itself, also with the computer\'s own', { selected: R1, own: true }, { realm: R1 }],
     ['a malformed selection', { selected: 'ALL' }, { error: 'UNKNOWN' }],
     ['a malformed pin', { selected: 'all', pinned: 'x' }, { error: 'UNKNOWN' }],
   ];
@@ -796,6 +807,7 @@ describe('error views never invent an outcome', () => {
   test('definite refusals', () => {
     expect(L.errorView({ status: 409, code: 'binding_mismatch' })).toMatchObject({ key: 'ask.bindingFailed', consumed: true });
     expect(plain(L.errorView({ status: 409, code: 'delegated_agent_unavailable' }))).toEqual({ key: 'claude', consumed: true });
+    expect(plain(L.errorView({ status: 422, code: 'cwd_not_found' }))).toEqual({ key: 'ask.folderRefused', consumed: true });
     expect(L.errorView({ status: 409, code: 'turn_in_flight' }).key).toBe('ask.busy');
     expect(L.errorView({ status: 409, code: 'gate_parked' }).key).toBe('ask.busy');
     expect(L.errorView({ status: 403, code: 'realm_not_allowed' }).key).toBe('ask.realmNeeded');

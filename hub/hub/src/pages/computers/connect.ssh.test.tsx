@@ -8,6 +8,8 @@ import type * as dataModule from './data';
 import { computers } from './fixtures';
 import { dateOf, dayText } from './logic';
 import page from './page';
+import { openSshSection } from './ssh.testing';
+import accessStrings from './parts/inside/access/strings.en.json';
 import strings from './strings.en.json';
 import type { Computer } from './types';
 
@@ -33,8 +35,7 @@ const say = (key: keyof typeof strings, name = 'atlas') => interpolate(strings[k
 async function card(on: typeof change = {}, sel = 'atlas.00a1', more: { state?: string; realm?: string } = {}) {
   change = on;
   await renderPage(page, { path: `/computers?sel=${sel}&tab=connect`, ...more });
-  await screen.findByRole('heading', { name: strings['ssh.title'] }, SLOW);
-  return document.getElementById('connect-ssh') as HTMLElement;
+  return openSshSection(SLOW);
 }
 const button = (el: HTMLElement, key: keyof typeof strings) => within(el).queryByRole('button', { name: strings[key] });
 /** The address's own command block. */
@@ -78,14 +79,16 @@ describe('computers: SSH access, one step per state', () => {
     expect(button(el, 'ssh.key.set')).toBeNull();
   }, 40000);
 
-  it('a key and an address: the command first, then the key with its day, Manage and Replace', async () => {
+  it('a key and an address: the command first, then the key by its name with its day, Change, and Manage in the menu', async () => {
     const el = await card();
     expect(command(el)).toHaveTextContent(`ssh ${atlas.ssh_hostname}`);
-    const row = within(el).getByText(strings['ssh.fact.key'], { selector: 'dt' });
+    const row = within(el).getByText('ada@laptop');
     expect(command(el)!.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(el).toHaveTextContent(`${strings['ov.keyAdded']} ${dayText(dateOf(atlas.ssh_key_installed_at)!)}`);
-    expect(button(el, 'ssh.key.manage')).toBeEnabled();
     expect(button(el, 'ssh.key.set')).toBeNull();
+    await userEvent.click(within(el).getByRole('button', { name: accessStrings['ssh.more'] }));
+    expect(await screen.findByRole('menuitem', { name: strings['ssh.key.manage'] })).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
     await userEvent.click(button(el, 'ssh.key.replace')!);
     expect(await screen.findByRole('dialog', { name: say('sshd.title') })).toBeInTheDocument();
   }, 40000);
@@ -111,7 +114,6 @@ describe('computers: SSH access, one step per state', () => {
     ['expired: the server ended', { status: 'stopped', server_expired: true }, 'ov.expiredBandNoDate'],
   ] as const)('no address, %s', async (_what, on, key) => {
     const el = await card({ ...on, ssh_hostname: null });
-    expect(el).toHaveTextContent(strings['ssh.noAddress']);
     expect(within(el).getAllByText(say(key))).toHaveLength(1);
     // Starting it would not bring an address, so nobody is told to.
     expect(within(el).queryByText(say('ssh.stopped'))).toBeNull();
@@ -136,7 +138,7 @@ describe('computers: SSH access, one step per state', () => {
 
   it('the two other ways in are there in every state, the command line first', async () => {
     const el = await card({}, 'borealis.00b2');
-    const ways = within(el).getAllByRole('region').map((r) => within(r).getByRole('heading').textContent);
-    expect(ways).toEqual([strings['ssh.cli.title'], strings['ssh.gateway.title']]);
+    const [cli, gateway] = ['Hoody CLI', strings['ssh.gateway.title']].map((name) => within(el).getByRole('radio', { name }));
+    expect(cli!.compareDocumentPosition(gateway!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   }, 40000);
 });

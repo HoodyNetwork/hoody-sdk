@@ -1,0 +1,10 @@
+{
+  "place.unnamed": "コンピューター",
+  "place.permissions": "{{computer}}の権限を開く",
+  "place.ports": "{{computer}}のポートを開く",
+  "place.network": "{{computer}}のネットワークを開く",
+  "place.connect": "{{computer}}への接続方法を開く",
+  "place.programs": "{{computer}}のプログラムを開く",
+  "place.whole": "アドレス全体を表示",
+  "place.less": "アドレスを隠す"
+}

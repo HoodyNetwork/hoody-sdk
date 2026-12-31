@@ -3,7 +3,7 @@
   "progress.some": "Sejauh ini {{done}}",
   "progress.start": "Memulai",
   "progress.meter": "{{name}}: {{words}}",
-  "unknown": "Hasil tidak diketahui",
+  "unknown": "Mungkin sudah diproses",
   "check.again": "Periksa lagi",
   "check.busy": "Memeriksa...",
   "check.busyWhy": "Membaca ulang jawaban tanpa mengirim ulang apa pun."

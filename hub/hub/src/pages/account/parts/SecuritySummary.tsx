@@ -1,22 +1,15 @@
-// What the web's Security card draws besides password, passcode and two-step sign-in: a line for each thing that waits
-// for the reader and has no line of its own in the card, and the other sign-ins as one of its lines. Password, passcode
-// and two-step sign-in say their own state and offer their own action there (PasswordSection, LockSection,
-// TwoFactorSection), so nothing is said or offered twice. An unreadable status says so and offers Try again; it never
-// reads as "off". Unverified email links to Profile, so Profile stays the one place that sends verification mail and
-// reports rate limits. The terminal keeps the whole checklist in its summary rail (SecuritySummary.term.tsx).
-import { useId } from 'react';
-import { Band, Button, ItemList, SettingRow, Spinner, StatusPill, scrollSettingsSection, useStrings, type ActionSpec, type ItemProps } from '@kit';
+// Security notices and the active device count. The terminal keeps its whole checklist in the summary rail.
+import { Band, Button, ItemList, useSearchParam, useStrings, type ActionSpec, type ItemProps } from '@kit';
 import { useProfile, useSessions, useTwoFactor } from '../data';
 import { otherActiveCount } from '../logic';
 import strings from '../strings.en.json';
 import { useMailAsk } from './mailAsk';
 
-const toSection = (id: string) => scrollSettingsSection(document.querySelector<HTMLElement>(`[data-section="${id}"]`), true);
-
 /** The lines that wait for the reader: an address that is not verified, a change of address that is not confirmed, a
  *  read that failed. Nothing waits: nothing is drawn. `onOpen` is the terminal's (its checklist opens the setup). */
 export function SecuritySummary(_props: { onOpen: (sheet: 'setup') => void }) {
   const t = useStrings(strings);
+  const [, toSection] = useSearchParam('section');
   const profile = useProfile();
   const twofa = useTwoFactor();
   const sessions = useSessions('active');
@@ -78,45 +71,11 @@ export function SecuritySummary(_props: { onOpen: (sheet: 'setup') => void }) {
   return items.length > 0 ? <ItemList label={t('sum.railTitle')} items={items} /> : null;
 }
 
-/** The other sign-ins as one line of the card: how many, and Review, which goes to the list. When no security read
- *  answered, the card's first line says it and has the one Try again; this one only shows that its count is not known. */
-export function SessionsLine() {
+/** End every session but this browser's, in the head of the devices' card: only while there is another one. */
+export function EndOthers({ onPress }: { onPress: () => void }) {
   const t = useStrings(strings);
-  // The line's name describes its button to a screen reader: "Review" alone does not say what.
-  const nameId = useId();
   const sessions = useSessions('active');
-  const profile = useProfile();
-  const twofa = useTwoFactor();
-  const allUnread = !profile.isPending && !twofa.isPending && (Boolean(profile.error) || !profile.data) && (Boolean(twofa.error) || !twofa.data);
-  if (sessions.isPending)
-    return (
-      <SettingRow label={t('s.title')} help={t('s.others.help')}>
-        <Spinner />
-      </SettingRow>
-    );
   const list = sessions.error ? null : sessions.data;
-  if (!list && allUnread)
-    return (
-      <SettingRow label={t('s.title')} help={t('s.others.help')}>
-        <StatusPill tone="neutral">{t('state.unknown')}</StatusPill>
-      </SettingRow>
-    );
-  if (!list)
-    return (
-      <SettingRow label={t('s.title')} labelId={nameId} help={t('sum.sessionsUnknown')} actions={<Button aria-describedby={nameId} onPress={() => void sessions.refetch()}>{t('sum.tryAgain')}</Button>} />
-    );
-  const others = otherActiveCount(list.sessions);
-  // The first page only is read here: with more pages its count is a floor, never the total.
-  const more = list.hasMore === true;
-  const some = others > 0 || more;
-  return (
-    <SettingRow
-      label={t('s.title')}
-      labelId={nameId}
-      help={t('s.others.help')}
-      actions={some ? <Button aria-describedby={nameId} onPress={() => toSection('sessions')}>{t('sum.review')}</Button> : undefined}
-    >
-      {!some ? t('s.othersNone') : more ? t('s.othersMore', { count: others }) : t('s.others', { count: others })}
-    </SettingRow>
-  );
+  if (!list || otherActiveCount(list.sessions) === 0) return null;
+  return <Button size="sm" tone="danger" chip={false} onPress={onPress}>{t('s.endOthersShort')}</Button>;
 }

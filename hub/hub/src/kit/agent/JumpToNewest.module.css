@@ -6,6 +6,9 @@
   padding: var(--sp-1) var(--conv-inset, var(--sp-4)) var(--sp-2);
 }
 
+/* In a frame that names the column's place (ConversationView): in the middle of that column. */
+:global([data-conv-frame]) .row { inline-size: var(--frame-col); margin-inline: var(--frame-edge) 0; padding-inline: 0; }
+
 /* In a dock that sets its own gaps: at the column's start, no inset; the hairline above ends the transcript. */
 .flush {
   justify-content: flex-start;

@@ -16,6 +16,7 @@ import { asUnknown, useRunner } from './runner';
 import { useRebootForced, useRebootGraceful, useRunServerCommand, useServerCommands } from './ServerDetail.data';
 import { paramsOf, refusalOf, spanParts, waitParts, type CommandList, type Field, type RebootKind, type RefusalKind, type RunResult, type RunVars, type ServerCommand, type Values } from './ServerDetail.commands.logic';
 import detailStrings from './ServerDetail.strings.en.json';
+import parts from './parts.module.css';
 
 // Held-band words come from the page's table (held.*), the panel's own from the detail table.
 const strings = { ...pageStrings, ...detailStrings };
@@ -37,7 +38,11 @@ const CHANGE = { read: 'runCommand', graceful: 'rebootGraceful', forced: 'reboot
 
 /** `computerCount`: how many of the person's computers are on the server; undefined: not known. `sure`: that count is from a list
  *  that fit one page. One read in several pages can lack a computer, so its count is only a least: a number too small reads as safe. */
-export function ServerControl({ serverId, rentalId, serverName, computerCount, sure = false }: { serverId: string; rentalId: string; serverName: string; computerCount: number | undefined; sure?: boolean }) {
+export function ServerControl({ review, serverId, rentalId, serverName, computerCount, sure = false, fold }: {
+  review?: string | undefined; serverId: string; rentalId: string; serverName: string; computerCount: number | undefined; sure?: boolean;
+  /** Puts the block into a fold of the window; `loud`: something in it must be seen now. */
+  fold?: ((block: ReactNode, loud: boolean) => ReactNode) | undefined;
+}) {
   const t = useStrings(strings);
   // What the question says of them: the page's number, until a read at Yes found another.
   const [recount, setRecount] = useState<{ count: number | undefined; sure: boolean } | null>(null);
@@ -82,6 +87,18 @@ export function ServerControl({ serverId, rentalId, serverName, computerCount, s
   const heldName = held ? String(held.commandName ?? '') : '';
   const notReady = cmds?.ready === false || cmds?.active === false;
   const blocked = !!held || busy || notReady;
+  // A link can only show a question. Never dispatch a command or supply field values from an address.
+  const reviewed = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (!review || reviewed.current === review || !cmds) return;
+    reviewed.current = review;
+    if (blocked || confirm || asked || cmds.available === false) return;
+    const matches = cmds.commands.filter((item) => item.slug === review);
+    const cmd = matches.length === 1 ? matches[0] : undefined;
+    if (!cmd || !asksFirst(cmd) || cmd.fields.length) return;
+    setRecount(null);
+    setConfirm({ cmd, params: paramsOf(cmd.fields, {}).params, serverId });
+  }, [review, cmds, blocked, confirm, asked, serverId]);
 
   // The confirm is bound to the server and the row that opened it: once either changes, or something now holds Run
   // (a hold, another send, the server no longer ready), it closes and confirms nothing.
@@ -270,12 +287,11 @@ export function ServerControl({ serverId, rentalId, serverName, computerCount, s
 
   const confirmKind = confirm?.cmd.reboot ?? null;
   const nextWait = confirm && confirmKind ? rebootRateWords(confirm.cmd, t) : '';
-  return (
-    <>
+  const block = (
       <AnatomySection
         id="server-control"
         title={t('sd.control')}
-        info={t('sd.cmd.help')}
+        {...(fold ? { headless: true } : { info: t('sd.cmd.help') })}
         {...(rows.kind === 'ready' && hasReboot ? { note: t('sd.cmd.reboot.after') } : {})}
         notices={notices.length ? <>{notices}</> : undefined}
         state={rows.kind === 'failed' ? { kind: 'failed', error: list.error, onRetry: () => void list.refetch(), busy: list.isFetching } : rows}
@@ -299,8 +315,12 @@ export function ServerControl({ serverId, rentalId, serverName, computerCount, s
           />
         )}
       </AnatomySection>
+  );
+  return (
+    <>
+      {fold ? fold(<>{block}<p className={parts.help}>{t('sd.cmd.help')}</p></>, notices.length > 0) : block}
 
-      <ConfirmDialog overlayId="computers-server-command-confirm"
+      <ConfirmDialog sign="server" overlayId="computers-server-command-confirm"
         isOpen={confirm !== null && !confirmGone}
         onOpenChange={(o) => !o && setConfirm(null)}
         title={confirmKind ? t(`sd.cmd.reboot.${confirmKind}.confirm.title`, { server: serverName }) : t('sd.cmd.confirm.title', { command: confirm?.cmd.name ?? '', server: serverName })}
@@ -315,7 +335,7 @@ export function ServerControl({ serverId, rentalId, serverName, computerCount, s
         onConfirm={() => { if (confirm && !counting) void yes(confirm); }}
       />
 
-      <ConfirmDialog overlayId="computers-server-command-dismiss"
+      <ConfirmDialog sign="server" overlayId="computers-server-command-dismiss"
         isOpen={asked !== null}
         onOpenChange={(o) => !o && setAsked(null)}
         title={t('sd.cmd.dismiss.title', { command: asked?.command ?? '', server: asked?.server ?? '' })}

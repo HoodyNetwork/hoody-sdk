@@ -68,11 +68,11 @@ test('@filter a chip filters the rows and keeps its value in the URL', async ({ 
   // A feed folds its chips behind the Filters button, at every width.
   await page.locator('#hub-main').getByRole('button', { name: new RegExp('^' + kitStrings['table.filtersButton']) }).click();
   const dialog = page.getByRole('dialog', { name: kitStrings['table.filters'] });
-  await dialog.getByRole('button', { name: new RegExp('^' + strings['h.filter.type']) }).click();
-  await page.getByRole('menuitemradio', { name: strings['kind.billing'], exact: true }).click();
+  await dialog.getByRole('tab', { name: new RegExp('^' + strings['h.filter.type']) }).click();
+  await dialog.getByRole('option', { name: strings['kind.billing'], exact: true }).click();
   await expect(page).toHaveURL(/[?&]type=billing/);
   await page.keyboard.press('Escape');
-  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
   await expect(dataRows(page).first()).toBeVisible();
   const rows = await dataRows(page).all();
   expect(rows.length).toBeGreaterThan(0);

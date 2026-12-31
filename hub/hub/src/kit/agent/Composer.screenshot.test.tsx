@@ -47,12 +47,12 @@ beforeEach(() => { core.api.mockReset(); core.download.mockReset(); });
 afterEach(() => { vi.restoreAllMocks(); });
 
 describe('Composer: Screenshot of a display', () => {
-  it('the add menu has the item right after Upload files, before the host\'s own sources, with one line of what it does', () => {
-    mount({ addMenu: [{ id: 'notes', label: 'Notes…', onAction: vi.fn() }] });
+  it('the add menu has the item after the files (this device, the host\'s notes) and before its other sources, with one line of what it does', () => {
+    mount({ addMenu: [{ id: 'notes', label: 'Notes…', onAction: vi.fn() }, { id: 'url', label: 'From a URL…', onAction: vi.fn() }] });
     openMenu();
     const items = within(screen.getByRole('menu')).getAllByRole('menuitem');
-    expect(items.map((i) => i.textContent)).toEqual([expect.stringContaining(strings['agent.addUpload']), expect.stringContaining(strings['agent.shot.item']), expect.stringContaining('Notes…')]);
-    expect(items[1]!.textContent).toContain(strings['agent.shot.desc']);
+    expect(items.map((i) => i.textContent)).toEqual([expect.stringContaining(strings['agent.addUpload']), expect.stringContaining('Notes…'), expect.stringContaining(strings['agent.shot.item']), expect.stringContaining('From a URL…')]);
+    expect(items[2]!.textContent).toContain(strings['agent.shot.desc']);
     expect(core.api).not.toHaveBeenCalled();
   });
 

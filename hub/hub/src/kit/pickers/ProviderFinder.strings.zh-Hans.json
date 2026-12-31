@@ -1,0 +1,23 @@
+{
+  "search": "搜索 {{n}} 个服务商",
+  "all": "所有 {{n}} 个服务商",
+  "sort": "排序方式",
+  "byName": "名称",
+  "byModels": "模型最多",
+  "found_other": "已找到 {{count}} 个服务商",
+  "none": "没有此名称的服务商或模型",
+  "noneNamed": "没有此名称的提供商",
+  "noneSays": "任何兼容 OpenAI 的地址都可用作自定义端点。",
+  "known": "知名服务商",
+  "connected": "已连接",
+  "rest": "未连接",
+  "named": "服务商",
+  "withModel": "提供此名称模型的服务商",
+  "hasMore": "{{model}} 及另外 {{n}} 个",
+  "reading": "正在查找模型……",
+  "readFailed": "无法搜索模型，只能搜索名称。",
+  "more": "再显示 {{n}} 个",
+  "unread": "无法读取服务商。",
+  "retry": "重试",
+  "connect": "连接 {{name}}"
+}

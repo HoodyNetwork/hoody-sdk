@@ -1,0 +1,150 @@
+/* Objects · a skin of Studio (shell/looks.ts SKINS), and the default look. Plain grays, the words' own color for the
+   chosen place and a link (which has a line), and a little depth: soft plates that catch light on their upper edge. A
+   value not set here is Studio's, at night kit/night.css's.
+   A person can give this look other colors (Look, Colors). These here are the designer's setting of those sliders:
+   kit/theme/tune.ts DEFAULTS has its numbers, and tune.test.ts holds every color it makes against this file. */
+:root[data-hx-skin="objects"] {
+  --hx-bg: #f7f7f7;
+  --hx-fill: #eee;
+  --hx-sec-bg: #f4f4f4;
+  --hx-table-head-bg: #fafafa;
+  --hx-btn-line: #d7d7d7;
+  --hx-btn-plate-hover: #f4f4f4;
+  --hx-btn-plate-press: #eaeaea;
+
+  /* The chosen place and a link. */
+  --hx-blue: #141414;
+  --hx-blue-hover: #363636;
+  --hx-blue-text: #141414;
+  --hx-focus: #141414;
+  --hx-selected-bar: #141414;
+  --link-line: underline 1px color-mix(in srgb, currentcolor 42%, transparent);
+  --hx-code-purple: #2a5583; /* code in blue and brown beside the green */
+  --hx-code-pink: #83451a;
+  --nav-pick: #fff;
+  --nav-pick-ink: #141414;
+  --me-bg: #eaeaea;
+  --me-line: #d4d4d4;
+
+  /* The menu: a step deeper in the strip, the chosen place a white plate that lies on it. */
+  --strip-bg: #ebebeb;
+  --here-bg: #fff;
+  --here-ink: #141414;
+  --here-edge: 0 0 0 1px rgb(31 31 31 / 14%), var(--sh-here);
+  --sh-here: 0 1px 3px rgb(31 31 31 / 15%); /* apart from the line: performance mode takes the shadow and leaves the line */
+  --here-row-edge: var(--here-edge);
+  --tab-here: linear-gradient(var(--hx-selected-bar), var(--hx-selected-bar)) center top / 40px 3px no-repeat;
+  --menu-line: #d5d5d5;
+  --menu-sep: #eaeaea;
+  --menu-hover: #ededed;
+
+  /* Two corners: 6 for a button and what stands in a row with it (a field, a list, a menu row), 10 for a card, a tile and a panel. */
+  --shape-card: inset(0 round 10px);
+  --shape-pop: inset(0 round 10px);
+  --shape-field: inset(0 round 6px);
+  --shape-tray: inset(0 round 16px 16px 0 0);
+  --r-0: 10px;
+  --r-1: 6px;
+  --r-2: 10px;
+  --r-btn-wide: 6px;
+  --r-btn-small: 6px;
+  --r-tile: 10px;
+  --r-sheet: 16px;
+  --r-chip: 6px;
+  --tog-radius: 10px; /* less the frame and the room around it: 6 for the chosen option */
+  --tog-flush-radius: 6px;
+  --list-tile-radius: 10px;
+  --list-nav-radius: 6px;
+  --count-radius: 10px;
+  --face-radius: 25%;
+  --face-ground: var(--hx-verdict-bg);
+
+  /* An app that runs: one mint for its card, the line around it and its points (which kit/skins.css draws in it). */
+  --run-ground: #d3f8ed;
+  --run-line: #3dbd9e;
+  --run-mint: #07876a;
+  --run-word: #3f5751;
+
+  --fw-semibold: 560;
+  --hx-btn-icon: var(--hx-ink);
+  --icon-cap: round;
+  --icon-join: round;
+  --term-line: underline color-mix(in srgb, currentcolor 38%, transparent);
+  --sh-control: 0 1px 0 #fff inset, 0 1px 2px rgb(31 31 31 / 12%);
+  --sh-action: 0 1px 0 #ffffffa6 inset, 0 1px 2px rgb(31 31 31 / 20%);
+
+  /* What Studio has in its paper's warm gray, in plain gray. */
+  --card-head: #f3f3f3;
+  --hx-switch-off: #e2e2e2;
+  --hx-meter-track: #e2e2e2;
+  --hx-hover: rgb(20 20 19 / 4.2%);
+  --hx-selected: rgb(20 20 19 / 6%);
+  --hx-press: rgb(20 20 19 / 9%);
+  --hx-line: rgb(20 20 19 / 12%);
+  --hx-line-2: rgb(20 20 19 / 7.5%);
+  --hx-btn-line-hover: rgb(20 20 19 / 40%);
+  --hx-dim: #4f4f4f;
+  --hx-muted-text: #595959;
+  --hx-faint: #616161;
+  --hx-tog-text: #646464;
+  --hx-muted-fill: #7f7f7f;
+  --hx-field-line: #858585;
+  --hx-tag-neutral-dot: #7f7f7f;
+  --hx-code-fn: #775613;
+}
+
+/* The night: a soft black, its steps close together, and one quiet pink for the chosen place and a link. */
+:root[data-hx-skin="objects"][data-hx-theme="dark"] {
+  --night-strip: #141414;
+  --night-ground: #181818;
+  --night-fill: #1c1c1c;
+  --night-card: #202020;
+  --night-raised: #262626;
+  --night-plate: #282828;
+  --night-plate-hover: #323232;
+  --night-plate-press: #393939;
+  --night-plate-line: #373737;
+  --night-tint: #2f2f2f;
+  --night-off: #373737;
+  --night-track: #373737;
+  --night-pop-line: #414141;
+  --night-pop-sep: #2d2d2d;
+  --night-pop-hover: #282828;
+  --night-dim: #d0d0d0;
+  --night-muted: #bdbdbd;
+  --night-muted-fill: #a4a4a4;
+  --night-field: #919191;
+  --night-frame: #9d9d9d;
+  --night-shade: #0b0b0b;
+  --strip-tile: #292929;
+  --strip-tile-over: #343434;
+  --hx-hover: rgb(229 231 234 / 5.5%);
+  --hx-selected: rgb(229 231 234 / 8.75%);
+  --hx-press: rgb(229 231 234 / 9.5%);
+  --hx-line: rgb(229 231 234 / 12%);
+  --hx-line-2: rgb(229 231 234 / 7%);
+  --hx-btn-line-hover: rgb(229 231 234 / 43%);
+  --hx-do-pressed: #cacbcf;
+  --hx-verdict-edge: #9d9d97;
+  --hx-title: #fff;
+  --card-head: var(--hx-raised);
+  --hx-code-fn: #f7e785;
+  --night-blue: #efdde1;
+  --sign-edge: #6d6d6d; /* around dark signs: gray, not the violet gray */
+  --hx-code-purple: #a9cbf0;
+  --hx-code-pink: #efbf95;
+  --hx-blue-hover: #fbeef1;
+  --night-me: #2e2829;
+  --night-me-line: #41383a;
+  --night-here: #312b2c;
+  --night-pick: #312b2c;
+  --run-ground: #17504a;
+  --run-line: #5fd6b8;
+  --run-mint: #6ff0d0;
+  --run-word: #cdeae3;
+  --run-plate: #1d2427; /* under the maker's logo: htop is green itself */
+  --here-ink: #f3eeef;
+  --here-edge: 0 0 transparent;
+  --sh-control: 0 1px 0 #ffffff14 inset, 0 1px 2px #0000004d;
+  --sh-action: 0 0 #0000;
+}

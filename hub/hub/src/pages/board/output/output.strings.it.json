@@ -1,0 +1,11 @@
+{
+  "row": "Output dell’app",
+  "whole": "Terminale completo",
+  "dismiss": "Nascondi l’output dell’app",
+  "title": "Output di {{name}}",
+  "again": "Riprova",
+  "say.loading": "Apertura del terminale…",
+  "say.slow": "Il terminale impiega molto ad aprirsi.",
+  "say.failed": "Il terminale non è raggiungibile al momento.",
+  "say.ended": "Questo terminale è chiuso. Il suo output non c’è più."
+}

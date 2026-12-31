@@ -22,13 +22,10 @@ if (!atlas) throw new Error('fixture atlas');
 const SEL = '/computers?sel=atlas.00a1';
 const TITLE = interpolate(strings['colour.title'], { name: 'atlas' });
 const HELD = interpolate(strings['held.colour'], { name: 'atlas' });
-const CHANGE = interpolate(strings['colour.change'], { name: 'atlas', colour: '\u0000' }).split('\u0000')[0] ?? '';
 
 const openDialog = async () => {
-  await screen.findByRole('heading', { name: strings['facts.title'] }, { timeout: 20000 });
-  // The trigger says the current colour, which a proved send changes: matched on the part before it.
-  const [trigger] = await screen.findAllByRole('button', { name: (n) => n.startsWith(CHANGE) });
-  await userEvent.click(trigger!);
+  await userEvent.click(within(await screen.findByRole('heading', { level: 1, name: 'atlas' }, { timeout: 20000 })).getByRole('button'));
+  await userEvent.click(await screen.findByRole('menuitem', { name: `${strings['colour.label']}…` }));
   return screen.findByRole('alertdialog', { name: TITLE });
 };
 /** Saves another preset, waits for the hold, closes the dialog and hands back the toast's action. */

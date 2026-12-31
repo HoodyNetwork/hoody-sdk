@@ -1,0 +1,12 @@
+/* The two facts at the head of Plans (PlanFacts.tsx): one line of two, under each other where that is too narrow. */
+.facts { display: flex; flex-wrap: wrap; gap: 6px 32px; margin: 0; padding: 0 var(--sp-4); color: var(--hx-ink); font: 500 15px/22px var(--font-text); list-style: none; }
+.facts li { display: grid; grid-template-columns: 20px minmax(0, 1fr); align-items: start; gap: 10px; min-inline-size: 0; }
+.facts li > svg { margin-block-start: 1px; }
+.facts li > span { text-wrap: pretty; }
+.facts a { margin-inline-start: var(--sp-3); }
+.facts[data-inside] { padding: 0 0 var(--sp-3); border-block-end: 1px solid var(--hx-line); }
+.marks { display: inline-flex; gap: 6px; margin-inline-start: var(--sp-2); vertical-align: -3px; }
+
+@container billing (width < 745px) {
+  .facts { padding-inline: var(--sp-1); font-size: 14px; line-height: 20px; }
+}

@@ -9,6 +9,7 @@ import AgentFeatures from './Features';
 import { HooksSection } from './Hooks';
 import { PlaceBar, PlaceProvider, usePlace } from './Place';
 import { RulesSection } from './Rules';
+import sc from './Sentence.module.css';
 import WhereAgentsWork from './Where';
 
 /** The Pause and Stop section's anchor (safety.tsx). */
@@ -22,13 +23,14 @@ export function RulesAndHooks({ computer, target, realm }: { computer: string; t
       </Stack>
       <RulesSection target={target} realm={realm} />
       <HooksSection computer={computer} />
-      <AgentFeatures target={target} realm={realm} selfTrust={false} />
-      <PlaceWhere />
+      {/* Each in a box of its own: two kit sections side by side draw a line between them, over this look's card edge. */}
+      <div><AgentFeatures target={target} realm={realm} selfTrust={false} /></div>
+      <div className={sc.box}><PlaceWhere /></div>
     </PlaceProvider>
   );
 }
 
-/** The folder path rules of the place the bar shows: One folder's own; This realm, or no folder chosen yet, says to choose one. */
+/** The folder path rules of the place the bar shows: One folder's own; nothing for This realm, or while no folder is chosen. */
 function PlaceWhere() {
   const { target, realm, at } = usePlace();
   return <WhereAgentsWork target={target} realm={realm} folder={at?.cwd ?? null} />;

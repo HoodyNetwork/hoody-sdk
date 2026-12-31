@@ -10,7 +10,7 @@
  Vault                 │ Works in  Personal
                        │ Ends      Feb 9, 2027 UTC
 On atlas ▾             │
- Programs              │ Use it as HOODY_TOKEN
+ Programs & apps       │ Use it as HOODY_TOKEN
  Schedules             │  export HOODY_TOKEN=••••••••                                                            [copy]
  Scripts               │
  Logs                  │ ▸ How do I use it?

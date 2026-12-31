@@ -17,6 +17,8 @@ export interface Computer {
   /** How a link to another page names it (core computerSel, never the full id); '' while its name is not known. */
   handle: string;
   running: boolean;
+  /** Its country's flag, as the shell lists it. */
+  flag?: string;
   /** How it stands (core computerStanding), for the words of one that is not running. */
   lifecycle?: ComputerStanding;
 }
@@ -30,7 +32,7 @@ export function useComputer(): { data: Computer | null; target: Target | null; r
   const id = target.container.id;
   const row = shell.computers.find((c) => c.id === id);
   const handle = (name: string) => (name ? computerSel({ id, name }) : '');
-  if (row) return { data: { id, name: row.name, handle: handle(row.name), running: row.running ?? true, ...(row.lifecycle ? { lifecycle: row.lifecycle } : {}) }, target };
+  if (row) return { data: { id, name: row.name, handle: handle(row.name), running: row.running ?? true, ...(row.flag ? { flag: row.flag } : {}), ...(row.lifecycle ? { lifecycle: row.lifecycle } : {}) }, target };
   // Fixture mode only (live-ends / live-pages guards): a live page never reads the fixture world, in any build.
   const w = fixtureModeActive() ? fixtureComputer(id) : undefined;
   return { data: { id, name: w?.name ?? '', handle: handle(w?.name ?? ''), running: w ? computerState(w.status) === 'running' : true, ...(w ? { lifecycle: computerStanding(w) } : {}) }, target };

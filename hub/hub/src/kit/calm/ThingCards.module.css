@@ -1,0 +1,92 @@
+/* A few things side by side: the place's head, then one stepped card a thing. */
+.place { container: thing-cards / inline-size; min-inline-size: 0; }
+
+.head { display: flex; align-items: center; gap: var(--sp-4); margin-block-end: var(--sp-5); }
+.headWords { flex: 1 1 0%; min-inline-size: 0; }
+.titleRow { display: flex; align-items: center; gap: var(--sp-1); }
+.headWords h2 { min-inline-size: 0; margin: 0; font: var(--t-group); font-size: 20px; line-height: 28px; }
+.headWords p { margin: var(--sp-half) 0 0; color: var(--hx-muted); font: var(--t-small); }
+.headEnd { display: flex; flex: none; align-items: center; gap: var(--sp-2); }
+.notices { display: grid; gap: var(--sp-2); margin-block-end: var(--sp-4); }
+.notices:empty { display: none; }
+
+.cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); margin: 0; padding: 0; list-style: none; }
+
+/* Its edge and line are the shared surface's (kit/look), so it follows every look; here only the ground one pixel inside. */
+.card { display: flex; flex-direction: column; padding: var(--sp-5); }
+.card::after { position: absolute; z-index: -1; inset: 1px; clip-path: var(--steps); background: var(--hx-card); content: ''; pointer-events: none; }
+.wide::after { background: var(--hx-bg); }
+
+.top { display: flex; align-items: flex-start; justify-content: space-between; min-block-size: 44px; margin-block-end: var(--sp-3); }
+.who { flex: 1 1 0%; min-inline-size: 0; margin-inline: var(--sp-3) var(--sp-2); }
+/* A button in it (copy) takes no height of its own: the line is as high as its words. */
+.who p > button { margin-block: calc(-1 * var(--sp-2)); }
+.who p { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--sp-1); margin: 0; color: var(--hx-muted); font: var(--t-small); overflow-wrap: anywhere; }
+.name { margin: 0; font: var(--t-group); font-size: 16px; line-height: 24px; overflow-wrap: anywhere; }
+.state { margin: 6px 0 0; font: var(--t-small); }
+.uses { margin: var(--sp-1) 0 0; color: var(--hx-muted); font: var(--t-small); }
+.wait { margin: var(--sp-2) 0 0; font: var(--t-small); }
+.go { margin-block-start: auto; padding-block-start: var(--sp-4); }
+
+/* The last card runs over the whole width: what it is for, then the apps side by side. */
+.wide { grid-column: 1 / -1; gap: var(--sp-4); }
+.wideWords { flex: 1 1 0%; min-inline-size: 0; }
+.kinds { display: grid; gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
+
+.kind {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 44px;
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--hx-line);
+  border-radius: var(--r-1);
+  background: var(--hx-card);
+  color: var(--hx-ink);
+  font: var(--t-body);
+  text-align: start;
+  cursor: pointer;
+}
+
+.kind:hover { border-color: var(--hx-ink); }
+.kind:focus-visible { outline: 2px solid var(--hx-focus); outline-offset: 2px; }
+
+/* What one asks before pressing a card, answered under them. */
+.facts { display: grid; gap: var(--sp-3) var(--sp-4); margin: var(--sp-4) 0 0; font: var(--t-small); }
+.facts dt { font-weight: var(--fw-semibold); }
+.facts dd { margin: 0; color: var(--hx-muted); }
+
+/* What an empty place is good for, under its cards. Narrow: a small picture beside its words, one part under the other. */
+.parts { display: grid; gap: var(--sp-5); margin-block-start: var(--sp-6); padding-block-start: var(--sp-5); border-block-start: 1px solid var(--hx-line); }
+.example { min-inline-size: 0; max-inline-size: 420px; }
+.partList { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-5) var(--sp-4); margin: 0; padding: 0; list-style: none; }
+.part { display: flex; align-items: center; gap: var(--sp-4); min-inline-size: 0; }
+.partPicture { display: flex; flex: none; justify-content: center; inline-size: calc(3 * var(--sp-6)); }
+.partWords { flex: 1 1 0%; min-inline-size: 0; max-inline-size: 44ch; font: var(--t-small); }
+.partWords h4 { margin: 0; font: var(--t-group); }
+
+@container thing-cards (width >= 540px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container thing-cards (width >= 720px) {
+  .wide { flex-direction: row; align-items: center; }
+  .kinds { display: flex; flex: none; }
+  .kind { padding-inline: var(--sp-3) var(--sp-4); }
+  .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container thing-cards (width >= 860px) {
+  .cards, .partList { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .part { flex-direction: column; align-items: flex-start; padding-inline: var(--sp-5); }
+  .partPicture { align-items: flex-end; inline-size: auto; block-size: calc(4 * var(--sp-6)); } /* pictures differ by a few pixels: the words begin on one line */
+  .partWords { flex: none; }
+  .facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .facts > :last-child { grid-column: 2 / -1; }
+
+  /* Beside an example the parts keep their narrow form, spread over the example's height. */
+  .parts[data-example] { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-4); }
+  .parts[data-example] > .name { grid-column: 1 / -1; }
+  .parts[data-example] > .partList { grid-column: 2 / -1; grid-template-columns: minmax(0, 1fr); align-content: space-around; padding-inline-start: var(--sp-5); }
+  .parts[data-example] .part { flex-direction: row; align-items: center; padding-inline: 0; }
+  .parts[data-example] .partPicture { align-items: center; inline-size: calc(3 * var(--sp-6)); block-size: auto; }
+  .parts[data-example] .partWords { flex: 1 1 0%; }
+}

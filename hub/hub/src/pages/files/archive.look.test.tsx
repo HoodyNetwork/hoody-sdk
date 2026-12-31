@@ -5,6 +5,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { resetFiles } from './fixtures';
 import page from './page';
+import { interpolate } from '@kit';
 import strings from './strings.en.json';
 import a from './Archive.strings.en.json';
 
@@ -74,11 +75,12 @@ describe('Look inside: Close and Extract here in the foot, Download in the heade
   it('extract off on the computer: the foot says why, Extract here is off and described by it', async () => {
     const d = await look('archiveOff');
     const foot = footOf(d);
-    await waitFor(() => expect(foot.querySelector('[data-drawer-reason]')?.textContent).toBe(a['extract.off']));
+    const off = interpolate(a['extract.off'], { name: 'atlas' });
+    await waitFor(() => expect(foot.querySelector('[data-drawer-reason]')?.textContent).toBe(off));
     const extract = within(foot).getByRole('button', { name: a['action.extract'] });
     expect(extract).toHaveAttribute('aria-disabled', 'true');
-    expect(extract).toHaveAccessibleDescription(new RegExp(a['extract.off']));
+    expect(extract).toHaveAccessibleDescription(new RegExp(off));
     // Said in the foot only: the body holds no second line of it.
-    expect(within(d.querySelector<HTMLElement>('[data-drawer-body]')!).queryByText(a['extract.off'])).toBeNull();
+    expect(within(d.querySelector<HTMLElement>('[data-drawer-body]')!).queryByText(off)).toBeNull();
   }, 30_000);
 });

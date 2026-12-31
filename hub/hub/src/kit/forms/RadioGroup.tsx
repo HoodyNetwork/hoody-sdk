@@ -5,7 +5,7 @@ import { useContainerNarrow } from '../media';
 import { Radio, RadioGroup as AriaRadioGroup } from 'react-aria-components';
 import { cx } from '../controls/Button';
 import { Tag } from '../data/Display';
-import { Icon } from '../icons';
+import { MenuSign } from '../overlays/MenuSign';
 import { type FieldChrome } from './fields';
 import f from './fields.module.css';
 import { useFieldLock } from './lock';
@@ -14,6 +14,7 @@ import type { Option } from './Select';
 import { describedProps } from './described';
 import { pageErrorProps } from './pageError';
 import { FieldLabel, FieldNotes } from './FieldShell';
+import { CardPicture, cardPictures } from './CardPicture';
 
 export interface RadioGroupProps<V extends string> extends FieldChrome {
   /** The group's name when it has no `label` of its own (a SettingRow row names it: pass the row's label id). */
@@ -27,7 +28,7 @@ export interface RadioGroupProps<V extends string> extends FieldChrome {
   value: V | undefined;
   /** Receive the next value after a user edit. */
   onChange: (value: V) => void;
-  /** Cards side by side (plan pickers) instead of a vertical list. */
+  /** Cards side by side (plan pickers) instead of one under the other. Both have the chosen card's look: no dots. */
   variant?: 'list' | 'cards';
   /** Direction of the option list. */
   orientation?: 'vertical' | 'horizontal';
@@ -63,6 +64,8 @@ export function RadioGroup<V extends string>({ label, description, errorMessage,
   const narrow = useContainerNarrow(480, grid);
   const selected = options.findIndex((o) => o.value === value);
   const open = options[selected];
+  // Large cards show a picture each, or none of them does.
+  const pictures = variant === 'cards' ? cardPictures(options) : null;
   // A full-width choice closes the preceding row and starts a fresh pair after it.
   const wide = options.findIndex((o) => o.value === fullRow);
   const first = wide < selected ? wide + 1 : 0;
@@ -88,14 +91,15 @@ export function RadioGroup<V extends string>({ label, description, errorMessage,
         style={variant === 'cards' ? ({ ['--radio-cards' as string]: options.length } as CSSProperties) : undefined}
       >
         {options.map((o) => (
-          <Radio key={o.value} value={o.value} data-wide={o.value === fullRow || undefined} isDisabled={o.isDisabled} className={cx(s.radio, variant === 'cards' && s.radioCard)}>
+          <Radio key={o.value} value={o.value} data-wide={o.value === fullRow || undefined} isDisabled={o.isDisabled} className={cx(s.radio, s.radioCard)} data-pictured={pictures ? '' : undefined}>
             <span className={s.radioDot} aria-hidden="true" />
+            {pictures?.[options.indexOf(o)] && <CardPicture of={pictures[options.indexOf(o)]!} />}
             <span className={s.optionText}>
               {o.aside ? (
                 // Keep both facts inside the label. Cards stack the aside and lists align it to the end.
                 <span className={s.optionMain}>
                   <span className={s.optionLabel} id={paired && o.value === value ? titleId : undefined}>
-                    {o.icon && <Icon name={o.icon} size="sm" />}
+                    {o.icon && !pictures && <MenuSign icon={o.icon} />}
                     {o.label}
                   </span>
                   <span className={s.optionAside} data-option-aside="">
@@ -105,7 +109,7 @@ export function RadioGroup<V extends string>({ label, description, errorMessage,
                 </span>
               ) : (
                 <span className={s.optionLabel} id={paired && o.value === value ? titleId : undefined}>
-                  {o.icon && <Icon name={o.icon} size="sm" />}
+                  {o.icon && !pictures && <MenuSign icon={o.icon} />}
                   {o.label}
                 </span>
               )}

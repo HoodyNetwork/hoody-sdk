@@ -30,19 +30,21 @@ export interface SkillFixture {
 }
 
 const USER = '/home/ada/.hoody/skills';
-const PROJECT = '/home/ada/projects/shop/.hoody/skills';
+const PROJECT = '/home/ada/projects/my-app/.hoody/skills';
 const at = (root: string, rel: string) => ({ root_dir: root, rel_dir: rel, dir: `${root}/${rel}` });
 
 // What each fixture skill's own SKILL.md says (the agent's text, shown as it is).
 const WORDS = {
   notes: 'Write release notes from the merged changes.',
-  shopNotes: 'The shop’s own release notes.',
+  appNotes: 'The app’s own release notes.',
   pdf: 'Fill and read PDF forms.',
   deploy: 'Check a deploy before it goes out.',
   sql: 'Review SQL migrations.',
   review: 'Review a change before it lands.',
   pdfForms: 'Fill PDF forms.',
   plan: 'Plan a task.',
+  apiDocs: 'Describe an endpoint with a request that works.',
+  migrations: 'Write a database migration and the way back.',
   changelog: 'Write a changelog entry.',
 };
 
@@ -50,7 +52,7 @@ const WORDS = {
 export function skillSeed(realm = 'global'): SkillFixture[] {
   return [
     { name: 'release-notes', description: WORDS.notes, root_id: 'user', ...at(USER, 'release-notes'), shadowed: true, bundled_files: ['template.md'], realm },
-    { name: 'release-notes', description: WORDS.shopNotes, root_id: 'project', ...at(PROJECT, 'release-notes'), realm },
+    { name: 'release-notes', description: WORDS.appNotes, root_id: 'project', ...at(PROJECT, 'release-notes'), realm },
     { name: 'pdf-tools', description: WORDS.pdf, root_id: 'user', ...at(USER, 'pdf-tools'), disabled: true, allowed_tools: ['bash', 'read'], realm },
     {
       name: 'deploy-check', description: WORDS.deploy, root_id: 'user', ...at(USER, 'deploy-check'), dynamic_cmds: 1, dynamic_cmd_list: ['git status --short'],
@@ -130,12 +132,15 @@ const HUB_BODY = `# Changelog\n\nWrite a changelog entry from the merged changes
 const DIGEST = 'sha256:0000fixture0000';
 const SCANS: Record<string, Record<string, unknown>[]> = {
   claude: [
-    { source: 'claude', name: 'review', rel_dir: 'review', dest_rel_dir: 'review', description: WORDS.review, dynamic_cmds: ['wc -l CHANGELOG.md'], bundled_files: ['checklist.md', '.env.local'], sensitive: ['.env.local'], parse_err: '', system: false, collision: '' },
-    { source: 'claude', name: 'pdf-tools', rel_dir: 'pdf', dest_rel_dir: 'pdf-tools', description: WORDS.pdfForms, dynamic_cmds: [], bundled_files: [], sensitive: [], parse_err: '', system: false, collision: 'user' },
-    { source: 'claude', name: 'half', rel_dir: 'half', dest_rel_dir: '', description: '', dynamic_cmds: [], bundled_files: [], sensitive: [], parse_err: 'missing frontmatter', system: false, collision: '' },
+    { source: 'claude', name: 'review', rel_dir: 'review', dest_rel_dir: 'review', description: WORDS.review, dynamic_cmds: ['wc -l CHANGELOG.md'], bundled_files: ['checklist.md', 'credentials.json'], sensitive: ['credentials.json'], parse_err: '', system: false, collision: '' },
+    { source: 'claude', name: 'api-docs', rel_dir: 'api-docs', dest_rel_dir: 'api-docs', description: WORDS.apiDocs, dynamic_cmds: [], bundled_files: ['example.md'], sensitive: [], parse_err: '', system: false, collision: '' },
+    { source: 'claude', name: 'migrations', rel_dir: 'migrations', dest_rel_dir: 'migrations', description: WORDS.migrations, dynamic_cmds: [], bundled_files: [], sensitive: [], parse_err: '', system: false, collision: '' },
+    { source: 'claude', name: 'pdf-tools', rel_dir: 'pdf-tools', dest_rel_dir: 'pdf-tools', description: WORDS.pdfForms, dynamic_cmds: [], bundled_files: [], sensitive: [], parse_err: '', system: false, collision: 'user' },
+    { source: 'claude', name: 'release-notes', rel_dir: 'notes', dest_rel_dir: 'notes', description: WORDS.notes, dynamic_cmds: [], bundled_files: [], sensitive: [], parse_err: '', system: false, collision: 'project' },
+    { source: 'claude', name: '', rel_dir: 'half', dest_rel_dir: 'half', description: '', dynamic_cmds: [], bundled_files: [], sensitive: [], parse_err: 'missing frontmatter', system: false, collision: '' },
   ],
   codex: [
-    { source: 'codex', name: 'plan', rel_dir: '.system/plan', dest_rel_dir: 'plan', description: WORDS.plan, dynamic_cmds: [], bundled_files: [], sensitive: [], parse_err: '', system: true, collision: '' },
+    { source: 'codex', name: 'plan', rel_dir: 'plan', dest_rel_dir: 'plan', description: WORDS.plan, dynamic_cmds: [], bundled_files: [], sensitive: [], parse_err: '', system: true, collision: '' },
   ],
 };
 let stamp = 0;
@@ -297,6 +302,7 @@ export function skillRules(o: SkillOpts = {}): FixtureRule[] {
         if (i >= 0) store.splice(i, 1);
         store.push({
           name: String(e.name), description: String(e.description), root_id: 'user', ...at(USER, dest), disabled: true,
+          dynamic_cmds: (e.dynamic_cmds as string[]).length, dynamic_cmd_list: e.dynamic_cmds as string[], bundled_files: e.bundled_files as string[],
           trust: { level: 'untrusted', provider: src, ref_source: item.rel_dir, installed_at: nextTime() }, realm: String(r.query.realm ?? 'global'),
         });
         return { source: src, rel_dir: item.rel_dir, name: e.name, ok: true };

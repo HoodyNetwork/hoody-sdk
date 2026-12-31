@@ -5,7 +5,8 @@
 // A start's store outlives the drawer (one per account, computer, realm and workflow, by identity, for the page's life):
 // closing and reopening the drawer on an unknown start shows it again, so reopening never sends a second start. A
 // drawer whose page has moved to another computer, account or realm sends and reads nothing and says so.
-import { Band, Button, Drawer, formatDateTime, LinkButton, Outcome, RadioGroup, Row, Stack, TextButton, TextField, useStrings } from '@kit';
+import { Band, Button, Drawer, FormSection, formatDateTime, LinkButton, Outcome, Row, Stack, TextButton, TextField, useStrings } from '@kit';
+import { PickField, PickTiles } from '../../../../kit/pick';
 import { capture, useCore, type Ctx } from '@core';
 import { useMemo, useState, useSyncExternalStore } from 'react';
 import { links } from '../../links';
@@ -81,17 +82,17 @@ export function RunForm({ workflow: w, realm, computer, chatHref, onClose, makeA
   );
   const idle = v.phase === 'idle';
   return (
-    <Drawer
+    <Drawer sign="steps"
       isOpen
       onOpenChange={(o) => !o && onClose()}
       title={t('run.title', { name: w.name })}
-      subtitle={t('run.subtitle', { computer })}
+      why={t('run.subtitle', { computer })}
       size="md"
       resizeKey="ai-workflow-run"
       overlayId="ai-workflow-run"
       busy={busy}
       dirty={idle && typed}
-      {...(busy ? {} : { guardParams: ['view', 'sel'] })}
+      {...(busy ? {} : { guardParams: ['view', 'sel', 'win', 'run'] })}
       outcome={moved ? undefined : <RunOutcome t={t} v={v} name={w.name} computer={computer} store={store} here={here} />}
       primary={primary}
       // Without a start to send there is nothing to cancel: "Cancel" would read as if it stopped the run.
@@ -100,20 +101,24 @@ export function RunForm({ workflow: w, realm, computer, chatHref, onClose, makeA
       <Stack gap={4}>
         {moved ? <Band tone="warn" size="table" /* noDetails: nothing was sent; the words say what changed */>{v.phase === 'idle' ? t('run.movedIdle') : t('run.moved', { computer })}</Band> : null}
         {moved ? null : <RunNext t={t} v={v} realm={realm} chatHref={chatHref} store={store} />}
-        {w.params.map((p) => (
-          <TextField
-            key={p.name}
-            label={p.name}
-            value={Object.hasOwn(values, p.name) ? values[p.name] ?? '' : ''}
-            onChange={(x) => { setTyped(true); setValues((o) => ({ ...o, [p.name]: x })); }}
-            isDisabled={held}
-            isRequired={p.required}
-            placeholder={p.default ?? undefined}
-            isInvalid={tried && problem === p.name}
-          />
-        ))}
-        {tried && problem !== null && <Band tone="danger" size="table" /* noDetails: the form's own check, nothing was sent */>{t('run.problem', { name: problem })}</Band>}
-        <TextField label={t('run.prompt')} description={t('run.promptHelp')} value={prompt} onChange={(x) => { setTyped(true); setPrompt(x); }} isDisabled={held} multiline rows={3} />
+        {w.params.length > 0 && <FormSection label={t('run.title', { name: w.name })}>
+          {w.params.map((p) => (
+            <TextField
+              key={p.name}
+              label={p.name}
+              value={Object.hasOwn(values, p.name) ? values[p.name] ?? '' : ''}
+              onChange={(x) => { setTyped(true); setValues((o) => ({ ...o, [p.name]: x })); }}
+              isDisabled={held}
+              isRequired={p.required}
+              placeholder={p.default ?? undefined}
+              isInvalid={tried && problem === p.name}
+            />
+          ))}
+          {tried && problem !== null && <Band tone="danger" size="table" /* noDetails: the form's own check, nothing was sent */>{t('run.problem', { name: problem })}</Band>}
+        </FormSection>}
+        <FormSection label={t('run.prompt')}>
+          <TextField label={t('run.prompt')} description={t('run.promptHelp')} value={prompt} onChange={(x) => { setTyped(true); setPrompt(x); }} isDisabled={held} multiline rows={3} />
+        </FormSection>
       </Stack>
     </Drawer>
   );
@@ -167,7 +172,9 @@ function RunNext({ t, v, realm, chatHref, store }: { t: T; v: RunView; realm: st
     <Stack gap={2}>
       {options.length > 0 && (
         <>
-          <RadioGroup<string> variant="cards" label={t('run.mineLabel')} value={pick ?? ''} onChange={setPick} options={options} />
+          <PickField label={t('run.mineLabel')}>
+            {({ label }) => <PickTiles<string> stacked label={label} value={pick ?? undefined} onChange={setPick} options={options} />}
+          </PickField>
           <Row><Button variant="secondary" isDisabled={pick === null} onPress={() => pick && store.pick(pick)}>{t('run.mine')}</Button></Row>
         </>
       )}

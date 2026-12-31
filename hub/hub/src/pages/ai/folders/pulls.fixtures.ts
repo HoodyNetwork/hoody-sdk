@@ -7,8 +7,8 @@ import { repoRoutes } from './routes';
 
 // Records, not UI text: GitHub's own titles, built positionally.
 const pull = (number: number, title: string, state: string, author: string, head: string) =>
-  ({ number, title, state, draft: state === 'draft', merged: state === 'merged', author, head, url: `https://github.com/ada/shop/pull/${number}` });
-const issue = (number: number, title: string, state: string, author: string) => ({ number, title, state, author, url: `https://github.com/ada/shop/issues/${number}` });
+  ({ number, title, state, draft: state === 'draft', merged: state === 'merged', author, head, url: `https://github.com/ada/my-app/pull/${number}` });
+const issue = (number: number, title: string, state: string, author: string) => ({ number, title, state, author, url: `https://github.com/ada/my-app/issues/${number}` });
 export const PULLS = [pull(12, 'Read the port from the environment', 'open', 'ada', 'try-port'), pull(9, 'Add the start script', 'merged', 'ada', 'start')];
 export const ISSUES = [issue(31, 'Port is fixed at 8080', 'open', 'grace'), issue(30, 'Docs are old', 'closed', 'ada')];
 /** gh's own words on a ran-but-failed create (the agent's details.output). */
@@ -42,7 +42,7 @@ export interface PrOpts {
   /** Pull requests listed, read at each request (a merge that shows later). */
   pulls?: () => readonly Record<string, unknown>[];
   /** The folder's repository as the identity read answers it, read at each request (a folder repointed later); in place of
-   *  the folder fixtures' ada/shop. */
+   *  the folder fixtures' ada/my-app. */
   identity?: () => { owner: string; repo: string };
   /** Tests only: the identity read answers with this failure. */
   identityFails?: FixtureAnswer;
@@ -64,8 +64,8 @@ export function prRules(o: PrOpts = {}): FixtureRule[] {
     ...(o.identity ? [reply(repoRoutes.identity, (r) => { seen(r); const i = o.identity!(); return answers.ok({ status: 'ok', ...i, full_name: `${i.owner}/${i.repo}` }); })] : []),
     reply(prRoutes.pulls, async (r) => { seen(r); if (o.pullsGate) await o.pullsGate(); return answers.ok({ status: 'ok', pulls: byState(o.pulls ? o.pulls() : PULLS, r.query.state) }); }),
     reply(prRoutes.issues, (r) => { seen(r); return answers.ok({ status: 'ok', issues: byState(o.issues ? o.issues() : ISSUES, r.query.state) }); }),
-    reply(prRoutes.createIssue, async (r) => { seen(r); if (o.issueGate) await o.issueGate(); return sendAnswer(o.issue ?? 'made', () => ran('Creating issue in ada/shop\n\nhttps://github.com/ada/shop/issues/32\n')); }),
-    reply(prRoutes.createPull, (r) => { seen(r); return sendAnswer(o.pull ?? 'made', () => ran('https://github.com/ada/shop/pull/13\n')); }),
+    reply(prRoutes.createIssue, async (r) => { seen(r); if (o.issueGate) await o.issueGate(); return sendAnswer(o.issue ?? 'made', () => ran('Creating issue in ada/my-app\n\nhttps://github.com/ada/my-app/issues/32\n')); }),
+    reply(prRoutes.createPull, (r) => { seen(r); return sendAnswer(o.pull ?? 'made', () => ran('https://github.com/ada/my-app/pull/13\n')); }),
     reply(prRoutes.checkoutPull, (r) => { seen(r); return sendAnswer(o.checkout ?? 'made', () => ran('HEAD is now at 1a2b3c4 Read the port from the environment\n')); }),
     reply(prRoutes.mergePull, (r) => { seen(r); return sendAnswer(o.merge ?? 'made', () => ran('✓ Merged pull request #12\n')); }),
   ];

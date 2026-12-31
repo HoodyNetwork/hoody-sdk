@@ -10,7 +10,7 @@
  Vault                 │ ── Computers on this server ─────────────────────────────────────────────────────────────────█
                        │ ██████████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ 2 of 8█
 On atlas ▾             │ █ borealis › ● Running   █ ember › ✗ Failed                                                  █
- Programs              │                                                                                              █
+ Programs & apps       │                                                                                              █
  Schedules             │                                                                                              █
  Scripts               │ ── About this server ────────────────────────────────────────────────────────────────────────█
  Logs                  │ Plan                Paid                                                                     █

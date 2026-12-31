@@ -1,0 +1,9 @@
+.wait {
+  padding: var(--sp-6);
+}
+
+.wait p {
+  margin: 0 0 var(--sp-4);
+  font: 500 14px/20px var(--font-text);
+  color: var(--hx-muted);
+}

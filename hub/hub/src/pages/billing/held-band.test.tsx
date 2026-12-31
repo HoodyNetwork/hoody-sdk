@@ -2,6 +2,7 @@
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { describe, expect, it } from 'vitest';
 import { heldRows, subByWholeId, subHandleShared } from './logic';
+import { PAY } from './order/order.testing';
 import page from './page';
 import strings from './strings.en.json';
 import type { RawSub } from './types';
@@ -13,24 +14,34 @@ const band = async () => {
 const payNow = strings['subs.payNow'];
 
 describe('the held band', () => {
-  for (const path of ['/billing', '/billing?view=plans', '/billing?view=servers', '/billing?view=wallet']) {
-    it(`on ${path}: names the server, says it is on hold, and offers Pay now`, async () => {
-      await renderPage(page, { path });
+  // Wallet & usage says it in its sheet, and the server has its own button (below); Plans and Servers may say it in the
+  // server's row.
+  for (const path of ['/billing?view=documents']) {
+    it(`on ${path}: names the server, says it is on hold and when it is deleted, and offers Pay now`, async () => {
+      await renderPage(page, { state: 'many', path });
       const b = await band();
-      expect(b).toHaveTextContent(/^Bright Lynx: On hold/);
+      expect(b).toHaveTextContent(/^Bright Lynx is on hold\. Deleted after \w+ \d+, \d{4} if not paid\./);
       expect(within(b).getByRole('button', { name: /^Pay now/ })).toHaveTextContent(new RegExp(`^${payNow}`));
       expect(document.querySelectorAll('[data-band="held-server"]')).toHaveLength(1);
     });
   }
 
   it('Pay now opens that server\'s pay checkout over Wallet & usage', async () => {
-    const { router } = await renderPage(page, { path: '/billing' });
+    const { router } = await renderPage(page, { state: 'many', path: '/billing?view=documents' });
     await userEvent.click(within(await band()).getByRole('button', { name: /^Pay now/ }));
     await waitFor(() => expect(router.state.location.search).toMatchObject({ checkout: 'pay', sub: 'a1b2c3d4e5f60718293a4b02', view: 'wallet' }));
   });
 
+  it('on Wallet & usage the sheet says it with its deadline and pays it, with no band', async () => {
+    const { router } = await renderPage(page, { state: 'many', path: '/billing?view=wallet' });
+    expect(await screen.findByText(/^Deleted after \w+ \d+(, \d{4})? if not paid$/, {}, { timeout: 10_000 })).toBeInTheDocument();
+    expect(document.querySelector('[data-band="held-server"]')).toBeNull();
+    await userEvent.click(await screen.findByRole('button', { name: /^Pay now · .*Bright Lynx/ }));
+    await waitFor(() => expect(router.state.location.search).toMatchObject({ checkout: 'pay', sub: 'a1b2c3d4e5f60718293a4b02', view: 'wallet' }));
+  });
+
   it('a held server that can be started again offers Start it again, with the words of its row', async () => {
-    await renderPage(page, { state: 'retry', path: '/billing' });
+    await renderPage(page, { state: 'retry', path: '/billing?view=documents' });
     const b = await band();
     expect(b).toHaveTextContent(`Bright Lynx: ${strings['subs.stResumeFailed']}`);
     expect(within(b).getByRole('button', { name: new RegExp(`^${strings['subs.resumeRetry']}`) })).toHaveTextContent(strings['subs.resumeRetry']);
@@ -47,30 +58,29 @@ describe('the held band', () => {
   const more = () => document.querySelector('[data-band="held-more"]');
 
   it('multiple held servers collapse into one band naming the count and earliest deletion, with one Review servers action', async () => {
-    const { router } = await renderPage(page, { state: 'held-5', path: '/billing' });
+    const { router } = await renderPage(page, { state: 'held-5', path: '/billing?view=documents' });
     const b = await band();
     expect(bands()).toHaveLength(1);
     expect(more()).toBeNull();
-    expect(b).toHaveTextContent(/5 servers on hold/);
+    expect(b).toHaveTextContent(/5 servers are on hold/);
     await userEvent.click(within(b).getByRole('button', { name: strings['subs.reviewHeld'] }));
     await waitFor(() => expect(router.state.location.search).toMatchObject({ view: 'wallet' }));
   });
 
   it('the collapsed band keeps each held server\'s own line and deletion date: three named, the rest counted', async () => {
-    await renderPage(page, { state: 'held-5', path: '/billing' });
+    await renderPage(page, { state: 'held-5', path: '/billing?view=documents' });
     const b = await band();
     const lines = [...b.querySelectorAll('[data-held-line]')].map((el) => el.textContent ?? '');
     expect(lines).toHaveLength(3);
-    lines.forEach((line, i) => expect(line).toMatch(new RegExp(`^Workshop ${i + 1}: On hold — deleted `)));
+    lines.forEach((line, i) => expect(line).toMatch(new RegExp(`^Workshop ${i + 1}: deleted after `)));
     expect(b).toHaveTextContent('2 more servers are held');
   });
 
-  it('on Wallet & usage, the collapsed held band carries no link to the tab already open', async () => {
+  it('on Wallet & usage no band repeats the held servers: the sheet has the first deadline, each server its Pay now', async () => {
     await renderPage(page, { state: 'held-3', path: '/billing?view=wallet' });
-    const b = await band();
-    expect(bands()).toHaveLength(1);
-    expect(b).toHaveTextContent(/3 servers on hold/);
-    expect(within(b).queryByRole('button', { name: strings['subs.reviewHeld'] })).toBeNull();
+    expect(await screen.findByText(/^The first is deleted after /, {}, { timeout: 10_000 })).toBeInTheDocument();
+    expect(bands()).toHaveLength(0);
+    expect(await screen.findAllByRole('button', { name: /^Pay now for Workshop/ }, { timeout: 10_000 })).toHaveLength(3);
   });
 
   // Two servers share the last 8 characters: pressing Pay now on the Wallet row opens that server's own payment.
@@ -82,7 +92,7 @@ describe('the held band', () => {
     // The link carries the whole id: the shared ending would name neither.
     await waitFor(() => expect(router.state.location.search).toMatchObject({ checkout: 'pay', sub: `${'b'.repeat(16)}deadbeef` }));
     const d = await screen.findByRole('dialog');
-    expect(await within(d).findByRole('button', { name: strings['subs.payConfirm'] }, { timeout: 10_000 })).toBeInTheDocument();
+    expect(await within(d).findByRole('button', { name: PAY.pay }, { timeout: 10_000 })).toBeInTheDocument();
     expect(within(d).queryByText(strings.payAmbiguous)).toBeNull();
     expect(within(d).getAllByText(/Build 2/).length).toBeGreaterThan(0);
     expect(within(d).queryByText(/Build 1/)).toBeNull();
@@ -93,14 +103,14 @@ describe('the held band', () => {
     await userEvent.click(await screen.findByRole('button', { name: strings['subs.continuePay'] }, { timeout: 10_000 }));
     await waitFor(() => expect(router.state.location.search).toMatchObject({ checkout: 'pay', sub: `${'b'.repeat(16)}deadbeef` }));
     const d = await screen.findByRole('dialog');
-    expect(await within(d).findByRole('button', { name: strings['subs.payConfirm'] }, { timeout: 10_000 })).toBeInTheDocument();
+    expect(await within(d).findByRole('button', { name: PAY.pay }, { timeout: 10_000 })).toBeInTheDocument();
   });
 
   it("the AI usage row's Upgrade for twin-2 opens twin-2's own upgrade by its whole id", async () => {
-    const { router } = await renderPage(page, { state: 'usage-twins', path: '/billing?view=wallet' });
-    await waitFor(() => expect(document.querySelector('[data-section="usage"]')).not.toBeNull(), { timeout: 10_000 });
-    const sec = document.querySelector('[data-section="usage"]') as HTMLElement;
-    await userEvent.click(await within(sec).findByRole('button', { name: /^Upgrade Development 2/ }, { timeout: 10_000 }));
+    const { router } = await renderPage(page, { state: 'usage-twins', path: '/billing?view=wallet&show=usage' });
+    // The page may name the server above the list too: this is the row's own button.
+    const list = await screen.findByRole('table', { name: strings['aiu.title'] }, { timeout: 10_000 });
+    await userEvent.click(await within(list).findByRole('button', { name: /^Upgrade Development 2/ }, { timeout: 10_000 }));
     await waitFor(() => expect(router.state.location.search).toMatchObject({ checkout: 'upgrade', sub: `${'d'.repeat(16)}0a0b0c0d` }));
   });
 
@@ -111,7 +121,7 @@ describe('the held band', () => {
     const d = await screen.findByRole('dialog');
     expect(await within(d).findByText(strings.payMissing, {}, { timeout: 10_000 })).toBeInTheDocument();
     expect(within(d).queryByText(/other-1/)).toBeNull();
-    expect(within(d).queryByRole('button', { name: strings['subs.payConfirm'] })).toBeNull();
+    expect(within(d).queryByRole('button', { name: PAY.pay })).toBeNull();
   });
 
   it("Continue for an unlisted server whose whole id another listed id ends with: the whole id names only itself", async () => {
@@ -121,7 +131,7 @@ describe('the held band', () => {
     const d = await screen.findByRole('dialog');
     expect(await within(d).findByText(strings.payMissing, {}, { timeout: 10_000 })).toBeInTheDocument();
     expect(within(d).queryByText(/other-1/)).toBeNull();
-    expect(within(d).queryByRole('button', { name: strings['subs.payConfirm'] })).toBeNull();
+    expect(within(d).queryByRole('button', { name: PAY.pay })).toBeNull();
   });
 
   it('a link whose handle two servers share still refuses in plain words and offers no Confirm', async () => {
@@ -129,17 +139,15 @@ describe('the held band', () => {
     const d = await screen.findByRole('dialog');
     expect(await within(d).findByText(strings.payAmbiguous, {}, { timeout: 10_000 })).toBeInTheDocument();
     expect(within(d).queryByText(strings.payMissing)).toBeNull();
-    expect(within(d).queryByRole('button', { name: strings['subs.payConfirm'] })).toBeNull();
+    expect(within(d).queryByRole('button', { name: PAY.pay })).toBeNull();
     expect(within(d).getByRole('link', { name: strings['subs.heading'] })).toBeInTheDocument();
   });
 
-  it('Upgrade on a twin server\'s row menu opens that server\'s own upgrade, not a refusal', async () => {
+  it('Upgrade in a twin server\'s own details opens that server\'s own upgrade, not a refusal', async () => {
     const { router } = await renderPage(page, { state: 'plans-sub-twins', path: '/billing?view=wallet' });
-    const table = await screen.findByRole('table', { name: strings['subs.heading'] }, { timeout: 10_000 });
-    const row = within(table).getAllByRole('row').find((r) => /Development 2/.test(r.textContent ?? '')) as HTMLElement;
-    expect(row).toBeDefined();
-    await userEvent.click(within(row).getByRole('button', { name: /row actions/i }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: strings['up.button'] }));
+    const machine = await screen.findByRole('button', { name: /^Development 2/ }, { timeout: 10_000 });
+    if (machine.getAttribute('aria-expanded') !== 'true') await userEvent.click(machine);
+    await userEvent.click(await screen.findByRole('button', { name: /^Upgrade Development 2\b/ }));
     await waitFor(() => expect(router.state.location.search).toMatchObject({ checkout: 'upgrade', sub: `${'d'.repeat(16)}0a0b0c0d` }));
     const d = await screen.findByRole('dialog');
     await waitFor(() => expect(within(d).queryByText(strings.payAmbiguous)).toBeNull());
@@ -147,9 +155,8 @@ describe('the held band', () => {
   });
 
   it('no held server, no band', async () => {
-    await renderPage(page, { state: 'empty', path: '/billing' });
-    await screen.findByRole('heading', { name: strings.plans }, { timeout: 10_000 });
-    await waitFor(() => expect(document.querySelector('[data-section="plans"] [data-plan-id]')).not.toBeNull(), { timeout: 10_000 });
+    await renderPage(page, { state: 'empty', path: '/billing?view=documents' });
+    await screen.findByRole('table', { name: strings['doc.list.title'] }, { timeout: 10_000 });
     expect(document.querySelector('[data-band="held-server"]')).toBeNull();
     expect(document.querySelector('[data-band="held-more"]')).toBeNull();
   });

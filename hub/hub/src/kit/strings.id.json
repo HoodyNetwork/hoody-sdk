@@ -1,5 +1,6 @@
 {
   "action.cancel": "Batal",
+  "mark.unread": "Belum dibaca",
   "action.close": "Tutup",
   "action.back": "Kembali",
   "action.next": "Berikutnya",
@@ -57,7 +58,7 @@
   "breadcrumbs": "Jalur navigasi",
   "page.notFound.title": "Halaman tidak ditemukan",
   "page.notFound.body": "Alamat ini tidak cocok dengan halaman mana pun di Hub.",
-  "page.notFound.home": "Buka Beranda",
+  "page.notFound.home": "Buka AI dan Bot",
   "page.loadError": "Halaman gagal dimuat. Coba lagi sebentar.",
   "page.framed.title": "Buka halaman ini di tab tersendiri",
   "page.framed.body": "Hub tidak menampilkan halaman ini di dalam halaman lain.",
@@ -119,6 +120,10 @@
   "select.search": "Cari...",
   "select.more_other": "Ada {{count}} hasil lain yang cocok. Ketik untuk mempersempit daftar.",
   "faq.title": "Pertanyaan",
+  "faq.search": "Cari di jawaban",
+  "faq.none": "Tidak ada jawaban dengan kata-kata ini.",
+  "faq.noneAsk": "Tidak ada jawaban dengan kata-kata ini. Agen Anda dapat menjawabnya.",
+  "faq.ask": "Tanya agen Anda",
   "faq.peek": "Jawaban",
   "upgrade.near": "Hampir habis: {{label}}",
   "upgrade.full": "Penuh: {{label}}",
@@ -129,6 +134,5 @@
   "held.elsewhere": "Tindakan ini dikirim dari tab atau halaman lain. Pelacakan hanya dapat dihentikan dari sana.",
   "held.inFlight": "Masih menunggu respons.",
   "rule.met": "Terpenuhi",
-  "rule.unmet": "Belum",
-  "mark.unread": "Belum dibaca"
+  "rule.unmet": "Belum"
 }

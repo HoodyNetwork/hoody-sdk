@@ -6,11 +6,13 @@
 // confirmed in the Hub, naming what they do. Account failures use the shared typed words (Repository.tsx AccountFailure).
 import { asUnknown, errorInfo, type HeldChange, type Outcome } from '@core';
 import {
-  ComputerReads, ConfirmDialog, DataTable, Dialog, EmptyState, ErrorState, Facts, Link, OutcomeBanner, RadioGroup, Skeleton, Stack, Tag, TextField,
-  createColumnHelper, useStrings, type RowActionEntry,
+  ComputerReads, ConfirmDialog, DataTable, Dialog, EmptyState, ErrorState, Facts, FormSection, Link, OutcomeBanner, RadioGroup, Skeleton, Stack, Tag, TextField,
+  createColumnHelper, useKeptWords, useSearchParam, useStrings, useWindow, type RowActionEntry,
 } from '@kit';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCurrentFolderWindow, useRowWindow } from './rowWindow';
 import { useRepoIdentity, type FolderAt } from './data';
+import { boxOf } from './kept';
 import { accountFailureOf } from './logic';
 import {
   CHECKOUT_LOCK, ISSUE_LOCK, MERGE_LOCK, PULL_LOCK, forgetOutputIf, heldBy, heldOutput, markSent, noteOutput, prTable, repoKey, sameTitle, useCheckoutPull, useCreateIssue, useCreatePull, useFolderHeld,
@@ -109,15 +111,19 @@ const NO_WORDS: Words = { title: '', body: '', base: '' };
 
 /** The create form: one send per press, never a retry. A title this page already sent asks first; a title held as
  *  unknown sends nothing (its band says to check it first). A refusal keeps the text. */
-function CreateDialog({ flow, at, held, words, onWords, isOpen, onClose, onSent }: {
-  flow: CreateFlow; at: FolderAt; held: readonly HeldChange[]; words: Words; onWords: (w: Words) => void; isOpen: boolean; onClose: () => void; onSent: (r: CreateResult, v: PullCreateVars) => void;
+function CreateDialog({ flow, at, repository, held, words, onWords, isOpen, onClose, onSent }: {
+  flow: CreateFlow; at: FolderAt; repository: string; held: readonly HeldChange[]; words: Words; onWords: (w: Words) => void; isOpen: boolean; onClose: () => void; onSent: (r: CreateResult, v: PullCreateVars) => void;
 }) {
   const t = useStrings(strings);
   const { title, body, base } = words;
   const [busy, setBusy] = useState(false);
-  const [again, setAgain] = useState(false);
+  const [confirm, setConfirm] = useSearchParam('confirm');
   const [refused, setRefused] = useState<CreateResult | null>(null);
   const vars: PullCreateVars = { ...at, title, body, base };
+  const again = isOpen && confirm === 'send-again' && !!title.trim() && wasSent(flow.kind, vars);
+  const setAgain = (show: boolean) => {
+    if (show || again) setConfirm(show ? 'send-again' : undefined, { keepScroll: true });
+  };
   const heldHere = held.some((h) => sameTitle(String((h.identity as { title?: unknown } | undefined)?.title ?? ''), title));
   const send = async () => {
     setAgain(false);
@@ -145,6 +151,8 @@ function CreateDialog({ flow, at, held, words, onWords, isOpen, onClose, onSent 
   return (
     <>
       <Dialog
+        sign={k === 'issue' ? 'list' : 'changes'}
+        why={t('form.destination', { repository })}
         overlayId="ai-prs-create"
         isOpen={isOpen}
         onOpenChange={(o) => { if (!o && !busy) { setRefused(null); onClose(); } }}
@@ -157,9 +165,15 @@ function CreateDialog({ flow, at, held, words, onWords, isOpen, onClose, onSent 
         body={k === 'pull' ? t('pull.form.help') : undefined}
       >
         {/* Locked while the answer is out: it empties the form, and words typed meanwhile would go with it. */}
-        <TextField label={t('form.title')} value={title} onChange={(x) => onWords({ ...words, title: x })} isRequired isDisabled={busy} />
-        <TextField label={t('form.body')} value={body} onChange={(x) => onWords({ ...words, body: x })} multiline rows={6} isDisabled={busy} />
-        {k === 'pull' ? <TextField label={t('form.base')} description={t('form.base.help')} value={base} onChange={(x) => onWords({ ...words, base: x })} isDisabled={busy} /> : null}
+        <FormSection>
+          <TextField label={t('form.title')} value={title} onChange={(x) => onWords({ ...words, title: x })} isRequired isDisabled={busy} />
+          <TextField label={t('form.body')} value={body} onChange={(x) => onWords({ ...words, body: x })} multiline rows={6} isDisabled={busy} />
+        </FormSection>
+        {k === 'pull' ? (
+          <FormSection>
+            <TextField label={t('form.base')} description={t('form.base.help')} value={base} onChange={(x) => onWords({ ...words, base: x })} isDisabled={busy} />
+          </FormSection>
+        ) : null}
         {heldHere ? (
           <OutcomeBanner
             // noDetails: an earlier send's answer was lost, so nothing came back to show
@@ -171,6 +185,7 @@ function CreateDialog({ flow, at, held, words, onWords, isOpen, onClose, onSent 
         {refused ? <Refused title={t(k === 'issue' ? 'issue.refused' : 'pull.refused')} result={refused} /> : null}
       </Dialog>
       <ConfirmDialog
+        sign="projects"
         overlayId="ai-prs-create-again"
         isOpen={again}
         onOpenChange={(o) => { if (!o) setAgain(false); }}
@@ -201,7 +216,7 @@ function HeldCreate({ flow, at, hold, list, onDropped }: { flow: CreateFlow; at:
   const t = useStrings(strings);
   const k = flow.kind;
   const [checked, setChecked] = useState(false);
-  const [asked, setAsked] = useState(false);
+  const [asked, setAsked] = useWindow(`dismiss-${k}-${hold.at}`);
   const vars = varsOfHeld(at, hold);
   const all = useMemo<ListAt>(() => ({ ...list, state: 'all' }), [list]);
   const issues = useIssues(all, checked && k === 'issue');
@@ -239,6 +254,8 @@ function HeldCreate({ flow, at, hold, list, onDropped }: { flow: CreateFlow; at:
         />
       ) : null}
       <ConfirmDialog
+        sign="projects"
+        why={t('unknown.known', { title: vars.title })}
         overlayId="ai-prs-create-dismiss"
         isOpen={asked}
         onOpenChange={(o) => { if (!o) setAsked(false); }}
@@ -269,9 +286,22 @@ function MadeBanner({ kind, made, onClear }: { kind: Kind; made: Made; onClear: 
 function useCreateState(kind: Kind, at: FolderAt) {
   const flow = useCreateFlow(kind);
   const held = useFolderHeld(flow.lock, at);
-  const [open, setOpen] = useState(false);
+  const windowName = kind === 'issue' ? 'new-issue' : 'new-pull';
+  const [open, show] = useWindow(windowName);
+  const current = useCurrentFolderWindow();
+  const setOpen = (next: boolean) => {
+    if (next || current()?.get('win') === windowName) show(next);
+  };
   const [last, setLast] = useState<{ made: Made; title: string } | null>(null);
-  const [words, setWords] = useState<Words>(NO_WORDS);
+  // They stand in the form again when the person comes back to this folder, an issue's apart from a pull request's.
+  const [title, setTitle] = useKeptWords(boxOf(at, `${windowName}.title`));
+  const [body, setBody] = useKeptWords(boxOf(at, `${windowName}.body`));
+  const [base, setBase] = useKeptWords(boxOf(at, `${windowName}.base`));
+  const words: Words = { title, body, base };
+  const setWords = (w: Words) => { setTitle(w.title); setBody(w.body); setBase(w.base); };
+  // Read after an answer that took a while: what stands in the form then, not at the press.
+  const newest = useRef(words);
+  newest.current = words;
   // The words of each send whose answer was lost, by its hold: the band names only the title.
   const lost = useRef(new Map<string, Words>());
   const onSent = (r: CreateResult, v: PullCreateVars) => {
@@ -283,7 +313,8 @@ function useCreateState(kind: Kind, at: FolderAt) {
   const onDropped = (token: string) => {
     const was = lost.current.get(token);
     lost.current.delete(token);
-    if (was) setWords((w) => (w.title.trim() || w.body.trim() || w.base.trim() ? w : was));
+    const now = newest.current;
+    if (was && !now.title.trim() && !now.body.trim() && !now.base.trim()) setWords(was);
   };
   return { flow, held, open, setOpen, last, setLast, onSent, words, setWords, onDropped };
 }
@@ -294,7 +325,7 @@ function CreateBands({ c, at, list }: { c: ReturnType<typeof useCreateState>; at
     <>
       {c.last?.made.kind === 'made' ? <MadeBanner kind={c.flow.kind} made={c.last.made} onClear={() => c.setLast(null)} /> : null}
       {mine.map((h) => <HeldCreate key={h.hold ?? String(h.at)} flow={c.flow} at={at} hold={h} list={list} onDropped={c.onDropped} />)}
-      <CreateDialog flow={c.flow} at={at} held={c.held} words={c.words} onWords={c.setWords} isOpen={c.open} onClose={() => c.setOpen(false)} onSent={c.onSent} />
+      <CreateDialog flow={c.flow} at={at} repository={`${list.owner}/${list.repo}`} held={c.held} words={c.words} onWords={c.setWords} isOpen={c.open} onClose={() => c.setOpen(false)} onSent={c.onSent} />
     </>
   );
 }
@@ -306,14 +337,15 @@ const issueCol = createColumnHelper<Issue>();
 /** The folder's issues, and New issue. */
 export function Issues({ at, names }: { at: FolderAt; names: FolderNames }) {
   const t = useStrings(strings);
-  const [state, setState] = useState<ListState>('open');
+  const [filter, setState] = useSearchParam('issueState');
+  const state: ListState = filter === 'all' || filter === 'closed' ? filter : 'open';
   const { identity, list } = useListAt(at, state);
   const q = useIssues(list);
   const c = useCreateState('issue', at);
   const columns = useMemo(() => [
     issueCol.accessor('number', { header: t('col.number'), cell: (x) => t('number', { number: x.getValue() }), meta: { list: 'meta' } }),
-    issueCol.accessor('title', { header: t('col.title'), cell: (x) => (x.row.original.url ? <Link href={x.row.original.url} variant="plain">{x.getValue()}</Link> : x.getValue()), meta: { pinned: true, list: 'primary' } }),
-    issueCol.accessor('state', { header: t('col.state'), cell: (x) => <Tag>{t(`state.${x.getValue()}` as const)}</Tag> }),
+    // The state stands beside the title, as "Current" does on a branch: the line under it holds the number and the person.
+    issueCol.accessor('title', { header: t('col.title'), cell: (x) => <>{x.row.original.url ? <Link href={x.row.original.url} variant="plain">{x.getValue()}</Link> : x.getValue()} <Tag>{t(`state.${x.row.original.state}` as const)}</Tag></>, meta: { pinned: true, list: 'primary' } }),
     issueCol.accessor('author', { header: t('col.author'), meta: { list: 'meta' } }),
   ], [t]);
   if (!list) return <NoList identity={identity} at={at} names={names} />;
@@ -323,6 +355,7 @@ export function Issues({ at, names }: { at: FolderAt; names: FolderNames }) {
     <>
       <CreateBands c={c} at={at} list={list} />
       <DataTable<Issue>
+        presentation="list"
         label={t('issues.table')}
         countLabel={(n) => t('issues.count', { count: n })}
         data={q.data}
@@ -352,7 +385,7 @@ function HeldPullChange({ what, at, hold, list, onRepoChanged }: { what: 'checko
   const t = useStrings(strings);
   const checkout = useCheckoutPull();
   const merge = useMergePull();
-  const [asked, setAsked] = useState(false);
+  const [asked, setAsked] = useWindow(`dismiss-${what}-${hold.at}`);
   const [checked, setChecked] = useState(false);
   const number = Number((hold.identity as { number?: unknown } | undefined)?.number ?? 0);
   // The repository the merge went to (the hold's own identity), never the one the folder reads now: a folder repointed
@@ -394,6 +427,8 @@ function HeldPullChange({ what, at, hold, list, onRepoChanged }: { what: 'checko
       />
       {fresh && !merged ? <EmptyState size="compact" icon="hourglass" title={t(otherRepo ? 'merge.otherRepo' : 'merge.notYet', { number })} /> : null}
       <ConfirmDialog
+        sign="projects"
+        why={t(what === 'checkout' ? 'checkout.unknown.known' : 'merge.unknown.known', { number })}
         overlayId="ai-prs-action-dismiss"
         isOpen={asked}
         onOpenChange={(o) => { if (!o) setAsked(false); }}
@@ -409,7 +444,8 @@ function HeldPullChange({ what, at, hold, list, onRepoChanged }: { what: 'checko
 /** The folder's pull requests: Open a pull request; per row Check out (confirmed) and, while open, Merge (confirmed). */
 export function PullRequests({ at, names, onRepoChanged }: { at: FolderAt; names: FolderNames; onRepoChanged: () => void }) {
   const t = useStrings(strings);
-  const [state, setState] = useState<ListState>('open');
+  const [filter, setState] = useSearchParam('pullState');
+  const state: ListState = filter === 'all' || filter === 'closed' ? filter : 'open';
   const { identity, list } = useListAt(at, state);
   const q = usePulls(list);
   const c = useCreateState('pull', at);
@@ -417,14 +453,19 @@ export function PullRequests({ at, names, onRepoChanged }: { at: FolderAt; names
   const merge = useMergePull();
   const heldCheckouts = useFolderHeld(CHECKOUT_LOCK, at).filter((h) => heldBy('checkoutPull', h) !== 'other');
   const heldMerges = useFolderHeld(MERGE_LOCK, at).filter((h) => heldBy('mergePull', h) !== 'other');
-  const [asking, setAsking] = useState<{ what: 'checkout' | 'merge'; pull: Pull } | null>(null);
+  const selection = useRowWindow();
+  const selected = q.data?.find((p) => selection.row === `${p.repo}#${p.number}`);
+  const asking = selected && list && selected.repo === repoKey(`${list.owner}/${list.repo}`)
+    ? selection.win === 'checkout-pull' && !heldCheckouts.length ? { what: 'checkout' as const, pull: selected }
+      : selection.win === 'merge-pull' && selected.state === 'open' && !heldMerges.length ? { what: 'merge' as const, pull: selected }
+        : null
+    : null;
   const [method, setMethod] = useState<MergeMethod>('merge');
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ what: 'checkout' | 'merge'; number: number; r: CreateResult } | null>(null);
   const columns = useMemo(() => [
     pullCol.accessor('number', { header: t('col.number'), cell: (x) => t('number', { number: x.getValue() }), meta: { list: 'meta' } }),
-    pullCol.accessor('title', { header: t('col.title'), cell: (x) => (x.row.original.url ? <Link href={x.row.original.url} variant="plain">{x.getValue()}</Link> : x.getValue()), meta: { pinned: true, list: 'primary' } }),
-    pullCol.accessor('state', { header: t('col.state'), cell: (x) => <Tag>{t(`pull.state.${x.getValue()}` as const)}</Tag> }),
+    pullCol.accessor('title', { header: t('col.title'), cell: (x) => <>{x.row.original.url ? <Link href={x.row.original.url} variant="plain">{x.getValue()}</Link> : x.getValue()} <Tag>{t(`pull.state.${x.row.original.state}` as const)}</Tag></>, meta: { pinned: true, list: 'primary' } }),
     pullCol.accessor('head', { header: t('col.head'), meta: { list: 'meta' } }),
     pullCol.accessor('author', { header: t('col.author'), meta: { list: 'meta' } }),
   ], [t]);
@@ -441,13 +482,13 @@ export function PullRequests({ at, names, onRepoChanged }: { at: FolderAt; names
     const r = asUnknown(raw);
     noteOutput(r);
     setBusy(false);
-    setAsking(null);
+    selection.close();
     if (what === 'checkout' && (r.outcome === 'done' || r.outcome === 'pending')) onRepoChanged();
     setResult(r.outcome === 'pending' ? null : { what, number: pull.number, r });
   };
   const actions = (p: Pull): readonly RowActionEntry[] => [
-    { id: 'checkout', label: t('checkout'), opens: true, inline: true, isDisabled: heldCheckouts.length > 0, onAction: () => setAsking({ what: 'checkout', pull: p }) },
-    ...(p.state === 'open' ? [{ id: 'merge', label: t('merge'), opens: true, tone: 'danger' as const, isDisabled: heldMerges.length > 0, onAction: () => { setMethod('merge'); setAsking({ what: 'merge', pull: p }); } }] : []),
+    { id: 'checkout', label: t('checkout'), opens: true, inline: true, isDisabled: heldCheckouts.length > 0, onAction: () => selection.open('checkout-pull', `${p.repo}#${p.number}`) },
+    ...(p.state === 'open' ? [{ id: 'merge', label: t('merge'), opens: true, tone: 'danger' as const, isDisabled: heldMerges.length > 0, onAction: () => { setMethod('merge'); selection.open('merge-pull', `${p.repo}#${p.number}`); } }] : []),
   ];
   return (
     <>
@@ -460,6 +501,7 @@ export function PullRequests({ at, names, onRepoChanged }: { at: FolderAt; names
           : <Refused title={t(result.what === 'checkout' ? 'checkout.refused' : 'merge.refused')} result={result.r} />
       ) : null}
       <DataTable<Pull>
+        presentation="list"
         label={t('pulls.table')}
         countLabel={(n) => t('pulls.count', { count: n })}
         data={q.data}
@@ -477,9 +519,11 @@ export function PullRequests({ at, names, onRepoChanged }: { at: FolderAt; names
         sortParam={false}
       />
       <ConfirmDialog
+        sign="projects"
         overlayId="ai-prs-confirm"
         isOpen={asking !== null}
-        onOpenChange={(o) => { if (!o && !busy) setAsking(null); }}
+        why={asking?.pull.title}
+        onOpenChange={(o) => { if (!o && !busy) selection.close(); }}
         title={asking ? t(asking.what === 'checkout' ? 'checkout.title' : 'merge.title', { number: asking.pull.number }) : ''}
         body={asking?.what === 'merge' ? t('merge.body') : t('checkout.body')}
         confirmLabel={asking?.what === 'merge' ? t('merge.confirm') : t('checkout')}

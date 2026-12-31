@@ -6,7 +6,7 @@ import { scenarios } from '../scenario-types';
 import { Button } from '../controls/Button';
 import { AddressField, AddressList, AddressRow, AddressText } from './Address';
 
-const plain = 'https://shop.example.com/admin';
+const plain = 'https://my-app.example.com/admin';
 // A program address: its host holds a 24-hex id, so it is secret by shape.
 const secret = 'https://0123456789abcdef01234567-8080.example.com/';
 
@@ -17,9 +17,9 @@ export default [
     cases: [
       {
         name: 'an address it may open is a link named by what it is',
-        props: { url: plain, open: true, name: 'shop admin' },
+        props: { url: plain, open: true, name: 'my-app admin' },
         steps: [],
-        expect: { nodes: [{ target: { role: 'link', name: /shop admin/ } }] },
+        expect: { nodes: [{ target: { role: 'link', name: /my-app admin/ } }] },
       },
       {
         name: 'a secret-shaped address shows nothing of its id, on screen or to a reader',
@@ -36,8 +36,8 @@ export default [
       {
         name: 'a link to an address it may open opens it whole',
         only: { platform: 'web', why: 'the terminal draws it as a terminal hyperlink (OSC 8): the terminal itself opens it on a click, not the Hub' },
-        props: { url: plain, open: true, name: 'shop admin' },
-        steps: [{ press: { role: 'link', name: /shop admin/ } }],
+        props: { url: plain, open: true, name: 'my-app admin' },
+        steps: [{ press: { role: 'link', name: /my-app admin/ } }],
         expect: { opened: [plain] },
       },
       {
@@ -78,9 +78,9 @@ export default [
     cases: [
       {
         name: 'a named list of address rows (presentational: no behaviour of its own)',
-        props: { label: 'Addresses', children: h(AddressRow, { name: 'Shop', url: plain, open: true }) },
+        props: { label: 'Addresses', children: h(AddressRow, { name: 'My app', url: plain, open: true }) },
         steps: [],
-        expect: { nodes: [{ target: { role: 'list', name: 'Addresses' } }, { target: { role: 'link', name: /shop\.example\.com/ } }] },
+        expect: { nodes: [{ target: { role: 'list', name: 'Addresses' } }, { target: { role: 'link', name: /my-app\.example\.com/ } }] },
       },
     ],
   }),
@@ -90,9 +90,9 @@ export default [
     cases: [
       {
         name: 'name, the address as a link, and the row\'s own actions',
-        props: (s) => ({ name: 'Storefront', url: plain, open: true, label: 'the shop', actions: h(Button, { onPress: s.fn('edit') }, 'Edit') }),
+        props: (s) => ({ name: 'Start page', url: plain, open: true, label: 'the app', actions: h(Button, { onPress: s.fn('edit') }, 'Edit') }),
         steps: [{ click: { role: 'button', name: 'Edit' } }],
-        expect: { calls: { edit: 1 }, nodes: [{ target: { text: 'Storefront' } }, { target: { role: 'link', name: /the shop/ } }] },
+        expect: { calls: { edit: 1 }, nodes: [{ target: { text: 'Start page' } }, { target: { role: 'link', name: /the app/ } }] },
       },
     ],
   }),

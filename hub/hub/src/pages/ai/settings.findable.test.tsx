@@ -7,6 +7,7 @@
 // The fixture side of core's seam (pageFixtures): the models page reads its fixtures through it, and this harness renders
 // the tab without app/testing (which loads it), so without this /ai/models draws FIXTURES_NOT_INSTALLED.
 import '@app/fixtures';
+import pickStrings from '@app/PickRealm.strings.en.json';
 import { bootFixtureCore, chooseComputer, fixtureWorld, queryClient, type FixtureRule } from '@core';
 import { setRealm as coreSetRealm } from '@core/ctx';
 import type { ShellData } from '@kit';
@@ -104,12 +105,14 @@ describe('the words name MCP and hooks', () => {
 
 describe('Settings in the switcher', () => {
   it('the switcher lists Settings last, opening Models & keys', async () => {
-    await open('/ai');
+    await open(links.rules);
     const sw = await screen.findByRole('list', { name: ps['switch.label'] }, SLOW);
     expect(within(sw).getAllByRole('link').map((a) => a.textContent)).toEqual([ps['switch.chats'], ps['switch.agents'], ps['switch.auto'], ps['switch.knowledge'], ps['switch.settings']]);
     expect(hrefOf(within(sw).getByRole('link', { name: ps['switch.settings'] }))).toBe(links.list);
-    expect(within(sw).getByRole('link', { name: ps['switch.settings'] })).not.toHaveAttribute('aria-current');
-    // The chat routes draw no settings index.
+    // The first page of AI draws no settings index.
+    cleanup();
+    await open('/ai');
+    await screen.findByRole('heading', { level: 1 }, SLOW);
     expect(screen.queryByRole('list', { name: ps['settings.label'] })).toBeNull();
   });
 
@@ -123,8 +126,8 @@ describe('Settings in the switcher', () => {
     expect(within(sw).getByRole('link', { name: ps['switch.settings'] })).toHaveAttribute('aria-current', 'page');
     const index = await screen.findByRole('list', { name: ps['settings.label'] }, SLOW);
     const items = within(index).getAllByRole('link');
-    // Each row is the page's name and, under it, what it is for.
-    expect(items.map((a) => a.textContent)).toEqual(['models', 'connections', 'rules'].map((id) => `${ps[`settings.${id}`]}${ps[`settings.${id}.sum`]}`));
+    // A row of tabs under the page's title: the names alone. What each is for stands under the title of its page.
+    expect(items.map((a) => a.textContent)).toEqual(['models', 'connections', 'rules'].map((id) => ps[`settings.${id}`]));
     expect(items.map(hrefOf)).toEqual([links.list, links.connections, links.rules]);
     for (const [i, id] of ['models', 'connections', 'rules'].entries()) {
       if (id === shown) expect(items[i]).toHaveAttribute('aria-current', 'page');
@@ -132,19 +135,22 @@ describe('Settings in the switcher', () => {
     }
   });
 
-  it('on a phone (390 px) the settings index is above the page, with no pane', async () => {
+  it('on a phone (390 px) the settings index is right under the title, above everything the page holds, with no pane', async () => {
     await open(links.rules, { width: 390 });
     const index = await screen.findByRole('list', { name: ps['settings.label'] }, SLOW);
     expect(screen.queryByRole('navigation', { name: ps['pane.label'] })).toBeNull();
     expect(within(index).getByRole('link', { name: ps['settings.rules'] })).toHaveAttribute('aria-current', 'page');
     const title = await screen.findByRole('heading', { level: 1, name: as['rules.title'] }, SLOW);
-    expect(index.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const first = await screen.findByRole('heading', { level: 2, name: hookStrings.title }, SLOW);
+    expect(title.compareDocumentPosition(index) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(index.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it('the gear keeps the same three pages beside Pause and Stop everything', async () => {
-    await open('/ai');
-    await userEvent.click(await screen.findByRole('button', { name: ps['gear.label'] }, SLOW));
-    for (const k of ['gear.models', 'gear.connections', 'gear.rules']) expect(await screen.findByRole('menuitem', { name: ps[k] })).toBeInTheDocument();
+  it('Rules & hooks holds Pause and Stop everything: no page of AI has a gear of its own for them any more', async () => {
+    await open(links.rules);
+    expect(await screen.findByRole('heading', { level: 2, name: said('rules.emergency.title') }, SLOW)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: new RegExp(said('rules.stop.open').replace('…', '')) })).toBeInTheDocument();
+    expect(await screen.findByText(said('rules.pause.row').replace('{{computer}}', 'atlas'), {}, SLOW)).toBeInTheDocument();
   });
 
   it('Connections & MCP and Rules & hooks show those titles as their page heading', async () => {
@@ -160,13 +166,14 @@ describe('Settings in the switcher', () => {
 const SEVERAL = (): FixtureRule[] => [computerRealms(atlas.id, [fixtureWorld.realms[0]!.id, fixtureWorld.realms[1]!.id])];
 
 describe('Rules & hooks under All realms, a computer in several realms', () => {
-  it('lists every realm inline as a named group of buttons; one press switches the shell realm, and then that realm\'s hooks show', async () => {
+  it('lists the computer\'s realms inline as a named group of buttons; one press switches the shell realm, and then that realm\'s hooks show', async () => {
     const pick = vi.fn((id: string) => { act(() => coreSetRealm(id)); });
     await open(links.rules, { realm: 'all', setRealm: pick, rules: SEVERAL() });
-    const list = await screen.findByRole('group', { name: said('rules.checked.allRealms.pick') }, SLOW);
+    const list = await screen.findByRole('group', { name: pickStrings.pick }, SLOW);
     const names = within(list).getAllByRole('button').map((b) => (b.textContent ?? '').trim());
     expect(screen.getByText(said('rules.checked.allRealms.bodyPick'))).toBeInTheDocument();
-    expect(names).toEqual(fixtureWorld.realms.map((r) => r.name));
+    // The two that atlas is in: a press on the third would leave the computer.
+    expect(names).toEqual(fixtureWorld.realms.slice(0, 2).map((r) => r.name));
     // Nothing of the realm's rules or hooks is drawn while no realm is chosen.
     expect(screen.queryByText(hookStrings.title)).toBeNull();
     await userEvent.click(within(list).getByRole('button', { name: PERSONAL.name }));
@@ -174,7 +181,7 @@ describe('Rules & hooks under All realms, a computer in several realms', () => {
     expect(pick).toHaveBeenCalledWith(PERSONAL.id);
     expect((await screen.findAllByText(hookStrings.title, {}, SLOW)).length).toBeGreaterThan(0);
     expect(screen.queryByText(said('rules.checked.allRealms.title'))).toBeNull();
-    expect(screen.queryByRole('group', { name: said('rules.checked.allRealms.pick') })).toBeNull();
+    expect(screen.queryByRole('group', { name: pickStrings.pick })).toBeNull();
   });
 
   it('without a realm switch (a pinned session, or no shell) it says to pick a realm and offers no buttons', async () => {
@@ -182,6 +189,6 @@ describe('Rules & hooks under All realms, a computer in several realms', () => {
     expect(await screen.findByText(said('rules.checked.allRealms.title'), {}, SLOW)).toBeInTheDocument();
     expect(screen.getByText(said('rules.checked.allRealms.body'))).toBeInTheDocument();
     expect(screen.queryByText(said('rules.checked.allRealms.bodyPick'))).toBeNull();
-    expect(screen.queryByRole('group', { name: said('rules.checked.allRealms.pick') })).toBeNull();
+    expect(screen.queryByRole('group', { name: pickStrings.pick })).toBeNull();
   });
 });

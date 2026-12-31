@@ -3,14 +3,14 @@
  Computers             │  Nightly backup  ✓ Worked                                                                 [⋯]█
  Files                 │  Command                                                                                     █
  Bots                  │                                                                                              █
- Email               3 │  Schedule  Every day at 02:00                                                                █
+ Email               3 │  Schedule  Every day at 02:00 UTC+8                                                          █
  Domains               │                                                                                              █
  Board                 │  Status                                       [■ on ]                                        █
  Demo                  │                                                                                              █
  Vault                 │                                                                                              █
                        │  Next 5 runs                                                                                 █
 On atlas ▾             │  Times are in the computer's time zone.                                                      █
- Programs              │                                                                                              █
+ Programs & apps       │                                                                                              █
 ▌Schedules             │  in 9 hours  02:00                                                                           █
  Scripts               │  in 2 days   Oct 25, 02:00                                                                   █
  Logs                  │  in 3 days   Oct 26, 02:00                                                                   █

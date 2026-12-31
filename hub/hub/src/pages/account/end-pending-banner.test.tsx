@@ -160,13 +160,19 @@ describe('agent sign-in save', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: strings['ag.save'] })).toBeNull(), { timeout: 6000 });
   });
 
-  it('a refusal goes when the value is edited back', async () => {
+  it('a number that does not fit is said at the field and Save waits; edited back, both are gone', async () => {
     await renderPage(page, { path: '/account?section=agent-sign-in' });
     const input = await screen.findByRole('textbox', { name: strings['ag.days'] }, { timeout: 8000 });
     const saved = (input as HTMLInputElement).value;
     await userEvent.clear(input);
-    await userEvent.type(input, '0');
-    await userEvent.click(screen.getByRole('button', { name: strings['ag.save'] }));
+    // Letters do not go in: the field stays empty, which cannot be saved.
+    await userEvent.type(input, 'ten');
+    expect(input).toHaveValue('');
+    expect(screen.getByRole('button', { name: strings['ag.save'] })).toBeDisabled();
+    await userEvent.type(input, '366');
+    await userEvent.tab();
+    expect(input).toHaveValue('366');
+    expect(screen.getByRole('button', { name: strings['ag.save'] })).toBeDisabled();
     expect(await screen.findByText(strings['ag.bad'])).toBeInTheDocument();
     await userEvent.clear(input);
     await userEvent.type(input, saved);

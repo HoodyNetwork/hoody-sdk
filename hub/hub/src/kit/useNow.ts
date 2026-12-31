@@ -1,5 +1,5 @@
-// The clock hook updates a timestamp only while its caller needs ticks.
-import { useEffect, useState } from 'react';
+// The clock hooks update a timestamp only while a caller needs ticks: useNow a clock of its own, useRunNow the one all running times share.
+import { useEffect, useState, useSyncExternalStore } from 'react';
 
 /**
  * The time now (epoch ms), moving every `ms` while `on`. Off, it sets no timer and gives the time at each render; turned on, it
@@ -20,4 +20,26 @@ export function useNow(on = true, ms = 1000): number {
     return () => clearInterval(id);
   }, [on, ms]);
   return on ? now : Date.now();
+}
+
+// One clock for every running time on the page: two places that say the same time change in the same moment, never a second apart.
+let shared = 0;
+let timer: ReturnType<typeof setInterval> | undefined;
+const all = new Set<() => void>();
+function follow(tell: () => void): () => void {
+  all.add(tell);
+  timer ??= setInterval(() => { shared = Date.now(); for (const l of [...all]) l(); }, 1000);
+  return () => {
+    all.delete(tell);
+    if (all.size === 0) { clearInterval(timer); timer = undefined; }
+  };
+}
+const still = () => () => {};
+const read = () => shared;
+
+/** The time now (epoch ms) by the shared clock, each second while `on`; off, the time of the last drawing. */
+export function useRunNow(on: boolean): number {
+  // No clock runs yet: its time is from long ago, so the first drawing sets it.
+  if (timer === undefined) shared = Date.now();
+  return useSyncExternalStore(on ? follow : still, read, read);
 }

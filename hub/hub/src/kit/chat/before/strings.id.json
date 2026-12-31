@@ -1,0 +1,21 @@
+{
+  "open": "Pesan yang Anda kirim",
+  "search": "Cari pesan Anda",
+  "take": "Masukkan ke kotak: {{text}}",
+  "repeat": "Ulangi",
+  "repeat.one": "Ulangi: {{text}}",
+  "reading": "Membaca pesan terakhir Anda...",
+  "failed": "Pesan terakhir Anda tidak dapat dibaca.",
+  "again": "Coba lagi",
+  "none": "Anda belum mengirim pesan di sini.",
+  "nothing": "Tidak ada pesan dengan kata-kata ini.",
+  "files": "Pesan ini dikirim dengan {{names}}. Ulangi hanya mengirim teksnya.",
+  "foot": "Tekan pesan untuk mengubahnya dulu.",
+  "here.line": "Ulangi mengirimnya lagi di chat ini.",
+  "here.facts": "Ulangi di chat ini",
+  "here.box": "Untuk mengulang pesan, kirim atau kosongkan dulu isi kotak.",
+  "here.wait": "Ulangi berfungsi lagi saat chat ini dapat menerima pesan baru.",
+  "here.command": "Perintah tidak diulang. Tekan untuk memasukkannya ke kotak.",
+  "walk": "Pesan yang Anda kirim. Up ke pesan lebih lama, Down kembali, Escape mengosongkan kotak.",
+  "starters": "Mulai dari contoh"
+}

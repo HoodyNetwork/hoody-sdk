@@ -1,7 +1,7 @@
 // The inspector: one schedule's facts, next runs, history and Advanced (the masked command). Its Edit and Run now are
 // the pane's sticky footer (RowActions ScheduleFooter, passed by the page as `detailFooter`); the rest is the header's ⋯.
 import {
-  Band, Button, CodeBlock, CodeLine, CopyButton, Icon, IdChip, useWipeOn, DataTable, DetailBody, DetailHeader, ErrorState, Facts, NotifyHint, Row, RowNote, SettingRow, Skeleton, Stack, SubSection, Switch, TextButton, When, createColumnHelper, useStrings,
+  Band, Button, CodeBlock, CodeLine, CopyButton, SignText, IdChip, useIsPhone, useWipeOn, DataTable, DetailBody, DetailHeader, ErrorState, Facts, NotifyHint, PixelSign, Row, RowNote, SettingRow, Skeleton, Stack, SubSection, Switch, TextButton, When, createColumnHelper, useStrings,
 } from '@kit';
 import { onceTime } from '@kit/pure';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -9,15 +9,18 @@ import { type HistoryRun, useHistory, useReveal } from '../data';
 import { mask, type SchedRow } from '../logic';
 import strings from '../strings.en.json';
 import { firstOutputLine, newestFailed, opensOutput } from './failLine';
+import { signOf } from './ahead/rows';
 import { LastPill } from './LastPill';
 import { termNameCell } from './NameCell';
 import { OpNote } from './OpNote';
-import { headerParts } from './RowActions';
+import { headerParts, type Handlers } from './RowActions';
 import { FACT_LINES, SWITCH_SAYS_STATE } from './detailLook';
 import { type Op, isHeld, onOffUnknown } from './ops';
-import { type Zone, exprText, kindText, labelText, lastText, lastTone, nextText, ruleZone, runFact, scheduleText, tookText, whenText, type T } from './words';
+import w from './Window.module.css';
+import { type Zone, exprText, kindText, labelText, lastText, lastTone, listedRun, nextText, ruleZone, scheduleText, tookText, whenText, type T } from './words';
 
 export interface DetailProps {
+  askStop?: boolean;
   row: SchedRow;
   now: number;
   zone: Zone;
@@ -29,10 +32,13 @@ export interface DetailProps {
   onDelete: (row: SchedRow) => void;
   onCheck: (row: SchedRow) => void;
   onDismiss: (row: SchedRow) => void;
+  onAgain: (row: SchedRow) => void;
   onScripts?: (row: SchedRow) => void;
   /** The chat a loop runs in, else its computer's Bots (RowActions Handlers): one of the two, or neither. */
   onChat?: () => void;
   onBots?: () => void;
+  /** Its entry "Logs" (RowActions Handlers). */
+  logs?: Handlers['logs'];
   /** The page's Refresh count: a new value reads the history again. */
   historyTick?: number;
 }
@@ -236,16 +242,18 @@ function Advanced({ row, on }: { row: SchedRow; on: string }) {
 }
 
 /** Inspector for a single schedule: facts, upcoming runs, history, and masked command/prompt reveal. */
-export function Detail({ row, now, zone, op, onPause, onDelete, onCheck, onDismiss, onScripts, onChat, onBots, historyTick = 0 }: DetailProps) {
+export function Detail({ row, now, zone, op, askStop, onPause, onDelete, onCheck, onDismiss, onAgain, onScripts, onChat, onBots, logs, historyTick = 0 }: DetailProps) {
   const t = useStrings(strings);
+  const phone = useIsPhone();
   const held = isHeld(op);
   const name = labelText(t, row.label);
-  const head = headerParts(t, row, held, { onDelete: () => onDelete(row), ...(onScripts ? { onScripts: () => onScripts(row) } : {}), ...(onChat ? { onChat } : {}), ...(onBots ? { onBots } : {}) });
+  const head = headerParts(t, row, held, { onDelete: () => onDelete(row), ...(onScripts ? { onScripts: () => onScripts(row) } : {}), ...(onChat ? { onChat } : {}), ...(onBots ? { onBots } : {}), ...(logs ? { logs } : {}) });
   // Where a schedule comes from is part of the header meta, above the facts.
   const metaParts: string[] = [kindText(t, row)];
   if (row.src === 'raw') metaParts.push(t('detail.readOnly').toLowerCase());
   else if (row.src === 'timer') metaParts.push(t('d.timerShort'));
-  else if (row.src === 'exec') metaParts.push(t('d.scriptShort'));
+  // Said once: where the button of that name stands, the line does not repeat it.
+  else if (row.src === 'exec' && !(row.can.change && onScripts)) metaParts.push(t('d.scriptShort'));
   else if (row.src === 'loop') metaParts.push(t('d.loopShort'));
   const metaText = metaParts.join(' · ');
 
@@ -260,9 +268,7 @@ export function Detail({ row, now, zone, op, onPause, onDelete, onCheck, onDismi
 
   // Every schedule that can be paused (agent timers too) has its on/off switch here; an unknown outcome shows a clock.
   const status = !row.can.pause ? null : onOffUnknown(op) ? (
-    <Row gap={1}>
-      <Icon name="hourglass" size="sm" /> {t('on.unknown')}
-    </Row>
+    <SignText sign={{ icon: 'hourglass' }}>{t('on.unknown')}</SignText>
   ) : (
     <Switch
       label={SWITCH_SAYS_STATE ? (row.paused ? t('fact.paused') : t('fact.on')) : ''}
@@ -275,6 +281,15 @@ export function Detail({ row, now, zone, op, onPause, onDelete, onCheck, onDismi
 
   // Why the last run failed: newest failed run's first output line (masked), and See output opens that run in History.
   const history = useHistory(row, historyTick);
+  // What stands under the runs comes with them, or they push it away as they arrive. A slow answer keeps nothing back: after a
+  // second it is there without them. Once there it stays, also while runs that could not be read are asked for again.
+  const runsAwaited = row.sched.once === undefined && !!row.can.history && history.isPending;
+  const [underRuns, setUnderRuns] = useState('');
+  useEffect(() => {
+    if (!runsAwaited) { setUnderRuns(row.key); return undefined; }
+    const late = setTimeout(() => setUnderRuns(row.key), 1000);
+    return () => clearTimeout(late);
+  }, [runsAwaited, row.key]);
   const failedRun = row.can.history && !history.isPending && !history.error ? newestFailed(history.data?.runs) : null;
   const failLine = !failedRun ? '' : failedRun.needsSignIn ? signInText(t, row) : firstOutputLine(failedRun.output);
   const [openAsk, setOpenAsk] = useState<{ id: string; row: string; seq: number } | undefined>(undefined);
@@ -297,7 +312,7 @@ export function Detail({ row, now, zone, op, onPause, onDelete, onCheck, onDismi
   const advancedHelp = row.src === 'loop' ? t('d.advancedHelp.loop') : row.src === 'curl' ? t('d.advancedHelp.curl') : row.src === 'exec' ? undefined : t('d.advancedHelp');
   const on = ruleZone(zone, row, now);
   const facts = [
-    { label: t('fact.schedule'), value: scheduleText(t, row, on) },
+    { label: t('fact.schedule'), value: scheduleText(t, row, { own: on }) },
     ...(row.target && row.label.k !== 'web' ? [{ label: kindText(t, row), value: t('label.webHost', row.target) }] : []),
     // Several known runs have a part of their own below; one is a line here. Whose clock it is written on is said beside it
     // where History, which says it otherwise, has no runs to show.
@@ -308,19 +323,30 @@ export function Detail({ row, now, zone, op, onPause, onDelete, onCheck, onDismi
 
   // Show failure notification setup only where runs and failures are actually reported.
   const showNotifyHint = row.can.history && row.src !== 'raw' && row.src !== 'loop' && !history.isPending && !history.error && (history.data?.runs.length ?? 0) > 0;
+  // The title keeps its line on a phone and beside a button in words: the result stands under it.
+  const under = phone || (!termNameCell && ((row.can.change && !!onScripts) || (!!row.can.open && !!(onChat || onBots))));
+  const lastPill = <LastPill tone={lastTone(row.last)}>{lastWord}</LastPill>;
   const workingMeta = op?.status === 'working' ? <OpNote op={op} compact onCheck={() => onCheck(row)} onDismiss={() => onDismiss(row)} /> : null;
 
   return (
     <div>
       <DetailHeader
+        {...(termNameCell || phone ? {} : { leading: <PixelSign name={signOf(row.src)} size={32} /> })}
         title={name}
-        status={<LastPill tone={lastTone(row.last)}>{lastWord}</LastPill>}
-        meta={workingMeta ? <>{metaText}{' · '}{workingMeta}</> : metaText}
+        {...(under ? {} : { status: lastPill })}
+        meta={workingMeta ? <>{under && lastPill}{metaText}{' · '}{workingMeta}</> : under ? <>{lastPill}{metaText}</> : metaText}
+        actions={row.can.change && onScripts ? (
+          <Button icon="scripts" onPress={() => onScripts(row)}>{t('action.scripts')}</Button>
+        ) : row.can.open && onChat ? (
+          <Button icon="agent" onPress={onChat}>{t('action.chat')}</Button>
+        ) : row.can.open && onBots ? (
+          <Button icon="agent" onPress={onBots}>{t('action.bots')}</Button>
+        ) : undefined}
         menu={head.menu}
       />
       <DetailBody>
         <Stack gap={4}>
-          {op && op.status !== 'working' && <OpNote op={op} onCheck={() => onCheck(row)} onDismiss={() => onDismiss(row)} />}
+          {op && op.status !== 'working' && <OpNote askStop={!!askStop} op={op} can={row.can} onCheck={() => onCheck(row)} onDismiss={() => onDismiss(row)} onAgain={() => onAgain(row)} />}
           {failedRun && failLine && (
             <Band
               tone="danger"
@@ -345,16 +371,26 @@ export function Detail({ row, now, zone, op, onPause, onDelete, onCheck, onDismi
             <Facts layout="spec" columns={1} items={facts} />
             {status ? <SettingRow fact label={t('fact.enabled')}>{status}</SettingRow> : null}
           </Stack>
+          {/* What comes next stands before what was. */}
           {row.upcoming.length > 1 && (
             <SubSection title={t('detail.nextRuns', { count: Math.min(5, row.upcoming.length) })} description={zoneWords}>
-              <Facts
-                layout="spec"
-                columns={1}
-                items={row.upcoming.slice(0, 5).map((at) => {
-                  const r = runFact(t, at, now, zone, row.sched.zone);
-                  return { label: r.label, value: <When at={at} text={r.value} /> };
-                })}
-              />
+              {termNameCell ? (
+                <Facts
+                  layout="spec"
+                  columns={1}
+                  items={row.upcoming.slice(0, 5).map((at) => {
+                    const r = listedRun(at, now, zone, row.sched.zone);
+                    return { label: r.label, value: <When at={at} text={r.value} /> };
+                  })}
+                />
+              ) : (
+                <ul className={w.runs}>
+                  {row.upcoming.slice(0, 5).map((at) => {
+                    const r = listedRun(at, now, zone, row.sched.zone);
+                    return <li key={at}><strong><When at={at} text={r.value} /></strong><span>{r.label}</span></li>;
+                  })}
+                </ul>
+              )}
             </SubSection>
           )}
           {/* A one-time timer's entry rings on after its time (kit/onceTimer.ts): those runs are not its history. */}
@@ -364,9 +400,11 @@ export function Detail({ row, now, zone, op, onPause, onDelete, onCheck, onDismi
               {showNotifyHint && <NotifyHint kind="schedule" />}
             </SubSection>
           )}
-          <SubSection title={t('detail.advanced')} {...(advancedHelp ? { description: advancedHelp } : {})}>
-            <Advanced key={row.key} row={row} on={on} />
-          </SubSection>
+          {(!runsAwaited || underRuns === row.key) && (
+            <SubSection title={t('detail.advanced')} {...(advancedHelp ? { description: advancedHelp } : {})}>
+              <Advanced key={row.key} row={row} on={on} />
+            </SubSection>
+          )}
         </Stack>
       </DetailBody>
     </div>

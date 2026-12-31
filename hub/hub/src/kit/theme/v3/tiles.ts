@@ -2,8 +2,8 @@
 // person's own data those tiles read. Words, types and small pure helpers only: the contract (contract.ts tilesNode,
 // ownNode) is built from these lists, the reader's checks are in tilesRead.ts, the Hub draws from the types.
 //
-// The document says WHAT a tile needs, never WHERE it comes from. An own data entry (`own-1`) is a sentence ("Orders of
-// the shop today") and a shape. Which computer, script or page answers it is the person's choice, kept beside the theme
+// The document says WHAT a tile needs, never WHERE it comes from. An own data entry (`own-1`) is a sentence ("Sign-ups for
+// the app today") and a shape. Which computer, script or page answers it is the person's choice, kept beside the theme
 // and never part of it, so a theme that is handed on names no computer, no address and no key.
 //
 // A tile does not know where it stands. A page places it by its catalogue block (`home.tile-1` for `tile-1`,
@@ -146,7 +146,7 @@ export interface OwnField {
   field: string;
 }
 export type Reads<H extends string, C extends string> = { hub: H } | { computer: string; reads: C } | OwnField;
-/** `unit`: a word after the value ("orders", "km"); for "money" the currency's three letters ("EUR"). "" for none. */
+/** `unit`: a word after the value ("sign-ups", "km"); for "money" the currency's three letters ("EUR"). "" for none. */
 interface Written {
   as: 'default' | Format;
   unit: string;
@@ -187,7 +187,7 @@ export interface ListTile {
 }
 /** Certain computers one below the other, each with the same values. All of the person's computers are a list's. */
 export interface ComputersTile {
-  /** `name`: what the person calls it ("Shop"). `computer`: an own data entry of the shape `computer`; two rows may name
+  /** `name`: what the person calls it ("App"). `computer`: an own data entry of the shape `computer`; two rows may name
    *  the same one. */
   rows: { name: string; computer: string }[];
   /** The columns in their order, no word twice. The Hub writes their heads and units. */
@@ -252,7 +252,7 @@ export const kindOf = (tile: object): TileKind | undefined => TILE_KINDS.find((k
 
 const STEP = /^[\p{L}\p{N}_-]+$/u;
 /** A field name: steps joined by dots, each a key of letters, digits, "_" or "-". One step may be "*": every item of the
- *  list there ("days.*.orders" is the orders of each day). At most five steps. */
+ *  list there ("days.*.signups" gives the sign-ups for each day). At most five steps. */
 export function isField(name: string): boolean {
   const steps = name.split('.');
   return steps.length <= 5 && steps.filter((s) => s === '*').length <= 1 && steps.at(0) !== '' && steps.every((s) => s === '*' || STEP.test(s));

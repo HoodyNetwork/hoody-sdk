@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB            AI                                     ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │   Chats   Agents  ▌Automations   Knowledge   Settings
+ Computers             │   Workflows   Loops  ▌TODOs
+ Files                 │  ‹ TODOs  Esc
+ Bots                  │  Fix rounding of response times  ! 2 runs need your OK                                  [Run…]
+ Email               3 │   #1
+ Domains               │
+ Board                 │  This step can let somebody else reach, read or use what is y… ! Needs your OK [Allow…] [Deny]
+ Demo                  │    Also         This step can let a computer send what a block holds back.
+ Vault                 │    Why it asks  ⚠ this removes every firewall rule of a computer
+                       │    It affects   computer "my-computer"
+On atlas ▾             │    The step     hoody firewall reset --computer 65f1c0ffee00000000000012 --yes
+ Programs & apps       │  This step can cost money. ! Needs your OK                                     [Allow…] [Deny]
+ Schedules             │    Why it asks  ⚠ this can cost money
+ Scripts               │    Price        It costs at most $12.40.
+ Logs                  │    The step     hoody domains register pebble-lantern.example --years 1 --max-charge-cents
+ Tunnels               │                 1240 -y
+ Notes                 │
+▌AI    Waiting for you │
+ VMs                   │
+                       │  Details
+                       │  Notes from Ada.
+                       │
+                       │
+                       │  Activity
+                       │  Comment · a person                                                             30 minutes ago
+Account                │  Started.
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

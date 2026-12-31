@@ -9,13 +9,14 @@ import { CoreQueryProvider } from '@core';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { BotLink, BotView, Change, Computer, LinkOffer } from './data';
+import { openLinkRow } from './link.testkit';
 import { LIMITS } from './logic';
 import { GiveLinkDrawer, LimitsDrawer, RepointDrawer } from './parts/LinkDrawers';
 import strings from './strings.en.json';
 
 const S = strings as Record<string, string>;
 const bot = { key: 'c1~global~chief', id: 'chief', uid: 'u-chief', name: 'Chief' } as BotView;
-const link = { cors: true, limits: { key_rpm: 60, bot_rpm: 120, key_concurrency: 4, bot_concurrency: 8 } } as unknown as BotLink;
+const link = { id: 'bu_first', cors: true, limits: { key_rpm: 60, bot_rpm: 120, key_concurrency: 4, bot_concurrency: 8 } } as unknown as BotLink;
 const offer: LinkOffer = { door: 'ready', suggestedLabel: 'quiet-amber-heron-bot', zone: 'bots.example.test' };
 
 const stubChange = <R, V>(calls: V[]) =>
@@ -58,6 +59,7 @@ describe('Give it a link', () => {
   it('the CORS choice is a setting switch, and the questions link sits in one closed Why', async () => {
     await give([]);
     const dlg = await screen.findByRole('dialog', { name: S['giveLink.title'] });
+    await openLinkRow(dlg, 'sites');
     expect(within(dlg).getByRole('switch', { name: S['giveLink.cors'] })).toBeChecked();
     expect(within(dlg).queryByRole('link', { name: S['limits.more'] })).toBeNull();
     await userEvent.click(within(dlg).getByRole('button', { name: S['giveLink.corsWhy'] }));
@@ -77,8 +79,10 @@ describe('Give it a link', () => {
     await give(calls);
     const dlg = await screen.findByRole('dialog', { name: S['giveLink.title'] });
     // The suggested name stands in the field: typed over.
+    await openLinkRow(dlg, 'name');
     await userEvent.clear(within(dlg).getByLabelText(S['giveLink.labelField'] as string));
     await userEvent.type(within(dlg).getByLabelText(S['giveLink.labelField'] as string), 'my-bot-link');
+    await openLinkRow(dlg, 'sites');
     await userEvent.click(within(dlg).getByRole('switch', { name: S['giveLink.cors'] }));
     await userEvent.click(within(dlg).getByRole('button', { name: S['giveLink.create'] }));
     expect(calls).toEqual([{ label: 'my-bot-link', cors: false }]);

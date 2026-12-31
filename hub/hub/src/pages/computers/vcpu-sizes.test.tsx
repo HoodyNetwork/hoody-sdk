@@ -92,7 +92,8 @@ describe('Get a computer: the size in each server row', () => {
     cleanup();
     const server = srv({ cpu: 16, ram: 64, ...over });
     render(<ServerPicker servers={[server]} value={server.id} onChange={() => {}} inRealm />);
-    return screen.getByRole('radio');
+    // The picked server, with its size said under the closed field.
+    return document.body;
   };
 
   it('a whole machine: dedicated cores, shared only by the user\'s own computers', () => {

@@ -10,6 +10,7 @@ import {
   confirmReason,
   initialCheckout,
   isUnknown,
+  quoteMoved,
   shortfall,
   walletOutdated,
   type CheckoutEvent,
@@ -115,6 +116,21 @@ describe('consent follows the price it was given on', () => {
     expect(confirmGate(requoted).ok).toBe(false);
     expect(run([{ type: 'confirmed' }], requoted).phase).toBe('review');
   });
+  it('a price that took the tick back is named with the one agreed to, until the person ticks, unticks or chooses anew', () => {
+    const ticked = run([{ type: 'consent', on: true }], review());
+    const dearer = run([{ type: 'quoted', quote: quote({ chargeCents: 1500 }) }], ticked);
+    expect(quoteMoved(dearer)).toEqual({ from: 1200, to: 1500 });
+    // Read anew in between, or moved twice: still from what was agreed to. Back at it: nothing to name.
+    const twice = run([{ type: 'marketStale' }, { type: 'quoted', quote: quote({ chargeCents: 900 }) }], dearer);
+    expect(quoteMoved(twice)).toEqual({ from: 1200, to: 900 });
+    expect(quoteMoved(run([{ type: 'quoted', quote: quote() }], twice))).toBeNull();
+    expect(quoteMoved(run([{ type: 'quoted', quote: quote({ subject: 'buy:other:' }) }], dearer))).toBeNull();
+    for (const e of [{ type: 'consent', on: true }, { type: 'planCleared' }] as const) expect(quoteMoved(run([e], dearer))).toBeNull();
+    const unticked = run([{ type: 'consent', on: false }, { type: 'quoted', quote: quote({ chargeCents: 1500 }) }], ticked);
+    expect(quoteMoved(unticked)).toBeNull();
+    const line = run([{ type: 'quoted', quote: quote({ lines: [{ label: 'mkt.bdTotal', cents: 1 }] }) }], ticked);
+    expect(quoteMoved(line)).toBe('terms');
+  });
   it('a new quote whose lines change (same total) clears consent too', () => {
     const ticked = run([{ type: 'consent', on: true }], review({ lines: [{ label: 'mkt.bdTotal', cents: 1000 }] }));
     expect(run([{ type: 'quoted', quote: quote({ lines: [{ label: 'mkt.bdTotal', cents: 1100 }] }) }], ticked).consent).toBe(false);
@@ -130,27 +146,53 @@ describe('consent follows the price it was given on', () => {
     const ticked = run([{ type: 'consent', on: true }], run([{ type: 'quoted', quote: attemptQuote('buy', q, env(5000, 300)) }]));
     expect(run([{ type: 'quoted', quote: attemptQuote('buy', q, env(6000, 200)) }], ticked).consent).toBe(true);
   });
-  // The same price for another purchase (a family link resolved to a new plan version) asks again.
+  // The same price for another purchase nobody chose (a family link resolved to a new plan version) asks again, also when the
+  // box stood as it opened.
   it('a same-price quote for another purchase (subject) clears consent', () => {
     const ticked = run([{ type: 'consent', on: true }], review({ subject: 'buy:planA:' }));
-    expect(run([{ type: 'quoted', quote: quote({ subject: 'buy:planB:' }) }], ticked).consent).toBe(false);
+    for (const s of [ticked, review({ subject: 'buy:planA:' })]) {
+      expect(run([{ type: 'quoted', quote: quote({ subject: 'buy:planB:' }) }], s).consent).toBe(false);
+      expect(run([{ type: 'quoted', quote: quote({ subject: 'buy:planB:', chargeCents: 1500 }) }], s).consent).toBe(false);
+    }
     expect(run([{ type: 'quoted', quote: quote({ subject: 'buy:planA:' }) }], ticked).consent).toBe(true);
   });
 });
 
 describe('the review', () => {
-  it('opens on the quote with consent off', () => {
-    const s = review();
-    expect(s.phase).toBe('review');
-    expect(s.consent).toBe(false);
+  const quoted = (o: Partial<CheckoutQuote>): CheckoutEvent => ({ type: 'quoted', quote: quote(o) });
+  const off = () => run([{ type: 'consent', on: false }], review());
+
+  it('a purchase opens with the agreement ticked, and so does another choice', () => {
+    const s = review({ subject: 'buy:a:1' });
+    expect(s).toMatchObject({ phase: 'review', consent: true });
+    expect(s.asks).toBeUndefined();
+    expect(run([{ type: 'planCleared' }, quoted({ subject: 'buy:a:12', chargeCents: 9900 })], s).consent).toBe(true);
+    expect(run([{ type: 'planCleared' }, quoted({ subject: 'upgrade:b:' })], s).consent).toBe(true);
+  });
+  it('another price of the same choice is asked about, also when nobody touched the box', () => {
+    const dearer = run([quoted({ chargeCents: 1500 })], review());
+    expect(dearer.consent).toBe(false);
+    expect(quoteMoved(dearer)).toEqual({ from: 1200, to: 1500 });
+    expect(run([{ type: 'marketStale' }, quoted({ chargeCents: 1500 })], review()).consent).toBe(false);
+  });
+  it('taken away by the person, or after a refusal, it is not ticked by itself again', () => {
+    for (const s of [off(), run([{ type: 'refused', word: { k: 'buy.refused' } }], posting())]) {
+      expect(s).toMatchObject({ consent: false, asks: true });
+      expect(run([quoted({})], s).consent).toBe(false);
+      expect(run([quoted({ subject: 'buy:b:1' })], s).consent).toBe(false);
+      expect(run([{ type: 'consent', on: true }], s)).toMatchObject({ consent: true, asks: false });
+    }
+  });
+  it('a payment for a server one has opens unticked', () => {
+    expect(review({ subject: 'pay:a1b2:' }).consent).toBe(false);
   });
   it('does not confirm without consent, with a shortfall, a block or an unreadable balance', () => {
-    expect(confirmGate(review())).toEqual({ ok: false, reason: 'consent' });
+    expect(confirmGate(off())).toEqual({ ok: false, reason: 'consent' });
     expect(confirmGate(run([{ type: 'consent', on: true }], review()))).toEqual({ ok: true });
     expect(confirmGate(run([{ type: 'consent', on: true }], review({ balanceCents: 880 })))).toEqual({ ok: false, reason: 'short' });
     expect(confirmGate(run([{ type: 'consent', on: true }], review({ blocked: { k: 'buy.noRoom' } })))).toEqual({ ok: false, reason: 'blocked' });
     expect(confirmGate(run([{ type: 'consent', on: true }], review({ balanceCents: null })))).toEqual({ ok: false, reason: 'balance' });
-    expect(run([{ type: 'confirmed' }], review()).phase).toBe('review');
+    expect(run([{ type: 'confirmed' }], off()).phase).toBe('review');
   });
   it('computes the shortfall', () => {
     expect(shortfall(quote({ balanceCents: 880 }))).toBe(320);

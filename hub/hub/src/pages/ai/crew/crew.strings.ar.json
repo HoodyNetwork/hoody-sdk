@@ -1,0 +1,18 @@
+{
+  "kit.model": "النموذج",
+  "kit.computer": "الجهاز",
+  "kit.agent": "الدور",
+  "kit.agentTip": "يحدد الدور ما يجيده الوكيل في هذه الدردشة والأدوات التي يمكنه استخدامها.",
+  "kit.folder": "المجلد",
+  "kit.approvals": "الموافقات",
+  "kit.all": "كل الخيارات",
+  "acc.left": "المتبقي: {{pct}}%",
+  "acc.week": "هذا الأسبوع",
+  "acc.hours": "5 ساعات",
+  "acc.leftName": "{{pool}}: يتبقى {{pct}}%، وتتجدد {{when}}",
+  "more.title": "تابع في مجلد",
+  "more.none": "تُدرج هنا المجلدات التي تدردش فيها.",
+  "shelf.label": "على {{computer}}",
+  "shelf.files": "الملفات",
+  "shelf.folder": "التغييرات"
+}

@@ -1,11 +1,11 @@
- Use your own domain for shop                                         [× Close]
+ Use your own domain for my-app                                       [× Close]
  Open this alias at an address on a domain you own, such as
  app.example.com.
  ──────────────────────────────────────────────────────────────────────────────
                                                                               █
  HTTPS for your domains                                                       █
  app.example.com ✓ HTTPS ready                                                █
- shop.example.net ! Waiting                                                   █
+ my-app.example.net ! Waiting                                                 █
    Weekly certificate limit reached for this domain's provider. You can check █
    again after Dec 8, 2026, 10:00 AM, or use a domain you registered yourself.█
  docs.example.org i Setting up                                   [Check again]█

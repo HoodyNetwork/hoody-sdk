@@ -1,0 +1,23 @@
+{
+  "terminal.name": "الطرفية {{n}}",
+  "terminal.new": "طرفية جديدة",
+  "terminal.running": "قيد التشغيل بالفعل على {{computer}}",
+  "terminal.none": "لا توجد طرفية أخرى قيد التشغيل",
+  "terminal.reading": "جار البحث عن الطرفيات قيد التشغيل…",
+  "terminal.failed": "لا يمكن قراءة الطرفيات قيد التشغيل الآن",
+  "terminal.closed": "أُغلقت {{name}} هنا، وما زالت تعمل على {{computer}}.",
+  "terminal.noNew": "تعذر فتح طرفية جديدة. أنهِ واحدة على {{computer}} أولاً.",
+  "terminal.end": "إنهاء {{name}}…",
+  "terminal.endTitle": "هل تريد إنهاء {{name}}؟",
+  "terminal.endBody": "يتوقف كل ما لا يزال يعمل فيها ويختفي نصها. لا يمكن التراجع عن ذلك.",
+  "terminal.endGo": "إنهاء الطرفية",
+  "terminal.endFailed": "تعذر إنهاء {{name}}. ربما ما زالت تعمل على {{computer}}.",
+  "add": "فتح واحدة أخرى",
+  "close": "إغلاق {{name}}، وستبقى قيد التشغيل",
+  "rename": "إعادة تسمية {{name}}",
+  "more": "{{n}} أخرى",
+  "moreName": "{{n}} أخرى، غير ظاهرة في الصف",
+  "undo": "تراجع",
+  "in": "{{shell}} في {{folder}}",
+  "ssh": "متصل بـ {{host}}"
+}

@@ -35,9 +35,12 @@ export function ReleaseButton({ t, code, release, onNote, onClose }: { onClose?:
         onOpenChange={(next) => { if (!next) close(); }}
         tone="danger"
         title={t('release.title', { code })}
+        sign="key"
+        why={t('tip.code.custom')}
+        body={t('release.never')}
         confirmIcon="lock"
-        consequenceIcons={['x', 'share', 'lock', 'info']}
-        consequences={[t('release.gone'), t('release.kept'), t('release.never'), t('release.counts')]}
+        consequenceIcons={['x', 'info', 'share']}
+        consequences={[t('release.gone'), t('release.counts'), t('release.kept')]}
         confirmLabel={t('release.confirm')}
         cancelLabel={t('release.keep')}
         onConfirm={() => void go()}

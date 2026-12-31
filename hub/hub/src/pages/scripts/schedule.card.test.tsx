@@ -8,6 +8,7 @@ import { OverviewTab, schedWhy } from './parts/OverviewTab';
 import strings from './strings.en.json';
 
 const idle = () => ({ mutateAsync: async () => ({ data: null }), isPending: false, pending: false, held: () => [], readBack: async () => false, dismissHeld: () => undefined, holdOf: async () => undefined });
+vi.mock('../computers/linkWho', () => ({ useLinkWho: () => 'who' }));
 vi.mock('./data', () => ({
   useUsage: () => ({ data: undefined, isPending: true, isError: false, refetch: async () => undefined }),
   useFailures: () => ({ data: undefined, isPending: true, isError: false, refetch: async () => undefined }),

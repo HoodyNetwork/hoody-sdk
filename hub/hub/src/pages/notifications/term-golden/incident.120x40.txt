@@ -10,7 +10,7 @@
  Vault                 │  ▌• Network incident in Frankfurt                                             12 minutes ago ⋯
                        │     ✗ Error   From Hoody   Computers on fra-7 may be unreachable. We are working on it.
 On atlas ▾             │
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

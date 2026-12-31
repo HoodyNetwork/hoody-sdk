@@ -10,7 +10,7 @@
  Vault                 │ This Bot will belong only to the Personal                                                    █
                        │ realm.                                                                                       █
 On atlas ▾             │ ─────────────────────────────────────────────────────────────────────────────────────────────█
- Programs              │ Which model answers you?                                                                     █
+ Programs & apps       │ Which model answers you?                                                                     █
  Schedules             │                                                                                              █
  Scripts               │ (•) Hoody Free                                                                               █
  Logs                  │     Included                                                                                 █
@@ -26,15 +26,15 @@ On atlas ▾             │ ─────────────────
                        │     Helpers do the longer work for this Bot.                                                 █
 Account                │                                                                                              █
  Plans & Billing       │ Instructions (optional)                                                                      █
- Referrals             │ │ For example: Keep answers short. Ask me before you spend money.                            █
- Keys and tokens       │                                                                                              █
- API                   │ You can change the model, instructions, helpers, voice and more later in the Bot's settings. ▀
+ Referrals             │ │ For example: Keep answers short. Ask me before you spend money.
+ Keys and tokens       │
+ API                   │ You can change the model, instructions, helpers, voice and more later in the Bot's settings.
  Notifications      26 │ ─────────────────────────────────────────────────────────────────────────────────────────────
  Account               │ Permissions and access
                        │
  + Rent servers        │ ─────────────────────────────────────────────────────────────────────────────────────────────
  Guide                 │
- Support             2 │ Allow everything                                                                     [■ on ]
-                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Support             2 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │ ! Allow everything is on
 hub.example.test       │                                                                          [Cancel]  Create Bot
  Page shortcuts paused

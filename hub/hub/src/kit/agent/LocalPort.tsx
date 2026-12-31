@@ -75,7 +75,7 @@ export function LocalPort({ open, name, label, close }: { open: LocalOpen; name:
       <div className={s.localCard}>
         <p className={s.localText}>{t('local.web', { n, name })}</p>
         <div className={s.localActions}>
-          <Button size="sm" variant="primary" iconEnd="external" aria-label={t('mark.open', { label })} onPress={() => { openOutside(open.href, { shownAs: maskAddress(open.href) }); }}>
+          <Button size="sm" variant="primary" {...(host?.beside ? {} : { iconEnd: 'external' as const })} aria-label={t('mark.open', { label })} onPress={() => { if (host?.beside) { close(); host.beside({ url: open.href }); } else openOutside(open.href, { shownAs: maskAddress(open.href) }); }}>
             {t('local.open')}
           </Button>
           {board && (

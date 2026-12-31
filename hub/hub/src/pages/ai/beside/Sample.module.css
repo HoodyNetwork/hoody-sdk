@@ -1,0 +1,21 @@
+.page { position: absolute; inset: 0; overflow: auto; background: #fff; color: #1c1c1a; font: 400 15px/24px var(--font-text); }
+.page nav { display: flex; gap: 24px; padding: 16px 32px; border-block-end: 1px solid #e8e8e4; color: #6a6a64; font-size: 14px; }
+.page nav b { margin-inline-end: auto; color: #1c1c1a; }
+.page main { max-inline-size: 560px; padding: 40px 32px; }
+.page h1 { margin: 0 0 12px; font: 600 30px/36px var(--font-text); letter-spacing: -.02em; }
+.page h2 { margin: 32px 0 8px; font: 600 19px/26px var(--font-text); }
+.page p { margin: 0; }
+.page pre { overflow-x: auto; margin: 16px 0 0; padding: 14px 16px; border-radius: 8px; background: #f4f4f0; font: 400 13px/20px var(--font-mono); }
+.term { position: absolute; inset: 0; margin: 0; padding: 16px; background: #141413; color: #e8e8e2; font: 400 13px/21px var(--font-mono); white-space: pre-wrap; }
+.term i { display: inline-block; inline-size: 8px; block-size: 16px; background: #e8e8e2; vertical-align: text-bottom; }
+.desktop { position: absolute; inset: 0; overflow: hidden; background: #33404f; color: #1c1c1a; font: 500 12px/16px var(--font-text); }
+.desktop > section { position: absolute; overflow: hidden; border: 1px solid #1b232d; background: #fff; }
+.desktop > section:first-child { inset: 5% 14% 34% 5%; }
+.desktop > section:nth-child(2) { inset: 48% 5% 9% 26%; }
+.desktop header { display: flex; align-items: center; gap: 6px; block-size: 28px; padding-inline: 10px; background: #e6e6e0; }
+.desktop header i { inline-size: 9px; block-size: 9px; background: #b5b5ad; }
+.desktop header b { margin-inline: auto; font-weight: 500; }
+.desktop section > div { position: absolute; inset: 28px 0 0; }
+.desktop footer { position: absolute; inset: auto 0 0; display: flex; align-items: center; gap: 18px; block-size: 32px; padding-inline: 14px; background: #1b232d; color: #e8e8e2; }
+.desktop footer b { font-weight: 500; }
+.desktop footer span { margin-inline-start: auto; }

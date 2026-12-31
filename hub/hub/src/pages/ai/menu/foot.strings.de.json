@@ -1,0 +1,15 @@
+{
+  "title": "Alle Agenten auf {{computer}}",
+  "control": "Pause / Stopp",
+  "control.name": "Agenten pausieren oder stoppen",
+  "state.paused": "Pausiert",
+  "state.unsure": "Evtl. pausiert",
+  "pause": "Agenten auf {{computer}} pausieren",
+  "pause.help": "Sie halten vor ihrem nächsten Schritt an",
+  "resume": "Agenten auf {{computer}} fortsetzen",
+  "again": "Erneut prüfen",
+  "unsure.help": "Auf die letzte Änderung kam keine Antwort",
+  "unread.help": "Es ließ sich nicht lesen, ob die Agenten pausiert sind",
+  "stop": "Alles stoppen",
+  "stop.help": "Fragt dich vorher"
+}

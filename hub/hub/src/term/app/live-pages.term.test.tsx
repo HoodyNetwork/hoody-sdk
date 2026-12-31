@@ -65,6 +65,17 @@ function walk(dir: string, out: string[] = []): string[] {
   return out;
 }
 
+/** The fixture world is read only in fixture mode: straight after the question, or after more conditions that all have to
+ *  hold (`&&`). An "or" beside it would open the way for a live page. */
+const guarded = (code: string): boolean => /\bfixtureModeActive\(\)(?:\s*&&(?:[^?|:;]|\?\.)*)?\s*\?\s*fixtureComputer\(/.test(code);
+
+test('what counts as a guarded fixture read', () => {
+  expect(guarded("fixtureModeActive() ? fixtureComputer('a') : null")).toBe(true);
+  expect(guarded("fixtureModeActive() && k?.id === 'a' && !m.has('a') ? fixtureComputer('a') : null")).toBe(true);
+  for (const open of ["fixtureComputer('a')", "k ? fixtureComputer('a') : null", "fixtureModeActive() || k ? fixtureComputer('a') : null",
+    "fixtureModeActive() && k || m ? fixtureComputer('a') : null", "fixtureModeActive() ? null : fixtureComputer('a')", "fixtureModeActive() && k ? null : fixtureComputer('a')"]) expect(guarded(open), open).toBe(false);
+});
+
 test('live modules guard fixture reads', () => {
   const bad: string[] = [];
   for (const f of walk(path.join(HUB, 'src', 'pages'))) {
@@ -73,7 +84,7 @@ test('live modules guard fixture reads', () => {
     const lines = fs.readFileSync(f, 'utf8').split('\n');
     lines.forEach((line, i) => {
       const code = line.replace(/\/\/.*$/, '');
-      if (/\bfixtureComputer\(/.test(code) && !/\bfixtureModeActive\(\)\s*\?\s*fixtureComputer\(/.test(code)) bad.push(`${rel}:${i + 1} fixtureComputer outside fixture mode`);
+      if (/\bfixtureComputer\(/.test(code) && !guarded(code)) bad.push(`${rel}:${i + 1} fixtureComputer outside fixture mode`);
     });
   }
   expect(bad).toEqual([]);

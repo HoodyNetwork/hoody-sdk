@@ -10,7 +10,7 @@
  Vault                 │     on atlas
                        │     Anthropic's terms for Claude Code
 On atlas ▾             │
- Programs              │     ── Claude on atlas ───────────────────────────────────────────────────────────────────────
+ Programs & apps       │     ── Claude on atlas ───────────────────────────────────────────────────────────────────────
  Schedules             │
  Scripts               │     Claude is not installed                          Open a terminal to install  Do it myself
  Logs                  │

@@ -28,7 +28,11 @@ type Page = Parameters<typeof renderPage>[0];
 async function promptOf(page: Page, opts: Parameters<typeof renderPage>[1] = {}): Promise<{ has: (want: string) => Promise<void>; now: () => string; r: RenderedPage }> {
   const r = await renderPage(page, opts);
   const user = userEvent.setup();
-  await user.click(await screen.findByRole('button', { name: 'Use with your agent' }, { timeout: 30_000 }));
+  if (page === computers || (page === bots && !opts.state)) {
+    // Computers, and Bots with computers: an entry of the head's menu. While the Bots' computers are not read, or can't be, it is a button.
+    await user.click(await screen.findByRole('button', { name: page === computers ? 'More for computers' : 'More actions' }, { timeout: 30_000 }));
+    await user.click(await screen.findByRole('menuitem', { name: /^Use with your agent…?$/ }));
+  } else await user.click(await screen.findByRole('button', { name: 'Use with your agent' }, { timeout: 30_000 }));
   const sheet = await screen.findByRole('dialog', { name: 'Use with your agent' });
   await user.click(within(sheet).getByRole('radio', { name: 'Your own agent' }));
   const main = within(within(sheet).getByRole('list', { name: 'Choose a task' })).getAllByRole('listitem')[0]!;
@@ -65,14 +69,15 @@ describe('agent hint scope, per page, from the live context', () => {
     await has(`${PICK}\n${REALM}\n`);
   }, 120_000);
 
+  // Without a filter both open calmly (the newest note, what waits); the lists carry the action.
   it('Notes and Bots without a computer filter: Notes asks which computer, Bots names the realm\'s computers', async () => {
-    const n = await promptOf(notes, { path: '/notes' });
+    const n = await promptOf(notes, { path: '/notes?all=1' });
     await n.has(`${PICK}\n${REALM}\n`);
     n.r.unmount();
-    const b = await promptOf(bots, { path: '/bots' });
+    const b = await promptOf(bots, { path: '/bots?view=all' });
     await b.has(`${REALM}\n- Computers: every computer in this realm\n`);
     b.r.unmount();
-    const ba = await promptOf(bots, { path: '/bots', realm: 'all' });
+    const ba = await promptOf(bots, { path: '/bots?view=all', realm: 'all' });
     await ba.has(`${ALL}\n- Computers: every computer, in all realms\n`);
   }, 120_000);
 
@@ -110,12 +115,12 @@ describe('agent hint scope, per page, from the live context', () => {
   }, 120_000);
 
   it('Notes filtered to a computer names it, also while its computer list never answers or has failed', async () => {
-    const n = await promptOf(notes, { path: `/notes?computer=${ATLAS.id}` });
+    const n = await promptOf(notes, { path: `/notes?all=1&computer=${ATLAS.id}` });
     await n.has(ON_ATLAS);
     n.r.unmount();
     // The filter is held, not resolved, in these states; the prompt still names it, never "not chosen".
     for (const state of ['computersPending', 'computersFailed']) {
-      const p = await promptOf(notes, { state, path: `/notes?computer=${ATLAS.id}` });
+      const p = await promptOf(notes, { state, path: `/notes?all=1&computer=${ATLAS.id}` });
       await p.has(ON_ATLAS);
       expect(p.now(), state).not.toContain('not chosen');
       p.r.unmount();

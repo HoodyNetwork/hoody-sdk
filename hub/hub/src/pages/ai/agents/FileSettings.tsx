@@ -11,15 +11,17 @@
 //     computer, realm) for the page's life, so leaving the agent and coming back still shows it, and the rows and the
 //     file editor keep waiting until it is proved or the person stops tracking it. Its answer is told only to the rows
 //     on screen then; a page left meanwhile is never touched.
+import { ActionLink } from '../auto/actionLink';
 import { capture, useCurrentComputer } from '@core';
-import { Band, Button, Code, ConfirmDialog, Select, SettingGroup, SettingRow, SettingSwitch, SubSection, Tag, TextButton, TextField, formatNumber, levelRefused, useStrings, type OutcomeLike, type SectionState } from '@kit';
+import { Band, Code, ConfirmDialog, Row, SettingGroup, SettingRow, SettingSwitch, SubSection, Tag, TextButton, TextField, formatNumber, levelRefused, useStrings, type OutcomeLike, type SectionState } from '@kit';
+import { Choose as Select } from '../place/Choose';
 import { Fragment, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { ROUNDS_DEFAULT, ROUNDS_MAX, ROUNDS_MIN, effective, reviewValues, writeMember, type MemberRead, type MemberValue, type ReviewMember } from './autoReview';
 import {
   COMPACTION_MAX, COMPACTION_MIN, FILE_KEYS, MAX_PARALLEL_LIMIT, MAX_STEPS_LIMIT, PARALLEL_AUTO, PARALLEL_OFF, REPLY_JSON, TEMPERATURE_MAX,
   checkInput, fileValues, writeKey, type FileKey, type FileValue, type InputProblem,
 } from './frontmatter';
-import { idText } from '../logic';
+import { idText, nameOfSpec } from '../logic';
 import { ReviewModel, type ModelMember, type PickRefusal } from './ReviewModel';
 import { ReviewThink, type LevelMember } from './ReviewThink';
 import { createSourceStore, type SourceStore } from './source';
@@ -29,6 +31,7 @@ import strings from './FileSettings.strings.en.json';
 type T = ReturnType<typeof useStrings<typeof strings>>;
 
 export interface AgentFileSettingsProps {
+  modelWindow?: { member: ModelMember | null; pick: (member: ModelMember | null) => void };
   /** The agent's name (its file's stem). */
   name: string;
   /** Hoody owns the agent's file: the rows are read-only. */
@@ -126,7 +129,7 @@ function stateWord(t: T, v: FileValue): string {
   }
 }
 
-export function AgentFileSettings({ name, productOwned, blocked = false, onSaved, onHeldChange, api: given, realm }: AgentFileSettingsProps) {
+export function AgentFileSettings({ modelWindow, name, productOwned, blocked = false, onSaved, onHeldChange, api: given, realm }: AgentFileSettingsProps) {
   const t = useStrings(strings);
   const computer = useCurrentComputer();
   // The place the rows opened in. With no computer there is no place to keep an attempt for: the rows keep their own.
@@ -167,7 +170,8 @@ export function AgentFileSettings({ name, productOwned, blocked = false, onSaved
   // The row whose editor sent the running save: it keeps its editor until the save has settled and the editor closed.
   const [busyKey, setBusyKey] = useState<RowKey | null>(null);
   // The review model whose chooser is open.
-  const [picking, setPicking] = useState<ModelMember | null>(null);
+  const [localModel, setLocalModel] = useState<ModelMember | null>(null);
+  const setPicking = modelWindow?.pick ?? setLocalModel;
 
   const held = view.save === 'saving' || view.save === 'unsure';
   // A typed value counts too: the file editor writing the file meanwhile would close the row and drop it.
@@ -245,7 +249,7 @@ export function AgentFileSettings({ name, productOwned, blocked = false, onSaved
 
   // A model pick the chooser did not let through: nothing was sent.
   const refusedPick = (member: ModelMember, spec: string, why: PickRefusal) =>
-    setSaid({ key: member, out: { kind: 'not_sent' }, detail: why === 'unread' ? t('review.pick.unread') : t('review.pick.cannot', { model: spec }) });
+    setSaid({ key: member, out: { kind: 'not_sent' }, detail: why === 'unread' ? t('review.pick.unread') : t('review.pick.cannot', { model: nameOfSpec(spec) }) });
 
   const check = async (): Promise<boolean> => {
     // Only a save still of unknown outcome is checked: an earlier Check again (a kept toast) after it settled does nothing.
@@ -367,6 +371,8 @@ export function AgentFileSettings({ name, productOwned, blocked = false, onSaved
     return <Tag tone={odd ? 'warn' : 'neutral'} {...(odd ? { tip: r.state === 'twice' ? t('review.twice') : t('ignored') } : {})}>{word}</Tag>;
   };
   const members = review && review.ok ? review.members : null;
+  const requested = modelWindow ? modelWindow.member : localModel;
+  const picking = requested && members && canEdit && members[requested].state !== 'twice' ? requested : null;
   // While the switch's own save is out or unsure, it shows what was sent; otherwise what the file says.
   const sentRead = held && attempt.row === 'enabled' ? reviewValues(view.draft) : null;
   const enabledRead = sentRead && sentRead.ok ? sentRead.members.enabled : members?.enabled;
@@ -382,10 +388,15 @@ export function AgentFileSettings({ name, productOwned, blocked = false, onSaved
         // noDetails: the store keeps only the outcome and the agent's code; the sentence says what it means.
         detail={rowDetail(m)}
         onCheck={rowCheck(m)}
-        actions={<Button size="sm" variant="secondary" isDisabled={!canEdit || r.state === 'twice'} busy={busyKey === m && view.save === 'saving'} onPress={() => setPicking(m)}>{t('review.change')}</Button>}
       >
-        {spec ? <Code>{idText(spec)}</Code> : t('review.auto')}{' '}
-        {stateTag(r)}
+        <Row gap={2} align="center" wrap>
+          <ReviewModel
+            member={m} name={name} value={spec} target={computer} realm={realm ?? capture(computer).realm ?? null}
+            isOpen={picking === m} onOpenChange={(open) => setPicking(open ? m : null)} isDisabled={!canEdit || r.state === 'twice' || (busyKey === m && view.save === 'saving')}
+            onPick={(to, model) => void saveMember(to, model)} onRefused={refusedPick}
+          />
+          {stateTag(r)}
+        </Row>
       </SettingRow>
     );
   };
@@ -469,7 +480,10 @@ export function AgentFileSettings({ name, productOwned, blocked = false, onSaved
         </SettingGroup>
       )}
       {unsure && <TextButton onPress={() => setStopAsk(true)} isDisabled={view.reading}>{t('stop')}</TextButton>}
-      <ConfirmDialog
+      {modelWindow && <ActionLink prefix="settings-" review={(what) => {
+        if (what === 'stop' && unsure && !view.reading) setStopAsk(true);
+      }} />}
+      <ConfirmDialog sign="ai"
         overlayId="ai-agent-file-setting-stop"
         isOpen={stopAsk}
         onOpenChange={setStopAsk}
@@ -479,18 +493,6 @@ export function AgentFileSettings({ name, productOwned, blocked = false, onSaved
         confirmLabel={t('stop.confirm')}
         onConfirm={stop}
       />
-      {members && (
-        <ReviewModel
-          member={picking}
-          name={name}
-          value={picking && members[picking].state === 'set' ? String((members[picking] as { value: MemberValue }).value) : ''}
-          target={computer}
-          realm={realm ?? capture(computer).realm ?? null}
-          onClose={() => setPicking(null)}
-          onPick={(m, spec) => void saveMember(m, spec)}
-          onRefused={refusedPick}
-        />
-      )}
     </SubSection>
   );
 }

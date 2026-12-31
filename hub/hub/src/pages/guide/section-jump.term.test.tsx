@@ -36,7 +36,7 @@ const TOP = 'Every computer comes with its own agent';
 /** A row of the Keyboard section's table (near the end of the page). */
 const KEY_ROW = 'Search or jump to anything';
 const BUILD = "See the Hub's own calls";
-const REALMS = 'One realm per client, project or experiment';
+const REALMS = 'One realm for staging, one for production';
 
 test('control: the Guide opens at its top, the later sections below the frame', async () => {
   s = await renderPage({ page: 'guide', cols: 120, rows: 40 });

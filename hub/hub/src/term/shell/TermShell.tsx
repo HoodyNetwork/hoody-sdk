@@ -27,6 +27,7 @@ import { ShellDataProvider, switchTarget, useShellData } from '../../shell/conte
 import { LeaveConfirm } from '../../shell/LeaveConfirm';
 import { LiveShellData } from '../../shell/live';
 import { usePageHeaderShown } from './headerShown';
+import { OneFileSlot } from '../../shell/OneFileSlot';
 import { OtpDialog } from '../../shell/OtpDialog';
 import { ShellView, ShownPageWait } from '../../shell/pageHost';
 import { ContributionsProvider } from '../../shell/contributions';
@@ -49,7 +50,7 @@ import { editorFocusedIn, onAnyFocus } from '../prim/focus';
 import { Above, opaqueRaw, TOP_Z, topKeySource, useGlobalKey, useLayerCount } from '../prim/Overlay';
 import { hintFor, hintWords, joinHint, useHintVersion, useKeySource } from '../prim/hintScope';
 import { focusMark } from '../prim/FocusInk';
-import { focusSearch } from '../prim/searchPresence';
+import { focusSearch, openCommands } from '../prim/searchPresence';
 import { cellWidth } from '../prim/TableCells';
 import { demoMounted } from '../app/demo-flag';
 import { hubKey } from './hubKey';
@@ -382,9 +383,10 @@ function ShellFrame({ pages, keymap, onQuit, onSuspend, children }: TermShellPro
 
   const actions = useMemo<ShellActions>(() => ({
     palette: () => setPalette((v) => !v),
-    // `/`: the newest search field that can take the focus, whatever has it now (prim/searchPresence). None: the note,
-    // and the typing guard goes up, so the word the person meant to search for does not run as shortcuts.
-    search: () => { if (focusSearch()) return true; keymap.note(tt('status.noSearch')); keymap.stray(); return false; },
+    // `/`: the newest search field that can take the focus, whatever has it now (prim/searchPresence), else the
+    // commands of the message box on the screen. Neither: the note, and the typing guard goes up, so the word the person meant to
+    // search for does not run as shortcuts.
+    search: () => { if (focusSearch() || openCommands()) return true; keymap.note(tt('status.noSearch')); keymap.stray(); return false; },
     help: () => setSheet(true),
     sidebar: () => { if (latest.current.wide) setSideHidden((v) => !v); else openMenu('nav'); },
     ask: toggleAsk,
@@ -467,6 +469,7 @@ function ShellFrame({ pages, keymap, onQuit, onSuspend, children }: TermShellPro
       <LeaveConfirm />
       <SignOutConfirm />
       <OtpDialog />
+      <OneFileSlot />
       <TermLock />
       <Toaster />
       <TermPendingNotices />

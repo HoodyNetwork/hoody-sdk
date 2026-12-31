@@ -8,14 +8,16 @@ import { QueryClientProvider } from '@tanstack/react-query';
 // eslint-disable-next-line no-restricted-imports -- a router harness: the tables read the URL; not page code
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import type { ReactElement } from 'react';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ATLAS_ID, CEDAR_ID, GRANITE_ID, listAnswer, shareRules, shareStates, shareWire, sharedWithAtlas } from './fixtures';
 import { shareRoutes } from './routes';
 import { SharesSection } from './SharesSection';
+import type { ShareTile } from './ShareTiles';
 import { SHARE_SENTENCES } from './state';
-import strings from './strings.en.json';
+import { interpolate } from '@kit';
+import words from './strings.en.json';
 import { answers, containersRoute, fixtureWorld, reply } from '@core';
 
 let history = createMemoryHistory({ initialEntries: ['/'] });
@@ -35,6 +37,11 @@ const show = (node: ReactElement, rules: FixtureRule[]) => {
 };
 const toCedar = (w: Record<string, unknown>) => ({ ...w, target_computer_id: CEDAR_ID });
 const ATLAS = { id: ATLAS_ID };
+const strings = {
+  ...words,
+  'given.title': interpolate(words['given.title'], { name: 'atlas' }),
+  'received.title': interpolate(words['received.title'], { name: 'atlas' }),
+};
 const list = (name: string) => screen.findByRole('list', { name }, { timeout: 8000 });
 const rowOf = async (name: string, text: string) => (await within(await list(name)).findAllByText(text))[0]!.closest('li') as HTMLElement;
 async function menuOf(row: HTMLElement): Promise<string[]> {
@@ -52,7 +59,49 @@ const cedarRow = fixtureWorld.computers.find((c) => c.id === CEDAR_ID)!;
 /** Another cedar whose id ends like cedar's: the same handle (cedar.00c3), so Files could not tell them apart. */
 const twinCedar = reply(containersRoute, () => ({ status: 200, body: { data: { computers: [{ ...cedarRow, id: 'dddddddd00000000000000c3' }, ...fixtureWorld.computers] } } }));
 
-afterEach(() => { cleanup(); window.history.replaceState({}, '', '/'); });
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); window.history.replaceState({}, '', '/'); });
+
+describe('a share on a phone', () => {
+  const phone = () => vi.stubGlobal('matchMedia', (q: string) => ({ matches: /width|coarse/.test(q), media: q, onchange: null, addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false }));
+  const buttons = (row: HTMLElement) => within(row).getAllByRole('button').map((b) => b.textContent).filter((x) => x !== '');
+
+  it('opens its folder by a press on the row, and Stop sharing in the menu asks before sending', async () => {
+    phone();
+    const sent: string[] = [];
+    show(<SharesSection computer={ATLAS} canWrite />, shareRules({ shares: [toCedar(shareStates.readWrite)], sent }));
+    const row = await rowOf(strings['given.title'], '/srv/data');
+    expect(buttons(row)).not.toContain('Browse files');
+    expect(buttons(row)).not.toContain(strings['stop.go']);
+    expect(await menuOf(row)).toContain(strings['act.stop']);
+    await pick(row, strings['act.stop']);
+    expect(await screen.findByRole('alertdialog')).toHaveTextContent('Stop sharing /srv/data?');
+    expect(sent).toEqual([]);
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    await userEvent.click(within(row).getByRole('button', { name: /^\/srv\/data/ }));
+    await waitFor(() => expect(landed()).toMatchObject({ path: '/srv/data' }));
+  }, 40000);
+
+  it('that is off or failed shows what makes it work again, once', async () => {
+    phone();
+    show(<SharesSection computer={ATLAS} canWrite />, shareRules({ shares: [{ ...shareStates.off, source_path: '/srv/off' }, { ...shareStates.failed, source_path: '/srv/failed' }] }));
+    for (const [path, act] of [['/srv/off', strings['act.turnOn']], ['/srv/failed', strings['act.tryAgain']]] as const) {
+      const row = await rowOf(strings['given.title'], path);
+      expect(buttons(row)).toContain(act);
+      expect(buttons(row)).not.toContain('Browse files');
+      expect(await menuOf(row)).not.toContain(act);
+    }
+  }, 40000);
+
+  it('from a stopped computer leads to that computer', async () => {
+    phone();
+    show(<SharesSection computer={ATLAS} canWrite />, shareRules({ shares: [sharedWithAtlas] }));
+    const row = await rowOf(strings['received.title'], '/data/photos');
+    expect(buttons(row)).toContain('Open on cedar');
+    expect(buttons(row)).not.toContain('Browse files');
+    expect(await menuOf(row)).toEqual(['Copy where it appears on atlas', strings['act.stop']]);
+  }, 40000);
+});
 
 describe('SharesSection: this computer', () => {
   it('lists what atlas shares and what is shared with it, each with its own state and words', async () => {
@@ -73,16 +122,59 @@ describe('SharesSection: this computer', () => {
     expect(within(received).getByText(`from cedar · ${strings['access.readonly']}`)).toBeInTheDocument();
   }, 40000);
 
+  it('says it can take a minute only while it can: not of a share set long ago, still of one that does not say when', async () => {
+    const set = (id: string, updated_at: string | undefined) => ({ ...shareStates.on, id, source_path: `/srv/${id}`, target_computer_id: GRANITE_ID, updated_at, ...(updated_at === undefined ? { created_at: undefined } : {}) });
+    show(<SharesSection computer={ATLAS} />, shareRules({ shares: [set('now', new Date().toISOString()), set('long', '2026-01-02T03:04:05.000Z'), set('unsaid', undefined)] }));
+    const minute = /It can take a minute to appear/;
+    expect(within(await rowOf(strings['given.title'], '/srv/now')).getByText(minute)).toBeInTheDocument();
+    expect(within(await rowOf(strings['given.title'], '/srv/unsaid')).getByText(minute)).toBeInTheDocument();
+    const long = await rowOf(strings['given.title'], '/srv/long');
+    expect(within(long).queryByText(minute)).toBeNull();
+    expect(within(long).getByText(strings['pill.on'])).toBeInTheDocument();
+  }, 40000);
+
   it('links into Files: the folder, and where it appears only on a listed computer with a path the servers mount', async () => {
     show(<SharesSection computer={ATLAS} />, shareRules({ shares: [toCedar(shareStates.readWrite), toCedar(shareStates.legacy), { ...shareStates.on, target_computer_id: GRANITE_ID }] }));
-    // The folder title opens it directly; Open folder and the rest sit in the frameless menu.
+    // The title opens the original. Only the other actions belong in the menu.
     const rw = await rowOf(strings['given.title'], '/srv/data');
     expect(within(rw).getByRole('button', { name: '/srv/data' })).toBeInTheDocument();
-    expect(await menuOf(rw)).toEqual([strings['act.open'], 'Open on cedar', 'Copy where it appears on cedar']);
+    expect(within(rw).queryByText(strings['stop.go'])).toBeNull();
+    expect(await menuOf(rw)).toEqual(['Open on cedar', 'Copy where it appears on cedar']);
     // An older share's stored path is not one the servers mount: no "Open on", the copy keeps what the API said.
-    expect(await menuOf(await rowOf(strings['given.title'], '/home/ada/old'))).toEqual([strings['act.open'], 'Copy where it appears on cedar']);
+    expect(await menuOf(await rowOf(strings['given.title'], '/home/ada/old'))).toEqual(['Copy where it appears on cedar']);
     // A receiver the Hub does not list has no link.
-    expect(await menuOf(await rowOf(strings['given.title'], '/home/ada/projects'))).toEqual([strings['act.open'], `Copy where it appears on ${strings['computer.unknown']}`]);
+    expect(await menuOf(await rowOf(strings['given.title'], '/home/ada/projects'))).toEqual([`Copy where it appears on ${strings['computer.unknown']}`]);
+  }, 40000);
+
+  it('offers Stop sharing once on a received folder and asks before sending', async () => {
+    const sent: string[] = [];
+    show(<SharesSection computer={ATLAS} canWrite />, shareRules({ shares: [sharedWithAtlas], sent }));
+    const row = await rowOf(strings['received.title'], '/data/photos');
+    expect(await menuOf(row)).toEqual(['Open the original on cedar', 'Copy where it appears on atlas', strings['act.stop']]);
+    expect(within(row).queryByRole('button', { name: strings['stop.go'] })).toBeNull();
+    await pick(row, strings['act.stop']);
+    const dialog = await screen.findByRole('alertdialog');
+    expect(dialog).toHaveTextContent('Stop sharing /data/photos?');
+    expect(sent).toEqual([]);
+    await userEvent.click(within(dialog).getByRole('button', { name: strings['stop.go'] }));
+    await waitFor(() => expect(sent).toEqual(['DELETE /storage/shares/sh_0101 null']));
+  }, 40000);
+
+  // Sharing the folder again is refused while the old share stands (ShareDialog's `exists`, the API's one share of a folder with a computer).
+  it('a share an older version made asks to be stopped first, and Stop sharing stands beside those words', async () => {
+    const sent: string[] = [];
+    show(<SharesSection computer={ATLAS} canWrite />, shareRules({ shares: [toCedar(shareStates.legacy), toCedar(shareStates.readWrite)], sent }));
+    const old = await rowOf(strings['given.title'], '/home/ada/old');
+    expect(within(old).getByText(/Stop sharing the folder, then share it again\./)).toBeInTheDocument();
+    // Once in the row: no second one in the menu, and none on a share that works.
+    expect(await menuOf(old)).not.toContain(strings['act.stop']);
+    expect(within(await rowOf(strings['given.title'], '/srv/data')).queryByRole('button', { name: strings['stop.go'] })).toBeNull();
+    await userEvent.click(within(old).getByRole('button', { name: strings['stop.go'] }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(dialog).toHaveTextContent('Stop sharing /home/ada/old?');
+    expect(sent).toEqual([]);
+    await userEvent.click(within(dialog).getByRole('button', { name: strings['stop.go'] }));
+    await waitFor(() => expect(sent).toEqual(['DELETE /storage/shares/sh_0007 null']));
   }, 40000);
 
   it('each action opens the folder on the computer that holds it: source and target never mixed', async () => {
@@ -105,7 +197,7 @@ describe('SharesSection: this computer', () => {
     // atlas is unique: its links stay; both cedars read cedar.00c3, so nothing opens on cedar. The copy stays.
     const given = await rowOf(strings['given.title'], '/srv/data');
     expect(within(given).getByRole('button', { name: '/srv/data' })).toBeInTheDocument();
-    expect(await menuOf(given)).toEqual([strings['act.open'], 'Copy where it appears on cedar']);
+    expect(await menuOf(given)).toEqual(['Copy where it appears on cedar']);
     const received = await rowOf(strings['received.title'], '/data/photos');
     // Its giver is stopped: no way to its files here either.
     expect(within(received).queryByRole('button', { name: '/data/photos' })).toBeNull();
@@ -164,6 +256,7 @@ describe('SharesSection: this computer', () => {
     const row = await rowOf(strings['given.title'], '/home/ada/projects');
     expect(within(row).getByText(strings['pill.unclear'])).toBeInTheDocument();
     expect(within(row).queryByText(strings['pill.on'])).toBeNull();
+    expect(within(row).queryByRole('button', { name: kitStrings['action.more'] })).toBeNull();
     expect(within(row).getByText(strings['line.unclear'])).toBeInTheDocument();
   }, 40000);
 
@@ -187,6 +280,7 @@ describe('SharesSection: this computer', () => {
   it('says so when nothing is shared, from a list read whole', async () => {
     show(<SharesSection computer={ATLAS} />, shareRules({ shares: [] }));
     expect(await screen.findByText(strings['given.empty'], undefined, { timeout: 8000 })).toBeInTheDocument();
+    expect(await screen.findByText(interpolate(strings['given.emptyBody'], { name: 'atlas' }))).toBeInTheDocument();
     expect(await screen.findByText(strings['received.empty'])).toBeInTheDocument();
   }, 40000);
 });
@@ -198,14 +292,55 @@ describe('SharesSection: every computer (Files only)', () => {
     expect(screen.queryByRole('radiogroup', { name: strings['scope.label'] })).toBeNull();
   }, 40000);
 
+  it('quiet.here: this computer\'s shares only, under the title', async () => {
+    const elsewhere = shareWire({ id: 'sh_0902', source_computer_id: CEDAR_ID, target_computer_id: GRANITE_ID, source_path: '/var/www' });
+    show(<SharesSection computer={ATLAS} quiet={{ none: 'Nothing shared.', here: true }} />, shareRules({ shares: [toCedar(shareStates.readWrite), sharedWithAtlas, elsewhere] }));
+    const all = await list(strings['all.title']);
+    await waitFor(() => expect(within(all).getAllByRole('listitem').length).toBe(2));
+    expect(screen.queryByText('/var/www')).toBeNull();
+    expect(screen.getByRole('heading', { name: strings.title })).toBeInTheDocument();
+    expect(screen.queryByText('Nothing shared.')).toBeNull();
+  }, 40000);
+
+  it('on the Files page: the shares this computer has no part in stand on a card of their own', async () => {
+    const elsewhere = shareWire({ id: 'sh_0902', source_computer_id: CEDAR_ID, target_computer_id: GRANITE_ID, source_path: '/var/www' });
+    show(<SharesSection computer={ATLAS} quiet={{ none: '' }} />, shareRules({ shares: [toCedar(shareStates.readWrite), sharedWithAtlas, elsewhere] }));
+    await waitFor(async () => expect(within(await list(strings['others.title'])).getAllByRole('listitem')).toHaveLength(1));
+    expect(within(await list(strings['all.title'])).getAllByRole('listitem')).toHaveLength(2);
+    expect(within(await list(strings['others.title'])).getByText('/var/www')).toBeInTheDocument();
+  }, 40000);
+
+  it('quiet.draw: the page draws the same shares itself, with every action, and the questions stay here', async () => {
+    let got: readonly ShareTile[] = [];
+    const draw = (tiles: readonly ShareTile[]) => { got = tiles; return <p>drawn by the page</p>; };
+    show(<SharesSection computer={ATLAS} canWrite quiet={{ none: 'Nothing shared.', here: true, draw }} />, shareRules({ shares: [toCedar(shareStates.readWrite), sharedWithAtlas] }));
+    expect(await screen.findByText('drawn by the page')).toBeInTheDocument();
+    await waitFor(() => expect(got).toHaveLength(2));
+    expect(screen.queryByRole('list', { name: strings['all.title'] })).toBeNull();
+    const stop = got[0]!.menu.flatMap((e) => (e !== '-' && e.id === 'stop' ? [e] : []));
+    expect(stop).toHaveLength(1);
+    await act(async () => { stop[0]!.onAction(); });
+    expect(within(await screen.findByRole('alertdialog')).getByRole('button', { name: strings['stop.go'] })).toBeInTheDocument();
+  }, 40000);
+
+  it('quiet.here with no share: the one sentence, no button', async () => {
+    show(<SharesSection computer={ATLAS} quiet={{ none: 'Nothing shared.', here: true }} />, shareRules({ shares: [] }));
+    expect(await screen.findByText('Nothing shared.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: strings.title })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: strings['act.share'] })).toBeNull();
+  }, 40000);
+
   it('shows every share once, with both ends, when switched to all my computers', async () => {
     const elsewhere = shareWire({ id: 'sh_0902', source_computer_id: CEDAR_ID, target_computer_id: GRANITE_ID, source_path: '/var/www' });
-    show(<SharesSection computer={ATLAS} scopes />, shareRules({ shares: [toCedar(shareStates.readWrite), sharedWithAtlas, elsewhere] }));
+    show(<SharesSection computer={ATLAS} scopes canWrite />, shareRules({ shares: [toCedar(shareStates.readWrite), sharedWithAtlas, elsewhere] }));
     await list(strings['given.title']);
+    expect(screen.getByRole('radio', { name: 'atlas' })).toBeChecked();
     await userEvent.click(screen.getByRole('radio', { name: strings['scope.all'] }));
     const all = await list(strings['all.title']);
     await waitFor(() => expect(within(all).getAllByRole('listitem').length).toBe(3)); // 3 shares, none twice
     expect(within(all).getByText('/var/www')).toBeInTheDocument();
+    // Each can be stopped, from its own menu.
+    for (const row of within(all).getAllByRole('listitem')) expect(await menuOf(row)).toContain(strings['act.stop']);
     expect(screen.queryByRole('list', { name: strings['given.title'] })).toBeNull();
   }, 40000);
 });

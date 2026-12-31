@@ -1,5 +1,6 @@
 {
   "action.cancel": "Cancelar",
+  "mark.unread": "Sin leer",
   "action.close": "Cerrar",
   "action.back": "Volver",
   "action.next": "Siguiente",
@@ -61,7 +62,7 @@
   "breadcrumbs": "Ruta de navegación",
   "page.notFound.title": "Página no encontrada",
   "page.notFound.body": "Esta dirección no coincide con ninguna página del Hub.",
-  "page.notFound.home": "Ir a Inicio",
+  "page.notFound.home": "Ir a IA y Bots",
   "page.loadError": "No se pudo cargar esta página. Vuelve a intentarlo en un momento.",
   "page.framed.title": "Abre esta página en su propia pestaña",
   "page.framed.body": "El Hub no muestra esta página dentro de otra.",
@@ -84,7 +85,7 @@
   "form.unsaved": "Cambios sin guardar",
   "form.saved": "Guardado",
   "toast.dismiss": "Cerrar",
-  "ask.heldTitle": "El texto de {{source}} no se añadió al panel del agente",
+  "ask.heldTitle": "El texto de {{source}} no se agregó al panel del agente",
   "ask.heldHere": "esta página",
   "ask.heldBody": "El panel aún está iniciando otra conversación. Vuelve a intentarlo cuando se haya iniciado.",
   "ask.heldRetry": "Reintentar",
@@ -125,6 +126,10 @@
   "select.more_many": "{{count}} coincidencias más. Escribe para acotar la lista.",
   "select.more_other": "{{count}} coincidencias más. Escribe para acotar la lista.",
   "faq.title": "Preguntas",
+  "faq.search": "Buscar en las respuestas",
+  "faq.none": "Ninguna respuesta contiene estas palabras.",
+  "faq.noneAsk": "Ninguna respuesta contiene estas palabras. Tu agente puede responderte.",
+  "faq.ask": "Pregunta a tu agente",
   "faq.peek": "Respuesta",
   "upgrade.near": "Cerca del límite: {{label}}",
   "upgrade.full": "Límite alcanzado: {{label}}",
@@ -135,6 +140,5 @@
   "held.elsewhere": "La solicitud se envió desde otra pestaña o página. Solo puedes dejar de seguirla desde allí.",
   "held.inFlight": "Aún se espera la respuesta.",
   "rule.met": "Cumplido",
-  "rule.unmet": "Todavía no",
-  "mark.unread": "Sin leer"
+  "rule.unmet": "Todavía no"
 }

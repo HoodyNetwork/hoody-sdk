@@ -1,16 +1,16 @@
- ▐━┓ HOODY HUB            Programs                               ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  ‹ Programs  Esc
- Computers             │  http-server  ● Running                                                   + Launch an app  [⋯]
+ ▐━┓ HOODY HUB            Programs & apps                        ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Programs & apps  Esc
+ Computers             │  http-server  ● Running                                                     + Open an app  [⋯]
  Files                 │
  Bots                  │  ── At a glance ──────────────────────────────────────────────────────────────────────────────
  Email               3 │  Kind  Temporary program
- Domains               │  Ends  in 40 minutes (09:40 AM)
+ Domains               │  Ends  in 40 minutes (9:40 AM)
  Board                 │
  Demo                  │
  Vault                 │
                        │
 On atlas ▾             │
-▌Programs              │
+▌Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

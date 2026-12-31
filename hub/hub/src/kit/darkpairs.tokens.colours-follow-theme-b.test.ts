@@ -8,7 +8,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT, LOOK_NAMES, lookLabel, normSelector, THEME_FILES } from '../app/conformance/lookTokens';
+import { DEFAULT, LOOK_NAMES, lookLabel, normSelector, tokenMap } from '../app/conformance/lookTokens';
 
 type Decl = { prop: string; value: string; at: string[]; sel: string[]; order: number };
 
@@ -133,7 +133,8 @@ function rawColours(prop: string, value: string, forced = false): string[] {
     const w = m[1]!.toLowerCase();
     if (NAMED.has(w) || (SYSTEM.has(w) && !forced)) found.push(w);
   }
-  return found;
+  // A mask paints nothing: its black says "shown here", in every theme. Any other colour in one is still named.
+  return /^(-webkit-)?mask(-image)?$/.test(prop) ? found.filter((c) => !/^(#000|#000000|black)$/i.test(c)) : found;
 }
 
 /** A value split at its top-level var() calls: text, and each call's name and fallback (if any), in order. */
@@ -391,9 +392,11 @@ const FAMILY: Record<string, RegExp> = {
 const SRC = join(import.meta.dirname, '..');
 const tokensCss = readFileSync(join(import.meta.dirname, 'tokens.css'), 'utf8');
 const HIGHLIGHTS = [...new Set([...tokensCss.matchAll(/data-hx-hl="([\w-]+)"/g)].map((m) => m[1]!))];
-const ALL = worlds(tokensCss, HIGHLIGHTS);
-/** Every look's worlds: tokens.css, then the look's own stylesheet (the default's are ALL). */
-const LOOK_WORLDS = LOOK_NAMES.map((look) => ({ look, all: look === DEFAULT ? ALL : worlds(`${tokensCss}\n${THEME_FILES.get(look)!}`, HIGHLIGHTS, look) }));
+/** A look's worlds as the page has them: tokens.css, night.css, the look's own stylesheet, a skin over Studio (tokenMap). */
+const worldsOf = (look: string) => (['light', 'dark'] as const).flatMap((theme) => ['', ...HIGHLIGHTS].map((hl) => ({ theme, hl, map: tokenMap(look, theme, hl) })));
+const ALL = worldsOf(DEFAULT);
+/** Every look's worlds (the default's are ALL). */
+const LOOK_WORLDS = LOOK_NAMES.map((look) => ({ look, all: look === DEFAULT ? ALL : worldsOf(look) }));
 const light = ALL.find((w) => w.theme === 'light' && w.hl === '')!.map;
 const follows = (name: string) => {
   const j = judge(`var(${name})`, ALL);
@@ -446,12 +449,54 @@ const SAME_IN_BOTH: Record<string, string> = {
  * Kept exact like SAME_IN_BOTH: an entry no longer written fails the test, and any other colour in the same rule is
  * refused as everywhere else.
  */
+/** Tokens the same in both themes under some looks only, each with those looks (exact, held below) and why. */
+const SAME_UNDER: Record<string, readonly [readonly string[], string]> = {
+  '--hx-btn-primary-line': [['studio', 'objects', 'precise', 'ink'], 'a faint dark edge (8%) on the filled button, whose fill has its own edge against the page in each theme'],
+};
 const FRAME_PAGE =
   "a document frame's ground is a browser tab's (color-scheme: light, Canvas and CanvasText), so a page that sets no colours shows black on white in every theme";
 const OWN_COLOUR: Record<string, string> = {
   'pages/board/parts/board.module.css .framePage { background: Canvas }': FRAME_PAGE,
   'pages/board/parts/board.module.css .framePage { color: CanvasText }': FRAME_PAGE,
+  'kit/chat/side/side.module.css .lookPage { background: Canvas }': FRAME_PAGE,
 };
+
+/**
+ * The sheets that draw a thing with colours of its own (a device, another program's window, a sample page, a mark), each
+ * with how many declarations write one and why. The count is exact: one more is refused until someone has looked at it,
+ * one fewer asks for the number to go down.
+ */
+const DRAWN: Record<string, readonly [number, string]> = {
+  'kit/steps/StartPage.module.css': [55, 'the start page of a made-up app in the looks a person picks from, light ones with a dark form of their own'],
+  'kit/steps/AppSketch.module.css': [47, 'small drawings of Telegram, Discord and Slack, each in its own colours, light and dark'],
+  'pages/board/parts/shot.module.css': [20, 'the drawn screens on the cards of ready Boards'],
+  'pages/board/parts/drawn.module.css': [11, 'the drawn web page and shell in the tiles of a sample Board'],
+  'pages/board/parts/ready.module.css': [11, 'the drawn shell and sheet in the preview of a ready Board'],
+  'pages/ai/beside/Sample.module.css': [17, 'a sample web page, terminal and desktop beside a chat, as they look on a computer'],
+  'kit/pick/Pick.module.css': [14, 'the small map with its pin, light and dark, and the line around a flag'],
+  'pages/billing/lineup/lineup.module.css': [12, 'the three drawn servers of the Plans, the same machines in every theme'],
+  'pages/billing/lineup/rent.module.css': [6, 'the drawn bays of a rented server, the same machine in every theme'],
+  'kit/machine/machine.module.css': [7, 'the print, the display and the shade of a drawn server, the same machine in every theme'],
+  'pages/billing/free/bot.module.css': [6, 'the light, the screen and the shades of the drawn Bot at a computer'],
+  'kit/start/start.module.css': [9, 'the dark field a command stands in, dark in both themes, with its own words'],
+  'kit/chat/Face.module.css': [5, 'the folder and the marks of other programs on the face of a chat, light and dark'],
+  'kit/chat/Lamp.module.css': [9, 'the lamp of a state on a face with the sign or the number on it, light and dark where they differ (the number is read in theme.tokens-contrast.test.ts)'],
+  'pages/vms/parts/ImageTiles.module.css': [6, 'the marks of the Linux systems in their own colours'],
+  'pages/apps/launch/run/run.module.css': [1, "Docker's mark in its own blue"],
+  'kit/states/OffScreen.module.css': [5, 'the drawn screen of a computer that is off, dark in both themes, with its words'],
+  'pages/computers/parts/inside/desktop/desktop.module.css': [4, "a computer's screen while its desktop opens, dark in both themes, with its words"],
+  'kit/data/ComputerSign.module.css': [2, "the sign on a computer's own colour: dark or white, by which of them reads on it"],
+  'kit/look/TuneSliders.module.css': [4, 'the knob of a colour slider: a white ring with a dark edge, seen on every colour of the track'],
+  'pages/billing/documents/paper.module.css': [6, 'an invoice as it is printed: black on white paper'],
+  'kit/diagram/Diagram.module.css': [2, "the ground under a diagram: the page's own ground, a shade deeper in each theme"],
+  'pages/home/now/computersRow.module.css': [2, 'the lamp of a computer that is on, one green for light and one for dark'],
+  'kit/data/Display.module.css': [1, 'the blinking light on the green sign of what runs (Studio and its skins), a deeper green on the same sign in both themes'],
+  'pages/bots/start/start.module.css': [1, 'the paler plate of an answer that waits: the highlight accent with white, the same in both themes as the accent is, under its dark words'],
+};
+/** Token sheets beside tokens.css: what they set on :root is a token, not a colour of a part; the rest of them is judged here.
+ *  night.css is read by tokenMap, so the judges of tokens hold it. skins.css and pro/screens.css are not in tokenMap: no judge
+ *  of tokens reads the signs and the drawn screens they set. */
+const TOKEN_SHEETS: ReadonlySet<string> = new Set(['kit/night.css', 'kit/skins.css', 'kit/pro/screens.css']);
 
 /**
  * The parts checked, each by the rules that paint it: [stylesheet, selector, property, kind?]. Each
@@ -461,8 +506,8 @@ const OWN_COLOUR: Record<string, string> = {
  */
 const SECTION_21B: Record<string, [string, string, string, 'mark'?][]> = {
   'Questions well': [
-    ['kit/layouts/Faq.module.css', '.faq', 'background'],
-    ['kit/layouts/Faq.module.css', '.title', 'background'],
+    // The questions stand on the panel's own ground; the field that stays in sight over them paints that ground again.
+    ['kit/layouts/Faq.module.css', '.find', 'background'],
   ],
   'summary strips (Computers, Vault, Wallet)': [
     ['kit/data/Display.module.css', '.ss', 'background'],
@@ -522,12 +567,23 @@ const forcedAt = (d: Decl) => d.at.some((a) => /forced-colors\s*:\s*active/.test
 /** The declarations of these sheets that write a colour of their own, keyed as OWN_COLOUR is, and those it does not allow. */
 function ownColours(list: { file: string; decls: Decl[] }[], allowed: Record<string, string>) {
   const own = list.flatMap((s) =>
-    s.decls.flatMap((d) => (rawColours(d.prop, d.value, forcedAt(d)).length > 0 ? [{ key: `${s.file} ${d.sel.join(' ')} { ${d.prop}: ${d.value} }`, d }] : [])),
+    s.decls.filter((d) => !(TOKEN_SHEETS.has(s.file) && d.prop.startsWith('--') && splitTop(d.sel.join(' '), ',').every((b) => /^:root(?:\[[^\]]*\]|:(?:is|not)\([^()]*\))*$/.test(b)))).flatMap((d) => (rawColours(d.prop, d.value, forcedAt(d)).length > 0 ? [{ key: `${s.file} ${d.sel.join(' ')} { ${d.prop}: ${d.value} }`, d }] : [])),
   );
   const refused = own
     .filter((o) => !(o.key in allowed) || o.d.at.length > 0)
     .map((o) => `${o.key} writes ${rawColours(o.d.prop, o.d.value, forcedAt(o.d)).join(', ')}`);
   return { own, refused };
+}
+
+/** A value with each name the look lacks and the sheet sets itself replaced by what the sheet sets it to, one value for each. */
+function ownNames(value: string, decls: Decl[], map: World, deep = 0): string[] {
+  const { parts } = varCalls(value);
+  const at = parts.findIndex((p) => typeof p !== 'string' && !map.has(p.name) && decls.some((d) => d.prop === p.name));
+  if (at < 0 || deep > 5) return [value];
+  const text = (p: (typeof parts)[number]) => (typeof p === 'string' ? p : `var(${p.name}${p.fallback === undefined ? '' : `, ${p.fallback}`})`);
+  const { name } = parts[at] as { name: string };
+  return [...new Set(decls.filter((d) => d.prop === name).map((d) => d.value))].flatMap((v) =>
+    ownNames(parts.map((p, i) => (i === at ? v : text(p))).join(''), decls, map, deep + 1));
 }
 
 /**
@@ -539,10 +595,12 @@ function partProblems(decls: Decl[], selector: string, prop: string, kind: 'mark
   const bad: string[] = [];
   for (const d of decls.filter((x) => FAMILY[prop]!.test(x.prop) && styles(flatSelector(x.sel), selector))) {
     const where = `${[...d.at, flatSelector(d.sel)].join(' ')} { ${d.prop}: ${d.value} }`;
-    const j = judge(d.value, all);
-    bad.push(...j.problems.map((x) => `${where}: ${x}`));
-    if (j.same.length > 0) bad.push(`${where}: the same in light and dark (${j.same.map((h) => h || 'yellow').join(', ')})`);
-    if ((prop === 'background' || prop === '--plate') && kind !== 'mark') bad.push(...darkFill(d.value, all).map((x) => `${where}: ${x}`));
+    for (const value of ownNames(d.value, decls, all[0]!.map)) {
+      const j = judge(value, all);
+      bad.push(...j.problems.map((x) => `${where}: ${x}`));
+      if (j.same.length > 0) bad.push(`${where}: the same in light and dark (${j.same.map((h) => h || 'yellow').join(', ')})`);
+      if ((prop === 'background' || prop === '--plate') && kind !== 'mark') bad.push(...darkFill(value, all).map((x) => `${where}: ${x}`));
+    }
   }
   return bad;
 }
@@ -550,7 +608,10 @@ function partProblems(decls: Decl[], selector: string, prop: string, kind: 'mark
 describe('colours follow the theme', () => {
   it('no stylesheet outside tokens.css writes a colour of its own (custom properties and fallbacks included)', () => {
     const { own, refused } = ownColours(sheets, OWN_COLOUR);
-    expect(refused).toEqual([]);
+    expect(refused.filter((x) => !(x.split(' ')[0]! in DRAWN))).toEqual([]);
+    const drawn = Object.fromEntries(Object.keys(DRAWN).map((f) => [f, refused.filter((x) => x.startsWith(`${f} `)).length]));
+    expect(drawn, 'the declarations with a colour of their own in a sheet that draws').toEqual(Object.fromEntries(Object.entries(DRAWN).map(([f, [n]]) => [f, n])));
+    for (const [file, [, why]] of Object.entries(DRAWN)) expect(why.length, `${file} has a reason`).toBeGreaterThan(20);
     for (const [key, why] of Object.entries(OWN_COLOUR)) {
       expect(own.some((o) => o.key === key), `${key} still writes its own colour`).toBe(true);
       expect(why.length, `${key} has a reason`).toBeGreaterThan(20);
@@ -565,7 +626,7 @@ describe('colours follow the theme', () => {
           const j = judge(`var(${n})`, all);
           return [
             ...j.problems.map((p) => `${s.file}: ${n}: ${p}`),
-            ...(j.same.length > 0 && !(n in SAME_IN_BOTH) ? [`${s.file}: ${n} is the same in light and dark (${lt.get(n)})`] : []),
+            ...(j.same.length > 0 && !(n in SAME_IN_BOTH) && !SAME_UNDER[n]?.[0].includes(look) ? [`${s.file}: ${n} is the same in light and dark (${lt.get(n)})`] : []),
           ];
         }),
       );
@@ -582,6 +643,10 @@ describe('colours follow the theme', () => {
       expect(judge(`var(${name})`, ALL).problems, `${name} resolves`).toEqual([]);
       expect(why.length, `${name} has a reason`).toBeGreaterThan(20);
       expect(read.has(name), `${name} is read by a stylesheet`).toBe(true);
+    }
+    for (const [name, [looks, why]] of Object.entries(SAME_UNDER)) {
+      expect(LOOK_WORLDS.filter(({ all }) => judge(`var(${name})`, all).same.length > 0).map((w) => w.look).sort(), name).toEqual([...looks].sort());
+      expect(why.length, `${name} has a reason`).toBeGreaterThan(20);
     }
     // judged under every highlight: the accent is one colour in both themes whichever highlight is picked
     expect(HIGHLIGHTS).toEqual(['mint', 'sky', 'coral', 'lilac', 'chalk']);

@@ -1,21 +1,21 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Shop with examples
+ App with examples
 
- · Nothing is connected yet. Needs: orders of the shop · the server of the    █
-   shop · the restock script                                                  █
+ · Nothing is connected yet. Needs: sign-ups for the app · the app server ·   █
+   the backup script                                                          █
     Connect                                                                   █
- ── Orders today ─────────────────────────────────────────────────── Example ─█
+ ── Sign-ups today ───────────────────────────────────────────────── Example ─█
  12                                                                           █
  ▲ 3 more than before                                                         █
  ▅▇▅█▆▆▇                                                                      █
- ── Sales today ──────────────────────────────────────────────────── Example ─█
+ ── Revenue today ────────────────────────────────────────────────── Example ─█
  €240.50                                                                      █
- ── Shop server ──────────────────────────────────────────────────── Example ─█
+ ── App server ───────────────────────────────────────────────────── Example ─█
  ✓ Fine                                                                       ▀
  ── Disk ─────────────────────────────────────────────────────────── Example ─
  40%
  ███████████████████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
- ── Orders this week ─────────────────────────────────────────────── Example ─
+ ── Sign-ups this week ───────────────────────────────────────────── Example ─
  ███████████          8 Fri
  ███████████████      11 Sat
  █████████            7 Sun

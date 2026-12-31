@@ -14,12 +14,14 @@
 // | 10 | showErrorToast: a pending result is the unknown toast with only Check again | 'showErrorToast pending' |
 // | 11 | the timer is paused while the pointer is over the region, and runs on with what was left | 'the pointer over the stack' |
 // | 12 | while toasts show, Shift+F6 still goes to the previous area (the shell's regions); F6 enters the stack | 'Shift+F6 goes back' |
+// | 13 | a switch of realm or account takes the button off a toast and leaves its words | 'a switch of realm' |
 //
 // No real sleeps: a toast's timeout (HELD ms, longer than any timer the renderer or a test step sets) is held by this
 // file's own timer seam and fired by releaseHeldTimers(); everything else waits on settle() (still frames, which also
 // lets the layer's 0 ms focus step run).
 import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { useState } from 'react';
+import { bump, gen, type Ctx } from '@core/ctx';
 import { drawTest } from '../../term/prim/testing';
 import { FocusRegion, FocusRoot, Pressable, Text } from '../../term/prim';
 import { OverlayHost } from '../../term/prim/Overlay';
@@ -293,6 +295,25 @@ test('a toast that shows while the stack is held is paused with the rest, and ru
   const f = await t.settle();
   expect(f).not.toContain('Saved the alias.');
   expect(f).not.toContain('Saved the schedule.');
+  t.renderer.destroy();
+});
+
+test('a switch of realm takes the button away and leaves the words; an action that belongs to no realm keeps it', async () => {
+  const t = await draw();
+  // No session is booted here, so the context is written out: the generation is what a switch moves.
+  const from: Ctx = { account: null, realm: 'r1', target: null, gen: gen(), page: null, view: 'home', vgen: 0 };
+  showToast({ title: 'No answer for atlas', tone: 'unknown', action: { from, label: 'Check again', onAction: () => true } });
+  expect(await t.settle()).toContain('Check again');
+  bump('switch');
+  const f = await t.settle();
+  expect(f).toContain('No answer for atlas');
+  expect(f).not.toContain('Check again');
+  // One at a time: a short screen draws only the newest in full.
+  (toastQueue() as unknown as { clear(): void }).clear();
+  showToast({ title: "Couldn't open the page", tone: 'error', action: { from: 'any', label: 'Open it here', onAction: () => true } });
+  expect(await t.settle()).toContain('Open it here');
+  bump('switch');
+  expect(await t.settle()).toContain('Open it here');
   t.renderer.destroy();
 });
 

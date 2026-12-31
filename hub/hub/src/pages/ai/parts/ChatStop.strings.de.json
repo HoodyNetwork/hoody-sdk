@@ -1,0 +1,21 @@
+{
+  "failed.title": "Diese Ausführung ist fehlgeschlagen",
+  "failed.text": "Der Vorgang wurde gestoppt, bevor er fertig war.",
+  "failed.step": "Der letzte Schritt ({{step}}) ist fehlgeschlagen: {{why}}",
+  "failed.command": "Der letzte Schritt, ein Befehl, ist fehlgeschlagen: {{why}}",
+  "failed.show": "Befehl anzeigen",
+  "busy.title": "Das Modell hat nicht geantwortet",
+  "limit.title": "Das Limit deines Tarifs ist aufgebraucht",
+  "limit.until": "Ab {{at}} ist es wieder frei. Ein anderes Modell kann jetzt weitermachen.",
+  "limit.noTime": "Ein anderes Modell kann jetzt weitermachen.",
+  "hoody.out": "Hoody AI auf {{server}} ist aufgebraucht.",
+  "hoody.until": "Hoody AI auf {{server}} ist bis {{at}} aufgebraucht.",
+  "hoody.more": "Mehr KI",
+  "hoody.close": "Hinweis schließen",
+  "free.title": "Das Limit deines Tarifs ist wieder frei",
+  "free.text": "Deine letzte Nachricht wurde nicht beantwortet.",
+  "again": "Erneut versuchen",
+  "fill": "Erneut schreiben",
+  "model": "Modell ändern",
+  "writing": "Sende oder lösche zuerst, was du gerade schreibst."
+}

@@ -24,6 +24,9 @@ describe('ruleOf: the rule on the program\'s own clock', () => {
     // India: half an hour moves the minute too.
     expect(ruleOf('cron', w({ k: 'hourly', m: 0 }), -5.5 * H)).toBe('30 * * * *');
   });
+  it('a minute outside the hour has no rule, on no clock', () => {
+    for (const m of [75, 60, -1, 2.5, Number.NaN]) for (const shift of [0, -5.5 * H]) expect(ruleOf('cron', w({ k: 'hourly', m }), shift)).toBeNull();
+  });
   it('a day of the month that is another day there has no rule', () => {
     expect(ruleOf('cron', w({ k: 'monthly', dom: 1, h: 2 }), -8 * H)).toBeNull();
     expect(ruleOf('cron', w({ k: 'monthly', dom: 1, h: 12 }), -8 * H)).toBe('0 4 1 * *');

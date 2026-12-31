@@ -1,6 +1,6 @@
 // drawn: a whole walk through the running page, its line, its cards and the ways out of it, press by press
 // The running Feed as somebody uses it, on the told sample: a card, its answers, the one line about the Bot, Undo, going on, and
-// everything else behind one button. Nothing is laid out here, so a card is at its place at once; how it scrolls is measured in a
+// the tabs and the menu. Nothing is laid out here, so a card is at its place at once; how it scrolls is measured in a
 // browser.
 import { cryptIdleForTests } from '@core/cryptStore';
 import { renderPage, screen, userEvent, within } from '@app/testing';
@@ -20,11 +20,11 @@ const NEXT = 'Two first lines for it. Which one sounds like you?';
 const now = (): HTMLElement => document.querySelector<HTMLElement>('[data-now]')!;
 const title = (): string => now().getAttribute('aria-label') ?? '';
 const line = (): string => document.querySelector('[data-feed-line]')?.textContent ?? '';
-const press = async (name: string): Promise<void> => { await userEvent.click(within(now()).getByRole('button', { name })); };
-/** On to the next card: "Later" on one that comes back, "Next" on one that does not. */
+const press = async (name: string | RegExp): Promise<void> => { await userEvent.click(within(now()).getByRole('button', { name })); };
+/** On to the next card: "Later" on one that comes back, "Next" on one that does not; on a finished thing it says that it stays so. */
 const goOn = async (): Promise<void> => {
-  const comesBack = now().querySelector('[data-feed-card="question"], [data-feed-card="idea"]') !== null;
-  await press(comesBack ? 'Later' : 'Next');
+  const comesBack = now().querySelector('[data-feed-card="question"]') !== null;
+  await press(comesBack ? 'Later' : /^Next(, leave it as it is)?$/);
 };
 const start = async (): Promise<ReturnType<typeof renderPage>> => {
   const r = await renderPage(page, { state: 'chief', path: '/feed' });
@@ -48,7 +48,7 @@ test('one line for all of it: sent, working on it, answered; and never a second 
   const said: string[] = [];
   await expect.poll(() => { if (said.at(-1) !== line()) said.push(line()); return line(); }, SLOW).toMatch(/^Done/);
   // The next card is on the screen by then, so the line says that this goes on beside it.
-  expect(said).toEqual(['Sent to Chief. The result comes here as a card.Undo', 'Sent to Chief. The result comes here as a card.', 'Meanwhile Chief is working on your last answer.', 'Done: The demo is at the top now.Show it']);
+  expect(said).toEqual(['Sent to Chief. The result comes here as a card.Undo', 'Sent to Chief. The result comes here as a card.', 'Chief is working on your last answer.', 'Done: The demo is at the top now.Show it']);
   expect(document.querySelectorAll('[data-feed-line]')).toHaveLength(1);
   expect(first).not.toHaveTextContent(/Sent to|working on|Done/);
 }, 30_000);
@@ -61,9 +61,27 @@ test('"Done" leads to its card, which comes right behind the one on the screen; 
   expect(now().nextElementSibling?.getAttribute('aria-label')).toBe('The demo is at the top now.');
   await userEvent.click(screen.getByRole('button', { name: 'Show it' }));
   await expect.poll(title, SLOW).toBe('The demo is at the top now.');
-  // First what becomes of the question that was left for it, and never "Done" once more.
-  expect(line()).toBe('It comes back later.');
-  await expect.poll(() => { expect(line()).not.toMatch(/^Done/); return line(); }, SLOW).toBe('Chief is waiting for your answer.');
+  // The question that was left for it is not put off, and "Done" is not said once more.
+  expect(line()).not.toMatch(/^What you skipped/);
+  await expect.poll(() => { expect(line()).not.toMatch(/^Done/); return line(); }, SLOW).toBe('Chief has a question for you behind this card.');
+}, 30_000);
+
+test('a question that arrives between showing and pressing: "Show it" opens the card it named, and the question is said after it', async () => {
+  await start();
+  await press('The demo');
+  await expect.poll(line, SLOW).toMatch(/^Done/);
+  const engine = engineOf('chief')!;
+  const feed = engine.feeds[0]!;
+  const told = feed.told!;
+  const back = told.by.different('The demo', { file: '', text: '' });
+  engine['ended'](feed, told, told.dispatch.knew([{ item: { id: 'asked', what: 'decided', question: 'What next?', value: 'The demo', before: '' }, work: null, back }], Date.now()));
+  engine.bump(feed);
+  // The page has the question by now, and the line still names the finished thing.
+  await expect.poll(() => [...document.querySelectorAll('[data-feed-stop]')].map((x) => x.getAttribute('aria-label')), { timeout: 5000 }).toContain(back.title);
+  expect(line()).toBe('Done: The demo is at the top now.Show it');
+  await userEvent.click(screen.getByRole('button', { name: 'Show it' }));
+  await expect.poll(title, SLOW).toBe('The demo is at the top now.');
+  await expect.poll(line, SLOW).toBe(`Chief asks: ${back.title}Show it`);
 }, 30_000);
 
 test('an answer that was only good to know: "Chief answered" leads into the chat, at that line', async () => {
@@ -135,11 +153,11 @@ test('a finished card says which answer it came of, and the line names it while 
   for (let i = 0; i < 8 && title() !== 'The picture for the browser tab is drawn.'; i++) {
     await goOn();
     // For a moment it says what "Later" means.
-    await expect.poll(line, SLOW).not.toMatch(/^It comes back later|^You find it under Made/);
+    await expect.poll(line, SLOW).not.toMatch(/^What you skipped comes back|^You find it under Made/);
     said.push(line());
   }
   expect(said).toContain('Done: The picture for the browser tab is drawn.Show it');
-  expect(line()).toBe('Chief is waiting for your answer.');
+  expect(line()).toBe('Chief has a question for you behind this card.');
   expect(now()).toHaveTextContent('After your answer “A small picture”');
   await expect.poll(() => now().querySelector('[data-real="picture"] img'), SLOW).not.toBeNull();
 }, 60_000);
@@ -147,7 +165,7 @@ test('a finished card says which answer it came of, and the line names it while 
 test('Later is no answer:the Bot hears nothing, and the card still takes one when one comes back', async () => {
   await start();
   await goOn();
-  await expect.poll(line, SLOW).toBe('It comes back later.');
+  await expect.poll(line, SLOW).toBe('What you skipped comes back after some other cards.');
   await expect.poll(title, SLOW).toBe(NEXT);
   await userEvent.keyboard('{ArrowUp}');
   await expect.poll(title, SLOW).toBe(PAGE);
@@ -170,13 +188,27 @@ test('no key answers a card, and what goes to others is only written here: it ne
   expect(now()).toHaveTextContent('Sending it to the 17 needs your yes in the chat.');
 }, 40_000);
 
-test('everything else is behind one button; no tabs, no list at the side, no count', async () => {
+test('the page has no tabs of its own: Map is a button that opens at the side, stays pressed, and has the keyboard again after it', async () => {
   await start();
-  expect(screen.queryAllByRole('tab')).toEqual([]);
-  for (const word of ['Map', 'Made', 'Learned', 'Improve', 'Skip']) expect(screen.queryByRole('button', { name: word })).toBeNull();
+  expect(document.querySelectorAll('[data-feed-run] [role="tablist"]')).toHaveLength(0);
+  const map = () => screen.getByRole('button', { name: 'Map', hidden: true });
+  expect(map()).toHaveAttribute('aria-pressed', 'false');
+  await userEvent.click(map());
+  expect(await screen.findByRole('dialog', { name: 'Map' }, SLOW)).toBeVisible();
+  expect(map()).toHaveAttribute('aria-pressed', 'true');
+  await userEvent.keyboard('{Escape}');
+  await expect.poll(() => screen.queryByRole('dialog'), SLOW).toBeNull();
+  expect(map()).toHaveAttribute('aria-pressed', 'false');
+  await expect.poll(() => document.activeElement, SLOW).toBe(map());
+}, 30_000);
+
+test('Map and New Feed stand above the card, everything else is in More', async () => {
+  await start();
+  for (const name of ['Map', /^New Feed/]) expect(screen.getByRole('button', { name })).toBeVisible();
+  for (const word of ['Made', 'Learned', 'Improve', 'Skip']) expect(screen.queryByRole('button', { name: word })).toBeNull();
   expect(document.querySelector('[data-feed-run]')).not.toHaveTextContent(/\d+ of \d+ decided/);
   await userEvent.click(screen.getByRole('button', { name: 'More' }));
-  expect((await screen.findAllByRole('menuitem')).map((x) => x.textContent)).toEqual(['Open the chat with Chief', 'Earlier cards', 'Improve this Feed', 'Settings', 'Pause', 'New Feed']);
+  expect((await screen.findAllByRole('menuitem')).map((x) => x.textContent)).toEqual(['Open the chat with Chief', 'Earlier cards', 'Improve this Feed', 'Learned', expect.stringMatching(/^Model: /), expect.stringMatching(/^Goal of this Feed: /), expect.stringMatching(/^Folder: /), 'Settings', 'Rename this Feed', 'Start this Feed over', 'Pause', 'New Feed: choose what it is about', expect.stringMatching(/^Delete this Feed(…|\.\.\.)$/)]);
 }, 30_000);
 
 test('three quick answers: the line says what is on its way in total, and gives the last one back', async () => {
@@ -245,5 +277,5 @@ test('the free model has its name', () => {
 
 test('used up: the line says it whole, with how many cards are still here', async () => {
   await renderPage(page, { state: 'usedUp', path: '/feed' });
-  await expect.poll(line, SLOW).toMatch(/^Your AI service is used up until .* \d cards are still here\.Choose a model$/);
+  await expect.poll(line, SLOW).toMatch(/^Your AI service is used up until .* \d\u00a0cards are still here\.Choose a model$/);
 }, 30_000);

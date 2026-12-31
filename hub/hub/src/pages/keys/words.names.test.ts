@@ -23,7 +23,7 @@ describe('keys page names', () => {
   it('calls the tab Shared access and the result a share wherever the share flow points at it', () => {
     const shareTexts = Object.entries(strings as Record<string, string>).filter(([k]) => k.startsWith('share.') || k === 'dismiss.bodyShare');
     for (const [k, v] of shareTexts) {
-      expect(v.replace(/Shared access/g, ''), k).not.toMatch(/\bShared\b(?! now| with)/);
+      expect(v.replace(/Shared access/g, ''), k).not.toMatch(/\bShared\b(?! now| with| link)/);
       expect(v, k).not.toMatch(/\btoken (may have been|was|from that try)\b|\bno token was made\b|Couldn't make the token/);
     }
   });

@@ -1,7 +1,7 @@
 // The Listings title cell, as a function (the name carries an InfoTip with the CPU score and cores when known) the Processor column's cell calls: the row's name (the processor model; it
 // wraps in a narrow column, never cut), then its tags on a line of their own, so they never squeeze the name. The
 // terminal draws NameCell.term.tsx.
-import { InfoTip, Row } from '@kit';
+import { InfoTip, Row, SignText } from '@kit';
 import type { ReactNode } from 'react';
 import css from '../View.module.css';
 
@@ -20,13 +20,9 @@ export function nameCell({ name, tags, tip, hero }: NameCellProps): ReactNode {
   return (
     <div className={hero ? css.hero : css.nameCell}>
       <span className={css.name}>
-        {tip ? (
-          <InfoTip text={tip} subject={name}>
-            {name}
-          </InfoTip>
-        ) : (
-          name
-        )}
+        <SignText sign={hero ? { pixel: 'server' } : undefined}>
+          {tip ? <InfoTip text={tip} subject={name}>{name}</InfoTip> : name}
+        </SignText>
       </span>
       {tags.length > 0 ? (
         <Row gap={1} align="center" wrap>

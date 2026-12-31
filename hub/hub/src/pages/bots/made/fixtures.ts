@@ -7,41 +7,41 @@ const DAY = 60 * 24;
 const png = (data: string): string => `data:image/png;base64,${data}`;
 const BANNER = png('iVBORw0KGgoAAAANSUhEUgAAAGAAAABACAIAAABqVuVZAAAAzklEQVR42u3ZwRGCMBRF0RRkBS4cq7BQC2BlDVTjDHYQQ4iG/BzmVnA2wH9pfVyVKSEABAgQIECAAAESIECAAAECBAjQwG2ve75mQNvJnuM0dUxBgHbp7DKKAFShU240PFC1TqHR2EAHdUqMBgZqovPVCFBQoIY6eaMU9YMQECBAgADNDPRel58GCBAgQAMD9f8Xm+pFFvZo3/MeNInRFLNPn5t0eKPphsN/72KWVds8IECATgD0vF2UCRAgQIAAAQIECJAAAQIECBCgYH0AofpoWubpEjAAAAAASUVORK5CYII=');
 const CHART = png('iVBORw0KGgoAAAANSUhEUgAAAGAAAABACAIAAABqVuVZAAAAlUlEQVR42u3QsQmAMBRF0QzhKA6XysLKMRzMMUSwc4OAEPGHf+CWr3mnnNetRgUBIECAAAECBAiQ0gJN+9oIECBAgAABAgRonOZ6NAIECBAgQIAAAQIECBCgnEBvDwACBAjQn0Bf7wEBAjQ2ULTDgAABAgQIECBAgAABAgQIECBAgAABigZUly1tgHoACRAgQIAAhe8B6gLcogiUbOEAAAAASUVORK5CYII=');
-const SHOE = png('iVBORw0KGgoAAAANSUhEUgAAAGAAAABACAIAAABqVuVZAAAArklEQVR42u3auQ3DQAxFQVbjmhyqYoUuwGU4UgcChD3MXQ7xKpjoB4zz+9FNgQAQIECAAAECBEiAAAECBAgQIEBqBnod744BAgQIECBAgACtNhT7MuXEilQ6gMoADdIBVANonE5CrNRAGbBiCZ0/Yi0JNBMrltaZgLUV0Ais2FKnI1YJoBasckBPmR4A/TY6QIAAAQIECBAg7y+AAAECBAgQIEACBAgQIECAABXrAuSuGDkyH77zAAAAAElFTkSuQmCC');
-const PLAN = png('iVBORw0KGgoAAAANSUhEUgAAAGAAAABACAIAAABqVuVZAAAAiElEQVR42u3ZsQkAIAwAQQdzAIdwakewcgwXEAuFgHLwfeC0StLoTZsSAkCAAAECBAgQIB0A5VK/7xYo+MWCJwICBAgQIECAAAECBAgQIECAAAECBAgQIEAPAblq+EGAAAECBAgQIECAAAECBAgQIECAAAECBMjS/oGlvQABAgQIECBAgABp2QTZiULB5/GSWgAAAABJRU5ErkJggg==');
+const SCREENSHOT = png('iVBORw0KGgoAAAANSUhEUgAAAGAAAABACAIAAABqVuVZAAAArklEQVR42u3auQ3DQAxFQVbjmhyqYoUuwGU4UgcChD3MXQ7xKpjoB4zz+9FNgQAQIECAAAECBEiAAAECBAgQIEBqBnod744BAgQIECBAgACtNhT7MuXEilQ6gMoADdIBVANonE5CrNRAGbBiCZ0/Yi0JNBMrltaZgLUV0Ais2FKnI1YJoBasckBPmR4A/TY6QIAAAQIECBAg7y+AAAECBAgQIEACBAgQIECAABXrAuSuGDkyH77zAAAAAElFTkSuQmCC');
+const DIAGRAM = png('iVBORw0KGgoAAAANSUhEUgAAAGAAAABACAIAAABqVuVZAAAAiElEQVR42u3ZsQkAIAwAQQdzAIdwakewcgwXEAuFgHLwfeC0StLoTZsSAkCAAAECBAgQIB0A5VK/7xYo+MWCJwICBAgQIECAAAECBAgQIECAAAECBAgQIEAPAblq+EGAAAECBAgQIECAAAECBAgQIECAAAECBMjS/oGlvQABAgQIECBAgABp2QTZiULB5/GSWgAAAABJRU5ErkJggg==');
 
-const PAGE = { id: 'sess-b1', title: 'Build the spring sale page' };
-const PRICES = { id: 'sess-b2', title: 'Compare the spring prices' };
+const PAGE = { id: 'sess-b1', title: 'Build the start page' };
+const PRICES = { id: 'sess-b2', title: 'Compare the plan prices' };
 const DEPS = { id: 'sess-a3', title: 'Check dependencies' };
-const PHOTOS = { id: 'sess-b3', title: 'Sort the product photos' };
+const SCREENS = { id: 'sess-b3', title: 'Sort the app screenshots' };
 
 /** The finished tasks these files came from, for the Tasks tab and the conversation. */
 export const MADE_TASKS = [
-  { ...PAGE, computerId: 'c-atlas', startedAt: min(96), lastReport: 'done: the spring sale page is ready, with its banner and settings' },
+  { ...PAGE, computerId: 'c-atlas', startedAt: min(96), lastReport: 'done: the start page is ready, with its banner and settings' },
   { ...PRICES, computerId: 'c-atlas', startedAt: min(60 * 5), lastReport: 'done: 48 prices compared, 3 changed' },
-  { ...PHOTOS, computerId: 'c-elsewhere', startedAt: min(DAY * 3), lastReport: 'done: 212 photos sorted into 9 folders' },
+  { ...SCREENS, computerId: 'c-elsewhere', startedAt: min(DAY * 3), lastReport: 'done: 212 screenshots sorted into 9 folders' },
 ] as const;
 
 const made: BotFile[] = [
-  { id: 'm1', name: 'Spring sale', kind: 'site', at: min(48), task: PAGE, computerId: 'c-atlas', path: '/srv/app/public', port: 8110, picture: BANNER },
-  { id: 'm2', name: 'banner.png', kind: 'image', at: min(52), task: PAGE, computerId: 'c-atlas', path: '/srv/app/public/banner.png', copy: true, picture: BANNER },
+  { id: 'm1', name: 'Start page', kind: 'site', at: min(48), task: PAGE, computerId: 'c-atlas', path: '/srv/my-app/public', port: 8110, picture: BANNER },
+  { id: 'm2', name: 'banner.png', kind: 'image', at: min(52), task: PAGE, computerId: 'c-atlas', path: '/srv/my-app/public/banner.png', copy: true, picture: BANNER },
   { id: 'm3', name: 'config.yaml', kind: 'code', at: min(61), task: PAGE, computerId: 'c-atlas', path: '/home/ada/projects/site/config.yaml' },
   { id: 'm4', name: 'prices.csv', kind: 'table', at: min(60 * 4), task: PRICES, computerId: 'c-atlas', path: '/home/ada/projects/prices.csv', copy: true },
   { id: 'm5', name: 'report.pdf', kind: 'document', at: min(60 * 4 + 6), task: PRICES, computerId: 'c-atlas', path: '/home/ada/report.pdf' },
-  { id: 'm6', name: 'shoe-green.jpg', kind: 'image', at: min(DAY + 90), computerId: 'c-atlas', path: '/srv/media/shoe-green.jpg', lost: 'gone' },
-  { id: 'm7', name: 'licences.txt', kind: 'text', at: min(DAY * 2), task: DEPS, computerId: 'c-cinder', path: '/home/ada/shop/licences.txt' },
-  { id: 'm8', name: 'photos-sorted.zip', kind: 'archive', at: min(DAY * 3), task: PHOTOS, computerId: 'c-elsewhere', path: '/home/ada/photos-sorted.zip' },
+  { id: 'm6', name: 'start-page.jpg', kind: 'image', at: min(DAY + 90), computerId: 'c-atlas', path: '/srv/media/start-page.jpg', lost: 'gone' },
+  { id: 'm7', name: 'licences.txt', kind: 'text', at: min(DAY * 2), task: DEPS, computerId: 'c-cinder', path: '/home/ada/my-app/licences.txt' },
+  { id: 'm8', name: 'screens-sorted.zip', kind: 'archive', at: min(DAY * 3), task: SCREENS, computerId: 'c-elsewhere', path: '/home/ada/screens-sorted.zip' },
 ];
 
 const sent: BotFile[] = [
-  { id: 's1', name: 'floor-plan.png', kind: 'image', at: min(130), copy: true, picture: PLAN },
-  { id: 's2', name: 'orders.csv', kind: 'table', at: min(60 * 6), copy: true },
+  { id: 's1', name: 'app-parts.png', kind: 'image', at: min(130), copy: true, picture: DIAGRAM },
+  { id: 's2', name: 'errors.csv', kind: 'table', at: min(60 * 6), copy: true },
 ];
 
 const folders: BotFolder[] = [
   { path: '/home/ada/projects', computerId: 'c-atlas', tasks: [] },
-  { path: '/srv/app/public', computerId: 'c-atlas', tasks: [PAGE] },
-  { path: '/home/ada/shop', computerId: 'c-cinder', tasks: [DEPS] },
+  { path: '/srv/my-app/public', computerId: 'c-atlas', tasks: [PAGE] },
+  { path: '/home/ada/my-app', computerId: 'c-cinder', tasks: [DEPS] },
 ];
 
 export const sampleFull: BotFiles = { made, sent, folders };
@@ -62,15 +62,15 @@ const row = (n: number, name: string, kind: keyof typeof MEDIA, minutes: number,
 const OWN = 'sess-chief';
 /** What the agent answers today: files shared from four tasks and from the Bot itself, and two the person sent. */
 export const sharedRows: readonly SampleRow[] = [
-  row(5009, 'spring-numbers.png', 'image', 44, OWN),
-  row(5008, 'spring-sale.html', 'other', 48, PAGE.id),
+  row(5009, 'signup-numbers.png', 'image', 44, OWN),
+  row(5008, 'start-page.html', 'other', 48, PAGE.id),
   row(5007, 'banner.png', 'image', 52, PAGE.id),
-  row(5006, 'sale-texts.md', 'markdown', 55, PAGE.id),
+  row(5006, 'release-notes.md', 'markdown', 55, PAGE.id),
   row(5005, 'prices.csv', 'csv', 61, PRICES.id),
-  row(5004, 'floor-plan.png', 'image', 130, OWN, { source: 'owner', state: 'bound' }),
-  row(5003, 'orders.csv', 'csv', 60 * 6, OWN, { source: 'owner', state: 'bound' }),
+  row(5004, 'app-parts.png', 'image', 130, OWN, { source: 'owner', state: 'bound' }),
+  row(5003, 'errors.csv', 'csv', 60 * 6, OWN, { source: 'owner', state: 'bound' }),
   row(5002, 'licences.txt', 'text', 600, DEPS.id),
-  row(5001, 'photos-sorted.zip', 'other', DAY * 3, PHOTOS.id),
+  row(5001, 'screens-sorted.zip', 'other', DAY * 3, SCREENS.id),
 ];
 /** Copies that are kept no longer: one ran out, one was deleted. */
 export const lostRows: readonly SampleRow[] = [
@@ -79,19 +79,19 @@ export const lostRows: readonly SampleRow[] = [
   row(5010, 'draft.md', 'markdown', DAY * 2, OWN, { state: 'deleted' }),
 ];
 /** The folders of those sessions. */
-export const sharedFolders: Readonly<Record<string, string | null>> = { [OWN]: '/home/ada/projects', [PAGE.id]: '/srv/app/public', [PRICES.id]: '/home/ada/projects' };
-const PICTURE_OF: Readonly<Record<string, string>> = { 'banner.png': BANNER, 'floor-plan.png': PLAN, 'spring-numbers.png': CHART };
+export const sharedFolders: Readonly<Record<string, string | null>> = { [OWN]: '/home/ada/projects', [PAGE.id]: '/srv/my-app/public', [PRICES.id]: '/home/ada/projects' };
+const PICTURE_OF: Readonly<Record<string, string>> = { 'banner.png': BANNER, 'app-parts.png': DIAGRAM, 'signup-numbers.png': CHART };
 /** The bytes the sample agent answers for a file; null for one it does not hold. */
 export function sampleBytes(file: SampleRow): { bytes: Uint8Array<ArrayBuffer>; type: string } | null {
   if (file.state === 'expired' || file.state === 'deleted') return null;
   if (file.kind !== 'image') return { bytes: new TextEncoder().encode(`${file.name}\n`), type: 'application/octet-stream' };
-  const picture = PICTURE_OF[file.name] ?? (file.name.startsWith('plan') ? PLAN : SHOE);
+  const picture = PICTURE_OF[file.name] ?? (file.name.startsWith('diagram') ? DIAGRAM : SCREENSHOT);
   return { bytes: Uint8Array.from(atob(picture.slice(picture.indexOf(',') + 1)), (ch) => ch.charCodeAt(0)), type: 'image/png' };
 }
 
-const JOBS = ['Photograph the spring shoes', 'Write the product texts', 'Compare the spring prices', 'Translate the shop', 'Draw the floor plans'];
+const JOBS = ['Capture the start page', 'Write the release notes', 'Compare the plan prices', 'Translate my-app', 'Draw the app diagram'];
 const NAMES: readonly (readonly [name: string, kind: BotFile['kind'], picture?: string])[] = [
-  ['shoe-green', 'image', SHOE], ['texts', 'document'], ['prices', 'table'], ['shop-words', 'code'], ['plan', 'image', PLAN],
+  ['start-page', 'image', SCREENSHOT], ['notes', 'document'], ['prices', 'table'], ['app-words', 'code'], ['diagram', 'image', DIAGRAM],
 ];
 const ENDS = ['jpg', 'md', 'csv', 'json', 'png'];
 /** Sixty files of five tasks. */
@@ -108,7 +108,7 @@ export const sampleMany: BotFiles = {
 /** The five tasks of the sixty files, as finished ones. */
 export const MANY_TASKS = JOBS.map((title, job) => ({ id: `sess-n${job}`, title, computerId: job === 3 ? 'c-cinder' : 'c-atlas', startedAt: min(20 + (job * 12 + 11) * 47 + 5), lastReport: 'done: 12 files' }));
 const LIVE: readonly (readonly [name: string, kind: keyof typeof MEDIA, end: string])[] = [
-  ['shoe-green', 'image', 'png'], ['texts', 'markdown', 'md'], ['prices', 'csv', 'csv'], ['shop-words', 'json', 'json'], ['plan', 'image', 'png'],
+  ['start-page', 'image', 'png'], ['notes', 'markdown', 'md'], ['prices', 'csv', 'csv'], ['app-words', 'json', 'json'], ['diagram', 'image', 'png'],
 ];
 /** The same sixty as the agent answers them today. */
 export const manyRows: readonly SampleRow[] = Array.from({ length: 60 }, (_, i) => {

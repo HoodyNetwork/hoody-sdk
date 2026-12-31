@@ -58,6 +58,8 @@ describe('the pure rules', () => {
 
 describe('the templates', () => {
   const faq = { items: [{ id: 'q1', q: 'What is it?', a: 'A test.' }] } as never;
+  /** The page's questions stand behind the "?" of its head. */
+  const questions = () => document.querySelector('[data-faq-folded="q1"]');
   it('TablePage: notice, stats, table and questions as given without an arrangement; each named one left out goes', async () => {
     const page = (a: ArrangedSlots | null) => () => (
       <TablePage header={{ title: 'Things' }} notice={<p>the notice</p>} stats={<p>the stats</p>} faq={faq} arrangement={a} blocks={{ notice: 'x.notice', stats: 'x.stats', children: 'x.table', faq: 'x.faq' }}>
@@ -65,13 +67,14 @@ describe('the templates', () => {
       </TablePage>
     );
     await show(page(null));
-    for (const t of ['the notice', 'the stats', 'the table', 'What is it?']) expect(screen.queryByText(t), t).not.toBeNull();
+    for (const t of ['the notice', 'the stats', 'the table']) expect(screen.queryByText(t), t).not.toBeNull();
+    expect(questions()).not.toBeNull();
     cleanup();
     await show(page(arr({ table: ['x.table'], notice: ['x.notice'] })));
     expect(screen.queryByText('the notice')).not.toBeNull();
     expect(screen.queryByText('the table')).not.toBeNull();
     expect(screen.queryByText('the stats')).toBeNull();
-    expect(screen.queryByText('What is it?')).toBeNull();
+    expect(questions()).toBeNull();
   });
   it('DetailPage: the tabs follow the arrangement; a left-out banner goes', async () => {
     const tabs = [
@@ -91,9 +94,12 @@ describe('the templates', () => {
   });
   it('ListDetailPage: a left-out questions block goes; the list stays when placed', async () => {
     const page = (a: ArrangedSlots | null) => () => <ListDetailPage header={{ title: 'Things' }} list={<p>the list</p>} faq={faq} detail={null} arrangement={a} blocks={{ list: 'x.list', faq: 'x.faq' }} />;
+    await show(page(null));
+    expect(questions()).not.toBeNull();
+    cleanup();
     await show(page(arr({ list: ['x.list'] })));
     expect(screen.queryByText('the list')).not.toBeNull();
-    expect(screen.queryByText('What is it?')).toBeNull();
+    expect(questions()).toBeNull();
   });
 });
 

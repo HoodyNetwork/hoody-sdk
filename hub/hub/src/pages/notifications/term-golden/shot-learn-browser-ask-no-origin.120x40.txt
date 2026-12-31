@@ -10,7 +10,7 @@
  Vault                 │  Keeps notices after you read them.
                        │  How the Inbox keeps notices
 On atlas ▾             │
- Programs              │  Browser alerts
+ Programs & apps       │  Browser alerts
  Schedules             │  Pop-ups while the Hub is open.
  Scripts               │  How browser alerts work
  Logs                  │

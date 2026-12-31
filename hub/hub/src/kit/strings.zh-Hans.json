@@ -1,5 +1,6 @@
 {
   "action.cancel": "取消",
+  "mark.unread": "未读",
   "action.close": "关闭",
   "action.back": "返回",
   "action.next": "下一步",
@@ -57,7 +58,7 @@
   "breadcrumbs": "面包屑导航",
   "page.notFound.title": "找不到页面",
   "page.notFound.body": "此地址与 Hub 中的任何页面都不匹配。",
-  "page.notFound.home": "前往首页",
+  "page.notFound.home": "前往 AI 与 Bot",
   "page.loadError": "页面加载失败。稍后重试。",
   "page.framed.title": "在单独的标签页中打开此页面",
   "page.framed.body": "Hub 不会在其他页面中嵌入此页面。",
@@ -119,6 +120,10 @@
   "select.search": "搜索……",
   "select.more_other": "还有 {{count}} 个匹配项。继续输入以缩小范围。",
   "faq.title": "问题",
+  "faq.search": "搜索答案",
+  "faq.none": "没有答案包含这些词。",
+  "faq.noneAsk": "没有答案包含这些词。你的智能体可以回答。",
+  "faq.ask": "询问智能体",
   "faq.peek": "回答",
   "upgrade.near": "即将用完：{{label}}",
   "upgrade.full": "已达上限：{{label}}",
@@ -129,6 +134,5 @@
   "held.elsewhere": "此操作是从其他标签页或页面发出的，只能在那里停止跟踪。",
   "held.inFlight": "仍在等待响应。",
   "rule.met": "已满足",
-  "rule.unmet": "尚未满足",
-  "mark.unread": "未读"
+  "rule.unmet": "尚未满足"
 }

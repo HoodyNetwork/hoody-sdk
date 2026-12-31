@@ -1,5 +1,7 @@
 // The Hub's drawings as data: whole pixels on a small grid, in the Bot's own materials. One drawing is one module of this
-// folder (a page's chunk holds only the ones it shows); Drawing.tsx turns the data into one inline SVG.
+// folder (a page's chunk holds only the ones it shows); Drawing.tsx turns the data into one inline SVG. The ready-made Bots are
+// drawn this way; the others name an illustration (Art.illus).
+import type { IllusName } from '../illus/frames';
 
 /**
  * What a pixel is made of. Drawing.module.css gives each its token.
@@ -72,6 +74,8 @@ export interface Art {
   /** It reads in one direction (from here to there), so a right-to-left page shows it the other way round. Never with
    *  the Bot in it: the letter on its screen has no mirror image. */
   mirror?: true;
+  /** The Hub's illustration of this name (kit/illus) stands here, and the grid is empty. */
+  illus?: IllusName;
   /** In the dark theme its case and the light on the edges are a step lighter, so that legs, arms and hats stand out from a
    *  dark card. The ready-made Bots have it. */
   bright?: true;
@@ -83,18 +87,23 @@ const GLOVE: Part = { tone: 'pale', d: 'M4 26H7V27H8V30H7V31H4V30H3V27H4Z' };
 const LID: Part = { tone: 'top', d: 'M14 6H36V7H35V8H34V9H33V10H11V9H12V8H13V7H14Z' };
 const FACE: Part = { tone: 'screen', d: 'M11 11H30V12H31V30H30V31H11V30H10V12H11Z' };
 
-/** The Hoody Bot, 46 x 39: the same pixels as on its own page. It stands on row 39 and waves. */
-export const BOT: readonly Part[] = [
+/** The Hoody Bot without its right arm, for a drawing in which that hand holds something. */
+export const BOT_ONE_ARM: readonly Part[] = [
   LEGS,
   SOLES,
   { tone: 'case', d: 'M10 10H33V9H34V8H35V7H36V28H35V29H34V30H33V31H31V32H10V31H9V23H8V26H5V21H6V20H9V11H10Z' },
   GLOVE,
-  { tone: 'case', d: 'M36 18H40V17H41V13H44V19H43V20H42V21H36Z', move: 'wave' },
-  { tone: 'pale', d: 'M41 7H45V8H46V12H45V13H41V12H40V8H41Z', move: 'wave' },
   LID,
   FACE,
   { tone: 'lit', d: 'M13 13H16V19H25V22H28V26H25V29H16V26H25V22H16V26H13Z', move: 'blink' },
   { tone: 'lit', d: 'M14 21H27V23H14Z', move: 'shut' },
+];
+
+/** The Hoody Bot, 46 x 39. It stands on row 39 with both arms down, and stands still. */
+export const BOT: readonly (Part | Placed)[] = [
+  { at: [0, 0], of: BOT_ONE_ARM },
+  { tone: 'case', d: 'M36 20H39V21H40V26H37V23H36Z' },
+  { tone: 'pale', d: 'M38 26H41V27H42V30H41V31H38V30H37V27H38Z' },
 ];
 
 /** The same Bot at work: no letter on its screen and no arms, because both are the drawing's (two eyes, and what it holds).

@@ -6,6 +6,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderPage, screen, waitFor, within } from '@app/testing';
 import { resetUnknownCheckouts } from './data';
+import { placeField } from './order/order.testing';
 import page from './page';
 import buyStrings from './parts/buy.strings.en.json';
 import strings from './strings.en.json';
@@ -23,7 +24,7 @@ vi.mock('./data', async (orig) => {
 
 afterEach(() => { fx.standalone = false; fx.regionsFor.length = 0; });
 
-async function openBuy(state?: string) {
+async function openBuy(state = 'many') {
   resetUnknownCheckouts();
   await renderPage(page, { state, path: '/billing?checkout=buy&plan=fam-plus' });
   const dialog = await screen.findByRole('dialog', undefined, { timeout: 20000 });
@@ -46,7 +47,8 @@ describe('Buy a plan on a page with no Confirm', () => {
     expect(dialog).not.toHaveTextContent(strings['loc.autoHelp']);
     // The link to the web Hub carries no location.
     for (const a of Array.from(dialog.querySelectorAll('a'))) expect(a.getAttribute('href') ?? '').not.toMatch(/region|de-fra|fi-hel/);
-    expect(within(dialog).queryByRole('button', { name: /^Buy Plus/ })).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: /^(Buy|Get) Plus/ })).toBeNull();
+    expect(placeField(dialog)).toBeNull();
   });
 
   it.each([
@@ -64,7 +66,7 @@ describe('Buy a plan on a page with no Confirm', () => {
   it('the served Hub keeps the choice and does not say the hand-off line', async () => {
     const dialog = await openBuy();
     expect(within(dialog).queryByRole('group', { name: buyStrings['where.label'] })).toBeNull();
-    expect(within(dialog).getByRole('radiogroup', { name: buyStrings['where.question'] })).toBeInTheDocument();
+    expect(placeField(dialog)).toBeInTheDocument();
     expect(within(dialog).queryByText(strings['loc.atCheckout'])).toBeNull();
     expect(fx.regionsFor.some((p) => p !== null)).toBe(true);
   });

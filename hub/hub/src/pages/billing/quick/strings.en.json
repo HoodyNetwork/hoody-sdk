@@ -1,0 +1,8 @@
+{
+  "actions": "Actions for {{name}}",
+  "computer": "New computer here",
+  "page": "Server page",
+  "reading": "Reading this server",
+  "unread": "Your servers could not be read. Try again",
+  "gone": "It is not in your list of servers"
+}

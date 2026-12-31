@@ -1,97 +1,23 @@
-// Syntax colour for CodeBlock (json, js/ts, yaml, http, python, diff; terminal output at the end): a small reading
-// that cuts a text into tokens, each with a kind for colour. The shell reading is shellTokens in Ids.tsx instead.
+// Syntax colour for CodeBlock and CodeEditor (terminal output at the end): a small reading that cuts a text into tokens,
+// each with a kind for colour. The web's own languages are read in highlightWeb.ts, the others from a table in
+// highlightLangs.ts. The shell reading is shellTokens in Ids.pure.ts instead.
 // Colour only: the tokens always join back to exactly the text, and CodeBlock renders them as React text inside
 // spans, never as markup (a text holding `<img …>` shows those characters). A wrong reading can only miscolour.
+import { rulesOf } from './highlightLangs';
+import { DQ, FOLLOWED_BY_PAREN, SPACE, at, lastWord, lex, push, words, type HlKind, type HlToken, type Rule } from './highlightLex';
+import { JSON_RULES, cssTokens, htmlTokens, jsTokens, markdownTokens } from './highlightWeb';
+import { codeLangOfWord } from './codeLang';
+export type { HlKind, HlToken } from './highlightLex';
 
-export const HL_LANGS = ['json', 'js', 'ts', 'yaml', 'http', 'python', 'diff'] as const;
+/** `generic` is a named language without a reading of its own: only its strings, numbers and comments show. */
+export const HL_LANGS = [
+  'json', 'js', 'ts', 'yaml', 'http', 'python', 'diff', 'html', 'css', 'markdown', 'php', 'sql', 'go', 'rust', 'c', 'cpp', 'csharp', 'java', 'kotlin', 'swift',
+  'ruby', 'lua', 'toml', 'dockerfile', 'makefile', 'nix', 'graphql', 'powershell', 'generic',
+] as const;
 export type HlLang = (typeof HL_LANGS)[number];
-
-/** kw keyword or type word · str string · num number · lit true/false/null and the like · com comment · key an object
- *  key, YAML key or HTTP header name · fn a called or defined name · meta an HTTP version, a decorator, a diff hunk line ·
- *  ins / del an added / removed diff line · punct and text are not coloured. */
-export type HlKind = 'kw' | 'str' | 'num' | 'lit' | 'com' | 'key' | 'fn' | 'meta' | 'ins' | 'del' | 'punct' | 'text';
-
-export interface HlToken {
-  kind: HlKind;
-  text: string;
-}
 
 /** Longer texts are not read (no colour): the reading stays quick on a large output. */
 export const HL_MAX = 100_000;
-
-type Kind = HlKind | ((m: string, src: string, end: number, out: readonly HlToken[]) => HlKind);
-/** A rule: its kind, a sticky pattern, and when it may start at `i` (default: anywhere). */
-type Rule = readonly [Kind, RegExp, ((src: string, i: number) => boolean)?];
-
-function push(out: HlToken[], kind: HlKind, text: string) {
-  if (!text) return;
-  const last = out[out.length - 1];
-  if (last && last.kind === kind && (kind === 'text' || kind === 'punct')) last.text += text;
-  else out.push({ kind, text });
-}
-
-function lex(src: string, rules: readonly Rule[], out: HlToken[] = []): HlToken[] {
-  let i = 0;
-  outer: while (i < src.length) {
-    for (const [kind, re, when] of rules) {
-      if (when && !when(src, i)) continue;
-      re.lastIndex = i;
-      const m = re.exec(src);
-      if (m && m[0].length > 0) {
-        push(out, typeof kind === 'function' ? kind(m[0], src, i + m[0].length, out) : kind, m[0]);
-        i += m[0].length;
-        continue outer;
-      }
-    }
-    push(out, 'text', src[i]!);
-    i++;
-  }
-  return out;
-}
-
-/** The token before the white space that ends `out`. Only a short white-space token is looked through: a text token
- *  grows by merging, and testing a long one at every word would make the reading quadratic. */
-function lastWord(out: readonly HlToken[]): HlToken | undefined {
-  const last = out[out.length - 1];
-  if (last && last.kind === 'text' && last.text.length <= 64 && /^\s+$/.test(last.text)) return out[out.length - 2];
-  return last;
-}
-
-const SPACE: Rule = ['text', /\s+/y];
-const DQ = /"(?:[^"\\\n]|\\.)*"?/y;
-const FOLLOWED_BY_COLON = /\s*:/y;
-const FOLLOWED_BY_PAREN = /\s*\(/y;
-const at = (re: RegExp, src: string, end: number) => ((re.lastIndex = end), re.test(src));
-
-// JSON: a string followed by `:` is a key.
-const JSON_RULES: readonly Rule[] = [
-  SPACE,
-  [(_m, src, end) => (at(FOLLOWED_BY_COLON, src, end) ? 'key' : 'str'), DQ],
-  ['num', /-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/y],
-  ['lit', /(?:true|false|null)(?![\w$])/y],
-  ['punct', /[{}[\],:]/y],
-];
-
-const JS_KW = new Set(
-  ('async await break case catch class const continue debugger default delete do else export extends finally for from ' +
-    'function get if import in instanceof let new of return set static super switch this throw try typeof var void while ' +
-    'with yield as declare enum implements interface keyof namespace private protected public readonly satisfies type ' +
-    'any bigint boolean never number object string symbol unknown').split(' '),
-);
-const JS_LIT = new Set(['true', 'false', 'null', 'undefined', 'NaN', 'Infinity']);
-const JS_RULES: readonly Rule[] = [
-  SPACE,
-  ['com', /\/\/[^\n]*/y],
-  ['com', /\/\*[\s\S]*?(?:\*\/|$)/y],
-  ['str', /'(?:[^'\\\n]|\\.)*'?/y],
-  ['str', DQ],
-  ['str', /`(?:[^`\\]|\\[\s\S])*`?/y],
-  [(m, src, end) => (JS_KW.has(m) ? 'kw' : JS_LIT.has(m) ? 'lit' : at(FOLLOWED_BY_PAREN, src, end) ? 'fn' : 'text'), /[A-Za-z_$][\w$]*/y],
-  ['num', /(?:0[xX][\da-fA-F_]+|0[bB][01_]+|0[oO][0-7_]+|\d[\d_]*(?:\.\d+)?(?:[eE][+-]?\d+)?)n?(?![\w$])/y],
-  // A digit run that is not a number (`9a`) is taken whole as text, so the number rule never retries each of its digits.
-  ['text', /\d[\w$]*/y],
-  ['punct', /[{}()[\];,.:?=<>+\-*/%!&|^~@#]/y],
-];
 
 // YAML: read by position. A key starts a line (after its indent and any `- `); a value starts after `: `, `- `, `[`,
 // `{` or `,`; a `#` starts a comment only at a line start or after white space.
@@ -128,12 +54,12 @@ const YAML_RULES: readonly Rule[] = [
   ['text', /[^\s#:\-[\]{},]+/y],
 ];
 
-const PY_KW = new Set(
-  ('and as assert async await break class continue def del elif else except finally for from global if import in is ' +
+const PY_KW = words(
+  'and as assert async await break class continue def del elif else except finally for from global if import in is ' +
     'lambda match case nonlocal not or pass raise return try while with yield self cls int str float bool bytes list ' +
-    'dict set tuple object').split(' '),
+    'dict set tuple object',
 );
-const PY_LIT = new Set(['True', 'False', 'None']);
+const PY_LIT = words('True False None');
 const PY_RULES: readonly Rule[] = [
   SPACE,
   ['com', /#[^\n]*/y],
@@ -240,6 +166,47 @@ function diffTokens(src: string): HlToken[] {
   return out;
 }
 
+// PHP: a page with `<?php … ?>` in it is HTML around the code; a text without the mark is all code.
+function phpTokens(src: string): HlToken[] {
+  const out: HlToken[] = [];
+  const open = src.search(/<\?(?:php|=)/);
+  if (open < 0) return lex(src, rulesOf('php'), out);
+  // The page is read whole with letters in place of the code, so a tag or a script goes on after an echo inside it; then
+  // the code takes its places back.
+  const spots: [from: number, to: number][] = [];
+  let page = '';
+  for (let i = 0; i < src.length; ) {
+    let start = src.indexOf('<?', i);
+    if (start < 0) start = src.length;
+    const close = src.indexOf('?>', start);
+    const end = close < 0 ? src.length : close + 2;
+    page += src.slice(i, start) + 'x'.repeat(end - start);
+    if (end > start) spots.push([start, end]);
+    i = end;
+  }
+  let at = 0;
+  let n = 0;
+  for (const t of htmlTokens(page, [])) {
+    const to = at + t.text.length;
+    while (at < to) {
+      while (n < spots.length && spots[n]![1] <= at) n++;
+      const [from, end] = spots[n] ?? [src.length, src.length];
+      if (at < from) push(out, t.kind, src.slice(at, (at = Math.min(to, from))));
+      else {
+        if (at === from) lex(src.slice(from, end), rulesOf('php'), out);
+        at = Math.min(to, end);
+      }
+    }
+  }
+  return out;
+}
+
+/** A fenced block inside a Markdown text, by the word on its fence. A Markdown block in one stays plain. */
+function fenced(code: string, word: string): readonly HlToken[] {
+  const lang = codeLangOfWord(word);
+  return lang && lang !== 'shell' && lang !== 'ansi' && lang !== 'markdown' ? highlight(code, lang) : [{ kind: 'text', text: code }];
+}
+
 /** The tokens of `src` read as `lang`; they always join back to exactly `src`. */
 export function highlight(src: string, lang: HlLang): HlToken[] {
   if (!src) return [];
@@ -249,7 +216,15 @@ export function highlight(src: string, lang: HlLang): HlToken[] {
       return lex(src, JSON_RULES);
     case 'js':
     case 'ts':
-      return lex(src, JS_RULES);
+      return jsTokens(src, [], lang === 'ts');
+    case 'html':
+      return htmlTokens(src, []);
+    case 'css':
+      return cssTokens(src, []);
+    case 'php':
+      return phpTokens(src);
+    case 'markdown':
+      return markdownTokens(src, [], fenced);
     case 'yaml':
       return lex(src, YAML_RULES);
     case 'python':
@@ -258,6 +233,8 @@ export function highlight(src: string, lang: HlLang): HlToken[] {
       return httpTokens(src);
     case 'diff':
       return diffTokens(src);
+    default:
+      return lex(src, rulesOf(lang));
   }
 }
 

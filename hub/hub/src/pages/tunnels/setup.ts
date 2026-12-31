@@ -14,11 +14,17 @@ export interface SetupInput {
   host: string;
   /** The laptop-side port. */
   port: string;
-  /** The computer-side port; empty means the program picks a free one when it connects. */
+  /** The computer-side port, typed; empty: `same` decides. */
   computerPort: string;
+  /** Nothing typed: each port keeps its own number on the computer, so its address stays. Otherwise a free one is picked. */
+  same?: boolean;
   /** The computer's settings ask for a kit login on the tunnel program. */
   kitLogin: boolean;
   kitUser: string;
+  /** More ports of the same device, one command each. */
+  more?: readonly string[];
+  /** Publishing at a fixed port: take it from another device that holds it. */
+  takeover?: boolean;
 }
 
 export interface SetupValue {
@@ -27,11 +33,15 @@ export interface SetupValue {
   host: string;
   port: number;
   computerPort: number | null;
+  /** The further ports keep their numbers on the computer too. */
+  same: boolean;
   kitUser: string | null;
+  more: number[];
+  takeover: boolean;
 }
 
 export type SetupProblem = 'range' | 'low' | 'host' | 'v4only' | 'required' | 'user';
-export type SetupProblems = Partial<Record<'port' | 'computerPort' | 'host' | 'kitUser', SetupProblem>>;
+export type SetupProblems = Partial<Record<'port' | 'computerPort' | 'host' | 'kitUser', SetupProblem>> & { more?: Record<number, 'range' | 'twice'> };
 /** The words of a user name problem: an empty box asks for the name; a name typed but refused gives the rule. */
 export function kitUserErrorKey(problem: string): 'setup.err.user' | 'setup.err.userRule' {
   return problem === 'required' ? 'setup.err.user' : 'setup.err.userRule';
@@ -44,6 +54,8 @@ export type SetupWarning = 'risky' | 'otherHost' | 'privileged';
 export interface SetupBuild {
   /** The one command that opens the tunnel (after install and sign-in). */
   cli: string;
+  /** The same for each further port, each in a terminal of its own. */
+  cliMore: { port: number; cli: string }[];
   /** A Node/Bun program doing the same with the SDK. */
   sdk: string;
   warnings: SetupWarning[];
@@ -80,6 +92,11 @@ const portNum = (raw: string): number | null => {
   return n >= 1 && n <= 65535 ? n : null;
 };
 
+/** The program refuses ports below 80 in both modes (BIND_ERR PRIVILEGED_PORT). */
+const LOWEST = 80;
+/** Where a further port lands on the computer: its own number, or null for a free one. */
+const ownPort = (port: number, same: boolean): number | null => (same && port >= LOWEST ? port : null);
+
 /** A host name or an IPv4 address: letters, digits, dots, dashes. */
 const HOST = /^[A-Za-z0-9.-]{1,253}$/;
 /** Looks like an IPv6 address (a colon, maybe in brackets): Hoody networks use IPv4 only, so it gets its own reason. */
@@ -95,9 +112,8 @@ export function checkSetup(i: SetupInput): SetupCheck {
   if (i.computerPort.trim() !== '') {
     computerPort = portNum(i.computerPort);
     if (computerPort === null) problems.computerPort = 'range';
-    // The program refuses ports below 80 in both modes (BIND_ERR PRIVILEGED_PORT).
-    else if (computerPort < 80) problems.computerPort = 'low';
-  }
+    else if (computerPort < LOWEST) problems.computerPort = 'low';
+  } else if (port !== null) computerPort = ownPort(port, i.same === true);
   const host = i.host.trim();
   if (host !== '' && IPV6_LIKE.test(host)) problems.host = 'v4only';
   else if (host !== '' && !HOST.test(host)) problems.host = 'host';
@@ -108,8 +124,15 @@ export function checkSetup(i: SetupInput): SetupCheck {
     else if (!USER.test(u)) problems.kitUser = 'user';
     else kitUser = u;
   }
+  const more: number[] = [];
+  (i.more ?? []).forEach((raw, n) => {
+    const p = portNum(raw);
+    const why = p === null ? 'range' : p === port || more.includes(p) ? 'twice' : null;
+    if (why) problems.more = { ...problems.more, [n]: why };
+    else if (p !== null) more.push(p);
+  });
   if (Object.keys(problems).length > 0 || port === null) return { ok: false, problems };
-  return { ok: true, value: { mode: i.mode, host, port, computerPort, kitUser } };
+  return { ok: true, value: { mode: i.mode, host, port, computerPort, same: i.same === true, kitUser, more, takeover: i.mode === 'expose' && i.takeover === true && (computerPort !== null || more.some((p) => ownPort(p, i.same === true) !== null)) } };
 }
 
 /**
@@ -135,7 +158,47 @@ const isThisLaptop = (host: string): boolean => {
 /** Which of the two ports is a risky one, so the warning sits under the field that holds it (both when both are). */
 export function riskyPorts(v: SetupValue): { laptop: boolean; computer: boolean } {
   const risky: readonly number[] = v.mode === 'expose' ? RISKY_PORTS.expose : RISKY_PORTS.both;
-  return { laptop: risky.includes(v.port), computer: v.computerPort !== null && risky.includes(v.computerPort) };
+  return { laptop: risky.includes(v.port) || v.more.some((p) => risky.includes(p)), computer: v.computerPort !== null && risky.includes(v.computerPort) };
+}
+
+/** A port of the computer a tunnel holds now. */
+export interface UsedPort {
+  port: number;
+  kind: SetupMode;
+  addr: string | null;
+  /** The place's own key (placeKey): a port taken over from another device is a new place at the same port. */
+  key: string;
+  /** Its device is not connected right now. */
+  away: boolean;
+}
+/** The ports the command asks for that a tunnel holds, and whether the command may take them over (web addresses only:
+ *  the program takes no port over from, or for, a service inside the computer). A service on another inner address of the
+ *  computer is in the way of a web address, not of another service. */
+export function takenPorts(v: SetupValue, used: readonly UsedPort[]): { ports: number[]; canTake: boolean } {
+  const wanted = [v.computerPort, ...v.more.map((p) => ownPort(p, v.same))].filter((p): p is number => p !== null);
+  const held = used.filter((u) => wanted.includes(u.port) && (v.mode === 'expose' || u.kind === 'expose' || u.addr === null || u.addr === '127.0.0.1' || u.addr === '0.0.0.0'));
+  return { ports: [...new Set(held.map((u) => u.port))], canTake: v.mode === 'expose' && held.every((u) => u.kind === 'expose') };
+}
+
+/** The next port above the wanted one that no tunnel holds and the command does not ask for itself; null where there is no
+ *  one port to move (the computer picks it, or a further port is the one that is held). What other programs of the
+ *  computer listen on is not known here. */
+export function nextPort(v: SetupValue, used: readonly UsedPort[], held: readonly number[]): number | null {
+  if (v.computerPort === null || held.some((p) => p !== v.computerPort) || v.more.some((p) => ownPort(p, v.same) === v.computerPort)) return null;
+  const busy = new Set([...used.map((u) => u.port), ...v.more]);
+  for (let p = Math.max(v.computerPort + 1, 1024); p <= 65535; p++) if (!busy.has(p)) return p;
+  return null;
+}
+
+/** The places this very command opened: connected, not there when the window opened, at a port it asks for (any port
+ *  nobody held before, where the computer picks one). */
+export function arrivedPlaces(v: SetupValue, now: readonly UsedPort[], before: readonly UsedPort[]): UsedPort[] {
+  const wanted = [v.computerPort, ...v.more.map((p) => ownPort(p, v.same))];
+  const picks = wanted.filter((p) => p === null).length;
+  const came = now.filter((u) => u.kind === v.mode && !u.away && !before.some((b) => b.key === u.key));
+  const fixed = came.filter((u) => wanted.includes(u.port));
+  const free = came.filter((u) => !wanted.includes(u.port) && !before.some((b) => b.port === u.port));
+  return [...fixed, ...free.slice(0, picks)];
 }
 
 /** The CLI's local target: a bare port for this laptop, else host:port. */
@@ -146,7 +209,10 @@ const target = (v: SetupValue): string => (v.host === '' || v.host.toLowerCase()
 export function buildSetup(v: SetupValue, computerId: string, api = 'api.hoody.com'): SetupBuild {
   const flags = ['hoody', '--computer', shq(computerId)];
   if (v.kitUser !== null) flags.push('--kit-auth', 'password', '--kit-user', shq(v.kitUser));
-  const cli = [...flags, 'tunnel', v.mode, shq(target(v)), ...(v.computerPort !== null ? ['--port', String(v.computerPort)] : [])].join(' ');
+  const command = (port: number, at: number | null): string =>
+    [...flags, 'tunnel', v.mode, shq(target({ ...v, port })), ...(at !== null ? ['--port', String(at), ...(v.takeover ? ['--takeover'] : [])] : [])].join(' ');
+  const cli = command(v.port, v.computerPort);
+  const cliMore = v.more.map((port) => ({ port, cli: command(port, ownPort(port, v.same)) }));
 
   const sdkHost = v.host === '' ? 'localhost' : v.host;
   const kitAuth = v.kitUser !== null ? `, kitAuth: { type: 'password', username: ${jsq(v.kitUser)}, password: kitPassword }` : '';
@@ -154,12 +220,21 @@ export function buildSetup(v: SetupValue, computerId: string, api = 'api.hoody.c
   const readPassword =
     v.kitUser !== null ? ['const kitPassword = process.env.HOODY_KIT_PASSWORD;', "if (!kitPassword) throw new Error('Set HOODY_KIT_PASSWORD first.');"] : [];
   const sdk = [
-    "import { HoodyClient } from 'hoody-sdk';",
+    "import { HoodyClient, keepTunnelAlive } from 'hoody-sdk';",
     `const hoody = new HoodyClient({ baseURL: ${jsq(`https://${api}`)}, token: process.env.HOODY_TOKEN });`,
     ...readPassword,
-    `const box = await hoody.withComputer(${jsq(computerId)});`,
-    `const tunnel = await box.tunnel.${v.mode}({ computerPort: ${v.computerPort ?? 0}, to: { host: ${jsq(sdkHost)}, port: ${v.port} }${kitAuth} });`,
-    'console.log(tunnel.bind.computerPort); // tunnel.close() ends it',
+    `const { data: computer } = await hoody.api.computers.get(${jsq(computerId)});`,
+    'const box = await hoody.withComputer(computer);',
+    '// Opens one port and connects again by itself after a drop.',
+    'async function open(computerPort, port) {',
+    `  const to = { host: ${jsq(sdkHost)}, port };`,
+    `  const tunnel = await box.tunnel.${v.mode}({ computerPort, to${v.takeover ? ', takeover: true' : ''}${kitAuth} });`,
+    `  console.log(port, 'is at', ${v.mode === 'expose' ? 'tunnel.publicUrl' : "'port ' + tunnel.bind.computerPort + ' of the computer'"});`,
+    `  const kept = keepTunnelAlive(tunnel, { mode: '${v.mode}', computer: hoody.getKitUrl('tunnel', computer), to${kitAuth} });`,
+    "  kept.ended.then((end) => console.log(port, 'ended:', end.reason));",
+    '}',
+    `await open(${v.computerPort ?? 0}, ${v.port});${v.computerPort === null ? ' // 0: a free port is picked' : ''}`,
+    ...v.more.map((p) => `await open(${ownPort(p, v.same) ?? 0}, ${p});`),
   ].join('\n');
 
   const warnings: SetupWarning[] = [];
@@ -170,6 +245,7 @@ export function buildSetup(v: SetupValue, computerId: string, api = 'api.hoody.c
 
   return {
     cli,
+    cliMore,
     sdk,
     warnings,
     previewPort: v.mode === 'expose' ? v.computerPort : null,

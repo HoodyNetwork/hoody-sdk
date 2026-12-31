@@ -1,13 +1,15 @@
 // Network tab, "Use <name> as a proxy": the computer's proxy address and how to use it. Every Kit computer runs an HTTP
 // proxy reached over TLS on port 443 of its egress address. It tunnels https and forwards plain http, dials public IPv4
 // only, and has no login of its own: the address is the credential, so it shows masked and copies whole everywhere.
-// The page keeps the address, Copy and the warning; "How to connect" holds the rest: the address on top with its values
-// folded under it, setup per browser or tool, the ways to change where traffic leaves, and Good to know last.
-// Only what works is shown. A manual proxy field (Firefox, system settings, phone Wi-Fi) speaks plaintext to the proxy
+// The page keeps the address, Copy and the warning; "How to connect" asks one thing, where it is used, and shows only that
+// answer's steps. The values one by one, the ways to change where traffic leaves and Good to know are folded under them.
+// Only what works has steps. A manual proxy field (Firefox, system settings, phone Wi-Fi) speaks plaintext to the proxy
 // and is refused, so Firefox gets a PAC file, Chrome and Edge a window started with --proxy-server, and Safari and
-// phones get no steps: they are not choices, and their Good to know rows (always open) say what to use instead.
+// phones, picked in the same list, say that they can't and what to use instead.
+import { useWindowRequest } from './DetailView.windows';
 import { useEffect, useState } from 'react';
-import { AnatomySection, Band, Button, CodeBlock, CodeLine as CodeValue, CopyButton, Disclosure, Drawer, Facts, Link, LinkButton, Row, SegmentedControl, SettingGroup, SettingRow, Stack, StepList, SubSection, Tabs, cliCommand, currentPlatformHosts, maskId, useStrings, type CodeLine, type Fact } from '@kit';
+import { AnatomySection, Band, Button, CodeBlock, CodeLine as CodeValue, CopyButton, Disclosure, Drawer, Facts, InfoTip, Link, LinkButton, Row, SettingGroup, SettingRow, Stack, StepList, SubSection, cliCommand, currentPlatformHosts, maskId, useStrings, type CodeLine, type Fact } from '@kit';
+import { PickField, PlainPick } from '../../../kit/pick';
 import { proxyUrl } from './ConnectProxy.pure';
 export { proxyUrl } from './ConnectProxy.pure';
 import { hostEnv, maskAddress } from '@core';
@@ -26,21 +28,50 @@ const CHECK_URL = 'https://ip.hoody.com';
 /** A code block line that shows the address masked and copies it whole. */
 const line = (code: string, caption?: string): CodeLine => ({ code: maskAddress(code), copy: code, caption });
 
-type Group = 'browser' | 'scripts' | 'exit';
-/** The browsers with steps. Safari and phones have none (nothing works there yet): Good to know says why. */
+/** What the page's two buttons start on. */
+type Group = 'browser' | 'scripts';
 type Browser = 'firefox' | 'chrome' | 'system';
+/** Nothing works there yet: the answer says why and what to use instead. */
+type Without = 'safari' | 'phone';
 type Script = 'curl' | 'unix' | 'windows' | 'node';
+type Place = Browser | Without | Script;
 
-/** Show the masked proxy address and the instructions for using it. */
-export function ConnectProxy({ c }: { c: Computer }) {
+/** Show the masked proxy address and the instructions for using it. `brief`: its title is said by the choice over it (the
+ *  place Access). */
+export function ConnectProxy({ c, brief = false }: { c: Computer; brief?: boolean }) {
   const t = useStrings(strings);
   const [how, setHow] = useState<Group | null>(null);
   const url = proxyUrl(c);
+  useWindowRequest('proxy-', false, (request) => {
+    if (url && (request === 'browser' || request === 'scripts')) setHow(request);
+  });
   // An address that goes away closes How to connect; it does not reopen by itself when the address returns.
   useEffect(() => {
     if (!url) setHow(null);
   }, [url]);
   const running = bucket(c.status) === 'running';
+  if (brief)
+    return (
+      <>
+        <AnatomySection headingStyle="group" id="net-proxy" title={t('proxy.title', { name: c.name })} headless state={{ kind: 'ready' }}>
+          <Stack gap={3}>
+            <QuietNote tip={<InfoTip text={t('proxy.uses', { name: c.name })} subject={t('proxy.title', { name: c.name })} />}>{t('proxy.lede', { name: c.name })}</QuietNote>
+            {url && !running ? <QuietNote>{t('proxy.stopped', { name: c.name })}</QuietNote> : null}
+            {url ? <ProxyAddress url={url} /> : <QuietNote>{t('proxy.noAddress')}</QuietNote>}
+            <QuietNote>
+              <span>{t('proxy.secret', { name: c.name })}</span> <Link href={DOCS_PERMISSIONS}>{t('proxy.onlyMe.docs')}</Link>
+            </QuietNote>
+            {url ? (
+              <Row gap={2} wrap>
+                <Button size="sm" onPress={() => setHow('browser')}>{t('proxy.browser')}</Button>
+                <Button size="sm" onPress={() => setHow('scripts')}>{t('proxy.scripts')}</Button>
+              </Row>
+            ) : null}
+          </Stack>
+        </AnatomySection>
+        {url && how ? <HowToConnect c={c} url={url} start={how} onClose={() => setHow(null)} /> : null}
+      </>
+    );
   return (
     <AnatomySection
       headingStyle="group"
@@ -75,20 +106,18 @@ function ProxyAddress({ url }: { url: string }) {
   return <CodeValue value={maskAddress(url)} copy={url} copyLabel={t('proxy.copy')} />;
 }
 
-/** "How to connect": the address (its values folded under it), setup per browser or tool, the ways to change the exit,
- *  and Good to know last, open. No yellow button: the panel is steps to follow; its footer checks a setup. */
+/** "How to connect": where it is used, that place's steps and its one warning, then three folds (the values, the ways to
+ *  change the exit, Good to know). The footer opens the address checker after setup. */
 function HowToConnect({ c, url, start, onClose }: { c: Computer; url: string; start: Group; onClose: () => void }) {
   const t = useStrings(strings);
-  const [group, setGroup] = useState<Group>(start);
-  const [browser, setBrowser] = useState<Browser>('firefox');
-  const [tool, setTool] = useState<Script>('curl');
+  const [place, setPlace] = useState<Place>(start === 'scripts' ? 'curl' : 'firefox');
   const host = url.replace(/^https:\/\//, '');
   const bare = host.replace(/:443$/, '');
   const copyOf = (what: string) => t('proxy.copyField', { what });
   /** One tool or place: its name, what the lines do, then the lines (shell with the prompt, or the PAC file's JavaScript). */
   const block = (label: string, help: string, lines: CodeLine[], lang: 'shell' | 'js' = 'shell') => (
     <SubSection title={label} description={help}>
-      <CodeBlock label={label} lines={lines} prompt={lang === 'shell'} lang={lang} wrap />
+      <CodeBlock label={lang === 'shell' ? t('proxy.commands') : label} lines={lines} prompt={lang === 'shell'} lang={lang} wrap />
     </SubSection>
   );
   // The values an app asks for one by one. The server is the key: masked on screen, copied whole.
@@ -99,20 +128,8 @@ function HowToConnect({ c, url, start, onClose }: { c: Computer; url: string; st
     { label: t('proxy.values.signin'), value: t('proxy.values.login') },
     { label: t('proxy.values.reaches'), value: t('proxy.values.reach') },
   ];
-  const scriptsPane = (
+  const scriptSteps = (tool: Script) => (
     <div className={s.stack}>
-      <SegmentedControl<Script>
-        label={t('proxy.scripts.pick')}
-        fullWidth
-        value={tool}
-        onChange={setTool}
-        items={[
-          { id: 'curl', label: t('proxy.tab.curl') },
-          { id: 'unix', label: t('proxy.tab.unix') },
-          { id: 'windows', label: t('proxy.tab.windows') },
-          { id: 'node', label: t('proxy.tab.node') },
-        ]}
-      />
       {tool === 'curl'
         ? block(t('proxy.curl.label'), t('proxy.curl.help'), [
             line(`curl -x "${url}" https://example.com/`, t('proxy.curl.page')),
@@ -129,13 +146,13 @@ function HowToConnect({ c, url, start, onClose }: { c: Computer; url: string; st
                 line('node --use-env-proxy app.js', t('proxy.node.flag')),
                 line('NODE_USE_ENV_PROXY=1 node app.js', t('proxy.node.env')),
               ])}
+      <QuietNote>{t('proxy.secret', { name: c.name })}</QuietNote>
     </div>
   );
   // Where traffic leaves can be changed outside the Hub: another proxy set on this one (an unusable one is refused,
   // never bypassed), the person's own machine, or a VPN inside the computer. Each names its docs page.
   const exitPane = (
     <div className={s.stack}>
-      <SubSection title={t('proxy.exit.title')} description={t('proxy.exit.lede', { name: c.name })} />
       <SubSection
         title={t('proxy.exit.up.title')}
         description={t('proxy.exit.up.body', { name: c.name })}
@@ -184,63 +201,87 @@ function HowToConnect({ c, url, start, onClose }: { c: Computer; url: string; st
     </div>
   );
   return (
-    <Drawer overlayId="computers-connect-proxy" resizeKey="computers-connect-proxy"
+    <Drawer sign="signal" overlayId="computers-connect-proxy" resizeKey="computers-connect-proxy"
       isOpen
       onOpenChange={(o) => !o && onClose()}
       title={t('proxy.how')}
       subtitle={t('proxy.how.sub', { name: c.name })}
       size="md"
-      // One short line beside the checker; the whole explanation is the last Good to know row.
-      reasonIcon="globe"
-      reason={t('proxy.checkShort')}
-      primary={
-        <LinkButton href={CHECK_URL} variant="secondary" iconEnd="external">
-          {t('proxy.check.open')}
-        </LinkButton>
-      }
+      // One short line beside the checker; the whole explanation is the last Good to know row. Only where a page opened from here
+      // goes through the proxy: a command checks itself, and Safari and phones have no setup to check.
+      {...(place === 'firefox' || place === 'chrome' || place === 'system' ? {
+        reasonIcon: 'globe',
+        reason: t('proxy.checkShort'),
+        primary: (
+          <LinkButton href={CHECK_URL} variant="primary" iconEnd="external">
+            {t('proxy.check.open')}
+          </LinkButton>
+        ),
+      } : {})}
       cancel={t('proxy.close')}
     >
       <div className={s.stack}>
-        {/* The address first: what it does, the value with its Copy, and the one warning it needs. The values an app
-            asks for one by one are folded under it (most people use the steps below). */}
-        <SubSection title={t('proxy.v.label')} description={t('proxy.v.sentence', { name: c.name })}>
-          {/* A plain box: the value keeps its own width, its Copy right beside it (a column would stretch it). */}
-          <div>
-            <ProxyAddress url={url} />
-          </div>
-          <QuietNote>{t('proxy.secret', { name: c.name })}</QuietNote>
-          {/* One level below the section's heading in the outline. */}
-          <Disclosure title={t('proxy.values.title')} description={t('proxy.values.desc')} level={4}>
-            <Facts items={values} layout="spec" columns={1} label={t('proxy.values.title')} />
+        <PickField label={t('proxy.where')}>
+          {(field) => (
+            <PlainPick<Place>
+              {...field}
+              value={place}
+              onChange={setPlace}
+              options={[
+                { value: 'firefox', label: t('proxy.tab.firefox'), group: t('proxy.browser.pick') },
+                { value: 'chrome', label: t('proxy.tab.chromeEdge'), group: t('proxy.browser.pick') },
+                { value: 'safari', label: t('proxy.good.safari'), group: t('proxy.browser.pick') },
+                { value: 'system', label: t('proxy.tab.system'), group: t('proxy.where.device') },
+                { value: 'phone', label: t('proxy.good.phones'), group: t('proxy.where.device') },
+                { value: 'curl', label: t('proxy.tab.curl'), group: t('proxy.scripts') },
+                { value: 'unix', label: t('proxy.tab.unix'), group: t('proxy.scripts') },
+                { value: 'windows', label: t('proxy.tab.windows'), group: t('proxy.scripts') },
+                { value: 'node', label: t('proxy.tab.node'), group: t('proxy.scripts') },
+              ]}
+            />
+          )}
+        </PickField>
+        {place === 'firefox' || place === 'chrome' || place === 'system' ? (
+          <BrowserSetup c={c} url={url} browser={place} />
+        ) : place === 'safari' || place === 'phone' ? (
+          <Band /* noDetails: what can't work there and what to use instead, nothing was refused */ size="table">{t(place === 'safari' ? 'proxy.safari.help' : 'proxy.phone.help')}</Band>
+        ) : (
+          scriptSteps(place)
+        )}
+        {/* What not everybody needs, one line each until it is opened. */}
+        <div>
+          <Disclosure title={t('proxy.values.title')} description={t('proxy.values.desc')}>
+            <Stack gap={3}>
+              <QuietNote>{t('proxy.v.sentence', { name: c.name })}</QuietNote>
+              {/* A plain box: the value keeps its own width, its Copy right beside it (a column would stretch it). */}
+              <div>
+                <ProxyAddress url={url} />
+              </div>
+              <Facts items={values} layout="spec" columns={1} label={t('proxy.values.title')} />
+            </Stack>
           </Disclosure>
-        </SubSection>
-        <Tabs
-          label={t('proxy.how')}
-          value={group}
-          onChange={setGroup}
-          items={[
-            { id: 'browser', label: t('proxy.browser'), content: <BrowserSetup c={c} url={url} browser={browser} onBrowser={setBrowser} /> },
-            { id: 'scripts', label: t('proxy.scripts'), content: scriptsPane },
-            { id: 'exit', label: t('proxy.exit.tab'), content: exitPane },
-          ]}
-        />
-        {/* Open, after the steps: its Safari and Phones rows are the only place those users learn what to use instead. */}
-        <SettingGroup title={t('proxy.good.title')}>
-          <SettingRow label={t('proxy.good.what')} help={t('proxy.what', { name: c.name })} />
-          <SettingRow label={t('proxy.good.reach')} help={t('proxy.limits', { name: c.name })} />
-          <SettingRow label={t('proxy.good.apps')} help={t('proxy.values.help')} />
-          <SettingRow label={t('proxy.good.safari')} help={t('proxy.safari.help')} />
-          <SettingRow label={t('proxy.good.phones')} help={t('proxy.phone.help')} />
-          <SettingRow label={t('proxy.good.check')} help={t('proxy.check', { name: c.name })} />
-        </SettingGroup>
+          <Disclosure title={t('proxy.exit.title')} description={t('proxy.exit.lede', { name: c.name })}>
+            {exitPane}
+          </Disclosure>
+          <Disclosure title={t('proxy.good.title')} description={t('proxy.good.desc')}>
+            <SettingGroup title={t('proxy.good.title')}>
+              <SettingRow label={t('proxy.good.what')} help={t('proxy.what', { name: c.name })} />
+              <SettingRow label={t('proxy.good.reach')} help={t('proxy.limits', { name: c.name })} />
+              <SettingRow label={t('proxy.good.apps')} help={t('proxy.values.help')} />
+              <SettingRow label={t('proxy.good.safari')} help={t('proxy.safari.help')} />
+              <SettingRow label={t('proxy.good.phones')} help={t('proxy.phone.help')} />
+              <SettingRow label={t('proxy.good.check')} help={t('proxy.check', { name: c.name })} />
+            </SettingGroup>
+          </Disclosure>
+        </div>
       </div>
     </Drawer>
   );
 }
 
-/** The browser tab of How to connect: one browser at a time, its steps, and the one warning under them. A component of its
- *  own so its words count where they show: inside the drawer. */
-function BrowserSetup({ c, url, browser, onBrowser }: { c: Computer; url: string; browser: Browser; onBrowser: (b: Browser) => void }) {
+/** One browser's (or the whole computer's) steps and the one warning under them. A component of its own so its words count
+ *  where they show: inside the drawer. */
+function BrowserSetup({ c, url, browser }: { c: Computer; url: string; browser: Browser }) {
   const t = useStrings(strings);
   const host = url.replace(/^https:\/\//, '');
   const copyOf = (what: string) => t('proxy.copyField', { what });
@@ -275,19 +316,6 @@ function BrowserSetup({ c, url, browser, onBrowser }: { c: Computer; url: string
   );
   return (
     <div className={s.stack}>
-      {/* The three that have steps. Safari and phones are no choices (nothing works there yet): their Good to know rows,
-          always open at the end of the panel, say why and what to use instead. */}
-      <SegmentedControl<Browser>
-        label={t('proxy.browser.pick')}
-        fullWidth
-        value={browser}
-        onChange={onBrowser}
-        items={[
-          { id: 'firefox', label: t('proxy.tab.firefox') },
-          { id: 'chrome', label: t('proxy.tab.chromeEdge') },
-          { id: 'system', label: t('proxy.tab.system') },
-        ]}
-      />
       {browser === 'firefox' ? (
         <SubSection title={t('proxy.set.firefox')}>
           <StepList

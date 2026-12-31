@@ -11,7 +11,7 @@
                        │   Inboxes               │ / Search             Filters ▾
 On atlas ▾             │   A ada@hoody.email  2  │ 0 senders  [↻ Refresh]  View options ▾
  Programs & apps       │   A work@ada.hoody.… 1  │
- Schedules             │   O orders@hoodymail.…  │ · No blocked senders
+ Schedules             │   A alerts@hoodymail.…  │ · No blocked senders
  Scripts               │                         │   Email from a blocked address or domain goes
  Logs                  │                         │   straight to Spam.
  Tunnels               │                         │

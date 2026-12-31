@@ -6,6 +6,7 @@
   "empty.reading": "Aucun quota de serveur à afficher pour l’instant.",
   "empty.owned": "Le quota d’IA s’affiche pour chaque serveur que vous possédez.",
   "servers": "Vos serveurs",
+  "again": "Relire",
   "label": "Quota Hoody AI de vos serveurs",
   "col.server": "Serveur",
   "count_one": "{{count}} serveur",
@@ -36,8 +37,8 @@
   "aiu.pct": "{{pct}} %",
   "aiu.laneTitle": "{{name}} : {{words}}",
   "aiu.unavailable": "Impossible de consulter l’utilisation pour le moment.",
+  "aiu.retry": "Réessayer",
   "aiu.noAccess": "L’utilisation de l’IA ne s’affiche pas pour cette session.",
   "aiu.throttle": "Consultations trop fréquentes. Réessayez dans une minute.",
-  "aiu.loadErr": "Impossible de lire votre utilisation de l’IA.",
-  "aiu.retry": "Réessayer"
+  "aiu.loadErr": "Impossible de lire votre utilisation de l’IA."
 }

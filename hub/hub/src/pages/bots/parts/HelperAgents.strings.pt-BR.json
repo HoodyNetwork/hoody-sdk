@@ -1,6 +1,6 @@
 {
-  "what": "Um Bot é alguém com quem você continua conversando. Um agente é um papel em que os ajudantes dele trabalham.",
-  "see": "Ver os agentes",
-  "model": "Um modelo escolhido para os ajudantes vem antes do modelo próprio de um agente.",
-  "default": "Um ajudante trabalha como o agente padrão, a menos que você peça outro ao seu Bot."
+  "what": "Um papel diz em que um ajudante é bom e quais ferramentas ele tem.",
+  "see": "Ver os papéis",
+  "model": "Um modelo escolhido para os ajudantes vem antes do modelo próprio de um papel.",
+  "default": "Um ajudante assume o papel padrão, a menos que você peça outro ao seu Bot."
 }

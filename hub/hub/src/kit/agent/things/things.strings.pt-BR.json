@@ -1,0 +1,21 @@
+{
+  "thing.open": "Abrir {{name}}",
+  "thing.kind.note": "Nota",
+  "thing.kind.file": "Arquivo",
+  "thing.kind.computer": "Computador",
+  "thing.kind.program": "Programa",
+  "thing.what": "O que é",
+  "thing.on": "Em",
+  "thing.press": "Ao selecionar",
+  "thing.pressBeside": "Abre ao lado do chat",
+  "thing.pressPage": "Abre a própria página",
+  "thing.openWord": "Abrir",
+  "thing.what.show": "O que mudou",
+  "thing.what.hide": "Ocultar",
+  "thing.added": "Adicionado a {{name}}",
+  "thing.nameless": "Uma nota foi alterada",
+  "thing.more": "Mais para {{name}}",
+  "thing.page": "Abrir em página própria",
+  "thing.copy": "Copiar link",
+  "thing.below": "Mencionados aqui:"
+}

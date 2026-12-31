@@ -11,6 +11,7 @@
 // optional `title` heading.
 import type * as Web from './Band';
 import { IconButton } from '../controls/Button';
+import { ShutOutBand, useShutErrors } from '../data/ShutOut';
 import { Icon, type IconName } from '../icons';
 import { ICON_GLYPHS } from '../icons.glyphs';
 import { OUTCOME_ICON } from '../outcome';
@@ -37,8 +38,16 @@ const COLOUR: Record<Web.BandTone, Colour> = { neutral: 'blueText', accent: 'blu
  *  sentence: "lock Skill Hub is …". */
 const markIcon = (given: IconName | undefined, own: IconName): IconName => (given && ICON_GLYPHS[given]?.kind === 'glyph' ? given : own);
 
-/** Terminal Band — pair a page or row notice with the actions that resolve it. */
-export const Band: typeof Web.Band = ({ tone: given = 'neutral', size: givenSize = 'page', icon, children, actions: givenActions, onDismiss, error, errorWords, pendingActions, flush, attach, held = false, live = 'auto', lead, end, closeLabel }) => {
+/** Terminal Band — pair a page or row notice with the actions that resolve it. As the web: a read that a computer's own access
+ *  rules refused is said in the words every page has for it (data/ShutOut.tsx). */
+export const Band: typeof Web.Band = (props) => {
+  const { size, flush, onDismiss, closeLabel, live } = props;
+  const shut = useShutErrors([props.attach ? null : props.error])[0] ?? null;
+  return shut === null ? <PlainBand {...props} />
+    : <ShutOutBand computer={shut} {...(size ? { size } : {})} {...(flush ? { flush } : {})} {...(onDismiss ? { onDismiss } : {})} {...(closeLabel ? { closeLabel } : {})} {...(live ? { live } : {})} />;
+};
+
+const PlainBand: typeof Web.Band = ({ tone: given = 'neutral', size: givenSize = 'page', icon, children, actions: givenActions, onDismiss, error, errorWords, pendingActions, flush, attach, held = false, live = 'auto', lead, end, closeLabel }) => {
   const t = useStrings(kitStrings);
   const ts = useStrings(stateStrings);
   // A flush Band frames itself: it tells the container it sits in (a DataTable group note) to draw no frame around it.

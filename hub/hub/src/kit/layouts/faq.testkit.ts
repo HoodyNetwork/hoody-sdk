@@ -1,12 +1,20 @@
-// For tests: a page starts with its questions closed (one row, "Questions" and their number). Open them as a person does,
-// by pressing that row, before looking for a question.
+// For tests: a page's questions stand behind the "?" of its head, in a panel at the page's edge. Open them as a person does,
+// before looking for a question.
 import { fireEvent } from '@testing-library/react';
 
-/** Opens the closed "Questions" row in `root` (the page by default) and returns the section. Open already: nothing is
- *  pressed. Throws when there is none. */
+const PANEL = '[data-hub-overlay="questions"]';
+
+/** The question whose answer stands open in the panel (the first, where several are); null while every one is closed. */
+export const openAnswer = (): string | null => document.querySelector(`${PANEL} li button[aria-expanded="true"]`)?.textContent ?? null;
+
+/** Presses the "?" in `root` (the page by default) and returns the panel with every question. Open already: the "?" is not
+ *  pressed. Throws when the page shows no questions. */
 export function openQuestions(root: ParentNode = document): HTMLElement {
-  const row = root.querySelector<HTMLElement>('[data-faq-title]');
-  if (!row) throw new Error('openQuestions: the page shows no questions');
-  if (row.getAttribute('aria-expanded') !== 'true') fireEvent.click(row);
-  return row.closest<HTMLElement>('#faq')!;
+  const sign = root.querySelector<HTMLElement>('[data-faq-folded]');
+  if (!sign) throw new Error('openQuestions: the page shows no questions');
+  const panel = () => document.querySelector<HTMLElement>(PANEL);
+  if (!panel()) fireEvent.click(sign);
+  const open = panel();
+  if (!open) throw new Error('openQuestions: the "?" opened no panel');
+  return open;
 }

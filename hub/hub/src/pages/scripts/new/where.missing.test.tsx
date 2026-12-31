@@ -4,10 +4,12 @@
 // pressed and did nothing. Custom also could not be typed at all: an empty schedule read as "off", so the select drew
 // Weekly and no box.
 import { render, screen } from '@app/testing';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { LinkNameField, type LinkName } from '../parts/LinkName';
 import strings from '../strings.en.json';
 import { StepWhere, type StepWhereProps } from './StepWhere';
+
+vi.mock('../../computers/linkWho', () => ({ useLinkWho: () => 'who' }));
 
 const base: StepWhereProps = {
   computers: [],

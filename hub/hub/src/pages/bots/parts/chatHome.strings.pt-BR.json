@@ -1,0 +1,11 @@
+{
+  "back": "Voltar para {{name}}",
+  "asks_one": "{{count}} grupo pede para entrar",
+  "asks_many": "{{count}} grupos pedem para entrar",
+  "asks_other": "{{count}} grupos pedem para entrar",
+  "asksSay_one": "{{count}} grupo pede para entrar.",
+  "asksSay_many": "{{count}} grupos pedem para entrar.",
+  "asksSay_other": "{{count}} grupos pedem para entrar.",
+  "answer": "Responder",
+  "rows": "Mais sobre este app de chat"
+}

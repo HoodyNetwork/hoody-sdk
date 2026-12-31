@@ -2,7 +2,7 @@
 // loaded behind another one reads in place of the live location, and whether it is hidden right now. nav.tsx re-exports
 // all of it.
 import type { ParsedLocation } from '@tanstack/react-router';
-import { createContext, useCallback, useContext } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef } from 'react';
 
 /**
  * Set by the shell around each page it draws (useKeepPage keeps one loaded while another page shows). A page reads the
@@ -16,6 +16,8 @@ export interface PageNavHold {
   location: ParsedLocation | null;
   owns: (pathname: string) => boolean;
   hidden: () => boolean;
+  /** The page is not to come back as it is: it unloads now that it was left (only one that stays as a recent page). */
+  forget?: () => void;
 }
 export const PageNavHoldContext = createContext<PageNavHold | null>(null);
 
@@ -25,4 +27,20 @@ export const PageNavHoldContext = createContext<PageNavHold | null>(null);
 export function useHiddenNow(): () => boolean {
   const hold = useContext(PageNavHoldContext);
   return useCallback(() => !!hold?.hidden(), [hold]);
+}
+
+/** For what guards unsaved work: a page left while this stands was left with the answer "discard", so it opens anew the next
+ *  time and the discarded words do not stand there again. */
+export function useDiscardedWhenLeft(): void {
+  useNotKeptWhile(always);
+}
+const always = () => true;
+
+/** For work that ends when its page is left (something being sent): a page left while `busy` says so opens anew the next time, so
+ *  it does not stand there still at it. Read as the page is left; stands ahead of the clean-up that ends the work. */
+export function useNotKeptWhile(busy: () => boolean): void {
+  const hold = useContext(PageNavHoldContext);
+  const ask = useRef(busy);
+  ask.current = busy;
+  useEffect(() => () => { if (hold?.hidden() && ask.current()) hold.forget?.(); }, [hold]);
 }

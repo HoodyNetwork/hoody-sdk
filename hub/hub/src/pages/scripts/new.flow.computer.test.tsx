@@ -88,7 +88,8 @@ describe('New script flow: the computer', () => {
   it('opened while the Hub shows a computer that cannot take one, no draft is bound to any computer silently', async () => {
     fx.shown.id = CEDAR;
     await renderPage(page, { state: 'many', path: '/scripts/new/aaaaaaaaaa' });
-    expect(await screen.findByText(strings['new.noComputer'], undefined, SLOW)).toBeTruthy();
+    // The shell's screen of a computer that is off names it; the page says what a script needs.
+    expect(await screen.findByText(strings['new.noComputerBody'], undefined, SLOW)).toBeTruthy();
     expect(screen.queryByRole('textbox', { name: strings['flow.what.describe'] })).toBeNull();
   });
 });

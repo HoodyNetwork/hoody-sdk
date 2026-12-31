@@ -10,7 +10,7 @@
  Vault                 │    5. ••••••••
                        │    6. ••••••••
 On atlas ▾             │    7. ••••••••
- Programs              │    8. ••••••••
+ Programs & apps       │    8. ••••••••
  Schedules             │   [Show codes] [Copy codes]
  Scripts               │ 8 codes
  Logs                  │ ⚿ Shown once. Each code works one time.

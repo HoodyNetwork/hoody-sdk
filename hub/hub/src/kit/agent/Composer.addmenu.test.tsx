@@ -93,13 +93,13 @@ describe('a host whose add button never goes away (addOff)', () => {
     const url = { id: 'url', label: 'From a URL…', onAction: vi.fn() };
     const place = { chat: 'c', room: 1, after: 'notes' };
     const r = mount({ show: place, addMenu: [computer, notes, url] });
-    expect(rows().map((x) => x.textContent)).toEqual([expect.stringContaining('Upload'), 'From a computer…', 'Notes…', 'From a URL…']);
+    expect(rows().map((x) => x.textContent)).toEqual([expect.stringContaining(strings['agent.addUpload']), 'From a computer…', 'Notes…', 'From a URL…']);
     r.unmount();
     vi.stubGlobal('isSecureContext', true);
     Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getDisplayMedia: vi.fn() } });
     try {
       mount({ show: place, addMenu: [computer, notes, url] });
-      expect(rows().map((x) => x.textContent)).toEqual([expect.stringContaining('Upload'), 'From a computer…', 'Notes…', 'Show my screen', 'From a URL…']);
+      expect(rows().map((x) => x.textContent)).toEqual([expect.stringContaining(strings['agent.addUpload']), 'From a computer…', 'Notes…', 'Show my screen', 'From a URL…']);
     } finally {
       vi.unstubAllGlobals();
       Reflect.deleteProperty(navigator, 'mediaDevices');

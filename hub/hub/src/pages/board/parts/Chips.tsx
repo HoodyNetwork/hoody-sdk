@@ -131,6 +131,7 @@ export function Chips(p: ChipsProps) {
             aria-current={i.slot === p.current ? 'true' : undefined}
             aria-label={p.waiting?.has(i.slot) ? t('chip.waiting', { label: i.label }) : undefined}
             data-chip-slot={i.slot}
+            data-own-hold=""
             data-drop-target={p.dropTarget === i.slot ? '' : undefined}
             onPointerDown={() => down(i.slot)}
             onPointerUp={up}

@@ -1,15 +1,18 @@
 // Spending: a period, the AI credit line and what each model cost. A cost is shown only when recorded:
 // "No cost recorded", never $0.00. The provider's own bill is the final word.
-import { createColumnHelper, DataTable, EmptyState, MarkCell, SegmentedControl, Stack, Toolbar, useDataView, useSearchParam, useStrings } from '@kit';
+import { createColumnHelper, DataTable, EmptyState, IconButton, MarkCell, SegmentedControl, useDataView, useSearchParam, useStrings } from '@kit';
+import { Area, GaugeRows, Reading, Readings } from '@kit/look';
 import { useMemo } from 'react';
 import { useCredit, useSpend } from '../data';
-import { creditText, money, spendTable, type Period, type SpendRow } from '../logic';
+import { creditAmount, creditText, money, spendTable, type Period, type SpendRow } from '../logic';
+import allowance from '../Allowance.strings.en.json';
 import strings from '../strings.en.json';
 import { useAi } from './ctx';
 
 const col = createColumnHelper<SpendRow>();
 // An answer that is not the rollup (a malformed row included): the table says it could not read it, never a shorter list or a $0 total.
 const UNREADABLE = { kind: 'failed', code: 'unreadable', status: 200, retryAfter: null, details: {} } as const;
+const PAGE = 6;
 const PERIODS: Array<{ id: '7d' | '30d' | 'all'; key: Period }> = [
   { id: '7d', key: 'd7' },
   { id: '30d', key: 'd30' },
@@ -50,16 +53,39 @@ export function SpendingSection() {
     ],
     [t],
   );
-  const view = useDataView({ rows: table?.rows, columns, getRowId: (r: SpendRow) => r.id, search: ['label', 'provider'], param: 'spend', pageSize: 6, more: true, isLoading: spend.isPending, error: spend.error ?? (table === null ? UNREADABLE : undefined) });
+  const view = useDataView({ rows: table?.rows, columns, getRowId: (r: SpendRow) => r.id, search: ['label', 'provider'], param: 'spend', pageSize: PAGE, more: true, isLoading: spend.isPending, error: spend.error ?? (table === null ? UNREADABLE : undefined) });
+  const ta = useStrings(allowance);
   const creditLine = credit.isPending ? t('spend.creditLoading') : creditText(credit.data);
+  const left = credit.isPending ? null : creditAmount(credit.data);
+  // Up to six models need no search and no pages: plain rows, the dearest question answered by the two figures above them.
+  const few = table && !spend.error && table.rows.length > 0 && table.rows.length <= PAGE ? table.rows : null;
+  // With nothing recorded, or a reading that failed, the list has no line of its own: what is left stands above it.
+  const leftAlone = !few && !spend.isPending && (!table || !!spend.error || table.rows.length === 0);
   const summaryLine = [table ? t('spend.note', { total: money(table.total) }) : '', creditLine].filter(Boolean).join(' · ');
   return (
-    <Stack>
-      {/* The period on the controls line; recorded total and credit are the table's own note. */}
-      <Toolbar
-        start={<SegmentedControl label={t('spend.period')} param="period" items={PERIODS.map((p) => ({ id: p.id, label: t(`spend.p.${p.key}` as never) }))} />}
-      />
-      <DataTable
+    <Area
+      title={t('sec.spending')}
+      tools={<SegmentedControl label={t('spend.period')} param="period" items={PERIODS.map((p) => ({ id: p.id, label: t(`spend.p.${p.key}` as never) }))} />}
+      action={few ? <IconButton icon="reload" label={t('spend.again')} isDisabled={spend.isFetching} onPress={() => void spend.refetch()} /> : undefined}
+    >
+      {few && table ? (
+        <>
+          <Readings>
+            <Reading size="lg" value={money(table.total)} label={t('spend.recorded')} means={t('spend.bill')} />
+            <Reading size="lg" value={left === null ? '–' : `$${left.toFixed(2)}`} label={ta('credit.title')} means={left === null ? creditLine : ta('credit.separate')} />
+          </Readings>
+          {/* The bar is the model's part of the recorded cost; one without a recorded cost has none. */}
+          <GaugeRows label={t('spend.title')} items={few.map((r) => ({
+            id: r.id, name: r.label, amount: r.cost,
+            line: [r.provider, t('spend.callsLine', { count: r.calls }), r.rate ? t('spend.worked', { rate: r.rate }) : ''].filter(Boolean).join(' · '),
+            bar: r.costUsd && table.total ? { share: (r.costUsd / table.total) * 100, says: `${r.label}: ${r.cost}`, calm: true } : undefined,
+          }))} />
+        </>
+      ) : <>{leftAlone && (
+        <Readings>
+          <Reading size="lg" value={left === null ? '–' : `$${left.toFixed(2)}`} label={ta('credit.title')} means={left === null ? creditLine : ta('credit.separate')} />
+        </Readings>
+      )}<DataTable
         fill={false}
         label={t('spend.title')}
         columns={columns}
@@ -73,7 +99,7 @@ export function SpendingSection() {
         presentation="auto"
         groupBy={(r) => (r.other ? 'other' : undefined)}
         groups={[{ id: 'other', label: t('spend.other') }]}
-      />
-    </Stack>
+      /></>}
+    </Area>
   );
 }

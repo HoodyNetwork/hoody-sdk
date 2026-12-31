@@ -2,11 +2,12 @@
 // searches for two computers; the tests pin what a person can do and what the caller is handed.
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useCallback, useMemo, useState } from 'react';
+import { StrictMode, useCallback, useMemo, useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { boot } from '@core/test/env';
 import type { ComputerChoice } from './ComputerPicker';
 import { FileChooser, type FileChooserProps } from './FileChooser';
+import { readChooserMemory, updateChooserMemory } from './fileChooser';
 import type { ChooserEntry, ChooserFileRef, ChooserFindAsk, ChooserFound, ChooserPlace, ChooserReads, ChooserResult } from './fileChooser';
 
 const F = (name: string, size: number, modified = 1_700_000_000_000): ChooserEntry => ({ name, dir: false, size, modified });
@@ -22,6 +23,8 @@ const TREES: Record<string, Record<string, ChooserEntry[]>> = {
   },
   beta: {
     '': [D('srv'), F('motd', 10)],
+    'home/': [D('ada')],
+    'home/ada/': [F('notes.md', 1200)],
     'srv/': [F('app.log', 5000), F('quarterly-report-final-version-2026-with-notes.tar.gz', 10)],
   },
 };
@@ -63,6 +66,7 @@ function useHost(spy: Spy, o: { fail?: boolean; single?: string; noExtras?: bool
         entries: entries && !o.fail && !blocked ? entries : [],
         failed: place !== null && !blocked && (o.fail === true || !entries),
         error: { kind: 'unavailable', status: 503 },
+        ...(place !== null && !blocked && !o.fail && !entries ? { gone: place } : {}),
         ...(blocked ? { blocked: 'Folders this deep can\'t be opened here.' } : {}),
         retry: () => { spy.retries += 1; },
       },
@@ -86,8 +90,13 @@ function useHost(spy: Spy, o: { fail?: boolean; single?: string; noExtras?: bool
   }, [place, file, ask, o.fail, o.single, o.noExtras, spy, want, wantPreview, wantFind]);
 }
 
-type HostProps = Partial<FileChooserProps> & { spy?: Spy; fail?: boolean; chosen?: (r: readonly ChooserResult[]) => void | Promise<void> };
-function Host({ spy = newSpy(), fail, chosen, ...rest }: HostProps) {
+type HostProps = Partial<FileChooserProps> & {
+  spy?: Spy;
+  fail?: boolean;
+  reading?: boolean;
+  chosen?: (r: readonly ChooserResult[]) => void | Promise<void>;
+};
+function Host({ spy = newSpy(), fail, reading, chosen, ...rest }: HostProps) {
   const reads = useHost(spy, { fail });
   const [open, setOpen] = useState(true);
   return (
@@ -98,7 +107,7 @@ function Host({ spy = newSpy(), fail, chosen, ...rest }: HostProps) {
         onClose={() => setOpen(false)}
         overlayId="test-chooser"
         mode="file"
-        reads={reads}
+        reads={reading ? { ...reads, folder: { ...reads.folder, reading } } : reads}
         computers={COMPUTERS}
         current="atlas"
         rootLabel="/"
@@ -348,6 +357,183 @@ describe('several files', () => {
   });
 });
 
+describe('choosing recent files', () => {
+  const recents = 'test-recent-files';
+  // They stand in the menu "Places", each with its path after its name.
+  const recent = async (name: string | RegExp) => {
+    await userEvent.click(within(dlg()).getByRole('button', { name: 'Places' }));
+    const files = await screen.findByRole('group', { name: 'Recent files' });
+    return within(files).getByRole('menuitem', { name: typeof name === 'string' ? (words) => words.startsWith(name) : name });
+  };
+
+  beforeEach(() => {
+    const atlas = { id: 'atlas', name: 'atlas' };
+    updateChooserMemory(recents, readChooserMemory(recents), (m) => ({
+      ...m,
+      files: [
+        { computer: atlas, path: 'home/ada/notes.md' },
+        { computer: atlas, path: 'home/ada/big.iso' },
+        { computer: atlas, path: 'home/ada/gone.txt' },
+        { computer: atlas, path: 'home/ada/shop' },
+        { computer: atlas, path: 'home/ada/shop/index.ts' },
+        { computer: atlas, path: 'home/ada/shop/cart.ts' },
+        { computer: { id: 'beta', name: 'old name' }, path: 'srv/app.log' },
+      ],
+    }));
+  });
+
+  it('opens the folder on the other computer and attaches the listed file once', async () => {
+    const spy = newSpy();
+    const chosen = vi.fn();
+    render(<StrictMode><Host spy={spy} mode="files" primaryLabel="Attach" recents={recents} chosen={chosen} /></StrictMode>);
+    await userEvent.click(await recent(/app\.log/));
+    expect(spy.asked.at(-1)).toEqual({ computer: 'beta', dir: 'srv/' });
+    await waitFor(() => expect(row(/^app\.log/)).toHaveAccessibleName(/selected, chosen/));
+    expect(primary('Attach')).toBeEnabled();
+    await userEvent.click(await recent('app.log'));
+    await userEvent.click(primary('Attach'));
+    expect(chosen).toHaveBeenCalledWith([{
+      computer: { id: 'beta', name: 'beta' }, realm: 'Personal', path: 'srv/app.log', fullPath: '/srv/app.log',
+      kind: 'file', name: 'app.log', size: 5000,
+    }]);
+  });
+
+  it('skips missing files, folders and refused rows, and chooses a listed file without another read', async () => {
+    const spy = newSpy();
+    const accept = (e: ChooserEntry) => e.name === 'big.iso' ? 'Too large.' : null;
+    render(<Host spy={spy} mode="files" recents={recents} accept={accept} />);
+    const reads = spy.asked.length;
+    await userEvent.click(await recent('gone.txt'));
+    await userEvent.click(await recent('shop'));
+    expect(row('shop, folder')).toBeInTheDocument();
+    await userEvent.click(await recent('big.iso'));
+    expect(row(/^big\.iso/)).toHaveAccessibleName(/Too large\./);
+    expect(primary('Choose')).toBeDisabled();
+    await userEvent.click(await recent('notes.md'));
+    expect(row(/^notes\.md/)).toHaveAccessibleName(/selected, chosen/);
+    expect(spy.asked).toHaveLength(reads);
+  });
+
+  it.each(['file', 'files'] as const)('a recent hidden file is listed and chosen while hidden files are off (%s)', async (mode) => {
+    const chosen = vi.fn();
+    const spy = newSpy();
+    updateChooserMemory(recents, readChooserMemory(recents), (m) => ({ ...m, files: [{ computer: { id: 'atlas', name: 'atlas' }, path: '.profile' }] }));
+    render(<Host spy={spy} mode={mode} recents={recents} chosen={chosen} />);
+    await userEvent.click(await recent('.profile'));
+    await waitFor(() => expect(primary('Choose')).toBeEnabled());
+    await userEvent.click(primary('Choose'));
+    expect(chosen).toHaveBeenCalledWith([expect.objectContaining({ path: '.profile' })]);
+  });
+
+  it.each(['file', 'files'] as const)('a recent file that is gone is named, until something else is done (%s)', async (mode) => {
+    const props = { mode, recents, spy: newSpy() };
+    const { rerender } = render(<Host {...props} reading />);
+    const said = () => within(dlg()).queryByRole('alert');
+    await userEvent.click(await recent('gone.txt'));
+    expect(said()).toBeNull();
+    rerender(<Host {...props} />);
+    expect(said()).toHaveTextContent('gone.txt is no longer in this folder.');
+    await userEvent.click(await recent('notes.md'));
+    expect(said()).toBeNull();
+    await userEvent.click(await recent('gone.txt'));
+    expect(said()).not.toBeNull();
+    await userEvent.type(box(), 'n');
+    expect(said()).toBeNull();
+  });
+
+  it('shows the limit only for a new file and never adds it later when space opens', async () => {
+    render(<Host mode="files" recents={recents} limits={{ maxFiles: 2 }} />);
+    await userEvent.click(row(/^notes\.md/));
+    await userEvent.click(row(/^big\.iso/));
+    await userEvent.click(await recent('notes.md'));
+    expect(within(dlg()).queryByText(/This takes 2 files/)).toBeNull();
+    await userEvent.click(await recent('index.ts'));
+    expect(await within(dlg()).findByText(/This takes 2 files/)).toBeInTheDocument();
+    await userEvent.click(primary('Remove /home/ada/notes.md'));
+    expect(row(/^index\.ts/)).not.toHaveAccessibleName(/chosen/);
+    expect(within(dlg()).getByText('1 of 2 chosen')).toBeInTheDocument();
+  });
+
+  it.each(['folder', 'computer', 'typing', 'search', 'row', 'recent'])('while reading, a new action takes over (%s)', async (action) => {
+    const spy = newSpy();
+    const props = { spy, recents, mode: 'files' as const, primaryLabel: 'Attach' };
+    const { rerender } = render(<Host {...props} reading />);
+    await userEvent.click(await recent('index.ts'));
+    expect(primary('Attach')).toBeDisabled();
+    if (action === 'folder') {
+      await userEvent.click(primary('Up one folder'));
+      await userEvent.click(row('shop, folder'));
+    } else if (action === 'computer') {
+      await pickComputer('beta');
+      await pickComputer('atlas');
+    } else if (action === 'typing' || action === 'search') {
+      await userEvent.type(box(), 'ind');
+      if (action === 'search') {
+        await userEvent.click(primary('Find in subfolders'));
+        expect(spy.finds.at(-1)?.query).toBe('ind');
+      }
+      await userEvent.clear(box());
+    } else if (action === 'row') {
+      await userEvent.click(row(/^cart\.ts/));
+    } else {
+      await userEvent.click(await recent('cart.ts'));
+      expect(primary('Attach')).toBeDisabled();
+    }
+    rerender(<Host {...props} />);
+    expect(row(/^index\.ts/)).not.toHaveAccessibleName(/chosen/);
+    if (action === 'row') {
+      expect(row(/^cart\.ts/)).toHaveAccessibleName(/chosen/);
+      await userEvent.click(row(/^cart\.ts/));
+    }
+    if (action !== 'recent') {
+      expect(primary('Attach')).toBeDisabled();
+      await userEvent.click(await recent('cart.ts'));
+    }
+    await waitFor(() => expect(row(/^cart\.ts/)).toHaveAccessibleName(/chosen/));
+  });
+
+  it.each([['index.ts', false], ['notes.md', true]] as const)('taken out while its folder loads: %s; the recent index.ts is added: %s', async (out, added) => {
+    const props = { recents, mode: 'files' as const };
+    const { rerender } = render(<Host {...props} />);
+    await userEvent.click(row(/^notes\.md/));
+    await userEvent.click(await recent('index.ts'));
+    await waitFor(() => expect(row(/^index\.ts/)).toHaveAccessibleName(/chosen/));
+    if (added) await userEvent.click(primary('Remove /home/ada/shop/index.ts'));
+    rerender(<Host {...props} reading />);
+    await userEvent.click(await recent('index.ts'));
+    await userEvent.click(primary(out === 'index.ts' ? 'Remove /home/ada/shop/index.ts' : 'Remove /home/ada/notes.md'));
+    rerender(<Host {...props} />);
+    if (added) await waitFor(() => expect(row(/^index\.ts/)).toHaveAccessibleName(/chosen/));
+    else expect(row(/^index\.ts/)).not.toHaveAccessibleName(/chosen/);
+  });
+
+  it('waits through a failed read for Try again in the same folder', async () => {
+    const spy = newSpy();
+    const props = { spy, recents, mode: 'files' as const };
+    const { rerender } = render(<Host {...props} fail />);
+    await userEvent.click(await recent('index.ts'));
+    expect(primary('Choose')).toBeDisabled();
+    await userEvent.click(primary(/try again/i));
+    expect(spy.retries).toBe(1);
+    rerender(<Host {...props} />);
+    await waitFor(() => expect(row(/^index\.ts/)).toHaveAccessibleName(/selected, chosen/));
+  });
+
+  it('selects a recent file until Choose in file mode and adds it to the tray in files mode', async () => {
+    const chosen = vi.fn();
+    const { unmount } = render(<Host mode="file" recents={recents} chosen={chosen} />);
+    await userEvent.click(await recent('index.ts'));
+    expect(row(/^index\.ts/)).toHaveAccessibleName(/selected/);
+    expect(chosen).not.toHaveBeenCalled();
+    await userEvent.click(primary('Choose'));
+    expect(chosen).toHaveBeenCalledWith([expect.objectContaining({ path: 'home/ada/shop/index.ts' })]);
+    unmount();
+    render(<Host mode="files" recents={recents} />);
+    await userEvent.click(await recent('index.ts'));
+    await waitFor(() => expect(row(/^index\.ts/)).toHaveAccessibleName(/selected, chosen/));
+  });
+});
+
 describe('a folder, or either', () => {
   it('folder: files are listed but cannot be chosen; Use this folder hands back the open folder', async () => {
     const chosen = vi.fn();
@@ -374,7 +560,8 @@ describe('preview and find', () => {
     const spy = newSpy();
     render(<Host spy={spy} />);
     const pane = () => within(dlg()).getByRole('group', { name: 'Preview' });
-    expect(within(pane()).getByText('Select a file to see it here.')).toBeInTheDocument();
+    // The list has the whole width until a file is selected.
+    expect(within(dlg()).queryByRole('group', { name: 'Preview' })).toBeNull();
     expect(spy.previews.every((f) => f === null)).toBe(true);
     await userEvent.click(row(/^notes\.md/));
     expect(spy.previews.at(-1)).toEqual({ computer: 'atlas', path: 'home/ada/notes.md', name: 'notes.md' });
@@ -438,10 +625,67 @@ describe('what the caller does with the pick', () => {
     expect(kept.places).toEqual([{ computer: { id: 'atlas', name: 'atlas' }, path: 'home/ada/shop/' }]);
     unmount();
     render(<Host spy={spy} recents="test-recent" />);
-    const files = within(dlg()).getByRole('group', { name: 'Recent files' });
-    await userEvent.click(within(files).getByRole('button', { name: 'index.ts' }));
+    await userEvent.click(primary('Places'));
+    const files = await screen.findByRole('group', { name: 'Recent files' });
+    await userEvent.click(within(files).getByRole('menuitem', { name: /^index\.ts/ }));
     expect(spy.asked.at(-1)).toEqual({ computer: 'atlas', dir: 'home/ada/shop/' });
     expect(row(/^index\.ts/)).toHaveAccessibleName(/selected/);
+  });
+
+  it('with `elsewhere`, another computer opens there the first time, and then at the folder last chosen from it', async () => {
+    const spy = newSpy();
+    const { unmount } = render(<Host spy={spy} recents="test-elsewhere" elsewhere="home/" />);
+    expect(spy.asked.at(-1)).toEqual({ computer: 'atlas', dir: 'home/ada/' });
+    await pickComputer('beta');
+    expect(spy.asked.at(-1)).toEqual({ computer: 'beta', dir: 'home/' });
+    await userEvent.click(row('ada, folder'));
+    await userEvent.click(row(/^notes\.md/));
+    await userEvent.click(primary('Choose'));
+    unmount();
+    render(<Host spy={spy} recents="test-elsewhere" elsewhere="home/" />);
+    expect(spy.asked.at(-1)).toEqual({ computer: 'atlas', dir: 'home/ada/' });
+    await pickComputer('beta');
+    expect(spy.asked.at(-1)).toEqual({ computer: 'beta', dir: 'home/ada/' });
+  });
+
+  it('with `elsewhere`, the own computer opens there too while its folder is not known', () => {
+    const spy = newSpy();
+    render(<Host spy={spy} start={undefined} elsewhere="home/" />);
+    expect(spy.asked.at(-1)).toEqual({ computer: 'atlas', dir: 'home/' });
+  });
+
+  it('with `elsewhere`, the own computer opens at the top folder when that is its folder', () => {
+    const spy = newSpy();
+    render(<Host spy={spy} start="" elsewhere="home/" />);
+    expect(spy.asked.at(-1)).toEqual({ computer: 'atlas', dir: '' });
+  });
+
+  it('with `elsewhere`, a folder last chosen that is not there any more is left for it, without an error', async () => {
+    updateChooserMemory('test-lost', readChooserMemory('test-lost'), (m) => ({ ...m, places: [{ computer: { id: 'beta', name: 'beta' }, path: 'srv/old/' }] }));
+    const spy = newSpy();
+    render(<Host spy={spy} recents="test-lost" elsewhere="home/" />);
+    await pickComputer('beta');
+    expect(spy.asked.slice(-2)).toEqual([{ computer: 'beta', dir: 'srv/old/' }, { computer: 'beta', dir: 'home/' }]);
+    expect(row('ada, folder')).toBeInTheDocument();
+    expect(screen.queryByText(/Couldn.t open/)).toBeNull();
+  });
+
+  it('with `elsewhere`, a folder the person opens that is not there says so and stays', async () => {
+    updateChooserMemory('test-gone', readChooserMemory('test-gone'), (m) => ({ ...m, places: [{ computer: { id: 'beta', name: 'beta' }, path: 'srv/' }] }));
+    const spy = newSpy();
+    render(<Host spy={spy} recents="test-gone" elsewhere="home/" />);
+    await pickComputer('beta');
+    await userEvent.type(box(), '/srv/old/{Enter}');
+    expect(spy.asked.at(-1)).toEqual({ computer: 'beta', dir: 'srv/old/' });
+    expect(screen.getByText(/Couldn.t open/)).toBeInTheDocument();
+  });
+
+  it('with `elsewhere`, a read that failed for another reason leaves the folder last chosen open', async () => {
+    updateChooserMemory('test-down', readChooserMemory('test-down'), (m) => ({ ...m, places: [{ computer: { id: 'beta', name: 'beta' }, path: 'srv/' }] }));
+    const spy = newSpy();
+    render(<Host spy={spy} fail recents="test-down" elsewhere="home/" />);
+    await pickComputer('beta');
+    expect(spy.asked.at(-1)).toEqual({ computer: 'beta', dir: 'srv/' });
   });
 
   it('without a recents name nothing is kept', async () => {

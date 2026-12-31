@@ -32,7 +32,7 @@ describe('--shell-main-pad-end', () => {
     // The room is reserved only while a floating action button is drawn (shell/fabroom.shell.spec.ts at 390).
     expect(rule(phone, '  .main')).toMatch(/--shell-fab-room:\s*var\(--shell-fab-reserve, 0px\);/);
     // The button's height, its lift above the bar (--sp-2, kit/layouts/PageHeader.module.css .fab) and as much above it.
-    expect(rule(phone, '  :root:has([data-hub-fab])')).toMatch(/--shell-fab-reserve:\s*calc\(var\(--fab-h\) \+ var\(--sp-4\)\);/);
+    expect(rule(phone, '  :root[data-shell-fab]')).toMatch(/--shell-fab-reserve:\s*calc\(var\(--fab-h\) \+ var\(--sp-4\)\);/);
   });
 
   it('a canvas page keeps the bar strip only; focus mode keeps nothing', () => {
@@ -40,18 +40,18 @@ describe('--shell-main-pad-end', () => {
     // A wizard has no action button either: the bar strip only, on phones only.
     expect(rule(lastPhone, '  .wizard')).toMatch(/--shell-fab-room:\s*0px;/);
     expect(css.slice(0, css.indexOf('@media (width < 768px)'))).not.toMatch(/\.wizard\b/);
-    expect(rule(lastPhone, '  :root:has(.focus)')).toMatch(/--shell-main-pad-end:\s*0px;/);
+    expect(rule(lastPhone, '  :root[data-shell-focus]')).toMatch(/--shell-main-pad-end:\s*0px;/);
     expect(rule(lastPhone, '  .focus .main')).toMatch(/--shell-fab-room:\s*0px;/);
   });
 
   it('a floating action moves the reserve to the margin and keeps focused controls above detail footers', () => {
     // Drawn or not is a number the root sets (1, else 0): a :root:has(...) in front of .main costs every hover (app/conformance.openhas.test.ts).
-    expect(rule(phone, '  :root:has([data-hub-fab])')).toMatch(/--shell-fab-drawn:\s*1;/);
+    expect(rule(phone, '  :root[data-shell-fab]')).toMatch(/--shell-fab-drawn:\s*1;/);
     // Shrunk to its glyph it floats: 0, said after the rule above (both weigh the same), and the reserve stays for the last row.
-    const small = rule(phone, "  :root:has([data-hub-fab='small'])");
+    const small = rule(phone, "  :root[data-shell-fab-small]");
     expect(small).toMatch(/--shell-fab-drawn:\s*0;/);
     expect(small).not.toContain('--shell-fab-reserve');
-    expect(phone.indexOf("  :root:has([data-hub-fab='small'])")).toBeGreaterThan(phone.indexOf('  :root:has([data-hub-fab])'));
+    expect(phone.indexOf("  :root[data-shell-fab-small]")).toBeGreaterThan(phone.indexOf('  :root[data-shell-fab]'));
     expect(css.match(/--shell-fab-drawn:/g)?.length).toBe(2);
     const main = rule(phone, '  .shell:not(.focus) .main:not(.canvas, .wizard)');
     expect(main).toContain('--shell-main-end: calc(var(--shell-main-pad-end) + var(--shell-fab-room));');

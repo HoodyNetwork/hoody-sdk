@@ -1,0 +1,55 @@
+/* The answer. */
+.answer { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: var(--sp-4); align-items: start; }
+.answer > svg { margin-block-start: 0; }
+.says { display: grid; gap: var(--sp-1); min-inline-size: 0; }
+.say { margin: 0; max-inline-size: 60ch; color: var(--hx-title); font: 600 20px/32px var(--font-text); overflow-wrap: anywhere; }
+.next { margin: 0; max-inline-size: 90ch; color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); }
+/* A reason is a sentence: it wraps, where a state's word would not. */
+.next, .next * { white-space: normal; }
+
+/* The table: who, and right beside the longest of them what, both on one edge in every row. It ends where reading does. */
+.table { container-type: inline-size; min-inline-size: 0; max-inline-size: 720px; }
+.grid { display: grid; grid-template-columns: 24px fit-content(52%) minmax(0, 1fr); column-gap: var(--sp-3); }
+.rows, .lines { margin: 0; padding: 0; list-style: none; }
+.head, .rows, .row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+.head { margin: 0; padding-block-end: var(--sp-2); color: var(--hx-muted-text); font: 400 13px/20px var(--font-text); }
+.head > :first-child { grid-column: 1 / 3; }
+.head > :last-child, .can { padding-inline-start: 28px; }
+.row { align-items: center; box-sizing: border-box; min-block-size: 44px; padding-block: 6px; border-block-start: 1px solid var(--hx-line-2); }
+.row:last-child { border-block-end: 1px solid var(--hx-line-2); }
+.mark { display: inline-flex; }
+.who { display: grid; gap: var(--sp-half); min-inline-size: 0; color: var(--hx-ink); font: 400 14px/20px var(--font-text); overflow-wrap: anywhere; }
+.who > strong, .name > strong, .what > strong { font-weight: 600; }
+.name { display: flex; gap: var(--sp-1); align-items: center; min-inline-size: 0; }
+.line, .not, .grid [data-can='none'] .what, .grid [data-can='unknown'] .what { color: var(--hx-muted-text); }
+.can { display: grid; gap: var(--sp-half); justify-items: start; min-inline-size: 0; color: var(--hx-ink); font: 400 14px/20px var(--font-text); overflow-wrap: anywhere; }
+/* Gets in: the green check and strong words. Does not: the lock, quiet. Rules as they stand: plain words, no sign. */
+.what { display: flex; gap: var(--sp-2); align-items: flex-start; min-inline-size: 0; }
+/* As high as the first line of the words: the sign stands in its middle. */
+.what > svg { flex: none; block-size: 20px; }
+/* Without a sign of their own beside rows that have one: on the edge of the words above and below. */
+[data-settled] [data-can='unknown'] .what, [data-settled] .not { padding-inline-start: calc(var(--icon-sm) + 8px); }
+
+/* What else decides. */
+.more { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-5); padding-block-start: var(--sp-2); }
+.fact { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; column-gap: var(--sp-3); align-items: center; box-sizing: border-box; min-block-size: 56px; padding-block: 10px; border-block-start: 1px solid var(--hx-line-2); }
+.fact:last-child { border-block-end: 1px solid var(--hx-line-2); }
+.way { display: inline-flex; }
+
+.ways { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-5); align-items: center; }
+
+@container (width < 520px) {
+  .grid { grid-template-columns: 24px minmax(0, 1fr); }
+  .head > :first-child { display: none; }
+  .head > :last-child { grid-column: 1 / -1; padding-inline-start: 0; }
+  .row { row-gap: var(--sp-half); padding-block: 10px; }
+  .can { grid-column: 2; padding-inline-start: 0; }
+}
+
+@media (width < 768px) {
+  .answer { gap: var(--sp-3); }
+  .say { font: 600 19px/28px var(--font-text); }
+  .fact { grid-template-columns: 24px minmax(0, 1fr); row-gap: var(--sp-2); }
+  .way { grid-column: 2; }
+  .ways { flex-direction: column; align-items: stretch; }
+}

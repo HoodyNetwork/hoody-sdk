@@ -22,7 +22,7 @@ const atlas = fixtureWorld.computers.find((c) => c.name === 'atlas')!;
 const borealis = fixtureWorld.computers.find((c) => c.name === 'borealis')!;
 const ACME = borealis.realm_ids[0]!;
 const HANDLE = computerHandle(borealis);
-const SHOP = '/home/ada/projects/shop';
+const SHOP = '/home/ada/projects/my-app';
 const BOREALIS = { id: borealis.id, name: 'borealis', project_id: borealis.project_id, server_name: borealis.server_name };
 /** Another project's computer with the same handle: the same name and the same last four of its id. */
 const TWIN = { ...BOREALIS, id: `ffff${borealis.id.slice(4)}`, project_id: 'p-other' };

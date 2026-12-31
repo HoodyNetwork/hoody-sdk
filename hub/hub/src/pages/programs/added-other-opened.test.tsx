@@ -4,6 +4,8 @@ import { answers, programRoutes, reply } from '@core';
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { beforeEach, expect, it } from 'vitest';
 import { many } from './fixtures';
+import keep from './keep/strings.en.json';
+import { links } from './links';
 import page from './page';
 import { sandboxRoutes } from './sandbox/routes';
 
@@ -28,12 +30,10 @@ beforeEach(() => {
 });
 
 async function add() {
-  const r = await renderPage(page, { state: 'many', path: '/programs', rules });
-  await userEvent.click(await screen.findByRole('button', { name: 'Keep a program running' }, T));
+  const r = await renderPage(page, { state: 'many', path: links.newProgram, rules });
   const dlg = await screen.findByRole('dialog', { name: 'Keep a program running' }, T);
-  await userEvent.type(within(dlg).getByRole('textbox', { name: /^Name/ }), 'my-app');
-  await userEvent.type(within(dlg).getByRole('textbox', { name: /^Command/ }), 'node server.js');
-  await userEvent.click(within(dlg).getByRole('button', { name: 'Add program' }));
+  await userEvent.type(within(dlg).getByRole('textbox', { name: 'Command' }), 'my-app');
+  await userEvent.click(within(dlg).getByRole('button', { name: keep.start }));
   await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Keep a program running' })).toBeNull(), T);
   expect(w.gate).not.toBeNull();
   return r;

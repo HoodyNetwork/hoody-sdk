@@ -10,7 +10,7 @@
  Vault                 │
                        │     + Connect a device   [↻ Refresh]  How tunnels work
 On atlas ▾             │
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

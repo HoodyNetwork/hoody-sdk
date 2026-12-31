@@ -1,0 +1,8 @@
+{
+  "cores_other": "{{n}}コア",
+  "vcpu": "{{n}} vCPU",
+  "memory": "RAM {{size}}",
+  "disk": "ストレージ{{size}}",
+  "net": "ネットワーク{{speed}}（保証）",
+  "open": "サーバーを開く"
+}

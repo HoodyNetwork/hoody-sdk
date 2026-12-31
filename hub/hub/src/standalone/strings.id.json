@@ -211,7 +211,7 @@
   "up.resent": "Permintaan dikirim lagi. Email mungkin baru tiba dalam beberapa menit.",
   "up.err.passwordRule": "Kata sandi minimal 12 karakter, maksimal 72 byte UTF-8, dengan 3 dari 4 kelas karakter.",
   "up.err.invalid": "Hoody tidak menerima data ini. Periksa alamat email dan kata sandi, lalu coba lagi.",
-  "up.err.domain": "Hoody tidak menerima alamat dari penyedia email ini. Gunakan alamat lain.",
+  "up.err.domain": "Daftar dengan alamat email permanen. Layanan email sementara, penerusan, dan kotak masuk otomatis tidak diterima.",
   "up.err.paused": "Hoody untuk sementara berhenti menerima akun baru. Coba lagi nanti atau minta akses di access@hoody.com.",
   "up.err.challenge": "Waktu pemeriksaan habis. Coba lagi.",
   "up.err.unavailable": "Hoody belum dapat membuat akun. Tunggu sebentar, lalu coba lagi."

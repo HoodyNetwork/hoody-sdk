@@ -5,8 +5,10 @@ import { createContext, createElement, Fragment, isValidElement, useCallback, us
 import { useBlocker, useRouter } from '@tanstack/react-router';
 import { onLifecycle } from '@core/shell';
 import { usePathname, useSearchParam } from '../nav';
+import { useDiscardedWhenLeft } from '../navhold';
 import { openingsOf } from './openings';
 import { allowNextNavigation, takeAllowedNavigation } from './shared';
+import { noteWindowParam } from '../windowParams';
 
 export interface DrawerApi {
   /** Close as the user would: asks first when dirty, refused while busy. */
@@ -131,6 +133,30 @@ export function paramsMoved(params: readonly string[] | undefined, current: unkn
 }
 
 /**
+ * For a leave guard that is about to hold a step: whether it is there to ask. A guard already gone holds nothing. A step of
+ * the page's own (a push or a replace) is judged after the next draw: a form that was saved or discarded empties itself and
+ * changes the address in one press, so its guard goes with that draw. Judged before it, the step would wait for an answer
+ * nobody gives, and the form would stay. The function stays the same from draw to draw (see NavGuard's `useBlocker`).
+ */
+export function useStillDrawn(): (action: string) => boolean | Promise<boolean> {
+  const undecided = useRef<((holds: boolean) => void)[]>([]);
+  const [looked, lookAgain] = useState(0);
+  const drawn = useRef(false);
+  useEffect(() => { undecided.current.splice(0).forEach((holds) => holds(true)); }, [looked]);
+  useEffect(() => {
+    drawn.current = true;
+    return () => {
+      drawn.current = false;
+      undecided.current.splice(0).forEach((holds) => holds(false));
+    };
+  }, []);
+  return useCallback((action) => drawn.current && ((action !== 'PUSH' && action !== 'REPLACE') || new Promise<boolean>((holds) => {
+    undecided.current.push(holds);
+    lookAgain((n) => n + 1);
+  })), []);
+}
+
+/**
  * Blocks browser Back/Forward and leaving the page while the drawer is dirty or busy (a busy drawer
  * refuses outright: a running change is never unmounted), and asks the browser
  * to confirm a reload. The page's own same-page URL writes (closing a URL-kept drawer after a save)
@@ -148,18 +174,24 @@ export function NavGuard({ onBlock, params, quiet = false }: { onBlock: (proceed
   useEffect(() => onLifecycle((e) => { if (e.kind === 'leaving') leaving.current = true; }), []);
   const paramsRef = useRef(params);
   paramsRef.current = params;
+  const quietRef = useRef(quiet);
+  quietRef.current = quiet;
+  const stillDrawn = useStillDrawn();
+  useDiscardedWhenLeft();
+  // Both functions stay the same from draw to draw: a new one would take the guard off and register it again, and the
+  // terminal's history does not ask a guard registered after the step began.
   const blocker = useBlocker({
-    shouldBlockFn: ({ action, current, next }) => {
+    shouldBlockFn: useCallback(({ action, current, next }) => {
       // A deliberate trip's token (allowNextNavigation) is spent only on a navigation this guard would stop: a same-page
       // write queued before it (the terminal history runs both after the token is set) passes without taking it.
       // `params`: a same-page change of one of these search values counts as leaving too (an inline form's page picking
       // another item: Drawer guardParams).
       const moved = paramsMoved(paramsRef.current, current.search, next.search);
       const would = action === 'BACK' || action === 'FORWARD' || action === 'GO' || current.pathname !== next.pathname || moved;
-      if (!would) return false;
-      return !takeAllowedNavigation();
-    },
-    enableBeforeUnload: () => !leaving.current && !quiet,
+      // The token goes first: a guard already gone still spends the one its own close set.
+      return would && !takeAllowedNavigation() && stillDrawn(action);
+    }, [stillDrawn]),
+    enableBeforeUnload: useCallback(() => !leaving.current && !quietRef.current, []),
     withResolver: true,
   });
   const onBlockRef = useRef(onBlock);
@@ -190,12 +222,13 @@ function entryIndex(state: unknown): number | undefined {
  *
  * A close belongs to the opening it was drawn with (openings.ts). A form's late answer (a create still running when the
  * person went to another form or page) calls the close it was given: by then the address may open something else, with words
- * in it, so that close does nothing and returns false. What the page does beside it (another tab, a row to show) asks that first.
+ * in it, so that close does nothing and returns false. Given an address, close goes there in the form's place, in one step. What the page does beside it (another tab, a row to show) asks that first.
  */
-export function useDrawerParam(param: string): [string | undefined, (value: string) => void, () => boolean] {
+export function useDrawerParam(param: string): [string | undefined, (value: string) => void, (to?: unknown) => boolean] {
   const [value, set] = useSearchParam(param);
   const router = useRouter({ warn: false });
   const here = usePathname();
+  useEffect(() => noteWindowParam(here, param), [here, param]);
   const openings = router ? openingsOf(router) : undefined;
   // The opening this draws: the same value opened again is another one, the same opening drawn anew is not.
   const mine = useSyncExternalStore(openings?.subscribe ?? hearsNothing, () => openings?.numberOf(param, here, value) ?? 0);
@@ -208,12 +241,15 @@ export function useDrawerParam(param: string): [string | undefined, (value: stri
     },
     [set, param, router],
   );
-  const close = useCallback(() => {
+  const close = useCallback((to?: unknown) => {
     // Before the token below: a close that does nothing must not let the next way out pass a form's question.
     if (openings && !openings.isNow(param, mine)) return false;
     allowNextNavigation();
     const from = pushedFrom.get(param);
     pushedFrom.delete(param);
+    // A way out to another page takes the form's own place: a step back first would still be on its way and undo it. Back
+    // from there leads to the page under the form.
+    if (router && typeof to === 'string') { router.history.replace(to); return true; }
     const now = router ? entryIndex(router.history.location.state) : undefined;
     if (router && from !== undefined && now === from + 1) router.history.back();
     else set(undefined, { replace: true });

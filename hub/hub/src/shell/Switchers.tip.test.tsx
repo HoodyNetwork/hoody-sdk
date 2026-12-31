@@ -16,7 +16,7 @@ import { ComputerSwitcher } from './Switchers';
 
 // A token session has no account capability, so no Get a computer link: a known-empty list then hides the switcher.
 const cap = vi.hoisted(() => ({ account: true }));
-vi.mock('@core', () => ({ useCan: () => cap.account, computerColor: () => null }));
+vi.mock('@core', async (importOriginal) => ({ ...(await importOriginal<object>()), useCan: () => cap.account, computerColor: () => null }));
 
 const pg = (id: string) => ({ id, path: `/${id}`, title: id, strings: {}, status: 'ready' }) as unknown as PageManifest;
 const locationLabel = flagged('🇸🇬', 'Singapore · sg-2');
@@ -43,8 +43,8 @@ function mount(data: Partial<ShellData> = {}) {
 }
 
 const tip = () => document.querySelector('[data-hub-computer-tip]');
-// The kit tooltip stacks the facts one per line in one block.
-const lines = () => Array.from(tip()?.querySelector(':scope > span')?.children ?? []).map((el) => el.textContent);
+// The kit tooltip has the name in its head and the facts under it, one per line.
+const lines = () => Array.from(tip()?.querySelectorAll('[data-tp-title], [data-tp-words] > span > span') ?? []).map((el) => el.textContent);
 const focusTrigger = async () => {
   await userEvent.setup().tab();
   expect(document.activeElement).toBe(screen.getByRole('button', { name: / Computer$/ }));

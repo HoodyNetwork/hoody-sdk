@@ -1,0 +1,8 @@
+{
+  "both": "Esta sesión no permite comprar servidores. Pide los permisos Comprar suscripciones y Alquilar servidores a quien te dio la clave de acceso. Si la clave es tuya, inicia sesión con tu cuenta.",
+  "plan": "Esta sesión no permite comprar Plus ni Pro. Pide el permiso Comprar suscripciones a quien te dio la clave de acceso. Si la clave es tuya, inicia sesión con tu cuenta.",
+  "machine": "Esta sesión no permite alquilar máquinas completas. Pide el permiso Alquilar servidores a quien te dio la clave de acceso. Si la clave es tuya, inicia sesión con tu cuenta.",
+  "extend": "Esta sesión no permite prorrogar alquileres. Pide el permiso Prorrogar alquileres a quien te dio la clave de acceso. Si la clave es tuya, inicia sesión con tu cuenta.",
+  "pay": "Esta sesión no permite pagar servidores. Pide el permiso Comprar suscripciones a quien te dio la clave de acceso. Si la clave es tuya, inicia sesión con tu cuenta.",
+  "signOut": "Cerrar sesión"
+}

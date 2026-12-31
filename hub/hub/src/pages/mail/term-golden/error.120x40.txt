@@ -1,6 +1,6 @@
  ▐━┓ HOODY HUB                                      ◆ Personal ▾  Computers not loaded ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  [✎ Compose]            │ Mail
- Computers             │  ▌  Mail                │
+ Home                  │  [✎ Compose]            │ Email
+ Computers             │  ▌  Email               │
  Files                 │   @ Addresses           │ ✗ This didn't load
  Bots                  │     Domains             │   The server had a problem. Try again in a moment.
 ▌Email                 │     Forwarding          │   [Try again]
@@ -10,7 +10,7 @@
  Vault                 │                         │
                        │                         │
 On this computer       │                         │
- Programs              │                         │
+ Programs & apps       │                         │
  Schedules             │                         │
  Scripts               │                         │
  Logs                  │                         │

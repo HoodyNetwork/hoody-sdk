@@ -185,12 +185,12 @@ export const LIST = 'list';
 export const WAITING = 'waiting';
 /** The page of one place, or one of the pages about places ('add', 'shared'), beside the same list. */
 export function pageHref(search: Search, key: string): string {
-  const { tab: _tab, side: _side, share: _share, ...rest } = search;
+  const { tab: _tab, side: _side, share: _share, win: _win, ...rest } = search;
   return `/files?${new URLSearchParams({ ...rest, place: key }).toString()}`;
 }
 /** A tab of the page before beside the list. */
 export function tabHref(search: Search, tab: 'transfers' | 'pc'): string {
-  const { side: _side, share: _share, place: _place, ...rest } = search;
+  const { side: _side, share: _share, place: _place, win: _win, ...rest } = search;
   return `/files?${new URLSearchParams({ ...rest, tab }).toString()}`;
 }
 /** The list with the page to itself. What was open stays in the address, so a wider window shows it beside the list. */

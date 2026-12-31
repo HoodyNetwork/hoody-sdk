@@ -1,19 +1,20 @@
-// Computers shows port and alias addresses through the kit's AddressField, the same one Programs
-// uses: masked on screen, Copy taking the whole address as before, plus Open in a new tab and a QR code. The alias
-// drawer and the Connect links mask with the same core rule.
+// A computer's own addresses hold its ID, so no page shows them written out: the window for a new address shows the present
+// one with the IDs shortened, and Hoody's own programs open and copy without showing theirs. (The addresses of the person's
+// programs: ports.tab.test.tsx.)
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { fixtureWorld } from '@core';
+import { interpolate } from '@kit';
+import { links } from './links';
 import page from './page';
+import { PLACE, SLOW, words } from './place.testing';
 import strings from './strings.en.json';
 
-const atlas = fixtureWorld.computers.find((c) => c.name === 'atlas');
-const address = (port: number) => `https://${atlas?.project_id}-${atlas?.id}-http-${port}.${atlas?.server_name}.fixture.invalid`;
-const masked = (id: string) => `${id.slice(0, 4)}…${id.slice(-4)}`;
-const ALIAS = 'https://shop.example.test';
+vi.setConfig({ testTimeout: 60_000 });
 
-// A program row opens its program; it shows the address masked, outside the button's name (Copy takes it whole).
-const terminalRow = () => within(screen.getByText(strings['program.terminal']).closest('li') as HTMLElement).getByRole('button', { name: new RegExp(`^${strings['program.terminal']}\\s*${strings['use.newTab']}`) });
+const atlas = fixtureWorld.computers.find((c) => c.name === 'atlas')!;
+const masked = (id: string) => `${id.slice(0, 4)}…${id.slice(-4)}`;
+const TERMINAL = `https://${atlas.project_id}-${atlas.id}-terminal-1.${atlas.server_name}.fixture.invalid`;
 
 let written: string[] = [];
 beforeEach(() => {
@@ -22,88 +23,39 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-describe('computers: addresses through the shared AddressField', () => {
-  it('Advanced: web ports and aliases show masked; Copy copies the whole address; Open and QR are there', async () => {
-    if (!atlas) throw new Error('no atlas');
+/** Hoody's own programs, unfolded on that computer. */
+const hoody = async (path = PLACE) => {
+  await renderPage(page, { path: `${path}&open=kit` });
+  return screen.findByRole('list', { name: words.kit }, SLOW);
+};
+const terminal = (list: HTMLElement) => within(list).getByRole('button', { name: strings['program.terminal'] });
+
+describe('computers: addresses that hold the computer\'s ID', () => {
+  it('the window for a new address names the present one, its IDs as first and last four', async () => {
+    await renderPage(page, { path: links.alias('atlas.00a1', 3000) });
+    const d = await screen.findByRole('dialog', undefined, SLOW);
+    expect(d).toHaveTextContent(strings['aliasd.current']);
+    expect(d).toHaveTextContent(interpolate(strings['aliasd.reminder'], { name: atlas.name }));
+    expect(within(d).getByText(`${masked(atlas.project_id)}-${masked(atlas.id)}-http-3000.${atlas.server_name}.fixture.invalid`)).toBeInTheDocument();
+    expect(within(d).getByRole('button', { name: strings['aliasd.copy'] })).toBeInTheDocument();
+    expect(d.textContent).not.toContain(atlas.id);
+  });
+
+  it('one of Hoody\'s own programs opens in a new tab and copies whole, with its address nowhere in the page', async () => {
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
-    await renderPage(page, { path: '/computers?sel=atlas.00a1&tab=advanced' });
-    await waitFor(() => expect(screen.getAllByRole('button', { name: `Copy ${strings['ports.col.address']}` })).toHaveLength(3), { timeout: 8000 });
-    const text = document.body.textContent ?? '';
-    expect(text).not.toContain(atlas.id);
-    expect(text).not.toContain(atlas.project_id);
-    // A program address shows only its scheme and bullets (it grants access); an alias on the user's own domain shows whole.
-    expect(text).not.toContain(masked(atlas.id));
-    expect(screen.getAllByRole('button', { name: /^https:\/\/••••/ }).length).toBeGreaterThanOrEqual(2);
-    expect(text).toContain('shop.example.test');
-    for (const b of screen.getAllByRole('button', { name: `Copy ${strings['ports.col.address']}` })) await userEvent.click(b);
-    await waitFor(() => expect(written).toEqual([address(3000), address(8080), ALIAS]));
-    const opens = screen.getAllByRole('button', { name: `Open ${strings['ports.col.address']} in a new tab` });
-    expect(opens).toHaveLength(3);
-    await userEvent.click(opens[2] as HTMLElement);
-    expect(open).toHaveBeenCalledWith(ALIAS, '_blank', 'noopener');
-    expect(screen.getAllByRole('button', { name: 'QR code' }).length).toBeGreaterThanOrEqual(3);
-  });
-
-  it('the alias drawer names the current address masked, ids as first and last four', async () => {
-    if (!atlas) throw new Error('no atlas');
-    await renderPage(page, { path: '/computers?sel=atlas.00a1&tab=advanced' });
-    const table = await screen.findByRole('table', { name: strings['ports.title'] }, { timeout: 8000 });
-    // The 3000 row's own button: the section's "Create alias" (no port chosen) comes first on the page.
-    const row = (await within(table).findByText('3000', { selector: 'td, td *' })).closest('tr') as HTMLElement;
-    await userEvent.click(within(row).getByRole('button', { name: strings['alias.make'] }));
-    const dlg = await screen.findByRole('dialog');
-    // The plate's sentence, and the address itself as its code value (masked; Copy takes it whole).
-    expect(dlg).toHaveTextContent(strings['aliasd.current']);
-    const now = `${masked(atlas.project_id)}-${masked(atlas.id)}-http-3000.${atlas.server_name}.fixture.invalid`;
-    expect(within(dlg).getByText(now)).toBeInTheDocument();
-    expect(within(dlg).getByRole('button', { name: strings['aliasd.copy'] })).toBeInTheDocument();
-    expect(dlg.textContent).not.toContain(atlas.id);
-    // Close it and let the kit's focus-return checks (up to 800 ms after close) run while the page is still mounted:
-    // left open, they fire after cleanup and, when this file ends first, after the DOM is gone.
-    await userEvent.keyboard('{Escape}');
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    await act(() => new Promise((r) => setTimeout(r, 900)));
-  });
-
-  it('Connect: program links still show masked and copy whole', async () => {
-    if (!atlas) throw new Error('no atlas');
-    await renderPage(page, { path: '/computers?sel=atlas.00a1&tab=connect' });
-    await screen.findByRole('heading', { name: strings['connect.links'] }, { timeout: 8000 });
-    expect(document.body.textContent ?? '').not.toContain(atlas.id);
-    // Each program's row shows its address in the masked form, beside what a press on it does.
-    expect(document.querySelector('section#connect-links')?.textContent ?? '').toContain(masked(atlas.id));
-    expect(terminalRow()).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: `Copy ${strings['program.terminal']}` }));
-    await waitFor(() => expect(written).toEqual([`https://${atlas.project_id}-${atlas.id}-terminal-1.${atlas.server_name}.fixture.invalid`]));
-  });
-
-  it('Connect: a click on a running computer\'s program row opens it in a new tab, with no href in the page', async () => {
-    if (!atlas) throw new Error('no atlas');
-    const open = vi.spyOn(window, 'open').mockReturnValue(null);
-    await renderPage(page, { path: '/computers?sel=atlas.00a1&tab=connect' });
-    await screen.findByRole('heading', { name: strings['connect.links'] }, { timeout: 8000 });
-    await userEvent.click(terminalRow());
-    expect(open).toHaveBeenLastCalledWith(`https://${atlas.project_id}-${atlas.id}-terminal-1.${atlas.server_name}.fixture.invalid`, '_blank', 'noopener,noreferrer');
+    const list = await hoody();
+    await userEvent.click(within(list).getByRole('button', { name: `Copy ${strings['program.terminal']}` }));
+    await waitFor(() => expect(written).toEqual([TERMINAL]));
+    await userEvent.click(terminal(list));
+    expect(open).toHaveBeenLastCalledWith(TERMINAL, '_blank', 'noopener,noreferrer');
+    expect(document.body.textContent).not.toContain(atlas.id);
     expect(document.querySelector('a[href*="terminal-1"]')).toBeNull();
   });
 
-  it('Advanced: an alias address is an ordinary new-tab link (it is the user\'s own domain, not a secret)', async () => {
-    await renderPage(page, { path: '/computers?sel=atlas.00a1&tab=advanced' });
-    const a = (await screen.findByText(ALIAS, {}, { timeout: 8000 })).closest('a');
-    expect(a?.getAttribute('href')).toBe(ALIAS);
-    expect(a?.getAttribute('target')).toBe('_blank');
-    expect(a?.getAttribute('rel')).toContain('noopener');
-  });
-
-  it('Connect: a stopped computer\'s addresses open nothing on click (Open is off too)', async () => {
-    const cedar = fixtureWorld.computers.find((c) => c.name === 'cedar');
-    if (!cedar) throw new Error('no cedar');
+  it('on a stopped computer they open nothing', async () => {
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
-    await renderPage(page, { path: '/computers?sel=cedar.00c3&tab=connect' });
-    await screen.findByRole('heading', { name: strings['connect.links'] }, { timeout: 8000 });
-    const shown = [...document.querySelectorAll('bdi')].filter((b) => b.textContent?.includes(masked(cedar.id)));
-    expect(shown.length).toBeGreaterThan(0);
-    for (const b of shown) await userEvent.click(b);
+    const list = await hoody(PLACE.replace('atlas.00a1', 'cedar.00c3'));
+    await userEvent.click(terminal(list));
     expect(open).not.toHaveBeenCalled();
   });
 });

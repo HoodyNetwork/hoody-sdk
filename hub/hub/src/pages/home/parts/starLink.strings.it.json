@@ -1,0 +1,6 @@
+{
+  "github": "GitHub",
+  "stars_one": "{{n}} stella",
+  "stars_many": "{{n}} di stelle",
+  "stars_other": "{{n}} stelle"
+}

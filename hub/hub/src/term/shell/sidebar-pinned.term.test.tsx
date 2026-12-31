@@ -1,6 +1,5 @@
-// The sidebar's bottom (Sidebar.tsx): Account, the foot (Rent servers, Help) and the web Hub's address are pinned at the
-// bottom of the column, as the web's sidebar keeps Account down at the foot's line; only Main and Build scroll above
-// them. The address is the host's web origin (servedHubUrl), one line, a terminal hyperlink (OSC 8) whose target is the
+// The sidebar (Sidebar.tsx): the web's areas with their pages scroll; the foot (Plans, Rent servers) and the web Hub's address
+// are pinned under them at the bottom of the column. The address is the host's web origin (servedHubUrl), one line, a terminal hyperlink (OSC 8) whose target is the
 // WHOLE address; with no web origin there is no address row.
 import { afterAll, expect, setDefaultTimeout, test } from 'bun:test';
 import type { PageManifest } from '@kit/page';
@@ -58,7 +57,9 @@ function linksOf(node: unknown, out: string[] = []): string[] {
 }
 
 // Support's row, with its count of tickets with unread replies when it has one (its navCount, shown as on the web).
-const SUPPORT = /^ Support(\s+\d+)?$/;
+const SUPPORT = /^   Support(\s+\d+)?$/;
+const PLANS = /^ Plans$/;
+const RENT = /^ \+ Rent servers$/;
 const lastFilled = (rows: string[]): number => { let i = rows.length - 1; while (i >= 0 && rows[i] === '') i--; return i; };
 const rowOf = (rows: string[], re: RegExp): number => rows.findIndex((r) => re.test(r));
 
@@ -69,36 +70,35 @@ test('the shown address: without the scheme when it fits 23 cells, else the host
   expect(webHubShown('javascript:alert(1)')).toBeNull();
 });
 
-test('120x40: Account and the foot sit at the bottom, the address on the last row, linked to the whole URL', async () => {
+test('120x40: the areas of the web with their pages, the foot at the bottom, the address on the last row, linked to the whole URL', async () => {
   const rows = await open({ width: 120, height: 40 }, ORIGIN);
+  const said = rows.join('\n');
   const last = lastFilled(rows);
-  expect(rows[last], rows.join('\n')).toBe('h.cloud.test/auth/home');
-  expect(last, rows.join('\n')).toBe(rows.length - 1);
-  const support = rowOf(rows, SUPPORT);
-  expect(support, rows.join('\n')).toBe(last - 2);
-  const account = rowOf(rows, /^Account$/);
-  const rent = rowOf(rows, /^ \+ Rent servers$/);
-  expect(account).toBeGreaterThan(0);
-  expect(rent).toBeGreaterThan(account);
-  // Free rows go between Build and Account (pinned down), not under the address.
-  const vms = rowOf(rows, /^ VMs$/);
-  expect(account - vms, rows.join('\n')).toBeGreaterThan(2);
+  expect(rows[last], said).toBe('h.cloud.test/auth/home');
+  expect(last, said).toBe(rows.length - 1);
+  expect(rowOf(rows, RENT), said).toBe(last - 2);
+  expect(rowOf(rows, PLANS), said).toBe(last - 3);
+  // The web's words and order (shell/areas.ts); a page of an area stands below its line, set in.
+  const at = [/^ AI & Bots$/, /^   Bots(\s+\d+\+?)?$/, /^ Computers$/, /^   Servers$/, /^   VMs$/, /^ Apps$/, /^ Browsers$/, /^ Files$/, /^▌Notes$/, /^ Email(\s+\d+\+?)?$/, /^ Web addresses$/, /^   Tunnels$/, /^ Board$/, /^ Account & help$/, /^   Billing$/, SUPPORT].map((re) => rowOf(rows, re));
+  expect(at.every((n) => n >= 0), said + '\n' + at.join(' ')).toBe(true);
+  expect(at, said).toEqual([...at].sort((a, b) => a - b));
+  // Free rows go above the foot (pinned down), not under the address.
+  expect(rowOf(rows, PLANS) - rowOf(rows, SUPPORT), said).toBeGreaterThan(1);
   expect(linksOf(t!.renderer.root)).toContain(HUB);
 });
 
-test('100x24: the groups scroll, Account and the foot stay in view at the bottom', async () => {
+test('100x24: the areas scroll, the foot stays in view at the bottom', async () => {
   const rows = await open({ width: 100, height: 24 }, ORIGIN);
   expect(rows[rows.length - 1], rows.join('\n')).toBe('h.cloud.test/auth/home');
-  expect(rowOf(rows, /^Account$/), rows.join('\n')).toBeGreaterThan(0);
-  expect(rowOf(rows, /^ Plans & Billing/), rows.join('\n')).toBeGreaterThan(0);
-  expect(rowOf(rows, SUPPORT), rows.join('\n')).toBe(rows.length - 3);
-  expect(rows[0], rows.join('\n')).toMatch(/^.Home/);
+  expect(rowOf(rows, PLANS), rows.join('\n')).toBe(rows.length - 4);
+  expect(rowOf(rows, RENT), rows.join('\n')).toBe(rows.length - 3);
+  expect(rows[0], rows.join('\n')).toMatch(/^.AI & Bots/);
 });
 
 test('no web origin: no address row; the foot ends the column', async () => {
   const rows = await open({ width: 120, height: 40 });
   const last = lastFilled(rows);
-  expect(rows[last], rows.join('\n')).toMatch(SUPPORT);
+  expect(rows[last], rows.join('\n')).toMatch(RENT);
   expect(last).toBe(rows.length - 1);
   expect(linksOf(t!.renderer.root).filter((u) => u.endsWith('/auth/home'))).toEqual([]);
 });

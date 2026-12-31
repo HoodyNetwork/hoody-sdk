@@ -4,6 +4,7 @@
 import { act, renderPage, screen, userEvent, within, waitFor } from '@app/testing';
 import { queryClient } from '@core';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { openAbout } from './about.testkit';
 import { specLabel } from './models.logic';
 import page from './page';
 import strings from './strings.en.json';
@@ -37,6 +38,7 @@ describe('the header of a Bot on Claude Code', () => {
   it('a Bot on another model names no Claude model, and its own model instead', async () => {
     await open('idle');
     await screen.findByRole('list', { name: strings['activity.title'] });
+    await openAbout();
     expect(screen.getAllByRole('link').filter((a) => /[?&]settings=/.test(a.getAttribute('href') ?? '') && /Claude/.test(a.textContent ?? ''))).toHaveLength(0);
     expect(screen.queryByText(strings['runs.tag.unknown'])).toBeNull();
     // The native model tag links to Settings > Model and names a model.
@@ -46,8 +48,9 @@ describe('the header of a Bot on Claude Code', () => {
 
   it('a view whose Runs on cannot be read: the header says it can\'t tell, never a Hoody AI models model tag', async () => {
     await open('runsUnread');
-    expect(await screen.findByText(strings['runs.tag.unknown'])).toBeInTheDocument();
-    expect(screen.getByText(strings['runs.tag.unknown']).closest('a')?.getAttribute('href')).toMatch(/settings=runs/);
+    const about = within(await openAbout());
+    expect((await about.findByText(strings['runs.tag.unknown'])).closest('a')?.getAttribute('href')).toMatch(/settings=runs/);
+    expect(about.queryAllByRole('link').filter((a) => /[?&]settings=model(&|$)/.test(a.getAttribute('href') ?? ''))).toHaveLength(0);
   });
 
   it('a model-only save while Claude Code runs haiku: haiku now, sonnet next', async () => {
@@ -162,11 +165,11 @@ describe('an ordinary model changed to another ordinary one: the conversation ke
   }
   const nextTag = strings['runs.tag.next.model'].replace('{{model}}', 'Hoody Free');
   /** What a link says itself: the speed bars beside the model's name have hidden words of their own. */
-  const ownText = (a: HTMLElement) => [...a.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent).join('').trim();
-  const inHeader = (text: string) => screen.queryAllByRole('link').filter((a) => /[?&]settings=/.test(a.getAttribute('href') ?? '') && ownText(a) === text);
+  const inHeader = (text: string) => screen.queryAllByText(text).filter((el) => /[?&]settings=/.test(el.closest('a')?.getAttribute('href') ?? ''));
 
   it('the header names the model that runs, and the saved one as the next', async () => {
     await changed();
+    await openAbout();
     await waitFor(() => expect(inHeader(specLabel(NOW))).toHaveLength(1));
     expect(inHeader(nextTag)).toHaveLength(1);
     expect(inHeader('Hoody Free')).toHaveLength(0);
@@ -190,6 +193,7 @@ describe('an ordinary model changed to another ordinary one: the conversation ke
 
   it('the same model, or one the conversation has not reported: nothing is said to wait', async () => {
     const set = await changed('', { sessionModel: NEXT });
+    await openAbout();
     expect(inHeader('Hoody Free')).toHaveLength(1);
     expect(inHeader(nextTag)).toHaveLength(0);
     await set({ sessionModel: null });

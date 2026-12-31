@@ -29,6 +29,8 @@ test('transfers: a quiet computer, then a running link download with Cancel; axe
   const d = page.getByRole('dialog');
   await d.getByRole('textbox', { name: ls['field.link'] }).fill('https://downloads.example/big.iso?token=SECRET');
   await d.getByRole('button', { name: ls.send }).click();
+  // The window stays open and shows the download; its Cancel is a Close now.
+  await d.getByRole('button', { name: ls.close, exact: true }).last().click();
   await expect(d).toHaveCount(0);
   await page.getByRole('tab', { name: xs['tab.transfers'] }).click();
   await expect(page).toHaveURL(/tab=transfers/);

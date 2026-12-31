@@ -19,15 +19,17 @@ const glance = async (state?: string) => {
   const head = await screen.findByRole('heading', { name: strings['linkGlance.title'] });
   return within(head.closest('section') as HTMLElement);
 };
-/** The Addresses section, which holds the link's limits and CORS facts. */
-const addresses = () => within(document.getElementById('bot-link-addresses') as HTMLElement);
 /** The Keys section, whose head says how many keys there are of the most a link holds. */
 const keys = () => within(document.getElementById('bot-link-keys') as HTMLElement);
-/** The value shown beside a fact's label. */
-const fact = (g: ReturnType<typeof within>, key: keyof typeof strings) => (g.getByText(strings[key], { exact: true }).nextElementSibling as HTMLElement | null)?.textContent ?? '';
+/** The drawer behind Limits and websites: the calls a minute per key and in all, as its fields hold them. */
+const minuteLimits = async (g: ReturnType<typeof within>) => {
+  await userEvent.click(g.getByRole('button', { name: strings['addr.limits'] }));
+  const d = await screen.findByRole('dialog');
+  return within(d).getAllByRole('textbox').slice(0, 2).map((x) => (x as HTMLInputElement).value);
+};
 
 describe('the Link tab at a glance', () => {
-  it('says the link state, the keys of the most it holds, the limits and other websites', async () => {
+  it('says the link state and the keys of the most it holds; the limits stand behind their button', async () => {
     const g = await glance();
     expect(g.getByText(linkWords.on)).toBeInTheDocument();
     // The one working key is limited to an IP range: not "anyone with a key" (link.steps.test.tsx).
@@ -36,20 +38,19 @@ describe('the Link tab at a glance', () => {
     expect(g.queryByRole('list', { name: linkWords.steps })).toBeNull();
     // Every key counts toward the most a link holds, an expired one too (the fixture's third key): 3 of 20.
     expect(keys().getByText(`3 of ${KEYS_MAX} keys`)).toBeInTheDocument();
-    expect(fact(addresses(), 'linkGlance.limits')).toBe('60 / min per key, 120 / min in all');
-    expect(fact(addresses(), 'linkGlance.cors')).toBe(strings['link.cors.on']);
+    expect(screen.queryByText(strings['linkGlance.cors'])).toBeNull();
+    expect(await minuteLimits(g)).toEqual(['60', '120']);
   });
 
-  it('the Keys table runs to the edges of its card like the Addresses table (it once sat inset)', async () => {
+  it('the Keys table runs to the edges of its card, as the link\'s own card does (it once sat inset)', async () => {
     await glance();
     const body = (id: string) => document.querySelector(`#${id} [class*="panelBody"]`)?.className ?? '';
-    expect(body('bot-link-addresses')).toMatch(/flush/);
+    expect(body('bot-link-glance')).toMatch(/flush/);
     expect(body('bot-link-keys')).toMatch(/flush/);
   });
 
   it('says the link\'s own limits, not the defaults', async () => {
-    await glance('linkLimits');
-    expect(fact(addresses(), 'linkGlance.limits')).toBe('30 / min per key, 90 / min in all');
+    expect(await minuteLimits(await glance('linkLimits'))).toEqual(['30', '90']);
   });
 
   it('a full link says so in the Keys head, and New key says why it is off', async () => {
@@ -94,7 +95,7 @@ describe('the Link tab at a glance', () => {
 
   it('a change still going out is said in the glance, once', async () => {
     const g = await glance('linkPropagating');
-    expect(fact(g, 'linkGlance.change')).toBe('Applying: 1 of 3 computers done');
+    expect(g.getByText(strings['linkGlance.change'], { exact: true }).nextElementSibling).toHaveTextContent('Applying: 1 of 3 computers done');
     expect(screen.getAllByText('Applying: 1 of 3 computers done')).toHaveLength(1);
   });
 
@@ -105,7 +106,8 @@ describe('the Link tab at a glance', () => {
 
   it('each fact shows once: no second state, limits or websites line, and no "Answers from" (the header names the computer)', async () => {
     await glance();
-    expect(screen.getAllByText('60 / min per key, 120 / min in all')).toHaveLength(1);
+    expect(screen.queryByText('60 / min per key, 120 / min in all')).toBeNull();
+    expect(screen.getAllByText(linkWords.on)).toHaveLength(1);
     expect(screen.queryByText('Answers from')).toBeNull();
     expect(screen.queryByRole('switch')).toBeNull();
     expect(screen.queryByText('Limits and allowed websites')).toBeNull();
@@ -113,18 +115,18 @@ describe('the Link tab at a glance', () => {
 });
 
 describe('the Link tab sections and their head actions', () => {
-  it('reads At a glance, Keys, Addresses in that order', async () => {
+  it('reads Access by link, then Keys, and has no second list of addresses', async () => {
     await glance();
     const titles = screen.getAllByRole('heading').map((h) => h.textContent);
     const at = (s: string) => titles.indexOf(s);
     expect(at(strings['linkGlance.title'])).toBeGreaterThanOrEqual(0);
     expect(at(strings['linkGlance.title'])).toBeLessThan(at(strings['keys.heading']));
-    expect(at(strings['keys.heading'])).toBeLessThan(at(strings['addr.title']));
+    expect(at(strings['addr.title'])).toBe(-1);
   });
 
   it('the link controls are in the Addresses head: Limits and websites, then Re-point, Turn link off and Panic (last, red) in its menu', async () => {
     await glance();
-    const head = within(screen.getByRole('heading', { name: strings['addr.title'] }).closest('header') as HTMLElement);
+    const head = within(screen.getByRole('heading', { name: strings['linkGlance.title'] }).closest('header') as HTMLElement);
     expect(head.getByRole('button', { name: strings['addr.limits'] })).toBeInTheDocument();
     await userEvent.click(head.getByRole('button', { name: 'More actions' }));
     const items = (await screen.findAllByRole('menuitem')).map((i) => i.textContent ?? '');
@@ -138,7 +140,7 @@ describe('the Link tab sections and their head actions', () => {
 
   it('a link that is off offers Turn link on in the menu, with no confirmation', async () => {
     await glance('linkOff');
-    const head = within(screen.getByRole('heading', { name: strings['addr.title'] }).closest('header') as HTMLElement);
+    const head = within(screen.getByRole('heading', { name: strings['linkGlance.title'] }).closest('header') as HTMLElement);
     await userEvent.click(head.getByRole('button', { name: 'More actions' }));
     expect(screen.queryByRole('menuitem', { name: new RegExp(`^${strings['addr.turnOff']}`) })).toBeNull();
     await userEvent.click(await screen.findByRole('menuitem', { name: strings['addr.turnOn'] }));
@@ -147,7 +149,7 @@ describe('the Link tab sections and their head actions', () => {
 
   it('Panic from the Addresses menu asks first and says what stops', async () => {
     await glance();
-    const head = within(screen.getByRole('heading', { name: strings['addr.title'] }).closest('header') as HTMLElement);
+    const head = within(screen.getByRole('heading', { name: strings['linkGlance.title'] }).closest('header') as HTMLElement);
     await userEvent.click(head.getByRole('button', { name: 'More actions' }));
     await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['panic.button']}`) }));
     const dialog = await screen.findByRole('alertdialog', { name: strings['panic.confirmTitle'] });
@@ -157,7 +159,7 @@ describe('the Link tab sections and their head actions', () => {
   it('a key row puts Edit, Pause, Rotate and Revoke in its menu, Revoke last', async () => {
     await glance();
     const table = screen.getByRole('table', { name: /^\d+ keys?$/ });
-    const row = within(table).getByRole('row', { name: /website widget/ });
+    const row = within(table).getByRole('row', { name: /my-app chat/ });
     await userEvent.click(within(row).getByRole('button', { name: 'Row actions' }));
     const items = (await screen.findAllByRole('menuitem')).map((i) => i.textContent ?? '');
     expect(items[0]).toMatch(new RegExp(`^${strings['key.edit']}`));

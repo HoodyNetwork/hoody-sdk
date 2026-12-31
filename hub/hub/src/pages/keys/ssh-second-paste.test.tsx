@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { renderPage, screen, userEvent, waitFor } from "@app/testing";
 import page from "./page";
 import strings from "./strings.en.json";
+import { openSshField, SSH_PATH } from "./testSsh";
 
 const fakePrivate = (body: string): string =>
   ["-----BEGIN OPENSSH", "PRIVATE KEY-----", body, "-----END OPENSSH", "PRIVATE KEY-----"].join(" ");
@@ -13,9 +14,8 @@ const box = () => screen.getByLabelText(strings["ssh.field"]) as HTMLTextAreaEle
 
 describe("keys: a private key pasted into the SSH key box", () => {
   it("is refused and cleared on every paste, and the next paste lands in the same field", async () => {
-    await renderPage(page);
-    await userEvent.click(await screen.findByRole("tab", { name: new RegExp(strings["tab.ssh"]) }));
-    await userEvent.click(await screen.findByRole("button", { name: strings["ssh.replace"] }));
+    await renderPage(page, { path: SSH_PATH });
+    await openSshField("replace");
     await userEvent.click(box());
     for (const body of ["FAKEFAKEnotAkeyAAAA1111", "FAKEFAKEnotAkeyBBBB2222", "FAKEFAKEnotAkeyAAAA1111"]) {
       // No click between pastes: each lands where the focus is.

@@ -1,19 +1,22 @@
-// The Email page: a rail (Compose and the sections Mail, Addresses, Domains, Forwarding, Webhooks, Senders, Usage) beside
-// the shown screen. Narrow, one at a time: the section strip above the screen. Each screen is one part; the compose
+// Email contributes its inboxes to the frame. The terminal carries its own section switch. The compose
 // drawer and the held-send bands live here so a send that may have gone through stays in reach from every screen.
 import {
-  ContentRegion, DetailPage, ListDetailPage, PaneSeparator, RailFrame, RailNav, RailPane, Select, TablePage, matchScreen, useContainerNarrow, useElementWidth,
-  useDrawerParam, useGo, usePaneWidth, useSearchParam, useSubPath, useStrings, Button, type PaneRange, type RailNavItem,
+  ContentRegion, ListDetailPage, PaneSeparator, StateBody, RailFrame, RailNav, RailPane, Disclosure, Select, matchScreen, useContainerNarrow, useElementWidth,
+  useDrawerParam, useGo, usePaneWidth, useSearchParam, useSubPath, useStrings, Button, Faq, type PaneRange, type RailNavItem,
 } from '@kit';
-import { use, useEffect, useMemo, useRef, type FulfilledReactPromise, type PendingReactPromise, type RejectedReactPromise } from 'react';
+import { type ComponentProps, use, useEffect, useMemo, useRef, type FulfilledReactPromise, type PendingReactPromise, type RejectedReactPromise } from 'react';
 import { hostEnv, useMailSummary } from '@core';
-import { heldEverywhere, parseSummary, sendingMode } from './logic';
+import { pageFaq } from './faq';
+import { heldEverywhere,parseSummary, sendingMode } from './logic';
 import { ONE_PANE_MAX_PX } from './onePane';
 import { DomainsFailed, NotYetState, composeWait, domainsDown, mailNotYet, receiveOnlyText, sectionStrip, sharedToSendFrom, useFreeServerWay, useMailCtx } from './parts/common';
 import { sendOff } from './parts/access.pure';
 import { ComposeHost, ComposeScope } from './parts/Compose';
 import { MailboxRail, type MailboxRailProps } from './parts/MailboxRail';
 import s from './parts/MailList.module.css';
+import desk from './parts/MailDesk.module.css';
+import { SectionStrip, useSectionSlot } from './parts/SectionStrip';
+import { LeadPage, headOf, type MailHeader } from './parts/MailLead';
 import { MailList } from './parts/MailList';
 import { useRegionHeight } from './regionHeight';
 import { SCREENS } from './screens';
@@ -73,8 +76,8 @@ function loadSettings(): SettingsLoad {
 // railStart, which depends on its width.
 const RAIL: PaneRange = { min: 200, max: 360, def: 0 };
 const PAGE_MIN = 560;
-/** The width at which an ordinary address (26 characters) and its unread number stand on one line. */
-const RAIL_ROOMY = 264;
+/** Default rail width. Longer addresses have a tooltip. */
+const RAIL_ROOMY = 232;
 
 /** The rail's width while nobody has set one: roomy, except where that would take the place of an open email. On a page
  *  too narrow for the list and the email side by side the rail stays beside the email, at its narrowest; on one where the
@@ -97,6 +100,8 @@ const SECTIONS: readonly { id: Section; href: string; icon: RailNavItem['icon'] 
   { id: 'senders', href: '/mail/senders', icon: 'account' },
   { id: 'usage', href: '/mail/usage', icon: 'gauge' },
 ];
+/** The sign each place has in the column. */
+const SIGN: Record<Section, MailHeader['sign']> = { mail: 'mail', addresses: 'mail', domains: 'web', forwarding: 'plug', hooks: 'bolt', senders: 'shield', usage: 'pulse' };
 const SUB_OBJECT = new Set(['mailbox', 'domain', 'hook']);
 
 /** Whether the rail gives way to an open email: the page is not narrow already, and with the rail the list and the
@@ -113,37 +118,39 @@ const SECTION_OF: Record<string, Section> = { mail: 'mail', addresses: 'addresse
 function Screen({ screen, section, onCompose, railCompose, parts }: { screen: ScreenRef; section: Section; onCompose: () => void; railCompose: boolean; parts: SettingsParts | undefined }) {
   const t = useStrings(strings);
   const ctx = useMailCtx();
+  const context = useSectionSlot();
   // Every screen reads mail: a key without mail.read sees why, never a half-working screen.
   // Account-wide screens a key limited to one realm cannot use: the same words when reached by their address.
   const accountOnly = ctx.realmLimited && (screen.id === 'forwarding' || screen.id === 'hooks' || screen.id === 'hook');
   // The Mail screen's states take the full width its list will, so nothing jumps sideways when it arrives.
   const wide = screen.id === 'mail';
   const title = t(`tab.${section}`);
+  const head = headOf({ title, context, sign: SIGN[section] });
+  // Not a ListDetailPage: it takes ?list= for its own fold and would clear the list Senders was opened on.
+  const settings = (state: ComponentProps<typeof StateBody>['state']) => (
+    <LeadPage header={{ title, context, sign: SIGN[section] }}><StateBody state={state}>{null}</StateBody></LeadPage>
+  );
   if (!ctx.canRead || accountOnly) {
     return wide ? (
-      <ListDetailPage header={{ title }} list={null} detail={null} state={{ kind: 'notHere', title: t('tok.noAccessTitle'), body: ctx.canRead ? t('tok.realmScreen') : t('tok.read') }} />
-    ) : (
-      <DetailPage header={{ title }} state={{ kind: 'notHere', title: t('tok.noAccessTitle'), body: ctx.canRead ? t('tok.realmScreen') : t('tok.read') }} />
-    );
+      <ListDetailPage {...head} list={null} detail={null} state={{ kind: 'notHere', title: t('tok.noAccessTitle'), body: ctx.canRead ? t('tok.realmScreen') : t('tok.read') }} />
+    ) : settings({ kind: 'notHere', title: t('tok.noAccessTitle'), body: ctx.canRead ? t('tok.realmScreen') : t('tok.read') });
   }
-  if (ctx.loading) return wide ? <ListDetailPage header={{ title }} list={null} detail={null} state={{ kind: 'loading', variant: 'list', rows: 8 }} /> : <DetailPage header={{ title }} state={{ kind: 'loading', variant: 'rows' }} />;
+  if (ctx.loading) return wide ? <ListDetailPage {...head} list={null} detail={null} state={{ kind: 'loading', variant: 'list', rows: 8 }} /> : settings({ kind: 'loading', variant: 'rows' });
   // No mailboxes on hand (their read failed): the screen says so with Try again. Drawing the screen anyway would mount
   // new readers of the failed list, each of which reads it again, and the page would flip between loading and failed.
   // (core's `keepFailed` read option holds such a mount back; here the guard stays, since a return to the page should
   // still read the failed list again by itself.)
   if (ctx.mailboxesError && (ctx.mailboxes === undefined || ctx.usageError)) {
     return wide ? (
-      <ListDetailPage header={{ title }} list={null} detail={null} state={{ kind: 'failed', error: ctx.mailboxesError, onRetry: ctx.refetch }} />
-    ) : (
-      <DetailPage header={{ title }} state={{ kind: 'failed', error: ctx.mailboxesError, onRetry: ctx.refetch }} />
-    );
+      <ListDetailPage {...head} list={null} detail={null} state={{ kind: 'failed', error: ctx.mailboxesError, onRetry: ctx.refetch }} />
+    ) : settings({ kind: 'failed', error: ctx.mailboxesError, onRetry: ctx.refetch });
   }
   // No mailbox yet and the offered domains did not load: the first step (Create mailbox) would lead to a drawer with no
   // domain to pick, so the Mail screen says what did not load, with Try again.
-  if (wide && domainsDown(ctx) && ctx.mailboxes?.length === 0) return <ListDetailPage header={{ title }} list={<DomainsFailed />} detail={null} />;
+  if (wide && domainsDown(ctx) && ctx.mailboxes?.length === 0) return <ListDetailPage {...head} list={<DomainsFailed />} detail={null} />;
   // Email not offered to this account yet: every screen says so calmly, with nothing to press (a screen drawn anyway
   // would offer first steps that can only be refused, and Create mailbox would loop back here).
-  if (mailNotYet(ctx)) return wide ? <ListDetailPage header={{ title }} list={<NotYetState />} detail={null} /> : <TablePage header={{ title }}><NotYetState /></TablePage>;
+  if (mailNotYet(ctx)) return wide ? <ListDetailPage {...head} list={<NotYetState />} detail={null} /> : <LeadPage header={{ title, context, sign: SIGN[section] }}><NotYetState /></LeadPage>;
   if (wide || !parts) return <MailList onCompose={onCompose} railCompose={railCompose} />;
   return <SettingsScreens screen={screen} parts={parts} />;
 }
@@ -178,15 +185,17 @@ function SettingsScreens({ screen, parts }: { screen: ScreenRef; parts: Settings
 
 /** The rail's inboxes, their unread numbers from the summary (read again after every change to an email), as the left
  *  menu's count is; a mailbox it does not name keeps its own. */
-function RailInboxes({ mailboxes, open }: MailboxRailProps) {
+function RailInboxes({ mailboxes, ...links }: MailboxRailProps) {
   const summary = useMailSummary().data;
   const counts = new Map((summary === null ? null : parseSummary(summary))?.mailboxes.map((m) => [m.id, m.inbox]));
-  return <MailboxRail mailboxes={mailboxes.map((m) => ({ ...m, unread: { ...m.unread, inbox: counts.get(m.id) ?? m.unread.inbox } }))} open={open} />;
+  return <MailboxRail mailboxes={mailboxes.map((m) => ({ ...m, unread: { ...m.unread, inbox: counts.get(m.id) ?? m.unread.inbox } }))} {...links} />;
 }
 
 export default function MailPage() {
   const t = useStrings(strings);
-  const sub = useSubPath('/mail');
+  const [place, ...below] = useSubPath('/mail');
+  // The menu says Webhooks, the address hooks: both open the page.
+  const sub = place === undefined ? [] : [place === 'webhooks' ? 'hooks' : place, ...below];
   const screen = matchScreen(sub, SCREENS) ?? { id: 'mail', params: {} };
   const section = SECTION_OF[screen.id] ?? 'mail';
   // A settings screen waits for the settings code (already here once the page has drawn once, see loadSettings).
@@ -199,17 +208,19 @@ export default function MailPage() {
   const [selP] = useSearchParam('sel');
   const [mailbox] = useSearchParam('mb');
   const [boxP] = useSearchParam('box');
+  const web = hostEnv().browserPage === true;
   const narrow = useContainerNarrow(RAIL.min + PAGE_MIN);
   const height = useRegionHeight();
   const layoutRef = useRef<HTMLDivElement>(null);
   // The rail's own saved width (never the conversation list's, which is 'mail' + 'list'): each pane keeps its own.
-  const [railW, setRailW] = usePaneWidth('mail', 'rail', RAIL);
-  const layoutW = useElementWidth(layoutRef, !narrow);
+  const [railW, setRailW] = usePaneWidth(web ? undefined : 'mail', 'rail', RAIL);
+  const layoutW = useElementWidth(layoutRef, !web && !narrow);
+  const reading = screen.id === 'mail' && selP !== undefined;
   const range = useMemo<PaneRange>(() => {
     if (layoutW === undefined) return { ...RAIL, def: railStart(undefined) };
     const room = Math.max(RAIL.min, Math.min(RAIL.max, layoutW - PAGE_MIN));
-    return { min: RAIL.min, max: room, def: Math.min(railStart(layoutW), room) };
-  }, [layoutW]);
+    return { min: RAIL.min, max: room, def: Math.min(railStart(layoutW), reading ? 208 : RAIL_ROOMY, room) };
+  }, [layoutW, reading]);
   const railShown = Math.min(railW || range.def, range.max);
 
   const fwdShown = ctx.usage === undefined || ctx.usage.forwarding !== 'off';
@@ -233,20 +244,29 @@ export default function MailPage() {
   const inboxes = (ctx.mailboxes ?? []).filter((m) => m.address && (m.state !== 'deleting' || m.id === mailbox));
   const compose = () => (screen.id === 'mail' ? openNew('1') : go('/mail?new=1'));
 
-  // Compose heads the rail on every screen, so the sections never move. One accent per view: the accent on the Inbox
-  // list with no email open; a sub-screen's own primary, the reader's Reply, an empty folder's way back to the Inbox or
-  // the first mailbox's Create is the accent there.
-  const composeLook = screen.id === 'mail' && selP === undefined && !noBox && notReady === undefined && (!boxP || boxP === 'inbox') ? 'primary' : 'secondary';
-  // Narrow, the section strip; a mailbox, domain or webhook screen leads back through its breadcrumbs instead, and an
-  // open email through its way back to the list (the reader keeps the height).
-  // An open email where the rail, the list and the reader do not fit side by side (the list's one-pane width): the rail
-  // gives way, as it does at phone width, so the reader opens beside the list instead of taking the whole screen under
-  // a rail it cannot use. Only where the page without the rail is wide enough for both: otherwise the reader would
-  // still be alone, now under a section strip as well, and the rail stays.
-  const readerFirst = railGivesWay({ emailOpen: screen.id === 'mail' && selP !== undefined, narrow: narrow === true, layoutW, railW: railShown });
+  // The inbox's head owns Compose (off with its reason while the mailboxes are read); a terminal has it in its rail.
+  const railCompose = !web || noBox || !ctx.canRead;
+  const composeLook = !web && screen.id === 'mail' && selP === undefined && !noBox && notReady === undefined && (!boxP || boxP === 'inbox') ? 'primary' : 'secondary';
+  const activeBox = section === 'mail' && (web || !boxP) ? mailbox : undefined;
+  // All inboxes is a place of the frame (the column, a phone's strip): here stand the mailboxes alone.
+  const mailboxLinks = ctx.canRead && inboxes.length > 0 && <RailInboxes mailboxes={inboxes} open={activeBox} />
+  // The menu lists the mailboxes on a wide screen; a phone has them folded above the mail.
+  // The terminal owns its rail and narrow section switch. The web frame supplies the area destinations.
+  const readerFirst = railGivesWay({ emailOpen: reading, narrow: narrow === true, layoutW, railW: railShown });
   // Email not offered yet: no rail and no strip (Mail would be their only section, above the Mail screen's own title).
-  const strip = !notYet && sectionStrip({ narrow: narrow === true, readerFirst, subObject: SUB_OBJECT.has(screen.id), emailOpen: screen.id === 'mail' && selP !== undefined });
-  const noRail = narrow === true || readerFirst === true || notYet === true;
+  const strip = !notYet && sectionStrip({ narrow: narrow === true, readerFirst, subObject: SUB_OBJECT.has(screen.id), emailOpen: reading });
+  const noRail = web || narrow === true || readerFirst === true || notYet === true;
+  const chooser = !web && strip && (
+    <Select
+      aria-label={t('rail')}
+      value={section}
+      onChange={(id: string) => {
+        const target = items.find((x) => x.id === id);
+        if (target) go(target.href);
+      }}
+      options={items.map((i) => ({ value: i.id, label: i.label }))}
+    />
+  );
   const handle = <PaneSeparator value={railShown} range={range} onChange={setRailW} dir={1} label={t('resize')} />;
   const fill = screen.id === 'mail' || screen.id === 'addresses' || screen.id === 'domains' || screen.id === 'hooks' || screen.id === 'senders' || screen.id === 'forwarding';
   return (
@@ -256,35 +276,26 @@ export default function MailPage() {
         {!noRail && (
           <RailPane
             label={t('rail')}
-            // Email not offered yet: no Compose (the screen says Email isn't available yet; nothing could be sent).
-            head={
-              notYet ? undefined : (
-                <Button variant={composeLook} icon="pen" chip={false} fullWidth onPress={compose} isDisabled={composeOff !== undefined} disabledReason={composeOff}>
-                  {t('compose')}
-                </Button>
-              )
-            }
+            head={(
+              <Button variant={composeLook} icon="pen" chip={false} fullWidth onPress={compose} isDisabled={composeOff !== undefined} disabledReason={composeOff}>
+                {t('compose')}
+              </Button>
+            )}
             nav={<RailNav label={t('rail')} items={items} />}
             handle={handle}
           >
-            {ctx.canRead && inboxes.length > 0 && <RailInboxes mailboxes={inboxes} open={section === 'mail' && !boxP ? mailbox : undefined} />}
+            {mailboxLinks}
           </RailPane>
         )}
         <ContentRegion>
-          {strip && (
-            <div className={s.narrowNav}>
-              <Select
-                aria-label={t('rail')}
-                value={section}
-                onChange={(id: string) => {
-                  const target = shown.find((x) => x.id === id);
-                  if (target) go(target.href);
-                }}
-                options={items.map((i) => ({ value: i.id, label: i.label }))}
-              />
-            </div>
-          )}
-          <Screen screen={screen} section={section} onCompose={compose} railCompose={!noRail} parts={parts} />
+          <SectionStrip chooser={!web && chooser && <div className={s.narrowNav}>{chooser}</div>}>
+            {web
+              ? <div className={desk.page} data-screen={screen.id}><Screen screen={screen} section={section} onCompose={compose} railCompose={railCompose} parts={parts} />
+                {/* The questions stand in the head's "?". The list draws its own; one mailbox, domain or webhook has none. */}
+                {screen.id !== 'mail' && !SUB_OBJECT.has(screen.id) && !notYet && <Faq faq={{ items: pageFaq(t).items }} />}
+              </div>
+              : <Screen screen={screen} section={section} onCompose={compose} railCompose={!noRail && railCompose} parts={parts} />}
+          </SectionStrip>
         </ContentRegion>
       </RailFrame>
       {/* Not offered yet, or a key that can't read email: nothing to write from (the screen says why); no drawer. */}

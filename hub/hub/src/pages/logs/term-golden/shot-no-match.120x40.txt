@@ -1,19 +1,19 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Logs                                                                    [Use with your agent]
- Computers             │  No matching events in the last hour.
- Files                 │
- Bots                  │  (•) Everything  ( ) Visits  ( ) Bots  ( ) Changes  ( ) Scripts  ( ) Programs [More ▾]
- Email               3 │  │ ● SG atlas · █ Personal ▾ Result ▾  When: 1 hour │ / zzzz                                 ×
- Domains               │                                                                     [□ off] Live [Refresh] [⋯]
- Board                 │  Changes hidden while filtered
- Demo                  │
+ Computers             │  What happened on this computer, newest first.
+ Files                 │  No matching events in the last hour.
+ Bots                  │
+ Email               3 │  (•) Everything  ( ) Visits  ( ) Bots  ( ) Changes  ( ) Scripts  ( ) Programs [More ▾]
+ Domains               │  │ ● SG atlas · █ Personal ▾ Result ▾  When: 1 hour │ / zzzz                                 ×
+ Board                 │                                                                     [□ off] Live [Refresh] [⋯]
+ Demo                  │  Changes hidden while filtered
  Vault                 │
-                       │  · No matches
-On atlas ▾             │    Nothing matches in the last hour. Try a wider time range or fewer
- Programs              │    filters.
- Schedules             │
- Scripts               │    [Clear filters]
-▌Logs                  │
+                       │
+On atlas ▾             │  · No matches
+ Programs & apps       │    Nothing matches in the last hour. Try a wider time range or fewer
+ Schedules             │    filters.
+ Scripts               │
+▌Logs                  │    [Clear filters]
  Tunnels               │
  Notes                 │
  AI    Waiting for you │

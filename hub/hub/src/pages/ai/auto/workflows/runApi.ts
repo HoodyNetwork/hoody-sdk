@@ -14,6 +14,7 @@
 //   - The body is {inputs, prompt?}: declared params only (an empty optional one is left out so the agent uses its
 //     default), the prompt only when it holds more than spaces. No headless, model or session fields.
 import { agent, api, defineRoute, type CallInput, type Ctx, type Route } from '@core';
+import { formatDateTime } from '@kit';
 import type { Param } from './logic';
 import { refusalOf, type Refusal } from './sourceApi';
 import { parseRuns, type Run } from './runs';
@@ -64,6 +65,8 @@ export interface RunApi {
   start(body: RunBody, ctx: Ctx | null): Promise<StartSettled>;
   /** The realm's run listing, read in `ctx`. */
   list(ctx: Ctx | null): Promise<ListSettled>;
+  /** Titles the chat a start opened, once, with the workflow's name and the time `at`. Never rejects: a refused title changes nothing. */
+  title?(sid: string, at: number, ctx: Ctx | null): Promise<void>;
 }
 
 /** The calls for starting workflow `name` in `realm`, each in the context it is given (null: nothing sent or read). */
@@ -86,6 +89,11 @@ export function workflowRunApi(name: string, realm: string): RunApi {
       } catch {
         return { ok: false };
       }
+    },
+    title: async (sid, at, ctx) => {
+      if (!ctx) return;
+      // recovers: nobody asked for this title, so one that may not have arrived is no news to anybody.
+      await api(agent.sessionRoutes.rename as Route, { params: { id: sid }, body: { name: `${name}, ${formatDateTime(at)}` }, realm, ctx, recovers: true } as CallInput).catch(() => undefined);
     },
   };
 }
@@ -152,6 +160,8 @@ export function createRunStore(o: { api: RunApi; workflow: string; realm: string
         const sid = typeof b.session_id === 'string' && ID.test(b.session_id) ? b.session_id : null;
         const rid = typeof b.run_id === 'string' && ID.test(b.run_id) ? b.run_id : null;
         set(sid ? { phase: 'done', sessionId: sid, runId: rid, picked: false } : { phase: 'unsure', why: 'unread', sentAt, observed: 'unchecked', candidates: [], skipped: 0 });
+        // Without a title its chat is listed under the note the agent writes into it at the end.
+        if (sid) void o.api.title?.(sid, sentAt, ctx);
         return;
       }
       if (mayHaveStarted(r.err)) { set({ phase: 'unsure', why: r.err.kind === 'pending' || r.err.status === 0 ? 'lost' : 'error', sentAt, observed: 'unchecked', candidates: [], skipped: 0 }); return; }

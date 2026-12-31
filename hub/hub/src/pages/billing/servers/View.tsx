@@ -2,6 +2,7 @@ import { FreePlanAvailability } from '@kit';
 import { useFreePlanStatus } from '@core';
 import { availabilityLinks } from '../links';
 import { CatalogueIntro, MachineCard, listingPlace, listingTags } from './parts/Catalogue';
+import { PickField } from '../../../kit/pick';
 import shop from '../concept/Showroom.module.css';
 // The Bare metal view of Plans & billing: the servers for rent and pre-order (table, inspector in side mode) and your
 // reservations. Browse and detail only; the buy button in the inspector opens the page's checkout drawer. The page owns the header (Add funds) and this view adds the balance plate
@@ -14,9 +15,11 @@ import {
   DataTable,
   DetailHeader,
   Drawing,
+  Drawer,
   EmptyState,
   ErrorState,
   FilterChips,
+  InfoTip,
   usePresentation,
   useContainerNarrow,
   useIsPhone,
@@ -25,12 +28,15 @@ import {
   ListDetailPage,
   MarkCell,
   Panel,
+  PixelSign,
   type PageHeaderProps,
   type PageViews,
-  Popover,
   Row,
   RowNote,
   SegmentedControl,
+  SignText,
+  cx,
+  Stack,
   StatStrip,
   StatusPill,
   TextButton,
@@ -47,7 +53,9 @@ import {
   useGo,
   followPageLink,
   usePageLink,
+  useSearch,
   useSearchParam,
+  useWindow,
   useStrings,
   type ViewFilter,
 } from '@kit';
@@ -61,6 +69,7 @@ import { HeldServerBands, BannedBand, ReturnBand, UnknownBands } from '../parts/
 import { HeaderBalance } from '../parts/HeaderBalance';
 import { HeldTopUpSlot } from '../parts/HeldTopUp';
 import { OpenNotice } from '../parts/OpenNotice';
+import { BillingLead } from '../parts/PageFrame';
 import billingStrings from '../strings.en.json';
 import { type Finding, type Suspension, findingOf, useAccount, useBalance, useListings, useReservations } from './data';
 import {
@@ -81,7 +90,7 @@ import {
   buyable,
   countries,
   featuredOrder,
-  delivery,
+  deliveryOf,
   fromDollars,
   fromTerm,
   money,
@@ -104,6 +113,7 @@ import { reservationPlace, reservationStatus, useReservationView } from './parts
 import { countryName, cpuTip, deliveryCell, priceLead, priceShown, priceText } from './parts/words';
 import strings from './strings.en.json';
 import css from './View.module.css';
+import flow from './CatalogueFlow.module.css';
 
 const col = createColumnHelper<Listing>();
 const ServerRequest = lazyPanel(loadServerRequest, 'ServerRequest');
@@ -160,8 +170,8 @@ const diskShort = (l: Listing): string[] => {
   }
   return [...kinds.values()].map((g) => listingRules.diskGroupLine(g, facts));
 };
-const bandwidthText = (l: Listing): string => (l.bandwidthMbps === null ? '' : listingRules.bandwidthLine(l.bandwidthMbps));
 // The list row's words for the same fact ("4 cores · 8 threads"), the words the detail's Cores fact uses.
+const netText = (l: Listing): string => (l.bandwidthMbps ? listingRules.bandwidthLine(l.bandwidthMbps) : '');
 const coresLong = (l: Listing): string => listingRules.coresLine(factsOf(l));
 
 export interface ServersViewProps {
@@ -192,6 +202,9 @@ export function ServersView({ header: pageHeader, views, onSuspension, held = nu
   const supportLink = usePageLink('support');
   const member = useCan('account');
   const core = useCore();
+  const [requestShown, showRequest] = useWindow('server-request');
+  const [hardwareShown, showHardware] = useWindow('server-hardware');
+  const { checkout, sheet } = useSearch();
   const [request, setRequest] = useState<{ ctx: Ctx; country: string } | null>(null);
   const toAccount = accountLink ? () => followPageLink(accountLink, go) : null;
   const account = useAccount();
@@ -288,7 +301,7 @@ export function ServersView({ header: pageHeader, views, onSuspension, held = nu
   const coresFloor = useMemo(() => (short ? modelFloor((all ?? []).map(coresPair), 40) : widestFloor((all ?? []).map(coresPair), 82, { drawn: face.drawn, tabular: true })), [all, face, short]);
   // The processor's floor: 160 px on the web; in a terminal its longest model, so the name is never cut.
   const cpuFloor = useMemo(() => modelFloor((all ?? []).map(cpuText), 160), [all]);
-  const deliveryFloor = useMemo(() => Math.max(72, fitWidth((all ?? []).map((l) => deliveryCell(t, delivery(l.deliveryHours))), { drawn: face.drawn })), [all, t, face]);
+  const deliveryFloor = useMemo(() => Math.max(72, fitWidth((all ?? []).map((l) => deliveryCell(t, deliveryOf(l))), { drawn: face.drawn })), [all, t, face]);
   // Location's floor where it shares the spare (SHARED_SPARE): its widest place whole on one line, flag included
   // (placeFitPad), at most the kit's 320 px; a longer name is cut with its tooltip.
   const placeFloor = useMemo(() => Math.max(124, fitWidth((all ?? []).map(placeText), { drawn: face.drawn, extra: placeFitPad(face.drawn.body.size) })), [all, face]);
@@ -327,9 +340,9 @@ export function ServersView({ header: pageHeader, views, onSuspension, held = nu
       // way the processor stays as wide as its model.
       // The price outlasts every spec: among equal priorities the column furthest right drops first (planColumns), so
       // with Memory at 1 the From column went before it and a narrow list showed machines with no price. Memory is 2
-      // and Cores / threads and Bandwidth 3, Disk and Delivery 4, which gives the order the specs give way in as the
-      // table narrows, in whole words: delivery, disks, bandwidth, cores / threads, memory; the price goes after them.
-      // In short words Disk is 3: delivery, bandwidth, disks, cores, memory. Location is priority 1 too and sits left of
+      // and Cores / threads 3, Disk and Delivery 4, which gives the order the specs give way in as the
+      // table narrows, in whole words: delivery, disks, cores / threads, memory; the price goes after them.
+      // In short words Disk is 3: delivery, disks, cores, memory. Location is priority 1 too and sits left of
       // From, so of the two the price is the first to give way.
       col.accessor((l) => l.ramGb, { id: 'ram', header: t('col.ram'), meta: { listLabel: offers, listWraps: true, ...(SHARED_SPARE ? { size: 'fill', grow: 2 } as const : { size: 'fit' } as const), fitText: short ? ramShort : ramText, minWidth: ramFloor, priority: 2, list: short ? false : 'meta', cut: 'never' }, cell: (c) => (short ? ramShort : ramText)(c.row.original) }),
       // The table's short words have a list row's whole words beside them, as Cores / threads does (coresLine).
@@ -338,15 +351,12 @@ export function ServersView({ header: pageHeader, views, onSuspension, held = nu
       // (diskWrapText) instead of being cut. In short words each kind of disk has a line of its own (DiskCell.term.tsx).
       col.accessor((l) => l.diskGb, { id: 'disk', header: t('col.disk'), meta: { listLabel: offers, listWraps: true, size: 'fill', ...(SHARED_SPARE ? { grow: 2, wraps: true } : {}), fitText: diskText, minWidth: diskFloor, priority: short ? 3 : 4, list: short ? false : 'meta' }, cell: (c) => (short ? diskCell(diskShort(c.row.original)) : SHARED_SPARE ? diskWrapText(c.row.original, diskWhole) : diskText(c.row.original)) }),
       ...(short ? [col.accessor((l) => l.diskGb, { id: 'diskLine', header: t('col.disk'), enableSorting: false, meta: { table: false, listLabel: offers, listWraps: true, list: 'meta' }, cell: (c) => diskText(c.row.original) })] : []),
-      // The port speed ("1 Gbit/s", "300 Mbit/s"), the words of the detail's Bandwidth fact; empty when not given. A list
-      // row shows at most three fields on its second line and keeps a wrapping one past them (planList): `listWraps`
-      // keeps the speed on a phone, after the memory.
-      col.accessor((l) => l.bandwidthMbps, { id: 'bandwidth', header: t('col.bandwidth'), meta: { align: 'end', size: 'fit', fitText: bandwidthText, listLabel: offers, minWidth: 96, priority: 3, list: 'meta', listWraps: true }, cell: (c) => bandwidthText(c.row.original) }),
+      col.accessor((l) => l.bandwidthMbps, { id: 'bandwidth', header: t('col.bandwidth'), meta: { listLabel: offers, size: 'fit', fitText: netText, priority: 4, list: 'meta' }, cell: (c) => netText(c.row.original) }),
       col.accessor((l) => l.deliveryHours, {
         id: 'delivery',
         header: t('col.delivery'),
-        meta: { ...(SHARED_SPARE ? { size: 'fill', grow: 1 } as const : { size: 'fit' } as const), fitText: (l: Listing) => deliveryCell(t, delivery(l.deliveryHours)), minWidth: deliveryFloor, priority: 4, list: 'meta', listWraps: true },
-        cell: (c) => deliveryCell(t, delivery(c.row.original.deliveryHours)),
+        meta: { ...(SHARED_SPARE ? { size: 'fill', grow: 1 } as const : { size: 'fit' } as const), fitText: (l: Listing) => deliveryCell(t, deliveryOf(l)), minWidth: deliveryFloor, priority: 4, list: 'meta', listWraps: true },
+        cell: (c) => deliveryCell(t, deliveryOf(c.row.original)),
       }),
       // The price header names the common term ("From · 30 days") and those rows show the amount alone; a row on another
       // term says it first, quieter ("7 days · $12.90", MarkCell `lead`), so every amount ends on one edge. A screen
@@ -401,10 +411,10 @@ export function ServersView({ header: pageHeader, views, onSuspension, held = nu
       { id: 'cores', label: t('filter.cores'), kind: 'range', value: (l) => l.cores, range: { ...CORES_RANGE, format: (n) => keepUnits(t('cores.n', { n })) } },
       { id: 'ram', label: t('filter.ram'), kind: 'range', value: (l) => l.ramGb, range: { ...RAM_RANGE, format: (n) => t('ram.n', { size: formatMemory(n) }) } },
       { id: 'disk', label: t('filter.disk'), kind: 'range', value: (l) => l.diskGb, range: { ...DISK_RANGE, format: (n) => t('disk.n', { size: formatStorage(n) }) } },
+      { id: 'bandwidth', label: t('filter.bandwidth'), kind: 'range', value: (l) => l.bandwidthMbps, range: { ...BANDWIDTH_RANGE, format: (n) => listingRules.bandwidthLine(n) } },
       // The API's other spec filters. A row that does not say is left out once one is set.
       { id: 'ramType', label: t('filter.ramType'), kind: 'multi', value: (l) => (l.ramType ? ramTypeKey(l.ramType) : null) },
       { id: 'diskType', label: t('filter.diskType'), kind: 'multi', value: (l) => l.diskTypes, options: DISK_TYPES.map((d) => ({ value: d, label: d })) },
-      { id: 'bandwidth', label: t('filter.bandwidth'), kind: 'range', value: (l) => l.bandwidthMbps, range: { ...BANDWIDTH_RANGE, format: (n) => keepUnits(t('bandwidth.n', { n })) } },
       { id: 'traffic', label: t('filter.traffic'), kind: 'range', value: trafficValue, range: { ...TRAFFIC_RANGE, format: (n) => keepUnits(t('traffic.n', { n })) } },
       { id: 'unlimited', label: t('filter.unlimited'), value: (l) => (l.trafficUnlimited ? 'yes' : 'no'), options: [{ value: 'yes', label: t('filter.unlimited.yes') }] },
       { id: 'price', label: t('filter.budget'), kind: 'range', value: (l) => fromDollars(l) ?? Number.MAX_SAFE_INTEGER, range: { ...PRICE_RANGE, format: (n) => t('price.n', { n }) } },
@@ -430,9 +440,12 @@ export function ServersView({ header: pageHeader, views, onSuspension, held = nu
   const multiple = primaryChips.filter((chip) => !!chip.value).length > 1;
   const compact = useContainerNarrow(multiple ? 1400 : 1080, pane);
   const inlineFilters = separate && !compact && !view.activeId;
+  // A link to the extra filters also works where the table normally folds all its chips together.
+  const hardwareOpen = hardwareShown && !checkout && !sheet && !banned && tab === 'listings' && !view.activeId;
   const advanced = view.chips.filter((chip) => !quick.includes(chip.id) && !(showPlaces && chip.id === 'country'));
   const activeExtra = advanced.filter((chip) => !!chip.value).length;
   const shopping = { ...view, chips: inlineFilters ? primaryChips : [...primaryChips, ...advanced] };
+  const hardwareChips = (...ids: string[]) => advanced.filter((chip) => ids.includes(chip.id));
   const current = all?.find((l) => l.id === view.activeId);
 
   // Applying a second filter or clearing the group can remove the focused trigger.
@@ -476,8 +489,8 @@ export function ServersView({ header: pageHeader, views, onSuspension, held = nu
 
   // The header balance: the page's plate (parts/HeaderBalance), from this view's own balance read. While it reads (a
   // first read, a refetch or a stale answer read again) the plate shows no amount; a failed read says so with its
-  // retry, never an amount read earlier.
-  const balancePlate = (
+  // retry, never an amount read earlier. A sign-in whose key may not read the wallet has no plate (as ../view.tsx).
+  const balancePlate = refusedHere(balance.error) ? null : (
     <HeaderBalance
       generalCents={balance.data?.general}
       referralCents={balance.data?.referral ?? 0}
@@ -487,23 +500,27 @@ export function ServersView({ header: pageHeader, views, onSuspension, held = nu
       retrying={balance.isFetching}
     />
   );
-  // One primary per screen: while the inspector shows its own primary (Rent or Reserve) the header's
-  // Add funds is quiet. With no selection, a listing not for sale, or a suspended account, Add funds stays the primary.
-  // A suspended account has no Add funds at all.
-  const { primary, ...headerText } = pageHeader;
-  const inspectorBuys = tab === 'listings' && !!current && buyable(current) && !!billingLink;
-  const header: PageHeaderProps = { ...headerText, subtitle: phone ? undefined : tab === 'reservations' ? t('show.track') : t('show.pick'), actions: balancePlate, ...(banned || !primary ? {} : { primary, primaryQuiet: inspectorBuys }) };
-
   const { resColumns, resView } = useReservationView(res, separate, now);
-
   const currentRes = res.data?.rows.find((r) => r.id === resView.activeId);
+  // Rent, Reserve or opening the delivered server's computers takes the accent from Add funds.
+  const { primary, ...headerText } = pageHeader;
+  const inspectorPrimary = tab === 'listings'
+    ? !!current && buyable(current) && !!billingLink
+    : !!currentRes?.serverId && !!computersLink;
+  const header: PageHeaderProps = {
+    ...headerText,
+    subtitle: phone ? undefined : tab === 'reservations' ? t('show.track') : t('show.pick'),
+    actions: balancePlate,
+    ...(banned || !primary ? {} : { primary, primaryQuiet: inspectorPrimary }),
+  };
+
   const selectedId = tab === 'reservations' ? resView.activeId : view.activeId;
   // On phones the inspector replaces the list in the same scrolling page. Start at the
   // machine or order header even when the user picked the last row of a long catalogue.
   useEffect(() => {
     if (!OVERVIEW_FIRST || !phone || !selectedId) return;
     const frame = requestAnimationFrame(() => {
-      const main = pane.current?.closest('#hub-main');
+      const main = pane.current?.closest('[data-page-tile], #hub-main');
       if (main) main.scrollTop = 0;
     });
     return () => cancelAnimationFrame(frame);
@@ -514,7 +531,7 @@ export function ServersView({ header: pageHeader, views, onSuspension, held = nu
   const sortInTable = tab === 'listings' && separate && compact && !offers && !view.activeId;
   const ordered = tab === 'listings' ? view : resView;
   const sortFields = tab === 'listings'
-    ? [['cpu', t('col.cpu')], ['cores', t('col.coresThreads')], ['location', t('col.location')], ['ram', t('col.ram')], ['disk', t('col.disk')], ['bandwidth', t('col.bandwidth')], ['delivery', t('col.delivery')], ['from', t('filter.budget')]] as const
+    ? [['cpu', t('col.cpu')], ['cores', t('col.coresThreads')], ['location', t('col.location')], ['ram', t('col.ram')], ['disk', t('col.disk')], ['delivery', t('col.delivery')], ['from', t('filter.budget')]] as const
     : [['name', t('col.res.name')], ['ordered', t('res.fact.ordered')], ['state', t('col.res.state')], ['ready', t('col.res.ready')], ['term', t('col.res.term')], ['paid', t('col.res.paid')], ['specs', t('col.res.specs')]] as const;
   const listSort = OVERVIEW_FIRST && (!separate || sortInTable || tab === 'reservations') ? (
     <ActionMenu
@@ -560,7 +577,7 @@ export function ServersView({ header: pageHeader, views, onSuspension, held = nu
 
   const failedNote =
     list.data && list.data.failed.length > 0 ? (
-      <Band tone="warn" size="table" error={list.railError} actions={<TextButton onPress={() => void list.refetch()}>{t('band.retry')}</TextButton>}>
+      <Band tone="warn" size="table" error={list.railError} actions={refusedHere(list.railError) ? undefined : <TextButton onPress={() => void list.refetch()}>{t('band.retry')}</TextButton>}>
         {list.data.failed.includes('stock') ? t('band.stock') : t('band.offers')}
       </Band>
     ) : null;
@@ -590,14 +607,15 @@ export function ServersView({ header: pageHeader, views, onSuspension, held = nu
 
   // A later page of reservations failed: the rows read so far stay, and Load more reads it again.
   const moreNote = res.moreError ? (
-    <Band tone="warn" size="table" error={res.moreError} actions={<TextButton onPress={res.more}>{t('band.retry')}</TextButton>}>
+    <Band tone="warn" size="table" error={res.moreError} actions={refusedHere(res.moreError) ? undefined : <TextButton onPress={res.more}>{t('band.retry')}</TextButton>}>
       {t('res.moreFailed')}
     </Band>
   ) : null;
 
   const anyInstant = useMemo(() => sellsInstant(all ?? []), [all]);
+  const instant = anyInstant && <StatusPill icon="clock" wrap>{t('why.instant')}</StatusPill>;
   const overview = OVERVIEW_FIRST ? (
-    <CatalogueIntro instant={anyInstant} compact={!!view.activeId} notice={!banned ? <OpenNotice t={bt} /> : undefined} />
+    <CatalogueIntro compact={!!view.activeId} delivery={instant} notice={<OpenNotice t={bt} />} />
   ) : (
     <StatStrip items={whyStats(t, anyInstant)} label={t('why.label')} appearance="points" />
   );
@@ -609,14 +627,14 @@ export function ServersView({ header: pageHeader, views, onSuspension, held = nu
         <FreePlanAvailability compact here="servers" destinations={availabilityLinks} onRefresh={availability.refresh}
           mode={!availability.status ? 'unknown' : availability.status.next?.kind === 'replacing' ? 'replacing' : availability.status.policy === 'unavailable' ? 'unavailable' : 'choices'} />}
       {tab === 'listings' && !banned ? failedNote : null}
-      {tab === 'listings' && !banned && OVERVIEW_FIRST ? overview : null}
       <div ref={pane}>
         <Row justify="between" wrap>
           {/* The link to your servers sits beside the tab switch (as on Plans), never on a line of its own: on an 80x24
               terminal a line more pushes listings off the first screen. */}
           <Row gap={4} wrap>
             <div className={shop.selector}>{lists}</div>
-            <Link href={billing.subscriptions} variant="nav">{bt('overview.manage')}</Link>
+            {/* The web has this place in the menu. */}
+            {!OVERVIEW_FIRST && <Link href={billing.subscriptions} variant="nav">{bt('overview.manage')}</Link>}
           </Row>
           {/* Nothing to sort in an empty list. */}
           {!sortInTable && (tab === 'reservations' ? !separate && resView.total > 0 : !offers) ? listSort : null}
@@ -632,32 +650,46 @@ export function ServersView({ header: pageHeader, views, onSuspension, held = nu
             </div>
           )}
           {tab === 'listings' && !banned && inlineFilters && (
-            <Popover
-              label={t('filter.more')}
-              placement="bottom end"
-              width="lg"
-              trigger={
-                <Button size="toolbar" icon="sliders">
-                  {activeExtra ? t('filter.extra', { count: activeExtra }) : t('filter.more')}
-                </Button>
-              }
-            >
-              <FilterChips filters={advanced} clearOf={view.chips} onClearAll={view.clearAll} />
-            </Popover>
+            <Button size="toolbar" icon="sliders" onPress={() => showHardware(true)}>
+              {activeExtra ? t('filter.extra', { count: activeExtra }) : t('filter.more')}
+            </Button>
           )}
         </Row>
       </div>
+      {tab === 'listings' && !banned && OVERVIEW_FIRST && (view.activeId ? overview : (
+        <>
+          <OpenNotice t={bt} />
+          <Row wrap>
+            <SignText sign={{ pixel: 'computer' }}>
+              <InfoTip text={t('show.vms')} subject={t('why.computers')}>{t('why.computers')}</InfoTip>
+            </SignText>
+            <SignText sign={{ pixel: 'vm' }}>
+              <InfoTip text={t('why.vms.line')} subject={t('why.vms')}>{t('why.vms')}</InfoTip>
+            </SignText>
+            {instant}
+          </Row>
+        </>
+      ))}
       {tab === 'reservations' && !banned ? moreNote : null}
     </>
   );
   // An incomplete read can still offer real rows, but cannot prove the catalogue is empty.
   const eligible = !!supportLink && member && !!core.account && !core.loggingOut && !core.identity?.banned && !banned &&
     tab === 'listings' && !selectedId && !!all && !list.error && (!railFailed || all.length > 0);
-  const open = eligible && !!request && request.ctx.account === core.account && request.ctx.gen === core.gen;
+  // A linked form waits for the same eligibility as its button. Keep its country and context fixed
+  // for the lifetime of the drawer, even if the catalogue refreshes underneath it.
+  const requested = requestShown && !checkout && !sheet;
+  const open = requested && eligible && !!request && request.ctx.account === core.account && request.ctx.gen === core.gen;
   useEffect(() => {
-    if (request && !open) setRequest(null);
-  }, [open, request]);
-  const share = () => setRequest({ ctx: capture(), country: selectedCountry });
+    if (!requested) {
+      if (request) setRequest(null);
+    } else if (request) {
+      if (!open) showRequest(false);
+    } else if (eligible) {
+      setRequest({ ctx: capture(), country: selectedCountry });
+    }
+  }, [requested, request, open, eligible, selectedCountry, showRequest]);
+  const share = () => showRequest(true);
   const slot = !eligible ? null : !all.length && !view.isFiltered ? 'empty' : REQUEST_SLOT;
   const prompt = (
     <Band size="table" live="off" lead={t('request.title')} actions={<Button size="sm" onPress={share}>{t('request.open')}</Button>}>
@@ -665,11 +697,13 @@ export function ServersView({ header: pageHeader, views, onSuspension, held = nu
     </Band>
   );
   const fromNote = bareFrom !== null ? <RowNote>{t('servers.from', { amount: money(bareFrom) })}</RowNote> : undefined;
+  const browsing = OVERVIEW_FIRST && !selectedId;
+  // Keep the table mounted when opening a row so its keyboard focus and scroll survive the split.
   const withOverview = (body: ReactNode) => (
-    <div className={css.withOverview}>
+    <div className={cx(css.withOverview, browsing && flow.browsing)}>
       <div className={css.tableArea} ref={tableArea}>{body}</div>
       {slot === 'after' && prompt}
-      {OVERVIEW_FIRST ? null : overview}
+      {(browsing || !OVERVIEW_FIRST) && overview}
     </div>
   );
 
@@ -689,16 +723,12 @@ export function ServersView({ header: pageHeader, views, onSuspension, held = nu
       )
     ) : null;
 
-  // Without an inspector the catalogue belongs to the page's scroll. An inspector keeps the kit's
-  // independent panes and its sticky payment footer.
-  const browsing = OVERVIEW_FIRST && !selectedId;
   const listings = (
     <DataTable
       label={t('tab.listings')}
       fill={!browsing}
       columns={columns}
       view={OVERVIEW_FIRST ? shopping : view}
-      className={inlineFilters ? css.inlineFilters : phone ? css.phoneFilters : undefined}
       toolbarSize={inlineFilters ? '32' : undefined}
       toolbarEnd={sortInTable ? listSort : undefined}
       presentation={offers ? 'cards' : 'auto'}
@@ -775,12 +805,25 @@ export function ServersView({ header: pageHeader, views, onSuspension, held = nu
   const catalogue = (
     <ListDetailPage
       mode="side"
-      className={browsing ? css.browse : undefined}
       inspectorWidth={520}
       storageKey="market"
-      header={header}
-      views={views}
-      banner={banner}
+      // The web's lead stands above both panes; beside an open machine it is one line.
+      header={OVERVIEW_FIRST ? undefined : header}
+      views={OVERVIEW_FIRST ? undefined : views}
+      banner={OVERVIEW_FIRST ? (
+        <>
+          <BillingLead
+            title={bt('view.servers')}
+            sign="server"
+            why={header.subtitle}
+            action={banned || !primary ? undefined : (
+              <Button variant={inspectorPrimary ? 'secondary' : 'primary'} aria-label={primary.ariaLabel} onPress={primary.onPress}>{primary.label}</Button>
+            )}
+            more={balancePlate}
+          />
+          {banner}
+        </>
+      ) : banner}
       toolbar={toolbar}
       list={blockedList ?? (tab === 'listings' ? withOverview(listings) : reservations)}
       // Each tab's table keeps its own selection key: closing or following moves that one only.
@@ -809,6 +852,8 @@ export function ServersView({ header: pageHeader, views, onSuspension, held = nu
           !resView.activeId ? null : currentRes ? (
             <>
               <DetailHeader
+                leading={<PixelSign name="server" />}
+                titleWraps
                 title={currentRes.name || t('res.unnamed')}
                 status={reservationStatus(t, currentRes, now)}
                 meta={reservationPlace(currentRes)}
@@ -823,6 +868,8 @@ export function ServersView({ header: pageHeader, views, onSuspension, held = nu
             <DetailHeader
               // Named by its hardware, as the list names it; the line under it says the place once and the delivery (an
               // instant machine needs no pill: that line says it). The listing's server name is not shown.
+              leading={<PixelSign name="server" />}
+              titleWraps
               title={current.cpu || t('detail.untitled')}
               status={
                 !buyable(current) ? (
@@ -844,8 +891,33 @@ export function ServersView({ header: pageHeader, views, onSuspension, held = nu
   return (
     <>
       {catalogue}
+      {hardwareOpen && (
+        <Drawer
+          overlayId="billing-server-hardware"
+          resizeKey="billing-server-hardware"
+          isOpen
+          onOpenChange={showHardware}
+          title={t('filter.more')}
+          sign="server"
+          scene="server"
+          why={t('filter.why')}
+          size="md"
+          height="fit"
+          cancel={false}
+          secondary={view.isFiltered ? <Button variant="secondary" onPress={view.clearAll}>{t('clear')}</Button> : undefined}
+          primary={<Button variant="primary" onPress={() => showHardware(false)}>{all && !list.error ? t('filter.show', { count: view.matched }) : t('filter.results')}</Button>}
+        >
+          {/* One edge: each group's name over its filters. The button says how many servers are left. */}
+          <Stack gap={5}>
+            {!showPlaces && <PickField label={t('filter.country')}>{() => <FilterChips bar filters={hardwareChips('country')} />}</PickField>}
+            <PickField label={t('group.memory')}>{() => <FilterChips bar filters={hardwareChips('ramType')} />}</PickField>
+            <PickField label={t('group.storage')}>{() => <FilterChips bar filters={hardwareChips('disk', 'diskType')} />}</PickField>
+            <PickField label={t('group.network')}>{() => <FilterChips bar filters={hardwareChips('traffic', 'unlimited')} />}</PickField>
+          </Stack>
+        </Drawer>
+      )}
       {open && (
-        <ServerRequest ctx={request.ctx} country={request.country} onClose={() => setRequest(null)} />
+        <ServerRequest ctx={request.ctx} country={request.country} onClose={() => showRequest(false)} />
       )}
     </>
   );

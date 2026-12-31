@@ -10,7 +10,7 @@
  Vault                 │
                        │  Support replies                                                                  [□ off]
 On atlas ▾             │  When support answers. The email names no ticket and shows no text.
- Programs              │
+ Programs & apps       │
  Schedules             │  Product updates                                                                  [■ on ]
  Scripts               │  News from Hoody. Sign-in, security and service emails always arrive.
  Logs                  │

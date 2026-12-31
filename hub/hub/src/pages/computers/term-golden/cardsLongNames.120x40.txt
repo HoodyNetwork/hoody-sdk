@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB                    ◆ Personal ▾  ○ customer-portal-staging-frankfurt-02 ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                    ◆ Personal ▾  ○ my-app-frontend-staging-frankfurt-02 ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Computers                                           [Use with your agent]   + Get a computer
 ▌Computers             │  Your computers: start them, open a terminal, and manage access.
  Files                 │   Computers   Servers   Projects
@@ -9,11 +9,11 @@
  Demo                  │  / Search computers         Filters ▾
  Vault                 │  8 computers  [ ] Show usage  [Ask the Agent]  [↻ Refresh]  View options ▾
                        │
-On customer-portal-sta…│  ▌ █ customer-portal-staging-frankfurt-02 · Home base  Current             ● State not known ⋯
- Programs              │     █ Personal  · DE Warehouse and nightly builds Frankfurt · Frankfurt am Main · 4 dedicated…
+On my-app-frontend-sta…│  ▌ █ my-app-frontend-staging-frankfurt-02 · Home base  Current             ● State not known ⋯
+ Programs & apps       │     █ Personal  · DE App previews and nightly builds Frankfurt · Frankfurt am Main · 4 dedica…
  Schedules             │
- Scripts               │    █ warehouse-nightly-report-builder-eu · Acme storefront                 ✗ Expired         ⋯
- Logs                  │     █ Acme client  · DE Warehouse and nightly builds Frankfurt · Frankfurt am Main · 2 vCPU ·…
+ Scripts               │    █ my-app-nightly-test-report-builder-eu · Acme staging                  ✗ Expired         ⋯
+ Logs                  │     █ Acme client  · DE App previews and nightly builds Frankfurt · Frankfurt am Main · 2 vCP…
  Tunnels               │
  Notes                 │    █ cedar · Home base                                                     ● Stopped         ⋯
  AI    Waiting for you │     █ Personal  · SG Swift Otter · Singapore · 2 dedicated cores · 4 GB RAM
@@ -21,13 +21,13 @@ On customer-portal-sta…│  ▌ █ customer-portal-staging-frankfurt-02 · Ho
                        │    █ dune · Experiments                                                    ● Starting        ⋯
                        │     █ Lab  · US Vivid Hawk · Ashburn · 1 vCPU · 2 GB RAM
                        │
-                       │    █ ember · Acme storefront                                               ✗ Failed          ⋯
+                       │    █ ember · Acme staging                                                  ✗ Failed          ⋯
                        │     █ Acme client  · DE Bright Lynx · Frankfurt · 2 vCPU · 4 GB RAM
                        │
 Account                │    █ fjord · Home base                                                     ● Paused          ⋯
  Plans & Billing       │     █ Personal  · US Vivid Hawk · Ashburn · 1 vCPU · 2 GB RAM
  Referrals             │
- Keys and tokens       │    █ granite · Acme storefront                                             ● Running         ⋯
+ Keys and tokens       │    █ granite · Acme staging                                                ● Running         ⋯
  API                   │     █ Acme client  · SG Swift Otter · Singapore · 4 dedicated cores · 16 GB RAM
  Notifications      26 │
  Account               │    █ harbor · Experiments                                                  ● Running         ⋯

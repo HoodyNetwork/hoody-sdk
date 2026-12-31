@@ -33,7 +33,9 @@ function saidOf(bot: ReadyBot, kept: Readonly<Record<string, { text: string; pic
 /** `computers`: where the Bot can live, once they are read. `form`: what is worth keeping now, null while there is nothing.
  *  `take`: called once, when an earlier form of this Bot is found. */
 export function useKeptForm(bot: ReadyBot, computers: readonly { readonly id: string }[], form: KeptForm | null, label: string, take: (was: KeptForm) => void): void {
-  const href = hrefOf(usePathname(), useSearch());
+  // The model picker and its form share one draft, including after a reload.
+  const search = useSearch();
+  const href = hrefOf(usePathname(), search.win === 'ready-model' ? { ...search, win: undefined } : search);
   const looked = useRef(false);
   useEffect(() => {
     if (looked.current || computers.length === 0) return;

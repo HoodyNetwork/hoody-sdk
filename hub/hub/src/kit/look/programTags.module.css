@@ -1,0 +1,93 @@
+/* A computer's programs (ProgramTags.tsx): sign and name, never a sign alone. */
+.kit { min-inline-size: 0; }
+.row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--sp-1); margin: 0; padding: 0; list-style: none; }
+.program { position: relative; min-inline-size: 0; }
+
+/* The way to all of them has the longest words of the row: as wide as they are. */
+.kit .row { grid-template-columns: repeat(6, minmax(0, 1fr)) minmax(max-content, 1fr); }
+
+.program .press {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 64px;
+  padding: var(--sp-2) var(--sp-1);
+  color: var(--hx-ink);
+  font: 500 14px/20px var(--font-text);
+  text-decoration: none;
+}
+
+.name { max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.program .press:is(:disabled, [aria-disabled='true']) svg { filter: grayscale(1); opacity: .75; }
+.close { display: grid; place-items: center; block-size: 24px; }
+.kit[data-form='tags'] .close { block-size: 16px; }
+.lamp { position: absolute; inset-block-start: 8px; inset-inline-start: calc(50% + 14px); }
+
+/* The options show at the program under the pointer or with the focus; under a finger, in the open list. */
+.dots { position: absolute; inset-block-start: 0; inset-inline-end: 0; opacity: 0; }
+.program:is(:hover, :focus-within, [data-asked]) .dots { opacity: 1; }
+
+.all { display: flex; flex-direction: column; gap: var(--sp-4); min-inline-size: 0; }
+.note { margin: 0; padding-inline-start: var(--sp-3); color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); }
+.groupName { margin: 0 0 var(--sp-1); padding-inline-start: var(--sp-3); color: var(--hx-muted-text); font: 500 14px/20px var(--font-text); }
+
+/* ── Tags: one line over the screen ── */
+.kit[data-form='tags'] .row, .all[data-form='tags'] .row { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.kit[data-form='tags'] .press, .all[data-form='tags'] .press { flex-direction: row; gap: var(--sp-2); min-block-size: max(36px, var(--touch-min)); padding: 6px var(--sp-3); background: var(--hx-card); border: 1px solid var(--hx-line); }
+.kit[data-form='tags'] .press svg:not(.lamp), .all[data-form='tags'] .press svg:not(.lamp) { inline-size: 16px; block-size: 16px; }
+.kit[data-form='tags'] .lamp, .all[data-form='tags'] .lamp { position: static; inline-size: 8px; block-size: 8px; }
+/* Opened, they stand on a card of their own right under their button: never as loose words on the page. */
+.all[data-form='tags'] { flex-flow: row wrap; gap: var(--sp-4) 28px; margin-block-start: var(--sp-3); padding: var(--sp-4); background: var(--hx-card); border: 1px solid var(--hx-line); border-radius: var(--r-card); }
+.all[data-form='tags'] :is(.groupName, .note) { padding: 0; }
+.all[data-form='tags'] .note { flex-basis: 100%; }
+/* The options have their own room at the end of a tag: they never cover its name, and nothing moves when they come. */
+.kit[data-form='tags'] .program:has(.dots) .press, .all[data-form='tags'] .press { padding-inline-end: var(--sp-7); }
+.kit[data-form='tags'] .dots, .all[data-form='tags'] .dots { display: flex; align-items: center; justify-content: center; inset-block: 1px; inset-inline-end: 1px; inline-size: 30px; overflow: hidden; }
+.kit[data-form='tags'] .dots button, .all[data-form='tags'] .dots button { flex: none; min-block-size: 0; block-size: 34px; }
+
+/* ── Bar: the lower edge of the screen itself. Its colours are the screen's (kit/pro/screens.css), light and dark alike ── */
+.kit[data-form='bar'] { padding: 6px 0; }
+
+.kit[data-form='bar'], .all[data-form='bar'] {
+  --ghost-text: var(--mon-ink);
+  --hx-ink: var(--mon-ink-strong);
+  --hx-title: var(--hx-ink);
+  --field-line-hover: var(--hx-ink);
+  --hx-muted-text: var(--mon-muted);
+  --hx-hover: var(--mon-hover);
+}
+
+.kit[data-form='bar'] .press, .all[data-form='bar'] .press { color: var(--mon-ink-strong); }
+.kit[data-form='bar'] .press:hover, .all[data-form='bar'] .press:hover { background: var(--mon-hover); }
+.kit[data-form='bar'] .press:focus-visible, .all[data-form='bar'] .press:focus-visible { outline: 2px solid var(--mon-shine); outline-offset: -2px; }
+.kit[data-form='bar'] .press[aria-disabled='true'], .all[data-form='bar'] .press[aria-disabled='true'] { color: var(--mon-muted); }
+
+.all[data-form='bar'] {
+  align-self: stretch;
+  box-sizing: border-box;
+  inline-size: 100%;
+  overflow: auto;
+  padding: var(--sp-5) var(--sp-3);
+  text-align: start;
+}
+
+/* A group has at most five beside the first ones: columns wide enough for the longest name. */
+.all .row { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+
+@container overview (width < 600px) {
+  .kit .row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .kit .row > :last-child { grid-column: span 2; }
+  .kit .row > :only-child { grid-column: 1 / -1; }
+  .all .row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* Under a finger the options stand in the open list (and behind a long press): in front, no press may land on something unseen. */
+@media (hover: none) {
+  .all .dots { opacity: 1; }
+  .kit .dots, .kit[data-form='tags'] .dots { display: none; }
+  .kit[data-form='tags'] .program:has(.dots) .press { padding-inline-end: var(--sp-3); }
+}

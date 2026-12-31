@@ -26,7 +26,7 @@ export interface SandboxWorld {
   statusGate?: () => Promise<void>;
   /** Every edit body the world received, in order (tests read it). */
   sent?: { id: string; body: unknown }[];
-  /** New program's answer; default: added as id 21 (the answer echoes a secret-looking environment the page must
+  /** New program's answer; default: added as id 901 (the answer echoes a secret-looking environment the page must
    *  drop). */
   add?: (req: FixtureRequest) => Answer | Promise<Answer>;
   /** Run once's answer; default: started as quick_1791370000000_0. */
@@ -100,15 +100,15 @@ export function sandboxRulesFor(w: SandboxWorld = {}): FixtureRule[] {
     }),
     reply(routes.add, async (req) => {
       const body = req.body as { name?: unknown; command?: unknown } | null;
-      w.adds?.push({ route: 'add', body });
+      w.adds?.push(sentTo({ route: 'add', body }, req));
       if (w.add) return w.add(req);
-      return answers.ok({ success: true, program: { id: 21, name: body?.name, command: body?.command, environment: { SECRET_LOOKING: 'never-shown' } } });
+      return answers.ok({ success: true, program: { id: addedId(Math.max(1, w.adds?.filter((a) => a.route === 'add').length ?? 1)), name: body?.name, command: body?.command, environment: { SECRET_LOOKING: 'never-shown' } } });
     }),
     reply(routes.quickStart, async (req) => {
       const body = req.body as { name?: unknown } | null;
-      w.adds?.push({ route: 'quickStart', body });
+      w.adds?.push(sentTo({ route: 'quickStart', body }, req));
       if (w.quickStart) return w.quickStart(req);
-      return answers.ok({ success: true, temporary_id: 'quick_1791370000000_0', name: body?.name, status: 'starting', created_at: '2026-10-25T08:00:00Z' });
+      return answers.ok({ success: true, temporary_id: `quick_1791370000000_${Math.max(1, w.adds?.filter((a) => a.route === 'quickStart').length ?? 1) - 1}`, name: body?.name, status: 'starting', created_at: '2026-10-25T08:00:00Z' });
     }),
   ];
 }
@@ -116,13 +116,26 @@ export function sandboxRulesFor(w: SandboxWorld = {}): FixtureRule[] {
 /** Tests only: every add and run-once request the default world answered, in order (the terminal tests count them). */
 export const defaultAdds: { route: 'add' | 'quickStart'; body: unknown }[] = [];
 
+/** The id the `nth` added program gets (from 1): above every id of the sample lists (this page's go to 259, those of the other
+ *  computers start at 20, computers/fixtures.things.ts), so a new program is never taken for one that was there. */
+export const addedId = (nth: number): number => 900 + nth;
+
+/** The computer (its id) each counted request went to. */
+export const addedOn = new WeakMap<object, string>();
+function sentTo<T extends object>(add: T, req: FixtureRequest): T {
+  const on = req.target?.container.id;
+  if (on) addedOn.set(add, on);
+  return add;
+}
+
 /** The programs page's default world (fixtureWorld's programs on atlas): web has a policy with inbound rules, api
  *  is limited to its ports, worker's firewall does not match, docs-preview's old rules drain, report-builder holds
  *  a block that restricts nothing, legacy-cron (turned off) has resource limits. */
 const defaultWorld = {
   adds: defaultAdds,
   status: {
-    '1': statusSamples.set,
+    // web answers on 3000 (programs/fixtures.ts), so its sandbox names that port.
+    '1': { ...statusSamples.set, configured: { ...statusSamples.set.configured, network: { ...statusSamples.set.configured.network, bind_ports: [3000] } } },
     '2': statusSamples.restricted,
     '3': statusSamples.tableMismatch,
     '6': statusSamples.drainingCleared,
@@ -131,6 +144,7 @@ const defaultWorld = {
   },
   host: hostSamples.ok,
   program: {
+    '1': { success: true, program: { id: 1, name: 'web', user: 'hoody', enabled: true, boot: true, directory: '/hoody/storage/apps/web', port_range: { start: 3000, end: 3000 }, environment: {} } },
     '2': { success: true, program: { id: 2, name: 'api', user: 'hoody', enabled: true, boot: false, directory: '/hoody/storage/apps/api', port_range: { start: 8000, end: 8003 }, environment: {} } },
     '8': { ...programSamples.disabled, program: { ...programSamples.disabled.program, id: 8, name: 'legacy-cron' } },
   },

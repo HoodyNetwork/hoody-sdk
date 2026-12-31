@@ -30,14 +30,13 @@ beforeEach(() => {
 });
 
 describe('New script frame', () => {
-  it('shows the steps as a strip, the card beside What, no repeated subtitle, and Continue described by its note', async () => {
+  it('shows the steps as a strip, the card beside What, what a script is under the title, and nothing at Continue that the card says already', async () => {
     await renderPage(page, { state: 'many', path: '/scripts/new/bbbbbbbbbb' });
     const nav = await screen.findByRole('navigation', { name: 'Steps' }, SLOW);
     expect(within(nav).getAllByRole('listitem').length).toBeGreaterThanOrEqual(4);
     expect(screen.getByRole('complementary', { name: strings['flow.rail.title'] })).toBeTruthy();
-    expect(screen.queryByText(strings['flow.subtitle'])).toBeNull();
-    const note = screen.getByText(strings['flow.note.what']);
-    expect(screen.getByRole('button', { name: strings['flow.continue'] }).getAttribute('aria-describedby')).toBe(note.id);
+    expect(screen.getByText(strings['subtitle'])).toBeTruthy();
+    expect(screen.getByRole('button', { name: strings['flow.continue'] }).hasAttribute('aria-describedby')).toBe(false);
     // Cancel backs out: no forward glyph (the kit's dismiss rule); Continue goes on and keeps it.
     expect(screen.getByRole('button', { name: strings['new.cancel'] }).hasAttribute('data-glyph')).toBe(false);
     expect(screen.getByRole('button', { name: strings['flow.continue'] }).hasAttribute('data-glyph')).toBe(true);

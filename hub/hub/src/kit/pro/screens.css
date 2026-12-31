@@ -1,0 +1,69 @@
+/* The colours of what is drawn dark in every look: the screen of a computer with its case and lamp, and the field a
+   command or a sample of code stands in. The pages read these names, so a look that wants another case, another glass or
+   another field sets them in its own sheet, which is read after this one. */
+:root {
+  /* A computer's case, small on a list and large on its own page. */
+  --mon-case: #26282d;
+  --mon-case-big: #1d1f24;
+
+  /* The glass: lit in the computer's own colour (--mon-own where it has none) over --mon-base, or dark. */
+  --mon-own: #6f8fb8;
+  --mon-base: #39434f;
+  --mon-share: 46%;
+  --mon-glass: #1b1e24;
+  --mon-dark: #15161a;
+  --mon-shine: #fff;
+  --mon-shade: #000;
+
+  /* Words on the case and on the dark glass. */
+  --mon-ink: #c9cdd5;
+  --mon-ink-strong: #f4f5f7;
+  --mon-muted: #a9aeb8;
+  --mon-hover: rgb(255 255 255 / 9%);
+
+  /* The lamp: runs, off or starting, failed. */
+  --mon-lamp: #2f9d69;
+  --mon-lamp-idle: #6d717a;
+  --mon-lamp-bad: #e0523d;
+
+  /* A computer drawn on a card: light by day, dark by night. A real picture, a terminal and a desktop keep the glass above. */
+  --card-case: #d3dbde;
+  --card-base: #fff;
+  --card-share: 30%;
+  --card-dark: #e9eef0;
+  --card-ink: #23292d;
+  --card-idle: #8b969b;
+
+  /* A command or a sample of code on its dark field. */
+  --cmd-bg: #151817;
+  --cmd-ink: #f2f2ee;
+  --cmd-muted: #c3c6bf;
+  --cmd-faint: #b4b4ad;
+  --cmd-line: rgb(255 255 255 / 12%);
+  --cmd-hover: rgb(255 255 255 / 12%);
+  --cmd-focus: #90adff;
+  --cmd-blue: #82c4ff;
+  --cmd-green: #a9d88d;
+  --cmd-amber: #f0bf66;
+  --cmd-teal: #7fd3c7;
+  --cmd-sky: #bccbe0;
+  --cmd-coral: #f2a68c;
+
+  /* The thin light edge that keeps a nearly black drawing in shape on a dark page; by day it has none. */
+  --art-edge: transparent;
+}
+
+:root[data-hx-theme="dark"] {
+  --mon-case: #43464d;
+  --mon-case-big: #2b2e35;
+  --mon-base: #232a33;
+  --mon-share: 38%;
+  --card-case: var(--mon-case);
+  --card-base: var(--mon-base);
+  --card-share: var(--mon-share);
+  --card-dark: var(--mon-dark);
+  --card-ink: var(--mon-ink-strong);
+  --card-idle: var(--mon-lamp-idle);
+  --cmd-bg: #1b1e24;
+  --art-edge: #96aab98c;
+}

@@ -1,26 +1,24 @@
-// Words that must stay true to what a computer can do, and the two ways on that go with them: an empty Ports & addresses
-// says how to begin (with the agent only where the computer has one and the AI page is served), Permissions opens the
+// Words that must stay true to what a computer can do, and the way on that goes with them: an empty Ports & addresses
+// names the agent only for a computer that has one, one whose programs cannot be read is never called empty, Access opens the
 // computer's own project, no text offers to move a computer to another project (there is no such change: only a copy
 // can go to another project), and a snapshot without an end is kept until somebody deletes it.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type * as kitModule from '@kit';
+import { interpolate } from '@kit';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import type * as dataModule from './data';
 import { computers, projects } from './fixtures';
 import { handleOf } from './logic';
 import page from './page';
 import accessStrings from './parts/AccessDrawer.strings.en.json';
+import accessPlace from './parts/inside/access/strings.en.json';
 import { permissionsTesting, SLOW } from './permissions.testing';
+import { PLACE, SLOW as COLD, words } from './place.testing';
 import snapStrings from './snapshots/strings.en.json';
+import { openSshSection, openSshWay } from './ssh.testing';
 import strings from './strings.en.json';
 
 const { openPermissions } = permissionsTesting({ renderPage, screen, userEvent, waitFor });
 
-const hidden = new Set<string>();
-vi.mock('@kit', async (importOriginal) => {
-  const orig = await importOriginal<typeof kitModule>();
-  return { ...orig, usePageLink: (id: string) => (hidden.has(id) ? null : orig.usePageLink(id)) };
-});
 // The Hoody Kit as this test sets it on every computer of the page's own read.
 let kit = true;
 vi.mock('./data', async (importOriginal) => {
@@ -33,29 +31,22 @@ vi.mock('./data', async (importOriginal) => {
     },
   };
 });
-afterEach(() => { hidden.clear(); kit = true; });
+afterEach(() => { kit = true; });
 
 const ATLAS = computers.find((c) => c.name === 'atlas')!;
-const PORTS = '/computers?sel=atlas.00a1&tab=ports';
 
 describe('computers: an empty Ports & addresses says how to begin', () => {
-  it('with the Hoody Kit and the AI page: ask the agent, or start a web server', async () => {
-    await renderPage(page, { path: PORTS, state: 'portsEmpty' });
-    expect(await screen.findByText(strings['ports.emptyBodyAgent'], undefined, SLOW)).toBeInTheDocument();
+  // The terminal's words (parts/Ports.tsx). The browser's empty place is in programs.actions.test.tsx.
+  it('the agent is named only in the sentence for a computer that has one', () => {
     expect(strings['ports.emptyBodyAgent']).toMatch(/Ask the agent.*web server/);
-  }, 40000);
-
-  it('without the Hoody Kit there is no agent to ask', async () => {
-    kit = false;
-    await renderPage(page, { path: PORTS, state: 'portsEmpty' });
-    expect(await screen.findByText(strings['ports.emptyBody'], undefined, SLOW)).toBeInTheDocument();
     expect(strings['ports.emptyBody']).not.toMatch(/agent/i);
-  }, 40000);
+  });
 
-  it('where the AI page is not served the agent is not named', async () => {
-    hidden.add('ai');
-    await renderPage(page, { path: PORTS, state: 'portsEmpty' });
-    expect(await screen.findByText(strings['ports.emptyBody'], undefined, SLOW)).toBeInTheDocument();
+  it('without the Hoody Kit the browser says that nothing can be read, never that nothing runs', async () => {
+    kit = false;
+    await renderPage(page, { path: PLACE, state: 'portsEmpty' });
+    expect(await screen.findByText(interpolate(words.noKit, { name: ATLAS.name }), undefined, COLD)).toBeInTheDocument();
+    expect(screen.queryByText(words.empty)).toBeNull();
   }, 40000);
 });
 
@@ -63,7 +54,7 @@ describe('computers: the command line offers a shell only where one can open', (
   it.each([[true, 3], [false, 2]] as const)('Hoody Kit %s: %i steps, and no word of a shell without the kit', async (on, count) => {
     kit = on;
     await renderPage(page, { path: '/computers?sel=atlas.00a1&tab=connect' });
-    const cli = await screen.findByRole('group', { name: strings['ssh.cli.title'] }, SLOW);
+    const cli = await openSshWay(await openSshSection(SLOW), 'cli');
     expect(within(cli).getAllByRole('listitem')).toHaveLength(count);
     expect(within(cli).queryAllByRole('button', { name: strings['ssh.cli.shellCopy'] })).toHaveLength(on ? 1 : 0);
     expect(screen.queryAllByText(strings['ssh.cli.body'].replace('{{name}}', ATLAS.name))).toHaveLength(on ? 1 : 0);
@@ -74,10 +65,13 @@ describe('computers: Permissions leads to the computer\'s own project', () => {
   it('Open project goes to the Projects view with this project named in the address', async () => {
     const project = projects.find((p) => p.id === ATLAS.project_id)!;
     const panel = await openPermissions(ATLAS);
-    const sec = within(panel).getByRole('heading', { name: accessStrings['perm.project.title'] }).closest('section') as HTMLElement;
+    // Its row says which project it is; a press opens the part with the way there.
+    const row = await within(panel).findByRole('button', { name: (n) => n.startsWith(accessPlace['row.project']) }, SLOW);
+    await waitFor(() => expect(row).toHaveTextContent(project.name), SLOW);
+    if (row.getAttribute('aria-expanded') !== 'true') await userEvent.click(row);
     const seen: string[] = [];
     const stop = panel.rendered.router.subscribe('onBeforeNavigate', (e) => { seen.push(e.toLocation.href); });
-    await userEvent.click(await within(sec).findByRole('button', { name: accessStrings['perm.project.open'] }, SLOW));
+    await userEvent.click(await within(panel).findByRole('button', { name: accessStrings['perm.project.open'] }, SLOW));
     await waitFor(() => expect(seen).not.toHaveLength(0), SLOW);
     const to = new URL(seen[0]!, 'https://hub.test');
     expect(to.pathname).toBe('/computers/projects');

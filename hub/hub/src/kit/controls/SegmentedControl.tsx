@@ -13,6 +13,7 @@ import { Icon, type IconName } from '../icons';
 import { type RowNeed, useRowFit } from '../media';
 import { useSearchParam } from '../nav';
 import { ReasonTip, cx, useReasonTip } from './Button';
+import { useAnswerFirst } from './answerFirst';
 import { joinDescribedBy } from './Button.pure';
 import { useDisabledPressRef } from './disabledPress';
 import { SR_ONLY } from './SrOnly';
@@ -256,7 +257,7 @@ function Segment<K extends string>({ x, iconOnly, tipAbove = false }: { x: Segme
       {badge ? (
         <span className={s.labelLine}>
           {x.icon && <Icon name={x.icon} size="sm" />}
-          <span className={s.label}>{x.label}</span>
+          <span className={s.label} data-tp-label="">{x.label}</span>
           {hasCount && (
             <span id={countId} className={s.count} aria-hidden="true">
               {x.count}
@@ -266,7 +267,7 @@ function Segment<K extends string>({ x, iconOnly, tipAbove = false }: { x: Segme
       ) : (
         <>
           {x.icon && <Icon name={x.icon} size="sm" />}
-          <span className={iconOnly ? SR_ONLY : s.label}>{x.label}</span>
+          <span className={iconOnly ? SR_ONLY : s.label} data-tp-label="">{x.label}</span>
           {hasCount && (
             <span id={countId} className={s.count} aria-hidden="true">
               {x.count}
@@ -284,10 +285,11 @@ function Segment<K extends string>({ x, iconOnly, tipAbove = false }: { x: Segme
   const reason = soft ? <ReasonTip reason={x.disabledReason} shown={soft} id={reasonId} open={open} setOpen={setOpen} trigger={el} placement={tipAbove ? 'top' : 'bottom'} /> : null;
   // An icon-only segment keeps its Tooltip in both states (turned off while the reason shows): a wrapper that came and
   // went with the reason would make the button a new element, and a segment turned off under the focus would lose it.
-  if (iconOnly)
+  // The same holds for a segment whose word comes and goes with the room (a list's toolbar): one with a sign always has it.
+  if (iconOnly || x.icon)
     return (
       <>
-        <Tooltip content={x.label} isDisabled={soft}>
+        <Tooltip content={x.label} isDisabled={soft || !iconOnly}>
           {button}
         </Tooltip>
         {reason}
@@ -306,16 +308,13 @@ function Segment<K extends string>({ x, iconOnly, tipAbove = false }: { x: Segme
 function UrlSegmented<K extends string>({ param, push, ...rest }: CommonProps<K> & { param: string; push?: boolean; onChange?: (v: K) => void }) {
   const [value, setValue] = useSearchParam(param);
   const first = rest.items[0]?.id;
-  return (
-    <Segmented
-      {...rest}
-      value={rest.items.some((x) => x.id === value) ? (value as K) : undefined}
-      onChange={(v) => {
-        setValue(v === first ? undefined : v, { replace: !push });
-        rest.onChange?.(v);
-      }}
-    />
-  );
+  // The pressed segment is drawn first, and the page it changes right after.
+  const [shown, choose] = useAnswerFirst<K | undefined>(rest.items.some((x) => x.id === value) ? (value as K) : first, (v) => {
+    if (v === undefined) return;
+    setValue(v === first ? undefined : v, { replace: !push });
+    rest.onChange?.(v);
+  });
+  return <Segmented {...rest} value={shown} onChange={choose} />;
 }
 
 /** Choose among a small set of mutually exclusive values. */

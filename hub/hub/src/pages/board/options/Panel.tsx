@@ -1,33 +1,43 @@
-// The per-program Options drawer of a tile (a full-screen sheet on phones, kit Drawer).
+// The per-program Options window of a tile (kit Dialog in the scene form).
 //
 // Contract, in plain words:
 //   - Opens with the tile's view and kept options as a draft; nothing is sent or kept before Save. Save hands
 //     onSave the cleaned {view, params} (draft.ts saveDraft) and closes; the Board applies it as one undo step and
 //     re-keys a running frame once. The footer line says so before Save.
-//   - The footer shows only when Save can act (a change, an invalid field, or stale saved options to write away).
-//     Save is aria-disabled, never natively disabled: with an invalid field the tooltip names the place, and a press
-//     opens that section and focuses the first invalid field.
-//   - Wide terminal drawers use a section menu, other layouts an accordion; on open the first section with a change is open, else the
-//     first. Advanced is last and starts collapsed (unless it is the only change). Ctrl/⌘ Enter saves.
-//   - Dirty close (×, Esc, scrim, Cancel, Back) asks first: the kit Drawer guard.
+//   - The foot always has Cancel and Save, and says what saving does. With nothing to save Save is off and says why;
+//     with an invalid field a press opens its section and focuses it.
+//   - Many sections (terminal, display) are tabs, one at a time; a few stand under one another, Advanced folded. On open
+//     the first section with a change shows, else the first. Ctrl/⌘ Enter saves.
+//   - What a tile opens on is chosen from what its computer has (Chosen.tsx), never typed as an id.
+//   - Dirty close (×, Esc, scrim, Cancel, Back) asks first: the kit Dialog guard.
 //   - Catalogue loading: skeleton; failed: ErrorState with Try again, no Save. Stale saved options: notice band.
 //   - A terminal tile shows its Shell row first (ShellRow): it is not an option, Save does not touch it.
-import { ActionMenu, PanelSections, Stack, Band, Button, Disclosure, Drawer, DrawerCancel, ErrorState, SegmentedControl, Select, SettingGroup, SettingRow, Skeleton, StatusPill, Tag, TextButton, TextField, Tooltip, cx, useIsPhone } from '@kit';
-import { useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { programSigns } from '../parts/programSigns';
+import { Band, Button, Dialog, ErrorState, MoreSettings, SegmentedControl, Select, SettingGroup, SettingRow, SettingsForm, Skeleton, Tabs, TextButton, TextField, cx, useIsPhone, type DialogProps } from '@kit';
+import { Fragment, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import type { EmbedValue } from '../embed/build';
 import type { Catalog, TileProgram } from '../embed/catalog';
 import {
   catView, changedIn, errorPlaces, errorsOf, openDraft, opensFields, opensOptional, resetDraft, sameSaved, saveDraft, setOptions, shownSections, staleIds, validParams, seedDraft, withView,
   rowEnabled, type Draft, type FieldError, type Saved,
 } from './draft';
+import type { BoardComputer } from '../computers';
+import { ChosenField, hasList, isChosen } from './Chosen';
 import { PANELS } from './model';
 import { Preview } from './Preview';
 import type { ShellTarget } from '../parts/shellChange';
 import { ShellRow } from './ShellRow';
-import { FieldRow, OptionRow, hasKey, useT, type RowCtx, type TT } from './Rows';
+import { FieldRow, OptionRow, hasKey, useT, withFault, type RowCtx, type TT } from './Rows';
 import s from './options.module.css';
 
+/** More sections than this stand as tabs. */
+const TABS_FROM = 4;
+/** The picture in the window's head. */
+const SCENES: Record<TileProgram, NonNullable<DialogProps['scene']>> = { terminal: 'terminal', display: 'board', files: 'files', browser: 'browsers', code: 'programs', sqlite: 'folder', notes: 'notes' };
+
 export interface OptionsPanelProps {
+  /** The tile's computer, whose folders, notebooks and extensions are offered; null or absent: they are typed. */
+  readonly computer?: BoardComputer | null | undefined;
   readonly isOpen: boolean;
   onOpenChange(open: boolean): void;
   /** The trimmed catalogue; null while it loads. */
@@ -164,7 +174,10 @@ function PanelDrawer(props: OptionsPanelProps) {
 
   // Reset all remounts the rows, so a control's own view (the theme's JSON editor) goes back with the values.
   const [resets, setResets] = useState(0);
+  // Fields whose id is typed instead of chosen, until the window closes.
+  const [typing, setTyping] = useState<readonly string[]>([]);
   const resetAll = () => {
+    setTyping([]);
     setDraft(resetDraft(program));
     setBad({});
     setResets((n) => n + 1);
@@ -172,35 +185,48 @@ function PanelDrawer(props: OptionsPanelProps) {
 
   const line = !running ? t('panel.footLater', { name: tileName }) : program === 'files' || program === 'code' ? t('panel.footReloadWork', { name: tileName }) : t('panel.footReload', { name: tileName });
 
+  // Many sections stand as tabs under the head, one at a time; a few stand under one another, Advanced folded.
   const current = sections.find(({ section }) => section.id === open) ?? sections[0];
-  const rail = program === 'terminal' && !phone && current;
-  const summary = (id: string, rows: (typeof sections)[number]['rows']) => {
+  const tabbed = sections.length > TABS_FROM && current ? current.section.id : null;
+  const badgeOf = (id: string) => {
     const fix = places.find((x) => x.place === id)?.ids.length ?? 0;
     const n = changed[id] ?? 0;
-    return fix ? t('panel.toFix', { count: fix }) : n ? t('panel.changed', { count: n }) : rows.slice(0, 2).map((r) => t(r.key + '.label')).join(' · ') || t('panel.defaults');
+    return fix ? { badge: t('panel.toFix', { count: fix }) } : n ? { badge: String(n) } : {};
   };
-  const footer = ctx && (dirty || errorCount > 0 || canSave) ? (
-    <div className={s.foot}>
-      <div className={s.footLine}>
-        <bdi>{saveReason ?? (dirty ? t('panel.draft') : null)}</bdi>
-        <bdi>{line}</bdi>
-      </div>
-      <div className={s.footRow}>
-        <DrawerCancel />
-        {saveReason ? (
-          <Tooltip content={saveReason}>
-            <Button variant="primary" aria-disabled="true" onPress={save}>
-              {t('panel.save')}
-            </Button>
-          </Tooltip>
-        ) : (
-          <Button variant="primary" onPress={save}>
-            {t('panel.save')}
-          </Button>
-        )}
-      </div>
-    </div>
-  ) : undefined;
+  // What a field opens on, chosen from what the computer has; its text field where that can't be read.
+  const chosen = (id: string, label: string, describedBy: string | undefined) => {
+    if (!ctx || !draft || typing.includes(id) || !isChosen(program, id, props.computer)) return null;
+    const value = draft.params[id];
+    const fault = shownErrors[id];
+    // A path is typed in its own window; an id the list does not have (not installed yet, not read) in the field's text form.
+    const byId = program === 'code' || program === 'notes' && (id === 'userId' || !!draft.params.userId);
+    return withFault(
+      <>
+      <ChosenField
+        program={program}
+        id={id}
+        view={draft.view}
+        params={draft.params}
+        computer={props.computer}
+        label={label}
+        value={typeof value === 'string' && value !== '' ? value : undefined}
+        // Another notebook has other pages: the ones chosen before go.
+        onChange={(x) => { if (x !== value) ctx.set({ [id]: x, ...(id === 'userId' ? { nodeId: undefined, modalNodeId: undefined } : {}) }); ctx.touch(id); }}
+        invalid={!!fault}
+        describedBy={describedBy}
+      />
+      {byId && id !== 'folder' ? <Button size="sm" variant="ghost" className={s.typeIt} aria-label={t('choose.typeName', { name: label })} onPress={() => setTyping((was) => [...was, id])}>{t('choose.type')}</Button> : null}
+      </>,
+      fault && t(fault.key, fault.vars),
+    );
+  };
+  const rowsOf = (rows: (typeof sections)[number]['rows'], title?: string) => ctx && draft && (
+    <SettingGroup variant="field" {...(title ? { title } : {})}>
+      {rows.map((r) => (
+        <OptionRow key={`${resets}:${r.id}`} r={r} c={{ ...ctx, chosen }} disabled={!rowEnabled(r, draft.params)} />
+      ))}
+    </SettingGroup>
+  );
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !saveReason) {
@@ -210,12 +236,11 @@ function PanelDrawer(props: OptionsPanelProps) {
   };
 
   return (
-    <Drawer overlayId="board-options-panel" resizeKey="board-panel"
+    <Dialog overlayId="board-options-panel" sign={programSigns[program]} scene={SCENES[program]} className={s.window}
       isOpen={isOpen}
       onOpenChange={onOpenChange}
-      size={program === 'terminal' ? 'lg' : 'md'}
       title={t('panel.title', { name: tileName })}
-      subtitle={
+      why={
         onOpenComputer ? (
           <>
             {t('panel.subtitleName', { name: tileName })}{' '}
@@ -227,10 +252,17 @@ function PanelDrawer(props: OptionsPanelProps) {
           t('panel.subtitle', { name: tileName, computer: computerName })
         )
       }
+      guardParams={['win']}
+      // The first text field may stand far down: the window opens at its top.
+      initialFocus="cancel"
       dirty={dirty || holdsText}
-      cancel={ctx ? (footer ? undefined : true) : true}
-      footer={footer}
-      actions={ctx ? <ActionMenu label={t('panel.more')} items={[{ id: 'reset', icon: 'reload', label: t('panel.resetAll'), onAction: resetAll }]} /> : undefined}
+      safe={ctx ? line : undefined}
+      footer={ctx && draft && (holdsText || Object.keys(draft.params).length > 0 || draft.view !== resetDraft(program).view) ? <Button variant="ghost" onPress={resetAll}>{t('panel.resetAll')}</Button> : undefined}
+      // Save always stands in the foot. With a field to fix a press leads to it; with nothing changed it says so.
+      {...(ctx ? { primaryLabel: t('panel.save'), onPrimary: save, primaryDisabled: !canSave && errorCount === 0, primaryDisabledReason: t('panel.saveNothing') } : {})}
+      tabs={ctx && tabbed ? (
+        <Tabs label={t('panel.sections')} items={sections.map(({ section }) => ({ id: section.id, label: sectionName(section.id), ...badgeOf(section.id) }))} value={tabbed} onChange={setOpen} />
+      ) : undefined}
     >
       {!ctx || !draft || !v ? (
         catFailed ? <ErrorState title={t('panel.loadFailed')} onRetry={onRetry} /> : <Skeleton rows={5} />
@@ -238,38 +270,11 @@ function PanelDrawer(props: OptionsPanelProps) {
         // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- Ctrl/⌘ Enter from any field saves; the fields stay the interactive elements
         <div ref={bodyRef} className={cx(s.body, phone && s.sheet)} onKeyDown={onKeyDown}>
           {stale.length > 0 && <Band tone="warn" size="table">{t('panel.stale')}</Band>}
-          {rail ? (
-            <PanelSections
-              label={t('panel.sections')}
-              items={sections.map(({ section, rows }) => ({
-                id: section.id,
-                label: sectionName(section.id),
-                summary: summary(section.id, rows),
-              }))}
-              selectedKey={rail.section.id}
-              onSelect={setOpen}
-            >
-              <Stack gap={4}>
-                {props.shell && <ShellRow target={props.shell.target} onChange={props.shell.onChange} />}
-                {panel.preview && <Preview params={previewParams(props.defaults, validParams(draft.params, errors))} t={t} />}
-                {/* Keep in-progress edits (including unparsed theme text) while visiting another section. */}
-                {sections.map(({ section, rows }) => (
-                  <div key={section.id} hidden={section.id !== rail.section.id}>
-                    <SettingGroup variant="field">
-                      {rows.map((r) => (
-                        <OptionRow key={`${resets}:${r.id}`} r={r} c={ctx} disabled={!rowEnabled(r, draft.params)} />
-                      ))}
-                    </SettingGroup>
-                  </div>
-                ))}
-              </Stack>
-            </PanelSections>
-          ) : (
-            <>
-            {program === 'terminal' && props.shell && <ShellRow target={props.shell.target} onChange={props.shell.onChange} />}
-            {panel.preview && <Preview params={previewParams(props.defaults, validParams(draft.params, errors))} t={t} />}
+          {errorCount > 0 && tried && <Band tone="warn" size="table">{saveReason}</Band>}
+          {panel.preview && <Preview params={previewParams(props.defaults, validParams(draft.params, errors))} t={t} />}
+          <SettingsForm>
+          {program === 'terminal' && props.shell && <ShellRow target={props.shell.target} onChange={props.shell.onChange} />}
             {panel.opens && (
-              <div className={s.opens}>
                 <SettingGroup variant="field">
                 <OpensControl c={ctx} program={program} onView={(view) => setDraft((d) => (d && cat ? withView(cat, program, d, view) : d))} phone={phone} />
                 {opensFields(program, draft.view).map((f) => {
@@ -278,8 +283,9 @@ function PanelDrawer(props: OptionsPanelProps) {
                   const e = shownErrors[f.id];
                   const helpKey = f.key + '.help';
                   return (
-                    <FieldRow key={draft.view + f.id} id={f.id} label={t(f.key + '.label')} help={hasKey(helpKey) ? t(helpKey) : undefined} changed={value !== undefined} onReset={() => ctx.set({ [f.id]: undefined })} c={ctx}>
-                      {(db) => (
+                    <FieldRow key={draft.view + f.id} id={f.id} label={t(f.key + '.label')} help={hasKey(helpKey) ? t(helpKey) : undefined} changed={value !== undefined} onReset={optional ? () => ctx.set({ [f.id]: undefined }) : undefined} c={ctx}>
+                      {(db) => chosen(f.id, t(f.key + '.label'), db) ?? (
+                      <>
                       <TextField
                         aria-label={t(f.key + '.label')}
                         aria-describedby={db}
@@ -287,54 +293,46 @@ function PanelDrawer(props: OptionsPanelProps) {
                         isRequired={!optional}
                         value={typeof value === 'string' ? value : ''}
                         placeholder={hasKey(f.key + '.placeholder') ? t(f.key + '.placeholder') : undefined}
-                        onChange={(x) => ctx.set({ [f.id]: x === '' ? undefined : x })}
+                        // Another notebook has other pages, as where it is chosen from the list.
+                        onChange={(x) => ctx.set({ [f.id]: x === '' ? undefined : x, ...(program === 'notes' && f.id === 'userId' ? { nodeId: undefined, modalNodeId: undefined } : {}) })}
                         onBlur={() => ctx.touch(f.id)}
+                        // Its computer does not run: no list to choose from, so it says why this one is typed.
+                        description={hasList(program, f.id) && !isChosen(program, f.id, props.computer) ? t('choose.stopped', { computer: computerName }) : undefined}
                         errorMessage={e ? t(e.key, e.vars) : undefined}
                       />
+                      {typing.includes(f.id) && isChosen(program, f.id, props.computer) ? (
+                        <Button size="sm" variant="ghost" className={s.typeIt} aria-label={t('choose.listName', { name: t(f.key + '.label') })} onPress={() => setTyping((was) => was.filter((x) => x !== f.id))}>{t('choose.list')}</Button>
+                      ) : null}
+                      </>
                       )}
                     </FieldRow>
                   );
                 })}
                 </SettingGroup>
-              </div>
             )}
-            <div className={s.sections}>
-              {sections.map(({ section, rows }) => {
-                const fix = places.find((x) => x.place === section.id)?.ids.length ?? 0;
-                const n = changed[section.id] ?? 0;
-                return (
-                  <Disclosure
-                    key={section.id}
-                    className={s.section}
-                    title={sectionName(section.id)}
-                    description={fix > 0 ? <StatusPill tone="danger">{t('panel.toFix', { count: fix })}</StatusPill> : n > 0 ? <Tag>{t('panel.changed', { count: n })}</Tag> : undefined}
-                    isExpanded={open === section.id}
-                    onExpandedChange={(x) => setOpen(x ? section.id : null)}
-                  >
-                    <SettingGroup variant="field">
-                      {rows.map((r) => (
-                        <OptionRow key={`${resets}:${r.id}`} r={r} c={ctx} disabled={!rowEnabled(r, draft.params)} />
-                      ))}
-                    </SettingGroup>
-                  </Disclosure>
-                );
-              })}
-            </div>
-            </>
-          )}
+            {/* A section not shown stays drawn: an edit in progress (theme text that does not parse yet) is kept. */}
+            {tabbed ? sections.map(({ section, rows }) => (
+              <div key={section.id} hidden={section.id !== tabbed}>{rowsOf(rows)}</div>
+            )) : sections.map(({ section, rows }) => section.id === 'advanced' ? (
+              <MoreSettings key={section.id} title={sectionName(section.id)} mustSee={open === section.id}>{rowsOf(rows)}</MoreSettings>
+            ) : (
+              <Fragment key={section.id}>{rowsOf(rows, sectionName(section.id))}</Fragment>
+            ))}
+          </SettingsForm>
         </div>
       )}
-    </Drawer>
+    </Dialog>
   );
 }
 
 function OpensControl({ c, program, onView, phone }: { c: RowCtx; program: TileProgram; onView: (view: string) => void; phone: boolean }) {
   const opens = PANELS[program].opens ?? [];
   const label = c.t('panel.opens');
-  const current = c.draft.view ?? opens[0]?.view;
+  const first = opens[0]?.view;
+  const current = c.draft.view ?? first;
   const helpKey = `${program}.view.${current}.help`;
   return (
-    <SettingRow data-opt="view" label={label} help={hasKey(helpKey) ? c.t(helpKey) : undefined}>
+    <SettingRow below data-opt="view" label={label} help={hasKey(helpKey) ? c.t(helpKey) : undefined}>
       {({ helpId: db }) =>
         phone && opens.length > 3 ? (
           <Select aria-label={label} aria-describedby={db} options={opens.map((o) => ({ value: o.view, label: c.t(o.key) }))} value={current} onChange={onView} />

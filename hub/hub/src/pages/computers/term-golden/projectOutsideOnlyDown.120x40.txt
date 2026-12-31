@@ -10,7 +10,7 @@
  Vault                 │    experiment. Its computers    │  top. Keys limited to that   │  decide who can open
                        │    can run on different         │  realm see only what’s in    │  programs by address.
 On atlas ▾             │    servers.                     │  it.                         │
- Programs              │  / Search projects                                                 [↻ Refresh]  More actions ▾
+ Programs & apps       │  / Search projects                                                 [↻ Refresh]  More actions ▾
  Schedules             │
  Scripts               │
  Logs                  │  ✗ Projects

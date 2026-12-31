@@ -3,7 +3,7 @@
   "progress.some": "{{done}} hasta ahora",
   "progress.start": "Iniciando",
   "progress.meter": "{{name}}: {{words}}",
-  "unknown": "Resultado desconocido",
+  "unknown": "Puede que se haya completado",
   "check.again": "Volver a revisar",
   "check.busy": "Revisando…",
   "check.busyWhy": "Volviendo a leer la respuesta. No se reenvía nada."

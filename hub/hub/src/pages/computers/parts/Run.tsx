@@ -1,6 +1,7 @@
 // Run shows the folder, command, result and temporary terminal.
 // An uncertain result stays held. Output is untrusted and renders as text.
-import { ActionMenu, AnatomySection, Button, CodeBlock, ComputerMark, ConfirmDialog, FieldRow, OutcomeBanner, PathField, Row, RowNote, Stack, StatusPill, TextField, Why, useStrings, type OutcomeKind, type SectionState, openOutside } from '@kit';
+import { ActionMenu, AnatomySection, Button, CodeBlock, SignText, ConfirmDialog, FieldRow, OutcomeBanner, PathField, Row, RowNote, Stack, StatusPill, TextField, Why, useStrings, useWindow, type OutcomeKind, type SectionState, openOutside } from '@kit';
+import { useWakeWord } from '@kit/pick/useWakeWord';
 import { onAuthPurge, usePrefUpdate } from '@core';
 import { useEffect, useId, useRef, useState } from 'react';
 import { addHistory, historyDoc, check, checkFolder, destructive, isCwdCode, looksSecret, readHistory, type CwdCode } from '../cmd-logic';
@@ -8,6 +9,7 @@ import { subjectOf, useRunCommand } from '../data';
 import { BoardAddButton } from '../../board/links';
 import { Held } from './Held';
 import { TabColumn } from './TabA';
+import { useAsCurrent } from './elsewhere';
 import { asUnknown, useHeldChangeOf } from './runner';
 import { pageFaq } from '../faq';
 import { bucket } from '../logic';
@@ -56,7 +58,9 @@ type Refused = { code: CwdCode; cwd: string; computer: string };
 /** Compose a one-off command and keep its result or recovery actions with the form. */
 export function Run({ c, canStart, onStart, onCheck }: { c: Computer; canStart: boolean; onStart: () => void; onCheck: () => void }) {
   const t = useStrings(strings);
+  const wake = useWakeWord();
   const { byId } = pageFaq(t);
+  const asCurrent = useAsCurrent(c);
   const onLine = t('run.confirm.on', { name: '\u0001' }).split('\u0001');
   const run = useRunCommand();
   const running = bucket(c.status) === 'running';
@@ -105,7 +109,10 @@ export function Run({ c, canStart, onStart, onCheck }: { c: Computer; canStart: 
   }, [shown]);
   // The destructive command's question keeps the command and folder of the press: confirming sends exactly those.
   const [confirm, setConfirm] = useState<{ command: string; cwd: string } | null>(null);
-  const [clearAsk, setClearAsk] = useState(false);
+  const [clearAsk, setClearAsk] = useWindow('clear-history');
+  useEffect(() => {
+    if (clearAsk && !history.length) setClearAsk(false);
+  }, [clearAsk, history.length, setClearAsk]);
   const checked = check(text);
   // The Command box: a command to try is put in it and it takes the focus, so Enter runs what is shown.
   const commandBox = useRef<HTMLInputElement | null>(null);
@@ -161,7 +168,7 @@ export function Run({ c, canStart, onStart, onCheck }: { c: Computer; canStart: 
             canStart ? (
               // Secondary: the detail's header holds the one yuzu Start of a stopped computer.
               <Button size="sm" variant="secondary" icon="play" onPress={onStart}>
-                {t('menu.start')}
+                {wake(bucket(c.status))}
               </Button>
             ) : (
               noStartReason(c, t)
@@ -213,11 +220,11 @@ export function Run({ c, canStart, onStart, onCheck }: { c: Computer; canStart: 
                       items={
                         history.length
                           ? [
-                              ...history.map((h, i) => ({ id: `h${i}`, label: h.length > 70 ? `${h.slice(0, 69)}…` : h, onAction: () => setText(h) })),
+                              ...history.map((h, i) => ({ id: `h${i}`, icon: 'history' as const, label: h.length > 70 ? `${h.slice(0, 69)}…` : h, onAction: () => setText(h) })),
                               '-' as const,
                               { id: 'clear', label: t('run.historyClear'), icon: 'trash' as const, tone: 'danger' as const, opens: true, onAction: () => setClearAsk(true) },
                             ]
-                          : [{ id: 'none', label: t('run.historyEmpty'), isDisabled: true, disabledReason: t('run.historyEmptyWhy'), onAction: () => undefined }]
+                          : [{ id: 'none', label: t('run.historyEmpty'), isDisabled: true, disabledReason: t('run.historyEmptyWhy', { name: c.name || t('computer.this') }), onAction: () => undefined }]
                       }
                     />
                   }
@@ -271,7 +278,7 @@ export function Run({ c, canStart, onStart, onCheck }: { c: Computer; canStart: 
             {t('run.openTerminal')}
           </Button>
           {/* A new terminal on the Board: the Board gives it the next free number when it takes the link. */}
-          <BoardAddButton computer={subjectOf(c)} program="terminal" session="new" what={t('program.terminal')} labelled isDisabled={!running || !boardTerminal} />
+          <BoardAddButton computer={subjectOf(c)} program="terminal" session="new" what={t('program.terminal')} labelled isDisabled={!running || !boardTerminal} {...asCurrent.off} />
         </Row>
         {running && (!terminal || !boardTerminal) ? <RowNote>{t('menu.noTerminal')}</RowNote> : null}
         {/* The rest of how a terminal lasts, folded: its answer ends with the page's question about shells. */}
@@ -280,7 +287,7 @@ export function Run({ c, canStart, onStart, onCheck }: { c: Computer; canStart: 
         </Why>
       </AnatomySection>
 
-      <ConfirmDialog overlayId="computers-run-confirm"
+      <ConfirmDialog sign="terminal" overlayId="computers-run-confirm"
         isOpen={confirm !== null}
         onOpenChange={(o) => !o && setConfirm(null)}
         title={t('run.confirm.title')}
@@ -290,11 +297,7 @@ export function Run({ c, canStart, onStart, onCheck }: { c: Computer; canStart: 
                 stays beside the mark). The template is split at the name so the mark sits where the name starts. */}
             <div className={s.idRow}>
               {onLine[0]}
-              {/* One non-wrapping unit: a long name wraps inside it, never away from the mark. */}
-              <span className={s.markedName}>
-                <ComputerMark color={c.color} size="md" />
-                <strong>{c.name}</strong>
-              </span>
+              <SignText sign={{ computer: c.color }} weight="strong">{c.name}</SignText>
               {onLine[1]}
             </div>
             <div>{t('run.confirm.body', { name: c.name })}</div>
@@ -314,8 +317,8 @@ export function Run({ c, canStart, onStart, onCheck }: { c: Computer; canStart: 
         />
       </ConfirmDialog>
 
-      <ConfirmDialog overlayId="computers-run-history-clear"
-        isOpen={clearAsk}
+      <ConfirmDialog sign="terminal" overlayId="computers-run-history-clear"
+        isOpen={clearAsk && history.length > 0}
         onOpenChange={setClearAsk}
         title={t('run.historyClear.title')}
         body={t('run.historyClear.body', { name: c.name })}

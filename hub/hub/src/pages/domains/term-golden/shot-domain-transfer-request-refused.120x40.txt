@@ -10,7 +10,7 @@
  Vault                 │
                        │  Transfer lock                                ● Managed by Hoody
 On atlas ▾             │  Hoody keeps this domain locked and unlocks
- Programs              │  it for you when you move it away.
+ Programs & apps       │  it for you when you move it away.
  Schedules             │
  Scripts               │
  Logs                  │  Move to another provider                                         [Request your transfer code]

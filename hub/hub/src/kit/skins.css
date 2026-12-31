@@ -1,0 +1,261 @@
+/* What a skin (shell/looks.ts SKINS) changes beside its token values (kit/themes/<name>.css): the frame and the head of a
+   window, the signs of a state. Loaded after the looks. */
+
+/* ── A window ── Its head keeps the picture in every skin: the planet, and the thing in the skin's own signs
+   (overlays/WindowScene). A skin sets the frame's corners and lines, never the picture away
+   (overlays/windowScene.skins.test.tsx). */
+:root[data-hx-look][data-hx-theme][data-hx-skin] {
+  --window-button-depth: 0 0 #0000;
+  --window-depth: 1px;
+}
+
+/* On a phone one thing needs less room than three machines, so a long title or explanation keeps its picture too. */
+@media (height > 650px) and (forced-colors: none) {
+  @container window (360px <= width < 540px) {
+    :root[data-hx-skin] [data-window-kind]:not([data-window-low]) [data-window-head][data-window-head][data-window-head]:has([data-window-thing]):not([data-lead]:has([data-window-trail]), :has([data-window-trail] > :nth-child(2)), [data-panel-short] *) {
+      min-block-size: var(--window-picture-head, 84px);
+      padding-inline-end: var(--window-picture-room, 128px); /* a page that leaves the picture out gives the room back */
+    }
+
+    /* Of the planet only the part around the thing: the words end before it, also beside a close control. */
+    :root[data-hx-skin] [data-window-kind]:not([data-window-low]) [data-window-head][data-window-head] [data-window-art]:has([data-window-thing]) > [data-window-land] {
+      mask-image: linear-gradient(90deg, transparent 60%, currentcolor 74%);
+    }
+
+    :root[data-hx-skin] [data-window-kind]:not([data-window-low]) [data-window-head][data-window-head]:has([data-window-trail]) [data-window-art]:has([data-window-thing]) > [data-window-land] {
+      mask-image: linear-gradient(90deg, transparent 76%, currentcolor 88%);
+    }
+
+    /* Several controls, or one at each end: they keep the first line, and the picture stands below them. All words end
+       before it, so a title or a sentence of many lines never runs into it. */
+    :root[data-hx-skin] [data-window-kind]:not([data-window-low]) [data-window-head][data-window-head][data-window-head]:is([data-lead]:has([data-window-trail]), :has([data-window-trail] > :nth-child(2))):has([data-window-thing]):not([data-panel-short] *) {
+      align-content: start;
+      min-block-size: 116px;
+      padding-inline-end: max(calc(var(--window-trail, 44px) + 12px), 84px);
+    }
+
+    :root[data-hx-skin] [data-window-kind]:not([data-window-low]) [data-window-head][data-window-head][data-window-head]:is([data-lead]:has([data-window-trail]), :has([data-window-trail] > :nth-child(2))) [data-window-art]:has([data-window-thing]) {
+      padding-inline-end: var(--sp-4);
+    }
+
+    :root[data-hx-skin] [data-window-kind]:not([data-window-low]) [data-window-head][data-window-head][data-window-head]:is([data-lead]:has([data-window-trail]), :has([data-window-trail] > :nth-child(2))) [data-window-art]:has([data-window-thing]) > [data-window-land] {
+      inset-inline-end: 0;
+      mask-image: linear-gradient(transparent 46%, currentcolor 54%), linear-gradient(90deg, transparent 72%, currentcolor 80%);
+      mask-composite: intersect;
+    }
+  }
+
+  @container window (540px <= width < 800px) {
+    :root[data-hx-skin] [data-window-kind]:not([data-window-low]) [data-window-head][data-window-head]:is([data-trail-words], [data-lead]:has([data-window-trail]), :has([data-window-trail] > :nth-child(2))):has([data-window-thing]):not([data-panel-short] *) {
+      align-content: start;
+      min-block-size: 132px;
+      padding-inline-end: max(calc(var(--window-trail, 44px) + 24px), 112px);
+    }
+
+    :root[data-hx-skin] [data-window-kind]:not([data-window-low]) [data-window-head][data-window-head]:is([data-trail-words], [data-lead]:has([data-window-trail]), :has([data-window-trail] > :nth-child(2))) [data-window-art]:has([data-window-thing]) {
+      padding-inline-end: var(--sp-6);
+    }
+
+    :root[data-hx-skin] [data-window-kind]:not([data-window-low]) [data-window-head][data-window-head]:is([data-trail-words], [data-lead]:has([data-window-trail]), :has([data-window-trail] > :nth-child(2))) [data-window-art]:has([data-window-thing]) > [data-window-land] {
+      inset-inline-end: 0;
+      mask-image: linear-gradient(transparent 46%, currentcolor 54%), linear-gradient(90deg, transparent 63%, currentcolor 74%);
+      mask-composite: intersect;
+    }
+  }
+}
+
+/* A switch or words among the controls: a wide window has room for the picture before them (--window-trail: their width). */
+@media (height > 650px) and (forced-colors: none) {
+  @container window (width >= 800px) {
+    :root[data-hx-skin] [data-window-kind]:not([data-window-low]) [data-window-head][data-trail-words][data-trail-words]:has([data-window-thing]):not([data-panel-short] *) {
+      padding-inline-end: calc(var(--window-trail, 44px) + var(--title-room, 324px));
+    }
+
+    /* A longer title takes part of the planet's room, as in windowSky.css. */
+    :root[data-hx-skin] [data-window-head][data-trail-words]:has([data-window-title="middle"]) { --title-room: 260px; }
+    :root[data-hx-skin] [data-window-head][data-trail-words]:has([data-window-title="long"]) { --title-room: 196px; }
+  }
+}
+
+:root[data-hx-look][data-hx-theme][data-hx-skin="precise"] { --window-radius: 10px; }
+:root[data-hx-look][data-hx-theme="light"][data-hx-skin="precise"] { --window-line: #cfd0d5; }
+:root[data-hx-look][data-hx-theme][data-hx-skin="objects"] { --window-radius: 16px; }
+:root[data-hx-look][data-hx-theme="light"][data-hx-skin="objects"] { --window-line: #d5d5d5; }
+
+/* Tonal: its largest corner, and no line: the window is told by its depth. */
+:root[data-hx-look][data-hx-theme][data-hx-skin="tonal"] {
+  --window-radius: 28px;
+  --window-line: var(--window-paper);
+
+  /* What one presses is round; the words of a button without a plate, and what is switched on, are blue. */
+  --press-r: 999px;
+  --bubble-r: 20px;
+  --tip-r: 12px;
+  --press-room-sm: var(--sp-3);
+  --press-ink: var(--hx-blue-text);
+  --ctl-on: var(--hx-blue);
+  --tab-bar: var(--hx-blue);
+  --switch-r: 999px;
+  --switch-inset: 3px;
+  --make-plate: var(--hx-btn-plate);
+  --make-line: transparent;
+
+  /* No line around a card, a menu, the search or the frame of the Hub: their tone parts them. A field keeps its line. */
+  --card-rim: var(--hx-card);
+  --card-frame: transparent;
+  --menu-rim: var(--hx-card);
+  --pick-line: var(--ctl-line-field);
+  --frame-line: transparent;
+  --tab-corner: 12px;
+  --shape-search: inset(0 round 20px);
+  --search-rim: var(--hx-raised);
+
+  /* A box to write in is rounder than a row, softer than a button. */
+  --pro-deck: 24px;
+  --pro-r: 16px;
+  --pro-bubble-line: transparent;
+  --pro-bubble: 0 0 #0000;
+}
+
+/* Tonal, the frame of the Hub (shell/AreasMenu, AreasStrip, bar/Bar): the head has the strip's ground, the chosen place is a
+   pill around its sign alone with its name under it, a word of the path is round, and the search's focus ring follows its ends. */
+:root[data-hx-skin="tonal"] [data-hub-brand] { background: var(--strip-bg); }
+
+:root[data-hx-skin="tonal"] :is([data-area], [data-board])[data-row]:is([aria-current], [data-shown], [data-hovered]) {
+  background: none;
+  box-shadow: none;
+}
+
+:root[data-hx-skin="tonal"] :is([data-area], [data-board])[data-row] > span:first-child {
+  justify-content: center;
+  align-items: center;
+  inline-size: 56px;
+  block-size: 32px;
+  border-radius: 999px;
+}
+
+:root[data-hx-skin="tonal"] :is([data-area], [data-board])[data-row][data-shown] > span:first-child { background: var(--hx-sidebar, var(--hx-bg)); }
+:root[data-hx-skin="tonal"] :is([data-area], [data-board])[data-row][data-hovered] > span:first-child { background: var(--hx-selected); }
+:root[data-hx-skin="tonal"] :is([data-area], [data-board])[data-row][aria-current] > span:first-child { background: var(--here-bg); }
+
+:root[data-hx-skin="tonal"] [data-hub-bar-path] button:has([data-field-name]) { border-radius: 999px; }
+:root[data-hx-skin="tonal"] [data-hub-bar-field] button[data-focus-visible]:first-child { border-start-start-radius: 20px; border-end-start-radius: 20px; }
+:root[data-hx-skin="tonal"] [data-hub-bar-field] button[data-focus-visible]:last-child { border-start-end-radius: 20px; border-end-end-radius: 20px; }
+
+/* A person's own few colors draw no tones: there the lines come back. */
+@media (forced-colors: active) {
+  :root[data-hx-look][data-hx-theme][data-hx-skin="tonal"] {
+    --window-line: canvastext;
+    --make-line: buttontext;
+    --card-rim: canvastext;
+    --card-frame: canvastext;
+    --menu-rim: canvastext;
+    --frame-line: canvastext;
+    --search-rim: canvastext;
+    --pro-bubble-line: canvastext;
+  }
+}
+
+/* Round: one frame with even corners. */
+:root:is([data-hx-skin="precise"], [data-hx-skin="objects"], [data-hx-skin="tonal"]) [data-window-frame] {
+  --window-silhouette: inset(0 round calc(var(--window-radius) - 1px));
+  --window-cap: inset(0 round calc(var(--window-radius) - 1px) calc(var(--window-radius) - 1px) 0 0);
+  --window-base: inset(0 round 0 0 calc(var(--window-radius) - 1px) calc(var(--window-radius) - 1px));
+
+  border: 1px solid var(--window-line);
+  background: var(--window-paper) padding-box;
+}
+
+/* Precise: a small window at its button has the main button's corner, as a menu and a tip have it (overlays/cutCorner.module.css). */
+@media (forced-colors: none) {
+  :root[data-hx-skin="precise"] [data-window-frame="popup"] {
+    --popup-cut: calc(var(--btn-cut) * 0.7071);
+    --popup-cut-in: calc(var(--popup-cut) - 0.414px);
+    --popup-cut-from: 315deg;
+
+    border-color: transparent;
+    border-end-end-radius: var(--r-0);
+    background:
+      linear-gradient(var(--popup-cut-from), transparent var(--popup-cut-in), var(--window-paper) var(--popup-cut-in)) padding-box,
+      linear-gradient(var(--popup-cut-from), transparent var(--popup-cut), var(--window-line) var(--popup-cut)) border-box;
+  }
+
+  :root[data-hx-skin="precise"] [data-window-frame="popup"]:dir(rtl) { --popup-cut-from: 45deg; }
+
+  :root[data-hx-skin="precise"] [data-window-frame="popup"] > [role="dialog"] {
+    mask-image: linear-gradient(var(--popup-cut-from), transparent var(--popup-cut-in), #000 var(--popup-cut-in));
+  }
+}
+
+/* A drawer touches the window's edge with its far side. */
+@media (width >= 600px) {
+  :root:is([data-hx-skin="precise"], [data-hx-skin="objects"], [data-hx-skin="tonal"]) [data-window-frame="drawer"] {
+    --window-silhouette: inset(0 round calc(var(--window-radius) - 1px) 0 0 calc(var(--window-radius) - 1px));
+
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+}
+
+/* Ink: one corner cut. */
+:root[data-hx-skin="ink"] [data-window-frame] {
+  --window-silhouette: polygon(0 0, 100% 0, 100% calc(100% - 13px), calc(100% - 13px) 100%, 0 100%);
+  --window-cap: none;
+  --window-base: var(--window-silhouette);
+
+  border: 1px solid transparent;
+  background:
+    linear-gradient(-45deg, transparent 10.2px, var(--window-paper) 10.2px) padding-box,
+    linear-gradient(-45deg, transparent 9.9px, var(--window-line) 9.9px) border-box;
+}
+
+@media (width >= 600px) {
+  :root[data-hx-skin="ink"] [data-window-frame="drawer"] {
+    --window-silhouette: none;
+
+    border-inline-start-color: var(--window-line);
+    background: var(--window-paper);
+  }
+}
+
+/* On a phone a window stands on the screen's lower edge: its lower corners stay square. A small card at its button floats
+   there too and keeps all four. */
+@media (width < 600px) {
+  :root[data-hx-skin="ink"] [data-window-frame] {
+    --window-silhouette: none;
+
+    border-color: var(--window-line);
+    background: var(--window-paper);
+  }
+
+  :root:is([data-hx-skin="precise"], [data-hx-skin="objects"], [data-hx-skin="tonal"]) [data-window-frame]:not([data-window-frame="popup"]) {
+    --window-silhouette: inset(0 round calc(var(--window-radius) - 1px) calc(var(--window-radius) - 1px) 0 0);
+    --window-base: none;
+
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+  }
+}
+
+/* ── The signs of a state ── The colors, shapes and words of kit/tokens.css, drawn with smooth lines. */
+:root[data-hx-look][data-hx-theme][data-hx-skin="ink"] {
+  --sign-works: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Ccircle cx='4' cy='4' r='3.6' fill='%23128051'/%3E%3C/svg%3E") center / 100% 100% no-repeat; /* round: a computer's own color is a square */
+  --sign-needs: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath stroke='%23141413' stroke-width='1.3' d='M4 1.5v3M4 5.5v1.2'/%3E%3C/svg%3E") center / 100% 100% no-repeat #eeff22;
+  --sign-failed: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath stroke='%23fff' stroke-width='1.3' d='m2.3 2.3 3.4 3.4m0-3.4L2.3 5.7'/%3E%3C/svg%3E") center / 100% 100% no-repeat #c4321f;
+}
+
+:root[data-hx-look][data-hx-theme]:is([data-hx-skin="precise"], [data-hx-skin="objects"], [data-hx-skin="tonal"]) {
+  --sign-works: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Ccircle cx='4' cy='4' r='3.5' fill='%23128051'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  --sign-needs: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Ccircle cx='4' cy='4' r='3.75' fill='%23eeff22' stroke='%238d9900' stroke-width='.5'/%3E%3Cpath stroke='%23141413' stroke-width='1.3' d='M4 1.5v3M4 5.4v1.2'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  --sign-failed: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Ccircle cx='4' cy='4' r='4' fill='%23c4321f'/%3E%3Cpath stroke='%23fff' stroke-width='1.2' d='m2.6 2.6 2.8 2.8m0-2.8L2.6 5.4'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+
+:root[data-hx-look][data-hx-theme="dark"][data-hx-skin] {
+  --sign-works: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Ccircle cx='4' cy='4' r='3.5' fill='%2345b57f'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+
+/* The points of an app that runs, in the mint of its card. */
+:root[data-hx-skin="objects"] [data-runs] {
+  --run-lamp: var(--run-mint);
+  --sign-works: radial-gradient(circle closest-side, var(--run-mint) 94%, transparent);
+}

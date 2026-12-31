@@ -41,8 +41,8 @@ async function press(role: Role, name: string | RegExp): Promise<void> {
 }
 
 /** Opens Add funds, closes it, installs the live gate, opens it again: the frame of the reopened drawer. */
-async function reopenLive(): Promise<string> {
-  await press('button', 'Cancel');
+async function reopenLive(way: 'Cancel' | 'Close' = 'Cancel'): Promise<string> {
+  await press('button', way);
   setLiveGate(GATE);
   await press('button', 'Add funds');
   return s!.settle();
@@ -62,9 +62,9 @@ test('a held top-up: Add funds reopened after the gate shows Check again and no 
   await press('button', 'Add funds');
   await press('radio' as Role, 'Card');
   await press('button', 'Continue to payment');
-  expect(s.frame).toContain('Payment page: not confirmed');
-  const raw = await reopenLive();
-  expect(all('button', 'Cancel').length).toBeGreaterThan(0);
+  expect(s.frame).toContain('This may have gone through');
+  const raw = await reopenLive('Close');
+  expect(all('button', 'Close').length).toBeGreaterThan(0);
   expect(flat(raw)).toContain('Check again');
   expect(flat(raw)).not.toContain(HANDOFF);
   expect(boxText(raw)).not.toContain(HANDOFF);

@@ -20,7 +20,9 @@ export function HostRealm({ name, color }: { name: string; color: string | undef
   );
 }
 
-export function ProjectAction({ state, error, onRetry, open, inRealm, pinned, onNew }: {
+export function ProjectAction({ state, error, onRetry, open, inRealm, pinned, inList, onNew }: {
+  /** The list above has "New project" at its foot: no button for it here. */
+  inList?: boolean;
   state: 'unread' | 'loading' | 'ok' | 'none' | 'gone';
   error: unknown;
   onRetry: () => void;
@@ -51,7 +53,7 @@ export function ProjectAction({ state, error, onRetry, open, inRealm, pinned, on
       ) : state === 'loading' ? (
         <Band size="table" /* noDetails: the project read is in progress */>{t('create.readingProjects')}</Band>
       ) : null}
-      {offer ? <Row>{offer}</Row> : null}
+      {offer && !inList ? <Row>{offer}</Row> : null}
     </>
   );
 }

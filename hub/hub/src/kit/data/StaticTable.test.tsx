@@ -146,7 +146,7 @@ describe('StaticTable', () => {
     expect(rule('.table thead th')).toMatch(/font: var\(--t-label\);/);
     // No raw lengths or colours: every value is a token, 0 or 100%, or one of these layout words, each by its whole name.
     const LAYOUT = [
-      'end', 'tabular-nums', 'grid', 'subgrid', 'block', 'contents', 'none', '1 / -1', '2 / -1', 'attr(data-label)', 'static-table / inline-size', 'var(--table-letters, var(--t-small))',
+      'auto', 'end', 'tabular-nums', 'grid', 'subgrid', 'block', 'contents', 'none', '1 / -1', '2 / -1', 'attr(data-label)', 'static-table / inline-size', 'var(--table-letters, var(--t-small))',
       'var(--parts, minmax(min-content, 1fr) repeat(var(--others), auto))', 'var(--parts, minmax(min-content, 1.4fr) repeat(var(--others), minmax(min-content, 1fr)))', 'minmax(0, auto) minmax(min-content, 1fr)',
     ];
     const values = [...css.matchAll(/:\s*([^;{}]+);/g)].map((m) => m[1]!.trim());

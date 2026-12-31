@@ -5,7 +5,7 @@
 // again; details moving while the dialog asks close it; an emptied last page goes back a page; a token that may not read
 // billing details cannot create one.
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
-import { findDialog, findTable } from '@app/testing.either';
+import { findDialog } from '@app/testing.either';
 import { answers, reply, type FixtureAnswer, type FixtureRequest } from '@core';
 import { resetChanges } from '@core/changes';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -19,11 +19,12 @@ const SAVED_AT = '2026-12-01T10:00:00.000Z';
 const PATH = '/billing?view=documents';
 const gens = () => docsSent.filter((x) => x.route === 'generate');
 const purchaseReads = () => docsSent.filter((x) => x.route === 'purchases');
-const purchases = () => findTable({ name: s['doc.buy.title'] }, T);
+/** Up to 20 purchases stand as plain rows; more (and the first read) are a table with pages. */
+const purchases = () => screen.findByRole('list', { name: s['doc.buy.title'] }, T);
+const ROW = 'li, [role="row"], tr';
 
 async function create(rowText: string) {
-  const g = await purchases();
-  const row = (await within(g).findAllByText(rowText, undefined, T))[0]!.closest('[role="row"], tr') as HTMLElement;
+  const row = (await screen.findAllByText(rowText, undefined, T))[0]!.closest(ROW) as HTMLElement;
   await userEvent.click(within(row).getByRole('button', { name: s['doc.gen.action'] }));
   return findDialog({ name: s['doc.gen.title'] }, T);
 }
@@ -39,10 +40,10 @@ describe('Documents: Past purchases', { timeout: 90_000 }, () => {
     const g = await purchases();
     await within(g).findByText('Dedicated server rental', undefined, T);
     await within(g).findByText('AI balance', undefined, T);
-    await within(g).findByText('$15.00', undefined, T);
+    await within(g).findByText(/, \$15\.00$/, undefined, T);
     expect(purchaseReads()[0]!.query).toMatchObject({ purchases_only: 'true', document_status: 'missing' });
     // The rental that already has an invoice is not in this list.
-    expect(within(g).getAllByRole('row').length).toBeLessThanOrEqual(3);
+    expect(within(g).getAllByRole('listitem')).toHaveLength(2);
   });
 
   it('Create invoice previews the saved details, sends their revision, opens the invoice and drops the purchase', async () => {
@@ -122,7 +123,7 @@ describe('Documents: Past purchases', { timeout: 90_000 }, () => {
     await userEvent.click(within(q).getByRole('button', { name: s['doc.gen.confirm'] }));
     await screen.findByText(s['doc.gen.changed'], undefined, T);
     const g = await purchases();
-    const button = () => within(within(g).getAllByText('AI balance')[0]!.closest('[role="row"], tr') as HTMLElement).getByRole('button', { name: s['doc.gen.action'] });
+    const button = () => within(within(g).getAllByText('AI balance')[0]!.closest(ROW) as HTMLElement).getByRole('button', { name: s['doc.gen.action'] });
     await waitFor(() => expect(button()).toHaveAttribute('aria-disabled', 'true'), T);
     st.hold = null;
     release();
@@ -167,10 +168,10 @@ describe('Documents: Past purchases', { timeout: 90_000 }, () => {
     await screen.findByRole('dialog', { name: /^Invoice / }, T);
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog', { name: /^Invoice / })).toBeNull(), T);
-    const g = await purchases();
-    await within(g).findByText('Purchase 1', undefined, T);
-    await waitFor(() => expect(within(g).getAllByRole('button', { name: s['doc.gen.action'] })).toHaveLength(20), T);
-    expect(within(g).queryByText('Purchase 21')).toBeNull();
+    // 20 are left: they stand as plain rows, on one page.
+    await screen.findByText('Purchase 1', undefined, T);
+    await waitFor(() => expect(screen.getAllByRole('button', { name: s['doc.gen.action'] })).toHaveLength(20), T);
+    expect(screen.queryByText('Purchase 21')).toBeNull();
   });
 
   it('billing details changed meanwhile: refused, said, nothing opened', async () => {

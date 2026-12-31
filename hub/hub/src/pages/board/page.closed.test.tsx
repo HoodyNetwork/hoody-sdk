@@ -5,9 +5,11 @@
 // asks first and removes only the entries it listed when it asked.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
-import { FIXTURE_REALM } from '@core';
+import { FIXTURE_REALM, fixtureWorld } from '@core';
+import { bump, setRealm } from '@core/ctx';
 import { cryptIdleForTests, storedForTests, writeSealedForTests } from '@core/cryptStore';
 import type * as Kit from '@kit';
+import { toastActionOf } from '@kit/states/Toast.store';
 import { BOARDS_HISTORY_KEY, resetClosedForTests } from './closed';
 import { BOARDS_KEY, resetBoardsForTests } from './data';
 import { addTile, createBoard, freshRealm, isRefusal, onActive, renameBoard, type RealmBoards, type Refusal, type Tile } from './model/boards';
@@ -53,10 +55,11 @@ async function store(s: RealmBoards) {
   });
 }
 async function open(s: RealmBoards) {
-  await renderPage(page);
+  const { router } = await renderPage(page);
   await screen.findByRole('group', { name: 'Board tiles' });
   await store(s);
   await screen.findByRole('tab', { name: /Other/ });
+  return { router };
 }
 const settle = async () => { for (let i = 0; i < 6; i++) await act(() => cryptIdleForTests()); };
 const storedBoards = async () => parseRealmBoards(JSON.parse(JSON.stringify(await storedForTests(BOARDS_KEY, FIXTURE_REALM)))).state;
@@ -124,11 +127,16 @@ describe('Close Board', () => {
     expect(names(await storedHistory())).toEqual(['Start']);
     expect((await storedBoards()).boards.map((b) => b.name)).toEqual(['Work', 'Other']);
     expect(lastToast()?.title).toBe('“Start” is kept in Closed Boards.');
-    await act(async () => { lastToast()!.action!.onAction(); });
+    const undo = lastToast()!;
+    await act(async () => { undo.action!.onAction(); });
     expect(await screen.findByRole('tab', { name: /Start/, selected: true })).toBeInTheDocument();
     await settle();
     expect(names(await storedHistory())).toEqual([]);
     expect((await storedBoards()).boards.map((b) => b.name).sort()).toEqual(['Other', 'Start', 'Work']);
+    // Its button belongs to the realm the Board was closed in.
+    expect(toastActionOf(undo as never)).toBeDefined();
+    act(() => { bump('switch'); });
+    expect(toastActionOf(undo as never)).toBeUndefined();
   });
 
   it('Undo whose entry could not be taken out of Closed Boards says it stays there too', async () => {
@@ -182,7 +190,7 @@ describe('Close Board', () => {
 
 describe('the Closed Boards dialog', () => {
   async function closedTwo(user: ReturnType<typeof userEvent.setup>, more = 0) {
-    await open(realm(more));
+    const opened = await open(realm(more));
     await screen.findByRole('tab', { name: /Start/, selected: true });
     await closeFromMenu(user);
     await waitFor(() => expect(screen.queryByRole('tab', { name: /Start/ })).toBeNull());
@@ -192,6 +200,7 @@ describe('the Closed Boards dialog', () => {
     await waitFor(() => expect(screen.queryByRole('tab', { name: /Work/ })).toBeNull());
     await settle();
     expect(names(await storedHistory())).toEqual(['Work', 'Start']);
+    return opened;
   }
 
   it('lists the realm\'s closed Boards newest first; Restore opens one and the dialog closes', async () => {
@@ -266,6 +275,30 @@ describe('the Closed Boards dialog', () => {
     await user.click(within(confirm).getByRole('button', { name: 'Clear' }));
     await settle();
     expect(names(await storedHistory())).toEqual(['Late']);
+  });
+
+  it('the address of "Clear all" belongs to the realm it was asked in: gone back to in another realm, it asks nothing', async () => {
+    const other = fixtureWorld.realms.map((r) => r.id).find((id) => id !== FIXTURE_REALM)!;
+    const user = userEvent.setup();
+    const { router } = await closedTwo(user);
+    const dialog = await openDialog(user);
+    await user.click(within(dialog).getByRole('button', { name: 'Clear all' }));
+    const confirm = await screen.findByRole('alertdialog', { name: 'Clear 2 closed Boards?' });
+    const asked = router.state.location.href;
+    await user.click(within(confirm).getByRole('button', { name: 'Cancel' }));
+    const kept = await storedHistory();
+    await act(async () => {
+      await writeSealedForTests(BOARDS_HISTORY_KEY, other, { ...kept });
+      setRealm(other);
+      await cryptIdleForTests();
+    });
+    await act(async () => { router.history.push(asked); await cryptIdleForTests(); });
+    await settle();
+    expect(router.state.location.href).toBe(asked);
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    // In its own realm the same address asks again.
+    await act(async () => { setRealm(FIXTURE_REALM); await cryptIdleForTests(); });
+    expect(await screen.findByRole('alertdialog', { name: 'Clear 2 closed Boards?' })).toBeInTheDocument();
   });
 
   it('two presses of Restore while the first is on its way make one Board', async () => {

@@ -1,12 +1,13 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Logs                                                     [Use with your agent]
+ What happened on this computer, newest first.
  Recent output from web
  │ Programs ▾                                                         [More ▾]█
  │ ● SG atlas · █ Personal ▾ │ / Search                          [Refresh] [⋯]█
  │  web  ▾ (•) Normal output  ( ) Errors [⋯]                                  █
  ┌───────────────────────────────────────────────────────────────────────────┐█
  │ [08:30:00] GET /health 200 3ms                                            │█
- │ [08:30:30] GET /health 200 4ms                                            │▀
+ │ [08:30:30] GET /health 200 4ms                                            │
  │ [08:31:00] GET /health 200 5ms                                            │
  │ [08:31:30] GET /health 200 6ms                                            │
  │ [08:32:00] GET /health 200 7ms                                            │
@@ -20,5 +21,4 @@
  │ [08:36:00] GET /health 200 5ms                                            │
  │ [08:36:30] GET /health 200 6ms                                            │
  │ [08:37:00] GET /health 200 7ms                                            │
- │ [08:37:30] GET /health 200 3ms                                            │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

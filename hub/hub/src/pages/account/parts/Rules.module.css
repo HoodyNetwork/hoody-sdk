@@ -8,6 +8,11 @@
   padding-block-end: var(--sp-4);
 }
 
+/* What stands now, one field's gap above the field that replaces it. */
+.now {
+  padding-block-end: var(--sp-4);
+}
+
 /* Step 1 of the two-step setup: the code keeps its size, the key's field takes the rest of the line or a line of its own. */
 .scan {
   display: flex;

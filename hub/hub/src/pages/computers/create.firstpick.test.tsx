@@ -4,6 +4,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import type * as Runner from './parts/runner';
+import { nameField } from './create.testkit';
 import page from './page';
 import strings from './strings.en.json';
 
@@ -54,7 +55,7 @@ describe('Get a computer: the press is marked, a proved create goes to firstPick
 
   it('a done create: marked before it is sent, then handed to firstPick with the same project and name; the drawer closes', async () => {
     const d = await open();
-    const name = (within(d).getByLabelText(strings['field.name']) as HTMLInputElement).value;
+    const name = nameField(d).value;
     await userEvent.click(within(d).getByRole('button', { name: strings['create.go'] }));
     await waitFor(() => expect(st.proofs).toHaveLength(1));
     expect(st.order).toEqual(['mark', 'run']);

@@ -2,90 +2,118 @@
 <html lang="en" data-sheet>
 <head>
 <meta charset="utf-8">
-<title>Bicycle workshop / Fahrradwerkstatt</title>
+<title>my-app start page</title>
 <style>
-  html { margin: 0; background: #888; }
+  * { box-sizing: border-box; }
   body {
-    margin: 0; padding: 48px 52px 40px; box-sizing: border-box;
-    width: 794px; height: 1123px; overflow: hidden;
-    background: #f6ecd6; color: #1d2a44;
-    font-family: Arial, Helvetica, sans-serif;
-    display: flex; flex-direction: column; gap: 22px;
+    margin: 0; width: 794px; height: 1123px; overflow: hidden;
+    display: flex; flex-direction: column;
+    background: #fffaf0; color: #132039; font-family: Arial, Helvetica, sans-serif;
+    --ink: #243dc1;
   }
-  .head {
-    flex: none; box-sizing: border-box; position: relative;
-    margin: -48px -52px 0; padding: 40px 52px 218px;
-    background: #d8402a; color: #f6ecd6;
+  header {
+    flex: none; height: 286px; padding: 0 52px;
+    display: flex; flex-direction: column; justify-content: center;
+    background: var(--ink); color: #fffaf0; position: relative;
   }
-  .head h1 {
-    margin: 0; width: 690px; font-size: 88px; line-height: .88; font-weight: 900;
-    text-transform: uppercase; letter-spacing: -2px;
-  }
-  .head h2 { margin: 16px 0 0; font-size: 40px; line-height: 1; font-weight: bold; white-space: nowrap; }
-  svg.art { position: absolute; right: 20px; bottom: 10px; width: 360px; height: 225px; }
-  .facts { flex: 1; min-height: 0; display: flex; gap: 0; }
-  .col {
-    width: 50%; box-sizing: border-box; display: flex; flex-direction: column;
-    justify-content: space-between; padding: 0 16px 0 0; min-height: 0;
-  }
-  .col + .col { padding: 0 0 0 16px; border-left: 5px solid #d8402a; }
-  .col .name { font-size: 26px; font-weight: 900; text-transform: uppercase; letter-spacing: -.5px; color: #d8402a; }
-  .col .desc { font-size: 15px; line-height: 1.3; }
-  .hours {
-    background: #1d2a44; color: #f6ecd6;
-    font-size: 24px; line-height: 1.2; font-weight: bold; padding: 12px;
-  }
-  .walk { font-size: 32px; font-weight: 900; line-height: 1; }
-  .prices { list-style: none; margin: 0; padding: 0; }
-  .prices li {
-    font-size: 17px; line-height: 1.2; padding: 6px 0;
-    border-bottom: 3px solid #1d2a44; font-weight: bold;
-  }
-  .prices li:first-child { border-top: 3px solid #1d2a44; }
-  .prices b { font-size: 24px; font-weight: 900; color: #d8402a; white-space: nowrap; }
-  .addr { font-size: 15px; font-weight: bold; line-height: 1.25; }
+  h1 { margin: 0; font-size: 96px; line-height: 1; font-weight: 900; letter-spacing: -3px; text-transform: none; }
+  header p { margin: 16px 0; font-size: 28px; font-weight: bold; }
+  svg.art { position: absolute; right: 32px; top: 50%; transform: translateY(-50%); width: 280px; height: 240px; }
+  footer { margin: auto 52px 46px; padding-top: 22px; border-top: 5px solid; font-size: 26px; font-weight: bold; }
+  section { margin: 30px 52px 0; }
+  h2 { margin: 0 0 12px; color: var(--ink); font-size: 62px; line-height: 1.1; letter-spacing: -2px; }
+  section div { display: grid; grid-template-columns: 42% 58%; align-items: center; height: 70px; border-top: 3px solid; }
+  b { font-size: 30px; }
+  span { font-size: 26px; }
 </style>
 </head>
 <body>
-  <div class="head">
-    <h1>Old bicycles repaired</h1>
-    <h2 lang="de">Alte Fahrräder repariert</h2>
-    <svg class="art" viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <circle cx="80" cy="170" r="65" fill="none" stroke="#f6ecd6" stroke-width="14"/>
-      <circle cx="320" cy="170" r="65" fill="none" stroke="#f6ecd6" stroke-width="14"/>
-      <circle cx="80" cy="170" r="10" fill="#f2b632"/>
-      <circle cx="320" cy="170" r="10" fill="#f2b632"/>
-      <path d="M80 170 L160 170 L130 90 Z M160 170 L250 90 L130 90 M250 90 L320 170 M160 170 L250 90" fill="none" stroke="#1d2a44" stroke-width="14" stroke-linejoin="round" stroke-linecap="round"/>
-      <path d="M250 90 L240 55 M215 50 L265 50 M130 90 L122 65 M105 62 L145 62" fill="none" stroke="#1d2a44" stroke-width="14" stroke-linecap="round"/>
-      <circle cx="160" cy="170" r="20" fill="#f2b632" stroke="#1d2a44" stroke-width="8"/>
+  <header>
+    <h1>my-app</h1>
+    <p>Shared task lists</p>
+    <svg class="art" viewBox="0 0 14 12" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <rect x="1" y="1" width="1" height="1" fill="#fffaf0"/>
+      <rect x="2" y="1" width="1" height="1" fill="#fffaf0"/>
+      <rect x="3" y="1" width="1" height="1" fill="#fffaf0"/>
+      <rect x="4" y="1" width="1" height="1" fill="#fffaf0"/>
+      <rect x="5" y="1" width="1" height="1" fill="#fffaf0"/>
+      <rect x="6" y="1" width="1" height="1" fill="#fffaf0"/>
+      <rect x="7" y="1" width="3" height="3" fill="#fffaf0"/>
+      <rect x="10" y="1" width="3" height="3" fill="#fffaf0"/>
+      <rect x="1" y="2" width="1" height="1" fill="#fffaf0"/>
+      <rect x="2" y="2" width="1" height="1" fill="#132039"/>
+      <rect x="3" y="2" width="1" height="1" fill="#fffaf0"/>
+      <rect x="4" y="2" width="1" height="1" fill="#132039"/>
+      <rect x="5" y="2" width="1" height="1" fill="#fffaf0"/>
+      <rect x="6" y="2" width="1" height="1" fill="#132039"/>
+      <rect x="1" y="3" width="1" height="1" fill="#fffaf0"/>
+      <rect x="2" y="3" width="1" height="1" fill="#fffaf0"/>
+      <rect x="3" y="3" width="1" height="1" fill="#fffaf0"/>
+      <rect x="4" y="3" width="1" height="1" fill="#fffaf0"/>
+      <rect x="5" y="3" width="1" height="1" fill="#fffaf0"/>
+      <rect x="6" y="3" width="1" height="1" fill="#fffaf0"/>
+      <rect x="1" y="4" width="1" height="1" fill="#132039"/>
+      <rect x="2" y="4" width="1" height="1" fill="#132039"/>
+      <rect x="3" y="4" width="1" height="1" fill="#132039"/>
+      <rect x="4" y="4" width="1" height="1" fill="#132039"/>
+      <rect x="5" y="4" width="1" height="1" fill="#132039"/>
+      <rect x="6" y="4" width="1" height="1" fill="#132039"/>
+      <rect x="7" y="4" width="1" height="1" fill="#132039"/>
+      <rect x="8" y="4" width="1" height="1" fill="#132039"/>
+      <rect x="9" y="4" width="1" height="1" fill="#132039"/>
+      <rect x="10" y="4" width="1" height="1" fill="#132039"/>
+      <rect x="11" y="4" width="2" height="2" fill="#132039"/>
+      <rect x="1" y="5" width="1" height="1" fill="#132039"/>
+      <rect x="2" y="5" width="2" height="2" fill="#ffcf51"/>
+      <rect x="4" y="5" width="1" height="1" fill="#132039"/>
+      <rect x="5" y="5" width="2" height="2" fill="#fffaf0"/>
+      <rect x="7" y="5" width="2" height="2" fill="#fffaf0"/>
+      <rect x="9" y="5" width="2" height="2" fill="#fffaf0"/>
+      <rect x="1" y="6" width="1" height="1" fill="#132039"/>
+      <rect x="4" y="6" width="1" height="1" fill="#132039"/>
+      <rect x="11" y="6" width="2" height="2" fill="#132039"/>
+      <rect x="1" y="7" width="1" height="1" fill="#132039"/>
+      <rect x="2" y="7" width="1" height="1" fill="#132039"/>
+      <rect x="3" y="7" width="1" height="1" fill="#132039"/>
+      <rect x="4" y="7" width="1" height="1" fill="#132039"/>
+      <rect x="5" y="7" width="1" height="1" fill="#132039"/>
+      <rect x="6" y="7" width="1" height="1" fill="#132039"/>
+      <rect x="7" y="7" width="1" height="1" fill="#132039"/>
+      <rect x="8" y="7" width="1" height="1" fill="#132039"/>
+      <rect x="9" y="7" width="2" height="2" fill="#132039"/>
+      <rect x="1" y="8" width="1" height="1" fill="#132039"/>
+      <rect x="2" y="8" width="2" height="2" fill="#86e6dc"/>
+      <rect x="4" y="8" width="1" height="1" fill="#132039"/>
+      <rect x="5" y="8" width="2" height="2" fill="#fffaf0"/>
+      <rect x="7" y="8" width="2" height="2" fill="#fffaf0"/>
+      <rect x="11" y="8" width="2" height="2" fill="#132039"/>
+      <rect x="1" y="9" width="1" height="1" fill="#132039"/>
+      <rect x="4" y="9" width="1" height="1" fill="#132039"/>
+      <rect x="9" y="9" width="2" height="2" fill="#132039"/>
+      <rect x="1" y="10" width="1" height="1" fill="#132039"/>
+      <rect x="2" y="10" width="1" height="1" fill="#132039"/>
+      <rect x="3" y="10" width="1" height="1" fill="#132039"/>
+      <rect x="4" y="10" width="1" height="1" fill="#132039"/>
+      <rect x="5" y="10" width="1" height="1" fill="#132039"/>
+      <rect x="6" y="10" width="1" height="1" fill="#132039"/>
+      <rect x="7" y="10" width="1" height="1" fill="#132039"/>
+      <rect x="8" y="10" width="1" height="1" fill="#132039"/>
+      <rect x="11" y="10" width="1" height="1" fill="#132039"/>
+      <rect x="12" y="10" width="1" height="1" fill="#132039"/>
     </svg>
-  </div>
-
-  <div class="facts">
-    <div class="col">
-      <div class="name">Bicycle workshop</div>
-      <div class="desc">I repair old bikes, mostly steel. No e-bikes.</div>
-      <ul class="prices">
-        <li>Tune-up <b>45 euro</b></li>
-        <li>New chain and sprocket <b>38 euro</b> plus parts</li>
-        <li>A flat tyre <b>12 euro</b></li>
-      </ul>
-      <div class="hours">Tuesday to Friday 14 to 18, Saturday 10 to 13</div>
-      <div class="walk">Just walk in</div>
-      <div class="addr">Hafen street 12, in the yard behind the bakery</div>
-    </div>
-    <div class="col" lang="de">
-      <div class="name">Fahrradwerkstatt</div>
-      <div class="desc">Ich repariere alte Fahrräder, meist aus Stahl. Keine E-Bikes.</div>
-      <ul class="prices">
-        <li>Wartung <b>45 Euro</b></li>
-        <li>Neue Kette und neues Ritzel <b>38 Euro</b> plus Teile</li>
-        <li>Reifenpanne <b>12 Euro</b></li>
-      </ul>
-      <div class="hours">Dienstag bis Freitag 14 bis 18, Samstag 10 bis 13</div>
-      <div class="walk">Einfach vorbeikommen</div>
-      <div class="addr">Hafenstraße 12, im Hof hinter der Bäckerei</div>
-    </div>
-  </div>
+  </header>
+  <section>
+    <h2>Plans</h2>
+    <div><b>Free</b><span>$0 a month</span></div>
+    <div><b>Plus</b><span>$5 a month</span></div>
+    <div><b>Team</b><span>$9 a month</span></div>
+  </section>
+  <section>
+    <h2>Quick start</h2>
+    <div><b>1. Create a list</b><span>Choose New list.</span></div>
+    <div><b>2. Add a task</b><span>Type a task and press Enter.</span></div>
+    <div><b>3. Share the list</b><span>Copy the link from Share.</span></div>
+  </section>
+  <footer>https://my-app.example</footer>
 </body>
 </html>

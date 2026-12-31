@@ -1,7 +1,7 @@
  ▐━┓ HOODY HUB            Logs                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  ‹ Logs  Esc
  Computers             │  Files: opened  ● OK                                                                       [⋯]
- Files                 │  Nov 11, 08:46 AM · 68 ms · Visits
+ Files                 │  Nov 11, 8:46 AM · 68 ms · Visits
  Bots                  │
  Email               3 │
  Domains               │  Request
@@ -10,7 +10,7 @@
  Vault                 │  Request ID       e3f5…5d29  [copy]
                        │  Visitor address  93.184.216.225
 On atlas ▾             │  Program          files  [copy]
- Programs              │  Address          /download/backup.tar.gz  [copy]
+ Programs & apps       │  Address          /download/backup.tar.gz  [copy]
  Schedules             │
  Scripts               │
 ▌Logs                  │  Details

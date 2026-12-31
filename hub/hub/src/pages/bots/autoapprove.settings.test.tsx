@@ -93,8 +93,11 @@ describe('Settings: Auto-approve', () => {
   });
   it('the switch says what each state does, and what Allow everything never covers', async () => {
     await host(botAt({ yolo: true }));
-    expect(screen.getByText(`${strings['allow.settingOn']} ${strings['allow.scope']}`)).toBeInTheDocument();
+    expect(screen.getByText(strings['allow.settingOn'])).toBeVisible();
     await userEvent.click(sw());
-    expect(screen.getByText(`${strings['allow.settingOff']} ${strings['allow.scope']}`)).toBeInTheDocument();
+    expect(screen.getByText(strings['allow.settingOff'])).toBeVisible();
+    // What neither choice changes stands in the tip beside the name.
+    await userEvent.click(within(sw().closest('[data-sg-row]') as HTMLElement).getByRole('button', { name: new RegExp(strings['behaviour.yolo']) }));
+    expect(await screen.findByText(strings['allow.scope'])).toBeInTheDocument();
   });
 });

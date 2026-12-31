@@ -47,6 +47,21 @@ describe('BrowserForm: one start, with only what changed', () => {
     expect(onPick).toHaveBeenCalledWith({ project: computer.project_id, computer: computer.id, program: 'browser', session: 2, view: 'display' });
   });
 
+  it('a session name is the tile\'s name too; one a tile cannot carry leaves the tile its number', async () => {
+    const user = userEvent.setup();
+    view();
+    await user.type(screen.getByRole('textbox', { name: /^Session name/ }), 'staging login');
+    await user.click(startButton(2));
+    await vi.waitFor(() => expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ session: 2, name: 'staging login' })));
+    expect(starts[0]).toMatchObject({ sessionName: 'staging login' });
+    cleanup(); onPick.mockReset();
+    view();
+    await user.type(screen.getByRole('textbox', { name: /^Session name/ }), 'x'.repeat(40));
+    await user.click(startButton(2));
+    await vi.waitFor(() => expect(onPick).toHaveBeenCalledTimes(1));
+    expect(onPick.mock.calls[0]![0]).not.toHaveProperty('name');
+  });
+
   it('a proxy with its password: sent once in the start; the tile keeps neither', async () => {
     const user = userEvent.setup();
     view();
@@ -176,6 +191,8 @@ describe('BrowserForm: an unknown start is read back, never resent on its own', 
     await user.click(startButton(2));
     await screen.findByText('The browser could not start (VALIDATION_ERROR).');
     await user.click(screen.getByRole('button', { name: 'Details' }));
+    // The facts open in a window of their own, which loads on the press.
+    await screen.findByText(/\/api\/v1\/browser\/start/);
     const facts = document.body.textContent ?? '';
     expect(facts).toMatch(/Status\s*400/);
     expect(facts).toMatch(/Code\s*VALIDATION_ERROR/);
@@ -203,8 +220,12 @@ describe('BrowserForm: the form', () => {
   it('Back goes back; the fingerprint profile names the two shipped ones', async () => {
     const user = userEvent.setup();
     view();
-    const fp = screen.getByRole('textbox', { name: 'Fingerprint profile' });
-    expect(within(fp.closest('div')!.parentElement!).getByText(/Shipped: default and kiosk-1080p/)).toBeTruthy();
+    // Chosen from a list, never typed first.
+    await user.click(screen.getByRole('button', { name: /Fingerprint profile/ }));
+    const names = (await screen.findAllByRole('option')).map((o) => o.textContent ?? '').join(' | ');
+    expect(names).toMatch(/default/i);
+    expect(names).toMatch(/kiosk-1080p/);
+    await user.keyboard('{Escape}');
     await user.click(screen.getByRole('button', { name: 'Back' }));
     expect(onBack).toHaveBeenCalled();
     await act(async () => {});

@@ -10,6 +10,7 @@
   "not_realm_member": "{{computer}} 컴퓨터는 렐름 {{realm}}에 속해 있지 않아요.",
   "fleet_disabled": "{{computer}}에서 기억 공유가 꺼져 있어요. 기억은 이 컴퓨터에 저장돼요.",
   "realm_blocked": "렐름 {{realm}}의 기억이 차단됐어요.",
+  "rule": "{{host}}의 액세스 규칙이 방문자에게 로그인을 요구해서 에이전트도 그곳의 기억에 접근할 수 없어요. 그곳에 저장된 내용은 그대로 있어요.",
   "cold": "지금은 {{computer}}에서 렐름 {{realm}}의 기억에 연결되지 않아요. {{computer}}에서 렐름을 사용하면 연결돼요.",
   "unreachable": "지금은 기억에 연결할 수 없어요.",
   "on": "기억 켜짐",

@@ -8,11 +8,12 @@
 // one history entry the row's own open pushes (the link's own navigation is not also made); a middle click, Ctrl or Cmd click,
 // or the link's menu opens or copies the address as any link does. The elapsed time is not live text: it is said with the
 // row, never announced as it changes.
-import { CellLines, Link, RowNote, type Translate } from '@kit';
+import { CellLines, RowNote, type Translate } from '@kit';
+import { TitleLink } from '@kit/chat/TitleLink';
 import type { Delegate } from '../data';
 import { taskLineOf } from '../task.logic';
 import type strings from '../strings.en.json';
-import { plainPress, taskLineWords, taskTitle } from './taskWords';
+import { taskLineWords, taskTitle } from './taskWords';
 
 /** How a task's row opens it: the task's address (the link's href) and the open made here on a plain press. */
 export interface TaskOpen {
@@ -26,18 +27,7 @@ export function taskCell(task: Delegate, t: Translate<typeof strings>, open?: Ta
   return (
     <CellLines>
       {open ? (
-        <Link
-          variant="nav"
-          href={open.href}
-          aria-label={t('work.openOne', { title })}
-          onClick={(e) => {
-            if (!plainPress(e)) return;
-            e.preventDefault();
-            open.open();
-          }}
-        >
-          {title}
-        </Link>
+        <TitleLink variant="nav" href={open.href} title={title} name={t('work.openOne', { title })} onOpen={open.open} />
       ) : (
         title
       )}

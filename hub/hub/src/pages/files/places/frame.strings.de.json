@@ -1,4 +1,5 @@
 {
+  "show.columns": "Spalten",
   "to.copy": "Kopieren nach …",
   "to.move": "Verschieben nach …",
   "to.copyTitle": "In welchen Ordner soll {{name}} kopiert werden?",
@@ -7,6 +8,8 @@
   "to.copyMany_other": "In welchen Ordner sollen {{count}} Elemente kopiert werden?",
   "to.moveMany_one": "In welchen Ordner soll {{count}} Element verschoben werden?",
   "to.moveMany_other": "In welchen Ordner sollen {{count}} Elemente verschoben werden?",
+  "to.choose": "{{name}} wählen",
+  "to.chooseNone": "Wählen",
   "to.here": "In diesem Ordner liegt es schon. Öffne einen anderen.",
   "to.inside": "Ein Ordner kann nicht in sich selbst liegen. Öffne einen anderen.",
   "to.deep": "Dieser Ordner liegt zu tief, um etwas hineinzulegen. Öffne einen anderen.",
@@ -18,9 +21,17 @@
   "odd.lossy": "Der Name enthält ein kaputtes Zeichen.",
   "odd.title": "Lässt sich hier nicht öffnen",
   "odd.name": "Der Hub kann Namen mit {{sign}} nicht öffnen.",
-  "odd.alias": "Das Dateiprogramm liest den Namen als Befehl.",
+  "odd.alias": "Der Hub kann keinen Ordner mit diesem Namen öffnen.",
   "odd.deep": "Liegt mehr als 8 Ordner tief, zu tief zum Öffnen hier.",
   "odd.long": "Der Pfad ist zu lang, um ihn hier zu öffnen.",
   "odd.rename": "Im Terminal umbenennen",
-  "odd.outside": "In eigenem Tab öffnen"
+  "odd.outside": "In eigenem Tab öffnen",
+  "odd.tab": "Neuer Tab",
+  "made.copied": "{{name}} nach {{folder}} kopiert",
+  "made.moved": "{{name}} nach {{folder}} verschoben",
+  "made.copiedMany_one": "{{count}} Element nach {{folder}} kopiert",
+  "made.copiedMany_other": "{{count}} Elemente nach {{folder}} kopiert",
+  "made.movedMany_one": "{{count}} Element nach {{folder}} verschoben",
+  "made.movedMany_other": "{{count}} Elemente nach {{folder}} verschoben",
+  "made.open": "Ordner öffnen"
 }

@@ -1,5 +1,6 @@
 {
   "state.running": "Running",
+  "state.silent": "No answer",
   "state.starting": "Starting",
   "state.stopped": "Stopped",
   "state.paused": "Paused",
@@ -7,5 +8,16 @@
   "state.unknown": "State not known",
   "state.expired": "Expired",
   "state.gone": "Gone",
-  "state.reinstalled": "Server reinstalled"
+  "state.reinstalled": "Server reinstalled",
+  "says.running": "Computer is running",
+  "says.starting": "Computer is starting",
+  "says.restarting": "Computer is restarting",
+  "says.stopping": "Computer is stopping",
+  "says.stopped": "Computer is stopped",
+  "says.paused": "Computer is paused",
+  "says.failed": "Computer failed",
+  "says.unknown": "The computer's state is not known",
+  "says.expired": "Computer has expired",
+  "says.gone": "Computer is gone",
+  "says.reinstalled": "The computer's server was reinstalled"
 }

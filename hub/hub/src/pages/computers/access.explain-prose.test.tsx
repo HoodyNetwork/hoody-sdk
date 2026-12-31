@@ -9,6 +9,7 @@ import { computers } from './fixtures';
 import { EXPLAIN_QUESTION, projectSnapshotOf, realmSnapshotOf, rulesFrom, snapshotOf, snapshotParts } from './parts/access.logic';
 import { resetAccessAsks } from './parts/AccessDrawer';
 import ask from '@kit/widgets/AskAgent.strings.en.json';
+import { findOpenedPlace } from './opened.testing';
 import { permissionsTesting } from './permissions.testing';
 import strings from './parts/AccessDrawer.strings.en.json';
 
@@ -48,8 +49,8 @@ describe('computers: one computer\'s snapshot in parts', () => {
 
   it('the drawer lists the two parts; the sentences read as paragraphs, the documents as a listing; Explain sends them joined, unchanged', async () => {
     await openPermissions(SECOND);
-    const panel = await screen.findByRole('tabpanel', undefined, { timeout: 30000 });
-    await userEvent.click(await within(panel).findByRole('button', { name: /^Ask the Agent/ }, SLOW));
+    await findOpenedPlace({ timeout: 30000 });
+    await userEvent.click(await screen.findByRole('button', { name: /^Ask the Agent/ }, SLOW));
     const d = await screen.findByRole('dialog', undefined, SLOW);
     const list = await within(d).findByRole('list', { name: ask['aa.reads'] }, SLOW);
     const rulesTitle = strings['acc.agent.partRules'].replace('{{name}}', SECOND.name);

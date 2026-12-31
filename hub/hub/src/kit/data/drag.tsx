@@ -8,6 +8,7 @@ import { type DragEvent, type DragEventHandler, type MouseEvent, type MouseEvent
 import { createPortal } from 'react-dom';
 import { isApplePlatform } from '../controls/Kbd';
 import { SR_ONLY } from '../controls/SrOnly';
+import { hubFrame } from '../hubFrame';
 import s from './DataTable.module.css';
 
 /** What a drag carries, as the drop handler and `accept` see it. */
@@ -262,7 +263,7 @@ export function useTableDrag<T>(
   const putHint = () => {
     const el = hintRef.current;
     if (!el) return;
-    const room = el.offsetWidth > 0 ? Math.max(0, window.innerWidth - el.offsetWidth - 4) : Infinity;
+    const room = el.offsetWidth > 0 ? Math.max(0, hubFrame().right - el.offsetWidth - 4) : Infinity;
     el.style.transform = `translate(${Math.min(pointer.current.x + 14, room)}px, ${pointer.current.y + 14}px)`;
   };
   const placeHint = (e: DragEvent<HTMLElement>) => {

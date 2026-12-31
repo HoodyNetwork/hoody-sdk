@@ -83,7 +83,7 @@ describe('Preview before restore', () => {
     const ed = edFor();
     render(<CodeTab item={item} comp={comp} ed={ed} />);
     await userEvent.click((await previews())[0]!);
-    await userEvent.click(await screen.findByRole('button', { name: (n, el) => n === strings['versions.close'] && !el.hasAttribute('data-dialog-close') }));
+    await userEvent.click(await screen.findByRole('button', { name: (n, el) => n === 'Cancel' && !el.hasAttribute('data-dialog-close') }));
     expect(ed.restoreVersion).not.toHaveBeenCalled();
     expect(screen.queryByText(strings['versions.previewBody'])).toBeNull();
   });

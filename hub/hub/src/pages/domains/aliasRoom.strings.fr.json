@@ -1,0 +1,6 @@
+{
+  "room.serverOf": "{{used}} sur {{max}} utilisées sur {{server}}",
+  "room.serverMax": "Jusqu’à {{max}} sur {{server}}",
+  "room.serverFull": "Adresse d’ordinateur. Il n’en reste plus sur {{server}} : retirez-en une ou choisissez une offre plus grande.",
+  "room.on": "Adresse d’ordinateur. Elle ouvre toujours un programme sur {{name}}."
+}

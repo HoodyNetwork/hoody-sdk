@@ -6,7 +6,7 @@ import type { ClaudeSet } from '../agent/types';
 import type { Ctx } from '../ctx';
 import type { ProvidersApi } from './api';
 import { catalogue, obj, probeSet, publicName } from './catalogue';
-import type { AuthBody, Catalogue, Outcome } from './types';
+import type { AuthBody, Catalogue, Outcome, Settled } from './types';
 
 /** Where evidence belongs: it is never shown or judged under another scope. */
 export interface Scope {
@@ -20,7 +20,8 @@ export interface Scope {
 }
 
 export interface Snapshot {
-  /** Providers and models (both reads answered). */
+  at?: number;
+  /** Providers with the rows available for this read. */
   cat: Catalogue;
   /** The ready read: ok (trusted), failed (an agent that reports status; ready withheld), legacy (no status: not trusted). */
   ready: 'ok' | 'failed' | 'legacy';
@@ -69,7 +70,7 @@ export function sameScope(a: Scope | null | undefined, b: Scope | null | undefin
   return !!a && !!b && a.account === b.account && a.realm === b.realm && a.computer === b.computer && a.gen === b.gen && a.boot === b.boot;
 }
 
-/** FNV-1a over the indexed fields, in catalogue order: a rename changes it, readiness never does. */
+/** FNV-1a over the indexed fields, in catalogue order: a rename or a different set of rows changes it. */
 export function catalogueSig(cat: Catalogue): string {
   let h = 0x811c9dc5;
   const add = (s: string) => {
@@ -93,29 +94,47 @@ export function catalogueSig(cat: Catalogue): string {
   return `${cat.models.length}:${h.toString(16)}`;
 }
 
-/**
- * One read of the catalogue. The three reads run in parallel and the part settles once all three have: a failed
- * providers or models read fails the part; a failed ready read does not (providers and models stay, ready is
- * withheld, other rules apply). An agent without provider status gets its credential probes for `probeSet(cat,
- * wanted)` (the caller's current, default and remembered specs first), which change only the provider line.
- */
-/** The reads readCatalogue makes (providersApi() is one). */
-export type CatalogueReader = Pick<ProvidersApi, 'providers' | 'auth'> & Required<Pick<ProvidersApi, 'models'>>;
+export type CatalogueReader = Pick<ProvidersApi, 'providers' | 'auth' | 'model'> & Required<Pick<ProvidersApi, 'models'>> & {
+  shared?: (wanted: readonly string[], floor: number) => Promise<Part<Snapshot>>;
+  /** With `shared`: whether /providers has answered in the read that is out. */
+  answered?: () => boolean;
+};
 
-/** Loads the model catalogue for the selected scope. */
-export async function readCatalogue(api: CatalogueReader, wanted: readonly string[] = []): Promise<Part<Snapshot>> {
-  const [p, m, r] = await Promise.all([api.providers(), api.models(), api.models({ ready: true })]);
+/** The AI page also needs every unconnected model. An older agent cannot filter by readiness. */
+export async function readCatalogue(api: CatalogueReader, wanted: readonly string[] = [], mode: number | 'full' = 0): Promise<Part<Snapshot>> {
+  if (mode !== 'full' && api.shared) return api.shared(wanted, mode);
+  const [p, r, all] = await Promise.all([api.providers(), api.models({ ready: true }), mode === 'full' ? api.models() : undefined]);
   if (!p.ok) return { state: 'failed', err: p.err };
+  if (all && !all.ok) return { state: 'failed', err: all.err };
+  const ready = r.ok ? r.body : undefined;
+  const base = catalogue({ providers: p.body, models: all ? all.body : ready, ready });
+  if (base.am1) {
+    if (!all) {
+      base.gone = new Set();
+      base.more = (provider, fresh) => api.models(provider ? { provider } : {}, fresh);
+      // A new pair also checks missing models again.
+      const single = api.model;
+      if (single) {
+        const singles = new Map<string, Promise<Settled<unknown>>>();
+        base.model = (spec) => {
+          const answer = singles.get(spec) ?? single(spec);
+          singles.set(spec, answer);
+          return answer;
+        };
+      }
+    }
+    return { state: 'ok', value: { cat: base, ...(r.ok ? { ready: 'ok' as const } : { ready: 'failed' as const, readyErr: r.err }), sig: catalogueSig(base) } };
+  }
+  const m = all ?? await api.models();
   if (!m.ok) return { state: 'failed', err: m.err };
-  const base = catalogue({ providers: p.body, models: m.body, ready: r.ok ? r.body : undefined });
-  if (base.am1) return { state: 'ok', value: { cat: base, ...(r.ok ? { ready: 'ok' as const } : { ready: 'failed' as const, readyErr: r.err }), sig: catalogueSig(base) } };
+  const legacy = catalogue({ providers: p.body, models: m.body });
   const auth: Record<string, AuthBody> = {};
   await Promise.all(
-    probeSet(base, wanted).map(async (id) => {
+    probeSet(legacy, wanted).map(async (id) => {
       const a = await api.auth(id);
       if (a.ok && obj(a.body)) auth[id] = a.body as AuthBody;
     }),
   );
-  const cat = catalogue({ providers: p.body, models: m.body, auth });
+  const cat = { ...legacy, auth };
   return { state: 'ok', value: { cat, ready: 'legacy', sig: catalogueSig(cat) } };
 }

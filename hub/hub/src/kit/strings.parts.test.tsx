@@ -29,6 +29,27 @@ describe('lookupParts agrees with lookup', () => {
   }
 });
 
+describe('a value that ends with the full stop of its abbreviation', () => {
+  const T = { ends: 'Stoppt am {{date}}.', goes: 'Stoppt am {{date}}. Danach weg.', more: 'Bis {{date}}...', path: 'In {{path}}.', mid: '{{date}} endet.', file: '{{date}}.pub' };
+  const both = (key: keyof typeof T, vars: Record<string, string>) => {
+    const text = lookup(T, key, vars);
+    expect(lookupParts(T, key, vars).join('')).toBe(text);
+    return text;
+  };
+
+  it('does not double the full stop of the sentence', () => {
+    expect(both('ends', { date: '30. Dez.' })).toBe('Stoppt am 30. Dez.');
+    expect(both('goes', { date: '30. Dez.' })).toBe('Stoppt am 30. Dez. Danach weg.');
+  });
+  it('leaves every other dot as it is', () => {
+    expect(both('ends', { date: '5. Mai' })).toBe('Stoppt am 5. Mai.');
+    expect(both('more', { date: '30. Dez.' })).toBe('Bis 30. Dez....');
+    expect(both('path', { path: '../..' })).toBe('In ../...');
+    expect(both('mid', { date: '30. Dez.' })).toBe('30. Dez. endet.');
+    expect(both('file', { date: 'key.' })).toBe('key..pub');
+  });
+});
+
 describe('lookupParts with elements', () => {
   const T = { line_one: '{{count}} program on {{name}} · {{running}} running', line_other: '{{count}} programs on {{name}} · {{running}} running', plain: 'No slots', twice: '{{name}} and {{name}}' };
   const link = <a href="/x">box</a>;

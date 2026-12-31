@@ -1,25 +1,31 @@
 // The parts of the New schedule window that the web and the terminal share: its fields and choices, what its two sides say, and how
 // a press on Create ends. New.tsx and New.term.tsx only decide where they stand.
 import {
-  ActionMenu, Band, Button, ConfirmDialog, DateTimeField, Disclosure, FormFooter, type FormFooterProps, FormSection, type IconName, ModelPickPanel, NumberField, PickCard, Popover, Row, RowNote, SegmentedControl, Stack, TextButton, TextField, TimeField, modelLevels, useIsPhone, useLevelName, useStrings,
+  ActionMenu, Band, Button, ConfirmDialog,MoreSettings, useWindow, FormFooter, type FormFooterProps, FormSection, type IconName, NumberField, PickCard, Popover, Row, RowNote, SegmentedControl, Stack, TextButton, TextField, useIsPhone, useStrings,
   type AskStartOutcome, type OutcomeLike, type StringKey, type ThinkingLevel,
 } from '@kit';
-import { providers } from '@core';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import type { SaveArgs } from '../data';
 import { MAX_NAME, type SchedRow, mask } from '../logic';
 import { CHOICES, COMPLETE, type Kind, TIMED } from '../newTime';
 import strings from '../strings.en.json';
 import { DayPicker } from './DayPicker';
-import { type AiPick, EXAMPLES, type NewForm, choiceWords, hourOf, longDay, useNewForm, whenWords } from './newForm';
-import { type Zone, relText } from './words';
+import { AtDate, AtTime } from './Times';
+import { EXAMPLES, type ExampleId, type NewForm, choiceWords, hourOf, longDay, useNewForm, whenWords } from './newForm';
+import { type Zone, relText, saveRefused } from './words';
 
 type Key = StringKey<typeof strings>;
+/** Data to send as an example: the same in every language. */
+const BODY_EXAMPLE = '{"task": "backup"}';
 export type NewSave = Omit<SaveArgs, 'row' | 'computer'>;
 /** The AI chosen for a task and how hard it thinks. */
 export interface AiChoice { model: string; level: ThinkingLevel }
 
 export interface NewProps {
+  /** The task written on the page, taken over. */
+  start?: string;
+  /** An example pressed on the page. */
+  example?: ExampleId;
   /** The computer's name. */
   name: string;
   now: number;
@@ -38,6 +44,7 @@ export interface NewProps {
   /** Releases exactly the held save `held` named when the question was opened. */
   onForget?: (held: unknown) => void;
   held?: unknown;
+  askOnOpen?: boolean;
   /** What the save that is held sent, in words, from whichever opening. */
   sent?: Made;
   /** The save this opening sent is done, or one a Check again found, maybe an earlier opening's (`words`: what that one sent);
@@ -48,6 +55,8 @@ export interface NewProps {
   onShow: (row: SchedRow) => void;
   onClose: () => void;
   onScripts?: () => void;
+  /** Repeats a request in a chat that is already open: the AI page's own window. */
+  onOpenChat?: () => void;
   /** Only while Ask is on (both or neither). Send starts a NEW Agent conversation with the message on the AI chosen here and tells
    *  each outcome change to `onStart`, which answers whether this window still showed it. The other opens the Agent panel. */
   onAskSend?: (text: string, ai: AiChoice, onStart: (o: AskStartOutcome) => boolean) => void;
@@ -58,9 +67,9 @@ export interface NewProps {
 
 // ── The box: what should happen, and its three answers ───────────────────────
 
-const KINDS: readonly Kind[] = ['ai', 'command', 'web', 'script'];
-const MARK: Record<Kind, IconName> = { ai: 'ai', command: 'command', web: 'globe', script: 'scripts' };
-const KIND_WORD = { ai: 'nw.kind.ai', command: 'kind.cron', web: 'nw.kind.web', script: 'kind.exec' } as const satisfies Record<Kind, Key>;
+export const KINDS: readonly Kind[] = ['ai', 'command', 'web', 'script'];
+export const MARK: Record<Kind, IconName> = { ai: 'ai', command: 'command', web: 'globe', script: 'scripts' };
+export const KIND_WORD = { ai: 'nw.kind.ai', command: 'kind.cron', web: 'nw.kind.web', script: 'kind.exec' } as const satisfies Record<Kind, Key>;
 
 /** The one leading field of the kind that runs. It takes the keyboard as soon as it is there. */
 export function What({ f, rows, locked }: { f: NewForm; rows: number; locked: boolean }) {
@@ -91,29 +100,34 @@ export function KindChip({ f, locked }: { f: NewForm; locked: boolean }) {
 }
 
 /** What belongs to one choice: its time, its days, its rule. `focus`: go into the time as soon as it shows. */
-function WhenDetails({ f, focus }: { f: NewForm; focus: boolean }) {
+export function WhenDetails({ f, focus }: { f: NewForm; focus: boolean }) {
   const { t, fields: w } = f;
   const box = useRef<HTMLDivElement>(null);
   const timed = TIMED.includes(w.c);
-  useEffect(() => { if (focus) box.current?.querySelector('input')?.focus(); }, [focus, w.c]);
+  useEffect(() => { if (focus) box.current?.querySelector<HTMLElement>('input, button')?.focus(); }, [focus, w.c]);
   return (
     <div ref={box}>
       <FormSection label={t('e.when')}><Stack gap={3}>
         {w.c === 'weekly' && <DayPicker selected={w.days} onChange={(days) => f.setFields({ days })} />}
         {w.c === 'monthly' && <NumberField label={t('e.dom')} minValue={1} maxValue={31} value={w.dom} onChange={(v) => f.setFields({ dom: Number.isFinite(v) ? v : 1 })} />}
-        {timed && <TimeField label={t('ed.time')} value={w.time} onChange={(time) => f.setFields({ time })} {...(w.time.length > 4 && f.when === null && (w.c !== 'weekly' || w.days.length > 0) ? { errorMessage: t('ed.timeErr') } : {})} />}
+        {timed && <AtTime label={t('ed.time')} value={w.time} onChange={(time) => f.setFields({ time })} {...(w.time.length > 4 && f.when === null && (w.c !== 'weekly' || w.days.length > 0) ? { errorMessage: t('ed.timeErr') } : {})} />}
         {w.c === 'hourly' && <NumberField label={t('e.minute')} minValue={0} maxValue={59} value={w.minute} onChange={(v) => f.setFields({ minute: Number.isFinite(v) ? v : 0 })} />}
-        {w.c === 'once' && <DateTimeField label={t('nw.at')} value={w.once} onChange={(once) => f.setFields({ once })} minValue={f.now} />}
+        {w.c === 'once' && <AtDate label={t('nw.at')} value={w.once} onChange={(once) => f.setFields({ once })} minValue={f.now} />}
         {w.c === 'custom' && <TextField label={t('e.expr')} description={f.kind === 'web' ? t('nw.rule.web') : t('nw.rule.cron', { name: f.name })} placeholder={f.kind === 'web' ? t('e.exprPhCurl') : t('e.exprPh')} mono value={w.custom} onChange={(custom) => f.setFields({ custom })} {...(f.ruleError ? { errorMessage: f.ruleError } : {})} />}
       </Stack></FormSection>
     </div>
   );
 }
 
+/** "Timer or loop", as a question a person can answer; only where both are possible. */
+export const Lasts = ({ f }: { f: NewForm }) => (
+  <SegmentedControl label={f.t('nw.lasts')} showLabel value={f.chat ? 'chat' : 'always'} onChange={(v) => f.setChat(v === 'chat')} items={[{ id: 'always', label: f.t('nw.lasts.always') }, { id: 'chat', label: f.t('nw.lasts.chat') }]} />
+);
+
 /** One list of times. A choice that is complete by itself closes it; one that needs more asks for it right below. */
 export function WhenChip({ f, locked }: { f: NewForm; locked: boolean }) {
   const { t } = f;
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useWindow('schedule-time');
   /** The choice pressed since the list opened: the keyboard goes into its field. */
   const [touched, setTouched] = useState(false);
   const chat = f.kind === 'ai' && f.when?.k === 'every';
@@ -131,46 +145,9 @@ export function WhenChip({ f, locked }: { f: NewForm; locked: boolean }) {
           ))}
         </Row>
         {f.chosen && <WhenDetails f={f} focus={touched} />}
-        {/* "Timer or loop", as a question a person can answer; only where both are possible. */}
-        {chat && <SegmentedControl label={t('nw.lasts')} showLabel value={f.chat ? 'chat' : 'always'} onChange={(v) => f.setChat(v === 'chat')} items={[{ id: 'always', label: t('nw.lasts.always') }, { id: 'chat', label: t('nw.lasts.chat') }]} />}
+        {chat && <Lasts f={f} />}
         <Row><Button variant="secondary" size="sm" onPress={() => setOpen(false)}>{t('toast.done')}</Button></Row>
       </Stack>
-    </Popover>
-  );
-}
-
-const LEVELS: readonly ThinkingLevel[] = ['', 'low', 'medium', 'high', 'xhigh', 'max'];
-const RULES = providers.rulesFor('default', { plans: true });
-
-function AiPanel({ ai, t }: { ai: AiPick; t: NewForm['t'] }) {
-  const levels = useMemo(() => [...modelLevels(ai.catalogue?.evidence, ai.value.spec)], [ai.catalogue?.evidence, ai.value.spec]);
-  return (
-    <ModelPickPanel
-      id="schedules-new-ai"
-      label={t('nw.ai')}
-      catalogue={ai.catalogue}
-      computer={ai.computer}
-      value={ai.value}
-      draft={ai.value}
-      onDraft={() => undefined}
-      mode="live"
-      onCommit={(d) => { ai.set(d); return { kind: 'done' }; }}
-      onDone={() => ai.setOpen(false)}
-      rules={RULES}
-      purpose="default"
-      defaultSpec={providers.FREE}
-      thinking={levels.length > 0 ? { levels: LEVELS, inheritLabel: t('nw.ai.own') } : null}
-    />
-  );
-}
-
-export function AiChip({ f, locked }: { f: NewForm; locked: boolean }) {
-  const { t, ai } = f;
-  const level = useLevelName();
-  const said = ai.value.thinking ? t('nw.ai.level', { ai: ai.name, level: level(ai.value.thinking) }) : ai.name;
-  return (
-    <Popover label={t('nw.ai')} title={t('nw.ai')} width="picker" phone="sheet" isOpen={ai.isOpen} onOpenChange={ai.setOpen} trigger={Chip({ t, name: t('nw.ai'), value: said, locked })}>
-      <AiPanel ai={ai} t={t} />
     </Popover>
   );
 }
@@ -197,7 +174,7 @@ export function More({ f, locked }: { f: NewForm; locked: boolean }) {
   const { t } = f;
   if (f.kind !== 'command' && f.kind !== 'web') return null;
   return (
-    <Disclosure title={t('nw.more')}>
+    <MoreSettings title={t('nw.more')}>
       <FormSection label={t('nw.more')}><Stack gap={4}>
         {f.kind === 'command' ? (
           <>
@@ -207,11 +184,11 @@ export function More({ f, locked }: { f: NewForm; locked: boolean }) {
         ) : (
           <>
             <SegmentedControl label={t('nw.web.how')} showLabel value={f.post ? 'post' : 'get'} onChange={(v) => f.setPost(v === 'post')} isDisabled={locked} items={[{ id: 'get', label: t('nw.web.get') }, { id: 'post', label: t('nw.web.post') }]} />
-            {f.post && <TextField label={t('nw.web.body')} mono multiline rows={3} value={f.body} onChange={f.setBody} isReadOnly={locked} />}
+            {f.post && <TextField label={t('nw.web.body')} placeholder={BODY_EXAMPLE} mono multiline rows={3} value={f.body} onChange={f.setBody} isReadOnly={locked} />}
           </>
         )}
       </Stack></FormSection>
-    </Disclosure>
+    </MoreSettings>
   );
 }
 
@@ -252,8 +229,6 @@ export function roadOf(f: NewForm): RoadStep[] {
 
 // ── A press on Create, and how it ends ───────────────────────────────────────────
 
-const NO_CODES = { EXISTS: 'exists', ENTRY_EXISTS: 'exists', INVALID: 'invalid', INVALID_SCHEDULE: 'invalid', INVALID_CRON_EXPRESSION: 'invalid', INVALID_URL: 'badUrl' } as const;
-
 /** What was saved, as it stood at the press: the window shows this afterwards, never the form again. */
 export interface Made { kind: Kind; title: string; what: string; when: string; at: number | null; /** In place of a moment. */ note: string; /** What the person has to do or know now. */ left?: string; /** Ends with its chat. */ chat: boolean }
 
@@ -273,15 +248,23 @@ export interface NewWindow {
 
 export function useNewWindow(p: NewProps): NewWindow {
   const t = useStrings(strings);
-  const f = useNewForm({ name: p.name, now: p.now, zone: p.zone });
+  const [sent, setSent] = useState<AskStartOutcome | 'sending' | null>(null);
+  // On its way or there, through an agent or saved here: a reload never offers the same task for a second schedule.
+  const out = (sent !== null && sent !== 'notSent') || p.busy || p.saved !== undefined || p.outcome?.kind === 'pending';
+  const f = useNewForm({ name: p.name, now: p.now, zone: p.zone, sending: out, ...(p.start ? { start: p.start } : {}) });
+  const { example } = p;
+  // Once, as the window opens: the same press as on the example inside it.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (example) f.pick(example); }, []);
   /** What the last press sent, in words. */
   const [pressed, setPressed] = useState<Made | null>(null);
-  const [sent, setSent] = useState<AskStartOutcome | 'sending' | null>(null);
   // A start's later word reaches this window only while it is open.
   const live = useRef(true);
   useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
   // Allowing another save lets the held one go: asked once more, for exactly the save the question was opened for.
-  const [allowAsk, setAllowAsk] = useState<{ held: unknown } | null>(null);
+  const [allowAsk, setAllowAsk] = useState<{ held: unknown } | null>(() =>
+    p.askOnOpen && (p.stuck || p.earlier) && p.held !== undefined ? { held: p.held } : null,
+  );
   const showsBand = !!(p.stuck || p.earlier);
   const heldNow = showsBand ? p.held : undefined;
   useEffect(() => { setAllowAsk((a) => (a && (!showsBand || a.held !== heldNow) ? null : a)); }, [showsBand, heldNow]);
@@ -331,7 +314,6 @@ export function useNewWindow(p: NewProps): NewWindow {
   };
 
   const code = p.outcome?.kind === 'failed' ? (p.outcome.code ?? '') : '';
-  const known = (NO_CODES as Record<string, (typeof NO_CODES)[keyof typeof NO_CODES] | undefined>)[code.toUpperCase()];
   const footer: FormFooterProps = !saving && f.kind === 'script'
     ? { dirty: false, requireDirty: false, submitDisabled: !p.onScripts, submitLabel: t('nw.scr.go'), onSubmit: submit }
     : !saving && f.kind === 'ai' && !asks
@@ -353,7 +335,7 @@ export function useNewWindow(p: NewProps): NewWindow {
             busyLabel: t('u.working.save'),
             ...(f.need && !locked ? { reason: f.need.text, reasonAtField: f.need.shown } : {}),
             ...(p.outcome ? { outcome: p.outcome } : {}),
-            ...(p.outcome?.kind === 'failed' ? { failedDetail: known ? t(`no.${known}`) : t('no.generic') } : {}),
+            ...(p.outcome?.kind === 'failed' ? { failedDetail: saveRefused(t, code) } : {}),
             pendingDetail: t('ed.pendingDetail'),
             ...(p.onCheck ? { onCheck: p.onCheck } : {}),
           };
@@ -366,7 +348,7 @@ export function useNewWindow(p: NewProps): NewWindow {
   return {
     f, locked,
     title: made ? made.title : t('new.title'),
-    subtitle: t('sum.onComputer', { name: p.name }),
+    subtitle: t(made ? 'sum.onComputer' : 'new.what', { name: p.name }),
     dirty: !made && f.dirty && sent !== 'sending',
     // The list knows best: once it shows the new row, its own next run stands here. One found later may have run since its press:
     // a moment gone by is no next run, so its time stands there.
@@ -386,7 +368,7 @@ export function useNewWindow(p: NewProps): NewWindow {
       </>
     ),
     confirm: (
-      <ConfirmDialog overlayId="schedules-new-allow-again" confirmIcon="x"
+      <ConfirmDialog sign="schedule" overlayId="schedules-new-allow-again" confirmIcon="x"
         isOpen={allowAsk !== null && !!p.onForget && showsBand && allowAsk.held === heldNow}
         onOpenChange={(o) => !o && setAllowAsk(null)}
         title={t('ed.stuck.go')}

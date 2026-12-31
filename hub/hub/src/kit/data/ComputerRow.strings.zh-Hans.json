@@ -1,5 +1,6 @@
 {
   "state.running": "运行中",
+  "state.silent": "没有响应",
   "state.starting": "启动中",
   "state.stopped": "已停止",
   "state.paused": "已暂停",
@@ -7,5 +8,16 @@
   "state.unknown": "状态未知",
   "state.expired": "已过期",
   "state.gone": "已不存在",
-  "state.reinstalled": "服务器已重装"
+  "state.reinstalled": "服务器已重装",
+  "says.running": "电脑正在运行",
+  "says.starting": "电脑正在启动",
+  "says.restarting": "电脑正在重启",
+  "says.stopping": "电脑正在停止",
+  "says.stopped": "电脑已停止",
+  "says.paused": "电脑已暂停",
+  "says.failed": "电脑出现故障",
+  "says.unknown": "电脑状态未知",
+  "says.expired": "电脑已过期",
+  "says.gone": "电脑已不存在",
+  "says.reinstalled": "电脑所在的服务器已重装"
 }

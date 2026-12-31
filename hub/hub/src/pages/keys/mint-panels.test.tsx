@@ -10,7 +10,7 @@ import { boot } from "@core/test/env";
 import page from "./page";
 import { ShownPanel } from "./parts/MintPanels";
 import strings from "./strings.en.json";
-import { pickInsp } from "./testInsp";
+import { openKey, pickInsp } from "./testInsp";
 
 const DATE = "\\w{3} \\d{1,2}, \\d{4}";
 const endsDated = new RegExp(`^${strings["endsUtc"].replace("{{date}}", DATE)}$`);
@@ -114,11 +114,7 @@ describe("keys: shown-once panel", () => {
 
   it("the copy drawer's shown foot is the same: Done is secondary beside the one Copy, no Cancel, and it asks first", async () => {
     await renderPage(page);
-    await waitFor(async () => {
-      const row = screen.getByRole("row", { name: /ci-deploy/ });
-      if (row.getAttribute("aria-selected") !== "true") await userEvent.click(row);
-      expect(screen.getByRole("row", { name: /ci-deploy/ })).toHaveAttribute("aria-selected", "true");
-    });
+    await openKey(/ci-deploy/);
     await pickInsp(strings["act.copy"]);
     const d = await screen.findByRole("dialog");
     await userEvent.click(within(d).getByRole("button", { name: strings["cp.go"] }));

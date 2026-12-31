@@ -10,7 +10,7 @@
  Vault                 │
                        │
 On atlas ▾             │  History
- Programs              │  No history for this one.
+ Programs & apps       │  No history for this one.
 ▌Schedules             │
  Scripts               │
  Logs                  │  Advanced

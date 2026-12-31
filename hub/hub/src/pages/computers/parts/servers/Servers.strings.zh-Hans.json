@@ -20,5 +20,5 @@
   "serversFailed": "无法加载服务器列表",
   "items_other": "{{count}} 条记录",
   "more_other": "另有 {{count}} 台",
-  "peak": "{{lane}} · {{pct}}%"
+  "peak": "{{lane}} · 已用 {{pct}}%"
 }

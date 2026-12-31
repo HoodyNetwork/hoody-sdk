@@ -10,13 +10,13 @@
  Vault                 │  ▌   W Weekly plan                          Work                           12 minutes ago    ⋯
                        │      D Deploy checklist                     Wo┌──────────────────────────────────────────────┐
 On atlas ▾             │      R Reading list                         Pe│▌ →  Show details                             │
- Programs              │      M Meeting notes: storefront review     Wo│  ⇗  Open outside the Hub                     │
+ Programs & apps       │      M Meeting notes on the start page      Wo│  ⇗  Open outside the Hub                     │
  Schedules             │      T Trip ideas                           Pe│──────────────────────────────────────────────│
  Scripts               │      B Backup schedule                      Pr│     Copy link                                │
  Logs                  │                                               │     Copy read-only link                      │
  Tunnels               │  ▾ borealis · 4  Open Notes ⇗                 │     Copy for an agent                        │
 ▌Notes                 │      S Staging release notes                Wo│     Put on Board                             │
- AI    Waiting for you │      C Customer feedback                    Wo│  ↓  Download Markdown                        │
+ AI    Waiting for you │      U User feedback                        Wo│  ↓  Download Markdown                        │
  VMs                   │      L Launch timeline                      Pr│       The terminal can't save a file. Open   │
                        │      O Open questions                       Wo│       the note outside the Hub to download   │
                        │                                               │       it.                                    │

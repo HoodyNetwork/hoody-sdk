@@ -1,3 +1,3 @@
 {
-  "warn": "Cualquiera que encuentre el Bot puede escribirle. Los ayudantes que inicie para esa persona pueden acceder a tus archivos."
+  "warn": "Quien pueda escribir a este Bot puede pedirle cosas que están en tu computadora. Sus ayudantes pueden leer tus archivos y chats guardados y ejecutar comandos, a menudo sin preguntarte. No lo abras a desconocidos si no deben ver lo que hay allí."
 }

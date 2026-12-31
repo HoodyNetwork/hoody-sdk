@@ -55,7 +55,8 @@ test('Email\'s count is muted, the Bots waiting are warn', async () => {
   expect(f, f).toMatch(/Email\s+3/);
   const lines = (t.captureSpans().lines as unknown as { spans: Span[] }[]).map((l) => l.spans);
   const countOn = (name: string, n: string): string => {
-    const line = lines.find((l) => l.map((x) => x.text).join('').includes(name))!;
+    // The page's own line, not the area AI & Bots above it.
+    const line = lines.find((l) => l.map((x) => x.text).join('').replace(/^▌/, '').trimStart().startsWith(name))!;
     const s = line.find((x) => x.text.trim() === n);
     expect(s, `${name} ${n}`).toBeDefined();
     return hexOf(s!.fg);

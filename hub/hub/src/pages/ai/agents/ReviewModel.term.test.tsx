@@ -1,5 +1,5 @@
-// The review model chooser in the terminal (ReviewModel.term.tsx) on real core (fixture transport): the kit's one model
-// picker with the agent's rules, "Automatic" as its inherit row, never a Model Fusion composite or Hoody Decide; a pick
+// The review model in the terminal on real core (fixture transport): the Hub's one model list (kit/pick, in its terminal
+// drawing) with the agent's rules, "Automatic" as its inherit row, never a Model Fusion composite or Hoody Decide; a pick
 // reaches the caller once, judged on the evidence the picker showed (the web's ReviewModel.test.tsx, in the terminal).
 import { afterEach, beforeEach, expect, test } from 'bun:test';
 import '../../../term/env/router-globals';
@@ -8,14 +8,14 @@ import { bump } from '@core/ctx';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory } from '@tanstack/history';
 import { createRootRoute, createRoute, createRouter, RouterProvider } from '@tanstack/react-router';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { beginTermSession, type TermSession } from '../../../term/env/session';
 import { FocusRoot, PaneSize } from '../../../term/prim';
 import { OverlayHost } from '../../../term/prim/Overlay';
 import { parseSearch, stringifySearch } from '../../../term/app/router';
 import { act, focusedNode, queryAllByRole, semanticsOf, type SemRoot } from '../../../term/prim/semantics';
 import { drawTest, type TestTerm } from '../../../term/prim/testing';
-import { ReviewModel } from './ReviewModel.term';
+import { ReviewModel } from './ReviewModel';
 import strings from './FileSettings.strings.en.json';
 
 const FREE = 'hoody-ai/hoody-free';
@@ -39,7 +39,7 @@ beforeEach(() => {
       ] }))),
       reply(providers.providerRoutes.models, (req) => answers.ok({
         models: req.query.ready === 'true'
-          ? [{ spec: FREE }, { spec: GPT }, { spec: 'hoody-ai/hoody-decide' }, { spec: 'fusion/team' }]
+          ? [{ spec: FREE, display_name: 'Hoody Free' }, { spec: GPT, display_name: 'GPT-5' }, { spec: 'hoody-ai/hoody-decide', display_name: 'Hoody Decide' }, { spec: 'fusion/team', display_name: 'Team blend' }]
           : [{ spec: FREE, display_name: 'Hoody Free' }, { spec: GPT, display_name: 'GPT-5' }, { spec: 'hoody-ai/hoody-decide', display_name: 'Hoody Decide' }, { spec: 'fusion/team', display_name: 'Team blend' }],
       })),
     ],
@@ -51,9 +51,10 @@ const calls = { pick: [] as Array<[string, string, boolean]>, refused: [] as Arr
 let held = '';
 function Page() {
   const target = useCurrentComputer();
+  const [open, setOpen] = useState(true);
   return (
-    <ReviewModel member="reviewer_model" name="helper" value={held} target={target} realm="global"
-      onClose={() => { calls.closed += 1; }}
+    <ReviewModel member="reviewer_model" name="helper" value={held} target={target} realm="global" isDisabled={false}
+      isOpen={open} onOpenChange={(to) => { setOpen(to); if (!to) calls.closed += 1; }}
       onPick={(m, spec, unknown) => { calls.pick.push([m, spec, unknown]); }}
       onRefused={(m, spec, why) => { calls.refused.push([m, spec, why]); }} />
   );
@@ -89,11 +90,11 @@ test('opens for the member asked, Automatic as its own row, ready models, never 
 
 test('a ready pick reaches the caller once, judged ready, and the drawer closes', async () => {
   let f = await draw();
-  const [row] = queryAllByRole(sem(), 'option', { name: /GPT-5/ });
+  const [row] = queryAllByRole(sem(), 'radio', { name: /GPT-5/ });
   expect(row, f).toBeDefined();
   act(row!, 'press');
   f = await settle();
-  expect(calls.pick, f).toEqual([['reviewer_model', GPT, false]]);
+  expect(calls.pick, `${JSON.stringify(calls)} ${f}`).toEqual([['reviewer_model', GPT, false]]);
   expect(calls.refused).toEqual([]);
   expect(calls.closed).toBeGreaterThan(0);
 }, 30_000);
@@ -107,13 +108,17 @@ test("Automatic needs no model list: it is offered before the computer's models 
     t = await drawTest(mounted(), { width: 120, height: 50 });
     let f = await settle();
     for (let i = 0; i < 20 && !f.includes(strings['review.reviewer_model.pick'].replace('{{name}}', 'helper')); i++) f = await settle();
-    expect(queryAllByRole(sem(), 'option').map((o) => o.name), f).toEqual([strings['review.auto']]);
-    t!.mockInput.pressTab();
+    const [auto] = queryAllByRole(sem(), 'radio', { name: new RegExp(`^${strings['review.auto']}`) });
+    expect(auto, f).toBeDefined();
+    // The search is the first stop; the row above the model in use is Automatic.
+    t!.mockInput.pressArrow('down');
     await settle();
-    expect(focusedNode(sem())?.name).toBe(strings['review.auto']);
+    t!.mockInput.pressArrow('up');
+    await settle();
+    expect(focusedNode(sem())?.name).toMatch(new RegExp(`^${strings['review.auto']}`));
     t!.mockInput.pressEnter();
     f = await settle();
-    expect(calls.pick, f).toEqual([['reviewer_model', '', false]]);
+    expect(calls.pick, `${JSON.stringify(calls)} ${f}`).toEqual([['reviewer_model', '', false]]);
     expect(calls.refused).toEqual([]);
     expect(calls.closed).toBeGreaterThan(0);
   } finally {
@@ -123,7 +128,7 @@ test("Automatic needs no model list: it is offered before the computer's models 
 
 // mutant: Automatic was the drawer's first control while the models were read, so it had the focus: a quick Enter gave up
 // the model in use.
-test('the drawer opens on its heading, so Enter chooses nothing, before the models are read and after', async () => {
+test('the list opens in its search, so Enter chooses nothing, before the models are read and after', async () => {
   let open!: () => void;
   gate = new Promise<void>((r) => { open = r; });
   held = GPT;
@@ -131,14 +136,14 @@ test('the drawer opens on its heading, so Enter chooses nothing, before the mode
   try {
     t = await drawTest(mounted(), { width: 120, height: 50 });
     let f = await settle();
-    for (let i = 0; i < 20 && queryAllByRole(sem(), 'option').length === 0; i++) f = await settle();
+    for (let i = 0; i < 20 && queryAllByRole(sem(), 'radio').length === 0; i++) f = await settle();
     await new Promise((r) => setTimeout(r, 700)); // longer than the moment in which a key does not press what just opened
-    expect(focusedNode(sem())?.role, f).toBe('heading');
+    expect(focusedNode(sem())?.role, `${focusedNode(sem())?.name} ${f}`).toBe('searchbox');
     t!.mockInput.pressEnter();
     await settle();
     open();
-    for (let i = 0; i < 20 && queryAllByRole(sem(), 'option').length < 2; i++) f = await settle();
-    expect(focusedNode(sem())?.role, f).toBe('heading');
+    for (let i = 0; i < 20 && queryAllByRole(sem(), 'radio').length < 3; i++) f = await settle();
+    expect(focusedNode(sem())?.role, `${focusedNode(sem())?.name} ${f}`).toBe('searchbox');
     t!.mockInput.pressEnter();
     await settle();
     expect(calls).toEqual({ pick: [], refused: [], closed: 0 });

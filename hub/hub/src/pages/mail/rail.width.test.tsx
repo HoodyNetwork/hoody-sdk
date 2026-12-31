@@ -17,7 +17,7 @@ const box = (address: string, inbox: number): Mailbox => ({
 describe('the rail nobody has set a width for', () => {
   it('is roomy, except where it would take the place of an open email', () => {
     // The page's width in a window of 1800, 1440, 1280 and 1024 px, beside the Hub's own menu.
-    expect([1560, 1200, 1040, 968].map(railStart)).toEqual([264, 264, 264, 264]);
+    expect([1560, 1200, 1040, 968].map(railStart)).toEqual([232, 232, 232, 232]);
     expect(railStart(ONE_PANE_MAX_PX + 1 + 230)).toBe(230);
     expect(railStart(ONE_PANE_MAX_PX)).toBe(200);
     expect(railStart(undefined)).toBe(200);

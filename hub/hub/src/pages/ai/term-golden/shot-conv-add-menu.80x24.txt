@@ -3,16 +3,16 @@
  atlas · Personal  /home/ada
  [Hoody Free ▂▄___]
 ────────────────────────────────────────────────────────────────────────────────
- │ Run it once now
+ [Copy] [⋯]
  ┌──────────────────────────────────────────────┐
  │▌    Attach a file                            │
  │       Add images (up to 4, 4 MB each) or text│
  │       files (up to 24 KB)                    │
- │     From a computer…                         │art a new one, or pick a
- │       Attach files that are on any of your   │
- │       computers                              │                              ▄
+ │     From a computer…                         │
+ │       Attach files that are on any of your   │                              ▄
+ │       computers                              │                              █
  │     Notes…                                   │                              █
- │       Attach the text of your notes          │                              █
+ │       Attach the text of your notes          │Start a new one, or pick a    █
  │     From a URL…                              │                              █
  │       Attach a web page, as Markdown or as it│                              █
  │       is                                     │                              █

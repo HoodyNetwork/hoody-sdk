@@ -20,5 +20,5 @@
                                                                               █
  Next runs                                                                    ▀
  Times are in the computer's time zone.
- Every Monday at 03:30
+ Every Monday at 03:30 UTC+8
  in 3 days   Oct 26, 03:30

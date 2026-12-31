@@ -9,6 +9,7 @@
 // dialog, drawer or menu is open or the composer is under an inert region, or when focus is anywhere but the page's
 // title, its main region, <body> or what had it at mount (the link or button that brought the person here), or when the
 // person pressed or typed anything before the try.
+import { usePageFocus } from '@kit';
 import { useEffect, useState, type MutableRefObject, type RefObject } from 'react';
 
 const coarse = (): boolean => typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
@@ -26,6 +27,8 @@ function free(at: Element | null): boolean {
  *  live region). */
 export function useArrivalFocus(arrival: MutableRefObject<string | null>, at: string, input: RefObject<HTMLTextAreaElement | null>): boolean {
   const [said, setSaid] = useState(false);
+  // In a tile it takes focus only from within the tile: a tile that starts beside others is no arrival.
+  const keyboard = usePageFocus();
   useEffect(() => {
     if (arrival.current === at || coarse()) return;
     setSaid(false); // a new arrival's name is said again (a live region speaks a change)
@@ -49,7 +52,8 @@ export function useArrivalFocus(arrival: MutableRefObject<string | null>, at: st
       if (acted) return;
       const el = input.current;
       if (!el?.isConnected || el.disabled || el.closest('[inert]') || overlayOpen()) return;
-      if (!free(from)) return;
+      const where = keyboard();
+      if (where === 'elsewhere' || (where !== 'tile' && !free(from))) return;
       el.focus({ preventScroll: true });
       // Said whenever the composer took focus: the shell's title focus may have run before (focus left the title) or not
       // at all yet (it then leaves focus where the page put it), so the page's name is spoken either way.

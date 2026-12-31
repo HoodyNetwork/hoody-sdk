@@ -1,13 +1,13 @@
 // A Bot's page in the terminal, driven from fixtures: what it shows on open and where the keyboard lands.
 //   - On the Activity tab the pane's notices (paused at its limit, an agent too old) sit in the tab's dock with the chat
 //     box: the thread opens at its end, and above the tabs they were off the first screen at every size.
-//   - The header: a paused Bot's state and a Fix reason carry the warn mark; Where this Bot lives is one sentence.
+//   - The header: a Fix reason carries the warn mark, a paused Bot's state a quiet dot; Where this Bot lives is one sentence.
 //   - The confirms name the Bot; turned-off menu items say why.
 //   - Work: a state is never cut, and what a task waits on follows its title (no "Waiting" tag beside the State column).
 //   - Work at 80 columns keeps its State column; what a task waits on can be read whole from its focused clock.
 //   - Chat apps: State stays at 80 columns (the Kind gives way first); the Kind starts under its header.
-//   - A waiting card never takes the keyboard by itself (as on the web): not when the Bot is
-//     opened on it, not when a read fails and recovers (the pane and its card stay; the activity line says so), not
+//   - No answer of a waiting card ever has the keyboard by itself: not when the Bot is opened on it (the card itself has it then,
+//     and Enter does nothing there), not when a read fails and recovers (the pane and its card stay; the activity line says so), not
 //     when an overlay the Bot was opened into closes, and a held Enter from the list never answers it. Only a person who
 //     moves to Deny and presses it denies.
 import { afterEach, expect, test } from 'bun:test';
@@ -42,9 +42,9 @@ const line = (f: string, re: RegExp): string => f.split('\n').find((l) => re.tes
 for (const [cols, rows] of [[80, 24], [120, 40]] as const) {
   test(`paused at its limit: the notice is in view on open, with the chat box (${cols}x${rows})`, async () => {
     const f = await open('paused', '', cols, rows);
-    expect(f, f).toContain('Paused at its limit');
+    expect(f, f).toContain('The Bot waits for you');
     const lines = f.split('\n');
-    expect(lines.findIndex((l) => l.includes('Paused at its limit')), f).toBeLessThan(lines.findIndex((l) => l.includes('Message the Bot')));
+    expect(lines.findIndex((l) => l.includes('The Bot waits for you')), f).toBeLessThan(lines.findIndex((l) => l.includes('Message the Bot')));
     expect(s!.failures).toEqual([]);
   }, 180_000);
 }
@@ -55,9 +55,10 @@ test('an agent too old: the notice is in view on open; the turned-off menu items
   expect(s!.errors.filter((e) => e.includes('without a reason'))).toEqual([]);
 }, 180_000);
 
-test('the header: a paused state carries the warn mark, not a dot', async () => {
+test('the header: a paused state is a quiet one, with a dot, and names its reason; the notice at the chat box says the rest', async () => {
   const f = await open('paused');
-  expect(line(f, /Chief\s+\S+ Paused/), f).toMatch(/Chief\s+! Paused/);
+  expect(f, f).toMatch(new RegExp(`Chief\\s+● ${S['status.paused']}`));
+  expect(f).toContain('The Bot waits for you');
 }, 180_000);
 
 test('the header: the Fix reason carries the warn mark', async () => {
@@ -83,10 +84,10 @@ test('the Restart confirm names the Bot', async () => {
   expect(f, f).toContain('Restart the conversation with Chief?');
 }, 180_000);
 
-test('Work: a waiting state is never cut, carries the warn mark, and what it waits on follows the title', async () => {
+test('Work: a waiting state is never cut, carries the mark of what waits for the person, and what it waits on follows the title', async () => {
   const f = await open('working', '&tab=work', 120, 40, 'Draft reply to a reader');
   const row = line(f, /Draft reply to a reader/);
-  expect(row, f).toContain('! Needs approval');
+  expect(row, f).toContain('◆ Needs approval');
   // At this width the title keeps its room and what it waits on is cut (the clock's name says it whole).
   expect(row, f).toMatch(/◷ Draft reply to a reader ·/);
   expect(row, f).not.toMatch(/Needs…/);
@@ -95,7 +96,7 @@ test('Work: a waiting state is never cut, carries the warn mark, and what it wai
 test('Work at 80 columns: the State column stays, each state whole (the Computer gives way first)', async () => {
   const f = await open('working', '&tab=work', 80, 24, 'Draft reply');
   expect(f, f).toContain('● Working');
-  expect(f, f).toContain('! Needs approval');
+  expect(f, f).toContain('◆ Needs approval');
 }, 180_000);
 
 test('Work: a kept search hiding the task that needs approval says so, and Show all tasks shows it (the terminal keeps running)', async () => {
@@ -114,7 +115,7 @@ test('Work: what a task waits on can be read whole, from its focused clock', asy
   // The cut line hides the end of the sentence.
   expect(before, before).not.toContain('repository');
   for (let i = 0; i < 60 && !focused().startsWith('Waiting to:'); i++) await s!.keys.press('tab');
-  expect(focused()).toBe('Waiting to: Run a command that changes files in the shop repository');
+  expect(focused()).toBe('Waiting to: Run a command that changes files in the my-app repository');
   // The tip wraps inside its frame, beside the sidebar: its first line and its last word are on screen.
   const f = await s!.settle();
   expect(f, f).toContain('Waiting to: Run a command that');
@@ -166,14 +167,14 @@ async function enterAnswersNothing(): Promise<void> {
 
 test('a person who moves to Deny and presses it denies (what the tests below look for)', async () => {
   await openGate(`/bots${SEL}`, 120, 40, 'Allow once');
-  for (let i = 0; i < 80 && !/^Deny/.test(focused()); i++) await s!.keys.press('tab');
+  for (let i = 0; i < 90 && !/^Deny/.test(focused()); i++) await s!.keys.press('tab');
   expect(focused()).toMatch(/^Deny/);
   await sleep(800); await s!.settle();
   await s!.keys.press('return'); await sleep(400); await s!.settle();
   expect(answered(), s!.frame).toBe(true);
 }, 180_000);
 
-test('opened on a waiting card, the keyboard is not on it', async () => {
+test('opened on a waiting card, the keyboard is on no answer of it', async () => {
   await openGate(`/bots${SEL}`, 120, 40, 'Allow once');
   await enterAnswersNothing();
 }, 180_000);
@@ -191,7 +192,8 @@ for (const [cols, rows] of [[80, 24], [120, 40]] as const) {
     expect(s!.frame).toContain('refresh this Bot');
     expect(s!.frame).toMatch(unreachable);
     expect(s!.frame).not.toContain("Couldn't read this Bot");
-    for (let i = 0; i < 80 && !/^Try again/.test(focused()); i++) await s!.keys.press('tab');
+    // From the card the first Tab goes to the message box, so this is nearly once round the whole page: over 80 steps at 120x40.
+    for (let i = 0; i < 90 && !/^Try again/.test(focused()); i++) await s!.keys.press('tab');
     expect(focused()).toMatch(/^Try again/);
     await s!.keys.press('return');
     await until(() => !s!.frame.includes('refresh this Bot'));
@@ -230,15 +232,17 @@ test('a Bot that waits for an approval can be left again: the list comes back an
   await openGate(`/bots${SEL}`, 80, 24, 'Allow once');
   for (let i = 0; i < 5 && s!.frame.includes('Allow once'); i++) { await s!.keys.press('escape'); await sleep(300); await s!.settle(); }
   expect(s!.frame).not.toContain('Allow once');
-  expect(s!.frame).toContain('Support');
+  // The list's own count and its second Bot: the third one lies below the edge at 24 rows.
+  expect(s!.frame).toContain('23 Bots');
+  expect(s!.frame).toContain('Ledger');
   expect(s!.traps, s!.trapsAt.join('\n')).toEqual([]);
   expect(s!.failures).toEqual([]);
 }, 180_000);
 
 test('Enter held on the list row opens the Bot and never answers its card (80x24)', async () => {
   await openGate('/bots', 80, 24, 'Chief');
-  for (let i = 0; i < 40 && !/Chief.*Waiting for you/.test(focused()); i++) await s!.keys.press('tab');
-  expect(focused()).toMatch(/Chief.*Waiting for you/);
+  for (let i = 0; i < 40 && !/Chief.*Needs you/.test(focused()); i++) await s!.keys.press('tab');
+  expect(focused()).toMatch(/Chief.*Needs you/);
   // A held Enter over 1.7 s of the card's clock, nearly three times its arming window: first a terminal's own repeat, then slower
   // (each press is drawn, and opening the Bot takes seconds), but well inside the window. Looked at after every press: a card that
   // was answered on the way may be gone at the end.

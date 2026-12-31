@@ -1,12 +1,12 @@
- Reserve a server                                                     [× Close]
+ ▪ Reserve a server                                                   [× Close]
  Singapore M
  ──────────────────────────────────────────────────────────────────────────────
- │ ◷ Outcome unknown
- │   We couldn't confirm whether your reservation was created. Check again
- │   only looks for it and sends nothing.
+ │ ◷ This may have gone through
+ │   Your order was sent, but no answer came back.
+ │   “Check again” only looks and sends nothing.
 
- If the first request arrived, you’ll see its result without a new charge.
- Otherwise this one goes through now and charges up to $39.00.
+ Try again in 20 s
+
 
 
 
@@ -21,4 +21,4 @@
 
 
  ──────────────────────────────────────────────────────────────────────────────
-                        [Close]  [Send the same request again]   ↻ Check again
+                          [Close]  [Send the same request again]   Check again

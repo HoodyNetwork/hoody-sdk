@@ -1,0 +1,13 @@
+{
+  "answer.photo": "사진 선택",
+  "answer.file": "파일 선택",
+  "answer.sending": "{{of}}개 중 {{n}}번째 보내는 중: {{name}}",
+  "answer.failed": "{{name}} 파일을 보내지 못했어요. 답은 여기에 남아 있어요.",
+  "answer.failedWhy": "{{name}} 파일을 보내지 못했어요. {{why}}",
+  "answer.halted": "답을 아직 보내지 않았어요. 이 카드를 떠날 때 보내기가 멈췄어요. 다시 보내세요.",
+  "answer.notYet": "답을 아직 보내지 않았어요. 확인하고 다시 보내세요.",
+  "answer.onlyPhotos": "{{name}} 파일은 사진이 아니에요. 이 질문은 사진을 요청해요. 답을 보내려면 이 파일을 제거하세요.",
+  "answer.empty": "사진을 추가하거나 답을 쓰세요.",
+  "answer.emptyFile": "파일을 추가하거나 답을 쓰세요.",
+  "answer.away": "Bot에 연결할 수 없어서 지금은 파일을 추가할 수 없어요. 글로는 답할 수 있어요."
+}

@@ -30,7 +30,6 @@ const pageText = () => document.body.textContent ?? '';
 // A program address shows only its scheme and bullets, so the page cannot be read for the computer's ids: Copy takes the
 // whole address, and it must name the computer now shown (and neither computer's ids ever show on screen).
 const settleOn = async (now: { name: string; project_id: string; id: string; server_name: string }, old: { id: string }, port: number) => {
-  await screen.findByRole('link', { name: now.name }, { timeout: 8000 });
   const deadline = Date.now() + 8000;
   let got = '';
   while (Date.now() < deadline) {

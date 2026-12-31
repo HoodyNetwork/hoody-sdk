@@ -26,10 +26,13 @@ vi.mock('@core', async (orig) => {
   return { ...core, useSetupState: (o?: { enabled?: boolean }) => { const r = real(o); return forced.provisioning && r.data ? { ...r, data: { kind: 'provisioning' } } : r; } };
 });
 
+import now from './now/strings.en.json';
 import page from './page';
 import start from './parts/start.strings.en.json';
 import strings from './strings.en.json';
 import './testWaits';
+
+vi.mock('./door', () => ({ withoutServer: () => false })); // the setup itself, behind the closed door (door.ts)
 
 const ov = (patch: Partial<Overview>): Overview => ({
   shared: false,
@@ -124,21 +127,22 @@ describe('home logic', () => {
 describe('home page', () => {
   beforeEach(() => setAskForFixtures(true));
   afterEach(() => setAskForFixtures(false));
-  const greeting = /Good (morning|afternoon|evening)/;
 
-  it('greets the user and shows Start here while a step is not done', async () => {
+  it('is the overview of AI & Bots, and shows Start here while a step is not done', async () => {
     await renderPage(page, { state: 'newAccount', realm: 'all' });
-    expect(await screen.findByRole('heading', { level: 1, name: greeting })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: strings.title })).toBeInTheDocument();
     expect(await screen.findByText(start.title)).toBeInTheDocument();
   });
 
-  it('shows the Ask strip for the computer and links the context line', async () => {
+  it('shows the box to write in; the computers stand below it, each a link, with one to all of them', async () => {
     await renderPage(page);
-    await screen.findByRole('heading', { level: 1, name: greeting });
-    expect(await screen.findByRole('button', { name: strings['ask.submit'] })).toBeInTheDocument();
-    const line = document.querySelector('p[class*="context"]');
-    if (!line) throw new Error('no context line');
-    expect(within(line as HTMLElement).getAllByRole('link').length).toBeGreaterThanOrEqual(2);
+    await screen.findByRole('heading', { level: 1, name: strings.title });
+    await waitFor(() => expect(document.querySelector('[data-ask-box] textarea')).toBeInTheDocument());
+    expect(screen.getByRole('list', { name: strings['ask.chips'] })).toBeInTheDocument();
+    const row = await screen.findByRole('list', { name: now.computers });
+    const to = within(row.parentElement!).getAllByRole('link').map((a) => a.getAttribute('href') ?? '');
+    expect(to.some((h) => /\/computers\?sel=/.test(h)), to.join(' ')).toBe(true);
+    expect(to.some((h) => /\/computers$/.test(h)), to.join(' ')).toBe(true);
   });
 
   it('shows the load error with a retry', async () => {
@@ -214,11 +218,6 @@ describe('home page', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: strings['setup.invite.redeem'] })).toBeDisabled());
   });
 
-  it('asks to pick a computer when several are shown and none is chosen', async () => {
-    await renderPage(page, { state: 'pickOne', computer: false });
-    expect(await screen.findByText(strings['pick.title'])).toBeInTheDocument();
-  });
-
   it('shows provisioning for an account with no computer on a preparation signal, then stalled once the polls run out', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     forced.provisioning = true;
@@ -244,7 +243,7 @@ describe('home page', () => {
 
   it('a returning account sees no Start here, with the Welcome open or not', async () => {
     const a = await renderPage(page, { state: 'allKeys' });
-    await screen.findByText(strings['actions.title']);
+    await screen.findByRole('list', { name: now.computers });
     expect(screen.queryByText(start.title)).toBeNull();
     a.unmount();
     // The Welcome is a short entry: it holds no step list of its own.

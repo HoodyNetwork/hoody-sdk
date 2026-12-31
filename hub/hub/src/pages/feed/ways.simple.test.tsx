@@ -65,16 +65,71 @@ describe('each address opens its view', () => {
   }, 20_000);
 });
 
-test('the keyboard goes only through the card on the screen', async () => {
+test('a waiting article names the Bot and the question, with no picture, answer or tab stop until it comes to the top', async () => {
   await open('cards');
   const isInert = (): boolean[] => [...document.querySelectorAll('[data-feed-stop]')].map((x) => x.querySelector('[data-feed-card]')).filter((x) => x !== null).map((x) => x.hasAttribute('inert'));
-  await expect.poll(() => isInert().length, SOON).toBeGreaterThan(1);
-  expect(isInert().indexOf(false)).toBe(0);
-  expect(isInert().filter((x) => !x)).toHaveLength(1);
+  const question = 'How long will API v1 work?';
+  const row = await screen.findByRole('article', { name: question }, SOON);
+  await expect.poll(() => row.textContent, SOON).toBe(`Chief${question}`);
+  expect(row.querySelector('[data-feed-row-name]')).toBeNull();
+  expect(row.querySelector('svg')).not.toBeNull();
+  expect(row.tabIndex).toBe(-1);
+  expect(row.querySelector('[data-feed-answers], [data-real], a, button, input, textarea, select, [tabindex], [contenteditable]')).toBeNull();
+  expect(isInert()).toEqual([false]);
   await press('Later');
-  await expect.poll(title, SOON).toBe('How long is your guarantee?');
-  expect(isInert().filter((x) => !x)).toHaveLength(1);
-  expect(now().querySelector('[data-feed-card]')).not.toHaveAttribute('inert');
+  await expect.poll(title, SOON).toBe(question);
+  expect(now()).toBe(row);
+  expect(isInert()).toEqual([true, false]);
+  const answer = within(row).getByRole('button', { name: '3 months' });
+  expect(answer).toBeEnabled();
+  answer.focus();
+  await userEvent.keyboard('{ArrowUp}');
+  expect(now()).toHaveFocus();
+  expect(row.querySelector('button')).toBeNull();
+}, 20_000);
+
+test('pressing the second waiting question brings that card without choosing an answer on it', async () => {
+  await open('running');
+  const row = await screen.findByRole('article', { name: 'What should the paid plan cost?' }, SOON);
+  expect(row.querySelector('button')).toBeNull();
+  await userEvent.click(within(row).getByText('What should the paid plan cost?'));
+  expect(now()).toBe(row);
+  expect(within(row).getByRole('button', { name: '$9' })).toBeEnabled();
+  expect(row.querySelector('[data-picked]')).toBeNull();
+}, 20_000);
+
+test('Ignore brings the next question, folded until it comes', async () => {
+  await open('cards');
+  const row = await screen.findByRole('article', { name: 'How long will API v1 work?' }, SOON);
+  expect(row.querySelector('[data-feed-answers]')).toBeNull();
+  await press('Ignore');
+  expect(now()).toBe(row);
+}, 20_000);
+
+test('the introduction waits behind BETA before the first answer, after it and after Undo', async () => {
+  await open('running', '/feed', [reply(routes.answer, () => answers.lost())]);
+  const intro = () => document.querySelector('[data-feed-what]');
+  const words = 'Tap an answer and it carries on.';
+  await screen.findByRole('button', { name: 'BETA' }, SOON);
+  expect(intro()).toBeNull();
+  await userEvent.click(screen.getByRole('button', { name: 'BETA' }));
+  expect(await screen.findByRole('dialog')).toHaveTextContent(words);
+  await userEvent.keyboard('{Escape}');
+  await userEvent.click(within(now()).getByRole('button', { name: /^Landing page/ }));
+  expect(intro()).toBeNull();
+  await userEvent.click(await screen.findByRole('button', { name: 'Undo: Landing page' }, SOON));
+  await expect.poll(() => within(now()).queryByRole('button', { name: /^Landing page/ }), SOON).not.toBeNull();
+  expect(intro()).toBeNull();
+  await userEvent.click(screen.getByRole('button', { name: 'BETA' }));
+  expect(await screen.findByRole('dialog')).toHaveTextContent(words);
+}, 20_000);
+
+test.each(['played', 'chief', 'outPage', 'outSignedOut', 'goesOn', 'cardChanged', 'cardFilled'])('%s has its earlier answers on the Map and keeps the introduction behind BETA', async (state) => {
+  await open(state);
+  expect(feedIn(state).places.some((p) => p.state === 'decided')).toBe(true);
+  expect(document.querySelector('[data-feed-what]')).toBeNull();
+  await userEvent.click(screen.getByRole('button', { name: 'BETA' }));
+  expect(await screen.findByRole('dialog')).toHaveTextContent('Tap an answer and it carries on.');
 }, 20_000);
 
 test('an answer that was refused is not called sent: the line says it and leads back to the card', async () => {
@@ -86,7 +141,7 @@ test('an answer that was refused is not called sent: the line says it and leads 
   });
   await open('cards', '/feed', [refuses]);
   const first = title();
-  await press('Prices first');
+  await press('Plans first');
   await expect.poll(title, SOON).not.toBe(first);
   await expect.poll(line, SOON).toMatch(/^Chief did not need this any more\./);
   expect(line()).not.toContain('Undo');
@@ -104,7 +159,7 @@ test('while sending is being switched off an answer stays here, and it goes out 
     reply(routes.answer, (req) => { sent.push(req.body); return answers.ok(engine('cardLook').answer(feedIn('cardLook').wire.id, 'c50', keyOut('c50')!, req.body as Record<string, unknown>)); }),
   ]);
   await more('Send my answers to the Bot', 'menuitemcheckbox');
-  await press('Prices first');
+  await press('Plans first');
   await wait(1500);
   expect(sent).toEqual([]);
   letGo();

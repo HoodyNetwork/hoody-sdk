@@ -3,10 +3,10 @@
   "workflow": "Fluxo de trabalho",
   "workflow.what": "As mesmas etapas, na mesma ordem. Você inicia sempre que precisar.",
   "loop": "Loop",
-  "loop.what": "Um pedido, repetido em um chat. Termina quando esse chat fecha ou a IA no computador reinicia, e também depois de 50 vezes, a menos que você mude isso. No máximo {{max}} rodam ao mesmo tempo em um computador.",
+  "loop.line": "Um pedido, repetido em um chat enquanto esse chat estiver aberto.",
   "todo": "Tarefa",
   "todo.what": "Uma única coisa a fazer, guardada para depois. Um agente faz quando você pedir.",
   "schedule": "Agendamentos",
-  "schedule.what": "Para um horário definido do dia ou para algo que precisa continuar com tudo fechado. Você também pode pedir a um Bot que faça isso em um horário definido.",
+  "schedule.line": "Para um horário definido do dia ou para o que precisa continuar com tudo fechado.",
   "more": "Mais sobre essas opções"
 }

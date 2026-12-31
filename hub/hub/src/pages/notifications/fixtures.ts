@@ -3,8 +3,9 @@
 // notice moves to the Archive), as the real one does. Each state also carries the fixture browser ("browser",
 // read by fixtureSource) for Get notified, and the abuse notices about the account's servers (the Notices view): every
 // state answers them as `notices` (a normal list), and the notices-* states change only them.
-import { answers, defineFixtures, fixtureBars, fixtureSession, fixtureWorld, manyNames, notificationSummaryRoute, reply, type FixtureRule } from '@core';
+import { answers, versionRoute, botsListRoute, defineFixtures, fixtureBars, fixtureSession, fixtureWorld, manyNames, notificationSummaryRoute, reply, type FixtureRule } from '@core';
 import { abuseRoutes } from './abuse';
+import { computerNoticeRoutes } from './computerNotices';
 import { routes, type BrowserOverride, type Notice, type NoticeType, type Severity } from './data';
 
 const NOW = Date.UTC(2026, 9, 23, 3, 0);
@@ -108,7 +109,6 @@ const DAY = 24 * 60;
 /** What a row carries on the wire beyond the fields every notice has (a notice for everyone, the notice's own link). */
 const wireExtra = new Map<string, Record<string, unknown>>();
 const FAILED = fixtureWorld.computers.find((c) => c.status === 'failed') ?? fixtureWorld.computers[0];
-const RENTED = fixtureWorld.servers.find((v) => v.days !== null && v.days <= 7) ?? fixtureWorld.servers[0];
 const STARTED = fixtureWorld.computers.find((c) => c.status === 'creating') ?? fixtureWorld.computers[0];
 const projectOf = (id: string | undefined) => fixtureWorld.projects.find((p) => p.id === id)?.name ?? fixtureWorld.projects[0]?.name ?? '';
 
@@ -147,7 +147,8 @@ const NEWS_MESSAGE = [
 const feedUnread = feedRows(
   [
     { title: 'Computer failed', message: `${FAILED?.name} on ${FAILED?.server_name} entered FAILED state (host reported error). Try restarting it from Computers in the Hub.`, severity: 'ERROR', type: 'STATUS_UPDATE', min: 14 },
-    { title: 'Server rental expiring soon', message: `Your rental of ${RENTED?.name} (${RENTED?.city}) ends in ${RENTED?.days ?? 3} days. Renew before then to keep it running.`, severity: 'WARNING', type: 'STATUS_UPDATE', min: 95 },
+    // The platform's own words; the open notice itself stands under Server notices.
+    { title: 'Notice about one of your servers', message: 'You received a notice about one of your servers. Open Notifications in your Hub to read it and reply.', severity: 'WARNING', type: 'ANNOUNCEMENT', min: 95 },
     {
       title: 'Hoody SDK and CLI 1.0.2',
       message: NEWS_MESSAGE,
@@ -200,6 +201,14 @@ const incidentUnread = feedRows(
     },
   ],
   0x200,
+  false,
+);
+const needsUnread = feedRows(
+  [
+    { title: 'Computer atlas stopped', message: 'atlas stopped after running out of memory.', severity: 'ERROR', type: 'STATUS_UPDATE', min: 9 },
+    { title: 'Computer borealis stopped', message: 'borealis stopped after running out of memory.', severity: 'ERROR', type: 'STATUS_UPDATE', min: 30 },
+  ],
+  0x280,
   false,
 );
 export const INCIDENT = incidentUnread[0]?.id ?? '';
@@ -314,7 +323,7 @@ export const CAMPAIGN = {
 } as const;
 const feedArchive = feedRows(
   [
-    { title: 'Server rental confirmed', message: `${RENTED?.name} (${RENTED?.city}). Rented for 30 days.`, severity: 'SUCCESS', type: 'STATUS_UPDATE', min: 20 * DAY },
+    { title: 'Support reply', message: 'You have a new reply in a support ticket. Sign in to read it.', severity: 'INFO', type: 'STATUS_UPDATE', min: 20 * DAY },
     // News whose link has no words of its own: the Hub names it by where it goes.
     {
       title: 'Hoody SDK and CLI 1.0.1',
@@ -444,6 +453,7 @@ interface WireMessage {
 interface WireNotice {
   id: string;
   title: string;
+  subject_kind?: 'server' | 'mail';
   server_label: string | null;
   status: 'open' | 'resolved';
   restriction: 'active' | 'lifted' | null;
@@ -462,6 +472,8 @@ export const NOTICE_PLAIN = abuseId(1);
 export const NOTICE_RESOLVED = abuseId(2);
 /** An open notice whose server name the API no longer has (`server_label: null`). */
 export const NOTICE_UNNAMED = abuseId(7);
+/** An open notice about the account's email, which is paused. */
+export const NOTICE_MAIL = abuseId(8);
 /** In 'notices-many' only: the oldest of 130 notices, still open, past the API's first page of 100. */
 export const NOTICE_OLDEST = abuseId(129);
 export const NOTICE_OLDEST_TITLE = 'Cryptocurrency mining reported from your server';
@@ -481,9 +493,11 @@ function abuseNotices(n: number): WireNotice[] {
       id: abuseId(k),
       title: ABUSE_TITLES[k % ABUSE_TITLES.length] as string,
       // One row whose server name the API no longer has.
-      server_label: k === 7 ? null : server,
+      server_label: k === 7 || k === 8 ? null : server,
+      // One about the account's email: no server, and its restriction is a pause of the email.
+      ...(k === 8 ? { subject_kind: 'mail' as const, title: 'Reports of unwanted email from your account' } : {}),
       status: resolved ? 'resolved' : 'open',
-      restriction: k === 0 ? 'active' : k === 2 ? 'lifted' : null,
+      restriction: k === 0 || k === 8 ? 'active' : k === 2 ? 'lifted' : null,
       // The unnamed row also has no recorded send time (the API declares both nullable).
       created_at: k === 7 ? null : created,
       updated_at: updated,
@@ -600,23 +614,65 @@ const browser = (o: Partial<BrowserOverride['env']>, alerts: BrowserOverride['al
   data: { env: { ...ENV_OK, permission: 'default', ...o }, alerts, broken },
 });
 
+/** What programs reported on two computers; every other computer refuses the call, which the page never mentions. */
+const reported = (): FixtureRule[] => {
+  const at = (h: number) => Date.now() - h * 3_600_000;
+  const on: Record<string, { id: number; display_id: string; appname: string; summary: string; body: string; timestamp: number; urgency: string }[]> = {
+    atlas: [
+      { id: 12, display_id: '1', appname: 'my-cli', summary: 'Build finished', body: 'my-cli 2.2.0 was built in 48 seconds.', timestamp: at(1), urgency: 'NORMAL' },
+      { id: 11, display_id: '1', appname: 'restic', summary: 'Backup is late', body: 'The last copy is 3 days old.', timestamp: at(30), urgency: 'CRITICAL' },
+    ],
+    borealis: [{ id: 4, display_id: '1', appname: 'Chromium', summary: 'Download complete', body: 'my-app-staging.log, 18 MB', timestamp: at(5), urgency: 'LOW' }],
+  };
+  const nameOf = (id?: string) => fixtureWorld.computers.find((c) => c.id === id)?.name ?? '';
+  return [
+    reply(computerNoticeRoutes.list, (req) => {
+      const rows = on[nameOf(req.target?.container.id)];
+      return rows ? answers.ok({ success: true, data: { displays: 'all', notifications: rows, count: rows.length, next_cursor: null, has_more: false } }) : answers.refused(403, 'FORBIDDEN');
+    }),
+    reply(computerNoticeRoutes.dismiss, (req) => {
+      const name = nameOf(req.target?.container.id);
+      const ids = (req.body as { notificationIds: number[] }).notificationIds;
+      on[name] = (on[name] ?? []).filter((r) => !ids.includes(r.id));
+      return answers.ok({ success: true, message: `${ids.length} notification(s) dismissed` });
+    }),
+  ];
+};
+
 /** A state: its rules, plus the fixture browser for fixtureSource (keyed on the same array). */
 const state = (rules: FixtureRule[], b: { data: BrowserOverride } = browser({}), notices: FixtureRule[] = abuse()): FixtureRule[] =>
-  Object.assign([...rules, ...notices], { browser: b });
+  Object.assign([...rules, ...notices, ...reported()], { browser: b });
+/** One computer's Bots with a report nobody has looked at; every other computer has no Bots. */
+const reportHome = fixtureWorld.computers.find((c) => c.name === 'atlas')?.id;
+const reportBots = reply(botsListRoute, (req) => answers.ok({
+  items: req.target?.container.id !== reportHome ? [] : [
+    { name: 'Digest', title: 'Morning summary', first_line: 'Three deploys went out and one invoice is still open.', failed: false, h: 2 },
+    { name: 'Notes', title: 'Notes of the week', first_line: 'Five meetings were filed.', failed: false, h: 9 },
+    { name: 'Scout', title: 'Nightly deploy check', first_line: 'The app did not answer, so the check could not run.', failed: true, h: 5 },
+  ].map(({ name, title, first_line, failed, h }, i) => {
+    const at = new Date(Date.now() - h * 3_600_000).toISOString();
+    return { id: name.toLowerCase(), uid: `u-${i}`, realm: 'global', name, pending_gate: null, channels: [], last_activity: at, unseen_report: { seq: 8, at, title, first_line, failed } };
+  }),
+}));
 const normal = () => [...list(unread, archive), ...acks('done')];
 
 export default defineFixtures({
-  default: 'many',
+  default: 'feed',
   states: {
     many: state(normal()),
     // The platform's own notices: what needs the person, news from Hoody with its link, a fold of three alike.
-    feed: state([...list(feedUnread, feedArchive), ...acks('done')]),
+    // One open and one resolved: a person seldom has more. The forty stand in the other states.
+    feed: state([...list(feedUnread, feedArchive), ...acks('done')], browser({}), [...abuseReads(() => abuseStore.slice(1, 3)), abuseReply('done')]),
     empty: state([...list([], []), ...acks('done')]),
+    // Three Bots whose scheduled runs ended while nobody looked, one of them failed, above the notices.
+    'bot-reports': state([...list(feedUnread, feedArchive), ...acks('done'), reportBots, reply(versionRoute, answers.ok({ capabilities: [{ name: 'bot_unseen_report', supported: true, available: true }] }))]),
     'caught-up': state([...list([], archive), ...acks('done')]),
     // Unread notices and nothing read yet: the archive is empty.
     'no-archive': state([...list(feedUnread.slice(0, 2), []), ...acks('done')]),
     // One notice for every account, marked an error.
     incident: state([...list(incidentUnread, []), ...acks('done')]),
+    // Every notice is unread and needs the person: nothing is left for the list.
+    needsOnly: state([...list(needsUnread, []), ...acks('done')]),
     // A sentence address and the notice's own link, both on hoody.com.
     'two-links': state([...list(twoLinksUnread, []), ...acks('done')]),
     // Hoody's campaign notices: pictures (light and dark, light only, one that never loads), official links.

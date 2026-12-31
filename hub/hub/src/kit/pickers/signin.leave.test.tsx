@@ -87,7 +87,7 @@ async function openRouter(over: Partial<Record<Name, Answer[]>>) {
   const f = fake({ pkceStart: [ok({ job_id: 'j1', verification_uri: AUTH })], pkcePoll: [pendingOr()], ...over });
   const onSigned = vi.fn();
   const view = render(<OpenRouterSetup api={f.api} env={env} onSigned={onSigned} onBack={vi.fn()} />);
-  await screen.findByText(strings['or.step3']);
+  await screen.findByText(strings['or.step3'], { exact: false });
   return { ...f, view, onSigned };
 }
 
@@ -96,7 +96,7 @@ async function chatGpt(over: Partial<Record<Name, Answer[]>>) {
   const f = fake({ oauthStart: [ok({ job_id: 'j1', user_code: 'ABCD-1234', verification_uri: 'https://auth.openai.com/codex/device' })], oauthPoll: [pendingGpt()], ...over });
   const onConnected = vi.fn();
   const view = render(<ChatGptSetup api={f.api} env={env} providerId="openai" providerLabel="OpenAI" onConnected={onConnected} onBack={vi.fn()} />);
-  await screen.findByText(strings['gpt.steps']);
+  await screen.findByText(strings['gpt.waiting'], { exact: false });
   return { ...f, view, onConnected };
 }
 

@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Plans & Billing                                                    Wallet $42.50  [Add funds]
- Computers             │  Your computers run on a server. A larger plan lets you run more of them
- Files                 │  or give each one more power.
- Bots                  │
- Email               3 │   Plans   Bare metal   Wallet & usage   Documents
- Domains               │  ━━━━━━━──────────────────────────────────────────────────────────────────────────────────────
- Board                 │
- Demo                  │  (•) Buy a new server  ( ) Upgrade a server 1  Manage servers and renewals                   █
- Vault                 │                                                                                              █
-                       │  Available in Germany, Finland, Singapore · Choose in checkout                               █
-On atlas ▾             │  Plus  ✦ Recommended · 1 on this plan                           $10 / month   Choose Plus →  █
- Programs              │    3 vCPU · 6 GB memory · 75 GB disk · Network up to 50 Mbps                                 █
- Schedules             │    Up to 12 computers · 10 mailboxes @hoody.email · 50 emails a day                          █
- Scripts               │    Host a site or keep a bot running.                                                        █
- Logs                  │    The lowest monthly rate among these plans.                                                █
- Tunnels               │    ▸ Everything in Plus                                                                      █
- Notes                 │                                                                                              █
- AI    Waiting for you │  ─────────────────────────────────────────────────────────────────────────────────────────── █
- VMs                   │  Pro  Shared server                                              $25 / month  [Choose Pro →]
-                       │    6 vCPU · 16 GB memory · 200 GB disk · Network up to 200 Mbps
-                       │    Up to 30 computers · 10 mailboxes @hoody.email · 250 emails a day
-                       │    Build larger projects in parallel.
-                       │    ▸ Everything in Pro
+ Home                  │  Billing                                                       Wallet $42.50  [⋯]   Add funds
+ Computers             │  Manage your servers, check your balance and track AI usage.
+ Files                 │
+ Bots                2 │   Wallet & usage   Plans   Bare metal   Documents
+ Email               3 │  ━━━━━━━━━━━━━━━━─────────────────────────────────────────────────────────────────────────────
+ Addresses             │
+ Apps                  │                                                                                              █
+ Board                 │    ▪ Available balance                            ◷ Next renewals and end dates              █
+ Browsers              │    $42.50                                         Manage servers and renewals                █
+ Demo                  │                                                                                              █
+ Vault                 │    Pays for servers and domains. Bonus and        ▪ Tokyo Workshop                           █
+                       │    Referral credit normally pay for servers       Rental ends Nov 14, 2026                   █
+On atlas ▾             │    only.                                                                                     █
+ Programs              │                                                   ▪ Swift Otter                              █
+ Schedules             │    Review AI usage Your reservations              Renews yearly on Nov 22, 2026 ($108.00)    █
+ Scripts               │                                                                                              █
+ Logs                  │                                                                                              █
+ Tunnels               │                                                                                              █
+ Notes                 │  Your servers                                                          How to cancel a server▀
+ AI    Waiting for you │
+ VMs                   │  / Search                   Filters ▾                                  5 servers  [↻ Refresh]
                        │
-                       │  Paid monthly from your wallet
+                       │    SG Swift Otter                                          ● Active               [Upgrade] ⋯
+                       │    Plus plan · Singapore · Renews yearly on Nov 22, 2026 ($108.00) · $108.00/yr
+                       │     · [■ on ] Auto-renew on · Add $65.50 before this renewal.
 Account                │
-▌Plans & Billing       │  ───────────────────────────────────────────────────────────────────────────────────────────
- Referrals             │
- Keys and tokens       │  Bare metal                                              From $29.90/mo  [Browse machines →]
- API                   │    ▸ Your own physical server  Instant delivery
- Notifications      26 │
- Account               │   Free · $0/mo Up to 3 computers · Your server Vivid Hawk stays on Free.          About Free
-                       │   @ 3 mailboxes @hoody.email · 5 emails a day
+▌Billing               │    JP Tokyo Workshop                                       ● Manual renewal   [Extend rental]
+ Referrals             │    Bare metal · Tokyo · Rental ends Nov 14, 2026 · Up to $35.00 for 30 more days
+ Keys and tokens       │     · It ends on the date shown unless you extend the rental. Adding funds alone doesn't
+ API                   │       extend it.
+ Notifications      16 │
+ Account               │    US Vivid Hawk                                           ● Free
+                       │    Ashburn · No renewal needed · $0
  + Rent servers        │
- Guide                 │  Without a server: 1 mailbox @hoody.email · receive only
+ Guide                 │    Calm Falcon                                ● Billing details unavailable
  Support             2 │
-                       │  Included with every plan
+                       │    Bright Lynx                                ● Billing details unavailable
 hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -3,11 +3,13 @@
 // The switch is the KVM flow of kvm.ts: on a stopped computer it acts (turning off is confirmed), on a running one it
 // asks to stop the computer first; turning on is refused here only on what the computer's row proves (kvm-logic.ts).
 import {
-  AnatomySection, Band, Button, ConfirmDialog, Facts, formatBinaryBytes, HeldBand, LinkButton, Outcome, SettingGroup, SettingRow, SettingSwitch, SubSection,
-  usePageLink, useStrings, type Fact, type SectionState,
+  AnatomySection, Band, Button, ComputerLink, ConfirmDialog, formatBinaryBytes, HeldBand, LinkButton, Outcome, SettingGroup, SettingRow, SettingSwitch,
+  usePageLink, useStringParts, useStrings, type SectionState,
 } from '@kit';
 import { isFramed } from '@core';
+import { FactLines, GaugeRows, type FactLine } from '../../../kit/look';
 import { links as computersLinks } from '../../computers/links';
+import { useVmWindow } from './VmWindows';
 import type { Host } from '../data';
 import { useKvmFacts, useKvmFlow, type KvmFlow, type KvmTarget } from '../kvm';
 import { kvmAction, kvmRefusal } from '../kvm-logic';
@@ -16,8 +18,9 @@ import strings from '../strings.en.json';
 
 const MIB = 1024 * 1024;
 
-/** Renders KVM control and VM room capacity for the selected computer. */
-export function KvmSection({ host }: { host: Host }) {
+/** Renders KVM control and VM room capacity for the selected computer. `covered`: the window "KVM on computers" lies over it,
+ *  lists the same computer and asks its questions, so a linked question is not opened here a second time. */
+export function KvmSection({ host, covered = false }: { host: Host; covered?: boolean }) {
   const t = useStrings(strings);
   const kvmFacts = useKvmFacts(host);
   const flow = useKvmFlow(host.recheck);
@@ -27,7 +30,9 @@ export function KvmSection({ host }: { host: Host }) {
   const caps: Caps | null = ready ? ready.caps : null;
   const kvm: KvmStand = ready ? ready.kvm : facts?.kvm === true ? 'on' : facts?.kvm === false ? 'off' : 'unknown';
 
-  const items: Fact[] = [];
+  const items: FactLine[] = [];
+  const limits: { label: string; amount: string; share: number }[] = [];
+  const shareOf = (used: number, max: number) => (max > 0 ? (used / max) * 100 : 0);
   if (caps) {
     const m = memoryUse(caps);
     if (m.holdsAll) {
@@ -35,26 +40,24 @@ export function KvmSection({ host }: { host: Host }) {
     } else if (m.ceilingBytes === null) {
       items.push({ label: t('host.memory'), value: t('host.memory.valueNoLimit', { used: formatBinaryBytes(m.usedBytes) }) });
     } else {
-      const percent = m.ceilingBytes > 0 ? Math.min(100, Math.round((m.usedBytes / m.ceilingBytes) * 100)) : 0;
-      items.push({
-        label: t('host.memory'),
-        value: t('host.memory.value', { used: formatBinaryBytes(m.usedBytes), total: formatBinaryBytes(m.ceilingBytes) }),
-        meter: { value: percent, label: t('host.memory.meter', { percent }) },
-      });
+      limits.push({ label: t('host.memory'), amount: t('host.budget', { used: formatBinaryBytes(m.usedBytes), max: formatBinaryBytes(m.ceilingBytes) }), share: shareOf(m.usedBytes, m.ceilingBytes) });
     }
-    if (ready && startBlock(ready) === null) {
-      const fits = m.freeForNewVmMib === null ? t('host.fits.noLimit') : m.freeForNewVmMib > 0 ? formatBinaryBytes(m.freeForNewVmMib * MIB) : t('host.fits.none');
-      items.push({ label: t('host.fits'), value: fits });
+    for (const [label, b] of [[t('host.cpus'), caps.budgets.vcpus], [t('host.running'), caps.budgets.vms]] as const) {
+      if (b) limits.push({ label, amount: t('host.budget', { used: b.used, max: b.ceiling }), share: shareOf(b.used, b.ceiling) });
     }
-    for (const [label, b] of [[t('host.running'), caps.budgets.vms], [t('host.cpus'), caps.budgets.vcpus]] as const) {
-      if (!b) continue;
-      const words = t('host.budget', { used: b.used, max: b.ceiling });
-      items.push({ label, value: words, meter: { value: b.ceiling > 0 ? (b.used / b.ceiling) * 100 : 0, label: `${label}: ${words}` } });
-    }
+    // What has no limit to measure against is a line, the largest new VM first: it is what one looks for.
     items.push({ label: t('host.disk'), value: formatBinaryBytes(caps.freeDiskBytes) });
+    if (ready && startBlock(ready) === null) {
+      const fits = m.freeForNewVmMib;
+      items.unshift({ label: t('host.fits'), value: fits === null ? t('host.fits.noLimit') : fits > 0 ? formatBinaryBytes(fits * MIB) : t('host.fits.none') });
+    }
   }
 
-  const target: KvmTarget | null = kvmFacts && host.target ? { id: kvmFacts.id, name: host.name || kvmFacts.name, facts: kvmFacts } : null;
+  const name = host.name || kvmFacts?.name || t('computer.this');
+  const tp = useStringParts(strings);
+  // Plain: the name stands in the switch's own label, where a press turns the switch.
+  const switchLabel = tp('kvm.switch', { name: kvmFacts ? <ComputerLink plain name={name} id={kvmFacts.id} /> : name });
+  const target: KvmTarget | null = kvmFacts && host.target ? { id: kvmFacts.id, name, facts: kvmFacts } : null;
   const action = kvmFacts ? kvmAction(kvmFacts) : null;
   const framed = isFramed();
   const held = target ? flow.held(target.id) : null;
@@ -69,12 +72,14 @@ export function KvmSection({ host }: { host: Host }) {
 
   const kindUnknown = !facts?.kind && ready !== null && !ready.kindKnown;
   const server = facts?.kind ? t(facts.kind === 'bare_metal' ? 'host.server.bare' : 'host.server.shared') : kindUnknown ? t('host.server.unknown') : null;
-  const computerHref = computers ? (host.handle ? computersLinks.item(host.handle) : computersLinks.list) : undefined;
+  const computerHref =computers ? (host.handle ? computersLinks.item(host.handle) : computersLinks.list) : undefined;
 
   // Fold server kind, not-inside/kind-unknown notices, and next-step notes cleanly into the KVM row's help.
   const baseHelp =
     target && next !== null
-      ? t(next === 'start' ? (kvmFacts?.kvm ? 'kvm.done.on' : 'kvm.done.off') : next === 'on' ? 'kvm.next.on' : 'kvm.next.off', { name: target.name })
+      ? next === 'start'
+        ? t(kvmFacts?.kvm ? 'kvm.done.on' : 'kvm.done.off', { name: target.name })
+        : t(next === 'on' ? 'kvm.next.on' : 'kvm.next.off', { name: host.name || kvmFacts?.name || t('computer.thisStart') })
       : kvm === 'notInside'
         ? t('host.note.notInsidePlain')
         : kindUnknown
@@ -88,7 +93,7 @@ export function KvmSection({ host }: { host: Host }) {
                 : kvm === 'off' && facts?.kind !== 'shared'
                   ? t('host.note.kvmOff')
                   : kvm === 'on'
-                    ? t('host.note.kvmOn')
+                    ? t('host.note.kvmOn', { name })
                     : undefined;
   const kvmHelp = !caps && server && baseHelp && blocked !== 'shared' && next === null && kvm !== 'off'
     ? t('host.serverHelp', { server, rest: baseHelp })
@@ -106,12 +111,13 @@ export function KvmSection({ host }: { host: Host }) {
   const hasSwitch = target !== null && action !== null && action.kind !== 'none' && blocked === null;
   const notAllowed = facts?.kind === 'bare_metal' && facts.kvmSupported === false && blocked !== 'notAllowed';
   const hasKvmRow = hasSwitch || kvm !== 'unknown' || blocked !== null || (!caps && server !== null);
-  const hostFacts: Fact[] = [
+  const hostFacts: FactLine[] = [
+    // A name is no figure: it stays a line under the numbers.
     ...(server !== null ? [{ label: t('host.server'), value: server }] : []),
     ...(notAllowed ? [{ label: t('host.allowed'), value: t('host.allowed.no') }] : []),
   ];
   const state: SectionState = host.facts.kind === 'loading' ? { kind: 'loading', rows: 3 } : { kind: 'ready' };
-  const roomFacts: Fact[] = [...hostFacts, ...items];
+  const roomFacts: FactLine[] = [...items, ...hostFacts];
   const unmatched = caps !== null && unmatchedPart(caps);
 
   const failedRefusal = target !== null && held === null && result !== null && result.outcome !== 'done';
@@ -132,12 +138,20 @@ export function KvmSection({ host }: { host: Host }) {
   ) : undefined;
 
   return (
-    <AnatomySection id="vms-computer" title={t('host.title')} description={t('host.about')} state={state} notices={notices}>
+    // The area around it carries the title (view.tsx); what VMs need is the lead's sentence on "KVM on computers".
+    <AnatomySection id="vms-computer" title={t('host.title', { name: host.name || kvmFacts?.name || t('computer.thisStart') })} headless state={state} notices={notices}>
+      {caps && (
+        <>
+          {unmatched && <Band tone="warn" size="table" /* noDetails: a fact of the VM program's answer, no rejection */>{t('host.note.unmatched')}</Band>}
+          {limits.length > 0 ? <GaugeRows label={t('host.room')} items={limits.map(({ label, amount, share }) => ({ id: label, name: label, amount, bar: { share, says: `${label}: ${amount}` } }))} /> : null}
+          <FactLines label={t('host.room')} items={roomFacts} />
+        </>
+      )}
       {hasKvmRow && (
         <SettingGroup>
           {target && hasSwitch ? (
             <SettingSwitch
-              label={t('kvm.switch')}
+              label={switchLabel}
               help={kvmHelp}
               actions={rowAction}
               isSelected={kvmFacts?.kvm === true}
@@ -145,19 +159,13 @@ export function KvmSection({ host }: { host: Host }) {
               isDisabled={framed || busy || waiting}
             />
           ) : (
-            <SettingRow label={t('kvm.switch')} help={kvmHelp} actions={rowAction}>
+            <SettingRow label={switchLabel} help={kvmHelp} actions={rowAction}>
               {kvm !== 'unknown' ? t(`host.kvm.${kvm}`) : server ?? undefined}
             </SettingRow>
           )}
         </SettingGroup>
       )}
-      {caps && (
-        <SubSection title={t('host.room')}>
-          {unmatched && <Band tone="warn" size="table" /* noDetails: a fact of the VM program's answer, no rejection */>{t('host.note.unmatched')}</Band>}
-          <Facts label={t('host.room')} items={roomFacts} layout="plain" columns={3} />
-        </SubSection>
-      )}
-      <KvmDialog flow={flow} />
+      <KvmDialog flow={flow} targets={target && !covered ? [target] : []} />
     </AnatomySection>
   );
 }
@@ -183,13 +191,26 @@ export function KvmOutcome({ flow, id, name }: { flow: KvmFlow; id: string; name
 }
 
 /** The flow's confirm dialog: stop the computer first, or turn KVM off a stopped computer. */
-export function KvmDialog({ flow }: { flow: KvmFlow }) {
+export function KvmDialog({ flow, targets = [] }: { flow: KvmFlow; targets?: readonly KvmTarget[] }) {
   const t = useStrings(strings);
   const a = flow.ask;
+  const questionKey = (id: string, want: boolean, stop: boolean) =>
+    `kvm-${stop ? 'stop-' : ''}${want ? 'on' : 'off'}.${id.slice(-12)}`;
+  useVmWindow(a ? questionKey(a.id, a.want, a.kind === 'stopFirst') : null, flow.cancel, (key) => {
+    if (isFramed() || !key.startsWith('kvm-')) return;
+    const matches = targets.filter((row) => key.endsWith(`.${row.id.slice(-12)}`));
+    const row = matches.length === 1 ? matches[0] : undefined;
+    if (!row || flow.held(row.id) || flow.sending(row.id)) return;
+    const action = kvmAction(row.facts);
+    // Turning KVM on a stopped computer sends immediately. Only questions have links.
+    if (action.kind !== 'turn' || action.step === 'wait' || (action.step === 'set' && action.want)) return;
+    if (key === questionKey(row.id, action.want, action.step === 'stopFirst')) return () => flow.press(row);
+  });
   return (
     <ConfirmDialog
       isOpen={a !== null}
       onOpenChange={(open) => { if (!open) flow.cancel(); }}
+      sign="computer"
       overlayId="vms-kvm-ask"
       title={a ? t(a.kind === 'confirmOff' ? 'kvm.ask.off.title' : a.want ? 'kvm.ask.stopOn.title' : 'kvm.ask.stopOff.title', { name: a.name }) : ''}
       body={a ? t(a.kind === 'confirmOff' ? 'kvm.ask.off.body' : 'kvm.ask.stop.body') : undefined}

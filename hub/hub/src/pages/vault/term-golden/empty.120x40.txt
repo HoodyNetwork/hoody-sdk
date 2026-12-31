@@ -10,7 +10,7 @@
 ▌Vault                 │    Add a value your tools or agents should read by name. You can encrypt it
                        │    with a password first.
 On this computer       │
- Programs              │     + New entry   [↑ Import entries…]
+ Programs & apps       │     + New entry   [↑ Import entries…]
  Schedules             │
  Scripts               │
  Logs                  │

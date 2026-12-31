@@ -1,0 +1,75 @@
+/* A sample desktop: it fills the place it is given, its windows share the width. */
+.desk {
+  container: desk / inline-size;
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 220px;
+  overflow: hidden;
+  background: var(--mon-glass);
+}
+
+/* The picture larger than its place: the Bot at its lower right corner stays outside. */
+.desk[data-sky] > :first-child { inset: 0 -50% -60% 0; }
+
+.windows {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: flex-start; /* a window is as high as its lines; under it the wallpaper shows */
+  gap: var(--sp-4);
+  min-inline-size: 0;
+  padding: var(--sp-5);
+}
+
+.window {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-inline-size: 0;
+  max-inline-size: 760px;
+  max-block-size: 100%;
+  overflow: hidden;
+  border: var(--bw) solid var(--cmd-line);
+  border-radius: var(--r-2);
+  background: var(--cmd-bg);
+  color: var(--cmd-ink);
+}
+
+/* Two windows stand as a person leaves them, not in one row. */
+.window[data-second] { margin-block-start: calc(var(--sp-8) + var(--sp-1)); max-block-size: calc(100% - var(--sp-8) - var(--sp-1)); }
+
+.bar {
+  flex: none;
+  padding: var(--sp-2) var(--sp-3);
+  border-block-end: var(--bw) solid var(--cmd-line);
+  color: var(--cmd-muted);
+  font: var(--t-small);
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: var(--sp-3);
+  overflow: hidden;
+  font: 400 13px/21px var(--font-mono);
+  text-align: start; /* the lines carry dir="ltr": left in every language */
+}
+
+.lines > span {
+  min-block-size: 21px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+
+.lines > [data-tone="quiet"] { color: var(--cmd-muted); }
+.lines > [data-tone="good"] { color: var(--cmd-green); }
+.lines > [data-tone="warn"] { color: var(--cmd-amber); }
+.lines > [data-tone="name"] { color: var(--cmd-blue); }
+
+@container desk (width < 720px) {
+  .window[data-second] { display: none; }
+}

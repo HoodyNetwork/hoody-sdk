@@ -1,0 +1,15 @@
+{
+  "box.model": "Model",
+  "box.default": "{{name}}, model bawaan",
+  "box.busy": "Agen sedang bekerja. Pilihan Anda di sini berlaku mulai pesan Anda berikutnya.",
+  "box.waits": "Agen menunggu jawaban Anda. Pilihan Anda di sini berlaku setelah itu.",
+  "box.later": "Berubah setelah balasan ini selesai",
+  "box.comes": "Chat ini tetap memakai agennya, {{name}}. Percakapannya ikut dibawa.",
+  "box.fresh": "Chat ini tetap memakai agennya, {{name}}. Chat yang baru dimulai kosong.",
+  "box.goOn": "Lanjutkan di chat baru dengan {{name}}",
+  "box.saving": "Mengubah model...",
+  "box.failed": "Model tidak berubah. Coba lagi.",
+  "box.refused": "Agen masih bekerja, jadi model tidak berubah. Coba lagi setelah balasan ini selesai.",
+  "box.unproven": "Model mungkin sudah berubah.",
+  "box.check": "Periksa lagi"
+}

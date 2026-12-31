@@ -63,7 +63,7 @@ test('the Computer filter narrows the list to the computer picked', async () => 
   act(option[0]!, 'press');
   const frame = await s.settle();
   expect(frame).toContain('Staging release notes');
-  expect(frame).toContain('Customer feedback');
+  expect(frame).toContain('User feedback');
   expect(frame).not.toContain('Weekly plan');
   expect(frame).not.toContain('Deploy checklist');
   // The chip now names the computer.

@@ -1,4 +1,6 @@
 {
+  "chooser.make.failed": "Impossible de créer le dossier. Réessayez.",
+  "chooser.make.unsure": "Le dossier a peut-être été créé. Cherchez-le avant de réessayer.",
   "chooser.off.stopped": "Ordinateur à l’arrêt. Démarrez-le pour lire ses fichiers.",
   "chooser.off.starting": "Démarrage en cours. Ses fichiers seront lisibles après le démarrage.",
   "chooser.off.attention": "Vérifiez son état dans « Ordinateurs ». Ses fichiers sont inaccessibles pour le moment.",

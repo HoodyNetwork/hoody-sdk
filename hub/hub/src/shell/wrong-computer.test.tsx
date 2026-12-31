@@ -11,6 +11,7 @@ import { act, renderHook, renderPage, screen, userEvent, waitFor, within } from 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { computers as sample } from '../pages/computers/fixtures';
 import computers from '../pages/computers/page';
+import allStrings from '../pages/computers/parts/inside/all/strings.en.json';
 import type * as OpsModule from '../pages/computers/parts/ops';
 import computersStrings from '../pages/computers/strings.en.json';
 import type { Computer } from '../pages/computers/types';
@@ -60,7 +61,7 @@ describe('a kept link to B while the top bar shows A', () => {
     Delete: async () => {
       await userEvent.click((await screen.findAllByRole('button', { name: /More actions/ }, LONG))[0]!);
       await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(strings['action.delete']) }));
-      await screen.findByText('Delete sync-photos?');
+      await screen.findByText('Delete sync-assets?');
       await userEvent.click(screen.getAllByRole('button', { name: strings['action.delete'] }).at(-1)!);
     },
   };
@@ -93,6 +94,9 @@ describe('Computers: two with one name and the same last four characters', () =>
 
   it('ticking one and Stop goes to one computer, the ticked one', async () => {
     await openList();
+    // The boxes come with "Select computers".
+    await userEvent.click(screen.getByRole('button', { name: allStrings.more }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: allStrings.pick }));
     await userEvent.click(within(rows()[1]!).getByRole('checkbox'));
     expect(rows().map((r) => within(r).getByRole<HTMLInputElement>('checkbox').checked)).toEqual([false, true]);
     await userEvent.click(await screen.findByRole('button', { name: computersStrings['bulk.stop'] }));

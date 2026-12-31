@@ -4,6 +4,7 @@
 //
 // Contract, in plain words:
 //   - useChatAttention() is the observer; the shell mounts it once (shell/live.tsx), for every page. It reads GET /gates
+//     and, only for notes or an agent offering chat_card_status, GET /sessions
 //     page 1 of the top bar's computer and realm, through the AI page's own read (chat-lists.ts chatListReads: one query
 //     key, so on /ai one read per tick serves both) and its realm rule (chatListRealm: `all`, or the plain listing once
 //     the agent refused `all` with 400 realm_scope_unsupported). It reads again SLOW_MS after the last answer, from
@@ -17,7 +18,7 @@
 //     a Bot's own session. The Ask registry ORs "such a gate whose chat no engine holds" into anyWaiting.
 //   - Notes (left running): noteLeftRunning() records a chat the last holder let go while its turn ran ({computer, realm,
 //     sid}, the time), at most NOTES_MAX per account (the newest kept) and NOTE_TTL_MS each; clearChatNote() drops one
-//     when the chat is opened again. While the shown computer has notes, the observer also reads GET /sessions page 1
+//     when the chat is opened again. The observer reads saved approvals on GET /sessions page 1
 //     (the AI page's read again) and records each noted chat's state there (`last`). chatNotes() lists them; the AI page
 //     marks a noted chat "Turn ended" once it is idle (never "finished": idle follows a failed turn too) and "Closed"
 //     once closed.
@@ -25,12 +26,13 @@
 //     of this tab. Every storage step is wrapped: without storage the notes still work for the page's life.
 //   - No browser alert comes from here.
 import { SLOW_MS, MAX_BACKOFF, listSource, emit, setFound, countedGates, noteChatStates, useChatNotes } from './chat-attention.pure';
+import { useCapableComputers } from './agent-capabilities';
 export { SLOW_MS, NOTES_MAX, NOTE_TTL_MS, onChatAttention, chatAttentionRev, useChatAttentionRev, attentionGates, countedGates, noteLeftRunning, clearChatNote, chatNotes, noteChatStates, noteMark, useChatNotes, seedAttentionForTests, resetChatAttentionForTests } from './chat-attention.pure';
 export type { AttentionGates, ChatNote } from './chat-attention.pure';
 import { useVisible } from './chat-attention.web';
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { agentHeld, useAgentBackoffRev } from './agent-backoff';
-import { chatListRealm, chatPlace, markPinned, onPinned, pinnedRev, type ChatGatePage, type ChatListIn, type ChatSessionPage } from './chat-lists';
+import { chatWaits, type ChatSession, chatListRealm, chatPlace, markPinned, onPinned, pinnedRev, type ChatGatePage, type ChatListIn, type ChatSessionPage } from './chat-lists';
 import { useCurrentComputer } from './computer';
 import { queryClient, useCore } from './query';
 import { useRealms } from './realms';
@@ -68,7 +70,7 @@ function answeredKey(hash: string): boolean {
 }
 
 /** The shell's chat-attention observer (see the contract). Mount once. */
-export function useChatAttention(): void {
+export function useChatAttention(): readonly ChatSession[] {
   const core = useCore();
   const target = useCurrentComputer();
   const realms = useRealms();
@@ -104,24 +106,46 @@ export function useChatAttention(): void {
 
   // The gates that count, for this account and computer: from the last answer that has not failed since. None while the
   // computer is held: an answer from before the hold proves nothing now.
-  const served = realms.rows ? realms.rows.map((r) => r.id) : null;
-  const gates = on && !held && gq.data && !gq.isError ? countedGates(gq.data.gates, shown, served) : null;
-  const computer = target?.container.id ?? '';
-  const gk = gates ? JSON.stringify(gates.map((g) => [g.realm, g.sid])) : '';
-  useEffect(() => {
-    setFound(gates && account ? { account, computer, gates } : null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- gk names the gates
-  }, [account, computer, gk, gates === null]);
-  useEffect(() => () => setFound(null), []);
 
-  // The noted chats of this computer: one sessions read, while there are any.
+  const computer = target?.container.id ?? '';
   const noted = useChatNotes(computer).length > 0;
+  const canReadCards = useCapableComputers(target ? [target] : [], 'chat_card_status', reads).has(computer);
+  const readSessions = reads && (noted || canReadCards);
+
   const sName = here ? 'chats.sessionsHere' : 'chats.sessions';
   const sHash = listSource.useQueryHash(sName, p);
-  const sq = listSource.useQuery<ChatSessionPage, ChatListIn>(sName, p, { enabled: reads && noted && !answeredKey(sHash), refetchInterval: false });
-  useTick(sq, reads && noted);
-  const rows = sq.data && !sq.isError ? sq.data.sessions : null;
+  const sq = listSource.useQuery<ChatSessionPage, ChatListIn>(sName, p, { enabled: readSessions && !answeredKey(sHash), refetchInterval: false });
+  useTick(sq, readSessions);
+  const rows = on && !held && sq.data && !sq.isError ? sq.data.sessions : null;
   useEffect(() => {
     if (rows && account && computer) noteChatStates(account, computer, rows);
   }, [rows, account, computer]);
+
+  const served = realms.rows ? realms.rows.map((r) => r.id) : null;
+  const cards = useMemo(() => {
+    if (!canReadCards) return [];
+    const allowed = new Set(realms.rows?.map((r) => r.id));
+    const unique = new Map<string, ChatSession>();
+    for (const row of rows ?? []) {
+      if (!row.cardStatus || row.agent === 'bot' || row.origin || !row.firstMessage?.trim()) continue;
+      if (!allowed.has(row.realm) || (shown !== 'all' && row.realm !== shown)) continue;
+      unique.set(`${row.realm}/${row.id}`, row);
+    }
+    return [...unique.values()];
+  }, [canReadCards, rows, realms.rows, shown]);
+  const saved = useMemo(() => cards.filter(chatWaits), [cards]);
+  const statuses = cards.flatMap((row) => row.cardStatus ? [{ sid: row.id, realm: row.realm, status: row.cardStatus }] : []);
+  const live = on && !held && gq.data && !gq.isError ? countedGates(gq.data.gates, shown, served) : null;
+  const gates = live ?? (cards.length ? [] : null);
+  for (const row of saved) {
+    if (gates && !gates.some((g) => g.realm === row.realm && g.sid === row.id)) gates.push({ realm: row.realm, sid: row.id });
+  }
+
+  const gk = gates ? JSON.stringify([statuses, gates.map((g) => [g.realm, g.sid])]) : '';
+  useEffect(() => {
+    setFound(gates && account ? { account, computer, gates, ...(statuses.length ? { cards: statuses } : {}) } : null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- gk names the gates and card statuses
+  }, [account, computer, gk, gates === null]);
+  useEffect(() => () => setFound(null), []);
+  return saved;
 }

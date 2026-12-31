@@ -6,26 +6,27 @@
 //
 // The person may be writing to the Bot beside it. Nothing here takes the keyboard from them (Run's `beside`), and no answer leaves
 // the Bot's page: only the line about the other Bots' questions leads to the Feed's page, and Gate where this computer has no Feeds.
-import { Button, Drawing, ErrorState, Heading, IconButton, SettingGroup, SettingRow, Stack, artFeed, useDrawer, useGo, useStrings } from '@kit';
+import { Button, ErrorState, IconButton, SettingGroup, SettingRow, Stack, useDrawer, useGo, useSearchParam, useStrings } from '@kit';
 import { useCore } from '@core';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useBots, useOpenToVisitors, type FeedBots } from './bots';
-import { changes, feedsNow, useAccess, useAt, useChange, useFeeds, useNewFeeds, useWaitingAnswers, type At } from './data';
-import { keepBegun, useKept } from './keep';
-import { NEW, byNeed, links, type FeedSheet } from './links';
+import { changes, feedsNow, useAccess, useAt, useChange, useFeeds, useWaitingAnswers, type At } from './data';
+import { useHere } from './here';
+import { useKept } from './keep';
+import { EXAMPLE, NEW, byNeed, links, type FeedSheet } from './links';
 import { BOTS_MOST, refusalWords } from './parts/AboutFields';
 import { Begin } from './parts/Begin';
 import { BotSignIn } from './parts/BotWaits';
+import { EmptyFeed, Example } from './parts/Example';
 import { Frame, Reading, Said, Stop } from './parts/Frame';
 import { Instead } from './parts/Panel';
 import { Run } from './parts/Run';
-import { SettingsSheet } from './parts/SettingsSheet';
+import { SettingsSheet, useBegunActions, type FeedGone } from './parts/SettingsSheet';
 import { Start } from './parts/Start';
 import type { Feed } from './types';
 import pageStrings from './strings.en.json';
 import strings from './parts/Beside.strings.en.json';
 import first from './parts/First.strings.en.json';
-import s from './feed.module.css';
 
 interface Which {
   bot: string;
@@ -44,6 +45,8 @@ export default function Beside({ target, onTarget, end, menuAt }: { target: stri
   // The Bot's key is core's botKeyOf: computer~realm~id.
   const [computer = '', realm = '', bot = '', named = ''] = target.split('~');
   const key = `${computer}~${realm}~${bot}`;
+  // Only what a Feed looks like: it reads nothing, so the host can show it for a Bot of another computer or realm too.
+  if (named === EXAMPLE) return <Example />;
   return <Place key={`${gen} ${key}`} bot={bot} named={named} end={end} menuAt={menuAt} onShown={(feed) => onTarget?.(feed === '' ? key : `${key}~${feed}`)} />;
 }
 
@@ -76,6 +79,9 @@ function Mine({ at, bot, named, onShown, end, menuAt }: Which & { at: At }) {
   useWaitingAnswers(at, kept);
   const bots = useBots(at);
   // The Feed on show: the one the host names, until another is chosen here.
+  const [win, setWin] = useSearchParam('win');
+  const shownWindow = useRef(win);
+  useEffect(() => { shownWindow.current = win; }, [win]);
   const [pick, setPick] = useState({ named, id: named });
   const id = pick.named === named ? pick.id : named;
   /** The sheet that is open, and the Feed it was opened over. */
@@ -87,12 +93,14 @@ function Mine({ at, bot, named, onShown, end, menuAt }: Which & { at: At }) {
   const mine = (list.data ?? []).filter((f) => f.bots.includes(bot) || f.id === made);
   // Its own questions, as the Bots page counts them: both name the same Feed then.
   const need = (f: Feed) => ({ state: f.state, waiting: f.attached?.find((a) => a.bot === bot)?.waiting ?? 0 });
-  /** Whether a new Feed is begun for this Bot: while it is in none, its questions go on by themselves, until one goes back from
-   *  them (`left`). */
-  const begun = useNewFeeds().some((b) => b.bot === bot);
+  const here = useHere();
+  const { begun: drafts, clear } = useBegunActions(at);
+  // A Bot in no Feed resumes its questions automatically until the person presses Close.
+  const begun = drafts.some((b) => b.bot === bot);
   const [left, setLeft] = useState(false);
   /** The questions were opened by a press in here: the first one gets the keyboard then, else it stays where it is. */
   const [began, setBegan] = useState(false);
+  const [asking, setAsking] = useState(bot);
   const isVisited = useOpenToVisitors(at)(bot);
   const isNew = !isVisited && (id === NEW || (mine.length === 0 && begun && !left));
   const feed = isNew ? undefined : mine.find((f) => f.id === id) ?? [...mine].sort((a, b) => byNeed(need(a), need(b)))[0];
@@ -115,37 +123,49 @@ function Mine({ at, bot, named, onShown, end, menuAt }: Which & { at: At }) {
   // A sheet ends with its Feed: over the one that comes in its place (the Bot was taken out of the first, or the host names
   // another) the next change in Settings would go to a Feed nobody opened them for.
   if (open && open.feed !== feed?.id) setOpen(null);
+  // Start over can let another Bot ask, the first one of that Feed. Once those questions are left the next ones are this Bot's
+  // again, also when the host opens them.
+  if (!isNew && asking !== bot) setAsking(bot);
   const shown = list.data && !isMissing ? now ?? '' : null;
   useEffect(() => { if (shown !== null && shown !== named) onShown(shown); }, [shown, named, onShown]);
   if (list.isError && (!list.data || isMissing)) return <Said><ErrorState size="sm" title={p('read.failed')} error={list.error} onRetry={() => void refetch()} /></Said>;
   if (!list.data || !kept || isMissing) return <Reading />;
   const show = (next: string): void => { setOpen(null); setPick({ named, id: next }); };
-  const begin = (): void => { setLeft(false); setBegan(true); show(NEW); };
+  const begin = (asker = bot): void => { setAsking(asker); setLeft(false); setBegan(true); show(NEW); };
+  const gone: FeedGone = (target, restart) => {
+    if (!here() || shownWindow.current !== win) return;
+    if (win?.startsWith('feed-')) setWin(undefined, { replace: true });
+    if (restart) {
+      const asker = target.bots[0] ?? '';
+      clear(asker);
+      begin(asker);
+    } else if (target.id === feed?.id) show('');
+  };
   const started = mine.find((f) => f.id !== feed?.id && f.state !== 'new');
   if (isNew) {
-    /** What one goes back to: a Feed this Bot is in, else the list of those it can be put into. */
+    /** Close returns to a Feed this Bot is in, or to its page for starting one. */
     const other = started ?? mine[0];
     const leave = (): void => { setLeft(true); show(other?.id ?? ''); };
     return (
       <Begin
         at={at}
-        bot={bot}
+        key={asking}
+        bot={asking}
+        onGone={gone}
         feeds={list.data}
         bots={bots}
         onFeed={show}
         onNewFeed={begin}
         onMade={(id) => { setMade(id); onShown(id); }}
-        onLeave={list.data.length > 0 ? leave : undefined}
-        leaveSays={other ? t('backTo', { feed: other.name }) : t('putTitle', { bot: bots.nameOf(bot) ?? bot })}
-        onDropped={leave}
+        onLeave={leave}
         takesFocus={began}
       />
     );
   }
-  if (!feed) return <NoFeed at={at} bot={bot} bots={bots} feeds={list.data} onBegin={begin} />;
+  if (!feed) return <NoFeed at={at} bot={bot} bots={bots} feeds={list.data} onBegin={() => begin()} />;
   const sheet = open?.feed === feed.id ? open.sheet : null;
   if (feed.state === 'new') {
-    const settings = sheet === 'settings' && <SettingsSheet at={at} feed={feed} inline={inDrawer} onClose={() => setOpen(null)} onGone={() => show('')} />;
+    const settings = sheet === 'settings' && <SettingsSheet at={at} feed={feed} inline={inDrawer} onClose={() => setOpen(null)} onGone={gone} />;
     if (settings && inDrawer) return <Instead title={p('set.title')} onBack={() => setOpen(null)}>{settings}</Instead>;
     return (
       <>
@@ -157,6 +177,7 @@ function Mine({ at, bot, named, onShown, end, menuAt }: Which & { at: At }) {
           bots={bots}
           onFeed={show}
           onNewFeed={begin}
+          onGone={gone}
           onSettings={() => setOpen({ feed: feed.id, sheet: 'settings' })}
           {...(started ? { onLeave: () => show(started.id), leaveSays: t('backTo', { feed: started.name }) } : {})}
         />
@@ -177,7 +198,7 @@ function Mine({ at, bot, named, onShown, end, menuAt }: Which & { at: At }) {
       onSheet={(next) => setOpen(next && { feed: feed.id, sheet: next })}
       onFeed={show}
       onNewFeed={begin}
-      onGone={() => show('')}
+      onGone={gone}
     />
   );
 }
@@ -187,12 +208,13 @@ function GoOn({ onPress }: { onPress: () => void }) {
   return <Button size="sm" chip={false} onPress={onPress}>{t('top.goOn')}</Button>;
 }
 
-/** The Bot is in no Feed: put into one that is there, or a new one with it. One that is open to visitors can be in none. */
+/** The Bot is in no Feed: an example of one, a new one with it, or into one that is there. One that is open to visitors can be in none. */
 function NoFeed({ at, bot, bots, feeds, onBegin }: { at: At; bot: string; bots: FeedBots; feeds: readonly Feed[]; onBegin: () => void }) {
   const p = useStrings(pageStrings);
   const t = useStrings(strings);
   const tf = useStrings(first);
-  const begun = useNewFeeds().find((b) => b.bot === bot)?.said.length ?? 0;
+  const { begun: drafts, clear } = useBegunActions(at);
+  const begun = drafts.find((b) => b.bot === bot);
   const update = useChange(changes.update);
   const list = useFeeds();
   const [asked, setAsked] = useState('');
@@ -222,17 +244,11 @@ function NoFeed({ at, bot, bots, feeds, onBegin }: { at: At; bot: string; bots: 
   };
   const busy = reading === 'now' || update.running;
   if (feeds.length === 0) {
-    return <Stop size="sm" icon="page-feed" picture={<Drawing art={artFeed} />} title={t('none', { bot: name })} body={t('noneBody')} action={<Button variant="primary" literal onPress={onBegin}>{t('start', { bot: name })}</Button>} />;
+    return <EmptyFeed title={t('none', { bot: name })} body={t('noneBody')} bot={name} action={<Button variant="primary" literal onPress={onBegin}>{t('start', { bot: name })}</Button>} />;
   }
   return (
-    <div className={s.besideNone}>
+    <EmptyFeed title={t('none', { bot: name })} body={t('noneBody')} bot={name} action={begun ? undefined : <Button variant="primary" literal onPress={onBegin}>{t('start', { bot: name })}</Button>}>
       <Stack gap={5}>
-        {/* On the edge of the rows below it: one column, from the first word to the last button. */}
-        <div className={s.besideHead}>
-          <div className={s.besideArt}><Drawing art={artFeed} /></div>
-          <Heading>{t('none', { bot: name })}</Heading>
-          <span className={s.sideText}>{t('noneBody')}</span>
-        </div>
         <SettingGroup title={t('putTitle', { bot: name })}>
           {feeds.map((f) => {
             const isFull = f.bots.length >= BOTS_MOST;
@@ -249,17 +265,15 @@ function NoFeed({ at, bot, bots, feeds, onBegin }: { at: At; bot: string; bots: 
               />
             );
           })}
-          {begun > 0
-            ? (
-              <SettingRow
-                label={tf('begunNew', { n: begun })}
-                actions={<><GoOn onPress={onBegin} /><IconButton size="sm" icon="trash" label={tf('drop')} onPress={() => keepBegun({ key: at.key, computer: at.target.container.id, bot }, [])} /></>}
-              />
-            )
-            : <SettingRow label={t('newFeed')} help={t('newHelp', { bot: name })} actions={<Button size="sm" chip={false} aria-label={t('startNew', { bot: name })} onPress={onBegin}>{t('begin')}</Button>} />}
+          {begun && (
+            <SettingRow
+              label={tf('begunNew', { n: begun.said.length })}
+              actions={<><GoOn onPress={onBegin} /><IconButton size="sm" icon="trash" label={tf('drop')} onPress={() => clear(bot)} /></>}
+            />
+          )}
         </SettingGroup>
         {update.outcome === 'failed' && <BotSignIn key={update.attempt} at={at} error={update.error} onAgain={() => void put(asked)} />}
       </Stack>
-    </div>
+    </EmptyFeed>
   );
 }

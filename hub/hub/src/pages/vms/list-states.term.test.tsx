@@ -14,6 +14,7 @@ import { act, queryAllByRole, semanticsOf, type Role, type SemNode } from '../..
 import { requestLog } from './fixtures';
 import { kvmLog, lifecycleLog, resetKvmFixtures } from './fixtures.kvm';
 import { changeLog, resetPowerFixtures } from './fixtures.power';
+import { interpolate } from '@kit';
 import strings from './strings.en.json';
 
 let s: PageSession | null = null;
@@ -23,6 +24,7 @@ afterEach(() => { s?.close(); s = null; });
 const say = (key: keyof typeof strings, vars: Record<string, string> = {}): string =>
   strings[key].replace(/\{\{(\w+)\}\}/g, (_, k: string) => vars[k] ?? '');
 const ATLAS = { name: 'atlas' };
+const HOST = interpolate(strings['host.title'], ATLAS);
 const tree = (): SemNode[] => { const r = s!.renderer as unknown as { root: never; stdin: never }; return semanticsOf({ root: r.root, stdin: r.stdin }); };
 const all = (role: Role, name: string | RegExp): SemNode[] => queryAllByRole(tree(), role, { name });
 const flat = (ns: SemNode[], out: SemNode[] = []): SemNode[] => { for (const n of ns) { out.push(n); flat(n.children, out); } return out; };
@@ -56,7 +58,7 @@ for (const fx of [null, 'error', 'empty', 'unreachable', 'kvm-stopped'] as const
     expect(title).toBeGreaterThan(0);
     expect(title).toBeLessThan(lines.length - 4);
     // "This computer" is still there, after the list.
-    const host = all('region', strings['host.title'])[0];
+    const host = all('region', HOST)[0];
     const list = all('region', strings['list.title'])[0];
     expect(host).toBeDefined();
     expect(list).toBeDefined();
@@ -111,7 +113,7 @@ test('a server that does not allow VMs offers no New VM, and the empty list says
   expect(all('button', strings['create.open']).length).toBe(0);
   expect(all('button', `+ ${strings['create.open']}`).length).toBe(0);
   expect(says(strings['list.empty.notAllowed'])).toBe(true);
-  expect(says(strings['list.empty.body'])).toBe(false);
+  expect(says(interpolate(strings['list.empty.body'], ATLAS))).toBe(false);
 }, 120_000);
 
 // ── 5. KVM row inline notices and next steps ─────────────────────────────────────────────
@@ -119,14 +121,14 @@ test('KVM on and not usable inside: folded into the KVM row with Open Computers'
   await open({ fx: 'kvm-not-inside', cols: 120, rows: 60 });
   clean();
   expect(says(strings['host.note.notInsidePlain'])).toBe(true);
-  expect(inSection(strings['host.title'], 'link', strings['st.openComputers']).length).toBe(1);
+  expect(inSection(HOST, 'link', strings['st.openComputers']).length).toBe(1);
 }, 120_000);
 
 test('a server kind that could not be checked: folded into the KVM row with Check again', async () => {
   await open({ fx: 'kind-not-known', cols: 120, rows: 60 });
   clean();
   expect(says(strings['host.note.kindUnknown'])).toBe(true);
-  expect(inSection(strings['host.title'], 'button', strings['st.check']).length).toBe(1);
+  expect(inSection(HOST, 'button', strings['st.check']).length).toBe(1);
 }, 120_000);
 
 test('memory held by something unmatched: a warning line under Room for VMs', async () => {
@@ -167,7 +169,7 @@ test('a VM that was not created: its removal lives inside its row menu', async (
   act(more!, 'click');
   await s!.settle();
   const items = queryAllByRole(tree(), 'menuitem');
-  expect(items.map((i) => i.name)).toEqual([`${say('delete.remove.named', { vm: 'import-1' })}…`]);
+  expect(items.map((i) => i.name)).toEqual(['Copy', `${say('delete.remove.named', { vm: 'import-1' })}…`]);
 }, 120_000);
 
 test('a search that hides every row counts 0 of all the VMs', async () => {

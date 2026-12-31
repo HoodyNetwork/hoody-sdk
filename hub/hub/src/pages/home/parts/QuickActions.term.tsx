@@ -5,29 +5,11 @@
 // mark has no cell form. Which tiles show, where they lead and the More links are the web file's rules.
 import { Link, Widget, useStrings } from '@kit';
 import { Box, Text } from '@term/prim';
-import { links as ai } from '../../ai/links';
-import { links as board } from '../../board/links';
-import { links as bots } from '../../bots/links';
-import { links as computers } from '../../computers/links';
-import { links as keys } from '../../keys/links';
-import { links as schedules } from '../../schedules/links';
-import { links as vault } from '../../vault/links';
-import { links as scripts } from '../../scripts/links';
 import strings from '../strings.en.json';
 import { tilesFor, type TileDef, type TileId } from '../logic';
-import { usePageTarget } from './usePageTarget';
 import type * as Web from './QuickActions';
+import { useTargets } from './useTargets';
 
-const PATH: Record<TileId, string> = {
-  bot: bots.newBot(),
-  board: board.board,
-  script: scripts.new,
-  schedule: schedules.create,
-  keys: keys.list,
-  vault: vault.list,
-  ai: ai.connect(),
-  computer: computers.create,
-};
 const BODY = { bot: 'actions.bot.body', board: 'actions.board.body', script: 'actions.script.body', schedule: 'actions.schedule.body' } as const;
 const bodyKey = (id: TileId) => (id in BODY ? BODY[id as keyof typeof BODY] : undefined);
 /** Tiles a line, as the web's grid. */
@@ -37,17 +19,7 @@ type Resolved = TileDef & { href: string; asPage: boolean };
 
 export const QuickActions: typeof Web.QuickActions = ({ hasComputer, title }) => {
   const t = useStrings(strings);
-  // One link read per page in a fixed order (the web file's useTargets).
-  const targets: Partial<Record<TileId, { href: string; asPage: boolean } | null>> = {
-    bot: usePageTarget('bots', PATH.bot),
-    board: usePageTarget('board', PATH.board),
-    script: usePageTarget('scripts', PATH.script),
-    schedule: usePageTarget('schedules', PATH.schedule),
-    keys: usePageTarget('keys', PATH.keys),
-    vault: usePageTarget('vault', PATH.vault),
-    ai: usePageTarget('ai', PATH.ai),
-    computer: usePageTarget('computers', PATH.computer),
-  };
+  const targets = useTargets();
   const tiles = tilesFor({ hasComputer }).flatMap((tile): Resolved[] => {
     const target = targets[tile.id];
     return target ? [{ ...tile, ...target }] : [];

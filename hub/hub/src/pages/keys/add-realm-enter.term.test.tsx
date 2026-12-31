@@ -38,6 +38,12 @@ test('New key: Enter in "Add a realm by its id" ticks that realm, sends nothing 
   await p.settle();
   // Positive control: the realm is listed and not ticked yet.
   expect(acme()?.states.checked).toBe(false);
+  // The id's field is inside a closed fold of the same name, and is drawn only once the fold is open.
+  const fold = (): SemNode => find((n) => n.role === 'button' && n.name === strings['nk.add'], 'the fold of the id', 'press');
+  expect(fold().states.expanded).toBe(false);
+  act(fold(), 'press');
+  await p.settle();
+  expect(fold().states.expanded).toBe(true);
   act(find(named(strings['nk.add']), 'Add a realm by its id', 'type'), 'type', REALM_B);
   await p.settle();
   expect(find(named(strings['nk.add']), 'Add a realm by its id', 'type').value).toBe(REALM_B);

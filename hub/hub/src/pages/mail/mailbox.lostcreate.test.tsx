@@ -4,7 +4,7 @@
 //   - the offered domains' Try again inside New mailbox reads only the domains again: the drawer
 //     stays open with the typed name (the page's loading never replaces the screen);
 //   - the Home widget's compact Create mailbox is a text button that opens New mailbox;
-//   - Email not offered yet: the rail has no Compose that could only be off;
+//   - Email not offered yet, or no mailbox yet: the page has no Compose that could only be off;
 //   - a verified domain with every record found says Check now finishes setup.
 import { afterEach, describe, expect, it } from 'vitest';
 import { act, cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
@@ -87,7 +87,7 @@ describe('the Home widget with no mailbox yet', () => {
 });
 
 describe('Email not offered yet', () => {
-  it('the rail has no Compose', async () => {
+  it('the page has no Compose', async () => {
     await renderPage(page, { state: 'notPilot' });
     await screen.findByText(strings['notYet.title'], undefined, WAIT);
     await waitFor(() => expect(document.querySelector('[aria-busy="true"]')).toBeNull(), WAIT);
@@ -95,9 +95,11 @@ describe('Email not offered yet', () => {
     expect(screen.queryByText(strings['compose.noBoxYet'])).toBeNull();
   });
 
-  it('an account offered a domain still has the rail\'s Compose', async () => {
+  it('an account offered a domain gets its first step instead: Create mailbox, on, and no Compose that could only be off', async () => {
     await renderPage(page, { state: 'firstUse' });
-    expect(await screen.findByRole('button', { name: strings['compose'] }, WAIT)).toBeInTheDocument();
+    const create = await screen.findByRole('button', { name: strings['empty.mail.action'] }, WAIT);
+    await waitFor(() => expect(create.getAttribute('aria-disabled')).not.toBe('true'), WAIT);
+    expect(screen.queryByRole('button', { name: strings['compose'] })).toBeNull();
   });
 });
 

@@ -1,0 +1,42 @@
+/* Pause and Stop everything: one small quiet button at the end of a head, on its line in every state. */
+.foot {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-1);
+  max-inline-size: 100%;
+}
+
+/* Narrow, so the head's own words stand whole also in a phone's menu; as exact as the kit's own rule for a small button, which it replaces. */
+.foot[data-menu-below] button:is(.offer, .stands) {
+  padding-inline: 6px var(--sp-half);
+}
+
+/* Quieter than the head it stands in; paused, or perhaps paused, it speaks in full ink. */
+.foot .offer {
+  color: var(--hx-muted);
+  font-weight: 500;
+}
+
+.foot .offer[data-hovered] {
+  color: var(--hx-ink);
+}
+
+.foot .stands {
+  color: var(--hx-ink);
+  font-weight: 600;
+}
+
+/* A change that was refused says so on a line of its own under the head; the button keeps its place in it. */
+.foot:has(> [data-pause]) {
+  display: contents;
+}
+
+.foot > [data-pause] {
+  flex: 1 0 100%;
+  box-sizing: border-box;
+  padding-block: 0 6px;
+  padding-inline: 10px var(--sp-1);
+}

@@ -1,25 +1,25 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Shop with examples
+ Home                  │  App with examples
  Computers             │
- Files                 │  · Nothing is connected yet. Needs: orders of the shop · the server of the                   █
- Bots                1 │    shop · the restock script                                                                 █
+ Files                 │  · Nothing is connected yet. Needs: sign-ups for the app · the app server ·                  █
+ Bots                1 │    the backup script                                                                         █
  Email                 │     Connect                                                                                  █
- Domains               │  ── Orders today ────────────────────────────────────────────────────────────────── Example ─█
+ Domains               │  ── Sign-ups today ──────────────────────────────────────────────────────────────── Example ─█
  Board                 │  12                                                                                          █
  Demo                  │  ▲ 3 more than before                                                                        █
  Vault                 │  ▅▇▅█▆▆▇                                                                                     █
                        │                                                                                              █
-On atlas ▾             │  ── Sales today ─────────────────────────────────────────────────────────────────── Example ─█
- Programs              │  €240.50                                                                                     █
+On atlas ▾             │  ── Revenue today ───────────────────────────────────────────────────────────────── Example ─█
+ Programs & apps       │  €240.50                                                                                     █
  Schedules             │                                                                                              █
- Scripts               │  ── Shop server ─────────────────────────────────────────────────────────────────── Example ─█
+ Scripts               │  ── App server ──────────────────────────────────────────────────────────────────── Example ─█
  Logs                  │  ✓ Fine                                                                                      █
  Tunnels               │                                                                                              █
  Notes                 │  ── Disk ────────────────────────────────────────────────────────────────────────── Example ─█
  AI    Waiting for you │  40%                                                                                         █
  VMs                   │  █████████████████████████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░█
                        │                                                                                              █
-                       │  ── Orders this week ────────────────────────────────────────────────────────────── Example ─█
+                       │  ── Sign-ups this week ──────────────────────────────────────────────────────────── Example ─█
                        │  ███████████          8 Fri                                                                  █
                        │  ███████████████      11 Sat                                                                 █
                        │  █████████            7 Sun                                                                  █
@@ -28,13 +28,13 @@ Account                │  █████████████        10 Tu
  Plans & Billing       │  ████████████         9 Wed                                                                  █
  Referrals             │  ████████████████     12 Thu                                                                 █
  Keys and tokens       │                                                                                              █
- API                   │  ── Latest orders ───────────────────────────────────────────────────────────────── Example ─█
- Notifications       2 │  A-12                                                                                        ▀
- Account               │  Total  €24.90
+ API                   │  ── Latest sign-ups ─────────────────────────────────────────────────────────────── Example ─█
+ Notifications       2 │  U-12                                                                                        ▀
+ Account               │  Fee    €24.90
                        │  State  ! Waiting
  + Rent servers        │
- Guide                 │  A-11
- Support             2 │  Total  €61.00
+ Guide                 │  U-11
+ Support             2 │  Fee    €61.00
                        │  State  ✓ Fine
 hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

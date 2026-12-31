@@ -25,8 +25,8 @@ describe('notes page', () => {
     await waitFor(() => expect(router.state.location.pathname + router.state.location.searchStr).toMatch(/\/computers\?sel=/));
   });
 
-  it('offers "Use with your agent" in the header (AgentHint)', async () => {
-    await renderPage(page, {});
+  it('offers "Use with your agent" in the header of all notes (AgentHint)', async () => {
+    await renderPage(page, { path: '/notes?all=1' });
     expect(await screen.findByRole('button', { name: 'Use with your agent' }, { timeout: 8000 })).toBeInTheDocument();
   });
 
@@ -104,7 +104,8 @@ describe('notes page', () => {
     const now = async () => (await screen.findByRole('heading', { name: strings['empty.someTitle'] }, { timeout: 8000 })).parentElement as HTMLElement;
     await waitFor(async () => expect(await now()).toHaveTextContent(/Notes couldn't be read on/), { timeout: 8000 });
     const again = Object.fromEntries(Object.keys(reads).map((k) => [k, (reads[k] ?? 0) - (first[k] ?? 0)]).filter(([, n]) => n !== 0));
-    expect(again, 'read again: borealis only, once').toEqual({ [id('borealis')]: 1 });
+    // The sample answers two reads from the same place: its notes, and, now that they came, its sections.
+    expect(again, 'read again: borealis only, its notes and then its sections').toEqual({ [id('borealis')]: 2 });
   });
 
   it('only stopped computers: summarizes unreadable count and offers Computers (no New note)', async () => {

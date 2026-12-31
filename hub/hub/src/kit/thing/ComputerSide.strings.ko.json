@@ -1,0 +1,20 @@
+{
+  "server": "서버",
+  "disk": "디스크",
+  "disk.of": "{{name}}의 디스크",
+  "disk.server": "{{name}} 서버의 디스크",
+  "disk.reading": "읽는 중",
+  "free": "{{free}} 남음",
+  "free.most": "최대 {{free}} 남음",
+  "most.why": "이 서버의 다른 컴퓨터가 일부를 사용할 수 있어요.",
+  "low": "거의 가득 참",
+  "full": "가득 참",
+  "fact.this": "{{name}} 사용량",
+  "fact.others": "다른 컴퓨터",
+  "fact.used": "사용 중",
+  "fact.free": "남음",
+  "fact.total": "크기",
+  "clean": "공간 확보",
+  "ways": "{{name}}에서 열기",
+  "programs": "프로그램"
+}

@@ -10,7 +10,7 @@
  Vault                 │ │ The helpers it starts     │   ────────────────────────────────────────────────────────────
                        │ │ Helpers                   │
 On atlas ▾             │ │ Guardrails and limits     │   Voice check
- Programs              │ │                           │   Voice has not been checked yet.            [Check it works]
+ Programs & apps       │ │                           │   Voice has not been checked yet.            [Check it works]
  Schedules             │ │                           │
  Scripts               │ │ Advanced                  │   Choose the voice myself                             [□ off]
  Logs                  │                             │   The Bot uses the standard voice. Press Check it

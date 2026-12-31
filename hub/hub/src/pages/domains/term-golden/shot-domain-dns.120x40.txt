@@ -10,7 +10,7 @@
  Vault                 │  time to reach everyone.
                        │  / Search                   Type ▾                      8 records  [↻ Refresh]  View options ▾
 On atlas ▾             │
- Programs              │    Name ↑                   Type        Value                               Cache time
+ Programs & apps       │    Name ↑                   Type        Value                               Cache time
  Schedules             │    _dmarc                   TXT         v=DMARC1; p=quarantine              1 day            ⋯
  Scripts               │    _sip._tcp                SRV         10 5 5060 sip.example.net           1 hour           ⋯
  Logs                  │    @ (the domain itself)    MX          10 mx1.example.net                  1 hour           ⋯

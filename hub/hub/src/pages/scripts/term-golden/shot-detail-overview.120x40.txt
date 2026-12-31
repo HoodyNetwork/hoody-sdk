@@ -10,7 +10,7 @@
  Vault                 │  People and programs call your script at this address.                                       █
                        │  https://atlas-exec-1.cloud.example.test/weather [copy] ⓘ                                    █
 On atlas ▾             │                                                                                              █
- Programs              │  Computer  atlas                                 Schedule  None                              █
+ Programs & apps       │  Computer  atlas                                 Schedule  None                              █
  Schedules             │  File      weather.ts                            Key       Open to anyone with the link      █
 ▌Scripts               │                                                                                              █
  Logs                  │                                                                                              █

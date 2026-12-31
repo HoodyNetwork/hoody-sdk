@@ -52,8 +52,8 @@
   "f.clear": "Effacer les filtres",
   "none.title": "Aucun modèle correspondant.",
   "none.all": "Rechercher tous les fournisseurs",
-  "star.add": "Ajouter aux favoris : {{model}}",
-  "star.remove": "Retirer des favoris : {{model}}",
+  "star.add": "Ajouter {{model}} aux favoris",
+  "star.remove": "Retirer {{model}} des favoris",
   "star.addShort": "Ajouter aux favoris",
   "star.removeShort": "Retirer des favoris",
   "stale_one": "{{count}} favori ne figure pas sur cet ordinateur.",
@@ -82,6 +82,7 @@
   "row.claude": "Votre offre Claude",
   "row.signClaude": "Se connecter sur Claude",
   "row.antigravity": "Votre offre Google",
+  "row.signGoogle": "Se connecter avec Google",
   "row.chatgpt": "Votre offre ChatGPT",
   "row.key": "Votre clé",
   "row.more": "Autres modèles",
@@ -99,5 +100,5 @@
   "row.look": "Vérifier à nouveau",
   "row.why.unread": "Cet ordinateur n’a pas dit s’il peut utiliser {{name}}. Appuyez pour revérifier.",
   "row.why.missing": "Le programme de {{name}} n’est pas encore installé sur cet ordinateur.",
-  "row.why.none":"L’agent de cet ordinateur ne propose pas encore {{name}}."
+  "row.why.none": "L’agent de cet ordinateur ne propose pas encore {{name}}."
 }

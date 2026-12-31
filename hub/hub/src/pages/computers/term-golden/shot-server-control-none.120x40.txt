@@ -10,7 +10,7 @@
  Vault                 │ ── About this server ────────────────────────────────────────────────────────────────────────█
                        │ Plan            Paid                                                                         █
 On atlas ▾             │ Place           DE Frankfurt                                                                 █
- Programs              │ Status          ✗ Unpaid                                                                     █
+ Programs & apps       │ Status          ✗ Unpaid                                                                     █
  Schedules             │ Kind            Shared hardware                                                              █
  Scripts               │ Technical name                                                                   fra-7 [copy]█
  Logs                  │ Server ID       5e00…0007 [copy]                                                             █

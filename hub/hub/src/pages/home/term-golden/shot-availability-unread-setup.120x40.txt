@@ -10,7 +10,7 @@
  Vault                 │     Get a computer   [Show all realms]
                        │
 On this computer       │  ── Bots ───────────────────────── View all › ─ ── Billing ────────────────────── View all › ─
- Programs              │  · No Bots yet · New Bot                        $0.00
+ Programs & apps       │  · No Bots yet · New Bot                        $0.00
  Schedules             │                                                 Wallet balance
  Scripts               │                                                 · No plan subscriptions. · [Add funds]
  Logs                  │

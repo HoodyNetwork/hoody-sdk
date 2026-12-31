@@ -1,8 +1,8 @@
 // @vitest-environment node
 // The picture behind the page (tokens.css --page-wallpaper, drawn by shell/AppShell.module.css .main).
-//   - Only Studio draws one, only on the clear pages (Home, Computers, the first screen): a woven pattern in the page's own
-//     tone. Every other look and page, Performance mode, forced colours, print and a person who saves data have none, so
-//     nothing is loaded there.
+//   - No look draws one (the new look's ground is plain), so nothing is loaded for it. The place for it stays: a look may
+//     set one, and the clear pages (Home, Computers, the first screen) may show it lighter. Performance mode, forced
+//     colours, print and a person who saves data have none in any case.
 //   - Every text colour that stands on the page itself keeps 4.5:1 over any spot of the pattern, judged against the
 //     darkest (light) or brightest (dark) value each channel reaches anywhere in it, which no pixel goes past, without
 //     the veil's help: the veil starts at nothing.
@@ -59,29 +59,14 @@ describe('the drawings', () => {
 });
 
 describe('which looks draw one', () => {
-  it('only Studio, light and dark, each with its own drawing, on the clear page alone', () => {
+  it('none, light and dark: the ground is plain, on the clear pages too', () => {
     for (const look of LOOK_NAMES)
       for (const mode of MODES) {
         const map = tokenMap(look, mode);
         expect(map.get('--page-wallpaper'), `${look} ${mode}`).toBe('none');
         expect(map.get('--page-plate'), `${look} ${mode}`).toBe('transparent');
-        const clear = map.get('--page-wallpaper-clear')!;
-        if (look !== 'studio') expect(clear, `${look} ${mode}`).toBe('none');
-        else expect(clear.match(/var\(--lining-(?:day|night)\)/g), mode).toEqual([`var(${PICTURES[mode].token})`]);
+        expect(map.get('--page-wallpaper-clear'), `${look} ${mode}`).toBe('none');
       }
-  });
-
-  it.each(MODES)("studio %s: a veil of the page's own ground that starts at nothing and only thickens, then the tile; both scroll with the page", (mode) => {
-    const map = tokenMap('studio', mode);
-    const value = map.get('--page-wallpaper-clear')!.replace(/\s+/g, ' ').trim();
-    const [r, g, b] = colour(map, '--hx-bg');
-    const stops = [...value.matchAll(/rgb\((\d+ \d+ \d+) \/ (\d+)%\) clamp\((\d+)px, [^,]+, (\d+)px\)/g)];
-    expect(stops.map((s) => s[1])).toEqual(Array(5).fill(`${r} ${g} ${b}`));
-    expect(stops.map((s) => Number(s[2]))).toEqual([0, 24, 56, 78, 86]);
-    expect(stops.map((s) => Number(s[3]))).toEqual([120, 340, 620, 880, 1120]);
-    expect(stops.map((s) => Number(s[4]))).toEqual([150, 420, 780, 1160, 1480]);
-    expect(value.startsWith('linear-gradient(to bottom, ')).toBe(true);
-    expect(value.endsWith(`) 0 0 / 100% 100% no-repeat local, var(${PICTURES[mode].token}) 50% 0 / 384px 384px repeat local`)).toBe(true);
   });
 
   it('Performance mode draws none, in every look', () => {

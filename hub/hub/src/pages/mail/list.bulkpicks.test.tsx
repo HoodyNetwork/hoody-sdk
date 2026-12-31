@@ -6,9 +6,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { answers, api, reply } from '@core';
-import kitStrings from '@kit/strings.en.json';
-import tableStrings from '@kit/data/DataTable.strings.en.json';
 import { MB_MAIN, MB_WORK, world } from './fixtures';
+import { WAIT, bar, boxes as rowBoxes, go, idsOf as rowIds, inBar, lineOf as rowOf, lines, listed, noPane, open as openLine, readingPane, search, ticked as checked } from './list.testkit';
 import page from './page';
 import { routes } from './routes';
 import strings from './strings.en.json';
@@ -19,19 +18,10 @@ vi.mock('@kit/states/Toast', async (orig) => {
   return { ...m, showToast: (c: { title?: string; body?: string }) => { log.toasts.push(c); return 'toast-1'; } };
 });
 
-const WAIT = { timeout: 8000 };
 beforeEach(() => { log.toasts.length = 0; });
-afterEach(() => cleanup());
-/** The picked rows' checkboxes (never the header's select-all). */
-const rowBoxes = () => screen.queryAllByRole('checkbox').filter((c) => c.closest('tr[data-row-id]') !== null);
-const checked = () => rowBoxes().filter((c) => (c as HTMLInputElement).checked || c.getAttribute('aria-checked') === 'true');
-async function startSelecting(min = 2) {
-  await userEvent.click(await screen.findByRole('button', { name: tableStrings['select.start'] }, WAIT));
-  await waitFor(() => expect(rowBoxes().length).toBeGreaterThanOrEqual(min), WAIT);
-}
-const rowOf = (id: string) => document.querySelector<HTMLElement>(`tr[data-row-id="${CSS.escape(id)}"]`);
-const search = (r: Awaited<ReturnType<typeof renderPage>>) => r.router.state.location.search as Record<string, string | undefined>;
-const rowIds = (boxes: readonly HTMLElement[]) => boxes.map((c) => c.closest('tr')!.getAttribute('data-row-id')!);
+afterEach(() => { cleanup(); noPane(); });
+/** The ticks stand on every line: there is nothing to start. */
+const startSelecting = (min = 2) => waitFor(() => expect(rowBoxes().length).toBeGreaterThanOrEqual(min), WAIT);
 /** A change of several emails that is answered (all of them done) when the test says so. */
 function lateBatch() {
   let open!: () => void;
@@ -50,9 +40,9 @@ describe('a paused account', () => {
   it('nothing to select for: every bulk action would be off, so the rows have no checkboxes and the band says why', async () => {
     await renderPage(page, { state: 'accountFrozen', path: '/mail' });
     expect((await screen.findAllByText(strings['account.stopped.frozen'], undefined, WAIT)).length).toBeGreaterThan(0);
-    await screen.findAllByRole('row', undefined, WAIT);
-    expect(screen.queryAllByRole('checkbox').filter((c) => c.closest('tr[data-row-id]') !== null)).toHaveLength(0);
-    expect(screen.queryByRole('button', { name: strings['bulk.read'] })).toBeNull();
+    await listed();
+    expect(rowBoxes()).toHaveLength(0);
+    expect(bar().queryByRole('button', { name: strings['bulk.read'] })).toBeNull();
   });
 
   it('the first step (no mailbox yet) shows the paused band', async () => {
@@ -63,15 +53,15 @@ describe('a paused account', () => {
 });
 
 describe('a bulk action ends the picks', () => {
-  it('done: nothing stays picked and the list leaves selecting mode', async () => {
+  it('done: nothing stays picked and the bar is the list\'s own again', async () => {
     await renderPage(page, { path: '/mail?group=0' });
     await startSelecting(2);
     await userEvent.click(rowBoxes()[0]!);
     await userEvent.click(rowBoxes()[1]!);
-    await userEvent.click(await screen.findByRole('button', { name: strings['bulk.read'] }, WAIT));
+    await userEvent.click(await inBar(strings['bulk.read']));
     await waitFor(() => expect(checked()).toEqual([]), WAIT);
-    expect(screen.queryByRole('button', { name: strings['bulk.read'] })).toBeNull();
-    expect(rowBoxes()).toEqual([]);
+    expect(bar().queryByRole('button', { name: strings['bulk.read'] })).toBeNull();
+    expect(bar().getByRole('button', { name: strings['inbox.refresh'] })).toBeInTheDocument();
   });
 
   it('a row the API did not change stays picked, the others do not', async () => {
@@ -83,23 +73,22 @@ describe('a bulk action ends the picks', () => {
     await renderPage(page, { path: '/mail?group=0', rules: [refuseFirst] });
     await startSelecting(2);
     const first = rowBoxes()[0]!;
-    const firstRow = first.closest('tr')!.getAttribute('data-row-id');
+    const firstRow = rowIds([first])[0];
     await userEvent.click(first);
     await userEvent.click(rowBoxes()[1]!);
-    await userEvent.click(await screen.findByRole('button', { name: strings['bulk.read'] }, WAIT));
+    await userEvent.click(await inBar(strings['bulk.read']));
     await waitFor(() => expect(checked()).toHaveLength(1), WAIT);
-    expect(checked()[0]!.closest('tr')!.getAttribute('data-row-id')).toBe(firstRow);
+    expect(rowIds(checked())).toEqual([firstRow]);
   });
 
   it('the open conversation moved away: its Reader closes', async () => {
     const id = `${MB_MAIN}/t0001`;
-    const r = await renderPage(page, { path: `/mail?sel=${encodeURIComponent(id)}` });
-    await screen.findByRole('button', { name: strings['reader.reply'] }, WAIT);
-    await userEvent.click(await screen.findByRole('button', { name: new RegExp(`^${tableStrings['select.start']}`) }, WAIT));
-    await waitFor(() => expect(within(rowOf(id)!).queryAllByRole('checkbox').length).toBe(1), WAIT);
+    const r = await renderPage(page, { path: '/mail' });
+    await readingPane();
+    await go(r, `/mail?sel=${encodeURIComponent(id)}`);
+    await waitFor(() => expect(document.querySelector('[data-read]')).not.toBeNull(), WAIT);
     await userEvent.click(within(rowOf(id)!).getByRole('checkbox'));
-    // The bulk bar's Archive comes before the open Reader's own Archive (its footer) in the page.
-    await userEvent.click((await screen.findAllByRole('button', { name: strings['bulk.archive'] }, WAIT))[0]!);
+    await userEvent.click(await inBar(strings['bulk.archive']));
     await waitFor(() => expect(search(r).sel).toBeUndefined(), WAIT);
   });
 
@@ -109,7 +98,7 @@ describe('a bulk action ends the picks', () => {
     await startSelecting(2);
     const [first, second] = rowIds(rowBoxes()) as [string, string];
     await userEvent.click(rowBoxes()[0]!);
-    await userEvent.click(await screen.findByRole('button', { name: strings['bulk.read'] }, WAIT));
+    await userEvent.click(await inBar(strings['bulk.read']));
     await waitFor(() => expect(run.sent).toHaveLength(1), WAIT);
     await userEvent.click(within(rowOf(second)!).getByRole('checkbox'));
     expect(rowIds(checked())).toEqual([first, second]);
@@ -120,12 +109,12 @@ describe('a bulk action ends the picks', () => {
   it('an email opened while it went on stays open, though the one open before was moved', async () => {
     const run = lateBatch();
     const [a, b] = [`${MB_MAIN}/t0001`, `${MB_MAIN}/t0006`];
-    const r = await renderPage(page, { path: `/mail?sel=${encodeURIComponent(a)}`, rules: [run.rule] });
-    await screen.findByRole('button', { name: strings['reader.reply'] }, WAIT);
-    await userEvent.click(await screen.findByRole('button', { name: new RegExp(`^${tableStrings['select.start']}`) }, WAIT));
-    await waitFor(() => expect(within(rowOf(a)!).queryAllByRole('checkbox').length).toBe(1), WAIT);
+    const r = await renderPage(page, { path: '/mail', rules: [run.rule] });
+    await readingPane();
+    await go(r, `/mail?sel=${encodeURIComponent(a)}`);
+    await waitFor(() => expect(document.querySelector('[data-read]')).not.toBeNull(), WAIT);
     await userEvent.click(within(rowOf(a)!).getByRole('checkbox'));
-    await userEvent.click((await screen.findAllByRole('button', { name: strings['bulk.archive'] }, WAIT))[0]!);
+    await userEvent.click(await inBar(strings['bulk.archive']));
     await waitFor(() => expect(run.sent).toHaveLength(1), WAIT);
     await act(async () => { await r.router.navigate({ href: `/mail?sel=${encodeURIComponent(b)}` } as never); });
     await run.end();
@@ -178,17 +167,17 @@ describe('another mailbox picked in the filter', () => {
     const r = await renderPage(page, { path: `/mail?box=trash&group=0&mb=${MB_MAIN}`, rules });
     await startSelecting(2);
     await userEvent.click(rowBoxes()[0]!);
-    const purge = () => screen.findByRole('button', { name: strings['bulk.delete_forever'] }, WAIT);
+    const purge = () => inBar(strings['bulk.delete_forever']);
     expect(await purge()).not.toHaveAttribute('aria-disabled', 'true');
 
     await act(async () => { await r.router.navigate({ href: `/mail?box=trash&group=0&mb=${MB_WORK}` } as never); });
-    // The other mailbox's rows stay while its list is read, and one more of them can even be picked.
-    await userEvent.click(rowBoxes()[1]!);
-    expect(checked()).toHaveLength(2);
-    await waitFor(async () => expect(await purge()).toHaveAttribute('aria-disabled', 'true'), WAIT);
-    expect(await purge()).toHaveAccessibleDescription(strings['bulk.listOld']);
-    expect(screen.getByRole('button', { name: strings['bulk.restore'] })).toHaveAttribute('aria-disabled', 'true');
-    await userEvent.click(await purge());
+    // Under the new mailbox's title none of the other's rows stands, and nothing picked there can be acted on.
+    await waitFor(() => expect(lines()).toHaveLength(0), WAIT);
+    expect(checked()).toEqual([]);
+    for (const name of ['bulk.delete_forever', 'bulk.restore'] as const) {
+      const b = bar().queryByRole('button', { name: strings[name] });
+      if (b) expect(b).toHaveAttribute('aria-disabled', 'true');
+    }
     expect(screen.queryByRole('alertdialog')).toBeNull();
 
     await act(async () => { open(); await gate; });
@@ -201,7 +190,7 @@ describe('another mailbox picked in the filter', () => {
     expect(sent).toEqual([]);
   });
 
-  it("until its list is read, a row's own Archive waits too", async () => {
+  it("until its list is read, no row of the last mailbox stands there to archive", async () => {
     let open!: () => void;
     const gate = new Promise<void>((res) => { open = res; });
     const inbox = { ...work, folder: 'inbox', trashed_at: null };
@@ -211,27 +200,17 @@ describe('another mailbox picked in the filter', () => {
       reply(routes.batch, () => answers.ok({}), { when: (q) => { sent.push(q.body); return false; } }),
     ];
     const r = await renderPage(page, { path: `/mail?group=0&mb=${MB_MAIN}`, rules });
-    await waitFor(() => expect(document.querySelectorAll('tr[data-row-id]').length).toBeGreaterThan(0), WAIT);
-    const archive = async () => {
-      await userEvent.click(within(document.querySelector<HTMLElement>('tr[data-row-id]')!).getByRole('button', { name: kitStrings['table.rowActions'] }));
-      return screen.findByRole('menuitem', { name: new RegExp(strings['reader.archive']) }, WAIT);
-    };
-    expect(await archive()).not.toHaveAttribute('aria-disabled', 'true');
-    await userEvent.keyboard('{Escape}');
-    await waitFor(() => expect(screen.queryByRole('menuitem')).toBeNull(), WAIT);
+    await listed(1);
+    const archive = () => within(lines()[0]!).getByRole('button', { name: strings['bulk.archive'] });
+    expect(archive()).not.toHaveAttribute('aria-disabled', 'true');
 
-    await act(async () => { await r.router.navigate({ href: `/mail?group=0&mb=${MB_WORK}` } as never); });
-    const off = await archive();
-    expect(off).toHaveAttribute('aria-disabled', 'true');
-    expect(off).toHaveAccessibleDescription(strings['bulk.listOld']);
-    await userEvent.click(off);
+    await go(r, `/mail?group=0&mb=${MB_WORK}`);
+    await waitFor(() => expect(lines()).toHaveLength(0), WAIT);
     expect(sent).toEqual([]);
-    await userEvent.keyboard('{Escape}');
 
     await act(async () => { open(); await gate; });
     await waitFor(() => expect(rowOf(`${MB_WORK}/m9001`)).not.toBeNull(), WAIT);
-    await waitFor(() => expect(screen.queryByRole('menuitem')).toBeNull(), WAIT);
-    expect(await archive()).not.toHaveAttribute('aria-disabled', 'true');
+    await waitFor(() => expect(archive()).not.toHaveAttribute('aria-disabled', 'true'), WAIT);
   });
 
   it("the picks made there stay when the last list's run ends", async () => {
@@ -241,7 +220,7 @@ describe('another mailbox picked in the filter', () => {
     const r = await renderPage(page, { path: `/mail?group=0&mb=${MB_MAIN}`, rules });
     await startSelecting(2);
     await userEvent.click(rowBoxes()[0]!);
-    await userEvent.click(await screen.findByRole('button', { name: strings['bulk.read'] }, WAIT));
+    await userEvent.click(await inBar(strings['bulk.read']));
     await waitFor(() => expect(run.sent).toHaveLength(1), WAIT);
     await act(async () => { await r.router.navigate({ href: `/mail?group=0&mb=${MB_WORK}` } as never); });
     const picked = `${MB_WORK}/m9001`;
@@ -264,7 +243,7 @@ describe('another mailbox picked in the filter', () => {
     const r = await renderPage(page, { path: `/mail?box=trash&mb=${MB_MAIN}`, rules });
     await startSelecting(1);
     await userEvent.click(rowBoxes()[0]!);
-    await userEvent.click(await screen.findByRole('button', { name: strings['bulk.delete_forever'] }, WAIT));
+    await userEvent.click(await inBar(strings['bulk.delete_forever']));
     await waitFor(() => expect(asked).toHaveLength(1), WAIT);
     await act(async () => { await r.router.navigate({ href: `/mail?box=trash&mb=${MB_WORK}` } as never); });
     await act(async () => { open(); await gate; await new Promise((res) => setTimeout(res, 300)); }); // reason: the question would be there by now
@@ -276,7 +255,7 @@ describe('another mailbox picked in the filter', () => {
     const r = await renderPage(page, { path: `/mail?box=trash&group=0&mb=${MB_MAIN}`, rules });
     await startSelecting(2);
     await userEvent.click(rowBoxes()[0]!);
-    await userEvent.click(await screen.findByRole('button', { name: strings['bulk.delete_forever'] }, WAIT));
+    await userEvent.click(await inBar(strings['bulk.delete_forever']));
     await screen.findByRole('alertdialog', undefined, WAIT);
     await act(async () => { await r.router.navigate({ href: `/mail?box=trash&group=0&mb=${MB_WORK}` } as never); });
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull(), WAIT);
@@ -290,7 +269,7 @@ describe('?m= goes with the open row', () => {
   it('closing the Reader drops it', async () => {
     const r = await renderPage(page, { path: open });
     await screen.findByRole('button', { name: strings['reader.forward'] /* m0012 is its own Sent email: no Reply */ }, WAIT);
-    await userEvent.click(await screen.findByRole('button', { name: kitStrings['listDetail.close'] }, WAIT));
+    await userEvent.click(await screen.findByRole('button', { name: /^Back to / }, WAIT));
     await waitFor(() => expect(search(r).sel).toBeUndefined(), WAIT);
     expect(search(r).m).toBeUndefined();
   });
@@ -298,18 +277,21 @@ describe('?m= goes with the open row', () => {
   it('another folder drops it', async () => {
     const r = await renderPage(page, { path: open });
     await screen.findByRole('button', { name: strings['reader.forward'] }, WAIT);
-    await userEvent.click(screen.getByRole('tab', { name: new RegExp(strings['box.archive']) }));
+    // As the menu's panel opens a folder.
+    await go(r, '/mail?box=archive');
     await waitFor(() => expect(search(r).box).toBe('archive'), WAIT);
     expect(search(r).m).toBeUndefined();
     expect(search(r).sel).toBeUndefined();
   });
 
   it('opening another row drops it', async () => {
-    const r = await renderPage(page, { path: open });
+    const r = await renderPage(page, { path: '/mail' });
+    await readingPane();
+    await go(r, open);
     await screen.findByRole('button', { name: strings['reader.forward'] }, WAIT);
     const other = `${MB_MAIN}/t0001`;
     await waitFor(() => expect(rowOf(other)).not.toBeNull(), WAIT);
-    await userEvent.click(within(rowOf(other)!).getAllByText(/./)[0]!);
+    await openLine(rowOf(other)!);
     await waitFor(() => expect(search(r).sel).toBe(other), WAIT);
     expect(search(r).m).toBeUndefined();
   });
@@ -318,7 +300,7 @@ describe('?m= goes with the open row', () => {
 describe('+tag belongs to a mailbox', () => {
   it('clearing the mailbox clears the tag', async () => {
     const r = await renderPage(page, { path: `/mail?group=0&mb=${MB_MAIN}&tag=github` });
-    await screen.findAllByRole('row', undefined, WAIT);
+    await listed();
     await act(async () => { await r.router.navigate({ href: '/mail?group=0&tag=github' } as never); });
     await waitFor(() => expect(search(r).tag).toBeUndefined(), WAIT);
   });
@@ -326,14 +308,14 @@ describe('+tag belongs to a mailbox', () => {
   // What the Mailbox filter says meanwhile: list.sentfilter.test.tsx.
   it('several mailboxes and none picked: no Tag filter; one picked: Tag is offered', async () => {
     const r = await renderPage(page, { path: '/mail?group=0' });
-    await screen.findAllByRole('row', undefined, WAIT);
-    await userEvent.click(await screen.findByRole('button', { name: new RegExp(tableStrings['filters.title']) }, WAIT));
-    expect(await screen.findByText(strings['filter.mailbox'], undefined, WAIT)).toBeInTheDocument();
+    await listed();
+    await userEvent.click(await screen.findByRole('button', { name: strings['inbox.filters'] }, WAIT));
+    expect((await screen.findAllByText(strings['filter.mailbox'], undefined, WAIT)).length).toBeGreaterThan(0);
     expect(screen.queryByText(strings['filter.tag'])).toBeNull();
     await userEvent.keyboard('{Escape}');
     await act(async () => { await r.router.navigate({ href: `/mail?group=0&mb=${MB_MAIN}` } as never); });
-    await userEvent.click(await screen.findByRole('button', { name: new RegExp(tableStrings['filters.title']) }, WAIT));
-    expect(await screen.findByText(strings['filter.tag'], undefined, WAIT)).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('button', { name: strings['inbox.filters'] }, WAIT));
+    expect((await screen.findAllByText(strings['filter.tag'], undefined, WAIT)).length).toBeGreaterThan(0);
   });
 });
 
@@ -358,12 +340,12 @@ describe('Move to Inbox stops at the write limit', () => {
       },
     });
     const r = await renderPage(page, { path: '/mail', rules: [limit] });
-    await screen.findAllByRole('row', undefined, WAIT);
+    await listed();
     for (const mid of ['m0001', 'm0002', 'm0003']) await api(routes.messageSet, { params: { id: MB_MAIN, mid }, body: { folder: 'archive' } as never });
     await act(async () => { await r.router.navigate({ href: '/mail?group=0&box=archive' } as never); });
     await startSelecting(3);
     for (const i of [0, 1, 2]) await userEvent.click(rowBoxes()[i]!);
-    await userEvent.click(await screen.findByRole('button', { name: strings['bulk.inbox'] }, WAIT));
+    await userEvent.click(await inBar(strings['bulk.inbox']));
     const later = strings['bulk.partialLater'].replace('{{list}}', '');
     await waitFor(() => expect(log.toasts.some((x) => x.body?.includes(later.slice(later.indexOf('.') + 1).trim()))).toBe(true), WAIT);
     const toast = log.toasts.find((x) => x.body !== undefined)!;

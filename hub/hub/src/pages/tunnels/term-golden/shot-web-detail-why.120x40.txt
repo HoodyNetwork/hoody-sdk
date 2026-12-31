@@ -10,7 +10,7 @@
  Vault                 │    Start the app on your device, check this computer’s access
                        │    settings, or press Refresh in the list.
 On atlas ▾             │    Each cause, explained
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │  Who can open
  Logs                  │  Anyone with the address can open it, unless this computer's access settings say otherwise.

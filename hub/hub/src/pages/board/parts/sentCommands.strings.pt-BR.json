@@ -1,0 +1,20 @@
+{
+  "menu": "Comandos de programas…",
+  "title": "Comandos enviados ao Terminal {{n}}",
+  "hint": "Comandos que programas enviaram para este terminal, dos mais recentes aos mais antigos. O que você digita não aparece aqui, e os mais antigos são removidos.",
+  "none": "Nenhum programa enviou comandos para este terminal recentemente. O que você digita não aparece aqui.",
+  "unread": "Não foi possível ler os comandos do Terminal {{n}}.",
+  "state.waiting": "Aguardando",
+  "state.running": "Em execução",
+  "state.ok": "Finalizado",
+  "state.code": "Código de saída {{code}}",
+  "state.timeout": "Tempo esgotado",
+  "state.stopped": "Parado",
+  "state.notRun": "Não foi executado",
+  "state.unknown": "Resultado desconhecido",
+  "printed": "Saída gerada",
+  "printed.none": "Não gerou saída.",
+  "printed.notYet": "Ainda não gerou saída.",
+  "printed.cut": "A saída foi maior do que o terminal guarda. O restante está faltando.",
+  "printed.unread": "Não foi possível ler a saída. O terminal pode tê-la removido."
+}

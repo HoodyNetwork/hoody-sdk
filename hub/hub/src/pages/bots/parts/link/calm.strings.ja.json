@@ -1,0 +1,20 @@
+{
+  "address": "アドレス",
+  "name": "アドレス内の名前",
+  "sites": "ほかのウェブサイト（CORS）",
+  "on": "呼び出せる",
+  "off": "呼び出せない",
+  "files.yes": "ファイルを送信できる",
+  "files.no": "ファイルを送信できない",
+  "where": "接続元と期限",
+  "anyIp": "すべてのIP",
+  "ips_other": "{{count}}件のIP",
+  "more": "その他",
+  "moreWhat": "ファイル、接続元と期限、メモ",
+  "means": "できること・できないこと",
+  "never": "無期限",
+  "until": "{{date}}まで",
+  "notes": "メモ",
+  "none": "なし",
+  "written": "記入済み"
+}

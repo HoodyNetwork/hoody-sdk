@@ -7,7 +7,7 @@ import type { ShellData } from '@kit';
 // eslint-disable-next-line no-restricted-imports -- the shell's data provider, a test harness for the computer name, not page code
 import { ShellDataProvider } from '@shell/context';
 // eslint-disable-next-line no-restricted-imports -- a router harness for the tab's routes, not page code
-import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
+import { createMemoryHistory, createRootRoute, createRoute, createRouter, Outlet, RouterProvider } from '@tanstack/react-router';
 // eslint-disable-next-line no-restricted-imports -- a test harness for the view, not page code
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
@@ -16,6 +16,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 // The fixture side of core's seam (pageFixtures): New chat reads the computer's realms through it (../data useComputer),
 // and this harness renders the tab without app/testing (which loads it), so without this New chat draws FIXTURES_NOT_INSTALLED.
 import '@app/fixtures';
+import crewStrings from '../crew/crew.strings.en.json';
 import AiTab from '../tab';
 import { newChatRules } from './fixtures';
 import { PREF_KEY } from './NewChat';
@@ -33,7 +34,10 @@ async function open(path: string, o: { remount?: boolean } = {}) {
     bootFixtureCore({ rules: newChatRules() });
     act(() => chooseComputer(atlas));
   }
-  const router = createRouter({ routeTree: createRootRoute({ component: AiTab }), history: createMemoryHistory({ initialEntries: [path] }) });
+  // The tab on a route of its own, as the app has it: a parameter that goes leaves the page where it is.
+  const root = createRootRoute({ component: Outlet });
+  const routeTree = root.addChildren([createRoute({ getParentRoute: () => root, path: 'ai/$', component: AiTab })]);
+  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: [path] }) });
   await act(async () => {
     render(
       <ShellDataProvider value={shell}>
@@ -44,12 +48,12 @@ async function open(path: string, o: { remount?: boolean } = {}) {
     );
     await router.load();
   });
-  await screen.findByRole('heading', { level: 1, name: strings.title });
+  await screen.findByRole('heading', { name: strings.title });
   return router;
 }
 const WORK = strings['agent.general'];
 /** The agent chip names the agent the chat would start on, with the word it shows ("General" for Work on this computer). */
-const chip = () => screen.getByRole('button', { name: /^Agent: / });
+const chip = () => screen.getByRole('button', { name: /^Role: / });
 const agentIs = (agent: string) => expect(chip()).toHaveAccessibleName(fill(strings['agent.chip'], { name: agent === WORK ? strings['agent.generalShort'] : agent }));
 const CHAT = strings['agent.chat'];
 /** Either "not found" note (a missing agent's, or a link whose text is no agent name). */
@@ -108,7 +112,9 @@ describe('New chat with ?agent=', () => {
   it('a pick of the person\'s own takes over from the link, and the note goes', async () => {
     const router = await open('/ai/new?agent=gone');
     await waitFor(() => expect(linkNote()).toBeInTheDocument());
-    await userEvent.click(screen.getByRole('button', { name: new RegExp(`^${strings['sug.chat']}`) }));
+    // Just chat is a choice of the folder button: a chat with no tools has no folder.
+    await userEvent.click(screen.getAllByRole('button', { name: new RegExp(`^${crewStrings['kit.folder']}: `) })[0]!);
+    await userEvent.click(await screen.findByRole('menuitemradio', { name: new RegExp(`^${strings['sug.chat']}`) }));
     await waitFor(() => agentIs(CHAT));
     expect(linkNote()).toBeNull();
     expect((router.state.location.search as { agent?: unknown }).agent).toBeUndefined();
@@ -117,7 +123,7 @@ describe('New chat with ?agent=', () => {
   it("Do it every day on a link's Just chat goes to the General agent, and the link's agent goes with it", async () => {
     const router = await open('/ai/new?agent=chat');
     await waitFor(() => agentIs(CHAT));
-    const card = screen.getByText(strings['sug.daily']).closest('li')!;
+    const card = screen.getByRole('region', { name: strings['sug.daily'] });
     await userEvent.click(within(card).getByRole('button', { name: strings['sug.dailyAsk'] }));
     await waitFor(() => agentIs(WORK));
     expect((router.state.location.search as { agent?: unknown }).agent).toBeUndefined();

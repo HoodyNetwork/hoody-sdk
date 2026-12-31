@@ -1,6 +1,6 @@
 // Every request the computers page may make, declared once. Nothing leaves the page except through a
 // route declared here (core refuses anything else unsent).
-import { REALM_LIMIT_CODE, accountContainersRoute, aliasRoutes, computerLifecycleRoute, computerReadRoute, projectReadRoute, computerRuntimeRoute, computerStatsRoute, containersRoute, defineRoute, myIpRoute, probeRoute, programRoutes, redeemRoute, retrySetupRoute, serversRoute, subsListRoute } from '@core';
+import { REALM_LIMIT_CODE, accessRulesRoute, accountContainersRoute, aliasRoutes, computerLifecycleRoute, computerReadRoute, projectReadRoute, projectRulesRoute, computerRuntimeRoute, computerStatsRoute, containersRoute, defineRoute, myIpRoute, probeRoute, programRoutes, redeemRoute, retrySetupRoute, serversRoute, subsListRoute } from '@core';
 import { DELETE_CODES, MAKE_DEFAULT_CODES } from './parts/defaultSwitch.logic';
 
 const CREATE_BODY = [
@@ -26,10 +26,18 @@ export const routes = {
   aiUsage: defineRoute({ method: 'GET', path: '/users/me/free-ai-usage', scope: 'base' }),
   subscriptions: subsListRoute,
   // The computer's own access rules (who can open its programs). The answer holds the groups' credentials in
-  // clear: secret, and the page keeps only parts/access.logic.ts's projection of it.
-  accessRules: defineRoute({ method: 'GET', path: '/computers/:id/proxy/permissions', scope: 'realm', secret: true }),
+  // clear: secret, and the page keeps only core's reading of it (core/access-doc.ts rulesFrom).
+  accessRules: accessRulesRoute,
+  // The rules that apply to the computer, its project's included (parts/access.effective.ts). No secret is in it.
+  accessEffective: defineRoute({ method: 'GET', path: '/computers/:id/proxy/permissions/effective', scope: 'realm' }),
   // The computer's schedules, as the Schedules page reads them: the Permissions tab asks only whether there is one.
   cronEntries: defineRoute({ method: 'GET', path: '/api/v1/cron/entries', scope: 'kit', kit: 'cron', index: 1, query: ['page', 'limit'], framed: false, maxBytes: 4 * 1048576 }),
+  // The other kinds of schedules, as the Schedules page reads them: only how many there are (counts.ts).
+  scriptTimers: defineRoute({ method: 'GET', path: '/api/v1/exec/schedules/list', scope: 'kit', kit: 'exec', index: 1 }),
+  webTimers: defineRoute({ method: 'GET', path: '/api/v1/curl/schedule', scope: 'kit', kit: 'curl', index: 1, framed: false, maxBytes: 4 * 1048576 }),
+  // What a web request program that stands still has saved, a file for each.
+  webSaved: defineRoute({ method: 'GET', path: '/api/v1/files/hoody/storage/hoody-curl/schedules', scope: 'kit', kit: 'files', index: 1, maxBytes: 4 * 1048576 }),
+  chatLoops: defineRoute({ method: 'GET', path: '/loops', scope: 'agent', realm: 'list', framed: false }),
   // The address this page's Hoody API sees (the access drawer's "Only my IP").
   myIp: myIpRoute,
   // changes (never retried, never resent: a lost answer is read back)
@@ -72,6 +80,12 @@ export const routes = {
   // The environments the terminal program offers for a desktop (a program without the route answers 404
   // and the Desktop tab offers desktop.ts DESKTOP_ENVS_FALLBACK).
   desktopEnvs: defineRoute({ method: 'GET', path: '/api/v1/system/desktop-envs', scope: 'kit', kit: 'terminal', index: 0, maxBytes: 64 << 10, timeoutMs: 15000 }),
+  // Which environment runs on which display: the environments' session programs, then the display each one draws on (its
+  // answer has the whole environment of the process: data.ts keeps the display's number only).
+  envSessions: defineRoute({ method: 'GET', path: '/api/v1/system/processes', scope: 'kit', kit: 'terminal', index: 0, query: ['filter'], maxBytes: 1 << 20, timeoutMs: 15000 }),
+  envProcess: defineRoute({ method: 'GET', path: '/api/v1/system/processes/:pid', scope: 'kit', kit: 'terminal', index: 0, maxBytes: 1 << 20, timeoutMs: 15000 }),
+  // Whether the program that starts an environment is there.
+  envProgram: defineRoute({ method: 'GET', path: '/api/v1/files/usr/bin/:program', scope: 'kit', kit: 'files', index: 1, query: ['stat'], maxBytes: 16 << 10, timeoutMs: 15000 }),
   // Stop desktop, step 1: stop display 1600 + N and everything on it (the program answers once it is gone: up to 25 s
   // waiting for a screenshot, then 10 s before SIGKILL). Never retried, never resent by itself.
   displayStop: defineRoute({ method: 'POST', path: '/api/v1/system/displays/:display/stop', scope: 'kit', kit: 'terminal', index: 0, timeoutMs: 45000 }),
@@ -122,7 +136,7 @@ export const routes = {
   // A project's access rules: the document every computer in it inherits. It holds the groups' passwords and
   // keys, so it is secret (never cached raw: data.ts keeps rulesFrom only) and framed pages never send it
   // (public/auth/shared.js FRAMED_SENSITIVE_ROUTES). Base host only: the server refuses it on a realm-scoped URL.
-  projectRules: defineRoute({ method: 'GET', path: '/projects/:pid/proxy/permissions', scope: 'base', secret: true }),
+  projectRules: projectRulesRoute,
   // Changed: the whole document (Only my IP, Private) or none at all (No project rules), each against the
   // version read (If-Match). Secret, framed-refused and base host only, like the read. A secret route keeps only the
   // codes it lists: SERVER_REQUIRED is the refusal while the project's owner holds no server (No project rules, the

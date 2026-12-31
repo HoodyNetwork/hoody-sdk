@@ -1,8 +1,8 @@
-// The page body's stack: the writes' outcomes, then the state's blocks, with the kit's spacing between them. Its .term
+// The page body's stack: the writes' outcomes, then the state's blocks, as far apart as the cards beside each other. Its .term
 // sibling spaces them by the terminal's height.
-import { Stack } from '@kit';
 import type { ReactNode } from 'react';
+import s from './look.module.css';
 
 export function PageStack({ children }: { children: ReactNode }) {
-  return <Stack gap={4}>{children}</Stack>;
+  return <div className={s.blocks}>{children}</div>;
 }

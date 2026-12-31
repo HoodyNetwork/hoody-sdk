@@ -14,19 +14,22 @@ import { useStrings } from '../strings';
 import { useLinkHost } from './linkHost';
 import { markLabel } from './markLabel';
 import { siteMark } from './Reply.pure';
+import { ThingRows } from './things/ThingMark';
+import { useTouched } from './things/Things';
 import markStrings from './LinkMark.strings.en.json';
 import strings from './Conversation.strings.en.json';
 
 export type { ResultRowProps } from './ResultRow';
 
-export const ResultRow: typeof Web.ResultRow = ({ text, files, onReview }) => {
+export const ResultRow: typeof Web.ResultRow = ({ text, files, steps, onReview }) => {
   const t = useStrings(strings);
   const mt = useStrings(markStrings);
   const host = useLinkHost();
   // Read once per reply: the transcript draws every finished reply again while a new one streams.
   const site = useMemo(() => siteMark(text, host), [text, host]);
+  const touched = useTouched(steps);
   const n = files && files > 0 ? files : 0;
-  if (!site && !n) return null;
+  if (!site && !n && touched.length === 0) return <></>;
   const label = site ? markLabel(site, mt) : '';
   const href = site?.open?.k === 'tab' ? site.open.href : '';
   const items: MenuAction[] = [];
@@ -37,6 +40,7 @@ export const ResultRow: typeof Web.ResultRow = ({ text, files, onReview }) => {
   }
   return (
     <Box dir="row" gapX={2} wrap shrink={0}>
+      <ThingRows touched={touched} />
       {href ? (
         <Box dir="row" gapX={1} shrink={0} sem={{ role: 'group', name: t('result.site', { label }) }}>
           <Text colour="muted">{t('result.site', { label })}</Text>

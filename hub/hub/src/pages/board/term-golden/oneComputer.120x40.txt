@@ -10,7 +10,7 @@
  Vault                 │  Your Boards are saved in each web browser where you made them, so this terminal has none to
                        │  show.
 On atlas ▾             │
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

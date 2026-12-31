@@ -26,6 +26,6 @@
   "qr.reach.browser": "Kode ini membuka browser di komputer ini beserta semua yang sedang terbuka di dalamnya. Kunci yang sama juga dapat membuka program lain di komputer, termasuk terminal.",
   "qr.reach.agent": "Kode ini membuka agen AI yang menjalankan perintah di komputer ini. Kunci yang sama juga dapat membuka program lain di komputer, termasuk terminal.",
   "qr.reach.port": "Kode ini membuka aplikasi yang merespons di port ini. Kunci yang sama juga dapat membuka program lain di komputer, termasuk terminal.",
-  "qr.reach.alias": "Siapa pun yang memiliki alamat ini dapat membuka program ini.",
+  "qr.reach.alias": "Siapa pun yang memiliki alamat ini dapat membuka program ini, kecuali aturan akses melarangnya.",
   "qr.reach.program": "Kode ini membuka program ini di komputer Anda. Kunci yang sama juga dapat membuka program lain di komputer, termasuk terminal."
 }

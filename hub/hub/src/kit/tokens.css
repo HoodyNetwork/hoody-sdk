@@ -32,6 +32,7 @@
   --hx-card: #fff;
   --hx-raised: #fff;
   --hx-fill: #eae9e8;
+  --t-nav: var(--t-group);
   --hx-sidebar: #e7e5e5;
   --nav-ink: #101010;
   --nav-text: #2e2c2c;
@@ -50,12 +51,19 @@
   --nav-rent-line-hover: var(--hx-ink);
   --nav-rent-ink: var(--hx-acc-ink);
   --nav-focus: var(--hx-focus);
+  --nav-bar-inset: 0px; /* how far the current page's bar stops from its row's top and bottom */
+  --nav-group-line: var(--nav-rule); /* the frame of the computer group; a calm look draws none */
+  --nav-switch-plate: transparent; /* the computer group's heading: a bare row here, a small plate in a calm look */
+  --nav-switch-line: transparent;
+  --nav-switch-r: 0px; /* its two lower corners, on the list under it */
+  --nav-group-r: var(--r-card);
   --bottom-nav-bg: #efeeee;
   --hx-danger-solid: #be2d17;
   --hx-danger-deep: #9c2210;
   --hx-danger-on: #fff;
   --sh-control: 0 1px 0 rgb(16 16 16 / 6%);
   --sh-surface: 0 1px 0 rgb(16 16 16 / 5%), 0 2px 6px rgb(16 16 16 / 3%);
+  --sh-action: 0 0 #0000; /* the main action's own depth, under its accent plate: none where the cut and the line mark it */
   --hx-hover: rgb(16 16 16 / 5%);
   --hx-press: rgb(16 16 16 / 10%);
   --hx-scrim: rgb(16 16 16 / 38%);
@@ -71,6 +79,7 @@
      on bg, card, sec-bg, raised, fill and input, and under the hover and selected overlays. The role names
      (--hx-muted, --hx-danger, --hx-warn) stay the text shade, because nearly every rule reading them is text. */
   --hx-ink: #101010;
+  --hx-title: var(--hx-ink); /* main titles: page, card and window titles, and the name of a thing in a row or tile */
   --hx-muted-fill: #848181; /* Hoody light smoke 10. Contrast on the page is 3.39 to 1 and on white 3.86 to 1. Only use for fills. */
   --hx-muted-text: #575454;
   --hx-muted: var(--hx-muted-text);
@@ -186,6 +195,7 @@
   --hx-btn-icon: #3b3939;
   --hx-btn-primary-line: #7c860f; /* crisp ink-olive edge framing yuzu without shadows */
   --hx-btn-danger-hover: var(--hx-danger-t);
+  --hx-btn-more-line: var(--hx-field-line); /* the three-dot button and a setting row's icon button */
   --hx-btn-pager-hover: #eae9e8; /* a frameless pager arrow under the pointer */
   --hx-btn-off-plate: var(--hx-fill);
   --hx-btn-off-line: var(--hx-btn-line);
@@ -203,15 +213,29 @@
   --hx-plan-edge: var(--hx-panel-line);
   --hx-tag-edge-soft: rgb(16 16 16 / 16%);
   --hx-table-head-bg: #f6f5f5;
+  /* The quiet ground of the list at the left of a window (its steps, sections or sorts). */
+  --window-list-bg: var(--hx-table-head-bg);
 
   /* A panel's frame: warm smoke hairline in light, subtle smoke edge in dark. */
   --hx-panel-line: #cfcdcd;
   --hx-input-bg: #fff;
 
   /* The search well and picker frame sit on the card surface. */
+  --hx-topbar-bg: var(--hx-card);
   --hx-topbar-search-bg: var(--hx-fill);
   --hx-topbar-pick-bg: var(--hx-card);
   --hx-topbar-zone-line: var(--hx-line);
+
+  /* The top bar's frames: the pickers and the search, then the plates of its buttons. A calm look keeps the plates and
+     drops their lines. */
+  --hx-topbar-line: var(--hx-line-strong);
+  --hx-topbar-btn-plate: var(--hx-btn-plate);
+  --hx-topbar-btn-line: var(--hx-btn-line);
+  --hx-topbar-btn-line-hover: var(--hx-btn-line-hover);
+  --sh-topbar: var(--sh-control);
+  --hx-topbar-pick-hover: var(--hx-hover); /* a picker, or AI's arrow, under the pointer or open */
+  --hx-topbar-split-line: var(--hx-panel-line); /* between AI and its arrow, the two halves of one button */
+  --hx-topbar-split-short: transparent; /* a short line there and between the pickers, for a look without full lines */
 
   /* The field family: crisp smoke border at >=3:1 on white and fill. */
   --hx-field-bg: var(--hx-input-bg);
@@ -219,6 +243,8 @@
   --hx-field-ink: var(--hx-ink);
 
   --hx-tog-track: #e8e6e6;
+  --tog-radius: var(--r-2);
+  --tog-flush-radius: var(--tog-radius); /* a switch whose options reach its edges, in a row with buttons and fields */
   --hx-tog-line: var(--hx-panel-line);
   --hx-tog-thumb: #fff;
   --hx-tog-on-line: #737070; /* the selected segment's frame (SegmentedControl's thumb and folder tab): at least 3:1 on the track, the thumb, the card, the page and the thumb's own 1 px shadow under it, in light and in dark. A new look sets it itself, else it inherits this grey */
@@ -277,6 +303,7 @@
   --tog-h-default: calc(var(--ctl-h) - 2 * (var(--tog-pad) + var(--bw))); /* what a default toolbar scope (data-tb-size="default") goes back to */
   --tog-h: var(--tog-h-default); /* inset thumb height, also the preferred width of an icon */
   --tog-pad: 3px;
+  --tog-bar: var(--bw-2); /* the bar under a toolbar switch's chosen option; 0px where its raised plate and darker words say it */
   --seg-pad-inline: var(--sp-3);
   --tog-gap: 7px; /* between an option's icon and its label */
 
@@ -418,6 +445,15 @@
   --hx-code-purple: #8145b5;
   --hx-code-pink: #b0247d;
 
+  /* Code by what a piece is: keywords and tags; keys and attributes; strings; numbers and fixed values; called names.
+     Neighbours differ in lightness as well as in hue, so they stay apart with red-green weakness; 4.5:1 or more on
+     --hx-fill and on the ground of an added or removed line. A look sets these five to change the colours of code. */
+  --hx-code-word: #2254c1;
+  --hx-code-key: #11456f;
+  --hx-code-str: #15674a;
+  --hx-code-num: #733d18;
+  --hx-code-fn: #785715;
+
   /* ── Focus ────────────────────────────────────────────────── */
   --hx-focus: var(--hx-blue);
 
@@ -484,6 +520,7 @@
 
   /* Type roles as font shorthands. Oxanium at weight 650 carries titles and key figures. */
   --t-display: 650 34px/38px var(--font-head);
+  --t-title-phone: 650 22px/28px var(--font-head);
   --t-title: 650 28px/34px var(--font-head);
   --t-heading: 650 18px/var(--lh-box-heading) var(--font-head);
   --t-section: 650 17px/22px var(--font-head);
@@ -550,8 +587,9 @@
   /* The one phone breakpoint. CSS cannot read a custom property inside @media or @container, so those conditions write the number
      (`width < 600px`, `width >= 600px`) and std.breakpoint holds it equal to this token. */
   --bp-phone: 600px;
-  --search-max-w: 360px;
-  --search-grow: 0; /* 1 inside a surface, with --search-max-w: none */
+  /* A search field takes the room its line has free: names and paths are long. */
+  --search-max-w: none;
+  --search-grow: 1;
   --surface-inset: var(--pad-surface); /* set by each surface to the inset it pads with */
 
   /* Cards: a card (Panel, Widget, a settings section, a card-table row, a stat)
@@ -587,6 +625,9 @@
   --card-body: var(--hx-card);
   --card-head: var(--hx-card);
   --card-head-line: var(--hx-line);
+
+  /* The 1 px line around a card with stepped corners, drawn as the ground behind its face. */
+  --card-rim: color-mix(in srgb, var(--hx-ink) 17%, var(--hx-bg));
 
   /* The Computers cards: head and footer, body, a failed card's head; the size tiles' icons. The
      state tag is the kit StatusPill (its tone map, --hx-tag-*). Dim labels use --hx-dim. */
@@ -665,6 +706,16 @@
      --r-action, square in the default look and its control radius in a rounded look. An inner surface inset in another
      (a selected segment, a switch thumb) takes the outer radius less the inset, never a token of its own. */
   --r-action: var(--r-0);
+
+  /* The accent action's bottom end corner. 1 and 0: the cut, square under its slant. 0 and the action's own radius: a soft
+     rectangle with four alike corners. The two go together. */
+  --action-cut: 1;
+  --r-action-end: 0px; /* with its unit: the side menu's current row takes the larger of two corners */
+  --r-btn-wide: var(--r-2); /* a button as wide as a row: a list's row, a folded line; a look may give every button one corner */
+  --r-btn-small: var(--r-swatch); /* a small button inside a row or a bar, and the plate under the pointer */
+  --r-tile: var(--r-1); /* a tile to press and a box inside a page */
+  --r-sheet: var(--r-2); /* the upper corners of a window that comes from the lower edge of a phone */
+  --r-chip: var(--r-1); /* a tag, a status, a count, a key cap */
   --r-pill: 999px;
   --r-round: 50%;
   --r-live: 50%; /* the AI list's Running mark: a dot in every look, never the square of the Needs you mark beside it (a look that squares --r-round keeps the two apart) */
@@ -673,11 +724,24 @@
   --bw: 1px;
   --bw-2: 2px;
   --bw-notice: 3px; /* a notice's edge bar ("Edge bars") */
+  --notch: 4px; /* one step of a stepped corner drawn outside its box; the lengths of its shadows follow, each takes a color (and a spread before it) */
+  --notch-start: calc(-1 * var(--notch)) 0 0;
+  --notch-end: var(--notch) 0 0;
+  --notch-top: 0 calc(-1 * var(--notch)) 0;
+  --notch-foot: 0 var(--notch) 0;
+  --notch-top-start: calc(-1 * var(--notch)) calc(-1 * var(--notch)) 0;
+  --notch-top-end: var(--notch) calc(-1 * var(--notch)) 0;
+  --more-below: 0 7px 6px -5px; /* a list goes on below its edge: the lengths of that shade, it takes a color */
+  --more-above: 0 -7px 6px -5px;
 
   /* ── Elevation (Hoody architectural offset + tight ambient depth) ── */
   --sh-2: 0 2px 0 rgb(16 16 16 / 10%), 0 6px 16px rgb(16 16 16 / 8%);
   --sh-pop: 0 3px 0 rgb(16 16 16 / 12%), 0 10px 28px rgb(16 16 16 / 14%);
   --sh-drawer: -1px 0 0 rgb(16 16 16 / 14%), -12px 0 36px rgb(16 16 16 / 14%);
+  --sh-far: 0 16px 40px rgb(0 0 0 / 18%); /* wide, under a window whose outline is drawn with shadows itself */
+  --sh-dock: 0 4px 32px 8px rgb(0 0 0 / 28%); /* around a letter that is being written over the page */
+  --sh-lift: 0 2px 6px rgb(0 0 0 / 14%); /* small, under one thing that lies on others: a box of a drawing, a slider's handle, a row under the pointer */
+  --sh-here: 0 0 #0000; /* under the chosen place of the menu: a look adds it to --here-edge */
 
   /* ── Z layers ─────────────────────────────────────────────── */
   --z-thumb: -1;
@@ -721,9 +785,12 @@
   /* ── Layout ───────────────────────────────────────────────── */
   --sidebar-w: 240px;
   --sidebar-w-collapsed: 56px;
+  --topbar-phone: 48px;
   --topbar-h: 56px;
   --topbar-zone-pad: 14px; /* a top-bar zone's room on its hairline side */
   --topbar-zone-inset: 4px; /* a zone hairline stops this far from the control's top and bottom */
+  --topbar-pick-r: 0; /* the corner of a picker's own hover and focus: square inside the pickers' frame */
+  --topbar-split-inset: var(--sp-2); /* the short line stops this far from the control's top and bottom */
   --topbar-avatar-r: 0; /* the account letter tile's corner: none here (as ever, in every look); a look may draw it round */
   --topbar-account-pad-end: calc(var(--sp-1) + var(--sp-half)); /* the framed account button's room after its caret: 6 px here; a look with round button ends may give the caret more */
   --pane-list-min: 280px;
@@ -731,6 +798,7 @@
   --rail-lead: var(--sp-4); /* the lead column: chevron, state mark, nav icon, notice icon, foot icon */
   --rail-gap: var(--sp-2); /* lead column to text; text edge = pad + lead + gap */
   --detail-min: 560px;
+  --column-head-h: 56px;
   --detail-head-h: 64px;
 
   /* Tabs share one baseline. The full height is interactive. */
@@ -782,6 +850,8 @@
   --bottom-nav-h: 56px;
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --fab-h: 48px;
+  --content-gutter-small: 16px;
+  --content-subtitle-max: none;
   --pad-page: 24px;
   --content-max: 1600px;
   --content-max-centered: 1440px; /* a centred dashboard's measure (Home; DashboardPage centered) */
@@ -819,7 +889,12 @@
   --ctl-line-toggle: var(--hx-switch-line); /* Switch, Checkbox box and Radio dot */
   --ctl-off-opacity: 0.5; /* the one disabled recipe of pressables and toggles: Button, Switch, Checkbox, Radio, swatches */
   --field-pad-x: var(--sp-3);
+  --field-size: var(--fs-md);
   --field-bg: var(--hx-field-bg);
+  /* Light only: what one types in is white on the page; on a white card or window it is a shade off it, just enough to belong to its
+     line (the rule after this block). Dark sets its own two. */
+  --field-light: var(--hx-input-bg);
+  --field-on-card: color-mix(in srgb, var(--hx-ink) 1.5%, var(--hx-input-bg));
   --field-line-hover: var(--hx-ink);
   --field-off-bg: var(--hx-fill);
   --field-off-ink: var(--hx-muted);
@@ -836,6 +911,7 @@
      (sm); xs is --ctl-h-xs and a toolbar control --tb-ctl-h. These are fine-pointer heights: Button itself takes
      max(height, --touch-min), so no consumer adds a touch floor. Fields keep --ctl-h. The cut is the leg of the corner
      triangle, measured on the outer box. */
+  --btn-weight: var(--fw-semibold);
   --btn-h: var(--ctl-h);
   --btn-h-sm: var(--ctl-h-compact);
   --btn-cut: 9px;
@@ -884,6 +960,12 @@
   --option-row-h: 36px; /* a ModelChooser option row (a coarse pointer keeps --touch-min) */
   --icon-sm: 14px;
   --icon-md: 16px;
+  --sign-line: 1lh;
+  --sign-text-size: var(--icon-md);
+  --sign-text-gap: var(--sp-1);
+  --sign-row-size: 22px;
+  --sign-row-gap: var(--sp-2);
+  --item-title-basis: 12rem;
   --icon-lg: 20px;
   --icon-xl: 32px; /* the Hoody Hub logo's height on an auth card (kit BrandMark size="lg"); no Icon size reads it */
   --brand-h: 24px; /* the Hoody Hub logo's height beside the navigation and on the lock screen (kit BrandMark sm) */
@@ -893,6 +975,152 @@
   --tb-ctl-h: var(--tb-ctl-h-default); /* a toolbar control, whatever the density */
   --toolbar-search-min: 200px; /* the least a table toolbar's search keeps: about 16 characters past its icons */
   --toolbar-search-min-tight: 144px; /* only at the toolbar's tightest step, on the narrowest phones */
+  --toolbar-search-room: 300px; /* what search keeps while a control beside it can still show its sign without its words */
+
+  /* A page's own list (DataTable): the frame around it, its toolbar and the heads that stay while it scrolls. A look may
+     take the frame away around cards (--cards-frame-*): they then stand on the page. */
+  --list-frame-line: var(--hx-panel-line);
+  --list-frame-fill: var(--hx-card);
+  --list-frame-round: var(--r-card);
+  --list-frame-shape: var(--table-cut-shape);
+  --list-frame-shape-rtl: var(--table-cut-shape-rtl);
+  --list-head-fill: var(--hx-table-head-bg);
+  --list-group-fill: var(--hx-sec-bg);
+  --list-ring-gap: var(--hx-card);
+  --list-bar-line: var(--hx-line);
+  --list-bar-pad: var(--toolbar-pad-y);
+  --list-bar-gap: var(--toolbar-pad-y); /* from the toolbar's controls to the first row */
+  --list-fade: 0px; /* how far the rows fade out above the footer while more follow */
+  --list-bar-inset: var(--sp-4);
+  --list-row-h: 44px;
+  --list-part-gap: var(--sp-3);
+  --list-reading-width: 340px;
+  --list-progress-h: 4px;
+  --list-tile-radius: var(--r-card);
+  --list-nav-radius: var(--r-1);
+
+  /* The outline of a surface, as a clip-path: a card, a menu or list, a field with parts. A part
+     that draws its line as an outer ground around an inner one clips both with it. Rounded as the look's corners are; a
+     look may name a drawn outline instead. */
+  --shape-card: inset(0 round var(--r-card));
+  --shape-pop: inset(0 round var(--r-2));
+  --shape-field: inset(0 round var(--r-1));
+  --shape-tray: polygon(0 8px, 4px 8px, 4px 4px, 8px 4px, 8px 0, calc(100% - 8px) 0, calc(100% - 8px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 8px, 100% 8px, 100% 100%, 0 100%); /* a menu that comes from the lower edge of a phone */
+
+  /* The menu with areas: the strip's ground, a step deeper than the menu beside it; its one filled tile; and the chosen
+     place, a wash of the link colour with words in it. */
+  --strip-bg: color-mix(in srgb, var(--hx-sidebar) 95%, #000);
+  --strip-tile: var(--hx-ink);
+  --strip-tile-over: color-mix(in srgb, var(--hx-ink) 84%, var(--hx-card));
+  --strip-tile-ink: var(--hx-on-ink);
+  --here-bg: color-mix(in srgb, var(--hx-link) 12%, var(--hx-card));
+  --here-ink: var(--hx-link);
+  --here-edge: 0 0 transparent; /* a box-shadow on the strip's chosen tile: a look may draw a bar with it */
+  --here-row-edge: 0 0 transparent; /* the same on a chosen row of the menu */
+  --here-cut: none; /* a clip-path on a chosen row */
+  --tab-here: none; /* a background on the open tab of the phone's lower bar */
+  --ask-focus: var(--hx-blue); /* the frame of a request that waits for an answer, with the keyboard on it */
+
+  /* A link at rest, a word that explains itself, the ends of a line icon, the corner of a count and of a face. */
+  --link-line: none;
+  --term-line: underline dotted;
+  --icon-line: 2;
+  --icon-line-sm: 2;
+  --icon-cap: square;
+  --icon-join: miter;
+  --count-radius: 0;
+  --count-size: 16px; /* a number in its circle or box: tabs, group titles, blocks, the menu, the bell */
+  --count-font: 600 11px/var(--count-size) var(--font-text);
+  --face-radius: 0;
+  --face-ground: none;
+
+  /* A menu and a list to choose from: frame, rules inside, the row under the pointer. */
+  --menu-line: var(--pop-line);
+  --menu-sep: var(--pop-sep);
+  --menu-hover: var(--pop-hover);
+  --menu-depth: drop-shadow(0 1px 2px rgb(16 16 16 / 8%)) drop-shadow(0 12px 24px rgb(16 16 16 / 12%)); /* a filter: it follows a drawn outline, a box-shadow would not */
+
+  /* An app that runs, on its card: the ground, the line around it, its points, its word and the plate under its logo. */
+  --run-ground: color-mix(in srgb, var(--hx-ok-t) 65%, transparent);
+  --run-line: color-mix(in srgb, var(--hx-ok) 26%, var(--hx-bg));
+  --run-mint: var(--hx-ok);
+  --run-word: var(--hx-muted-text);
+  --run-plate: transparent;
+
+  /* What the person said in a chat: its ground and its line. */
+  --me-bg: color-mix(in srgb, var(--hx-link) 9%, var(--hx-card));
+  --me-line: color-mix(in srgb, var(--hx-link) 22%, var(--hx-card));
+
+  /* What waits for the person's decision (a card with Allow or a question, and the line that leads to it): a quiet wash of the highlight. */
+  --ask-bg: color-mix(in srgb, var(--hx-acc) 13%, var(--hx-card));
+  --list-pick: var(--hx-selected);
+
+  /* The signs of a state, one shape each and the same in every look (kit/chat/Lamp draws the same): `background: var(--sign-needs)` on a square of 8 or 12 px. */
+  --sign-works: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%23c9f8de' d='M2 2h4v4H2z'/%3E%3C/svg%3E") center / 100% 100% no-repeat #128051;
+  --sign-needs: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%23141413' d='M3 1h2v4H3zM3 6h2v1H3z'/%3E%3C/svg%3E") center / 100% 100% no-repeat #eeff22;
+  --sign-failed: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%23ffffff' d='M2 2h1v1h2V2h1v1H5v2h1v1H5V5H3v1H2V5h1V3H2z'/%3E%3C/svg%3E") center / 100% 100% no-repeat #c4321f;
+  --sign-unsure: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%23b05b00' d='M2 0h4v1h1v3H6v1H3V3h2V2H3v1H1V1h1zM3 6h2v2H3z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  --sign-off: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%2374746e' d='M1 3h6v2H1z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  --sign-soon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%2374746e' d='M0 3h2v2H0zM3 3h2v2H3zM6 3h2v2H6z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  --list-wait-dot: var(--sign-needs);
+  --list-working-dot: var(--sign-works);
+  --t-list-name: var(--t-body-strong);
+  --t-list-group: var(--t-group);
+  --t-list-counter: var(--t-body);
+  --t-side-item: var(--t-body-strong);
+  --t-open-name: var(--t-heading);
+
+  /* The cards of such a list: the ground they lie on, the room around them and their own foot. */
+  --cards-ground: var(--hx-bg);
+  --cards-group-fill: var(--list-group-fill);
+  --cards-inset: var(--pad-surface);
+  --cards-bleed: 0px; /* how far the cards' box reaches past the frame, so that a card stands on the page's own edge */
+  --cards-foot-fill: var(--hx-table-head-bg);
+  --cards-foot-line: var(--hx-line);
+  --cards-frame-line: var(--list-frame-line);
+  --cards-frame-fill: var(--list-frame-fill);
+  --cards-frame-round: var(--list-frame-round);
+  --cards-frame-shape: var(--list-frame-shape);
+  --cards-frame-shape-rtl: var(--list-frame-shape-rtl);
+  --cards-ring-gap: var(--list-ring-gap);
+  --cards-bar-line: var(--list-bar-line);
+  --cards-bar-pad: var(--list-bar-pad);
+  --cards-bar-inset: var(--list-bar-inset);
+
+  /* A section of a settings page: a card, or only its heading and its rows on the page. */
+  --form-line: var(--hx-panel-line);
+  --form-fill: var(--card-body);
+  --form-shape: polygon(0 0, 100% 0, 100% calc(100% - var(--card-cut)), calc(100% - var(--card-cut)) 100%, 0 100%); /* as CardEdge.module.css */
+  --form-overflow: clip;
+  --form-pad: var(--pad-card);
+  --form-cards-gap: var(--sp-4); /* between two settings cards; --form-gap is what a holder publishes for its own column */
+
+  /* The page's drawn object (PageHeader .art), on a page and on a phone. */
+  --head-art: 50px;
+  --head-art-phone: 30px;
+
+  /* The edge around a pixel sign (PixelSign), for a dark ground. */
+  --sign-edge: none;
+
+  /* The palette of the Hub's own signs (kit/pro/HandSign): their lines, the bright mark, the dark core behind it, the dots, a light
+     side, and what is cut out of a solid part. */
+  --hand-line: #20252b;
+  --hand-mark: #e9f53b;
+  --hand-core: #14161a;
+  --hand-dots: #345f69;
+  --hand-side: #e8eaee;
+  --hand-cut: #e8eaee;
+
+  /* The one color of a tool people connect with (kit/look/ToolSign), in place of the bright mark, the same by day and by night: each has
+     3:1 or more on a light card, a dark one and the dark core. Claude's is its logo's own. */
+  --hand-tool-claude: #d97757;
+  --hand-tool-coding: #64748b;
+  --hand-tool-chat: #0891b2;
+  --hand-tool-cli: #059669;
+  --hand-tool-sdk: #ea580c;
+  --hand-tool-ssh: #5c940d;
+  --hand-tool-api: #3b82f6;
+  --hand-tool-browser: #0d9488;
 
   /* Tickets (kit CutFrame `ticket`, the Referrals page): two neutral greys for a filled ticket's body and stub, the
      ticket's own line, a quieter line for blank tickets and secondary frames, and three graded lines for the tickets
@@ -936,13 +1164,26 @@
   --focus-ring-inset: inset 0 0 0 2px var(--nav-focus);
 }
 
+:root:not([data-hx-theme="dark"]) :where([data-flush], [data-card-cut], [role="dialog"], [role="alertdialog"], [data-trigger]) { --field-light: var(--field-on-card); --hx-field-bg: var(--field-on-card); --field-bg: var(--hx-field-bg); }
+
+/* In dark a field is a little darker than what it stands on: the page, or a card or window. */
+:root[data-hx-theme="dark"] :where([data-flush], [data-card-cut], [role="dialog"], [role="alertdialog"], [data-trigger]) { --field-light: var(--field-on-card); --hx-field-bg: var(--field-on-card); --field-bg: var(--hx-field-bg); }
+
 :root[data-hx-theme="dark"] {
+  --field-light: color-mix(in srgb, #000 28%, var(--hx-bg));
+  --field-on-card: color-mix(in srgb, #000 28%, var(--hx-card));
+  --hx-field-bg: var(--field-light);
   --hx-bg: #242121;
   --hx-card: #2d2a2a;
   --hx-raised: #363232;
   --hx-fill: #3b3737;
   --hx-sidebar: #1e1b1b;
   --nav-ink: #f1ecec;
+
+  /* The Hub's own signs at night (kit/pro/HandSign). */
+  --hand-line: #e8eaee;
+  --hand-dots: #8fd3df;
+  --hand-cut: #14161a;
   --nav-text: #cbc5c5;
   --nav-muted: #aba5a5;
   --nav-rule: rgb(241 236 236 / 10%);
@@ -1037,6 +1278,8 @@
   --hx-plan-edge: var(--hx-line-2);
   --hx-tag-edge-soft: rgb(241 236 236 / 22%);
   --hx-table-head-bg: #312d2d;
+  /* A dark window stands higher than that ground, so the whole of it would be a hard edge: half of it is the quiet step. */
+  --window-list-bg: color-mix(in srgb, var(--hx-table-head-bg) 50%, transparent);
   --hx-do-line: rgb(241 236 236 / 18%);
   --hx-grey: var(--hx-fill);
   --hx-tour-plate: var(--hx-raised);
@@ -1153,6 +1396,11 @@
   --hx-code-blue: #5eb0ef;
   --hx-code-purple: #b78eec;
   --hx-code-pink: #f27aae;
+  --hx-code-word: #8db1f8;
+  --hx-code-key: #c2e0fb;
+  --hx-code-str: #8fbba7;
+  --hx-code-num: #e6a538;
+  --hx-code-fn: #f7e785;
   --hx-focus: #89b5ff; /* Hoody dark cobalt 11 */
   --sh-2: 0 2px 0 rgb(0 0 0 / 45%), 0 6px 16px rgb(0 0 0 / 35%);
   --sh-pop: 0 3px 0 rgb(0 0 0 / 50%), 0 12px 32px rgb(0 0 0 / 55%);
@@ -1170,6 +1418,24 @@
 
   /* A focused popover item keeps the lighter dark hover fill. */
   --pop-hover: var(--hx-hover);
+
+  /* The signs of a state on a dark ground. */
+  --sign-works: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%23c9f8de' d='M2 2h4v4H2z'/%3E%3C/svg%3E") center / 100% 100% no-repeat #2f9d69;
+  --sign-failed: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%23ffffff' d='M2 2h1v1h2V2h1v1H5v2h1v1H5V5H3v1H2V5h1V3H2z'/%3E%3C/svg%3E") center / 100% 100% no-repeat #e0523d;
+  --sign-unsure: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%23ffac45' d='M2 0h4v1h1v3H6v1H3V3h2V2H3v1H1V1h1zM3 6h2v2H3z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  --sign-off: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%239797a0' d='M1 3h6v2H1z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  --sign-soon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%239797a0' d='M0 3h2v2H0zM3 3h2v2H3zM6 3h2v2H6z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+
+  /* The menu with areas: ink is light here, so the filled tile is a wash of it (a button's plate may be as dark as the strip). */
+  --strip-bg: color-mix(in srgb, var(--hx-sidebar) 78%, #000);
+  --strip-tile: color-mix(in srgb, var(--hx-ink) 16%, var(--hx-card));
+  --strip-tile-over: color-mix(in srgb, var(--hx-ink) 24%, var(--hx-card));
+  --strip-tile-ink: var(--hx-ink);
+  --here-bg: color-mix(in srgb, var(--hx-link) 20%, var(--hx-card));
+  --me-bg: color-mix(in srgb, var(--hx-link) 18%, var(--hx-card));
+  --me-line: color-mix(in srgb, var(--hx-link) 36%, var(--hx-card));
+  --ask-bg: color-mix(in srgb, var(--hx-acc) 8%, var(--hx-card));
+  --menu-depth: drop-shadow(0 2px 3px rgb(0 0 0 / 40%)) drop-shadow(0 14px 24px rgb(0 0 0 / 50%));
 
   /* A band steps down to the card grey in dark. */
   --pop-band: var(--hx-card);
@@ -1253,8 +1519,8 @@
 @media (width < 600px) {
   :root {
     --tabs-h: 44px;
-    --topbar-h: 48px;
-    --t-title: 650 22px/28px var(--font-head);
+    --topbar-h: var(--topbar-phone);
+    --t-title: var(--t-title-phone);
     --t-display: 650 28px/32px var(--font-head);
     --pad-card-y: var(--sp-3);
     --pad-drawer: var(--sp-4);
@@ -1298,6 +1564,15 @@
   --sh-tog: 0 0 #0000;
   --sh-control: 0 0 #0000;
   --sh-surface: 0 0 #0000;
+  --sh-action: 0 0 #0000;
+  --sh-topbar: 0 0 #0000;
+  --sh-far: 0 0 #0000;
+  --sh-dock: 0 0 #0000;
+  --sh-lift: 0 0 #0000;
+  --sh-here: 0 0 #0000;
+  --menu-depth: none; /* a filter, not a list of shadows: none is valid */
+  --more-below: 0 0 0 0;
+  --more-above: 0 0 0 0;
   --dur-0: 0ms;
   --dur-1: 0ms;
   --dur-2: 0ms;

@@ -3,6 +3,7 @@
 // on the page. The unknown-outcome rules themselves (one send, proofs, reload, realm, tabs) are writes.test.tsx, on the real core.
 import { describe, expect, it } from 'vitest';
 import { act, cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { answerLines } from '@kit/layouts/faq.testing';
 import kitStrings from '@kit/strings.en.json';
 import stateStrings from '@kit/states/strings.en.json';
 import page from './page';
@@ -74,7 +75,7 @@ describe('referrals writes on the page', () => {
     const link = within(dialog).getByRole('link', { name: strings['join.how'] });
     await user().click(link);
     const peek = await screen.findByRole('dialog');
-    expect(within(peek).getByText(strings['faq.rate.a'])).toBeInTheDocument();
+    for (const line of answerLines(strings['faq.rate.a'])) expect(peek).toHaveTextContent(line);
     await user().keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(screen.getByRole('alertdialog')).toBe(dialog);
@@ -96,8 +97,8 @@ describe('referrals writes on the page', () => {
 
   it('a member: row actions menu on the active custom code only, never on the joining code', async () => {
     await open();
-    expect(await screen.findByText(strings['link.title'], undefined, { timeout: T })).toBeInTheDocument();
-    expect(actionsOf('maya-builds')).toBeInTheDocument();
+    await waitFor(() => expect(actionsOf('maya-builds')).toBeInTheDocument(), { timeout: T });
+    expect(screen.getByText('k7m2q9xa')).toBeInTheDocument();
     expect(actionsOf('k7m2q9xa')).toBeNull();
     expect(field()).toBeInTheDocument();
     // the transport bound (1..64), not a shape rule

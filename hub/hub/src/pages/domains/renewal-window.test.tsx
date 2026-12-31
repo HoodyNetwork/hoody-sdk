@@ -10,6 +10,7 @@ import { resetFixtureServer } from './fixtures';
 import page from './page';
 import { routes } from './routes';
 import strings from './strings.en.json';
+import { detailsOf } from './details.testing';
 
 afterEach(() => {
   cleanup();
@@ -136,15 +137,16 @@ describe('the page of a domain whose window has closed', () => {
     let reads = 0;
     await renderPage(page, { path: '/domains/ada-shop.de?renewal=settings', rules: [reply(routes.domain, () => { reads += 1; return ok(live); })] });
     expect(await screen.findByRole('dialog', { name: say('renew.settingsTitle', { name: 'ada-shop.de' }) }, { timeout: 20000 })).toBeTruthy();
-    // before: the automatic renewal's wallet answer shows
-    expect(screen.getAllByText(strings['renew.wallet']).length).toBeGreaterThan(0);
+    // before: the row says the day it renews by itself
+    const onDate = strings['renew.autoOnDate'].split('{{')[0]!;
+    expect(screen.getAllByText((text) => text.includes(onDate)).length).toBeGreaterThan(0);
     const before = reads;
     await waitFor(() => expect(screen.queryByRole('dialog', { name: say('renew.settingsTitle', { name: 'ada-shop.de' }) })).toBeNull(), { timeout: 10000 });
     // after: no wallet answer, auto-renew "on, not scheduled" (no date), and the header no longer says "Auto-renews"
-    expect(screen.queryAllByText(strings['renew.wallet'])).toEqual([]);
-    expect(screen.getAllByText(strings['renew.autoOnUnscheduled']).length).toBeGreaterThan(0);
+    expect(screen.getAllByText((text) => text.includes(strings['renew.autoOnUnscheduled'])).length).toBeGreaterThan(0);
     expect(screen.queryAllByText((text) => text.startsWith(strings['portfolio.renew'].split('{{')[0]!))).toEqual([]);
     await waitFor(() => expect(reads).toBeGreaterThan(before), { timeout: 5000 });
+    expect(within(await detailsOf(strings['ov.renewal'])).queryByText(strings['renew.wallet'])).toBeNull();
   }, 40000);
 
   it('a stale tab that turns auto-renew on in open online grace: only automatic renewal is refused, Renew now stays offered', async () => {
@@ -275,7 +277,7 @@ describe('a domain seen moved to another registrar', () => {
   it('one friendly line; no renewal price, no Renew, no "renew by"', async () => {
     await renderPage(page, { path: '/domains/ada-shop.de?renewal=now', rules: [reply(routes.domain, () => ok(moved()))] });
     expect(await screen.findByText(strings['renew.movedAway'], undefined, { timeout: 20000 })).toBeTruthy();
-    expect(screen.queryAllByText(strings['renew.price'])).toEqual([]);
+    expect(screen.queryAllByText(/ a year/)).toEqual([]);
     expect(screen.queryAllByRole('button', { name: strings['renew.expiredAction'] })).toEqual([]);
     expect(screen.queryAllByRole('button', { name: strings['renew.now'] })).toEqual([]);
     expect(screen.queryByRole('dialog', { name: say('renew.title', { name: 'ada-shop.de' }) })).toBeNull();
@@ -357,8 +359,8 @@ describe('the renewal price shown is the one that applies now', () => {
   it('a closed grace-0 domain (still read "active") shows no "Renewal price"', async () => {
     await renderPage(page, { path: '/domains/ada-shop.de', rules: [reply(routes.domain, () => ok(view({}, { charge_cents: 1899, will_renew: false })))] });
     await screen.findByText(say('domain.closedBand', { name: 'ada-shop.de' }), undefined, { timeout: 20000 });
-    expect(screen.queryAllByText(strings['renew.price'])).toEqual([]);
-    expect(screen.queryByText('$18.99 a year')).toBeNull();
+    expect(screen.queryAllByText(/ a year/)).toEqual([]);
+    expect(within(await detailsOf(strings['ov.renewal'])).queryByText(strings['renew.price'])).toBeNull();
   });
   it('renewed only through Support in grace (a 2-year ending): its earlier 2-year price is not kept', async () => {
     const ai = view({ status: 'expired', expires_at: iso(Date.now() - 2 * DAY) }, {
@@ -366,21 +368,26 @@ describe('the renewal price shown is the one that applies now', () => {
     });
     await renderPage(page, { path: '/domains/ada-shop.de', rules: [reply(routes.domain, () => ok(ai))] });
     await screen.findAllByText(say('renew.graceSupport', { name: 'ada-shop.de' }), undefined, { timeout: 20000 });
-    expect(screen.queryAllByText(strings['renew.price'])).toEqual([]);
+    expect(screen.queryAllByText(/\$139\.98/)).toEqual([]);
+    expect(within(await detailsOf(strings['ov.renewal'])).queryByText(strings['renew.price'])).toBeNull();
   });
   it('crossing the expiry with a read that fails: the pre-expiry price goes, and is not kept from the last good read', async () => {
     const expiry = Date.now() + 2500;
     const live = view({ expires_at: iso(expiry) }, { grace_days: 30, grace_ends_at: iso(expiry + 30 * DAY), charge_cents: 1899, grace_renewal_online: null, auto_renew: true, will_renew: true });
     const down: FixtureAnswer = { status: 500, body: { statusCode: 500, error: 'INTERNAL', message: 'down' } };
     await renderPage(page, { path: '/domains/ada-shop.de', rules: [reply(routes.domain, () => (Date.now() < expiry ? ok(live) : down))] });
-    expect(await screen.findByText(strings['renew.price'], undefined, { timeout: 20000 })).toBeTruthy();
-    await waitFor(() => expect(screen.queryAllByText(strings['renew.price'])).toEqual([]), { timeout: 10000 });
+    // (Its row says the price while it stands: auto-renew is on, with no day of its own.)
+    const price = () => screen.queryAllByText((text) => text.includes('$18.99 a year'));
+    await waitFor(() => expect(price().length).toBeGreaterThan(0), { timeout: 20000 });
+    await waitFor(() => expect(price()).toEqual([]), { timeout: 10000 });
+    expect(within(await detailsOf(strings['ov.renewal'])).queryByText(strings['renew.price'])).toBeNull();
   }, 40_000);
   it('in an open online grace, a read made after the expiry shows its (grace) price', async () => {
     const grace = view({ status: 'expired', expires_at: iso(Date.now() - 2 * DAY) }, { grace_days: 30, grace_ends_at: iso(Date.now() + 28 * DAY), charge_cents: 2299, grace_renewal_online: true });
     await renderPage(page, { path: '/domains/ada-shop.de', rules: [reply(routes.domain, () => ok(grace))] });
-    expect(await screen.findByText(strings['renew.price'], undefined, { timeout: 20000 })).toBeTruthy();
-    expect(screen.getByText('$22.99 a year')).toBeTruthy();
+    const facts = within(await detailsOf(strings['ov.renewal']));
+    expect(facts.getByText(strings['renew.price'])).toBeTruthy();
+    expect(facts.getByText('$22.99 a year')).toBeTruthy();
   });
 });
 

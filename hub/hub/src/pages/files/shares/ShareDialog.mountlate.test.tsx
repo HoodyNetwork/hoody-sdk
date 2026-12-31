@@ -15,6 +15,7 @@ import { ATLAS_ID, shareRules } from './fixtures';
 import { useShareWrites } from './manage';
 import { ShareDialog } from './ShareDialog';
 import type { ShareList } from './wire';
+import { interpolate } from '@kit';
 import strings from './strings.en.json';
 
 const WAIT = { timeout: 8000 };
@@ -44,14 +45,14 @@ describe('Share a folder: a mount reported during the read before the send', () 
     const dialog = await screen.findByRole('dialog', { name: strings['new.title'] }, WAIT);
     await userEvent.click(within(dialog).getByRole('button', { name: new RegExp(strings['new.with']) }));
     const list = await screen.findByRole('dialog', { name: strings['new.with'] }, WAIT);
-    await userEvent.click(within(list).getByText('cedar'));
+    await userEvent.click(within(list).getByRole('option', { name: /^cedar/ }));
     // The mount read is still out: nothing is known against the folder yet, so Share folder can be pressed.
     const go = within(dialog).getByRole('button', { name: strings['new.go'] });
     await waitFor(() => expect(go).toBeEnabled(), WAIT);
     await userEvent.click(go);
     // While the press's read of the shares is out, the source reports the mount.
     await act(async () => { releaseMounts(); });
-    expect((await within(dialog).findAllByText(strings['why.connected'], undefined, WAIT)).length).toBeGreaterThan(0);
+    expect((await within(dialog).findAllByText(interpolate(strings['why.connected'], { name: 'atlas' }), undefined, WAIT)).length).toBeGreaterThan(0);
     await act(async () => { releaseGiven({ list: { rows: [], dropped: 0, of: `given:${ATLAS_ID}` } }); });
     await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
     expect(sent.filter((s) => s.startsWith('POST'))).toEqual([]);

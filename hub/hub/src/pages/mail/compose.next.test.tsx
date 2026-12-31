@@ -17,7 +17,7 @@ afterEach(() => cleanup());
 describe('no way to a bigger plan here', () => {
   it('Compose, sending not in the plan: the band says where the plan changes', async () => {
     await renderPage(page, { state: 'notEntitled', path: '/mail?new=1' });
-    const d = await screen.findByRole('dialog', { name: strings['compose.title'] }, WAIT);
+    const d = await screen.findByRole('region', { name:strings['compose.title'] }, WAIT);
     expect(await within(d).findByText(`${strings['compose.offPlan']} ${strings['compose.offPlanNext']}`, undefined, WAIT)).toBeInTheDocument();
   });
   it('a feature not in the plan: the screen says it as a state, then where the plan changes', async () => {
@@ -40,7 +40,7 @@ describe('the compose drawer\'s subtitle', () => {
   for (const c of cases) {
     it(`${c.title}: says what it sends`, async () => {
       await renderPage(page, { path: c.path });
-      const d = await screen.findByRole('dialog', { name: c.title }, WAIT);
+      const d = await screen.findByRole('region', { name:c.title }, WAIT);
       await waitFor(() => expect(d).toHaveAccessibleDescription(c.sub), WAIT);
     });
   }

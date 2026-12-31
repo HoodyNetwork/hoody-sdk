@@ -6,7 +6,7 @@ import { answers, bootFixtureCore, fixtureWorld, queryClient, reply, useCurrentC
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 // eslint-disable-next-line no-restricted-imports -- a test harness for the view, not page code
 import { QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { featuresTable } from './features.data';
 import { featureRoutes } from './features.routes';
@@ -56,17 +56,21 @@ describe('where agents may work, read only', () => {
     noControls();
   });
 
-  it('empty lists say None, and no hidden count is mentioned when there is none', async () => {
-    await show('/home/me/shop', { realm: 'global', answer: () => answers.ok({ allowed_directories: [], deny_paths: [], deny_paths_hidden: 0 }) });
-    expect(await screen.findAllByText(strings['where.none'])).toHaveLength(2);
+  it('a folder that adds no path has no card once it is read; one with a list shows that list alone', async () => {
+    await show('/home/me/work', { realm: 'global', answer: () => answers.ok({ allowed_directories: [], deny_paths: [], deny_paths_hidden: 0 }) });
+    await waitFor(() => { expect(sent).toHaveLength(1); expect(screen.queryByText(strings['where.title'])).toBeNull(); });
+    cleanup();
+    queryClient.clear();
+    await show('/home/me/work', { realm: 'global', answer: () => answers.ok({ allowed_directories: ['/srv/shared'], deny_paths: [], deny_paths_hidden: 0 }) });
+    expect(await screen.findByText('/srv/shared')).toBeInTheDocument();
+    expect(screen.queryByText(strings['where.deny'])).toBeNull();
     expect(screen.queryByText(/not listed/)).toBeNull();
   });
 
-  it('no folder (the Realm scope) reads nothing and asks for a folder, with no read-only note (nothing is shown to be read only)', async () => {
+  it('no folder (the Realm scope) reads nothing and has no card', async () => {
     await show(null, { realm: 'global' });
-    // One line in the card, not a card-high empty state.
-    expect(await screen.findByText(strings['where.noFolder.body'])).toBeInTheDocument();
-    expect(screen.queryByText(strings['where.readOnly'])).toBeNull();
+    await act(async () => { await new Promise((r) => setTimeout(r, 200)); });
+    expect(screen.queryByText(strings['where.title'])).toBeNull();
     expect(sent).toHaveLength(0);
   });
 
@@ -85,7 +89,7 @@ describe('where agents may work, read only', () => {
     await show('/home/me/shop', { realm: 'global', answer });
     expect(await screen.findByRole('button', { name: /try again/i })).toBeInTheDocument();
     expect(screen.queryByText('/srv')).toBeNull();
-    expect(screen.queryByText(strings['where.none'])).toBeNull();
+    expect(screen.queryByText(strings['where.deny'])).toBeNull();
   });
   it('a read that fails after a good one hides the lists it showed (they are unknown now)', async () => {
     let n = 0;

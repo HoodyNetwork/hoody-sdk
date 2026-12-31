@@ -5,6 +5,7 @@
 // - The live region stays in the DOM, empty when idle; Cancel sits outside it, and Cancel or Esc ends the switch.
 // - While a ?open_realm= link withholds the page, the line is the one announcement, and it does not claim the page
 //   still shows the old realm.
+import '@app/fixtures';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
@@ -14,6 +15,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setSwitching } from '@core/ctx';
 import { definePage, type PageManifest } from '@kit/page';
 import { buildRouter } from '../app/router';
+import { SWITCH_SHOW_MS } from './live';
 import type * as RealmParam from './realmParam';
 import type * as SwitchOps from './switchOp';
 
@@ -49,6 +51,23 @@ async function open(path: string) {
   if (!ctl.wait) await screen.findByRole('heading', { level: 1, name: 'Other' });
 }
 
+/** A phone's window, 375 px wide: only the queries for a width under a limit hold. */
+function phoneWindow() {
+  vi.stubGlobal('matchMedia', (q: string) => {
+    const under = /\(width\s*<\s*(\d+)px\)|\(max-width:\s*(\d+)px\)/.exec(q);
+    return {
+      matches: !!under && Number(under[1] ?? under[2]) > 375,
+      media: q,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      onchange: null,
+      dispatchEvent: () => false,
+    };
+  });
+}
+
 const main = () => document.getElementById('hub-main') as HTMLElement;
 const line = () => document.querySelector('[data-hub-switch-line]') as HTMLElement;
 const status = () => line().querySelector('[role="status"]') as HTMLElement;
@@ -63,6 +82,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => setSwitching(null));
   cleanup();
+  vi.unstubAllGlobals();
   document.body.innerHTML = '';
 });
 
@@ -75,8 +95,17 @@ describe('AppShell during a realm switch', () => {
     expect(status()).toHaveAttribute('aria-live', 'polite');
     expect(line().textContent).toBe('');
     expect(cancel()).toBeNull();
-    await act(async () => setSwitching(SOME));
-    expect(line().textContent).toBe('');
+    // The line waits before it shows; the clock is stopped, so a slow render does not use the wait up.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      await act(async () => setSwitching(SOME));
+      expect(line().textContent).toBe('');
+      act(() => void vi.advanceTimersByTime(SWITCH_SHOW_MS - 1));
+      expect(line().textContent).toBe('');
+      act(() => void vi.advanceTimersByTime(1));
+    } finally {
+      vi.useRealTimers();
+    }
     expect(await screen.findByText('Switching realm…')).toBeInTheDocument();
     // The realm the page shows (the fixture world's), by name; Cancel is not part of the message.
     expect(status()).toHaveTextContent(/^Switching realm…This page still shows [^{}]+\.$/);
@@ -105,13 +134,16 @@ describe('AppShell during a realm switch', () => {
   });
 
   it('on a phone, Cancel puts focus on the visible realm-and-computer chip, not the hidden desktop menu', async () => {
+    phoneWindow();
     const user = userEvent.setup();
     await open('/other');
-    // Below 768 px the desktop realm trigger is display:none (no boxes) and the phone chip shows.
-    const desktop = document.querySelector('[data-hub-switch="realm"]') as HTMLElement;
-    const phone = document.querySelector('[data-hub-switch="context"]') as HTMLElement;
-    expect(desktop && phone).toBeTruthy();
-    desktop.getClientRects = () => [] as unknown as DOMRectList;
+    // Below 768 px the bar draws the phone chip and no desktop realm trigger at all.
+    const phone = await waitFor(() => {
+      const chip = document.querySelector<HTMLElement>('[data-hub-switch="context"]');
+      if (!chip) throw new Error('no realm-and-computer chip');
+      return chip;
+    });
+    expect(document.querySelector('[data-hub-switch="realm"]')).toBeNull();
     phone.getClientRects = () => [new DOMRect(0, 0, 120, 44)] as unknown as DOMRectList;
     await act(async () => setSwitching(SOME));
     await waitFor(() => expect(cancel()).not.toBeNull());
@@ -127,11 +159,11 @@ describe('AppShell during a realm switch', () => {
     expect(ctl.cancelled).toBe(0);
     await act(async () => setSwitching(SOME));
     await waitFor(() => expect(cancel()).not.toBeNull());
-    // The realm menu open: Esc closes the menu, the switch goes on.
+    // The realm picker open: Esc closes the picker, the switch goes on.
     await user.click(document.querySelector('[data-hub-switch="realm"]') as HTMLElement);
-    expect(await screen.findByRole('menu')).toBeInTheDocument();
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
     await user.keyboard('{Escape}');
-    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(ctl.cancelled).toBe(0);
     expect(cancel()).not.toBeNull();
     // Nothing open: Esc cancels.

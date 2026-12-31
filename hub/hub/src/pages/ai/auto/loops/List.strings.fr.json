@@ -72,5 +72,7 @@
   "stop.predicate_error": "condition d’arrêt impossible à vérifier",
   "more": "Boucles, tâches et workflows",
   "d.kept": "Durée",
+  "d.said": "Ce qui lui est demandé à chaque fois",
+  "d.runs": "Quand elle s’exécute",
   "d.pausedNext": "Si personne n’a le chat ouvert, il peut être fermé, ce qui met fin à la boucle."
 }

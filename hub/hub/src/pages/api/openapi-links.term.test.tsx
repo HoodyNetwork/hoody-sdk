@@ -1,39 +1,34 @@
-// The Overview's OpenAPI description in a terminal: the two files' pages on GitHub show their whole address (as the
-// page's Links section shows its addresses), and the two raw addresses (what an importer takes by URL) are drawn whole as copyable lines, before
-// the package commands.
+// The Overview's OpenAPI description in a terminal: its row opens a window with the two raw addresses (what an importer
+// takes by URL) as copyable lines, whole though they wrap, before the package commands. The links to the files' pages on
+// GitHub are the browser's only.
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
-import { act, getByRef, semanticsOf, type SemNode } from '../../term/prim/semantics';
+import { act, semanticsOf, type SemNode } from '../../term/prim/semantics';
 import strings from './strings.en.json';
 
 let s: PageSession | null = null;
 afterEach(() => { s?.close(); s = null; });
 
-const GITHUB = ['https://github.com/HoodyNetwork/hoody-sdk/blob/main/generated/openapi.public.json', 'https://github.com/HoodyNetwork/hoody-sdk/blob/main/generated/openapi.public.yaml'];
 const RAW = ['https://raw.githubusercontent.com/HoodyNetwork/hoody-sdk/main/generated/openapi.public.json', 'https://raw.githubusercontent.com/HoodyNetwork/hoody-sdk/main/generated/openapi.public.yaml'];
 
-test('Overview: the GitHub pages show their address, the raw addresses are drawn whole, then the package commands', async () => {
+test('Overview: the OpenAPI window has both raw addresses whole, then the package commands', async () => {
   s = await renderPage({ page: 'api', path: '/api?view=overview', cols: 200, rows: 100 });
-  const start = await s.settle();
-  expect(start).toContain(strings['agent.title']);
+  await s.settle();
   const renderer = s.renderer as unknown as { root: never; stdin: never };
-  const tree = semanticsOf({ root: renderer.root, stdin: renderer.stdin });
-  const flat = (nodes: SemNode[]): SemNode[] => nodes.flatMap((n) => [n, ...flat(n.children)]);
-  const toggle = flat(tree).find((n) => n.name === strings['spec.title']);
-  expect(toggle).toBeDefined();
-  act(getByRef(tree, toggle!.ref), 'press');
+  const flat = (nodes: readonly SemNode[]): SemNode[] => nodes.flatMap((n) => [n, ...flat(n.children)]);
+  const all = (): SemNode[] => flat(semanticsOf({ root: renderer.root, stdin: renderer.stdin }));
+  const row = all().find((n) => n.role === 'button' && n.name.startsWith(strings['spec.title']));
+  expect(row).toBeDefined();
+  act(row!, 'press');
+  await s.settle();
   const frame = await s.settle();
-  const rows = frame.split('\n');
-  const at = (text: string): number => rows.findIndex((r) => r.includes(text));
-  expect(at(strings['spec.title'])).toBeGreaterThan(-1);
-  // The description stands at a reading width, so its sentence wraps even on a wide screen: read the pane's rows
-  // (right of the sidebar's rule, without the card's sides) as one line.
-  expect(rows.map((r) => r.slice(r.indexOf('│') + 1).replace(/│/g, ' ')).join(' ').replace(/\s+/g, ' ')).toContain('is in the hoody-sdk repository on GitHub and on npm');
-  expect(at(strings['spec.github.json'])).toBeGreaterThan(at(strings['spec.title']));
-  expect(at(strings['spec.github.yaml'])).toBeGreaterThan(at(strings['spec.github.json']));
-  for (const u of GITHUB) expect(at(u)).toBeGreaterThan(at(strings['spec.title']));
-  expect(at(strings['spec.raw'])).toBeGreaterThan(at(GITHUB[1]!));
-  for (const u of RAW) expect(at(u)).toBeGreaterThan(at(strings['spec.raw']));
+  const box = all().find((n) => n.role === 'dialog' && n.name === strings['spec.title'])?.box;
+  expect(box).toBeDefined();
+  // An address wraps at the window's width: read the window's own cells without the breaks, its rules and the copy buttons.
+  const [x, y, w, h] = box!;
+  const flush = frame.split('\n').slice(y, y + h).map((l) => [...l].slice(x, x + w).join('')).join('').replace(/\[copy\]/g, '').replace(/[│\s]+/g, '');
+  const at = (text: string): number => flush.indexOf(text.replace(/\s+/g, ''));
+  for (const u of RAW) expect(at(u)).toBeGreaterThan(-1);
   expect(at(strings['spec.pkg'])).toBeGreaterThan(at(RAW[1]!));
   expect(at('npm install hoody-sdk')).toBeGreaterThan(at(strings['spec.pkg']));
   expect(s.trapsAt).toEqual([]);

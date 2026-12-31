@@ -64,14 +64,14 @@ describe('Check it: where it answers, in full', () => {
 });
 
 describe('Check it: the written facts read as rows', () => {
-  it('What it does and You asked are label and value rows that read from the start, each value whole', () => {
+  it('What it does and You asked are label and value rows, each value whole', () => {
     const summary = 'Creates a script that accepts an email or free text and returns JSON with exactly the fields name, company, email, phone and request.';
     render(<StepCheck {...props({ summary, description: 'Take an email or any text I send and answer with JSON.' })} />);
     const what = factOf(strings['flow.check.whatItDoes']);
     expect(what.textContent).toBe(summary);
-    // The kit's label-and-value grid, not its spec sheet (whose values sit at the row's end).
-    expect(what.closest('[class*="spec"]')).toBeNull();
-    expect(factOf(strings['flow.check.youAsked']).closest('[class*="spec"]')).toBeNull();
+    // On the web the flow's one form of facts (look.ts SHEET): the name first, the value at one straight right edge.
+    expect(what.closest('[class*="spec"]')).not.toBeNull();
+    expect(factOf(strings['flow.check.youAsked']).closest('[class*="spec"]')).not.toBeNull();
     // A short ask is whole, with no button under it.
     expect(screen.queryByRole('button', { name: strings['flow.check.more'] })).toBeNull();
   });
@@ -81,7 +81,7 @@ describe('Check it: the written facts read as rows', () => {
     render(<StepCheck {...props({ way: 'write', code, snap: { bytes: code, hash: 'h', project: 'p', compId: 'c', exec: 1 } })} />);
     const files = factOf(strings['flow.uses.files']);
     expect(files.textContent).toBe('None found');
-    expect(files.closest('[class*="spec"]')).toBeNull();
-    expect(factOf(strings['flow.rail.at']).closest('[class*="spec"]')).toBeNull();
+    expect(files.closest('[class*="spec"]')).not.toBeNull();
+    expect(factOf(strings['flow.rail.at']).closest('[class*="spec"]')).not.toBeNull();
   });
 });

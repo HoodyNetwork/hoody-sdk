@@ -1,0 +1,7 @@
+{
+  "start": "Nyalakan",
+  "restart": "Mulai ulang",
+  "update": "Perbarui",
+  "away.off_other": "{{count}} komputer tidak berjalan",
+  "away.mixed_other": "{{count}} komputer belum siap"
+}

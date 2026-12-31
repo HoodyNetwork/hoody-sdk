@@ -1,0 +1,17 @@
+{
+  "from": "Dari",
+  "to": "Ditagihkan kepada",
+  "to.receipt": "Diterima dari",
+  "to.credit": "Dikreditkan kepada",
+  "number": "Nomor",
+  "number.copy": "Salin nomor",
+  "payment.copy": "Salin pembayaran",
+  "issued": "Diterbitkan {{date}}",
+  "period": "{{from}} hingga {{to}}",
+  "way": "Buka {{name}}",
+  "way.server": "Buka server",
+  "way.reservation": "Buka reservasi",
+  "print": "Cetak",
+  "open": "Belum dibayar · diterbitkan {{date}}",
+  "pay": "Bayar sekarang"
+}

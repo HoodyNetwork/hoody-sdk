@@ -9,6 +9,7 @@
 //
 // The store is module-level: a process runs one mount at a time (term/app/run.ts). Nothing here imports React DOM.
 import { useEffect, useSyncExternalStore } from 'react';
+import { useInPageBox } from './pageRegion';
 
 export interface WindowTitleState {
   /** The newest declared detail, raw (the writer cleans it); null when none. */
@@ -44,9 +45,11 @@ export function subscribeWindowTitle(fn: () => void): () => void {
 /** The declarations, re-rendering on change. */
 export const useWindowTitleState = (): WindowTitleState => useSyncExternalStore(subscribeWindowTitle, windowTitleState, windowTitleState);
 
-/** Declares what the screen is about (a chat's name) while mounted; null or empty declares nothing. */
+/** Declares what the screen is about (a chat's name) while mounted; null or empty declares nothing. A page in a tile is not what
+ *  the screen is about. */
 export function useWindowTitleDetail(text: string | null | undefined): void {
-  const t = typeof text === 'string' && text.trim() !== '' ? text : null;
+  const boxed = useInPageBox();
+  const t = !boxed && typeof text === 'string' && text.trim() !== '' ? text : null;
   useEffect(() => {
     if (t === null) return;
     const entry = { id: nextId++, text: t };

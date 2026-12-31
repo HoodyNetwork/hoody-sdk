@@ -6,12 +6,15 @@ import { useState, type ReactNode } from 'react';
 import { Icon, type IconName } from '../icons';
 import { ActionControl } from '../layouts/anatomy/ActionBar';
 import type { AnyAction } from '../layouts/anatomy/types';
+import { PixelSign, type PixelSignName } from '../PixelSign';
 import { StatusPill, type Tone } from './Display';
 import s from './StateRow.module.css';
 
 export interface StateRowProps {
   /** The thing's kind or logo, in the middle of the row's height. */
   icon: IconName;
+  /** The drawn sign of the thing, as in the menu, in place of the icon; the icon stays for the terminal. */
+  pixel?: PixelSignName | undefined;
   /** A small picture of the thing (a file's preview), in place of its icon. `null`: this row has none, and its icon stands in
    *  the same box, so a list where some rows have a picture keeps one line. Left out: no row of the list has one. */
   picture?: string | null;
@@ -42,10 +45,10 @@ export interface StateRowProps {
 const isEmpty = (fact: ReactNode): boolean => fact === null || fact === undefined || fact === '' || fact === false;
 
 /** The icon, name, state and facts of one row. */
-export function StateRow({ icon, picture, iconLabel, name, state, tone = 'neutral', live = false, waits = false, facts = [], why = [], still = false, children, action }: StateRowProps) {
+export function StateRow({ icon, pixel, picture, iconLabel, name, state, tone = 'neutral', live = false, waits = false, facts = [], why = [], still = false, children, action }: StateRowProps) {
   // A picture that cannot be drawn gives its box back to the icon.
   const [broken, setBroken] = useState<string | null>(null);
-  const mark = <Icon name={icon} size="lg" {...(iconLabel !== undefined ? { label: iconLabel } : {})} />;
+  const mark = pixel ? <PixelSign name={pixel} size={20} /> : <Icon name={icon} size="lg" {...(iconLabel !== undefined ? { label: iconLabel } : {})} />;
   const row = (
     <span className={s.row} data-still={still ? '' : undefined} data-pictured={picture !== undefined ? '' : undefined}>
       {picture === undefined ? mark : (

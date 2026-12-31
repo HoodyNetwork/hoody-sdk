@@ -1,0 +1,21 @@
+{
+  "open": "Messaggi inviati",
+  "search": "Cerca nei tuoi messaggi",
+  "take": "Metti nel campo: {{text}}",
+  "repeat": "Ripeti",
+  "repeat.one": "Ripeti: {{text}}",
+  "reading": "Lettura dei tuoi ultimi messaggi…",
+  "failed": "Impossibile leggere i tuoi ultimi messaggi.",
+  "again": "Riprova",
+  "none": "Non hai ancora inviato messaggi qui.",
+  "nothing": "Nessun messaggio con queste parole.",
+  "files": "È stato inviato con {{names}}. “Ripeti” invia solo il testo.",
+  "foot": "Premi un messaggio per modificarlo prima.",
+  "here.line": "“Ripeti” lo invia di nuovo in questa chat.",
+  "here.facts": "Di nuovo in questa chat",
+  "here.box": "Per ripetere un messaggio, prima invia o rimuovi ciò che è nel riquadro.",
+  "here.wait": "“Ripeti” funziona di nuovo quando questa chat può ricevere un nuovo messaggio.",
+  "here.command": "I comandi non vengono ripetuti. Premilo per inserirlo nel riquadro.",
+  "walk": "Un messaggio che hai inviato. Freccia su va a uno precedente, Freccia giù torna a uno più recente, Esc svuota il riquadro.",
+  "starters": "Parti da un esempio"
+}

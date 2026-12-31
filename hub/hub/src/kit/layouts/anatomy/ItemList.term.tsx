@@ -31,8 +31,9 @@ function Title({ title, name, onOpen, href }: Pick<ItemProps, 'title' | 'name' |
   return <Text truncate bold colour="ink">{title}</Text>;
 }
 
-function Row(p: ItemProps) {
+function Row(p: ItemProps & { gutter: number }) {
   const t = useStrings(kitStrings);
+  const inset = p.gutter ? p.gutter + 1 : 0;
   const pill = p.status ? (
     <StatusPill tone={p.status.tone}>
       {p.status.tip ? <InfoTip text={p.status.tip} subject={p.status.label}>{p.status.label}</InfoTip> : p.status.label}
@@ -43,8 +44,11 @@ function Row(p: ItemProps) {
   return (
     <Box dir="column" shrink={0} sem={{ role: 'listitem', name: p.name ?? p.title }}>
       <Box dir="row" gap={1} shrink={0}>
-        {p.leading ? <Icon name={p.leading} /> : null}
-        {p.mark !== undefined ? <Text colour="muted" shrink={0}>{p.mark.padStart(2)}</Text> : null}
+        {p.gutter > 0 && (
+          <Box dir="row" width={p.gutter} justify="center" shrink={0}>
+            {p.leading ? <Icon name={p.leading} /> : p.mark !== undefined && <Text colour="muted">{p.mark}</Text>}
+          </Box>
+        )}
         <Title title={p.title} name={p.name} onOpen={p.onOpen} href={p.href} />
         {p.tag ? <Tag tip={p.tag.tip}>{p.tag.label}</Tag> : null}
         {p.statusBelow ? null : pill}
@@ -55,16 +59,19 @@ function Row(p: ItemProps) {
           </Box>
         ) : null}
       </Box>
-      {p.statusBelow && pill ? <Box pad={{ left: 2 }} shrink={0}>{pill}</Box> : null}
-      {p.meta ? <Box pad={{ left: 2 }} shrink={0}><Text colour="muted">{p.meta.join(' · ')}</Text></Box> : null}
-      {p.details && p.details.length > 0 ? <Box pad={{ left: 2 }} shrink={0}><Facts items={p.details} columns={1} /></Box> : null}
+      {p.statusBelow && pill ? <Box pad={{ left: inset }} shrink={0}>{pill}</Box> : null}
+      {p.meta ? <Box pad={{ left: inset }} shrink={0}><Text colour="muted">{p.meta.join(' · ')}</Text></Box> : null}
+      {p.details && p.details.length > 0 ? <Box pad={{ left: inset }} shrink={0}><Facts items={p.details} columns={1} /></Box> : null}
     </Box>
   );
 }
 
 /** Terminal ItemList — render short keyed rows with independent actions and optional nested details. */
-export const ItemList: typeof Web.ItemList = ({ label, items }) => (
-  <Box dir="column" shrink={0} gap={0} sem={{ role: 'list', name: label }}>
-    {items.map((i) => <Row key={i.id} {...i} />)}
-  </Box>
-);
+export const ItemList: typeof Web.ItemList = ({ label, items }) => {
+  const gutter = items.reduce((width, item) => Math.max(width, item.leading ? 1 : item.mark?.length ?? 0), 0);
+  return (
+    <Box dir="column" shrink={0} gap={0} sem={{ role: 'list', name: label }}>
+      {items.map((i) => <Row key={i.id} {...i} gutter={gutter} />)}
+    </Box>
+  );
+};

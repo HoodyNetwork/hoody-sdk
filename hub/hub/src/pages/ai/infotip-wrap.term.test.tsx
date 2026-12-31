@@ -17,11 +17,11 @@ const focused = () => { const r = s!.renderer as unknown as { root: never; stdin
 test('AI agents at 120x24: the tip of the Tools column wraps inside its box, every word shown', async () => {
   s = await renderPage({ page: 'ai', cols: 120, rows: 24 });
   await s.settle();
-  for (let i = 0; i < 160 && !(focused()?.role === 'link' && focused()?.name === 'Agents'); i++) await s.keys.press('tab');
-  expect(focused()?.name).toBe('Agents');
+  for (let i = 0; i < 160 && !(focused()?.role === 'link' && focused()?.name === 'Agent roles'); i++) await s.keys.press('tab');
+  expect(focused()?.name).toBe('Agent roles');
   await s.keys.press('enter');
   await s.settle();
-  for (let i = 0; i < 40 && focused()?.name !== TIP; i++) await s.keys.press('tab');
+  for (let i = 0; i < 100 && focused()?.name !== TIP; i++) await s.keys.press('tab');
   expect(focused()?.name).toBe(TIP);
   await new Promise((r) => setTimeout(r, 100));
   await s.settle();

@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
- Home                  │ Add funds                                                                            [× Close]
+ Home                  │ ▪ Add funds                                                                          [× Close]
  Computers             │ You’ll finish payment on the provider’s site.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Bots                  │
+ Bots                2 │
  Email               3 │ Pay with
- Domains               │ ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐
- Board                 │ │ (•) Card                                   │ │ ( ) Crypto                                 │
- Demo                  │ │     Pay on the provider's page. Your       │ │     Choose the coin on the provider's      │
- Vault                 │ │     wallet gets exactly what you pay once  │ │     page. Credited after the network       │
-                       │ │     the provider confirms.                 │ │     confirms it; the settled amount can    │
-On atlas ▾             │ │                                            │ │     differ slightly after fees.            │
- Programs              │ └────────────────────────────────────────────┘ └────────────────────────────────────────────┘
- Schedules             │
- Scripts               │ Amount
- Logs                  │ ┃ $ 20                                                                                     USD
- Tunnels               │ ✗ Outside this method's range ($25.00 to $500.00). Nothing was charged.
+ Addresses             │ ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐
+ Apps                  │ │ (•) Card                                   │ │ ( ) Crypto                                 │
+ Board                 │ │     Pay on the provider's page. Your       │ │     Choose the coin on the provider's      │
+ Browsers              │ │     wallet gets exactly what you pay once  │ │     page. Credited after the network       │
+ Demo                  │ │     the provider confirms.                 │ │     confirms it; the settled amount can    │
+ Vault                 │ │                                            │ │     differ slightly after fees.            │
+                       │ └────────────────────────────────────────────┘ └────────────────────────────────────────────┘
+On atlas ▾             │
+ Programs              │ Amount
+ Schedules             │ ┃ $ 20                                                                                     USD
+ Scripts               │ ✗ Outside this method's range ($25.00 to $500.00). Nothing was charged.
+ Logs                  │
+ Tunnels               │ [$50] [$100]
  Notes                 │
- AI    Waiting for you │ [$50] [$100]
- VMs                   │
-                       │ Payment method                                                                   Balance after
-                       │ Card                                                                             —
+ AI    Waiting for you │ Payment method                                                                   Balance after
+ VMs                   │ Card                                                                             —
                        │ You add                                                                                      —
                        │ Wallet balance now                                                                      $42.50
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
                        │ Balance after                                                                                —
 Account                │
-▌Plans & Billing       │ ▸ How does adding funds work?
+▌Billing               │ ▸ How does adding funds work?
  Referrals             │
  Keys and tokens       │ │
  API                   │ │  Your wallet gets the full amount once the card payment is confirmed. By continuing you
- Notifications      26 │ │  agree to the Terms of Service and the Privacy Policy.
+ Notifications      17 │ │  agree to the Terms of Service and the Privacy Policy.
  Account               │ │
                        │
  + Rent servers        │
  Guide                 │
- Support             2 │
+ Support             2 │ Nothing is charged until you pay on the next page.
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                              [Cancel]  [Continue to payment ⇗]
  Page shortcuts paused

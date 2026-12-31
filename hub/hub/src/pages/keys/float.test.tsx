@@ -1,70 +1,61 @@
-// Keys: each tab's main action is the header's `primary`. On a phone it is the
-// floating button, as on every other page with a main action; on a wide screen it is the header's last button. The SSH
-// tab has no header action (its Set/Replace sits on the key's own row), so it draws no float. While a key's detail is
-// open, its Edit key… is the accent: New key steps back and does not float. jsdom has no layout: the header width is given.
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+// Keys: each view's main action stands in the page's head, on a phone too: nothing floats over the list. SSH keys has none
+// (Set and Replace sit on the computer's own row). On a phone an open key has the screen to itself: the head, and New key
+// with it, steps back until the key is closed. jsdom has no layout: the width of the page is given (testNarrow.ts).
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { renderPage, screen, userEvent, waitFor } from '@app/testing';
 import page from './page';
 import strings from './strings.en.json';
+import { closeKey } from './testInsp';
+import { narrowWindow } from './testNarrow';
 
-const atWidth = (width: number) =>
-  class {
-    constructor(private cb: (e: { contentRect: { width: number } }[]) => void) {}
-    observe() {
-      this.cb([{ contentRect: { width } }]);
-    }
-    unobserve() {}
-    disconnect() {}
-  };
-
-const fab = () => document.querySelector('[data-hub-fab]');
+const SLOW = { timeout: 10000 };
 const header = () => document.querySelector('header');
+const floats = () => document.querySelector('[data-hub-fab]');
+/** The button in the head, the yellow one, with this drawing. */
+const inHead = async (name: string, sign: string) => {
+  const b = await screen.findByRole('button', { name }, SLOW);
+  expect(header()!.contains(b)).toBe(true);
+  expect(b).toHaveAttribute('data-variant', 'primary');
+  expect(b.querySelector(`[data-px="${sign}"]`)).not.toBeNull();
+  expect(floats()).toBeNull();
+};
 
-describe('keys: the tab primary floats on a phone', () => {
-  afterEach(() => vi.unstubAllGlobals());
-  beforeEach(() => vi.stubGlobal('ResizeObserver', atWidth(390)));
+describe('keys: the main action on a phone', () => {
+  let wide = () => {};
+  beforeEach(() => { wide = narrowWindow(); });
+  afterEach(() => wide());
 
-  it('API keys: New key is the floating button, with the plus', async () => {
+  it('API keys: New key in the head, with the plus', async () => {
     await renderPage(page, { path: '/keys' });
-    await waitFor(() => expect(fab()).not.toBeNull(), { timeout: 10000 });
-    const b = fab()!.querySelector('button')!;
-    expect(b.getAttribute('aria-label')).toBe(strings['action.new']);
-    expect(b.querySelector('[data-px]')?.getAttribute('data-px')).toBe('plus');
+    await inHead(strings['action.new'], 'plus');
   }, 30000);
 
-  it('Shared access: Share this realm is the floating button, with the arrow (not a create)', async () => {
+  it('Shared access: Share this realm in the head, with the arrow (not a create)', async () => {
     await renderPage(page, { state: 'shared', path: '/keys/shared' });
-    await waitFor(() => expect(fab()).not.toBeNull(), { timeout: 10000 });
-    const b = fab()!.querySelector('button')!;
-    expect(b.getAttribute('aria-label')).toBe(strings['action.share']);
-    expect(b.querySelector('[data-px]')?.getAttribute('data-px')).toBe('arrow');
+    await inHead(strings['action.share'], 'arrow');
   }, 30000);
 
-  it("API keys: while a key's detail is open its Edit key… is the accent, so New key does not float", async () => {
+  it('an open key has the screen to itself; closed, New key is back', async () => {
     await renderPage(page, { state: 'default' });
-    await waitFor(() => expect(fab()).not.toBeNull(), { timeout: 10000 });
-    await userEvent.click(await screen.findByRole('row', { name: /ci-deploy/ }, { timeout: 10000 }));
+    await userEvent.click(await screen.findByRole('row', { name: /ci-deploy/ }, SLOW));
     await screen.findByRole('button', { name: strings['act.editKey'] });
-    await waitFor(() => expect(fab()).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('button', { name: strings['action.new'] })).toBeNull());
+    await closeKey();
+    await inHead(strings['action.new'], 'plus');
   }, 60000);
 
-  it('SSH: no header action, no float', async () => {
+  it('SSH keys: no main action', async () => {
     await renderPage(page, { path: '/keys/ssh' });
-    await waitFor(() => expect(header()).not.toBeNull(), { timeout: 10000 });
-    expect(fab()).toBeNull();
+    await waitFor(() => expect(header()).not.toBeNull(), SLOW);
+    expect(document.querySelector('[data-variant="primary"]')).toBeNull();
+    expect(floats()).toBeNull();
   }, 30000);
 });
 
-describe('keys: the tab primary on a wide screen', () => {
-  afterEach(() => vi.unstubAllGlobals());
-  beforeEach(() => vi.stubGlobal('ResizeObserver', atWidth(1200)));
-
-  it('API keys: New key is the last header button, accent, and nothing floats', async () => {
+describe('keys: the main action on a wide screen', () => {
+  it('API keys: New key is the last button of the head', async () => {
     await renderPage(page, { path: '/keys' });
-    const b = await screen.findByRole('button', { name: strings['action.new'] }, { timeout: 10000 });
-    expect(header()!.contains(b)).toBe(true);
-    const buttons = [...header()!.querySelectorAll('button')];
-    expect(buttons[buttons.length - 1]).toBe(b);
-    expect(fab()).toBeNull();
+    await inHead(strings['action.new'], 'plus');
+    expect([...header()!.querySelectorAll('button')].at(-1)).toHaveTextContent(strings['action.new']);
   }, 30000);
 });

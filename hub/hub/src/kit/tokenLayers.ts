@@ -25,6 +25,8 @@ export const TOKEN_LAYERS: Readonly<Record<TokenLayer, readonly string[]>> = {
     '--font-*',
     '--r-*',
     '--bw*',
+    '--notch*',
+    '--more-*',
     '--dur-0',
     '--dur-1',
     '--dur-2',
@@ -70,6 +72,7 @@ export const TOKEN_LAYERS: Readonly<Record<TokenLayer, readonly string[]>> = {
     '--hx-faint',
     '--hx-heading',
     '--hx-ink',
+    '--hx-title',
     '--hx-muted*',
     '--hx-line*',
     '--hx-scroll-thumb', // every scroller's thumb (kit base.css)
@@ -98,6 +101,32 @@ export const TOKEN_LAYERS: Readonly<Record<TokenLayer, readonly string[]>> = {
     '--pad-menu',
     '--pad-drawer',
     '--surface-inset',
+    '--shape-*', // the outline of a card, a menu, a field, a small screen, as a clip-path
+    '--strip-bg', // the menu with areas: its strip and the one filled tile on it
+    '--strip-tile*',
+    '--here-*', // the chosen place in a menu: ground, words, mark
+    '--tab-here',
+    '--ask-focus', // the frame of a request that waits, with the keyboard on it
+    '--link-line', // the line of a link at rest, of a word that explains itself
+    '--term-line',
+    '--count-radius',
+    '--count-size', // a number in its circle or box, and its digits
+    '--count-font',
+    '--face-radius',
+    '--face-ground',
+    '--menu-*', // a menu or a list to choose from: frame, rules inside, the row under the pointer, depth
+    '--me-*', // what the person said in a chat: ground and line
+    '--ask-bg', // what waits for the person's decision: its ground, in chats, on Bots and on their tiles
+    '--run-*', // an app that runs, on its card: ground, line, points, word, the plate under its logo
+    // The signs of a state, one shape each (kit/chat/Lamp draws the same).
+    '--sign-works',
+    '--sign-needs',
+    '--sign-failed',
+    '--sign-unsure',
+    '--sign-off',
+    '--sign-soon',
+    '--sign-row-*', // a sign's size and gap in a row (cells, tables, menus of sections)
+    '--column-head-h', // the height of the head over a page's columns (PageHeader, ListDetailPage, Files)
   ],
   component: [
     '--btn-*',
@@ -148,6 +177,7 @@ export const TOKEN_LAYERS: Readonly<Record<TokenLayer, readonly string[]>> = {
     '--hx-table-*', // the plan comparison table's head fill, strong line and stripe
     '--hx-rail-tile-*', // the rail tile's current frame, fill and text
     '--hx-start-cell-*', // the start strip's cell line
+    '--window-list-bg', // the ground of a window's or panel's left list
     '--head-row-h', // a page or section head row's height (the kit layouts)
     '--scrollbar-*', // the scroller's track size and inset (kit base.css)
     '--table-cut*', // the cut corner of a kit table frame and the room it clears
@@ -167,8 +197,18 @@ export const TOKEN_LAYERS: Readonly<Record<TokenLayer, readonly string[]>> = {
     '--field-*',
     '--flow-*', // WizardPage variant="flow": the side card width and the page block cap
     '--form-*',
+    '--list-*',
+    '--cards-*',
+    '--head-art',
+    '--head-art-phone',
+    '--action-cut',
     '--icon-*',
     '--kbd-*',
+    '--hand-*', // the drawn signs in the Hub's own hand (kit/pro/HandSign): line, mark, core, dots, side, cut
+    '--sign-line', // the height a sign stands in beside words, its size and its gap in a line
+    '--sign-text-*',
+    '--sign-edge', // the edge around a pixel sign on a dark ground (kit/PointSign)
+    '--item-title-basis', // the width an item's title keeps before what stands beside it wraps (kit/layouts/anatomy)
     '--option-row-h', // a ModelChooser option row
     '--picker-*',
     '--plate-*', // the rail plate's sizes

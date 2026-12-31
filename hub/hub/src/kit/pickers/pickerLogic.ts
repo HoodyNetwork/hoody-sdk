@@ -97,11 +97,13 @@ export function arrange(items: readonly PickerItem[], first: ReadonlySet<string>
 
 /** What the rows given to a picker leave out of the caller's list: 'loading', the rest is still being read; 'missing', it
  *  is not here (the read of it failed, with `error`, or the list is longer than a page reads). */
-export interface ListMore {
-  state: 'loading' | 'missing';
-  error?: unknown;
-  /** Reads the rest again. */
-  onRetry?: () => void;
+export type ListMore = { state: 'loading' | 'missing' } & (ReadFailed | { error?: undefined; onRetry?: undefined });
+
+/** A read that failed. "Try again" only stands beside what went wrong, so the error is always given with it: a list whose caller
+ *  leaves it out would say "Loading" for good. */
+export interface ReadFailed {
+  error: unknown;
+  onRetry?: (() => void) | undefined;
 }
 
 /** The most rows a picker draws at once: a list of thousands opens as fast as a short one, and its search finds the others. */

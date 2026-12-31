@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { serverNameChanged, useCore, type SourceResult } from '@core';
-import { Button, Dialog, Facts, Form, HeldBand, Outcome, TextField, useStrings } from '@kit';
+import { Button, Dialog, Facts, Form, HeldBand, Outcome, Row, TextField, useStrings } from '@kit';
 import { checkRename, useRenameServer } from './ServerDetail.data';
 import { canonical, type Rename } from './ServerDetail.rename';
 import type { ServerFacts } from './ServerDetail.logic';
 import { refusal, useRunner } from './runner';
 import strings from './ServerDetail.strings.en.json';
 
-type Props = { id: string; detail: ServerFacts | null; reading: boolean; refresh: () => Promise<unknown> };
+type Props = { id: string; detail: ServerFacts | null; reading: boolean; refresh: () => Promise<unknown>; /** A change is not confirmed: the fold around this opens. */ onHeld?: (() => void) | undefined };
 
-export function RenameServer({ id, detail, reading, refresh }: Props) {
+export function RenameServer({ id, detail, reading, refresh, onHeld }: Props) {
   const t = useStrings(strings);
   const { account, realm } = useCore();
   const runner = useRunner(useRenameServer(), {
@@ -31,6 +31,11 @@ export function RenameServer({ id, detail, reading, refresh }: Props) {
     return () => clearInterval(timer);
   }, [waiting]);
   const held = runner.held as unknown as Rename | null;
+  const waits = held !== null;
+  const told = useRef(onHeld);
+  told.current = onHeld;
+  // Once per held change, not on every drawing of the window: the person may close the fold again.
+  useEffect(() => { if (waits) told.current?.(); }, [waits]);
   if (held) {
     const otherRealm = held.realm !== realm;
     return <HeldBand overlayId="computers-server-rename-stop" text={t('sd.renameUnknown')}
@@ -89,19 +94,21 @@ export function RenameServer({ id, detail, reading, refresh }: Props) {
   };
   return (
     <>
-      <Button size="sm" variant="secondary" isDisabled={reading || runner.busy} onPress={() => {
-        if (!wait) runner.reset();
-        setDraft(detail.displayName!);
-        setUnproved(false);
-      }}>{t('sd.rename')}</Button>
+      <Row>
+        <Button size="sm" variant="secondary" isDisabled={reading || runner.busy} onPress={() => {
+          if (!wait) runner.reset();
+          setDraft(detail.displayName!);
+          setUnproved(false);
+        }}>{t('sd.rename')}</Button>
+      </Row>
       {runner.outcome?.kind === 'done' && <Outcome outcome="done" doneText={t('sd.savedName')} />}
-      <Dialog overlayId="computers-server-rename" isOpen={draft !== null}
+      <Dialog sign="server" overlayId="computers-server-rename" isOpen={draft !== null}
         onOpenChange={(open) => { if (!open && !runner.busy) setDraft(null); }}
         title={t('sd.renameTitle')} size="sm" body={t('sd.renameHelp')}
         primaryLabel={t('sd.saveName')} primaryDisabled={blocked} busy={runner.busy} onPrimary={() => void save()}>
         <Form busy={runner.busy} onSubmit={save}>
           {error && <Outcome outcome={runner.outcome} variant="block" detail={message()} error={error} />}
-          <Facts layout="spec" items={[{ label: t('sd.currentName'), value: <bdi>{detail.displayName}</bdi> }]} />
+          <Facts layout="spec" columns={1} items={[{ label: t('sd.currentName'), value: <bdi>{detail.displayName}</bdi> }]} />
           <TextField label={t('sd.displayName')} description={t('sd.renameRule')} value={draft ?? ''}
             errorMessage={draft !== null && invalid ? t('sd.invalidName') : undefined}
             onChange={(v) => { setDraft(v); if (!wait) runner.reset(); }} />

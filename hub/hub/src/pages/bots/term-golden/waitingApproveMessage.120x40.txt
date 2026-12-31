@@ -3,14 +3,14 @@
  Computers             │  Chief  ● Waiting for you                                            [Settings] [Details] [⋯]
  Files                 │  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off
 ▌Bots                  │
- Email               3 │   Messages 2 waiting   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys
+ Email               3 │   Messages 2 waiting   Tasks · 2   Files   Chat apps !!‖   Link and keys
  Domains               │  ━━━━━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────────────────────
  Board                 │    │ Task "Read deploy log" started on atlas.
  Demo                  │    │ ▸ Advanced details
  Vault                 │
                        │    │ i Task report ·  Read deploy log  · on atlas                              19 days ago
 On atlas ▾             │    │ The deploy failed because the build step ran out of memory. I suggest raising the
- Programs              │    │ limit to 2 GB.
+ Programs & apps       │    │ limit to 2 GB.
  Schedules             │    │ [Open task]  [copy]
  Scripts               │
  Logs                  │                                                           Direct message 19 days ago [Copy]
@@ -21,7 +21,7 @@ On atlas ▾             │    │ The deploy failed because the build step ran
                        │    ┌─ ! Needs you ────────────────────────────────────────────────────────────────────────┐
                        │    │ A message is waiting for this decision                                               │  █
                        │    │ 1 of 2  Previous request  Next request                                               │  █
-                       │    │  Chief wants to run a command  (write)                                               │  █
+                       │    │  Chief wants to run a command  (Changes things)                                      │  █
                        │    │                                                                                      │  █
                        │    │ Shell [copy]                                                                         │  █
 Account                │    │  npm install && npm run build                                                        │  █
@@ -33,7 +33,7 @@ Account                │    │  npm install && npm run build                 
  Account               │    ┌──────────────────────────────────────────────────────────────────────────────────────┐  █
                        │    │ Message the Bot                                                                      │  █
  + Rent servers        │    └──────────────────────────────────────────────────────────────────────────────────────┘  █
- Guide                 │                                                  Write a message first.  [⇗ Talk]  [Send ↵]  █
+ Guide                 │    [+]                                           Write a message first.  [⇗ Talk]  [Send ↵]  █
  Support             2 │    If you send a message now, the waiting step won't run. The Bot can ask again.             █
                        │                                                                                              █
 hub.example.test       │                                                                                              █

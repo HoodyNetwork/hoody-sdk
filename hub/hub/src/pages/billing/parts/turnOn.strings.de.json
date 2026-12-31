@@ -1,0 +1,17 @@
+{
+  "now": "{{name}}: {{price}} werden innerhalb von etwa einer Minute von deinem Wallet abgebucht.",
+  "nowUnread": "{{name}}: {{price}} werden innerhalb von etwa einer Minute von deinem Wallet abgebucht, wenn genug darauf ist.",
+  "nowDue": "{{name}} ist jetzt fällig und kostet {{price}}, bezahlt aus deinem Wallet.",
+  "nowShort": "In deinem Wallet fehlen {{amount}}. Die Zahlung geht raus, sobald das Geld da ist.",
+  "nowMonth": "{{name}} kostet {{price}} für die gesamte Laufzeit, und in deinem Wallet ist weniger. Daher wird jetzt ein Monat bezahlt, {{month}}, und ab dann monatlich verlängert.",
+  "keepTerm": "Um die längere Laufzeit zu behalten, lade zuerst {{amount}} auf.",
+  "othersShort": "Für alles, was jetzt fällig ist, fehlen {{amount}} im Wallet, daher geht möglicherweise zuerst eine andere Zahlung raus.",
+  "later": "{{name}}: Vor {{date}} wird nichts abgebucht. Ab dann zahlt dein Wallet {{rate}}, bis du die automatische Verlängerung ausschaltest.",
+  "laterNoDate": "{{name}}: Dein Wallet zahlt jedes Mal {{rate}}, wenn die bezahlte Zeit endet, bis du die automatische Verlängerung ausschaltest.",
+  "laterShort": "Für diese Zahlung fehlen dir {{amount}} im Wallet. Lade den Betrag bis dahin auf.",
+  "after": "Danach zahlt dein Wallet {{rate}}, bis du die automatische Verlängerung ausschaltest.",
+  "neverCard": "Wir belasten deine Karte nie.",
+  "noPrice": "Wir konnten nicht abrufen, was {{name}} kostet, daher bleibt die automatische Verlängerung vorerst aus. Es wird nichts abgebucht.",
+  "payNow": "Einschalten, jetzt {{price}} bezahlen",
+  "on": "Einschalten"
+}

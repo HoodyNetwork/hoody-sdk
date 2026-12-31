@@ -1,6 +1,6 @@
 // kit/format storage formatters: one unit walk for bytes and GB (promote after
 // rounding, through PB), "—" for a size that does not read, and "—" for a date that does not read.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import * as format from './format';
 
 const { bytesToGb, formatDate, formatDateTime, formatRelative, keepUnits } = format;
@@ -25,6 +25,14 @@ describe('a number and its unit on a page', () => {
     expect(keepUnits('4 أنوية')).toBe('4\u00a0أنوية');
     expect(keepUnits('8 · 2')).toBe('8 · 2');
   });
+});
+
+it('many sizes share one number format per language and number of digits', () => {
+  const made = vi.spyOn(Intl, 'NumberFormat');
+  for (let i = 0; i < 50; i++) expect(plain(format.formatStorage(1500 + i * 1000, { locale: 'de' }))).toMatch(/^\d+,5 TB$/);
+  expect(plain(format.formatStorage(1500, { locale: 'en' }))).toBe('1.5 TB');
+  expect(made.mock.calls.length).toBeLessThanOrEqual(2);
+  made.mockRestore();
 });
 
 describe('formatBytes and formatStorage agree at unit boundaries', () => {

@@ -36,9 +36,11 @@ describe('Dialog titleMark', () => {
     expect(heading().contains(screen.getByTestId('mark'))).toBe(true);
   });
 
-  it('without a mark the heading is the bare title (no wrapper spans)', () => {
+  it('without a mark the heading is the page\'s sign and the title, nothing else; the sign says nothing', () => {
     render(<Dialog isOpen onOpenChange={() => undefined} title="Rename" primaryLabel="Rename" onPrimary={() => undefined} />);
-    expect(heading().children.length).toBe(0);
+    expect(screen.getByRole('dialog', { name: 'Rename' })).toBeInTheDocument();
+    expect(heading().firstElementChild?.children.length).toBe(2);
+    expect(heading().querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
     expect(heading().textContent).toBe('Rename');
   });
 });

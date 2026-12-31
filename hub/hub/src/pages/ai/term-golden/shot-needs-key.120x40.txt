@@ -3,31 +3,31 @@
  Computers             │  ▌Models & keys   Connections & MCP   Rules & hooks
  Files                 │  atlas › Models & keys
  Bots                  │  Models & keys                                                          [+ Connect an account]
- Email               3 │  atlas uses Claude Sonnet for chat and Hoody Free for Bots.
- Domains               │
- Board                 │   Default model   Accounts   Your own plans   Hoody AI allowance   Spending   Advanced    1 ›
- Demo                  │  ━━━━━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────
- Vault                 │  ── Default model ────────────────────────────────────────────────────────────────────────█
-                       │  The model your AI helper and your Bots use unless told otherwise.                        █
-On atlas ▾             │  ─────────────────────────────────────────────────────────────────────────────────────────█
- Programs              │                                                                                           █
- Schedules             │  AI helper and tasks                                                                      █
- Scripts               │  Claude Sonnet needs a key from Anthropic before it can answer.                           █
- Logs                  │  Claude Sonnet ● Needs a key                 Connect Anthropic  [Use Hoody Free] [Change] █
- Tunnels               │                                                                                           █
- Notes                 │  Bots                                       Hoody Free ▂▄___  Included           [Change]
-▌AI    Waiting for you │  Bots follow the default.
- VMs                   │
+ Email               3 │  Choose which AI answers on this computer, and connect your own accounts.
+ Domains               │  atlas uses Claude Sonnet for chat and Hoody Free for Bots.
+ Board                 │
+ Demo                  │  New version ready. Restart atlas Later
+ Vault                 │   Default model   Accounts   Your own plans   Hoody AI allowance   Spending   Advanced    1 ›
+                       │  ━━━━━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────
+On atlas ▾             │  ── Default model ────────────────────────────────────────────────────────────────────────█
+ Programs & apps       │  The model your AI helper and your Bots use unless told otherwise.                        █
+ Schedules             │  ─────────────────────────────────────────────────────────────────────────────────────────█
+ Scripts               │                                                                                           █
+ Logs                  │  AI helper and tasks                                                                      █
+ Tunnels               │  Claude Sonnet needs a key from Anthropic before it can answer.                           █
+ Notes                 │  Claude Sonnet ● Needs a key                 Connect Anthropic  [Use Hoody Free] [Change] █
+▌AI    Waiting for you │
+ VMs                   │  Bots                                       Hoody Free ▂▄___  Included           [Change]
+                       │  Bots follow the default.
                        │
                        │
                        │  ── Accounts ─────────────────────────────────────────────────────────────────────────────
                        │  The AI providers this computer can use, and how each one connects.
                        │  / Search                                                          2 accounts  [↻ Refresh]
-                       │
-Account                │    Provider                     How it connects          Status               Used by
- Plans & Billing       │    H Hoody AI                   Included with Hoody      ● Ready              2 Bots
- Referrals             │    O OpenAI                     Your key                 ● Ready              1 Bot      ⋯
- Keys and tokens       │
+Account                │
+ Plans & Billing       │    Provider                     How it connects          Status               Used by
+ Referrals             │    H Hoody AI                   Included with Hoody      ● Ready              2 Bots
+ Keys and tokens       │    O OpenAI                     Your key                 ● Ready              1 Bot      ⋯
  API                   │
  Notifications      26 │  ── Your own plans ───────────────────────────────────────────────────────────────────────
  Account               │  Sign in with your own Claude, Google or ChatGPT account. Its models can

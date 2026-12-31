@@ -1,11 +1,11 @@
-// The account page: your sign-in security and profile in one place. SettingsPage with a section rail and a
-// security checklist; every change is a kit Drawer, every confirmation a centred dialog, and the open one
-// is kept in the URL (?sheet=…, ?end=…) so Back closes it. A suspended account sees only its sessions.
+// The web groups settings into five tabs. The terminal and suspended accounts keep their section navigation.
+// Drawers and confirmations stay outside the tabs so Back closes the one named by ?sheet= or ?end=.
 import { capture, hostEnv, lockSupport, lockView, useCan, useCore, useLockVersion, type HeldRow } from '@core';
-import { Button, ConfirmDialog, Dialog, FormFooter, LeaveGuard, NoAccessState, OutcomeBanner, SettingGroup, SettingsPage, TextButton, ThemeDesignerEntry, designerWiring, followPageLink, showToast, useGo, usePageLink, useSearchParam, useShellData, useStrings } from '@kit';
+import { Button, ConfirmDialog, Dialog, FormFooter, LeaveGuard, LinkButton, NoAccessState, OutcomeBanner, SettingGroup, SettingRow, SettingsPage, TextButton, ThemeDesignerEntry, designerWiring, followPageLink, showToast, useGo, usePageLink, useSearchParam, useShellData, useStrings } from '@kit';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { SettingsSection } from '@kit';
 import { chatLink, links as aiLinks } from '../ai/links';
+import { links as keyLinks } from '../keys/links';
 import type { Session } from './data';
 import { pageFaq } from './faq';
 import {
@@ -15,6 +15,7 @@ import {
   useArmedHolds,
   useEndOthers,
   useEndSession,
+  useHistoryPages,
   useIdentity,
   useNewCodes,
   useProfile,
@@ -25,8 +26,11 @@ import {
   useTwoFactor,
 } from './data';
 import { deviceLabel, endTargetOf, errorWords, refusal, openableLockSheet, openableSheet, parseDays, twoStepRead, type LockSheetMode } from './logic';
+import { Access } from './parts/Access';
+import { AccountTabs } from './parts/AccountTabs';
 import { AgentSection } from './parts/AgentSection';
 import { CodeSheet } from './parts/CodeSheet';
+import mono from './parts/Mono.module.css';
 import { HistorySection, useHistoryEverything } from './parts/HistorySection';
 import { KeysSection } from './parts/KeysSection';
 import { LanguageRow } from './parts/LanguageRow';
@@ -41,9 +45,10 @@ import { locks, stillOut } from './parts/locks';
 import { PasswordSection } from './parts/PasswordSection';
 import { PasswordSheet } from './parts/PasswordSheet';
 import { PerfRow } from './parts/PerfRow';
+import { Review } from './parts/Review';
 import { ProfileSection } from './parts/ProfileSection';
 import { RelatedSection } from './parts/RelatedSection';
-import { SecuritySummary, SessionsLine } from './parts/SecuritySummary';
+import { SecuritySummary } from './parts/SecuritySummary';
 import { SessionsSection } from './parts/SessionsSection';
 import { SetupSheet } from './parts/SetupSheet';
 import { TwoFactorSection } from './parts/TwoFactorSection';
@@ -130,8 +135,10 @@ function AccountSettings() {
   const profile = useProfile();
   const rename = useRename();
   const historyAll = useHistoryEverything();
+  const history = useHistoryPages(historyAll);
   // Where a suspended account reads why and what to do next: its notifications (the one other place it can open).
   const inbox = usePageLink('notifications');
+  const keysPage = usePageLink('keys');
   const go = useGo();
   // The theme designer's way to connect a model: none where this session cannot open the AI page.
   const ai = usePageLink('ai');
@@ -153,9 +160,10 @@ function AccountSettings() {
 
   const [savedDays, setSavedDays] = useState(() => readAgentDays());
   const [days, setDays] = useState(() => String(readAgentDays()));
-  const [daysError, setDaysError] = useState<string | undefined>();
   const [daysOutcome, setDaysOutcome] = useState<{ kind: 'done' | 'failed'; message?: string } | undefined>();
   const daysDirty = days.trim() !== String(savedDays);
+  // Said at the field while it stands there, and Save waits for a number that fits.
+  const daysError = parseDays(days) === null ? t('ag.bad') : undefined;
   // A save's "Saved" shows for its flash, then the footer goes: nothing is left to save or discard.
   useEffect(() => {
     if (daysOutcome?.kind !== 'done') return;
@@ -164,11 +172,7 @@ function AccountSettings() {
   }, [daysOutcome]);
   const saveDays = () => {
     const n = parseDays(days);
-    if (n === null) {
-      setDaysError(t('ag.bad'));
-      return;
-    }
-    setDaysError(undefined);
+    if (n === null) return;
     if (saveAgentDays(n)) {
       setSavedDays(n);
       setDays(String(n));
@@ -223,8 +227,6 @@ function AccountSettings() {
   // The page's locks are module state and survive leaving the page (a pending change is still pending when you
   // come back); parts/locks.ts keeps them across a realm switch and clears them on an account change or sign-out.
 
-  // The web has one Security card: what waits for the reader, then password, two-step sign-in, passcode and the other
-  // sign-ins as its lines. The terminal keeps its summary rail and a section for each.
   const web = hostEnv().browserPage === true;
   const [appSection, setAppSection] = useState<SettingsSection | null>(null);
   useEffect(() => {
@@ -241,38 +243,32 @@ function AccountSettings() {
     !profile.isPending && !twofa.isPending && !sessions.isPending && (Boolean(profile.error) || !profile.data) && (Boolean(twofa.error) || !twofa.data) && (Boolean(sessions.error) || !sessions.data);
   const security = (
     <>
-      <SecuritySummary onOpen={(x) => setSheet(x)} />
       <SettingGroup label={t('sum.railTitle')}>
         <PasswordSection onOpen={() => setSheet('password')} />
         <TwoFactorSection onOpen={(x) => setSheet(x)} allUnread={allUnread} />
         {tokenPage ? null : <LockSection onOpen={openLock} />}
-        <SessionsLine />
       </SettingGroup>
     </>
   );
   // The web frames loose setting rows as a group; the terminal draws them as plain rows.
   const group = (rows: ReactNode) => (web ? <SettingGroup>{rows}</SettingGroup> : rows);
 
+  const askEnd = (row: Session) => {
+    setEndRow(row);
+    setEnd(row.id);
+  };
   const sessionsBlock = {
     id: 'sessions',
     wide: true,
     title: t('s.title'),
     icon: 'devices' as const,
     description: t('s.lead'),
-    content: (
-      <SessionsSection
-        onEnd={(row) => {
-          setEndRow(row);
-          setEnd(row.id);
-        }}
-        onEndOthers={() => setEnd('others')}
-      />
-    ),
+    content: <SessionsSection onEnd={askEnd} onEndOthers={() => setEnd('others')} ownHead={!suspended} />,
   };
 
   // The description says what the list holds: sign-ins, or (Everything) the other security events too. The filter that
   // picks it can be folded away, so the words under the title are what tells.
-  const historyBlock = { id: 'history', wide: true, title: t('h.title'), icon: 'history' as const, description: t(historyAll ? 'h.leadAll' : 'h.lead'), content: <HistorySection /> };
+  const historyBlock = { id: 'history', wide: true, title: t('h.title'), icon: 'history' as const, description: t(historyAll ? 'h.leadAll' : 'h.lead'), content: <HistorySection q={history} /> };
 
   const agentFooter =
     !suspended && (daysDirty || daysOutcome) ? (
@@ -283,9 +279,9 @@ function AccountSettings() {
         doneFor={SAVED_FLASH_MS}
         onSubmit={saveDays}
         submitLabel={t('ag.save')}
+        submitDisabled={daysError !== undefined}
         onDiscard={() => {
           setDays(String(savedDays));
-          setDaysError(undefined);
           setDaysOutcome(undefined);
         }}
       />
@@ -296,8 +292,13 @@ function AccountSettings() {
     ? [sessionsBlock, historyBlock]
     : [
         ...(web ? [{ id: 'security', title: t('sum.railTitle'), icon: 'shield' as const, also: ['password', 'two-step', 'passcode'], content: security }] : []),
-        { id: 'profile', title: t('p.title'), icon: 'account', content: <ProfileSection onRename={() => setSheet('name')} onEmail={() => setSheet('email')} onSay={say} /> },
-        // The terminal's sections of their own. Jump to lists these places from here on the web too: its card holds them (`also`).
+        {
+          id: 'profile', title: t('p.title'), icon: 'account',
+          content: <ProfileSection onRename={() => setSheet('name')} onEmail={() => setSheet('email')} onSay={say} />,
+          // One of the facts at the foot of the card.
+          ...(web && profile.data && !profile.error ? { also: ['delete'] } : {}),
+        },
+        // The terminal's sections of their own. Jump to lists these places from here on the web too: the Security tab holds them.
         ...(web ? [] : [{ id: 'password', title: t('pw.title'), content: <PasswordSection onOpen={() => setSheet('password')} /> }]),
         ...(web ? [] : [{ id: 'two-step', title: t('2fa.title'), content: <TwoFactorSection onOpen={(x) => setSheet(x)} /> }]),
         ...(web || tokenPage ? [] : [{ id: 'passcode', title: t('lock.title'), content: <LockSection onOpen={openLock} /> }]),
@@ -315,12 +316,10 @@ function AccountSettings() {
                 onChange={(v) => {
                   setDays(v);
                   setDaysOutcome(undefined);
-                  // A refusal is about the value it was given: an edit takes it away (Save judges the new one).
-                  setDaysError(undefined);
                 }}
                 error={daysError}
               />
-              {web && agentFooter}
+              {web && agentFooter && <div className={mono.save}>{agentFooter}</div>}
             </>
           ),
         },
@@ -337,11 +336,12 @@ function AccountSettings() {
           title: t('w.section'),
           icon: 'pane-single',
           description: t('w.sectionLead'),
+          ...(web ? { more: [{ id: 'wipe', content: group(<WipeRow onOpen={() => setSheet('wipe')} />) }] } : {}),
           content: group(
             <>
               <LanguageRow />
               <PerfRow />
-              <WipeRow onOpen={() => setSheet('wipe')} />
+              {!web && <WipeRow onOpen={() => setSheet('wipe')} />}
             </>,
           ),
         },
@@ -425,16 +425,7 @@ function AccountSettings() {
     }
   };
 
-  return (
-    <>
-      {/* The one value typed into the page itself (every other change is a side panel with its own question). */}
-      <LeaveGuard active={!suspended && daysDirty} />
-      <SettingsPage
-        // The notice below says the account is suspended; the subtitle says what the page still shows.
-        header={{ title: t('title'), subtitle: suspended ? t('suspended.subtitle') : t('subtitle') }}
-        // A suspended account sees only its sessions, so its page lists no questions about the rest.
-        faq={suspended ? undefined : { items: pageFaq(t).items }}
-        notice={
+  const notices = (
           <>
             {suspended && (
               <OutcomeBanner
@@ -475,12 +466,34 @@ function AccountSettings() {
             )}
             {notice && <OutcomeBanner kind={notice.kind} title={notice.text} attempt={notice} onDismiss={() => setNotice(null)} /* noDetails: a section says a fixed sentence here; it keeps the refusal itself and does not pass it up */ />}
           </>
-        }
-        sections={sections}
-        // The terminal's SecuritySummary draws its own region and "Security" heading: no second one around it.
-        summary={web || suspended ? undefined : <SecuritySummary onOpen={(x) => setSheet(x)} />}
-        footer={web ? undefined : agentFooter}
-      />
+  );
+  // A suspended account sees only its sessions, so its page lists no questions about the rest.
+  const { items } = pageFaq(t);
+  return (
+    <>
+      {/* The one value typed into the page itself (every other change is a side panel with its own question). */}
+      <LeaveGuard active={!suspended && daysDirty} />
+      {web && !suspended ? (
+        <AccountTabs
+          overlayOpen={Boolean(sheet || lockSheet || endTarget)}
+          sections={sections}
+          notice={notices}
+          faq={{ items }}
+          review={<Review signOutOpen={revokeUnsure || revokeHeld} onOpen={(x) => setSheet(x)} waiting={<SecuritySummary onOpen={(x) => setSheet(x)} />} />}
+          onEndOthers={() => setEnd('others')}
+          access={<Access onEnd={askEnd} onEndOthers={() => setEnd('others')} />}
+        />
+      ) : (
+        <SettingsPage
+          header={{ title: t('title'), subtitle: suspended ? t('suspended.subtitle') : t('subtitle') }}
+          faq={suspended ? undefined : { items }}
+          notice={notices}
+          sections={sections}
+          // The terminal's SecuritySummary draws its own region and "Security" heading: no second one around it.
+          summary={web || suspended ? undefined : <SecuritySummary onOpen={(x) => setSheet(x)} />}
+          footer={web ? undefined : agentFooter}
+        />
+      )}
 
       {/* A sheet is mounted only while it is the open one: closing it (Cancel, Discard, Back, the URL) unmounts it, so
           every typed password, code and shown secret leaves with it. */}
@@ -491,10 +504,12 @@ function AccountSettings() {
           onDone={(prev, name) => {
             // Undo can only send a known, non-empty name. A first name uses the page confirmation.
             if (web && prev) {
+              // The name is the account's in every realm; the Undo is only for the account it was changed in.
+              const who = capture().account;
               showToast({
                 tone: 'ok',
                 title: t('p.renamed', { name }),
-                action: { label: t('p.undo'), onAction: () => void undoRename(prev) },
+                action: { from: 'any', label: t('p.undo'), onAction: () => { if (capture().account === who) void undoRename(prev); } },
               });
             } else {
               say(t('p.renamed', { name }));

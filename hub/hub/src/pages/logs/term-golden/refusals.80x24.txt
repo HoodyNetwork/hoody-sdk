@@ -1,5 +1,6 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Logs                                                     [Use with your agent]
+ What happened on this computer, newest first.
  50 events in the last hour, all fine.
  │ Everything ▾                                                        [More ▾]
  │ ● SG atlas · █ Personal ▾ Result ▾  When: 1 hour │ / Search
@@ -20,5 +21,4 @@
    08:42:00 ● OK     Visits GET 200 Notes: opened …/v1/notes/notebooks   41 ms░
    08:41:00 ● OK     Visits GET 200 Notes: opened …/v1/notes/notebooks   40 ms░
    08:40:00 ● OK     Visits GET 200 Notes: opened …/v1/notes/notebooks   39 ms░
-   08:39:00 ● OK     Visits GET 200 Notes: opened …/v1/notes/notebooks   38 ms░
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

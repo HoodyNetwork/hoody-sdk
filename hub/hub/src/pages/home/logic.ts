@@ -1,6 +1,7 @@
 // Pure functions of the home page (no React, no I/O): easy to unit-test.
-import { computerBeingMade, computerSel, computerState, isRecord, type ComputerDisplayState, type ComputerState } from '@core';
-import { logsLinkFor } from '../logs/links';
+import { computerBeingMade, computerSel, computerState, isRecord, type ComputerDisplayState, type ComputerState, type Target, type UnseenReport, type VersionFact } from '@core';
+import type { PixelSignName } from '@kit';
+import { logsLinkFor } from '@kit/pure';
 import { seenOf, type Seen } from './away/visit';
 import type { Overview, SetupKind } from './data';
 
@@ -109,13 +110,6 @@ export function calmSetup(kind: SetupKind): boolean {
   return CALM.includes(kind);
 }
 
-/** The number of stars in the API's social counters; null when it is hidden, missing or not a count. */
-export function starsOf(raw: unknown): number | null {
-  const data = isRecord(raw) && isRecord(raw.data) ? raw.data : {};
-  const n = data.github;
-  return typeof n === 'number' && Number.isSafeInteger(n) && n > 0 ? n : null;
-}
-
 /** A list status that says a computer is being made and has not run yet: one rule for every page (core computerBeingMade). */
 export const beingMade = computerBeingMade;
 
@@ -186,20 +180,71 @@ export function fitsTitleKey(kind: SetupKind): 'intro.setupTitle' | 'intro.title
 
 // ── Needs you: only things Home has seen, never an all-clear ───────────────────────────────────
 
-export type NeedKey = 'bots' | 'computers' | 'changes' | 'more' | `held:${string}`;
+export type NeedKey = 'bots' | 'computers' | 'room' | 'changes' | 'more' | 'reports' | 'chats' | 'due' | 'due:also' | 'others' | 'version' | `who:${string}` | `notice:${string}` | `held:${string}`;
+
+/** A Bot or a chat that waits for the person, by name. */
+export interface Waiting {
+  kind: 'bot' | 'chat';
+  /** Its key; also the end of the line's own key. */
+  id: string;
+  /** A chat's computer: a copied computer has the chats of the first one under the same ids, and each is a line. */
+  on?: string;
+  /** '' = the chat has no title yet. */
+  name: string;
+  href: string;
+  /** What it asks, in its own words, where the shell has them. */
+  ask?: string;
+  why: 'answer' | 'tasks' | 'limit' | 'people';
+  /** It waits in another realm than the chosen one: that realm's name. */
+  elsewhere?: string;
+}
+
+/** What the shell read of the account beside Bots and chats: a payment that is due, and the unread notices that need the person
+ *  (each matter once). Absent = none, or not known. */
+export interface AccountNeeds {
+  due?: { text: string; href: string; also?: { text: string; href: string } };
+  needNotices?: readonly { id: string; title: string; line: string; href: string; sign?: PixelSignName }[];
+}
+
+/** The Bots of every running computer that has answered, as the shell reads them for all pages; absent = not known. */
+export interface ShellBots {
+  menuBots?: readonly { key: string; name: string; waiting: boolean; running: boolean; ask: string; why: '' | Waiting['why'] }[];
+}
+
+/** A running computer that takes a new version with a restart. */
+export interface NewVersion {
+  readonly id: string;
+  readonly name: string;
+  readonly handle: string;
+  readonly target: Target;
+  readonly fact: VersionFact;
+}
+
 export interface NeedItem {
   key: NeedKey;
   count: number;
+  /** The computers of the line 'version'; with one, `name` is its name. */
+  versions?: readonly NewVersion[];
+  /** Servers whose disk is almost full or full ('room'); with one, `name` is the server's and `handle` a computer's on it. */
+  room?: 'low' | 'full';
   /** The one computer's name when exactly one needs a look. */
   name?: string;
   /** The computer's link handle when exactly one needs a look. */
   handle?: string;
   /** A held change's line: what it is and where it is checked ('held:' items, and 'more' for the first one not shown). */
   held?: HeldLine;
-  /** realm: counted in the shown realm; account: the whole account in this browser. */
-  scope: 'realm' | 'account';
-  /** Always a warning: "needs a look" covers unknown statuses too, so it is never the red of a known failure. */
-  tone: 'warn';
+  /** A line whose words and way are its page's own (a payment, a notice). */
+  own?: { text: string; note?: string; href: string; sign?: PixelSignName };
+  /** The Bot or chat of a 'who:' line. */
+  who?: Waiting;
+  /** realm: counted in the shown realm; account: the whole account in this browser; none: the line says all of it. */
+  scope: 'realm' | 'account' | 'none';
+  /** The Bots whose last scheduled run nobody has looked at yet ('reports'), failed ones first. */
+  reports?: readonly UnseenReport[];
+  chats?: readonly string[];
+  /** A warning: "needs a look" covers unknown statuses too, so it is never the red of a known failure. `info`: only news, nothing
+   *  that waits for the person (reports, none of them of a failed run). */
+  tone: 'warn' | 'info';
 }
 
 /** One held change (sent, outcome not known) as Home names it: a script save, a change of a known page, another Scripts
@@ -335,7 +380,7 @@ export function survivorAfter(oldOrder: readonly string[], gone: string, now: re
   return oldOrder.slice(at + 1).find(alive) ?? [...oldOrder.slice(0, Math.max(at, 0))].reverse().find(alive);
 }
 
-export interface NeedsInput {
+export interface NeedsInput extends AccountNeeds {
   /** Bots of the shown realm waiting for a person, as the shell last read them; undefined = not known. */
   botsWaiting: number | undefined;
   /** The shown realm's computers that need a look (Overview.needLook); undefined = not known yet. */
@@ -344,7 +389,25 @@ export interface NeedsInput {
   held: readonly HeldLine[];
   /** Changes and attempts of this account whose send is out now. */
   sending: number;
+  /** Bots of the shown realm with a report nobody has looked at (the shell's); absent = none, or not known. */
+  reports?: readonly UnseenReport[];
+  chats?: readonly string[];
+  /** The Bots and chats that wait, by name, Bots first; absent = the shell has no names, and the two counts above stand. */
+  who?: readonly Waiting[];
+  /** The servers whose disk is almost full or full; absent = none, or not known. */
+  rooms?: readonly { level: 'low' | 'full'; server?: string | undefined; handle?: string | undefined }[];
+  /** The computers a new version waits for; absent = none, or not known. */
+  versions?: readonly NewVersion[];
 }
+
+/** So many Bots and chats stand by name (as on Notifications); the rest is one line with the way there. */
+export const WHO_SHOWN = 3;
+
+/** The line of one Bot or chat that waits. */
+export const whoItem = (w: Waiting): NeedItem => ({ key: w.on ? `who:${w.on}/${w.id}` : `who:${w.id}`, count: 1, who: w, scope: 'none', tone: 'warn' });
+
+/** The line of one notice that needs the person. */
+export const noticeItem = (n: NonNullable<AccountNeeds['needNotices']>[number]): NeedItem => ({ key: `notice:${n.id}`, count: 1, own: { text: n.title, note: n.line, href: n.href, ...(n.sign ? { sign: n.sign } : {}) }, scope: 'none', tone: 'warn' });
 
 /**
  * What needs the person, from reads already made. Only positive observations become items: a count that is 0 or
@@ -353,22 +416,46 @@ export interface NeedsInput {
  */
 export function needsItems(i: NeedsInput): NeedItem[] {
   const out: NeedItem[] = [];
+  // The order: the restart that updates a computer (what stands below may not work until then), what has failed or stops soon
+  // (computers, disks, the payment), then Bots and chats that wait, then the rest.
+  const versions = i.versions ?? [];
+  if (versions.length > 0) out.push({ key: 'version', count: versions.length, versions, scope: 'realm', tone: 'warn', ...(versions.length === 1 ? { name: versions[0]!.name } : {}) });
   const look = i.computers ?? [];
   if (look.length > 0) {
     const one = look.length === 1 ? look[0] : undefined;
     out.push({ key: 'computers', count: look.length, scope: 'realm', tone: 'warn', ...(one ? { name: one.name, handle: one.handle } : {}) });
   }
-  if (typeof i.botsWaiting === 'number' && i.botsWaiting > 0) out.push({ key: 'bots', count: i.botsWaiting, scope: 'realm', tone: 'warn' });
+  const rooms = i.rooms ?? [];
+  if (rooms.length > 0) {
+    const one = rooms.length === 1 ? rooms[0] : undefined;
+    out.push({ key: 'room', count: rooms.length, scope: 'realm', tone: 'warn', room: rooms.some((r) => r.level === 'full') ? 'full' : 'low', ...(one?.server ? { name: one.server } : {}), ...(one?.handle ? { handle: one.handle } : {}) });
+  }
+  if (i.due) out.push({ key: 'due', count: 1, own: i.due, scope: 'none', tone: 'warn' });
+  if (i.due?.also) out.push({ key: 'due:also', count: 1, own: i.due.also, scope: 'none', tone: 'warn' });
+  const named = i.who ?? [];
+  out.push(...named.slice(0, WHO_SHOWN).map(whoItem));
+  // The counts can know of more than the names (a computer that has not answered yet): nobody is left out.
+  const unnamed = named.length ? Math.max((i.botsWaiting ?? 0) + (i.chats?.length ?? 0), named.length) - Math.min(named.length, WHO_SHOWN) : 0;
+  if (!named.length && typeof i.botsWaiting === 'number' && i.botsWaiting > 0) out.push({ key: 'bots', count: i.botsWaiting, scope: 'realm', tone: 'warn' });
+  if (!named.length && i.chats?.length) out.push({ key: 'chats', count: i.chats.length, chats: i.chats, scope: 'realm', tone: 'warn' });
   for (const h of i.held.slice(0, HELD_SHOWN)) out.push({ key: `held:${h.id}`, count: 1, held: h, scope: 'account', tone: 'warn' });
   const rest = i.held.slice(HELD_SHOWN);
   if (rest.length > 0) out.push({ key: 'more', count: rest.length, held: rest.find((h) => h.href) ?? rest[0], scope: 'account', tone: 'warn' });
   if (i.sending > 0) out.push({ key: 'changes', count: i.sending, scope: 'account', tone: 'warn' });
+  // Notices fill up to three with the names, and one always shows.
+  const notices = i.needNotices ?? [], room = Math.max(1, WHO_SHOWN - Math.min(named.length, WHO_SHOWN));
+  out.push(...notices.slice(0, room).map(noticeItem));
+  const others = unnamed + Math.max(0, notices.length - room);
+  if (others > 0) out.push({ key: 'others', count: others, scope: 'none', tone: 'warn' });
+  // News comes after what waits for the person.
+  const reports = i.reports ?? [];
+  if (reports.length > 0) out.push({ key: 'reports', count: reports.length, reports, scope: 'realm', tone: reports.some((r) => r.report.failed) ? 'warn' : 'info' });
   return out;
 }
 
 /** What the live region says: it changes only when an item, its count or its computer changes, not on every poll. */
 export function needsSignature(items: readonly NeedItem[]): string {
-  return items.map((n) => `${n.key}:${n.count}:${n.name ?? ''}:${n.held ? `${n.held.kind}/${n.held.path ?? n.held.page ?? ''}/${n.held.computer ?? ''}` : ''}`).join('|');
+  return items.map((n) => `${n.key}:${n.count}:${n.name ?? n.own?.text ?? (n.who ? `${n.who.name}/${n.who.why}/${n.who.ask ?? ''}` : '')}:${n.room ?? ''}${n.held ? `${n.held.kind}/${n.held.path ?? n.held.page ?? ''}/${n.held.computer ?? ''}` : ''}${n.reports ? `:${n.reports.map((r) => `${r.key}/${r.report.seq}`).join(',')}` : ''}`).join('|');
 }
 
 // ── Start something: tiles and their prerequisites ─────────────────────────────────────────────
@@ -435,20 +522,28 @@ export interface Prefs {
   botMade?: boolean;
   /** The person followed the star button (parts/StarOffer.tsx) or the Welcome panel's link to the same repository. */
   starHidden?: boolean;
+  /** The person took the button Look (kit/look/LookRow.tsx) out of Home's head, in Customize. */
+  looksHidden?: boolean;
   /** The id of the computer the person last opened. Core writes it (computerOpened.ts); kept here through every change. */
   opened?: string;
   /** Up to when Home showed what happened, and since when (away/visit.ts). */
   seen?: Seen;
   /** The program Home showed last in its middle: it is open again on the next visit. */
   tool?: HomeTool;
+  /** Who gets what is written on Home, as the person chose it last (parts/answerers.ts ids, or NEW_CHAT), and the name it had. */
+  to?: WriteTo;
 }
+export interface WriteTo { readonly id: string; readonly name: string }
+export const NEW_CHAT = 'new';
+const writeToOf = (v: unknown): WriteTo | undefined =>
+  isRecord(v) && typeof v.id === 'string' && (v.id === NEW_CHAT || /^(bot|chat):[^\s]{1,300}$/.test(v.id)) && typeof v.name === 'string' && v.name.length <= 300 ? { id: v.id, name: v.name } : undefined;
 
 /** What Home's middle can show of a computer, in the order of its list. */
 export const HOME_TOOLS = ['terminal', 'desktop', 'files', 'browser', 'code', 'board'] as const;
 export type HomeTool = (typeof HOME_TOOLS)[number];
 
-export type PrefFlag = 'checklistHidden' | 'welcomed' | 'asked' | 'onboarding' | 'introHidden' | 'toured' | 'botMade' | 'starHidden';
-const FLAGS: readonly PrefFlag[] = ['checklistHidden', 'welcomed', 'asked', 'onboarding', 'introHidden', 'toured', 'botMade', 'starHidden'];
+export type PrefFlag = 'checklistHidden' | 'welcomed' | 'asked' | 'onboarding' | 'introHidden' | 'toured' | 'botMade' | 'starHidden' | 'looksHidden';
+const FLAGS: readonly PrefFlag[] = ['checklistHidden', 'welcomed', 'asked', 'onboarding', 'introHidden', 'toured', 'botMade', 'starHidden', 'looksHidden'];
 
 export const DEFAULT_PREFS: Prefs = { order: [], hidden: [] };
 /** The most keys a stored list is read with. */
@@ -557,7 +652,8 @@ export function parsePrefs(raw: unknown): Prefs {
   const opened = typeof r.opened === 'string' && /^[0-9a-f]{24}$/.test(r.opened) ? { opened: r.opened } : {};
   const seen = seenOf(r.seen);
   const tool = HOME_TOOLS.find((x) => x === r.tool);
-  const out: Prefs = { order: list(r.order), hidden: list(r.hidden), ...(shown.length > 0 ? { shown } : {}), ...opened, ...(seen ? { seen } : {}), ...(tool ? { tool } : {}) };
+  const to = writeToOf(r.to);
+  const out: Prefs = { order: list(r.order), hidden: list(r.hidden), ...(shown.length > 0 ? { shown } : {}), ...opened, ...(seen ? { seen } : {}), ...(tool ? { tool } : {}), ...(to ? { to } : {}) };
   return FLAGS.reduce<Prefs>((p, f) => (r[f] === true ? { ...p, [f]: true } : p), out);
 }
 

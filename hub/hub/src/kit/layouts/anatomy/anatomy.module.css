@@ -19,7 +19,7 @@
 }
 
 .groupHead > [data-hub-heading] {
-  color: var(--hx-ink);
+  color: var(--hx-title);
   font: var(--t-heading);
 }
 
@@ -45,7 +45,7 @@
 
 .titleLine > [data-hub-heading] {
   min-width: 0;
-  color: var(--hx-ink);
+  color: var(--hx-title);
   font: var(--t-section);
   overflow-wrap: anywhere;
 }
@@ -60,6 +60,15 @@
   display: flex;
   flex-direction: column;
   gap: var(--gap-block);
+}
+
+/* A section whose head says it all, with nothing drawn under it: no strip of empty card, and no line above none. */
+.body:empty {
+  display: none;
+}
+
+.section > :has(+ .body:empty) {
+  border-block-end: 0;
 }
 
 .notices,
@@ -127,7 +136,7 @@
 [data-parts] .partBand {
   position: relative;
   isolation: isolate;
-  padding-block: var(--sp-2);
+  padding-block: var(--part-pad, var(--sp-2));
 }
 
 [data-parts] .partBand::before {
@@ -136,9 +145,10 @@
   position: absolute;
   z-index: var(--z-thumb);
   inset-block: 0;
-  inset-inline: calc(-1 * var(--part-bleed, var(--sp-2)));
+  inset-inline: calc(-1 * var(--part-out, var(--part-bleed, var(--sp-2))));
   border-block: var(--bw) solid var(--hx-line);
-  background: var(--hx-sec-bg);
+  border-block-end-width: var(--part-under, var(--bw));
+  background: var(--part-fill, var(--hx-sec-bg));
   pointer-events: none;
 }
 
@@ -197,6 +207,7 @@
 [data-parts][data-acts] .section:has(~ .section) > .partHead,
 [data-parts] > .section:first-child > .partHead,
 [data-parts] > :first-child > .section:first-child > .partHead,
+[data-parts] > :first-child > .section:has(~ .section) > .partHead,
 [data-parts] > :first-child > :first-child > .section:first-child > .partHead {
   & [data-hub-heading] {
     font: var(--t-group);
@@ -206,16 +217,17 @@
 .section ~ .section > .partHead {
   position: relative;
   isolation: isolate;
-  padding-block: var(--sp-2);
+  padding-block: var(--part-pad, var(--sp-2));
 
   &::before {
     content: '';
     position: absolute;
     z-index: var(--z-thumb);
     inset-block: 0;
-    inset-inline: calc(-1 * var(--part-bleed, var(--sp-2)));
+    inset-inline: calc(-1 * var(--part-out, var(--part-bleed, var(--sp-2))));
     border-block: var(--bw) solid var(--hx-line);
-    background: var(--hx-sec-bg);
+    border-block-end-width: var(--part-under, var(--bw));
+    background: var(--part-fill, var(--hx-sec-bg));
     pointer-events: none;
   }
 }
@@ -380,6 +392,15 @@
    in a fixed layer on <body> (placed by ReasonButton.tsx, kept inside the viewport), so no clipping card cuts it. */
 .reasonWrap {
   display: inline-flex;
+
+  /* At most its row, as the button in it: a long label wraps inside the card, on or off. It has no minimum of 0, or a
+     neighbour would squeeze the button below its words only while it is off. */
+  max-inline-size: 100%;
+  flex: var(--foot-share, 0 1 auto); /* in a window's foot it takes its share as a plain button does (footRow) */
+}
+
+.reasonWrap > button {
+  flex: 1 1 auto;
 }
 
 .reason {
@@ -413,6 +434,21 @@
   --dt-actions-end: initial;
 }
 
+/* In the look whose tables have no frame of their own, a card around it that names its insets keeps them, and the note
+   under the table stands on the table's edge. */
+/* stylelint-disable selector-attribute-quotes -- Pure kit selectors use unquoted identifiers. */
+:root[data-hx-look=studio] .titleHidden + .body[data-flush] {
+  --dt-toolbar-inset: inherit;
+  --dt-toolbar-end: inherit;
+  --dt-first-inset: inherit;
+  --dt-actions-end: inherit;
+}
+
+:root[data-hx-look=studio] .titleHidden + .body[data-flush] > .note.inset {
+  padding-inline: var(--dt-first-inset, var(--pad-card));
+}
+/* stylelint-enable selector-attribute-quotes */
+
 /* ItemList: plain rows, a hairline between them. */
 .items {
   --item-indent: var(--sp-6);
@@ -428,9 +464,10 @@
 .item {
   display: flex;
   align-items: flex-start;
-  gap: var(--sp-3);
+  gap: var(--sign-row-gap);
   min-width: 0;
   padding-block: var(--gap-block);
+  padding-inline-end: var(--sp-1);
 }
 
 /* A row of one line (a title, no facts under it) stands level with its actions, whose buttons are taller than its words. */
@@ -466,19 +503,31 @@
   margin-inline-start: var(--item-indent);
 }
 
+/* Its parent has that end space already: every row of the list ends on one line. */
+.itemsNested > .item {
+  padding-inline-end: 0;
+}
+
 .itemsNested > .item:first-child {
   border-block-start: var(--bw) solid var(--hx-line);
 }
 
+.items:not(:has(> .item > .itemLead:not(:empty))) > .item > .itemLead {
+  display: none;
+}
+
+.items:has(> .item > .itemLead > .itemMark) > .item > .itemLead {
+  inline-size: var(--sp-7);
+}
+
 .itemLead {
-  flex: none;
-  margin-block-start: var(--sp-half);
+  font: var(--t-body-strong);
   color: var(--hx-muted);
 }
 
 .itemMark {
   flex: none;
-  min-width: 2ch;
+  overflow-wrap: anywhere;
   color: var(--hx-muted);
   font: var(--t-body-strong);
   font-variant-numeric: tabular-nums;
@@ -487,7 +536,7 @@
 
 .itemMain {
   display: flex;
-  flex: 1 1 12rem;
+  flex: 1 1 min(var(--item-title-basis), calc(100% - var(--sp-7) - var(--sign-row-gap)));
   flex-direction: column;
   gap: var(--gap-line);
   min-width: 0;
@@ -504,7 +553,7 @@
 .itemTitle,
 .itemOpen {
   min-width: 0;
-  color: var(--hx-ink);
+  color: var(--hx-title);
   font: var(--t-body-strong);
   font-weight: var(--fw-semibold);
   overflow-wrap: anywhere;
@@ -549,6 +598,11 @@
   align-items: center;
 }
 
+/* How it stands is read down the list's end, right before the arrow, not after names of different lengths. */
+.itemStatus {
+  margin-inline-start: auto;
+}
+
 .itemStatusLine {
   display: flex;
   min-width: 0;
@@ -572,8 +626,10 @@
     inset: 0;
   }
 
-  & .itemTitleLine > :not(.itemOpen),
-  & .itemMain > :not(.itemTitleLine, .itemMeta) {
+  /* .itemPart: the tag, the status and the facts (ItemList.tsx), named by a class. A `:has()` with a child of no name behind it makes
+     the browser work out the whole page anew at every change. */
+  & .itemTitleLine > .itemPart,
+  & .itemMain > .itemPart {
     position: relative;
     z-index: var(--z-raised);
   }
@@ -633,6 +689,22 @@
   inline-size: var(--meta-sep);
   margin-inline-start: calc(-1 * var(--meta-sep));
   text-align: center;
+}
+
+/* Beside a row of two lines the "..." stands on the first one, level with the status and the arrow: its button is taller
+   than the words. */
+@media (pointer: fine) {
+  .item:has(> .itemMain > .itemTitleLine + *) > .itemActions {
+    margin-block-start: calc(-1 * var(--sp-1));
+  }
+
+  /* A lone sign button is taller where its place asks for a larger press area (a side window: 44 px): it stands on the
+     middle of the first line, whatever its height. */
+  .item:has(> .itemMain > .itemTitleLine + *) > .itemActions:has(> button[aria-label]:not([data-words]):only-child) {
+    align-content: center;
+    block-size: var(--sp-6);
+    margin-block-start: 0;
+  }
 }
 
 /* A row's actions: an action row (--gap-actions). */

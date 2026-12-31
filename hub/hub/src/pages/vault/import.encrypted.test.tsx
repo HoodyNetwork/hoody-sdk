@@ -34,7 +34,7 @@ async function preview() {
   await renderPage(page, { state: 'import', path: '/vault' });
   await userEvent.click(await screen.findByRole('button', { name: strings['action.more'] }));
   await userEvent.click(await screen.findByRole('menuitem', { name: strings['action.import'] }));
-  const dlg = await screen.findByRole('dialog', { name: 'Import into Personal' });
+  const dlg = await screen.findByRole('dialog', { name: 'Import entries' });
   await userEvent.click(within(dlg).getByLabelText(strings['import.paste']));
   await userEvent.paste('DB_PASS=fixture-new-pass\nAPI_URL=fixture-new-url');
   await userEvent.click(within(dlg).getByRole('button', { name: strings['import.read'] }));

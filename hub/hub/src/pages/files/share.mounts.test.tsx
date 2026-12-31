@@ -31,7 +31,7 @@ describe('Share entry and connected storage', () => {
     // The delete planner reads the storages; Cancel sends nothing.
     const r = await within(await table()).findByRole('row', { name: /\bapp\b/ });
     await userEvent.click(within(r).getByRole('button', { name: /actions|more/i }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: strings['action.delete'] }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['action.delete']}`) }));
     await screen.findByRole('alertdialog');
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());

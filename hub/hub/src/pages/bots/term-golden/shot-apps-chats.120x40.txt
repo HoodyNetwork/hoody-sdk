@@ -10,7 +10,7 @@
  Vault                 │                             │   ! In groups the Bot sees only commands and      [How to fix]
                        │                             │     replies to its messages.
 On atlas ▾             │                             │     Support chat                                             ⋯
- Programs              │                             │     ● Approved · Home chat · Group
+ Programs & apps       │                             │     ● Approved · Home chat · Group
  Schedules             │                             │      · Sees only commands and replies to it while privacy is
  Scripts               │                             │        on (unless the Bot is an admin of this group).
  Logs                  │                             │

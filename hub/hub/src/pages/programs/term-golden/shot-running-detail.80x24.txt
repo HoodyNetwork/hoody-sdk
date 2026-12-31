@@ -1,6 +1,6 @@
- ≡  ▐━┓ HOODY  Programs  ! AI needs you    ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- ‹ Programs  Esc
- web  ● Running                                            + Launch an app  [⋯]
+ ≡  ▐━┓ HOODY  Programs & apps  !          ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ‹ Programs & apps  Esc
+ web  ● Running                                              + Open an app  [⋯]
  ── At a glance ──────────────────────────────────────────────────────────────█
  Kind      Your program                                                       █
  Up        3 days                                                             █
@@ -10,7 +10,7 @@
                                                                               █
  ── Ports ────────────────────────────────────────────────────────────────────█
  3000 ✓ Running                                                            [⋯]█
-   Aliases  shop-front                                                        █
+   Aliases  my-app-web                                                        █
                                                                               ▀
  ── Sandbox ───────────────────────────────────────────────── [Edit sandbox] ─
  Limits what this program can reach: files, network and resources.

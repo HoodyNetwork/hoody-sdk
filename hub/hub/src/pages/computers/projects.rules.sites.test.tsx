@@ -8,6 +8,7 @@ import { findDialog } from '@app/testing.either';
 import { projectRulesSends, resetAccess } from './fixtures';
 import page from './page';
 import { resetKeptRules } from './parts/access.kept';
+import { openPerms } from './projects.testing';
 import accStrings from './parts/AccessDrawer.strings.en.json';
 import strings from './strings.en.json';
 
@@ -20,10 +21,7 @@ const named = (s: string) => fill(s, { name: first.name });
 
 async function openRules(state: string) {
   await renderPage(page, { path: '/computers/projects', state });
-  const row = (await screen.findByText(first.name, { selector: 'strong' }, COLD)).closest('[data-row-id]') as HTMLElement;
-  await userEvent.click(within(row).getByRole('button', { name: 'Row actions' }));
-  await userEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: new RegExp(strings['pp.open']) }));
-  const d = await screen.findByRole('dialog', { name: named(strings['pp.title']) }, SLOW);
+  const d = await openPerms(first.name);
   await userEvent.click(within(d).getByRole('tab', { name: strings['pp.tab.rules'] }));
   return d;
 }
@@ -39,7 +37,7 @@ describe('Projects: websites open beside the rules, and rules in another form', 
     await within(d).findByRole('radiogroup', { name: strings['pp.rules.choice'] }, SLOW);
     await userEvent.click(within(d).getByRole('button', { name: accStrings['acc.sites.add'] }));
     const add = await screen.findByRole('dialog', { name: accStrings['acc.sites.add'] }, SLOW);
-    await userEvent.type(within(add).getByLabelText(accStrings['acc.sites.field']), '8080');
+    await userEvent.type(within(add).getByRole('textbox', { name: accStrings['acc.sites.field'] }), '8080');
     await userEvent.click(within(add).getByRole('button', { name: accStrings['acc.p.confirmGo'] }));
     await userEvent.click(await within(d).findByRole('button', { name: strings['pp.rules.save'] }, SLOW));
     const c = await findDialog({ name: named(strings['pp.rules.confirm.title']) }, SLOW);

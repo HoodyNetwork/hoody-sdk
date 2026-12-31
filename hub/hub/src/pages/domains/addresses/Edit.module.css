@@ -1,0 +1,29 @@
+/* The address with its buttons, and its state right beside it; the state goes under it where there is no room. */
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-4);
+  min-inline-size: 0;
+}
+
+/* The one place of the window that says which address it is: whole, on two lines where one is too short. */
+.top a,
+.top a * {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+/* By touch the link keeps its height from room above and under it, not from tall lines: two lines of one address stand close. */
+@media (pointer: coarse) {
+  .top a {
+    line-height: 20px;
+    padding-block: calc((var(--touch-min) - 20px) / 2);
+  }
+}
+
+/* What ends it stands under a line of its own: its rows name themselves. */
+.stop {
+  padding-block-start: var(--sp-5);
+  border-block-start: var(--bw) solid var(--hx-line);
+}

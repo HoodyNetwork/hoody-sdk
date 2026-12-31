@@ -7,7 +7,7 @@ import { type Locator, type Page, expect, test } from '@playwright/test';
 import { gotoHub, noSideScroll } from '@app/e2e';
 
 const NOTE = 'Contains a key. Only share it with people you trust.';
-const NOTE_2FA = 'Contains your sign-in key: anyone who scans it can make your sign-in codes';
+const NOTE_2FA = 'Contains your sign-in key. Keep it to yourself, like a password.';
 // A realm share's code says what it opens and until when (pages/keys ShareShown: the caption is the warning).
 const NOTE_SHARE = /^This code holds the token: anyone who scans it can open Personal until \d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC\.$/;
 

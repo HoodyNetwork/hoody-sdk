@@ -1,0 +1,18 @@
+{
+  "started": "Início",
+  "group.needs": "Precisa de você",
+  "group.works": "Trabalhando",
+  "group.done": "Concluído por enquanto",
+  "finished_one": "{{count}} tarefa concluída",
+  "finished_many": "{{count}} tarefas concluídas",
+  "finished_other": "{{count}} tarefas concluídas",
+  "below_one": "{{count}} tarefa abaixo",
+  "below_many": "{{count}} tarefas abaixo",
+  "below_other": "{{count}} tarefas abaixo",
+  "all": "Mostrar tudo ({{count}})",
+  "fewer": "Mostrar menos",
+  "zoom": "{{pct}}%",
+  "zoomIn": "Aumentar zoom",
+  "zoomOut": "Diminuir zoom",
+  "fit": "Mostrar tudo"
+}

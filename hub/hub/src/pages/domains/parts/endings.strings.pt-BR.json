@@ -1,0 +1,9 @@
+{
+  "help": "Escolha uma extensão e digite o nome que vem antes dela.",
+  "year": "por ano",
+  "then": "depois {{price}} por ano",
+  "until": "até {{date}}",
+  "off": "{{percent}} de desconto",
+  "ends": "Este preço está em oferta {{until}}.",
+  "failed": "Não foi possível carregar os preços."
+}

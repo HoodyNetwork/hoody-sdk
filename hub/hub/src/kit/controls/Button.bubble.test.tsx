@@ -77,7 +77,7 @@ describe('Button variant bubble', () => {
     expect(decl(root, 'text-transform')).toBe('none');
     expect(decl(root, 'white-space')).toBe('normal');
     // Square, flat, mirrored and ringed by the family's own rules: the bubble restates none of them.
-    expect(decl(rule(button, '.button'), 'border-radius')).toBe('var(--r-1)');
+    expect(decl(rule(button, '.button'), 'border-radius')).toBe('var(--press-r, var(--r-1))');
     expect(decl(rule(button, '.button:dir(rtl)'), '--plate-angle')).toBe('45deg');
     expect(decl(rule(button, '.button[data-focus-visible]'), 'box-shadow')).toBe('var(--focus-ring)');
     expect(bubbleRules.length).toBeGreaterThanOrEqual(2);
@@ -116,9 +116,9 @@ describe('Button variant bubble', () => {
     expect(block).not.toMatch(/font-size:\s*[\d.]+(px|rem|em)/);
     expect(block).not.toMatch(/calc\(var\(--fs-md\)/);
   });
-  it("Home keeps no copy of the bubble: its Ask ideas are the kit's variant", () => {
+  it("Home keeps no copy of the bubble: its Ask ideas are the kit's buttons, each with its own sign", () => {
     expect(homeParts).not.toMatch(/\.chips\s+\.chip|\.chips\s+li\s*>\s*\.chip/);
-    expect(readFileSync(join(SRC, 'pages/home/parts/AskStrip.tsx'), 'utf8')).toMatch(/<Button variant="ghost" size="sm" icon=\{IDEA_ICONS\[id\]\}/);
+    expect(readFileSync(join(SRC, 'pages/home/parts/AskStrip.tsx'), 'utf8')).toMatch(/<Button variant="ghost" size="sm" wrap [^>]*onPress=\{\(\) => pick\([^\n]*>\s*<SignText sign=\{\{ pixel: IDEA_ICONS\[id\] \}\}>/);
   });
 });
 

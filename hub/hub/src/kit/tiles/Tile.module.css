@@ -259,7 +259,7 @@
   background: transparent;
 }
 
-.card:has(> * > .tile[data-example]) h2 {
+.card.sample.sample h2 {
   overflow-wrap: anywhere;
   white-space: normal;
 }
@@ -341,7 +341,7 @@
 
 .lineTitle [data-hub-heading] {
   margin: 0;
-  color: var(--hx-ink);
+  color: var(--hx-title);
   font: var(--t-section);
   overflow-wrap: anywhere;
 }

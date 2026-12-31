@@ -10,7 +10,7 @@
  Vault                 │                                                                                              █
                        │ ─────────────────────────────────────────────────────────────────────────────────────────────█
 On atlas ▾             │ Owner                                                                                        █
- Programs              │ We don't verify the owner's name, phone or address, but please use real ones: they're how you█
+ Programs & apps       │ We don't verify the owner's name, phone or address, but please use real ones: they're how you█
  Schedules             │ prove a domain is yours. The owner email usually has to be confirmed through a link sent to  █
  Scripts               │ it, and a domain can be paused until it is.                                                  █
  Logs                  │                                                                                              █

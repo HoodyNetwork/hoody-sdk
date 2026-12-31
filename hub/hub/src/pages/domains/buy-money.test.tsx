@@ -26,7 +26,7 @@ describe('buy a domain: the amounts of the review', () => {
   const CASES: [name: string, domain: string, opts: { state?: string; rules?: unknown[] }, money: string[], says: string[]][] = [
     ['the wallet covers it', 'ada-studio.com', {}, ['You pay now $18.99', 'Then each year $18.99', 'Renew after expiry: $18.99', foot('ada-studio.com', '$18.99')], [COVERS]],
     ['a cheap first year, a much higher renewal', 'ada-labs.shop', {}, [
-      'You pay now $2.99', 'Normally $39.99, until <date>', 'Then each year $39.99', 'Renew after expiry: $39.99', foot('ada-labs.shop', '$2.99'),
+      'You pay now $2.99', 'Offer until <date>, normally $39.99', 'Then each year $39.99', 'Renew after expiry: $39.99', foot('ada-labs.shop', '$2.99'),
     ], [COVERS]],
     // A short wallet is said first, under the term, and only there.
     ['two years at least, the wallet is short', 'ada-studio.ai', {}, [

@@ -344,6 +344,19 @@ describe('per-tab lock', () => {
     expect(again.m.isLocked()).toBe(true);
   });
 
+  it('a listener can tell the lock of leaving from one by hand and one by time', async () => {
+    await withPasscode({ onLeave: true, idleMin: 1 });
+    const a = await load(), told: boolean[] = [];
+    expect(await a.m.checkPasscode(PASS)).toEqual({ k: 'unlocked' });
+    a.m.onLockChange(() => { if (a.m.isLocked()) told.push(a.m.locksByLeaving()); });
+    a.m.leaveTab();
+    a.m.lockTab();
+    expect(await a.m.checkPasscode(PASS)).toEqual({ k: 'unlocked' });
+    clock.mono += 61_000;
+    expect(a.m.checkIdle()).toBe(true);
+    expect([told, a.m.locksByLeaving()]).toEqual([[true, false, false], false]);
+  });
+
   it('idle and leave in A leave B unlocked', async () => {
     await withPasscode({ onLeave: true, idleMin: 1 });
     const a = await load();
@@ -1358,7 +1371,9 @@ describe('conformance: only writeRecordChecked writes hub_lock:, only it, Remove
   it('only core/index.ts, core/shell.ts (the shell\'s entry), core/alerts.ts (generic alerts) and core/applock-host.ts (the gate\'s DOM side) and core/dispose.ts (its session reset) import the engine module (its key helpers stay inside core)', () => {
     const importers = files.filter((f) => /from '[^']*\/applock'/.test(readFileSync(f, 'utf8')));
     // core/index.live.ts: the barrel's live half; term/app/lock-host.ts: the engine's terminal host, the twin of applock-host.ts.
-    expect(importers.map((f) => relative(join(HERE, '../../..'), f)).sort()).toEqual(['hub/src/core/alerts.ts', 'hub/src/core/applock-host.ts', 'hub/src/core/dispose.ts', 'hub/src/core/index.live.ts', 'hub/src/core/shell.ts', 'hub/src/term/app/lock-host.ts']);
+    // app/fixtures.ts: the sample Hub, which locks its other tabs as shared.js does; it takes the channel and the set-up, no key helper.
+    expect(/import \{([^}]*)\} from '@core\/applock'/.exec(readFileSync(join(HERE, '../app/fixtures.ts'), 'utf8'))?.[1]?.split(',').map((n) => n.trim()).sort()).toEqual(['LOCK_CHANNEL', 'configureAppLock']);
+    expect(importers.map((f) => relative(join(HERE, '../../..'), f)).sort()).toEqual(['hub/src/app/fixtures.ts', 'hub/src/core/alerts.ts', 'hub/src/core/applock-host.ts', 'hub/src/core/dispose.ts', 'hub/src/core/index.live.ts', 'hub/src/core/shell.ts', 'hub/src/term/app/lock-host.ts']);
   });
 
   it('shared.js: every setItem/removeItem/clear site is one of the audited ones (a new one fails until it is checked)', () => {

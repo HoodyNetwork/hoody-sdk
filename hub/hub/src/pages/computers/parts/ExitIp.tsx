@@ -13,12 +13,14 @@
 // own proxy (the form). The other computer's proxy address works like a password: it rides only the one PUT; the
 // change's identity names that computer by its ids (`via`), never by address, and the page shows its name, never the
 // address (a read of the exit keeps the host in the query cache only, as for any exit).
+import { hostEnv } from '@core';
+import { useWindowRequest } from './DetailView.windows';
 import { EXIT_LOCK, DOCS_EXIT, DOCS_VPN, SCHEMES, isScheme, proxyLabel, viaOf, viaKey, serverKey, looksLocal, formProblem, formReady, formMissing, upstreamLine, placed, useUpstream, useSet, useClear, ownHold, EMPTY } from './ExitIp.pure';
 export { EXIT_LOCK, SCHEMES, exitStateOf, proxyLabel, viaOf, looksLocal, validHost, validPort, formProblem, formReady, upstreamLine, setProved, clearProved, exitTable, useExitGlance } from './ExitIp.pure';
 export type { Scheme, ExitState, ExitForm, FormProblem, SetVars, ClearVars, ExitGlance } from './ExitIp.pure';
 import type { Scheme, ExitState, ExitForm, SetVars, ClearVars } from './ExitIp.pure';
-import { AnatomySection, Band, Beside, ChoiceCards, ComputerPicker, SR_ONLY, ConfirmDialog, Drawer, ComputerReads, FormFooter, HeldBand, Icon, Link, Outcome, Notice, PickerField, SecretInput, Select, Skeleton, Stack, Tag, TextField, Why, useComputerChoice, useStrings, useWipeOn, type OutcomeLike } from '@kit';
-import { useEffect, useState, type ReactNode } from 'react';
+import { AnatomySection, Band, Beside, Button, ChoiceCards, SR_ONLY, ConfirmDialog, Drawer, ComputerReads, FormFooter, HeldBand, Icon, InfoTip, PixelSign, type PixelSignName, SignText, Link, Outcome, Notice, SecretInput, Select, NumberTextField, Skeleton, Stack, TextField, Why, useComputerChoice, useStrings, useWipeOn, type OutcomeLike } from '@kit';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { subjectOf, useComputers } from '../data';
 import { bucket, withoutKit } from '../logic';
 import type { Computer } from '../types';
@@ -31,13 +33,17 @@ import pageStrings from '../strings.en.json';
 import strings from './ExitIp.strings.en.json';
 import s from './parts.module.css';
 import n from './Network.module.css';
+import { ComputerPick, PickField } from '../../../kit/pick';
 import { QuietNote } from './TabA';
-/** 'off': not an exit but no internet at all, asked of Internet access above; the exit stays as it is. */
-type Choice = 'own' | 'computer' | 'proxy' | 'off';
+import { ActRow } from './inside/access/ActRow';
+/** A host name as an example: the same in every language. */
+const HOST_EXAMPLE = 'proxy.example.com';
+type Choice = 'own' | 'computer' | 'proxy';
 
-/** `noInternet`: Internet access on the same tab (Firewall renders this section), for the "Disable internet" choice;
- *  absent, no such choice. */
-export function ExitIp({ c, canWrite, noInternet }: { c: Computer; canWrite: boolean; noInternet?: NoInternetHandle }) {
+/** `noInternet`: Internet access on the same tab (Firewall renders this section), for "Block internet access" under the
+ *  choices; absent, it is not offered there. `rows`: the short form of the place Access, the way as a small drawing and what can be done as
+ *  rows, these first; its two docs links then stand in the fold under it (ExitDocs). */
+export function ExitIp({ c, canWrite, noInternet, rows }: { c: Computer; canWrite: boolean; noInternet?: NoInternetHandle; rows?: { first: ReactNode } }) {
   const t = useStrings(strings);
   const { byId } = pageFaq(useStrings(pageStrings));
   const subject = subjectOf(c);
@@ -55,6 +61,19 @@ export function ExitIp({ c, canWrite, noInternet }: { c: Computer; canWrite: boo
   const [asking, setAsking] = useState(false);
   const [form, setForm] = useState<ExitForm>(EMPTY);
   const [choice, setChoice] = useState<Choice>('proxy');
+  // Two steps: first what the traffic leaves from, then the boxes of that choice, where it has any.
+  const [filling, setFilling] = useState(false);
+  const boxes = useRef<HTMLDivElement>(null);
+  const cards = useRef<HTMLDivElement>(null);
+  const stepped = useRef(false);
+  // The step that opens takes the keyboard: the button pressed in the step before is gone or off.
+  useEffect(() => {
+    if (!stepped.current) return;
+    stepped.current = false;
+    // A terminal's window puts the keyboard on its first control by itself.
+    if (hostEnv().browserPage === true) (filling ? boxes : cards).current?.focus();
+  }, [filling]);
+  const step = (on: boolean) => { stepped.current = true; setFilling(on); };
   const [viaPick, setViaPick] = useState<string | undefined>(undefined);
   // The computers this one can leave through: running, on another server, with the Hoody Kit (its proxy is one of the
   // Kit's programs) and a proxy address. Names only on screen.
@@ -115,22 +134,32 @@ export function ExitIp({ c, canWrite, noInternet }: { c: Computer; canWrite: boo
   const open = () => {
     set.reset();
     clear.reset();
+    setFilling(false);
     setChoice(currentVia ? 'computer' : 'proxy');
     setViaPick(currentVia ? others.find((x) => viaKey(x) === currentVia)?.id : undefined);
     setEditing(true);
   };
   const canOpen = canWrite && !locked && !!st && st.kind !== 'unknown';
+  useWindowRequest('network-', eligible && up.isPending, (request) => {
+    if (!eligible || !canOpen || editing || asking) return;
+    if (request === 'exit') open();
+    else if (request === 'own' && current) setAsking(true);
+  });
   const viaTarget = others.find((x) => x.id === viaPick);
   const adding = useNewComputer(setViaPick, true, (id) => others.some((x) => x.id === id));
   // Disable internet blocks outgoing connections only, with Internet access's own question; it sends nothing to the
   // exit, so the exit chosen stays set and applies again once internet access is allowed.
   const canBlock = !!noInternet && noInternet.state === 'off' && noInternet.canChange;
-  const ready = choice === 'off' ? canBlock : choice === 'own' ? !!current : choice === 'computer' ? !!viaTarget : formReady(form);
+  const ready = choice === 'own' ? !!current : choice === 'computer' ? !!viaTarget : formReady(form);
   // "Use this exit" is off while a required box is empty: the footer names which one (a bad value shows at its own
   // field, and a change on its way or an unread exit already say why above).
   const missing = formMissing(form);
-  const need = locked || stale || ready ? undefined : choice === 'proxy' ? (missing && problem === null ? t(`exit.form.need.${missing}`) : undefined) : choice === 'computer' && others.length > 0 ? t('exit.computer.need') : undefined;
-  const sendOff = () => {
+  // The choice has boxes of its own and they are not shown yet: the button goes on to them, and sends nothing.
+  const hasBoxes = choice === 'proxy' || choice === 'computer';
+  const goesOn = hasBoxes && !filling;
+  const canGoOn = choice === 'proxy' || others.length > 0;
+  const need = goesOn || locked || stale || ready ? undefined : choice === 'proxy' ? (missing && problem === null ? t(`exit.form.need.${missing}`) : undefined) : choice === 'computer' && others.length > 0 ? t('exit.computer.need') : undefined;
+  const blockInstead = () => {
     if (!canBlock || !noInternet) return;
     close();
     noInternet.block();
@@ -153,7 +182,7 @@ export function ExitIp({ c, canWrite, noInternet }: { c: Computer; canWrite: boo
       if (r.outcome === 'done') close();
     });
   };
-  const submit = () => (choice === 'off' ? sendOff() : choice === 'own' ? sendOwn() : choice === 'computer' ? sendVia() : send());
+  const submit = () => (choice === 'own' ? sendOwn() : choice === 'computer' ? sendVia() : send());
   const send = () => {
     if (!formReady(form) || locked || stale) return;
     const line = upstreamLine(form);
@@ -184,15 +213,17 @@ export function ExitIp({ c, canWrite, noInternet }: { c: Computer; canWrite: boo
 
   const fields = !!(form.host || form.port || form.user || form.password);
 
+  const waitWhy = t(!st || st.kind === 'unknown' ? 'exit.reason.unread' : 'exit.reason.wait', { name: c.name });
   return (
     <AnatomySection
       headingStyle="group"
       id="net-exit"
       title={t('exit.title')}
-      description={t('exit.lede', { name: c.name })}
-      actions={{
+      headless={!!rows}
+      description={rows ? undefined : t('exit.lede', { name: c.name })}
+      actions={rows ? undefined : {
         // Secondary: the tab's one decisive action is the firewall's Add a rule. The docs are two quiet links under the route.
-        ...(eligible ? { secondary: [{ id: 'exit-change', label: t('exit.change'), opens: 'dialog' as const, onPress: open, ...(canOpen ? {} : { disabledReason: t(!st || st.kind === 'unknown' ? 'exit.reason.unread' : 'exit.reason.wait', { name: c.name }) }) }] } : {}),
+        ...(eligible ? { secondary: [{ id: 'exit-change', label: t('exit.change'), opens: 'dialog' as const, onPress: open, ...(canOpen ? {} : { disabledReason: waitWhy }) }] } : {}),
         ...(eligible && current ? { menu: [{ id: 'exit-own', label: t('exit.clear'), opens: true, isDisabled: locked, ...(locked ? { disabledReason: t('exit.reason.wait', { name: c.name }) } : {}), onAction: () => setAsking(true) }] } : {}),
       }}
       notices={
@@ -210,9 +241,12 @@ export function ExitIp({ c, canWrite, noInternet }: { c: Computer; canWrite: boo
       }
       state={{ kind: 'ready' }}
     >
+      {rows && placed(subject) ? (
+        <QuietNote tip={<InfoTip text={t('exit.lede', { name: c.name })} subject={t('exit.title')} />}>{t('exit.way', { name: c.name })}</QuietNote>
+      ) : null}
       {!running ? (
         <>
-          <Diagram name={c.name} st={undefined} stopped />
+          <Diagram name={c.name} st={undefined} stopped small={!!rows} />
           <QuietNote>{t('exit.stopped', { name: c.name })}</QuietNote>
         </>
       ) : !placed(subject) ? (
@@ -222,7 +256,7 @@ export function ExitIp({ c, canWrite, noInternet }: { c: Computer; canWrite: boo
           {!up.isPending && (!st || st.kind === 'unknown' || up.isError) ? (
             <ComputerReads failures={[{ id: c.id, context: t('exit.readFailed', { name: c.name }), error: up.error, retry: up.refetch, busy: up.isFetching }]} />
           ) : null}
-          <Diagram name={c.name} st={up.isPending ? 'pending' : up.isError ? undefined : st} label={exitName} />
+          <Diagram name={c.name} st={up.isPending ? 'pending' : up.isError ? undefined : st} label={exitName} small={!!rows} />
           <div role="status" /* reason: the exit setting in words, announced when it changes */>
             {up.isPending || !st || st.kind === 'unknown' || up.isError ? null : st.kind === 'direct' ? (
               <p className={SR_ONLY}>{t('exit.direct', { name: c.name })}</p>
@@ -243,15 +277,14 @@ export function ExitIp({ c, canWrite, noInternet }: { c: Computer; canWrite: boo
 
         </div>
       )}
-      <p className={n.more}>
-        <Link href={DOCS_EXIT} variant="nav" iconEnd="external">
-          {t('exit.docs')}
-        </Link>
-        <Link href={DOCS_VPN} variant="nav" iconEnd="external">
-          {t('exit.vpn.docs')}
-        </Link>
-      </p>
-      <Drawer overlayId="computers-exit-ip" resizeKey="computers-exit-ip"
+      {rows ? (
+        <div className={n.acts}>
+          {rows.first}
+          {eligible ? <ActRow sign="sign" name={t('exit.form.title')} value={st?.kind === 'direct' ? t('net.exit.own', { name: c.name }) : current?.host ? exitName(current) : undefined} reason={canOpen ? undefined : waitWhy} onPress={open} /> : null}
+          {eligible && current ? <ActRow sign="home" name={t('exit.clear')} reason={locked ? t('exit.reason.wait', { name: c.name }) : undefined} onPress={() => setAsking(true)} /> : null}
+        </div>
+      ) : <ExitDocs />}
+      <Drawer sign="map" overlayId="computers-exit-ip" resizeKey="computers-exit-ip"
         isOpen={eligible && editing}
         onOpenChange={(o) => !o && close()}
         title={t('exit.form.title')}
@@ -260,19 +293,20 @@ export function ExitIp({ c, canWrite, noInternet }: { c: Computer; canWrite: boo
         dirty={fields}
         busy={set.busy || clear.busy}
         {...(set.busy || clear.busy ? {} : { guardParams: ['sel', 'tab'] })}
+        {...(filling && !heldAny ? { onBack: () => step(false), backLabel: t('exit.back') } : {})}
         footer={
           <FormFooter
-            dirty={ready}
+            dirty={goesOn ? canGoOn : ready}
             requireDirty={false}
-            submitDisabled={!ready || locked || (choice !== 'off' && stale)}
+            submitDisabled={goesOn ? !canGoOn || locked : !ready || locked || stale}
             busy={set.busy || clear.busy}
             busyLabel={t('exit.form.busy')}
             doneText={choice === 'own' ? t('exit.clear.done', { name: c.name }) : t('exit.form.done')}
-            outcome={formOutcome}
-            reason={need}
+            outcome={goesOn ? undefined : formOutcome}
+            reason={goesOn ? t('exit.next.why') : need}
             onCheck={() => (showsClear ? clear.check() : set.check())}
-            submitLabel={choice === 'off' ? t('exit.off.go') : choice === 'own' ? t('exit.clear.go') : t('exit.form.go')}
-            onSubmit={submit}
+            submitLabel={goesOn ? t('exit.next') : choice === 'own' ? t('exit.clear.go') : t('exit.form.go')}
+            onSubmit={goesOn ? () => step(true) : submit}
             onCancel={close}
           />
         }
@@ -280,117 +314,116 @@ export function ExitIp({ c, canWrite, noInternet }: { c: Computer; canWrite: boo
         {/* A group, not a <form>: the footer's button is the one way to send, so one press is one send. */}
         <div className={s.stack} role="group" aria-label={t('exit.form.title')}>
           {stale ? <Band /* noDetails: the failed read shows its Details in the section */ tone="warn" size="table">{t('exit.reason.unread')}</Band> : null}
+          {filling && hasBoxes ? (
+            <div ref={boxes} tabIndex={-1} className={`${s.stack} ${n.step}`} role="group" aria-label={t(choice === 'computer' ? 'exit.pick.computer' : 'exit.pick.proxy')}>
+              <p className={n.stepHead}>{t(choice === 'computer' ? 'exit.pick.computer' : 'exit.pick.proxy')}</p>
+              {choice === 'computer' ? (
+                /* The kit's computer picker: each row shows its state, place (city · server) and flag. */
+                <PickField label={t('exit.computer.label')} description={adding.waits ?? t('exit.computer.rules', { name: c.name, other: viaTarget?.name ?? t('exit.computer.that') })}>
+                  {(field) => (
+                    <ComputerPick
+                      {...field}
+                      isDisabled={set.busy || clear.busy || heldAny}
+                      computers={others.map((x) => choiceOf({ ...x, city: x.server?.city, country: x.server?.country }))}
+                      value={viaPick}
+                      onChange={(id) => { adding.drop(); setViaPick(id); }}
+                      add={adding.add}
+                    />
+                  )}
+                </PickField>
+              ) : (
+                <>
+                  <Select<Scheme>
+                    label={t('exit.form.scheme')}
+                    options={SCHEMES.map((v) => ({ value: v, label: t(`exit.form.scheme.${v}`) }))}
+                    value={form.scheme}
+                    onChange={(v) => setForm((f) => ({ ...f, scheme: v }))}
+                  />
+                  <TextField
+                    label={t('exit.form.host')}
+                    description={t('exit.form.host.help')}
+                    placeholder={HOST_EXAMPLE}
+                    value={form.host}
+                    onChange={(v) => setForm((f) => ({ ...f, host: v }))}
+                    errorMessage={problem === 'host' ? t('exit.form.host.bad') : undefined}
+                    mono
+                    isRequired
+                  />
+                  <NumberTextField
+                    label={t('exit.form.port')}
+                    minValue={1}
+                    maxValue={65535}
+                    value={form.port}
+                    onChange={(v) => setForm((f) => ({ ...f, port: v }))}
+                    errorMessage={problem === 'port' ? t('exit.form.port.bad') : undefined}
+                    isRequired
+                  />
+                  <TextField label={t('exit.form.user')} value={form.user} onChange={(v) => setForm((f) => ({ ...f, user: v }))} autoComplete="off" />
+                  <SecretInput
+                    label={t('exit.form.password')}
+                    description={t('exit.form.password.help', { name: c.name })}
+                    value={form.password}
+                    onChange={(v) => setForm((f) => ({ ...f, password: v }))}
+                    errorMessage={problem === 'needsUser' ? t('exit.form.password.needsUser') : undefined}
+                    resetKey={c.id}
+                  />
+                </>
+              )}
+              {lastLogin ? <QuietNote>{t('exit.form.replaceLogin')}</QuietNote> : null}
+              <QuietNote tip={<InfoTip text={t('exit.form.refuse', { name: c.name })} subject={t('exit.form.title')} />}>{t('exit.form.care', { name: c.name })}</QuietNote>
+            </div>
+          ) : (
+          <div ref={cards} tabIndex={-1} className={`${s.stack} ${n.step}`}>
+          {!current && !stale && noInternet?.state !== 'on' ? <QuietNote>{t('exit.pick.own.now', { name: c.name })}</QuietNote> : null}
           <ChoiceCards<Choice>
             label={t('exit.pick.label')}
             isDisabled={set.busy || clear.busy || heldAny}
             value={choice}
             onChange={setChoice}
             options={[
-              {
-                value: 'own',
-                icon: 'ip',
-                name: t('exit.pick.own', { name: c.name }),
-                flag: !current && !stale ? <Tag>{t('net.exit.now')}</Tag> : undefined,
-                line: t('exit.pick.own.desc', { name: c.name }),
+              // Going back to its own address: only where it uses another one. Once picked it stays, also through a failed read.
+              ...(current || choice === 'own' ? [{
                 isDisabled: !current,
+                value: 'own' as const,
+                icon: 'ip' as const,
+                name: t('exit.pick.own', { name: c.name }),
+                line: t('exit.pick.own.desc', { name: c.name }),
                 detail: <QuietNote>{lastLogin ? t('exit.clear.bodyLogin', { name: c.name }) : t('exit.clear.body', { name: c.name })}</QuietNote>,
-              },
-              // Each choice's own fields and notes sit inside its card while it is picked.
+              }] : []),
+              // These two have boxes of their own: the next step.
               {
                 value: 'computer',
                 icon: 'computer',
                 name: t('exit.pick.computer'),
-                line: t('exit.pick.computer.desc'),
-                detail: others.length ? (
-                  <Stack gap={2}>
-                    {lastLogin ? <QuietNote>{t('exit.form.replaceLogin')}</QuietNote> : null}
-                    {/* The kit's computer picker: each row shows its state, place (city · server) and flag. */}
-                    <PickerField label={t('exit.computer.label')} description={adding.waits ?? t('exit.computer.rules', { name: c.name, other: viaTarget?.name ?? t('exit.computer.that') })}>
-                      <ComputerPicker
-                        label={t('exit.computer.label')}
-                        computers={others.map((x) => choiceOf({ ...x, city: x.server?.city, country: x.server?.country }))}
-                        value={viaPick}
-                        onChange={(id) => { adding.drop(); setViaPick(id); }}
-                        add={adding.add}
-                      />
-                    </PickerField>
-                    <QuietNote>
-                      {t('exit.form.permissions', { name: c.name })} {t('exit.form.refuse', { name: c.name })}
-                    </QuietNote>
-                  </Stack>
-                ) : (
-                  <QuietNote>{t('exit.computer.none', { name: c.name })}</QuietNote>
-                ),
+                line: t('exit.pick.computer.short'),
+                detail: <QuietNote>{others.length ? t('exit.pick.computer.desc') : t('exit.computer.none', { name: c.name })}</QuietNote>,
               },
               {
                 value: 'proxy',
                 icon: 'server',
                 name: t('exit.pick.proxy'),
                 line: t('exit.pick.proxy.desc'),
-                detail: (
-                  <Stack gap={3}>
-                    {lastLogin ? <QuietNote>{t('exit.form.replaceLogin')}</QuietNote> : null}
-                    <Select<Scheme>
-                      label={t('exit.form.scheme')}
-                      options={SCHEMES.map((v) => ({ value: v, label: t(`exit.form.scheme.${v}`) }))}
-                      value={form.scheme}
-                      onChange={(v) => setForm((f) => ({ ...f, scheme: v }))}
-                    />
-                    <Stack gap={1}>
-                      <TextField
-                        label={t('exit.form.host')}
-                        description={t('exit.form.host.help')}
-                        value={form.host}
-                        onChange={(v) => setForm((f) => ({ ...f, host: v }))}
-                        errorMessage={problem === 'host' ? t('exit.form.host.bad') : undefined}
-                        mono
-                        isRequired
-                      />
-                      <QuietNote>
-                        {t('exit.form.permissions', { name: c.name })} {t('exit.form.refuse', { name: c.name })}
-                      </QuietNote>
-                    </Stack>
-                    <TextField
-                      label={t('exit.form.port')}
-                      inputMode="numeric"
-                      value={form.port}
-                      onChange={(v) => setForm((f) => ({ ...f, port: v }))}
-                      errorMessage={problem === 'port' ? t('exit.form.port.bad') : undefined}
-                      mono
-                      isRequired
-                    />
-                    <TextField label={t('exit.form.user')} value={form.user} onChange={(v) => setForm((f) => ({ ...f, user: v }))} autoComplete="off" />
-                    <SecretInput
-                      label={t('exit.form.password')}
-                      description={t('exit.form.password.help', { name: c.name })}
-                      value={form.password}
-                      onChange={(v) => setForm((f) => ({ ...f, password: v }))}
-                      errorMessage={problem === 'needsUser' ? t('exit.form.password.needsUser') : undefined}
-                      resetKey={c.id}
-                    />
-                  </Stack>
-                ),
               },
-              ...(noInternet ? [{
-                value: 'off' as const,
-                icon: 'shield' as const,
-                name: t('exit.pick.off'),
-                flag: noInternet.state === 'on' ? <Tag>{t('net.exit.now')}</Tag> : undefined,
-                line: noInternet.state === 'on' ? t('exit.pick.off.on', { name: c.name }) : t('exit.pick.off.desc', { name: c.name }),
-                isDisabled: !canBlock,
-                detail: <QuietNote>{t('exit.off.body', { name: c.name })}</QuietNote>,
-              }] : []),
             ]}
           />
+          {/* No exit at all, so it is not one of the choices: an action of its own, asked by Internet access. */}
           {noInternet ? (
-            <Why question={t('exit.pick.off.whyQ')} faq={{ item: byId.firewall, label: t('exit.pick.off.more') }}>
-              {t('exit.pick.off.why')}
-            </Why>
+            <div className={s.stack} role="group" aria-label={t('exit.pick.off')}>
+              <QuietNote>{t(noInternet.state === 'on' ? 'exit.pick.off.on' : 'exit.pick.off.desc', { name: c.name })}</QuietNote>
+              {noInternet.state === 'on' ? null : (
+                <div><Button size="sm" isDisabled={!canBlock || set.busy || clear.busy || heldAny} onPress={blockInstead}>{t('exit.pick.off')}</Button></div>
+              )}
+              <Why question={t('exit.pick.off.whyQ')} faq={{ item: byId.firewall, label: t('exit.pick.off.more') }}>
+                {t('exit.pick.off.why')}
+              </Why>
+            </div>
           ) : null}
+          </div>
+          )}
         </div>
       </Drawer>
       <Beside panel={adding.panel} />
-      <ConfirmDialog overlayId="computers-exit-ip-clear"
+      <ConfirmDialog sign="map" overlayId="computers-exit-ip-clear"
         isOpen={eligible && asking}
         onOpenChange={(o) => !o && setAsking(false)}
         title={t('exit.clear.title', { name: c.name })}
@@ -405,11 +438,28 @@ export function ExitIp({ c, canWrite, noInternet }: { c: Computer; canWrite: boo
   );
 }
 
+/** The docs of the exit: two quiet links. */
+export function ExitDocs() {
+  const t = useStrings(strings);
+  return (
+    <p className={n.more}>
+      <Link href={DOCS_EXIT} variant="nav" iconEnd="external">
+        {t('exit.docs')}
+      </Link>
+      <Link href={DOCS_VPN} variant="nav" iconEnd="external">
+        {t('exit.vpn.docs')}
+      </Link>
+    </p>
+  );
+}
+
 /** Your app → the computer's proxy → the exit → the internet. `st`: the last read (`pending` while the first is on its
  *  way; undefined or unknown when it could not be read). Every box is text; the current exit says so to a reader.
- *  The exit box is text: the section head's Use another exit opens the choice. `label`: how an exit is named (another computer by its name, never its address). */
-function Diagram({ name, st, stopped = false, label = proxyLabel }: { name: string; st: ExitState | 'pending' | undefined; stopped?: boolean; label?: (x: { scheme: string; host: string; port: number | null }) => string}) {
+ *  The exit box is text: the section head's Use another exit opens the choice. `label`: how an exit is named (another
+ *  computer by its name, never its address). `small`: with our signs, on the card itself. */
+function Diagram({ name, st, stopped = false, small = false, label = proxyLabel }: { name: string; st: ExitState | 'pending' | undefined; stopped?: boolean; small?: boolean; label?: (x: { scheme: string; host: string; port: number | null }) => string}) {
   const t = useStrings(strings);
+  const sign = (which: PixelSignName) => (small ? <PixelSign name={which} size={24} /> : null);
   const known = st && st !== 'pending' && st.kind !== 'unknown' ? st : null;
   const set = known && known.kind !== 'direct' ? known : null;
   const refused = !!set && (set.kind === 'unavailable' || !set.host);
@@ -452,24 +502,26 @@ function Diagram({ name, st, stopped = false, label = proxyLabel }: { name: stri
   }
   return (
     <div className={n.wrap}>
-      <ol className={`${n.flow} ${stopped ? n.faded : ''}`} aria-label={t('exit.title')}>
-        <li className={n.box}>{t('net.app')}</li>
+      <ol className={`${n.flow} ${stopped ? n.faded : ''}`} data-small={small ? '' : undefined} aria-label={t('exit.title')}>
+        <li className={n.box}>{sign('laptop')}{t('net.app')}</li>
         {arrow()}
-        <li className={n.box}>{stopped ? t('net.proxy.stopped', { name }) : t('net.proxy', { name })}</li>
+        <li className={n.box}>{sign('computer')}{stopped ? t('net.proxy.stopped', { name }) : t('net.proxy', { name })}</li>
         {arrow()}
         <li className={`${n.box} ${n.exit} ${refused ? n.danger : ''}`}>
+          {sign('sign')}
           <span className={n.caption}>{t('net.exit.label')}</span>
           {exit}
           {known ? <> <span className={SR_ONLY}>{t('net.exit.current')}</span></> : null}
         </li>
         {refused ? (
           <li className={n.broken} aria-hidden /* reason: the line under the diagram says requests are refused */>
-            <Icon name="x" size="sm" /> {t('net.broken')}
+            <SignText sign={{ icon: 'x' }}>{t('net.broken')}</SignText>
           </li>
         ) : known ? (
           arrow(set?.kind === 'set' ? n.dashed : undefined)
         ) : null /* stopped or unknown: no route to the website is claimed */}
         <li className={n.box}>
+          {sign('web')}
           <span>{t('net.site')}</span>
           <span className={n.tags}>{t('net.site.sub')}</span>
         </li>

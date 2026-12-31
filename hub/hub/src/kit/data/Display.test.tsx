@@ -37,6 +37,12 @@ describe('ContextLine', () => {
     render(<ContextLine computer={{ name: 'atlas' }} />);
     expect(screen.queryByText('·')).toBeNull();
   });
+
+  it('the flag says the place it is given, else the country the server name does not say', () => {
+    render(<><ContextLine server={{ name: 'Vivid Hawk', flag: '🇺🇸', place: 'Ashburn, US East', href: '/servers' }} /><ContextLine server={{ name: 'Bright Lynx', flag: 'DE' }} /></>);
+    expect(screen.getAllByRole('img').map((x) => x.getAttribute('aria-label'))).toEqual(['Ashburn, US East', 'Germany']);
+    expect(screen.getByRole('link', { name: /Vivid Hawk/ })).toHaveAttribute('href', '/servers');
+  });
 });
 
 describe('StatusPill', () => {

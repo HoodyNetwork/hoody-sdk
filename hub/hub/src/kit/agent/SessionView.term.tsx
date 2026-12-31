@@ -31,13 +31,14 @@ import { GateAskedContext, GateBringContext, type GateBring } from './gateBring'
 import { estimateRows, windowOf } from './sessionWindow';
 import { MessageCopy, Prose, ReplyBox, ReplyFooter } from './Reply';
 import { ResultRow } from './ResultRow';
+import { Things } from './things/Things';
 import { RetryDialog } from './RetryDialog';
 import { ReviewStrip } from './ReviewStrip';
 import { StepTrail } from './StepTrail';
 import { SummaryNote } from './SummaryNote';
 import { Author, SentText, useAgentName } from './SentMessage';
-import { sentCopy } from './SentMessage.pure';
-import { gateIdOf, isActive, limitKeyOf, signInFailureOf, signInKeyOf, type ConversationSource, type ConvBlock, type SendOutcome, type GateEntry, type RowAction } from './source';
+import { incoming, sentCopy } from './SentMessage.pure';
+import { gateIdOf, isActive, limitKeyOf, signInFailureOf, signInKeyOf, type ConversationSource, type ConvBlock, type SendOutcome, type GateEntry, type RowAction, type StepView } from './source';
 import { useKeepChatDrafts } from './gateDraft';
 import { useNotUsed } from './notUsed';
 import { NotUsedCard } from './NotUsedCard';
@@ -45,6 +46,7 @@ import { SourceGate } from './SourceGate';
 import { useGateArm } from './useGateArm';
 import { turnPhase, type TurnPhase } from './turnPhase';
 import { useWhy } from './why';
+import approvalStrings from './ApprovalMode.strings.en.json';
 import strings from './SessionView.strings.en.json';
 import jumpStrings from './JumpToNewest.strings.en.json';
 import termStrings from './SessionView.term.strings.en.json';
@@ -59,7 +61,7 @@ const METHOD: Record<RowAction, 'resend' | 'retry' | 'takeBack' | 'withdraw' | '
 
 function rowActionsOn(b: Extract<ConvBlock, { k: 'user' }>, row: RowCtx): RowAction[] {
   const src = row.source;
-  if (!isActive(src) || !b.req || !b.actions) return [];
+  if (incoming(b.sender) || !isActive(src) || !b.req || !b.actions) return [];
   return b.actions.filter((a) => typeof src[METHOD[a]] === 'function'
     && (a !== 'takeBack' || (!!row.onTakeBack && (!!row.takeBackFiles || !b.files?.length)))
     && (a !== 'editQueued' || !!row.onTakeBack));
@@ -84,7 +86,7 @@ function RowActions({ b, row, on, onSendAgain }: { b: Extract<ConvBlock, { k: 'u
   const [full, setFull] = useState(false);
   const [retry, setRetry] = useState<{ source: ConversationSource; key: string; confirm: () => Promise<SendOutcome> } | null>(null);
   const src = row.source;
-  if (!isActive(src) || !b.req) return null;
+  if (incoming(b.sender) || !isActive(src) || !b.req) return null;
   const req = b.req;
   const press = (a: RowAction) => {
     if (!src.can(METHOD[a]).ok) return;
@@ -110,7 +112,7 @@ function RowActions({ b, row, on, onSendAgain }: { b: Extract<ConvBlock, { k: 'u
       {on.map((a) => <TextButton key={a} isDisabled={!src.can(METHOD[a]).ok || a === 'retry' && b.retryChecking} onPress={() => press(a)}>{t(a === 'retry' && b.retryChecking ? 'sv.retryChecking' : a === 'retry' && sendAgain ? 'sv.resend' : LABEL[a])}</TextButton>)}
       {blocked && !blocked.ok ? <Text colour="muted">{why(blocked)}</Text> : null}
       {full ? <Text colour="warn">{t('sv.editFull')}</Text> : null}
-      {confirm && <RetryDialog confirm={confirm} close={() => setRetry(null)} />}
+      {confirm && <RetryDialog computer={src.snapshot().meta?.computer} confirm={confirm} close={() => setRetry(null)} />}
     </Box>
   );
 }
@@ -122,10 +124,14 @@ const agentLeads = (blocks: readonly ConvBlock[], i: number): boolean => {
     (!prev || prev.k === 'user' || prev.k === 'summary' || prev.operation !== b.operation || prev.k === 'line' && !!prev.heading);
 };
 
-/** The mark before the "Under review" line (a mark, not a word). */
-const UNDER_REVIEW_MARK = 'i ';
+/** The steps of the turn whose last block is the reply at `i`. */
+const madeBy = (blocks: readonly ConvBlock[], i: number): readonly StepView[] => {
+  let from = i;
+  while (from > 0 && blocks[from]?.k !== 'user') from -= 1;
+  return blocks.slice(from, i).flatMap((x) => (x.k === 'steps' ? x.rows : []));
+};
 
-function Block({ b, turnMenu, row, retryBelow = false, onReview, onSwitchModel, upgradeHref }: { b: ConvBlock; turnMenu?: TurnMenu; row: RowCtx; /** This message's Retry stands at the sign-in part. */ retryBelow?: boolean; onReview?: () => void; onSwitchModel?: () => void; upgradeHref?: string }): ReactElement | null {
+function BlockBody({ b, made, botName, turnMenu, row, retryBelow = false, onReview, onSwitchModel, upgradeHref }: { b: ConvBlock; made?: readonly StepView[] | undefined; botName?: string; turnMenu?: TurnMenu; row: RowCtx; /** This message's Retry stands at the sign-in part. */ retryBelow?: boolean; onReview?: () => void; onSwitchModel?: () => void; upgradeHref?: string }): ReactElement | null {
   const t = useStrings(strings);
   switch (b.k) {
     case 'user': {
@@ -134,13 +140,13 @@ function Block({ b, turnMenu, row, retryBelow = false, onReview, onSwitchModel, 
         <Box dir="column" shrink={0}>
           {/* Your message: a rail, who wrote it and when, then its words (an action's request with its context folded). */}
           <Box dir="row" shrink={0}>
-            <Box border={['left']} borderColour="blueText" width={1} shrink={0} />
+            <Box border={['left']} borderColour={incoming(b.sender) ? "muted" : "blueText"} width={1} shrink={0} />
             <Box dir="column" grow={1} shrink={1} padX={1}>
               <Box dir="row" gap={1} shrink={0}>
-                <Author who="you" at={b.at} fallbackTime={b.area === 'recent' ? t('sv.earlier') : undefined} />
-                <MessageCopy text={sentCopy(b.text, b.files?.map((f) => f.name))} at="line" />
+                <Author who={b.sender ?? "you"} name={botName} at={b.at} fallbackTime={b.area === 'recent' ? t('sv.earlier') : undefined} />
+                <MessageCopy text={sentCopy(b.text, b.files?.map((f) => f.name), b.sender)} at="line" />
               </Box>
-              {b.text ? <SentText text={b.text} /> : null}
+              {b.text ? <SentText text={b.text} sender={b.sender} /> : null}
               {b.files && b.files.length > 0 ? (
                 <Text colour="muted">{t('sv.attSent') + ': ' + b.files.map((f) => (f.kind === 'image' ? '▣ ' : '▤ ') + f.name + (f.meta ? ` (${f.meta})` : '')).join(', ')}</Text>
               ) : null}
@@ -161,9 +167,7 @@ function Block({ b, turnMenu, row, retryBelow = false, onReview, onSwitchModel, 
       if (!b.text) return null;
       return (
         <ReplyBox>
-          {b.underReview ? <Text colour="muted">{UNDER_REVIEW_MARK + t('sv.underReview')}</Text> : null}
-          {/* An answer that is only the agent's own error code: the sentence that explains it and where to go, the code folded
-              under them, as on the web. Copy and the turn's actions keep the original. */}
+          {/* An ordinary reply with more explanation keeps its words available under the explanation. */}
           {b.explanation && !b.streaming ? (
             <>
               <Text>{b.explanation.text}</Text>
@@ -174,7 +178,7 @@ function Block({ b, turnMenu, row, retryBelow = false, onReview, onSwitchModel, 
             </>
           ) : <Prose text={b.text} caret={b.streaming} unfinished={b.unfinished} marks />}
           {b.cut ? <Text colour="muted">{b.cut}</Text> : null}
-          {b.final && !b.streaming && !b.unfinished ? <ResultRow text={b.text} files={b.files} onReview={onReview} /> : null}
+          {b.final && !b.streaming && !b.unfinished ? <ResultRow text={b.text} files={b.files} steps={made} onReview={onReview} /> : null}
           {b.final && !b.streaming && !b.unfinished ? <ReplyFooter text={b.text} cost={b.cost} at={b.at} menu={turnMenu && b.turn !== undefined ? turnMenu({ key: b.key, turn: b.turn, version: row?.source.snapshot().historyVersion, reply: b.text }) : undefined} /> : null}
         </ReplyBox>
       );
@@ -218,6 +222,14 @@ function Block({ b, turnMenu, row, retryBelow = false, onReview, onSwitchModel, 
   }
 }
 
+function Block(p: Parameters<typeof BlockBody>[0]) {
+  const { b, turnMenu, row } = p;
+  if (b.k !== 'line' || b.turn === undefined || !turnMenu) return <BlockBody {...p} />;
+  // A failed answer keeps its turn's menu. It has no words of its own to copy; the menu's dialog names it by the failure's sentence.
+  const foot = <ReplyFooter text={null} cost={null} at={null} menu={turnMenu({ key: b.key, turn: b.turn, version: row?.source.snapshot().historyVersion, reply: b.text })} />;
+  return <Box dir="column" shrink={0}><BlockBody {...p} />{foot}</Box>;
+}
+
 // ── The working row ──────────────────────────────────────────────────────────────────────────
 
 const PHASE_WORD = {
@@ -243,12 +255,13 @@ function StopButton({ stop }: { stop: ConvStop }): ReactElement {
 }
 
 /** The working row, pinned under the transcript: what the newest turn is doing, its running step, and the host's Stop when given. */
-function WorkRow({ phase, stop }: { phase: Exclude<TurnPhase, { k: 'idle' }>; stop?: ConvStop | null }): ReactElement {
+function WorkRow({ phase, stop, computer }: { phase: Exclude<TurnPhase, { k: 'idle' }>; stop?: ConvStop | null; computer: string | undefined }): ReactElement {
+  const ta = useStrings(approvalStrings);
   const t = useStrings(strings);
   const step = phase.k === 'working' ? phase.step : undefined;
   // The host's own words (a workflow by its name) give way to Stop: the step beside them first, then their own end ("…").
   const on = phase.k === 'working' ? phase.on : undefined;
-  const words = on ?? t(workWord(phase));
+  const words = on ?? t(workWord(phase), { computer: computer?.trim() || ta('computer.this') });
   return (
     <Box dir="row" gap={1} shrink={0} padX={1}>
       <Box shrink={on ? 1 : 0} sem={{ role: 'status', ...(on ? { name: on } : {}) }}><Text colour="blueText" truncate={!!on}>{words}</Text></Box>
@@ -269,7 +282,7 @@ const READ_MAX: Partial<Record<SessionViewProps['size'], number>> = { xl: 100, x
 const READ_DEFAULT = 95;
 
 /** Terminal SessionView — render saved history, current work and outstanding decisions. */
-export const SessionView: typeof Web.SessionView = ({ source, size, typing = false, empty, top, turnMenu, onTakeBack, takeBackFiles, onReview, stop, onSwitchModel, upgradeHref, limitOffer, signIn }: SessionViewProps) => {
+export const SessionView: typeof Web.SessionView = ({ source, botName, size, typing = false, empty, top, turnMenu, onTakeBack, takeBackFiles, onReview, stop, onSwitchModel, upgradeHref, limitOffer, signIn }: SessionViewProps) => {
   const t = useStrings(strings);
   const tj = useStrings(jumpStrings);
   const tt = useStrings(termStrings);
@@ -334,6 +347,7 @@ export const SessionView: typeof Web.SessionView = ({ source, size, typing = fal
   const cap = READ_MAX[size] ?? READ_DEFAULT;
   const width = Math.max(10, cap ? Math.min(cap, view.w) : view.w);
   const blocks = unused.blocks;
+  const turns = useMemo(() => [blocks], [blocks]);
   const heights = useMemo(() => blocks.map((b, i) => {
     const m = measured.current.get(b.key);
     return m && m.w === width ? m.h : estimateRows(b, width) + (agentLeads(blocks, i) ? 1 : 0);
@@ -463,7 +477,7 @@ export const SessionView: typeof Web.SessionView = ({ source, size, typing = fal
       >
         {agentLeads(blocks, i) ? <Author who="agent" name={agentName(snap.meta)} fallbackTime={b.area === 'recent' && blocks[i - 1]?.operation !== b.operation ? t('sv.earlier') : undefined} /> : null}
         {overFailure !== null && overFailure === failure && b.key === signInKey ? null
-          : <Block b={b} turnMenu={turnMenu} row={row} retryBelow={againBelow && b.key === again?.key} onReview={onReview} onSwitchModel={onSwitchModel} upgradeHref={upgradeHref} />}
+          : <Block b={b} made={b.k === 'reply' && b.final ? madeBy(blocks, i) : undefined} botName={botName || snap.meta?.botName} turnMenu={turnMenu} row={row} retryBelow={againBelow && b.key === again?.key} onReview={onReview} onSwitchModel={onSwitchModel} upgradeHref={upgradeHref} />}
         {b.key === limitKey ? limitOffer : null}
         {/* The turn's own message or none: another one above may have been answered long ago. */}
         {signIn && b.k === 'line' && b.key === signInKey ? signIn({
@@ -489,7 +503,7 @@ export const SessionView: typeof Web.SessionView = ({ source, size, typing = fal
             {snap.gapTop ? <Text colour="faint">{t('sv.gap')}</Text> : null}
           </Box> : null}
           {reading ? <Box dir="column" shrink={0}><Text colour="muted">{t('sv.reading')}</Text><Skeleton variant="text" rows={4} /></Box> : nothing ? empty : (
-            <Box dir="column" shrink={0} {...(cap ? { maxWidth: cap, alignSelf: 'center' as const, width: '100%' as const } : {})}>{items}</Box>
+            <Box dir="column" shrink={0} {...(cap ? { maxWidth: cap, alignSelf: 'center' as const, width: '100%' as const } : {})}><Things turns={turns}>{items}</Things></Box>
           )}
         </Scroll>
       </Box>
@@ -522,7 +536,7 @@ export const SessionView: typeof Web.SessionView = ({ source, size, typing = fal
         <NeedsBar gates={waiting} onShow={showGate} end={stop ? <StopButton stop={stop} /> : undefined} />
       ) : null}
       {/* One pinned row speaks at a time, as on the web: the needs row, which then carries the host's Stop, else the working row. */}
-      {!needsBar && phase.k !== 'idle' && (phase.k !== 'waiting' || !!stop) ? <WorkRow phase={phase} stop={stop} /> : null}
+      {!needsBar && phase.k !== 'idle' && (phase.k !== 'waiting' || !!stop) ? <WorkRow phase={phase} stop={stop} computer={snap.meta?.computer} /> : null}
       {behind ? (
         <Box dir="row" gap={1} shrink={0} padX={1}>
           <Pressable onPress={toNewest} sem={{ role: 'button', name: tj('jump.label') }}>

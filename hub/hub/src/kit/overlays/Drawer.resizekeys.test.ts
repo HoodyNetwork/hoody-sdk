@@ -10,16 +10,20 @@ const SRC = join(import.meta.dirname, '../..');
 const WRAPPERS: Record<string, string> = {
   RailDrawer: 'pages/bots/parts/RailDrawer.tsx',
   CodeSheet: 'pages/account/parts/CodeSheet.tsx',
-  // The model field's Change drawer: each field's caller names it.
-  ModelPickField: 'kit/pickers/ModelPick.tsx',
   // The model list of a chat not started yet: New chat and the AI panel each name theirs.
   ChatModelDrawer: 'kit/agent/ChatModelDrawer.tsx',
   // Support's one-field form: Ask the team and Bare metal's request each name theirs.
   OneField: 'pages/support/parts/OneField.tsx',
 };
 const FORWARDERS = new Set(Object.values(WRAPPERS));
+/** One panel written in more than one file: it keeps one width wherever it opens. Every file of it, and why it is one. */
+const ONE_PANEL: Record<string, readonly [files: readonly string[], why: string]> = {
+  'feed-earlier': [['pages/feed/parts/EarlierSheet.tsx', 'pages/feed/parts/PastCard.tsx'], 'the list of what was before, and one of its cards with a way back to the list'],
+  'programs-edit': [['pages/programs/parts/DockerEdit.tsx', 'pages/programs/parts/EditProgram.tsx'], 'Edit program: the form of a container and the form of any other program'],
+  'start-model': [['kit/agent/StartModel.tsx', 'pages/apps/launch/run/ModelField.tsx', 'pages/askhere/AskHere.tsx', 'pages/browsers/agent/AskAgent.tsx'], 'the model list of a start, the same list from each place that starts a Bot'],
+};
 /** The kit's own test hosts pass the key through a prop or a shared props object on purpose. */
-const SKIP = new Set(['kit/overlays/Drawer.resize.test.tsx', 'kit/pickers/ModelPick.test.tsx']);
+const SKIP = new Set(['kit/overlays/Drawer.resize.test.tsx']);
 
 function* sources(dir: string): Generator<string> {
   for (const name of readdirSync(dir)) {
@@ -96,11 +100,20 @@ describe('Drawer panel names for the remembered width', () => {
   it('keys are unique across the whole Hub and use plain lowercase letters, digits and dashes', () => {
     const seen = new Map<string, string>();
     for (const x of sites) {
-      if (x.key === null) continue;
+      // A test draws a panel under the panel's own key, as often as it likes: only the Hub's own files name a panel.
+      if (x.key === null || /\.(test|spec)\.tsx$/.test(x.file)) continue;
       expect(x.key, x.where).toMatch(/^[a-z][a-z0-9-]{2,48}$/);
+      if (ONE_PANEL[x.key]?.[0].includes(x.file)) continue;
       expect(seen.get(x.key), `${x.key} is used twice`).toBeUndefined();
       seen.set(x.key, x.where);
     }
     expect(seen.size).toBeGreaterThan(80);
+    for (const key of Object.keys(ONE_PANEL)) expect(seen.get(key), `${key} is one panel's own key`).toBeUndefined();
+  });
+
+  it('a panel in several files is still in each of them, once', () => {
+    for (const [key, [files]] of Object.entries(ONE_PANEL)) {
+      expect(sites.filter((x) => x.key === key && !/\.(test|spec)\.tsx$/.test(x.file)).map((x) => x.file).sort(), key).toEqual([...files].sort());
+    }
   });
 });

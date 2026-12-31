@@ -109,6 +109,10 @@ describe('what a PathField host reads, as the chooser takes it', () => {
     expect(chooserFolderOf({ entries: [], dir: null, reading: true, want })).toEqual({ place: null, entries: [], reading: true });
     expect(chooserFolderOf({ entries: [], dir: null, failed: true, outside: true, want })).toMatchObject({ failed: true, outside: true });
   });
+  it('keeps the host’s way to read a failed folder again', () => {
+    const retry = () => {};
+    expect(chooserFolderOf({ entries: [], dir: null, failed: true, retry, want }).retry).toBe(retry);
+  });
 });
 
 describe('what this device keeps', () => {

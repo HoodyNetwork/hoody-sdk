@@ -10,7 +10,7 @@
  Vault                 │
                        │   ── Machine ────────────────────────────────────────────────────────────────────────────────
 On atlas ▾             │
- Programs              │   Autostart                                                                          [■ on ]
+ Programs & apps       │   Autostart                                                                          [■ on ]
  Schedules             │   A new computer starts right away. With this on, it also starts again after its
  Scripts               │   server restarts.
  Logs                  │                                                                                              ▄
@@ -18,8 +18,8 @@ On atlas ▾             │
  Notes                 │   Not on a rented server.                                                                    █
  AI    Waiting for you │                                                                                              █
  VMs                   │   Virtual machine                                                                    [□ off] █
-                       │   Gives the computer /dev/kvm, so you can run VMs inside it. Only on servers                 █
-                       │   allowed to run VMs: rented bare-metal servers.                                             █
+                       │   Gives the computer /dev/kvm, so you can run VMs inside it. Only on rented bare-            █
+                       │   metal servers.                                                                             █
                        │                                                                                              █
                        │                                                                                              █
                        │                                                                                              █

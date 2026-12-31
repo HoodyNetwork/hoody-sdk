@@ -1,5 +1,5 @@
 {
-  "needs.label": "Aguardando você",
+  "needs.label": "Precisa de você",
   "needs.more": "Mais {{n}}",
   "needs.show": "Mostrar",
   "needs.whoWaits": "{{who}} aguarda seu OK:",
@@ -7,5 +7,5 @@
   "needs.approve": "Permitir {{what}}?",
   "needs.approveTool": "Permitir esta ação?",
   "needs.askQuestion": "Há uma pergunta pendente.",
-  "needs.aria": "Aguardando você"
+  "needs.aria": "Precisa de você"
 }

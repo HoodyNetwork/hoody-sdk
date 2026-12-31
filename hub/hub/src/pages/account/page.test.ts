@@ -55,24 +55,27 @@ describe('account page', () => {
   });
 
   it('lists active sessions, marks this browser and offers End only for the others', async () => {
-    await renderPage(page);
+    await renderPage(page, { path: '/account?section=sessions' });
     const table = await screen.findByRole('table', { name: strings['s.title'] });
-    // The rows arrive after the table: wait for them, not for the header row alone.
-    await waitFor(() => expect(within(table).getAllByRole('row').length).toBeGreaterThan(5));
+    // The rows arrive after the table: wait for them, not for the header row alone. Eight show first.
+    await waitFor(() => expect(table.querySelectorAll('[data-row-id]')).toHaveLength(8));
     // this browser's row is the one marked row (the look is pinned in sessions.table.spec.ts).
     within(table).getByText(strings['s.this']);
     expect([...table.querySelectorAll<HTMLElement>('[data-mark]')].map((r) => r.dataset.mark)).toEqual(['acc']);
-    expect(within(table).getAllByRole('button', { name: kitStrings['table.rowActions'] })).toHaveLength(5);
-    const section = screen.getByRole('region', { name: strings['s.title'] });
+    const END = /^End the session on/;
+    expect(within(table).getAllByRole('button', { name: END })).toHaveLength(7);
+    const section = document.querySelector<HTMLElement>('[data-section="sessions"]')!;
     await userEvent.click(within(section).getByRole('button', { name: 'Show more' }));
     await waitFor(() => expect(table.querySelectorAll('[data-row-id]')).toHaveLength(12));
-    // Every other active session has one row menu offering End. This browser's row has none.
-    const menus = within(table).getAllByRole('button', { name: kitStrings['table.rowActions'] });
-    expect(menus).toHaveLength(11);
+    // Every other active session has its End in the row. This browser's row has none, and no menu either.
+    const ends = within(table).getAllByRole('button', { name: END });
+    expect(ends).toHaveLength(11);
     const currentRow = within(table).getByText(strings['s.this']).closest('tr') as HTMLElement;
+    expect(within(currentRow).queryByRole('button', { name: END })).toBeNull();
     expect(within(currentRow).queryByRole('button', { name: kitStrings['table.rowActions'] })).toBeNull();
-    await userEvent.click(menus[0]!);
-    expect(await screen.findByRole('menuitem', { name: /^End the session on/ })).toBeInTheDocument();
+    // It asks first.
+    await userEvent.click(ends[0]!);
+    expect(await screen.findByRole('alertdialog', { name: strings['s.endTitle'] })).toBeInTheDocument();
   });
 
   it('asks before ending a session and the dialog is in the URL', async () => {
@@ -561,16 +564,12 @@ describe('account page', () => {
     expect(await screen.findByText(strings['2fa.gateNowOff'])).toBeInTheDocument();
   });
 
-  it.each([
-    ['rel.keys', '/keys'],
-    ['rel.billing', '/billing'],
-    ['rel.notifications', '/notifications'],
-  ] as const)('the %s link follows the page registry to %s', async (key, to) => {
-    const { router, unmount } = await renderPage(page);
-    const section = (await screen.findByText(strings['rel.title'], { selector: 'h2, h3' })).closest('section') as HTMLElement;
-    await userEvent.click(within(section).getByRole('button', { name: strings['rel.openNamed'].replace('{{name}}', strings[key]) }));
-    await waitFor(() => expect(router.state.location.pathname).toBe(to));
-    unmount();
+  // Keys, billing, referrals and notifications stand in the Hub's menu: the page has no list of them any more on the web.
+  it('an old link to the "Elsewhere" list lands on Profile', async () => {
+    await renderPage(page, { path: '/account?section=elsewhere' });
+    expect(await screen.findByRole('tabpanel', { name: strings['p.title'] })).toBeVisible();
+    expect(await screen.findByRole('button', { name: strings['e.change'] }, { timeout: 8000 })).toBeInTheDocument();
+    expect(screen.queryByText(strings['rel.title'], { selector: 'h2, h3' })).toBeNull();
   });
 
   it('a pending two-step change keeps its banner while the status cannot be read', async () => {

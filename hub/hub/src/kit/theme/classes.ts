@@ -23,7 +23,7 @@ export const DERIVED = {
   ],
   /** Text and icon colours. */
   inks: [
-    '--hx-ink', '--hx-muted-text', '--hx-faint', '--hx-heading', '--hx-btn-text', '--hx-btn-icon', '--hx-do-text', '--hx-faq-answer', '--hx-plate-pick-text',
+    '--hx-ink', '--hx-title', '--hx-muted-text', '--hx-faint', '--hx-heading', '--hx-btn-text', '--hx-btn-icon', '--hx-do-text', '--hx-faq-answer', '--hx-plate-pick-text',
     '--hx-rail-tile-text', '--hx-on-ink', '--hx-muted-fill',
   ],
   /** Lines, frames and the see-through washes over a ground. */
@@ -45,7 +45,7 @@ export const DERIVED = {
     '--hx-ok', '--hx-ok-t', '--hx-notice-ok', '--hx-notice-ok-bar', '--hx-notice-ok-line', '--hx-tag-ok-bg', '--hx-tag-ok-dot', '--hx-tag-ok-edge',
     '--hx-tag-ok-ink', '--hx-tag-neutral-bg', '--hx-tag-neutral-dot', '--hx-tag-neutral-edge', '--hx-tag-neutral-ink', '--hx-notice-calm-bar',
   ],
-  /** The navigation (the current-row mark is a layout seed; the top bar's ground waits for its own token). */
+  /** The navigation (the current-row mark is a layout seed; the top bar follows the card ground). */
   layout: ['--nav-count-bg', '--nav-hover', '--nav-ink', '--nav-muted', '--nav-pick', '--nav-pick-ink', '--nav-pick-line', '--nav-pick-count-bg', '--nav-rule', '--nav-text'],
   /** Corners: cut, square or round. */
   shape: [
@@ -73,13 +73,17 @@ export const DERIVED = {
 
 /** Tokens never written whose tokens.css value reads a derived token. */
 export const FOLLOWS = {
+  density: ['--form-pad'],
+  type: ['--t-nav', '--t-title-phone', '--field-size', '--count-font'],
+  depth: ['--sh-topbar'],
   /** Shell sizes that put the line inside the box: a heavier line keeps the outer size by Hoody's own formula
    *  (as under the shipped look that sets the line weight); only the line weight reaches them. */
   lineWeight: ['--card-level-row', '--xs-press-out', '--xs-press-h', '--tile-head-h', '--tog-h', '--tog-h-default'],
   /** The first screen's own type sizes: each names a step of the type scale. */
   firstScreen: ['--t-setup', '--t-intro', '--t-card-lead', '--t-step-now'],
   /** Shapes drawn from the corner tokens. */
-  shape: ['--r-action', '--r-card', '--table-cut-clear', '--table-cut-shape', '--table-cut-shape-rtl', '--table-cut-shape-round-cut', '--table-cut-shape-round-cut-rtl'],
+  shape: ['--tog-radius', '--tog-flush-radius', '--r-action', '--r-btn-wide', '--r-btn-small', '--r-sheet', '--r-tile', '--r-card', '--r-chip', '--nav-group-r', '--table-cut-clear', '--table-cut-shape', '--table-cut-shape-rtl', '--table-cut-shape-round-cut', '--table-cut-shape-round-cut-rtl',
+    '--list-frame-round', '--list-frame-shape', '--list-frame-shape-rtl', '--cards-frame-round', '--cards-frame-shape', '--cards-frame-shape-rtl', '--form-shape'],
   /** Status surfaces whose tokens.css value reads the ink, the accent or a line (checked on their own plates). */
   status: [
     '--hx-do-danger-pressed', '--hx-feature-accent', '--hx-feature-bg', '--hx-feature-control-line', '--hx-feature-edge', '--hx-feature-frame',
@@ -88,8 +92,8 @@ export const FOLLOWS = {
   ],
   /** Colours, rings and shadows named after a role. */
   colour: [
-    '--bar-bg', '--card-body', '--card-head', '--card-head-line', '--col-line', '--ctl-line-field', '--ctl-line-toggle', '--dt-mark-bar-acc', '--dt-mark-bar-ink',
-    '--dt-mark-wash-acc', '--field-bg', '--field-line-hover', '--field-off-bg', '--field-off-ink', '--focus-ring', '--focus-ring-inset', '--hx-btn-off-line',
+    '--hx-topbar-bg', '--bar-bg', '--card-body', '--card-head', '--card-head-line', '--card-rim', '--col-line', '--ctl-line-field', '--ctl-line-toggle', '--dt-mark-bar-acc', '--dt-mark-bar-ink',
+    '--dt-mark-wash-acc', '--field-bg', '--field-light', '--field-on-card', '--field-line-hover', '--field-off-bg', '--field-off-ink', '--focus-ring', '--focus-ring-inset', '--hx-btn-off-line',
     '--hx-btn-off-plate', '--hx-btn-off-text', '--hx-card-rail-line', '--hx-cc-body', '--hx-cc-head', '--hx-cc-icon', '--hx-chart-acc', '--hx-count-line', '--hx-dim',
     '--hx-do-pressed', '--hx-faq-bar-line', '--hx-faq-hover', '--hx-faq-open-bg', '--hx-field-bg', '--hx-field-ink', '--hx-folder-line', '--hx-folder-on',
     '--hx-folder-on-text', '--hx-folder-tab', '--hx-folder-tab-line', '--hx-folder-text', '--hx-info', '--hx-ledger-head-line', '--hx-ledger-line', '--hx-link',
@@ -100,6 +104,30 @@ export const FOLLOWS = {
     '--hx-ticket-stub', '--hx-tog-ink', '--hx-tog-line', '--hx-tog-text', '--hx-topbar-pick-bg', '--hx-topbar-search-bg', '--hx-topbar-zone-line',
     '--hx-tour-plate', '--hx-tour-run-alt', '--hx-tour-stage', '--nav-focus', '--nav-pick-bar', '--nav-rent-bg', '--nav-rent-bg-hover', '--nav-rent-ink', '--nav-rent-line', '--nav-rent-line-hover', '--pop-band', '--pop-bg', '--pop-hover',
     '--pop-line', '--pop-off', '--pop-sep', '--ring-gap', '--sh-feature-plate', '--sh-feature-top',
+    '--hx-btn-more-line', '--hx-topbar-btn-line', '--hx-topbar-btn-line-hover', '--hx-topbar-btn-plate', '--hx-topbar-line', '--nav-group-line',
+    '--hx-topbar-pick-hover', '--hx-topbar-split-line',
+    '--list-frame-fill', '--list-frame-line', '--list-head-fill', '--list-group-fill', '--list-ring-gap', '--list-bar-line',
+    '--cards-ground', '--cards-group-fill', '--cards-foot-fill', '--cards-foot-line', '--cards-frame-fill', '--cards-frame-line', '--cards-ring-gap', '--cards-bar-line',
+    '--form-line', '--form-fill',
+    '--window-list-bg',
+  ],
+  /** The menu with areas (its strip, the chosen place, the lists and menus it opens) and what the person said in a chat. */
+  menu: [
+    '--strip-bg', '--strip-tile', '--strip-tile-over', '--strip-tile-ink', '--here-bg', '--here-ink', '--menu-line', '--menu-sep', '--menu-hover',
+    '--me-bg', '--me-line', '--ask-bg', '--ask-focus',
+  ],
+  /** The card of an app that runs. */
+  runs: ['--run-ground', '--run-line', '--run-mint', '--run-word'],
+  /** Lists: the corners and the type of a row, and the picked row. */
+  list: ['--list-tile-radius', '--list-nav-radius', '--list-pick', '--t-list-name', '--t-list-group', '--t-list-counter', '--t-side-item', '--t-open-name'],
+  /** The outline of a card, a floating panel and a field. */
+  outline: ['--shape-card', '--shape-pop', '--shape-field'],
+  /** The names of the night (kit/night.css): in every look but Studio each gives that look's own colour. */
+  night: [
+    '--night-strip', '--night-ground', '--night-fill', '--night-card', '--night-raised', '--night-plate', '--night-plate-hover', '--night-plate-press',
+    '--night-plate-line', '--night-tint', '--night-off', '--night-track', '--night-pop-line', '--night-pop-sep', '--night-pop-hover', '--night-ink',
+    '--night-dim', '--night-muted', '--night-muted-fill', '--night-field', '--night-frame', '--night-blue', '--night-here', '--night-pick', '--night-me',
+    '--night-me-line', '--night-yellow', '--night-yellow-hover', '--night-yellow-press', '--night-ok-ground', '--night-ok-line',
   ],
 } as const;
 
@@ -123,17 +151,38 @@ export const KEPT = {
   ],
   /** The picture behind the page, the plate under words on it and the drawings a look can name: a made theme draws none. */
   wallpaper: ['--page-wallpaper', '--page-wallpaper-clear', '--page-plate', '--lining-day', '--lining-night', '--page-light', '--lining-day-lit', '--lining-night-lit'],
+  /** The signs of a state, one drawing each and the same in every look, and the edge around a dark sign at night. */
+  signs: [
+    '--sign-works', '--sign-needs', '--sign-failed', '--sign-unsure', '--sign-off', '--sign-soon', '--list-wait-dot', '--list-working-dot', '--sign-edge',
+    '--hand-line', '--hand-mark', '--hand-core', '--hand-dots', '--hand-side', '--hand-cut',
+    '--hand-tool-claude', '--hand-tool-coding', '--hand-tool-chat', '--hand-tool-cli', '--hand-tool-sdk', '--hand-tool-ssh', '--hand-tool-api', '--hand-tool-browser',
+  ],
+  /** The names of the night (kit/night.css) that stay as they are: the plate of a Bot, the glass and frame of a computer
+   *  (drawings), the grounds of a warning and an error, and what a shadow is made of. */
+  night: [
+    '--night-bot', '--night-bot-edge', '--night-screen', '--night-case', '--night-warn-ground', '--night-warn-line', '--night-bad-ground', '--night-bad-line',
+    '--night-shade',
+  ],
+  /** What a shipped look draws in its own way and a made theme leaves alone: the mark of the chosen place, the line under a
+   *  link, how an icon is drawn, a face's outline, the depth of a menu, the outline of a phone's tray. */
+  drawn: [
+    '--here-edge', '--here-row-edge', '--here-cut', '--tab-here', '--link-line', '--term-line', '--icon-line', '--icon-line-sm', '--icon-cap', '--icon-join',
+    '--count-radius', '--count-size', '--face-radius', '--face-ground', '--menu-depth', '--shape-tray', '--sh-here', '--run-plate',
+  ],
   /** How a label beside an icon is trimmed to its capitals (base.css): the font's own figures, never a theme's. */
   label: ['--label-box', '--label-pad'],
   /** Other fixed colours: the overlay scrim, code colours, the ticket backs and pips, swatch and tag-mark edges. */
   fixedColour: [
-    '--hx-ask-plate', '--hx-btn-danger-hover', '--hx-code-blue', '--hx-code-pink', '--hx-code-purple', '--hx-scrim', '--hx-stripe-gap', '--hx-swatch-ring',
+    '--hx-topbar-split-short', '--nav-switch-line', '--nav-switch-plate',
+    '--hx-ask-plate', '--hx-btn-danger-hover', '--hx-code-blue', '--hx-code-pink', '--hx-code-purple',
+    '--hx-code-word', '--hx-code-key', '--hx-code-str', '--hx-code-num', '--hx-code-fn', '--hx-scrim', '--hx-stripe-gap', '--hx-swatch-ring',
     '--hx-tag-mark-edge', '--hx-ticket-back-1', '--hx-ticket-back-2', '--hx-ticket-back-3', '--hx-ticket-pip-edge', '--hx-ticket-quiet-line',
   ],
   /** The shell's frame and the layouts' sizes (geometry.ts KEPT_GEOMETRY, all of it but the line-weight followers). */
   geometry: [
+    '--action-cut', '--cards-bleed', '--form-cards-gap', '--head-art', '--head-art-phone', '--nav-bar-inset', '--topbar-split-inset',
     '--auth-card-w', '--bottom-nav-h', '--btn-cut', '--btn-gap', '--btn-h', '--bw-notice', '--card-head-h', '--card-level-head', '--card-level-rows',
-    '--content-max', '--content-max-centered', '--ctl-h', '--ctl-h-compact', '--ctl-h-md', '--ctl-h-sm', '--ctl-h-xs', '--detail-head-h', '--detail-min',
+    '--content-gutter-small', '--content-subtitle-max', '--content-max', '--content-max-centered', '--ctl-h', '--ctl-h-compact', '--ctl-h-md', '--ctl-h-sm', '--ctl-h-xs', '--detail-head-h', '--detail-min',
     '--dialog-w', '--drawer-foot-h', '--drawer-head-h', '--drawer-lg', '--drawer-md', '--drawer-sm', '--fab-h', '--field-pad-x', '--flow-aside-w',
     '--flow-block-max', '--form-max', '--group-control-h', '--head-row-h', '--hit-narrow', '--icon-md', '--icon-sm', '--lh-box-body', '--lh-box-heading',
     '--lh-box-small', '--pad-page', '--pane-grip-h', '--pane-grip-w', '--pane-list-min', '--pane-strip-row', '--pop-row-h','--popover-w', '--popover-w-lg', '--popover-w-sm', '--rail-gap', '--rail-lead',
@@ -144,7 +193,7 @@ export const KEPT = {
   ],
   /** Every other size, step, weight, speed, curve, layer and breakpoint: no seed names it. */
   other: [
-    '--bell-w', '--bp-phone', '--brand-h', '--btn-cut-line-grow', '--btn-cut-line-soft', '--btn-cut-sm', '--btn-glyph', '--btn-glyph-gap', '--btn-h-sm',
+    '--btn-weight', '--topbar-phone', '--bell-w', '--bp-phone', '--brand-h', '--btn-cut-line-grow', '--btn-cut-line-soft', '--btn-cut-sm', '--btn-glyph', '--btn-glyph-gap', '--btn-h-sm',
     '--btn-pad', '--btn-pad-icon', '--btn-tracking', '--bw-2', '--case-caps', '--codeline-copy-w', '--codeline-h', '--conversation-width', '--ctl-off-opacity',
     '--dialog-w-lg', '--dialog-w-xl', '--dt-mark-w', '--dt-mark-w-ink', '--dur-0', '--dur-1', '--dur-2', '--dur-3', '--dur-4', '--dur-blink', '--dur-loop', '--dur-pulse',
     '--dur-tour-stripe', '--dur-tour-topic', '--ease-in-out', '--ease-out', '--field-date-w', '--field-hex-w', '--field-otp-h', '--field-otp-w',
@@ -154,12 +203,17 @@ export const KEPT = {
     '--option-row-h', '--pad-drawer', '--pad-menu', '--pad-surface', '--pad-surface-lg', '--picker-w', '--picker-w-browse', '--picker-w-wide', '--plate-pad-bottom', '--plate-pad-top', '--plate-pick-bar',
     '--plate-rail-w', '--plate-row-h', '--pop-row-gap', '--pop-row-x', '--r-live', '--row-h-2line', '--row-h-2line-dense', '--row-h-dense', '--scrollbar-inset',
     '--scrollbar-size', '--search-grow', '--search-max-w', '--seg-pad-inline', '--setting-ctl-max', '--setting-field-w', '--setting-label-w',
-    '--setting-value-w', '--sh-drawer', '--sh-pop', '--sp-px', '--star-count-w', '--stat-h', '--stat-pad-y', '--strip-btn', '--strip-more-w', '--swatch', '--switch-h',
+    '--setting-value-w', '--sh-dock', '--sh-drawer', '--sh-far', '--sh-lift', '--sh-pop', '--sp-px', '--star-count-w', '--stat-h', '--stat-pad-y', '--strip-btn', '--strip-more-w', '--swatch', '--switch-h',
     '--switch-thumb', '--switch-w', '--tabs-gap', '--tabs-h', '--tabs-lift', '--tabs-pad', '--tb-ctl-h-default', '--th-h', '--ticket-cut-compact',
     '--ticket-entry-h', '--ticket-pip', '--ticket-stack-step', '--toast-w', '--tog-gap', '--tog-pad', '--toggle-box', '--toolbar-pad-y', '--toolbar-search-min',
-    '--toolbar-search-min-tight', '--track-node', '--tracking-caps', '--tracking-code', '--tracking-faq', '--tracking-head', '--tracking-label', '--tracking-tag',
+    '--toolbar-search-min-tight', '--toolbar-search-room', '--track-node', '--tracking-caps', '--tracking-code', '--tracking-faq', '--tracking-head', '--tracking-label', '--tracking-tag',
     '--tracking-ticket', '--tracking-title', '--viewer-h-lg', '--viewer-h-md', '--viewer-h-sm', '--widget-row-ctl', '--widget-row-h', '--z-devbar', '--z-dock', '--z-drawer', '--z-modal',
     '--z-popover', '--z-raised', '--z-sidebar', '--z-sticky', '--z-thumb', '--z-toast', '--z-tooltip', '--z-topbar',
+    '--nav-switch-r', '--r-action-end', '--sh-action', '--tog-bar',
+    '--notch', '--notch-start', '--notch-end', '--notch-top', '--notch-foot', '--notch-top-start', '--notch-top-end', '--more-below', '--more-above',
+    '--topbar-pick-r', '--list-bar-gap', '--list-bar-inset', '--list-bar-pad', '--list-fade', '--cards-bar-inset', '--cards-bar-pad', '--cards-inset', '--form-overflow',
+    '--column-head-h', '--sign-line', '--sign-text-size', '--sign-text-gap', '--sign-row-size', '--sign-row-gap', '--item-title-basis',
+    '--list-row-h', '--list-part-gap', '--list-reading-width', '--list-progress-h',
   ],
 } as const;
 

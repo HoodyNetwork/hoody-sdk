@@ -64,6 +64,7 @@ describe('DataTable header alignment', () => {
   });
 
   it('CSS: the sort arrow and the tip of an end-aligned header are drawn before its label', () => {
-    expect(rule('.thead th.end .sortBtn:not(.thTip > .sortBtn),\n.thead th.end .thTip')).toMatch(/flex-direction: row-reverse;/);
+    // Beside a tip too: an arrow left after the label would push it off the figures.
+    expect(rule('.thead th.end .sortBtn,\n.thead th.end .thTip')).toMatch(/flex-direction: row-reverse;/);
   });
 });

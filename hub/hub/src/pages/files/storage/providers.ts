@@ -165,8 +165,8 @@ export const CHOICES: readonly Choice[] = [
 ].filter((c) => PROVIDERS.some((p) => p.id === c.type));
 export const choiceOf = (value: string): Choice | undefined => CHOICES.find((c) => c.value === value);
 /** The six best-known storage of the picker (picker values), named under an empty storage list so it reads as storage
- *  you have elsewhere; the rest is counted (STORAGE_KINDS). */
-export const BEST_KNOWN: readonly string[] = ['s3:AWS', 'drive', 'dropbox', 'onedrive', 'box', 'mega'];
+ *  you have elsewhere; the rest is counted (STORAGE_KINDS). The same order as on the page Add a place (places/AddPage.tsx). */
+export const BEST_KNOWN: readonly string[] = ['drive', 'dropbox', 'onedrive', 'mega', 's3:AWS', 'box'];
 /** How many storage kinds the picker connects: its entries, one per name (a service listed twice counts once), less
  *  the two ways in that are not storage of their own (the plain S3 form and "Other S3-compatible service"). */
 export const STORAGE_KINDS: number = new Set(CHOICES.filter((c) => c.value !== 's3' && c.value !== 's3:Other').map((c) => c.label ?? c.type)).size;

@@ -1,0 +1,23 @@
+{
+  "terminal.name": "终端 {{n}}",
+  "terminal.new": "新建终端",
+  "terminal.running": "已在 {{computer}} 上运行",
+  "terminal.none": "没有其他正在运行的终端",
+  "terminal.reading": "正在查找运行中的终端……",
+  "terminal.failed": "目前无法读取运行中的终端",
+  "terminal.closed": "{{name}} 已在此处关闭，仍在 {{computer}} 上运行。",
+  "terminal.noNew": "无法打开新终端。请先结束 {{computer}} 上的一个终端。",
+  "terminal.end": "结束 {{name}}……",
+  "terminal.endTitle": "结束 {{name}}？",
+  "terminal.endBody": "其中仍在运行的一切都会停止，其中的文字也会消失。此操作无法撤销。",
+  "terminal.endGo": "结束终端",
+  "terminal.endFailed": "无法结束 {{name}}。它可能仍在 {{computer}} 上运行。",
+  "add": "再打开一个",
+  "close": "关闭 {{name}}，它会继续运行",
+  "rename": "重命名 {{name}}",
+  "more": "另外 {{n}} 个",
+  "moreName": "另外 {{n}} 个，未显示在此行中",
+  "undo": "撤销",
+  "in": "{{folder}} 中的 {{shell}}",
+  "ssh": "已连接到 {{host}}"
+}

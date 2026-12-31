@@ -4,11 +4,12 @@
 // takes focus from the box. Picking only writes into the draft: nothing sends itself. One menu for both, never two popovers.
 // Groups: rows that carry a group are drawn under its header, one ARIA group per header (role="group" named by the
 // header); headers are no options, so the arrows, the active row and the row ids count only the rows, as before.
-import { Fragment, useEffect, useId, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import s from './SlashMenu.module.css';
 import { hostEnv } from '@core';
 import { cx } from '../controls/Button';
 import { Icon, type IconName } from '../icons';
+import corner from '../overlays/cutCorner.module.css';
 
 /** One row: its label as shown, an optional mark beside it ("Not trusted") and an optional line under it. */
 export interface ComposerMenuRow {
@@ -80,6 +81,21 @@ function MenuGroup({ label, children }: { label: string; children: ReactNode }) 
   );
 }
 
+/** The stepped frame of the kit's menus, over the box; under it where the room above is too small and there is more below. */
+function Frame({ children }: { children: ReactNode }) {
+  const at = useRef<HTMLDivElement>(null);
+  const [below, setBelow] = useState(false);
+  useLayoutEffect(() => {
+    const box = at.current?.parentElement;
+    if (!at.current || !box || hostEnv().browserPage !== true) return;
+    const bar = document.querySelector('header')?.getBoundingClientRect().bottom ?? 0;
+    const over = box.getBoundingClientRect().top - Math.min(bar, 120);
+    const under = window.innerHeight - box.getBoundingClientRect().bottom;
+    setBelow(over < at.current.offsetHeight + 16 && under > over);
+  }, []);
+  return <div ref={at} className={s.menu} data-slash-menu="" data-below={below || undefined}><div className={cx(s.frame, corner.outer)}><div className={cx(s.inside, corner.inner)}>{children}</div></div></div>;
+}
+
 export function SlashMenu(p: ComposerMenuProps) {
   // A press keeps focus in the draft box.
   const keep = (e: MouseEvent) => { e.preventDefault(); };
@@ -129,15 +145,15 @@ export function SlashMenu(p: ComposerMenuProps) {
   const note = p.note && <p className={s.note} role="status">{p.note}</p>;
   if (end.length === 0) {
     return (
-      <div className={s.menu} data-slash-menu="">
+      <Frame>
         {p.rows.length > 0 && <ul id={p.id} role="listbox" aria-label={p.label} className={s.list}>{groups}</ul>}
         {note}
-      </div>
+      </Frame>
     );
   }
   // One listbox holds the rows, which scroll, and the last line, which does not: it is seen however long the list is.
   return (
-    <div className={s.menu} data-slash-menu="">
+    <Frame>
       {note}
       <div id={p.id} role="listbox" aria-label={p.label} className={s.box}>
         {p.rows.length > 0 && <ul role="none" className={s.list}>{groups}</ul>}
@@ -155,6 +171,6 @@ export function SlashMenu(p: ComposerMenuProps) {
           })}
         </ul>
       </div>
-    </div>
+    </Frame>
   );
 }

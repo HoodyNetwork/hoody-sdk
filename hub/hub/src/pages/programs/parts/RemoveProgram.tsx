@@ -1,10 +1,14 @@
 // Remove a program the person added: the page's one hook (the ask, the send, Check again, Dismiss), the confirm
 // dialog and the note of a removal that is not settled. The rules of the send are remove.ts's.
 import { useChangesVersion, type Target } from '@core';
-import { ConfirmDialog, Outcome, OutcomeBanner, Spinner, showToast, useStrings } from '@kit';
+import { ConfirmDialog, Outcome, OutcomeBanner, Spinner, Switch, showToast, useStrings } from '@kit';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Row } from '../logic';
+import { readKept, volumesOf } from '../runwin/docker/docker.pure';
+import { dropVolumes } from '../runwin/docker/reads';
+import dockerStrings from '../runwin/docker/strings.en.json';
 import strings from '../strings.en.json';
+import { readEditable } from './edit';
 import { opKey } from './ops';
 import { lifecycleOut, removalOut } from '../sandbox/busy';
 import { checkRemove, dismissRemoveAttempt, removeBusy, removeHolds, removeStore, runRemove, useRemoveAttempts, type RemoveAttempt } from './remove';
@@ -20,6 +24,14 @@ export interface RemoveAsk {
   running: boolean;
 }
 
+/** What a Docker image that Run a program keeps leaves behind: its container's name, and the volumes with its data. */
+export interface DockerData {
+  container: string;
+  volumes: string[];
+  /** Folders of the computer it kept data in: never deleted from here. */
+  folders: string[];
+}
+
 export interface RemoveApi {
   /** Remove is offered for this row at all: a program the person added, never a system or a temporary one. */
   offers: (row: Row) => boolean;
@@ -30,7 +42,8 @@ export interface RemoveApi {
   busy: (rowKey: string) => boolean;
   ask: (row: Row) => void;
   asked: RemoveAsk | null;
-  confirm: () => void;
+  /** `drop`: a Docker image's data goes too, once the removal is known. */
+  confirm: (drop?: DockerData) => void;
   cancel: () => void;
   check: (rowKey: string, shown: RemoveAttempt) => void;
   dismiss: (rowKey: string, shown: RemoveAttempt) => Promise<boolean>;
@@ -58,6 +71,7 @@ export const wholeName = (row: Pick<Row, 'name' | 'fullName'>): string =>
 
 export function useRemoveProgram({ part, target, rows, refetch, blocked: blockedHere }: RemoveOptions): RemoveApi {
   const t = useStrings(strings);
+  const td = useStrings(dockerStrings);
   const all = useRemoveAttempts();
   const changes = useChangesVersion();
   const [asked, setAsked] = useState<RemoveAsk | null>(null);
@@ -165,7 +179,7 @@ export function useRemoveProgram({ part, target, rows, refetch, blocked: blocked
       },
       asked: askedOk ? asked : null,
       cancel: () => setAsked(null),
-      confirm: () => {
+      confirm: (drop) => {
         const a = asked;
         setAsked(null);
         // The captured target, checked again at the press: nothing is sent for a confirm that no longer fits.
@@ -173,12 +187,43 @@ export function useRemoveProgram({ part, target, rows, refetch, blocked: blocked
         void runRemove(opKey(a.part, a.key), { id: a.id, name: a.name, target: a.target }).then((end) => {
           if (end) said(end, a.name);
           refetch();
+          if (!drop) return;
+          const volumes = drop.volumes.join(', ');
+          // A removal that isn't known, or whose cleanup didn't finish, may have left it running: its data is not touched.
+          const others = (rows ?? []).filter((r) => r.id !== a.id && removable(r)).map((r) => r.id);
+          void (end === 'removed' || end === 'already' ? dropData(a.target, drop, others) : Promise.resolve(false)).then((gone) => {
+            if (gone) showToast({ tone: 'ok', title: td('remove.deleted', { volumes }) });
+            else showToast({ tone: 'warn', title: td('remove.left', { volumes }) /* noDetails: Docker's exit code only; reads.ts keeps no rejection */ }, 12000);
+          });
         });
       },
       check,
       dismiss: (rowKey, shown) => dismissRemoveAttempt(opKey(part, rowKey), shown),
     };
-  }, [all, changes, part, target, rows, blocked, asked, askedOk, check, said, refetch]);
+  }, [all, changes, part, target, rows, blocked, asked, askedOk, check, said, refetch, td]);
+}
+
+/** Deletes the data, unless another program of the person's names it: Docker itself keeps a volume only while a container
+ *  has it, and a program that is stopped has none. One that can't be read counts as such a program. */
+async function dropData(target: Target, data: DockerData, others: readonly string[]): Promise<boolean> {
+  const programs = await Promise.all(others.map((id) => readEditable(id, target)));
+  if (programs.some((p) => !p || data.volumes.some((v) => p.command.includes(v)))) return false;
+  return dropVolumes(target, data.container, data.volumes);
+}
+
+/** What the program asked about leaves behind; null while it is read, and for anything that is no Docker image. */
+function useDockerData(asked: RemoveAsk | null): DockerData | null {
+  const [got, setGot] = useState<{ of: RemoveAsk; data: DockerData } | null>(null);
+  useEffect(() => {
+    if (!asked) return undefined;
+    let live = true;
+    void readEditable(asked.id, asked.target).then((p) => {
+      const form = p?.docker ? readKept(p.command)?.form : null;
+      if (live && form) setGot({ of: asked, data: { container: form.name, volumes: volumesOf(form), folders: (form.folders ?? []).filter((v) => v.kind === 'folder' && v.from).map((v) => v.from) } });
+    });
+    return () => { live = false; };
+  }, [asked]);
+  return got && got.of === asked ? got.data : null;
 }
 
 /** The confirm (a plain danger confirm: a program is not a computer, so no name is typed). */
@@ -192,8 +237,19 @@ export function RemoveDialog({ api, computer, rowKey }: { api: RemoveApi; comput
   if (asked) last.current = asked;
   const a = last.current;
   const v = { name: a?.name || t('unnamed'), computer };
+  const td = useStrings(dockerStrings);
+  const data = useDockerData(asked);
+  // Off for every new question.
+  const [dropFor, setDropFor] = useState<RemoveAsk | null>(null);
+  const drop = !!asked && dropFor === asked;
+  const volumes = data?.volumes.join(', ') ?? '';
+  const stays = !data ? undefined
+    : [
+      ...(volumes && !drop ? [td('remove.keeps', { volumes, computer })] : []),
+      ...(data.folders.length ? [td('remove.folder', { folders: data.folders.join(', ') })] : []),
+    ].join(' ');
   return (
-    <ConfirmDialog
+    <ConfirmDialog sign="program"
       overlayId="programs-remove"
       confirmIcon="trash"
       consequenceIcons={a?.running ? ['stop', 'trash'] : ['trash']}
@@ -202,14 +258,18 @@ export function RemoveDialog({ api, computer, rowKey }: { api: RemoveApi; comput
       title={a ? t('rm.title', v) : ''}
       body={a ? (computer ? t('rm.body', v) : t('rm.bodyHere', v)) : ''}
       {...(a ? { consequences: [...(a.running ? [t('rm.running')] : []), t('rm.forGood')] } : {})}
+      {...(stays ? { stays } : {})}
       confirmLabel={t('rm.go')}
       tone="danger"
-      onConfirm={api.confirm}
-    />
+      onConfirm={() => api.confirm(drop && data ? data : undefined)}
+    >
+      {volumes ? <Switch label={td('remove.too')} description={td('remove.too.d', { volumes })} isSelected={drop} onChange={(on) => setDropFor(on ? asked : null)} /> : undefined}
+    </ConfirmDialog>
   );
 }
 
 export interface RemoveNoteProps {
+  askDismiss?: boolean;
   attempt: RemoveAttempt;
   compact?: boolean;
   /** Each control names the attempt it showed: a Check or Dismiss acts on exactly that send. */
@@ -218,10 +278,10 @@ export interface RemoveNoteProps {
 }
 
 /** A removal that is not settled: working, "may have gone through" with Check again (reads only), refused, not sent. */
-export function RemoveNote({ attempt: a, compact, onCheck, onDismiss }: RemoveNoteProps) {
+export function RemoveNote({ attempt: a, askDismiss, compact, onCheck, onDismiss }: RemoveNoteProps) {
   const t = useStrings(strings);
   // Dismissing a held removal frees it, so the next confirm sends again: asked first, for the attempt it was raised on.
-  const [askedFor, setAskedFor] = useState<RemoveAttempt | null>(null);
+  const [askedFor, setAskedFor] = useState<RemoveAttempt | null>(askDismiss && a.status === 'unknown' ? a : null);
   const [moved, setMoved] = useState(false);
   const v = { name: a.name || t('unnamed') };
 
@@ -252,7 +312,7 @@ export function RemoveNote({ attempt: a, compact, onCheck, onDismiss }: RemoveNo
           dismissWarned
           /* noDetails: nothing failed; the outcome is not known yet and Check again reads the list */
         />
-        <ConfirmDialog
+        <ConfirmDialog sign="program"
           overlayId="programs-remove-dismiss" confirmIcon="x"
           isOpen={askedFor === a}
           onOpenChange={(o) => !o && setAskedFor(null)}

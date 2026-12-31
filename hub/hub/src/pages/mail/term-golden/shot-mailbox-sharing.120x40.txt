@@ -1,6 +1,6 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  [✎ Compose]            │ ‹ Addresses
- Computers             │     Mail                │ orders@hoodymail.test
+ Computers             │     Email               │ alerts@hoodymail.test
  Files                 │  ▌@ Addresses           │ ‹ 3   Sharing   Storage and data   PGP keys   Mail rules
  Bots                  │     Domains             │ ─────━━━━━━━━━──────────────────────────────────────────────────────
 ▌Email               3 │     Forwarding          │ ── Sharing ────────────────────────────────────────────────────────
@@ -10,8 +10,8 @@
  Vault                 │                         │ All realms.
                        │   Inboxes               │
 On atlas ▾             │   A ada@hoody.email  2  │ ───────────────────────────────────────────────────────────────────
- Programs              │   A work@ada.hoody.… 1  │
- Schedules             │   O orders@hoodymail.…  │ Personal                                                   [■ on ]
+ Programs & apps       │   A work@ada.hoody.… 1  │
+ Schedules             │   A alerts@hoodymail.…  │ Personal                                                   [■ on ]
  Scripts               │                         │
  Logs                  │                         │ Acme client                                                [□ off]
  Tunnels               │                         │
@@ -19,7 +19,7 @@ On atlas ▾             │   A ada@hoody.email  2  │ ───────�
  AI    Waiting for you │                         │
  VMs                   │                         │                                                                    █
                        │                         │ Project                                       [› Manage people] [⋯]█
-                       │                         │ Shared with  Acme storefront                                       █
+                       │                         │ Shared with  Acme staging                                          █
                        │                         │                                                                    █
                        │                         │                                                                    █
                        │                         │ People with access                                                 █

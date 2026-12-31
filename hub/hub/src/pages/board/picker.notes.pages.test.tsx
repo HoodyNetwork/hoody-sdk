@@ -21,11 +21,12 @@ const page = (i: number) => ({ id: i.toString(36).padStart(24, '0'), type: 'page
 
 function boot(nodes: (offset: number) => unknown, offsets: number[]) {
   bootFixtureCore({ rules: [
+    reply(boardFixtureRoute('notes', 'GET', '/api/v1/notes/capabilities'), answers.ok({ hasNotebook: true })),
     reply(boardFixtureRoute('notes', 'GET', '/api/v1/notes/notebooks'), () => answers.ok({ notebooks: [{ id: ID('n'), name: 'Work', user: { id: ID('u'), role: 'owner' } }] })),
     reply(boardFixtureRoute('notes', 'GET', `/api/v1/notes/notebooks/${ID('n')}/nodes`), (req) => { const o = Number(req.query.offset); offsets.push(o); return nodes(o) as never; }),
   ] });
 }
-async function openPages() {
+async function openNotebooks() {
   const user = userEvent.setup();
   render(
     <CoreQueryProvider>
@@ -33,9 +34,34 @@ async function openPages() {
     </CoreQueryProvider>,
   );
   await user.click(await screen.findByRole('row', { name: new RegExp(S['picker.notes.page']!) }));
+  return user;
+}
+
+async function openPages() {
+  const user = await openNotebooks();
   await user.click(await screen.findByText('Work'));
   return user;
 }
+
+it.each([
+  [answers.ok({ hasNotebook: false }), S['picker.noNotebooks']!, ['caps']],
+  [answers.ok({ hasNotebook: true }), 'Work', ['caps', 'notebooks']],
+  [answers.ok({}), 'Work', ['caps', 'notebooks']],
+  [answers.refused(404, 'not_found'), 'Work', ['caps', 'notebooks']],
+  [answers.refused(500, 'SERVER_ERROR'), S['picker.notebooksFailed']!, ['caps']],
+] as const)('checks capabilities before listing notebooks (%#)', async (caps, expected, order) => {
+  const calls: string[] = [];
+  bootFixtureCore({ rules: [
+    reply(boardFixtureRoute('notes', 'GET', '/api/v1/notes/capabilities'), () => { calls.push('caps'); return caps; }),
+    reply(boardFixtureRoute('notes', 'GET', '/api/v1/notes/notebooks'), () => {
+      calls.push('notebooks');
+      return answers.ok({ notebooks: [{ id: ID('n'), name: 'Work', user: { id: ID('u') } }] });
+    }),
+  ] });
+  await openNotebooks();
+  expect(await screen.findByText(expected)).toBeInTheDocument();
+  expect(calls).toEqual(order);
+});
 
 describe('Choose a page: failed reads', () => {
   it('a later page that answers without its list: the pages stay, the row says it failed, and it reads the same offset again', async () => {

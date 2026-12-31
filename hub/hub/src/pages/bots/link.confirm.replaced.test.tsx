@@ -26,8 +26,8 @@ const settle = () => act(async () => new Promise((res) => setTimeout(res, 50)));
 
 const headOf = async (title: string) => (await screen.findByRole('heading', { name: title })).closest('header') as HTMLElement;
 const KINDS = [
-  ['Panic', strings['addr.title'], strings['panic.button'], strings['panic.confirmTitle']],
-  ['Turn off', strings['addr.title'], strings['addr.turnOff'], strings['link.offTitle']],
+  ['Panic', strings['linkGlance.title'], strings['panic.button'], strings['panic.confirmTitle']],
+  ['Turn off', strings['linkGlance.title'], strings['addr.turnOff'], strings['link.offTitle']],
   ['Revoke all', strings['keys.heading'], strings['keys.revokeAll'], strings['keys.revokeAllTitle'].replace('{{name}}', 'Chief')],
 ] as const;
 
@@ -58,7 +58,7 @@ describe('a link confirm whose link is replaced while it is open', () => {
     read.set(null);
     await waitFor(() => expect(screen.queryByRole('alertdialog', { name: title })).toBeNull());
     read.set({ ...first, id: 'bu_made_again' });
-    await screen.findByRole('heading', { name: strings['addr.title'] });
+    await screen.findByRole('heading', { name: strings['linkGlance.title'] });
     await settle();
     expect(screen.queryByRole('alertdialog', { name: title })).toBeNull();
   }, 30000);

@@ -1,0 +1,13 @@
+{
+  "back": "返回 {{name}}",
+  "pick": "终端",
+  "n": "终端 {{n}}",
+  "new": "新建终端",
+  "shell": "Shell",
+  "elsewhere": "在其他文件夹中新建终端",
+  "ssh": "ssh {{to}}",
+  "in": "{{folder}} 中的 {{what}}",
+  "used": "上次使用：{{when}}",
+  "ended": "Shell 已结束",
+  "viewers_other": "{{count}} 位查看者"
+}

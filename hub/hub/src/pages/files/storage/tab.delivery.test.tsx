@@ -15,6 +15,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { storageRules, type HeldFixture, type StorageFixture, type StorageOpts } from './fixtures';
 import { StorageTab, SyncWords, type StorageComputer } from './StorageTab';
+import { interpolate } from '@kit';
 import strings from './strings.en.json';
 /** The tables read the URL (kit DataTable): the tab renders inside a memory router. */
 const routed = (node: ReactElement) => <RouterProvider router={createRouter({ routeTree: createRootRoute({ component: () => node }), history: createMemoryHistory({ initialEntries: ['/'] }) })} />;
@@ -28,7 +29,7 @@ async function menuItem(row: HTMLElement, label: string) {
   return within(await screen.findByRole('menu')).getByRole('menuitem', { name: new RegExp(label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) });
 }
 
-const C: StorageComputer = { id: 'c'.repeat(24), status: 'running', project_id: 'p'.repeat(24), server_name: 'n12' };
+const C: StorageComputer = { id: 'c'.repeat(24), name: 'atlas', status: 'running', project_id: 'p'.repeat(24), server_name: 'n12' };
 const B1 = 'a'.repeat(16);
 const M1 = 'mount_' + 'b'.repeat(32);
 const P1 = '1'.repeat(32);
@@ -244,6 +245,7 @@ describe('storage delivery', () => {
     const sent = boot({ seed: { backends, mounts: [mountRow()], held: [heldItem({ state: 'uploading', deliverable: false })] }, appliedThenLost: true });
     mount();
     await userEvent.click(await menuItem(await heldRow(), strings['pu.stop']));
+    expect(screen.getByRole('alertdialog')).toHaveTextContent(interpolate(strings['pu.stop.body'], { name: 'atlas' }));
     await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: strings['pu.stop.go'] }));
     await waitFor(async () => expect(within(await heldRow()).getByText(strings['pu.pill.pending'])).toBeInTheDocument());
     await waitFor(() => expect(screen.queryByText(words('pu.held.stop', { name: 'Backups box' }))).toBeNull());
@@ -272,6 +274,7 @@ describe('storage delivery', () => {
     mount();
     await userEvent.click(await menuItem(await heldRow(), strings['pu.discard']));
     const ask = screen.getByRole('alertdialog');
+    expect(within(ask).getByText(interpolate(strings['pu.discard.c1'], { name: 'atlas' }))).toBeInTheDocument();
     expect(within(ask).getByText(strings['pu.discard.c2'])).toBeInTheDocument();
     const go = within(ask).getByRole('button', { name: strings['pu.discard.go'] });
     expect(go).toBeDisabled();
@@ -446,7 +449,9 @@ describe('storage delivery', () => {
   });
 
   it('folder sync words read long ago say when they were checked', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ['setInterval', 'clearInterval', 'Date'] });
+    // The clock stands still until it is moved (as in the next case). Were real time to run on, the read would end a moment after
+    // the tab's clock started, and at its 120 s tick be a little under 2 minutes old: rounded down, "1 minute ago".
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
     try {
       boot({ seed: { backends, mounts: [mountRow()] }, mountsSlowMs: 600_000 });
       mount();

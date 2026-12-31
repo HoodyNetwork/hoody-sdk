@@ -2,8 +2,8 @@
   "flow": {
     "ask": "Save a workflow that runs the nightly check, then run it",
     "said": "It is saved and runs now. I'll tell you when it is done.",
-    "found": "Two of the checkout tests fail since the last change of the cart.",
-    "command": "npm run test:checkout",
+    "found": "Two of the sign-up tests fail since the last change to the form.",
+    "command": "npm run test:signup",
     "refused": "the answer names none of the question's options (Accept, Modify, Reject, Whiteboard)",
     "choose": {
       "question": "Review the plan above. What would you like to do?",
@@ -61,7 +61,7 @@
         "command": "npm install chart.js"
       },
       "detail": "npm install chart.js",
-      "risk": "Can change files",
+      "risk": "high",
       "offerSession": true,
       "denied": [
         {
@@ -339,12 +339,21 @@
       "sid": "s-today",
       "turns": [
         {
-          "text": "Fix the failing checkout tests",
-          "script": "dashboard"
+          "text": "Fix the failing sign-up tests",
+          "script": [
+            { "k": "tool", "name": "bash", "summary": "$ bun test signup", "input": { "command": "bun test signup" }, "fail": true, "output": "2 fail, 11 pass" },
+            { "k": "tool", "name": "read_file", "summary": "/home/ada/projects/my-app/src/auth/signup.ts", "input": { "path": "/home/ada/projects/my-app/src/auth/signup.ts" } },
+            { "k": "tool", "name": "edit_file", "summary": "/home/ada/projects/my-app/src/auth/signup.ts", "input": { "path": "/home/ada/projects/my-app/src/auth/signup.ts", "old_string": "return find(email)", "new_string": "return find(email.trim().toLowerCase())" } },
+            { "k": "tool", "name": "bash", "summary": "$ bun test signup", "input": { "command": "bun test signup" }, "output": "13 pass" },
+            { "k": "text", "text": "Two tests failed for the same reason: `signup.ts` compared addresses as typed, so `Ada@example.org` and `ada@example.org` made two accounts.\n\nIt now trims the address and compares it in small letters." }
+          ]
         },
         {
-          "text": "Run the checkout tests again",
-          "script": "approval"
+          "text": "Good. Now run all the tests, not only these.",
+          "script": [
+            { "k": "event", "type": "tool_call", "data": { "tool_id": "live-signup-1", "name": "bash", "summary": "$ bun test", "arguments": { "command": "bun test" } } },
+            { "k": "hold" }
+          ]
         }
       ]
     },
@@ -365,7 +374,7 @@
                 "command": "./deploy.sh staging"
               },
               "detail": "./deploy.sh staging",
-              "risk": "Can change files"
+              "risk": "high"
             }
           ]
         }
@@ -481,7 +490,7 @@
         "command": "npm run build"
       },
       "detail": "npm run build",
-      "risk": "Can change files",
+      "risk": "high",
       "offerSession": true,
       "denied": [
         {

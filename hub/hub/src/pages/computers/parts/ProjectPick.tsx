@@ -53,9 +53,3 @@ export function ProjectPick({ pick, onChange, onRetry, error, outsideText, noneT
     </>
   );
 }
-
-/** The note under the form after a realm's refusal (realmRefused): which rules it may be. The footer keeps the refusal
- *  itself, with its Details. */
-export function RealmRefusedNote({ text }: { text: string }) {
-  return <Band tone="warn" /* noDetails: the footer right below shows this refusal with its Details */>{text}</Band>;
-}

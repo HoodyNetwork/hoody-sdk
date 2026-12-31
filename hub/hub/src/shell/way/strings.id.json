@@ -1,0 +1,16 @@
+{
+  "back": "Kembali ke {{name}}",
+  "forward": "Maju ke {{name}}",
+  "hint": "Kembali ke {{name}}. Tahan untuk melihat tempat terakhir.",
+  "list": "Tempat Anda sebelumnya",
+  "open": "Tampilkan tempat terakhir",
+  "program.terminal": "Terminal {{computer}}",
+  "program.display": "Desktop {{computer}}",
+  "program.other": "Program di {{computer}}",
+  "said.computer": "Kembali di {{computer}}.",
+  "said.realm": "Kembali di {{realm}}.",
+  "said.both": "Kembali di {{computer}}, di {{realm}}.",
+  "realm.all": "semua ranah",
+  "realm.every": "Semua ranah",
+  "computer.every": "Semua komputer"
+}

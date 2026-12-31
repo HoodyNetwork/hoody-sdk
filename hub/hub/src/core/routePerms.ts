@@ -134,6 +134,7 @@ export const ROUTE_PERMS: Readonly<Record<string, RouteNeed>> = {
   // unauthenticated
   'GET /meta/subserver-plans': null,
   'GET /meta/social-stats': null,
+  'GET /public/free-plan-countries': null,
   'GET /subserver-plans': 'financial.server_rental.view_marketplace',
   // cap.used dropped for realm-bound tokens
   'GET /subserver-subscriptions/quote': 'financial.billing.read',
@@ -184,6 +185,9 @@ export const ROUTE_PERMS: Readonly<Record<string, RouteNeed>> = {
   'GET /computers/:id': null,
   // computers.read only
   'GET /computers/:id/stats': null,
+  'GET /computers/:id/status-logs': 'computers.actions.logs',
+  // computers.read only; besides that the project's owner alone, which no token's rights say
+  'GET /computers/:id/proxy-usage': null,
   // no gate; money fields omitted without financial.billing.read
   'GET /servers': null,
   // no gate (the same handler as GET /rentals/:id); money fields omitted without financial.billing.read
@@ -192,6 +196,7 @@ export const ROUTE_PERMS: Readonly<Record<string, RouteNeed>> = {
   // realm-bound tokens refused outright; unrestricted tokens need only computers.read
   'GET /users/me/free-ai-usage': { realmBound: 'never', leaf: null },
   'GET /computers/:id/proxy/permissions': 'resources.proxy_aliases',
+  'GET /computers/:id/proxy/permissions/effective': 'resources.proxy_aliases',
   // body-conditional: realm_ids (pages/computers setRealms, pages/realms) → refused outright for realm-bound tokens, unrestricted tokens need only computers.update; non-empty ssh_public_key → also resources.ssh_keys, null (removal) needs nothing more; ai:true (not sent) → computers.features.ai; name → computers.update only
   'PUT /computers/:id': 'computers.update',
   // turning KVM on also needs computers.features.kvm (body-conditional: kvm true); turning it off needs nothing more
@@ -210,6 +215,7 @@ export const ROUTE_PERMS: Readonly<Record<string, RouteNeed>> = {
   'DELETE /projects/:pid': 'projects.delete',
   // computers.read only
   'GET /projects/:pid/computers': null,
+  'GET /projects/:pid/stats': null,
   // projects.read only; ?include_permissions (not sent by the Hub) would need one of projects.members.*
   'GET /projects/:pid': null,
   // the server takes any one of

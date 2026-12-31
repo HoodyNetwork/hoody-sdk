@@ -211,7 +211,7 @@
   "up.resent": "Se volvió a solicitar el envío. El correo puede tardar unos minutos.",
   "up.err.passwordRule": "La contraseña debe tener al menos 12 caracteres, como máximo 72 bytes UTF-8 y 3 de 4 clases de caracteres.",
   "up.err.invalid": "Hoody no aceptó estos datos. Revisa la dirección y la contraseña y reintenta.",
-  "up.err.domain": "Hoody no acepta direcciones de este proveedor de correo. Usa otra dirección.",
+  "up.err.domain": "Regístrate con una dirección de correo permanente. No se aceptan servicios de correo temporal, de reenvío ni de buzones automatizados.",
   "up.err.paused": "Hoody suspendió temporalmente la creación de cuentas. Reintenta más tarde o solicita acceso en access@hoody.com.",
   "up.err.challenge": "La verificación venció. Reintenta.",
   "up.err.unavailable": "Hoody no puede crear la cuenta en este momento. Reintenta en un momento."

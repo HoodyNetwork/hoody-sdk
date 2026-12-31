@@ -3,14 +3,14 @@
  Computers             │  Chief  ! 1 task needs approval · 1 working                                     [Settings] [⋯]
  Files                 │  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off
 ▌Bots                  │
- Email               3 │   Messages 1 waiting   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys
- Domains               │  ─────────────────────────────────━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━───────────────────────
- Board                 │    │ ◆ Chief waits for your OK: Run a command that changes files in the shop reposi… [Show]
+ Email               3 │   Messages 1 waiting   Tasks · 2   Files   Chat apps !!‖   Link and keys
+ Domains               │  ─────────────────────────────────────────━━━━━━━━━━━━━━━─────────────────────────────────────
+ Board                 │    │ ◆ Chief waits for your OK: Run a command that changes files in the my-app repo… [Show]
  Demo                  │
  Vault                 │    ── Chat apps ───────────────────────────────────── [‖ Pause all]  + Add a chat app  [⋯] ─
                        │    3 apps · 4 people · 3 chats
 On atlas ▾             │      App                     Kind     State        People Needs you
- Programs              │      Support chat            Telegram ● Running         3 Privacy on          [How to fix] ⋯
+ Programs & apps       │      Support chat            Telegram ● Running         3 Privacy on          [How to fix] ⋯
  Schedules             │      Team workspace          Slack    ● No owner        0 No owner yet        [Owner code] ⋯
  Scripts               │      Community server        Discord  ● Paused          1 Nothing                 [Manage] ⋯
  Logs                  │

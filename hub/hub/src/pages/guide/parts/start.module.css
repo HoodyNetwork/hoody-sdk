@@ -1,0 +1,212 @@
+/* The Guide's own arrangement. Surfaces, rows, tiles and the lead are the shared look (src/kit/look). */
+
+/* ── The search in the lead of "Look it up" ── */
+.field input {
+  min-block-size: 44px;
+  background: var(--field-light, var(--hx-card));
+}
+
+/* ── The picked aim's last line ── */
+.aimFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-1) var(--sp-3);
+  margin-block-start: auto;
+  padding-block-start: var(--sp-2);
+  border-block-start: 1px solid var(--hx-line-2);
+  font: 500 13px/20px var(--font-text);
+}
+
+.partBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-6);
+}
+
+/* ── Steps: a number or a tick, joined by a line ── */
+.steps {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  column-gap: var(--sp-3);
+  padding-block: 14px;
+}
+
+.step + .step::before {
+  content: "";
+  position: absolute;
+  inset-block: -22px auto;
+  inset-inline-start: 13px;
+  block-size: 32px;
+  border-inline-start: 2px dotted var(--hx-line-strong);
+}
+
+.number {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  clip-path: var(--pro-screen, var(--own-steps));
+  --own-steps: polygon(4px 0, calc(100% - 4px) 0, calc(100% - 4px) 4px, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 4px calc(100% - 4px), 0 calc(100% - 4px), 0 4px, 4px 4px);
+  background: color-mix(in srgb, var(--hx-ink) 10%, var(--hx-card));
+  color: var(--hx-ink);
+  font: 600 13px/1 var(--font-text);
+}
+
+.step[data-now] > .number {
+  background: var(--hx-ink);
+  color: var(--hx-card);
+}
+
+.step[data-done] > .number {
+  --icon-line-sm: 3;
+
+  box-shadow: inset 0 0 0 1px var(--hx-acc-edge);
+  background: var(--hx-acc);
+  color: var(--hx-acc-ink);
+}
+
+.stepWords {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+}
+
+.stepLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+  min-block-size: 28px;
+}
+
+.stepText {
+  flex: 1 1 180px;
+  min-inline-size: 0;
+}
+
+.stepTitle {
+  margin: 0;
+  color: var(--hx-title);
+  font: 600 14px/20px var(--font-text);
+}
+
+.stepNote {
+  margin: 0;
+  color: var(--hx-muted-text);
+  font: 400 13px/18px var(--font-text);
+  text-wrap: pretty;
+}
+
+.stepActs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+/* The steps' buttons stand under each other: one width, one left edge. */
+.stepActs > :is(a, button) {
+  justify-content: space-between;
+  min-inline-size: 156px;
+}
+
+.stepThing,
+.stepCode {
+  min-inline-size: 0;
+}
+
+/* ── The computer the commands are for ── */
+.here {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) 10px;
+  min-inline-size: 0;
+  font: 400 14px/20px var(--font-text);
+}
+
+.hereName {
+  overflow: hidden;
+  max-inline-size: 100%;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.botLine {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font: 600 14px/20px var(--font-text);
+}
+
+.quiet {
+  color: var(--hx-muted-text);
+  font: 400 13px/20px var(--font-text);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.questions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  padding-block-start: var(--sp-2);
+}
+
+/* ── Look it up ── */
+/* Two in a row. The ten aims stand two or, where there is room, five in a row, so the last row is full and all are of one
+   width. A name is never cut: it takes a second line. */
+.partTiles > ul > li {
+  flex-basis: max(240px, calc(50% - 4px));
+}
+
+.aimTiles > ul > li {
+  flex-basis: max(220px, calc(50% - 4px));
+}
+
+@container content (width >= 1200px) {
+  .aimTiles > ul > li {
+    flex-basis: calc(20% - 6.4px);
+  }
+}
+
+.partTiles > ul > li > span > :first-child,
+.aimTiles > ul > li > span > :first-child {
+  white-space: normal;
+}
+
+.part {
+  /* The parts' own narrow layouts (guide.module.css) ask for this name. */
+  container: guide / inline-size;
+  min-inline-size: 0;
+}
+
+@container content (width < 700px) {
+  .partTiles > ul > li {
+    flex-basis: 100%;
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "button": "Aspect",
+  "looks": "Aspect du Hub",
+  "more": "Plus d’aspects",
+  "fewer": "Moins d’aspects",
+  "mode": "Clair ou sombre",
+  "back": "Retour à {{name}}"
+}

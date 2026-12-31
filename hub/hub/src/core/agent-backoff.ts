@@ -78,6 +78,13 @@ export function agentErrorCode(header: string | null | undefined, text: string |
   return h ?? body ?? null;
 }
 
+const answered = new Set<(computer: string) => void>();
+/** Tells `fn` every 2xx of a computer's agent, by the computer's key: JSON of [project id, computer id]. */
+export function onAgentAnswered(fn: (computer: string) => void): () => void {
+  answered.add(fn);
+  return () => { answered.delete(fn); };
+}
+
 /** Taken when an agent request goes out; noteAgentAnswer reads its answer against it. */
 export function agentAnswerMark(): AgentAnswerMark {
   return Object.freeze({ gen: gen(), seq });
@@ -93,6 +100,9 @@ export function noteAgentAnswer(t: Target | null | undefined, status: number, co
   if (m.gen !== gen()) return;
   if (status >= 200 && status < 300) {
     lastOk.set(k, ++seq);
+    for (const l of [...answered]) {
+      try { l(k); } catch { /* the listener's own */ }
+    }
     const h = holds.get(k);
     if (!h) return;
     holds.delete(k);

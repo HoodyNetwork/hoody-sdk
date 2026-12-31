@@ -1,5 +1,7 @@
 {
+  "computer.this": "这台电脑",
   "tab.pc": "在本机使用",
+  "pick.here": "要用哪台电脑的文件？",
   "pick.title": "在“浏览”中选择电脑",
   "pick.body": "此标签页显示适用于你在那里选择的电脑的命令。",
   "pick.bodyLeft": "此标签页显示适用于那里左侧电脑的命令。",
@@ -49,7 +51,7 @@
   "need.windows": "WinFsp。挂载在 Windows 上以前台方式运行。",
   "need.linux.label": "Linux",
   "need.linux": "fuse3",
-  "atGlance.title": "关于这台电脑",
+  "atGlance.title": "关于 {{name}}",
   "atGlance.computer": "电脑",
   "atGlance.copyId": "复制电脑 ID",
   "atGlance.address": "文件地址",

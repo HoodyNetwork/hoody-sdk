@@ -1,0 +1,61 @@
+/* A name in an answer that opens: the words as they stand, with the thin line of a path under them. */
+.name {
+  cursor: pointer;
+  box-decoration-break: clone;
+  text-decoration: underline;
+  text-decoration-color: var(--hx-blue-text);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.name:hover,
+.name:focus-visible {
+  color: var(--hx-blue-text);
+  text-decoration-thickness: 2px;
+}
+
+.name:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+/* What the answer's own work changed, by name: a row of the result card. */
+.row { container: thing-row / inline-size; flex-flow: row wrap; padding-block: var(--sp-1); }
+.thing { display: flex; flex: 1 1 0; align-items: center; gap: var(--sp-2); min-block-size: 32px; min-inline-size: 0; font-weight: 500; }
+.thing > bdi { overflow: hidden; min-inline-size: 0; text-overflow: ellipsis; white-space: nowrap; }
+/* A changed note without a name says so only after a moment: a name that comes quickly never takes the place of other words. */
+.nameless { color: var(--hx-muted); font-weight: var(--fw-regular); animation: thing-said 0ms linear 1500ms both; }
+
+@keyframes thing-said {
+  from { visibility: hidden; }
+  to { visibility: visible; }
+}
+
+/* The actions stay together: beside the name, and in a narrow row all of them under it, at the end of the line. Which one the row's width
+   alone decides, never the words in them, and their height is fixed: so their room is the same before they are drawn. */
+.acts { display: flex; flex: none; align-items: center; justify-content: flex-end; gap: var(--sp-3); min-block-size: 32px; }
+
+/* A row's room without its elements: the same two boxes, drawn by the style alone. */
+.room::before { content: ''; flex: 1 1 0; min-block-size: 32px; }
+.room::after { content: ''; flex: none; min-block-size: 32px; }
+
+@container thing-row (width < 480px) {
+  .acts,
+  .room::after { flex: 1 0 100%; }
+}
+
+@media (pointer: coarse) {
+  .acts,
+  .room::after { min-block-size: var(--touch-min); }
+}
+.count { flex: none; color: var(--hx-ok); font: var(--t-mono); font-variant-numeric: tabular-nums; }
+
+.lines {
+  flex: 1 0 100%;
+  margin: 0;
+  padding: 0;
+  padding-block-end: var(--sp-3);
+  padding-inline-start: calc(var(--sp-6) + var(--sp-1));
+  list-style: none;
+  color: var(--hx-ink);
+  font: var(--t-body);
+}
+.lines li { display: flex; gap: var(--sp-2); min-inline-size: 0; overflow-wrap: anywhere; }
+.lines li::before { content: '+'; flex: none; color: var(--hx-ok); font-family: var(--font-mono); }

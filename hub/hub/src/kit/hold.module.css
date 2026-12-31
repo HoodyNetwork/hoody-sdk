@@ -1,0 +1,15 @@
+/* No box of its own: what stands in it lies in the layout around it. */
+.none {
+  display: contents;
+}
+
+/* In the table's place in its pane; the table fills it. */
+.table {
+  display: flex;
+  flex-direction: column;
+}
+
+.table:has(> [data-fill]) {
+  flex: 1;
+  min-height: 0;
+}

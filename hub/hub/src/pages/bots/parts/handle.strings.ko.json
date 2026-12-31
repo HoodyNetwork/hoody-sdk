@@ -1,0 +1,6 @@
+{
+  "open": "Telegram에서 {{at}} 열기",
+  "copy": "@이름 복사",
+  "reading": "{{app}}에서 이름을 읽는 중…",
+  "unread": "{{app}}에서 이름을 읽지 못했어요: {{why}}"
+}

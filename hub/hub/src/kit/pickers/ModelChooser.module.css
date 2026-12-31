@@ -54,7 +54,7 @@
 
 .title {
   margin: 0;
-  color: var(--hx-ink);
+  color: var(--hx-title);
   font: var(--t-group);
   overflow-wrap: anywhere;
 }
@@ -109,7 +109,7 @@
 
 .sectionTitle {
   margin: 0;
-  color: var(--hx-ink);
+  color: var(--hx-title);
   font: var(--t-group);
 }
 
@@ -135,7 +135,7 @@
   gap: var(--sp-1) var(--sp-2);
   padding: var(--sp-2) var(--sp-3);
   background: var(--hx-table-head-bg);
-  color: var(--hx-ink);
+  color: var(--hx-title);
   font: var(--t-body-strong);
 }
 
@@ -361,7 +361,7 @@
 }
 
 .cardName {
-  color: var(--hx-ink);
+  color: var(--hx-title);
   font: var(--t-group);
   overflow-wrap: anywhere;
 }
@@ -522,7 +522,7 @@
 
 .moreTitle {
   padding-block-start: var(--sp-3);
-  color: var(--hx-ink);
+  color: var(--hx-title);
   font: var(--t-group);
 }
 
@@ -576,6 +576,13 @@
   min-width: 0;
 }
 
+/* In a window it takes the keyboard when it opens: the ring goes round the whole step. */
+.stepTaken:focus-visible {
+  outline: none;
+  border-radius: var(--r-2);
+  box-shadow: var(--focus-ring);
+}
+
 /* The AI-page link keeps its own width; the form takes the column. */
 .step > span {
   align-self: flex-start;
@@ -594,7 +601,8 @@
     background: Highlight;
   }
 
-  .title:focus-visible {
+  .title:focus-visible,
+  .stepTaken:focus-visible {
     outline: var(--bw-2) solid Highlight;
     outline-offset: var(--bw-2);
   }

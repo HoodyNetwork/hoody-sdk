@@ -46,7 +46,7 @@ const SEEN = strings['live.seen'];
 const lines = (frame: string): string[] => frame.split('\n').map((l) => l.replace(/^.{23}│/u, '')).filter((l) => /\d\d:\d\d:\d\d/.test(l) || l.includes(SEEN));
 const time = (l: string | undefined): string => /\d\d:\d\d:\d\d/.exec(l ?? '')?.[0] ?? '';
 
-for (const [cols, rows] of [[120, 40], [80, 24]] as const) {
+for (const [cols, rows] of [[120, 60], [80, 24]] as const) {
   test(`Show newer shows the newer lines above a mark, the last press too (${cols}x${rows})`, async () => {
     s = await renderPage({ page: 'logs', path: '/logs?src=visits', fx: 'pastWindow', cols, rows });
     const tick = movingClock();

@@ -9,6 +9,7 @@ import { DEMO_CLIENT, DEMO_PROXY_DOMAIN, DEMO_TINTS, demoBoot, isDemoClient } fr
 import { PALETTE, list as realmList } from '../../core/realm';
 import { realm as selectedRealm } from '../../core/ctx';
 import { clearLiveGate, directChange, liveEarlyRefusal, liveGateInstalled, setLiveGate, type LiveGate } from '../../core/live-gate';
+import { api, outcomeOf } from '../../core/api';
 import { programRoutes } from '../../core/programs';
 import { beginTermSession } from '../env/session';
 import { demoMounted } from './demo-flag';
@@ -80,6 +81,17 @@ test('the demo makes no payment, as the live terminal: its gate is in while it r
     await boot.dispose('term-abort');
   }
   expect(liveGateInstalled()).toBe(false);
+});
+
+test('a change to a computer\'s program reads as not sent, never as "may have gone through"', async () => {
+  const session = beginTermSession();
+  opened.push(() => { session.end(); });
+  const boot = demoBoot(demoClient() as unknown as HoodyClient, { ...DEMO_CONTEXT }, () => '/');
+  opened.push(() => boot.dispose('term-abort'));
+  await boot.start(session, () => {});
+  const e = await api(programRoutes.start, { params: { id: 'web' }, body: {} }).then(() => null, (x: unknown) => x as { code?: unknown });
+  expect(e).toMatchObject({ kind: 'not_sent', notSent: true, code: 'DEMO_READ_ONLY' });
+  expect(outcomeOf(e, true)).toBe('not_sent');
 });
 
 test('the demo\'s own gate answers while it runs: changes pass through unbound, no send to a computer is refused early', async () => {

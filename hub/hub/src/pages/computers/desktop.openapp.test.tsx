@@ -5,6 +5,8 @@ import * as coreModule from '@core';
 import type * as kitModule from '@kit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { launchSearch } from '../apps/links';
+import { findOpenedPlace } from './opened.testing';
 import page from './page';
 import { resetDesktopSlotsForTests } from './parts/desktopSlots';
 import strings from './strings.en.json';
@@ -27,7 +29,7 @@ const PATH = '/computers?sel=atlas.00a1&tab=desktop';
 const T = { timeout: 20000 };
 const openMenu = async () => {
   const name = new RegExp(`^${strings['desktop.more'].replace('{{n}}', '\\d+')}`);
-  await userEvent.click(await within(await screen.findByRole('tabpanel', undefined, T)).findByRole('button', { name }, T));
+  await userEvent.click(await within(await findOpenedPlace(T)).findByRole('button', { name }, T));
 };
 
 describe('computers: Open an app from the Desktop tab', () => {
@@ -36,9 +38,8 @@ describe('computers: Open an app from the Desktop tab', () => {
     await openMenu();
     await userEvent.click(await screen.findByRole('menuitem', { name: strings['prog.launchApp'] }));
     await waitFor(() => expect(r.router.state.location.pathname).toBe('/programs'));
-    const search = r.router.state.location.search as Record<string, unknown>;
-    expect(search.tab).toBe('apps');
-    expect(String(search.launch)).toBe('1');
+    // "Run a program", the one window that starts something on a computer (pages/apps/links.pure.ts), and nothing typed yet.
+    expect(r.router.state.location.search).toEqual(launchSearch());
     expect(coreModule.rememberedComputerId()).toBe(coreModule.fixtureWorld.current.id);
   }, 40000);
 

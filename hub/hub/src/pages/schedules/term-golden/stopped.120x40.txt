@@ -1,16 +1,16 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ○ atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Schedules
- Computers             │
- Files                 │
- Bots                  │  · This computer is stopped
- Email               3 │    atlas is stopped. Nothing scheduled on it runs while it's stopped, and
- Domains               │    it can't be checked.
- Board                 │
- Demo                  │    [Open Computers]
+ Computers             │  Commands, web requests, scripts and agent tasks that run by themselves
+ Files                 │  at set times.
+ Bots                  │
+ Email               3 │
+ Domains               │  · This computer is stopped
+ Board                 │    atlas is stopped. Nothing scheduled on it runs while it's stopped, and
+ Demo                  │    it can't be checked.
  Vault                 │
-                       │
+                       │    [Open Computers]
 On atlas ▾             │
- Programs              │
+ Programs & apps       │
 ▌Schedules             │
  Scripts               │
  Logs                  │

@@ -1,21 +1,21 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]
- Plans & Billing                                    Wallet $120.00   Add funds
+ Billing                                       Wallet $120.00  [⋯]   Add funds
  Manage your servers, check your balance and track AI usage.
-  Plans   Bare metal   Wallet & usage   Documents
- ─────────┌──────────────────────────────────────────────────────────┐─────────
- │   Pays │ Turn on auto-renew?                                Esc × │       │
- │   Bonus│ ──────────────────────────────────────────────────────── │       │
- │   norma│ Tokyo Workshop renews from your wallet for $99.00 every  │       │▄
- │   Revie│ 90 days, before its rental ends on Nov 14, 2026. We      │       │█
- │        │ never charge your card, so keep enough in your wallet.   │       │█
- │   Your │                                                          │       │█
- └────────│                           [Cancel]   Turn on auto-renew  │───────┘█
-          └──────────────────────────────────────────────────────────┘        █
-                                                                              █
- Your servers                                           How to cancel a server█
- With auto-renew on, a bare-metal server renews from your wallet, never your  ▀
- card. If it is off or the balance is too low, the rental ends unless you
- extend it.
+  Wallet & usage   Plans   Bare metal   Documents
+ ━━━━━━━━━┌──────────────────────────────────────────────────────────┐─────────
+          │ ◷ Turn on auto-renew?                              Esc × │        █
+   ▪ Avail│ ──────────────────────────────────────────────────────── │es      █
+   $120.00│ Tokyo Workshop renews from your wallet for $99.00 every  │        █
+          │ 90 days, before its rental ends on Nov 14, 2026. We      │        █
+   Pays fo│ never charge your card, so keep enough in your wallet.   │        █
+   Bonus a│                                                          │        █
+   pay for│                           [Cancel]   Turn on auto-renew  │        █
+          └──────────────────────────────────────────────────────────┘        ▀
+   Review AI usage Your reservations
+
+
+
+ Your servers                                           How to cancel a server
 
  / Search               Filters ▾                        1 server  [↻ Refresh]
    JP Tokyo Workshop                                ● Active [Extend rental] ⋯

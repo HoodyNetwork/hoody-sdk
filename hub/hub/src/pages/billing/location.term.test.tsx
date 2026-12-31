@@ -10,11 +10,15 @@ const QUESTION = 'Where should your server be?';
 let s: PageSession | null = null;
 afterEach(() => { s?.close(); s = null; setLiveGate(null); });
 
-const flat = (frame: string): string => frame.replace(/[┃│]/g, ' ').replace(/\s+/g, ' ');
+// Without the menu at the left: its names would stand between two lines of one sentence.
+const flat = (frame: string): string => frame.replace(/^.{23}│/gm, '').replace(/[┃│█▀▄]/g, ' ').replace(/\s+/g, ' ');
 /** The line holding `text`, or -1. */
 const lineOf = (frame: string, text: string): number => frame.split('\n').findIndex((l) => l.includes(text));
 
-async function openBuy(cols: number, rows: number, fx?: string): Promise<string> {
+/** The sample with four locations, New York full (fixtures.ts REGIONS). In the one the page opens on, every place has room. */
+const ONE_FULL = 'many';
+
+async function openBuy(cols: number, rows: number, fx: string = ONE_FULL): Promise<string> {
   s = await renderPage({ page: 'billing', path: '/billing?checkout=buy&plan=fam-plus', fx, cols, rows });
   return s.settle();
 }
@@ -43,8 +47,8 @@ for (const [cols, rows] of [[80, 24], [120, 40]] as const) {
     const all = await wholeDrawer(first);
     expect(flat(all)).toContain('Right now that is Frankfurt, Germany.');
     for (const name of ['Frankfurt, Germany', 'Helsinki, Finland', 'Singapore', 'New York, United States']) expect(all).toContain(name);
-    // On its own line: one place, one line.
-    expect(all).toMatch(/New York, United States[^\n]* Full/);
+    // The full one says so beside its name, on the same line or on the next where the column is narrow.
+    expect(flat(all)).toMatch(/New York, United States( \(unavailable\))? Full/);
     expect(flat(all)).toContain('Plus in Frankfurt, Germany (Automatic)');
   }, 180_000);
 
@@ -73,7 +77,7 @@ const GATE: LiveGate = { direct: () => Promise.reject(Object.assign(new Error('n
 for (const [cols, rows] of [[80, 24], [120, 40]] as const) {
   test(`${cols}x${rows}, live terminal: no Location choice and no place named, one line that says how many there are to choose from in the web Hub`, async () => {
     setLiveGate(GATE);
-    s = await renderPage({ page: 'billing', path: '/billing?checkout=buy&plan=fam-plus', fx: null, cols, rows });
+    s = await renderPage({ page: 'billing', path: '/billing?checkout=buy&plan=fam-plus', fx: ONE_FULL, cols, rows });
     const all = flat(await wholeDrawer(await s.settle()));
     // Four in the list, one of them full: three can be chosen.
     expect(all).toContain('Location 3 to choose from, at checkout in the web Hub');

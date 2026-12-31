@@ -20,7 +20,7 @@ vi.mock('@core', async (importOriginal) => {
   return { ...core, defineMutation };
 });
 
-const GROUP1 = 'Device at 203.0.113.x';
+const GROUP1 = 'From 203.0.113.x';
 
 beforeEach(() => {
   // eslint-disable-next-line no-restricted-globals -- each test starts with no held change kept by an earlier one
@@ -32,11 +32,11 @@ beforeEach(() => {
 describe('tunnels disconnect: not sent', () => {
   it('the row says Not sent, never Could not disconnect; the list says try again; Disconnect comes back', async () => {
     await renderPage(page, { state: 'disconnect' });
-    const tb = await screen.findByRole('table', { name: strings.title });
-    const row = () => (within(tb).getByText(GROUP1).closest('tr') as HTMLElement);
+    const tb = await screen.findByRole('group', { name: strings.title });
+    const row = () => (within(tb).getByText('127.0.0.1:5432').closest('li') as HTMLElement);
     await waitFor(() => expect(within(tb).getByText(GROUP1)).toBeInTheDocument());
     const menu = async () => {
-      const s1 = within(tb).getByText('127.0.0.1:5432').closest('tr') as HTMLElement;
+      const s1 = within(tb).getByText('127.0.0.1:5432').closest('li') as HTMLElement;
       await userEvent.click(within(s1).getByRole('button', { name: /actions|more/i }));
       return screen.findByRole('menuitem', { name: new RegExp(`^${strings['disc.menu']}`) });
     };

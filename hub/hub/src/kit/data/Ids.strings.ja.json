@@ -7,5 +7,6 @@
   "code.placeholderReason": "先に未入力の項目を埋めてください",
   "code.placeholder": "未入力：{{name}}",
   "code.region": "コード",
+  "code.tooLarge": "大きすぎるため色分けなし",
   "tag.remove": "{{label}}を取り除く"
 }

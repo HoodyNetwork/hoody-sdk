@@ -2,7 +2,7 @@
 // RAM disk and Autostart are switches that send one PUT of one key and hold an unknown outcome; the kits
 // are read-only; KVM is always a row, sends exactly one PUT on a bare-metal server, and on shared hardware its press
 // opens a dialog and sends nothing.
-import { answers, bootFixtureCore, computerLifecycleRoute, containersRoute, heldChanges, lifecycleLock, queryClient, reply, useComputersAll, type FixtureRequest, type FixtureRule } from '@core';
+import { answers, bootFixtureCore, computerLifecycleRoute, containersRoute, heldChanges, lifecycleLock, queryClient, reply, resetSettling, useComputersAll, type FixtureRequest, type FixtureRule } from '@core';
 import { readChanges, writeChanges } from '@core/change-store';
 import { mergeStoredChanges } from '@core/changes';
 // eslint-disable-next-line no-restricted-imports -- a router harness for the section's one link out, not page code
@@ -20,6 +20,7 @@ import { FEATURES } from '../features-logic';
 import strings from '../strings.en.json';
 import type { Computer, Project } from '../types';
 import { Features } from './Features';
+import settings from './inside/settings/strings.en.json';
 
 const WAIT = { timeout: 10000 };
 const ID = 'c'.repeat(24);
@@ -89,19 +90,31 @@ async function show(first: Row, o: { feature?: Answer; kvm?: Answer } = {}) {
     render(<QueryClientProvider client={queryClient}><RouterProvider router={router} /></QueryClientProvider>);
     await router.load();
   });
-  await screen.findByRole('heading', { name: strings['feat.title'] }, WAIT);
+  await screen.findByRole('heading', { name: settings.has }, WAIT);
 }
 
-const section = () => screen.getByRole('heading', { name: strings['feat.title'] }).closest('section') as HTMLElement;
+const section = () => screen.getByRole('heading', { name: settings.has }).closest('section') as HTMLElement;
 const theSwitch = (id: 'ai' | 'ramdisk' | 'autostart' | 'kvm') => within(section()).getByRole('switch', { name: strings[`feat.${id}`] });
-/** A feature's row (the kit marks each setting row). */
-const rowOf = (id: (typeof FEATURES)[number]) => within(section()).getByText(strings[`feat.${id}`]).closest('[data-sg-row]') as HTMLElement;
+/** A feature's line: its name and its value (the name stands first, before the switch's own hidden one). */
+const rowOf = (id: (typeof FEATURES)[number]) => within(section()).getAllByText(strings[`feat.${id}`])[0]!.closest('[class*="line"]') as HTMLElement;
+/** Opens the "?" of a line, reads the sentence there and closes it again. */
+const tipSays = async (id: (typeof FEATURES)[number], words: string) => {
+  await userEvent.click(within(rowOf(id)).getAllByRole('button')[0]!);
+  await waitFor(() => expect(document.body.textContent).toContain(words), WAIT);
+  await userEvent.keyboard('{Escape}');
+};
+/** The switch takes no press, and says why. */
+const offLimits = (id: Parameters<typeof theSwitch>[0], why?: string) => {
+  expect(theSwitch(id).matches(':disabled, [aria-disabled="true"]')).toBe(true);
+  if (why) expect(theSwitch(id)).toHaveAccessibleDescription(why);
+};
 const sent = () => [...featureLog, ...kvmLog, ...lifecycleLog];
 const settle = () => new Promise((r) => setTimeout(r, 300));
 
 afterEach(() => {
   projects = [];
   cleanup();
+  resetSettling();
   queryClient.clear();
   // eslint-disable-next-line no-restricted-globals -- the test clears what a run kept (held changes)
   localStorage.clear();
@@ -110,7 +123,7 @@ afterEach(() => {
 describe('Features: every feature is a row, on or off', () => {
   it('all on: six rows, the kits read On, the rest are switches that are on', async () => {
     await show(onSlice({ kvm: true }));
-    for (const id of FEATURES) expect(within(section()).getByText(strings[`feat.${id}`])).toBeInTheDocument();
+    for (const id of FEATURES) expect(rowOf(id)).toBeInTheDocument();
     for (const id of ['ai', 'ramdisk', 'autostart', 'kvm'] as const) expect(theSwitch(id)).toBeChecked();
     for (const id of ['hoody_kit', 'dev_kit'] as const) expect(rowOf(id)).toHaveTextContent(strings['feat.on']);
     // The kits are never switches.
@@ -120,7 +133,7 @@ describe('Features: every feature is a row, on or off', () => {
 
   it('all off: the same six rows, the kits read Off, the switches are off', async () => {
     await show(atlas({ ai: false, hoody_kit: false, dev_kit: false, kvm: false, autostart: false, ramdisk: false }));
-    for (const id of FEATURES) expect(within(section()).getByText(strings[`feat.${id}`])).toBeInTheDocument();
+    for (const id of FEATURES) expect(rowOf(id)).toBeInTheDocument();
     for (const id of ['ai', 'ramdisk', 'autostart', 'kvm'] as const) expect(theSwitch(id)).not.toBeChecked();
     for (const id of ['hoody_kit', 'dev_kit'] as const) expect(rowOf(id)).toHaveTextContent(strings['feat.off']);
   });
@@ -128,7 +141,7 @@ describe('Features: every feature is a row, on or off', () => {
   it('a row that gives no values: six rows that say Not known, no switch claims off', async () => {
     const { ai: _a, hoody_kit: _h, dev_kit: _d, kvm: _k, autostart: _s, ramdisk: _r, ...bare } = onSlice();
     await show(bare);
-    for (const id of FEATURES) expect(within(section()).getByText(strings[`feat.${id}`])).toBeInTheDocument();
+    for (const id of FEATURES) expect(rowOf(id)).toBeInTheDocument();
     for (const id of FEATURES) expect(rowOf(id)).toHaveTextContent(strings['feat.unknown']);
     expect(within(section()).queryAllByRole('switch')).toHaveLength(0);
   });
@@ -138,6 +151,7 @@ describe('Features: every feature is a row, on or off', () => {
     expect(section().textContent ?? '').not.toMatch(/scope|ramdisk_scope/i);
     await userEvent.click(theSwitch('ai'));
     await waitFor(() => expect(featureLog).toHaveLength(1), WAIT);
+    await settle();
     for (const r of sent()) expect(Object.keys((r.body ?? {}) as Row)).not.toContain('ramdisk_scope');
   });
 });
@@ -183,7 +197,7 @@ describe('Features: the switches', () => {
   it.each([true, false])('RAM disk on a rented server (the row says %s): off, no press, and the reason; the others stay live', async (ramdisk) => {
     await show(atlas({ ramdisk }));
     expect(theSwitch('ramdisk')).not.toBeChecked();
-    expect(theSwitch('ramdisk')).toBeDisabled();
+    offLimits('ramdisk');
     expect(theSwitch('ramdisk')).toHaveAccessibleDescription(strings['ramdisk.rented']);
     await userEvent.click(theSwitch('ramdisk'));
     await settle();
@@ -246,8 +260,7 @@ describe('Features: the switches', () => {
   it('a project proven to be someone else\'s: the three switches are off limits and say why; nothing is sent', async () => {
     projects = [{ id: String(atlas().project_id), name: 'Shared', owner: 'someone-else' }];
     await show(onSlice());
-    for (const id of ['ai', 'ramdisk', 'autostart'] as const) expect(theSwitch(id)).toBeDisabled();
-    expect(within(section()).getAllByText(new RegExp(strings['feat.why.notOwner'].replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))).length).toBe(3);
+    for (const id of ['ai', 'ramdisk', 'autostart'] as const) offLimits(id, strings['feat.why.notOwner']);
     expect(sent()).toEqual([]);
   });
 
@@ -261,7 +274,7 @@ describe('Features: the switches', () => {
       redraw();
     });
     await waitFor(() => expect(screen.queryByRole('alertdialog', { name: title })).toBeNull());
-    expect(theSwitch('ramdisk')).toBeDisabled();
+    offLimits('ramdisk');
     await settle();
     expect(sent()).toEqual([]);
   });
@@ -273,9 +286,8 @@ describe('Features: the switches', () => {
   });
 
   it('an expired computer: every switch is off limits and says why', async () => {
-    await show(atlas({ server_expired: true }));
-    for (const id of ['ai', 'ramdisk', 'autostart'] as const) expect(theSwitch(id)).toBeDisabled();
-    expect(within(section()).getAllByText(new RegExp(strings['feat.why.expired'].replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))).length).toBeGreaterThanOrEqual(3);
+    await show(onSlice({ server_expired: true }));
+    for (const id of ['ai', 'ramdisk', 'autostart'] as const) offLimits(id, strings['feat.why.expired']);
     expect(sent()).toEqual([]);
   });
 });
@@ -288,12 +300,12 @@ describe('Features: KVM', () => {
     const sw = theSwitch('kvm');
     expect(sw).not.toBeChecked();
     expect(sw).not.toBeDisabled();
-    expect(within(section()).getByText(strings['feat.kvm.help.shared'])).toBeInTheDocument();
+    await tipSays('kvm', strings['feat.kvm.help.shared']);
     await userEvent.click(sw);
     const dialog = await screen.findByRole('dialog', { name: whyTitle }, WAIT);
     expect(within(dialog).getByText(say(strings['feat.kvm.why.body']))).toBeInTheDocument();
     expect(strings['feat.kvm.why.body']).toMatch(/virtual machines/);
-    expect(strings['feat.kvm.why.body']).toMatch(/bare-metal server/);
+    expect(strings['feat.kvm.why.body']).toMatch(/bare metal server/);
     expect(strings['feat.kvm.why.body']).toMatch(/shared hardware/);
     expect(strings['feat.kvm.why.body']).toMatch(/\/dev\/kvm/);
     await settle();
@@ -357,8 +369,8 @@ describe('Features: KVM', () => {
   it('a server whose kind is not known is never called shared: the row says so and the API decides', async () => {
     const { server: _s, ...unknown } = atlas();
     await show(unknown, { kvm: { status: 403, code: 'INSUFFICIENT_PERMISSIONS' } });
-    expect(within(section()).queryByText(strings['feat.kvm.help.shared'])).toBeNull();
-    expect(within(section()).getByText(new RegExp(strings['feat.kvm.kindUnknown'].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))).toBeInTheDocument();
+    await tipSays('kvm', strings['feat.kvm.kindUnknown']);
+    expect(document.body.textContent).not.toContain(strings['feat.kvm.help.shared']);
     await userEvent.click(theSwitch('kvm'));
     await waitFor(() => expect(kvmLog).toHaveLength(1), WAIT);
     expect(screen.queryByRole('dialog', { name: whyTitle })).toBeNull();
@@ -367,8 +379,7 @@ describe('Features: KVM', () => {
 
   it('bare metal that allows no VMs: the row is shown, the switch is off limits and says why', async () => {
     await show(atlas({ server: { ...BARE, kvm_supported: false } }));
-    expect(theSwitch('kvm')).toBeDisabled();
-    expect(within(section()).getByText(new RegExp(strings['feat.kvm.notAllowed'].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))).toBeInTheDocument();
+    offLimits('kvm', strings['feat.kvm.notAllowed']);
     expect(sent()).toEqual([]);
   });
 

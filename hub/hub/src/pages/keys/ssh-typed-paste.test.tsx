@@ -3,9 +3,11 @@
 // line is taken, until the editor is opened again. The key text below is made up: it is no key.
 import { describe, expect, it } from "vitest";
 import { renderPage, screen, userEvent, waitFor } from "@app/testing";
+import kitStrings from "@kit/strings.en.json";
 import page from "./page";
 import { secretLike, startsLikePublicKey } from "./ssh-logic";
 import strings from "./strings.en.json";
+import { openSshField, SSH_PATH } from "./testSsh";
 
 const MARK = "FAKEnotAkey";
 const line = (n: number): string => `${MARK}LINE${n}`.padEnd(70, "x");
@@ -36,9 +38,8 @@ describe("ssh-logic: what the key box must not keep", () => {
 
 describe("keys: pieces of a private key pasted into the SSH key box", () => {
   it("a body with no BEGIN line is refused; then only a public key line is taken, until the editor is opened again", async () => {
-    await renderPage(page);
-    await userEvent.click(await screen.findByRole("tab", { name: new RegExp(strings["tab.ssh"]) }));
-    await userEvent.click(await screen.findByRole("button", { name: strings["ssh.replace"] }));
+    await renderPage(page, { path: SSH_PATH });
+    await openSshField("replace");
     await userEvent.click(box());
     // Before any refusal other text stays, for Save to refuse.
     await userEvent.paste("hello");
@@ -58,8 +59,10 @@ describe("keys: pieces of a private key pasted into the SSH key box", () => {
     expect(box()).toHaveValue(PUB);
     expect(screen.queryByText(strings["ssh.e.private"])).toBeNull();
     // Opened again, the box is as at first.
+    // (Closing the window with a key in the box asks first.)
     await userEvent.click(screen.getByRole("button", { name: strings["ssh.cancel"] }));
-    await userEvent.click(await screen.findByRole("button", { name: strings["ssh.replace"] }));
+    await userEvent.click(await screen.findByRole("button", { name: kitStrings["drawer.discard"] }));
+    await openSshField("replace");
     await userEvent.click(box());
     await userEvent.paste("hello");
     expect(box()).toHaveValue("hello");

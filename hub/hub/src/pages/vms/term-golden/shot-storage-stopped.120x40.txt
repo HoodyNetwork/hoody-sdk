@@ -10,7 +10,7 @@
  Vault                 │    64 GB
                        │
 On atlas ▾             │  Disc drives
- Programs              │  Drive 1                                                                                   [⋯]
+ Programs & apps       │  Drive 1                                                                                   [⋯]
  Schedules             │    /var/lib/hoody-vm/isos/win11.iso
  Scripts               │  Drive 2                                                                                   [⋯]
  Logs                  │    /usr/share/virtio-win/virtio-win.iso

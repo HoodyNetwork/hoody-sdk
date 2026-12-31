@@ -327,3 +327,23 @@ export const IMAGE_REASONS = ['InsufficientSpace', 'DownloadFailed'] as const sa
 export type ImageReasonKey = `images.reason.${(typeof IMAGE_REASONS)[number]}`;
 export const imageReasonKey = (code: unknown): ImageReasonKey | null =>
   typeof code === 'string' && (IMAGE_REASONS as readonly string[]).includes(code) ? (`images.reason.${code}` as ImageReasonKey) : null;
+
+// ── what a system looks like ─────────────────────────────────────────────────────────
+
+const MARKS = ['debian', 'ubuntu', 'fedora', 'alpine', 'rocky', 'alma', 'arch', 'centos'] as const;
+export type SystemMark = (typeof MARKS)[number] | 'windows' | 'other';
+/** The volume names Microsoft gives its installers: CCCOMA_X64FRE_EN-US_DV9, SSS_X64FREE_EN-US_DV9 (Server). */
+const WINDOWS_LABEL = /^(CCCOMA|CPBA|CPRA|SSS)_/;
+/** The mark of the system a name speaks of: a word of it that starts with the maker's name. */
+export function systemMark(words: string): SystemMark {
+  if (WINDOWS_LABEL.test(words) || /\bwindows\b/i.test(words)) return 'windows';
+  const found = words.toLowerCase().split(/[^a-z]+/).map((w) => MARKS.find((m) => w.startsWith(m) && w.length <= m.length + 5)).find(Boolean);
+  return found ?? 'other';
+}
+/** What New VM starts with for an image: its sizes and firmware. */
+export const systemKindOf = (im: Pick<Image, 'system' | 'volumeId'>): 'linux' | 'windows-11' | 'windows-server' | 'other' => {
+  const words = im.system ?? im.volumeId ?? '';
+  const mark = systemMark(words);
+  if (mark === 'windows') return /^SSS_|\bserver\b/i.test(words) ? 'windows-server' : 'windows-11';
+  return mark === 'other' ? 'other' : 'linux';
+};

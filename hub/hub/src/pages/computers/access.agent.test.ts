@@ -230,8 +230,8 @@ describe('computers: access summary and Agent snapshot', () => {
     const keys = (d: Record<string, unknown>, p: 'yes' | 'no' | 'unknown' = 'no') => summaryOf(rulesFrom(doc(d))!, p).map((l) => l.key);
     expect(keys({ groups: {}, permissions: {}, default: 'allow' })).toEqual(['sum.anyone']);
     expect(keys({ groups: {}, permissions: {}, default: 'deny' })).toEqual(['sum.nobody']);
-    expect(summaryOf(rulesFrom(full)!, 'yes').map((l) => l.key)).toEqual(['sum.ownLead', 'sum.only', 'sum.projectToo', 'sum.hooks']);
-    expect(summaryOf(rulesFrom(full)!, 'no')[0]?.vars?.groups).not.toContain(CID);
+    expect(summaryOf(rulesFrom(full)!, 'yes').map((l) => l.key)).toEqual(['sum.ownLead', 'sum.rulesFor','sum.projectToo', 'sum.hooks']);
+    expect(JSON.stringify(summaryOf(rulesFrom(full)!, 'no'))).not.toContain(CID);
     expect(keys({ groups: { [MY_IP_GROUP]: { type: 'ip', range: '1.2.3.4/32' } }, permissions: {}, default: 'allow' })).toEqual(['sum.anyoneGroups']);
     // Under project rules (or not knowing) it only ever says what the computer's own rules say: whatever the version
     // (a deleted document still answers with one; one from before versions answers 0), never who gets in.

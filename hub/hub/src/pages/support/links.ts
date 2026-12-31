@@ -8,6 +8,9 @@ import { capture, onBump } from '@core';
 /** Only Bare metal loads the drawer, on first open. Other link users need no Support UI or data. */
 export const loadServerRequest = () => import('./parts/ServerRequest');
 
+/** Your tickets with their state, for the Guide. It loads with that page only. */
+export const loadTicketsHere = () => import('./parts/TicketsHere');
+
 export const links = {
   list: '/support',
   ticket: (id: string) => `/support?sel=${encodeURIComponent(id)}`,

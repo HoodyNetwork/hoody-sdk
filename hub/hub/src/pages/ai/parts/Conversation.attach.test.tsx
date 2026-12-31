@@ -19,6 +19,7 @@ import { StrictMode } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MAX_TEXT, attach } from '@ask/io';
+import '@app/fixtures';
 import AiTab from '../tab';
 import { chatRules } from './fixtures.chats';
 import { resetAttemptsForTests } from '@kit/agent/convComposer';
@@ -93,7 +94,9 @@ async function add(...files: File[]) {
 }
 const chips = () => { const l = screen.queryByRole('list', { name: kc['agent.attList'] }); return l ? within(l).queryAllByRole('listitem') : []; };
 async function type(text: string) { await act(async () => { fireEvent.change(box(), { target: { value: text } }); }); }
-async function pressSend() { await act(async () => { fireEvent.click(screen.getByRole('button', { name: kc['agent.send'] })); }); }
+async function pressSend(name = kc['agent.send']) { await act(async () => { fireEvent.click(screen.getByRole('button', { name })); }); }
+/** Send as it reads while a reply runs and the message can join it. */
+const intoReply = strings['conv.deck.steer'];
 const lastDraft = (h: Fake): Draft => h.send.mock.calls.at(-1)![0] as Draft;
 /** Holds every file read (Blob.arrayBuffer, which readFiles awaits) until release(). */
 function holdReads() {
@@ -429,7 +432,7 @@ describe('images and text files in the AI tab composer', () => {
       expect(screen.queryByText('Images go with your next message', { exact: false })).toBeNull();
       await pressSend();
       expect(h.send).not.toHaveBeenCalled();
-      expect(note('conv.queued.on')).toBe(true);
+      expect(note('conv.deck.queued')).toBe(true);
       expect(chips()).toHaveLength(1);
       expect(box().value).toBe('and this');
       h.setFacts(IDLE);
@@ -437,7 +440,7 @@ describe('images and text files in the AI tab composer', () => {
       expect(lastDraft(h)).toMatchObject({ text: 'and this', images: [{ name: 'a.png', mime: 'image/png', data: B64 }] });
       await waitFor(() => expect(chips()).toHaveLength(0));
       expect(box().value).toBe('');
-      expect(note('conv.queued.on')).toBe(false);
+      expect(note('conv.deck.queued')).toBe(false);
       // A later turn starting and ending sends nothing more.
       h.setFacts(RUNNING);
       h.setFacts(IDLE);
@@ -451,7 +454,7 @@ describe('images and text files in the AI tab composer', () => {
       await type('better words');
       await add(png('b.png'));
       await waitFor(() => expect(chips()).toHaveLength(2));
-      expect(note('conv.queued.on')).toBe(true);
+      expect(note('conv.deck.queued')).toBe(true);
       h.setFacts(IDLE);
       await waitFor(() => expect(h.send).toHaveBeenCalledTimes(1));
       expect(lastDraft(h).text).toBe('better words');
@@ -463,7 +466,7 @@ describe('images and text files in the AI tab composer', () => {
       await open(h);
       await queuedWith(h);
       await act(async () => { fireEvent.click(screen.getByRole('button', { name: strings['conv.queued.cancel'] })); });
-      expect(note('conv.queued.on')).toBe(false);
+      expect(note('conv.deck.queued')).toBe(false);
       h.setFacts(IDLE);
       await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
       expect(h.send).not.toHaveBeenCalled();
@@ -492,7 +495,7 @@ describe('images and text files in the AI tab composer', () => {
       h.setFacts({ ...IDLE, queued: true });
       await act(async () => {});
       expect(h.send).not.toHaveBeenCalled();
-      expect(note('conv.queued.on')).toBe(true);
+      expect(note('conv.deck.queued')).toBe(true);
       // The agent's queue is empty and nothing runs: the picture message goes, once.
       h.setFacts(RUNNING);
       h.setFacts(IDLE);
@@ -534,7 +537,7 @@ describe('images and text files in the AI tab composer', () => {
       h.setFacts(IDLE, false);
       await act(async () => { await new Promise((r) => setTimeout(r, 120)); });
       expect(h.send).not.toHaveBeenCalled();
-      expect(note('conv.queued.on')).toBe(true);
+      expect(note('conv.deck.queued')).toBe(true);
       h.setFacts(IDLE, true);
       await waitFor(() => expect(h.send).toHaveBeenCalledTimes(1));
     });
@@ -643,10 +646,10 @@ describe('images and text files in the AI tab composer', () => {
       await waitFor(() => expect(chips()).toHaveLength(1));
       await type('read this');
       expect(note('conv.queued.hint')).toBe(false);
-      await pressSend();
+      await pressSend(intoReply);
       await waitFor(() => expect(h.send).toHaveBeenCalledTimes(1));
       expect(lastDraft(h)).toMatchObject({ text: 'read this', files: [{ name: 'notes.txt' }] });
-      expect(note('conv.queued.on')).toBe(false);
+      expect(note('conv.deck.queued')).toBe(false);
     });
 
     it('a typed message during a waiting approval says it is read after the answer, and goes at once as a follow-up (it declines nothing)', async () => {
@@ -670,7 +673,9 @@ describe('images and text files in the AI tab composer', () => {
       const h = fake(async () => ({ k: 'done' }), waiting, [question]);
       await open(h);
       expect(box()).toHaveAccessibleDescription(strings['conv.gate.skipQuestion']);
-      expect(screen.getByRole('button', { name: kc['agent.send'] })).toBeDisabled();
+      // Off with its reason: aria-disabled, so the reason can be read.
+      expect(screen.getByRole('button', { name: kc['agent.send'] })).toHaveAttribute('aria-disabled', 'true');
+      expect(screen.getByRole('button', { name: kc['agent.send'] })).toHaveAccessibleDescription(strings['conv.send.empty']);
 
       await add(png('report.png'));
       await type('Send this after the turn');
@@ -807,7 +812,7 @@ describe('images and text files in the AI tab composer', () => {
       await queuedWith(h);
       await act(async () => { fireEvent.click(screen.getByRole('button', { name: kc['agent.attRemove'].replace('{{name}}', 'a.png') })); });
       expect(chips()).toHaveLength(0);
-      await pressSend();
+      await pressSend(intoReply);
       await waitFor(() => expect(h.send).toHaveBeenCalledTimes(1));
       expect(lastDraft(h).images).toBeUndefined();
       h.setFacts(IDLE);

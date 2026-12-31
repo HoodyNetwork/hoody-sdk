@@ -28,7 +28,7 @@ export const StartHere: typeof Web.StartHere = ({ card, onHide }) => {
           const variant = b?.primary ? 'primary' : 'secondary';
           return (
             <Box key={item.id} dir="row" shrink={0} sem={{ role: 'listitem', name: done ? `${th('steps.status.done')}: ${item.title}` : item.title, ...(now ? { current: 'step' } : {}) }}>
-              <Box width={MARK} shrink={0}><Text colour={done ? 'ok' : now ? 'ink' : 'muted'} bold={now}>{done ? '✓' : String(i + 1)}</Text></Box>
+              <Box width={MARK} shrink={0}><Text colour={done ? 'acc' : now ? 'ink' : 'muted'} bold={now}>{done ? '✓' : String(i + 1)}</Text></Box>
               <Box dir="column" grow={1} shrink={1} minWidth={0}>
                 <Box dir="row" wrap gap={2} gapY={0} shrink={0}>
                   <Text bold={now} colour={now || done ? 'ink' : 'muted'}>{item.title}</Text>

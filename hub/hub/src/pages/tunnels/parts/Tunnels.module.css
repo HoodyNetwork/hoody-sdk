@@ -17,3 +17,121 @@
   column-gap: var(--sp-4);
   row-gap: var(--sp-2);
 }
+
+/* Beside the port field: its name and line are as high and as large as the field's own. */
+.choice { display: grid; align-content: start; gap: 6px; min-inline-size: 0; }
+.choice > .placeName { font: 550 13px/18px var(--font-text); }
+.choice > .how { font-size: 13px; line-height: 18px; }
+
+/* The same edge as the other pages of Web addresses. */
+.page {
+  --pad-page: 24px;
+}
+
+/* An opened port starts and ends where the list does. */
+.page [data-detail-scroll] { --pane-inset: 0px; }
+
+@container content (width < 700px) {
+  .page {
+    --pad-page: 16px;
+  }
+}
+
+/* A further port: its field and the way to take it out again. */
+.placeName { color: var(--hx-ink); font: 500 14px/20px var(--font-text); }
+.more { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--sp-2); }
+
+/* Under the command: whether the device is there, and where the tunnel answers. */
+.outcome { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); }
+
+.state { display: inline-flex; align-items: center; gap: var(--sp-2); color: var(--hx-ink); font: 500 14px/20px var(--font-text); white-space: nowrap; }
+.sign { flex: none; inline-size: 8px; block-size: 8px; background: var(--sign-off); }
+.sign[data-soon] { background: var(--sign-soon); }
+.port { font: 600 16px/22px var(--font-text); white-space: nowrap; }
+
+/* Nothing connected: the two ways, beside each other. */
+.ways { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
+.way { display: grid; align-content: start; justify-items: start; gap: var(--sp-2); padding: var(--sp-2) 0; }
+.way p { margin: 0; padding-block-end: var(--sp-3); max-inline-size: 46ch; color: var(--hx-muted-text); font: 400 16px/24px var(--font-text); text-wrap: pretty; }
+.how { margin: 0; color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); }
+
+/* An opened address. */
+.open { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
+.address { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); min-inline-size: 0; padding-block: var(--sp-2) var(--sp-4); }
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); min-inline-size: 0; }
+.top .who { font: 600 16px/24px var(--font-text); }
+.address .url { min-inline-size: 0; max-inline-size: 100%; overflow: visible; font: 500 14px/20px var(--font-mono); white-space: normal; overflow-wrap: anywhere; }
+.line { display: flex; align-items: center; gap: var(--sp-3); min-block-size: 64px; padding-block: 10px; border-block-start: 1px solid var(--hx-line); font: 400 14px/20px var(--font-text); }
+.lineWords { display: grid; flex: 1; justify-items: start; gap: var(--sp-half); min-inline-size: 0; }
+.lineName { font: 600 16px/22px var(--font-text); }
+.lineValue { color: var(--hx-muted-text); }
+.where { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-3); }
+.line .lineActs > * { min-inline-size: 148px; justify-content: center; }
+.whyLine { padding-block-start: var(--sp-3); border-block-start: 1px solid var(--hx-line); }
+.line > svg { flex: none; align-self: start; }
+.lineActs { display: flex; flex: none; gap: var(--sp-2); }
+
+@container content (width < 700px) {
+  .line .lineActs > * { min-inline-size: 128px; }
+  .ways { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ── The list: a card per device. Its head and its ports share one sign room, 24 + 12, so all words start on one line. ── */
+.groups { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); }
+.none { margin: 0; color: var(--hx-muted-text); font: 400 16px/24px var(--font-text); }
+.group { --in: var(--sp-4); padding-inline: 0; }
+/* From edge to edge of the card, for the shade behind it (kit/pro/pro.css). */
+.route { display: flex; align-items: center; gap: var(--sp-5); padding: var(--sp-4) var(--in); }
+:global(:root:is(:not([data-hx-look="studio"]), [data-hx-skin])) .route { padding-block: var(--sp-3); }
+:global(:root:is(:not([data-hx-look="studio"]), [data-hx-skin])) .ports > :first-child { border-block-start: 0; }
+.end { display: flex; align-items: center; gap: var(--sp-3); min-inline-size: 0; }
+.end:first-child { flex: none; min-inline-size: 216px; }
+.end > svg { flex: none; }
+.endWords { display: grid; min-inline-size: 0; color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); }
+.endWords b { color: var(--hx-title); font: 600 16px/22px var(--font-text); overflow-wrap: anywhere; }
+
+/* The way: square dots and a stepped head, in the grid of our signs. */
+.arrow { position: relative; flex: 0 1 180px; min-inline-size: 32px; block-size: 20px; color: var(--hx-ink); background: repeating-linear-gradient(90deg, currentcolor 0 4px, transparent 4px 12px) 0 8px / calc(100% - 16px) 4px no-repeat; }
+.arrow::after { content: ""; position: absolute; inset: 0 0 0 auto; inline-size: 12px; background: currentcolor; clip-path: polygon(0 0, 4px 0, 4px 4px, 8px 4px, 8px 8px, 12px 8px, 12px 12px, 8px 12px, 8px 16px, 4px 16px, 4px 20px, 0 20px); }
+:global(:root[data-hx-skin]) .arrow::after { clip-path: polygon(0 0, 12px 10px, 0 20px); } /* a look with shapes of its own: a plain head */
+.arrow:dir(rtl) { transform: scaleX(-1); }
+.arrow[data-away] { color: var(--hx-line-strong); }
+
+.ports { margin: 0; padding: 0 var(--in); list-style: none; }
+.portLine { position: relative; display: grid; grid-template-columns: 24px minmax(236px, 1.1fr) minmax(0, 2fr) minmax(178px, 1fr) 168px; align-items: center; gap: var(--sp-3); min-block-size: 64px; padding-block: 10px; border-block-start: 1px solid var(--hx-line); color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); }
+.what { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; min-inline-size: 0; }
+.portName { padding: 0; border: 0; background: none; color: var(--hx-title); font: 600 16px/22px var(--font-text); text-align: start; white-space: nowrap; cursor: pointer; }
+.portName::after { content: ""; position: absolute; inset: 0; }
+.portName:focus-visible { outline: none; }
+.portName:focus-visible::after { outline: 2px solid var(--hx-focus); outline-offset: -2px; }
+.who { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--sp-2); }
+.usual { white-space: nowrap; }
+.addr { justify-self: start; min-inline-size: 0; color: var(--hx-ink); font: 400 14px/20px var(--font-mono); overflow-wrap: anywhere; }
+.acts { position: relative; display: flex; align-items: center; justify-content: flex-end; gap: var(--sp-2); }
+
+@container content (width >= 1100px) {
+  .group { --in: var(--sp-5); }
+}
+
+@media (hover: hover) {
+  .portLine:hover .portName { text-decoration: underline; text-underline-offset: 3px; }
+}
+
+@container content (width < 900px) {
+  .portLine { grid-template-columns: 24px minmax(0, 1fr) auto; gap: var(--sp-half) var(--sp-3); padding-block: var(--sp-3); }
+  .portLine > svg { grid-row: 1; }
+  .addr, .who { grid-column: 2 / -1; }
+  .acts { grid-area: 1 / 3; }
+}
+
+@container content (width < 700px) {
+  .route { flex-wrap: wrap; gap: var(--sp-3); }
+  .end:first-child { min-inline-size: 0; }
+  .arrow { flex-basis: 32px; }
+}
+
+/* The two signs carry their own unseen edge, so the port's name keeps its distance from "Open" on a small phone. */
+@container content (width < 400px) {
+  .acts { gap: 0; }
+}

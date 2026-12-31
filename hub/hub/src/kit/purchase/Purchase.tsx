@@ -38,6 +38,11 @@ export function PurchaseItem({ name, icon, label, children }: PurchaseItemProps)
   );
 }
 
+/** The choices of a purchase, between what it is and what it costs: two short ones stand side by side. */
+export function PurchaseChoices({ children }: { children: ReactNode }) {
+  return <div className={s.choices} data-purchase="choices">{children}</div>;
+}
+
 /** The wallet beside a price. */
 export interface PurchaseWallet {
   /** The balance now. */

@@ -8,6 +8,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetFiles, sentChanges, uploadFaults } from '../fixtures';
 import page from '../page';
 import { browseHref } from '../reach/reach.pure';
+import storageWords from '../storage/strings.en.json';
+import placeWords from './strings.en.json';
 import filesWords from '../strings.en.json';
 import transferWords from '../Transfer.strings.en.json';
 
@@ -74,29 +76,31 @@ describe('the computer a person was on', () => {
     await waitFor(() => expect(search(r).a).toBe(HANDLE), { timeout: 10_000 });
   }, 20_000);
 
-  it('is named on a phone, over the folder and where an upload is confirmed', async () => {
+  it('is named on a phone where an upload is confirmed (over the folder the Hub’s own bar names it)', async () => {
     screenIs('phone');
     await renderPage(page, { state: 'placesFive', path: HOME });
-    const head = (await screen.findByRole('heading', { level: 1, name: 'Home folder' })).closest('header')!;
-    expect(plain(head.querySelector('p')?.textContent)).toBe('atlas');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Home folder' })).toBeInTheDocument();
     await row('notes.txt');
     await userEvent.upload(document.querySelector<HTMLInputElement>('input[type=file]')!, new File(['x'], 'plan.txt'));
-    expect(plain((await screen.findByRole('dialog')).textContent)).toContain('atlas · /home/ada');
+    const where = await within(await screen.findByRole('dialog')).findByRole('group', { name: 'Where' });
+    // The place is a choice there: the computer's button and the folder's, each with what is chosen.
+    expect(within(where).getByRole('button', { name: /atlas/ })).toBeInTheDocument();
+    expect(within(where).getByRole('button', { name: /\/home\/ada/ })).toBeInTheDocument();
   }, 20_000);
 });
 
 describe('both sides of a copy on a phone', () => {
-  it('Two panes is in the menu, shows From and To one at a time, and Copy goes to the other side', async () => {
+  it('Two panes is in the menu of the header, shows From and To one at a time, and Copy goes to the other side', async () => {
     screenIs('phone');
     const r = await renderPage(page, { state: 'placesFive', path: `${HOME}&b=${HANDLE}&bp=%2Ftmp&panes=one` });
     await row('notes.txt');
     expect(screen.queryByRole('radio', { name: filesWords['side.b'] })).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: /^More(?! actions)/ }));
-    await userEvent.click(await screen.findByRole('menuitemcheckbox', { name: /^Two panes/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'More' }));
+    await userEvent.click(item(await screen.findByRole('menu'), /^Two panes/));
     await waitFor(() => expect(search(r).panes).toBe('two'));
     expect(await screen.findByRole('radio', { name: filesWords['side.a'] })).toBeChecked();
     const m = await rowMenu('notes.txt');
-    await userEvent.click(item(m, new RegExp(`^${transferWords['action.copy']}`)));
+    await userEvent.click(item(m, /^Copy to .*tmp/));
     const go = await screen.findByRole('dialog');
     expect(plain(go.textContent)).toContain('/tmp/notes.txt');
     await userEvent.click(within(go).getByRole('button', { name: transferWords['copy.primary'] }));
@@ -188,11 +192,11 @@ describe('a folder shared to be read', () => {
     for (const name of ['Upload', 'New folder']) await waitFor(() => expect(within(left).queryByRole('button', { name })).toBeNull());
     expect(within(left).getByText('Read only')).toBeInTheDocument();
     const m = await rowMenu('harbour.jpg');
-    for (const name of [/^Rename/, /^Delete/, new RegExp(`^${transferWords['action.move']}`)]) {
+    for (const name of [/^Rename/, /^Delete/, /^Move to .*tmp/]) {
       expect(item(m, name)).toHaveAttribute('aria-disabled', 'true');
       expect(item(m, name)).toHaveAccessibleDescription(new RegExp(filesWords['changes.folderReadOnly']));
     }
-    await userEvent.click(item(m, new RegExp(`^${transferWords['action.copy']}`)));
+    await userEvent.click(item(m, /^Copy to .*tmp/));
     expect(plain((await screen.findByRole('dialog')).textContent)).toContain('/tmp/harbour.jpg');
   }, 30_000);
 
@@ -201,8 +205,8 @@ describe('a folder shared to be read', () => {
     await within(await pane('Right pane')).findByText('harbour.jpg', {}, { timeout: 10_000 });
     await waitFor(async () => expect(within(await pane('Right pane')).getByText('Read only')).toBeInTheDocument());
     const m = await rowMenu('notes.txt');
-    for (const how of ['action.copy', 'action.move'] as const) {
-      const x = item(m, new RegExp(`^${transferWords[how]}`));
+    for (const how of [/^Copy to /, /^Move to /]) {
+      const x = item(m, how);
       expect(x).toHaveAttribute('aria-disabled', 'true');
       expect(x).toHaveAccessibleDescription(new RegExp(filesWords['changes.sideReadOnly']));
     }
@@ -224,6 +228,15 @@ describe('a computer that stops while the page is open', () => {
     await s.stop(r);
     expect(await screen.findByText(/^Start atlas to see its files/)).toBeInTheDocument();
     for (const name of ['Upload', 'New folder']) expect(screen.queryByRole('button', { name })).toBeNull();
+  }, 30_000);
+
+  it('the page of a storage says to start it, not that its lists are being read', async () => {
+    const s = stops();
+    const r = await renderPage(page, { state: 'megaClosed', path: `/files?a=${HANDLE}&place=b%3A${'5e'.repeat(8)}`, rules: [s.rule] });
+    const named = async () => [await screen.findByRole('button', { name: placeWords['open.go'] }), await screen.findByRole('button', { name: 'Remove…' })];
+    for (const b of await named()) await waitFor(() => expect(isOff(b)).toBe(false));
+    await s.stop(r);
+    for (const b of await named()) await waitFor(() => { expect(isOff(b)).toBe(true); expect(b).toHaveAccessibleDescription(new RegExp(storageWords.notRunning)); });
   }, 30_000);
 
   it('a dialog that was open sends nothing, and says why', async () => {

@@ -9,6 +9,8 @@ import page from './page';
 import strings from './strings.en.json';
 import './testWaits';
 
+vi.mock('./door', () => ({ withoutServer: () => false })); // the setup itself, behind the closed door (door.ts)
+
 // inviteRedeemLost loses every redeem answer; this state loses every retry answer too.
 vi.mock('./fixtures', async (importOriginal) => {
   const orig = (await importOriginal()) as { default: { default: string; states: Record<string, unknown[]> } };

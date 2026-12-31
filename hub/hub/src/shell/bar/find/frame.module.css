@@ -1,0 +1,167 @@
+/* The search window's own frame: where it stands, its field, the words below it and its foot. Loaded with the bar, so that it can be
+   drawn within the press (FindFrame.tsx); the window itself (CommandPalette.tsx, FindWindow.tsx) stands in the same frame. */
+.overlay {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-start: var(--panel-vv-top, 0);
+  block-size: var(--panel-vv-h, 100dvh);
+  z-index: var(--z-modal);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  background: var(--hx-scrim);
+}
+
+/* The frame alone is in the page before any dialog that opens later: one step more, or it would be drawn behind that one. */
+.overlay[data-hub-find-frame] {
+  z-index: calc(var(--z-modal) + 1);
+}
+
+.window {
+  width: 100vw;
+  height: 100%;
+  background: var(--hx-raised);
+  overflow: hidden;
+}
+
+/* It grows out of the bar's field: the same middle, the same top. */
+@media (width >= 768px) {
+  .overlay {
+    --find-w: min(880px, 100vw - 32px);
+
+    justify-content: flex-start;
+    padding-block-start: calc(var(--bar-y, var(--sp-2)) + var(--sp-1));
+    padding-inline-start: clamp(var(--sp-4), var(--bar-x, 0px) + var(--bar-w, 100vw) / 2 - var(--find-w) / 2, 100vw - var(--find-w) - var(--sp-4));
+  }
+
+  .window {
+    width: min(880px, 100vw - 32px);
+    height: auto;
+    overflow: visible;
+    box-shadow:
+      var(--notch-start) var(--hx-raised), var(--notch-end) var(--hx-raised), var(--notch-top) var(--hx-raised), var(--notch-foot) var(--hx-raised),
+      var(--notch-start) var(--bw) var(--pop-line), var(--notch-end) var(--bw) var(--pop-line), var(--notch-top) var(--bw) var(--pop-line), var(--notch-foot) var(--bw) var(--pop-line),
+      var(--sh-far);
+  }
+
+  /* A look with corners of its own (kit/skins.css): the same size, in the frame of its windows. */
+  :global(:root[data-hx-skin]) .window {
+    border-radius: calc(var(--window-radius, 0px) - var(--notch));
+    box-shadow: 0 0 0 var(--notch) var(--hx-raised), 0 0 0 calc(var(--notch) + var(--bw)) var(--window-line, var(--pop-line)), var(--sh-far);
+  }
+}
+
+/* Its height stays the same while one types. */
+.find {
+  display: flex;
+  flex-direction: column;
+  block-size: min(600px, calc(var(--panel-vv-h, 100dvh) - 48px));
+  color: var(--hx-ink);
+  font: var(--t-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  flex: none;
+  block-size: 56px;
+  padding-inline: var(--sp-5) var(--sp-3);
+  color: var(--hx-muted);
+}
+
+.slot {
+  display: flex;
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.input {
+  flex: 1;
+  min-inline-size: 0;
+  block-size: 40px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--hx-ink);
+  font-size: 17px;
+  outline: none;
+}
+
+.input::placeholder { color: var(--hx-muted); }
+.input::-webkit-search-cancel-button { display: none; }
+.close { display: none; }
+
+/* What is searched: tabs joined to the list under them (the kit's joinedTabs), as on every page. The first word starts under the
+   field's sign, and its tab at the window's own line. */
+.scopes {
+  --tab-ground: var(--hx-raised);
+  --tab-line: var(--pop-line);
+  --tab-start-line: 0px;
+  --tab-bleed: var(--sp-5);
+
+  display: flex;
+  flex: none;
+  gap: var(--sp-1);
+  padding-inline-end: max(var(--sp-2), var(--r-1));
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.scope {
+  flex: none;
+  min-block-size: 40px;
+  background: transparent;
+  color: var(--hx-folder-text);
+  font: var(--fw-medium) 14px/var(--lh-box-body) var(--font-text);
+  white-space: nowrap;
+  cursor: pointer;
+  outline: none;
+}
+
+/* The window's line stands a step outside its content. */
+@media (width >= 768px) {
+  .scopes {
+    --tab-bleed: calc(var(--sp-5) + var(--notch));
+
+    margin-inline: calc(-1 * var(--notch));
+  }
+}
+
+/* In the frame alone they are words, not buttons yet. */
+span.scope {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+.rest { flex: 1; }
+
+.guide {
+  display: flex;
+  flex: none;
+  gap: var(--sp-5);
+  padding: calc(var(--sp-2) + var(--sp-half)) var(--sp-5);
+  border-block-start: var(--bw) solid var(--pop-line);
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+.guide > span {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--sp-1) + var(--sp-half));
+}
+
+.guide > span:last-child { margin-inline-start: auto; }
+
+@media (width < 768px) {
+  .find { block-size: 100%; }
+  .field { padding-inline: var(--sp-4) var(--sp-1); }
+  .close { display: block; }
+  .scopes { --tab-bleed: var(--sp-4); }
+  .scope { min-block-size: 44px; }
+  .guide { display: none; }
+}

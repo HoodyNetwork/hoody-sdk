@@ -2,6 +2,7 @@
 // there while the computer is asked and where its agent is too old for the ChatGPT sign-in; a press always has a next step.
 import { act, render, screen, userEvent } from '@app/testing';
 import type { providers } from '@core';
+import { interpolate } from '@kit';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { MembershipAction, MembershipOptions, type Memberships } from './Memberships';
@@ -57,6 +58,13 @@ describe('Use your own account: the cards', () => {
     await userEvent.click(openai());
     expect(onModels).toHaveBeenCalledTimes(1);
     expect(onSignIn).not.toHaveBeenCalled();
+  });
+
+  it('names the computer before switching OpenAI from its key to ChatGPT', async () => {
+    const api = agentWith(true, { oauth_stored: true, api_key_stored: true, default: 'api_key' });
+    await show({ chatgpt: { api, onSignIn: vi.fn(), onModels: vi.fn() } });
+    await userEvent.click(openai());
+    expect(await screen.findByText(interpolate(strings['mc.account.keyDefault'], { computer: 'atlas' }))).toBeInTheDocument();
   });
 
   it('cards that take the key too: the heading says so, a key in use shows on its card, and its press opens both ways, starting no sign-in', async () => {

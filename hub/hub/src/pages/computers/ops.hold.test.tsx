@@ -3,16 +3,18 @@
 // row stays busy while that request is out.
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { PressEnd } from './parts/ops';
 import type { Computer } from './types';
 
 const st = vi.hoisted(() => ({
   holds: [] as { identity: unknown; hold?: string; key: string; from: null }[],
   run: [] as unknown[],
+  leave: [] as ({ withdrawn?: boolean; still?: () => Promise<boolean> } | undefined)[],
   readBack: [] as unknown[],
   release: null as null | ((v: unknown) => void),
 }));
 const lifecycle = {
-  run: (v: unknown) => { st.run.push(v); return new Promise((r) => { st.release = r; }); },
+  run: (v: unknown, leave?: { withdrawn?: boolean; still?: () => Promise<boolean> }) => { st.run.push(v); st.leave.push(leave); return new Promise((r) => { st.release = r; }); },
   readBack: (only?: unknown) => { st.readBack.push(only); return Promise.resolve(true); },
 };
 vi.mock('./data', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useLifecycle: () => lifecycle }));
@@ -29,7 +31,7 @@ const { useLifecycleOps } = await import('./parts/ops');
 const A = { id: 'a'.repeat(24), name: 'atlas', status: 'stopped' } as unknown as Computer;
 const B = { id: 'b'.repeat(24), name: 'cedar', status: 'stopped' } as unknown as Computer;
 
-beforeEach(() => { st.holds = []; st.run = []; st.readBack = []; st.release = null; });
+beforeEach(() => { st.holds = []; st.run = []; st.leave = []; st.readBack = []; st.release = null; });
 
 describe('computers lifecycle ops', () => {
   it("Check again on one held row reads that row's hold only", async () => {
@@ -62,7 +64,7 @@ describe('computers lifecycle ops', () => {
   it('two presses before a render send once and the row stays busy while the first is out', async () => {
     const hook = renderHook(() => useLifecycleOps(async () => undefined));
     const run = hook.result.current.run;
-    let first!: Promise<void>, second!: Promise<void>;
+    let first!: Promise<PressEnd>, second!: Promise<PressEnd>;
     act(() => { first = run(A, 'start'); second = run(A, 'start'); });
     await act(async () => { await second; });
     expect(st.run).toHaveLength(1);
@@ -74,10 +76,31 @@ describe('computers lifecycle ops', () => {
     expect(st.run).toHaveLength(2);
   });
 
+  it('a restart that has not left yet is taken back when the page closes; a stop is not', () => {
+    const hook = renderHook(() => useLifecycleOps(async () => undefined));
+    act(() => { void hook.result.current.run(A, 'restart'); void hook.result.current.run(B, 'stop'); });
+    expect(st.leave[0]).toBeDefined();
+    expect(st.leave[0]?.withdrawn).toBeFalsy();
+    expect(st.leave[1]).toBeUndefined();
+    hook.unmount();
+    expect(st.leave[0]?.withdrawn).toBe(true);
+  });
+
+  it('a computer that hangs can be restarted here: the press goes to core at once, and nothing asks first whether it answers', async () => {
+    const asked = vi.spyOn(globalThis, 'fetch').mockImplementation(() => new Promise<Response>(() => undefined));
+    try {
+      const hook = renderHook(() => useLifecycleOps(async () => undefined));
+      act(() => { void hook.result.current.run({ ...A, status: 'running' } as Computer, 'restart'); });
+      expect(st.run).toEqual([{ id: A.id, op: 'restart' }]);
+      expect(await st.leave[0]?.still?.()).toBe(true);
+      expect(asked).not.toHaveBeenCalled();
+    } finally { asked.mockRestore(); }
+  });
+
   it('a stop that went through stays "Stopping" until the list was read again, so the old state never comes back between', async () => {
     let answer!: () => void;
     const hook = renderHook(() => useLifecycleOps(() => new Promise<void>((r) => { answer = r; })));
-    let pressed!: Promise<void>;
+    let pressed!: Promise<PressEnd>;
     act(() => { pressed = hook.result.current.run(B, 'stop'); });
     await act(async () => { st.release?.({ outcome: 'done' }); await Promise.resolve(); });
     expect(hook.result.current.ops[B.id]).toEqual({ kind: 'busy', op: 'stop' });
@@ -87,7 +110,7 @@ describe('computers lifecycle ops', () => {
 
   it('a list that can\'t be read after it ends the busy mark too', async () => {
     const hook = renderHook(() => useLifecycleOps(() => Promise.reject(new Error('offline'))));
-    let pressed!: Promise<void>;
+    let pressed!: Promise<PressEnd>;
     act(() => { pressed = hook.result.current.run(B, 'stop'); });
     await act(async () => { st.release?.({ outcome: 'done' }); await pressed; });
     expect(hook.result.current.ops[B.id]).toBeUndefined();

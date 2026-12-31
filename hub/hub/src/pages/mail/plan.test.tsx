@@ -34,6 +34,6 @@ describe('what the plan does not hold says where a bigger one is', () => {
   ])('%s', async (key, sentence, path) => {
     const r = await renderPage(page, { path, rules: [without(key)] });
     await pressBeside(sentence);
-    await waitFor(() => expect(r.router.state.location.pathname).toBe('/billing'), WAIT);
+    await waitFor(() => expect(r.router.state.location.pathname).toBe('/plans'), WAIT);
   }, 60_000);
 });

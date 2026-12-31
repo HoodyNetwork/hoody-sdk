@@ -1,4 +1,4 @@
-// Session headers use readable device labels ("Device at 203.0.113.x") at every width, never raw session ids or
+// Session headers use the address a device connects from ("From 203.0.113.x") at every width, never raw session ids or
 // "streams of 1024" counts.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderPage, screen, waitFor, within } from '@app/testing';
@@ -21,17 +21,17 @@ describe('tunnels: the session row at narrow and wide pane widths', () => {
   it('a desktop list pane of 480 px shows readable device headers with no stream cap', async () => {
     vi.stubGlobal('ResizeObserver', atWidth(480));
     await renderPage(page, { state: 'disconnect' });
-    const tb = await screen.findByRole('table', { name: strings.title });
-    await waitFor(() => expect(within(tb).getByText('Device at 203.0.113.x')).toBeInTheDocument());
-    expect(within(tb).getByText('Device at 192.0.2.x')).toBeInTheDocument();
+    const tb = await screen.findByRole('group', { name: strings.title });
+    await waitFor(() => expect(within(tb).getByText('From 203.0.113.x')).toBeInTheDocument());
+    expect(within(tb).getByText('From 192.0.2.x')).toBeInTheDocument();
     expect(within(tb).queryByText(/streams of 1024/)).toBeNull();
   });
 
   it('a wide list pane keeps the same clean device header without raw session ids', async () => {
     vi.stubGlobal('ResizeObserver', atWidth(900));
     await renderPage(page, { state: 'disconnect' });
-    const tb = await screen.findByRole('table', { name: strings.title });
-    expect(await within(tb).findByText('Device at 203.0.113.x')).toBeInTheDocument();
+    const tb = await screen.findByRole('group', { name: strings.title });
+    expect(await within(tb).findByText('From 203.0.113.x')).toBeInTheDocument();
     expect(within(tb).queryByText(/Session 4f2a9c/)).toBeNull();
   });
 });

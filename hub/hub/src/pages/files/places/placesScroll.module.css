@@ -1,0 +1,6 @@
+/* AreaList adds a section between the rail's flex body and the list.
+   Let long local lists scroll independently of the disk reading. */
+.body {
+  min-block-size: 0;
+  overflow-y: auto;
+}

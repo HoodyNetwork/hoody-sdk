@@ -38,9 +38,10 @@ describe('the held tile (.hold) is its own theme surface', () => {
     expect(decl(rule('.frame'), 'text-align')).toBeUndefined();
   });
 
-  it('the step reads as the title (the title type, theme ink)', () => {
+  it('the step reads as the title (the title type, the ink of titles)', () => {
     expect(decl(rule('.title'), 'font')).toBe('var(--t-title)');
-    expect(decl(rule('.title'), 'color')).toBe('var(--hx-ink)');
+    // --hx-title is the theme's ink unless a look gives its titles one of their own (tokens.css)
+    expect(decl(rule('.title'), 'color')).toBe('var(--hx-title)');
   });
 
   it('the wait lines read in the muted theme colour, the time in tabular figures', () => {

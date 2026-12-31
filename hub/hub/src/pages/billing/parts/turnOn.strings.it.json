@@ -1,0 +1,17 @@
+{
+  "now": "{{name}}: {{price}} vengono prelevati dal tuo portafoglio entro circa un minuto.",
+  "nowUnread": "{{name}}: {{price}} vengono prelevati dal tuo portafoglio entro circa un minuto, se il saldo è sufficiente.",
+  "nowDue": "{{name}} è da pagare ora e costa {{price}}, prelevati dal tuo portafoglio.",
+  "nowShort": "Nel portafoglio mancano {{amount}}. Il pagamento parte appena ci sono i fondi.",
+  "nowMonth": "{{name}} costa {{price}} per l'intero periodo, ma nel portafoglio c'è meno. Quindi ora viene pagato un mese, {{month}}, e da quel momento si rinnova ogni mese.",
+  "keepTerm": "Per mantenere il periodo più lungo, aggiungi prima {{amount}}.",
+  "othersShort": "Nel portafoglio mancano {{amount}} per tutto ciò che è da pagare ora, quindi un altro pagamento potrebbe partire prima.",
+  "later": "{{name}}: non viene addebitato nulla prima del {{date}}. Da quel momento il tuo portafoglio paga {{rate}}, finché non lo disattivi.",
+  "laterNoDate": "{{name}}: il tuo portafoglio paga {{rate}} ogni volta che termina il periodo pagato, finché non lo disattivi.",
+  "laterShort": "Nel portafoglio mancano {{amount}} per quel pagamento. Aggiungili prima di allora.",
+  "after": "In seguito il tuo portafoglio paga {{rate}}, finché non lo disattivi.",
+  "neverCard": "Non addebitiamo mai nulla sulla tua carta.",
+  "noPrice": "Impossibile leggere il costo di {{name}}, quindi per ora il rinnovo automatico resta disattivato. Non viene addebitato nulla.",
+  "payNow": "Attiva, paga {{price}} ora",
+  "on": "Attiva"
+}

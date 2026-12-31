@@ -10,7 +10,7 @@
  Vault                 │
                        │
 On atlas ▾             │  In the chat        Dependency updates           How far            3 of 50 runs
- Programs              │  How often          Every 30 minutes             Spent              $0.04
+ Programs & apps       │  How often          Every 30 minutes             Spent              $0.04
  Schedules             │  Last run           12 minutes ago               Started            10 hours ago
  Scripts               │
  Logs                  │  How long it lasts  Until its chat closes or the AI on atlas restarts. It is not kept after

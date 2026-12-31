@@ -1,0 +1,8 @@
+{
+  "actions": "{{name}} işlemleri",
+  "computer": "Burada yeni bilgisayar",
+  "page": "Sunucu sayfası",
+  "reading": "Bu sunucu okunuyor",
+  "unread": "Sunucularınız yüklenemedi. Tekrar deneyin",
+  "gone": "Bu sunucu listenizde değil"
+}

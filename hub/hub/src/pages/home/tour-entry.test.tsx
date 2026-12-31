@@ -1,6 +1,6 @@
 // Vitest: a session without the Welcome (an access key: no account capability) still has a way back to the tour,
-// a "Take the tour" link in Home's header.
-import { renderPage, screen, waitFor } from '@app/testing';
+// "Take the tour" in the menu of the first page's head.
+import { fireEvent, renderPage, screen, waitFor } from '@app/testing';
 import { describe, expect, it, vi } from 'vitest';
 import type * as Core from '@core';
 import './testWaits';
@@ -12,11 +12,14 @@ vi.mock('@core', async (orig) => {
   return { ...real, useCan: (k: Parameters<typeof real.useCan>[0]) => (k === 'account' ? false : real.useCan(k)) };
 });
 
-describe('Home: the way back to the tour without the Welcome', () => {
-  it('an access-key session sees "Take the tour" in the header, linked to the tour', async () => {
-    await renderPage(page);
-    await waitFor(() => expect(screen.getAllByRole('link', { name: strings['intro.tour'] }).length).toBeGreaterThan(0), { timeout: 8000 });
-    for (const a of screen.getAllByRole('link', { name: strings['intro.tour'] })) expect(a.getAttribute('href')).toMatch(/onboarding/);
-    expect(screen.queryByRole('button', { name: strings['intro.reopen'] })).toBeNull();
+describe('the first page: the way back to the tour without the Welcome', () => {
+  it('an access-key session has "Take the tour" in the menu of the head, and it leads to the tour', async () => {
+    const r = await renderPage(page);
+    const dots = await waitFor(() => { const b = document.querySelector('[data-head-menu] button'); expect(b).not.toBeNull(); return b!; }, { timeout: 8000 });
+    fireEvent.click(dots);
+    const tour = await screen.findByRole('menuitem', { name: strings['intro.tour'] });
+    expect(screen.queryByRole('menuitem', { name: strings['intro.reopen'] })).toBeNull();
+    fireEvent.click(tour);
+    await waitFor(() => expect(r.router.state.location.pathname).toMatch(/onboarding/));
   }, 30000);
 });

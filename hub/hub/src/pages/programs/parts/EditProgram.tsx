@@ -1,15 +1,18 @@
 // Edit a program the person added (its name and its command): the page's one hook (the ask, the save, Check again,
 // Dismiss), the drawer and the note of an edit that is not settled. The rules of the send are edit.ts's.
 // A refusal stays in the drawer, where the person fixes it; a save that reached the computer, or may have, closes it.
-import { useChangesVersion, type Target } from '@core';
-import { Band, Button, ConfirmDialog, Drawer, Outcome, OutcomeBanner, Spinner, Stack, TextButton, TextField, PanelSummary, showToast, useStrings } from '@kit';
+import { hostEnv, useChangesVersion, type Target } from '@core';
+import { Band, Button, ConfirmDialog, Drawer, Outcome, OutcomeBanner, RowNote, Spinner, Stack, TextButton, TextField, PanelSummary, showToast, useStrings } from '@kit';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CommandLine } from '../../../kit/start';
 import type { Row } from '../logic';
+import { readKept } from '../runwin/docker/docker.pure';
 import { EMPTY_ADD, checkAdd } from '../sandbox/addform';
 import { editOut, lifecycleOut, removalOut, sandboxBusy } from '../sandbox/busy';
 import sbStrings from '../sandbox/strings.en.json';
 import strings from '../strings.en.json';
-import { checkEdit, dismissEditAttempt, editBusy, editHolds, editStore, readEditable, runEdit, useEditAttempts, type EditAttempt, type Editable } from './edit';
+import { DockerEdit } from './DockerEdit';
+import { checkEdit, dismissEditAttempt, editBusy, editHolds, editStore, readEditable, runEdit, useEditAttempts, type EditAttempt, type EditEnv, type EditExtras, type Editable } from './edit';
 import { opKey } from './ops';
 
 /** The drawer, bound to what it was opened for: the partition (account, realm, computer), the computer itself and
@@ -41,8 +44,9 @@ export interface EditApi {
   cancel: () => void;
   /** The names of the computer's other programs (a name must be its own). */
   taken: (rowKey: string) => string[];
-  /** One Save of the drawer opened for `ask`: `next` over what was read (`was`). Only changed fields are sent. */
-  save: (ask: EditAsk, was: Editable, next: { name: string; command: string }) => void;
+  /** One Save of the drawer opened for `ask`: `next` over what was read (`was`). Only changed fields are sent. `env` and
+   *  `extras`: what else a Docker image's form changed. */
+  save: (ask: EditAsk, was: Editable, next: { name: string; command: string; env?: EditEnv; extras?: EditExtras }) => void;
   check: (rowKey: string, shown: EditAttempt) => void;
   dismiss: (rowKey: string, shown: EditAttempt) => Promise<boolean>;
 }
@@ -107,7 +111,7 @@ export function useEditProgram({ part, target, rows, refetch, blocked }: EditOpt
     const holds = editHolds(target).filter((h) => h.own);
     for (const h of holds) {
       const k = opKey(part, `prog:${h.id}`);
-      if (!editBusy(editStore.get(k))) editStore.set(k, { id: h.id, name: h.name, fields: h.fields, mark: h.mark, target, status: 'unknown', ...(h.hold ? { hold: h.hold } : {}) });
+      if (!editBusy(editStore.get(k))) editStore.set(k, { id: h.id, name: h.name, fields: h.fields, mark: h.mark, ...(h.more ? { more: 'gone' as const } : {}), target, status: 'unknown', ...(h.hold ? { hold: h.hold } : {}) });
     }
     const pre = `${part}|`;
     for (const [k, a] of editStore.snapshot()) {
@@ -172,11 +176,11 @@ export function useEditProgram({ part, target, rows, refetch, blocked }: EditOpt
         // A save of this drawer still being sent or read back: this press sends nothing and closes nothing (the
         // drawer closes when that one settles).
         if (editBusy(editStore.get(k))) return;
-        const body = { ...(next.name !== was.name ? { name: next.name } : {}), ...(next.command !== was.command ? { command: next.command } : {}) };
-        if (!('name' in body) && !('command' in body)) return;
+        const body = { ...(next.name !== was.name ? { name: next.name } : {}), ...(next.command !== was.command ? { command: next.command } : {}), ...next.extras };
+        if (!Object.keys(body).length && !next.env) return;
         // Asked of the edit's own computer too: once another one is shown, `waiting` says nothing about this program.
         const waits = () => waitingNow.current === a || sandboxBusy(a.part, a.target, a.key, a.id) || lifecycleOut(a.target, a.key, a.id) || removalOut(a.target, a.id);
-        void runEdit(k, { id: a.id, name: next.name, command: next.command, body, target: a.target }, { was, waits }).then((end) => {
+        void runEdit(k, { id: a.id, name: next.name, command: next.command, body, ...(next.env ? { env: next.env } : {}), target: a.target }, { was, waits }).then((end) => {
           if (end) said(end, next.name);
           refetch();
           // A refusal (or a send that never left) stays in the drawer; everything else closes the drawer it came from.
@@ -202,6 +206,8 @@ function EditForm({ api, ask }: { api: EditApi; ask: EditAsk }) {
   const t = useStrings(strings);
   const ts = useStrings(sbStrings);
   const [was, setWas] = useState<Editable | null | 'loading'>('loading');
+  /** The program as this drawer first read it: a Docker image's form is made of it once. */
+  const [opened, setOpened] = useState<Editable | null>(null);
   const [form, setForm] = useState({ name: ask.name, command: '' });
   const [reads, setReads] = useState(0);
   const [showErrors, setShowErrors] = useState(false);
@@ -213,7 +219,10 @@ function EditForm({ api, ask }: { api: EditApi; ask: EditAsk }) {
     void readEditable(id, target).then((e) => {
       if (!live) return;
       setWas(e);
-      if (e) setForm({ name: e.name, command: e.command });
+      if (e) {
+        setOpened(e);
+        setForm({ name: e.name, command: e.command });
+      }
     });
     return () => {
       live = false;
@@ -259,6 +268,11 @@ function EditForm({ api, ask }: { api: EditApi; ask: EditAsk }) {
     api.save(ask, read, { name, command: form.command });
   };
   const v = { name: ask.name || t('unnamed') };
+  const onWeb = hostEnv().browserPage === true;
+  const onSaveWords = t(read?.appliesNow ? 'ed.now' : 'ed.next', v);
+  // A Docker image that Run a program keeps: its own form, made of its line.
+  const docker = useMemo(() => (opened?.docker ? readKept(opened.command, opened.docker.env) : null), [opened]);
+  if (opened?.docker && docker) return <DockerEdit api={api} ask={ask} read={{ ...opened, docker: opened.docker }} form={docker.form} />;
   // Changed elsewhere: in the body, not the footer. It holds a whole stored command, which may be long, and the footer
   // never scrolls. It stays while another change is waited for: typing takes it away, so it must have been in sight.
   const changed = now ? t('ed.changed', { ...v, now: [name !== now.name && now.name, form.command !== now.command && now.command].filter(Boolean).join(' · ') }) : null;
@@ -301,11 +315,13 @@ function EditForm({ api, ask }: { api: EditApi; ask: EditAsk }) {
         )}
         {read && (
           <>
-            <PanelSummary icon="programs" label={t('ed.verdict')} value={t(read.appliesNow ? 'ed.now' : 'ed.next', v)} />
+            {/* What a save does: one quiet line under the fields on the web, the drawer's one plate in a terminal. */}
+            {onWeb ? null : <PanelSummary icon="programs" label={t('ed.verdict')} value={onSaveWords} />}
             {/* Short on purpose (the drawer's explanation budget): the name's rules are said by its error when one is
-                broken, and the command has one line of help. */}
+                broken, and the command's example stands in the empty line. */}
             <TextField label={ts('np.name')} mono isRequired value={form.name} onChange={set('name')} errorMessage={errOf('name')} isDisabled={busy} />
-            <TextField label={ts('np.command')} description={t('ed.command.d')} mono isRequired value={form.command} onChange={set('command')} errorMessage={errOf('command')} isDisabled={busy} />
+            <CommandLine label={ts('np.command')} placeholder="node server.js" value={form.command} onChange={set('command')} errorMessage={errOf('command')} isDisabled={busy} />
+            {onWeb ? <RowNote>{onSaveWords}</RowNote> : null}
           </>
         )}
       </Stack>
@@ -314,6 +330,8 @@ function EditForm({ api, ask }: { api: EditApi; ask: EditAsk }) {
 }
 
 export interface EditNoteProps {
+  /** An address asked for the Dismiss question (?win=dismiss-edit). */
+  askDismiss?: boolean;
   attempt: EditAttempt;
   compact?: boolean;
   /** Each control names the attempt it showed: a Check or Dismiss acts on exactly that send. */
@@ -322,10 +340,10 @@ export interface EditNoteProps {
 }
 
 /** An edit that is not settled: working, "may have gone through" with Check again (reads only), refused, not sent. */
-export function EditNote({ attempt: a, compact, onCheck, onDismiss }: EditNoteProps) {
+export function EditNote({ attempt: a, askDismiss, compact, onCheck, onDismiss }: EditNoteProps) {
   const t = useStrings(strings);
   // Dismissing a held edit frees it, so the next Save sends again: asked first, for the attempt it was raised on.
-  const [askedFor, setAskedFor] = useState<EditAttempt | null>(null);
+  const [askedFor, setAskedFor] = useState<EditAttempt | null>(askDismiss && a.status === 'unknown' ? a : null);
   const [moved, setMoved] = useState(false);
   const v = { name: a.name || t('unnamed') };
 

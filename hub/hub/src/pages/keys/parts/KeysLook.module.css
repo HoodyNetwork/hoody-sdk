@@ -1,0 +1,71 @@
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
+}
+
+.split[data-open] {
+  grid-template-columns: 300px minmax(0, 1fr);
+}
+
+.list,
+.detail {
+  display: grid;
+  align-content: stretch;
+  min-inline-size: 0;
+}
+
+.table {
+  min-inline-size: 0;
+  padding-block-end: var(--sp-3);
+}
+
+.inset {
+  min-inline-size: 0;
+  padding: 0 var(--sp-4) var(--sp-4);
+}
+
+/* Setting rows inside an area: the area is the surface, so their group draws no frame of its own. */
+.rows {
+  --sg-bw: 0px;
+  --sg-fill: transparent;
+
+  min-inline-size: 0;
+}
+
+/* The sentences of a key that does not simply work: read before its facts, never louder than the page's title. */
+.says {
+  display: grid;
+  gap: var(--sp-1);
+  max-inline-size: 72ch;
+  font-size: var(--fs-md);
+}
+
+.says p {
+  margin: 0;
+  font-weight: 600;
+}
+
+.saysNext {
+  color: var(--hx-muted-text);
+}
+
+/* The table runs to the area's edges; its tools keep the area's text edge. */
+:root .table > [data-table-frame][data-density][data-dataview] {
+  --list-bar-inset: var(--sp-4);
+}
+
+@container content (width < 760px) {
+  .split[data-open] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .split[data-open] .list {
+    display: none;
+  }
+
+  /* The opened key has the screen to itself: no page head keeps it off the top bar. */
+  .split[data-open] .detail {
+    padding-block-start: var(--sp-4);
+  }
+}

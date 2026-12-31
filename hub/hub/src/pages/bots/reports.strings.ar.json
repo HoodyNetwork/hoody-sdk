@@ -1,0 +1,20 @@
+{
+  "new": "تقرير جديد",
+  "failed": "فشل التشغيل",
+  "title": "جديد Bots لديك",
+  "one": "لدى {{name}} تقرير جديد.",
+  "oneFailed": "فشل تشغيل مجدول لدى {{name}}.",
+  "many_zero": "لا تقارير جديدة.",
+  "many_one": "لدى Bot واحد تقرير جديد.",
+  "many_two": "لدى {{count}} من Bots تقارير جديدة.",
+  "many_few": "لدى {{count}} Bots تقارير جديدة.",
+  "many_many": "لدى {{count}} Bots تقارير جديدة.",
+  "many_other": "لدى {{count}} Bots تقارير جديدة.",
+  "manyFailed_zero": "لم يفشل أي تشغيل.",
+  "manyFailed_one": "فشل تشغيل واحد.",
+  "manyFailed_two": "فشلت عمليتا تشغيل.",
+  "manyFailed_few": "فشلت {{count}} عمليات تشغيل.",
+  "manyFailed_many": "فشلت {{count}} عملية تشغيل.",
+  "manyFailed_other": "فشلت {{count}} من عمليات التشغيل.",
+  "open": "افتح {{name}}"
+}

@@ -47,7 +47,7 @@ function open(w: Partial<World>) {
     rules: [
       reply(boardFixtureRoute('terminal', 'GET', SESSIONS_PATH), (req) => { log(req); return world.sessions(); }),
       reply(boardFixtureRoute('terminal', 'DELETE', '/api/v1/terminal/3'), (req) => { log(req); return world.end; }),
-      reply(boardFixtureRoute('terminal', 'POST', '/api/v1/terminal/create'), (req) => { log(req); return world.start; }),
+      reply(boardFixtureRoute('terminal', 'POST', '/api/v1/terminal/create'), (req) => { log(req); return (req.body as { cwd?: string }).cwd === '/gone' ? answers.refused(400, 'INVALID_CWD') : world.start; }),
     ],
   });
   const onClose = vi.fn(), onChanged = vi.fn();
@@ -109,6 +109,19 @@ describe('shellChange: reading back an unknown outcome', () => {
 });
 
 describe('ShellDialog', () => {
+  it.each([
+    ['stays in the folder the old one was in', { cwd: '/srv/my app' }, [{ cwd: '/srv/my app' }]],
+    ['starts in the home folder when that one is gone', { cwd: '/gone' }, [{ cwd: '/gone' }, {}]],
+    ['takes no folder of another machine along', { cwd: '/srv', is_ssh: true, ssh_host: 'h', ssh_user: 'u' }, [{}]],
+  ])('the new shell %s', async (_n, row, starts) => {
+    const user = userEvent.setup();
+    const { onClose } = open({ sessions: () => answers.ok([sess(row)]) });
+    await within(dialog()).findByText(/terminal-3 runs/);
+    await pick(user, 'zsh');
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(sent.filter((x) => x.method === 'POST').map((x) => x.body)).toEqual(starts.map((x) => ({ terminal_id: 3, exclusive: true, shell: 'zsh', ...x })));
+  });
+
   it('says what runs now, offers the other shells, then ends terminal-3 and starts it on the pick: the tile reloads once', async () => {
     const user = userEvent.setup();
     const { onClose, onChanged } = open({});
@@ -309,9 +322,9 @@ describe('ShellDialog', () => {
 
   it('a start refused: the action only starts the shell again (terminal-3 is never ended twice)', async () => {
     const user = userEvent.setup();
-    const { world, onClose } = open({ start: answers.refused(400, 'BAD_SHELL') });
+    const { world, onClose } = open({ start: answers.refused(400, 'BAD_REQUEST') });
     await pick(user, 'zsh');
-    expect(await within(dialog()).findByText('terminal-3 ended, but the new shell did not start (BAD_SHELL). You can try to start it again.')).toBeInTheDocument();
+    expect(await within(dialog()).findByText('terminal-3 ended, but the new shell did not start (BAD_REQUEST). You can try to start it again.')).toBeInTheDocument();
     world.start = answers.ok({ success: true });
     await user.click(within(dialog()).getByRole('button', { name: 'Start zsh' }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
@@ -456,11 +469,11 @@ describe('ShellDialog: one record per change', () => {
     await within(dialog()).findByText(/Starting the new shell may have gone through/);
     world.sessions = () => answers.ok([]);
     await user.click(within(dialog()).getByRole('button', { name: /Check again/ }));
-    world.start = answers.refused(400, 'BAD_SHELL');
+    world.start = answers.refused(400, 'BAD_REQUEST');
     await user.click(await within(dialog()).findByRole('button', { name: 'Start again' }));
     expect(await within(dialog()).findByText(/the first start may still land/)).toBeInTheDocument();
     expect(dialog().querySelector('[data-outcome]')?.getAttribute('data-outcome')).toBe('pending');
-    expect(within(dialog()).queryByText(/did not start \(BAD_SHELL\)/)).toBeNull();
+    expect(within(dialog()).queryByText(/did not start \(BAD_REQUEST\)/)).toBeNull();
     expect(within(dialog()).getByRole('button', { name: /Check again/ })).toBeInTheDocument();
     expect(within(dialog()).getByRole('button', { name: 'Start again' })).toBeInTheDocument();
     expect(methods()).toEqual(['DELETE', 'POST', 'POST']);

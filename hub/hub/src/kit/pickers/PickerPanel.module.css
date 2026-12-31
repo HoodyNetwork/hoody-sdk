@@ -42,7 +42,7 @@
 .list {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-half);
+  gap: var(--pop-row-gap);
   margin: 0;
   padding: 0;
 }
@@ -64,14 +64,14 @@
 .group {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-half);
+  gap: var(--pop-row-gap);
 }
 
 /* The one group label shape: the same declarations as Select's .sectionHead and Menu group labels. */
 .groupTitle {
   padding: var(--sp-2) var(--pop-row-x) var(--sp-1);
   background: var(--hx-table-head-bg);
-  color: var(--hx-ink);
+  color: var(--hx-title);
   font: var(--t-group);
 }
 
@@ -85,7 +85,7 @@
   margin-block-start: var(--gap-section);
   padding: var(--pad-row-y) var(--pad-row-x);
   border: 0;
-  border-radius: var(--r-2);
+  border-radius: var(--r-btn-wide);
   background: var(--hx-table-head-bg);
   color: var(--hx-ink);
   font: var(--t-group);
@@ -104,7 +104,13 @@
   border-inline-start-color: var(--hx-selected-bar);
 }
 
+/* The tick stands at the row's end, so the rows start on the edge also while nothing is picked. */
+.single .text {
+  flex: 1;
+}
+
 .single .dot {
+  order: 1;
   display: grid;
   place-items: center;
 }
@@ -136,7 +142,8 @@
   display: flex;
   align-items: flex-start;
   gap: var(--sp-2);
-  padding: var(--pad-row-y) var(--pad-row-x);
+  padding: var(--sp-1) var(--pop-row-x);
+  font: var(--t-body);
   border-radius: var(--r-1);
   color: var(--hx-ink);
   cursor: pointer;

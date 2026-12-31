@@ -20,7 +20,7 @@ const refusal = (code: string, status: number, details: Record<string, unknown> 
  * when `named`). `lost`: a cancel's answer is lost, and the job ends as given (or stays pending); `onCancel` runs on each
  * cancel; `goneOnce`: the next poll reads 404; `badOnce`: the next poll's answer is unreadable (500); `authBad`: that many login reads are unreadable; `holdAuth`: login reads wait in `authHeld`; `stored`: what login reads say, when set; `startEmpty`: the next start answers without a job. A completed job stores the login.
  */
-function agent({ named = true, held = null as string | null, lost = null as 'complete' | 'cancelled' | 'pending' | null } = {}) {
+function agent({ named = true, held = null as string | null, hasLink = false, lost = null as 'complete' | 'cancelled' | 'pending' | null } = {}) {
   const byKey = new Map<string, string>();
   const jobs = new Map<string, { code: string; state: string }>();
   if (held) jobs.set(held, { code: 'HELD-0000', state: 'pending' });
@@ -68,7 +68,8 @@ function agent({ named = true, held = null as string | null, lost = null as 'com
         return Promise.resolve(refusal('job_not_found', 404));
       }
       const j = jobs.get(id);
-      return Promise.resolve(j ? ok({ state: j.state, user_code: j.code }) : refusal('job_not_found', 404));
+      const link = hasLink && id === held ? { verification_uri: 'https://auth.openai.com/codex/device' } : {};
+      return Promise.resolve(j ? ok({ state: j.state, user_code: j.code, ...link }) : refusal('job_not_found', 404));
     },
     oauthCancel: (id: string) => {
       cancels.push(id);
@@ -106,9 +107,9 @@ function envWith(): providers.Env {
   };
 }
 
-// The code itself sits in a SecretField; the waiting screen is its steps line and the code field.
+// The code itself sits in a SecretField; the waiting screen is the line that says so and the code field.
 async function waiting() {
-  expect(await screen.findByText(strings['gpt.steps'])).toBeInTheDocument();
+  expect(await screen.findByText(strings['gpt.waiting'], { exact: false })).toBeInTheDocument();
   expect(screen.getByText(strings['gpt.code'])).toBeInTheDocument();
 }
 
@@ -129,12 +130,18 @@ describe('ChatGPT sign-in: one attempt, one key', () => {
     expect(a.cancels).toEqual([]);
   });
 
-  it('a sign-in open elsewhere is followed, and can be cancelled and started again', async () => {
-    const a = agent({ held: 'j9' });
+  it.each([true, false])('a sign-in open elsewhere can be restarted (has link: %s)', async (hasLink) => {
+    const a = agent({ held: 'j9', hasLink });
     render(<ChatGptSetup {...props(a.api, envWith())} />);
     await waiting();
     expect(a.polled).toContain('j9');
-    await userEvent.click(screen.getByRole('button', { name: strings['gpt.restart'] }));
+    const restart = screen.getByRole('button', { name: strings['gpt.restart'] });
+    const actions = restart.parentElement!.querySelectorAll('a,button');
+    const tail = [restart, screen.getByRole('button', { name: strings['gpt.cancel'] })];
+    expect([...actions]).toEqual(hasLink
+      ? [screen.getByRole('link', { name: strings['gpt.open'] }), screen.getByRole('button', { name: 'Copy link' }), ...tail]
+      : tail);
+    await userEvent.click(restart);
     await waitFor(() => expect(a.polled).toContain('j1'));
     await waiting();
     expect(screen.queryByRole('button', { name: strings['gpt.restart'] })).toBeNull();
@@ -256,7 +263,7 @@ describe('ChatGPT sign-in: restart and the code after a lost cancel or another j
     await userEvent.click(screen.getByRole('button', { name: strings['gpt.restart'] }));
     expect(await screen.findByText(strings['gpt.unconfirmedTitle'])).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /check/i }));
-    expect(await screen.findByText(strings['gpt.steps'])).toBeInTheDocument();
+    expect(await screen.findByText(strings['gpt.waiting'], { exact: false })).toBeInTheDocument();
     const j9 = a.jobs.get('j9');
     if (j9) j9.state = 'complete';
     await tick();
@@ -405,7 +412,7 @@ describe('ChatGPT sign-in: restart and the code after a lost cancel or another j
     await userEvent.click(await screen.findByRole('button', { name: strings['gpt.again'] }));
     await waitFor(() => expect(a.starts).toEqual(['k-1', 'k-2']));
     await waitFor(() => expect(a.polled.filter((x) => x === 'j9').length).toBe(3));
-    expect(screen.getByText(strings['gpt.steps'])).toBeInTheDocument();
+    expect(screen.getByText(strings['gpt.waiting'], { exact: false })).toBeInTheDocument();
     expect(screen.queryByText(strings['gpt.code'])).toBeNull();
     // Restart: j9 is cancelled while another tab opens jB, which this attempt then follows: its code shows.
     a.hooks.onCancel = () => void a.jobs.set('jB', { code: 'NEXT-0001', state: 'pending' });

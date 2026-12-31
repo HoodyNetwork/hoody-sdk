@@ -15,13 +15,13 @@ const hints = () => screen.queryAllByTestId('notify-hint').map((e) => e.getAttri
 
 describe('notification hints', () => {
   it('a pending server order shows the purchase hint under its terms', async () => {
-    await renderPage(page, { path: '/billing?view=servers&tab=reservations&rsel=r01' });
+    await renderPage(page, { state: 'many', path: '/billing?view=servers&tab=reservations&rsel=r01' });
     expect(await screen.findByText(strings['res.detail.terms'])).toBeInTheDocument();
     expect(hints()).toEqual(['purchase']);
   });
 
   it('a delivered order shows no hint', async () => {
-    await renderPage(page, { path: '/billing?view=servers&tab=reservations&rsel=r03' });
+    await renderPage(page, { state: 'many', path: '/billing?view=servers&tab=reservations&rsel=r03' });
     expect(await screen.findByText(strings['res.detail.terms'])).toBeInTheDocument();
     expect(hints()).toEqual([]);
   });

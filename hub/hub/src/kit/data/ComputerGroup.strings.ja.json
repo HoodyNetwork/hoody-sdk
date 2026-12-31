@@ -1,0 +1,7 @@
+{
+  "start": "起動",
+  "restart": "再起動",
+  "update": "更新",
+  "away.off_other": "{{count}}台のコンピューターが稼働していません",
+  "away.mixed_other": "{{count}}台のコンピューターが準備できていません"
+}

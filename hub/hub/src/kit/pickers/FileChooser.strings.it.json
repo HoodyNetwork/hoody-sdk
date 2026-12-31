@@ -19,6 +19,7 @@
   "fc.topAt": "Cartella radice ({{root}})",
   "fc.recentPlaces": "Posizioni recenti",
   "fc.recentFiles": "File recenti",
+  "fc.recentGone": "{{name}} non è più in questa cartella.",
   "fc.recentOn": "{{name}} su {{computer}}",
   "fc.where": "Cartelle",
   "fc.crumbsMore": "Cartelle intermedie",

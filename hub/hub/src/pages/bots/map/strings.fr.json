@@ -1,0 +1,19 @@
+{
+  "switch": "Affichage des tâches",
+  "list": "Liste",
+  "map": "Plan",
+  "label": "{{bot}} et ses tâches",
+  "last": "Dernier message",
+  "failed": "Échec du dernier workflow",
+  "step": "Étape {{at}} sur {{of}}",
+  "nothingSaid": "Aucun message pour le moment",
+  "answer": "Répondre",
+  "openOf": "Ouvrir la discussion de {{name}}",
+  "write": "Écrire",
+  "more_one": "{{count}} autre demande",
+  "more_many": "{{count}} autres demandes",
+  "more_other": "{{count}} autres demandes",
+  "empty": "Aucune tâche pour le moment",
+  "emptyBody": "Écrivez à {{bot}}. Chaque tâche lancée apparaît ici, reliée par une ligne.",
+  "writeBot": "Écrire à {{bot}}"
+}

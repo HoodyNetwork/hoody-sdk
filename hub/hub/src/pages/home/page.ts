@@ -1,6 +1,7 @@
-// Manifest of the home page (PageManifest, src/kit/page.ts). Discovered by glob: nothing
-// else registers it. Status 'ready'.
+// Manifest of the first page, the overview of AI & Bots (PageManifest, src/kit/page.ts). Its id is still 'home' (kit/firstPage.ts).
+// Discovered by glob: nothing else registers it. Status 'ready'.
 import { definePage } from '@kit';
+import { FIRST_PAGE } from '@kit/firstPage';
 import { hostEnv, isStandalone } from '@core';
 import strings from './strings.en.json';
 
@@ -17,20 +18,21 @@ if (hostEnv().browserPage && !isStandalone()) {
 }
 
 export default definePage({
-  id: 'home',
-  path: '/home',
+  id: FIRST_PAGE,
+  path: '/overview',
   title: 'title',
-  description: 'Home: what needs you, your computer and its programs, your realms, shortcuts and widgets, and a quick ask for the agent. New accounts start with a welcome and first steps.',
-  nav: { group: 'main', order: 0, icon: 'page-home', label: 'nav' },
+  description: 'The overview of AI & Bots, the first page of the Hub: what needs you, what your Bots and agents work on, what they finished, and your computers. New accounts follow the setup of their first computer here.',
+  nav: { group: 'main', order: 0, icon: 'hoody-bots', label: 'nav' },
   layout: 'dashboard',
   wallpaper: 'clear',
   load: () => import('./view'),
+  searchHide: { load: () => import('./searchHide') },
   status: 'ready',
   sensitive: false,
   strings,
   commands: [
-    { id: 'open', label: 'cmd.open' },
-    { id: 'customize', label: 'cmd.customize', to: '/home?customize=1', keywords: ['widgets', 'cards', 'dashboard'] },
-    { id: 'intro', label: 'cmd.intro', to: '/home?intro=1', keywords: ['welcome', 'tour', 'start', 'help', 'realms'] },
+    { id: 'open', label: 'cmd.open', keywords: ['home', 'start', 'overview'] },
+    { id: 'customize', label: 'cmd.customize', to: '/overview?customize=1', keywords: ['widgets', 'cards', 'dashboard'] },
+    { id: 'intro', label: 'cmd.intro', to: '/overview?intro=1', keywords: ['welcome', 'tour', 'start', 'help', 'realms'] },
   ],
 });

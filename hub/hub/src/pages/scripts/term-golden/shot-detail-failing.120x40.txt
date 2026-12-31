@@ -1,17 +1,17 @@
  ▐━┓ HOODY HUB            Scripts                                ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  ‹ Scripts  Esc
- Computers             │  Order status  ✗ Failing                                                                   [⋯]
- Files                 │  /orders/:id  ·  atlas
+ Computers             │  Build status  ✗ Failing                                                                   [⋯]
+ Files                 │  /builds/:id  ·  atlas
  Bots                  │
  Email               3 │   Overview   Code   Test   Settings
  Domains               │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
  Board                 │                                                                                              █
  Demo                  │  Address pattern                                                                             █
  Vault                 │  People and programs call your script at this address.                                       █
-                       │  https://atlas-exec-1.cloud.example.test/orders/:id [copy] ⓘ                                 █
+                       │  https://atlas-exec-1.cloud.example.test/builds/:id [copy] ⓘ                                 █
 On atlas ▾             │                                                                                              █
- Programs              │  Computer  atlas                                 Schedule  None                              █
- Schedules             │  File      orders/[id].ts                        Key       Protected                         █
+ Programs & apps       │  Computer  atlas                                 Schedule  None                              █
+ Schedules             │  File      builds/[id].ts                        Key       Protected                         █
 ▌Scripts               │                                                                                              █
  Logs                  │                                                                                              █
  Tunnels               │  Last 24 hours                                                        [Open failures in Logs]█
@@ -24,7 +24,7 @@ On atlas ▾             │                                                    
                        │
                        │  500
                        │  19 days ago                                                                     See the call
-Account                │  TypeError: order.items is undefined
+Account                │  TypeError: build.steps is undefined
  Plans & Billing       │
  Referrals             │
  Keys and tokens       │  404
@@ -34,7 +34,7 @@ Account                │  TypeError: order.items is undefined
                        │
  + Rent servers        │  500
  Guide                 │  19 days ago                                                                     See the call
- Support             2 │  TypeError: order.items is undefined
+ Support             2 │  TypeError: build.steps is undefined
                        │  ─────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                         [▷ Try it]  [✦ Fix with the assistant]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

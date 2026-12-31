@@ -1,5 +1,5 @@
 // The top bar names the page only when the page draws no header of its own: a page with a page header (Vault) shows its
-// name once, in the header; a page with none (AI, Board) keeps its name in the top bar, so no page is left untitled.
+// name once, in the header; a page with none (Board) keeps its name in the top bar, so no page is left untitled.
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
 
@@ -19,9 +19,11 @@ test('a page with a header: the name is in the header, not in the top bar', asyn
   expect(rest).toContain('Vault');
 }, 180_000);
 
-test('a page with no header (AI): the top bar keeps its name', async () => {
-  const { top } = await topOf('ai');
-  expect(top).toContain(' AI ');
+// AI has had a header of its own since its chats are its first page: "Chats", with the computer they are on.
+test('AI: its header names it, so the top bar does not', async () => {
+  const { top, rest } = await topOf('ai');
+  expect(top).not.toMatch(/ (AI|Chats) /);
+  expect(rest.split('\n')[0]).toMatch(/│ {2}Chats {2}\[atlas ▾\]/);
 }, 180_000);
 
 test('a canvas page with no header (Board): the top bar keeps its name', async () => {
@@ -42,8 +44,8 @@ for (const page of ['vault', 'bots']) {
   test(`${page} 120x40: no two blank rows in a row between its blocks`, async () => {
     s = await renderPage({ page, fx: null, cols: 120, rows: 40 });
     const frame = await s.settle();
-    expect(frame).toMatch(page === 'vault' ? /\d+ entries · / : /Working now/);
-    expect(doubleBlanks(frame).filter((r) => /entries · |Working now|Search/.test(r))).toEqual([]);
+    expect(frame).toMatch(page === 'vault' ? /\d+ entries\s+\[↻ Refresh\]/ : /Working now/);
+    expect(doubleBlanks(frame).filter((r) => /\d+ entries\s+\[|Working now|Search/.test(r))).toEqual([]);
   }, 180_000);
 }
 

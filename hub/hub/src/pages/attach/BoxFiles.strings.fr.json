@@ -1,0 +1,19 @@
+{
+  "att.lines_one": "{{n}} ligne · ajoutée comme texte",
+  "att.lines_many": "{{n}} de lignes · ajoutées comme texte",
+  "att.lines_other": "{{n}} lignes · ajoutées comme texte",
+  "att.resized": "Taille réduite ({{from}} → {{to}})",
+  "att.imgBig": "{{name}} fait {{size}}. La taille maximale est de 4 MB par image. Impossible de réduire celle-ci à cette taille.",
+  "att.imgMany": "{{name}} n’a pas été ajouté : 4 images maximum par message.",
+  "att.bodyFull": "{{name}} n’a pas été ajouté : le message dépasserait la taille maximale d’envoi (environ 7,5 MB au total).",
+  "att.textBig": "{{name}} fait {{size}}. Les fichiers texte de 24 KB maximum sont ajoutés au message. Pour un fichier plus volumineux, indiquez à votre agent son emplacement sur l’ordinateur ou ajoutez-le à cet ordinateur via Fichiers.",
+  "att.notText": "{{name}} n’est ni une image ni un fichier texte.",
+  "att.empty": "{{name}} est vide.",
+  "att.textMany": "{{name}} n’a pas été ajouté : 3 fichiers texte maximum par message.",
+  "att.textFull": "{{name}} n’a pas été ajouté : le message et ses fichiers texte dépasseraient 28 KB.",
+  "att.readFail": "Impossible de lire {{name}}.",
+  "att.skipped": "{{name}} n’a pas été lu : 10 fichiers maximum à la fois.",
+  "att.imgBroken": "{{name}} semble être une image, mais il ne peut pas être lu comme tel et n’a pas été ajouté.",
+  "att.tooLong": "Le message et ses fichiers dépassent la taille maximale d’envoi. Retirez un fichier ou raccourcissez le texte.",
+  "att.reading": "Lecture de vos fichiers. Le message ne peut être envoyé qu’après leur ajout."
+}

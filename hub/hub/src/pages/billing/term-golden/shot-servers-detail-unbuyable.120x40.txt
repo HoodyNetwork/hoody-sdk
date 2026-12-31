@@ -1,39 +1,39 @@
- ▐━┓ HOODY HUB            Plans & Billing                        ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │   Plans   Bare metal   Wallet & usage   Documents
- Computers             │  ────────━━━━━━━━━━━━─────────────────────────────────────────────────────────────────────────
+ ▐━┓ HOODY HUB            Billing                                ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │   Wallet & usage   Plans   Bare metal   Documents
+ Computers             │  ─────────────────────────━━━━━━━━━━━━────────────────────────────────────────────────────────
  Files                 │
- Bots                  │  │ ✗ Bright Lynx: On hold — deleted in 6 days (Nov 17, 2026 UTC)                    [Pay now]
- Email               3 │  ‹ Plans & Billing  Esc
- Domains               │  Intel Xeon E-2124  ● Not for sale                                                           █
- Board                 │  Ashburn, Virginia, United States · delivery time not listed                                 █
- Demo                  │                                                                                              █
- Vault                 │  Delivery  Delivery time is not listed.                                                      █
-                       │                                                                                              █
-On atlas ▾             │  CPU                Memory      Storage    Bandwidth                                         █
- Programs              │  2 / 4              4 GB        80 GB      1 Gbit/s                                          █
- Schedules             │  cores / threads    DDR4 ECC    SSD        Unlimited traffic                                 █
- Scripts               │                                                                                              █
+ Bots                2 │  ‹ Billing  Esc
+ Email               3 │  Intel Xeon E-2124  ● Not for sale                                                           █
+ Addresses             │  Ashburn, Virginia, United States · delivery time not listed                                 █
+ Apps                  │                                                                                              █
+ Board                 │  Delivery  Delivery time is not listed.                                                      █
+ Browsers              │                                                                                              █
+ Demo                  │  CPU                Memory      Storage    Bandwidth                                         █
+ Vault                 │  2 / 4              4 GB        80 GB      1 Gbit/s                                          █
+                       │  cores / threads    DDR4 ECC    SSD        Unlimited traffic                                 █
+On atlas ▾             │                                                                                              █
+ Programs              │                                                                                              █
+ Schedules             │  Processor                                                                                   █
+ Scripts               │  Geekbench multi-core  8,000                                                                 █
  Logs                  │                                                                                              █
- Tunnels               │  Processor                                                                                   █
- Notes                 │  Geekbench multi-core  8,000                                                                 █
- AI    Waiting for you │                                                                                              █
- VMs                   │                                                                                              █
-                       │  Memory                                                                                      █
-                       │  Size and type  4 GB DDR4 ECC                                                                █
-                       │  Speed          3,200 MHz                                                                    █
+ Tunnels               │                                                                                              █
+ Notes                 │  Memory                                                                                      █
+ AI    Waiting for you │  Size and type  4 GB DDR4 ECC                                                                █
+ VMs                   │  Speed          3,200 MHz                                                                    █
                        │                                                                                              █
                        │                                                                                              █
                        │  Network                                                                                     █
-Account                │  Bandwidth        1 Gbit/s                                                                   █
-▌Plans & Billing       │  Monthly traffic  Unlimited                                                                  █
- Referrals             │  IPv4 addresses   1                                                                          █
- Keys and tokens       │
- API                   │
- Notifications      26 │  Machine
- Account               │  Machine           A whole machine with Hoody, only yours
-                       │  Built for         General use
- + Rent servers        │  Computers         By default, as many as it holds
- Guide                 │  Virtual machines  With KVM, on supported machines
+                       │  Bandwidth        1 Gbit/s                                                                   █
+Account                │  Monthly traffic  Unlimited                                                                  █
+▌Billing               │  IPv4 addresses   1                                                                          █
+ Referrals             │                                                                                              █
+ Keys and tokens       │                                                                                              █
+ API                   │  Machine
+ Notifications      17 │  Machine           A whole machine with Hoody, only yours
+ Account               │  Built for         General use
+                       │  Computers         By default, as many as it holds
+ + Rent servers        │  Virtual machines  With KVM, inside your computers
+ Guide                 │
  Support             2 │  ─────────────────────────────────────────────────────────────────────────────────────────────
                        │  This server isn't for sale right now.
 hub.example.test       │                                                                          [See similar servers]

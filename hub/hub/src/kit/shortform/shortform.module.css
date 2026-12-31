@@ -1,0 +1,435 @@
+/* A short form: one column, 20 between the questions, 8 between a name and its field. */
+.form {
+  display: grid;
+  gap: var(--sp-5);
+  min-inline-size: 0;
+}
+
+.field {
+  display: grid;
+  align-content: start;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+}
+
+.label {
+  color: var(--hx-ink);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  line-height: 20px;
+}
+
+.optional {
+  color: var(--hx-muted-text);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-5) var(--sp-4);
+}
+
+@media (width >= 600px) {
+  .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* The usual answers stand beside each other, each as wide as its words; the chosen one has the ring, no tick. */
+.times.times {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.times > label { flex: none; }
+.times > label > :last-child { display: none; }
+.times > [role="group"] { flex: 1 0 100%; }
+
+.onOff {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+}
+
+.error {
+  margin: 0;
+  color: var(--hx-danger);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* Names and answers, unfolded: a name of 112 px, its answer or answers beside it. */
+.facts {
+  display: grid;
+  gap: var(--sp-3);
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.facts > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-half) var(--sp-3);
+}
+
+@media (width >= 600px) {
+  .facts > div { grid-template-columns: 112px minmax(0, 1fr); }
+}
+
+.facts dt { color: var(--hx-muted-text); }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+.facts dd > p { margin: 0; }
+
+.line {
+  margin: 0;
+  color: var(--hx-muted-text);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* ── Two ways to begin, side by side: a picture of 32, a name, a few words, and the ring that is filled where it is chosen ── */
+.ways {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-2);
+}
+
+.way {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-block-size: 72px;
+  padding: 10px var(--sp-4);
+  border: 1px solid var(--hx-line-strong);
+  border-radius: var(--r-1);
+  background: var(--hx-card);
+  cursor: pointer;
+}
+
+.way:hover { border-color: var(--hx-blue-text); }
+
+.way[data-on] {
+  border-color: var(--hx-blue-text);
+  background: color-mix(in srgb, var(--hx-blue-text) 7%, var(--hx-card));
+  box-shadow: inset 0 0 0 var(--bw) var(--hx-blue-text);
+}
+
+.way:has(:focus-visible) {
+  outline: 2px solid var(--hx-focus);
+  outline-offset: 2px;
+}
+
+.way:has(:disabled) {
+  opacity: .6;
+  cursor: default;
+}
+
+.way > input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.way > svg { flex: none; }
+
+.wayWords {
+  display: grid;
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.wayWords > b { color: var(--hx-title); font-weight: 600; line-height: 22px; }
+
+.wayWords > span {
+  color: var(--hx-muted-text);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.ring {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 20px;
+  block-size: 20px;
+  border: 1px solid var(--hx-line-strong);
+  border-radius: 50%;
+}
+
+.way[data-on] > .ring {
+  border-color: var(--hx-blue);
+  background: var(--hx-blue);
+  color: var(--hx-card);
+}
+:root[data-hx-theme="dark"] .way[data-on] > .ring {
+  border-color: var(--night-blue);
+  background: var(--night-blue);
+}
+
+/* ── The shelf: figures of 64 side by side, five in a row; on a phone one under the other ── */
+.shelf {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--sp-2) 0;
+  margin-inline: calc(-1 * var(--sp-2));
+}
+
+.stand {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  min-block-size: 148px;
+  padding: 14px var(--sp-1) var(--sp-2);
+  border: 0;
+  border-radius: var(--r-1);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+
+.stand:hover,
+.stand:focus-visible { background: var(--hx-hover); }
+
+.stand:focus-visible {
+  outline: 2px solid var(--hx-focus);
+  outline-offset: -2px;
+}
+
+.stand > :is(svg, [data-bot-figure][data-size]) { margin-block-end: var(--sp-2); }
+
+.stand > b {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.stand > span {
+  color: var(--hx-muted-text);
+  font-size: 14px;
+  line-height: 18px;
+}
+
+@media (width < 600px) {
+  .way { gap: 10px; padding-inline: 10px; }
+  .way > .ring { display: none; }
+
+  .shelf {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    margin: 0;
+  }
+
+  .stand {
+    grid-template-columns: 44px minmax(0, 1fr);
+    align-content: center;
+    justify-items: start;
+    min-block-size: 58px;
+    padding: 6px var(--sp-1);
+    text-align: start;
+  }
+
+  .stand > :is(svg, [data-bot-figure][data-size]) {
+    grid-row: 1 / 3;
+    align-self: center;
+    inline-size: 32px;
+    block-size: 32px;
+    margin: 0;
+  }
+}
+
+/* ── One large question, and what belongs to it on the lower edge of its box ── */
+.ask {
+  margin: 0;
+  color: var(--hx-title);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 26px;
+}
+
+.box {
+  display: grid;
+  border: 1px solid var(--hx-line-strong);
+  border-radius: var(--r-1);
+  background: var(--field-light, var(--hx-card));
+}
+
+.box:focus-within { border-color: var(--hx-blue-text); }
+.box:has(textarea:focus) { box-shadow: inset 0 0 0 var(--bw) var(--hx-blue-text); }
+.box[data-wrong] { border-color: var(--hx-danger); }
+.box[data-wrong]:has(textarea:focus) { box-shadow: inset 0 0 0 var(--bw) var(--hx-danger); }
+
+/* The box has the one frame, also while the text in it has the focus or is wrong. */
+.box textarea {
+  --focus-ring: 0 0 transparent;
+
+  min-block-size: 112px;
+  border: 0;
+  background: none;
+  outline: none;
+  resize: none;
+}
+
+.edge {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+  min-inline-size: 0;
+  padding: 0 var(--sp-2) var(--sp-2);
+}
+
+.edge > * { min-inline-size: 0; max-inline-size: 100%; }
+.edge button[data-size="toolbar"]:not([data-hovered], [data-invalid], [aria-expanded="true"]) { border-color: transparent; background: none; }
+
+/* The choices there have no frame: the name (told.tsx) stands over their sign. */
+.edge [data-short-named] { gap: 0; }
+.edge [data-short-named] > span { padding-inline-start: var(--sp-3); }
+/* From the last letter or arrow of one to the sign of the next it is the same everywhere: each sign stands 12 px in, under its name. */
+.edge > [data-short-named] button[data-size="toolbar"] { padding-inline-start: calc(var(--sp-3) - var(--sp-px)); }
+.edge [data-short-named] + [data-short-named] { margin-inline-start: calc(-1 * var(--sp-1)); }
+
+/* The thinking level has the type of the model and the computer beside it; off, it has no plate under the pointer either. */
+.edge [data-short-named] [data-think-level] { gap: var(--sp-2); padding-inline: calc(var(--sp-3) - var(--sp-px)) var(--sp-2); font-size: 15px; font-weight: 550; }
+.edge [data-short-named] [data-think-level][aria-disabled="true"] { --plate: transparent; }
+
+/* ── What goes on after the press: the window's middle ── */
+.sight {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-4);
+  padding-block: var(--sp-7);
+  text-align: center;
+}
+
+.sight > h3 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 28px;
+  overflow-wrap: anywhere;
+}
+
+.sight > p {
+  max-inline-size: 460px;
+  margin: 0;
+  color: var(--hx-muted-text);
+  text-wrap: balance;
+}
+
+/* Its steps: as wide as a list needs, their words at the start. */
+.goes { inline-size: min(100%, 460px); }
+.goes > * { text-align: start; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .works { animation: works 900ms steps(2, jump-none) infinite; }
+}
+
+@keyframes works {
+  to { transform: translateY(-3px); }
+}
+
+/* ── Two quiet ways out above a form, and the foot of a window: what can be set at the start, the button at the end ── */
+.turn,
+.base {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2) var(--sp-4);
+}
+
+.base { inline-size: 100%; }
+.base > :last-child { margin-inline-start: auto; }
+
+.baseStart {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  flex: 1 1 200px;
+  gap: var(--sp-1) var(--sp-2);
+  min-inline-size: 0;
+}
+
+.set {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-2);
+  min-inline-size: 0;
+}
+
+.set > * { min-inline-size: 0; max-inline-size: 100%; }
+
+@media (width < 600px) {
+  .base { column-gap: var(--sp-2); }
+  .baseStart { flex-basis: 0; }
+  .set:not(:has([data-short-named])) { column-gap: var(--sp-1); }
+  .moreAndRights { gap: 0; }
+  .moreAndRights > .more { gap: var(--sp-1); padding-inline: var(--sp-1); }
+  .moreAndRights > .more:first-child { margin-inline-start: calc(-1 * var(--sp-1)); }
+  .moreAndRights > .rights { gap: 6px; line-height: 18px; }
+  .edge { gap: var(--sp-1) 0; padding-inline: var(--sp-1); }
+  .edge button[data-size="toolbar"],
+  .edge [data-short-named] [data-think-level] { gap: 6px; }
+  /* A little closer, and still alike: the three stay in one row. */
+  .edge [data-short-named] [data-think-level] { padding-inline-end: calc(var(--sp-2) - 2 * var(--sp-px)); }
+  .edge [data-short-named] + [data-short-named] { margin-inline-start: calc(-1 * (var(--sp-2) + 2 * var(--sp-px))); }
+}
+
+.quiet button:not([data-hovered], :hover, [data-focus-visible], [data-pressed]),
+.quiet button:not([data-hovered], :hover, [data-focus-visible], [data-pressed]) * {
+  border-block-end-color: transparent;
+  color: var(--hx-muted-text);
+  text-decoration: none;
+}
+
+.said { flex: 1 0 100%; }
+.said:empty { display: none; }
+
+.more {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-block-size: 36px;
+  padding-inline: var(--sp-2);
+  border: 0;
+  border-radius: var(--r-1);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+/* "More" and the rights stand together, also where the foot takes a second line. */
+.moreAndRights {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-inline-size: 0;
+}
+
+.moreAndRights > .rights {
+  color: var(--hx-muted-text);
+  font-size: 14px;
+  font-weight: 400;
+  text-align: start;
+}
+
+.moreAndRights > .rights:hover { color: inherit; }
+.more:first-child { margin-inline-start: calc(-1 * var(--sp-2)); }
+.more:hover { background: var(--hx-hover); }
+.more:focus-visible { outline: 2px solid var(--hx-focus); }
+.more[aria-expanded="true"] > svg { rotate: 180deg; }
+
+.rest {
+  padding-block-start: var(--sp-5);
+  border-block-start: 1px solid var(--hx-line);
+}

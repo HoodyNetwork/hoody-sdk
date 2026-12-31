@@ -4,18 +4,15 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { act, cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { WORLD_NOW, answers, reply, type FixtureRequest } from '@core';
-import tableStrings from '@kit/data/DataTable.strings.en.json';
 import { MB_MAIN, MB_WORK } from './fixtures';
+import { WAIT, lineOf as rowOf, listed, search } from './list.testkit';
 import page from './page';
 import { routes } from './routes';
 import strings from './strings.en.json';
 
-const WAIT = { timeout: 8000 };
 afterEach(() => cleanup());
 const NOW = Math.floor(WORLD_NOW / 1000);
 const id24 = (prefix: string, n: number) => prefix + n.toString(16).padStart(24 - prefix.length, '0');
-const rowOf = (id: string) => document.querySelector<HTMLElement>(`tr[data-row-id="${CSS.escape(id)}"]`);
-const search = (r: Awaited<ReturnType<typeof renderPage>>) => r.router.state.location.search as Record<string, string | undefined>;
 
 /** The world's Sent emails (fixtures.ts makeMessages: index i is in Sent when i >= 6, i % 11 === 0 and neither spam nor
  *  trash), their send ids and times. */
@@ -74,7 +71,7 @@ describe('Sent\'s Delivery column reads on as far as the rows shown', () => {
 describe('a +tag belongs to the mailbox it was picked in', () => {
   it('another mailbox picked straight away clears the tag', async () => {
     const r = await renderPage(page, { path: `/mail?group=0&mb=${MB_MAIN}&tag=github` });
-    await screen.findAllByRole('row', undefined, WAIT);
+    await listed(1);
     expect(search(r).tag).toBe('github');
     await act(async () => { await r.router.navigate({ href: `/mail?group=0&mb=${MB_WORK}&tag=github` } as never); });
     await waitFor(() => expect(search(r).tag).toBeUndefined(), WAIT);
@@ -83,7 +80,7 @@ describe('a +tag belongs to the mailbox it was picked in', () => {
 
   it('the same mailbox keeps it', async () => {
     const r = await renderPage(page, { path: `/mail?group=0&mb=${MB_MAIN}&tag=github` });
-    await screen.findAllByRole('row', undefined, WAIT);
+    await listed(1);
     await act(async () => { await r.router.navigate({ href: `/mail?group=0&mb=${MB_MAIN}&tag=github&unread=1` } as never); });
     await waitFor(() => expect(search(r).unread).toBe('1'), WAIT);
     expect(search(r).tag).toBe('github');
@@ -91,17 +88,13 @@ describe('a +tag belongs to the mailbox it was picked in', () => {
 
   it('the conversation view (the default) says to pick one mailbox too, and offers +tag once one is picked', async () => {
     const r = await renderPage(page, { path: '/mail' });
-    await userEvent.click(await screen.findByRole('button', { name: new RegExp(tableStrings['filters.title']) }, WAIT));
-    const mailbox = await screen.findByRole('button', { name: new RegExp(`^${strings['filter.mailbox']}`) }, WAIT);
-    expect(screen.queryByText(strings['filter.tag'])).toBeNull();
-    await userEvent.click(mailbox);
+    await userEvent.click(await screen.findByRole('button', { name: strings['inbox.filters'] }, WAIT));
     expect(await screen.findByText(strings['filter.tagPickBox'], undefined, WAIT)).toBeInTheDocument();
-    // One Escape closes the menu, one the Filters.
+    expect(screen.queryByText(strings['filter.tag'])).toBeNull();
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByText(strings['filter.tagPickBox'])).toBeNull(), WAIT);
-    await userEvent.keyboard('{Escape}');
     await act(async () => { await r.router.navigate({ href: `/mail?mb=${MB_MAIN}` } as never); });
-    await userEvent.click(await screen.findByRole('button', { name: new RegExp(tableStrings['filters.title']) }, WAIT));
-    expect(await screen.findByText(strings['filter.tag'], undefined, WAIT)).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('button', { name: strings['inbox.filters'] }, WAIT));
+    expect((await screen.findAllByText(strings['filter.tag'], undefined, WAIT)).length).toBeGreaterThan(0);
   });
 });

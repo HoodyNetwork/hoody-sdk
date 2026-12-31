@@ -1,6 +1,8 @@
 // A radio label picks the card. Fields inside its detail keep their own focus and arrow keys.
 import { useId, type ReactNode } from 'react';
 import { Icon, type IconName } from '../icons';
+import type { PixelSignName } from '../PixelSign';
+import { CardPicture } from './CardPicture';
 import { useFieldLock } from './lock';
 import s from './ChoiceCards.module.css';
 
@@ -15,6 +17,8 @@ export interface ChoiceCard<V extends string = string> {
   name: string;
   flag?: ReactNode;
   icon?: IconName;
+  /** A picture in the icon's place, for a few large cards; two names stand one before the other. Give it to all cards of a list or to none. */
+  picture?: PixelSignName | readonly [PixelSignName, PixelSignName];
   /** One sentence explaining the effect of this option. */
   line?: string;
   /** Short, non-interactive hint at the end of the label. */
@@ -67,7 +71,8 @@ export function ChoiceCards<V extends string>({ label, value, onChange, isDisabl
             <div key={o.row ?? o.value} className={s.choice} data-choice={o.value} data-selected={selected ? '' : undefined} data-disabled={disabled ? '' : undefined}>
               <label className={s.head}>
                 <input type="radio" aria-label={o.name} aria-describedby={description || undefined} name={id} value={o.value} checked={selected} disabled={disabled} onChange={() => onChange(o.value)} />
-                {o.icon && <span className={s.mark} aria-hidden="true"><Icon name={o.icon} /></span>}
+                {o.picture ? <span className={s.mark} data-picture="" aria-hidden="true"><CardPicture of={o.picture} /></span>
+                  : o.icon && <span className={s.mark} aria-hidden="true"><Icon name={o.icon} /></span>}
                 <span className={s.text}>
                   <span className={s.name}>{o.name}{o.flag != null && <span id={base + '-flag'}>{o.flag}</span>}</span>
                   {o.line && <span id={base + '-line'} className={s.line}>{o.line}</span>}

@@ -57,7 +57,6 @@ describe('Logs sentences that state a fact', () => {
     expect(table['stop.cut']).not.toMatch(/size/);
     expect(table['live.idle']).not.toMatch(/without use/);
     expect(table['live.overflow']).not.toMatch(/^More than/);
-    expect(table['spike']).not.toMatch(/few minutes/);
     expect(table['ex.all']).not.toMatch(/^Everything/);
     // The restart that helps, and the Guide, are buttons beside it now (bands.test.tsx).
     expect(table['st.update']).toBe('This computer needs an update before the Hub can show its logs.');

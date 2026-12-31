@@ -4,7 +4,8 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { boot } from '@core/test/env';
-import { ICON_NAMES, Icon } from '../icons';
+import { ICON_NAMES } from '../icons';
+import { MenuSign } from './MenuSign';
 import { ActionMenu, type MenuEntry } from './Overlays';
 
 beforeEach(async () => {
@@ -38,8 +39,8 @@ const markup = (el: Element) => {
   };
   return el.outerHTML.replace(ID_ATTRS, (_m, attr: string, v: string) => `${attr}="${v.split(' ').filter(Boolean).map((x) => name(x, REF_ATTRS.has(attr))).join(' ')}"`);
 };
-// Which kit icon an svg is: the kit's svg carries no name, so it is matched by viewBox and body against every kit icon
-// rendered the same way. A body two icons share reads as both names; one no kit icon has reads "?".
+// Which kit icon an svg stands for: it carries no name, so it is matched by viewBox and body against the menu's sign of
+// every kit icon rendered the same way. A body two icons share reads as both names; one no kit icon has reads "?".
 const iconName = (() => {
   let byBody: Map<string, string> | undefined;
   const key = (svg: Element) => `${svg.getAttribute('viewBox')}|${svg.innerHTML}`;
@@ -47,7 +48,7 @@ const iconName = (() => {
     if (!svg) return '';
     if (!byBody) {
       const box = document.createElement('div');
-      const r = render(<>{ICON_NAMES.map((n) => <Icon key={n} name={n} />)}</>, { container: box });
+      const r = render(<>{ICON_NAMES.map((n) => <MenuSign key={n} icon={n} />)}</>, { container: box });
       const svgs = [...box.querySelectorAll('svg')];
       if (svgs.length !== ICON_NAMES.length) throw new Error(`rendered ${svgs.length} icons for ${ICON_NAMES.length} names`);
       const m = new Map<string, string>();
@@ -92,7 +93,7 @@ const RICH: MenuEntry[] = [
 
 // The plain menu below (Grid, Rows with R, a separator, Equalise) as markup() reads it, taken from a recorded run.
 const PLAIN_MARKUP = [
-  '<div id="id1" class="menu" data-rac="" aria-labelledby="ext:button:Layout@5" aria-label="Layout" role="menu" tabindex="-1" data-collection="id2">',
+  '<div id="id1" data-list-fade="" class="menu" data-rac="" aria-labelledby="ext:button:Layout@5" aria-label="Layout" role="menu" tabindex="-1" data-collection="id2">',
   '<section class="section" data-rac="" role="group">',
   '<div class="item" data-rac="" id="id3" role="menuitem" aria-labelledby="id4" tabindex="0" data-collection="id2" data-key="a" data-react-aria-pressable="true" data-focused="true" data-focus-visible="true"><span class="labels"><span class="label" id="id4" slot="label">Grid</span></span></div>',
   '<div class="item" data-rac="" id="id5" role="menuitem" aria-labelledby="id6" tabindex="-1" data-collection="id2" data-key="c" data-react-aria-pressable="true"><span class="labels"><span class="label" id="id6" slot="label">Rows</span></span><kbd class="kbd">R</kbd></div></section>',
@@ -147,13 +148,13 @@ describe('ActionMenu checked items', () => {
 
   // Compared as markup, with icons, shortcuts, a description, a copy item, a disabled reason and a
   // danger item, not only by roles and group count.
-  it('a rich menu without checked items reads as the plain menu always has (fixed baseline)', async () => {
+  it('a rich menu without checked items reads as the plain menu does: a copy and a dangerous entry have their sign (fixed baseline)', async () => {
     const it_ = (label: string, more: Partial<{ line: string; icon: string; kbd: string; disabled: boolean; danger: boolean }> = {}) =>
       ({ role: 'menuitem', label, line: '', icon: '', kbd: '', disabled: false, danger: false, ...more });
     expect(summary(await open(RICH))).toEqual([
-      { sep: false, items: [it_('Grid', { icon: 'copy', kbd: 'G' }), it_('Rename…', { line: 'Pick a new name' }), it_('Copy id')] },
+      { sep: false, items: [it_('Grid', { icon: 'copy', kbd: 'G' }), it_('Rename…', { line: 'Pick a new name' }), it_('Copy id', { icon: 'copy' })] },
       { sep: true, items: [it_('Restart', { line: 'Stop it first', disabled: true })] },
-      { sep: true, items: [it_('Delete', { danger: true })] },
+      { sep: true, items: [it_('Delete', { icon: 'trash', danger: true })] },
     ]);
   });
 

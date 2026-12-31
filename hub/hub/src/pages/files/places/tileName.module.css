@@ -1,0 +1,10 @@
+/* As wide as its tile, whatever the name: the lines are measured against it (TileName.tsx). */
+.name {
+  display: block;
+  inline-size: 100vw;
+  max-inline-size: 100%;
+}
+
+.line {
+  white-space: nowrap;
+}

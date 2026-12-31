@@ -10,6 +10,7 @@ import page from "./page";
 import { sent, sshSetBodies } from "./fixtures";
 import { checkSshKey } from "./ssh-logic";
 import strings from "./strings.en.json";
+import { openSshField, SSH_PATH } from "./testSsh";
 
 const ch = (code: number): string => String.fromCharCode(code);
 const IDEO = ch(0x3000);
@@ -27,9 +28,8 @@ describe("Keys tab, a pasted key's spaces", () => {
 
   async function openBox(): Promise<number> {
     sshSetBodies.length = 0;
-    await renderPage(page, { state: "sshMakeUse" });
-    await userEvent.click(await screen.findByRole("tab", { name: new RegExp(strings["tab.ssh"]) }));
-    await userEvent.click(await screen.findByRole("button", { name: strings["ssh.set"] }));
+    await renderPage(page, { state: "sshMakeUse", path: SSH_PATH });
+    await openSshField("set");
     await userEvent.click(box());
     return sent.setSsh;
   }

@@ -10,7 +10,7 @@
  Vault                 │    realm. Open another one from Computers.
                        │
 On this computer ▾     │
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

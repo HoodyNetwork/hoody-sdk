@@ -1,0 +1,5 @@
+{
+  "reading": "Lecture du dossier",
+  "failed": "Impossible de lire ce dossier",
+  "all": "Les {{count}} éléments"
+}

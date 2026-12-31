@@ -1,0 +1,15 @@
+{
+  "box.model": "Modelo",
+  "box.default": "{{name}}, modelo padrão",
+  "box.busy": "Ele está trabalhando. O que você escolher aqui vale a partir da sua próxima mensagem.",
+  "box.waits": "Ele aguarda sua resposta. O que você escolher aqui vale depois disso.",
+  "box.later": "Muda quando esta resposta terminar",
+  "box.comes": "Este chat mantém o agente dele, {{name}}. A conversa vai junto.",
+  "box.fresh": "Este chat mantém o agente dele, {{name}}. O novo começa vazio.",
+  "box.goOn": "Continuar em um novo chat com {{name}}",
+  "box.saving": "Alterando o modelo…",
+  "box.failed": "O modelo não mudou. Tente de novo.",
+  "box.refused": "Ele ainda está trabalhando, por isso o modelo não mudou. Tente de novo quando esta resposta terminar.",
+  "box.unproven": "O modelo pode ter mudado.",
+  "box.check": "Verificar de novo"
+}

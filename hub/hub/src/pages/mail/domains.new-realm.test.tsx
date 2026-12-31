@@ -20,7 +20,7 @@ async function addDomain(shell?: { realms: []; realmId: string; computers: []; s
   });
   const d = await screen.findByRole('dialog', { name: new RegExp(strings['domain.add']) }, WAIT);
   await userEvent.type(within(d).getByRole('textbox', { name: new RegExp(strings['domain.name']) }), 'brand.example.test');
-  await userEvent.click(within(d).getByRole('button', { name: strings['domain.addGo'] }));
+  await userEvent.click(within(d).getByRole('button', { name: strings['domain.add'] }));
   await waitFor(() => expect(bodies.length).toBeGreaterThan(0), WAIT);
   return bodies;
 }

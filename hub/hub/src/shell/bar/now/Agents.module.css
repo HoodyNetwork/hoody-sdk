@@ -1,0 +1,42 @@
+/* Under the Bot's name, beside a thin line that belongs to the Bot's face. */
+.agents[aria-label] {
+  margin-inline-start: var(--sp-6);
+  padding-inline-start: var(--sp-3);
+  border-inline-start: var(--bw) solid var(--hx-line);
+}
+
+.agent {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-block-size: 36px;
+  padding-inline: var(--sp-2);
+  color: var(--hx-ink);
+  font: var(--t-body);
+  text-decoration: none;
+  outline: none;
+}
+
+.agent[data-hovered] { background: var(--menu-hover); text-decoration: none; }
+.agent[data-focus-visible] {
+  outline: var(--bw-2) solid var(--hx-focus);
+  outline-offset: -2px;
+}
+
+.name {
+  flex: 1;
+  overflow: hidden;
+  min-inline-size: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agent small {
+  flex: none;
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+@media (width < 768px) {
+  .agent { min-block-size: 44px; }
+}

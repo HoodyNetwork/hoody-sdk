@@ -14,14 +14,16 @@
 //   - A worktree change (sent from Branches.tsx Worktrees) too: its Check again reads the folder's worktrees and
 //     status. A plain remove git refused says where Remove anyway is (its own, second confirm).
 import { FREE } from '../logic';
-import { refusal, useChangesVersion, type SourceResult } from '@core';
-import { formatTime, ActionMenu, Band, Button, ConfirmDialog, Facts, OutcomeBanner, Row, Stack, TextButton, TextField, useStrings, type Fact } from '@kit';
+import { refusal, useChangesVersion, useCore, type SourceResult } from '@core';
+import { formatTime, ActionMenu, Band, Button, ConfirmDialog, Facts, InfoTip, OutcomeBanner, Row, SrOnly, Stack, TextButton, TextField, useStrings, useWindow, type Fact } from '@kit';
+import { metaModelName } from '@kit/agent/headName';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { matchingCommit, wordsOf, type CommitPushAnswer, type CommitStep, type PushStep, type SyncDirection, type SyncStep } from './commit';
 import { useRepoBranches, useRepoIdentity, useRepoLog, useRepoStatus, type FolderAt } from './data';
+import { messageBox } from './kept';
 import type { AccountFailure, Branch, RepoStatus } from './logic';
 import {
-  anyUnknown, answerOf, freshBranches, freshWorktrees, isBranchAnswer, isBranchOp, isForcedPush, isWorktreeAnswer, isWorktreeOp, keepMessage, replyOf, sentMessage, useRepoWorktrees, useRepoWrites, useSuggest, useSuggestModel,
+  anyUnknown, answerOf, freshBranches, freshWorktrees, isBranchAnswer, isBranchOp, isForcedPush, isWorktreeAnswer, isWorktreeOp, keepMessage, readFolderAgain, replyOf, sentMessage, useRepoWorktrees, useRepoWrites, useSuggest, useSuggestModel,
   type BranchAnswer, type BranchOp, type WorktreeOp, type Worktree, type WriteAnswer, type WriteNames, type WriteOp, type WriteVars,
 } from './writes';
 import strings from './strings.en.json';
@@ -57,18 +59,6 @@ export const createdIn = (a: WriteAnswer): boolean =>
 /** What a held write shows when its answer is gone (a reload, another mount): every step unknown. */
 const unknownAnswer = (v: WriteNames): WriteAnswer => answerOf(v, { kind: 'lost' });
 
-/** The commit message being written. The folder's page keeps it, so it stands when the person looks at the history or another
- *  tab and comes back; only the box that shows it is drawn again for a letter. */
-function messageBox() {
-  let text = '';
-  const listeners = new Set<() => void>();
-  return {
-    get: () => text,
-    set: (next: string) => { text = next; for (const l of [...listeners]) l(); },
-    subscribe: (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; },
-  };
-}
-
 /** The folder's writes and the band's state, shared by the head, the band and the commit box. */
 export function useFolderWrites(at: FolderAt) {
   const writes = useRepoWrites(at);
@@ -77,6 +67,7 @@ export function useFolderWrites(at: FolderAt) {
     const vars: WriteVars = { ...at, ...v, sentAt: Date.now() };
     const r = (await writes.runners[vars.op].run(vars)) as SourceResult<unknown>;
     const reply = replyOf(r);
+    if (reply && r.outcome !== 'done') void readFolderAgain();
     if (reply) keepMessage(r.hold, vars.message);
     const refused = reply ? undefined : refusal({ kind: r.outcome, ...(r.code ? { code: r.code } : {}) });
     // An earlier send's hold (READ_BACK_FIRST, HELD_BY_OTHER) is that send's: the band keeps showing it.
@@ -118,14 +109,15 @@ export function useFolderWrites(at: FolderAt) {
     if (freed) setLast(null);
     return freed;
   }, [held]);
-  const [message] = useState(messageBox);
+  const { account } = useCore();
+  const message = useMemo(() => messageBox(account, at), [account, at]);
   return { at, writes, send, shown, answer, mine, clear, stopTracking, message };
 }
 export type FolderWrites = ReturnType<typeof useFolderWrites>;
 
 // ── head: Sync, ⋯ (Pull, Push) ─────────────────────────────────────────────────────────────
 
-export function SyncActions({ flow }: { flow: FolderWrites }) {
+export function SyncActions({ flow, refresh }: { flow: FolderWrites; /** Reads the folder again; absent: not offered here. */ refresh?: { readonly run: () => void; readonly busy: boolean; /** When it was last read, as a sentence. */ readonly read: string } }) {
   const t = useStrings(strings);
   const { writes } = flow;
   // The folder the page shows (its computer, realm and path): a Push again asked in one folder is sent there or nowhere.
@@ -135,6 +127,8 @@ export function SyncActions({ flow }: { flow: FolderWrites }) {
   const [pushAfter, setPushAfter] = useState<string | null>(null);
   // Push anyway: the folder it was asked in (sent there or nowhere), only while git's refusal is the answer shown.
   const [forcing, setForcing] = useState<string | null>(null);
+  const [forceOpen, showForce] = useWindow('push-anyway');
+  const [againOpen, showAgain] = useWindow('push-again');
   const isHeld = !!writes.held;
   // The refusal offered (its send's time) and core's change version when it was first shown. Every send on a shared lock
   // is held while it is out, in this mount, another page of the folder or another tab, and holding or freeing one moves
@@ -155,7 +149,7 @@ export function SyncActions({ flow }: { flow: FolderWrites }) {
   }, [pushAfter, here, writes.blocked, flow]);
   const push = async () => {
     // Pushing again while a write is held: the person stops tracking it first (the confirm says so).
-    if (isHeld) { setAsking({ here, hold: writes.held?.hold }); return; }
+    if (isHeld) { setAsking({ here, hold: writes.held?.hold }); showAgain(true); return; }
     await flow.send({ op: 'sync', direction: 'push' });
   };
   const waiting = pushAfter === here;
@@ -170,14 +164,16 @@ export function SyncActions({ flow }: { flow: FolderWrites }) {
           { id: 'pull', label: t('write.pull'), description: t('write.pullHelp'), isDisabled: disabled, ...(disabled ? { disabledReason: t(isHeld ? 'write.heldReason' : 'write.busyReason') } : {}), onAction: () => void flow.send({ op: 'sync', direction: 'pull' }) },
           { id: 'push', label: t('write.push'), description: t('write.pushHelp'), isDisabled: writes.busy || !writes.ok || waiting, ...(writes.busy || waiting ? { disabledReason: t('write.busyReason') } : {}), opens: isHeld, onAction: () => void push() },
           ...(canForce
-            ? [{ id: 'pushAnyway', label: t('write.pushAnyway'), description: t('write.pushAnywayHelp'), tone: 'danger' as const, opens: true, isDisabled: disabled, ...(disabled ? { disabledReason: t(isHeld ? 'write.heldReason' : 'write.busyReason') } : {}), onAction: () => setForcing(here) }]
+            ? [{ id: 'pushAnyway', label: t('write.pushAnyway'), description: t('write.pushAnywayHelp'), tone: 'danger' as const, opens: true, isDisabled: disabled, ...(disabled ? { disabledReason: t(isHeld ? 'write.heldReason' : 'write.busyReason') } : {}), onAction: () => { setForcing(here); showForce(true); } }]
             : []),
+          ...(refresh ? [{ id: 'read', label: t('repo.refresh'), description: refresh.read, isDisabled: refresh.busy, onAction: refresh.run }] : []),
         ]}
       />
       <ConfirmDialog
+        sign="projects"
         overlayId="ai-folders-push-force"
-        isOpen={forcing === here && canForce}
-        onOpenChange={(open) => { if (!open) setForcing(null); }}
+        isOpen={forceOpen && forcing === here && canForce}
+        onOpenChange={(open) => { if (!open) { setForcing(null); showForce(false); } }}
         title={t('write.pushForce.title')}
         body={t('write.pushForce.body')}
         confirmLabel={t('write.pushForce.confirm')}
@@ -186,20 +182,23 @@ export function SyncActions({ flow }: { flow: FolderWrites }) {
         onConfirm={() => {
           const asked = forcing;
           setForcing(null);
+          showForce(false);
           if (asked !== here || !canForce || disabled) return;
           void flow.send({ op: 'sync', direction: 'push', force: true });
         }}
       />
       <ConfirmDialog
+        sign="projects"
         overlayId="ai-folders-push-again"
-        isOpen={!!asking && asking.here === here}
-        onOpenChange={(open) => { if (!open) setAsking(null); }}
+        isOpen={againOpen && !!asking && asking.here === here && asking.hold === writes.held?.hold}
+        onOpenChange={(open) => { if (!open) { setAsking(null); showAgain(false); } }}
         title={t('write.pushAgain.title')}
         body={t('write.pushAgain.body')}
         confirmLabel={t('write.pushAgain.confirm')}
         onConfirm={() => {
           const asked = asking;
           setAsking(null);
+          showAgain(false);
           // Only the write it was asked about, in the folder it was asked in.
           if (!asked || asked.here !== here || asked.hold !== writes.held?.hold) return;
           void (async () => {
@@ -225,6 +224,11 @@ function accountWords(t: T, a: AccountFailure | undefined): string | null {
   return a ? t(`account.${a}` as const) : null;
 }
 
+/** Why a step did not go through, in a sentence, for the codes a person can meet; null: the code itself is shown. */
+function codeWords(t: T, code: string): string | null {
+  return code === 'diverged' ? t('write.why.diverged') : code === 'unsafe_push_destination' ? t('write.why.notGitHub') : code === 'detached_head' ? t('write.why.detached') : null;
+}
+
 function commitWords(t: T, c: CommitStep, mine?: string): string {
   if (c.account) return accountWords(t, c.account)!;
   switch (c.state) {
@@ -243,7 +247,7 @@ function pushWords(t: T, p: PushStep, brief = false): string {
     case 'pushed': return t('write.push.pushed');
     case 'failed': return p.reason && !brief ? t('write.push.failedReason', { reason: p.reason }) : t('write.push.failed');
     case 'unknown': return t('write.push.unknown');
-    default: return p.code ? t('write.notRunCode', { code: p.code }) : t('write.notRun');
+    default: return p.code ? codeWords(t, p.code) ?? t('write.notRunCode', { code: p.code }) : t('write.notRun');
   }
 }
 
@@ -251,7 +255,7 @@ function stepWords(t: T, s: SyncStep, brief = false): string {
   if (s.account) return `${t('write.step.failed')}: ${accountWords(t, s.account)}`;
   switch (s.state) {
     case 'done': return t('write.step.done');
-    case 'failed': return s.code ? t('write.step.failedCode', { code: s.code }) : s.reason && !brief ? t('write.step.failedReason', { reason: s.reason }) : t('write.step.failed');
+    case 'failed': return s.code ? codeWords(t, s.code) ?? t('write.step.failedCode', { code: s.code }) : s.reason && !brief ? t('write.step.failedReason', { reason: s.reason }) : t('write.step.failed');
     case 'unknown': return t('write.step.unknown');
     default: return t('write.notRun');
   }
@@ -441,8 +445,9 @@ export function WriteBand({ flow, at }: { flow: FolderWrites; at: FolderAt }) {
   const steps = stepFacts(t, answer, shown.mine);
   // The banner is the live region (role alert/status): it carries what happened as one sentence, so a screen reader
   // hears the step results too; the facts below repeat them as rows, with git's output (the output row and a failure
-  // reason), which the banner leaves out.
-  const known = summaryOf(t, answer, shown.mine, shown.answer ? undefined : t('write.lost', { time: timeOf(shown.vars.sentAt) }));
+  // reason), which the banner leaves out. The rows stand right under it, so to the eye the sentence is said once, by them.
+  // Without an answer the note also says since when nothing came back, which no row does.
+  const known = shown.answer ? <SrOnly>{summaryOf(t, answer, shown.mine)}</SrOnly> : summaryOf(t, answer, shown.mine, t('write.lost', { time: timeOf(shown.vars.sentAt) }));
   const items = [...steps, ...checks.items];
   const doNotCommitAgain = answer.op === 'commitPush' && answer.answer.doNotCommitAgain;
   const match = checks.match;
@@ -503,7 +508,21 @@ export function WriteBand({ flow, at }: { flow: FolderWrites; at: FolderAt }) {
 type Suggested =
   | { readonly kind: 'ok'; readonly model: string; readonly cost: string }
   | { readonly kind: 'nothing' }
+  /** The model is at its limit; `until`: when the agent said it works again (ms), null when it named no time. */
+  | { readonly kind: 'limited'; readonly until: number | null }
   | { readonly kind: 'failed' };
+
+/** How many rows the message box takes: a suggestion often has a second paragraph, and nobody commits words they do not see. About 40
+ *  characters fit in a row beside the changed files. */
+export const messageRows = (message: string): number =>
+  Math.min(8, Math.max(2, message.split('\n').reduce((n, line) => n + Math.max(1, Math.ceil(line.length / 40)), 0)));
+
+/** Why no suggestion came. A limit of the model only by the agent's own code: a 429 without it can be anybody's on the way. */
+function noSuggestion(r: { readonly outcome: string; readonly code?: string; readonly retryAfter?: number } | null): Suggested {
+  if (r?.outcome === 'failed' && r.code === 'nothing_to_commit') return { kind: 'nothing' };
+  if (r?.outcome === 'failed' && r.code === 'rate_limited') return { kind: 'limited', until: r.retryAfter ? Date.now() + r.retryAfter * 1000 : null };
+  return { kind: 'failed' };
+}
 
 /** What the suggestion cost: its price when the agent reported one; "included" only for Hoody Free at 0 (the agent also
  *  answers 0 when the provider does not price the call); otherwise that the price was not reported. */
@@ -522,7 +541,7 @@ export function suggestSpec(configured: string | undefined, unreadable: boolean)
 }
 
 /** The commit box of the Repository tab's Changes: the message, Commit and push, Commit, Suggest a message. */
-export default function CommitBox({ flow, at }: { flow: FolderWrites; at: FolderAt }) {
+export default function CommitBox({ flow, at, count = 0 }: { flow: FolderWrites; at: FolderAt; /** How many files the commit takes; 0: not known. */ count?: number }) {
   const t = useStrings(strings);
   const box = flow.message;
   const message = useSyncExternalStore(box.subscribe, box.get, box.get);
@@ -554,23 +573,33 @@ export default function CommitBox({ flow, at }: { flow: FolderWrites; at: Folder
       const text = data ? wordsOf(data.message) : undefined;
       if (text && box.get() !== was) return;
       if (text) { box.set(text); setSuggested({ kind: 'ok', model: spec, cost: costWords(t, data!.cost_usd, spec) }); }
-      else setSuggested(r?.outcome === 'failed' && r.code === 'nothing_to_commit' ? { kind: 'nothing' } : { kind: 'failed' });
+      else setSuggested(noSuggestion(r));
     } finally { setSuggesting(false); }
   };
-  const description = suggested?.kind === 'ok' ? t('write.suggested', { model: suggested.model, cost: suggested.cost })
+  const description = suggested?.kind === 'ok' ? t('write.suggested', { model: metaModelName(suggested.model), cost: suggested.cost })
     : suggested?.kind === 'nothing' ? t('write.suggestNothing')
+    : suggested?.kind === 'limited' ? (suggested.until === null ? t('write.suggestLimited') : t('write.suggestLimitedAt', { time: formatTime(suggested.until) }))
     : suggested?.kind === 'failed' ? t('write.suggestFailed')
     : writes.held ? t('write.blocked')
-    : spec ? `${t('write.messageHelp')} ${t('write.suggestHelp', { model: spec })}` : t('write.messageHelp');
+    : undefined;
   const empty = !message.trim();
-  // The box heads the Changes view of the Repository tab: the field's label names it, the actions follow it.
+  // The box stands under the changed files: the field's label names it, the actions follow it. What a suggestion sends and costs stands
+  // behind the sign beside it.
   return (
     <Stack gap={2}>
-      <TextField label={t('write.message')} multiline rows={3} value={message} onChange={box.set} description={description} isDisabled={writes.busy || suggesting} />
-      <Row gap={2} wrap>
-        <Button size="sm" variant="primary" onPress={() => void send('commitPush')} isDisabled={blocked || empty} busy={writes.runners.commitPush.busy}>{t('write.commitPush')}</Button>
-        <Button size="sm" variant="secondary" onPress={() => void send('commit')} isDisabled={blocked || empty} busy={writes.runners.commit.busy}>{t('write.commit')}</Button>
+      <TextField label={t('write.message')} multiline rows={messageRows(message)} value={message} onChange={box.set} description={description} isDisabled={writes.busy || suggesting} />
+      <Row gap={1}>
         <TextButton icon="sparkle" onPress={() => void ask()} isDisabled={!spec || suggesting || blocked}>{t('write.suggest')}</TextButton>
+        {spec ? <InfoTip subject={t('write.suggestAbout')} text={t('write.suggestHelp', { model: metaModelName(spec) })} /> : null}
+      </Row>
+      <Row gap={1} wrap>
+        <Button size="sm" variant="primary" onPress={() => void send('commitPush')} isDisabled={blocked || empty} busy={writes.runners.commitPush.busy || writes.runners.commit.busy}>{t('write.commitPush')}</Button>
+        <ActionMenu
+          label={t('write.commitMore')}
+          size="sm"
+          items={[{ id: 'commit', label: t('write.commit'), description: t('write.commitHelp'), isDisabled: blocked || empty, ...(blocked || empty ? { disabledReason: t(writes.held ? 'write.heldReason' : writes.busy ? 'write.busyReason' : 'write.needsMessage') } : {}), onAction: () => void send('commit') }]}
+        />
+        {count ? <InfoTip subject={t('write.commit')} text={t('write.takesHelp')}>{t('write.takes', { count })}</InfoTip> : null}
       </Row>
     </Stack>
   );

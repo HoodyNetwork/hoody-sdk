@@ -124,7 +124,7 @@ describe('Email on the receiving plan, no mailbox yet', () => {
     expect(screen.queryByText(ZERO, { exact: false })).toBeNull();
     expect(screen.queryByRole('button', { name: UPGRADE })).toBeNull();
     await userEvent.click(within(bandOf(RECV)!).getByRole('button', { name: GET }));
-    await waitFor(() => expect(r.router.state.location.pathname).toBe('/home'), WAIT);
+    await waitFor(() => expect(r.router.state.location.pathname).toBe('/overview'), WAIT);
     expect(r.router.state.location.search).toMatchObject({ setup: '1' });
   });
 
@@ -149,7 +149,7 @@ describe('Email on the receiving plan, its one mailbox in use', () => {
     expect(bandOf(MORE)!.textContent).toContain(FULL1);    expect(screen.queryByRole('button', { name: UPGRADE })).toBeNull();
     expect(screen.queryByText(NEEDS)).toBeNull();
     await userEvent.click(within(bandOf(MORE)!).getByRole('button', { name: GET }));
-    await waitFor(() => expect(r.router.state.location.pathname).toBe('/home'), WAIT);
+    await waitFor(() => expect(r.router.state.location.pathname).toBe('/overview'), WAIT);
   });
 
   it('the inbox says receive only with the free server', async () => {
@@ -214,10 +214,11 @@ describe('Email on the receiving plan, its one mailbox in use', () => {
       const words = home ? RECV : strings['freeServer.receiveOnlyNoHome'];
       for (const [path, title] of [['/mail?new=1', 'compose.title'], [`/mail?reply=${MB_MAIN}/m0001`, 'compose.replyTitle'], [`/mail?fwd=${MB_MAIN}/m0001`, 'compose.forwardTitle']] as const) {
         await renderPage(page, { rules: ONE, path });
-        const d = await screen.findByRole('dialog', { name: strings[title] }, WAIT);
+        const d = await screen.findByRole('region', { name: strings[title] }, WAIT);
         await waitFor(() => expect(within(d).getAllByText(words).length).toBeGreaterThan(0), WAIT);
         expect(off(within(d).getByRole('button', { name: strings['compose.send'] }))).toBe(true);
-        expect(within(d).queryAllByRole('button', { name: GET }).length).toBe(home ? 1 : 0);
+        // A link: it opens beside the email that is being written.
+        expect(within(d).queryAllByRole('link', { name: new RegExp(`^${GET}`) }).length).toBe(home ? 1 : 0);
         expect(within(d).queryByRole('button', { name: UPGRADE })).toBeNull();
         cleanup();
       }

@@ -1,6 +1,7 @@
 // infoFor: only a live tile of a computer in the selected realm's list gets frame and share addresses; a stopped,
 // unknown or gone tile gets none (the view never frames it). Two tiles of one session get numbered frame titles.
 import { describe, expect, it } from 'vitest';
+import { portAddress } from '@core';
 import type { Catalog } from '../embed/catalog';
 import catalog from '../embed/catalog.ui.json';
 import type { BoardComputer } from '../computers';
@@ -31,6 +32,13 @@ describe('infoFor', () => {
     expect(infoFor('s', tile('c2'), ctx, one)).toMatchObject({ url: null, shareUrl: null });
     expect(infoFor('s', tile('c9'), ctx, one)).toMatchObject({ state: 'gone', url: null, shareUrl: null });
     expect(infoFor('s', tile('c1'), { ...ctx, computers: null, failed: true }, one)).toMatchObject({ state: 'unknown', url: null });
+  });
+  it('a picture at its own address: framed while its computer runs, that computer\'s card while it does not; any other web page as before', () => {
+    const at = (x: BoardComputer, program = 'files') => ({ url: `${portAddress({ id: 'p1' }, { id: x.id, server_name: 'n12' }, 1, program)}/srv/logo.png`, name: 'logo.png' });
+    expect(infoFor('s', at(live), ctx, one)).toMatchObject({ state: 'live', computer: null, url: at(live).url });
+    expect(infoFor('s', at(stopped), ctx, one)).toMatchObject({ state: 'stopped', computer: { id: 'c2' }, computerName: 'cedar', name: 'logo.png', url: null, shareUrl: at(stopped).url });
+    expect(infoFor('s', at(stopped), { ...ctx, computers: null }, one)).toMatchObject({ state: 'live', url: at(stopped).url });
+    expect(infoFor('s', at(stopped, 'exec'), ctx, one)).toMatchObject({ state: 'live', url: at(stopped, 'exec').url });
   });
   it('a number above 9999 (an older launch) is refused and says the highest number that opens; 9999 has its address', () => {
     for (const program of ['terminal', 'display'] as const) {

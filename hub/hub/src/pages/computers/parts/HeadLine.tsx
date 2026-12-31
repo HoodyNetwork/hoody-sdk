@@ -6,6 +6,7 @@ export function HeadLine({ children }: { children: ReactNode }) {
   return <span className={s.headLine}>{children}</span>;
 }
 
-export function HeadItem({ children }: { children: ReactNode }) {
-  return <span className={s.headItem}>{children}</span>;
+/** `address`: it holds an address, which is what gives way where there is little room. */
+export function HeadItem({ children, address }: { children: ReactNode; address?: boolean }) {
+  return <span className={s.headItem} data-address={address ? '' : undefined}>{children}</span>;
 }

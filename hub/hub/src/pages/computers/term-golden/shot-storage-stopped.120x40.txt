@@ -10,7 +10,7 @@
  Vault                 │  ──────────────────────────────────────────────────────────────────────────━━━━━━━━━──────────
                        │  ── Connected storage ────────────────────────────────────────────────────────────────────────
 On atlas ▾             │  · The computer is stopped
- Programs              │    Start the computer to see or change its storage.
+ Programs & apps       │    Start the computer to see or change its storage.
  Schedules             │     ▷ Start
  Scripts               │
  Logs                  │

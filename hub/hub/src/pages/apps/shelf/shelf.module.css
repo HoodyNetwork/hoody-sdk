@@ -1,0 +1,123 @@
+/* The shelf: apps by their own logos. One card shape in even rows; the first app carries the one yellow button. */
+.logo { display: grid; flex: none; place-items: center; inline-size: var(--logo); block-size: var(--logo); color: var(--hx-ink); }
+.logo > :is(svg, img) { display: block; box-sizing: border-box; inline-size: 100%; block-size: 100%; object-fit: contain; }
+/* A logo with a version of its own for the dark ground shows the one that fits; one without stands on a calm plate there. */
+:root:not([data-hx-theme="dark"]) .logo > [data-on="dark"], :root[data-hx-theme="dark"] .logo > [data-on="light"] { display: none; }
+:root[data-hx-theme="dark"] .logo[data-plate="dark"] > img, :root:not([data-hx-theme="dark"]) .logo[data-plate="light"] > img { padding: var(--sp-1); border-radius: var(--r-swatch); background: var(--hx-ink); }
+/* One whose dark version is the same drawing in white, or turned over, needs no second file. */
+:root[data-hx-theme="dark"] .logo[data-made="white"] > img { filter: brightness(0) invert(1); }
+:root[data-hx-theme="dark"] .logo[data-made="invert"] > img { filter: invert(1); }
+
+.seek { display: flex; gap: var(--sp-3); margin-block: -28px calc(-1 * var(--sp-2)); }
+/* Under a head with its sentence. */
+.seek[data-said] { margin-block-start: calc(-1 * var(--sp-5)); }
+.seek > :first-child { flex: 1; min-inline-size: 0; }
+.seek > :first-child > * { inline-size: 100%; max-inline-size: none; }
+/* In a narrow window the two choices give way, so nothing covers the search field: first the kind, whose words are short, then
+   the computer. */
+.seek > :first-child { min-inline-size: 200px; }
+.seek > .kind { flex-shrink: 9; min-inline-size: 128px; }
+.seek > :last-child { flex-shrink: 1; min-inline-size: 0; }
+.seek > :last-child > :first-child { flex: none; }
+
+.more { display: grid; gap: var(--sp-3); }
+.more h2 { margin: 0; color: var(--hx-title); font: 600 16px/24px var(--font-text); letter-spacing: -.02em; }
+
+/* The tiles are the boxes: they stand on the page's own ground, with the stepped corners of the areas (kit/look .surface:
+   the line below, the card 1 px inside it). Rows inside a framed area have no box of their own. */
+.tile, .first { position: relative; display: flex; box-sizing: border-box; min-inline-size: 0; }
+/* One line: the logo, the name with its line under it, the buttons. The menu's "..." comes over the end of the words. */
+.tile, .first { isolation: isolate; display: grid; grid-template: auto auto / auto minmax(0, 1fr) auto; column-gap: var(--sp-3); align-content: center; align-items: center; justify-items: start; min-block-size: 72px; padding: var(--sp-3) var(--sp-4); text-align: start; }
+:is(.tile, .first) > :is(.logo, .blank) { grid-area: 1 / 1 / -1; }
+:is(.tile, .first) > .name { grid-area: 1 / 2; }
+:is(.tile, .first) > .what { grid-area: 2 / 2; }
+.tile::before, .first::before, .tile::after, .first::after {
+  content: ""; position: absolute; z-index: -1; inset: 0;
+  background: color-mix(in srgb, var(--hx-ink) 17%, var(--hx-bg));
+  clip-path: var(--pro-card, var(--own-steps));
+  --own-steps: polygon(12px 0, calc(100% - 12px) 0, calc(100% - 12px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 12px, 100% 12px, 100% calc(100% - 12px), calc(100% - 4px) calc(100% - 12px), calc(100% - 4px) calc(100% - 4px), calc(100% - 12px) calc(100% - 4px), calc(100% - 12px) 100%, 12px 100%, 12px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 12px), 0 calc(100% - 12px), 0 12px, 4px 12px, 4px 4px, 12px 4px);
+}
+.tile::after, .first::after { inset: 1px; background: linear-gradient(var(--runs, transparent), var(--runs, transparent)), var(--hx-card); }
+/* An app that runs stands on a quiet ground of its own, in every look; its point and its word say it too (--run-* of
+   kit/tokens.css; Objects has a mint of its own for it, the points too). */
+:is(.tile, .first)[data-runs] { --runs: var(--run-ground); }
+:is(.tile, .first)[data-runs]::before { background: var(--run-line); }
+:is(.tile, .first)[data-runs] > :is(.logo, .letter) { border-radius: var(--r-1); background: var(--run-plate); box-shadow: 0 0 0 4px var(--run-plate); }
+:is(.tile, .first)[data-runs] > .what { color: var(--run-word); }
+.tile:hover::before, .first:hover::before { background: var(--hx-blue); }
+.tile:hover::after, .first:hover::after { background: linear-gradient(var(--hx-hover), var(--hx-hover)), linear-gradient(var(--runs, transparent), var(--runs, transparent)), var(--hx-card); }
+@media (forced-colors: active) { .tile, .first { border: 1px solid CanvasText; } }
+
+.name { max-inline-size: 100%; overflow: hidden; color: var(--hx-title); font: 600 14px/20px var(--font-text); letter-spacing: -.01em; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; outline: none; }
+.name::after { content: ""; position: absolute; inset: 0; border-radius: var(--r-1); }
+/* How an opened app is, in a narrow card: the reason goes on to a second line, never cut ("Stopped with error 1"). */
+.whole { display: block; }
+.whole > span { overflow-wrap: anywhere; white-space: normal; }
+/* The step behind such words lies above the row's own press, which reaches over the whole row. */
+.noteWay { position: relative; z-index: 1; display: block; padding-block-end: 2px; }
+/* A row's line cuts what stands out of it: the touch height below the word gets its room, or the row's first line scrolls away. */
+@media (pointer: coarse) { .noteWay { padding-block-end: calc((var(--touch-min) - 1lh) / 2); } }
+.what { max-inline-size: 100%; overflow-wrap: anywhere; color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); }
+/* In a card nothing is cut: a long name or reason goes on to the next line, and the card grows. */
+:is(.tile, .first) > .name { overflow-wrap: anywhere; white-space: normal; }
+:is(.tile, .first) > .what, :is(.tile, .first) > .what > span { overflow-wrap: anywhere; text-wrap: balance; white-space: normal; }
+/* The first button is the whole tile: it reaches over it, and New and the menu lie above. */
+.tile .main, .first .main { position: static; }
+.main::after { content: ""; position: absolute; inset: 0; }
+.new { position: relative; z-index: 1; }
+.dots { position: relative; z-index: 1; grid-area: 1 / 2 / -1; justify-self: end; background: linear-gradient(var(--runs, transparent), var(--runs, transparent)), var(--hx-card); opacity: 0; }
+:is(.tile, .first):is(:hover, :focus-within) > .dots, .dots[data-menu-open] { opacity: 1; }
+/* Without a mouse it always stands there, so it has room of its own. */
+@media (hover: none) {
+  .dots { opacity: 1; }
+  :is(.tile, .first) > :is(.name, .what) { padding-inline-end: 32px; }
+}
+.blank { inline-size: 40px; block-size: 40px; border-radius: var(--r-swatch); background: var(--hx-muted-fill); opacity: .4; }
+.go { display: flex; grid-area: 1 / 3 / -1; gap: 6px; }
+/* A narrow card keeps its name whole in every language: there New stands only in the menu (Tile.tsx). With a finger the menu's dots need room too. */
+.tile, .first { container: appcard / inline-size; }
+/* The widths are those inside the card's padding, 32 px less than the card. */
+@container appcard (width < 312px) { .go { gap: 4px; margin-inline-start: -6px; } }
+@container appcard (width < 286px) { .go > .new { display: none; } }
+@media (hover: none) { @container appcard (width < 330px) { .go > .new { display: none; } } }
+.tile[data-off] > .logo { opacity: .5; filter: grayscale(1); }
+
+.kind { flex: none; inline-size: 168px; }
+.onPick { display: flex; flex: none; align-items: center; gap: var(--sp-3); margin-inline-start: var(--sp-3); color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); }
+.onPick > :nth-child(2) { inline-size: 272px; }
+
+/* One app */
+.stage { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: var(--sp-6); padding-block: var(--sp-3) var(--sp-5); }
+.stageWords { display: flex; flex-direction: column; gap: var(--sp-2); min-inline-size: 0; color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); }
+.stageWords p { margin: 0; text-wrap: pretty; }
+.say { margin: 0; color: var(--hx-title); font: 600 20px/28px var(--font-text); letter-spacing: -.025em; text-wrap: balance; }
+.buttons { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-block-start: var(--sp-2); }
+.stageWords .care { padding-inline-start: var(--sp-3); border-inline-start: 4px solid var(--hx-warn-fill); color: var(--hx-ink); }
+.address { padding-block: var(--sp-1); color: var(--hx-ink); }
+.about { margin: 0; font: 400 14px/20px var(--font-text); }
+.about > div { display: flex; justify-content: space-between; gap: var(--sp-6); padding-block: var(--sp-3); border-block-start: 1px solid var(--hx-line); }
+.about dt { color: var(--hx-muted-text); }
+.about dd { margin: 0; color: var(--hx-ink); font-weight: 500; }
+.details { display: flex; flex-direction: column; gap: var(--sp-4); padding-block: var(--sp-2); }
+.install { padding-block: var(--sp-1) var(--sp-2); }
+
+.quiet { margin: 0; color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); }
+.from { color: var(--hx-muted-text); }
+.from, .resultState { display: inline-block; max-inline-size: 18ch; overflow-wrap: anywhere; white-space: normal; }
+.nothing { display: flex; flex-direction: column; gap: var(--sp-1); padding-block: var(--sp-4); color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); }
+.nothing h3 { margin: 0; color: var(--hx-title); font: 600 16px/24px var(--font-text); }
+.nothing p { margin: 0; }
+.nothing .quiet { margin-block-start: var(--sp-3); }
+.waiting { display: flex; gap: var(--sp-1); padding-block: var(--sp-6); }
+.waiting i { inline-size: 6px; block-size: 6px; background: var(--hx-muted-fill); }
+
+@container content (width < 700px) {
+  .seek, .seek[data-said] { flex-wrap: wrap; margin-block: 0; }
+  .seek > :first-child { flex-basis: 100%; }
+  .kind { inline-size: 100%; }
+  .onPick { flex: 1; min-inline-size: 0; margin: 0; }
+  .onPick > :first-child { flex: none; }
+  .onPick > :nth-child(2) { flex: 1; inline-size: auto; min-inline-size: 0; }
+  .stage { grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); }
+  .stage > :first-child { inline-size: 64px; block-size: 64px; }
+}

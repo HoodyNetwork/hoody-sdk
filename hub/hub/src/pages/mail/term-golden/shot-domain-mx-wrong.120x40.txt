@@ -1,6 +1,6 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  [✎ Compose]            │ ‹ Domains
- Computers             │     Mail                │ mail.example.test  ● Setup incomplete             [⋯]   ↻ Check now
+ Computers             │     Email               │ mail.example.test  ● Setup incomplete             [⋯]   ↻ Check now
  Files                 │   @ Addresses           │
  Bots                  │  ▌  Domains             │
 ▌Email               3 │     Forwarding          │ ┌─────────────────────────────────────────────────────────────────┐█
@@ -10,8 +10,8 @@
  Vault                 │                         │ │ Next: step 3, Receive email.                                    │█
                        │   Inboxes               │ │ ━━━━━━━━━━━━━━━━━━━━━ ━━━━━━━━━━━━━━━━━━━━ ──────────────────── │█
 On atlas ▾             │   A ada@hoody.email  2  │ └─────────────────────────────────────────────────────────────────┘█
- Programs              │   A work@ada.hoody.… 1  │ ── Setup steps ────────────────────────────────────────────────────█
- Schedules             │   O orders@hoodymail.…  │  ✓  Prove it's yours                                          Found█
+ Programs & apps       │   A work@ada.hoody.… 1  │ ── Setup steps ────────────────────────────────────────────────────█
+ Schedules             │   A alerts@hoodymail.…  │  ✓  Prove it's yours                                          Found█
  Scripts               │                         │  ✓  Sign email                                              2 found█
  Logs                  │                         │ ┌─────────────────────────────────────────────────────────────────┐█
  Tunnels               │                         │ │ Receive email                                                   │█

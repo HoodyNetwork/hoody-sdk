@@ -1,9 +1,13 @@
-// Vitest: the addresses of a Bot link, one row each in the Link tab's Addresses table: every row
-// copies, only the chat page and the skill file open, and each has a "How to use it" drawer with its own examples. Built only from a plain https origin; anything else gives none (never a guessed address).
+// Vitest: the addresses of a Bot link. The Link tab shows one at a time, the address of the use that is picked: every one
+// is copied, only the chat page and the skill file open, and each has a "How to use" drawer with its own examples. Built
+// only from a plain https origin; anything else gives none (never a guessed address).
 import { renderPage, screen, userEvent, within } from '@app/testing';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { linkCard, openUsageOf, pickUse } from './linkUse.testing';
 import { botOrigin, linkAddresses } from './logic';
 import page from './page';
+import modelWords from './parts/link/asModel.strings.en.json';
+import linkWords from './parts/link/Link.strings.en.json';
 import strings from './strings.en.json';
 
 beforeAll(async () => {
@@ -32,62 +36,54 @@ describe('the address of a link', () => {
 });
 
 const CHIEF = 'c-atlas~a1b2c3d4e5f60718293a4b5c~chief';
+const KIND_IDS = ['chat', 'openai', 'anthropic', 'mcp', 'skill'] as const;
+const ENDS = { chat: '/', openai: '/v1', anthropic: '', mcp: '/mcp', skill: '/SKILL.md' } as const;
+const ADDRESS = /^https:\/\/[a-z-]+\.hoody\.bot(\/\S*)?$/;
 
-describe('the link tab: the Addresses table', () => {
+describe('the link tab: one address for the use that is picked', () => {
   const addresses = async (state?: string) => {
     await renderPage(page, { ...(state ? { state } : {}), path: `/bots?sel=${encodeURIComponent(CHIEF)}&tab=link` });
-    const head = await screen.findByRole('heading', { name: strings['addr.title'] });
-    return within(head.closest('section') as HTMLElement);
+    return within(await linkCard());
   };
-  /** The ⋯ menu of the row for one address. */
-  const menuOf = (sec: ReturnType<typeof within>, kind: string) => within(sec.getByRole('row', { name: new RegExp(kind) })).getByRole('button', { name: 'Row actions' });
 
-  it('has one row per address, with what it works with, and Copy on every row', async () => {
-    const sec = await addresses();
-    const table = sec.getByRole('table', { name: strings['addr.title'] });
-    for (const id of ['chat', 'openai', 'anthropic', 'mcp', 'skill'] as const) {
-      const row = within(table).getByRole('row', { name: new RegExp(strings[`addr.kind.${id}`]) });
-      expect(within(row).getByText(strings[`addr.works.${id}`])).toBeInTheDocument();
-      expect(within(row).getByRole('button', { name: `Copy the ${strings[`addr.kind.${id}`]} address` })).toBeInTheDocument();
-    }
-    expect(within(table).getByText(/^https:\/\/[a-z-]+\.hoody\.bot\/v1$/)).toBeInTheDocument();
-    // The addresses are plain text: a program's address is copied, never opened from its cell.
-    expect(within(table).queryAllByRole('link')).toEqual([]);
+  it('asks how the link is to be used: the browser first, which is picked, as a model second, then the others', async () => {
+    const card = await addresses();
+    const uses = within(card.getByRole('radiogroup', { name: linkWords.how })).getAllByRole('radio');
+    expect(uses.map((u) => u.closest('label')?.textContent ?? u.textContent)).toEqual(KIND_IDS.flatMap((id) => [strings[`addr.works.${id}`], ...(id === 'chat' ? [modelWords.name] : [])]));
+    expect(card.getByRole('radio', { name: strings['addr.works.chat'] })).toBeChecked();
   });
 
-  it('an address wraps in its row, never cut: the end of it is what tells one address from the next', async () => {
-    const sec = await addresses();
-    const table = sec.getByRole('table', { name: strings['addr.title'] });
-    const endpoint = within(table).getByText(/^https:\/\/[a-z-]+\.hoody\.bot\/v1$/);
-    expect(endpoint.className).toMatch(/endpoint/);
-    expect(endpoint.closest('td, [role="cell"], [role="gridcell"]')).not.toBeNull();
-  });
-
-  it('Copy copies that row\'s address and says Copied', async () => {
-    const sec = await addresses();
+  it.each(KIND_IDS)('%s: its one address whole, its one step, and a copy of exactly that address', async (id) => {
+    const card = await addresses();
     const write = vi.spyOn(navigator.clipboard, 'writeText');
-    await userEvent.click(sec.getByRole('button', { name: `Copy the ${strings['addr.kind.mcp']} address` }));
-    expect(write).toHaveBeenLastCalledWith(expect.stringMatching(/^https:\/\/[a-z-]+\.hoody\.bot\/mcp$/));
-    expect(await sec.findByRole('button', { name: strings['addr.copied'] })).toBeInTheDocument();
+    await pickUse(id);
+    const shown = card.getAllByText(ADDRESS);
+    expect(shown).toHaveLength(1);
+    expect(shown[0]!.textContent).toMatch(new RegExp(`\\.hoody\\.bot${ENDS[id].replace('.', '\\.')}$`));
+    // An address wraps, never cut: its end tells one from the next. It is plain text, no link.
+    expect(shown[0]!.className).toMatch(/url/);
+    expect(shown[0]!.closest('a')).toBeNull();
+    const step = (kind: (typeof KIND_IDS)[number]) => linkWords[kind === 'chat' ? 'use.chat.web' : `use.${kind}` as const];
+    expect(card.getByText(step(id))).toBeInTheDocument();
+    for (const other of KIND_IDS) if (other !== id) expect(card.queryByText(step(other))).toBeNull();
+    await userEvent.click(card.getByRole('button', { name: linkWords.copy }));
+    expect(write).toHaveBeenLastCalledWith(shown[0]!.textContent);
   });
 
-  it('only the chat page and the skill file can be opened, from the row menu', async () => {
-    const sec = await addresses();
+  it('only the chat page and the skill file can be opened', async () => {
+    const card = await addresses();
+    await pickUse('chat');
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
-    await userEvent.click(menuOf(sec, strings['addr.kind.chat']));
-    await userEvent.click(await screen.findByRole('menuitem', { name: strings['link.any.open.chat'] }));
+    await userEvent.click(card.getByRole('button', { name: strings['link.any.open.chat'] }));
     expect(open).toHaveBeenCalledWith(expect.stringMatching(/^https:\/\/[a-z-]+\.hoody\.bot\/$/), '_blank', 'noopener,noreferrer');
-    await userEvent.keyboard('{Escape}');
-    await userEvent.click(menuOf(sec, strings['addr.kind.openai']));
-    expect(screen.queryByRole('menuitem', { name: /^Open/ })).toBeNull();
+    await pickUse('openai');
+    expect(card.queryByRole('button', { name: /^Open/ })).toBeNull();
     open.mockRestore();
   });
 
-  it('How to use it opens that address with its examples: curl and the OpenAI SDK for the OpenAI-compatible one', async () => {
-    const sec = await addresses();
-    await userEvent.click(menuOf(sec, strings['addr.kind.openai']));
-    await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['addr.howName'].replace('{{kind}}', strings['addr.kind.openai'])}`) }));
-    const d = await screen.findByRole('dialog', { name: `${strings['addr.kind.openai']} address` });
+  it('How to use opens that address with its examples: curl and the OpenAI SDK for the OpenAI-compatible one', async () => {
+    await addresses();
+    const d = await openUsageOf('openai');
     expect(within(d).getByRole('heading', { name: strings['connect.kind.curl'] })).toBeInTheDocument();
     expect(within(d).getByRole('heading', { name: strings['connect.kind.openai'] })).toBeInTheDocument();
     expect(within(d).queryByRole('heading', { name: strings['connect.kind.mcp'] })).toBeNull();
@@ -99,17 +95,15 @@ describe('the link tab: the Addresses table', () => {
   });
 
   it('the chat page\'s drawer opens it and has its inline QR code, and no example', async () => {
-    const sec = await addresses();
-    await userEvent.click(menuOf(sec, strings['addr.kind.chat']));
-    await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['addr.howName'].replace('{{kind}}', strings['addr.kind.chat'])}`) }));
-    const d = await screen.findByRole('dialog', { name: `${strings['addr.kind.chat']} address` });
+    await addresses();
+    const d = await openUsageOf('chat');
     expect(within(d).getByRole('link', { name: strings['link.any.open.chat'] })).toHaveAttribute('href', expect.stringMatching(/^https:\/\/[a-z-]+\.hoody\.bot\/$/));
     expect(within(d).getByRole('heading', { name: strings['link.door.qrTitle'] })).toBeInTheDocument();
     expect(within(d).getByRole('img', { name: strings['keyShare.qrPlainLabel'] })).toBeInTheDocument();
     expect(within(d).queryByRole('heading', { name: strings['connect.kind.curl'] })).toBeNull();
   });
 
-  // Every row, not a sample: which rows open, which examples each drawer shows, and where the QR code is.
+  // Every use, not a sample: which ones open, which examples each drawer shows, and where the QR code is.
   const EXPECT = {
     chat: { open: 'link.any.open.chat', examples: [], qr: true },
     openai: { open: null, examples: ['curl', 'openai'], qr: false },
@@ -118,25 +112,23 @@ describe('the link tab: the Addresses table', () => {
     skill: { open: 'link.any.open.skill', examples: [], qr: false },
   } as const;
   const KINDS = ['curl', 'openai', 'anthropic', 'mcp'] as const;
-  it.each(Object.keys(EXPECT) as Array<keyof typeof EXPECT>)('the %s row: its Open, its drawer\'s examples and QR code', async (id) => {
+  it.each(KIND_IDS)('%s: its Open, its drawer\'s examples and QR code', async (id) => {
     const want = EXPECT[id];
-    const kind = strings[`addr.kind.${id}`];
-    const sec = await addresses();
-    await userEvent.click(menuOf(sec, kind));
-    if (want.open) expect(await screen.findByRole('menuitem', { name: strings[want.open] })).toBeInTheDocument();
-    else expect(screen.queryByRole('menuitem', { name: /^Open/ })).toBeNull();
-    await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['addr.howName'].replace('{{kind}}', kind)}`) }));
-    const d = await screen.findByRole('dialog', { name: `${kind} address` });
+    const card = await addresses();
+    await pickUse(id);
+    if (want.open) expect(card.getByRole('button', { name: strings[want.open] })).toBeInTheDocument();
+    else expect(card.queryByRole('button', { name: /^Open/ })).toBeNull();
+    const d = await openUsageOf(id);
     const shown = KINDS.filter((k) => within(d).queryByRole('heading', { name: strings[`connect.kind.${k}`] }) !== null);
     expect(shown).toEqual(want.examples);
     expect(within(d).queryByRole('img', { name: strings['keyShare.qrPlainLabel'] }) !== null).toBe(want.qr);
     expect(d.textContent).not.toMatch(/EXAMPLEnotArealKey/);
   });
 
-  it('says there is no address when the link has none, and lists nothing to copy', async () => {
-    const sec = await addresses('linkNoZone');
+  it('says there is no address when the link has none, asks nothing and has nothing to copy', async () => {
+    const card = await addresses('linkNoZone');
     expect(screen.getByText(strings['link.any.noAddress'])).toBeInTheDocument();
-    expect(sec.queryByRole('table')).toBeNull();
-    expect(sec.queryByText(strings['addr.kind.chat'])).toBeNull();
+    expect(card.queryByRole('radiogroup')).toBeNull();
+    expect(card.queryByRole('button', { name: linkWords.copy })).toBeNull();
   });
 });

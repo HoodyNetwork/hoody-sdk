@@ -5,7 +5,7 @@
  ‹ 4   Desktop   Network   Run   Programs   Snapshots   Storage
  ──────────────────────────────────────────────────────━━━━━━━━━───────────────
    Connected storage  2 connected · From SFTP server, Amazon S3 or compatible █
-   Open as folders    1 open · At /mnt/hoody/box                              █
+   Open as folders    1 open                                                  █
  ! Waiting to upload  2 files, 2 KB · Deliver, download or discard below      █
                                                                               █
  ── Waiting to upload ────────────────────────────────────────────────────────█
@@ -18,7 +18,7 @@
  ── Connected storage ──────────────────────────────────────  + Add storage  ─█
  Connect storage you have elsewhere, then open it as a folder on this         █
  computer.                                                                    █
-    deploy on SFTP server                        ● Open                      ⋯█
-    Backups box at /mnt/hoody/box · Files waiting                             █
+    deploy on SFTP server                        ● Open       [Browse files] ⋯█
+    Backups box at /mnt/hoody/box · Files waiting · Open in Hoody Files ⇗     █
     Amazon S3 or compatible                      ● Not open [Open as folder] ⋯
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

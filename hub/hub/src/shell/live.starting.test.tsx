@@ -4,10 +4,11 @@ import { QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { bootFixtureCore, capture, chooseComputer, computersPage, dropComputer, LONG_MAKING_MS, queryClient, reply, resetWhenRuns, startingPoll, whenRuns } from '@core';
+import { answers, bootFixtureCore, capture, chooseComputer, computersPage, dropComputer, LONG_MAKING_MS, queryClient, reply, resetRestarts, resetWhenRuns, startingPoll, versionRoute, whenRuns } from '@core';
 import { prefix } from '@core/query';
 import { containersRoute, snapshot } from '@core/shell';
 import { installWebLocks } from '@core/test/web-locks';
+import '@app/fixtures'; // the shell reads the chats of the computer that runs (waitingChats.ts)
 import { ComputerRequired } from './ComputerRequired';
 import { useShellData } from './context';
 import { LiveShellData } from './live';
@@ -23,6 +24,8 @@ let status = 'starting';
 let gone = false;
 let ended = false;
 let laterPage = false;
+/** The programs of the computer answer (GET /version). */
+let agentUp = false;
 let refuse: { status: number; retryAfter?: string } | null = null;
 let reads = 0;
 let seen: DocumentVisibilityState = 'visible';
@@ -76,10 +79,12 @@ describe('a page that waits for a starting computer', () => {
     installWebLocks();
     localStorage.clear();
     resetWhenRuns();
+    resetRestarts(); // a start followed in the test before
     status = 'starting';
     gone = false;
     ended = false;
     laterPage = false;
+    agentUp = false;
     refuse = null;
     reads = 0;
     seen = 'visible';
@@ -95,7 +100,7 @@ describe('a page that waits for a starting computer', () => {
         }
         if (refuse) return { status: refuse.status, body: { statusCode: refuse.status, error: 'X', message: 'no' }, ...(refuse.retryAfter ? { headers: { 'retry-after': refuse.retryAfter } } : {}) };
         return { status: 200, body: { data: { computers: [...(gone ? [] : [{ ...row(C1, 'atlas', ended ? 'stopped' : status), server_expired: ended }]), row(C2, 'dune', 'running')] } } };
-      })],
+      }), reply(versionRoute, answers.ok({ capabilities: [] }), { when: () => agentUp })],
     });
     // atlas is the one the top bar shows, as it is for the pages of one computer.
     chooseComputer(row(C1, 'atlas', 'starting'));
@@ -105,7 +110,7 @@ describe('a page that waits for a starting computer', () => {
 
   it('starting, then running: it says it opens by itself, asks every few seconds, opens, says so once, and asks no more', async () => {
     await open();
-    expect(says('cr.starting.title')).toBe(true);
+    expect(says('cr.on.title')).toBe(true);
     expect(reads).toBe(1);
     await wait(FAST * 2);
     expect(reads).toBe(3);
@@ -190,7 +195,7 @@ describe('a page that waits for a starting computer', () => {
     expect(said).toEqual(['ready']);
   });
 
-  it.each([['failed', 'cr.failed.title'], ['stopped', 'cr.stopped.titleNamed'], ['deleted', 'cr.gone.title']] as const)('starting, then %s: the page shows that, and nothing is asked any more', async (to, title) => {
+  it.each([['failed', 'cr.failed.title'], ['stopped', 'cr.off.title'], ['deleted', 'cr.gone.title']] as const)('starting, then %s: the page shows that, and nothing is asked any more', async (to, title) => {
     await open();
     status = to;
     await wait(FAST + 1_000);
@@ -211,6 +216,21 @@ describe('a page that waits for a starting computer', () => {
     expect(reads).toBe(then);
   });
 
+  it('starting, then stopped: the page says so at once, with its button, and promises no more to open by itself', async () => {
+    await open();
+    expect(says('cr.starting.bodyOpens')).toBe(true);
+    status = 'stopped';
+    await wait(FAST + 2_000);
+    expect(says('cr.starting.bodyOpens')).toBe(false);
+    expect(says('cr.on.title')).toBe(false);
+    expect(screen.getByRole('button', { name: 'Back' })).toBeInTheDocument();
+    // Started once more elsewhere: it is followed again.
+    status = 'starting';
+    await act(async () => { await computersPage.readFresh(undefined); });
+    await wait(1_000);
+    expect(says('cr.starting.bodyOpens')).toBe(true);
+  });
+
   it('starting, then no longer listed: nothing is asked any more', async () => {
     await open();
     gone = true;
@@ -222,20 +242,26 @@ describe('a page that waits for a starting computer', () => {
     expect(spoken()).toBe('');
   });
 
-  // The read page says nothing about it, not even that it was deleted: followed, it would be asked about for an hour.
-  it('one kept from a later page of a long list is not followed: the page asks to come back, and nothing is asked', async () => {
+  // The read page says nothing about it, not even that it was deleted: the list is not asked. The computer itself is (core/restart.ts).
+  it('one kept from a later page of a long list: the list is not asked, and the page opens by itself once the computer answers', async () => {
     laterPage = true;
     // As after a reload: only remembered, and found again on page two.
     chooseComputer(row(C1, 'atlas', 'starting'), { auto: true });
     dropComputer();
     await open();
-    expect(says('cr.starting.title')).toBe(true);
-    expect(says('cr.starting.body')).toBe(true);
-    expect(says('cr.starting.bodyOpens')).toBe(false);
+    expect(says('cr.on.title')).toBe(true);
+    expect(says('cr.starting.bodyOpens')).toBe(true);
+    expect(says('cr.starting.body')).toBe(false);
     const then = reads;
     gone = true;
     await wait(SLOW * 3);
     expect(reads).toBe(then);
+    expect(opened()).toBe(false);
+    gone = false;
+    status = 'running';
+    agentUp = true;
+    await wait(10_000);
+    expect(opened()).toBe(true);
   });
 
   it('no computer starting: the list is not read again', async () => {
@@ -284,7 +310,7 @@ describe('a page that waits for a starting computer', () => {
     refuse = { status: 500 };
     await wait(FAST + 1_000);
     expect(reads).toBe(2);
-    expect(says('cr.starting.title')).toBe(true);
+    expect(says('cr.on.title')).toBe(true);
     expect(screen.queryByRole('alert')).toBeNull();
     await wait(SLOW - 10_000);
     expect(reads).toBe(2);

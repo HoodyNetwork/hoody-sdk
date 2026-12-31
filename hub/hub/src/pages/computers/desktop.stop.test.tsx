@@ -6,17 +6,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import * as C from '@core/changes';
-import { queryClient } from '@core';
+import { answers, containersRoute, queryClient, reply, type FixtureRule } from '@core';
 import { bump } from '@core/ctx';
 import { computerKey, patchSlot, readSlot, resetDesktopSlotsForTests, tick } from './parts/desktopSlots';
 import { computers, desktopEnded, desktopFrameProbe, desktopReads, desktopSends } from './fixtures';
+import { openedPlace } from './opened.testing';
 import page from './page';
 import strings from './strings.en.json';
 import { desktopUrl } from './urls';
 
 /** Stop desktop sits in the toolbar's ⋯ menu (a live desktop only): open it, then choose Stop. */
 const pressStop = async () => {
-  await userEvent.click(within(screen.getByRole('tabpanel')).getByRole('button', { name: new RegExp(`^${strings['desktop.more'].replace('{{n}}', '\\d+')}`) }));
+  await userEvent.click(within(openedPlace()).getByRole('button', { name: new RegExp(`^${strings['desktop.more'].replace('{{n}}', '\\d+')}`) }));
   await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['desktop.stop']}`) }));
 };
 
@@ -48,8 +49,8 @@ afterEach(() => {
   C.resetChanges();
 });
 
-const open = async (state?: string) => {
-  await renderPage(page, { path: '/computers?sel=atlas.00a1&tab=desktop', ...(state ? { state } : {}) });
+const open = async (state?: string, rules: FixtureRule[] = []) => {
+  await renderPage(page, { path: '/computers?sel=atlas.00a1&tab=desktop', rules, ...(state ? { state } : {}) });
   // The first render of a run also loads the detail view; on a busy host that alone can pass 8 s.
   return screen.findByTitle('atlas, desktop 1', undefined, { timeout: 30000 });
 };
@@ -73,20 +74,21 @@ describe('computers: Stop desktop', () => {
     expect(screen.getByTitle('atlas, desktop 1')).toBeInTheDocument();
   }, 60000);
 
-  it('stops display 1601, then ends session 1601 with its incarnation, the frame gone first; then Start opens it again', async () => {
+  it('stops display 1601, then ends session 1601 with its incarnation, the frame gone first; then Start opens it again with the environment it had', async () => {
     await open();
+    await waitFor(() => expect(screen.getByRole('button', { name: new RegExp(strings['desktop.env']) })).toHaveTextContent('Xfce'), { timeout: 8000 });
     await stop();
     await screen.findByText(w('desktop.off'), undefined, { timeout: 8000 });
     expect(sends()).toEqual([STOP, END]);
     expect(desktopSends[1]?.query).toEqual({ incarnation: INC });
     expect(desktopSends.every((s) => !s.framed)).toBe(true);
-    const panel = screen.getByRole('tabpanel');
+    const panel = openedPlace();
     expect(panel.querySelector('iframe')).toBeNull();
     // The stopped state is the result's place on screen: no toast on top.
     expect(toasts).toEqual([]);
     await userEvent.click(within(panel).getByRole('button', { name: strings['desktop.start'] }));
     const f = await screen.findByTitle('atlas, desktop 1');
-    expect(f.getAttribute('src')).toBe(desktopUrl(atlas, 1));
+    expect(f.getAttribute('src')).toBe(desktopUrl(atlas, 1, 'xfce'));
     expect(sends()).toEqual([STOP, END]);
   }, 60000);
 
@@ -131,7 +133,7 @@ describe('computers: Stop desktop', () => {
     await open('desktopStopLost');
     await stop();
     await screen.findByText(w('desktop.unknown'), undefined, { timeout: 8000 });
-    const panel = screen.getByRole('tabpanel');
+    const panel = openedPlace();
     expect(panel.textContent ?? '').not.toContain(w('desktop.off'));
     expect(panel.textContent ?? '').not.toContain(w('desktop.failed'));
     expect(panel.querySelector('iframe')).toBeNull();
@@ -166,7 +168,7 @@ describe('computers: Stop desktop', () => {
     expect(sends()).toEqual([STOP, END]);
     expect(screen.getByRole('button', { name: strings['desktop.show'] })).toBeInTheDocument();
     // It may be running with apps open: the banner's own Stop asks first.
-    await userEvent.click(within(screen.getByRole('tabpanel')).getByRole('button', { name: strings['desktop.stop'] }));
+    await userEvent.click(within(openedPlace()).getByRole('button', { name: strings['desktop.stop'] }));
     expect(await screen.findByRole('alertdialog', { name: w('desktop.stop.title') })).toBeInTheDocument();
     expect(sends()).toEqual([STOP, END]);
   }, 60000);
@@ -214,7 +216,7 @@ describe('computers: Stop desktop', () => {
 
 describe('computers: Stop desktop, leaving and coming back', () => {
   const away = async () => {
-    await userEvent.click(screen.getByRole('tab', { name: strings['tab.ports'] }));
+    await userEvent.click(screen.getByRole('tab', { name: strings['place.programs'] }));
     await userEvent.click(screen.getByRole('tab', { name: strings['tab.desktop'] }));
   };
 
@@ -224,7 +226,7 @@ describe('computers: Stop desktop, leaving and coming back', () => {
     await screen.findByText(w('desktop.off'), undefined, { timeout: 8000 });
     await away();
     expect(await screen.findByText(w('desktop.off'))).toBeInTheDocument();
-    expect(screen.getByRole('tabpanel').querySelector('iframe')).toBeNull();
+    expect(openedPlace().querySelector('iframe')).toBeNull();
     await settle();
     expect(sends()).toEqual([STOP, END]);
   }, 60000);
@@ -235,7 +237,7 @@ describe('computers: Stop desktop, leaving and coming back', () => {
     await screen.findByText(w('desktop.unknown'), undefined, { timeout: 8000 });
     await away();
     expect(await screen.findByText(w('desktop.unknown'))).toBeInTheDocument();
-    expect(screen.getByRole('tabpanel').querySelector('iframe')).toBeNull();
+    expect(openedPlace().querySelector('iframe')).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: strings['desktop.stopAgain'] }));
     await waitFor(() => expect(sends()).toEqual([STOP, STOP]));
   }, 60000);
@@ -248,7 +250,7 @@ describe('computers: Stop desktop, leaving and coming back', () => {
       resetDesktopSlotsForTests();
     });
     expect(await screen.findByText(w('desktop.unknown'))).toBeInTheDocument();
-    expect(screen.getByRole('tabpanel').querySelector('iframe')).toBeNull();
+    expect(openedPlace().querySelector('iframe')).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: strings['desktop.stopAgain'] }));
     await waitFor(() => expect(sends()).toEqual([STOP, STOP]));
   }, 60000);
@@ -261,7 +263,7 @@ describe('computers: Stop desktop, leaving and coming back', () => {
       resetDesktopSlotsForTests();
     });
     await userEvent.click(await screen.findByRole('button', { name: new RegExp(`^${strings['desktop.pick']}`) }, { timeout: 8000 }));
-    await userEvent.click(within(await screen.findByRole('listbox')).getByRole('option', { name: 'Desktop 3' }));
+    await userEvent.click(within(await screen.findByRole('listbox')).getByRole('option', { name: /^Desktop 3/ }));
     expect(await screen.findByTitle('atlas, desktop 3')).toBeInTheDocument();
     expect(screen.queryByText(w('desktop.unknown', 3))).toBeNull();
   }, 60000);
@@ -280,7 +282,7 @@ describe('computers: Stop desktop, leaving and coming back', () => {
     });
     await settle();
     expect(screen.getByText(w('desktop.unknown'))).toBeInTheDocument();
-    expect(screen.getByRole('tabpanel').querySelector('iframe')).toBeNull();
+    expect(openedPlace().querySelector('iframe')).toBeNull();
     expect(sends()).toEqual([STOP]);
   }, 60000);
 
@@ -292,7 +294,7 @@ describe('computers: Stop desktop, leaving and coming back', () => {
       resetDesktopSlotsForTests();
     });
     expect(await screen.findByText(w('desktop.unknown'))).toBeInTheDocument();
-    expect(screen.getByRole('tabpanel').querySelector('iframe')).toBeNull();
+    expect(openedPlace().querySelector('iframe')).toBeNull();
   }, 60000);
 
   it('a stopped desktop that a later session list shows again reads "opened again", never framed by itself', async () => {
@@ -304,7 +306,7 @@ describe('computers: Stop desktop, leaving and coming back', () => {
     desktopReads.inc['1601'] = INC2;
     await away();
     expect(await screen.findByText(w('desktop.reopened'), undefined, { timeout: 8000 })).toBeInTheDocument();
-    expect(screen.getByRole('tabpanel').querySelector('iframe')).toBeNull();
+    expect(openedPlace().querySelector('iframe')).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: strings['desktop.show'] }));
     expect(await screen.findByTitle('atlas, desktop 1')).toBeInTheDocument();
   }, 60000);
@@ -337,7 +339,7 @@ describe('computers: Stop desktop, leaving and coming back', () => {
       expect(screen.queryByText(w('desktop.failed'))).toBeNull();
       expect(screen.queryByText(w('desktop.busy'))).toBeNull();
       expect(screen.queryByRole('button', { name: strings['desktop.show'] })).toBeNull();
-      expect(screen.getByRole('tabpanel').querySelector('iframe')).toBeNull();
+      expect(openedPlace().querySelector('iframe')).toBeNull();
     }, 60000);
   }
 
@@ -353,7 +355,7 @@ describe('computers: Stop desktop, leaving and coming back', () => {
     await away();
     expect(await screen.findByText(w('desktop.unknown'), undefined, { timeout: 8000 })).toBeInTheDocument();
     expect(screen.getByText(strings['desktop.unknown.onWay'])).toBeInTheDocument();
-    expect(screen.getByRole('tabpanel').querySelector('iframe')).toBeNull();
+    expect(openedPlace().querySelector('iframe')).toBeNull();
   }, 60000);
 
   it('Stop again while the first Stop is still out is refused (BUSY) and decides nothing, also after the first answers', async () => {
@@ -369,7 +371,7 @@ describe('computers: Stop desktop, leaving and coming back', () => {
     await new Promise((r) => setTimeout(r, 5000));
     expect(screen.getByText(w('desktop.unknown'))).toBeInTheDocument();
     expect(screen.queryByText(w('desktop.failed'))).toBeNull();
-    expect(screen.getByRole('tabpanel').querySelector('iframe')).toBeNull();
+    expect(openedPlace().querySelector('iframe')).toBeNull();
     // The press sent nothing (the first Stop's own session end, sent where it was pressed, may follow).
     expect(sends().filter((x) => x.path === STOP.path)).toEqual([STOP]);
   }, 60000);
@@ -403,7 +405,7 @@ describe('computers: Stop desktop, leaving and coming back', () => {
     await open('desktopStopLostSlow');
     await stop();
     await waitFor(() => expect(sends()).toEqual([STOP]), { timeout: 8000 });
-    await userEvent.click(screen.getByRole('tab', { name: strings['tab.ports'] }));
+    await userEvent.click(screen.getByRole('tab', { name: strings['place.programs'] }));
     await new Promise((r) => setTimeout(r, 4500));
     await act(async () => {
       C.resetChanges();
@@ -411,7 +413,7 @@ describe('computers: Stop desktop, leaving and coming back', () => {
     await userEvent.click(screen.getByRole('tab', { name: strings['tab.desktop'] }));
     expect(await screen.findByText(w('desktop.unknown'), undefined, { timeout: 8000 })).toBeInTheDocument();
     expect(screen.queryByText(w('desktop.off'))).toBeNull();
-    expect(screen.getByRole('tabpanel').querySelector('iframe')).toBeNull();
+    expect(openedPlace().querySelector('iframe')).toBeNull();
   }, 60000);
 
   it('Check again with the session still listed reads "still open": Show or Stop desktop (asks), never a frame', async () => {
@@ -421,7 +423,7 @@ describe('computers: Stop desktop, leaving and coming back', () => {
     });
     await userEvent.click(await screen.findByRole('button', { name: strings['desktop.checkAgain'] }, { timeout: 8000 }));
     expect(await screen.findByText(w('desktop.listed'), undefined, { timeout: 8000 })).toBeInTheDocument();
-    expect(screen.getByRole('tabpanel').querySelector('iframe')).toBeNull();
+    expect(openedPlace().querySelector('iframe')).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: strings['desktop.stop'] }));
     expect(await screen.findByRole('alertdialog', { name: w('desktop.stop.title') })).toBeInTheDocument();
     expect(sends()).toEqual([]);
@@ -439,13 +441,15 @@ describe('computers: Stop desktop, leaving and coming back', () => {
     await away();
     expect(await screen.findByText(w('desktop.reopened'), undefined, { timeout: 8000 })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: strings['desktop.stopAgain'] })).toBeNull();
-    expect(screen.getByRole('tabpanel').querySelector('iframe')).toBeNull();
+    expect(openedPlace().querySelector('iframe')).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: strings['desktop.stop'] }));
     expect(await screen.findByRole('alertdialog', { name: w('desktop.stop.title') })).toBeInTheDocument();
   }, 60000);
 
   it('the computer seen not running ends every claim about its desktops', async () => {
-    await open();
+    // The Computers list, with what `desktopReads.status` says of a computer.
+    const listed = reply(containersRoute, () => answers.ok({ data: { computers: computers.map((c) => ({ ...c, ...(desktopReads.status[c.id] ? { status: desktopReads.status[c.id] } : {}) })) } }), { when: (r) => r.query.include_expired !== 'true' });
+    await open(undefined, [listed]);
     await stop();
     await screen.findByText(w('desktop.off'), undefined, { timeout: 8000 });
     desktopReads.status[atlas.id] = 'stopped';
@@ -461,7 +465,7 @@ describe('computers: Stop desktop, leaving and coming back', () => {
     await stop();
     await waitFor(() => expect(sends()).toEqual([STOP]), { timeout: 8000 });
     // The tab left (nothing on screen reads core for it), then the account changes while the Stop is out.
-    await userEvent.click(screen.getByRole('tab', { name: strings['tab.ports'] }));
+    await userEvent.click(screen.getByRole('tab', { name: strings['place.programs'] }));
     await act(async () => {
       bump('account');
     });
@@ -472,7 +476,7 @@ describe('computers: Stop desktop, leaving and coming back', () => {
   it('stopping desktop 3 keeps the switcher: desktop 1 can still be shown', async () => {
     await open();
     await userEvent.click(await screen.findByRole('button', { name: new RegExp(`^${strings['desktop.pick']}`) }, { timeout: 8000 }));
-    await userEvent.click(within(await screen.findByRole('listbox')).getByRole('option', { name: 'Desktop 3' }));
+    await userEvent.click(within(await screen.findByRole('listbox')).getByRole('option', { name: /^Desktop 3/ }));
     await screen.findByTitle('atlas, desktop 3');
     await stop3();
     await screen.findByText(w('desktop.off', 3), undefined, { timeout: 8000 });
@@ -480,17 +484,19 @@ describe('computers: Stop desktop, leaving and coming back', () => {
     expect(sends()).toEqual([{ method: 'POST', path: '/api/v1/system/displays/1603/stop' }, { method: 'DELETE', path: '/api/v1/terminal/1603' }]);
     await userEvent.click(screen.getByRole('button', { name: new RegExp(`^${strings['desktop.pick']}`) }));
     const list = await screen.findByRole('listbox');
-    expect(within(list).getAllByRole('option').map((o) => o.textContent)).toEqual(['Desktop 1', 'Desktop 3']);
-    await userEvent.click(within(list).getByRole('option', { name: 'Desktop 1' }));
+    expect(within(list).getAllByRole('option')).toHaveLength(2);
+    // A stopped one says so, never what was open on it.
+    expect(within(list).getByRole('option', { name: /^Desktop 3/ })).toHaveTextContent(`Desktop 3${strings['desktop.state.off']}`);
+    await userEvent.click(within(list).getByRole('option', { name: /^Desktop 1/ }));
     expect(await screen.findByTitle('atlas, desktop 1')).toBeInTheDocument();
     // Back to desktop 3: still offered, still stopped, Start reachable.
     await userEvent.click(screen.getByRole('button', { name: new RegExp(`^${strings['desktop.pick']}`) }));
-    await userEvent.click(within(await screen.findByRole('listbox')).getByRole('option', { name: 'Desktop 3' }));
+    await userEvent.click(within(await screen.findByRole('listbox')).getByRole('option', { name: /^Desktop 3/ }));
     expect(await screen.findByText(w('desktop.off', 3))).toBeInTheDocument();
     // Leaving the tab and coming back shows the same desktop, still stopped.
     await away();
     expect(await screen.findByText(w('desktop.off', 3))).toBeInTheDocument();
-    expect(screen.getByRole('tabpanel').querySelector('iframe')).toBeNull();
+    expect(openedPlace().querySelector('iframe')).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: strings['desktop.start'] }));
     expect(await screen.findByTitle('atlas, desktop 3')).toBeInTheDocument();
   }, 60000);
@@ -508,7 +514,8 @@ describe('computers: Reload desktop', () => {
     const { fireEvent } = await import('@app/testing');
     fireEvent.load(before);
     await waitFor(() => expect(before.closest('[data-desktop]')).toHaveAttribute('data-desktop', 'loaded'));
-    await userEvent.click(within(screen.getByRole('tabpanel')).getByRole('button', { name: strings['desktop.reload'] }));
+    await userEvent.click(within(openedPlace()).getByRole('button', { name: new RegExp(`^${strings['desktop.more'].replace('{{n}}', '\\d+')}`) }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: strings['desktop.reload'] }));
     const after = await screen.findByTitle('atlas, desktop 1');
     expect(after).not.toBe(before);
     expect(after.closest('[data-desktop]')).toHaveAttribute('data-desktop', 'loading');

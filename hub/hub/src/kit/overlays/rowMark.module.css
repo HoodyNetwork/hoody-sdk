@@ -1,0 +1,19 @@
+/* The yellow mark of the row one is on, as in every menu (Menu.module.css), for the rows a page or the shell draws itself:
+   they carry this class beside their own. .ofMenu: the entry of a menu, which has the focus where the pointer is; .menu: a whole
+   menu of such entries. .ofList: a link or a button, marked under the pointer and with the keyboard. */
+.menu [role^='menuitem'],
+.ofMenu,
+.ofList {
+  position: relative;
+}
+
+.menu [role^='menuitem'][data-focused]:not([data-selected])::before,
+.ofMenu[data-focused]:not([data-selected])::before,
+.ofList:is([data-hovered], [data-focus-visible])::before {
+  position: absolute;
+  inset-block: var(--sp-2);
+  inset-inline-start: 0;
+  inline-size: 3px;
+  background: var(--hx-acc);
+  content: "";
+}

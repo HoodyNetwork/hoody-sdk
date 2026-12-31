@@ -7,6 +7,7 @@ import { withGateArm } from '@kit/agent/gateArm';
 import { SourceGate } from '@kit/agent/SourceGate';
 import { GateCard, GateDraftKey, GateDrafts, type ActiveSource, type ConvSnapshot, type GateDraftStore, type GateEntry, type GateView } from '@kit';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { openMoreChoices } from './gate.testkit';
 import page from './page';
 import S from './strings.en.json';
 
@@ -89,6 +90,7 @@ describe('a card that comes back by itself', () => {
       </GateDrafts.Provider>
     );
     const v = render(draw(true));
+    await openMoreChoices(card()!);
     await userEvent.click(within(card()!).getByRole('button', { name: K['agent.addReason'] }));
     expect(document.activeElement).toBe(box());
     await userEvent.type(box(), 'too early');

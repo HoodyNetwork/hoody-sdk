@@ -238,7 +238,7 @@ for (const [cols, rows] of [[120, 40], [80, 24]] as const) {
     await open('win11', 'settings', null, cols, rows);
     clean();
     expect(all('textbox', 'CPUs')[0]!.value).toBe('2');
-    expect(all('textbox', 'Memory (GiB)')[0]!.value).toBe('4');
+    expect(all('textbox', 'Memory (GB)')[0]!.value).toBe('4');
     expect(all('switch', 'Show a screen')[0]!.states.checked).toBe(true);
     const save = all('button', strings['settings.save'])[0];
     expect(save).toBeDefined();

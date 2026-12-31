@@ -22,7 +22,8 @@ const OTHER_REALM = `c1~${R2}~chief`;
 const flush = async () => {
   for (let i = 0; i < 20; i++) await settle();
 };
-const path = (c: { url: string }) => new URL(c.url).pathname;
+// Some reads of the page go to its own address, without a host.
+const path = (c: { url: string }) => new URL(c.url, 'https://hub.test').pathname;
 const posts = () => calls.filter((c) => c.method === 'POST' && /\/bots\/[^/]+\/messages$/.test(path(c)));
 const keyOf = (c: { headers: Record<string, string> }) => c.headers['idempotency-key'];
 const realmOf = (c: { url: string }) => new URL(c.url).searchParams.get('realm');

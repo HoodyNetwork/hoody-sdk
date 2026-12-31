@@ -20,7 +20,7 @@ describe('what a helper runs on', () => {
   it('its own record: Hoody, Claude Code, Antigravity, another provider', () => {
     expect(runs({})).toEqual({ agent: 'hoody', model: 'Hoody Free' });
     expect(runs({ model: 'anthropic/claude-sonnet-5-5' })).toEqual({ agent: 'hoody', model: 'Claude Sonnet 5.5' });
-    expect(runs({ model: 'openai/gpt-5' })).toEqual({ agent: 'hoody', model: 'gpt-5' });
+    expect(runs({ model: 'openai/gpt-5' })).toEqual({ agent: 'hoody', model: 'GPT-5' });
     expect(runs({ backend: 'acp', delegated_agent: 'claude', model: 'claude-sonnet-5-5' })).toEqual({ agent: 'claude', model: 'Claude Sonnet 5.5' });
     // An empty delegated agent is Claude Code, the agent's own default.
     expect(runs({ backend: 'acp', model: 'opus' })).toEqual({ agent: 'claude', model: 'Claude Opus' });

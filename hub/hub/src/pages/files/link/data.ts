@@ -33,8 +33,8 @@ import { api, attemptFor, can, coreSource, heldAttempts, holdAttempt, onAuthPurg
 import { useSyncExternalStore } from 'react';
 import { freshListing, refreshFolders, type FilesComputer } from '../data';
 import { partsOf } from '../logic';
-import { BUSY_WAITS_MS, LINK_TIMEOUT_S, RESEND_MAX_MS, hasLinkFeature, recordOf, recordsOf, savedStateOf, verdictOf, type LinkRecord, type SendVerdict } from './logic';
-import { cancelRoute, downloadRoute, downloadsRoute, linkRoute, versionRoute } from './routes';
+import { BUSY_WAITS_MS, LINK_TIMEOUT_S, RESEND_MAX_MS, defaultName, hasLinkFeature, historyOf, recordOf, recordsOf, savedStateOf, verdictOf, type FailReason, type LinkRecord, type SendVerdict } from './logic';
+import { cancelRoute, downloadRoute, downloadsRoute, historyRoute, linkRoute, versionRoute } from './routes';
 
 export const LINK_BY = 'files:link';
 const LOCK_PREFIX = 'files.link:';
@@ -114,10 +114,25 @@ export interface LinkEntry {
   readonly stopFailed?: boolean;
   /** When this tab first knew it (ordering). */
   readonly at: number;
+  /** done / missing / unchecked: how large it became. */
+  readonly size?: number | null;
+  /** failed: which of the known reasons it was. */
+  readonly why?: FailReason | null;
+  /** What this tab does with the file once it is there (after.ts): the step it is at, and what came of the ones before. */
+  readonly step?: 'sum' | 'replace' | 'unpack' | null;
+  readonly after?: AfterResult;
+}
+export interface AfterResult {
+  readonly sum?: 'ok' | 'other' | 'unread';
+  readonly replace?: 'done' | 'kept' | 'unsure';
+  readonly unpack?: 'done' | 'failed' | 'unsure';
+  /** unpack: the folder it went into. */
+  readonly into?: string;
 }
 
-/** `lost`: an answer was lost at least once, known in this tab even when the hold's meta could not record it. */
-interface Mem { link: string; hold: AttemptHold; meta: LinkMeta; version: number; lost: boolean }
+/** `lost`: an answer was lost at least once, known in this tab even when the hold's meta could not record it.
+ *  `named`: the name goes along; without it the site names the file. */
+interface Mem { link: string; hold: AttemptHold; meta: LinkMeta; version: number; lost: boolean; named: boolean }
 /** The link and hold handle of each download this tab sent: memory only. */
 const mem = new Map<string, Mem>();
 const entries = new Map<string, LinkEntry>();
@@ -127,6 +142,9 @@ const bump = () => { version++; subs.forEach((f) => f()); };
 const subscribe = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
 const put = (e: LinkEntry) => { entries.set(e.id, e); bump(); };
 const patch = (id: string, p: Partial<LinkEntry>) => { const e = entries.get(id); if (e) put({ ...e, ...p }); };
+/** after.ts: this tab's entry now, and what it has come to. */
+export const entryOf = (id: string): LinkEntry | undefined => entries.get(id);
+export const patchEntry = patch;
 
 /** This tab's link downloads on a computer (all computers without one), newest first. */
 export function useLinkEntries(computer?: string): readonly LinkEntry[] {
@@ -175,8 +193,9 @@ async function rewrite(m: Mem, next: Partial<LinkMeta>, sending = false): Promis
 
 export interface SendResult { readonly id: string | null; readonly state: LinkState; readonly code?: string }
 
-/** Send a link download into `folder` on `c` (see the contract). */
-export async function send(c: FilesComputer, folder: string, link: string, filename: string): Promise<SendResult> {
+/** Send a link download into `folder` on `c` (see the contract). `named` false: `filename` is only what it is called here until the
+ *  computer says how the site named it. */
+export async function send(c: FilesComputer, folder: string, link: string, filename: string, named = true): Promise<SendResult> {
   if (!can('computers.actions.exec')) return { id: null, state: 'refused', code: 'CHANGES_OFF' };
   const id = crypto.randomUUID();
   const meta: LinkMeta = { v: 1, computer: c.id, name: c.name, folder, filename, id, phase: 'sending', lost: false, at: Date.now() };
@@ -184,7 +203,7 @@ export async function send(c: FilesComputer, folder: string, link: string, filen
   const held = await holdAttempt(linkLock(id), { by: LINK_BY, meta, identity: { kind: 'link', computer: c.id, name: c.name, folder, filename } });
   if (!held.ok) return { id: null, state: 'notSent', code: held.code };
   if (asked !== era) return { id: null, state: 'notSent' };
-  mem.set(id, { link, hold: held.hold, meta, version: 0, lost: false });
+  mem.set(id, { link, hold: held.hold, meta, version: 0, lost: false, named });
   put({ id, computer: c.id, computerName: c.name, folder, filename, state: 'sending', at: meta.at });
   // The press answers at the first answer: a 429's waits and resends go on in the background, its line says so.
   return firstOf(attempt(c, id), id);
@@ -217,7 +236,7 @@ async function attempt(c: FilesComputer, id: string): Promise<SendResult> {
     try {
       await api(linkRoute as never, {
         target: targetOf(c), params: { path: partsOf(m.meta.folder) }, recovers: true,
-        query: { download_from: m.link, filename: m.meta.filename, id, timeout: LINK_TIMEOUT_S },
+        query: { download_from: m.link, ...(m.named ? { filename: m.meta.filename } : {}), id, timeout: LINK_TIMEOUT_S },
       });
       m.hold.sent();
       return accepted(c, m);
@@ -286,8 +305,18 @@ async function readArrived(c: FilesComputer, m: Mem): Promise<SendResult> {
   return stayUnknown(m);
 }
 
+/** An ended download once more: the same link into the same folder. Its record holds the link; it is read at the press, sent on and
+ *  kept nowhere. A name the computer gave (a number behind a taken one) is asked for again as it was. */
+export async function again(c: FilesComputer, id: string): Promise<SendResult> {
+  let raw: unknown;
+  try { raw = await api(downloadRoute as never, { target: targetOf(c), params: { id } }); } catch (e) { return { id: null, state: 'refused', code: errOf(e).status === 404 ? 'NO_RECORD' : 'NO_LINK' }; }
+  const r = recordOf(raw), link = raw && typeof raw === 'object' ? (raw as { url?: unknown }).url : null;
+  if (!r || r.id !== id || typeof link !== 'string' || !/^https?:\/\//iu.test(link) || !r.directory.startsWith('/')) return { id: null, state: 'refused', code: 'NO_LINK' };
+  return send(c, r.directory, link, r.filename || defaultName(link), r.filename !== '');
+}
+
 /** One download read by id now: its record, 'none' (404: no record), or null (the read failed). */
-async function readOne(c: Pick<FilesComputer, 'id' | 'project_id' | 'server_name'>, id: string): Promise<LinkRecord | 'none' | null> {
+export async function readOne(c: Pick<FilesComputer, 'id' | 'project_id' | 'server_name'>, id: string): Promise<LinkRecord | 'none' | null> {
   try {
     const r = recordOf(await api(downloadRoute as never, { target: targetOf(c), params: { id } }));
     return r && r.id === id ? r : null;
@@ -384,13 +413,13 @@ const settling = new Set<string>();
 export async function settle(c: FilesComputer, rec: LinkRecord): Promise<void> {
   const e = entries.get(rec.id);
   if (!e || e.state !== 'accepted' || rec.status === 'downloading' || settling.has(rec.id)) return;
-  if (rec.status === 'failed' || rec.status === 'cancelled') { patch(rec.id, { state: rec.status }); return; }
+  if (rec.status === 'failed' || rec.status === 'cancelled') { patch(rec.id, { state: rec.status, why: rec.why }); return; }
   refreshFolders(c.id);
   const name = rec.filename || e.filename;
   settling.add(rec.id);
   const listed = await freshListing(c, e.folder).finally(() => settling.delete(rec.id));
   const state: LinkState = savedStateOf(listed, name);
-  patch(rec.id, { state, savedAs: name });
+  patch(rec.id, { state, savedAs: name, size: rec.fileSize });
 }
 
 // ── Reads through core ────────────────────────────────────────────────────────────────────────────────────────
@@ -404,6 +433,7 @@ const source = coreSource('files', {
       select: (raw: unknown, p: P) => { const r = recordOf(raw); if (!r || r.id !== p.download) throw new Error('NOT_A_RECORD'); return r; },
     },
     linkRunning: { route: downloadsRoute, input: (p: P) => where(p), select: (raw: unknown) => recordsOf(raw), staleTime: 0 },
+    linkPast: { route: historyRoute, input: (p: P) => ({ ...where(p), query: { download_history: '' } }), select: (raw: unknown) => historyOf(raw), staleTime: 0 },
   },
 });
 const pOf = (c: FilesComputer | undefined, download?: string): P => ({ id: c?.id ?? '', project: c?.project_id ?? '', server: c?.server_name ?? '', ...(download ? { download } : {}) });
@@ -424,6 +454,11 @@ export function useFollowed(c: FilesComputer | undefined, ids: readonly string[]
 /** The downloads running on a computer now (every caller's), read while `enabled`. */
 export function useRunning(c: FilesComputer | undefined, enabled: boolean) {
   return source.useQuery<readonly LinkRecord[], P>('linkRunning', pOf(c), { enabled: enabled && placed(c), refetchInterval: 5_000 });
+}
+
+/** The downloads that ended on a computer (every caller's), newest first, read while `enabled`. */
+export function usePast(c: FilesComputer | undefined, enabled: boolean) {
+  return source.useQuery<readonly LinkRecord[], P>('linkPast', pOf(c), { enabled: enabled && placed(c), refetchInterval: 30_000 });
 }
 
 /** Tests only: forget this tab's memory. */

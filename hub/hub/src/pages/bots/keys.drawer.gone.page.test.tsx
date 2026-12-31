@@ -50,7 +50,7 @@ describe('the Bot page opens the key drawer for the key in the address', () => {
   it('an id that is there: its form, to save', async () => {
     await renderPage(page, { state: 'idle', path: at('key:k1a2b3c4d5e6') });
     const dialog = await screen.findByRole('dialog', { name: strings['keyForm.editTitle'] });
-    expect((within(dialog).getByLabelText(strings['keyForm.name']) as HTMLInputElement).value).toBe('website widget');
+    expect((within(dialog).getByLabelText(strings['keyForm.name']) as HTMLInputElement).value).toBe('my-app chat');
     expect(within(dialog).queryByText(strings['keyForm.gone'])).toBeNull();
     expect(within(dialog).getByRole('button', { name: strings['ui.save'] })).toBeInTheDocument();
   }, 30000);

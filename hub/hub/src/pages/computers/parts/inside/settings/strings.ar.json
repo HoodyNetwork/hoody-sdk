@@ -1,0 +1,11 @@
+{
+  "has": "ما يتضمنه",
+  "made": "اختير عند إنشائه.",
+  "colour.pick": "غيّر لون {{name}} إلى {{colour}}",
+  "colour.other": "لون آخر",
+  "name.save": "احفظ",
+  "name.cancel": "إلغاء",
+  "up.tip": "قيد التشغيل منذ",
+  "up.for": "لمدة {{duration}}",
+  "up.about": "مدة تشغيله"
+}

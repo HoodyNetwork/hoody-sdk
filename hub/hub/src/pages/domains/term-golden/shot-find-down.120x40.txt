@@ -10,7 +10,7 @@
  Vault                 │    What would you like to call it?
                        │
 On atlas ▾             │    │ ada-studio.com                                                            Check
- Programs              │
+ Programs & apps       │
  Schedules             │    Endings to check (unavailable)
  Scripts               │    (•) Suggested  ( ) Cheapest first year
  Logs                  │    Full domains are checked as typed.

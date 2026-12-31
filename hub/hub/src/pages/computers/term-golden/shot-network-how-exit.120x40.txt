@@ -10,7 +10,7 @@
  Vault                 │ https://6a00…0001-c0a7…00a1-egress-1.n12.fixture.invalid:443 [copy]                          █
                        │ Works like a password: anyone with it can use atlas's proxy.                                 █
 On atlas ▾             │ ▸ The values, one by one                                                                     █
- Programs              │   Type, server, port and sign-in, for an app or extension that asks for them.                █
+ Programs & apps       │   Type, server, port and sign-in, for an app or extension that asks for them.                █
  Schedules             │                                                                                              █
  Scripts               │  Use it in your browser   For scripts   Change the exit                                      █
  Logs                  │ ───────────────────────────────────────━━━━━━━━━━━━━━━━━─────────────────────────────────────█

@@ -1,0 +1,73 @@
+/* The one line of steps every sign-in begins with, and the one-time code. */
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-2);
+  margin: 0;
+  padding: 0;
+  color: var(--hx-ink);
+  font: var(--t-body);
+  list-style: none;
+}
+
+.steps > li {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.steps > li + li::before {
+  content: '';
+  inline-size: var(--sp-5);
+  block-size: var(--bw);
+  background: var(--hx-line-strong);
+}
+
+/* A phone: the three in one row, without the lines between them. */
+@container window (width < 540px) {
+  .steps { font: var(--t-small); }
+  .steps > li + li::before { display: none; }
+}
+
+.n {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 20px;
+  block-size: 20px;
+  border: var(--bw) solid var(--hx-line-strong);
+  border-radius: var(--r-1);
+  font: var(--t-small);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Where one stands: the step of now in full ink on a filled number, what is past with a check, what comes quiet. */
+.steps > [data-step='now'] { font-weight: var(--fw-semibold); }
+.steps > [data-step='next'] { color: var(--hx-muted); }
+
+[data-step='now'] > .n {
+  border-color: var(--hx-ink);
+  background: var(--hx-ink);
+  color: var(--hx-raised);
+}
+
+[data-step='past'] > .n {
+  --icon-line-sm: 3;
+
+  border-color: var(--hx-acc-edge);
+  background: var(--hx-acc);
+  color: var(--hx-acc-ink);
+}
+
+/* The one-time code is what the eye goes to: it is typed off this screen. */
+.code [translate='no'] > * {
+  font-size: var(--fs-2xl);
+  letter-spacing: calc(var(--fs-2xl) * .08);
+  line-height: calc(var(--sp-8) + var(--sp-1));
+}
+
+.quiet {
+  margin: 0;
+  color: var(--hx-muted);
+  font: var(--t-small);
+}

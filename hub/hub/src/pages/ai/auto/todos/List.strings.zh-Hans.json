@@ -9,7 +9,7 @@
   "col.activity": "最近活动",
   "tab": "显示",
   "tab.open": "待办",
-  "tab.waiting": "等待你处理",
+  "tab.waiting": "需要你处理",
   "tab.running": "进行中",
   "tab.snoozed": "已延后",
   "tab.done": "完成",
@@ -74,5 +74,5 @@
   "a.agent": "智能体",
   "a.other": "某人",
   "a.daemon": "Hoody",
-  "by": "{{what}} · {{who}}"
+  "by": "由 {{who}} {{what}}"
 }

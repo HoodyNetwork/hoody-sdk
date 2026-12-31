@@ -5,10 +5,13 @@
 //   (prim usePaneSize: the shell's content pane, a list or detail pane, a dialog body; else the terminal). It answers
 //   again on every terminal resize and every change of that pane's width (a sidebar or a pane handle moving).
 import type * as Web from './media';
-import { useEffect, useState, type RefObject } from 'react';
+import { createContext, useEffect, useState, type RefObject } from 'react';
 import { usePaneSize, useTerminalSize } from '../term/prim';
 
 export type { DocumentTheme, RowNeed } from './media';
+
+/** The web's box that width questions are asked of; here the measured pane answers them. */
+export const ViewBoxContext: typeof Web.ViewBoxContext = createContext<RefObject<HTMLElement | null> | null>(null);
 
 /** px one column stands for when shared code asks a px question. "Phone" (the overlays' `(width < 600px)`) is then a
  *  terminal under 75 columns, the same line as termBreaks NARROW_COLS: an 80x24 terminal is not a phone, a phone's SSH

@@ -7,6 +7,7 @@ import { act, render, screen, userEvent } from '@app/testing';
 import { CoreQueryProvider } from '@core';
 import { useRef, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { openPart } from './chatApp.testing';
 import { resetCodesForTests } from './codes';
 import type { BotView, Change, Channel, ChannelChange, ChannelSettings, ChannelVars, Right } from './data';
 import { ChatAppsTab } from './parts/ChatAppsTab';
@@ -19,6 +20,7 @@ vi.mock('./data', async (orig) => ({
   ...(await orig<Record<string, unknown>>()),
   freshOwnerIds: (...a: unknown[]) => { freshCalls.push(a); return fresh(); },
 }));
+import guide from './parts/apps/guide.strings.en.json';
 import strings from './strings.en.json';
 
 afterEach(() => {
@@ -117,7 +119,7 @@ describe('Setup of a chat app waiting for its owner', () => {
     let release: () => void = () => undefined;
     gate = new Promise<void>((r) => (release = r));
     await show(true);
-    await userEvent.click(await screen.findByRole('button', { name: strings['chan.rail.people'] }));
+    await openPart('people');
     await userEvent.click(await screen.findByRole('button', { name: strings['chan.invite.go'] }));
     await act(async () => {
       release();
@@ -131,7 +133,7 @@ describe('Setup of a chat app waiting for its owner', () => {
     // The same refusal and owner list as above, but React commits them one after the other.
     answer = { outcome: 'not_sent', code: 'READ_BACK_FIRST' };
     await show(true);
-    await userEvent.click(await screen.findByRole('button', { name: strings['chan.rail.people'] }));
+    await openPart('people');
     await userEvent.click(await screen.findByRole('button', { name: strings['chan.invite.go'] }));
     expect(await screen.findByText(strings['chan.press.issueNotSent'])).toBeInTheDocument();
     act(() => setOwned(false));
@@ -141,7 +143,7 @@ describe('Setup of a chat app waiting for its owner', () => {
   it('that refusal goes once the owner changes again: it never comes back with the owner it was pressed under', async () => {
     answer = { outcome: 'not_sent', code: 'READ_BACK_FIRST' };
     await show(true);
-    await userEvent.click(await screen.findByRole('button', { name: strings['chan.rail.people'] }));
+    await openPart('people');
     await userEvent.click(await screen.findByRole('button', { name: strings['chan.invite.go'] }));
     expect(await screen.findByText(strings['chan.press.issueNotSent'])).toBeInTheDocument();
     act(() => setOwned(false));
@@ -154,7 +156,7 @@ describe('Setup of a chat app waiting for its owner', () => {
     await show(true);
     act(() => setOwned(false));
     act(() => setOwned(true));
-    await userEvent.click(await screen.findByRole('button', { name: strings['chan.rail.people'] }));
+    await openPart('people');
     await userEvent.click(await screen.findByRole('button', { name: strings['chan.invite.go'] }));
     expect(await screen.findByText(strings['chan.press.issueNotSent'])).toBeInTheDocument();
     act(() => setOwned(false));
@@ -164,7 +166,7 @@ describe('Setup of a chat app waiting for its owner', () => {
   it('a refusal that answers only after the owner changed twice shows nothing: it is about a code from before', async () => {
     held = [];
     await show(true);
-    await userEvent.click(await screen.findByRole('button', { name: strings['chan.rail.people'] }));
+    await openPart('people');
     await userEvent.click(await screen.findByRole('button', { name: strings['chan.invite.go'] }));
     expect(held).toHaveLength(1);
     act(() => setOwned(false));
@@ -188,7 +190,7 @@ describe('Setup of a chat app waiting for its owner', () => {
   it('an older press that answers after a newer one was made shows nothing; the newer press keeps its own line', async () => {
     held = [];
     await show(true);
-    await userEvent.click(await screen.findByRole('button', { name: strings['chan.rail.people'] }));
+    await openPart('people');
     await userEvent.click(await screen.findByRole('button', { name: strings['chan.invite.go'] }));
     act(() => setOwned(false));
     await userEvent.click(await screen.findByRole('button', { name: strings['chan.invite.go'] }));
@@ -209,7 +211,7 @@ describe('Setup of a chat app waiting for its owner', () => {
 describe('a held owner code after an owner paired', () => {
   const issue = async () => {
     answer = { outcome: 'done', data: { demo: { code: 'OWNR-7K', expiresAt: 0 } } } as unknown as Answer;
-    await userEvent.click(await screen.findByRole('button', { name: strings['chan.ownerCode'] }));
+    await userEvent.click(await screen.findByRole('button', { name: guide['owner.get'] }));
     expect(await screen.findByText(strings['chan.codeNote'])).toBeInTheDocument();
   };
   const codeShown = () => screen.queryByText(strings['chan.codeNote']) !== null;
@@ -226,7 +228,7 @@ describe('a held owner code after an owner paired', () => {
     // one confirming read, of this Bot's app
     expect(freshCalls).toEqual([[bot.key, 'ch-x']]);
     // the next step is the owner's own press: nothing is issued for them
-    expect(screen.getByRole('button', { name: strings['chan.ownerCode'] })).toBeEnabled();
+    expect(screen.getByRole('button', { name: guide['owner.get'] })).toBeEnabled();
   });
 
   it('a read sent before the issue lands after it with an owner removed before the agent took the issue: the code still works and shows', async () => {
@@ -267,7 +269,7 @@ describe('a held owner code after an owner paired', () => {
     answer = { outcome: 'done' };
     await userEvent.click(screen.getByRole('button', { name: strings['chan.cancelCode'] }));
     answer = { outcome: 'done', data: { demo: { code: 'OWNR-8M', expiresAt: 0 } } } as unknown as Answer;
-    await userEvent.click(await screen.findByRole('button', { name: strings['chan.ownerCode'] }));
+    await userEvent.click(await screen.findByRole('button', { name: guide['owner.get'] }));
     expect(await screen.findByText(strings['chan.codeNote'])).toBeInTheDocument();
     await act(async () => land([owner.id]));
     expect(codeShown()).toBe(true);
@@ -295,6 +297,7 @@ describe('a held owner code after an owner paired', () => {
   it('an owner already seen before the issue proves nothing (a read older than the issue): the code shows again', async () => {
     await show(true);
     act(() => setOwned(false));
+    await openPart('owner');
     await issue();
     // even a read sent now that lists them
     fresh = async () => [owner.id];
@@ -307,6 +310,7 @@ describe('a held owner code after an owner paired', () => {
   it('an owner row without an id proves nothing either: beside an owner seen before, the code shows again', async () => {
     await show(true);
     act(() => setOwned(false));
+    await openPart('owner');
     await issue();
     fresh = async () => [owner.id];
     ownersNow = [owner, { ...owner, id: '', platformUser: '1009', name: 'Unread' }];

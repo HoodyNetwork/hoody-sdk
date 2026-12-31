@@ -83,8 +83,8 @@ describe('ScheduleField: onValid', () => {
       return <ScheduleField label="Run on a schedule" value={v} onChange={setV} now={NOW} onValid={inline} />;
     }
     const { rerender, unmount } = render(<Host n={0} />);
-    const time = screen.getByRole('textbox', { name: strings.time });
-    act(() => { fireEvent.change(time, { target: { value: '8:' } }); });
+    await userEvent.click(screen.getByRole('button', { name: (name) => name.includes(strings.time) }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Clear' }));
     expect(seen.at(-1)).toBe(false);
     seen.length = 0;
     rerender(<Host n={1} />);

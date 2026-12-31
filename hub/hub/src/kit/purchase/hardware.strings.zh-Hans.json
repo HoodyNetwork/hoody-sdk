@@ -1,0 +1,12 @@
+{
+  "processor": "处理器",
+  "processor.cores_other": "{{count}} 核",
+  "memory": "内存",
+  "memory.speed": "{{memory}}，{{mhz}} MHz",
+  "drives": "驱动器",
+  "network": "网络",
+  "network.guaranteed": "保障 {{speed}}",
+  "network.unlimited": "不限流量",
+  "network.traffic": "每月 {{n}} TB 流量",
+  "network.ipv4_other": "{{count}} 个 IPv4 地址"
+}

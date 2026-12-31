@@ -10,7 +10,7 @@
    ─────────────────────────────────────────────────────────────────────────  █
                                                                               █
    Rules                           │ Never delete data without asking.        █
-   One rule per line. Tasks          Stay inside the shop repository.         █
+   One rule per line. Tasks          Stay inside the my-app repository.       █
    already running keep the rules                                             █
    they started with.                                                         █
                                                                               █

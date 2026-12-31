@@ -1,0 +1,23 @@
+{
+  "how": "{{computer}} üzerinde {{provider}} hizmetini nasıl kullanmak istersiniz?",
+  "line": "Kendi {{provider}} planınızla",
+  "install.title": "{{program}} programını bir kez kurun",
+  "install.why.claude": "Claude, {{computer}} üzerinde Claude Code aracılığıyla çalışır. Claude Code orada henüz kurulu değil.",
+  "install.why.antigravity": "Gemini, {{computer}} üzerinde Google'ın kendi programı olan Antigravity aracılığıyla çalışır. Antigravity orada henüz kurulu değil.",
+  "install.go": "{{computer}} üzerine kur",
+  "install.then": "Kurulum birkaç dakika sürer. Ardından burada oturum açarsınız.",
+  "install.byHand": "Hub bu programı buraya kuramıyor. {{computer}} üzerindeki bir terminalde {{program}} programını kurun, sonra tekrar kontrol edin.",
+  "install.terminal": "Terminali aç",
+  "install.how": "{{program}} nasıl kurulur?",
+  "update.title": "Claude Code'u güncelleyin",
+  "update.why": "{{computer}} üzerindeki Claude Code çok eski.",
+  "update.go": "{{computer}} üzerinde güncelle",
+  "myself": "Kendim yapacağım",
+  "myself.why": "Bunu {{computer}} üzerindeki bir terminalde çalıştırıp tekrar kontrol edin.",
+  "command": "Komut",
+  "check": "Tekrar kontrol et",
+  "import": "{{computer}} üzerindeki mevcut oturumu kullan",
+  "terms": "Anthropic koşulları",
+  "program.claude": "Claude Code",
+  "program.antigravity": "Antigravity"
+}

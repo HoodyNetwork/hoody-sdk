@@ -16,13 +16,17 @@ vi.mock('@core', async (orig) => {
 });
 
 describe('a key pinned to one realm', () => {
-  it('never reads the account settings, hides Webhooks and Forwarding, and shows no used counts', async () => {
+  it('never reads the account settings, hides Webhooks and Forwarding, and shows no used counts of the account', async () => {
     served.account = 0;
     await renderPage(page, { state: 'realmKeyAnswers', path: '/mail/usage' });
     await waitFor(() => expect(screen.getAllByText(strings['usage.card.addresses']).length).toBeGreaterThan(0), { timeout: 5000 });
     expect(screen.queryByRole('link', { name: strings['tab.hooks'] })).toBeNull();
     expect(screen.queryByRole('link', { name: strings['tab.forwarding'] })).toBeNull();
-    expect(screen.queryByText(/\d+ of \d+/)).toBeNull();
+    // Read once the numbers are there. The account's limits stand alone; the server tells such a key what each mailbox of
+    // its realm used, and only those rows count.
+    await waitFor(() => expect(screen.getAllByText(/^up to /).length).toBeGreaterThan(0), { timeout: 5000 });
+    for (const count of screen.queryAllByText(/\d+ of \d+/)) expect(count.closest('li')?.textContent ?? '').toContain('@');
+    expect(screen.queryByText(strings['usage.label.sends_per_account_per_day'])?.parentElement?.textContent ?? '').not.toMatch(/\d of /);
     expect(served.account).toBe(0);
     cleanup();
   });

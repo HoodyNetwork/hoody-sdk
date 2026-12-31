@@ -1,12 +1,12 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Bots                                                     [Use with your agent]
- Answer requests, follow tasks and choose who can reach your Bots.
+ Bots control Agents. Write to a Bot, and its agents do the work on your
+ computer.
  !  atlas: This computer is stopped.                        Start this computer
  / Search               Filters (1) ▾       0 Bots  [↻ Refresh]  View options ▾
 
  · atlas is stopped, so there are no Bots to list
    [Clear filters]
-
 
 
 

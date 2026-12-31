@@ -22,7 +22,7 @@ test('Home "Your computer": no Agent tile and no Put Agent on Board (a chat goes
 test('Home "Your computer": the Desktop tile puts the display on the Board', async ({ page }) => {
   await gotoHub(page, '/');
   await hoverPress(page, 'Desktop', 'Put Desktop on Board');
-  await expect(tile(page, 'display-1')).toBeAttached();
+  await expect(tile(page, 'desktop-1')).toBeAttached();
 });
 
 test('computer Overview: Put on Board in the Browser row\'s menu', async ({ page }) => {

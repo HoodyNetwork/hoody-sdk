@@ -1,7 +1,7 @@
 // One file of the Files tab: its name as the way to open it, and its row (kit StateRow): a small picture or its kind, the task it
 // came from, when, and the computer. A file that cannot be opened keeps its name as text and says why as its state.
 import { hostEnv } from '@core';
-import { ComputerLink, Link, OutcomeBanner, PictureDialog, StateRow, StatusPill, TextButton, When, useStrings, useWipeOn } from '@kit';
+import { ComputerLink, Link, OutcomeBanner, PictureDialog, StateRow, StatusPill, TextButton, When, useDrawerParam, useStrings, useWipeOn } from '@kit';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { readFilePreview, saveBotFile, type Computer } from '../data';
 import { botLinks } from '../links';
@@ -84,6 +84,34 @@ export function useFileActs(botKey: string): FileActsState {
   }), [botKey, close, saving]);
   const dismiss = useCallback(() => setError(null), []);
   return { acts, error, dismiss, open, close };
+}
+
+// Only a picture from the selected list can open by address. Files links, websites and
+// downloads still require their own presses. Keep the preview bytes in useFileActs.
+export function useFileWindow(botKey: string, source: 'made' | 'sent', rows: readonly BotFile[], computers: readonly Computer[], own: Computer | undefined): FileActsState {
+  const state = useFileActs(botKey);
+  const [win, show, hide] = useDrawerParam('win');
+  const prefix = `bot-picture-${source}:`;
+  const file = win?.startsWith(prefix) ? rows.find((row) => row.id === win.slice(prefix.length)) : undefined;
+  const selected = file && wayOf(file, computers, own)?.k === 'view' ? file : undefined;
+  const { acts, close } = state;
+  const opened = useRef<string | null>(null);
+  useEffect(() => () => { opened.current = null; }, []);
+  useEffect(() => {
+    if (!selected) {
+      if (opened.current !== null) close();
+      opened.current = null;
+      return;
+    }
+    if (opened.current === selected.id) {
+      if (state.error?.what === 'view' && !state.open) hide();
+      return;
+    }
+    opened.current = selected.id;
+    acts.view(selected);
+  }, [acts, close, selected, state.error, state.open, hide]);
+  const buttons = useMemo<FileActs>(() => ({ save: acts.save, view: (row) => show(prefix + row.id) }), [acts, prefix, show]);
+  return { ...state, acts: buttons, close: () => { close(); hide(); } };
 }
 
 /** The notice of a press that did not work. */

@@ -13,8 +13,13 @@ import { nameIn, type FreshFolder } from '../logic';
 //     decoded, else 'download' (the program's own fallback would use the host). A part that is not a
 //     usable name (empty, '.', '..', a slash or backslash, a control character, over 255 characters) gives 'download'.
 //   - recordOf(raw): a download record (GET /api/v1/downloads/{id}, or a row of GET /api/v1/downloads) as the page
-//     uses it: id, status, file name, folder, sizes, progress, times. Never its `url` or `error_message` (they quote
-//     the link and the program's text). null when it is not a record (no id, an unknown status).
+//     uses it: id, status, file name, folder, sizes, progress, times, the SHA-256 the program counted. Never its `url` or
+//     `error_message` (they quote the link and the program's text): of a failure only which of a few known reasons it was
+//     (failReason). null when it is not a record (no id, an unknown status).
+//   - linksIn(text): the links of a pasted text, one per line (or several on one, each from its http on), each once, in their order.
+//     A blank inside a link stays: people paste such links, and the address parser writes it out.
+//   - hasSignIn(link): a user or password stands in the link itself; the computer's history would keep it.
+//   - sumOf(raw): a SHA-256 as people paste it (with its file name behind it, in capitals, "sha256:" before it), or null.
 //   - hasLinkFeature(raw): GET /api/v1/version lists `download_client_id`: the program takes the Hub's id.
 //   - verdictOf(err): what a refused or lost send means, from core's rejection: 'accepted' never comes from here;
 //     'arrived' (409 DOWNLOAD_ID_EXISTS: a download with this id exists, so the send reached the computer), 'busy'
@@ -51,7 +56,51 @@ export function defaultName(raw: string): string {
   return usableName(name) ? name : 'download';
 }
 
-export type LinkStatus = 'downloading' | 'completed' | 'failed' | 'cancelled';
+/** At most this many links at once: the computer runs ten downloads side by side and refuses more. */
+export const MAX_LINKS = 10;
+export const linksIn = (text: string): string[] => [...new Set(text.split(/\s*[\r\n]\s*|\s+(?=https?:\/\/)/iu).map((x) => x.trim()).filter(Boolean))];
+
+/** The name a link itself gives a file, or null where its last part does not look like one ("/download?id=3"). */
+export function linkName(raw: string): string | null {
+  const n = defaultName(raw);
+  return /[^.]\.[\p{L}\p{N}]{1,12}$/u.test(n) ? n : null;
+}
+
+/** The command that downloads a link into a file, for a schedule; null where it is no single line a schedule takes. */
+export function linkCommand(link: string, path: string): string | null {
+  const q = (s: string) => `'${s.replace(/'/gu, `'\\''`)}'`;
+  let url: string;
+  try { url = new URL(link).href; } catch { return null; }
+  const line = `curl -fsSL --retry 3 -o ${q(path)} ${q(url)}`;
+  return line.length <= 4096 && !/[\u0000-\u001f\u007f]/u.test(line) ? line : null;
+}
+
+export function hasSignIn(raw: string): boolean {
+  try { const u = new URL(raw.trim()); return u.username !== '' || u.password !== ''; } catch { return false; }
+}
+
+export function sumOf(raw: string): string | null {
+  const m = /^(?:sha-?256\s*[:=]\s*)?([0-9a-f]{64})(?:\s.*)?$/iu.exec(raw.trim());
+  return m ? m[1]!.toLowerCase() : null;
+}
+
+/** What to do where the name is taken. The program itself always keeps both. */
+export type Taken = 'both' | 'replace' | 'skip';
+
+/** Why a download failed, where the program's text says one of these; anything else is not named. */
+export type FailReason = 'signIn' | 'missing' | 'site' | 'noHost' | 'local' | 'time' | 'early' | 'size';
+export function failReason(raw: unknown): FailReason | null {
+  const s = typeof raw === 'string' ? raw : '';
+  const status = Number(/^Download failed with status (\d{3})\b/u.exec(s)?.[1] ?? 0);
+  if (status) return status === 401 || status === 403 ? 'signIn' : status === 404 || status === 410 ? 'missing' : 'site';
+  if (s.startsWith('Failed to resolve hostname') || s.startsWith('No IP addresses found')) return 'noHost';
+  if (s.startsWith('URL target blocked')) return 'local';
+  if (s.startsWith('Download ended early')) return 'early';
+  if (s.startsWith('Download exceeds maximum size')) return 'size';
+  return s.startsWith('Download exceeded the maximum time') ? 'time' : null;
+}
+
+export type LinkStatus ='downloading' | 'completed' | 'failed' | 'cancelled';
 export interface LinkRecord {
   readonly id: string;
   readonly status: LinkStatus;
@@ -65,6 +114,9 @@ export interface LinkRecord {
   readonly percent: number | null;
   readonly startedAt: number | null;
   readonly endedAt: number | null;
+  /** Of a completed one: the SHA-256 of what was written, counted as it came (older programs name none). */
+  readonly sha256: string | null;
+  readonly why: FailReason | null;
 }
 
 const STATUSES: ReadonlySet<string> = new Set(['downloading', 'completed', 'failed', 'cancelled']);
@@ -83,7 +135,15 @@ export function recordOf(raw: unknown): LinkRecord | null {
     fileSize: num(r.file_size), current: num(r.current_size), expected: num(r.expected_size),
     percent: pct === null ? null : Math.min(100, pct),
     startedAt: num(r.start_time), endedAt: num(r.end_time),
+    sha256: sumOf(str(r.sha256)), why: status === 'failed' ? failReason(r.error_message) : null,
   };
+}
+
+/** The rows of GET /?download_history, newest first; a body without its list is not an answer. */
+export function historyOf(raw: unknown): readonly LinkRecord[] {
+  const rows = raw && typeof raw === 'object' ? (raw as { history?: unknown }).history : undefined;
+  if (!Array.isArray(rows)) throw new Error('NOT_A_LIST');
+  return rows.map(recordOf).filter((x): x is LinkRecord => x !== null && x.status !== 'downloading').sort((a, b) => (b.startedAt ?? 0) - (a.startedAt ?? 0));
 }
 
 /** The rows of GET /api/v1/downloads; a body without its list is not an answer (throws, read as an error). */

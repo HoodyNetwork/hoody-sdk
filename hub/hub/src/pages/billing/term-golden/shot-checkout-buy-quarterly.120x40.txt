@@ -1,35 +1,35 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
- Home                  │ Buy a plan                                                                           [× Close]
+ Home                  │ ▪ Buy a plan                                                                         [× Close]
  Computers             │ Pro
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Bots                  │
- Email               3 │   You buy
- Domains               │   Pro
- Board                 │   You’re adding a separate server. Your free server Vivid Hawk stays as it is.
- Demo                  │
- Vault                 │ Where should your server be?
-                       │ The location can't be changed later.
-On atlas ▾             │ (•) Automatic
- Programs              │     Right now that is Frankfurt, Germany. The location is set when you confirm.
- Schedules             │ ( ) DE Frankfurt, Germany
- Scripts               │ ( ) FI Helsinki, Finland
- Logs                  │ ( ) SG Singapore
- Tunnels               │ ( ) US New York, United States (unavailable)                                              Full
+ Bots                2 │
+ Email               3 │ You buy
+ Addresses             │ Pro
+ Apps                  │ You’re adding a separate server. Your free server Vivid Hawk stays as it is.
+ Board                 │
+ Browsers              │ Where should your server be?                     Billing term
+ Demo                  │ The location can't be changed later.             │ Quarterly ▾
+ Vault                 │ (•) Automatic
+                       │     Right now that is Frankfurt, Germany. The
+On atlas ▾             │     location is set when you confirm.
+ Programs              │ ( ) DE Frankfurt, Germany
+ Schedules             │ ( ) FI Helsinki, Finland
+ Scripts               │ ( ) SG Singapore
+ Logs                  │ ( ) US New York, United States (unavailable)
+ Tunnels               │                                           Full
  Notes                 │
- AI    Waiting for you │ Billing term
- VMs                   │ │ Quarterly ▾
+ AI    Waiting for you │
+ VMs                   │ You pay now                                                                             $71.25
+                       │ Pro in Frankfurt, Germany (Automatic)
+                       │ Paid until Feb 11, 2027 ($23.75/mo).
+                       │ Renews quarterly from your wallet ($71.25 at today's rate).
                        │
-                       │   You pay now                                                                         $71.25
-                       │   Pro in Frankfurt, Germany (Automatic)
-                       │   Paid until Feb 11, 2027 ($23.75/mo).
-                       │   Renews quarterly from your wallet ($71.25 at today's rate).
-                       │
-Account                │   Plan (3 months)                                                                     $75.00
-▌Plans & Billing       │   Savings (5% off)                                                                    −$3.75
- Referrals             │   Wallet balance now                                                                  $42.50
- Keys and tokens       │   ! Short by                                                                          $28.75
- API                   │     [Add funds]
- Notifications      26 │
+Account                │ Plan (3 months)                                                                         $75.00
+▌Billing               │ Savings (5% off)                                                                        −$3.75
+ Referrals             │ Wallet balance now                                                                      $42.50
+ Keys and tokens       │ ! Short by                                                                              $28.75
+ API                   │   [+ Add funds]
+ Notifications      17 │
  Account               │ ▸ What you get
                        │
  + Rent servers        │ [ ] I understand this purchase is not eligible for a customer-requested refund, and I agree to

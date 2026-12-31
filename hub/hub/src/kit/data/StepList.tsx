@@ -5,6 +5,9 @@
 import { useId, type ReactNode } from 'react';
 import { ExtLink } from '../controls/Link';
 import { cx } from '../controls/Button';
+import strings from '../controls/OutLink.strings.en.json';
+import { useStrings } from '../strings';
+import { CopyButton } from './Ids';
 import { useStepTextWarning } from './StepList.pure';
 import s from './StepList.module.css';
 
@@ -41,6 +44,7 @@ export { readableText, stepNumber, STEP_TEXT_MAX } from './StepList.pure';
 /** Number actions continuously across places and keep optional notes and controls with their step. */
 export function StepList({ label, groups, className }: StepListProps) {
   const base = useId();
+  const t = useStrings(strings);
   useStepTextWarning(label, groups);
   let n = 0;
   return (
@@ -59,9 +63,10 @@ export function StepList({ label, groups, className }: StepListProps) {
                   </span>
                 )}
                 {g.open && (
-                  <ExtLink url={g.open.url} look="nav" className={s.open}>
-                    {g.open.label}
-                  </ExtLink>
+                  <span className={s.open}>
+                    <ExtLink url={g.open.url} look="nav">{g.open.label}</ExtLink>
+                    <CopyButton text={g.open.url} exact size="sm" label={t('copy')} />
+                  </span>
                 )}
               </div>
             )}

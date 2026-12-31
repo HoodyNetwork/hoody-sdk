@@ -97,7 +97,7 @@
   "a.updating_todo": "ToDoリストを更新しています",
   "a.asking_helper": "補助エージェントに仕事を渡しています",
   "a.waiting_helper": "補助エージェントを待っています",
-  "a.waiting_you": "あなたを待っています",
+  "a.waiting_you": "対応を待っています",
   "a.sending_message": "メッセージを送っています",
   "a.looking_at_notes": "メモを見返しています",
   "a.saving_notes": "学んだことを保存しています",

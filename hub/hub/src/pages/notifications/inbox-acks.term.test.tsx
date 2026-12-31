@@ -56,12 +56,11 @@ function outsideRows(name: string): SemNode[] {
   return enabled(queryAllByRole(t, 'button', { name })).filter((b) => !inRow.has(b));
 }
 
-// The fixture's first two unread notices (fixtures.ts make(): template k over the world's computers).
+// Two unread notices of the fixture (fixtures.ts make(): template k over the world's computers).
 const ATLAS = '4e0000000000000000000000';
 const ATLAS_TITLE = 'Computer atlas stopped';
-const BOREALIS = '4e0001000000000000000000';
-const BOREALIS_TITLE = 'Payment received for borealis';
-// The row under atlas in the feed: the next notice that waits for the person.
+// The row under atlas in the feed: the next notice that waits for the person. It leads to Billing.
+const NEXT = '4e0002000000000000000000';
 const NEXT_TITLE = 'Server cedar rental ends in 3 days';
 // The list's "Mark all read" with its number (the fixture has 26 unread).
 const MARK_ALL = ms['messages.markAll'].replace('{{n}}', '26');
@@ -84,18 +83,19 @@ async function openRow(title: string) {
 }
 
 test('open marks once', async () => {
-  s = await renderPage({ page: 'notifications', path: `/notifications?sel=${ATLAS}`, cols: 200, rows: 50 });
-  // The atlas notice's detail leads to Computers; the payment notice's does not: that tells which is open.
+  // The state `many` has these two notices (the page's default state is the short feed).
+  s = await renderPage({ page: 'notifications', fx: 'many', path: `/notifications?sel=${ATLAS}`, cols: 200, rows: 50 });
+  // The atlas notice's detail leads to Computers; the rental's does not: that tells which is open.
   expect(await until(() => doneAckSends().length > 0 && leadsToComputers())).toBe(true);
   expect(doneAckSends()).toEqual([ATLAS]);
-  await openRow(BOREALIS_TITLE);
+  await openRow(NEXT_TITLE);
   expect(await until(() => doneAckSends().length === 2 && !leadsToComputers())).toBe(true);
-  expect(doneAckSends()).toEqual([ATLAS, BOREALIS]);
+  expect(doneAckSends()).toEqual([ATLAS, NEXT]);
   // Read now (kept in the list as read): opening it again sends nothing.
   await openRow(ATLAS_TITLE);
   expect(await until(() => leadsToComputers())).toBe(true);
   await until(() => false, 5);
-  expect(doneAckSends()).toEqual([ATLAS, BOREALIS]);
+  expect(doneAckSends()).toEqual([ATLAS, NEXT]);
 }, 240_000);
 
 test('held row', async () => {

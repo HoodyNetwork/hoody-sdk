@@ -1,0 +1,79 @@
+/* The lower part of the Servers pages. Two text sizes: 18 for names, 16 for everything one reads. */
+
+/* Both titles as large as the page's other headings, above the names in them. */
+.block h2 { font-size: 20px; line-height: 28px; }
+
+/* ── Included with every server: six, three in a row, the drawings large ── */
+.given { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-8) var(--sp-9); margin: 0; padding: var(--sp-5) var(--sp-2) 28px; list-style: none; }
+.given li { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: var(--sp-5); align-items: start; min-inline-size: 0; }
+.given img { justify-self: center; }
+.given h3,
+.name { color: var(--hx-title); font: 600 18px/24px var(--font-text); letter-spacing: -.02em; }
+.given h3 { margin: 0 0 var(--sp-1); }
+.given p { margin: 0; color: var(--hx-ink); font: 400 16px/24px var(--font-text); text-wrap: pretty; }
+
+/* ── The comparison ── */
+.table { inline-size: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; color: var(--hx-ink); font: 400 16px/24px var(--font-text); }
+.what { inline-size: 25%; }
+.table thead :is(td, th) { position: sticky; inset-block-start: 0; z-index: 1; padding: var(--sp-3); border-block-end: 1px solid var(--hx-line-strong); background: var(--hx-card); text-align: start; vertical-align: middle; }
+.head { display: flex; align-items: center; gap: var(--sp-3); }
+.pic { flex: none; inline-size: 60px; }
+.named { display: grid; min-inline-size: 0; }
+.price { font: 400 16px/24px var(--font-text); white-space: nowrap; }
+.price b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.group th { padding: var(--sp-7) 0 10px; color: var(--hx-title); font: 600 16px/24px var(--font-text); letter-spacing: -.01em; text-align: start; }
+.row > * { padding: var(--sp-3); border-block-start: 1px solid var(--hx-line); text-align: start; }
+.row > th { padding-inline-start: 0; font-weight: 400; }
+.row > td { font-weight: 500; font-variant-numeric: tabular-nums; }
+.row:hover > * { background: var(--hx-hover); }
+.start { display: block; font-weight: 400; }
+.all > td { padding: var(--sp-6) 0 var(--sp-3); }
+.all b { font-weight: 500; }
+.fold > td { padding: 0 0 var(--sp-3); }
+.fold button { font-weight: 500; }
+.unread { color: var(--hx-muted-text); font-weight: 400; }
+
+/* ── The policies: the page's last line ── */
+.policies { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-6); padding: var(--sp-1) var(--sp-4) var(--sp-6); color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); }
+.policies a { color: inherit; }
+.policies a:hover { color: var(--hx-ink); text-decoration: underline; text-underline-offset: 3px; }
+
+/* ── Hoody vs VPS ── */
+.versus { display: grid; justify-items: center; gap: var(--sp-3); }
+.versus p { inline-size: 100%; margin: 0; color: var(--hx-ink); font: 400 16px/24px var(--font-text); }
+.stage { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: var(--sp-6); inline-size: 100%; padding-block: var(--sp-3) var(--sp-5); }
+.stage figure { display: grid; grid-template-rows: 180px auto; justify-items: center; gap: var(--sp-3); margin: 0; }
+.stage figcaption { color: var(--hx-title); font: 600 16px/24px var(--font-text); text-align: center; }
+.host { align-self: end; inline-size: min(180px, 100%); }
+.fleet { display: flex; flex-wrap: wrap; align-content: center; align-items: center; justify-content: center; gap: var(--sp-2); max-inline-size: 200px; }
+
+@container content (width < 1000px) {
+  .given { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-7); }
+  .head { flex-direction: column; align-items: start; gap: var(--sp-1); }
+}
+
+@container content (width < 640px) {
+  .given { grid-template-columns: minmax(0, 1fr); gap: var(--sp-6); padding: var(--sp-2) 0 var(--sp-4); }
+
+  /* Three narrow columns: a row's name stands over its three values. */
+  .table, .table :is(thead, tbody) { display: block; }
+  .table tr { display: grid; grid-template-columns: repeat(var(--machines), minmax(0, 1fr)); }
+  .table thead { position: sticky; inset-block-start: 0; z-index: 1; background: var(--hx-card); }
+  .table thead td { display: none; }
+  .table thead th { position: static; padding: var(--sp-2) var(--sp-2) var(--sp-2) 0; }
+  .pic { inline-size: 56px; }
+  .price { font-size: 14px; line-height: 20px; white-space: normal; }
+  :is(.all, .fold) > td { grid-column: 1 / -1; }
+  .group th { grid-column: 1 / -1; padding: var(--sp-6) 0 var(--sp-2); }
+  .row { padding-block: 10px; border-block-start: 1px solid var(--hx-line); }
+  .row > * { padding: 0 var(--sp-2) 0 0; border: 0; }
+  .row > th { grid-column: 1 / -1; grid-row: 1; padding: 0; }
+  .row > td { grid-row: 2; }
+}
+
+/* The window hangs outside the page's column: it goes by the screen. */
+@media (width < 640px) {
+  .stage { gap: var(--sp-2); }
+  .stage figure { grid-template-columns: minmax(0, 1fr); grid-template-rows: 150px 48px; }
+  .host { justify-self: center; inline-size: min(130px, 100%); }
+}

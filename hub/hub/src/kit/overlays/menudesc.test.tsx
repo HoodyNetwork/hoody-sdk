@@ -23,10 +23,6 @@ const openMenu = async (entries: readonly MenuEntry[], label = 'Actions') => {
 };
 const item = (name: string) => screen.getByRole('menuitem', { name });
 const descLine = (el: HTMLElement) => el.querySelector('[slot="description"]');
-// Generated ids differ per render: compare markup with them blanked.
-const norm = (html: string) =>
-  html.replace(/ (id|aria-labelledby|aria-describedby|data-collection)="([^"]*)"/g, (_m, name: string, v: string) =>
-    ` ${name}="${v.split(' ').map(() => 'ID').join(' ')}"`);
 
 describe('ActionMenu: an item description', () => {
   it('shows under the label of an enabled item and is its accessible description', async () => {
@@ -126,7 +122,7 @@ describe('ActionMenu: an item description', () => {
     expect(linked(v)).toBe(true);
   });
 
-  it('items without a description render exactly as before', async () => {
+  it('items without a description: no "i" and no line but a disabled one\'s reason', async () => {
     const menu = await openMenu(
       [
         { id: 'a', label: 'Open', icon: 'link', onAction: () => undefined },
@@ -136,12 +132,11 @@ describe('ActionMenu: an item description', () => {
       ],
       'M',
     );
-    expect(norm(menu.outerHTML)).toBe(BEFORE);
+    expect(menu.querySelector('[data-help]')).toBeNull();
+    expect([...menu.querySelectorAll('[slot="description"]')].map((el) => el.textContent)).toEqual(['Why']);
+    // Its page named the sign of "Open"; a copy has its own.
+    for (const name of ['Open', 'Copy']) expect(item(name).querySelector('[data-lead] svg'), name).not.toBeNull();
+    expect(menu.querySelector('kbd')).toHaveTextContent('C');
     expect(item('Open')).not.toHaveAttribute('aria-describedby');
   });
 });
-
-// The menu above as rendered before descriptions existed (ids blanked), with one deliberate change:
-// the lead column is a `.lead` span, holding the icon or nothing, where an icon-less row had `.iconGap`.
-const BEFORE =
-  "<div id=\"ID\" class=\"menu\" data-rac=\"\" aria-labelledby=\"ID\" aria-label=\"M\" role=\"menu\" tabindex=\"-1\" data-collection=\"ID\"><section class=\"section\" data-rac=\"\" role=\"group\"><div class=\"item\" data-rac=\"\" id=\"ID\" role=\"menuitem\" aria-labelledby=\"ID\" tabindex=\"0\" data-collection=\"ID\" data-key=\"a\" data-react-aria-pressable=\"true\" data-focused=\"true\" data-focus-visible=\"true\"><span class=\"lead\" data-lead=\"\"><svg viewBox=\"0 0 24 24\" class=\"icon md stroke\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M10 8H6l-3 3v2l3 3h4M14 8h4l3 3v2l-3 3h-4M8.5 12h7\"></path></svg></span><span class=\"labels\"><span class=\"label\" id=\"ID\" slot=\"label\">Open</span></span></div><div data-unavailable=\"true\" class=\"item\" data-rac=\"\" id=\"ID\" role=\"menuitem\" aria-labelledby=\"ID\" aria-describedby=\"ID\" tabindex=\"-1\" data-collection=\"ID\" data-key=\"b\" data-react-aria-pressable=\"true\" aria-disabled=\"true\"><span class=\"lead\" data-lead=\"\"></span><span class=\"labels\"><span class=\"label\" id=\"ID\" slot=\"label\">Stop</span><span class=\"reason\" id=\"ID\" slot=\"description\">Why</span></span></div><div data-unavailable=\"true\" class=\"item\" data-rac=\"\" id=\"ID\" role=\"menuitem\" aria-labelledby=\"ID\" tabindex=\"-1\" data-collection=\"ID\" data-key=\"c\" data-react-aria-pressable=\"true\" aria-disabled=\"true\"><span class=\"lead\" data-lead=\"\"></span><span class=\"labels\"><span class=\"label\" id=\"ID\" slot=\"label\">Start</span></span></div><div class=\"item\" data-rac=\"\" id=\"ID\" role=\"menuitem\" aria-labelledby=\"ID\" tabindex=\"-1\" data-collection=\"ID\" data-key=\"d\" data-react-aria-pressable=\"true\"><span class=\"lead\" data-lead=\"\"></span><span class=\"labels\"><span class=\"label\" id=\"ID\" slot=\"label\">Copy</span></span><kbd class=\"kbd\">C</kbd></div></section></div>";

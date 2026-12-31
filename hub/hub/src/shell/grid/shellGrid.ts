@@ -102,8 +102,8 @@ const css = (t: Track, o: { rail: boolean; dockOn: boolean; navOff: boolean }): 
   if (t === 'fr') return 'minmax(0, 1fr)';
   if (t === '0') return '0';
   if (t === 'auto') return 'auto';
-  if ('token' in t) return `var(--${t.token})`;
-  if (t.runtime === 'sidebar') return o.navOff ? '0' : o.rail ? 'var(--sidebar-w-collapsed)' : 'var(--sidebar-w)';
+  if ('token' in t) return t.token === 'topbar-h' ? 'var(--topbar-h, 60px)' : `var(--${t.token})`;
+  if (t.runtime === 'sidebar') return o.navOff ? '0' : o.rail ? 'var(--sidebar-w-collapsed)' : 'var(--sidebar-w, 242px)';
   return o.dockOn ? 'var(--dock-cur)' : '0';
 };
 const areasCss = (a: readonly (readonly string[])[]): string => a.map((row) => `"${row.join(' ')}"`).join(' ');

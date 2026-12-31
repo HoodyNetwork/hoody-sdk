@@ -330,6 +330,7 @@ export function dirtyDrawers(files: ReadonlyMap<string, string>): DirtyDrawer[] 
     if (name === 'useDrawerParam' || name === 'useSearchParam') {
       return path.length === 0 || path[0] === '0' ? new Set([`${name === 'useDrawerParam' ? 'd' : 's'}:${wordOf(x.arguments[0])}`]) : NONE;
     }
+    if (name === 'useWindow') return path.length === 0 || path[0] === '0' ? new Set(['s:win']) : NONE; // the kit's window in the address, ?win=
     if (name === 'useSelection') return path.length === 0 || path[0] === '0' ? new Set(['s:sel']) : NONE; // the kit's selected row, kept in ?sel=
     if (name === 'useSearch') return path.length === 0 ? NONE : new Set([`s:${path[0]}`]);
     if (name === 'useState' || name === 'useReducer') {

@@ -17,16 +17,12 @@
 }
 
 .benefits dt {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
   color: var(--hx-feature-ink);
   font: var(--t-body-strong);
 }
 
 .benefits dd {
   margin: 0;
-  padding-inline-start: calc(var(--icon-md) + var(--sp-2));
   text-wrap: pretty;
 }
 
@@ -79,19 +75,10 @@
   color: var(--hx-feature-ink);
   box-shadow: var(--sh-feature-top);
 }
-.frame:has([data-featured]) { --cut-edge: var(--hx-feature-edge); }
+.frame:has([data-featured]) { --cut-edge: var(--hx-plan-frame); }
 .machine[data-unavailable] { color: var(--quiet); background: var(--hx-bg); }
-.processor { display: none; }
 
-@container machine (inline-size >= 490px) {
-  .machine[data-featured] {
-    grid-template-columns: minmax(0, 1fr) clamp(0px, 100% - 26rem, 22%) auto;
-    grid-template-areas: "cpu art price" "place art price" "spec spec spec";
-  }
-  .processor { display: block; grid-area: art; inline-size: 100%; block-size: calc(var(--sp-9) + var(--sp-1)); color: var(--hx-feature-muted); }
-}
-
-.identity, .location, .feature, .eta, .duration, .amount {
+.identity, .location, .feature, .duration, .amount {
   display: flex;
   align-items: center;
   gap: var(--sp-1);
@@ -150,6 +137,31 @@
 .spec strong { font: var(--t-section); color: var(--hx-ink); }
 [data-featured] .spec strong { color: var(--hx-feature-ink); }
 [data-unavailable] .spec strong { color: var(--quiet); }
+
+/* With room for it a machine is one row: what it is and where, its four figures, its price. */
+@container machine (inline-size >= 760px) {
+  .machine {
+    --inset: var(--sp-4) var(--sp-5);
+    grid-template-columns: 250px minmax(0, 1fr) auto;
+    grid-template-areas: "cpu spec price" "place spec price";
+    grid-template-rows: auto auto;
+    column-gap: var(--sp-5);
+  }
+
+  .specs {
+    grid-template-columns: 1.1fr 1.2fr 1.4fr .8fr;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .spec { min-inline-size: 0; }
+  .spec dd { white-space: nowrap; }
+  .spec bdi { display: block; overflow-wrap: anywhere; white-space: normal; }
+  .spec strong { font: var(--t-group); white-space: nowrap; }
+  .price { font: var(--t-stat); }
+  .cost { align-self: center; min-inline-size: 176px; }
+}
 
 @container machine (inline-size < 535px) {
   .machine { --inset: var(--sp-4); }

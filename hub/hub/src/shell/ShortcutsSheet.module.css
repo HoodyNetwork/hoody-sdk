@@ -12,7 +12,7 @@
 }
 
 .groupTitle {
-  color: var(--hx-ink);
+  color: var(--hx-title);
   font: var(--t-section);
 }
 

@@ -6,7 +6,8 @@
 //   - A read that failed says so in one quiet line, never "no Bots". "No Bots" is said only for a whole answer.
 //   - Never on an agent Hoody owns: no helper of a person's Bot works as one of those (the overview says who starts it).
 import { useComputerBots, botKeyOf, type Target } from '@core';
-import { compareNatural, Disclosure, ItemList, PageLinkTo, Row, RowNote, SubSection, TextButton, usePageLink, useStrings, type ItemProps } from '@kit';
+import { compareNatural, Disclosure, ItemList, PageLinkTo, Row, RowNote, TextButton, usePageLink, useStrings, type ItemProps } from '@kit';
+import { Part as SubSection } from '../place/Place';
 import { useMemo } from 'react';
 import { links as bots } from '../../bots/links';
 import { botMay, type AgentRow, type BotMay } from './logic';

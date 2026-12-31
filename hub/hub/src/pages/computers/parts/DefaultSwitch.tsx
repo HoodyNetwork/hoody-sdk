@@ -6,11 +6,13 @@
 // note and Delete on the default is off with it. Making a computer the default never touches the Hub's own "Current"
 // computer (the top bar's, this browser's choice).
 import { useCan, useCore } from '@core';
-import { Band, Button, ComputerMark, ConfirmDialog, Dialog, RadioGroup, Tag, showToast, useStrings, type MenuEntry, type OutcomeLike } from '@kit';
+import { Band, Button, ConfirmDialog, Dialog, ErrorState, RadioGroup, Tag, showToast, useGo, useStrings, type MenuEntry, type OutcomeLike } from '@kit';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useDefaultCandidates, useGuidedCandidates, useMakeDefault, useShownRealm } from '../data';
+import { links } from '../links';
 import strings from '../strings.en.json';
 import type { Computer, Project } from '../types';
+import { colourInTitle } from './Bits';
 import { Held } from './Held';
 import type { ComputerAction, DefaultMenu } from './menu';
 import { useRunner } from './runner';
@@ -57,14 +59,16 @@ export function useDefaultMenu(projects: readonly Project[] | undefined, onActio
       if (!own) return { badge, ...off };
       if (!place) {
         // A key session or a realm view: nothing about the default is sent from here. A note says where.
-        const note: MenuEntry = { id: 'defaultNote', label: t('default.noteLabel'), isDisabled: true, disabledReason: t('default.noteHere'), onAction: () => undefined };
+        const note: MenuEntry = { id: 'defaultNote', label: t('default.noteLabel'), icon: 'home', isDisabled: true, disabledReason: t('default.noteHere'), onAction: () => undefined };
         return { badge, entry: note, ...off };
       }
       const md = menuDefault(c, own, { data, isError });
       const item = { id: 'makeDefault', label: t('menu.makeDefault'), icon: 'check' as const, onAction: () => onAction(c, 'makeDefault') };
       if (md.kind === 'none') return { badge, ...off };
-      if (md.kind === 'on') return { badge, entry: item, ...off };
-      const why = md.kind === 'loading' ? t('mkdef.checking') : md.kind === 'unread' ? t('mkdef.unread') : (md.reason === 'NO_BASE_FREE_SERVER' ? t('mkdef.noBase') : t(`mkdef.why.${md.reason}`));
+      // A check that failed does not lock the item: its window says so and has the button to try again.
+      if (md.kind === 'on' || md.kind === 'unread') return { badge, entry: item, ...off };
+      // In the menu the common reason is one short line; the window has the whole sentence.
+      const why = md.kind === 'loading' ? t('mkdef.checking') : md.reason === 'DEFAULT_NOT_IN_FIRST_PROJECT' ? t('menu.makeDefault.notFirst') : (md.reason === 'NO_BASE_FREE_SERVER' ? t('mkdef.noBase') : t(`mkdef.why.${md.reason}`));
       return { badge, entry: { ...item, isDisabled: true, disabledReason: why }, ...off };
     },
     [projects, uid, place, data, isError, t, onAction],
@@ -112,17 +116,18 @@ export function MakeDefaultConfirm({ c, onClose }: { c: Computer | null; onClose
   const heldName = run.held ? String(run.held.name ?? '') : '';
   const refused = useRefusedWords(run.outcome);
   return (
-    <ConfirmDialog overlayId="computers-default-make"
+    <ConfirmDialog sign="computer" overlayId="computers-default-make"
       isOpen={c !== null && place}
       onOpenChange={(o) => !o && onClose()}
       title={t('mkdef.title', { name })}
-      titleMark={<ComputerMark color={c?.color} />}
-      body={body}
+      {...colourInTitle(c)}
+      {...(md.kind === 'unread' ? {} : { body })}
       confirmLabel={t('mkdef.go')}
       busy={run.busy}
       outcome={run.held ? undefined : refused}
       confirmDisabled={!!run.held || off !== undefined}
-      {...(off !== undefined && !run.held ? { confirmDisabledReason: off } : {})}
+      // A failed check is said once, above, with its Try again.
+      {...(off !== undefined && !run.held && md.kind !== 'unread' ? { confirmDisabledReason: off } : {})}
       onConfirm={() => {
         if (!c || run.held || off !== undefined) return;
         void run.run({ id: c.id, name: c.name }).then((r) => {
@@ -133,7 +138,8 @@ export function MakeDefaultConfirm({ c, onClose }: { c: Computer | null; onClose
         });
       }}
     >
-      {run.held ? <Held kind="makeDefault" name={heldName} elsewhere={run.elsewhere} onCheck={() => run.check()} onDismiss={run.dismiss} /> : null}
+      {run.held ? <Held kind="makeDefault" name={heldName} elsewhere={run.elsewhere} onCheck={() => run.check()} onDismiss={run.dismiss} />
+        : md.kind === 'unread' ? <ErrorState size="compact" title={t('mkdef.unread')} error={read.error} onRetry={() => void read.refetch()} /> : null}
     </ConfirmDialog>
   );
 }
@@ -146,8 +152,9 @@ type Shown = { state: 'loading' } | { state: 'error'; error: unknown } | { state
  *  The page mounts it once per opening (keyed), so no answer of an earlier opening is ever judged. `refused`: the
  *  words of a typed delete this flow handed off to and the API refused; the dialog then reads again and, when the
  *  computer is free, asks before opening the typed delete again instead of opening it at once. */
-export function DefaultDelete({ c, opening, onClose, onDelete, onGet, refused }: { c: Computer | null; opening: number; onClose: () => void; onDelete: (c: Computer) => void; onGet?: () => void; refused?: string }) {
+export function DefaultDelete({ c, opening, onClose, onDelete, onGet, refused }: { c: Computer | null; opening: number; onClose: () => void; onDelete: (c: Computer) => void; onGet?: (server?: string) => void; refused?: string }) {
   const t = useStrings(strings);
+  const open = useGo();
   const place = useSwitchPlace();
   const live = place && c !== null;
   const read = useGuidedCandidates(live, opening);
@@ -227,15 +234,16 @@ export function DefaultDelete({ c, opening, onClose, onDelete, onGet, refused }:
   // The refusal's words lead only until the read after a switch answers, and never before a delete-block stop (which
   // says the same in the read's own words): they would contradict or repeat what the read shows.
   const switched = shown.state === 'ok' && shown.after;
-  const blockStop = step?.kind === 'stop' && 'delete' in step.why;
+  const blocked = step?.kind === 'stop' && 'delete' in step.why ? step.why.delete : null;
+  const blockStop = blocked !== null;
   const body = refused && !run.held && said !== null && !switched && !blockStop ? `${refused} ${said}` : said;
   const canGo = step?.kind === 'pick' && !!choice && !run.held && !run.busy;
   return (
-    <Dialog overlayId="computers-default-delete"
+    <Dialog sign="computer" overlayId="computers-default-delete"
       isOpen={c !== null && place}
       onOpenChange={(o) => !o && onClose()}
       title={t('gdel.title', { name })}
-      titleMark={<ComputerMark color={c?.color} />}
+      {...colourInTitle(c)}
       size="lg"
       body={body}
       busy={run.busy}
@@ -243,7 +251,8 @@ export function DefaultDelete({ c, opening, onClose, onDelete, onGet, refused }:
       outcome={run.held || switchRefused?.kind === 'done' ? undefined : switchRefused}
       {...(step?.kind === 'pick' || run.held
         ? { primaryLabel: t('gdel.go'), onPrimary: go, primaryDisabled: !canGo }
-        : step?.kind === 'none' && onGet ? { primaryLabel: t('gdel.get'), onPrimary: () => { onClose(); onGet(); } }
+        : (step?.kind === 'none' || blocked === 'LAST_COMPUTER_ON_FREE_SERVER') && onGet ? { primaryLabel: t('gdel.get'), onPrimary: () => { onClose(); onGet(blocked ? c?.server_id ?? undefined : undefined); } }
+        : blocked === 'SUBSERVER_DORMANT' && c?.server_id ? { primaryLabel: t('wall.server'), onPrimary: () => { onClose(); open(links.server(c.server_id!)); } }
         : step?.kind === 'free' && c ? { primaryLabel: t('gdel.continue'), onPrimary: () => onDelete(c) }
         : {})}
       cancelLabel={step?.kind === 'pick' || step?.kind === 'free' || run.held ? undefined : t('gdel.close')}

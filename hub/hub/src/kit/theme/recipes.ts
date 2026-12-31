@@ -43,6 +43,7 @@ export const COLOUR_RECIPES: ReadonlyArray<readonly [string, ModeRecipe]> = [
   ['--hx-meter-track', { from: 'fill', toward: 'ink' }],
   // Text and icons.
   ['--hx-ink', { from: 'ink' }],
+  ['--hx-title', { same: '--hx-ink' }],
   ['--hx-muted-text', { from: 'muted' }],
   ['--hx-faint', { from: 'muted', toward: 'card' }],
   ['--hx-heading', { from: 'muted', toward: 'ink' }],

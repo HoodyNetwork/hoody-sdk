@@ -10,7 +10,7 @@
  Vault                 │  · No active shares
                        │    Share this realm with a private link that expires.
 On atlas ▾             │
- Programs              │     Share this realm
+ Programs & apps       │     Share this realm
  Schedules             │
  Scripts               │  ▸ Questions  7
  Logs                  │

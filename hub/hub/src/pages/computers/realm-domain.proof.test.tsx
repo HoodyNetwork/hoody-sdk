@@ -7,6 +7,7 @@ import { heldChanges } from '@core';
 import type * as Core from '@core';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { describe, expect, it, vi } from 'vitest';
+import { cardOf } from './cards.testing';
 import { computers } from './fixtures';
 import { handleOf } from './logic';
 import page from './page';
@@ -24,10 +25,10 @@ describe('computers: no realm API domain, so a realm shown is not where a new co
   it("Get a computer: the create's hold records the base host ('all'), not the realm shown", async () => {
     const atlas = named('atlas');
     await renderPage(page, { state: 'pendingOps' });
-    await screen.findByRole('table', {}, { timeout: 8000 });
+    await cardOf('atlas');
     await userEvent.click(screen.getAllByRole('button', { name: strings['action.get'] })[0]!);
     const d = await screen.findByRole('dialog');
-    const name = within(d).getByLabelText(strings['field.name']);
+    const name = within(d).getByRole('textbox', { name: strings['field.name'] });
     await userEvent.clear(name);
     await userEvent.type(name, 'atlas');
     await userEvent.click(within(d).getByRole('button', { name: strings['create.go'] }));

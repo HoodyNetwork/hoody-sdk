@@ -5,6 +5,7 @@ import type * as Web from './SettingRow';
 import { GroupRow, SettingGroup, useSettingGroup } from './SettingGroup';
 
 export type { SettingRowProps } from './SettingRow';
+export { LabelAction } from './LabelAction';
 
 /** Terminal SettingRow — align a setting’s description, control and result. */
 export const SettingRow: typeof Web.SettingRow = (props) => {

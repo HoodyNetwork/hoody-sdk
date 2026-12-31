@@ -33,12 +33,31 @@ describe('a card that names who asks', () => {
     expect(screen.getByText(K['agent.coversCall'])).toBeVisible();
   });
 
-  it('offers the same choices as without a name', () => {
+  // On a phone the card's lower edge depends on it (pages/bots/parts/pane.module.css).
+  it('the card itself says while "Why am I asked?" is open', async () => {
+    const { rerender } = show({ name: 'Chief', why: 'A rule asks.' });
+    const card = screen.getByRole('region', { name: K['agent.needsApproval'] });
+    const why = screen.getByRole('button', { name: K['agent.asker.why'] });
+    expect(card).not.toHaveAttribute('data-why-open');
+    await userEvent.click(why);
+    expect(card).toHaveAttribute('data-why-open');
+    await userEvent.click(why);
+    expect(card).not.toHaveAttribute('data-why-open');
+    await userEvent.click(why);
+    rerender(<GateAsker.Provider value={null}><GateCard {...props()} /></GateAsker.Provider>);
+    expect(screen.queryByRole('button', { name: K['agent.asker.why'] })).toBeNull();
+    expect(card).not.toHaveAttribute('data-why-open');
+  });
+
+  it('offers the same choices as without a name; unnamed, the button itself says what one answer covers', async () => {
     const { unmount } = show(null);
     const plain = choices();
-    expect(heading()).toBe(K['agent.allowTitle']);
+    expect(heading()).toBe(`${K['agent.act.bash']}?`);
     expect(screen.queryByRole('button', { name: K['agent.asker.why'] })).toBeNull();
-    expect(screen.getByText(K['agent.coversCall'])).toBeVisible();
+    const allow = screen.getByRole('button', { name: K['agent.allowOnce'] });
+    for (let i = 0; i < 12 && document.activeElement !== allow; i++) await userEvent.tab();
+    expect(allow).toHaveFocus();
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(K['agent.coversCall']);
     unmount();
     show({ name: 'Chief', why: 'A rule asks.' });
     expect(choices()).toEqual(plain);

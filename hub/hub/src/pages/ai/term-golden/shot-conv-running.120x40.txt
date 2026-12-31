@@ -1,6 +1,6 @@
  ▐━┓ HOODY HUB            AI                                     ◆ Personal ▾  ● atlas ▾  [A]
- Home                  │  [Back to chats] Fix the failing checkout tests                      ● Needs you [⋯] [Details]
- Computers             │  atlas · Personal  /home/ada/projects/shop
+ Home                  │  [Back to chats] Fix the failing sign-up tests                       ● Needs you [⋯] [Details]
+ Computers             │  atlas · Personal  /home/ada/projects/my-app
  Files                 │  [Hoody Free ▂▄___]
  Bots                  │ ───────────────────────────────────────────────────────────────────────────────────────────────
  Email               3 │  [Copy]
@@ -9,8 +9,8 @@
  Demo                  │
  Vault                 │
                        │  │ You [Copy]
-On atlas ▾             │  │ Run the checkout tests again
- Programs              │
+On atlas ▾             │  │ Run the sign-up tests again
+ Programs & apps       │
  Schedules             │  ✦ Agent on atlas
  Scripts               │  ▸ 1 step ✓ Done                                                                              █
  Logs                  │                                                                                               █
@@ -22,7 +22,7 @@ On atlas ▾             │  │ Run the checkout tests again
                        │  ▸ 1 step ◌ Running                                                                           █
                        │                                                                                               █
                        │  ┌─ ! Needs you ─────────────────────────────────────────────────────────────────────────────┐
-                       │  │  Allow this action on atlas?  Run a command (Can change files)                            │
+                       │  │  Allow this action on atlas?  Run a command (High risk)                                   │
                        │  │                                                                                           │
 Account                │  │ Shell [copy]                                                                              │
  Plans & Billing       │  │  npm install chart.js                                                                     │

@@ -1,22 +1,34 @@
-// Vitest: a header's title column keeps about its own width beside the actions on a phone (the floor in PageHeader.module.css
-// reads --title-chars), so two actions never squeeze a word of it; a title that is not text keeps the whole floor.
-import { render } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+// Vitest: a header's title is never squeezed by the controls beside it. Where they don't fit, the title gets the whole line
+// (--title-room in PageHeader.module.css) and the actions stand below; with room again nothing holds it.
+import { act, render } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PageHeader } from './PageHeader';
 
 vi.mock('../nav', () => ({ useSearchParam: () => [undefined, () => undefined] }));
 vi.mock('../ask', () => ({ useAskDock: () => ({ isOpen: false }) }));
+afterEach(() => vi.unstubAllGlobals());
 
-const titles = (c: HTMLElement) => c.querySelector('[data-hub-title]')!.closest('div')!.parentElement as HTMLElement;
-
-describe('PageHeader title floor', () => {
-  it('carries the length of a text title', () => {
-    const { container } = render(<PageHeader title="Addresses" />);
-    expect(titles(container).style.getPropertyValue('--title-chars')).toBe('9');
-  });
-
-  it('carries nothing for a title that is not text', () => {
-    const { container } = render(<PageHeader title={<span>Addresses</span>} />);
-    expect(titles(container).style.getPropertyValue('--title-chars')).toBe('');
+describe('PageHeader title room', () => {
+  it.each([['a text title', 'Addresses'], ['a title that is not text', <span key="t">Addresses</span>]])('%s has the whole line where the actions do not fit beside it', (_, title) => {
+    let resize: (width: number) => void = () => undefined;
+    vi.stubGlobal('ResizeObserver', class {
+      private parts = new Set<Element>();
+      constructor(private notify: (entries: { target: Element; contentRect: { width: number } }[]) => void) {}
+      observe(target: Element) {
+        this.parts.add(target);
+        if (target.matches('header')) resize = (width) => this.notify([...this.parts].map((part) => ({ target: part, contentRect: { width: part === target ? width : part.matches('[data-head-gap]') ? 8 : part.childNodes.length ? 200 : 0 } })));
+      }
+      unobserve(target: Element) { this.parts.delete(target); }
+      disconnect() { this.parts.clear(); }
+    });
+    // A control the head cannot fold into its menu.
+    const { container } = render(<PageHeader title={title} actions={<input aria-label="Name" />} meta={<i>new</i>} />);
+    const row = container.querySelector<HTMLElement>('[data-head-row]')!;
+    act(() => resize(390));
+    expect(row).toHaveAttribute('data-crowded');
+    expect(row.style.getPropertyValue('--title-room')).toBe('390px');
+    act(() => resize(1200));
+    expect(row).not.toHaveAttribute('data-crowded');
+    expect(row.style.getPropertyValue('--title-room')).toBe('');
   });
 });

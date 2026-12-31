@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { answers, reply } from '@core';
 import { MB_MAIN } from './fixtures';
+import { fwdPress } from './forwarding.testkit';
 import page from './page';
 import { routes } from './routes';
 import strings from './strings.en.json';
@@ -25,7 +26,7 @@ describe('held writes hold the drawer primary', () => {
     await renderPage(page, { path: '/mail/senders?new=1', rules: [reply(routes.senderRuleAdd, () => answers.lost()), reply(routes.senderRuleAddAccount, () => answers.lost())] });
     const d = await screen.findByRole('dialog', undefined, WAIT);
     await userEvent.type(within(d).getByRole('textbox', { name: strings['senders.address'] }), 'spam@example.test');
-    await heldAfterPress(d, strings['senders.addGo'], strings['held.senderAdd']);
+    await heldAfterPress(d, strings['senders.blockGo'], strings['held.senderAdd']);
     cleanup();
   });
 
@@ -57,14 +58,7 @@ describe('held writes hold the drawer primary', () => {
       reply(routes.fwdRules, () => answers.ok({ items: [{ id: RULE, source_kind: 'mailbox', source_id: MB_MAIN, tag: null, destination_ids: [DEST], mode: 'keep_copy', filter: 'passed_checks', state: 'active', effective_state: 'active', created_at: NOW - 7200, updated_at: NOW - 3600 }] })),
       reply(routes.fwdRuleSet, () => answers.lost()),
     ] });
-    await waitFor(() => expect(screen.getAllByRole('row').some((r) => (r.textContent ?? '').includes('ada@hoody.email'))).toBe(true), WAIT);
-    const row = screen.getAllByRole('row').find((r) => (r.textContent ?? '').includes('ada@hoody.email'))!;
-    const inline = within(row).queryByRole('button', { name: strings['fwd.editRule'] });
-    if (inline) await userEvent.click(inline);
-    else {
-      await userEvent.click(within(row).getAllByRole('button', { name: /more|actions|⋯/i })[0]!);
-      await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(strings['fwd.editRule']) }, WAIT));
-    }
+    await fwdPress('rule', 'ada@hoody.email', strings['fwd.editRule']);
     const d = await screen.findByRole('dialog', { name: strings['fwd.editRule'] }, WAIT);
     await userEvent.click(within(d).getByRole('checkbox', { name: 'd1@example.com' }));
     await heldAfterPress(d, strings['hook.save'], strings['held.setting']);

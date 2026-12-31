@@ -10,7 +10,7 @@
  Vault                 │                                                                                              █
                        │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
 On atlas ▾             │  │ Invite people, earn Referral credit                                                      │█
- Programs              │  │ ✓ You earn 5% of what they pay for servers                                               │█
+ Programs & apps       │  │ ✓ You earn 5% of what they pay for servers                                               │█
  Schedules             │  │ ✓ 10% as a Creator, from 11 customers who count                                          │█
  Scripts               │  │ ✓ Credit pays for servers; Creators may ask to withdraw it                               │█
  Logs                  │  │ How long you earn from each person                                                       │█

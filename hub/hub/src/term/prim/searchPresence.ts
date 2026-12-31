@@ -1,7 +1,7 @@
 // searchPresence: whether the screen holds a search field `/` can reach. The kit's SearchField (kit/forms/fields.term)
 // and a data table's toolbar field report each mounted field; the `?` sheet and the other key lists
-// (shell/shortcuts.term.ts) leave the `/` row out while none is drawn, so the sheet never offers a key that only answers
-// "This page has no search field".
+// (shell/shortcuts.term.ts) leave the `/` row out while there is neither one nor a message box whose commands `/` opens, so
+// the sheet never offers a key that only answers "This page has no search field".
 import { useSyncExternalStore } from 'react';
 import { unseen } from './listPresence';
 
@@ -37,5 +37,22 @@ export function registerSearchTarget(t: { focus(): boolean }): () => void {
 /** `/`: focus the newest search field that takes it; false when none does. */
 export function focusSearch(): boolean {
   for (let i = targets.length - 1; i >= 0; i--) if (targets[i]!.focus()) return true;
+  return false;
+}
+
+// A message box that shows "[/ Commands]" promises the same key: where no search field takes it, `/` opens that box's list.
+const commands: Array<{ open(): boolean }> = [];
+/** A message box whose commands `/` can open: `open()` puts the keyboard in it, opens its list and says whether it did. Returns the undo. */
+export function registerCommands(t: { open(): boolean }): () => void {
+  commands.push(t);
+  emit();
+  return () => { const i = commands.indexOf(t); if (i >= 0) { commands.splice(i, 1); emit(); } };
+}
+const commandsPresent = (): boolean => commands.length > 0;
+/** True while a message box with commands is on the page: with no search field drawn, `/` is theirs. */
+export function useCommandsPresent(): boolean { return useSyncExternalStore(subscribe, commandsPresent, commandsPresent); }
+/** `/` with no search field to go to: the newest box that opens its commands; false when none does. */
+export function openCommands(): boolean {
+  for (let i = commands.length - 1; i >= 0; i--) if (commands[i]!.open()) return true;
   return false;
 }

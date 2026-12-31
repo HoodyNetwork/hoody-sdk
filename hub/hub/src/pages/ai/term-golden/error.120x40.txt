@@ -1,27 +1,27 @@
  ▐━┓ HOODY HUB            AI                        ◆ Personal ▾  Computers not loaded ▾  [A]  Ctrl+K commands · ? keys
- Home                  │   New chat
- Computers             │  ▌  Chats ●     Agents     Automations     Knowledge     Settings
- Files                 │  / Search                   Filters ▾
- Bots                  │  5 chats  (•) This computer  ( ) All computers  [↻ Refresh]
- Email                 │
- Domains               │  ▾ Needs you · 1
- Board                 │        Deploy the staging site
- Demo                  │        last month
- Vault                 │
-                       │  ▾ Today · 2
-On this computer       │        Fix the failing checkout tests
- Programs              │        2 minutes ago
- Schedules             │       Review the release notes
- Scripts               │       3 hours ago ·  Claude
- Logs                  │
- Tunnels               │  ▾ Yesterday · 1
- Notes                 │       Answer the support ticket
-▌AI    Waiting for you │       yesterday ·  Bot support-desk
- VMs                   │
+ Home                  │  Give an agent a task on this computer, or chat with a model.
+ Computers             │   New chat
+ Files                 │  ▌  Chats ●     Agents     Automations     Knowledge     Settings
+ Bots                  │  / Search                   Filters ▾
+ Email                 │  5 chats  (•) This computer  ( ) All computers  [↻ Refresh]
+ Domains               │
+ Board                 │  ▾ Needs you · 1
+ Demo                  │        Deploy the staging site
+ Vault                 │        last month
+                       │
+On this computer       │  ▾ Today · 2
+ Programs & apps       │        Fix the failing sign-up tests
+ Schedules             │        2 minutes ago
+ Scripts               │       Review the release notes
+ Logs                  │       3 hours ago ·  Claude
+ Tunnels               │
+ Notes                 │  ▾ Yesterday · 1
+▌AI    Waiting for you │       Answer the support ticket
+ VMs                   │       yesterday ·  Bot support-desk
+                       │
                        │  ▾ Older · 1
                        │       Plan the backup job
                        │       last month
-                       │
                        │
                        │
 Account                │

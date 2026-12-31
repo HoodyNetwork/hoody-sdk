@@ -6,6 +6,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { renderPage, screen, userEvent, within } from '@app/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { askHref } from './getserver/offers.pure';
 import page from './page';
 import { BARE_LIMITS } from './plans-compare-logic';
 import strings from './strings.en.json';
@@ -35,12 +36,13 @@ const ROWS: Record<Limit, { label: string; words: string }> = {
 const LIMITS = Object.keys(ROWS) as Limit[];
 /** As the page writes it: a number keeps the word after it on its line (kit keepUnits). */
 const said = (id: Limit, n: number) => ROWS[id].words.replace('{{n}}', n.toLocaleString('en-US')).replace(/(\d) (?=\p{L})/gu, '$1\u00a0');
-const table = async () => within(await screen.findByRole('region', { name: strings['plans.cmp.title'] }, { timeout: 15_000 })).findByRole('table', {}, { timeout: 15_000 });
+const TABLE = askHref({ need: 'servers', from: null, sub: null, step: 'details', pick: null, city: null, months: null, days: null });
+const table = async () => within(await screen.findByRole('dialog', {}, { timeout: 15_000 })).findByRole('table', {}, { timeout: 15_000 });
 const rowOf = (tb: HTMLElement, id: Limit) => tb.querySelector<HTMLElement>(`tr[data-row-id="${id}"]`)!;
 
 /** Every limit's row says the number the one place holds now, and never that it is unknown or not included. */
 async function expectLimits(): Promise<HTMLElement> {
-  await renderPage(page, { path: '/billing' });
+  await renderPage(page, { path: TABLE });
   const tb = await table();
   for (const id of LIMITS) {
     const row = rowOf(tb, id);

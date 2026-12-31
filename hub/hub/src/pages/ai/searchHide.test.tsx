@@ -25,8 +25,10 @@ describe('AI in Jump to', () => {
     const cmds = page.commands ?? [];
     // Spelled out, not the reader's own rule again: a new command into Models must be judged here by hand.
     expect(named).toEqual(['connect', 'openai', 'anthropic', 'google', 'mimo', 'claude', 'spending']);
-    for (const kept of ['open', 'models', 'model']) expect(named).not.toContain(kept);
-    expect(cmds.map((c) => c.id).sort()).toEqual([...named, 'open', 'models', 'model'].sort());
+    // "New workflow" and "New role" land on the page's pick-a-computer state too, and their window opens once one is picked.
+    const kept = ['open', 'chats', 'newChat', 'newWorkflow', 'newRole', 'models', 'model', 'stop', 'roles', 'workflows', 'loops', 'todos', 'skills', 'instructions', 'memory', 'connections'];
+    for (const id of kept) expect(named).not.toContain(id);
+    expect(cmds.map((c) => c.id).sort()).toEqual([...named, ...kept].sort());
   });
 
   it.each([

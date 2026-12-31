@@ -10,7 +10,7 @@
  Vault                 │
                        │  ✦ Agent on atlas
 On atlas ▾             │  ▸ 2 steps ✓ Done
- Programs              │
+ Programs & apps       │
  Schedules             │  I wrote the plan to plan.md:
  Scripts               │
  Logs                  │  • Copy photos and projects every night at 02:00

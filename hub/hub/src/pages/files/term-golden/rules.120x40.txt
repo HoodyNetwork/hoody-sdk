@@ -4,13 +4,13 @@
 ▌Files                 │   Browse   Storage   Transfers   Use from your PC
  Bots                  │  ━━━━━━━━─────────────────────────────────────────────────────────────────────────────────────
  Email               3 │
- Domains               │  [Up one folder] │ ● SG atlas · █ Personal ▾ /
+ Domains               │  [Up one folder] │ ● SG atlas · █ Personal ▾ / › home › user
  Board                 │
  Demo                  │  ! This computer's access rules keep the Hub out of its files.
  Vault                 │    They are set on the computer, under Permissions
                        │    in Computers. Whoever manages the computer can
 On atlas ▾             │    change them.
- Programs              │    Open in Computers
+ Programs & apps       │    Open in Computers
  Schedules             │
  Scripts               │
  Logs                  │

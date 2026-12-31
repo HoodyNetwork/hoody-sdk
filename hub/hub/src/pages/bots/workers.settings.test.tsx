@@ -1,5 +1,5 @@
-// Vitest on a live page: Settings > Helpers. One list says what the helpers run on; a second model beside it stands under "More for
-// experts". The save sends only what changed, fenced by the Bot's uid and revision as the form read them, whoever else writes meanwhile.
+// Vitest on a live page: Settings > Helpers. One list says what the helpers run on; a second model stands under it. The
+// save sends only what changed, fenced by the Bot's uid and revision as the form read them, whoever else writes meanwhile.
 // eslint-disable-next-line no-restricted-imports -- a router harness for the drawer's URL state, not page code
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { act, cleanup, render, screen, userEvent, within } from '@app/testing';
@@ -9,6 +9,7 @@ import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { BotView, Change, GuardrailsResult, SavedSettings, SettingsPatch, Workers } from './data';
 import { registerTargets } from './data';
+import { modelField, pickModel, queryModelField } from './modelField.testing';
 import { SettingsDrawer } from './parts/SettingsDrawer';
 import strings from './strings.en.json';
 
@@ -81,25 +82,15 @@ const pressSave = async () => {
   await flush();
 };
 /** The model they run on, as the list shows it. */
-const main = () => screen.getByRole('radio', { checked: true });
-const openFold = async () => {
-  const fold = screen.getByRole('button', { name: new RegExp(`^${strings['experts.title']}`) });
-  if (fold.getAttribute('aria-expanded') === 'false') await userEvent.click(fold);
-};
-const second = () => screen.getByRole('button', { name: new RegExp(`${strings['helpers.second']}$`) });
-const pickSecond = async (name: string | RegExp) => {
-  await openFold();
-  await userEvent.click(second());
-  await userEvent.click(await screen.findByRole('option', { name }));
-  await flush();
-};
+const main = () => modelField(strings['helpers.which']);
+const second = () => modelField(strings['helpers.second']);
+const pickSecond = (name: string | RegExp) => pickModel(strings['helpers.second'], new RegExp(name));
 const NONE = strings['helpers.second.none'];
 
 describe('the choices', () => {
   it('a Bot on one ordinary model: the list shows it, there is no second one, nothing to save', async () => {
     await show(botWith(llmOnly));
     expect(main()).toHaveAccessibleName(new RegExp(strings['helpers.aiPage']));
-    await openFold();
     expect(second()).toHaveTextContent(NONE);
     expect(querySave()).toBeNull();
   });
@@ -113,7 +104,6 @@ describe('the choices', () => {
 
   it('a stored Claude model the computer does not list is shown and kept as it is', async () => {
     await show(botWith({ ...beside, model: 'claude-weird-9' }));
-    await openFold();
     expect(second()).toHaveTextContent(/weird/i);
     expect(querySave()).toBeNull();
     cleanup();
@@ -122,9 +112,10 @@ describe('the choices', () => {
     expect(querySave()).toBeNull();
   });
 
-  it('what is set in the fold is said on its closed line', async () => {
+  it('a second model stands in view, in no fold', async () => {
     await show(botWith(claude));
-    expect(screen.getByText(strings['experts.set'].replace('{{list}}', strings['helpers.set.second']))).toBeInTheDocument();
+    expect(second()).toBeVisible();
+    expect(second()).not.toHaveTextContent(NONE);
   });
 });
 
@@ -273,7 +264,6 @@ describe('a newer read of a policy that an older read already showed', () => {
     expect(second()).toHaveTextContent(/Sonnet 5\.5/);
     await act(async () => setHostBot({ ...p1, guardrailRevision: 9 }));
     await flush();
-    await openFold(); // a policy taken from the Bot draws the section anew, its fold closed
     expect(second()).toHaveTextContent(NONE);
     await pickSecond(/Sonnet 5\.5/);
     await pressSave();
@@ -290,7 +280,6 @@ describe('the same policy read again at a newer revision', () => {
     await flush();
     await act(async () => setHostBot(botWith(claude, { guardrailRevision: 8 })));
     await flush();
-    await openFold();
     expect(second()).toHaveTextContent(NONE);
     await pickSecond(/Sonnet 5\.5/);
     await pressSave();
@@ -303,7 +292,7 @@ describe('what the agent may not do', () => {
   it('an agent that reports no policy: the section says so and offers nothing to change or save', async () => {
     await show(botWith({ known: false, backend: 'llm', allowed: ['llm'], agent: '', model: '' }));
     expect(screen.getByText(strings['workers.needsUpdate'], { exact: false })).toBeInTheDocument();
-    expect(screen.queryByRole('radio')).toBeNull();
+    expect(queryModelField(strings['helpers.which'])).toBeNull();
     expect(screen.queryByRole('checkbox')).toBeNull();
     expect(querySave()).toBeNull();
   });

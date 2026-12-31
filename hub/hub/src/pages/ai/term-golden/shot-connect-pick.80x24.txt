@@ -1,5 +1,5 @@
  Connect an account                                                   [× Close]
- Pick a provider. Your key stays on this computer.
+ Your key is saved on this Hoody computer.
  ──────────────────────────────────────────────────────────────────────────────
  Use your own account                                                         █
  ┌───────────────────────┐ ┌───────────────────────┐ ┌───────────────────────┐█

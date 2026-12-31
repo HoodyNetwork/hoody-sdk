@@ -1,18 +1,23 @@
-import { buyerFixtures } from '@core';
+import { buyerFixtures, freeCountriesFixture } from '@core';
 // Fake-API states of the billing page for hub:dev, hub:shots, tests and specs.
 // State names are the shots' and tests' vocabulary: ?fx=<state>. Every state starts from `base` and overrides keys.
 import { defineFixtures, type FixtureState } from '@app/fixtures';
-import { SAMPLE_FACTS, answers, commerce, listingRules, reply, type FixtureRule } from '@core';
+import { SAMPLE_FACTS, accountContainersRoute, answers, commerce, fixtureSession, fixtureWorld, listingRules, queryClient, reply, type FixtureRule } from '@core';
 import type { CheckoutQuote, ListingPrices } from './checkout-logic';
-import { type Availability, type Balance, type Identity, type Listing, resetUnknownCheckouts, withPlanTerms, withSubTerms } from './data';
+import { type Availability, type Balance, type Identity, type Listing, SAMPLE_SPENT, resetUnknownCheckouts, withPlanTerms, withSubTerms } from './data';
 import { rentalServers } from './inventory';
 import { metalRenewRoute, rentalRoute } from './renew.data';
 import { day, isolate } from './logic';
 import { type MailPlans, parseMailPlans } from './mail-plans';
 import type { PaidRegion } from './plans-regions';
 import type { RawPlan, RawSub, RawUsage, ReturnState, SubsRead } from './types';
-import servers, { resetFixtureServer as resetServers } from './servers/fixtures';
+import { drivesKnown } from './order/drives.pure';
+import servers, { codedRows, METAL_CODE, resetFixtureServer as resetServers } from './servers/fixtures';
 import { type DocsFx, docRules, resetDocsFixture } from './documents/fixtures';
+import { movementRules } from './movements/fixtures';
+import { CODES, lowered, plain } from './codes/fixtures';
+import { domainRules } from './domains.fixtures';
+import * as money from './parts/have/world.money';
 
 const DAY = 86_400_000;
 const iso = (days: number) => new Date(Date.now() + days * DAY).toISOString();
@@ -191,14 +196,20 @@ const twinSubs = () => [TWIN('c', 1), TWIN('d', 2), ...SUBS.slice(1)];
 const TWIN2_SRV = '7712aa0b0c0d0e0f10111299';
 const heldSubs = (n: number) => Array.from({ length: n }, (_, i) => ({ ...SUBS[1]!, id: `a1b2c3d4e5f6071829${String(i).padStart(6, '0')}`, server_name: `held-${i + 1}`, server_display_name: `Workshop ${i + 1}` }));
 
+/** As many servers as asked for: the four of SUBS (renews, on hold, ends, being set up), then others that renew or not. */
+const ownSubs = (n: number): RawSub[] => [...SUBS, ...Array.from({ length: Math.max(0, n - SUBS.length) }, (_, i) => ({
+  ...SUBS[i % 2 ? 0 : 2]!, id: `a1b2c3d4e5f6071830${String(i).padStart(6, '0')}`, server_id: `6612aa0b0c0d0e0f2011${String(i).padStart(4, '0')}`,
+  server_name: `own-${i + 1}`, server_display_name: `Staging ${i + 1}`, paid_through: iso(12 + i),
+}))];
+
 // ── Email per plan (GET /mail/plans, the API's example answer, parsed) ─────────────
 
-/** GET /mail/plans `data` as the API answers it (the keys the cards read, at the API's example values). */
+/** GET /mail/plans `data` as the API answers it (the keys the cards read, at the API's own values: mail-entitlements.ts). */
 const MAIL_PLANS_DATA = {
   tiers: {
     no_server: { max_mailboxes: 1, custom_domains_allowed: false, max_custom_domains: 0, sending_mode: 'none', sends_per_account_per_day: 0, storage_per_mailbox_mb: 100, retention_days_max: 30, forwarding_allowed: false, send_ramp_start: null },
-    free: { max_mailboxes: 3, custom_domains_allowed: false, max_custom_domains: 0, sending_mode: 'full', sends_per_account_per_day: 5, storage_per_mailbox_mb: 500, retention_days_max: 180, forwarding_allowed: false, send_ramp_start: null },
-    paid: { max_mailboxes: 10, custom_domains_allowed: true, max_custom_domains: 1, sending_mode: 'full', sends_per_account_per_day: 50, storage_per_mailbox_mb: 2048, retention_days_max: 'none', forwarding_allowed: true, send_ramp_start: 50 },
+    free: { max_mailboxes: 2, custom_domains_allowed: false, max_custom_domains: 0, sending_mode: 'full', sends_per_account_per_day: 5, storage_per_mailbox_mb: 500, retention_days_max: 180, forwarding_allowed: false, send_ramp_start: null },
+    paid: { max_mailboxes: 5, custom_domains_allowed: true, max_custom_domains: 1, sending_mode: 'full', sends_per_account_per_day: 50, storage_per_mailbox_mb: 2048, retention_days_max: 'none', forwarding_allowed: true, send_ramp_start: 50 },
     bare_metal: { max_mailboxes: 100, custom_domains_allowed: true, max_custom_domains: 50, sending_mode: 'full', sends_per_account_per_day: 2000, storage_per_mailbox_mb: 10240, retention_days_max: 'none', forwarding_allowed: true, send_ramp_start: 100 },
   },
   plans: [
@@ -207,7 +218,7 @@ const MAIL_PLANS_DATA = {
   ],
   // Each paid plan's own limits (by the plan's ai_tier); tiers.paid above is Plus's, the floor.
   paid_plans: {
-    plus: { max_mailboxes: 10, custom_domains_allowed: true, max_custom_domains: 1, sending_mode: 'full', sends_per_account_per_day: 50, storage_per_mailbox_mb: 2048, retention_days_max: 'none', forwarding_allowed: true, send_ramp_start: 50 },
+    plus: { max_mailboxes: 5, custom_domains_allowed: true, max_custom_domains: 1, sending_mode: 'full', sends_per_account_per_day: 50, storage_per_mailbox_mb: 2048, retention_days_max: 'none', forwarding_allowed: true, send_ramp_start: 50 },
     pro: { max_mailboxes: 10, custom_domains_allowed: true, max_custom_domains: 3, sending_mode: 'full', sends_per_account_per_day: 250, storage_per_mailbox_mb: 2048, retention_days_max: 'none', forwarding_allowed: true, send_ramp_start: 50 },
   },
 };
@@ -273,12 +284,23 @@ const usage: RawUsage = {
     },
     {
       server: { id: S_RENT, name: 'Tokyo M', display_name: 'Tokyo Workshop' },
-      status: 'unavailable',
+      status: 'ok',
       as_of: iso(0),
-      lanes: {},
+      lanes: {
+        chat: lane(30, 4),
+        decisions: lane(10),
+        search: lane(20),
+        speech: lane(0),
+        transcription: lane(10),
+      },
     },
   ],
   truncated: false,
+};
+/** The same list while one server does not answer: its row says so and the others stay ('usage-unread'). */
+const usageUnread: RawUsage = {
+  ...usage,
+  servers: usage.servers!.map((r) => (r.server?.id === S_RENT ? { ...r, status: 'unavailable', lanes: {} } : r)),
 };
 
 // 'usage-bare-next': a server on Large, the biggest plan, and its AI usage row.
@@ -383,6 +405,7 @@ const quoteReserve = q({
 
 /** The market's term prices in cents (rental, one-time setup), by `kind:id` then days: what its rows quote. */
 const listingPrices: ListingPrices = {
+  'buy:plan-pro-v2': { '1': [2500, 0] },
   'rent:mkt_sin_m': { '30': [3900, 0], '90': [10900, 0], '180': [19900, 0] },
   'reserve:mkt_sin_m': { '30': [3500, 400], '90': [9900, 400], '180': [18900, 400] },
   'rent:l01': { '30': [6900, 0], '90': [18900, 0], '365': [69000, 0] },
@@ -439,9 +462,10 @@ const marketFacts = (kind: Listing['kind'], id: string): Listing['facts'] => {
   return input ? listingRules.listingFacts(input) : [];
 };
 /** The same row's disk layout and machine words (the RAID 1 ticket), from the same facts input. */
-const marketDisks = (kind: Listing['kind'], id: string): Pick<Listing, 'layout' | 'machine'> => {
+const marketDisks = (kind: Listing['kind'], id: string): Pick<Listing, 'layout' | 'machine' | 'drivesKnown'> => {
   const input = SAMPLE_FACTS[`${kind === 'rent' ? 'stock' : 'offer'}:${id}`];
-  return input ? { layout: listingRules.diskLayout(input), machine: listingRules.machineLine(input) } : {};
+  // The sample machine the Market does not list has one drive; `drives-unknown` is the machine whose drives nobody can read.
+  return input ? { layout: listingRules.diskLayout(input), machine: listingRules.machineLine(input), drivesKnown: drivesKnown(input) } : { drivesKnown: true };
 };
 const lst = (kind: Listing['kind'], id: string, name: string, city: string, country: string, terms: number[]): Listing => ({
   kind,
@@ -455,14 +479,14 @@ const lst = (kind: Listing['kind'], id: string, name: string, city: string, coun
 });
 export const listings: Listing[] = [
   lst('rent', 'mkt_sin_m', 'Singapore M', 'Singapore', 'SG', [30, 90, 180]),
-  lst('rent', 'l01', 'Frankfurt L', 'Falkenstein', 'DE', [30, 90, 365]),
-  lst('rent', 'l02', 'Frankfurt M', 'Falkenstein', 'DE', [30, 90, 365]),
+  lst('rent', 'l01', 'Falkenstein L', 'Falkenstein', 'DE', [30, 90, 365]),
+  lst('rent', 'l02', 'Falkenstein M', 'Falkenstein', 'DE', [30, 90, 365]),
   lst('rent', 'l03', 'Tokyo L', 'Tokyo', 'JP', [30, 90]),
   lst('rent', 'l04', 'Singapore M', 'Singapore', 'SG', [30, 90]),
   lst('rent', 'l05', 'Ashburn M', 'Ashburn', 'US', [30, 90, 180]),
   lst('rent', 'l06', 'Singapore S', 'Singapore', 'SG', [30, 90]),
   lst('rent', 'l07', 'Tokyo M', 'Tokyo', 'JP', [30, 90, 365]),
-  lst('rent', 'l08', 'Frankfurt S', 'Falkenstein', 'DE', [30, 90]),
+  lst('rent', 'l08', 'Falkenstein S', 'Falkenstein', 'DE', [30, 90]),
   lst('rent', 'u01', 'Ashburn S', 'Ashburn', 'US', []),
   lst('reserve', 'mkt_sin_m', 'Singapore M', 'Singapore', 'SG', [30, 90, 180]),
   lst('reserve', 'o01', 'Frankfurt XL', 'Frankfurt', 'DE', [30, 90]),
@@ -653,13 +677,15 @@ function extendRules(o: ExtendFx = {}): FixtureRule[] {
 const done = {
   outcome: 'done',
   // Paid until: the quote's own date (a calendar month), as the API answers both.
-  data: { chargedCents: 1000, at: iso(0), until: isoMonths(1), readyBy: iso(1) },
+  // The server it made is the one of the list that is still being set up.
+  data: { chargedCents: 1000, at: iso(0), until: isoMonths(1), readyBy: iso(1), sub: 'a1b2c3d4e5f60718293a4b04', serverId: S_NEW },
 } as const;
 
 const base: FixtureState = {
   subs: { data: subs },
   plans: { data: PLANS },
   usage: { data: usage },
+  planCodes: { data: [] },
   mailPlans: { data: MAIL_PLANS },
   balance: { data: balance },
   identity: { data: identity },
@@ -672,7 +698,7 @@ const base: FixtureState = {
   autoRenew: { outcome: 'done' },
   billingTerm: { outcome: 'done' },
   // Extend rental, then Documents (documents/fixtures.ts: billing details, documents, Past purchases).
-  rules: [...extendRules(), ...docRules()],
+  rules: [...extendRules(), ...movementRules(), ...docRules()],
   topup: {
     outcome: 'done',
     data: { url: 'https://checkout.stripe.com/c/pay/cs_live_a1b2c3d4e5' },
@@ -694,9 +720,10 @@ export const DOCS_STATES: Readonly<Record<string, DocsFx>> = {
   'documents-generate-unknown': { generate: 'lostApplied' },
   'documents-reissue-unknown': { reissue: 'lostApplied' },
   'documents-pdf-unavailable': { pdf: 'unavailable' },
+  'documents-sheets': { sheets: true },
 };
 function docsStates(): Record<string, FixtureState> {
-  return Object.fromEntries(Object.entries(DOCS_STATES).map(([k, o]) => [k, only({ rules: [...extendRules(), ...docRules(o)] })]));
+  return Object.fromEntries(Object.entries(DOCS_STATES).map(([k, o]) => [k, only({ rules: [...extendRules(), ...movementRules({ empty: !!o.empty, fails: !!o.listFails }), ...docRules(o)] })]));
 }
 
 // A quote's Wallet balance line reads the same balance the quote answers with (balanceCents).
@@ -739,12 +766,17 @@ const SAME_PLANS: RawPlan[] = PLANS.map((p) => termed(p, [[1], [12, 2]]));
 /** One term on sale, yearly with 2 months free: no term row anywhere, every card on that term. (A catalogue of monthly
  *  billing only draws exactly as the page's default state does.) */
 const ONE_PLANS: RawPlan[] = PLANS.map((p) => termed(p, [[12, 2]]));
+/** The terms hoody.com sells for both plans, and what each costs in the order. */
+const SOLD_TERMS: readonly TermRule[] = [[1], [6, 0, 5], [12, 0, 10]];
+const termPrices = (price: number) => Object.fromEntries(SOLD_TERMS.map((r) => [String(r[0]), [termView(price, r).charge_cents, 0] as [number, number]]));
 const rulesOf = (planId: string | null | undefined) => RULES[planId ?? ''] ?? [[1]];
 
+/** The terms an account's own plan renews at: those on sale, but the retired plan monthly only. */
+const renewsAt = (planId: string | null | undefined): readonly TermRule[] => (planId === P_PLUS.id || planId === P_PRO.id ? SOLD_TERMS : [[1]]);
 /** A subscription row with its term fields as the API sends them (renewal: the scheduled or running term while it is
  *  sold, else monthly at list), parsed by the page's withSubTerms. */
 const termSub = (sub: RawSub, term: number, next: number | null = null, sold?: readonly TermRule[]): RawSub => {
-  const rules = sold ?? rulesOf(sub.plan_id);
+  const rules = sold ?? renewsAt(sub.plan_id);
   const price = sub.plan?.price_cents_per_month ?? 0;
   const want = next ?? term;
   const rule = rules.find((r) => r[0] === want);
@@ -778,6 +810,15 @@ const buyQuoteRaw = (p: RawPlan, rule: TermRule) => {
   };
 };
 const buyTerms = (p: RawPlan) => Object.fromEntries(rulesOf(p.id).map((r) => [String(r[0]), buyQuoteRaw(p, r)]));
+/** The same for several plans, each term by `<plan>:<months>`; by the months alone it is the first plan's. */
+const soldQuotes = (plans: readonly RawPlan[]) => Object.fromEntries([...plans].reverse().flatMap((p) => SOLD_TERMS.flatMap((r) => [[`${p.id}:${r[0]}`, buyQuoteRaw(p, r)], [String(r[0]), buyQuoteRaw(p, r)]])));
+/** A state in which both plans are sold for 1, 6 and 12 months, each with its price in the order. */
+const atSoldTerms = (st: FixtureState): FixtureState => ({
+  ...st,
+  plans: { data: PLANS.map((p) => termed(p, SOLD_TERMS)) },
+  prices: { data: { ...(st.prices as { data: ListingPrices }).data, ...Object.fromEntries(PLANS.map((p) => [`buy:${p.id}`, termPrices(p.price_cents_per_month)])) } },
+  'quote.buyTerms': { data: soldQuotes(PLANS) },
+});
 /** n12 (auto-renew on) and Singapore M (off), not renewed six hours ago: they stop in eighteen hours. */
 const STOP_SOON_SUBS: RawSub[] = TERM_SUBS.map((x, i) =>
   i === 0 || i === 2 ? { ...x, auto_renew: i === 0, paid_through: iso(-0.25), hold_stop_at: iso(0.75), delete_at: iso(29.75) } : x,
@@ -785,10 +826,10 @@ const STOP_SOON_SUBS: RawSub[] = TERM_SUBS.map((x, i) =>
 /** The API's switch quotes for one subscription, by term (GET/subserver-subscriptions/:id/quote?action=switch). */
 const switchQuotes = (sub: RawSub) => {
   const price = sub.plan?.price_cents_per_month ?? 0;
-  const terms = [1, ...rulesOf(sub.plan_id).map((r) => r[0])];
+  const terms = [1, ...renewsAt(sub.plan_id).map((r) => r[0])];
   return Object.fromEntries(
     [...new Set(terms)].map((m) => {
-      const { charge_cents: renewal, ...v } = termView(price, rulesOf(sub.plan_id).find((r) => r[0] === m) ?? [m]);
+      const { charge_cents: renewal, ...v } = termView(price, renewsAt(sub.plan_id).find((r) => r[0] === m) ?? [m]);
       return [
         String(m),
         {
@@ -882,25 +923,189 @@ const walletShort: FixtureState = {
  * states, and each of its own states becomes a Billing state `servers-<state>` over Billing's default. Its core rules
  * (the reservations) come first, so a rule of its own wins over a Billing one for the same route.
  */
+/** The computers on the sample servers: Swift Otter is full, Calm Falcon and Vivid Hawk have room. */
+const ON_SERVERS: Readonly<Record<string, readonly string[]>> = {
+  [S_N12]: ['atlas', 'granite', 'api-staging', 'crawler', 'nightly-builds', 'preview-1', 'preview-2', 'preview-3', 'load-test', 'docs-site', 'webhooks', 'model-lab'],
+  [S_FRA]: ['borealis', 'ember'],
+  [S_SIN]: ['release-bot', 'browser-farm', 'e2e-tests', 'game-world'],
+  [S_FREE]: ['harbor'],
+  [S_RENT]: ['fjord', 'dune', 'gpu-queue', 'cedar', 'archive'],
+};
+const worldComputers = (): FixtureRule => reply(accountContainersRoute, answers.ok({ data: { computers: fixtureWorld.computers.map(({ id, name, status, server_id }) => ({ id, name, status, server_id: name === 'cedar' ? FALCON.id : server_id })) } }));
+const computersRule = (): FixtureRule => reply(accountContainersRoute, answers.ok({ data: { computers: Object.entries(ON_SERVERS).flatMap(([server_id, names], s) =>
+  names.map((name, i) => ({ id: `c0a71500000000000000${String(s * 100 + i).padStart(4, '0')}`, name, status: 'running', server_id }))) } }));
 function withServers(own: Readonly<Record<string, FixtureState>>, ownDefault: string): Record<string, FixtureState> {
   const keyed = (st: FixtureState): FixtureState => Object.fromEntries(Object.entries(st).filter(([k]) => k !== 'rules').map(([k, v]) => [`servers.${k}`, v]));
   // One identity read serves both views (servers.account): a Billing state's own identity answers it, unless the Bare
   // metal state sets its account itself.
-  const join = (page: FixtureState, sv: FixtureState, svOwnAccount: boolean): FixtureState => {
+  const join = (page: FixtureState, sv: FixtureState, svOwnAccount: boolean, computers = computersRule()): FixtureState => {
     const { identity, ...rest } = page;
-    const out = { ...rest, ...keyed(sv), rules: [...(sv.rules ?? []), ...(page.rules ?? [])] } as FixtureState & Record<string, unknown>;
+    const out = { ...rest, ...keyed(sv), rules: [...(sv.rules ?? []), ...(page.rules ?? []), computers, freeCountriesFixture()] } as FixtureState & Record<string, unknown>;
     if (identity !== undefined && !svOwnAccount) out['servers.account'] = identity;
     return out;
   };
   const svDefault = servers.states[servers.default] as FixtureState;
   const out: Record<string, FixtureState> = {};
-  for (const [k, st] of Object.entries(own)) out[k] = join(st, ['buyer', 'buyerWidgets', 'eligibleWidgets', 'unreadWidgets', 'eligible', 'availabilityUnread'].includes(k) ? { ...servers.states['res-empty'] as FixtureState, balance: { data: { general: 0, referral: 0, cents: 0 } } } : svDefault, false);
+  for (const [k, st] of Object.entries(own)) out[k] = join(st, k === 'metal-code' ? servers.states.coded as FixtureState : ['buyer', 'buyerWidgets', 'eligibleWidgets', 'unreadWidgets', 'eligible', 'availabilityUnread', 'provisioning', 'newAccount', 'calm', ...NEWCOMER].includes(k) ? { ...servers.states['res-empty'] as FixtureState, balance: { data: { general: 0, referral: 0, cents: 0 } } } : k === 'world' ? worldServersOf({ ...svDefault, rules: servers.states['res-empty']!.rules! }) : k === 'world-ordered' ? worldServersOf(svDefault) : svDefault, false, k.startsWith('world') ? worldComputers() : undefined);
   for (const [k, st] of Object.entries(servers.states)) out[`servers-${k}`] = join(own[ownDefault] as FixtureState, st as FixtureState, (st as FixtureState & { account?: unknown }).account !== svDefault.account);
   return out;
 }
 
 const emptyWallet = only({ subs: { data: { subs: [], partial: null } }, kinds: accountRentals([]),
       usage: { data: { servers: [], truncated: false } }, balance: { data: { ...balance, general: '0.00' } } });
+/** A person without a server, and the plans at the terms hoody.com sells (the short cards on Home and Get started). */
+const newcomer = only({ subs: { data: { subs: [], partial: null } }, kinds: accountRentals([]),
+  usage: { data: { servers: [], truncated: false } }, balance: { data: { ...balance, general: '0.00' } },
+  plans: { data: PLANS.map((p) => termed(p, SOLD_TERMS)) },
+  prices: { data: { ...listingPrices, ...Object.fromEntries(PLANS.map((p) => [`buy:${p.id}`, termPrices(p.price_cents_per_month)])) } },
+  // In the whole Hub these rules answer before Home's own: a rented server or a computer here, and Home says "Your server is there".
+  rules: [reply(commerce.commerceRoutes.rentalsRoute, answers.ok({ statusCode: 200, data: [] })), reply(accountContainersRoute, answers.ok({ data: { computers: [] } })), ...(base.rules ?? [])] });
+/** The states of Home and Get started in which the account has no server yet. */
+const NEWCOMER = ['waiting', 'waitingMixed', 'heldClaim', 'held', 'invite', 'inviteFailed', 'capacity', 'review', 'reviewDenied', 'emailChange', 'mailbox',
+  'checkWaiting', 'checkRequired', 'checkAhead', 'checkPhone', 'checkPassed', 'checkReady', 'checkReview', 'checkRefused', 'offersNone'] as const;
+
+// ── The one sample world ────────────────────────────────────────────────────────────
+// The joined Hub opens on this state: the servers, computers and AI readings of core/world.ts, as Computers, Home and the menu show
+// them. Swift Otter is a whole machine, Bright Lynx is on Plus and unpaid for six hours (its computers stop
+// a day after its paid time ended, and it is deleted after seven), Vivid Hawk is Free and full.
+const [OTTER, LYNX, HAWK] = ['n12', 'fra-7', 'ash-3'].map((name) => fixtureWorld.server(name)) as [Srv, Srv, Srv];
+type Srv = ReturnType<typeof fixtureWorld.server>;
+const named = ({ id, name, display_name }: Srv) => ({ id, name, display_name });
+/** The eight regions hoody.com names for Plus and Pro. The API lists the regions of the hosts that sell plans, so the live number can
+ *  differ; the two cities of the US are the sample's own. */
+const EIGHT: PaidRegion[] = ([
+  ['fr', 'FR', ''], ['de-fra', 'DE', 'Frankfurt'], ['fi-hel', 'FI', 'Helsinki'], ['sg-sin', 'SG', 'Singapore'],
+  ['in-bom', 'IN', 'Mumbai'], ['ca', 'CA', ''], ['us-east', 'US', 'Ashburn'], ['us-west', 'US', 'Hillsboro'],
+] as const).map(([region, country, city]) => ({ region, country, city, available: true }));
+/** The rental terms of hoody.com/pricing: 30, 180 (5% less) and 365 days (10% less). Read from its price list: 69.90, 398.43, 754.92. */
+const siteDays = (month: number): readonly (readonly [number, number])[] => [[30, month], [180, Math.round(month * 6 * 0.95)], [365, Math.round(month * 12 * 0.9)]];
+type ServerRows = { data: readonly { terms: readonly { days: number; priceCents: number; feeCents: number | null; totalCents: number; holdDays: number | null }[] }[] };
+const siteRows = (rail: unknown) => ({ data: (rail as ServerRows).data.map((x) => {
+  const month = x.terms.find((y) => y.days === 30);
+  return month ? { ...x, terms: siteDays(month.priceCents).map(([days, priceCents]) => (days === 30 ? month : { ...month, days, priceCents, feeCents: null, totalCents: priceCents })) } : x;
+}) });
+/** The Bare metal answers of the world: the default's machines at those terms. */
+const worldServersOf = (sv: FixtureState): FixtureState => ({ ...sv, stock: siteRows(sv.stock), offers: siteRows(sv.offers) } as FixtureState);
+/** The fourth server: a running Plus that can be upgraded. The Computers page's `world` has the same one, with cedar on it. */
+const FALCON = { id: '5e0000000000000000000021', name: 'hel-21', display_name: 'Calm Falcon' };
+/** After a payment plan and wallet are read again at once; a price only when its window opens the next time. */
+function moneyMoved(): void {
+  const key = (q: { queryKey: readonly unknown[] }) => (q.queryKey[0] === 'fx' && q.queryKey[1] === 'billing' ? String(q.queryKey[2]) : '');
+  void queryClient.invalidateQueries({ predicate: (q) => ['subs', 'balance', 'switchQuotes'].includes(key(q)) });
+  void queryClient.invalidateQueries({ predicate: (q) => key(q).startsWith('quote.'), refetchType: 'none' });
+  // The page Computers shows the same servers: it reads them again too (['hub', …, 'src', <page>, <read>] in core/source.ts).
+  const computers = ['servers', 'subscriptions', 'computers', 'accountComputers'];
+  void queryClient.invalidateQueries({ predicate: ({ queryKey: k }) => k[0] === 'hub' && k[4] === 'src' && k[5] === 'computers' && computers.includes(String(k[6])) });
+}
+/** A quote at this price, against what the wallet holds now. */
+const worldQuote = (o: CheckoutQuote, chargeCents: number): CheckoutQuote => ({
+  ...o, chargeCents, balanceCents: money.walletCents(),
+  lines: walletAt(o.lines.map((l) => (l.cents === o.chargeCents ? { ...l, cents: chargeCents } : l)), money.walletCents()),
+});
+/** What the changes that are out now were sent with. */
+const sentNow = () => queryClient.getMutationCache().getAll().filter((x) => x.state.status === 'pending').map((x) => (x.state.variables ?? {}) as Record<string, unknown>);
+/** The usual sample keeps what is pressed in it, until its reads are cleared: a payment leaves the wallet, and the
+ *  auto-renew switch stays where it was put. */
+const SAMPLE_RENEW = ['billing-sample', 'renew'] as const;
+const keepsPresses = (st: FixtureState): FixtureState => {
+  const spent = () => queryClient.getQueryData<number>(SAMPLE_SPENT) ?? 0;
+  const whole = Math.round(Number(balance.general) * 100);
+  const quoted = Object.fromEntries((['buy', 'pay', 'upgrade', 'rent', 'reserve'] as const).map((kind) => {
+    const { data } = st[`quote.${kind}`] as { data: CheckoutQuote };
+    return [`quote.${kind}`, { get data(): CheckoutQuote {
+      if (!spent() || data.balanceCents === null) return data;
+      return { ...data, balanceCents: data.balanceCents - spent(), lines: walletAt(data.lines, whole - spent()) };
+    } }];
+  }));
+  return {
+    ...st,
+    ...quoted,
+    subs: { get data(): SubsRead {
+      const put = queryClient.getQueryData<Record<string, boolean>>(SAMPLE_RENEW);
+      const { data } = st.subs as { data: SubsRead };
+      return put ? { ...data, subs: data.subs.map((x) => (x.id in put ? { ...x, auto_renew: put[x.id] } : x)) } : data;
+    } },
+    balance: { get data(): Balance { return spent() ? { ...balance, general: ((whole - spent()) / 100).toFixed(2) } : balance; } },
+    autoRenew: { get outcome() {
+      for (const v of sentNow()) if (typeof v.id === 'string' && typeof v.auto_renew === 'boolean') {
+        const { id, auto_renew: on } = v as { id: string; auto_renew: boolean };
+        queryClient.setQueryData<Record<string, boolean>>(SAMPLE_RENEW, (was) => ({ ...was, [id]: on }));
+      }
+      return 'done' as const;
+    } },
+  };
+};
+/** A payment that is accepted, and a wallet that does not answer after it. */
+const walletGoneAfterPay = (): FixtureState => {
+  let paid = false;
+  return {
+    confirm: { get outcome() { if (sentNow().length) paid = true; return 'done' as const; }, data: done.data },
+    balance: { get data() { if (paid) throw new Error('sample: no answer after the payment'); return balance; } },
+  };
+};
+const worldState = (): FixtureState => { const world: FixtureState = {
+  ...base,
+  listings: { data: listings.map((x) => (x.terms.length ? { ...x, terms: [30, 180, 365] } : x)) },
+  prices: { data: Object.fromEntries(Object.entries(listingPrices).map(([k, v]) => {
+    const month = v?.['30'];
+    return [k, month ? Object.fromEntries(siteDays(month[0]).map(([days, cents]) => [String(days), [cents, days === 30 ? month[1] : 0]])) : v];
+  })) as ListingPrices },
+  regions: { data: EIGHT },
+  // What is renewed, or upgraded in the payment window, stays so in this tab (parts/have/world.money.ts): plan, wallet and forecast follow.
+  subs: {
+    get data() {
+      const dates = money.lynxDates();
+      const { delete_at: _hold, ...lynx } = SUBS[1]!;
+      const falcon = money.falconUpgraded() ? PRO : PLUS;
+      const billed = (x: RawSub) => termSub(x, 1, money.nextTerm(x.id));
+      return { subs: [
+        billed({ ...lynx, server_id: LYNX.id, plan_id: PLUS.id, plan: terms(PLUS), state: 'active', auto_renew: money.autoRenews(money.LYNX_SUB), paid_through: dates.paid, ...(dates.stops ? { hold_stop_at: dates.stops, delete_at: dates.deleted } : {}) }),
+        billed({ ...SUBS[0]!, id: money.FALCON_SUB, server_id: FALCON.id, server_name: FALCON.name, server_display_name: FALCON.display_name, country: 'FI', region: { region: 'fi-hel', country: 'FI', city: 'Helsinki' }, plan_id: falcon.id, plan: terms(falcon), auto_renew: money.autoRenews(money.FALCON_SUB), paid_through: money.falconPaidUntil() }),
+      ], partial: null };
+    },
+  },
+  balance: { get data() { return { ...balance, general: (money.walletCents() / 100).toFixed(2) }; } },
+  confirm: {
+    get outcome() { if (money.upgrading()) { money.upgraded(); moneyMoved(); } return done.outcome; },
+    get data() { return money.upgrading() ? { ...done.data, until: money.falconPaidUntil() } : done.data; },
+  },
+  // Turned on for Bright Lynx, its renewal is charged by itself. What was pressed is read from the change that is out now.
+  autoRenew: { get outcome() { if (sentNow().map((v) => money.setAutoRenew(v.id, v.auto_renew)).some(Boolean)) moneyMoved(); return 'done' as const; } },
+  // Another billing term starts at the next renewal.
+  billingTerm: { get outcome() { if (sentNow().map((v) => money.setNextTerm(v.id, v.term_months)).some(Boolean)) moneyMoved(); return 'done' as const; } },
+  switchQuotes: { get data() { return Object.fromEntries((world.subs as { data: SubsRead }).data.subs.map((x) => [x.id, switchQuotes(x)])); } },
+  kinds: {
+    get data() {
+      return rentalServers({ data: [
+        { id: EXT_N12, server_id: OTTER.id, status: 'active', is_free_tier: false, rental_end: extStore.end ?? iso(18), renewal_pricing_frozen: { '30': 3900, '180': 22230, '365': 42120 },
+          auto_renew: true, auto_renew_term_days: 30, auto_renew_price_cents: 3900, auto_renew_needs_confirm: false, next_renewal_at: iso(17), server: { ...named(OTTER), city: OTTER.city, country: OTTER.country, is_vm: false,
+            // The same size as in core/world.ts and on the page Computers.
+            specs: { cpu: { cores: OTTER.cpu, threads: 32 }, ram: { capacity_gb: OTTER.ram }, disks: { total_gb: OTTER.disk }, network: { bandwidth_mbps: 1000 } } } },
+        { ...freeServer, server_id: HAWK.id, server: { ...freeServer.server, id: HAWK.id, specs: { cpu_cores: HAWK.cpu, ram_gb: HAWK.ram, disk_gb: HAWK.disk } } },
+      ] });
+    },
+  },
+  usage: { data: { truncated: false, servers: [
+    { server: named(OTTER), status: 'error', as_of: iso(0), lanes: {} },
+    { server: named(LYNX), status: 'ok', as_of: iso(0), lanes: { chat: lane(100, 5), decisions: lane(85), search: lane(20), speech: lane(0), transcription: { status: 'off' } } },
+    { server: FALCON, status: 'ok', as_of: iso(0), lanes: { chat: lane(12, 5), decisions: lane(4), search: lane(0), speech: lane(0), transcription: { status: 'off' } } },
+    { server: named(HAWK), status: 'ok', as_of: iso(0), lanes: { chat: lane(43, 5), decisions: lane(0), search: lane(90), speech: { status: 'off' } } },
+  ] } },
+  'quote.buy': { get data() { return worldQuote(quoteBuy, quoteBuy.chargeCents); } },
+  'quote.rent': { get data() { return worldQuote(quoteRent, quoteRent.chargeCents); } },
+  'quote.reserve': { get data() { return worldQuote(quoteReserve, quoteReserve.chargeCents); } },
+  'quote.pay': { get data() { return worldQuote(quotePay, 1000); } },
+  'quote.upgrade': {
+    get data() {
+      const named = (quoteUpgrade.warnings ?? []).map((n) => ({ ...n, v: { ...n.v, server: FALCON.display_name } }));
+      return { ...worldQuote(quoteUpgrade, money.UPGRADE_CENTS), notes: [{ k: 'up.until', v: dated(() => money.falconPaidUntil(), { price: '$25.00' }) }], warnings: named };
+    },
+  },
+  rules: [...domainRules(), ...extendRules({ endDays: 18, tiers: { '30': 3900, '180': 22230, '365': 42120 } }), ...movementRules({ world: true }), ...docRules()],
+}; return world; };
+
+/** What the samples' limited access key may read. */
+const READS = ['computers.read', 'projects.read', 'financial.wallet.read', 'financial.billing.read', 'financial.server_rental.view_marketplace'] as const;
 
 export default defineFixtures({
   default: 'many',
@@ -908,7 +1113,14 @@ export default defineFixtures({
     buyerWidgets: emptyWallet,
     eligibleWidgets: emptyWallet,
     unreadWidgets: emptyWallet,
+    // Home's samples of a person without a server: no plan, an empty wallet, nothing due.
+    ...Object.fromEntries(NEWCOMER.map((k) => [k, newcomer])),
+    // Home's first server and first computer: free ones, so nothing is due. On a calm day neither, with money in the wallet.
+    provisioning: emptyWallet,
+    newAccount: emptyWallet,
+    calm: only({ subs: { data: { subs: [], partial: null } }, kinds: accountRentals([]), usage: { data: { servers: [], truncated: false } }, balance: { data: balance } }),
     buyer: only({
+      plans: newcomer.plans, prices: newcomer.prices,
       subs: { data: { subs: [], partial: null } }, kinds: accountRentals([]),
       usage: { data: { servers: [], truncated: false } },
       balance: { data: { ...balance, general: '0.00' } }, rules: buyerFixtures('buyer'),
@@ -920,21 +1132,45 @@ export default defineFixtures({
       balance: { data: { ...balance, general: '0.00' } }, rules: buyerFixtures('buyer'),
     }),
     eligible: only({
+      plans: newcomer.plans, prices: newcomer.prices,
       subs: { data: { subs: [], partial: null } }, kinds: accountRentals([]),
       usage: { data: { servers: [], truncated: false } },
       balance: { data: { ...balance, general: '0.00' } }, rules: buyerFixtures('eligible'),
+    }),
+    inLine: only({
+      subs: { data: { subs: [], partial: null } }, kinds: accountRentals([]),
+      usage: { data: { servers: [], truncated: false } },
+      balance: { data: { ...balance, general: '0.00' } }, rules: buyerFixtures('inLine'),
     }),
     availabilityUnread: only({
       subs: { data: { subs: [], partial: null } }, kinds: accountRentals([]),
       usage: { data: { servers: [], truncated: false } },
       balance: { data: { ...balance, general: '0.00' } }, rules: buyerFixtures('availabilityUnread'),
     }),
-    many: base,
+    // The usual samples sell the terms hoody.com sells, so the pages show the choice of a term as people see it.
+    many: keepsPresses(atSoldTerms(base)),
+    world: atSoldTerms(worldState()),
+    // The same with two whole machines ordered and still being set up.
+    'world-ordered': atSoldTerms(worldState()),
     // Billing terms: the plans with a term row (offers that differ: the help counts the plans), the same offer on every
     // plan (the help states it), one term only (no row); the subscriptions' terms and renewals; Change billing term.
     'plans-terms': termsState(),
     'plans-terms-same': termsState({ plans: { data: SAME_PLANS } }),
     'plans-one-term': termsState({ plans: { data: ONE_PLANS } }),
+    // Terms as Hoody sells them (GET /meta/subserver-plans): 1 month, 6 months at 5% off, 12 months at 10% off; and the
+    // same with a code: the API takes the term's percentage off the reduced price.
+    'plans-sold-terms': atSoldTerms(base),
+    'plans-sold-terms-code': only({
+      plans: { data: PLANS.map((p) => {
+        const price = p.price_cents_per_month * 0.7;
+        return withPlanTerms({
+          ...p, id: `${p.id}-sale`, price_cents_per_month: price, billing_terms: SOLD_TERMS.map((r) => termView(price, r)),
+          sale: { percent_off: 30, list_price_cents_per_month: p.price_cents_per_month, list_billing_terms: SOLD_TERMS.map((r) => termView(p.price_cents_per_month, r)), code: 'YE30-7KQ4-M9XR' },
+        }) as RawPlan;
+      }) },
+      prices: { data: { ...listingPrices, ...Object.fromEntries(PLANS.map((p) => [`buy:${p.id}-sale`, termPrices(p.price_cents_per_month * 0.7)])) } },
+      'quote.buyTerms': { data: soldQuotes(PLANS.map((p) => ({ ...p, id: `${p.id}-sale`, price_cents_per_month: p.price_cents_per_month * 0.7 }))) },
+    }),
     // What the plans are for: an account with its free server only (Upgrade a server waits for a paid one), and one with
     // one paid server that can upgrade (n12; fra-7 is held). plans-terms has two (n12 and Singapore M).
     'plans-free-only': walletAccount([S_FREE]),
@@ -946,6 +1182,7 @@ export default defineFixtures({
       ['wallet-renew-off-90', { on: false, term: 90 }],
       ['wallet-renew-on', { on: true }],
       ['wallet-renew-confirm', { on: true, needsConfirm: true }],
+      ['wallet-renew-confirm-unread', { on: true, needsConfirm: true, price: null }],
       ['wallet-renew-confirm-rate', { on: true, needsConfirm: true, mode: 'rate' }],
       ['wallet-renew-confirm-moved', { on: true, needsConfirm: true, movedPrice: 7900 }],
       ['wallet-renew-paused', { on: true, paused: true }],
@@ -962,6 +1199,14 @@ export default defineFixtures({
     'wallet-due': walletAccount([S_N12], [due(true)], '0.01'),
     'wallet-unpaid': walletAccount([S_FRA], [TERM_SUBS[1]!]),
     'wallet-rentals-error': walletAccount([S_RENT], [], '0.01', { kinds: { error: 'server' } }),
+    // The wallet pays the domains too: one; three and one that ends; two on a day; no server at all; the list not read.
+    'wallet-domain': only({ rules: [...base.rules!, ...domainRules({ one: true })] }),
+    'wallet-domains': only({ rules: [...base.rules!, ...domainRules({ ends: true })] }),
+    'wallet-domains-day': only({ rules: [...base.rules!, ...domainRules({ sameDay: true })] }),
+    'wallet-domains-only': only({ subs: { data: { subs: [], partial: null } }, kinds: accountRentals([S_FREE]), rules: [...base.rules!, ...domainRules({ one: true })] }),
+    'wallet-domains-unread': only({ rules: [...base.rules!, ...domainRules({ fails: true })] }),
+    // $45.00 pays the server's $35.00 in two days, but not after the domain's $16.99 tomorrow.
+    'wallet-domain-first': walletAccount([S_RENT], [], '45.00', { kinds: accountRentals([S_RENT], { on: true }), rules: [...extendRules({ renew: { on: true } }), ...domainRules({ one: true, soon: true })] }),
     'plans-one-server': termsState({ subs: { data: { subs: [TERM_SUBS[0]!, TERM_SUBS[1]!], partial: null } } }),
     'checkout-terms-medium': termsState({ 'quote.buyTerms': { data: buyTerms(P_PRO) } }),
     // A wallet that covers the yearly charge, so Confirm is open and the refusal is the confirm's own answer.
@@ -981,9 +1226,9 @@ export default defineFixtures({
             { label: 'buy.chargeNow', cents: 1720, strong: true },
             { label: 'buy.wallet', cents: 4250 },
           ],
-          notes: [{ k: 'up.until', v: dated(() => iso(11), { price: '$59.00' }) }],
-          // The fall back to monthly is a warning, first (attemptQuote puts it there).
-          warnings: [{ k: 'up.fallbackMonthlyYearly', v: dated(() => iso(11), { charge: '$59.00' }) }, ...quoteUpgrade.warnings],
+          notes: [],
+          // The fall back to monthly is a warning, first, in the place of the note on what is paid later (attemptQuote).
+          warnings: [{ k: 'up.fallbackMonthlyYearly', v: dated(() => iso(11), { charge: '$25.00' }) }, ...quoteUpgrade.warnings],
         }),
       },
     }),
@@ -991,7 +1236,7 @@ export default defineFixtures({
       subs: { data: { subs: [TERM_SUBS[0]!, termSub(SUBS[1]!, 12), ...TERM_SUBS.slice(2)], partial: null } },
       'quote.pay': { data: q({ ...quotePay, notes: [...quotePay.notes, { k: 'subs.payMonthly', v: { count: 12 } }] }) },
     }),
-    'subs-terms': termsState(),
+    'subs-terms': termsState({ plans: { data: PLANS.map((p) => termed(p, SOLD_TERMS)) } }),
     // Renewals that were not paid six hours ago: the computers still run and stop in eighteen hours (n12 with auto-renew
     // on, Singapore M with it off).
     'subs-stop-soon': termsState({
@@ -1101,14 +1346,43 @@ export default defineFixtures({
       resume: { data: { kind: 'domain', path: '/domains/new?quote=ada-studio.com&co=1-1-new', title: 'ada-studio.com' } },
     }),
     'held-clash-gone': only({ subs: { data: { subs: clashSubs().slice(1), partial: null } } }),
+    // Not renewed six hours ago, auto-renew off: its computers stop in 18 hours. The wallet covers it, and does not.
+    'stops-soon': only({ subs: { data: { subs: [SUBS[0]!, { ...SUBS[1]!, state: 'active', plan_id: PLUS.id, plan: terms(PLUS), paid_through: iso(-0.25), hold_stop_at: iso(0.75), delete_at: iso(6.75) }, ...SUBS.slice(2)], partial: null } } }),
+    'stops-soon-short': only({ balance: { data: { ...balance, general: '6.00' } }, subs: { data: { subs: [SUBS[0]!, { ...SUBS[1]!, state: 'active', plan_id: PLUS.id, plan: terms(PLUS), paid_through: iso(-0.25), hold_stop_at: iso(0.75), delete_at: iso(6.75) }, ...SUBS.slice(2)], partial: null } } }),
+    // One server each whose sentence about money or deletion is another one than usual: kept for one day only; its last day while the
+    // wallet can't be read; a yearly plan on hold, paid by the month; a setup that failed.
+    'own-one-day': only({ subs: { data: { subs: [SUBS[0]!, { ...SUBS[1]!, state: 'active', plan_id: PLUS.id, plan: { ...terms(PLUS), hold_days: 1 }, paid_through: iso(-0.25), hold_stop_at: iso(0.75), delete_at: iso(0.75) }], partial: null } } }),
+    'own-wallet-unread': only({ balance: { error: 'server' }, subs: { data: { subs: [SUBS[0]!, { ...SUBS[1]!, state: 'active', auto_renew: true, plan_id: PLUS.id, plan: terms(PLUS), paid_through: iso(-0.25), hold_stop_at: iso(0.75), delete_at: iso(6.75) }], partial: null } } }),
+    'own-yearly-hold': only({ subs: { data: { subs: [SUBS[0]!, termSub(SUBS[1]!, 12)], partial: null } } }),
+    'own-setup-failed': only({ subs: { data: { subs: [SUBS[0]!, { ...SUBS[3]!, state: 'delivery_failed' }], partial: null } } }),
+    // The same without a rented machine that ends soon: nothing more urgent stands before the setup that failed.
+    'own-setup-failed-only': only({ subs: { data: { subs: [SUBS[0]!, { ...SUBS[3]!, state: 'delivery_failed' }], partial: null } }, kinds: accountRentals([]),
+      rules: [reply(commerce.commerceRoutes.rentalsRoute, answers.ok({ statusCode: 200, data: [] })), ...(base.rules ?? [])] }),
     'held-3': only({ subs: { data: { subs: heldSubs(3), partial: null } } }),
     'held-4': only({ subs: { data: { subs: heldSubs(4), partial: null } } }),
     'held-5': only({ subs: { data: { subs: heldSubs(5), partial: null } } }),
+    'held-8': only({ subs: { data: { subs: heldSubs(8), partial: null } } }),
     // A held server that can be started again (no delete date, no change running): its action is Retry.
     retry: only({ subs: { data: { subs: [SUBS[0]!, { ...SUBS[1]!, delete_at: null }, ...SUBS.slice(2)], partial: null } } }),
+    // The payment went through and its computers are being started: held, paid, with the change running.
+    resuming: only({ subs: { data: { subs: [SUBS[0]!, { ...SUBS[1]!, delete_at: null, active_operation_id: 'op-4' }], partial: null } } }),
+    'movements-world': only({ rules: [...extendRules(), ...movementRules({ world: true }), ...docRules()] }),
+    // Wallet > Codes: a code that lowers the plans now, and an account that has none.
+    codes: only({ planCodes: { data: CODES }, plans: { data: lowered(PLANS) } }),
+    // Two codes that work: one lowers the plans, one the machines in stock (servers/fixtures.ts `coded`).
+    'metal-code': only({
+      planCodes: { data: [...CODES, METAL_CODE] }, plans: { data: lowered(PLANS) },
+      prices: { data: { ...listingPrices, ...Object.fromEntries(codedRows.map((l) => [`rent:${l.id}`, Object.fromEntries(l.terms.map((x) => [String(x.days), [x.priceCents ?? 0, x.feeCents ?? 0]]))])) } as ListingPrices },
+    }),
+    'codes-none': only({ planCodes: { data: [] }, plans: { data: plain(PLANS) } }),
     'usage-forbidden': only({ usage: { error: 'forbidden' } }),
     'usage-throttled': only({ usage: { error: 'bad_request' } }),
+    'usage-unread': only({ usage: { data: usageUnread } }),
     banned: only({ identity: { data: { banned: true } } }),
+    // Signed in by a limited access key: it reads the prices and the wallet, and may buy nothing, or plans but no machines.
+    'limited-key': { ...base, rules: [fixtureSession({ kind: 'token', caps: READS }), ...(base.rules ?? [])] },
+    'limited-key-unread': { ...base, rules: [fixtureSession({ kind: 'token', caps: [] }), ...(base.rules ?? [])] },
+    'limited-key-plans': { ...base, rules: [fixtureSession({ kind: 'token', caps: [...READS, 'financial.subscriptions.purchase'] }), ...(base.rules ?? [])] },
     // Plus at ×2 and Pro at ×5, with a catalogue description the plans
     // view does not show.
     'plans-live': only({
@@ -1126,7 +1400,17 @@ export default defineFixtures({
     'plans-none-active': only({ subs: { data: { subs: [SUBS[1]!, SUBS[3]!], partial: null } } }),
     'plans-sub-held': only({ subs: { data: { subs: [{ ...SUBS[0]!, state: 'held', delete_at: iso(6) }, ...SUBS.slice(1)], partial: null } } }),
     // The link's server is held and no other server can upgrade: the way on is Buy a new server alone.
-    'plans-sub-held-only': only({ subs: { data: { subs: [{ ...SUBS[0]!, state: 'held', delete_at: iso(6) }], partial: null } } }),
+    // Swift Otter is a Plus server: its window asks for the $10.00 the page names, not the Pro price of the common sample.
+    'plans-sub-held-only': only({
+      subs: { data: { subs: [{ ...SUBS[0]!, state: 'held', delete_at: iso(6) }], partial: null } },
+      'quote.pay': { data: { ...quotePay, chargeCents: 1000, lines: quotePay.lines.map((l) => (l.cents === quotePay.chargeCents ? { ...l, cents: 1000 } : l)) } },
+    }),
+    // Pay for Swift Otter here and the wallet can't be read after it: "Paid. This page couldn't be updated."
+    'paid-unread': only({
+      subs: { data: { subs: [{ ...SUBS[0]!, state: 'held', delete_at: iso(6) }], partial: null } },
+      'quote.pay': { data: { ...quotePay, chargeCents: 1000, lines: quotePay.lines.map((l) => (l.cents === quotePay.chargeCents ? { ...l, cents: 1000 } : l)) } },
+      ...walletGoneAfterPay(),
+    }),
     // n12's own record says $10 while its catalogue version is $12: the columns use the catalogue's.
     'plans-own-terms': only({ subs: { data: { subs: [{ ...SUBS[0]!, plan: { ...terms(PLUS), price_cents_per_month: 1000 } }, ...SUBS.slice(1)], partial: null } } }),
     // n12's version is no longer on sale (its own record still has a price): no monthly difference is said.
@@ -1379,6 +1663,33 @@ export default defineFixtures({
       confirm: { outcome: 'done', data: done.data, delayMs: 60_000 },
     }),
     'send-done': base,
+    // The same steps with an address of their own: the window opens after the press.
+    'after-paying': only({ landed: { data: true }, confirm: { outcome: 'done', data: done.data, delayMs: 60_000 } }),
+    'after-setup': only({ landed: { data: true } }),
+    'after-ready': only({ landed: { data: true }, confirm: { outcome: 'done', data: { ...done.data, sub: SUBS[0]!.id, serverId: S_RENT } } }),
+    'after-failed': only({ landed: { data: true }, confirm: { outcome: 'done', data: { chargedCents: 1000, at: iso(0), setupFailed: true, ref: 'sub_7Xk29Qa81f03' } } }),
+    'after-refused': only({ landed: { data: true }, confirm: { outcome: 'failed', code: 'NO_PAID_CAPACITY' } }),
+    'after-soldout': only({ landed: { data: true }, confirm: { outcome: 'failed', code: 'PLAN_NOT_AVAILABLE' } }),
+    // Back from adding funds for a machine of 90 days: its window stands open again.
+    'return-machine': only({ return: { data: { state: 'received' } }, resume: { data: { kind: 'market', offer: false, item: 'l07', days: 90 } } }),
+    // Nothing could be read about any machine's drives: its order says so and takes no payment.
+    'drives-unknown': only({ listings: { data: listings.map((l) => ({ ...l, layout: null, drivesKnown: undefined })) } }),
+    // The list was read, and no supplier says how many drives there are: a box of its own to tick.
+    'drives-unlisted': only({ listings: { data: listings.map((l) => ({ ...l, layout: null, drivesKnown: false })) } }),
+    // The account's plans know discount codes; the field stands open.
+    'order-code': only({ codeOpen: { data: true }, plans: { data: PLANS.map((p) => ({ ...p, sale: null })) } }),
+    // The account holds a code: each plan stands there as its reduced version, 30 % cheaper, in the form GET /subserver-plans
+    // answers it (its `sale` in subserver-plan.routes.ts), read by the page's own parser. The order asks that version's price.
+    'plans-code': only({
+      plans: { data: PLANS.map((p) => {
+        const price = p.price_cents_per_month * 0.7;
+        return withPlanTerms({
+          ...p, id: `${p.id}-sale`, price_cents_per_month: price, billing_terms: [termView(price, [1])],
+          sale: { percent_off: 30, list_price_cents_per_month: p.price_cents_per_month, list_billing_terms: [termView(p.price_cents_per_month, [1])], code: 'YE30-7KQ4-M9XR' },
+        }) as RawPlan;
+      }) },
+      prices: { data: { ...listingPrices, ...Object.fromEntries(PLANS.map((p) => [`buy:${p.id}-sale`, { '1': [p.price_cents_per_month * 0.7, 0] as [number, number] }])) } },
+    }),
     'send-already': only({
       confirm: {
         outcome: 'done',
@@ -1455,6 +1766,10 @@ export default defineFixtures({
     'send-justtaken': SEND_FAIL('SERVER_UNAVAILABLE'),
     'send-outofstock': SEND_FAIL('OUT_OF_STOCK'),
     'send-notupgrade': SEND_FAIL('PLAN_CHANGE_NOT_UPGRADE'),
+    // The list "Your servers" by its length: one, twelve with every state among them, forty, and very long names.
+    'own-12': atSoldTerms(only({ subs: { data: { subs: ownSubs(8), partial: null } } })),
+    'own-40': atSoldTerms(only({ subs: { data: { subs: ownSubs(36), partial: null } } })),
+    'own-long': atSoldTerms(only({ subs: { data: { subs: SUBS.map((x, i) => ({ ...x, ...(i < 3 ? { server_display_name: `Central production database and API gateway ${i + 1}` } : {}) })), partial: null } } })),
   }, 'many'),
 });
 
@@ -1478,6 +1793,7 @@ export const stateOpens: Readonly<Record<string, { path: string }>> = {
   'wallet-rentals-error': { path: '?view=wallet' },
   'usage-forbidden': { path: '?view=wallet#usage' },
   'usage-throttled': { path: '?view=wallet#usage' },
+  'usage-unread': { path: '?view=wallet#usage' },
   ...Object.fromEntries(Object.keys(DOCS_STATES).map((k) => [k, { path: '?view=documents' }])),
 };
 
@@ -1490,4 +1806,5 @@ export function resetFixtureServer(): void {
   resetUnknownCheckouts();
   resetExtendFixture();
   resetDocsFixture();
+  money.resetWorldMoney();
 }

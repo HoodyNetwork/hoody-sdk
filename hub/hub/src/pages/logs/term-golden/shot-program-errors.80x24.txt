@@ -1,5 +1,6 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Logs                                                     [Use with your agent]
+ What happened on this computer, newest first.
  Recent output from worker
  │ Programs ▾                                                          [More ▾]
  │ ● SG atlas · █ Personal ▾ │ / Search                           [Refresh] [⋯]
@@ -17,8 +18,7 @@
  │ error: job 49 failed: connection refused                                   │
  │ error: job 50 failed: connection refused                                   │
  │ error: job 51 failed: connection refused                                   │
- │                                                                            │
  └────────────────────────────────────────────────────────────────────────────┘
- As of Nov 11, 09:00 AM · times are the program's own. Only recent output is
+ As of Nov 11, 9:00 AM · times are the program's own. Only recent output is
  kept.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

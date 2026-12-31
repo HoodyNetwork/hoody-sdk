@@ -12,6 +12,7 @@ import { cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/te
 import { answers, fixtureWorld, reply } from '@core';
 import { formatNumber } from '@kit';
 import { MB_MAIN, MB_SHARED, usageItems, world } from './fixtures';
+import { fwdLine, fwdMenu, fwdPress } from './forwarding.testkit';
 import page from './page';
 import { routes } from './routes';
 import strings from './strings.en.json';
@@ -32,13 +33,6 @@ const fill = (s: string, v: Record<string, string>) => Object.entries(v).reduce(
 beforeEach(() => { log.toasts.length = 0; });
 afterEach(() => cleanup());
 
-async function rowMenu(rowText: string): Promise<HTMLElement> {
-  await waitFor(() => expect(screen.getAllByRole('row').some((r) => (r.textContent ?? '').includes(rowText))).toBe(true), WAIT);
-  const row = screen.getAllByRole('row').find((r) => (r.textContent ?? '').includes(rowText))!;
-  await userEvent.click(within(row).getAllByRole('button', { name: /more|actions|⋯/i })[0]!);
-  return screen.findByRole('menu', undefined, WAIT);
-}
-const tabSelected = (name: string) => expect(screen.getByRole('tab', { name })).toHaveAttribute('aria-selected', 'true');
 async function search(text: string): Promise<void> {
   await userEvent.type(screen.getAllByRole('searchbox')[0]!, text);
   await new Promise((r) => setTimeout(r, 400));
@@ -58,28 +52,22 @@ describe('Forwarding: what comes after a step', () => {
     await user.type(within(d).getByRole('textbox', { name: strings['senders.address'] }), 'new@example.test');
     await user.click(within(d).getByRole('button', { name: strings['fwd.addGo'] }));
     await waitFor(() => expect(titles()).toContain(fill(strings['fwd.destSent'], { address: 'new@example.test' })), WAIT);
-    await waitFor(() => tabSelected(strings['fwd.tab.destinations']), WAIT);
     await waitFor(() => expect(screen.queryByRole('dialog', { name: new RegExp(strings['fwd.addDest']) })).toBeNull(), WAIT);
+    // It stands on the page, waiting for its owner.
+    expect(await fwdLine('address', 'new@example.test')).toHaveTextContent(strings['fwd.state.pending']);
   });
 
   it('Send confirmation again says it was requested', async () => {
     await renderPage(page, { path: '/mail/forwarding?tab=destinations' });
-    const menu = await rowMenu('backup@example.test');
-    await userEvent.click(within(menu).getByRole('menuitem', { name: new RegExp(strings['fwd.resend']) }));
+    await fwdPress('address', 'backup@example.test', strings['fwd.resend']);
     await waitFor(() => expect(titles()).toContain(fill(strings['fwd.resent'], { address: 'backup@example.test' })), WAIT);
   });
 
-  it('a rule its address paused: a short pill, and its menu opens the forwarding addresses', async () => {
+  // A rule its address paused has the way to the addresses in its menu: forwarding.test.tsx.
+  it('an active rule has no way to the addresses in its menu', async () => {
     expect(strings['fwd.rule.waiting']).toBe('Address paused');
-    await renderPage(page, { path: '/mail/forwarding', rules: world({ fwdPaused: true }) });
-    const menu = await rowMenu(strings['fwd.rule.waiting']);
-    await userEvent.click(within(menu).getByRole('menuitem', { name: new RegExp(strings['fwd.openAddresses']) }));
-    await waitFor(() => tabSelected(strings['fwd.tab.destinations']), WAIT);
-  });
-
-  it('an active rule has no such menu entry', async () => {
     await renderPage(page, { path: '/mail/forwarding' });
-    const menu = await rowMenu(strings['fwd.rule.active']);
+    const menu = await fwdMenu('rule', strings['fwd.rule.active']);
     expect(within(menu).queryByRole('menuitem', { name: new RegExp(strings['fwd.openAddresses']) })).toBeNull();
   });
 
@@ -99,8 +87,11 @@ describe('Forwarding: what comes after a step', () => {
     expect(within(d).queryAllByText(strings['need.address'])).toHaveLength(0);
   });
 
-  it('the search finds a rule by where it forwards, and says when no rule matches', async () => {
-    await renderPage(page, { path: '/mail/forwarding' });
+  it('many rules have a search: it finds a rule by where it forwards, and says when no rule matches', async () => {
+    // A handful stands as drawn ways, with nothing to search.
+    const many = Array.from({ length: 9 }, (_, i) => ({ id: `f0000000000000000000000${i + 1}`, source_kind: 'mailbox', source_id: MB_MAIN, tag: null, destination_ids: [i === 0 ? 'de0000000000000000000001' : 'de0000000000000000000002'], mode: 'keep_copy', filter: 'passed_checks', state: 'active', effective_state: 'active', paused_destination_ids: [], created_at: NOW - 86400, updated_at: NOW - 86400 }));
+    const dests = ['ada@example.com', 'bob@example.net'].map((address, i) => ({ id: `de000000000000000000000${i + 1}`, address, state: 'confirmed', pause_reason: null, confirm_sends: 1, last_confirm_at: NOW - 86400, created_at: NOW - 86400, updated_at: NOW - 86400 }));
+    await renderPage(page, { path: '/mail/forwarding', rules: [reply(routes.fwdRules, () => answers.ok({ items: many })), reply(routes.destinations, () => answers.ok({ items: dests }))] });
     await waitFor(() => expect(seen()).toContain('ada@example.com'), WAIT);
     await search('example.com');
     expect(seen()).not.toContain(strings['fwd.noMatchRules']);
@@ -138,8 +129,7 @@ describe('Forwarding: the rule drawers', () => {
 
   it('Edit rule says why Save waits while nothing changed', async () => {
     await renderPage(page, { path: '/mail/forwarding' });
-    const menu = await rowMenu(strings['fwd.rule.active']);
-    await userEvent.click(within(menu).getByRole('menuitem', { name: new RegExp(strings['fwd.editRule']) }));
+    await fwdPress('rule', strings['fwd.rule.active'], strings['fwd.editRule']);
     const d = await screen.findByRole('dialog', { name: new RegExp(strings['fwd.editRule']) }, WAIT);
     // The drawer's own reason line (shown at every width: touch has no hover), not only the button's description.
     await waitFor(() => expect(d.querySelector('[data-drawer-reason]')?.textContent).toBe(strings['box.unchanged']), WAIT);
@@ -186,7 +176,7 @@ describe('Senders', () => {
     const field = within(d).getByRole('textbox', { name: strings['senders.domain'] });
     await user.type(field, '@spam.com');
     expect(field).toHaveValue('spam.com');
-    await waitFor(() => expect(within(d).getByRole('button', { name: strings['senders.addGo'] }).getAttribute('aria-disabled')).not.toBe('true'), WAIT);
+    await waitFor(() => expect(within(d).getByRole('button', { name: strings['senders.blockGo'] }).getAttribute('aria-disabled')).not.toBe('true'), WAIT);
     await user.clear(field);
     await user.type(field, 'nodot');
     await waitFor(() => expect(within(d).getAllByText(strings['need.domainBad']).length).toBeGreaterThan(0), WAIT);
@@ -200,16 +190,19 @@ describe('Senders', () => {
     await waitFor(() => expect(within(d).getAllByText(strings['need.addressBad']).length).toBeGreaterThan(0), WAIT);
   });
 
+  // A short list is read whole: the search stands there from nine entries on.
   it('a search that finds nothing says so in senders words', async () => {
-    await renderPage(page, { path: '/mail/senders' });
-    await screen.findByText(strings['senders.accountNote'], undefined, WAIT);
+    const items = Array.from({ length: 9 }, (_, i) => ({ id: `70000000000000000000001${i}`, mailbox_id: null, list: 'block', match: 'domain', value: `spam${i}.example.test`, note: null, created_at: NOW - 60 }));
+    await renderPage(page, { path: '/mail/senders', rules: [reply(routes.senderRulesAccount, () => answers.ok({ items, next_cursor: null }))] });
+    await screen.findByText('spam8.example.test', undefined, WAIT);
     await search('zzzz');
     await waitFor(() => expect(seen()).toContain(strings['senders.noMatch']), WAIT);
   });
 
   it('unsubscribed: a search that finds nothing says so in its words', async () => {
-    await renderPage(page, { path: '/mail/senders?list=optout' });
-    await waitFor(() => expect(seen()).toContain('r•••@example.test'), WAIT);
+    const items = Array.from({ length: 9 }, (_, i) => ({ id: `0e000000000000000000001${i}`, recipient_masked: `r•••@app${i}.example.test`, source: 'one_click', created_at: NOW - 60 }));
+    await renderPage(page, { path: '/mail/senders?list=optout', rules: [reply(routes.optouts, () => answers.ok({ items, next_cursor: null }))] });
+    await waitFor(() => expect(seen()).toContain('r•••@app8.example.test'), WAIT);
     await search('zzzz');
     await waitFor(() => expect(seen()).toContain(strings['senders.noMatchOptouts']), WAIT);
   });
@@ -221,7 +214,7 @@ describe('Sharing: the people a share goes to', () => {
     await renderPage(page, { path: `/mail/addresses/${MB_SHARED}?section=sharing`, rules: [reply(routes.members, () => answers.refused(500, 'SERVER_ERROR'))] });
     await screen.findByText(strings['share.otp'], undefined, { timeout: 10000 });
     await user.click(screen.getByRole('button', { name: new RegExp(strings['share.pick']) }));
-    await user.click((await screen.findAllByRole('radio', undefined, WAIT))[0]!);
+    await user.click((await screen.findAllByRole('option', undefined, WAIT))[0]!);
     await user.click(screen.getByRole('button', { name: strings['share.go'] }));
     const d = await screen.findByRole('alertdialog', undefined, WAIT).catch(() => screen.findByRole('dialog', undefined, WAIT));
     expect(await within(d).findByRole('button', { name: /try again/i }, { timeout: 10000 })).toBeInTheDocument();
@@ -232,7 +225,7 @@ describe('Sharing: the people a share goes to', () => {
     await renderPage(page, { path: `/mail/addresses/${MB_SHARED}?section=sharing` });
     await screen.findByText(strings['share.otp'], undefined, { timeout: 10000 });
     await user.click(screen.getByRole('button', { name: new RegExp(strings['share.pick']) }));
-    await user.click(await screen.findByRole('radio', { name: fixtureWorld.projects[1]!.name }, WAIT));
+    await user.click(await screen.findByRole('option', { name: new RegExp(`^${fixtureWorld.projects[1]!.name}`) }, WAIT));
     await user.click(screen.getByRole('button', { name: strings['share.go'] }));
     const d = await screen.findByRole('alertdialog', undefined, WAIT).catch(() => screen.findByRole('dialog', undefined, WAIT));
     const members = await within(d).findAllByText(strings['share.members'], undefined, { timeout: 10000 });
@@ -273,7 +266,7 @@ describe('Email not offered to this account yet: every screen', () => {
 
 describe('Usage', () => {
   it('a realm view: Account storage comes before the fast-reading space, which says it is normal to be full, and the sum has its way', async () => {
-    await renderPage(page, { path: '/mail/usage', shell: { ...REALM_VIEW, setRealm: () => undefined } });
+    await renderPage(page, { path: '/mail/usage?all=1', shell: { ...REALM_VIEW, setRealm: () => undefined } });
     const acct = await screen.findByText(strings['usage.label.storage_per_account_mb'], undefined, WAIT);
     const cache = screen.getByText(strings['usage.label.mail_cache_mb']);
     expect(acct.compareDocumentPosition(cache) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

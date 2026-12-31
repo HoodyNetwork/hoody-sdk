@@ -13,11 +13,13 @@
 // host's counter applies), a path or a dropped file's path too: a paste never attaches or reads a file. A path pasted to ask
 // about it (~/.ssh/id_ed25519) must never send that file's contents on the next Enter, and a host may refuse files (New
 // chat, an agent that takes none, a full list).
-import { isValidElement, useCallback, useEffect, useRef, useState, type ReactElement, type RefObject } from 'react';
+import { isValidElement, useCallback, useEffect, useMemo, useRef, useState, type ReactElement, type RefObject } from 'react';
 import type * as Web from './Composer';
 import type { ComposerProps, ComposerNote } from './Composer';
 import { Box, Text } from '@term/prim';
-import { Compose, Pressable, focusInk, gutterText, rowGround, type ComposeHandle } from '@term/kit';
+import { Compose, Pressable, focusInk, gutterText, rowGround, useKeyScope, useFocusControl, openCommands, registerCommands, useSearchFieldPresent, type BoxRenderable, type ComposeHandle } from '@term/kit';
+import { usePageShortcuts } from '../../shell/pageShortcuts';
+import { addMessageBox, messageBoxChanged } from './waitingCard.pure';
 import { askPlain } from '../ask';
 import { TextButton } from '../controls/Link';
 import { Switch } from '../forms/fields';
@@ -27,6 +29,12 @@ import { ActionMenu } from '../overlays/Menu';
 import { useStrings } from '../strings';
 import { GATE_SEND, useGateSend } from './gateSend';
 import { PickComputer } from './PickComputer';
+import { MentionChips } from '../mention/MentionChip';
+import { mentionsIn, mentionsPacked } from '../mention/mention.pure';
+import { useMentionBox, useMentionLost } from '../mention/useMentionBox';
+import mentionStrings from '../mention/strings.en.json';
+import { SentBefore } from '../chat/before/SentBefore';
+import { useWalk } from '../chat/before/useWalk';
 import { mentionAt, mentionInsert, mentionMatches, mentionSplit } from './mention';
 import { slashActive, slashMatches, slashNewName, slashRunOf, slashTyped, slashWith, SLASH_BACK_MS, type SlashBack, type SlashCommand } from './slash';
 import { KeyLine } from './termKeyLine';
@@ -120,7 +128,8 @@ export const Composer: typeof Web.Composer = (p: ComposerProps) => {
   const t = useStrings(strings);
   const tt = useStrings(termStrings);
   const { draft } = p;
-  const ed = useRef<ComposeHandle | null>(null);
+  const walk = useWalk(p.before, draft, p.setDraft);
+  const ed =useRef<ComposeHandle | null>(null);
   const [focused, setFocused] = useState(false);
   /** The rows the key line took when it was last drawn, and in which chat (`keepPlace`); null before the box ever had the focus. */
   const [kept, setKept] = useState<{ of: string; rows: number } | null>(null);
@@ -157,7 +166,18 @@ export const Composer: typeof Web.Composer = (p: ComposerProps) => {
     };
     (p.inputRef as RefObject<unknown> as { current: unknown }).current = shim;
   });
-  const n = composerCount(composerPlain(draft));
+  // A waiting card in this chat sends the keyboard here and takes it back from the empty box (GateCard.term.tsx).
+  const { scope: boxScope } = useKeyScope();
+  const boxNode = useRef<BoxRenderable | null>(null);
+  const boxText = useRef('');
+  boxText.current = draft !== '' ? draft : p.attachments.length > 0 || p.notes.length > 0 ? '+' : '';
+  useEffect(() => addMessageBox({
+    scope: boxScope, node: () => boxNode.current, focused: () => ed.current?.focused === true, focus: () => ed.current?.focus(), text: () => boxText.current,
+  }), [boxScope]);
+  useEffect(messageBoxChanged, [focused, draft, p.attachments.length, p.notes.length]);
+  // What "@" names goes with the message, and counts.
+  const named = p.mentions?.known;
+  const n = composerCount(named && named.size > 0 ? mentionsPacked(composerPlain(draft), mentionsIn(draft, named)) : composerPlain(draft));
   const over = n > p.max;
   // "/" menu
   const [slashOn, setSlashOn] = useState(false);
@@ -222,7 +242,10 @@ export const Composer: typeof Web.Composer = (p: ComposerProps) => {
   const [mentionShut, setMentionShut] = useState<number | null>(null);
   const [mentionIdx, setMentionIdx] = useState(0);
   const pendingCaret = useRef<number | null>(null);
-  const token = p.mention && !slashShown && !isValidElement(p.talk) ? mentionAt(draft, Math.min(caret, draft.length)) : null;
+  // The effect below puts the caret there, once the editor holds the new draft.
+  const field = useMemo(() => ({ focus: () => ed.current?.focus(), caretTo: (to: number) => { pendingCaret.current = to; }, caret: () => ed.current?.caret() ?? null }), []);
+  const across = useMentionBox({ host: p.mentions, draft, setDraft: p.setDraft, blocked: slashShown || isValidElement(p.talk), field });
+  const token = p.mention && !p.mentions && !slashShown && !isValidElement(p.talk) ? mentionAt(draft, Math.min(caret, draft.length)) : null;
   const mentionShown = token !== null && token.start !== mentionShut;
   const split = mentionShown ? mentionSplit(token.query) : null;
   const inside = split !== null && split !== 'outside' ? split : null;
@@ -261,10 +284,12 @@ export const Composer: typeof Web.Composer = (p: ComposerProps) => {
     pendingCaret.current = null;
     ed.current?.setCaret(at);
   });
-  const onCaret = (at: number) => {
+  // `text`: what the editor holds then, which can be ahead of the last drawn draft.
+  const onCaret = (at: number, text: string) => {
     if (pendingCaret.current !== null) return;
     setCaret(at);
-    const tk = mentionAt(draft, at);
+    across.onCaret(text, at);
+    const tk = mentionAt(text, at);
     if (mentionShut !== null && (!tk || tk.start !== mentionShut)) setMentionShut(null);
   };
   const onDraft = (v: string) => {
@@ -284,6 +309,26 @@ export const Composer: typeof Web.Composer = (p: ComposerProps) => {
     p.slash?.open?.();
     ed.current?.focus();
   };
+  // `/` pressed outside a field, with no search field on the screen: the button's own list (term/prim/searchPresence). With words in
+  // the box the list cannot open (the button says so): the keyboard goes to them.
+  const fc = useFocusControl();
+  const slashKey = useRef(openSlash);
+  slashKey.current = openSlash;
+  const hasSlash = !!p.slash;
+  useEffect(() => {
+    if (!hasSlash) return undefined;
+    return registerCommands({ open: () => {
+      ed.current?.focus();
+      if (!fc.inField()) return false;
+      slashKey.current();
+      return true;
+    } });
+  }, [hasSlash, fc]);
+  // While "/ Search" stands on the screen `/` is the search's, so the button names a key of its own: one key never promises two things.
+  // With the keyboard in the box `:` is text, so no key is named then; its two cells stay, and nothing beside it moves.
+  const searchShown = useSearchFieldPresent();
+  const slashSign = !searchShown ? '/ ' : focused ? '' : ': ';
+  usePageShortcuts([{ key: ':', label: t('agent.slash'), enabled: hasSlash && searchShown, run: () => { openCommands(); } }]);
   const hostCmd = p.slash ? slashRunOf(p.slash.items, composerPlain(draft)) : null;
   // A draft that starts with "/" waits while the host still reads its list (it may name a command that is not text for
   // the agent), for SLASH_HOLD_MS at most; then it sends as typed. The read starts for any such draft, typed or not.
@@ -370,6 +415,12 @@ export const Composer: typeof Web.Composer = (p: ComposerProps) => {
       // Tab takes a command, or the row the person went to; with nothing chosen on the last line it leaves the box as ever.
       if (takes && active >= 0 && (k.name !== 'tab' || active < matches.length || slashAt !== null)) { pickAt(active); return true; }
     }
+    if (p.mentions) {
+      const to = across.shown ? paged(k, across.active, across.list.entries.length) : null;
+      if (to !== null) { across.setActive(to, true); return true; }
+      const key = ({ return: 'Enter', kpenter: 'Enter', tab: 'Tab', escape: 'Escape', up: 'ArrowUp', down: 'ArrowDown', backspace: 'Backspace' } as Record<string, string>)[k.name];
+      if (key && across.onKey({ key, shift: k.shift === true, mod: k.ctrl === true || k.meta === true, selection: false })) return true;
+    }
     if (mentionShown && token) {
       if (k.name === 'escape') { setMentionShut(token.start); return true; }
       const to = paged(k, mActive, entries.length);
@@ -380,6 +431,11 @@ export const Composer: typeof Web.Composer = (p: ComposerProps) => {
       }
       if (takes && entries.length > 0) { pickMention(mActive); return true; }
     }
+    const step = ({ up: 'ArrowUp', down: 'ArrowDown', escape: 'Escape' } as Record<string, string>)[k.name];
+    // In a message of several lines the arrows move through its lines first.
+    const at = ed.current?.caret() ?? draft.length;
+    const atEdge = !(step === 'ArrowUp' ? draft.slice(0, at) : step === 'ArrowDown' ? draft.slice(at) : '').includes('\n');
+    if (step && atEdge && !k.shift && !k.ctrl && !k.meta && walk.onKey(step)) return true;
     if (k.name === 'escape' && p.onEmptyEscape) {
       if (draft === '') p.onEmptyEscape();
       return true;
@@ -403,13 +459,18 @@ export const Composer: typeof Web.Composer = (p: ComposerProps) => {
   const sendOff = (!p.canSend && !hostCmd) || listHold || fileHold;
   // "/" and "@" are named only while they open a list (an agent's pane or a Bot's chat may have neither): "/" in an empty box, "@"
   // while the "/" list is not open. The Page keys scroll what is behind only while neither list is open.
-  const keyLine = <KeyLine line={[tt('keys.send'), tt('keys.newLine'), ...(p.slash && composerPlain(draft) === '' ? [tt('keys.commands')] : []), ...(p.mention && !slashShown && !live ? [tt('keys.files')] : []), ...(slashShown || mentionShown ? [] : [tt('keys.scroll')])].join(' · ')} />;
+  const mt = useStrings(mentionStrings);
+  const acrossRows = across.list.entries.map((e) => ({ key: e.key, label: e.name + (e.on ? ` (${e.on})` : ''), ...(e.off ? { why: e.off.way && !e.off.way.busy ? `${e.off.why} · ${mt('key.way', { label: e.off.way.label })}` : e.off.why } : e.line ? { description: e.line } : {}), ...(e.opens && !e.off ? { opens: '›' } : {}) }));
+  const keyLine = <KeyLine line={[tt('keys.send'), tt('keys.newLine'), ...(p.slash && !searchShown && composerPlain(draft) === '' ? [tt('keys.commands')] : []), ...((p.mention || p.mentions) && !slashShown && !live ? [tt('keys.files')] : []), ...(slashShown || mentionShown || across.shown ? [] : [tt('keys.scroll')])].join(' · ')} />;
+  const lost = useMentionLost(p.mentions, draft);
   return (
     <Box dir="column" shrink={0} {...(p.flush ? {} : { padX: 1 })}>
-      <Notes notes={p.notes} hold={holdWhy} ranHost={ranHost} maySend={maySend} />
+      <Notes notes={lost ? [...p.notes, lost] : p.notes} hold={holdWhy} ranHost={ranHost} maySend={maySend} />
       {live ? p.captions : null}
       {slashShown ? <InlineMenu label={t('agent.slashList')} rows={slashRows} end={slashEnds} active={active} note={slashNote} onPick={pickAt} /> : null}
       {mentionShown ? <InlineMenu label={t('agent.mentionList')} rows={mentionRows} active={mActive} note={mentionNote} onPick={pickMention} /> : null}
+      {across.shown ? <InlineMenu label={across.list.trail.length > 0 ? across.list.trail.join('/') : mt('list')} rows={acrossRows} active={across.active} note={across.list.note} onPick={across.pick} /> : null}
+      <MentionChips list={across.chips} onRemove={across.remove} />
       {p.attachments.length > 0 ? (
         <Box dir="row" gapX={2} wrap shrink={0} sem={{ role: 'list', name: t('agent.attList') }}>
           {p.attachments.map((a) => (
@@ -422,7 +483,7 @@ export const Composer: typeof Web.Composer = (p: ComposerProps) => {
         </Box>
       ) : null}
       {fileNote ? <Text colour="muted">{fileNote}</Text> : null}
-      <Box dir="row" border borderColour={p.flash ? 'acc' : focused ? 'focus' : 'lineStrong'} shrink={0} padX={1}>
+      <Box dir="row" border borderColour={p.flash ? 'acc' : focused ? 'focus' : 'lineStrong'} shrink={0} padX={1} boxRef={boxNode}>
         <Compose
           value={draft}
           onChange={onDraft}
@@ -436,7 +497,7 @@ export const Composer: typeof Web.Composer = (p: ComposerProps) => {
           onFocusChange={(f) => {
             setFocused(f);
             if (f) { p.onTyping(!!draft); if (Date.now() < menuBack.current) setSlashOn(true); }
-            else { p.onTyping(false); setSlashOn(false); if (token) setMentionShut(token.start); }
+            else { p.onTyping(false); setSlashOn(false); if (token) setMentionShut(token.start); across.close(); }
           }}
           sem={{ name: p.label ?? t('agent.composer') }}
         />
@@ -470,7 +531,13 @@ export const Composer: typeof Web.Composer = (p: ComposerProps) => {
         <Box dir="row" gapX={2} gapY={0} shrink={0} wrap justify="between">
           <Box dir="row" gapX={2} wrap shrink={1}>
           {plus}
-          {p.slash ? <RowButton label={'/ ' + t('agent.slash')} onPress={openSlash} disabled={composerPlain(draft) !== ''} why={composerPlain(draft) === '' ? undefined : t('agent.slashEmptyOnly')} /> : null}
+          {p.before ? <SentBefore host={p.before} onTake={walk.take} /> : null}
+          {p.slash ? (
+            <Box dir="row" shrink={0}>
+              <RowButton label={slashSign + t('agent.slash')} onPress={openSlash} disabled={composerPlain(draft) !== ''} why={composerPlain(draft) === '' ? undefined : t('agent.slashEmptyOnly')} />
+              {slashSign === '' ? <Text>{'  '}</Text> : null}
+            </Box>
+          ) : null}
           {p.auto ? (
             <Box dir="row" gap={1}>
               <Switch label={t('agent.auto')} isSelected={armed} isDisabled={p.auto.busy} onChange={(v) => p.auto?.onChange(v)} />

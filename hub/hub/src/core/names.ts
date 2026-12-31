@@ -1,9 +1,9 @@
-// names.ts: a suggested name for something new, a computer or a Bot (the same rules as public/auth/hub-names.js). No DOM, no network.
+// names.ts: a suggested name for a new computer (the same rules as public/auth/hub-names.js; a Bot gets one word: botNames.ts). No DOM, no network.
 //
 // Contract, in plain words:
 //   - suggestName(rand?) → "adjective-color-animal", lower case, letters and hyphens only, so it passes every
-//     name rule the Hub creates things under (a computer's 3-100 [A-Za-z0-9_-], a Bot's name). At most NAME_MAX
-//     characters, for a narrow field.
+//     name rule the Hub creates things under (a computer's 3-100 [A-Za-z0-9_-]). At most NAME_MAX characters, for a
+//     narrow field.
 //   - rand(n) → an integer in [0, n). The default draws from crypto.getRandomValues with rejection sampling (no
 //     modulo bias). Without a secure source suggestName() returns '' (the field then has no suggestion):
 //     Math.random is never used.
@@ -26,7 +26,7 @@ const RULE = /^[a-z]+(?:-[a-z]+)*$/;
 
 export type Rand = (n: number) => number;
 
-function secure(n: number): number {
+export function secure(n: number): number {
   const c = globalThis.crypto;
   if (!c || typeof c.getRandomValues !== 'function' || !(n >= 1) || n > 0x10000) return -1;
   // Rejection sampling over 32 bits: values at or above the largest multiple of n would favour small results.
@@ -39,7 +39,7 @@ function secure(n: number): number {
   return -1;
 }
 
-function pick(list: readonly string[], rand: Rand): string | null {
+export function pick(list: readonly string[], rand: Rand): string | null {
   const i = rand(list.length);
   return typeof i === 'number' && Number.isInteger(i) && i >= 0 && i < list.length ? (list[i] ?? null) : null;
 }

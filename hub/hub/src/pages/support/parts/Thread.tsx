@@ -9,6 +9,7 @@
 // own words. A reply that may have gone through keeps its pending banner (Check again, Stop tracking) when the ticket
 // then reads closed for good: the reply box that normally shows it is gone there, and the hold would have no way out.
 import {
+  BackButton,
   Button,
   ConfirmDialog,
   DetailFooter,
@@ -22,7 +23,10 @@ import {
   RowNote,
   Skeleton,
   StatusLine,
+  useLiveLocation,
+  useSearchParam,
   useStrings,
+  useWindow,
   type MenuEntry,
   formatTime,
 } from '@kit';
@@ -34,6 +38,7 @@ import strings from '../strings.en.json';
 import { AttemptBanner, answerOwed } from './Attempt';
 import { MessageItem } from './Message';
 import { ReplyBox, type ReplyEnd } from './ReplyBox';
+import desk from './desk.module.css';
 import s from './parts.module.css';
 import { CategoryMark } from './CategoryMark';
 import { CategoryWord, TicketStatus } from './Status';
@@ -43,6 +48,15 @@ import { busyUntil, refusalWords } from './words';
 const clock = (ms: number): string => formatTime(ms);
 /** A refused close as the send words take it: its verdict and its wait. */
 const sendOf = (r: Exclude<CloseResult, { outcome: 'done' }>): SendResult => ({ verdict: r.verdict ?? 'other', ...(r.retryAfterMs !== undefined ? { retryAfterMs: r.retryAfterMs } : {}) });
+
+/** On the web: the whole message is in sight already, above the reply box and a phone's bar. A short ticket then opens at its
+ *  top, with its subject and the way back. */
+function inSight(el: HTMLElement): boolean {
+  if (hostEnv().browserPage !== true) return false;
+  const box = el.getBoundingClientRect();
+  const foot = el.closest('section')?.querySelector('footer')?.getBoundingClientRect().top ?? Infinity;
+  return box.height > 0 && box.top >= 0 && box.bottom <= Math.min(foot, window.innerHeight - 90);
+}
 
 export function Thread({
   id,
@@ -62,7 +76,9 @@ export function Thread({
   const isBrowser = hostEnv().browserPage === true;
   const th = useThread(id, { paused: covered });
   const [end, setEnd] = useState<{ id: string; end: ReplyEnd; text: string } | null>(null);
-  const [confirm, setConfirm] = useState(false);
+  const [confirm, setConfirm] = useWindow('close-ticket');
+  const [, setWin] = useSearchParam('win');
+  const location = useLiveLocation();
   const [closing, setClosing] = useState<CloseResult | null>(null);
   // When a close refused busy may be sent again: taken at its answer, so the banner names that one time on every draw.
   // Per account and ticket, outside this thread: leaving the ticket and coming back keeps it.
@@ -101,6 +117,17 @@ export function Thread({
   // The reply box holds unsent words: a read the person did not ask for (the minute re-read) never takes the box away.
   const [drafting, setDrafting] = useState(false);
   const ticket = th.ticket;
+  // Back or a different ticket can take the question away before the close answers.
+  const sameQuestion = useCallback(() => {
+    const { pathname, searchStr } = location();
+    const params = new URLSearchParams(searchStr);
+    return pathname === '/support' && params.get('sel') === id && params.get('win') === 'close-ticket';
+  }, [id, location]);
+  const unavailable = ticket?.status === 'closed' || !!heldClose || covered;
+  useEffect(() => {
+    // Replace an obsolete question so Back cannot keep landing on it.
+    if (confirm && unavailable && !closingNow && sameQuestion()) setWin(undefined, { replace: true, keepScroll: true });
+  }, [confirm, unavailable, closingNow, sameQuestion, setWin]);
 
   // Each message's element, by id: the thread brings one into view (the newest once it first loads, a possible match
   // of a reply that may have gone through).
@@ -122,7 +149,10 @@ export function Thread({
       opened.current = true;
       return undefined;
     }
-    const go = () => items.current.get(newest)?.scrollIntoView?.({ block: 'start' });
+    const go = () => {
+      const el = items.current.get(newest);
+      if (el && !inSight(el)) el.scrollIntoView?.({ block: 'start' });
+    };
     const first = setTimeout(go, 0);
     const again = setTimeout(() => {
       go();
@@ -167,14 +197,14 @@ export function Thread({
 
   const err = th.error as { code?: string | null; status?: number | null } | null;
   const no = err ? noAccessOf(err.code, err.status) : null;
-  if (no) return <NoAccessState body={t(`access.${no}`)} />;
+  if (no) return <NoAccessState body={t(`access.${no}`)} signOut />;
   const gone = !!err && (err.code === 'SUPPORT_TICKET_NOT_FOUND' || err.status === 404);
   // A first read that failed for another reason (the network, a busy server) is not absence: it says the ticket did
   // not load and offers Try again, never "not found" with only Back.
-  if (!ticket && err && !gone) return <ErrorState title={t('thread.readFailed')} error={th.error} onRetry={() => void th.refetch()} secondary={<Button onPress={onBack}>{t('action.back')}</Button>} />;
+  if (!ticket && err && !gone) return <ErrorState title={t('thread.readFailed')} error={th.error} onRetry={() => void th.refetch()} secondary={<BackButton onPress={onBack}>{t('action.back')}</BackButton>} />;
   if (!ticket && th.isPending && !gone) return <Skeleton variant="detail" rows={6} />;
   if (gone || !ticket || ended === 'notFound') {
-    const back = <Button onPress={onBack}>{t('action.back')}</Button>;
+    const back = <BackButton onPress={onBack}>{t('action.back')}</BackButton>;
     if (unsent === undefined) return <EmptyState icon="not-found" title={t('thread.notFound')} action={back} />;
     return (
       <EmptyState
@@ -194,12 +224,13 @@ export function Thread({
   // Closed for good under an unsent reply (seen on a re-read): the box and its words stay until Send has its answer.
   const forGood = (closedForGood(ticket) && !drafting) || ended === 'closedForGood';
   const cap = ended === 'messageCap';
+  const canClose = !unavailable;
   const menu: MenuEntry[] = [
-    ...(ticket.status !== 'closed' && !heldClose ? [{ id: 'close', label: t('action.close'), icon: 'x' as const, opens: true, onAction: () => setConfirm(true) }] : []),
+    ...(canClose ? [{ id: 'close', label: t('action.close'), icon: 'x' as const, opens: true, onAction: () => setConfirm(true) }] : []),
     { id: 'copy', label: t('action.copyRef'), icon: 'copy' as const, copy: ticket.id, onAction: () => undefined },
   ];
   const doClose = async () => {
-    if (closingNow || closeWait) return;
+    if (!confirm || closingNow || closeWait || !canClose || !sameQuestion()) return;
     setClosingNow(true);
     setCloseHint(null);
     try {
@@ -207,7 +238,7 @@ export function Thread({
       const answeredAt = Date.now();
       setClosing(r.outcome === 'done' ? null : r);
       setCloseTill(r.outcome === 'failed' && r.verdict === 'busy' ? busyUntil(sendOf(r), answeredAt) : undefined);
-      setConfirm(false);
+      if (sameQuestion()) setWin(undefined, { replace: true, keepScroll: true });
     } finally {
       setClosingNow(false);
     }
@@ -243,6 +274,8 @@ export function Thread({
               <TicketStatus ticket={ticket} />
             </>
           ),
+          // The line over Send says "or close the ticket": the way to do it is in sight, not only in the ⋯ menu.
+          actions: isBrowser && canClose ? <span className={desk.close}><Button size="sm" chip={false} onPress={() => setConfirm(true)}>{t('action.close')}</Button></span> : undefined,
         }}
         menu={menu}
         // The kit DetailFooter, whatever the state: the reply box draws one (its field over Send). With no reply box the
@@ -263,7 +296,7 @@ export function Thread({
       >
         {/* Hidden only beside the dialog that sent it, which stays up, busy, until the answer. Back on this ticket after
             leaving, nothing else would say a close is out. */}
-        {heldClose && (answerOwed(heldClose) || !closingNow) && (
+        {heldClose && (answerOwed(heldClose) || !closingNow || !confirm) && (
           <OutcomeBanner
             kind="pending"
             // A close has its own title: the reply's "This may have gone through" would read as a message sent.
@@ -318,7 +351,8 @@ export function Thread({
       </DetailPage>
       <ConfirmDialog
         overlayId="support-close"
-        isOpen={confirm}
+        sign="headset"
+        isOpen={confirm && (closingNow || canClose)}
         onOpenChange={setConfirm}
         title={t('close.title')}
         body={t('close.body')}

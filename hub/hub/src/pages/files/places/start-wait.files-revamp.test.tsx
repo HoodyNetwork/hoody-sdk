@@ -1,10 +1,10 @@
 // Start pressed in Files: the list says "running" before the computer's programs answer. The pane says that the computer is
 // starting and asks again by itself until they do, for a limited time; a computer that Files saw no start of gets no such wait.
 // drawn: which of the two states shows, and when, is only on the drawn page
-import { agentHomeRoute, answers, computerHandle, computerLifecycleRoute, containersRoute, fixtureWorld, queryClient, reply, type FixtureAnswer } from '@core';
+import { agentHomeRoute, answers, computerHandle, computerLifecycleRoute, containersRoute, fixtureWorld, queryClient, reply, resetSettling, type FixtureAnswer } from '@core';
 import { act, renderPage, screen, userEvent, waitFor } from '@app/testing';
+import kit from '@kit/states/strings.en.json';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import kit from '../../../kit/states/strings.en.json';
 import { resetFiles } from '../fixtures';
 import { START_ASK_MS, START_WAIT_MS } from '../justStarted';
 import page from '../page';
@@ -47,7 +47,8 @@ async function asksNoMore(): Promise<void> {
   expect(asked).toBe(before);
 }
 
-beforeEach(() => { resetFiles(); instead = NOBODY; on = false; ruled = false; asked = 0; vi.useFakeTimers({ shouldAdvanceTime: true }); });
+// A start pressed in one test is remembered (core settling.ts): the next one would find cedar already starting, its button busy.
+beforeEach(() => { resetSettling(); resetFiles(); instead = NOBODY; on = false; ruled = false; asked = 0; vi.useFakeTimers({ shouldAdvanceTime: true }); });
 afterEach(() => { vi.useRealTimers(); });
 
 it('a computer that Files saw no start of shows at once that it gives no answer, and is not asked again', async () => {

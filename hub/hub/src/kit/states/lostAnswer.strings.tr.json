@@ -1,0 +1,10 @@
+{
+  "title": "İşlem gerçekleşmiş olabilir",
+  "sent": "İsteğiniz gönderildi ancak yanıt gelmedi.",
+  "only": "“Tekrar kontrol et” yalnızca bakar ve hiçbir şey göndermez.",
+  "check": "Tekrar kontrol et",
+  "resend": "Aynı isteği tekrar gönder",
+  "resendIn": "{{s}} sn içinde tekrar gönder",
+  "once": "Tekrar gönderdiğinizde sizden iki kez ücret alınmaz.",
+  "more": "Bu istek için daha fazlası"
+}

@@ -1,10 +1,11 @@
 // FilterChips exposes each active filter and its remove action.
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { useState } from 'react';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { FilterChips, FiltersButton, type FilterChip } from './FilterChips';
+import { FilterPicks } from './FilterPicks';
 import dt from './DataTable.module.css';
 
 const chip = (kind: 'single' | 'multi'): FilterChip => ({
@@ -20,15 +21,14 @@ const chip = (kind: 'single' | 'multi'): FilterChip => ({
 });
 
 describe('FilterChips option names (facet counts)', () => {
-  it('uses the same clear choice in the segments and the folded menu', () => {
+  it('uses the same clear choice in the segments and the filter window', async () => {
     const changes: (string | undefined)[] = [];
     const f: FilterChip = { ...chip('single'), value: 'paid', display: 'segmented', anyLabel: 'All', onChange: (v) => changes.push(v) };
     const { rerender } = render(<FilterChips filters={[f]} />);
     fireEvent.click(screen.getByRole('radio', { name: 'All' }));
     rerender(<FiltersButton filters={[f]} />);
     fireEvent.click(screen.getByRole('button', { name: /Filters/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Type Billing' }));
-    fireEvent.click(screen.getByRole('menuitemradio', { name: 'All' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'All' }));
     expect(changes).toEqual([undefined, undefined]);
   });
 
@@ -100,6 +100,14 @@ describe('FilterChips option marks', () => {
     expect(place.parentElement!.firstChild).toBe(place);
   });
 
+  it('a mark that draws nothing (a computer without a colour) stays empty, and an empty one takes no room', () => {
+    const None = () => null;
+    render(<FilterChips filters={[{ ...computers('single', 'a1', false), options: [{ value: 'a1', label: 'atlas', mark: <None /> }] }]} />);
+    const value = chipButton().children[1]!;
+    expect(value.firstChild!.childNodes).toHaveLength(0);
+    expect(readFileSync(join(import.meta.dirname, 'FilterFace.module.css'), 'utf8')).toMatch(/\.mark:empty \{ display: none; \}/);
+  });
+
   it('multi: the chip draws the first value’s mark; the text stays "atlas +1"', () => {
     render(<FilterChips filters={[computers('multi', 'a1,f1', true)]} />);
     const b = chipButton();
@@ -133,12 +141,12 @@ describe('FilterChips option marks', () => {
     expect(screen.queryByRole('img', { name: 'blue computer' })).toBeNull();
   });
 
-  it('the narrow Filters panel draws the same marks', () => {
+  it('the filter window draws the same marks', async () => {
     render(<FiltersButton filters={[computers('single', 'f1', true)]} />);
     fireEvent.click(screen.getByRole('button', { name: /Filters/ }));
-    const b = screen.getByRole('button', { name: /^Computer/ });
+    const b = await screen.findByRole('option', { name: 'fjord' });
     expect(b.querySelector('[data-mark]')?.getAttribute('data-mark')).toBe('green');
-    expect(b.textContent).toBe('Computerfjord');
+    expect(b).toHaveAttribute('aria-selected', 'true');
   });
 });
 
@@ -248,11 +256,10 @@ describe('FilterChips option lines', () => {
     for (const id of a) expect(b).not.toContain(id);
   });
 
-  it('the narrow Filters panel shows the same lines', () => {
+  it('the filter window shows the same lines', async () => {
     render(<FiltersButton filters={[kinds('single')]} />);
     fireEvent.click(screen.getByRole('button', { name: /Filters/ }));
-    open();
-    expect(screen.getByRole('menuitemradio', { name: 'Installed' })).toHaveAccessibleDescription(LINE);
+    expect(await screen.findByRole('option', { name: 'Installed' })).toHaveAccessibleDescription(LINE);
   });
 
   it('a segmented display shows no line', () => {
@@ -312,6 +319,23 @@ describe('the folded Filters icon shows the number set', () => {
     expect(button.contains(badge)).toBe(false); // outside the button: never part of its name
   });
 
+  it('framed: it looks like the controls beside it, with the same name and number', () => {
+    const filters = [set('paid'), set('news', 'kind')];
+    const { container, rerender } = render(<FiltersButton filters={filters} iconOnly />);
+    const plain = screen.getByRole('button', { name: 'Filters (2)' }).className;
+    rerender(<FiltersButton filters={filters} iconOnly framed />);
+    expect(screen.getByRole('button', { name: 'Filters (2)' }).className).not.toBe(plain);
+    expect(container.querySelector('[data-filters-count]')?.textContent).toBe('2');
+  });
+
+  it('the chips on one row: "Clear all" is the last thing on it', () => {
+    render(<FilterPicks filters={[set('paid'), set('news', 'kind')]} onClearAll={() => undefined} oneRow />);
+    const row = screen.getByRole('group');
+    expect(row).toHaveAttribute('data-one-row');
+    expect([...row.children].at(-1)).toBe(within(row).getByRole('button', { name: 'Clear all' }));
+    expect(row.children).toHaveLength(3);
+  });
+
   it('with words, the number is in the words and no badge is drawn', () => {
     const { container } = render(<FiltersButton filters={[set('paid')]} />);
     expect(screen.getByRole('button', { name: /Filters \(1\)/ })).toBeTruthy();
@@ -319,19 +343,19 @@ describe('the folded Filters icon shows the number set', () => {
   });
 });
 
-describe('the narrow Filters panel, Clear filters', () => {
-  it('leaves with the filters it clears, and focus goes to the first filter in the panel, not to the page', () => {
+describe('the filter window, Clear all', () => {
+  it('leaves with the filters it clears, and focus goes to the kind that is open, not to the page', async () => {
     function Host() {
       const [v, setV] = useState<string | undefined>('paid');
       return <FiltersButton filters={[{ ...chip('single'), value: v, onChange: (x) => setV(x as string | undefined) }]} />;
     }
     render(<Host />);
     fireEvent.click(screen.getByRole('button', { name: /Filters/ }));
-    const clear = screen.getByRole('button', { name: /clear filters/i });
+    const clear = await screen.findByRole('button', { name: 'Clear all' });
     clear.focus();
     fireEvent.click(clear);
-    expect(screen.queryByRole('button', { name: /clear filters/i })).toBeNull();
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Type/ }));
+    expect(screen.queryByRole('button', { name: 'Clear all' })).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole('tab', { name: /^Type/ }));
   });
 });
 
@@ -395,5 +419,110 @@ describe('a set chip: name | value | clear in one plate', () => {
   it('the clear button has its own hover step and a rule in forced colours', () => {
     expect(css).toMatch(/\.chipOn \.chipX\[data-hovered\],\s*\.chipOn \.chipX\[data-pressed\]\s*\{[^}]*--hx-press/);
     expect(css).toMatch(/@media \(forced-colors: active\)\s*\{\s*\.chipOn \.chipValue,\s*\.chipOn \.chipX\s*\{[^}]*ButtonText/);
+  });
+});
+
+// The filter window behind FiltersButton: the kinds at the left, their choices with signs and facts at the right, several at once, and
+// what is chosen beside the button as chips that take themselves away (FilterPicks).
+const SERVERS = [
+  { value: 'otter', label: 'Swift Otter', flag: 'SG', facts: ['Singapore', 'Bare metal'], count: 3 },
+  { value: 'lynx', label: 'Bright Lynx', flag: 'DE', facts: ['Frankfurt', 'Plus'], count: 2 },
+  { value: 'hawk', label: 'Vivid Hawk', count: 0 },
+];
+const STATES = [{ value: 'running', label: 'Running', count: 5 }, { value: 'failed', label: 'Failed', count: 1 }, { value: 'strange', label: 'Strange', count: 1 }, { value: 'Active', label: 'Active', count: 1 }];
+
+function Host({ start = {} }: { start?: Record<string, string | undefined> }) {
+  const [v, setV] = useState(start);
+  const kindOf = (id: string, label: string, options: FilterChip['options'], kind: FilterChip['kind']): FilterChip =>
+    ({ id, label, kind, options, value: v[id], onChange: (x) => setV((m) => ({ ...m, [id]: x })) });
+  const all = { filters: [kindOf('state', 'State', STATES, 'single'), kindOf('at', 'Server', SERVERS, 'multi')], onClearAll: () => setV({}) };
+  return <div><FiltersButton {...all} shown={3} total={8} unit="Computers" /><FilterPicks {...all} /></div>;
+}
+const openWindow = async () => {
+  fireEvent.click(screen.getByRole('button', { name: /^Filters/ }));
+  return screen.findByRole('dialog', { name: 'Filters' });
+};
+
+describe('the filter window', () => {
+  it('shows one window with every kind, and the choices of the one that is open', async () => {
+    render(<Host />);
+    const box = await openWindow();
+    expect((await within(box).findAllByRole('tab')).map((x) => x.textContent)).toEqual(['State', 'Server']);
+    fireEvent.click(within(box).getByRole('tab', { name: 'Server' }));
+    expect(within(box).getAllByRole('option')).toHaveLength(3);
+    expect(within(box).queryByRole('option', { name: 'Running' })).toBeNull();
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+  });
+
+  it('starts with the focus on the kind that has something chosen', async () => {
+    render(<Host start={{ at: 'otter' }} />);
+    const box = await openWindow();
+    const tab = await within(box).findByRole('tab', { name: /^Server/ });
+    await waitFor(() => expect(document.activeElement).toBe(tab));
+  });
+
+  it('says the facts of a choice as its description, and its flag only to the eye', async () => {
+    render(<Host start={{ at: 'otter' }} />);
+    const box = await openWindow();
+    const otter = await within(box).findByRole('option', { name: 'Swift Otter' });
+    expect(otter).toHaveAccessibleDescription(/Singapore.*Bare metal/);
+    expect(within(otter).getByText('Singapore').parentElement?.querySelector('[aria-hidden="true"]')).not.toBeNull();
+  });
+
+  it('takes several choices of one kind, and counts them at the kind', async () => {
+    render(<Host start={{ at: 'otter' }} />);
+    const box = await openWindow();
+    fireEvent.click(await within(box).findByRole('option', { name: 'Bright Lynx' }));
+    expect(within(box).getByRole('option', { name: 'Swift Otter' })).toHaveAttribute('aria-selected', 'true');
+    expect(within(box).getByRole('option', { name: 'Bright Lynx' })).toHaveAttribute('aria-selected', 'true');
+    expect(within(box).getByRole('tab', { name: /^Server/ }).textContent).toContain('2');
+  });
+
+  it('says how much is left only once something is chosen', async () => {
+    render(<Host />);
+    const box = await openWindow();
+    await within(box).findAllByRole('tab');
+    expect(within(box).getByRole('status').textContent).not.toContain('8');
+    fireEvent.click(within(box).getByRole('option', { name: 'Failed' }));
+    expect(within(box).getByRole('status').textContent).toMatch(/3.*8/);
+  });
+});
+
+describe('what is chosen, beside the button', () => {
+  it('is one chip per choice; a press takes that one away and the focus goes on', () => {
+    render(<Host start={{ state: 'running', at: 'otter,lynx' }} />);
+    const group = screen.getByRole('group');
+    expect(group.querySelectorAll('[data-filter-pick]')).toHaveLength(3);
+    fireEvent.click(within(group).getByRole('button', { name: 'Remove Server: Swift Otter' }));
+    expect(group.querySelectorAll('[data-filter-pick]')).toHaveLength(2);
+    expect(document.activeElement).toBe(within(group).getByRole('button', { name: 'Remove Server: Bright Lynx' }));
+  });
+
+  it('the last one hands the focus to the Filters button', () => {
+    render(<Host start={{ state: 'running' }} />);
+    const pick = screen.getByRole('button', { name: 'Remove State: Running' });
+    pick.focus();
+    fireEvent.click(pick);
+    expect(screen.queryByRole('group')).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Filters' }));
+  });
+});
+
+describe('the sign of a state', () => {
+  const list = (id: string) => {
+    render(<FilterChips filters={[{ id, label: 'State', options: STATES, value: undefined, onChange: () => undefined }]} />);
+    fireEvent.click(screen.getByRole('button', { name: /State/ }));
+    return (name: string) => screen.getByRole('menuitemradio', { name }).querySelector('[data-tone]')?.getAttribute('data-tone');
+  };
+  it('is known by its value, in the list under a chip too; one nobody knows gets none', () => {
+    const tone = list('state');
+    expect(tone('Running')).toBe('ok');
+    expect(tone('Failed')).toBe('bad');
+    expect(tone('Strange')).toBeUndefined();
+    // Its value is the finished word: known in English only, so no sign in any language.
+    expect(tone('Active')).toBeUndefined();
+  });
+  it('is not given to a filter that is about something else', () => {
+    expect(list('project')('Running')).toBeUndefined();
   });
 });

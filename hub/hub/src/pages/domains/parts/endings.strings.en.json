@@ -1,0 +1,9 @@
+{
+  "help": "Choose an ending, then type the name before it.",
+  "year": "a year",
+  "then": "then {{price}} a year",
+  "until": "until {{date}}",
+  "off": "{{percent}} off",
+  "ends": "This price is on offer {{until}}.",
+  "failed": "Couldn't load the prices."
+}

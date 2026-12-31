@@ -1,0 +1,33 @@
+/* The room of a picture of Home (Picture.tsx): it stands from the first moment, the picture itself comes after the page. */
+.picture {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: visible;
+}
+
+.quiet {
+  flex: none;
+  align-self: center;
+  inline-size: 70%;
+  block-size: 70%;
+  border-radius: var(--r-card);
+  background: currentColor;
+  opacity: .1;
+}
+
+/* The Welcome's picture (Welcome.tsx): on a phone its buttons need the room. */
+@container content (width < 720px) {
+  .beside {
+    --k: 1.1;
+  }
+}
+
+/* A cut-out stands on the ground line of its place; `--grow` is the place's. */
+.cut {
+  flex: none;
+  inline-size: auto;
+  max-inline-size: none;
+  block-size: calc(100% * var(--grow, 1.12));
+}

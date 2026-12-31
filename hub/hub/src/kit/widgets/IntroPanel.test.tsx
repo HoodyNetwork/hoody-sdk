@@ -49,7 +49,7 @@ describe('IntroPanel', () => {
     it(`the drawing (${name}): one picture of the kit, whole, without a word, a line or anything to press`, () => {
       const pictures = draw({ art }).querySelectorAll('[aria-hidden="true"][data-intro-picture]');
       expect(pictures).toHaveLength(1);
-      expect(pictures[0]!.querySelectorAll('svg')).toHaveLength(1);
+      expect(pictures[0]!.querySelectorAll('svg, img')).toHaveLength(1);
       expect(pictures[0]!.querySelector('[data-drawing]')).not.toBeNull();
       expect(pictures[0]!.textContent).toBe('');
       expect(pictures[0]!.querySelector('a, button, [tabindex], line, circle, [stroke-dasharray]')).toBeNull();

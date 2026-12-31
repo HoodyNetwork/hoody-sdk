@@ -1,0 +1,5 @@
+/* As large as the sign in it. */
+.sign {
+  display: inline-flex;
+  flex: none;
+}

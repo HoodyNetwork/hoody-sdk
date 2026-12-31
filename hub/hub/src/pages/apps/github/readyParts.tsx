@@ -4,6 +4,7 @@
 import { RestartLine, Row, Tag, TextButton, followPageLink, useGo, usePageLink, useStrings, type Fact } from '@kit';
 import type { Target } from '@core';
 import { useState } from 'react';
+import { usePickRealm, useShowAllRealms } from '@app/PickRealm';
 import type { Repo } from '../github';
 import strings from '../strings.en.json';
 import { homepageOf, type LibraryProgram } from './library';
@@ -14,24 +15,35 @@ import { links as computerLinks } from '../../computers/links';
 type T = ReturnType<typeof useStrings<typeof strings>>;
 
 /** A block's way out, as the run card's BlockView offers it: Open Programs (start its agent), Open Computers (start
- *  the computer, or see what is wrong with it), New computer when the agent doesn't answer; nothing for the rest (an agent
- *  that is too old has its restart in the words, BlockWords; another block only the Agent can clear has no way out in the
- *  Hub; Start is the Try again). */
-export function BlockActions({ b }: { b: Block }) {
+ *  the computer, or see what is wrong with it), New computer when the agent is known not to run, Try again (`onRetry`, the
+ *  host's Start) when it only gave no answer; nothing for the rest (an agent that is too old has its restart in the words,
+ *  BlockWords; another block only the Agent can clear has no way out in the Hub; Start is the Try again). */
+export function BlockActions({ b, onRetry }: { b: Block; onRetry?: (() => void) | undefined }) {
   const t = useStrings(strings);
   const go = useGo();
   const programs = usePageLink('programs');
   const computers = usePageLink('computers');
   return (
     <>
+      {b.key === 'noAnswer' && onRetry ? <TextButton onPress={onRetry}>{t('gh.tryAgain')}</TextButton> : null}
       {b.act === 'programs' && programs ? <TextButton onPress={() => followPageLink(programs, go)}>{t('gh.openPrograms')}</TextButton> : null}
       {b.act === 'computers' && computers ? <TextButton onPress={() => followPageLink(computers, go)}>{t('gh.openComputers')}</TextButton> : null}
       {/* The create form is a place in the Hub's Computers page; no button when this load hides Computers. */}
       {b.key === 'unreachable' && computers ? (
         <TextButton onPress={() => (computers.kind === 'hub' ? go(computerLinks.create) : followPageLink(computers, go))}>{t('gh.newComputer')}</TextButton>
       ) : null}
+      <RealmWay b={b} />
     </>
   );
+}
+
+/** A computer outside the realm shown: Show all realms, where its own realm is found by itself; under All realms its realms, one
+ *  button each. The switch ends this page's check, and Start stands again. */
+export function RealmWay({ b }: { b: Block }) {
+  const all = useShowAllRealms();
+  const pick = usePickRealm();
+  if (b.key !== 'realm') return null;
+  return all ? <TextButton literal onPress={all.press}>{all.label}</TextButton> : pick?.way ?? null;
 }
 
 /** The words of an agent that is too old, with its computer's restart behind them; what they said is past after it. */

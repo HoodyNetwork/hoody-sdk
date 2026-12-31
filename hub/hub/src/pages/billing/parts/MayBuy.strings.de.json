@@ -1,0 +1,8 @@
+{
+  "both": "Mit dieser Anmeldung kannst du keine Server kaufen. Bitte die Person, von der du den Zugriffsschlüssel hast, um die Berechtigungen „Abos kaufen“ und „Server mieten“. Wenn es dein eigener Schlüssel ist, melde dich stattdessen mit deinem Konto an.",
+  "plan": "Mit dieser Anmeldung kannst du Plus oder Pro nicht kaufen. Bitte die Person, von der du den Zugriffsschlüssel hast, um die Berechtigung „Abos kaufen“. Wenn es dein eigener Schlüssel ist, melde dich stattdessen mit deinem Konto an.",
+  "machine": "Mit dieser Anmeldung kannst du keine ganzen Server mieten. Bitte die Person, von der du den Zugriffsschlüssel hast, um die Berechtigung „Server mieten“. Wenn es dein eigener Schlüssel ist, melde dich stattdessen mit deinem Konto an.",
+  "extend": "Mit dieser Anmeldung kannst du keine Mieten verlängern. Bitte die Person, von der du den Zugriffsschlüssel hast, um die Berechtigung „Mieten verlängern“. Wenn es dein eigener Schlüssel ist, melde dich stattdessen mit deinem Konto an.",
+  "pay": "Mit dieser Anmeldung kannst du keine Server bezahlen. Bitte die Person, von der du den Zugriffsschlüssel hast, um die Berechtigung „Abos kaufen“. Wenn es dein eigener Schlüssel ist, melde dich stattdessen mit deinem Konto an.",
+  "signOut": "Abmelden"
+}

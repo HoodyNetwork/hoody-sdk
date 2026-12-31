@@ -3,11 +3,14 @@ import type { PageAllow } from '@app/conformance/allow';
 
 /** Each count falls as its matching sites are fixed. */
 export const allow: PageAllow = {
+  'std.deepImport': {
+    'parts/Thing.tsx': true, // Rows and ThingRow, the row a thing has on every page: not exported from the kit's barrel
+  },
   'literal.hubText': {
     'parts/Bands.tsx': [1, 'signIn.label: the kit\'s own Sign in word (useSignInAction), a fixed Hub string'],
   },
   'std.textarea': {
-    'parts/ExplainDrawer.tsx': 2, // read-only: the exact text and instructions the AI helper is sent (selectable, scrollable)
+    'parts/ExplainDrawer.tsx': 3, // read-only: the text the AI helper reads, the same as it is sent, and the instructions (selectable, scrollable)
   },
   dataView: {
     'world.ts': ['matchesFilters'],
@@ -38,7 +41,6 @@ export const allow: PageAllow = {
     'view.tsx': 2, // lazy chunk: the detector cannot follow kit lazyPanel (same as vms); 1 -> 2: text the rule cannot read here (a list over data, a prop, a key chosen at run time)
   },
   'layout.overlayId': {
-    'parts/Dialogs.tsx': 2,
     'parts/ExplainDrawer.tsx': 1,
   },
   'layout.screens': {

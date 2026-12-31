@@ -42,19 +42,24 @@ export function sshKeyDisplay(key: unknown): SshDisplay | null {
   const algo = parts[0] as string;
   const body = parts[1];
   const tail = body.length > 8 ? `…${body.slice(-8)}` : body;
-  let name: string | null = null;
-  if (parts.length > 2) {
-    const comment = parts
+  const comment = sshComment(key);
+  const name = comment.length > 24 ? `${comment.slice(0, 21)}…` : comment || null;
+  return { name, algo: shortAlgo(algo), detail: `${algo} ${tail}` };
+}
+
+/** The key's comment, whole and cleaned; '' when there is none. */
+export function sshComment(key: string): string {
+  return (
+    key
+      .trim()
+      .split(/\s+/)
       .slice(2)
       .join(" ")
       // C0 controls and DEL, then bidi and directional formatting characters.
       .replace(/[\u0000-\u001F\u007F]/g, "")
       .replace(/[‎‏‪-‮⁦-⁩]/g, "")
-      .trim();
-    if (comment)
-      name = comment.length > 24 ? `${comment.slice(0, 21)}…` : comment;
-  }
-  return { name, algo: shortAlgo(algo), detail: `${algo} ${tail}` };
+      .trim()
+  );
 }
 
 /** The host to connect to, only when it is a plain host name. */

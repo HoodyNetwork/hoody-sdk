@@ -10,7 +10,7 @@
  Vault                 │  ── Your codes ──────────────────────────────────────────────────────────────────────────────█
                        │  Your codes don't refer anyone while this account isn't earning.                             █
 On atlas ▾             │                                                                                              █
- Programs              │  Main code                                                                                   █
+ Programs & apps       │  Main code                                                                                   █
  Schedules             │  k7m2q9xa  Main                                                                              █
  Scripts               │                                                                                              █
  Logs                  │  Your own codes                                                                              █

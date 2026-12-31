@@ -108,8 +108,8 @@ test('a long Edits list scrolls inside Details, in the column and in the phone s
     });
     expect(m.found, `${label}: the Edits list scrolls inside a bounded body`).toBe(true);
     expect(m.bottom, `${label}: Details ends inside the viewport`).toBeLessThanOrEqual(m.vh);
-    await page.getByText('src/checkout/cart/part-119.ts').scrollIntoViewIfNeeded();
-    await expect(page.getByText('src/checkout/cart/part-119.ts')).toBeInViewport();
+    await page.getByText('src/metrics/time/part-119.ts').scrollIntoViewIfNeeded();
+    await expect(page.getByText('src/metrics/time/part-119.ts')).toBeInViewport();
   }
 });
 
@@ -148,8 +148,8 @@ test('on a phone, Show on a later card in Activity closes the sheet, scrolls tha
     await page.getByRole('button', { name: 'Details' }).click();
     const panel = page.locator('[data-details-panel]');
     await panel.getByRole('tab', { name: 'Activity' }).click();
-    // The Activity row names its gate's command (the gallery's gate n pushes feature/cart-n); its Show is that row's own.
-    await panel.getByRole('listitem').filter({ hasText: `feature/cart-${n + 1}` }).getByRole('button', { name: 'Show' }).click();
+    // The Activity row names its gate's command (the gallery's gate n pushes feature/timing-n); its Show is that row's own.
+    await panel.getByRole('listitem').filter({ hasText: `feature/timing-${n + 1}` }).getByRole('button', { name: 'Show' }).click();
     await expect(page.getByRole('tab', { name: 'Activity' }), 'the sheet closed').toBeHidden();
     await expect(card, `Show scrolled card ${n + 1} into view`).toBeInViewport();
     await expect.poll(() => card.evaluate((w) => {
@@ -161,6 +161,70 @@ test('on a phone, Show on a later card in Activity closes the sheet, scrolls tha
       expect(await page.locator(`[data-gate-key="${k}"]`).evaluate((w) => w.contains(document.activeElement)), `card ${i + 1} does not have focus`).toBe(false);
     }
     await reachable(page, 'Allow once', card);
+  }
+});
+
+function stepAbove(log: Locator) {
+  return log.locator('[data-gate-wrap]').evaluate(async first => {
+    const block = document.createElement('div');
+    block.dataset.k = 'line';
+    block.style.height = '60px';
+    block.style.marginBlockStart = getComputedStyle(first).marginBlockStart;
+    first.before(block);
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  });
+}
+
+for (const turns of [15, 40]) test(`holds the request across widths after ${turns} turns`, async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 480 });
+  await gotoHub(page, `/_kit?layout=ai-conversation&details=0&gates=1&paused=0&turns=${turns}`);
+  const log = page.getByRole('log');
+  const card = log.locator('[data-gate-wrap]');
+  await expect(card).toBeVisible();
+  const place = () => card.evaluate(async el => {
+    await document.fonts.ready;
+    // Let the rows draw again and the log follow their new heights.
+    for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame);
+    return el.getBoundingClientRect().top - el.closest('[role="log"]')!.getBoundingClientRect().top;
+  });
+  const start = await place();
+  expect(Math.abs(start - 8)).toBeLessThanOrEqual(1);
+  for (const width of [900, 1440, 700]) {
+    await page.setViewportSize({ width, height: 480 });
+    expect(Math.abs(await place() - start), `${width} px`).toBeLessThanOrEqual(1);
+  }
+  await stepAbove(log);
+  expect(Math.abs(await place() - start)).toBeLessThanOrEqual(1);
+});
+
+for (const gates of [1, 2]) test(`new blocks above card ${gates} leave its reason and Deny in place`, async ({ page }) => {
+  // The cards fit before the keyboard opens.
+  await page.setViewportSize({ width: 390, height: 2000 });
+  await gotoHub(page, `/_kit?layout=ai-conversation&details=0&gates=${gates}&paused=0&turns=2`);
+  const cards = page.locator('[data-gate-key]');
+  await expect(cards).toHaveCount(gates);
+  const card = cards.last();
+  await card.getByRole('button', { name: 'Add a reason' }).click();
+  const field = card.getByRole('textbox');
+  await expect(field).toBeFocused();
+  await page.setViewportSize({ width: 390, height: 430 });
+  await field.fill('Wait for the tests');
+  const log = page.getByRole('log');
+  expect((await card.boundingBox())!.height).toBeGreaterThan((await log.boundingBox())!.height);
+  for (const control of [field, card.getByRole('button', { name: /^Deny/ })]) {
+    await control.focus();
+    await control.evaluate(async el => {
+      el.scrollIntoView({ block: 'center' });
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    });
+    await expect(control).toBeInViewport({ ratio: 1 });
+    const before = (await control.boundingBox())!.y;
+    for (let i = 0; i < (control === field ? 2 : 1); i++) {
+      await stepAbove(log);
+      await expect(control).toBeFocused();
+      await expect(control).toBeInViewport({ ratio: 1 });
+      expect(Math.abs((await control.boundingBox())!.y - before)).toBeLessThanOrEqual(1);
+    }
   }
 });
 

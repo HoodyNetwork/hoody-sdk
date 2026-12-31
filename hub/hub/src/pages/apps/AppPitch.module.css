@@ -1,0 +1,15 @@
+/* A wide page: the six apps in three rows of two at the start, and two of them open on the computer. */
+.split {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(360px, 1fr) minmax(0, 2fr);
+  min-inline-size: 0;
+}
+
+.apps {
+  display: grid;
+  padding: var(--sp-5);
+  border-inline-end: var(--bw) solid var(--hx-line);
+}
+
+.apps li { flex-basis: 40%; }

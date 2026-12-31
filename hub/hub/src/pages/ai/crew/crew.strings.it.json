@@ -1,0 +1,18 @@
+{
+  "kit.model": "Modello",
+  "kit.computer": "Computer",
+  "kit.agent": "Ruolo",
+  "kit.agentTip": "Un ruolo indica in cosa è bravo l'agente in questa chat e quali strumenti può usare.",
+  "kit.folder": "Cartella",
+  "kit.approvals": "Approvazioni",
+  "kit.all": "Tutte le opzioni",
+  "acc.left": "Resta il {{pct}}%",
+  "acc.week": "Questa settimana",
+  "acc.hours": "5 ore",
+  "acc.leftName": "{{pool}}: resta il {{pct}}%, ripristino {{when}}",
+  "more.title": "Continua in una cartella",
+  "more.none": "Qui trovi le cartelle in cui chatti.",
+  "shelf.label": "Su {{computer}}",
+  "shelf.files": "File",
+  "shelf.folder": "Modifiche"
+}

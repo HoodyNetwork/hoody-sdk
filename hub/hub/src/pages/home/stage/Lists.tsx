@@ -1,7 +1,7 @@
 // Under the open computer: the person's websites and apps, and their Bots, each from a read that names them. A list that was not
 // read says so and offers it again; it never reads as "none".
 import { Button, Icon, Link, Section, TextButton, cx, useStrings, type IconName } from '@kit';
-import { botShape } from '@kit/pure';
+import { Face } from '@kit/chat/Face';
 import type { BotActivity } from '@core';
 import type { ReactNode } from 'react';
 import { links as bots } from '../../bots/links';
@@ -18,8 +18,7 @@ const MOST = 6;
 
 function Mark({ icon, name }: { icon?: IconName; name?: string }) {
   if (icon) return <span className={s.mark} aria-hidden="true"><Icon name={icon} /></span>;
-  const [ink, path] = botShape(name ?? '');
-  return <span className={s.mark} aria-hidden="true"><svg viewBox="0 0 16 16" focusable="false"><path fill={ink} d={path} fillRule="evenodd" /></svg></span>;
+  return <Face kind="bot" size={32} name={name ?? ''} />;
 }
 
 /** The address without its https://, as a person says it. */

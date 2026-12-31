@@ -1,0 +1,10 @@
+{
+  "new": "新しい報告",
+  "failed": "実行に失敗",
+  "title": "Botからの新着",
+  "one": "{{name}}から新しい報告があります。",
+  "oneFailed": "{{name}}のスケジュール実行が失敗しました。",
+  "many_other": "{{count}}つのBotから新しい報告があります。",
+  "manyFailed_other": "{{count}}件の実行が失敗しました。",
+  "open": "{{name}}を開く"
+}

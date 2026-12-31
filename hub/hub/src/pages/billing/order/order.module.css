@@ -1,0 +1,174 @@
+/* The window after "Get": the machine in the head, then lines with the name at the left and the value at one right edge. */
+.window [data-window-thing] { display: none; }
+
+.art {
+  position: absolute;
+  z-index: -1;
+  inset-block-end: -4px;
+  inset-inline-end: 76px;
+  inline-size: 128px;
+  text-shadow: none;
+  pointer-events: none;
+}
+
+/* The rack is the tallest: whole in the head, wheels on its line. */
+.art[data-kind="bare"] { inset-inline-end: 88px; inline-size: 106px; }
+
+@container window (width < 680px) {
+  .art { inset-inline-end: 48px; inline-size: 104px; }
+}
+
+/* With a way back the kit puts its own picture below the controls (kit/overlays/windowSky.css, kit/skins.css). The machine is wider and
+   stands beside them: the words end before it, and the planet stays behind it. */
+@media (height > 650px) and (forced-colors: none) {
+  @container window (540px <= width < 800px) {
+    .window.window.window.window.window.window.window [data-window-head][data-window-head][data-window-head][data-lead]:has([data-window-trail]):not([data-panel-short] *) {
+      align-content: center;
+      min-block-size: 112px;
+      padding-inline-end: 160px;
+    }
+
+    .window.window.window.window.window.window.window [data-window-head][data-window-head][data-window-head][data-lead]:has([data-window-trail]) [data-window-art] > [data-window-land] {
+      inset-inline-end: calc(var(--window-trail, 44px) + 4px);
+      mask-image: linear-gradient(90deg, transparent 28%, currentcolor 44%);
+    }
+  }
+
+  @container window (680px <= width < 800px) {
+    .window.window.window.window.window.window.window [data-window-head][data-window-head][data-window-head][data-lead]:has([data-window-trail]):not([data-panel-short] *) {
+      padding-inline-end: 212px;
+    }
+  }
+}
+
+@container window (width < 540px) {
+  .art,.art[data-kind="bare"] { inset-inline-end: 8px; inline-size: 76px; }
+}
+
+@container window (width < 360px) {
+  .art { display: none; }
+}
+
+[data-panel-short] .art { display: none; }
+
+@media (height <= 650px), (forced-colors: active) {
+  .art { display: none; }
+}
+
+.order { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); color: var(--hx-ink); font: 400 15px/22px var(--font-text); }
+.order p { margin: 0; }
+
+/* An opened table has layers of its own: they stay below the agreement. */
+.every, .folds { isolation: isolate; }
+
+/* What one gets and what it costs: one frame, two halves with a title strip each, as in an opened machine on Plans. One under the
+   other what one pays comes first. */
+.frame { display: grid; grid-template-columns: minmax(0, 1fr); overflow: clip; border: 1px solid var(--hx-line-strong); border-radius: var(--r-2); }
+.half { display: flex; flex-direction: column; min-inline-size: 0; }
+.half[data-half="pay"] { order: -1; }
+.half[data-half="what"] { border-block-start: 1px solid var(--hx-line); }
+.half h3 { margin: 0; padding: 10px var(--sp-5); border-block-end: 1px solid var(--card-head-line); background: var(--card-head); color: var(--hx-title); font: 600 16px/24px var(--font-text); }
+.half > div { padding: var(--sp-1) var(--sp-5) var(--sp-3); }
+.half .get { grid-template-columns: minmax(0, 1fr); padding-block: var(--sp-3) var(--sp-2); }
+.half .lines + .get { border-block-start: 1px solid var(--hx-line-2); }
+.half .get + .lines { border-block-start: 1px solid var(--hx-line-2); }
+.half .lines > div + div, .half .lines + .lines { border-block-start: 1px solid var(--hx-line-2); }
+.half .lines + .lines { padding: 0; }
+.half .lines > div { grid-template-columns: 112px minmax(0, 1fr); column-gap: var(--sp-4); padding-block: var(--sp-2); }
+.half[data-half="pay"] .lines > div:not([data-under]) { grid-template-columns: auto minmax(0, 1fr); }
+.half .lines > [data-under] { grid-template-columns: minmax(0, 1fr); gap: var(--sp-half); }
+.half .lines > [data-under] dd { display: block; }
+.half[data-half="what"] .lines dd, .half .lines > [data-under] dd { justify-content: flex-start; text-align: start; }
+.half[data-half="what"] .place { flex: 1; justify-items: start; }
+.half .said { padding-block: var(--sp-2); }
+.half .lines + .said, .half .agree + .said { border-block-start: 1px solid var(--hx-line-2); }
+.fact small { display: block; color: var(--hx-muted-text); font: 400 13px/20px var(--font-text); }
+.every { padding: var(--sp-1) var(--sp-5); border-block-start: 1px solid var(--hx-line); }
+
+@container window (width >= 860px) {
+  .frame { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .half[data-half="pay"] { order: 0; border-inline-start: 1px solid var(--hx-line); }
+  .half[data-half="what"] { border-block-start: 0; }
+  .every { grid-column: 1 / -1; }
+}
+
+/* What one gets: the card's own lines, two beside each other. */
+.get { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2) var(--sp-6); margin: 0; padding: 0; list-style: none; }
+.get li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: var(--sp-3); align-items: center; }
+.get b { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.terms { display: grid; gap: var(--sp-2); }
+.terms label > span > span { font-size: 15px; line-height: 22px; }
+.terms label b { margin-inline-start: var(--sp-1); white-space: nowrap; }
+.terms label { position: relative; }
+.terms label > span:last-child { position: absolute; inset-block-start: 12px; inset-inline-end: 12px; }
+
+.lines { display: grid; margin: 0; }
+.lines + .lines { padding-block-start: var(--sp-2); border-block-start: 1px solid var(--hx-line); }
+.lines:empty { display: none; }
+.lines > div { display: grid; grid-template-columns: 152px minmax(0, 1fr); gap: var(--sp-6); align-items: baseline; min-block-size: 36px; padding-block: 7px; }
+.lines dt { color: var(--hx-muted-text); }
+.instead { display: flex; flex-wrap: wrap; gap: var(--sp-2); padding-block: var(--sp-2) var(--sp-3); }
+.lines dd { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: var(--sp-1) var(--sp-3); min-inline-size: 0; margin: 0; font-variant-numeric: tabular-nums; text-align: end; }
+.lines > [data-strong] dt { color: var(--hx-ink); font-weight: 600; }
+.lines > [data-strong] dd { font: 600 26px/32px var(--font-text); letter-spacing: -.03em; }
+.order del { color: var(--hx-muted-text); font: 400 15px/22px var(--font-text); letter-spacing: 0; }
+
+/* Under the amount it lowers, on a line of its own. */
+.code { flex: 0 0 100%; color: var(--hx-ok); font: 600 13px/18px var(--font-text); letter-spacing: 0; }
+.lines > [data-bad] b { color: var(--hx-danger-text); font-weight: 600; }
+.sentence { display: block; }
+/* A switch beside its sentence, also where the sentence takes two lines. */
+.lines > [data-renew] dd { flex-wrap: nowrap; align-items: center; }
+.lines > [data-renew] dd > :last-child { flex: none; }
+
+/* The font pulls a space after a comma together where the letters are bold: "Automatic,now France". */
+.place { word-spacing: .16em; display: grid; justify-items: end; gap: 6px; min-inline-size: min(100%, 280px); }
+.place > :first-child:not(.spot) { inline-size: 100%; text-align: start; }
+/* A button starts its own word spacing. */
+.place button { word-spacing: inherit; }
+/* The words give the line its baseline, not the flag. */
+.spot { display: inline-flex; align-items: baseline; gap: var(--sp-2); }
+.spot > :first-child { align-self: center; }
+.said { color: var(--hx-muted-text); font: 400 15px/22px var(--font-text); }
+
+.folds > [data-notice] { margin-block: var(--sp-3) var(--sp-2); }
+.folds { display: grid; padding-block-start: var(--sp-1); border-block-start: 1px solid var(--hx-line); }
+/* Nothing to unfold (paying for a server one has): no second line above the agreement's own. */
+.folds:empty { display: none; }
+.agree { display: grid; gap: var(--sp-3); }
+/* That there is no refund stays in sight: a longer order scrolls behind it. The shadow fills the body's end under it. */
+.consent { position: sticky; z-index: 1; inset-block-end: 0; padding-block-start: var(--sp-2); border-block-start: 1px solid var(--hx-line); background: var(--drawer-body-bg); box-shadow: 0 24px 0 var(--drawer-body-bg); }
+
+/* After the payment */
+.heard { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+.steps { display: grid; margin: 0; padding: 0; border-block-end: 1px solid var(--hx-line); list-style: none; }
+.steps li { display: grid; grid-template-columns: 20px auto minmax(0, 1fr); gap: var(--sp-3); align-items: center; min-block-size: 48px; }
+.steps li > :last-child { text-align: end; font-variant-numeric: tabular-nums; }
+.steps li[data-state="next"] { color: var(--hx-muted-text); }
+.steps li[data-state="now"] > :nth-child(2) { font-weight: 600; }
+.mark { display: grid; place-items: center; inline-size: 20px; block-size: 20px; border: 2px solid var(--hx-line-strong); border-radius: var(--r-1); }
+.steps li[data-state="done"] .mark { --icon-line-sm: 3; border: 1px solid var(--hx-acc-edge); background: var(--hx-acc); color: var(--hx-acc-ink); }
+.steps li[data-state="now"] .mark { border-color: var(--hx-ink); background: var(--hx-ink); }
+.steps li[data-state="now"] .mark::after { content: ""; inline-size: 8px; block-size: 8px; background: var(--hx-on-ink); animation: step 1.2s steps(2, jump-none) infinite; }
+
+@keyframes step { to { opacity: .25; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .steps li[data-state="now"] .mark::after { animation: none; }
+}
+
+@container window (width < 540px) {
+  .lines > div { grid-template-columns: 104px minmax(0, 1fr); gap: var(--sp-4); }
+  /* The choice of a place under its name, over the whole width: beside it "Automatic, now Frankfurt" was cut. */
+  .lines > div:has(.place > :first-child:not(.spot)) { grid-template-columns: minmax(0, 1fr); gap: var(--sp-1); }
+  .lines > div:has(.place > :first-child:not(.spot)) .place { inline-size: 100%; }
+  /* A name over two lines starts level with its text. */
+  .must > div { align-items: start; }
+  .get { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Little height: the agreement scrolls with the lines, only the foot with the price stays. */
+@media (height < 700px) {
+  .consent { position: static; box-shadow: none; }
+}

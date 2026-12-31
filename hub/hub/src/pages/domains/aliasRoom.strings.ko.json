@@ -1,0 +1,6 @@
+{
+  "room.serverOf": "{{server}} 서버에서 {{used}} / {{max}} 사용 중",
+  "room.serverMax": "{{server}} 서버에서 최대 {{max}}개",
+  "room.serverFull": "컴퓨터 주소. {{server}} 서버에 남은 주소가 없어요. 하나를 제거하거나 더 큰 요금제를 선택하세요.",
+  "room.on": "컴퓨터 주소. 항상 {{name}} 컴퓨터의 프로그램을 열어요."
+}

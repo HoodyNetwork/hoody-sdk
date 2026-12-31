@@ -1,0 +1,14 @@
+{
+  "find": "Ya puedes buscar y comprar un dominio, sin servidor. Mira qué nombres están libres y cuánto cuestan al año.",
+  "title": "Abre tu proyecto con su propio nombre",
+  "why": "Con un servidor, una dirección lleva a un programa de tu computadora. Tú eliges quién puede abrirlo.",
+  "list": "Tres direcciones web",
+  "leads": "{{computer}}, puerto {{port}}",
+  "online": "En línea",
+  "stopped": "Detenido",
+  "row.computer": "Computadora",
+  "row.program": "Programa",
+  "row.port": "Puerto {{port}}",
+  "row.who": "Quién puede abrirlo",
+  "row.everybody": "Todo el mundo"
+}

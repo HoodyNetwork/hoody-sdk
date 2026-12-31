@@ -1,16 +1,16 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Bots                                                                    [Use with your agent]
- Computers             │  Answer requests, follow tasks and choose who can reach your Bots.
- Files                 │
-▌Bots                  │  !  atlas: This sign-in can't use Bot links. Ask whoever     Open computer  Try again  Details
- Email               3 │     gave you its access key for “Bot links”. If the key is
- Domains               │     yours, leave the Hub, run hoody login with your
- Board                 │     account, then run hoody hub again.
- Demo                  │
+ Computers             │  Bots control Agents. Write to a Bot, and its agents do the work on your
+ Files                 │  computer.
+▌Bots                  │
+ Email               3 │  !  atlas: This sign-in can't use Bot links. Ask whoever     Open computer  Try again  Details
+ Domains               │     gave you its access key for “Bot links”. If the key is
+ Board                 │     yours, leave the Hub, run hoody login with your
+ Demo                  │     account, then run hoody hub again.
  Vault                 │
-                       │  · No Bot lists available
-On atlas ▾             │    The Hub couldn’t check any of the running computers for Bots.
- Programs              │
+                       │
+On atlas ▾             │  · No Bot lists available
+ Programs & apps       │    The Hub couldn’t check any of the running computers for Bots.
  Schedules             │
  Scripts               │
  Logs                  │

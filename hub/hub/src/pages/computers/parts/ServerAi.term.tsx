@@ -10,6 +10,8 @@ import strings from '../strings.en.json';
 import type * as Web from './ServerAi';
 import { aiUpgrade } from './upgrade';
 
+export type { AiRead } from './ServerAi';
+
 /** The lane names' column: the longest name ("Titles and quick checks") and one cell before the meter. */
 const NAME_W = 24;
 
@@ -35,6 +37,10 @@ function Lane({ l }: { l: LaneReading }) {
     </Box>
   );
 }
+
+/** The terminal says AI use on the server's row; its window has no folds. */
+export const useAiBrief: typeof Web.useAiBrief = () => null;
+export const ServerAiInside: typeof Web.ServerAiInside = () => <></>;
 
 export const ServerAiFoot: typeof Web.ServerAiFoot = ({ id, read, room }) => {
   const t = useStrings(strings);

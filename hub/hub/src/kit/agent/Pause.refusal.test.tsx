@@ -83,6 +83,19 @@ describe('a refused change outlives the next poll', () => {
     expect(foot!.textContent).toContain(`${mapped()} ${details.textContent}`);
   });
 
+  it('refusalOnly: a refused Resume is said alone, without the state and a second Resume, and without a refusal nothing stands there', async () => {
+    getA = ok(st(true, 2));
+    render(<><PauseControl store={store} computer="atlas" refusalOnly /><Gear s={store} /></>);
+    await flush();
+    expect(document.querySelector('[data-pause]')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'gear pause' }));
+    await flush();
+    expect(document.querySelector('[data-pause="refused"]')!.textContent).toContain(`Change refused · nothing changed ${mapped()}`);
+    expect(document.querySelector('[data-pause="paused"]')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Resume' })).toBeNull();
+    expect(screen.getByRole('button', { name: /details/i })).toBeInTheDocument();
+  });
+
   it('the conversation band keeps a refused Pause after a poll', async () => {
     render(<PauseBand store={store} computer="atlas" />);
     await flush();

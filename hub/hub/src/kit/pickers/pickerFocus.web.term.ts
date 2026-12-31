@@ -11,11 +11,9 @@
 //   none gives it to what Tab from it would reach (the first control after it), so the focus is never nowhere.
 // - A move to "the first control inside a box" waits one tick: the picker asks from a layout effect, before the new
 //   view has been laid out, and the focus scope orders controls by where they are drawn. The newest ask wins.
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import type * as Web from './pickerFocus.web';
-import { useFocusControl, useFocusedNode, useKeys, type BoxRenderable, type FocusId } from '@term/kit';
-import { moves } from './termBodyFocus';
-import { stopGone, stopIdOf } from './termStop';
+import { useFocusControl, useKeys, type BoxRenderable, type FocusId } from '@term/kit';
 
 export type { PickerFocus } from './pickerFocus.web';
 
@@ -45,7 +43,7 @@ const byId = (root: TermEl | null, id: string): TermEl | null => {
 /** When a deferred move is tried, in ms after the ask and then after each failed try. */
 const TRIES = [0, 40, 120] as const;
 
-/** One count for every picker on screen (a browser, its directory, a consent bar): a deferred move runs only while
+/** One count for every picker on screen (the chooser, its directory): a deferred move runs only while
  *  no later one was asked. */
 let asked = 0;
 /** The id toId could not find yet, and the ask count then: the toEl that follows at once tries it first. Forgotten when
@@ -87,12 +85,11 @@ export const usePickerFocus: typeof Web.usePickerFocus = (root) => {
      *  later), unless the picker went or something asked for the focus since. `last` runs when every try failed. */
     const defer = (move: () => boolean, last?: () => void): void => {
       const mine = ++asked;
-      moves.pending += 1;
       const go = (n: number): void => {
         setTimeout(() => {
-          if (!alive.current || mine !== asked || move()) { moves.pending -= 1; return; }
+          if (!alive.current || mine !== asked || move()) return;
           if (n + 1 < TRIES.length) go(n + 1);
-          else { moves.pending -= 1; last?.(); }
+          else last?.();
         }, TRIES[n]);
       };
       go(0);
@@ -181,91 +178,4 @@ export const useBackKey: typeof Web.useBackKey = (back) => {
     back();
     return true;
   });
-};
-
-/** What had the focus inside the browser: its drawn node, and when it sits in a row (`[data-mc-row]`), the row, its
- *  list and the keys of the rows after it. */
-interface Kept {
-  node: BoxRenderable;
-  row: TermEl | null;
-  list: TermEl | null;
-  next: string[];
-}
-const rowKey = (row: TermEl): string | null => row.dataset.provider ?? row.dataset.spec ?? (row.id || row.querySelector('[id]')?.id || null);
-const gone = (k: Kept): boolean => (k.node as { isDestroyed?: boolean }).isDestroyed === true || stopGone(k.node) || (k.row !== null && !k.row.isConnected);
-
-/** In the terminal a kit control's focus fires no focus event on the browser's root element, so the row that
- *  has the focus is read from the focus scope each time the focus moves (and its followers again on every commit).
- *  When that control leaves and nothing took the focus, a list option drawn again elsewhere gets it back; else it goes to
- *  the first control of the first following row still in the list, else to the view heading. A restore of the browser's own that is still on its way keeps the focus it
- *  moves. A row here is a row drawn from an element (a directory row or card); a control in no such row falls back
- *  to the heading. */
-export const useRowFocusKeeper: typeof Web.useRowFocusKeeper = (pf, rootRef, headingRef) => {
-  const focus = useFocusControl();
-  const was = useRef<Kept | null>(null);
-  const alive = useRef(true);
-  useEffect(() => {
-    alive.current = true;
-    return () => {
-      alive.current = false;
-    };
-  }, []);
-  const read = (node: BoxRenderable): Kept | null => {
-    const top = termEl(rootRef.current);
-    const topNode = top?.__node() ?? null;
-    if (!top || !topNode) return null;
-    const chain = new Set<unknown>();
-    let inside = false;
-    for (let n: { parent?: unknown } | null = node; n; n = (n.parent as { parent?: unknown } | null | undefined) ?? null) {
-      if (n === (topNode as unknown)) {
-        inside = true;
-        break;
-      }
-      chain.add(n);
-    }
-    if (!inside) return null;
-    // The innermost row around the control (the web's closest): the last one in reading order.
-    let row: TermEl | null = null;
-    for (const r of top.querySelectorAll('[data-mc-row]')) if (chain.has(r.__node())) row = r;
-    const list = row?.parentElement ?? null;
-    if (!row || !list) return { node, row: null, list: null, next: [] };
-    const rows = list.children;
-    const next = rows.slice(rows.indexOf(row) + 1).map(rowKey);
-    return { node, row, list, next: next.filter((k): k is string => k !== null) };
-  };
-  const restore = (k: Kept): void => {
-    if (!alive.current || focus.current() !== null || moves.pending > 0) return;
-    const id = stopIdOf(k.node);
-    if (id !== undefined && focus.focusDomId(id)) return;
-    if (k.list?.isConnected) {
-      const rows = new Map<string, TermEl>();
-      for (const c of k.list.children) {
-        const key = rowKey(c);
-        if (key !== null && !rows.has(key)) rows.set(key, c);
-      }
-      for (const key of k.next) {
-        const node = rows.get(key)?.__node() ?? null;
-        if (node && focus.focusFirst(node, 'asked')) return;
-      }
-    }
-    pf.toEl(headingRef.current);
-  };
-  useFocusedNode((node) => {
-    if (node) {
-      was.current = read(node);
-      return;
-    }
-    const k = was.current;
-    was.current = null;
-    // Nothing has the focus: the control left (its row with it), or the focus was taken away on purpose (forgotten).
-    // Right after the work that is running, never by a timer: the focus scope is telling its listeners now and a restore
-    // asked in this commit runs first, but after the next frame the scope gives the focus to the nearest control by
-    // itself (focus.ts sweep), and a timer comes before or after that frame by chance.
-    if (k && gone(k)) queueMicrotask(() => restore(k));
-  });
-  useLayoutEffect(() => {
-    const k = was.current;
-    if (k && !gone(k)) was.current = read(k.node) ?? k;
-  });
-  return { onFocus: () => undefined, onBlur: () => undefined };
 };

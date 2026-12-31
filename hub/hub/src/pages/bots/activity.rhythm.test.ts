@@ -71,18 +71,28 @@ const px = (value: string | undefined): number => {
   if (!v) throw new Error(`no token ${m[1]}`);
   return Number(v);
 };
+const WEB_ONLY = '@supports (overflow: clip)';
+/** The block that starts at `start`, whole. */
+const blockAt = (css: string, start: number): string => {
+  let depth = 0;
+  for (let i = css.indexOf('{', start); i < css.length; i++) {
+    if (css[i] === '{') depth++;
+    else if (css[i] === '}' && --depth === 0) return css.slice(start, i + 1);
+  }
+  throw new Error('unclosed @supports');
+};
 /** The text of the reading block: the @supports block that holds the data-reading rules. */
 const readingBlock = (() => {
   const at = pane.indexOf('.logCol[data-reading] > *');
-  const start = pane.lastIndexOf('@supports (overflow: clip)', at);
+  const start = pane.lastIndexOf(WEB_ONLY, at);
   expect(start).toBeGreaterThan(-1);
-  let depth = 0;
-  for (let i = pane.indexOf('{', start); i < pane.length; i++) {
-    if (pane[i] === '{') depth++;
-    else if (pane[i] === '}' && --depth === 0) return pane.slice(start, i + 1);
-  }
-  throw new Error('unclosed @supports');
+  return blockAt(pane, start);
 })();
+/** What the terminal reads too: the sheet without any of its web-only blocks (the reading block, the one-scroll layout). */
+const outsideWeb = (css: string): string => {
+  const at = css.search(/^@supports \(overflow: clip\) \{/m);
+  return at < 0 ? css : outsideWeb(css.replace(blockAt(css, at), ''));
+};
 const phoneBlock = (() => {
   const i = readingBlock.indexOf('@container bot-pane (width < 600px)');
   expect(i).toBeGreaterThan(-1);
@@ -94,7 +104,7 @@ describe('the reading presentation\'s spacing tokens (pane.module.css)', () => {
   it('is web only: its layout is inside @supports (overflow: clip), which the terminal reads as false', () => {
     expect(readingBlock.startsWith('@supports (overflow: clip)')).toBe(true);
     // (The description's quieter tone joins the page's shared muted-text rule; the terminal never sets data-reading.)
-    const outside = pane.replace(readingBlock, '');
+    const outside = outsideWeb(pane);
     for (const sel of ['.logCol[data-reading]', '[data-space=', '[data-reading] > .bubble', '.log[data-reading] > .runtime >', '.log[data-reading] {']) {
       expect(outside.includes(sel), `${sel} outside the web block`).toBe(false);
     }
@@ -106,7 +116,10 @@ describe('the reading presentation\'s spacing tokens (pane.module.css)', () => {
 
   it('one declaration sets the space above a row and above what follows the log (no gap on top of it)', () => {
     const margins = [...readingBlock.matchAll(/margin-block-start:\s*([^;]+);/g)].map((m) => m[1]);
-    expect(margins).toEqual(['var(--log-space, 0)']);
+    // The log alone takes the free room above it: a short talk stands on the message box.
+    // The last one is the message box in the Activity tab: it takes back the tab's own row gap, so nothing is wasted over it.
+    expect(margins).toEqual(['var(--log-space, 0)', 'auto', 'calc(-1 * var(--sp-2))']);
+    expect(prop(bodies(readingBlock, '.activity > .sayDock').join(';'), 'margin-block-start')).toBe('calc(-1 * var(--sp-2))');
     expect(prop(bodies(readingBlock, '.logCol[data-reading]').join(';'), 'gap')).toBe('0');
     const log = bodies(readingBlock, '.log[data-reading]').join(';');
     expect(prop(log, 'gap')).toBe('0');
@@ -134,7 +147,9 @@ describe('the reading presentation\'s spacing tokens (pane.module.css)', () => {
   it('what ends the thread: --sp-3 under the row it belongs to, a turn under the person\'s message', () => {
     expect(prop(bodies(readingBlock, '.logCol[data-reading] > .log ~ *').join(';'), '--log-space')).toBe('var(--sp-3)');
     expect(prop(bodies(readingBlock, ".logCol[data-reading][data-last='person'] > .log + *").join(';'), '--log-space')).toBe('var(--turn-space)');
-    expect(prop(bodies(readingBlock, '.logCol[data-reading] > .log').join(';'), '--log-space')).toBe('var(--sp-4)');
+    const log = bodies(readingBlock, '.logCol[data-reading] > .log').join(';');
+    expect(prop(log, 'margin-block-start')).toBe('auto');
+    expect(prop(log, 'padding-block-start'), 'the least room over the first row').toBe('var(--sp-4)');
   });
 
   it('one start edge: every message stretches to the column, its sender line at the start', () => {
@@ -176,7 +191,7 @@ describe('the reading presentation\'s spacing tokens (pane.module.css)', () => {
   it('the Bot\'s reply being written takes a turn\'s space wherever it follows: saved, it does not move', () => {
     expect(prop(bodies(readingBlock, '.logCol[data-reading] > .log + [data-live-reply]').join(';'), '--log-space')).toBe('var(--turn-space)');
     // And the same space under it as its row has under it when nothing follows.
-    expect(readingBlock).toMatch(/\.logCol\[data-reading\] > \[data-live-reply\]:last-child,\s*\.logCol\[data-reading\] > \.log:last-child:has\(> \.bubble:last-child\) \{\s*padding-block-end: var\(--turn-space\);\s*\}/);
+    expect(readingBlock).toMatch(/\.logCol\[data-reading\] > \[data-live-reply\]:last-child,\s*\.logCol\[data-reading\] > \.log:last-child\[data-ends-message\] \{\s*padding-block-end: var\(--turn-space\);\s*\}/);
   });
 
   it('the working row\'s spinner at the task rows\' content inset; a touch row ending in its fold adds no padding under it', () => {
@@ -187,7 +202,8 @@ describe('the reading presentation\'s spacing tokens (pane.module.css)', () => {
 
 describe('the kit\'s reading prose (Conversation.module.css)', () => {
   it('prose keeps a reading measure; data blocks take the whole column', () => {
-    expect(prop(bodies(conv, '.proseReading').join(';'), '--reading-measure')).toBe('calc(var(--measure) * 0.75)');
+    // Three quarters of the kit's measure at the normal width; with the column only in a chat the person made wider.
+    expect(prop(bodies(conv, '.proseReading').join(';'), '--reading-measure')).toBe('max(calc(var(--measure) * 0.75), min(var(--chat-own, 0px), var(--measure) * 0.75 + (var(--chat-own, 0px) - 760px) * 2))');
     // (The selector holds commas of its own, inside :is(): read as text.)
     expect(conv).toMatch(/\.proseReading > :is\(\.p, \.h, \.list, \.quote\) \{ max-inline-size: var\(--reading-measure\); \}/);
     expect(prop(bodies(conv, '.proseReading .table').join(';'), 'inline-size')).toBe('100%');

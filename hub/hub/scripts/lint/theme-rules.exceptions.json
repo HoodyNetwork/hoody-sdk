@@ -1,0 +1,200 @@
+[
+  {
+    "file": "kit/RealmSign.module.css",
+    "kind": "color",
+    "count": 3,
+    "why": "the drawn sign of a realm"
+  },
+  {
+    "file": "kit/chat/Face.module.css",
+    "kind": "color",
+    "count": 12,
+    "why": "a state sign keeps one color and one shape in every look"
+  },
+  {
+    "file": "kit/chat/Face.module.css",
+    "kind": "outline",
+    "count": 2,
+    "why": "a state sign keeps one color and one shape in every look"
+  },
+  {
+    "file": "kit/chat/Lamp.module.css",
+    "kind": "color",
+    "count": 8,
+    "why": "a state sign keeps one color and one shape in every look"
+  },
+  {
+    "file": "kit/data/ComputerGroup.module.css",
+    "kind": "color",
+    "count": 2,
+    "why": "a letter on the computer's own colour: dark or light, whichever reads"
+  },
+  {
+    "file": "kit/data/Display.module.css",
+    "kind": "color",
+    "count": 1,
+    "why": "a rule of Studio alone"
+  },
+  {
+    "file": "kit/pick/Pick.module.css",
+    "kind": "color",
+    "count": 14,
+    "why": "the picture of a map, a flag or a colour field: the thing's own colours"
+  },
+  {
+    "file": "kit/pick/Pick.module.css",
+    "kind": "corner",
+    "count": 4,
+    "why": "the corner of a flag, a focus frame or a bone, 2px in every look"
+  },
+  {
+    "file": "kit/start/start.module.css",
+    "kind": "color",
+    "count": 10,
+    "why": "the picture of a terminal"
+  },
+  {
+    "file": "kit/states/OffScreen.module.css",
+    "kind": "color",
+    "count": 5,
+    "why": "the picture of a dark screen"
+  },
+  {
+    "file": "kit/steps/AppSketch.module.css",
+    "kind": "color",
+    "count": 47,
+    "why": "small drawings of Telegram, Discord and Slack, each in its own colors"
+  },
+  {
+    "file": "kit/steps/AppSketch.module.css",
+    "kind": "corner",
+    "count": 9,
+    "why": "small drawings of Telegram, Discord and Slack, each with its own corners"
+  },
+  {
+    "file": "pages/ai/beside/Sample.module.css",
+    "kind": "color",
+    "count": 17,
+    "why": "a sample page of a person, not of the Hub"
+  },
+  {
+    "file": "pages/ai/beside/Sample.module.css",
+    "kind": "corner",
+    "count": 1,
+    "why": "the picture of a web page"
+  },
+  {
+    "file": "pages/apps/launch/run/run.module.css",
+    "kind": "color",
+    "count": 1,
+    "why": "Docker's own blue"
+  },
+  {
+    "file": "pages/billing/documents/paper.module.css",
+    "kind": "color",
+    "count": 6,
+    "why": "a document as it is printed: black on white paper"
+  },
+  {
+    "file": "pages/billing/lineup/lineup.module.css",
+    "kind": "color",
+    "count": 13,
+    "why": "pictures of machines"
+  },
+  {
+    "file": "pages/billing/lineup/rent.module.css",
+    "kind": "color",
+    "count": 6,
+    "why": "pictures of machines"
+  },
+  {
+    "file": "kit/machine/machine.module.css",
+    "kind": "color",
+    "count": 9,
+    "why": "pictures of machines"
+  },
+  {
+    "file": "pages/board/parts/drawn.module.css",
+    "kind": "color",
+    "count": 15,
+    "why": "small pictures of pages"
+  },
+  {
+    "file": "pages/board/parts/ready.module.css",
+    "kind": "color",
+    "count": 16,
+    "why": "small pictures of pages"
+  },
+  {
+    "file": "pages/board/parts/shot.module.css",
+    "kind": "color",
+    "count": 33,
+    "why": "small pictures of pages"
+  },
+  {
+    "file": "pages/bots/start/start.module.css",
+    "kind": "color",
+    "count": 1,
+    "why": "the accent is a light colour with dark words in every look: paler means whiter"
+  },
+  {
+    "file": "pages/browsers/sample.module.css",
+    "kind": "corner",
+    "count": 7,
+    "why": "the picture of a web page"
+  },
+  {
+    "file": "pages/computers/parts/inside/all/all.module.css",
+    "kind": "color",
+    "count": 15,
+    "why": "the picture of a screen in its case"
+  },
+  {
+    "file": "pages/computers/parts/inside/desktop/desktop.module.css",
+    "kind": "color",
+    "count": 4,
+    "why": "the picture of a screen in its case"
+  },
+  {
+    "file": "pages/computers/parts/inside/overview/overview.module.css",
+    "kind": "color",
+    "count": 10,
+    "why": "the picture of a screen in its case"
+  },
+  {
+    "file": "pages/computers/parts/wall/wall.module.css",
+    "kind": "color",
+    "count": 16,
+    "why": "the picture of a screen in its case"
+  },
+  {
+    "file": "pages/mail/parts/Inbox.module.css",
+    "kind": "color",
+    "count": 1,
+    "why": "a shadow"
+  },
+  {
+    "file": "pages/tunnels/parts/Tunnels.module.css",
+    "kind": "outline",
+    "count": 2,
+    "why": "the drawing of an arrow"
+  },
+  {
+    "file": "pages/vms/parts/ImageTiles.module.css",
+    "kind": "color",
+    "count": 9,
+    "why": "the brand colors of operating systems"
+  },
+  {
+    "file": "shell/AreasMenu.module.css",
+    "kind": "color",
+    "count": 1,
+    "why": "a letter on the realm's own colour, which is light in every look"
+  },
+  {
+    "file": "shell/CommandPalette.module.css",
+    "kind": "corner",
+    "count": 1,
+    "why": "the look's own window corner, less the frame drawn around it"
+  }
+]

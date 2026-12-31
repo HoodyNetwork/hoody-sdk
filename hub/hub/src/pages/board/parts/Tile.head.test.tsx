@@ -1,6 +1,6 @@
 // Tile header: saved options are a count on the options button (its name
-// "Options for X (N changed)", a dot and the number, no separate chip); the order is name · computer, ⇕ session, the
-// state dot, then options, maximise, reload, open-out, ⋯ as one group at the end; no key cap shows in the header (O, Z,
+// "Options for X (N changed)", a dot and the number, no separate chip); the order is name · computer, the state dot,
+// then ⇕ session, options, maximise, reload, open-out, ⋯ as one group at the end; no key cap shows in the header (O, Z,
 // R in tooltips and aria-keyshortcuts). Toolbar sizes are left out here.
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
@@ -96,7 +96,7 @@ describe('tile header: saved options are a count on the options button', () => {
 });
 
 describe('tile header: order, one end group, no key caps', () => {
-  it('session, then the state dot, then options, maximise, reload, ⋯ (one group at the end)', () => {
+  it('the state dot, then session, options, maximise, reload, ⋯ (one group at the end)', () => {
     render(<Tile {...props({ changed: 1 })} />);
     const h = head();
     const order = [...h.querySelectorAll<HTMLElement>('button, [role="img"]')].map((el) => el.getAttribute('aria-label') ?? el.textContent ?? '');
@@ -107,15 +107,14 @@ describe('tile header: order, one end group, no key caps', () => {
     const max = at(t('tile.maximise'));
     const reload = at(t('tile.reload'));
     const menu = at(t('tile.menu'));
-    expect(session).toBeGreaterThanOrEqual(0);
-    expect([session < dot, dot < options, options < max, max < reload, reload < menu]).toEqual([true, true, true, true, true]);
+    expect(dot).toBeGreaterThanOrEqual(0);
+    expect([dot < session, session < options, options < max, max < reload, reload < menu]).toEqual([true, true, true, true, true]);
   });
 
-  it('the header holds every header control, and options, maximise, reload and ⋯ share one end group', () => {
+  it('the header holds every header control, and session, options, maximise, reload and ⋯ share one end group', () => {
     render(<Tile {...props({ changed: 1 })} />);
     const end = within(tile()).getByRole('button', { name: t('tile.menu') }).closest<HTMLElement>('[class*="actions"]')!;
-    for (const n of [optionsName(1), t('tile.maximise'), t('tile.reload')]) expect(end.contains(within(tile()).getByRole('button', { name: n }))).toBe(true);
-    expect(end.contains(within(tile()).getByRole('button', { name: t('tile.sessionOf', { name: 'terminal-1' }) }))).toBe(false);
+    for (const n of [t('tile.sessionOf', { name: 'terminal-1' }), optionsName(1), t('tile.maximise'), t('tile.reload')]) expect(end.contains(within(tile()).getByRole('button', { name: n }))).toBe(true);
     expect(head().contains(end)).toBe(true);
   });
 

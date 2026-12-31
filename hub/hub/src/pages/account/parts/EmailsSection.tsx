@@ -233,15 +233,25 @@ function UpdatesMailRow() {
   );
 }
 
-/** Optional email preference switches offered by the account profile. */
-export function EmailsSection() {
+/** The switches the account's profile offers, without a frame: Notifications shows the same two in a card of its own
+ *  (links.ts), so both pages share one lock and one "not known yet". */
+export function EmailSwitches() {
   const support = useMailOffered('supportMail', useSupportMail().pending);
   const updates = useMailOffered('updatesMail', useUpdatesMail().pending);
+  return (
+    <>
+      {support && <SupportMailRow />}
+      {updates && <UpdatesMailRow />}
+    </>
+  );
+}
+
+/** Optional email preference switches offered by the account profile. */
+export function EmailsSection() {
   const t = useStrings(strings);
   return (
     <SettingGroup label={t('mail.title')}>
-      {support && <SupportMailRow />}
-      {updates && <UpdatesMailRow />}
+      <EmailSwitches />
     </SettingGroup>
   );
 }

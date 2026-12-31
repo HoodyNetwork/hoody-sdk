@@ -35,9 +35,9 @@ export function tilesGuide(): string[] {
     `- Kinds: ${TILE_KINDS.map((k) => `${k} = ${KIND_MEANINGS[k]}`).join('; ')}.`,
     `- {"hub": …} reads what the Hub knows. Number or meter: ${listed(s.hubNumber)}. List: ${listed(s.hubList)}. State: ${listed(s.hubState)}.`,
     `- {"computer": "own-1", "reads": …} reads one computer. Number or meter: ${listed(s.computerNumber)}. List: ${listed(s.computerList)}. State: ${listed(s.computerState)}.`,
-    '- {"from": "own-1", "field": …} reads the person\'s own data. A field is a path in the answer: "orders", "today.orders", or "days.*.orders" for a list with the orders of each day. "money" needs the currency as "unit": "EUR".',
+    '- {"from": "own-1", "field": …} reads a path in the script reply: "signups", "today.signups", or "days.*.signups" for daily counts. "money" needs the currency as "unit": "EUR".',
     `- Buttons, "do" on an own entry of the shape before the dot: ${listed(ACTION_MEANINGS)}.`,
-    `- Each "own" entry is one thing the person connects afterwards: "says" is its name in 1 to 5 words, as inside a sentence ("shop orders"), and at least one tile uses it. Shapes: ${OWN_SHAPES.map((k) => `${k} = ${SHAPE_MEANINGS[k]}`).join('; ')}. "every" is a time only for ${OWN_READ.join(' and ')}, else "default". Never write a computer's name, a script's address or a key anywhere.`,
+    `- The person connects each "own" entry later: "says" is its name in 1 to 5 words, as inside a sentence ("app sign-ups"), and at least one tile uses it. Shapes: ${OWN_SHAPES.map((k) => `${k} = ${SHAPE_MEANINGS[k]}`).join('; ')}. "every" is a time only for ${OWN_READ.join(' and ')}, else "default". Never write a computer's name, a script's address or a key anywhere.`,
     `- "example" of ${OWN_READ.join(' and ')}: always small made-up values, with every field or word the tiles read (a list: 2 to 4 rows; cpu, memory, disk: percent). The Hub marks them as an example until the person connects. Other shapes: "none". Invent values nowhere else.`,
   ];
 }

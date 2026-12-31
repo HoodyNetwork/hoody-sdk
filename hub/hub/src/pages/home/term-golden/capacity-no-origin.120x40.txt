@@ -10,7 +10,7 @@
  Vault                 │                                                                                              █
                        │  ── All free servers are in use ─────────────────────────────────────────────────────────────█
 On this computer       │  You aren’t on a waiting list. Check again later to see if a server is                       █
- Programs              │  available.                                                                                  █
+ Programs & apps       │  available.                                                                                  █
  Schedules             │                                                                                              █
  Scripts               │  [Check again]                                                                               █
  Logs                  │                                                                                              █

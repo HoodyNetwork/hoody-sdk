@@ -10,10 +10,10 @@ import { act, cleanup, render, renderHook, screen, userEvent, waitFor, within } 
 import { CoreQueryProvider, queryClient, useLockedChange } from '@core';
 import { bump } from '@core/ctx';
 import { installTransport, startFixtureMode, type Transport } from '@core/transport';
-import pickStrings from '@kit/pickers/ModelPick.strings.en.json';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { changeId, registerTargets, useKeyChange, useMintKey, useSaveGuardrails, useSaveSettings, type BotView, type LinkKey, type ModelRow } from './data';
+import { modelField, pickModel, queryModelField } from './modelField.testing';
 import { KeyDrawer } from './parts/LinkDrawers';
 import { SettingsDrawer } from './parts/SettingsDrawer';
 import strings from './strings.en.json';
@@ -87,13 +87,15 @@ async function show(ui: ReactNode): Promise<void> {
 const writes = () => sent.filter((c) => !c.startsWith('GET '));
 /** Lets a press that was not refused reach the transport (its admission digests and locks asynchronously). */
 const settle = () => act(() => new Promise<void>((r) => { setTimeout(r, 200); }));
-/** The form's short list names the Bot's own model; any other one is behind More models. */
-const moreModels = () => screen.findByRole('button', { name: pickStrings['row.more'] }, { timeout: 8000 });
+/** The closed field with the Bot's model. */
+const theField = async () => {
+  await waitFor(() => expect(queryModelField(strings['model.title'])).not.toBeNull(), { timeout: 8000 });
+  return modelField(strings['model.title']);
+};
 async function pickModelB(): Promise<void> {
-  const more = await moreModels();
-  await waitFor(() => expect(more).toBeEnabled());
-  await userEvent.click(more);
-  await userEvent.click(await screen.findByRole('option', { name: /Model B/ }, { timeout: 8000 }));
+  await theField();
+  await waitFor(() => expect(modelField(strings['model.title'])).toBeEnabled());
+  await pickModel(strings['model.title'], /Model B/, 'Model B');
 }
 
 beforeEach(() => {
@@ -123,18 +125,14 @@ describe("a previous build's unresolved save holds the page under this build's l
     expect(writes()).toEqual([]);
   });
 
-  it('the models are locked: a press on a row or on More models sends nothing', async () => {
+  it('the model is locked: a press on its field opens nothing and sends nothing', async () => {
     await holdFromPreviousBuild('saveSettings', ctx, { ...ctx, patch: { model: 'p/a' } });
     await show(<Settings section="model" />);
     expect(await screen.findByText(strings['settings.maybe'])).toBeTruthy();
-    const more = await moreModels();
-    expect(more).toBeDisabled();
-    await userEvent.click(more);
+    const field = await theField();
+    expect(field).toBeDisabled();
+    await userEvent.click(field);
     expect(screen.queryByRole('option')).toBeNull();
-    for (const row of screen.getAllByRole('radio')) {
-      expect(row).toBeDisabled();
-      await userEvent.click(row);
-    }
     await settle();
     expect(writes()).toEqual([]);
   });

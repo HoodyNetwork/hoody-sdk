@@ -4,6 +4,7 @@ import { answers, bootFixtureCore, computerLifecycleRoute, fixtureWorld, reply, 
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { ShellDataProvider, type ShellData } from '../../shell/context';
 import restart from '../states/RestartComputer.strings.en.json';
+import { PlanWindow } from './ConnectWindow';
 import { PlanSignIn } from './PlanSignIn';
 import strings from './PlanSignIn.strings.en.json';
 
@@ -17,7 +18,7 @@ const own = (member: 'claude' | 'antigravity'): string => strings['why.agentOld'
 let sent: string[];
 let answer: FixtureAnswer;
 let onReady: () => void;
-const show = (member: 'claude' | 'antigravity', needs?: string) => render(<ShellDataProvider value={shell}><PlanSignIn member={member} target={target} realm="global" computer="granite" tooOld needs={needs} onReady={onReady} /></ShellDataProvider>);
+const show = (member: 'claude' | 'antigravity', needs?: string, Line: typeof PlanSignIn | typeof PlanWindow = PlanSignIn) => render(<ShellDataProvider value={shell}><Line member={member} target={target} realm="global" computer="granite" tooOld needs={needs} onReady={onReady} /></ShellDataProvider>);
 const restarts = (): (string | null)[] => screen.queryAllByRole('button', { name: /^Restart/ }).map((b) => b.textContent);
 const ask = async (): Promise<HTMLElement> => {
   await userEvent.click(screen.getByRole('button', { name: 'Restart granite' }));
@@ -67,9 +68,10 @@ it('no capability named by the caller: none is taken for it, the restart stays o
   expect(screen.queryByText(says('old'))).toBeNull();
 });
 
-it('the capability named by the caller is there by now: nothing is restarted, and the caller reads again', async () => {
-  show('claude', 'bot_backend');
+it.each([['the line itself', PlanSignIn], ['the page of the connect window', PlanWindow]] as const)('the capability named by the caller is there by now (%s): nothing is restarted, and the caller reads again', async (_, Line) => {
+  show('claude', 'bot_backend', Line);
   await waitFor(() => expect(onReady).toHaveBeenCalled(), { timeout: 10_000 });
+  expect(screen.queryByRole('dialog')).toBeNull();
   expect(asked).toBeGreaterThan(0);
   expect(sent).toEqual([]);
 });

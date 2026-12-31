@@ -3,14 +3,14 @@
  Computers             │  Chief  ● Waiting for you                                                        [■ Stop] [⋯]█
  Files                 │  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off                  █
 ▌Bots                  │                                                                                              █
- Email               3 │   Messages 2 waiting   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys       █
- Domains               │  ───────────────────────────────────────────────────────────────────────━━━━━━━━━━━━━━━──────█
+ Email               3 │   Messages 2 waiting   Tasks · 2   Files   Chat apps !!‖   Link and keys                     █
+ Domains               │  ─────────────────────────────────────────────────────────━━━━━━━━━━━━━━━────────────────────█
  Board                 │    │ ◆ Chief waits for your OK: npm install && npm run build                 1 more [Show]   █
  Demo                  │                                                                                              █
  Vault                 │    ── Access by link ──────────────────────────────────────────────────────────────────────  █
                        │    Anyone with a key can use this Bot.                                                       █
 On atlas ▾             │                                                                                              █
- Programs              │      https://chief-shop-bot.hoody.bot ● Link on                            [Copy address]    █
+ Programs & apps       │      https://chief-my-app-bot.hoody.bot ● Link on                          [Copy address]    █
  Schedules             │                                                                                              █
  Scripts               │                                                                                              █
  Logs                  │    ── Keys ──────────────────────────────────────────────────────────────  + New key  [⋯] ─  █
@@ -18,7 +18,7 @@ On atlas ▾             │                                                    
  Notes                 │    ! 2 keys have full access, and nobody has chosen that yet. The work    Limit all  Choose  █
  AI    Waiting for you │      they start can run commands and change files on your computer, often                    █
  VMs                   │      without asking you.                                                                     █
-                       │      website widget ● Active Full access Any IP Never expires                             ⋯  █
+                       │      my-app chat ● Active Full access Any IP Never expires                                ⋯  █
                        │                                                                                              █
                        │      ci checks ● Paused Full access Any IP Never expires                                  ⋯  █
                        │                                                                                              █
@@ -29,11 +29,11 @@ Account                │
  Referrals             │    ── Addresses ─────────────────────────────────────────────── [Limits and websites] [⋯] ─
  Keys and tokens       │    Send the address and key separately.
  API                   │      Chat page                                                                     [Copy] ⋯
- Notifications      26 │      https://chief-shop-bot.hoody.bot/
+ Notifications      26 │      https://chief-my-app-bot.hoody.bot/
  Account               │       · Browser · Open in a browser and paste the key to chat.
                        │
  + Rent servers        │      OpenAI-compatible                                                             [Copy] ⋯
- Guide                 │      https://chief-shop-bot.hoody.bot/v1
+ Guide                 │      https://chief-my-app-bot.hoody.bot/v1
  Support             2 │       · OpenAI SDK · Keep /v1 in the base URL. Paste the key in the API key field.
                        │
 hub.example.test       │      Anthropic-compatible                                                          [Copy] ⋯

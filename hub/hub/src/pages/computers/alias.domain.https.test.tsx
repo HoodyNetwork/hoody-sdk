@@ -10,12 +10,13 @@ import { DOMAIN_ROWS, domainServer, resetDomainServer } from './fixtures';
 import { resetCheckNotes } from './parts/customDomains';
 import { pillOf } from './parts/DomainHttps';
 import page from './page';
+import { PLACE, pressInAddressMenu, words } from './place.testing';
 import strings from './strings.en.json';
 
 async function openDrawer(): Promise<HTMLElement> {
-  await renderPage(page, { path: '/computers?sel=atlas.00a1&tab=advanced' });
-  await userEvent.click(await screen.findByRole('button', { name: strings['alias.domain'] }, { timeout: 30000 }));
-  return screen.findByRole('dialog', { name: interpolate(strings['domaind.title'], { name: 'shop' }) });
+  await renderPage(page, { path: PLACE });
+  await pressInAddressMenu('web', 'my-app', words['alias.domain']);
+  return screen.findByRole('dialog', { name: interpolate(strings['domaind.title'], { name: 'my-app' }) });
 }
 const rowOf = async (d: HTMLElement, domain: string): Promise<HTMLElement> => {
   const list = await within(d).findByRole('list', { name: strings['domaind.https.list'] }, { timeout: 15000 });
@@ -32,9 +33,9 @@ describe('computers: HTTPS state of your own domains', () => {
     const ready = await rowOf(d, 'app.example.com');
     expect(ready).toHaveTextContent(strings['domaind.https.state.ok']);
     expect(within(ready).queryByRole('button', { name: checkName('app.example.com') })).toBeNull();
-    const limit = await rowOf(d, 'shop.example.net');
+    const limit = await rowOf(d, 'my-app.example.net');
     expect(limit).toHaveTextContent(interpolate(strings['domaind.https.reason.weekly_limit'], { time: formatDateTime(DOMAIN_ROWS[1]!.retry_at!) }));
-    expect(within(limit).queryByRole('button', { name: checkName('shop.example.net') })).toBeNull();
+    expect(within(limit).queryByRole('button', { name: checkName('my-app.example.net') })).toBeNull();
     const setup = await rowOf(d, 'docs.example.org');
     expect(setup).toHaveTextContent(strings['domaind.https.reason.setting_up']);
     expect(within(setup).getByRole('button', { name: checkName('docs.example.org') })).toBeInTheDocument();

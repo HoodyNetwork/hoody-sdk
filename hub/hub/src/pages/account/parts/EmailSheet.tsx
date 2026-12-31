@@ -320,7 +320,11 @@ export function EmailSheet({ open, onClose, onSent }: EmailSheetProps) {
           />
         </div>
       )}
-      {current !== '' && <Facts layout="spec" columns={1} items={[{ label: t('e.current'), value: current }]} />}
+      {current !== '' && (
+        <div className={s.now}>
+          <Facts layout="spec" columns={1} items={[{ label: t('e.current'), value: current }]} />
+        </div>
+      )}
       {!noPassword && (
         <form
           id={FORM}

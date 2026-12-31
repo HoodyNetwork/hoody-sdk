@@ -12,11 +12,12 @@ import type * as SourceApiMod from './sourceApi';
 import type { Settled, SourceApi } from './sourceApi';
 import { AgentsView } from './AgentsView';
 import { mount } from './routed';
+import place from '../place/place.strings.en.json';
 import strings from './strings.en.json';
 import src from './Source.strings.en.json';
 
 type Pending = (s: Settled) => void;
-interface Fake { gets: Pending[]; puts: Pending[]; removes: Pending[] }
+interface Fake { gets: Pending[]; puts: Pending[]; removes: Pending[]; on: string | undefined }
 const W = vi.hoisted(() => ({ read: null as unknown as AgentsRead, cid: 'c-atlas', fakes: {} as Record<string, Fake[]> }));
 vi.mock('./data', () => ({ useAgents: () => W.read, agentsSource: { useQueryHash: () => `list:${W.cid}` } }));
 // The tools editor has its own mount test (AgentsView.tools.test.tsx); here only the file editor.
@@ -28,8 +29,8 @@ vi.mock('./sourceApi', async (orig) => {
   const real = await orig<typeof SourceApiMod>();
   return {
     ...real,
-    agentSourceApi: (name: string): SourceApi => {
-      const q: Fake = { gets: [], puts: [], removes: [] };
+    agentSourceApi: (name: string, o?: { target?: { container: { id: string } } }): SourceApi => {
+      const q: Fake = { gets: [], puts: [], removes: [], on: o?.target?.container.id };
       (W.fakes[name] ??= []).push(q);
       return {
         get: () => new Promise((r) => q.gets.push(r)),
@@ -66,6 +67,8 @@ const answer = async (name: string, content = `${name} file`) => {
 const editorOf = (name: string) => screen.queryByRole('textbox', { name: words('label', { name }), hidden: true }) as HTMLTextAreaElement | null;
 const pick = async (name: RegExp) => { await userEvent.click(within(screen.getByRole('table', { name: strings['list.label'] })).getByRole('row', { name })); await settle(); };
 const press = async (name: string) => { await userEvent.click(screen.getByRole('button', { name })); await settle(); };
+/** An opened agent has the page to itself: the arrow before its name leads back to the list, where another one is chosen. */
+const back = () => press(place.back.replace('{{page}}', strings.title));
 const leaveDialog = () => screen.queryByRole('alertdialog') ?? screen.queryByRole('dialog');
 
 beforeEach(() => {
@@ -81,6 +84,8 @@ describe('changing the agent the view keeps itself', () => {
     await mount(<AgentsView />);
     await pick(/reviewer/);
     await answer('reviewer');
+    await back();
+    expect(leaveDialog()).toBeNull();
     await pick(/general/);
     expect(leaveDialog()).toBeNull();
     await answer('general');
@@ -92,15 +97,16 @@ describe('changing the agent the view keeps itself', () => {
     await pick(/reviewer/);
     await answer('reviewer');
     await act(async () => { fireEvent.change(editorOf('reviewer')!, { target: { value: 'mine' } }); });
-    await pick(/general/);
+    await back();
     expect(within(leaveDialog()!).getByText(words('leave.body', { name: 'reviewer' }))).toBeTruthy();
     await press(words('leave.stay'));
     expect(leaveDialog()).toBeNull();
     expect(editorOf('reviewer')!.value).toBe('mine');
     expect(W.fakes.general).toBeUndefined();
-    await pick(/general/);
+    await back();
     await press(words('leave.leave'));
     expect(editorOf('reviewer')).toBeNull();
+    await pick(/general/);
     expect(W.fakes.general).toHaveLength(1);
   });
 
@@ -112,7 +118,7 @@ describe('changing the agent the view keeps itself', () => {
     await press(words('save'));
     await act(async () => { last('reviewer').puts[0]!({ ok: false, err: { kind: 'pending', code: '', status: 0, retryAfterMs: null, notApplied: false, currentRevision: null } }); });
     await settle();
-    await pick(/general/);
+    await back();
     expect(within(leaveDialog()!).getByText(words('leave.body.unsure', { name: 'reviewer' }))).toBeTruthy();
     await press(words('leave.stay'));
     expect(screen.getByText(words('unsure'))).toBeTruthy();
@@ -129,6 +135,18 @@ async function deleteIt(name: string) {
   await act(async () => { last(name).removes[0]!({ ok: true, body: { output: 'x', is_error: false } }); });
   await settle();
 }
+
+describe('the computer the delete names', () => {
+  it.each([['c-atlas', 'atlas'], ['c-blue', 'blue']])('%s: the question names it, and the calls are bound to it', async (cid, computer) => {
+    W.cid = cid;
+    await mount(<AgentsView selected="reviewer" onSelect={vi.fn()} />);
+    await answer('reviewer');
+    await press(strings['more.open']);
+    await press(words('danger.delete'));
+    expect(within(screen.getByRole('alertdialog')).getByText(words('danger.delete.consequence1', { computer }))).toBeTruthy();
+    expect(last('reviewer').on).toBe(cid);
+  });
+});
 
 describe('a delete and a choice the host owns', () => {
   it('without onDeleted the deleted agent leaves the detail (nothing chosen) and the list is read again; a later choice of it works', async () => {

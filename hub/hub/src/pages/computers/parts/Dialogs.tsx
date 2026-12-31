@@ -1,34 +1,39 @@
 // Confirmations and one-field decisions: stop / restart, rename, colour, delete. Each is a centred dialog
 // that stays open while the change runs and shows the change outcome inside it.
-import { computerColor } from '@core';
-import { ColorPicker, ComputerMark, ConfirmDialog, DangerConfirm, Dialog, TextField, useStrings, type Translate } from '@kit';
+import { computerColor, loadRealms, settleGone } from '@core';
+import { RestartWork, ColorPicker, ConfirmDialog, DangerConfirm, Dialog, TextField, useStrings, type Translate } from '@kit';
 import { useEffect, useRef, useState } from 'react';
-import { computerGone, refreshDefaults, useRemove, useRemoveExpired, useRename, useSetColour } from '../data';
-import { bucket, cleanRename } from '../logic';
+import { computerGone, refreshDefaults, subjectOf, targetOf, useRemove, useRemoveExpired, useRename, useSetColour } from '../data';
+import { bucket, cleanRename, withoutKit } from '../logic';
 import strings from '../strings.en.json';
 import type { Computer } from '../types';
+import { colourInTitle } from './Bits';
 import { deleteRefusedForDefault } from './defaultSwitch.logic';
 import { Held } from './Held';
 import { holdWatch, type ShownHold } from './holdWatch';
 import { useMemoryHere } from './MemoryHere.data';
 import { useRunner } from './runner';
 
-export function StopConfirm({ c, op, onClose, onConfirm }: { c: Computer | null; op: 'stop' | 'restart'; onClose: () => void; onConfirm: (c: Computer) => void }) {
+export function StopConfirm({ c, op, onClose, onConfirm }: { c: Computer | null; op: 'stop' | 'restart' | 'force-stop'; onClose: () => void; onConfirm: (c: Computer) => void }) {
   const t = useStrings(strings);
+  const placed = c && subjectOf(c);
   return (
-    <ConfirmDialog overlayId="computers-dialogs-confirm-dialog"
+    <ConfirmDialog sign="computer" overlayId="computers-dialogs-confirm-dialog"
       isOpen={c !== null}
       onOpenChange={(o) => !o && onClose()}
-      title={t(`confirm.${op}.title`, { name: c?.name ?? '' })}
-      titleMark={<ComputerMark color={c?.color} />}
-      body={t(`confirm.${op}.body`)}
+      title={t(`confirm.${op}.title`, { name: c?.name || t('computer.this') })}
+      {...colourInTitle(c)}
+      body={t(`confirm.${op}.body`, { name: c?.name || t('computer.this') })}
+      safe={t('confirm.filesStay')}
       confirmIcon={op === 'restart' ? 'reload' : 'stop'}
       confirmLabel={t(`menu.${op}`)}
       onConfirm={() => {
         if (c) onConfirm(c);
         onClose();
       }}
-    />
+    >
+      {c && op === 'restart' && !withoutKit(c) && <RestartWork id={c.id} name={c.name} target={placed && placed.id && placed.project && placed.server ? targetOf(placed) : null} />}
+    </ConfirmDialog>
   );
 }
 
@@ -64,7 +69,7 @@ export function RenameDialog({ c, onClose, onDone }: { c: Computer | null; onClo
   }, [heldKey, c?.id]);
   const clean = cleanRename(name);
   return (
-    <ConfirmDialog overlayId="computers-dialogs-rename"
+    <ConfirmDialog sign="computer" overlayId="computers-dialogs-rename"
       isOpen={c !== null}
       onOpenChange={(o) => !o && onClose()}
       title={t('rename.title', { name: c?.name ?? '' })}
@@ -132,7 +137,7 @@ export function ColourDialog({ c, onClose, onDone }: { c: Computer | null; onClo
   }, [heldKey, c?.id]);
   const next = computerColor({ color: value });
   return (
-    <ConfirmDialog overlayId="computers-dialogs-colour"
+    <ConfirmDialog sign="computer" overlayId="computers-dialogs-colour"
       isOpen={c !== null}
       onOpenChange={(o) => !o && onClose()}
       title={t('colour.title', { name: c?.name ?? '' })}
@@ -176,24 +181,26 @@ function deleteRefusal<O extends { kind: string; code?: string; message?: string
  *  `onRefused` (the guided delete handed off here) then takes the person back to a fresh guided read with its words;
  *  `onStale` re-reads the page's whole list (every page of it). Refused because it is the default (COMPUTER_IS_DEFAULT)
  *  outside the guided flow, the typed confirm is disarmed: its target and typed name are dropped and only the reason
- *  and Close remain, so Delete is offered again only through the page's live-default gate. */
-export function DeleteComputer({ c, expired = false, onClose, onDone, onRefused, onStale }: { c: Computer | null; expired?: boolean; onClose: () => void; onDone: () => void; onRefused?: (c: Computer, words: string) => void; onStale?: () => void }) {
+ *  and Close remain, so Delete is offered again only through the page's live-default gate. Refused because it is its free
+ *  server's last computer: the same, with New computer on that server (`onGet`; absent: this sign-in may not create one). */
+export function DeleteComputer({ c, expired = false, onClose, onDone, onRefused, onStale, onGet }: { c: Computer | null; expired?: boolean; onClose: () => void; onDone: () => void; onRefused?: (c: Computer, words: string) => void; onStale?: () => void; onGet?: (server?: string) => void }) {
   const t = useStrings(strings);
   // Both changes are built every render (hooks stay unconditional); the runner sends the one this target needs.
   const live = useRemove();
   const gone = useRemoveExpired();
   const remove = useRunner(expired ? gone : live, { lock: 'computer.remove', pick: (i) => i.computer === c?.id, vars: (i) => ({ id: String(i.computer ?? '') }) });
-  const [disarmed, setDisarmed] = useState(false);
+  const [disarmed, setDisarmed] = useState<'default' | 'last' | null>(null);
   // Asked only of a running computer: nothing else can answer. It never holds up the dialog or its button. Not known: the
   // dialog says so, with the way to be sure where there is one. Nothing can start an expired computer: no word about it.
   const state = c === null ? null : bucket(c.status);
   const memoryHere = useMemoryHere(expired ? null : c, state === 'running');
-  const memoryLine = memoryHere === 'yes' ? t('delete.c3')
-    : memoryHere === 'unknown' ? t(state === 'stopped' ? 'delete.c3.maybeOff' : state === 'running' ? 'delete.c3.maybeOn' : 'delete.c3.maybe')
+  const name = c?.name || t('computer.this');
+  const memoryLine = memoryHere === 'yes' ? t('delete.c3', { name })
+    : memoryHere === 'unknown' ? t(state === 'stopped' ? 'delete.c3.maybeOff' : state === 'running' ? 'delete.c3.maybeOn' : 'delete.c3.maybe', { name })
     : null;
   useEffect(() => {
     if (c) remove.reset();
-    setDisarmed(false);
+    setDisarmed(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [c?.id]);
   // Every delete is proved only by the computer's own 404 on the base host (computerGone): a computer missing from
@@ -205,33 +212,39 @@ export function DeleteComputer({ c, expired = false, onClose, onDone, onRefused,
   };
   const checkExpired = async () => {
     if (c && (await remove.prove(async () => (await computerGone(c.id)) === true))) {
+      settleGone(c.id);
+      void loadRealms().catch(() => undefined); // the menu's count of each realm
       onDone();
       onClose();
     }
   };
   return (
     <>
-    <Dialog overlayId="computers-dialogs-delete-refused"
-      isOpen={c !== null && disarmed}
+    <Dialog sign="computer" overlayId="computers-dialogs-delete-refused"
+      isOpen={c !== null && disarmed !== null}
       onOpenChange={(o) => !o && onClose()}
-      title={t('delete.title', { name: c?.name ?? '' })}
-      titleMark={<ComputerMark color={c?.color} />}
-      body={t('delete.isDefault')}
+      title={t('delete.title', { name })}
+      {...colourInTitle(c)}
+      body={t(disarmed === 'last' ? 'delblock.LAST_COMPUTER_ON_FREE_SERVER' : 'delete.isDefault')}
+      {...(disarmed === 'last' && onGet ? { primaryLabel: t('gdel.get'), onPrimary: () => { onClose(); onGet(c?.server_id ?? undefined); } } : {})}
       cancelLabel={t('gdel.close')}
     />
-    <DangerConfirm overlayId="computers-dialogs-delete"
-      isOpen={c !== null && !disarmed}
+    <DangerConfirm sign="computer" overlayId="computers-dialogs-delete"
+      isOpen={c !== null && disarmed === null}
       onOpenChange={(o) => !o && onClose()}
-      title={t('delete.title', { name: c?.name ?? '' })}
-      titleMark={<ComputerMark color={c?.color} />}
+      title={t('delete.title', { name })}
+      {...colourInTitle(c)}
       // A held delete says so once: the band carries the one Check again (its proof), and the dialog's own outcome
       // line stays hidden while held.
       body={remove.held ? (
         <Held kind="remove" name={c?.name ?? ''} onCheck={expired ? checkExpired : checkLive} onDismiss={remove.dismiss} />
       ) : t('delete.body')}
       confirmText={c?.name ?? ''}
-      consequences={remove.held ? [] : [t('delete.c1'), t('delete.c2'), ...(memoryLine ? [memoryLine] : [])]}
-      consequenceIcons={['files', 'link', 'agent']}
+      {...(remove.held ? {} : {
+        lose: [{ sign: 'folder' as const, text: t('delete.c1') }, { sign: 'web' as const, text: t('delete.c2') }, ...(memoryLine ? [{ sign: 'book' as const, text: memoryLine }] : [])],
+        // An expired computer's server is gone already.
+        ...(expired ? {} : { stays: t('delete.stays') }),
+      })}
       confirmIcon="trash"
       confirmLabel={t('delete.go')}
       busy={remove.busy}
@@ -241,13 +254,16 @@ export function DeleteComputer({ c, expired = false, onClose, onDone, onRefused,
         if (!c || remove.held) return;
         void remove.run({ id: c.id }).then((r) => {
           if (r.outcome === 'done') {
+            settleGone(c.id);
+            void loadRealms().catch(() => undefined);
             onDone();
             onClose();
           } else if (deleteRefusedForDefault(r)) {
             void refreshDefaults();
             onStale?.();
             if (onRefused) onRefused(c, deleteRefusal<{ kind: string; code?: string; message?: string }>({ kind: 'failed', ...(r.code ? { code: r.code } : {}) }, t)?.message ?? t('delete.changed'));
-            else if (r.code === 'COMPUTER_IS_DEFAULT') setDisarmed(true);
+            else if (r.code === 'COMPUTER_IS_DEFAULT') setDisarmed('default');
+            else if (r.code === 'LAST_COMPUTER_ON_FREE_SERVER' && onGet) setDisarmed('last');
           }
         });
       }}

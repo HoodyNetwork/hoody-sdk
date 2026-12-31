@@ -35,31 +35,22 @@ export function ScriptCard(p: ScriptCardProps) {
   const pending: string[] = [];
 
   if (p.what) items.push({ label: t('flow.rail.what'), value: <>{p.what}</> });
-  else pending.push(t('flow.rail.what').toLowerCase());
-
-  if (p.routeOk) {
-    const shown = wrapRoute(p.route);
-    items.push({
-      label: t('flow.card.at'),
-      value: <>{p.step === 0 ? t('flow.card.suggested', { route: shown }) : shown}</>,
-      mono: true,
-    });
-  } else pending.push(t('flow.card.at').toLowerCase());
+  else pending.push(t('flow.next.what'));
 
   if (p.computer) items.push({ label: t('flow.rail.on'), value: <>{p.computer}</> });
-  else pending.push(t('flow.rail.on').toLowerCase());
+  else pending.push(t('flow.next.on'));
 
+  // Step 2 asks when it runs and at which address: until then both are still to come, a suggested address too.
   if (p.step >= 1) {
     items.push({ label: t('flow.rail.runs'), value: <>{p.runs}</> });
+    if (p.routeOk) items.push({ label: t('flow.card.at'), value: <>{wrapRoute(p.route)}</>, mono: true });
+    else pending.push(t('flow.next.at'));
     items.push({ label: t('flow.rail.link'), value: p.link ? t('flow.rail.linkOn') : t('flow.rail.linkOff') });
-  } else {
-    pending.push(t('flow.rail.runs').toLowerCase());
-    pending.push(t('flow.rail.link').toLowerCase());
-  }
+  } else pending.push(t('flow.next.runs'), t('flow.next.at'));
 
   if (p.idea) items.push({ label: t('flow.card.code'), value: t('flow.card.idea') });
   else if (p.lines) items.push({ label: t('flow.card.code'), value: t('flow.card.codeLines', { count: p.lines }) });
-  else pending.push(t('flow.card.code').toLowerCase());
+  else if (p.step >= 1) pending.push(t('flow.next.code'));
 
   return (
     <AnatomySection id="new-card" title={t('flow.rail.title')} state={READY}>

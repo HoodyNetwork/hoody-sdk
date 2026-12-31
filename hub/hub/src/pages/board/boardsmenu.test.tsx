@@ -66,12 +66,12 @@ beforeEach(() => {
 afterEach(() => { vi.restoreAllMocks(); });
 
 describe('Boards ▾ on desktop', () => {
-  it('starts the strip, named Boards; the tab list is Board tabs; no Board menu at the end and no ⋯ after the tabs', async () => {
+  it('stands at the end of the row, named Boards; the tab list is Board tabs; no second Board menu and no ⋯ after the tabs', async () => {
     await open(realm(1, ['Two']));
     const boards = await boardsButton();
     expect(boards).toHaveAttribute('aria-haspopup');
     expect(screen.getByRole('tablist', { name: strings['board.tabs'] })).toBeInTheDocument();
-    expect(boards.compareDocumentPosition(screen.getByRole('tablist')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByRole('tablist').compareDocumentPosition(boards) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Board menu' })).toBeNull();
     expect(screen.queryByRole('button', { name: /^Tab actions/ })).toBeNull();
   });
@@ -183,6 +183,18 @@ describe('Boards ▾ on desktop', () => {
     expect(within(menu).getByRole('menuitem', { name: /^Close Board/ })).toBeInTheDocument();
   });
 
+  it('Rename of a single Board opens the Rename dialog: its tab is out of sight', async () => {
+    const user = userEvent.setup();
+    await open(realm(1));
+    await user.click(await boardsButton());
+    await user.click(row(/^Rename/)!);
+    const field = await screen.findByRole('textbox', { name: strings['board.nameField'] });
+    await user.clear(field);
+    await user.type(field, 'Morning');
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: strings['board.rename'] }));
+    await waitFor(async () => expect((await stored())?.boards.map((b) => b.name)).toEqual(['Morning']));
+  });
+
   it('Escape closes it and gives the keys back to the Board surface', async () => {
     const user = userEvent.setup();
     await open(realm(1));
@@ -217,7 +229,7 @@ describe('the Boards menu on a phone', () => {
     await user.click(await screen.findByRole('button', { name: /^Main/ }));
     expect(screen.getByRole('menu').querySelector('kbd')).toBeNull();
     await user.click(row(/^Rename/)!);
-    expect(await screen.findByRole('textbox', { name: strings['board.rename'] })).toBeInTheDocument();
+    expect(await screen.findByRole('textbox', { name: strings['board.nameField'] })).toBeInTheDocument();
   });
 
   it('moves the Board: Move right then the order is kept', async () => {

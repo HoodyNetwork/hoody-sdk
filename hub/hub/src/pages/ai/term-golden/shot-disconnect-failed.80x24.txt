@@ -3,12 +3,12 @@
  ▌Models & keys   Connections & MCP   Rules & hooks
  atlas › Models & keys
  Models & ┌──────────────────────────────────────────────────────────┐ account
- atlas use│ ! Remove the key for OpenAI?                       Esc × │
-  Default │ ──────────────────────────────────────────────────────── │›
- ━━━━━━━━━│ Anything using this account stops working. Nothing       │─────────
- ─────────│ switches to another AI by itself.                        │────────▄
-          │                                                          │        █
- AI helper│ • 1 Bot uses this account.                               │Change] ▀
+ Choose wh│ ! Remove the key for OpenAI?                       Esc × │ts.
+ atlas use│ ──────────────────────────────────────────────────────── │
+  Default │ Anything using this account stops working. Nothing       │›
+ ━━━━━━━━━│ switches to another AI by itself.                        │─────────
+          │                                                          │        ▄
+ AI helper│ • 1 Bot uses this account.                               │Change] █
  The model│ • Agents with their own model on this account: reviewer. │
  work on t│                                                          │
           │ ✗ This didn't go through                                 │

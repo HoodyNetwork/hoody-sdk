@@ -1,0 +1,22 @@
+{
+  "processor": "المعالج",
+  "processor.cores_zero": "لا أنوية",
+  "processor.cores_one": "نواة واحدة",
+  "processor.cores_two": "نواتان",
+  "processor.cores_few": "{{count}} أنوية",
+  "processor.cores_many": "{{count}} نواة",
+  "processor.cores_other": "{{count}} نواة",
+  "memory": "الذاكرة",
+  "memory.speed": "{{memory}}، {{mhz}} MHz",
+  "drives": "وحدات التخزين",
+  "network": "الشبكة",
+  "network.guaranteed": "{{speed}} مضمونة",
+  "network.unlimited": "حركة بيانات غير محدودة",
+  "network.traffic": "{{n}} TB من حركة البيانات شهريًا",
+  "network.ipv4_zero": "لا عناوين IPv4",
+  "network.ipv4_one": "عنوان IPv4 واحد",
+  "network.ipv4_two": "عنوانا IPv4",
+  "network.ipv4_few": "{{count}} عناوين IPv4",
+  "network.ipv4_many": "{{count}} عنوان IPv4",
+  "network.ipv4_other": "{{count}} عنوان IPv4"
+}

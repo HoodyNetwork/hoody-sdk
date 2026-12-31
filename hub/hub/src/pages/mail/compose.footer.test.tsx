@@ -17,13 +17,13 @@ const footReason = (d: HTMLElement): string | null => d.querySelector('[data-dra
 describe('compose footer and fields', () => {
   it("a reply whose From is not known: the footer says why Send is off", async () => {
     await renderPage(page, { state: 'replyFromUnknown', path: `/mail?reply=${MB_MAIN}/m0001` });
-    const d = await screen.findByRole('dialog', { name: strings['compose.replyTitle'] }, WAIT);
+    const d = await screen.findByRole('region', { name: strings['compose.replyTitle'] }, WAIT);
     await waitFor(() => expect(footReason(d)).toBe(strings['compose.pickFrom']), WAIT);
   });
 
   it('a reply whose From changed at send: a notice under From says so, and the good address never looks invalid', async () => {
     await renderPage(page, { state: 'replyFromChanged', path: `/mail?reply=${MB_MAIN}/m0001` });
-    const d = await screen.findByRole('dialog', { name: strings['compose.replyTitle'] }, WAIT);
+    const d = await screen.findByRole('region', { name: strings['compose.replyTitle'] }, WAIT);
     await userEvent.type(await within(d).findByRole('textbox', { name: strings['compose.body'] }, WAIT), 'Thanks');
     await userEvent.click(within(d).getByRole('button', { name: strings['compose.send'] }));
     await within(d).findByText(changedFrom, undefined, WAIT);
@@ -33,7 +33,7 @@ describe('compose footer and fields', () => {
 
   it('a send that may have gone: the held notice at the top says so, and the footer does not say it again', async () => {
     await renderPage(page, { state: 'sendUnknown', path: '/mail?new=1' });
-    const d = await screen.findByRole('dialog', { name: strings['compose.title'] }, WAIT);
+    const d = await screen.findByRole('region', { name: strings['compose.title'] }, WAIT);
     await userEvent.type(await within(d).findByRole('textbox', { name: strings['compose.to'] }, WAIT), 'billing@acme.example.test{Enter}');
     await userEvent.type(within(d).getByRole('textbox', { name: strings['compose.subject'] }), 'Hello');
     await userEvent.click(within(d).getByRole('button', { name: strings['compose.send'] }));
@@ -44,7 +44,7 @@ describe('compose footer and fields', () => {
 
   it("a send refused for today's limit: the summary counts the day as full", async () => {
     await renderPage(page, { state: 'sendFailed', path: '/mail?new=1' });
-    const d = await screen.findByRole('dialog', { name: strings['compose.title'] }, WAIT);
+    const d = await screen.findByRole('region', { name: strings['compose.title'] }, WAIT);
     const to = await within(d).findByRole('textbox', { name: strings['compose.to'] }, WAIT);
     await userEvent.type(to, 'billing@acme.example.test{Enter}');
     await userEvent.type(within(d).getByRole('textbox', { name: strings['compose.subject'] }), 'Hello');
@@ -55,7 +55,7 @@ describe('compose footer and fields', () => {
 
   it('with no sending in the plan: the signature switch is off and its preview is not drawn', async () => {
     await renderPage(page, { state: 'notEntitled', path: '/mail?new=1' });
-    const d = await screen.findByRole('dialog', { name: strings['compose.title'] }, WAIT);
+    const d = await screen.findByRole('region', { name: strings['compose.title'] }, WAIT);
     const sw = await within(d).findByRole('switch', { name: strings['compose.signature'] }, WAIT);
     await waitFor(() => expect(sw).toBeDisabled(), WAIT);
     expect(within(d).queryByRole('textbox', { name: strings['compose.signatureText'] })).toBeNull();
@@ -63,7 +63,7 @@ describe('compose footer and fields', () => {
 
   it('a draft that may still send: the signature preview shows, read-only', async () => {
     await renderPage(page, { path: '/mail?new=1' });
-    const d = await screen.findByRole('dialog', { name: strings['compose.title'] }, WAIT);
+    const d = await screen.findByRole('region', { name: strings['compose.title'] }, WAIT);
     const sig = await within(d).findByRole('textbox', { name: strings['compose.signatureText'] }, WAIT);
     expect(sig).toHaveAttribute('readonly');
   });

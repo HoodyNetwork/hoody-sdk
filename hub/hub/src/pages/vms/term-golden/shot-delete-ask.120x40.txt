@@ -10,7 +10,7 @@
  Vault                 │ │ ! Delete win11?                                              Esc × │
                        │ │ ────────────────────────────────────────────────────────────────── │ VirtIO
 On atlas ▾             │ │ This deletes the VM win11 inside atlas.                            │ UEFI with Secure Boot
- Programs              │ │                                                                    │ Yes
+ Programs & apps       │ │                                                                    │ Yes
  Schedules             │ │ • Its disk and everything on it are deleted.                       │
  Scripts               │ │ • Its snapshots are deleted.                                       │
  Logs                  │ │ • This cannot be undone.                                           │

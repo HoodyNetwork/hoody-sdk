@@ -9,6 +9,7 @@ import us from './Upload.strings.en.json';
 const held: { current: Data.HeldUpload[] } = { current: [] };
 const mine: { current: Run.Batch[] } = { current: [] };
 const canChange = { on: true };
+vi.mock('./questionAddress', () => ({ useHeldQuestion: () => undefined, useQuestionAddress: () => undefined })); // the lines alone: no router here
 vi.mock('./data', async (orig) => ({ ...(await orig<typeof Data>()), useUploadsOn: () => held.current, useCanChange: () => canChange.on }));
 vi.mock('./uploadRun', async (orig) => ({ ...(await orig<typeof Run>()), useBatches: () => mine.current, useCheckNotes: () => [] }));
 const { HeldUploads, resultWords } = await import('./Upload');

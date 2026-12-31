@@ -66,7 +66,6 @@ describe('Save this view', () => {
   it('says what is kept and what is not', () => {
     render(<SaveViewDialog t={t} logs={{ saveView: () => true } as never} isOpen onClose={() => {}} onSaved={() => {}} />);
     expect(screen.getByText(table['v.saveHolds']!)).toBeInTheDocument();
-    expect(table['v.saveHolds']).toMatch(/search/i);
-    expect(table['v.saveHolds']).toMatch(/not kept/);
+    expect(table['v.saveHolds']).toMatch(/^Keeps your filters, not the search\b/);
   });
 });

@@ -21,6 +21,7 @@
 import { useSyncExternalStore } from 'react';
 import { page } from './ctx';
 import { forgetHere } from './lifecycle';
+import { forgetUnseen } from './query';
 import { holds, shared } from './session';
 import { hostEnv } from './host-env';
 
@@ -327,6 +328,7 @@ function deriveRaced(pass: string, rec: LockRecord, signal: AbortSignal): Promis
 
 let locked = false;
 let tabGen = 0;
+let leaving = false;
 let removed = false;
 let noLocks = false;
 let lastInput = 0;
@@ -360,6 +362,8 @@ function lockHere(): void {
   locked = true;
   cancelPending();
   notify();
+  // Answers no reader on the page holds go. The page behind the lock stays as it is: it may be half written.
+  try { forgetUnseen(isLocked); } catch { /* nothing stops a lock */ }
 }
 
 function unlockHere(): void {
@@ -395,8 +399,13 @@ export function leaveTab(): void {
   const uid = env.uid();
   if (!uid) return;
   const r = readRecord(uid);
-  if (r.state === 'malformed' || (r.state === 'valid' && r.rec.onLeave)) lockHere();
+  if (!(r.state === 'malformed' || (r.state === 'valid' && r.rec.onLeave))) return;
+  leaving = true;
+  try { lockHere(); } finally { leaving = false; }
 }
+
+/** Asked by an onLockChange listener: this lock comes from the person leaving the tab, not from the time, a press or another tab. */
+export function locksByLeaving(): boolean { return leaving; }
 
 /** Input in this tab (the host calls it on pointer, key and wheel input). */
 export function noteInput(): void {

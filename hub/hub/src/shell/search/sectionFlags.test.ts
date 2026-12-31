@@ -28,8 +28,17 @@ describe('the designer section in Jump to', () => {
 
   it('knows each flag the pages put a section under', () => {
     const used = new Set<string>();
-    for (const f of files) for (const m of (readSrc(f) ?? '').matchAll(/\(\s*(__HUB_[A-Z_]+__)\s*\?\s*\[\s*\{\s*id:/g)) used.add(m[1]!);
+    const elsewhere = new Set<string>();
+    for (const f of files) {
+      const src = readSrc(f) ?? '';
+      for (const m of src.matchAll(/\(\s*(__HUB_[A-Z_]+__)\s*\?\s*\[\s*\{\s*id:/g)) {
+        if (/<(?:SettingsPage|Sec)\b/.test(src)) used.add(m[1]!);
+        else elsewhere.add(`${f} ${m[1]}`);
+      }
+    }
     expect([...used].sort()).toEqual([...SECTION_FLAGS].sort());
+    // The same shape in a file that draws no section: a list of a page's screens (PageScreen), which the index never reads.
+    expect([...elsewhere]).toEqual(['pages/onboarding/screens.ts __HUB_FIXTURES__']);
   });
 });
 

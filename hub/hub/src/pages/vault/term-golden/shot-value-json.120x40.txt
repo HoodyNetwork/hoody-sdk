@@ -10,7 +10,7 @@
 ▌Vault                 │        "b.example"
                        │      ],
 On atlas ▾             │      "tls": {
- Programs              │        "verify": true
+ Programs & apps       │        "verify": true
  Schedules             │      }
  Scripts               │    }
  Logs                  │    [Hide value] [Copy value]

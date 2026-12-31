@@ -18,7 +18,7 @@
 }
 
 .plate {
-  --rd-fill: var(--hx-field-bg);
+  --rd-fill: var(--hx-input-bg);
   --rd-line: var(--hx-panel-line);
   --rd-bar: var(--rd-line);
   --rd-edge: none;
@@ -73,7 +73,7 @@
 .tone_warn:not(.failed):has(.note) {
   gap: 0;
   border-radius: var(--r-card); /* the frame is this box now: a content container's corner (tokens.css corner roles) */
-  background: var(--hx-field-bg);
+  background: var(--hx-input-bg);
   box-shadow: inset 0 0 0 var(--bw) var(--hx-panel-line);
 }
 

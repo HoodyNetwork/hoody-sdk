@@ -52,7 +52,7 @@ const needsWidth = (c: Drawn): boolean => c.kind === 'list' || c.kind === 'table
 
 describe('whole dashboards in their rows', () => {
   it('lays out seven kinds of them', () => {
-    expect(boards.map((b) => b.id)).toEqual(['shop', 'developer', 'beginner', 'wall', 'counter', 'day', 'sites']);
+    expect(boards.map((b) => b.id)).toEqual(['app', 'developer', 'beginner', 'wall', 'counter', 'day', 'sites']);
   });
 
   it.each(WIDTHS)('at %i px draws every tile once, in the order of the document', (width) => {
@@ -72,7 +72,7 @@ describe('whole dashboards in their rows', () => {
 
   it.each([840, 1440])('at %i px a small value over the whole width is one line, and only where the document asks for "full"', (width) => {
     const strips = all(width).filter((c) => small(c) && c.shape === 'strip');
-    expect(named(strips)).toEqual(['shop tile-4', 'developer tile-4','day tile-1', 'day tile-5']);
+    expect(named(strips)).toEqual(['app tile-4', 'developer tile-4','day tile-1', 'day tile-5']);
     for (const c of strips) expect(boards.find((b) => b.id === c.board)!.tiles.find((x) => x.tile.id === c.id)!.size).toBe('full');
   });
 

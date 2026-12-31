@@ -14,7 +14,7 @@
   border-radius: var(--r-1);
   background: var(--field-bg);
   color: var(--hx-ink);
-  font-size: var(--fs-md);
+  font-size: var(--field-size);
   transition: border-color var(--dur-press) var(--ease-out);
 }
 
@@ -29,6 +29,14 @@
 .box[data-focus-within] {
   box-shadow: var(--focus-ring);
   outline: none;
+}
+
+/* One line around a focused field, not two: under the ring the field's own frame steps back. At the weight of the hover
+   rule, so a band's tone, the danger frame and the ticket's line below still show. */
+.box[data-focused]:where(input, textarea),
+.box[data-focus-visible],
+.box[data-focus-within] {
+  border-color: var(--field-attach-line, transparent);
 }
 
 /* A field with a Band attached under it (Band `attach`): its border takes the band's tone. Before the invalid rule,
@@ -71,6 +79,11 @@
 .box[data-readonly] {
   border-color: var(--hx-line);
   background: var(--field-off-bg);
+}
+
+/* Words longer than the box end in "…", never in half a letter. */
+.box:is(input)[readonly] {
+  text-overflow: ellipsis;
 }
 
 .box:is(input, textarea)[readonly][data-hovered],

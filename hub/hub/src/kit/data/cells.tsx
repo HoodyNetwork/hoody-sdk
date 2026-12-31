@@ -44,15 +44,18 @@ export interface CellLinesProps {
    *  `text` is the InfoTip's (sentences or rows); `subject` is what it explains (the row's label, "Disk"). Write the
    *  first line as words: the terminal draws a first line that is not words with the icon form after it. */
   tip?: Pick<InfoTipProps, 'text' | 'subject'>;
+  /** The first line is a thing's name (semibold), what follows says where it is or whose (small, muted): a computer and
+   *  its server. The lines are words. */
+  named?: boolean;
 }
 
 /** Stacks a name and its sub-lines. Each part wraps in a wrapping column and otherwise cuts with its own ellipsis.
  * A RowNote keeps its own rule. It wraps unless `cut`, and a cut one still wraps on keyboard focus or touch.
  * Empty lines leave no gap. */
-export function CellLines({ children, tip }: CellLinesProps) {
+export function CellLines({ children, tip, named }: CellLinesProps) {
   let first = true;
   return (
-    <span className={s.lines}>
+    <span className={named ? `${s.lines} ${s.named}` : s.lines}>
       {/* Children.map keys each line by its child's own key or its position, holes included, so a conditional child that
           comes or goes never shifts the lines after it. */}
       {Children.map(children, (c) => {
@@ -84,7 +87,7 @@ export interface MarkCellProps {
   /** A secondary label after the text (a kind Tag): it gives way first (whole, never cut) so the text keeps its room. */
   after?: ReactNode;
   /** `after` is part of what the cell says (a conversation's "+2"), not a secondary label: it never gives way, and the
-   *  text is cut before it. The web never shrinks `after` anyway; the terminal, which gives a label way, keeps it. */
+   *  text is cut before it. The label stays beside the text. */
   keepAfter?: boolean;
   /** false: no mark gutter before the text (a column that never carries a mark, e.g. one marked only `after`), so its
    *  text starts under the column header. Default true. */
@@ -103,7 +106,7 @@ export interface MarkCellProps {
 
 /** A cell whose text may carry a leading mark: the mark sits in a fixed gutter (one icon wide) on every row, so names
  *  line up down the column with or without it. */
-export function MarkCell({ mark, children, after, gutter = true, weight, full, lead }: MarkCellProps) {
+export function MarkCell({ mark, children, after, keepAfter, gutter = true, weight, full, lead }: MarkCellProps) {
   const place = useCellPlace();
   const text =
     full === undefined ? children : place === 'table' ? (
@@ -119,9 +122,9 @@ export function MarkCell({ mark, children, after, gutter = true, weight, full, l
     );
   return (
     <span className={weight === 'strong' ? `${s.marked} ${s.markedStrong}` : weight === 'quiet' ? `${s.marked} ${s.markedQuiet}` : s.marked}>
-      {gutter || mark ? <span className={s.mark}>{mark || null}</span> : null}
+      {gutter || mark ? <span className={s.mark} data-cell-mark="">{mark || null}</span> : null}
       <span className={s.markedText} dir={latinDir(children)} data-weight={weight}>{text}</span>
-      {after ? <span className={s.markedAfter}>{after}</span> : null}
+      {after ? <span className={s.markedAfter} data-keep={keepAfter ? '' : undefined}>{after}</span> : null}
     </span>
   );
 }

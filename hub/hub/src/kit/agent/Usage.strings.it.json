@@ -21,6 +21,7 @@
   "cache.pct": "{{pct}}% dei token del prompt",
   "cost.atLeast": "Almeno {{cost}}",
   "model.title": "Per modello",
+  "model.table": "Richieste ai modelli, token e costo",
   "model.col.model": "Modello",
   "model.col.requests": "Richieste",
   "model.col.tokens": "Token in ingresso e in uscita",
@@ -63,6 +64,5 @@
   "speech_other": "Voce: {{count}} chiamate, {{cost}}",
   "side_one": "Domande a margine: {{count}} chiamata, {{cost}}",
   "side_many": "Domande a margine: {{count}} chiamate, {{cost}}",
-  "side_other": "Domande a margine: {{count}} chiamate, {{cost}}",
-  "model.table": "Richieste ai modelli, token e costo"
+  "side_other": "Domande a margine: {{count}} chiamate, {{cost}}"
 }

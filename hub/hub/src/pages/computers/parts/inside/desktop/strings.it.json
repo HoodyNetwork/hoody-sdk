@@ -1,0 +1,10 @@
+{
+  "new": "Nuovo desktop",
+  "making": "Creazione del desktop {{n}} su {{name}}…",
+  "nothing": "Niente di aperto",
+  "first": "Apri il desktop {{n}} con",
+  "get": "Non installato. Per installarlo, esegui in un terminale: {{command}}",
+  "viewers_one": "{{count}} spettatore",
+  "viewers_many": "{{count}} spettatori",
+  "viewers_other": "{{count}} spettatori"
+}

@@ -1,0 +1,16 @@
+/* A state that calls nobody, where a lamp would stand: off, soon, not known, no answer. */
+.quiet {
+  flex: none;
+  inline-size: 8px;
+  block-size: 8px;
+  background: var(--sign-off);
+}
+
+.quiet[data-state='starting'] {
+  background: var(--sign-soon);
+}
+
+.quiet[data-state='unknown'],
+.quiet[data-state='silent'] {
+  background: var(--sign-unsure);
+}

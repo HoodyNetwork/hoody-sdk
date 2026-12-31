@@ -5,6 +5,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import page from './page';
 import strings from './strings.en.json';
+import { pressRenew, renewable, renewOf } from './yourServers.testing';
+import lost from '@kit/states/lostAnswer.strings.en.json';
+import states from '@kit/states/strings.en.json';
 
 type Res = { ok: true; url: string } | { ok: false; word: { k: string }; unknown: boolean; rekey: boolean };
 const fake = vi.hoisted(() => ({
@@ -23,7 +26,7 @@ const fake = vi.hoisted(() => ({
   renewPending: false,
   loadGate: null as null | Promise<void>,
   dropReturn: vi.fn(),
-  held: null as null | { method: string; amount: string; persisted?: boolean; sending?: boolean },
+  held: null as null | { method: string; amount: string; key?: string; persisted?: boolean; sending?: boolean },
 }));
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -52,7 +55,8 @@ vi.mock('./data', async (orig) => {
         checkAgain: wrap(() => fake.checkAgain()),
         forget: () => fake.forget(),
         running,
-        pending: fake.held,
+        // A held payment always has its key: the window forgets only the one it asked about.
+        pending: fake.held && { key: 'held-key', ...fake.held },
         loading,
         reload: async () => undefined,
         avail: availNow,
@@ -141,7 +145,7 @@ beforeEach(() => {
 async function renderFundsHeld() {
   await renderPage(page, { path: '/billing?sheet=funds' });
   const dialog = await screen.findByRole('dialog');
-  await within(dialog).findByText(strings['top.unknownTitle']);
+  await within(dialog).findByText(lost.title);
   return { dialog };
 }
 
@@ -158,7 +162,7 @@ describe('top-up with an unknown answer', () => {
     fake.checkAgain.mockResolvedValueOnce({ ok: true, url: 'https://checkout.stripe.com/pay/x' });
     const { dialog, go } = await openFunds();
     await userEvent.click(go);
-    expect(await within(dialog).findByText(strings['top.unknownTitle'])).toBeInTheDocument();
+    expect(await within(dialog).findByText(lost.title)).toBeInTheDocument();
     expect(within(dialog).queryByRole('button', { name: strings['top.go'] })).toBeNull();
     await userEvent.click(within(dialog).getByRole('button', { name: strings['buy.checkAgain'] }));
     await waitFor(() => expect(fake.checkAgain).toHaveBeenCalledTimes(1));
@@ -170,12 +174,12 @@ describe('top-up with an unknown answer', () => {
     fake.submit.mockResolvedValueOnce(unknownTopup);
     const { dialog, go } = await openFunds();
     await userEvent.click(go);
-    await within(dialog).findByText(strings['top.unknownTitle']);
+    await within(dialog).findByText(lost.title);
     // The form gave way to the receipt of the held request: no field and no quick amount to start another payment with.
     expect(within(dialog).queryByRole('textbox', { name: strings['top.amount'] })).toBeNull();
     expect(within(dialog).queryByRole('button', { name: '$50' })).toBeNull();
-    expect(within(dialog).getByText(strings['top.heldStatus'])).toBeInTheDocument();
-    expect(within(dialog).getByText(strings['top.unknownTitle'])).toBeInTheDocument();
+    expect(within(dialog).getByText(strings['top.heldNote'])).toBeInTheDocument();
+    expect(within(dialog).getByText(lost.title)).toBeInTheDocument();
     expect(fake.submit).toHaveBeenCalledTimes(1);
   });
 });
@@ -227,28 +231,25 @@ describe('funds step inside a checkout while a send is in flight', () => {
 
 // A renew change left unknown keeps its confirm open (locked, with its own Check again) over the row's band.
 const dialogCheck = async () => within(await screen.findByRole('alertdialog')).getByRole('button', { name: strings['buy.checkAgain'] });
-/** The subscriptions rows that carry a ⋯ menu. */
-const subRows = async () => {
-  const table = await screen.findByRole('table', { name: strings['subs.heading'] });
-  return within(table).getAllByRole('row').filter((r) => within(r).queryByRole('button', { name: /row actions/i }) !== null);
-};
-/** Each row's Turn off / Turn on auto-renew item, opened from its ⋯ menu: whether it is disabled, and its reason. */
+/** Each server's auto-renew switch, or the words in its place: whether it can be pressed, and what is said about it. */
 const renewItems = async () => {
   const out: { disabled: boolean; described: string }[] = [];
-  for (const row of await subRows()) {
-    await userEvent.click(within(row).getByRole('button', { name: /row actions/i }));
-    const menu = await screen.findByRole('menu');
-    const item = within(menu).queryByRole('menuitem', { name: new RegExp(`${strings['subs.offConfirm']}|${strings['subs.renewOn']}`, 'i') });
-    if (item) {
-      const ids = (item.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean);
-      out.push({ disabled: item.getAttribute('aria-disabled') === 'true', described: ids.map((id) => document.getElementById(id)?.textContent ?? '').join(' ') });
-    }
-    await userEvent.keyboard('{Escape}');
-    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+  for (const name of await renewable()) {
+    const x = await renewOf(name);
+    out.push({ disabled: x.locked, described: x.says });
   }
   return out;
 };
-/** Close the locked turn-off confirm (Cancel), so the rows' menus are reachable under it. */
+/** Opens the confirm of the first server whose auto-renew is on. */
+const askTurnOff = async (): Promise<string> => {
+  for (const name of await renewable()) {
+    if (!(await renewOf(name)).isOn) continue;
+    await pressRenew(name);
+    return name;
+  }
+  throw new Error('no auto-renew-on server found');
+};
+/** Close the locked turn-off confirm (Cancel), so the servers are reachable under it. */
 const closeConfirm = async () => {
   await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: strings['action.cancel'] }));
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
@@ -257,44 +258,20 @@ const closeConfirm = async () => {
 const bandCheck = async () => within((await screen.findByText(strings.renewUnknown)).closest('[data-band]') as HTMLElement).getByRole('button', { name: strings['buy.checkAgain'] });
 
 describe('auto-renew override', () => {
-  let targetRow: HTMLElement | null = null;
-  const menuRows = async () => {
-    const table = await screen.findByRole('table', { name: strings['subs.heading'] });
-    return within(table).getAllByRole('row').filter((r) => within(r).queryByRole('button', { name: /row actions/i }) !== null);
-  };
-  const inspectRenew = async (row: HTMLElement) => {
-    await userEvent.click(within(row).getByRole('button', { name: /row actions/i }));
-    const menu = await screen.findByRole('menu');
-    const offItem = within(menu).queryByRole('menuitem', { name: new RegExp(strings['subs.offConfirm'], 'i') });
-    const onItem = within(menu).queryByRole('menuitem', { name: new RegExp(strings['subs.renewOn'], 'i') });
-    const item = (offItem ?? onItem) as HTMLElement;
-    const state = { isOn: offItem !== null, disabled: item.getAttribute('aria-disabled') === 'true' };
-    await userEvent.keyboard('{Escape}');
-    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
-    return state;
+  let targetRow: string | null = null;
+  const inspectRenew = async (name: string) => {
+    const x = await renewOf(name);
+    return { isOn: x.isOn, disabled: x.locked };
   };
 
   async function turnOff() {
-    const rows = await menuRows();
-    for (const row of rows) {
-      await userEvent.click(within(row).getByRole('button', { name: /row actions/i }));
-      const menu = await screen.findByRole('menu');
-      const offItem = within(menu).queryByRole('menuitem', { name: new RegExp(strings['subs.offConfirm'], 'i') });
-      if (offItem) {
-        targetRow = row;
-        await userEvent.click(offItem);
-        await userEvent.click(await screen.findByRole('button', { name: strings['subs.offConfirm'] }));
-        return;
-      }
-      await userEvent.keyboard('{Escape}');
-      await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
-    }
-    throw new Error('no auto-renew-on row found');
+    targetRow = await askTurnOff();
+    await userEvent.click(await screen.findByRole('button', { name: strings['subs.offConfirm'] }));
   }
 
   it('lets the fresh server read beat the local override', async () => {
     fake.run.mockResolvedValueOnce({ outcome: 'done' });
-    await renderPage(page, { path: '/billing?view=wallet' });
+    await renderPage(page, { state: 'many', path: '/billing?view=wallet' });
     await turnOff();
     // The server still says on: once the read arrives, the menu item follows the server, not the local edit.
     await waitFor(() => expect(fake.refetch).toHaveBeenCalled());
@@ -303,7 +280,7 @@ describe('auto-renew override', () => {
 
   it('keeps the row locked after a pending change until Check again reads it', async () => {
     fake.run.mockResolvedValueOnce({ outcome: 'pending' });
-    await renderPage(page, { path: '/billing?view=wallet' });
+    await renderPage(page, { state: 'many', path: '/billing?view=wallet' });
     await turnOff();
     await screen.findByText(strings.renewUnknown);
     await closeConfirm();
@@ -316,7 +293,7 @@ describe('auto-renew override', () => {
 
   it('keeps Check again and a warned Dismiss for a pending row: Dismiss frees the hold only after the confirm', async () => {
     fake.renewPending = true;
-    await renderPage(page, { path: '/billing?view=wallet' });
+    await renderPage(page, { state: 'many', path: '/billing?view=wallet' });
     const band = (await screen.findByText(strings.renewUnknown)).closest('[data-band]') as HTMLElement;
     await userEvent.click(within(band).getByRole('button', { name: strings['hold.dismiss'] }));
     const ask = await screen.findByRole('alertdialog');
@@ -331,7 +308,7 @@ describe('auto-renew override', () => {
   it('a Dismiss whose hold moved on frees nothing: the band stays and the list is read again', async () => {
     fake.renewPending = true;
     fake.renewFreed = false;
-    await renderPage(page, { path: '/billing?view=wallet' });
+    await renderPage(page, { state: 'many', path: '/billing?view=wallet' });
     const band = (await screen.findByText(strings.renewUnknown)).closest('[data-band]') as HTMLElement;
     await userEvent.click(within(band).getByRole('button', { name: strings['hold.dismiss'] }));
     const ask = await screen.findByRole('alertdialog');
@@ -344,7 +321,7 @@ describe('auto-renew override', () => {
   it('a Dismiss with no hold left asks nothing and frees nothing', async () => {
     fake.renewPending = true;
     fake.renewHolds = [];
-    await renderPage(page, { path: '/billing?view=wallet' });
+    await renderPage(page, { state: 'many', path: '/billing?view=wallet' });
     const band = (await screen.findByText(strings.renewUnknown)).closest('[data-band]') as HTMLElement;
     await userEvent.click(within(band).getByRole('button', { name: strings['hold.dismiss'] }));
     await waitFor(() => expect(fake.dismissRenew).toHaveBeenCalledWith([]));
@@ -360,7 +337,7 @@ describe('auto-renew override', () => {
 
   it('a row Dismiss that finds no hold left clears the row (nothing is held) and reads again', async () => {
     fake.run.mockResolvedValueOnce({ outcome: 'pending' });
-    await renderPage(page, { path: '/billing?view=wallet' });
+    await renderPage(page, { state: 'many', path: '/billing?view=wallet' });
     await turnOff();
     await screen.findByText(strings.renewUnknown);
     // Core freed the hold meanwhile (another tab, a background read): the press finds none.
@@ -377,7 +354,7 @@ describe('auto-renew override', () => {
 
   it('a row Dismiss whose hold existed but was not freed keeps the row unknown and locked', async () => {
     fake.run.mockResolvedValueOnce({ outcome: 'pending' });
-    await renderPage(page, { path: '/billing?view=wallet' });
+    await renderPage(page, { state: 'many', path: '/billing?view=wallet' });
     await turnOff();
     await screen.findByText(strings.renewUnknown);
     fake.renewFreed = false;
@@ -393,7 +370,7 @@ describe('auto-renew override', () => {
 
   it('keeps the lock when the read-back itself failed, and releases it on a successful one', async () => {
     fake.run.mockResolvedValueOnce({ outcome: 'pending' });
-    await renderPage(page, { path: '/billing?view=wallet' });
+    await renderPage(page, { state: 'many', path: '/billing?view=wallet' });
     await turnOff();
     await screen.findByText(strings.renewUnknown);
     fake.readBack.mockResolvedValueOnce(false);
@@ -411,7 +388,7 @@ describe('auto-renew override', () => {
 describe('core locks survive a remount', () => {
   it('renew: a change core still holds locks every row\'s renew menu item and offers Check again, before anything is pressed', async () => {
     fake.renewPending = true;
-    await renderPage(page, { path: '/billing?view=wallet' });
+    await renderPage(page, { state: 'many', path: '/billing?view=wallet' });
     await screen.findByText(strings.renewUnknown);
     const locked = await renewItems();
     expect(locked.length).toBeGreaterThanOrEqual(2);
@@ -428,20 +405,8 @@ describe('core locks survive a remount', () => {
     // Core refuses only while an earlier change is unread, so its own lock (pending) carries the unknown band; this
     // row sent nothing and does not claim a send of its own.
     fake.run.mockResolvedValueOnce({ outcome: 'not_sent', code: 'READ_BACK_FIRST' });
-    await renderPage(page, { path: '/billing?view=wallet' });
-    const table = await screen.findByRole('table', { name: strings['subs.heading'] });
-    const rows = within(table).getAllByRole('row').filter((r) => within(r).queryByRole('button', { name: /row actions/i }) !== null);
-    for (const row of rows) {
-      await userEvent.click(within(row).getByRole('button', { name: /row actions/i }));
-      const menu = await screen.findByRole('menu');
-      const offItem = within(menu).queryByRole('menuitem', { name: new RegExp(strings['subs.offConfirm'], 'i') });
-      if (offItem) {
-        await userEvent.click(offItem);
-        break;
-      }
-      await userEvent.keyboard('{Escape}');
-      await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
-    }
+    await renderPage(page, { state: 'many', path: '/billing?view=wallet' });
+    await askTurnOff();
     await userEvent.click(await screen.findByRole('button', { name: strings['subs.offConfirm'] }));
     await waitFor(() => expect(fake.run).toHaveBeenCalledTimes(1));
     await screen.findByText(strings.renewUnknown);
@@ -480,7 +445,7 @@ describe.each(['topup-none', 'topup-error'])('a held top-up while availability g
     fake.checkAgain.mockResolvedValueOnce({ ok: true, url: 'https://checkout.stripe.com/pay/h' });
     await renderPage(page, { state, path: '/billing?sheet=funds' });
     const dialog = await screen.findByRole('dialog');
-    expect(await within(dialog).findByText(strings['top.unknownTitle'])).toBeInTheDocument();
+    expect(await within(dialog).findByText(lost.title)).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole('button', { name: strings['buy.checkAgain'] }));
     await waitFor(() => expect(fake.checkAgain).toHaveBeenCalledTimes(1));
     expect(fake.submit).not.toHaveBeenCalled();
@@ -504,20 +469,8 @@ describe('Check again answered "resolved" while availability gives no methods', 
 describe('one renew change left unknown', () => {
   it('locks every other row, so a second unread change can never start, and its Check again clears only after its own read-back', async () => {
     fake.run.mockResolvedValue({ outcome: 'pending' });
-    await renderPage(page, { path: '/billing?view=wallet' });
-    const table = await screen.findByRole('table', { name: strings['subs.heading'] });
-    const rows = within(table).getAllByRole('row').filter((r) => within(r).queryByRole('button', { name: /row actions/i }) !== null);
-    for (const row of rows) {
-      await userEvent.click(within(row).getByRole('button', { name: /row actions/i }));
-      const menu = await screen.findByRole('menu');
-      const offItem = within(menu).queryByRole('menuitem', { name: new RegExp(strings['subs.offConfirm'], 'i') });
-      if (offItem) {
-        await userEvent.click(offItem);
-        break;
-      }
-      await userEvent.keyboard('{Escape}');
-      await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
-    }
+    await renderPage(page, { state: 'many', path: '/billing?view=wallet' });
+    await askTurnOff();
     await userEvent.click(await screen.findByRole('button', { name: strings['subs.offConfirm'] }));
     await screen.findByText(strings.renewUnknown);
     fake.readBack.mockResolvedValueOnce(false);
@@ -546,7 +499,7 @@ describe('Check again after another window completed the top-up', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: strings['buy.checkAgain'] }));
     expect(await within(dialog).findByText(strings['top.resolved'])).toBeInTheDocument();
     expect(within(dialog).queryByText(strings['top.failed'])).toBeNull();
-    expect(within(dialog).queryByText(strings['top.unknownTitle'])).toBeNull();
+    expect(within(dialog).queryByText(lost.title)).toBeNull();
   });
 });
 
@@ -564,11 +517,17 @@ describe('a hold that storage refused to keep', () => {
   });
 });
 
+/** Stop tracking, in the menu of the shared bar. */
+async function stopTracking(dialog: HTMLElement) {
+  await userEvent.click(within(dialog).getByRole('button', { name: lost.more }));
+  await userEvent.click(await screen.findByRole('menuitem', { name: states['err.stopTracking'] }));
+}
+
 describe('Forget this payment', () => {
   it('asks first, says it may have gone through, and forgets only after the confirm', async () => {
     fake.held = { method: 'card', amount: '35' };
     const { dialog } = await renderFundsHeld();
-    await userEvent.click(within(dialog).getByRole('button', { name: strings['top.forget'] }));
+    await stopTracking(dialog);
     const ask = await screen.findByRole('alertdialog');
     expect(within(ask).getByText(/may have gone through/i)).toBeInTheDocument();
     expect(ask.textContent ?? '').not.toMatch(/failed|not sent|nothing was charged/i);
@@ -577,10 +536,21 @@ describe('Forget this payment', () => {
     expect(fake.forget).toHaveBeenCalledTimes(1);
   });
 
+  it('a held payment without a key (core never makes one): the confirm forgets nothing and the payment stays on screen', async () => {
+    fake.held = { method: 'card', amount: '35', key: '' };
+    const { dialog } = await renderFundsHeld();
+    await stopTracking(dialog);
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: strings['top.forgetConfirm'] }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    expect(fake.forget).not.toHaveBeenCalled();
+    expect(within(dialog).getByText(lost.title)).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: strings['buy.checkAgain'] })).toBeInTheDocument();
+  });
+
   it('cancelling the question forgets nothing', async () => {
     fake.held = { method: 'card', amount: '35' };
     const { dialog } = await renderFundsHeld();
-    await userEvent.click(within(dialog).getByRole('button', { name: strings['top.forget'] }));
+    await stopTracking(dialog);
     const ask = await screen.findByRole('alertdialog');
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
@@ -588,10 +558,10 @@ describe('Forget this payment', () => {
     expect(ask).toBeDefined();
   });
 
-  it('is disabled with "still being sent" while the payment request is out', async () => {
+  it('is not offered, with "still being sent", while the payment request is out', async () => {
     fake.held = { method: 'card', amount: '35', sending: true };
     const { dialog } = await renderFundsHeld();
-    expect(within(dialog).getByRole('button', { name: strings['top.forget'] })).toBeDisabled();
+    expect(within(dialog).queryByRole('button', { name: lost.more })).toBeNull();
     expect(within(dialog).getByText(strings['top.forgetSending'])).toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: strings['buy.checkAgain'] })).toBeDisabled();
   });
@@ -600,7 +570,7 @@ describe('Forget this payment', () => {
     fake.held = { method: 'card', amount: '35' };
     fake.forget.mockReturnValueOnce(false);
     const { dialog } = await renderFundsHeld();
-    await userEvent.click(within(dialog).getByRole('button', { name: strings['top.forget'] }));
+    await stopTracking(dialog);
     await userEvent.click(await within(await screen.findByRole('alertdialog')).findByRole('button', { name: strings['top.forgetConfirm'] }));
     expect(fake.forget).toHaveBeenCalledTimes(1);
     expect(within(dialog).getByRole('button', { name: strings['buy.checkAgain'] })).toBeInTheDocument();
@@ -608,7 +578,7 @@ describe('Forget this payment', () => {
 
   it('is not offered when nothing is held', async () => {
     const { dialog } = await openFunds();
-    expect(within(dialog).queryByRole('button', { name: strings['top.forget'] })).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: lost.more })).toBeNull();
   });
 });
 

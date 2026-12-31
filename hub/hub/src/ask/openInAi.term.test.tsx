@@ -3,6 +3,7 @@
 // The thread says who wrote what.
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../scripts/term/render';
+import { awaitText } from '../../scripts/term/wait-text';
 import { focusedNode, getByRole, queryByRole, semanticsOf } from '../term/prim/semantics';
 
 let s: PageSession | null = null;
@@ -20,15 +21,17 @@ test('the dock header offers Open in AI; a settled conversation opens on the AI 
   await s.settle();
   await tabTo(s, /^Ask$/);
   await s.keys.press('enter');
+  // The dock's panel is a part loaded late: until it is there the dock says "Loading Agent…".
+  const p = s;
+  expect(await awaitText(p, () => p.frame.includes('Open in AI'), { ms: 30_000 })).toBe(true);
   let f = await s.settle();
-  expect(f).toContain('Open in AI');
   expect(getByRole(tree(s), 'button', { name: 'Open in AI' }).states.disabled).toBe(true);
 
   await tabTo(s, /^Message to your agent$/);
   await s.keys.type('Build me a dashboard');
   await s.keys.press('enter');
   for (let i = 0; i < 80 && getByRole(tree(s), 'button', { name: 'Open in AI' }).states.disabled; i++) { await new Promise((r) => setTimeout(r, 250)); await s.settle(); }
-  for (let i = 0; i < 80 && getByRole(tree(s), 'button', { name: 'New conversation' }).states.disabled; i++) { await new Promise((r) => setTimeout(r, 250)); await s.settle(); }
+  for (let i = 0; i < 80 && getByRole(tree(s), 'button', { name: 'New chat' }).states.disabled; i++) { await new Promise((r) => setTimeout(r, 250)); await s.settle(); }
   f = await s.settle();
   expect(f).toContain('You');
   expect(f).toContain('✦ Agent');

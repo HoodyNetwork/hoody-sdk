@@ -10,7 +10,7 @@
  Vault                 │    The server had a problem. Try again in a moment.
                        │    [Try again]
 On atlas ▾             │    ▸ Details
- Programs              │
+ Programs & apps       │
  Schedules             │  ── This computer ────────────────────────────────────────────────────────────────────────────
  Scripts               │  VMs need a bare-metal server, with KVM on for the computer.
  Logs                  │  ─────────────────────────────────────────────────────────────────────────────────────────────

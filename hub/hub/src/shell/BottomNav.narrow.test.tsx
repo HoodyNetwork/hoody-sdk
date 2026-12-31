@@ -1,7 +1,8 @@
 // A very narrow or zoomed phone bar: the default Hub keeps its four tabs and More at every width, the shown page's tab
-// stays marked and the drawer keeps leaving those four out; a theme's bar is cut to what fits.
+// stays marked and the drawer opens on the area of the shown page; a theme's bar is cut to what fits.
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, screen } from '@testing-library/react';
+import { render } from './menu.testkit';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { PageManifest } from '@kit/page';
 import { BottomNav } from './BottomNav';
@@ -45,11 +46,12 @@ afterEach(() => {
 });
 
 describe('the bar on a narrow screen', () => {
-  it.each([195, 219, 220, 390])('the default Hub at %i px: every tab and More, Computers marked, the drawer leaves out the same four', async (w) => {
+  it.each([195, 219, 220, 390])('the default Hub at %i px: every tab and More, Computers marked, the drawer shows the open area whole', async (w) => {
     width(w);
-    expect(await bar(fullShellNav())).toEqual(['Home', 'AI', 'Computers', 'Bots', 'More']);
+    expect(await bar(fullShellNav())).toEqual(['Home', 'Bots', 'AI', 'Computers', 'More']);
     expect(screen.getByRole('link', { name: 'Computers' })).toHaveAttribute('aria-current', 'page');
-    expect(inDrawer()).toEqual(['files']);
+    // The logo leads to the first page; the areas are signs that show their places, not links.
+    expect(inDrawer()).toEqual(['home', 'computers']);
   });
   it('a theme at 195 px is cut to what fits; the drawer gets the cut tab back', async () => {
     width(195);

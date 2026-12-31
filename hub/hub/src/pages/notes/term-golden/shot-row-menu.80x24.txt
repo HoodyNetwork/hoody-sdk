@@ -3,17 +3,17 @@
  The notes on your computers. Everyone who opens Notes on a computer
  shares the same notes.
  / Search               Filters ▾         10 notes  [↻ Refresh]  View options ▾
-     Title                               Section                 Changed ↓
+     Title                              Section                  Changed ↓
  ▾ atlas · 6  Open Notes ⇗                                                    █
- ▌   W Weekly plan                       Work               12 minutes ago   ⋯█
+ ▌   W Weekly plan                      Work                12 minutes ago   ⋯█
      D Deploy checklist       ┌──────────────────────────────────────────────┐█
      R Reading list           │▌ →  Show details                             │█
-     M Meeting notes: storefro│  ⇗  Open outside the Hub                     │█
+     M Meeting notes on the st│  ⇗  Open outside the Hub                     │█
      T Trip ideas             │──────────────────────────────────────────────│█
      B Backup schedule        │     Copy link                                │█
  ▾ borealis · 4  Open Notes ⇗ │     Copy read-only link                      │█
      S Staging release notes  │     Copy for an agent                        │█
-     C Customer feedback      │     Put on Board                             │█
+     U User feedback          │     Put on Board                             │█
      L Launch timeline        │  ↓  Download Markdown                        │█
      O Open questions         │       The terminal can't save a file. Open   │█
    cedar This computer is stop│       the note outside the Hub to download   │█

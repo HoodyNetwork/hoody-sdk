@@ -1,8 +1,8 @@
-// Vitest: the Billing wallet card shows Referral credit only when the account has some.
+// Vitest: the statement on Wallet & usage shows Referral credit only when the account has some.
 // Billing). A line under the balance when Referral credit or what is owed is above 0; an owed line only when owed is
 // above 0. Most accounts have neither, and the card stays as it is. The general balance itself never changes.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, renderPage, userEvent, waitFor, within } from '@app/testing';
+import { cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import fixtures from './fixtures';
 import page from './page';
 import strings from './strings.en.json';
@@ -25,20 +25,19 @@ beforeEach(() => {
 async function card(state?: string): Promise<HTMLElement> {
   cleanup(); // one page at a time: a second card() in a test replaces the first
   await renderPage(page, state ? { state, path: '/billing?view=wallet' } : { path: '/billing?view=wallet' });
-  // The header plate shows the same amount: wait for the card's own.
-  await waitFor(() => expect(document.querySelector('[data-card="wallet"]')?.textContent).toContain('$42.50'));
-  const el = document.querySelector<HTMLElement>('[data-card="wallet"]');
-  expect(el).not.toBeNull();
-  return el!;
+  const el = await screen.findByRole('region', { name: strings['st.title'] }, { timeout: 20_000 });
+  // The balance is read: the statement says an amount.
+  await waitFor(() => expect(el.textContent).toMatch(/\$\d/), { timeout: 20_000 });
+  await within(el).findByText(strings['wallet.pays']);
+  return el;
 }
 
-/** Every text of the card that names Referral credit, without the balance's own note: that one stands there for every
- *  account ("normally pay for servers only"), so it says nothing about a row. Anything else that names it counts. */
+/** Every text of the statement that names Referral credit, without the tip of "Pays for servers and domains": that one stands
+ *  there for every account ("normally pay for servers only"), so it says nothing about a row. Anything else counts. */
 function named(c: HTMLElement): HTMLElement[] {
-  const note = within(c).getByText(strings.generalNote);
   return within(c)
     .queryAllByText(/referral credit/i)
-    .filter((el) => el !== note);
+    .filter((el) => el.textContent !== strings['wallet.credits']);
 }
 
 describe('wallet card: Referral credit', () => {
@@ -46,7 +45,8 @@ describe('wallet card: Referral credit', () => {
     const c = await card('wallet-referral');
     expect(named(c).map((el) => el.textContent)).toEqual([strings.referralLabel]);
     expect(within(c).getByText(/\$12\.40/)).toBeInTheDocument();
-    expect(within(c).getByText('$42.50')).toBeInTheDocument();
+    // It pays for servers, so it counts: $42.50 and $12.40, less the $25.00 that waits.
+    await waitFor(() => expect(c).toHaveTextContent('Paying it leaves $29.90'));
     expect(within(c).queryByText(/owed/i)).toBeNull();
   });
 

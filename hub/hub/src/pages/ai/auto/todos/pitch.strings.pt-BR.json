@@ -1,0 +1,19 @@
+{
+  "title": "Passe uma tarefa e responda quando perguntarem",
+  "why": "Um agente segue as etapas e volta quando precisa de você.",
+  "list": "Três tarefas",
+  "one": "Migrar o app para o React 19",
+  "one.line": "Dois formulários quebram. Reescrevo?",
+  "two": "Adicionar login com o GitHub",
+  "two.line": "Etapa 3 de 5",
+  "three": "Fazer a página inicial carregar mais rápido",
+  "three.line": "De 4,1 para 1,6 segundo",
+  "waits": "Aguarda você",
+  "works": "Em andamento",
+  "done": "Concluído",
+  "step.list": "Descobrir o que a nova versão quebra",
+  "step.safe": "Atualizar todo o resto",
+  "step.tests": "Rodar os testes em um navegador de verdade",
+  "answer.go": "Reescrever",
+  "answer.leave": "Deixar assim"
+}

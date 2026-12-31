@@ -1,0 +1,12 @@
+{
+  "work": "AI 与 Bot",
+  "schedules": "定时",
+  "browsers": "浏览器",
+  "programs": "程序",
+  "vms": "虚拟机",
+  "scripts": "脚本",
+  "moreSchedules": "可能还有更多。部分定时任务无法读取。",
+  "morePrograms": "可能还有更多。打开电脑即可查看所有正在运行的内容。",
+  "manage": "设置与访问",
+  "manageTip": "设置、访问、存储和快照"
+}

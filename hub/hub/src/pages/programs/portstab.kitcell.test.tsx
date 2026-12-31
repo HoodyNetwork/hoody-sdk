@@ -1,10 +1,13 @@
 // Programs > Ports & aliases: a Hoody kit port's Program cell must not run the "Hoody kit" tag
 // into the program's name ("Hoody kit hoody-n..."), cut while the Address column had room. The cell is the kit's
 // CellLines now: the name on its own line, the tag as its sub-line; the column fits its longest name.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { renderPage, screen, within } from '@app/testing';
 import page from './page';
 import strings from './strings.en.json';
+
+// The tab as a terminal shows it: in the browser ?tab=ports leads to the computer's own place (portsMoved.test.tsx).
+vi.mock('./portsMoved', () => ({ portsMoved: () => false }));
 
 const PATH = '/programs?tab=ports';
 

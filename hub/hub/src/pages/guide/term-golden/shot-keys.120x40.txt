@@ -10,7 +10,7 @@
  Vault                 │  │ Build your own          ?                           Show this list
                        │  │ Every link              [                           Expand or collapse the sidebar
 On atlas ▾             │  │ Bots                    Alt+J                       Go to Agent, or back to the page
- Programs              │  │ Tools                   Alt+R                       Switch realm
+ Programs & apps       │  │ Tools                   Alt+R                       Switch realm
  Schedules             │  │ Try this                Alt+C                       Switch computer
  Scripts               │  │ Realms
  Logs                  │  │ Topics                  Go to
@@ -18,7 +18,7 @@ On atlas ▾             │  │ Bots                    Alt+J                 
  Notes                 │  │ Look                    g then c                    Computers
  AI    Waiting for you │                            g then b                    Bots
  VMs                   │   [j] [k] move between     g then a                    Apps
-                       │   sections                 g then p                    Programs
+                       │   sections                 g then p                    Background programs
                        │                            g then s                    Schedules
                        │                            g then l                    Logs
                        │                            g then n                    Notifications

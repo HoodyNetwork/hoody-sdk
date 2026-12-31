@@ -1,7 +1,7 @@
 // A design exception: with a computer
 // the phone context chip shows the realm as its square alone and the computer's name; the realm's name is in the sheet.
 // With no computer the chip names the realm, by the top bar's one rule (shownRealmName).
-import { cleanup, render } from '@testing-library/react';
+import { cleanup } from '@testing-library/react';
 import { RouterProvider } from 'react-aria-components';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PageManifest } from '@kit/page';
@@ -9,6 +9,7 @@ import { ShellDataProvider, type ShellData } from './context';
 import { PagesProvider } from './pageLinks';
 import strings from './strings.en.json';
 import { PhoneContext } from './Switchers';
+import { render } from './testing/inHub';
 
 vi.mock('@core', async (importOriginal) => ({ ...(await importOriginal<Record<string, unknown>>()), useCan: () => true }));
 

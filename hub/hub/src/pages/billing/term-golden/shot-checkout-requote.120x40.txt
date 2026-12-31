@@ -1,36 +1,36 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
- Home                  │ Buy a plan                                                                           [× Close]
+ Home                  │ ▪ Buy a plan                                                                         [× Close]
  Computers             │ Plus · $10.00 / month
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Bots                  │
+ Bots                2 │
  Email               3 │ │ ! The price changed to $14.00. Nothing was charged. Review the new total, then confirm
- Domains               │ │   again.
- Board                 │
- Demo                  │   You buy
- Vault                 │   Plus
-                       │   You’re adding a separate server. Your free server Vivid Hawk stays as it is.
-On atlas ▾             │
- Programs              │ Where should your server be?
- Schedules             │ The location can't be changed later.
- Scripts               │ (•) Automatic
- Logs                  │     Right now that is Frankfurt, Germany. The location is set when you confirm.
- Tunnels               │ ( ) DE Frankfurt, Germany
- Notes                 │ ( ) FI Helsinki, Finland
- AI    Waiting for you │ ( ) SG Singapore
- VMs                   │ ( ) US New York, United States (unavailable)                                              Full
+ Addresses             │ │   again.
+ Apps                  │
+ Board                 │ You buy
+ Browsers              │ Plus
+ Demo                  │ You’re adding a separate server. Your free server Vivid Hawk stays as it is.
+ Vault                 │
+                       │ Where should your server be?
+On atlas ▾             │ The location can't be changed later.
+ Programs              │ (•) Automatic
+ Schedules             │     Right now that is Frankfurt, Germany. The location is set when you confirm.
+ Scripts               │ ( ) DE Frankfurt, Germany
+ Logs                  │ ( ) FI Helsinki, Finland
+ Tunnels               │ ( ) SG Singapore
+ Notes                 │ ( ) US New York, United States (unavailable)                                              Full
+ AI    Waiting for you │
+ VMs                   │
+                       │ You pay now                                                                             $10.00
+                       │ Plus in Frankfurt, Germany (Automatic)
+                       │ Renews on Dec 11, 2026 at $10.00 a month from your wallet.
                        │
-                       │   You pay now                                                                         $10.00
-                       │   Plus in Frankfurt, Germany (Automatic)
-                       │   Renews on Dec 11, 2026 at $10.00 a month from your wallet.
-                       │
-                       │   Wallet balance now                                                                  $42.50
-Account                │   Wallet balance after                                                                $32.50
-▌Plans & Billing       │
- Referrals             │ ▸ What you get
- Keys and tokens       │
- API                   │ [ ] I understand this purchase is not eligible for a customer-requested refund, and I agree to
- Notifications      26 │     the Terms of Service and Privacy Policy.
- Account               │
+Account                │ Wallet balance now                                                                      $42.50
+▌Billing               │ Wallet balance after                                                                    $32.50
+ Referrals             │
+ Keys and tokens       │ ▸ What you get
+ API                   │
+ Notifications      17 │ [ ] I understand this purchase is not eligible for a customer-requested refund, and I agree to
+ Account               │     the Terms of Service and Privacy Policy.
                        │
  + Rent servers        │
  Guide                 │

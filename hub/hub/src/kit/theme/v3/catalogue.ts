@@ -162,7 +162,7 @@ export const PAGE_SPECS: Readonly<Record<string, PageSpec>> = {
       by: { param: 'tab' },
       values: { running: null, apps: 'apps', ports: 'ports' },
       explicitDefault: { param: 'tab', value: 'running' },
-      // programs/view.tsx: ?sel= opens a program, ?new= opens New program (consumed, newAsk.ts:33-42).
+      // programs/view.tsx: ?sel= opens a program, ?new= (the address before ?win=keep) opens Keep a program running and is consumed (keep/Keep.tsx).
       implicit: [
         { key: 'sel', view: 'running' },
         { key: 'new', view: 'running' },

@@ -1,0 +1,9 @@
+{
+  "of": "Agents of {{name}}",
+  "waits": "Waits for you",
+  "works": "Working",
+  "more_one": "{{count}} more task",
+  "more_other": "{{count}} more tasks",
+  "many_one": "{{count}} task at work",
+  "many_other": "{{count}} tasks at work"
+}

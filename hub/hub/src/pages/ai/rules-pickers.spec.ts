@@ -42,13 +42,13 @@ for (const theme of ['light', 'dark'] as const) {
       }
       const dlg = page.getByRole('dialog', { name: strings['dlg.addTitle'] });
       await expect(dlg).toBeVisible();
-      await dlg.getByRole('button', { name: strings['dlg.some'], exact: true }).click();
+      await dlg.getByRole('button', { name: new RegExp(`^${strings['dlg.some']}`) }).click();
       // A section: the innermost block holding its heading and its field.
       const section = (title: string) => dlg.locator('*').filter({ has: page.getByRole('heading', { name: title, exact: true }) }).filter({ has: page.getByRole('combobox') }).last();
       const tools = section(strings['dlg.tools']);
       const agents = section(strings['dlg.agents']);
-      await expect(tools.getByText(strings['dlg.toolsNone'], { exact: true })).toBeVisible();
-      await expect(agents.getByText(strings['dlg.agentsNone'], { exact: true })).toBeVisible();
+      await expect(dlg.getByText(strings['dlg.toolsHint'], { exact: true })).toBeVisible();
+      await expect(dlg.getByText(strings['dlg.agentsHint'], { exact: true })).toBeVisible();
       // No comma-separated text field is left for either list.
       await expect(dlg.getByRole('textbox', { name: strings['dlg.tools'], exact: true })).toHaveCount(0);
       await expect(dlg.getByRole('textbox', { name: strings['dlg.agents'], exact: true })).toHaveCount(0);
@@ -67,7 +67,7 @@ for (const theme of ['light', 'dark'] as const) {
       // Its tag is a term: pressing it says it is not on this computer.
       const mark = tools.getByRole('button', { name: 'mcp__github__create_issue', exact: true });
       await mark.click();
-      await expect(page.getByText(strings['dlg.notFound'], { exact: true })).toBeVisible();
+      await expect(page.getByText(strings['dlg.notFound'].replace('{{computer}}', 'atlas'), { exact: true })).toBeVisible();
       if (process.env.HUB_WORK_DIR) await page.screenshot({ path: `${process.env.HUB_WORK_DIR}/rule-tip-${width}-${theme}.png` });
       await mark.click();
 

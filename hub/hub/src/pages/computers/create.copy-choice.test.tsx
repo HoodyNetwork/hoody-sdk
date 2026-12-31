@@ -9,6 +9,8 @@
 import { fixtureWorld } from '@core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import pick from '../../kit/pick/strings.en.json';
+import { nameField, pickOption, REALMS, toPlace } from './create.testkit';
 import type * as Data from './data';
 import { computers } from './fixtures';
 import page from './page';
@@ -31,7 +33,7 @@ async function openCreate() {
 }
 async function openMore() {
   const d = await openCreate();
-  await userEvent.click(within(d).getByRole('button', { name: new RegExp(`^${strings['create.more']}`) }));
+  await userEvent.click(within(d).getByRole('button', { name: strings['create.changeAll'] }));
   return d;
 }
 const before = (a: Element, b: Element) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
@@ -42,14 +44,14 @@ describe('Get a computer: copy a computer', () => {
   it('is the first choice above the name field, not a select in the middle of the form', async () => {
     const d = await openCreate();
     const from = within(d).getByRole('radiogroup', { name: strings['create.from'] });
-    expect(before(from, within(d).getByLabelText(strings['field.name']))).toBe(true);
+    expect(before(from, nameField(d))).toBe(true);
     expect(within(d).queryByRole('button', { name: /Or copy one of your computers/ })).toBeNull();
   }, 40000);
 
   it('a copy is picked in the same drawer and sends no create', async () => {
     const d = await openCreate();
     await userEvent.click(within(within(d).getByRole('radiogroup', { name: strings['create.from'] })).getByRole('radio', { name: new RegExp(`^${strings['create.fromCopy']}`) }));
-    await userEvent.click(within(within(d).getByRole('radiogroup', { name: strings['create.copyFrom'] })).getByRole('radio', { name: new RegExp(`^${computers[0]!.name}`) }));
+    await pickOption(d, strings['create.copyFrom'], computers[0]!.name);
     expect(screen.getByRole('dialog', { name: strings['create.title'] })).toBe(d);
     await waitFor(() => expect(within(d).getByRole('button', { name: strings['copyd.go'] })).toBeInTheDocument());
     expect(sent.calls).toEqual([]);
@@ -57,28 +59,24 @@ describe('Get a computer: copy a computer', () => {
 });
 
 describe('Get a computer: other realms', () => {
-  it('each realm row shows its computer count, and the form says what adding a realm does', async () => {
+  // The count of computers beside each realm: create.onerealm.test.tsx.
+  it('every other realm has its row, and the "?" says what a realm is and what adding one does', async () => {
     const d = await openMore();
-    // Every other realm, each with its own exact count (the whole row name: realm name, then count).
+    await toPlace(d, REALMS);
     const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const rest = fixtureWorld.realms.filter((r) => r.id !== host!.id);
     expect(rest.length).toBeGreaterThan(1);
-    for (const r of rest) {
-      const n = fixtureWorld.computers.filter((c) => c.realm_ids.includes(r.id)).length;
-      expect(within(d).getByRole('checkbox', { name: new RegExp(`^${esc(r.name)} ${n} computers?$`) })).toBeInTheDocument();
-    }
+    for (const r of rest) expect(within(d).getByRole('checkbox', { name: new RegExp(`^${esc(r.name)}( \\d+ computers?)?$`) })).toBeInTheDocument();
     expect(other).toBeTruthy();
-    // What adding a realm does is the answer of the question under the list.
-    await userEvent.click(within(d).getByRole('button', { name: S['create.realmsWhy'] ?? '' }));
-    expect(within(d).getByText(S['create.realmsHelp'] ?? '', { exact: false })).toHaveTextContent(/lists this computer too/);
-    // The link opens the realms answer over the drawer (a peek), and Escape closes only that answer.
-    await userEvent.click(within(d).getByRole('link', { name: S['create.realmsFaq'] ?? '' }));
-    const dlgs = await screen.findAllByRole('dialog');
-    const answer = (S['faq.realmsAndProjects.a'] ?? '').split('\n\n');
-    expect(answer).toHaveLength(2);
-    for (const p of answer) expect(dlgs[dlgs.length - 1]!).toHaveTextContent(p.replace(/\*\*/g, ''));
+    // The "?" beside the word says what a realm is, what choosing one does and what happens with none.
+    await userEvent.click(within(d).getByRole('button', { name: pick['realm.help'] }));
+    const said = await screen.findByRole('dialog', { name: pick['realm.help'] });
+    for (const x of [pick['pr.projectIs'], pick['pr.realmIs'], pick['pr.each'], pick['realm.forComputer'], pick['realm.noneIn'].replace('{{realm}}', host!.name)]) expect(said).toHaveTextContent(x);
+    // The page's own question says the same first sentences, and Escape closes only the card.
+    const plain = strings['faq.realmsAndProjects.a'].replaceAll('==', '').toLowerCase();
+    for (const x of [pick['pr.projectIs'], pick['pr.realmIs'], pick['pr.each']]) expect(plain).toContain(x.split('. ')[0]!.toLowerCase());
     await userEvent.keyboard('{Escape}');
-    expect(within(await screen.findByRole('dialog', { name: strings['create.title'] })).getByRole('link', { name: S['create.realmsFaq'] ?? '' })).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: strings['create.mine'] })).toBe(d);
     expect(host).toBeTruthy();
   }, 40000);
 });
@@ -90,7 +88,7 @@ describe('Get a computer: feature tooltips and the Hoody kit', () => {
   // the form has no info buttons.
   it('Hoody kit, Developer kit and Hoody AI each say what they install in their own description, no info button', async () => {
     const d = await openMore();
-    for (const [sw, help] of [['create.hoodyKit', 'create.hoodyKitHelp'], ['create.devKit', 'create.devKitHelp'], ['create.ai', 'create.aiHelp']] as const) {
+    for (const [sw, help] of [['create.hoodyKit', 'create.hoodyKitHelp'],['create.devKit', 'create.devKitHelp'], ['create.ai', 'create.aiHelp']] as const) {
       expect(within(d).getByRole('switch', { name: strings[sw] })).toHaveAccessibleDescription(strings[help]);
     }
     expect(strings['create.hoodyKitHelp']).toMatch(/can't be added later/);

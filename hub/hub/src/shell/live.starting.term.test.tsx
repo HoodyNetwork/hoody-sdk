@@ -29,7 +29,7 @@ function wrap(w: { status: string; reads: number }) {
 
 // The world's atlas is days old: being made for that long is a long wait, and the page says why.
 test.each([
-  ['starting', 'cr.starting.title', 'cr.starting.bodyOpens'],
+  ['starting', 'cr.on.title', 'cr.starting.bodyOpens'],
   ['creating', 'cr.making.title', 'cr.making.long'],
 ] as const)('Programs: %s, then running: the page opens by itself', async (status, title, body) => {
   // Slow enough that the screen goes quiet between two checks (settle waits for that).

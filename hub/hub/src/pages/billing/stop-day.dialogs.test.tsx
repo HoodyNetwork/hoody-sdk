@@ -10,6 +10,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type * as Data from './data';
 import page from './page';
 import strings from './strings.en.json';
+import { openedOf, pressRenew, renewOf, rowOf } from './yourServers.testing';
 
 const N12 = 'a1b2c3d4e5f60718293a4b01';
 const T = 60_000;
@@ -43,18 +44,14 @@ const UTC = /[A-Z][a-z]{2} \d{1,2}, \d{4}, \d{2}:\d{2} UTC/;
 
 async function offDialog() {
   await renderPage(page, { state: 'subs-stop-soon', path: '/billing?view=wallet' });
-  const list = await screen.findByRole('table', { name: strings['subs.heading'] }, WAIT);
-  // The unpaid row whose auto-renew is still on.
-  const row = await waitFor(() => {
-    const r = within(list).getAllByRole('row').find((x) => x.textContent?.includes('Swift Otter'));
-    expect(r).toBeDefined();
-    return r as HTMLElement;
-  }, WAIT);
-  await waitFor(() => expect(within(row).getByRole('switch')).toBeChecked(), WAIT);
+  // The unpaid server whose auto-renew is still on.
+  await rowOf('Swift Otter');
+  expect((await renewOf('Swift Otter')).isOn).toBe(true);
   // The renewal is past, so what the missing money has to beat is the stop.
-  expect(row).toHaveTextContent(/Add \$[\d.]+ before its computers stop\./);
-  expect(row).not.toHaveTextContent('before this renewal');
-  await userEvent.click(within(row).getByRole('switch'));
+  const part = await openedOf('Swift Otter');
+  expect(part).toHaveTextContent(/Add \$[\d.]+ before its computers stop\./);
+  expect(part).not.toHaveTextContent('before this renewal');
+  await pressRenew('Swift Otter');
   return screen.findByRole('alertdialog', { name: strings['subs.offTitle'] }, WAIT);
 }
 

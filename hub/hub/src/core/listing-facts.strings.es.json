@@ -63,7 +63,7 @@
   "value.stockLeft.none": "Agotado",
   "promise.label": "Entrega inmediata*",
   "promise.short": "Inmediata*",
-  "promise.body": "Suele estar listo en un plazo de 5 segundos a 60 minutos. Si tarda más de 60 minutos, recibes un cupón.",
+  "promise.body": "Suele estar listo en menos de 15 segundos. Si tarda más de 60 minutos, recibes un cupón.",
   "promise.footnote": "*{{promise}}",
   "promise.review": "Entrega inmediata*: {{promise}}"
 }

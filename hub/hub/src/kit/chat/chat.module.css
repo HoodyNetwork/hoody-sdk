@@ -1,0 +1,168 @@
+/* The one chat library's own few rules. The reading column's are kit/agent/SessionView.module.css, the box's and the approval's
+   kit/agent/Conversation.module.css. Kit tokens only. Every form follows the part's own width, never the window's. */
+
+.task {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sp-2);
+  margin: 0;
+  color: var(--hx-muted-text);
+  font: var(--t-small);
+}
+
+.taskTitle { color: var(--hx-ink); font-weight: var(--fw-medium); }
+.taskState { color: var(--hx-muted-text); }
+.taskOpen { margin: var(--sp-2) 0 0; }
+
+/* ── Message box ── */
+.talk { display: flex; flex: 1; flex-direction: column; min-inline-size: 0; min-block-size: 0; }
+
+/* As wide as the reading column above it, at every width: the same inset as SessionView's, less the Composer's own padding. */
+.box {
+  --box-inset: var(--sp-6);
+
+  box-sizing: border-box;
+  flex: none;
+  inline-size: 100%;
+  max-inline-size: calc(var(--conversation-width) + 2 * var(--box-inset));
+  margin-inline: auto;
+  padding-inline: calc(var(--box-inset) - var(--sp-3));
+}
+
+.box[data-size=xs] { --box-inset: var(--sp-4); }
+
+/* In a card (`flush`): as wide as the card's own words, with no room of its own around it. */
+.box.box[data-flush],
+.box.box[data-flush] > * { max-inline-size: none; padding: 0; }
+
+/* The parts of its one row: each as wide as its words, none shrinks or cuts them. What gives way is decided by measuring (rowFit.ts). */
+.lead,
+.engine,
+.model,
+.think,
+.extras { display: flex; flex: none; align-items: center; gap: var(--sp-half); white-space: nowrap; }
+
+/* `line`: the words and the row of controls share one line. Where both have no room, the controls go under the words by themselves. */
+.box[data-line] [data-fit="stacked"] > textarea { flex: 9999 1 0; min-inline-size: min(200px, 100%); padding-block: var(--sp-2); }
+.box[data-line] [data-fit="stacked"] > [data-deck-row] { flex: 1 1 auto; align-self: flex-end; max-inline-size: 100%; }
+
+/* A mark for rowFit.ts, no box of its own. */
+.asIs { display: contents; }
+
+/* The steps: 1 the smaller controls, 2 the thinking level, Talk and the ways to send are their signs alone; 3 the model's name is
+   shortened. The words stay as the name and the tooltip. (A busy button has its dots for a sign: hidden from a screen reader as every sign.) */
+.box:not([data-step='0']) :is(.extras, .lead) button:has(svg, [aria-hidden='true']) [data-btn-label],
+.box:is([data-step='2'], [data-step='3']) :is([data-think-level], [data-talk-start], [data-box-end] > button):has(svg, [aria-hidden='true']) [data-btn-label] {
+  position: absolute;
+  overflow: hidden;
+  inline-size: 1px;
+  block-size: 1px;
+  clip-path: inset(50%);
+}
+
+.box:not([data-step='0']) :is(.extras, .lead) button:has(svg, [aria-hidden='true']),
+.box:is([data-step='2'], [data-step='3']) :is([data-think-level], [data-talk-start]):has(svg, [aria-hidden='true']) {
+  gap: 0;
+  min-inline-size: 32px;
+  padding-inline: 6px;
+  justify-content: center;
+}
+
+/* The model alone gives what is still missing: its name ends in dots, and its sign and first letters are always there. (In the side chat
+   the thinking level comes with it, and is its sign alone by now.) */
+.box[data-step='3'] :is([data-deck-row] > :not([data-box-end]), [data-deck-tools], .engine, .model, .model span:has(> button:not([data-think-level])), .model button:not([data-think-level])) {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+}
+
+.box[data-step='3'] .model button:not([data-think-level]) { gap: var(--sp-1); padding-inline: var(--sp-1); }
+/* Its arrow goes before the first letter does (the choice field of kit/pick). */
+.box[data-step='3'] .model button[data-pick-field] > svg:last-child { flex: 0 1000 auto; min-inline-size: 0; }
+
+.box[data-step='3'] .model button:not([data-think-level]) :is([data-field-name], [data-btn-label], .modelName) {
+  overflow: hidden;
+  flex: 0 1 auto;
+  min-inline-size: 3ch;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (pointer: coarse) {
+  .box:not([data-step='0']) :is(.extras, .lead) button:has(svg, [aria-hidden='true']),
+  .box:is([data-step='2'], [data-step='3']) :is([data-think-level], [data-talk-start]):has(svg, [aria-hidden='true']) { min-inline-size: 40px; }
+
+  /* A narrow phone: 44 px high as ever, and a little closer together. */
+  .box:is([data-step='3'], [data-packed]) [data-deck-row] > :not([data-box-end]) button:not(:has([data-btn-label], [data-field-name])),
+  .box:is([data-step='3'], [data-packed]) :is(.extras button, [data-think-level]):has(svg, [aria-hidden='true']) { inline-size: 36px; min-inline-size: 36px; padding-inline: 0; }
+}
+
+/* Who a message goes to is never a sign alone: a name longer than the row is shortened, and whole in its tooltip. */
+.box[data-step='3'] .lead [data-field-name] { overflow: hidden; max-inline-size: 13ch; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Not even the name's first letters have room (a narrow phone, while something is written and the agent works): the messages sent before
+   are a list for an empty box, and wait for it. */
+.box[data-least] [data-box-before] { display: none; }
+
+/* What went into the menu: one under the other, with its words. */
+.packed { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-1); }
+
+.modelButton { max-inline-size: none; }
+.modelName { white-space: nowrap; }
+.modelField { max-inline-size: none; }
+
+.ring { display: inline-flex; flex: none; margin-inline: 0 6px; }
+.ring svg { display: block; inline-size: 14px; block-size: 14px; margin: 0; }
+.ring circle { fill: none; stroke: var(--hx-line-strong); stroke-width: 2.5; }
+.ring circle + circle { stroke: var(--hx-ink); }
+.ring[data-low] circle { stroke: var(--hx-danger); }
+.ring[data-low] circle:first-child:not(:only-child) { stroke: var(--hx-line-strong); }
+.resets { flex: none; margin-inline-end: 6px; color: var(--hx-muted-text); font-weight: 400; white-space: nowrap; }
+
+/* ── Head, the wide form (the narrow one: kit/agent/slim) ── */
+/* No size container here: it would keep the card behind the title under the talk. */
+.head { position: relative; z-index: 3; flex: none; min-inline-size: 0; }
+/* 66 px with and without buttons at its end: a chat that is still opening has none. */
+.headIn { display: flex; align-items: center; gap: var(--sp-3); box-sizing: border-box; min-block-size: 66px; padding-block: var(--sp-4) 6px; }
+.headTitle { flex: 0 1 auto; min-inline-size: 0; margin: 0; color: var(--hx-title); font: 600 24px/32px var(--font-text); letter-spacing: -.035em; }
+.headName { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.headState { display: inline-flex; flex: none; align-items: center; gap: 6px; color: var(--hx-ink); font: 600 13px/20px var(--font-text); }
+.headState[data-quiet] { color: var(--hx-muted-text); }
+/* Where room is short: what it is for goes first, then who started it, its folder and the reason, then the end of the name. How it
+   stands and its computer stay whole. Its parts stand in the head's own line, so each gives way by itself. */
+.headPlace { display: contents; color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); }
+/* None shrinks to nothing: a first letter and the dots stay, for the keyboard too. */
+.headPlace > * { flex: 0 100 auto; min-inline-size: 3ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.headPlace > * + * { margin-inline-start: calc(-1 * var(--sp-2)); }
+.headPlace > .headWhy { margin-inline-end: 10px; color: var(--hx-ink); }
+/* Words around a link: the link shortens its own name, whichever way the words run. `pre` keeps the space between the two. */
+.headPlace > :is(.headOn, .headBy) { display: flex; align-items: baseline; white-space: pre; }
+/* The room round it is for the ring of the link in it; its words and the start of the name always fit. */
+.headPlace > .headBy { min-inline-size: 16ch; margin: calc(-1 * var(--sp-1)); padding: var(--sp-1); }
+/* Whole up to about 30 letters; one still longer must not take the room of the title. */
+.headPlace > .headOn { flex: none; max-inline-size: 26%; overflow: visible; }
+/* It takes only the room that is left; too narrow for words it is its arrow alone, which opens the same. */
+.headAbout { display: flex; flex: 1 1 0; min-inline-size: 36px; container-type: inline-size; }
+
+@container (width < 140px) {
+  .headAbout [data-btn-label] { position: absolute; overflow: hidden; inline-size: 1px; block-size: 1px; clip-path: inset(50%); }
+}
+
+.headEnd { display: flex; flex: none; align-items: center; gap: var(--sp-1); margin-inline-start: auto; }
+
+.headSwitch {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-inline-size: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+
+.headSwitch > svg { flex: none; }
+.headSwitch:focus-visible { outline: 2px solid var(--hx-blue); outline-offset: 2px; }

@@ -10,7 +10,7 @@
  Vault                 │ │ ____________________________________________________________________________________________
                        │
 On atlas ▾             │ Message * (required)
- Programs              │ │
+ Programs & apps       │ │
  Schedules             │
  Scripts               │
  Logs                  │ 0 of 4,000 · Plain text. Never paste passwords, keys or tokens. Say what you did and what

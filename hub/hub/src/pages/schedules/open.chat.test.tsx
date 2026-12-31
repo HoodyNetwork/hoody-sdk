@@ -6,7 +6,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { fixtureWorld } from '@core';
 import page from './page';
 import { rowEntries, type Handlers } from './parts/RowActions';
-import { chatIn, type SchedRow } from './logic';
+import { chatIn, loopIn, type SchedRow } from './logic';
 import strings from './strings.en.json';
 
 beforeAll(async () => {
@@ -16,11 +16,10 @@ beforeAll(async () => {
 const atlas = fixtureWorld.computers[0]!;
 const REALM = fixtureWorld.realms[0]!.id;
 
-/** The menu of the loop "Watch the build", opened in the list or in the open schedule. */
+/** The menu of the open loop "Watch the build", opened by its address. */
 async function menuOf(state: string) {
-  const { router } = await renderPage(page, { path: '/schedules', state });
-  await userEvent.click((await screen.findAllByText('Watch the build'))[0]!);
-  await waitFor(() => expect((router.state.location.search as Record<string, unknown>).sel).toBeDefined());
+  const { router } = await renderPage(page, { path: '/schedules?sel=loop%3Asess_01%2Floop_1a2b3c4d', state });
+  await screen.findAllByText('Watch the build');
   await userEvent.click((await screen.findAllByRole('button', { name: 'More actions' })).at(-1)!);
   return { router, menu: within(await screen.findByRole('menu')) };
 }
@@ -41,6 +40,35 @@ describe('Open chat on a loop', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/bots'));
     expect((router.state.location.search as Record<string, unknown>).computer).toBe(atlas.id);
   }, 30000);
+});
+
+describe('A press on a loop', () => {
+  const press = async (state: string) => {
+    const { router } = await renderPage(page, { path: '/schedules?view=all&kind=loops', state });
+    await userEvent.click((await screen.findAllByText('Watch the build'))[0]!);
+    return router;
+  };
+  it('opens its own page, by its realm, chat and id', async () => {
+    const router = await press('loop-chat');
+    await waitFor(() => expect(router.state.location.pathname).toBe('/ai/auto/loops'));
+    expect((router.state.location.search as Record<string, unknown>).sel).toBe(`atlas.${atlas.id.slice(-12)}~${REALM}/sess_01/loop_1a2b3c4d`);
+  }, 30000);
+
+  it('that names no realm opens here, with what this page can do', async () => {
+    const router = await press('many');
+    await waitFor(() => expect((router.state.location.search as Record<string, unknown>).sel).toBe('loop:sess_01/loop_1a2b3c4d'));
+    expect(router.state.location.pathname).toBe('/schedules');
+  }, 30000);
+
+  it('has an address only where its chat has one, and a name of its own', () => {
+    const at = { id: atlas.id, name: 'atlas' };
+    const row = (ref: SchedRow['ref'], src: SchedRow['src'] = 'loop') => ({ src, ref });
+    const to = new URL(loopIn(row({ sid: 's-1', realm: 'global', loop: 'loop_1' }), at), 'http://hub');
+    expect(to.pathname).toBe('/ai/auto/loops');
+    expect(to.searchParams.get('sel')).toBe(`atlas.${atlas.id.slice(-12)}~global/s-1/loop_1`);
+    for (const ref of [{ sid: 's-1', loop: 'loop_1' }, { sid: 's-1', realm: REALM }, { sid: 's-1', realm: REALM, loop: '' }, { sid: 's-1', realm: REALM, loop: 'loop_1', computer: 'another' }]) expect(loopIn(row(ref), at), JSON.stringify(ref)).toBe('');
+    expect(loopIn(row({ sid: 's-1', realm: REALM, loop: 'loop_1' }, 'cron'), at)).toBe('');
+  });
 });
 
 describe('which way a loop offers', () => {

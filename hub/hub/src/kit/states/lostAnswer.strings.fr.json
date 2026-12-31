@@ -1,0 +1,10 @@
+{
+  "title": "La demande a peut-être abouti",
+  "sent": "Votre demande a été envoyée, mais aucune réponse n’a été reçue.",
+  "only": "« Revérifier » ne fait que vérifier et n’envoie rien.",
+  "check": "Revérifier",
+  "resend": "Renvoyer la même demande",
+  "resendIn": "Renvoyer dans {{s}} s",
+  "once": "Un nouvel envoi ne peut pas vous débiter deux fois.",
+  "more": "Plus d’options pour cette demande"
+}

@@ -10,6 +10,7 @@
   "not_realm_member": "{{computer}} non fa parte dell'area {{realm}}",
   "fleet_disabled": "Memoria condivisa disattivata su {{computer}}. La memoria è locale",
   "realm_blocked": "La memoria dell'area {{realm}} è bloccata",
+  "rule": "Una regola di accesso su {{host}} chiede ai visitatori di accedere e così anche l'agente non arriva alla memoria che si trova lì. Ciò che è salvato lì resta.",
   "cold": "La memoria dell'area {{realm}} al momento non è collegata su {{computer}}. Si collega quando l'area è in uso su {{computer}}.",
   "unreachable": "Memoria al momento irraggiungibile",
   "on": "memoria attiva",

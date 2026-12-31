@@ -9,11 +9,12 @@ import { act, cleanup, render, screen, userEvent, within } from '@app/testing';
 import { CoreQueryProvider, queryClient, useComputerBots } from '@core';
 import { boot, calls, onFetch, settle } from '@core/test/env';
 import kitStates from '@kit/states/strings.en.json';
-import kit from '@kit/strings.en.json';
+import lost$ from '@kit/states/lostAnswer.strings.en.json';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { registerTargets, useCreateBot, type Change, type Computer, type NewBotResult, type NewBotVars } from './data';
-import { NewBotDrawer } from './parts/NewBotDrawer';
+import { NewBotWindow } from './parts/newbot2/NewBotWindow';
+import words from './parts/newbot2/strings.en.json';
 import strings from './strings.en.json';
 
 const R1 = 'aaaaaaaaaaaaaaaaaaaaaaa1';
@@ -28,7 +29,7 @@ let borealis!: Change<NewBotResult, NewBotVars>;
 function Page() {
   atlas = useCreateBot('c1');
   borealis = useCreateBot('c2');
-  return <NewBotDrawer open onClose={() => undefined} computers={computers} realms={[]} bots={[]} models={[]} offer={undefined} initialComputer="c1" onOpenBot={() => undefined} />;
+  return <NewBotWindow open onClose={() => undefined} computers={computers} realms={[]} bots={[]} models={[]} offer={undefined} initialComputer="c1" onOpenBot={() => undefined} />;
 }
 async function show(page = <Page />): Promise<void> {
   const router = createRouter({ routeTree: createRootRoute({ component: () => page }), history: createMemoryHistory({ initialEntries: ['/bots'] }) });
@@ -52,14 +53,20 @@ async function press(computerId: 'c1' | 'c2') {
   });
   return r!;
 }
-/** The drawer's warning: its title, and its Stop tracking. */
-const warned = () => screen.queryAllByText(strings['newBot.maybe']).length > 0;
-const stopButton = () => screen.queryByRole('button', { name: kitStates['err.stopTracking'] });
+/** The window's warning (kit LostAnswer): its title, and the menu that holds Stop tracking. */
+const warned = () => screen.queryAllByText(lost$.title).length > 0;
+const stopButton = () => screen.queryByRole('button', { name: lost$.more });
 const createButton = () => screen.getByRole('button', { name: strings['newBot.create'] });
+/** While the answer is unknown there is no Create at all, only Close and Check again. */
+const noCreate = () => {
+  expect(screen.queryByRole('button', { name: strings['newBot.create'] })).toBeNull();
+  expect(screen.getByRole('button', { name: lost$.check })).toBeInTheDocument();
+};
 const picker = () => screen.getByRole('button', { name: new RegExp(strings['picker.computer.label']) });
-/** The banner's Stop tracking, then the kit's warning confirmed. */
+/** The bar's menu, its Stop tracking, then the kit's warning confirmed. */
 async function stopTracking() {
-  await userEvent.click(await screen.findByRole('button', { name: kitStates['err.stopTracking'] }));
+  await userEvent.click(await screen.findByRole('button', { name: lost$.more }));
+  await userEvent.click(await screen.findByRole('menuitem', { name: kitStates['err.stopTracking'] }));
   await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: kitStates['outcome.pending.dismissConfirm'] }));
   await act(async () => {
     await settle();
@@ -95,7 +102,7 @@ describe("New Bot: the warning is the drawer's computer's own", () => {
     expect((await press('c1')).outcome).toBe('pending');
     expect((await press('c2')).outcome).toBe('pending');
     expect(creates()).toBe(2);
-    expect(await screen.findByRole('button', { name: kitStates['err.stopTracking'] })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: lost$.more })).toBeInTheDocument();
     await stopTracking();
     expect(stopButton()).toBeNull();
     expect(warned()).toBe(false);
@@ -113,9 +120,9 @@ describe("New Bot: the warning is the drawer's computer's own", () => {
     expect(stopButton()).toBeNull();
     await userEvent.click(picker());
     await userEvent.click(within(await screen.findByRole('dialog', { name: strings['picker.computer.label'] })).getByText('Borealis'));
-    expect(await screen.findByRole('button', { name: kitStates['err.stopTracking'] })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: lost$.more })).toBeInTheDocument();
     expect(warned()).toBe(true);
-    expect(createButton()).toBeDisabled();
+    noCreate();
     await stopTracking();
     expect(stopButton()).toBeNull();
     expect((await press('c2')).outcome).toBe('pending');
@@ -143,7 +150,7 @@ describe('New Bot: Check again after a lost answer', () => {
     const [open, setOpen] = useState(true);
     atlas = useCreateBot('c1');
     useComputerBots({ project: { id: 'p1' }, container: { id: 'c1', server_name: 'srv-c1' } });
-    return <NewBotDrawer open={open} onClose={() => { closed += 1; setOpen(false); }} computers={[on]} realms={[]} bots={[]} models={[]} offer={undefined} initialComputer="c1" onOpenBot={(key) => opened.push(key)} />;
+    return <NewBotWindow open={open} onClose={() => { closed += 1; setOpen(false); }} computers={[on]} realms={[]} bots={[]} models={[]} offer={undefined} initialComputer="c1" onOpenBot={(key) => opened.push(key)} />;
   }
   /** The drawer on Atlas with a create whose answer was lost, sent as the form sends it. */
   async function lost(o: Partial<NewBotVars> = {}, on: Computer = computers[0]!) {
@@ -153,10 +160,10 @@ describe('New Bot: Check again after a lost answer', () => {
       await settle();
     });
     expect(warned()).toBe(true);
-    expect(createButton()).toBeDisabled();
+    noCreate();
   }
   async function checkAgain() {
-    await userEvent.click(screen.getByRole('button', { name: kit['outcome.pending.check'] }));
+    await userEvent.click(screen.getByRole('button', { name: lost$.check }));
     await act(async () => {
       for (let i = 0; i < 20; i++) await settle();
     });
@@ -167,7 +174,8 @@ describe('New Bot: Check again after a lost answer', () => {
     await lost();
     await checkAgain();
     expect(warned()).toBe(true);
-    expect(createButton()).toBeDisabled();
+    expect(screen.getByText(words['lost.notYet'])).toBeInTheDocument();
+    noCreate();
     expect(opened).toEqual([]);
     listed = [support];
     await checkAgain();

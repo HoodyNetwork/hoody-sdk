@@ -3,14 +3,14 @@
  Computers             │  Chief  ● Waiting for you                                                         [■ Stop] [⋯]
  Files                 │  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off
 ▌Bots                  │
- Email               3 │   Messages 2 waiting   Tasks · 2   Chat apps !Telegram !Slack ‖Discord   Link and keys
- Domains               │  ─────────────────────────────────━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━───────────────────────
+ Email               3 │   Messages 2 waiting   Tasks · 2   Files   Chat apps !!‖   Link and keys
+ Domains               │  ─────────────────────────────────────────━━━━━━━━━━━━━━━─────────────────────────────────────
  Board                 │    │ ◆ Chief waits for your OK: npm install && npm run build                  1 more [Show]
  Demo                  │
  Vault                 │    ── Chat apps ───────────────────────────────────── [‖ Pause all]  + Add a chat app  [⋯] ─
                        │    3 apps · 4 people · 3 chats
 On atlas ▾             │      App                    Kind     State        Needs you
- Programs              │      Support chat           Telegram ● Running    No home chat        [Choose a home chat] ⋯
+ Programs & apps       │      Support chat           Telegram ● Running    No home chat        [Choose a home chat] ⋯
  Schedules             │      Team workspace         Slack    ● No owner   No owner yet                [Owner code] ⋯
  Scripts               │      Community server       Discord  ● Paused     Nothing                         [Manage] ⋯
  Logs                  │

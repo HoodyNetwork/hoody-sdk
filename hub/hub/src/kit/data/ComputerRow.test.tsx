@@ -1,4 +1,4 @@
-// The Hub's one computer row: the letter in the computer's colour is decoration, the state is always said in words, the
+// The Hub's one computer row: the sign in the computer's colour is decoration, the state is always said in words, the
 // server's name shows when it is given, and the words for the states are the same nine in every language.
 import { render, screen, within } from '@testing-library/react';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -19,22 +19,26 @@ describe('ComputerRow', () => {
     expect(screen.getByText('Running')).toBeVisible();
   });
 
-  it('draws the letter for the eye only, with the computer’s own colour on it', () => {
+  it('the flag says what the place beside it does not: the side or the country, nothing for a city that is its country', () => {
+    const at = (place: string, flag: string) => <ComputerRow computer={{ name: 'atlas', state: 'running', place, flag }} />;
+    render(<>{at('Ashburn · Vivid Hawk', 'US')}{at('Frankfurt · Bright Lynx', '🇩🇪')}{at('Singapore · Swift Otter', 'SG')}</>);
+    expect(screen.getAllByRole('img').map((x) => x.getAttribute('aria-label'))).toEqual(['US East', 'Germany']);
+  });
+
+  it('draws the sign for the eye only, in the computer’s own colour', () => {
     const { container } = render(<ComputerLetter name="atlas" color="#3b82f6" />);
     const drawn = container.firstElementChild as HTMLElement;
     expect(drawn).toHaveAttribute('aria-hidden', 'true');
-    // A picture, no text: a button that holds it is named by the words it shows, and "Aatlas" is never copied.
-    expect(drawn).toHaveAttribute('data-letter', 'A');
-    expect(drawn.style.getPropertyValue('--computer-letter')).toBe('"A"');
+    // A picture, no text: a button that holds it is named by the words it shows, and a copied row starts with the name.
     expect(container.textContent).toBe('');
-    expect(readFileSync(join(__dirname, 'ComputerRow.module.css'), 'utf8')).toMatch(/\.letter > \[data-monogram\]::before \{\s*content: var\(--computer-letter\);/);
-    expect(container.querySelector('[data-computer-color]')).toHaveAttribute('data-computer-color', '#3B82F6');
+    expect(drawn.querySelector('svg')).not.toBeNull();
+    expect(drawn).toHaveAttribute('data-computer-color', '#3B82F6');
   });
 
-  it('a colour that is not a hex colour draws the letter alone and reaches no style', () => {
+  it('a colour that is not a hex colour draws the sign in grey and reaches no style', () => {
     for (const color of ['red;x:url(y)', 'nope', null, undefined]) {
       const { container, unmount } = render(<ComputerLetter name="atlas" color={color} />);
-      expect(container.firstElementChild).toHaveAttribute('data-letter', 'A');
+      expect(container.querySelector('svg')).not.toBeNull();
       expect(container.querySelector('[data-computer-color]')).toBeNull();
       expect(container.innerHTML).not.toContain('url(');
       unmount();
@@ -80,7 +84,7 @@ describe('ComputerStatePill', () => {
     }
     expect(seen.size).toBe(STATES.length);
     expect(Object.fromEntries(STATES.filter((s) => COMPUTER_STATE_TONE[s] !== 'neutral').map((s) => [s, COMPUTER_STATE_TONE[s]])))
-      .toEqual({ running: 'ok', failed: 'danger', expired: 'danger', unknown: 'warn' });
+      .toEqual({ running: 'ok', silent: 'warn', failed: 'danger', expired: 'danger', unknown: 'warn' });
   });
 
   it('a name or a place of several lines that runs against the page stays at its letter or flag', () => {

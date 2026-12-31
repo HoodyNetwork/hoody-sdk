@@ -11,7 +11,7 @@ import { keys, resetFixtureServer, sent } from "./fixtures";
 import page from "./page";
 import { routes } from "./routes";
 import strings from "./strings.en.json";
-import { inspPane, pickInsp } from "./testInsp";
+import { inspPane, openKey, pickInsp, railLine } from "./testInsp";
 
 afterEach(() => {
   cleanup();
@@ -35,16 +35,8 @@ const list = reply(routes.list, async (): Promise<FixtureAnswer<never>> => {
   return { status: 200, body: { data: keys.filter((r) => !(sent.remove > 0 && r.id === first)), truncated: false } } as never;
 });
 
-const open = async (name: RegExp) =>
-  waitFor(
-    async () => {
-      const row = screen.getByRole("row", { name });
-      if (row.getAttribute("aria-selected") !== "true") await userEvent.click(row);
-      expect(screen.getByRole("row", { name })).toHaveAttribute("aria-selected", "true");
-    },
-    { timeout: 10000, interval: 300 },
-  );
-const paneTitle = () => inspPane().querySelector("h2[data-hub-title]")?.textContent ?? "";
+const open = openKey;
+const paneTitle = () => inspPane().querySelector("h2")?.textContent ?? "";
 
 describe("keys: a proved delete closes only its own pane", () => {
   it("Check again in ci-deploy's pane, sdk-readonly opened while it reads: sdk-readonly's pane stays", async () => {
@@ -67,9 +59,10 @@ describe("keys: a proved delete closes only its own pane", () => {
     await waitFor(() => expect(paneTitle()).toMatch(/sdk-readonly/), { timeout: 8000 });
     // The read proves ci-deploy gone.
     act(() => hold.release());
-    await waitFor(() => expect(screen.queryByRole("row", { name: /ci-deploy/ })).toBeNull(), { timeout: 10000 });
+    // Beside an open key the keys are lines, not table rows.
+    await waitFor(() => expect(screen.queryByRole("button", { name: /ci-deploy/ })).toBeNull(), { timeout: 10000 });
     await new Promise((r) => setTimeout(r, 300));
-    expect(screen.getByRole("row", { name: /sdk-readonly/ })).toHaveAttribute("aria-selected", "true");
+    expect(railLine(/sdk-readonly/)).toBeInTheDocument();
     expect(paneTitle()).toMatch(/sdk-readonly/);
   }, 60000);
 

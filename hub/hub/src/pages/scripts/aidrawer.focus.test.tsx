@@ -1,4 +1,4 @@
-// Vitest on the Ask drawer's footer focus: the actions that swap in place (Send, Use this change, Stop) are each their own
+// Vitest on the buttons of the assistant (on the web it stands under the code; the terminal keeps the drawer): the actions that swap in place (Send, Use this change, Stop) are each their own
 // button, so a focused one that goes away never hands its focus to the action that takes its place. An Enter meant for
 // Send never lands on Stop (cancelling the ask just sent), and an Enter meant for Stop never lands on Send (asking again
 // over a proposal not yet read). Latency `normal` keeps the ask out long enough to look.
@@ -9,7 +9,7 @@ import strings from './strings.en.json';
 
 const open = async () => {
   await renderPage(page, { path: '/scripts?sel=atlas.00a1~weather.ts&ai=1', latency: 'normal' });
-  const d = await screen.findByRole('dialog', { name: strings['ai.title'] }, { timeout: 8000 });
+  const d = await screen.findByRole('region', { name: strings['ai.title'] }, { timeout: 8000 });
   await within(d).findByRole('textbox', { name: strings['ai.ask'] }, { timeout: 8000 });
   return d;
 };

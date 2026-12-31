@@ -10,7 +10,7 @@
  Vault                 │  No problems found in the code.                                                              █
                        │                                                                                              █
 On atlas ▾             │  Where it answers                                                                            █
- Programs              │  At               /notes                                                                     █
+ Programs & apps       │  At               /notes                                                                     █
  Schedules             │  On               atlas                                                                      █
 ▌Scripts               │  Runs             Only when its address is called                                            █
  Logs                  │  Who can call it  Anyone with the address (no key)                                           █

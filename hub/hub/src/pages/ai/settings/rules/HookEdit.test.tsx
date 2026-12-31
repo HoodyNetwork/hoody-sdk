@@ -9,8 +9,9 @@ import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { queryClient, useCurrentComputer, useRealms } from '@core';
 import { boot, calls, onFetch, settle, type Reply } from '@core/test/env';
-import type { LeaseHandle, LeaseManager, LeaseRef } from '@kit';
+import { interpolate, type LeaseHandle, type LeaseManager, type LeaseRef } from '@kit';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { isOff, rowAct, rowOf as row } from '../testing';
 import { HooksSection } from './Hooks';
 import { PlaceBar, PlaceProvider } from './Place';
 import { createSettingsSessions, setSettingsSessionsForTests, type SessionApi, type SettingsSessions } from './Session';
@@ -19,6 +20,7 @@ import kitStates from '@kit/states/strings.en.json';
 import overlayWords from '@kit/overlays/strings.en.json';
 import askStrings from './HookAsk.strings.en.json';
 import es from './HookEdit.strings.en.json';
+import rs from './Rules.strings.en.json';
 
 const R1 = 'aaaaaaaaaaaaaaaaaaaaaaa1';
 const FOLDER = '/home/ada/shop';
@@ -29,7 +31,7 @@ type Hook = (c: { url: URL; method: string; body: Record<string, unknown> | null
 type Over = Partial<Record<'list' | 'begin' | 'toggle' | 'remove' | 'disable' | 'upsert' | 'test', Hook>>;
 let over: Over = {};
 /** The body of the held notice; its title ("This may have gone through") is a second element, so the words alone match twice. */
-const HELD = /Outcome unknown: a hook change .* may have gone through/;
+const HELD = /A hook change .* may have gone through/;
 let seq = 0;
 
 interface H { event: string; matcher?: string; command: string; source: string; disabled?: boolean; label?: string; description?: string; timeout?: number; when?: unknown }
@@ -49,11 +51,13 @@ let created = 0;
 let closed: string[] = [];
 /** Whether the scripted agent lists call_when in GET /version. */
 let callWhen = true;
+/** The agent does not open a settings chat now (it is only coming up). */
+let refuseSessions = false;
 function sessions(): SettingsSessions {
   const api: SessionApi = {
     status: async () => ({ connected: true, account_id: 'acct', auth_active: true, owner_fingerprint: 'fp', restriction: 'none' }),
     version: async () => ({ session_protocol_version: 3, capabilities: ['turn_idempotency', 'session_state', 'gate_envelope', 'computer_binding', ...(callWhen ? ['call_when'] : [])].map((name) => ({ name, supported: true, available: true })) }),
-    create: async (a) => { created++; return { session_id: `s${created}`, started: { realm_selector: a.realm, computer_id: 'c1', owner_fingerprint: 'fp' } }; },
+    create: async (a) => { if (refuseSessions) throw Object.assign(new Error('x'), { status: 503, code: 'unavailable' }); created++; return { session_id: `s${created}`, started: { realm_selector: a.realm, computer_id: 'c1', owner_fingerprint: 'fp' } }; },
     close: async (_a, sid) => { closed.push(sid); },
   };
   const leases: LeaseManager = {
@@ -96,15 +100,7 @@ const listBody = () => ({
   files,
   trust,
 });
-const row = (el: HTMLElement): HTMLElement => {
-  let n: HTMLElement | null = el;
-  while (n && !n.querySelector('[data-row-menu]')) n = n.parentElement;
-  return n as HTMLElement;
-};
-const rowMenu = async (text: string, item: string) => {
-  await userEvent.click(row(await screen.findByText(text)).querySelector('[data-row-menu] button') as HTMLElement);
-  await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(item) }));
-};
+const rowMenu = async (text: string, item: string) => { await userEvent.click(await rowAct(row(await screen.findByText(text)), item)); };
 
 let mgr: SettingsSessions;
 beforeEach(() => {
@@ -115,6 +111,7 @@ beforeEach(() => {
   created = 0;
   closed = [];
   callWhen = true;
+  refuseSessions = false;
   stale = false;
   trust = { state: 'ok', hash: 'h1' };
   files = [
@@ -175,6 +172,7 @@ beforeEach(() => {
       });
     }
     if (p.endsWith('/hooks') && c.method === 'GET') return hit('list', () => ({ status: 200, body: listBody() }));
+    if (p === '/tools') return { status: 200, body: { items: [{ name: 'bash', description: 'Run a command', read_only: false }, { name: 'read_file', description: 'Read a file', read_only: true }], meta: { total: 2 } } };
     if (p.endsWith('/hooks/rules')) return { status: 200, body: { status: 'ok', rules: { live: [], scopes: [], rules_complete: true } } };
     return { status: 404, body: {} };
   });
@@ -182,8 +180,23 @@ beforeEach(() => {
 afterEach(() => { cleanup(); mgr.reset(); setSettingsSessionsForTests(null); });
 
 const label = (k: string) => new RegExp('^' + (es as Record<string, string>)[k]!.replace(/[()]/g, '\\$&'));
+const showTimeout = async (dlg: HTMLElement) => {
+  if (!within(dlg).queryByRole('textbox', { name: label('field.timeout') })) {
+    await userEvent.click(within(dlg).getByRole('button', { name: new RegExp(`^(${es['field.more']}|${es['field.moreOther']})`) }));
+  }
+};
 const box = (dlg: HTMLElement, k: string) => within(dlg).getByRole('textbox', { name: label(k) }) as HTMLInputElement;
+const toolPick = (dlg: HTMLElement) => within(dlg).queryByRole('combobox', { name: new RegExp(`^${rs['dlg.toolsPick']}`) });
 const setBox = async (dlg: HTMLElement, k: string, v: string) => {
+  // The tool and the time limit stand in one fold.
+  if (k === 'field.matcher' || k === 'field.timeout') await showTimeout(dlg);
+  // The tool is picked as in a rule: the names there go, the new one is typed and added.
+  if (k === 'field.matcher' && toolPick(dlg)) {
+    for (const b of within(dlg).queryAllByRole('button', { name: /^Remove / })) await userEvent.click(b);
+    if (v !== '') await userEvent.type(toolPick(dlg)!, `${v}{Enter}`);
+    await flush();
+    return;
+  }
   const el = box(dlg, k);
   await userEvent.clear(el);
   if (v !== '') await userEvent.type(el, v);
@@ -202,8 +215,15 @@ const stopTracking2 = async () => {
   await flush();
 };
 const ops = () => begins().map((c) => (c.body as { op: string }).op);
-const HELD_ADD = /Outcome unknown: a hook change \(add or change\) may have gone through/;
-const HELD_DEL = /Outcome unknown: a hook change \(delete\) may have gone through/;
+const HELD_ADD = /A hook change \(add or change\) may have gone through/;
+const HELD_DEL = /A hook change \(remove\) may have gone through/;
+
+const add = async () => {
+  await userEvent.click(await screen.findByRole('button', { name: es['toolbar.add'] }));
+  // Add asks how first; by hand is the hook editor.
+  await userEvent.click(await screen.findByRole('button', { name: new RegExp(`^${askStrings['how.self']}`) }));
+  return screen.findByRole('dialog');
+};
 
 describe('hook editor: editing in place', () => {
   it('a label change is ONE upsert, one nonce of op upsert, the timeout always sent, and no delete', async () => {
@@ -226,6 +246,7 @@ describe('hook editor: editing in place', () => {
     hooks = [{ event: 'PreToolUse', matcher: 'Bash', command: './guard.sh', source: U, label: 'Guard shell', timeout: 20 }];
     await show();
     const dlg = await edit('Guard shell');
+    await showTimeout(dlg);
     expect(box(dlg, 'field.timeout').value).toBe('20');
     await setBox(dlg, 'field.name', 'Guard the shell');
     await press(dlg, es['save.update']);
@@ -234,12 +255,6 @@ describe('hook editor: editing in place', () => {
 });
 
 describe('hook editor: adding a hook', () => {
-  const add = async () => {
-    await userEvent.click(await screen.findByRole('button', { name: es['toolbar.add'] }));
-    // Add asks how first; by hand is the hook editor.
-    await userEvent.click(await screen.findByRole('button', { name: new RegExp(`^${askStrings['how.self']}`) }));
-    return screen.findByRole('dialog');
-  };
   it('ONE upsert with name, description and the timeout, on a nonce of op upsert for the file', async () => {
     await show();
     await screen.findByText('Guard shell');
@@ -247,6 +262,7 @@ describe('hook editor: adding a hook', () => {
     await setBox(dlg, 'field.command', './fmt.sh');
     await setBox(dlg, 'field.name', 'Format');
     await setBox(dlg, 'field.description', 'Formats files after an edit');
+    await showTimeout(dlg);
     await setBox(dlg, 'field.timeout', '30');
     await press(dlg, es['save.create']);
     expect(ops()).toEqual(['upsert']);
@@ -261,9 +277,18 @@ describe('hook editor: adding a hook', () => {
     const dlg = await add();
     // before anything is typed, the three fields a new hook needs are marked as needed; the others are not.
     for (const k of ['field.command', 'field.name', 'field.description']) expect(box(dlg, k), k).toBeRequired();
-    for (const k of ['field.matcher', 'field.timeout']) expect(box(dlg, k), k).not.toBeRequired();
+    // Nothing is called wrong yet: the foot says what to write.
+    expect(within(dlg).getByRole('button', { name: es['save.create'] })).toHaveAccessibleDescription(es['save.first']);
+    await showTimeout(dlg);
+    expect(toolPick(dlg)).not.toBeRequired();
+    expect(box(dlg, 'field.timeout')).not.toBeRequired();
     await setBox(dlg, 'field.command', './fmt.sh');
+    // A field the person has not been in yet is not called wrong; one that was emptied again is.
+    expect(within(dlg).queryByText(es['problem.name_missing'])).toBeNull();
+    await setBox(dlg, 'field.name', 'F');
+    await setBox(dlg, 'field.name', '');
     expect(within(dlg).getAllByText(es['problem.name_missing']).length).toBeGreaterThan(0);
+    expect(within(dlg).queryByText(es['problem.desc_missing'])).toBeNull();
     expect(within(dlg).getByRole('button', { name: es['save.create'] })).toHaveAttribute('aria-disabled', 'true');
     expect(within(dlg).getByRole('button', { name: es['save.create'] })).toHaveAccessibleDescription(es['save.need']);
     expect(begins()).toHaveLength(0);
@@ -280,6 +305,42 @@ describe('hook editor: adding a hook', () => {
     expect(within(dlg).getByText(es['refuse.collision'])).toBeInTheDocument();
     expect(within(dlg).getByRole('button', { name: es['save.create'] })).toBeDisabled();
     expect(begins()).toHaveLength(0);
+  });
+});
+
+describe('hook editor: which tools it is for', () => {
+  it('several tools are picked or typed as in a rule, sent as one matcher, and named in the closed fold', async () => {
+    await show();
+    await screen.findByText('Guard shell');
+    const dlg = await add();
+    await setBox(dlg, 'field.command', './fmt.sh');
+    await setBox(dlg, 'field.name', 'F');
+    await setBox(dlg, 'field.description', 'Formats');
+    await showTimeout(dlg);
+    await userEvent.click(toolPick(dlg)!);
+    await userEvent.click(await screen.findByRole('option', { name: /^bash/ }));
+    await flush();
+    await userEvent.type(toolPick(dlg)!, 'mcp__gh__push{Enter}');
+    await userEvent.click(await within(dlg).findByRole('button', { name: 'mcp__gh__push' }));
+    expect(await screen.findByText(interpolate(rs['dlg.notFound'], { computer: 'atlas' }))).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    await setBox(dlg, 'field.timeout', '30');
+    const fold = within(dlg).getByRole('button', { name: new RegExp(`^${es['field.more']}`) });
+    await userEvent.click(fold);
+    expect(fold).toHaveAttribute('aria-expanded', 'false');
+    expect(within(dlg).getByText('bash, mcp__gh__push · 30 s')).toBeInTheDocument();
+    await press(dlg, es['save.create']);
+    expect((writes()[0]!.body as { matcher: string }).matcher).toBe('bash|mcp__gh__push');
+  });
+  it('a stored pattern stays one text and is saved as it stands', async () => {
+    hooks = [{ event: 'PreToolUse', matcher: '^(edit|write)_file$', command: './guard.sh', source: U, label: 'Guard shell' }];
+    await show();
+    const dlg = await edit('Guard shell');
+    expect(toolPick(dlg)).toBeNull();
+    expect(box(dlg, 'field.matcher').value).toBe('^(edit|write)_file$');
+    await setBox(dlg, 'field.name', 'Guard');
+    await press(dlg, es['save.update']);
+    expect((writes()[0]!.body as { matcher: string }).matcher).toBe('^(edit|write)_file$');
   });
 });
 
@@ -347,7 +408,7 @@ describe('hook editor: replacing a hook: add the new one, then remove the old on
     await show();
     const dlg = await edit('Guard shell');
     await replace(dlg, './guard2.sh');
-    expect(screen.getByText('1. Add the new hook: outcome unknown')).toBeInTheDocument();
+    expect(screen.getByText('1. Add the new hook: may have gone through')).toBeInTheDocument();
     // The delete is never attempted, not merely refused by the lock.
     expect(screen.getByText(new RegExp(`^2\\. .*: ${es['state.skipped']}$`))).toBeInTheDocument();
     expect(screen.getByText(es['ran.unknownAdd'])).toBeInTheDocument();
@@ -357,8 +418,7 @@ describe('hook editor: replacing a hook: add the new one, then remove the old on
     await flush();
     expect(await screen.findByText(HELD_ADD)).toBeInTheDocument();
     // The held add holds the whole file: the toggle and the delete of every hook wait too (one lock per file).
-    await userEvent.click(row(await screen.findByText('Guard shell')).querySelector('[data-row-menu] button') as HTMLElement);
-    expect(await screen.findByRole('menuitem', { name: new RegExp(strings.turnOff) })).toHaveAttribute('aria-disabled', 'true');
+    expect(isOff(await rowAct(row(await screen.findByText('Guard shell')), strings.turnOff))).toBe(true);
     await userEvent.keyboard('{Escape}');
     await userEvent.click(screen.getByRole('button', { name: /Check again/ }));
     await flush();
@@ -378,8 +438,7 @@ describe('hook editor: replacing a hook: add the new one, then remove the old on
     cleanup();
     await flush();
     await show();
-    await userEvent.click(row(await screen.findByText('Guard shell')).querySelector('[data-row-menu] button') as HTMLElement);
-    expect(await screen.findByRole('menuitem', { name: new RegExp(strings.turnOff) })).toHaveAttribute('aria-disabled', 'true');
+    expect(isOff(await rowAct(row(await screen.findByText('Guard shell')), strings.turnOff))).toBe(true);
     expect(writes()).toHaveLength(1);
   });
   it('the add went through and the delete was refused: "the old one is still there", and ONE explicit button sends a fresh delete once', async () => {
@@ -404,7 +463,7 @@ describe('hook editor: replacing a hook: add the new one, then remove the old on
     await replace(dlg, './guard2.sh');
     expect(screen.getByText(es['ran.unknownRemove'])).toBeInTheDocument();
     expect(screen.getByText('1. Add the new hook: done')).toBeInTheDocument();
-    expect(screen.getByText('2. Remove the old hook: outcome unknown')).toBeInTheDocument();
+    expect(screen.getByText('2. Remove the old hook: may have gone through')).toBeInTheDocument();
     expect(screen.queryByText(es['ran.replaced'])).toBeNull();
     expect(writes().map((c) => c.method)).toEqual(['PUT', 'DELETE']);
     await userEvent.click(within(dlg).getByRole('button', { name: es.close }));
@@ -441,8 +500,7 @@ describe('hook editor: replacing a hook: add the new one, then remove the old on
     await rowMenu('Guard shell', strings.turnOff);
     await screen.findByText(HELD);
     expect(screen.getByRole('button', { name: es['toolbar.add'] })).toBeDisabled();
-    await userEvent.click(row(await screen.findByText('Guard shell')).querySelector('[data-row-menu] button') as HTMLElement);
-    expect(await screen.findByRole('menuitem', { name: new RegExp(es['row.edit'].replace('…', '')) })).toHaveAttribute('aria-disabled', 'true');
+    expect(isOff(await rowAct(row(await screen.findByText('Guard shell')), es['row.edit'].replace('…', '')))).toBe(true);
   });
   it('a settings chat lost between the steps is honest: step 2 is not sent, never "done"', async () => {
     let n = 0;
@@ -634,6 +692,49 @@ describe('hook editor: holds, refusals and stale answers', () => {
 const whenLine = (atoms: string): string => `Runs only when: ${atoms}`;
 // A Stop or SubagentStop hook may carry `when` (call_when). An update in place sends no `when` (the agent keeps the stored one);
 // the add of a replace carries the old hook's condition, and only to an agent that lists call_when.
+describe('hook editor: the agent was restarted under an open editor', () => {
+  const again = async () => {
+    await act(async () => { await queryClient.refetchQueries().catch(() => undefined); });
+    await flush();
+  };
+  const lostOne = (then: Reply | undefined) => (x: { url: URL }): Reply | undefined => (x.url.searchParams.get('session_id') === 's1' ? { status: 404, body: { error: 'x', code: 'not_found' } } : then);
+
+  it('the session is gone and the first read on the new one fails: what was typed stays, and the failure is said', async () => {
+    await show();
+    const dlg = await edit('Guard shell');
+    await setBox(dlg, 'field.command', './guard2.sh');
+    over.list = lostOne({ status: 503, body: { error: 'x', code: 'unavailable' } });
+    await again();
+    expect(created).toBe(2);
+    expect(box(screen.getByRole('dialog'), 'field.command')).toHaveValue('./guard2.sh');
+    expect(screen.getByText(strings.loadFailed)).toBeInTheDocument();
+    over.list = lostOne(undefined);
+    await again();
+    expect(screen.queryByText(strings.loadFailed)).toBeNull();
+    expect(box(screen.getByRole('dialog'), 'field.command')).toHaveValue('./guard2.sh');
+  });
+
+  it('no new session can be had yet: what was typed stays, and Refresh tries for one again', async () => {
+    await show();
+    const dlg = await edit('Guard shell');
+    await setBox(dlg, 'field.command', './guard2.sh');
+    over.list = lostOne(undefined);
+    refuseSessions = true;
+    await again();
+    expect(screen.getByText(strings['session.title'])).toBeInTheDocument();
+    expect(box(screen.getByRole('dialog'), 'field.command')).toHaveValue('./guard2.sh');
+    refuseSessions = false;
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: overlayWords.cancel }));
+    await userEvent.click(await screen.findByRole('button', { name: overlayWords.discard }));
+    await flush();
+    await userEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+    await flush();
+    expect(screen.queryByText(strings['session.title'])).toBeNull();
+    expect(screen.getByText('Guard shell')).toBeInTheDocument();
+    expect(created).toBe(2);
+  });
+});
+
 describe('hook conditions (call_when)', () => {
   const W = ['+edit_file|write_file', '-bash(command=\\bgo test\\b):success'];
   const line = whenLine(W.join(', '));

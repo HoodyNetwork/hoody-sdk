@@ -1,0 +1,14 @@
+{
+  "started": "Dimulai",
+  "group.needs": "Perlu tindakan Anda",
+  "group.works": "Sedang bekerja",
+  "group.done": "Selesai untuk saat ini",
+  "finished_other": "{{count}} tugas selesai",
+  "below_other": "{{count}} tugas di bawah",
+  "all": "Tampilkan semua ({{count}})",
+  "fewer": "Tampilkan lebih sedikit",
+  "zoom": "{{pct}}%",
+  "zoomIn": "Perbesar",
+  "zoomOut": "Perkecil",
+  "fit": "Tampilkan semua"
+}

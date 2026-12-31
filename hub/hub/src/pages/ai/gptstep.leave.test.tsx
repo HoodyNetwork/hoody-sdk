@@ -80,7 +80,7 @@ async function step(api: Api) {
       <GptStep onSigned={vi.fn()} onBack={vi.fn()} />
     </AiProvider>,
   );
-  expect(await screen.findByText(strings['gpt.steps'])).toBeInTheDocument();
+  expect(await screen.findByText(strings['gpt.waiting'], { exact: false })).toBeInTheDocument();
   return { view, reload: ctx.reload as ReturnType<typeof vi.fn> };
 }
 

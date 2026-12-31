@@ -1,7 +1,7 @@
 {
   "conv.add.attach": "添付",
   "conv.add.computer.title": "コンピューターからファイルを添付",
-  "conv.add.computer.note": "各ファイルを1回読み取ってメッセージに追加します。この時点では何も送信されません。画像は1枚あたり{{img}}まで添付できます。テキストファイルは1つあたり{{text}}までで、最大{{texts}}個です。",
+  "conv.add.computer.note": "まだ何も送信されません。画像は{{img}}まで、テキストファイルは1つあたり{{text}}までで、最大{{texts}}個です。",
   "conv.add.computer.chatFolder": "このチャットのフォルダー",
   "conv.add.computer.why.folder": "{{name}}は現在フォルダーです。その中からファイルを選んでください。",
   "conv.add.computer.why.missing": "{{name}}はそのフォルダーにありません。",
@@ -27,6 +27,7 @@
   "conv.add.notes.long": "何も添付されませんでした。次のノートはテキストが{{max}}を超えているため添付できません：{{names}}。",
   "conv.add.notes.over_other": "このメッセージには、あと{{count}}個のテキストファイルを添付できます。",
   "conv.add.notes.unread_other": "稼働中のコンピューター{{count}}台のノートを読み取れませんでした。",
+  "conv.add.notes.unreadOn": "{{computer}}のノートを読み取れませんでした。",
   "conv.add.notes.retry": "再試行",
   "conv.add.notes.failed": "ノートを読み取れなかったため、何も添付されませんでした。",
   "conv.add.url.title": "ウェブページを添付",

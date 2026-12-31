@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { accessOnWay, accessReadCount, accessSends, computers, resetAccess } from './fixtures';
 import { ON_WAY_LATE_MS, onWayAfter, ownRulesFrom, rulesFrom, stillOnWay } from './parts/access.logic';
-import { permissionsTesting, SLOW } from './permissions.testing';
+import { nowSays, permissionsTesting, SLOW } from './permissions.testing';
 import strings from './parts/AccessDrawer.strings.en.json';
 
 const { openPermissions } = permissionsTesting({ renderPage, screen, userEvent, waitFor });
@@ -52,7 +52,7 @@ describe('the Permissions tab', () => {
 
   it('after closing a computer: on its way first, "Now" only once the API says that it holds', async () => {
     const d = await openPermissions(THIRD);
-    await within(d).findByText(strings['acc.now.anyone'], undefined, { timeout: 30000 });
+    await within(d).findByText(nowSays('anyone', THIRD), undefined, { timeout: 30000 });
     await userEvent.click(within(d).getByRole('radio', { name: new RegExp(strings['acc.private']) }));
     accessOnWay.reads = 4;
     await userEvent.click(within(d).getByRole('button', { name: strings['acc.save'] }));
@@ -60,9 +60,9 @@ describe('the Permissions tab', () => {
     await waitFor(() => { expect(accessSends).toHaveLength(1); }, SLOW);
     expect(await within(d).findByText(strings['acc.way.soon'], undefined, SLOW)).toBeInTheDocument();
     expect(within(d).getByText(strings['acc.way.soonNext'])).toBeInTheDocument();
-    expect(d).not.toHaveTextContent(strings['acc.now.private']);
+    expect(d).not.toHaveTextContent(nowSays('private', THIRD));
     // Nobody presses anything: the page asks again by itself until it holds, and not after that.
-    expect(await within(d).findByText(strings['acc.now.private'], undefined, { timeout: 15000 })).toBeInTheDocument();
+    expect(await within(d).findByText(nowSays('private', THIRD), undefined, { timeout: 15000 })).toBeInTheDocument();
     expect(d).not.toHaveTextContent(strings['acc.way.soon']);
     const read = accessReadCount.n;
     await new Promise((done) => { setTimeout(done, 2600); });
@@ -73,7 +73,7 @@ describe('the Permissions tab', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     const d = await openPermissions(ATLAS, 'accessOnWay');
     expect(await within(d).findByText(strings['acc.way.soon'], undefined, { timeout: 30000 })).toBeInTheDocument();
-    expect(d).not.toHaveTextContent(strings['acc.now.myIp'].replace('{{ip}}', '203.0.113.7'));
+    expect(d).not.toHaveTextContent(nowSays('myIp', ATLAS, '203.0.113.7'));
     vi.setSystemTime(Date.now() + ON_WAY_LATE_MS + 1_000);
     expect(await within(d).findByText(strings['acc.way.late'], undefined, { timeout: 15000 })).toBeInTheDocument();
     expect(within(d).getByText(strings['acc.way.lateNext'])).toBeInTheDocument();

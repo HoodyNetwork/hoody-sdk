@@ -197,6 +197,15 @@ describe('a Bot that is in a Feed', () => {
     expect(router.state.location.href).toBe(before);
   }, 30000);
 
+  it('the Map in the sentence opens inside the Feed drawer and keeps the address of the chat', async () => {
+    const { router } = await onPhone('support-desk', 'nothingNew');
+    const before = router.state.location.href;
+    await userEvent.click(await screen.findByRole('link', { name: 'Map' }, { timeout: 5000 }));
+    expect(await screen.findByRole('heading', { name: 'Map' }, { timeout: 5000 })).toBeVisible();
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    expect(router.state.location.href).toBe(before);
+  }, 30000);
+
   it('on a phone a view takes the card’s place in the drawer, and the way back leads to the same card', async () => {
     const { router } = await onPhone('support-desk');
     const before = router.state.location.href;

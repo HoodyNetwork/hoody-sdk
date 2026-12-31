@@ -2,7 +2,10 @@
 // the header while the empty list offers the same button, and it becomes a plain button while an open detail carries
 // its own accent (Open), so the launcher stays one press away.
 import { beforeEach, describe, expect, it } from 'vitest';
-import { renderPage, screen, within } from '@app/testing';
+import { screen, within, renderPage as renderAny } from '@app/testing';
+import { onMany } from './launch/renderMany';
+
+const renderPage = onMany(renderAny);
 import { ops } from './parts/ops';
 import { harness as page } from './launch/harness';
 import strings from './strings.en.json';

@@ -4,7 +4,7 @@
 import K from '@kit/agent/Conversation.strings.en.json';
 import N from '@kit/agent/NeedsBar.strings.en.json';
 import KS from '@kit/strings.en.json';
-import { act, renderPage, screen, userEvent, waitFor } from '@app/testing';
+import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import type * as Fixtures from '@app/fixtures';
 import { withGateArm } from '@kit/agent/gateArm';
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
@@ -107,7 +107,7 @@ it('says that the answer was not used and keeps the typed words until Close, als
   await userEvent.click(screen.getByRole('button', { name: N['needs.show'] }));
   await waitFor(() => { expect(box()?.value).toBe('release, after the tests'); });
   expect(said()).toHaveLength(1);
-  await userEvent.click(screen.getByRole('button', { name: KS['action.close'] }));
+  await userEvent.click(within(document.querySelector<HTMLElement>('[data-not-used]')!).getByRole('button', { name: KS['action.close'] }));
   expect(box()).toBeNull();
   expect(said()).toHaveLength(0);
   // Close goes with its card: the keyboard goes to the tab on screen, not to the page's start.

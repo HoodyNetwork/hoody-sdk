@@ -1572,7 +1572,7 @@ function safeFinalPath(p) {
   if (typeof p !== 'string') return null;
   if (p.length > 200) return null;
   if (!/^\/auth\/(home|2fa)$/.test(p)
-    && !/^\/auth\/home\?(?:(?:hub=(?:v3(?:&preview=1)?)(?:&view=(?:home|bots|board|guide|computers|keys|market|account|wallet|notify|scripts|logs|ai|apps|notes|schedules|programs|api|dashboards|domains|feed|files|mail|onboarding|realms|referrals|support|tunnels|vault|vms))?|view=(?:home|bots|board|guide|computers|keys|market|account|wallet|notify|scripts|logs|ai|apps|notes|schedules|programs|api|dashboards|domains|feed|files|mail|onboarding|realms|referrals|support|tunnels|vault|vms))(?:&hub-theme=default)?|hub-theme=default)$/.test(p)) return null;
+    && !/^\/auth\/home\?(?:(?:hub=(?:v3(?:&preview=1)?)(?:&view=(?:home|bots|board|browsers|guide|computers|keys|market|account|wallet|notify|scripts|logs|ai|apps|notes|schedules|programs|api|dashboards|domains|feed|files|mail|onboarding|plans|realms|referrals|support|tools|tunnels|vault|vms))?|view=(?:home|bots|board|browsers|guide|computers|keys|market|account|wallet|notify|scripts|logs|ai|apps|notes|schedules|programs|api|dashboards|domains|feed|files|mail|onboarding|plans|realms|referrals|support|tools|tunnels|vault|vms))(?:&hub-theme=default)?|hub-theme=default)$/.test(p)) return null;
   return p;
 }
 
@@ -1586,9 +1586,9 @@ function safeFinalPath(p) {
 // Only the page travels in the address. Its tab, its open window and the rest of the route wait in this browser's
 // storage (HUB_RETURN_KEY), so names and paths in a route never reach a server's log.
 var HUB_TEMPLATES = ['v3'];
-var HUB_VIEWS = ['home', 'bots', 'board', 'guide', 'computers', 'keys', 'market', 'account', 'wallet', 'notify',
+var HUB_VIEWS = ['home', 'bots', 'board', 'browsers', 'guide', 'computers', 'keys', 'market', 'account', 'wallet', 'notify',
   'scripts', 'logs', 'ai', 'apps', 'notes', 'schedules', 'programs', 'api', 'dashboards', 'domains', 'feed', 'files',
-  'mail', 'onboarding', 'realms', 'referrals', 'support', 'tunnels', 'vault', 'vms'];
+  'mail', 'onboarding', 'plans', 'realms', 'referrals', 'support', 'tools', 'tunnels', 'vault', 'vms'];
 
 // An email sign-up goes on in another tab (the link in the mail), which has no copy of this tab's sessionStorage: the
 // sign-up page calls this once the sign-up was accepted, and the Hub reads either copy, once, for an hour at most.
@@ -2034,6 +2034,10 @@ var AUTH_STORAGE_REGISTRY = [
   // The Hub's look (hub/src/shell/looks.ts, Style in the account menu; read by fouc.js): a device preference like the
   // theme, so sign-out keeps it.
   { area: 'local', key: 'hub_look_v1', purge: false },
+  // A person's own colors for the look Objects, and the page's ground of them for the first paint
+  // (hub/src/kit/look/tuneSheet.ts; the second read by fouc.js): kept like the look.
+  { area: 'local', key: 'hub_look_colors_v1', purge: false },
+  { area: 'local', key: 'hub_look_ground_v1', purge: false },
   // The Hub's language (hub/src/kit/lang.ts): a tag such as 'fr', chosen in the Hub's language menu. A device
   // preference like the theme: it names no account, so sign-out keeps it.
   { area: 'local', key: 'hub.v3.lang', purge: false },
@@ -2068,6 +2072,18 @@ var AUTH_STORAGE_REGISTRY = [
   { area: 'local', key: 'hub_ai_v1', purge: true },
   // New chat's remembered choice (agent, approvals, runs with), per account; purged at sign-out.
   { area: 'local', key: 'hub_ai_new_v1', purge: true },
+  // Which realm a new chat was last started in, by computer (kit/chat/useRealmPlace.tsx), per account; purged at sign-out.
+  { area: 'local', key: 'hub_chat_realms_v1', purge: true },
+  // Which Bot is asked on a computer's Overview, by computer (pages/computers whoAsks.ts), per account; purged at sign-out.
+  { area: 'local', key: 'hub_ask_who_v1', purge: true },
+  // Plans whose payment is known before the server's answer (core/paid.ts), per account, one day; purged at sign-out.
+  { area: 'local', key: 'hub_paid_v1', purge: true },
+  // Pinned chats (pages/ai/menu/pins.ts): their ids, one key per account; purged at sign-out.
+  { area: 'local', prefix: 'hub.v3.ai.list.', purge: true },
+  // The chats started from the Browsers page (pages/browsers/agent/workers.ts): ids and names, per account; purged at sign-out.
+  { area: 'local', key: 'hub.v3.browserAgents', purge: true },
+  // The terminals opened beside a chat (kit/chat/side/more/useOwn.ts): their numbers and names, per account; purged at sign-out.
+  { area: 'local', key: 'hub.v3.chat.own', purge: true },
   // The model picker's favourites, recent picks and remembered filters (kit/pickers/useModelPrefs), per account; purged at sign-out.
   { area: 'local', key: 'hub_models_v1', purge: true },
   // Computers that ask for a login (core/computer-login.ts): the logins the person asked the Hub to remember, encrypted, per
@@ -2101,6 +2117,8 @@ var AUTH_STORAGE_REGISTRY = [
   { area: 'local', key: 'hub_files_routes_v1', purge: true },
   // Feed: answers the computer has not confirmed yet, with their cards, per account and computer (sealed); purged at sign-out.
   { area: 'local', key: 'hub_feed_v1', purge: true },
+  // What the last chat read of the Claude plan's limits (kit/agent/lastLimits.ts), per account and computer; purged at sign-out.
+  { area: 'local', key: 'hub_ai_limits_v1', purge: true },
   // Schedules' tab and filter only (never a command, a prompt or a computer).
   { area: 'local', key: 'hub_sched_ui_v1', purge: true },
   // Ask's per-account task records (session ids, phases, the page language): purged at sign-out.
@@ -2135,6 +2153,12 @@ var AUTH_STORAGE_REGISTRY = [
   { area: 'session', key: 'hub_buy_resume', purge: true },
   // The browser-settings band was hidden for this tab session by the account that is leaving.
   { area: 'session', key: 'hub_prefs_band_hidden', purge: true },
+  // The way back (shell/way/way.ts): the last places of this tab, their addresses and names, per account.
+  { area: 'session', key: 'hub_way_v1', purge: true },
+  // The panel beside a chat (kit/chat/side/useSidePanel.ts): the tab last shown, one key for Bots and one for agents.
+  { area: 'session', prefix: 'hub.v3.chat.side.', purge: true },
+  // Words written in a chat's box and not sent (core/words.ts), kept over a reload of this tab: one row a box, per account.
+  { area: 'session', prefix: 'hub.v3.words.', purge: true },
   // Hub v3 model chooser's trip to the AI page and back (core/handoff.ts): a non-secret record per account and
   // computer (the form's own text, never a key or code), 30 minutes; it names the account that is leaving.
   { area: 'session', key: 'hub_model_handoff_v1', purge: true },
@@ -2150,6 +2174,8 @@ var AUTH_STORAGE_REGISTRY = [
   { area: 'local', prefix: 'hub_tour_v1:', purge: false },
   // The Guide's per-account landing and start-card state: local only, kept at sign-out.
   { area: 'local', key: 'hub_guide_v1', purge: false },
+  // Map or list for a Bot's tasks (hub/src/pages/bots/map/workView.ts), per account; a taste, kept at sign-out.
+  { area: 'local', key: 'hub_bots_view_v1', purge: false },
   // The realm agent dock: open or hidden, its width and the dismissed tip. A device preference like the
   // theme, kept at sign-out; no account data.
   { area: 'local', key: 'hub_dock_v1', purge: false },

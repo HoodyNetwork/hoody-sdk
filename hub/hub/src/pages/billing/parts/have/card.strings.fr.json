@@ -1,0 +1,10 @@
+{
+  "cores_one": "{{n}} cœur",
+  "cores_many": "{{n}} cœurs",
+  "cores_other": "{{n}} cœurs",
+  "vcpu": "{{n}} vCPU",
+  "memory": "{{size}} de RAM",
+  "disk": "{{size}} de stockage",
+  "net": "Réseau {{speed}} garanti",
+  "open": "Ouvrir le serveur"
+}

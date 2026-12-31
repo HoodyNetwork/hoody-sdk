@@ -55,8 +55,8 @@ export interface ComposeProps {
   onKey?: KeyHandler;
   /** A paste, whole: true = taken here (not inserted). */
   onPaste?: (text: string) => boolean;
-  /** The caret moved (UTF-16 offset). */
-  onCaret?: (offset: number) => void;
+  /** The caret moved (UTF-16 offset) in the text the editor holds then: `value` may still be the one before a letter just typed. */
+  onCaret?: (offset: number, text: string) => void;
   onFocusChange?: (focused: boolean) => void;
   handle?: Ref<ComposeHandle>;
   sem?: Sem;
@@ -96,7 +96,7 @@ export function Compose(p: ComposeProps): ReactElement {
     const text = n.plainText;
     if (text === live.current.value) return;
     flushSync(() => { emitted.current = text; live.current.onChange(text); });
-    if (!n.isDestroyed) flushSync(() => { live.current.onCaret?.(unitsOf(n.plainText, n.cursorOffset, measureOf(n))); });
+    if (!n.isDestroyed) flushSync(() => { live.current.onCaret?.(unitsOf(n.plainText, n.cursorOffset, measureOf(n)), n.plainText); });
   };
   const f = useFocusable({
     editor: true,
@@ -196,7 +196,7 @@ export function Compose(p: ComposeProps): ReactElement {
       fit();
       if (v !== live.current.value) { emitted.current = v; live.current.onChange(v); }
     },
-    onCursorChange: () => { const n = node.current; if (n) live.current.onCaret?.(unitsOf(n.plainText, n.cursorOffset, measureOf(n))); },
+    onCursorChange: () => { const n = node.current; if (n) live.current.onCaret?.(unitsOf(n.plainText, n.cursorOffset, measureOf(n)), n.plainText); },
     onPaste: (e: { bytes: Uint8Array; preventDefault(): void }) => {
       if (live.current.disabled) { e.preventDefault(); return; }
       const text = new TextDecoder().decode(e.bytes).replace(ANSI, '');

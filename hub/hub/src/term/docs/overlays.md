@@ -121,7 +121,10 @@ was placed. `tab(back?)` moves the focus inside the layer.
 ## Other exports you may meet
 
 - `useLayerCount()`: how many layers are open. The shell uses it to make the page's `FocusRoot` inactive.
-- `useGlobalKey(handler)`: a key handler ahead of every layer. For the shell only.
+- `useGlobalKey(handler)`: a key handler ahead of every layer. For the shell, and for a waiting card's own way with Tab, which
+  asks `useKeyScope` first.
+- `useKeyScope()`: `{ scope, hasKeys }`. `scope` is the same for everything in one part of the screen (the page, a layer, an
+  entered surface); `hasKeys()` says whether the keys go there now.
 - `useKeySeen(handler)`: told of every key press before anything takes it, and takes none. For something that waits and
   is called off by any other key.
 - `useEnteredKeys`: for a surface that is always drawn but takes keys only after it was entered. The toast stack.

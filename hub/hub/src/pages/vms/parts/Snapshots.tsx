@@ -16,10 +16,11 @@
 //   - In a Hub shown inside another page every change is off, with the reason.
 import { heldChanges, isFramed, readBeforeSend, refusal, useChangesVersion, useRunner, type HeldChange, type RunnerOutcome, type Target } from '@core';
 import {
-  AnatomySection, Band, CodeBlock, ConfirmDialog, Drawer, Form, FormFooter, formatBinaryBytes, formatRelative, HeldBand, ItemList, SubSection,
-  Outcome, TextField, useStrings, type AnyAction, type ItemProps, type MenuList, type SectionState,
+  AnatomySection, Band, CodeBlock, ConfirmDialog, Drawer, Form, FormFooter, formatBinaryBytes, formatDate, HeldBand, ItemList, SubSection,
+  Outcome, TextField, useCopyEntry, useStrings, type AnyAction, type ItemProps, type MenuList, type SectionState,
 } from '@kit';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useVmWindow } from './VmWindows';
 import { useHost } from '../data';
 import type { VmReady } from '../logic';
 import { labelCheck, removeCheck, restoreCheck, vmReadDisagrees, snapBlock, snapErrKey, snapReasonKey, suggestLabel, type SnapChange, type Snapshot, type SnapshotTaken } from '../snap-logic';
@@ -42,6 +43,7 @@ interface Ask { readonly computer: string; readonly vm: string; readonly label: 
 /** Manage a VM’s snapshots and show how to export its latest one. */
 export function Snapshots({ vm }: { vm: VmReady }) {
   const t = useStrings(strings);
+  const copyEntry = useCopyEntry();
   const host = useHost();
   const ready = host.state.kind === 'ready';
   const target = host.target;
@@ -232,17 +234,18 @@ export function Snapshots({ vm }: { vm: VmReady }) {
     const removeOff = whyOff(false);
     const menu: MenuList = [
       { id: 'restore', label: t('snap.row.restoreName', { label: s.label }), icon: 'history', opens: true, onAction: () => setAskRestore(ask), ...(restoreOff ? { isDisabled: true, disabledReason: restoreOff } : {}) },
+      ...copyEntry([{ kind: 'snapshotName', value: s.label, field: 'label' }, { kind: 'vmName', value: vm.name, field: 'vm' }, { kind: 'computerId', value: computer, field: 'computer_id' }]),
       '-',
       { id: 'delete', label: t('snap.row.deleteName', { label: s.label }), icon: 'trash', opens: true, tone: 'danger', onAction: () => setAskRemove(ask), ...(removeOff ? { isDisabled: true, disabledReason: removeOff } : {}) },
     ];
     return {
       id: s.label,
       title: s.label,
-      meta: [formatBinaryBytes(s.diskBytes), formatRelative(s.createdUnix * 1000)] as const,
+      meta: [formatBinaryBytes(s.diskBytes), formatDate(s.createdUnix * 1000)] as const,
       ...(!s.restorable ? { status: { tone: 'warn' as const, label: t('snap.cannot'), tip: s.blockedReason ? t('snap.why.blocked', { reason: s.blockedReason }) : t('snap.why.blockedNoReason') } } : {}),
       actions: { menu },
     };
-  }), [rows, computer, vmId, t, framed, unsure, list.data, block, anyBusy, anyHeld]); // eslint-disable-line react-hooks/exhaustive-deps -- whyOff is re-made each render and reads only framed, unsure, vmId, list.data, block, anyBusy, anyHeld and t, which are listed
+  }), [rows, computer, vmId, vm.name, t, copyEntry, framed, unsure, list.data, block, anyBusy, anyHeld]); // eslint-disable-line react-hooks/exhaustive-deps -- whyOff is re-made each render and reads only framed, unsure, vmId, list.data, block, anyBusy, anyHeld and t, which are listed
 
   const retry = () => void list.refetch();
   const state: SectionState = !ready
@@ -261,6 +264,17 @@ export function Snapshots({ vm }: { vm: VmReady }) {
     ...(takeOff ? { disabledReason: takeOff } : {}),
   };
   const showTake = block !== 'notStopped';
+  useVmWindow(taking ? 'snapshot' : null, () => setTaking(false), (key) =>
+    key === 'snapshot' && ready && !takeOff ? takeAction.onPress : undefined);
+  const question = askRestore ? `restore.${askRestore.label}` : askRemove ? `delete-snapshot.${askRemove.label}` : null;
+  useVmWindow(question, () => { setAskRestore(null); setAskRemove(null); }, (key) => {
+    if (!ready || list.isError || !vmRead.data) return;
+    const restore = key.startsWith('restore.');
+    const row = rows.find((s) => key === `${restore ? 'restore' : 'delete-snapshot'}.${s.label}`);
+    if (!row || (restore && !row.restorable) || whyOff(restore)) return;
+    const ask = { computer, vm: vmId, label: row.label, createdUnix: row.createdUnix };
+    return () => (restore ? setAskRestore : setAskRemove)(ask);
+  });
   const heldLabel = (h: Record<string, unknown> | null) => String(h?.label ?? '');
   const newest = rows.reduce<Snapshot | null>((a, s) => (a === null || s.createdUnix > a.createdUnix ? s : a), null);
 
@@ -309,6 +323,7 @@ export function Snapshots({ vm }: { vm: VmReady }) {
         </SubSection>
       ) : null}
       <ConfirmDialog
+        sign="disk"
         overlayId="vms-snap-restore"
         isOpen={askRestore !== null}
         onOpenChange={(o) => !o && setAskRestore(null)}
@@ -320,6 +335,7 @@ export function Snapshots({ vm }: { vm: VmReady }) {
         onConfirm={() => { if (askRestore) void restoreNow(askRestore); }}
       />
       <ConfirmDialog
+        sign="disk"
         overlayId="vms-snap-remove"
         isOpen={askRemove !== null}
         onOpenChange={(o) => !o && setAskRemove(null)}
@@ -331,6 +347,7 @@ export function Snapshots({ vm }: { vm: VmReady }) {
         onConfirm={() => { if (askRemove) void removeNow(askRemove); }}
       />
       <Drawer
+        sign="disk"
         overlayId="vms-snap-take"
         resizeKey="vms-snap-take"
         isOpen={taking && ready}
@@ -339,10 +356,10 @@ export function Snapshots({ vm }: { vm: VmReady }) {
         subtitle={t('snap.take.slow')}
         size="sm" height="fit"
         dirty={label.trim() !== '' && label !== offered}
-        {...(take.busy || preTake ? {} : { guardParams: ['tab'] })}
+        {...(take.busy || preTake ? {} : { guardParams: ['tab', 'win'] })}
         footer={
           <FormFooter
-            dirty
+            dirty={label.trim() !== '' && label !== offered}
             requireDirty={false}
             submitDisabled={check !== 'ok' || takeOff !== undefined}
             busy={take.busy || preTake}

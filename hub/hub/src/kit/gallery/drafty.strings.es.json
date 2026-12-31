@@ -1,5 +1,7 @@
 {
   "title": "Pasos del panel",
+  "thread.you": "Tú",
+  "thread.support": "Soporte",
   "steps.label": "Cómo permitir que el bot lea los mensajes de los grupos",
   "where.app": "En la app de chat",
   "where.here": "De vuelta aquí",
@@ -75,7 +77,5 @@
   "f.run.primary": "Copiar el comando",
   "t.steps.label": "Cómo desactivar la privacidad",
   "t.steps.restart": "Reinicia esta app",
-  "t.steps.restart.note": "El agente lee la configuración al iniciar la aplicación.",
-  "thread.you": "Tú",
-  "thread.support": "Soporte"
+  "t.steps.restart.note": "El agente lee la configuración al iniciar la aplicación."
 }

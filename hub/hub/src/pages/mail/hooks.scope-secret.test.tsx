@@ -154,6 +154,9 @@ describe('the incoming kind', () => {
   it('says its answer can move the email', async () => {
     await renderPage(page, { path: '/mail/hooks?new=1', shell: ALL_VIEW });
     const d = await drawer(strings['hook.add']);
-    expect(within(d).getByText(/Its answer can move the email to Inbox, Spam, Held or Trash\./)).toBeInTheDocument();
+    // The card says it in a few words on the web, the terminal in full.
+    expect(strings['hook.short.incoming']).toMatch(/may move it/);
+    expect(strings['hook.kindHelp.incoming']).toMatch(/Its answer can move the email to Inbox, Spam, Held or Trash\./);
+    expect(within(d).getByText(strings['hook.short.incoming'])).toBeInTheDocument();
   });
 });

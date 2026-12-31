@@ -11,7 +11,7 @@ beforeAll(async () => {
 }, 30000);
 
 const CHIEF = 'c-atlas~a1b2c3d4e5f60718293a4b5c~chief';
-const open = (state?: string, extra = '') => renderPage(page, { state, path: `/bots?sel=${encodeURIComponent(CHIEF)}&tab=work${extra}` });
+const open = (state?: string, extra = '') => renderPage(page, { state, path: `/bots?sel=${encodeURIComponent(CHIEF)}&tab=work&wview=list${extra}` });
 const showBtn = (n: number) => screen.findByRole('button', { name: strings['work.showFinished'].replace('{{count}}', String(n)) });
 const table = async () => within(await screen.findByRole('table', { name: strings['work.finishedTitle'] }));
 

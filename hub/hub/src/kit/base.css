@@ -28,8 +28,10 @@
    many sizes and display scales the words stand up to a pixel and a half high. So a one-line label is trimmed to its
    capitals (--label-box) and gets the trimmed room back as padding, the same above and below (--label-pad): its box
    keeps its line height, nothing around it moves, and descenders and the ellipsis have the room they had. A label takes
-   both or neither. A browser without the trim sets neither and centres the line box. */
-@supports (text-box: trim-both cap alphabetic) and (block-size: calc(1lh - 1cap)) {
+   both or neither. A browser without the trim sets neither and centres the line box. Firefox (seen in 157) says it can and
+   does not in a box with `overflow: hidden`, as most labels are: it would keep the whole line and add the padding, so it is
+   told apart by a property of its own and sets neither. */
+@supports (text-box: trim-both cap alphabetic) and (block-size: calc(1lh - 1cap)) and (not (-moz-appearance: none)) {
   :root {
     --label-box: trim-both cap alphabetic;
     --label-pad: calc((1lh - 1cap) / 2);
@@ -58,11 +60,6 @@ body {
   height: 100%;
 }
 
-html {
-  -webkit-text-size-adjust: 100%;
-  text-size-adjust: 100%;
-}
-
 body {
   font-family: var(--font-text);
   font-size: var(--fs-md);
@@ -74,8 +71,40 @@ body {
   font-feature-settings: "cv11", "ss01";
 }
 
+/* The Hub's frame (hubFrame.ts): --hub-max is the widest the whole Hub gets. A wider window shows it in the middle, a line on either
+   side and a calm ground around it. --hub-w is its width now, --hub-side the room beside it: 0 in every window that is not wider, so
+   nothing changes there. What is fixed to the window's side adds --hub-side; a dark cover does not, it covers the whole window. */
+html {
+  --hub-max: 2560px;
+  --hub-w: min(100vw, var(--hub-max));
+  --hub-side: max(0px, (100vw - var(--hub-max)) / 2);
+  --hub-ground: var(--strip-bg);
+  --hub-line: 2px;
+  --hub-around: 0 0 0 var(--hub-line) var(--hx-line), 0 0 0 100vmax var(--hub-ground);
+
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* Whole pixels: a window of an odd width would draw every line of the Hub blurred. */
+@supports (width: round(down, 1.5px, 1px)) {
+  :root {
+    --hub-side: max(0px, round(down, (100vw - var(--hub-max)) / 2, 1px));
+  }
+}
+
 #root {
+  position: relative;
   height: 100%;
+  max-inline-size: var(--hub-max);
+  margin-inline-start: var(--hub-side);
+
+  /* The line and the ground stand outside the box: they take no room and no press, and a window that is not wider never shows them. */
+  box-shadow: var(--hub-around);
+}
+
+@media (forced-colors: active) {
+  #root { outline: var(--bw) solid canvastext; }
 }
 
 h1,
@@ -90,6 +119,16 @@ dd,
 figure {
   margin: 0;
 }
+
+/* A name or a sentence in its own direction (<bdi>) stands on the page's side. Where it is a block of its own (a clamped title, a
+   flex item), `start` would be the side of its own letters: an English title at the left of an Arabic row, under the row's button.
+   Its letters keep their order, and a cut one its beginning. */
+/* stylelint-disable declaration-property-value-allowed-list, declaration-property-value-no-unknown -- start and end are the text's own sides here; Chromium knows only the prefixed value */
+bdi {
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
+}
+/* stylelint-enable declaration-property-value-allowed-list, declaration-property-value-no-unknown */
 
 /* Strong words and headings take the look's own weights. The browser's are 700, and `bolder` in words that are already
    semibold is 900: far too heavy at a list's size. */
@@ -132,6 +171,11 @@ a {
 
 a:hover {
   text-decoration: underline;
+}
+
+/* An entry of a menu or a list that leads to a page looks like the entries beside it. */
+:is([role^='menuitem'], [role='option']):hover {
+  text-decoration: none;
 }
 
 code,
@@ -295,10 +339,78 @@ iframe[data-late-press] {
   scroll-behavior: auto !important;
 }
 
+/* Intrinsic sizes are remembered from the first full layout. Keep the press area of Copy beyond
+   the message edge while scrolling, even before the intersection notification arrives. */
+[data-chat-row] {
+  contain-intrinsic-size: auto 96px;
+  overflow-clip-margin: var(--hit-narrow);
+}
+
+/* Only where the browser's own search finds words in a skipped row: Safari 18 to 25 skips rows but does not search them.
+   field-sizing is what tells those apart (Chrome 123, Safari 26.2, Firefox 152); every other browser draws all rows.
+   Not in Firefox (the only one that knows -moz-appearance): a chat at its end loses it there when the window gets narrower. */
+@supports (field-sizing: content) {
+@media screen {
+@supports not (-moz-appearance: none) {
+  :not([data-selecting]) > [data-chat-row][data-distant=""]:not(:focus-within, :hover, :target, [data-writing], [data-waiting], [data-holds-open], :has(:target)) {
+    content-visibility: auto;
+  }
+  /* A row skipped before its first layout, for a moment after a chat opened (kit/agent/chatRows.ts): its height is a guess. The
+     browser would draw it by itself as it comes near, and move the text below it; this one waits for the log, which keeps the place. */
+  :not([data-selecting]) > [data-chat-row][data-distant="guessed"] {
+    content-visibility: hidden;
+  }
+}
+}
+}
+
 /* The passcode lock: while this tab is locked, every body child but the lock host is gone from
    paint, print, the accessibility tree and focus, portals opened later included. No media query: print too. */
 body[data-hub-locked] > :not(#hub-lock-host) {
   display: none !important;
+}
+
+/* A list that scrolls inside the page fades out at its lower end while more rows follow (--list-fade, the look's), so no row
+   ends in a hard cut; at the end the last row is whole. A list with nothing to scroll has no fade. */
+@property --scroll-fade {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0;
+}
+
+@keyframes list-fade {
+  0%,
+  97% {
+    --scroll-fade: var(--list-fade);
+  }
+
+  100% {
+    --scroll-fade: 0px;
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  [data-list-fade] {
+    animation: list-fade linear both;
+    animation-timeline: scroll(self);
+    mask-image: linear-gradient(to top, transparent, var(--hx-ink) var(--scroll-fade));
+  }
+}
+
+[data-topbar-picker] + [data-topbar-picker] {
+  position: relative;
+  border-inline-start: var(--bw) solid var(--hx-topbar-line);
+}
+
+/* Where the look draws no line of full height, a short one says that these are two pickers (as at AI's arrow). */
+[data-topbar-picker] + [data-topbar-picker]::before,
+[data-topbar-arrow]::before {
+  position: absolute;
+  inset-block: var(--topbar-split-inset);
+  inset-inline-start: calc(-1 * var(--bw));
+  inline-size: var(--bw);
+  background: var(--hx-topbar-split-short);
+  content: '';
 }
 
 /* Visually hidden text: read by assistive tech, never seen or given room. The kit's one recipe: a part writes
@@ -313,4 +425,34 @@ body[data-hub-locked] > :not(#hub-lock-host) {
   clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
+}
+
+/* All page roots share the same inset, including layouts with their own scroll container. */
+@container content (width < 840px) {
+  [data-hx-look='studio'] [data-hub-content] > * {
+    --pad-page: var(--content-gutter-small);
+  }
+}
+
+/* A kit window and its lists: stepped corners, edge and shadow (overlays/windowStyle.css). The paint stands on the
+   positioned box: clipping that box would cut off its drop shadow and a drawer's outside resize handle. */
+@media (forced-colors: none) {
+  :root [data-window-frame] {
+    border: var(--window-stroke) solid transparent;
+    border-inline-width: var(--window-inline-stroke);
+    border-block-end-width: var(--window-depth);
+    border-radius: var(--window-radius);
+    background: var(--window-paint);
+    box-shadow: none;
+    filter: var(--window-shadow);
+    --sh-action: var(--window-button-depth);
+  }
+
+  :root [data-window-frame]:not([data-window-frame='drawer']) > :is([role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox']) {
+    clip-path: var(--window-silhouette);
+  }
+
+  :root [data-window-frame='notice'][data-focus-visible] {
+    box-shadow: var(--focus-ring);
+  }
 }

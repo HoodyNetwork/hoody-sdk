@@ -12,7 +12,7 @@ export const ColourPicker: typeof Web.ColourPicker = ({ label, description, valu
     <Row gap={2} wrap>
       {REALM_PALETTE.map((c) => (
         <Button key={c} literal size="sm" chip={false} pressed={c === value} onPress={() => onChange(c)}>
-          <ComputerMark color={REALM_HEX[c]} />{' '}
+          <ComputerMark color={REALM_HEX[c]} plain />{' '}
           {labelOf(c)}
         </Button>
       ))}

@@ -10,7 +10,7 @@
 //   - Where the setting cannot be changed (a chat asleep or closed) the button says why, as the menu's item does; under
 //     the computer's band it says nothing of its own, as Send: the band has said it.
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { agent, type Target } from '@core';
+import { agent, hostEnv, type Target } from '@core';
 import { Button, useStrings, useWhy, type ConversationSource } from '@kit';
 import { liveTarget } from '../liveTarget';
 import { attemptKey } from './closeAttempts';
@@ -84,8 +84,9 @@ export function ReviewChip({ source, target, session, realm, onOpen, details = '
   const words = t(WORDS[state]);
   return (
     <Button
-      // The tick stands for "on" alone: in the terminal it is the mark of a ticked box.
-      variant="ghost" size="sm" {...(state === 'on' ? { icon: 'check-circle' as const } : {})} literal shrink nameTooltip
+      // The tick stands for "on" alone: in the terminal it is the mark of a ticked box, and nothing stands for the rest. In a browser each
+      // state has its sign, as a narrow message box shows that alone.
+      variant="ghost" size="sm" {...(state === 'on' ? { icon: 'check-circle' as const } : hostEnv().browserPage ? { icon: state === 'off' ? 'eye-off' as const : 'eye' as const } : {})} literal shrink nameTooltip
       busy={held?.phase === 'sending'}
       isDisabled={!cap.ok} disabledReason={cap.ok || banded ? undefined : why(cap)}
       aria-label={t('chip.name', { state: words })}

@@ -1,6 +1,6 @@
  ▐━┓ HOODY HUB            Email                                  ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  │ Mail ▾
- Computers             │  ‹ Mail  Esc
+ Home                  │  │ Email ▾
+ Computers             │  ‹ Email  Esc
  Files                 │  Quick test                                                                                [⋯]
  Bots                  │  Acme client, Ada │ 2 emails
 ▌Email               3 │
@@ -10,7 +10,7 @@
  Vault                 │        ● First email from this sender
                        │
 On atlas ▾             │        test
- Programs              │
+ Programs & apps       │
  Schedules             │        ⇗ The formatted view of an email needs a browser.  [c Copy link] [r QR code]
  Scripts               │        https://hub.example.test/auth/home?realm=f1f1…f1f1&computer=c0a7…00a1#/mail?
  Logs                  │        sel=7b00…0001%2Ft0900

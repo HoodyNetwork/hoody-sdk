@@ -10,8 +10,9 @@ import { answers, containersRoute, localSetting, reply, type FixtureRule } from 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 // eslint-disable-next-line no-restricted-imports -- a router for a part rendered without its page, not page code
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
-import { act, render, renderPage, screen, userEvent, within } from '@app/testing';
+import { act, render, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { kvmAction, kvmFactsOfRow } from '../vms/links';
+import { toPlace } from './create.testkit';
 import { DEFAULT_FORM, check, kvmShared, noRamdisk, type CreateForm } from './create-logic';
 import { computers } from './fixtures';
 import page from './page';
@@ -99,7 +100,7 @@ describe('Get a computer: KVM needs a bare-metal server', () => {
     const r = check(form(PAID_ID), servers);
     expect(r.ok).toBe(false);
     expect(!r.ok && r.errors.kvm).toBe('kvmShared');
-    expect(strings['create.error.kvmShared']).toMatch(/bare-metal/);
+    expect(strings['create.error.kvmShared']).toMatch(/bare metal/);
   });
 
   it('a free slice refuses it the same way', () => {
@@ -207,8 +208,9 @@ describe('Get a computer on a paid plan\'s server: the KVM switch', () => {
   it('cannot be turned on, and says it needs a bare-metal server', async () => {
     await renderPage(page, { path: '/computers?get=1', state: 'paidOnly' });
     const d = await screen.findByRole('dialog', { name: strings['create.title'] }, { timeout: 20000 });
-    await within(d).findByRole('radio', { name: /Bright Lynx/, checked: true }, { timeout: 20000 });
-    await userEvent.click(within(d).getByRole('button', { name: new RegExp(`^${strings['create.more']}`) }));
+    await within(d).findByRole('button', { name: /Bright Lynx/ }, { timeout: 20000 });
+    await userEvent.click(within(d).getByRole('button', { name: strings['create.changeAll'] }));
+    await toPlace(d, strings['create.two.start']);
     const sw = within(d).getByRole('switch', { name: strings['create.kvm'] });
     expect(sw.matches(':disabled, [aria-disabled="true"]')).toBe(true);
     expect(within(d).getByText(strings['create.error.kvmShared'])).toBeInTheDocument();
@@ -223,15 +225,29 @@ describe('Get a computer on a paid plan\'s server: the KVM switch', () => {
 
 describe('Get a computer on a rented server: the RAM disk switch', () => {
   it('is off and greyed out with the reason, and comes back on with a server that has one', async () => {
-    await renderPage(page, { path: '/computers?get=1' });
+    // The shared sample world: a machine of its own, a paid plan with room and a full free server.
+    await renderPage(page, { path: '/computers?get=1', state: 'world' });
     const d = await screen.findByRole('dialog', { name: strings['create.title'] }, { timeout: 20000 });
-    await userEvent.click(await within(d).findByRole('radio', { name: /Swift Otter/ }, { timeout: 20000 }));
-    await userEvent.click(within(d).getByRole('button', { name: new RegExp(`^${strings['create.more']}`) }));
+    // The dropdown shows the picked server; its list opens over the form. A full server can't be picked: it says so beside its name.
+    const pick = async (name: RegExp) => {
+      await userEvent.click(await within(d).findByRole('button', { name: /Swift Otter|Bright Lynx/ }, { timeout: 20000 }));
+      expect(await screen.findByRole('option', { name: /Vivid Hawk\s+This server is full/ })).toBeInTheDocument();
+      await userEvent.click(await screen.findByRole('option', { name }));
+      await waitFor(() => expect(screen.queryByRole('option')).toBeNull());
+    };
+    await pick(/Swift Otter/);
+    await userEvent.click(within(d).getByRole('button', { name: strings['create.changeAll'] }));
+    await toPlace(d, strings['create.two.start']);
     const ram = () => within(d).getByRole('switch', { name: strings['create.ramdisk'] });
     expect(ram()).toBeDisabled();
     expect(ram()).not.toBeChecked();
-    expect(ram()).toHaveAccessibleDescription(strings['ramdisk.rented']);
-    await userEvent.click(within(d).getByRole('radio', { name: /Vivid Hawk/ }));
+    // What it is, then why it is off here.
+    expect(ram()).toHaveAccessibleDescription(`${strings['create.ramdiskHelp']} ${strings['ramdisk.rented']}`);
+    // The server is picked on the first step: back there, and in again.
+    await userEvent.click(within(d).getByRole('button', { name: strings['create.backToFirst'] }));
+    await pick(/Bright Lynx/);
+    await userEvent.click(within(d).getByRole('button', { name: strings['create.changeAll'] }));
+    await toPlace(d, strings['create.two.start']);
     expect(ram()).toBeEnabled();
     expect(ram()).toBeChecked();
     expect(ram()).toHaveAccessibleDescription(strings['create.ramdiskHelp']);
@@ -296,6 +312,36 @@ describe('the computers list on a paid plan\'s server', () => {
     world.place = [];
     await mount(<ServerLabel computer={onPaid({ subserver_name: null })} name={serverShown(onPaid({ subserver_name: null }), undefined).name} />);
     expect(screen.queryByText(HOST)).toBeNull();
+  });
+});
+
+describe('the flag beside a server\'s name', () => {
+  // The Hub's own list holds none of these: the words come from the computer itself.
+  const ashburn = onPaid({ server: { ...onPaid().server, city: 'Ashburn', region: 'Virginia', country: 'US', country_name: 'United States' } as Computer['server'] });
+
+  const singapore = onPaid({ server: { ...onPaid().server, city: 'Singapore', country: 'SG', country_name: 'Singapore' } as Computer['server'] });
+  const said = () => screen.getAllByRole('img').map((x) => x.getAttribute('aria-label'));
+
+  it('says the whole place, only the rest of it where the city stands beside it, and nothing where nothing is left to say', async () => {
+    world.list = [];
+    world.place = [];
+    await mount(<><ServerLabel computer={ashburn} place={false} name="one" /><ServerLabel computer={ashburn} place={false} cityUnder name="two" /><ServerLabel computer={ashburn} place={false} name="Free server · Ashburn" /><ServerLabel computer={ashburn} name="three" /><ServerLabel computer={ashburn} cityOnly name="" /><ServerLabel computer={singapore} name="four" /></>);
+    expect(await screen.findByText('four', undefined, { timeout: T })).toBeInTheDocument();
+    expect(said()).toEqual(['Ashburn, US East', 'US East', 'US East', 'US East', 'US East']);
+  });
+
+  it('on a computer\'s card the city stands beside the flag, so it says the rest', async () => {
+    world.list = [];
+    world.place = [];
+    await mount(<ComputerCard computer={ashburn} projects={undefined} realms={undefined} caps="all" current={false} op={undefined} usage={undefined} showUsage={false} onAction={() => {}} check={null} menu={null} />);
+    expect(await screen.findByRole('img', { name: 'US East' }, { timeout: T })).toBeInTheDocument();
+  });
+
+  it('in the computer\'s facts too', async () => {
+    world.list = [];
+    world.place = [];
+    await mount(<Overview c={ashburn} projects={undefined} realms={undefined} usageOn={false} onUsageOn={() => {}} canStart={false} onStart={() => {}} />);
+    expect((await screen.findAllByRole('img', { name: 'US East' }, { timeout: T })).length).toBeGreaterThan(0);
   });
 });
 

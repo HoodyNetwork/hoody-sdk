@@ -58,6 +58,14 @@ export default [
   { name: 'many-rows', path: '?view=wallet', state: 'many26' },
   // Documents: billing details, the documents and Past purchases, and their recovery states.
   { name: 'documents', path: '?view=documents', extra: ['390-dark'] },
+  // Every payment in and out of the wallet.
+  { name: 'ai-usage', path: '?view=wallet&show=usage', extra: ['390-dark'] },
+  { name: 'ai-usage-empty', path: '?view=wallet&show=usage', state: 'empty' },
+  { name: 'codes', path: '?view=wallet&show=codes', state: 'codes', extra: ['390-dark'] },
+  { name: 'codes-none', path: '?view=wallet&show=codes', state: 'codes-none' },
+  { name: 'movements', path: '?view=wallet&show=movements', extra: ['390-dark'] },
+  { name: 'movements-empty', path: '?view=wallet&show=movements', state: 'documents-empty' },
+  { name: 'movements-error', path: '?view=wallet&show=movements', state: 'documents-error' },
   { name: 'documents-none', path: '?view=documents', state: 'documents-none' },
   { name: 'documents-denied', path: '?view=documents', state: 'documents-denied' },
   { name: 'documents-error', path: '?view=documents', state: 'documents-error' },
@@ -122,7 +130,7 @@ export default [
     name: 'funds-held-band',
     state: 'topup-unknown',
     path: '?sheet=funds',
-    act: [{ click: 'Continue to payment' }, { waitFor: 'text=Payment page: not confirmed' }, { click: 'Cancel' }, { waitFor: 'text=top-up may have gone through' }],
+    act: [{ click: 'Continue to payment' }, { waitFor: 'text=Waiting to confirm your last request' }, { click: 'Close' }, { waitFor: 'text=top-up may have gone through' }],
   },
   // The header balance: plain, low before a renewal the wallet does not cover, a top-up not confirmed yet, and zero.
   { name: 'balance-plain', state: 'balance-plain' },
@@ -131,13 +139,13 @@ export default [
     name: 'balance-pending',
     state: 'balance-pending',
     path: '?sheet=funds',
-    act: [{ click: 'Continue to payment' }, { waitFor: 'text=Payment page: not confirmed' }, { click: 'Cancel' }, { waitFor: 'text=Top-up pending' }],
+    act: [{ click: 'Continue to payment' }, { waitFor: 'text=Waiting to confirm your last request' }, { click: 'Close' }, { waitFor: 'text=Top-up pending' }],
   },
   { name: 'balance-zero', state: 'balance-zero' },
   { name: 'plans-suggested', path: '?plan=fam-pro', waitForText: 'Bare metal', extra: ['1350-light', '1350-dark', '390-dark'] },
   // Under the cards and the Bare metal band: the Compare plans table, then the lower sections. Clicking a
   // section's heading scrolls it into the shot; a heading does nothing else.
-  { name: 'plans-compare', act: [{ click: 'text=Compare plans' }] },
+  { name: 'plans-compare', path: '?view=plans', act: [{ click: 'text=Compare plans' }] },
   { name: 'plans-more', act: [{ click: 'text=Free has useful limits' }] },
   { name: 'checkout-review', path: BUY, extra: ['1350-light', '1350-dark', '390-dark'] },
   { name: 'checkout-quoting', state: 'quote-loading', path: BUY },
@@ -230,7 +238,7 @@ export default [
   { name: 'plans-upgrade-one', state: 'plans-one-server', path: '?sub=a1b2c3d4e5f60718293a4b01', waitForText: 'brief restart in place', extra: ['768-dark', '390-dark'] },
   { name: 'plans-upgrade-many', state: 'plans-terms', path: '?sub=a1b2c3d4e5f60718293a4b01', waitForText: 'brief restart in place', extra: ['768-dark', '390-dark'] },
   { name: 'plans-upgrade-many-open', state: 'plans-terms', path: '?sub=a1b2c3d4e5f60718293a4b01', act: [{ waitFor: 'role=button[name=/server to upgrade/i]' }, { click: 'role=button[name=/server to upgrade/i]' }, { waitFor: 'role=option[name=/Calm Falcon/]' }] },
-  { name: 'plans-upgrade-blocked', state: 'plans-sub-held', path: '?sub=a1b2c3d4e5f60718293a4b01', waitForText: "can't be upgraded right now", extra: ['768-dark', '390-dark'] },
+  { name: 'plans-upgrade-blocked', state: 'plans-sub-held', path: '?sub=a1b2c3d4e5f60718293a4b01', waitForText: "can't be upgraded", extra: ['768-dark', '390-dark'] },
   { name: 'plans-free-only', state: 'plans-free-only', waitForText: 'Bare metal', extra: ['768-dark', '390-dark'] },
   { name: 'plans-free-only-why', state: 'plans-free-only', act: [{ waitFor: 'role=radio[name="Upgrade a server"]' }, { hover: 'role=radio[name="Upgrade a server"]' }, { waitFor: 'role=tooltip' }] },
   { name: 'plans-compare-yearly', state: 'plans-terms', path: '?term=12', act: [{ click: 'text=Compare plans' }] },
@@ -266,13 +274,14 @@ export default [
   },
   // Extend rental of n12 (its own price list: a month or a quarter; the wallet below it), over Wallet & usage. Done closes
   // the dialog with a toast.
-  { name: 'extend', path: EXTEND, act: [{ waitFor: 'role=dialog >> role=radiogroup[name="Extend by"]' }], extra: ['390-dark'] },
-  { name: 'extend-quarter', path: EXTEND, act: [{ waitFor: 'role=dialog >> role=radiogroup[name="Extend by"]' }, { click: 'role=dialog >> text="90 days"' }, { waitFor: 'role=dialog >> text=Extension, 90 days' }] },
+  { name: 'extend', state: 'many', path: EXTEND, act: [{ waitFor: 'role=dialog >> role=radiogroup[name="Extend by"]' }], extra: ['390-dark'] },
+  { name: 'extend-quarter', state: 'many', path: EXTEND, act: [{ waitFor: 'role=dialog >> role=radiogroup[name="Extend by"]' }, { click: 'role=dialog >> text="90 days"' }, { waitFor: 'role=dialog >> text=Extension, 90 days' }] },
   { name: 'extend-short', state: 'extend-short', path: EXTEND, act: [{ waitFor: 'role=dialog >> text=Short by' }] },
   { name: 'extend-hold', state: 'extend-hold', path: EXTEND, act: [{ waitFor: 'role=dialog >> text=This server is on hold' }] },
   { name: 'extend-noprice', state: 'extend-noprice', path: EXTEND, act: [{ waitFor: 'role=dialog >> text=Ask Support to extend it' }] },
   {
     name: 'extend-done',
+    state: 'many',
     path: EXTEND,
     act: [{ waitFor: 'role=dialog >> role=radiogroup[name="Extend by"]' }, { click: 'role=dialog >> role=button[name="Extend rental"]' }, { waitFor: 'text=is now rented until' }],
   },

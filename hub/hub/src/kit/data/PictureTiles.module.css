@@ -40,7 +40,7 @@
 }
 
 .name {
-  color: var(--hx-ink);
+  color: var(--hx-title);
   font: var(--t-body-strong);
   overflow-wrap: anywhere;
 }

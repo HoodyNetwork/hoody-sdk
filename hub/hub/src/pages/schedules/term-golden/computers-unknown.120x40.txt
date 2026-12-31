@@ -1,16 +1,16 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Schedules
- Computers             │
- Files                 │
- Bots                  │  ✗ Your computers couldn't load
- Email               3 │    The Hub couldn't read your list of computers, so it can't show schedules
- Domains               │    yet.
- Board                 │
- Demo                  │    [Try again]
+ Computers             │  Commands, web requests, scripts and agent tasks that run by themselves
+ Files                 │  at set times.
+ Bots                  │
+ Email               3 │
+ Domains               │  ✗ Your computers couldn't load
+ Board                 │    The Hub couldn't read your list of computers, so it can't show schedules
+ Demo                  │    yet.
  Vault                 │
-                       │
+                       │    [Try again]
 On atlas ▾             │
- Programs              │
+ Programs & apps       │
 ▌Schedules             │
  Scripts               │
  Logs                  │

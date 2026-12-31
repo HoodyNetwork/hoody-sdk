@@ -255,11 +255,14 @@ async function table() {
 
 describe('schedules page', () => {
   it('lists schedules of every kind with their schedule in words', async () => {
-    await renderPage(page);
+    await renderPage(page, { path: '/schedules?view=all' });
     const t = await table();
     await within(t).findByRole('row', { name: /backup/ });
     expect(within(t).getByRole('row', { name: /morning-check/ })).toBeInTheDocument();
-    expect(within(t).getAllByText(/Every day at 02:00/).length).toBeGreaterThan(0);
+    // Kept at 02:00 on the computer's clock (UTC+8), said on the reader's, as the next run beside it.
+    const [day] = new Date().toISOString().split('T');
+    const here = new Date(`${day}T18:00:00Z`).toTimeString().slice(0, 5);
+    expect(within(await within(t).findByRole('row', { name: /backup/ })).getByText(`Every day at ${here}`)).toBeInTheDocument();
     expect(within(t).getByRole('row', { name: /GET|POST/ })).toBeInTheDocument();
   });
 
@@ -282,7 +285,7 @@ describe('schedules page', () => {
   });
 
   it('gives an agent timer no Run now and no Edit, while a script row on the same page has Run now', async () => {
-    await renderPage(page, { path: '/schedules?sel=timer%3Auser%2Fa6' });
+    await renderPage(page, { path: '/schedules?view=all&sel=timer%3Auser%2Fa6' });
     await screen.findByText(strings['detail.history']);
     const t = await table();
     const timer = within(t).getByRole('row', { name: /morning-check/ });
@@ -297,7 +300,7 @@ describe('schedules page', () => {
   it('says of an agent timer that ended well only that it ran (list, header, history) and that the chat was not checked', async () => {
     // Its exit code 0 also covers a check with no news and a skipped run (logic.ts cronRow). (The neutral
     // mark, never Worked's, is in the terminal's recorded frames: "· Ran".)
-    await renderPage(page, { path: '/schedules?sel=timer%3Auser%2Fa6' });
+    await renderPage(page, { path: '/schedules?view=all&sel=timer%3Auser%2Fa6' });
     // Said once, in History's own description, not as a loose line over the facts.
     await screen.findByText(`${strings['last.chat']} ${strings['tip.zoneSystem']}`);
     expect(screen.queryByText(strings['last.chat'])).toBeNull();
@@ -369,22 +372,28 @@ describe('schedules page', () => {
   it('previews the hour and minute the fields say, not a canned time', async () => {
     await renderPage(page, { path: '/schedules?edit=cron%3Auser%2Fa1' });
     const dlg = within(await screen.findByRole('dialog'));
-    // Five run lines, and the preset's own sentence over them ("Every day at 02:00") names the time once more.
-    expect(await dlg.findAllByText(/02:00/)).toHaveLength(6);
+    // Five run lines, the preset's own sentence over them ("Every day at 02:00"), and the time field itself.
+    const says = async (time: RegExp) => {
+      await waitFor(() => expect(dlg.getAllByText(time)).toHaveLength(7));
+      expect(within(dlg.getByRole('list', { name: strings['pv.runs'] })).getAllByText(time)).toHaveLength(5);
+      expect(dlg.getByRole('button', { name: new RegExp(`${strings['ed.time']}$`) })).toHaveTextContent(time);
+    };
+    await says(/02:00/);
     await pickRuns('weekdays');
-    expect(await dlg.findAllByText(/02:00/)).toHaveLength(6);
-    const time = dlg.getByLabelText(strings['ed.time']);
+    await says(/02:00/);
+    await userEvent.click(dlg.getByRole('button', { name: new RegExp(`${strings['ed.time']}$`) }));
+    const time = within(await screen.findByRole('dialog', { name: strings['ed.time'] })).getByRole('textbox');
     await userEvent.clear(time);
-    await userEvent.type(time, '09:30');
-    expect(await dlg.findAllByText(/09:30/)).toHaveLength(6);
+    await userEvent.type(time, '09:30{Enter}');
+    await says(/09:30/);
     expect(dlg.queryByText(/02:00/)).not.toBeInTheDocument();
   });
 
   it('names the part that is out of range, in plain words, and keeps Save off when edited while still invalid', async () => {
     await renderPage(page, { state: 'preview-error', path: '/schedules?edit=cron%3Auser%2Fa8' });
     expect(await screen.findAllByText('Hour must be 0 to 23.')).not.toHaveLength(0);
-    // Untouched edit drawer shows no greyed Save button.
-    expect(screen.queryByRole('button', { name: strings['ed.save'] })).toBeNull();
+    // Untouched: Save waits, and the foot says that nothing has changed. It can still be reached to say why.
+    expect(screen.getByRole('button', { name: strings['ed.save'] })).toHaveAttribute('aria-disabled', 'true');
     const expr = screen.getByLabelText(strings['e.expr']);
     await userEvent.clear(expr);
     await userEvent.type(expr, '0 25 * * *');
@@ -422,7 +431,7 @@ describe('schedules page', () => {
   it.each([
     ['empty', 'No schedules on atlas yet'],
     ['no-computer', strings['st.title.noComputer']],
-    ['stopped', strings['st.title.stopped']],
+    ['stopped', 'atlas is off'],
     ['private', strings['st.title.private']],
     ['error', strings['st.title.failed']],
   ] as const)('shows the %s state', async (state, title) => {

@@ -9,8 +9,8 @@
  Demo                  │  ‹ 3   Ports & addresses   Desktop   Network   Run   Programs   Snapshots   Storage
  Vault                 │  ──────────────────────────────────────────────────────────────────────────━━━━━━━━━──────────
                        │    Connected storage  2 connected · From SFTP server, Amazon S3 or compatible
-On atlas ▾             │    Open as folders    1 open · At /mnt/hoody/box
- Programs              │  ! Waiting to upload  2 files, 2 KB · Deliver, download or discard below
+On atlas ▾             │    Open as folders    1 open
+ Programs & apps       │  ! Waiting to upload  2 files, 2 KB · Deliver, download or discard below
  Schedules             │
  Scripts               │
  Logs                  │  ── Waiting to upload ────────────────────────────────────────────────────────────────────────
@@ -24,8 +24,8 @@ On atlas ▾             │    Open as folders    1 open · At /mnt/hoody/box
                        │  ── Connected storage ──────────────────────────────────────────────────────  + Add storage  ─
                        │  Connect storage you have elsewhere, then open it as a folder on this
                        │  computer.
-Account                │     deploy on SFTP server                                        ● Open                      ⋯
- Plans & Billing       │     Backups box at /mnt/hoody/box · Files waiting
+Account                │     deploy on SFTP server                                        ● Open       [Browse files] ⋯
+ Plans & Billing       │     Backups box at /mnt/hoody/box · Files waiting · Open in Hoody Files ⇗
  Referrals             │
  Keys and tokens       │     Amazon S3 or compatible                                      ● Not open [Open as folder] ⋯
  API                   │     Open it as a folder to use its files on the Files page

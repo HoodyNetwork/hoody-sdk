@@ -2,7 +2,7 @@
 // as Jump to places. Read through core's one summary poller; parsed here.
 import { useMailSummary } from '@core';
 import type { NavCount } from '@kit';
-import { parseSummary } from './logic';
+import { parseSummary } from './summary';
 
 type Place = NonNullable<NavCount['items']>[number];
 

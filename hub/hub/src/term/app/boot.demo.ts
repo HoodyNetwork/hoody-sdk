@@ -67,6 +67,7 @@ export function demoBoot(client: HoodyClient, context: HubTermContext, herePath:
       installShared(clientShared(client, session, gate.signal, { authEnded: () => end('signed-out') }));
       const live = (): boolean => !gate.signal.aborted && session.live();
       installTransport({
+        readOnly: 'DEMO_READ_ONLY',
         hoody: (method, url, body, opts) => (live() ? shared().apiCall(method, url, body === null ? undefined : body, null, undefined, opts) : Promise.reject(notSent())),
         fetch: (url, init) => (live() ? client.fetch(url, init, { session: { sid: client.identity.sid, generation: 0 }, signal: gate.signal, beforeWire: live }) : Promise.reject(notSent())),
       });

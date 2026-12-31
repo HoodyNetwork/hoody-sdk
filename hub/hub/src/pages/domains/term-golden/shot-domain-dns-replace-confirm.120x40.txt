@@ -10,7 +10,7 @@
  Vault                 │      │ ! Delete 4 records?                                Esc × │
                        │      │ ──────────────────────────────────────────────────────── │
 On atlas ▾             │      │ These records of yours are deleted and stop answering    │
- Programs              │      │ once the change is published, usually within a minute.   │
+ Programs & apps       │      │ once the change is published, usually within a minute.   │
  Schedules             │      │ Point records don't change.                              │
  Scripts               │      │                                                          │
  Logs                  │      │ • @ TXT "v=spf1 include:example.net -all"                │

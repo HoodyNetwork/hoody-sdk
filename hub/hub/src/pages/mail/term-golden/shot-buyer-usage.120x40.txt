@@ -1,6 +1,6 @@
  ▐━┓ HOODY HUB                                        ◆ All realms ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  [✎ Compose]            │ Usage
- Computers             │     Mail                │ Daily counts start again at Oct 24, 2026, 12:00 AM.
+ Computers             │     Email               │ Daily counts start again at Oct 24, 2026, 12:00 AM.
  Files                 │   @ Addresses           │
  Bots                  │     Domains             │ ── Sending today ──────────────────────────────────────────────────█
 ▌Email                 │     Forwarding          │ │ i Receive only. Sending email needs a server.     [Get a server] █
@@ -10,7 +10,7 @@
  Vault                 │                         │ Fast-reading space                      500 MB of 500 MB ███████████
                        │                         │                                                                    █
 On this computer       │                         │ Recent mail kept ready to open. Being full is normal.              █
- Programs              │                         │                                                                    █
+ Programs & apps       │                         │                                                                    █
  Schedules             │                         │ ── Addresses ──────────────────────────────────────────────────────█
  Scripts               │                         │ Mailboxes                                         0 of 1 ░░░░░░░░░░█
  Logs                  │                         │ Names on Hoody domains                            0 of 1 ░░░░░░░░░░█

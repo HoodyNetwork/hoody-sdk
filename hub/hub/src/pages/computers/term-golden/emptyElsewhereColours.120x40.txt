@@ -10,7 +10,7 @@
  Vault                 │    listed when you pick All realms in the realm menu.
                        │
 On this computer       │     + Get a computer   [Add one you already have]
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

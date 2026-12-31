@@ -201,7 +201,7 @@
   height: 48px;
   margin-block-end: var(--sp-2);
   border: var(--bw) solid var(--hx-verdict-edge);
-  border-radius: var(--r-0);
+  border-radius: var(--r-2);
   color: var(--hx-acc);
   background: var(--hx-verdict-bg);
 }
@@ -231,6 +231,11 @@
 /* A drawing in the tile's place (EmptyState `picture`), at its own size. */
 .emptyPicture {
   margin-block-end: var(--sp-3);
+}
+
+/* An illustration has no blank edge of its own (illus/Illustration.module.css): this is the space the words had from it. */
+.empty > [data-empty-picture] {
+  --below: var(--sp-2);
 }
 
 /* EmptyState `waiting`: the corner slowly dims and comes back, one round in four pulses. Nothing moves, and the corner
@@ -277,7 +282,7 @@
   overflow-wrap: anywhere;
   text-wrap: balance;
   margin: 0;
-  color: var(--hx-ink);
+  color: var(--hx-title);
   font-family: var(--font-head);
   font-size: var(--fs-xl);
   font-weight: var(--fw-semibold);
@@ -330,6 +335,46 @@
   font-size: var(--fs-sm);
 }
 
+/* `low`: in a wide card the picture, the words and the actions stand in one row. */
+.lowRoom {
+  container: low / inline-size;
+}
+
+@container low (width >= 720px) {
+  .low {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    justify-items: start;
+    column-gap: var(--sp-6);
+    text-align: start;
+  }
+
+  .low > .emptyPicture,
+  .low > .emptyIcon {
+    grid-row: 1 / span 2;
+    margin: 0;
+  }
+
+  .low > .emptyTitle {
+    grid-column: 2;
+    align-self: end;
+  }
+
+  .low > .emptyBody,
+  .low > .emptyHint {
+    grid-column: 2;
+    align-self: start;
+    max-inline-size: min(80ch, 100%);
+  }
+
+  .low > .emptyActions {
+    grid-row: 1 / span 2;
+    grid-column: 3;
+    margin: 0;
+  }
+}
+
 /* The md empty card, "Slanted card": one card, at most 560 px, 48 px top and bottom, 32 px sides, the Hub's
    slanted corner from CardEdge (the frame line is drawn there; this border keeps the layout). Centred in its area. */
 .card {
@@ -354,6 +399,13 @@
   max-width: none;
   margin: 0;
   padding-block: calc(var(--sp-8) + var(--sp-1));
+}
+
+/* An empty place is no card: picture, words and action stand on the page itself, as on the page that does not exist. */
+.bare {
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
 }
 
 /* Compact: one line plus one action, at a widget row's height. */
@@ -382,7 +434,8 @@
   color: var(--hx-faint);
 }
 
-/* One line, cut with an ellipsis; a container may let it wrap instead (an empty table above, a blank ticket in DataTable). */
+/* One line, cut with an ellipsis; a container may let it wrap instead (an empty table above, a blank ticket in DataTable),
+   and a failed read always wraps (below). */
 .compactText {
   min-width: 0;
   overflow: var(--compact-empty-overflow, hidden);
@@ -395,12 +448,48 @@
   color: var(--hx-faint);
 }
 
+/* An error's sentence may take several lines: a dot after it would stand alone in the middle. */
+.compact:not([data-empty-compact]) > .compactSep {
+  display: none;
+}
+
 .compactError .compactIcon {
   color: var(--hx-danger);
 }
 
 .compactError .compactText {
   color: var(--hx-ink);
+}
+
+/* A read that failed (ErrorState, UnreachableState) is always said whole: its sentence wraps, it is never cut. */
+.compact:not([data-empty-compact]) {
+  --compact-empty-overflow: visible;
+  --compact-empty-white-space: normal;
+  --compact-empty-text-overflow: clip;
+  --compact-empty-wrap: break-word;
+}
+
+/* On a phone "Try again" and "Details" would leave it about a third of the line. So it takes the whole line beside its icon,
+   and the actions stand on their own line below it, their start under the sentence's. */
+@media (width < 600px) {
+  .compact:not([data-empty-compact]) {
+    --compact-inset: calc(var(--icon-sm) + var(--sp-2));
+
+    flex-wrap: wrap;
+    row-gap: 0;
+    padding-inline-start: var(--compact-inset);
+  }
+
+  .compact:not([data-empty-compact]) > .compactIcon {
+    align-self: flex-start;
+    block-size: 1lh;
+    margin-inline-start: calc(-1 * var(--compact-inset));
+  }
+
+  /* Exactly the line's width: a minimum alone would let a long sentence count unwrapped, and it would start below its icon. */
+  .compact:not([data-empty-compact]) > .compactText {
+    flex: 0 0 100%;
+  }
 }
 
 /* Outcome banner: a notice of the Band family (Band.module.css): a hairline frame, an edge bar at the start and a
@@ -479,7 +568,7 @@
 }
 
 .outcomeTitle {
-  color: var(--hx-ink);
+  color: var(--hx-title);
   font-weight: var(--fw-semibold);
 }
 
@@ -554,7 +643,7 @@
   margin-top: var(--sp-1);
 }
 
-/* An error's mapped sentence after the compact title, on the same line (cut, never wrapped). */
+/* An error's mapped sentence after the compact title; the two wrap as one text. */
 .compactDetail {
   margin-inline-start: var(--sp-2);
   color: var(--hx-muted);

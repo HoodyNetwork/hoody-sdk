@@ -29,3 +29,11 @@ export function afterDockDrawn(fn: () => void): void {
   if (hostEnv().browserPage === true) requestAnimationFrame(fn);
   else fn();
 }
+
+/** Fixture builds only: which face of the panel the address asks for (`?panel=new`, `list` or a chat's id), so a picture of the
+ *  open panel has a link. null everywhere else. */
+export function panelAsked(): string | null {
+  if (!__HUB_FIXTURES__ || hostEnv().browserPage !== true || typeof location === 'undefined') return null;
+  const at = location.hash.indexOf('?');
+  return at < 0 ? null : new URLSearchParams(location.hash.slice(at + 1)).get('panel');
+}

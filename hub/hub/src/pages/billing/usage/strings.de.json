@@ -1,0 +1,23 @@
+{
+  "full": "{{server}} hat sein Kontingent für {{lane}} aufgebraucht.",
+  "fullMany": "{{count}} Kontingente sind aufgebraucht, das erste ist {{lane}} auf {{server}}.",
+  "high": "{{server}} hat {{pct}} % seines Kontingents für {{lane}} genutzt.",
+  "room": "Alle deine Server haben noch KI-Kontingent.",
+  "roomOne": "{{server}} hat noch KI-Kontingent.",
+  "roomRead": "Jeder Server, der sich auslesen ließ, hat noch KI-Kontingent.",
+  "unread": "Gerade ließ sich keiner deiner Server auslesen.",
+  "back": "Die Nutzung sinkt etwa ab {{time}} wieder.",
+  "backFirst": "Hier sinkt die Nutzung zuerst wieder, etwa ab {{time}}.",
+  "own": "Eigenen KI-Tarif nutzen",
+  "lane.chat": "Chat",
+  "lane.decisions": "Titel und kurze Prüfungen",
+  "lane.search": "Websuche",
+  "lane.speech": "Sprache",
+  "lane.transcription": "Transkription",
+  "empty": "Jeder Server hat sein eigenes KI-Kontingent.",
+  "emptyWhy": "Sobald du einen Server hast, siehst du hier, wie viel seine Bots und Coding-Agenten genutzt haben, zum Beispiel 40 % des Chat-Kontingents, und wann die Nutzung wieder sinkt.",
+  "servers": "Was jeder Server genutzt hat",
+  "until": "Bis {{time}}",
+  "notHere": "Nicht hier",
+  "readAt": "Ausgelesen {{time}}"
+}

@@ -1,0 +1,27 @@
+/* The sentence is the heading one sees; the area keeps its name for screen readers. */
+.sheet > :has(> h2) { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+.wait { inline-size: min(100%, 460px); }
+.sentence { margin: 0; padding-block-start: var(--sp-3); color: var(--hx-title); font: 600 28px/36px var(--font-text); letter-spacing: -.035em; font-variant-numeric: tabular-nums; text-wrap: pretty; }
+.then { display: block; color: var(--hx-muted-text); }
+
+.months { display: grid; gap: 0 28px; margin: var(--sp-6) 0 0; padding: 0; list-style: none; font: 400 15px/22px var(--font-text); font-variant-numeric: tabular-nums; }
+.months > li { display: grid; min-inline-size: 0; }
+.bars { display: flex; align-items: flex-end; gap: var(--sp-1); margin-block-end: 10px; border-block-end: 2px solid var(--hx-ink); }
+.bars > i { inline-size: 28px; background: var(--hx-blue); }
+.bars > i[data-out] { background: var(--hx-ink); }
+.months strong { font-weight: 600; }
+.in, .out { display: flex; align-items: center; gap: var(--sp-2); color: var(--hx-ink); }
+.in::before, .out::before { content: ''; flex: none; inline-size: 8px; block-size: 8px; background: var(--hx-blue); }
+.out::before { background: var(--hx-ink); }
+
+.what { font-weight: 600; white-space: normal; overflow-wrap: anywhere; }
+.amount { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.amount[data-off] { color: var(--hx-muted-text); font-weight: 400; }
+
+@container content (width < 620px) {
+  .sentence { padding-block-start: var(--sp-1); font-size: 22px; line-height: 30px; }
+  .then { margin-block-start: var(--sp-1); font-size: 17px; line-height: 24px; letter-spacing: -.02em; }
+  .months { gap: 0 10px; font-size: 13px; line-height: 18px; }
+  .months > li:nth-last-child(n + 4) { display: none; }
+  .months { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+}

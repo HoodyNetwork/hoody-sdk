@@ -22,27 +22,30 @@
   <meta name="twitter:image:alt" content="Hoody Hub showing the atlas computer running and the Chief Bot waiting for a reply.">
   <link rel="icon" href="/auth/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/auth/favicon.ico" sizes="48x48">
-  <!-- Installable: the web manifest, the window colour (the default look's page ground, kit/themes/studio.css --hx-bg) and
+  <!-- Installable: the web manifest, the window colour (the default look's page ground, --hx-bg, held by shell/install.test.ts) and
        the home-screen lines. No service worker. -->
   <link rel="manifest" href="/auth/pwa/manifest.webmanifest">
-  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f8f8f6">
-  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#18191a">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f7f7f7">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#181818">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Hoody">
   <link rel="apple-touch-icon" href="/auth/apple-touch-icon.png">
-  <title>Hub — Hoody</title>
+  <title>Hub · Hoody</title>
   {{REALM_API_META}}
   <!-- hub:live -->
   <script src="/auth/fouc.js"></script>
   <script src="/auth/hub-boot-gate.js"></script>
   <script src="/auth/hub-chunk-rescue.js"></script>
   <script src="/auth/shared.js" defer></script>
+  <script src="/auth/hub-first.js"></script>
+  <script src="/auth/hub-reads.js"></script>
   <!-- /hub:live -->
   <link rel="stylesheet" href="/auth/hub-fonts.css">
   <script type="module" src="/src/app/main.tsx"></script>
 </head>
 <body>
-  <div id="root"></div>
+  <!-- The first look (src/shell/firstLook.css): the frame alone, until the app's first render replaces what #root holds. -->
+  <div id="root"><div data-first-look aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
 </body>
 </html>

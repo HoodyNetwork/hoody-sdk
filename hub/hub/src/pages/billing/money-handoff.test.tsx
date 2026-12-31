@@ -7,6 +7,7 @@ import { render } from '@testing-library/react';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { liveGateInstalled, setLiveGate, type LiveGate } from '@core/live-gate';
 import { resetUnknownCheckouts } from './data';
+import { PAY } from './order/order.testing';
 import page from './page';
 import { MoneyHandoff, moneyInWebHub } from './parts/moneyHandoff';
 import strings from './strings.en.json';
@@ -28,7 +29,7 @@ afterEach(() => {
 
 async function openDialog(path: string, ready: (d: HTMLElement) => Promise<unknown>) {
   resetUnknownCheckouts();
-  await renderPage(page, { path });
+  await renderPage(page, { state: 'many', path });
   const dialog = await screen.findByRole('dialog', undefined, { timeout: 20000 });
   await ready(dialog);
   return dialog;
@@ -46,8 +47,8 @@ describe('web: no money hand-off', () => {
     if (gated) setLiveGate(GATE);
     const dialog = await openDialog('/billing?checkout=buy&plan=fam-plus', (d) => within(d).findByRole('checkbox', undefined, { timeout: 20000 }));
     // As checkout-standalone.test.tsx's served case: the terms ticked, Confirm is there and can act.
-    await userEvent.click(within(dialog).getByRole('checkbox'));
-    expect(within(dialog).getByRole('button', { name: /^Buy Plus/ })).toBeEnabled();
+    expect(within(dialog).getByRole('checkbox')).toBeChecked();
+    expect(within(dialog).getByRole('button', { name: PAY.buy })).toBeEnabled();
     expect(dialog.textContent).not.toContain(TERM_WORDS);
   });
 
@@ -72,18 +73,21 @@ describe('single-file billing destinations', () => {
     const dialog = await openDialog('/billing?' + search + '&from=%2Fhome%3Fsetup%3D1', d =>
       within(d).findByRole('link', { name: strings['co.standaloneOpen'] }, { timeout: 20000 }));
     const band = within(dialog);
-    expect(band.getByRole('link', { name: strings['co.standaloneOpen'] })).toHaveAttribute('href', file.host + '/billing?' + search + '&from=%2Fhome%3Fsetup%3D1');
-    for (const label of [/^Buy Plus/, strings['subs.payConfirm'], strings['up.confirm'], strings['top.go']]) {
+    // What is bought stands on the page Plans; what is paid for something one has, and the wallet, stay on Billing.
+    const page = /^checkout=(buy|upgrade|rent)/.test(search) ? '/plans?' : '/billing?';
+    expect(band.getByRole('link', { name: strings['co.standaloneOpen'] })).toHaveAttribute('href', file.host + page + search + '&from=%2Fhome%3Fsetup%3D1');
+    for (const label of [PAY.buy, PAY.rent, PAY.pay, PAY.upgrade, strings['top.go']]) {
       expect(band.queryByRole('button', { name: label })).toBeNull();
     }
   });
 });
 
+// Whether an account can have Free changes nothing about the plans on sale: one line under them says why there is none.
 describe('Plans without an offer', () => {
-  it.each([['buyer', 'The Free plan isn’t available'], ['availabilityUnread', 'We couldn’t check Free plan availability.']])('keeps paid plans visible for %s', async (state, words) => {
+  it.each(['buyer', 'availabilityUnread'])('keeps paid plans on sale for %s, and offers no Free server', async (state) => {
     await renderPage(page, { state, path: '/billing?view=plans', realm: 'all', computer: false });
-    await screen.findByText(words!, { exact: false }, { timeout: 10000 });
+    expect(await screen.findByRole('button', { name: 'Get Plus' }, { timeout: 10000 })).toBeEnabled();
     expect(screen.queryByText('Get your free server')).toBeNull();
-    expect(screen.getAllByText(/Plus/).length).toBeGreaterThan(0);
+    expect(screen.queryAllByText(/Free plan/).length).toBeLessThanOrEqual(1);
   });
 });

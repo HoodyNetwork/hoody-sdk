@@ -26,16 +26,19 @@ let drawn = '';
 /** The section its strip shows: the page's tabs are the first strip of the frame, the sections the last. */
 const sectionShown = (frame: string): string | undefined => openTabs(frame).at(-1);
 
-async function shot(o: { path: string; fx?: string }, want: string): Promise<string> {
+/** The number beside Notifications in the sidebar (▌ marks the current page): the unread notices and what else waits. */
+const sideCount = (frame: string): number => Number(/▌\s*Notifications\s+(\d+)/.exec(frame)?.[1] ?? NaN);
+
+async function shot(o: { path: string; fx?: string }, want: string, ready: (frame: string) => boolean = () => true): Promise<string> {
   const s = await renderPage({ page: 'notifications', cols: 120, rows: 40, ...o });
   try {
     let text = await s.settle();
     // Opening a notice sends its mark-read; the answer comes a few turns later.
-    for (let i = 0; i < 30 && !frameShows(text, want); i++) { await new Promise((r) => setTimeout(r, 100)); text = await s.settle(); }
+    for (let i = 0; i < 30 && !(frameShows(text, want) && ready(text)); i++) { await new Promise((r) => setTimeout(r, 100)); text = await s.settle(); }
     expect(s.failures).toEqual([]);
     // The shot shows its text, or the test fails here, naming the shot; callers then read the real frame.
     const name = o.fx ? `${o.path} (${o.fx})` : o.path;
-    expect({ name, shown: frameShows(text, want) }).toEqual({ name, shown: true });
+    expect({ name, shown: frameShows(text, want), ready: ready(text) }).toEqual({ name, shown: true, ready: true });
     drawn = text;
     return text.replace(/\s+/g, ' ');
   } finally {
@@ -46,15 +49,23 @@ async function shot(o: { path: string; fx?: string }, want: string): Promise<str
 test('each shot shows its text, whatever was drawn before it', async () => {
   const atlas = '/notifications?sel=4e0000000000000000000000';
   const news = '/notifications?sel=4e0007000000000000000000';
-  // detail: opening the atlas notice marks it read on the fake server.
-  expect(await shot({ path: atlas }, 'Notifications 25')).toContain('Start it again from Computers');
+  const counted = (frame: string) => sideCount(frame) > 0;
+  // detail: opening the atlas notice marks it read on the fake server. The Inbox tab holds the unread notices alone.
+  expect(await shot({ path: atlas, fx: 'many' }, 'Inbox 25', counted)).toContain('Start it again from Computers');
+  const afterRead = sideCount(drawn);
+  expect(afterRead).toBeGreaterThan(0);
   // needs-a-look: a new boot, so atlas is unread again and leads the list.
-  const look = await shot({ path: '/notifications?look=1' }, 'Computer atlas stopped');
+  const look = await shot({ path: '/notifications?look=1', fx: 'many' }, 'Computer atlas stopped', counted);
   expect(look).toContain('Computer atlas stopped');
   expect(look).toContain('Inbox 26');
-  // formatted, twice: unread both times, so both times its mark-read takes the count from 26 to 25.
-  expect(await shot({ path: news }, 'Notifications 25')).toContain('Hoody news: harbor');
-  expect(await shot({ path: news }, 'Notifications 25')).toContain('Hoody news: harbor');
+  // The sidebar's number adds what else waits, the same in every boot: one notice read takes one off it.
+  expect(afterRead).toBe(sideCount(drawn) - 1);
+  // formatted, twice: unread both times, so both times its mark-read takes the tab's count from 26 to 25, and one off
+  // the sidebar's.
+  for (let i = 0; i < 2; i++) {
+    expect(await shot({ path: news, fx: 'many' }, 'Inbox 25', (frame) => sideCount(frame) === afterRead)).toContain('Hoody news: harbor');
+    expect(sideCount(drawn)).toBe(afterRead);
+  }
   // The ack states still have a notice to mark.
   await shot({ path: atlas, fx: 'ack-lost' }, 'Read · not confirmed');
   expect(await shot({ path: atlas, fx: 'ack-failed' }, 'Not marked read')).toContain('Not marked read');

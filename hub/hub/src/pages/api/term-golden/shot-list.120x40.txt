@@ -6,11 +6,11 @@
  Email               3 │   Connect   Endpoints
  Domains               │  ──────────━━━━━━━━━━━────────────────────────────────────────────────────────────────────────
  Board                 │
- Demo                  │  / Search endpoints         Filters ▾                              1578 endpoints  [↻ Refresh]
+ Demo                  │  / Search endpoints         Filters ▾                              1604 endpoints  [↻ Refresh]
  Vault                 │
-                       │  ▸ Agent · 27 resources · 426 endpoints Agent · Agents · Audio                               █
+                       │  ▸ Agent · 27 resources · 434 endpoints Agent · Agents · Audio                               █
 On atlas ▾             │                                                                                              █
- Programs              │  ▸ Account API · 42 resources · 461 endpoints Abuse Notices · Activity Logs · Addresses      █
+ Programs & apps       │  ▸ Account API · 42 resources · 463 endpoints Abuse Notices · Activity Logs · Addresses      █
  Schedules             │                                                                                              █
  Scripts               │  ▸ Brows… · 8 resources · 80 endpoints Browser Interaction · Browser State · Browsing History█
  Logs                  │                                                                                              █
@@ -30,7 +30,7 @@ Account                │  ▸ Egress · 1 resource · 6 endpoints egress      
  Keys and tokens       │                                                                                              █
 ▌API                   │  ▸ Files · 15 resources · 127 endpoints Archives · Authentication · Backends                 █
  Notifications      26 │                                                                                              ░
- Account               │  ▸ Notes · 16 resources · 63 endpoints avatars · collaborators · comments                    ░
+ Account               │  ▸ Notes · 19 resources · 79 endpoints avatars · changes · collaborators                     ░
                        │                                                                                              ░
  + Rent servers        │  ▸ Notifications · 5 resources · 13 endpoints Health · Icons · Notifications                 ░
  Guide                 │                                                                                              ░

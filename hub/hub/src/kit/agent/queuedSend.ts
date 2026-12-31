@@ -7,11 +7,12 @@
 //   'on'    queued, waiting for the turn to end;
 //   'left'  the person left the chat first: nothing was sent (its files went with the composer; its text is still the draft);
 //   'gone'  the composer went away while the chat stayed (the chat could not be shown for a moment): nothing was sent either;
+//   'stopped' the person pressed Stop while it waited: it stays in the box, and goes only on their own "Send now";
 //   {no}    the turn ended and Send could not take it: nothing was sent, the draft and its chips stay, `no` says why.
 // A mark other than 'on' is only a note the person closes. Nothing here sends: the composer does, once, after clearing the mark.
 import { useCallback, useSyncExternalStore } from 'react';
 
-export type QueuedSend = 'on' | 'left' | 'gone' | { readonly no: string };
+export type QueuedSend = 'on' | 'left' | 'gone' | 'stopped' | { readonly no: string; /** Held back before the turn ended: `no` says it all. */ readonly early?: true };
 
 const byTarget = new Map<string, QueuedSend>();
 const subs = new Set<() => void>();
@@ -24,6 +25,22 @@ export function setQueued(target: string, q: QueuedSend | null): void {
   if ((byTarget.get(target) ?? null) === q) return;
   if (q === null) byTarget.delete(target); else byTarget.set(target, q);
   for (const fn of [...subs]) fn();
+}
+
+/** How long Stop waits for the agent to give the waiting messages back. A slow answer never holds Stop longer. */
+const GIVE_BACK_MS = 1500;
+/** Stop means everything stops: what waits for the end of the reply does not start by itself once it is stopped. Called at the press,
+ *  before the Stop goes out. The message this box holds waits for the person; one the agent already has is asked back (`asks`, one call
+ *  each, answering its text, '' when the agent keeps it) and returns to the box by `put`. Then `stop` runs, once. */
+export function stopHolding(target: string, asks: readonly (() => Promise<string>)[], put: (text: string) => void, stop: () => void): void {
+  if (queuedOf(target) === 'on') setQueued(target, 'stopped');
+  if (!asks.length) { stop(); return; }
+  const back = Promise.all(asks.map((ask) => ask().catch(() => ''))).then((texts) => {
+    const text = texts.filter((x) => x.trim() !== '').join('\n\n');
+    if (text) { put(text); setQueued(target, 'stopped'); }
+  });
+  let late: ReturnType<typeof setTimeout> | undefined;
+  void Promise.race([back, new Promise<void>((go) => { late = setTimeout(go, GIVE_BACK_MS); })]).finally(() => { clearTimeout(late); stop(); });
 }
 
 const subscribe = (fn: () => void): (() => void) => { subs.add(fn); return () => { subs.delete(fn); }; };

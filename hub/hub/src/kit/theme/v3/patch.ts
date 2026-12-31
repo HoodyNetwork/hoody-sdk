@@ -1,4 +1,4 @@
-// Changes to a theme document. "Make the orders bigger, without the mail" must leave everything else byte for byte as it
+// Changes to a theme document. "Make the sign-ups bigger, without the mail" must leave everything else byte for byte as it
 // is. A model that writes the whole document again cannot promise that; a list of changes laid on the document the Hub
 // holds can. The Hub and the `hoody` program use this one function, and both check the result with the reader.
 //

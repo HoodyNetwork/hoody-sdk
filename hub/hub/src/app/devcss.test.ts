@@ -21,7 +21,7 @@ async function scoped(command: 'serve' | 'build', rel: string, local: string): P
 
 // Two pages' parts.module.css that both define .actions (checked below, so the test fails loudly if one drops it).
 const A = 'pages/apps/parts/parts.module.css';
-const B = 'pages/scripts/parts/parts.module.css';
+const B = 'pages/notes/parts/parts.module.css';
 
 describe('CSS-module class names', () => {
   it('in a dev build, the same class in two pages gets two names', async () => {

@@ -1,0 +1,23 @@
+{
+  "example": "예시",
+  "plans": "요금제 보기",
+  "check": "Free를 받을 수 있는지 확인",
+  "claim": "무료 서버 받기",
+  "ended": "마지막 서버의 이용 기간이 끝났어요.",
+  "price": "{{plan}}, 월 {{price}}",
+  "month": "월 {{price}}",
+  "fact.computers": "컴퓨터 {{n}}대",
+  "fact.disk": "저장 공간 {{n}} GB",
+  "fact.ram": "메모리 {{n}} GB",
+  "now": "서버 없이도 돼요",
+  "now.ready": "바로 쓰는 Bot",
+  "now.ready.why": "어떤 일을 하는지 보기",
+  "now.mail": "이메일",
+  "now.mail.why": "받기 전용 메일함 1개",
+  "now.domain": "도메인 찾기",
+  "now.domain.why": "쓸 수 있는 이름 확인",
+  "now.board": "보드",
+  "now.board.why": "웹 페이지를 나란히",
+  "now.vault": "비밀번호",
+  "now.vault.why": "나와 에이전트를 위해 보관"
+}

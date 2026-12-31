@@ -318,6 +318,12 @@ describe('the price list while a first-year offer runs', () => {
     const offer = { register_cents: 299, list_register_cents: 1899, ends_at: iso(Date.now() + 30 * DAY) };
     await renderPage(page, { path: '/domains/tlds', rules: [reply(routes.tlds, () => ok({ items: [row('shop', offer), row('com', null)] }))] });
     expect((await screen.findAllByText('.shop', undefined, { timeout: 20000 })).length).toBeGreaterThan(0);
+    // The calm web table keeps the term behind its view options.
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'View options' }));
+    await user.click(await screen.findByRole('menuitemcheckbox', { name: strings['col.years'] }));
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
     const shop = screen.getAllByText('.shop').map((n) => n.closest<HTMLElement>('tr, li, [role="row"]')).find(Boolean)!;
     const com = screen.getAllByText('.com').map((n) => n.closest<HTMLElement>('tr, li, [role="row"]')).find(Boolean)!;
     expect(within(shop).getByText(say('quote.years_one', { count: 1 }))).toBeTruthy();

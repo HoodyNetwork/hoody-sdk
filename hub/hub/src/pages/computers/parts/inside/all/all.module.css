@@ -1,0 +1,232 @@
+/* The computers as one picture. A screen is a computer's real state: lit in its own colour, dark, or with a red lamp; the
+   windows on it are what runs now. A plate in front of a group says which server or project it is. */
+.page {
+  --line: color-mix(in srgb, var(--hx-ink) 20%, var(--hx-bg));
+  --t-small: 400 14px/20px var(--font-text);
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+}
+
+/* ── The line over the picture ── */
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  align-items: center;
+  min-block-size: 44px;
+}
+
+.toolsEnd {
+  display: inline-flex;
+  gap: var(--sp-2);
+  align-items: center;
+  /* The three dots end at the page's edge, not the unseen edge of their button. */
+  margin-inline: auto calc((16px - max(var(--btn-h), var(--icon-hit))) / 2);
+}
+
+/* A phone: one row with the Filters icon in every language; a long name of the order gives way with its "…". */
+.toolsEnd[data-slim] { flex: 1 1 0; justify-content: flex-end; min-inline-size: 0; }
+.toolsEnd[data-slim] > * { flex: none; }
+.toolsEnd[data-slim] > :first-child { flex: 0 1 auto; min-inline-size: 0; }
+
+.bulk {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  align-items: center;
+  font: var(--t-body);
+}
+
+.bulk > strong { margin-inline-end: var(--sp-2); }
+.bulk > :last-child { margin-inline-start: auto; }
+
+.unread {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-4);
+  align-items: center;
+}
+
+.waiting {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(212px, 1fr));
+  gap: var(--sp-6) var(--sp-4);
+}
+
+.waiting i { block-size: 212px; background: var(--hx-line-2); }
+
+/* ── Screens side by side ── */
+.screens {
+  display: grid;
+  grid-template-columns: repeat(var(--across), minmax(0, 1fr));
+  gap: var(--sp-4);
+  align-content: start;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.screens[data-size='line'] { gap: var(--sp-3) var(--sp-4); }
+.screens[data-size='line'] > .free .freePress { gap: var(--sp-1); min-block-size: 48px; }
+
+/* Running computers beside ones that are off (places.pure.ts): a tall card takes two half rows, so two short things stand beside it. */
+.screens[data-mixed] { grid-auto-flow: row dense; }
+.screens[data-mixed] > li[data-tall] { grid-row-end: span 2; }
+/* A single pair: the upper half is as high as the short card, the lower one takes the rest. */
+.screens[data-mixed='one'] { grid-template-rows: auto 1fr; }
+
+.state { display: flex; flex-direction: column; gap: var(--sp-3); }
+
+.stateTitle {
+  margin: var(--sp-2) 0 0;
+  font: var(--t-body-strong);
+}
+
+.stateTitle span { margin-inline-start: var(--sp-1); color: var(--hx-muted-text); font-weight: var(--fw-regular, 400); }
+
+.title,
+.freeWords strong { color: var(--hx-title); }
+
+/* ── A group: its plate, its computers ── */
+.group {
+  display: grid;
+  grid-template-columns: 256px minmax(0, 1fr);
+  gap: var(--between);
+  padding-block: var(--sp-6) var(--sp-2);
+  border-block-start: 1px solid var(--line);
+  --between: 24px;
+}
+
+/* A line from edge to edge parts what the server is from what runs on it, in the middle of the room between the two. */
+.plate {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  align-items: flex-start;
+  min-inline-size: 0;
+  color: var(--hx-muted-text);
+  font: var(--t-small);
+}
+.plate::after { position: absolute; inset-block: -24px -28px; inset-inline-end: calc(var(--between) / -2); border-inline-start: var(--bw) solid var(--line); content: ""; }
+.group:last-child .plate::after { inset-block-end: -8px; }
+@container content (width >= 960px) {
+  .group { --between: 48px; }
+}
+
+.plateHead { display: flex; gap: var(--sp-1); align-items: center; justify-content: space-between; inline-size: 100%; }
+.plateHead > :last-child { margin-block: -6px; }
+
+.title {
+  max-inline-size: 100%;
+  margin: 0;
+  font: var(--t-group);
+}
+/* A finger gets the full height around the name. */
+.title a::after { position: absolute; inset-block: calc((1lh - max(1lh, var(--touch-min))) / 2); inset-inline: 0; content: ""; }
+
+/* A long name goes on in the next line, whole, with the arrow after it. */
+.title bdi { min-inline-size: 0; overflow-wrap: anywhere; }
+.title svg { flex: none; }
+.title a { position: relative; display: inline-flex; gap: var(--sp-1); align-items: center; color: inherit; text-decoration: none; }
+.title a:hover { color: var(--hx-blue); }
+.title button { display: inline-flex; gap: var(--sp-1); align-items: center; font: inherit; }
+
+.size { display: flex; flex-wrap: wrap; gap: 0 var(--sp-3); margin: 0; padding: 0; list-style: none; }
+.terms { display: flex; flex-wrap: wrap; gap: var(--sp-half) var(--sp-2); align-items: center; padding-block-start: var(--sp-2); }
+.realm { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-2); align-items: center; }
+
+.facts { display: flex; flex-direction: column; gap: var(--sp-1); inline-size: 100%; margin: 0; padding-block-start: var(--sp-3); }
+.facts > div { display: grid; grid-template-columns: 80px minmax(0, 1fr); gap: var(--sp-2); align-items: center; }
+.facts dd { margin: 0; color: var(--hx-ink); }
+
+/* ── The free place: it fills the cells the cards leave ── */
+.free { min-inline-size: 0; }
+
+.freePress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: calc(64px + 24px);
+  padding: var(--sp-2);
+  color: var(--hx-ink);
+  font: var(--t-body);
+  text-align: center;
+  background: none;
+  border: 1px dashed color-mix(in srgb, var(--hx-ink) 42%, var(--hx-bg));
+  border-radius: var(--r-card);
+}
+
+button.freePress { cursor: pointer; }
+button.freePress:hover { background: var(--hx-hover); border-style: solid; }
+button.freePress:focus-visible { outline: 2px solid var(--hx-focus); outline-offset: 2px; }
+.freeWords { display: flex; flex-direction: column; gap: var(--sp-half); }
+.freeWords strong { font-weight: var(--fw-semibold); }
+.freeWords span { color: var(--hx-muted-text); font: var(--t-small); }
+.free[data-full] .freePress { border-style: solid; border-color: var(--line); }
+
+/* A line of its own under a full line of cards. */
+.free[data-low] { grid-column: 1 / -1; }
+.free[data-low] .freePress { flex-flow: row wrap; gap: var(--sp-1) var(--sp-4); justify-content: flex-start; min-block-size: 48px; padding-inline: var(--sp-4); text-align: start; }
+.free[data-low] button.freePress { flex-wrap: nowrap; }
+.free[data-low] .freeWords { flex-direction: row; gap: 0 var(--sp-3); align-items: baseline; }
+.steps { display: inline-flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); align-items: center; }
+
+.oneMore {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3) var(--sp-6);
+  align-items: center;
+  justify-content: space-between;
+  padding-block: var(--sp-5);
+  border-block-start: 1px solid var(--line);
+}
+
+.oneMoreWords { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); align-items: baseline; font: var(--t-body); }
+.oneMoreWords span { color: var(--hx-muted-text); }
+
+/* The state in words behind its lamp; one that is off has the word alone. */
+.stateWord { display: inline-flex; gap: 6px; align-items: center; }
+/* The signs of the left menu: a dash for one that is off, three dots while a change goes on. */
+.offSign { flex: none; inline-size: 8px; block-size: 8px; background: var(--sign-off); }
+.offSign[data-sign='soon'] { background: var(--sign-soon); }
+.stateWord[data-lamp='failed'],
+.stateWord[data-lamp='needs'] { color: var(--hx-ink); }
+
+/* What a server is owed stays quieter than its name. */
+.owed { display: inline-flex; gap: 6px; align-items: center; }
+
+/* A VM under its computer, where each computer is one line. */
+.vmLine {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: center;
+  min-block-size: 28px;
+  padding-inline: var(--sp-6) var(--sp-2);
+  font: var(--t-small);
+}
+
+.vmLine > span { display: inline-flex; gap: 6px; align-items: center; margin-inline-start: auto; color: var(--hx-muted-text); }
+
+/* The computers of a change to several at once. */
+.lines { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.lines li { display: flex; gap: var(--sp-4); align-items: center; justify-content: space-between; min-block-size: 40px; border-block-start: 1px solid var(--line); font: var(--t-body); }
+.lines li > span { display: inline-flex; gap: 6px; align-items: center; color: var(--hx-muted-text); text-align: end; }
+.lines li:is([data-step='failed'], [data-step='open']) > span { color: var(--hx-ink); }
+
+@media (width < 768px) {
+  /* The search has a line of its own; the bar takes two in any case. */
+  .tools > :first-child { flex-basis: 100%; }
+  .group { grid-template-columns: minmax(0, 1fr); --between: 16px; }
+  .plate::after { content: none; }
+  .free[data-low] .freeWords { flex-flow: row wrap; }
+}

@@ -5,6 +5,7 @@
 // hosts off the list answers the whole account, so the realm's rows are the ones its realm_ids name.
 // Every case settles in one pass: core's choose/drop calls are counted through, and capped so an effect loop fails
 // the test instead of hanging the runner.
+import '@app/fixtures';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';

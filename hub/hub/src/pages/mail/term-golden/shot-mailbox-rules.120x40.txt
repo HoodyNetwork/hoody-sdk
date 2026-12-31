@@ -1,6 +1,6 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  [✎ Compose]            │ ‹ Addresses
- Computers             │     Mail                │ ada@hoody.email
+ Computers             │     Email               │ ada@hoody.email
  Files                 │  ▌@ Addresses           │ ‹ 3   Sharing   Storage and data   PGP keys   Mail rules
  Bots                  │     Domains             │ ─────────────────────────────────────────────━━━━━━━━━━━━───────────
 ▌Email               3 │     Forwarding          │  Share
@@ -10,8 +10,8 @@
  Vault                 │                         │
                        │   Inboxes               │ ── Storage and data ────────────────────────────── [↓ Export] [⋯] ─
 On atlas ▾             │   A ada@hoody.email  2  │ Storage  █░░░░░░░░░ 174 MB of 2 GB
- Programs              │   A work@ada.hoody.… 1  │ Keep email for
- Schedules             │   O orders@hoodymail.…  │ │ No limit ▾
+ Programs & apps       │   A work@ada.hoody.… 1  │ Keep email for
+ Schedules             │   A alerts@hoodymail.…  │ │ No limit ▾
  Scripts               │                         │ Trash is emptied after
  Logs                  │                         │ │ 30 days ▾
  Tunnels               │                         │

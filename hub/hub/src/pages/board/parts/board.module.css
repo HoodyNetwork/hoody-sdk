@@ -107,6 +107,21 @@
   min-width: 0;
 }
 
+/* Quiet: Boards ▾ and the left menu list the Boards. The tabs come in while a tile is dragged, and while one of them holds
+   the keyboard (a rename in place, or Tab reaching them). */
+.stripRow[data-strip-quiet] [role="tablist"]:not(:focus-within) {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* With no tab in sight the + stands right beside the title. */
+.stripRow[data-strip-quiet]:not(:has([role="tablist"]:focus-within)) {
+  padding-inline-start: 0;
+}
+
 .tabsPanel {
   display: flex;
   flex: 1;
@@ -190,6 +205,11 @@
   box-shadow: inset 0 var(--sp-half) 0 var(--hx-acc);
 }
 
+/* The program view: the head is the page's own bar, its field and buttons as high as everywhere. */
+.solo {
+  --board-head-h: calc(44px + var(--bw));
+}
+
 .solo > .head {
   cursor: default;
 }
@@ -247,14 +267,8 @@
   font-weight: var(--fw-semibold);
 }
 
-.labelMark {
-  align-self: center;
-}
-
 .labelComputer {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
   color: var(--hx-muted);
 }
 
@@ -262,36 +276,41 @@
   flex: none;
   width: 8px;
   height: 8px;
-  border-radius: var(--r-round);
-  background: var(--hx-muted-fill);
+  margin-inline: var(--sp-1);
+  background: var(--sign-soon);
 }
 
-/* On a selected row the muted grey falls below 3:1 in light, so the dot takes the muted text shade there (dark
-   too: pages carry no theme rules). :where() keeps this rule no heavier than .dotLoaded and .dotSlow below, which win. */
-:where(.active > .head, .chipBtn[aria-current="true"]) .dot {
-  background: var(--hx-muted);
-}
-
+/* The Hub's state signs: a square with its own drawing for each state. */
 .dotLoading {
   animation: pulse 1.2s var(--ease-in-out) infinite;
 }
 
 .dotLoaded {
-  background: var(--hx-ok);
+  background: var(--sign-works);
 }
 
 .dotSlow {
-  background: var(--hx-warn-fill);
+  background: var(--sign-unsure);
 }
 
 .dotStopped {
-  border: var(--bw) solid var(--hx-muted-fill);
-  background: transparent;
+  background: var(--sign-off);
 }
 
-/* The stopped ring likewise, on a selected row. */
-:where(.active > .head, .chipBtn[aria-current="true"]) .dotStopped {
-  border-color: var(--hx-muted);
+/* A tile at rest: its name, its state and "...". The other tools come with the pointer or the keys; where no pointer can
+   hover, they stay. They keep their room, so nothing moves. */
+.rest {
+  display: contents;
+}
+
+@media (hover: hover) {
+  .tile:not(.solo) > .head .rest > * {
+    opacity: 0;
+  }
+
+  .tile:not(.solo) > .head:is(:hover, :focus-within) .rest > * {
+    opacity: 1;
+  }
 }
 
 @keyframes pulse {
@@ -353,6 +372,17 @@
     .hint > :last-child {
       text-wrap: balance;
       white-space: normal;
+    }
+  }
+}
+
+/* With a mouse, in a head too narrow for the way out and every tool: one or the other, so "..." is never pushed out. The
+   tools show only under the pointer or the keys, so the way out has their room until then. */
+@media (hover: hover) {
+  @container board-tile-head (width < 380px) {
+    .inside:not(.solo, .narrow) > .head:not(:hover, :focus-within) .rest,
+    .inside:not(.solo, .narrow) > .head:is(:hover, :focus-within) .hint {
+      display: none;
     }
   }
 }
@@ -453,6 +483,8 @@
   color: var(--hx-ink);
 }
 
+.cardScreen { flex: 1; }
+
 /* "Back to Board": visually hidden until focused (Tab past the program's last control). */
 .back {
   position: absolute;
@@ -492,19 +524,119 @@
   cursor: grab;
 }
 
-/* While the picker is open for this slot it is the slot's content: Add and the recent picks hide in
-   place (Add keeps its box, so focus goes back to it), and the picker is centred under .emptyAnchor, a zero-height
-   line across the body's top edge. */
-.emptyAnchor {
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline: 0;
-  block-size: 0;
+/* An app that is opening: its name in the head, as a tile has it, and the launcher over the whole body. */
+.openingName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.openingBody {
+  align-items: stretch;
+  justify-content: flex-start;
+  padding: 0;
+  text-align: start;
+}
+
+/* Right after something was brought here from another page, a press that still belongs there reaches nothing (pressHold.ts); a
+   frame would take it out of the page's sight. */
+:global(html[data-presses-held]) .tile iframe {
   pointer-events: none;
 }
 
-.emptyBody[data-picking] > :not(.emptyAnchor) {
-  visibility: hidden;
+/* Add a tile: about 1000 px wide, its own frame scrolls inside, so the head, the search and the foot stay. */
+.pickWindow {
+  width: min(1000px, 100%);
+}
+
+/* The window gives the inset: the frame keeps none of its own, and its groups are plain titles, no bands. */
+.pickWindow .browseHead {
+  padding: 0 0 var(--sp-4);
+  border: 0;
+  background: none;
+}
+
+.pickWindow .browseBody [class*="partBand"] {
+  --part-band: none;
+
+  padding-block: 0;
+}
+
+.pickWindow .browseBody {
+  --browse-gap: 24px;
+
+  margin-inline: calc(-1 * var(--sp-1));
+  padding: var(--sp-1);
+}
+
+/* Every group has the same title, whoever draws it, and the gap alone parts them. */
+.pickWindow .browseBody [data-hub-heading] {
+  font: var(--t-group);
+}
+
+.pickWindow .browseBody [data-hub-section]::after {
+  display: none;
+}
+
+/* The computer and the search on one line; on a phone one under the other. */
+.browseTop {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.browseTop > .pickerSearch {
+  flex: 1 1 0;
+  min-inline-size: 0;
+}
+
+.browseComputer {
+  flex: 0 0 240px;
+  inline-size: 240px;
+}
+
+/* One grid for the cards with a picture and for the rows with a sign: four beside each other, two where it is narrow. */
+.browseBody :is(.shotGrid, .rowGrid) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: var(--sp-3);
+}
+
+.browseBody .rowGrid {
+  gap: var(--sp-2) var(--sp-3);
+}
+
+@container pick (width <= 640px) {
+  .browseBody :is(.shotGrid, .rowGrid) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* The Hub's pages: a few named groups under one title. */
+.pageGroups {
+  display: grid;
+  gap: var(--sp-4);
+}
+
+.pageGroup {
+  margin: 0 0 var(--sp-2);
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+@media (width <= 639px) {
+  .browseTop {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .browseComputer {
+    flex: none;
+    inline-size: 100%;
+  }
 }
 
 .recents {
@@ -520,6 +652,13 @@
 .welcomeSlot {
   border: 0;
   background: none;
+}
+
+/* The Board's own inset (geom.ts PAD) is for tiles: on a phone the empty Board's head starts right under the top bar. */
+@media (width < 768px) {
+  .welcomeSlot {
+    margin-block-start: calc(-1 * var(--sp-1));
+  }
 }
 
 .welcomeBody {
@@ -552,11 +691,6 @@
 
 .divCol {
   flex-direction: column;
-}
-
-.divider:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
 }
 
 /* While a divider or a tile is dragged, a transparent shield covers every frame: the frame would eat the pointer. */
@@ -719,17 +853,18 @@
     display: inline-flex;
   }
 
-  .chips[data-waiting] .stripMore {
+  /* A finger swipes the strip, so on a phone this always holds; a mouse needs the chevrons, unless a tile waits. */
+  :is(.coarse .chips, .chips[data-waiting]) .stripMore {
     display: none;
   }
 
-  .chips[data-waiting] .chipScroller[role="toolbar"] {
+  :is(.coarse .chips, .chips[data-waiting]) .chipScroller[role="toolbar"] {
     min-inline-size: 112px;
     scroll-snap-type: x mandatory;
     mask-image: none;
   }
 
-  .chips[data-waiting] .chipBtn {
+  :is(.coarse .chips, .chips[data-waiting]) .chipBtn {
     max-inline-size: 100%;
     scroll-snap-align: start;
   }
@@ -805,6 +940,9 @@
   padding-block: var(--sp-2);
   border-block-start: var(--bw) solid var(--hx-line);
   background: var(--hx-raised);
+
+  /* The window's own padding below the row: no field shows through there. A shadow adds nothing to the scroll. */
+  box-shadow: 0 var(--sp-10) 0 var(--hx-raised);
 }
 
 .crumbs {
@@ -884,7 +1022,7 @@
 
 .option[aria-selected="true"] {
   background: var(--hx-selected);
-  border-inline-start-color: var(--hx-selected-bar);
+  border-inline-start-color: var(--hx-acc); /* the yellow mark of the row one is on, as in every menu (kit/overlays/Menu.module.css) */
 }
 
 .option:hover {
@@ -899,11 +1037,8 @@
 }
 
 .optionName {
-  overflow: hidden;
   font: var(--t-body-strong);
   font-weight: var(--fw-semibold);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .optionDesc {
@@ -1013,6 +1148,15 @@
   font: var(--t-heading);
 }
 
+/* A Bot's face or a program's drawn sign: the same slot, no plate behind it. */
+.tileFace {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  inline-size: calc(var(--sp-7) + var(--sp-1));
+  block-size: calc(var(--sp-7) + var(--sp-1));
+}
+
 /* One frame of a fixed height: the way here and the search in its head band, the kinds and the open kind's groups
    under it. The groups scroll inside; the dialog never grows with them. The panel takes the dialog's own ground, so
    the section cards and their tiles stand off it in both themes. */
@@ -1024,8 +1168,16 @@
 
   display: flex;
   flex-direction: column;
+  container: pick / inline-size;
   block-size: min(calc(10 * var(--sp-10)), 68dvh);
   min-block-size: 0;
+}
+
+/* The step of a program's sessions holds a few cards: the window is as tall as they are, up to the same height. */
+.browse[data-few]:not([data-sheet]) {
+  block-size: auto;
+  min-block-size: calc(4 * var(--sp-10));
+  max-block-size: min(calc(10 * var(--sp-10)), 68dvh);
 }
 
 /* A phone's sheet: the frame takes the room under the sheet's title. */
@@ -1097,23 +1249,219 @@
   pointer-events: none;
 }
 
-/* The rail variant: the kinds at the start, the open kind's groups beside them. */
-.browseRail {
-  display: grid;
+/* The list of kinds at the start, the choices beside it. */
+.browseMain {
+  display: flex;
   flex: 1 1 auto;
-  grid-template-columns: min(30%, calc(3 * var(--sp-10))) minmax(0, 1fr);
+  gap: var(--sp-5);
   min-block-size: 0;
 }
 
-/* The tabs variant: the strip over the groups, inside the frame. */
-.browseTabs {
-  /* The strip starts on the cards' edge (the kit Tabs' own inset), its line still across the frame. */
-  --pane-inset: var(--sp-3);
+.browseMain > .browseBody {
+  min-inline-size: 0;
+}
 
+.rail {
   display: flex;
-  flex: 1 1 auto;
+  flex: 0 0 184px;
   flex-direction: column;
-  min-block-size: 0;
+  gap: var(--sp-half);
+  padding-block: var(--sp-1);
+  overflow-y: auto;
+}
+
+.railPart {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  min-block-size: 40px;
+  padding: var(--sp-2) var(--sp-3);
+  border: var(--bw) solid transparent;
+  border-radius: var(--r-btn-wide);
+  background: none;
+  color: var(--hx-ink);
+  font: var(--t-group);
+  font-weight: var(--fw-medium);
+  text-align: start;
+  cursor: pointer;
+}
+
+.railPart[aria-current] {
+  font-weight: var(--fw-semibold);
+}
+
+.railPart:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring-inset);
+}
+
+.railCount {
+  color: var(--hx-muted);
+}
+
+/* Beside a list the cards would be squeezed: the list is a row of buttons above them. */
+@container pick (width <= 940px) {
+  .browseMain {
+    flex-direction: column;
+    gap: var(--sp-3);
+  }
+
+  .rail {
+    flex: none;
+    flex-direction: row;
+    gap: 6px;
+    padding: 0;
+    overflow: auto hidden;
+    scrollbar-width: none;
+  }
+
+  .railPart {
+    min-block-size: 44px;
+    border-color: var(--hx-line);
+    white-space: nowrap;
+  }
+}
+
+/* The list with its signs, on a ground of its own (PickerRail). */
+.browse[data-list] {
+  position: relative;
+}
+
+.railPart {
+  justify-content: flex-start;
+  gap: 10px;
+  border-radius: var(--list-nav-radius);
+}
+
+.railPart > svg {
+  flex: none;
+}
+
+.railName {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+/* After a tap a phone keeps the hover: it would look chosen beside the chosen one. */
+@media (hover: hover) {
+  .railPart:not([aria-current]):hover {
+    background: var(--nav-hover, var(--hx-hover));
+  }
+}
+
+/* The list's ground is one quiet step from the content's, so the chosen row is a tint of its own ink: a white row would
+   not stand out on it. */
+.railPart[aria-current] {
+  background: color-mix(in srgb, var(--here-ink) 12%, transparent);
+  color: var(--here-ink);
+}
+
+/* In the dark the look's own colour of the chosen place, a touch lighter: it also has to stand out in the row of buttons,
+   which has no ground. */
+:global(:root[data-hx-theme='dark']) .railPart[aria-current] {
+  background: color-mix(in srgb, var(--here-ink) 10%, var(--here-bg));
+}
+
+/* Forced colours drop the ring (box-shadow) and the tint: an outline marks both. */
+@media (forced-colors: active) {
+  .railPart[aria-current],
+  .railPart:focus-visible {
+    outline: var(--bw-2) solid Highlight;
+    outline-offset: calc(-1 * var(--bw-2));
+  }
+}
+
+.railCount {
+  font: var(--t-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.pickWindow:has([data-list]:not([data-sheet])) {
+  width: min(1060px, 100%);
+}
+
+@container pick (width > 940px) {
+  .browse[data-list='whole']::before,
+  .browse[data-list='under'] .browseMain::before {
+    position: absolute;
+    inset-block: -16px -24px;
+    inset-inline-start: -24px;
+    inline-size: 264px;
+    border-inline-end: var(--bw) solid var(--hx-line);
+
+    /* The ground every window with a menu at its left has (kit PanelSections). */
+    background: var(--hx-table-head-bg);
+    content: '';
+    pointer-events: none;
+  }
+
+  /* A dark window stands higher than that ground, so the whole of it would be a hard edge: half of it is the quiet step. */
+  :global(:root[data-hx-theme='dark']) .browse[data-list='whole']::before,
+  :global(:root[data-hx-theme='dark']) .browse[data-list='under'] .browseMain::before {
+    background: color-mix(in srgb, var(--hx-table-head-bg) 50%, transparent);
+  }
+
+  .browse[data-list] > *,
+  .browse[data-list='under'] .browseMain > * {
+    position: relative;
+  }
+
+  /* Something stands across the window above the list (the steps and the search, or a computer to start): the ground
+     begins under it. */
+  .browse[data-list='under'] .browseMain::before {
+    inset-block-start: 0;
+    border-block-start: var(--bw) solid var(--hx-line);
+  }
+
+  .browse[data-list] .browseTop {
+    gap: 36px;
+  }
+
+  .browse[data-list] .browseComputer {
+    flex-basis: 224px;
+    inline-size: 224px;
+  }
+
+  .browse[data-list] .browseMain {
+    gap: var(--sp-7);
+  }
+
+  .browse[data-list] .rail {
+    flex: 0 0 232px;
+    gap: var(--sp-1);
+    margin-block-start: calc(-1 * var(--sp-3));
+    margin-inline-start: calc(-1 * var(--sp-1));
+    padding: var(--sp-1);
+  }
+
+  .browse[data-list='under'] .rail {
+    margin-block-start: var(--sp-2);
+  }
+
+  .browse[data-list] .railPart {
+    min-block-size: 44px;
+    padding-block: var(--sp-2);
+    padding-inline: 10px var(--sp-3);
+  }
+}
+
+@container pick (width <= 940px) {
+  .browse[data-list] .rail {
+    padding-block: var(--sp-half);
+  }
+
+  /* In a row the names count: three of them fit where two with signs would. */
+  .browse[data-list] .railPart > svg {
+    display: none;
+  }
+}
+
+/* A phone's window has a smaller inset. The row of buttons runs to the window's edges, so what is cut is cut there. */
+.browse[data-list][data-sheet] .rail {
+  margin-inline: calc(-1 * var(--sp-4));
+  padding-inline: var(--sp-4);
 }
 
 /* The launcher's blocks: in the body's column, one gap apart as the picker's own cards. */

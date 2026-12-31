@@ -2,7 +2,7 @@
   "group": "Bunları da kopyala",
   "group.now": "Bunları da kopyala (snapshot anındaki değil, şu anki hâliyle)",
   "firewall": "Güvenlik duvarı kuralları",
-  "firewall.on": "Engellenen internet erişimi kopyada da engelli kalır, yoksa kopyalama başarısız olur.",
+  "firewall.on": "Kopya da aynı internet erişimini engeller. Kurallar kopyalanamazsa kopya oluşturulmaz.",
   "firewall.off": "Güvenlik duvarının engelledikleri, internet erişimi dahil, kopyada açıktır.",
   "firewall.cannot": "Bu oturumla güvenlik duvarı kurallarını kopyalayamazsınız: engelledikleri kopyada açıktır.",
   "network": "Ağ ayarı (proxy veya engel)",

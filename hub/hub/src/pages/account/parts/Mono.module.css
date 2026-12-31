@@ -6,6 +6,26 @@
   min-width: 0;
 }
 
+/* A line under a table that runs to the card's edges: it starts where the table's words start. */
+.under {
+  padding: var(--sp-3) var(--area-in, 20px) 0;
+}
+
+/* Save and Discard under a row of a card without an inset of its own. */
+.save {
+  padding: 0 var(--area-in, 20px) var(--sp-3);
+}
+
+/* The address under "Email": the value of the row, not its explanation. */
+.mail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-half) var(--sp-2);
+  color: var(--hx-ink);
+  font-size: 14px;
+}
+
 /* A banner between the lines of the Security card: the same room above and below it as a line has. */
 .wide {
   padding-block: var(--sp-3);

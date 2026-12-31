@@ -1,6 +1,6 @@
  ▐━┓ HOODY HUB                                          ◆ Personal ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Programs                                                                [Use with your agent]
- Computers             │  The programs that run on your computers.
+ Home                  │  Programs & apps                                                         [Use with your agent]
+ Computers             │  The programs and apps on your computers.
  Files                 │
  Bots                  │
  Email                 │  · No computers in this realm
@@ -10,7 +10,7 @@
  Vault                 │
                        │
 On this computer       │
-▌Programs              │
+▌Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

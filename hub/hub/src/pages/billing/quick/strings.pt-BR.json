@@ -1,0 +1,8 @@
+{
+  "actions": "Ações para {{name}}",
+  "computer": "Novo computador aqui",
+  "page": "Página do servidor",
+  "reading": "Consultando este servidor",
+  "unread": "Não foi possível consultar seus servidores. Tente de novo",
+  "gone": "Ele não está na sua lista de servidores"
+}

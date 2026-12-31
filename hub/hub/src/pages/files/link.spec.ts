@@ -29,7 +29,11 @@ async function send(page: Page, state?: string) {
   await d.getByRole('textbox', { name: ls['field.link'] }).fill(LINK);
   await expect(d.getByRole('textbox', { name: ls['field.name'] })).toHaveValue('big.iso');
   await axeClean(page);
-  await d.getByRole('button', { name: ls.send }).click();
+  await d.getByRole('button', { name: ls.send, exact: true }).click();
+  // The window stays open and shows the download; its Cancel is a Close now.
+  await expect(d.getByRole('button', { name: 'Cancel', exact: true })).toHaveCount(0);
+  await axeClean(page);
+  await d.getByRole('button', { name: ls.close, exact: true }).last().click();
   await expect(d).toHaveCount(0);
 }
 

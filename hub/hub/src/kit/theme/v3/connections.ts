@@ -1,4 +1,4 @@
-// connections.ts: what a person chose behind each own data entry of a theme document ("orders of the shop" is this script
+// connections.ts: what a person chose behind each own data entry of a theme document ("sign-ups for the app" is this script
 // on that computer), and its one strict reader. It is kept beside the document (kept.ts) and never part of it, so a theme
 // that is handed on names no computer. A computer by its id, a script by its folder and path: never an address, a query
 // or a key. Pure, so the Hub and the `hoody` program read it the same way.

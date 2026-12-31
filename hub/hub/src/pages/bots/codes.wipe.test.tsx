@@ -5,15 +5,16 @@ import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } fr
 import { act, render } from '@testing-library/react';
 import { bump } from '@core/ctx';
 import { boot } from '@core/test/env';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { installLanguage } from '@kit/lang';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { beginIssue, clearCode, heldCode, offerCode, resetCodesForTests } from './codes';
 import { IssuedCodeField } from './parts/ChatPeople';
 
-// The Hub's language, not the browser's: the code's expiry is written in it.
-vi.mock('@kit', async (orig) => ({ ...(await orig<Record<string, unknown>>()), hubLocale: () => 'de-DE' }));
-
 beforeEach(() => boot());
-afterEach(() => resetCodesForTests());
+afterEach(() => {
+  installLanguage('en', null, []);
+  resetCodesForTests();
+});
 
 describe('the issued code field', () => {
   it('a wipe drops the holder\'s copy', async () => {
@@ -35,6 +36,8 @@ describe('the issued code field', () => {
   });
 
   it('its expiry is written in the Hub language', async () => {
+    // The Hub's language, not the browser's.
+    installLanguage('de', {}, ['de']);
     const at = Date.UTC(2027, 0, 18, 21, 5);
     const Field = () => <IssuedCodeField issued={{ code: 'PAIR-1', expiresAt: at, kind: 'invite' }} label="Code" note="Send it" onWipe={() => undefined} />;
     const router = createRouter({ routeTree: createRootRoute({ component: Field }), history: createMemoryHistory({ initialEntries: ['/'] }) });

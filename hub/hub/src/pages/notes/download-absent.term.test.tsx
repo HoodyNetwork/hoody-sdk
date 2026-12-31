@@ -27,7 +27,9 @@ function offDownloads(): SemNode[] {
 test('row menu: Download is off and says where to download (Weekly plan has a body, so the web offers it)', async () => {
   s = await renderPage({ page: 'notes', path: '/notes', cols: 140, rows: 60 });
   await s.settle();
-  act(all('button', 'Row actions')[0]!, 'press');
+  const row = all('row', /Weekly plan/);
+  expect(row).toHaveLength(1);
+  act(queryAllByRole(row, 'button', { name: 'Row actions' })[0]!, 'press');
   await s.settle();
   // The menu is open: Open in a new tab is there (opened.term.test.tsx presses it).
   expect(items().some((n) => n.name.startsWith(strings['action.openNote']))).toBe(true);

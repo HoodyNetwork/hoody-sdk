@@ -18,12 +18,12 @@ function dockRows(frame: string): { rows: number; lines: string[] } {
   return { rows: box < 0 ? -1 : end - box + 1, lines: lines.slice(box, end + 1) };
 }
 
-// A Bot just opened has the cursor in its box (parts/openingFocus.term.ts), and the box then names its keys on one row of its
+// A Bot just opened, with no request waiting, has the cursor in its box (parts/openingFocus.term.ts), and the box then names its keys on one row of its
 // own: how to send is worth that row. Once the cursor has left the box, the row is gone.
 const KEYS = /Enter send/;
 for (const [cols, rows] of [[120, 40], [80, 24]] as const) {
   test(`say-dock at ${cols}x${rows}: 5 rows while the box has the cursor, 4 without it, Talk is one entry`, async () => {
-    const s = await renderPage({ page: 'bots', fx: 'idle', path: PATH, cols, rows });
+    const s = await renderPage({ page: 'bots', fx: 'quietNoTasks', path: PATH, cols, rows });
     const until = async (there: () => boolean) => {
       const end = performance.now() + 20_000;
       while (!there() && performance.now() < end) { await new Promise((r) => setTimeout(r, 100)); await s.settle(); }

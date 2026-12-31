@@ -10,7 +10,7 @@
  Vault                 │                             │   │ has no home chat.                                        │
                        │                             │   │ Next: Choose a home chat                                 │
 On atlas ▾             │                             │   │ ━━━━━━━━━━━ ━━━━━━━━━━━ ┄┄┄┄┄┄┄┄┄┄ ┄┄┄┄┄┄┄┄┄┄ ╍╍╍╍╍╍╍╍╍╍ │
- Programs              │                             │   └──────────────────────────────────────────────────────────┘
+ Programs & apps       │                             │   └──────────────────────────────────────────────────────────┘
  Schedules             │                             │
  Scripts               │                             │    ✓  Connect the app                                  Running
  Logs                  │                             │    ✓  Become its owner                                     Ana

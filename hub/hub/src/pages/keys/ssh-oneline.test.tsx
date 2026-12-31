@@ -8,6 +8,7 @@ import page from "./page";
 import { sent, sshSetBodies } from "./fixtures";
 import { checkSshKey, secretLike, startsLikePublicKey } from "./ssh-logic";
 import strings from "./strings.en.json";
+import { openSshField, SSH_PATH } from "./testSsh";
 
 const MARK = "FAKEnotAkey";
 const line = (n: number): string => `${MARK}LINE${n}`.padEnd(70, "x");
@@ -95,9 +96,8 @@ describe("keys: a public key line with a private key body under it, in the SSH k
   it("is refused and cleared at once; two keys are refused on Save; one line with blank lines after it is saved", async () => {
     // sshMakeUse: the computer holds no key, and every save that reaches the server is counted and recorded.
     sshSetBodies.length = 0;
-    await renderPage(page, { state: "sshMakeUse" });
-    await userEvent.click(await screen.findByRole("tab", { name: new RegExp(strings["tab.ssh"]) }));
-    await userEvent.click(await screen.findByRole("button", { name: strings["ssh.set"] }));
+    await renderPage(page, { state: "sshMakeUse", path: SSH_PATH });
+    await openSshField("set");
     const before = sent.setSsh;
     await userEvent.click(box());
     await userEvent.paste(SHAPE);

@@ -74,7 +74,14 @@ const loopPause = defineMutation<LoopRef & { paused: boolean }>(routes.loopPatch
 const loopRun = defineMutation<LoopRef>(routes.loopRun, { lock: 'loop.item', lockKey: loopKey, input: loopCall });
 const loopDelete = defineMutation<LoopRef>(routes.loopDelete, { lock: 'loop.item', lockKey: loopKey, input: loopCall });
 
-const done = (r: { outcome: Out['outcome']; error?: { code?: unknown } }): Out => ({ outcome: r.outcome, ...(typeof r.error?.code === 'string' ? { code: r.error.code } : {}) });
+/** What the programs answer (cron, curl) and the agent, in the words this page has a sentence for (no.*, OpNote, Editor). Any other code
+ *  stays as it came and is said in general. RUN_START_FAILED is not here: it comes as a 500, which core takes as "may have run". */
+const SAID: Readonly<Record<string, string>> = {
+  PRECONDITION_FAILED: 'changed', ENTRY_NOT_FOUND: 'gone', SCHEDULE_NOT_FOUND: 'gone', not_found: 'gone',
+  ENTRY_DISABLED: 'disabled', ENTRY_EXPIRED: 'expired', RUN_IN_PROGRESS: 'inProgress', RUN_RATE_LIMITED: 'tooMany',
+  ENTRY_EXISTS: 'exists', SCHEDULE_EXISTS: 'exists', INVALID_SCHEDULE: 'invalid', INVALID_CRON_EXPRESSION: 'invalid',
+};
+const done = (r: { outcome: Out['outcome']; error?: { code?: unknown } }): Out => ({ outcome: r.outcome, ...(typeof r.error?.code === 'string' ? { code: SAID[r.error.code] ?? r.error.code } : {}) });
 const refuse = (code: string): Out => ({ outcome: 'not_sent', code });
 
 /** The row a create's answer names, keyed as the list keys it (logic.ts model); none when the answer names none. */
@@ -204,7 +211,8 @@ function savePlan(a: LiveSave): Plan {
   if (!a.row) return plan(cronCreate, { user: a.runAs, body: { name: a.name, command: a.command, schedule: a.schedule, ...(a.expires !== undefined ? { expires_at: new Date(a.expires).toISOString() } : {}) } }, at);
   const r = a.row.ref;
   if (a.row.src === 'curl') return plan(curlEdit, { id: s(r.job), cron: a.schedule }, at);
-  const body: Record<string, unknown> = { name: a.name, schedule: a.schedule };
+  // An entry without a stored name keeps none: the program refuses an empty one (INVALID_NAME).
+  const body: Record<string, unknown> = { ...(a.name ? { name: a.name } : {}), schedule: a.schedule };
   if (a.command.trim()) body.command = a.command;
   if (s(r.revision)) body.expected_revision = s(r.revision);
   return plan(cronEdit, { user: s(r.user), id: s(r.entry), body }, at);

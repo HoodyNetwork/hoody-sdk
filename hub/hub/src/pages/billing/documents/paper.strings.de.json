@@ -1,0 +1,17 @@
+{
+  "from": "Von",
+  "to": "Rechnung an",
+  "to.receipt": "Erhalten von",
+  "to.credit": "Gutgeschrieben an",
+  "number": "Nummer",
+  "number.copy": "Nummer kopieren",
+  "payment.copy": "Zahlung kopieren",
+  "issued": "Ausgestellt am {{date}}",
+  "period": "{{from}} bis {{to}}",
+  "way": "{{name}} öffnen",
+  "way.server": "Server öffnen",
+  "way.reservation": "Reservierungen öffnen",
+  "print": "Drucken",
+  "open": "Nicht bezahlt · ausgestellt am {{date}}",
+  "pay": "Jetzt bezahlen"
+}

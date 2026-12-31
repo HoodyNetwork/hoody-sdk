@@ -1,29 +1,30 @@
-// The tab that lists a computer's snapshots is called Snapshots, the word its sections already use. Its address keeps the
-// old word (`tab=backups`), so a saved link still opens it; `?snapshots=1` (Jump to) opens the current computer's.
+// A computer's snapshots stand in its place "Storage & snapshots" (`tab=storage`). The word of the tab they had before
+// (`tab=backups`) still opens it, so a saved link works; `?snapshots=1` (Jump to) opens the current computer's.
 // Deleting a computer says that its snapshots go too.
 import { describe, expect, it } from 'vitest';
-import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { renderPage, screen, waitFor, within } from '@app/testing';
 import { answers, containersRoute, reply } from '@core';
+import { pressIn } from './cards.testing';
 import { computers } from './fixtures';
 import { selOf } from './logic';
 import page from './page';
+import storage from './parts/inside/storage/strings.en.json';
 import strings from './strings.en.json';
 
 const wait = { timeout: 8000 };
-const tab = () => screen.findByRole('tab', { name: strings['tab.backups'] }, wait);
+const list = () => screen.findByRole('heading', { name: storage.snapshots }, wait);
 
-describe('computers: the Snapshots tab', () => {
-  it('is called Snapshots, and a link made when it was Backups opens it', async () => {
-    expect(strings['tab.backups']).toBe('Snapshots');
-    await renderPage(page, { path: '/computers?sel=borealis.00b2&tab=backups' });
-    expect(await tab()).toHaveAttribute('aria-selected', 'true');
-    expect(screen.queryByRole('tab', { name: 'Backups' })).toBeNull();
+describe('computers: the address of a computer\'s snapshots', () => {
+  it('a link made when they were a tab of their own opens Storage & snapshots', async () => {
+    const { router } = await renderPage(page, { path: '/computers?sel=borealis.00b2&tab=backups' });
+    expect(await list()).toBeInTheDocument();
+    await waitFor(() => expect(router.state.location.search).toMatchObject({ tab: 'storage' }), wait);
   }, 30000);
 
-  it('?snapshots=1 opens the current computer\'s tab', async () => {
+  it('?snapshots=1 opens the current computer\'s', async () => {
     const { router } = await renderPage(page, { path: '/computers?snapshots=1' });
-    await waitFor(() => expect(router.state.location.search).toEqual({ sel: selOf(computers[0]!), tab: 'backups' }), wait);
-    expect(await tab()).toHaveAttribute('aria-selected', 'true');
+    await waitFor(() => expect(router.state.location.search).toEqual({ sel: selOf(computers[0]!), tab: 'storage' }), wait);
+    expect(await list()).toBeInTheDocument();
   }, 30000);
 
   it('?snapshots=1 waits for a later page of the list when the first does not hold the current computer', async () => {
@@ -34,18 +35,13 @@ describe('computers: the Snapshots tab', () => {
       return answers.ok({ data: { computers: second ? [atlas] : others, pagination: { totalPages: 2, total: 101 } } }, second ? 1000 : 0);
     }, { when: (r) => r.query.include_expired !== 'true' });
     const { router } = await renderPage(page, { path: '/computers?snapshots=1', rules: [paged] });
-    await waitFor(() => expect(router.state.location.search).toEqual({ sel: selOf(atlas), tab: 'backups' }), { timeout: 15000 });
+    await waitFor(() => expect(router.state.location.search).toEqual({ sel: selOf(atlas), tab: 'storage' }), { timeout: 15000 });
   }, 30000);
 
   it('deleting a computer says its snapshots go too', async () => {
     await renderPage(page, { path: '/computers' });
-    const row = await waitFor(() => {
-      const r = screen.queryAllByRole('row').find((x) => within(x).queryByText('borealis', { selector: 'h3, strong' }));
-      if (!r) throw new Error('borealis row');
-      return r;
-    }, wait);
-    await userEvent.click(within(row).getByRole('button', { name: 'Row actions' }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(strings['menu.delete']) }, wait));
-    expect(within(await screen.findByRole('alertdialog', {}, wait)).getByText('All files, programs and snapshots are removed')).toBeTruthy();
+    await pressIn('borealis', strings['menu.delete']);
+    expect(within(await screen.findByRole('alertdialog', {}, wait)).getByText(strings['delete.c1'])).toBeTruthy();
+    expect(strings['delete.c1']).toContain('snapshots');
   }, 30000);
 });

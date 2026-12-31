@@ -3,23 +3,23 @@
  Computers             │  ▌Models & keys   Connections & MCP   Rules & hooks
  Files                 │  atlas › Models & keys
  Bots                  │  Models & keys                                                           + Connect an account
- Email               3 │  atlas uses Hoody Free for everything.
- Domains               │
- Board                 │   Default model   Accounts   Your own plans   Hoody AI allowance   Spending   Advanced    1 ›
- Demo                  │  ━━━━━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────
- Vault                 │  ── Default model ────────────────────────────────────────────────────────────────────────█
-                       │  The model your AI helper and your Bots use unless told otherwise.                        █
-On this computer       │  ─────────────────────────────────────────────────────────────────────────────────────────█
- Programs              │                                                                                           █
- Schedules             │  AI helper and tasks                        Hoody Free ▂▄___  Included           [Change] █
- Scripts               │  The model for chat and everyday work on                                                  █
- Logs                  │  this computer.                                                                           █
- Tunnels               │  ✗ Didn't go through                                                                      ▀
- Notes                 │  OpenAI needs a key before this model can answer.
-▌AI    Waiting for you │
- VMs                   │  Bots                                       Hoody Free ▂▄___  Included           [Change]
+ Email               3 │  Choose which AI answers on this computer, and connect your own accounts.
+ Domains               │  atlas uses Hoody Free for everything.
+ Board                 │
+ Demo                  │   Default model   Accounts   Your own plans   Hoody AI allowance   Spending   Advanced    1 ›
+ Vault                 │  ━━━━━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────
+                       │  ── Default model ────────────────────────────────────────────────────────────────────────█
+On this computer       │  The model your AI helper and your Bots use unless told otherwise.                        █
+ Programs & apps       │  ─────────────────────────────────────────────────────────────────────────────────────────█
+ Schedules             │                                                                                           █
+ Scripts               │  AI helper and tasks                        Hoody Free ▂▄___  Included           [Change] █
+ Logs                  │  The model for chat and everyday work on                                                  █
+ Tunnels               │  this computer.                                                                           █
+ Notes                 │  ✗ Didn't go through                                                                      ▀
+▌AI    Waiting for you │  OpenAI needs a key before this model can answer.
+ VMs                   │
+                       │  Bots                                       Hoody Free ▂▄___  Included           [Change]
                        │  Bots follow the default.
-                       │
                        │
                        │
                        │  ── Accounts ─────────────────────────────────────────────────────────────────────────────
@@ -30,11 +30,11 @@ Account                │  / Search                                            
  Keys and tokens       │    H Hoody AI                   Included with Hoody      ● Ready              2 Bots
  API                   │    O OpenAI                     Your key                 ● Ready              1 Bot      ⋯
  Notifications      26 │
- Account               │
-                       │  ── Your own plans ───────────────────────────────────────────────────────────────────────
- + Rent servers        │  Sign in with your own Claude, Google or ChatGPT account. Its models can
- Guide                 │  then answer on your own plan, not on Hoody AI credit.
- Support             2 │  ─────────────────────────────────────────────────────────────────────────────────────────
-                       │
-hub.example.test       │  Claude on this computer                        [Open a terminal to install] Do it myself
+ Account               │  ── Your own plans ───────────────────────────────────────────────────────────────────────
+                       │  Sign in with your own Claude, Google or ChatGPT account. Its models can
+ + Rent servers        │  then answer on your own plan, not on Hoody AI credit.
+ Guide                 │  ─────────────────────────────────────────────────────────────────────────────────────────
+ Support             2 │
+                       │  Claude on this computer                        [Open a terminal to install] Do it myself
+hub.example.test       │  Claude is not installed
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

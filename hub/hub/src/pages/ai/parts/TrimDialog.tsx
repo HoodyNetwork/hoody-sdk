@@ -58,9 +58,9 @@ export function TrimDialog({ isOpen, onClose, chat, turn, version, reply, calls,
     setWasOpen(isOpen);
     if (isOpen) {
       const snap = source.snapshot();
-      // A typed command opens this dialog without a reply footer.
-      const target = !reply && snap.blocks.find(b => b.k === 'reply' && b.turn === turn);
-      const text = reply ?? (target && target.k === 'reply' ? target.text : undefined);
+      // A typed command opens this dialog without a reply footer. A failed answer is named by its failure line.
+      const target = snap.blocks.find(b => (b.k === 'reply' || b.k === 'line') && b.turn === turn);
+      const text = reply ?? (target && (target.k === 'reply' || target.k === 'line') ? target.text : undefined);
       setBound({ key, turn, version: version ?? snap.historyVersion, firstLine: text?.split('\n').find(line => line.trim())?.slice(0, 160) });
       setShown((key ? attempts.get(key) : undefined) ?? null);
     }

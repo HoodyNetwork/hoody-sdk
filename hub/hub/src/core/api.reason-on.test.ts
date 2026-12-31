@@ -48,7 +48,13 @@ describe('a secret route keeps only an opted-in data.reason (Route.reasonOn)', (
     expect(e?.data).toBeUndefined();
   });
 
-  it('the opt-in is only for secret Hoody API routes, for codes the route lists, with lowercase reason words', () => {
+  it('a secret agent route may opt in too; one that is not secret, or another kit\'s, may not', () => {
+    expect(defineRoute({ method: 'POST', path: '/reason-agent-1', scope: 'agent', body: ['token'], secret: ['token'], codes: ['a_code'], reasonOn: { a_code: ['a_reason'] } }).reasonOn).toEqual({ a_code: ['a_reason'] });
+    expect(() => defineRoute({ method: 'POST', path: '/reason-agent-2', scope: 'agent', body: ['x'], codes: ['a_code'], reasonOn: { a_code: ['a_reason'] } })).toThrow();
+    expect(() => defineRoute({ method: 'POST', path: '/reason-agent-3', scope: 'kit', kit: 'vm', body: ['x'], secret: true, codes: ['a_code'], reasonOn: { a_code: ['a_reason'] } })).toThrow();
+  });
+
+  it('the opt-in is only for secret routes, for codes the route lists, with lowercase reason words', () => {
     expect(() => defineRoute({ method: 'POST', path: '/reason-bad-1', scope: 'realm', body: ['x'], codes: ['A_CODE'], reasonOn: { A_CODE: ['a_reason'] } })).toThrow();
     expect(() => defineRoute({ method: 'POST', path: '/reason-bad-2', scope: 'realm', body: ['x'], secret: true, codes: ['A_CODE'], reasonOn: { B_CODE: ['a_reason'] } })).toThrow();
     expect(() => defineRoute({ method: 'POST', path: '/reason-bad-3', scope: 'realm', body: ['x'], secret: true, codes: ['A_CODE'], reasonOn: { A_CODE: ['Not Lowercase'] } })).toThrow();

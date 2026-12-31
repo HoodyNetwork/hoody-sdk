@@ -1,0 +1,21 @@
+{
+  "failed.title": "Cette exécution a échoué",
+  "failed.text": "Elle s’est arrêtée avant d’être terminée.",
+  "failed.step": "La dernière étape ({{step}}) a échoué : {{why}}",
+  "failed.command": "La dernière étape, une commande, a échoué : {{why}}",
+  "failed.show": "Afficher la commande",
+  "busy.title": "Le modèle n’a pas répondu",
+  "limit.title": "La limite de votre offre est atteinte",
+  "limit.until": "Elle se libère à {{at}}. Un autre modèle peut continuer maintenant.",
+  "limit.noTime": "Un autre modèle peut continuer maintenant.",
+  "hoody.out": "Le quota de Hoody AI sur {{server}} est épuisé.",
+  "hoody.until": "Le quota de Hoody AI sur {{server}} est épuisé jusqu’à {{at}}.",
+  "hoody.more": "Augmenter le quota d’IA",
+  "hoody.close": "Fermer cette note",
+  "free.title": "La limite de votre offre n’est plus atteinte",
+  "free.text": "Votre dernier message est resté sans réponse.",
+  "again": "Réessayer",
+  "fill": "Le réécrire",
+  "model": "Changer de modèle",
+  "writing": "Envoyez ou effacez d’abord ce que vous êtes en train d’écrire."
+}

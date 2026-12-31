@@ -10,7 +10,7 @@
  Vault                 │  │ Hoody support · Nov 2, 2026, 1:20 PM
                        │  │ Thanks. We restarted the host; please try starting it again.
 On atlas ▾             │  │ If it still hangs, tell us the time you tried.
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

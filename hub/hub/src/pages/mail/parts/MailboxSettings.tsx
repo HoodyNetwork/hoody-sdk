@@ -5,19 +5,28 @@
 // with delete access may change the display name and signature.
 // Every section's own read draws in that section's state; Save appears in a section footer once a change is made.
 import {
-  AccountModelSelect, Band, Button, ConfirmDialog, DateTimeField, Drawer, Facts, FileButton, FormFooter, FormSection, ItemList, LeaveGuard, Notice, NumberField, Row, Select, SettingGroup, SettingsPage, Stack, SubSection, SettingSwitch, TextField, formatBinaryBytes, formatBytes,
-  TextButton, showErrorToast, showToast, useGo, useLiveRoute, usePathname, useShellData, useStrings, type ActionSpec, type SectionActions, type SectionState,
+  Band, Button, ConfirmDialog, Drawer, Facts, FileButton, FormFooter, FormSection, ItemList, LeaveGuard, Notice, RealmHelp, Row, SettingGroup, SettingsForm, SettingsPage, Stack, SubSection, SettingSwitch, TextField, formatBinaryBytes, formatBytes, formatDate,
+  TextButton, showErrorToast, showToast, useDrawerParam, useWindow, useGo, useLiveRoute, usePathname, useSearchParam, useShellData, useLimitsError, useStrings, type ActionSpec, type SectionActions, type SectionState, type SettingsSection,
 } from '@kit';
-import { downloadApi, hostEnv, realmLabel, useRealms, type HeldRow } from '@core';
-import { useEffect, useRef, useState } from 'react';
+import { ExportWindow } from './ExportWindow';
+import { AddressWay } from './AddressWay';
+import { Select } from './Choose';
+import { AutoReplyForm, FilterForm, IdentityForm, KeepForm } from './mailbox/MailboxForms';
+import { AddRule } from './Forwarding';
+import { AddHook } from './Hooks';
+import { capture, downloadApi, hostEnv, realmLabel, useRealms, type HeldRow } from '@core';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { freshRead, identitySave, invalidate, source, useAllPages, useWrite, type AiFilterSetVars, type AutoReplyVars, type MailboxSetVars, type Write, type WriteResult } from '../data';
-import { armorPublicKey, exportMoving, maskUrlQuery, exportsPoll, keyFileKind, pgpPasteState, mailboxDomainIds, receiveOnly, retentionShortens, rulesForMailbox, trashDaysCap, trashShortens, wkdOffered, wkdRefusalKey, type AiFilter, type AiTest, type AutoReply, type Address, type Domain, type FwdRule, type Hook, type Mailbox, type MailExport, type MessageRow, type Paged, type PgpKey } from '../logic';
+import { ONCE_DAYS, armorPublicKey, exportMoving, maskUrlQuery, exportsPoll, keyFileKind, pgpPasteState, mailboxDomainIds, receiveOnly, retentionShortens, rulesForMailbox, trashDaysCap, trashShortens, wkdOffered, wkdRefusalKey, type AiFilter, type AiTest, type AutoReply, type Address, type Destination, type Domain, type FwdRule, type Hook, type Mailbox, type MailExport, type MessageRow, type Paged, type PgpKey } from '../logic';
 import { routes } from '../routes';
 import strings from '../strings.en.json';
 import { manageOff, sendOff } from './access.pure';
 import { HeldWrites, StoppedBand, receiveOnlyText, roleAllows, tell, useFreeServerWay, useMailCtx, useRestoreMailbox, when } from './common';
 import { SharingBody, SharingHeld, useSharing } from './Sharing';
 import { UpgradeButton } from './upgrade';
+import lane from './Lanes.module.css';
+import parts from './mailbox/Parts.module.css';
+import { useWayBackHead } from './PhoneBack';
 
 /** The largest public key file the page reads. */
 const KEY_FILE_MAX = 256 * 1024;
@@ -171,15 +180,17 @@ export function MailboxSettings({ id }: { id: string }) {
   const q = source.useQuery<Mailbox, string>('mailbox', id);
   // The way back is the header's trail (Addresses > this mailbox), as on the Hub's other detail pages.
   // An address keeps its own case in the trail (the row sets words in capitals); "Mailbox" is a word.
-  const crumbs = (title: string, literal = false) => [{ label: t('tab.addresses'), href: '/mail/addresses' }, { label: title, literal }];
+  // On the web the way back and a slash: the title right after it is the address itself.
+  const crumbs = (title: string, literal = false) => [{ label: t('tab.addresses'), href: '/mail/addresses' }, hostEnv().browserPage === true ? { label: '/', literal: true } : { label: title, literal }];
+  const wayBack = useWayBackHead(q.data?.address ? crumbs(q.data.address, true) : crumbs(t('box.untitled')), { name: t('tab.addresses'), href: '/mail/addresses' });
   if (!q.data) {
     // Until the mailbox is read, the page keeps its header and its first section draws the read's state.
-    return <SettingsPage header={{ title: t('box.untitled'), breadcrumbs: crumbs(t('box.untitled')) }} sections={[{ id: 'identity', title: t('box.identity'), content: null, state: stateOf(q, 6) }]} />;
+    return <SettingsPage className={lane.detail} header={{ title: t('box.untitled'), ...wayBack }} sections={[{ id: 'identity', title: t('box.identity'), content: null, state: stateOf(q, 6) }]} />;
   }
-  return <Loaded read={q.data} readAgain={() => void q.refetch()} crumbs={q.data.address ? crumbs(q.data.address, true) : crumbs(t('box.untitled'))} />;
+  return <Loaded read={q.data} readAgain={() => void q.refetch()} wayBack={wayBack} />;
 }
 
-function Loaded({ read, readAgain, crumbs }: { read: Mailbox; readAgain: () => void; crumbs: readonly { label: string; href?: string; literal?: boolean }[] }) {
+function Loaded({ read, readAgain, wayBack }: { read: Mailbox; readAgain: () => void; wayBack: ReturnType<typeof useWayBackHead> }) {
   const t = useStrings(strings);
   const ctx = useMailCtx();
   // A save answers the mailbox as it left it: shown (and its revision sent with the next choice) until a read is as new,
@@ -234,18 +245,54 @@ function Loaded({ read, readAgain, crumbs }: { read: Mailbox; readAgain: () => v
   const data = useData(t, m, !owner || !ctx.canRead, ownerWhy, deleteWhy);
   const pgp = usePgp(t, m.id, owner, manageWhy);
   const uses = useMailboxRules(m, owner, pgp.list);
+  // The address's line on the web: a webhook or a forwarding rule for it is made here, in the same windows as on their pages.
+  const lined = hostEnv().browserPage === true && owner && !deleting;
+  const [making, make, closeMaking] = useDrawerParam('new');
+  const [at, setAt] = useSearchParam('section');
+  const fwdOff = ownerWhy ?? sendOff(t, ctx) ?? (ctx.usage?.items.get('forwarding_allowed')?.allowed === false || ctx.usage?.sending.mode === 'none' ? t('ent.forwarding_allowed.off') : undefined);
+  const dests = source.useQuery<Paged<Destination>>('destinations', undefined, { enabled: lined && !ctx.realmLimited });
   // Typed text not saved yet, in any section: one question for the whole page before a way out drops it. Text on its way is
   // not asked about: its save goes on when the page is left and says how it ended, or keeps its band (unsettled). What was
   // typed since that save went out is not on its way, so it is (`late`), also once the save's answer was lost. A mailbox
   // being deleted takes no text any more, so there is none to lose. While an auto-reply is read again before its save, a way
   // out waits: it goes on once the save is out, and is asked about when there is none.
   const unsaved = !deleting && [identity, filter, reply].some((s) => (s.sending || s.unsettled ? s.late : s.dirty));
+  const sections: readonly SettingsSection[] = ([
+    ...(lined ? [{ id: 'way', title: t('path.title'), content: (
+      <AddressWay m={m} filter={filter.f && { ...filter.f, enabledIn: filter.savedIn }} replies={reply.savedOn} hooks={uses.hooks} rules={uses.rules}
+        read={uses.unread || uses.state?.kind === 'failed' ? 'failed' : uses.state?.kind === 'ready' ? 'ready' : 'reading'}
+        add={{ hook: ownerWhy === undefined ? () => make('hook') : undefined, rule: fwdOff === undefined ? () => make('rule') : undefined }} />
+    ) }] : []),
+    { id: 'identity', title: t('box.identity'), content: <IdentityBody v={identity} disabled={deleteWhy !== undefined} plusWhy={plusWhy} /> },
+    { id: 'filter', hidden: !owner, title: t('aifilter.title'), notices: filter.held && <><HeldWrites write={filter.held} text={heldText(filter.held.held[0])} />{filter.testHeld && <HeldWrites write={filter.testHeld} text={t('held.aiTest')} dismissOnly />}</>, description: t('aifilter.credit'), state: filter.state, actions: filter.actions, content: <FilterBody v={filter} owner={owner} disabled={!manage} /> },
+    { id: 'autoreply', hidden: !owner, title: t('ar.title'), note: t('ar.rules'), notices: reply.held && <><HeldWrites write={reply.held} text={heldText(reply.held.held[0])} />{reply.heldOff && <HeldWrites write={reply.heldOff} text={heldText(reply.heldOff.held[0])} />}</>, state: reply.state, content: <AutoReplyBody v={reply} owner={owner} disabled={!manage} /> },
+    { id: 'sharing', title: t('share.title'), description: !realmsPart && sharing.explained ? t('share.projectHelp') : undefined, notices: <SharingHeld v={sharing} />, state: sharing.state, actions: realmsPart ? undefined : sharing.actions, content: realmsPart ? (
+        // Two parts, each under its own heading: the realms that show the mailbox, then the project it is shared with.
+        <div className={parts.alike}>
+          {/* What the switches do, or why they are off, over all of them: under the last one it read as that one's help. */}
+          <SubSection title={t('box.realms')} info={<RealmHelp />} description={realmsWhy ?? t('box.realmsHelp')}>
+            <RealmsField m={m} rows={realmsPart} why={realmsWhy} save={save} busy={saving} />
+          </SubSection>
+          <SubSection title={t('share.part.project')} description={sharing.explained ? t('share.projectHelp') : undefined} actions={sharing.actions}>
+            <SharingBody v={sharing} />
+          </SubSection>
+        </div>
+      ) : <SharingBody v={sharing} /> },
+    { id: 'data', title: t('box.data'), notices: <><HeldWrites write={data.held} text={t('held.create')} /><HeldWrites write={data.removeX} text={t('held.setting')} /><HeldWrites write={data.del} text={t('held.remove')} /><HeldWrites write={data.empty} text={t('held.trashEmpty')} dismissOnly /></>, state: data.state, actions: data.actions, content: <DataBody m={m} v={data} disabled={ownerWhy !== undefined} save={save} busy={saving} /> },
+    { id: 'pgp', hidden: !owner, title: t('pgp.title'), description: t('pgp.help'), notices: owner && <><HeldWrites write={pgp.add} text={t('held.pgpAdd')} dismissOnly /><HeldWrites write={pgp.setK} text={t('held.setting')} /><HeldWrites write={pgp.removeK} text={t('held.setting')} /></>, state: pgp.state, actions: pgp.actions, content: <PgpBody v={pgp} owner={owner} disabled={manageWhy !== undefined} why={manageWhy} /> },
+    { id: 'rules', hidden: !owner, title: t('box.rules'), state: uses.state, content: <RulesBody m={m} v={uses} owner={owner} /> },
+  ] satisfies readonly SettingsSection[]).filter((x) => !('hidden' in x && x.hidden));
+  // On the web one area at a time, behind its tab: the address stays in the head. What an area still has to say about a save
+  // whose answer was lost stands over whichever area is open.
+  const tabbed = hostEnv().browserPage === true;
+  const open = sections.find((x) => x.id === at) ?? sections[0]!;
   return (
     <>
     <LeaveGuard active={unsaved} saving={reply.reading} />
     <SettingsPage
+      className={lane.detail}
       // The section strip closes the header: one line under it, not the header's own as well.
-      header={{ title: m.address ?? t('box.untitled'), subtitle: owner ? undefined : t(`role.${m.role}`), breadcrumbs: crumbs, tabsFollow: true }}
+      header={{ title: m.address ?? t('box.untitled'), subtitle: owner ? undefined : t(`role.${m.role}`), ...wayBack, tabsFollow: true }}
       notice={
         <>
           <HeldWrites write={setW} text={heldText(setW.held[0])} overlay="mail-mailboxset-held" />
@@ -259,31 +306,17 @@ function Loaded({ read, readAgain, crumbs }: { read: Mailbox; readAgain: () => v
             </Band>
           ) : null}
           {owner ? null : <Band tone="neutral" icon="info">{t('box.ownerOnly')}</Band>}
+          {tabbed && sections.map((x) => x !== open && x.notices ? <Fragment key={x.id}>{x.notices}</Fragment> : null)}
         </>
       }
+      {...(tabbed ? { views: { label: t('box.sections'), items: sections.map(({ id, title }) => ({ id, label: title })), value: open.id, onChange: setAt } } : {})}
       nav="strip"
-      sectionParam="section"
-      sections={[
-        { id: 'identity', title: t('box.identity'), content: <IdentityBody v={identity} disabled={deleteWhy !== undefined} plusWhy={plusWhy} /> },
-        { id: 'filter', hidden: !owner, title: t('aifilter.title'), notices: filter.held && <><HeldWrites write={filter.held} text={heldText(filter.held.held[0])} />{filter.testHeld && <HeldWrites write={filter.testHeld} text={t('held.aiTest')} dismissOnly />}</>, description: t('aifilter.credit'), state: filter.state, actions: filter.actions, content: <FilterBody v={filter} owner={owner} disabled={!manage} /> },
-        { id: 'autoreply', hidden: !owner, title: t('ar.title'), note: t('ar.rules'), notices: reply.held && <><HeldWrites write={reply.held} text={heldText(reply.held.held[0])} />{reply.heldOff && <HeldWrites write={reply.heldOff} text={heldText(reply.heldOff.held[0])} />}</>, state: reply.state, content: <AutoReplyBody v={reply} owner={owner} disabled={!manage} /> },
-        { id: 'sharing', title: t('share.title'), notices: <SharingHeld v={sharing} />, state: sharing.state, actions: realmsPart ? undefined : sharing.actions, content: realmsPart ? (
-            // Two parts, each under its own heading: the realms that show the mailbox, then the project it is shared with.
-            <>
-              {/* What the switches do, or why they are off, over all of them: under the last one it read as that one's help. */}
-              <SubSection title={t('box.realms')} description={realmsWhy ?? t('box.realmsHelp')}>
-                <RealmsField m={m} rows={realmsPart} why={realmsWhy} save={save} busy={saving} />
-              </SubSection>
-              <SubSection title={t('share.part.project')} actions={sharing.actions}>
-                <SharingBody v={sharing} />
-              </SubSection>
-            </>
-          ) : <SharingBody v={sharing} /> },
-        { id: 'data', title: t('box.data'), notices: <><HeldWrites write={data.held} text={t('held.create')} /><HeldWrites write={data.removeX} text={t('held.setting')} /><HeldWrites write={data.del} text={t('held.remove')} /><HeldWrites write={data.empty} text={t('held.trashEmpty')} dismissOnly /></>, state: data.state, actions: data.actions, content: <DataBody m={m} v={data} disabled={ownerWhy !== undefined} save={save} busy={saving} /> },
-        { id: 'pgp', hidden: !owner, title: t('pgp.title'), description: t('pgp.help'), notices: owner && <><HeldWrites write={pgp.add} text={t('held.pgpAdd')} dismissOnly /><HeldWrites write={pgp.setK} text={t('held.setting')} /><HeldWrites write={pgp.removeK} text={t('held.setting')} /></>, state: pgp.state, actions: pgp.actions, content: <PgpBody v={pgp} owner={owner} disabled={manageWhy !== undefined} why={manageWhy} /> },
-        { id: 'rules', hidden: !owner, title: t('box.rules'), state: uses.state, content: <RulesBody m={m} v={uses} owner={owner} /> },
-      ]}
+      // Behind tabs the parameter names the open one: nothing to scroll to.
+      sectionParam={tabbed ? 'part' : 'section'}
+      sections={tabbed ? [open] : sections}
     />
+    {lined && making === 'hook' && ownerWhy === undefined ? <AddHook mailbox={m.id} onClose={closeMaking} /> : null}
+    {lined && making === 'rule' && fwdOff === undefined ? <AddRule mailbox={m.id} destinations={(dests.data?.items ?? []).filter((d) => d.state === 'confirmed')} waiting={dests.data === undefined && !dests.error} onClose={closeMaking} /> : null}
     </>
   );
 }
@@ -292,9 +325,7 @@ function IdentityBody({ v, disabled, plusWhy }: { v: ReturnType<typeof useIdenti
   const t = useStrings(strings);
   return (
     <>
-      <TextField label={t('box.displayName')} value={v.name} onChange={v.setName} isDisabled={disabled} description={t('box.displayNameHelp')} />
-      <TextField label={t('box.signature')} value={v.sig} onChange={v.setSig} isDisabled={disabled} multiline rows={4} />
-      <SettingSwitch label={t('box.plus')} help={plusWhy ?? t('guide.plus.body')} isSelected={v.plus} isDisabled={plusWhy !== undefined} onChange={v.setPlus} />
+      <IdentityForm name={v.name} sig={v.sig} plus={v.plus} setName={v.setName} setSig={v.setSig} setPlus={v.setPlus} disabled={disabled} plusWhy={plusWhy} />
       <ChangedElsewhere shown={!disabled && v.moved} />
       {/* Only Identity's own change shows it: realm and retention saves share the busy flag, never this footer. */}
       {!disabled && v.dirty ? (
@@ -310,7 +341,16 @@ function IdentityBody({ v, disabled, plusWhy }: { v: ReturnType<typeof useIdenti
 function RealmsField({ m, rows, why, save, busy }: { m: Mailbox; rows: readonly { id: string }[]; why: string | undefined; save: Save; busy: boolean }) {
   const t = useStrings(strings);
   // The question about no realm keeps the revision it was asked on.
-  const [askNone, setAskNone] = useState<{ shown: number | undefined } | null>(null);
+  const [asked, setAsked] = useState<{ revision: Mailbox['revision'] }>();
+  const revision = asked ? asked.revision : m.revision;
+  const [askNone, setAskNone] = useWindow(`mail-no-realms-${revision ?? 'current'}`);
+  const closeNone = () => { setAskNone(false); setAsked(undefined); };
+  // Back closes the question without closeNone: its revision goes with it, or the next one would be asked under the old name.
+  // Forward and a reload open it again by its address: it keeps the revision it came back on, as when it was asked.
+  useEffect(() => {
+    setAsked((was) => (askNone ? was ?? { revision: m.revision } : undefined));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the question opens or closes, never on a new revision
+  }, [askNone]);
   const name = (id: string): string => {
     const n = realmLabel(id);
     return n.kind === 'alias' || n.kind === 'short' ? n.text : id;
@@ -321,18 +361,20 @@ function RealmsField({ m, rows, why, save, busy }: { m: Mailbox; rows: readonly 
     const next = on ? [...ids, id] : ids.filter((x) => x !== id);
     // The whole list goes, so it is saved only over the list it was made from.
     if (next.length > 0) void save({ realm_ids: next }, m.revision);
-    else setAskNone({ shown: m.revision });
+    else { setAsked({ revision: m.revision }); setAskNone(true); }
   };
   return (
     <>
-      <SettingGroup label={t('box.realms')}>
-        {allIds.map((id) => (
-          <SettingSwitch key={id} label={name(id)} isSelected={ids.includes(id)} isDisabled={why !== undefined || busy} onChange={(on) => toggle(id, on)} />
-        ))}
-      </SettingGroup>
-      <ConfirmDialog overlayId="mail-mailboxsettings-realms-none" isOpen={askNone !== null} onOpenChange={(o) => { if (!o) setAskNone(null); }}
+      <SettingsForm>
+        <SettingGroup variant="field" label={t('box.realms')}>
+          {allIds.map((id) => (
+            <SettingSwitch key={id} label={name(id)} isSelected={ids.includes(id)} isDisabled={why !== undefined || busy} onChange={(on) => toggle(id, on)} />
+          ))}
+        </SettingGroup>
+      </SettingsForm>
+      <ConfirmDialog sign="mail" overlayId="mail-mailboxsettings-realms-none" isOpen={askNone && ids.length === 1 && why === undefined && !busy} onOpenChange={(o) => { if (!o) closeNone(); }}
         title={t('box.realmsNoneTitle')} body={t('box.realmsNoneBody')} confirmLabel={t('box.realmsNoneGo')}
-        onConfirm={() => { setAskNone(null); void save({ realm_ids: [] }, askNone?.shown); }} />
+        onConfirm={() => { if (askNone && ids.length === 1 && why === undefined && !busy) { closeNone(); void save({ realm_ids: [] }, revision); } }} />
     </>
   );
 }
@@ -453,21 +495,13 @@ function FilterBody({ v, owner, disabled }: { v: ReturnType<typeof useFilter>; o
   const f = v.f;
   if (!owner) return <Notice level="calm">{t('role.owner')}</Notice>;
   if (!f) return null;
-  const noModel = f.model === null;
   return (
     <>
       {v.unavailable ? <Notice level="calm">{t('aifilter.unavailable')}</Notice> : v.planOff ? <Stack gap={1}><Notice level="calm">{t('ent.ai_filter_allowed.off')}</Notice><Row><UpgradeButton /></Row></Stack> : null}
-      <AccountModelSelect label={t('aifilter.model')} value={f.model} onChange={(m) => v.set({ model: m })} isDisabled={disabled} description={noModel && !disabled ? t('aifilter.pickFirst') : undefined} />
-      {/* Without a model nothing below can be used: it opens with the model (and stays while something is set). */}
-      {noModel && !f.enabledIn && !f.enabledOut && !f.strict && f.rulesIn === '' ? null : (
-        <>
-          <SettingSwitch label={t('aifilter.in')} help={t('aifilter.inHelp')} isSelected={f.enabledIn} isDisabled={disabled || noModel || (v.planOff && !f.enabledIn) || (v.unavailable && !v.savedIn)} onChange={(on) => v.set({ enabledIn: on })} />
-          <TextField label={t('aifilter.rulesIn')} value={f.rulesIn} onChange={(x) => v.set({ rulesIn: x })} multiline rows={4} isDisabled={disabled || noModel} description={t('aifilter.rulesHelp')} />
-          <SettingSwitch label={t('aifilter.out')} help={!f.enabledOut ? sendOff(t, ctx) ?? t('aifilter.outHelp') : t('aifilter.rulesOutHelp')} isSelected={f.enabledOut} isDisabled={disabled || noModel || (!f.enabledOut && (v.planOff || !v.canSend)) || (v.unavailable && !v.savedOut)} onChange={(on) => v.set({ enabledOut: on })} />
-          {f.enabledOut && <TextField label={t('aifilter.rulesOut')} value={f.rulesOut} onChange={(x) => v.set({ rulesOut: x })} multiline rows={4} isDisabled={disabled || noModel} />}
-          <SettingSwitch label={t('aifilter.strict')} help={t('aifilter.strictHelp')} isSelected={f.strict} isDisabled={disabled || noModel} onChange={(on) => v.set({ strict: on })} />
-        </>
-      )}
+      <FilterForm f={f} set={v.set} disabled={disabled}
+        inOff={(v.planOff && !f.enabledIn) || (v.unavailable && !v.savedIn)}
+        outOff={(!f.enabledOut && (v.planOff || !v.canSend)) || (v.unavailable && !v.savedOut)}
+        outHelp={!f.enabledOut ? sendOff(t, ctx) ?? t('aifilter.outHelp') : t('aifilter.rulesOutHelp')} />
       <ChangedElsewhere shown={v.moved} />
       {v.dirty || v.busy ? (
         <FormFooter /* noDetails: a refused save is told by tell() as an error toast with its details */ dirty={v.dirty} busy={v.busy} outcome={v.unsettled ? UNSETTLED : undefined} onCheck={v.check} toastOnLeave={false} submitDisabled={v.why !== undefined} reason={v.why} explain onSubmit={() => void v.submit()} onDiscard={v.discard} submitLabel={t('box.save')} />
@@ -507,6 +541,8 @@ function useAutoReply(t: T, mb: string, owner: boolean, off: string | undefined)
   const onWhy = !allowed ? t('ent.auto_reply_allowed.off') : noSendWhy ?? (receiveOnly(ctx.usage) ? receiveOnlyText(t, ctx.usage, freeGo) : !fullSending ? t('ar.needsFull') : undefined);
   const words = !!a && a.subject.trim() !== '' && a.body.trim() !== '';
   const badRange = !!a && a.startsAt !== null && a.endsAt !== null && a.endsAt <= a.startsAt;
+  // How often the same sender hears it: missing or outside its limits, the save waits (never sent, never changed by itself).
+  const onceNeed = useLimitsError({ value: a?.onceDays ?? ONCE_DAYS.min, ...ONCE_DAYS, needed: true });
   // Words the API would refuse as too long: turning off then runs the plain off call (always taken) instead.
   const fits = !!a && a.subject.length <= AUTO_REPLY_SUBJECT_MAX && a.body.length <= AUTO_REPLY_BODY_MAX;
   // What is saved decides whether there is anything to set up: an auto-reply that is on can always be turned off and
@@ -517,7 +553,7 @@ function useAutoReply(t: T, mb: string, owner: boolean, off: string | undefined)
   const edited = Object.keys(changed).some((k) => k !== 'enabled');
   // Off with edits is saved in one PUT (off, with the new words) when that save is allowed; else the off call runs and
   // the edits stay on screen to save later.
-  const offWithEdits = turningOff && edited && noSendWhy === undefined && words && !badRange && fits;
+  const offWithEdits = turningOff && edited && noSendWhy === undefined && words && !badRange && onceNeed === undefined && fits;
   // Turning off is its own call and always allowed; any other save is a PUT, which needs a key that may send and words.
   const why = off !== undefined
     ? off
@@ -531,7 +567,7 @@ function useAutoReply(t: T, mb: string, owner: boolean, off: string | undefined)
             ? t('ar.needWords')
             : badRange
               ? t('ar.badRange')
-              : undefined;
+              : onceNeed;
   const plainOff = turningOff && !offWithEdits;
   const saveIt = () => form.send(plainOff ? { enabled: false } : changed, async () => {
     if (!base) return null;
@@ -600,18 +636,8 @@ function AutoReplyBody({ v, owner, disabled }: { v: ReturnType<typeof useAutoRep
   const open = a.enabled || (!disabled && onWhy !== undefined) || v.savedOn || v.dirty || a.subject !== '' || a.body !== '' || a.startsAt !== null || a.endsAt !== null;
   return (
     <>
-      <SettingSwitch label={t('ar.on')} help={(!a.enabled && onWhy) || t(open ? 'ar.onHelp' : 'ar.offHelp')} isSelected={a.enabled} isDisabled={disabled || (!a.enabled && onWhy !== undefined)} onChange={(on) => v.set({ enabled: on })} />
-      {open ? (
-        <>
-          <TextField label={t('compose.subject')} value={a.subject} onChange={(x) => v.set({ subject: x })} isDisabled={disabled} isRequired />
-          <TextField label={t('ar.message')} value={a.body} onChange={(x) => v.set({ body: x })} multiline rows={5} isDisabled={disabled} isRequired />
-          <SubSection title={t('ar.when')}>
-            <DateTimeField label={t('ar.starts')} description={t('ar.startsHelp')} value={a.startsAt} onChange={(x) => v.set({ startsAt: x })} isDisabled={disabled} />
-            <DateTimeField label={t('ar.ends')} description={t('ar.endsHelp')} value={a.endsAt} onChange={(x) => v.set({ endsAt: x })} isDisabled={disabled} errorMessage={badRange ? t('ar.badRange') : undefined} />
-            <NumberField width="sm" label={t('ar.once')} value={a.onceDays} onChange={(x) => v.set({ onceDays: x })} minValue={1} maxValue={365} isDisabled={disabled} />
-          </SubSection>
-        </>
-      ) : null}
+      <AutoReplyForm a={a} set={v.set} disabled={disabled} open={open} badRange={badRange}
+        onOff={!a.enabled && onWhy !== undefined} onHelp={(!a.enabled && onWhy) || t(open ? 'ar.onHelp' : 'ar.offHelp')} />
       <ChangedElsewhere shown={v.moved} />
       {v.dirty || v.busy ? (
         <FormFooter /* noDetails: a refused save is told by tell() as an error toast with its details */ dirty={v.dirty} busy={v.busy} outcome={v.unsettled ? UNSETTLED : undefined} onCheck={v.check} toastOnLeave={false} submitDisabled={v.why !== undefined} reason={v.why} explain onSubmit={v.submit} onDiscard={v.discard} submitLabel={t('box.save')} />
@@ -625,10 +651,11 @@ function useData(t: T, m: Mailbox, exportOff: boolean, off: string | undefined, 
   const exports = source.useQuery<Paged<MailExport>, string>('exports', m.id, { enabled: !exportOff, refetchInterval: poll ? EXPORT_POLL_MS : false });
   const moving = exportsPoll(exports.data?.items);
   if (moving !== poll) setPoll(moving);
-  const start = useWrite<{ mb: string }>('exportStart');
+  const start = useWrite<{ mb: string; folder?: string; since?: number; before?: number }>('exportStart');
+  const [exporting, setExporting] = useWindow('mail-export');
   const removeX = useWrite<{ id: string; mb: string }>('exportRemove');
-  const [emptying, setEmptying] = useState(false);
-  const [deleting, setDeleting] = useState(false);
+  const [emptying, setEmptying] = useWindow('mail-empty-trash');
+  const [deleting, setDeleting] = useWindow('mail-delete-mailbox');
   const empty = useWrite<string>('trashEmpty');
   const del = useWrite<{ id: string }>('mailboxRemove');
   // Exporting changes nothing: a member is told whose it is to export, a key that can't read email says that.
@@ -636,20 +663,23 @@ function useData(t: T, m: Mailbox, exportOff: boolean, off: string | undefined, 
   // Export stays in the header; destructive Empty trash and Delete live in the frameless ⋯ menu.
   const actions: SectionActions = {
     secondary: [
-      { id: 'export', label: t('export.start'), icon: 'download', busy: start.running, onPress: async () => void tell(t, t('export.failed'), await start.run({ mb: m.id }), () => start.check()), disabledReason: xOff },
+      { id: 'export', label: t('export.start'), icon: 'download', busy: start.running, onPress: () => setExporting(true), disabledReason: xOff },
     ],
     menu: [
       { id: 'trash-empty', label: t('trash.empty'), icon: 'trash', opens: true, onAction: () => setEmptying(true), isDisabled: trashOff !== undefined, disabledReason: trashOff },
-      { id: 'delete', label: t('addr.delete'), icon: 'trash', tone: 'danger', onAction: () => setDeleting(true), isDisabled: off !== undefined, disabledReason: off },
+      { id: 'delete', label: t('addr.delete'), icon: 'trash', tone: 'danger', opens: true, onAction: () => setDeleting(true), isDisabled: off !== undefined, disabledReason: off },
     ],
   };
   return {
     exports: exports.data?.items ?? [],
-    emptying,
+    emptying: emptying && trashOff === undefined,
     setEmptying,
-    deleting,
+    deleting: deleting && off === undefined,
     setDeleting,
     held: start,
+    exporting,
+    setExporting,
+    xOff,
     removeX,
     empty,
     del,
@@ -684,27 +714,35 @@ function DataBody({ m, v, disabled, save, busy }: { m: Mailbox; v: ReturnType<ty
   // A shorter Trash window cannot be undone (older Trash is refused a restore at once and deleted at the next cleanup), so it asks first; a longer one saves at once.
   // Whether a choice is shorter is judged against the mailbox shown, so each is saved only over that one (its revision,
   // kept with the question): changed elsewhere since, "longer" could shorten it without asking.
-  const [shorter, setShorter] = useState<{ days: number; shown: number | undefined } | null>(null);
+  const [question, openQuestion, dismissQuestion] = useDrawerParam('win');
+  const [asked, setAsked] = useState<{ name: string; revision: Mailbox['revision'] }>();
+  const ask = (name: string) => { setAsked({ name, revision: m.revision }); openQuestion(name); };
+  const closeQuestion = () => { dismissQuestion(); setAsked(undefined); };
+  const questionRevision = asked && asked.name === question ? asked.revision : m.revision;
   // A shorter "Keep email for" deletes older mail for good: it asks first too (a longer one, or No limit, saves at once).
-  const [keepLess, setKeepLess] = useState<{ days: number; shown: number | undefined } | null>(null);
   const shown = m.revision;
   const retNow = m.retentionDays === undefined ? null : m.retentionDays;
   const trashChoices = [7, 14, 30, 60, 90, ...(trashCap !== null ? [trashCap] : []), ...(trashNow !== null ? [trashNow] : [])]
     .filter((d, i, all) => all.indexOf(d) === i && (trashCap === null || d <= trashCap || d === trashNow))
     .sort((a, b) => a - b);
+  const retentionQuestion = (days: number) => `mail-keep-${days}-${questionRevision ?? 'current'}`;
+  const trashQuestion = (days: number) => `mail-trash-${days}-${questionRevision ?? 'current'}`;
+  const shorter = disabled || busy ? undefined : trashChoices.find((n) => question === trashQuestion(n) && trashShortens(trashNow, n));
+  const keepLess = disabled || busy ? undefined : choices.map(Number).find((n) => Number.isFinite(n) && question === retentionQuestion(n) && retentionShortens(retNow, n));
   const download = async (x: MailExport) => {
     // A file is saved by the browser: the terminal says where to get it instead of failing quietly.
     if (hostEnv().browserPage !== true) {
       showToast({ id: 'mail-export-browser', tone: 'info', title: t('export.downloadCli') /* noDetails: a terminal has no file saving; nothing failed */ });
       return;
     }
+    const from = capture();
     try {
       const f = await downloadApi(routes.exportDownload, { params: { id: x.id } });
       const r = await f.save(`${m.address ?? 'mailbox'}.mbox`);
       // A save the host refuses (too large, no files here) answers instead of throwing.
       if ('refused' in r) showToast({ id: 'mail-export-refused', tone: 'warn', title: t('export.downloadFailed'), ...(r.refused === 'TOO_LARGE' ? { body: t('export.tooLarge') } : {}) /* noDetails: the save step refused locally; its code picks the words */ });
     } catch (e) {
-      showErrorToast(t('export.downloadFailed'), e, { retry: { label: t('list.moreAgain'), onAction: () => void download(x) }, change: false });
+      showErrorToast(t('export.downloadFailed'), e, { retry: { from, label: t('list.moreAgain'), onAction: () => void download(x) }, change: false });
     }
   };
   // Removing or cancelling an export needs the manage permission, like the page's other changes.
@@ -713,23 +751,30 @@ function DataBody({ m, v, disabled, save, busy }: { m: Mailbox; v: ReturnType<ty
   const remove = async (x: MailExport) => void tell(t, t('export.failed'), await v.removeX.run({ id: x.id, mb: m.id }), () => v.removeX.check());
   return (
     <>
+      {v.exporting && !v.exportOff && <ExportWindow m={m} start={v.held} off={v.xOff} onClose={() => v.setExporting(false)} />}
       {pct === null ? (
         <Facts items={[{ label: t('usage.card.storage'), value: m.storageUsed != null ? formatBinaryBytes(m.storageUsed) : m.storageMax > 0 ? t('usage.unknownOf', { max: formatBinaryBytes(m.storageMax) }) : t('usage.unknown') }]} layout="spec" columns={1} />
       ) : (
         <Facts items={[{ label: t('usage.card.storage'), value: t('usage.of', { used: formatBinaryBytes(m.storageUsed ?? 0), max: formatBinaryBytes(m.storageMax) }), meter: { value: pct, label: t('usage.line', { what: t('usage.card.storage'), amount: t('usage.of', { used: formatBinaryBytes(m.storageUsed ?? 0), max: formatBinaryBytes(m.storageMax) }) }) } }]} layout="spec" columns={1} />
       )}
       {/* Each choice saves at once: both wait while a save of this mailbox runs. */}
-      <Select label={t('box.retention')} value={ret} isDisabled={disabled || busy} onChange={(x: string) => { if (x === 'default') return; if (x === 'none') { void save({ retention_days: 'none' }, shown); return; } const n = Number(x); if (retentionShortens(retNow, n)) setKeepLess({ days: n, shown }); else void save({ retention_days: n }, shown); }}
-        description={capDays !== null ? t('box.retentionCap', { count: capDays }) : undefined}
-        options={[...(ret === 'default' ? [{ value: 'default', label: t('box.retentionDefault') }] : []), ...choices.map((d) => ({ value: d, label: d === 'none' ? t('box.noLimit') : t('addr.days', { count: Number(d) }) }))]} />
-      <Select label={t('box.trashDays')} value={trashNow === null ? 'default' : String(trashNow)} isDisabled={disabled || busy} onChange={(x: string) => { if (x === 'default') return; const n = Number(x); if (trashShortens(trashNow, n)) setShorter({ days: n, shown }); else void save({ trash_days: n }, shown); }}
-        options={[...(trashNow === null ? [{ value: 'default', label: t('box.retentionDefault') }] : []), ...trashChoices.map((d) => ({ value: String(d), label: t('addr.days', { count: d }) }))]} />
-      <ConfirmDialog overlayId="mail-mailboxsettings-confirm-3" tone="danger" isOpen={shorter !== null} onOpenChange={(o) => { if (!o) setShorter(null); }}
-        title={t('box.trashLowerTitle', { days: t('addr.days', { count: shorter?.days ?? 0 }) })} body={t('box.trashLowerBody', { days: t('addr.days', { count: shorter?.days ?? 0 }) })} confirmLabel={t('box.trashLowerConfirm')}
-        onConfirm={() => { const n = shorter; setShorter(null); if (n !== null) void save({ trash_days: n.days }, n.shown); }} />
-      <ConfirmDialog overlayId="mail-mailboxsettings-confirm-4" tone="danger" isOpen={keepLess !== null} onOpenChange={(o) => { if (!o) setKeepLess(null); }}
-        title={t('box.retentionLowerTitle', { days: t('addr.days', { count: keepLess?.days ?? 0 }) })} body={t('box.retentionLowerBody', { days: t('addr.days', { count: keepLess?.days ?? 0 }) })} confirmLabel={t('box.trashLowerConfirm')}
-        onConfirm={() => { const n = keepLess; setKeepLess(null); if (n !== null) void save({ retention_days: n.days }, n.shown); }} />
+      <KeepForm disabled={disabled || busy} keepHelp={capDays !== null ? t('box.retentionCap', { count: capDays }) : undefined}
+        keep={{
+          value: ret,
+          options: [...(ret === 'default' ? [{ value: 'default', label: t('box.retentionDefault') }] : []), ...choices.map((d) => ({ value: d, label: d === 'none' ? t('box.noLimit') : t('addr.days', { count: Number(d) }) }))],
+          onChange: (x) => { if (x === 'default') return; if (x === 'none') { void save({ retention_days: 'none' }, shown); return; } const n = Number(x); if (retentionShortens(retNow, n)) ask(retentionQuestion(n)); else void save({ retention_days: n }, shown); },
+        }}
+        trash={{
+          value: trashNow === null ? 'default' : String(trashNow),
+          options: [...(trashNow === null ? [{ value: 'default', label: t('box.retentionDefault') }] : []), ...trashChoices.map((d) => ({ value: String(d), label: t('addr.days', { count: d }) }))],
+          onChange: (x) => { if (x === 'default') return; const n = Number(x); if (trashShortens(trashNow, n)) ask(trashQuestion(n)); else void save({ trash_days: n }, shown); },
+        }} />
+      <ConfirmDialog sign="mail" overlayId="mail-mailboxsettings-confirm-3" tone="danger" isOpen={shorter !== undefined} onOpenChange={(o) => { if (!o) closeQuestion(); }}
+        title={t('box.trashLowerTitle', { days: t('addr.days', { count: shorter ?? 0 }) })} body={t('box.trashLowerBody', { days: t('addr.days', { count: shorter ?? 0 }) })} confirmLabel={t('box.trashLowerConfirm')}
+        onConfirm={() => { const n = shorter; closeQuestion(); if (n !== undefined) void save({ trash_days: n }, questionRevision); }} />
+      <ConfirmDialog sign="mail" overlayId="mail-mailboxsettings-confirm-4" tone="danger" isOpen={keepLess !== undefined} onOpenChange={(o) => { if (!o) closeQuestion(); }}
+        title={t('box.retentionLowerTitle', { days: t('addr.days', { count: keepLess ?? 0 }) })} body={t('box.retentionLowerBody', { days: t('addr.days', { count: keepLess ?? 0 }) })} confirmLabel={t('box.trashLowerConfirm')}
+        onConfirm={() => { const n = keepLess; closeQuestion(); if (n !== undefined) void save({ retention_days: n }, questionRevision); }} />
       {!v.exportOff && v.exports.length > 0 && (
         <SubSection title={t('export.listLabel')} state={{ kind: 'ready' }}>
           <ItemList
@@ -738,7 +783,7 @@ function DataBody({ m, v, disabled, save, busy }: { m: Mailbox; v: ReturnType<ty
               id: x.id,
               title: x.createdAt ? t('export.item', { date: when(x.createdAt) }) : t('export.start'),
               status: { tone: x.state === 'ready' ? 'ok' : x.state === 'failed' ? 'warn' : 'neutral', label: t(`export.state.${x.state}`) },
-              meta: x.state === 'ready' && x.size !== null && x.expiresAt ? [formatBytes(x.size), t('export.until', { date: when(x.expiresAt) })] : x.state === 'ready' && x.size !== null ? [formatBytes(x.size)] : undefined,
+              meta: x.state === 'ready' && x.size !== null && x.expiresAt ? [formatBytes(x.size), t('export.until', { date: formatDate(x.expiresAt) })] : x.state === 'ready' && x.size !== null ? [formatBytes(x.size)] : undefined,
               actions: {
                 inline: x.state === 'ready'
                   ? [
@@ -753,14 +798,14 @@ function DataBody({ m, v, disabled, save, busy }: { m: Mailbox; v: ReturnType<ty
         </SubSection>
       )}
       {/* Plain danger confirms: typing a name is kept for a Bot, a computer or the account (the kit's rule). */}
-      <ConfirmDialog overlayId="mail-mailboxsettings-confirm-1" tone="danger" isOpen={v.emptying} onOpenChange={v.setEmptying} title={t('trash.emptyTitle')} body={t('trash.emptyBody')} confirmLabel={t('trash.empty')}
+      <ConfirmDialog sign="mail" overlayId="mail-mailboxsettings-confirm-1" tone="danger" isOpen={v.emptying} onOpenChange={v.setEmptying} title={t('trash.emptyTitle')} body={t('trash.emptyBody')} confirmLabel={t('trash.empty')}
         onConfirm={() => {
           v.setEmptying(false);
           void empty.run(m.id).then((r) => {
             if (tell(t, t('trash.failed'), r, () => empty.check())) showToast({ id: 'mail-trash-emptied', tone: 'ok', title: t('trash.emptied') /* noDetails: the trash was emptied; nothing failed */ });
           });
         }} />
-      <ConfirmDialog overlayId="mail-mailboxsettings-confirm-2" tone="danger" isOpen={v.deleting} onOpenChange={v.setDeleting} title={t('addr.deleteTitle', { address: m.address ?? t('box.untitled') })} body={t('addr.deleteFull')} confirmLabel={t('addr.delete')}
+      <ConfirmDialog sign="mail" overlayId="mail-mailboxsettings-confirm-2" tone="danger" isOpen={v.deleting} onOpenChange={v.setDeleting} title={t('addr.deleteTitle', { address: m.address ?? t('box.untitled') })} body={t('addr.deleteFull')} confirmLabel={t('addr.delete')}
         onConfirm={() => {
           v.setDeleting(false);
           void del.run({ id: m.id }).then((r) => {
@@ -781,7 +826,15 @@ function usePgp(t: T, mb: string, owner: boolean, off: string | undefined) {
   const setK = useWrite<{ id: string; wkd: boolean }>('pgpSet');
   const [armored, setArmored] = useState('');
   const [address, setAddress] = useState<string | undefined>(undefined);
-  const [adding, setAdding] = useState(false);
+  const [keyWindow, openKey, closeKey] = useDrawerParam('win');
+  const adding = owner && keyWindow === 'mail-add-key';
+  const setAdding = (open: boolean) => {
+    if (open) openKey('mail-add-key');
+    else closeKey();
+  };
+  useEffect(() => {
+    if (!adding) setArmored('');
+  }, [adding]);
   // Read before anything is sent: any secret key material in the text is refused here, never sent to be refused there.
   const pasted = pgpPasteState(armored);
   const priv = pasted === 'private';
@@ -851,7 +904,7 @@ function fingerprintGroups(fp: string): string {
 function AddKey({ v, disabled }: { v: ReturnType<typeof usePgp>; disabled: boolean }) {
   const t = useStrings(strings);
   return (
-    <Drawer resizeKey="mail-pgp-add" overlayId="mail-pgp-add" size="sm" height="fit" isOpen onOpenChange={(o) => { if (!o) { v.setArmored(''); v.setAdding(false); } }}
+    <Drawer sign="lock" {...(v.add.running ? {} : { guardParams: ['win', 'section'] })} resizeKey="mail-pgp-add" overlayId="mail-pgp-add" size="sm" height="fit" isOpen onOpenChange={(o) => { if (!o) { v.setArmored(''); v.setAdding(false); } }}
       title={t('pgp.add')} subtitle={t('pgp.addSub')} dirty={v.armored !== ''} busy={v.add.running}
       // What the key still needs, in words on the drawer (a read-only key says why on the button itself).
       reasonIcon="key" reason={disabled ? undefined : !v.target ? t('pgp.noAddress') : v.priv ? t('pgp.private') : !v.pub ? t('pgp.notKey') : undefined}
@@ -962,7 +1015,8 @@ function PgpBody({ v, owner, disabled, why }: { v: ReturnType<typeof usePgp>; ow
     return names ? [line, names] : [line];
   };
   // Removing a key asks first: people who find it stop being able to send encrypted email to it.
-  const [removing, setRemoving] = useState<PgpKey | null>(null);
+  const [keyId, askRemove, closeRemove] = useDrawerParam('remove');
+  const removing = disabled || v.adding ? null : v.keys.find((key) => key.id === keyId) ?? null;
   if (!owner) return <Notice level="calm">{t('role.owner')}</Notice>;
   // Publishing for others to find can be refused for the key itself (it lists other addresses or a photo) or for its
   // address's domain: the refusal's words say which, with the way forward, in place of the generic "no permission".
@@ -991,16 +1045,16 @@ function PgpBody({ v, owner, disabled, why }: { v: ReturnType<typeof usePgp>; ow
                 // The kit copies and confirms in the menu itself.
                 { id: 'copy', label: t('pgp.copy'), icon: 'copy', copy: k.fingerprint.toUpperCase(), onAction: () => undefined },
                 ...(wkdOffered(k.wkd, v.list.find((a) => a.id === k.addressId)?.domain) ? [{ id: 'wkd', label: t('pgp.wkd'), checked: k.wkd, isDisabled: disabled, disabledReason: why, onAction: async () => void publish(k) }] : []),
-                { id: 'remove', label: t('pgp.remove'), tone: 'danger', opens: true, isDisabled: disabled, disabledReason: why, onAction: () => setRemoving(k) },
+                { id: 'remove', label: t('pgp.remove'), tone: 'danger', opens: true, isDisabled: disabled, disabledReason: why, onAction: () => askRemove(k.id) },
               ],
             },
           }))}
         />
       )}
       {v.adding ? <AddKey v={v} disabled={disabled} /> : null}
-      <ConfirmDialog overlayId="mail-mailboxsettings-confirm-5" tone="danger" isOpen={removing !== null} onOpenChange={(o) => { if (!o) setRemoving(null); }}
+      <ConfirmDialog sign="lock" overlayId="mail-mailboxsettings-confirm-5" tone="danger" isOpen={removing !== null} onOpenChange={(o) => { if (!o) closeRemove(); }}
         title={t('pgp.removeTitle')} body={t('pgp.removeBody')} confirmLabel={t('pgp.remove')}
-        onConfirm={() => { const k = removing; setRemoving(null); if (k) void removeK.run({ id: k.id, mb: v.mb }).then((r) => tell(t, t('pgp.failed'), r, () => removeK.check())); }} />
+        onConfirm={() => { const k = removing; closeRemove(); if (k) void removeK.run({ id: k.id, mb: v.mb }).then((r) => tell(t, t('pgp.failed'), r, () => removeK.check())); }} />
     </>
   );
 }

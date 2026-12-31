@@ -108,10 +108,7 @@
 }
 
 .broken {
-  display: inline-flex;
-  align-items: center;
   align-self: center;
-  gap: var(--sp-1);
   color: var(--hx-danger);
   font-size: var(--fs-xs);
   font-weight: var(--fw-semibold);
@@ -143,6 +140,81 @@
   .arrowDown {
     display: inline-flex;
   }
+}
+
+/* The small drawing of the place Access: our signs over their words, on the card itself, each station as wide as it needs. */
+.flow[data-small] {
+  gap: var(--sp-3);
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.flow[data-small] > .box {
+  flex: 0 1 auto;
+  justify-content: flex-start;
+  padding: var(--sp-2) 0;
+}
+
+.flow[data-small] > .exit {
+  border-color: transparent;
+  background: none;
+}
+
+.flow[data-small] > :is(.arrow, .broken) {
+  align-self: flex-start;
+  padding: 0;
+  margin-block-start: var(--sp-3);
+}
+
+.flow[data-small] .dot {
+  display: none;
+}
+
+/* On a phone: the sign at the left, its words beside it, the arrows between the signs. */
+@container (width < 640px) {
+  .flow[data-small] {
+    gap: 0;
+  }
+
+  .flow[data-small] > .box {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr);
+    gap: 0 var(--sp-3);
+    align-items: center;
+    padding: 0;
+  }
+
+  .flow[data-small] > .box > :not(:first-child) {
+    grid-column: 2;
+  }
+
+  .flow[data-small] > .box > :first-child:nth-last-child(n + 3) {
+    grid-row: 1 / span 2;
+  }
+
+  .flow[data-small] > :is(.arrow, .broken) {
+    margin: var(--sp-half) var(--sp-1);
+  }
+}
+
+/* What can be done, as rows (inside/access/ActRow). */
+.acts {
+  display: grid;
+}
+
+.acts:empty {
+  display: none;
+}
+
+/* A step of a window that takes the keyboard when it opens: read out, not outlined. Its name stands over its boxes. */
+.step:focus {
+  outline: none;
+}
+
+.stepHead {
+  margin: 0;
+  font-weight: var(--fw-semibold);
 }
 
 /* The docs of the exit: two quiet links under the route. */

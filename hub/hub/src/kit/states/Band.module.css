@@ -70,6 +70,60 @@
   line-height: var(--lh-snug);
 }
 
+/* In a window its corners are round: the stripe would stop short of them and leave the frame open. There the frame goes all
+   the way round, and the sign and the words say it. */
+@media (forced-colors: none) {
+  .band.warn:not(.flush):is([data-window-frame] *, [data-drawer-body] *) {
+    --nt-bar: var(--nt-line);
+    --nt-edge: none;
+
+    border-inline-start-width: var(--bw);
+  }
+}
+
+/* Over a page's cards it has their corners in steps (kit/look .surface), the bar at its start stays. Two layers behind the
+   words: the line, and one pixel inside it the fill. */
+@media (forced-colors: none) {
+  .band:not(.flush, .table, [data-window-frame] *, [data-drawer-body] *) {
+    --band-steps: var(--shape-pop);
+
+    position: relative;
+    isolation: isolate;
+    border-color: transparent;
+    border-radius: 0;
+    background: none;
+
+    &::before,
+    &::after {
+      content: '';
+      position: absolute;
+      z-index: var(--z-thumb);
+      inset-block: calc(-1 * var(--bw));
+      inset-inline: calc(-1 * var(--bw-notice)) calc(-1 * var(--bw));
+      clip-path: var(--band-steps);
+      background: var(--nt-line);
+      pointer-events: none;
+    }
+
+    &::after {
+      inset-block: 0;
+      inset-inline: calc(-1 * var(--bw-notice) + var(--bw)) 0;
+      border-inline-start: var(--bw-notice) solid var(--nt-bar);
+      background: var(--nt-edge) 0 0 / var(--bw-notice) 100% no-repeat border-box, linear-gradient(var(--nt-fill), var(--nt-fill)), var(--hx-bg); /* the fill is see-through in places: the line must not show under it */
+    }
+
+    /* A calm band has its sign: a grey bar between the steps looks like a stray line. */
+    &:not(.accent, .ok, .warn, .danger)::after {
+      border-inline-start-color: transparent;
+    }
+
+    /* The steps cut the stripe into a broken dash: here the frame, the sign and the words say it. */
+    &.warn {
+      --nt-edge: none;
+    }
+  }
+}
+
 .table {
   min-height: 36px;
   padding-block: var(--sp-1);
@@ -107,6 +161,23 @@
 .close {
   flex: none;
   margin-inline-end: calc(-1 * var(--sp-2));
+}
+
+/* In a narrow band the words wrap beside the sign and the close; only the actions go under them. */
+.band:not(.withLead, .flush) > .text {
+  flex-basis: min(240px, 100% - var(--icon-sm) - var(--sp-3));
+}
+
+.band:not(.withLead, .flush):has(> .close) > .text {
+  flex-basis: min(240px, 100% - var(--icon-sm) - var(--ctl-h) - 2 * var(--sp-3));
+}
+
+/* On a phone the sign stands in front of the first line. */
+@media (width < 640px) {
+  .band:not(.withLead, .flush) > .icon {
+    align-self: flex-start;
+    margin-block-start: calc((var(--lh-snug) * 1em - var(--icon-sm)) / 2);
+  }
 }
 
 .warn .icon {
@@ -162,6 +233,23 @@
     grid-column: 1 / -1;
     justify-self: start;
     margin-inline-start: 0;
+  }
+
+  /* Only a sign, no label: it stays on the sentence's line, as the tone's own icon does. */
+  .withLead:has(> .lead > svg:only-child) {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+
+    > .text {
+      grid-area: 1 / 2;
+    }
+
+    > .actions {
+      grid-column: 2 / -1;
+    }
+
+    > .end {
+      grid-area: 1 / 3;
+    }
   }
 }
 
@@ -224,6 +312,11 @@
   line-height: var(--lh-normal);
 }
 
+/* In a window a notice stands beside bands and fields: the same corners as they have. */
+[data-window-frame] .notice:not(.inline) {
+  border-radius: var(--r-card);
+}
+
 .notice > .icon {
   align-self: center;
 }
@@ -268,7 +361,7 @@
    a kit module's selectors stay quote-free, kitpure.conformance.test.ts). */
 .attachWrap {
   display: grid;
-  gap: var(--sp-1);
+  gap: var(--sp-2);
   min-width: 0;
 }
 

@@ -7,7 +7,7 @@
 //   - Reads go through LogsApi only (declared routes); the Hub never asks the person to loosen a
 //     computer's access rules.
 //   - an export or an Explain request that was sent is never resent; Live never reconnects blindly.
-import type { ComputerStanding } from '@core';
+import { programModel, type ComputerStanding } from '@core';
 import { formatNumber } from '@kit/pure';
 import type { LogsApi } from './api';
 import * as X from './export';
@@ -51,6 +51,8 @@ export interface PrefStore { read(): Prefs; write(p: Prefs): boolean }
 export interface ProgramEntry { id: string; name: string; range: { start: number; end: number } | null; /** A Hoody system program (the daemon's hoody_kit). */ system?: boolean }
 export type SnapState = { busy: true } | { big: true } | { text: string; at: number } | null;
 export interface ProgramsState { list: ProgramEntry[]; current: ProgramEntry | null; snap: SnapState }
+/** How a program stands, as the Programs page reads it (core programModel): its state, and the last end when one is known. */
+export interface ProgramEnd { state: NonNullable<ReturnType<typeof programModel>>['rows'][number]['state']; exit: number | null; at: number | null }
 
 export type OutState = { busy: true } | { err: 'failed' | 'needs_update' | 'gone' } | { out: R.ExecOutput };
 
@@ -79,6 +81,8 @@ export interface Snapshot {
   spike: { ms: number; count: number } | null;
   tooBig: boolean;
   chgFailed: boolean;
+  /** The computer has just been started and does not answer everywhere yet: the reads are sent again by themselves. */
+  starting?: boolean;
   skippedChanges: boolean;
   liveOn: boolean;
   liveNote: 'paused' | 'idle' | 'hidden' | 'private' | null;
@@ -102,6 +106,8 @@ export interface Snapshot {
    *  page. null: at all of them. */
   newestOnly: number | null;
   programs: ProgramsState | null;
+  /** How the shown program stands; null: not known. */
+  programEnd: ProgramEnd | null;
   outs: Readonly<Record<string, OutState>>;
   exporting: ExportState;
   /** Counts up on "Jump to newest": the list scrolls to the top. */
@@ -109,6 +115,25 @@ export interface Snapshot {
   saved: R.Storable[];
   stripClosed: boolean;
   running: boolean;
+  /** The time line: everything in the window, whatever Result the list below is narrowed to. Null until it is counted. */
+  over: Overview | null;
+  /** The time line's own read (a view narrowed to problems) is on its way. */
+  overWaits: boolean;
+  /** The computer's changes in the window (a program started, a restart), oldest first: marks on the time line. Kept like `over`. */
+  turns: readonly DataItem[];
+}
+
+/** One bar of the time line. */
+export interface Bar { ms: number; all: number; failed: number; problems: number }
+/** What happened over the window, for the time line: it stays while only Result changes. */
+export interface Overview {
+  sinceMs: number;
+  untilMs: number;
+  width: number;
+  bars: readonly Bar[];
+  stats: StatsView;
+  groups: R.Groups | null;
+  spike: { ms: number; count: number } | null;
 }
 
 export interface Deps {
@@ -123,7 +148,17 @@ export interface Deps {
   online?: () => boolean;
   /** The page was opened from a file (data.web fileOriginPage); absent = never. */
   fileOrigin?: () => boolean;
+  /** The computer is starting, or was a moment ago; absent = never. */
+  starting?: () => boolean;
 }
+
+/** The waits between the reads of a computer that has just been started: about 20 s in all. */
+const STARTING_MS = [1_500, 3_000, 6_000, 10_000] as const;
+/** What a read says when nobody is there to answer it yet. */
+const notThere = (e: unknown): boolean => {
+  const p = R.problem(e);
+  return p.code === 'unavailable' || p.code === 'unreachable' || (p.code === 'failed' && (p.status === 502 || p.status === 503 || p.status === 504));
+};
 
 export interface Logs {
   get(): Snapshot;
@@ -147,7 +182,7 @@ export interface Logs {
   saveView(name: string): true | 'name' | 'kept';
   /** Removes the saved views of these names; one saved since they were read (in another tab) stays. */
   clearViews(names: readonly string[]): boolean;
-  startExport(o: { format: X.Format; all: boolean; ips: boolean }): void;
+  startExport(o: { format: X.Format; all: boolean; ips: boolean; addresses?: boolean }): void;
   cancelExport(): void;
   resetExport(): void;
   /** What Explain reads for the given rows (newest first), as export entries. */
@@ -193,6 +228,13 @@ export function createLogs(d: Deps): Logs {
   let stats: StatsView | null = null;
   let groups: R.Groups | null = null;
   let spikeAt: { ms: number; count: number } | null = null;
+  let over: Overview | null = null;
+  /** The view `over` belongs to, Result left out. */
+  let overFor = '';
+  let overWaits = false;
+  let turns: DataItem[] = [];
+  let turnsFor = '';
+  let turnsRead = false;
   let err: ErrState | null = null;
   let note: string | null = null;
   let loading = false;
@@ -205,11 +247,14 @@ export function createLogs(d: Deps): Logs {
   /** Some page of this query came with rows that lack their details (the answer said dataOmitted). */
   let noDetails = false;
   let chgFailed = false;
+  /** Reads of this query that wait for a computer which is still starting (patient). */
+  let comesUp = 0;
   let parts: R.Parts | null = null;
   let olderBusy = false;
   let newerBusy = false;
   let progs: ProgramEntry[] | null = null;
   let programs: ProgramsState | null = null;
+  let ends = new Map<string, ProgramEnd>();
   // A program the opening view names (a link) is an explicit request: a missing one says so, never falls back silently.
   let wantProg: string | null = v.source === 'programs' && v.program ? v.program : null;
   let outs: Record<string, OutState> = {};
@@ -306,11 +351,16 @@ export function createLogs(d: Deps): Logs {
     const view = v;
     win = R.createWindow();
     side = []; sideMore = false; sideCut = false; newestOnly = null; sidePage = 0; more = null; marks = []; outs = {};
-    stats = null; groups = null; spikeAt = null; err = null; parts = null; loading = true; slowed = false; slowUntil = null; tooBig = false; noDetails = false; chgFailed = false; olderBusy = false; newerBusy = false; asOf = null;
+    stats = null; groups = null; spikeAt = null; err = null; parts = null; loading = true; slowed = false; slowUntil = null; tooBig = false; noDetails = false; chgFailed = false; comesUp = 0; olderBusy = false; newerBusy = false; asOf = null;
     programs = view.source === 'programs' ? programs : null;
+    const overKey = JSON.stringify([view.source, view.window, view.search, view.bot, view.address]);
+    if (overKey !== overFor) { over = null; overFor = overKey; }
+    // The changes belong to the window alone: a search or a Result narrows the lines, never what was changed just before them.
+    const turnsKey = JSON.stringify([view.source, view.window]);
+    if (turnsKey !== turnsFor) { turns = []; turnsRead = false; turnsFor = turnsKey; }
     ready = false;
     P = null;
-    const pr = view.source === 'programs' ? { ok: true as const, P: null } : R.predicate({ source: view.source, severity: view.severity, window: view.window, search: view.search }, now());
+    const pr = view.source === 'programs' ? { ok: true as const, P: null } : R.predicate({ source: view.source, severity: view.severity, window: view.window, search: view.search, botUrl: view.bot, address: view.address }, now());
     if (!pr.ok) { loading = false; err = { code: pr.code === 'search_too_long' ? 'tooLong' : 'failed' }; emit(); return; }
     P = pr.P;
     emit();
@@ -334,10 +384,32 @@ export function createLogs(d: Deps): Logs {
     emit();
   }
 
+  /** A computer that has just been started answers for some programs later than for others. Until then a read that found nobody
+   *  there is sent again by itself, and the page says that the computer is still starting; a failure is said only if it lasts. */
+  async function patient<T>(my: number, read: () => Promise<T>): Promise<T> {
+    let why: unknown;
+    for (const ms of STARTING_MS) {
+      try {
+        return await read();
+      } catch (e) {
+        if (!alive(my) || !d.starting?.() || !notThere(e)) throw e;
+        why = e;
+      }
+      comesUp++;
+      emit();
+      await new Promise<void>((go) => { later(ms, go); });
+      // Another view was opened meanwhile, or the list has said what failed: nothing more is sent for this one.
+      if (!alive(my)) throw why;
+      comesUp--;
+      if (err) throw why;
+    }
+    return read();
+  }
+
   function loadKit(my: number, sig: AbortSignal): Promise<unknown> {
     const p = P as R.Predicate;
     parts = R.parts(p);
-    const list = R.readPage((l) => kget('logs', 'list', R.kitPath(p, null, l), sig), PAGE).then((r) => {
+    const list = patient(my, () => R.readPage((l) => kget('logs', 'list', R.kitPath(p, null, l), sig), PAGE)).then((r) => {
       if (!alive(my)) return;
       if (r.skipped) { tooBig = true; if (liveAfter === my) liveAfter = null; return; }
       const reply = r.reply as R.KitReply | null;
@@ -357,12 +429,64 @@ export function createLogs(d: Deps): Logs {
       if (liveAfter === my) { liveAfter = null; startLive(); }
     });
     chgFailed = false;
-    const chg = parts.parts.includes('changes') ? loadSide(my, 'changes').then(undefined, (e) => {
+    const chg = parts.parts.includes('changes') ? patient(my, () => loadSide(my, 'changes')).then(undefined, (e) => {
       const c = R.problem(e);
       if (alive(my) && c.code !== 'aborted' && c.code !== 'stale') { chgFailed = true; emit(); }
     }) : Promise.resolve();
-    kget('logs', 'stats', R.statsPath(p, now()), sig).then((r) => readStats(my, r as Record<string, unknown>, sig), () => { /* the list says what failed */ });
+    patient(my, () => kget('logs', 'stats', R.statsPath(p, now()), sig)).then((r) => readStats(my, r as Record<string, unknown>, sig), () => { /* the list says what failed */ });
+    overWaits = false;
+    if (v.severity !== 'all' && !over) loadOver(my, sig);
+    if (v.source === 'everything' && !turnsRead && !parts.parts.includes('changes')) loadTurns(my, sig);
     return Promise.all([list, chg]);
+  }
+
+  /** The list leaves the changes out (a search, a Result): the time line reads them for itself, once per window. */
+  function loadTurns(my: number, sig: AbortSignal): void {
+    aget('realm', R.changesPath(P as R.Predicate, cid, { limit: PAGE }), sig).then((r) => {
+      const rows = R.sideList('changes', r);
+      if (!alive(my) || !rows) return;
+      turns = rows.flatMap((raw): DataItem[] => {
+        if (!raw || raw.id == null) return [];
+        const x = R.norm(raw), at = Date.parse(String(x.created_at));
+        return at === at ? [{ k: 'c' + String(raw.id), kind: 'changes', row: x, t: at, id: raw.id as string | number }] : [];
+      }).sort((a, b) => a.t - b.t);
+      turnsRead = true;
+      emit();
+    }, () => { /* the time line stands without its marks */ });
+  }
+
+  /** The bars of one stats answer, its problems as `counts` has them (failed ones included). */
+  function overOf(r: Record<string, unknown>, p: R.Predicate, x: StatsView, counts: readonly number[], failed: readonly number[], sp: Overview['spike'], g: R.Groups | null): Overview {
+    const width = R.bucketMs(p, now()), all = R.volumes(r);
+    const bars = R.series(r, p).flatMap((b, i): Bar[] => {
+      const bad = failed[i] ?? 0;
+      return typeof b.startMs === 'number' ? [{ ms: b.startMs, all: all[i] ?? 0, failed: bad, problems: Math.max(0, (counts[i] ?? 0) - bad) }] : [];
+    });
+    return { sinceMs: p.sinceMs, untilMs: p.untilMs ?? now(), width, bars, stats: x, groups: g, spike: sp };
+  }
+
+  /** The list is narrowed to problems or failures from the start (a link): the time line still shows the whole window. */
+  function loadOver(my: number, sig: AbortSignal): void {
+    const whole = R.predicate({ source: v.source, severity: 'all', window: v.window, search: v.search, botUrl: v.bot, address: v.address }, now());
+    const bad = R.predicate({ source: v.source, severity: 'problems', window: v.window, search: v.search, botUrl: v.bot, address: v.address }, now());
+    if (!whole.ok || !bad.ok) return;
+    const lv = v.source === 'bots' || v.source === 'decisions';
+    overWaits = true;
+    Promise.all([
+      kget('logs', 'stats', R.statsPath(whole.P, now()), sig),
+      R.readPage((l) => kget('logs', 'stats', R.kitPath(bad.P, null, l), sig), 1000),
+    ]).then(([raw, page]) => {
+      if (!alive(my)) return;
+      const r = raw as Record<string, unknown>, reply = page.skipped ? null : (page.reply as R.KitReply);
+      const ser = R.series(r, whole.P), failed = ser.reduce((n, b) => n + b.failed, 0);
+      const x = lv ? { problems: ser.reduce((n, b) => n + b.problems, 0), counts: ser.map((b) => b.problems), exact: true } : R.recount(reply, ser, failed);
+      const least = R.unfinished(r) || !x.exact;
+      const sp = least ? null : R.spike(x.counts), at = sp ? ser[sp.index]?.startMs : undefined;
+      over = overOf(r, whole.P, { total: Number(r.total) || 0, failed, problems: x.problems, ...(least ? { atLeast: true as const } : {}) }, x.counts, ser.map((b) => b.failed), sp && typeof at === 'number' ? { ms: at, count: sp.count } : null, reply ? R.groups(reply, bad.P) : null);
+      overWaits = false;
+      emit();
+    // No time line then: the list below stands on its own.
+    }, () => { if (alive(my)) { overWaits = false; emit(); } });
   }
 
   function readStats(my: number, r: Record<string, unknown>, sig: AbortSignal): void {
@@ -381,6 +505,7 @@ export function createLogs(d: Deps): Logs {
       const sp = R.unfinished(r) ? null : R.spike(counts);
       const at = sp ? ser[sp.index] : undefined;
       spikeAt = sp && at && typeof at.startMs === 'number' ? { ms: at.startMs, count: sp.count } : null;
+      if (v.severity === 'all') over = overOf(r, P as R.Predicate, stats, counts, ser.map((b) => b.failed), spikeAt, groups ?? (failed + rest ? over?.groups ?? null : null));
       emit();
     };
     // 4xx visits may be answered refusals (rules.ts answered), which the counts by status class cannot tell: the problem
@@ -388,7 +513,7 @@ export function createLogs(d: Deps): Logs {
     const open = !lv && rest > 0 && v.severity !== 'failed';
     if (!open) publish(failed + rest, ser.map((b) => b.problems), true);
     if (!(failed + rest) || (v.severity !== 'all' && !open)) return;
-    const g = R.predicate({ source: v.source, severity: 'problems', window: v.window, search: v.search }, now());
+    const g = R.predicate({ source: v.source, severity: 'problems', window: v.window, search: v.search, botUrl: v.bot, address: v.address }, now());
     if (!g.ok) return;
     const settle = (reply: R.KitReply | null): void => {
       if (!open) return;
@@ -400,6 +525,7 @@ export function createLogs(d: Deps): Logs {
       if (rp.skipped) { settle(null); return; }
       if (v.severity === 'all') groups = R.groups(rp.reply as R.KitReply, g.P);
       settle(rp.reply as R.KitReply);
+      if (over && v.severity === 'all') over = { ...over, groups };
       emit();
     }, () => { if (alive(my)) settle(null); });
   }
@@ -423,6 +549,7 @@ export function createLogs(d: Deps): Logs {
         const t = Date.parse(String(x.created_at));
         if (t === t) side.push({ k: (kind === 'changes' ? 'c' : 'a') + String(raw.id), kind, row: x, t, id: raw.id as string | number });
       }
+      if (kind === 'changes') { turns = side.filter((x) => x.kind === 'changes').sort((a, b) => a.t - b.t); turnsRead = true; }
       sideAt(rows.length >= (kind === 'changes' ? PAGE : 100));
       sidePage = page + 1;
       emit();
@@ -494,6 +621,13 @@ export function createLogs(d: Deps): Logs {
         return { id: String(x.id), name: R.norm({ n: String(x.name || x.id) }).n.slice(0, 80), range: pr && typeof pr.start === 'number' && typeof pr.end === 'number' ? { start: pr.start, end: pr.end } : null, system: x.hoody_kit === true };
       }));
     });
+    // How they stand, beside the output and never in its way: without an answer the page only does not say how one ended.
+    kget('daemon', 'list', '/api/v1/daemon/programs/overview', sig).then((r) => {
+      const m = programModel(r, now());
+      if (!alive(my)) return;
+      ends = new Map((m?.rows ?? []).filter((x) => x.scope !== 'temporary').map((x) => [x.id, { state: x.state, exit: x.exitCode ?? x.stop?.exit ?? null, at: x.stop?.at ?? null }]));
+      emit();
+    }, () => { if (alive(my) && ends.size) { ends = new Map(); emit(); } });
     return list.then((l) => {
       if (!alive(my)) return;
       // Not an inventory: the read failed, and what was shown stays (it is not proof the program was removed).
@@ -627,8 +761,27 @@ export function createLogs(d: Deps): Logs {
     if (fresh.size && freshTimer === null) freshTimer = later(FRESH_MS + 50, function fade() { freshTimer = null; const cut = now() - FRESH_MS; for (const [k, t] of fresh) if (t <= cut) fresh.delete(k); if (fresh.size) freshTimer = later(FRESH_MS + 50, fade); itemsMemo = null; emit(); });
     itemsMemo = null;
   }
+  /** Live rows grow the time line's last bars, so it moves with the list. */
+  function overLive(rows: R.Row[]): void {
+    if (!over || !P) return;
+    const o = over, bars = o.bars.slice();
+    let { total, failed, problems } = o.stats;
+    for (const row of rows) {
+      if (typeof row.tsMs !== 'number' || row.tsMs < o.sinceMs) continue;
+      const kind = R.outcome(row, v.source), bad = kind === 'failed', odd = kind === 'problem';
+      const ms = o.sinceMs + Math.floor((row.tsMs - o.sinceMs) / o.width) * o.width;
+      let i = bars.length - 1;
+      while (i >= 0 && (bars[i] as Bar).ms > ms) i--;
+      const was = i >= 0 && (bars[i] as Bar).ms + o.width > ms ? (bars[i] as Bar) : null;
+      const next: Bar = { ms: was ? was.ms : ms, all: (was?.all ?? 0) + 1, failed: (was?.failed ?? 0) + (bad ? 1 : 0), problems: (was?.problems ?? 0) + (odd ? 1 : 0) };
+      if (was) bars[i] = next; else bars.splice(i + 1, 0, next);
+      total++; if (bad) failed++; if (bad || odd) problems++;
+    }
+    over = { ...o, bars, untilMs: Math.max(o.untilMs, now()), stats: { ...o.stats, total, failed, problems } };
+  }
   function onLiveRows(rows: R.Row[]): void {
     if (!alive() || !win) return;
+    overLive(rows);
     if (reading) {
       const all = buffered.concat(rows);
       if (all.length > HELD_MAX) {
@@ -694,7 +847,7 @@ export function createLogs(d: Deps): Logs {
     return { key: 'done.' + ({ complete: 'complete', removed: 'removed', pruned: 'pruned' } as Record<string, string>)[r.line] };
   }
 
-  function startExport(o: { format: X.Format; all: boolean; ips: boolean }): void {
+  function startExport(o: { format: X.Format; all: boolean; ips: boolean; addresses?: boolean }): void {
     if (!alive() || exporting.status === 'working') return;
     const my = q;
     if (exportAc) exportAc.abort();
@@ -716,10 +869,10 @@ export function createLogs(d: Deps): Logs {
     });
   }
 
-  async function exportRun(o: { format: X.Format; all: boolean; ips: boolean }, signal: AbortSignal, my: number, lost: () => boolean): Promise<TextLine[] | null> {
+  async function exportRun(o: { format: X.Format; all: boolean; ips: boolean; addresses?: boolean }, signal: AbortSignal, my: number, lost: () => boolean): Promise<TextLine[] | null> {
     const src = v.source, at = now(), w = X.createWriter(o.format);
     const progress = (): void => { if (alive(my) && exporting.status === 'working') { exporting = { status: 'working', rows: w.rows }; emit(); } };
-    const entry = (it: DataItem): X.Entry => entryFor(it, { ips: o.ips, scriptPath: v.script, t: d.t });
+    const entry = (it: DataItem): X.Entry => entryFor(it, { ips: o.ips, addresses: o.addresses === true, scriptPath: v.script, t: d.t });
     const sink = (kind: ItemKind, only?: R.Predicate) => (rows: R.Row[]): boolean => {
       const ok = rows.filter((r) => !only || R.isProblem(r, only)).every((r) => w.add(entry({ kind, k: '', row: r, t: 0 })));
       progress();
@@ -736,7 +889,7 @@ export function createLogs(d: Deps): Logs {
       if (!cur) throw { code: 'failed' };
       try {
         const r = await kget('daemon', 'export', R.programPath({ id: cur.id, channel: v.chan, lines: R.LIMITS.programLines, port: v.port }), signal);
-        const sum = X.programExport(String((r as { logs?: unknown } | null)?.logs || ''), { format: o.format, program: cur.name, port: v.port, channel: v.chan, nowMs: at });
+        const sum = X.programExport(String((r as { logs?: unknown } | null)?.logs || ''), { format: o.format, program: cur.name, port: v.port, channel: v.chan, nowMs: at, addresses: o.addresses === true });
         return keep(sum, sum.filename, [{ key: 'done.program' }]);
       } catch (e) {
         // Nothing was saved: the dialog says the export failed, never "done".
@@ -745,7 +898,7 @@ export function createLogs(d: Deps): Logs {
       }
     }
     if (src === 'helper') {
-      const r = await X.helperExport(P as R.Predicate, { format: o.format, download: api.download, signal, alive: () => !lost(), nowMs: at });
+      const r = await X.helperExport(P as R.Predicate, { format: o.format, download: api.download, signal, alive: () => !lost(), nowMs: at, addresses: o.addresses === true });
       return keep({ parts: r.parts, rows: r.rows }, r.name, [{ key: r.partial || r.gap ? 'done.partial' : 'done.complete' }]);
     }
     if (src === 'scripts') {
@@ -838,15 +991,15 @@ export function createLogs(d: Deps): Logs {
     const rows = items.filter(isData).length;
     const p = prefs();
     return {
-      v, items, loading, waiting: loading && slowed && slowUntil === null && !err, waitUntil: loading && slowed && !err ? slowUntil : null, err, note, stats, groups, spike: spikeAt, tooBig, chgFailed, skippedChanges: !!(parts && parts.skipped.length),
+      v, items, loading, waiting: loading && slowed && slowUntil === null && !err, waitUntil: loading && slowed && !err ? slowUntil : null, err, note, stats, groups, spike: spikeAt, tooBig, chgFailed, starting: loading && comesUp > 0 && !err, skippedChanges: !!(parts && parts.skipped.length),
       liveOn: liveOn || liveAfter === q, liveNote, held, asOf, newCount: waitingRows(),
       moreOlder: !!(ws && ws.moreOlder) || sideMore, moreNewer: !!(ws && ws.moreNewer), olderBusy, newerBusy,
       rows, moreRows: sideMore || !!(ws && ws.moreOlder),
       // A page of nothing but answered refusals is not "no problems" while older ones wait.
       unfinished: !!(ws && (ws.unfinished || (ws.moreOlder && !rows && !!win?.rows().length))), dataOmitted: noDetails, newestOnly,
-      programs, outs, exporting, jump,
+      programs, programEnd: (programs?.current && ends.get(programs.current.id)) || null, outs, exporting, jump,
       saved: Array.isArray(p.saved) ? p.saved.map((x) => R.storable(x as Record<string, unknown>)).filter((x) => x.name) : [],
-      stripClosed: p.strip === 'closed', running,
+      stripClosed: p.strip === 'closed', running, over, overWaits, turns,
     };
   }
 

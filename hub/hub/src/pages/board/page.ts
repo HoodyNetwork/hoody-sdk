@@ -16,5 +16,5 @@ export default definePage({
   status: 'ready',
   sensitive: true,
   strings,
-  commands: [{ id: 'open', label: 'cmd.open' }],
+  commands: [{ id: 'open', label: 'cmd.open', keywords: ['side by side', 'next to each other', 'several windows'] }, { id: 'new', label: 'board.new', to: '/board?new=1', icon: 'plus' }],
 });

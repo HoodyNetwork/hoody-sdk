@@ -66,6 +66,8 @@ describe('Show all realms inside a webhook drawer', () => {
     const d = await screen.findByRole('dialog', { name: new RegExp(strings['hook.add']) }, WAIT);
     await userEvent.click(within(d).getByRole('radio', { name: new RegExp(strings['hook.kind.incoming_strict']) }));
     await userEvent.type(within(d).getByRole('textbox', { name: strings['hook.url'] }), 'https://hooks.example.test/kept');
+    const dTimeout = within(d).getByRole('button', { name: new RegExp(strings['hook.sec.timeout']) });
+    if (dTimeout.getAttribute('aria-expanded') === 'false') await userEvent.click(dTimeout);
     await userEvent.click(within(d).getByRole('radio', { name: strings['hook.onTimeout.spam'] }));
     await userEvent.click(await within(d).findByRole('button', { name: strings['realm.showAll'] }, WAIT));
     await waitFor(() => expect(r.router.state.location.search).toMatchObject({ open_realm: 'all', new: '1' }), WAIT);
@@ -77,6 +79,8 @@ describe('Show all realms inside a webhook drawer', () => {
     const again = await screen.findByRole('dialog', { name: new RegExp(strings['hook.add']) }, WAIT);
     expect((within(again).getByRole('textbox', { name: strings['hook.url'] }) as HTMLInputElement).value).toBe('https://hooks.example.test/kept');
     expect(within(again).getByRole('radio', { name: new RegExp(strings['hook.kind.incoming_strict']) })).toBeChecked();
+    const againTimeout = within(again).getByRole('button', { name: new RegExp(strings['hook.sec.timeout']) });
+    if (againTimeout.getAttribute('aria-expanded') === 'false') await userEvent.click(againTimeout);
     expect(within(again).getByRole('radio', { name: strings['hook.onTimeout.spam'] })).toBeChecked();
     cleanup();
   });

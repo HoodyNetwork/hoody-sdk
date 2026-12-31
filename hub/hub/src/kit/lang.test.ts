@@ -1,7 +1,7 @@
 // The Hub's languages: which one a browser gets, what a translated table falls back to, and what a choice does.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { addressWithLanguage, chooseLanguage } from './chooseLanguage';
-import { formatNumber } from './format';
+import { formatAge, formatNumber } from './format';
 import {
   FOLLOW_BROWSER_LANGUAGE, HUB_LANGUAGES, HUB_LANGUAGE_KEY, byLocale, hubDir, hubLanguage, hubLanguagesBuilt, hubLocale, installLanguage, languageName,
   localized, matchLanguage, resolveLanguage,
@@ -202,6 +202,13 @@ describe('the language in use', () => {
     expect(formatNumber(1234.5)).toBe('1.234,5');
     installLanguage('ar', {}, ['ar']);
     expect(formatNumber(1234.5)).toBe('1,234.5');
+  });
+
+  it.each([['tr', '3 dk.', '3 gün'], ['ja', '3 分', '3 日'], ['de', '3 Min.', '3 Tg.']] as const)('a short age in %s has the units of that language', (code, minutes, days) => {
+    installLanguage(code, {}, [code]);
+    const now = Date.parse('2026-11-12T16:00:00Z');
+    expect(formatAge(now - 3 * 60_000, now)).toBe(minutes);
+    expect(formatAge(now - 3 * 86_400_000, now)).toBe(days);
   });
 
   it('byLocale makes its value once per language', () => {

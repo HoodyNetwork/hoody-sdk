@@ -110,7 +110,7 @@ export function sessionFolderOf(raw: unknown, who: { sessionId: string; botId: s
   return typeof session.cwd === 'string' && session.cwd.startsWith('/') && partsOfPath(session.cwd) !== null ? session.cwd : null;
 }
 
-const KIND: Readonly<Record<Exclude<FileKind, 'other'>, MadeKind>> = { image: 'image', text: 'text', markdown: 'text', csv: 'table', json: 'code' };
+const KIND: Readonly<Record<Exclude<FileKind, 'other'>, MadeKind>> = { image: 'image', text: 'text', markdown: 'text', csv: 'table', json: 'code', pdf: 'document' };
 /** The mark of a file the agent only calls "other", by its name's ending. It picks an icon and is said nowhere. */
 const otherKind = (name: string): MadeKind => (/\.(?:pdf|docx?|odt|rtf)$/iu.test(name) ? 'document' : /\.(?:zip|tar|t?gz|bz2|xz|7z|rar)$/iu.test(name) ? 'archive' : 'other');
 

@@ -1,0 +1,17 @@
+{
+  "title": "Notas que compartes con tus agentes",
+  "why": "Escribe una aquí y un agente en tu computadora podrá leerla y ampliarla.",
+  "list": "Tres notas",
+  "one": "Plan para la versión 2",
+  "one.line": "Un agente añadió los puntos pendientes",
+  "two": "Cómo desplegamos",
+  "two.line": "Tus agentes la leen antes de empezar",
+  "three": "Ideas",
+  "three.line": "Escrita por ti",
+  "point.search": "Buscar en todos los proyectos",
+  "point.import": "Importar desde GitHub",
+  "point.docs": "Escribir la documentación",
+  "added": "Añadido por un agente",
+  "point.large": "Probar la importación con archivos grandes",
+  "point.errors": "Decir qué hacer si falla la importación"
+}

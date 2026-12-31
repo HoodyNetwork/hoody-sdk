@@ -183,6 +183,9 @@ export function mcpRules(live: SettingsSessions = new Map()): FixtureRule[] {
     // The writes (add, edit, delete, on/off): each mints its nonce, then changes the user layer the list reads next, under the
     // layer's hash. A write made against another hash is the agent's conflict; one on a closed session is its 404.
     reply(mcpRoutes.begin, (r) => (live.has(String(rec(r.body).session_id ?? '')) ? answers.ok({ status: 'ok', nonce: `nonce-${++minted}` }) : gone)),
+    reply(mcpRoutes.reconnect, (r) => (live.has(String(rec(r.body).session_id ?? ''))
+      ? answers.ok({ status: 'ok', warnings: [], servers: servers.map((x) => ({ ...x })), sessions: 1, partial_sessions: 0, deferred_sessions: 0, deferred_started: false, revoked: 0 })
+      : gone)),
     reply(mcpRoutes.upsert, (r) => write(r, (b) => {
       // An MCP server entry of the request body, not a computer's server (conformance.routingnode reads `.server` + `.name` as one).
       const { server: entry } = b;

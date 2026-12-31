@@ -40,9 +40,9 @@ describe('kinds and names', () => {
   it('sorts items into folder, image, code or text, archive and other', () => {
     expect(fileKind({ name: 'site', dir: true })).toBe('folder');
     for (const n of ['a.png', 'b.JPG', 'c.jpeg', 'd.gif', 'e.webp', 'f.svg']) expect(fileKind({ name: n, dir: false })).toBe('image');
-    for (const n of ['server.js', 'config.yaml', 'deploy.sh', 'notes.txt', 'README.md', 'package.json']) expect(fileKind({ name: n, dir: false })).toBe('text');
+    for (const n of ['server.js', 'config.yaml', 'deploy.sh', 'notes.txt', 'README.md', 'package.json', '.env']) expect(fileKind({ name: n, dir: false })).toBe('text');
     for (const n of ['x.zip', 'y.tar', 'z.tar.gz', 'w.tgz', 'v.7z']) expect(fileKind({ name: n, dir: false })).toBe('archive');
-    for (const n of ['report.pdf', 'hosts-link', 'blob', '.env']) expect(fileKind({ name: n, dir: false })).toBe('other');
+    for (const n of ['report.pdf', 'hosts-link', 'blob']) expect(fileKind({ name: n, dir: false })).toBe('other');
   });
   it('shortens a long name in the middle, keeping its end (the extension) whole', () => {
     expect(middleName('notes.txt')).toBe('notes.txt');

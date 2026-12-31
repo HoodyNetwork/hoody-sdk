@@ -6,14 +6,14 @@
 // never extend twice or charge more. A send whose answer is lost "may have gone through": the dialog holds it, with
 // Check again (a read of the rental only) and Stop tracking. The terminal and the standalone Hub send no payment: they
 // show where to finish it.
-import { hostEnv, isFramed, isStandalone, sendProved, servedHubUrl, useCan } from '@core';
+import { type FormTile, FormTiles } from './FormTiles';
+import { hostEnv, isFramed, isStandalone, sendProved, servedHubUrl } from '@core';
 import {
   Button,
-  ChoiceCards,
-  type ChoiceCard,
   Dialog,
   EmptyState,
   ErrorState,
+  FormSection,
   InfoTip,
   Ledger,
   type LedgerRow,
@@ -34,6 +34,7 @@ import {
   type OutcomeLike,
   type PageLink,
 } from '@kit';
+import { LostAnswer } from '@kit/states/LostAnswer';
 import { useEffect, useRef, useState } from 'react';
 import { links as supportLinks } from '../../support/links';
 import { useBalance, useKindsRead, walletChanged } from '../data';
@@ -46,6 +47,7 @@ import { Band, Money } from './Bits';
 import extendStrings from './ExtendDialog.strings.en.json';
 import type { ShowReceipt } from './Receipt';
 import { HoldDismiss } from './HoldDismiss';
+import { useCannotBuy, useMayBuy } from './MayBuy';
 import { MoneyHandoff, moneyInWebHub } from './moneyHandoff';
 
 const strings = { ...pageStrings, ...extendStrings };
@@ -58,7 +60,7 @@ export function ExtendDialog({ banned, onReceipt }: { banned: boolean; onReceipt
   const go = useGo();
   const id = q.extend;
   if (!id) return null;
-  const close = () => go(returnPath(q.from) ?? links.view('wallet'), { replace: true });
+  const close = () => go(returnPath(q.from) ?? links.view('wallet'), { replace: true, gone: true });
   return <Extend key={id} onReceipt={onReceipt} t={t} id={id} banned={banned} onClose={close} />;
 }
 
@@ -105,7 +107,8 @@ function Extend({ t, id, banned, onClose, onReceipt }: { onReceipt?: ShowReceipt
   const search = useSearch();
   const support = usePageLink('support');
   // A session that may not extend, or a framed page, is refused unsent by core: say so before any press.
-  const mayExtend = useCan('financial.server_rental.extend_rentals') && !isFramed();
+  const mayExtend = useMayBuy().extend && !isFramed();
+  const cannot = useCannotBuy('extend');
   const rentals = useExtendRentals();
   const balance = useBalance();
   const servers = useKindsRead();
@@ -192,6 +195,8 @@ function Extend({ t, id, banned, onClose, onReceipt }: { onReceipt?: ShowReceipt
   // The press itself holds the send (a ref, before any await): two presses in one tick send once.
   const sending = useRef(false);
   const [busy, setBusy] = useState(false);
+  // The request itself is out. Before that, while the press still reads, leaving cancels: nothing is sent.
+  const [out, setOut] = useState(false);
   // A hold core keeps wins over an older outcome of this visit: the send may still have gone through.
   const shown: OutcomeLike | null = held ? { kind: 'pending', message: t('ext.unknown') } : outcome;
   const waiting = shown?.kind === 'pending';
@@ -341,7 +346,10 @@ function Extend({ t, id, banned, onClose, onReceipt }: { onReceipt?: ShowReceipt
       if (finished.current || !mounted.current) return;
       setOutcome(null);
       setNotYet(null);
+      // What an earlier Check again found is over: it says nothing about this send.
+      setLooked(false);
       const vars = { id, days: length.days, expected: fresh.rentalEnd, max: length.cents };
+      setOut(true);
       const r = await change.run(vars);
       if (r.outcome === 'done') {
         const end = r.data?.rentalEnd ? Date.parse(r.data.rentalEnd) : length.newEndMs;
@@ -384,6 +392,7 @@ function Extend({ t, id, banned, onClose, onReceipt }: { onReceipt?: ShowReceipt
       }
     } finally {
       sending.current = false;
+      setOut(false);
       setBusy(false);
     }
   };
@@ -479,9 +488,14 @@ function Extend({ t, id, banned, onClose, onReceipt }: { onReceipt?: ShowReceipt
   }, [rental?.endMs, held, busy]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Check again reads the rental only; proved, the dialog says what the read shows.
+  const [looked, setLooked] = useState(false);
   const checkAgain = async (): Promise<boolean> => {
+    setLooked(false);
     const ok = await change.checkAgain(id);
-    if (!ok) return false;
+    if (!ok) {
+      setLooked(true);
+      return false;
+    }
     return settleFreed();
   };
 
@@ -492,17 +506,10 @@ function Extend({ t, id, banned, onClose, onReceipt }: { onReceipt?: ShowReceipt
     else followPageLink(link, go);
   };
 
-  // The title names the server and the ledger the charge: here only when the rental ends now, and what a hold means.
-  const hasEnd = !!rental && !rental.free;
-  const facts = rental && (hasEnd || rental.status === 'hold') ? (
-    <Stack gap={1}>
-      {hasEnd && (
-        <RowNote>
-          {t(rental.endMs > now ? 'ext.endsOn' : 'ext.endedOn')}: <bdi>{day(rental.endMs)}</bdi>
-        </RowNote>
-      )}
-      {rental.status === 'hold' && <RowNote>{t('ext.holdNote')}</RowNote>}
-    </Stack>
+  const facts = rental && !rental.free ? (
+    <RowNote>
+      {t(rental.endMs > now ? 'ext.endsOn' : 'ext.endedOn')}: <bdi>{day(rental.endMs)}</bdi>
+    </RowNote>
   ) : null;
 
   // Locked while a send runs or its outcome is unknown (an outcome of this visit, or a hold core kept).
@@ -540,7 +547,7 @@ function Extend({ t, id, banned, onClose, onReceipt }: { onReceipt?: ShowReceipt
                         ? {}
                         : {
                             note: (
-                              <Button variant="secondary" size="sm" isDisabled={lock} onPress={addFunds}>
+                              <Button variant="secondary" size="sm" icon="plus" isDisabled={lock} onPress={addFunds}>
                                 {t('ext.addFunds')}
                               </Button>
                             ),
@@ -552,7 +559,7 @@ function Extend({ t, id, banned, onClose, onReceipt }: { onReceipt?: ShowReceipt
           : []),
       ]
     : [];
-  const choiceOptions: ChoiceCard<string>[] = offered.map((c) => ({
+  const choiceOptions: FormTile<string>[] = offered.map((c) => ({
     value: String(c.days),
     name: t('ext.days', { count: c.days }),
     line: t('ext.choiceLine', { price: cents(c.cents), date: day(c.newEndMs) }),
@@ -562,7 +569,20 @@ function Extend({ t, id, banned, onClose, onReceipt }: { onReceipt?: ShowReceipt
   ) : rentals.isError && !rental ? (
     <ErrorState size="sm" title={t('ext.loadErr')} error={rentals.error} onRetry={() => void rentals.refetch()} />
   ) : !rental || !mayExtend ? (
-    <EmptyState size="sm" icon="calendar" title={t(rental ? 'ext.mayNot' : 'ext.gone')} />
+    <EmptyState
+      size="sm"
+      icon="calendar"
+      title={rental && cannot ? cannot : t(rental ? 'ext.mayNot' : 'ext.gone')}
+      {...(rental
+        ? {}
+        : {
+            action: (
+              <Button variant="secondary" size="sm" onPress={() => go(links.subscriptions, { replace: true })}>
+                {t('ext.yourServers')}
+              </Button>
+            ),
+          })}
+    />
   ) : block && !held ? (
     <EmptyState
       size="sm"
@@ -611,7 +631,7 @@ function Extend({ t, id, banned, onClose, onReceipt }: { onReceipt?: ShowReceipt
         </Band>
       )}
       {offered.length > 0 && (
-        <ChoiceCards<string>
+        <FormTiles<string>
           label={t('ext.lengthLabel')}
           options={choiceOptions}
           value={picked ? String(picked.days) : undefined}
@@ -624,14 +644,14 @@ function Extend({ t, id, banned, onClose, onReceipt }: { onReceipt?: ShowReceipt
         />
       )}
       {picked && (
-        <>
+        <FormSection label={t('ext.summary')} kind="summary">
           <Ledger label={t('ext.summary')} rows={ledgerRows} />
           {(balance.isError || (!balance.isPending && spend.generalCents === null)) && (
             <Band tone="warn" dataAttr="balance" /* noDetails: the balance is unknown (no amount), the extension's own check decides */>
               {t('ext.balanceUnknown')}
             </Band>
           )}
-        </>
+        </FormSection>
       )}
     </Stack>
   );
@@ -639,12 +659,14 @@ function Extend({ t, id, banned, onClose, onReceipt }: { onReceipt?: ShowReceipt
   const ready = !!rental && mayExtend && !block && pick !== null && !webHub && standalone === null;
   return (
     <Dialog
+      sign="clock"
       overlayId="billing-extend-rental"
       isOpen
       centered
       size="lg"
       onOpenChange={(open) => !open && !busy && !change.running && onClose()}
       title={rental?.name ? t('ext.titleOf', { server: rental.name }) : t('ext.title')}
+      why={rental?.status === 'hold' && mayExtend && (!block || held) ? t('ext.holdNote') : undefined}
       {...(ready
         ? {
             primaryLabel: busy || change.running ? t('ext.working') : t('ext.confirm'),
@@ -653,13 +675,19 @@ function Extend({ t, id, banned, onClose, onReceipt }: { onReceipt?: ShowReceipt
           }
         : {})}
       {...(ready && (banned || held || short > 0 || gone || !picked) ? { primaryDisabledReason: banned ? t('mkt.suspended') : held ? t('ext.whyHeld') : gone ? t('ext.refused.serverGone') : !picked ? t('ext.whyPick') : t('ext.whyShort') } : {})}
-      cancelLabel={t('ext.close')}
+      // Cancel beside the button that charges; Close where nothing is left to cancel.
+      cancelLabel={t(ready && shown?.kind !== 'pending' ? 'ext.cancel' : 'ext.close')}
       busy={busy || change.running}
+      // Back waits for the answer of a request that is out: the dialog is where it is said.
+      dirty={out || change.running}
+      guardParams={['extend']}
       outcome={shown ?? undefined}
       onCheck={shown?.kind === 'pending' ? checkAgain : undefined}
       checking={checking}
-      outcomeActions={
-        shown?.kind === 'pending' ? (
+      pendingAbove
+    >
+      {shown?.kind === 'pending' ? (
+        <Stack gap={4}>
           <HoldDismiss
             t={t}
             find={() => Promise.resolve(extendHolds(id))}
@@ -672,11 +700,19 @@ function Extend({ t, id, banned, onClose, onReceipt }: { onReceipt?: ShowReceipt
                 () => undefined,
               )
             }
-          />
-        ) : undefined
-      }
-    >
-      {body}
+          >
+            {(ask) => (
+              <LostAnswer
+                sent={<span>{t('ext.unknown')}</span>}
+                found={looked && !checking ? <span>{t('co.stillUnknown')}</span> : null}
+                onStop={ask}
+                stopWarned
+              />
+            )}
+          </HoldDismiss>
+          {body}
+        </Stack>
+      ) : body}
     </Dialog>
   );
 }

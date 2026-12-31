@@ -28,7 +28,7 @@ beforeEach(() => {
   window.localStorage.clear();
   stubNotification('default');
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 describe('NotifyHint', () => {
   it('draws the kind line, plus the alert line for an account kind', async () => {
@@ -39,7 +39,27 @@ describe('NotifyHint', () => {
 
   it('a local kind promises only a browser alert', async () => {
     await inRouter(() => <NotifyHint kind="bot" />);
+    expect(screen.getByRole('note')).toHaveTextContent('Waiting on a Bot? A browser alert can tell you when it needs you, while the Hub is open in another tab.');
+    expect(screen.getByRole('note')).not.toHaveTextContent('Get a browser alert when a Bot needs you?');
     expect(screen.getByRole('note')).not.toHaveTextContent('You can add a browser alert');
+  });
+
+  it.each([[360, 'Get a browser alert when a Bot needs you?', 0], [599, 'Get a browser alert when a Bot needs you?', 0],
+    [600, 'Waiting on a Bot? A browser alert can tell you when it needs you, while the Hub is open in another tab.', 1]])(
+    'a Bot hint %i px wide says one sentence: %s', async (width, words, bells) => {
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(width);
+      await inRouter(() => <NotifyHint kind="bot" />);
+      const note = screen.getByRole('note');
+      expect(note.querySelector('span')?.textContent).toBe(words);
+      // The bell in front is left out where there is little room; the last icon is the button that closes the hint.
+      expect(note.querySelectorAll(':scope > svg')).toHaveLength(bells);
+    });
+
+  it('another hint keeps its words and its bell in a narrow place', async () => {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(360);
+    await inRouter(() => <NotifyHint kind="computer" />);
+    expect(screen.getByRole('note')).toHaveTextContent('A new computer sends a notice when it is running, or if it fails. You can add a browser alert.');
+    expect(screen.getByRole('note').querySelectorAll(':scope > svg')).toHaveLength(1);
   });
 
   it('keeps the Bot tip above the conversation and remembers a dismissal there', async () => {

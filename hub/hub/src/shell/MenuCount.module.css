@@ -1,0 +1,27 @@
+/* How much waits on a page, in the menu: a number, with a dot before it where something waits for the person. */
+.count {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: var(--sp-1);
+  font-size: var(--fs-md);
+  font-variant-numeric: tabular-nums;
+}
+
+.needs {
+  display: inline-block;
+  flex: none;
+  inline-size: var(--sp-2);
+  block-size: var(--sp-2);
+  border-radius: var(--r-live);
+  background: var(--list-wait-dot);
+}
+
+/* The dot alone, on the corner of a sign. */
+.corner {
+  position: absolute;
+  inset-block-start: calc(-1 * var(--sp-half));
+  inset-inline-end: calc(-1 * var(--sp-1));
+  box-shadow: 0 0 0 var(--bw) var(--hx-bg);
+}

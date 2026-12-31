@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Logs                                                                    [Use with your agent]
- Computers             │  50 events in the last hour, all fine.
- Files                 │
- Bots                  │  (•) Everything  ( ) Visits  ( ) Bots  ( ) Changes  ( ) Scripts  ( ) Programs [More ▾]
- Email               3 │  │ ● SG atlas · █ Personal ▾ Result ▾  When: 1 hour │ / Search
- Domains               │                                                                     [□ off] Live [Refresh] [⋯]
- Board                 │
- Demo                  │    Time     Result   From   What happened                            Visitor             Took
- Vault                 │  ▌ 08:57:00          Visits GET 499 Notes: tried to open …/notebooks 93.184.216.34      53 ms█
-                       │    08:57:00          Visits GET 499 Agent: tried to open …/agents    93.184.216.34      52 ms█
-On atlas ▾             │    08:57:00          Visits GET 404 …/nodes/a1b2c3d4e5f6a7b8c9d0e1f1 93.184.216.34      51 ms█
- Programs              │    08:57:00          Visits GET 409 …/comment-anchors                93.184.216.34      50 ms█
- Schedules             │    08:57:00          Visits GET 409 …/comment-anchors                93.184.216.34      49 ms█
- Scripts               │    08:57:00          Visits GET 409 …/comment-anchors                93.184.216.34      48 ms█
-▌Logs                  │    08:57:00          Visits GET 409 …/comment-anchors                93.184.216.34      47 ms█
- Tunnels               │    08:57:00          Visits GET 409 …/comment-anchors                93.184.216.34      46 ms█
- Notes                 │    08:57:00          Visits GET 409 …/comment-anchors                93.184.216.34      45 ms█
- AI    Waiting for you │    08:57:00          Visits GET 409 …/comment-anchors                93.184.216.34      44 ms█
- VMs                   │    08:44:00 ● OK     Visits GET 200 Notes: opened …/notes/notebooks  93.184.216.34      43 ms█
+ Computers             │  What happened on this computer, newest first.
+ Files                 │  50 events in the last hour, all fine.
+ Bots                  │
+ Email               3 │  (•) Everything  ( ) Visits  ( ) Bots  ( ) Changes  ( ) Scripts  ( ) Programs [More ▾]
+ Domains               │  │ ● SG atlas · █ Personal ▾ Result ▾  When: 1 hour │ / Search
+ Board                 │                                                                     [□ off] Live [Refresh] [⋯]
+ Demo                  │
+ Vault                 │    Time     Result   From   What happened                            Visitor             Took
+                       │  ▌ 08:57:00          Visits GET 499 Notes: tried to open …/notebooks 93.184.216.34      53 ms█
+On atlas ▾             │    08:57:00          Visits GET 499 Agent: tried to open …/agents    93.184.216.34      52 ms█
+ Programs & apps       │    08:57:00          Visits GET 404 …/nodes/a1b2c3d4e5f6a7b8c9d0e1f1 93.184.216.34      51 ms█
+ Schedules             │    08:57:00          Visits GET 409 …/comment-anchors                93.184.216.34      50 ms█
+ Scripts               │    08:57:00          Visits GET 409 …/comment-anchors                93.184.216.34      49 ms█
+▌Logs                  │    08:57:00          Visits GET 409 …/comment-anchors                93.184.216.34      48 ms█
+ Tunnels               │    08:57:00          Visits GET 409 …/comment-anchors                93.184.216.34      47 ms█
+ Notes                 │    08:57:00          Visits GET 409 …/comment-anchors                93.184.216.34      46 ms█
+ AI    Waiting for you │    08:57:00          Visits GET 409 …/comment-anchors                93.184.216.34      45 ms█
+ VMs                   │    08:57:00          Visits GET 409 …/comment-anchors                93.184.216.34      44 ms█
+                       │    08:44:00 ● OK     Visits GET 200 Notes: opened …/notes/notebooks  93.184.216.34      43 ms█
                        │    08:43:00 ● OK     Visits GET 200 Notes: opened …/notes/notebooks  93.184.216.34      42 ms█
                        │    08:42:00 ● OK     Visits GET 200 Notes: opened …/notes/notebooks  93.184.216.34      41 ms█
                        │    08:41:00 ● OK     Visits GET 200 Notes: opened …/notes/notebooks  93.184.216.34      40 ms█
                        │    08:40:00 ● OK     Visits GET 200 Notes: opened …/notes/notebooks  93.184.216.34      39 ms█
                        │    08:39:00 ● OK     Visits GET 200 Notes: opened …/notes/notebooks  93.184.216.34      38 ms█
-                       │    08:38:00 ● OK     Visits GET 200 Notes: opened …/notes/notebooks  93.184.216.34      37 ms█
-Account                │    08:37:00 ● OK     Visits GET 200 Notes: opened …/notes/notebooks  93.184.216.34      36 ms█
- Plans & Billing       │    08:36:00 ● OK     Visits GET 200 Notes: opened …/notes/notebooks  93.184.216.34      35 ms░
- Referrals             │    08:35:00 ● OK     Visits GET 200 Notes: opened …/notes/notebooks  93.184.216.34      34 ms░
- Keys and tokens       │    08:34:00 ● OK     Visits GET 200 Notes: opened …/notes/notebooks  93.184.216.34      33 ms░
- API                   │    08:33:00 ● OK     Visits GET 200 Notes: opened …/notes/notebooks  93.184.216.34      32 ms░
- Notifications      26 │    08:32:00 ● OK     Visits GET 200 Notes: opened …/notes/notebooks  93.184.216.34      31 ms░
- Account               │    08:31:00 ● OK     Visits GET 200 Notes: opened …/notes/notebooks  93.184.216.34      30 ms░
-                       │    08:30:00 ● OK     Visits GET 200 Notes: opened …/notes/notebooks  93.184.216.34      29 ms░
- + Rent servers        │    08:29:00 ● OK     Visits GET 200 Notes: opened …/notes/notebooks  93.184.216.34      28 ms░
- Guide                 │    08:28:00 ● OK     Visits GET 200 Notes: opened …/notes/notebooks  93.184.216.34      27 ms░
- Support             2 │    08:27:00 ● OK     Visits GET 200 Notes: opened …/notes/notebooks  93.184.216.34      26 ms░
-                       │    08:26:00 ● OK     Visits GET 200 Notes: opened …/notes/notebooks  93.184.216.34      25 ms░
-hub.example.test       │    08:25:00 ● OK     Visits GET 200 Notes: opened …/notes/notebooks  93.184.216.34      24 ms░
+Account                │    08:38:00 ● OK     Visits GET 200 Notes: opened …/notes/notebooks  93.184.216.34      37 ms█
+ Plans & Billing       │    08:37:00 ● OK     Visits GET 200 Notes: opened …/notes/notebooks  93.184.216.34      36 ms░
+ Referrals             │    08:36:00 ● OK     Visits GET 200 Notes: opened …/notes/notebooks  93.184.216.34      35 ms░
+ Keys and tokens       │    08:35:00 ● OK     Visits GET 200 Notes: opened …/notes/notebooks  93.184.216.34      34 ms░
+ API                   │    08:34:00 ● OK     Visits GET 200 Notes: opened …/notes/notebooks  93.184.216.34      33 ms░
+ Notifications      26 │    08:33:00 ● OK     Visits GET 200 Notes: opened …/notes/notebooks  93.184.216.34      32 ms░
+ Account               │    08:32:00 ● OK     Visits GET 200 Notes: opened …/notes/notebooks  93.184.216.34      31 ms░
+                       │    08:31:00 ● OK     Visits GET 200 Notes: opened …/notes/notebooks  93.184.216.34      30 ms░
+ + Rent servers        │    08:30:00 ● OK     Visits GET 200 Notes: opened …/notes/notebooks  93.184.216.34      29 ms░
+ Guide                 │    08:29:00 ● OK     Visits GET 200 Notes: opened …/notes/notebooks  93.184.216.34      28 ms░
+ Support             2 │    08:28:00 ● OK     Visits GET 200 Notes: opened …/notes/notebooks  93.184.216.34      27 ms░
+                       │    08:27:00 ● OK     Visits GET 200 Notes: opened …/notes/notebooks  93.184.216.34      26 ms░
+hub.example.test       │    08:26:00 ● OK     Visits GET 200 Notes: opened …/notes/notebooks  93.184.216.34      25 ms░
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -55,5 +55,7 @@
   "path.why.missing": "{{name}}에 해당 파일이나 폴더가 없어요.",
   "path.why.refused": "{{name}}에서 이 경로 확인을 거부했어요.",
   "path.why.failed": "{{name}}에서 이 경로를 확인하지 못했어요.",
-  "path.why.other": "{{name}}의 이 경로는 파일이나 폴더를 가리키지 않아요."
+  "path.why.other": "{{name}}의 이 경로는 파일이나 폴더를 가리키지 않아요.",
+  "mark.beside": "채팅 옆에 열기",
+  "mark.newTab": "새 탭에서 열기"
 }

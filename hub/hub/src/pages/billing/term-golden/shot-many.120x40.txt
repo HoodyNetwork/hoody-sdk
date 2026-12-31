@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Plans & Billing                           ! Wallet $42.50  Low · 1 unpaid server   Add funds
+ Home                  │  Billing                                                       Wallet $42.50  [⋯]   Add funds
  Computers             │  Manage your servers, check your balance and track AI usage.
  Files                 │
- Bots                  │   Plans   Bare metal   Wallet & usage   Documents
- Email               3 │  ─────────────────────━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────
- Domains               │  │ ✗ Bright Lynx: On hold — deleted in 6 days (Nov 17, 2026 UTC)                    [Pay now]
- Board                 │
- Demo                  │  ┌───────────────────────────────────────────┐  ┌───────────────────────────────────────────┐█
- Vault                 │  │                                           │  │ Next renewals and end dates               │█
-                       │  │    Available balance                      │  │                                           │█
-On atlas ▾             │  │   $42.50                                  │  │ T Tokyo Workshop                          │█
- Programs              │  │                                           │  │   Rental ends Nov 14, 2026                │█
- Schedules             │  │   Pays for servers and domains. Bonus     │  │                                           │█
- Scripts               │  │   and Referral credit normally pay for    │  │ S Swift Otter                             │█
- Logs                  │  │   servers only.                           │  │   Renews Nov 22, 2026                     │█
- Tunnels               │  │   Review AI usage Your reservations       │  │                                           │█
- Notes                 │  │                                           │  │ Manage servers and renewals               │█
- AI    Waiting for you │  └───────────────────────────────────────────┘  └───────────────────────────────────────────┘█
- VMs                   │                                                                                              ▀
+ Bots                2 │   Wallet & usage   Plans   Bare metal   Documents
+ Email               3 │  ━━━━━━━━━━━━━━━━─────────────────────────────────────────────────────────────────────────────
+ Addresses             │
+ Apps                  │                                                                                              █
+ Board                 │    ▪ Available balance                            ◷ Next renewals and end dates              █
+ Browsers              │    $42.50                                         Manage servers and renewals                █
+ Demo                  │                                                                                              █
+ Vault                 │    Pays for servers and domains. Bonus and        ▪ Swift Otter                              █
+                       │    Referral credit normally pay for servers       Renews Nov 28, 2026  $39.00 every 30 days  █
+On atlas ▾             │    only.                                                                                     █
+ Programs              │                                                   ▪ Calm Falcon                              █
+ Schedules             │    Review AI usage Your reservations              Renews monthly on Dec 2, 2026 ($10.00)     █
+ Scripts               │                                                                                              █
+ Logs                  │                                                                                              █
+ Tunnels               │                                                                                              █
+ Notes                 │  Your servers                                                          How to cancel a server
+ AI    Waiting for you │
+ VMs                   │  / Search                   Filters ▾                                  4 servers  [↻ Refresh]
                        │
-                       │  Your servers                                                          How to cancel a server
-                       │  Auto-renew is free to turn on. With it on, a plan renews from your wallet, never your card.
-                       │  If it is off or the balance is too low, a paid plan's server stops one day after the paid
-                       │  period ends.
-                       │
-Account                │  / Search                   Filters ▾                                  6 servers  [↻ Refresh]
-▌Plans & Billing       │
- Referrals             │    DE Bright Lynx                                          ✗ On hold                [Pay now]
- Keys and tokens       │    Pro plan · Frankfurt, Germany · Unpaid since Oct 20, 2026 · $25.00/mo
- API                   │
- Notifications      26 │    Plus · 3 vCPU · 6 GB                                    ● Setting up                     ⋯
- Account               │    Plus plan · Renews Dec 11, 2026 · $10.00/mo · [■ on ] Auto-renew on
-                       │
- + Rent servers        │    SG Swift Otter                                          ● Active               [Upgrade] ⋯
- Guide                 │    Plus plan · Singapore · Renews Nov 22, 2026 · $10.00/mo · [■ on ] Auto-renew on
+                       │    DE Bright Lynx                                                        ● Unpaid           ⋯
+                       │    Plus plan · Frankfurt, Germany
+                       │     · Not renewed. Its computers stop Nov 12, 2026, 03:00 UTC. To keep it, turn auto-renew on
+Account                │       and have enough funds before then. The renewal is then charged within about a minute.
+▌Billing               │     · $10.00/mo · [□ off] Auto-renew off
+ Referrals             │
+ Keys and tokens       │    FI Calm Falcon                                                        ● Active [Upgrade] ⋯
+ API                   │    Plus plan · Helsinki, Finland · Renews monthly on Dec 2, 2026 ($10.00) · $10.00/mo
+ Notifications      17 │     · [■ on ] Auto-renew on · Add $23.49 before this renewal.
+ Account               │
+                       │    SG Swift Otter                                                        ● Active           ⋯
+ + Rent servers        │    Bare metal · Singapore · Renews Nov 28, 2026 · $39.00 every 30 days
+ Guide                 │     · [■ on ] Auto-renew on · Add $13.49 before this renewal.
  Support             2 │
-                       │    SG Calm Falcon                                          ● Active               [Upgrade] ⋯
-hub.example.test       │    Pro plan · Singapore · Paid until Dec 5, 2026, then stops a day later · $25.00/mo
+                       │    US Vivid Hawk                                                         ● Free
+hub.example.test       │    Ashburn · No renewal needed · $0
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

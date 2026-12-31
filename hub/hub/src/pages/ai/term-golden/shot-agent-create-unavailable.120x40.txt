@@ -10,7 +10,7 @@
  Vault                 │ What it is good for
                        │ │ Writes the release notes for our app
 On atlas ▾             │
- Programs              │ Instructions
+ Programs & apps       │ Instructions
  Schedules             │ │ Read what changed since the last release. Write one short line for each change, for people
  Scripts               │   who use the app. Leave out internal work.
  Logs                  │

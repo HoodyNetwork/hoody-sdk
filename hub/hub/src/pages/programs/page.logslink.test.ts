@@ -8,6 +8,7 @@ import type { PageLink } from '@kit';
 import kitStrings from '@kit/strings.en.json';
 import { logsLinkFor } from '../logs/links';
 import type * as Data from './data';
+import { links } from './links';
 import page from './page';
 
 const link = vi.hoisted(() => ({ current: undefined as PageLink | null | undefined }));
@@ -35,6 +36,7 @@ const inspectorLogs = async () => {
  *  still holds Edit and Remove) has no Logs item. */
 const expectNoLogs = async () => {
   expect(screen.queryByRole('button', { name: 'Logs of web' })).toBeNull();
+  expect(screen.queryByRole('link', { name: 'Logs of web' })).toBeNull();
   await userEvent.click(within(await inspectorHeader()).getByRole('button', { name: 'More actions' }));
   const menu = await screen.findByRole('menu');
   expect(within(menu).queryByRole('menuitem', { name: 'Logs of web' })).toBeNull();
@@ -55,8 +57,8 @@ describe('programs: Logs through the Logs page link', () => {
     link.current = { kind: 'hub', href: '/logs' };
     const { router } = await renderPage(page, { path: '/programs?sel=prog%3A1' });
     await userEvent.click(await inspectorLogs());
-    // The link names one computer for certain (core computerSel: the id's last 12).
-    const want = new URL(logsLinkFor({ computer: `atlas.${atlas.id.slice(-12)}`, program: '1' }), 'http://x');
+    // The link names one computer for certain (core computerSel: the id's last 12), and the way back to this program.
+    const want = new URL(logsLinkFor({ computer: `atlas.${atlas.id.slice(-12)}`, program: '1', from: links.row('prog:1') }), 'http://x');
     await waitFor(() => expect(router.state.location.pathname).toBe(want.pathname));
     expect(router.state.location.href).toBe(want.pathname + want.search);
   });

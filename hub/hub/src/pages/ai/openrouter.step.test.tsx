@@ -53,7 +53,7 @@ function setup(start: Settled, poll: Settled[], code: Settled = ok()) {
 describe('the AI page OpenRouter step (adapter over the kit)', () => {
   it('starts on the page api with the page env key, and a finished sign-in re-reads the page, then says signed in', async () => {
     const f = setup(ok({ job_id: 'j1', verification_uri: AUTH }), [ok({ state: 'pending', needs_code: true, verification_uri: AUTH }), ok({ state: 'complete' })]);
-    await screen.findByText(kitStrings['or.step3']);
+    await screen.findByText(kitStrings['or.step3'], { exact: false });
     expect(f.calls).toEqual(['start ["openrouter","page-key-1"]']);
     await f.tick();
     await waitFor(() => expect(f.onSigned).toHaveBeenCalledTimes(1));
@@ -69,7 +69,7 @@ describe('the AI page OpenRouter step (adapter over the kit)', () => {
   it("a refused code speaks in the page's words too", async () => {
     const err: Outcome = { kind: 'failed', code: 'bad_request', status: 400, retryAfter: null, details: {} };
     setup(ok({ job_id: 'j1', verification_uri: AUTH }), [ok({ state: 'pending', needs_code: true, verification_uri: AUTH })], out('failed', 'bad_request', 400));
-    await screen.findByText(kitStrings['or.step3']);
+    await screen.findByText(kitStrings['or.step3'], { exact: false });
     await userEvent.click(screen.getByLabelText(kitStrings['or.paste']));
     await userEvent.paste('http://localhost:53781/callback?code=c0de-1');
     await userEvent.click(screen.getByRole('button', { name: kitStrings['or.finish'] }));

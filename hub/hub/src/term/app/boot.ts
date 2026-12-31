@@ -43,7 +43,10 @@ export async function bootTermFixtures(o: FixtureBoot, end?: (why: 'expired' | '
   fixtureStore.set({ state: o.fx, latency: 'instant' });
   // A boot is a new session: each page's fake server forgets the last one (app/fixtures.ts resetFixtureServers).
   await resetFixtureServers(o.pageIds);
-  const pages = await loadCoreRules(bootPageOrder(o.pageIds, `#/${o.page}`), o.fx);
+  // The opened page's answers come first: core takes the first rule that fits, and another page's sample of the same route
+  // (the Computers page has a list of VMs too) must not stand in for them.
+  const order = bootPageOrder(o.pageIds, `#/${o.page}`);
+  const pages = await loadCoreRules([...order.filter((id) => id === o.page), ...order.filter((id) => id !== o.page)], o.fx);
   // The world a case names (a shot's `realm` / `computer: false`, a state's `stateOpens`), as app/core-boot.ts boots it
   // for the browser.
   const t = bootFixtureCore({ rules: o.fx === null ? [otherRealmComputers, ...pages] : pages, keepStorage: true, ...(o.realm ? { realm: o.realm } : {}), ...(o.computer === false ? { target: null } : {}) });

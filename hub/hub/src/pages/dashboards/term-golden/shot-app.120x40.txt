@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  My app
+ Computers             │
+ Files                 │  ── Sign-ups this week ──────────────────────────────────────────────────────────────── [⋯] ─█
+ Bots                1 │  ██████████           31 Fri                                                                 █
+ Email                 │  █████████            28 Sat                                                                 █
+ Domains               │  █████████████        40 Sun                                                                 █
+ Board                 │  ████████████         35 Mon                                                                 █
+ Demo                  │  ███████████████      44 Tue                                                                 █
+ Vault                 │  ████████████         37 Wed                                                                 █
+                       │  ██████████████       42 Thu                                                                 █
+On atlas ▾             │                                                                                              █
+ Programs & apps       │  ── Sign-ups today ──────────────────────────────────────────────────────────────────────────█
+ Schedules             │  42                                                                                          █
+ Scripts               │  ▲ 5 more than before                                                                        █
+ Logs                  │                                                                                              █
+ Tunnels               │  ── Revenue today ───────────────────────────────────────────────────────────────────────────█
+ Notes                 │  €1,893.40                                                                                   █
+ AI    Waiting for you │                                                                                              █
+ VMs                   │  ── App server ───────────────────────────────────────────────────────────────────── Open › ─█
+                       │  ✓ Running                                                                                   █
+                       │                                                                                              █
+                       │  ── Last sign-ups ───────────────────────────────────────────────────────────────────────────▀
+                       │  1043
+                       │  Fee   €59.90
+                       │  Time  8:56 AM
+Account                │
+ Plans & Billing       │  1042
+ Referrals             │  Fee   €120.00
+ Keys and tokens       │  Time  8:49 AM
+ API                   │
+ Notifications       2 │  1041
+ Account               │  Fee   €18.50
+                       │  Time  8:34 AM
+ + Rent servers        │
+ Guide                 │  1040
+ Support             2 │  Fee   €34.00
+                       │  Time  8:19 AM
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

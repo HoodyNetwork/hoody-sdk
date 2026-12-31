@@ -55,7 +55,7 @@
   "do.program.start": "{{name}}を起動",
   "do.program.stop": "{{name}}を停止",
   "do.program.restart": "{{name}}を再起動",
-  "do.bot.write": "{{name}}に書く",
+  "do.bot.write": "{{name}}にメッセージを送る",
   "do.script.run": "{{name}}を実行",
   "do.on": "{{what}}（{{computer}}）",
   "last.busy": "処理中",

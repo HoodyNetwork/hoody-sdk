@@ -1,6 +1,6 @@
- corner-bakery.link.example                                           [× Close]
+ release-notes.link.example                                           [× Close]
  ──────────────────────────────────────────────────────────────────────────────
- https://corner-bakery.link.example/  [copy]                                  █
+ https://release-notes.link.example/  [copy]                                  █
                                                                               █
  ─────────────────────────────────────────────────────────────────────────────█
                                                                               █

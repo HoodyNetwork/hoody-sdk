@@ -10,7 +10,7 @@
  Vault                 │  3 Make your first Bot  The last step                                                        █
                        │                                                                                              █
 On this computer       │  ── The hold has ended ──────────────────────────────────────────────────────────────────────█
- Programs              │  We’ll add a server when one can be assigned. Check back here for                            █
+ Programs & apps       │  We’ll add a server when one can be assigned. Check back here for                            █
  Schedules             │  updates.                                                                                    █
  Scripts               │                                                                                              █
  Logs                  │  [Check again]                                                                               █

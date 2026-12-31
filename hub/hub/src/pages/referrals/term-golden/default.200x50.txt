@@ -10,7 +10,7 @@
  Vault                 │  │ Given when you joined. It stays with your account, can't be retired, and doesn't count toward your own │  │   Next credit due Dec 3                                      │█
                        │  │ codes.                                                                                                 │  │   Processing or a review can make it arrive later;           │█
 On atlas ▾             │  │                                                                                                        │  │   refunds can reduce or reverse credit.                      │█
- Programs              │  │ k7m2q9xa  Main          https://api.hoody.com/auth/signup?ref=k7m2q9xa ⇗  [Copy link]                  │  │   Why credit is held                                         │█
+ Programs & apps       │  │ k7m2q9xa  Main          https://api.hoody.com/auth/signup?ref=k7m2q9xa ⇗  [Copy link]                  │  │   Why credit is held                                         │█
  Schedules             │  │                                                                                                        │  │ Reversed                                           $0.00     │█
  Scripts               │  │ Your own codes                                                                                         │  │ Withdrawal  Withdrawals are for Creators.                    │█
  Logs                  │  │ 1 of 3 active · 2 more can be made now                                                                 │  │             How withdrawal works                             │█

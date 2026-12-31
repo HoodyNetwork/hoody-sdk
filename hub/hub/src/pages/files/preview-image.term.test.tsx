@@ -26,7 +26,7 @@ test('preview of a picture says pictures cannot be shown here, and keeps Downloa
   await s.settle();
   // photo-001.jpg is the folder's first row.
   await press('button', /Row actions/, 0);
-  await press('menuitem' as Role, /^Preview/);
+  await press('menuitem' as Role, /^Open$/);
   let frame = await s.settle();
   for (let i = 0; i < 30 && !frame.includes(words['preview.term.noPicture']); i++) { await new Promise((r) => setTimeout(r, 100)); frame = await s.settle(); }
   expect(s.failures).toEqual([]);

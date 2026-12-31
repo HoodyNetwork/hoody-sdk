@@ -239,7 +239,7 @@
   "empty.action": "Crear computadora",
   "restart.title": "Esta computadora es demasiado antigua para esta página.",
   "restart.body": "Al reiniciar llega la última versión.",
-  "restart.again": "Volver a comprobar",
+  "restart.again": "Volver a revisar",
   "outcome.failedBody": "El servidor lo rechazó porque se alcanzó el límite del plan.",
   "outcome.linesTitle": "Es posible que el nombre se haya guardado",
   "outcome.linesKnown": "No llegó la respuesta. No se volvió a enviar nada.",

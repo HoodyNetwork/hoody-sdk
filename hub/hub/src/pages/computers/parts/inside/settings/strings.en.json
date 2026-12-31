@@ -1,0 +1,11 @@
+{
+  "has": "What it has",
+  "made": "Chosen when it was made.",
+  "colour.pick": "Make {{name}} {{colour}}",
+  "colour.other": "Another color",
+  "name.save": "Save",
+  "name.cancel": "Cancel",
+  "up.tip": "Running since",
+  "up.for": "for {{duration}}",
+  "up.about": "How long it has been running"
+}

@@ -1,32 +1,32 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Programs                                             [Use with your agent]   + Launch an app
- Computers             │  Apps on atlas: programs you open only when you need them.
- Files                 │   Running programs   Apps   Ports & aliases
- Bots                  │  ───────────────────━━━━━━────────────────────────────────────────────────────────────────────
- Email               3 │
- Domains               │  / Search opened apps       (•) Any  ( ) Running 4  ( ) Stopped 2  ( ) Needs attention 3
- Board                 │  9 apps  [↻ Refresh]
- Demo                  │
- Vault                 │    Name                             State                 Opens in        Action
-                       │  ▌   JupyterLab                     ● Ready               Web             [Open]             ⋯
-On atlas ▾             │      Registry
-▌Programs              │      htop                           ● Ready               Terminal        [Open]             ⋯
- Schedules             │      Installed
- Scripts               │      Firefox                        ● Warming up          Display         [Open]             ⋯
- Logs                  │      Installed
- Tunnels               │      VS Code                        ● Starting            Web                                ⋯
- Notes                 │      Registry
- AI    Waiting for you │      Shared folder                  ● Stopped             Web             [Open again]       ⋯
- VMs                   │      Registry
+ Home                  │  Programs & apps              [Use with your agent]  [Keep a program running]   + Open an app
+ Computers             │  Apps open when you need them. Programs stay on in the background.
+ Files                 │  On atlas
+ Bots                  │   Background programs   Apps   Ports & aliases
+ Email               3 │  ──────────────────────━━━━━━─────────────────────────────────────────────────────────────────
+ Domains               │
+ Board                 │  / Search opened apps       (•) Any  ( ) Running 4  ( ) Stopped 2  ( ) Needs attention 3
+ Demo                  │  9 apps  [↻ Refresh]
+ Vault                 │
+                       │    Name                             State                 Opens in        Action
+On atlas ▾             │  ▌   JupyterLab                     ● Ready               Web             [Open]             ⋯
+▌Programs & apps       │      Registry
+ Schedules             │      htop                           ● Ready               Terminal        [Open]             ⋯
+ Scripts               │      Installed
+ Logs                  │      Firefox                        ● Warming up          Display         [Open]             ⋯
+ Tunnels               │      Installed
+ Notes                 │      VS Code                        ● Starting            Web                                ⋯
+ AI    Waiting for you │      Registry
+ VMs                   │      Shared folder                  ● Stopped             Web             [Open again]       ⋯
+                       │      Registry
                        │      btop                           ✗ Error               Terminal        [Open again]       ⋯
                        │      Installed
                        │      sqlite-web                     ● Check needed        Web             [Check again]      ⋯
                        │      pkgx
                        │      Open WebUI                     ✗ Port in use         Web             [See open apps]    ⋯
-                       │      Registry
-Account                │      Gitea                          ● Checking            Web                                ⋯
- Plans & Billing       │      Registry
- Referrals             │
+Account                │      Registry
+ Plans & Billing       │      Gitea                          ● Checking            Web                                ⋯
+ Referrals             │      Registry
  Keys and tokens       │
  API                   │
  Notifications      26 │

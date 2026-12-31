@@ -10,7 +10,7 @@
  Vault                 │ ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐
                        │ │ (•) @hoody.email                           │ │ ( ) @hoodymail.test                        │
 On atlas ▾             │ └────────────────────────────────────────────┘ └────────────────────────────────────────────┘
- Programs              │
+ Programs & apps       │
  Schedules             │ Your own domains are offered in All realms. [Show all realms]
  Scripts               │
  Logs                  │ Display name

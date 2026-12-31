@@ -1,4 +1,4 @@
-// What the Files page hands outside the Hub in the terminal: Download, Open in viewer (the row menu, ReadActions) and
+// What the Files page hands outside the Hub in the terminal: Download, Open outside the Hub (the row menu, ReadActions) and
 // the preview's Download (Preview) open the file's address on its computer through the host's browser (openLink ->
 // openOutside -> TermHostServices.openExternal), WHOLE. renderPage's `openExternal` records it as the scenario `opened`
 // expectation does. The web half is not covered here (guarded by the no-window-open rule and openOutside's own cases).
@@ -40,24 +40,24 @@ test('row menu: Download opens the file\'s download address whole', async () => 
   expect(s!.frame).not.toContain(ATLAS);
 }, 180_000);
 
-test('row menu: Open in viewer opens the file\'s view address whole', async () => {
+test('row menu: Open outside the Hub opens the file\'s view address whole', async () => {
   const opened = await open();
   await rowMenu();
-  await press('menuitem' as Role, 'Open in viewer');
+  await press('menuitem' as Role, 'Open outside the Hub');
   expect(opened).toEqual([`${FILES}/srv/app/package.json?view`]);
 }, 180_000);
 
-test('row menu: Open in viewer opens a picture as the file itself', async () => {
+test('row menu: Open outside the Hub opens a picture as the file itself', async () => {
   const opened = await open('/srv/media');
   await press('button', /Row actions/, 0);
-  await press('menuitem' as Role, 'Open in viewer');
+  await press('menuitem' as Role, 'Open outside the Hub');
   expect(opened).toEqual([`${FILES}/srv/media/photo-001.jpg`]);
 }, 180_000);
 
 test('preview: Download opens the file\'s download address whole', async () => {
   const opened = await open();
   await rowMenu();
-  await press('menuitem' as Role, 'Preview…');
+  await press('menuitem' as Role, 'Open');
   await press('button', 'Download');
   expect(opened).toEqual([`${FILES}/api/v1/files/srv/app/package.json?download=1`]);
 }, 180_000);

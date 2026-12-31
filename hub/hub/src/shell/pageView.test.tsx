@@ -3,6 +3,7 @@
 // its own view and is not ended by that move. What a page held for its view ends when another page shows, and a realm
 // wait ending moves the view too. A page and a location that do not belong together yet move no view, so a switch
 // moves it once.
+import '@app/fixtures';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import { act, cleanup, render, screen } from '@testing-library/react';

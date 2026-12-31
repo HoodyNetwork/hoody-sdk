@@ -1,6 +1,6 @@
  ▐━┓ HOODY HUB                                        ◆ All realms ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  [✎ Compose]            │ Mail
- Computers             │  ▌  Mail                │
+ Home                  │  [✎ Compose]            │ Email
+ Computers             │  ▌  Email               │
  Files                 │   @ Addresses           │ │ i Receive only. Get your free server to    [Get your free server]
  Bots                  │     Domains             │ │   send email.
 ▌Email                 │     Forwarding          │ │ i you@your-domain, set up by your agent. ⓘ  [Use with your agent]
@@ -10,7 +10,7 @@
  Vault                 │                         │   Create a mailbox to get your first address and start receiving
                        │                         │   email right away.
 On this computer       │                         │
- Programs              │                         │    Create mailbox
+ Programs & apps       │                         │    Create mailbox
  Schedules             │                         │
  Scripts               │                         │
  Logs                  │                         │

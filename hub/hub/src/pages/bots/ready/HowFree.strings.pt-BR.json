@@ -1,0 +1,14 @@
+{
+  "title": "Qual é o grau de liberdade dele?",
+  "tools": "Só as ferramentas próprias",
+  "tools.line": "Ele usa só as ferramentas que vieram com ele. Pergunta antes de criar algo novo.",
+  "build": "Criar qualquer coisa",
+  "build.line": "Ele pode adicionar código e agendamentos. Pergunta antes de publicar algo que você não pediu.",
+  "all": "Sem limites",
+  "all.line": "Ele decide e publica por conta própria. Só pergunta antes de comprar algo ou dar acesso a mais pessoas, e quando só você pode fazer uma etapa.",
+  "note": "Ele sempre pergunta antes de comprar algo ou dar acesso a mais pessoas. Chaves e senhas ficam ocultas, a menos que você peça.",
+  "confirm.title": "Deixar {{name}} trabalhar sem limites?",
+  "confirm.body": "Ele pode decidir e publicar por conta própria. Só pergunta antes de comprar algo ou dar acesso a mais pessoas, e quando só você pode fazer uma etapa.",
+  "confirm.yes": "Usar Sem limites",
+  "cancel": "Cancelar"
+}

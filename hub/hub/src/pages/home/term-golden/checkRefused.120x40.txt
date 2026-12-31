@@ -10,7 +10,7 @@
  Vault                 │                                                                                              █
                        │  Prefer a paid server?                                                                       █
 On this computer       │                                                                                              █
- Programs              │  Linux desktop · Terminal · Files · Bots · AI · Web addresses                                █
+ Programs & apps       │  Linux desktop · Terminal · Files · Bots · AI · Web addresses                                █
  Schedules             │                                                                                              █
  Scripts               │  ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓  ┌─────────────────────────────────┐                    █
  Logs                  │  ┃ Shared plan              · Plus ┃  │ Bare metal   · Instant delivery │                    █

@@ -15,6 +15,7 @@ import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } fr
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import '@app/fixtures';
 import AiTab from '../tab';
 import { chatRules } from './fixtures.chats';
 import { resetAttemptsForTests } from '@kit/agent/convComposer';
@@ -58,7 +59,8 @@ async function open() {
   // No write of the approvals may leave the page's own hook in these cases: each is recorded.
   const yolo = reply(agent.agentRoutes.yolo, (r) => { sent.push(`yolo ${JSON.stringify(r.body)}`); return answers.ok({ yolo: true }); });
   const mode = reply(agent.approvalRoutes.setMode, (r) => { sent.push(`mode ${JSON.stringify(r.body)}`); return answers.ok({}); });
-  bootFixtureCore({ rules: [...chatRules({ onSend: () => undefined }), usage, read, yolo, mode] });
+  // The first rule that fits answers: this file's own stand before the chats' rules, which answer the approvals too.
+  bootFixtureCore({ rules: [usage, read, yolo, mode, ...chatRules({ onSend: () => undefined })] });
   act(() => chooseComputer(atlas));
   const router = createRouter({ routeTree: createRootRoute({ component: AiTab }), history: createMemoryHistory({ initialEntries: [`/ai/c/${SID}?computer=${HANDLE}&realm=${PERSONAL}`] }) });
   await act(async () => {

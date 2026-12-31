@@ -1,0 +1,17 @@
+{
+  "title": "Answer from here too",
+  "why": "Without a server your mailbox receives. With one it also sends.",
+  "list": "An email and its answer",
+  "one": "Mia: Does the API support webhooks?",
+  "one.line": "Received",
+  "one.at": "9:12",
+  "two": "You: Yes, here is how to add one",
+  "two.line": "Sent",
+  "two.at": "9:20",
+  "subject": "Does the API support webhooks?",
+  "question": "I would like to know when a build has ended. Can the API tell my server?",
+  "you": "You",
+  "answer": "Yes. Add your address under Webhooks, and every build that ends sends it a request.",
+  "tile.domain": "Mail at you@your-domain needs a paid plan",
+  "tile.forward": "Copies elsewhere need a paid plan"
+}

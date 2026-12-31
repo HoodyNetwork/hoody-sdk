@@ -1,8 +1,9 @@
 // One complete projection from the computer. Empty turns can share a cut,
 // including -1 before the first visible message. They are never action targets.
 import * as C from './conv';
-import { PERSON_REFUSED, isObj, resultOf, seg } from './logic';
+import { LEFT_WAITING, NOT_DECIDED_CODE, PERSON_REFUSED, isObj, resultOf, seg } from './logic';
 import { scrubSecrets } from './code';
+import { endedWithCode } from './ranFacts';
 
 type Part = Record<string, unknown>;
 interface Message { role: 'user' | 'assistant'; blocks: Part[]; provenance?: string }
@@ -92,18 +93,23 @@ export function provenTurns(body: unknown, t: Transcript): ReadonlySet<string> {
   return out;
 }
 
-// No tool arguments, output, attachment bytes, file addresses or daemon metadata. A step a person refused keeps the agent's
-// constant text for it, never the reason they gave: it is the only thing that says the step was refused and did not fail.
+// No tool arguments, output, attachment bytes, file addresses or daemon metadata. A refused or waiting step keeps the agent's
+// constant text alone, never a reason a person gave.
 export function previewOf(t: Transcript): Transcript {
-  const tools = new Map<unknown, string>();
+  const tools = new Map<unknown, string>(), names = new Map<unknown, string>();
   return { ...t, messages: t.messages.map(m => ({ role: m.role, ...(m.provenance ? { provenance: m.provenance } : {}), blocks: m.blocks.filter(p => p.kind !== 'thinking' && p.kind !== 'outcome_claims').map(p => {
     if (p.kind === 'text') return { kind: p.kind, text: scrubSecrets(String(p.text)) };
     if (p.kind === 'image') return { kind: p.kind };
     if (p.kind !== 'tool_use' && p.kind !== 'tool_result') return { kind: 'unsupported' };
     if (!tools.has(p.tool_id)) tools.set(p.tool_id, String(tools.size + 1));
     const tool_id = tools.get(p.tool_id)!;
+    if (p.kind === 'tool_use') names.set(p.tool_id, String(p.tool_name));
+    const result = p.kind === 'tool_result' ? resultOf(p) : undefined;
+    // Of what a command wrote only the code it ended with is kept, a number: without it the copy would call the command failed, or done.
+    const code = result && !result.held && !result.unknown ? endedWithCode(names.get(p.tool_id) ?? '', p) : undefined;
+    if (code !== undefined) return { kind: p.kind, tool_id, is_error: false, exit_code: code };
     return p.kind === 'tool_use' ? { kind: p.kind, tool_id, tool_name: scrubSecrets(String(p.tool_name)).slice(0, 128) }
-      : { kind: p.kind, tool_id, is_error: p.is_error, ...(resultOf(p).denied ? { output: PERSON_REFUSED } : {}) };
+      : { kind: p.kind, tool_id, is_error: p.is_error, ...(result?.denied ? { output: PERSON_REFUSED } : result?.waits ? { output: LEFT_WAITING } : result?.notDecided ? { error_code: NOT_DECIDED_CODE } : {}) };
   }) })) };
 }
 

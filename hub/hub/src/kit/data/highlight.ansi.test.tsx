@@ -113,7 +113,7 @@ describe('CodeBlock lang="ansi"', () => {
   });
 
   it('each colour uses one of the readable kit colour tokens (4.5:1 or more on --hx-fill in both themes)', () => {
-    const READABLE = new Set(['--hx-code-blue', '--hx-code-purple', '--hx-r-pink', '--hx-ok', '--hx-warn', '--hx-muted', '--hx-danger']);
+    const READABLE = new Set(['--hx-code-word', '--hx-code-key','--hx-ok', '--hx-warn', '--hx-muted', '--hx-danger']);
     for (const c of ['black', 'red', 'green', 'yellow', 'blue', 'magenta', 'cyan']) {
       const rule = new RegExp(`\\.ansi_${c}[\\s,][^{]*\\{([^}]*)\\}`).exec(css);
       expect(rule, c).not.toBeNull();

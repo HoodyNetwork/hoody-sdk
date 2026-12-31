@@ -10,7 +10,7 @@
  Vault                 │    Notes couldn't be read on 8 computers.
                        │    ▸ Status by computer
 On this computer       │    [Try again]
- Programs              │    ▸ Details
+ Programs & apps       │    ▸ Details
  Schedules             │
  Scripts               │
  Logs                  │

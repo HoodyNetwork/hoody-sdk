@@ -2,13 +2,19 @@
 // A question opens its answer in place. Each is an anchor (#guide-topic-<page>-<id>): a link to one opens it and brings
 // it into view.
 import { hostEnv } from '@core';
-import { Disclosure, Icon, RowNote, useLocationHash, type IconName } from '@kit';
+import { Disclosure, RowNote, useLocationHash, usePagePart, type IconName, type PixelSignName } from '@kit';
 import { useEffect, useMemo, useState } from 'react';
 import type { GuideTopic } from '../data';
 import s from './guide.module.css';
 
 /** The icon each page has in the menu; a page not named here takes the Topics section's own. */
 const PAGE_ICON: Readonly<Record<string, IconName>> = { computers: 'hoody-virtual-server', support: 'mail', referrals: 'share', mail: 'inbox' };
+
+const PAGE_SIGN: Readonly<Record<string, PixelSignName>> = {
+  computers: 'computer', support: 'headset', referrals: 'referrals', mail: 'mail', files: 'folder', bots: 'bot',
+  board: 'board', account: 'account', billing: 'wallet', programs: 'program', ai: 'ai', domains: 'web',
+  notes: 'notes', schedules: 'schedule', scripts: 'scripts', vault: 'lock', keys: 'key', vms: 'vm',
+};
 
 const anchorOf = (topic: GuideTopic): string => `guide-topic-${topic.pageId}-${topic.id}`;
 
@@ -25,6 +31,7 @@ function byPage(topics: readonly GuideTopic[]): GuideTopic[][] {
 
 export function TopicList({ topics }: { topics: readonly GuideTopic[] }) {
   const hash = useLocationHash();
+  const part = usePagePart();
   const groups = useMemo(() => byPage(topics), [topics]);
   const asked = topics.some((topic) => anchorOf(topic) === hash) ? hash : '';
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set(asked ? [asked] : []));
@@ -40,17 +47,18 @@ export function TopicList({ topics }: { topics: readonly GuideTopic[] }) {
     if (!asked) return;
     setOpen((cur) => (cur.has(asked) ? cur : new Set(cur).add(asked)));
     // A terminal opens the answer too; it has no document to scroll.
-    const frame = hostEnv().browserPage === true ? requestAnimationFrame(() => document.getElementById(asked)?.scrollIntoView?.({ block: 'start' })) : null;
+    const frame = hostEnv().browserPage === true ? requestAnimationFrame(() => part(asked)?.scrollIntoView?.({ block: 'start' })) : null;
     return () => { if (hostEnv().browserPage === true && frame !== null) cancelAnimationFrame(frame); };
-  }, [asked]);
+  }, [asked, part]);
 
   return (
     <ul className={s.list}>
       {groups.map((group) => (
         <li key={group[0]!.pageId} className={s.topicGroup}>
           <span className={s.topicPage}>
-            <Icon name={PAGE_ICON[group[0]!.pageId] ?? 'guide'} size="sm" />
-            <RowNote>{group[0]!.pageTitle}</RowNote>
+            <RowNote sign={hostEnv().browserPage === true
+              ? { pixel: PAGE_SIGN[group[0]!.pageId] ?? 'book' }
+              : { icon: PAGE_ICON[group[0]!.pageId] ?? 'guide' }}>{group[0]!.pageTitle}</RowNote>
           </span>
           <ul className={s.list}>
             {group.map((topic) => {

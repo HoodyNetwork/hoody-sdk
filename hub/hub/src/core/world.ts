@@ -14,9 +14,10 @@
 //   - worldRules() are core's fixture answers for the account, realm list, aliases and setup reads of this world;
 //     bootFixtureCore() (fixture-boot.ts) boots core on it.
 import { nameWords } from './names';
+import { SAMPLE_START, sampleNow } from './sampleStart';
 
-/** The fixed "now" of the world (all times are relative to it). */
-export const WORLD_NOW = Date.parse('2026-10-23T09:00:00Z');
+/** The "now" of the world (all times are relative to it): one fixed date, unless the page asks for today's (sampleStart.ts). */
+export const WORLD_NOW = sampleNow(SAMPLE_START, Date.now());
 const ago = (min: number) => new Date(WORLD_NOW - min * 60000).toISOString();
 const ahead = (days: number) => new Date(WORLD_NOW + days * 86400000).toISOString();
 
@@ -27,7 +28,7 @@ export interface WorldRealm { readonly id: string; readonly name: string; readon
 export interface WorldProject { readonly id: string; readonly name: string; readonly is_default?: boolean; readonly realm: string }
 export interface WorldServer {
   readonly display_name: string;
-  readonly id: string; readonly name: string; readonly city: string; readonly country: string; readonly country_name: string;
+  readonly id: string; readonly name: string; readonly city: string; readonly region: string; readonly country: string; readonly country_name: string;
   readonly cpu: number; readonly ram: number; readonly disk: number; readonly free: boolean; readonly status: string; readonly days: number | null;
 }
 export interface WorldComputer {
@@ -35,7 +36,7 @@ export interface WorldComputer {
   readonly server_display_name: string;
   readonly server_name: string; readonly realm_ids: readonly string[]; readonly created_at: string; readonly computer_image: string;
   readonly size: { readonly cpu: number; readonly ram: number; readonly disk: number }; readonly comment?: string;
-  readonly server: { readonly display_name: string; readonly id: string; readonly name: string; readonly city: string; readonly country: string; readonly country_name: string };
+  readonly server: { readonly display_name: string; readonly id: string; readonly name: string; readonly city: string; readonly region: string; readonly country: string; readonly country_name: string };
 }
 export interface WorldProgram { readonly computer: string; readonly program: 'terminal' | 'files' | 'screen' | 'browser' | 'agent'; readonly name: string; readonly port?: number }
 export interface WorldBot { readonly name: string; readonly computer: string; readonly realm: string; readonly model: string; readonly status: 'running' | 'idle' | 'paused'; readonly last: string }
@@ -53,21 +54,21 @@ const account: WorldAccount = { id: '64f0ada00000000000000001', username: 'ada',
 const realms: readonly WorldRealm[] = [
   { id: 'f1f1f1f1f1f1f1f1f1f1f1f1', name: 'Personal', tint: 'teal' },
   { id: 'f2f2f2f2f2f2f2f2f2f2f2f2', name: 'Acme client', tint: 'orange' },
-  { id: 'f3f3f3f3f3f3f3f3f3f3f3f3', name: 'Lab', tint: 'purple' },
+  { id: 'f3f3f3f3f3f3f3f3f3f3f3f3', name: 'Lab', tint: 'blue' },
 ];
 const [PERSONAL, ACME, LAB] = realms.map((r) => r.id) as [string, string, string];
 
 const projects: readonly WorldProject[] = [
   { id: '6a0000000000000000000001', name: 'Home base', is_default: true, realm: PERSONAL },
-  { id: '6a0000000000000000000002', name: 'Acme storefront', realm: ACME },
+  { id: '6a0000000000000000000002', name: 'Acme staging', realm: ACME },
   { id: '6a0000000000000000000003', name: 'Experiments', realm: LAB },
 ];
 const [P_HOME, P_ACME, P_LAB] = projects.map((p) => p.id) as [string, string, string];
 
 const servers: readonly WorldServer[] = [
-  { id: '5e0000000000000000000012', name: 'n12', display_name: 'Swift Otter', city: 'Singapore', country: 'SG', country_name: 'Singapore', cpu: 16, ram: 64, disk: 1000, free: false, status: 'active', days: 18 },
-  { id: '5e0000000000000000000007', name: 'fra-7', display_name: 'Bright Lynx', city: 'Frankfurt', country: 'DE', country_name: 'Germany', cpu: 8, ram: 32, disk: 500, free: false, status: 'active', days: 3 },
-  { id: '5e0000000000000000000003', name: 'ash-3', display_name: 'Vivid Hawk', city: 'Ashburn', country: 'US', country_name: 'United States', cpu: 4, ram: 8, disk: 160, free: true, status: 'active', days: null },
+  { id: '5e0000000000000000000012', name: 'n12', display_name: 'Swift Otter', city: 'Singapore', region: 'ap-southeast', country: 'SG', country_name: 'Singapore', cpu: 16, ram: 64, disk: 1000, free: false, status: 'active', days: 18 },
+  { id: '5e0000000000000000000007', name: 'fra-7', display_name: 'Bright Lynx', city: 'Frankfurt', region: 'eu-west', country: 'DE', country_name: 'Germany', cpu: 8, ram: 32, disk: 500, free: false, status: 'active', days: 3 },
+  { id: '5e0000000000000000000003', name: 'ash-3', display_name: 'Vivid Hawk', city: 'Ashburn', region: 'us-east', country: 'US', country_name: 'United States', cpu: 4, ram: 8, disk: 160, free: true, status: 'active', days: null },
 ];
 const srv = (name: string) => servers.find((s) => s.name === name) as WorldServer;
 
@@ -76,13 +77,13 @@ function computer(id: string, name: string, status: string, project: string, ser
   return {
     id, name, status, project_id: project, server_id: s.id, server_name: s.name, server_display_name: s.display_name, realm_ids: [realm], created_at: ago(minutesOld), computer_image: 'debian/13',
     size: { cpu: size[0], ram: size[1], disk: size[2] }, ...(comment ? { comment } : {}),
-    server: { id: s.id, name: s.name, display_name: s.display_name, city: s.city, country: s.country, country_name: s.country_name },
+    server: { id: s.id, name: s.name, display_name: s.display_name, city: s.city, region: s.region, country: s.country, country_name: s.country_name },
   };
 }
 
 const computers: readonly WorldComputer[] = [
   computer('c0a7150000000000000000a1', 'atlas', 'running', P_HOME, 'n12', PERSONAL, 60 * 24 * 40, [4, 8, 80], 'Main workstation'),
-  computer('c0a7150000000000000000b2', 'borealis', 'running', P_ACME, 'fra-7', ACME, 60 * 24 * 21, [2, 4, 40], 'Storefront staging'),
+  computer('c0a7150000000000000000b2', 'borealis', 'running', P_ACME, 'fra-7', ACME, 60 * 24 * 21, [2, 4, 40], 'my-app staging'),
   computer('c0a7150000000000000000c3', 'cedar', 'stopped', P_HOME, 'n12', PERSONAL, 60 * 24 * 90, [2, 4, 40]),
   computer('c0a7150000000000000000d4', 'dune', 'creating', P_LAB, 'ash-3', LAB, 3, [1, 2, 20]),
   computer('c0a7150000000000000000e5', 'ember', 'failed', P_ACME, 'fra-7', ACME, 60 * 5, [2, 4, 40]),
@@ -110,19 +111,19 @@ const bots: readonly WorldBot[] = [
   { name: 'support-desk', computer: 'atlas', realm: PERSONAL, model: 'hoody-ai/hoody-free', status: 'running', last: ago(4) },
   { name: 'release-notes', computer: 'atlas', realm: PERSONAL, model: 'hoody-ai/hoody-free', status: 'idle', last: ago(60 * 26) },
   { name: 'inbox-triage', computer: 'borealis', realm: ACME, model: 'hoody-ai/hoody-free', status: 'running', last: ago(12) },
-  { name: 'order-watch', computer: 'granite', realm: ACME, model: 'hoody-ai/hoody-free', status: 'paused', last: ago(60 * 24 * 3) },
+  { name: 'error-watch', computer: 'granite', realm: ACME, model: 'hoody-ai/hoody-free', status: 'paused', last: ago(60 * 24 * 3) },
 ];
 
 const schedules: readonly WorldSchedule[] = [
   { id: 'sch_nightly_backup', name: 'Nightly backup', computer: 'atlas', cron: '0 2 * * *', command: 'restic backup ~/projects', enabled: true, last: ago(60 * 7), lastOk: true },
-  { id: 'sch_weekly_report', name: 'Weekly sales report', computer: 'granite', cron: '0 8 * * 1', command: 'python3 reports/weekly.py', enabled: true, last: ago(60 * 24 * 3), lastOk: false },
+  { id: 'sch_weekly_report', name: 'Weekly error report', computer: 'granite', cron: '0 8 * * 1', command: 'python3 reports/weekly.py', enabled: true, last: ago(60 * 24 * 3), lastOk: false },
   { id: 'sch_cert_renew', name: 'Renew certificates', computer: 'borealis', cron: '30 4 1 * *', command: 'certbot renew', enabled: false, last: ago(60 * 24 * 22), lastOk: true },
 ];
 
 const scripts: readonly WorldScript[] = [
   { id: 'scr_deploy_site', name: 'deploy-site', computer: 'atlas', method: 'POST', path: '/deploy', updated: ago(60 * 30) },
   { id: 'scr_rotate_logs', name: 'rotate-logs', computer: 'atlas', method: 'POST', path: '/rotate', updated: ago(60 * 24 * 9) },
-  { id: 'scr_stock_check', name: 'stock-check', computer: 'granite', method: 'GET', path: '/stock', updated: ago(60 * 24 * 2) },
+  { id: 'scr_stock_check', name: 'health-check', computer: 'granite', method: 'GET', path: '/health', updated: ago(60 * 24 * 2) },
 ];
 
 const keys: readonly WorldKey[] = [
@@ -140,7 +141,7 @@ const notifications: readonly WorldNotification[] = [
 
 const logs: readonly WorldLog[] = [
   { at: ago(1), level: 'info', source: 'agent', computer: 'atlas', text: 'support-desk answered a message in 2.4 s' },
-  { at: ago(3), level: 'warn', source: 'proxy', computer: 'borealis', text: 'slow upstream: /checkout took 4.1 s' },
+  { at: ago(3), level: 'warn', source: 'proxy', computer: 'borealis', text: 'slow upstream: /signup took 4.1 s' },
   { at: ago(9), level: 'error', source: 'system', computer: 'ember', text: 'start failed: disk quota exceeded' },
   { at: ago(14), level: 'info', source: 'schedule', computer: 'atlas', text: 'Nightly backup started' },
   { at: ago(30), level: 'info', source: 'terminal', computer: 'granite', text: 'session opened by ada' },

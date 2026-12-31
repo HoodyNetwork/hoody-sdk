@@ -1,0 +1,3 @@
+/* One calm line under the browser's name, set as running text: on a phone it goes below the signs and breaks between its words. */
+.line { min-width: 0; margin: 0; color: var(--hx-muted-text); font: 400 13px/20px var(--font-text); overflow-wrap: anywhere; }
+.line > button { margin-inline-start: var(--sp-1); }

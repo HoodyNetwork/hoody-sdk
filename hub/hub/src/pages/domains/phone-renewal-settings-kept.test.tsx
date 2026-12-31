@@ -43,7 +43,7 @@ const view = (o: Record<string, unknown> = {}, renewal: Record<string, unknown> 
 describe('a phone and the address\'s country', () => {
   const pickCountry = async (user: ReturnType<typeof userEvent.setup>, dialog: HTMLElement, code: string) => {
     await user.click(within(dialog).getByRole('button', { name: new RegExp(strings['contact.f.country']) }));
-    await user.type(await screen.findByRole('textbox', { name: 'Search…' }), code);
+    await user.type(await screen.findByRole('combobox', { name: /^Search:/ }), code);
     await user.click(await screen.findByRole('option', { name: new RegExp(`\\(${code}\\)`) }));
   };
   const dials = (dialog: HTMLElement, code: string) => within(dialog).getAllByRole('button').filter((b) => new RegExp(`\\${code}(?!\\d)`).test(b.textContent ?? ''));

@@ -10,7 +10,7 @@
  Vault                 │    and it can change between them, so Files can't
                        │    be sure this one is gone.
 On atlas ▾             │    Check again
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

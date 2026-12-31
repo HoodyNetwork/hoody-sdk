@@ -1,18 +1,25 @@
 // The page shown stays until the next page's view is ready, never a blank or a
 // skeleton in its place, with a thin pending line while it waits; focus then moves to the new page's title; a left-nav
-// link preloads on hover or focus. The first two destinations also warm on idle.
+// link preloads on hover or focus. Idle periods fetch files without evaluating views.
+import '../app/fixtures'; // the top bar reads the sample data
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import { type ComponentType, type ReactElement, type ReactNode, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import rescueSource from '../../../public/auth/hub-chunk-rescue.js?raw';
+import * as core from '@core';
+import * as shell from '@core/shell';
+import { usePageWarmup } from './AppShell';
+import { installStaleChunk, resetStaleChunkForTests, useStaleChunkNotice } from './staleChunk';
 import { capture, vgen } from '@core/ctx';
 import { holdSecret, type HeldSecret } from '@core/secret';
-import { usePathname, useSearchParam } from '@kit/nav';
+import { useGo, usePathname, useSearchParam } from '@kit/nav';
 import { definePage, type PageManifest } from '@kit/page';
 import { buildRouter } from '../app/router';
 import { ShownPageWait, useKeepPage } from './pageHost';
-import { preloadOnIdle, preloadPage, type IdleScheduler } from './preload';
+import { FIRST_FILES, preloadFirstPage } from '../app/pageChunks';
+import { preloadOnIdle, preloadPage, resetAheadForTests, type IdleScheduler } from './preload';
 
 const strings = { title: 'Page', nav: 'Page' } as const;
 const titled = (name: string) =>
@@ -349,9 +356,10 @@ describe('a page left and come back to before the next one drew (logs page.spec)
 
 describe('page views load ahead of a visit', () => {
   it('a left-nav link loads its page view on focus and on hover, once', async () => {
-    const two = gated('two', 'Two', 20);
-    await open([plain('one', 'One', 10), two.page], '/one', true);
-    const link = screen.getAllByRole('link', { name: 'Two' })[0]!;
+    // The menu lists the pages it knows: Notes is a row of its strip.
+    const two = gated('notes', 'Notes', 20);
+    await open([plain('home', 'Home', 10), two.page], '/home', true);
+    const link = screen.getAllByRole('link', { name: 'Notes' })[0]!;
     expect(two.load).not.toHaveBeenCalled();
     act(() => link.focus());
     expect(two.load).toHaveBeenCalledTimes(1);
@@ -361,9 +369,9 @@ describe('page views load ahead of a visit', () => {
   });
 
   it('a left-nav link loads its page view on hover', async () => {
-    const two = gated('two', 'Two', 20);
-    await open([plain('one', 'One', 10), two.page], '/one', true);
-    const link = screen.getAllByRole('link', { name: 'Two' })[0]!;
+    const two = gated('notes', 'Notes', 20);
+    await open([plain('home', 'Home', 10), two.page], '/home', true);
+    const link = screen.getAllByRole('link', { name: 'Notes' })[0]!;
     fireEvent.pointerEnter(link, { pointerType: 'mouse' });
     fireEvent.pointerOver(link, { pointerType: 'mouse' });
     expect(two.load).toHaveBeenCalledTimes(1);
@@ -380,62 +388,416 @@ describe('page views load ahead of a visit', () => {
     expect(load).toHaveBeenCalledTimes(2);
   });
 
-  it('idle loads two nav pages in order, then the dock, skipping busy periods', () => {
-    const runs: ((d: { timeRemaining: () => number }) => void)[] = [];
-    const idle: IdleScheduler = { request: (r) => runs.push(r), cancel: vi.fn() };
-    const a = gated('a', 'A', 30), b = gated('b', 'B', 10), c = gated('c', 'C', 20);
-    const hidden = { ...gated('h', 'H', 0).page, nav: undefined } as PageManifest;
-    const hiddenLoad = vi.spyOn(hidden, 'load');
-    const warmDock = vi.fn();
-    preloadOnIdle([a.page, b.page, hidden, c.page], idle, warmDock);
-    runs.shift()!({ timeRemaining: () => 40 });
-    expect(b.load).toHaveBeenCalledTimes(1);
-    expect(c.load).not.toHaveBeenCalled();
-    // A busy period loads nothing and waits for the next one.
-    runs.shift()!({ timeRemaining: () => 2 });
-    expect(c.load).not.toHaveBeenCalled();
-    runs.shift()!({ timeRemaining: () => 40 });
-    expect(c.load).toHaveBeenCalledTimes(1);
-    expect(warmDock).not.toHaveBeenCalled();
-    runs.shift()!({ timeRemaining: () => 40 });
-    expect(warmDock).toHaveBeenCalledTimes(1);
-    expect(runs).toHaveLength(0);
-    expect(a.load).not.toHaveBeenCalled();
-    expect(hiddenLoad).not.toHaveBeenCalled();
-    preloadPage(a.page);
-    expect(a.load).toHaveBeenCalledTimes(1);
-  });
-
-  it('cancels the queued callback and ignores a late delivery', () => {
-    const a = gated('a', 'A', 1);
-    const request = vi.fn<IdleScheduler['request']>(() => 42);
-    const cancel = vi.fn();
-    const stop = preloadOnIdle([a.page], { request, cancel });
-    stop();
-    expect(cancel).toHaveBeenCalledWith(42);
-    request.mock.calls[0]![0]({ timeRemaining: () => 40 });
-    expect(a.load).not.toHaveBeenCalled();
-  });
-
-  it('pauses a pending load while hidden and resumes it once when visible', () => {
-    const a = gated('a', 'A', 1);
-    const request = vi.fn<IdleScheduler['request']>(() => 42);
-    const stop = preloadOnIdle([a.page], { request, cancel: vi.fn() });
-    const state = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
-    try {
-      request.mock.calls[0]![0]({ timeRemaining: () => 40 });
-      expect(a.load).not.toHaveBeenCalled();
-      expect(request).toHaveBeenCalledTimes(1);
-      state.mockReturnValue('visible');
-      document.dispatchEvent(new Event('visibilitychange'));
-      document.dispatchEvent(new Event('visibilitychange'));
-      expect(request).toHaveBeenCalledTimes(2);
-      request.mock.calls[1]![0]({ timeRemaining: () => 40 });
-      expect(a.load).toHaveBeenCalledTimes(1);
-    } finally {
-      stop();
-      state.mockRestore();
+  describe('idle files', () => {
+    const makePages = () => ['a', 'b', 'c', 'd', 'e'].map((id, i) => gated(id, id, i));
+    let pages = makePages();
+    const base = '/auth/hub/assets/';
+    const runs: Parameters<IdleScheduler['request']>[0][] = [];
+    const idle: IdleScheduler = { request: (run) => runs.push(run), cancel: vi.fn() };
+    const tick = (time = 40) => runs.shift()!({ timeRemaining: () => time });
+    /** An idle moment on a busy page, and the pause after it. */
+    const busyTick = (ms = 1000) => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      try {
+        tick();
+        vi.advanceTimersByTime(ms);
+      } finally {
+        vi.useRealTimers();
+      }
+    };
+    /** The quiet time after a busy page or a press has gone by. */
+    const later = () => {
+      const now = Date.now() + 2001;
+      vi.spyOn(Date, 'now').mockImplementation(() => now);
+    };
+    const requests: { name: string; signal: AbortSignal; finish: (status?: number) => void; read: ReturnType<typeof vi.fn> }[] = [];
+    const names = () => requests.map((r) => r.name);
+    let stop = () => {};
+    function setup(map = true) {
+      resetAheadForTests(); // the pages this file imports name their windows, which would come first (partsAhead.test.tsx)
+      pages = makePages();
+      if (map) {
+        const block = document.createElement('script');
+        block.id = 'hub-page-chunks';
+        block.type = 'application/json';
+        block.textContent = JSON.stringify({ base, files: ['a.js', 'b.js', 'c.js', 'd.js', 'e.js', 'd.css', 'shared.js', 'last.js'],
+          pages: { a: [0], b: [1, 3], c: [2], d: [3, 5, 6, 7], e: [4], home: [3, 5, 6, 7, 0, 1, 4] } });
+        document.head.append(block);
+      }
+      return vi.spyOn(window, 'fetch').mockImplementation((url, init) => new Promise<Response>((resolve, reject) => {
+        if (init?.method === 'HEAD') return resolve(new Response(null, { status: 404 }));
+        const read = vi.fn(async () => new ArrayBuffer(1));
+        requests.push({ name: String(url).slice(base.length), signal: init!.signal!, read,
+          finish: (status = 200) => status ? resolve({ status, ok: status === 200, arrayBuffer: read } as unknown as Response) : reject(new TypeError('offline')) });
+      }));
     }
+    function begin(map = true) {
+      const fetch = setup(map);
+      const state = { open: 'c', busy: true };
+      const dock = vi.fn();
+      stop = preloadOnIdle(pages.map((p) => p.page).reverse(), idle, dock, () => state.open, () => state.busy);
+      return { state, dock, cancel: idle.cancel, fetch };
+    }
+    async function finish(i: number, status = 200) {
+      await act(async () => requests[i]!.finish(status));
+    }
+    afterEach(() => {
+      stop();
+      resetAheadForTests();
+      runs.length = requests.length = 0;
+      document.getElementById('hub-page-chunks')?.remove();
+      document.querySelectorAll('link[href^="' + base + '"]').forEach((l) => l.remove());
+      vi.restoreAllMocks();
+    });
+
+    it('waits for reads and idle time, warms Ask first and walks outwards three files at a time', async () => {
+      const { state, dock, fetch } = begin();
+      const before = document.querySelectorAll('link,script').length;
+      busyTick();
+      state.busy = false;
+      busyTick();
+      expect(dock).not.toHaveBeenCalled();
+      later();
+      tick(2);
+      expect(dock).not.toHaveBeenCalled();
+      tick();
+      expect(dock).toHaveBeenCalledOnce();
+      expect(names()).toEqual([]);
+      tick();
+      expect(document.querySelectorAll('link,script').length).toEqual(before);
+      expect(names()).toEqual(['d.js', 'd.css', 'shared.js']);
+      expect(fetch).toHaveBeenCalledWith(base + 'd.js', { credentials: 'same-origin', priority: 'low', signal: requests[0]!.signal });
+      expect(pages[3]!.load).not.toHaveBeenCalled();
+      let release!: () => void;
+      requests[0]!.read.mockReturnValueOnce(new Promise<void>((resolve) => { release = resolve; }));
+      await finish(0);
+      expect(names()).toHaveLength(3);
+      await act(async () => release());
+      expect(names().at(-1)).toBe('last.js');
+      for (const i of [1, 2, 3]) await finish(i);
+      for (const file of ['b.js', 'e.js', 'a.js']) {
+        tick();
+        expect(names().at(-1)).toBe(file);
+        await finish(requests.length - 1);
+      }
+      expect(names()).toHaveLength(7);
+      for (const r of requests) expect(r.read).toHaveBeenCalledOnce();
+    });
+
+    it('loads Home before the neighbours, however far down the open page is, and not when it is open', async () => {
+      setup();
+      const menu = [...pages.map((p) => p.page), gated('home', 'Home', -1).page];
+      let open = 'e';
+      stop = preloadOnIdle(menu, idle, undefined, () => open);
+      tick();
+      expect(names()).toEqual(['d.js', 'd.css', 'shared.js']);
+      stop();
+      resetAheadForTests();
+      runs.length = requests.length = 0;
+      open = 'home';
+      stop = preloadOnIdle(menu, idle, undefined, () => open);
+      tick();
+      expect(names()).toEqual(['a.js']);
+    });
+
+    it.each(['phone', 'mobile data', 'desktop'])('loads only the tab bar\'s pages on a phone or mobile data, all on a desktop: %s', async (where) => {
+      setup();
+      // Open Ask hides the bar: a phone stays a phone.
+      document.body.innerHTML = '<nav data-hub-tabbar hidden><a href="#/a">A</a><a href="#/e">E</a><button>More</button></nav>';
+      const media = window.matchMedia;
+      window.matchMedia = ((query: string) => ({ matches: where === 'phone' && query === '(width < 768px)' })) as typeof window.matchMedia;
+      if (where === 'mobile data') Object.defineProperty(navigator, 'connection', { configurable: true, value: { type: 'cellular', effectiveType: '4g' } });
+      try {
+        stop = preloadOnIdle(pages.map((p) => p.page), idle, undefined, () => 'c');
+        for (let i = 0; i < 20; i++) {
+          if (runs.length) tick();
+          for (let r = 0; r < requests.length; r++) await finish(r);
+        }
+        expect(names().sort()).toEqual(where === 'desktop' ? ['a.js', 'b.js', 'd.css', 'd.js', 'e.js', 'last.js', 'shared.js'] : ['a.js', 'e.js']);
+        expect(runs).toHaveLength(0);
+      } finally {
+        window.matchMedia = media;
+        Reflect.deleteProperty(navigator, 'connection');
+        document.body.innerHTML = '';
+      }
+    });
+
+    it('without the idle signal (Safari) a timer loads ahead', () => {
+      setup();
+      vi.stubGlobal('requestIdleCallback', undefined);
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      try {
+        stop = preloadOnIdle(pages.map((p) => p.page), undefined, undefined, () => 'c');
+        expect(names()).toEqual([]);
+        vi.advanceTimersByTime(1500);
+        expect(names()).toEqual(['d.js', 'd.css', 'shared.js']);
+      } finally {
+        vi.useRealTimers();
+        vi.unstubAllGlobals();
+      }
+    });
+
+    it('pauses on a move and chooses again from the new page', async () => {
+      const { state } = begin();
+      state.busy = false;
+      tick(); tick();
+      state.open = 'b';
+      state.busy = true;
+      for (const i of [0, 1, 2]) await finish(i);
+      busyTick();
+      expect(names()).toHaveLength(3);
+      state.busy = false;
+      later();
+      tick();
+      expect(names().at(-1)).toBe('last.js');
+      await finish(3);
+      tick();
+      expect(names().at(-1)).toBe('c.js');
+    });
+
+    it('hands a partially fetched view to intent once and skips files linked during its import', async () => {
+      begin().state.busy = false;
+      tick(); tick();
+      const d = pages[3]!;
+      d.load.mockImplementationOnce(() => {
+        const link = document.createElement('link');
+        link.href = base + 'last.js';
+        document.head.append(link);
+        return Promise.resolve({ default: titled('d') });
+      });
+      preloadPage(d.page);
+      preloadPage(d.page);
+      await finish(0);
+      expect(names()).toEqual(['d.js', 'd.css', 'shared.js']);
+      expect(d.load).toHaveBeenCalledOnce();
+    });
+
+    it('shares pending files with unrestricted Home intent and aborts all on unmount', () => {
+      begin().state.busy = false;
+      tick(); tick();
+      const home = gated('home', 'Home', 0);
+      preloadPage(home.page);
+      preloadPage(home.page);
+      expect(home.load).toHaveBeenCalledOnce();
+      expect(names()).toEqual(['d.js', 'd.css', 'shared.js', 'last.js', 'a.js', 'b.js', 'e.js']);
+      stop();
+      expect(new Set(requests.map((r) => r.signal)).size).toBe(1);
+      expect(requests[0]!.signal.aborted).toBe(true);
+    });
+
+    it('a network failure leaves the visit free to open the page', async () => {
+      begin().state.busy = false;
+      tick(); tick();
+      await finish(0, 0);
+      expect(names().at(-1)).toBe('last.js');
+      const d = pages[3]!;
+      d.release();
+      const { go } = await open([plain('c', 'C', 2), d.page], '/c');
+      await go('/d');
+      expect(await screen.findByRole('heading', { name: 'd' })).toBeInTheDocument();
+    });
+
+    it('stops after three consecutive failures across sections', async () => {
+      begin().state.busy = false;
+      tick(); tick();
+      for (const [i, status] of [500, 200, 0, 503].entries()) await finish(i, status);
+      tick();
+      await finish(4, 0);
+      expect(runs).toHaveLength(0);
+      preloadPage(gated('home', 'Home', 0).page);
+      expect(names()).toHaveLength(5);
+    });
+
+    it('a missing idle asset silently ends fetching until reload, then a failed visit shows one notice', async () => {
+      const add = vi.spyOn(window, 'addEventListener');
+      new Function(rescueSource as string)();
+      const handler = add.mock.calls.find(([type]) => type === 'error')![1]!;
+      const uninstall = installStaleChunk();
+      const notices: string[] = [];
+      const notice = renderHook(() => {
+        const value = useStaleChunkNotice();
+        if (value) notices.push(value);
+      });
+      try {
+        const { state, fetch } = begin();
+        state.busy = false;
+        tick(); tick();
+        await act(async () => {
+          document.querySelector('link[href^="' + base + '"]')?.dispatchEvent(new Event('error'));
+          requests[0]?.finish(404);
+        });
+        expect(notices).toEqual([]);
+        expect(fetch).toHaveBeenCalledTimes(3);
+        expect(requests[1]!.signal.aborted).toBe(true);
+        stop();
+        stop = preloadOnIdle(pages.map((p) => p.page), idle);
+        if (runs.length) tick();
+        preloadPage(gated('home', 'Home', 0).page);
+        expect(fetch).toHaveBeenCalledTimes(3);
+        const d = pages[3]!;
+        d.load.mockRejectedValueOnce(new TypeError('Failed to fetch dynamically imported module: ' + base + 'd.js'));
+        function From() {
+          const go = useGo();
+          return <h1><button onClick={() => go(d.page.path)}>{d.page.id}</button></h1>;
+        }
+        await open([{ ...plain('c', 'C', 2), load: async () => ({ default: From }) }, d.page], '/c');
+        fireEvent.click(screen.getByRole('button', { name: 'd' }));
+        await waitFor(() => expect(notices).toEqual(['updated']));
+        expect(fetch.mock.calls.filter(([, init]) => init?.method === 'HEAD')).toHaveLength(1);
+      } finally {
+        notice.unmount();
+        uninstall();
+        window.removeEventListener('error', handler, true);
+        document.documentElement.removeAttribute('data-hub-chunks');
+        resetStaleChunkForTests();
+      }
+    });
+
+    it('waits for first data, allows refresh, and stops on lock or sign-out', async () => {
+      setup();
+      const session = { ...shell.snapshot(), account: 'account', loggingOut: false };
+      vi.spyOn(core, 'useCore').mockReturnValue(session);
+      vi.spyOn(shell, 'snapshot').mockReturnValue(session);
+      const lock = vi.spyOn(shell, 'useLocked').mockReturnValue(false);
+      vi.spyOn(shell, 'isLocked').mockImplementation(() => lock());
+      const menu = pages.map((p) => p.page);
+      document.body.innerHTML = '<div data-hub-page="a"></div>';
+      const queryKey = ['warmup'];
+      const read = () => core.queryClient.fetchQuery({ queryKey, queryFn: () => new Promise<string>(() => {}) });
+      void read().catch(() => {});
+      const { rerender, unmount } = renderHook(() => usePageWarmup(menu, idle));
+      try {
+        busyTick(); busyTick();
+        expect(names()).toEqual([]);
+        await core.queryClient.cancelQueries({ queryKey });
+        core.queryClient.setQueryData(queryKey, 'ready');
+        void read().catch(() => {});
+        later();
+        tick(); tick();
+        if (!requests.length) tick();
+        expect(names()).toEqual(['b.js', 'd.js']);
+        const first = requests[0]!;
+        lock.mockReturnValue(true);
+        rerender();
+        expect(first.signal.aborted).toBe(true);
+        lock.mockReturnValue(false);
+        rerender();
+        tick(); tick();
+        if (requests.length === 2) tick();
+        expect(names()).toEqual(['b.js', 'd.js', 'b.js', 'd.js']);
+        expect(requests[2]!.signal.aborted).toBe(false);
+        session.loggingOut = true;
+        rerender();
+        expect(requests[2]!.signal.aborted).toBe(true);
+      } finally {
+        unmount();
+        core.queryClient.removeQueries({ queryKey });
+      }
+    });
+
+    it.each(['pointerDown', 'keyDown'] as const)('a press (%s) gives up files on their way and asks for them again once it is quiet', async (press) => {
+      begin().state.busy = false;
+      tick(); tick();
+      await finish(0);
+      expect(names()).toEqual(['d.js', 'd.css', 'shared.js', 'last.js']);
+      fireEvent[press](document.body);
+      expect(requests.slice(1).every((r) => r.signal.aborted)).toBe(true);
+      await act(async () => { for (const r of requests.slice(1)) r.finish(0); });
+      busyTick();
+      expect(names()).toHaveLength(4);
+      later();
+      tick();
+      expect(names().slice(4)).toEqual(['d.css', 'shared.js', 'last.js']);
+      expect(requests.at(-1)!.signal.aborted).toBe(false);
+    });
+
+    it('the opened page\'s own files come a few at a time, more once the menu stands, and stop when another page is opened', () => {
+      setup();
+      const block = document.getElementById('hub-page-chunks')!;
+      const files = Array.from({ length: 20 }, (_, i) => `f${i}.js`);
+      block.textContent = JSON.stringify({ base, files, pages: { a: files.map((_, i) => i) } });
+      const links = () => [...document.querySelectorAll<HTMLLinkElement>('link[href^="' + base + '"]')];
+      const nav = document.createElement('nav');
+      nav.innerHTML = '<a href="#/a">a</a>';
+      window.location.hash = '#/a';
+      try {
+        preloadFirstPage(pages.map((p) => p.page));
+        expect(links()).toHaveLength(FIRST_FILES.beforeMenu);
+        expect(links()[0]!.fetchPriority).toBe('low');
+        links()[0]!.dispatchEvent(new Event('load'));
+        links()[1]!.dispatchEvent(new Event('error'));
+        expect(links()).toHaveLength(FIRST_FILES.beforeMenu + 2);
+        document.body.append(nav);
+        links()[2]!.dispatchEvent(new Event('load'));
+        expect(links()).toHaveLength(3 + FIRST_FILES.after);
+        window.location.hash = '#/b';
+        links()[3]!.dispatchEvent(new Event('load'));
+        expect(links()).toHaveLength(3 + FIRST_FILES.after);
+      } finally {
+        nav.remove();
+        window.location.hash = '';
+      }
+    });
+
+    it('asks a busy page once a second, not at every idle moment, and never after it stops', () => {
+      setup();
+      const busy = vi.fn(() => true);
+      stop = preloadOnIdle(pages.map((p) => p.page), idle, undefined, () => undefined, busy);
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      try {
+        const idleFor = (ms: number) => {
+          for (let t = 0; t < ms; t += 50) {
+            if (runs.length) tick();
+            vi.advanceTimersByTime(50);
+          }
+        };
+        idleFor(10_000);
+        expect(busy).toHaveBeenCalledTimes(10);
+        tick();
+        stop();
+        idleFor(5000);
+        expect(busy).toHaveBeenCalledTimes(11);
+        expect(names()).toEqual([]);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('cancels queued work and ignores late delivery', () => {
+      const { cancel, dock } = begin();
+      stop();
+      expect(cancel).toHaveBeenCalledWith(1);
+      tick();
+      expect(dock).not.toHaveBeenCalled();
+      expect(runs).toHaveLength(0);
+    });
+
+    it('waits while hidden and resumes once', () => {
+      const { state, dock } = begin();
+      state.busy = false;
+      const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+      tick();
+      expect(dock).not.toHaveBeenCalled();
+      expect(runs).toHaveLength(0);
+      visibility.mockReturnValue('visible');
+      document.dispatchEvent(new Event('visibilitychange'));
+      tick();
+      expect(dock).toHaveBeenCalledOnce();
+    });
+
+    it('leaves only the dock without a map and skips even that on 2g', () => {
+      begin(false).state.busy = false;
+      tick();
+      expect(runs).toHaveLength(0);
+      stop();
+      Object.defineProperty(navigator, 'connection', { configurable: true, value: { effectiveType: '2g' } });
+      try {
+        begin();
+        expect(runs).toHaveLength(0);
+      } finally {
+        Reflect.deleteProperty(navigator, 'connection');
+      }
+    });
   });
 
   it('cancels the pending resume if the shell unmounts while hidden', () => {
@@ -453,4 +815,3 @@ describe('page views load ahead of a visit', () => {
     }
   });
 });
-

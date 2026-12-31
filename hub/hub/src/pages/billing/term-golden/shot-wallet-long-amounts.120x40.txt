@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Plans & Billing                    ! Wallet $1,234,567.89  Low · 1 unpaid server   Add funds
+ Home                  │  Billing                       ! Wallet $1,234,567.89  Low · 1 unpaid server  [⋯]  [Add funds]
  Computers             │  Manage your servers, check your balance and track AI usage.
  Files                 │
- Bots                  │   Plans   Bare metal   Wallet & usage   Documents
- Email               3 │  ─────────────────────━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────
- Domains               │  │ ✗ Bright Lynx: On hold — deleted in 6 days (Nov 17, 2026 UTC)                    [Pay now]
- Board                 │
- Demo                  │  ┌───────────────────────────────────────────┐  ┌───────────────────────────────────────────┐█
- Vault                 │  │                                           │  │ Next renewals and end dates               │█
-                       │  │    Available balance                      │  │                                           │█
-On atlas ▾             │  │   $1,234,567.89                           │  │ T Tokyo Workshop                          │█
- Programs              │  │                                           │  │   Rental ends Nov 14, 2026                │█
- Schedules             │  │   Pays for servers and domains. Bonus     │  │                                           │█
- Scripts               │  │   and Referral credit normally pay for    │  │ S Swift Otter                             │█
- Logs                  │  │   servers only.                           │  │   Renews Nov 22, 2026                     │█
- Tunnels               │  │   Referral credit $123,456.40 · spent     │  │                                           │█
- Notes                 │  │   first on servers                        │  │ Manage servers and renewals               │█
- AI    Waiting for you │  │   Owed $98,765.00 (paid from new          │  │                                           │█
- VMs                   │  │   Referral credit)                        │  │                                           │
-                       │  │   Referrals  What these amounts are       │  │                                           │
-                       │  │   Review AI usage Your reservations       │  │                                           │
-                       │  └───────────────────────────────────────────┘  └───────────────────────────────────────────┘
+ Bots                2 │   Wallet & usage   Plans   Bare metal   Documents
+ Email               3 │  ━━━━━━━━━━━━━━━━─────────────────────────────────────────────────────────────────────────────
+ Addresses             │  │ ! Bright Lynx is on hold. Deleted after Nov 17, 2026 if not paid.                 Pay now
+ Apps                  │
+ Board                 │                                                                                              █
+ Browsers              │    ▪ Available balance                            ◷ Next renewals and end dates              █
+ Demo                  │    $1,234,567.89                                  Manage servers and renewals                █
+ Vault                 │                                                                                              █
+                       │    Pays for servers and domains. Bonus and        ▪ Tokyo Workshop                           █
+On atlas ▾             │    Referral credit normally pay for servers       Rental ends Nov 14, 2026                   █
+ Programs              │    only.                                                                                     █
+ Schedules             │    Referral credit $123,456.40 · spent first      ▪ Swift Otter                              █
+ Scripts               │    on servers                                     Renews Nov 22, 2026             $10.00/mo  █
+ Logs                  │    Owed $98,765.00 (paid from new Referral                                                   █
+ Tunnels               │    credit)                                                                                   ▀
+ Notes                 │    Referrals  What these amounts are
+ AI    Waiting for you │
+ VMs                   │    Review AI usage Your reservations
+                       │
                        │
                        │
                        │  Your servers                                                          How to cancel a server
-Account                │  Auto-renew is free to turn on. With it on, a plan renews from your wallet, never your card.
-▌Plans & Billing       │  If it is off or the balance is too low, a paid plan's server stops one day after the paid
- Referrals             │  period ends.
- Keys and tokens       │
- API                   │  / Search                   Filters ▾                                  6 servers  [↻ Refresh]
- Notifications      26 │
- Account               │    DE Bright Lynx                                          ✗ On hold                [Pay now]
-                       │    Pro plan · Frankfurt, Germany · Unpaid since Oct 20, 2026 · $25.00/mo
+Account                │
+▌Billing               │  / Search                   Filters ▾                                  6 servers  [↻ Refresh]
+ Referrals             │
+ Keys and tokens       │    DE Bright Lynx                                          ✗ On hold                [Pay now]
+ API                   │    Pro plan · Frankfurt, Germany · Unpaid since Oct 20, 2026 · $25.00/mo
+ Notifications      17 │
+ Account               │    Plus · 3 vCPU · 6 GB                                    ● Setting up                     ⋯
+                       │    Plus plan · Renews Dec 11, 2026 · $10.00/mo · [■ on ] Auto-renew on
  + Rent servers        │
- Guide                 │    Plus · 3 vCPU · 6 GB                                    ● Setting up                     ⋯
- Support             2 │    Plus plan · Renews Dec 11, 2026 · $10.00/mo · [■ on ] Auto-renew on
+ Guide                 │    SG Swift Otter                                          ● Active               [Upgrade] ⋯
+ Support             2 │    Plus plan · Singapore · Renews Nov 22, 2026 · $10.00/mo · [■ on ] Auto-renew on
                        │
-hub.example.test       │    SG Swift Otter                                          ● Active               [Upgrade] ⋯
+hub.example.test       │    SG Calm Falcon                                          ● Active               [Upgrade] ⋯
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

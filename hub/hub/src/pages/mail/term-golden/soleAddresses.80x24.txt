@@ -11,7 +11,7 @@
  / Search               Filters ▾      3 addresses  [↻ Refresh]  View options ▾
    Address                                    Kind ↑         State
  ▌ ada@hoody.email                             Mailbox       ● Active         ⋯
-   orders@hoodymail.test                       Mailbox       ● Active         ⋯
+   alerts@hoodymail.test                       Mailbox       ● Active         ⋯
    work@ada.hoody.email                        Mailbox       ● Active         ⋯
 
 

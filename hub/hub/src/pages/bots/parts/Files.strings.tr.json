@@ -51,7 +51,7 @@
   "attention": "{{computer}} için inceleme gerekiyor",
   "starting.band": "{{computer}} başlatılıyor. Çalıştığında dosyaları burada açılabilir.",
   "attention.band": "Dosyaları açılmadan önce {{computer}} için inceleme gerekiyor.",
-  "first.title": "{{bot}} sizinle ne paylaşırsa burada duracak",
+  "first.title": "{{bot}} sizinle ne paylaşırsa burada görünecek",
   "first.body": "Bir resim, bir tablo, bir metin: tek tıkla açılır ya da indirilir.",
   "first.go": "İlk sayfayı iste",
   "first.hint": "Bu, mesaj kutusuna bir örnek koyar. Siz gönderirsiniz.",

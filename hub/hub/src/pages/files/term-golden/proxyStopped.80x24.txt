@@ -3,7 +3,7 @@
  The folders on your computers.
   Browse   Storage   Transfers   Use from your PC
  ━━━━━━━━──────────────────────────────────────────────────────────────────────
- [Up one folder] │ ● SG atlas · █ Personal ▾ /
+ [Up one folder] │ ● SG atlas · █ Personal ▾ / › home › user
 
  ! atlas isn't reachable right now
    This computer is stopped. Start it, then try

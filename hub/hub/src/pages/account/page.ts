@@ -19,7 +19,7 @@ export default definePage({
   commands: [
     { id: 'open', label: 'cmd.open', keywords: ['profile', 'me', 'email'] },
     { id: 'password', label: 'cmd.password', to: '/account?sheet=password', keywords: ['security'] },
-    { id: 'twofa', label: 'cmd.twofa', to: '/account?sheet=setup', keywords: ['2fa', 'authenticator', 'security'] },
+    { id: 'twofa', label: 'cmd.twofa', to: '/account?sheet=setup', keywords: ['2fa', 'two-factor', 'authenticator', 'security', 'phone', 'lost', 'code'] },
     { id: 'sessions', label: 'cmd.sessions', to: '/account?section=sessions', keywords: ['devices', 'sign out'] },
   ],
 });

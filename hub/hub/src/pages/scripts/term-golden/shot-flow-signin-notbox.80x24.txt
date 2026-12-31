@@ -12,7 +12,7 @@
  │ /count-last-week                                                     ✓ Free█
  https://atlas-exec-1.cloud.example.test/count-last-week [copy] ⓘ             █
  When it runs                                                                 █
- ┌────────────────────────────────────┐ ┌────────────────────────────────────┐▀
+ ┌────────────────────────────────────┐ ┌────────────────────────────────────┐
  │ (•) Only when its address is       │ │ ( ) Also on a schedule             │
  │     called                         │ │     It also runs by itself at the  │
  │     It runs each time someone or a │ │     times you set, and still       │

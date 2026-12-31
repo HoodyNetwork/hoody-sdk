@@ -1,0 +1,17 @@
+{
+  "switch": "任务的显示方式",
+  "list": "列表",
+  "map": "地图",
+  "label": "{{bot}} 及其任务",
+  "last": "最新消息",
+  "failed": "最近的工作流失败",
+  "step": "第 {{at}} 步，共 {{of}} 步",
+  "nothingSaid": "还没有消息",
+  "answer": "回答",
+  "openOf": "打开 {{name}} 的聊天",
+  "write": "回复",
+  "more_other": "还有 {{count}} 个请求",
+  "empty": "还没有任务",
+  "emptyBody": "给 {{bot}} 发消息。它启动的每个任务都会显示在这里，并用线与它相连。",
+  "writeBot": "给 {{bot}} 发消息"
+}

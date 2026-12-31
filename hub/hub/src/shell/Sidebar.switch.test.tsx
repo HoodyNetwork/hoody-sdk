@@ -2,12 +2,13 @@
 // top bar (openComputerSwitcher, no second picker). It stays plain text while no switcher is mounted or there is no
 // computer to choose.
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
+import { render } from './oneColumn.testkit';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PageManifest } from '@kit/page';
 import { ShellDataProvider } from './context';
 import { PagesProvider } from './pageLinks';
-import { Sidebar } from './Sidebar';
+import { Sidebar } from './oneColumn.testkit';
 
 const sw = vi.hoisted(() => ({ ready: true, open: vi.fn() }));
 vi.mock('./Switchers', () => ({ useComputerSwitcherReady: () => sw.ready, openComputerSwitcher: sw.open }));

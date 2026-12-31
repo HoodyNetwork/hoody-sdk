@@ -35,6 +35,14 @@ async function main(): Promise<number> {
     runTool('vitest-hub', ['run', '--config', path.join(HUB, 'vite.config.mts'), 'hub/src/app/conformance.anatomy.test.ts'], checkVitestEnv(work, page)),
   );
 
+  // What a page measures itself instead of leaving it to a shared part: per file and kind the number may only fall.
+  // Pages stop here (with --page: that page only); the kit is counted, never stopped.
+  await step('page-rules', () => new Promise<number>((resolve) => {
+    const child = spawn('node', [path.join(HUB, 'scripts/lint/page-rules.cjs'), '--hub', HUB, ...(page ? ['--page', page] : ['--pages']), '--table'], { stdio: 'inherit' });
+    child.on('error', () => resolve(127));
+    child.on('exit', (code) => resolve(code ?? 1));
+  }));
+
   let tsconfig = path.join(HUB, 'tsconfig.json');
   if (page) {
     // Beside hub/tsconfig.json so its `types` resolve from the same node_modules.

@@ -1,6 +1,7 @@
 // A kept Board that is broadcasting still asks before the person leaves it, and
 // confirming stops the broadcast before the next page renders (the capture shows what the tab shows). The guard here
 // has the shape of the Board's LeaveGuard: a router blocker on a pathname change, asking, then Stop and proceed.
+import '@app/fixtures';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, RouterProvider, useBlocker } from '@tanstack/react-router';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';

@@ -32,6 +32,13 @@ describe('a followed computer\'s own gap', () => {
     expect(computerGap(f(), { refused: false, sources: src('complete') })).toBeNull();
   });
 
+  it('a failed read is said also where no change feed answers (all realms); with nothing failed it stays reading', () => {
+    const feed: Source = { kind: 'feed', computer: '', state: 'pending' };
+    expect(computerGap(f(), { refused: false, sources: [...src('failed'), feed] })).toEqual({ kind: 'partial' });
+    expect(computerGap(f(), { refused: false, sources: [...src('failed'), ...src('pending'), feed] })).toEqual({ kind: 'reading' });
+    expect(computerGap(f(), { refused: false, sources: [...src('complete'), feed] })).toEqual({ kind: 'reading' });
+  });
+
   it('a read still out is reading (its group says so only after the grace), and no answer yet is reading too', () => {
     expect(computerGap(f(), { refused: false, sources: src('pending') })).toEqual({ kind: 'reading' });
     expect(computerGap(f(), undefined)).toEqual({ kind: 'reading' });

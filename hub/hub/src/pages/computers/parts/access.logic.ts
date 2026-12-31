@@ -2,12 +2,8 @@
 // read into a shape with no secret in it, and which of the drawer's choices it is.
 //
 // Contract, in plain words:
-//   - rulesFrom(answer): the document's version, its groups (name and kind; an IP group keeps its range, every
-//     other credential is dropped), what each group may open, the default, whether the proxy is switched off,
-//     and how many hooks it has. null when the answer is not a document. Group names are the author's text: the
-//     drawer shows them masked like any id (a name may be a 24-hex id).
-//   - A grant: true or '*' is every instance; a number, a list or a "start-end" range is some (http and https
-//     take ports only); false or an empty list is none; any other value is unknown, never shown as denied.
+//   - The document itself is read by core (core/access-doc.ts rulesFrom): no credential of it reaches this page. Group
+//     names are the author's text: the drawer shows them masked like any id (a name may be a 24-hex id).
 //   - modeOf(rules, projectRules): 'anyone' only for the plain open document (no groups, no grants, default
 //     allow, proxy on, no hooks); 'private' only for the shut one (the same, default deny: nobody gets in by
 //     address); 'myIp' for one group of one IPv4 /32, allowed everything and logs, default deny, whatever its name (except
@@ -23,10 +19,14 @@
 //     project rule can let more people in than the computer's choice says: the drawer only offers its choices
 //     when the project has none.
 
-import { ALLOWLIST_MAX, ipv4Problem, type IpProblemCode, maskAddress, parseAllowlist } from '@core';
+import { type AccessRules, ALLOWLIST_MAX, ipv4Problem, type IpProblemCode, maskAddress, parseAllowlist, recordOrNull as rec, type RuleGrant as Grant, rulesFrom, spanOf, type Span } from '@core';
 import { shownText } from '@kit';
+import type { ProjectRules } from './access.own';
 import { type Entry, peopleOf } from './access.picked';
 import { EVERYONE_RANGE, isEveryone, RESERVED_NAMES, sameSites, type Site, siteKeys, sitePorts, sitesFromKeys, sitesGroups, splitOpen } from './access.sites';
+
+export { rulesFrom, type AccessRules, type RuleGrant as Grant } from '@core';
+export { ON_WAY_LATE_MS, onWayAfter, ownRulesFrom, projectRulesOf, stillOnWay, type OnWay, type ProjectRules } from './access.own';
 
 export const MY_IP_GROUP = 'hub-my-ip';
 /** The name the Hub gives a group it adds for "Only these IPs": the prefix, then the range with "-" for "." and "/". */
@@ -40,126 +40,119 @@ export interface IpEntry {
   range: string;
 }
 
-/** What one group may open: every instance of a program, none, or some (by number). */
-export interface Grant {
-  program: string;
-  rule: 'all' | 'none' | 'some' | 'unknown';
-  /** 'some': which instances or ports, as written ("1, 2", "8080", "8000-8100"). Numbers only, never a credential. */
-  spec?: string;
-}
-
-export interface AccessRules {
-  /** file_version: the write's If-Match is `file:v<version>`. 0 before the first write. */
-  version: number;
-  /** The document's project id (a write must name it); null when the answer has none. Never shown. */
-  project: string | null;
-  groups: Array<{ name: string; kind: 'ip' | 'password' | 'jwt' | 'token' | 'identity' | 'mixed' | 'other'; range?: string }>;
-  grants: Array<{ group: string; programs: Grant[] }>;
-  /** default 'allow' (true), 'deny' (false); null when 'inherit', missing or unknown. */
-  allowByDefault: boolean | null;
-  /** default 'inherit': the computer uses its project's, so with no project rules it lets everyone in (defaultOf). */
-  inherits?: boolean;
-  proxyOff: boolean;
-  /** enable_proxy as stored: true, false, or null when the computer does not set it (its project's value applies). */
-  proxy: boolean | null;
-  hooks: number;
-  /** The rules as read are saved and not in force at the computer's addresses yet (stillOnWay). Only on a computer's own
-   *  read, and only while it holds: a settled document has no such field. */
-  onWay?: true;
-}
-
-export type ProjectRules = 'yes' | 'no' | 'unknown';
 export type AdvancedWhy = 'proxyOff' | 'hooks' | 'rules' | 'project' | 'projectUnknown';
 /** `sites`: the websites open to everyone beside the choice, only when there are some. `group`: the address's group when it
  *  has another name than the Hub's own. */
 export type AccessMode = { kind: 'anyone' } | { kind: 'private'; sites?: Site[] } | { kind: 'myIp'; ip: string; group?: string; sites?: Site[] } | { kind: 'ips'; entries: IpEntry[]; sites?: Site[] } | { kind: 'people'; entries: Entry[]; unfinished: boolean; open: boolean; myIp: boolean; listLeft?: true; sites?: Site[] } | { kind: 'advanced'; why: AdvancedWhy[] };
 
-type Raw = Record<string, unknown>;
-const rec = (v: unknown): Raw | null => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Raw) : null);
-const KINDS = ['ip', 'password', 'jwt', 'token'] as const;
 const V4_32 = /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}\/32$/;
 
-/** An IPv4 range ending in /0 holds every address, whatever stands before it ("10.0.0.0/0"). */
-const everyAddress = (range: unknown): boolean => typeof range === 'string' && /^[\d.]+\/0$/.test(range);
-
-function grantOf(v: unknown): Grant['rule'] {
-  if (v === true || v === '*') return 'all';
-  if (v === false || (Array.isArray(v) && v.length === 0)) return 'none';
-  if ((typeof v === 'number' && Number.isInteger(v)) || Array.isArray(v) || (typeof v === 'string' && /^\d+-\d+$/.test(v))) return 'some';
-  return 'unknown';
+/** What a group's own rules open: every program, some of them, or none. */
+export function openedBy(r: AccessRules, group: string): 'all' | 'some' | 'none' {
+  const ps = r.grants.find((g) => g.group === group)?.programs ?? [];
+  if (ps.some((p) => p.program === '*' && p.rule === 'all') && ps.every((p) => p.rule === 'all')) return 'all';
+  return ps.some((p) => p.rule !== 'none') ? 'some' : 'none';
+}
+/** What the groups of every address open, all of them together: what everybody gets by these rules, whatever the default. */
+export function everybodyOpens(r: AccessRules): 'all' | 'some' | 'none' {
+  const all = r.groups.filter((g) => g.range === EVERYONE_RANGE).map((g) => openedBy(r, g.name));
+  return all.includes('all') ? 'all' : all.includes('some') ? 'some' : 'none';
 }
 
-/** The document in an answer, with no credential kept; null when there is none. */
-export function rulesFrom(answer: unknown): AccessRules | null {
-  const d = rec(rec(answer)?.data);
-  if (!d) return null;
-  const version = typeof d.file_version === 'number' && Number.isInteger(d.file_version) && d.file_version >= 0 ? d.file_version : null;
-  if (version === null) return null;
-  const groups: AccessRules['groups'] = Object.entries(rec(d.groups) ?? {}).map(([name, g]) => {
-    const one = rec(g);
-    // Several sign-ins in one group: any of them is enough, so one address entry of everyone makes it everyone's.
-    if (!one) return Array.isArray(g) ? { name, kind: 'mixed', ...(g.some((x) => rec(x)?.type === 'ip' && everyAddress(rec(x)?.range)) ? { range: EVERYONE_RANGE } : {}) } : { name, kind: 'other' };
-    const kind = one.type === 'hoody-identity' ? 'identity' : (KINDS as readonly unknown[]).includes(one.type) ? (one.type as (typeof KINDS)[number]) : 'other';
-    return kind === 'ip' && typeof one.range === 'string' ? { name, kind, range: everyAddress(one.range) ? EVERYONE_RANGE : one.range } : { name, kind };
-  });
-  const grants = Object.entries(rec(d.permissions) ?? {}).map(([group, p]) => ({
-    group,
-    programs: Object.entries(rec(p) ?? {}).map(([program, v]) => {
-      const rule = grantOf(v);
-      const nums = Array.isArray(v) ? v.every((x) => typeof x === 'number' && Number.isInteger(x)) : true;
-      return rule === 'some' && nums ? { program, rule, spec: Array.isArray(v) ? v.join(', ') : String(v) } : { program, rule };
-    }),
-  }));
-  const hooks = Object.values(rec(d.hooks) ?? {}).reduce<number>((n, h) => n + (Array.isArray(h) ? h.length : 1), 0);
-  return {
-    version,
-    project: typeof d.project === 'string' && /^[0-9a-f]{24}$/.test(d.project) ? d.project : null,
-    groups,
-    grants,
-    allowByDefault: d.default === 'allow' ? true : d.default === 'deny' ? false : null,
-    ...(d.default === 'inherit' ? { inherits: true } : {}),
-    proxyOff: d.enable_proxy === false,
-    proxy: typeof d.enable_proxy === 'boolean' ? d.enable_proxy : null,
-    hooks,
-  };
+/** The rules as the proxy counts them: http and https open named ports only, so a bare "all" there has no say (the group's
+ *  rule for every program decides, else the default). */
+export function counted(r: AccessRules): AccessRules {
+  const idle = (p: Grant) => (p.program === 'http' || p.program === 'https') && p.rule === 'all';
+  if (!r.grants.some((g) => g.programs.some(idle))) return r;
+  return { ...r, grants: r.grants.map((g) => ({ ...g, programs: g.programs.filter((p) => !idle(p)) })) };
 }
 
-/** Whether the rules in an answer are saved and still on their way to the computer's addresses (its `propagation`): until
- *  then the rules from before hold. The counts decide, not the state's name alone: with every target reached nothing is on
- *  its way, although the API then still says `superseded` for good once the computer's own rules were removed, and
- *  `pending` for every computer while its publisher starts. `failed` is tried again by the API, so it is on its way too.
- *  An answer that does not say (no `propagation`, or `unknown`) is taken as it stands. */
-export function stillOnWay(answer: unknown): boolean {
-  const p = rec(rec(answer)?.propagation);
-  if (!p) return false;
-  const some = (v: unknown) => typeof v === 'number' && v > 0;
-  const open = some(p.pending_count) || some(p.failed_count);
-  if (p.state === 'pending') return open || !some(p.target_count);
-  return (p.state === 'failed' || p.state === 'superseded') && open;
+/** What one visitor gets of one program: all of it, a part (`some`: the rules that say which), nothing, a question for the
+ *  password of another group, or not said by these rules. */
+export type Verdict = { is: 'all' | 'none' | 'asks' | 'unsaid' } | { is: 'some'; some: Grant[] };
+/** Stands for every program no rule names. */
+export const OTHER = '*';
+
+type Group = AccessRules['groups'][number];
+/** The ranges a group lets in: its own, or those among its sign-ins. */
+const spansOf = (g: Group): Span[] => (g.kind === 'ip' ? [g.range] : g.ranges ?? []).flatMap((r) => { const s = spanOf(r); return s ? [s] : []; });
+const holds = (outer: Span, inner: Span): boolean => outer[0] <= inner[0] && outer[1] >= inner[1];
+/** A group of an address range the proxy can't read: nobody is in it, and its rules count for nobody. */
+export const matchesNobody = (g: Group): boolean => g.kind === 'ip' && !g.rangeHidden && g.range !== EVERYONE_RANGE && spanOf(g.range) === null;
+/** The ranges that together hold every address, where no single one does ("0.0.0.0/1" with "128.0.0.0/1"): everybody comes
+ *  from one of them. Null: some address is in none. */
+export function everybodyIn(rules: AccessRules): Span[] | null {
+  const all = rules.groups.filter((g) => g.range !== EVERYONE_RANGE).flatMap(spansOf);
+  const outer = all.filter((x) => !all.some((y) => y !== x && holds(y, x) && !holds(x, y))).sort((a, b) => a[0] - b[0]);
+  let next = 0;
+  for (const x of outer) { if (x[0] > next) return null; next = Math.max(next, x[1] + 1); }
+  return next === 2 ** 32 ? outer : null;
+}
+const MOST_OPEN = ['all', 'some', 'asks', 'unsaid', 'none'] as const;
+
+/** What the rules let `who` open, decided in the order the proxy decides: everybody is in a group of every address, whatever
+ *  else they are in, an address is in every range that holds it, and any one group that opens a program is enough. Else a rule
+ *  of theirs that names it refuses it; else a password group's rule for it asks for that password; else the default holds. A
+ *  group's rule for a program goes before its rule for every program, which never opens the visit logs. `who`: the group they
+ *  are in; null: anybody at all. Somebody with a Hoody account is in every group that takes any account. `rules`: one whole
+ *  document (`counted`), the project's included. Where they may come from several ranges, it is what the most open of them
+ *  gives, never less. */
+export function letsIn(rules: AccessRules, who: string | null, program: string): Verdict {
+  const mine = rules.groups.find((g) => g.name === who);
+  // By address alone; nobody is in a range that can't be read, so what holds there is what holds for anybody.
+  const byRange = !!mine && !mine.rangeHidden && (mine.kind === 'ip' || !!mine.rangeOnly);
+  const from = byRange && mine.range !== EVERYONE_RANGE ? spansOf(mine) : [];
+  const name = byRange ? null : who;
+  const places = from.length ? from : name === null ? everybodyIn(rules) ?? [null] : [null];
+  return places.map((at) => letsFrom(rules, name, at, program)).sort((a, b) => MOST_OPEN.indexOf(a.is) - MOST_OPEN.indexOf(b.is))[0]!;
 }
 
-/** A computer's own read of its rules: the document, and whether it is still on its way. */
-export function ownRulesFrom(answer: unknown): AccessRules | null {
-  const rules = rulesFrom(answer);
-  return rules && stillOnWay(answer) ? { ...rules, onWay: true } : rules;
+/** `name`: the group whose sign-in they have; `from`: the range they come from. */
+function letsFrom(rules: AccessRules, name: string | null, from: Span | null, program: string): Verdict {
+  const own = (group: string, p: string) => rules.grants.find((g) => g.group === group)?.programs.find((x) => x.program === p);
+  const isLogs = program === 'logs';
+  const account = rules.groups.some((g) => g.name === name && g.kind === 'identity');
+  const isIn = (g: Group) => g.name === name || g.range === EVERYONE_RANGE || (account && !!g.anyAccount) || (from !== null && spansOf(g).some((s) => holds(s, from)));
+  const hasPassword = (g: Group) => g.kind === 'password' || (g.kind === 'mixed' && !g.noPassword);
+  const some: Grant[] = [];
+  let refused = false;
+  let asks = false;
+  for (const g of rules.groups) {
+    const p = own(g.name, program) ?? (isLogs ? undefined : own(g.name, OTHER));
+    // A program named without a value: the group has no say on it, its rule for every program neither.
+    if (!p || p.unset) continue;
+    if (!isIn(g)) { if (hasPassword(g) && (p.rule !== 'none' || p.empty)) asks = true; } else if (p.rule === 'all') return { is: 'all' };
+    // A part of the logs is no rule the proxy knows.
+    else if (p.rule === 'none' || isLogs) refused = true;
+    else some.push({ ...p, program });
+  }
+  if (some.length) return { is: 'some', some };
+  if (refused) return { is: 'none' };
+  if (asks) return { is: 'asks' };
+  if (rules.allowByDefault === null) return { is: 'unsaid' };
+  if (!rules.allowByDefault) return { is: 'none' };
+  if (isLogs) {
+    // An open default gives no logs where the rule for every program refuses, or asks for a password.
+    const stars = rules.groups.filter((g) => !own(g.name, 'logs') && own(g.name, OTHER) && !own(g.name, OTHER)?.unset);
+    const refuses = (g: Group) => { const p = own(g.name, OTHER); return p?.rule === 'none' && !p.empty; };
+    if (stars.some((g) => isIn(g) && !refuses(g))) return { is: 'all' };
+    if (stars.some(isIn)) return { is: 'none' };
+    if (stars.some((g) => hasPassword(g) && !refuses(g))) return { is: 'asks' };
+  }
+  return { is: 'all' };
 }
 
-/** How long rules may be on their way before the page says that they are late, in ms. */
-export const ON_WAY_LATE_MS = 60_000;
-/** The rules on their way as this page has seen them: the version, when it first read them so, and whether that is long ago. */
-export interface OnWay { version: number; since: number; late: boolean }
-/** What the page knows after a read at `at` (ms): null once nothing is on its way; another version starts its own wait. */
-export function onWayAfter(was: OnWay | null, rules: AccessRules | null | undefined, at: number): OnWay | null {
-  if (!rules?.onWay) return null;
-  if (was?.version !== rules.version) return { version: rules.version, since: at, late: false };
-  return was.late || at - was.since < ON_WAY_LATE_MS ? was : { ...was, late: true };
+/** All `who` gets: by program that a rule names, the visit logs, and every program no rule names. */
+export function allFor(rules: AccessRules, who: string | null): { other: Verdict; logs: Verdict; named: Array<{ program: string; v: Verdict }> } {
+  const there = new Set(rules.groups.map((g) => g.name));
+  const names = new Set(rules.grants.filter((g) => there.has(g.group)).flatMap((g) => g.programs.map((p) => p.program)));
+  names.delete(OTHER);
+  names.delete('logs');
+  return { other: letsIn(rules, who, OTHER), logs: letsIn(rules, who, 'logs'), named: [...names].map((program) => ({ program, v: letsIn(rules, who, program) })) };
 }
-
-/** Project rules from a computer's proxy_permissions_scope: 'project' or 'both' means the project has some. */
-export function projectRulesOf(scope: string | undefined): ProjectRules {
-  if (scope === 'project' || scope === 'both') return 'yes';
-  return scope === 'none' || scope === 'computer' ? 'no' : 'unknown';
-}
+const opensSome = (v: Verdict) => v.is === 'all' || v.is === 'some';
+/** Whether they get anything at all. */
+export const getsIn = (a: ReturnType<typeof allFor>): boolean => opensSome(a.other) || opensSome(a.logs) || a.named.some((x) => opensSome(x.v));
 
 /** The untouched open document: no group, no grant, default allow, proxy on, no hooks. */
 export function plainOpen(r: AccessRules): boolean {
@@ -310,6 +303,23 @@ export function modeOf(rules: AccessRules, project: ProjectRules): AccessMode {
   return shut ? { kind: 'private', ...sites } : { kind: 'anyone' };
 }
 
+/** Whether these rules are only what the choices of this page make: private, one address, a list of addresses, people and
+ *  keys with their programs, anyone, each also with websites open to everybody. Only then does the page say who is kept out
+ *  and what somebody can't open. In any other rules groups can overlap in ways it doesn't work out: it shows them as they
+ *  stand. `rules`: all that decide, a project's included; what a project doesn't tell is never plain. */
+export function isPlain(rules: AccessRules): boolean {
+  return modeOf({ ...rules, hooks: 0 }, 'no').kind !== 'advanced' && everybodyIn(rules) === null
+    && !rules.groups.some((g) => g.rangeHidden || g.theirs === 'unnamed' || matchesNobody(g));
+}
+
+/** Whether one login could stand in two groups that open different things. The API never tells a password or a key, so the
+ *  page can't see it: whoever has such a login may open more than each group's row says. */
+export function mayStandTwice(rules: AccessRules): boolean {
+  const opens = rules.groups.filter((g) => g.kind !== 'ip' && !isEveryone(g)).map((g) => JSON.stringify(
+    rules.grants.filter((x) => x.group === g.name).flatMap((x) => x.programs).map((p) => [p.program, p.rule, p.spec ?? '']).sort((a, b) => (`${a}` < `${b}` ? -1 : 1))));
+  return new Set(opens).size > 1;
+}
+
 /** The ranges a mode lets in when it is one of the two address choices; none otherwise. */
 export const rangesIn = (m: AccessMode | null): string[] => (m?.kind === 'ips' ? m.entries.map((e) => e.range) : m?.kind === 'myIp' ? [`${m.ip}/32`] : []);
 /** The websites a choice leaves open to everyone. */
@@ -319,9 +329,12 @@ export const sitesIn = (m: AccessMode): Site[] => ('sites' in m && m.sites ? m.s
 
 /** One summary sentence: a strings key (AccessDrawer.strings.en.json `sum.*`) and its values. */
 export interface SumLine {
-  key: 'sum.ownLead' | 'sum.anyone' | 'sum.anyoneGroups' | 'sum.only' | 'sum.nobody' | 'sum.sites' | 'sum.restIps' | 'sum.restGroups' | 'sum.restNobody' | 'sum.mixed' | 'sum.noDefault' | 'sum.off' | 'sum.offProject' | 'sum.projectToo' | 'sum.projectUnknown' | 'sum.hooks';
+  key: 'sum.ownLead' | 'sum.rules' | 'sum.rulesFor' |'sum.anyone' | 'sum.anyoneGroups' | 'sum.only' | 'sum.onlyIps' | 'sum.nobody' | 'sum.sites' | 'sum.restIps' | 'sum.restGroups' | 'sum.restNobody' | 'sum.mixed' | 'sum.noDefault' | 'sum.off' | 'sum.offProject' | 'sum.projectToo' | 'sum.projectUnknown' | 'sum.hooks';
   vars?: Record<string, string | number>;
 }
+
+/** The sentences that say of somebody that they are kept out. */
+const SAYS_SHUT: ReadonlySet<SumLine['key']> = new Set(['sum.only', 'sum.onlyIps', 'sum.nobody', 'sum.restIps', 'sum.restGroups', 'sum.restNobody']);
 
 /** Who can open the programs, in a few fixed sentences read straight from the document (the rules win over any
  *  Agent answer). Group names are masked like any id.
@@ -336,7 +349,22 @@ export function summaryOf(r: AccessRules, project: ProjectRules, subject: 'compu
   const computer = subject === 'computer';
   if (computer && project !== 'no') out.push({ key: 'sum.ownLead' });
   if (r.proxyOff) out.push({ key: computer ? 'sum.off' : 'sum.offProject' });
-  else if ((computer ? defaultOf(r, project) : r.allowByDefault) === true) out.push({ key: r.groups.length ? 'sum.anyoneGroups' : 'sum.anyone' });
+  else if ((computer ? defaultOf(r, project) : r.allowByDefault) === true) {
+    // Rules for every program can leave nothing of an open default, or only what a group of every address opens.
+    const one = { ...counted(r), allowByDefault: true };
+    const anybody = allFor(one, null);
+    const names = r.groups.filter((g) => getsIn(allFor(one, g.name))).map((g) => maskAddress(g.name));
+    if (!getsIn(anybody)) out.push(names.length === 0 ? { key: 'sum.nobody' } : { key: 'sum.only', vars: { groups: names.join(', '), count: names.length } });
+    else {
+      // "Anything else stays closed" holds only where the open default gives nobody more than the groups do.
+      const shut = allFor({ ...one, allowByDefault: false }, null);
+      const same = [anybody.other, anybody.logs, ...anybody.named.map((x) => x.v)].every((v, i) => opensSome(v) === opensSome([shut.other, shut.logs, ...shut.named.map((x) => x.v)][i]!));
+      out.push({ key: r.groups.length === 0 ? 'sum.anyone' : same && r.groups.some((g) => g.range === EVERYONE_RANGE) ? 'sum.mixed' : 'sum.anyoneGroups' });
+    }
+  }
+  else if (r.allowByDefault === false && (everybodyOpens(r) === 'all' || (everybodyIn(r) && allFor(counted(r), null).other.is === 'all'))) out.push({ key: 'sum.anyone' });
+  // Ranges that hold every address between them and open a part: a list of them would sound closed.
+  else if (r.allowByDefault === false && everybodyIn(r) && getsIn(allFor(counted(r), null))) out.push({ key: 'sum.mixed' });
   else if (r.allowByDefault === false && r.groups.some((g) => g.range === EVERYONE_RANGE)) {
     // Somebody is everyone: never "only members of ... everyone else is kept out". A choice with open websites says both
     // halves; any other such document is read in its rows.
@@ -350,9 +378,16 @@ export function summaryOf(r: AccessRules, project: ProjectRules, subject: 'compu
         : { key: 'sum.restNobody' });
     }
   } else if (r.allowByDefault === false) {
+    // A choice of addresses says the addresses: the names of its groups are the Hub's own, nobody chose them.
+    const ranges = rangesIn(modeOf({ ...r, hooks: 0 }, 'no'));
     const names = r.groups.map((g) => maskAddress(g.name));
-    out.push(names.length ? { key: 'sum.only', vars: { groups: names.join(', '), count: names.length } } : { key: 'sum.nobody' });
+    out.push(ranges.length ? { key: 'sum.onlyIps', vars: { ips: ranges.map(shownRange).join(', ') } } : names.length ? { key: 'sum.only', vars: { groups: names.join(', '), count: names.length } } : { key: 'sum.nobody' });
   } else out.push({ key: 'sum.noDefault' });
+  // Of rules this page doesn't make nobody is said to be kept out: only that anybody gets in, or that the rules decide.
+  if (out.some((l) => SAYS_SHUT.has(l.key)) && !isPlain(counted({ ...r, allowByDefault: computer ? defaultOf(r, project) : r.allowByDefault }))) {
+    const groups = r.groups.map((g) => maskAddress(g.name)).join(', ');
+    out.splice(0, out.length, ...out.filter((l) => l.key === 'sum.ownLead'), groups ? { key: 'sum.rulesFor', vars: { groups } } : { key: 'sum.rules' });
+  }
   if (computer && project === 'yes') out.push({ key: 'sum.projectToo' });
   if (computer && project === 'unknown') out.push({ key: 'sum.projectUnknown' });
   if (computer && r.hooks > 0) out.push({ key: 'sum.hooks', vars: { count: r.hooks } });

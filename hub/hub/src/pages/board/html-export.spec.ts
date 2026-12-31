@@ -43,7 +43,7 @@ test('the Board download obeys the program’s framing policy from disk, a web a
     });
     const tileName = 'Sample program';
     await gotoHub(page, '/board');
-    await page.getByRole('button', { name: strings['board.addProgram'] }).first().click(); // reason: the empty Board also exposes the add action in its toolbar
+    await page.getByRole('button', { name: strings['board.addProgram'], exact: true }).first().click(); // reason: the empty Board also exposes the add action in its toolbar
     await page.getByRole('row', { name: /^atlas/ }).click();
     await page.getByRole('button', { name: 'Addresses', exact: true }).click();
     await page.getByRole('row', { name: /^Web address/ }).click();

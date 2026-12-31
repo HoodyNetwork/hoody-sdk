@@ -1,6 +1,6 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  [✎ Compose]            │ ‹ Domains
- Computers             │     Mail                │ ada.example.test  ● Working                       [⋯]  [↻ Check now]
+ Computers             │     Email               │ ada.example.test  ● Working                       [⋯]  [↻ Check now]
  Files                 │   @ Addresses           │
  Bots                  │  ▌  Domains             │
 ▌Email               3 │     Forwarding          │ ┌──────────────────────────────────────────────────────────────────┐
@@ -10,8 +10,8 @@
  Vault                 │                         │ └──────────────────────────────────────────────────────────────────┘
                        │   Inboxes               │ ── Setup steps ─────────────────────────────────────────────────────
 On atlas ▾             │   A ada@hoody.email  2  │  ✓  Prove it's yours                                           Found
- Programs              │   A work@ada.hoody.… 1  │  ✓  Sign email                                               2 found
- Schedules             │   O orders@hoodymail.…  │  ✓  Receive email                                            2 found
+ Programs & apps       │   A work@ada.hoody.… 1  │  ✓  Sign email                                               2 found
+ Schedules             │   A alerts@hoodymail.…  │  ✓  Receive email                                            2 found
  Scripts               │                         │
  Logs                  │                         │ Help with these records
  Tunnels               │                         │ ▸ Can I remove the records later?

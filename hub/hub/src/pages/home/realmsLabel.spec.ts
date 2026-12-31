@@ -10,6 +10,9 @@ for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await gotoHub(page, '/home');
     const rows = page.locator('#hub-main button[data-realm]');
+    const more = page.getByRole('button', { name: strings['cards.show'] });
+    await more.or(rows.first()).first().waitFor();
+    if (await more.isVisible()) await more.click();
     await expect(rows.first()).toBeVisible();
     expect(await rows.count()).toBeGreaterThanOrEqual(3); // All realms plus two or more realms
     await expect(rows.first()).toHaveAccessibleName(new RegExp(`^${strings['realms.all']}`)); // "Showing" may follow

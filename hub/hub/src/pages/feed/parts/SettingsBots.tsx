@@ -1,5 +1,5 @@
 // Questions a day: one line per Bot of the Feed, its name at the left and the control beside it, and which Bots are in it.
-import { Outcome, SegmentedControl, SettingRow, Stack, TextButton, useStrings } from '@kit';
+import { Outcome, Select, SettingRow, Stack, TextButton, useStrings } from '@kit';
 import { useEffect, useRef, useState } from 'react';
 import { useBots } from '../bots';
 import { changes, refreshFeeds, useChange, type At } from '../data';
@@ -54,7 +54,7 @@ function DayRow({ feed, name, row }: { feed: string; name: string; row: Attached
     const timer = setTimeout(() => setDone(false), SAVED_MS);
     return () => clearTimeout(timer);
   }, [done]);
-  // A number of its own is a button as well, for this visit also after another one was pressed: one can go back to it.
+  // A number of its own is a choice as well, for this visit also after another one was pressed: one can go back to it.
   const [own] = useState(row.cardsDay);
   useEffect(() => { setAsked(undefined); }, [row.cardsDay]);
   const day = asked === undefined ? row.cardsDay : asked;
@@ -75,9 +75,10 @@ function DayRow({ feed, name, row }: { feed: string; name: string; row: Attached
       <div className={s.dayRow}>
         <div className={s.dayName}>
           <div data-literal="">{name}</div>
-          {day !== 0 && <div className={s.small}>{day === null ? t('set.day.some', { done: row.cardsToday }) : t('set.day.today', { done: row.cardsToday, count: day })}</div>}
+          {/* Only what there is to say: nothing asked yet needs no line at every Bot. */}
+          {day !== 0 && row.cardsToday > 0 && <div className={s.small}>{day === null ? t('set.day.some', { done: row.cardsToday }) : t('set.day.today', { done: row.cardsToday, count: day })}</div>}
         </div>
-        <div><SegmentedControl<string> label={t('set.day.of', { bot: name })} fit="content" items={all.map((n) => ({ id: dayId(n), label: n === 0 ? t('set.day.off') : n === null ? t('set.day.none') : String(n) }))} value={dayId(day)} isDisabled={change.running} onChange={(id) => void pick(id)} /></div>
+        <Select<string> letters={false} aria-label={t('set.day.of', { bot: name })} width="xs" options={all.map((n) => ({ value: dayId(n), label: n === 0 ? t('set.day.off') : n === null ? t('set.day.none') : t('set.day.count', { n }) }))} value={dayId(day)} isDisabled={change.running} onChange={(id) => void pick(id)} />
       </div>
       {day === 0 && <span className={s.small}>{t('set.day.offHelp')}</span>}
       {done && <Outcome outcome="done" doneText={t('set.saved')} />}

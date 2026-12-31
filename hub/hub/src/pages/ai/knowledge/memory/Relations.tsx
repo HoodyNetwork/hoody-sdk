@@ -8,10 +8,12 @@
 // An empty read that carries the agent's warning is a graph that could not be read: the table's error state with Try
 // again, in its own sentence (the kit's says the server could not be reached, and it was), and the banner names it,
 // never "no relations".
+import { useKnowledgeViews } from '../views';
 import {
-  AnatomySection, Band, DataTable, DetailBody, DetailHeader, Facts, ItemList, ListDetailPage, Stack, Tag, TextButton, createColumnHelper,
+  AnatomySection, Band, DataTable, Facts, ItemList, Stack, Tag, TextButton, createColumnHelper,
   formatDateTime, formatNumber, formatRelative, useDataView, useIsPhone, useSearch, useStrings, type Fact, type ItemProps,
 } from '@kit';
+import { OpenedBody as DetailBody, OpenedHead as DetailHeader, Place as ListDetailPage } from '../../place/Place';
 import { useMemo, useState, type ReactNode } from 'react';
 import { GRAPH_CHUNK, GRAPH_MAX, PAGE_SIZE, type GraphAt, type MemoryAt, useGraph } from './data';
 import { KindNote, NothingHere } from './Library';
@@ -49,6 +51,7 @@ export function graphNote(g: GraphPage | undefined, type = ''): 'unread' | 'part
 }
 
 export function Relations({ at, project, header, band, fold, kindFilter }: RelationsProps) {
+  const views = useKnowledgeViews('memory');
   const t = useStrings(strings);
   // The type is read from the URL in the same render (the filter's own key), as Records reads its store: the read and the
   // table's context follow it from the first render, so another type's rows are never handed to the table.
@@ -97,7 +100,7 @@ export function Relations({ at, project, header, band, fold, kindFilter }: Relat
   // A short answer (a saved copy holds only the most-linked entities) has nothing more to give for a higher limit.
   const canReadMore = g !== undefined && g.nodes.length >= limit && limit < GRAPH_MAX;
   return (
-    <ListDetailPage
+    <ListDetailPage views={views}
       mode="side"
       storageKey="ai-memory"
       // Beside the title, not in the subtitle: a clamped subtitle cuts its end off on a phone.

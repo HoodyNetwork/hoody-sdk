@@ -1,0 +1,29 @@
+/* Name, computer, program: three places on one line that runs down beside the fields, filled from the start to the end. */
+.line { display: grid; gap: var(--sp-5); max-inline-size: 560px; margin: 0; padding: 0; list-style: none; }
+.stop { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: var(--sp-4); min-inline-size: 0; }
+.mark { display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); color: var(--hx-ink); }
+.stop:not([data-filled]) .mark svg { opacity: .4; }
+.stop:not(:last-child) .mark::after { flex: 1; inline-size: 2px; margin-block-end: calc(-1 * var(--sp-3)); background: var(--hx-line-strong); content: ''; }
+.stop[data-leads]:not(:last-child) .mark::after { background: var(--hx-ink); }
+.hold { display: grid; gap: var(--sp-1); align-content: start; min-inline-size: 0; }
+.label { color: var(--hx-muted-text); font: var(--t-body); overflow-wrap: anywhere; }
+.name { font: 600 20px/28px var(--font-text); letter-spacing: -.02em; overflow-wrap: anywhere; }
+
+.steps { display: grid; gap: var(--sp-4); margin: 0; padding: 0; list-style: none; }
+.steps li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: var(--sp-3); align-items: start; font: var(--t-body); overflow-wrap: anywhere; }
+.count { display: grid; place-items: center; block-size: 24px; border: var(--bw) solid var(--hx-line-strong); border-radius: var(--r-round); color: var(--hx-ink); font: var(--t-body-strong); }
+
+/* Paid until, price, auto-renew: under the three stops of the way, in the same three columns; on a phone a line each. */
+.glance { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); inline-size: 100%; margin: 0; }
+.glance div { display: grid; gap: var(--sp-1); align-content: start; min-inline-size: 0; padding-inline-end: var(--sp-6); }
+.glance dt { color: var(--hx-muted-text); font: var(--t-body); overflow-wrap: anywhere; }
+.glance dd { margin: 0; font: var(--t-body-strong); overflow-wrap: anywhere; }
+
+@container content (width < 700px) {
+  .glance { grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); }
+  .glance div { grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-4); padding: 0; }
+}
+
+/* The cards of the tab keep a width one can read and fill, however wide the page is. */
+.page { display: grid; gap: var(--sp-6); max-inline-size: 1240px; min-inline-size: 0; }
+.picture { display: grid; place-items: center; }

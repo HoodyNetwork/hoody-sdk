@@ -1,0 +1,738 @@
+/* The Bots lead: a row of them, and under the chosen one its question beside what was made (Bots.tsx, Run.tsx). */
+.lead {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-block-size: 0;
+  padding: var(--sp-4) var(--sp-6) var(--sp-5);
+}
+
+/* Not on a wide page these two draw nothing of their own. */
+.plain {
+  display: contents;
+}
+
+/* ── the row ── */
+.row {
+  display: grid;
+  flex: none;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: var(--sp-3);
+}
+
+.bot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  box-sizing: border-box;
+  min-inline-size: 0;
+  margin-block-end: var(--sp-3);
+  padding: var(--sp-3);
+  border: var(--bw) solid var(--hx-line);
+  border-radius: var(--r-card);
+  background: transparent;
+  color: var(--hx-muted-text);
+  font: var(--t-body);
+  text-align: start;
+  cursor: pointer;
+}
+
+.bot[data-hovered]:not([data-open]) {
+  border-color: var(--hx-line-strong);
+  background: var(--hx-hover);
+}
+
+.bot[data-focus-visible] {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* The chosen one is one piece with what is open under it: its corners there are square in every look (--r-0 is round in some). */
+.bot[data-open] {
+  z-index: var(--z-raised);
+  margin-block-end: calc(var(--bw) * -1);
+  padding-block-end: calc(var(--sp-3) * 2);
+  border-color: var(--hx-line-strong);
+  border-block-end-color: var(--hx-card);
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+  background: var(--hx-card);
+}
+
+.figure {
+  --figure: 64px;
+
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--figure);
+  block-size: var(--figure);
+}
+
+.figure.figure > *,
+.figure.figure > * > svg {
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.words {
+  display: grid;
+  flex: 1 1 0;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+.name {
+  overflow: hidden;
+  color: var(--hx-title);
+  font: var(--t-heading);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.says {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.mark {
+  justify-self: start;
+  max-inline-size: 100%;
+  color: var(--hx-ink);
+  font: var(--t-small);
+}
+
+/* Longer words take a second line, never the tile's edge. */
+.mark.mark > * {
+  white-space: normal;
+}
+
+/* Yellow says what to press now: only the open Bot's mark has it. */
+.mark[data-yellow] {
+  padding: 1px var(--sp-2);
+  border-radius: var(--r-1);
+  background: var(--hx-acc);
+  color: var(--hx-acc-ink);
+}
+
+.mark[data-yellow] > * > :first-child {
+  display: none;
+}
+
+/* Many: small places in as many rows as they need, and the chosen one is marked by its edge. */
+.row[data-many] {
+  grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+  grid-auto-flow: row;
+  gap: var(--sp-2);
+  margin-block-end: var(--sp-3);
+}
+
+.row[data-many] .bot {
+  gap: var(--sp-2);
+  margin: 0;
+  padding: var(--sp-2);
+  border-radius: var(--r-card);
+}
+
+.row[data-many] .bot[data-open] {
+  border-color: var(--hx-ink);
+}
+
+.row[data-many] .figure {
+  --figure: 32px;
+}
+
+.whose .figure {
+  --figure: 40px;
+}
+
+.row[data-many] .name {
+  font: var(--t-body-strong);
+}
+
+.row[data-many] .says {
+  display: none;
+}
+
+/* ── the open one ── */
+.row:has(> .bot:first-child[data-open]):not([data-many]) + .open {
+  border-start-start-radius: 0;
+}
+
+.row:has(> .bot:last-child[data-open]):not([data-many]) + .open {
+  border-start-end-radius: 0;
+}
+
+.open.open.open.open {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: var(--sp-6);
+  box-sizing: border-box;
+  min-block-size: 0;
+  padding: var(--sp-5);
+  border: var(--bw) solid var(--hx-line-strong);
+  border-radius: var(--r-card);
+  background: var(--hx-card);
+}
+
+.ask {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+  min-inline-size: 0;
+}
+
+.ask > [data-feed-cards] {
+  flex: 1 1 auto;
+  max-block-size: 640px;
+}
+
+/* Words and up to three answers need no more: the last answers stand right under them. */
+.ask:has([data-now] > [data-plain]):not(:has([data-now] [data-feed-answers] > :nth-child(4))) > [data-feed-cards] {
+  max-block-size: 460px;
+}
+
+/* All is answered: a few words, and the last answers right under them. */
+.ask:has([data-feed-end][data-now]) > [data-feed-cards] {
+  max-block-size: 300px;
+}
+
+.open.open.open.open.open.open [data-feed-end-card] > * {
+  padding-inline: 0;
+}
+
+/* The question lies on the panel itself: no card in a card, and nobody is named twice. */
+.open.open.open.open.open.open [data-feed-stop] > * {
+  padding-inline: 0;
+  background: none;
+  clip-path: none;
+}
+
+.open.open.open.open.open.open [data-feed-stop] > *::before {
+  content: none;
+}
+
+.open.open.open.open.open.open [data-feed-stop] > [data-feed-card] {
+  padding-block: 0 var(--sp-3);
+}
+
+.open.open.open.open.open.open :is([data-feed-whose], [data-feed-asker]) {
+  display: none;
+}
+
+/* Nothing else stands in that row: it goes with them. */
+.open.open.open.open.open.open [data-feed-card] > :has(> [data-feed-asker]):not(:has(> :nth-child(3))) {
+  display: none;
+}
+
+/* Words alone begin at the top. */
+.open.open.open.open.open.open [data-feed-card] > :has([data-feed-question]):not(:has([data-real])) {
+  flex: none;
+}
+
+/* None of the answers is marked before it is pressed. In my words, Ignore and Later belong to them: they stand right below, and height
+   that is left over comes after them. */
+.open.open.open.open.open.open [data-plain] > [data-feed-answers] {
+  flex: 0 1 auto;
+
+  /* What the question above and the last row below leave, shared by the answers. One line of words needs no more than this. */
+  grid-auto-rows: minmax(max-content, clamp(52px, (100cqh - 200px) / var(--many, 3) - var(--sp-3), 72px));
+}
+
+.open.open.open.open.open.open [data-answer-go] {
+  background: none;
+  color: var(--hx-muted-text);
+}
+
+/* That the open Bot waits for an answer is said on its mark. */
+.foot [data-feed-line='nothing'][data-sign='needs'] {
+  visibility: hidden;
+}
+
+/* Who asks, where many small places stand above. */
+.whose {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-3);
+  padding-block-end: var(--sp-3);
+}
+
+.trail {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-block-size: 0;
+}
+
+.foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  min-block-size: 44px;
+  padding-block-start: var(--sp-3);
+  border-block-start: var(--bw) solid var(--hx-line);
+}
+
+.foot > :first-child {
+  flex: 1 1 0;
+  min-inline-size: 0;
+}
+
+.places {
+  display: flex;
+  flex: none;
+  gap: var(--sp-5);
+  font: var(--t-body-strong);
+}
+
+/* ── a new Feed: the first question on the left, on the right what an answer does, then the draft it writes ── */
+.start.start.start.start {
+  /* The panel has the inset already. */
+  --edge: 0px;
+
+  margin: 0;
+}
+
+.lead:has(> .start) {
+  padding-inline: 0;
+}
+
+.start.start.start.start > :is([data-feed-left], [data-feed-sheet]) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.start.start.start.start > [data-feed-left] :is([data-feed-place], [data-feed-place] > * > *) {
+  background: none;
+}
+
+/* Both sides begin on one line. */
+.start.start.start.start [data-feed-card] > :first-child,
+.start.start.start.start [data-feed-card] > :first-child > [data-bar-beside] {
+  padding-block-start: 0;
+}
+
+.tryOut {
+  min-block-size: 0;
+  min-inline-size: 0;
+  overflow-y: auto;
+}
+
+/* It lies on the panel itself, and its page takes the height there is. */
+.tryOut.tryOut [data-try-card] {
+  box-sizing: border-box;
+  grid-template-rows: auto minmax(200px, 1fr) auto auto auto;
+  min-block-size: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.tryOut.tryOut [data-try-card] > :nth-child(2) {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+
+/* ── what was made ── */
+.made {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  min-block-size: 0;
+  min-inline-size: 0;
+}
+
+.madeHead {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--sp-3);
+}
+
+.madeTitle {
+  margin: 0;
+  color: var(--hx-title);
+  font: var(--t-section);
+}
+
+.folder {
+  order: 1;
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  margin-inline-end: auto;
+}
+
+.cause {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-3);
+  margin: 0;
+  color: var(--hx-ink);
+  font: var(--t-body);
+}
+
+.cause > b {
+  padding: 2px var(--sp-3);
+  border-radius: var(--r-1);
+  background: var(--hx-fill);
+  font: var(--t-body-strong);
+}
+
+.large {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-block-size: 200px;
+}
+
+.frame {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-block-size: 0;
+}
+
+.frame.frame > * {
+  flex: 1 1 0;
+  max-block-size: none;
+  margin: 0;
+}
+
+.under {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+.underWords,
+.thingWords {
+  display: grid;
+  min-inline-size: 0;
+  color: var(--hx-muted-text);
+  font: var(--t-small);
+}
+
+.underWords > *,
+.thingWords > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.underWords > b,
+.thingWords > b {
+  color: var(--hx-ink);
+  font: var(--t-body-strong);
+}
+
+.small {
+  display: grid;
+  flex: none;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: var(--sp-3);
+  padding-block-start: var(--sp-3);
+  border-block-start: var(--bw) solid var(--hx-line);
+}
+
+.thing {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-block-size: 44px;
+  padding: 0 var(--sp-2);
+  border: 0;
+  border-radius: var(--r-1);
+  background: transparent;
+  text-align: start;
+  cursor: pointer;
+}
+
+.thing > svg {
+  flex: none;
+}
+
+.thing[data-hovered] {
+  background: var(--hx-hover);
+}
+
+.thing[data-focus-visible] {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.none {
+  display: grid;
+  flex: 1 1 auto;
+  align-content: center;
+  justify-items: center;
+  gap: var(--sp-2);
+  min-block-size: 160px;
+  padding: var(--sp-5);
+  border: var(--bw) solid var(--hx-line-strong);
+  border-radius: var(--r-card);
+  color: var(--hx-muted-text);
+  font: var(--t-body);
+  text-align: center;
+}
+
+/* The questions that come next stand under it. */
+.none[data-low] {
+  flex: none;
+}
+
+.told {
+  flex: 1 1 0;
+  min-block-size: 0;
+  margin-inline: calc(-1 * var(--sp-3));
+  padding-inline: var(--sp-3);
+  overflow: hidden;
+}
+
+.told > h3 {
+  margin: 0;
+  padding-block: var(--sp-4) var(--sp-1);
+  color: var(--hx-muted-text);
+  font: var(--t-small);
+}
+
+.none > strong {
+  color: var(--hx-title);
+  font: var(--t-section);
+}
+
+.next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+  font: var(--t-body);
+}
+
+/* ── wide windows: larger, never emptier ── */
+@container feedpage (width >= 1500px) {
+  .bot {
+    padding: var(--sp-4) var(--sp-5);
+  }
+
+  .row:not([data-many]) .figure {
+    --figure: 96px;
+  }
+
+  .row[data-many] {
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  }
+
+  .row[data-many] .figure {
+    --figure: 40px;
+  }
+
+  .says,
+  .cause,
+  .cause > b {
+    font-size: 16px;
+    line-height: 22px;
+  }
+
+  .open.open.open.open {
+    gap: var(--sp-9);
+    padding: var(--sp-6);
+  }
+}
+
+/* ── a phone, or a narrow window: the row can be pushed, the question stands under it as ever ── */
+.slim {
+  flex: none;
+  padding: var(--sp-2) var(--sp-4) 0;
+  overflow: auto hidden;
+  scrollbar-width: none;
+}
+
+.slim .row {
+  grid-template-columns: none;
+  grid-auto-columns: minmax(104px, 1fr);
+  grid-auto-flow: column;
+  gap: var(--sp-2);
+  margin: 0;
+}
+
+.slim .row .bot {
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: var(--sp-2) var(--sp-1);
+  border-radius: var(--r-card);
+  text-align: center;
+}
+
+.slim .row .bot[data-open] {
+  border-color: var(--hx-ink);
+}
+
+.slim .row .figure {
+  --figure: 40px;
+}
+
+.slim .row .words {
+  flex: none;
+  justify-items: center;
+  inline-size: 100%;
+}
+
+/* The open one's place says who asks: its name does not stand again on the card. */
+.slim ~ .plain [data-feed-card] > :has(> [data-feed-asker]):not(:has(> :nth-child(3))) {
+  display: none;
+}
+
+.now {
+  flex: none;
+  padding-inline: var(--sp-4);
+}
+
+/* What the last answer changed stays in sight under the question. */
+.strip {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-4);
+  border-block-start: var(--bw) solid var(--hx-line);
+  background: var(--hx-card);
+}
+
+.stripWords {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+.stripWords > .cause {
+  font: var(--t-small);
+}
+
+.stripWords > .cause > b {
+  padding: 0 var(--sp-2);
+  font: var(--t-small);
+  font-weight: var(--fw-semibold);
+}
+
+/* The line names what was made already; without one the title stands alone. */
+.stripWords > .cause + .stripTitle {
+  display: none;
+}
+
+/* Nothing was made: the answer, under it its question, and at the end what became of it. */
+.strip > .cause {
+  display: grid;
+  flex: 1 1 0;
+  justify-items: start;
+  gap: var(--sp-half);
+  min-inline-size: 0;
+  font: var(--t-small);
+}
+
+.strip > .cause > * {
+  box-sizing: border-box;
+  max-inline-size: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.strip > .cause > b {
+  padding: 0 var(--sp-2);
+  font: var(--t-small);
+  font-weight: var(--fw-semibold);
+}
+
+.stripTitle {
+  overflow: hidden;
+  font: var(--t-body-strong);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* None of the answers is marked before it is pressed, here as on a wide page. */
+.slim ~ .plain [data-answer-go][data-answer-go][data-answer-go] {
+  background: none;
+  color: var(--hx-muted-text);
+}
+
+.slim .row .name {
+  max-inline-size: 100%;
+  font: var(--t-body-strong);
+}
+
+.slim .row .says {
+  display: none;
+}
+
+.slim .row .mark {
+  justify-self: center;
+}
+
+/* Words without a sign: the narrow place holds them in one line. */
+.slim .row [data-state='rest'] .mark > * > :first-child {
+  display: none;
+}
+
+/* A phone with little height: the figure stands beside its name and not over it, and the height goes to the question. */
+@container feedpage ((width < 760px) and (height < 760px)) {
+  .slim {
+    padding-block: 0 var(--sp-1);
+  }
+
+  .slim .row {
+    grid-auto-columns: minmax(152px, 1fr);
+  }
+
+  .slim .row .bot {
+    flex-direction: row;
+    gap: var(--sp-2);
+    padding: var(--sp-1) var(--sp-2);
+    text-align: start;
+  }
+
+  .slim .row .figure {
+    --figure: 32px;
+  }
+
+  .slim .row .words {
+    flex: 1 1 auto;
+    gap: 0;
+    justify-items: start;
+    inline-size: auto;
+  }
+
+  .slim .row .mark {
+    justify-self: start;
+  }
+
+  .strip {
+    padding-block: var(--sp-1);
+  }
+}

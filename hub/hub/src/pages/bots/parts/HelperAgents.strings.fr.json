@@ -1,6 +1,6 @@
 {
-  "what": "Un Bot est quelqu’un à qui vous continuez de parler. Un agent est un rôle dans lequel travaillent ses agents auxiliaires.",
-  "see": "Voir les agents",
-  "model": "Un modèle choisi pour les agents auxiliaires passe avant celui d’un agent.",
-  "default": "Un agent auxiliaire prend le rôle de l’agent par défaut, sauf si vous en demandez un autre à votre Bot."
+  "what": "Un rôle indique ce qu’un agent auxiliaire sait faire et les outils dont il dispose.",
+  "see": "Voir les rôles",
+  "model": "Un modèle choisi pour les agents auxiliaires passe avant celui d’un rôle.",
+  "default": "Un agent auxiliaire prend le rôle par défaut, sauf si vous en demandez un autre à votre Bot."
 }

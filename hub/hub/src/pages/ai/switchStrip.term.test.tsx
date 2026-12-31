@@ -7,17 +7,17 @@ import { renderPage, type PageSession } from '../../../scripts/term/render';
 let s: PageSession | null = null;
 afterEach(() => { s?.close(); s = null; });
 
-const SWITCH = /Chats +▌?Agents +▌?Automations +▌?Knowledge +▌?Settings/;
+const SWITCH = /Chats +(?:! +)?▌?Agent roles +▌?Automations +▌?Knowledge +▌?Settings/;
 
 test('agents screen at 120x40: the switcher strip is on top, Agents marked', async () => {
   s = await renderPage({ page: 'ai', path: '/ai/agents', fx: null, cols: 120, rows: 40 });
   const frame = await s.settle();
   expect(frame).toMatch(SWITCH);
-  expect(frame).toContain('▌Agents');
+  expect(frame).toContain('▌Agent roles');
   expect(s.failures).toEqual([]);
 }, 180_000);
 
-test('skills screen at 80x24: the switcher strip, then the Knowledge index', async () => {
+test('skills screen at 80x24: the switcher strip, Knowledge marked, then the ways to Skills, Instructions and Memory', async () => {
   s = await renderPage({ page: 'ai', path: '/ai/knowledge/skills', fx: null, cols: 80, rows: 24 });
   const lines = (await s.settle()).split('\n');
   const sw = lines.findIndex((l) => SWITCH.test(l));

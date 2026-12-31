@@ -10,8 +10,8 @@ import strings from './strings.en.json';
 const LANES = ['chat', 'decisions', 'search', 'speech', 'transcription'] as const;
 const laneName = (l: (typeof LANES)[number]) => strings[`aiu.lane.${l}`];
 /** The fixture's Plus server (n12) and its included AI, which must not be cut. */
-/** Each fixture server's AI usage action: an upgrade where a bigger plan exists, else See plans; none for the server whose
- * usage could not be read. */
+/** Each fixture server's AI usage action: an upgrade where a bigger plan exists, else See plans; none for a whole machine,
+ * which has the largest allowance. */
 const ACTIONS: Record<string, string | null> = {
   'Swift Otter': strings['up.button'], // the chip button reads Upgrade; its name carries the server
   'Calm Falcon': strings['up.button'],
@@ -88,7 +88,7 @@ for (const z of SIZES) {
     test.use({ viewport: { width: z.w, height: z.h } });
 
     test('no text on the page is cut, the AI usage tier multiplier and the unreadable-server note included', async ({ page }) => {
-      await gotoHub(page, '/billing?view=wallet');
+      await gotoHub(page, '/billing?view=wallet', { state: 'usage-unread' });
       const usage = page.locator('[data-section="usage"] [data-usage]');
       await expect(usage).toBeVisible();
       await ready(page);
@@ -126,7 +126,7 @@ for (const z of SIZES) {
       });
     } else {
       test('every AI usage card names every lane; a server that could not be read says so instead', async ({ page }) => {
-        await gotoHub(page, '/billing?view=wallet');
+        await gotoHub(page, '/billing?view=wallet', { state: 'usage-unread' });
         const rows = page.locator('[data-section="usage"] [data-usage="cards"] tbody [role="row"]');
         await expect(rows.first()).toBeVisible();
         const cards = await rows.evaluateAll((els) => els.map((e) => e.textContent ?? ''));
@@ -139,7 +139,7 @@ for (const z of SIZES) {
           }
           for (const l of LANES) expect(text, laneName(l)).toContain(laneName(l));
         }
-        expect(unread).toBeLessThan(cards.length);
+        expect(unread).toBe(1);
         // Every card keeps its server's action.
         await expectActions(page, rows);
       });

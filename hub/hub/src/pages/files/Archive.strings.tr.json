@@ -28,10 +28,10 @@
   "extract.taken": "Bu adda bir klasör artık var. Kullanılabilecek bir sonraki ad otomatik girildi.",
   "extract.unread": "Klasör kontrol edilemedi. Tekrar deneyin.",
   "extract.noName": "Kullanılabilir klasör adı yok. Bir ad yazın.",
-  "extract.off": "Bu bilgisayarda arşivden çıkarma kapalı",
+  "extract.off": "{{name}} üzerinde arşivden çıkarma kapalı",
   "extract.checking": "Çıkarma ayarı kontrol ediliyor",
   "extract.offTop": "Kök klasörde arşivden çıkarma yapılamaz. Arşivi önce bir klasöre taşıyın.",
-  "extract.changesOff":"Bu Hub oturumunda değişiklik yapma kapalı.",
+  "extract.changesOff": "Bu Hub oturumunda değişiklik yapma kapalı.",
   "extract.done_one": "{{dest}} konumuna {{count}} dosya çıkarıldı.",
   "extract.done_other": "{{dest}} konumuna {{count}} dosya çıkarıldı.",
   "extract.skipped_one": "{{count}} öğe çıkarılmadı.",
@@ -47,5 +47,13 @@
   "held.extract": "{{name}} arşivini {{dest}} konumuna çıkarma işlemi yapılmış olabilir. Klasöre bakın.",
   "held.stop": "Takibi bırak",
   "held.stopTitle": "Çıkarma takibini bırakalım mı?",
-  "held.stopBody": "Hub işlemi kontrol etmeyi bırakır. İşlem yapılmış olabilir. {{dest}} konumuna bakın."
+  "held.stopBody": "Hub işlemi kontrol etmeyi bırakır. İşlem yapılmış olabilir. {{dest}} konumuna bakın.",
+  "extract.running_one": "Şu ana kadar {{count}} dosya.",
+  "extract.running_other": "Şu ana kadar {{count}} dosya.",
+  "extract.stop": "Durdur",
+  "extract.stopping": "Durduruluyor…",
+  "extract.stopFailed": "Durdurulamadı. Yeniden deneyin.",
+  "extract.stopped": "{{name}} çıkarma işlemi durduruldu.",
+  "extract.stoppedClean": "Hiçbir şey saklanmadı.",
+  "held.running": "{{name}}, {{dest}} içine çıkarılıyor."
 }

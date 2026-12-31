@@ -1,0 +1,56 @@
+/* The sample's drawn web pages. 1em is 16 of the 1100 px a real browser's window is wide (inside/start.ts SCREEN), so their
+   words are as small in a tile as a real page's. */
+
+.frame { position: absolute; inset: 0; container-type: inline-size; overflow: hidden; background: var(--hx-card); }
+.frame img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; object-position: top; }
+.frame .dark { display: none; }
+:global(:root[data-hx-theme="dark"]) .frame .dark { display: block; }
+:global(:root[data-hx-theme="dark"]) .frame .light { display: none; }
+
+.page { display: flex; flex-direction: column; gap: 1.1em; box-sizing: border-box; block-size: 100%; padding: 0 2.4em 1.6em; color: var(--hx-ink); font: 400 1.4545cqi/1.45 var(--font-text); text-align: start; }
+.page :is(h4, h5, p, pre) { margin: 0; }
+.page h4:first-of-type { font: 600 1.7em/1.25 var(--font-text); letter-spacing: -.02em; }
+.page h5, .page h4 ~ h4 { color: var(--hx-muted-text); font: 500 1em/1.4 var(--font-text); }
+.page i { color: var(--hx-muted-text); font-style: normal; }
+.page pre { display: grid; overflow: hidden; padding: .8em 1em; border-radius: .4em; background: var(--hx-bg); font: 400 .95em/1.6 var(--font-mono); }
+
+.top { margin-inline: -2.4em; padding: .8em 2.4em; border-block-end: 1px solid var(--hx-line); background: var(--hx-bg); font-weight: 600; }
+.tabs { display: flex; gap: 1.6em; color: var(--hx-muted-text); }
+.tabs :first-child { color: var(--hx-ink); font-weight: 600; box-shadow: 0 .3em 0 -1px var(--hx-r-orange); }
+.table { border: 1px solid var(--hx-line); border-radius: .4em; }
+.table p, .figures { display: grid; grid-template-columns: 11em 1fr auto; gap: 1em; }
+.table p { padding: .45em .9em; }
+.beside, .split { display: grid; grid-template-columns: 1fr 15em; gap: 2.4em; }
+.about { display: grid; align-content: start; gap: .9em; }
+.about p { display: flex; justify-content: space-between; }
+.table p + p { border-block-start: 1px solid var(--hx-line); }
+.table b, .about b { font-weight: 500; }
+.table span { overflow: hidden; color: var(--hx-muted-text); text-overflow: ellipsis; white-space: nowrap; }
+.good { color: var(--hx-ok); font-weight: 500; }
+
+.split { grid-template-columns: 12em minmax(0, 44em); }
+.nav { display: grid; align-content: start; gap: .5em; color: var(--hx-muted-text); }
+.nav [data-on] { color: var(--hx-blue); font-weight: 600; }
+.text { display: grid; align-content: start; gap: .8em; }
+
+.figures { grid-template-columns: repeat(4, 1fr); }
+.figures p { display: grid; padding: .7em 1em; border: 1px solid var(--hx-line); border-radius: .4em; }
+.figures span, .about span { color: var(--hx-muted-text); }
+.figures b { font: 600 2em/1.2 var(--font-text); }
+.bars { flex: 1 1 0; inline-size: 100%; min-block-size: 0; fill: var(--hx-blue); }
+.bars [data-high] { fill: var(--hx-danger-text); }
+
+.query { max-inline-size: 38em; margin-block-start: 1.4em; padding: .7em 1.2em; border: 1px solid var(--hx-line-strong); border-radius: 2em; }
+.results { display: grid; gap: .8em; }
+.results p { display: grid; }
+.results i { font-size: .85em; }
+.results b { color: var(--hx-blue); font: 500 1.25em/1.35 var(--font-text); }
+
+.line { color: var(--hx-muted-text); }
+.page [data-sign="+"] { color: var(--hx-ok); }
+.page [data-sign="-"] { color: var(--hx-danger-text); }
+.button { align-self: start; padding: .5em 1.6em; border-radius: .4em; background: var(--hx-ok); color: var(--hx-card); font-weight: 600; }
+
+.page[data-kind="check"] { align-items: center; justify-content: center; padding-block: 0; text-align: center; }
+.box { display: flex; align-items: center; gap: .8em; inline-size: 15em; margin-block-start: .8em; padding: 1em; border: 1px solid var(--hx-line-strong); border-radius: .3em; }
+.box i { inline-size: 1.5em; block-size: 1.5em; border: 2px solid var(--hx-muted-text); border-radius: .2em; }

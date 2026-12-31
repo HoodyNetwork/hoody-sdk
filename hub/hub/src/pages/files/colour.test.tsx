@@ -28,7 +28,7 @@ describe('files: each pane picker shows its computer’s colour', () => {
     expect(markIn(b)).toBeNull();
     await userEvent.click(b);
     const list = await screen.findByRole('dialog', { name: paneLabel('pane.b') });
-    const row = (name: string) => within(list).getByRole('radio', { name: new RegExp(`^${name}\\b`) });
+    const row = (name: string) => within(list).getByRole('option', { name: new RegExp(`^${name}\\b`) });
     expect(markIn(row('cedar'))).toBeNull();
     expect(markIn(row('atlas'))?.dataset.computerColor).toBe('#3B82F6');
     for (const el of document.querySelectorAll<HTMLElement>('[style]')) expect(el.getAttribute('style') ?? '').not.toContain('url(');

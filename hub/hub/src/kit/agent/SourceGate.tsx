@@ -4,7 +4,7 @@
 // card is the same decision, and both cards go with the request. What may be decided is the source's word (`can`), asked for this
 // very request when the card is drawn and again at the press.
 import { useContext } from 'react';
-import { GateCard } from './GateCard';
+import { GateCard, type CardProps } from './GateCard';
 import { chatGateKey, GateDraftKey, GateDrafts } from './gateDraft';
 import { gateIdOf, isActive, type ActiveSource, type Answer, type ConversationSource, type ConvSnapshot, type GateEntry } from './source';
 import { useStrings } from '../strings';
@@ -31,12 +31,14 @@ export interface SourceGateProps {
   armed: () => boolean;
   /** Counted up each time the person asks to go to this card (GateCard `asked`). Absent: the host's context says it. */
   asked?: number;
+  /** Which of several requests this is (GateCard `place`). */
+  place?: CardProps['place'];
   /** Sends an answer and keeps the typed words when the question was already answered (notUsed.ts). */
   onAnswer: (g: GateEntry, a: Answer) => void;
 }
 
 /** Draw one request of a conversation and answer it there. */
-export function SourceGate({ source, g, snap, stopping, canStop, typing, armed, asked, onAnswer }: SourceGateProps) {
+export function SourceGate({ source, g, snap, stopping, canStop, typing, armed, asked, place, onAnswer }: SourceGateProps) {
   const t = useStrings(strings);
   const why = useWhy();
   const drafts = useContext(GateDrafts);
@@ -63,6 +65,7 @@ export function SourceGate({ source, g, snap, stopping, canStop, typing, armed, 
     <DraftKey value={draftKey}>
     <GateCard
       key={id}
+      {...('sid' in source.ref ? { request: `${source.ref.sid}:${g.ref.id}:${g.ref.generation}` } : {})}
       gate={g.gate}
       declineRefused={g.declineRefused}
       answerRefused={g.answerRefused}
@@ -74,10 +77,12 @@ export function SourceGate({ source, g, snap, stopping, canStop, typing, armed, 
       held={g.held}
       helper={g.helper ? { name: g.helperName ?? '' } : false}
       unavailable={unavailable}
+      passing={!cap.ok && cap.reason === 'loading'}
       hold={holdOf(cap)}
       canStop={canStop}
       typing={typing}
       {...(asked === undefined ? {} : { asked })}
+      {...(place ? { place } : {})}
       onDecide={(choice, reason) => { if (!ending && armed() && may(action)) void (source as ActiveSource).decide(g.ref, { choice, reason }); }}
       onAnswer={(a) => { if (!ending && armed() && may(action)) onAnswer(g, a); }}
       onDecline={snap.facts.skipQuestion && action === 'answer' && snap.gates.length === 1 && !g.helper && may('answer') && source.can('followUp').ok

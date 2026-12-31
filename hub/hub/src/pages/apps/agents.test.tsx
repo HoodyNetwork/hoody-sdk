@@ -13,7 +13,10 @@ import type { RunOpen, RunProgress, RunResult, Target } from '@core';
 import { useCurrentComputer } from '@core';
 import { useState, type ReactNode } from 'react';
 import { Icon, type PageManifest } from '@kit';
-import { act, render, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { act, render, screen, userEvent, waitFor, within, renderPage as renderAny } from '@app/testing';
+import { onMany } from './launch/renderMany';
+
+const renderPage = onMany(renderAny);
 import type * as Data from './data';
 import type * as Fixtures from '@app/fixtures';
 import type * as Logic from './logic';

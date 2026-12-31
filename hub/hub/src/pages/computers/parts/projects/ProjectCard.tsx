@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
+import { hostEnv } from '@core';
 import { ComputerRows, CutFrame, Disclosure, Icon, InlineActions, Link, Popover, Row, RowNote, Tag, TextButton, Tooltip, useContainerNarrow, useStrings } from '@kit';
-import { handleOf } from '../../logic';
+import { projectKey } from '../../logic';
 import { links } from '../../links';
 import strings from '../../strings.en.json';
 import type { Computer, Project, Realm } from '../../types';
@@ -8,6 +9,7 @@ import { OutsideTag, RealmChips } from '../Bits';
 import { computerRowOf } from '../computerRow';
 import { Line } from '../PartBits';
 import { MachineMark } from '../MachineMark';
+import { ProjectDot } from '../ProjectDot';
 import type { PermsTab } from '../ProjectPerms';
 import { GuideCard } from './GuideCard';
 import s from './projects.module.css';
@@ -48,7 +50,8 @@ export function ProjectIdentity({ project, shared, onOpen, context }: IdentityPr
   const firstTip = t(shared ? 'proj.sharedFirst' : 'proj.firstTip');
   return (
     <div className={s.identity}>
-      <MachineMark item={project} large={!!context} />
+      {/* A terminal's MachineMark is the sign of a computer (▣): a project has its plain colour there. */}
+      {hostEnv().browserPage === true ? <MachineMark item={project} large={!!context} /> : <ProjectDot color={project.color} />}
       <div className={s.details}>
         <Row gap={2} align="center" wrap>
           <TextButton literal aria-label={t('proj.open', { name: project.name })} onPress={onOpen} look="name" className={s.name}>
@@ -72,7 +75,7 @@ export function ProjectIdentity({ project, shared, onOpen, context }: IdentityPr
   );
 }
 
-const computerList = (p: Project) => `${links.list}?project=${encodeURIComponent(handleOf(p))}`;
+const computerList = (p: Project) => `${links.list}?project=${encodeURIComponent(projectKey(p))}`;
 const LIMIT = 3;
 
 export function ComputerCount({ project, count }: { project: Project; count: number }) {

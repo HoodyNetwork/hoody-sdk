@@ -33,7 +33,7 @@ describe('NeedsBar', () => {
   it('names the first waiting action, counts the others and offers Show', () => {
     const onShow = vi.fn();
     render(<NeedsBar gates={[gate('a', 'git push origin feature/cart'), gate('b', 'rm -rf build')]} onShow={onShow} />);
-    const bar = screen.getByRole('region', { name: 'Waiting for you' });
+    const bar = screen.getByRole('region', { name: 'Needs you' });
     expect(within(bar).getByText('Allow git push origin feature/cart?')).toBeTruthy();
     expect(within(bar).getByText('1 more')).toBeTruthy();
     fireEvent.click(within(bar).getByRole('button', { name: 'Show' }));
@@ -206,7 +206,7 @@ describe('waiting is not pending or unknown', () => {
   const rect = (top: number, bottom: number) => ({ top, bottom, left: 0, right: 0, width: 0, height: bottom - top, x: 0, y: top, toJSON: () => ({}) }) as DOMRect;
   beforeEach(() => { vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} }); });
   afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
-  it('a retained unknown card is not named "Waiting for you" and gets no bar; the real gate behind it is the one counted and shown', () => {
+  it('a retained unknown card is not named "Needs you" and gets no bar; the real gate behind it is the one counted and shown', () => {
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
       if (this.hasAttribute('data-gate-wrap')) return rect(420, 560);
       if (this.getAttribute('role') === 'log') return rect(0, 400);
@@ -228,7 +228,7 @@ describe('waiting is not pending or unknown', () => {
     render(<DetailsPanel snapshot={snap({ gates: [pending('u', 'unknown'), pending('s', 'sending')] })} onClose={() => {}} />);
     expect(screen.getByText(/A decision may have gone through: Allow git push\?/)).toBeTruthy();
     expect(screen.getByText('Sending your decision: Allow git push?')).toBeTruthy();
-    expect(screen.queryByText(/Waiting for you/)).toBeNull();
+    expect(screen.queryByText(/Needs you/)).toBeNull();
     expect(screen.queryByText('Kept waiting while the Hub is open.')).toBeNull();
   });
 });

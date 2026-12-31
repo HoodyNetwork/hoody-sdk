@@ -1,16 +1,16 @@
  ▐━┓ HOODY HUB            AI                          ◆ Personal ▾  Loading computers… ▾  [A]  Ctrl+K commands · ? keys
- Home                  │   New chat
- Computers             │  ▌  Chats     Agents     Automations     Knowledge     Settings
- Files                 │  / Search                   Filters ▾        (•) This computer  ( ) All computers  [↻ Refresh]
- Bots                  │
- Email                 │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+ Home                  │  Give an agent a task on this computer, or chat with a model.
+ Computers             │   New chat
+ Files                 │  ▌  Chats     Agents     Automations     Knowledge     Settings
+ Bots                  │  / Search                   Filters ▾        (•) This computer  ( ) All computers  [↻ Refresh]
+ Email                 │
  Domains               │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
  Board                 │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
  Demo                  │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
- Vault                 │
+ Vault                 │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
                        │
 On this computer       │
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

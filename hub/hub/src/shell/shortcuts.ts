@@ -1,9 +1,10 @@
 // The shell's global keys as data: the `?` sheet and the Guide's Keyboard section both
 // render this one list, so they cannot drift from each other or from keys.ts. 'Mod' is ⌘ on Apple
 // platforms and Ctrl elsewhere.
-import { useMemo } from 'react';
+import { useContext, useMemo } from 'react';
 import { askOn } from '@kit/ask';
 import { useStrings } from '@kit/strings';
+import { LatestChatKey } from './areaHere';
 import { JUMPS } from './keys.pure';
 import { usePagesServed } from './pageLinks';
 import { TABLE, type Label } from './shortcuts.pure';
@@ -29,6 +30,7 @@ export interface ShortcutGroup {
  */
 export function useShortcuts(): readonly ShortcutGroup[] {
   const t = useStrings(strings);
+  const chat = useContext(LatestChatKey);
   const served = usePagesServed();
   const hidden = Object.values(JUMPS).filter((id) => !served(id)).join(' ');
   return useMemo(() => {
@@ -39,7 +41,11 @@ export function useShortcuts(): readonly ShortcutGroup[] {
     return TABLE.map((g) => ({
       id: g.id,
       title: t(g.title),
-      rows: g.rows.filter(shown).map((r) => ({ keys: r.keys.map((k) => k.replace('Mod', mod)), label: t(r.msg) })),
+      rows: g.rows.filter(shown).flatMap((r) => {
+        const row = { keys: r.keys.map((k) => k.replace('Mod', mod)), label: t(chat && r.msg === 'keys.goBots' ? 'area.latestChat' : r.msg) };
+        return r.msg === 'keys.sidebar' ? [row, { keys: [']'], label: t('area.shortcut') }]
+          : r.msg === 'keys.goHome' ? [{ keys: ['g', 'g'], label: t('area.lastPlace') }, row] : [row];
+      }),
     }));
-  }, [t, hidden]);
+  }, [t, hidden, chat]);
 }

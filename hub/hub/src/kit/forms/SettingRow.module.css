@@ -21,7 +21,7 @@
 }
 
 .name {
-  color: var(--hx-ink);
+  color: var(--hx-title);
   font: var(--t-body-strong);
   font-weight: var(--fw-semibold);
   overflow-wrap: anywhere;

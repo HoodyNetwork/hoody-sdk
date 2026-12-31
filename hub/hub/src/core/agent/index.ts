@@ -15,7 +15,7 @@ export { DECIDE_MODEL, decideApi, decideRoutes, decisionOf, type DecideAnswer, t
 export { agentApi, applyDraft, confirmField, createFields, fixedEffortOf, modelOf, readClaude, readSettings, saveField, sendField, settingsOf, type AgentApi, type FieldValue } from './api';
 export { usageApi, usageRoutes, type UsageApi } from './usage';
 export { CLOCK_SKEW_MS, closedOf, closeOf, deleteOf, loopListOf, loopsOf, presentOf, renameOf, sessionApi, sessionRoutes, sessionTitleOf, trimOf, turnsOf, type CloseResult, type DeleteResult, type LoopsRead, type RenameResult, type SessionApi, type TrimResult, type TurnsRead } from './session';
-export { AGENT_LABELS, agentNamesOf, agyLiveModelOf, agyLiveSpec, BUSY_CODES, liveApi, liveOf, PRODUCT_AGENTS, readLive, sendLive, type Fixed, type Live, type LiveApi, type LiveChange, type LiveSend } from './live';
+export { AGENT_LABELS, agentNamesOf, agyLiveModelOf, agyLiveSpec, BUSY_CODES, liveApi, liveOf, liveRoutes, PRODUCT_AGENTS, readLive, sendLive, type Fixed, type Live, type LiveApi, type LiveChange, type LiveSend } from './live';
 export {
   autoReviewApi, autoReviewOf, autoReviewReadOf, autoReviewRoutes, autoReviewSetOf, autoReviewShows, layerOf as autoReviewLayerOf, REVIEW_SEVERITIES, reviewNowOf,
   sameLayer as sameAutoReviewLayer, withEnabled as autoReviewWithEnabled,

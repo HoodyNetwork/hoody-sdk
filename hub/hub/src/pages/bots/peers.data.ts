@@ -17,9 +17,9 @@
 // Two waits are the page's own, not the helper's. Messaging on a computer whose agent is not signed in: the press signs it
 // in and waits until the agent knows its owner (peers.signin.ts), then turns messaging on. A permission that is set up: it
 // is done once the answering Bot's link works, which the Hoody API says in the link's address state (`linking` until then).
-import { alive, api, capture, defineRoute, notifyPending, onAuthPurge, onTeardown, scrubMint, signInOffered, versionRoute, type AgentLogin, type Ctx, type Route } from '@core';
+import { alive, api, capture, defineRoute, notifyPending, onAuthPurge, onTeardown, scrubMint, signInOffered, versionRoute, type AgentLogin, type Ctx, type Route, type Target } from '@core';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
-import { ROUTES, computerTarget, linkAddressOf, rereadAfterPeerChange, type AddressState } from './data';
+import { ROUTES, computerTarget, linkAddressOf, rereadAfterPeerChange, restartTarget, type AddressState } from './data';
 import { parseBotKey } from './logic';
 import { emit, reads, storeVersion, subscribe, type PeerRead } from './peers.store';
 import { SIGNED_OUT_REASON, mayHaveGoneThrough, ownerGate, ownerUnknown, peerFailureOf, stoppedStep, type LastAttempt, type LinkWait, type OwnerGate, type PeerFailure, type PeerSide, type PeerStep } from './peers.logic';
@@ -275,6 +275,12 @@ function takeSecretAnswer(raw: unknown): unknown {
   return kept;
 }
 
+/** The computer's address; the samples' atlas has it from restartTarget (their computers answer brings none). */
+const addressOf = (computerId: string): Target => {
+  const known = computerTarget(computerId);
+  return known.container.server_name ? known : restartTarget(computerId) ?? known;
+};
+
 /** One leg of the transport: hoody-api (`scope: realm`) or one computer's agent. */
 function leg(kind: 'api' | 'agent', computerId: string | null, ctx: Ctx): BotPeerHttp {
   return {
@@ -286,7 +292,7 @@ function leg(kind: 'api' | 'agent', computerId: string | null, ctx: Ctx): BotPee
         params,
         ...(call.query ? { query: call.query } : {}),
         ...(call.body ? { body: call.body as never } : {}),
-        ...(kind === 'agent' && computerId ? { target: computerTarget(computerId) } : {}),
+        ...(kind === 'agent' && computerId ? { target: addressOf(computerId) } : {}),
         ...(kind === 'agent' && realm && row.route !== (versionRoute as Route) ? { realm } : {}),
         ...(call.signal ? { signal: call.signal } : {}),
         ...(row.abortFetch ? { abortFetch: row.abortFetch } : {}),
@@ -321,7 +327,7 @@ export function hubPeerTransport(ctx: Ctx = capture()): BotPeerTransport {
   return {
     api: leg('api', null, ctx),
     agent: (computerId) => {
-      if (!computerTarget(computerId).container.server_name) throw Object.assign(new Error('no route to this computer'), { status: 503, code: 'NO_AGENT_URL', notSent: true });
+      if (!addressOf(computerId).container.server_name) throw Object.assign(new Error('no route to this computer'), { status: 503, code: 'NO_AGENT_URL', notSent: true });
       return leg('agent', computerId, ctx);
     },
   };

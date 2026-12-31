@@ -1,5 +1,13 @@
 {
   "tab": "Controles",
+  "frame.title": "Tamanhos dos controles",
+  "frame.meta": "Mude o tamanho da linha inteira. As áreas de toque permanecem completas nos dois tamanhos.",
+  "frame.regular": "Normal",
+  "frame.compact": "Compacto",
+  "frame.reset": "Redefinir exemplo",
+  "filter.label": "Controle",
+  "filter.all": "Todos os controles",
+  "filter.empty": "Nenhum controle encontrado. Escolha outro controle ou limpe a busca.",
   "sec.soft": "Desativado, com motivo",
   "sec.softDesc": "Um controle desativado que ainda recebe foco e mostra o motivo. Não tem efeito em formulários, como link ou como acionador.",
   "label.reason": "Pare o computador primeiro",
@@ -34,13 +42,5 @@
   "label.radio": "Plano",
   "label.tabs": "Seções",
   "sec.tabsRow": "Guias em uma linha de controles da barra de ferramentas",
-  "sec.tabsRowDesc": "toolbarRow: as guias e os controles antes e depois delas têm a mesma altura e ficam alinhados.",
-  "frame.title": "Tamanhos dos controles",
-  "frame.meta": "Mude o tamanho da linha inteira. As áreas de toque permanecem completas nos dois tamanhos.",
-  "frame.regular": "Normal",
-  "frame.compact": "Compacto",
-  "frame.reset": "Redefinir exemplo",
-  "filter.label": "Controle",
-  "filter.all": "Todos os controles",
-  "filter.empty": "Nenhum controle encontrado. Escolha outro controle ou limpe a busca."
+  "sec.tabsRowDesc": "toolbarRow: as guias e os controles antes e depois delas têm a mesma altura e ficam alinhados."
 }

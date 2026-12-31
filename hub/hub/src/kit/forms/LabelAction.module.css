@@ -1,0 +1,46 @@
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--sp-3);
+  min-inline-size: 0;
+}
+
+/* As tall as the label's line on a mouse; a finger gets its room through the margin that is taken back. */
+.action {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--hx-link);
+  font: var(--t-small);
+  font-weight: var(--fw-medium);
+  cursor: pointer;
+  outline: none;
+}
+
+.action[data-hovered] span {
+  text-decoration: underline;
+}
+
+.action[data-focus-visible] {
+  outline: 2px solid var(--hx-focus);
+  outline-offset: 2px;
+}
+
+.action[data-disabled] {
+  color: var(--hx-muted);
+  cursor: not-allowed;
+}
+
+@media (pointer: coarse) {
+  .action {
+    min-block-size: var(--touch-min);
+    margin-block: calc((1lh - var(--touch-min)) / 2);
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "skills_one": "{{count}} beceri",
+  "skills_other": "{{count}} beceri",
+  "skills.none": "Henüz yok",
+  "instructions.one": "Hepsi için tek metin",
+  "memory.kept_one": "{{n}} kayıt hatırlanıyor",
+  "memory.kept_other": "{{n}} kayıt hatırlanıyor",
+  "memory.none": "Henüz bir şey yok",
+  "memory.off": "Kapalı"
+}

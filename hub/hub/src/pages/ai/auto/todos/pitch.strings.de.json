@@ -1,0 +1,19 @@
+{
+  "title": "Gib eine Aufgabe ab und antworte, wenn du gefragt wirst",
+  "why": "Ein Agent arbeitet seine Schritte ab und meldet sich, wenn er dich braucht.",
+  "list": "Drei Aufgaben",
+  "one": "Die App auf React 19 umstellen",
+  "one.line": "Zwei Formulare gehen kaputt. Neu schreiben?",
+  "two": "Anmeldung mit GitHub hinzufügen",
+  "two.line": "Schritt 3 von 5",
+  "three": "Die Startseite schneller laden lassen",
+  "three.line": "Von 4,1 auf 1,6 Sekunden",
+  "waits": "Wartet auf dich",
+  "works": "In Arbeit",
+  "done": "Erledigt",
+  "step.list": "Finden, was die neue Version kaputt macht",
+  "step.safe": "Alles andere aktualisieren",
+  "step.tests": "Tests in einem echten Browser ausführen",
+  "answer.go": "Neu schreiben",
+  "answer.leave": "So lassen"
+}

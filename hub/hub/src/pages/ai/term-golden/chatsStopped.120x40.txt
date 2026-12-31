@@ -1,16 +1,16 @@
  ▐━┓ HOODY HUB            AI                                     ◆ Personal ▾  ○ atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │   New chat
- Computers             │  ▌  Chats     Agents     Automations     Knowledge     Settings
- Files                 │
- Bots                  │   i atlas is stopped.
- Email               3 │     [Start atlas] Open computer
- Domains               │     Show all computers
- Board                 │
+ Home                  │  Give an agent a task on this computer, or chat with a model.
+ Computers             │   New chat
+ Files                 │  ▌  Chats     Agents     Automations     Knowledge     Settings
+ Bots                  │
+ Email               3 │   i atlas is stopped.
+ Domains               │     [Start atlas] Open computer
+ Board                 │     Show all computers
  Demo                  │
  Vault                 │
                        │
 On atlas ▾             │
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

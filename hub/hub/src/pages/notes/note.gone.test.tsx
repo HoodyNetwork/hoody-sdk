@@ -47,6 +47,8 @@ describe('a link to a note that is not there any more', () => {
     const pane = screen.getByRole('region', { name: 'Details' });
     await userEvent.click(within(pane).getByRole('button', { name: strings['note.back'] }));
     await waitFor(() => expect(router.state.location.href).not.toContain(NOTE));
+    // The list, not another note in the missing one's place.
+    expect(router.state.location.href).toContain('all=1');
     expect(screen.queryByText(strings['note.goneTitle'])).toBeNull();
     expect(await screen.findByRole('row', { name: /Weekly plan/ })).toBeInTheDocument();
   });

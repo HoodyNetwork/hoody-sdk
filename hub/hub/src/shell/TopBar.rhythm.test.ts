@@ -20,6 +20,8 @@ function block(css: string, head: string): string {
   }
   return '';
 }
+/** The bodies of every at-rule block with this head, in their order. */
+const blocks = (css: string, head: string): string => css.split(`${head} {`).slice(1).map((rest) => block(`${head} {${rest}`, head)).join('\n');
 const css = read('TopBar.module.css');
 const tsx = read('TopBar.tsx').replace(/\s+/g, ' ');
 const FREE = ".parts [data-hub-topbar-part='billing:free'] button";
@@ -69,7 +71,7 @@ describe('the top bar action row: one rhythm', () => {
   });
 
   it('the phone leaves the page gutter and positions the count on the shoulder of the frameless bell, clear of the window\'s edge', () => {
-    const phone = css.slice(css.lastIndexOf('@media (width < 768px)'));
+    const phone = blocks(css, '@media (width < 768px)');
     expect(rule(phone, '.end')).toContain('margin-inline-end: var(--sp-2);');
     const count = rule(phone, '.bell .bellCount');
     expect(count).toContain('inset-block-start: calc((var(--ctl-h) - var(--icon-md)) / 2 - var(--icon-sm) + var(--sp-1));');
@@ -85,8 +87,9 @@ describe('the top bar action row: one rhythm', () => {
 
 describe('the Free badge plate (billing:free)', () => {
   it('uses the neutral toolbar ground and edge, through the kit plate\'s properties and nothing else', () => {
+    expect(rule(read('../kit/tokens.css'), ':root')).toContain('--hx-topbar-line: var(--hx-line-strong);');
     const rest = rule(css, FREE);
-    expect(rest.split(';').map((d) => d.trim()).filter(Boolean).sort()).toEqual(['--plate-line: var(--hx-line-strong)', '--plate: var(--hx-card)']);
+    expect(rest.split(';').map((d) => d.trim()).filter(Boolean).sort()).toEqual(['--plate-line: var(--hx-topbar-line)', '--plate: var(--hx-card)']);
   });
 
   it('under the pointer, pressed or open it keeps its ground and takes the full-ink frame', () => {

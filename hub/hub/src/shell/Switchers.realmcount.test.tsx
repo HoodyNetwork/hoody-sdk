@@ -1,7 +1,7 @@
 // The realm menu (and the phone sheet's realm list) shows how many computers each realm holds, from
 // the realm list's usage, filled in when it arrives. A count not known yet shows nothing (never 0); a known 0 shows.
 // The count is the row's description: the row's name stays the realm's name.
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { RouterProvider } from 'react-aria-components';
 import { describe, expect, it, vi } from 'vitest';
@@ -9,8 +9,9 @@ import type { PageManifest } from '@kit/page';
 import { ShellDataProvider, type ShellData } from './context';
 import { PagesProvider } from './pageLinks';
 import { PhoneContext, RealmSwitcher } from './Switchers';
+import { render } from './testing/inHub';
 
-vi.mock('@core', () => ({ useCan: () => true }));
+vi.mock('@core', async (importOriginal) => ({ ...(await importOriginal<object>()), useCan: () => true }));
 
 const pg = (id: string) => ({ id, path: `/${id}`, title: id, strings: {}, status: 'ready' }) as unknown as PageManifest;
 const R1 = '6a00000000000000000000c1';
@@ -59,7 +60,7 @@ describe('realm menu: computers per realm', () => {
     expect(screen.getByRole('menuitemradio', { name: 'Acme client' })).toHaveAccessibleDescription('3 computers');
   });
 
-  it('the phone sheet lists the same counts, unknown ones left out', async () => {
+  it('the phone sheet lists the same counts, and says of an unknown one that it is not counted yet', async () => {
     const { unmount } = render(shell(<PhoneContext />, counted));
     await press(screen.getByRole('button', { name: / Realm and computer$/ }));
     const acme = screen.getByRole('button', { name: 'Acme client' });
@@ -69,8 +70,7 @@ describe('realm menu: computers per realm', () => {
     render(shell(<PhoneContext />, unknown));
     await press(screen.getByRole('button', { name: / Realm and computer$/ }));
     const row = screen.getByRole('button', { name: 'Acme client' });
-    expect(row.textContent).toBe('Acme client');
-    expect(row).toHaveAccessibleDescription('');
+    expect(row).toHaveAccessibleDescription('Computers not counted yet');
   });
 });
 
@@ -110,7 +110,7 @@ describe('realm counts stay fresh (rent or delete a computer, then open the menu
     const zero = counted.map((r) => (r.id === R1 ? { ...r, computers: 0 } : r));
     const { rerender } = render(shell(<PhoneContext />, unknown));
     await press(screen.getByRole('button', { name: / Realm and computer$/ }));
-    expect(screen.getByRole('button', { name: 'Acme client' })).toHaveAccessibleDescription('');
+    expect(screen.getByRole('button', { name: 'Acme client' })).toHaveAccessibleDescription('Computers not counted yet');
     rerender(shell(<PhoneContext />, zero));
     expect(screen.getByRole('button', { name: 'Acme client' })).toHaveAccessibleDescription('0 computers');
     rerender(shell(<PhoneContext />, counted));

@@ -10,7 +10,7 @@
  Vault                 │
                        │    [Get notified]  What Hoody sends
 On this computer       │
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

@@ -1,18 +1,18 @@
-// The Sent list's To column: the API's `recipients` (typed in logic.ts until the SDK carries it) shows the
-// first address with "+N" for the rest of the total, "Bcc:" before a Bcc-only email's address, and nothing when it is not
+// The Sent list's lines: the API's `recipients` (typed in logic.ts until the SDK carries it) shows "To" and the first
+// address with "+N" for the rest of the total, "Bcc:" before a Bcc-only email's address, and says so when it is not
 // known. A conversation's email this mailbox sent says who it went to in "In this conversation".
 // Fixture (fixtures.ts SENT_RECIPIENTS): m0012 one recipient, m0023 three of five, m0034 Bcc only, m0045 null.
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { cleanup, renderPage, screen, waitFor, within } from '@app/testing';
 import { MB_MAIN } from './fixtures';
+import { WAIT, lines, listed, replyButton } from './list.testkit';
 import { parseMessage, parseRecipients, recipientParts } from './logic';
 import page from './page';
 import strings from './strings.en.json';
 
-const WAIT = { timeout: 8000 };
 afterEach(() => cleanup());
 
-const rowWith = (text: string) => screen.getAllByRole('row').find((r) => (r.textContent ?? '').includes(text));
+const rowWith = (text: string) => lines().find((r) => (r.textContent ?? '').includes(text));
 
 describe('recipients, read from the API', () => {
   it('reads the three keys; missing, null or unreadable is "not known", never an unreadable row', () => {
@@ -38,55 +38,42 @@ describe('recipients, read from the API', () => {
 });
 
 describe('the Sent list', () => {
-  /** The columns belong to Table view; a list row says who in its second line (list.phone.test.tsx). */
-  const tableView = async () => userEvent.click(await screen.findByRole('switch', { name: strings['list.table'] }, WAIT));
-
-  it('its first column is To, with the first recipient, +N, Bcc: and an empty cell when not known', async () => {
+  it('each line starts with "To" and the first recipient, +N, Bcc: and says so when it is not known', async () => {
     await renderPage(page, { path: '/mail?box=sent' });
-    await tableView();
-    expect(await screen.findByRole('columnheader', { name: new RegExp(`^${strings['col.to']}`) }, WAIT)).toBeInTheDocument();
-    expect(screen.queryByRole('columnheader', { name: new RegExp(`^${strings['col.from']}`) })).toBeNull();
-    await waitFor(() => expect(rowWith('billing@acme.example.test')).toBeDefined(), WAIT);
+    const to = (who: string) => strings['reader.sentTo'].replace('{{who}}', who);
+    await waitFor(() => expect(rowWith(to('billing@acme.example.test'))).toBeDefined(), WAIT);
     // One recipient: the address alone.
     expect(rowWith('billing@acme.example.test')?.textContent).not.toMatch(/\+\d/);
     // Three of five shown by the API: the first, then +4.
-    expect(rowWith('team@acme.example.test')?.textContent).toContain(strings['list.others'].replace('{{others}}', '4'));
+    expect(rowWith(to('team@acme.example.test'))?.textContent).toContain(strings['list.others'].replace('{{others}}', '4'));
     expect(rowWith('ops@acme.example.test')).toBeUndefined();
     // Bcc only: labelled.
-    expect(rowWith(strings['list.bccFirst'].replace('{{first}}', 'board@lab.example.test'))).toBeDefined();
-    // Not known (null): the row shows, its To cell empty (no address anywhere in it).
-    const unknown = rowWith('Sign-in code');
+    // "Bcc: board@…" alone: "To Bcc: …" named two kinds of recipient at once.
+    const bcc = strings['list.bccFirst'].replace('{{first}}', 'board@lab.example.test');
+    expect(rowWith(bcc)).toBeDefined();
+    expect(rowWith(to(bcc))).toBeUndefined();
+    // Not known (null): the line says that, with no address in who or what. (Its mark for Ada's own mailbox names that one's.)
+    const unknown = rowWith(strings['list.toUnknown']);
     expect(unknown).toBeDefined();
-    expect(unknown?.textContent).not.toContain('@');
+    const [who, what] = unknown!.querySelector('[data-email]')!.children;
+    expect(who?.textContent).toBe(strings['list.toUnknown']);
+    expect(what?.textContent).not.toContain('@');
   });
 
-  it('single emails have no Emails column, and the count says emails', async () => {
+  it('single emails carry no count of a conversation; the Inbox\'s conversations do', async () => {
+    const count = new RegExp(strings['reader.count_other'].replace('{{count}}', '\\d+'));
     await renderPage(page, { path: '/mail?box=sent' });
     await waitFor(() => expect(rowWith('billing@acme.example.test')).toBeDefined(), WAIT);
-    expect(screen.queryByRole('columnheader', { name: new RegExp(`^${strings['col.count']}`) })).toBeNull();
-    expect(await screen.findByText(new RegExp(`^${strings['col.countCell_other'].replace('{{count}}', '\\d+')}$`), undefined, WAIT)).toBeInTheDocument();
+    expect(lines().some((l) => count.test(l.textContent ?? ''))).toBe(false);
     cleanup();
-    // Conversations keep their count column in table view and say conversations.
     await renderPage(page, { path: '/mail' });
-    await userEvent.click(await screen.findByRole('switch', { name: strings['list.table'] }, WAIT));
-    expect(await screen.findByRole('columnheader', { name: new RegExp(`^${strings['col.count']}`) }, WAIT)).toBeInTheDocument();
-    expect(await screen.findByText(new RegExp(`^${strings['count_other'].replace('{{count}}', '\\d+')}$`), undefined, WAIT)).toBeInTheDocument();
+    await waitFor(() => expect(lines().some((l) => count.test(l.textContent ?? ''))).toBe(true), WAIT);
   });
 
-  it('a table row\'s To cell is the bare address under its header (no "To" in the cell)', async () => {
-    await renderPage(page, { path: '/mail?box=sent' });
-    await userEvent.click(await screen.findByRole('switch', { name: strings['list.table'] }, WAIT));
-    await waitFor(() => expect(rowWith('billing@acme.example.test')).toBeDefined(), WAIT);
-    expect(rowWith('billing@acme.example.test')?.textContent).not.toContain(strings['reader.sentTo'].replace('{{who}}', 'billing@acme.example.test'));
-  });
-
-  it('the Inbox still shows who mail is from', async () => {
+  it('the Inbox says who mail is from, never "To"', async () => {
     await renderPage(page, { path: '/mail?group=0' });
-    await tableView();
-    const from = await screen.findByRole('columnheader', { name: new RegExp(`^${strings['col.from']}`) }, WAIT);
-    // The Inbox's To (which own address it reached) comes once the addresses are read, and stands after From.
-    const to = await screen.findByRole('columnheader', { name: new RegExp(`^${strings['col.to']}$`) }, WAIT);
-    expect(from.compareDocumentPosition(to) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await listed(4);
+    for (const l of lines()) expect(l.querySelector('[data-email] bdi')!.textContent).not.toMatch(/^To /);
   });
 });
 
@@ -94,7 +81,7 @@ describe('In this conversation', () => {
   it('an email this mailbox sent says who it went to', async () => {
     // t0006: m0011 (received, newest: open) and m0012 (sent to billing@acme.example.test).
     await renderPage(page, { path: `/mail?sel=${MB_MAIN}%2Ft0006` });
-    await screen.findByRole('button', { name: strings['reader.reply'] }, WAIT);
+    await replyButton();
     // A sent email in a conversation reads "me to …", never as a sender of its own.
     const who = strings['reader.meTo'].replace('{{who}}', 'billing@acme.example.test');
     const list = await screen.findByRole('list', { name: strings['reader.thread'] }, WAIT);

@@ -1,17 +1,19 @@
-// Vitest: the New Bot drawer says before the send which realm the Bot goes in, as the
-// computer field's own description (beside the picker, not the row's help). All realms with the account: a Global Bot.
-// One realm: nothing to say. A token session pinned to All realms (an all-realms key, no realm menu) makes a Global Bot
+// Vitest: the New Bot window says before the send which realm the Bot goes in: "Belongs to" under "More", with its help.
+// All realms with the account: a Global Bot. One realm: that realm. A token session pinned to All realms (an all-realms key, no realm menu) makes a Global Bot
 // too, said in the key's words; a Global Bot's link is account-only (core refuses it unsent in a token session), so the
 // link switch is off there and says why.
 // eslint-disable-next-line no-restricted-imports -- a router harness for the drawer's URL state, not page code
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
-import { act, cleanup, render, screen, within } from '@app/testing';
+import { act, cleanup, render, screen, userEvent, within } from '@app/testing';
 const cleanupNow = cleanup;
-import { answers, bootFixtureCore, CoreQueryProvider, fixtureSession, reply, suggestName } from '@core';
+import { answers, bootFixtureCore, CoreQueryProvider, fixtureSession, reply, suggestBotName } from '@core';
+import { BOT_NAMES } from '@core/botNames';
 import { describe, expect, it, vi } from 'vitest';
 import type * as Data from './data';
 import { createBotFlow, registerTargets, ROUTES, type BotRow, type Change, type Computer, type NewBotResult, type NewBotVars } from './data';
-import { NewBotDrawer } from './parts/NewBotDrawer';
+import { openMore } from './newbot.testkit';
+import { NewBotWindow } from './parts/newbot2/NewBotWindow';
+import words from './parts/newbot2/strings.en.json';
 import strings from './strings.en.json';
 
 // The drawer takes its computer's create from data.ts (useCreateBot): these cases hand it the stub instead.
@@ -28,36 +30,47 @@ const TOKEN_ALL = fixtureSession({ kind: 'token', caps: ['computers.read', 'proj
 async function mount(bots: BotRow[] = []) {
   h.create = create;
   registerTargets([{ id: atlas.id, project_id: 'p-1', server_name: atlas.server }]);
-  const ui = <NewBotDrawer open onClose={() => undefined} computers={[atlas]} realms={[]} bots={bots} models={[]} offer={undefined} initialComputer="c1" onOpenBot={() => undefined} />;
+  const ui = <NewBotWindow open onClose={() => undefined} computers={[atlas]} realms={[]} bots={bots} models={[]} offer={undefined} initialComputer="c1" onOpenBot={() => undefined} />;
   const router = createRouter({ routeTree: createRootRoute({ component: () => ui }), history: createMemoryHistory({ initialEntries: ['/bots'] }) });
   await act(async () => {
     render(<CoreQueryProvider><RouterProvider router={router} /></CoreQueryProvider>);
     await router.load();
   });
   const d = await screen.findByRole('dialog', { name: strings['newBot.title'] });
-  return { d, picker: within(d).getByRole('button', { name: new RegExp(strings['picker.computer.label']) }), createButton: within(d).getByRole('button', { name: strings['newBot.create'] }) };
+  await openMore(d);
+  return { d, createButton: within(d).getByRole('button', { name: strings['newBot.create'] }) };
 }
 
-describe('New Bot: the realm line beside the computer', () => {
-  it('All realms, signed in with the account: the computer field says it will be a Global Bot', async () => {
+/** "Belongs to" under "More": what stands beside it, and its help, opened by a press. */
+const belongs = (d: HTMLElement) => within(d).getByText(words['sum.realm']);
+const belongsTo = (d: HTMLElement) => belongs(d).closest('div')?.querySelector('dd');
+
+describe('New Bot: the realm it belongs to', () => {
+  it('All realms, signed in with the account: it says that it will be a Global Bot', async () => {
     bootFixtureCore({ realm: 'all' });
-    const { d, picker, createButton } = await mount();
-    expect(picker).toHaveAccessibleDescription(expect.stringContaining(strings['newbot.global']));
-    expect(within(d).getByText(strings['newbot.global'])).toBeVisible();
+    const { d, createButton } = await mount();
+    expect(belongsTo(d)).toHaveTextContent(words['sum.realm.all']);
+    await userEvent.click(belongs(d));
+    expect(await screen.findByText(strings['newbot.global'])).toBeInTheDocument();
     expect(createButton).not.toBeDisabled();
   });
 
-  it('one realm selected: no All-realms Global Bot warning', async () => {
-    const { d, picker } = await mount();
-    expect(within(d).queryByText(strings['newbot.global'])).toBeNull();
-    expect(picker).not.toHaveAccessibleDescription(expect.stringContaining(strings['newbot.global']));
+  it('one realm selected: the realm stands there, and nothing about a Global Bot', async () => {
+    bootFixtureCore({ realm: 'aaaaaaaaaaaaaaaaaaaaaaa1' });
+    const { d } = await mount();
+    expect(belongsTo(d)).not.toHaveTextContent(words['sum.realm.all']);
+    await userEvent.click(belongs(d));
+    await screen.findByText(strings['newbot.selectedRealm']);
+    expect(screen.queryByText(strings['newbot.global'])).toBeNull();
   });
 
-  it('a token session pinned to All realms: the field says it will be a Global Bot, Create is on, the link switch is off and says why', async () => {
+  it('a token session pinned to All realms: it says that it will be a Global Bot, Create is on, the link switch is off and says why', async () => {
     bootFixtureCore({ realm: 'all', rules: [TOKEN_ALL] });
-    const { d, picker, createButton } = await mount();
-    expect(picker).toHaveAccessibleDescription(expect.stringContaining(strings['newBot.realmTokenAll']));
-    expect(within(d).queryByText(strings['newbot.global'])).toBeNull();
+    const { d, createButton } = await mount();
+    await userEvent.click(belongs(d));
+    expect(await screen.findByText(strings['newBot.realmTokenAll'])).toBeInTheDocument();
+    expect(screen.queryByText(strings['newbot.global'])).toBeNull();
+    await userEvent.keyboard('{Escape}');
     expect(createButton).not.toBeDisabled();
     const link = within(d).getByRole('switch', { name: strings['newBot.link'] });
     expect(link).toBeDisabled();
@@ -123,29 +136,29 @@ describe('New Bot: a taken name is one of the same realm', () => {
 
 // The name the form suggests (on opening, and Suggest another) is never one the computer and realm
 // the Bot goes in already hold; one taken only in another realm is still offered.
-// It comes from core's suggestName (crypto.getRandomValues, as the Computers drawer), never from Math.random: a page part
+// It comes from core's suggestBotName (crypto.getRandomValues), never from Math.random: a page part
 // that draws Math.random first (Board's count reader) cannot move it in the terminal goldens (scripts/term/clock.ts).
 describe('New Bot: the suggested name avoids the names taken where the Bot goes', () => {
   const R1 = 'aaaaaaaaaaaaaaaaaaaaaaa1';
   const R2 = 'bbbbbbbbbbbbbbbbbbbbbbb2';
-  const FIRST = suggestName(() => 0); // core's first name: every pick 0
-  const row = (realm: string): BotRow => ({ key: `c1~${realm}~${FIRST}`, id: FIRST, computerId: 'c1', realm }) as unknown as BotRow;
+  const ONE_WORD = /^[A-Z][a-z]{2,8}$/;
+  const FIRST = suggestBotName([], '', () => 0); // core's first name: every pick 0
+  const row = (realm: string, id = FIRST.toLowerCase()): BotRow => ({ key: `c1~${realm}~${id}`, id, computerId: 'c1', realm }) as unknown as BotRow;
   const nameOf = (d: HTMLElement) => (within(d).getByRole('textbox', { name: strings['newBot.name'] }) as HTMLInputElement).value;
-  /** core suggestName's secure draws (one Uint32 per pick) answer `first` zeros, then 1s; other draws stay real. */
-  const pinPicks = (first = Infinity) => {
+  /** core's secure draws (one Uint32 per pick) answer 0: the first free name; other draws stay real. */
+  const pinPicks = () => {
     const real = crypto.getRandomValues.bind(crypto);
-    let n = 0;
     return vi.spyOn(crypto, 'getRandomValues').mockImplementation(<T extends ArrayBufferView | null>(a: T): T => {
-      if (a instanceof Uint32Array && a.length === 1) { a[0] = n++ < first ? 0 : 1; return a; }
+      if (a instanceof Uint32Array && a.length === 1) { a[0] = 0; return a; }
       return real(a as never) as T;
     });
   };
-  it('the name comes from core suggestName (crypto), not Math.random', async () => {
+  it('one word, from core suggestBotName (crypto), not Math.random', async () => {
     const picks = pinPicks();
     const rnd = vi.spyOn(Math, 'random').mockReturnValue(0.5);
     try {
       const { d } = await mount();
-      expect(FIRST).toMatch(/^[a-z]+-[a-z]+-[a-z]+$/);
+      expect(FIRST).toMatch(ONE_WORD);
       expect(nameOf(d)).toBe(FIRST);
       expect(picks).toHaveBeenCalled();
     } finally {
@@ -154,13 +167,27 @@ describe('New Bot: the suggested name avoids the names taken where the Bot goes'
     }
   });
   it('taken in the same realm: another name is offered, and the form does not refuse it', async () => {
-    const picks = pinPicks(3); // the first name is FIRST, the next one another
+    const picks = pinPicks();
     try {
       bootFixtureCore({ realm: R1 });
       const { d } = await mount([row(R1)]);
       expect(nameOf(d)).not.toBe(FIRST);
-      expect(nameOf(d)).toMatch(/^[a-z]+-[a-z]+-[a-z]+$/);
+      expect(nameOf(d)).toMatch(ONE_WORD);
       expect(within(d).queryByText(strings['newBot.name.taken'])).toBeNull();
+    } finally {
+      picks.mockRestore();
+    }
+  });
+  it('"Suggest another name" gives another one at each press, never the same twice in a row', async () => {
+    const picks = pinPicks();
+    try {
+      const { d } = await mount();
+      for (let i = 0; i < 3; i++) {
+        const before = nameOf(d);
+        await userEvent.click(within(d).getByRole('button', { name: strings['newBot.reroll'] }));
+        expect(nameOf(d)).toMatch(ONE_WORD);
+        expect(nameOf(d)).not.toBe(before);
+      }
     } finally {
       picks.mockRestore();
     }
@@ -175,12 +202,12 @@ describe('New Bot: the suggested name avoids the names taken where the Bot goes'
       picks.mockRestore();
     }
   });
-  it('every draw taken: the field is left empty for a typed name, never a name the form would refuse', async () => {
+  it('every single name taken: a second word, never a name the form would refuse', async () => {
     const picks = pinPicks();
     try {
       bootFixtureCore({ realm: R1 });
-      const { d } = await mount([row(R1)]);
-      expect(nameOf(d)).toBe('');
+      const { d } = await mount(BOT_NAMES.map((n) => row(R1, n.toLowerCase())));
+      expect(nameOf(d)).toBe(`${FIRST} Two`);
       expect(within(d).queryByText(strings['newBot.name.taken'])).toBeNull();
     } finally {
       picks.mockRestore();

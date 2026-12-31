@@ -10,6 +10,7 @@
   "not_realm_member": "{{computer}} bilgisayarı {{realm}} grubunun üyesi değil",
   "fleet_disabled": "{{computer}} bilgisayarında paylaşılan hafıza kapalı. Hafıza yerel olarak saklanıyor",
   "realm_blocked": "{{realm}} grubunun hafızası engellendi",
+  "rule": "{{host}} üzerindeki bir erişim kuralı ziyaretçilerden giriş yapmalarını istiyor; bu yüzden ajan da oradaki hafızaya ulaşamıyor. Orada kayıtlı olanlar duruyor.",
   "cold": "{{realm}} grubunun hafızası şu anda {{computer}} bilgisayarında bağlı değil. Grup {{computer}} bilgisayarında kullanılırken bağlanır.",
   "unreachable": "Hafızaya şu anda erişilemiyor",
   "on": "hafıza açık",

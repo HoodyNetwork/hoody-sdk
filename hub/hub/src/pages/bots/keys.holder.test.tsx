@@ -2,10 +2,11 @@
 // than 1000 characters and sends the note only when the person changed it (an empty one then clears the stored note);
 // a new key carries one only when typed.
 import { CoreQueryProvider, bootFixtureCore } from '@core';
-import { render, screen, userEvent, waitFor } from '@app/testing';
+import { fireEvent, render, screen, userEvent, waitFor } from '@app/testing';
 import { describe, expect, it, vi } from 'vitest';
 import { HOLDER_NOTE_MAX, editKeyBody, holderNoteTooLong, keyOf, mintKeyBody, type Change, type LinkKey } from './data';
 import { KeyDrawer } from './parts/LinkDrawers';
+import calm from './parts/link/calm.strings.en.json';
 import strings from './strings.en.json';
 
 const fields = { name: 'ci', allowlist: ['10.0.0.1'], expiresAt: null, notes: 'owner only', holderNote: 'Rotate monthly' };
@@ -53,6 +54,9 @@ function drawer(editing: LinkKey | null) {
   const onClose = vi.fn();
   bootFixtureCore({ rules: [] });
   render(<KeyDrawer open linkId="L1" onClose={onClose} editing={editing} mint={change(mint as never)} edit={change(edit as never)} />, { wrapper: CoreQueryProvider });
+  // Both notes stand in one closed row; on a new key that row is under More.
+  if (!editing) fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${calm.more}`) }));
+  fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${calm.notes}`) }));
   return { mint, edit, onClose };
 }
 const notesField = () => screen.getByLabelText(strings['keyForm.notes']) as HTMLTextAreaElement;

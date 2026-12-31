@@ -4,7 +4,7 @@
 // of the same VM (or Stop tracking) frees it; a disc swapped in place is proved by no read; a framed Hub sends nothing.
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { heldChanges, reply, type FixtureRule } from '@core';
-import { keepUnits } from '@kit';
+import { formatBinaryBytes, interpolate, keepUnits } from '@kit';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 // fixtures.ts first: it imports the VM fixture files and calls their states().
 import './fixtures';
@@ -15,6 +15,7 @@ import { vmQ } from './data';
 import page from './page';
 import { routes } from './routes';
 import strings from './strings.en.json';
+import { chooseFile } from './testing.file';
 
 const mocked = vi.hoisted(() => ({ framed: false }));
 vi.mock('@core', async (orig) => ({ ...(await orig<Record<string, unknown>>()), isFramed: () => mocked.framed }));
@@ -217,9 +218,10 @@ describe('Ports', () => {
 // ── Settings ─────────────────────────────────────────────────────────────────────────
 
 async function editCpus(state: string, value: string) {
-  await renderPage(page, { state, path: '/vms/win11?tab=settings' });
+  const shown = await renderPage(page, { state, path: '/vms/win11?tab=settings' });
   await typeInto(await screen.findByRole('textbox', { name: strings['settings.cpus'] }, WAIT), value);
   await userEvent.click(await button(strings['settings.save']));
+  return shown;
 }
 
 describe('Settings', () => {
@@ -275,7 +277,7 @@ describe('Settings', () => {
   });
 
   it('settings-held: the VM\'s other tabs and the list say another change is held, read-only, and offer no power', async () => {
-    await editCpus('settings-held', '4');
+    const { router } = await editCpus('settings-held', '4');
     expect(await screen.findByText(say('settings.chg.held.settings', { vm: 'win11' }), undefined, WAIT)).toBeInTheDocument();
     // Overview: the screen's notice names the held change and where to settle it; Start says why it is off.
     await userEvent.click(screen.getByRole('tab', { name: strings['tab.overview'] }));
@@ -284,8 +286,7 @@ describe('Settings', () => {
     expect(start).toHaveAttribute('aria-disabled', 'true');
     expect(start).toHaveAccessibleDescription(expect.stringContaining(strings['power.why.held']));
     // The list: the same, naming the VM.
-    // The header draws the crumb twice (full trail and the narrow "back" form); both open the list.
-    await userEvent.click(screen.getAllByRole('link', { name: strings['vm.crumb'] })[0]!);
+    await act(async () => { router.history.push('/vms'); });
     expect(await screen.findByText(say('power.held.other.named', { vm: 'win11' }), undefined, WAIT)).toBeInTheDocument();
     expect(changeLog).toHaveLength(1);
     expect(held()).toHaveLength(1);
@@ -363,6 +364,9 @@ describe('Storage', () => {
     await renderPage(page, { state: 'storage-saved', path: '/vms/win11?tab=storage' });
     await userEvent.click(await button(strings['storage.grow']));
     const d = await drawer(say('storage.grow.title', { vm: 'win11' }));
+    expect(d.textContent).toContain(interpolate(strings['storage.grow.nowFree'], {
+      now: formatBinaryBytes(64 * 1024 ** 3), free: formatBinaryBytes(188 * 1024 ** 3), name: 'atlas',
+    }));
     await typeInto(within(d).getByRole('textbox', { name: strings['storage.grow.size'] }), '100');
     await userEvent.click(within(d).getByRole('button', { name: strings['storage.grow.go'] }));
     await waitFor(() => expect(changeLog).toHaveLength(1), WAIT);
@@ -430,7 +434,8 @@ describe('Storage', () => {
     await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['storage.disc.change']}`) }, WAIT));
     const d = await drawer(say('storage.disc.title', { n: 1, vm: 'web-1' }));
     expect(within(d).getByText(strings['storage.disc.subtitleLive'])).toBeInTheDocument();
-    await typeInto(within(d).getByRole('combobox', { name: strings['storage.disc.path'] }), '/isos/new.iso');
+    expect(d).toHaveTextContent(interpolate(strings['storage.disc.path.help'], { name: 'atlas' }));
+    await chooseFile(d, strings['storage.disc.path'], '/isos/new.iso');
     await userEvent.click(within(d).getByRole('button', { name: strings['storage.disc.go'] }));
     const text = say('settings.chg.held.swap', { vm: 'web-1' });
     expect(await screen.findByText(text, undefined, WAIT)).toBeInTheDocument();
@@ -466,7 +471,7 @@ describe('Storage', () => {
     expect(insert).not.toHaveAttribute('aria-disabled', 'true');
     await userEvent.click(insert);
     const d = await drawer(say('storage.disc.title', { n: 1, vm: 'web-1' }));
-    await typeInto(within(d).getByRole('combobox', { name: strings['storage.disc.path'] }), '/isos/new.iso');
+    await chooseFile(d, strings['storage.disc.path'], '/isos/new.iso');
     await userEvent.click(within(d).getByRole('button', { name: strings['storage.disc.go'] }));
     await waitFor(() => expect(footerOf(d)).toHaveTextContent(strings['settings.chg.why.live.emptyAtStart']), WAIT);
     expect(within(footerOf(d)).getByRole('button', { name: 'Details' })).toBeInTheDocument();

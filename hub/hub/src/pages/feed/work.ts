@@ -5,22 +5,24 @@
 // the line speaks of that answer; on any other card, of what is new, then of what is on its way, then of what happened last.
 //
 // "Done" is said only where the Bot said so itself. "Answered" is all that is known otherwise.
-import type { DeckState, Press } from './deck';
+import type { DeckState, FileTrouble, Press } from './deck';
 import { isAnswered, isIgnored } from './ignore';
 import { oneLine } from './words';
 import type { Card, Dispatch, ItemState, NoCard, OverWhy, SentNews, Work, WorkItem } from './types';
 
-/** Whether the Bot hears of this press. A "no" to an idea, "Good" to a finished thing and "Not now" stay with the Feed. */
+/** Whether the Bot hears of this press. A "no" to an idea, "Good" to a finished thing, "Not now" and what should be different in a draft
+ *  of the Feed's own (it writes the new one itself) stay with the Feed. */
 export const isTold = (card: Pick<Card, 'kind'>, { kind }: Pick<Press, 'kind'>): boolean =>
-  kind === 'own' || kind === 'choice' || (card.kind === 'idea' && kind === 'good') || ((card.kind === 'result' || card.kind === 'outcome') && kind === 'not_for_me');
+  kind === 'own' || kind === 'choice' || kind === 'take_all' || (card.kind === 'idea' && kind === 'good') || (card.kind === 'outcome' && kind === 'not_for_me');
 
 /** Whether the Bot gets this press by itself, in some seconds. While the Feed is paused, has no Bot or only asks, it stays here. */
 export const goesOut = (card: Pick<Card, 'kind'>, press: Pick<Press, 'kind'>, work: Work | null | undefined): boolean =>
   isTold(card, press) && (work?.state === 'waits' || work?.state === 'sending' || work?.state === 'idle');
 
 export type Say =
-  /** `undo`: the key of the press that can still be taken back, `until` when, where that is known. */
-  | { is: 'sent' | 'noted' | 'ignored'; undo: string | null; until: number | null }
+  /** `undo`: the key of the press that can still be taken back, `until` when, where that is known. `trouble`: the Bot is to hear of it
+   *  and cannot be reached now, in the agent's words ('' where it has none). */
+  | { is: 'sent' | 'noted' | 'ignored'; undo: string | null; until: number | null; trouble?: string }
   /** A card was just gone past: it comes back later, or it was a finished thing and is found under Made. */
   | { is: 'later' | 'next' }
   /** `since`: when the Bot began, 0 where that is not known. */
@@ -35,8 +37,8 @@ export type Say =
   | { is: 'keeps'; text: string }
   /** What somebody said in Improve was taken. `wish`: its id, to take it back; '' where that is not known. */
   | { is: 'wish'; text: string; wish: string }
-  /** The agent took no answer to this card any more. */
-  | { is: 'refused'; card: string }
+  /** The agent took no answer to this card any more; with `why` only its files are missing, and the card is open again. */
+  | { is: 'refused'; card: string; why?: FileTrouble }
   /** The Bot says so itself. `card` shows it, `title` in one line ('' where it is not known here), `more`: so many others with it. */
   | { is: 'done' | 'not_done'; title: string; card: string; more: number }
   | { is: 'asks'; title: string; card: string }
@@ -54,6 +56,8 @@ const stateOf = (item: WorkItem, news: SentNews): ItemState => item.state ?? (ne
 /** The newest message first. */
 export const mattersOf = (work: Work): Matter[] => work.sent.flatMap((news) => news.items.map((item) => ({ item, news, state: stateOf(item, news) })));
 const isOnItsWay = ({ state }: Matter): boolean => state === 'sent' || state === 'working';
+/** The Bot has something of the person's already; what only waits to be sent does not count. */
+export const isAtWork = (work: Work): boolean => mattersOf(work).some(isOnItsWay);
 /** Nothing comes of it, so nothing is said about it: words about what is being made and what was wrong with a sheet (measured.ts), once
  *  the Bot has replied (what became of them comes with that thing), and a question that was ignored. */
 const isSettled = ({ item, state }: Matter): boolean => ((item.what === 'words' || item.what === 'measured') && state === 'said') || state === 'ignored';
@@ -65,8 +69,24 @@ export const isToldTo = (work: Work, text: string, known: readonly string[]): bo
 
 /** The agent names a matter by its place on the Map, or by the card it is about: with the number of the result behind it, or without
  *  one where the words were about all of them. */
-const isOf = (card: Pick<Card, 'id' | 'place'>) => ({ id }: WorkItem): boolean =>
+export const isOf = (card: Pick<Card, 'id' | 'place'>) => ({ id }: WorkItem): boolean =>
   id === card.id || (card.place !== '' && id === card.place) || id === `idea:${card.id}` || id === `outcome:${card.id}` || id.startsWith(`outcome:${card.id}:`);
+
+/** Whether a matter that waits or was sent is an answer to this card, under every name the agent has for it: "Take all" is named by the
+ *  place of each of its questions, and one the Bot asked once more by the place of before. */
+const isAnswerTo = (card: Pick<Card, 'id' | 'place'> & Partial<Pick<Card, 'items'>>): ((i: WorkItem) => boolean) => {
+  const isIt = isOf(card);
+  return (i) => isIt(i) || i.askedAgain === card.id || card.items?.some(({ place }) => place !== '' && place === i.id) === true;
+};
+
+/** Whether the agent still holds the answer to this card back, so it can be taken back there. Its state is one for all answers, also
+ *  those for another Bot; which of them wait only the two lists say. After a failure it tries again by itself, and until then they wait.
+ *  An older agent does not say what waits for another Bot (`forOthers` is missing): while it says that something waits, it can be this one. */
+export function stillWaits(work: Work | null | undefined, card: (Pick<Card, 'id' | 'place'> & Partial<Pick<Card, 'items'>>) | undefined): boolean {
+  if (!work || !card || (work.state !== 'waits' && work.state !== 'sending' && work.state !== 'trouble')) return false;
+  if (work.state === 'waits' && work.forOthers === undefined) return true;
+  return [...work.waiting, ...(work.forOthers ?? [])].some(isAnswerTo(card));
+}
 
 /** The switch "Send my answers to the Bot" counts from its press on as well (`to`; null: nobody is turning it). */
 export function turned(work: Work | null, to: Dispatch | null): Work | null {
@@ -75,27 +95,32 @@ export function turned(work: Work | null, to: Dispatch | null): Work | null {
 }
 
 /** What the agent said last, with what is on its way to it from here: an answer counts from its press on, and what was taken back
- *  does not any more. So the line never says what was true before the press, however long the agent needs. */
+ *  does not any more: as many as the agent named for that card, in both lists. So the line never says what was true before the press,
+ *  however long the agent needs. An answer it does not name is not counted off, also where it can still be taken back (stillWaits). */
 export function workNow({ feed, outbox }: Pick<DeckState, 'feed' | 'outbox'>): Work | null {
   const work = feed?.work ?? null;
   if (!work) return null;
-  let { waiting, onTheWay: count } = work;
+  let { waiting, forOthers, onTheWay: count } = work;
   for (const o of outbox) {
-    const isIt = isOf(o.card);
-    const waits = waiting.some(isIt);
+    const isIt = isAnswerTo(o.card);
+    const named = waiting.filter(isIt).length + (forOthers?.filter(isIt).length ?? 0);
+    const waits = named > 0;
     if (o.type === 'undo') {
       if (!waits) continue;
       waiting = waiting.filter((i) => !isIt(i));
-      if (count !== null) count--;
+      forOthers = forOthers?.filter((i) => !isIt(i));
+      if (count !== null) count = Math.max(0, count - named);
     } else if (goesOut(o.card, o.press, work) && !waits && !mattersOf(work).some((m) => isOnItsWay(m) && isIt(m.item))) {
       // Where the agent names it already, only the answer to the press has not come yet.
       waiting = [...waiting, { id: o.card.id, what: o.press.kind === 'good' ? 'wanted' : 'decided', question: o.card.title, value: o.press.value ?? o.press.text ?? '', before: '' }];
       if (count !== null) count++;
     }
   }
+  // An Undo gives `waiting` a new list as well, also where only the other one named the answer.
   if (waiting === work.waiting) return work;
-  const state = work.state === 'idle' && waiting.length > 0 ? 'waits' : work.state === 'waits' && waiting.length === 0 ? 'idle' : work.state;
-  return { ...work, state, waiting, onTheWay: count };
+  const isEmpty = waiting.length === 0 && (forOthers?.length ?? 0) === 0;
+  const state = work.state === 'idle' && !isEmpty ? 'waits' : work.state === 'waits' && isEmpty ? 'idle' : work.state;
+  return { ...work, ...(forOthers ? { forOthers } : {}), state, waiting, onTheWay: count };
 }
 
 /** How many answers of the person are not dealt with yet: they wait, were sent, or are being worked on. The agent counts them where
@@ -110,14 +135,30 @@ export const offlineSay = ({ takeable, outbox }: Pick<DeckState, 'takeable' | 'o
 /** The press that can still be taken back: it goes before everything else, for it is over soon. */
 export function takesBack({ takeable, given, feed }: Pick<DeckState, 'takeable' | 'given' | 'feed'>): Say | null {
   const g = takeable && Object.values(given).find((x) => x.key === takeable.key);
-  return g ? { is: isIgnored(g.card, g.press) ? 'ignored' : goesOut(g.card, g.press, feed?.work) ? 'sent' : 'noted', undo: g.key, until: takeable.untilSent ? feed?.work?.sendsAt ?? null : null } : null;
+  if (!g) return null;
+  const work = feed?.work, ignored = isIgnored(g.card, g.press);
+  return {
+    is: ignored ? 'ignored' : goesOut(g.card, g.press, work) ? 'sent' : 'noted', undo: g.key, until: takeable.untilSent ? work?.sendsAt ?? null : null,
+    // It waits for the Bot all the same, so "Noted" would hide that it is not there.
+    ...(!ignored && work?.state === 'trouble' && isTold(g.card, g.press) ? { trouble: work.trouble } : {}),
+  };
+}
+
+/** Which Bot hears the answer to this card. The first one of the Feed hears everything but the answers to the other Bots' own questions;
+ *  an older agent tells it those too, and names them among what is for it. */
+export function heardBy(work: Work | null | undefined, card: Pick<Card, 'id' | 'place' | 'bot' | 'from'> | undefined, first: string): string {
+  if (!card) return first;
+  const isIt = isOf(card);
+  if (work && [...work.waiting, ...work.sent.flatMap((n) => n.items)].some(isIt)) return first;
+  return card.bot !== '' && (card.from === 'bot' || work?.forOthers?.some(isIt)) ? card.bot : first;
 }
 
 /** What going past this card means. null: it was only read, and nothing is to be said. Only a draft of the Feed's own is found again
  *  under "Made"; what a Bot finished is not in that list. */
-export function wentPast({ kind, outcomes }: Pick<Card, 'kind' | 'outcomes'>): Say | null {
+export function wentPast({ kind }: Pick<Card, 'kind'>): Say | null {
   if (kind === 'result') return { is: 'next' };
-  return kind !== 'outcome' || outcomes?.some((o) => o.state === 'not_done') ? { is: 'later' } : null;
+  // Only these the agent brings again.
+  return kind === 'question' || kind === 'approval' ? { is: 'later' } : null;
 }
 
 // ── what is new ───────────────────────────────────────────────────────────────────
@@ -135,6 +176,9 @@ const RANK: readonly ItemState[] = ['question', 'done', 'not_done', 'over', 'sai
 export interface Looks {
   /** What has ended a moment ago (endedOf). */
   fresh: readonly string[];
+  /** Those of them whose turn it is. What comes meanwhile is said after them and never in their place, whatever it is: "Show it" goes
+   *  on leading to the card it names. */
+  first?: readonly string[];
   /** A card of the line, by its id. */
   cardOf: (id: string) => Card | undefined;
   /** It is still to come, behind the card on the screen. */
@@ -184,7 +228,8 @@ function sayOfWork(state: Pick<DeckState, 'given' | 'feed'>, here: Card | undefi
     return mine ? ofMatter(mine, 0, looks) : { is: 'sent', undo: null, until: null };
   }
   // The card on the screen says it itself.
-  const news = all.filter((m) => looks.fresh.includes(nameOf(m)) && !(here && m.item.card === here.id)).sort((a, b) => RANK.indexOf(a.state) - RANK.indexOf(b.state));
+  const turn = (m: Matter): number => (looks.first?.includes(nameOf(m)) ? 0 : 1);
+  const news = all.filter((m) => looks.fresh.includes(nameOf(m)) && !(here && m.item.card === here.id)).sort((a, b) => turn(a) - turn(b) || RANK.indexOf(a.state) - RANK.indexOf(b.state));
   if (news[0]) return ofMatter(news[0], news.filter((m) => m.state === 'done' || m.state === 'not_done').length - 1, looks);
   const noCard = state.feed?.noCard;
   const noCardSay: Say | null = noCard ? { is: 'no_card', code: noCard.code, message: noCard.message } : null;

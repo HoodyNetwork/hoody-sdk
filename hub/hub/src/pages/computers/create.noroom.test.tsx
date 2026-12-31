@@ -5,7 +5,10 @@ import page from './page';
 import strings from './strings.en.json';
 
 const T = 20000;
-const plate = (d: HTMLElement) => within(d).getByRole('group', { name: strings['create.sum.label'] });
+/** The form's last line says what will be made ("name · Linux · place · size · project"), once it can be sent. */
+const says = (text: string) => text.includes(` · ${strings['create.imageFixed']} · `);
+const plate = (d: HTMLElement) => within(d).findByText(says, {}, { timeout: T });
+const noPlate = (d: HTMLElement) => expect(within(d).queryByText(says)).toBeNull();
 const go = (d: HTMLElement) => within(d).getByRole('button', { name: strings['create.go'] });
 const off = (el: HTMLElement) => el.matches(':disabled, [aria-disabled="true"]');
 
@@ -19,14 +22,14 @@ describe('Get a computer: a server is missing', () => {
   it('one server full: the form picks one with room, stays ready, and the Server row offers more room', async () => {
     const d = await open('slotsFull');
     await within(d).findByRole('link', { name: new RegExp(strings['srv.upgrade']) }, { timeout: T });
-    expect(plate(d)).toBeInTheDocument();
+    expect(await plate(d)).toBeInTheDocument();
     expect(off(go(d))).toBe(false);
   }, 60000);
 
   it('every server full: the server row says no server has room and points at the more-room offer under Server', async () => {
     const d = await open('createNoRoom');
     const link = await within(d).findByRole('link', { name: new RegExp(strings['srv.upgrade']) }, { timeout: T });
-    expect(within(d).queryByRole('group', { name: strings['create.sum.label'] })).toBeNull();
+    noPlate(d);
     expect(go(d)).toHaveAccessibleDescription(strings['create.needRoom']);
     expect(d.querySelector('[data-create-row="server"]')).toContainElement(link);
     expect(within(d).getByText(strings['field.noRoom'])).toBeInTheDocument();
@@ -38,13 +41,13 @@ describe('Get a computer: a server is missing', () => {
     await within(d).findByText(strings['create.noCapacity'], {}, { timeout: T });
     expect(d).not.toHaveTextContent(strings['create.noRoomFix']);
     expect(off(go(d))).toBe(true);
-    expect(within(d).queryByRole('group', { name: strings['create.sum.label'] })).toBeNull();
+    noPlate(d);
   }, 60000);
 
   it('no server at all: the server row says so and never asks to pick another', async () => {
     const d = await open('emptyReinstalled', '/computers?get=1');
     await within(d).findByText(strings['create.noServers'], {}, { timeout: T });
-    expect(within(d).queryByRole('group', { name: strings['create.sum.label'] })).toBeNull();
+    noPlate(d);
     expect(go(d)).toHaveAccessibleDescription(strings['create.needServer']);
     await userEvent.click(within(d).getByRole('button', { name: strings['create.needServer'] }));
     expect(within(d).getByRole('button', { name: strings['create.newServer'] })).toHaveFocus();
@@ -56,9 +59,11 @@ describe('Get a computer: a server is missing', () => {
 describe('Get a computer: a create that may have gone through', () => {
   it('a held request replaces the review with recovery', async () => {
     const d = await open('pendingOps');
-    expect(plate(d)).toBeInTheDocument();
+    expect(await plate(d)).toBeInTheDocument();
     await userEvent.click(go(d));
     await within(d).findByRole('button', { name: /^Stop tracking/ }, { timeout: T });
-    expect(within(d).queryByRole('group', { name: strings['create.sum.label'] })).toBeNull();
+    noPlate(d);
+    // Said in the window only: the mark keeps the shell's message in the corner away.
+    expect(d.querySelector('[data-outcome="pending"]')).not.toBeNull();
   }, 60000);
 });

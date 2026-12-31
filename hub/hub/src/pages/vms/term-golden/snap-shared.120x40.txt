@@ -10,7 +10,7 @@
  Vault                 │    VMs need a computer on a bare-metal server. The
                        │    KVM on computers tab shows which of your
 On atlas ▾             │    computers can run them.
- Programs              │     See bare-metal servers
+ Programs & apps       │     See bare-metal servers
  Schedules             │
  Scripts               │  ── This computer ────────────────────────────────────────────────────────────────────────────
  Logs                  │  VMs need a bare-metal server, with KVM on for the computer.

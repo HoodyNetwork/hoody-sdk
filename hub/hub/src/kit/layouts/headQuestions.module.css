@@ -1,0 +1,10 @@
+/* Without questions the place takes no room and no gap. */
+.slot {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+
+.slot:empty {
+  display: none;
+}

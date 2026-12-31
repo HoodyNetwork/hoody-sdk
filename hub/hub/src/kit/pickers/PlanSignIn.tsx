@@ -24,7 +24,8 @@ import { hostEnv, plan, type Target } from '@core';
 import { type ComponentType, type ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Button } from '../controls/Button';
 import { Link, TextButton } from '../controls/Link';
-import { CopyButton, CopyField } from '../data/Ids';
+import { OutLink } from '../controls/OutLink';
+import { CopyField } from '../data/Ids';
 import { TextField } from '../forms/fields';
 import { Icon } from '../icons';
 import { InlineActions } from '../layouts/anatomy/ActionBar';
@@ -34,6 +35,7 @@ import { Spinner } from '../states/Spinner';
 import { OutcomeBanner } from '../states/States';
 import { StatusLine } from '../states/StatusLine';
 import { useStrings } from '../strings';
+import { SignInSteps } from './SignInSteps';
 import type { PlanStep } from './usePlanStep';
 import strings from './PlanSignIn.strings.en.json';
 import s from './PlanSignIn.module.css';
@@ -134,6 +136,9 @@ const LONG_MS = 60_000;
 /** This many characters at once are a paste. */
 const PASTED = 8;
 
+/** The program each plan runs with, by its maker's name for it (never translated). */
+const PROGRAM: Readonly<Record<plan.PlanMember, string>> = { claude: 'Claude Code', antigravity: 'Antigravity' };
+
 type Why = plan.PlanWhy;
 /** The one way on, by what stands in the way. */
 const AGAIN: Record<Why, 'again' | 'newLink' | 'look'> = {
@@ -170,8 +175,9 @@ export function PlanSignIn({ member, target, realm, computer, onReady, screen: S
   useEffect(() => {
     if (doneAt === null || told.current === doneAt) return;
     told.current = doneAt;
-    ready.current?.();
-  }, [doneAt]);
+    // A waiting step owns the refresh even if this panel goes away.
+    if (!step) ready.current?.();
+  }, [doneAt, step]);
   // The terminal is drawn (or cannot be): the job types its command only after this.
   const box = useRef<HTMLDivElement>(null);
   const term = v?.term ?? null;
@@ -181,6 +187,8 @@ export function PlanSignIn({ member, target, realm, computer, onReady, screen: S
 
   const [open, setOpen] = useState(false);
   const [code, setCode] = useState('');
+  // The address that was opened or copied here: a new sign-in has a new one, and begins at the first step again.
+  const [taken, setTaken] = useState<string | null>(null);
   const [wrong, setWrong] = useState<'shape' | 'key' | null>(null);
   const [looking, setLooking] = useState(false);
   const url = v?.url ?? null;
@@ -237,7 +245,9 @@ export function PlanSignIn({ member, target, realm, computer, onReady, screen: S
   };
 
   const why: Why | null = tooOld ? 'agentOld' : v?.at === 'problem' ? v.why : null;
-  const words = { computer, name, version: v?.version ?? '?' };
+  // What is put on the computer is a program with a name of its own: its install and the end of it name that one.
+  const installing = v?.doing === 'install' || (v?.at === 'problem' && (v.why === 'installFailed' || v.why === 'installSlow'));
+  const words = { computer, name: installing ? PROGRAM[member] : name, version: v?.version ?? '?' };
   const anew = signedIn === 'ended';
   // Is a window drawn for the job's terminal? Without one (the terminal Hub, a page that gave no `screen`) no sentence names it: a
   // password is typed on the computer itself, and a code whose Enter was refused is waited for like any other.
@@ -245,9 +255,13 @@ export function PlanSignIn({ member, target, realm, computer, onReady, screen: S
   const byHand = why === 'installPassword' && !windowed;
   // Nobody here can tell whether it worked: the window shows what the program said.
   const unsure = why === 'unsure';
-  const mustSee = windowed && (why === 'installPassword' || unsure || v?.note === 'typed');
+  // An install that failed: what the program printed is the reason.
+  const mustSee = windowed && (why === 'installPassword' || why === 'installFailed' || unsure || v?.note === 'typed');
   const shown = open || mustSee;
   const sending = v?.code === 'sending' || v?.code === 'checking';
+  // Once a code was given, the page was open: also while it is looked at, after a refusal and where its answer was lost. The third step
+  // is never the one of now: somebody who is done sees that, not the steps.
+  const stepAt = (taken !== null && taken === url) || code !== '' || wrong !== null || (v?.note ?? null) !== null || (v !== null && v.code !== 'open') ? 2 : 1;
 
   // The job looks at the computer first. Where the page knows already that somebody is signed in there, no link is on its way: the
   // line says from the first moment what comes.
@@ -299,10 +313,11 @@ export function PlanSignIn({ member, target, realm, computer, onReady, screen: S
         </Row>
       ) : v.at === 'link' && url !== null ? (
         <>
-          <Row gap={2} wrap>
-            <InlineActions actions={[]} primary={{ id: 'plan-open', label: t(`open.${member}`), href: url, icon: 'external' }} />
-            <CopyButton text={url} label={t('copy')} withLabel />
-          </Row>
+          {/* Two things to do, in their order: the page first, then what it gives. */}
+          {web && <div className={s.steps}><SignInSteps then="paste" at={stepAt} /></div>}
+          {/* The one strong button is the thing to do now: the page is only offered again once it was opened. */}
+          <OutLink url={url} size={web ? 'md' : 'sm'} variant={web && stepAt > 1 ? 'secondary' : 'primary'} onTaken={() => setTaken(url)}>{t(`open.${member}`)}</OutLink>
+          <div className={web ? s.step : undefined}>
           <TextField
             label={t(`code.${member}`)}
             value={code}
@@ -324,6 +339,7 @@ export function PlanSignIn({ member, target, realm, computer, onReady, screen: S
           {!web && <InlineActions actions={[action]} />}
           {/* A phone may drop a page nobody looks at, and the sign-in with it. */}
           {web && v.code === 'open' && <p className={s.quiet}>{t('keep')}</p>}
+          </div>
           {sending && (
             <div className={s.now}>
               {!(note === 'typed' && windowed) && <Spinner />}

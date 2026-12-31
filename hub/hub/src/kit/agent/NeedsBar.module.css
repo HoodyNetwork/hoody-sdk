@@ -15,12 +15,14 @@
   margin: 0 auto var(--sp-2);
   padding-block: var(--sp-1);
   padding-inline: var(--sp-3) var(--sp-1);
-  border: var(--bw) solid var(--hx-panel-line);
-  border-inline-start: var(--bw-notice) solid var(--hx-acc-edge);
+  border: var(--bw) solid color-mix(in srgb, var(--hx-acc-edge) 45%, var(--hx-card)); /* one plate with the message box under it */
   border-radius: var(--r-card); /* a content container's corner (tokens.css corner roles) */
-  background: var(--hx-card);
+  background: var(--ask-bg); /* as the card it leads to */
   font: var(--t-small);
 }
+
+/* In a frame that names the column's place (ConversationView), it stands there. */
+:global([data-conv-frame]) .bar { inline-size: var(--frame-col); max-inline-size: none; margin-inline: var(--frame-edge) 0; }
 
 /* What waits: the label, the request and how many more, in a row, or a column in a narrow conversation. */
 .text {
@@ -56,6 +58,23 @@
 }
 
 .more { flex: none; color: var(--hx-muted); }
+
+/* A low window (a phone whose keyboard is open): the label's one or two lines are as tall as the buttons, and the bar stays whole over
+   the message box. The request is on the card Show brings into view. */
+@media (height < 480px) {
+  /* The host's box, not the bar: a container query never reaches the container itself. */
+  @container (width < 600px) {
+    .flush:not(.wide) { padding-block: 0; }
+  }
+
+  @container conv (width < 600px) {
+    .label + .what { display: none; }
+  }
+
+  @container needs-bar (width < 600px) {
+    .flush:not(.wide) .lead + .call { display: none; }
+  }
+}
 
 /* Stop stands where it stands in the working bar this one takes the place of: its word on that bar's end inset (--sp-2 in
    a square look, --sp-4 in a round one: SessionView.module.css .work), less the inset this bar already has. --needs-r: the

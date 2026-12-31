@@ -10,7 +10,7 @@
  Vault                 │
                        │    Name                    State ↑                     Memory        CPUs            Disk
 On atlas ▾             │    build                   ● Creating                       —           —               —
- Programs              │    web-1                   ● Running                     2 GB           2           20 GB    ⋯
+ Programs & apps       │    web-1                   ● Running                     2 GB           2           20 GB    ⋯
  Schedules             │    win11                   ● Stopped                     4 GB           2           64 GB    ⋯
  Scripts               │
  Logs                  │  ── This computer ────────────────────────────────────────────────────────────────────────────

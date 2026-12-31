@@ -115,6 +115,14 @@ export function directory(ev: Evidence, o: DirectoryOptions): Directory {
     else row.unknown++;
   }
 
+  for (const row of rows.values()) {
+    const count = cat.byId[row.id]?.count;
+    if (count === undefined || !capOk(row.prefix)) continue;
+    row.models = count;
+    if (row.state === 'needs_key') row.needsKey = count;
+    row.unknown = Math.max(0, count - row.needsKey - (row.ready ?? 0));
+  }
+
   const shown = [...rows.values()].filter((r) => r.models > 0);
   const byName = (a: DirProvider, b: DirProvider) => collator.compare(a.label || a.id, b.label || b.id) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
   const taken = new Set<string>();

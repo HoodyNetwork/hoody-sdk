@@ -20,9 +20,11 @@ test('80x24: the subdomain card is one folded line and the list shows many addre
   expect(rowsShown(f), f).toBeGreaterThanOrEqual(8);
 }, 120_000);
 
-test('120x40: the subdomain card stays open', async () => {
-  s = await renderPage({ page: 'mail', cols: 120, rows: 40, path: '/mail/addresses' });
+test('a tall terminal: the subdomain card stands open below the list', async () => {
+  s = await renderPage({ page: 'mail', cols: 120, rows: 70, path: '/mail/addresses' });
   let f = await s.settle();
   for (let i = 0; i < 15 && !f.includes(web['subdomain.catchAll']!); i++) f = await s.settle();
   expect(f, f).toContain(web['subdomain.catchAll']!);
+  expect(f, f).not.toContain(`▸ ${web['subdomain.title']!}`);
+  expect(f.indexOf(web['subdomain.catchAll']!), f).toBeGreaterThan(f.indexOf('ada@hoody.email  '));
 }, 120_000);

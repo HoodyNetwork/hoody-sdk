@@ -26,10 +26,11 @@ describe('full transcript observations', () => {
     expect(s.closed.length + s.progress.length).toBe(4);
     expect(s.closed).toHaveLength(b + 1);
   });
-  it.each(['rate_limited', 'context_overflow', 'unknown', 'invalid_key', ''])('leaves marker-like text intact for %s', code => {
+  it.each(['rate_limited', 'context_overflow', 'unknown', 'invalid_key', ''])('projects a closing code without changing the record for %s', code => {
     const value = 'Here:\n\n[response failed: ' + code + ']';
     const s = savedOf(transcript({ ...body, messages: [...body.messages.slice(0, 3), text('assistant', value)] }, 'one')!, 0);
-    expect(blocksOf(s.closed).filter(b => b.k === 'reply').map(b => b.text)).toEqual(['[response failed: context_overflow]', value]);
+    expect(s.closed.filter(b => b.k === 'reply').map(b => b.text)).toEqual(['[response failed: context_overflow]', value]);
+    expect(blocksOf(s.closed).filter(b => b.k === 'reply').map(b => b.text)).toEqual([code ? 'Here:' : value]);
     expect(s.closed.some(b => b.k === 'outcome')).toBe(false);
   });
   it('does not guess whether a prefix was typed, echoed or generated', () => {

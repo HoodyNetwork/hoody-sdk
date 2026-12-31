@@ -52,10 +52,10 @@ describe('frame geometry: one source', () => {
     for (const k of Object.keys(FRAME_TOKENS) as FrameToken[]) expect(tokenPx(`--${k}`), k).toBe(FRAME_TOKENS[k].def);
   });
   it('the phone top bar height is the tokens.css phone rule, below 600', () => {
-    const m = TOKENS_CSS.match(/@media \(width < (\d+)px\)\s*\{\s*:root\s*\{[^}]*?--topbar-h:\s*(\d+)px/);
+    const m = TOKENS_CSS.match(/@media \(width < (\d+)px\)\s*\{\s*:root\s*\{[^}]*?--topbar-h:\s*var\(--topbar-phone\)/);
     expect(m, 'the phone media rule that sets --topbar-h').not.toBeNull();
     expect(Number(m![1])).toBe(FRAME_FIXED.phoneBelow);
-    expect(Number(m![2])).toBe(FRAME_FIXED.phoneTopbarH);
+    expect(tokenPx('--topbar-phone')).toBe(FRAME_FIXED.phoneTopbarH);
   });
   it('the frame tokens are layout-owned: KEPT in the look split, so a seed look never sets one', () => {
     for (const k of Object.keys(FRAME_TOKENS)) {
@@ -152,6 +152,7 @@ describe('frame geometry: ranges and precedence', () => {
         const { min, max } = FRAME_TOKENS[k];
         for (const m of css.matchAll(new RegExp(`(?:^|[;{\\s])--${k}\\s*:\\s*([^;}]+)`, 'g'))) {
           const raw = m[1]!.trim();
+          if (file === 'kit/looks.after.css' && raw === 'var(--topbar-phone)') continue; // each look's own phone height
           const px = /^(\d+(?:\.\d+)?)px$/.exec(raw);
           // A look that sets a frame token sets a plain length: anything else (calc, var) could leave the range.
           expect(px, `${file} --${k}: ${raw} is a px length`).not.toBeNull();
@@ -161,8 +162,8 @@ describe('frame geometry: ranges and precedence', () => {
         }
       }
     }
-    // The check reads real values (not a vacuous pass): studio's 76 px top bar is among them.
-    expect(seen).toContain('kit/themes/studio.css --topbar-h 76');
+    // The check reads real values (not a vacuous pass): studio's 60 px top bar is among them.
+    expect(seen).toContain('kit/themes/studio.css --topbar-h 60');
   });
   it('a theme top bar of 80 is drawn as written above 600, and the phone keeps its 48 below', () => {
     expect(fitToken('topbar-h', 80)).toBe(80);

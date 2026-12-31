@@ -9,8 +9,8 @@
 // 1. References: every use of the two engine members' symbols (property access, literal element access, destructuring, a method
 //    taken out or handed to call/apply/bind, a mapped type of AskEngine) outside the class itself must be in ALLOWED, exactly.
 // 2. Imports: outside src/ask no non-test file imports a module that RESOLVES (ts.resolveModuleName under the tsconfig paths, so
-//    relative and alias spellings are the same thing) into src/ask, except its index (AskPanel and hooks, no engine), io.ts
-//    (@ask/io) and JSON data.
+//    relative and alias spellings are the same thing) into src/ask, except the doors named in DOORS and JSON data; no door hands out
+//    the engine.
 // Known gap, by design: an engine handed on as plain `any` or `unknown` is lost to the checker, so a call on that `any` is not seen
 // (cast back to the engine's type it is). Neither scan covers it; the second one only keeps other folders from importing the engine.
 // src/ask/accept is the acceptance harness (test-only helpers) and is not scanned. Fixtures below hold every form the check must catch.
@@ -28,8 +28,19 @@ const ALLOWED: Record<string, string[]> = {
   'ask/active.ts': ['e.answer', 'e.decide'],
 };
 
-/** The modules of src/ask that the rest of the Hub may import. */
-const doorsOf = (root: string): string[] => ['index.ts', 'index.tsx', 'io.ts'].map((f) => join(root, 'ask', f));
+/** The modules of src/ask that the rest of the Hub may import, each by its full path and with what it is for. None of them may hand out
+ *  the engine: a test below asks every one. */
+const DOORS: Record<string, string> = {
+  'index.ts': 'the panel and the hooks of the shell',
+  'index.tsx': 'the same, should it hold JSX one day',
+  'io.ts': 'the routes, data and logic for pages, without React',
+  'panel/ModelBox.tsx': 'the one box that chooses a chat\'s model, in every message box; a component, so not in io.ts',
+  'panelView.ts': 'which view the side panel shows, for the page that draws its chat',
+  'dockState.ts': 'the "needs you" state for the menu and the terminal, without loading the panel',
+  'logic.ts': 'the check of a stored record, for the terminal\'s own store, without what else io.ts loads',
+  'journal/index.ts': 'the names of a stored record, for the terminal\'s own store',
+};
+const doorsOf = (root: string): string[] => Object.keys(DOORS).map((f) => join(root, 'ask', ...f.split('/')));
 
 /** The files in which the type questions must meet a value of the engine's type: one that is missing was not asked. Take a file out
  *  only when it no longer holds an engine. */
@@ -142,11 +153,30 @@ function engineRefs(p: ts.Program, root: string, mayHold: Set<string>, scanned: 
   return out;
 }
 
+/** Both scans ask for a file's imports and where they lead: each file is walked once and each name resolved once. */
+const specifiersOf = new WeakMap<ts.SourceFile, string[]>();
+const resolverOf = new WeakMap<ts.Program, (s: string, from: string) => string | undefined>();
+function resolver(p: ts.Program, root: string, host: ts.ModuleResolutionHost): (s: string, from: string) => string | undefined {
+  const had = resolverOf.get(p);
+  if (had) return had;
+  const opts = p.getCompilerOptions(), cache = ts.createModuleResolutionCache(root, (f) => f, opts), known = new Map<string, string | undefined>();
+  const resolve = (s: string, from: string): string | undefined => {
+    const k = from + '\0' + s;
+    if (!known.has(k)) known.set(k, ts.resolveModuleName(s, from, opts, host, cache).resolvedModule?.resolvedFileName);
+    return known.get(k);
+  };
+  resolverOf.set(p, resolve);
+  return resolve;
+}
+
 const COMPUTED = '<computed>';
 /** Every module specifier of one file: import/export declarations (type-only too), import(), import types and require(). An
  *  import() or require() whose specifier is not a literal cannot be resolved, so it is returned as `<computed>` and refused. */
 function specifiers(sf: ts.SourceFile): string[] {
+  const had = specifiersOf.get(sf);
+  if (had) return had;
   const out: string[] = [];
+  specifiersOf.set(sf, out);
   const visit = (n: ts.Node) => {
     if ((ts.isImportDeclaration(n) || ts.isExportDeclaration(n)) && n.moduleSpecifier && ts.isStringLiteralLike(n.moduleSpecifier)) out.push(n.moduleSpecifier.text);
     else if (ts.isImportEqualsDeclaration(n) && ts.isExternalModuleReference(n.moduleReference) && ts.isStringLiteralLike(n.moduleReference.expression)) out.push(n.moduleReference.expression.text);
@@ -161,8 +191,9 @@ function specifiers(sf: ts.SourceFile): string[] {
   return out;
 }
 
-/** Not TypeScript's to resolve, and never an engine: styles, a file taken as text, address or worker, the build's own modules, Node's. */
-const FOREIGN = /\.css$|\?[a-z&]+$|^(virtual|node):/;
+/** Not TypeScript's to resolve, and never an engine: styles, a picture (its address), a file taken as text, address or worker, the build's
+ *  own modules, Node's. A picture that counted as "cannot be followed" would let every page that shows a drawing count, and all who import it. */
+const FOREIGN = /\.(css|webp|svg|png|jpe?g|gif|avif)$|\?[a-z&-]+$|^(virtual|node):/;
 
 /** The imports in the comments of a JavaScript file, where its types stand: `import('…')` and `@import … from '…'`. */
 const commentImports = (sf: ts.SourceFile): string[] => /\.[cm]?jsx?$/.test(sf.fileName)
@@ -258,12 +289,12 @@ function gives(p: ts.Program, sf: ts.SourceFile, cls: ts.Symbol): boolean {
  *  The one other way in is an ambient declaration (`declare global`, `declare module`, a file that is no module): `ambient` names the
  *  files among these that have one. */
 function holders(p: ts.Program, root: string, host: ts.ModuleResolutionHost): { files: Set<string>; ambient: string[] } {
-  const opts = p.getCompilerOptions(), cache = ts.createModuleResolutionCache(root, (f) => f, opts);
+  const resolve = resolver(p, root, host);
   const importers = new Map<string, string[]>(), files = new Set([join(root, 'ask', 'engine.ts')]);
   const own = p.getSourceFiles().filter((sf) => !sf.fileName.includes('/node_modules/'));
   for (const sf of own) {
     for (const s of new Set([...specifiers(sf), ...commentImports(sf)])) {
-      const r = s === COMPUTED ? undefined : ts.resolveModuleName(s, sf.fileName, opts, host, cache).resolvedModule?.resolvedFileName;
+      const r = s === COMPUTED ? undefined : resolve(s, sf.fileName);
       if (!r) { if (!FOREIGN.test(s)) files.add(sf.fileName); continue; }
       const by = importers.get(r);
       if (by) by.push(sf.fileName); else importers.set(r, [sf.fileName]);
@@ -283,14 +314,13 @@ function holders(p: ts.Program, root: string, host: ts.ModuleResolutionHost): { 
 
 /** Imports from outside <root>/ask that resolve into it, other than its index, io.ts and JSON: `file: specifier -> target`. */
 function askImports(p: ts.Program, root: string, host: ts.ModuleResolutionHost, scanned: (f: string) => boolean): string[] {
-  const ask = join(root, 'ask') + sep, opts = p.getCompilerOptions();
-  const open = new Set(doorsOf(root)), cache = ts.createModuleResolutionCache(root, (f) => f, opts);
+  const ask = join(root, 'ask') + sep, resolve = resolver(p, root, host), open = new Set(doorsOf(root));
   const bad: string[] = [];
   for (const sf of p.getSourceFiles()) {
     if (sf.isDeclarationFile || !scanned(sf.fileName) || sf.fileName.startsWith(ask)) continue;
     for (const s of specifiers(sf)) {
       if (s === COMPUTED) { bad.push(`${relative(root, sf.fileName).split(sep).join('/')}: a computed import()/require() specifier`); continue; }
-      const r = ts.resolveModuleName(s, sf.fileName, opts, host, cache).resolvedModule?.resolvedFileName;
+      const r = resolve(s, sf.fileName);
       if (!r || !r.startsWith(ask) || open.has(r) || r.endsWith('.json')) continue;
       bad.push(`${relative(root, sf.fileName).split(sep).join('/')}: ${s} -> ${relative(root, r).split(sep).join('/')}`);
     }
@@ -325,8 +355,16 @@ describe('a decision reaches the engine only through the active source', () => {
     expect(held.ambient).toEqual([]);
   });
 
-  it('outside src/ask nothing imports an src/ask module but its index, io.ts or JSON', () => {
+  it('outside src/ask nothing imports an src/ask module but its doors or JSON', () => {
     expect(askImports(real, SRC, ts.sys, scanned)).toEqual([]);
+  }, 120_000);
+
+  it('no door hands out the engine', () => {
+    const { cls } = targets(real, SRC);
+    const there = doorsOf(SRC).map((f) => real.getSourceFile(f)).filter((sf) => sf !== undefined);
+    // Every door but index.tsx is a file of today: one that is gone is taken off the list.
+    expect(there.map((sf) => relative(join(SRC, 'ask'), sf.fileName).split(sep).join('/')).sort()).toEqual(Object.keys(DOORS).filter((f) => f !== 'index.tsx').sort());
+    expect(there.filter((sf) => gives(real, sf, cls)).map((sf) => relative(SRC, sf.fileName).split(sep).join('/'))).toEqual([]);
   }, 120_000);
 });
 
@@ -334,6 +372,12 @@ describe('a decision reaches the engine only through the active source', () => {
 const V = '/virtual/hub';
 const VSRC = V + '/src';
 const ENGINE = 'export class AskEngine { decide(c: string): void { void c; } answer(v: string): void { void v; } other(): void {} }\n';
+/** TypeScript's own library files, read once for all fixtures: every program below has the same options. */
+const libraryFiles = new Map<string, ts.SourceFile | undefined>();
+const libraryFile = (name: string, read: () => ts.SourceFile | undefined): ts.SourceFile | undefined => {
+  if (!libraryFiles.has(name)) libraryFiles.set(name, read());
+  return libraryFiles.get(name);
+};
 function fixture(files: Record<string, string>) {
   const all: Record<string, string> = { [VSRC + '/ask/engine.ts']: ENGINE, [VSRC + '/ask/index.ts']: 'export const AskPanel = 1;\n', [VSRC + '/ask/io.ts']: 'export const io = 1;\n', [VSRC + '/ask/strings.en.json']: '{}', [VSRC + '/kit/index.ts']: 'export const k = 1;\n' };
   for (const [k, v] of Object.entries(files)) all[VSRC + '/' + k] = v;
@@ -348,7 +392,7 @@ function fixture(files: Record<string, string>) {
   host.fileExists = (n) => n in all || fileExists(n);
   host.readFile = (n) => (n in all ? all[n] : readFile(n));
   host.directoryExists = (d) => dirs.has(d.replace(/\/$/, '')) || ts.sys.directoryExists(d); // `from '..'` asks with a slash at the end
-  host.getSourceFile = (n, lang, onError, create) => (n in all ? ts.createSourceFile(n, all[n]!, lang, true, n.endsWith('.js') ? ts.ScriptKind.JS : n.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS) : getSourceFile(n, lang, onError, create));
+  host.getSourceFile = (n, lang, onError, create) => (n in all ? ts.createSourceFile(n, all[n]!, lang, true, n.endsWith('.js') ? ts.ScriptKind.JS : n.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS) : libraryFile(n, () => getSourceFile(n, lang, onError, create)));
   const p = ts.createProgram({ rootNames: Object.keys(all).filter((f) => !f.endsWith('.json')), options: opts, host });
   const scanned = (f: string) => f.startsWith(VSRC + '/') && !isTestFile(f);
   return { refs: () => engineRefs(p, VSRC, holders(p, VSRC, host).files, scanned), ambient: () => holders(p, VSRC, host).ambient, held: () => [...holders(p, VSRC, host).files].sort(), imports: () => askImports(p, VSRC, host, scanned) };
@@ -471,7 +515,7 @@ describe('the reference scan sees every form (fixtures)', () => {
     expect(fixture({
       'shell/Lost.ts': 'import { x } from \'@nowhere/x\';\nexport const l = x;\n',
       'shell/Any.ts': 'export const m = (n: string) => import(`./${n}`);\n',
-      'shell/Style.ts': 'import \'./a.css\';\nimport t from \'./t.txt?raw\';\nexport const s = t;\n',
+      'shell/Style.ts': 'import \'./a.css\';\nimport t from \'./t.txt?raw\';\nimport p from \'./p.webp\';\nimport q from \'./q.svg?url&no-inline\';\nexport const s = [t, p, q];\n',
       'shell/Uses.ts': 'import { l } from \'./Lost\';\nexport const u = l;\n',
     }).held()).toEqual([VSRC + '/ask/engine.ts', VSRC + '/shell/Any.ts', VSRC + '/shell/Lost.ts', VSRC + '/shell/Uses.ts']);
   });
@@ -524,6 +568,23 @@ describe('the import scan resolves every spelling (fixtures)', () => {
       'shell/D.ts: ../ask/engine.ts -> ask/engine.ts',
       'shell/E.ts: ../ask/engine -> ask/engine.ts',
       'shell/G.ts: a computed import()/require() specifier',
+    ]);
+  });
+
+  it('a named door is allowed by its full path; a file beside it, or of the same name elsewhere, is not', () => {
+    expect(fixture({
+      'ask/panelView.ts': 'export const v = 1;\n',
+      'ask/panel/ModelBox.tsx': 'export const b = 1;\n',
+      'ask/panel/Other.tsx': 'export const o = 1;\n',
+      'ask/panel/logic.ts': 'export const l = 1;\n',
+      'ask/journal/index.ts': 'export const j = 1;\n',
+      'ask/journal/held.ts': 'export const h = 1;\n',
+      'shell/Doors.ts': 'import \'../ask/panelView\';\nimport \'../ask/panel/ModelBox\';\nimport \'../ask/journal\';\n',
+      'shell/Past.ts': 'import \'../ask/panel/Other\';\nimport \'../ask/panel/logic\';\nimport \'../ask/journal/held\';\n',
+    }).imports()).toEqual([
+      'shell/Past.ts: ../ask/journal/held -> ask/journal/held.ts',
+      'shell/Past.ts: ../ask/panel/Other -> ask/panel/Other.tsx',
+      'shell/Past.ts: ../ask/panel/logic -> ask/panel/logic.ts',
     ]);
   });
 

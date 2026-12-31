@@ -40,7 +40,7 @@
 }
 
 .title {
-  color: var(--hx-ink);
+  color: var(--hx-title);
   font: var(--t-body);
   overflow-wrap: anywhere;
   white-space: normal;
@@ -84,6 +84,8 @@ tr:has([data-list-middle]) .line[data-line-ends-in=nothing] {
 
 /* The gap stands for the space between the two parts; the text starts beside the last line of a long name. */
 tr:has([data-list-middle]) .line[data-line-ends-in=text] {
+  --line-cut: nowrap;
+
   display: flex;
   align-items: flex-end;
   column-gap: var(--sp-1);
@@ -93,12 +95,15 @@ tr:has([data-list-middle]) .line[data-line-ends-in=text].against {
   justify-content: flex-end;
 }
 
-tr:has([data-list-middle]) .line[data-line-ends-in=text] > :last-child {
+/* The text itself. Only in that row is it a box of its own (display: flex, above); anywhere else it is words in the line, where all
+   but the wrapping says nothing. No `:has()` here: with a child of any name behind it, every change on a page would work out the
+   whole page anew. */
+.line.line[data-line-ends-in=text] > :last-child {
   flex: 0 1000000 auto;
   min-inline-size: 1ch;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: var(--line-cut, inherit);
 }
 
 .whole {
@@ -208,4 +213,19 @@ tr:has([data-list-middle]) .line[data-line-ends-in=text] > :last-child {
   font: var(--t-small);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+:root[data-hx-look=studio] .row {
+  column-gap: var(--list-part-gap);
+  min-block-size: var(--row-h-2line);
+}
+
+:root[data-hx-look=studio] .title {
+  min-inline-size: 0;
+  font-size: var(--fs-lg);
+  white-space: normal;
+}
+
+:root[data-hx-look=studio] .unread {
+  font-weight: var(--fw-head);
 }

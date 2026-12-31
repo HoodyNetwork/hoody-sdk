@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                     ◆ Personal ▾  No computers yet ▾  [A]  ^K · ?
+ Billing                                         Wallet $0.00  [⋯]  [Add funds]
+ Your computers run on a server. A larger plan lets you run more of them
+ or give each one more power.
+  Wallet & usage   Plans   Bare metal   Documents
+ ─────────────────━━━━━━━──────────────────────────────────────────────────────
+ (•) Buy a new server  ( ) Upgrade a server                                   █
+                                                                              █
+ (•) Monthly  ( ) Every 6 months (5% off)  ( ) Yearly (10% off)               █
+                                                                              █
+ Manage servers and renewals                                                  █
+
+ Available in Germany, Finland, Singapore · Choose in checkout
+ Plus  ✦ Recommended                          $10.00 / month   Choose Plus →
+   3 vCPU · 6 GB memory · 75 GB disk · Network up to 50 Mbps
+   Up to 12 computers · 5 mailboxes @hoody.email · 50 emails a day
+   Host a site or keep a bot running.
+   The lowest monthly rate for a new paid server.
+   ▸ Everything in Plus
+
+ Pro  Shared server                            $25.00 / month  [Choose Pro →]
+   6 vCPU · 16 GB memory · 200 GB disk · Network up to 200 Mbps
+   Up to 30 computers · 10 mailboxes @hoody.email · 250 emails a day
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

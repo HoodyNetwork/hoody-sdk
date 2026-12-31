@@ -1,14 +1,13 @@
 // Where the room upgrade shows on the Computers list and detail. The summary strip's slots,
-// the Overview beside the size (its first size fact, CPU) or under the usage tiles, never both, a card only near or full and the create form's
-// quiet line. The server each place reads is set per test; who may see the piece is the kit's gate.
+// an opened computer in the browser beside the room on its server, the terminal's Overview beside the size (its first size figure,
+// CPU) or under the usage, never both, a card only near or full and the create form's quiet line. The server each place reads is set per test; who may see the piece is the kit's gate.
 import { definePage } from '@kit';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { localSetting } from '@core';
-import { renderPage, screen, userEvent, within } from '@app/testing';
+import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { links as billingLinks } from '../billing/links';
 import { computers } from './fixtures';
-import { serverKey, serverLabel } from './logic';
+import { handleOf, serverKey, serverLabel } from './logic';
 import page from './page';
 import { ComputerCard } from './parts/ComputerCard';
 import { CreateDrawer } from './parts/CreateDrawer';
@@ -18,6 +17,7 @@ import { CPU_UPGRADE_READS } from './parts/upgrade';
 import strings from './strings.en.json';
 import type { Computer, Server, Usage } from './types';
 import type { useServerOf as UseServerOf } from './parts/useServerOf';
+import { findWhere, whereFact, whereWords } from './usage.testing';
 
 const world = vi.hoisted(() => ({
   server: undefined as Server | undefined,
@@ -26,7 +26,6 @@ const world = vi.hoisted(() => ({
   usage: undefined as Usage | undefined,
   usageState: { isPending: false, isError: false },
   servers: undefined as Server[] | undefined,
-  all: undefined as Record<string, Usage | null> | undefined,
 }));
 vi.mock('./parts/useServerOf', async (orig) => {
   const real = await orig<{ useServerOf: typeof UseServerOf }>();
@@ -41,11 +40,10 @@ vi.mock('./data', async (orig) => {
   const data = await orig<Record<string, unknown>>();
   const useServers = data.useServers as () => unknown;
   const usePlaceServers = data.usePlaceServers as () => unknown;
-  const useAllUsage = data.useAllUsage as (on: boolean) => unknown;
   return {
     ...data,
     useUsage: () => ({ data: world.usage, ...world.usageState, refetch: async () => undefined }),
-    // The page-level card test sets the list's servers and every computer's reading; other tests keep the fixtures.
+    // The test of the real server hook sets the list's servers; other tests keep the fixtures.
     // The real hooks always run (hook order), and a set value replaces their answer.
     useServers: () => {
       const real = useServers();
@@ -56,10 +54,6 @@ vi.mock('./data', async (orig) => {
       const real = usePlaceServers();
       return world.servers ? { data: world.servers, isPending: false, isError: false, error: null, refetch: async () => undefined } : real;
     },
-    useAllUsage: (on: boolean) => {
-      const real = useAllUsage(on);
-      return world.all ? { data: on ? world.all : undefined, isPending: false, isError: false, refetch: async () => undefined } : real;
-    },
   };
 });
 afterEach(() => {
@@ -68,12 +62,9 @@ afterEach(() => {
   world.usage = undefined;
   world.usageState = { isPending: false, isError: false };
   world.servers = undefined;
-  world.all = undefined;
-  localSetting('hub.v3.table.present.machines').set(null);
 });
 
 const T = 8000;
-const PAGE_T = 25000;
 const srv = (x: Partial<Server>): Server => ({ id: 's1', name: 'node-1', place: '', cpu: 4, ram: 8, disk: 100, free: false, days: 30, status: 'active', cap: { used: 1, max: 4 }, kind: 'subserver', ...x });
 /** A sample whose CPU was at `pct` in the last `reads` reads (by default long enough for the upgrade). */
 const use = (pct: number, reads = CPU_UPGRADE_READS): Usage => ({ cpu: pct, cpuHighReads: pct >= 75 ? reads : 0, mem: { used: 1, total: 8 }, disk: { used: 1, total: 100 }, at: '2026-11-03T00:00:00Z' });
@@ -116,25 +107,88 @@ describe('the summary strip\'s slots', () => {
   });
 });
 
+describe('an opened computer in the browser: one link, beside the room on its server ("Where it runs")', () => {
+  const c = computers.find((x) => x.status === 'running') ?? computers[0]!;
+  const free = srv({ free: true, kind: 'free' });
+  const links = () => screen.getAllByRole('link', { name: new RegExp(strings['ov.upgrade']) });
+  async function open(usage: boolean): Promise<HTMLElement> {
+    await renderPage(page, { path: `/computers?sel=${encodeURIComponent(handleOf(c))}` });
+    const section = await findWhere();
+    if (usage) await userEvent.click(within(section).getByRole('button', { name: whereWords['where.usage'] }));
+    return section;
+  }
+
+  it.each([
+    ['a free slice, usage not shown: quiet', free, undefined, 'quiet'],
+    ['a free slice, all below 75 %: quiet', free, use(40), 'quiet'],
+    ['a free slice at 80 %: near', free, use(80), 'near'],
+    ['a CPU peak seen in fewer reads: still quiet', free, use(80, CPU_UPGRADE_READS - 1), 'quiet'],
+    ['a paid slice, memory at 75 % or more needs no second read: near', srv({}), { ...use(10), mem: { used: 7, total: 8 } }, 'near'],
+  ] as const)('%s', async (_, server, usage, prominence) => {
+    world.server = server;
+    world.usage = usage;
+    const section = await open(usage !== undefined);
+    if (usage) expect(await within(section).findByRole('meter', { name: strings['usage.cpu'].replace('{{pct}}', String(usage.cpu)) }, { timeout: T })).toBeInTheDocument();
+    expect(within(whereFact(section, 'where.space')).getByRole('link', { name: new RegExp(strings['ov.upgrade']) })).toHaveAttribute('data-upgrade', prominence);
+    expect(links()).toHaveLength(1);
+  }, 60_000);
+
+  it('a failed read that keeps an old reading at 80 %: the error shows, and the link is quiet', async () => {
+    world.server = free;
+    world.usage = use(80);
+    world.usageState = { isPending: false, isError: true };
+    const section = await open(true);
+    expect(await within(section).findByText(strings['usage.failed'], undefined, { timeout: T })).toBeInTheDocument();
+    expect(within(whereFact(section, 'where.space')).getByRole('link', { name: new RegExp(strings['ov.upgrade']) })).toHaveAttribute('data-upgrade', 'quiet');
+    expect(links()).toHaveLength(1);
+  }, 60_000);
+
+  it.each([
+    ['a paid slice with every meter below 75 %', srv({}), use(40)],
+    ['a whole machine at 99 %', srv({ kind: 'metal' }), use(99)],
+  ] as const)('%s: none', async (_, server, usage) => {
+    world.server = server;
+    world.usage = usage;
+    const section = await open(true);
+    expect(await within(section).findByRole('meter', { name: strings['usage.cpu'].replace('{{pct}}', String(usage.cpu)) }, { timeout: T })).toBeInTheDocument();
+    expect(power()).toBeNull();
+  }, 60_000);
+
+  // All computers shows how full a computer is, without the link: the offer stands on the opened computer.
+  it('through the real server hook: a computer at 90 % on a free slice shows near', async () => {
+    world.realServer = true;
+    world.servers = [srv({ id: serverKey(c), name: serverLabel(c).name, free: true, kind: 'free' })];
+    world.usage = use(90);
+    const section = await open(true);
+    await waitFor(() => expect(within(whereFact(section, 'where.space')).getByRole('link', { name: new RegExp(strings['ov.upgrade']) })).toHaveAttribute('data-upgrade', 'near'), { timeout: T });
+  }, 60_000);
+});
+
+// The terminal's Overview (parts/Overview.tsx), the same rules at its own place.
 describe('the Overview, one place only', () => {
   const c = computers.find((x) => x.status === 'running') ?? computers[0]!;
   const overview = (usageOn: boolean) => <Overview c={c} projects={undefined} realms={undefined} usageOn={usageOn} onUsageOn={() => {}} canStart={false} onStart={() => {}} />;
-  const sizeRow = () => screen.getByText(strings['ov.cpu'], { selector: 'dt' }).nextElementSibling as HTMLElement;
-  const usageSection = () => screen.getByRole('heading', { name: strings['ov.status'] }).closest('#status[role="group"]') as HTMLElement;
+  // The words after the number of cores: "4 dedicated cores".
+  const CPU = /^((dedicated )?cores?|vCPU)$/;
+  /** The figure's phrase and what stands under it. */
+  const sizeRow = () => screen.getByText(CPU).parentElement!.parentElement as HTMLElement;
+  const usageSection = () => screen.getByRole('heading', { name: strings['ov.status'] }).closest('#status') as HTMLElement;
 
   it('a free slice: quiet, beside Size', async () => {
     world.server = srv({ free: true, kind: 'free' });
     await mount(overview(false));
-    await screen.findByText(strings['ov.cpu'], { selector: 'dt' }, { timeout: T });
+    await screen.findByText(CPU, undefined, { timeout: T });
     expect(within(sizeRow()).getByRole('link', { name: new RegExp(strings['ov.upgrade']) })).toHaveAttribute('data-upgrade', 'quiet');
     expect(screen.getAllByRole('link', { name: new RegExp(strings['ov.upgrade']) })).toHaveLength(1);
+    // Under the phrase, never between the number and its word.
+    expect(screen.getByText(CPU).parentElement).toHaveTextContent(/^\d+ (dedicated cores?|cores?|vCPU)$/);
   });
 
   it('a usage tile at 75 % or more moves it under the tiles, near, and Size no longer has it', async () => {
     world.server = srv({ free: true, kind: 'free' });
     world.usage = use(80);
     await mount(overview(true));
-    await screen.findByText(strings['ov.cpu'], { selector: 'dt' }, { timeout: T });
+    await screen.findByText(CPU, undefined, { timeout: T });
     expect(within(usageSection()).getByRole('link', { name: new RegExp(strings['ov.upgrade']) })).toHaveAttribute('data-upgrade', 'near');
     expect(within(sizeRow()).queryByRole('link', { name: new RegExp(strings['ov.upgrade']) })).toBeNull();
     expect(screen.getAllByRole('link', { name: new RegExp(strings['ov.upgrade']) })).toHaveLength(1);
@@ -144,7 +198,7 @@ describe('the Overview, one place only', () => {
     world.server = srv({ free: true, kind: 'free' });
     world.usage = use(80, CPU_UPGRADE_READS - 1);
     await mount(overview(true));
-    await screen.findByText(strings['ov.cpu'], { selector: 'dt' }, { timeout: T });
+    await screen.findByText(CPU, undefined, { timeout: T });
     expect(within(usageSection()).getByText('80%')).toBeInTheDocument();
     expect(within(sizeRow()).getByRole('link', { name: new RegExp(strings['ov.upgrade']) })).toHaveAttribute('data-upgrade', 'quiet');
     expect(screen.getAllByRole('link', { name: new RegExp(strings['ov.upgrade']) })).toHaveLength(1);
@@ -154,7 +208,7 @@ describe('the Overview, one place only', () => {
     world.server = srv({});
     world.usage = { ...use(10), mem: { used: 7, total: 8 } };
     await mount(overview(true));
-    await screen.findByText(strings['ov.cpu'], { selector: 'dt' }, { timeout: T });
+    await screen.findByText(CPU, undefined, { timeout: T });
     expect(within(usageSection()).getByRole('link', { name: new RegExp(strings['ov.upgrade']) })).toHaveAttribute('data-upgrade', 'near');
   });
 
@@ -162,7 +216,7 @@ describe('the Overview, one place only', () => {
     world.server = srv({ free: true, kind: 'free' });
     world.usage = use(40);
     await mount(overview(true));
-    await screen.findByText(strings['ov.cpu'], { selector: 'dt' }, { timeout: T });
+    await screen.findByText(CPU, undefined, { timeout: T });
     expect(within(sizeRow()).getByRole('link', { name: new RegExp(strings['ov.upgrade']) })).toHaveAttribute('data-upgrade', 'quiet');
     // The tiles share the Status and usage section with the size facts: the one link is the one beside the size.
     expect(screen.getAllByRole('link', { name: new RegExp(strings['ov.upgrade']) })).toHaveLength(1);
@@ -173,7 +227,7 @@ describe('the Overview, one place only', () => {
     world.usage = use(80);
     world.usageState = { isPending: true, isError: false };
     await mount(overview(true));
-    await screen.findByText(strings['ov.cpu'], { selector: 'dt' }, { timeout: T });
+    await screen.findByText(CPU, undefined, { timeout: T });
     expect(within(sizeRow()).getByRole('link', { name: new RegExp(strings['ov.upgrade']) })).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: new RegExp(strings['ov.upgrade']) })).toHaveLength(1);
   });
@@ -183,7 +237,7 @@ describe('the Overview, one place only', () => {
     world.usage = use(80);
     world.usageState = { isPending: false, isError: true };
     await mount(overview(true));
-    await screen.findByText(strings['ov.cpu'], { selector: 'dt' }, { timeout: T });
+    await screen.findByText(CPU, undefined, { timeout: T });
     expect(within(usageSection()).getByText(strings['usage.failed'])).toBeInTheDocument();
     expect(within(sizeRow()).getByRole('link', { name: new RegExp(strings['ov.upgrade']) })).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: new RegExp(strings['ov.upgrade']) })).toHaveLength(1);
@@ -193,7 +247,7 @@ describe('the Overview, one place only', () => {
     world.realServer = true;
     world.servers = [srv({ id: serverKey(c), name: serverLabel(c).name, free: true, kind: 'free' })];
     await mount(overview(false));
-    await screen.findByText(strings['ov.cpu'], { selector: 'dt' }, { timeout: T });
+    await screen.findByText(CPU, undefined, { timeout: T });
     expect(within(sizeRow()).getByRole('link', { name: new RegExp(strings['ov.upgrade']) })).toHaveAttribute('data-upgrade', 'quiet');
   });
 
@@ -201,7 +255,7 @@ describe('the Overview, one place only', () => {
     world.server = srv({});
     world.usage = use(40);
     await mount(overview(true));
-    await screen.findByText(strings['ov.cpu'], { selector: 'dt' }, { timeout: T });
+    await screen.findByText(CPU, undefined, { timeout: T });
     expect(power()).toBeNull();
   });
 
@@ -209,7 +263,7 @@ describe('the Overview, one place only', () => {
     world.server = srv({ kind: 'metal' });
     world.usage = use(99);
     await mount(overview(true));
-    await screen.findByText(strings['ov.cpu'], { selector: 'dt' }, { timeout: T });
+    await screen.findByText(CPU, undefined, { timeout: T });
     expect(power()).toBeNull();
   });
 });
@@ -244,18 +298,6 @@ describe('a computer card only near or full', () => {
     await screen.findByRole('article', { name: c.name }, { timeout: T });
     expect(power()).toBeNull();
   });
-
-  it('on the page, the list hands each card its server: a card at 90 % on a free slice shows near', async () => {
-    world.servers = [srv({ id: serverKey(c), name: serverLabel(c).name, free: true, kind: 'free' })];
-    world.all = Object.fromEntries(computers.map((x) => [x.id, use(90)]));
-    localSetting('hub.v3.table.present.machines').set('cards');
-    await renderPage(page, { path: '/computers' });
-    // The whole page loads here (its lists and lazy parts), so it gets a longer wait than a harness render.
-    await screen.findByRole('article', { name: c.name }, { timeout: PAGE_T });
-    await userEvent.click(screen.getByRole('switch', { name: strings['usage.show'] }));
-    const art = await screen.findByRole('article', { name: c.name }, { timeout: PAGE_T });
-    expect(await within(art).findByRole('link', { name: new RegExp(strings['ov.upgrade']) }, { timeout: PAGE_T })).toHaveAttribute('data-upgrade', 'near');
-  }, 90000);
 
   it('a whole machine at 100 %: none', async () => {
     await mount(card(use(100), srv({ kind: 'metal' })));

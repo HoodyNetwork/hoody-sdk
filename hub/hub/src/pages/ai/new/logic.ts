@@ -46,12 +46,17 @@ export interface Choices {
   level?: agent.Effort | '';
   /** Automatic review on for this chat (Options); absent or false: the chat agent's own setting applies. Not remembered. */
   autoReview?: boolean;
+  /** The model that reviews; '' or absent: the agent picks one. */
+  reviewer?: string;
 }
 
 export const JUST_CHAT = 'chat';
 export const GENERAL = 'general';
 /** Agents New chat never offers: Hoody owns them and starts them itself. */
-const NEVER = new Set(['bot', 'script-writer', 'github-installer', 'hub-designer']);
+export const NEVER: ReadonlySet<string> = new Set(['bot', 'script-writer', 'github-installer', 'hub-designer']);
+
+/** The account's saved value that holds it. */
+export const PREF_KEY = 'hub_ai_new_v1';
 
 /** What the person remembers between visits (stored per account, as this JSON); the folder and a Hoody model are not kept. */
 export interface Remembered {
@@ -63,9 +68,52 @@ export interface Remembered {
   runsWith: RunsWith;
   /** The picked model of the plan `runsWith` names (`claude-code/<id>`, `antigravity/<id>`); absent: none was picked. */
   model?: string;
+  /** Only read: what an earlier Hub kept for each computer. The last choice is the Hub's now (kit lastModel). */
+  on?: readonly PickedOn[];
   /** Read only, never stored: a Just chat kept from before picks were marked was not kept as a pick (the page says so). */
   chatDropped?: true;
 }
+
+/** The model last picked on one computer and how hard it thinks: both come from that computer's own list, so they are kept for it. */
+export interface PickedOn {
+  cid: string;
+  runsWith: RunsWith;
+  /** A Hoody model's or a plan's model as a start names it; '' = the plan alone. */
+  model: string;
+  /** Absent: the model's own setting. */
+  level?: string;
+}
+/** The computers kept: the ones picked on last. */
+const PICKED_MAX = 20;
+
+function pickedOf(v: unknown): PickedOn | null {
+  if (!obj(v) || typeof v.cid !== 'string' || !/^[0-9a-f]{24}$/.test(v.cid)) return null;
+  const runsWith = v.runsWith === 'hoody' || v.runsWith === 'claude' || v.runsWith === 'antigravity' ? v.runsWith : null;
+  if (!runsWith) return null;
+  const spec = typeof v.model === 'string' ? v.model : '';
+  // A Hoody model is a name of the computer's list: printable, and none of a plan's.
+  const model = runsWith !== 'hoody' ? planModelIn(runsWith, spec) : /^[!-~]{1,200}$/.test(spec) && !plan.planModelOf(spec) ? spec : '';
+  if (runsWith === 'hoody' && !model) return null;
+  return { cid: v.cid, runsWith, model, ...(typeof v.level === 'string' && /^[a-z0-9_-]{1,24}$/.test(v.level) ? { level: v.level } : {}) };
+}
+const listOf = (v: unknown): { on?: readonly PickedOn[] } => {
+  const on = Array.isArray(v) ? v.slice(0, PICKED_MAX).flatMap((x) => pickedOf(x) ?? []) : [];
+  return on.length > 0 ? { on } : {};
+};
+
+export const pickedOn = (r: Remembered, cid: string): PickedOn | null => r.on?.find((x) => x.cid === cid) ?? null;
+
+/** What is remembered, as it stands on one computer: its own last pick there, else `r` itself. */
+export function onComputer(r: Remembered, cid: string): Remembered {
+  const k = pickedOn(r, cid);
+  if (!k) return r;
+  const { model: _, ...rest } = r;
+  return { ...rest, runsWith: k.runsWith, ...(k.runsWith !== 'hoody' && k.model ? { model: k.model } : {}) };
+}
+
+/** The Hub's one last choice (kit lastModel) as New chat starts on it: what runs it follows from the model. */
+export const pickedLast = (cid: string, last: { spec: string; level?: string }): PickedOn | null =>
+  pickedOf({ cid, runsWith: plan.planModelOf(last.spec)?.member ?? 'hoody', model: last.spec, level: last.level });
 
 export const FIRST: Remembered = Object.freeze({ v: 2, agent: null, approvals: 'default', runsWith: 'hoody' });
 
@@ -96,7 +144,7 @@ export function parseRemembered(raw: unknown): Remembered {
   const runsWith = raw.runsWith === 'claude' ? 'claude' : raw.runsWith === 'antigravity' ? 'antigravity' : raw.runsWith === 'hoody' ? 'hoody' : null;
   if (!approvals || !runsWith) return FIRST;
   const model = planModelIn(runsWith, raw.model);
-  return { v: 2, agent, approvals, runsWith, ...(model ? { model } : {}), ...(chatDropped ? { chatDropped: true as const } : {}) };
+  return { v: 2, agent, approvals, runsWith, ...(model ? { model } : {}), ...listOf(raw.on), ...(chatDropped ? { chatDropped: true as const } : {}) };
 }
 
 /** A stored or picked model of the plan `runsWith` names, or '' when it is not one of that plan's (a bare plan names no model). */
@@ -107,10 +155,10 @@ function planModelIn(runsWith: RunsWith, v: unknown): string {
 
 /** The stored shape of a choice (plain JSON, what parseRemembered reads): the picked agent (null: none picked),
  *  approvals, runs with and a plan's picked model; never the folder or a Hoody model. */
-export function rememberedOf(c: { agent: AgentPick | null; approvals: Approvals; runsWith: RunsWith; model?: string }): Remembered {
+export function rememberedOf(c: { agent: AgentPick | null; approvals: Approvals; runsWith: RunsWith; model?: string; on?: readonly PickedOn[] }): Remembered {
   const agent: AgentPick | null = c.agent === null ? null : c.agent.kind === 'other' ? { kind: 'other', name: c.agent.name } : { kind: c.agent.kind };
   const model = planModelIn(c.runsWith, c.model);
-  return { v: 2, agent, approvals: c.approvals, runsWith: c.runsWith, ...(model ? { model } : {}) };
+  return { v: 2, agent, approvals: c.approvals, runsWith: c.runsWith, ...(model ? { model } : {}), ...listOf(c.on) };
 }
 
 /** The person's picks on the page, field by field: only what they changed. A pick of `runsWith` brings its own `model`. */
@@ -126,6 +174,7 @@ export function withPicks(prev: Remembered, picks: Picks, firstRunsWith: RunsWit
     runsWith: picks.runsWith ?? (prev === FIRST ? firstRunsWith : prev.runsWith),
     // A model belongs to its own plan: a pick of another plan, or of a Hoody model, brings its own.
     model: picks.runsWith !== undefined ? picks.model : prev.model,
+    on: prev.on,
   });
 }
 
@@ -337,7 +386,7 @@ export function startOptsOf(c: Choices): StartOpts | null {
     ...(c.level && c.runsWith !== 'antigravity' ? { effort: c.level } : {}),
     ...(c.folder ? { cwd: c.folder } : {}),
     strict: c.approvals === 'strict',
-    ...(c.autoReview === true ? { autoReview: true as const } : {}),
+    ...(c.autoReview === true ? { autoReview: true as const, ...(c.reviewer ? { reviewer: c.reviewer } : {}) } : {}),
   };
 }
 

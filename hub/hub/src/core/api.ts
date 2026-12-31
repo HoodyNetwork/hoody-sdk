@@ -26,7 +26,7 @@
 //     not_sent. While the context lives, a 4xx is a definite refusal, except a 409 saying the same request is still
 //     running, or a 404 or 409 whose code the route lists in unknownCodes (routes.ts): that change may be under
 //     way, so it is pending too, decided before any 2FA handling. Pending shows one notice per context (onPending) unless the caller recovers it itself
-//     while its context lives (recovers).
+//     while its context lives (recovers), or reads from the answer's details what became of every step (proven).
 //   - Rejections carry kind 'not_sent' | 'stale' | 'pending' for those outcomes; an answered refusal is
 //     passed on as its transport made it (a copy). A secret call (route.secret or a scrub) has its
 //     rejection rebuilt from safe fields only: no data, details or message, and a code only when it is one
@@ -48,6 +48,7 @@
 import { alive, capture, identity, page, sessionGone, tokenRealm, tokenSession, vgen, type Ctx } from './ctx';
 import { admit, agentRealm, isMintedKey, rejection, send as kitSend, type KitPlan } from './kit';
 import { edgeSays } from './edgeCodes';
+import { noteRulesWrite } from './shut-note';
 import { loginCauseOf, type LoginCause } from './loginCause';
 import { answerTickets, settleTickets, type SpentTickets } from './ticket';
 import { otpPrompt } from './otp';
@@ -221,6 +222,14 @@ export function keptDetails(route: Pick<Route, 'keepDetails' | 'scope'>, e: unkn
   return { details: JSON.parse(json) as Record<string, unknown> };
 }
 
+/** Whether the caller reads from this answer's kept details what became of every step (CallInput.proven). Never for a route with a key
+ *  (the send may repeat an earlier one), an answer without a status, or one whose details are missing or were dropped. */
+function saysAll(route: Pick<Route, 'keepDetails' | 'scope' | 'idem'>, input: Pick<CallInput, 'proven'>, e: unknown): boolean {
+  const x = e as HubError | null, { details } = keptDetails(route, x);
+  if (!input.proven || route.idem || !details || typeof x?.status !== 'number' || !x.status) return false;
+  try { return input.proven({ ...(typeof x.code === 'string' ? { code: x.code } : {}), status: x.status, details }) === true; } catch { return false; }
+}
+
 /** The most items a kept refusal field holds, by its kind, and the longest item. */
 const KEPT_MAX = { addresses: { count: 500, length: 254 }, ids: { count: 500, length: 64 }, time: { count: 1, length: 40 }, word: { count: 1, length: 64 } } as const;
 // An address as the Hoody API names it: a local part and a domain. The local part is plain (no space, angle bracket,
@@ -323,6 +332,9 @@ function bareRejection(e: HubError, codes: readonly string[] | null, unknownCode
   if (reasons) {
     const reason = reasonOf(e.data);
     if (reason !== undefined && reasons.includes(reason)) c.data = { reason };
+    // An agent says it in its details: the same listed words, kept as details.reason and nothing else of them.
+    const said = e.details && typeof e.details === 'object' ? (e.details as { reason?: unknown }).reason : undefined;
+    if (typeof said === 'string' && reasons.includes(said)) c.details = { reason: said };
   }
   if (typeof e.kind === 'string' && /^[a-z_]{1,32}$/.test(e.kind)) c.kind = e.kind;
   for (const k of ['status', 'retryAfter', 'retryAfterMs'] as const) if (typeof e[k] === 'number') (c as Record<string, unknown>)[k] = e[k];
@@ -553,10 +565,18 @@ async function reissued(res: unknown, owner: string | null): Promise<void> {
 
 // ---- the helper ----
 
+// A shared read may also come directly from a dashboard, outside the query cache.
+type ReadObserver = (input: CallInput) => (answer: unknown, failed: boolean) => void;
+const observers = new WeakMap<Route, ReadObserver>();
+export function observeRead(route: Route, start: ReadObserver): void { observers.set(route, start); }
+
 /** Sends one declared route. Resolves the answer; rejects a HubError (see the contract above) that names the
  *  declared route it was for (`route`, "METHOD /template": error details). */
 export function api<R, B = never>(route: Route<R, B>, input: CallInput<B> = {}): Promise<R> {
-  return call(route, input, JSON_LEG) as Promise<R>;
+  const finish = observers.get(route)?.(input);
+  const result = call(route, input, JSON_LEG) as Promise<R>;
+  if (finish) void result.then((v) => finish(v, false), () => finish(undefined, true));
+  return result;
 }
 
 /** How a Hoody API call carries its body and answer: JSON (api()), a byte read or a raw-body upload (hoodyLeg). */
@@ -580,12 +600,14 @@ function call(route: Route, input: CallInput, leg: Leg): Promise<unknown> {
   // Only a declared route's template: a hand-made route object's path is the caller's and could carry anything.
   if (!isDeclared(route)) return p;
   const label = routeLabel(route.method, route.path);
-  return p.then((v) => { settleTickets(held.spent, { ok: true, body: v }); return v; }, (e: unknown) => {
+  const params = (input as CallInput | undefined)?.params;
+  return p.then((v) => { settleTickets(held.spent, { ok: true, body: v }); noteRulesWrite(route.method, route.path, params); return v; }, (e: unknown) => {
     // A foreign throwable is never read or copied here without a guard: if labelling it throws, the caller and the issuers get
     // an error of our own that holds the original as its cause.
     let out: unknown;
     try { out = withRoute(e, label, route.change === true); } catch { out = Object.assign(new Error('the call failed'), { kind: 'unreachable', status: 0, code: 'CALL_FAILED', route: label, cause: e }); }
     settleTickets(held.spent, { ok: false, err: out });
+    noteRulesWrite(route.method, route.path, params);
     throw out;
   });
 }
@@ -804,7 +826,8 @@ function request(route: Route, input: CallInput, held: { spent: SpentTickets | n
     const proven = !!(e && e.notApplied === true);
     if (mutation && !unsent && !proven && (!alive(ctx) || unknownOutcome(e) || underWay)) {
       // recovers: the caller reads the outcome back itself, so no notice while its context lives.
-      if (!(input.recovers && alive(ctx))) notifyPending(ctx, false, sentKey);
+      // proven: the answer itself says what became of every step (a commit git refused), and the page says that.
+      if (!(alive(ctx) && (input.recovers || (!underWay && saysAll(route, input, e))))) notifyPending(ctx, false, sentKey);
       // A server's "come back later" stays on it: a caller that replays (the run-open machine) waits for it.
       const p: HubError = { kind: 'pending', pending: true, status: e && e.status, code: e && e.code } as HubError;
       if (e && typeof e.retryAfter === 'number') p.retryAfter = e.retryAfter;

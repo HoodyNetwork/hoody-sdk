@@ -10,7 +10,7 @@
  Vault                 │ │ @
                        │ Empty or @ is ada.dev, www is www.ada.dev
 On atlas ▾             │
- Programs              │ IPv4 address
+ Programs & apps       │ IPv4 address
  Schedules             │ │ ____________________________________________________________________________________________
  Scripts               │ For example 192.0.2.10
  Logs                  │

@@ -10,8 +10,8 @@
 //   - Yours: Delete. Shipped: Hide (they cannot be deleted). Shipped and changed: Reset to shipped and Hide. A project's
 //     own: none. Saving a project's workflow or a shipped one makes your own copy, said above Save.
 //   - Without the agent's workflow_hidden capability the list does not say which workflows are hidden, so until a hide
-//     is answered both Hide and Show again are offered (each sets one value; sending it twice changes nothing). With
-//     it, only the one that changes something; a hide's own answer wins over the row it was sent from until a list read
+//     is answered one entry asks which it shall be (each sets one value; sending it twice changes nothing). With
+//     it, only the one that changes something is offered; a hide's own answer wins over the row it was sent from until a list read
 //     brings a new row.
 //   - The editor goes away whenever the detail does: another workflow picked (a search change no LeaveGuard sees), Back,
 //     or agents paused (the detail then shows its paused state). So the stores of a workflow that still holds something
@@ -25,6 +25,7 @@
 //     dropped), so showing a kept workflow again never repeats it and a delete answered after leaving keeps nothing.
 //     While typed text or an unknown save is kept, a reload gets the browser's own prompt (the mounted editor's
 //     LeaveGuard covers only its own page's path changes).
+import { ActionLink } from '../actionLink';
 import { useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from 'react';
 import { kept, losing, holding, drop, prune, settle, dangerKinds } from './Source.pure';
 import type { Kept } from './Source.pure';
@@ -32,7 +33,7 @@ export { keptSourceCount, dropKeptSources, dangerKinds, useSourceActions } from 
 export type { WorkflowSourceCtl } from './Source.pure';
 import type { WorkflowSourceCtl } from './Source.pure';
 import { alive, capture, hostEnv } from '@core';
-import { Band, Button, CodeEditor, ConfirmDialog, DangerConfirm, Disclosure, ErrorState, LeaveGuard, Skeleton, TextButton, diffRows, useStrings, type CodeEditorHandle, type Translate } from '@kit';
+import { Band, Button, CodeEditor, ConfirmDialog, DangerConfirm, Dialog, Disclosure, ErrorState, LeaveGuard, Skeleton, TextButton, diffRows, useStrings, type CodeEditorHandle, type Translate } from '@kit';
 import { refreshWorkflows } from './data';
 import { createDangerStore, type DangerKind, type DangerStore, type DangerView } from './danger';
 import type { Workflow } from './logic';
@@ -98,9 +99,12 @@ export function useWorkflowSource(w: Workflow, { api: given, hiddenCap = false, 
   const view = useStore(stores.source);
   const dv = useStore(stores.danger);
   const [, rerender] = useReducer((n: number) => n + 1, 0);
-  const [asking, setAsking] = useState<'delete' | 'reset' | null>(null);
-  const [forgetAsking, setForgetAsking] = useState(false);
-  const [closeAsking, setCloseAsking] = useState(false);
+  // An open question belongs to the workflow and computer it was asked for: on another one it is closed, not asked anew.
+  const [question, setQuestion] = useState<{ key: string; what: 'delete' | 'reset' | 'who' | 'forget' | 'close' } | null>(null);
+  useEffect(() => () => setQuestion(null), [key]);
+  const askedNow = question?.key === key ? question.what : null;
+  const putQuestion = (what: 'delete' | 'reset' | 'who' | 'forget' | 'close') => setQuestion({ key, what });
+  const asking = askedNow === 'forget' || askedNow === 'close' ? null : askedNow;
   const focusWanted = useRef(false);
   const [focusNonce, bumpFocus] = useReducer((n: number) => n + 1, 0);
 
@@ -128,6 +132,8 @@ export function useWorkflowSource(w: Workflow, { api: given, hiddenCap = false, 
   const show = () => { if (!stores.open) { setOpen(true); void stores.source.load(); } };
   return {
     w,
+    /** The workflow and computer shown: what the editor asks belongs to them. */
+    place: key,
     stores,
     view,
     dv,
@@ -148,16 +154,16 @@ export function useWorkflowSource(w: Workflow, { api: given, hiddenCap = false, 
       if (dangerBusy) return;
       if (o) { show(); return; }
       if (!stores.open || view.save === 'saving' || view.save === 'unsure') return;
-      if (view.dirty) setCloseAsking(true);
+      if (view.dirty) putQuestion('close');
       else close();
     },
-    ask: setAsking,
+    ask: putQuestion,
     asking,
-    closeAsk: () => setAsking(null),
-    closeAsking,
-    setCloseAsking,
-    forgetAsking,
-    setForgetAsking,
+    closeAsk: () => setQuestion(null),
+    closeAsking: askedNow === 'close',
+    setCloseAsking: (o) => (o ? putQuestion('close') : setQuestion(null)),
+    forgetAsking: askedNow === 'forget',
+    setForgetAsking: (o) => (o ? putQuestion('forget') : setQuestion(null)),
     close,
     focusWanted,
     focusNonce,
@@ -165,13 +171,14 @@ export function useWorkflowSource(w: Workflow, { api: given, hiddenCap = false, 
 }
 
 export interface WorkflowSourceProps {
+  routed?: boolean;
   source: WorkflowSourceCtl;
   computer: string;
 }
 
 /** The Source section's body: what a change did (or that its outcome is unknown), the Definition fold with the
  *  editor, and the confirms the actions open. */
-export function WorkflowSource({ source: c, computer }: WorkflowSourceProps) {
+export function WorkflowSource({ source: c, computer, routed = false }: WorkflowSourceProps) {
   const t = useStrings(strings);
   const { w, stores, view, dv } = c;
   return (
@@ -180,21 +187,31 @@ export function WorkflowSource({ source: c, computer }: WorkflowSourceProps) {
       {!dv.gone && (
         <Disclosure title={t('disclosure')} isExpanded={c.open} onExpandedChange={c.toggle}>
           {c.open && c.wasKept && view.dirty && <p className={s.status} role="status" /* reason: a one-line note that the draft came back */>{t('kept')}</p>}
-          {c.open && <Editor t={t} w={w} computer={computer} store={stores.source} view={view} locked={c.dangerBusy} focus={c} />}
+          {c.open && <Editor key={c.place} routed={routed} t={t} w={w} computer={computer} store={stores.source} view={view} locked={c.dangerBusy} focus={c} />}
         </Disclosure>
       )}
 
-      <ConfirmDialog
+      <ConfirmDialog sign="steps"
         overlayId="ai-wf-source-reset"
         isOpen={c.asking === 'reset'}
         onOpenChange={(o) => { if (!o) c.closeAsk(); }}
         title={t('danger.reset.title', { name: w.name })}
-        body={t('danger.reset.body')}
+        body={t('danger.reset.body', { computer })}
         confirmLabel={t('danger.reset.confirm')}
         tone="danger"
         onConfirm={() => { c.closeAsk(); if (!c.saveBusy) void stores.danger.run('reset'); }}
       />
-      <DangerConfirm
+      <Dialog sign="steps"
+        overlayId="ai-wf-source-who"
+        isOpen={c.asking === 'who'}
+        onOpenChange={(o) => { if (!o) c.closeAsk(); }}
+        title={t('danger.who.title', { name: w.name })}
+        body={t('danger.who.body', { computer })}
+        footer={<Button variant="secondary" onPress={() => { c.closeAsk(); void stores.danger.run('show'); }}>{t('danger.show')}</Button>}
+        primaryLabel={t('danger.hide')}
+        onPrimary={() => { c.closeAsk(); void stores.danger.run('hide'); }}
+      />
+      <DangerConfirm sign="steps"
         overlayId="ai-wf-source-delete"
         isOpen={c.asking === 'delete'}
         onOpenChange={(o) => { if (!o) c.closeAsk(); }}
@@ -205,7 +222,7 @@ export function WorkflowSource({ source: c, computer }: WorkflowSourceProps) {
         confirmLabel={t('danger.delete.confirm')}
         onConfirm={() => { c.closeAsk(); if (!c.saveBusy) void stores.danger.run('delete'); }}
       />
-      <ConfirmDialog
+      <ConfirmDialog sign="steps"
         overlayId="ai-wf-source-close"
         isOpen={c.closeAsking}
         onOpenChange={c.setCloseAsking}
@@ -215,14 +232,13 @@ export function WorkflowSource({ source: c, computer }: WorkflowSourceProps) {
         tone="danger"
         onConfirm={() => { c.setCloseAsking(false); c.close(); }}
       />
-      <ConfirmDialog
+      <ConfirmDialog sign="steps"
         overlayId="ai-wf-source-forget"
         isOpen={c.forgetAsking}
         onOpenChange={c.setForgetAsking}
         title={t('forget.title')}
         body={t('forget.body')}
         confirmLabel={t('forget.confirm')}
-        tone="danger"
         onConfirm={() => { c.setForgetAsking(false); stores.danger.forget(); }}
       />
     </>
@@ -292,18 +308,26 @@ function refusedText(t: T, computer: string, r: NonNullable<SourceView['refusal'
   return t(r.unsent ? 'refused.unsent' : 'refused', { code: r.code || String(r.status) });
 }
 
-function Editor({ t, w, computer, store, view, locked, focus }: { t: T; w: Workflow; computer: string; store: SourceStore; view: SourceView; locked: boolean; focus: Pick<WorkflowSourceCtl, 'focusWanted' | 'focusNonce'> }) {
+function Editor({ routed, t, w, computer, store, view, locked, focus }: { routed: boolean; t: T; w: Workflow; computer: string; store: SourceStore; view: SourceView; locked: boolean; focus: Pick<WorkflowSourceCtl, 'focusWanted' | 'focusNonce'> }) {
   const [reloadAsk, setReloadAsk] = useState(false);
   const editorRef = useRef<CodeEditorHandle>(null);
   const ready = view.load === 'ready';
-  // Edit source: the cursor goes into the editor once the source is read (once per press).
+  // Edit source: the cursor goes into the editor once the source is read (once per press), and the editor comes into view
+  // whole: the cursor alone brings only its first line up.
+  const body = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!ready || !focus.focusWanted.current) return;
     focus.focusWanted.current = false;
     editorRef.current?.focus();
+    body.current?.scrollIntoView?.({ block: 'nearest' });
   }, [ready, focus.focusWanted, focus.focusNonce]);
   const [abandonAsk, setAbandonAsk] = useState(false);
   const [leave, setLeave] = useState<{ proceed: () => void; reset: () => void } | null>(null);
+  // An editor that goes with this question unanswered lets go of the step it held (as LeaveGuard.tsx does).
+  const leaveNow = useRef(leave);
+  leaveNow.current = leave;
+  useEffect(() => () => leaveNow.current?.reset(), []);
+  const answered = () => { leaveNow.current = null; setLeave(null); };
   const guardActive = view.dirty || view.save === 'unsure' || view.save === 'saving';
 
   if (view.load === 'loading' || view.load === 'idle') return <Skeleton aria-label={t('loading', { name: w.name })} />;
@@ -327,7 +351,12 @@ function Editor({ t, w, computer, store, view, locked, focus }: { t: T; w: Workf
   const dropAsk = () => (view.dirty ? setReloadAsk(true) : void store.reload());
 
   return (
-    <div className={s.stack}>
+    <div ref={body} className={s.stack}>
+      {routed && <ActionLink prefix="workflow-source-" review={(what) => {
+        if (view.reading) return;
+        if (what === 'stop' && view.save === 'unsure') setAbandonAsk(true);
+        if (what === 'reload' && view.dirty && view.save === 'conflict') setReloadAsk(true);
+      }} />}
       <LeaveGuard active={guardActive} unsaved={view.save !== 'saving'} onBlock={(proceed, reset) => setLeave({ proceed, reset })} />
       {view.save === 'refused' && view.refusal && <Band tone="danger" size="table" /* noDetails: a refusal that wrote nothing, said in fixed words with its code */>{refusedText(t, computer, view.refusal)}</Band>}
       {view.save === 'unsure' && (
@@ -377,6 +406,7 @@ function Editor({ t, w, computer, store, view, locked, focus }: { t: T; w: Workf
         onChange={(v) => store.setDraft(v)}
         readOnly={readOnly}
         onSave={() => { if (canSave) void store.save(); }}
+        lang="json"
         rows={24}
         tools={(
           <Button size="sm" variant="primary" onPress={() => void store.save()} isDisabled={!canSave}>
@@ -391,7 +421,7 @@ function Editor({ t, w, computer, store, view, locked, focus }: { t: T; w: Workf
         {view.dirty && view.save !== 'saving' && <span className={s.status}>{t('dirty')}</span>}
       </div>
 
-      <ConfirmDialog
+      <ConfirmDialog sign="steps"
         overlayId="ai-wf-source-reload"
         isOpen={reloadAsk}
         onOpenChange={setReloadAsk}
@@ -401,26 +431,25 @@ function Editor({ t, w, computer, store, view, locked, focus }: { t: T; w: Workf
         tone="danger"
         onConfirm={() => { setReloadAsk(false); void store.reload(); }}
       />
-      <ConfirmDialog
+      <ConfirmDialog sign="steps"
         overlayId="ai-wf-source-abandon"
         isOpen={abandonAsk}
         onOpenChange={setAbandonAsk}
         title={t('abandon.title')}
         body={t('abandon.body')}
         confirmLabel={t('abandon.confirm')}
-        tone="danger"
         onConfirm={() => { setAbandonAsk(false); store.abandon(); }}
       />
-      <ConfirmDialog
+      <ConfirmDialog sign="steps"
         overlayId="ai-wf-source-leave"
         isOpen={leave !== null}
-        onOpenChange={(o) => { if (!o && leave) { leave.reset(); setLeave(null); } }}
+        onOpenChange={(o) => { if (!o && leave) { leave.reset(); answered(); } }}
         title={t('leave.title')}
         body={view.save === 'unsure' ? t('leave.body.unsure', { name: w.name }) : t('leave.body', { name: w.name })}
         confirmLabel={t('leave.leave')}
         cancelLabel={t('leave.stay')}
         tone="danger"
-        onConfirm={() => { const l = leave; setLeave(null); l?.proceed(); }}
+        onConfirm={() => { const l = leave; answered(); l?.proceed(); }}
       />
     </div>
   );

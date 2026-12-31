@@ -2,19 +2,54 @@
 // only; the row itself opens that computer's SSH block (no button on every row). Account-level keys do not exist in the
 // Hoody API yet.
 import { bootFixtureCore } from '@core';
-import { renderPage, screen, userEvent, within } from '@app/testing';
+import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type * as Kit from '@kit';
 import { keySummary } from './logic';
 import { locks } from './parts/locks';
 import page from './page';
 import strings from './strings.en.json';
 
+/** SSH keys have one page, under Keys; Account keeps this list only in a load without that page. */
+const served = vi.hoisted(() => ({ keys: false }));
+vi.mock('@kit', async (orig) => {
+  const kit = await orig<typeof Kit>();
+  return { ...kit, usePageLink: (id: string) => (id === 'keys' && !served.keys ? null : kit.usePageLink(id)) };
+});
+
 beforeEach(() => {
+  served.keys = false;
   bootFixtureCore();
   locks.clear();
 });
 
-const FULL = 'AAAAC3NzaC1lZDI1NTE5AAAAIFakeFixtureKeyOnly0000000000000000AcctKey1';
+describe('with the Keys page there', () => {
+  it.each(['/account?section=ssh', '/account?keysq=atlas'])('an old link (%s) goes to its SSH keys', async (path) => {
+    served.keys = true;
+    const { router } = await renderPage(page, { path });
+    await waitFor(() => expect(router.state.location.pathname).toBe('/keys/ssh'), { timeout: 8000 });
+    expect(router.state.location.search).toEqual({});
+  });
+
+  it('a link that names a computer keeps it', async () => {
+    served.keys = true;
+    const { router } = await renderPage(page, { path: '/account?section=ssh&computer=atlas.0000000000a1' });
+    await waitFor(() => expect(router.state.location.pathname).toBe('/keys/ssh'), { timeout: 8000 });
+    expect(router.state.location.search).toEqual({ computer: 'atlas.0000000000a1' });
+  });
+
+  it('the first view links there,and Account draws no list of its own', async () => {
+    served.keys = true;
+    await renderPage(page);
+    expect(await screen.findByRole('link', { name: strings['k.title'] }, { timeout: 8000 })).toHaveAttribute('href', expect.stringMatching(/\/keys\/ssh$/));
+    expect(screen.queryByRole('table', { name: strings['k.title'], hidden: true })).toBeNull();
+  });
+});
+
+/** The keys of the computers have a view of their own. */
+const openSsh = (o: Parameters<typeof renderPage>[1] = {}) => renderPage(page, { path: '/account?section=ssh', ...o });
+
+const FULL ='AAAAC3NzaC1lZDI1NTE5AAAAIFakeFixtureKeyOnly0000000000000000AcctKey1';
 
 describe('computer SSH keys', () => {
   it('sums a key up by its type, its last characters and its comment, never whole', () => {
@@ -27,7 +62,7 @@ describe('computer SSH keys', () => {
   });
 
   it('lists each computer with its key or none, never the whole key', async () => {
-    await renderPage(page);
+    await openSsh();
     const table = await screen.findByRole('table', { name: strings['k.title'] }, { timeout: 8000 });
     expect(await within(table).findByText('atlas')).toBeInTheDocument();
     expect(within(table).getByText(/AcctKey1/)).toBeInTheDocument();
@@ -39,7 +74,7 @@ describe('computer SSH keys', () => {
   const rowOf = (table: HTMLElement, name: string) => within(table).getByText(name, { selector: 'bdi' }).closest('tr') as HTMLElement;
 
   it('a computer row opens that computer on its Connect tab, where its SSH key is set (a click on the row)', async () => {
-    const { router } = await renderPage(page);
+    const { router } = await openSsh();
     const table = await screen.findByRole('table', { name: strings['k.title'] }, { timeout: 8000 });
     await within(table).findByText('atlas');
     await userEvent.click(within(rowOf(table, 'atlas')).getByText('ada@laptop'));
@@ -48,7 +83,7 @@ describe('computer SSH keys', () => {
   });
 
   it('Enter on the focused row opens it the same way', async () => {
-    const { router } = await renderPage(page);
+    const { router } = await openSsh();
     const table = await screen.findByRole('table', { name: strings['k.title'] }, { timeout: 8000 });
     await within(table).findByText('cedar');
     rowOf(table, 'cedar').focus();
@@ -58,7 +93,7 @@ describe('computer SSH keys', () => {
   });
 
   it('no row draws a button of its own (no button repeated on every row)', async () => {
-    await renderPage(page);
+    await openSsh();
     const table = await screen.findByRole('table', { name: strings['k.title'] }, { timeout: 8000 });
     await within(table).findByText('atlas');
     const rows = ['atlas', 'borealis', 'cedar', 'fjord', 'granite'].map((n) => rowOf(table, n));
@@ -70,7 +105,7 @@ describe('computer SSH keys', () => {
   });
 
   it('a screen reader hears what the focused row opens: its description names the computer', async () => {
-    await renderPage(page);
+    await openSsh();
     const table = await screen.findByRole('table', { name: strings['k.title'] }, { timeout: 8000 });
     await within(table).findByText('atlas');
     expect(rowOf(table, 'atlas')).toHaveAccessibleDescription(strings['k.open'].replace('{{name}}', 'atlas'));
@@ -78,7 +113,7 @@ describe('computer SSH keys', () => {
   });
 
   it('a computer with no key opens that computer the same way', async () => {
-    const { router } = await renderPage(page);
+    const { router } = await openSsh();
     const table = await screen.findByRole('table', { name: strings['k.title'] }, { timeout: 8000 });
     await within(table).findByText('borealis');
     await userEvent.click(within(rowOf(table, 'borealis')).getByText(strings['k.none']));
@@ -90,7 +125,7 @@ describe('computer SSH keys', () => {
     const coarse = (q: string) => q.includes('coarse') || q.includes('hover: none');
     vi.stubGlobal('matchMedia', vi.fn((q: string) => ({ matches: coarse(q), media: q, addEventListener: () => undefined, removeEventListener: () => undefined, addListener: () => undefined, removeListener: () => undefined, onchange: null, dispatchEvent: () => false })));
     try {
-      const { router } = await renderPage(page);
+      const { router } = await openSsh();
       const view = await screen.findByRole('table', { name: strings['k.title'] }, { timeout: 8000 }).catch(() => screen.findByRole('list', { name: strings['k.title'] }));
       const atlas = await within(view).findByRole('button', { name: strings['k.open'].replace('{{name}}', 'atlas') });
       expect(within(view).getByRole('button', { name: strings['k.add'].replace('{{name}}', 'borealis') })).toBeTruthy();
@@ -105,7 +140,7 @@ describe('computer SSH keys', () => {
   });
 
   it('the key type and tail share a line with a separate, wrapping comment', async () => {
-    await renderPage(page);
+    await openSsh();
     const table = await screen.findByRole('table', { name: strings['k.title'] }, { timeout: 8000 });
     const note = await within(table).findByText('ada@laptop');
     const row = note.closest('tr') as HTMLElement;
@@ -119,26 +154,26 @@ describe('computer SSH keys', () => {
   });
 
   it('no computers says so, naming the realm when one is selected', async () => {
-    await renderPage(page, { state: 'keys-empty' });
+    await openSsh({ state: 'keys-empty' });
     expect(await screen.findByText(strings['k.emptyRealm'], {}, { timeout: 8000 })).toBeInTheDocument();
     expect(screen.queryByText(strings['k.realmNoteSwitch'])).not.toBeInTheDocument();
   });
 
   it('no computers in All realms says so plainly', async () => {
-    await renderPage(page, { state: 'keys-empty', realm: 'all' });
+    await openSsh({ state: 'keys-empty', realm: 'all' });
     expect(await screen.findByText(strings['k.empty'], {}, { timeout: 8000 })).toBeInTheDocument();
     expect(screen.queryByText(strings['k.emptyRealm'])).not.toBeInTheDocument();
   });
 
   it('under the list, one realm\'s computers are said to be this realm\'s, with the way to All realms', async () => {
-    await renderPage(page);
+    await openSsh();
     await screen.findByRole('table', { name: strings['k.title'] }, { timeout: 8000 });
     expect(await screen.findByText(strings['k.realmNoteSwitch'], {}, { timeout: 8000 })).toBeInTheDocument();
     expect(screen.queryByText(strings['k.realmNote'])).not.toBeInTheDocument();
   });
 
   it('in All realms no realm note shows', async () => {
-    await renderPage(page, { realm: 'all' });
+    await openSsh({ realm: 'all' });
     const table = await screen.findByRole('table', { name: strings['k.title'] }, { timeout: 8000 });
     expect(await within(table).findByText('atlas')).toBeInTheDocument();
     expect(screen.queryByText(strings['k.realmNoteSwitch'])).not.toBeInTheDocument();
@@ -146,31 +181,31 @@ describe('computer SSH keys', () => {
   });
 
   it('a list that cannot be read offers a retry and the rest of the page still shows', async () => {
-    await renderPage(page, { state: 'keys-error' });
+    await openSsh({ state: 'keys-error' });
     expect(await screen.findByRole('table', { name: strings['k.title'] }, { timeout: 8000 })).toBeInTheDocument();
     expect(await screen.findByText('ada@example.com')).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: /try again|retry/i }).length).toBeGreaterThan(0);
   });
 
   it('a list with more computers than one read says only part of this realm is shown', async () => {
-    await renderPage(page, { state: 'keys-partial' });
+    await openSsh({ state: 'keys-partial' });
     expect(await screen.findByText(strings['k.partialRealm'], {}, { timeout: 8000 })).toBeInTheDocument();
     expect(screen.queryByText(strings['k.realmNoteSwitch'])).not.toBeInTheDocument();
   });
 
   it('an empty first read of a longer list says only part is shown, beside "No computers"', async () => {
-    await renderPage(page, { state: 'keys-empty-partial' });
+    await openSsh({ state: 'keys-empty-partial' });
     expect(await screen.findByText(strings['k.emptyRealm'], {}, { timeout: 8000 })).toBeInTheDocument();
     expect(screen.getByText(strings['k.partialRealm'])).toBeInTheDocument();
   });
 
   it('in All realms the partial note does not name a realm', async () => {
-    await renderPage(page, { state: 'keys-partial', realm: 'all' });
+    await openSsh({ state: 'keys-partial', realm: 'all' });
     expect(await screen.findByText(strings['k.partial'], {}, { timeout: 8000 })).toBeInTheDocument();
   });
 
   it('a suspended account does not see the keys section', async () => {
-    await renderPage(page, { state: 'suspended' });
+    await openSsh({ state: 'suspended' });
     expect(await screen.findByText(strings['suspended.title'])).toBeInTheDocument();
     expect(screen.queryByRole('table', { name: strings['k.title'] })).not.toBeInTheDocument();
   });

@@ -70,7 +70,7 @@
 .sentence {
   max-width: 64ch;
   margin: 0;
-  color: var(--hx-ink);
+  color: var(--hx-title);
   font: var(--t-heading);
   overflow-wrap: anywhere;
 }

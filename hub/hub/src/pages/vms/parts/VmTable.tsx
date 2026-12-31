@@ -10,13 +10,16 @@
 // The section draws the list read's states (first read, failed, kept rows after a failure); the table draws its own
 // "no VMs yet". The page shows this section only while the VM program answers or is still being asked (parts/gate.ts).
 import {
-  AnatomySection, Band, Button, artVm, createColumnHelper, DataTable, Drawing, EmptyState, formatBinaryBytes, HeldBand, LinkButton, MarkCell, shownInOrder, StatusPill, useDataView, useGo, usePageLink, useStrings,
+  AnatomySection, Band, Button, artVm, createColumnHelper, DataTable, Drawing, EmptyState, formatBinaryBytes, HeldBand, LinkButton, MarkCell, PixelSign, shownInOrder, StatusPill, useCopyEntry, useDataView, useGo, usePageLink, useStrings,
   type RowActionEntry, type SectionState,
 } from '@kit';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { readsDisagree, shownByBoth, useVmFlow, type VmRef } from '../changes';
 import { useVmDetails, useVmList, type Host, type VmListRead, type VmRead } from '../data';
-import { links as billingLinks } from '../../billing/links';
+import supportStrings from '@kit/states/RestartComputer.strings.en.json';
+import { useLogsEntry } from '../../logs/links';
+import { links as supportLinks } from '../../support/links';
+import { vmCopies } from '../copies';
 import { links } from '../links';
 import { rowKind, type RowKind, type VmRow, type VmSpec } from '../logic';
 import { blockOf, CONFIRMED_OPS, powerPlan, type VmOp } from '../power-logic';
@@ -98,14 +101,16 @@ export const isStalled = (stalled: ReadonlyMap<string, string>, r: VmRow, listFa
   !listFailed && !!r.vmId && LIVE.includes(rowKind(r)) && stalled.get(r.name) === r.vmId;
 
 /** `onNew`: opens New VM, where one can be made; the empty list then carries it beside its words. `notAllowed`: the
- *  server does not allow VMs, and the empty list says so (with the way to bare-metal servers that do). */
+ *  bare-metal server does not allow VMs right now, and the empty list says so (with the way to support). */
 export function VmTable({ host, list, onNew, notAllowed = false }: { host: Host; list: VmListRead; onNew?: () => void; notAllowed?: boolean }) {
   const t = useStrings(strings);
-  const billing = usePageLink('billing');
-  // The bare-metal servers on offer, where VMs are allowed (only while the billing page is served).
-  const serversHref = billing ? billingLinks.servers() : undefined;
+  const ts = useStrings(supportStrings);
+  // A new ticket (only while the support page is served).
+  const supportHref = usePageLink('support') ? supportLinks.newTicket : undefined;
   const words = useVmWords();
+  const copyEntry = useCopyEntry();
   const go = useGo();
+  const logsEntry = useLogsEntry();
   const name = host.name;
   const rows = list.rows ?? NO_ROWS;
   const reads = host.state.kind === 'ready';
@@ -130,20 +135,20 @@ export function VmTable({ host, list, onNew, notAllowed = false }: { host: Host;
         ...(s.diskBytes !== null ? [t('list.spec.disk', { size: formatBinaryBytes(s.diskBytes) })] : []),
       ];
       // Joined, a count stands right after a Latin word ("RAM · 8 …"): on a right-to-left page it needs its own order again.
-      return shownInOrder(parts.join(' · '));
+      return shownInOrder(parts.join(', '));
     },
     [specs, t],
   );
   const columns = useMemo(
     () => [
       col.accessor('name', {
-        header: t('list.col.name'), meta: { pinned: true, list: 'primary' },
-        cell: (c) => <MarkCell weight="strong" gutter={false}>{c.getValue()}</MarkCell>,
+        header: t('list.col.name'), meta: { pinned: true, list: 'primary', listWraps: true }, // wraps: Screen and the menu then stand at the row's end in every row
+        cell: (c) => <MarkCell weight="strong" mark={<PixelSign name="vm" />}>{c.getValue()}</MarkCell>,
       }),
       col.accessor((r) => ORDER.indexOf(rowKind(r)), {
         id: 'state',
         header: t('list.col.state'),
-        meta: { width: '140px', priority: 1, list: 'status' },
+        meta: { width: '140px', priority: 1, list: 'meta', listWraps: true }, // under the name: one left edge, whatever the row's buttons are
         cell: (c) => {
           const kind = rowKind(c.row.original);
           if (isStalled(stalled, c.row.original, list.failed)) return <StatusPill fullWidth tone="warn">{t('state.stalled')}</StatusPill>;
@@ -235,6 +240,7 @@ export function VmTable({ host, list, onNew, notAllowed = false }: { host: Host;
         memoryMib: d?.spec?.memoryMib ?? null, vcpus: d?.spec?.vcpus ?? null, read: d !== undefined, unsure,
         ...(d ? { run: d.run, stalled: d.monitorStalled === true } : {}),
       }));
+    const hasScreen = !!d?.spec && d.spec.display !== null && (kind === 'running' || kind === 'paused');
     const entry = (op: VmOp, primary: boolean): RowActionEntry => {
       const reason = why(op);
       const remove = op === 'delete' && kind === 'createFailed';
@@ -244,8 +250,9 @@ export function VmTable({ host, list, onNew, notAllowed = false }: { host: Host;
         label: remove ? t('delete.remove.named', { vm: r.name }) : t(`power.named.${op}`, { vm: r.name }),
         short: remove ? t('delete.remove.go') : t(`power.${op}`),
         icon: OP_ICON[op],
-        // Reveal at most one quiet hover action when usable and non-destructive; destructive and unavailable actions stay inside ⋯.
-        ...(primary && !isDanger && reason === undefined ? { hover: true } : {}),
+        // Reveal at most one quiet hover action when usable and non-destructive; destructive and unavailable actions stay
+        // inside ⋯. A row that shows Screen has none: the room held for it would push Screen out of line with the others.
+        ...(primary && !hasScreen && !isDanger && reason === undefined ? { hover: true } : {}),
         tone: isDanger ? 'danger' : 'default',
         opens: CONFIRMED_OPS.includes(op),
         isDisabled: reason !== undefined,
@@ -253,7 +260,17 @@ export function VmTable({ host, list, onNew, notAllowed = false }: { host: Host;
         onAction: () => { if (ref && !unsure) flow.press(op, ref); },
       };
     };
-    return [...(plan.primary ? [entry(plan.primary, true)] : []), ...plan.menu.map((op) => entry(op, false))];
+    const screen: RowActionEntry[] = hasScreen
+      ? [{ id: 'screen', label: t('screen.frame', { vm: r.name }), short: t('tab.screen'), inline: true, onAction: () => go(`${links.item(r.name)}?tab=screen`) }]
+      : [];
+    // A VM keeps its own logs (its system's console among them), on the Logs part of its page.
+    const here = () => go(`${links.item(r.name)}?tab=logs`);
+    const more = plan.menu.map((op) => entry(op, false));
+    // Copy stands before what ends the VM.
+    return [
+      ...screen, ...(plan.primary ? [entry(plan.primary, true)] : []), ...logsEntry(d?.spec ? { here } : null), ...more.filter((e) => e === '-' || e.tone !== 'danger'),
+      ...copyEntry(vmCopies(r, host.target?.container.id)), ...more.filter((e) => e !== '-' && e.tone === 'danger'),
+    ];
   };
 
   // Let DataTable render its column-matched TableSkeletonBody while loading; section handles failed and stale states.
@@ -315,9 +332,13 @@ export function VmTable({ host, list, onNew, notAllowed = false }: { host: Host;
       >
         <DataTable
           label={t('list.label', { name })}
+          fill={false}
+          // Wide: state, memory, CPUs and disk have columns of their own. Narrow: rows, all of it under the name.
           columns={columns}
           view={view}
+          search={t('list.search')}
           actions={actions}
+          menuAbout={(r) => ({ name: r.name, sign: 'vm' })}
           onRefresh={list.retry}
           noMatch={t('list.noMatch')}
           // While a search or filter hides rows: "0 of 17 VMs", so none matching never reads as none at all.
@@ -329,13 +350,18 @@ export function VmTable({ host, list, onNew, notAllowed = false }: { host: Host;
               icon="hoody-kit"
               picture={notAllowed ? undefined : <Drawing art={artVm} />}
               title={t('list.empty.title', { name })}
-              body={t(notAllowed ? 'list.empty.notAllowed' : 'list.empty.body')}
-              action={onNew ? <Button variant="primary" icon="plus" onPress={onNew}>{t('create.open')}</Button> : notAllowed && serversHref ? <LinkButton href={serversHref}>{t('st.shared.action')}</LinkButton> : undefined}
+              body={notAllowed ? t('list.empty.notAllowed') : t('list.empty.body', { name: name || t('computer.this') })}
+              action={onNew ? <Button variant="primary" icon="plus" onPress={onNew}>{t('create.open')}</Button> : notAllowed && supportHref ? <LinkButton href={supportHref}>{ts('support')}</LinkButton> : undefined}
             />
           }
         />
       </AnatomySection>
-      <VmAsk flow={flow} computer={name} />
+      <VmAsk flow={flow} computer={name} question={(vm, op) => {
+        const row = view.rows.find((r) => r.name === vm);
+        if (!row) return;
+        const action = actions(row).find((item) => item !== '-' && item.id === op);
+        if (action && action !== '-' && action.opens && !action.isDisabled) return action.onAction;
+      }} />
     </>
   );
 }

@@ -5,7 +5,7 @@
  ┌─ ! Needs you ─────────────────────────────────────────────────────────────┐
  │ A message is waiting for this decision                                    │
  │ 1 of 2  Previous request  Next request                                    │
- │  Chief wants to run a command  (write)                                    │
+ │  Chief wants to run a command  (Changes things)                           │
  │                                                                           │
  │ Shell [copy]                                                              │
  │  npm install && npm run build                                             │
@@ -17,7 +17,7 @@
  ┌───────────────────────────────────────────────────────────────────────────┐
  │ Message the Bot                                                           │▄
  └───────────────────────────────────────────────────────────────────────────┘█
-                                    Write a message first.  [⇗ Talk]  [Send ↵]█
+ [+]                                Write a message first.  [⇗ Talk]  [Send ↵]█
  If you send a message now, the waiting step won't run. The Bot can ask again.█
                                                                               █
                                                                               █

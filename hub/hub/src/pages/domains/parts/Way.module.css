@@ -1,0 +1,23 @@
+/* Name, computer, program: three places on one dotted line. */
+.way { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin: 0; padding: var(--sp-2) 0 var(--sp-3); list-style: none; }
+.stop { display: grid; gap: 14px; align-content: start; min-inline-size: 0; padding-inline-end: var(--sp-6); }
+.sign { display: flex; align-items: center; gap: var(--sp-4); color: var(--hx-ink); }
+.stop:not(:last-child) .sign::after { content: ''; flex: 1; block-size: 4px; margin-inline-end: calc(-1 * var(--sp-2)); background: repeating-linear-gradient(90deg, var(--hx-ink) 0 4px, transparent 4px 12px); }
+.stop[data-open] .sign svg { opacity: .35; }
+.stop:has(+ [data-open]) .sign::after, .stop[data-open] .sign::after { background: repeating-linear-gradient(90deg, var(--hx-line-strong) 0 4px, transparent 4px 12px); }
+.words { display: grid; gap: var(--sp-1); justify-items: start; min-inline-size: 0; font: 400 14px/20px var(--font-text); }
+.label, .note { color: var(--hx-muted-text); }
+.words b { font: 600 20px/28px var(--font-text); letter-spacing: -.02em; overflow-wrap: anywhere; }
+.stop[data-open] b { color: var(--hx-muted-text); }
+.thing { display: flex; align-items: center; gap: 10px; min-inline-size: 0; }
+.thing a { color: inherit; }
+.act { margin-block-start: var(--sp-2); }
+
+@container content (width < 700px) {
+  .way { grid-template-columns: minmax(0, 1fr); gap: var(--sp-5); }
+  .stop { grid-template-columns: 44px minmax(0, 1fr); padding: 0; }
+  .stop:not(:last-child) .sign::after { content: none; }
+  .sign { align-items: flex-start; }
+}
+.program { display: inline-block; }
+.program::first-letter { text-transform: uppercase; }

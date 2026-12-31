@@ -72,5 +72,7 @@
   "stop.predicate_error": "não foi possível verificar a condição de parada",
   "more": "Loops, tarefas e fluxos de trabalho",
   "d.kept": "Quanto tempo dura",
+  "d.said": "O que é pedido a cada vez",
+  "d.runs": "Quando é executado",
   "d.pausedNext": "Se ninguém estiver com o chat aberto, ele pode ser fechado, e o loop termina junto."
 }

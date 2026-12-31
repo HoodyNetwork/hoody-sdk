@@ -282,8 +282,9 @@ export function listingFacts(row: FactsInput): ListingFact[] {
     f('category', or(own(CATEGORY_WORDS, row.category), (k) => t(k))),
     f('location', or(locationLine(row), (s) => s)),
     f('delivery', deliveryValue(row)),
-    f('setup', or(row.setupMinutes, (n) => t('value.setup', { count: n }))),
   );
+  // One in stock is ready within the time its delivery promises: no setup comes after it.
+  if (!isInstant(row)) out.push(f('setup', or(row.setupMinutes, (n) => t('value.setup', { count: n }))));
   if (row.stockLeft !== null) out.push(f('stockLeft', row.stockLeft > 0 ? formatNumber(row.stockLeft) : t('value.stockLeft.none')));
   return out;
 }

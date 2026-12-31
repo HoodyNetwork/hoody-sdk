@@ -19,12 +19,12 @@ const footer = (props: Partial<Parameters<typeof FormFooter>[0]>) =>
   );
 
 describe('FormFooter failedDetail', () => {
-  it('a refusal shows the page sentence, not the mapped one, and keeps Details', () => {
+  it('a refusal shows the page sentence, not the mapped one, and keeps Details', async () => {
     footer({ outcome: { kind: 'failed' }, error: CONFLICT, failedDetail: PAGE });
     expect(screen.getByText(PAGE)).toBeInTheDocument();
     expect(screen.queryByText(kitStrings['err.conflict'])).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Details' }));
-    expect(screen.getByRole('dialog')).toHaveTextContent('CONFLICT');
+    expect(await screen.findByRole('dialog')).toHaveTextContent('CONFLICT'); // loaded when it is opened (ErrorDetails.tsx)
   });
 
   it('beats the outcome message too', () => {

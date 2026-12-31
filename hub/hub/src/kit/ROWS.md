@@ -13,7 +13,7 @@ Choose the host by what the user does. The row reads in the same order in each h
 
 ## Reading order
 
-1. Lead with a mark. Use `leading` or `mark` in an item, `lead` or `icon` in a picker, and `MarkCell` for the table's identity column. Use `CountryFlag` for a country. Keep the name readable without the mark.
+1. Give a sign beside words to `SignText` or the `sign` prop of `Tag`, `RowNote` or `Heading`, keeping the words readable on their own. Use `pixel`, `icon` or `monogram` in a section menu, `leading` or `mark` in an item, `lead` or `icon` in a picker and `MarkCell mark=` in a table’s identity column.
 2. Put the name in semibold body text. Reserve monospace for literal data. Use `PathField` for an editable path.
 3. Describe one state in words. ItemList accepts `status`. Elsewhere use `StatusPill` with the tone and a short word. Its dot is decorative. An icon can replace it. A tag is metadata.
 4. Put quiet context in `meta` or the picker's `note`. Supply search-only words through `keywords`. Use `figures` for aligned numeric readings and `aside` for other trailing content.

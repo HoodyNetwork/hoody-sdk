@@ -1,0 +1,18 @@
+{
+  "kit.model": "Modelo",
+  "kit.computer": "Computadora",
+  "kit.agent": "Papel",
+  "kit.agentTip": "Un papel indica en qué es bueno el agente en este chat y qué herramientas puede usar.",
+  "kit.folder": "Carpeta",
+  "kit.approvals": "Aprobaciones",
+  "kit.all": "Todas las opciones",
+  "acc.left": "{{pct}} % restante",
+  "acc.week": "Esta semana",
+  "acc.hours": "5 horas",
+  "acc.leftName": "{{pool}}: queda un {{pct}} %, se restablece {{when}}",
+  "more.title": "Continuar en una carpeta",
+  "more.none": "Aquí aparecen las carpetas en las que chateas.",
+  "shelf.label": "En {{computer}}",
+  "shelf.files": "Archivos",
+  "shelf.folder": "Cambios"
+}

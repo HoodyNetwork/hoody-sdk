@@ -1,0 +1,16 @@
+.page { container: documents / inline-size; }
+.split { display: grid; grid-template-columns: minmax(0, 1fr) max(300px, 29%); align-items: start; gap: 28px; }
+@container documents (width < 860px) { .split { grid-template-columns: minmax(0, 1fr); } }
+.kind { font-weight: 600; }
+.number { white-space: nowrap; }
+/* In the list the number goes on in a second line instead of being cut. */
+.page .number { white-space: normal; overflow-wrap: anywhere; }
+@container documents (width < 480px) { .number { letter-spacing: -.02em; } }
+
+/* The billing details as they stand on an invoice: name at the left, value at the card's right edge. */
+.details { display: grid; margin: 0; font: 400 15px/22px var(--font-text); }
+.details > div { display: flex; justify-content: space-between; gap: var(--sp-5); padding-block: 9px; border-block-start: 1px solid var(--hx-line); }
+.details > div:first-child { border-block-start: 0; }
+.details dt { flex: none; color: var(--hx-muted-text); }
+.details dd { min-inline-size: 0; margin: 0; color: var(--hx-ink); text-align: end; overflow-wrap: anywhere; }
+.side { display: grid; align-content: start; gap: 28px; min-inline-size: 0; }

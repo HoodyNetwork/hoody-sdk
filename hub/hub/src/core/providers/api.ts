@@ -27,15 +27,16 @@ export interface Env {
 }
 
 export interface ProvidersApi {
-  // ── reads (always fresh) ──
+  // ── reads ──
   version(): Promise<Settled<unknown>>;
   providers(): Promise<Settled<unknown>>;
   provider(pid: string): Promise<Settled<unknown>>;
   auth(pid: string): Promise<Settled<unknown>>;
-  /** GET /models (`ready`: only the models the agent reports ready). Optional so hand-made Apis stay valid; providersApi() has it. */
-  models?(query?: { ready?: boolean }): Promise<Settled<unknown>>;
+  model?(spec: string): Promise<Settled<unknown>>;
+  /** GET /models, optionally limited to one provider or the ready list. */
+  models?(query?: { ready?: boolean; provider?: string }, fresh?: boolean): Promise<Settled<unknown>>;
   /** Providers, models, the ready set and (older agents) the credential probes, as the projections read them. */
-  catalogue(wanted?: readonly string[]): Promise<Settled<Catalogue>>;
+  catalogue(wanted?: readonly string[], fresh?: boolean): Promise<Settled<Catalogue>>;
   oauthPoll(job: string): Promise<Settled<unknown>>;
   /** A provider's own sign-in job (OpenRouter). */
   pkcePoll(pid: string, job: string): Promise<Settled<unknown>>;

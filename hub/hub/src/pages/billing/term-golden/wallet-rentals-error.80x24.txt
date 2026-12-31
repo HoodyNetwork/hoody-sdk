@@ -1,18 +1,18 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Plans & Billing                                      Wallet $0.01   Add funds
+ Billing                                         Wallet $0.01  [⋯]   Add funds
  Manage your servers, check your balance and track AI usage.
-  Plans   Bare metal   Wallet & usage   Documents
- ─────────────────────━━━━━━━━━━━━━━━━─────────────────────────────────────────
- ┌───────────────────────────────────────────────────────────────────────────┐█
- │                                                                           │█
- │    Available balance                                                      │█
- │   $0.01                                                                   │█
- │                                                                           │█
- │   Pays for servers and domains. Bonus and Referral credit normally pay    │█
- │   for servers only.                                                       │█
- │   Review AI usage Your reservations                                       │█
- └───────────────────────────────────────────────────────────────────────────┘█
+  Wallet & usage   Plans   Bare metal   Documents
+ ━━━━━━━━━━━━━━━━──────────────────────────────────────────────────────────────
                                                                               █
+   ▪ Available balance                                                        █
+   $0.01                                                                      █
+                                                                              █
+   Pays for servers and domains. Bonus and Referral credit normally pay for   █
+   servers only.                                                              █
+                                                                              █
+   Review AI usage Your reservations                                          █
+                                                                              ▀
+
 
  Your servers
 

@@ -1,0 +1,21 @@
+{
+  "thing.open": "打开 {{name}}",
+  "thing.kind.note": "笔记",
+  "thing.kind.file": "文件",
+  "thing.kind.computer": "电脑",
+  "thing.kind.program": "程序",
+  "thing.what": "类型",
+  "thing.on": "位于",
+  "thing.press": "点击",
+  "thing.pressBeside": "在聊天旁打开",
+  "thing.pressPage": "打开其页面",
+  "thing.openWord": "打开",
+  "thing.what.show": "更改内容",
+  "thing.what.hide": "隐藏",
+  "thing.added": "已添加到 {{name}}",
+  "thing.nameless": "一条笔记已更改",
+  "thing.more": "{{name}} 的更多选项",
+  "thing.page": "单独打开页面",
+  "thing.copy": "复制链接",
+  "thing.below": "此处提及："
+}

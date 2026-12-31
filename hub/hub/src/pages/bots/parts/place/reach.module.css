@@ -1,0 +1,12 @@
+/* The ways to the Bot: a sentence, the rows, and the quiet button for the rest at the rows' own edge. */
+.reach { display: flex; flex-direction: column; align-items: stretch; gap: var(--sp-2); }
+.reach > button { align-self: flex-start; }
+
+/* What one gets, or why not, is never cut. */
+.whole { white-space: normal; overflow-wrap: anywhere; }
+
+/* The @name lies over the row's own press. */
+.handle { position: relative; z-index: 1; }
+
+/* The row under it takes the press. */
+.go { display: inline-flex; color: var(--hx-muted-text); pointer-events: none; }

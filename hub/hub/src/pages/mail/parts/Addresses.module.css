@@ -1,0 +1,75 @@
+/* The figures of the account and the way to all of its limits, on one line. */
+.figures {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-4);
+}
+
+.figures > :first-child {
+  flex: 1 1 260px;
+}
+
+/* A second list inside a card of Usage: space and a bold line. */
+.each {
+  margin-block-start: var(--sp-3);
+}
+
+.each > h3 {
+  margin: 0 0 var(--sp-1);
+  color: var(--hx-title);
+  font: 600 14px/20px var(--font-text);
+}
+
+/* How many there are of how many, under the name. */
+.counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-4);
+  color: var(--hx-muted-text);
+  font: 400 14px/20px var(--font-text);
+}
+
+.counts b {
+  color: var(--hx-ink);
+  font-weight: 600;
+}
+
+/* A mailbox's figures: at the row's end, on a phone under its address, which needs the width. There they wrap: the size is their last word. */
+.under {
+  display: none;
+}
+
+/* At the row's end each figure has a column, so they stand under each other from one mailbox to the next. */
+.use {
+  display: grid;
+  grid-template-columns: minmax(16ch, auto) 120px minmax(18ch, auto);
+  gap: var(--sp-2);
+  align-items: center;
+  text-align: start;
+}
+
+.boxes {
+  container: mailboxes / inline-size;
+}
+
+@container mailboxes (width < 800px) {
+  .use {
+    grid-template-columns: minmax(16ch, auto) minmax(18ch, auto);
+  }
+
+  .use > :nth-child(2) {
+    display: none;
+  }
+}
+
+@media (width < 600px) {
+  .atEnd {
+    display: none;
+  }
+
+  .under {
+    display: block;
+    white-space: normal;
+  }
+}

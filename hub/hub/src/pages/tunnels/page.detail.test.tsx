@@ -1,10 +1,13 @@
-// The session detail's controls: Board in the detail's header; Computer visits, Make an alias, a
+// The session detail's controls: Board in the detail's header; Logs, Make an alias, a
 // rule and Disconnect session in its menu; Access settings and Keys on the address part's line about access. Each is pressed
 // here and goes where it went before (the same links the row menu and the old buttons used), and each shows only where
 // it applies.
 import { afterEach, describe, expect, it } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { portViewPath } from '../board/links';
+// eslint-disable-next-line hub/page-boundaries -- only the words of the one entry "Logs" (logs/links.ts), not page code
+import logs from '../logs/thing.strings.en.json';
+import { links } from './links';
 import page from './page';
 import strings from './strings.en.json';
 
@@ -24,7 +27,7 @@ afterEach(() => {
   for (const m of document.querySelectorAll('main#hub-main[data-test-width]')) m.remove();
 });
 
-const table = () => screen.findByRole('table', { name: strings.title });
+const table = () => screen.findByRole('group', { name: strings.title });
 type Router = Awaited<ReturnType<typeof renderPage>>['router'];
 const search = (router: Router) => router.state.location.search as Record<string, unknown>;
 
@@ -33,15 +36,15 @@ async function open(pick: (text: string) => boolean, title: string): Promise<{ r
   const { router } = await renderPage(page);
   const tb = await table();
   await within(tb).findByText('127.0.0.1:5432');
-  const row = within(tb).getAllByRole('row').find((r) => pick(r.textContent ?? ''));
+  const row = within(tb).getAllByRole('listitem').find((r) => pick(r.textContent ?? ''));
   if (!row) throw new Error(`no row for ${title}`);
-  await userEvent.click(row);
+  await userEvent.click(within(row).getByRole('button', { name: /^Port \d+/ }));
   const head = (await screen.findByRole('heading', { name: title })).closest('header') as HTMLElement;
   return { router, head };
 }
-const openWeb = () => open((x) => /\b3000\b/.test(x) && x.includes(strings['kind.expose']), `:3000 · ${strings['kind.expose']}`);
+const openWeb = () => open((x) => /\b3000\b/.test(x) && x.includes(strings['reach.expose']), 'Port 3000');
 /** The "who can open it" section of a web address (its own heading's section, right under the address). */
-const whoSection = () => screen.getByRole('heading', { name: strings['access.who'] }).closest('section') as HTMLElement;
+const whoSection = () => screen.getByRole('region', { name: strings['kind.expose'] });
 /** The open menu's rows in order: a menu item's name, or '-' for a rule. */
 async function menuRows(head: HTMLElement): Promise<string[]> {
   await userEvent.click(within(head).getByRole('button', { name: /more/i }));
@@ -50,19 +53,20 @@ async function menuRows(head: HTMLElement): Promise<string[]> {
 }
 
 describe('tunnels detail: its controls', () => {
-  it('a web address: the menu holds Copy address, Put on Board, Computer visits, Make an alias, Copy session ID, a rule, then Disconnect session last', async () => {
+  it('a web address: the menu holds Put on Board and Logs, what hands the address on (the group of the kit), then Disconnect session last', async () => {
     const { head } = await openWeb();
     const rows = await menuRows(head);
-    expect(rows).toHaveLength(7);
-    expect(rows[0]).toMatch(new RegExp(`^${strings['action.copy']}`));
-    expect(rows[1]).toMatch(new RegExp(`^${strings['action.board']}`));
-    expect(rows[2]).toMatch(new RegExp(`^${strings['action.visits']}`));
-    expect(rows[3]).toMatch(new RegExp(`^${strings['action.alias']}`));
-    expect(rows[4]).toMatch(new RegExp(`^${strings['detail.copySession']}`));
-    expect(rows[5]).toBe('-');
-    expect(rows[6]).toMatch(new RegExp(`^${strings['disc.menu']}`));
+    expect(rows).toHaveLength(8);
+    expect(rows[0]).toMatch(new RegExp(`^${strings['action.board']}`));
+    expect(rows[1]).toBe(logs.logs);
+    expect(rows[2]).toBe('-');
+    expect(rows[3]).toMatch(new RegExp(`^${strings['action.copy']}`));
+    expect(rows[4]).toMatch(new RegExp(`^${strings['action.alias']}`));
+    expect(rows[5]).toMatch(new RegExp(`^${strings['detail.copySession']}`));
+    expect(rows[6]).toBe('-');
+    expect(rows[7]).toMatch(new RegExp(`^${strings['disc.menu']}`));
     // It opens the confirm (the kit marks such an item with "…").
-    expect(rows[6]).toContain('…');
+    expect(rows[7]).toContain('…');
   });
 
   it('Access settings and Keys are the own actions of the section "who can open it", not loose links elsewhere', async () => {
@@ -81,12 +85,13 @@ describe('tunnels detail: its controls', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe(portViewPath({ handle: HANDLE, protocol: 'http', port: 3000 })));
   });
 
-  it('Computer visits opens this computer\'s logs', async () => {
+  it('Logs opens the calls to this port, and leads back here', async () => {
     const { router, head } = await openWeb();
     await menuRows(head);
-    await userEvent.click(screen.getByRole('menuitem', { name: new RegExp(`^${strings['action.visits']}`) }));
+    await userEvent.click(screen.getByRole('menuitem', { name: logs.logs }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/logs'));
-    expect(search(router).computer).toBe(SEL);
+    expect(search(router)).toMatchObject({ computer: SEL, src: 'visits', from: links.of(SEL) });
+    expect(String(search(router).behind)).toBe('3000');
   });
 
   it('Make an alias opens the alias form for this port', async () => {
@@ -132,7 +137,7 @@ describe('tunnels detail: its controls', () => {
   });
 
   it('a place inside the computer: readable title, no Board in the menu, and Disconnect session last after a rule', async () => {
-    const { head } = await open((x) => x.includes('127.0.0.1:5432'), ':5432 inside this computer');
+    const { head } = await open((x) => x.includes('127.0.0.1:5432'), 'Port 5432');
     const rows = await menuRows(head);
     expect(rows.some((r) => r.startsWith(strings['action.board']))).toBe(false);
     expect(rows[0]).toMatch(new RegExp(`^${strings['action.copy']}`));

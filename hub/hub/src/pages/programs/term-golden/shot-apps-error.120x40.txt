@@ -1,18 +1,18 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Programs                                             [Use with your agent]   + Launch an app
- Computers             │  Apps on atlas: programs you open only when you need them.
- Files                 │   Running programs   Apps   Ports & aliases
- Bots                  │  ───────────────────━━━━━━────────────────────────────────────────────────────────────────────
- Email               3 │
- Domains               │  / Search opened apps       (•) Any  ( ) Running  ( ) Stopped  ( ) Needs attention
- Board                 │  [↻ Refresh]
- Demo                  │
+ Home                  │  Programs & apps              [Use with your agent]  [Keep a program running]   + Open an app
+ Computers             │  Apps open when you need them. Programs stay on in the background.
+ Files                 │  On atlas
+ Bots                  │   Background programs   Apps   Ports & aliases
+ Email               3 │  ──────────────────────━━━━━━─────────────────────────────────────────────────────────────────
+ Domains               │
+ Board                 │  / Search opened apps       (•) Any  ( ) Running  ( ) Stopped  ( ) Needs attention
+ Demo                  │  [↻ Refresh]
  Vault                 │
-                       │  ✗ Opened apps
-On atlas ▾             │    No answer from the server. Check your connection, then try again.
-▌Programs              │    [Try again]
- Schedules             │    ▸ Details
- Scripts               │
+                       │
+On atlas ▾             │  ✗ Opened apps
+▌Programs & apps       │    No answer from the server. Check your connection, then try again.
+ Schedules             │    [Try again]
+ Scripts               │    ▸ Details
  Logs                  │
  Tunnels               │
  Notes                 │

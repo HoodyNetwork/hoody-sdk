@@ -1,0 +1,7 @@
+{
+  "lede": "Saved here, not at the service yet.",
+  "none": "Nothing is waiting to upload.",
+  "files": "See and download the files",
+  "since": "{{size}}, since {{date}}",
+  "more": "More for {{name}}"
+}

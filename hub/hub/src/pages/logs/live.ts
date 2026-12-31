@@ -25,7 +25,7 @@ export function streamPath(P: Predicate, afterId: number): string | null {
 }
 
 /**
- * The rest of P (window, severity, search, method, Bot URL) and the source keys, applied to a live
+ * The rest of P (window, severity, search, address, method, Bot URL) and the source keys, applied to a live
  * row as it arrived. A truncated stub carries only id, time, kind, level, source, serviceName and
  * traceId: a test on a field it lacks cannot rule it out, so the row stays.
  */
@@ -44,6 +44,7 @@ export function matches(P: Predicate, e: Row | null | undefined): boolean {
   if (s && !lacks(s.kind === 'path' ? 'url' : s.kind)) {
     if (s.kind === 'path' ? lowerAscii(e.url).indexOf(lowerAscii(s.value)) === -1 : s.kind === 'status' ? e.status !== s.value : lowerAscii(e.traceId) !== s.value) return false;
   }
+  if (P.address && !lacks('url') && !lowerAscii(e.url).includes(lowerAscii(P.address))) return false;
   return (!P.method || lacks('method') || e.method === P.method) && (!P.botUrl || lacks('data') || (!!e.data && e.data.bot_exposure === P.botUrl));
 }
 

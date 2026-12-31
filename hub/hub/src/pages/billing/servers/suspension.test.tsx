@@ -1,68 +1,85 @@
-// Vitest: one suspension for the whole Plans & billing page. The Bare metal view reads
-// its own account state, listings, balance and reservations beside Billing's identity: any of them saying the
-// account is suspended (identity or account banned, or any read refused 403 ACCOUNT_BANNED) suspends the view as a
-// whole (no Add funds, no Rent or Reserve, the banned list pane on both tabs, one band carrying the refusal), and the
-// page's checkout drawer, opened from it, knows it too.
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+// Vitest: one suspension for the whole Billing page. The Servers page reads the account state, the machines for rent, the
+// balance and the orders: any of them saying the account is suspended (the account state, or a read refused 403
+// ACCOUNT_BANNED) stops every way to buy on it (the cards, the rows of the list, the opened machine, Add funds), shows
+// one band carrying the refusal, and the order window opened from it knows it too.
+import { afterEach, describe, expect, it } from 'vitest';
+import { act, isOff, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { commerce } from '@core';
 import kitRoot from '@kit/strings.en.json';
 import kit from '@kit/states/strings.en.json';
 import { resetUnknownCheckouts } from '../data';
+import words from '../lineup/strings.en.json';
+import { PAY } from '../order/order.testing';
+import orders from '../parts/orders/strings.en.json';
 import page from '../page';
 import billingStrings from '../strings.en.json';
-import { BALANCE, NOT_HELD, holdSuspension, knownBalance } from './data';
+import { NOT_HELD,holdSuspension, knownBalance } from './data';
 import { resHeads } from './fixtures';
-import strings from './strings.en.json';
 
 type Client = Awaited<ReturnType<typeof renderPage>>['queryClient'];
+const WAIT = { timeout: 10_000 };
+const OPENED = '/billing?view=servers&sel=l01';
+const RENT_CHECK = '/billing?checkout=rent&item=l02&days=90&check=true';
+/** Someone who has a computer: for who has none the page reads the setup state too (free/EndedServer.tsx), which reads the orders once
+ *  more and would take an answer these tests count. */
+const WITH_COMPUTER = { realms: [], realmId: 'all', computers: [{ id: 'c1', name: 'atlas' }] };
 const BANNED = () => Object.assign(new Error('refused'), { status: 403, code: 'ACCOUNT_BANNED' });
 const queries = (qc: Client, part: string) => qc.getQueryCache().getAll().filter((q) => JSON.stringify(q.queryKey).includes(part));
-/** The header plate's amount for the default wallet: the general balance with its cents. */
-const HEADER_BALANCE = '$250.00';
 const details = () => screen.queryAllByRole('button', { name: kit['err.details'] });
 const bands = () => screen.queryAllByText(billingStrings['band.suspendedTitle']);
 /** Every TanStack read has settled (only the reservations walk, outside TanStack, may still be on its way). */
 const idle = (qc: Client) => qc.getQueryCache().getAll().every((q) => q.state.fetchStatus === 'idle');
-/** The banned band's Check status (the banned list pane has its own, which opens Account). */
 const checkStatus = () => within(document.querySelector<HTMLElement>('[data-band="banned"]')!).getByRole('button', { name: billingStrings['band.checkStatus'] });
-const RENT_CHECK = '/billing?checkout=rent&item=l02&days=90&check=true';
 
-/** The page's checkout drawer stops at its banned phase with nothing that could send. */
+const card = (name: string) => screen.getByRole('button', { name: words.get.replace('{{name}}', name) });
+const rows = () => screen.getAllByRole('button', { name: new RegExp(`^${words.getNamed.replace('{{name}}', '')}`) });
+const opened = () => screen.getByRole('button', { name: words.getThis });
+/** Every way to buy on the page, each asked for by name, so one that is missing fails the test. */
+const ways = () => [card('Plus'), card('Pro'), ...rows(), opened()];
+
+/** The page with one machine opened, everything for sale. */
+async function expectOpen() {
+  await waitFor(() => expect(ways().filter(isOff)).toHaveLength(0), WAIT);
+  expect(rows().length).toBeGreaterThan(1);
+  expect(bands()).toHaveLength(0);
+}
+
+/** Nothing can be bought or paid in, the page says why once, and what is for sale can still be read. */
+async function expectSuspended() {
+  await waitFor(() => expect(bands()).toHaveLength(1), WAIT);
+  await waitFor(() => expect(ways().every(isOff)).toBe(true), WAIT);
+  expect(isOff(screen.getByRole('button', { name: billingStrings['addFunds.name'] }))).toBe(true);
+  expect(screen.queryByRole('button', { name: words['open.fill'] })).toBeNull();
+  expect(screen.queryByRole('button', { name: billingStrings['co.resend'] })).toBeNull();
+}
+
+/** The order window stops at its banned phase with nothing that could send. */
 async function expectDrawerSuspended() {
   const drawer = await screen.findByRole('dialog');
   expect(await within(drawer).findByText(billingStrings['mkt.suspended'])).toBeInTheDocument();
-  for (const name of [billingStrings['mkt.confirmCta'], billingStrings['action.tryAgain'], billingStrings['mkt.recoverNew'], billingStrings['mkt.rentAgain'], billingStrings['co.resend']])
+  for (const name of [PAY.rent, billingStrings['action.tryAgain'], billingStrings['mkt.recoverNew'], billingStrings['mkt.rentAgain'], billingStrings['co.resend']])
     expect(within(drawer).queryByRole('button', { name })).toBeNull();
 }
 
-/** The view is suspended: the banned list pane, one band, no Rent/Reserve, no Add funds and no resend (a held top-up's included). */
-async function expectSuspended() {
-  expect(await screen.findByText(strings['banned.title'])).toBeInTheDocument();
-  await waitFor(() => expect(bands()).toHaveLength(1));
-  expect(screen.queryByRole('button', { name: strings['buy.rent'] })).toBeNull();
-  expect(screen.queryByRole('button', { name: strings['buy.reserve'] })).toBeNull();
-  expect(screen.queryByRole('button', { name: billingStrings.addFunds })).toBeNull();
-  expect(screen.queryByRole('button', { name: billingStrings['addFunds.name'] })).toBeNull();
-  expect(screen.queryByRole('button', { name: billingStrings['co.resend'] })).toBeNull();
-  expect(screen.queryByRole('table', { name: strings['tab.listings'] })).toBeNull();
-  expect(screen.queryByRole('table', { name: strings['res.title'] })).toBeNull();
-}
-
-describe('every source of a suspension suspends the Bare metal view', () => {
+describe('every source of a suspension stops every way to buy on the Servers page', () => {
   const { maxAuto } = commerce.RES;
   afterEach(() => {
     commerce.RES.maxAuto = maxAuto;
   });
 
-  it('the one identity read (Billing and Bare metal share it) says banned after the view showed', async () => {
-    const { queryClient } = await renderPage(page, { path: '/billing?view=servers&sel=l01' });
-    expect(await screen.findByRole('button', { name: strings['buy.rent'] })).toBeInTheDocument();
+  it('a press on a row that is off opens no order window', async () => {
+    const { router } = await renderPage(page, { path: OPENED, state: 'servers-banned' });
+    await expectSuspended();
+    for (const b of [card('Plus'), rows()[0]!, opened()]) await userEvent.click(b);
+    expect(router.state.location.search).not.toHaveProperty('get');
+    expect(router.state.location.search).not.toHaveProperty('checkout');
+  });
+
+  it('the account state says banned after the page showed', async () => {
+    const { queryClient } = await renderPage(page, { path: OPENED });
+    await expectOpen();
     await act(async () => {
-      const qs = queryClient
-        .getQueryCache()
-        .getAll()
-        .filter((q) => JSON.stringify(q.queryKey).includes('servers.account'));
+      const qs = queries(queryClient, 'servers.account');
       expect(qs.length).toBeGreaterThan(0);
       for (const q of qs) q.setState({ data: { banned: true }, status: 'success', fetchStatus: 'idle' });
     });
@@ -70,43 +87,64 @@ describe('every source of a suspension suspends the Bare metal view', () => {
     expect(details()).toHaveLength(0);
   });
 
-  it('the balance read is refused as suspended', async () => {
-    const { queryClient } = await renderPage(page, { path: '/billing?view=servers&sel=l01' });
-    expect(await screen.findByRole('button', { name: strings['buy.rent'] })).toBeInTheDocument();
+  it.each(['servers.balance', 'offers'])('the %s read is refused as suspended', async (part) => {
+    const { queryClient } = await renderPage(page, { path: OPENED });
+    await expectOpen();
     await act(async () => {
-      const qs = queryClient
-        .getQueryCache()
-        .getAll()
-        .filter((q) => JSON.stringify(q.queryKey).includes('servers.balance'));
+      const qs = queries(queryClient, part);
       expect(qs.length).toBeGreaterThan(0);
       for (const q of qs) q.setState({ status: 'error', error: BANNED(), fetchStatus: 'idle' });
     });
     await expectSuspended();
   });
 
-  it('the first reservations read is refused as suspended (the listings tab too)', async () => {
-    await renderPage(page, { path: '/billing?view=servers&sel=l01', state: 'servers-res-banned' });
+  it('the first read of the orders is refused as suspended', async () => {
+    await renderPage(page, { path: OPENED, state: 'servers-res-banned' });
     await expectSuspended();
   });
 
-  it('a later reservations page (Load more) is refused as suspended', async () => {
+  it('a later page of the orders (Load more) is refused as suspended', async () => {
     commerce.RES.maxAuto = 1;
-    await renderPage(page, { path: '/billing?view=servers&tab=reservations', state: 'servers-res-more-banned' });
-    await within(await screen.findByRole('table', { name: strings['res.title'] })).findAllByRole('row');
-    act(() => screen.getByRole('button', { name: 'Load more' }).click());
+    const { router } = await renderPage(page, { path: `${OPENED}&order=all`, state: 'servers-res-more-banned' });
+    await userEvent.click(await within(await screen.findByRole('dialog', {}, WAIT)).findByRole('button', { name: orders.more }, WAIT));
+    await waitFor(() => expect(bands()).toHaveLength(1), WAIT);
+    await act(async () => {
+      await router.navigate({ href: OPENED });
+    });
     await expectSuspended();
   });
 });
 
 describe('a suspension stands until a full recheck clears it', () => {
   // The reservations walk (outside TanStack) forgets its refusal when it reads again: Check status and a return visit
-  // to the view start a new walk. The suspension it found stays, for the account, realm and generation, until every
+  // to the page start a new walk. The suspension it found stays, for the account, realm and generation, until every
   // read has answered again with no banned state and no 403 ACCOUNT_BANNED.
-  it('Check status after a reservations refusal: while the walk reads again, no Rent, no Add funds, no list, and the drawer stops', async () => {
+  it('Check status after a refusal of the orders: while they are read again nothing can be bought, and the order window stops', async () => {
     resHeads.n = 0;
-    const { queryClient, router } = await renderPage(page, { path: '/billing?view=servers&sel=l01', state: 'servers-res-banned-then-hang' });
+    const { queryClient, router } = await renderPage(page, { path: OPENED, state: 'servers-res-banned-then-hang', shell: WITH_COMPUTER });
     await expectSuspended();
     act(() => checkStatus().click());
+    // Once: the page reads its own orders again, nothing beside it does.
+    await waitFor(() => expect(resHeads.n).toBe(2));
+    await waitFor(() => expect(idle(queryClient)).toBe(true));
+    await expectSuspended();
+    expect(resHeads.n).toBe(2);
+    await act(async () => {
+      await router.navigate({ href: RENT_CHECK });
+    });
+    await expectDrawerSuspended();
+  });
+
+  it('a return visit after a refusal of the orders: still suspended while they are read again, and the order window stops', async () => {
+    resHeads.n = 0;
+    const { queryClient, router } = await renderPage(page, { path: OPENED, state: 'servers-res-banned-then-hang', shell: WITH_COMPUTER });
+    await expectSuspended();
+    await act(async () => {
+      await router.navigate({ href: '/billing?view=documents' });
+    });
+    await act(async () => {
+      await router.navigate({ href: OPENED });
+    });
     await waitFor(() => expect(resHeads.n).toBe(2));
     await waitFor(() => expect(idle(queryClient)).toBe(true));
     await expectSuspended();
@@ -116,45 +154,24 @@ describe('a suspension stands until a full recheck clears it', () => {
     await expectDrawerSuspended();
   });
 
-  it('a return visit after a reservations refusal: still suspended while the walk reads again, and the drawer stops', async () => {
+  it('a full recheck that answers clean lifts it: everything is for sale again and no band', async () => {
     resHeads.n = 0;
-    const { queryClient, router } = await renderPage(page, { path: '/billing?view=servers&sel=l01', state: 'servers-res-banned-then-hang' });
-    await expectSuspended();
-    await act(async () => {
-      await router.navigate({ href: '/billing?view=plans' });
-    });
-    await act(async () => {
-      await router.navigate({ href: '/billing?view=servers&sel=l01' });
-    });
-    await waitFor(() => expect(resHeads.n).toBe(2));
-    await waitFor(() => expect(idle(queryClient)).toBe(true));
-    await expectSuspended();
-    await act(async () => {
-      await router.navigate({ href: RENT_CHECK });
-    });
-    await expectDrawerSuspended();
-  });
-
-  it('a full recheck that answers clean lifts it: Rent is back and no band', async () => {
-    resHeads.n = 0;
-    await renderPage(page, { path: '/billing?view=servers&sel=l01', state: 'servers-res-banned-once' });
+    await renderPage(page, { path: OPENED, state: 'servers-res-banned-once', shell: WITH_COMPUTER });
     await expectSuspended();
     act(() => checkStatus().click());
-    expect(await screen.findByRole('button', { name: strings['buy.rent'] }, { timeout: 10000 })).toBeInTheDocument();
-    expect(bands()).toHaveLength(0);
-    expect(screen.queryByText(strings['banned.title'])).toBeNull();
+    await expectOpen();
   });
 });
 
-describe('a poll of a pending reservation refused as suspended suspends the view', () => {
+describe('a poll of a pending order refused as suspended', () => {
   const { intervalMs } = commerce.RES;
   afterEach(() => {
     commerce.RES.intervalMs = intervalMs;
   });
 
-  it('the walk read clean, then the poll is refused: one band with its details, no Rent, no Add funds, and the drawer stops', async () => {
+  it('the orders read clean, then the poll is refused: one band with its details, nothing for sale, and the order window stops', async () => {
     commerce.RES.intervalMs = 50;
-    const { queryClient, router } = await renderPage(page, { path: '/billing?view=servers&sel=l01', state: 'servers-res-poll-banned' });
+    const { queryClient, router } = await renderPage(page, { path: OPENED, state: 'servers-res-poll-banned' });
     await expectSuspended();
     expect(details().length).toBeGreaterThan(0);
     await waitFor(() => expect(idle(queryClient)).toBe(true));
@@ -179,31 +196,28 @@ describe('the held suspension (holdSuspension)', () => {
   });
 });
 
-describe('the banned list pane covers both tabs', () => {
-  it('a suspended account on the reservations tab sees the banned pane, no table and no inspector', async () => {
-    await renderPage(page, { path: '/billing?view=servers&tab=reservations&rsel=r01', state: 'servers-banned' });
-    await expectSuspended();
-    expect(screen.queryByText(strings['res.notFound'])).toBeNull();
-  });
-});
-
 describe('one banned band, with the refusal behind it', () => {
-  it('identity banned and a rail refused as suspended: one band, and it offers that refusal in its details', async () => {
-    const { queryClient } = await renderPage(page, { path: '/billing?view=servers' });
-    expect(await screen.findByRole('table', { name: strings['tab.listings'] })).toBeInTheDocument();
+  it('the account banned and a read refused as suspended: one band, and it offers that refusal in its details', async () => {
+    const { queryClient } = await renderPage(page, { path: OPENED });
+    await expectOpen();
     await act(async () => {
-      for (const q of queries(queryClient, 'identity')) q.setState({ data: { banned: true }, status: 'success', fetchStatus: 'idle' });
-      for (const q of queries(queryClient, 'stock')) q.setState({ status: 'error', error: BANNED(), fetchStatus: 'idle' });
+      for (const q of queries(queryClient, 'servers.account')) q.setState({ data: { banned: true }, status: 'success', fetchStatus: 'idle' });
+      for (const q of queries(queryClient, 'offers')) q.setState({ status: 'error', error: BANNED(), fetchStatus: 'idle' });
     });
     await expectSuspended();
-    await waitFor(() => expect(details()).toHaveLength(1));
-    act(() => details()[0]!.click());
+    const band = document.querySelector<HTMLElement>('[data-band="banned"]')!;
+    act(() => within(band).getByRole('button', { name: kit['err.details'] }).click());
     expect(within(await screen.findByRole('dialog')).getByText('ACCOUNT_BANNED')).toBeInTheDocument();
   });
 });
 
 describe('a balance that is not current is not known', () => {
   const q = (o: Partial<{ data: unknown; error: unknown; isFetching: boolean }>) => ({ data: { cents: 1 }, error: null, isFetching: false, ...o });
+  /** The opened machine's line of what the wallet holds. */
+  const wallet = () => screen.queryByText(words['open.wallet'], { selector: 'dt' })?.nextElementSibling?.textContent ?? null;
+  const missing = () => screen.queryByText(words['open.missing'], { selector: 'dt' });
+  const known = () => waitFor(() => expect(wallet()).toBe('$42.50'), WAIT);
+
   it('only a current answer is known: not a failed refetch, not a read on its way', () => {
     expect(knownBalance(q({}), false)).toEqual({ cents: 1 });
     expect(knownBalance(q({ error: new Error('x') }), false)).toBeUndefined();
@@ -211,77 +225,46 @@ describe('a balance that is not current is not known', () => {
     expect(knownBalance(q({}), true)).toBeUndefined();
   });
 
-  it('an idle answer past its freshness bound: no amount and no verdict while it is read again, then the new answer', async () => {
-    const { freshMs } = BALANCE;
-    BALANCE.freshMs = 400;
-    try {
-      const { queryClient } = await renderPage(page, { path: '/billing?view=servers&sel=l01' });
-      expect(await screen.findByText(HEADER_BALANCE)).toBeInTheDocument();
-      expect(await screen.findByText(strings['buy.enough'])).toBeInTheDocument();
-      const qs = queries(queryClient, 'servers.balance');
-      expect(qs.length).toBeGreaterThan(0);
-      // The read again never answers here (and never says it is on its way): only the bound hides the old answer.
-      const reads = qs.map((x) => vi.spyOn(x, 'fetch').mockImplementation(() => new Promise(() => {})));
-      await waitFor(() => expect(reads.some((r) => r.mock.calls.length > 0)).toBe(true), { timeout: 5000 });
-      expect(qs.every((x) => x.state.fetchStatus === 'idle')).toBe(true);
-      await waitFor(() => expect(screen.queryByText(HEADER_BALANCE)).toBeNull());
-      expect(screen.queryByText(strings['buy.enough'])).toBeNull();
-      for (const r of reads) r.mockRestore();
-      await act(async () => {
-        await Promise.all(qs.map((x) => x.fetch()));
-      });
-      expect(await screen.findByText(HEADER_BALANCE)).toBeInTheDocument();
-      expect(screen.getByText(strings['buy.enough'])).toBeInTheDocument();
-    } finally {
-      BALANCE.freshMs = freshMs;
-    }
-  });
-
-  it('a refetch on its way: no old amount and no enough verdict, then the new answer', async () => {
-    const { queryClient } = await renderPage(page, { path: '/billing?view=servers&sel=l01' });
-    expect(await screen.findByText(HEADER_BALANCE)).toBeInTheDocument();
-    expect(await screen.findByText(strings['buy.enough'])).toBeInTheDocument();
-    const qs = queries(queryClient, 'servers.balance');
+  // The opened machine says the wallet's amount of the page's head, one number for both (a failed read: page.errors.test).
+  it('a new amount in the wallet shows in the opened machine at once, and what was missing goes', async () => {
+    const { queryClient } = await renderPage(page, { path: OPENED });
+    await known();
+    expect(missing()?.nextElementSibling?.textContent).toBe('$26.50');
+    const qs = queryClient.getQueryCache().getAll().filter((x) => x.queryKey[0] === 'fx' && x.queryKey[2] === 'balance');
     expect(qs.length).toBeGreaterThan(0);
     await act(async () => {
-      for (const x of qs) x.setState({ fetchStatus: 'fetching' });
+      for (const x of qs) queryClient.setQueryData(x.queryKey, { ...(x.state.data as Record<string, string>), general: '100.00' });
     });
-    await waitFor(() => expect(screen.queryByText(HEADER_BALANCE)).toBeNull());
-    expect(screen.queryByText(strings['buy.enough'])).toBeNull();
-    expect(screen.queryByText(billingStrings['balance.failed'])).toBeNull();
-    await act(async () => {
-      for (const x of qs) x.setState({ fetchStatus: 'idle', dataUpdatedAt: Date.now() });
-    });
-    expect(await screen.findByText(HEADER_BALANCE)).toBeInTheDocument();
+    await waitFor(() => expect(wallet()).toBe('$100'), WAIT);
+    expect(missing()).toBeNull();
   });
 
   it('an answer cached from an earlier visit is read again on return, and shown as known only once answered', async () => {
-    const { queryClient, router } = await renderPage(page, { path: '/billing?view=servers&sel=l01' });
-    expect(await screen.findByText(HEADER_BALANCE)).toBeInTheDocument();
+    const { queryClient, router } = await renderPage(page, { path: OPENED });
+    await known();
     const qs = queries(queryClient, 'servers.balance');
     await act(async () => {
       for (const x of qs) x.setState({ dataUpdatedAt: 1 });
-      await router.navigate({ href: '/billing?view=plans' });
+      await router.navigate({ href: '/billing?view=documents' });
     });
     await act(async () => {
-      await router.navigate({ href: '/billing?view=servers&sel=l01' });
+      await router.navigate({ href: OPENED });
     });
-    await waitFor(() => expect(qs.every((x) => x.state.dataUpdatedAt > 1)).toBe(true));
-    expect(await screen.findByText(HEADER_BALANCE)).toBeInTheDocument();
-    expect(screen.getByText(strings['buy.enough'])).toBeInTheDocument();
+    await waitFor(() => expect(qs.every((x) => x.state.dataUpdatedAt > 1)).toBe(true), WAIT);
+    await known();
   });
 });
 
-describe('the checkout drawer opened from a suspended Bare metal view', () => {
-  // Check again on an unknown rent or reserve navigates to the checkout without view=servers (the Plans view is drawn
-  // under it): the suspension the Bare metal view found stays the page's, and the drawer stops at its banned phase with
-  // nothing that could send (no Confirm, Try again, Start over or Rent again).
+describe('the order window opened from a suspended Servers page', () => {
+  // Check again on an unknown rent or reserve navigates to the checkout without view=servers: the suspension the page
+  // found stays, and the window stops at its banned phase with nothing that could send (no Confirm, Try again, Start
+  // over or Rent again).
   it.each([
     ['rent', '/billing?checkout=rent&item=l02&days=90&check=true'],
     ['reserve', '/billing?checkout=reserve&item=o01&days=30&check=true'],
   ])('%s', async (_kind, to) => {
-    const { router } = await renderPage(page, { path: '/billing?view=servers', state: 'servers-banned' });
-    expect(await screen.findByText(strings['banned.title'])).toBeInTheDocument();
+    const { router } = await renderPage(page, { path: OPENED, state: 'servers-banned' });
+    await expectSuspended();
     await act(async () => {
       await router.navigate({ href: to });
     });
@@ -290,20 +273,20 @@ describe('the checkout drawer opened from a suspended Bare metal view', () => {
 });
 
 describe('a suspension found behind an open checkout keeps its unknown outcome', () => {
-  // A rent or reserve opened from Bare metal keeps view=servers, so the view stays mounted behind the drawer and its
-  // own reads go on. The purchase was sent and its answer never came; then one of those reads is refused 403
-  // ACCOUNT_BANNED and suspends the page. The drawer still says the purchase may have gone through and offers the
-  // read-only Check again, with the suspended line, and nothing that could send; the banned body never replaces it.
+  // The page stays mounted behind the order window and its own reads go on. The purchase was sent and its answer never
+  // came; then one of those reads is refused 403 ACCOUNT_BANNED and suspends the page. The window still says the
+  // purchase may have gone through and offers the read-only Check again, with the suspended line, and nothing that could
+  // send; the banned body never replaces it.
   const sendUnknown = async (path: string, state: string) => {
     resetUnknownCheckouts();
     const { queryClient } = await renderPage(page, { path, state });
     const drawer = await screen.findByRole('dialog');
-    await userEvent.click(await within(drawer).findByRole('checkbox'));
-    await userEvent.click(within(drawer).getByRole('button', { name: billingStrings['mkt.confirmCta'] }));
+    expect(await within(drawer).findByRole('checkbox')).toBeChecked();
+    await userEvent.click(within(drawer).getByRole('button', { name: PAY.rent }));
     await waitFor(() => expect(drawer.querySelector('[data-outcome="pending"]')).not.toBeNull());
     return { queryClient, drawer };
   };
-  /** A Bare metal read behind the drawer is refused as suspended. */
+  /** A read of the page behind the window is refused as suspended. */
   const refuseBehind = async (queryClient: Client) => {
     await act(async () => {
       for (const q of queries(queryClient, 'stock')) q.setState({ status: 'error', error: BANNED(), fetchStatus: 'idle' });
@@ -311,7 +294,7 @@ describe('a suspension found behind an open checkout keeps its unknown outcome',
     await waitFor(() => expect(bands()).toHaveLength(1));
   };
   const nothingSends = (drawer: HTMLElement) => {
-    for (const name of [billingStrings['mkt.confirmCta'], billingStrings['action.tryAgain'], billingStrings['mkt.recoverNew'], billingStrings['mkt.rentAgain'], billingStrings['co.resend']])
+    for (const name of [PAY.rent, billingStrings['action.tryAgain'], billingStrings['mkt.recoverNew'], billingStrings['mkt.rentAgain'], billingStrings['co.resend']])
       expect(within(drawer).queryByRole('button', { name })).toBeNull();
   };
   const keeps = async (drawer: HTMLElement, body: string) => {
@@ -322,7 +305,7 @@ describe('a suspension found behind an open checkout keeps its unknown outcome',
     nothingSends(drawer);
   };
 
-  // Rent only here: every fixture reservation costs more than the fixture wallet holds. The drawer's rule is the same
+  // Rent only here: every fixture reservation costs more than the fixture wallet holds. The window's rule is the same
   // for both kinds; the live hook's tests cover the reserve (checkout-live-hook.test.tsx).
   it('rent: unknown', async () => {
     const { queryClient, drawer } = await sendUnknown('/billing?view=servers&checkout=rent&item=l06&days=30', 'send-unknown');
@@ -331,8 +314,8 @@ describe('a suspension found behind an open checkout keeps its unknown outcome',
   });
 
   // The page lifts its suspension once every read answers clean again,
-  // but the drawer that met it stays suspended for its life: no send control comes back in it.
-  it('rent: the page suspension lifts after a clean recheck, the open drawer stays suspended', async () => {
+  // but the window that met it stays suspended for its life: no send control comes back in it.
+  it('rent: the page suspension lifts after a clean recheck, the open window stays suspended', async () => {
     const { queryClient, drawer } = await sendUnknown('/billing?view=servers&checkout=rent&item=l06&days=30', 'send-unknown');
     await refuseBehind(queryClient);
     await keeps(drawer, billingStrings['mkt.indeterminateRent']);
@@ -345,8 +328,8 @@ describe('a suspension found behind an open checkout keeps its unknown outcome',
   it('rent: not found after Check again', async () => {
     const { queryClient, drawer } = await sendUnknown('/billing?view=servers&checkout=rent&item=l06&days=30', 'send-unknown-notfound');
     await userEvent.click(within(drawer).getByRole('button', { name: kitRoot['outcome.pending.check'] }));
-    expect(await within(drawer).findByText(billingStrings['mkt.notFoundTitle'])).toBeInTheDocument();
+    expect(await within(drawer).findByText(billingStrings['mkt.notFoundMsg'])).toBeInTheDocument();
     await refuseBehind(queryClient);
-    await keeps(drawer, billingStrings['mkt.notFoundTitle']);
+    await keeps(drawer, billingStrings['mkt.notFoundMsg']);
   });
 });

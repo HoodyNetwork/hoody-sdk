@@ -66,6 +66,13 @@ describe('RowNote', () => {
     expect(screen.getByText('plain').className.split(/\s+/).length).toBe(1);
   });
 
+  it('brief: two lines without hover, and only together with cut', () => {
+    render(<><RowNote cut brief>What it is for</RowNote><RowNote brief>Why it failed</RowNote></>);
+    expect(screen.getByText('What it is for').className.split(/\s+/)).toHaveLength(3);
+    expect(screen.getByText('Why it failed').className.split(/\s+/)).toHaveLength(1);
+    expect(/\.rowNote\.rowNoteCut\.rowNoteBrief\s*\{([^}]*)\}/.exec(css)?.[1]).toMatch(/line-clamp:\s*2/);
+  });
+
   it('is a kit export', () => {
     expect(kit.RowNote).toBe(RowNote);
   });

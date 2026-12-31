@@ -2,7 +2,7 @@
 // derive() (kit/theme/derive.ts): Hoody's own seeds give Hoody's derived tokens back exactly (each colour's channels and
 // alpha, everything else as text) and keep every verdict of Hoody's own map; for any valid seed set it writes exactly the derived class, never a kept
 // or following token and never the shell's frame, and every value is in the closed grammar of its token; a seed that is
-// not exactly a schema value throws before anything is made. The seven shipped looks read back as valid seed sets, and
+// not exactly a schema value throws before anything is made. The shipped looks read back as valid seed sets, and
 // a proposal is made whole as decided (a missing dark half from Hoody dark's lightness and the proposal's hue).
 import { describe, expect, it } from 'vitest';
 import { DEFAULT, LOOK_NAMES, tokenMap } from '../../app/conformance/lookTokens';
@@ -273,8 +273,9 @@ describe('seeds that are not schema values', () => {
 });
 
 describe('the shipped looks as seeds', () => {
-  it('each of the seven looks reads back as a valid seed document', () => {
-    expect(LOOK_NAMES.length).toBe(7);
+  it('each shipped look reads back as a valid seed document', () => {
+    // The first seven, and the looks that came after them.
+    expect(LOOK_NAMES).toEqual(expect.arrayContaining(['hoody', 'aurora', 'console', 'fresh', 'paper', 'studio', 'swiss', 'objects', 'precise', 'ink']));
     for (const look of LOOK_NAMES) {
       const s = seedsOf(tokenMap(look, 'light'), tokenMap(look, 'dark'));
       const text = writeSeeds(s);

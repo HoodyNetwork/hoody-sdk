@@ -30,9 +30,11 @@ export interface DeleteNoteProps {
   onClose: () => void;
   /** A delete of this dialog (or its Check again) ended. */
   onEnd: OnRemoveEnd;
+  stopRequested?: boolean;
+  onStopChange?: (open: boolean) => void;
 }
 
-export function DeleteNote({ target: opened, api, attempts, allowed, onClose, onEnd }: DeleteNoteProps) {
+export function DeleteNote({ target: opened, api, attempts, allowed, onClose, onEnd, stopRequested, onStopChange }: DeleteNoteProps) {
   const t = useStrings(strings);
   useSyncExternalStore(attempts.subscribe, attempts.version, attempts.version);
   const attempt = attempts.get(opened.key);
@@ -75,6 +77,13 @@ export function DeleteNote({ target: opened, api, attempts, allowed, onClose, on
   // drops the question, and its confirm ends that attempt only.
   const shownUnknown = attempt && unknown ? attempt : null;
   const stop = useStopQuestion(shownUnknown, shownUnknown !== null);
+  // A direct link can only ask about the attempt already present on entry.
+  const initialStop = useRef(stopRequested ? shownUnknown : null);
+  useEffect(() => {
+    const first = initialStop.current;
+    initialStop.current = null;
+    if (first && first === shownUnknown) stop.ask(() => attempts.drop(first));
+  }, [attempts, shownUnknown, stop]);
   const note = target.title ? t('delete.noteNamed', { title: target.title }) : t('delete.noteUnnamed');
   const close = (o: boolean) => {
     if (!o) onClose();
@@ -91,8 +100,9 @@ export function DeleteNote({ target: opened, api, attempts, allowed, onClose, on
     return (
       <ConfirmDialog
         overlayId="notes-delete-stop"
+        sign="book"
         isOpen
-        onOpenChange={(o) => { if (!o) stop.close(); }}
+        onOpenChange={(o) => { if (!o) { stop.close(); onStopChange?.(false); } }}
         title={t('delete.stopTitle')}
         body={t('delete.stopEffect')}
         confirmLabel={t('delete.dismiss')}
@@ -105,6 +115,7 @@ export function DeleteNote({ target: opened, api, attempts, allowed, onClose, on
     return (
       <ConfirmDialog
         overlayId="notes-delete-unsure"
+        sign="book"
         isOpen
         onOpenChange={close}
         title={t('delete.title')}
@@ -114,7 +125,7 @@ export function DeleteNote({ target: opened, api, attempts, allowed, onClose, on
         outcome={PENDING}
         // The warning that describes Stop tracking, so it is heard however focus reaches the button.
         outcomeDetail={t('delete.dismissWarn')}
-        outcomeActions={({ detailId }) => <TextButton aria-describedby={detailId} onPress={() => stop.ask(stopTracking(shownUnknown))}>{t('delete.dismiss')}</TextButton>}
+        outcomeActions={({ detailId }) => <TextButton aria-describedby={detailId} onPress={() => { stop.ask(stopTracking(shownUnknown)); onStopChange?.(true); }}>{t('delete.dismiss')}</TextButton>}
         onCheck={() => attempts.check(shownUnknown, ended)}
         confirmDisabled
         onConfirm={confirm}
@@ -124,10 +135,13 @@ export function DeleteNote({ target: opened, api, attempts, allowed, onClose, on
   return (
     <ConfirmDialog
       overlayId="notes-delete"
+      sign="book"
       isOpen
       onOpenChange={close}
       title={t('delete.title')}
-      body={target.title ? t('delete.body', { title: target.title, computer: target.computer.name }) : t('delete.bodyUntitled', { computer: target.computer.name })}
+      body={target.title
+        ? t(target.trash ? 'delete.trash' : 'delete.body', { title: target.title, computer: target.computer.name })
+        : t(target.trash ? 'delete.trashUntitled' : 'delete.bodyUntitled', { computer: target.computer.name })}
       tone="danger"
       confirmLabel={t('delete.go')}
       busy={attempt?.phase === 'sending'}

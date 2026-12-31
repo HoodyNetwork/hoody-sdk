@@ -1,5 +1,5 @@
-// The end of an open chat whose newest turn stopped on the sign-in of the person's own plan (Claude's, Google's): the sign-in right
-// there (kit PlanSignIn), and once the plan can answer, the message goes again with one press. As a Bot's chat does it
+// The end of an open chat whose newest turn stopped on the sign-in of the person's own plan (Claude's, Google's): the button to its
+// window (kit PlanWindow), and once the plan can answer, the message goes again with one press. As a Bot's chat does it
 // (pages/bots/parts/PlanCard.tsx).
 //
 // It asks the computer first (a read). Not signed in: sign in. Signed in and off: get it ready. Reads ready and the turn still
@@ -12,7 +12,7 @@
 //
 // Drawn on the AI page and in the dock (ask/DockPlan.tsx).
 import { agent, capture, type plan, type Target } from '@core';
-import { Button, PanelHint, PlanSignIn, Row, Stack, usePlanJob, usePlanStep, usePlanView, useStrings, type SignInTurn } from '@kit';
+import { Button, PanelHint, PlanWindow, Row, Stack, usePlanJob, usePlanStep, usePlanView, useStrings, type SignInTurn } from '@kit';
 import { useCallback, useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
 import { PlanScreen } from '../../board/links';
 import strings from './Conversation.strings.en.json';
@@ -117,7 +117,7 @@ function Ended({ member, target, realm, computer, model, turn, onFill, onward, f
   return (
     <Stack gap={2}>
       {signIn && (
-        <PlanSignIn
+        <PlanWindow
           member={member}
           target={target}
           realm={realm}

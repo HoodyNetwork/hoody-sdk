@@ -68,6 +68,10 @@ export interface CheckoutResult {
   ref: string | null;
   /** Buy a plan: where the new server is, as the answer's subscription says; absent or null when it names no place. */
   place?: { region: string; country: string; city: string } | null;
+  /** The subscription this purchase made (its whole id), so its setup can be followed in the account's list. */
+  sub?: string | null;
+  /** Rent: the rented server's id, for the same. */
+  serverId?: string | null;
 }
 
 export interface CheckoutFailure {
@@ -100,6 +104,11 @@ export interface CheckoutState {
   phase: CheckoutPhase;
   quote: CheckoutQuote | null;
   consent: boolean;
+  /** The quote the box was ticked on, once another one took the tick back (see quoteMoved). */
+  agreed?: CheckoutQuote | null;
+  /** The box is the person's own now: false once they ticked it, true once they took the tick away or a send was refused, which
+   *  asks them again. Until then a purchase opens with the box ticked (the owner, 2026-12-31). */
+  asks?: boolean;
   /** A line above the review: not sent, price changed, wallet short... */
   notice: Word | null;
   /** The wallet read that a refusal for the wallet proved wrong (its balanceRead; 0 where unknown): see walletOutdated. */
@@ -321,6 +330,24 @@ function sameMoney(a: CheckoutQuote | null, b: CheckoutQuote): boolean {
   return !!a && a.subject === b.subject && a.chargeCents === b.chargeCents && termLines(a) === termLines(b);
 }
 
+/** What the person last agreed to, kept while the box stays unticked. */
+const agreedOn = (s: CheckoutState): CheckoutQuote | null => (s.consent ? s.quote : s.agreed) ?? null;
+
+/** The box stands ticked by itself on what is shown first and on what the person chose next (planCleared comes before it). What
+ *  changed without them is asked: another price, a new version of the plan, a place that is gone. So is a payment for a server
+ *  one has. */
+function opensTicked(s: CheckoutState, q: CheckoutQuote): boolean {
+  return !s.asks && !q.subject?.startsWith('pay:') && !agreedOn(s);
+}
+
+/** Why the box is no longer ticked: the amount agreed to and today's, or 'terms' when another line changed. Null when the
+ *  person took the tick away, chose something else or never gave it. */
+export function quoteMoved(s: CheckoutState): { from: number; to: number } | 'terms' | null {
+  const was = s.agreed;
+  if (s.phase !== 'review' || s.consent || !s.quote || !was || was.subject !== s.quote.subject || sameMoney(was, s.quote)) return null;
+  return was.chargeCents === s.quote.chargeCents ? 'terms' : { from: was.chargeCents, to: s.quote.chargeCents };
+}
+
 export function checkoutReducer(s: CheckoutState, e: CheckoutEvent): CheckoutState {
   switch (e.type) {
     case 'quoted':
@@ -335,7 +362,8 @@ export function checkoutReducer(s: CheckoutState, e: CheckoutEvent): CheckoutSta
         quote: e.quote,
         // A newer balance is here: the older one never comes back.
         oldBalance: walletOutdated({ quote: e.quote, oldBalance: s.oldBalance }) ? s.oldBalance : null,
-        consent: s.consent && sameMoney(s.quote, e.quote),
+        consent: (s.consent && sameMoney(s.quote, e.quote)) || opensTicked(s, e.quote),
+        agreed: (s.consent && sameMoney(s.quote, e.quote)) || opensTicked(s, e.quote) ? null : agreedOn(s),
         notice: (s.phase === 'review' || s.phase === 'quoting') && !coversNow(s, e.quote) ? s.notice : null,
       };
     case 'quoteFailed':
@@ -343,7 +371,7 @@ export function checkoutReducer(s: CheckoutState, e: CheckoutEvent): CheckoutSta
     case 'marketStale':
       // Only a review: a send in flight, an unknown outcome or a result keeps its step (they never stood on the price).
       // Its notice stays (why a send came back) through the fresh quote ('quoted'); the price and consent go.
-      return s.phase === 'review' ? { ...s, phase: 'quoting', quote: null, consent: false } : s;
+      return s.phase === 'review' ? { ...s, phase: 'quoting', quote: null, consent: false, agreed: agreedOn(s) } : s;
     case 'banned':
       // Before anything went through (quoting, review, a definite failure) the drawer stops at the banned body, and so
       // does a posting step core has left with nothing sent (idle or failed: the adapter sends this without `keep` after
@@ -356,7 +384,7 @@ export function checkoutReducer(s: CheckoutState, e: CheckoutEvent): CheckoutSta
           ? s
           : { ...s, suspended: true };
     case 'consent':
-      return s.phase === 'review' ? { ...s, consent: e.on } : s;
+      return s.phase === 'review' ? { ...s, consent: e.on, agreed: null, asks: !e.on } : s;
     case 'confirmed':
       return confirmGate(s).ok ? { ...s, phase: 'posting', notice: null, requote: null, keyKept: true } : s;
     case 'rentAgain':
@@ -397,6 +425,7 @@ export function checkoutReducer(s: CheckoutState, e: CheckoutEvent): CheckoutSta
         // (A balance an earlier refusal named is no read: the read before it stays the old one.)
         oldBalance: e.word.k === 'buy.noFundsPlain' && s.quote?.balanceRead !== -1 ? (s.quote?.balanceRead ?? 0) : s.oldBalance,
         consent: false,
+        asks: true,
         // The requote band already says the price moved and to what: the same sentence again is noise.
         notice: e.requote != null && PRICE_WORDS.has(e.word.k) ? null : e.word,
         requote: e.requote ?? null,
@@ -457,7 +486,7 @@ export function checkoutReducer(s: CheckoutState, e: CheckoutEvent): CheckoutSta
       return s.phase === 'failed' ? { ...initialCheckout, suspended: s.suspended } : s;
     case 'planCleared':
       return s.phase === 'review' || s.phase === 'quoting' || s.phase === 'quote_error'
-        ? { ...s, consent: false, notice: null, requote: null }
+        ? { ...s, consent: false, agreed: null, notice: null, requote: null }
         : s;
     default:
       return s;
@@ -476,6 +505,7 @@ function freshReview(s: CheckoutState): CheckoutState {
     ...s,
     phase: 'review',
     consent: false,
+    asks: true,
     notice: null,
     requote: null,
     keyKept: false,

@@ -1,0 +1,11 @@
+{
+  "has": "構成",
+  "made": "作成時に選択されました。",
+  "colour.pick": "{{name}}を{{colour}}にする",
+  "colour.other": "別の色",
+  "name.save": "保存",
+  "name.cancel": "キャンセル",
+  "up.tip": "稼働開始",
+  "up.for": "{{duration}}稼働中",
+  "up.about": "稼働時間"
+}

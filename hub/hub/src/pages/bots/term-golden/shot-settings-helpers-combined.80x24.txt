@@ -20,5 +20,5 @@
                                                                               █
    Only the helpers use this model. A small, fast one often costs less.       █
 
-   For new helpers after you save. Helpers at work keep theirs. The Bot
-   learns of the change in its next message.
+   Once saved, a change applies to new helpers, not to those at work. The
+   Bot learns of it in its next message.

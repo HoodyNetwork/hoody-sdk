@@ -8,6 +8,7 @@ import { resetCreateFixtures } from './fixtures.create';
 import { resetChangeFixtures } from './fixtures.ports';
 import page from './page';
 import strings from './strings.en.json';
+import { chooseFile, fileField } from './testing.file';
 
 beforeEach(() => {
   resetCreateFixtures();
@@ -18,8 +19,8 @@ afterEach(() => cleanup());
 const say = (key: keyof typeof strings, vars: Record<string, string | number> = {}): string =>
   Object.entries(vars).reduce((s, [k, v]) => s.replaceAll(`{{${k}}}`, String(v)), strings[key]);
 const VM = { vm: 'win11' };
-/** A field that takes its value when it is left (a port, a size, a path). */
-const left = (role: 'textbox' | 'combobox', name: string, text: string, first?: (d: HTMLElement) => Promise<void>): Filled => {
+/** A field that takes its value when it is left (a port, a size). */
+const left = (role: 'textbox', name: string, text: string, first?: (d: HTMLElement) => Promise<void>): Filled => {
   const field = (d: HTMLElement) => within(d).findByRole<HTMLInputElement>(role, { name }, WAIT);
   return {
     fill: async (d) => {
@@ -58,6 +59,8 @@ keepsWords(page, [
   },
   {
     what: "a disc in a VM's drive", at: '/vms/win11?tab=storage', without: '/vms/win11', title: say('storage.disc.title', { n: 3, ...VM }), open: { state: 'storage-saved' },
-    enter: insert, ...left('combobox', strings['storage.disc.path'], '/isos/kept.iso'),
+    enter: insert,
+    fill: (d) => chooseFile(d, strings['storage.disc.path'], '/isos/kept.iso'),
+    holds: async (d) => { await waitFor(async () => expect(await fileField(d, strings['storage.disc.path'])).toHaveTextContent('/isos/kept.iso'), WAIT); },
   },
 ]);

@@ -1,0 +1,18 @@
+{
+  "say.calm": "対応待ちのものはありません。",
+  "works": "作業中",
+  "works.none": "現在作業中のものはありません",
+  "works.tasks_other": "エージェント{{count}}個と",
+  "done": "完了",
+  "done.none": "新しいものはまだありません",
+  "done.since": "{{time}} 以降",
+  "computers": "コンピューター",
+  "computers.all": "すべて（{{count}}）",
+  "computers.run": "{{total}}台中{{running}}台が稼働中",
+  "on": "{{name}}上",
+  "more_other": "さらに{{count}}件を表示",
+  "less": "表示を減らす",
+  "acts": "{{name}}のその他の操作",
+  "stop": "停止",
+  "stop.of": "{{name}}を停止"
+}

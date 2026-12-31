@@ -1,0 +1,115 @@
+/* One thing that was done, on one line, and what stands under it when it is open; and the list of a chat's commands. */
+.list, .run {
+  --run-quiet: var(--hx-muted-text, var(--hx-muted));
+  --run-line: color-mix(in srgb, var(--hx-ink) 10%, transparent);
+  --run-soft: color-mix(in srgb, var(--hx-ink) 6%, transparent);
+}
+
+.list { display: flex; flex: none; flex-direction: column; gap: var(--sp-4); padding: var(--sp-3); font: var(--t-body); }
+.group { min-inline-size: 0; }
+.request { padding: var(--sp-1) var(--sp-2); }
+.request > * { overflow: hidden; margin: 0; color: var(--run-quiet); font: var(--t-body); text-overflow: ellipsis; white-space: nowrap; }
+.group > ol { display: grid; gap: var(--sp-half); margin: 0; padding: 0; list-style: none; }
+
+.run { min-inline-size: 0; border-radius: var(--r-2); }
+.run[data-open] { background: var(--run-soft); }
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: max(var(--option-row-h), var(--touch-min));
+  padding: var(--sp-1) var(--sp-2);
+  border: 0;
+  border-radius: var(--r-2);
+  background: none;
+  color: var(--hx-ink);
+  font: var(--t-body);
+  text-align: start;
+  cursor: pointer;
+}
+
+.row:hover { background: var(--run-soft); }
+.run[data-open] > .row:hover { background: none; }
+.flat, .flat:hover { background: none; cursor: default; }
+.row:focus-visible, .act:focus-visible, .all:focus-visible, .find button:focus-visible, .find > label:focus-within { outline: none; box-shadow: var(--focus-ring-inset); }
+@media (forced-colors: active) {
+  .row:focus-visible, .act:focus-visible, .all:focus-visible, .find button:focus-visible, .find > label:focus-within { outline: var(--bw-2) solid Highlight; outline-offset: calc(-1 * var(--bw-2)); }
+}
+
+.sign { display: grid; flex: none; place-items: center; inline-size: 20px; color: var(--hx-ok); }
+.run[data-step='failed'] .sign { color: var(--hx-danger-text); }
+.dot { inline-size: 8px; block-size: 8px; background: var(--sign-unsure); }
+.dot[data-state='waits'] { background: var(--sign-needs); }
+.dot:is([data-state='ended'], [data-state='notDone'], [data-state='notDecided'], [data-state='denied']) { background: var(--sign-off); }
+
+.title { overflow: hidden; flex: 1; min-inline-size: 0; font: var(--fw-regular) var(--fs-bubble)/var(--lh-box-body) var(--font-text); text-overflow: ellipsis; white-space: nowrap; }
+.title.mono { font-family: var(--font-mono); font-size: var(--fs-md); }
+/* Open, the purpose is read whole; a command stands whole under its line. */
+.run[data-open] .title:not(.mono) { font-weight: var(--fw-semibold); overflow-wrap: anywhere; white-space: normal; }
+.run[data-open] .mono { font-weight: var(--fw-medium); }
+/* Words of the other direction stand at the line's own start, beside the sign. */
+.row:dir(rtl) .title:dir(ltr), .row:dir(rtl) .kind:dir(ltr) { text-align: end; }
+.row:dir(ltr) .title:dir(rtl), .row:dir(ltr) .kind:dir(rtl) { text-align: end; }
+.row:dir(rtl) .path:dir(ltr), .row:dir(ltr) .path:dir(rtl) { justify-content: flex-end; }
+
+/* A step that is no command: what it was, then what it worked on. The path gives way first, and in its folders, never in the file's name. */
+.what { display: flex; flex: 1; align-items: baseline; gap: var(--sp-3); overflow: hidden; min-inline-size: 0; font: var(--fw-regular) var(--fs-bubble)/var(--lh-box-body) var(--font-text); }
+.kind { overflow: hidden; flex: 0 1 auto; max-inline-size: 75%; text-overflow: ellipsis; white-space: nowrap; }
+.run[data-open] .kind { overflow-wrap: anywhere; white-space: normal; }
+.kind:only-child { max-inline-size: none; }
+.path { display: flex; flex: 1 1 0%; overflow: hidden; min-inline-size: 0; color: var(--run-quiet); font: var(--fw-regular) var(--fs-md)/var(--lh-box-body) var(--font-mono); white-space: nowrap; }
+.path > span { overflow: hidden; flex: 0 1 auto; min-inline-size: 0; text-overflow: ellipsis; }
+.path > b { overflow: hidden; flex: 0 0 auto; max-inline-size: 85%; font-weight: var(--fw-regular); text-overflow: ellipsis; }
+
+.fact { flex: none; color: var(--run-quiet); }
+.fact.bad { color: var(--hx-danger-text); }
+.took { flex: none; min-inline-size: 44px; color: var(--run-quiet); font-variant-numeric: tabular-nums; text-align: end; }
+.chevron { flex: none; inline-size: var(--icon-sm); color: var(--run-quiet); }
+.why { margin: 0; padding-block: 0 var(--sp-2); padding-inline: calc(var(--sp-2) + 20px + var(--sp-3)) var(--sp-2); color: var(--hx-ink); font: var(--t-body); overflow-wrap: anywhere; }
+.why[data-state='failed'] { color: var(--hx-danger-text); }
+
+/* The command and what it wrote are one box, in line with the row's words. */
+.body { display: grid; gap: var(--sp-2); grid-template-columns: minmax(0, 1fr); padding-block: 0 var(--sp-2); padding-inline: calc(var(--sp-2) + 20px + var(--sp-3)) var(--sp-2); font: var(--t-body); }
+.box { overflow: hidden; border: var(--bw) solid var(--run-line); border-radius: var(--r-2); background: var(--hx-card); }
+.box > .command { border: 0; background: none; }
+.output { border-block-start: var(--bw) solid var(--run-line); }
+.output[data-bad] { border-inline-start: var(--bw-2) solid var(--hx-danger-text); }
+.output > .command { border: 0; background: none; }
+.output > .command > pre { color: var(--run-quiet); overflow-wrap: anywhere; }
+.note { margin: 0; padding: var(--sp-2) var(--sp-3); color: var(--run-quiet); }
+
+.all { display: block; box-sizing: border-box; inline-size: 100%; min-block-size: max(var(--ctl-h-compact), var(--touch-min)); padding: 0 var(--sp-3); border: 0; background: var(--run-soft); color: var(--hx-ink); font: var(--t-body); text-align: start; cursor: pointer; }
+.all:hover { background: var(--run-line); }
+
+/* A command that is set up somewhere, on one line; open, whole. Its face is the place's own, or the quiet one (FoldCommand). */
+.fold { display: block; box-sizing: border-box; inline-size: 100%; min-inline-size: 0; padding: 0; border: 0; background: none; text-align: start; }
+.fold.quiet { color: var(--hx-muted-text, var(--hx-muted)); font: var(--fw-regular) var(--fs-md)/var(--lh-snug) var(--font-mono); }
+.fold > code { display: block; overflow: hidden; font: inherit; text-overflow: ellipsis; white-space: nowrap; }
+/* A command reads left to right; on a page that reads the other way it still begins at the page's own side. */
+.fold:dir(rtl) > code:dir(ltr) { text-align: end; }
+button.fold { min-block-size: var(--touch-min); user-select: text; cursor: pointer; }
+button.fold:hover { text-decoration: underline dotted; text-underline-offset: 5px; }
+button.fold:focus-visible { border-radius: var(--r-1); outline: none; box-shadow: var(--focus-ring-inset); }
+.fold[aria-expanded='true'] > code { overflow-wrap: anywhere; white-space: pre-wrap; }
+@media (forced-colors: active) { button.fold:focus-visible { outline: var(--bw-2) solid Highlight; } }
+
+.acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1); margin-inline-start: calc(-1 * var(--sp-2)); }
+.acts .act { display: inline-flex; align-items: center; gap: var(--sp-2); min-block-size: max(var(--ctl-h-compact), var(--touch-min)); padding: 0 var(--sp-2); border: 0; border-radius: var(--r-1); background: none; color: var(--run-quiet); font: var(--t-body); cursor: pointer; }
+.acts .act:hover { background: var(--run-soft); color: var(--hx-ink); }
+.when { margin-inline-start: auto; color: var(--run-quiet); }
+.acts .wrapAct { flex: none; }
+.acts .wrapAct:not(.when + .wrapAct) { margin-inline-start: auto; }
+.wrapAct svg { transform: scaleY(-1); }
+
+.find { position: sticky; z-index: var(--z-raised); inset-block-start: 0; display: flex; align-items: center; gap: var(--sp-2); margin: calc(-1 * var(--sp-3)) calc(-1 * var(--sp-3)) 0; padding: var(--sp-2) var(--sp-3); background: var(--hx-card); }
+.find > label { display: flex; flex: 1; align-items: center; gap: var(--sp-2); box-sizing: border-box; block-size: max(var(--ctl-h-compact), var(--touch-min)); min-inline-size: 0; padding-inline: var(--sp-3); border-radius: var(--r-1); background: var(--run-soft); color: var(--run-quiet); }
+.find input { flex: 1; min-inline-size: 0; border: 0; outline: none; background: none; color: var(--hx-ink); font: var(--t-body); }
+.find input::placeholder { color: var(--run-quiet); }
+.find > button { flex: none; block-size: max(var(--ctl-h-compact), var(--touch-min)); padding-inline: var(--sp-3); border: 0; border-radius: var(--r-1); background: none; color: var(--run-quiet); font: var(--t-body); cursor: pointer; }
+.find > button:hover { background: var(--run-soft); color: var(--hx-ink); }
+.find > button[aria-pressed='true'] { background: var(--run-soft); color: var(--hx-ink); }
+.find b { color: var(--hx-danger-text); font-weight: var(--fw-semibold); }
+.none { margin: 0; padding: var(--sp-6); color: var(--run-quiet); text-align: center; }

@@ -9,11 +9,17 @@ import detail from './parts/ServerDetail.strings.en.json';
 const T = { timeout: 20000 };
 const PATH = '/computers/servers?server=n12';
 const button = () => screen.queryByRole('button', { name: detail['sd.extend'] });
+/** Renewal and billing is a fold: it opens by itself only when something there needs the person. */
+const openBilling = async () => {
+  const fold = await screen.findByRole('button', { name: new RegExp(`^${detail['sd.billing']}`) }, T);
+  if (fold.getAttribute('aria-expanded') !== 'true') await userEvent.click(fold);
+};
 
 describe('Extend rental from the Servers panel', { timeout: 90_000 }, () => {
   for (const state of ['serverExtend', 'serverExtendHold']) {
     it(`${state}: shown, and it opens the rental's Extend rental on the billing page`, async () => {
       const { router } = await renderPage(page, { state, path: PATH });
+      await openBilling();
       const b = await screen.findByRole('button', { name: detail['sd.extend'] }, T);
       await userEvent.click(b);
       await waitFor(() => expect(router.state.location.href).toContain('extend=7e0000000000000000000012'), T);
@@ -22,7 +28,7 @@ describe('Extend rental from the Servers panel', { timeout: 90_000 }, () => {
   }
   it('the default rows (no rental of their own): not shown', async () => {
     await renderPage(page, { path: PATH });
-    await screen.findByText(detail['sd.billing'], undefined, T);
+    await openBilling();
     expect(button()).toBeNull();
   });
 });

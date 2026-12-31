@@ -7,6 +7,7 @@ import exit from './parts/ExitIp.strings.en.json';
 import fw from './parts/Firewall.strings.en.json';
 import proxy from './parts/ConnectProxy.strings.en.json';
 import strings from './strings.en.json';
+import { interpolate } from '@kit';
 
 let s: PageSession | null = null;
 afterEach(() => { s?.close(); s = null; });
@@ -60,7 +61,7 @@ for (const tab of ['run', 'programs'] as const) {
     // The page's side only: a sentence over two lines has the menu on the left between its halves.
     const frame = (await open(`/computers?sel=atlas.00a1&tab=${tab}`)).split('\n').map((line) => line.slice(line.indexOf('│') + 1)).join(' ').replace(/\s+/g, ' ');
     const key = tab === 'run' ? 'run.noKit' : 'prog.noKit';
-    expect(frame).toContain(strings[key]);
+    expect(frame).toContain(interpolate(strings[key], { name: 'atlas' }));
     expect(frame).toContain(strings[`${key}.body`]);
     expect(queryAllByRole(tree(), 'textbox', { name: strings['run.label'] }), frame).toHaveLength(0);
     expect(s!.failures).toEqual([]);

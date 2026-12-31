@@ -3,8 +3,8 @@
 // answer held with Check again, a refusal in plain words over the text it refused. Each form opens it with useOneField (its
 // category and subject in `compose`; where it was opened in `place`, frozen on open) and gives <OneField> its words.
 import { alive, can, type Ctx } from '@core';
-import { Band, Button, Drawer, ErrorDetails, LinkButton, OutcomeBanner, Stack, TextField, formatNumber, usePageLink, useStrings } from '@kit';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Band, Button, Drawer, ErrorDetails, FormSection, LinkButton, OutcomeBanner, Stack, TextField, formatNumber, useKeptWords, usePageLink, useStrings } from '@kit';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { CREATE_LOCK, draftOf, keepAnswer, sendCreate, useHeld, useLimits, useReleasedDraft, useUnclaimed, type Draft, type OneFieldInput, type OneFieldOrigin, type SendResult } from '../data';
 import { links } from '../links';
 import { BODY_MAX, duplicateRefusal, noAccessOf, quotaRefusal, type serverRequest } from '../logic';
@@ -30,7 +30,7 @@ function waitUntil(result: SendResult, at: number) {
   return at + (result.retryAfterMs ?? 0);
 }
 
-const LEAVES = ['new', 'sel'] as const;
+const LEAVES = ['new', 'sel', 'win'] as const;
 const METAL_LEAVES = ['view', 'tab', 'sel'] as const;
 const NO_PARAMS: readonly string[] = [];
 
@@ -45,9 +45,13 @@ interface OneFieldOptions<P> {
 export function useOneField<P>({ ctx, origin, place, compose }: OneFieldOptions<P>) {
   const t = useStrings(strings);
   const support = usePageLink('support');
-  const [input, setInput] = useState<OneFieldInput<P>>(() => ({ text: '', place: place(), account: ctx.account, realm: ctx.realm }));
-  const [answer, setAnswer] = useState<{ result: SendResult; at: number } | null>(null);
   const [sending, setSending] = useState(false);
+  const holds = useHeld(CREATE_LOCK);
+  const [opened, setOpened] = useState(() => ({ place: place(), account: ctx.account, realm: ctx.realm }));
+  const [text, setText] = useKeptWords(`support:${origin}`, { form: true, sending: sending || holds.length > 0 });
+  const input: OneFieldInput<P> = { ...opened, text };
+  const setInput = useCallback(({ text: words, ...at }: OneFieldInput<P>) => { setOpened(at); setText(words); }, [setText]);
+  const [answer, setAnswer] = useState<{ result: SendResult; at: number } | null>(null);
   const pressed = useRef(false);
   const fieldRef = useRef<HTMLTextAreaElement>(null);
   const mounted = useRef(true);
@@ -57,7 +61,6 @@ export function useOneField<P>({ ctx, origin, place, compose }: OneFieldOptions<
     return () => { mounted.current = false; };
   }, []);
 
-  const holds = useHeld(CREATE_LOCK);
   const first = holds[0];
   const mine = first && inputFor<P>(draftOf(first.id), origin, ctx);
   const { kept, take } = useUnclaimed(CREATE_LOCK, origin);
@@ -68,11 +71,11 @@ export function useOneField<P>({ ctx, origin, place, compose }: OneFieldOptions<
     if (!previous || !take(kept)) return;
     setInput(kept.result.verdict === 'sent' ? { ...previous, text: '' } : previous);
     setAnswer({ result: kept.result, at: kept.at });
-  }, [first, kept, take, origin, ctx]);
+  }, [first, kept, take, origin, ctx, setInput]);
   useEffect(() => {
     const previous = inputFor<P>(released, origin, ctx);
     if (!first && previous && takeReleased()) setInput(previous);
-  }, [first, released, takeReleased, origin, ctx]);
+  }, [first, released, takeReleased, origin, ctx, setInput]);
 
   const result = answer?.result;
   const ticket = result?.verdict === 'sent' ? result.ticket : undefined;
@@ -170,7 +173,9 @@ export function OneField({ form, overlayId, resizeKey, title, subtitle, label, p
       size="sm"
       height="fit"
       title={ticket ? sentTitle : title}
+      sign={onMetal ? 'server' : 'headset'}
       subtitle={ticket ? undefined : subtitle}
+      why={ticket || subtitle ? undefined : t('new.context')}
       onOpenChange={(open) => { if (!open) onClose(); }}
       dirty={form.dirty}
       // On Support itself a ticket or New ticket opens on the same page: that counts as leaving too.
@@ -204,22 +209,24 @@ export function OneField({ form, overlayId, resizeKey, title, subtitle, label, p
               actions={duplicate ? <LinkButton leaveDrawer size="sm" href={links.ticket(duplicate)}>{t('server.view')}</LinkButton> : undefined}
             />
           ))}
-          <TextField
-            inputRef={form.fieldRef}
-            isRequired
-            multiline
-            rows={messageBoxRows(4, form.text)}
-            label={label}
-            placeholder={placeholder}
-            value={form.text}
-            isReadOnly={locked}
-            onChange={form.type}
-            description={help}
-            errorMessage={form.issue}
-            focusOnError
-          />
+          <FormSection label={title}>
+            <TextField
+              inputRef={form.fieldRef}
+              isRequired
+              multiline
+              rows={messageBoxRows(4, form.text)}
+              label={label}
+              placeholder={placeholder}
+              value={form.text}
+              isReadOnly={locked}
+              onChange={form.type}
+              description={help}
+              errorMessage={form.issue}
+              focusOnError
+            />
+            {note}
+          </FormSection>
           {elsewhere ? <Band>{t('send.held')}</Band> : !first && result?.verdict !== 'quota' && <RequestLimits limits={form.limits.data} />}
-          {note}
         </Stack>
       )}
     </Drawer>

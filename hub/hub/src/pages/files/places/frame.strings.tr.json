@@ -1,4 +1,5 @@
 {
+  "show.columns": "Sütunlar",
   "to.copy": "Şuraya kopyala…",
   "to.move": "Şuraya taşı…",
   "to.copyTitle": "{{name}} hangi klasöre kopyalansın?",
@@ -7,6 +8,8 @@
   "to.copyMany_other": "{{count}} öğe hangi klasöre kopyalansın?",
   "to.moveMany_one": "{{count}} öğe hangi klasöre taşınsın?",
   "to.moveMany_other": "{{count}} öğe hangi klasöre taşınsın?",
+  "to.choose": "{{name}} klasörünü seç",
+  "to.chooseNone": "Seç",
   "to.here": "Zaten bu klasörde. Başka bir klasör açın.",
   "to.inside": "Bir klasör kendi içine konulamaz. Başka bir klasör açın.",
   "to.deep": "Bu klasör, içine bir şey koymak için fazla derinde. Başka bir klasör açın.",
@@ -18,9 +21,17 @@
   "odd.lossy": "Adında bozuk bir karakter var.",
   "odd.title": "Burada açılamayanlar",
   "odd.name": "Hub, {{sign}} içeren adları açamaz.",
-  "odd.alias": "Dosyalar hizmeti adını komut olarak okuyor.",
+  "odd.alias": "Hub bu adı taşıyan bir klasörü açamaz.",
   "odd.deep": "8 klasörden daha derinde, burada açılamayacak kadar derin.",
   "odd.long": "Yolu burada açılamayacak kadar uzun.",
   "odd.rename": "Terminalde yeniden adlandır",
-  "odd.outside": "Kendi sekmesinde aç"
+  "odd.outside": "Kendi sekmesinde aç",
+  "odd.tab": "Yeni sekme",
+  "made.copied": "{{name}}, {{folder}} klasörüne kopyalandı",
+  "made.moved": "{{name}}, {{folder}} klasörüne taşındı",
+  "made.copiedMany_one": "{{count}} öğe {{folder}} klasörüne kopyalandı",
+  "made.copiedMany_other": "{{count}} öğe {{folder}} klasörüne kopyalandı",
+  "made.movedMany_one": "{{count}} öğe {{folder}} klasörüne taşındı",
+  "made.movedMany_other": "{{count}} öğe {{folder}} klasörüne taşındı",
+  "made.open": "Klasörü aç"
 }

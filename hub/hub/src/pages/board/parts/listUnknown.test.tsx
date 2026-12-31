@@ -23,7 +23,7 @@ const picker = (p: Partial<PickerProps>) => wrap(
   <Picker computers={null} failed={false} onRetry={() => {}} recents={[]} known={[]} onBoard={[]} realmName="Personal" onComputers={null} onPick={() => {}} {...p} />,
 );
 const ssh = (p: { computers: readonly BoardComputer[] | null; failed: boolean; onRetry?: () => void }) =>
-  <SshForm taken={() => []} onPick={vi.fn()} onBack={vi.fn()} onRetry={p.onRetry ?? (() => {})} {...p} />;
+  wrap(<SshForm taken={() => []} onPick={vi.fn()} onBack={vi.fn()} onRetry={p.onRetry ?? (() => {})} {...p} />);
 
 beforeEach(() => { bootFixtureCore({ rules: [] }); resetSshAttempts(); });
 afterEach(() => { cleanup(); });
@@ -94,11 +94,12 @@ describe('Connect over SSH: the computer list', () => {
     }
   });
 
-  it('a read that answered with none running: none is running', () => {
-    for (const computers of [[], [stopped]]) {
+  it('a read that answered with none running: none is running, and without any computer: none yet', () => {
+    for (const [computers, said, other] of [[[], /You have none yet/, /none is running/], [[stopped], /none is running/, /You have none yet/]] as const) {
       cleanup();
       render(ssh({ computers, failed: false }));
-      expect(screen.getByText(/none is running/)).toBeInTheDocument();
+      expect(screen.getByText(said)).toBeInTheDocument();
+      expect(screen.queryByText(other)).toBeNull();
       expect(screen.queryByText(FAILED)).toBeNull();
     }
   });

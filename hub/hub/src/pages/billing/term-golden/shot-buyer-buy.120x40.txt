@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                        ◆ All realms ▾  No computers yet ▾  [A]
- Home                  │ Buy a plan                                                                           [× Close]
+ Home                  │ ▪ Buy a plan                                                                         [× Close]
  Computers             │ Plus · $10.00 / month
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │
- Email                 │   You buy
- Domains               │   Plus
- Board                 │   You’re adding a separate server.
- Demo                  │
- Vault                 │ Where should your server be?
-                       │ The location can't be changed later.
-On this computer       │ (•) Automatic
- Programs              │     Right now that is Frankfurt, Germany. The location is set when you confirm.
- Schedules             │ ( ) DE Frankfurt, Germany
- Scripts               │ ( ) FI Helsinki, Finland
- Logs                  │ ( ) SG Singapore
- Tunnels               │ ( ) US New York, United States (unavailable)                                              Full
- Notes                 │
- AI                    │   You pay now                                                                         $10.00
- VMs                   │   Plus in Frankfurt, Germany (Automatic)
-                       │   Renews on Dec 11, 2026 at $10.00 a month from your wallet.
+ Email                 │ You buy
+ Addresses             │ Plus
+ Apps                  │ You’re adding a separate server.
+ Board                 │
+ Browsers              │ Where should your server be?
+ Demo                  │ The location can't be changed later.
+ Vault                 │ (•) Automatic
+                       │     Right now that is Frankfurt, Germany. The location is set when you confirm.
+On this computer       │ ( ) DE Frankfurt, Germany
+ Programs              │ ( ) FI Helsinki, Finland
+ Schedules             │ ( ) SG Singapore
+ Scripts               │ ( ) US New York, United States (unavailable)                                              Full
+ Logs                  │
+ Tunnels               │
+ Notes                 │ You pay now                                                                             $10.00
+ AI                    │ Plus in Frankfurt, Germany (Automatic)
+ VMs                   │ Renews on Dec 11, 2026 at $10.00 a month from your wallet.
                        │
-                       │   Wallet balance now                                                                  $42.50
-                       │   Wallet balance after                                                                $32.50
+                       │ Wallet balance now                                                                      $42.50
+                       │ Wallet balance after                                                                    $32.50
                        │
-                       │ ▸ What you get
-Account                │
-▌Plans & Billing       │ [ ] I understand this purchase is not eligible for a customer-requested refund, and I agree to
- Referrals             │     the Terms of Service and Privacy Policy.
- Keys and tokens       │
+Account                │ ▸ What you get
+▌Billing               │
+ Referrals             │ [ ] I understand this purchase is not eligible for a customer-requested refund, and I agree to
+ Keys and tokens       │     the Terms of Service and Privacy Policy.
  API                   │
- Notifications      26 │
+ Notifications         │
  Account               │
                        │
  + Rent servers        │
  Guide                 │
- Support             2 │
+ Support               │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │ Tick the box to agree to the terms first.                      [Cancel]   Buy Plus for $10.00
  Page shortcuts paused

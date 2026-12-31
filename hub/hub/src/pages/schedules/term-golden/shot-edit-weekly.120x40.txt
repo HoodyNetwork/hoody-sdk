@@ -10,7 +10,7 @@
  Vault                 │ │ Unchanged
                        │ Leave empty to keep the current command.
 On atlas ▾             │ ──────────────────────────────────────────────────────────────────────────────────────────
- Programs              │ When
+ Programs & apps       │ When
 ▌Schedules             │
  Scripts               │ Runs                                                                      Time
  Logs                  │ │ Some days of the week ▾                                                 │ 03:30
@@ -23,7 +23,7 @@ On atlas ▾             │ ─────────────────
                        │ Next runs
                        │ Times are in the computer's time zone.
                        │
-                       │ Every Monday at 03:30
+                       │ Every Monday at 03:30 UTC+8
 Account                │ in 3 days   Oct 26, 03:30
  Plans & Billing       │ in 10 days  Nov 2, 03:30
  Referrals             │ in 17 days  Nov 9, 03:30

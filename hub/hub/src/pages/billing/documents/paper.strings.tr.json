@@ -1,0 +1,17 @@
+{
+  "from": "Kaynak",
+  "to": "Fatura edilen",
+  "to.receipt": "Ödeme alınan",
+  "to.credit": "Alacak kaydedilen",
+  "number": "Numara",
+  "number.copy": "Numarayı kopyala",
+  "payment.copy": "Ödemeyi kopyala",
+  "issued": "Düzenlenme: {{date}}",
+  "period": "{{from}} – {{to}}",
+  "way": "Aç: {{name}}",
+  "way.server": "Sunucuyu aç",
+  "way.reservation": "Rezervasyonları aç",
+  "print": "Yazdır",
+  "open": "Ödenmedi · düzenlenme: {{date}}",
+  "pay": "Şimdi öde"
+}

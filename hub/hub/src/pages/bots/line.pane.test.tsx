@@ -60,7 +60,9 @@ beforeEach(() => {
 
 const CHIEF = 'c-atlas~a1b2c3d4e5f60718293a4b5c~chief';
 const at = `/bots?sel=${encodeURIComponent(CHIEF)}`;
-const said = () => document.querySelector('[data-activity-line] [role="status"]')?.textContent ?? null;
+/** What the line says while the card that asks stands in sight above it: nothing of its own, the card says it. */
+const AT_CARD = '';
+const said = () =>document.querySelector('[data-activity-line] [role="status"]')?.textContent ?? null;
 
 describe('the activity line, wired', () => {
   it('the tasks of an idle Bot are said by the line, also after their read failed: its words, one button that opens them, nothing above the chat box', async () => {
@@ -83,61 +85,62 @@ describe('the activity line, wired', () => {
     await waitFor(() => expect(said()).toBe('Working on: Read deploy log'));
     const line = document.querySelector('[data-activity-line]') as HTMLElement;
     const names = () => [...line.querySelectorAll('bdi')].map((b) => b.textContent);
-    await waitFor(() => expect(names()).toEqual(['Read deploy log', '1 queued']));
+    await waitFor(() => expect(names()).toEqual(['Read deploy log', '1 waiting']));
     // Its label may be cut on a narrow line; its name is whole.
     const tasks = within(line).getByRole('button', { name: '1 task needs approval · 1 working. Show open tasks' });
     expect(tasks).toHaveTextContent('1 task needs approval');
     expect(tasks).toHaveAttribute('data-shrink');
     // A task from two months ago: its time in days.
     expect(line.querySelector('[data-line-time]')?.textContent).toMatch(/^\d+ d$/);
-    // The same picture as beside the Bot's messages, not the Hub's loader.
+    // The Bot's own picture, not the Hub's loader.
     const pictures = [...line.querySelectorAll('[data-live-mark] svg')];
     expect(pictures).toHaveLength(1);
     expect(line.querySelector('[data-hoody-loader]')).toBeNull();
     expect(pictures[0]).toHaveAttribute('data-size', 'reply');
-    expect(pictures[0]?.innerHTML).toBe(document.querySelector('[data-activity] ol svg[data-size="reply"]')?.innerHTML);
-    // A kit Button without a frame, last on the line, named after the Bot.
+    // A kit Button, last on the line, named after the Bot.
     const stop = within(line).getByRole('button', { name: 'Stop Chief' });
     expect(stop).toHaveTextContent(/^Stop$/);
-    expect(stop).toHaveAttribute('data-variant', 'ghost');
+    expect(stop).toHaveAttribute('data-variant', 'secondary');
     expect(stop).toHaveAttribute('data-bare-words');
     expect(line.lastElementChild).toContainElement(stop);
   });
 
-  it('while the Bot waits for the person the line says so with the same Stop, and the header has none; it asks before it stops', async () => {
+  it('while the Bot waits for the person the card says so and the line keeps the same Stop, and the header has none; it stops at once, by keyboard too', async () => {
     await renderPage(page, { state: 'waitingApprove', path: at });
-    await waitFor(() => expect(said()).toBe(S['status.waiting']));
+    await waitFor(() => expect(said()).toBe(AT_CARD));
     const line = document.querySelector('[data-activity-line]') as HTMLElement;
-    // The Bot's own picture, as at work, but still: neither the loader nor the clock.
-    expect(line.querySelector('[aria-hidden="true"] svg')).toHaveAttribute('data-size', 'reply');
+    // No words, so no picture either: nothing on the line moves while the card asks.
     expect(line.querySelector('[data-live-mark]')).toBeNull();
     const stop = within(line).getByRole('button', { name: 'Stop Chief' });
     expect(screen.queryByRole('button', { name: S['bot.stop'] })).toBeNull();
     // The card has taken the keyboard, as it does when the Bot opens: from here on it stays where the person puts it.
     await waitFor(() => expect(document.activeElement).toHaveAttribute('data-ask-gate'));
-    // By keyboard, and the question comes first.
     stop.focus();
     await userEvent.keyboard('{Enter}');
-    expect(await screen.findByRole('alertdialog')).toHaveTextContent(S['bot.stopTitle'].replace('{{name}}', 'Chief'));
+    await waitFor(() => expect(said()).toBe(S['line.stopping']));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
   });
 
   it('the approval is answered, the Bot not read again yet: the line does not say it waits for the person any more, its Stop stays', async () => {
     await renderPage(page, { state: 'waitingApprove', path: at });
-    await waitFor(() => expect(said()).toBe(S['status.waiting']));
+    await waitFor(() => expect(said()).toBe(AT_CARD));
     await waitFor(() => expect(screen.getByRole('button', { name: /^Allow once/ })).toBeEnabled());
+    const cards = () => [...document.querySelectorAll('[data-gate-wrap] [data-ask-gate]')].map((x) => x.textContent ?? '');
+    expect(cards()).toEqual([expect.stringContaining('npm run build')]);
     await userEvent.click(screen.getByRole('button', { name: /^Allow once/ }));
-    await waitFor(() => expect(document.querySelector('[data-gate-wrap] [data-ask-gate]')).toBeNull());
+    // The answered card is gone; the request of one of its tasks, which waited behind it, stands in its place at once.
+    await waitFor(() => expect(cards()).toEqual([expect.stringContaining('For the task')]));
+    expect(cards().join()).not.toContain('npm run build');
     await waitFor(() => expect(said()).toBe('Working on: Read deploy log'));
     expect(within(document.querySelector('[data-activity-line]') as HTMLElement).getByRole('button', { name: 'Stop Chief' })).toBeEnabled();
   });
 
   it('a Stop is on its way while an approval waits: the card takes no answer any more', async () => {
     await renderPage(page, { state: 'waitingApprove', path: at });
-    await waitFor(() => expect(said()).toBe(S['status.waiting']));
+    await waitFor(() => expect(said()).toBe(AT_CARD));
     // Allow once opens once the whole command is on the card.
     await waitFor(() => expect(screen.getByRole('button', { name: /^Allow once/ })).toBeEnabled());
     await userEvent.click(within(document.querySelector('[data-activity-line]') as HTMLElement).getByRole('button', { name: 'Stop Chief' }));
-    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: S['bot.stopGo'] }));
     await waitFor(() => expect(said()).toBe(S['line.stopping']));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     const card = within(document.querySelector('[data-gate-wrap]') as HTMLElement);
@@ -151,10 +154,10 @@ describe('the activity line, wired', () => {
     const allow = () => screen.getByRole('button', { name: /^Allow once/, hidden: true });
     const deny = () => screen.getByRole('button', { name: /^Deny/, hidden: true });
     const locked = (b: HTMLElement) => b.hasAttribute('disabled') || b.getAttribute('aria-disabled') === 'true';
-    /** The approval waits; the person confirms the Stop, whose answer the test holds back. */
+    /** The approval waits; the person presses Stop, whose answer the test holds back. No question comes first. */
     const stopConfirmed = async () => {
       await userEvent.click(within(document.querySelector('[data-activity-line]') as HTMLElement).getByRole('button', { name: 'Stop Chief' }));
-      await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: S['bot.stopGo'] }));
+      expect(screen.queryByRole('alertdialog')).toBeNull();
     };
     /** The question about the Stop, closed by its own Cancel once it says how the Stop ended. */
     const leaveQuestion = async () => {
@@ -180,7 +183,7 @@ describe('the activity line, wired', () => {
       const stop = held();
       W.stopAnswer = stop.promise;
       await renderPage(page, { state: 'waitingApprove', path: at });
-      await waitFor(() => expect(said()).toBe(S['status.waiting']));
+      await waitFor(() => expect(said()).toBe(AT_CARD));
       await waitFor(() => expect(locked(allow())).toBe(false));
       const [a, d] = [allow(), deny()];
       await stopConfirmed();
@@ -199,7 +202,7 @@ describe('the activity line, wired', () => {
       W.stopAnswer = stop.promise;
       W.decideAnswer = decide.promise;
       await renderPage(page, { state: 'waitingApprove', path: at });
-      await waitFor(() => expect(said()).toBe(S['status.waiting']));
+      await waitFor(() => expect(said()).toBe(AT_CARD));
       await stopConfirmed();
       await waitFor(() => expect(locked(allow())).toBe(true));
       await act(async () => { stop.answer({ outcome }); });
@@ -224,12 +227,13 @@ describe('the activity line, wired', () => {
 
     it('the Bot took the Stop and still shows the turn: a second Stop that fails does not unlock the card', async () => {
       await renderPage(page, { state: 'waitingApprove', path: at });
-      await waitFor(() => expect(said()).toBe(S['status.waiting']));
+      await waitFor(() => expect(said()).toBe(AT_CARD));
       await stopConfirmed();
       await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
       expect(locked(allow())).toBe(true);
       W.stopAnswer = Promise.resolve({ outcome: 'failed' });
-      await userEvent.click(screen.getByRole('button', { name: S['bot.stop'] }));
+      // While one Stop is on its way, the head's button says so, and a second one is asked for.
+      await userEvent.click(screen.getByRole('button', { name: S['line.stopping'] }));
       await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: S['bot.stopGo'] }));
       await waitFor(() => expect(within(screen.getByRole('alertdialog')).getByRole('button', { name: S['bot.stopGo'] })).toBeEnabled());
       await leaveQuestion();
@@ -242,7 +246,7 @@ describe('the activity line, wired', () => {
       const r = await renderPage(page, { state: 'waitingApprove', path: at });
       const go = (key: string) => goTo(r, `/bots?sel=${encodeURIComponent(key)}`);
       const stopOf = (name: string) => within(document.querySelector('[data-activity-line]') as HTMLElement).getByRole('button', { name: `Stop ${name}` });
-      await waitFor(() => expect(said()).toBe(S['status.waiting']));
+      await waitFor(() => expect(said()).toBe(AT_CARD));
       await stopConfirmed();
       await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
       expect(locked(allow())).toBe(true);
@@ -250,8 +254,7 @@ describe('the activity line, wired', () => {
       await go(CHIEF.replace(/chief$/, 'support'));
       await waitFor(() => expect(said()).toBe('Waiting for a command to finish: Read deploy log'));
       await userEvent.click(stopOf('Support'));
-      await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: S['bot.stopGo'] }));
-      await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+      await waitFor(() => expect(said()).toBe(S['line.stopping']));
       await go(CHIEF);
       await waitFor(() => expect(document.querySelector('[data-gate-wrap]')).not.toBeNull());
       expect(locked(allow())).toBe(true);
@@ -264,7 +267,7 @@ describe('the activity line, wired', () => {
       const stop = held();
       W.stopAnswer = stop.promise;
       await renderPage(page, { state: 'waitingApprove', path: at });
-      await waitFor(() => expect(said()).toBe(S['status.waiting']));
+      await waitFor(() => expect(said()).toBe(AT_CARD));
       await stopConfirmed();
       vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ['setTimeout', 'clearTimeout', 'Date'] });
       try {
@@ -274,7 +277,7 @@ describe('the activity line, wired', () => {
         await act(async () => { await vi.advanceTimersByTimeAsync(12_000); });
         expect(locked(allow())).toBe(false);
         // No "Stopping…" any more: the turn still runs and waits for the person, and can be stopped again.
-        expect(said()).toBe(S['status.waiting']);
+        expect(said()).toBe(AT_CARD);
         expect(within(document.querySelector('[data-activity-line]') as HTMLElement).getByRole('button', { name: 'Stop Chief' })).toBeEnabled();
       } finally {
         vi.useRealTimers();
@@ -292,7 +295,7 @@ describe('the activity line, wired', () => {
         const stop = held();
         W.stopAnswer = stop.promise;
         const r = await renderPage(page, { state: 'waitingApprove', path: at });
-        await waitFor(() => expect(said()).toBe(S['status.waiting']));
+        await waitFor(() => expect(said()).toBe(AT_CARD));
         await stopConfirmed();
         await goTo(r, '/bots');
         await waitFor(() => expect(document.querySelector('[data-activity-line]')).toBeNull());
@@ -301,7 +304,7 @@ describe('the activity line, wired', () => {
         expect(locked(allow())).toBe(true);
         await act(async () => { stop.answer(answer); });
         await waitFor(() => expect(locked(allow())).toBe(stays));
-        expect(said()).toBe(stays ? S['line.stopping'] : S['status.waiting']);
+        expect(said()).toBe(stays ? S['line.stopping'] : AT_CARD);
         if (stays) await pressLate(allow());
         expect(W.decisions).toBe(0);
       });
@@ -309,7 +312,7 @@ describe('the activity line, wired', () => {
     it('a second Stop gives "Stopping…" its whole time again, from its confirm and once more when the Bot takes it', async () => {
       const second = held();
       await renderPage(page, { state: 'waitingApprove', path: at });
-      await waitFor(() => expect(said()).toBe(S['status.waiting']));
+      await waitFor(() => expect(said()).toBe(AT_CARD));
       vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ['setTimeout', 'clearTimeout', 'Date'] });
       try {
         await stopConfirmed();
@@ -317,7 +320,7 @@ describe('the activity line, wired', () => {
         await act(async () => { await vi.advanceTimersByTimeAsync(80_000); });
         expect(locked(allow())).toBe(true);
         W.stopAnswer = second.promise;
-        await userEvent.click(screen.getByRole('button', { name: S['bot.stop'] }));
+        await userEvent.click(screen.getByRole('button', { name: S['line.stopping'] }));
         await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: S['bot.stopGo'] }));
         // 100 s after the first Stop, 20 s after the second, which has no answer yet.
         await act(async () => { await vi.advanceTimersByTimeAsync(20_000); });
@@ -340,7 +343,7 @@ describe('the activity line, wired', () => {
       W.stopAnswer = stop.promise;
       W.decideAnswer = decide.promise;
       await renderPage(page, { state: 'waitingApprove', path: at });
-      await waitFor(() => expect(said()).toBe(S['status.waiting']));
+      await waitFor(() => expect(said()).toBe(AT_CARD));
       await userEvent.click(allow());
       expect(W.decisions).toBe(1);
       await stopConfirmed();
@@ -367,9 +370,7 @@ describe('the activity line, wired', () => {
     const line = async () => within((await waitFor(() => document.querySelector('[data-activity-line]') as HTMLElement)));
     await waitFor(() => expect(said()).toBe(S['line.working']));
     await userEvent.click((await line()).getByRole('button', { name: 'Stop Chief' }));
-    const dlg = await screen.findByRole('alertdialog');
-    await userEvent.click(within(dlg).getByRole('button', { name: S['bot.stopGo'] }));
-    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    expect(screen.queryByRole('alertdialog')).toBeNull();
     await waitFor(() => expect(said()).toBe(S['line.working']));
     expect((await line()).getByRole('button', { name: 'Stop Chief' })).toBeEnabled();
     expect(await screen.findByText(S['bot.stopEnded'])).toBeInTheDocument();
@@ -381,12 +382,10 @@ describe('the activity line, wired', () => {
     const line = document.querySelector('[data-activity-line]') as HTMLElement;
     within(line).getByRole('button', { name: 'Stop Chief' }).focus();
     await userEvent.keyboard('{Enter}');
-    within(await screen.findByRole('alertdialog')).getByRole('button', { name: S['bot.stopGo'] }).focus();
-    await userEvent.keyboard('{Enter}');
     await waitFor(() => expect(said()).toBe(S['line.stopping']));
     expect(within(line).queryByRole('button', { name: 'Stop Chief' })).toBeNull();
-    // The line's Stop went with the dialog: the keyboard is in the chat box beside it, not on the page title.
-    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    // The line's Stop is gone: the keyboard is in the chat box beside it, not on the page title.
+    expect(screen.queryByRole('alertdialog')).toBeNull();
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('textbox', { name: S['say.label'] })));
   });
 
@@ -394,8 +393,6 @@ describe('the activity line, wired', () => {
     await renderPage(page, { state: 'workingNoTasks', path: at });
     await waitFor(() => expect(said()).toBe(S['line.working']));
     await userEvent.click(within(document.querySelector('[data-activity-line]') as HTMLElement).getByRole('button', { name: 'Stop Chief' }));
-    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: S['bot.stopGo'] }));
-    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('tab', { name: S['tab.activity'] })));
   });
 });

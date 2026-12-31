@@ -1,6 +1,6 @@
 // Dialog, ConfirmDialog, DangerConfirm: the centred modal for a confirm, a typed confirm, or one short decision with at
 // most 3 fields (rename, a 2FA code). Use Drawer instead to create or edit an object, Popover for help or a picker.
-// Sizes `sm`, `lg`, and `xl` for code or a table only; on phones it keeps its place and width (never a bottom sheet).
+// Sizes `sm`, `lg`, and `xl` for code or a table only; on phones it rises from the bottom.
 //   - Focus on open: the first field when there is one, else Cancel, so a destructive action is never the default; a
 //     confirm or a danger dialog opens only on a text field, never on a tick box or a choice.
 //   - Enter in a one-line text field presses the primary, except in a danger dialog, which only its own button confirms.
@@ -16,16 +16,23 @@
 // Read by the focus logic below and by tests: `data-dialog-cancel`, `data-dialog-primary`, `data-dialog-close`,
 // `data-dialog-body`, `data-dialog-outcome`, and the native `disabled` attribute of the footer buttons (a primary
 // disabled with a reason has `aria-disabled` instead).
+import './windowStyle.css';
+import { InWindow, useWindowScene } from './useWindowScene';
+import { Scene, SafetyNote, WindowTitle, WindowDescription, type WindowHeadingProps } from './WindowHeading';
 import { type KeyboardEvent, type ReactNode, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Dialog as AriaDialog, Heading, Input, Label, Modal, ModalOverlay, TextField as AriaTextField } from 'react-aria-components';
-import { Button, IconButton, cx, type ButtonLook, type ChipVariant } from '../controls/Button';
+import { Button, IconButton, cx, type ButtonLook, type ButtonProps, type ChipVariant } from '../controls/Button';
 import { Icon, type IconName } from '../icons';
+import { PixelSign, type PixelSignName } from '../PixelSign';
 import type { OutcomeLike } from '../outcome';
 import { type CheckFn, Outcome, useCheck, usePendingToast } from '../forms/Outcome';
 import { CardScopeReset } from '../layouts/CardEdge';
 import { FaqLink, type FaqItem } from '../layouts/Faq';
+import { LostAnswerCheck } from '../states/LostAnswerFoot';
 import { useStrings } from '../strings';
 import { useDirtyAsk } from './Dialog.shared';
+import { DialogEnter } from './dialogEnter';
+import { useFieldAboveFoot } from '../layouts/fieldAboveFoot';
 import { NavGuard } from './Drawer.shared';
 import { OverlayClosedNotice, useCloseOnContextEnd, useFocusReturn, useOverlayStack, useScrollReach } from './shared';
 import strings from './strings.en.json';
@@ -33,6 +40,7 @@ import { PanelTabs } from '../layouts/PanelFrame';
 import s from './Dialog.module.css';
 import { usePanelViewport } from './usePanelViewport';
 import footRow from './footRow.module.css';
+import sheet from './PhoneSheet.module.css';
 
 /** A FAQ answer the dialog points at: the kit renders `<FaqLink item={item}>{label}</FaqLink>` after the body. Pressing it inside the
  *  dialog opens the answer in a peek (the dialog stays open); the explanation itself lives in the page's FAQ, not in `body`. */
@@ -44,7 +52,7 @@ export interface DialogFaq {
 /** A pending outcome's recovery actions: nodes, or a function given the id of the outcome's detail sentence. */
 export type OutcomeActions = ReactNode | ((ids: { detailId: string | undefined }) => ReactNode);
 
-export interface DialogProps {
+export interface DialogProps extends WindowHeadingProps {
   /** Whether the surface is open. */
   isOpen: boolean;
   /** Receive a request to open or close. */
@@ -54,6 +62,8 @@ export interface DialogProps {
   /** A small mark shown before the visible title (the computer's colour mark). Decoration beside the name: the dialog's
    * accessible name stays the plain `title` string, so the mark must be aria-hidden and carry no text of its own. */
   titleMark?: ReactNode;
+  /** A low head without the picture: a window that is about its rows. */
+  lowHead?: boolean;
   /** Context and controls outside the dialog's accessible name. */
   meta?: ReactNode;
   /** Controls associated with this content. */
@@ -83,14 +93,16 @@ export interface DialogProps {
   centered?: boolean;
   /** Run the main action. */
   onPrimary?: () => void;
+  /** The whole `button` of useQuotePress, for a main action that agrees to a price: it follows the press from its first
+   *  down, also off the button and back. `onPrimary` stays for Enter in a field and for the terminal. */
+  primaryPress?: Pick<ButtonProps, 'ref' | 'onPressStart' | 'onPress'>;
   /** Prevent the main action until it is available. */
   primaryDisabled?: boolean;
   /** Why the primary cannot act yet ("Name the branch first."). Only read with `primaryDisabled`: the primary is then
    *  soft-disabled as a kit Button with `disabledReason` is (focusable, aria-disabled, no press, the reason its
    *  visible description). While sending or with a `pending` outcome the primary is locked as before, with no reason. */
   primaryDisabledReason?: string;
-  /** The primary's tone: the dialog's `tone` when unset (and `default` when `primaryVariant` is set). A danger primary is
-   *  the grey plate in the danger ink; with `primaryVariant="primary"` it is marked as the armed confirm (DangerConfirm). */
+  /** Inherits the window tone. A destructive primary uses the solid danger plate. */
   primaryTone?: 'default' | 'danger';
   /** Override the primary's variant: `secondary` for a primary that is a Cancel (Files upload while running). For a
    *  destructive primary use `primaryTone="danger"`, never a variant. */
@@ -128,6 +140,9 @@ export interface DialogProps {
   /** Announce the outcome line at once (role alert) whatever its kind, for a reason the person must hear in the dialog
    *  (a `not_sent` one). It only raises: a pending or failed line is an alert already. */
   outcomeAlert?: boolean;
+  /** The content itself says that the answer did not arrive (kit/states LostAnswer, first in `children`, with Stop tracking in
+   *  its menu): a `pending` outcome is then not said a second time, and Check again takes the primary's place in the foot. */
+  pendingAbove?: boolean;
   /** With a `pending` outcome: read the current state back (never resends). A check that returns a promise
    *  is tracked here (the dialog cannot be closed while it reads) unless the page passes `checking`. */
   onCheck?: CheckFn;
@@ -179,11 +194,11 @@ const isTextInput = (el: EventTarget): el is HTMLInputElement => el instanceof H
  *  `autoComplete` keeps a <select tabindex="-1"> in an aria-hidden box for forms and autofill (hidden inputs past 300
  *  options; an unnamed one, every kit Select, keeps none: patches/react-aria@3.53.1.patch), and focus there would be
  *  unseen while arrow keys change the choice. That Select's field is its own button
- *  (aria-haspopup="listbox"), which comes first in its markup. */
+ *  (aria-haspopup="listbox"), which comes first in its markup. A kit choice field is its button too (data-pick-field). */
 const fieldIn = (root: HTMLElement, textOnly: boolean) =>
-  [...root.querySelectorAll<HTMLElement>(textOnly ? `[data-dialog-body] :is(${TEXT_INPUT}, textarea):not([disabled])` : '[data-dialog-body] :is(input, textarea, select, button[aria-haspopup="listbox"]):not([disabled])')].find(
+  [...root.querySelectorAll<HTMLElement>(textOnly ? `[data-dialog-body] :is(${TEXT_INPUT}, textarea):not([disabled])` : '[data-dialog-body] :is(input, textarea, select, button[aria-haspopup="listbox"], button[data-pick-field]):not([disabled])')].find(
     // Hidden inside the dialog only: a menu or a listbox opened over the dialog hides the whole dialog meanwhile.
-    (el) => el.tabIndex !== -1 && !root.contains(el.closest('[aria-hidden="true"]')) && !(el instanceof HTMLInputElement && el.type === 'hidden'),
+    (el) => el.tabIndex !== -1 && !root.contains(el.closest('[aria-hidden="true"], [hidden], [inert]')) && !(el instanceof HTMLInputElement && el.type === 'hidden'),
   ) ?? null;
 
 /** Open a labelled modal with focus restoration. */
@@ -191,7 +206,14 @@ export function Dialog({
   isOpen,
   onOpenChange,
   title,
+  sign,
+  why,
+  safe,
+  safeSign,
+  scene,
+  figure,
   titleMark,
+  lowHead,
   meta,
   actions,
   tabs,
@@ -206,6 +228,7 @@ export function Dialog({
   primaryIcon,
   centered,
   onPrimary,
+  primaryPress,
   primaryDisabled,
   primaryDisabledReason,
   primaryTone,
@@ -223,6 +246,7 @@ export function Dialog({
   outcomeActions,
   outcomeNote,
   outcomeAlert,
+  pendingAbove = false,
   onCheck,
   checking,
   initialFocus,
@@ -238,6 +262,7 @@ export function Dialog({
 }: DialogProps) {
   const t = useStrings(strings);
   const viewport = usePanelViewport(isOpen);
+  const fieldFoot = useFieldAboveFoot();
   const panel = useRef<HTMLDivElement>(null);
   const bodyId = useId();
   const detailId = useId();
@@ -265,6 +290,10 @@ export function Dialog({
     ro.observe(el);
     return () => ro.disconnect();
   }, [isOpen, measureBelow]);
+  const pTone = primaryTone ?? tone;
+  const kind = tone === 'danger' || pTone === 'danger' ? 'danger' : role === 'alertdialog' ? 'small' : 'ordinary';
+  // Before useOverlayStack: it asks which windows are open, and this one must not be counted yet.
+  const landscape = useWindowScene(isOpen, kind, scene);
   useOverlayStack('dialog', isOpen);
   useFocusReturn(isOpen, returnFocus, closeFocus);
   // A confirm or a danger dialog: focus never opens on, or is rescued onto, a tick box, a choice or the action itself. It
@@ -337,10 +366,16 @@ export function Dialog({
   // Initial focus, after React Aria's own (which focuses the dialog itself).
   useEffect(() => {
     if (!isOpen) return;
+    const before = document.activeElement;
     const id = window.requestAnimationFrame(() => {
       const root = panel.current;
       if (!root) return;
-      const field = fieldIn(root, guarded);
+      // On a slow computer a person can be on another control of the window before this frame comes: they keep it. A chooser they
+      // opened from there would otherwise give the focus back to this first control when it closes.
+      const at = document.activeElement;
+      if (at !== before && root.contains(at)) return;
+      // The content can name its first field with data-dialog-first around it (a search field that comes after a choice).
+      const field = root.querySelector<HTMLElement>(`[data-dialog-body] [data-dialog-first] ${TEXT_INPUT}:not([disabled])`) ?? fieldIn(root, guarded);
       const cancel = root.querySelector<HTMLElement>('[data-dialog-cancel]');
       const primary = root.querySelector<HTMLElement>('[data-dialog-primary]');
       const order = guarded
@@ -374,9 +409,12 @@ export function Dialog({
       if (e.target !== shell) textPress = false;
     };
     let frame = 0;
+    // A frame already asked for is kept, never asked for anew: React Aria's focus trap answers a removed control in the
+    // same frame with the first control of the window, so this one has to stay ahead of it.
     const rescue = () => {
-      window.cancelAnimationFrame(frame);
+      if (frame !== 0) return;
       frame = window.requestAnimationFrame(() => {
+        frame = 0;
         const active = document.activeElement;
         // The dialog itself counts as nothing focused: the rescue parks focus there while every control is
         // disabled (sending), and moves it on once something usable shows (the outcome first). Unless the
@@ -411,6 +449,8 @@ export function Dialog({
   const press = () => {
     if (canPrimary) onPrimary?.();
   };
+  const pressNow = useRef(press);
+  pressNow.current = press;
   // Enter in a one-line text field presses the primary; never from a tick box, a radio or any other input that is not
   // text, and never in a danger dialog (only its own button confirms it). No <form> of our own: a field inside its own
   // form (the OTP host) submits that form instead, and nested forms are invalid HTML. `fieldEnter="field"`: the fields
@@ -447,8 +487,7 @@ export function Dialog({
     document.addEventListener('keydown', onKey, true);
     return () => document.removeEventListener('keydown', onKey, true);
   }, [isOpen, refused]);
-  const pTone = primaryTone ?? (primaryVariant === undefined ? tone : 'default');
-  const variant: ChipVariant = primaryVariant ?? (pTone === 'danger' ? 'secondary' : 'primary');
+  const variant: ChipVariant = primaryVariant ?? 'primary';
   const primaryLook: ButtonLook = pTone === 'danger' ? { variant, tone: 'danger' } : { variant, ...(primaryChip === false ? { chip: false } : {}) };
 
   return (
@@ -456,31 +495,26 @@ export function Dialog({
     {(isOpen || watching) && <LeaveWatch outcome={toastOnLeave ? watched : undefined} onCheck={watchedCheck} />}
     {unsaved.guarded && <NavGuard onBlock={(proceed, reset) => { noteFocus(); unsaved.onNavBlock(proceed, reset); }} {...(guardParams ? { params: guardParams } : {})} />}
     <ModalOverlay ref={viewport} isOpen={isOpen} onOpenChange={(open) => (open ? requestOpen(true) : askClose())} isDismissable={dismissable} isKeyboardDismissDisabled={!dismissable} className={cx(s.scrim, size === 'xl' && s.scrimXl, centered && s.centered)} UNSTABLE_portalContainer={portalContainer}>
-      <Modal className={cx(s.modal, size === 'lg' && s.lg, size === 'xl' && s.xl, className)}>
+      <Modal data-window-frame="dialog" className={cx(s.modal, sheet.frame, kind === 'danger' && s.danger, kind === 'ordinary' && s.ordinary, size === 'lg' && s.lg, size === 'xl' && s.xl, className)}>
         <OverlayClosedNotice />
-        <AriaDialog className={s.dialog} role={role} data-acts="" data-hub-overlay={overlayId} aria-label={title} aria-describedby={[meta ? metaId : '', body ? bodyId : '', describedBy ?? ''].filter(Boolean).join(' ') || undefined} aria-busy={busy || undefined}>
-          <CardScopeReset>
+        <AriaDialog className={s.dialog} role={role} data-acts="" data-hub-overlay={overlayId} {...landscape.root} aria-label={title} aria-describedby={[why || meta ? metaId : '', body ? bodyId : '', describedBy ?? ''].filter(Boolean).join(' ') || undefined} aria-busy={busy || undefined}>
+          <InWindow.Provider value={true}><DialogEnter.Provider value={fieldEnter === 'field' || tone === 'danger' ? null : pressNow}><CardScopeReset>
             {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- Enter-to-confirm for the fields inside */}
             <div ref={panel} className={s.form} onKeyDown={onKeyDown}>
-              <div className={s.head} data-dialog-head="" data-scrolled={scrolled ? '' : undefined}>
-                {tone === 'danger' && (
+              <div className={cx(s.head, sheet.head)} data-dialog-head="" data-window-head="" data-window-pictured={!landscape.low && !lowHead ? '' : undefined} data-window-danger={tone === 'danger' || undefined} data-scrolled={scrolled ? '' : undefined}>
+                {/* One sign before the title: the coral scene already warns; without it the warning takes the sign's place. */}
+                {tone === 'danger' && landscape.low && (
                   <div className={s.mark}>
                     <Icon name="warn" />
                   </div>
                 )}
                 <div className={s.text}>
                   <Heading slot="title" className={s.title}>
-                    {titleMark ? (
-                      <>
-                        <span className={s.titleMark}>{titleMark}</span>
-                        <span className={s.titleText}>{title}</span>
-                      </>
-                    ) : (
-                      title
-                    )}
+                    <WindowTitle sign={tone === 'danger' && landscape.low ? undefined : sign ?? landscape.sign} title={title} mark={titleMark} />
                   </Heading>
-                  {meta && <div id={metaId} className={s.meta}>{meta}</div>}
+                  {(why || meta) && <div id={metaId} className={s.meta}><WindowDescription why={why}>{meta}</WindowDescription></div>}
                 </div>
+                {!landscape.low && !lowHead && <Scene name={landscape.name} title={title} line={[why, meta]} figure={figure} />}
                 {actions && <div className={s.actions}>{actions}</div>}
                 {/* Cancel's own request (never onOpenChange directly): idle closes, busy or checking refuses, a pending
                     outcome closes and moves to the sticky toast. Never in the initial focus order. */}
@@ -490,6 +524,7 @@ export function Dialog({
                     label={t('close')}
                     {...(dismissable ? { shortcut: 'Esc' } : {})}
                     className={s.close}
+                    data-window-trail=""
                     isDisabled={busy || checkBusy}
                     onPress={askClose}
                     data-dialog-close=""
@@ -523,7 +558,7 @@ export function Dialog({
                     {children}
                   </div>
                 )}
-                {outcome && outcome.kind !== 'done' && (
+                {outcome && outcome.kind !== 'done' && !(locked && pendingAbove) && (
                   <div className={cx(s.extra, s.outcomeSlot)} data-dialog-outcome="" tabIndex={-1}>
                     {/* The page's recovery actions (a warned Stop tracking) sit on the outcome itself, beside Check again. */}
                     <Outcome
@@ -557,25 +592,27 @@ export function Dialog({
               {unsaved.asking ? (
                 <DiscardAsk key={unsaved.pulse} onKeep={keepEditing} onDiscard={unsaved.discard} />
               ) : (
-                <div className={cx(s.buttons, footRow.row, actionsClassName)} data-more-below={moreBelow ? '' : undefined}>
+                <div ref={fieldFoot} className={cx(s.buttons, sheet.foot, footRow.row, actionsClassName)} data-more-below={moreBelow ? '' : undefined}>
+                  <SafetyNote sign={safeSign}>{safe}</SafetyNote>
                   {footer}
                   {primaryLabel !== undefined && !locked && !busy && primaryDisabled && primaryDisabledReason && (
-                    <span className={s.reason} id={reasonId}>{primaryDisabledReason}</span>
+                    <span className={s.reason}><Icon name="info" /><span id={reasonId}>{primaryDisabledReason}</span></span>
                   )}
                   {!hideCancel && (
-                    <Button chip={false} variant="secondary" isDisabled={busy || checkBusy} onPress={askClose} data-dialog-cancel="">
-                      {cancelLabel ?? t('cancel')}
+                    <Button chip={false} variant="secondary" wrap className={s.fits} isDisabled={busy || checkBusy} onPress={askClose} data-dialog-cancel="">
+                      {/* With nothing to do in it there is nothing to cancel. */}
+                      {cancelLabel ?? t(primaryLabel === undefined && !footer ? 'close' : 'cancel')}
                     </Button>
                   )}
-                  {primaryLabel !== undefined && (
-                    <Button {...primaryLook} icon={primaryIcon} busy={busy} isDisabled={locked || primaryDisabled} disabledReason={locked ? undefined : primaryDisabledReason} disabledReasonId={reasonId} onPress={press} data-dialog-primary="">
+                  {locked && pendingAbove && check ? <LostAnswerCheck onCheck={() => void check()} checking={checkBusy} /> : primaryLabel !== undefined && (
+                    <Button {...primaryLook} wrap className={s.fits} icon={primaryIcon} busy={busy} isDisabled={locked || primaryDisabled} disabledReason={locked ? undefined : primaryDisabledReason} disabledReasonId={reasonId} ref={primaryPress?.ref} onPressStart={primaryPress?.onPressStart} onPress={primaryPress ? (e) => { if (canPrimary) primaryPress.onPress?.(e); } : press} data-dialog-primary="">
                       {primaryLabel}
                     </Button>
                   )}
                 </div>
               )}
             </div>
-          </CardScopeReset>
+          </CardScopeReset></DialogEnter.Provider></InWindow.Provider>
         </AriaDialog>
       </Modal>
     </ModalOverlay>
@@ -592,7 +629,7 @@ function DiscardAsk({ onKeep, onDiscard }: { onKeep: () => void; onDiscard: () =
     ref.current?.querySelector('button')?.focus();
   }, []);
   return (
-    <div ref={ref} className={cx(s.buttons, s.ask, footRow.row)} role="alert" data-dialog-ask="">
+    <div ref={ref} className={cx(s.buttons, sheet.foot, s.ask, footRow.row)} role="alert" data-dialog-ask="">
       <span className={s.askText}>{t('discardAsk')}</span>
       <Button variant="secondary" onPress={onKeep}>
         {t('keepEditing')}
@@ -614,7 +651,7 @@ function LeaveWatch({ outcome, onCheck }: { outcome: OutcomeLike | undefined; on
 
 // ── ConfirmDialog / DangerConfirm ───────────────────────────────────────────────────
 
-export interface ConfirmDialogProps {
+export interface ConfirmDialogProps extends WindowHeadingProps, Pick<DialogProps, 'fieldEnter'> {
   /** Whether the surface is open. */
   isOpen: boolean;
   /** Receive a request to open or close. */
@@ -682,6 +719,12 @@ export interface ConfirmDialogProps {
   /** What will happen, one line each ("Every file on the disk is erased."): a bulleted list under the body, read with it
    *  as the dialog's description. */
   consequences?: readonly string[];
+  /** What goes for good, one short line each, under a red "What you lose"; `sign` is the thing's own sign. Use it in place
+   *  of `consequences` for every removal. The foot then says "This cannot be undone.": where it can be, or something else
+   *  matters more, give `safe` your own words. */
+  lose?: readonly LoseLine[];
+  /** What is not touched, one short sentence, under "What stays". */
+  stays?: ReactNode;
   /** Marks associated with the consequences. */
   consequenceIcons?: readonly IconName[];
   /** Icon of the confirmation action. */
@@ -690,6 +733,9 @@ export interface ConfirmDialogProps {
   faq?: DialogFaq;
 }
 
+/** One line of "What you lose": the words, with the sign of the thing before them. */
+export type LoseLine = string | { sign: PixelSignName; text: string };
+
 /**
  * A confirm (alertdialog). Cancel takes focus for a plain confirm; the action is never the default.
  * Which confirm:
@@ -697,14 +743,19 @@ export interface ConfirmDialogProps {
  * - Delete a Bot, a computer or the account: DangerConfirm (type the name). Nothing else asks for typing.
  * - Restart, stop or reset: the default tone; the action is the dialog's one accent primary.
  */
-export function ConfirmDialog({ confirmLabel, onConfirm, confirmDisabled, confirmDisabledReason, typed, tone = 'default', consequences, consequenceIcons, confirmIcon, children, ...rest }: ConfirmDialogProps) {
+export function ConfirmDialog({ confirmLabel, onConfirm, confirmDisabled, confirmDisabledReason, typed, tone = 'default', consequences, consequenceIcons, lose, stays, safe, confirmIcon, children, ...rest }: ConfirmDialogProps) {
   const t = useStrings(strings);
   const rows = consequences && consequences.length > 0 ? consequences : null;
+  const gone = lose && lose.length > 0 ? lose : null;
   const rowsId = useId();
+  const goneId = useId();
+  const staysId = useId();
+  const told = [gone && goneId, rows && rowsId, stays && staysId].filter(Boolean).join(' ');
   return (
     <Dialog
       {...rest}
-      {...(rows ? { describedBy: rowsId } : {})}
+      {...(safe === undefined && gone ? { safe: t('final'), safeSign: 'warn' as const } : { safe })}
+      {...(told ? { describedBy: told } : {})}
       centered
       primaryIcon={confirmIcon}
       role="alertdialog"
@@ -715,24 +766,46 @@ export function ConfirmDialog({ confirmLabel, onConfirm, confirmDisabled, confir
       primaryDisabled={confirmDisabled}
       primaryDisabledReason={confirmDisabledReason}
       primaryTone={tone}
-      // A danger confirm is marked armed (data-variant dangerSolid) once its typed name matches; a default one is the accent primary.
-      primaryVariant={tone === 'danger' && !(typed && !confirmDisabled) ? 'secondary' : 'primary'}
+      // A typed destructive action stays outlined until the name matches.
+      primaryVariant={tone === 'danger' && typed && confirmDisabled ? 'secondary' : 'primary'}
       // A field when the confirm has one (rename, typed name), else Cancel: never the action.
       initialFocus={typed ? 'field' : undefined}
     >
       {/* No children and no consequences: nothing at all, so the dialog draws no empty extra block. */}
-      {rows || children ? (
+      {told || children ? (
         <>
+          {gone && (
+            <div id={goneId} className={s.lose}>
+              <p className={s.loseTitle}>{t('lose')}</p>
+              <ul className={s.consequences}>
+                {gone.map((c, i) => (
+                  <li key={i} className={s.effect}>
+                    {typeof c === 'string' ? <Icon name="x" tone="danger" /> : <PixelSign name={c.sign} size={16} />}
+                    {typeof c === 'string' ? c : c.text}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           {rows && (
             <ul id={rowsId} className={s.consequences}>
               {/* A fixed list, never reordered: its place is its key (two lines may read the same). */}
               {rows.map((c, i) => (
                 <li key={i} className={consequenceIcons?.[i] ? s.effect : undefined}>
-                  {consequenceIcons?.[i] && <Icon name={consequenceIcons[i]} tone="danger" />}
+                  {consequenceIcons?.[i] && <Icon name={consequenceIcons[i]} tone={tone === 'danger' ? 'danger' : consequenceIcons[i] === 'warn' ? 'warn' : 'muted'} />}
                   {c}
                 </li>
               ))}
             </ul>
+          )}
+          {stays && (
+            <div id={staysId} className={s.stays}>
+              <PixelSign name="shield" size={16} />
+              <div>
+                <p className={s.staysTitle}>{t('stays')}</p>
+                <p className={s.staysText}>{stays}</p>
+              </div>
+            </div>
           )}
           {children}
         </>

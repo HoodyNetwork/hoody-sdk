@@ -3,11 +3,13 @@
 // The Bots table's Chat apps cell says "2 groups waiting" and "Telegram privacy on"; the Bot's header offers "2 groups are waiting"
 // (to Chat apps); the Bots badge and Home's "Bots are waiting for you" count such a Bot (core botNeedsYou); a Telegram group the bot
 // cannot read says so on its row. An older agent's summary (no fields) shows none of it.
-import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { renderPage, screen, userEvent, within } from '@app/testing';
 import { botNeedsYou, botWaiting } from '@core';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { openPart } from './chatApp.testing';
 import { channelOf, chatsWaitingOf, privacyOnOf, rowOf } from './data';
 import page from './page';
+import cardWords from './parts/apps/apps.strings.en.json';
 import strings from './strings.en.json';
 
 beforeAll(async () => {
@@ -69,7 +71,7 @@ describe('a paused app asks nothing outside the Chat apps tab either', () => {
 
 describe('on the page', () => {
   it('the Bots table says how many groups wait and that Telegram privacy is on', async () => {
-    await renderPage(page, { state: 'chatsWaiting' });
+    await renderPage(page, { state: 'chatsWaiting', path: '/bots?view=all' });
     const row = (await screen.findAllByText('Chief')).map((el) => el.closest('tr')).find(Boolean) as HTMLElement;
     expect(within(row).getByText('2 groups waiting')).toBeInTheDocument();
     // The app's name is drawn with its mark (ChatNames), so the words are split across elements.
@@ -79,14 +81,9 @@ describe('on the page', () => {
   it('the Bot header offers the waiting group and opens Chat apps', async () => {
     await renderPage(page, { state: 'chatsWaiting', path: `/bots?sel=${encodeURIComponent(KEY)}` });
     await userEvent.click(await screen.findByRole('button', { name: GROUPS_2 }));
-    // The waiting groups are the list's first row, with their answer; the app they ask in is the row after it.
-    const asks = await waitFor(() => {
-      const el = document.querySelector<HTMLElement>('[data-app-asks]');
-      expect(el).not.toBeNull();
-      return el!;
-    });
-    expect(within(asks).getByText('Support chat')).toBeInTheDocument();
-    expect(within(asks).getByRole('button', { name: strings['flow.wait.go.requested'] })).toBeInTheDocument();
+    // The app they ask in says so on its card, with the answer as its button.
+    const card = (await screen.findByRole('heading', { name: 'Support chat' })).closest('li') as HTMLElement;
+    expect(within(card).getByRole('button', { name: `${cardWords.review}: Support chat` })).toBeInTheDocument();
   });
 
   // The Bot's view can be a refetch behind the pause, so its attention still names a
@@ -109,7 +106,7 @@ describe('on the page', () => {
 
   it('a Telegram group the bot cannot read says so on its row; a group it reads does not', async () => {
     await renderPage(page, { state: 'chatsWaiting', path: `/bots?sel=${encodeURIComponent(KEY)}&tab=apps&app=ch-tg` });
-    await userEvent.click(await screen.findByRole('button', { name: strings['chan.rail.chats'] }));
+    await openPart('chats');
     // The group's name also shows in the drawer's title and summary: find the row from its note instead.
     const notes = await screen.findAllByText(strings['chan.chat.cantRead']);
     expect(notes).toHaveLength(1);

@@ -10,7 +10,7 @@
  Vault                 │
                        │     Get a server
 On this computer       │
- Programs              │
+ Programs & apps       │
  Schedules             │  ── Hoody AI allowance ────────────────────────────────────────────────────────────────────
  Scripts               │
  Logs                  │  Your servers

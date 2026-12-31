@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Bots                                    [Use with your agent]  [Ready-made Bots]   + New Bot
- Computers             │  Answer requests, follow tasks and choose who can reach your Bots.
- Files                 │
-▌Bots                  │  Bots              ! Need you    Working now    In chat apps
- Email               3 │  23                2             1              3
- Domains               │  on 2 computers    Show          Show           Show
- Board                 │
- Demo                  │  / Search                   Filters ▾                    23 Bots  [↻ Refresh]  View options ▾█
- Vault                 │   │                                                                                          █
-                       │   │  The agent on atlas isn't signed in to Hoody. Until it is, its Bots can't check your     █
-On atlas ▾             │   │  schedules, use their memory or work on other computers.                                 █
- Programs              │   │                                                                                          █
- Schedules             │   │  [Sign the agent in]                                                                     █
- Scripts               │   │                                                                                          █
- Logs                  │   │  It then stays signed in to your Hoody account until you sign out with hoody logout on   █
- Tunnels               │   │  this device or its key ends (Keys page).                                                █
- Notes                 │   │                                                                                          █
- AI    Waiting for you │                                                                                              █
- VMs                   │  ▌ C Chief                                                      ● Waiting for you [Answer] ⋯██
+ Computers             │  Bots control Agents. Write to a Bot, and its agents do the work on your
+ Files                 │  computer.
+▌Bots                  │
+ Email               3 │  Bots              ! Need you    Working now    In chat apps
+ Domains               │  23                2             1              3
+ Board                 │  on 2 computers    Show          Show           Show
+ Demo                  │
+ Vault                 │  / Search                   Filters ▾                    23 Bots  [↻ Refresh]  View options ▾█
+                       │   │                                                                                          █
+On atlas ▾             │   │  The agent on atlas isn't signed in to Hoody. Until it is, its Bots can't check your     █
+ Programs & apps       │   │  schedules, use their memory or work on other computers.                                 █
+ Schedules             │   │                                                                                          █
+ Scripts               │   │  [Sign the agent in]                                                                     █
+ Logs                  │   │                                                                                          █
+ Tunnels               │   │  It then stays signed in to your Hoody account until you sign out with hoody logout on   █
+ Notes                 │   │  this device or its key ends (Keys page).                                                █
+ AI    Waiting for you │   │                                                                                          █
+ VMs                   │                                                                                              █
+                       │  ▌ C Chief                                                      ● Waiting for you [Answer] ⋯██
                        │      Waiting for an answer or approval · Runs the team day: triage, approvals and summaries ██
                        │       · atlas · Acme client · Model Hoody Free ▂▄___                                        ██
                        │      Telegram Slack Discord                                                                 ░█
                        │       Public link                                                                           ░█
                        │    L Ledger                                                              ● Paused  [Write] ⋯░█
-                       │      Reached its limit. Write to continue. · Keeps the monthly numbers tidy                 ░█
-Account                │       · cinder · Personal · Model Hoody Free ▂▄___                                          ░█
- Plans & Billing       │      Hub only                                                                               ░█
- Referrals             │    S Support                                                            ● Working          ⋯░█
- Keys and tokens       │      … Working on a reply · Answers questions about the shop and drafts replies             ░█
- API                   │       · atlas · Acme client · Model Hoody Free ▂▄___                                        ░█
- Notifications      26 │      Discord                                                                                ░█
- Account               │    D Digest                                                  ● 2 messages waiting          ⋯░█
-                       │      2 messages to read next · Writes the daily summary of what changed                     ░█
- + Rent servers        │       · atlas · Acme client · Model Hoody Free ▂▄___                                        ░█
- Guide                 │      Hub only                                                                               ░█
- Support             2 │                                                                                              █
-                       │  1–20 of 23 ‹ ›
-hub.example.test       │
+Account                │      Reached its limit. Write to continue. · Keeps the monthly numbers tidy                 ░█
+ Plans & Billing       │       · cinder · Personal · Model Hoody Free ▂▄___                                          ░█
+ Referrals             │      Hub only                                                                               ░█
+ Keys and tokens       │    S Support                                                            ● Working          ⋯░█
+ API                   │      … Working on a reply · Answers questions about my-app and drafts replies               ░█
+ Notifications      26 │       · atlas · Acme client · Model Hoody Free ▂▄___                                        ░█
+ Account               │      Discord                                                                                ░█
+                       │    D Digest                                                  ● 2 messages waiting          ⋯░█
+ + Rent servers        │      2 messages to read next · Writes the daily summary of what changed                     ░█
+ Guide                 │       · atlas · Acme client · Model Hoody Free ▂▄___                                        ░█
+ Support             2 │      Hub only                                                                               ░
+                       │
+hub.example.test       │  1–20 of 23 ‹ ›
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

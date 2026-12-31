@@ -1,0 +1,9 @@
+{
+  "low": "{{server}} sunucusunda disk neredeyse dolu",
+  "low.body": "Tüm bilgisayarları için yaklaşık {{free}} kaldı.",
+  "low.body.exact": "Tüm bilgisayarları için {{free}} kaldı.",
+  "full": "{{server}} sunucusunda disk dolu",
+  "full.body": "Bilgisayarlarındaki programlar artık kayıt yapamayabilir.",
+  "unnamed": "sunucularınızdan biri",
+  "open": "Neyin işe yaradığını gör"
+}

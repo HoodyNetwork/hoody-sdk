@@ -8,6 +8,7 @@ import strings from '../strings.en.json';
 
 const AGAIN = { role: 'button', name: strings['zero.retry'] } as const;
 const HOME = { role: 'button', name: strings['zero.home'] } as const;
+const PLANS = { role: 'button', name: strings['zero.plans'] } as const;
 
 const reread = scenarios('Reread', Reread, {
   ignored: {},
@@ -44,17 +45,26 @@ const homeWay = scenarios('HomeWay', HomeWay, {
   unsupported: {},
   cases: [
     {
-      name: 'Go to Home: a press calls onHome',
+      name: 'the first page: a press calls onHome',
+      only: { platform: 'term', why: 'in a browser the free server stands on Plans, and the button names that page (see the web case)' },
       covers: ['onHome'],
       props: (s) => ({ kind: 'held', primary: true, onHome: s.fn('onHome') }),
       steps: [{ press: HOME }],
       expect: { calls: { onHome: 1 } },
     },
     {
-      name: 'a load that serves no Home offers no Go to Home',
+      name: 'Plans: a press calls onHome',
+      only: { platform: 'web', why: 'a terminal has the free server\'s setup on the first page (see the term case)' },
+      covers: ['onHome'],
+      props: (s) => ({ kind: 'held', primary: true, onHome: s.fn('onHome') }),
+      steps: [{ press: PLANS }],
+      expect: { calls: { onHome: 1 } },
+    },
+    {
+      name: 'a load without that page offers no button',
       props: { kind: 'held', primary: true },
       steps: [],
-      expect: { nodes: [{ target: HOME, absent: true }] },
+      expect: { nodes: [{ target: HOME, absent: true }, { target: PLANS, absent: true }] },
     },
     {
       name: 'a free-server check state: the check is handed off beside the state, not through Home',

@@ -1,6 +1,6 @@
 // Small shared pieces of the bots page: a link chip, a disclosure, a provider mark, the status
 // tones and the bridge from a Change to the kit's outcome shape.
-export { STATUS_TONE, dialogOutcome, outcomeOf, useComputerGoes } from './Bits.pure';
+export { STATUS_TONE, dialogOutcome, outcomeOf, useBotLogs, useComputerGoes } from './Bits.pure';
 import { Button, ConfirmDialog, DangerConfirm, DrawerCancel, PageLinkTo, TextButton, openOutside, useDrawer, usePageLink, useStrings } from '@kit';
 import { hostEnv } from '@core';
 import { useEffect, useId, type ReactNode } from 'react';

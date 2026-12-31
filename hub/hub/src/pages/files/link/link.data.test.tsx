@@ -13,6 +13,7 @@ import { linkCancels, linkSends } from './fixtures';
 import ls from './link.strings.en.json';
 import fs from '../strings.en.json';
 import us from '../Upload.strings.en.json';
+import { MORE, closeLink, rowFor, seeTransfers } from '../transfers/testing';
 import xs from '../transfers/transfers.strings.en.json';
 
 const ctl = vi.hoisted(() => ({ off: false, holdFails: '', failUpdates: 0 }));
@@ -39,16 +40,9 @@ const fill = (s: string, v: Record<string, string> = {}) => s.replace(/\{\{(\w+)
 const at = (path: string) => `/files?a=atlas.00a1&ap=${encodeURIComponent(path)}`;
 const p = { name: 'big.iso', folder: 'tmp', computer: 'atlas' };
 /** The folder's one notice links to Transfers, where each download is a row. */
-const toTransfers = async () => {
-  await userEvent.click(await screen.findByRole('button', { name: ls['notice.open'] }, { timeout: 8000 }));
-  await screen.findByRole('heading', { level: 1, name: xs.title });
-};
-/** The Transfers row of the download ("big.iso → tmp"). */
-async function rowOf(timeout = 8000): Promise<HTMLElement> {
-  const row = (await screen.findByText('big.iso → tmp', {}, { timeout })).closest('[role="row"], tr');
-  if (!row) throw new Error('no row');
-  return row as HTMLElement;
-}
+/** The window is closed first: it stays open after a press. */
+const toTransfers = async () => { const d = screen.queryByRole('dialog'); if (d) await closeLink(d); await seeTransfers(); };
+const rowOf = (timeout = 8000): Promise<HTMLElement> => rowFor('big.iso', timeout);
 /** The row's state reads `state`, within the time a record read takes. */
 const rowSays = async (state: string) => waitFor(async () => expect(within(await rowOf(1000)).getByText(state)).toBeInTheDocument(), { timeout: 8000 });
 const checkAgain = async () => userEvent.click(within(await rowOf()).getByRole('button', { name: /check again/i }));
@@ -186,7 +180,7 @@ describe('Download from link: checking a held download', () => {
     const row = await rowOf();
     expect(row.textContent).toContain(fill(ls['line.notSentBusy'], p));
     expect(within(row).queryByRole('button', { name: /check again/i })).toBeNull();
-    await userEvent.click(within(row).getByRole('button', { name: /More actions|Row actions/ }));
+    await userEvent.click(within(row).getByRole('button', { name: MORE }));
     await userEvent.click(await screen.findByRole('menuitem', { name: fill(xs['act.clear'], p) }));
     await waitFor(() => expect(heldLinks()).toEqual([]));
     expect(linkSends).toHaveLength(1);

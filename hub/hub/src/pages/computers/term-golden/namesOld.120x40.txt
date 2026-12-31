@@ -10,7 +10,7 @@
  Vault                 │  1 computer  [ ] Show usage  [Ask the Agent]  [↻ Refresh]  View options ▾
                        │
 On design ▾            │  ▌ █ design · Home base  Current                                                   ● Running ⋯
- Programs              │     █ Personal  · US Large · Denver · 6 vCPU · 16 GB · …1abbc
+ Programs & apps       │     █ Personal  · US Large · Denver · 6 vCPU · 16 GB · …1abbc
  Schedules             │
  Scripts               │
  Logs                  │

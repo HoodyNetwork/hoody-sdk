@@ -90,9 +90,11 @@ describe('CodeEditor colours', () => {
     render(<Ed lang="ts" initial={big} />);
     expect(mirrorOf()).toBeNull();
     expect(area().classList.contains(s.painted!)).toBe(false);
+    expect(screen.getByText('Too large for colors')).toBeInTheDocument();
     const before = area();
     fireEvent.change(before, { target: { value: 'const a = 1;' } });
     expect(mirrorOf()).not.toBeNull();
+    expect(screen.queryByText('Too large for colors')).toBeNull();
     // The same textarea throughout: the cap never remounts it (focus and undo are kept).
     expect(area()).toBe(before);
   });

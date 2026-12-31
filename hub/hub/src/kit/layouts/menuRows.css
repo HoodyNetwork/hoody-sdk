@@ -1,0 +1,60 @@
+/* The rows and the section titles of the left menu, one value for every area: its own rows (shell/AreasMenu.module.css), the
+   lists a page draws in it (AreaGroup.module.css, pages/ai/menu, pages/notes). Global, because those are different modules;
+   shell/AreasMenu.tsx imports it. A title is the element marked data-menu-title around an h3 or h4. The same list of chats
+   stands in the AI panel and on a phone's Bots page: the box around it carries data-areas too, and names its paper. */
+[data-areas] {
+  --menu-row-h: 38px;
+  --menu-row-size: var(--fs-lg);
+  --menu-row-font: 500 var(--menu-row-size)/20px var(--font-text);
+  --menu-title-h: 34px;
+  --menu-title-font: 600 var(--menu-row-size)/20px var(--font-text);
+
+  /* The sign of a row one step in, under a computer: a little smaller than a first row's 24, and even, so its box stands on whole
+     pixels. It stands over the edge of its 20 px place by half the difference. */
+  --menu-sign-in: 22px;
+  --menu-sign-over: calc((20px - var(--menu-sign-in)) / 2);
+}
+
+/* These two looks set their body text at 15 px and name it so; their --fs-lg is a step above it. */
+:is(:root[data-hx-look='studio'], :root[data-hx-look='paper']) [data-areas] {
+  --menu-row-size: var(--fs-bubble);
+}
+
+/* This one has no 15 px step: 14, then 16. */
+:root[data-hx-skin='tonal'] [data-areas] {
+  --menu-row-size: calc(var(--fs-md) + 1px);
+}
+
+/* A window 900 px high shows what one uses daily without scrolling: the words stay larger, the rows give up two pixels. */
+@media (height <= 900px) {
+  [data-areas] {
+    --menu-row-h: 36px;
+  }
+}
+
+/* The menu itself: a row, a row one step in, and where a 28 px button at a row's end begins so that it stands in the middle.
+   No weight of its own, so the menu opened on a phone sets its 44 px over it. */
+:where([data-hub-sidebar][data-areas]) {
+  --row-h: var(--menu-row-h);
+  --part-h: calc(var(--row-h) - 4px);
+  --row-mid: calc((var(--row-h) - 28px) / 2);
+  --part-mid: calc((var(--part-h) - 28px) / 2);
+}
+
+[data-areas] [data-menu-title] {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--menu-title-h);
+  margin-block-end: var(--sp-half);
+  border-radius: var(--list-nav-radius);
+  background: color-mix(in srgb, var(--hx-ink) 6%, var(--paper, var(--hx-bg)));
+}
+
+[data-areas] [data-menu-title] :is(h3, h4) {
+  color: var(--hx-ink);
+  font: var(--menu-title-font);
+}
+
+[data-areas] [data-menu-title] > h4 {
+  flex: 1;
+}

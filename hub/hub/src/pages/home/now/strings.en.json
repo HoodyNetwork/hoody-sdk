@@ -1,0 +1,20 @@
+{
+  "say.calm": "Nothing waits for you.",
+  "works": "Working now",
+  "works.none": "Nobody works right now",
+  "works.tasks_one": "with {{count}} agent",
+  "works.tasks_other": "with {{count}} agents",
+  "done": "Finished",
+  "done.none": "Nothing new yet",
+  "done.since": "since {{time}}",
+  "computers": "Computers",
+  "computers.all": "All {{count}}",
+  "computers.run": "{{running}} of {{total}} run",
+  "on": "on {{name}}",
+  "more_one": "Show {{count}} more",
+  "more_other": "Show {{count}} more",
+  "less": "Show less",
+  "acts": "More for {{name}}",
+  "stop": "Stop",
+  "stop.of": "Stop {{name}}"
+}

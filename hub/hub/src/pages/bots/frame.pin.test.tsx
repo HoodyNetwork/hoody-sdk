@@ -17,7 +17,7 @@ import BotTile from './tile';
 const REALM = 'a1b2c3d4e5f60718293a4b5c';
 const CHIEF = `c-atlas~${REALM}~chief`;
 // fixtures.ts linkOf: the chief Bot's address.
-const CHIEF_URL = 'https://chief-shop-bot.hoody.bot';
+const CHIEF_URL = 'https://chief-my-app-bot.hoody.bot';
 
 // The Board host takes the Bot view from the page contributions; here it is the Bots page's real tile view.
 const host = vi.hoisted(() => ({ on: false }));
@@ -60,11 +60,8 @@ describe('the Hub never frames a Bot page', () => {
   it("the Link and keys tab: Open opens the Bot's own address at the top of a new tab, no opener, no referrer; nothing framed", async () => {
     const open = vi.spyOn(window, 'open').mockImplementation(() => null);
     await renderPage(page, { path: `/bots?sel=${encodeURIComponent(CHIEF)}&tab=link` });
-    // Open is the chat page row's menu item in the Addresses table.
-    const head = await screen.findByRole('heading', { name: strings['addr.title'] });
-    const row = within(head.closest('section') as HTMLElement).getByRole('row', { name: new RegExp(strings['addr.kind.chat']) });
-    await userEvent.click(within(row).getByRole('button', { name: 'Row actions' }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: strings['link.any.open.chat'] }));
+    // Open stands under the chat page's address, the one the card shows first.
+    await userEvent.click(await screen.findByRole('button', { name: strings['link.any.open.chat'] }));
     expect(open).toHaveBeenCalledTimes(1);
     const [url, target, features] = open.mock.calls[0]!;
     expect(String(url).replace(/\/$/, '')).toBe(CHIEF_URL);

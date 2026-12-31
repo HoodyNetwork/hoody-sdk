@@ -14,7 +14,7 @@ afterEach(() => { dropDecks(); resetFixtureServer(); });
 
 it('Home shows the row of a started Feed', async () => {
   await renderPage({ ...feed, load: () => Promise.resolve({ default: Rows }) }, { state: 'running', path: '/feed' });
-  expect(await screen.findByRole('link', { name: /^Your Feed CLI launch has a question/ }, { timeout: 5000 })).toBeVisible();
+  expect(await screen.findByRole('link', { name: /^CLI launch asks/ }, { timeout: 5000 })).toBeVisible();
 });
 
 it("the rows are not one of Home's framed cards as well", () => {

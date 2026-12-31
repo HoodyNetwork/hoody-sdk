@@ -1,6 +1,6 @@
 // Provider logos (the providers' own marks as SVG): every catalogue provider is accounted for, either
 // with its mark (providerLogos.ts) or on MONOGRAM below, so a new provider never gets nothing by accident; each mark is
-// drawn as decoration in one colour; Hoody AI keeps the Hoody icon and never another provider's mark.
+// drawn as decoration in one colour; Hoody AI keeps the Hoody mark and never another provider's mark.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { render } from '@testing-library/react';
@@ -139,9 +139,10 @@ describe('each mark', () => {
 });
 
 describe('Hoody AI', () => {
-  it('still draws the Hoody icon, never a mark from the provider list', () => {
+  // Hoody's own mark among the makers' marks is the icon `free-model`. The icon `hoody-ai` is the Hub's sign for AI, which says no maker.
+  it('still draws the Hoody mark, never a mark from the provider list', () => {
     const { container } = render(<ProviderMark id="hoody-ai" name="Hoody AI" />);
-    const { container: icon } = render(<Icon name="hoody-ai" size="sm" />);
+    const { container: icon } = render(<Icon name="free-model" size="sm" />);
     const svg = container.querySelector('svg')!;
     expect(svg.outerHTML).toBe(icon.querySelector('svg')!.outerHTML);
     expect(svg.closest('[aria-hidden="true"]')).not.toBeNull();

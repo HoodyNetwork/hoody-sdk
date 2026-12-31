@@ -1,6 +1,6 @@
 // The strict page anatomy's descriptors. No
 // primitive takes `className` or `style`, and text props are strings: a page describes its sections, the kit draws them.
-import type { ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import type { ComputerReadFailure, ReadWords } from '../../data/computerRead';
 import type { Fact, Tone } from '../../data/Display';
 import type { IconName, PxIconName } from '../../icons';
@@ -96,21 +96,26 @@ export type SectionState =
    * drawn `quiet` where the page's decisive button stands elsewhere (New note in the header); `second` is the quieter one
    * beside it (Dismiss beside Check again).
    * Also what a drawer or a pane shows in place of its content ("This note is gone"). */
-  | { kind: 'notHere'; title: string; body?: string; icon?: IconName; action?: AnyAction; quiet?: boolean; second?: AnyAction; learn?: LinkSpec };
+  /** `way`: what ends the state right there when it is more than one button (the realms to pick from, a computer's Start with its
+   *  question); it stands in place of `action`. */
+  | { kind: 'notHere'; title: string; body?: string; icon?: IconName; action?: AnyAction; quiet?: boolean; second?: AnyAction; learn?: LinkSpec; way?: ReactNode };
 
 export interface SectionProps {
   /** The anchor: deep links and focusSection(id). */
   id: string;
   /** Title shown above the content. */
   title: string;
+  /** The same words with the sign before a computer's name in them (`useStringParts` with a ComputerLink). */
+  signed?: ReactNode;
   /** Shown beside the title only while the state is ready (or absent) and the total is above zero. */
   count?: WholeCount;
   /** One sentence. */
   description?: string;
   /** Always visible: safety, privacy and money promises only. */
   promise?: string;
-  /** Supplemental text behind a quiet "About" control; never the only route to a fact. */
-  info?: string;
+  /** Supplemental text behind a quiet "About" control; never the only route to a fact. An element instead: a help button of
+   *  its own (the "?" about realms), as on a SettingRow. */
+  info?: string | ReactElement;
   /** Controls associated with this content. */
   actions?: SectionActions;
   /** Notice roots only (Band, OutcomeBanner, Outcome). */
@@ -146,6 +151,8 @@ export interface SubSectionProps {
   id?: string;
   /** Title shown above the content. */
   title: string;
+  /** An explanation after the title: a text behind an "About" control, or a help button of its own (SectionProps `info`). */
+  info?: string | ReactElement;
   /** Supporting text for the label. */
   description?: string;
   /** `eyebrow`: the title as quiet mono capitals over a ticket (Referrals' Main code, Your own codes). Look only. */

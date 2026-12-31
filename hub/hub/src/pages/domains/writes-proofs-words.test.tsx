@@ -13,6 +13,7 @@ import { resetFixtureServer } from './fixtures';
 import page from './page';
 import { routes } from './routes';
 import strings from './strings.en.json';
+import { detailsOf } from './details.testing';
 import { changedElsewhere, useRefusal } from './parts/common';
 
 // Each case starts from the fixtures' own account (a write in one case never leaks into the next).
@@ -52,12 +53,12 @@ async function fillContact(user: ReturnType<typeof userEvent.setup>, dialog: HTM
     return user.type(box, value);
   }
   await user.click(within(dialog).getByRole('button', { name: new RegExp(strings['contact.f.country']) }));
-  await user.type(await screen.findByRole('textbox', { name: 'Search…' }), value);
+  await user.type(await screen.findByRole('combobox', { name: /^Search:/ }), value);
   await user.click(await screen.findByRole('option', { name: new RegExp(`\\(${value}\\)`) }));
 }
 /** A row's own actions menu (the ⋯ button on the row that shows `text`). */
 async function rowMenu(text: string): Promise<void> {
-  const trigger = /^(Row actions|More actions for )/;
+  const trigger = /^(Row actions|More actions for |More for )/;
   const rowOf = () => screen.queryAllByText(text).map((n) => n.closest<HTMLElement>('li, tr, [role="row"]')).find((r) => r && within(r).queryByRole('button', { name: trigger }));
   await waitFor(() => expect(rowOf()).toBeTruthy());
   await userEvent.click(within(rowOf()!).getByRole('button', { name: trigger }));
@@ -292,32 +293,34 @@ describe('a contact add that may have gone through offers no check that cannot p
 });
 
 describe('every page of the list is read; ended domains only under All', () => {
+  // The own domains alone: the free and the short addresses stand in the same list. A filtered list says "33 of 41".
+  const counted = (n: number) => screen.findByText((_, el) => el?.children.length === 0 && new RegExp(`(^|\\D)${n}(\\D|$)`).test(el.textContent ?? '') && /address/.test(el.textContent ?? ''));
   it('the list follows the cursor past the first page and hides ended rows by default', async () => {
-    await renderPage(page);
-    expect(await screen.findByText(strings.count_other.replace('{{count}}', '33'))).toBeTruthy();
+    await renderPage(page, { path: '/domains?kind=own' });
+    expect(await counted(33)).toBeTruthy();
     expect(screen.queryByText('quill-press.net')).toBeNull();
   });
   it('All adds the ended ones', async () => {
-    await renderPage(page, { path: '/domains?show=all' });
-    expect(await screen.findByText(strings.count_other.replace('{{count}}', '35'))).toBeTruthy();
+    await renderPage(page, { path: '/domains?show=all&kind=own' });
+    expect(await counted(35)).toBeTruthy();
   });
 });
 
 describe('the overview never shows a value it has not got', () => {
   it('a registering domain: "Added to your account", one pending-details note, no "Confirm by"', async () => {
     await renderPage(page, { path: '/domains/atlas-notes.org' });
-    expect(await screen.findByText(strings['ov.created'])).toBeTruthy();
+    expect(within(await detailsOf(strings['ov.registration'])).getByText(strings['ov.created'])).toBeTruthy();
     expect(screen.getAllByText(strings['domain.pendingDetails']).length).toBeGreaterThan(0);
     expect(screen.queryByText(strings['verify.deadline'])).toBeNull();
   });
   it('a confirmed owner has no deadline row; a hidden wallet answer is said only when there is a price', async () => {
     await renderPage(page, { path: '/domains/ada.dev' });
-    await screen.findByText(strings['ov.registeredAt']);
-    expect(screen.getByText(strings['verify.onRecord'])).toBeTruthy();
-    expect(screen.queryByText(strings['verify.deadline'])).toBeNull();
+    const owner = within(await detailsOf(strings['ov.owner']));
+    expect(owner.getByText(strings['verify.onRecord'])).toBeTruthy();
+    expect(owner.queryByText(strings['verify.deadline'])).toBeNull();
   });
   it('a suspended owner email and its pause show as one band', async () => {
-    await renderPage(page, { path: '/domains/cedar-garden.xyz' });
+    await renderPage(page, { path: '/domains/cedar-builds.xyz' });
     expect(await screen.findByText(/stopped working because the owner email/)).toBeTruthy();
     expect(screen.queryByText(/paused until the owner email is confirmed/)).toBeNull();
   });
@@ -383,12 +386,12 @@ describe('a point conflict the page did not show is said, and Replace asks again
   });
   it('switching the redirect clears a Replace choice', async () => {
     // The redirect of the domain itself is offered (apex_redirect_enabled), so the checkbox shows.
-    await renderPage(page, { state: 'apexRedirect', path: '/domains/acme-storefront.com?tab=point' });
+    await renderPage(page, { state: 'apexRedirect', path: '/domains/acme-staging.com?tab=point' });
     const user = userEvent.setup();
     const pick = () => screen.getByRole('radio', { name: /^Replace the/ }) as HTMLInputElement;
     await user.click(await screen.findByRole('radio', { name: /^Replace the/ }));
     expect(pick().checked).toBe(true);
-    await user.click(screen.getByRole('checkbox', { name: strings['point.apexLabel'].replaceAll('{{name}}', 'acme-storefront.com') }));
+    await user.click(screen.getByRole('checkbox', { name: strings['point.apexLabel'].replaceAll('{{name}}', 'acme-staging.com') }));
     await waitFor(() => expect(pick().checked).toBe(false));
   });
   it('a port is a whole number (the field steps by one)', async () => {
@@ -413,21 +416,16 @@ describe('Find has one error surface with Try again', () => {
   });
 });
 
-describe('an ending whose HTTPS rule is not known matches neither choice', () => {
+describe('an old link that still filters the endings by HTTPS shows them all', () => {
   const tld = (t: string, https: boolean | null) => ({
     tld: t, modes: ['own_name'], currency: 'USD', register_cents: 1000, renew_cents: 1000, post_expiry_renew_cents: 1000, restore_cents: 9999,
     first_year_discount: null, grace_days: 40, redemption_days: 30, min_years: 1, max_years: 10, https_only: https,
   });
   const rules = [reply(routes.tlds, () => ok({ items: [tld('com', false), tld('dev', true), tld('zz', null)] }))];
-  it('HTTP and HTTPS does not list it', async () => {
-    await renderPage(page, { path: '/domains/tlds?https=no', rules });
-    await screen.findByText('.com');
-    expect(screen.queryByText('.zz')).toBeNull();
-  });
-  it('HTTPS only does not list it either', async () => {
-    await renderPage(page, { path: '/domains/tlds?https=yes', rules });
-    await screen.findByText('.dev');
-    expect(screen.queryByText('.zz')).toBeNull();
+  it.each(['/domains/tlds?https=yes', '/domains/tlds?https=no', '/domains/new?https=yes'])('%s', async (path) => {
+    await renderPage(page, { path, rules });
+    for (const name of ['.com', '.dev', '.zz']) expect((await screen.findAllByText(name)).length, name).toBeGreaterThan(0);
+    expect(screen.queryByText(/HTTPS/)).toBeNull();
   });
 });
 
@@ -481,7 +479,7 @@ describe('the quote', () => {
     await renderPage(page, { path: '/domains/new?quote=ada-labs.shop' });
     const dialog = await dialogNamed('Buy ada-labs.shop');
     expect(await within(dialog).findByText('$2.99')).toBeTruthy();
-    expect(within(dialog).getByText(/^Normally \$39\.99, until /)).toBeTruthy();
+    expect(within(dialog).getByText(/^Offer until .*, normally \$39\.99$/)).toBeTruthy();
   });
 });
 
@@ -489,8 +487,11 @@ describe('an ended row opens by its id', () => {
   it('quill-press.net (failed) opens /domains/<id> and shows its name', async () => {
     const r = await renderPage(page, { path: '/domains?show=all&status=failed' });
     const user = userEvent.setup();
-    await user.click(await screen.findByText('quill-press.net'));
-    await waitFor(() => expect(r.router.state.location.pathname).toBe(`/domains/${hex('d0', 9)}`));
+    // The free and the short addresses are read after the domains and draw the rows anew: press the row that is there then.
+    await waitFor(async () => {
+      if (r.router.state.location.pathname === '/domains') await user.click(screen.getByText('quill-press.net'));
+      expect(r.router.state.location.pathname).toBe(`/domains/${hex('d0', 9)}`);
+    }, { timeout: 10000 });
     expect(await screen.findByRole('heading', { name: 'quill-press.net', level: 1 })).toBeTruthy();
   });
 });
@@ -600,11 +601,12 @@ describe('words', () => {
     expect(await screen.findByText(/you'll see a notification when it's done/)).toBeTruthy();
     cleanup();
     // Renewing switched off: an expired domain points to support; on, its band offers Renew now.
-    await renderPage(page, { state: 'salesOff', path: '/domains/borealis.shop' });
+    await renderPage(page, { state: 'salesOff', path: '/domains/borealis.dev' });
     expect(await screen.findByText(/Contact support soon if you'd like to keep it\./)).toBeTruthy();
     cleanup();
-    await renderPage(page, { path: '/domains/borealis.shop' });
-    expect(await screen.findByText(/Renew it soon to keep it\./)).toBeTruthy();
+    await renderPage(page, { path: '/domains/borealis.dev' });
+    expect(await screen.findByRole('button', { name: strings['renew.expiredAction'] })).toBeTruthy();
+    expect(screen.queryByText(/Contact support soon if you'd like to keep it\./)).toBeNull();
   });
 });
 
@@ -632,9 +634,9 @@ describe('numbers in forms', () => {
 });
 
 describe('fields the API adds are taken when present (today\'s answers lack them)', () => {
-  it('registered_at and https_only on a domain', () => {
-    expect(domainWith({ registered_at: '2026-02-01T00:00:00.000Z', https_only: true })).toMatchObject({ registeredAt: '2026-02-01T00:00:00.000Z', httpsOnly: true });
-    expect(domainWith({})).toMatchObject({ registeredAt: null, httpsOnly: null });
+  it('registered_at on a domain', () => {
+    expect(domainWith({ registered_at: '2026-02-01T00:00:00.000Z' })).toMatchObject({ registeredAt: '2026-02-01T00:00:00.000Z' });
+    expect(domainWith({})).toMatchObject({ registeredAt: null });
   });
   it('a point read that carries its port fills the port, so a re-point keeps it', async () => {
     const atlas = fixtureWorld.computer('atlas').id;
@@ -650,7 +652,7 @@ describe('the API features the page uses', () => {
   const atlas = () => fixtureWorld.computer('atlas').id;
   it('Replace sends exactly the ids of the records in the way it showed', async () => {
     const bodies: Record<string, unknown>[] = [];
-    const raw = { ...DOMAIN, id: hex('d0', 2), name: 'acme-storefront.com', tld: 'com', point: { computer_id: atlas(), host: 'www', apex: 'none', status: 'active', port: 3000, program: 'http', target_path: null } };
+    const raw = { ...DOMAIN, id: hex('d0', 2), name: 'acme-staging.com', tld: 'com', point: { computer_id: atlas(), host: 'www', apex: 'none', status: 'active', port: 3000, program: 'http', target_path: null } };
     const rules = [
       reply(routes.domain, () => ok(raw)),
       reply(routes.point, (req: FixtureRequest) => {
@@ -658,7 +660,7 @@ describe('the API features the page uses', () => {
         return ok({ point: raw.point, publish_status: 'published', https_only: false });
       }),
     ];
-    await renderPage(page, { path: '/domains/acme-storefront.com?tab=point', rules });
+    await renderPage(page, { path: '/domains/acme-staging.com?tab=point', rules });
     const user = userEvent.setup();
     await user.click(await screen.findByRole('radio', { name: /^Replace the/ }));
     const go = screen.getAllByRole('button', { name: strings['point.goAgain'] })[0]!;
@@ -683,7 +685,8 @@ describe('the API features the page uses', () => {
     ];
     await renderPage(page, { state: 'apexRedirect', path: '/domains/ada.dev?tab=point', rules });
     const user = userEvent.setup();
-    expect(await screen.findByText('terminal-2')).toBeTruthy();
+    // Said twice: in what it points to now, and in the form as the program that stays.
+    expect(await screen.findAllByText('terminal-2')).toHaveLength(2);
     expect(screen.queryByRole('textbox', { name: strings['point.port'] })).toBeNull();
     // A re-point needs a change: the redirect is switched off.
     await user.click(await screen.findByRole('checkbox', { name: strings['point.apexLabel'].replaceAll('{{name}}', 'ada.dev') }));
@@ -709,8 +712,8 @@ describe('the API features the page uses', () => {
   });
   it('the switch-off 503 on point changed nothing: a refusal, not a hold', async () => {
     // Another domain than the case above (a held point of a domain outlives the render until a read-back frees it).
-    const raw = { ...DOMAIN, id: hex('d0', 2), name: 'acme-storefront.com', tld: 'com', point: { computer_id: atlas(), host: 'www', apex: 'none', status: 'active', port: 3000, program: 'http', target_path: null } };
-    await renderPage(page, { state: 'writesOff', path: '/domains/acme-storefront.com?tab=point', rules: [reply(routes.domain, () => ok(raw)), switchesOnAtRead] });
+    const raw = { ...DOMAIN, id: hex('d0', 2), name: 'acme-staging.com', tld: 'com', point: { computer_id: atlas(), host: 'www', apex: 'none', status: 'active', port: 3000, program: 'http', target_path: null } };
+    await renderPage(page, { state: 'writesOff', path: '/domains/acme-staging.com?tab=point', rules: [reply(routes.domain, () => ok(raw)), switchesOnAtRead] });
     await userEvent.click(await screen.findByRole('radio', { name: /^Replace the/ }));
     await screen.findAllByRole('button', { name: strings['point.goAgain'] });
     await waitFor(() => expect(isOff(goNow())).toBe(false), { timeout: 5000 });

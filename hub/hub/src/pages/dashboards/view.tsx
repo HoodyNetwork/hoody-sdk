@@ -1,11 +1,12 @@
 // The Dashboards page: the list of the person's dashboards, and one of them on a page of its own. A dashboard for a wall
 // (`screen`) hides the Hub's menu; the Hub's own button and Escape bring it back.
-import { useDashboard, useDashboards, type Dashboard, type DashboardRow } from '@core';
-import { DashboardPage, DetailPage, followPageLink, matchScreen, OwnLook, TileBoard, useChromeHidden, useGo, usePageLink, useStrings, useSubPath, useWindowTitleDetail, Widget, WidgetList, WidgetRow } from '@kit';
+import { useDashboard, useDashboards, type Dashboard } from '@core';
+import { Button, DetailPage, ErrorState, matchScreen, OwnLook, useSearchParam, TileBoard, useChromeHidden, useGo, useStrings, useSubPath, useWindowTitleDetail } from '@kit';
+import { Area, EmptyScene, LookPage, PageLead } from '@kit/look';
 import { useMemo, useState } from 'react';
-import { links as accountLinks } from '../account/links';
 import { TileQuestions, useTileHost } from './host';
 import { links } from './links';
+import { List } from './List';
 import { SCREENS } from './screens';
 import strings from './strings.en.json';
 
@@ -16,26 +17,21 @@ function One({ dashboard, connect }: { dashboard: Dashboard; connect: ReturnType
   const [menu, setMenu] = useState(false);
   useChromeHidden(dashboard.place === 'screen' && !menu, () => setMenu(true));
   const tiles = useMemo(() => dashboard.tiles.map((x) => x.tile), [dashboard.tiles]);
+  const windowRoute = useSearchParam('win');
   const host = useTileHost({
+    windowRoute,
     tiles,
     own: dashboard.own,
     connections: dashboard.connections,
     everConnected: dashboard.everConnected,
     connect: (own, to) => connect(dashboard.id, own, to),
   });
+  if (tiles.length === 0) return <OwnLook look={dashboard.look}><Nothing name={dashboard.name} title={t('blank.title')} body={t('blank.body')} /></OwnLook>;
   // The document's reason tells the person why it was made so, before they keep it (its card says it): no part of the page.
-  const header = { title: <bdi>{dashboard.name}</bdi> };
-  if (tiles.length === 0) {
-    return (
-      <OwnLook look={dashboard.look}>
-        <DetailPage header={header} state={{ kind: 'notHere', icon: 'hoody-overview', title: t('blank.title'), body: t('blank.body') }}>{null}</DetailPage>
-      </OwnLook>
-    );
-  }
   return (
     <OwnLook look={dashboard.look}>
       <TileBoard
-        header={header}
+        header={{ title: <bdi>{dashboard.name}</bdi> }}
         tiles={host.folded.size > 0 ? dashboard.tiles.filter((x) => !host.folded.has(x.tile.id)) : dashboard.tiles}
         columns={dashboard.columns}
         density={dashboard.density}
@@ -48,6 +44,18 @@ function One({ dashboard, connect }: { dashboard: Dashboard; connect: ReturnType
   );
 }
 
+/** One that has nothing to show, and the way to the others. */
+function Nothing({ name, title, body }: { name: string; title: string; body: string }) {
+  const t = useStrings(strings);
+  const go = useGo();
+  return (
+    <LookPage>
+      <PageLead title={name} sign="pulse" />
+      <Area title={t('gone.area')} flush><EmptyScene scene="board" title={title} why={body} action={<Button onPress={() => go(links.list)}>{t('gone.back')}</Button>} /></Area>
+    </LookPage>
+  );
+}
+
 /** One of the list, its document read by drawing it. */
 function Opened({ id, connect }: { id: string; connect: ReturnType<typeof useDashboards>['connect'] }) {
   const t = useStrings(strings);
@@ -55,42 +63,25 @@ function Opened({ id, connect }: { id: string; connect: ReturnType<typeof useDas
   return dashboard ? <One dashboard={dashboard} connect={connect} /> : <DetailPage header={{ title: t('title') }} state={{ kind: 'loading' }}>{null}</DetailPage>;
 }
 
-function List({ list }: { list: readonly DashboardRow[] }) {
-  const t = useStrings(strings);
-  const go = useGo();
-  const account = usePageLink('account');
-  // Dashboards are made where themes are: Settings, Theme, "Make with AI", which opens at once.
-  const ask = account ? () => (account.kind === 'hub' ? go(accountLinks.makeTheme) : followPageLink(account, go)) : undefined;
-  const primary = ask ? { label: t('list.new'), icon: 'plus' as const, onPress: ask } : undefined;
-  const header = { title: t('title'), subtitle: t('subtitle'), primary };
-  if (list.length === 0) return <DetailPage header={header} state={{ kind: 'notHere', icon: 'hoody-overview', title: t('empty.title'), body: t('empty.body') }}>{null}</DetailPage>;
-  return (
-    <DashboardPage header={header}>
-      <Widget size="l" title={t('list.label')} fit>
-        <WidgetList label={t('list.label')}>
-          {list.map((d) => (
-            <WidgetRow key={d.id} label={d.name} own href={d.active ? '/' : links.item(d.id)} icon="hoody-overview" meta={d.trouble && d.trouble !== 'unloaded' ? t(`trouble.${d.trouble}`) : d.place !== 'home' || d.active ? t(`place.${d.place}`) : undefined} />
-          ))}
-        </WidgetList>
-      </Widget>
-    </DashboardPage>
-  );
-}
-
 export default function DashboardsPage() {
   const t = useStrings(strings);
   const screen = matchScreen(useSubPath('/dashboards'), SCREENS);
   const { list, failed, connect, again } = useDashboards();
+  if (screen?.id === 'list') return <List list={list} failed={failed} again={again} />;
   // An address below a dashboard names none either.
   const one = list?.find((d) => d.id === screen?.params.id);
   // The store says only that the read failed; the way on is to try again.
   const trouble = one?.trouble;
-  const header = { title: t('title') };
-  if (list === null ? failed : trouble === 'unloaded') return <DetailPage header={header} state={{ kind: 'failed', error: undefined, onRetry: again }}>{null}</DetailPage>;
-  if (list === null) return <DetailPage header={header} state={{ kind: 'loading' }}>{null}</DetailPage>;
-  if (screen?.id === 'list') return <List list={list} />;
-  const back = { id: 'back', label: t('gone.back'), href: links.list };
-  if (!one) return <DetailPage header={header} state={{ kind: 'notHere', icon: 'hoody-overview', title: t('gone.title'), body: t('gone.body'), action: back }}>{null}</DetailPage>;
-  if (trouble && trouble !== 'unloaded') return <DetailPage header={header} state={{ kind: 'notHere', icon: 'hoody-overview', title: one.name, body: t(`trouble.${trouble}`), action: back }}>{null}</DetailPage>;
+  if (list === null ? failed : trouble === 'unloaded') {
+    return (
+      <LookPage>
+        <PageLead title={one?.name ?? t('title')} sign="pulse" />
+        <ErrorState title={t('list.failed')} error={undefined} onRetry={again} />
+      </LookPage>
+    );
+  }
+  if (list === null) return <DetailPage header={{ title: t('title') }} state={{ kind: 'loading' }}>{null}</DetailPage>;
+  if (!one) return <Nothing name={t('title')} title={t('gone.title')} body={t('gone.body')} />;
+  if (trouble && trouble !== 'unloaded') return <Nothing name={one.name} title={t('gone.cannot')} body={t(`trouble.${trouble}`)} />;
   return <Opened key={one.id} id={one.id} connect={connect} />;
 }

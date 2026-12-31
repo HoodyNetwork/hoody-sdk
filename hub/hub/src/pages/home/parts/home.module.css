@@ -15,17 +15,13 @@
     var(--hx-card);
   box-shadow: inset 0 var(--sp-1) 0 var(--hx-acc);
   padding-block-start: calc(var(--sp-4) + var(--sp-1));
-}
-
-.askHeading,
-.agent,
-.fleet {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
+  padding-inline-end: var(--sp-5);
 }
 
 .askHeading {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
   flex-wrap: wrap;
   justify-content: space-between;
 }
@@ -37,12 +33,22 @@
 
 .agent bdi {
   padding-block: var(--label-pad);
-  color: var(--hx-ink);
+  color: var(--hx-title);
   text-box: var(--label-box);
 }
 
-.fleet {
+/* Who gets the message, at the start of the row under the words. */
+.to {
+  flex: none;
+  max-inline-size: 240px;
+}
+
+.fleet,
+.fitsTitle {
   color: var(--hx-muted);
+}
+
+.fleet {
   font-variant-numeric: tabular-nums;
 }
 
@@ -71,7 +77,6 @@
 
 .fitsTitle {
   margin: 0;
-  color: var(--hx-muted);
   font-size: var(--fs-xs);
   font-weight: var(--fw-semibold);
   letter-spacing: var(--tracking-caps);
@@ -133,6 +138,7 @@
 }
 
 .ideaName {
+  color: var(--hx-title);
   font-weight: var(--fw-semibold);
 }
 
@@ -240,11 +246,24 @@
   border-block-start: var(--bw) solid var(--hx-line);
 }
 
+/* One width for the actions of the list, so their left edges stand under each other; a longer word still has its room. */
+.need > a {
+  min-inline-size: 104px;
+}
+
 .needMark {
   display: flex;
   flex: none;
   align-items: center;
+  justify-content: center;
+  inline-size: 24px; /* a Bot's face, a chat's sign and the plain dot share one column */
   block-size: var(--ctl-h);
+}
+
+/* A Bot's own face has the 20 px of every other sign here. */
+.needFace {
+  display: flex;
+  flex: none;
 }
 
 .needDot {
@@ -253,8 +272,12 @@
   flex: none;
   inline-size: var(--dot);
   block-size: var(--dot);
-  border-radius: var(--r-round);
-  background: var(--hx-warn-fill);
+  background: var(--sign-needs);
+}
+
+/* News (a report nobody has looked at) waits for nobody: the plain dot. */
+.need[data-tone='info'] .needDot {
+  background: var(--hx-info);
 }
 
 .needText {
@@ -494,9 +517,6 @@
 .realmName {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .realmCount {
@@ -631,5 +651,20 @@
 @container content (width < 600px) {
   .stateSpan[data-span] {
     grid-column: 1 / -1;
+  }
+}
+
+/* The head and the notices: 16 px to the first block, 20 px on a phone; the notice stack gives 12 of them. The head keeps the room of the line
+   under the greeting when there is none, so nothing moves when it comes; a wider gap would stand empty under the greeting. */
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  padding-block-end: var(--sp-1);
+}
+
+@container content (width < 700px) {
+  .head {
+    padding-block-end: var(--sp-2);
   }
 }

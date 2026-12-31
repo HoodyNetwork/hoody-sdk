@@ -22,7 +22,7 @@ describe('storage: the computer page renders the storage home\'s StorageTab', ()
   afterEach(() => { cleanup(); });
 
   it('renders it for the selected computer, able to add storage, as Files does', async () => {
-    await renderPage(page, { path: `/computers?sel=${encodeURIComponent(handle)}&tab=storage` });
+    await renderPage(page, { path: `/computers?sel=${encodeURIComponent(handle)}&tab=storage`, state: 'many' });
     expect(await screen.findByText(links.storageStrings['backends.empty'], undefined, { timeout: 8000 })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: links.storageStrings.add })).toBeInTheDocument();
     expect(shown.at(-1)).toEqual({ id: atlas.id, canWrite: true });

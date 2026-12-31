@@ -10,7 +10,7 @@
  Vault                 │  ── Start something ─────────────────────────── ── Bots ──────────────────────── View all › ─█
                        │                                                   Chief · atlas    ◆ Waiting for you [Review]█
 On this computer ▾     │  New Bot                 Open the Board           Support · atlas                   ✓ Working█
- Programs              │  Assistants that work    Programs, terminals      Digest · atlas         i 2 messages waiting█
+ Programs & apps       │  Assistants that work    Programs, terminals      Digest · atlas         i 2 messages waiting█
  Schedules             │  on your computers       and displays side by     Ledger · cinder                    ! Paused█
  Scripts               │                          side                     Scout · cinder                       · Idle█
  Logs                  │                                                                                              █

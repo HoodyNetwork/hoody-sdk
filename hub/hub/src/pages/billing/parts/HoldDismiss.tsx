@@ -1,5 +1,5 @@
 import { Button, ConfirmDialog } from '@kit';
-import { useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { Held } from '../data';
 import type { T } from './Bits';
 
@@ -12,26 +12,41 @@ export function HoldDismiss({
   t,
   find,
   onDismiss,
+  children,
 }: {
   t: T;
   /** The sends core holds for this setting now. */
   find: () => Promise<readonly Held[]>;
   /** Frees the holds the person was asked about (possibly none), then reads again. */
   onDismiss: (held: readonly Held[]) => void;
+  /** Draws the way to the question itself (the menu of LostAnswer) in place of the button. */
+  children?: (ask: () => void) => ReactNode;
 }) {
   const [held, setHeld] = useState<readonly Held[] | null>(null);
+  // Asked by a press only, never by an address: the browser's Back must not bring this question up by itself.
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) setHeld(null);
+  }, [open]);
   const press = () => {
-    void find().then((h) => (h.length > 0 ? setHeld(h) : onDismiss(h)));
+    void find().then((h) => {
+      if (!h.length) return onDismiss(h);
+      setHeld(h);
+      setOpen(true);
+    });
   };
   return (
     <>
-      <Button size="sm" variant="ghost" onPress={press}>
-        {t('hold.dismiss')}
-      </Button>
+      {children ? children(press) : (
+        <Button size="sm" variant="ghost" onPress={press}>
+          {t('hold.dismiss')}
+        </Button>
+      )}
       <ConfirmDialog
+        sign="shield"
         overlayId="billing-hold-dismiss"
-        isOpen={held !== null}
-        onOpenChange={(open) => !open && setHeld(null)}
+        isOpen={open && held !== null}
+        onOpenChange={setOpen}
         title={t('hold.dismissTitle')}
         body={t('hold.dismissBody')}
         confirmIcon="x"
@@ -39,7 +54,7 @@ export function HoldDismiss({
         tone="danger"
         onConfirm={() => {
           const shown = held ?? [];
-          setHeld(null);
+          setOpen(false);
           onDismiss(shown);
         }}
       />

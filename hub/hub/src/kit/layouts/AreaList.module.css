@@ -1,0 +1,16 @@
+.list {
+  min-inline-size: 0;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  font: var(--t-nav);
+  overflow-wrap: anywhere;
+}
+
+.head strong {
+  flex: 1;
+}

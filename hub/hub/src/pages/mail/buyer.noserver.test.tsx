@@ -21,7 +21,7 @@ const noFreePromise = () => expect(document.body.textContent).not.toMatch(/Get y
 /** One way to a server in the band, and nothing about funds. */
 const paidLinks = () => {
   const ways = screen.getAllByRole('link', { name: strings['choice.get'] });
-  expect(ways[0]!.getAttribute('href')).toContain('billing?view=plans');
+  expect(ways[0]!.getAttribute('href')).toContain('#/plans');
   expect(document.querySelector('a[href*="billing?sheet=funds"]')).toBeNull();
 };
 
@@ -40,6 +40,13 @@ describe('Email for a buyer with no server', () => {
     paidLinks();
     noFreePromise();
     await waitFor(() => expect(off(create())).toBe(true), WAIT);
+  }, 40000);
+
+  it('a free server only with an invite code: the way to a server and the code beside it, no free promise', async () => {
+    await renderPage(page, { rules: [...buyerFixtures('eligible'), ...world({ noServer: true })], path: '/mail', realm: 'all', computer: false });
+    await screen.findAllByText(strings['limit.receiveOnlyServer'], { exact: false }, WAIT);
+    paidLinks();
+    noFreePromise();
   }, 40000);
 
   it.each([['unavailable', true], ['owned', false]] as const)('a framed page, %s: told to get a server in the Hub: %s', async (kind, told) => {

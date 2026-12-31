@@ -6,8 +6,11 @@ import type { Key } from './ChatSettings.pure';
 export { emptyDraft, draftDirty, draftSendable, draftAfterSave, useRefusal, withRefusal } from './ChatSettings.pure';
 export type { SettingsDraft } from './ChatSettings.pure';
 import type { SettingsDraft } from './ChatSettings.pure';
-import { AnatomySection, Band, Button, CHAT_SLOTS, ChatNames, markChatApps, Checkbox, CheckboxGroup, ConfirmDialog, Dialog, Disclosure, Icon, Outcome, OutcomeBanner, Select, SettingGroup, SettingRow, Switch, TextField, useStrings, type OutcomeLike } from '@kit';
-import { Fragment, useEffect, useState } from 'react';
+import { LeaveGuard, AnatomySection, Band, Button, CHAT_SLOTS, ChatNames, markChatApps, Checkbox, CheckboxGroup, ConfirmDialog, Dialog, Disclosure, SignText, Outcome, OutcomeBanner, Select, RowNote, SettingGroup, SettingRow, NumberTextField, Switch, TextButton, TextField, useStrings, type OutcomeLike } from '@kit';
+import { hostEnv } from '@core';
+import { Fragment, useEffect, useId, useState, type ReactNode } from 'react';
+import { SetRow, SetRows } from '../../../kit/calm';
+import calmWords from './ChatSettings.strings.en.json';
 import {
   SETTING_GROUPS,
   allSettingRows,
@@ -26,18 +29,24 @@ import {
 import type { Change, Channel, ChannelChange, ChannelHome, ChannelKind, ChannelSettings, ChannelVars, ChatRow } from '../data';
 import strings from '../strings.en.json';
 import openWords from './ChatOpen.strings.en.json';
+import paging from './apps/pages.module.css';
 import s from './pane.module.css';
 import { withBotFather } from './botFather';
 
 type ChangeT = Change<ChannelChange, ChannelVars>;
 
+/** The refusals the agent says by their code alone, as the reason the page has a sentence for. */
+const BY_CODE: Readonly<Record<string, string>> = { channel_identity_changed: 'binding_changed', channel_identity_in_use: 'in_use', channel_exists: 'in_use' };
+
 /** The banner of a chat app change the agent refused: what happened, and which setting and why when the agent said. */
-export function ChangeFailed({ change }: { change: ChangeT }) {
+export function ChangeFailed({ change, adding = false, actions }: { change: ChangeT; /** The change connects a new chat app. */ adding?: boolean; /** The button for what the refusal says to do. */ actions?: React.ReactNode }) {
   const t = useStrings(strings);
   const refusal = useRefusal();
   if (change.outcome !== 'failed') return null;
-  const line = refusal(change.details);
-  return <OutcomeBanner kind="failed" title={t('chan.failed')} body={line === undefined ? undefined : <ChatNames text={markChatApps(line)} />} />;
+  // The agent has one code for every full list (apps, people): only while connecting is it the number of chat apps.
+  const reason = change.code === 'channels_exhausted' && adding ? 'most' : BY_CODE[change.code ?? ''];
+  const line = refusal(reason ? { reason } : change.details);
+  return <OutcomeBanner kind="failed" title={t('chan.failed')} body={line === undefined ? undefined : <ChatNames text={markChatApps(line)} />} {...(actions ? { actions } : {})} />;
 }
 
 /** A code press (Issue, Cancel) that was refused before it was sent: the code was hidden at the press, and it may still work. */
@@ -61,7 +70,7 @@ export function refusalDetail(o: OutcomeLike | undefined, line: string | undefin
 /** Closing a dialog that holds a draft asks first. */
 export function DiscardAsk({ isOpen, onOpenChange, onDiscard }: { isOpen: boolean; onOpenChange: (o: boolean) => void; onDiscard: () => void }) {
   const t = useStrings(strings);
-  return <ConfirmDialog overlayId="bots-chat-settings-discard" isOpen={isOpen} onOpenChange={onOpenChange} title={t('set.discardAsk.title')} body={t('set.discardAsk.body')} confirmLabel={t('set.discardAsk.go')} tone="danger" onConfirm={onDiscard} />;
+  return <ConfirmDialog sign="chat" overlayId="bots-chat-settings-discard" isOpen={isOpen} onOpenChange={onOpenChange} title={t('set.discardAsk.title')} body={t('set.discardAsk.body')} confirmLabel={t('set.discardAsk.go')} tone="danger" onConfirm={onDiscard} />;
 }
 
 const text = (v: unknown): string => (Array.isArray(v) ? v.join('\n') : v === null || v === undefined ? '' : String(v));
@@ -82,13 +91,51 @@ interface FormProps {
   disabled: boolean;
   /** One group per setting group, each under its name. */
   grouped?: boolean;
+  /** Each setting is one closed row, its name and its value; a press opens it. A group is such a row too. */
+  calm?: boolean;
+  /** Rows of a settings page (kit SettingsForm): a list stands open under its name, a field with long choices too; the reset button
+   *  alone says that a value was set here; and what the agent notes stands under the rows, over the whole width. */
+  paged?: boolean;
+}
+
+/** A choice longer than this does not fit beside its name. */
+const LONG_CHOICE = 22;
+
+/** The updates about a task's own course; every other one says that something went wrong. */
+const TASK_PUSH: ReadonlySet<string> = new Set(['report', 'gate', 'gone', 'stop', 'waiter']);
+const pushParts = (all: readonly string[]) => [
+  { part: 'tasks' as const, values: all.filter((x) => TASK_PUSH.has(x)) },
+  { part: 'wrong' as const, values: all.filter((x) => !TASK_PUSH.has(x)) },
+];
+
+interface OpenedProps {
+  label: ReactNode;
+  help?: ReactNode;
+  reset?: { shown: boolean; label: string; onPress: () => void };
+  children: (ids: { nameId: string; helpId: string | undefined }) => ReactNode;
+  'data-chat-field'?: string;
+}
+
+/** A setting inside its opened row: the row has said its name, so here it only names the control. */
+function Opened({ label, help, reset, children, ...rest }: OpenedProps) {
+  const nameId = useId(), helpId = useId();
+  return (
+    <div className={s.formStack} {...rest}>
+      <span id={nameId} hidden>{label}</span>
+      {children({ nameId, helpId: help ? helpId : undefined })}
+      {help && <span id={helpId}><RowNote>{help}</RowNote></span>}
+      {reset?.shown && <div><TextButton onPress={reset.onPress}>{reset.label}</TextButton></div>}
+    </div>
+  );
 }
 
 /** Notes that say how a setting works out, not that something is wrong: their band is neutral. */
 const INFO_NOTES: ReadonlySet<string> = new Set(['home_chat_default']);
 
-export function SettingsForm({ scope, kind, view, rows, notes = [], chats = [], home, draft, onDraft, disabled, grouped }: FormProps) {
+export function SettingsForm({ scope, kind, view, rows, notes = [], chats = [], home, draft, onDraft, disabled, grouped, calm = false, paged = false }: FormProps) {
   const t = useStrings(strings);
+  const c = useStrings(calmWords);
+  const Row = calm ? Opened : SettingRow;
   const o = useStrings(openWords);
   const [group, setGroup] = useState('all');
   const homeIds = homeChatOptions(chats).map((c) => c.id);
@@ -120,55 +167,74 @@ export function SettingsForm({ scope, kind, view, rows, notes = [], chats = [], 
   };
   const current = (r: SettingRowDef): unknown => (r.name in draft.edits ? draft.edits[r.name] : effectiveOf(view, r.name));
 
+  /** A closed row's answer. */
+  const says = (r: SettingRowDef): string => {
+    const v = current(r);
+    if (draft.bad.includes(r.name)) return draft.raw[r.name] || t('set.none');
+    if (r.kind === 'set') return t('set.push.summary', { on: Array.isArray(v) ? v.length : 0, total: (r.values ?? []).length });
+    if (r.kind === 'ids') return Array.isArray(v) && v.length > 0 ? c('entries', { count: v.length }) : t('set.none');
+    if (r.kind === 'int' && v === 0 && r.zeroOff) return t('set.off');
+    if (r.kind === 'chat') {
+      const id = typeof v === 'string' && v !== '' ? v : home?.source === 'owner_dm' ? home.chatId : undefined;
+      const chat = chats.find((x) => x.id === id);
+      return chat ? chat.title || chat.platformChat || t('chan.chat.noTitle') : t('set.none');
+    }
+    return (Array.isArray(v) ? v.map((x) => word(r, x)).join(', ') : word(r, v)) || (r.name in draft.edits ? t('set.willDefault') : t('set.none'));
+  };
+  const notedOf = (r: SettingRowDef) => notes.filter((n) => n.field === r.name && has(`set.note.${n.code}`));
+  /** Direct messages or groups open to anyone, in force or just picked: what that lets a stranger do. Said once: with both open,
+   *  under direct messages, the row above. */
+  const opens = (r: SettingRowDef): boolean =>
+    current(r) === 'open' && (r.name === 'dm_policy' || (r.name === 'group_mode' && !rows.some((x) => x.name === 'dm_policy' && current(x) === 'open')));
+  const notesOf = (r: SettingRowDef): ReactNode => {
+    const noted = notedOf(r);
+    return noted.length === 0 ? undefined : (
+      <>
+        {noted.map((n, i) => (
+          <Fragment key={n.code}>
+            {i > 0 && ' '}
+            {withBotFather(t(key(`set.note.${n.code}`), CHAT_SLOTS), (p) => <ChatNames text={p} />)}
+          </Fragment>
+        ))}
+      </>
+    );
+  };
+
   const row = (r: SettingRowDef) => {
     const name = t(key(`set.n.${r.name}`));
     // A setting of one chat app only names that app: its name carries the app's logo before it, and the control is named by the row.
     const app = r.only;
-    const label =
-      app === null ? (
-        name
-      ) : (
-        <>
-          <Icon name={app} size="sm" />
-          {` ${name}`}
-        </>
-      );
+    const label = app === null ? name : <SignText sign={{ icon: app }}>{name}</SignText>;
     const v = current(r);
     const edited = r.name in draft.edits;
     const refused = draft.bad.includes(r.name) && draft.shown.includes(r.name);
     const source = sourceOf(view, r.name);
     // What the agent noted about this setting is a warning about its one field: the band attached under the control.
-    const noted = notes.filter((n) => n.field === r.name && has(`set.note.${n.code}`));
-    // Direct messages open to anyone, in force or just picked: what that lets a stranger do.
-    const open = r.name === 'dm_policy' && v === 'open';
-    const warn =
-      noted.length === 0 && !open ? undefined : (
-        <>
-          {open && o('warn')}
-          {noted.map((n, i) => (
-            <Fragment key={n.code}>
-              {(i > 0 || open) && ' '}
-              {withBotFather(t(key(`set.note.${n.code}`), CHAT_SLOTS), (p) => <ChatNames text={p} />)}
-            </Fragment>
-          ))}
-        </>
-      );
+    // Under a closed row it stands outside, where it is seen without opening the row (`line`).
+    const noted = notedOf(r);
+    const open = !calm && !paged && opens(r);
+    const warn = calm || paged ? undefined : notesOf(r);
+    // Under its name, over the whole width. Only a page has such rows. A choice with long words stands there only where the page is
+    // too narrow to have it beside its name (apps/pages.module.css).
+    const long = r.kind === 'enum' && enumFor(r, kind).some((x) => word(r, x).length > LONG_CHOICE);
+    const below = paged && (r.kind === 'set' || r.kind === 'ids' || long) ? { below: true, 'data-chat-field': long ? 'choice' : 'below' } : {};
     if (r.place === 'ro') {
       return (
-        <SettingRow key={r.name} label={label} help={t(r.name === 'shared_identity' ? 'set.readOnly' : 'set.readOnlyCli')}>
+        <Row key={r.name} label={label} help={t(r.name === 'shared_identity' ? 'set.readOnly' : 'set.readOnlyCli')}>
           {(ids) => (
             <Band tone="warn" /* noDetails: what the agent notes about this setting; no request was refused */ attach={<TextField aria-labelledby={ids.nameId} aria-describedby={ids.helpId} value={Array.isArray(v) ? v.map((x) => word(r, x)).join(', ') || t('set.none') : word(r, v)} isReadOnly />}>
               {warn}
             </Band>
           )}
-        </SettingRow>
+        </Row>
       );
     }
     // Where the value comes from: plain words at the start of the row's help, under its name like every other help line.
     const from =
       edited && draft.edits[r.name] === null
         ? t('set.willDefault')
-        : source === 'bot'
+        // "Use the default" under a value says that it was set here; without it the value is the default.
+        : (calm || paged) && source !== 'bot' ? undefined : source === 'bot'
           ? t('set.from.bot')
           : source === 'channel'
             ? t('set.from.channel')
@@ -192,7 +258,7 @@ export function SettingsForm({ scope, kind, view, rows, notes = [], chats = [], 
     if (r.kind === 'bool') {
       // What the agent notes about the setting is a warn band attached to the switch, read with it.
       return (
-        <SettingRow
+        <Row
           key={r.name}
           label={label}
           help={baseHelp}
@@ -204,18 +270,18 @@ export function SettingsForm({ scope, kind, view, rows, notes = [], chats = [], 
               {warn}
             </Band>
           )}
-        </SettingRow>
+        </Row>
       );
     }
     if (r.kind === 'enum') {
       return (
-        <SettingRow key={r.name} label={label} help={baseHelp} data-chat-field="" reset={reset}>
+        <Row key={r.name} label={label} help={baseHelp} data-chat-field="" reset={reset} {...below}>
           {(ids) => (
             <Band tone="warn" /* noDetails: what the agent notes about this setting; no request was refused */ attach={<Select aria-label={name} aria-describedby={ids.helpId} value={typeof v === 'string' ? v : undefined} isDisabled={disabled} options={enumFor(r, kind).map((x) => ({ value: x, label: word(r, x) }))} onChange={(x) => take(r, x)} />}>
-              {warn}
+              {open ? <>{o('warn')} {warn}</> : warn}
             </Band>
           )}
-        </SettingRow>
+        </Row>
       );
     }
     if (r.kind === 'chat') {
@@ -226,30 +292,43 @@ export function SettingsForm({ scope, kind, view, rows, notes = [], chats = [], 
       // An informational note (the automatic home) is neutral; anything else the agent notes (updates not delivered) is a warning.
       const tone = noted.length > 0 && noted.every((n) => INFO_NOTES.has(n.code)) ? 'neutral' : 'warn';
       return (
-        <SettingRow key={r.name} label={label} help={baseHelp} data-chat-field="" reset={reset}>
+        <Row key={r.name} label={label} help={baseHelp} data-chat-field="" reset={reset}>
           {(ids) => (
             <Band tone={tone} /* noDetails: what the agent notes about this setting; no request was refused */ attach={<Select aria-label={name} aria-describedby={ids.helpId} value={typeof v === 'string' ? v : ''} isDisabled={disabled} options={options} onChange={(x) => take(r, x)} />}>
               {warn}
             </Band>
           )}
-        </SettingRow>
+        </Row>
       );
     }
     if (r.kind === 'set') {
       const picked = Array.isArray(v) ? v.map(String) : [];
       const total = (r.values ?? []).length;
+      const boxes = (ids: { nameId: string; helpId?: string | undefined }) => (
+        <CheckboxGroup aria-labelledby={ids.nameId} aria-describedby={ids.helpId} isDisabled={disabled} value={picked} onChange={(next) => take(r, next)} className={s.checkGrid}>
+          {paged && r.name === 'push_events' ? (
+            <div className={paging.parts}>
+              {pushParts(r.values ?? []).map(({ part, values }) => (
+                <div key={part} role="group" aria-label={c(`push.${part}`)} className={paging.part}>
+                  <p aria-hidden="true">{c(`push.${part}`)}</p>
+                  {values.map((x) => <Checkbox key={x} value={x} label={word(r, x)} />)}
+                </div>
+              ))}
+            </div>
+          ) : (r.values ?? []).map((x) => (
+            <Checkbox key={x} value={x} label={word(r, x)} />
+          ))}
+        </CheckboxGroup>
+      );
       return (
-        <SettingRow key={r.name} label={label} help={helpWithWarn} data-chat-field="" reset={reset}>
-          {(ids) => (
+        <Row key={r.name} label={label} help={helpWithWarn} data-chat-field="" reset={reset} {...below}>
+          {/* An opened row shows them at once: it has said how many are on. A page shows them too. */}
+          {(ids) => (calm || paged ? boxes(ids) : (
             <Disclosure title={t('set.push.summary', { on: picked.length, total })} defaultExpanded={total <= 4}>
-              <CheckboxGroup aria-labelledby={ids.nameId} aria-describedby={ids.helpId} isDisabled={disabled} value={picked} onChange={(next) => take(r, next)} className={s.checkGrid}>
-                {(r.values ?? []).map((x) => (
-                  <Checkbox key={x} value={x} label={word(r, x)} />
-                ))}
-              </CheckboxGroup>
+              {boxes(ids)}
             </Disclosure>
-          )}
-        </SettingRow>
+          ))}
+        </Row>
       );
     }
     const typed = r.name in draft.raw ? (draft.raw[r.name] as string) : undefined;
@@ -261,38 +340,74 @@ export function SettingsForm({ scope, kind, view, rows, notes = [], chats = [], 
     const why = refused ? (parseSetting(r, kind, shown) as { why?: { key: string; min?: number; max?: number } }).why : undefined;
     // A number's range and an ID list's shape are the field's own description, under the field.
     const hint = r.kind === 'int' ? t(r.zeroOff ? 'set.rangeOff' : 'set.range', { min: r.min, max: maxFor(r, kind) }) : r.kind === 'ids' ? t('set.idsHelp') : undefined;
-    // A number stays a text field: what is typed is judged as typed (a refused value stays on screen with its error, and
-    // zero can mean off below the range's start), which a stepping number field would clamp or drop on blur.
+    const typing = {
+      description: hint,
+      value: shown,
+      isDisabled: disabled,
+      errorMessage: why ? t(why.key as Key, { min: why.min ?? 0, max: why.max ?? 0 }) : undefined,
+      onChange: (x: string) => take(r, x, x),
+      onFocusChange: (on: boolean) => { if (!on && !draft.shown.includes(r.name)) onDraft({ ...draft, shown: [...draft.shown, r.name] }); },
+    };
     return (
-      <SettingRow key={r.name} label={label} help={baseHelp} data-chat-field="" reset={reset}>
+      <Row key={r.name} label={label} help={baseHelp} data-chat-field="" reset={reset} {...below}>
         {(ids) => (
           <Band
             tone="warn"
             /* noDetails: what the agent notes about this setting; no request was refused */
             attach={
-              <TextField
-                aria-labelledby={ids.nameId}
-                aria-describedby={ids.helpId}
-                description={hint}
-                value={shown}
-                isDisabled={disabled}
-                multiline={r.kind === 'ids'}
-                rows={4}
-                mono
-                inputMode={r.kind === 'int' ? 'numeric' : undefined}
-                errorMessage={why ? t(why.key as Key, { min: why.min ?? 0, max: why.max ?? 0 }) : undefined}
-                onChange={(x) => take(r, x, x)}
-                onBlur={() => !draft.shown.includes(r.name) && onDraft({ ...draft, shown: [...draft.shown, r.name] })}
-              />
+              r.kind === 'int' ? (
+                // Kept as typed: a refused value stays on screen with its error, and zero can mean off below the range's start.
+                <NumberTextField {...typing} aria-labelledby={ids.nameId} aria-describedby={ids.helpId} minValue={r.zeroOff ? 0 : r.min} maxValue={maxFor(r, kind)} />
+              ) : (
+                <TextField {...typing} aria-labelledby={ids.nameId} aria-describedby={ids.helpId} multiline={r.kind === 'ids'} rows={4} mono />
+              )
             }
           >
             {warn}
           </Band>
         )}
-      </SettingRow>
+      </Row>
     );
   };
 
+  /** What a setting lets others do, and what the agent notes about it, in a band of its own. */
+  const said = (r: SettingRowDef) => (opens(r) || notedOf(r).length > 0) && (
+    <Band key={`note-${r.name}`} tone={!opens(r) && notedOf(r).every((n) => INFO_NOTES.has(n.code)) ? 'neutral' : 'warn'} live="off" size="table" /* noDetails: what the setting lets others do, or what the agent notes about it; no request was refused */>
+      {opens(r) && <>{o('warn')} </>}{notesOf(r)}
+    </Band>
+  );
+
+  /** One closed row, and under it what must be seen without opening it. */
+  const line = (r: SettingRowDef) => {
+    const name = t(key(`set.n.${r.name}`));
+    return (
+      <Fragment key={r.name}>
+        <SetRow id={r.name} label={scope === 'bot' && r.only ? `${name} (${t(`chan.kind.${r.only}`)})` : name} value={says(r)} problem={draft.bad.includes(r.name) && draft.shown.includes(r.name)}>
+          {row(r)}
+        </SetRow>
+        {said(r)}
+      </Fragment>
+    );
+  };
+
+  if (calm && !grouped) return <SetRows label={t('set.main')}>{rows.map(line)}</SetRows>;
+  if (calm) return (
+    <SetRows label={t('set.all')}>
+      {SETTING_GROUPS.flatMap((g) => {
+        const fields = rows.filter((r) => r.group === g);
+        if (fields.length === 0) return [];
+        const changed = fields.filter((r) => r.name in draft.edits).length;
+        const invalid = fields.some((r) => draft.bad.includes(r.name) && draft.shown.includes(r.name));
+        const warned = fields.some((r) => notedOf(r).some((n) => !INFO_NOTES.has(n.code)));
+        return [
+          <SetRow key={g} id={g} label={t(key(`set.g.${g}`))} problem={invalid} value={changed > 0 ? c('changed', { count: changed }) : warned ? c('look') : c('settings', { count: fields.length })}>
+            <div className={s.innerRows}><SetRows label={t(key(`set.g.${g}`))}>{fields.map(line)}</SetRows></div>
+          </SetRow>,
+        ];
+      })}
+    </SetRows>
+  );
+  if (paged) return <><SettingGroup variant="field">{rows.map(row)}</SettingGroup>{rows.map(said)}</>;
   if (!grouped) return <SettingGroup variant="field">{rows.map(row)}</SettingGroup>;
   // One draft, including unmounted fields. Keep refused values discoverable from every group.
   const groups = SETTING_GROUPS.flatMap((g) => {
@@ -421,6 +536,16 @@ export function ChannelSettingsSection({ channel, change, draft, onDraft }: { ch
   const t = useStrings(strings);
   const locked = change.running || change.outcome === 'pending';
   const common = { scope: 'channel' as const, kind: channel.kind, view: channel.view, notes: channel.notes, chats: channel.chatRows, home: channel.home, draft, onDraft, disabled: locked };
+  if (hostEnv().browserPage === true) return (
+    <>
+      <AnatomySection id="bot-chat-settings-main" title={t('set.main')} state={{ kind: 'ready' }}>
+        <SettingsForm {...common} rows={settingRows('channel', channel.kind, 'main')} calm />
+      </AnatomySection>
+      <AnatomySection id="bot-chat-settings-all" title={t('set.all')} state={{ kind: 'ready' }}>
+        <SettingsForm {...common} rows={allSettingRows('channel', channel.kind)} grouped calm />
+      </AnatomySection>
+    </>
+  );
   return (
     <>
       <AnatomySection id="bot-chat-settings-main" title={t('set.main')} description={t('set.mainHelp')} state={{ kind: 'ready' }}>
@@ -435,13 +560,20 @@ export function ChannelSettingsSection({ channel, change, draft, onDraft }: { ch
 
 /** The Bot's own settings, for every chat app, saved as one change. With `onOpenChange` the caller opens it (the Chat apps
  *  head menu; it mounts this while open, so each opening starts from an empty draft) and no button is drawn. */
-export function AllAppsSettings({ settings, change, open, onOpenChange }: { settings: ChannelSettings; change: ChangeT; open?: boolean; onOpenChange?: (open: boolean) => void }) {
+export function AllAppsSettings({ settings, change, open, onOpenChange, discard }: {
+  settings: ChannelSettings;
+  change: ChangeT;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  discard?: { open: boolean; set: (open: boolean) => void };
+}) {
   const t = useStrings(strings);
   const refusal = useRefusal();
   const [own, setOwn] = useState(false);
   const isOpen = onOpenChange ? open === true : own;
   const setOpen = (o: boolean) => (onOpenChange ? onOpenChange(o) : setOwn(o));
-  const [asking, setAsking] = useState(false);
+  const [asking, ask] = useState(false);
+  const setAsking = discard?.set ?? ask;
   const [draft, setDraft] = useState(emptyDraft);
   const busy = change.running || change.outcome === 'pending';
   const last: OutcomeLike | undefined = change.outcome === 'pending' || change.outcome === 'failed' ? { kind: change.outcome, code: change.code } : undefined;
@@ -456,13 +588,14 @@ export function AllAppsSettings({ settings, change, open, onOpenChange }: { sett
   };
   return (
     <>
+      <LeaveGuard active={isOpen && draftDirty(draft)} saving={change.running} params={['sel', 'tab', 'app', 'win']} />
       {!onOpenChange && (
         <Button variant="secondary" icon="settings" isDisabled={busy} onPress={show}>
           {t('set.bot.open')}
         </Button>
       )}
       {isOpen && (
-        <Dialog
+        <Dialog sign="chat"
           overlayId="bots-chat-settings-bot"
           isOpen
           onOpenChange={close}
@@ -484,14 +617,14 @@ export function AllAppsSettings({ settings, change, open, onOpenChange }: { sett
           }
         >
           {draft.bad.length > 0 && <Band tone="warn" size="table" /* noDetails: typed values the form holds back; no request was refused */>{t('set.skipsBad')}</Band>}
-          <SettingsForm scope="bot" kind="" view={settings.view} rows={allSettingRows('bot', '')} draft={draft} onDraft={setDraft} disabled={busy} />
+          <SettingsForm scope="bot" kind="" view={settings.view} rows={allSettingRows('bot', '')} draft={draft} onDraft={setDraft} disabled={busy} calm={hostEnv().browserPage === true} grouped={hostEnv().browserPage === true} />
         </Dialog>
       )}
       <DiscardAsk
-        isOpen={asking}
+        isOpen={isOpen && (discard?.open ?? asking) && draftDirty(draft)}
         onOpenChange={setAsking}
         onDiscard={() => {
-          setAsking(false);
+          if (!discard) ask(false);
           setOpen(false);
         }}
       />

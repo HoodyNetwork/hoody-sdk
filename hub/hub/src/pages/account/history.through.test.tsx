@@ -47,10 +47,11 @@ describe('security history: Through', () => {
   });
 
   it('the search still finds a sign-in by its raw channel', async () => {
-    await renderPage(page);
+    // A short list has no search field until a search is on; the address brings one.
+    await renderPage(page, { path: '/account?histq=web' });
     const view = (await table()).closest('[data-dataview]') as HTMLElement;
     // "web" is only in the raw channel: the shown word is "Browser". 8 of the 9 sign-ins came in through web.
-    await userEvent.type(within(view).getByRole('searchbox'), 'web');
+    expect(within(view).getByRole('searchbox')).toHaveValue('web');
     await waitFor(async () => expect(await bodyRows()).toHaveLength(6), SLOW);
     await userEvent.click(within(view).getByRole('button', { name: 'Show more' }));
     await waitFor(async () => expect(await bodyRows()).toHaveLength(8), SLOW);
@@ -58,9 +59,7 @@ describe('security history: Through', () => {
   });
 
   it('the search finds a sign-in by the shown word', async () => {
-    await renderPage(page);
-    const view = (await table()).closest('[data-dataview]') as HTMLElement;
-    await userEvent.type(within(view).getByRole('searchbox'), strings['s.ch.cli']);
+    await renderPage(page, { path: `/account?histq=${encodeURIComponent(strings['s.ch.cli'])}` });
     await waitFor(async () => expect(await bodyRows()).toHaveLength(1), SLOW);
     expect(within(await table()).getByText(strings['s.ch.cli'])).toBeInTheDocument();
   });

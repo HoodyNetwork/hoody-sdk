@@ -4,14 +4,15 @@
 // while the count is unknown, or when the reader fails to load or throws. A new count redraws the same link (focus on
 // it stays). On the collapsed rail the count is in the tooltip, never an alert dot.
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
+import { render } from './oneColumn.testkit';
 import userEvent from '@testing-library/user-event';
 import { use, useSyncExternalStore } from 'react';
 import { describe, expect, it } from 'vitest';
 import { definePage, type NavCount, type PageManifest } from '@kit/page';
 import { ShellDataProvider } from './context';
 import { PagesProvider } from './pageLinks';
-import { Sidebar } from './Sidebar';
+import { Sidebar } from './oneColumn.testkit';
 
 const boardStrings = {
   title: 'Board',
@@ -221,7 +222,7 @@ describe('the Board count on its menu item', () => {
     expect(boardLink()).toHaveAccessibleName('Board, 4 programs');
     expect(boardLink().querySelector('.railDot')).toBeNull();
     for (let i = 0; i < 10 && document.activeElement !== boardLink(); i += 1) await user.tab();
-    await waitFor(() => expect(screen.getByRole('tooltip')).toHaveTextContent('Board4 programs on this Board'));
+    await waitFor(() => expect(screen.getByRole('tooltip')).toHaveTextContent('Board 4 programs on this Board'));
   });
 
   // A reader may say what the count is of (Schedules: which ones a Bot made). The words are for the tooltip alone.
@@ -235,7 +236,8 @@ describe('the Board count on its menu item', () => {
     expect(boardLink()).toHaveAccessibleName('Board, 3 programs');
     for (let i = 0; i < 10 && document.activeElement !== boardLink(); i += 1) await user.tab();
     const tip = await screen.findByRole('tooltip');
-    expect(tip).toHaveTextContent(want.join(''));
+    // All of it in this order; the tip's head and its lines are apart by a space or by their own line.
+    expect((tip.textContent ?? '').replace(/\s+/g, '')).toBe(want.join('').replace(/\s+/g, ''));
     act(() => c.set({ total: 0, lines: ['web: shows the shop'] }));
     expect(document.body.textContent).not.toContain('shows the shop');
     expect(boardLink()).toHaveAccessibleName('Board');

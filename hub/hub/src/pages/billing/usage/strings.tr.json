@@ -1,0 +1,23 @@
+{
+  "full": "{{server}}, {{lane}} kotasını tüketti.",
+  "fullMany": "{{count}} kota tükendi, ilki {{server}} sunucusundaki {{lane}} kotası.",
+  "high": "{{server}}, {{lane}} kotasının %{{pct}} kadarını kullandı.",
+  "room": "Tüm sunucularınızda kalan yapay zeka kotası var.",
+  "roomOne": "{{server}} sunucusunda kalan yapay zeka kotası var.",
+  "roomRead": "Okunabilen tüm sunucularda kalan yapay zeka kotası var.",
+  "unread": "Sunucularınızın hiçbiri şu anda okunamadı.",
+  "back": "Kullanım {{time}} civarında azalır.",
+  "backFirst": "İlk olarak bu kullanım {{time}} civarında azalır.",
+  "own": "Kendi yapay zeka planınızı kullanın",
+  "lane.chat": "sohbet",
+  "lane.decisions": "başlıklar ve hızlı kontroller",
+  "lane.search": "web araması",
+  "lane.speech": "konuşma",
+  "lane.transcription": "yazıya döküm",
+  "empty": "Her sunucu kendi yapay zeka kotasıyla gelir.",
+  "emptyWhy": "Bir sunucunuz olduğunda, üzerindeki Bot'ların ve kodlama ajanlarının ne kadar kullanım yaptığını (örneğin sohbet kotasının %40'ını) ve kullanımın ne zaman azalacağını burada görürsünüz.",
+  "servers": "Her sunucunun kullanımı",
+  "until": "Bitiş: {{time}}",
+  "notHere": "Burada değil",
+  "readAt": "Okunma: {{time}}"
+}

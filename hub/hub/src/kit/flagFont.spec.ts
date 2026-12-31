@@ -173,7 +173,7 @@ test.describe('country flags draw with the Hub flag face, wide', () => {
   test.use({ viewport: { width: 1920, height: 1000 } });
   test('guide: the server in On this computer', async ({ page }) => {
     await gotoHub(page, '/guide');
-    const rail = page.getByRole('complementary', { name: 'On this computer' });
+    const rail = page.getByRole('complementary', { name: 'On atlas' });
     await expect(rail.getByRole('link', { name: '🇸🇬 n12 Singapore' })).toBeVisible();
     expect(await drawnFlags(page, 'guide: the rail', rail)).toEqual([1]);
   });

@@ -2,8 +2,8 @@
 // in waiting_delegates) needs the person as much as one that asks by itself: the count above the list, its filter, the card's
 // words and button, the list's row and Home's widget all say so. And a Bot's last activity: a time, never (null), or not told.
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
-import { localSetting } from '@core';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { ALL_BOTS, forgetNarrow, narrowRow, renderCards, renderNarrow } from './list.testkit';
 import page from './page';
 import { rowOf, type BotRow } from './data';
 import { listSummary, needsYou, widgetRows } from './logic';
@@ -12,7 +12,7 @@ import strings from './strings.en.json';
 beforeAll(async () => {
   await import('./view');
 }, 30000);
-afterEach(() => void localSetting('hub.v3.table.present.bots').set(null));
+afterEach(forgetNarrow);
 
 const CHIEF = 'c-atlas~a1b2c3d4e5f60718293a4b5c~chief';
 const ONE = strings['bg.waiting_one'].replace('{{count}}', '1');
@@ -20,7 +20,7 @@ const wire = (over: Record<string, unknown> = {}): BotRow =>
   rowOf({ id: 'a', uid: 'u', name: 'A', role: '', realm: 'global', model: '', queued: 0, turn_running: false, pending_gate: null, channels: [], open_delegates: 2, working_delegates: 2, waiting_delegates: 1, ...over }, 'c');
 const table = () => screen.findByRole('table', { name: strings.title });
 const chiefCard = async () => within(await table()).findByRole('row', { name: /Chief/ });
-const needsCount = () => within(document.querySelector(`dl[aria-label="${strings['strip.label']}"]`) as HTMLElement).getByRole('button', { name: new RegExp(`^\\d+ ${strings['strip.needs']}`), description: strings['strip.showNeeds'] });
+const needsCount = () => within(screen.getByRole('tablist', { name: strings['strip.label'] })).getByRole('tab', { name: new RegExp(`^${strings['strip.needs']}`) });
 
 describe('the row of a Bot whose task waits', () => {
   it('needs you and is counted, once; tasks at work alone, or a Bot another program serves, are not', () => {
@@ -57,24 +57,28 @@ describe('what the row keeps of the Bot itself', () => {
 
 describe('the Bots page while a Bot\'s task waits', () => {
   it('a Bot that waits only for its tasks offers no Stop (it has no turn of its own)', async () => {
-    await renderPage(page, { state: 'tasksWaiting' });
+    await renderCards(page, { state: 'tasksWaiting' });
     await userEvent.click(within(await chiefCard()).getByRole('button', { name: /actions/i }));
     const menu = await screen.findByRole('menu');
     expect(within(menu).getByRole('menuitem', { name: strings['bot.settings'] })).toBeInTheDocument();
     expect(within(menu).queryByRole('menuitem', { name: strings['bot.stopMenu'] })).toBeNull();
   });
-  it('groups that ask to be let in do not hide the tasks beside an open Bot', async () => {
-    await renderPage(page, { state: 'tasksAndGroupsWaiting', path: `/bots?sel=${encodeURIComponent(CHIEF)}` });
-    await act(async () => void localSetting('hub.v3.table.present.bots').set('list'));
-    await screen.findByRole('heading', { level: 2, name: 'Chief' });
-    const cells = [...(document.querySelector('[data-rail]') as HTMLElement).querySelectorAll<HTMLElement>('td[class*="listCell"]')];
-    const chief = cells.find((td) => td.querySelector('[class*="listPrimary"]')?.textContent?.trim() === 'Chief');
-    expect(chief?.textContent).toContain(ONE);
-    // Its computer stays on the line: nothing empty stands there in place of the groups.
-    expect(within(chief as HTMLElement).getByText('atlas')).toBeVisible();
+  it('groups that ask to be let in do not hide the tasks', async () => {
+    await renderCards(page, { state: 'tasksAndGroupsWaiting' });
+    const chief = await chiefCard();
+    expect(chief.textContent).toContain(ONE);
+    // Its computer stays on the card: nothing empty stands there in place of the groups.
+    expect(within(chief).getByText('atlas')).toBeVisible();
+  });
+  it('nor in the narrow list: the row says them, and its computer stays on the line', async () => {
+    await renderNarrow(page, { state: 'tasksAndGroupsWaiting' });
+    const chief = narrowRow('Chief');
+    expect(chief.textContent).toContain(ONE);
+    // By itself, for the eye too: with the groups in its place the name is only in the words for a screen reader.
+    expect(within(chief.querySelector<HTMLElement>('[class*="railMeta"]')!).getByText('atlas')).toBeVisible();
   });
   it('counts it under Need you, and the filter shows it', async () => {
-    const { router } = await renderPage(page, { state: 'tasksWaiting' });
+    const { router } = await renderCards(page, { state: 'tasksWaiting' });
     await table();
     // Ledger is paused at its limit; Chief's task waits.
     expect(needsCount().textContent).toContain('2');
@@ -86,21 +90,22 @@ describe('the Bots page while a Bot\'s task waits', () => {
     });
   });
   it('its card says that a task waits, never only that one is active, and Answer opens the Bot\'s tasks', async () => {
-    const { router } = await renderPage(page, { state: 'tasksWaiting' });
+    const { router } = await renderCards(page, { state: 'tasksWaiting' });
     const chief = await chiefCard();
     expect(chief.textContent).toContain(ONE);
     expect(chief.textContent).not.toContain(strings['bg.active_other'].replace('{{count}}', '2'));
     await userEvent.click(within(chief).getByRole('button', { name: strings['row.answerName'].replace('{{name}}', 'Chief') }));
     await waitFor(() => expect(router.state.location.search).toMatchObject({ sel: CHIEF, tab: 'work' }));
   });
-  it('the rows beside an open Bot say Needs you', async () => {
-    await renderPage(page, { state: 'tasksWaiting', path: `/bots?sel=${encodeURIComponent(CHIEF)}` });
-    await act(async () => void localSetting('hub.v3.table.present.bots').set('list'));
+  it('its row in the table says Needs you, and an open Bot has no second list beside it', async () => {
+    const { router } = await renderPage(page, { state: 'tasksWaiting', path: ALL_BOTS });
+    const chief = await within(await table()).findByRole('row', { name: /Chief/ });
+    expect(chief.textContent).toContain(strings['status.needsYou']);
+    // The menu at the left is the one list of Bots: the open Bot takes the whole page.
+    act(() => router.history.push(`/bots?sel=${encodeURIComponent(CHIEF)}`));
     await screen.findByRole('heading', { level: 2, name: 'Chief' });
-    const cells = [...(document.querySelector('[data-rail]') as HTMLElement).querySelectorAll<HTMLElement>('td[class*="listCell"]')];
-    const chief = cells.find((td) => td.querySelector('[class*="listPrimary"]')?.textContent?.trim() === 'Chief');
-    expect(chief?.textContent).toContain(strings['status.needsYou']);
-    expect(chief?.textContent).toContain(ONE);
+    expect(document.querySelector('[data-rail]')).toBeNull();
+    expect(screen.queryByRole('table', { name: strings.title })).toBeNull();
   });
 });
 
@@ -112,7 +117,7 @@ describe('a Bot\'s last activity', () => {
     expect(wire({ last_activity: '' }).lastActivityAt).toBeUndefined();
   });
   it('not told: the card never says "Ready for the first message"', async () => {
-    await renderPage(page, { state: 'activityUnknown' });
+    await renderCards(page, { state: 'activityUnknown' });
     // An idle Bot of the first page.
     const iris = await within(await table()).findByRole('row', { name: /Iris/ });
     expect(iris.textContent).toContain(strings['status.idle']);

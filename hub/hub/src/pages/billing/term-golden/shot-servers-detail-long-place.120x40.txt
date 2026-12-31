@@ -1,39 +1,39 @@
- ▐━┓ HOODY HUB            Plans & Billing                        ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │   Plans   Bare metal   Wallet & usage   Documents
- Computers             │  ────────━━━━━━━━━━━━─────────────────────────────────────────────────────────────────────────
+ ▐━┓ HOODY HUB            Billing                                ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │   Wallet & usage   Plans   Bare metal   Documents
+ Computers             │  ─────────────────────────━━━━━━━━━━━━────────────────────────────────────────────────────────
  Files                 │
- Bots                  │  │ ✗ Bright Lynx: On hold — deleted in 6 days (Nov 17, 2026 UTC)                    [Pay now]
- Email               3 │  ‹ Plans & Billing  Esc
- Domains               │  AMD EPYC 7443P  ● Pre-order                                                                 █
- Board                 │  Newcastle upon Tyne, North East England, United Kingdom · delivered in about 3 days         █
- Demo                  │                                                                                              █
- Vault                 │                                                                                              █
-                       │  Choose a rental period                                                                      █
-On atlas ▾             │  Term                                                                                        █
- Programs              │  (•) $178 for 30 days                                                            $149 / month█
- Schedules             │  ( ) $419 for 90 days                                               $139.67 / month  Save 6% █
- Scripts               │  Rental                                                                                  $149█
- Logs                  │  One-time setup                                                                           $29█
- Tunnels               │  ────────────────────────────────────────────────────────────────────────────────────────────█
- Notes                 │  Total first payment                                                                     $178█
- AI    Waiting for you │  Billed every 30 days.                                                                       █
- VMs                   │  The setup fee is paid once. Renewals cost the rental only.                                  █
-                       │  Delivery        Delivered within about 3 days of payment. Then about 30 minutes of setup.   █
-                       │  After the term  Held 14 days after the term. After the hold the server is released and its  █
-                       │                  data is deleted.                                                            ▀
+ Bots                2 │  │ ! Bright Lynx is on hold. Deleted after Nov 17, 2026 if not paid.                 Pay now
+ Email               3 │  ‹ Billing  Esc
+ Addresses             │  AMD EPYC 7443P  ● Pre-order                                                                 █
+ Apps                  │  Newcastle upon Tyne, North East England, United Kingdom · delivered in about 3 days         █
+ Board                 │                                                                                              █
+ Browsers              │                                                                                              █
+ Demo                  │  Choose a rental period                                                                      █
+ Vault                 │  Term                                                                                        █
+                       │  (•) $178 for 30 days                                                            $149 / month█
+On atlas ▾             │  ( ) $419 for 90 days                                               $139.67 / month  Save 6% █
+ Programs              │  Rental                                                                                  $149█
+ Schedules             │  One-time setup                                                                           $29█
+ Scripts               │  ────────────────────────────────────────────────────────────────────────────────────────────█
+ Logs                  │  Total first payment                                                                     $178█
+ Tunnels               │  Billed every 30 days.                                                                       █
+ Notes                 │  The setup fee is paid once. Renewals cost the rental only.                                  █
+ AI    Waiting for you │  Delivery        Delivered within about 3 days of payment. Then about 30 minutes of setup.   █
+ VMs                   │  After the term  Held 14 days after the term. Its computers run for the first 24 hours, then █
+                       │                  they are stopped until you extend the rental. After the hold the server is  ▀
+                       │                  released and its data is deleted.
                        │
                        │  CPU                Memory    Storage             Bandwidth
-                       │  24 / 48            256 GB    3.84 TB             1 Gbit/s
-Account                │  cores / threads              2 × 1.92 TB NVMe    Unlimited traffic
-▌Plans & Billing       │
+Account                │  24 / 48            256 GB    3.84 TB             1 Gbit/s
+▌Billing               │  cores / threads              2 × 1.92 TB NVMe    Unlimited traffic
  Referrals             │
- Keys and tokens       │  Memory
- API                   │  Size and type  256 GB
- Notifications      26 │
+ Keys and tokens       │
+ API                   │  Memory
+ Notifications      17 │  Size and type  256 GB
  Account               │
-                       │  Storage
- + Rent servers        │  Disks        2 × 1.92 TB NVMe
- Guide                 │  Drives       PCIe, Micron 7450
+                       │
+ + Rent servers        │  Storage
+ Guide                 │  Disks        2 × 1.92 TB NVMe
  Support             2 │  ─────────────────────────────────────────────────────────────────────────────────────────────
                        │  $178 for 30 days                                                       Your balance covers it
 hub.example.test       │                                                                        Reserve this pre-order

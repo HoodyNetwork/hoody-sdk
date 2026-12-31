@@ -10,7 +10,7 @@
  Vault                │   AI                                                                     │           7.3 GB  ⋯█
                       │   Plans & Billing                                                        │            11 GB  ⋯█
 On atlas ▾            │   Guide                                                                  │            15 GB  ⋯█
- Programs             │   Programs                                                           g p │            18 GB  ⋯█
+ Programs & apps      │   Programs & apps                                                    g p │            18 GB  ⋯█
  Schedules            │   Computers                                                          g c │            22 GB  ⋯█
  Scripts              │   Schedules                                                          g s │            26 GB  ⋯█
  Logs                 │   Support                                                                │            29 GB  ⋯█

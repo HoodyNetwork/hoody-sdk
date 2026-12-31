@@ -10,7 +10,7 @@
  Vault                 │                                                                                       [copy] █
                        │   [ 0061 ] boot step 61                                                                      █
 On atlas ▾             │   [ 0062 ] boot step 62
- Programs              │   [ 0063 ] boot step 63
+ Programs & apps       │   [ 0063 ] boot step 63
  Schedules             │   [ 0064 ] boot step 64
  Scripts               │   [ 0065 ] boot step 65
  Logs                  │   [ 0066 ] boot step 66

@@ -1,7 +1,7 @@
 // ScheduleField: one labelled field on the shared cron preset model. Each kind writes its exec expression; a saved
 // expression that is not exactly a preset reads as custom and is never rewritten; the next runs are calculated in UTC;
 // a SettingRow's name and help name and describe the whole group; the error sits on the part it is about.
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -74,7 +74,7 @@ describe('ScheduleField', () => {
     );
     const group = screen.getByRole('group', { name: 'Run on a schedule' });
     expect(group).toHaveAccessibleDescription('When the computer runs the script.');
-    expect(screen.getByRole('textbox', { name: strings.time })).toBeTruthy();
+    expect(screen.getByRole('button', { name: `08:00 ${strings.time}` })).toBeTruthy();
     expect(screen.getByRole('checkbox', { name: strings['day.1'] })).toBeTruthy();
   });
 
@@ -88,12 +88,22 @@ describe('ScheduleField', () => {
     expect(screen.getByRole('textbox', { name: strings.expr })).toHaveAccessibleDescription(expect.stringContaining('Not a schedule.'));
   });
 
-  it('says it is not valid while the time box holds text that is not a time', async () => {
+  it('says it is not valid while there is no time, and valid again with one', async () => {
     const onValid = vi.fn();
-    render(<ScheduleField label="S" value="0 8 * * *" onChange={() => undefined} onValid={onValid} now={NOW} />);
-    const time = screen.getByRole('textbox', { name: strings.time });
-    await userEvent.clear(time);
-    await userEvent.type(time, 'soon');
+    const onChange = vi.fn();
+    render(<ScheduleField label="S" value="0 8 * * *" onChange={onChange} onValid={onValid} now={NOW} />);
+    expect(onValid).toHaveBeenLastCalledWith(true);
+    const time = () => screen.getByRole('button', { name: (n) => n.includes(strings.time) });
+    await userEvent.click(time());
+    await userEvent.click(await screen.findByRole('button', { name: 'Clear' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(onValid).toHaveBeenLastCalledWith(false);
+    expect(time()).toHaveAccessibleDescription(strings.timeErr);
+    expect(onChange).not.toHaveBeenCalled();
+    await userEvent.click(time());
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Time' }), '09:30{Enter}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(onValid).toHaveBeenLastCalledWith(true);
+    expect(onChange).toHaveBeenLastCalledWith('30 9 * * *');
   });
 });

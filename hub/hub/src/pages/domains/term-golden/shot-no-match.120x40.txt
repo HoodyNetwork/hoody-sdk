@@ -10,7 +10,7 @@
  Vault                 │  / zzzz                     Filters ▾        0 domains  [Sort by]  [↻ Refresh]  View options ▾
                        │
 On atlas ▾             │
- Programs              │  · Nothing matches
+ Programs & apps       │  · Nothing matches
  Schedules             │    [Clear filters]
  Scripts               │
  Logs                  │

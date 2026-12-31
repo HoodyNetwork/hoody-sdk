@@ -3,14 +3,14 @@
  Computers             │
  Files                 │
  Bots                  │  What should we do?
- Email                 │
+ Email                 │  Give an agent a task, or just chat with a model.
  Domains               │
  Board                 │
- Demo                  │  · No computers in this realm
- Vault                 │    Show all realms to see every computer on this account, or to get one.
-                       │
-On this computer       │     Show all realms
- Programs              │
+ Demo                  │
+ Vault                 │  · No computers in this realm
+                       │    Show all realms to see every computer on this account, or to get one.
+On this computer       │
+ Programs & apps       │     Show all realms
  Schedules             │
  Scripts               │
  Logs                  │

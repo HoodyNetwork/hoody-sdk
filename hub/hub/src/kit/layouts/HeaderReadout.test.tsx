@@ -109,16 +109,21 @@ describe('HeaderReadout in a PageHeader', () => {
     );
     const g = group();
     const primary = screen.getByRole('button', { name: 'Add funds' });
-    expect(g.parentElement).toBe(primary.parentElement);
-    expect(g.nextElementSibling).toBe(primary);
+    // Each control has a place of its own in the row; between the two only the empty place of the page's questions.
+    const place = g.closest('.row > *')!;
+    const last = primary.closest('.row > *')!;
+    expect(place).toHaveClass('actions');
+    expect(last).toHaveClass('primary');
+    expect(place.parentElement).toBe(last.parentElement);
+    for (let el = place.nextElementSibling; el !== last; el = el!.nextElementSibling) expect(el).toBeEmptyDOMElement();
     expect(container.querySelector('header')?.contains(g)).toBe(true);
   });
 
-  it('the header keeps its actions to the plate top, and on a narrow header gives them a whole line of one row', () => {
+  it('the header keeps its actions to the plate top, and where the title leaves them no room they get a line of their own', () => {
     const css = readFileSync(join(__dirname, 'PageHeader.module.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     expect(css).toMatch(/\.actions:has\(> \[data-header-readout\]\) \{\s*align-items: flex-start;\s*\}/);
-    const narrow = css.slice(css.indexOf('@container pagehead (width < 600px)'));
-    expect(narrow).toMatch(/\.row > \.actions:has\(> \[data-header-readout\]\) \{\s*flex: 1 1 100%;\s*flex-wrap: nowrap;/);
+    expect(css).toMatch(/\.row\[data-crowded\] > :is\(\.actions, \.meta\) \{\s*order: 1;/);
+    expect(css).toMatch(/\.row\[data-crowded\] > \.actions \{\s*min-inline-size: 0;\s*max-inline-size: 100%;\s*flex-wrap: wrap;/);
   });
 
   it('the plate is as tall as the button beside it on every pointer: a button height, raised to the touch size with it', () => {

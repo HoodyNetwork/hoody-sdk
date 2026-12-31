@@ -1,18 +1,23 @@
 // The tunnel inspector shows one address and its session.
 // The peer stays masked until Show and is absent for shared access.
-import { hostEnv } from '@core';
-import { AddressField, Band, CodeLine, DetailPage, FaqLink, Facts, InlineActions, Notice, SettingRow, Stack, StatusPill, SubSection, TextButton, When, Why, formatNumber, formatRelative, useStrings, type Fact, type MenuEntry } from '@kit';
+import { hostEnv, type ComputerShownState } from '@core';
+import { AddressField, AddressText, Band, Button, CodeLine, ComputerStatePill, CopyButton, CountryFlag, DetailPage, Disclosure, FaqLink, Facts, InlineActions, Notice, PixelSign, QrButton, SettingRow, Stack, StatusPill, SubSection, TextButton, When, Why, formatNumber, formatRelative, openOutside, useStrings, type Fact, type MenuEntry, type RowActionEntry } from '@kit';
+import { Area, Areas } from '@kit/look';
 import { useState } from 'react';
 import type { SessionDisconnect } from '../disconnect';
 import { pageFaq } from '../faq';
 import { hostPort, maskIp, shortSession, type SessionGroup, type TunnelRow } from '../logic';
+import { useLinkWho } from '../../computers/links';
 import strings from '../strings.en.json';
 import { accessActions } from './access';
+import { Line } from './Row';
+import s from './Tunnels.module.css';
 
 /** Navigation callbacks for actions available from a tunnel row's inspector. */
 export interface DetailLinks {
   board?: ((port: number) => void) | undefined;
-  visits?: (() => void) | undefined;
+  /** The entry "Logs" of one shared port (logs/links.ts): the calls to its web address. */
+  logs?: ((port: number) => readonly RowActionEntry[]) | undefined;
   alias?: ((port: number) => void) | undefined;
   access?: (() => void) | undefined;
   keys?: (() => void) | undefined;
@@ -24,6 +29,10 @@ export interface DetailProps {
   group?: SessionGroup;
   /** The row's address: the web address (EXPOSE) or host:port inside the computer (PULL); '' for none. */
   address: string;
+  /** The computer's name. */
+  computer: string;
+  /** The computer's flag, its state and the way to it (the web page's own line). */
+  on?: { id: string; flag: string | null; state: ComputerShownState; open?: (() => void) | undefined };
   /** A reconnecting listener: when this tab first saw it. */
   seen: number | null;
   /** An account session (the connection address may show). */
@@ -38,19 +47,21 @@ export interface DetailProps {
 }
 
 /** Inspector detail for one shared tunnel address and its parent session. */
-export function Detail({ row, group, address, seen, showPeer, links, resetKey, stale = null, disconnect }: DetailProps) {
+export function Detail({ row, group, address, computer, on, seen, showPeer, links, resetKey, stale = null, disconnect }: DetailProps) {
   const t = useStrings(strings);
   const { byId } = pageFaq(t);
   // The connection address Show was pressed for, not a yes or no: the inspector stays open while the device drops and
   // comes back, and one that comes back from another address is masked until asked again.
   const [shownPeer, setShownPeer] = useState<string | null>(null);
   const port = row.port;
+  const name = { name: computer };
+  const kind = t(`kind.${row.kind}`, name);
   const title =
     port === null
-      ? t(`kind.${row.kind}`)
+      ? kind
       : row.kind === 'pull'
-        ? t('detail.titlePull', { port })
-        : t('row.title', { port, kind: t(`kind.${row.kind}`) });
+        ? t('detail.titlePull', { port, ...name })
+        : t('row.title', { port, kind });
   const peer = showPeer ? (group?.session.peer ?? null) : null;
   const shown = peer !== null && shownPeer === peer;
   const sessionId = group?.id ?? row.sessionId ?? null;
@@ -102,10 +113,13 @@ export function Detail({ row, group, address, seen, showPeer, links, resetKey, s
 
   const browser = hostEnv().browserPage === true;
   const web = row.kind === 'expose' && port !== null;
+  const log = (web && links.logs?.(port)) || [];
+  const openLog = log.find((x) => x !== '-');
+  const who = useLinkWho(on?.id, port, web);
   const topMenu: MenuEntry[] = [
     ...(address ? [{ id: 'copy', label: t('action.copy'), icon: 'copy' as const, copy: address, onAction: () => undefined }] : []),
     ...(web && links.board ? [{ id: 'board', label: t('action.board'), icon: 'board' as const, onAction: () => port !== null && links.board?.(port) }] : []),
-    ...(web && links.visits ? [{ id: 'visits', label: t('action.visits'), icon: 'logs' as const, onAction: links.visits }] : []),
+    ...log,
     ...(web && links.alias ? [{ id: 'alias', label: t('action.alias'), icon: 'link' as const, onAction: () => port !== null && links.alias?.(port) }] : []),
     ...(sessionId ? [{ id: 'copy-session', label: t('detail.copySession'), icon: 'copy' as const, copy: sessionId, onAction: () => undefined }] : []),
   ];
@@ -132,70 +146,135 @@ export function Detail({ row, group, address, seen, showPeer, links, resetKey, s
   // pill: `status.asOf` is made for a clock time.
   const staleWords = stale ? `${t('status.asOfPrefix')} ${formatRelative(stale.at)}` : '';
 
+  const placed = browser && port !== null && address !== '';
+  const statePill = stale && !browser ? (
+      <StatusPill tone="neutral" {...(sessionTip ? { tip: sessionTip } : {})}>
+        {staleWords}
+      </StatusPill>
+    ) : stale ? (
+      <StatusPill tone="neutral" {...(sessionTip ? { tip: sessionTip } : {})}>
+        {t('status.asOfPrefix')} <When at={stale.at} />
+      </StatusPill>
+    ) : dState === 'sending' || dState === 'closing' ? (
+      <StatusPill tone="warn" dot {...(sessionTip ? { tip: sessionTip } : {})}>
+        {t('disc.closing')}
+      </StatusPill>
+    ) : dState === 'still' ? (
+      <StatusPill tone="warn" {...(sessionTip ? { tip: sessionTip } : {})}>
+        {t('disc.still')}
+      </StatusPill>
+    ) : dState === 'pending' ? (
+      <StatusPill tone="neutral" {...(sessionTip ? { tip: sessionTip } : {})}>
+        {t('disc.pending')}
+      </StatusPill>
+    ) : dState === 'already' ? (
+      <StatusPill tone="neutral" {...(sessionTip ? { tip: sessionTip } : {})}>
+        {t('disc.already')}
+      </StatusPill>
+    ) : dState === 'failed' ? (
+      <StatusPill tone={d?.notSent ? 'warn' : 'danger'} {...(sessionTip ? { tip: sessionTip } : {})}>
+        {t(d?.notSent ? 'disc.notSent' : 'disc.failed')}
+      </StatusPill>
+    ) : row.reconnecting ? (
+      <StatusPill tone="warn" dot {...(sessionTip ? { tip: sessionTip } : {})}>
+        {t('status.reconnecting')}
+      </StatusPill>
+    ) : (
+      <StatusPill tone="ok" dot {...(sessionTip ? { tip: sessionTip } : {})}>
+        {t('status.connected')}
+      </StatusPill>
+    );
+
+  // Two cards: the address with who can open it, then the device behind it. One kind of line all through: its sign, its name,
+  // what it says under it, and its button at the one right edge.
+  const reach = placed ? (
+    <Area title={kind} sign={web ? 'web' : 'lock'}>
+      <div>
+        <div className={s.top}>
+          {statePill}
+          <span className={s.who}>{web ? who : t('reach.pull', { name: computer })}</span>
+          {web && links.access ? <Button size="sm" chip={false} aria-label={t('access.settings')} onPress={links.access}>{t('open.whoGo')}</Button> : null}
+        </div>
+        <div className={s.address}>
+          {web ? <AddressText url={address} className={s.url} /> : <bdi dir="ltr" className={s.url}>{address}</bdi>}
+          <span className={s.lineActs}>
+            <CopyButton text={address} label={t('action.copy')} />
+            {web ? <>
+              <Button size="sm" iconEnd="external" isDisabled={row.reconnecting} {...(row.reconnecting ? { disabledReason: t('open.away') } : {})} onPress={() => openOutside(address)}>{t('open.go')}</Button>
+              <QrButton url={address} name={t('web.label', { port })} size="sm" resetKey={resetKey} />
+            </> : null}
+          </span>
+        </div>
+        {on ? <Line sign="computer" label={t('open.computer')} value={<span className={s.where}><CountryFlag code={on.flag} computer={on.id}>{computer}</CountryFlag><ComputerStatePill state={on.state} id={on.id} /></span>}>
+          {on.open ? <Button size="sm" chip={false} onPress={on.open}>{t('open.computerGo')}</Button> : null}
+        </Line> : null}
+        {web && links.alias ? <Line sign="sign" label={t('open.name')} value={t('open.nameNone')}><Button size="sm" chip={false} onPress={() => links.alias?.(port)}>{t('open.nameGo')}</Button></Line> : null}
+        {web && links.board ? <Line sign="board" label={t('open.board')} value={t('open.boardWhy')}><Button size="sm" chip={false} onPress={() => links.board?.(port)}>{t('action.board')}</Button></Line> : null}
+        {web && openLog ? <Line sign="logs" label={t('open.visits')} value={t('open.visitsWhy', { name: t('row.port', { port }) })}><Button literal size="sm" chip={false} onPress={openLog.onAction}>{openLog.label}</Button></Line> : null}
+        {web && links.keys ? <Line sign="key" label={t('open.keys')} value={t('open.keysWhy')}><Button size="sm" chip={false} onPress={links.keys}>{t('access.keys')}</Button></Line> : null}
+        {web ? <div className={s.whyLine}><Why question={t('note.title')} faq={{ item: byId.notLoading, label: t('note.more') }}>{t('note.why', name)}</Why></div> : null}
+      </div>
+    </Area>
+  ) : null;
+  const device = (
+    <Area title={t('open.device')} sign="laptop">
+      <div>
+        {peer ? (
+          <Line sign="map" label={t('open.device.label')} value={shown ? peer : maskIp(peer)}>
+            <Button size="sm" chip={false} aria-label={t(shown ? 'from.hideLabel' : 'from.showLabel')} onPress={() => setShownPeer(shown ? null : peer)}>{t(shown ? 'from.hide' : 'from.show')}</Button>
+          </Line>
+        ) : null}
+        <Line sign="clock" label={t('open.held')} value={t('open.heldWhy')} />
+        {d?.canSend ? <Line sign="door" label={t('open.end')} value={t('open.endWhy')}><Button size="sm" variant="danger" onPress={d.onDisconnect}>{t('disc.action')}</Button></Line> : null}
+        {/* What only a programmer asks for: folded, never beside what one can do. */}
+        {group ? (
+          <div className={s.whyLine}>
+            <Disclosure title={t('open.details')}>
+              <Line sign="pulse" label={t('open.streams')} tip={t('open.streamsTip')} value={group.maxStreams === null ? formatNumber(group.session.streams) : t('open.streamsOf', { count: formatNumber(group.session.streams), max: formatNumber(group.maxStreams) })} />
+              {group.session.protocol ? <Line sign="plug" label={t('fact.protocol')} tip={t('open.protocolTip')} value={group.session.protocol} /> : null}
+            </Disclosure>
+          </div>
+        ) : null}
+      </div>
+    </Area>
+  );
+  const opened = (
+    <div className={s.open}>
+      {row.kind === 'idle' ? <Notice>{t('idle.line')}</Notice> : null}
+      {reach ? <Areas split="1-1">{reach}{device}</Areas> : device}
+    </div>
+  );
+
   return (
     <DetailPage
       {...(menu.length ? { menu } : {})}
       {...(notes ? { notice: notes } : {})}
       header={{
-        title,
-        meta: stale && !browser ? (
-          <StatusPill tone="neutral" {...(sessionTip ? { tip: sessionTip } : {})}>
-            {staleWords}
-          </StatusPill>
-        ) : stale ? (
-          <StatusPill tone="neutral" {...(sessionTip ? { tip: sessionTip } : {})}>
-            {t('status.asOfPrefix')} <When at={stale.at} />
-          </StatusPill>
-        ) : dState === 'sending' || dState === 'closing' ? (
-          <StatusPill tone="warn" dot {...(sessionTip ? { tip: sessionTip } : {})}>
-            {t('disc.closing')}
-          </StatusPill>
-        ) : dState === 'still' ? (
-          <StatusPill tone="warn" {...(sessionTip ? { tip: sessionTip } : {})}>
-            {t('disc.still')}
-          </StatusPill>
-        ) : dState === 'pending' ? (
-          <StatusPill tone="neutral" {...(sessionTip ? { tip: sessionTip } : {})}>
-            {t('disc.pending')}
-          </StatusPill>
-        ) : dState === 'already' ? (
-          <StatusPill tone="neutral" {...(sessionTip ? { tip: sessionTip } : {})}>
-            {t('disc.already')}
-          </StatusPill>
-        ) : dState === 'failed' ? (
-          <StatusPill tone={d?.notSent ? 'warn' : 'danger'} {...(sessionTip ? { tip: sessionTip } : {})}>
-            {t(d?.notSent ? 'disc.notSent' : 'disc.failed')}
-          </StatusPill>
-        ) : row.reconnecting ? (
-          <StatusPill tone="warn" dot {...(sessionTip ? { tip: sessionTip } : {})}>
-            {t('status.reconnecting')}
-          </StatusPill>
-        ) : (
-          <StatusPill tone="ok" dot {...(sessionTip ? { tip: sessionTip } : {})}>
-            {t('status.connected')}
-          </StatusPill>
-        ),
+        title: browser && port !== null ? t('row.port', { port }) : title,
+        // The head of every page: its sign, its name, one sentence.
+        ...(placed ? { leading: <PixelSign name={web ? 'web' : 'lock'} size={32} />, subtitle: t(web ? 'open.why.web' : 'open.why.inside', { name: computer }) } : {}),
+        meta: placed ? undefined : statePill,
       }}
     >
-      <Stack gap={5}>
+      {browser ? opened : <Stack gap={5}>
         {row.kind === 'expose' && port !== null && (
           <SubSection id="tunnel-web" title={t('col.address')}>
             <Stack gap={3}>
               <AddressField url={address} label={t('web.label', { port })} resetKey={resetKey} />
               <Why question={t('note.title')} faq={{ item: byId.notLoading, label: t('note.more') }}>
-                {t('note.why')}
+                {t('note.why', name)}
               </Why>
             </Stack>
           </SubSection>
         )}
         {/* Who can open it is a part of its own: its sentence always in view, the ways to change it right under it. */}
         {row.kind === 'expose' && port !== null && (
-          <SubSection id="tunnel-who" title={t('access.who')} description={t('access.line')}>
+          <SubSection id="tunnel-who" title={t('access.who')} description={who}>
             {accessActs.length > 0 && <InlineActions label={t('access.who')} actions={accessActs} />}
           </SubSection>
         )}
         {row.kind === 'pull' && port !== null && row.addr && (
-          <SubSection id="tunnel-inside" title={t('col.address')} description={t('pull.line')}>
+          <SubSection id="tunnel-inside" title={t('col.address')} description={t('pull.line', name)}>
             <CodeLine value={hostPort(row.addr, port)} copyLabel={t('action.copy')} />
           </SubSection>
         )}
@@ -221,7 +300,7 @@ export function Detail({ row, group, address, seen, showPeer, links, resetKey, s
             </Stack>
           </SubSection>
         )}
-      </Stack>
+      </Stack>}
     </DetailPage>
   );
 }

@@ -10,7 +10,7 @@
  Vault                 │ │ ! Delete hosts-link?                                         Esc × │
                        │ │ ────────────────────────────────────────────────────────────────── │      Kind ↑
 On atlas ▾             │ │ It is deleted from atlas.                                          │3 AM  Folder           ⋯
- Programs              │ │                                                                    │3 AM  Folder           ⋯
+ Programs & apps       │ │                                                                    │3 AM  Folder           ⋯
  Schedules             │ │ • Folder: /home/ada                                                │3 AM  Folder           ⋯
  Scripts               │ │ • It leads to /etc/hosts.                                          │3 AM  Text document    ⋯
  Logs                  │ │ • This is part of the computer's system. Deleting it can stop the  │3 AM  File             ⋯

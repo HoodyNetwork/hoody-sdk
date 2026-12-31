@@ -3,19 +3,20 @@
 // helper, the same Bot id asked again goes on and finishes.
 import { botKey } from '../logic';
 import { inTheirLanguage } from './add.logic';
-import { isShown, parseCatalogue, type ReadyBot } from './catalogue';
+import { HOODYS, isShown, parseCatalogue, type ReadyBot } from './catalogue';
 import type { AddInput, AddResult, AddStep, AddStepNews, CreateBotFromTemplate } from './create';
 import raw from './sample/catalogue.json';
-import type { ReadySample } from './sampleSeam';
+import { sampleHears, sampleMakes, type ReadySample } from './sampleSeam';
 
 const ALL = parseCatalogue(raw as unknown);
-const SAMPLE = ALL.filter((b) => isShown(b, true));
+// The sample's own versions are measured by nobody; a Bot people really have says here what its real one says, "Not tested yet" only where that is so.
+const SAMPLE = ALL.filter((b) => isShown(b, true)).map((b): ReadyBot => ({ ...b, measured: b.measured ?? HOODYS.find((h) => h.id === b.id)?.measured ?? null }));
 const AS_ON_LIVE = ALL.filter((b) => isShown(b, false));
 
 /** What a file of made/ holds for one of them: the same fields as the real one, with a few words in each. */
 function made(name: string): Promise<unknown> {
   if (name === 'shared') return Promise.resolve({ 'net.ts': "import { connect } from 'node:net';\n" });
-  const bot: ReadyBot | undefined = ALL.find((b) => b.slug === name);
+  const bot: ReadyBot | undefined = ALL.find((b) => b.slug === name) ?? HOODYS.find((b) => b.slug === name);
   if (!bot) return Promise.reject(new Error(`made/${name}.json is not there.`));
   return Promise.resolve({
     template: bot.id, version: bot.version, name: bot.title, role: bot.role,
@@ -94,7 +95,12 @@ export function samplePlay(state: () => { state: string | null; latency: string 
       if (result.state === 'unfinished') ids.add(id);
       return result;
     }
-    return done(input);
+    const of = ALL.find((b) => b.id === input.template) ?? HOODYS.find((b) => b.id === input.template);
+    const bot = sampleMakes({ id: input.botId, name: input.name, computerId: input.computerId, model: input.model, effort: input.effort ?? '', instructions: of ? `You are ${of.title}. ${of.line}` : '', yolo: of?.autoApprove === true, withLink: false });
+    if (!bot) return done(input);
+    // As the real helper: the first message is said for the person, and the Bot starts on it.
+    sampleHears(bot.botKey, input.template.endsWith('/site-guard') ? message(input) : inTheirLanguage('Please start.'));
+    return { state: 'ready', botKey: bot.botKey, programsMissing: [] };
   };
   return { bots: () => (state().state === 'readyNothing' ? AS_ON_LIVE : SAMPLE), made, create, agent: () => (state().state === 'readySignedOut' ? 'signedOut' : 'ready') };
 }

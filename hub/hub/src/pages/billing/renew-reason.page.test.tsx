@@ -1,4 +1,4 @@
-// Vitest: a subscription row's ⋯ menu says why its auto-renew item is disabled, in the page's own words: "still being
+// Vitest: an opened server says why its auto-renew switch is disabled, in the page's own words: "still being
 // saved" while this row's change is out; "may have gone through" once its answer is unknown, and for a change core
 // still holds from an earlier visit; the suspended account's words when banned. Core's auto-renew hook is faked at the
 // page's data seam as core behaves: during this tab's own send only `running` is set (the lock is busy, not held), and
@@ -9,6 +9,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import page from './page';
 import strings from './strings.en.json';
+import { pressRenew, renewable, renewOf } from './yourServers.testing';
 
 const fake = vi.hoisted(() => ({
   run: vi.fn(),
@@ -61,7 +62,7 @@ vi.mock('./data', async (orig) => {
   };
 });
 
-const REASONS = { busy: strings['subs.renewBusy'], unknown: strings.renewUnknown, banned: strings['mkt.suspended'] };
+const REASONS = { busy: strings['subs.renewBusy'], unknown: strings['servers.unconfirmed'], banned: strings['mkt.suspended'] };
 
 beforeEach(() => {
   fake.run.mockReset();
@@ -69,31 +70,31 @@ beforeEach(() => {
   fake.freeHold = () => undefined;
 });
 
-/** The n-th renewable row in the subscriptions list (carrying a ⋯ menu). */
+/** The n-th server of the list that has an auto-renew switch, by name. */
 async function nthRow(n: number) {
-  const table = await screen.findByRole('table', { name: strings['subs.heading'] });
-  const all = within(table).getAllByRole('row').filter((r) => within(r).queryByRole('button', { name: /row actions/i }) !== null);
+  const all = await renewable();
   expect(all.length).toBeGreaterThan(n);
-  return all[n] as HTMLElement;
+  return all[n] as string;
 }
 const firstRow = () => nthRow(0);
+/** The page's band; the button on top of the Wallet gives the same words as the reason it is disabled. */
+const unknownBand = () => waitFor(() => {
+  const bands = document.querySelectorAll('[data-band="renew-unknown"]');
+  expect(bands).toHaveLength(1);
+  expect(bands[0]).toHaveTextContent(strings.renewUnknown);
+});
 
-/** Clicks the auto-renew item inside the row's ⋯ menu. */
-async function clickRenew(row: HTMLElement) {
-  await userEvent.click(within(row).getByRole('button', { name: /row actions/i }));
-  const menu = await screen.findByRole('menu');
-  await userEvent.click(within(menu).getByRole('menuitem', { name: new RegExp(strings['subs.renewOn'], 'i') }));
+/** Turns the switch of the opened server on, and agrees to what the question names. */
+async function clickRenew(name: string) {
+  expect((await renewOf(name)).isOn).toBe(false);
+  await pressRenew(name);
+  await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: /^Turn on/ }));
 }
 
-/** Opens the row's ⋯ menu and returns its text with the auto-renew item's state. */
-async function renewItem(row: HTMLElement) {
-  await userEvent.click(within(row).getByRole('button', { name: /row actions/i }));
-  const menu = await screen.findByRole('menu');
-  const item = within(menu).getByRole('menuitem', { name: new RegExp(strings['subs.renewOn'], 'i') });
-  const out = { text: menu.textContent ?? '', disabled: item.getAttribute('aria-disabled') === 'true' };
-  await userEvent.keyboard('{Escape}');
-  await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
-  return out;
+/** Opens the server and returns what it says beside its switch, with the switch's state. */
+async function renewItem(name: string) {
+  const { says, locked } = await renewOf(name);
+  return { text: says, disabled: locked };
 }
 
 function onlyReason(text: string, want: keyof typeof REASONS) {
@@ -128,7 +129,7 @@ describe('auto-renew menu item: disabled reason', () => {
     await renderPage(page, { path: '/billing?view=wallet' });
     const row = await firstRow();
     await clickRenew(row);
-    await screen.findByText(strings.renewUnknown);
+    await unknownBand();
     const { text, disabled } = await renewItem(row);
     expect(disabled).toBe(true);
     onlyReason(text, 'unknown');
@@ -146,10 +147,10 @@ describe('auto-renew menu item: disabled reason', () => {
 
   it("two rows: A's answer unknown (its hold freed elsewhere), then B being sent: A may have gone through, B saving", async () => {
     fake.run.mockResolvedValueOnce({ outcome: 'pending' }).mockImplementationOnce(() => new Promise(() => undefined));
-    await renderPage(page, { path: '/billing?view=wallet' });
+    await renderPage(page, { state: 'many', path: '/billing?view=wallet' });
     const a = await nthRow(0);
     await clickRenew(a);
-    await screen.findByText(strings.renewUnknown);
+    await unknownBand();
     // The hold is freed elsewhere: core holds nothing now, but A's own answer is still unknown on this page.
     act(() => fake.freeHold());
     const b = await nthRow(1);

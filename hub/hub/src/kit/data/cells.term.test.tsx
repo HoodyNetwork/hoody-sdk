@@ -14,7 +14,7 @@ test('ProgressCell: a ten-block meter and the words; words alone without a total
   const f = await t.settle();
   expect(f).toMatch(/████████░░ 76% · 38 MB of 50 MB/);
   expect(f).toContain('5 B so far');
-  expect(f).toContain('! Outcome unknown');
+  expect(f).toContain('! May have gone through');
   expect(f).toMatch(/name *\nsub/);
   t.renderer.destroy();
   expect(progressWords({ done: null })).toBe('Starting');

@@ -1,4 +1,4 @@
-// Vitest: the script alert's link, followed, opens the Test tab of the script that answered, in its own exec folder
+// Vitest: the script alert's link, followed, opens the script that answered with its request over it, in its own exec folder
 // (folder 1, and default/3 at ?exec=3), so the answer shown there stays where the person left it.
 import { computerHandle, CoreQueryProvider, fixtureWorld } from '@core';
 import { renderPage, screen } from '@app/testing';
@@ -35,17 +35,18 @@ async function alertLinkFor(path: string): Promise<string> {
 
 describe('script alert link', () => {
   it.each([
-    ['folder 1', 'default', 'default/1/daily-digest.ts', 'Daily digest', false],
-    ['folder 3', 'folder3', 'default/3/inventory.ts', 'Inventory count', true],
-  ])('%s: the link opens that script on its Test tab', async (_n, state, path, heading, exec3) => {
+    ['folder 1', 'default', 'default/1/daily-digest.ts', 'Daily digest', false, '/daily-digest'],
+    ['folder 3', 'folder3', 'default/3/open-bugs.ts', 'Open bug count', true, '/open-bugs'],
+  ])('%s: the link opens that script with its request and answer', async (_n, state, path, heading, exec3, route) => {
     const to = await alertLinkFor(path);
     expect(to).toContain('tab=test');
     expect(to.includes('exec=3')).toBe(exec3);
     expect((world.alerts[0]![1] as { tag: string }).tag.includes('exec=3')).toBe(exec3);
     await renderPage(page, { state, path: to });
     expect((await screen.findAllByRole('heading', { name: heading }, { timeout: 8000 })).length).toBeGreaterThan(0);
-    const tabs = await screen.findAllByRole('tablist');
-    const test = tabs.flatMap((l) => within(l).queryAllByRole('tab', { name: strings['tab.test'] }))[0];
-    expect(test).toHaveAttribute('aria-selected', 'true');
+    // The request stands over the script in every view, addressed to this script; its answer has its own place beside the code.
+    const run = await screen.findByRole('region', { name: strings['bench.run'] });
+    expect(within(run).getByRole('textbox', { name: strings['test.address'] })).toHaveValue(route);
+    expect(screen.getByRole('heading', { name: strings['bench.answer'] })).toBeInTheDocument();
   });
 });

@@ -42,7 +42,7 @@ async function expectResponsiveBrowser(page: Page, session: number) {
 
 async function openPicker(page: Page) {
   await gotoHub(page, '/board');
-  await page.getByRole('button', { name: strings['board.addProgram'] }).first().click(); // reason: the empty slot and Board toolbar offer the same action
+  await page.getByRole('button', { name: strings['board.addProgram'], exact: true }).first().click(); // reason: the empty slot and Board toolbar offer the same action
   await page.getByRole('row', { name: /^atlas/ }).click();
   await page.getByRole('row', { name: /^Browser,/ }).click();
 }
@@ -89,7 +89,7 @@ test('both Recent shortcuts open the full browser display', async ({ page }) => 
   await expectResponsiveBrowser(page, 1);
   await page.setViewportSize({ width: 1440, height: 900 });
   await close();
-  await page.getByRole('button', { name: strings['board.addProgram'] }).first().click(); // reason: the empty slot and Board toolbar offer the same action
+  await page.getByRole('button', { name: strings['board.addProgram'], exact: true }).first().click(); // reason: the empty slot and Board toolbar offer the same action
   await page.getByRole('row', { name: /^browser-1/ }).click();
   await expectResponsiveBrowser(page, 1);
 });

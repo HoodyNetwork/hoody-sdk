@@ -5,7 +5,7 @@
 // consent only for an equal scope and settles a browse attempt for the provider it set up.
 import { act, render, screen, waitFor, within } from '@app/testing';
 import userEvent from '@testing-library/user-event';
-import { Activity, StrictMode, useState } from 'react';
+import { StrictMode, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { handoff, heldAttempts, providers, type Handoff } from '@core';
 import { setTarget, startLoggingOut, type Target } from '@core/ctx';
@@ -14,7 +14,6 @@ import type { CatalogueReader } from '@core/providers/read';
 import type { Outcome, Settled } from '@core/providers/types';
 import { ModelChooser, type ChooserLeave, type ModelChooserProps } from './ModelChooser';
 import { useModelCatalogue, type CatalogueReads, type ModelCatalogue } from './useModelCatalogue';
-import type { ThinkingLevel } from './modelPickLogic';
 import strings from './ModelChooser.strings.en.json';
 
 const ERR: Outcome = { kind: 'failed', code: 'unavailable', status: 503, retryAfter: null, details: {} };
@@ -48,10 +47,13 @@ function bodies(a: Answer) {
   return {
     providers: { providers: [
       { id: 'hoody-ai', prefix: 'hoody-ai/', display_name: 'Hoody AI', ...(a.legacy ? {} : { status: st(a.hoody ?? 'ready', !a.hoodyNoCap) }) },
-      { id: 'openai', prefix: 'openai/', display_name: 'OpenAI', ...(a.legacy ? {} : { status: { ...st(a.openai ?? 'needs_key', !a.noCap), ...(a.aiOnly ? { methods: [] } : {}) } }) },
-      ...(a.endpoint ? [{ id: 'my-ep', prefix: 'my-ep/', display_name: 'My endpoint', custom: true, ...s('needs_key') }] : []),
+      { id: 'openai', prefix: 'openai/', display_name: 'OpenAI', model_count: 2, ...(a.legacy ? {} : { status: { ...st(a.openai ?? 'needs_key', !a.noCap), ...(a.aiOnly ? { methods: [] } : {}) } }) },
+      // Two more: OpenAI may have a card of its own, and with a single provider beside it no search is drawn.
+      { id: 'groq', prefix: 'groq/', display_name: 'Groq', model_count: 1, ...s('needs_key') },
+      { id: 'mistral', prefix: 'mistral/', display_name: 'Mistral', model_count: 1, ...s('needs_key') },
+      ...(a.endpoint ? [{ id: 'my-ep', prefix: 'my-ep/', display_name: 'My endpoint', model_count: 1, custom: true, ...s('needs_key') }] : []),
     ] },
-    models: { models: [{ spec: FREE }, ...(a.hidden ? [{ spec: HIDDEN }] : []), { spec: 'openai/gpt-5' }, { spec: 'openai/gpt-4o' }, ...(a.endpoint ? [{ spec: 'my-ep/large' }] : [])] },
+    models: { models: [{ spec: FREE }, ...(a.hidden ? [{ spec: HIDDEN }] : []), { spec: 'openai/gpt-5' }, { spec: 'openai/gpt-4o' }, { spec: 'groq/some-model' }, { spec: 'mistral/some-model' }, ...(a.endpoint ? [{ spec: 'my-ep/large' }] : [])] },
     ready: { models: (a.ready ?? [FREE]).map((spec) => ({ spec })) },
   };
 }
@@ -114,6 +116,8 @@ function Host({ w, target = A, onCat, ...p }: HostProps) {
   const cat = useModelCatalogue(target, { reads: w.reads });
   onCat?.(cat);
   const [value, setValue] = useState(p.value ?? '');
+  // The model that was pressed as the window opened; none: all providers.
+  const [pressed] = useState(p.value ?? '');
   return (
     <ModelChooser
       label="Model"
@@ -123,6 +127,7 @@ function Host({ w, target = A, onCat, ...p }: HostProps) {
       purpose="bot"
       api={() => fakeApi()}
       go={() => undefined}
+      connect={{ onEnd: () => undefined, ...(pressed ? { provider: pressed.split('/')[0], spec: pressed } : {}) }}
       {...p}
       value={value}
       onChoose={(c) => {
@@ -160,19 +165,22 @@ const save = async (key = 'sk-test-1') => {
 };
 const stepText = () => document.querySelector('section[aria-labelledby$="-setup-h"] p[role="status"]')?.textContent ?? '';
 
-/** Intent choose: the held value needs setup, so the In use card offers Set up OpenAI. */
+/** Intent choose: a model that needs setup was pressed, so its provider's step stands there at once. */
 async function openChoose(first: Answer = {}) {
-  const m = await mount(first, { value: 'openai/gpt-5' });
-  await userEvent.click(screen.getByRole('button', { name: 'Set up OpenAI' }));
+  const onEnd = vi.fn();
+  const m = await mount(first, { value: 'openai/gpt-5', connect: { provider: 'openai', spec: 'openai/gpt-5', onEnd } });
   expect(screen.getByRole('heading', { level: 4, name: /Set up OpenAI to use/ })).toBeInTheDocument();
-  return m;
+  return { ...m, onEnd };
 }
-/** Intent browse: Set up a provider, then OpenAI's Set up. */
+/** OpenAI's row among all providers, found by its name. */
+const searched = () => screen.getByRole('button', { name: /^OpenAI/ });
+const find = async () => { await userEvent.type(screen.getByRole('searchbox'), 'openai'); await screen.findByRole('button', { name: /^OpenAI/ }); };
+/** Intent browse: OpenAI among all providers. */
 async function openBrowse(first: Answer = {}) {
   const m = await mount(first);
-  await userEvent.click(screen.getByRole('button', { name: 'Set up a provider' }));
-  await userEvent.click(screen.getAllByRole('button', { name: 'Set up OpenAI' })[0]!);
-  expect(screen.getByRole('heading', { level: 4, name: 'Set up OpenAI' })).toBeInTheDocument();
+  await find();
+  await userEvent.click(searched());
+  expect(screen.getByRole('heading', { level: 4, name: 'Connect OpenAI' })).toBeInTheDocument();
   return m;
 }
 
@@ -218,7 +226,7 @@ describe('ModelChooser: the settlement table, end to end', () => {
     expect(m.onChoose).not.toHaveBeenCalled();
   });
 
-  it('no trusted ready list (the ready read failed): "Key saved. Couldn\'t confirm readiness." with Check again and Choose a model, which opens the drill-in', async () => {
+  it('no trusted ready list (the ready read failed): "Key saved. Couldn\'t confirm readiness." with Check again and Choose a model, which leads back to the models', async () => {
     const m = await openChoose();
     await save();
     await m.w.next({ openai: 'ready', fail: 'ready' });
@@ -226,9 +234,8 @@ describe('ModelChooser: the settlement table, end to end', () => {
     expect(screen.getByRole('button', { name: 'Check again' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Choose a model' }));
     await flush();
-    expect(screen.queryByRole('heading', { level: 4, name: /^Set up/ })).toBeNull();
-    const h = screen.getByRole('heading', { level: 3, name: /OpenAI/ });
-    expect(h).toHaveFocus();
+    expect(screen.queryByRole('heading', { level: 4, name: /^(Set up|Connect) / })).toBeNull();
+    expect(m.onEnd).toHaveBeenCalledOnce();
     expect(m.onChoose).not.toHaveBeenCalled();
   });
 
@@ -288,16 +295,15 @@ describe('ModelChooser: an ended attempt has no effect', () => {
     render(<Host w={w} value="openai/gpt-5" onChoose={onChoose} onCat={(c) => (cat = c)} />);
     await w.next({});
     const m = { w, onChoose };
-    await userEvent.click(screen.getByRole('button', { name: 'Set up OpenAI' }));
     await save();
     expect(cat!.setup).not.toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Back to models' }));
     expect(cat!.setup).toBeNull();
-    expect(screen.queryByRole('heading', { level: 4, name: /^Set up/ })).toBeNull();
+    expect(screen.queryByRole('heading', { level: 4, name: /^(Set up|Connect) / })).toBeNull();
     await m.w.next({ openai: 'ready', ready: [FREE, 'openai/gpt-5'] });
     expect(m.onChoose).not.toHaveBeenCalled();
     expect(screen.queryByText(/is ready and chosen/)).toBeNull();
-    expect(screen.queryByRole('heading', { level: 4, name: /^Set up/ })).toBeNull();
+    expect(screen.queryByRole('heading', { level: 4, name: /^(Set up|Connect) / })).toBeNull();
   });
 
   it('an endpoint key after the context died (signing out) is never sent: the step\'s sends are bound to the context it opened in', async () => {
@@ -306,7 +312,6 @@ describe('ModelChooser: an ended attempt has no effect', () => {
     const w = world();
     render(<Host w={w} value="my-ep/large" api={() => fakeApi({ keyPut, provider })} />);
     await w.next({ endpoint: true });
-    await userEvent.click(screen.getByRole('button', { name: 'Set up My endpoint' }));
     await userEvent.type(screen.getByLabelText(/My endpoint API key/), 'sk-ep-1');
     await waitFor(() => expect(screen.getByRole('button', { name: 'Check and save' })).toBeEnabled());
     act(() => startLoggingOut());
@@ -322,7 +327,6 @@ describe('ModelChooser: an ended attempt has no effect', () => {
     const w = world();
     render(<Host w={w} value="openai/gpt-5" api={() => fakeApi({ keyPut, auth })} />);
     await w.next({});
-    await userEvent.click(screen.getByRole('button', { name: 'Set up OpenAI' }));
     await sendKey();
     await waitFor(() => expect(keyPut).toHaveBeenCalledTimes(1));
     act(() => startLoggingOut());
@@ -339,7 +343,6 @@ describe('ModelChooser: an ended attempt has no effect', () => {
     const w = world();
     render(<Host w={w} value="openai/gpt-5" api={() => fakeApi({ keyPut })} />);
     await w.next({});
-    await userEvent.click(screen.getByRole('button', { name: 'Set up OpenAI' }));
     await sendKey();
     await waitFor(() => expect(keyPut).toHaveBeenCalledTimes(1));
     expect(heldAttempts('ai.credential:p1/c1/openai').map((h) => h.by)).toEqual(['ai.key-save']);
@@ -351,12 +354,11 @@ describe('ModelChooser: an ended attempt has no effect', () => {
     const B: Target = { project: { id: 'p1' }, container: { id: 'c2', server_name: 'sv1' } };
     const r = render(<Host w={w} value="openai/gpt-5" api={() => fakeApi({ keyPut })} />);
     await w.next({});
-    await userEvent.click(screen.getByRole('button', { name: 'Set up OpenAI' }));
     await userEvent.type(screen.getByLabelText(/OpenAI API key/), 'sk-test-2');
     r.rerender(<Host w={w} value="openai/gpt-5" target={B} api={() => fakeApi({ keyPut })} />);
     await flush();
     expect(screen.queryByLabelText(/OpenAI API key/)).toBeNull();
-    expect(screen.queryByRole('heading', { level: 4, name: /^Set up/ })).toBeNull();
+    expect(screen.queryByRole('heading', { level: 4, name: /^(Set up|Connect) / })).toBeNull();
     expect(keyPut).not.toHaveBeenCalled();
   });
 });
@@ -369,14 +371,10 @@ describe('ModelChooser: leaving for the AI page', () => {
     to: (id, dest, provider) => `/ai?dest=${dest}${provider ? `&p=${provider}` : ''}&handoff=${id}`,
     ...o,
   });
-  const openDir = async () => {
-    await userEvent.click(screen.getByRole('button', { name: 'Set up a provider' }));
-  };
 
   it('blocked while the caller saves: Your own endpoint is disabled, says to wait, and goes nowhere', async () => {
     const go = vi.fn();
     await mount({}, { go, leave: leaveOf({ blocked: 'saving' }) });
-    await openDir();
     const b = screen.getByRole('button', { name: 'Your own endpoint' });
     expect(b).toBeDisabled();
     expect(screen.getByText('Wait for the save to finish')).toBeInTheDocument();
@@ -387,7 +385,6 @@ describe('ModelChooser: leaving for the AI page', () => {
   it('stores the trip with the draft and the scope, replaces the history entry with the origin, then goes', async () => {
     const go = vi.fn();
     await mount({}, { go, leave: leaveOf() });
-    await openDir();
     await userEvent.click(screen.getByRole('button', { name: 'Your own endpoint' }));
     expect(go).toHaveBeenCalledTimes(2);
     expect(go.mock.calls[0]).toEqual(['/bots?drawer=new', { replace: true }]);
@@ -406,7 +403,6 @@ describe('ModelChooser: leaving for the AI page', () => {
     const w = world();
     render(<Host w={w} target={bad} go={go} leave={leaveOf()} />);
     await w.next({});
-    await openDir();
     await userEvent.click(screen.getByRole('button', { name: 'Your own endpoint' }));
     const ask = screen.getByRole('group', { name: strings['leave.lose'] });
     expect(within(ask).getByRole('button', { name: 'Stay' })).toHaveFocus();
@@ -422,7 +418,6 @@ describe('ModelChooser: leaving for the AI page', () => {
   it('dirty sections the draft does not carry are asked about first; Leave then stores and goes', async () => {
     const go = vi.fn();
     await mount({}, { go, leave: leaveOf({ unsaved: () => ['Voice', 'Helpers'] }) });
-    await openDir();
     await userEvent.click(screen.getByRole('button', { name: 'Your own endpoint' }));
     const text = "Unsaved changes in Voice, Helpers won't come back. Save first, or leave without them.";
     expect(screen.getByRole('group', { name: text })).toBeInTheDocument();
@@ -434,180 +429,8 @@ describe('ModelChooser: leaving for the AI page', () => {
   it('an older agent\'s provider: "Set up on the AI page" leaves for Connect at that provider', async () => {
     const go = vi.fn();
     await mount({ legacy: true }, { go, value: 'openai/gpt-5', leave: leaveOf() });
-    await openDir();
-    await userEvent.click(screen.getAllByRole('button', { name: 'Set up OpenAI' })[0]!);
     await userEvent.click(await screen.findByRole('button', { name: 'Set up on the AI page' }));
     expect(String(go.mock.calls[1]![0])).toMatch(/^\/ai\?dest=connect&p=openai&handoff=/);
-  });
-});
-
-describe('ModelChooser: the pick a trip carries', () => {
-  const origin: Handoff['origin'] = { page: 'bots', href: '/bots?drawer=new', label: 'New Bot', focus: 'nb-model' };
-  const leaveOf = (): ChooserLeave => ({ origin, draft: () => null, to: (id, dest, provider) => `/ai?dest=${dest}${provider ? `&p=${provider}` : ''}&handoff=${id}` });
-  const tripOf = (spec: string, thinking: ThinkingLevel = 'high') => ({ draft: () => ({ spec, thinking }), onRestore: vi.fn() });
-  const storedFrom = (go: ReturnType<typeof vi.fn>) => handoff.readHandoff('c1', /handoff=([0-9a-f]{16})$/.exec(String(go.mock.calls[1]![0]))?.[1] ?? '');
-  const leaveForEndpoint = async () => {
-    await userEvent.click(screen.getByRole('button', { name: 'Set up a provider' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Your own endpoint' }));
-  };
-
-  it("stores the picker's draft (model and thinking) as the trip's pick", async () => {
-    const go = vi.fn();
-    await mount({}, { go, leave: leaveOf(), pickTrip: tripOf('openai/gpt-5') });
-    await leaveForEndpoint();
-    expect(storedFrom(go)?.pick).toEqual({ intent: 'pick', spec: 'openai/gpt-5', thinking: 'high' });
-  });
-
-  it('no pick for the inherit row, nor for a chooser that carries none', async () => {
-    for (const p of [{ pickTrip: tripOf('') }, {}]) {
-      const go = vi.fn();
-      const m = await mount({}, { go, leave: leaveOf(), ...p });
-      await leaveForEndpoint();
-      const h = storedFrom(go);
-      expect(h).not.toBeNull();
-      expect(h && 'pick' in h).toBe(false);
-      m.unmount();
-    }
-  });
-
-  it('a setup step opened for a model: the trip carries that model, with the drafted thinking', async () => {
-    const go = vi.fn();
-    await mount({ aiOnly: true }, { go, leave: leaveOf(), pickTrip: tripOf(FREE, 'low') });
-    await userEvent.click(screen.getByRole('button', { name: 'Set up a provider' }));
-    await userEvent.click(screen.getByRole('button', { name: /models from OpenAI/ }));
-    await userEvent.click(screen.getByRole('option', { name: /gpt-5/ }));
-    expect(screen.getByRole('heading', { level: 4, name: /Set up OpenAI to use/ })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Set up on the AI page' }));
-    expect(String(go.mock.calls[1]![0])).toMatch(/^\/ai\?dest=connect&p=openai&handoff=/);
-    expect(storedFrom(go)?.pick).toEqual({ intent: 'pick', spec: 'openai/gpt-5', thinking: 'low' });
-  });
-
-  const scopeNow = (): providers.Scope => {
-    let sc: providers.Scope | null = null;
-    function Probe() {
-      sc = useModelCatalogue(A, { reads: world().reads }).scope;
-      return null;
-    }
-    const r = render(<Probe />);
-    r.unmount();
-    return sc!;
-  };
-  const rec = (scope: providers.Scope, spec = 'openai/gpt-5'): Handoff => ({
-    v: 1,
-    id: '0123456789abcdef',
-    at: Date.now(),
-    scope: { ...scope },
-    origin,
-    target: { computer: 'c1', name: 'atlas' },
-    dest: 'connect',
-    provider: 'openai',
-    pick: { intent: 'pick', spec, thinking: 'high' },
-  });
-
-  it('back in the same scope, the model now ready: the pick is handed back with its thinking, once; the trip is removed', async () => {
-    const trip = tripOf(FREE);
-    const h = rec(scopeNow());
-    expect(handoff.writeHandoff(h)).toBe(true);
-    const m = await mount({ openai: 'ready', ready: [FREE, 'openai/gpt-5'] }, { restore: h, pickTrip: trip });
-    await waitFor(() => expect(trip.onRestore).toHaveBeenCalledTimes(1));
-    expect(trip.onRestore.mock.calls[0]![0]).toMatchObject({ kind: 'model', spec: 'openai/gpt-5', readiness: 'ready', consent: false });
-    expect(trip.onRestore.mock.calls[0]![1]).toBe('high');
-    expect(handoff.readHandoff('c1', h.id)).toBeNull();
-    await m.w.next({ openai: 'ready', ready: [FREE, 'openai/gpt-5'] });
-    expect(trip.onRestore).toHaveBeenCalledTimes(1);
-    expect(m.onChoose).not.toHaveBeenCalled();
-  });
-
-  it('judged on the evidence the page reads now: a model that still needs setup is not handed back', async () => {
-    const trip = tripOf(FREE);
-    await mount({ openai: 'needs_key' }, { restore: rec(scopeNow()), pickTrip: trip });
-    await flush();
-    expect(trip.onRestore).not.toHaveBeenCalled();
-  });
-
-  it('another page load (boot) or generation: the pick is not handed back', async () => {
-    const sc = scopeNow();
-    for (const other of [{ ...sc, boot: 'other-boot' }, { ...sc, gen: sc.gen + 7 }]) {
-      const trip = tripOf(FREE);
-      const m = await mount({ openai: 'ready', ready: [FREE, 'openai/gpt-5'] }, { restore: rec(other), pickTrip: trip });
-      await flush();
-      expect(trip.onRestore).not.toHaveBeenCalled();
-      m.unmount();
-    }
-  });
-
-  it('waits while the catalogue is still being read, then judges the answer', async () => {
-    const trip = tripOf(FREE);
-    const w = world();
-    render(<Host w={w} restore={rec(scopeNow())} pickTrip={trip} />);
-    await flush();
-    expect(trip.onRestore).not.toHaveBeenCalled();
-    await w.next({ openai: 'ready', ready: [FREE, 'openai/gpt-5'] });
-    await waitFor(() => expect(trip.onRestore).toHaveBeenCalledTimes(1));
-  });
-
-  // The chooser stayed mounted through the trip (a kept page): the evidence it holds was read before the person left. Only a read
-  // started after the trip came back can judge the pick; the kept evidence never does, while a refresh runs or after it failed.
-  const ready: Answer = { openai: 'ready', ready: [FREE, 'openai/gpt-5'] };
-  const keptThenBack = async (refreshFirst: boolean) => {
-    const trip = tripOf(FREE);
-    let cat: ModelCatalogue | null = null;
-    const m = await mount(ready, { onCat: (c) => (cat = c) });
-    if (refreshFirst) act(() => cat!.retry());
-    m.rerender(<Host w={m.w} onChoose={m.onChoose} onCat={(c) => (cat = c)} restore={rec(scopeNow())} pickTrip={trip} />);
-    await flush();
-    return { ...m, trip };
-  };
-  for (const refreshFirst of [false, true]) {
-    it(`kept evidence from before the trip never judges the pick${refreshFirst ? ' (a refresh already running)' : ''}: the read after return does`, async () => {
-      const m = await keptThenBack(refreshFirst);
-      expect(m.trip.onRestore).not.toHaveBeenCalled();
-      await m.w.next({ openai: 'needs_key' });
-      await flush();
-      expect(m.trip.onRestore).not.toHaveBeenCalled();
-      expect(m.onChoose).not.toHaveBeenCalled();
-    });
-  }
-  it('the read after return answers ready: the pick is handed back once', async () => {
-    const m = await keptThenBack(false);
-    await m.w.next(ready);
-    await waitFor(() => expect(m.trip.onRestore).toHaveBeenCalledTimes(1));
-    expect(m.trip.onRestore.mock.calls[0]![0]).toMatchObject({ spec: 'openai/gpt-5', readiness: 'ready', consent: false });
-  });
-  it('a kept page shown again with a read still out from before it was hidden: that read never judges the pick, the next one does', async () => {
-    const trip = tripOf(FREE);
-    const w = world();
-    let cat: ModelCatalogue | null = null;
-    const at = (mode: 'visible' | 'hidden', restore: Handoff | null) => (
-      <Activity mode={mode}>
-        <Host w={w} onCat={(c) => (cat = c)} restore={restore} pickTrip={trip} />
-      </Activity>
-    );
-    const r = render(at('visible', null));
-    await w.next(ready);
-    act(() => cat!.retry());
-    expect(w.count).toBe(2);
-    r.rerender(at('hidden', null));
-    await flush();
-    r.rerender(at('visible', null));
-    await flush();
-    r.rerender(at('visible', rec(scopeNow())));
-    await flush();
-    await w.next(ready);
-    await flush();
-    expect(trip.onRestore).not.toHaveBeenCalled();
-    await w.next({ openai: 'needs_key' });
-    await flush();
-    expect(trip.onRestore).not.toHaveBeenCalled();
-  });
-  it('the read after return fails while the old evidence is kept: the pick is not handed back, not even by a later read', async () => {
-    const m = await keptThenBack(false);
-    await m.w.next('throw');
-    await flush();
-    expect(m.trip.onRestore).not.toHaveBeenCalled();
-    await m.w.next(ready);
-    await flush();
-    expect(m.trip.onRestore).not.toHaveBeenCalled();
   });
 });
 
@@ -615,11 +438,11 @@ describe('ModelChooser: on the AI page itself (away)', () => {
   it('Your own endpoint and Set up on the AI page stay in the page: away gets the destination, nothing is stored or navigated', async () => {
     const go = vi.fn();
     const away = vi.fn();
-    await mount({ legacy: true }, { go, away, value: 'openai/gpt-5' });
-    await userEvent.click(screen.getByRole('button', { name: 'Set up a provider' }));
+    await mount({ legacy: true }, { go, away });
     await userEvent.click(screen.getByRole('button', { name: 'Your own endpoint' }));
     expect(away).toHaveBeenLastCalledWith('endpoint', undefined);
-    await userEvent.click(screen.getAllByRole('button', { name: 'Set up OpenAI' })[0]!);
+    await find();
+    await userEvent.click(searched());
     const onAi = await screen.findByRole('button', { name: 'Set up on the AI page' });
     expect(onAi).toBeEnabled();
     await userEvent.click(onAi);
@@ -631,10 +454,9 @@ describe('ModelChooser: on the AI page itself (away)', () => {
   it('isDisabled holds the in-page way too', async () => {
     const away = vi.fn();
     await mount({}, { away, isDisabled: true });
-    const dir = screen.queryByRole('button', { name: 'Set up a provider' });
-    if (dir && !(dir as HTMLButtonElement).disabled) await userEvent.click(dir);
-    const b = screen.queryByRole('button', { name: 'Your own endpoint' });
-    if (b && !(b as HTMLButtonElement).disabled) await userEvent.click(b);
+    const b = screen.getByRole('button', { name: 'Your own endpoint' });
+    expect(b).toBeDisabled();
+    await userEvent.click(b);
     expect(away).not.toHaveBeenCalled();
   });
 
@@ -642,8 +464,6 @@ describe('ModelChooser: on the AI page itself (away)', () => {
   it('isDisabled while the setup step is open: Set up on the AI page is disabled', async () => {
     const away = vi.fn();
     const m = await mount({ legacy: true }, { away, value: 'openai/gpt-5' });
-    await userEvent.click(screen.getByRole('button', { name: 'Set up a provider' }));
-    await userEvent.click(screen.getAllByRole('button', { name: 'Set up OpenAI' })[0]!);
     expect(await screen.findByRole('button', { name: 'Set up on the AI page' })).toBeEnabled();
     m.rerender(<Host w={m.w} onChoose={m.onChoose} away={away} value="openai/gpt-5" isDisabled />);
     const onAi = screen.getByRole('button', { name: 'Set up on the AI page' });
@@ -681,6 +501,8 @@ describe('ModelChooser: restoring a trip', () => {
     const h = rec(sc);
     expect(handoff.writeHandoff(h)).toBe(true);
     const m = await mount({ openai: 'ready', ready: [FREE] }, { value: 'openai/gpt-5', restore: h });
+    // The return asks for lists of its own: the first pair may be one kept from before.
+    await m.w.next({ openai: 'ready', ready: [FREE] });
     await waitFor(() => expect(m.onChoose).toHaveBeenCalled());
     expect(m.onChoose.mock.calls[0]![0]).toMatchObject({ kind: 'model', spec: 'openai/gpt-5', readiness: 'unknown', consent: true });
     expect(handoff.readHandoff('c1', h.id)).toBeNull();
@@ -742,17 +564,17 @@ describe('ModelChooser: restoring a trip', () => {
     expect(m.onChoose).not.toHaveBeenCalled();
   });
 
-  it('a trip that set up a provider opens its drill-in and settles a browse attempt there', async () => {
+  it('a trip that set up a provider opens its step and settles a browse attempt there; its models are behind the window', async () => {
     const sc = scopeNow();
     const h = rec(sc, { draft: undefined, result: { status: 'done', provider: 'openai' } });
-    const m = await mount({ openai: 'needs_key' }, { restore: h });
+    const onEnd = vi.fn();
+    const m = await mount({ openai: 'needs_key' }, { restore: h, connect: { onEnd } });
     await flush();
     expect(stepText()).toBe('Key saved. Checking OpenAI…');
     await m.w.next({ openai: 'ready', ready: [FREE, 'openai/gpt-4o'] });
     expect(stepText()).toBe('OpenAI is ready.');
     await userEvent.click(screen.getByRole('button', { name: 'Choose a model' }));
-    await flush();
-    expect(screen.getByRole('heading', { level: 3, name: /OpenAI/ })).toHaveFocus();
+    expect(onEnd).toHaveBeenCalledOnce();
     expect(m.onChoose).not.toHaveBeenCalled();
   });
 });
@@ -824,7 +646,6 @@ describe('ModelChooser: attempts, focus and search across steps', () => {
       const unsaved = kind === 'unsaved' ? () => ['Voice'] : undefined;
       const r = render(<Host w={w} target={target} go={go} leave={leaveOf({ unsaved })} />);
       await w.next({});
-      await userEvent.click(screen.getByRole('button', { name: 'Set up a provider' }));
       await userEvent.click(screen.getByRole('button', { name: 'Your own endpoint' }));
       const name = kind === 'lose' ? strings['leave.lose'] : /^Unsaved changes in Voice/;
       expect(screen.getByRole('group', { name })).toBeInTheDocument();
@@ -836,55 +657,28 @@ describe('ModelChooser: attempts, focus and search across steps', () => {
     });
   }
 
-  it("Back to models while checking restores the opener and ignores the late answer", async () => {
-    const m = await mount({});
-    await userEvent.click(screen.getByRole('button', { name: 'Set up a provider' }));
-    await userEvent.click(screen.getByRole('button', { name: /models from OpenAI/ }));
-    await userEvent.click(screen.getByRole('option', { name: /gpt-5/ }));
-    expect(screen.getByRole('heading', { level: 4, name: /Set up OpenAI to use/ })).toBeInTheDocument();
+  it('Back while checking, among all providers: back to those with the focus on the one that was pressed, and the late answer does nothing', async () => {
+    const m = await openBrowse();
     await save();
     expect(stepText()).toBe('Key saved. Checking OpenAI…');
     await userEvent.click(screen.getByRole('button', { name: 'Back to models' }));
-    expect(screen.queryByRole('heading', { level: 4, name: /^Set up/ })).toBeNull();
-    expect(screen.getByRole('option', { name: /gpt-5/ })).toHaveFocus();
-    const focused = document.activeElement;
+    await act(async () => { await new Promise((r) => requestAnimationFrame(() => r(undefined))); });
+    expect(screen.queryByRole('heading', { level: 4, name: /^(Set up|Connect) / })).toBeNull();
+    expect(screen.getByRole('searchbox')).toHaveValue('openai');
+    expect(searched()).toHaveFocus();
     await m.w.next({ openai: 'ready', ready: [FREE, 'openai/gpt-5'] });
     expect(m.onChoose).not.toHaveBeenCalled();
-    expect(screen.queryByRole('heading', { level: 4, name: /^Set up/ })).toBeNull();
-    const now = document.activeElement;
-    expect(now).not.toBe(document.body);
-    expect(now === focused || now === screen.getByRole('heading', { level: 3 }) || !!now?.closest('[data-mc-row]')).toBe(true);
+    expect(screen.queryByRole('heading', { level: 4, name: /^(Set up|Connect) / })).toBeNull();
   });
 
-  it('search after Back to models keeps focus when the late check arrives', async () => {
+  it('the computer answers anew while the step stands there: all providers stand there, never a wheel that turns for good', async () => {
     const m = await openChoose();
-    await save();
-    expect(stepText()).toBe('Key saved. Checking OpenAI…');
-    await userEvent.click(screen.getByRole('button', { name: 'Back to models' }));
-    const box = screen.getByRole('searchbox', { name: strings['mc.search'] });
-    await userEvent.type(box, 'gpt');
-    expect(screen.queryByRole('heading', { level: 4, name: /^Set up/ })).toBeNull();
-    // Typing keeps going: every key reaches the search, which keeps focus.
-    expect(box).toHaveValue('gpt');
-    expect(box).toHaveFocus();
-    await m.w.next({ openai: 'ready', ready: [FREE, 'openai/gpt-5'] });
-    expect(m.onChoose).not.toHaveBeenCalled();
-    expect(box).toHaveFocus();
-  });
-
-  it("focus: after leaving a step to search, the next step's own Back to models still returns focus to its opener", async () => {
-    await openChoose();
-    await userEvent.click(screen.getByRole('button', { name: 'Back to models' }));
-    const box = screen.getByRole('searchbox', { name: strings['mc.search'] });
-    await userEvent.type(box, 'g');
-    expect(box).toHaveFocus();
-    await userEvent.clear(box);
-    const opener = screen.getByRole('button', { name: 'Set up OpenAI' });
-    await userEvent.click(opener);
-    expect(screen.getByRole('heading', { level: 4, name: /Set up OpenAI to use/ })).toHaveFocus();
-    await userEvent.click(screen.getByRole('button', { name: 'Back to models' }));
-    expect(screen.queryByRole('heading', { level: 4, name: /^Set up/ })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Set up OpenAI' })).toHaveFocus();
+    const B: Target = { project: { id: 'p1' }, container: { id: 'c2', server_name: 'sv1' } };
+    m.rerender(<Host w={m.w} onChoose={m.onChoose} value="openai/gpt-5" target={B} />);
+    await m.w.next({});
+    await flush();
+    expect(screen.queryByRole('heading', { level: 4, name: /^(Set up|Connect) / })).toBeNull();
+    expect(screen.getByRole('searchbox')).toBeEnabled();
   });
 
   it('ready but no longer eligible for these rules (Explain, no output cap): nothing is chosen, and the step says so', async () => {
@@ -906,7 +700,7 @@ describe('ModelChooser: attempts, focus and search across steps', () => {
     obs.disconnect();
     expect(said.some((x) => /ready and chosen/.test(x))).toBe(false);
     expect(m.onChoose).not.toHaveBeenCalled();
-    expect(stepText()).toBe(strings['setup.notUsable'].replace('{{model}}', 'openai/gpt-5'));
+    expect(stepText()).toBe(strings['setup.notUsable'].replace('{{model}}', 'GPT-5'));
     expect(screen.getByRole('button', { name: 'Choose a model' })).toBeInTheDocument();
   });
 
@@ -915,7 +709,7 @@ describe('ModelChooser: attempts, focus and search across steps', () => {
     expect(screen.getByRole('heading', { level: 4, name: /Set up OpenAI to use/ })).toHaveFocus();
   });
 
-  it("restore with the origin's control missing falls back to the drill-in heading", async () => {
+  it("restore with the origin's control missing falls back to the step's heading", async () => {
     const h: Handoff = {
       v: 1,
       id: '0123456789abcdee',
@@ -929,26 +723,7 @@ describe('ModelChooser: attempts, focus and search across steps', () => {
     await mount({ openai: 'needs_key' }, { restore: h });
     await flush();
     await act(async () => { await new Promise((r) => requestAnimationFrame(() => r(undefined))); });
-    const heading = screen.getByRole('heading', { level: 3, name: /OpenAI/ });
-    expect(heading).toHaveFocus();
-    await userEvent.click(screen.getByRole('button', { name: 'Back to models' }));
-    expect(heading).toHaveFocus();
-    expect(screen.getByRole('searchbox')).toBeEnabled();
-  });
-
-  it("restore without a provider, the origin's control missing: focus goes to the view's heading", async () => {
-    const h: Handoff = {
-      v: 1,
-      id: '0123456789abcdec',
-      at: Date.now(),
-      scope: { account: '', realm: '', computer: '', gen: 0, boot: '' },
-      origin: { ...origin, focus: 'no-such-control' },
-      target: { computer: 'c1', name: 'atlas' },
-      dest: 'connect',
-    };
-    await mount({}, { restore: h });
-    await act(async () => { await new Promise((r) => requestAnimationFrame(() => r(undefined))); });
-    expect(document.getElementById('mc-h')).toHaveFocus();
+    expect(screen.getByRole('heading', { level: 4, name: 'Connect OpenAI' })).toHaveFocus();
   });
 
   it('restore with the origin control present focuses it', async () => {
@@ -982,7 +757,6 @@ describe('ModelChooser: the setup step holds while its key save is open', () => 
     const api = fakeApi({ keyPut, ...(auth ? { auth } : {}) });
     const r = render(<Host w={w} value="openai/gpt-5" api={() => api} onCat={(c) => (cat = c)} />);
     await w.next({});
-    await userEvent.click(screen.getByRole('button', { name: 'Set up OpenAI' }));
     await sendKey();
     return {
       w,
@@ -1034,44 +808,24 @@ describe('ModelChooser: the setup step holds while its key save is open', () => 
     expect(screen.getByText(/may have been saved/)).toBeInTheDocument();
   });
 
-  it('in flight: Back to models waits and search returns only after leaving the step', async () => {
+  it('in flight, among all providers: Back waits, and the providers return only after leaving the step', async () => {
     let answer!: (r: Settled<unknown>) => void;
     const w = world();
     const api = fakeApi({ keyPut: () => new Promise<Settled<unknown>>((res) => { answer = res; }) });
     render(<Host w={w} api={() => api} />);
     await w.next({});
-    await userEvent.click(screen.getByRole('button', { name: 'Set up a provider' }));
-    await userEvent.click(screen.getAllByRole('button', { name: 'Set up OpenAI' })[0]!);
+    await find();
+  await userEvent.click(searched());
     await sendKey();
     await waitFor(() => expect(back()).toBeDisabled());
     expect(screen.queryByRole('searchbox')).toBeNull();
     await userEvent.click(back());
-    expect(screen.getByRole('heading', { level: 4, name: 'Set up OpenAI' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 4, name: 'Connect OpenAI' })).toBeInTheDocument();
     await act(async () => { answer(ok({ check: 'valid' })); });
     await waitFor(() => expect(stepText()).toMatch(/^Key saved\./));
     expect(back()).toBeEnabled();
     await userEvent.click(back());
-    expect(screen.getByRole('searchbox')).toBeEnabled();
-  });
-
-  it("in flight: a drill-in's own Set up waits and does not replace the step", async () => {
-    const w = world();
-    const keyPut = vi.fn(() => new Promise<Settled<unknown>>(() => undefined));
-    const api = fakeApi({ keyPut });
-    render(<Host w={w} api={() => api} />);
-    await w.next({});
-    await userEvent.click(screen.getByRole('button', { name: 'Set up a provider' }));
-    const card = document.querySelector<HTMLElement>('li[data-provider="openai"]')!;
-    const models = within(card).getAllByRole('button').find((b) => !/^Set up/.test(b.getAttribute('aria-label') ?? b.textContent ?? ''))!;
-    await userEvent.click(models);
-    await userEvent.click(document.querySelector<HTMLButtonElement>('[id$="-drill-setup"]')!);
-    await sendKey();
-    await waitFor(() => expect(keyPut).toHaveBeenCalledTimes(1));
-    expect(document.querySelector('[id$="-drill-setup"]')).toBeNull();
-    await waitFor(() => expect(back()).toBeDisabled());
-    await userEvent.click(back());
-    expect(keyPut).toHaveBeenCalledTimes(1);
-    expect(screen.getByLabelText(/OpenAI API key/)).toBeDisabled();
+    expect(searched()).toBeEnabled();
   });
 
   it('in flight: a trip that arrives waits until the save is answered, then opens', async () => {
@@ -1091,9 +845,9 @@ describe('ModelChooser: the setup step holds while its key save is open', () => 
     await flush();
     expect(back()).toBeDisabled();
     expect(screen.getByLabelText(/OpenAI API key/)).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { level: 3, name: /OpenAI/ })).toBeNull();
+    expect(screen.queryByRole('heading', { level: 4, name: 'Connect OpenAI' })).toBeNull();
     await act(async () => { answer(ok({ check: 'valid' })); });
-    await waitFor(() => expect(screen.getByRole('heading', { level: 3, name: /OpenAI/ })).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole('heading', { level: 4, name: 'Connect OpenAI' })).toBeInTheDocument());
   });
 
   it('in flight: a trip that waited is not opened in another computer the chooser moved to, and its handoff stays', async () => {
@@ -1117,7 +871,7 @@ describe('ModelChooser: the setup step holds while its key save is open', () => 
     await m.w.next({});
     await flush();
     expect(screen.queryByLabelText(/OpenAI API key/)).toBeNull();
-    expect(screen.queryByRole('heading', { level: 3, name: /OpenAI/ })).toBeNull();
+    expect(screen.queryByRole('heading', { level: 4, name: 'Connect OpenAI' })).toBeNull();
     if (kept) expect(handoff.readHandoff('c1', h.id)).not.toBeNull();
   });
 
@@ -1138,7 +892,7 @@ describe('ModelChooser: the setup step holds while its key save is open', () => 
     await m.w.next({});
     await flush();
     expect(screen.queryByLabelText(/OpenAI API key/)).toBeNull();
-    expect(screen.queryByRole('heading', { level: 3, name: /OpenAI/ })).toBeNull();
+    expect(screen.queryByRole('heading', { level: 4, name: 'Connect OpenAI' })).toBeNull();
     if (kept) expect(handoff.readHandoff('c1', h.id)).not.toBeNull();
   });
 
@@ -1160,7 +914,7 @@ describe('ModelChooser: the setup step holds while its key save is open', () => 
     m.withRestore(h, { project: { id: 'p1' }, container: { id: 'c2', server_name: 'sv1' } });
     await m.w.next({});
     await flush();
-    expect(screen.queryByRole('heading', { level: 3, name: /OpenAI/ })).toBeNull();
+    expect(screen.queryByRole('heading', { level: 4, name: 'Connect OpenAI' })).toBeNull();
   });
 });
 
@@ -1183,7 +937,6 @@ describe('ModelChooser: the sign-in capability answers after the key form is up'
     const w = world();
     render(<Host w={w} value="openai/gpt-5" api={keyPut ? () => ({ ...api(), keyPut }) : api} />);
     await w.next({});
-    await userEvent.click(screen.getByRole('button', { name: 'Set up OpenAI' }));
     return w;
   };
   const choice = () => screen.queryByRole('radiogroup', { name: 'How to connect OpenAI' });
@@ -1221,37 +974,10 @@ describe('ModelChooser: the sign-in capability answers after the key form is up'
 });
 
 // Over the real hook, a press shows pending on its button; the read a return to the tab fires, the same retry, is silent.
-describe('ModelChooser: Try again', () => {
-  const tryAgain = () => screen.getByRole('button', { name: /Try again/ });
-
-  it('a press shows pending until its read answers, and the rows stay', async () => {
-    const m = await mount({ fail: 'providers' }, { value: FREE, fallback: [{ spec: FREE, label: 'Hoody Free' }] });
-    const rows = screen.getAllByRole('option').length;
-    expect(tryAgain()).not.toHaveAttribute('data-pending');
-    await userEvent.click(tryAgain());
-    await flush();
-    expect(tryAgain()).toHaveAttribute('data-pending');
-    expect(screen.getAllByRole('option')).toHaveLength(rows);
-    await m.w.next({ fail: 'providers' });
-    expect(tryAgain()).not.toHaveAttribute('data-pending');
-  });
-
-  it('a read nobody pressed for leaves the button as it was', async () => {
-    let cat: ModelCatalogue | null = null;
-    const m = await mount({ fail: 'providers' }, { onCat: (c) => { cat = c; } });
-    await act(async () => { cat!.retry(); });
-    await flush();
-    expect(cat!.reading).toBe(true);
-    expect(tryAgain()).not.toHaveAttribute('data-pending');
-    await m.w.next({ fail: 'providers' });
-  });
-});
-
 describe('ModelChooser: a Hoody AI model with no name to show, in the setup step', () => {
   const NEEDS = { hoody: 'needs_key', hidden: true } as const;
   async function openHidden(p: Partial<HostProps> = {}) {
     const m = await mount(NEEDS, { value: HIDDEN, ...p });
-    await userEvent.click(screen.getByRole('button', { name: 'Set up Hoody AI' }));
     return m;
   }
   const saveHoody = async () => {

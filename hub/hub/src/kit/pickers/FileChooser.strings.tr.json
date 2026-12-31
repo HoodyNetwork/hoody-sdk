@@ -19,6 +19,7 @@
   "fc.topAt": "En üst klasör ({{root}})",
   "fc.recentPlaces": "Son konumlar",
   "fc.recentFiles": "Son dosyalar",
+  "fc.recentGone": "{{name}} artık bu klasörde değil.",
   "fc.recentOn": "{{name}} ({{computer}} bilgisayarında)",
   "fc.where": "Klasörler",
   "fc.crumbsMore": "Aradaki klasörler",

@@ -198,5 +198,5 @@ export const SecuritySummary: typeof Web.SecuritySummary = ({ onOpen }) => {
   );
 };
 
-/** The sign-ins line belongs to the web's Security card: the terminal says it in its checklist. */
-export const SessionsLine: typeof Web.SessionsLine = () => <></>;
+/** The terminal has "End all other sessions" in its table's toolbar. */
+export const EndOthers: typeof Web.EndOthers = () => <></>;

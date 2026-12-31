@@ -69,11 +69,12 @@ export const Popover: typeof Web.Popover = ({ trigger, label, title, placement =
   const shown = givesWay ? cloneElement(trigger as ReactElement<{ hxFloor?: (cells: number) => void }>, { hxFloor: setFloor }) : trigger;
   return (
     <>
-      <Box boxRef={anchor.ref} dir="row" maxWidth="100%" shrink={givesWay ? GIVES_WAY : 0} minWidth={givesWay ? floor : undefined}>{withPress(shown, () => setOpen(!open))}</Box>
+      {/* Without a trigger there is nothing to stand against: no empty box in the row, and the panel is centred (as Menu.term). */}
+      {shown ? <Box boxRef={anchor.ref} dir="row" maxWidth="100%" shrink={givesWay ? GIVES_WAY : 0} minWidth={givesWay ? floor : undefined}>{withPress(shown, () => setOpen(!open))}</Box> : null}
       <Layer
         open={open}
         kind="popover"
-        place={{ at: 'anchor', anchor: anchor.rect, side, align, width: WIDTH[width], gap: 0 }}
+        place={{ at: 'anchor', anchor: shown ? anchor.rect : null, side: shown ? side : 'bottom', align: shown ? align : 'center', width: WIDTH[width], gap: 0 }}
         frameTitle={title ?? label}
         sem={{ role: 'dialog', name: label }}
         initialFocus="first"

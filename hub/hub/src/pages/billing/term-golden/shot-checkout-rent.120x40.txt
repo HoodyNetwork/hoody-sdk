@@ -1,35 +1,35 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
- Home                  │ Rent a server                                                                        [× Close]
+ Home                  │ ▪ Rent a server                                                                      [× Close]
  Computers             │ 1 Review │ 2 Confirm
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Bots                  │
+ Bots                2 │
  Email               3 │ Your purchase
- Domains               │ Singapore M for 30 days
- Board                 │ Singapore, SG
- Demo                  │ This adds a new server. Your free server Vivid Hawk stays as it is.
- Vault                 │
-                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
-On atlas ▾             │ Total first payment                                                                     $39.00
+ Addresses             │ Singapore M for 30 days
+ Apps                  │ Singapore, SG
+ Board                 │ This adds a new server. Your free server Vivid Hawk stays as it is.
+ Browsers              │
+ Demo                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Vault                 │ Total first payment                                                                     $39.00
+                       │
+On atlas ▾             │ Wallet balance                                                                          $42.50
  Programs              │
- Schedules             │ Wallet balance                                                                          $42.50
+ Schedules             │ This charges at most $39.00. If the price goes up, you are asked again.
  Scripts               │
- Logs                  │ This charges at most $39.00. If the price goes up, you are asked again.
- Tunnels               │ Purchases are prepaid and not eligible for customer-requested refunds.
+ Logs                  │ [ ] I understand this purchase is not eligible for a customer-requested refund, and I agree to
+ Tunnels               │     the Terms of Service and Privacy Policy.
  Notes                 │
- AI    Waiting for you │ [ ] I understand this purchase is not eligible for a customer-requested refund, and I agree to
- VMs                   │     the Terms of Service and Privacy Policy.
-                       │
-                       │
+ AI    Waiting for you │
+ VMs                   │
                        │
                        │
                        │
                        │
 Account                │
-▌Plans & Billing       │
+▌Billing               │
  Referrals             │
  Keys and tokens       │
  API                   │
- Notifications      26 │
+ Notifications      17 │
  Account               │
                        │
  + Rent servers        │

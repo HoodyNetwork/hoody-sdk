@@ -10,6 +10,7 @@ import type * as Core from '@core';
 import * as Data from './data';
 import { resetFiles, sentChanges } from './fixtures';
 import page from './page';
+import { interpolate } from '@kit';
 import strings from './strings.en.json';
 import ts from './Transfer.strings.en.json';
 
@@ -47,7 +48,7 @@ beforeEach(() => { resetFiles(); h.hooks = {}; h.vars = null; h.runs = 0; h.olde
 async function lostCopy() {
   await renderPage(page, { path: '/files?a=atlas.00a1&ap=%2Fhome%2Fada&b=atlas.00a1&bp=%2Ftmp', state: 'transferHeld' });
   await userEvent.click(within(await row(/notes\.txt/)).getByRole('button', { name: /actions|more/i }));
-  await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${ts['action.copy']}`) }));
+  await userEvent.click(await screen.findByRole('menuitem', { name: /^Copy to .*tmp/ }));
   const d = await screen.findByRole('dialog');
   await userEvent.click(await within(d).findByRole('button', { name: ts['copy.primary'] }));
   expect(await within(d).findByText(/may have gone through/i)).toBeInTheDocument();
@@ -58,7 +59,7 @@ describe('the copy / move send path', () => {
   it('two presses in one moment ask the send path once (the dialog guards it, not only core)', async () => {
     await renderPage(page, { path: '/files?a=atlas.00a1&ap=%2Fhome%2Fada&b=atlas.00a1&bp=%2Ftmp', state: 'transferHeld' });
     await userEvent.click(within(await row(/notes\.txt/)).getByRole('button', { name: /actions|more/i }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${ts['action.copy']}`) }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: /^Copy to .*tmp/ }));
     const d = await screen.findByRole('dialog');
     const go = await within(d).findByRole('button', { name: ts['copy.primary'] });
     act(() => { fireEvent.click(go); fireEvent.click(go); });
@@ -71,7 +72,7 @@ describe('the copy / move send path', () => {
     // A copy that is done holds nothing: the send path's own checks answer, not core's lock.
     await renderPage(page, { path: '/files?a=atlas.00a1&ap=%2Fhome%2Fada&b=atlas.00a1&bp=%2Ftmp' });
     await userEvent.click(within(await row(/notes\.txt/)).getByRole('button', { name: /actions|more/i }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${ts['action.copy']}`) }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: /^Copy to .*tmp/ }));
     await userEvent.click(await within(await screen.findByRole('dialog')).findByRole('button', { name: ts['copy.primary'] }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     const v = h.vars as Data.ChangeVars;
@@ -162,7 +163,7 @@ describe('the copy / move send path', () => {
     const go = await within(d).findByRole('button', { name: new RegExp(`^${strings['action.delete']}`, 'i') });
     await waitFor(() => expect(go).toBeEnabled());
     await userEvent.click(go);
-    expect(await within(d).findByText(strings['changes.overlap'])).toBeInTheDocument();
+    expect(await within(d).findByText(interpolate(strings['changes.overlap'], { name: 'atlas' }))).toBeInTheDocument();
     expect(sentChanges).toEqual(['copy:/home/ada/notes.txt>/tmp/notes.txt']);
   }, 20_000);
 
@@ -185,7 +186,7 @@ describe('the copy / move send path', () => {
   it('a lost move settled where this tab saw no verdict stays open and says it was checked elsewhere, never done', async () => {
     await renderPage(page, { path: '/files?a=atlas.00a1&ap=%2Fhome%2Fada&b=atlas.00a1&bp=%2Ftmp', state: 'transferNone' });
     await userEvent.click(within(await row(/notes\.txt/)).getByRole('button', { name: /actions|more/i }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${ts['action.move']}`) }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: /^Move to .*tmp/ }));
     const d = await screen.findByRole('dialog');
     await userEvent.click(await within(d).findByRole('button', { name: ts['move.primary'] }));
     // The source still lists the file: no verdict, it stays held.
@@ -205,7 +206,7 @@ describe('the copy / move send path', () => {
   it('while a copy is still being sent, no other change on that computer is sent, whatever its paths', async () => {
     await renderPage(page, { path: '/files?a=atlas.00a1&ap=%2Fhome%2Fada&b=atlas.00a1&bp=%2Ftmp', state: 'transferSlow' });
     await userEvent.click(within(await row(/notes\.txt/)).getByRole('button', { name: /actions|more/i }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${ts['action.copy']}`) }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: /^Copy to .*tmp/ }));
     const d = await screen.findByRole('dialog');
     await userEvent.click(await within(d).findByRole('button', { name: ts['copy.primary'] }));
     await waitFor(() => expect(sentChanges).toEqual(['copy:/home/ada/notes.txt>/tmp/notes.txt']));

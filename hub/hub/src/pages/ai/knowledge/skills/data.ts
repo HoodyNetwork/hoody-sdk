@@ -39,8 +39,9 @@ export const skillsTable: SourceTable = {
   reads: {
     skills: {
       route: skillRoutes.list,
-      input: (p: SkillsAt) => ({ target: p.target, realm: p.realm, query: { limit: 0 } }),
-      select: (raw, p: SkillsAt): SkillList => skillsOf(raw, { computer: p.target.container.id, realm: p.realm }),
+      // Disabled (no params) it is never sent; its key is still built, so the input reads nothing then.
+      input: (p?: SkillsAt) => (p ? { target: p.target, realm: p.realm, query: { limit: 0 } } : {}),
+      select: (raw, p?: SkillsAt): SkillList => skillsOf(raw, { computer: p?.target.container.id ?? '', realm: p?.realm ?? '' }),
     },
     // The list a chat's folder sees (its project's skills too): the composer's "/" menu.
     skillsIn: {
@@ -71,8 +72,8 @@ export const skillsTable: SourceTable = {
     },
     importScan: {
       route: skillRoutes.importScan,
-      input: (p: ScanAt) => ({ target: p.target, query: { source: p.source } }),
-      select: (raw, p: ScanAt): ImportEntry[] | null => importScanOf(raw, p.source),
+      input: (p?: ScanAt) => (p ? { target: p.target, query: { source: p.source } } : {}),
+      select: (raw, p?: ScanAt): ImportEntry[] | null => importScanOf(raw, p?.source ?? 'claude'),
     },
   },
   changes: {

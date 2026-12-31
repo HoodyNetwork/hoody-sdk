@@ -1,0 +1,9 @@
+{
+  "back": "Zurück zu {{name}}",
+  "asks_one": "{{count}} Gruppe bittet um Aufnahme",
+  "asks_other": "{{count}} Gruppen bitten um Aufnahme",
+  "asksSay_one": "{{count}} Gruppe bittet um Aufnahme.",
+  "asksSay_other": "{{count}} Gruppen bitten um Aufnahme.",
+  "answer": "Antworten",
+  "rows": "Mehr zu dieser Chat-App"
+}

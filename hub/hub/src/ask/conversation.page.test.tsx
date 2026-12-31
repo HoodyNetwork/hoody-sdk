@@ -134,7 +134,7 @@ describe('the conversation page on the real engine', () => {
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: kc['agent.send'] })); });
     await act(async () => { await w!.flush(2000); });
     const log = within(screen.getByRole('log'));
-    expect(log.getByRole('link', { name: 'Upgrade' }).getAttribute('href')).toContain('/billing?view=plans');
+    expect(log.getByRole('link', { name: 'Upgrade' }).getAttribute('href')).toContain('/plans#plans');
     expect(log.queryByRole('button', { name: 'Retry' })).toBeNull();
     fireEvent.click(log.getByRole('button', { name: 'Switch model' }));
     await waitFor(() => expect(document.querySelector('[data-model-field]')).toBeVisible());
@@ -173,8 +173,8 @@ describe('the conversation page on the real engine', () => {
     expect(box().value).toBe('');
     // A second press, by button or Enter, with a new text: Send is held for this chat, nothing goes.
     fireEvent.change(box(), { target: { value: 'another' } });
-    // The reason Send waits is its description, not its name.
-    const held = screen.getByRole('button', { name: kc['agent.send'] });
+    // The reason Send waits is its description, not its name: that says where the message would go, as for any running reply.
+    const held = screen.getByRole('button', { name: strings['conv.deck.steer'] });
     expect(held).toHaveAccessibleDescription(strings['conv.send.held']);
     fireEvent.click(held);
     fireEvent.keyDown(box(), { key: 'Enter' });
@@ -191,7 +191,7 @@ describe('the conversation page on the real engine', () => {
     // names differently (the same turn, another row key).
     await screen.findByRole('button', { name: sv['sv.work.stopName'] });
     fireEvent.change(box(), { target: { value: 'Also the tax line' } });
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: kc['agent.send'] })); });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: strings['conv.deck.steer'] })); });
     await act(async () => { await w!.flush(100); });
     expect(screen.getAllByText('Also the tax line').length).toBeGreaterThan(0);
     const stop = await screen.findByRole('button', { name: sv['sv.work.stopName'] });
@@ -347,7 +347,7 @@ describe('the conversation page on the real engine', () => {
     await open(sid);
     await waitFor(() => expect(screen.getByRole('textbox', { name: kc['agent.composer'] })).toBeInTheDocument());
     fireEvent.change(box(), { target: { value: 'Something else' } });
-    const send = await screen.findByRole('button', { name: kc['agent.send'] });
+    const send = await screen.findByRole('button', { name: strings['conv.deck.steer'] });
     await act(async () => { fireEvent.click(send); });
     await act(async () => { await w!.flush(100); });
     expect(await screen.findByText(strings['conv.send.unresolved'])).toBeInTheDocument();

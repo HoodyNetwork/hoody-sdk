@@ -10,7 +10,7 @@
  Vault                 │
                        │    Computer ↑                 Server              KVM                    State
 On atlas ▾             │    atlas                      Bare metal          ● On                   ● Running           ⋯
- Programs              │    borealis                   Shared              —                      ● Running
+ Programs & apps       │    borealis                   Shared              —                      ● Running
  Schedules             │    cedar                      Bare metal          ● Off                  ● Stopped           ⋯
  Scripts               │    dune                       Shared              —                      ● Starting
  Logs                  │    ember                      Shared              —                      ● Needs a look

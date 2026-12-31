@@ -264,7 +264,8 @@ export function prepare(id: string, name: string, b: Uint8Array, url: () => stri
   if (shrunk) return { ok: false, why: { key: 'ask.attImgBig', name: n, size: shrunk.from } };
   if (b.length > TXT_BYTES) return { ok: false, why: { key: 'ask.attTextBig', name: n, size: b.length } };
   const text = decodeText(b);
-  if (text === null) return { ok: false, why: { key: 'ask.attNotText', name: n } };
+  // A PDF can be plain characters throughout. Its code says nothing to the reader.
+  if (text === null || text.startsWith('%PDF-')) return { ok: false, why: { key: 'ask.attNotText', name: n } };
   if (!text.trim()) return { ok: false, why: { key: 'ask.attEmpty', name: n } };
   return { ok: true, att: { id, kind: 'text', name: n, text, bytes: b.length, lines: text.replace(/\n$/, '').split('\n').length } };
 }

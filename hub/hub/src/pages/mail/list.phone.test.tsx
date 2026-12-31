@@ -50,16 +50,18 @@ describe('the mail list on a phone', () => {
     // A list row has no To header: the row says "To …", so the address is never read as a sender.
     await renderPage(page, { path: '/mail?box=sent' });
     await screen.findAllByText(to('billing@acme.example.test'), undefined, WAIT);
-    expect(screen.getAllByText(to('team@acme.example.test +4')).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(to(strings['list.bccFirst'].replace('{{first}}', 'board@lab.example.test'))).length).toBeGreaterThan(0);
+    const team = screen.getAllByText(to('team@acme.example.test'))[0]!;
+    expect(team.nextElementSibling).toHaveTextContent('+4');
+    // Bcc only: "Bcc: …" alone, not "To Bcc: …".
+    const bcc = strings['list.bccFirst'].replace('{{first}}', 'board@lab.example.test');
+    expect(screen.getAllByText((text) => text === bcc || text.startsWith(`${bcc}:`)).length).toBeGreaterThan(0);
     expect(screen.queryAllByText('billing@acme.example.test')).toEqual([]);
   });
 
-  it('Sent counts emails, not conversations', async () => {
+  it('Sent says how many emails there are: as many as its lines', async () => {
     await renderPage(page, { path: '/mail?box=sent' });
     await screen.findAllByText(to('billing@acme.example.test'), undefined, WAIT);
-    const emails = new RegExp(`^${strings['col.countCell_other'].replace('{{count}}', '\\d+')}$`);
-    expect(await screen.findByText(emails, undefined, WAIT)).toBeInTheDocument();
-    expect(screen.queryByText(new RegExp(`^${strings['count_other'].replace('{{count}}', '\\d+')}$`))).toBeNull();
+    const n = String(document.querySelectorAll('li[data-row-id]').length);
+    expect(await screen.findByText(strings['inbox.rangeOf'].replace('{{from}}', '1').replace('{{to}}', n).replace('{{total}}', n), undefined, WAIT)).toBeInTheDocument();
   });
 });

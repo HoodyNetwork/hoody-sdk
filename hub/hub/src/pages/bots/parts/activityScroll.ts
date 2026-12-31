@@ -2,7 +2,7 @@
 // Show and Jump to newest): which box scrolls it, what part of the screen it shows in, and the document-wide scroll and
 // resize hearing. Moved out of ActivityTab.tsx so the terminal (activityScroll.term.ts) answers from its own Scroll.
 
-import { cardPlace } from '@kit';
+import { answerEdge, cardPlace } from '@kit';
 import type { MutableRefObject } from 'react';
 import { FOLLOW_LINE, type HeadMove, headShown, type HeadShown, noteHeard, onEnd as scrollOnEnd, SHOW_GAP, toEnd as scrollToEnd, waitingIn } from './activityScroll.pure';
 import { followsAfter, readerMovedUp, seenOf, type ScrollSeen } from './readerScroll';
@@ -31,17 +31,23 @@ export const rowTopIn = (col: HTMLElement | null, seq: number) => col?.querySele
 const headOf = (col: HTMLElement | null) => col?.querySelector<HTMLElement>(':scope[data-reading] > [data-log-head]') ?? null;
 const HEAD: Readonly<Record<string, HeadShown>> = { in: 'in', out: 'out', off: 'off' };
 /** Shows or hides the log's head (pane.module.css .logHead, headShown) after the thread moved. Written straight on the column
- *  (data-head), not through React: it follows every scroll event, and no row is drawn again for it. A Board tile's log has no
- *  such head. */
+ *  (data-log-top), not through React: it follows every scroll event, and no row is drawn again for it. A Board tile's log has no
+ *  such head. A name of its own: with one the left menu's sheet also asks for ([data-head] > :not(…)), the browser styled the whole
+ *  thread anew at each change. */
 export function moveHead(col: HTMLElement | null, sc: HTMLElement | null, moved: HeadMove): void {
   const head = headOf(col);
   if (!col || !sc || !head) return;
-  const was = HEAD[col.dataset.head ?? ''] ?? null;
+  const was = HEAD[col.dataset.logTop ?? ''] ?? null;
   const next = headShown(was, { top: sc.scrollTop, room: head.offsetHeight, end: scrollOnEnd(sc) }, moved);
-  if (next !== was) col.dataset.head = next;
+  if (next !== was) col.dataset.logTop = next;
 }
 /** How much of the thread's top the log's head stands over now (0: it does not show). */
-export const headOver = (col: HTMLElement | null): number => (col?.dataset.head === 'in' ? headOf(col)?.offsetHeight ?? 0 : 0);
+export const headOver = (col: HTMLElement | null): number => (col?.dataset.logTop === 'in' && !headStays(col) ? headOf(col)?.offsetHeight ?? 0 : 0);
+/** What it always takes there on a wide page, where it never goes (--stays, place/desk.module.css): visibleOf starts below it. */
+const headStays = (col: HTMLElement | null): number => {
+  const head = headOf(col);
+  return head && getComputedStyle(head).getPropertyValue('--stays').trim() === '1' ? head.offsetHeight : 0;
+};
 /** Where the reader stands when they press the task filter further down the thread: the first of these rows they see below
  *  the head, and its place on screen. Rows go and come above it, and the reader stays at this one. Null at the thread's
  *  start, which stays its start. */
@@ -80,6 +86,7 @@ export function visibleOf(col: HTMLElement | null): { top: number; bottom: numbe
       for (const kid of Array.from(sib.children)) stuck(kid);
     }
   }
+  top += headStays(col);
   const dock = col.closest('[data-activity]')?.querySelector(':scope > [data-say-dock]');
   return { top, bottom: dock ? Math.min(a.bottom, dock.getBoundingClientRect().top) : a.bottom };
 }
@@ -110,14 +117,15 @@ export function barRoomOf(col: HTMLElement | null): number {
 }
 
 /** The scroll place that shows the waiting card from its start, where the thread's end would cut it (kit cardPlace): what it
- *  asks is read before its buttons. Where only the line over its heading would not fit, the question and its buttons stand there
- *  together. Null when the end shows the card whole, and with no card. */
+ *  asks is read before its buttons. Where only the line over its heading, or what follows "Allow once" and "Deny", would not fit,
+ *  the question and its buttons stand there together. Null when the end shows the card whole, and with no card. */
 export function cardStartIn(col: HTMLElement | null, sc: HTMLElement, card: HTMLElement | null): number | null {
   const v = card && visibleOf(col);
   if (!card || !v) return null;
   const b = card.getBoundingClientRect();
   const heading = card.querySelector('h3')?.getBoundingClientRect();
-  return cardPlace({ top: sc.scrollTop + b.top - v.top, height: b.height, room: v.bottom - v.top, end: sc.scrollHeight - sc.clientHeight, asked: heading && heading.top - b.top });
+  return cardPlace({ top: sc.scrollTop + b.top - v.top, height: b.height, room: v.bottom - v.top, end: sc.scrollHeight - sc.clientHeight,
+    answers: answerEdge(card, b.top), asked: heading && heading.top - b.top });
 }
 
 /** On a phone the page scrolls as one and the Activity tab's thread scrolls in its own box above the chat box
@@ -444,6 +452,9 @@ export function observeLogResize(col: HTMLElement, on: () => void): (() => void)
   if (typeof ResizeObserver === 'undefined') return undefined;
   const ro = new ResizeObserver(on);
   ro.observe(col);
+  // A short thread fills its box, so the column keeps its height while the rows in it grow.
+  const rows = col.querySelector(':scope > ol');
+  if (rows) ro.observe(rows);
   const dock = col.closest('[data-activity]')?.querySelector(':scope > [data-say-dock]');
   if (dock) ro.observe(dock);
   // The page's own scroll is not observed: the window's size is its box, and a new size of it is the browser's resize.

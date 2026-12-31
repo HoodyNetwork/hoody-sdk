@@ -14,6 +14,7 @@
 //     model. A 5xx, no answer, an abort after the send or an unusable 2xx is "lost": the outcome is
 //     unknown and the model may have run. Another 4xx sent nothing to the model.
 import { agent, isRecord, providers, type Rec } from '@core';
+import { blankText } from './address';
 import { HubLogsScrub as S } from './scrub';
 
 const KIB = 1024;
@@ -47,14 +48,15 @@ function norm(v: unknown): string { return (v == null ? '' : String(v)).replace(
 /** One printable line: norm, then every run of spaces or newlines one space. */
 export function oneLine(v: unknown): string { return norm(v).replace(/\s+/g, ' ').trim(); }
 /**
- * A model's shown name, as the catalogue shows it (core providers.publicName): its label on one line, else the spec.
+ * A model's shown name, as the catalogue shows it (core providers.publicName): its label on one line, else a name made from its id.
  * A Hoody AI label or spec shows only in Hoody's own form (core providers); every other provider's names show whole.
  * '' when nothing may be shown (the drawer then shows the generic word).
  */
 export function nameOf(label: unknown, spec: string): string {
-  const shown = providers.publicName(oneLine(label), spec).slice(0, 120);
+  const said = oneLine(label);
+  const shown = said === spec ? '' : providers.publicName(said, spec).slice(0, 120);
   if (shown) return shown;
-  return providers.publicId(spec);
+  return providers.ownedByHoody(spec) ? providers.publicId(spec) : providers.modelNameOf(spec, null, '');
 }
 /**
  * The shown name of a pick no row holds: Hoody Free by its shared name, else as nameOf, except
@@ -117,11 +119,13 @@ function build<T>(subject: string, src: T[], line: (x: T) => string, output: boo
 }
 
 export function payload(o: { subject: string; entries?: unknown[]; snapshot?: string; loaded?: number }): Payload {
-  if (typeof o.snapshot !== 'string') return build(o.subject, (Array.isArray(o.entries) ? o.entries : []).filter(isRecord), entryLine, false, o.loaded);
+  // The entries come without the values behind "?" and "#" (logic.ts entryFor); the subject and a program's lines lose them here, always.
+  const subject = blankText(o.subject);
+  if (typeof o.snapshot !== 'string') return build(subject,(Array.isArray(o.entries) ? o.entries : []).filter(isRecord), entryLine, false, o.loaded);
   // The snapshot rules run on the whole text once norm has joined what a format character split.
   const ls = S.stripSnapshot(norm(o.snapshot)).split('\n');
   if (ls[ls.length - 1] === '') ls.pop();
-  return build(o.subject, ls.reverse(), (l) => field(l), true);
+  return build(subject, ls.reverse(), (l) => field(blankText(l)), true);
 }
 
 /** How hard the model thinks before it answers; '' is its own setting, and nothing is sent for it. */
@@ -261,7 +265,7 @@ export function costLine(pick: string | null, usd: number | null): [string] | [s
 
 // ── the session ────────────────────────────────────────────────────────────
 
-export type Call = (method: 'GET' | 'POST', path: '/models' | '/agents' | '/completions', body: unknown, extra: { realm?: string; signal?: AbortSignal; recovers?: boolean }) => Promise<unknown>;
+export type Call = (method: 'GET' | 'POST', path: '/models' | '/agents' | '/completions', body: unknown, extra: { query?: { ready: true }; realm?: string; signal?: AbortSignal; recovers?: boolean }) => Promise<unknown>;
 
 export interface SessionOptions {
   subject: string;
@@ -312,7 +316,7 @@ export function session(o: SessionOptions) {
       alive() && my === gen ? { state: 'ok', rows, pick, via, listed, failed: !!failed } : { state: 'stale' };
     let rows: ModelRow[] | null = null;
     // Core's list reader (providers.rows): the kit's {items} or an agent's {models}; a body with neither is no list.
-    try { const a = await o.call('GET', '/models', null, {}); rows = isRecord(a) && (Array.isArray(a.items) || Array.isArray(a.models)) ? rowsOf(providers.rows(a, 'models')) : null; } catch { rows = null; }
+    try { const a = await o.call('GET', '/models', null, { query: { ready: true } }); rows = isRecord(a) && (Array.isArray(a.items) || Array.isArray(a.models)) ? rowsOf(providers.rows(a, 'models')) : null; } catch { rows = null; }
     if (saved && rows && find(rows, saved)) return done(rows, saved, 'saved', true);
     const m = await configured(realm);
     return done(rows || [], m || FREE, m ? 'default' : 'free', rows ? !!find(rows, m || FREE) : null, !rows);

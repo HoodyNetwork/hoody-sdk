@@ -1,0 +1,62 @@
+/* A page's list and what is open beside it, edge to edge; a line between them. */
+.cut {
+  container: cut / inline-size;
+  display: flex;
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.list {
+  box-sizing: border-box;
+  flex: none;
+  inline-size: clamp(300px, 34%, 480px);
+  padding: var(--sp-3) var(--sp-5);
+}
+
+.pane {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-inline-size: 0;
+  border-inline-start: var(--bw) solid var(--hx-line);
+  background: var(--hx-raised);
+}
+
+.head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  min-block-size: 44px;
+  padding-inline: var(--sp-5);
+  border-block-end: var(--bw) solid var(--hx-line);
+  color: var(--hx-title);
+  font: var(--t-body);
+}
+
+.head b { font-weight: var(--fw-medium); }
+
+.end {
+  color: var(--hx-muted-text);
+  font: var(--t-small);
+  white-space: nowrap;
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--sp-3);
+  min-block-size: 0;
+  overflow: hidden;
+  padding: var(--sp-5);
+  color: var(--hx-ink);
+  font: var(--t-body);
+}
+
+.body[data-flush] { padding: 0; }
+
+@container cut (width < 1180px) {
+  .pane[data-third] { display: none; }
+}

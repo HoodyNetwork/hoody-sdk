@@ -10,7 +10,7 @@
  Vault                 │  │ Build your own          [What’s running on this computer?]
                        │  │ Every link              [Which folders take up the most space?]
 On a-computer-with-a-r…│  │ Bots
- Programs              │  │ Tools
+ Programs & apps       │  │ Tools
  Schedules             │  │ Try this                ── Connect ───────────────────────────────────────────────────────
  Scripts               │  │ Realms                  Choose how to connect. Your AI tools can use your Hoody computers,
  Logs                  │  │ Topics                  terminals, desktops, browsers and files.

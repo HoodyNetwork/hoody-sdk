@@ -1,384 +1,249 @@
-// Ports & addresses, a primary tab, third in the strip. At a
-// glance says once who can open the web addresses, the ports and the aliases; each port shows what is on it, its kind,
-// its address (web only) and its aliases; the aliases list each alias once. The computer's settings are not repeated
-// here: they are the header's and the list row's ⋯ menu. ?tab=advanced (old links) opens it.
-import { describe, expect, it, vi } from 'vitest';
+// Programs & addresses of a computer, the addresses: each program or port with every address it has, what only this computer
+// reaches, what could not be read, and Hoody's own ports. The older links (?tab=ports, ?tab=advanced) open this place.
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { interpolate } from '@kit';
-import { classifyRuntime } from '@core';
+import { answers, classifyRuntime, fixtureWorld, reply, type FixtureRule } from '@core';
+import type * as Core from '@core';
 import type * as dataModule from './data';
+import { firewallRoutes } from './firewall.data';
 import page from './page';
+import { hoodyRows, PLACE, placeRow, pressInAddressMenu, SLOW, unfoldedRow, words } from './place.testing';
 import strings from './strings.en.json';
-import accessStrings from './parts/AccessDrawer.strings.en.json';
-import { permissionsTesting } from './permissions.testing';
 
-const { landedOnPermissions } = permissionsTesting({ renderPage, screen, userEvent, waitFor });
+/** What a test changes in the two reads; everything is back to the sample after each test. */
+const START = {
+  /** More short addresses beside the sample's. */
+  aliases: [] as object[],
+  /** The first short address has no address of its own. */
+  blank: false,
+  aliasesFail: false,
+  portsFail: false,
+  /** The computer answered without its list of ports. */
+  portsMissing: false,
+  /** Ports of Hoody's own programs that the list of programs does not have. */
+  kit: false,
+  /** The key may read and make short addresses. */
+  may: true,
+};
+const h = vi.hoisted(() => ({ now: {} as Record<string, unknown> }));
+const set = (x: Partial<typeof START>) => { h.now = { ...START, ...x }; };
+set({});
+afterEach(() => set({}));
+vi.setConfig({ testTimeout: 60_000 });
 
-// One extra alias on a port nothing listens on (9999), beside the fixture's 'shop' on 3000; and one program listening
-// on loopback only (6006), which the fixture's runtime does not have. `noListeners` plays a runtime read that came back
-// without its listener list (runtime_info {}): no rows, which never proves an alias idle.
-let extraAlias = false;
-let noListeners = false;
-// A terminal's alias whose instance number happens to equal a web port (3000): it is not that port's alias.
-let programAlias = false;
-// An alias made just now: its address may still be spreading.
-let freshAlias = false;
-// An alias read that failed before any answer ('first', useAliases maps it to []), or a re-read that failed
-// after one ('again', the last answer still cached); and a runtime re-read that failed after an answer.
-let aliasFail: false | 'first' | 'again' = false;
-let runtimeFailAgain = false;
-// Two Hoody kit programs (comm "/hoody/plugins/"), one named by its path; and a runtime read that failed
-// before any answer.
-let kitRows = false;
-let runtimeFailFirst = false;
-let runtimePending = false;
-// Hoody's own hoody-files binary (it counts as a system port, never the person's), and a held answer being re-read.
-let hoodyFilesRow = false;
-let runtimeFetching = false;
-const NOTE = /may still be spreading/;
+vi.mock('@core', async (orig) => {
+  const core = await orig<typeof Core>();
+  return { ...core, useCan: (cap: Parameters<typeof core.useCan>[0]) => (cap === 'resources.proxy_aliases' ? (h.now as typeof START).may : core.useCan(cap)) };
+});
 vi.mock('./data', async (orig) => {
   const real = await orig<typeof dataModule>();
   return {
     ...real,
     useRuntime: (id: string | undefined, enabled: boolean) => {
       const q = real.useRuntime(id, enabled);
-      if (runtimeFailFirst) return { ...q, data: undefined, isError: true, error: new Error('read failed') };
-      if (runtimePending) return { ...q, data: undefined, isError: false, isPending: true };
+      const now = h.now as typeof START;
+      if (now.portsFail) return { ...q, data: undefined, isPending: false, isError: true, error: new Error('read failed') };
       if (!q.data) return q;
-      if (runtimeFetching) return { ...q, isFetching: true };
-      if (runtimeFailAgain) return { ...q, isError: true, error: new Error('read failed') };
-      if (noListeners) return { ...q, data: { ...q.data, yours: [], system: [] } };
-      // The rows the computer reports for them, through the real classifier: comm cut to "/hoody/plugins/", one named by its exe path.
-      const kits = kitRows ? classifyRuntime({ network_services: [
-        { port: 5601, program: '/hoody/plugins/', protocol: 'tcp', ip: '0.0.0.0', path: '/usr/bin/bun', args: '' },
-        { port: 12002, program: '/hoody/plugins/', protocol: 'tcp', ip: '0.0.0.0', path: '/hoody/plugins/hoody-dom/hd', args: '/hoody/plugins/hoody-dom/hd serve' },
-      ] }).yours : [];
-      const files = hoodyFilesRow ? classifyRuntime({ network_services: [
-        { port: 5050, program: 'hoody-files', protocol: 'tcp', ip: '0.0.0.0', path: '/hoody/plugins/hoody-files/bin/hoody-files', args: '/hoody/plugins/hoody-files/bin/hoody-files' },
-      ] }).system : [];
-      return { ...q, data: { ...q.data, yours: [...q.data.yours, { port: 6006, program: 'tensorboard', kind: 'local' as const }, ...kits], system: [...q.data.system, ...files] } };
+      if (now.portsMissing) return { ...q, data: { ...q.data, yours: [], system: [] } };
+      // As the computer reports them, through the real sorting: a loopback listener, and two of Hoody's, one without a name.
+      const more = classifyRuntime({ network_services: [
+        { port: 6006, program: 'tensorboard', protocol: 'tcp', ip: '127.0.0.1' },
+        ...(now.kit ? [
+          { port: 5601, program: '/hoody/plugins/', protocol: 'tcp', ip: '0.0.0.0', path: '/usr/bin/bun', args: '' },
+          { port: 12002, program: '/hoody/plugins/', protocol: 'tcp', ip: '0.0.0.0', path: '/hoody/plugins/hoody-dom/hd', args: '/hoody/plugins/hoody-dom/hd serve' },
+          { port: 12003, program: '/hoody/plugins/', protocol: 'tcp', ip: '127.0.0.1', path: '/hoody/plugins/hoody-inner/hi', args: '' },
+        ] : []),
+      ] }).yours;
+      return { ...q, data: { ...q.data, yours: [...q.data.yours, ...more] } };
     },
     useAliases: (id: string | undefined) => {
       const q = real.useAliases(id);
-      if (aliasFail === 'first') return { ...q, data: id ? [] : undefined, isPending: false, isError: true, isSuccess: false, error: new Error('read failed'), dataUpdatedAt: 0 };
-      if (aliasFail === 'again' && q.data) return { ...q, isError: true, error: new Error('read failed') };
-      if (freshAlias && q.data) return { ...q, data: [...q.data, { id: 'al8', name: 'new-demo', port: 8080, program: 'http', url: 'https://new-demo.example.test', createdAt: new Date().toISOString() }] };
-      if (programAlias && q.data) return { ...q, data: [...q.data, { id: 'al7', name: 'my-term', port: 3000, program: 'terminal', url: 'https://my-term.example.test', createdAt: '2026-10-20T10:00:00Z' }] };
-      if (!extraAlias || !q.data) return q;
-      return { ...q, data: [...q.data, { id: 'al9', name: 'old-demo', port: 9999, url: 'https://old-demo.example.test', createdAt: '2026-10-20T10:00:00Z' }] };
+      const now = h.now as typeof START;
+      if (now.aliasesFail) return { ...q, data: undefined, isPending: false, isError: true, isSuccess: false, error: new Error('read failed') };
+      if (!q.data) return q;
+      return { ...q, data: [...q.data.map((a, i) => (now.blank && i === 0 ? { ...a, url: '' } : a)), ...now.aliases] };
     },
-  };
+  } as typeof dataModule;
 });
 
-const SEL = '/computers?sel=atlas.00a1';
-// atlas has access rules of its own in the fixtures: its word says rules apply, never who they let in.
-const WORD = strings['access.word.set'];
-const rowOf = (table: HTMLElement, cell: string) => {
-  const row = within(table).getByText(cell, { selector: 'td, td *' }).closest('tr');
-  if (!row) throw new Error(`no row ${cell}`);
-  return row as HTMLElement;
-};
+const atlas = fixtureWorld.computers.find((c) => c.name === 'atlas')!;
+const own = (port: number) => `https://${atlas.project_id}-${atlas.id}-http-${port}.${atlas.server_name}.fixture.invalid`;
+const alias = (id: string, name: string, port: number, more: object = {}) => ({ id, name, port, program: 'http', url: `https://${name}.example.test`, createdAt: '2026-10-20T10:00:00Z', ...more });
+const addressOf = (port: number) => interpolate(words['detail.own'], { port });
 
-describe('computers: Ports & addresses tab, failed reads', () => {
-  const glanceOf = async () => {
-    const h = await screen.findByRole('heading', { name: strings['ports.glance.title'] }, { timeout: 8000 });
-    return h.closest('#ports-glance[role="group"]') as HTMLElement;
-  };
-  const aliasSection = async () => {
-    const h = await screen.findByRole('heading', { name: strings['alias.title'] }, { timeout: 8000 });
-    return h.closest('section') as HTMLElement;
-  };
+describe('computers: the addresses, on Programs & addresses', () => {
+  it.each(['ports', 'advanced'])('an older link (?tab=%s) opens this place', async (tab) => {
+    const r = await renderPage(page, { path: `/computers?sel=atlas.00a1&tab=${tab}` });
+    await placeRow('web');
+    await waitFor(() => expect(r.router.state.location.search).toMatchObject({ tab: 'programs' }));
+  });
 
-  it('an alias read that failed says Can\'t tell and offers Try again, never 0 or No aliases', async () => {
-    aliasFail = 'first';
-    try {
-      await renderPage(page, { path: `${SEL}&tab=ports` });
-      const sec = await glanceOf();
-      await waitFor(() => expect(sec).toHaveTextContent(interpolate(strings['ports.glance.kinds'], { web: 2, other: 2 })));
-      expect(within(sec).getAllByText(strings['ports.glance.cantTell'])).toHaveLength(1);
-      const al = await aliasSection();
-      expect(await within(al).findByRole('button', { name: 'Try again' })).toBeInTheDocument();
-      expect(al).not.toHaveTextContent(strings['alias.empty']);
-      expect(within(al).queryByRole('table')).toBeNull();
-    } finally {
-      aliasFail = false;
+  it('a program has its short address first and its port\'s own address behind Show; copying gives each whole', async () => {
+    const written: string[] = [];
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: (x: string) => (written.push(x), Promise.resolve()) } });
+    await renderPage(page, { path: PLACE });
+    const web = await unfoldedRow('web');
+    const link = within(web).getByRole('link', { name: /^my-app\.example\.test/ });
+    expect(link).toHaveAttribute('href', 'https://my-app.example.test');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link.getAttribute('rel')).toContain('noopener');
+    // The port's own address holds the computer's ID: written out only when asked.
+    expect(document.body.textContent).not.toContain(atlas.id);
+    await userEvent.click(within(web).getByRole('button', { name: 'Copy my-app' }));
+    await userEvent.click(within(web).getByRole('button', { name: `Copy ${addressOf(3000)}` }));
+    await waitFor(() => expect(written).toEqual(['https://my-app.example.test', own(3000)]));
+    await userEvent.click(within(web).getByRole('button', { name: interpolate(words['hidden.show.name'], { name: addressOf(3000) }) }));
+    // Shown whole, and still a button: the address with the computer's ID never stands in an href or the status bar.
+    const shown = within(web).getByRole('button', { name: new RegExp(`${addressOf(3000)} \\(opens`) });
+    expect(shown).toHaveTextContent(own(3000));
+    expect(web.querySelector(`a[href*="${atlas.id}"]`)).toBeNull();
+  });
+
+  it('what only this computer reaches says so: a database, and a program that listens inside', async () => {
+    await renderPage(page, { path: PLACE });
+    const only = interpolate(words['inside.only'], { name: 'atlas' });
+    for (const name of ['postgres', 'tensorboard']) {
+      expect(within(await placeRow(name)).queryByRole('button', { name: new RegExp(`^(Copy|Open) `) })).toBeNull();
     }
+    // A database is not offered a web address: its row says who reaches it. The other one is, and why it has none is its tip.
+    expect(await placeRow('postgres')).toHaveTextContent(only);
+    expect(within(await placeRow('postgres')).queryByRole('button', { name: /on the web$/ })).toBeNull();
+    const board = await placeRow('tensorboard');
+    expect(within(board).getByRole('button', { name: interpolate(words['up.name'], { name: 'tensorboard' }) })).toBeInTheDocument();
+    await userEvent.click(within(board).getByRole('button', { name: new RegExp(words['address.none']) }));
+    expect(await screen.findByText(interpolate(words['up.local'], { name: 'atlas' }))).toBeInTheDocument();
   });
 
-  it('a re-read that failed after an answer says Can\'t tell at a glance, for aliases and for ports', async () => {
-    aliasFail = 'again';
-    runtimeFailAgain = true;
-    try {
-      await renderPage(page, { path: `${SEL}&tab=ports` });
-      const sec = await glanceOf();
-      await waitFor(() => expect(within(sec).getAllByText(strings['ports.glance.cantTell'])).toHaveLength(2));
-      expect(sec).not.toHaveTextContent(interpolate(strings['ports.glance.kinds'], { web: 2, other: 2 }));
-      // Each section says its read failed and offers Try again, instead of a table it can no longer vouch for.
-      const ports = (await screen.findByRole('heading', { name: strings['ports.title'] })).closest('section') as HTMLElement;
-      expect(await within(ports).findByRole('button', { name: 'Try again' })).toBeInTheDocument();
-      expect(within(ports).queryByRole('table')).toBeNull();
-      const al = await aliasSection();
-      expect(await within(al).findByRole('button', { name: 'Try again' })).toBeInTheDocument();
-      expect(within(al).queryByRole('table')).toBeNull();
-    } finally {
-      aliasFail = false;
-      runtimeFailAgain = false;
-    }
-  });
-});
-
-describe('computers: Ports & addresses tab', () => {
-  it('is the fourth tab, after Permissions, and no Advanced tab is left', async () => {
-    extraAlias = false;
-    await renderPage(page, { path: `${SEL}&tab=ports` });
-    // The computer's own tabs: the page's view tabs (Computers, Servers, Projects) are another tab list.
-    const views = await screen.findByRole('tablist', { name: strings['views.label'] }, { timeout: 8000 });
-    // The view tabs stand there first: the computer's own come with its panel.
-    await screen.findByRole('tab', { name: strings['tab.ports'] }, { timeout: 8000 });
-    const tabs = screen.getAllByRole('tab').filter((x) => !views.contains(x));
-    const names = tabs.map((x) => x.textContent?.trim());
-    expect(names.indexOf(strings['tab.ports'])).toBe(3);
-    expect(names.slice(0, 3)).toEqual([strings['tab.overview'], strings['tab.connect'], strings['tab.permissions']]);
-    expect(names).not.toContain('Advanced');
-    expect(screen.getByRole('tab', { name: strings['tab.ports'] })).toHaveAttribute('aria-selected', 'true');
+  it('a new address asks which port, one beside a port knows it; Remove asks about that address', async () => {
+    await renderPage(page, { path: PLACE });
+    await userEvent.click(within(await unfoldedRow('caddy')).getByRole('button', { name: words['address.name'] }));
+    expect(await screen.findByRole('dialog', { name: interpolate(strings['aliasd.title'], { port: 8080 }) })).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await userEvent.click(screen.getByRole('button', { name: words['address.add'] }));
+    expect(within(await screen.findByRole('dialog', { name: strings['alias.make'] })).getByRole('textbox', { name: strings['aliasd.port'] })).toHaveValue('');
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await pressInAddressMenu('web', 'my-app', words['alias.remove']);
+    expect(await screen.findByRole('dialog', { name: interpolate(strings['aliasr.title'], { name: 'my-app' }) })).toBeInTheDocument();
   });
 
-  it('an old ?tab=advanced link opens Ports & addresses', async () => {
-    extraAlias = false;
-    const r = await renderPage(page, { path: `${SEL}&tab=advanced` });
-    await waitFor(() => expect(screen.getByRole('tab', { name: strings['tab.ports'] })).toHaveAttribute('aria-selected', 'true'), { timeout: 8000 });
-    await waitFor(() => expect(r.router.state.location.search).toMatchObject({ tab: 'ports' }));
+  it('a key without the right to short addresses: said once, and no way to make one', async () => {
+    set({ may: false });
+    await renderPage(page, { path: PLACE });
+    const web = await unfoldedRow('web');
+    expect(screen.getByText(words['aliases.lacks'])).toBeInTheDocument();
+    expect(within(web).queryByRole('link', { name: /my-app/ })).toBeNull();
+    for (const name of [words['address.add'], words['address.name']]) expect(screen.queryByRole('button', { name })).toBeNull();
+    expect(screen.queryByRole('button', { name: /on the web$/ })).toBeNull();
   });
 
-  it('each port row shows what is on it, its address and its aliases; who can open them is said once above', async () => {
-    extraAlias = false;
-    await renderPage(page, { path: `${SEL}&tab=ports` });
-    const table = await screen.findByRole('table', { name: strings['ports.title'] }, { timeout: 8000 });
-    await waitFor(() => expect(within(table).getByText('3000')).toBeInTheDocument());
-    const web = rowOf(table, '3000');
-    expect(web).toHaveTextContent('node');
-    expect(web).toHaveTextContent(strings['ports.kind.web']);
-    expect(within(web).getByRole('button', { name: `Copy ${strings['ports.col.address']}` })).toBeInTheDocument();
-    expect(web).toHaveTextContent('shop');
-    expect(within(web).getByRole('button', { name: strings['alias.make'] })).toBeInTheDocument();
-    const other = rowOf(table, '8080');
-    expect(other).not.toHaveTextContent('shop');
-    // Not a web port: no address.
-    expect(rowOf(table, '5432')).toHaveTextContent(strings['ports.noAddress']);
-    // A local-only port: no address, no alias to make.
-    const local = rowOf(table, '6006');
-    expect(local).toHaveTextContent(interpolate(strings['ports.localOnly'], { name: 'atlas' }));
-    expect(within(local).queryByRole('button', { name: `Copy ${strings['ports.col.address']}` })).toBeNull();
-    expect(within(local).queryByRole('button', { name: strings['alias.make'] })).toBeNull();
+  it('an address of another of Hoody\'s programs is a row of its own, never one of the port with the same number', async () => {
+    set({ aliases: [alias('al7', 'my-term', 3000, { program: 'terminal' })] });
+    await renderPage(page, { path: PLACE });
+    expect(within(await unfoldedRow('web')).queryByText(/my-term/)).toBeNull();
+    expect(await within(await placeRow('my-term')).findByText('Terminal 3000', undefined, SLOW)).toBeInTheDocument();
   });
 
-  it('At a glance says rules apply, never "only you", counts the ports by kind and the aliases; View access rules opens the access drawer', async () => {
-    extraAlias = false;
-    await renderPage(page, { path: `${SEL}&tab=ports` });
-    const glance = await screen.findByRole('heading', { name: strings['ports.glance.title'] }, { timeout: 8000 });
-    const sec = glance.closest('#ports-glance[role="group"]') as HTMLElement;
-    await waitFor(() => expect(sec).toHaveTextContent(WORD));
-    expect(sec).toHaveTextContent(strings['ports.glance.who']);
-    // The fixture's web 3000 and 8080 and other 5432, and the mocked local 6006.
-    await waitFor(() => expect(sec).toHaveTextContent(interpolate(strings['ports.glance.kinds'], { web: 2, other: 2 })));
-    // The alias count itself (the fixture's one alias, shop), not only its label.
-    const aliasLabel = within(sec).getByText(strings['ports.glance.aliases']);
-    expect(aliasLabel.tagName).toBe('DT');
-    await waitFor(() => expect(aliasLabel.nextElementSibling).toHaveTextContent(/^1$/));
-    expect(screen.queryByText(/only you/i)).toBeNull();
-    await userEvent.click(within(sec).getByRole('button', { name: strings['ports.whoChange'] }));
-    const d = await landedOnPermissions(strings, accessStrings['perm.who.title']);
-    expect(await within(d).findByRole('radiogroup', { name: accessStrings['acc.choice'] }, { timeout: 8000 })).toBeInTheDocument();
+  it('an address made a moment ago says that it may still be spreading; an older one does not', async () => {
+    set({ aliases: [alias('al8', 'new-demo', 8080, { createdAt: new Date().toISOString() })] });
+    await renderPage(page, { path: PLACE });
+    expect(within(await unfoldedRow('caddy')).getByText(/may still be spreading/)).toBeInTheDocument();
+    expect(within(await unfoldedRow('web')).queryByText(/may still be spreading/)).toBeNull();
   });
 
-  it('the help never says the other ports stay inside the computer', async () => {
-    extraAlias = false;
-    await renderPage(page, { path: `${SEL}&tab=ports` });
-    expect(await screen.findByText(strings['ports.help'], undefined, { timeout: 8000 })).toBeInTheDocument();
-    expect(screen.queryByText(/stay inside/i)).toBeNull();
-  });
-
-  it('every alias is listed once with its address; none is called idle, even when the listener list did not come back', async () => {
-    extraAlias = true;
-    noListeners = true;
-    try {
-      await renderPage(page, { path: `${SEL}&tab=ports` });
-      const table = await screen.findByRole('table', { name: strings['alias.title'] }, { timeout: 8000 });
-      await waitFor(() => expect(within(table).getByText('old-demo')).toBeInTheDocument());
-      expect(within(table).getAllByRole('button', { name: `Copy ${strings['ports.col.address']}` })).toHaveLength(2);
-      expect(screen.queryByText(/nothing listening/i)).toBeNull();
-    } finally {
-      noListeners = false;
-    }
-  });
-
-  it('a program alias is never shown as a port\'s alias, and its row names the program', async () => {
-    extraAlias = false;
-    programAlias = true;
-    try {
-      await renderPage(page, { path: `${SEL}&tab=ports` });
-      const ports = await screen.findByRole('table', { name: strings['ports.title'] }, { timeout: 8000 });
-      await waitFor(() => expect(within(ports).getByText('3000')).toBeInTheDocument());
-      const aliases = await screen.findByRole('table', { name: strings['alias.title'] });
-      await waitFor(() => expect(within(aliases).getByText('my-term')).toBeInTheDocument());
-      expect(rowOf(ports, '3000')).toHaveTextContent('shop');
-      expect(rowOf(ports, '3000')).not.toHaveTextContent('my-term');
-      expect(rowOf(aliases, 'my-term')).toHaveTextContent('terminal');
-      expect(rowOf(aliases, 'shop')).toHaveTextContent('3000');
-    } finally {
-      programAlias = false;
-    }
-  });
-
-  it('an alias made under a minute ago gets the DNS note with its name; an older one does not', async () => {
-    extraAlias = false;
-    freshAlias = true;
-    try {
-      await renderPage(page, { path: `${SEL}&tab=ports` });
-      const aliases = await screen.findByRole('table', { name: strings['alias.title'] }, { timeout: 8000 });
-      await waitFor(() => expect(within(aliases).getByText('new-demo')).toBeInTheDocument());
-      // The kit's row note (kit/widgets/Propagating.strings.en.json "propagating.row").
-      const note = await screen.findByText(NOTE);
-      const line = note.closest('div') as HTMLElement;
-      expect(line).toHaveTextContent('new-demo');
-      expect(screen.getAllByText(NOTE)).toHaveLength(1);
-    } finally {
-      freshAlias = false;
-    }
-  });
-
-  it('Make an alias opens the alias drawer for that port', async () => {
-    extraAlias = false;
-    await renderPage(page, { path: `${SEL}&tab=ports` });
-    const table = await screen.findByRole('table', { name: strings['ports.title'] }, { timeout: 8000 });
-    await waitFor(() => expect(within(table).getByText('3000')).toBeInTheDocument());
-    await userEvent.click(within(rowOf(table, '3000')).getByRole('button', { name: strings['alias.make'] }));
-    const d = await screen.findByRole('dialog');
-    expect(d).toHaveTextContent(interpolate(strings['aliasd.title'], { port: 3000 }));
-  });
-
-  it('Remove in an alias row menu asks to remove that alias', async () => {
-    extraAlias = false;
-    await renderPage(page, { path: `${SEL}&tab=ports` });
-    const table = await screen.findByRole('table', { name: strings['alias.title'] }, { timeout: 8000 });
-    await waitFor(() => expect(within(table).getByText('shop')).toBeInTheDocument());
-    await userEvent.click(within(rowOf(table, 'shop')).getByRole('button', { name: 'Row actions' }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: `${strings['alias.remove']}…` }));
-    expect(await screen.findByRole('dialog')).toHaveTextContent(interpolate(strings['aliasr.title'], { name: 'shop' }));
-  });
-
-  it('the computer settings are not repeated in the tab: the header menu holds them', async () => {
-    extraAlias = false;
-    await renderPage(page, { path: `${SEL}&tab=ports` });
-    await screen.findByRole('table', { name: strings['ports.title'] }, { timeout: 8000 });
-    const panel = screen.getByRole('tabpanel');
-    for (const name of [/^Rename$/, /^Change realms$/, /^Make a copy$/, /^Delete$/, /^(Replace key|Add a key)$/]) expect(within(panel).queryByRole('button', { name })).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: interpolate(strings['menu.actions'], { name: 'atlas' }) }));
-    for (const k of ['menu.rename', 'menu.realms', 'menu.ssh', 'menu.copy', 'menu.delete'] as const) expect(await screen.findByRole('menuitem', { name: strings[k] })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('menuitem', { name: strings['menu.rename'] }));
-    expect(await screen.findByRole('alertdialog')).toHaveTextContent(interpolate(strings['rename.title'], { name: 'atlas' }));
-  });
-
-  it('a list row\'s menu has no Settings item: its five settings are items of the same menu', async () => {
-    extraAlias = false;
-    await renderPage(page, { path: '/computers' });
-    const name = await screen.findByText('atlas', { selector: 'td *' }, { timeout: 8000 });
-    const row = name.closest('tr') as HTMLElement;
-    const menu = within(row).getAllByRole('button').find((b) => b.getAttribute('aria-haspopup'));
-    if (!menu) throw new Error('no row menu');
-    await userEvent.click(menu);
-    for (const k of ['menu.rename', 'menu.realms', 'menu.ssh', 'menu.copy', 'menu.delete'] as const) expect(await screen.findByRole('menuitem', { name: strings[k] })).toBeInTheDocument();
-    expect(screen.queryByRole('menuitem', { name: 'Settings' })).toBeNull();
+  it('an address the answer gives no link for shows none, and nothing to copy or open', async () => {
+    set({ blank: true });
+    await renderPage(page, { path: PLACE });
+    const web = await placeRow('web');
+    expect(within(web).queryByRole('button', { name: 'Copy my-app' })).toBeNull();
+    expect(within(web).getByRole('button', { name: `Copy ${addressOf(3000)}` })).toBeInTheDocument();
   });
 });
 
-describe('computers: Ports & addresses tab, Hoody kit programs', () => {
-  it('a kit program\'s row says Hoody kit (with its name when known), keeps its kind and address, and offers no alias', async () => {
-    kitRows = true;
-    try {
-      await renderPage(page, { path: `${SEL}&tab=ports` });
-      const table = await screen.findByRole('table', { name: strings['ports.title'] }, { timeout: 8000 });
-      await waitFor(() => expect(within(table).getByText('5601')).toBeInTheDocument());
-      const plain = rowOf(table, '5601');
-      expect(plain).toHaveTextContent(strings['ports.kit']);
-      expect(plain).not.toHaveTextContent('/hoody/plugins/');
-      expect(plain).toHaveTextContent(strings['ports.kind.web']);
-      expect(within(plain).getByRole('button', { name: `Copy ${strings['ports.col.address']}` })).toBeInTheDocument();
-      expect(within(plain).queryByRole('button', { name: strings['alias.make'] })).toBeNull();
-      const named = rowOf(table, '12002');
-      expect(named).toHaveTextContent(`${strings['ports.kit']} hoody-dom`);
-      expect(within(named).queryByRole('button', { name: strings['alias.make'] })).toBeNull();
-      // The person's own web program still offers one.
-      expect(within(rowOf(table, '3000')).getByRole('button', { name: strings['alias.make'] })).toBeInTheDocument();
-      expect(rowOf(table, '3000')).not.toHaveTextContent(strings['ports.kit']);
-    } finally { kitRows = false; }
+describe('computers: the addresses, when something was not read', () => {
+  it('failed short addresses: said once with Try again, never "nothing runs here"', async () => {
+    set({ aliasesFail: true });
+    await renderPage(page, { path: PLACE });
+    await placeRow('web');
+    expect(screen.getByText(words['failed.aliases'])).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: words.again })).toBeInTheDocument();
+    expect(screen.queryByText(words.empty)).toBeNull();
   });
 
-  it('the alias drawer opened for a kit port (a link from another page) refuses it: no name, nothing to send', async () => {
-    kitRows = true;
-    try {
-      await renderPage(page, { path: `${SEL}&alias=12002` });
-      const d = await screen.findByRole('dialog', undefined, { timeout: 8000 });
-      await waitFor(() => expect(d).toHaveTextContent(interpolate(strings['aliasd.kit'], { port: 12002 })));
-      expect(within(d).queryByRole('textbox', { name: strings['aliasd.name'] })).toBeNull();
-      expect(within(d).getByRole('button', { name: strings['aliasd.go'] })).toBeDisabled();
-    } finally { kitRows = false; }
+  it('failed ports: said once, and no address is called dead', async () => {
+    set({ portsFail: true, aliases: [alias('al9', 'old-demo', 9999)] });
+    await renderPage(page, { path: PLACE });
+    expect(await placeRow('old-demo')).toHaveTextContent(words['state.unknown']);
+    expect(screen.getByText(words['failed.ports'])).toBeInTheDocument();
+    expect(screen.queryByText(words['state.silent'])).toBeNull();
   });
 
-  it('the alias drawer allows a port when the computer\'s listeners could not be read', async () => {
-    runtimeFailFirst = true;
-    try {
-      await renderPage(page, { path: `${SEL}&alias=12002` });
-      const d = await screen.findByRole('dialog', undefined, { timeout: 8000 });
-      expect(await within(d).findByRole('textbox', { name: strings['aliasd.name'] })).toBeInTheDocument();
-      expect(d).not.toHaveTextContent(interpolate(strings['aliasd.kit'], { port: 12002 }));
-      await waitFor(() => expect(within(d).getByRole('button', { name: strings['aliasd.go'] })).toBeEnabled());
-    } finally { runtimeFailFirst = false; }
+  it('an answer without the list of ports is not "nothing listens": no address is called dead', async () => {
+    set({ portsMissing: true, aliases: [alias('al9', 'old-demo', 9999)] });
+    await renderPage(page, { path: PLACE });
+    await placeRow('old-demo');
+    expect(screen.queryByText(words['state.silent'])).toBeNull();
   });
 
-  it('while the listeners are still being read, the alias drawer sends nothing (a kit port cannot slip through)', async () => {
-    runtimePending = true;
-    try {
-      await renderPage(page, { path: `${SEL}&alias=12002` });
-      const d = await screen.findByRole('dialog', undefined, { timeout: 8000 });
-      expect(await within(d).findByRole('textbox', { name: strings['aliasd.name'] })).toBeInTheDocument();
-      expect(within(d).getByRole('button', { name: strings['aliasd.go'] })).toBeDisabled();
-    } finally { runtimePending = false; }
+  it('an address of a port where nothing listens says so', async () => {
+    set({ aliases: [alias('al9', 'old-demo', 9999)] });
+    await renderPage(page, { path: PLACE });
+    expect(await placeRow('old-demo')).toHaveTextContent(interpolate(words['reason.silent'], { port: 9999 }));
+  });
+});
+
+describe('computers: a port the computer\'s own firewall closes for everyone', () => {
+  const rule = (over: object = {}): FixtureRule[] => [reply(firewallRoutes.rules, answers.ok({ statusCode: 200, data: { ingress: [{ action: 'drop', protocol: 'tcp', description: 'Closed', destination_port: '3000', state: 'enabled', ...over }], egress: [] } }))];
+
+  it('is said in its row, with the way to the firewall rules', async () => {
+    const r = await renderPage(page, { path: PLACE, rules: rule() });
+    await waitFor(async () => expect(await placeRow('web')).toHaveTextContent(words['reason.blocked']), SLOW);
+    expect(await placeRow('caddy')).not.toHaveTextContent(words['state.blocked']);
+    await userEvent.click(within(await placeRow('web')).getByRole('link', { name: words['reason.firewall'] }));
+    await waitFor(() => expect(r.router.state.location.search).toMatchObject({ tab: 'network' }));
   });
 
-  it('the alias drawer refuses a port of Hoody\'s own (the terminal on 7681), with the same words', async () => {
-    await renderPage(page, { path: `${SEL}&alias=7681` });
-    const d = await screen.findByRole('dialog', undefined, { timeout: 8000 });
-    await waitFor(() => expect(d).toHaveTextContent(interpolate(strings['aliasd.kit'], { port: 7681 })));
+  it.each([['for one sender only', rule({ source: '203.0.113.5' })], ['that is off', rule({ state: 'disabled' })], ['that cannot be read', [reply(firewallRoutes.rules, answers.refused(403, 'FORBIDDEN'))]]])('a rule %s marks nothing', async (_, rules) => {
+    await renderPage(page, { path: PLACE, rules });
+    await placeRow('web');
+    await new Promise((x) => setTimeout(x, 500));
+    expect(screen.queryByText(words['state.blocked'])).toBeNull();
+  });
+});
+
+describe('computers: ports of Hoody\'s own programs', () => {
+  it('one that is not in the list of programs has its name, port and address; none can get a short address', async () => {
+    set({ kit: true });
+    await renderPage(page, { path: PLACE });
+    const list = await hoodyRows();
+    const rowOf = (name: string) => within(list).getByText(name).closest('li') as HTMLElement;
+    expect(rowOf('hoody-dom')).toHaveTextContent(interpolate(words['name.port'], { port: 12002 }));
+    expect(within(rowOf('hoody-dom')).getByRole('button', { name: `Copy ${addressOf(12002)}` })).toBeInTheDocument();
+    // Without a name it goes by its port, never by its folder.
+    expect(within(rowOf(interpolate(words['name.port'], { port: 5601 }))).getByRole('button', { name: `Copy ${addressOf(5601)}` })).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent('/hoody/plugins/');
+    expect(rowOf('hoody-inner')).toHaveTextContent(interpolate(words['inside.only'], { name: 'atlas' }));
+    expect(within(list).queryByRole('button', { name: words['address.name'] })).toBeNull();
+  });
+
+  it.each([[12002, true], [7681, false]])('the window for a new address refuses port %i, wherever the link comes from', async (port, kit) => {
+    set({ kit });
+    await renderPage(page, { path: `/computers?sel=atlas.00a1&alias=${port}` });
+    const d = await screen.findByRole('dialog', undefined, SLOW);
+    await waitFor(() => expect(d).toHaveTextContent(interpolate(strings['aliasd.kit'], { port })), SLOW);
     expect(within(d).queryByRole('textbox', { name: strings['aliasd.name'] })).toBeNull();
     expect(within(d).getByRole('button', { name: strings['aliasd.go'] })).toBeDisabled();
   });
 
-  it('the alias drawer refuses the port of Hoody\'s hoody-files binary (a system port, never listed as yours)', async () => {
-    hoodyFilesRow = true;
-    try {
-      await renderPage(page, { path: `${SEL}&alias=5050` });
-      const d = await screen.findByRole('dialog', undefined, { timeout: 8000 });
-      await waitFor(() => expect(d).toHaveTextContent(interpolate(strings['aliasd.kit'], { port: 5050 })));
-      expect(within(d).queryByRole('textbox', { name: strings['aliasd.name'] })).toBeNull();
-      expect(within(d).getByRole('button', { name: strings['aliasd.go'] })).toBeDisabled();
-    } finally { hoodyFilesRow = false; }
-  });
-
-  it('while a held listener answer is being read again, the alias drawer sends nothing', async () => {
-    runtimeFetching = true;
-    try {
-      await renderPage(page, { path: `${SEL}&alias=12002` });
-      const d = await screen.findByRole('dialog', undefined, { timeout: 8000 });
-      expect(await within(d).findByRole('textbox', { name: strings['aliasd.name'] })).toBeInTheDocument();
-      expect(within(d).getByRole('button', { name: strings['aliasd.go'] })).toBeDisabled();
-    } finally { runtimeFetching = false; }
-  });
-
-  it('a port that is neither Hoody\'s nor being read again can still get an alias', async () => {
-    await renderPage(page, { path: `${SEL}&alias=12002` });
-    const d = await screen.findByRole('dialog', undefined, { timeout: 8000 });
-    expect(await within(d).findByRole('textbox', { name: strings['aliasd.name'] })).toBeInTheDocument();
-    await waitFor(() => expect(within(d).getByRole('button', { name: strings['aliasd.go'] })).toBeEnabled());
+  it('a port that is not one of them, and one whose ports could not be read, can get an address', async () => {
+    for (const portsFail of [false, true]) {
+      set({ portsFail });
+      const r = await renderPage(page, { path: '/computers?sel=atlas.00a1&alias=12002' });
+      const d = await screen.findByRole('dialog', undefined, SLOW);
+      await waitFor(() => expect(within(d).getByRole('button', { name: strings['aliasd.go'] })).toBeEnabled(), SLOW);
+      r.unmount();
+    }
   });
 });

@@ -20,9 +20,6 @@ export const routes = {
   agents: defineRoute({ method: 'GET', path: '/agents', scope: 'agent', realm: 'realm', query: PAGE }),
   agentModel: defineRoute({ method: 'PATCH', path: '/agents/:name/model', scope: 'agent', realm: 'realm', body: ['model'] }),
   agentEffort: defineRoute({ method: 'PATCH', path: '/agents/:name/effort', scope: 'agent', realm: 'realm', body: ['effort'] }),
-  // One model by its spec, whose parts are path segments of their own: "openai/gpt-5", or a gateway's "openrouter/openai/gpt-5".
-  modelOfTwo: defineRoute({ method: 'GET', path: '/models/:provider/:model', scope: 'agent', realm: 'none' }),
-  modelOfThree: defineRoute({ method: 'GET', path: '/models/:provider/:maker/:model', scope: 'agent', realm: 'none' }),
   acpDefault: defineRoute({ method: 'GET', path: '/acp/default', scope: 'agent', realm: 'realm' }),
   acpDefaultPut: defineRoute({ method: 'PUT', path: '/acp/default', scope: 'agent', realm: 'realm', body: ['delegated_agent'] }),
   acpModelPut: defineRoute({ method: 'PUT', path: '/acp/agents/:agent/model', scope: 'agent', realm: 'realm', body: ['model', 'effort'] }),

@@ -8,7 +8,7 @@
  Connect from your own SSH client. The terminal in your browser needs no      █
  key.                                                                         █
                                                                      [copy]   █
-    $ ssh atlas.ssh.cloud.example                                             █
+    $ ssh atlas.ssh.cloud.example                                             ▀
 
    SSH key                                          [Manage key] [Replace key]
    Key added Sep 13, 2026

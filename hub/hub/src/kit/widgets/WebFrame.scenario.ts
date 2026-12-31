@@ -8,9 +8,9 @@ export default scenarios('WebFrame', WebFrame, {
   cases: [
     {
       name: 'the line is named after the page',
-      props: { url: 'https://example.com/', name: 'Shop floor' },
+      props: { url: 'https://example.com/', name: 'App status' },
       steps: [],
-      expect: { nodes: [{ target: { role: 'region', name: /Shop floor/ } }] },
+      expect: { nodes: [{ target: { role: 'region', name: /App status/ } }] },
       only: { platform: 'term', why: 'the web draws the page itself in a frame, which its test DOM does not load' },
     },
   ],

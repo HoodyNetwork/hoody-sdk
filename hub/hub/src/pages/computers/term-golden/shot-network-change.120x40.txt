@@ -10,7 +10,7 @@
  Vault                 │     Traffic goes through that computer's proxy and leaves from its current exit. With no exit█
                        │     or VPN of its own, that is its server's address: pick one on another server for a        █
 On atlas ▾             │     different IP.                                                                            █
- Programs              │ (•) Your own proxy                                                                           █
+ Programs & apps       │ (•) Your own proxy                                                                           █
  Schedules             │     A SOCKS5 or HTTP(S) proxy you have, so sites see the IP you chose.                       █
  Scripts               │     Type                                                                                     █
  Logs                  │     │ SOCKS5, names resolved by the proxy (socks5h) ▾                                        █

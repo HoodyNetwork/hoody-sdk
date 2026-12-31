@@ -10,7 +10,7 @@
  Vault                 │
                        │
 On atlas ▾             │ Report                                                                             [↻ Restore]
- Programs              │ /legacy/report atlas Kept until 9 days ago
+ Programs & apps       │ /legacy/report atlas Kept until 9 days ago
  Schedules             │
 ▌Scripts               │
  Logs                  │

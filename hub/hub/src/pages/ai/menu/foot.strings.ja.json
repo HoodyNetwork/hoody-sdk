@@ -1,0 +1,15 @@
+{
+  "title": "{{computer}}の全エージェント",
+  "control": "一時停止/停止",
+  "control.name": "エージェントを一時停止または停止",
+  "state.paused": "一時停止中",
+  "state.unsure": "一時停止中？",
+  "pause": "{{computer}}のエージェントを一時停止",
+  "pause.help": "次の手順の前で待機します",
+  "resume": "{{computer}}のエージェントを再開",
+  "again": "もう一度確認",
+  "unsure.help": "直前の変更への応答が届きませんでした",
+  "unread.help": "エージェントが一時停止中かどうかを読み取れませんでした",
+  "stop": "すべて停止",
+  "stop.help": "先に確認します"
+}

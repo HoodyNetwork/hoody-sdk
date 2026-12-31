@@ -4,13 +4,14 @@
 import { answers, commerce, FIXTURE_REALM, freeTierRoute, reply, subsListRoute } from '@core';
 import { switchRealm } from '@core/shell';
 import { act, cleanup, renderPage, screen, userEvent, waitFor } from '@app/testing';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { socialStatsRoute, starsRead } from './data';
-import { calmSetup, parsePrefs, starsOf } from './logic';
-import { SDK_REPO } from './parts/Welcome';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { calmSetup, parsePrefs } from './logic';
+import { SDK_REPO, socialStatsRoute, starsOf, starsRead } from './stars';
 import page from './page';
 import en from './strings.en.json';
 import './testWaits';
+
+vi.mock('./door', () => ({ withoutServer: () => false })); // the setup itself, behind the closed door (door.ts)
 
 const button = () => document.querySelector('[data-star-button] a');
 const planRow = (state: string, op: string | null = null) => ({ id: 'sub_1', state, server_id: 'a'.repeat(24), server_name: 'p-a', paid_through: '2099-01-01T00:00:00.000Z', active_operation_id: op });
@@ -34,8 +35,8 @@ afterEach(() => { window.open = open; });
 describe('Home: the star button of an account with no computer', () => {
   it('stands in the page header with the number, one name and a new-tab link', async () => {
     await renderPage(page, { state: 'waiting', realm: 'all' });
-    const star = await screen.findByRole('link', { name: named('256') });
-    expect(star.textContent).toBe(`${en['star.go']}256`);
+    const star = await screen.findByRole('link', { name: named('941') });
+    expect(star.textContent).toBe(`${en['star.go']}941`);
     expect(star.getAttribute('href')).toBe(SDK_REPO);
     expect(star.getAttribute('target')).toBe('_blank');
     expect(star.getAttribute('rel') ?? '').toContain('noopener');
@@ -73,7 +74,7 @@ describe('Home: the star button of an account with no computer', () => {
 
   it('goes with an Enter whose key-up went to the new tab, and the focus moves to the page title', async () => {
     await renderPage(page, { state: 'waiting', realm: 'all' });
-    const star = await screen.findByRole('link', { name: named('256') });
+    const star = await screen.findByRole('link', { name: named('941') });
     const title = star.closest('header')?.querySelector('h1');
     act(() => star.focus());
     await userEvent.setup().keyboard('{Enter>}');
@@ -85,7 +86,7 @@ describe('Home: the star button of an account with no computer', () => {
   for (const [how, keys] of [['a mouse click', null], ['an Enter whose key-up went to the new tab', '{Enter>}']] as const)
     it(`does not ask who followed the Welcome panel's link: ${how}`, async () => {
       await renderPage(page, { state: 'waiting', realm: 'all' });
-      await screen.findByRole('link', { name: named('256') });
+      await screen.findByRole('link', { name: named('941') });
       const link = screen.getByRole('link', { name: en['sdk.star'] });
       const user = userEvent.setup();
       if (keys) {
@@ -101,7 +102,7 @@ describe('Home: the star button of an account with no computer', () => {
   for (const which of ['the button itself', "the Welcome panel's link"] as const)
     it(`a middle click opens the repository too: the button goes (${which})`, async () => {
       await renderPage(page, { state: 'waiting', realm: 'all' });
-      const star = await screen.findByRole('link', { name: named('256') });
+      const star = await screen.findByRole('link', { name: named('941') });
       const target = which === 'the button itself' ? star : screen.getByRole('link', { name: en['sdk.star'] });
       await userEvent.setup().pointer({ keys: '[MouseMiddle]', target });
       await waitFor(() => expect(button()).toBeNull());
@@ -114,7 +115,7 @@ describe('Home: the star button of an account with no computer', () => {
     await act(async () => { expect(await switchRealm(FIXTURE_REALM)).toBe(true); });
     let stars: number | null = null;
     await act(async () => { stars = await starsRead.now; });
-    expect(stars).toBe(256);
+    expect(stars).toBe(941);
   }, 30_000);
 
   it('goes away once followed, and the focus moves to the page title', async () => {
@@ -125,7 +126,7 @@ describe('Home: the star button of an account with no computer', () => {
     kept.appendChild(Object.assign(document.createElement('h1'), { tabIndex: -1 })).setAttribute('data-hub-title', '');
     document.body.prepend(kept);
     await renderPage(page, { state: 'waiting', realm: 'all' });
-    const star = await screen.findByRole('link', { name: named('256') });
+    const star = await screen.findByRole('link', { name: named('941') });
     const title = star.closest('header')?.querySelector('h1');
     await user.click(star);
     await waitFor(() => expect(button()).toBeNull());
@@ -258,8 +259,8 @@ describe('Home: the star button of an account with no computer', () => {
   it('knows the waiting states and a real count', () => {
     for (const kind of ['checkWaiting', 'waiting', 'checkPassed'] as const) expect(calmSetup(kind)).toBe(true);
     for (const kind of ['invite', 'held', 'review', 'checkRequired', 'checkPhone', 'checkReview', 'capacity', 'unavailable', 'provisioning', 'paidSetup', 'owned'] as const) expect(calmSetup(kind)).toBe(false);
-    expect(starsOf({ data: { github: 256 } })).toBe(256);
-    for (const raw of [undefined, null, 'x', {}, { data: null }, { data: { github: null } }, { data: { github: '256' } }, { data: { github: 0 } }, { data: { github: 1.5 } }, { data: { github: -3 } }])
+    expect(starsOf({ data: { github: 941 } })).toBe(941);
+    for (const raw of [undefined, null, 'x', {}, { data: null }, { data: { github: null } }, { data: { github: '941' } }, { data: { github: 0 } }, { data: { github: 1.5 } }, { data: { github: -3 } }])
       expect(starsOf(raw)).toBeNull();
   });
 

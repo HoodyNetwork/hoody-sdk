@@ -6,7 +6,7 @@
 // | 1 | a server: its computers first, then its facts, then its commands | its computers were under twelve ruled facts, two screens down |
 // | 2 | a server: no frame around its sentence; a payment overdue is not said in a box over the header that says it | the box took six rows of 24 to repeat the header |
 // | 3 | a server: every section, fact and action of before is still there | moved things are the easy ones to lose |
-// | 4 | a project at 80x24: its facts first, in one column, the sentence about projects after them | the sentence pushed the facts down |
+// | 4 | a project at 80x24: who is in it and every fact on the first screen, in one column | the facts were pushed down out of sight |
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
 import { queryAllByRole, semanticsOf, type SemNode } from '../../term/prim/semantics';
@@ -51,15 +51,15 @@ test('80x24: a server\'s facts line up in one column, with no frame and no rule 
   expect(lines.join('\n')).not.toMatch(/[┌┐└┘]/);
 }, 180_000);
 
-test('a payment overdue is said by the header and the Status fact, with Pay now at the end, and in no box of its own', async () => {
+test('a payment overdue is said by the header and the State fact, with Pay now at the end, and in no box of its own', async () => {
   const lines = await server('fra-7', 80, 24, 'paidSlice');
   const all = lines.join('\n');
   expect(lines[1], all).toMatch(/\S · Unpaid/);
-  expect(all).toMatch(/Status +✗ Unpaid/);
-  // In the header it has the Status fact's colour, and the words before it do not: seen before any scrolling.
+  expect(all).toMatch(/State +✗ Unpaid/);
+  // In the header it has the State fact's colour, and the words before it do not: seen before any scrolling.
   const spans = (s!.renderer as unknown as { currentRenderBuffer: { getSpanLines(): { spans: { text: string; fg: { toInts(): number[] } }[] }[] } }).currentRenderBuffer.getSpanLines();
   const ink = (row: number, words: string): string => spans[row]!.spans.find((x) => x.text.includes(words))!.fg.toInts().join(',');
-  const danger = ink(lines.findIndex((l) => /Status +✗ Unpaid/.test(l)), 'Unpaid');
+  const danger = ink(lines.findIndex((l) => /State +✗ Unpaid/.test(l)), 'Unpaid');
   expect(ink(1, 'Unpaid')).toBe(danger);
   expect(ink(1, 'Frankfurt')).not.toBe(danger);
   // The box's own title: drawn in capitals, so any case.
@@ -88,7 +88,7 @@ test('nothing of the server panel is gone: its sections, its facts and its actio
   for (const name of ['Reboot…', 'Force reboot…']) expect(queryAllByRole(t, 'button', { name }).length, `${name}\n${s!.frame}`).toBeGreaterThan(0);
 }, 180_000);
 
-for (const height of [24, 48]) test(`80x${height}: a project shows its facts first, their values in one column, then what a project does`, async () => {
+for (const height of [24, 48]) test(`80x${height}: a project shows who is in it and every fact without scrolling, names and values in one column`, async () => {
   s = await renderPage({ page: 'computers', path: '/computers/projects', fx: 'projectPeople', cols: 80, rows: height });
   await s.settle();
   // The first project row's own actions, by its key.
@@ -104,14 +104,18 @@ for (const height of [24, 48]) test(`80x${height}: a project shows its facts fir
   for (let i = 0; i < 40 && !frame.includes(strings['pp.ov.fact.realms']); i++) { await new Promise((r) => setTimeout(r, 100)); frame = await s.settle(); }
   const lines = frame.split('\n');
   const heading = at(lines, strings['pp.ov.glance']);
-  const facts = [strings['pp.ov.fact.rules'], strings['pp.ov.fact.people'], strings['pp.ov.fact.computers'], strings['pp.ov.fact.realms']];
-  const rows = facts.map((f) => lines.findIndex((l, i) => i > heading && l.trimStart().startsWith(f)));
+  // Who is in it is the answer over the facts; with nobody else in it there is no fact of its own for people.
+  const answer = lines.findIndex((l) => l.includes('Only you are in'));
+  expect(answer, frame).toBeGreaterThan(0);
+  expect(heading, frame).toBeGreaterThan(answer);
+  const facts = [strings['pp.ov.fact.rules'], strings['pp.ov.fact.computers'], strings['pp.ov.fact.realms']];
+  const rows = facts.map((f) => lines.findIndex((l, i) => i > heading && l.replace(/^[^A-Za-z]*/, '').trimEnd() === f));
   expect(rows.every((r) => r > heading), frame).toBe(true);
-  // Every value starts in the same cell: two after the widest label.
-  const start = (r: number, label: string): number => { const l = lines[r]!; const from = l.indexOf(label) + label.length; return from + l.slice(from).search(/\S/); };
-  expect(new Set(rows.map((r, i) => start(r, facts[i]!))).size, frame).toBe(1);
-  // The sentence wraps: read as one text, it stands after the last fact and nowhere before. The tall window shows all of it.
+  // Every name starts in the same cell, and its value in that cell on the next line.
+  const starts = rows.flatMap((r, i) => [lines[r]!.indexOf(facts[i]!), lines[r + 1]!.search(/\S/)]);
+  expect(new Set(starts).size, frame).toBe(1);
+  // The sentence about projects stands once, in the window's head.
   const text = (from: number, to?: number): string => lines.slice(from, to).join(' ').replace(/\s+/g, ' ');
-  expect(text(0, rows[3]! + 1), frame).not.toContain(strings['pp.ov.lede'].slice(0, 20));
-  if (height === 48) expect(text(rows[3]! + 1), frame).toContain(strings['pp.ov.lede']);
+  expect(text(0, answer), frame).toContain(strings['pp.ov.lede']);
+  expect(text(answer), frame).not.toContain(strings['pp.ov.lede'].slice(0, 20));
 }, 180_000);

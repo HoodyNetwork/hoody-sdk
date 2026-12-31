@@ -1,8 +1,8 @@
 // Vitest: the page's view switch. DetailPage (both branches), ListDetailPage and TablePage
-// draw it at the same place, under the header and above the banner, so the bar keeps its y when a switch changes the
-// layout; it is a bar-only tablist whose choice goes to the page; without `views` nothing is drawn.
+// draw it at the same place, right under the header, so the bar keeps its y when a switch changes the layout (a list page's
+// banner stands over both panes, above the header of its list; everywhere else it follows the bar); it is a bar-only tablist whose choice goes to the page; without `views` nothing is drawn.
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ReactElement } from 'react';
@@ -58,12 +58,21 @@ const slotOf = (root: Element, el: Element) => [...root.children].find((c) => c.
 
 describe('page views', () => {
   for (const kind of ['detail', 'pane', 'list', 'table'] as const) {
-    it(`${kind}: header, views, banner, body, each in its own slot, in that order`, async () => {
+    const wanted = kind === 'list' ? 'header, views, body, in the list pane under the banner' : 'header, views, banner, body';
+    it(`${kind}: ${wanted}, each in its own slot, in that order`, async () => {
       await mount(() => <Page kind={kind} views={viewsOf()} />);
       const title = screen.getByRole('heading', { name: 'Billing' });
       const bar = screen.getByRole('tablist', { name: 'View' });
       const banner = screen.getByText('the banner');
       const body = screen.getByText('the body');
+      if (kind === 'list') {
+        const pane = title.closest('section')!;
+        const order = [title, bar, body].map((el) => [...pane.children].indexOf(slotOf(pane, el)));
+        expect(order).toEqual([0, 1, 2]);
+        expect(pane).not.toContainElement(banner);
+        expect(banner.compareDocumentPosition(pane) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        return;
+      }
       const page = [...document.querySelectorAll('div')].find((d) => d.contains(title) && d.contains(body) && slotOf(d, title) !== slotOf(d, body))!;
       const order = [title, bar, banner, body].map((el) => [...page.children].indexOf(slotOf(page, el)));
       expect(order.every((i) => i >= 0)).toBe(true);
@@ -87,7 +96,8 @@ describe('page views', () => {
       await mount(() => <Page kind={kind} />);
       expect(screen.queryByRole('tablist')).toBeNull();
       const slot = screen.getByText('the banner').parentElement!;
-      expect(slot.previousElementSibling?.contains(screen.getByRole('heading', { name: 'Billing' }))).toBe(true);
+      const beside = kind === 'list' ? slot.nextElementSibling : slot.previousElementSibling;
+      expect(beside?.contains(screen.getByRole('heading', { name: 'Billing' }))).toBe(true);
     });
   }
 
@@ -117,14 +127,22 @@ describe('page views', () => {
     expect([a, b, c, bad, link].length).toBe(5);
   });
 
-  it('the one-pane rule never hides the view bar', () => {
+  it('one pane: an open thing keeps the view bar, except where the views belong to the list', async () => {
+    const list = (open: boolean, own?: boolean) => () => (
+      <ListDetailPage mode="fill" detailAt="replace" header={{ title: 'Mail' }} views={viewsOf()} viewsBelongToList={own} list={<p>the body</p>} detail={open ? <p>the letter</p> : null} />
+    );
+    for (const own of [undefined, true]) {
+      await mount(list(false, own));
+      expect(screen.getAllByRole('tablist'), 'the list alone').toHaveLength(1);
+      cleanup();
+      await mount(list(true, own));
+      expect(screen.getByText('the letter')).toBeInTheDocument();
+      expect(screen.queryAllByRole('tablist'), own ? 'gone with the list' : 'over the open thing').toHaveLength(own ? 0 : 1);
+      cleanup();
+    }
     const css = readFileSync(join(import.meta.dirname, 'ListDetailPage.module.css'), 'utf8');
     const at = css.indexOf('@container ldpage (width < 846px)');
     expect(at).toBeGreaterThan(-1);
-    const onePane = css.slice(at, css.indexOf('\n}\n', at));
-    expect(onePane).not.toMatch(/\.views\b/);
-    // Only a page that says its views belong to the list (Mail's folders, viewsBelongToList) loses them with the list.
-    expect(onePane).toMatch(/\.hasDetail \.viewsOfList/);
-    expect(readFileSync(join(import.meta.dirname, 'ListDetailPage.tsx'), 'utf8')).toMatch(/cx\(s\.views, viewsBelongToList && s\.viewsOfList\)/);
+    expect(css.slice(at, css.indexOf('\n}\n', at))).not.toMatch(/\.views\b/);
   });
 });

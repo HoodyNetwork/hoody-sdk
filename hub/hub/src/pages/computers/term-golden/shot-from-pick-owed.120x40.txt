@@ -10,7 +10,7 @@
  Vault                 │
                        │ Server
 On atlas ▾             │ │ DE Bright Lynx ▾
- Programs              │
+ Programs & apps       │
  Schedules             │ Project
  Scripts               │ ┃ Pick a project ▾
  Logs                  │ ✗ This computer's project is not in this realm. Pick a project here for the new computer.

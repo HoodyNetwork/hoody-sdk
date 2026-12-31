@@ -3,12 +3,14 @@
 // recovery action. Tidy-up and erase are typed with the project's name; each mints its own one-time intent when pressed
 // (admin.ts). What is said is only what the agent answered: a 200 to a tidy-up is "queued", never "finished"; a lost answer
 // is "may have gone through" with Check again (reads only) and Stop waiting, never a resend.
+import { ActionLink, useActionLink } from '../../auto/actionLink';
 import {
   ActionMenu, Button, ConfirmEffect, OutcomeBanner, TextButton, formatRelative, useStopQuestion, useStrings, type MenuEntry,
 } from '@kit';
 import { useState } from 'react';
 import { type Admin as AdminState, type AdminChange, useConsolidation } from './admin';
 import type { DataHost, ProjectRow } from './logic';
+import memoryStrings from './Memory.strings.en.json';
 import strings from './Admin.strings.en.json';
 import s from './Admin.module.css';
 
@@ -49,6 +51,7 @@ function errorOf(last: { outcome: string; code?: string; status?: number; detail
 type NoticeChange<D> = Pick<AdminChange<never, D>, 'held' | 'check' | 'stopWaiting' | 'notice'>;
 
 interface NoticeProps<D> {
+  action?: string;
   change: NoticeChange<D>;
   t: T;
   heldText: (name: string) => string;
@@ -59,7 +62,7 @@ interface NoticeProps<D> {
 
 /** One action's notice: its hold (may have gone through), or nothing. A finished or refused press, and a
  *  wait that ended, say nothing here: the page's re-read lists are all that shows. */
-export function Notice<D>({ change, t, heldText, heldExtra, nameOfHeld }: NoticeProps<D>) {
+export function Notice<D>({ action, change, t, heldText, heldExtra, nameOfHeld }: NoticeProps<D>) {
   const [checking, setChecking] = useState(false);
   const { held, notice } = change;
   // The Stop tracking warning belongs to the hold it was opened for (the kit's one rule, useStopQuestion): a hold that
@@ -82,6 +85,9 @@ export function Notice<D>({ change, t, heldText, heldExtra, nameOfHeld }: Notice
           onDismiss={() => stop.ask(() => change.stopWaiting(held))}
           dismissWarned
         />
+        {action && <ActionLink prefix={`admin-${action}-`} review={(what) => {
+          if (what === 'stop' && !checking) stop.ask(() => change.stopWaiting(held));
+        }} />}
         <StopWaiting asked={stop.open} setAsked={(v) => { if (!v) stop.close(); }} t={t} onConfirm={stop.confirm} />
       </>
     );
@@ -94,6 +100,7 @@ function StopWaiting({ asked, setAsked, t, onConfirm }: { asked: boolean; setAsk
     <ConfirmEffect
       isOpen={asked}
       onOpenChange={setAsked}
+      sign="memory"
       title={t('stop.title')}
       effects={[t('stop.effect')]}
       confirmLabel={t('stop.confirm')}
@@ -113,6 +120,9 @@ export function ManageMemory({ admin, realm, row }: Pick<AdminBarProps, 'admin' 
   const waiting = tidy.state !== 'free' || erase.state !== 'free';
   // A hold shows its notice (Check again, Stop waiting) wherever the person is, so the reason below always has a way out.
   const reason = !open ? t('needProject') : waiting ? t('waiting') : undefined;
+  useActionLink('project-', open, (value) => {
+    if (!waiting && !flush.busy && (value === 'tidy' || value === 'erase')) setAsking(value);
+  });
   const items: MenuEntry[] = [
     { id: 'tidy', label: t('tidy'), description: t('tidy.hint'), opens: true, isDisabled: !open || waiting, ...(reason ? { disabledReason: reason } : {}), onAction: () => setAsking('tidy') },
     { id: 'flush', label: t('flush'), description: t('flush.hint'), isDisabled: flush.busy, onAction: () => void flush.run() },
@@ -126,11 +136,12 @@ export function ManageMemory({ admin, realm, row }: Pick<AdminBarProps, 'admin' 
         items={items}
         placement="bottom end"
         // With its words: three dots alone say nothing of what they manage.
-        trigger={<Button size="sm" iconEnd="chevron-down" isDisabled={flush.busy}>{t('manage')}</Button>}
+        trigger={<Button iconEnd="chevron-down" isDisabled={flush.busy}>{t('manage')}</Button>}
       />
       <ConfirmEffect
         isOpen={asking === 'tidy'}
         onOpenChange={(o) => !o && setAsking(null)}
+        sign="memory"
         title={t('tidy.title', { name })}
         effects={[t('tidy.effect1', { realm }), t('tidy.effect2'), t('tidy.effect3')]}
         confirmText={name}
@@ -144,6 +155,7 @@ export function ManageMemory({ admin, realm, row }: Pick<AdminBarProps, 'admin' 
       <ConfirmEffect
         isOpen={asking === 'erase'}
         onOpenChange={(o) => !o && setAsking(null)}
+        sign="memory"
         title={t('erase.title', { name })}
         effects={[t('erase.effect1', { realm }), t('erase.effect2'), t('erase.effect3')]}
         confirmText={name}
@@ -169,14 +181,14 @@ export function AdminBar({ admin, computer, row, ready }: AdminBarProps) {
       {ready && <TidyStatus c={consolidation.data ?? null} project={project} name={nameOf(row, project)} t={t} onRefresh={() => void consolidation.refetch()} />}
       <FlushNotice flush={flush} t={t} />
       <Notice<{ queued: true }>
-        change={tidy}
+        action="tidy" change={tidy}
         t={t}
         heldText={(n) => t('tidy.held', { name: n })}
         {...(consolidation.data === null ? { heldExtra: t('tidy.heldNoStatus') } : {})}
         nameOfHeld={(i) => nameOf(row, String(i.project ?? ''))}
       />
       <Notice<unknown>
-        change={erase}
+        action="erase" change={erase}
         t={t}
         heldText={(n) => t('erase.held', { name: n })}
         nameOfHeld={(i) => nameOf(row, String(i.project ?? ''))}
@@ -217,7 +229,7 @@ function FlushNotice({ flush, t }: { flush: AdminState['flush']; t: T }) {
 function HostNotice({ admin, computer, t }: { admin: AdminState; computer: string; t: T }) {
   return (
     <Notice<{ assigned: true }>
-      change={admin.host}
+      action="host" change={admin.host}
       t={t}
       heldText={() => t('host.held', { computer })}
       nameOfHeld={() => computer}
@@ -240,21 +252,28 @@ const NOT_SERVING: ReadonlySet<string> = new Set(['electing', 'unavailable', 'st
  *  it says only while no host serves it: a peer outage (unavailable) and a slow election as well as a stuck one. A
  *  can_use_self beside a serving state contradicts itself and offers nothing. It is not a move of data, and the confirm
  *  says so. */
-export function UseSelfAction({ admin, host, computer, realm }: UseSelfProps) {
+export function UseSelfAction({ admin, host, computer: name, realm }: UseSelfProps) {
   const t = useStrings(strings);
+  const tm = useStrings(memoryStrings);
+  const computer = name.trim() || tm('det.self');
+  const action = t('host.action', { computer });
   const [asking, setAsking] = useState(false);
+  useActionLink('memory-host-', !!host, (value) => {
+    if (value === 'here' && host?.canUseSelf && NOT_SERVING.has(host.state) && admin.host.state === 'free') setAsking(true);
+  });
   if (!host || !host.canUseSelf || !NOT_SERVING.has(host.state)) return null;
   const wait = admin.host.state !== 'free';
   return (
     <>
       {/* While one is being chosen there is normally nothing to do: a quiet button. Else it is the one thing to press. */}
-      <Button size="sm" variant={host.state === 'electing' ? 'ghost' : 'primary'} isDisabled={wait} onPress={() => setAsking(true)}>{t('host.action')}</Button>
+      <Button size="sm" shrink wrap nameTooltip aria-label={action} variant={host.state === 'electing' ? 'ghost' : 'primary'} isDisabled={wait} onPress={() => setAsking(true)}>{action}</Button>
       {wait && <span className={s.status}>{t('waiting')}</span>}
       <ConfirmEffect
         isOpen={asking}
         onOpenChange={setAsking}
+        sign="memory"
         title={t('host.title', { computer, realm })}
-        effects={[t('host.effect1', { realm }), t('host.effect2')]}
+        effects={[t('host.effect1', { computer: name.trim() || t('computer.thisStart'), realm }), t('host.effect2')]}
         note={t('host.note')}
         confirmLabel={t('host.confirm', { computer })}
         onConfirm={() => {

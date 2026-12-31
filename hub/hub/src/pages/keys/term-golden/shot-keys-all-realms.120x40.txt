@@ -10,7 +10,7 @@
  Vault                 │  5 keys  [↻ Refresh]  View options ▾
                        │
 On atlas ▾             │    Name ↑                                      Works in       Ends            State
- Programs              │  ▌ C ci-deploy                                 Personal       Jan 20, 2027    ● Active       ⋯
+ Programs & apps       │  ▌ C ci-deploy                                 Personal       Jan 20, 2027    ● Active       ⋯
  Schedules             │      Developer · Only from 203.0.113.7/32
  Scripts               │    F finance-export                            Acme client    No end date     ● Active       ⋯
  Logs                  │      Finance · Only from 2 addresses

@@ -52,8 +52,8 @@
   "f.clear": "Limpar filtros",
   "none.title": "Nenhum modelo encontrado.",
   "none.all": "Buscar em todos os provedores",
-  "star.add": "Adicionar aos favoritos: {{model}}",
-  "star.remove": "Remover dos favoritos: {{model}}",
+  "star.add": "Adicionar {{model}} aos favoritos",
+  "star.remove": "Remover {{model}} dos favoritos",
   "star.addShort": "Adicionar aos favoritos",
   "star.removeShort": "Remover dos favoritos",
   "stale_one": "{{count}} favorito não está neste computador.",
@@ -82,6 +82,7 @@
   "row.claude": "Seu plano do Claude",
   "row.signClaude": "Entrar no Claude",
   "row.antigravity": "Seu plano do Google",
+  "row.signGoogle": "Entrar com o Google",
   "row.chatgpt": "Seu plano do ChatGPT",
   "row.key": "Sua chave",
   "row.more": "Mais modelos",
@@ -99,5 +100,5 @@
   "row.look": "Verificar de novo",
   "row.why.unread": "Este computador não informou se pode usar o {{name}}. Pressione para verificar de novo.",
   "row.why.missing": "O programa do {{name}} ainda não está instalado neste computador.",
-  "row.why.none":"O agente deste computador ainda não oferece o {{name}}."
+  "row.why.none": "O agente deste computador ainda não oferece o {{name}}."
 }

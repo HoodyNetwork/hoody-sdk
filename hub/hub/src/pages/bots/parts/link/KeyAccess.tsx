@@ -1,11 +1,13 @@
 // What a Bot's key can do: the choice in the key form, and the notice about full keys nobody has decided about (made before
 // there was a choice, or without naming one), with its two ways out (limit them all, or decide key by key).
-import { Band, Checkbox, CheckboxGroup, ChoiceCards, ConfirmDialog, Drawer, FormSection, Icon, OutcomeBanner, Row, RowNote, SettingSwitch, Stack, TextButton, useStrings } from '@kit';
+import { Band, Checkbox, CheckboxGroup, ChoiceCards, ConfirmDialog, Drawer, FormSection, OutcomeBanner, RowNote, SettingSwitch, Stack, TextButton, useStrings } from '@kit';
+import { hostEnv } from '@core';
 import { useEffect, useRef, useState } from 'react';
 import { heldAttempt, type Change, type EditKeyFields, type KeyAccess, type KeyAccessCap, type LinkKey } from '../../data';
 import { DrawerFooter, dialogOutcome } from '../Bits';
 import strings from '../../strings.en.json';
 import { TooOldLine } from '../AgentTooOld';
+import openWords from '../ChatOpen.strings.en.json';
 import words from './Access.strings.en.json';
 
 export type KeyChange = Change<LinkKey, { keyId: string; action: 'pause' | 'resume' | 'revoke' | 'edit'; fields?: EditKeyFields }>;
@@ -16,10 +18,7 @@ function Means({ lines }: { lines: readonly { mark: 'check' | 'x' | 'info'; text
   return (
     <Stack gap={1}>
       {lines.map((x) => (
-        <Row key={x.text} gap={2} align="start">
-          <Icon name={x.mark} size="sm" tone="muted" />
-          <RowNote>{x.text}</RowNote>
-        </Row>
+        <RowNote key={x.text} sign={{ icon: x.mark, tone: 'muted' }}>{x.text}</RowNote>
       ))}
     </Stack>
   );
@@ -29,6 +28,11 @@ function Means({ lines }: { lines: readonly { mark: 'check' | 'x' | 'info'; text
  *  right (none for a new key), so the form says what a change does. */
 export function KeyAccessField({ value, was, cap, computerId = '', onChange, locked }: { value: KeyAccess; was?: KeyAccess; cap: KeyAccessCap; computerId?: string; onChange: (v: KeyAccess) => void; locked: boolean }) {
   const a = useStrings(words);
+  const o = useStrings(openWords);
+  // In a browser the cards stay short: the one warning stands under them, the other lines in a row of their own (KeyAccessMeans).
+  const short = hostEnv().browserPage === true;
+  const chatBands = cap === false || was === 'full';
+  const fullBands = was === 'chat' || (was === undefined && cap === false);
   return (
     <FormSection title={a('title')}>
       <ChoiceCards<KeyAccess>
@@ -42,11 +46,11 @@ export function KeyAccessField({ value, was, cap, computerId = '', onChange, loc
             icon: 'message',
             name: a('chat'),
             line: a('chat.line'),
-            detail: (
+            detail: short && !chatBands ? undefined : (
               <Stack gap={2}>
                 {cap === false && <Band tone="warn" size="table" /* noDetails: the computer's agent is older; nothing was refused */><TooOldLine computerId={computerId} needs="bot_key_access">{a('chat.agentOld')}</TooOldLine></Band>}
                 {was === 'full' && <Band size="table">{a('chat.stops')}</Band>}
-                <Means lines={[{ mark: 'x', text: a('chat.not') }, { mark: 'x', text: a('chat.web') }, { mark: 'info', text: a('chat.note') }]} />
+                {!short && <Means lines={[{ mark: 'x', text: a('chat.not') }, { mark: 'x', text: a('chat.web') }, { mark: 'info', text: a('chat.note') }, { mark: 'info', text: o('warn') }]} />}
               </Stack>
             ),
           },
@@ -55,19 +59,28 @@ export function KeyAccessField({ value, was, cap, computerId = '', onChange, loc
             icon: 'key',
             name: a('full'),
             line: a('full.line'),
-            detail: (
+            detail: short && !fullBands ? undefined : (
               <Stack gap={2}>
                 {was === 'chat' ? <Band tone="warn" size="table" /* noDetails: says what Save will do; nothing was refused */>{a('full.before')}</Band>
                   : was === undefined && cap === false ? <Band size="table" /* noDetails: the computer's agent is older; nothing was refused */><TooOldLine computerId={computerId} needs="bot_key_access">{a('full.agentOld')}</TooOldLine></Band>
                   : null}
-                <Means lines={[{ mark: 'check', text: a('full.work') }, { mark: 'info', text: a('full.approve') }]} />
+                {!short && <Means lines={[{ mark: 'check', text: a('full.work') }, { mark: 'info', text: a('full.approve') }]} />}
               </Stack>
             ),
           },
         ]}
       />
+      {short && <Band tone="warn" live="off" size="table" /* noDetails: says what whoever holds the key can ask for; nothing was refused */>{o('warn')}</Band>}
     </FormSection>
   );
+}
+
+/** The lines the short cards leave out: what the chosen right opens and what it never does. */
+export function KeyAccessMeans({ value }: { value: KeyAccess }) {
+  const a = useStrings(words);
+  return value === 'chat'
+    ? <Means lines={[{ mark: 'x', text: a('chat.not') }, { mark: 'x', text: a('chat.web') }, { mark: 'info', text: a('chat.note') }]} />
+    : <Means lines={[{ mark: 'check', text: a('full.work') }, { mark: 'info', text: a('full.approve') }]} />;
 }
 
 /** Whether whoever holds the key can send files. Off for every key until its owner turns it on. */
@@ -80,10 +93,12 @@ export function KeyFilesField({ value, onChange, locked }: { value: boolean; onC
   );
 }
 
-/** Where the API offers no choice every key has full access: what that opens, said where a key is made or changed. */
-export function KeyOpens() {
+/** Where the API offers no choice every key has full access: what that opens, said where a key is made or changed. `form`: before
+ *  the key is made, so also what whoever holds it can ask the Bot for, and when not to give it away. */
+export function KeyOpens({ form = false }: { form?: boolean }) {
   const a = useStrings(words);
-  return <Band tone="warn" live="off" size="table" /* noDetails: says what the key opens; nothing was refused */>{a('opens')}</Band>;
+  const o = useStrings(openWords);
+  return <Band tone="warn" live="off" size="table" /* noDetails: says what the key opens; nothing was refused */>{form ? `${a('opens')} ${o('warn')}` : a('opens')}</Band>;
 }
 
 /** Beside a key just made: that it can only chat, and whether its computer takes such a key yet; what it opens where the API
@@ -105,7 +120,16 @@ export function MadeAccess({ access, cap, computerId = '' }: { access: KeyAccess
  * that can only chat: limiting one elsewhere would shut it out. Each key is a change of its own, sent one after the other; the
  * first that is not confirmed stops the row, and what is left stays in the notice.
  */
-export function OldKeys({ keys: listed, cap, change }: { keys: readonly LinkKey[]; cap: KeyAccessCap; change: KeyChange }) {
+type OldKeyChoice = 'all' | 'choose';
+
+export function OldKeys({ keys: listed, cap, change, question, onQuestion, onClose }: {
+  keys: readonly LinkKey[];
+  cap: KeyAccessCap;
+  change: KeyChange;
+  question?: OldKeyChoice | null;
+  onQuestion?: (how: OldKeyChoice) => void;
+  onClose?: () => void;
+}) {
   const t = useStrings(strings);
   const ts = useStrings(words);
   // Changed here, confirmed by its answer: decided at once, also while the list was not read again since.
@@ -126,19 +150,34 @@ export function OldKeys({ keys: listed, cap, change }: { keys: readonly LinkKey[
     n.live = true;
     return () => { n.live = false; };
   }, []);
+  // A question opened by address has the same snapshot as one opened by a press.
+  if (question !== undefined && !sending && question !== (open?.how ?? null)) {
+    if (!question) setOpen(null);
+    else if (cap === true && keys.length && !change.running && change.outcome !== 'pending') {
+      setPicked([]);
+      setStopped(false);
+      setUnsure(null);
+      setOpen({ how: question, ids: keys.map((k) => k.id) });
+    }
+  }
+  const close = () => onClose ? onClose() : setOpen(null);
   const shown = open ? keys.filter((k) => open.ids.includes(k.id)) : [];
   const picked = picks.filter((id) => shown.some((k) => k.id === id));
   // Nothing is left to ask: every key it was opened over is decided or gone, or the computer's agent refuses such keys.
   const over = open !== null && (shown.length === 0 || cap === false);
   useEffect(() => {
-    if (over && !sending && change.outcome !== 'pending') setOpen(null);
-  }, [over, sending, change.outcome]);
+    if (over && !sending && change.outcome !== 'pending') {
+      if (onClose) onClose();
+      else setOpen(null);
+    }
+  }, [over, sending, change.outcome, onClose]);
   const start = (how: 'all' | 'choose'): void => {
     change.reset();
     setPicked([]);
     setStopped(false);
     setUnsure(null);
-    setOpen({ how, ids: keys.map((k) => k.id) });
+    if (onQuestion) onQuestion(how);
+    else setOpen({ how, ids: keys.map((k) => k.id) });
   };
   const send = async (limit: (id: string) => boolean): Promise<void> => {
     if (sending || !open) return;
@@ -160,7 +199,7 @@ export function OldKeys({ keys: listed, cap, change }: { keys: readonly LinkKey[
     if (!now.current.live) return;
     setSending(false);
     setStopped(!whole);
-    if (whole) setOpen(null);
+    if (whole) close();
   };
   const pending = change.outcome === 'pending';
   // The row stopped and keys are left: said also after a lost answer was proved since (the change itself is then idle again).
@@ -184,10 +223,10 @@ export function OldKeys({ keys: listed, cap, change }: { keys: readonly LinkKey[
           {ts('old', { count: keys.length })} {ts('old.body', { count: keys.length })}
         </Band>
       )}
-      <ConfirmDialog
+      <ConfirmDialog sign="key"
         overlayId="bots-link-keys-limit"
         isOpen={open?.how === 'all'}
-        onOpenChange={(o) => !o && !sending && setOpen(null)}
+        onOpenChange={(o) => !o && !sending && close()}
         title={ts('limit.title', { count: shown.length })}
         // Idle here is a lost answer proved since: nothing failed, so it is said in the dialog's words, not as an error.
         body={left && idle ? ts('limit.failedLine') : ts('limit.body')}
@@ -199,16 +238,16 @@ export function OldKeys({ keys: listed, cap, change }: { keys: readonly LinkKey[
         onCheck={() => change.readBack()}
         onConfirm={() => void send(() => true)}
       />
-      <Drawer
+      <Drawer sign="key"
         overlayId="bots-link-keys-choose"
         resizeKey="bots-link-keys-choose"
         isOpen={open?.how === 'choose'}
-        onOpenChange={(o) => !o && !sending && setOpen(null)}
+        onOpenChange={(o) => !o && !sending && close()}
         size="md"
         title={ts('choose.title')}
         subtitle={ts('choose.desc')}
         dirty={picked.length > 0}
-        {...(sending ? {} : { guardParams: ['sel', 'tab'] })}
+        {...(sending ? {} : { guardParams: ['sel', 'tab', 'win'] })}
         footer={
           <DrawerFooter
             cancelLabel={t('ui.cancel')}

@@ -45,7 +45,7 @@ describe('guide Tools: Open goes to the picked computer', () => {
 
   it('no computer: each goes to the computer list', async () => {
     await renderPage(page, { path: '/guide#tools', state: 'noComputer', computer: false });
-    await screen.findByText(strings['links.none'], undefined, { timeout: 30_000 });
+    await screen.findByText(strings['tools.lede0'], undefined, { timeout: 30_000 });
     for (const p of PROGRAMS) expect(await openOf(p)).toBe(computers.list);
   }, 45_000);
 

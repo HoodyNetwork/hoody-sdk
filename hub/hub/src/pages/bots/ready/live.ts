@@ -4,6 +4,7 @@
 // there, so no call of it shows a notice of its own.
 import { agent, alive, api, botGetRoute, botsListRoute, capture, defineRoute, isRecord, plan, type CallInput, type Ctx, type Route } from '@core';
 import { ROUTES, computerTarget, helpersElsewhere, helpersOnBot, newBotRealm } from '../data';
+import { botPlace } from '../botPlace';
 import { DEFAULT_MODEL, botKey, parseBotKey } from '../logic';
 import { inTheirLanguage } from './add.logic';
 import type { AddResult, CreateBotFromTemplate, RefusedLevel } from './create';
@@ -48,10 +49,11 @@ const quoted = (text: string): string => `'${text.replace(/'/g, "'\\''")}'`;
 
 /** The helper's calls to one computer, all under the context the Add began in. `seen` is told every Bot that is read; a Bot made
  *  here has its helpers on `model` too, as New Bot has it. */
-export function callsTo(computerId: string, ctx: Ctx, seen: (bot: BotTemplateBot) => void = () => undefined, model = ''): BotTemplateCalls {
+export function callsTo(computerId: string, ctx: Ctx, seen: (bot: BotTemplateBot) => void = () => undefined, model = '', place?: string): BotTemplateCalls {
   const target = computerTarget(computerId);
   // Where a new Bot goes, as New Bot decides it. Once the Bot is there the helper names its realm.
-  const first = newBotRealm(ctx.realm);
+  const all = newBotRealm(ctx.realm);
+  const first = all === undefined ? undefined : place ?? all;
   const send = async (route: Route, input: CallInput, o: BotTemplateCallContext): Promise<unknown> => {
     try {
       return await api(route, { ...input, ctx, target, recovers: true, ...(o.signal ? { signal: o.signal } : {}) });
@@ -184,10 +186,12 @@ export const createLive: CreateBotFromTemplate = async (input, onStep, signal, g
   if (template === null) return { state: 'refused', code: 'FILES_NOT_LOADED' };
   if (template.version !== input.version) return { state: 'refused', code: 'OTHER_VERSION' };
   // Part of the Bot's address in the Hub: where it is sent to, until an answer names it.
-  const wanted = newBotRealm(ctx.realm) ?? ctx.realm;
+  const { realm: wanted, pick } = await botPlace(input.computerId, ctx);
+  // Said before anything is written. What an earlier call began is looked at as it stands.
+  if (pick && !goesOn) return { state: 'refused', code: 'REALM_NOT_SERVED' };
   let realm = wanted;
   let read: BotTemplateBot | undefined;
-  const calls = callsTo(input.computerId, ctx, (bot) => { realm = bot.realm ?? realm; read = bot; }, input.model);
+  const calls = callsTo(input.computerId, ctx, (bot) => { realm = bot.realm ?? realm; read = bot; }, input.model, wanted);
   try {
     const r = await createBotFromTemplate(goesOn ? calls : onlyNew(calls, wanted), { ...template, first_message: inTheirLanguage(template.first_message) }, {
       id: input.botId, name: input.name, answers: { ...input.answers }, ...runsOn(input.model, input.effort), start: true, signal, onStep,

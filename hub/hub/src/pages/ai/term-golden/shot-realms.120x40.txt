@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                             ◆ Personal ▾  All computers ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  atlas › Models & keys
  Computers             │  Models & keys                                                           + Connect an account
- Files                 │  atlas uses Hoody Free for everything.
- Bots                  │
- Email               3 │   Default model   Accounts   Your own plans   Hoody AI allowance   Spending   Advanced    1 ›
- Domains               │  ━━━━━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────
- Board                 │  ── Default model ────────────────────────────────────────────────────────────────────────█
- Demo                  │  The model your AI helper and your Bots use unless told otherwise.                        █
- Vault                 │  · Choose a realm                                                                         █
-                       │    This computer is in more than one realm. A realm                                       █
-On this computer ▾     │    is a separate space with its own computers, keys                                       █
- Programs              │    and settings. Pick it from the realm menu at the                                       █
- Schedules             │    top. Pick one there to see its default model.                                          █
- Scripts               │                                                                                           █
+ Files                 │  Choose which AI answers on this computer, and connect your own accounts.
+ Bots                  │  atlas uses Hoody Free for everything.
+ Email               3 │
+ Domains               │   Default model   Accounts   Your own plans   Hoody AI allowance   Spending   Advanced    1 ›
+ Board                 │  ━━━━━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────
+ Demo                  │  ── Default model ────────────────────────────────────────────────────────────────────────█
+ Vault                 │  The model your AI helper and your Bots use unless told otherwise.                        █
+                       │  · Choose a realm                                                                         █
+On this computer ▾     │    This computer is in more than one realm. A realm                                       █
+ Programs & apps       │    is a separate space with its own computers, keys                                       █
+ Schedules             │    and settings. Pick it from the realm menu at the                                       █
+ Scripts               │    top. Pick one there to see its default model.                                          █
  Logs                  │                                                                                           █
- Tunnels               │  ── Accounts ─────────────────────────────────────────────────────────────────────────────█
- Notes                 │  The AI providers this computer can use, and how each one connects.                       █
-▌AI                    │  / Search                                                          2 accounts  [↻ Refresh]
- VMs                   │
+ Tunnels               │                                                                                           █
+ Notes                 │  ── Accounts ─────────────────────────────────────────────────────────────────────────────█
+▌AI                    │  The AI providers this computer can use, and how each one connects.                       ▀
+ VMs                   │  / Search                                                          2 accounts  [↻ Refresh]
+                       │
                        │    Provider                     How it connects          Status               Used by
                        │    H Hoody AI                   Included with Hoody      ● Ready              2 Bots
                        │    O OpenAI                     Your key                 ● Ready              1 Bot      ⋯
                        │
                        │
-                       │  ── Your own plans ───────────────────────────────────────────────────────────────────────
-Account                │  Sign in with your own Claude, Google or ChatGPT account. Its models can
- Plans & Billing       │  then answer on your own plan, not on Hoody AI credit.
- Referrals             │  · Choose a realm
- Keys and tokens       │    This computer is in more than one realm. A realm
- API                   │    is a separate space with its own computers, keys
- Notifications      26 │    and settings. Pick it from the realm menu at the
- Account               │    top. Pick one there to see its default model.
-                       │
- + Rent servers        │  · Choose a realm
- Guide                 │    This computer is in more than one realm. A realm
- Support             2 │    is a separate space with its own computers, keys
-                       │    and settings. Pick it from the realm menu at the
-hub.example.test       │    top. Pick one there to see its default model.
+Account                │  ── Your own plans ───────────────────────────────────────────────────────────────────────
+ Plans & Billing       │  Sign in with your own Claude, Google or ChatGPT account. Its models can
+ Referrals             │  then answer on your own plan, not on Hoody AI credit.
+ Keys and tokens       │  · Choose a realm
+ API                   │    This computer is in more than one realm. A realm
+ Notifications      26 │    is a separate space with its own computers, keys
+ Account               │    and settings. Pick it from the realm menu at the
+                       │    top. Pick one there to see its default model.
+ + Rent servers        │
+ Guide                 │  · Choose a realm
+ Support             2 │    This computer is in more than one realm. A realm
+                       │    is a separate space with its own computers, keys
+hub.example.test       │    and settings. Pick it from the realm menu at the
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

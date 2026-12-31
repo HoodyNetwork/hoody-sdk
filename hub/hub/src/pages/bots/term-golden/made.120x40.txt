@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB            Bots                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Bots  Esc
+ Computers             │  Chief  ● Idle                                                                  [Settings] [⋯]
+ Files                 │  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off
+▌Bots                  │
+ Email               3 │   Messages   Tasks   Files   Chat apps !Telegram !Slack ‖Discord   Link and keys
+ Domains               │  ───────────────────━━━━━━━───────────────────────────────────────────────────────────────────
+ Board                 │
+ Demo                  │    [□ off] By task
+ Vault                 │
+                       │    ── Made by Chief ────────────────────────────────────────────────────────────────────────
+On atlas ▾             │      Name                     From the task    Computer    When ↓
+ Programs & apps       │      Start page               Build the star…  atlas       1 hour ago     [Show in folder] ⋯
+ Schedules             │      banner.png               Build the star…  atlas       1 hour ago     [Show in folder] ⋯
+ Scripts               │      config.yaml              Build the star…  atlas       1 hour ago     [Show in folder] ⋯
+ Logs                  │      prices.csv               Compare the pl…  atlas       4 hours ago    [Show in folder] ⋯
+ Tunnels               │      report.pdf               Compare the pl…  atlas       4 hours ago    [Show in folder] ⋯
+ Notes                 │      start-page.jpg ● No lo…                   atlas       yesterday        [Show in folder]
+ AI    Waiting for you │      licences.txt             Check dependen…  cinder      2 days ago     [Show in folder] ⋯
+ VMs                   │      screens-sorted.zip ● O…  Sort the app s…              3 days ago                      ⋯
+                       │
+                       │
+                       │    ── Where it works ───────────────────────────────────────────────────────────────────────
+                       │    /home/ada/projects                                                          [Hoody Files]
+                       │      Chief’s own folder · atlas
+                       │    /srv/my-app/public                                                          [Hoody Files]
+Account                │      Build the start page · atlas
+ Plans & Billing       │    /home/ada/my-app                                                            [Hoody Files]
+ Referrals             │      Check dependencies · cinder
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │    ── What you sent ────────────────────────────────────────────────────────────────────────
+ Account               │      Name                                                When ↓
+                       │      app-parts.png                                       2 hours ago
+ + Rent servers        │      errors.csv                                          6 hours ago
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

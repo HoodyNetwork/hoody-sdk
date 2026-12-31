@@ -10,7 +10,7 @@
  Vault                 │
                        │        Method               Path                         Summary
 On atlas ▾             │  ▾ Account API · 1 resource · 2 endpoints Waitlist
- Programs              │    ▾ Waitlist · 2 endpoints
+ Programs & apps       │    ▾ Waitlist · 2 endpoints
  Schedules             │         PATCH               /api/v1/waitlist             Enrich an existing waitlist signup
  Scripts               │         POST                /api/v1/waitlist             Join the Hoody waitlist
  Logs                  │

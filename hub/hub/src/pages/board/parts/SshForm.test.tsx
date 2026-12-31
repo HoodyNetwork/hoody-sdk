@@ -7,7 +7,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { handleOf, type BoardComputer } from '../computers';
 import { SESSIONS_PATH } from '../termSessions';
 import { resetSshAttempts, SshForm } from './SshForm';
+import { CAPABILITIES_PATH } from './sshAs';
+import { hostKeyRoute } from './sshHostKey';
 import { Toaster } from '@kit';
+import signStrings from './sshSign.strings.en.json';
 import boardStrings from '../strings.en.json';
 
 const STARTED_NOT_ADDED = (n: number) => (boardStrings as Record<string, string>)['ssh.startedNotAdded']!.replace('{{name}}', 'ops@db.example.com').replace(/\{\{computer\}\}/g, 'atlas').replace(/\{\{n\}\}/g, String(n));
@@ -23,7 +26,7 @@ const NONE = 'ssh runs from one of your computers, and none is running. Start on
 // The kit computer picker: rows are picked by name inside its list.
 const pick = async (user: ReturnType<typeof userEvent.setup>, name: string) => {
   await user.click(screen.getByRole('button', { name: /Connect from/ }));
-  await user.click(within(await screen.findByRole('dialog', { name: /Connect from/ })).getByText(name));
+  await user.click(within(await screen.findByRole('dialog', { name: /Connect from/ })).getByRole('option', { name: new RegExp(name) }));
 };
 
 beforeEach(() => { bootFixtureCore({ rules: [] }); });
@@ -154,8 +157,99 @@ describe('SshForm: the computer', () => {
     const list = await screen.findByRole('dialog', { name: /Connect from/ });
     expect(within(list).getByText('beta')).toBeTruthy();
     expect(within(list).queryByText('gamma')).toBeNull();
-    expect(within(list).getAllByText(/Running/).length).toBe(2);
-    expect(within(list).getAllByText(/Swift Otter/).length).toBe(2);
+    // Each row says it; the pane beside the list says it once more of the marked one.
+    for (const row of within(list).getAllByRole('option')) { expect(row).toHaveTextContent(/Running/); expect(row).toHaveTextContent(/Swift Otter/); }
+    expect(within(list).getAllByRole('option')).toHaveLength(2);
+  });
+});
+
+describe('SshForm in a window of its own: whose keys count', () => {
+  const words = signStrings as Record<string, string>;
+  const atlas = fixtureWorld.computers.find((c) => c.name === 'atlas')!;
+  const one = { ...pc(atlas.id, atlas.name), project_id: atlas.project_id, server_name: atlas.server_name } as BoardComputer;
+  it('when the computer of an unknown connection stops, the next one is not said to run as the own user', async () => {
+    resetSshAttempts();
+    const bodies: unknown[] = [];
+    let reads = 0;
+    bootFixtureCore({
+      rules: [
+        // The first computer's terminal can, the next one's is older.
+        reply(boardFixtureRoute('terminal', 'GET', CAPABILITIES_PATH), () => answers.ok({ features: { ssh_user_switch: ++reads === 1 } })),
+        reply(boardFixtureRoute('terminal', 'GET', SESSIONS_PATH), () => answers.ok([])),
+        reply(boardFixtureRoute('terminal', 'POST', '/api/v1/terminal/create'), (req) => { bodies.push(req.body); return answers.pending5xx(); }),
+      ],
+    });
+    const send: { current: (() => void) | null } = { current: null };
+    const own = { send, onFoot: vi.fn(), blocked: false, start: false, reuse: false, onLate: vi.fn(), sign: 'computer' as const, way: { current: 'computer' as const } };
+    const v = render(<SshForm computers={[one, beta]} prefill={{ host: 'db.example.com', user: 'ops' }} own={own} {...props} />);
+    expect(await screen.findByText(words['computer.help']!)).toBeVisible();
+    act(() => { send.current?.(); });
+    await waitFor(() => expect(own.onFoot).toHaveBeenLastCalledWith(expect.objectContaining({ busy: false, sent: true })));
+    expect(bodies).toEqual([expect.objectContaining({ user: 'user' })]);
+    expect(screen.getByText(words['computer.help']!)).toBeVisible();
+    expect(screen.queryByText(words.unchecked!)).toBeNull();
+    v.rerender(<SshForm computers={[{ ...one, status: 'stopped' } as BoardComputer, beta]} prefill={{ host: 'db.example.com', user: 'ops' }} own={own} {...props} />);
+    // The next one's terminal is older: the words are its own.
+    expect(await screen.findByText(words.old!)).toBeVisible();
+    expect(screen.queryByText(words['computer.help']!)).toBeNull();
+    cleanup();
+    resetSshAttempts();
+  });
+  it('on the Board a key on the computer is root\'s, as it always was: no user is sent, and the form says it is unchecked', async () => {
+    resetSshAttempts();
+    const bodies: unknown[] = [];
+    bootFixtureCore({
+      rules: [
+        reply(boardFixtureRoute('terminal', 'GET', CAPABILITIES_PATH), answers.ok({ features: { ssh_user_switch: true } })),
+        reply(boardFixtureRoute('terminal', 'GET', SESSIONS_PATH), () => answers.ok([])),
+        reply(boardFixtureRoute('terminal', 'POST', '/api/v1/terminal/create'), (req) => { bodies.push(req.body); return answers.pending5xx(); }),
+      ],
+    });
+    render(<SshForm computers={[one]} prefill={{ host: 'db.example.com', user: 'ops' }} {...props} />);
+    await userEvent.click(await screen.findByRole('radio', { name: words['way.computer']! }));
+    expect(await screen.findByText(words['computer.help.root']!)).toBeVisible();
+    expect(await screen.findByText(words.unchecked!)).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Connect' }));
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]).not.toHaveProperty('user');
+    cleanup();
+    resetSshAttempts();
+  });
+  it('the tile notes that its connection went as the computer\'s own user, also when a second try without a password finds the first one', async () => {
+    resetSshAttempts();
+    const bodies: Record<string, unknown>[] = [];
+    const key = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKnown';
+    let listed: unknown[] = [];
+    bootFixtureCore({
+      rules: [
+        reply(boardFixtureRoute('terminal', 'GET', CAPABILITIES_PATH), answers.ok({ features: { ssh_user_switch: true } })),
+        reply(boardFixtureRoute('terminal', 'GET', SESSIONS_PATH), () => answers.ok(listed)),
+        reply(hostKeyRoute, () => answers.ok({ exit_code: 0, stdout_b64: btoa(`K db.example.com ${key}\nS ${key} SHA256:known\n`) })),
+        reply(boardFixtureRoute('terminal', 'POST', '/api/v1/terminal/create'), (req) => {
+          bodies.push(req.body as Record<string, unknown>);
+          return bodies.length === 1 ? answers.pending5xx() : answers.refused(409, 'SESSION_EXISTS');
+        }),
+      ],
+    });
+    const onPick = vi.fn();
+    const v = render(<SshForm computers={[one]} prefill={{ host: 'db.example.com', user: 'ops' }} {...props} onPick={onPick} />);
+    await screen.findByRole('radio', { name: words['way.password']! });
+    await userEvent.type(v.container.querySelector<HTMLInputElement>('input[type="password"]')!, 'demo-only');
+    await userEvent.click(screen.getByRole('button', { name: 'Connect' }));
+    await userEvent.click(await screen.findByRole('button', { name: /Check again/ }));
+    // Nothing is listed yet, so Connect comes back; the first one lands meanwhile.
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Connect' })).toBeEnabled());
+    expect(bodies[0]).toMatchObject({ user: 'user', ssh_password: 'demo-only' });
+    v.unmount();
+    listed = [{ terminal_id: String(bodies[0]!.terminal_id), shell: 'bash', is_active: true, daemon_program: false, is_ephemeral: false, is_ssh: true, client_count: 0, ssh_host: 'db.example.com', ssh_user: 'ops', ssh_port: 22 }];
+    render(<SshForm computers={[one]} prefill={{ host: 'db.example.com', user: 'ops' }} {...props} onPick={onPick} />);
+    await userEvent.click(await screen.findByRole('radio', { name: words['way.computer']! }));
+    await userEvent.click(screen.getByRole('button', { name: 'Connect' }));
+    await waitFor(() => expect(onPick).toHaveBeenCalledTimes(1));
+    expect(bodies[1]).not.toHaveProperty('user');
+    expect(onPick.mock.calls[0]![0]).toMatchObject({ ssh: { host: 'db.example.com', user: 'ops', port: 22, own: true } });
+    cleanup();
+    resetSshAttempts();
   });
 });
 
@@ -535,30 +629,17 @@ describe('SshForm: an unknown connect is tried again on its own number only', ()
   });
 });
 
-describe('SshForm: the host key caveat', () => {
-  const hostKey = (boardStrings as Record<string, string>)['ssh.hostKey']!;
+describe('SshForm: a terminal that cannot check the server yet', () => {
+  const hostKey = signStrings.unchecked;
   const hostLabel = (boardStrings as Record<string, string>)['ssh.host']!;
-  it('is an attached warn band under the Host field, which the field takes as its description, and never an alert', () => {
+  it('says so in one quiet line under the Host field, and what to do for a password: no band, no alert', async () => {
     render(<SshForm computers={[alpha, beta]} {...props} />);
     const field = screen.getByRole('textbox', { name: hostLabel });
-    expect(field).toHaveAccessibleDescription(hostKey);
-    const band = screen.getByText(hostKey).closest('[role="status"]')!;
-    expect(band).not.toBeNull();
-    expect(band.closest('[data-band-attach]')).toHaveAttribute('data-band-attach', 'warn');
-    expect(field.compareDocumentPosition(band) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await waitFor(() => expect(field).toHaveAccessibleDescription(hostKey));
+    expect(screen.getByText(hostKey).closest('[data-band-attach]')).toBeNull();
     expect(screen.queryByRole('alert')).toBeNull();
-  });
-
-  it('a Host error comes first in the description and the caveat follows it once', async () => {
-    const user = userEvent.setup();
-    render(<SshForm computers={[alpha, beta]} {...props} />);
-    await user.click(screen.getByRole('button', { name: 'Connect' }));
-    const field = screen.getByRole('textbox', { name: hostLabel });
-    const empty = (boardStrings as Record<string, string>)['ssh.host.empty']!;
-    await waitFor(() => expect(field).toHaveAccessibleDescription(new RegExp(`^${empty}`)));
-    const said = field.getAttribute('aria-describedby')!.split(/\s+/).map((id) => document.getElementById(id)?.textContent ?? '');
-    expect(said.filter((t) => t.includes(hostKey))).toHaveLength(1);
-    expect(said.findIndex((t) => t.includes(empty))).toBeLessThan(said.findIndex((t) => t.includes(hostKey)));
+    expect(screen.getByText(signStrings.old)).toBeVisible();
+    expect(screen.queryByRole('radio')).toBeNull();
   });
 
   it('stays in view while the Host field is locked by an unknown connect', async () => {

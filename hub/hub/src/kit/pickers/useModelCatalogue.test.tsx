@@ -10,7 +10,7 @@ import { bump, setIdentity, setRealm, startLoggingOut, type Target } from '@core
 import { boot, OTHER, UID } from '@core/test/env';
 import type { CatalogueReader } from '@core/providers/read';
 import type { Outcome, Settled } from '@core/providers/types';
-import { settleAttempt, useModelCatalogue, type AttemptResult, type CatalogueOptions, type CatalogueReads, type ModelCatalogue } from './useModelCatalogue';
+import { ASK_AGAIN_MS, settleAttempt, useModelCatalogue, type AttemptResult, type CatalogueOptions, type CatalogueReads, type ModelCatalogue } from './useModelCatalogue';
 
 const ERR: Outcome = { kind: 'failed', code: 'unavailable', status: 503, retryAfter: null, details: {} };
 const ok = (body: unknown): Settled<unknown> => ({ ok: true, body });
@@ -94,6 +94,213 @@ const okPart = (c: ModelCatalogue) => (c.evidence?.catalogue.state === 'ok' ? c.
 
 beforeEach(() => { boot(); });
 afterEach(() => { vi.useRealTimers(); });
+
+describe('useModelCatalogue: a computer that does not answer', () => {
+  beforeEach(() => { vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }); });
+  afterEach(() => { vi.restoreAllMocks(); });
+  const pass = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+  const down: Answer = { fail: 'providers' };
+
+  it('is asked again after 2, 5, 10 and every 15 s; the first good read ends it', async () => {
+    const m = mount();
+    for (const [i, ms] of [2_000, 5_000, 10_000, 15_000, 15_000].entries()) {
+      await m.held[i]!.answer(down);
+      expect(m.cur.waking).toBe('service');
+      await pass(ms - 1);
+      expect(m.held).toHaveLength(i + 1);
+      await pass(1);
+      expect(m.held).toHaveLength(i + 2);
+    }
+    await m.held[5]!.answer({});
+    expect(okPart(m.cur)?.ready).toBe('ok');
+    expect(m.cur.waking).toBeUndefined();
+    await pass(600_000);
+    expect(m.held).toHaveLength(6);
+  });
+
+  it('after about three minutes it is given up: the failure stands there, nothing is asked; a press asks at once and begins anew', async () => {
+    const m = mount();
+    for (const [i, ms] of ASK_AGAIN_MS.entries()) {
+      await m.held[i]!.answer(down);
+      await pass(ms);
+    }
+    const all = ASK_AGAIN_MS.length + 1;
+    expect(ASK_AGAIN_MS.reduce((a, b) => a + b, 0)).toBeLessThan(200_000);
+    expect(m.held).toHaveLength(all);
+    await m.held[all - 1]!.answer(down);
+    expect(m.cur.waking).toBeUndefined();
+    expect(m.cur.evidence?.catalogue.state).toBe('failed');
+    await pass(600_000);
+    expect(m.held).toHaveLength(all);
+    act(() => { m.cur.pressRetry(); });
+    expect(m.held).toHaveLength(all + 1);
+    await m.held[all]!.answer(down);
+    expect(m.cur.waking).toBe('service');
+    await pass(2_000);
+    expect(m.held).toHaveLength(all + 2);
+  });
+
+  it('a press while it waits asks at once, and no second row of reads runs beside it', async () => {
+    const m = mount();
+    await m.held[0]!.answer(down);
+    act(() => { m.cur.pressRetry(); });
+    expect(m.held).toHaveLength(2);
+    await pass(5_000);
+    expect(m.held).toHaveLength(2);
+    await m.held[1]!.answer({});
+    await pass(600_000);
+    expect(m.held).toHaveLength(2);
+  });
+
+  it('a hidden tab sends nothing; in sight again, it goes on', async () => {
+    const m = mount();
+    await m.held[0]!.answer(down);
+    const see = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    await pass(60_000);
+    expect(m.held).toHaveLength(1);
+    see.mockReturnValue('visible');
+    await pass(2_000);
+    expect(m.held).toHaveLength(2);
+  });
+
+  it('another computer, or none, ends it', async () => {
+    const m = mount();
+    await m.held[0]!.answer(down);
+    m.move(null);
+    await pass(600_000);
+    expect(m.held).toHaveLength(1);
+    expect(m.cur.waking).toBeUndefined();
+  });
+
+  it.each([401, 403, 404, 500])('an answer of %i is an answer: it is not asked again', async (status) => {
+    const said = { ok: false, err: { ...ERR, status } } as const;
+    const asked = vi.fn(() => Promise.resolve(said));
+    const reads = () => ({ catalogue: { providers: asked, models: () => Promise.resolve(said), auth: () => Promise.resolve(said) } as unknown as CatalogueReader });
+    const m = mount({ reads });
+    await flush();
+    expect(m.cur.evidence?.catalogue.state).toBe('failed');
+    await pass(600_000);
+    expect(asked).toHaveBeenCalledTimes(1);
+  });
+
+  it('what the Hub never sent is no silence: plans refused beside a good list, or the lists themselves, are read once', async () => {
+    const b = bodies({});
+    const refused = { ok: false, err: { ...ERR, kind: 'not_sent', code: 'realm_required', status: 0 } } as Settled<unknown>;
+    const said = (part: 'none' | 'providers' | 'ready') => ({
+      providers: vi.fn(() => Promise.resolve(part === 'providers' ? refused : ok(b.providers))),
+      models: (q: { ready?: boolean } = {}) => Promise.resolve(q.ready ? (part === 'ready' ? refused : ok(b.ready)) : ok(b.models)),
+      auth: () => Promise.resolve(no),
+    });
+    for (const [part, claude] of [['none', true], ['providers', false], ['ready', false]] as const) {
+      const c = said(part);
+      const m = mount({ claude, reads: () => ({ catalogue: c as unknown as CatalogueReader, acp: () => Promise.resolve(refused) as never }) });
+      await flush();
+      expect(m.cur.evidence?.catalogue.state).toBe(part === 'providers' ? 'failed' : 'ok');
+      if (claude) expect(m.cur.evidence?.claude?.state).toBe('failed');
+      expect(m.cur.waking).toBeUndefined();
+      await pass(600_000);
+      expect(c.providers).toHaveBeenCalledTimes(1);
+      m.unmount();
+    }
+  });
+
+  it('plans that answered stay when the hanging list is given up, and when the next read brings nothing at all', async () => {
+    const never = () => new Promise<never>(() => undefined);
+    const catalogue = { providers: vi.fn(never), models: never, auth: never };
+    const acp = vi.fn(() => Promise.resolve(acp.mock.calls.length === 1 ? ok({ report: { agents: [] } }) : no) as never);
+    const m = mount({ claude: true, reads: () => ({ catalogue: catalogue as unknown as CatalogueReader, acp }) });
+    await flush();
+    expect(m.cur.evidence?.claude?.state).toBe('ok');
+    for (const calls of [1, 2]) {
+      await pass(8_000);
+      expect(catalogue.providers).toHaveBeenCalledTimes(calls);
+      expect(m.cur.evidence?.catalogue.state).toBe('failed');
+      expect(m.cur.evidence?.claude?.state).toBe('ok');
+      expect(m.cur.waking).toBe('unreachable');
+      await pass(2_000);
+    }
+  });
+
+  it('another computer begins the count at zero', async () => {
+    const m = mount();
+    for (const [i, ms] of [2_000, 5_000, 10_000].entries()) {
+      await m.held[i]!.answer(down);
+      await pass(ms);
+    }
+    m.move(B);
+    expect(m.cur.waking).toBeUndefined();
+    const n = m.held.length;
+    await m.held[n - 1]!.answer(down);
+    await pass(2_000);
+    expect(m.held).toHaveLength(n + 1);
+  });
+
+  it('given up, a return to the tab asks at once and begins anew', async () => {
+    const m = mount({ gapMs: 0 });
+    for (const [i, ms] of ASK_AGAIN_MS.entries()) {
+      await m.held[i]!.answer(down);
+      await pass(ms);
+    }
+    const all = ASK_AGAIN_MS.length + 1;
+    await m.held[all - 1]!.answer(down);
+    await pass(600_000);
+    expect(m.held).toHaveLength(all);
+    const see = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+    see.mockReturnValue('visible');
+    act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+    expect(m.held).toHaveLength(all + 1);
+    await m.held[all]!.answer(down);
+    await pass(2_000);
+    expect(m.held).toHaveLength(all + 2);
+  });
+
+  it.each([[503, 'computer_starting', 'starting'], [503, 'computer_stopped', 'stopped'], [502, 'backend_unreachable', 'service'], [0, '', 'unreachable']] as const)('%i %s: it is said to be %s', async (status, code, word) => {
+    const said = () => Promise.resolve({ ok: false, err: { ...ERR, status, code } } as Settled<unknown>);
+    const m = mount({ reads: () => ({ catalogue: { providers: said, models: said, auth: said } as unknown as CatalogueReader }) });
+    await flush();
+    expect(m.cur.waking).toBe(word);
+  });
+
+  it('a failed list of ready models, or plans that could not be read, are asked for again', async () => {
+    const m = mount();
+    await m.held[0]!.answer({ fail: 'ready' });
+    await pass(2_000);
+    expect(m.held).toHaveLength(2);
+    m.unmount();
+    const b = bodies({});
+    const catalogue = { providers: () => Promise.resolve(ok(b.providers)), models: (q: { ready?: boolean } = {}) => Promise.resolve(ok(q.ready ? b.ready : b.models)), auth: () => Promise.resolve(no) } as unknown as CatalogueReader;
+    const acp = vi.fn(() => Promise.resolve(acp.mock.calls.length === 1 ? no : ok({ report: { agents: [] } })) as never);
+    const plans = mount({ claude: true, reads: () => ({ catalogue, acp }) });
+    await flush();
+    expect(plans.cur.evidence?.claude?.state).toBe('failed');
+    await pass(2_000);
+    expect(acp).toHaveBeenCalledTimes(2);
+    expect(plans.cur.evidence?.claude?.state).toBe('ok');
+    await pass(600_000);
+    expect(acp).toHaveBeenCalledTimes(2);
+  });
+
+  it('a read that hangs is given up after 8 s and asked again; an answer that comes too late counts no more; the limit grows for a slow line', async () => {
+    const m = mount();
+    await pass(7_999);
+    expect(m.cur.evidence).toBeNull();
+    await pass(1);
+    expect(m.cur.evidence?.catalogue.state).toBe('failed');
+    expect(m.cur.waking).toBe('unreachable');
+    await pass(2_000);
+    expect(m.held).toHaveLength(2);
+    await m.held[0]!.answer({});
+    expect(m.cur.evidence?.catalogue.state).toBe('failed');
+    await pass(8_000);
+    await pass(5_000);
+    expect(m.held).toHaveLength(3);
+    await pass(15_999);
+    expect(m.cur.reading).toBe(true);
+    await m.held[2]!.answer({});
+    expect(okPart(m.cur)?.ready).toBe('ok');
+  });
+});
 
 describe('useModelCatalogue: reads', () => {
   it('reads on mount and shows the evidence of today\'s scope', async () => {

@@ -2,9 +2,10 @@
 // at once, never "Address paused" until a refresh), and Confirm again on a complaint-paused address says a confirmation
 // was requested, naming the address (as Resend does).
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { cleanup, renderPage, screen, waitFor } from '@app/testing';
 import { answers, reply } from '@core';
 import { MB_MAIN } from './fixtures';
+import { fwdLine, fwdPress } from './forwarding.testkit';
 import page from './page';
 import { routes } from './routes';
 import strings from './strings.en.json';
@@ -38,34 +39,25 @@ function world(state: 'paused_bounce' | 'paused_complaint', reads: { rules: numb
   ];
 }
 
-async function rowAction(rowText: string, action: string): Promise<void> {
-  await waitFor(() => expect(screen.getAllByRole('row').some((r) => (r.textContent ?? '').includes(rowText))).toBe(true), WAIT);
-  const row = screen.getAllByRole('row').find((r) => (r.textContent ?? '').includes(rowText))!;
-  const inline = within(row).queryByRole('button', { name: action });
-  if (inline) { await userEvent.click(inline); return; }
-  await userEvent.click(within(row).getAllByRole('button', { name: /more|actions|⋯/i })[0]!);
-  await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(action) }, WAIT));
-}
-
 beforeEach(() => { log.toasts.length = 0; });
 
 describe('resuming a paused forwarding address', () => {
   it('Resume reads the rules again: the rule it paused no longer waits on the address', async () => {
     const reads = { rules: 0 };
     await renderPage(page, { path: '/mail/forwarding?tab=destinations', rules: world('paused_bounce', reads) });
-    await rowAction(ADDR, strings['fwd.resume']);
+    await fwdPress('address', ADDR,strings['fwd.resume']);
     const before = reads.rules;
     await waitFor(() => expect(reads.rules).toBeGreaterThan(before), WAIT);
-    // On the Rules tab the rule reads active at once.
-    await userEvent.click(screen.getByRole('tab', { name: strings['fwd.tab.rules'] }));
+    // The rule above it reads active at once.
     await waitFor(() => expect(screen.queryAllByText(strings['fwd.rule.waiting'])).toHaveLength(0), WAIT);
+    expect(await fwdLine('rule', strings['fwd.rule.active'])).toBeInTheDocument();
     cleanup();
   });
 
   it('Confirm again on a complaint-paused address says the confirmation was requested, naming the address', async () => {
     const reads = { rules: 0 };
     await renderPage(page, { path: '/mail/forwarding?tab=destinations', rules: world('paused_complaint', reads) });
-    await rowAction(ADDR, strings['fwd.confirmAgain']);
+    await fwdPress('address', ADDR,strings['fwd.confirmAgain']);
     const want = strings['fwd.resent'].replace('{{address}}', ADDR);
     await waitFor(() => expect(log.toasts.map((x) => x.title)).toContain(want), WAIT);
     expect(log.toasts.find((x) => x.title === want)?.tone).toBe('ok');
@@ -75,7 +67,7 @@ describe('resuming a paused forwarding address', () => {
   it('Resume on a bounce-paused address shows in its row and asks for no confirmation: no toast', async () => {
     const reads = { rules: 0 };
     await renderPage(page, { path: '/mail/forwarding?tab=destinations', rules: world('paused_bounce', reads) });
-    await rowAction(ADDR, strings['fwd.resume']);
+    await fwdPress('address', ADDR,strings['fwd.resume']);
     await waitFor(() => expect(screen.getAllByText(strings['fwd.state.confirmed']).length).toBeGreaterThan(0), WAIT);
     expect(log.toasts).toEqual([]);
     cleanup();

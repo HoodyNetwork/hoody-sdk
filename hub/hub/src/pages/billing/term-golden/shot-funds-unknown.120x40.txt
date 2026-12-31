@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
- Home                  │ Add funds                                                                            [× Close]
+ Home                  │ ▪ Add funds                                                                          [× Close]
  Computers             │ Waiting to confirm your last request.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Bots                  │
- Email               3 │ │ ◷ Payment page: not confirmed
- Domains               │ │   We couldn't tell whether your payment page was set up. Check again only looks and sends
- Board                 │ │   nothing.
- Demo                  │ │   ▸ Details
- Vault                 │
-                       │ ┌────────────────────────────────────────────────────────────────────────────────────────────┐
-On atlas ▾             │ │ ◷ Not confirmed                                                                            │
- Programs              │ │ Adding $20.00 by card                                                                      │
- Schedules             │ │ Card payment page                                                                          │
- Scripts               │ └────────────────────────────────────────────────────────────────────────────────────────────┘
+ Bots                2 │
+ Email               3 │ │ ◷ This may have gone through
+ Addresses             │ │   Your request for a $20.00 payment page was sent, but no answer came back.
+ Apps                  │ │   “Check again” only looks and sends nothing.
+ Board                 │ │   ▸ Details
+ Browsers              │ │   [Stop tracking]
+ Demo                  │
+ Vault                 │ Adding $20.00 by card
+                       │ Don't start a new payment yet. If the payment page was already made, sending the same request
+On atlas ▾             │ again opens that one.
+ Programs              │
+ Schedules             │ ▸ How does adding funds work?
+ Scripts               │
  Logs                  │
- Tunnels               │ Don't start a new payment yet. Sending the same request again opens the same payment page, not
- Notes                 │ a second one.
+ Tunnels               │
+ Notes                 │
  AI    Waiting for you │
- VMs                   │ ▸ How does adding funds work?
-                       │
-                       │
+ VMs                   │
                        │
                        │
                        │
                        │
 Account                │
-▌Plans & Billing       │
+▌Billing               │
  Referrals             │
  Keys and tokens       │
  API                   │
- Notifications      26 │
+ Notifications      17 │
  Account               │
                        │
  + Rent servers        │
  Guide                 │
  Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-hub.example.test       │         [Cancel]  [Stop tracking this payment]  [Send the same request again]   ↻ Check again
+hub.example.test       │                                          [Close]  [Send the same request again]   Check again
  Page shortcuts paused

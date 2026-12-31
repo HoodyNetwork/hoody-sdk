@@ -11,6 +11,8 @@ import { resetFixtureServer } from './fixtures';
 import page from './page';
 import { routes } from './routes';
 import strings from './strings.en.json';
+import lostAnswer from '@kit/states/lostAnswer.strings.en.json';
+import states from '@kit/states/strings.en.json';
 import kit from '@kit/strings.en.json';
 
 afterEach(() => {
@@ -25,6 +27,12 @@ const named = (text: string) => new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/
 const AGREE = named(strings['buy.agree'].slice(0, 30));
 const lastButton = (scope: HTMLElement, name: string | RegExp) => within(scope).getAllByRole('button', { name }).at(-1)!;
 const buyButton = (dialog: HTMLElement) => lastButton(dialog, /^Buy \S+ for/);
+/** Stop tracking stands in the "..." menu of the held order's bar, and asks first. */
+async function stopTracking(dialog: HTMLElement, user: ReturnType<typeof userEvent.setup>) {
+  await user.click(await within(dialog).findByRole('button', { name: lostAnswer.more }));
+  await user.click(await screen.findByRole('menuitem', { name: states['err.stopTracking'] }));
+  await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: kit['held.dismissGo'] }));
+}
 const priced = (name: string) => ({ name, status: 'available', price: { register_cents: 1899, renew_cents: 1899, currency: 'USD', first_year_discount: null }, modes: ['own_name'] });
 const taken = (name: string) => ({ name, status: 'taken', price: null, modes: [] });
 /** The table's Load more, named for what it does on this page. */
@@ -135,8 +143,7 @@ describe('a checkout follows the name\'s last answer', () => {
     const row = screen.getByText('ada-studio.com').closest('tr') as HTMLElement;
     await user.click(within(row).getByRole('button', { name: strings['find.reviewHeld'] }));
     const dialog = await screen.findByRole('dialog', { name: 'Buy ada-studio.com' }, { timeout: 20000 });
-    await user.click(await within(dialog).findByRole('button', { name: kit['held.dismiss'] }));
-    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: kit['held.dismissGo'] }));
+    await stopTracking(dialog, user);
     await waitFor(() => expect(within(dialog).queryByText(strings['held.buy'])).toBeNull(), { timeout: 10000 });
     // The checkout stays, from the last answer (Taken): no new purchase, whatever is ticked.
     await within(dialog).findByText('You pay now', undefined, { timeout: 20000 });
@@ -271,8 +278,7 @@ describe('a checkout follows the name\'s last answer', () => {
     await screen.findByText('other-name.com', undefined, { timeout: 10000 });
     await r.router.navigate({ href: '/domains/new?quote=ada-studio.com' } as never);
     const dialog = await screen.findByRole('dialog', { name: 'Buy ada-studio.com' }, { timeout: 20000 });
-    await user.click(await within(dialog).findByRole('button', { name: kit['held.dismiss'] }));
-    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: kit['held.dismissGo'] }));
+    await stopTracking(dialog, user);
     await waitFor(() => expect(within(dialog).queryByText(strings['held.buy'])).toBeNull(), { timeout: 10000 });
     // Not known (no answer in this search), Buy off with its reason, and no Check again that would send nothing.
     await waitFor(() => expect(within(dialog).getAllByText(strings['buy.off.recheck']).length).toBeGreaterThan(0), { timeout: 10000 });

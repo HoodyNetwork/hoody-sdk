@@ -1,10 +1,10 @@
 // How hard a Bot thinks, in its own message box (kit ThinkLevel): one chip, from its next message. It is the Bot's `effort`, on an agent
-// that has it (capability bot_effort), where the model the Bot answers with has levels. Anywhere else there is no chip: the level of its
+// that has it (capability bot_effort); in the terminal only where the model the Bot answers with has levels. Anywhere else there is no chip: the level of its
 // helpers is another setting (Settings → Helpers), and under the same word here it would be read as the Bot's.
-import { agent, providers } from '@core';
+import { agent, hostEnv, providers } from '@core';
 import { levelRefusal, OutcomeBanner, ThinkLevel, useStrings } from '@kit';
 import { heldAttempt, WORKER_EFFORTS, type BotView, type Change, type DelegatedHere, type ModelRow, type SavedSettings, type SettingsPatch, type WorkerEffort } from '../data';
-import { isCombined } from '../logic';
+import { isCombined, leadNow } from '../logic';
 import strings from '../strings.en.json';
 
 /** The ordinary model a Bot hands on to helpers that follow it, '' when it hands on none (the agent's rule: not Hoody Free, no
@@ -28,7 +28,20 @@ export const onPlan = (bot: Pick<BotView, 'lead'> | undefined): boolean => bot?.
 export function botLevels(bot: Pick<BotView, 'lead' | 'model' | 'effort'>, { models, plans }: Listed, takes: boolean): { levels: agent.Effort[]; value: WorkerEffort } | null {
   if (!takes) return null;
   const levels = bot.lead?.backend === 'acp' ? planLevels(plans, bot.lead.delegatedAgent, bot.lead.delegatedModel) : models?.find((m) => m.spec === bot.model)?.efforts ?? [];
-  return levels.length > 0 ? { levels: [...levels], value: bot.effort ?? '' } : null;
+  // A model without levels shows none: the agent refuses one for it (Hoody Free among them), so there is nothing to choose.
+  return levels.length > 0 ?{ levels: [...levels], value: bot.effort ?? '' } : null;
+}
+
+/** The Bot's level where it waits for the next conversation with the model that waits; null: it counts from the next message, as a level
+ *  does, or nothing tells. The agent gives a running conversation no level its model does not take. */
+export function levelWaits(bot: Pick<BotView, 'lead' | 'model' | 'effort' | 'sessionId' | 'sessionModel'>, here: Listed, takes: boolean): agent.Effort | null {
+  const next = botLevels(bot, here, takes);
+  const level = next?.levels.find((x) => x === next.value);
+  if (!level) return null;
+  const now = leadNow(bot);
+  const taken: readonly agent.Effort[] | undefined = now === 'acp' ? (bot.lead?.sessionAgent === 'antigravity' ? agent.AGY_EFFORTS : agent.EFFORTS)
+    : now === 'llm' ? bot.sessionModel === providers.FREE ? [] : here.models?.find((m) => m.spec === bot.sessionModel)?.efforts : undefined;
+  return taken && !taken.includes(level) ? level : null;
 }
 
 /** The save of a level pressed in the message box, its own (data.ts useSaveSettings, slot "think"). */
@@ -59,7 +72,8 @@ export function BotThink({ bot, models, plans, takes, save }: ThinkProps) {
   if (!own) return null;
   return (
     <ThinkLevel
-      bare="phone"
+      // The Hub's message box has room for its word on a phone too; the terminal's one row does not.
+      {...(hostEnv().browserPage === true ? { always: true } : { bare: 'phone' as const })}
       levels={own.levels}
       value={own.value}
       onPick={(level) => { if (isEffort(level)) void save.run({ patch: { effort: level }, uid: bot.uid, revision: bot.guardrailRevision }); }}

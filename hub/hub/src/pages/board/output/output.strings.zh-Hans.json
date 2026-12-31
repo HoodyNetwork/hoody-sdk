@@ -1,0 +1,11 @@
+{
+  "row": "应用输出",
+  "whole": "完整终端",
+  "dismiss": "隐藏应用输出",
+  "title": "{{name}} 的输出",
+  "again": "重试",
+  "say.loading": "正在打开终端…",
+  "say.slow": "终端打开得很慢。",
+  "say.failed": "目前无法连接终端。",
+  "say.ended": "此终端已关闭，其输出已不存在。"
+}

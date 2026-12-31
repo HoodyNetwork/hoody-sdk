@@ -1,0 +1,17 @@
+{
+  "now": "{{name}}: Yaklaşık bir dakika içinde cüzdanınızdan {{price}} çekilir.",
+  "nowUnread": "{{name}}: Yeterli bakiye varsa yaklaşık bir dakika içinde cüzdanınızdan {{price}} çekilir.",
+  "nowDue": "{{name}} için ödeme zamanı geldi; tutarı {{price}} ve cüzdanınızdan ödenir.",
+  "nowShort": "Cüzdanınızda {{amount}} eksik. Para cüzdanda olduğu anda ödeme yapılır.",
+  "nowMonth": "{{name}} tüm dönemi için {{price}} tutarında, ancak cüzdanınızda daha az bakiye var. Bu yüzden şimdi bir ay için {{month}} ödenir ve bundan sonra aylık olarak yenilenir.",
+  "keepTerm": "Daha uzun dönemi korumak için önce {{amount}} ekleyin.",
+  "othersShort": "Şimdi ödenmesi gereken tüm tutarlar için cüzdanınızda {{amount}} eksik, bu nedenle başka bir ödeme önce yapılabilir.",
+  "later": "{{name}}: {{date}} tarihinden önce ücret alınmaz. Ondan sonra siz kapatana kadar cüzdanınızdan {{rate}} ödenir.",
+  "laterNoDate": "{{name}}: Ödenmiş süre her sona erdiğinde, siz kapatana kadar cüzdanınızdan {{rate}} ödenir.",
+  "laterShort": "O ödeme için cüzdanınızda {{amount}} eksik. O tarihten önce ekleyin.",
+  "after": "Ondan sonra siz kapatana kadar cüzdanınızdan {{rate}} ödenir.",
+  "neverCard": "Kartınızdan asla ücret almayız.",
+  "noPrice": "{{name}} ücreti okunamadı, bu nedenle otomatik yenileme şimdilik kapalı kalır. Hiçbir ücret alınmaz.",
+  "payNow": "Aç, şimdi {{price}} öde",
+  "on": "Aç"
+}

@@ -1,6 +1,6 @@
 {
   "add.title": "Ajouter un widget web",
-  "add.body": "Affichez une page web sur la page d’accueil. Les pages hébergées à l’adresse d’un ordinateur Hoody s’affichent dans la carte. Pour les autres sites, utilisez le bouton pour les ouvrir dans un nouvel onglet.",
+  "add.body": "Affichez une page web sous forme de carte sur cette page. Les pages hébergées à l’adresse d’un ordinateur Hoody s’affichent dans la carte. Pour les autres sites, utilisez le bouton pour les ouvrir dans un nouvel onglet.",
   "add.url": "Adresse",
   "add.urlPlaceholder": "https://",
   "add.name": "Nom (facultatif)",
@@ -18,7 +18,7 @@
   "toast.notKept": "Impossible d’enregistrer cette modification de vos widgets web dans ce navigateur.",
   "card.frame": "Widget web : {{name}}",
   "card.blocked": "Impossible d’afficher ce site ici.",
-  "card.blockedBody": "Seules les pages à l’adresse d’un ordinateur Hoody peuvent s’afficher directement dans une carte de l’accueil. Ouvrez cette page dans un nouvel onglet.",
+  "card.blockedBody": "Seules les pages à l’adresse d’un ordinateur Hoody peuvent s’afficher directement dans une carte. Ouvrez cette page dans un nouvel onglet.",
   "card.slow": "Chargement en cours. Certains sites interdisent l’affichage de leur contenu dans d’autres pages.",
   "card.open": "Ouvrir dans un nouvel onglet",
   "menu.open": "Ouvrir {{name}} dans un nouvel onglet",
@@ -34,7 +34,7 @@
   "rename.hint": "Laissez ce champ vide pour afficher l’adresse du site.",
   "rename.save": "Renommer",
   "remove.title": "Retirer ce widget ?",
-  "remove.body": "{{name}} et son adresse sont retirés de l’accueil de cet espace.",
+  "remove.body": "{{name}} et son adresse sont retirés de cette page dans cet espace.",
   "remove.confirm": "Retirer",
-  "order.list": "Cartes de l’accueil"
+  "order.list": "Cartes de cette page"
 }

@@ -5,6 +5,7 @@ import { definePage } from '@kit';
 import { describe, expect, it } from 'vitest';
 import { renderPage, screen } from '@app/testing';
 import { computers } from './fixtures';
+import { failureOf } from './logic';
 import { Overview } from './parts/Overview';
 import copyStrings from './parts/CopyRules.strings.en.json';
 import strings from './strings.en.json';
@@ -24,6 +25,15 @@ describe('the Overview of a computer that failed', () => {
     const why = screen.getByText(copyStrings['failed.again'], { selector: 'dt' }).nextElementSibling;
     expect(why).toHaveTextContent('nothing is blocked on the copy until you set it there');
   }, 60000);
+
+  it('every reason the server gives has its sentence, and one the Hub does not know says nothing', () => {
+    for (const code of ['CREATE_NOT_STARTED', 'CREATE_FAILED', 'COPY_FAILED', 'SERVER_NETWORK_LIMITS_PENDING'] as const) {
+      expect(failureOf(failed(code))).toBe(code);
+      expect(strings[`ov.failed.${code}`]).toBeTruthy();
+    }
+    expect(failureOf(failed('SOMETHING_NEW'))).toBeUndefined();
+    expect(failureOf({ ...failed('CREATE_FAILED'), status: 'running' })).toBeUndefined();
+  });
 
   it('a new computer that was never a copy says nothing of firewall rules', async () => {
     expect(await mount(failed('CREATE_FAILED'))).toHaveTextContent(strings['ov.failed.CREATE_FAILED']);

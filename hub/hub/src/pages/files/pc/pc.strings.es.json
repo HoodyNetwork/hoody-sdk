@@ -1,5 +1,7 @@
 {
+  "computer.this": "esta computadora",
   "tab.pc": "Usar desde tu PC",
+  "pick.here": "¿Archivos de qué computadora?",
   "pick.title": "Elige una computadora en Explorar",
   "pick.body": "Esta pestaña muestra los comandos para la computadora que elijas allí.",
   "pick.bodyLeft": "Esta pestaña muestra los comandos para la computadora del panel izquierdo.",
@@ -49,7 +51,7 @@
   "need.windows": "WinFsp. En Windows, el montaje se ejecuta en primer plano.",
   "need.linux.label": "Linux",
   "need.linux": "fuse3",
-  "atGlance.title": "Sobre esta computadora",
+  "atGlance.title": "Sobre {{name}}",
   "atGlance.computer": "Computadora",
   "atGlance.copyId": "Copiar ID de la computadora",
   "atGlance.address": "Dirección de los archivos",

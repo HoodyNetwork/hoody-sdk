@@ -1,0 +1,8 @@
+{
+  "cores_other": "{{n}}코어",
+  "vcpu": "{{n}} vCPU",
+  "memory": "{{size}} RAM",
+  "disk": "{{size}} 스토리지",
+  "net": "{{speed}} 네트워크 보장",
+  "open": "서버 열기"
+}

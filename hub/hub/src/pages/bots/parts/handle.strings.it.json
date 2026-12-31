@@ -1,0 +1,6 @@
+{
+  "open": "Apri {{at}} in Telegram",
+  "copy": "Copia il suo @nome",
+  "reading": "Lettura del nome da {{app}}…",
+  "unread": "Impossibile leggere il nome da {{app}}: {{why}}"
+}

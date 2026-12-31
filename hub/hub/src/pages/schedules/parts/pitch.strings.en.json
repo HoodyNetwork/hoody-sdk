@@ -1,0 +1,14 @@
+{
+  "title": "Work that starts by itself",
+  "why": "Commands, web requests and agent tasks run on your computer at the time you set.",
+  "list": "What runs next",
+  "one": "Back up the database and try the copy",
+  "one.line": "Every night at 2",
+  "one.next": "in 5 hours",
+  "two": "Sign in to the live site in a real browser",
+  "two.line": "Every hour. Writes to you if it fails",
+  "two.next": "in 12 minutes",
+  "three": "Fix one open issue and send a pull request",
+  "three.line": "Every morning at 6",
+  "three.next": "in 9 hours"
+}

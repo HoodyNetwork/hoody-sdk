@@ -1,0 +1,180 @@
+/* A folder in columns: the way to it at the start side, under the list's own search line and level with its rows; the list last. */
+.whole {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-inline-size: 0;
+}
+
+.way,
+.open {
+  grid-area: 1 / 1;
+  min-inline-size: 0;
+}
+
+/* They stay in sight while a long list scrolls. */
+.way {
+  position: sticky;
+  z-index: 1;
+  inset-block-start: 0;
+  display: flex;
+  align-self: start;
+  justify-self: start;
+  block-size: var(--high);
+  margin-block-start: var(--from);
+}
+
+/* The list's search keeps the whole width; only its rows and what stands under them make room. */
+.open[data-with-table] :global([data-scroll-box]),
+.open[data-with-table] :global([data-scroll-box]) ~ :global(*),
+.open:not([data-with-table]) {
+  margin-inline-start: var(--way);
+}
+
+/* The table's own margin is the stronger one in the studio look: it adds this room itself (DataTable.module.css). */
+.open[data-with-table] :global([data-scroll-box]) {
+  --dt-beside-room: var(--way);
+}
+
+.column {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-block-size: 0;
+  border-inline-end: var(--bw) solid var(--hx-line);
+}
+
+.column > ul,
+.column > .note {
+  flex: 1;
+  min-block-size: 0;
+}
+
+.head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+  block-size: 44px;
+  padding-inline: var(--sp-4) var(--sp-2);
+  border-block-end: var(--bw) solid var(--hx-line);
+  background: var(--hx-bg);
+}
+
+.head h2 {
+  display: flex;
+  min-inline-size: 0;
+  margin: 0;
+  font: var(--t-group);
+}
+
+.head a {
+  overflow: hidden;
+  color: var(--hx-ink);
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.head a:hover {
+  text-decoration: underline;
+}
+
+.rows {
+  box-sizing: border-box;
+  block-size: 100%;
+  margin: 0;
+  padding: 0 0 var(--sp-4);
+  overflow: hidden auto;
+  list-style: none;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.rows > li {
+  position: relative;
+}
+
+/* The last place of a row is the arrow's at rest and the dots' while one points at it or its menu is open: no name moves. */
+.row {
+  --end: 24px;
+
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) var(--end);
+  align-items: center;
+  gap: var(--sp-1);
+  box-sizing: border-box;
+  block-size: 44px;
+  padding-inline: var(--sp-2);
+  border-radius: 0;
+  color: var(--hx-ink);
+  font: var(--t-body);
+  text-decoration: none;
+}
+
+.sign {
+  display: inline-flex;
+}
+
+.row > :first-child {
+  justify-self: center;
+}
+
+.leads {
+  display: inline-flex;
+  justify-content: center;
+}
+
+.rows > li > [data-thing-dots] {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: var(--sp-2);
+  margin-block: auto;
+}
+
+.row > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rows > li:is(:hover, [data-asked]) .row {
+  background: var(--hx-hover);
+}
+
+.rows .row[data-way].row {
+  background: color-mix(in srgb, var(--hx-ink) 9%, var(--hx-card));
+  font: var(--t-body-strong);
+}
+
+/* Where a dragged row goes: the column's folder, or one of the folders in it. */
+.column[data-drop-over],
+.rows > li[data-drop-over] {
+  outline: var(--bw-2) solid var(--hx-focus);
+  outline-offset: calc(var(--bw-2) * -1);
+}
+
+.row[data-off] {
+  opacity: 0.55;
+}
+
+.note {
+  margin: 0;
+  padding: var(--sp-2) var(--sp-4);
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+/* No pointer that hovers: the dots always stand there, and the folder's sign says that it opens. */
+@media (hover: none) {
+  .row {
+    --end: 32px;
+  }
+}
+
+@media (pointer: coarse) {
+  .row {
+    block-size: 48px;
+  }
+}

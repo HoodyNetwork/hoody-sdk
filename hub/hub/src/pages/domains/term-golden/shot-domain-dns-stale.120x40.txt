@@ -10,7 +10,7 @@
  Vault                 │ Type
                        │ │ A: an IPv4 address ▾
 On atlas ▾             │
- Programs              │ Name
+ Programs & apps       │ Name
  Schedules             │ │ files
  Scripts               │ Empty or @ is ada.dev, www is www.ada.dev
  Logs                  │

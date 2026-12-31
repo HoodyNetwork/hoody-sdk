@@ -4,16 +4,22 @@
 // shows one or two as "Fewer than 3" with how the count is read, and How you earn answers what earns, for how long, the
 // hold and Creator, in the member view and before joining. The numbers are the program docs' (pinned below).
 import { describe, expect, it } from 'vitest';
-import { renderPage, screen, userEvent, within } from '@app/testing';
+import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { answerLines } from '@kit/layouts/faq.testing';
+import { MEMBER } from './fixtures';
+import { releaseDay } from './logic';
 import page from './page';
 import strings from './strings.en.json';
 
 const T = 8000;
 const open = (state?: string) => renderPage(page, { path: '/referrals', ...(state ? { state } : {}) });
 const section = (id: string) => document.getElementById(id) as HTMLElement;
+/** The first read is in. The waiting page has the same area names already, so a heading alone does not tell. */
+const loaded = () => waitFor(() => expect(section('referral-link')).not.toBeNull(), { timeout: T });
 const ready = async (state?: string) => {
   await open(state);
-  await screen.findByRole('heading', { name: strings['link.title'] }, { timeout: T });
+  await loaded();
+  expect(screen.getByRole('heading', { name: strings['link.title'] })).toBeInTheDocument();
 };
 
 describe('referral codes', () => {
@@ -30,12 +36,14 @@ describe('referral codes', () => {
 
   it('the main code carries its info tip; your own codes count 1 of 3 active and list the limits in Choosing a code', async () => {
     await ready();
-    const main = section('referral-main');
+    const main = section('referral-link');
     expect(within(main).getByText('k7m2q9xa')).toBeInTheDocument();
-    expect(within(main).getByRole('button', { name: `About ${strings['link.main']}` })).toBeInTheDocument();
+    await userEvent.click(within(main).getByRole('button', { name: new RegExp(strings['link.main']) }));
+    expect(await screen.findByText(strings['link.mainNote'])).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
     const own = section('referral-custom');
     expect(within(own).getByRole('heading', { level: 2, name: 'Your own codes' })).toBeInTheDocument();
-    expect(within(own).getByText('1 of 3 active · 2 more can be made now')).toBeInTheDocument();
+    expect(within(own).getByText('1 of 3 active, 2 more can be made now')).toBeInTheDocument();
     await userEvent.click(within(own).getByRole('button', { name: strings['tip.codeShape.subject'] }));
     for (const k of ['codes.rule.limits', 'codes.rule.retired', 'codes.rule.refused'] as const) {
       expect(within(own).getByText(strings[k], { exact: false })).toBeInTheDocument();
@@ -64,7 +72,7 @@ describe('referral codes', () => {
 
   it('held credit says the next day credit is due', async () => {
     await ready();
-    expect(screen.getByText('Next credit due Dec 3')).toBeInTheDocument();
+    expect(screen.getByText(`Next credit due ${releaseDay(MEMBER.next_release_at)}`)).toBeInTheDocument();
   });
 });
 
@@ -75,7 +83,7 @@ describe('levels', () => {
     expect(within(levels).getByText('5%')).toBeInTheDocument();
     expect(within(levels).getByText('10%')).toBeInTheDocument();
     expect(within(levels).getByText('From 11 qualifying customers')).toBeInTheDocument();
-    expect(within(levels).getByText(strings['path.now'])).toBeInTheDocument();
+    expect(within(levels).getByText(strings['road.now'])).toBeInTheDocument();
     await userEvent.click(within(levels).getByRole('button', { name: strings['path.how'] }));
     expect(within(levels).getByText(strings['path.terms'])).toBeInTheDocument();
     expect(within(levels).getByText(strings['path.access'])).toBeInTheDocument();
@@ -84,7 +92,7 @@ describe('levels', () => {
   it('qualifying customers shows one or two as "Fewer than 3", never "1 or 2"', async () => {
     await ready();
     const levels = section('referral-levels');
-    expect(within(levels).getByText(strings['path.progress'])).toBeInTheDocument();
+    expect(within(levels).getByText(strings['path.n.progress'])).toBeInTheDocument();
     expect(within(levels).getByText('Fewer than 3')).toBeInTheDocument();
   });
 
@@ -92,7 +100,7 @@ describe('levels', () => {
     for (const state of [undefined, 'creator']) {
       const { unmount } = await (async () => {
         const r = await open(state);
-        await screen.findByRole('heading', { name: strings['link.title'] }, { timeout: T });
+        await loaded();
         return r;
       })();
       const earn = section('referral-earn');
@@ -112,7 +120,7 @@ describe('levels', () => {
     expect(within(levels).getByText('5%')).toBeInTheDocument();
     expect(within(levels).getByText('10%')).toBeInTheDocument();
     expect(within(levels).getByText('From 11 qualifying customers')).toBeInTheDocument();
-    expect(within(levels).queryByText(strings['path.progress'])).toBeNull();
+    expect(within(levels).queryByText(strings['path.n.progress'])).toBeNull();
     const earn = section('referral-earn');
     await userEvent.click(within(earn).getByRole('button', { name: strings['path.how'] }));
     expect(within(earn).getByText(strings['path.terms'])).toBeInTheDocument();
@@ -156,8 +164,9 @@ describe('levels', () => {
     expect(strings['earn.hold.lead']).toContain('then becomes due at the start of the next day (UTC) after the hold ends.');
     expect(strings['earn.hold.lead']).toContain('Due credit first pays off anything you owe; the rest goes to your credit for servers.');
     expect(strings['earn.hold.note']).toBe('Processing or a review can make it arrive later; refunds can reduce or reverse credit.');
-    expect(strings['faq.hold.a']).toContain('from the start of the next day (UTC)');
-    expect(strings['faq.hold.a']).toContain('A review can delay it, and refunds can take it back.');
+    const held = answerLines(strings['faq.hold.a']);
+    expect(held[0]).toBe('60 days after the purchase activates, from the start of the next day (UTC).');
+    expect(held).toContain('A review can delay it, and refunds can take it back');
     // The guide card says when credit is due too, and the count can still change until the month's level is set
     expect(strings['guide.how.body']).toContain('once it is due (at the start of the next day (UTC) after its hold of 60 days from activation ends) and has paid off anything you owe; processing, or credit under review, can make it later.');
     expect(strings['stand.note']).toContain('new credit or reversals can still change it until that level is set.');
@@ -178,7 +187,7 @@ describe('levels', () => {
     // the exceptions live under the reference's Signup capture, not Code rules
     expect(strings['link.intro']).toContain('the Program rules list the other exceptions.');
     expect(strings['credit.release']).toBe('Next credit due {{date}}');
-    expect(strings['faq.hold.a']).toContain('What you owe is taken from it first.');
+    expect(held).toContain('What you owe is taken from it first');
     expect(strings['earn.long.lead']).toContain('Their first qualifying server purchase must be ordered within 90 days of signup.');
     expect(strings['band.few']).toBe('Fewer than 3');
     expect(strings['earn.what.not']).toContain('promotional, bonus or Referral credit');

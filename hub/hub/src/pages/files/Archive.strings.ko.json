@@ -26,10 +26,10 @@
   "extract.taken": "같은 이름의 폴더가 생겼어요. 사용 가능한 다음 이름을 자동으로 넣었어요.",
   "extract.unread": "폴더를 확인하지 못했어요. 다시 시도하세요.",
   "extract.noName": "사용할 수 있는 폴더 이름이 없어요. 이름을 입력하세요.",
-  "extract.off": "이 컴퓨터에서 압축 풀기가 꺼져 있어요",
+  "extract.off": "{{name}}에서 압축 풀기가 꺼져 있어요",
   "extract.checking": "압축 풀기가 켜져 있는지 확인 중",
   "extract.offTop": "최상위 폴더에서는 압축을 풀 수 없어요. 먼저 압축 파일을 다른 폴더로 옮기세요.",
-  "extract.changesOff":"이 Hub 세션에서는 변경할 수 없어요.",
+  "extract.changesOff": "이 Hub 세션에서는 변경할 수 없어요.",
   "extract.done_other": "{{dest}}에 파일 {{count}}개를 풀었어요.",
   "extract.skipped_other": "항목 {{count}}개는 풀지 않았어요.",
   "extract.replaced_other": "{{dest}} 폴더가 이미 있어서 그 안의 파일 {{count}}개를 덮어썼어요.",
@@ -40,5 +40,12 @@
   "held.extract": "{{name}} 압축을 {{dest}}에 풀었는지 확인되지 않았어요. 폴더를 확인하세요.",
   "held.stop": "추적 중단",
   "held.stopTitle": "압축 풀기 추적을 중단할까요?",
-  "held.stopBody": "Hub가 결과 확인을 중단해요. 압축이 풀렸을 수 있으니 {{dest}}에서 확인하세요."
+  "held.stopBody": "Hub가 결과 확인을 중단해요. 압축이 풀렸을 수 있으니 {{dest}}에서 확인하세요.",
+  "extract.running_other": "지금까지 파일 {{count}}개.",
+  "extract.stop": "중지",
+  "extract.stopping": "중지하는 중…",
+  "extract.stopFailed": "중지하지 못했습니다. 다시 시도하세요.",
+  "extract.stopped": "{{name}} 압축 풀기를 중지했습니다.",
+  "extract.stoppedClean": "남은 파일은 없습니다.",
+  "held.running": "{{name}}을(를) {{dest}}에 푸는 중입니다."
 }

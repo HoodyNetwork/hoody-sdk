@@ -373,6 +373,7 @@ export function SignOutConfirm() {
   if (lines.length === 0 && note !== 'unknown') lines.push(t('signout.plainBody'));
   return (
     <ConfirmDialog
+      sign="door"
       isOpen={isOpen}
       onOpenChange={(o) => {
         // A close the dialog asks for (Cancel, Esc, the scrim, a context end). While a forget runs only the end of

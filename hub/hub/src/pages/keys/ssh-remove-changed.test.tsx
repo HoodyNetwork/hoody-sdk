@@ -7,6 +7,7 @@ import { snapshot } from '@core/ctx';
 import page from './page';
 import { forgetKept } from './parts/SshTab';
 import strings from './strings.en.json';
+import { askSshRemove, SSH_PATH } from './testSsh';
 import type * as Data from './data';
 
 /** What the computer's own read finds before the send: the key shown, another key, or no answer. */
@@ -54,9 +55,8 @@ beforeEach(() => {
 
 const said = (key: 'ssh.rmChanged' | 'ssh.rmUnread') => strings[key].replace('{{name}}', 'atlas');
 const askAndConfirm = async () => {
-  await renderPage(page);
-  await userEvent.click(await screen.findByRole('tab', { name: new RegExp(strings['tab.ssh']) }));
-  await userEvent.click(await screen.findByRole('button', { name: strings['ssh.remove'] }, { timeout: 8000 }));
+  await renderPage(page, { path: SSH_PATH });
+  await askSshRemove();
   await userEvent.click(await screen.findByRole('button', { name: strings['ssh.rmGo'] }));
 };
 

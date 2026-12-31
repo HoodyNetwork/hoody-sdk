@@ -15,14 +15,14 @@ vi.mock('@kit', async (orig) => ({
 
 describe('guide topics', () => {
   it('names the contributing page by its title', async () => {
-    await renderPage(page);
+    await renderPage(page, { path: '/guide#topics' });
     const topics = await screen.findByRole('region', { name: strings['topics.title'] });
     expect(within(topics).getByText('Ask the agent')).toBeInTheDocument();
     expect(within(topics).queryByText('Ai')).toBeNull();
   });
 
   it('opens an answer on press', async () => {
-    await renderPage(page);
+    await renderPage(page, { path: '/guide#topics' });
     const question = await screen.findByRole('button', { name: 'Pick a model' });
     expect(question).toHaveAttribute('aria-expanded', 'false');
     await userEvent.click(question);

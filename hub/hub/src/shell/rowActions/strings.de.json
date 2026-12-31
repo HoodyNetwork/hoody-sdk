@@ -1,0 +1,19 @@
+{
+  "choose": "Mehrere auswählen",
+  "choose.not": "Nicht auswählen",
+  "choose.range": "Halte die Umschalttaste gedrückt, um einen Bereich auszuwählen",
+  "choose.named": "{{name}} auswählen",
+  "bar": "Ausgewählte Computer",
+  "chosen": "{{count}} ausgewählt",
+  "snapshot": "Je einen Snapshot erstellen",
+  "restart": "{{count}} neu starten",
+  "start": "{{count}} starten",
+  "stop": "{{count}} stoppen",
+  "none.run": "Keiner davon läuft",
+  "lost": "Dieses Menü wurde nicht geladen",
+  "lost.body": "Prüfe deine Verbindung und versuche es dann erneut.",
+  "lost.reload": "Seite neu laden",
+  "realm": "Zu Realm hinzufügen",
+  "more": "Mehr für die ausgewählten Computer",
+  "clear": "Auswahl aufheben"
+}

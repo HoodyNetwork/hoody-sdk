@@ -1,7 +1,7 @@
 // Vitest: a note opens inside the Notes page. Selecting a row shows the note's own Notes page in a frame beside the table
 // (over it on a phone); Open note opens that address in a new tab; a selection the table does not hold says it is not among the
 // recent notes (never "deleted"), and says it is still reading while the notes load.
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import page from './page';
 import strings from './strings.en.json';
@@ -45,7 +45,7 @@ describe('a note opened inside the Notes page', () => {
     await renderPage(page, {});
     await userEvent.click(await rowOf(/Weekly plan/));
     const frame = (await screen.findByTitle('Note: Weekly plan')) as HTMLIFrameElement;
-    expect(frame.src).toMatch(new RegExp(`^https://[^/]+/notebook/${USER}/[0-9a-z]{24,28}\\?sidebar=hidden$`));
+    expect(frame.src).toMatch(new RegExp(`^https://[^/]+/notebook/${USER}/[0-9a-z]{24,28}\\?sidebar=hidden&head=outside$`));
     expect(frame.getAttribute('sandbox')).toContain('allow-scripts');
     expect(frame.getAttribute('sandbox')).not.toContain('allow-top-navigation');
     expect(screen.getByRole('table', { name: strings.table })).toBeInTheDocument();
@@ -91,9 +91,24 @@ describe('a note opened inside the Notes page', () => {
 
   it('a selection on a stopped computer says the computer is stopped, not that the note is absent', async () => {
     await renderPage(page, { path: `/notes?sel=${idOf('cedar')}~0a1b2c3d4e5f6a7b8c9d0e1fff` });
-    // Once in the table's group row for the computer, once in the detail.
-    await waitFor(() => expect(screen.getAllByText(strings['stateShort.stopped']).length).toBeGreaterThan(1), { timeout: 8000 });
+    // In the detail; the list folds the computers that are not ready into one line.
+    await waitFor(() => expect(screen.getAllByText(strings['stateShort.stopped']).length).toBeGreaterThan(0), { timeout: 8000 });
     expect(screen.queryByText(NOT_RECENT)).toBeNull();
+  });
+
+  it('the menu names computers without readable notes once, in one line, each with its state and its way', async () => {
+    // The menu's place for the page's own list, as the Hub's menu leaves it.
+    const menu = document.createElement('nav');
+    menu.innerHTML = '<div data-menu-head="notes"></div><div data-menu-below="notes"></div>';
+    document.body.append(menu);
+    onTestFinished(() => menu.remove());
+    await renderPage(page, {});
+    const line = await screen.findByRole('button', { name: /5 computers are not ready/ }, { timeout: 8000 });
+    expect(screen.queryByText('granite')).toBeNull();
+    await userEvent.click(line);
+    expect(screen.getAllByText('granite')).toHaveLength(1);
+    expect(screen.getByText(strings['stateShort.older'])).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: strings['action.openComputers'] })).toBeNull();
   });
 
   it('groups read errors in the empty body and keeps a separate retry for each computer', async () => {
@@ -121,6 +136,7 @@ describe('a note opened inside the Notes page', () => {
   it('with the list hidden (?list=0) a note that is not in the list still has the header control to bring the list back', async () => {
     await renderPage(page, { path: `/notes?sel=${idOf('atlas')}~0a1b2c3d4e5f6a7b8c9d0e1fff&list=0` });
     expect(await screen.findByRole('button', { name: OPEN_TAB }, { timeout: 8000 })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Show list' })).toBeInTheDocument();
+    // The menu holds the list; without the menu's place for it the note's head leads to all notes.
+    expect(screen.getByRole('button', { name: 'All notes' })).toBeInTheDocument();
   });
 });

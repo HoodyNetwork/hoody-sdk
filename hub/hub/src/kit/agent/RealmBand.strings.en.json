@@ -10,6 +10,7 @@
   "not_realm_member": "{{computer}} is not a member of realm {{realm}}",
   "fleet_disabled": "Shared memory is off on {{computer}}; memory is local",
   "realm_blocked": "Memory for realm {{realm}} is blocked",
+  "rule": "An access rule on {{host}} asks visitors for a login, and that keeps the agent out of the memory there. What is stored there is kept.",
   "cold": "Memory for realm {{realm}} is not connected on {{computer}} right now. It connects while the realm is in use on {{computer}}.",
   "unreachable": "Cannot reach memory right now",
   "on": "memory on",

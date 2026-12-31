@@ -1,5 +1,13 @@
 {
   "tab": "Bedienelemente",
+  "frame.title": "Größe der Bedienelemente",
+  "frame.meta": "Ändere die Größe der ganzen Zeile. Bei beiden Größen bleibt die volle Touchfläche erhalten.",
+  "frame.regular": "Normal",
+  "frame.compact": "Kompakt",
+  "frame.reset": "Beispiel zurücksetzen",
+  "filter.label": "Bedienelement",
+  "filter.all": "Alle Bedienelemente",
+  "filter.empty": "Keine passenden Bedienelemente. Wähle ein anderes Element oder leere die Suche.",
   "sec.soft": "Deaktiviert mit Begründung",
   "sec.softDesc": "Ein deaktiviertes Bedienelement bleibt fokussierbar und zeigt den Grund an. Im Formular, als Link und als Auslöser führt es keine Aktion aus.",
   "label.reason": "Stoppe zuerst den Computer",
@@ -34,13 +42,5 @@
   "label.radio": "Tarif",
   "label.tabs": "Bereiche",
   "sec.tabsRow": "Tabs in einer Symbolleiste",
-  "sec.tabsRowDesc": "Bei toolbarRow sind die Tabs und die Bedienelemente davor und danach gleich hoch und stehen auf einer Linie.",
-  "frame.title": "Größe der Bedienelemente",
-  "frame.meta": "Ändere die Größe der ganzen Zeile. Bei beiden Größen bleibt die volle Touchfläche erhalten.",
-  "frame.regular": "Normal",
-  "frame.compact": "Kompakt",
-  "frame.reset": "Beispiel zurücksetzen",
-  "filter.label": "Bedienelement",
-  "filter.all": "Alle Bedienelemente",
-  "filter.empty": "Keine passenden Bedienelemente. Wähle ein anderes Element oder leere die Suche."
+  "sec.tabsRowDesc": "Bei toolbarRow sind die Tabs und die Bedienelemente davor und danach gleich hoch und stehen auf einer Linie."
 }

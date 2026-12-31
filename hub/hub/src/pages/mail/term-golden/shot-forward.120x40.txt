@@ -10,7 +10,7 @@
  Vault                 │ │ name@example.com                                                                           █
                        │                                                                                              █
 On atlas ▾             │ [+ Add Cc] [+ Add Bcc]                                                                       █
- Programs              │                                                                                              █
+ Programs & apps       │                                                                                              █
  Schedules             │ Subject (read only)                                                                          █
  Scripts               │ │ Fwd: Your invoice for October                                                              █
  Logs                  │                                                                                              █

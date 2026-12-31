@@ -10,7 +10,7 @@
  Vault                 │                             │   ! Updates are not sent: this app    [Make Ana the home chat]
                        │                             │     has no home chat.
 On atlas ▾             │                             │     Ana                                                      ⋯
- Programs              │                             │     ● Approved · Direct message
+ Programs & apps       │                             │     ● Approved · Direct message
  Schedules             │                             │
  Scripts               │                             │
  Logs                  │                             │

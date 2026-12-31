@@ -11,8 +11,11 @@ import { CoreQueryProvider } from '@core';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type * as Data from './data';
+import lost$ from '@kit/states/lostAnswer.strings.en.json';
 import { registerTargets, type Change, type Computer, type LinkOffer, type NewBotResult, type NewBotVars } from './data';
-import { NewBotDrawer } from './parts/NewBotDrawer';
+import { createAnyway, jobField, openMore } from './newbot.testkit';
+import { NewBotWindow } from './parts/newbot2/NewBotWindow';
+import words from './parts/newbot2/strings.en.json';
 import strings from './strings.en.json';
 
 // The drawer takes its computer's create from data.ts (useCreateBot): these cases hand it the stub instead.
@@ -58,7 +61,7 @@ async function stage(ends: 'failed' | 'pending' = 'failed', start: LinkOffer = o
     return (
       <>
         <button type="button" onClick={() => setOutcome('idle')}>free</button>
-        <NewBotDrawer open onClose={() => undefined} computers={[atlas]} bots={[]} models={[]} offer={offer} renewOffer={renew} initialComputer="c1" onOpenBot={() => undefined} />
+        <NewBotWindow open onClose={() => undefined} computers={[atlas]} bots={[]} models={[]} offer={offer} renewOffer={renew} initialComputer="c1" onOpenBot={() => undefined} />
       </>
     );
   }
@@ -67,6 +70,8 @@ async function stage(ends: 'failed' | 'pending' = 'failed', start: LinkOffer = o
     render(<CoreQueryProvider><RouterProvider router={router} /></CoreQueryProvider>);
     await router.load();
   });
+  fireEvent.change(jobField(), { target: { value: 'Read the build log' } });
+  await openMore();
   return s;
 }
 
@@ -75,11 +80,8 @@ const will = (label: string) => strings['newbot.linkWill'].replace('{{address}}'
 const otherAddress = () => screen.queryByRole('button', { name: strings['newBot.rerollLink'] });
 const press = async () => userEvent.click(otherAddress()!);
 const off = (b: HTMLElement | null) => b === null || b.hasAttribute('disabled') || b.getAttribute('aria-disabled') === 'true';
-/** Create judges the model first: this harness answers no model reads, so the person says to use it anyway. */
 async function createBot(s: Stage, times: number) {
-  await userEvent.click(screen.getByRole('button', { name: strings['newBot.create'] }));
-  await userEvent.click(await screen.findByRole('button', { name: strings['model.useAnyway'] }, { timeout: 8000 }));
-  await userEvent.click(screen.getByRole('button', { name: strings['newBot.create'] }));
+  await createAnyway();
   await waitFor(() => expect(s.sent).toHaveLength(times));
 }
 
@@ -132,20 +134,22 @@ describe('New Bot: another address for the link', () => {
     await userEvent.click(screen.getByRole('button', { name: strings['newBot.create'] }));
     await s.answer(SECOND);
     expect(screen.getByText(will(FIRST))).toBeInTheDocument();
-    await userEvent.click(await screen.findByRole('button', { name: strings['model.useAnyway'] }, { timeout: 8000 }));
-    await userEvent.click(screen.getByRole('button', { name: strings['newBot.create'] }));
+    await userEvent.click(await screen.findByRole('button', { name: words['job.anyway'] }, { timeout: 8000 }));
     await waitFor(() => expect(s.sent).toEqual([FIRST]));
-    expect(await screen.findByText(strings['newBot.failed'])).toBeInTheDocument();
-    expect(screen.getByText(will(FIRST))).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: strings['newBot.create'] }));
+    // The models still cannot be read: Try again goes on as the press before it, and does not ask a second time.
+    await userEvent.click(await screen.findByRole('button', { name: strings['action.tryAgain'] }));
     await waitFor(() => expect(s.sent).toEqual([FIRST, FIRST]));
+    await userEvent.click(await screen.findByRole('button', { name: words['failed.change'] }));
+    await openMore();
+    expect(screen.getByText(will(FIRST))).toBeInTheDocument();
   });
 
   it('may have gone through: locked on the address that was sent; dismissed: the next one', async () => {
     const s = await stage('pending');
     await userEvent.click(link());
     await createBot(s, 1);
-    expect(await screen.findByText(strings['newBot.maybe'])).toBeInTheDocument();
+    // The bar over the form.
+    expect(await screen.findByText(lost$.title)).toBeInTheDocument();
     expect(screen.getByText(will(FIRST))).toBeInTheDocument();
     expect(off(otherAddress())).toBe(true);
     // Outside the open drawer, where a real pointer cannot reach: it stands for the outcome's Dismiss.

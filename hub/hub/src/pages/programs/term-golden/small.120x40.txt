@@ -1,16 +1,16 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Programs                                               [Use with your agent]   + New program
- Computers             │  2 programs on atlas · 1 running
- Files                 │   Running programs   Apps   Ports & aliases
- Bots                  │  ━━━━━━━━━━━━━━━━━━───────────────────────────────────────────────────────────────────────────
- Email               3 │
- Domains               │  / Search programs          (•) Any  ( ) Running 1  ( ) Stopped 1  ( ) Problems 0
- Board                 │  2 programs  [↻ Refresh]
- Demo                  │
- Vault                 │      Name                                      State               Ports
-                       │  ▌     web                                     ● Running · 3 days  3000                      ⋯
-On atlas ▾             │        docs-preview                            ● Stopped           —                         ⋯
-▌Programs              │
+ Home                  │  Programs & apps               [Use with your agent]  [Open an app]  + Keep a program running
+ Computers             │  Apps open when you need them. Programs stay on in the background.
+ Files                 │  2 programs on atlas · 1 running
+ Bots                  │   Background programs   Apps   Ports & aliases
+ Email               3 │  ━━━━━━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────────────────────
+ Domains               │
+ Board                 │  / Search programs          (•) Any  ( ) Running 1  ( ) Stopped 1  ( ) Problems 0
+ Demo                  │  2 programs  [↻ Refresh]
+ Vault                 │
+                       │      Name                                      State               Ports
+On atlas ▾             │  ▌     web                                     ● Running · 3 days  3000                      ⋯
+▌Programs & apps       │        docs-preview                            ● Stopped           —                         ⋯
  Schedules             │
  Scripts               │
  Logs                  │

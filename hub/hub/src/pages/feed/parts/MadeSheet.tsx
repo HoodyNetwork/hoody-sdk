@@ -1,13 +1,14 @@
 // Made: the finished things. Opening one shows it here; only there, after it was opened, can it be put in the folder.
-import { Band, Button, Disclosure, Drawer, EmptyState, ErrorState, Facts, Heading, ItemList, MarkdownViewer, Prose, Row, ScrollRegion, Skeleton, Stack, StaticTable, StatusPill, TextButton, scrubSecrets, useStrings, type ItemProps, type Translate } from '@kit';
+import { Band, Button, Disclosure, Drawer, EmptyState, ErrorState, Facts, Heading, ItemList, Link, MarkdownViewer, Prose, Row, RowNote, ScrollRegion, Skeleton, Stack, StaticTable, StatusPill, TextButton, formatDateTime, scrubSecrets, useShellData, useStrings, type ItemProps, type Translate } from '@kit';
 import { Drawing, artDrafts } from '@kit';
 import { useEffect, useRef } from 'react';
+import { links as fileLinks } from '../../files/links';
 import { csvOf } from '../csv';
 import { changes, refreshFeeds, refreshMade, useChange, useContent, useMade, useMap } from '../data';
 import { refusedOf } from '../parse';
 import { belowTitle } from '../stage';
-import { MADE, canOpen, oneStop, saidShort, waitsKey } from '../words';
-import type { Feed, Made } from '../types';
+import { MADE, botWorks, canOpen, oneStop, saidShort, waitsKey } from '../words';
+import type { Feed, Made, Ready } from '../types';
 import { decidedAfter, hasNewer, hasText, lyingFor, newestFor, pathIn } from '../versions';
 import strings from '../strings.en.json';
 import s from '../feed.module.css';
@@ -20,11 +21,16 @@ import { PutInTip } from './Tips';
 
 export interface MadeSheetProps {
   feed: Feed;
+  /** The id of the computer the Feed's folder is on, for the way to it in Files. */
+  computer?: string | undefined;
   /** The made thing that is open; '' shows the list. */
   open: string;
   /** In the right frame of a wide page, not over it. */
   inline?: boolean | undefined;
   onOpen: (made: string) => void;
+  /** What the Bot has finished, the newest first, as the agent keeps it: it stands there again after a reload. */
+  ready?: readonly Ready[];
+  onReady?: (ready: Ready) => void;
   /** To Settings, where the folder is chosen. */
   onSettings: () => void;
   onClose: () => void;
@@ -45,7 +51,10 @@ function metaOf(a: string, b: string): Pick<ItemProps, 'meta'> {
   return a || b ? { meta: [a || b] } : {};
 }
 
-export function MadeSheet({ feed, open, inline, onOpen, onSettings, onClose }: MadeSheetProps) {
+/** The agent keeps no more of them than this in its list. */
+const READY_MOST = 12;
+const NOTHING: readonly Ready[] = [];
+export function MadeSheet({ feed, computer, open, inline, onOpen, ready = NOTHING, onReady, onSettings, onClose }: MadeSheetProps) {
   const t = useStrings(strings);
   const list = useMade(feed.id);
   const row = (m: Made, _: number, all: readonly Made[]): ItemProps => {
@@ -53,29 +62,45 @@ export function MadeSheet({ feed, open, inline, onOpen, onSettings, onClose }: M
     return {
       id: m.id,
       title: m.title,
+      // Under the title: beside it, it stood higher than the arrow in a row of two lines.
+      statusBelow: true,
       status: { tone: old ? 'neutral' : TONE[m.state], label: old ? `${t(MADE[m.state])}, ${t('made.older')}` : stateText(m, t) },
       ...(old ? {} : metaOf(m.state === 'not_finished' ? m.why : m.stale ? staleText(m, t) : '', m.open.length > 0 ? t('made.stillOpen', { questions: m.open.join(', ') }) : '')),
-      ...(canOpen(m) ? { actions: { inline: m.state === 'not_finished' && !old ? [opens(m, old), makes(m)] as const : [opens(m, old)] as const } } : {}),
+      // The row opens it. Two versions have one title: the row's name tells them apart.
+      ...(canOpen(m) ? { name: t('made.openWhat', { title: old ? `${m.title}, ${t('made.older')}` : m.title }), onOpen: () => onOpen(m.id) } : {}),
+      ...(canOpen(m) && m.state === 'not_finished' && !old ? { actions: { inline: [makes(m)] as const } } : {}),
     };
   };
-  // Two versions have one title: the name of the button tells them apart.
-  const opens = (m: Made, old: boolean) => ({ id: `open-${m.id}`, label: t('made.open'), name: t('made.openWhat', { title: old ? `${m.title}, ${t('made.older')}` : m.title }), onPress: () => onOpen(m.id) });
   const makes = (m: Made) => ({ id: `again-${m.id}`, label: t('made.again'), name: t('made.againWhat', { title: m.title }), busy: again.running, ...(feed.state === 'running' ? {} : { disabledReason: t('made.paused') }), onPress: () => void again.run({ feed: feed.id, made: m.id }) });
   const again = useChange(changes.again);
   const outcome = again.outcome ? <ChangeOutcome change={again} /> : undefined;
   const focus = useSheetFocus();
   const needs = useSheetNeeds();
   // Its own for each made thing: a refusal, a text or a list of one never stands at the next.
-  if (open) return <Opened key={open} feed={feed} id={open} inline={inline} onBack={() => onOpen('')} onOpen={onOpen} onSettings={onSettings} onClose={onClose} />;
-  const body = list.isError && !list.data ? <ErrorState size="sm" title={t('made.failed')} error={list.error} onRetry={() => void list.refetch()} />
-    : !list.data ? <Skeleton variant="list" rows={4} />
-    : list.data.length === 0 ? <EmptyState size="sm" icon="file" picture={<Drawing art={artDrafts} />} title={t('made.empty')} />
-    : <ItemList label={t('made.title')} items={[...list.data].sort((a, b) => b.at - a.at).map(row)} />;
+  if (open) return <Opened key={open} feed={feed} computer={computer} id={open} inline={inline} onBack={() => onOpen('')} onOpen={onOpen} onSettings={onSettings} onClose={onClose} />;
+  const finished = ready.map((r): ItemProps => {
+    const path = r.outcome.files[r.file]?.path ?? '';
+    // Several files of one result have one name: then the file tells them apart, and stands first.
+    const byFile = path !== '' && ready.some((x) => x !== r && x.name === r.name);
+    const title = byFile ? path : r.name;
+    return {
+      id: `ready-${r.card}-${r.outcome.point}-${r.file}`,
+      title,
+      ...metaOf(byFile ? r.name : path, ''),
+      ...(onReady ? { name: t('made.openWhat', { title }), onOpen: () => onReady(r) } : {}),
+    };
+  });
+  const drafts = [...(list.data ?? [])].sort((a, b) => b.at - a.at).map(row);
+  const all = finished.length + drafts.length > 0 ? <ItemList label={t('made.title')} items={[...finished, ...drafts]} /> : null;
+  // What the Bot finished came with the Feed itself: it stands there, whatever becomes of the list of drafts.
+  const body = list.isError && !list.data ? <>{all}<ErrorState size="sm" title={t('made.failed')} error={list.error} onRetry={() => void list.refetch()} /></>
+    : all ?? (!list.data ? <Skeleton variant="list" rows={4} />
+    : <EmptyState size="sm" icon="file" picture={<Drawing art={artDrafts} />} title={t(botWorks(feed) ? 'made.emptyWorks' : 'made.empty')} />);
   if (inline) return <Panel title={t('made.title')} outcome={outcome}>{body}</Panel>;
-  return <Drawer isOpen onOpenChange={(o) => { if (!o) onClose(); }} closeFocus={focus} actions={needs} overlayId="feed-made" resizeKey="feed-made" size="md" title={t('made.title')} subtitle={t('made.sub')} outcome={outcome}>{body}</Drawer>;
+  return <Drawer sign="feed" isOpen onOpenChange={(o) => { if (!o) onClose(); }} closeFocus={focus} actions={needs} overlayId="feed-made" resizeKey="feed-made" size="md" title={t('made.title')} subtitle={finished.length > 0 ? t('made.subReady', { count: READY_MOST }) : t(botWorks(feed) ? 'made.subWorks' : 'made.sub')} outcome={outcome}>{body}</Drawer>;
 }
 
-function Opened({ feed, id, inline, onBack, onOpen, onSettings, onClose }: { feed: Feed; id: string; inline: boolean | undefined; onBack: () => void; onOpen: (made: string) => void; onSettings: () => void; onClose: () => void }) {
+function Opened({ feed, computer, id, inline, onBack, onOpen, onSettings, onClose }: { feed: Feed; computer: string | undefined; id: string; inline: boolean | undefined; onBack: () => void; onOpen: (made: string) => void; onSettings: () => void; onClose: () => void }) {
   const t = useStrings(strings);
   const list = useMade(feed.id);
   const places = useMap(feed.id);
@@ -158,15 +183,22 @@ function Opened({ feed, id, inline, onBack, onOpen, onSettings, onClose }: { fee
     : made.state === 'writing' ? undefined
     : !newer && (old || bare) ? <Button variant="primary" busy={again.running} {...rests} onPress={makeAgain}>{t('made.again')}</Button>
     : old || bare ? undefined
-    // With something decided since, Put in and Make it again are equal choices: neither is the main one.
-    : decided.length > 0 ? <Button chip={false} busy={putIn.running} {...off} onPress={put}>{t('made.put')}</Button>
+    // With something decided since, making it again is what to do now; Put in stays beside it. A paused Feed makes nothing,
+    // so there neither is the main one.
+    : decided.length > 0 ? <Button {...(feed.state === 'running' ? { variant: 'primary' as const } : { chip: false })} busy={again.running} {...rests} onPress={makeAgain}>{t('made.again')}</Button>
     : <Button variant="primary" busy={putIn.running} {...off} onPress={put}>{t('made.put')}</Button>;
   const secondary = made?.state === 'draft' && !old && next ? <Button chip={false} busy={putIn.running} {...off} onPress={put}>{t('made.put')}</Button>
-    : decided.length > 0 && !newer && !old && !bare ? <Button chip={false} busy={again.running} {...rests} onPress={makeAgain}>{t('made.again')}</Button>
+    : decided.length > 0 && !newer && !old && !bare ? <Button chip={false} busy={putIn.running} {...off} onPress={put}>{t('made.put')}</Button>
     : undefined;
   // It says why the thing cannot be put in, so it stands only beside that button.
   const why = homeless ? undefined : made?.state === 'draft' && !old ? reason : newer || bare ? undefined : reason;
-  const outcome = change ? <ChangeOutcome change={change} words={words} action={folderGone ? <TextButton onPress={onSettings}>{t('top.settings')}</TextButton> : undefined} /> : undefined;
+  // The words ask for another name for that file, so the way to it stands beside them. Without the computer's name there is no address.
+  const { computers } = useShellData();
+  const name = computers.find((c) => c.id === computer)?.name ?? '';
+  const lies = !clash || !made ? '' : change === takeOut ? made.putInPath : pathIn(feed.folder, made);
+  const inFiles = computer && name && lies.startsWith('/') ? fileLinks.file(`${name}.${computer.slice(-4)}`, lies, computer) : '';
+  const action = folderGone ? <TextButton onPress={onSettings}>{t('top.settings')}</TextButton> : inFiles ? <Link href={inFiles} underlined>{t('made.toFiles')}</Link> : undefined;
+  const outcome = change ? <ChangeOutcome change={change} words={words} action={action} /> : undefined;
   const body = !made && read.isError ? <ErrorState size="sm" title={t('made.contentFailed')} error={read.error} onRetry={() => void read.refetch()} />
     : !made ? <Skeleton variant="detail" rows={6} />
     : (
@@ -175,6 +207,7 @@ function Opened({ feed, id, inline, onBack, onOpen, onSettings, onClose }: { fee
           <StatusPill>{t(MADE[made.state])}</StatusPill>
           {made.state === 'put_in' ? <span data-literal="">{t('made.isIn', { path: made.putInPath })}</span> : made.state === 'draft' && feed.folder && !reason && !old ? <Row gap={1} align="center"><span data-literal="">{t('made.goesTo', { path: pathIn(feed.folder, made) })}</span><PutInTip /></Row> : null}
         </Row>
+        {made.state === 'put_in' && !old && <RowNote>{t('made.takeWhat')}</RowNote>}
         {homeless && !old && <Band size="table" actions={<TextButton onPress={onSettings}>{t('top.settings')}</TextButton>}>{t('made.noFolder')}</Band>}
         {newer && <Band size="table">{t(newer.state === 'writing' ? 'made.newerWriting' : 'made.newer')}</Band>}
         {lying && !old && <Band size="table" actions={<TextButton busy={takeOut.running} onPress={() => void takeOut.run({ feed: feed.id, made: lying.id })}>{t('made.takeOlder')}</TextButton>}>{t('made.olderIn')}</Band>}
@@ -185,8 +218,13 @@ function Opened({ feed, id, inline, onBack, onOpen, onSettings, onClose }: { fee
             <Facts columns={1} label={decidedText} items={decided} />
           </Disclosure>
         )}
-        {made.open.length > 0 && <span data-literal="">{t('made.stillOpen', { questions: made.open.join(', ') })}</span>}
-        {made.why && <span data-literal=""><Said>{made.why}</Said></span>}
+        {(made.open.length > 0 || made.why) && (
+          <RowNote>
+            {made.why && <span data-literal=""><Said>{made.why}</Said></span>}
+            {made.why && made.open.length > 0 ? ' ' : null}
+            {made.open.length > 0 && <span data-literal="">{t('made.stillOpen', { questions: made.open.join(', ') })}</span>}
+          </RowNote>
+        )}
         {clash && (
           <Stack gap={2}>
             <Heading>{t('made.inFolder')}</Heading>
@@ -204,6 +242,7 @@ function Opened({ feed, id, inline, onBack, onOpen, onSettings, onClose }: { fee
   if (inline) return <Panel title={made?.title ?? t('made.title')} onBack={onBack} backLabel={t('made.back')} primary={primary} secondary={secondary} reason={why} outcome={outcome}>{body}</Panel>;
   return (
     <Drawer
+      sign="feed"
       isOpen
       onOpenChange={(o) => { if (!o) onClose(); }}
       closeFocus={focus}
@@ -212,11 +251,12 @@ function Opened({ feed, id, inline, onBack, onOpen, onSettings, onClose }: { fee
       resizeKey="feed-made-open"
       size="lg"
       title={made?.title ?? t('made.title')}
+      subtitle={made && made.at > 0 ? formatDateTime(made.at) : undefined}
       onBack={onBack}
       backLabel={t('made.back')}
       busy={putIn.running || takeOut.running || again.running}
       {...(primary ? { primary, ...(secondary ? { secondary } : {}), ...(why ? { reason: why } : {}) } : {})}
-      {...(made?.state === 'put_in' ? { cancel: t('made.close') } : {}) /* It is done: there is nothing left to cancel. */}
+      cancel={t('made.close') /* It is only looked at: there is nothing to cancel. */}
       outcome={outcome}
     >
       {body}

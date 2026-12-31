@@ -6,8 +6,9 @@
 // checked for a blank frame (nearly every pixel the same colour), which the DOM check misses.
 import fs from 'node:fs';
 import path from 'node:path';
-import { type Locator, type Page, expect, test } from '@playwright/test';
-import { type ActStep, PROBLEMS_DIR, WARN, allStringKeys, blocking, isLoadingState, loadShots, pngName, promisedOutcome, variantsOf } from './shots-lib';
+import { expect, test } from '@playwright/test';
+import { LOADING, actShot } from './shots-act';
+import { PROBLEMS_DIR, WARN, allStringKeys, blocking, isLoadingState, loadShots, pngName, promisedOutcome, variantsOf } from './shots-lib';
 import { nonBackgroundShare } from './png-share';
 import { scanRenderedLayout, scanRenderedText } from './text-scan';
 
@@ -19,39 +20,6 @@ const OUT = process.env.HUB_SHOTS_OUT ?? '';
 const { path: pagePath, shots } = loadShots(KIT ? null : PAGE);
 const KEYS = allStringKeys();
 
-const SELECTOR = /^[a-z]+=/;
-const named = (page: Page, name: string): Locator =>
-  SELECTOR.test(name)
-    ? page.locator(name)
-    : page
-        .getByRole('button', { name })
-        .or(page.getByRole('link', { name }))
-        .or(page.getByRole('menuitem', { name }))
-        .or(page.getByRole('tab', { name }))
-        .or(page.getByRole('switch', { name }))
-        .or(page.getByRole('checkbox', { name }))
-        .or(page.getByRole('radio', { name }));
-
-async function act(page: Page, step: ActStep): Promise<void> {
-  if ('click' in step) {
-    // Scrolled into view first, then two frames: the scroll event is dispatched on the next frame, and a popover opened
-    // by the click closes on a scroll of its page (React Aria), so a click that had to scroll would close what it opened.
-    const target = named(page, step.click).first();
-    await target.scrollIntoViewIfNeeded();
-    await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
-    await target.click();
-  }
-  else if ('hover' in step) await named(page, step.hover).first().hover();
-  else if ('fill' in step) await (SELECTOR.test(step.fill) ? page.locator(step.fill) : page.getByLabel(step.fill)).first().fill(step.text);
-  else if ('press' in step) await page.keyboard.press(step.press);
-  // A plain-text wait matches visible text only: getByText is a case-insensitive substring match, so hidden copy (a
-  // collapsed FAQ answer, a closed panel, a tooltip) could otherwise be the first match and never show (keys
-  // new-key-myip: "Added" matched "can't be added again" in a hidden FAQ answer).
-  else await (SELECTOR.test(step.waitFor) ? page.locator(step.waitFor) : page.getByText(step.waitFor).filter({ visible: true })).first().waitFor({ timeout: 10_000 });
-}
-
-/** Skeletons and busy regions still on screen (an open overlay may be busy on purpose: it is a pending send). */
-const LOADING = '[data-skeleton], [class*="skeleton" i], [aria-busy="true"]:not(button):not([role="button"]):not([role="dialog"]):not([role="alertdialog"])';
 fs.mkdirSync(path.join(OUT, PROBLEMS_DIR), { recursive: true });
 
 for (const shot of shots) {
@@ -86,10 +54,7 @@ for (const shot of shots) {
       await page.waitForLoadState('networkidle');
       if (shot.waitForText) await expect(page.getByText(shot.waitForText).first()).toBeVisible();
       const problems: string[] = [];
-      // A Playwright selector ('role=…', 'text=…', 'css=…'), or the name of a button, link, …
-      if (shot.click) await named(page, shot.click).first().click();
-      for (const k of shot.keys ?? []) await page.keyboard.press(k);
-      for (const step of shot.act ?? []) await act(page, step);
+      await actShot(page, shot);
 
       // Settle: every state but a *loading* one is shot after its skeletons are gone.
       if (!isLoadingState(shot)) {

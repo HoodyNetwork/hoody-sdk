@@ -13,6 +13,7 @@ import type {
   Key,
   KeyAccess,
   KeyRow,
+  KeyShown,
   KeyState,
   Managed,
   NewKeyForm,
@@ -20,7 +21,7 @@ import type {
   RawToken,
   Tree,
 } from "./types";
-import { addressSet, effectiveIps, parseKeyIps } from "./share-logic";
+import { addressSet, effectiveIps, parseKeyIps, shareStartOf } from "./share-logic";
 
 export const RID = /^[0-9a-f]{24}$/;
 const DAY = 86400000;
@@ -160,10 +161,13 @@ export function access(
   return out;
 }
 
-/** The Access filter value of a key: 'full' (with or without rights beyond it), 'full-nomail', 'tmpl:<name>', 'N/M'
- *  or 'unknown'. */
-export function accessLabel(k: Pick<Key, "access">): string {
+/** The Access filter value of a key: 'full' (with or without rights beyond it), 'full-nomail', 'tmpl:<name>', 'unknown',
+ *  'share:<start>' for a share that holds one of its starting points, or 'custom' for any other choice of rights: the
+ *  row counts them, the filter offers them as one kind. */
+export function accessLabel(k: Pick<Key, "access"> & Partial<Pick<Key, "name" | "perms" | "vault" | "events">>): string {
   const a = k.access;
+  const start = shareStartOf(k);
+  if (start) return `share:${start}`;
   return !a
     ? "unknown"
     : a.full
@@ -172,7 +176,15 @@ export function accessLabel(k: Pick<Key, "access">): string {
         ? "full-nomail"
         : a.tmpl
         ? `tmpl:${a.tmpl}`
-        : `${a.n}/${a.of}`;
+        : "custom";
+}
+
+/** What the Access filter finds a key by: its value above, and the count an older link names it with ('12/40'), which the
+ *  filter no longer offers. Never a second value it does offer: the key would stand, and count, under both. */
+export function accessValues(k: Parameters<typeof accessLabel>[0]): readonly string[] {
+  const now = accessLabel(k);
+  const a = k.access;
+  return a && accessLabel({ access: a }) === "custom" ? [now, `${a.n}/${a.of}`] : [now];
 }
 
 // ── a list row → the view model ───────────────────────────────────────────────────────
@@ -280,6 +292,42 @@ export function normToken(
   };
 }
 
+/**
+ * Each key with what stops it from above: the server refuses a key once any key it comes from is paused, has ended or is
+ * gone, whatever its own row says. The chain is followed in the whole list, never the realm shown. A maker that is not
+ * listed was deleted only when the list came back whole; from a cut list nothing is claimed. Only an account sign-in's list is
+ * the whole one: a key's own session gets just the keys made under it, without itself and without `truncated`. Such a session
+ * never gets here (view.tsx shows the limited state and asks for no list; tab-badges.token.test.tsx holds that).
+ * What no Resume brings back is said first: deleted, then ended, then paused.
+ */
+export function withMakers(keys: readonly Key[], truncated: boolean): Key[] {
+  const byId = new Map(keys.map((k) => [k.id, k]));
+  return keys.map((k) => {
+    let paused: Key | undefined;
+    let expired: Key | undefined;
+    const seen = new Set([k.id]);
+    for (let at = k.madeBy; at && !seen.has(at); ) {
+      seen.add(at);
+      const by = byId.get(at);
+      if (!by) {
+        if (!truncated) return { ...k, off: { why: "gone" } };
+        break;
+      }
+      if (by.state === "expired") expired ??= by;
+      else if (by.state === "paused") paused ??= by;
+      at = by.madeBy;
+    }
+    return expired ? { ...k, off: { why: "expired", by: expired } } : paused ? { ...k, off: { why: "paused", by: paused } } : k;
+  });
+}
+
+/** The state a key shows: its own, or `off` when it is active itself and a key it comes from stops it. */
+export const shownState = (k: Pick<Key, "state" | "off">): KeyShown => (k.state === "active" && k.off ? "off" : k.state);
+
+/** The State choices a key is listed under. One that a key above it stops stands under Active too: the list opens there, and
+ *  a person whose script fails looks for exactly that key. */
+export const listedUnder = (k: Pick<Key, "state" | "off">): KeyShown[] => (shownState(k) === "off" ? ["off", "active"] : [k.state]);
+
 /** A key works in realm `sel` when it names it or names no realm at all (All realms). */
 export function worksIn(
   k: Pick<Key, "allRealms" | "realms">,
@@ -319,6 +367,12 @@ export function endsBucket(
   if (!k.endsAt) return "never";
   if (k.state === "expired") return "expired";
   return Date.parse(k.endsAt) - now <= SOON_MS ? "soon" : "later";
+}
+
+/** An end date asks for the person ("!") only from two weeks before it; until then it is a plain date. */
+export const NEAR_MS = 14 * DAY;
+export function endsNear(k: Pick<Key, "endsAt" | "state">, now: number): boolean {
+  return endsBucket(k, now) === "soon" && Date.parse(k.endsAt as string) - now <= NEAR_MS;
 }
 
 /** The search text of a key: name (with the agent badge word), prefix, allowed IPs. */
@@ -375,8 +429,33 @@ export function inRealmCount(
 // ── New key ────────────────────────────────────────────────────────────────────────────
 
 /** The New key form, with the realm preselected from the shell's selection. */
-export function newForm(sel: string | undefined): NewKeyForm {
+/** The sets of rights a link can open New key with (links.createFor). Fixed here: an address never names rights itself. */
+export const KEY_SETS = {
+  "mail-read": ["mail.read"],
+  "mail-send": ["mail.read", "mail.send"],
+} as const satisfies Record<string, readonly string[]>;
+export type KeySet = keyof typeof KEY_SETS;
+
+/** The set an address names; any other word is none, and the form opens as always. */
+export const keySetOf = (name: unknown): KeySet | undefined =>
+  typeof name === "string" && Object.hasOwn(KEY_SETS, name) ? (name as KeySet) : undefined;
+
+/** The form still holds exactly this set, and the server's list has every right of it. */
+export const holdsSet = (form: NewKeyForm, cat: Catalogue | null, set: KeySet): boolean => {
+  const want: readonly string[] = KEY_SETS[set];
+  return form.access === "choose" && form.rights.length === want.length && want.every((r) => form.rights.includes(r) && !!cat?.rights.includes(r));
+};
+
+export function newForm(sel: string | undefined, set?: KeySet): NewKeyForm {
   const realm = RID.test(sel ?? "") ? (sel as string) : null;
+  return {
+    ...blankForm(realm),
+    // Choose rights from the start: should the list of rights not load, no key is made, never a Full one instead.
+    ...(set ? { access: "choose" as const, rights: [...KEY_SETS[set]] } : {}),
+  };
+}
+
+function blankForm(realm: string | null): NewKeyForm {
   return {
     name: "",
     worksIn: realm ? "only" : "all",

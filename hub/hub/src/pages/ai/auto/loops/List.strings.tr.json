@@ -64,7 +64,9 @@
   "stop.expired": "bitiş zamanı geçti",
   "stop.circuit_breaker": "art arda üç çalıştırma başarısız oldu",
   "stop.predicate_error": "durdurma koşulu kontrol edilemedi",
-  "more": "Döngüler, görevler ve iş akışları",
+  "more": "Döngüler, yapılacak işler ve iş akışları",
   "d.kept": "Ne kadar sürer",
+  "d.said": "Her seferinde verilen talimat",
+  "d.runs": "Ne zaman çalışır",
   "d.pausedNext": "Sohbeti kimse açık tutmuyorsa sohbet kapatılabilir. Bu durumda döngü de sona erer."
 }

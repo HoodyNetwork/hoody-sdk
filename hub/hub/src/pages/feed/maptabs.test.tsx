@@ -42,12 +42,16 @@ describe('over the cards', () => {
       await userEvent.click(moreButton()!);
       return (await screen.findAllByRole('menuitem')).map((x) => x.textContent ?? '');
     };
-    // The other Feed is in the menu, so the one that is shown is not.
-    expect(await menu()).toContain('API docs');
+    const current = () => screen.getByRole('button', { name: 'CLI launch' });
+    await userEvent.click(current());
+    expect(await screen.findByRole('menuitem', { name: 'API docs' })).toBeVisible();
+    await userEvent.keyboard('{Escape}');
+    expect(await menu()).toContain('Pause');
     await userEvent.click(screen.getByRole('menuitem', { name: 'Pause' }));
     expect(await screen.findByRole('button', { name: 'Go on' }, SOON)).toBeVisible();
     const after = await menu();
-    expect(after).toContain('API docs');
+    await userEvent.keyboard('{Escape}');
+    expect(current()).toBeVisible();
     expect(after).toContain('Go on');
     expect(after).not.toContain('Pause');
     expect(engineOf('two')!.feeds.map((f) => [f.wire.name, f.wire.state])).toEqual(expect.arrayContaining([['CLI launch', 'paused'], ['API docs', 'running']]));

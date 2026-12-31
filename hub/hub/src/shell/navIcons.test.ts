@@ -9,8 +9,8 @@ const PAGES = path.resolve(__dirname, '../pages');
 // /apps has no nav entry (it only redirects to Programs > Apps), and /market none (it
 // redirects to Plans & billing), so neither is listed.
 const NAV_ICON: Record<string, string> = {
-  // A house: the brand set's overview sign reads as a window at this size.
-  home: 'page-home',
+  // The first page is the overview of AI & Bots (its id is still 'home'): the Bots' own icon.
+  home: 'hoody-bots',
   computers: 'hoody-virtual-server',
   bots: 'hoody-bots',
   board: 'hoody-canvas',
@@ -50,10 +50,10 @@ describe('navigation icons', () => {
     expect(navIcon(id)).toBe(icon);
   });
 
-  it('no two pages in the navigation share an icon', () => {
+  it('no two pages in the navigation share an icon, except the overview of AI & Bots and the Bots', () => {
     const icons = readdirSync(PAGES).flatMap((id) => (existsSync(path.join(PAGES, id, 'page.ts')) ? [navIcon(id)] : [])).filter((icon) => icon !== undefined);
     expect(icons.length).toBeGreaterThan(Object.keys(NAV_ICON).length);
-    expect(icons.filter((icon, i) => icons.indexOf(icon) !== i)).toEqual([]);
+    expect(icons.filter((icon, i) => icons.indexOf(icon) !== i)).toEqual(['hoody-bots']);
   });
 
   it('the phone bottom bar uses the same icons as the pages it opens', () => {

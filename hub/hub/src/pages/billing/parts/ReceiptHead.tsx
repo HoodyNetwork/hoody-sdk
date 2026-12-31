@@ -1,4 +1,4 @@
-import { Icon, type PanelSummary, Row, Stack } from '@kit';
+import { SignText, type PanelSummary, Stack } from '@kit';
 import type { ComponentProps } from 'react';
 import s from './parts.module.css';
 
@@ -12,7 +12,7 @@ export function ReceiptHead({ label, value, icon, meta, tone, children }: Compon
     <div role="group" aria-label={label} className={s.receiptHead} data-purchase={tone === 'purchase' || undefined}>
       <div className={s.totals}>
         <Stack gap={1}>
-          <Row gap={2}>{icon && <Icon size="sm" name={icon} />}<bdi className={s.caption}>{label}</bdi></Row>
+          <bdi className={s.caption}><SignText sign={icon ? { icon } : undefined}>{label}</SignText></bdi>
           <bdi className={s.headline}>{value}</bdi>
         </Stack>
         {meta && (

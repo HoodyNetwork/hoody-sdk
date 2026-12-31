@@ -10,7 +10,7 @@
  Vault                 │
                        │
 On atlasworkstationatl…│
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

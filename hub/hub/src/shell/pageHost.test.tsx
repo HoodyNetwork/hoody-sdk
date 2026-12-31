@@ -9,12 +9,13 @@ import { createPortal } from 'react-dom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { useGo, useSearchParam, useSubPath } from '@kit/nav';
 import { definePage, type PageManifest } from '@kit/page';
+import '../app/fixtures'; // the top bar reads the sample data
 import { buildRouter } from '../app/router';
 import { focusPage } from './AskDock';
 import { frameOwnsKeys, overlayOpen } from './keygate';
 import { pageTitle } from '../kit/overlays/shared';
 import kitStrings from '../kit/strings.en.json';
-import { useKeepPage, usePageShown } from './pageHost';
+import { focusShownTitle, pageCalled, useKeepPage, usePageShown } from './pageHost';
 import { usePageShortcuts } from './pageShortcuts';
 
 const Tick = createContext(0);
@@ -313,6 +314,27 @@ describe('pages kept loaded (useKeepPage)', () => {
     });
     expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Home' }));
     expect(slot('board')).toHaveAttribute('data-hub-page-hidden');
+  });
+
+  it('in the shell, a page that shows late leaves the focus where the person moved it meanwhile', async () => {
+    const { go } = await open('/board/main', true);
+    const elsewhere = document.createElement('button');
+    document.body.append(elsewhere);
+    try {
+      const called = go('/home');
+      pageCalled(); // the page is on its way
+      fireEvent.keyDown(document.body, { key: 'ArrowDown' });
+      elsewhere.focus();
+      focusShownTitle();
+      expect(document.activeElement).toBe(elsewhere);
+      await called;
+      // Called by a press on that same button: nothing was done since, so the title takes the focus.
+      pageCalled();
+      focusShownTitle();
+      expect(document.activeElement).toBe(await screen.findByRole('heading', { name: 'Home' }));
+    } finally {
+      elsewhere.remove();
+    }
   });
 
   it('in the shell, "/" and the Ask dock\'s return to the page reach the shown page, not the kept page before it', async () => {

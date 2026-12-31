@@ -1,0 +1,20 @@
+{
+  "row.fault_other": "{{count}} komputer tidak dapat dibaca",
+  "row.off_other": "{{count}} komputer mati",
+  "row.rest_other": "{{count}} komputer tidak dibaca",
+  "title": "Komputer yang tidak dibaca",
+  "lede": "Isinya tidak ada dalam daftar ini.",
+  "group.signedOut": "Agen belum masuk",
+  "group.unsure": "Status masuk belum dipastikan",
+  "group.noAnswer": "Tidak dibaca, atau hanya sebagian",
+  "group.attention": "Perlu perhatian",
+  "group.starting": "Sedang dimulai",
+  "group.limit": "Menyala, tetapi terlalu banyak untuk dibaca sekaligus",
+  "group.off": "Mati",
+  "refresh": "Muat ulang",
+  "signIn": "Masuk",
+  "open": "Buka",
+  "on": "{{action}}: {{name}}",
+  "all": "Tampilkan semua ({{count}})",
+  "less": "Tampilkan lebih sedikit"
+}

@@ -1,0 +1,9 @@
+{
+  "start": "Start",
+  "restart": "Restart",
+  "update": "Update",
+  "away.off_one": "{{count}} computer is not running",
+  "away.off_other": "{{count}} computers are not running",
+  "away.mixed_one": "{{count}} computer is not ready",
+  "away.mixed_other": "{{count}} computers are not ready"
+}

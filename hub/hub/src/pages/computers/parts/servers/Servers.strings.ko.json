@@ -20,5 +20,5 @@
   "serversFailed": "서버 목록을 불러오지 못했어요",
   "items_other": "항목 {{count}}개",
   "more_other": "외 {{count}}개",
-  "peak": "{{lane}} · {{pct}}%"
+  "peak": "{{lane}} · {{pct}}% 사용"
 }

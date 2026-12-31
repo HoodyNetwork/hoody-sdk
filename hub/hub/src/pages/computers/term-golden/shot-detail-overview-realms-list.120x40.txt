@@ -8,12 +8,12 @@
  Board                 │                                         │ █   Unnamed realm                  1010…1010 [copy] │
  Demo                  │   Overview   Connect   Permissions   Por│ █   Unnamed realm                  1111…1111 [copy] │
  Vault                 │  ━━━━━━━━━━─────────────────────────────│ █   Unnamed realm                  1212…1212 [copy] │
-                       │    Memory       8 GB                    │ █   Unnamed realm                  1313…1313 [copy] │
-On atlas ▾             │    Disk         200 GB                  │ █   Unnamed realm                  1414…1414 [copy] │
- Programs              │    SSH command  ssh atlas.ssh.cloud.exam│ █   Unnamed realm                  1515…1515 [copy] │
- Schedules             │    SSH key      Set [Manage key]        │ █   Unnamed realm                  1616…1616 [copy] │
- Scripts               │                                         │ █   Unnamed realm                  1717…1717 [copy] │
- Logs                  │    Turn on Show usage to read CPU, memor│ █   Unnamed realm                  1818…1818 [copy] │
+                       │    SSH command  ssh atlas.ssh.cloud.exam│ █   Unnamed realm                  1313…1313 [copy] │
+On atlas ▾             │    SSH key      Set [Manage key]        │ █   Unnamed realm                  1414…1414 [copy] │
+ Programs & apps       │                                         │ █   Unnamed realm                  1515…1515 [copy] │
+ Schedules             │    Turn on Show usage to read CPU, memor│ █   Unnamed realm                  1616…1616 [copy] │
+ Scripts               │    New version ready. Restart atlas Late│ █   Unnamed realm                  1717…1717 [copy] │
+ Logs                  │    Running since Oct 21, 6:00 AM (21 day│ █   Unnamed realm                  1818…1818 [copy] │
  Tunnels               │    Your computers on this server share i│ █   Unnamed realm                  1919…1919 [copy] │
  Notes                 │                                         │ █   Unnamed realm                  1a1a…1a1a [copy] │
  AI    Waiting for you │                                         │ █   Unnamed realm                  1b1b…1b1b [copy] │

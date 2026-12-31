@@ -40,11 +40,11 @@
 
   /* The pickers' frame and fill: an outline drawn on the inner edge takes no room, so each picker
      keeps the whole bar height (32, or the touch minimum); the line between two pickers is the switcher's own. */
-  outline: var(--bw) solid var(--hx-line-strong);
+  outline: var(--bw) solid var(--hx-topbar-line);
   outline-offset: calc(-1 * var(--bw));
   border-radius: var(--r-1);
   background: var(--hx-topbar-pick-bg);
-  box-shadow: var(--sh-control);
+  box-shadow: var(--sh-topbar);
 }
 
 /* The zone hairlines: 1 px, 4 px in from top and bottom; one closes the realm zone, one opens the actions. */
@@ -104,7 +104,7 @@
   block-size: var(--ctl-h);
   padding-block: 0;
   padding-inline: var(--sp-3) var(--sp-1);
-  border: var(--bw) solid var(--hx-line-strong);
+  border: var(--bw) solid var(--hx-topbar-line);
   border-radius: var(--r-1);
   background: var(--hx-topbar-search-bg);
   color: var(--hx-muted);
@@ -167,6 +167,14 @@
   padding-inline: 0;
 }
 .end {
+  /* Every button of this group is drawn alike: the bar's own line and depth stand in for the button's (the bell, the
+     language, the account, AI and Skills / SDK). */
+  --hx-btn-plate: var(--hx-topbar-btn-plate);
+  --words-plate-hover: var(--hx-btn-plate-hover);
+  --hx-btn-line: var(--hx-topbar-btn-line);
+  --hx-btn-line-hover: var(--hx-topbar-btn-line-hover);
+  --sh-control: var(--sh-topbar);
+
   position: relative;
   display: flex;
   flex: none;
@@ -212,7 +220,7 @@
 @media (width >= 768px) {
   .assistant,
   .account > button {
-    outline: var(--bw) solid var(--hx-btn-line);
+    outline: var(--bw) solid var(--hx-topbar-btn-line);
     outline-offset: calc(-1 * var(--bw));
     border-radius: var(--r-1);
     background: var(--hx-btn-plate);
@@ -221,7 +229,7 @@
   .assistant,
   .account > button:not([data-focus-visible]),
   .parts [data-hub-topbar-part='guide:links'] button:not([data-focus-visible]) {
-    box-shadow: var(--sh-control);
+    box-shadow: var(--sh-topbar);
   }
 
   .account > button {
@@ -229,19 +237,19 @@
   }
 
   .account > button:is([data-hovered], [aria-expanded='true']) {
-    outline-color: var(--hx-btn-line-hover);
+    outline-color: var(--hx-topbar-btn-line-hover);
     background: var(--hx-btn-plate-hover);
   }
 
   .parts [data-hub-topbar-part='guide:links'] button {
     --plate: var(--hx-btn-plate);
-    --plate-line: var(--hx-btn-line);
+    --plate-line: var(--hx-topbar-btn-line);
     padding-inline: var(--sp-3);
   }
 
   .parts [data-hub-topbar-part='guide:links'] button:is([data-hovered], [data-pressed], [aria-expanded='true']) {
     --plate: var(--hx-btn-plate-hover);
-    --plate-line: var(--hx-btn-line-hover);
+    --plate-line: var(--hx-topbar-btn-line-hover);
   }
 }
 
@@ -259,17 +267,19 @@
 }
 
 .fullAI {
+  position: relative;
   display: grid;
   place-items: center;
   block-size: var(--ctl-h);
   inline-size: var(--ctl-h);
-  border-inline-start: var(--bw) solid var(--hx-panel-line);
+  border-inline-start: var(--bw) solid var(--hx-topbar-split-line);
+  border-radius: var(--topbar-pick-r);
   color: var(--hx-ink);
   outline: none;
 }
 
 .fullAI[data-hovered] {
-  background: var(--hx-hover);
+  background: var(--hx-topbar-pick-hover);
 }
 
 .fullAI[data-focus-visible] {
@@ -355,7 +365,7 @@
 /* A plan shortcut uses the same neutral plate as its neighbours. */
 .parts [data-hub-topbar-part='billing:free'] button {
   --plate: var(--hx-card);
-  --plate-line: var(--hx-line-strong);
+  --plate-line: var(--hx-topbar-line);
 }
 
 .parts [data-hub-topbar-part='billing:free'] button:is([data-hovered], [data-pressed], [aria-expanded='true']) {
@@ -447,8 +457,7 @@
     display: none;
   }
 
-  .assistant,
-  .parts {
+  .assistant {
     display: none;
   }
 }
@@ -520,5 +529,258 @@
 
   .end {
     margin-inline-end: 0;
+  }
+}
+
+/* Full's path and activity share the page's paper. A theme's zone layout above
+   still owns the controls that its document asks for. */
+.frame {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-inline-size: 0;
+  padding-inline: clamp(var(--sp-2), 2vw, var(--sp-7));
+  gap: var(--sp-3);
+  container: topbar / inline-size;
+  border-block-end: var(--bw) solid var(--hx-line);
+  color: var(--hx-ink);
+  background: var(--hx-topbar-bg, var(--hx-bg));
+  block-size: var(--topbar-h, 60px);
+  font-size: 14px;
+}
+
+.path,
+.activity,
+.status,
+.statusRow {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+}
+
+.path {
+  flex: 1;
+  block-size: min(100%, var(--sp-9));
+}
+
+.path [data-topbar-picker] {
+  padding-inline: 0;
+  gap: var(--sp-2);
+  font-size: inherit;
+  border: 0;
+  flex: 0 1 240px;
+}
+
+.path [data-hub-switch='realm'] {
+  flex-basis: auto;
+  gap: calc(var(--sp-1) + var(--sp-half));
+}
+
+.path [data-realm-pending] {
+  flex-basis: 148px;
+}
+
+.path [data-realm-pending] > :nth-child(2) {
+  flex: 1;
+  text-align: start;
+}
+
+.path [data-topbar-picker] [dir='auto'] {
+  font: inherit;
+}
+
+.place {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: var(--t-body-strong);
+}
+
+.slash {
+  color: var(--hx-muted);
+  font-weight: var(--fw-regular);
+}
+
+.activity {
+  flex: none;
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.runSlot {
+  max-inline-size: clamp(200px, 28cqi, 360px);
+}
+
+.runWords {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.needsWords {
+  white-space: nowrap;
+}
+
+.needsNumber,
+.runNumber {
+  display: none;
+}
+
+.bellIcon {
+  display: inline-flex;
+  position: relative;
+}
+
+.bellIcon .orange {
+  position: absolute;
+  inset-inline-end: calc(-1 * var(--sp-half));
+  inset-block-start: calc(-1 * var(--sp-half));
+}
+
+.status {
+  justify-content: center;
+  min-inline-size: var(--hit-narrow);
+}
+
+.unanswered {
+  padding: var(--sp-2);
+  color: var(--hx-muted);
+  font-size: var(--fs-sm);
+}
+
+.status,
+.statusRow {
+  border: 0;
+  padding: var(--sp-2);
+  min-block-size: var(--hit-narrow);
+  border-radius: var(--r-1, var(--sp-2));
+  background: transparent;
+  color: var(--hx-ink);
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+/* Reserve room for 99+ even before the unread count arrives. */
+.activity .inbox {
+  inline-size: 68px;
+  justify-content: flex-start;
+  gap: calc(var(--sp-1) + var(--sp-half));
+  font-size: 13px;
+}
+
+:is(.status, .statusRow):is([data-hovered], [aria-expanded='true']) {
+  background: var(--nav-hover, var(--hx-hover));
+}
+
+:is(.status, .statusRow)[data-focus-visible] {
+  outline: none;
+  box-shadow: var(--focus-ring-inset);
+}
+
+.orange,
+.green {
+  flex: none;
+  inline-size: var(--sp-2);
+  block-size: var(--sp-2);
+  background: var(--list-wait-dot);
+}
+
+.green {
+  background: var(--list-working-dot);
+}
+
+.rows {
+  padding: var(--sp-2);
+  font-size: var(--fs-bubble);
+}
+
+.statusRow {
+  inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+
+.statusRow small {
+  display: block;
+  color: var(--hx-muted);
+  font-size: var(--fs-sm);
+}
+
+.statusRow:last-child:not(:first-child) {
+  border-block-start: var(--bw) solid var(--hx-line);
+  color: var(--hx-link);
+}
+
+.figure {
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (width >= 768px) {
+  .path [data-topbar-picker] {
+    display: inline-flex;
+  }
+
+  .path [data-hub-switch='context'] {
+    display: none;
+  }
+}
+
+@media (width < 768px) {
+  .frame {
+    block-size: var(--topbar-phone, 56px);
+    gap: var(--sp-1);
+  }
+
+  .slash {
+    display: none;
+  }
+
+  .path [data-hub-switch='context'] {
+    inline-size: 100%;
+  }
+}
+
+@container topbar (width < 800px) {
+  .activity {
+    gap: var(--sp-1);
+    font-size: var(--fs-md);
+  }
+
+  .path [data-hub-switch='computer'] {
+    gap: var(--sp-1);
+  }
+
+  .activity .status {
+    padding-inline: var(--sp-1);
+  }
+
+  .activity .status:not(.inbox) {
+    gap: var(--sp-1);
+  }
+
+  .activity .inbox {
+    inline-size: 60px;
+  }
+
+  .runWords {
+    display: none;
+  }
+
+  .runNumber {
+    display: inline;
+  }
+}
+
+@container topbar (width < 540px) {
+  .needsWords {
+    display: none;
+  }
+
+  .needsNumber {
+    display: inline;
   }
 }

@@ -10,7 +10,7 @@
  Vault                 │                                                                                              █
                        │ ── About this server ────────────────────────────────────────────────────────────────────────█
 On atlas ▾             │ Plan                Paid                                                                     █
- Programs              │ Place               DE Frankfurt                                                             █
+ Programs & apps       │ Place               DE Frankfurt                                                             █
  Schedules             │ Status              ✗ Unpaid                                                                 █
  Scripts               │ Kind                Shared hardware                                                          █
  Logs                  │ Allowed to run VMs  No                                                                       █

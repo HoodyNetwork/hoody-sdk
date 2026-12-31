@@ -10,7 +10,7 @@
  Vault                 │  / Search                   State ▾                       17 VMs  [↻ Refresh]  View options ▾█
                        │                                                                                              █
 On atlas ▾             │    Name                   State ↑                     Memory        CPUs            Disk     █
- Programs              │    batch                  ✗ Failed                     32 GB           8           20 GB    ⋯█
+ Programs & apps       │    batch                  ✗ Failed                     32 GB           8           20 GB    ⋯█
  Schedules             │    import-1               ✗ Not created                    —           —               —    ⋯█
  Scripts               │    ghost                  ● Needs repair                2 GB           2           20 GB     █
  Logs                  │    build                  ● Creating                       —           —               —     █

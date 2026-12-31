@@ -21,9 +21,11 @@
 //     the Board's `restoreFocus`. The broadcast, its link and the leave ask go on as before.
 //     Shown again, the panel stays closed until the button is pressed.
 import { isFramed } from '@core';
-import { Band, Button, Checkbox, CodeLine, IconButton, InfoTip, ComputerPicker, ConfirmDialog, ErrorState, LeaveGuard, Notice, PickerField, Popover, QrButton, Skeleton, cx, formatDateTime, formatRelative, showToast, useComputerChoice, useIsPhone, useNow, type LeaveGuardProps } from '@kit';
+import bar from './trigger.module.css';
+import { Band, Button, Checkbox, CodeLine, InfoTip, ComputerPicker, ConfirmDialog, ErrorState, LeaveGuard, Notice, PickerField, Popover, QrButton, Skeleton, cx, formatDateTime, formatRelative, showToast, useComputerChoice, useIsPhone, useNow, type LeaveGuardProps } from '@kit';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
+import { useLinkWho } from '../../computers/links';
 import type { BoardComputer } from '../computers';
 import { holdsComputer, type Broadcaster, type BroadcastState } from './broadcaster';
 import { browserEnv, unsupported, type Unsupported } from './capability';
@@ -44,6 +46,7 @@ export interface ComputersRead {
 }
 
 export interface BroadcastProps {
+  readonly panel?: [boolean, (open: boolean) => void];
   /** Null until the Board's first answer: unknown, never shown as "no computers". */
   readonly computers: readonly BoardComputer[] | null;
   /** The read behind `computers`: a failed first read shows the read error with Try again. Without it a null list
@@ -53,18 +56,20 @@ export interface BroadcastProps {
   readonly area?: { readonly current: Element | null } | null;
   /** False while the Board's strip is not on screen (phone width, focus mode): the panel closes. Default true. */
   readonly shown?: boolean;
+  /** The Board has no tile: nothing to broadcast, so an idle button is not drawn. */
+  readonly empty?: boolean;
   /** Where focus goes when the strip hides and focus is left on the body or the hidden button (a visible Board place). */
   readonly restoreFocus?: () => void;
 }
 
 const LEAVE_SETTLE_MS = 15_000;
 
-export function Broadcast({ computers, read, area, shown = true, restoreFocus }: BroadcastProps) {
+export function Broadcast({ panel, computers, read, area, shown = true, empty = false, restoreFocus }: BroadcastProps) {
   const why = useMemo(() => unsupported(browserEnv(isFramed())), []);
   const [pick, setPick] = useState<string | undefined>(undefined);
   const chosen = pick && computers?.some((c) => c.id === pick) ? pick : computers?.[0]?.id;
   const { b, state, aliases } = useBroadcast(chosen);
-  return <BroadcastView why={why} b={b} state={state} aliases={aliases} computers={computers} {...(read ? { read } : {})} chosen={chosen} onPick={setPick} area={area ?? null} shown={shown} {...(restoreFocus ? { restoreFocus } : {})} />;
+  return <BroadcastView {...(panel ? { panel } : {})} why={why} b={b} state={state} aliases={aliases} computers={computers} {...(read ? { read } : {})} chosen={chosen} onPick={setPick} area={area ?? null} shown={shown} empty={empty} {...(restoreFocus ? { restoreFocus } : {})} />;
 }
 
 /** The alias list as the panel reads it (a core query result in the page). */
@@ -76,12 +81,13 @@ export interface AliasesView {
 }
 
 /** The leftover rows' remove change (useRemoveLink in the page). */
-export type UseRemove = () => Pick<ReturnType<typeof useRemoveLink>, 'mutate' | 'readBack' | 'data' | 'isPending' | 'held'>;
+export type UseRemove = () => Pick<ReturnType<typeof useRemoveLink>, 'mutate' | 'readBack' | 'data' | 'isPending' | 'held'> & Partial<Pick<ReturnType<typeof useRemoveLink>, 'dismissHeld'>>;
 /** The link extension change (useRenewLink in the page): a leftover whose extension an earlier panel left unknown is
  *  held under it, and only its own read-back frees it. */
-export type UseRenew = () => Pick<ReturnType<typeof useRenewLink>, 'readBack' | 'held'>;
+export type UseRenew = () => Pick<ReturnType<typeof useRenewLink>, 'readBack' | 'held'> & Partial<Pick<ReturnType<typeof useRenewLink>, 'dismissHeld'>>;
 
 export interface BroadcastViewProps {
+  readonly panel?: [boolean, (open: boolean) => void];
   readonly why: Unsupported | null;
   readonly b: Broadcaster | null;
   readonly state: BroadcastState;
@@ -94,6 +100,7 @@ export interface BroadcastViewProps {
   readonly area: { readonly current: Element | null } | null;
   /** False while the strip is not on screen: the panel closes and cannot open. Default true. */
   readonly shown?: boolean;
+  readonly empty?: boolean;
   /** Where focus goes when the strip hides and focus is left on the body or the hidden button. */
   readonly restoreFocus?: () => void;
   /** Tests swap the router guard. */
@@ -102,9 +109,11 @@ export interface BroadcastViewProps {
   readonly useRenew?: UseRenew;
 }
 
-export function BroadcastView({ why, b, state, aliases, computers: list, read, chosen, onPick, area, shown = true, restoreFocus, Guard = LeaveGuard, useRemove = useRemoveLink, useRenew = useRenewLink }: BroadcastViewProps) {
+export function BroadcastView({ panel, why, b, state, aliases, computers: list, read, chosen, onPick, area, shown = true, empty = false, restoreFocus, Guard = LeaveGuard, useRemove = useRemoveLink, useRenew = useRenewLink }: BroadcastViewProps) {
   const t = useBT();
-  const [open, setOpen] = useState(false);
+  const local = useState(false);
+  const [requested, setOpen] = panel ?? local;
+  const open = shown && requested;
   const running = b?.running ?? false;
   const overlay = useOverlayRoot(running && !shown);
   const [awayBar, setAwayBar] = useState<HTMLDivElement | null>(null);
@@ -120,7 +129,9 @@ export function BroadcastView({ why, b, state, aliases, computers: list, read, c
   }, [barIn, barAt]);
   // A hidden strip closes the panel in the same render (its popover is portaled to the body and would stay over the
   // Board, holding focus and the Board's keys); hidden, the trigger is not on screen, so it cannot open again.
-  if (!shown && open) setOpen(false);
+  useEffect(() => {
+    if (!shown && requested) setOpen(false);
+  }, [shown, requested, setOpen]);
   // When the strip hides, focus that ends up nowhere is the Board's to place: the closed panel's focus falls to the
   // body, and react-aria's own restore (and a keyboard user resting on the button) aims at the button, now hidden.
   // One frame later, focus on the body or on this view's button goes to `restoreFocus`; focus anywhere else (the
@@ -159,9 +170,12 @@ export function BroadcastView({ why, b, state, aliases, computers: list, read, c
     go();
   };
 
+  // An empty Board has nothing to show anybody. While one runs, is open, its link may still be on, or an earlier link still
+  // opens (only the panel can turn it off), the button stays.
+  const nothing = empty && !running && !open && (state.linkState === 'none' || state.linkState === 'removed') && !(aliases.data?.rows ?? []).some((a) => !expired(a, Date.now()));
   return (
     <span ref={root} className={s.trigger}>
-      <Popover
+      {nothing ? null : <Popover
         label={t('panel')}
         title={t('panel')}
         width="lg"
@@ -170,7 +184,7 @@ export function BroadcastView({ why, b, state, aliases, computers: list, read, c
         isOpen={open}
         onOpenChange={setOpen}
         {...(shown ? {} : { className: s.instant })}
-        // A toolbar control in the strip's 32 scope: the camera alone, named Broadcast; while
+        // The compact strip has room for the camera alone. While
         // live, the camera and the Live words are one press target into the panel, named by the words first (WCAG 2.5.3).
         // Framed, as every other control of the strip.
         trigger={
@@ -179,7 +193,10 @@ export function BroadcastView({ why, b, state, aliases, computers: list, read, c
               <LiveMark t={t} state={state} />
             </Button>
           ) : (
-            <IconButton icon="video" label={t('open')} variant="secondary" size="toolbar" />
+            // A narrow Board leaves the camera alone (trigger.module.css): its name shows on hover and focus.
+            <Button icon="video" aria-label={t('open')} nameTooltip variant="secondary" size="toolbar">
+              <span className={bar.word}>{t('open')}</span>
+            </Button>
           )
         }
       >
@@ -188,7 +205,7 @@ export function BroadcastView({ why, b, state, aliases, computers: list, read, c
         ) : !b ? null : (
           <Panel t={t} b={b} state={state} computers={list} read={read} chosen={chosen} onPick={onPick} aliases={aliases} area={area} useRemove={useRemove} useRenew={useRenew} />
         )}
-      </Popover>
+      </Popover>}
       {/* The strip is off screen (narrow window, Focus): the broadcast still runs, so its Live mark and Stop stay reachable,
           over any open sheet or dialog too. While one is open the bar lives inside its root, so it is in the overlay's Tab
           cycle; React Aria's top layer keeps a press on it from counting as outside the overlay, as for toasts. */}
@@ -209,7 +226,7 @@ export function BroadcastView({ why, b, state, aliases, computers: list, read, c
       {/* One leave at a time: a further leave while the first is ending the broadcast stays on the page. */}
       <Guard active={guarded} onBlock={(proceed, reset) => { if (leavingRef.current) reset(); else setLeave({ proceed, reset }); }} />
       <ConfirmDialog
-        overlayId="board-broadcast-leave"
+        overlayId="board-broadcast-leave" sign="signal"
         isOpen={!!leave}
         onOpenChange={(o) => { if (!o && !leaving) { leave?.reset(); setLeave(null); } }}
         title={t('leave.title')}
@@ -350,8 +367,10 @@ function Panel({ t, b, state, computers: known, read, chosen, onPick, aliases, a
   const locked = holdsComputer(state);
   const computer = (locked && state.computer ? state.computer.id : chosen) ?? '';
   const target = computers.find((c) => c.id === computer) ?? (state.computer && state.computer.id === computer ? state.computer : undefined);
+  const who = useLinkWho(target?.id, 'kit');
   const aliasesReady = aliases.isSuccess;
   const canStart = !running && !!target && ok && aliasesReady && !locked;
+  const name = target?.name?.trim() || t('computer.this');
   // Why Start is off, said on the button (soft-disabled): the first thing the person can act on. A running or held
   // broadcast has its own lines.
   const startWhy = running || locked ? undefined
@@ -383,8 +402,8 @@ function Panel({ t, b, state, computers: known, read, chosen, onPick, aliases, a
 
   return (
     <div className={s.panel}>
-      {!running && state.phase !== 'ended' && <p className={s.muted}>{t('intro')}</p>}
-      <PickerField label={t('computer')} description={t('computer.hint')}>
+      {!running && state.phase !== 'ended' && <p className={s.muted}>{t('intro')} {who}</p>}
+      <PickerField label={t('computer')} description={t('computer.hint', { name })}>
         <ComputerPicker label={t('computer')} computers={computers.map((c) => choice(c))} value={computer || undefined} onChange={onPick} isDisabled={locked} />
       </PickerField>
       {state.startError && (
@@ -393,10 +412,10 @@ function Panel({ t, b, state, computers: known, read, chosen, onPick, aliases, a
         </Band>
       )}
       {running ? <LiveBlock t={t} b={b} state={state} /> : state.phase === 'ended' && state.end && <EndLine t={t} state={state} />}
-      <LinkBlock t={t} b={b} state={state} />
+      <LinkBlock t={t} b={b} state={state} who={who} />
       {!running && (
         <>
-          <Notice level="warn">{t('warn.body')}</Notice>
+          <Notice level="warn">{t('warn.body', { name })}</Notice>
           <Checkbox label={t('warn.ok')} isSelected={ok} onChange={setOk} />
           <Checkbox label={t('audio')} isSelected={audio} onChange={setAudio} />
           {aliases.isError ? (
@@ -455,7 +474,7 @@ function EndLine({ t, state }: { t: T; state: BroadcastState }) {
   );
 }
 
-function LinkBlock({ t, b, state }: { t: T; b: Broadcaster; state: BroadcastState }) {
+function LinkBlock({ t, b, state, who }: { t: T; b: Broadcaster; state: BroadcastState; who: string }) {
   const ls = state.linkState;
   if (ls === 'none') return null;
   const check = (fn: () => Promise<void>) => <Button size="sm" variant="ghost" onPress={() => void fn()}>{t('check')}</Button>;
@@ -471,7 +490,7 @@ function LinkBlock({ t, b, state }: { t: T; b: Broadcaster; state: BroadcastStat
       {link && (
         <div className={s.link}>
           <CodeLine value={link.url} copyLabel={t('link.copy')} className={s.url} />
-          <QrButton url={link.url} name={t('link.qr')} secret={false} keyed reach={{ text: t('link.qrWarn') }} size="sm" />
+          <QrButton url={link.url} name={t('link.qr')} secret={false} keyed reach={{ text: who }} size="sm" />
         </div>
       )}
       {ls === 'ready' && state.linkUntil && (state.renew === 'ok'
@@ -511,7 +530,19 @@ function LeftoverRow({ t, computer, alias, useRemove, useRenew }: { t: T; comput
   const unknown = heldHere || outcome === 'pending' || outcome === 'stale';
   const failed = outcome === 'failed' || (outcome === 'not_sent' && !unknown);
   const [checking, setChecking] = useState(false);
-  const when = alias.createdAt ? formatRelative(alias.createdAt) : '';
+  // A check frees the turn-off only once the link is gone from the list. One that never arrived leaves the link there for
+  // good, so after a check it can be sent anew: it names this one link by its id, and a second one changes nothing more.
+  const [checked, setChecked] = useState(false);
+  const again = async () => {
+    setChecking(true);
+    try {
+      const freed = await Promise.all([...m.held().filter(mine).map((h) => m.dismissHeld?.(h)), ...ext.held().filter(mine).map((h) => ext.dismissHeld?.(h))]);
+      if (freed.every(Boolean)) { setChecked(false); m.mutate({ computer, alias: alias.id }); }
+    } finally {
+      setChecking(false);
+    }
+  };
+  const when =alias.createdAt ? formatRelative(alias.createdAt) : '';
   return (
     <li className={s.leftover}>
       <span>
@@ -521,9 +552,10 @@ function LeftoverRow({ t, computer, alias, useRemove, useRenew }: { t: T; comput
       {unknown ? (
         <>
           <span>{t('leftover.unconfirmed')}</span>
-          <Button size="sm" variant="ghost" busy={checking} onPress={() => { setChecking(true); void (renewHeld ? ext.readBack() : m.readBack()).finally(() => setChecking(false)); }}>
+          <Button size="sm" variant="ghost" busy={checking || m.isPending} onPress={() => { setChecking(true); void (renewHeld ? ext.readBack() : m.readBack()).finally(() => { setChecking(false); setChecked(true); }); }}>
             {t('check')}
           </Button>
+          {checked && !m.isPending && <Button size="sm" tone="danger" isDisabled={checking} onPress={() => void again().catch(() => undefined)}>{t('leftover.again')}</Button>}
         </>
       ) : (
         <>

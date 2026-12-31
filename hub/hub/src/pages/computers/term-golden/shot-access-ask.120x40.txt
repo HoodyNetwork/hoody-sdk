@@ -10,7 +10,7 @@
  Vault                 │ The Agent explains who can open this computer's programs and from where, what is blocked, and
                        │ anything risky. It changes nothing.
 On atlas ▾             │ ▸ Exact instructions sent with it                                                       [copy]
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │ What the Agent reads
  Logs                  │  ▸ How access rules combine                                                            [copy]

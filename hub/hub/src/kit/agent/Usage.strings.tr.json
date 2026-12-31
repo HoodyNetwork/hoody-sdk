@@ -21,6 +21,7 @@
   "cache.pct": "İstem token'larının %{{pct}} kadarı",
   "cost.atLeast": "En az {{cost}}",
   "model.title": "Modele göre",
+  "model.table": "Model istekleri, token’lar ve maliyet",
   "model.col.model": "Model",
   "model.col.requests": "İstekler",
   "model.col.tokens": "Girdi / çıktı token'ları",
@@ -61,6 +62,5 @@
   "speech_one": "Seslendirme: {{count}} çağrı, {{cost}}",
   "speech_other": "Seslendirme: {{count}} çağrı, {{cost}}",
   "side_one": "Yan sorular: {{count}} çağrı, {{cost}}",
-  "side_other": "Yan sorular: {{count}} çağrı, {{cost}}",
-  "model.table": "Model istekleri, token’lar ve maliyet"
+  "side_other": "Yan sorular: {{count}} çağrı, {{cost}}"
 }

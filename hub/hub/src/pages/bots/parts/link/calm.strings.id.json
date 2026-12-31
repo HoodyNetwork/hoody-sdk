@@ -1,0 +1,20 @@
+{
+  "address": "Alamatnya",
+  "name": "Nama di alamat",
+  "sites": "Situs lain (CORS)",
+  "on": "Boleh memanggilnya",
+  "off": "Tidak boleh memanggilnya",
+  "files.yes": "Bisa mengirim file",
+  "files.no": "Tidak dapat mengirim file",
+  "where": "Di mana dan sampai kapan",
+  "anyIp": "IP apa saja",
+  "ips_other": "{{count}} IP",
+  "more": "Lainnya",
+  "moreWhat": "File, di mana dan sampai kapan berfungsi, catatan",
+  "means": "Yang dapat dan tidak dapat dilakukannya",
+  "never": "tidak pernah berakhir",
+  "until": "sampai {{date}}",
+  "notes": "Catatan",
+  "none": "Tidak ada",
+  "written": "Ditulis"
+}

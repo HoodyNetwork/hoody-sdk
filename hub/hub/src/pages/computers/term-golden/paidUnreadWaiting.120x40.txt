@@ -10,7 +10,7 @@
  Vault                 │
                        │    [Try again]
 On this computer       │    ▸ Details
- Programs              │  We couldn’t check Free plan availability.  Get a server
+ Programs & apps       │  We couldn’t check Free plan availability.  Get a server
  Schedules             │
  Scripts               │
  Logs                  │

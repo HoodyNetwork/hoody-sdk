@@ -10,7 +10,7 @@
  Vault                 │  Agents can use it                                                                    [■ on ]
                        │  It is on, but agents see only its name until you trust it.
 On atlas ▾             │
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │  Trust

@@ -6,12 +6,14 @@
 // like the main agent's and says who asked. In a Strict chat whose approvals this page does not hold, the card says so and offers
 // to take them (`hold`). A View request, which only the program that started the chat can answer, has no buttons and says that.
 // Decided cards fold to one muted line.
-import { useContext, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useContext, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { GateAllowAll } from './gateAllowAll';
 import { GateAsker, type GateAskerView } from './gateAsker';
 import { GateComputer } from './gateComputer';
 import { Button, IconButton } from '../controls/Button';
+import { Lamp } from '../chat/Lamp';
 import { ConfirmDialog } from '../overlays/Dialog';
+import { Tooltip } from '../overlays/Popover';
 import { useStopQuestion } from '../states/stopQuestion';
 import kitStrings from '../strings.en.json';
 import { Disclosure } from '../controls/Disclosure';
@@ -31,22 +33,32 @@ import { useFileRoom } from './fileRoom';
 import { partRuns } from './fileRuns';
 import { focusCard, swallowTyping } from './focusCard';
 import { FoldsContext, foldCounts, foldKey, useFoldReport, useFolds } from './folds';
+import { gateToEnd } from './gateEnd';
 import { LineFold } from './LineFold';
+import { liftWhy, programOf, whyOf } from './gateWhy';
+import { useLinkHost } from './linkHost';
 import { typedAnswers } from './notUsed';
 import { NotUsedCard } from './NotUsedCard';
+import { PathMark, pressable } from './PathMark';
 import type { Answer, SendOutcome } from './source';
 import type { ApprovalHold } from './useApprovalHold';
 import { useGateDraft } from './gateDraft';
 import { useDecline } from './useDecline';
-import { useLatePress } from './useLatePress';
+import { turnedCard, useLatePress, type CardFacts } from './useLatePress';
+import { useNextCard } from './useNextCard';
 import { STANDING, useStandingPress } from './useStandingPress';
 import { ELSE, questionChoices } from './questionChoices';
 import { choiceValue, useChoices } from './useChoices';
 import { useTextAtButton } from './textAtButton';
 import { keyboardInUse, windowLeft } from './takesText';
 import { FoldedCode, Prose } from './Reply';
+import { saysWhy } from './whyRow';
 import strings from './Conversation.strings.en.json';
+import { gateRisk } from './gateRisk';
+import { Late } from './Late';
 import modeStrings from './ApprovalMode.strings.en.json';
+import slimStrings from './slim/slim.strings.en.json';
+import slim from './slim/slim.module.css';
 import s from './Conversation.module.css';
 
 /** What a card needs of a gate (ask/logic.ts Gate is assignable). */
@@ -77,7 +89,7 @@ export interface GateView {
 export type GateChoice = 'once' | 'session' | 'deny';
 /** A decided card folded to one line (ask/conv.ts Decided is assignable). An answered question: `text` is its question, `answer` the
  *  listed option sent, `typed` an answer the person wrote (shown only as "your own answer", never its words), `more` how many further
- *  questions the card asked. `notUsed`: an answer the agent did not take, the question (`text`) was already answered. */
+ *  questions the card asked. A `deny` with `typed`: `text` is the person's reason, else what was refused. `notUsed`: an answer the agent did not take, the question (`text`) was already answered. */
 export interface DecidedView { kind: 'once' | 'session' | 'deny' | 'answered' | 'declined' | 'elsewhere' | 'notUsed' | 'ended'; tool: string; text: string; answer?: string; typed?: true; more?: number }
 
 type T = ReturnType<typeof useStrings<typeof strings>>;
@@ -88,11 +100,6 @@ export { GateAllowAll } from './gateAllowAll';
 export { GateComputer } from './gateComputer';
 /** Who asks, by name: the host's context (gateAsker.ts, shared with the terminal build). */
 export { GateAsker, type GateAskerView } from './gateAsker';
-
-/** The agent's risk classes that have words. `unknown` is the agent having no class: it shows no chip. Any other
- *  text is shown as the agent wrote it. */
-const RISK = { read: 'am.risk.read', write: 'am.risk.write', destructive: 'am.risk.destructive', high: 'am.risk.high', credential_access: 'am.risk.credential_access' } as const;
-const riskKey = (risk: string): (typeof RISK)[keyof typeof RISK] | null => (Object.hasOwn(RISK, risk) ? RISK[risk as keyof typeof RISK] : null);
 
 /** The card's frame and its parts, for the other cards an agent surface draws (a held-hooks notice). */
 export function CardFrame({ label, children }: { label: string; children: ReactNode }) {
@@ -148,7 +155,14 @@ function FileLines({ lines, text, chars, left, runs, show, file, children }: { l
   );
 }
 
-function Part({ p, file }: { p: InputPart; file: FileOpen }) {
+/** A path of the call, with its menu where the card knows the computer it is on. `can`: the call names no other computer, and the path
+ *  is shown exactly. Its menu only looks: it answers nothing, and Y and N count on their own buttons alone. */
+function GatePath({ text, can }: { text: string; can: boolean }) {
+  const host = useLinkHost();
+  return can && host?.runs && pressable(text) ? <PathMark target={text} exact /> : text;
+}
+
+function Part({ p, file, here, noHeader = false }: { p: InputPart; file: FileOpen; here: boolean; noHeader?: boolean }) {
   const t = useStrings(strings);
   switch (p.k) {
     case 'wfNote': return <p className={s.kv}>{t(`agent.workflow.${p.note}`)}</p>;
@@ -164,25 +178,25 @@ function Part({ p, file }: { p: InputPart; file: FileOpen }) {
     case 'wfMore': return <p className={s.kv}>{t('agent.workflow.more', { n: p.n })}</p>;
     case 'warn': return <p className={s.cardWarn}>{p.text}</p>;
     case 'once': return <><p className={s.kvFlow}><strong>{t('agent.once', { at: onceTime(p.due) })}</strong></p><p className={s.kv}>{t('agent.once.why')}</p></>;
-    case 'path': return <p className={s.cardPath} translate="no"><bdi dir="ltr">{p.text}</bdi></p>;
+    case 'path': return <p className={s.cardPath} translate="no"><bdi dir="ltr"><GatePath text={p.text} can={here && !p.marked} /></bdi></p>;
     // An approval command and any marked input stay whole here; a narrow card folds a long command by its drawn lines (LineFold).
     // The long text of a file is closed until it is opened, unless it is marked (folds.ts foldCounts: it never counts at Allow once).
     // Blank lines at its end are lines of the file; the last break is not.
     case 'code': {
       const closes = p.key === 'content' && !p.marked;
       const text = clean(p.src, undefined, { code: true }).text.replace(closes ? /\n$/ : /\n+$/, '');
-      const code = <FoldedCode text={text} lang={p.tag} path={p.path} whole={p.wrap || p.marked || closes} />;
+      const code = <FoldedCode text={text} lang={p.tag} path={p.path} noHeader={noHeader} whole={p.wrap || p.marked || closes} />;
       const n = text === '' ? 0 : lineCount(text);
       return closes ? <FileLines lines={t('agent.file.lines', { n: formatNumber(n) })} text={text} chars={p.size ?? 0} left={n} runs={partRuns(p, file.mode)} show="agent.file.showAll" file={file}>{code}</FileLines> : code;
     }
-    case 'kv': return <p className={s.kv}><span className={s.kvName}>{p.name}</span><span className={s.kvValue} translate="no">{p.value}</span></p>;
+    case 'kv': return <p className={s.kv}><span className={s.kvName}>{saysWhy(p.name) ? t('agent.row.why') : p.name}</span><span className={s.kvValue} translate="no">{p.value}</span></p>;
     case 'rich': return <Prose text={p.text} />;
     case 'diff': {
       const text = p.parts.rows.map((r) => (r.t === '=' ? ' ' : r.t) + ' ' + r.s).join('\n');
-      if (p.key === 'edit' && !p.marked) return <FileLines lines={t('agent.file.changed', { added: formatNumber(p.parts.added), removed: formatNumber(p.parts.removed) })} text={text} chars={p.size ?? 0} left={p.parts.added + p.parts.removed} runs={partRuns(p, file.mode)} show="agent.file.show" file={file}><FoldedCode text={text} lang="diff" whole /></FileLines>;
+      if (p.key === 'edit' && !p.marked) return <FileLines lines={t('agent.file.changed', { added: formatNumber(p.parts.added), removed: formatNumber(p.parts.removed) })} text={text} chars={p.size ?? 0} left={p.parts.added + p.parts.removed} runs={partRuns(p, file.mode)} show="agent.file.show" file={file}><FoldedCode text={text} lang="diff" path={p.path} whole /></FileLines>;
       return (
         <>
-          <FoldedCode text={text} lang="diff" whole={p.marked} />
+          <FoldedCode text={text} lang="diff" path={p.path} whole={p.marked} />
           {p.cut > 0 && <p className={s.kv}>{t('agent.cutMore', { n: p.cut })}</p>}
         </>
       );
@@ -229,6 +243,9 @@ export interface GatePart { text: string; cut?: true; ways?: readonly { label: s
 export interface CardProps {
   /** Decision the agent needs before continuing. */
   gate: GateView;
+  /** Which request this is, the same however often its card is built anew: shown again it is not the next one (useNextCard). Absent:
+   *  every new card counts as another request. */
+  request?: string;
   /** A decision is in progress. */
   pending: boolean;
   /** The last decision has no confirmed result. */
@@ -245,6 +262,8 @@ export interface CardProps {
   held?: 'claiming' | 'full' | null;
   /** The words for why this source cannot decide (read-only, a missing lease): the buttons wait and the line says why. */
   unavailable?: string;
+  /** `unavailable` is over in a moment as a rule (the conversation is being read): its line comes only when it lasts. */
+  passing?: boolean;
   /** With `unavailable`, in a Strict chat whose approvals this page does not hold: these words in its place, and the way to get them
    *  (useApprovalHold). */
   hold?: ApprovalHold;
@@ -259,6 +278,8 @@ export interface CardProps {
   /** Counted up each time the person asks to go to the card (the host's Show): in a terminal the card then takes the keyboard, on
    *  its answer field or itself, never on a choice. In a browser the host does that with focusCard. */
   asked?: number;
+  /** Which of several waiting requests this card is, and the ways to the others: for a host that names nobody (GateAsker has its own). */
+  place?: NonNullable<GateAskerView['place']>;
   /** The person is typing in the composer: the card does not take focus. */
   typing: boolean;
   /** Send the selected permission decision. */
@@ -296,7 +317,14 @@ function OpenCard(p: CardProps) {
   const t = useStrings(strings);
   const ref = useRef<HTMLElement>(null);
   const narrow = useContainerNarrow(600, ref);
-  useLatePress(ref);
+  const facts = useRef<CardFacts>({ request: p.request, open: false, answered: false });
+  useLatePress(ref, facts);
+  // A press on a card that has just taken the place of an answered one counts for nothing yet, and is said.
+  const [tooSoon, setTooSoon] = useState(false);
+  const can = !p.addressing && !p.held && !p.pending && !p.unknown && !p.unavailable && !p.gate.invalid && p.gate.blocked !== 'policy';
+  useNextCard(ref, can, facts, () => setTooSoon(true));
+  /** An answer goes from this card: the next one follows it, and "too soon" is over. */
+  const answered = () => { facts.current.answered = true; setTooSoon(false); };
   const first = useRef(true);
   useEffect(() => {
     // Arrival: focus moves to the card (the shared rule: its answer field, else the card itself, never a button) unless the
@@ -321,8 +349,14 @@ function OpenCard(p: CardProps) {
   }, [holding]);
   // Stop tracking is a warned question, bound to the attempt the card was drawn for (dismissAttempt).
   const stop = useStopQuestion(p.dismissAttempt, !!p.onDismiss);
-  const dismiss = p.onDismiss;
-  const asked = { ...p, onDismiss: dismiss ? () => stop.ask(dismiss) : undefined };
+  const dismiss = p.onDismiss, decline = p.onDecline;
+  const asked = {
+    ...p,
+    onDismiss: dismiss ? () => stop.ask(dismiss) : undefined,
+    onDecide: (...said: Parameters<CardProps['onDecide']>) => { answered(); p.onDecide(...said); },
+    onAnswer: (v: Answer) => { answered(); p.onAnswer(v); },
+    onDecline: decline ? (text: string) => { answered(); return decline(text); } : undefined,
+  };
   // Not answerable yet: the buttons wait (as for a decision on its way) and a line says why. `unavailable` (the source
   // cannot decide) disables the controls without a spinner: nothing is on its way.
   const q = p.addressing || p.held ? { ...asked, pending: true } : asked;
@@ -331,34 +365,38 @@ function OpenCard(p: CardProps) {
   const typed = useTextAtButton();
   const asker = useContext(GateAsker);
   // A card that names who asks says so in its heading; its first line is left for what else there is to say.
-  const place = asker?.place;
+  const place = asker ? asker.place : p.place;
   const waits = p.waits && idle ? p.waits : null;
   return (
     <>
     {/* Letters typed while the card itself has the keyboard do nothing. */}
     {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
     <section ref={ref} className={s.card} aria-label={confirm ? t('agent.needsApproval') : t('agent.needsAnswer')} data-ask-gate onKeyDown={swallowTyping} {...(!confirm && idle && !p.unavailable ? typed.handlers : {})}>
-      {asker ? (place || waits || p.helper) && (
+      {asker || place ? (place || waits || p.helper) && (
         <div className={s.askTop}>
           {place && <GatePlace place={place} />}
           {(waits || p.helper) && <span className={s.needsYou}>{waits ?? t('agent.helperGate')}</span>}
         </div>
       ) : (
-        <span className={s.needsYou}>
+        <span className={s.needsYou} data-gate-says={p.helper || waits ? '' : 'plain'}>
           {t(p.helper ? 'agent.helperGate' : 'agent.needsYou')}
           {waits && <span className={s.waits}>{waits}</span>}
         </span>
       )}
-      {confirm ? <Approval {...q} blocked={!!blocked} narrow={narrow} t={t} /> : <Question {...q} blocked={!!blocked} t={t} />}
+      {confirm ? <Approval {...q} blocked={!!blocked} narrow={narrow} tooSoon={tooSoon} t={t} /> : <Question {...q} blocked={!!blocked} t={t} />}
+      {!confirm && tooSoon && idle && !p.unavailable && <p role="status" className={s.cardUnknown}>{t('agent.pressEarly')}</p>}
       {!confirm && typed.refused && idle && !p.unavailable && <p role="status" className={s.cardUnknown}>{t('agent.gateArming')}</p>}
-      {p.addressing && !blocked && <p className={s.cardUnknown}>{t('agent.gateAddressing')}</p>}
-      {!p.addressing && p.held === 'full' && !blocked && <p className={s.cardUnknown}>{t('agent.gateHeldFull')}</p>}
+      {/* `data-gate-besides`: what the card says besides its answers, over them in the dock (GateDock.module.css). */}
+      {p.addressing && !blocked && <p className={s.cardUnknown} data-gate-besides="">{t('agent.gateAddressing')}</p>}
+      {!p.addressing && p.held === 'full' && !blocked && <p className={s.cardUnknown} data-gate-besides="">{t('agent.gateHeldFull')}</p>}
       {hold ? (
-        <div className={`${s.recovery} ${s.holdRow}`} role="status">
+        <div className={`${s.recovery} ${s.holdRow}`} role="status" data-gate-besides="">
           <span>{hold.text}</span>
           {hold.take && <Button size="sm" variant="secondary" busy={hold.take.busy} onPress={hold.take.onPress}>{hold.take.label}</Button>}
         </div>
-      ) : p.unavailable && idle && <p className={s.cardUnknown}>{p.unavailable}</p>}
+      ) : p.unavailable && idle && (p.passing
+        ? <Late><p className={s.cardUnknown} data-gate-besides="">{p.unavailable}</p></Late>
+        : <p className={s.cardUnknown} data-gate-besides="">{p.unavailable}</p>)}
     </section>
     <ConfirmDialog
       isOpen={stop.open}
@@ -375,11 +413,12 @@ function OpenCard(p: CardProps) {
 /** Which of several requests this is, and the ways to the others: one card at a time, never a stack. */
 export function GatePlace({ place }: { place: NonNullable<GateAskerView['place']> }) {
   const t = useStrings(strings);
+  const at = useRef<HTMLSpanElement>(null);
   return (
-    <span className={s.askPlace}>
-      <IconButton size="sm" icon="chevron-left" label={t('agent.asker.previous')} onPress={place.onPrevious} />
+    <span ref={at} className={s.askPlace}>
+      <IconButton size="sm" icon="chevron-left" label={t('agent.asker.previous')} onPress={() => { turnedCard(at.current); place.onPrevious(); }} />
       <span role="status" /* reason: which request the card now shows, said when the arrows or an answer change it */>{t('agent.asker.place', { n: formatNumber(place.n), of: formatNumber(place.of) })}</span>
-      <IconButton size="sm" icon="chevron-right" label={t('agent.asker.next')} onPress={place.onNext} />
+      <IconButton size="sm" icon="chevron-right" label={t('agent.asker.next')} onPress={() => { turnedCard(at.current); place.onNext(); }} />
     </span>
   );
 }
@@ -395,10 +434,18 @@ function AskedFor({ asker, t }: { asker: GateAskerView; t: T }) {
   return task ? <p className={s.cardUnknown}>{t('agent.asker.task', { task })}</p> : null;
 }
 
-/** "Why am I asked?": closed by default, so the card reads who, what, the call, the choices. */
+/** "Why am I asked?": closed by default, so the card reads who, what, the call, the choices. Open, it says so on the card
+ *  (`data-why-open`): the card's lower edge depends on it (a Bot's pane.module.css). */
 function WhyAsked({ asker, covers, t }: { asker: GateAskerView; covers: string; t: T }) {
+  const press = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  useLayoutEffect(() => {
+    const card = press.current?.closest('[data-ask-gate]');
+    card?.toggleAttribute('data-why-open', open);
+    return () => card?.removeAttribute('data-why-open');
+  }, [open]);
   return (
-    <Disclosure title={t('agent.asker.why')} heading={false} className={s.askWhy}>
+    <Disclosure title={t('agent.asker.why')} heading={false} className={s.askWhy} triggerRef={press} onExpandedChange={setOpen}>
       {asker.why && <p className={s.scope}>{asker.why}</p>}
       <p className={s.scope}>{covers}</p>
     </Disclosure>
@@ -412,9 +459,12 @@ function AskedBy({ helper, t }: { helper: CardProps['helper']; t: T }) {
   return <p className={s.cardUnknown}>{name ? t('agent.helperAsked', { name }) : t('agent.helperAskedAnon')}</p>;
 }
 
-function Approval({ gate, pending, unknown, gone, sent, helper, unavailable, part, onDecide, onCheck, checkUnavailable, onDismiss, canStop, blocked, narrow, t }: CardProps & { blocked: boolean; narrow: boolean; t: T }) {
+function Approval({ gate, pending, unknown, gone, sent, helper, unavailable, part, onDecide, onCheck, checkUnavailable, onDismiss, canStop, blocked, narrow, tooSoon, t }: CardProps & { blocked: boolean; narrow: boolean; tooSoon: boolean; t: T }) {
   const [reasonOpen, setReasonOpen] = useGateDraft('reasonOpen', false);
   const [reason, setReason] = useGateDraft('reason', '');
+  // Everything but Allow once and Deny stands behind one arrow; a card that comes back with a reason written shows it.
+  const [more, setMore] = useGateDraft('more', false);
+  const sl = useStrings(slimStrings);
   const [fileOpen, setFileOpen] = useGateDraft('fileOpen', false);
   const file: FileOpen = { open: fileOpen, turn: setFileOpen, mode: gate.params?.mode };
   // The choice this card sent: while it is on its way that button is the busy one (it keeps focus), the others wait disabled.
@@ -435,13 +485,19 @@ function Approval({ gate, pending, unknown, gone, sent, helper, unavailable, par
   // The tool's own name, for a tool the card has no words for, and in what "for this session" covers (the agent keeps that
   // rule by tool name; by tool and action for the exec_ tools).
   const toolName = clean(scrubSecrets(tool), 60).text.trim();
-  const riskWords = gate.risk === 'unknown' ? '' : riskKey(gate.risk) ? ts(riskKey(gate.risk)!) : clean(scrubSecrets(gate.risk), 60).text;
+  const riskWords = gateRisk(gate.risk, ts);
   // The folder line and the folders granted: keys hidden as the card's own parts do, then as written on one line (asLine): the command
   // runs in that folder, so it is approved as written too.
   const cwd = gate.params && typeof gate.params.cwd === 'string' && gate.params.cwd ? asLine(gate.params.cwd, 600) : null;
   // The folder shows once: on its line, never again as a "cwd" row.
-  const parts = gateInput({ tool, params: gate.params, detail: gate.detail, text: gate.text }).filter((x) => !(cwd && x.k === 'kv' && x.name === 'cwd'));
+  const { why, parts } = liftWhy(gateInput({ tool, params: gate.params, detail: gate.detail, text: gate.text }).filter((x) => !(cwd && x.k === 'kv' && x.name === 'cwd')), gate.params);
+  // Without a reason the card says so, with the program where one name says it all. Not where words of its own came with the call (`rich`),
+  // and not for a call read as a text alone, which may have had a reason.
+  const command = !why && !parts.some((x) => x.k === 'rich') && tool === 'bash' && typeof gate.params?.command === 'string' && !whyOf(gate.params) ? gate.params.command : null;
+  const program = command === null ? '' : programOf(command);
   const dir = cwd ? cwd.text : '';
+  // A call that names a computer may mean another one than the chat's: its paths stay text.
+  const here = !gate.params?.computer;
   const dirs = (gate.dirs ?? []).map((d) => ({ raw: d, ...asLine(d, 300) }));
   // A command or path holding what a screen would hide or change shows as written, with marks: the card says so,
   // and Allow waits for the person to say they read that text. Y does not allow before that; Deny is always open. The tick holds for
@@ -452,7 +508,7 @@ function Approval({ gate, pending, unknown, gone, sent, helper, unavailable, par
   // Shown only because it is long (gateBounds.test.tsx): the card says that instead of naming hidden characters.
   const onlyLong = marked && asShown.every((x) => 'long' in x && !!x.long);
   // Signed on everything the card shows of the call, marked or not: no shown part can change under a tick.
-  const sig = JSON.stringify([tool, gate.risk, !!gate.offerSession, !!helper, parts, dir, dirs.map((d) => d.text)]);
+  const sig = JSON.stringify([tool, gate.risk, !!gate.offerSession, !!helper, why, parts, dir, dirs.map((d) => d.text)]);
   const [seenSig, setSeenSig] = useState<string | null>(null);
   const allowShut = !!part || blind || (marked && seenSig !== sig);
   const busy = pending || unknown || !!unavailable;
@@ -468,16 +524,28 @@ function Approval({ gate, pending, unknown, gone, sent, helper, unavailable, par
   const folds = useFolds();
   const openedAt = useRef(Number.NEGATIVE_INFINITY);
   const [openedSig, setOpenedSig] = useState<string | null>(null);
+  // The end of the call comes into view with that first press, and a press while it is out of sight, folded before or not, goes there
+  // instead of allowing (gateEnd.ts). A file's text that stays folded is not all shown: then nothing is said.
+  const opened = openedSig === sig && folds.left === 0;
+  useLayoutEffect(() => { if (opened) gateToEnd(rootRef.current); }, [opened, early]);
   const allowing = (go: () => void) => {
     if (folds.left > 0) {
       openedAt.current = performance.now();
       setOpenedSig(sig);
       folds.openAll();
+    } else if (gateToEnd(rootRef.current)) {
+      openedAt.current = performance.now();
+      if (parts.every((x) => (x.k !== 'code' && x.k !== 'diff') || foldCounts(x) || partRuns(x, file.mode))) setOpenedSig(sig);
     } else if (performance.now() - openedAt.current >= STANDING.ms) go();
   };
-  // A file that may run says its number of lines, and why they are asked for, in its own row.
-  const fileAsks = parts.some((x) => partRuns(x, file.mode));
-  const foldLine = allowShut || (fileAsks && folds.left > 0) ? null : folds.left > 0 ? t('agent.linesLeft', { n: folds.left }) : openedSig === sig && !pending ? t('agent.openedAll') : null;
+  // A command shows its first lines and Show all with their number (LineFold); on a narrow card a call told in words does too. Text shown
+  // as written (`marked`) stays whole, and so does a part of a command.
+  const lineFolds = (x: InputPart): boolean => !part?.cut && ((x.k === 'code' && !!x.wrap && !x.marked) || (narrow && x.k === 'rich'));
+  // A file that may run says its number of lines, and why they are asked for, in its own row, and so does a folded command; on a narrow
+  // card every folded block does, right above the buttons. Never a second time here.
+  const counted = parts.filter((x) => x.k === 'code' && foldCounts(x));
+  const fileAsks = parts.some((x) => partRuns(x, file.mode)) || (counted.length > 0 && counted.every(lineFolds));
+  const foldLine = allowShut || ((fileAsks || narrow) && folds.left > 0) ? null : folds.left > 0 ? t('agent.linesLeft', { n: folds.left }) : openedSig === sig && !pending ? t('agent.openedAll') : null;
   // Add a reason removes the button that had focus: the new field takes it, so the keyboard does not fall back to the page. A card
   // that comes back with its field open takes nothing: the person may be writing a message.
   const reasonAsked = useRef(false);
@@ -501,9 +569,10 @@ function Approval({ gate, pending, unknown, gone, sent, helper, unavailable, par
     // The card's own keys (Y, N) while focus is on Allow once or Deny.
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions
     <div ref={rootRef} onKeyDown={onKey}>
-      <div className={s.cardHead} data-asker={asker ? '' : undefined}>
-        <h3 className={s.cardTitle}>{asker ? t(tool ? WANTS[act] : 'agent.asker.any', { who: askerName(asker.name) }) : on ? t('agent.allowTitleOn', { computer: on }) : t('agent.allowTitle')}</h3>
-        {!asker && <span className={s.cardAct}>{t(act)}</span>}
+      <div className={`${s.cardHead} ${slim.gateHead}`} data-asker="">
+        <Lamp state="needs" size={12} />
+        {/* What and where, in one line. */}
+        <h3 className={s.cardTitle}>{asker ? t(tool ? WANTS[act] : 'agent.asker.any', { who: askerName(asker.name) }) : on ? sl('gate.what', { what: t(act), computer: on }) : `${t(act)}?`}</h3>
         {act === 'agent.act.tool' && toolName && <span className={s.cardAct} translate="no">{toolName}</span>}
         {riskWords && <Tag tone="warn">{riskWords}</Tag>}
       </div>
@@ -511,24 +580,22 @@ function Approval({ gate, pending, unknown, gone, sent, helper, unavailable, par
       <AskedBy helper={helper} t={t} />
       <div className={s.cardBody}>
         {marked && <p className={s.cardWarn}>{t(blind ? (onlyLong ? 'agent.longBlind' : 'agent.asWrittenBlind') : onlyLong ? 'agent.longShown' : 'agent.asWritten')}</p>}
-        {/* On a narrow card a long command shows its first lines and Show all above the buttons (LineFold); text shown as written
-            (`marked`) stays whole, and so does a part of a command. What counts at Allow once: foldCounts. */}
+        {why ? <p className={s.cardWhy} dir="auto">{t('agent.itsReason', { why })}</p>
+          : command !== null && <p className={s.cardWhy}>{program ? t('agent.noReasonRuns', { program }) : t('agent.noReason')}</p>}
+        {/* What counts at Allow once: foldCounts. */}
         {parts.map((x, i) => (
           <FoldsContext.Provider key={foldKey(x, i)} value={foldCounts(x) || partRuns(x, file.mode) ? folds.put : null}>
-            {narrow && !part?.cut && ((x.k === 'code' && x.wrap && !x.marked) || x.k === 'rich')
-              ? <LineFold code={x.k === 'code'}><Part p={x} file={file} /></LineFold>
-              : <Part p={x} file={file} />}
+            {lineFolds(x)
+              ? <LineFold code={x.k === 'code'}><Part p={x} file={file} here={here} noHeader /></LineFold>
+              : <Part p={x} file={file} here={here} />}
           </FoldsContext.Provider>
         ))}
         {dir && <p className={s.cardDir}>{t('agent.inFolder', { dir })}</p>}
         {gate.dirs && gate.dirs.length > 0 && (
           <ul className={s.chips} aria-label={t('agent.folders')}>
-            {dirs.map((d) => <li key={d.raw} className={s.pathChip} translate="no">{d.text}</li>)}
+            {dirs.map((d) => <li key={d.raw} className={s.pathChip} translate="no"><GatePath text={d.text} can={here && !d.marked} /></li>)}
           </ul>
         )}
-        {/* Beside a wider choice that is the host's own (a Bot's Allow everything), the line names Allow once and Deny as the
-            call-only ones, as beside Allow for session; the chat-wide one keeps the AI page's line as it was. */}
-        {!asker && !blocked && !unknown && <p className={s.scope}>{covers}</p>}
       </div>
       {/* A lost answer stays in front: a gate this Hub cannot decide now still owes the person what happened to the earlier decision. */}
       {unknown && gone ? <Lost question={false} sent={sent} onCheck={onCheck} checkUnavailable={checkUnavailable} onDismiss={onDismiss} t={t} /> : blocked ? <OnlyStarter canStop={canStop} t={t} /> : unknown ? <Unknown onCheck={onCheck} checkUnavailable={checkUnavailable} onDismiss={onDismiss} t={t} /> : (
@@ -540,30 +607,38 @@ function Approval({ gate, pending, unknown, gone, sent, helper, unavailable, par
             </div>
           )}
           {marked && !blind && !part && <Checkbox label={t(onlyLong ? 'agent.longSeen' : 'agent.asWrittenSeen')} isSelected={seenSig === sig} onChange={(v) => setSeenSig(v ? sig : null)} isDisabled={busy} />}
-          {/* Above the buttons, as the fold's line: on a phone the card stands on its bottom edge, and a line under the buttons would lift
-              them, so the next tap at the same place would land on Deny. */}
-          {early && !busy && <p className={s.foldLine} role="status" /* reason: a press that did not count is said; the keyboard stays where it is */>{t('agent.pressEarly')}</p>}
+          {/* Keep both messages above the buttons so they do not lift the buttons under a finger. */}
+          {(early || tooSoon) && !busy && <p className={s.foldLine} role="status" /* reason: a press that did not count is said; the keyboard stays where it is */>{t('agent.pressEarly')}</p>}
           {foldLine && <p className={s.foldLine} role="status" /* reason: what the last press did instead of allowing, said as its words change; the keyboard stays on the button */>{foldLine}</p>}
-          <div className={`${s.cardActions} ${s.approvalActions}`}>
-            <Button variant="primary" shortcut={narrow ? undefined : 'Y'} aria-keyshortcuts="Y" data-allows="" busy={busyOn('once')} isDisabled={busy || allowShut} onPress={() => allowing(() => decide('once'))}>{t('agent.allowOnce')}</Button>
-            <div className={s.denyGroup}>
-              <Button variant="secondary" shortcut={narrow ? undefined : 'N'} aria-keyshortcuts="N" busy={busyOn('deny')} isDisabled={busy} onPress={() => decide('deny')}>{t('agent.deny')}</Button>
+          {/* One row answers this call: Allow once, Deny. Everything wider or slower stands behind the one arrow. */}
+          <div className={slim.gateRow} data-gate-row="">
+            <Tooltip content={t('agent.coversCall')}>
+              <Button variant="primary" {...(narrow && { chip: false })} shortcut={narrow ? undefined : 'Y'} aria-keyshortcuts="Y" data-allows=""
+                busy={busyOn('once')} isDisabled={busy || allowShut} onPress={() => allowing(() => decide('once'))}>{t('agent.allowOnce')}</Button>
+            </Tooltip>
+            <Button variant="secondary" {...(narrow && { chip: false })} shortcut={narrow ? undefined : 'N'} aria-keyshortcuts="N"
+              busy={busyOn('deny')} isDisabled={busy} onPress={() => decide('deny')}>{t('agent.deny')}</Button>
+            <Button variant="ghost" icon={more ? 'chevron-up' : 'chevron-down'} aria-label={sl(more ? 'gate.less' : 'gate.more')} onPress={() => setMore(!more)}>{sl(more ? 'gate.lessWord' : 'gate.moreWord')}</Button>
+          </div>
+          {more && (
+            <div className={slim.gateMore}>
+              {session && (
+                <div className={slim.gateWide}>
+                  <Button variant="secondary" data-allows="" busy={busyOn('session')} isDisabled={busy || allowShut} onPress={() => allowing(() => decide('session'))}>{t('agent.allowSession')}</Button>
+                  <p className={s.scope}>
+                    {tool === 'bash' ? ts('am.card.session.bash') : ts(tool.startsWith('exec_') ? 'am.card.session.action' : 'am.card.session.tool', { tool: toolName })}
+                    {helper ? ` ${t('agent.helperSession')}` : null}
+                  </p>
+                </div>
+              )}
+              {/* The widest choice only asks: the host's confirm or its setting names what it covers, and only that sends. It
+                  waits for the "I read this text" tick as Allow once does, since it would allow this very call. */}
+              {allowAll && !helper && <TextButton className={slim.gateAll} data-allows="" isDisabled={busy || allowShut} onPress={() => allowing(allowAll)}>{allowAllLabel}</TextButton>}
               {reasonOpen
                 ? <TextField label={t('agent.reason')} multiline rows={2} maxLength={500} value={reason} onChange={setReason} isDisabled={busy} />
                 : <TextButton isDisabled={busy} onPress={() => { reasonAsked.current = true; setReasonOpen(true); }}>{t('agent.addReason')}</TextButton>}
             </div>
-            {/* The wider choice comes after the two that answer this call only. */}
-            {session && <div className={s.sessionAction}>
-              <p className={s.scope}>
-                {tool === 'bash' ? ts('am.card.session.bash') : ts(tool.startsWith('exec_') ? 'am.card.session.action' : 'am.card.session.tool', { tool: toolName })}
-                {helper ? ` ${t('agent.helperSession')}` : null}
-              </p>
-              <Button variant="secondary" data-allows="" busy={busyOn('session')} isDisabled={busy || allowShut} onPress={() => allowing(() => decide('session'))}>{t('agent.allowSession')}</Button>
-            </div>}
-            {/* The widest choice only asks: the host's confirm or its setting names what it covers, and only that sends. It
-                waits for the "I read this text" tick as Allow once does, since it would allow this very call. */}
-            {allowAll && !helper && <TextButton className={s.allowAll} data-allows="" isDisabled={busy || allowShut} onPress={() => allowing(allowAll)}>{allowAllLabel}</TextButton>}
-          </div>
+          )}
           {asker && <WhyAsked asker={asker} covers={covers} t={t} />}
         </>
       )}
@@ -661,7 +736,7 @@ function Question({ gate, pending, unknown, gone, helper, unavailable, onAnswer,
       {(declineRefused || attempt.outcome === 'refused') && !unknown && !pending && <p role="status" className={s.cardUnknown}>{t('agent.declineRefused')}</p>}
       {refusal}
       {unknown && gone ? <Lost question onCheck={onCheck} checkUnavailable={checkUnavailable} onDismiss={onDismiss} t={t} /> : blocked ? <OnlyStarter canStop={canStop} t={t} /> : unknown ? <Unknown onCheck={onCheck} checkUnavailable={checkUnavailable} onDismiss={onDismiss} t={t} /> : (
-        !inlineSend && <div className={s.cardActions}>
+        !inlineSend && <div className={s.cardActions} data-gate-answers="">
           {onDecline && <Button chip={false} isDisabled={busy} onPress={attempt.toggle}>{kt(declining ? 'action.back' : 'action.cancel')}</Button>}
           {declining ? <Button variant="primary" busy={pending || attempt.outcome === 'sending'} isDisabled={busy} onPress={decline}>{t('agent.decline')}</Button>
             : <Button variant="primary" busy={pending} isDisabled={!ready || busy} onPress={send}>{t('agent.sendAnswer')}</Button>}
@@ -685,7 +760,8 @@ export function DecidedLine({ d, next }: { d: DecidedView; next?: string }) {
       <Icon name={D_ICON[d.kind]} size="sm" />
       <span className={s.decidedWhat}>{t(`agent.d.${d.kind}`)}</span>
       {act && d.kind !== 'deny' && <><span aria-hidden="true">·</span><span>{act}</span></>}
-      {text && <><span aria-hidden="true">·</span><span className={s.decidedText} translate="no">{text}</span></>}
+      {/* A command stands in the letters of code; the person's own reason for a No is a sentence. */}
+      {text && <><span aria-hidden="true">·</span><span className={d.kind === 'deny' && d.typed ? undefined : s.decidedText} translate="no">{text}</span></>}
       {said && <><span aria-hidden="true">·</span><span translate={d.answer !== undefined ? 'no' : undefined}>{said}</span></>}
       {more && <><span aria-hidden="true">·</span><span>{more}</span></>}
       {next && <><span aria-hidden="true">·</span><span>{next}</span></>}

@@ -1,0 +1,18 @@
+{
+  "kit.model": "モデル",
+  "kit.computer": "コンピューター",
+  "kit.agent": "役割",
+  "kit.agentTip": "役割は、このチャットでエージェントが何を得意とし、どのツールを使えるかを示します。",
+  "kit.folder": "フォルダー",
+  "kit.approvals": "承認",
+  "kit.all": "すべてのオプション",
+  "acc.left": "残り{{pct}}%",
+  "acc.week": "今週",
+  "acc.hours": "5時間",
+  "acc.leftName": "{{pool}}：残り{{pct}}%、{{when}}にリセット",
+  "more.title": "フォルダーで続ける",
+  "more.none": "チャットで使ったフォルダーがここに表示されます。",
+  "shelf.label": "{{computer}}上",
+  "shelf.files": "ファイル",
+  "shelf.folder": "変更"
+}

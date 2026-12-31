@@ -10,7 +10,7 @@
  Vault                 │
                        │  atlas stopped after running out of memory. Start it again from Computers, or open the logs to
 On atlas ▾             │  see what happened.
- Programs              │
+ Programs & apps       │
  Schedules             │   Open Computers
  Scripts               │
  Logs                  │

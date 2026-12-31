@@ -1,7 +1,8 @@
 // The drawn object before a page's title comes from one place (kit/layouts/PageArt.tsx, `art` in the page's manifest).
-// So every page names one or stands in NOT_DRAWN with what is missing, one object belongs to one page, no page puts the
-// object or an icon before its title itself, and every file has the size PageArt.tsx says. That the files have no empty
+// So every page names one or stands in NOT_DRAWN with the reason, one object belongs to one page, what a head shows instead
+// of it stands in OWN_MARK with the reason, and every file has the size PageArt.tsx says. That the files have no empty
 // margin and stand on the middle of the title is measured in a real browser: kit/layouts/headart.spec.ts.
+// The head of kit/look (PageLead) shows a sign that its page names there; the object is for PageHeader, also while a page loads.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -16,41 +17,67 @@ const NOT_DRAWN: Readonly<Record<string, string>> = {
   apps: 'only moves to Programs',
   billing: 'not drawn yet',
   board: 'no title, one strip of controls over the tiles',
+  browsers: 'its head shows the window sign; the computer is the object of Computers',
   dashboards: 'not drawn yet',
   demo: 'the kit on show',
   feed: 'not drawn yet, and it draws its own head',
   guide: 'not drawn yet',
-  home: 'greets the person; its own page decides',
+  home: 'the overview of AI & Bots; its head shows the Bot sign',
   keys: 'not drawn yet',
   logs: 'not drawn yet',
   market: 'only moves to Plans & Billing',
   notes: 'not drawn yet',
   notifications: 'not drawn yet',
   onboarding: 'the welcome is a scene of its own',
+  plans: 'on purpose: the plans of Billing under an address of their own, with its head',
   realms: 'not drawn yet',
   referrals: 'not drawn yet',
   schedules: 'not drawn yet',
   scripts: 'not drawn yet',
   support: 'not drawn yet',
+  tools: 'on purpose: its head shows the Hub sign',
   tunnels: 'not drawn yet',
   vault: 'not drawn yet',
   vms: 'not drawn yet',
 };
 
-/** What stands before a name instead of the page's object: the thing the page or pane is about. */
-const ONE_THING: Readonly<Record<string, string>> = {
-  'apps/parts/Inspector.tsx': 'AppMark',
-  'bots/parts/BotPane.tsx': 'BotMark',
-  'bots/ready/BotPage.tsx': 'BotMark',
-  'notifications/parts/Inbox.tsx': 'Icon', // the kind of the one notice open in the pane
-  'realms/view.tsx': 'Monogram',
-  'support/parts/Thread.tsx': 'CategoryMark',
-  'vault/parts/Entry.tsx': 'EntryMark',
+/** What stands before a name instead of the page's object, in each file, with the reason: the one thing the page or pane is
+ *  about, the sign of a place inside a page, or a way back. A sign with a fixed name is listed by that name, so another sign,
+ *  or a second one in the same file, is a new row too. */
+const OWN_MARK: Readonly<Record<string, readonly [mark: string, why: string]>> = {
+  // The one thing it is about.
+  'api/view.tsx': ['Tag', 'the method of the one operation'],
+  'apps/parts/Inspector.tsx': ['AppMark', 'the one app'],
+  'billing/servers/View.tsx': ['PixelSign server', 'the one server or reservation in the pane'],
+  'bots/parts/BotPane.tsx': ['BotMark', 'the one Bot'],
+  'notifications/parts/Inbox.tsx': ['Icon', 'the kind of the one notice open in the pane'],
+  'programs/parts/Detail.tsx': ['PixelSign', 'the kind of the one program'],
+  'schedules/parts/Detail.tsx': ['PixelSign', 'the kind of the one schedule'],
+  'scripts/parts/Detail.tsx': ['PixelSign scripts', 'the one script'],
+  'support/parts/Thread.tsx': ['CategoryMark', 'the subject of the one ticket'],
+  'tunnels/parts/Detail.tsx': ['PixelSign', 'whether the one address is open to the web or private'],
+  // A place inside a page: its sign, not the object of the whole page.
+  'ai/agents/AgentsView.tsx': ['PixelSign ai', 'Agents'],
+  'ai/auto/loops/List.tsx': ['PixelSign loop', 'Loops'],
+  'ai/auto/todos/List.tsx': ['PixelSign todo', 'To-dos'],
+  'ai/auto/workflows/List.tsx': ['PixelSign steps', 'Workflows'],
+  'ai/auto/workflows/Runs.tsx': ['PixelSign list', 'the runs of the workflows'],
+  'ai/knowledge/instructions/InstructionsView.tsx': ['PixelSign instructions', 'Instructions'],
+  'ai/knowledge/memory/Memory.tsx': ['PixelSign memory', 'Memory'],
+  'ai/knowledge/skills/List.tsx': ['PixelSign skills', 'Skills'],
+  'logs/view.tsx': ['PixelSign logs', 'the logs of the computer a link names; the page itself shows the same sign'],
+  // A button that leads back, no picture.
+  'mail/parts/PhoneBack.tsx': ['PhoneBack', 'back, on a phone'],
+  'notes/parts/NoteDetail.tsx': ['IconButton', 'back, or to all notes'],
+  'notes/parts/NoteRead.tsx': ['IconButton', 'to all notes'],
+  'vms/parts/VmScreen.tsx': ['IconButton', 'back to the list'],
 };
 
-/** The elements given as `leading` in a source, by name (a list row's `leading: 'file'` is a word, no element). */
+/** The elements given as `leading` in a source, by name, a PixelSign with the name of its sign when that is fixed (a list
+ *  row's `leading: 'file'` is a word, no element). */
 export function leadingElements(text: string): string[] {
-  return [...text.matchAll(/\bleading(?::|=\{)([^\n]*)/g)].flatMap((m) => [...(m[1] as string).matchAll(/<([A-Z]\w*)/g)].slice(0, 1).map((x) => x[1] as string));
+  return [...text.matchAll(/\bleading(?::|=\{)([^\n]*)/g)].flatMap((m) =>
+    [...(m[1] as string).matchAll(/<([A-Z]\w*)(?: name="([\w-]+)")?/g)].slice(0, 1).map((x) => (x[1] === 'PixelSign' && x[2] ? `PixelSign ${x[2]}` : (x[1] as string))));
 }
 
 /** Width and height of a WebP file, from its header (VP8X, VP8L or VP8). */
@@ -80,11 +107,20 @@ describe('the drawn object in a page head', () => {
     expect(Object.keys(ART).filter((a) => !used.includes(a as keyof typeof ART)), 'a file nothing shows').toEqual([]);
   });
 
-  it('only a head about one thing brings its own mark', () => {
-    // Home is left out: its own page decides what stands there.
-    const found = sources.filter(([f]) => !f.startsWith('home/')).flatMap(([f, text]) => [...new Set(leadingElements(text))].map((el) => [f, el] as const));
-    expect(Object.fromEntries(found)).toEqual(ONE_THING);
+  it('a head brings its own mark only for a listed reason', () => {
+    const found = sources.flatMap(([f, text]) => [...new Set(leadingElements(text))].map((el) => `${f}: ${el}`));
+    expect(found.sort()).toEqual(Object.entries(OWN_MARK).map(([f, [mark]]) => `${f}: ${mark}`).sort());
+  });
+
+  it('one sign says one place', () => {
+    const signs = Object.values(OWN_MARK).flatMap(([mark]) => (mark.startsWith('PixelSign ') ? [mark] : []));
+    expect(signs.filter((x, i) => signs.indexOf(x) !== i)).toEqual([]);
+  });
+
+  it('reads what a source gives as its leading element', () => {
     expect(leadingElements("header={{ title, leading: <Icon name=\"page-domains\" /> }}")).toEqual(['Icon']);
+    expect(leadingElements("header={{ leading: <PixelSign name=\"loop\" size={32} /> }}")).toEqual(['PixelSign loop']);
+    expect(leadingElements("leading={<PixelSign name={sign} />}")).toEqual(['PixelSign']);
     expect(leadingElements("{ id: 'a', leading: 'file', title: t('a') }")).toEqual([]);
   });
 

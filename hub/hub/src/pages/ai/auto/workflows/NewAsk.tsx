@@ -8,10 +8,13 @@
 // this drawer holds words, on the form or in the ask box, waits behind Open it, which leaves through the drawer's guard, so it asks first;
 // a start pressed here goes at once (the press set the form aside) until it ends without a chat.
 import {
-  Band, Button, Disclosure, Link, ReasonButton, Row, RowNote, Stack, TextField, useGo, useStarter, useStrings, type StartAt, type StartPhase, type Starter,
+  Band, Button, Disclosure, Link, ReasonButton, Row, RowNote, Stack, TextField, useGo, useKeptWords, StartModel, useStartModel, useStarter, useStrings, type StartAt, type StartPhase, type Starter,
 } from '@kit';
 import { useEffect, useRef, useState } from 'react';
 import { hostEnv } from '@core';
+import { Lead } from '../../../../kit/calm';
+import { useAgents } from '../../agents/data';
+import { agentOwnModel, agentStartModel } from '../../agents/logic';
 import { chatLink, links } from '../../links';
 import { firstMessage, roomFor, WORKFLOW_AGENT } from './newAsk';
 import { StarterBand, type StarterNote } from '../../settings/rules/StarterBand';
@@ -19,6 +22,7 @@ import strings from './New.strings.en.json';
 
 type Note = StarterNote;
 export interface NewAsk {
+  model: ReturnType<typeof useStartModel>;
   text: string;
   setText(v: string): void;
   phase: StartPhase;
@@ -41,19 +45,23 @@ export interface NewAsk {
 /** `at` null: nowhere to start from (the drawer moved off its computer or realm, or the computer isn't known). `stay`: the source form is
  *  showing (Make a copy… opened while an earlier drawer's start was on its way), so a chat that opens waits for the asking side.
  *  `formWords`: the source form holds what the person typed there. */
-export function useNewAsk({ computer, at, stay, formWords, onLeave }: { computer: string; at: StartAt | null; stay: boolean; formWords: boolean; onLeave(): void }): NewAsk {
+export function useNewAsk({ computer, at, stay, formWords, onLeave }: { computer: string; at: StartAt | null; stay: boolean; formWords: boolean; onLeave(href: string): void }): NewAsk {
   const t = useStrings(strings);
   const go = useGo();
   const { starter, state } = useStarter(at, 'workflow');
   const id = at?.computer.id;
   const phase = state.phase;
-  const [text, setText] = useState('');
+  // A start this drawer made, until it ends (its chat settled here, not sent, or Stop tracking): its chat is where the press goes, words or not.
+  const mine = useRef(false);
+  // The realm and computer the drawer opened on: showing another one moves nothing written here.
+  const [on] = useState(() => `${at?.realm ?? ''}:${id ?? ''}`);
+  const [text, setText] = useKeptWords(`workflow:new:${on}`, {
+    form: true, sending: phase.k === 'waiting' || phase.k === 'starting' || phase.k === 'unknown' || (phase.k === 'opened' && mine.current),
+  });
   const [said, setNote] = useState<Note>('none');
   // (stopped in another window: the same line as after Stop tracking here)
   const stopped = phase.k === 'none' && phase.stopped === true, note: Note = said === 'none' && stopped ? 'untracked' : said;
   const [ready, setReady] = useState('');
-  // A start this drawer made, until it ends (its chat settled here, not sent, or Stop tracking): its chat is where the press goes, words or not.
-  const mine = useRef(false);
   useEffect(() => { if (phase.k === 'notSent' || stopped) mine.current = false; }, [phase, stopped]);
   // `opened` is the only phase that leaves, as New chat: settled first, so a phase that moved on does nothing.
   useEffect(() => {
@@ -66,9 +74,12 @@ export function useNewAsk({ computer, at, stay, formWords, onLeave }: { computer
     mine.current = false;
     if (wait) { if (href) setReady(href); else setNote('unlinked'); return; }
     setText('');
-    if (href) { onLeave(); go(href); } else setNote('unlinked');
-  }, [starter, phase, stay, formWords, text, id, go, onLeave]);
+    if (href) onLeave(href); else setNote('unlinked');
+  }, [starter, phase, stay, formWords, text, setText, id, go, onLeave]);
   const busy = phase.k === 'waiting' || phase.k === 'starting' || phase.k === 'unknown';
+  const agents = useAgents(!stay && !!at, at?.realm);
+  const start = agents.failed ? null : agentStartModel(agents.rows, WORKFLOW_AGENT);
+  const model = useStartModel(stay ? null : at, { place: 'workflow', busy, start, own: agentOwnModel(agents.rows, WORKFLOW_AGENT) });
   const why = !starter ? t('new.start.unavailable', { computer })
     : !state.door.ok ? state.door.why || t('new.start.unavailable', { computer })
       : busy ? t('new.start.busy')
@@ -76,15 +87,17 @@ export function useNewAsk({ computer, at, stay, formWords, onLeave }: { computer
           : roomFor(text) < 0 ? t('new.ai.long', { over: String(-roomFor(text)) }) : '';
   const press = () => {
     if (!starter || why !== '') return;
-    setNote('none');
-    setReady('');
-    if (starter.start(firstMessage(text), { agent: WORKFLOW_AGENT, strict: false, askFirst: true })) mine.current = true;
-    else setNote('refused');
+    model.request((now) => {
+      setNote('none');
+      setReady('');
+      if (starter.start(firstMessage(text), { ...now.opts, agent: WORKFLOW_AGENT, strict: false, askFirst: true })) mine.current = true;
+      else setNote('refused');
+    });
   };
   // No onLeave: the drawer stays open until the page changes, so its guard asks about the form's words first.
   const open = () => { if (ready) go(ready); };
   const stop = () => { if (starter?.settle(phase)) { mine.current = false; setNote('untracked'); } };
-  return { text, setText, phase, starter, note, setNote, why, busy, press, ready, open, stop };
+  return { model, text, setText, phase, starter, note, setNote, why, busy, press, ready, open, stop };
 }
 
 export function AskPrimary({ ask, moved, computer }: { ask: NewAsk; moved: boolean; computer: string }) {
@@ -108,7 +121,7 @@ export function AskBody({ ask, computer, moved }: { ask: NewAsk; computer: strin
   return (
     <Stack gap={4}>
       {moved && <Band tone="warn" size="table" /* noDetails: nothing was asked of the agent; the words say what changed */>{t('new.moved', { computer })}</Band>}
-      <div ref={field}>
+      <div ref={field}><Lead>
         <TextField
           label={t('new.ai.ask')}
           placeholder={t('new.ai.askEx')}
@@ -119,7 +132,8 @@ export function AskBody({ ask, computer, moved }: { ask: NewAsk; computer: strin
           isDisabled={ask.busy}
           description={t('new.ai.body', { computer })}
         />
-      </div>
+      </Lead></div>
+      <StartModel labelled state={ask.model.controls} />
       {!moved && <StartBand ask={ask} computer={computer} />}
       <Disclosure title={t('new.ai.more')}>
         <Stack gap={2}>

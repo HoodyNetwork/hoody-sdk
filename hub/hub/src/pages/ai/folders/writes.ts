@@ -83,11 +83,11 @@ const bodyOf = (v: WriteVars): Record<string, unknown> =>
 const statusOf = (raw: unknown): number => (isObj(raw) && typeof raw.status === 'number' ? raw.status : 0);
 const bodyOfAnswer = (raw: unknown): unknown => (isObj(raw) ? raw.body : undefined);
 
-const change = (route: typeof repoRoutes.commit, reads: readonly string[] = ['status', 'log'], withStatus = false) => ({
+const change = (route: typeof repoRoutes.commit, reads: readonly string[] = ['status', 'log', 'diff'], withStatus = false) => ({
   route,
   input: (v: WriteVars) => ({ target: v.target, realm: v.realm, cwd: v.cwd, body: bodyOf(v) }),
-  // The page's status and history (a branch change: its branches) are read again after every answer; they never prove the
-  // write (see the top).
+  // The page's status, history and changes (a branch change: its branches) are read again after a done answer, and by
+  // readFolderAgain after a refusal; they never prove the write (see the top).
   reads,
   lock: REPO_WRITE_LOCK,
   // One folder is one checkout whatever realm a link names it in, and the page's realm is the link's, not the top bar's:
@@ -119,7 +119,7 @@ const change = (route: typeof repoRoutes.commit, reads: readonly string[] = ['st
 
 export interface SuggestVars extends FolderAt { readonly model: string }
 
-const BRANCH_READS = ['status', 'branches'] as const;
+const BRANCH_READS = ['status', 'branches', 'diff'] as const;
 // Adding a worktree may make a branch too; removing one leaves the branches as they are.
 const WORKTREE_ADD_READS = ['status', 'worktrees', 'branches'] as const;
 const WORKTREE_REMOVE_READS = ['status', 'worktrees'] as const;
@@ -176,6 +176,10 @@ const table = {
 } satisfies SourceTable;
 
 const source = coreSource('ai-repo', table);
+
+/** Reads the folder again after a refused write: a step before the refusal may have gone through (committed, then the push refused;
+ *  fetched, then the pull stopped in a conflict), and core reads again only after a done answer. */
+export const readFolderAgain = (): Promise<void> => source.invalidate(['status', 'log', 'diff', 'branches', 'worktrees']);
 
 /** A read's params as JSON with object keys sorted (as the query hash orders them): equal only for the same params. */
 const paramsJson = (v: unknown): string =>

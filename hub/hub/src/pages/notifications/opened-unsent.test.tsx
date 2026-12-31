@@ -47,7 +47,7 @@ describe('the mark-read that opening a notice sends on its own', () => {
   });
 
   it('refused before it was sent: nothing is drawn and Mark read stays', async () => {
-    await renderPage(page, { path: `/notifications?sel=${ATLAS}` });
+    await renderPage(page, { state: 'many', path: `/notifications?sel=${ATLAS}` });
     await waitFor(() => expect(world.runs).toBe(1), { timeout: 8000 });
     await settle();
     expect(screen.queryByText(FAILED, { exact: false })).toBeNull();
@@ -56,7 +56,7 @@ describe('the mark-read that opening a notice sends on its own', () => {
   }, 30000);
 
   it('a press of Mark read refused the same way says it did not mark it (the control)', async () => {
-    await renderPage(page, { path: `/notifications?sel=${ATLAS}` });
+    await renderPage(page, { state: 'many', path: `/notifications?sel=${ATLAS}` });
     await waitFor(() => expect(world.runs).toBe(1), { timeout: 8000 });
     await waitFor(() => expect(inspectorRead()).toBeDefined());
     await userEvent.click(inspectorRead()!);

@@ -5,15 +5,15 @@
 // pages/apps/launch.test.tsx.
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
-import { bootFixtureCore, chooseNoComputer, computerLifecycle, fixtureWorld, heldChanges, lifecycleLock, CoreQueryProvider } from '@core';
-import { render } from '@testing-library/react';
+import { bootFixtureCore, chooseNoComputer, computerLifecycle, fixtureWorld, heldChanges, lifecycleLock, resetRestarts, CoreQueryProvider, RESTART_ASK_MS, RESTART_ENDS_MS } from '@core';
+import { fireEvent, render } from '@testing-library/react';
 import type { BoardComputer } from './computers';
 import { Picker } from './parts/Picker';
 import type * as AppsLinks from '../apps/links';
 import { loadLauncher } from '../apps/links';
 import { resetBoardsForTests } from './data';
 import page from './page';
-import { findTile, kindsRail, tile, toKind } from './parts/browse.testkit';
+import { findComputerField, findTile, onComputer, queryComputerField, tile } from './parts/browse.testkit';
 import boardStrings from './strings.en.json';
 // The worded Add a tile (the empty slot's, or the strip's): the chips row's + carries the same name.
 const addWords = async () => (await screen.findAllByRole('button', { name: /Add a tile/ })).find((b) => b.textContent?.includes('Add a tile'))!;
@@ -36,6 +36,8 @@ beforeEach(() => {
   L.hang = false;
   L.phone = false;
   resetBoardsForTests();
+  // The shared Start remembers a press, also the one of the test before.
+  resetRestarts();
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => 1280);
   vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(() => 800);
 });
@@ -46,47 +48,46 @@ const row = (name: string) => fixtureWorld.computers.find((c) => c.name === name
 const SEARCH = (boardStrings as Record<string, string>)['picker.searchPrograms']!;
 const OWN_SEARCH = 'Search apps, programs and coding agents';
 const apps = () => screen.getByRole('group', { name: 'Apps' });
-/** The computer's Apps kind in the frame's rail (the launcher is shown under it). */
-const toApps = () => toKind('Apps');
-/** The launcher is drawn (its Install from GitHub tile, under the Apps kind with no words typed): opens the Apps kind. */
-const launcher = async () => { toApps(); return within(apps()).findByRole('row', { name: /^Install from GitHub/ }, { timeout: 4000 }); };
-/** The computer's own Hoody Kit card (its grid of tiles), under the Programs kind. */
-const kit = () => screen.getByRole('grid', { name: 'Hoody Kit' });
+/** The launcher is drawn (its Claude Code tile). From GitHub is a tile of the window itself, under "Something else". */
+const launcher = () => within(apps()).findByRole('row', { name: /^Claude Code/ }, { timeout: 4000 });
+/** The line at the top of the window for a computer that is not running. */
+const startLine = () => document.querySelector<HTMLElement>('[role="dialog"] [data-computer-start]')!;
+const START = /^Start( cedar)?$/;
+/** The computer's own Hoody Kit card (its grid of tiles). */
+const kit = () => screen.getByRole('grid', { name: boardStrings['picker.kit'] });
 
-async function toPrograms(computer: RegExp, o: { state?: string } = {}) {
+async function toPrograms(computer: string, o: { state?: string } = {}) {
   const user = userEvent.setup();
   await renderPage(page, o.state ? { state: o.state } : {});
   await user.click(await addWords());
-  await user.click(await screen.findByRole('row', { name: computer }));
+  await onComputer(user, computer);
   await findTile(/Terminal/);
   return user;
 }
 
 describe("Board: a computer's Apps in Add a tile", () => {
-  it('the first screen has no Launch an app row; a running computer shows its Hoody Kit and the launcher in one frame', async () => {
+  it('it opens on the current computer: a running computer shows its Hoody Kit and the launcher in one frame', async () => {
     const user = userEvent.setup();
     await renderPage(page);
     await user.click(await addWords());
-    await screen.findByRole('row', { name: /^atlas/ });
-    expect(screen.queryByRole('row', { name: /^Launch an app/ })).toBeNull();
+    expect(await findComputerField()).toHaveTextContent('atlas');
     expect(screen.queryByRole('group', { name: 'Other apps' })).toBeNull();
-    await user.click(screen.getByRole('row', { name: /^atlas/ }));
-    expect(within(await screen.findByRole('grid', { name: 'Hoody Kit' })).getAllByRole('row').length).toBeGreaterThan(3);
-    // The launcher is in the same frame, under the Apps kind of the rail.
-    const frame = kindsRail()!.parentElement!.parentElement!;
+    expect(within(await screen.findByRole('grid', { name: boardStrings['picker.kit'] })).getAllByRole('row').length).toBeGreaterThan(3);
+    // The launcher is in the same window, under the programs.
     expect(await launcher()).toBeInTheDocument();
-    expect(frame).toContainElement(apps());
+    expect(screen.getByRole('dialog')).toContainElement(apps());
     expect(screen.queryByRole('row', { name: /^Launch an app/ })).toBeNull();
     // One search field for the whole frame: the launcher draws none of its own, and no second dialog opens.
     expect(screen.getByRole('searchbox', { name: SEARCH })).toBeInTheDocument();
     expect(screen.queryByRole('searchbox', { name: OWN_SEARCH })).toBeNull();
     expect(screen.getAllByRole('dialog')).toHaveLength(1);
-    await user.click(screen.getByRole('button', { name: 'Back to All computers' }));
-    expect(await screen.findByRole('row', { name: /^atlas/ })).toBeInTheDocument();
+    // Another computer is one press away, in the field at the top.
+    await onComputer(user, 'cedar');
+    expect(await findComputerField()).toHaveTextContent('cedar');
   });
 
   it('typing in the search keeps its keys: Backspace edits the words, and steps back only once they are gone', async () => {
-    const user = await toPrograms(/atlas/);
+    const user = await toPrograms('atlas');
     await launcher();
     const search = screen.getByRole('searchbox', { name: SEARCH });
     await user.type(search, 'te{Backspace}{Backspace}');
@@ -98,69 +99,73 @@ describe("Board: a computer's Apps in Add a tile", () => {
   });
 
   it('the words keep the Kit rows that have them and go to the launcher', async () => {
-    const user = await toPrograms(/atlas/);
+    const user = await toPrograms('atlas');
     await launcher();
     await user.type(screen.getByRole('searchbox', { name: SEARCH }), 'termi');
     // The words open Results: the Kit card keeps Terminal only.
     expect(within(kit()).getAllByRole('row').map((o) => o.getAttribute('aria-label') ?? o.textContent)).toEqual([expect.stringMatching(/^Terminal/)]);
-    // The launcher is still there in Results, searching the same words (its Install from GitHub tile is for no words;
-    // its own states are the launcher's tests').
+    // The launcher is still there in Results, searching the same words (its own states are the launcher's tests').
     expect(apps()).toBeVisible();
-    expect(within(apps()).queryByRole('row', { name: /^Install from GitHub/ })).toBeNull();
+    await waitFor(() => expect(within(apps()).queryByRole('row', { name: /^Claude Code/ })).toBeNull());
   });
 
   it('keys in the launcher are its own: Enter on its tiles never picks a Kit row', async () => {
-    const user = await toPrograms(/atlas/);
-    const github = await launcher();
-    github.focus();
+    const user = await toPrograms('atlas');
+    const agent = await launcher();
+    agent.focus();
     await user.keyboard('{Enter}');
     // Still on the computer's step (Enter on the first Kit row, Agent, would have left it for its sessions).
-    expect(kindsRail()).not.toBeNull();
+    expect(queryComputerField()).not.toBeNull();
     expect(screen.queryByRole('row', { name: /^New session/ })).toBeNull();
-    toKind('Programs');
     expect(kit()).toBeInTheDocument();
   });
 
   it('a terminal tile with no launch at its place frames at once, without the launcher chunk', async () => {
     L.hang = true;
-    const user = await toPrograms(/atlas/);
+    const user = await toPrograms('atlas');
     await user.click(tile(/^Terminal/));
     await user.click(await screen.findByRole('row', { name: /^terminal-1/ }));
     expect((await screen.findByTitle('terminal-1 on atlas')).tagName).toBe('IFRAME');
   });
 
-  it('a stopped computer keeps its Kit; its Apps say Start it to open apps, with the Start the Board\'s tiles use', async () => {
-    const user = await toPrograms(/cedar/);
+  it('a stopped computer keeps its Kit; the window says so once at its top, with its Start; its Apps say what they need it for', async () => {
+    const user = await toPrograms('cedar');
     expect(kit()).toBeInTheDocument();
-    toApps();
-    expect(within(apps()).getByRole('heading', { name: 'cedar is stopped' })).toBeInTheDocument();
+    expect(within(startLine()).getByText('cedar is stopped')).toBeInTheDocument();
     expect(within(apps()).getByText('Start it to open apps.')).toBeInTheDocument();
     expect(within(apps()).queryByRole('radio', { name: 'From GitHub' })).toBeNull();
     expect(screen.getByRole('searchbox', { name: 'Search programs' })).toBeInTheDocument();
-    await user.click(within(apps()).getByRole('button', { name: 'Start' }));
-    expect(await screen.findByRole('heading', { name: 'Starting cedar…' })).toBeInTheDocument();
+    expect(within(apps()).queryByRole('button', { name: START })).toBeNull();
+    await user.click(within(startLine()).getByRole('button', { name: START }));
+    expect(await within(startLine()).findByText(/^Starting cedar/)).toBeInTheDocument();
   });
 
-  it('a Start whose answer was lost shows the tiles\' card naming the computer: Check again, and Dismiss behind a warning', async () => {
-    const user = await toPrograms(/cedar/, { state: 'powerUnknown' });
-    toApps();
-    await user.click(await within(apps()).findByRole('button', { name: 'Start' }));
-    expect(await screen.findByRole('heading', { name: 'Start may have gone through' })).toBeInTheDocument();
-    expect(screen.getByText(/We couldn't confirm whether cedar got the request/)).toBeInTheDocument();
-    // The card's Dismiss (the popover has a hidden one of its own for screen readers).
-    await user.click(screen.getAllByRole('button', { name: 'Stop tracking' }).find((b) => b.textContent === 'Stop tracking')!);
-    const warn = await screen.findByRole('alertdialog', { name: 'Stop tracking this?' });
-    await user.click(within(warn).getByRole('button', { name: 'Stop tracking' }));
-    expect(await screen.findByRole('heading', { name: 'cedar is stopped' })).toBeInTheDocument();
-    expect(within(apps()).getByRole('button', { name: 'Start' })).toBeInTheDocument();
-  });
+  it('a Start whose answer was lost is looked after by the shared Start: it checks by itself, then offers a way on', async () => {
+    const user = await toPrograms('cedar', { state: 'powerUnknown' });
+    const start = await within(startLine()).findByRole('button', { name: START });
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      fireEvent.click(start);
+      expect(await within(startLine()).findByText(/^Starting cedar/)).toBeInTheDocument();
+      expect(within(startLine()).queryByRole('button', { name: START })).toBeNull();
+      // It never came to run: once the shared Start has asked for as long as it does (RESTART_ENDS_MS) the window stops waiting and
+      // offers a way on, Start again, or Check again while the change is still held.
+      await act(async () => { await vi.advanceTimersByTimeAsync(RESTART_ENDS_MS + RESTART_ASK_MS); });
+      await waitFor(() => {
+        const names = within(startLine()).getAllByRole('button').map((b) => b.textContent ?? '');
+        if (!names.some((n) => START.test(n) || n === 'Check again')) throw new Error('the line says: ' + startLine().textContent);
+      });
+      expect(within(startLine()).queryByText(/^Starting cedar/)).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  }, 60_000);
 
   it('a paused computer offers Resume the same way', async () => {
-    await toPrograms(/fjord/);
-    toApps();
-    expect(within(apps()).getByRole('heading', { name: 'fjord is paused' })).toBeInTheDocument();
+    await toPrograms('fjord');
+    expect(within(startLine()).getByText('fjord is paused')).toBeInTheDocument();
     expect(within(apps()).getByText('Resume it to open apps.')).toBeInTheDocument();
-    expect(within(apps()).getByRole('button', { name: 'Resume' })).toBeInTheDocument();
+    expect(within(startLine()).getByRole('button', { name: 'Resume' })).toBeInTheDocument();
   });
 
   it('a picker for one program (the program view\'s Pick another program) has no Apps', async () => {
@@ -175,19 +180,18 @@ describe("Board: a computer's Apps in Add a tile", () => {
   });
 
   it('a running computer with a held change shows the held card, not the launcher, and an open launcher gives way to it', async () => {
-    await toPrograms(/atlas/, { state: 'powerUnknown' });
+    await toPrograms('atlas', { state: 'powerUnknown' });
     expect(await launcher()).toBeInTheDocument();
     // Another page's Stop whose answer was lost: atlas still reads as running.
     await act(async () => { await computerLifecycle.run({ id: row('atlas').id, op: 'stop' }); });
     expect(await within(apps()).findByRole('heading', { name: 'Stop may have gone through' })).toBeInTheDocument();
     expect(within(apps()).queryByRole('radio', { name: 'From GitHub' })).toBeNull();
     // The computer's own rows stay.
-    toKind('Programs');
     expect(kit()).toBeInTheDocument();
   });
 
   it('a running computer\'s own Restart whose answer was lost shows the held card, not the launcher', async () => {
-    await toPrograms(/atlas/, { state: 'powerUnknown' });
+    await toPrograms('atlas', { state: 'powerUnknown' });
     expect(await launcher()).toBeInTheDocument();
     await act(async () => { await computerLifecycle.run({ id: row('atlas').id, op: 'restart' }); });
     expect(await within(apps()).findByRole('heading', { name: 'Restart may have gone through' })).toBeInTheDocument();
@@ -195,7 +199,7 @@ describe("Board: a computer's Apps in Add a tile", () => {
   });
 
   it('when the hold clears, the launcher comes back on the running computer', async () => {
-    await toPrograms(/atlas/, { state: 'powerUnknown' });
+    await toPrograms('atlas', { state: 'powerUnknown' });
     expect(await launcher()).toBeInTheDocument();
     await act(async () => { await computerLifecycle.run({ id: row('atlas').id, op: 'stop' }); });
     expect(await screen.findByRole('heading', { name: 'Stop may have gone through' })).toBeInTheDocument();
@@ -223,7 +227,7 @@ describe("Board: a computer's Apps in Add a tile", () => {
     L.phone = true;
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => 390);
     vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(() => 700);
-    await toPrograms(/atlas/);
+    await toPrograms('atlas');
     expect(await launcher()).toBeInTheDocument();
     expect(screen.getAllByRole('dialog')).toHaveLength(1);
   });

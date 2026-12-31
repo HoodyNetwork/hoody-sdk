@@ -1,0 +1,9 @@
+{
+  "of": "{{name}} ajanları",
+  "waits": "Sizi bekliyor",
+  "works": "Çalışıyor",
+  "more_one": "{{count}} görev daha",
+  "more_other": "{{count}} görev daha",
+  "many_one": "{{count}} görev çalışıyor",
+  "many_other": "{{count}} görev çalışıyor"
+}

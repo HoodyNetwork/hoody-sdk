@@ -37,7 +37,7 @@ const press = async (name: string | RegExp): Promise<void> => {
   await userEvent.click(screen.getByRole('button', { name }));
 };
 const firstTwo = async (): Promise<void> => {
-  await press(/^my-cli/);
+  await press(/^acme-api/);
   await press(first['need.page']);
   await screen.findByText(first.when, undefined, SLOW);
 };
@@ -119,7 +119,7 @@ it('a Feed that is gone after its person went on to another one: said, and the o
   await userEvent.click(settings.getByRole('button', { name: /^More/ }));
   await userEvent.click(await settings.findByRole('button', { name: strings['set.deletePress'] }, SLOW));
   const sure = within(await screen.findByRole('alertdialog', undefined, SLOW));
-  await userEvent.type(sure.getByRole('textbox'), name);
+  expect(sure.queryByRole('textbox')).toBeNull();
   await userEvent.click(sure.getByRole('button', { name: strings['set.deleteDo'] }));
   await expect.poll(() => late.seen.asked, SLOW).toBe(1);
   const other = links.item(idOf(1));

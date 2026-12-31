@@ -10,7 +10,7 @@
  Vault                 │ [■ on ] Notifications                                                                  [↑] [↓]
                        │ [■ on ] Email                                                                          [↑] [↓]
 On atlas ▾             │ [■ on ] Your realms                                                                    [↑] [↓]
- Programs              │ [■ on ] Shortcuts                                                                      [↑] [↓]
+ Programs & apps       │ [■ on ] Shortcuts                                                                      [↑] [↓]
  Schedules             │ Space turns a card on or off. [↑] and [↓] move it.
  Scripts               │
  Logs                  │ ⇗ Web widgets are added in the web Hub: a terminal card cannot show a web page.

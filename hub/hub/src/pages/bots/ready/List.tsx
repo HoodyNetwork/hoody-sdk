@@ -3,8 +3,10 @@
 import { AnatomySection, Button, DataTable, Icon, Link, Row, RowNote, Stack, TablePage, Tag, createColumnHelper, useDataView, useGo, useStrings } from '@kit';
 import { useMemo, useState } from 'react';
 import { links } from '../links';
+import { onShelf } from '../parts/newbot2/offered';
 import pageStrings from '../strings.en.json';
-import { shownBots, type ReadyBot } from './catalogue';
+import { ServerFirst, useNoServer } from './AddReady';
+import type { ReadyBot } from './catalogue';
 import ownStrings from './Pages.strings.en.json';
 import strings from './Ready.strings.en.json';
 import { answerRuns, groupsOf, isParted, kindOptions, runIds } from './runs';
@@ -20,7 +22,7 @@ export function ReadyList() {
   const own = useStrings(ownStrings);
   const page = useStrings(pageStrings);
   const go = useGo();
-  const all = shownBots();
+  const all = onShelf();
   // What the view asks for. It is known only after the view has run, so a change draws once more with the new rows.
   const [asked, setAsked] = useState<{ q: string; kind: string } | null>(null);
   const q = asked?.q ?? '';
@@ -56,6 +58,7 @@ export function ReadyList() {
   const wantKind = view.query.filters.kind ?? '';
   if (asked === null || asked.q !== wantQ || asked.kind !== wantKind) setAsked({ q: wantQ, kind: wantKind });
 
+  const noServer = useNoServer();
   const newBot = () => go(links.newBot());
   const breadcrumbs = [{ label: page('title'), href: links.list }, { label: t('title') }];
   if (all.length === 0)
@@ -72,7 +75,7 @@ export function ReadyList() {
   const none = runs[0]?.id === 'none';
   return (
     // Every Bot shown is Hoody's own (catalogue.ts isShown), so who made them is said once, here.
-    <TablePage header={{ title: t('title'), subtitle: own('subtitle', { name: all[0]?.author.name ?? '' }), breadcrumbs }}>
+    <TablePage header={{ title: t('title'), subtitle: noServer ? page('list.noComputer.title') : own('subtitle', { name: all[0]?.author.name ?? '' }), breadcrumbs }}>
       <Stack gap={4}>
         <DataTable
           label={t('title')}
@@ -91,8 +94,8 @@ export function ReadyList() {
         />
         {/* The end of the list, and the way on for whoever found nothing. The kit's no-match state offers only Clear filters. */}
         <Row justify="center" gap={3} wrap>
-          {!none && <RowNote>{own('end')}</RowNote>}
-          <Button variant={none ? 'primary' : 'secondary'} onPress={newBot}>{t('startEmpty')}</Button>
+          {!none && !noServer && <RowNote>{own('end')}</RowNote>}
+          {noServer ? <ServerFirst /> : <Button variant={none ? 'primary' : 'secondary'} onPress={newBot}>{t('startEmpty')}</Button>}
         </Row>
       </Stack>
     </TablePage>

@@ -1,6 +1,7 @@
 // The live shell data says whether the realm's computer list is known. Loading while the list has not answered;
 // unknown when the read failed or an empty page of a longer list answered; known (no read state) once rows came or a
 // whole list answered zero. Try again is the person's: it reads the list once, and nothing retries on its own.
+import '@app/fixtures';
 import { onlineManager, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -21,12 +22,14 @@ function Probe() {
     <div>
       <p data-testid="read">{d.computersRead ?? 'known'}</p>
       <p data-testid="place">{d.computers[0]?.location}</p>
+      <p data-testid="stands-at">{d.computers.map((c) => c.place ?? 'none').join(' | ')}</p>
       <p data-testid="server">{JSON.stringify(d.computers[0]?.server ?? null)}</p>
       <p data-testid="selected">{d.computers.find((c) => c.id === d.computerId)?.location}</p>
       <p data-testid="count">{d.computers.length}</p>
       <p data-testid="stands">{d.computers.map((c) => c.lifecycle).join(' ')}</p>
       <p data-testid="states">{d.computers.map((c) => c.state).join(' ')}</p>
       <p data-testid="projects">{d.computers.map((c) => c.project ?? 'none').join(' ')}</p>
+      <p data-testid="targets">{JSON.stringify(d.computers.map((c) => c.target ?? null))}</p>
       <button onClick={() => d.retryComputers?.()}>retry</button>
     </div>
   );
@@ -52,8 +55,19 @@ describe('LiveShellData: is the computer list known', () => {
     bootFixtureCore({ rules: [reply(containersRoute, answers.ok({ data: { computers: [{ ...rows[0], server, server_name: 'crisp-wren-dee-us' }] } }))] });
     mount();
     await waitFor(() => expect(screen.getByTestId('place').textContent).toBe('Denver · Bright Lynx'));
-    // The tip of a computer's name (kit ComputerLink) reads the facts apart, the exact name among them.
-    expect(JSON.parse(screen.getByTestId('server').textContent ?? '')).toEqual({ name: 'Bright Lynx', saved: true, host: 'crisp-wren-dee-us', city: 'Denver' });
+    // The tip of a computer's name (kit ComputerLink) reads the facts apart, the exact name among them; the id is the server's own.
+    expect(JSON.parse(screen.getByTestId('server').textContent ?? '')).toEqual({ id: rows[0]!.server.id, name: 'Bright Lynx', saved: true, host: 'crisp-wren-dee-us', city: 'Denver' });
+  });
+
+  // A flag says this (kit CountryFlag `computer`). The region is the API's free text: a state's name, or the country's code.
+  it("each row says in words where its server stands, out of the API's own facts", async () => {
+    const { realm_ids } = rows[0]!;
+    const on = (i: number, server: object | undefined) => ({ ...rows[i], realm_ids, server });
+    bootFixtureCore({ rules: [reply(containersRoute, answers.ok({ data: { computers: [
+      on(0, { name: 'a1', city: 'Ashburn', region: 'Virginia', country: 'US' }), on(1, { name: 'b2', city: 'Gravelines', region: 'FR', country: 'FR' }), on(2, undefined),
+    ] } }))] });
+    mount();
+    await waitFor(() => expect(screen.getByTestId('stands-at').textContent).toBe('Ashburn, US East | Gravelines, France | none'));
   });
 
   // The pages that need a running computer read this: "stopped" there says "Start it", which an expired one never can.
@@ -84,6 +98,15 @@ describe('LiveShellData: is the computer list known', () => {
     bootFixtureCore({ rules: [reply(containersRoute, answers.ok({ data: { computers: [rows[0], { ...rows[1], realm_ids, project_id: undefined }] } }))] });
     mount();
     await waitFor(() => expect(screen.getByTestId('projects').textContent).toBe(`${rows[0]!.project_id} none`));
+  });
+
+  // The menu's VMs, Start on a stopped computer and the pages that ask another computer send their calls to this target.
+  it('each row carries the target its programs are asked at, or none where its server is withheld', async () => {
+    const { realm_ids } = rows[0]!;
+    bootFixtureCore({ rules: [reply(containersRoute, answers.ok({ data: { computers: [rows[0], { ...rows[1], realm_ids, server_name: null }] } }))] });
+    mount();
+    const first = { project: { id: rows[0]!.project_id }, container: { id: rows[0]!.id, server_name: rows[0]!.server_name } };
+    await waitFor(() => expect(JSON.parse(screen.getByTestId('targets').textContent ?? '')).toEqual([first, null]));
   });
 
   it('switchers suppress the paid host when an older API sends no display field', async () => {

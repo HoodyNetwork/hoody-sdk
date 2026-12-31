@@ -10,7 +10,7 @@
  Vault                 │
                        │  Transfer lock                                ● On                                   [Unlock]
 On atlas ▾             │  Keep it on to prevent transfers.
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │  Move to another provider                                              [Get the transfer code]
  Logs                  │  Hoody charges nothing for leaving.

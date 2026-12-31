@@ -19,6 +19,8 @@ const PROMPT = 'Paste code here if prompted > ';
 const AGY_LOGIN = "'/hoody/plugins/agent/hoody-claude-acp' agy login";
 const GOOGLE = `https://accounts.google.com/o/oauth2/v2/auth?client_id=1234-abc.apps.googleusercontent.com&redirect_uri=${encodeURIComponent(CALLBACK)}&response_type=code&scope=openid&state=s123&code_challenge=c&code_challenge_method=S256`;
 const GOOGLE_CODE = ['4', '0AeanS0madeup'].join('/');
+/** The line the agent sends as its hint, written out here: the Hub's copy must equal it letter for letter. */
+const AGY_INSTALL = 'curl -fsSL https://antigravity.google/cli/install.sh | bash';
 
 /** The sign-in command of a Claude Code that its maker's installer put into the user's home. */
 const HOME_CLAUDE = '/home/ada/.local/bin/claude auth login';
@@ -674,6 +676,49 @@ describe('what stands in the way is one word each', () => {
     w.out += 'npm error code EACCES\r\nada@atlas:~$ ';
     await wait(INSTALL_MS);
     expect(job.view()).toMatchObject({ at: 'problem', why: 'installFailed' });
+  });
+
+  describe('Google\'s program is missing', () => {
+    const MISSING = { name: 'antigravity', installed: false, install_state: 'missing_binary', logged_in: 'unknown', startable: false, install_hint: AGY_INSTALL, login_hint: AGY_LOGIN };
+    const google = async (row: Record<string, unknown> = {}) => {
+      const x = world({ ...MISSING, ...row }, 'antigravity');
+      x.job.start();
+      await wait(INSTALL_MS / 2);
+      return x;
+    };
+
+    it('its maker\'s installer is typed once, and the sign-in follows by itself', async () => {
+      const { w, job } = await google();
+      expect(w.typed).toEqual([AGY_INSTALL]);
+      expect(job.view()).toMatchObject({ at: 'working', doing: 'install' });
+      w.out += `${AGY_INSTALL}\r\nInstalling…\r\nada@atlas:~$ `;
+      Object.assign(w.row, { installed: true, install_state: 'ok', logged_in: 'logged_out', startable: true, install_hint: '' });
+      await wait(2 * INSTALL_MS + LINK_MS);
+      expect(w.typed).toEqual([AGY_INSTALL, AGY_LOGIN]);
+      expect(job.view()).toMatchObject({ at: 'link', url: GOOGLE });
+    });
+
+    it('any other line, or none, is never typed', async () => {
+      for (const install_hint of ['', 'curl -fsSL https://antigravity.google/cli/install.sh | sh', `${AGY_INSTALL} `, COMMANDS.install]) {
+        const { w, job } = await google({ install_hint });
+        expect(job.view(), install_hint).toMatchObject({ at: 'problem', why: 'byHand' });
+        expect(w.made, install_hint).toEqual([]);
+      }
+    });
+
+    it('the download failed: said', async () => {
+      const { w, job } = await google();
+      w.out += `${AGY_INSTALL}\r\ncurl: (6) Could not resolve host: antigravity.google\r\nada@atlas:~$ `;
+      await wait(INSTALL_MS);
+      expect(job.view()).toMatchObject({ at: 'problem', why: 'installFailed' });
+    });
+
+    it('the installer ended and the program is still missing: said, not waited for', async () => {
+      const { w, job } = await google();
+      w.out += `${AGY_INSTALL}\r\nSomething else.\r\nada@atlas:~$ `;
+      await wait(UPDATE_LOOKS * INSTALL_MS + INSTALL_MS);
+      expect(job.view()).toMatchObject({ at: 'problem', why: 'installFailed' });
+    });
   });
 
   it('no link came: said, and the link still shows when it comes late', async () => {

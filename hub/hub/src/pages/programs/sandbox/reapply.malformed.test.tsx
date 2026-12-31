@@ -13,6 +13,7 @@ import type { Row as ProgramRow } from '../logic';
 import { fingerprint } from './block';
 import { SANDBOX_LOCK, save } from './data';
 import { sandboxRulesFor, statusFor, type SandboxWorld } from './fixtures';
+import { limitField } from './limitField.testkit';
 import { noteSession, putNote } from './notes';
 import { SandboxPanel, resetSandboxNotesForTests } from './SandboxPanel';
 import strings from './strings.en.json';
@@ -33,7 +34,7 @@ const partOf = () => {
 async function addMemory(v: string) {
   await userEvent.click(await screen.findByRole('button', { name: t('sb.add') }));
   const d = await screen.findByRole('dialog');
-  await userEvent.type(within(d).getByRole('textbox', { name: t('sb.ed.maxMemory') }), v);
+  await userEvent.type(await limitField(d), v);
   await userEvent.click(within(d).getByRole('button', { name: t('sb.ed.save') }));
 }
 /** Stored but not applied: what the daemon's status shows after a post-save failure. */

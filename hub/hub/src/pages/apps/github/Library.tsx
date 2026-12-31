@@ -43,9 +43,11 @@ export interface LibraryViewProps {
   onClearSearch: () => void;
   /** The pane is narrower than the kit's one breakpoint: the rail becomes a Category chip. */
   narrow: boolean;
+  /** The Apps page: a card is the logo, the name and one line; its facts stand in the program's own view. */
+  calm?: boolean | undefined;
 }
 
-export function LibraryView({ state, retry, q, browse, onBrowse, here, focusKey, onPick, onClearSearch, narrow }: LibraryViewProps) {
+export function LibraryView({ state, retry, q, browse, onBrowse, here, focusKey, onPick, onClearSearch, narrow, calm }: LibraryViewProps) {
   const t = useStrings(strings);
   if (state.kind !== 'ready') {
     // The library is its own chunk: its loading and failed states are the section's; a pasted address works meanwhile.
@@ -58,10 +60,10 @@ export function LibraryView({ state, retry, q, browse, onBrowse, here, focusKey,
       />
     );
   }
-  return <Loaded lib={state.lib} q={q} browse={browse} onBrowse={onBrowse} here={here} focusKey={focusKey} onPick={onPick} onClearSearch={onClearSearch} narrow={narrow} />;
+  return <Loaded lib={state.lib} q={q} browse={browse} onBrowse={onBrowse} here={here} focusKey={focusKey} onPick={onPick} onClearSearch={onClearSearch} narrow={narrow} calm={calm} />;
 }
 
-function Loaded({ lib, q, browse, onBrowse, here, focusKey, onPick, onClearSearch, narrow }: Omit<LibraryViewProps, 'state' | 'retry'> & { lib: Lib }) {
+function Loaded({ lib, q, browse, onBrowse, here, focusKey, onPick, onClearSearch, narrow, calm }:Omit<LibraryViewProps, 'state' | 'retry'> & { lib: Lib }) {
   const t = useStrings(strings);
   const facets = useMemo(() => deriveFacets(lib), [lib]);
   const tintOf = useCallback((id: string) => categoryTint(lib, id), [lib]);
@@ -116,12 +118,11 @@ function Loaded({ lib, q, browse, onBrowse, here, focusKey, onPick, onClearSearc
     <PickCard
       title={p.name}
       mark={<ProgramMark name={p.name} size="lg" tint={tintOf(p.category)} />}
-      end={<StatusPill>{kindWord(t, p.kind)}</StatusPill>}
+      end={calm ? undefined : <StatusPill>{kindWord(t, p.kind)}</StatusPill>}
       line={p.tagline}
-      note={why(p) ? p.why : undefined}
-      meta={metaOf(p).join(' · ')}
+      note={!calm && why(p) ? p.why : undefined}
       // Drawn with the repository first: on a narrow card the parts left out are the last ones.
-      metaParts={[`${p.owner}/${p.repo}`, p.stack, licenceWord(t, p.license), searching ? labelOf.get(p.category) : null].filter((x): x is string => !!x)}
+      {...(calm ? {} : { meta: metaOf(p).join(' · '), metaParts: [`${p.owner}/${p.repo}`, p.stack, licenceWord(t, p.license), searching ? labelOf.get(p.category) : null].filter((x): x is string => !!x) })}
       here={p.id === here ? t('gh.lib.here') : undefined}
     />
   );
@@ -177,6 +178,7 @@ export function AddressCard({ repo, lib, cardKey, focusKey, onPick }: { repo: Re
   const address = `${repo.owner}/${repo.name}`;
   const keyOf = useCallback(() => cardKey, [cardKey]);
   const textOf = useCallback(() => (program ? `${program.name}, ${kindWord(t, program.kind)}, ${program.tagline}` : `${address}, ${t('gh.notInLibrary')}`), [program, address, t]);
+  // layout.explainGap counts the mark here: a logo or a sign, no text, but the rule does not know the prop.
   const renderCard = () => (
     <PickCard
       title={program ? program.name : address}

@@ -1,0 +1,37 @@
+.head {
+  display: grid;
+  gap: var(--sp-3);
+  min-inline-size: 0;
+}
+
+/* One list fills the height that is left, and scrolls in itself. */
+.page.page {
+  block-size: 100%;
+  min-block-size: 0;
+  gap: var(--sp-5);
+  padding-block-end: var(--sp-4);
+}
+
+.notices {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.notices:empty {
+  display: none;
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 28px;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+
+/* A card that comes from the kit's section is titled like the cards around it. */
+.body [data-hub-section] > header h2 {
+  font: 600 16px/24px var(--font-text);
+  letter-spacing: normal;
+}

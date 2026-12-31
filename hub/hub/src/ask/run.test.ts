@@ -545,7 +545,7 @@ describe('what a saved note tells beside its first lines', () => {
   });
   it('keeps the later turns on their own boundaries when the run closed a turn that broke off', () => {
     const bs = blocksOf(history([user('Do it'), agent('[response interrupted: the session stopped before the agent answered]'), user(NOTE), agent(R.RUN_ACK), user('Thanks'), agent('Any time.')], [3, 5]));
-    expect(bs.map((b) => b.k)).toEqual(['user', 'reply', 'line', 'user', 'reply']);
+    expect(bs.map((b) => b.k)).toEqual(['user', 'line', 'line', 'user', 'reply']);
     expect(bs.at(-1)).toMatchObject({ turn: 1 });
   });
 });

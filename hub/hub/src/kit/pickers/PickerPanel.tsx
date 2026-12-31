@@ -106,6 +106,8 @@ export interface PickerPanelProps {
   onQuery?: (query: string) => void;
   /** Replaces the search tally ("3 of 12 shown") while a search is typed, for a caller whose rows change with the search. */
   searchTally?: (shown: number) => string;
+  /** The terminal only: the row the keyboard came to (Pick.term draws the ways to its server and realm under the list). */
+  onRowFocus?: (id: string) => void;
   /** Extra class for the component root. */
   className?: string;
 }

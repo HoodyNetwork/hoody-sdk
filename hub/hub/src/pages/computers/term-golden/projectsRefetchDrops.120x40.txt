@@ -10,7 +10,7 @@
  Vault                 │  8 computers  [ ] Show usage  [Ask the Agent]  [↻ Refresh]  View options ▾
                        │
 On atlas ▾             │  ▌ █ atlas ·  Current                                                             ● Running  ⋯
- Programs              │     █ Personal  · SG Swift Otter · Singapore · 4 dedicated cores · 8 GB RAM
+ Programs & apps       │     █ Personal  · SG Swift Otter · Singapore · 4 dedicated cores · 8 GB RAM
  Schedules             │
  Scripts               │    █ borealis                                                                     ● Running  ⋯
  Logs                  │     █ Acme client  · DE Bright Lynx · Frankfurt · 2 vCPU · 4 GB RAM

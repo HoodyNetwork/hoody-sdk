@@ -3,11 +3,14 @@
 // words stay and Send waits; `notSent` keeps the words with Send it now; a lost answer is `unknown`, never shown as not sent, with
 // Check again (a read, never a second start) and Stop tracking; only `opened` changes the tile (onOpenedConv, named after the first
 // message). A start this tile did not send is taken only by a tile that holds no words. A retired Agent app tile is one card.
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { createRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { boot } from '@core/test/env';
+import { createBody } from '@ask/io';
+import { cryptReady } from '@core/cryptStore';
+import { boot, deferred, onFetch } from '@core/test/env';
 import { capture, providers } from '@core';
+import { choseModel } from '@kit/pickers/lastModel';
 import kitConv from '@kit/agent/Conversation.strings.en.json';
 import { attemptTarget, attemptsOf, provideActiveConversations, type ConvRef, type StartAt, type StartOpts, type StartPhase, type StartState, type Starter } from '@kit';
 import type { Catalog } from '../embed/catalog';
@@ -19,6 +22,7 @@ import strings from '../strings.en.json';
 import type { FrameHandle } from './Frame';
 import { chatName } from './NewConvTile';
 import { Tile, type TileProps } from './Tile';
+import { renderTile as render } from './Tile.testing';
 import { infoFor, type InfoCtx, type TileInfo } from './tileInfo';
 
 const S = strings as Record<string, string>;
@@ -97,6 +101,13 @@ describe('a new conversation tile: what it is', () => {
     expect(on(own, twin)).toMatchObject({ state: 'gone', computer: null });
     expect(on(own, twin).why).toBeUndefined();
     expect(on(fresh(), twin, comp('running'))).toMatchObject({ state: 'gone', computer: null, why: 'unsure' });
+  });
+
+  it('an empty box says why Send is off, and the reason goes with the first words', () => {
+    render(<Tile {...props(info(), { onOpenedConv: () => true })} />);
+    expect(sendBtn()).toHaveAccessibleDescription(S['newConv.empty']!);
+    type('hello');
+    expect(sendBtn()).not.toHaveAccessibleDescription(S['newConv.empty']!);
   });
 
   it('a tile from before that finds another computer with the handle: what was typed for the first one does not go on to it', () => {
@@ -203,12 +214,71 @@ describe('a new conversation tile: what it is', () => {
 });
 
 describe('a new conversation tile: the start', () => {
+  it('what is typed on while a Send waits for the computer’s list stays in the box; the words of the press are sent', async () => {
+    await cryptReady();
+    choseModel('openai/gpt-5', 'high');
+    const gate = deferred();
+    onFetch(async () => { await gate.p; return { status: 404, body: {} }; });
+    render(<Tile {...props(info())} onOpenedConv={() => true} />);
+    type('Build the dashboard');
+    await act(async () => { fireEvent.click(sendBtn()); });
+    expect(fs.starts).toEqual([]);
+    type('Build the dashboard and test it');
+    await act(async () => { gate.res(); });
+    await vi.waitFor(() => expect(fs.starts.map(([text]) => text)).toEqual(['Build the dashboard']), { timeout: 5000 });
+    expect(box().value).toBe('Build the dashboard and test it');
+  });
+
+  it('keeps its own pick through a send, then takes the other tab’s choice', async () => {
+    await cryptReady();
+    // The computer's list can't be read: nothing speaks against the model.
+    onFetch(() => ({ status: 404, body: {} }));
+    render(<Tile {...props(info())} onOpenedConv={() => true} />);
+    // Its name is the model, then the word "Model".
+    const button = screen.getByRole('button', { name: /^Hoody Free .*Model$/ });
+    const other = /^(?!.*Hoody Free).*gpt-5.*Model$/i;
+    act(() => { choseModel('openai/gpt-5'); });
+    expect(button).toHaveAccessibleName(other);
+    type('Build the dashboard');
+    await act(async () => { fireEvent.click(sendBtn()); });
+    await vi.waitFor(() => expect(fs.starts).toEqual([['Build the dashboard', { agent: 'general', model: 'openai/gpt-5', strict: false, from: 'board' }]]), { timeout: 5000 });
+    act(() => { choseModel(providers.FREE); });
+    expect(button).toHaveAccessibleName(other);
+    fs.set({ k: 'none' });
+    expect(button).toHaveAccessibleName(/^Hoody Free .*Model$/);
+  });
+
+  it('pressed before the computer named its models, and it doesn’t have the chosen one: nothing goes out on another until that was said', async () => {
+    await cryptReady();
+    choseModel('openai/gpt-5');
+    const gate = deferred();
+    onFetch(async (c) => {
+      await gate.p;
+      if (/\/models(\?|$)/.test(c.url)) return { status: 200, body: { models: [{ spec: providers.FREE }] } };
+      if (/\/providers(\?|$)/.test(c.url)) return { status: 200, body: { providers: [{ id: 'hoody-ai', prefix: 'hoody-ai/', status: { state: 'ready', via: 'included', methods: [] } }] } };
+      return { status: 404, body: {} };
+    });
+    render(<Tile {...props(info())} onOpenedConv={() => true} />);
+    type('Build the dashboard');
+    await act(async () => { fireEvent.click(sendBtn()); });
+    await act(async () => { gate.res(); });
+    expect(await screen.findByText(/isn’t available on atlas, so this starts with Hoody Free/, undefined, { timeout: 5000 })).toBeInTheDocument();
+    expect(fs.starts).toEqual([]);
+    expect(box().value).toBe('Build the dashboard');
+    await act(async () => { fireEvent.click(sendBtn()); });
+    expect(fs.starts).toEqual([['Build the dashboard', { agent: 'general', model: providers.FREE, strict: false, from: 'board' }]]);
+  });
+
   it('Send starts the chat once on its computer and realm, with the General agent on the free model, Default approvals', async () => {
     render(<Tile {...props(info())} onOpenedConv={() => true} />);
     expect(fs.ats.at(-1)).toEqual({ computer: { project: 'p1', id: ID, name: 'atlas', server: 'n12' }, realm: 'global' });
     type('Build the dashboard');
     await act(async () => { fireEvent.click(sendBtn()); });
     expect(fs.starts).toEqual([['Build the dashboard', { agent: 'general', model: providers.FREE, strict: false, from: 'board' }]]);
+    expect(createBody('global', ID, { ...fs.starts[0]![1], helperGates: true })).toEqual({
+      realm: 'global', computer: ID, agent: 'general', model: providers.FREE, tool_mode: 'standard', dir_scope: 'home',
+      approval: { mode: 'default' }, helper_gates: true, expected_binding: { realm: 'global', computer: ID },
+    });
     // Starting: the words stay, Send waits, and a second press sends nothing.
     expect(screen.getByText(t('newConv.starting', { computer: 'atlas' }))).toBeInTheDocument();
     expect(box().value).toBe('Build the dashboard');

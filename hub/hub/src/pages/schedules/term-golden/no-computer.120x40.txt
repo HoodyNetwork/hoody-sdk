@@ -1,16 +1,16 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Schedules
- Computers             │
- Files                 │
- Bots                  │  · No computer selected
- Email               3 │    Pick a computer to see its schedules.
- Domains               │
- Board                 │    [Pick a computer]
+ Computers             │  Commands, web requests, scripts and agent tasks that run by themselves
+ Files                 │  at set times.
+ Bots                  │
+ Email               3 │
+ Domains               │  · No computer selected
+ Board                 │    Pick a computer to see its schedules.
  Demo                  │
- Vault                 │
+ Vault                 │    [Pick a computer]
                        │
 On atlas ▾             │
- Programs              │
+ Programs & apps       │
 ▌Schedules             │
  Scripts               │
  Logs                  │

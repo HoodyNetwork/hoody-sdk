@@ -67,11 +67,23 @@ export function useStandingPress(root: RefObject<HTMLElement | null>, onRefused?
   }, [root, ready]);
   // Known buttons are read in the next frame: a row that comes above the card moves it until the thread has scrolled back to its
   // end, which nobody sees.
+  const slides = useRef(new WeakSet<Animation>());
   const lookSoon = useCallback(() => {
     look('new');
     cancelAnimationFrame(frame.current);
-    frame.current = requestAnimationFrame(() => look('frame'));
-  }, [look]);
+    frame.current = requestAnimationFrame(() => {
+      look('frame');
+      // A log that follows its end slides its rows there by script (glide.ts), and such a slide tells the page nothing when it ends:
+      // the place read on the way would be the last one known, and a press long after it would pass for one on a button that just moved.
+      for (let el: Element | null = root.current; el; el = el.parentElement) {
+        for (const slide of el.getAnimations?.() ?? []) {
+          if (slide.playState !== 'running' || slides.current.has(slide)) continue;
+          slides.current.add(slide);
+          slide.finished.then(lookSoon, lookSoon);
+        }
+      }
+    });
+  }, [root, look]);
   // After every commit of the card: a button drawn, or ready again, stands from now on.
   useLayoutEffect(lookSoon);
   useEffect(() => {

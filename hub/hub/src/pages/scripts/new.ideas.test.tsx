@@ -87,9 +87,9 @@ describe('New script: more ideas under Pick an idea', () => {
     expect(fills.size).toBe(ALL.length);
   });
 
-  it('"+N more" says the assistant builds them, and opens the groups in order, each idea with its line', async () => {
+  it('"+N more" says the agent builds them, and opens the groups in order, each idea with its line', async () => {
     const { user } = await toIdeas();
-    expect(moreName()).toMatch(/assistant/);
+    expect(moreName()).toMatch(/built by the agent/);
     const menu = await openMore(user);
     const groups = within(menu).getAllByRole('group');
     expect(groups.map((g) => g.getAttribute('aria-label') ?? (g.getAttribute('aria-labelledby') ? document.getElementById(g.getAttribute('aria-labelledby')!)?.textContent : null))).toEqual(MORE_IDEAS.map((g) => s(`flow.what.${g.group}`)));

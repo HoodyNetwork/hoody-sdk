@@ -1,28 +1,36 @@
-// A page's FAQ: explanations live in a "Questions" section, the last thing on
-// the page; a dialog, card or empty state keeps one short line and a FaqLink.
-//   Faq      the section: closed, one row with the number of questions; open, one Disclosure per item (anchor `#faq-<id>`)
-//            under the items' headings. A `#faq-<id>` location opens it, and the landing opens, scrolls to and focuses the
-//            item it names. Every page starts with it closed.
-//   FaqLink  on the page: a link to the item's anchor when the item (or the closed row that holds it) can be reached;
-//            otherwise, and always inside an overlay, a peek (a Popover with the whole answer). Targets are found by their
-//            anchor id in the DOM, never through a registry, so a FaqLink works beside any archetype.
+// A page's questions and answers. They stand behind a small "?" in the page head, never at the end of a list or a page.
+//   Faq      put anywhere on the page: it draws nothing there and lends the nearest head (headQuestions.tsx) its "?". The
+//            press opens a panel at the page's side: one field that searches as one types and hands the words to the agent, and
+//            every question of the page, the one about what is in sight first. An answer opens under its question.
+//            A `#faq` or `#faq-<id>` location opens the panel too, once per history entry, and `#faq-<id>` with that answer
+//            open and in focus.
+//   FaqLink  on the page: a link to the question's anchor while the "?" can be reached; otherwise, and always inside an
+//            overlay, a peek (a Popover with the whole answer).
 // An answer is plain text. A blank line in it starts a new block: a paragraph, a list (every line starts "- ") or numbered
-// steps (every line starts "1. ", "2. "…); `**words**` are bold. The section and the peek draw them the same way.
-import { type MouseEvent, type ReactNode, useCallback, useContext, useEffect, useId, useRef, useState } from 'react';
-import { Button as AriaButton, Disclosure as AriaDisclosure, DisclosurePanel } from 'react-aria-components';
-import { useDisabledPressRef } from '../controls/disabledPress';
-import { Disclosure, type DisclosureProps } from '../controls/Disclosure';
-import { Link, type LinkProps } from '../controls/Link';
+// steps (every line starts "1. ", "2. "…); `**words**` are bold, `==words==` are marked. The panel draws the first paragraph as
+// the short answer (Answer.tsx); the peek and the terminal show the marked words in bold.
+import { type MouseEvent, type ReactNode, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Heading } from 'react-aria-components';
+import { useRouter } from '@tanstack/react-router';
+import { askOn, focusAskDock, openAskDock } from '../ask';
+import { Button, IconButton } from '../controls/Button';
 import { Icon } from '../icons';
+import { Link, type LinkProps } from '../controls/Link';
+import { SearchField } from '../forms/fields';
 import { useFaqHref, useFaqPush, useGo, useLandedMark, useLocationEntry, useLocationHash } from '../nav';
 import { Popover } from '../overlays/Popover';
-import { afterFrames, onOverlayClosed, onOverlaysIdle, overlaysBusy } from '../overlays/shared';
+import { Drawer } from '../overlays/Drawer';
+import { afterFrames, onOverlaysIdle, openCount, overlaysBusy, useCloseOnLeave, useIsPhone } from '../overlays/shared';
 import { motionOff } from '../perf';
 import strings from '../strings.en.json';
 import { useStrings } from '../strings';
-import { answerBlocks, boldRuns, groupsOf, isFaqHash, itemsOf, targetOf, validate } from './faq.pure';
-import { clearHere, markHere } from './hereMark';
+import { answerBlocks, boldRuns, findItems, groupsOf, isFaqHash, itemsOf, targetOf, validate } from './faq.pure';
+import { useQuestionsSlot } from './headQuestions';
 import { QuestionsAsideContext } from './questionsAside';
+import panelStrings from './questions.strings.en.json';
+import { Answer } from './Answer';
+import { Illustration } from '../illus/Illustration';
 import s from './Faq.module.css';
 
 export { isFaqHash };
@@ -33,7 +41,7 @@ export interface FaqItem {
   /** A question the person would ask; ends with "?". */
   q: string;
   /** The answer, plain text. A blank line starts a new block: a paragraph, a list (each line "- …") or steps (each line
-   *  "1. …"). `**words**` are bold. */
+   *  "1. …"). `**words**` are bold, `==words==` are marked. */
   a: string;
   /** One optional navigation link after the answer (program rules, a Guide topic). */
   action?: { label: string; href: LinkProps['href'] };
@@ -43,6 +51,22 @@ export interface FaqItem {
   /** The small heading it stands under ("Access"): questions with the same words are one group. A page gives every
    *  question one, or none. */
   group?: string;
+  /** The id of the page's part it is about: with that part in the middle of the window, this question stands first. */
+  near?: string;
+  /** The answer in full, in place of `a` in the panel: a hook, called only where the answer stands open, so it may read
+   *  prices and numbers. `a` stays what is searched and what a peek and the terminal show. */
+  useRich?: () => FaqRich;
+}
+
+export interface FaqRich {
+  /** The whole answer in a sentence; `==words==` are marked. */
+  short: string;
+  /** What else to know, written as `a` is; `==words==` are marked. */
+  text?: string;
+  /** Things compared: the first cell of a row names it. At most four columns, or it does not fit the panel. */
+  table?: { head: readonly string[]; rows: readonly (readonly string[])[] };
+  /** The one way on: the place in the Hub where it is done. */
+  act?: { label: string; href: LinkProps['href'] };
 }
 
 /** Descriptors only, never a ReactNode. An empty `items` throws in dev. */
@@ -50,24 +74,23 @@ export interface FaqSpec {
   items: readonly FaqItem[];
   /** Only the questions of this screen (FaqItem.on). Without it, every item. */
   on?: string;
-  /** `quiet`: a calmer well for a page that already leads with its own marks (Referrals): roomier question rows, the
-   *  question underlined in ink on hover and keyboard focus instead of the accent hover bar, a muted chevron while
-   *  closed. The open card keeps its ink bar.
-   *  `panel`: one more card on a page of cards (Models & keys, Rules & hooks): the title in a card title's type and at its
-   *  inset, the rows kept off the frame. Look only; the terminal draws the same questions. */
+  /** Answers that take the place of an item's own, by its id: where a screen can say the name of the computer it shows. */
+  answers?: Readonly<Record<string, string>>;
+  /** The page's name under "Questions", where the menu calls it otherwise than its own title does (Files, whose title is the
+   *  open folder). Left out: the title of the head. */
+  page?: string;
+  /** Kept for callers of the old section at the page's end: the panel has one look. */
   appearance?: 'quiet' | 'panel';
 }
 
 export interface FaqProps {
   /** Questions and answers for this page. */
   faq: FaqSpec;
-  /** Heading levels: the section title and its questions, one lower under group headings. 2 and 3 on a page root; 3 and 4
-   *  in a ListDetail list pane or inspector. */
+  /** Kept for callers of the old section: the panel brings its own heading levels. */
   titleLevel?: 2 | 3;
-  /** How often the section was asked for by something beside it (a settings rail's "Questions" entry): each new number
-   *  opens it. 0, the default: not yet. */
+  /** How often something beside it asked for the questions (a `?section=faq` link): each new number opens the panel. */
   asked?: number;
-  /** Extra class for the section (the archetype's width/placement). */
+  /** Kept for callers of the old section. */
   className?: string;
 }
 
@@ -120,288 +143,307 @@ function reachable(el: Element | null): el is HTMLElement {
   return el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
 }
 
-/** The question button of the item `id`, found by its anchor in the DOM. */
-function triggerOf(id: string): HTMLElement | null {
-  return document.getElementById(anchorId(id))?.querySelector<HTMLElement>('button[aria-expanded]') ?? null;
+/** The row of the question `id` in the open panel, found by its anchor in the DOM. */
+function rowOf(id: string): HTMLElement | null {
+  return document.getElementById(anchorId(id))?.querySelector<HTMLElement>('button') ?? null;
 }
 
-/** The closed "Questions" row that holds the item `id`: its anchor opens the section, so a link goes there. */
+/** The "?" that holds the item `id`: its anchor opens the panel, so a link goes there. */
 function foldOf(id: string): HTMLElement | null {
   return [...document.querySelectorAll<HTMLElement>('[data-faq-folded]')].find((el) => el.dataset.faqFolded?.split(' ').includes(id)) ?? null;
 }
 
-// ── "Here" mark and scroll ────────────────────────────────────────────────────────────
-
-// The "here" mark (markHere) is the page's one mark, shared with settings sections: hereMark.ts.
-
-/** The element the item scrolls in: the nearest ancestor that scrolls (overflow auto or scroll, with room), else the page's. */
-function scrollParentOf(el: HTMLElement): HTMLElement {
-  for (let p = el.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
-    const o = getComputedStyle(p).overflowY;
-    if ((o === 'auto' || o === 'scroll') && p.scrollHeight > p.clientHeight) return p;
-  }
-  return document.getElementById('hub-main') ?? (document.scrollingElement as HTMLElement | null) ?? document.documentElement;
-}
-
-/** Scrolls the item's scroller so its top sits at its scroll margin; no smooth scroll under reduced motion. */
-function scrollToItem(el: HTMLElement): void {
-  const parent = scrollParentOf(el);
-  const base = parent === document.documentElement || parent === document.scrollingElement ? 0 : parent.getBoundingClientRect().top;
-  const margin = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
-  const top = Math.max(0, parent.scrollTop + el.getBoundingClientRect().top - base - margin);
-  if (typeof parent.scrollTo === 'function') parent.scrollTo({ top, behavior: motionOff() ? 'auto' : 'smooth' });
-  else parent.scrollTop = top;
-}
-
-/** After a press opened the section, or a question of it, at the page's end: scrolls just far enough to show it whole, or
- *  from its row down when it is taller than the view. In view already, nothing moves. */
-function showOpened(el: HTMLElement | null): void {
-  if (!el) return;
-  const parent = scrollParentOf(el);
-  const base = parent === document.documentElement || parent === document.scrollingElement ? 0 : parent.getBoundingClientRect().top;
-  const box = el.getBoundingClientRect();
-  const end = base + parent.clientHeight - (parseFloat(getComputedStyle(parent).paddingBottom) || 0);
-  const margin = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
-  const by = Math.min(box.bottom + margin - end, box.top - base - margin);
-  if (by <= 0) return;
-  if (typeof parent.scrollTo === 'function') parent.scrollTo({ top: parent.scrollTop + by, behavior: motionOff() ? 'auto' : 'smooth' });
-  else parent.scrollTop += by;
-}
-
-/** On a page shorter than the window the section stands at the bottom edge, under the page's free height. An answer that
- *  opens there would push its own question up, away from the pointer: from the first one on the free height stays as it is
- *  (--faq-free, read by the layouts' margin above the section), and the page grows downwards. */
-function holdPlace(el: HTMLElement | null): void {
-  const host = el?.parentElement;
-  if (!el || !host) return;
-  // The margin is the section's own, or that of the box a layout wraps around it alone.
-  const free = parseFloat(getComputedStyle(el.previousElementSibling ? el : host).marginTop) || 0;
-  if (free > 0) host.style.setProperty('--faq-free', `${free}px`);
-}
-const letGo = (host: HTMLElement | null | undefined): void => void host?.style.removeProperty('--faq-free');
-
-// ── Landing ───────────────────────────────────────────────────────────────────────────
-
 /** Inside a dialog, drawer or sheet (the kit's, or any with the role). */
 const OVERLAY = '[role="dialog"], [role="alertdialog"], [data-hub-overlay]';
 
-/**
- * A kit modal still mounted may be closing, and one just unmounted has its focus restore a frame away (`overlaysBusy`):
- * React Aria lifts the page's hiding when the exit starts, but the modal's focus scope holds focus, and gives it back to the
- * opener, past the unmount. Nothing lands before then, observers included, whichever modal hid the target or sits above
- * it (landing is for the page: an overlay's FAQ is read through a FaqLink's peek); the idle signal and the overlay's close
- * notice bring the landing back.
- */
-const behindOverlay = (): boolean => overlaysBusy();
+// ── The panel ─────────────────────────────────────────────────────────────────────────
 
+/** From so many questions on they stand under their headings. */
+const GROUPED = 7;
 
-/** List expandable questions and support links to individual answers. */
-export function Faq({ faq, titleLevel = 2, asked = 0, className }: FaqProps) {
+/** The question about the part of the page that is in the middle of the window. */
+function inSight(items: readonly FaqItem[]): string | undefined {
+  const middle = window.innerHeight / 2;
+  return items.find(({ near }) => {
+    const r = near === undefined ? undefined : document.getElementById(near)?.getBoundingClientRect();
+    return r !== undefined && r.top <= middle && r.bottom >= middle;
+  })?.id;
+}
+
+/** The name of the page or pane whose head holds the "?". */
+function pageOf(slot: HTMLElement | null): string {
+  for (let up = slot?.parentElement, n = 0; up && n < 6; up = up.parentElement, n += 1) {
+    const title = up.querySelector('h1, h2')?.textContent?.trim();
+    if (title) return title;
+  }
+  return '';
+}
+
+/** A question, and its answer under it. */
+function Question({ item, isOpen, onPress, onGo }: { item: FaqItem; isOpen: boolean; onPress: () => void; onGo: (e: MouseEvent, href: string) => void }): ReactNode {
+  const id = anchorId(item.id);
+  // Drawn from the first opening on: closing it is as soft as opening it.
+  const [drawn, setDrawn] = useState(isOpen);
+  if (isOpen && !drawn) setDrawn(true);
+  // Opened by a press near the panel's end, its answer comes into sight as it unfolds.
+  const card = useRef<HTMLLIElement>(null);
+  const was = useRef(isOpen);
+  useEffect(() => {
+    if (was.current === isOpen) return;
+    was.current = isOpen;
+    if (!isOpen) return;
+    const timer = window.setTimeout(() => card.current?.scrollIntoView({ block: 'nearest', behavior: motionOff() ? 'auto' : 'smooth' }), 200);
+    return () => window.clearTimeout(timer);
+  }, [isOpen]);
+  return (
+    <li ref={card} id={id} className={s.item} data-open={isOpen ? '' : undefined}>
+      <Heading level={4} className={s.asked}>
+        <button type="button" className={s.row} aria-expanded={isOpen} aria-controls={`${id}-answer`} onClick={onPress}>
+          <span>{item.q}</span>
+          <Icon name="chevron-down" size="sm" />
+        </button>
+      </Heading>
+      <div id={`${id}-answer`} className={s.fold} inert={!isOpen}>
+        <div className={s.folded}>{drawn && <div className={s.under}><Answer item={item} onGo={onGo} /></div>}</div>
+      </div>
+    </li>
+  );
+}
+
+/** The panel with the questions. */
+function Questions({ items, page, about, landing, call, isOpen, close }: {
+  items: readonly FaqItem[]; page: string; about?: string; landing: string | null; call: number; isOpen: boolean; close: () => void;
+}): ReactNode {
+  const t = useStrings(strings);
+  const p = useStrings(panelStrings);
+  const aside = useContext(QuestionsAsideContext);
+  const phone = useIsPhone();
+  const [query, setQuery] = useState('');
+  const field = useRef<HTMLInputElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const words = query.trim();
+  const found = useMemo(() => findItems(items, query), [items, query]);
+  // Asked for by a link, that one is open; else the one about what is in sight, or the first: one sees what an answer is like.
+  const [first] = useState(() => (landing === null ? inSight(items) : undefined));
+  const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set([landing ?? first ?? items[0]!.id]));
+  const lead = words === '' ? items.find((i) => i.id === first) : undefined;
+  const rest = lead ? found.filter((i) => i !== lead) : found;
+  const groups: ReturnType<typeof groupsOf> = [
+    ...(lead ? [{ title: p('sight'), items: [lead] }] : []),
+    ...(words === '' && items.length >= GROUPED ? groupsOf(rest) : [{ items: [...rest] }]).map((g) => (lead && g.title === undefined ? { ...g, title: p('more') } : g)),
+  ];
+
+  // A question a link asked for takes the keyboard. The list gives it to the field, but on a phone, where the keys would cover
+  // the questions. A page that has just loaded puts the focus on its title a moment later, so a second look follows; it leaves
+  // the keyboard where it is as long as that is somewhere in the panel.
+  const calls = useRef(call);
+  useEffect(() => {
+    if (!isOpen) return;
+    // A link to a question while the panel stands open: the question opens there, whatever was searched or folded.
+    const again = calls.current !== call;
+    calls.current = call;
+    if (again && landing === null) return;
+    if (again && landing !== null) {
+      setQuery('');
+      setOpened((was) => new Set([...was, landing]));
+    }
+    const take = (stay: Element | null | undefined) => {
+      const row = landing === null ? null : rowOf(landing);
+      const at = row ?? (phone ? null : field.current);
+      const now = document.activeElement;
+      if (!at || now === at || stay?.contains(now)) return;
+      at.focus({ preventScroll: true });
+      row?.closest('li')?.scrollIntoView({ block: 'nearest' });
+    };
+    const frames = afterFrames(() => take(again ? null : list.current));
+    const later = window.setTimeout(() => take(list.current?.closest('[role="dialog"]')), 400);
+    return () => { frames(); window.clearTimeout(later); };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- as the panel opens, and at each link to a question
+  }, [isOpen, call]);
+
+  const toggle = (id: string) => setOpened((was) => {
+    const next = new Set(was);
+    if (!next.delete(id)) next.add(id);
+    return next;
+  });
+  const ask = (text: string) => {
+    close();
+    afterFrames(() => {
+      openAskDock(text || undefined);
+      focusAskDock();
+    });
+  };
+  // The answer sends the person on: first the panel goes, then they do, so a window opened there never stands on it.
+  const leave = useGo();
+  const go = (e: MouseEvent, href: string) => {
+    if (!plain(e) || !routed(href)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    close();
+    afterFrames(() => leave(href));
+  };
+  const canAsk = askOn();
+  const foot = aside || canAsk ? (
+    <div className={s.team} data-questions-team="">
+      {canAsk && <Button size="sm" variant="secondary" icon="bot" onPress={() => ask('')}>{t('faq.ask')}</Button>}
+      {aside}
+    </div>
+  ) : undefined;
+  const body = (
+    <div className={s.list} ref={list}>
+      <div className={s.find}>
+        <SearchField
+          inputRef={field}
+          label={canAsk ? p('field') : t('faq.search')}
+          placeholder={canAsk ? p('field') : t('faq.search')}
+          value={query}
+          onChange={(v) => { setQuery(v); list.current?.scrollIntoView({ block: 'start' }); }}
+          onSubmit={() => { if (words && found.length > 0) { setOpened((was) => new Set([...was, found[0]!.id])); rowOf(found[0]!.id)?.focus(); } else if (canAsk && words) ask(words); }}
+          width="full"
+        />
+      </div>
+      {about && words === '' && <p className={s.about}>{about}</p>}
+      <div role="status" aria-live="polite" hidden={found.length > 0}>
+        {found.length === 0 && <p className={s.none}>{t(canAsk ? 'faq.noneAsk' : 'faq.none')}</p>}
+      </div>
+      {groups.map((g, i) => g.items.length > 0 && (
+        <section key={g.title ?? i} className={s.group}>
+          {g.title !== undefined && <Heading level={3} className={s.groupTitle}>{g.title}</Heading>}
+          <ul className={s.rows}>
+            {g.items.map((q) => <Question key={q.id} item={q} isOpen={opened.has(q.id)} onPress={() => toggle(q.id)} onGo={go} />)}
+          </ul>
+        </section>
+      ))}
+      {canAsk && words !== '' && (
+        <button type="button" className={s.askRow} onClick={() => ask(words)}>
+          <Icon name="bot" size="sm" />
+          <span>{p('askThis', { words })}</span>
+          <Icon name="arrow-right" size="sm" />
+        </button>
+      )}
+    </div>
+  );
+  return (
+    <Drawer
+      isOpen={isOpen}
+      onOpenChange={(open) => { if (!open) close(); }}
+      title={t('faq.title')}
+      subtitle={page || undefined}
+      figure={<span data-questions-bot=""><Illustration name="newbot" px={64} /></span>}
+      size="sm"
+      resizeKey="kit-questions"
+      overlayId="questions"
+      className={s.panel}
+      // On a phone the panel fills the screen: the arrow leads back to the page too.
+      {...(phone ? { onBack: close, backLabel: p('backToPage') } : {})}
+      footer={foot}
+    >
+      {body}
+    </Drawer>
+  );
+}
+
+/** The panel of a page that drew itself anew while it stood open (its first list came in): the next one goes on from it. Only in the
+ *  same Hub: a test's page has a router of its own and starts shut. */
+let handed: { hub: unknown; path: string; ids: string; landing: string | null; at: number } | null = null;
+
+/** The page's questions behind the "?" of the nearest head. */
+export function Faq({ faq, asked = 0 }: FaqProps) {
   const items = itemsOf(faq);
   if (import.meta.env.DEV) validate(items);
   const t = useStrings(strings);
-  const aside = useContext(QuestionsAsideContext);
+  const home = useRef<HTMLSpanElement>(null);
+  const slot = useQuestionsSlot(home);
   const hash = useLocationHash();
   const entry = useLocationEntry();
-  const titleId = useId();
-  const countId = useId();
-  const section = useRef<HTMLElement>(null);
-  const toggle = useDisabledPressRef<HTMLButtonElement>();
-  const triggers = useRef(new Map<string, HTMLButtonElement>());
-  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
-  const ids = items.map((i) => i.id).join('|');
-  const target = targetOf(hash);
-  const key = `${entry}|${hash}`;
-  // The section starts closed. A location naming it or one of its questions opens it, once per history entry (so the
-  // person can close it again there), Back to one included; so does each press of a settings rail's entry (`asked`).
-  const [shown, setShown] = useState(false);
-  const names = target !== null && (target.kind === 'section' || items.some((i) => i.id === target.id)) ? key : null;
-  const [opened, setOpened] = useState<{ by: string | null; asked: number }>({ by: null, asked: 0 });
-  if (opened.by !== names || opened.asked !== asked) {
-    setOpened({ by: names, asked });
-    if ((names !== null && names !== opened.by) || asked !== opened.asked) setShown(true);
-  }
-  const press = (isOpen: boolean) => {
-    setShown(isOpen);
-    if (isOpen) afterFrames(() => showOpened(section.current));
-    else letGo(section.current?.parentElement);
-  };
-  // The held height is that view's and that window's: another view of the page (its address, its questions), another
-  // window size, or the section's end lets it go.
-  useEffect(() => {
-    const host = section.current?.parentElement;
-    const release = () => letGo(host);
-    window.addEventListener('resize', release);
-    return () => {
-      window.removeEventListener('resize', release);
-      release();
-    };
-  }, [ids, entry]);
-  // Without a history key (a router that gives none) the section remembers for itself.
-  const own = useRef<string | null>(null);
-  // The mark lives on the history entry itself (its state), however many entries the person has been through.
   const mark = useLandedMark();
-  const landed = () => (entry ? mark.has(hash) : own.current === key);
-  // What the current entry has already done: scrolled and marked once, however often the retry runs.
-  const placed = useRef<string | null>(null);
+  const [open, setOpen] = useState(false);
+  const [landing, setLanding] = useState<string | null>(null);
+  const [opening, setOpening] = useState(0);
+  const [call, setCall] = useState(0);
+  // Another page, or a window that opens, closes the panel. A page that only writes its own address anew (Files names its
+  // folder there as it loads) does not.
+  const router = useRouter({ warn: false });
+  const path = useRef('');
+  const pathNow = () => router?.history.location.pathname ?? '';
+  useCloseOnLeave(open, () => {
+    if (pathNow() !== path.current) return setOpen(false);
+    // The panel itself is one drawer.
+    afterFrames(() => { if (openCount('drawer') - 1 + openCount('over') + openCount('dialog') > 0) setOpen(false); });
+  });
 
-  const setItemOpen = useCallback((id: string, isOpen: boolean) => {
-    setOpen((cur) => {
-      if (cur.has(id) === isOpen) return cur;
-      const next = new Set(cur);
-      if (isOpen) next.add(id);
-      else next.delete(id);
-      return next;
-    });
-  }, []);
-
-  // One attempt at landing, always the latest closure (the observers and the overlay notice call through the ref).
-  const attempt = useRef<() => void>(() => undefined);
-  attempt.current = () => {
-    if (!target || landed()) return;
-    if (target.kind === 'section') {
-      const el = section.current;
-      if (!reachable(el) || behindOverlay()) return;
-      if (placed.current !== key) {
-        placed.current = key;
-        scrollToItem(el);
-        markHere(el);
-      }
-      const head = el.querySelector<HTMLElement>('[data-faq-title]');
-      head?.focus({ preventScroll: true });
-      if (head && document.activeElement === head) {
-        if (entry) mark.set(hash);
-        else own.current = key;
-      }
-      return;
-    }
-    const trigger = triggers.current.get(target.id);
-    // An unknown id does nothing and leaves the URL; an unreachable target waits (never reveals a hidden pane itself).
-    if (!trigger || !reachable(trigger) || behindOverlay()) return;
-    const root = document.getElementById(anchorId(target.id));
-    if (!root) return;
-    setItemOpen(target.id, true);
-    if (placed.current !== key) {
-      placed.current = key;
-      scrollToItem(root);
-      markHere(root);
-    }
-    trigger.focus({ preventScroll: true });
-    // Landed only when the question really has focus (an overlay's focus restore may still be on its way).
-    if (document.activeElement === trigger) {
-      if (entry) mark.set(hash);
-      else own.current = key;
-    }
+  // A location naming the questions, or one of them, opens the panel once per history entry: Back to it does not open it
+  // again over what the person went back for. It waits for a head to stand in, and for a window that is still closing.
+  const target = targetOf(hash);
+  const names = target !== null && (target.kind === 'section' || items.some((i) => i.id === target.id)) ? `${entry}|${hash}` : null;
+  const done = useRef<string | null>(null);
+  // A page without a head to lend it to keeps its "?" where the questions stand: they can always be reached.
+  const [lost, setLost] = useState(false);
+  useEffect(() => {
+    if (slot) return setLost(false);
+    const timer = window.setTimeout(() => setLost(true), 300);
+    return () => window.clearTimeout(timer);
+  }, [slot]);
+  const ready = slot !== null || lost;
+  const show = (id: string | null) => {
+    path.current = pathNow();
+    // Opened anew it starts with the list, not with the answer that was read last.
+    if (!now.current.open) setOpening((n) => n + 1);
+    setLanding(id);
+    setCall((n) => n + 1);
+    setOpen(true);
   };
-
-  // Retry while the entry is pending: on every render that changes the items or an item's open state (the disclosure's
-  // expand commit), on size and visibility changes of the target and its scroller (a list shown at a wider width, a pane
-  // revealed by CSS alone), and when a kit overlay has finished closing (a modal that was hiding the page).
+  const ids = items.map((i) => i.id).join(' ');
+  const now = useRef({ open, landing, ids });
+  now.current = { open, landing, ids };
+  // What a location asked for, until it is shown: a page may write its address anew, without the anchor, before its head stands.
+  const due = useRef<{ id: string | null } | null>(null);
   useEffect(() => {
-    if (!target || landed()) return;
-    attempt.current();
-    if (landed()) return;
-    const cleanups: Array<() => void> = [];
-    let pendingFrames: (() => void) | null = null;
-    const retry = () => attempt.current();
-    cleanups.push(
-      onOverlayClosed(() => {
-        pendingFrames?.();
-        pendingFrames = afterFrames(retry);
-      }),
-    );
-    cleanups.push(() => pendingFrames?.());
-    // The gate above may hold the first attempt (or any later one): it ends here, even for a section drawn inside the window.
-    cleanups.push(onOverlaysIdle(retry));
-    const watched = target.kind === 'item' ? document.getElementById(anchorId(target.id)) : section.current;
-    if (watched) {
-      if (typeof ResizeObserver === 'function') {
-        const ro = new ResizeObserver(retry);
-        ro.observe(watched);
-        const parent = scrollParentOf(watched);
-        if (parent !== watched) ro.observe(parent);
-        cleanups.push(() => ro.disconnect());
-      }
-      if (typeof IntersectionObserver === 'function') {
-        const io = new IntersectionObserver(retry);
-        io.observe(watched);
-        cleanups.push(() => io.disconnect());
-      }
+    if (names !== null && done.current !== names && !(entry && mark.has(hash))) {
+      done.current = names;
+      if (entry) mark.set(hash);
+      due.current = { id: target?.kind === 'item' ? target.id : null };
     }
-    return () => cleanups.forEach((c) => c());
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `attempt` and `landed` read the latest render through refs
-  }, [hash, entry, ids, open, shown]);
-
-  // The mark belongs to the section: it goes with it. The section is read when the effect runs: by the time the cleanup
-  // runs React has already let go of the ref, so a read then would leave the mark and its timer behind.
-  useEffect(() => {
-    const host = section.current;
-    return () => {
-      clearHere(host ?? null);
+    if (!due.current || !ready) return;
+    const land = () => {
+      const asks = due.current;
+      due.current = null;
+      if (asks) show(asks.id);
     };
+    // The panel itself is open: it shows what is asked for, it does not wait for itself.
+    if (now.current.open || !overlaysBusy()) return land();
+    return onOverlaysIdle(land);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `names` stands for the location
+  }, [names, ready]);
+  useLayoutEffect(() => {
+    const from = handed;
+    handed = null;
+    if (from && from.hub === router && from.ids === now.current.ids && from.path === pathNow() && performance.now() - from.at < 500) show(from.landing);
+    return () => {
+      const last = now.current;
+      handed = last.open ? { hub: router, path: path.current, ids: last.ids, landing: last.landing, at: performance.now() } : null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as this one comes and goes
   }, []);
+  const seen = useRef(0);
+  useLayoutEffect(() => {
+    if (asked === seen.current) return;
+    seen.current = asked;
+    if (asked > 0) show(null);
+  }, [asked]);
 
-  const H = `h${titleLevel}` as 'h2' | 'h3';
-  const GroupH = `h${titleLevel + 1}` as 'h3' | 'h4';
-  const groups = groupsOf(items);
-  const grouped = groups.some((g) => g.title !== undefined);
-  // Without headings: two halves from four questions on, side by side where the card is wide, else one list.
-  const half = Math.ceil(items.length / 2);
-  const columns: ReturnType<typeof groupsOf> = grouped || items.length < 4 ? groups : [{ items: items.slice(0, half) }, { items: items.slice(half) }];
-  const question = (item: FaqItem, level: DisclosureProps['level']) => (
-    <Disclosure
-      key={item.id}
-      id={anchorId(item.id)}
-      level={level}
-      title={item.q}
-      className={s.item}
-      isExpanded={open.has(item.id)}
-      onExpandedChange={(isOpen) => {
-        if (isOpen) holdPlace(section.current);
-        setItemOpen(item.id, isOpen);
-        if (isOpen) afterFrames(() => showOpened(document.getElementById(anchorId(item.id))));
-      }}
-      triggerRef={(el) => {
-        if (el) triggers.current.set(item.id, el);
-        else triggers.current.delete(item.id);
-      }}
-    >
-      <div className={s.body}>
-        <FaqAnswer text={item.a} />
-        {item.action && (
-          <Link variant="nav" href={item.action.href} iconEnd="chevron-right">
-            {item.action.label}
-          </Link>
-        )}
-      </div>
-    </Disclosure>
+  if (items.length === 0) return null;
+  const button = (
+    <>
+      <IconButton icon="help" variant="secondary" label={t('faq.title')} aria-haspopup="dialog" aria-expanded={open} data-faq-folded={ids} onPress={() => (open ? setOpen(false) : show(null))} />
+      <Questions key={opening} call={call} items={items} page={open ? faq.page ?? pageOf(slot) : ''} about={slot?.dataset.about} landing={landing} isOpen={open} close={() => setOpen(false)} />
+    </>
   );
   return (
-    <section id="faq" ref={section} className={[s.faq, faq.appearance === 'quiet' ? s.quiet : faq.appearance === 'panel' ? s.panel : '', className].filter(Boolean).join(' ')} aria-labelledby={titleId}>
-      <AriaDisclosure isExpanded={shown} onExpandedChange={press} className={s.fold}>
-        {/* The whole row is the press area. The number stands beside the heading, so the heading reads "Questions". */}
-        <div className={s.title} data-faq-folded={shown ? undefined : items.map((i) => i.id).join(' ')}>
-          <H id={titleId} className={s.heading}>
-            <AriaButton ref={toggle} slot="trigger" className={s.toggle} data-faq-title="" aria-describedby={countId}>
-              <Icon name="chevron-right" size="sm" className={s.chevron} />
-              {t('faq.title')}
-            </AriaButton>
-          </H>
-          <span id={countId} className={s.count}>{items.length}</span>
-          {shown && aside && <div className={s.aside}>{aside}</div>}
-        </div>
-        <DisclosurePanel className={s.panelBody}>
-          <div className={s.groups} data-groups={columns.length} data-plain={grouped ? undefined : ''}>
-            {columns.map((g, i) => (
-              <div key={g.title ?? i} className={s.group}>
-                {g.title !== undefined && <GroupH className={s.groupTitle}>{g.title}</GroupH>}
-                <div className={s.list}>{g.items.map((item) => question(item, (titleLevel + (grouped ? 2 : 1)) as 3 | 4 | 5))}</div>
-              </div>
-            ))}
-          </div>
-        </DisclosurePanel>
-      </AriaDisclosure>
-    </section>
+    <>
+      <span ref={home} hidden data-faq-home="" />
+      {slot ? createPortal(button, slot) : lost && <div className={s.alone}>{button}</div>}
+    </>
   );
 }
 
@@ -432,7 +474,7 @@ export function FaqLink({ item, children }: FaqLinkProps): ReactNode {
   const onPressCapture = (e: MouseEvent<HTMLSpanElement>) => {
     if (!plain(e)) return;
     const from = e.target instanceof Element ? e.target : null;
-    const mode = from?.closest(OVERLAY) ? 'overlay' : reachable(triggerOf(item.id)) || reachable(foldOf(item.id)) ? null : 'page';
+    const mode = from?.closest(OVERLAY) ? 'overlay' : reachable(foldOf(item.id)) ? null : 'page';
     if (!mode && !atAnchor) return;
     e.preventDefault();
     e.stopPropagation();

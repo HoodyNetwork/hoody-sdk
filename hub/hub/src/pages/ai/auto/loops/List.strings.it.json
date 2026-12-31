@@ -29,7 +29,7 @@
   "runs.only_other": "{{count}} esecuzioni",
   "spent.free": "Niente",
   "spent.none": "Ancora niente",
-  "spent.small": "Meno di 0,01\u00a0$",
+  "spent.small": "Meno di 0,01 $",
   "chat.untitled": "Chat senza titolo",
   "chat.unread": "Chat {{id}}",
   "st.running": "Attivo",
@@ -72,5 +72,7 @@
   "stop.predicate_error": "non è stato possibile verificare la condizione di arresto",
   "more": "Cicli, attività e workflow",
   "d.kept": "Quanto dura",
+  "d.said": "Cosa gli viene detto ogni volta",
+  "d.runs": "Quando si avvia",
   "d.pausedNext": "Se nessuno tiene aperta la chat, la chat potrebbe essere chiusa e il ciclo termina."
 }

@@ -10,6 +10,7 @@ import './fixtures';
 import { changeKvmComputer, kvmLog, kvmReadGate, lifecycleLog, resetKvmFixtures } from './fixtures.kvm';
 import { kvmSet } from './kvm';
 import page from './page';
+import { interpolate } from '@kit';
 import strings from './strings.en.json';
 
 const WAIT = { timeout: 10000 };
@@ -17,7 +18,8 @@ const say = (key: keyof typeof strings, vars: Record<string, string | number> = 
   Object.entries(vars).reduce((s, [k, v]) => s.replaceAll(`{{${k}}}`, String(v)), strings[key]);
 const ATLAS = fixtureWorld.current.id;
 const atlas = { name: 'atlas' };
-const theSwitch = () => screen.findByRole('switch', { name: strings['kvm.switch'] }, WAIT);
+const switchName = interpolate(strings['kvm.switch'], atlas);
+const theSwitch = () => screen.findByRole('switch', { name: switchName }, WAIT);
 
 beforeEach(() => {
   resetKvmFixtures();
@@ -33,7 +35,7 @@ describe('This computer: the switch', () => {
     await userEvent.click(sw);
     await waitFor(() => expect(kvmLog).toEqual([{ id: ATLAS, kvm: true }]), WAIT);
     expect(await screen.findByText(say('kvm.done.on', atlas), undefined, WAIT)).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByRole('switch', { name: strings['kvm.switch'] })).toBeChecked(), WAIT);
+    await waitFor(() => expect(screen.getByRole('switch', { name: switchName })).toBeChecked(), WAIT);
     expect(lifecycleLog).toEqual([]);
     await userEvent.click(screen.getByRole('button', { name: strings['kvm.start'] }));
     await waitFor(() => expect(lifecycleLog).toEqual([{ id: ATLAS, op: 'start' }]), WAIT);
@@ -44,6 +46,7 @@ describe('This computer: the switch', () => {
     await renderPage(page, { state: 'kvm-running' });
     await userEvent.click(await theSwitch());
     const dialog = await screen.findByRole('alertdialog', { name: say('kvm.ask.stopOn.title', atlas) }, WAIT).catch(() => screen.findByRole('dialog', { name: say('kvm.ask.stopOn.title', atlas) }, WAIT));
+    expect(dialog).toHaveTextContent(interpolate(strings['kvm.ask.stopOn.title'], atlas));
     expect(kvmLog).toEqual([]);
     expect(lifecycleLog).toEqual([]);
     await userEvent.click(within(dialog).getByRole('button', { name: strings['kvm.ask.stop.go'] }));
@@ -63,7 +66,7 @@ describe('This computer: the switch', () => {
     // Elsewhere, the computer was stopped and KVM turned on; the list reads it.
     changeKvmComputer(ATLAS, { status: 'stopped', kvm: true });
     await computersList.invalidate();
-    await waitFor(() => expect(screen.getByRole('switch', { name: strings['kvm.switch'] })).toBeChecked(), WAIT);
+    await waitFor(() => expect(screen.getByRole('switch', { name: switchName })).toBeChecked(), WAIT);
     await userEvent.click(within(dialog).getByRole('button', { name: strings['kvm.ask.stop.go'] }));
     await waitFor(() => expect(screen.queryByText(say('kvm.ask.stopOn.title', atlas))).toBeNull(), WAIT);
     expect(lifecycleLog).toEqual([]);
@@ -73,6 +76,7 @@ describe('This computer: the switch', () => {
   it('turning off answered by a 403 with no code: words that cover both the right and holding the server', async () => {
     await renderPage(page, { state: 'kvm-forbidden-off' });
     await userEvent.click(await theSwitch());
+    expect(await screen.findByText(interpolate(strings['kvm.ask.off.title'], atlas), undefined, WAIT)).toBeInTheDocument();
     await userEvent.click(await screen.findByRole('button', { name: strings['kvm.ask.off.go'] }, WAIT));
     expect(await screen.findByText(strings['kvm.err.forbidden'], undefined, WAIT)).toBeInTheDocument();
     expect(strings['kvm.err.forbidden']).toMatch(/owner/);
@@ -121,7 +125,7 @@ describe('This computer: the switch', () => {
     await userEvent.click(screen.getByRole('button', { name: /check again/i }));
     await waitFor(() => expect(screen.queryByText(say('kvm.held.on', atlas))).toBeNull(), WAIT);
     expect(heldChanges(lifecycleLock.lock)).toEqual([]);
-    await waitFor(() => expect(screen.getByRole('switch', { name: strings['kvm.switch'] })).toBeChecked(), WAIT);
+    await waitFor(() => expect(screen.getByRole('switch', { name: switchName })).toBeChecked(), WAIT);
     expect(kvmLog).toHaveLength(1);
   });
 
@@ -176,7 +180,7 @@ describe('This computer: the switch', () => {
   ] as const)('%s: turning on is refused here with the reason, and no switch is offered', async (state, why) => {
     await renderPage(page, { state });
     expect(await screen.findByText(strings[why], undefined, WAIT)).toBeInTheDocument();
-    expect(screen.queryByRole('switch', { name: strings['kvm.switch'] })).toBeNull();
+    expect(screen.queryByRole('switch', { name: switchName })).toBeNull();
   });
 
   it('expired with KVM on: turning off is still offered', async () => {
@@ -195,47 +199,60 @@ describe('This computer: the switch', () => {
 describe('KVM on computers', () => {
   it('lists every computer with what it can do (All realms: every realm\'s computers): on, off, shared dash', async () => {
     await renderPage(page, { state: 'kvm-tab', path: '/vms?view=kvm', realm: 'all' });
-    const table = await screen.findByRole('table', { name: strings['kvm.tab.label'] }, WAIT);
-    const row = (name: string) => within(table).getByText(name).closest('tr') as HTMLElement;
+    const table = await screen.findByRole('list', { name: strings['kvm.tab.label'] }, WAIT);
+    const row = (name: string) => within(table).getByText(name).closest('li') as HTMLElement;
     await within(table).findByText('cedar', undefined, WAIT);
     expect(within(row('atlas')).getByText(strings['kvm.pill.on'])).toBeInTheDocument();
     expect(within(row('granite')).getByText(strings['kvm.pill.on'])).toBeInTheDocument();
     expect(within(row('cedar')).getByText(strings['kvm.pill.off'])).toBeInTheDocument();
-    // Shared row does not repeat "No: shared server" when Server already says Shared, and offers no row actions.
-    expect(within(row('harbor')).getByText('—')).toBeInTheDocument();
-    expect(within(row('harbor')).queryByRole('button', { name: 'Row actions' })).toBeNull();
-    // Actions sit consistently in each row's ⋯ menu.
-    await userEvent.click(within(row('cedar')).getByRole('button', { name: 'Row actions' }));
-    expect(await screen.findByRole('menuitem', { name: say('kvm.tab.onFor', { name: 'cedar' }) }, WAIT)).toBeInTheDocument();
-    await userEvent.keyboard('{Escape}');
-    await userEvent.click(within(row('atlas')).getByRole('button', { name: 'Row actions' }));
-    expect(await screen.findByRole('menuitem', { name: say('kvm.tab.openFor', atlas) }, WAIT)).toBeInTheDocument();
-    await userEvent.keyboard('{Escape}');
-    // The VMs list is not drawn in this view.
-    expect(screen.queryByText(strings['host.title'])).toBeNull();
+    // Computers on a shared server can never run VMs: one sentence names them, with no row and nothing to press.
+    expect(within(table).queryByText('harbor')).toBeNull();
+    expect(screen.getByText((words) => words.includes('harbor') && !words.includes('atlas'))).toBeInTheDocument();
+    expect(within(row('cedar')).getByRole('button', { name: say('kvm.tab.onFor', { name: 'cedar' }) })).toBeInTheDocument();
+    expect(within(row('atlas')).getByRole('button', { name: say('kvm.tab.openFor', atlas) })).toBeInTheDocument();
+    expect(within(row('atlas')).getByRole('button', { name: new RegExp(`^${say('kvm.tab.offFor', atlas)}`) })).toBeInTheDocument();
+    // It is a window over the page: the list is in it.
+    expect(screen.getByRole('dialog', { name: strings['view.kvm'] })).toContainElement(table);
   });
 
   it('a computer being copied or claimed reads as starting, as on the Computers page, not as needing a look', async () => {
     changeKvmComputer(fixtureWorld.computer('cedar').id, { status: 'copying' });
     changeKvmComputer(fixtureWorld.computer('granite').id, { status: 'claiming' });
     await renderPage(page, { state: 'kvm-tab', path: '/vms?view=kvm', realm: 'all' });
-    const table = await screen.findByRole('table', { name: strings['kvm.tab.label'] }, WAIT);
+    const table = await screen.findByRole('list', { name: strings['kvm.tab.label'] }, WAIT);
     await within(table).findByText('cedar', undefined, WAIT);
     for (const name of ['cedar', 'granite']) {
-      const row = within(table).getByText(name).closest('tr') as HTMLElement;
+      const row = within(table).getByText(name).closest('li') as HTMLElement;
       expect(within(row).getByText(strings['kvm.status.starting'])).toBeInTheDocument();
       expect(within(row).queryByText(strings['kvm.status.other'])).toBeNull();
     }
   });
 
+  it('the open computer asks once: the switch under the window opens no second question', async () => {
+    await renderPage(page, { state: 'kvm-tab', path: '/vms?view=kvm' });
+    const table = await screen.findByRole('list', { name: strings['kvm.tab.label'] }, WAIT);
+    const row = (await within(table).findByText('atlas', undefined, WAIT)).closest('li') as HTMLElement;
+    await userEvent.click(await within(row).findByRole('button', { name: new RegExp(`^${say('kvm.tab.offFor', atlas)}`) }, WAIT));
+    const title = say('kvm.ask.stopOff.title', atlas);
+    await screen.findAllByText(title, undefined, WAIT);
+    await new Promise((r) => setTimeout(r, 100));
+    expect(screen.getAllByText(title)).toHaveLength(1);
+    // Its yes stops the computer once, and no second question stays behind it.
+    await userEvent.click(screen.getByRole('button', { name: strings['kvm.ask.stop.go'] }));
+    await waitFor(() => expect(lifecycleLog.length).toBeGreaterThan(0), WAIT);
+    await waitFor(() => expect(screen.queryAllByText(title)).toHaveLength(0), WAIT);
+    await new Promise((r) => setTimeout(r, 300));
+    expect(lifecycleLog).toEqual([{ id: ATLAS, op: 'stop' }]);
+    expect(kvmLog).toEqual([]);
+  });
+
   it("a row's Turn on KVM runs the flow for that computer: a stopped one changes at once", async () => {
     await renderPage(page, { state: 'kvm-tab', path: '/vms?view=kvm' });
-    const table = await screen.findByRole('table', { name: strings['kvm.tab.label'] }, WAIT);
-    const cedarRow = (await within(table).findByText('cedar', undefined, WAIT)).closest('tr') as HTMLElement;
-    await userEvent.click(within(cedarRow).getByRole('button', { name: 'Row actions' }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: say('kvm.tab.onFor', { name: 'cedar' }) }, WAIT));
+    const table = await screen.findByRole('list', { name: strings['kvm.tab.label'] }, WAIT);
+    const cedarRow = (await within(table).findByText('cedar', undefined, WAIT)).closest('li') as HTMLElement;
+    await userEvent.click(within(cedarRow).getByRole('button', { name: say('kvm.tab.onFor', { name: 'cedar' }) }));
     const cedar = fixtureWorld.computer('cedar').id;
     await waitFor(() => expect(kvmLog).toEqual([{ id: cedar, kvm: true }]), WAIT);
-    await waitFor(() => expect(within(within(table).getByText('cedar').closest('tr') as HTMLElement).getByText(strings['kvm.pill.on'])).toBeInTheDocument(), WAIT);
+    await waitFor(() => expect(within(within(table).getByText('cedar').closest('li') as HTMLElement).getByText(strings['kvm.pill.on'])).toBeInTheDocument(), WAIT);
   });
 });

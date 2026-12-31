@@ -1,18 +1,22 @@
 // The Ask dock in the real AppShell: opening it by any entry puts focus in the
 // dock (the composer, as Ctrl/⌘J does) and closing puts focus back on what opened it, else on the page, never on
-// <body>. On a phone the dock is a full-screen sheet: a reload never brings it back open, Esc closes it, and the
-// chrome under it is inert. From 768 to 1279 the dock overlays the page and always leaves a strip of the page.
+// <body>. On a phone the dock is a full-screen sheet, opened by the first row of the search: a reload never brings it
+// back open, Esc closes it, and the chrome under it is inert. From 768 to 1279 the dock overlays the page and always
+// leaves a strip of the page; it folds the menu to its strip, and beside a menu opened again it is drawn narrower.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
-import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import { Activity, type ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAskDock } from '@kit/ask';
 import { Dialog } from '@kit/overlays/Dialog';
 import { showToast } from '@kit/states/Toast';
+import barStrings from './bar/strings.en.json';
 import { restoreChrome, useChromeHidden } from './chrome';
 import { useShellPrefs } from './prefs';
+import strings from './strings.en.json';
 import { definePage, type PageManifest } from '@kit/page';
+import '../app/fixtures'; // the shell reads the sample data
 import { buildRouter } from '../app/router';
 
 // A stand-in Ask conversation: a composer and the panel's own Close, as the Ask panel draws them.
@@ -39,6 +43,7 @@ vi.mock('../ask', async () => {
     },
     askHasFocus: () => !!composer && composer === document.activeElement,
     useAskWaiting: () => false,
+    useOpenGates: () => new Set<string>(),
     useAskActivityLabel: () => ({ activity: null, label: '' }),
   };
 });
@@ -51,8 +56,8 @@ function setViewport(w: number) {
   vw = w;
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: w });
   vi.stubGlobal('matchMedia', (q: string) => {
-    const m = /\(width\s*(<|>=)\s*(\d+)px\)/.exec(q);
-    const matches = m ? (m[1] === '<' ? vw < Number(m[2]) : vw >= Number(m[2])) : false;
+    const m = /\(width\s*(<|>=)\s*(\d+)px\)/.exec(q), min = /\(min-width:\s*(\d+)px\)/.exec(q), max = /\(max-width:\s*(\d+)px\)/.exec(q);
+    const matches = m ? (m[1] === '<' ? vw < Number(m[2]) : vw >= Number(m[2])) : min ? vw >= Number(min[1]) : max ? vw <= Number(max[1]) : false;
     return {
       matches,
       media: q,
@@ -86,9 +91,11 @@ function Home() {
 }
 const page = (id: string, component: () => ReactElement): PageManifest =>
   definePage({ id, path: `/${id}`, title: 'title', layout: 'settings', load: async () => ({ default: component }), status: 'ready', sensitive: false, strings: { title: 'Home' } });
+/** A page with a list in the left menu (Account & help); beside Home only the menu's strip stands. */
+const LISTED: PageManifest = { ...page('support', Home), nav: { group: 'help', order: 0, icon: 'apps', label: 'title' } };
 
-async function shell() {
-  const router = buildRouter([page('home', Home)], { queryClient: new QueryClient(), history: createMemoryHistory({ initialEntries: ['/home'] }) });
+async function shell(shown: PageManifest = page('home', Home)) {
+  const router = buildRouter([shown], { queryClient: new QueryClient(), history: createMemoryHistory({ initialEntries: [shown.path] }) });
   await act(async () => {
     render(
       <QueryClientProvider client={new QueryClient()}>
@@ -103,6 +110,30 @@ async function shell() {
 const topAsk = () => screen.getAllByRole('button', { name: 'AI' }).find((b) => b.closest('header')) as HTMLElement;
 const dock = () => document.querySelector<HTMLElement>('[data-hub-dock]');
 const composer = () => screen.getByRole('textbox', { name: 'Message to your agent' });
+/** The phone bar's button of the search. */
+const topSearch = () => screen.getAllByRole('button', { name: (n) => n.startsWith(barStrings['field.search']) }).find((b) => b.closest('header')) as HTMLElement;
+/** Opens the dock the way its width offers: the bar's AI button, or on a phone the first row of the search. */
+async function openAsk() {
+  if (vw >= 768) {
+    fireEvent.click(topAsk());
+    return;
+  }
+  // A browser gives an inert element no focus; the test DOM does, and the closing search would put it on the bar under the sheet.
+  if (!vi.isMockFunction(HTMLElement.prototype.focus)) {
+    const focus = HTMLElement.prototype.focus;
+    vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(function (this: HTMLElement, options?: FocusOptions) {
+      if (!this.closest('[inert]')) focus.call(this, options);
+    });
+  }
+  fireEvent.click(topSearch());
+  // The search's code is loaded as it first opens.
+  await screen.findAllByRole('menuitem', undefined, { timeout: 20_000 });
+  const first = () => screen.getAllByRole('menuitem')[0] as HTMLElement;
+  // The test DOM does not run the field's autoFocus on a portal mount: put the caret there as the open does.
+  act(() => within(first().closest('[role="dialog"]') as HTMLElement).getByRole('searchbox').focus());
+  expect(first().textContent?.startsWith(barStrings['find.start.ask'])).toBe(true);
+  fireEvent.click(first());
+}
 
 beforeEach(() => {
   setViewport(1024);
@@ -117,6 +148,7 @@ afterEach(() => {
   });
   cleanup();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   mediaListeners.clear();
   localStorage.clear();
 });
@@ -147,7 +179,7 @@ describe('Ask dock focus', () => {
       setViewport(w);
       panel.composer = false;
       await shell();
-      fireEvent.click(topAsk());
+      await openAsk();
       await waitFor(() => expect(document.activeElement, `width ${w}`).toBe(screen.getByRole('button', { name: 'Close Agent' })));
       fireEvent.click(screen.getByRole('button', { name: 'Close Agent' }));
       cleanup();
@@ -168,21 +200,21 @@ describe('Ask dock focus', () => {
 });
 
 describe('Ask on a phone (a full-screen sheet)', () => {
-  it('Esc closes the sheet and focus goes back to what opened it', async () => {
+  it('Esc closes the sheet; the row that opened it is gone with the search, so focus goes to the page title, never <body>', async () => {
     setViewport(390);
     await shell();
-    topAsk().focus();
-    fireEvent.click(topAsk());
+    topSearch().focus();
+    await openAsk();
     await waitFor(() => expect(document.activeElement).toBe(composer()));
     fireEvent.keyDown(composer(), { key: 'Escape' });
     expect(dock()).toBeNull();
-    await waitFor(() => expect(document.activeElement).toBe(topAsk()));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: 'Home' })));
   });
 
   it('Esc closes the sheet even when a tap on blank sheet left focus on <body>; Ctrl J closes it too', async () => {
     setViewport(390);
     await shell();
-    fireEvent.click(topAsk());
+    await openAsk();
     await waitFor(() => expect(document.activeElement).toBe(composer()));
     // Esc that ends an IME composition is the composition's.
     fireEvent.keyDown(composer(), { key: 'Escape', isComposing: true });
@@ -198,7 +230,7 @@ describe('Ask on a phone (a full-screen sheet)', () => {
     expect(document.activeElement).toBe(document.body);
     fireEvent.keyDown(document.body, { key: 'Escape' });
     expect(dock()).toBeNull();
-    fireEvent.click(topAsk());
+    await openAsk();
     await waitFor(() => expect(document.activeElement).toBe(composer()));
     fireEvent.keyDown(window, { key: 'j', ctrlKey: true });
     expect(dock()).toBeNull();
@@ -208,8 +240,8 @@ describe('Ask on a phone (a full-screen sheet)', () => {
     setViewport(390);
     await shell();
     const main = document.getElementById('hub-main') as HTMLElement;
-    const bar = topAsk().closest('header') as HTMLElement;
-    fireEvent.click(topAsk());
+    const bar = topSearch().closest('header') as HTMLElement;
+    await openAsk();
     await waitFor(() => expect(dock()).not.toBeNull());
     expect(main.inert).toBe(true);
     expect(bar.inert).toBe(true);
@@ -230,18 +262,6 @@ describe('Ask on a phone (a full-screen sheet)', () => {
     expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: 'Home' }));
     expect((document.getElementById('hub-main') as HTMLElement).inert).toBe(false);
   });
-
-  it('a dock remembered open is not reopened over the page on a phone; wider, it is', async () => {
-    for (const [w, open] of [[390, false], [1024, true]] as const) {
-      setViewport(w);
-      localStorage.setItem('hub.v3.ask', JSON.stringify({ open: true }));
-      vi.resetModules();
-      const fresh = await import('@kit/ask');
-      const { result, unmount } = renderHook(() => fresh.useAskDock());
-      expect(result.current.isOpen, `width ${w}`).toBe(open);
-      unmount();
-    }
-  });
 });
 
 describe('Ask dock width', () => {
@@ -254,12 +274,12 @@ describe('Ask dock width', () => {
     await shell();
     fireEvent.click(topAsk());
     await waitFor(() => expect(dock()).not.toBeNull());
-    // 768 - 56 (rail) - 288 (page strip) = 424.
-    expect(dock()?.style.getPropertyValue('--dock-cur')).toBe('424px');
-    expect(grip().getAttribute('aria-valuenow')).toBe('424');
-    expect(grip().getAttribute('aria-valuemax')).toBe('424');
+    // 768 - 96 (rail) - 288 (page strip) = 384.
+    expect(dock()?.style.getPropertyValue('--dock-cur')).toBe('384px');
+    expect(grip().getAttribute('aria-valuenow')).toBe('384');
+    expect(grip().getAttribute('aria-valuemax')).toBe('384');
     fireEvent.keyDown(grip(), { key: 'ArrowLeft' });
-    expect(grip().getAttribute('aria-valuenow')).toBe('424');
+    expect(grip().getAttribute('aria-valuenow')).toBe('384');
   });
 
   it('>= 1280 (push): the remembered width is drawn as is', async () => {
@@ -273,25 +293,28 @@ describe('Ask dock width', () => {
     expect(grip().getAttribute('aria-valuemax')).toBe('560');
   });
 
-  it('768-1279 with the sidebar expanded: the strip is kept beside the full sidebar; the asked width is kept for wider', async () => {
+  it('768-1279 with the menu open: the dock folds it to its strip; opened again, the page strip is kept beside the full menu and the asked width is kept for wider', async () => {
     setViewport(1024);
     const { result } = renderHook(() => useShellPrefs());
     act(() => result.current.setCollapsed(false));
     const dockHook = renderHook(() => useAskDock());
     act(() => dockHook.result.current.setWidth(560));
-    await shell();
+    await shell(LISTED);
     fireEvent.click(topAsk());
     await waitFor(() => expect(dock()).not.toBeNull());
-    // 1024 - 240 (sidebar) - 288 (page strip) = 496.
-    expect(dock()?.style.getPropertyValue('--dock-cur')).toBe('496px');
-    expect(grip().getAttribute('aria-valuemax')).toBe('496');
+    // Folded: 1024 - 96 (strip) - 288 (page strip) leaves more than the 560 asked for.
+    expect(dock()?.style.getPropertyValue('--dock-cur')).toBe('560px');
+    fireEvent.click(screen.getByRole('button', { name: strings['nav.expand'] }));
+    // 1024 - 386 (menu) - 288 (page strip) = 350.
+    expect(dock()?.style.getPropertyValue('--dock-cur')).toBe('350px');
+    expect(grip().getAttribute('aria-valuemax')).toBe('350');
     // A move starts from the drawn width; what is remembered is what was asked (wider shows it), drawn within the cap.
     fireEvent.keyDown(grip(), { key: 'ArrowLeft' });
-    expect(dockHook.result.current.width).toBe(512);
-    expect(grip().getAttribute('aria-valuenow')).toBe('496');
+    expect(dockHook.result.current.width).toBe(366);
+    expect(grip().getAttribute('aria-valuenow')).toBe('350');
     fireEvent.keyDown(grip(), { key: 'ArrowRight' });
-    expect(dockHook.result.current.width).toBe(480);
-    expect(grip().getAttribute('aria-valuenow')).toBe('480');
+    expect(dockHook.result.current.width).toBe(334);
+    expect(grip().getAttribute('aria-valuenow')).toBe('334');
     act(() => result.current.setCollapsed(true));
   });
 });
@@ -320,7 +343,7 @@ describe('the Ask dock as a sheet: focus, composition, Esc and width', () => {
   it('focus mode ending on a phone with the dock open brings focus into the sheet', async () => {
     setViewport(390);
     await shell();
-    fireEvent.click(topAsk());
+    await openAsk();
     await waitFor(() => expect(document.activeElement).toBe(composer()));
     const hide = renderHook(() => useChromeHidden(true));
     await frame();
@@ -335,7 +358,7 @@ describe('the Ask dock as a sheet: focus, composition, Esc and width', () => {
   it('Ctrl J inside an IME composition is the composition\'s: the sheet stays and the key is not taken', async () => {
     setViewport(390);
     await shell();
-    fireEvent.click(topAsk());
+    await openAsk();
     await waitFor(() => expect(document.activeElement).toBe(composer()));
     const notTaken = fireEvent.keyDown(composer(), { key: 'j', ctrlKey: true, isComposing: true });
     expect(notTaken).toBe(true);
@@ -348,7 +371,7 @@ describe('the Ask dock as a sheet: focus, composition, Esc and width', () => {
   it('a busy dialog over the sheet keeps Esc even when focus fell to <body>; with it gone, Esc closes', async () => {
     setViewport(390);
     await shell();
-    fireEvent.click(topAsk());
+    await openAsk();
     await waitFor(() => expect(document.activeElement).toBe(composer()));
     const over = document.createElement('div');
     over.setAttribute('role', 'alertdialog');
@@ -364,21 +387,24 @@ describe('the Ask dock as a sheet: focus, composition, Esc and width', () => {
     expect(dock()).toBeNull();
   });
 
-  it('at 768 with the sidebar expanded the dock is drawn within the page strip (240), below DOCK_MIN; the grip agrees', async () => {
+  it('at 768 with the menu opened again beside it the dock keeps the page strip, drawn below DOCK_MIN (192); the grip agrees', async () => {
     setViewport(768);
     const prefs = renderHook(() => useShellPrefs());
     act(() => prefs.result.current.setCollapsed(false));
     const dockHook = renderHook(() => useAskDock());
     act(() => dockHook.result.current.setWidth(400));
-    await shell();
+    await shell(LISTED);
     fireEvent.click(topAsk());
     await waitFor(() => expect(dock()).not.toBeNull());
     const grip = screen.getByRole('separator', { name: /resize/i });
-    // 768 - 240 (sidebar) - 288 (page strip) = 240.
-    expect(dock()?.style.getPropertyValue('--dock-cur')).toBe('240px');
-    expect(grip.getAttribute('aria-valuenow')).toBe('240');
-    expect(grip.getAttribute('aria-valuemax')).toBe('240');
-    expect(grip.getAttribute('aria-valuemin')).toBe('240');
+    // Folded: 768 - 96 (strip) - 288 (page strip) = 384, a little less than the 400 asked for.
+    expect(dock()?.style.getPropertyValue('--dock-cur')).toBe('384px');
+    fireEvent.click(screen.getByRole('button', { name: strings['nav.expand'] }));
+    // The menu is drawn 288 wide, which leaves 480; without the page strip of 288 that is 192.
+    expect(dock()?.style.getPropertyValue('--dock-cur')).toBe('192px');
+    expect(grip.getAttribute('aria-valuenow')).toBe('192');
+    expect(grip.getAttribute('aria-valuemax')).toBe('192');
+    expect(grip.getAttribute('aria-valuemin')).toBe('192');
     expect(dockHook.result.current.width).toBe(400);
     act(() => prefs.result.current.setCollapsed(true));
   });
@@ -410,7 +436,7 @@ describe('the Ask dock as a sheet: focus, composition, Esc and width', () => {
   it('a sticky toast is no dialog over the sheet: Esc still closes it', async () => {
     setViewport(390);
     await shell();
-    fireEvent.click(topAsk());
+    await openAsk();
     await waitFor(() => expect(document.activeElement).toBe(composer()));
     act(() => {
       showToast({ title: 'That change may have gone through', tone: 'unknown', action: { label: 'Check', onAction: () => undefined } });
@@ -424,7 +450,7 @@ describe('the Ask dock as a sheet: focus, composition, Esc and width', () => {
   it('a dialog of a page kept hidden (an Activity) is no dialog over the sheet; shown, it keeps Esc', async () => {
     setViewport(390);
     await shell();
-    fireEvent.click(topAsk());
+    await openAsk();
     await waitFor(() => expect(document.activeElement).toBe(composer()));
     const host = document.createElement('div');
     document.body.append(host);
@@ -445,5 +471,20 @@ describe('the Ask dock as a sheet: focus, composition, Esc and width', () => {
     expect(dock()).toBeNull();
     r.unmount();
     host.remove();
+  });
+});
+
+// Last in the file: it loads the modules anew, and code the shell loads after that (the search) would open another copy of the dock.
+describe('Ask remembered over a load', () => {
+  it('a dock remembered open is not reopened over the page on a phone; wider, it is', async () => {
+    for (const [w, open] of [[390, false], [1024, true]] as const) {
+      setViewport(w);
+      localStorage.setItem('hub.v3.ask', JSON.stringify({ open: true }));
+      vi.resetModules();
+      const fresh = await import('@kit/ask');
+      const { result, unmount } = renderHook(() => fresh.useAskDock());
+      expect(result.current.isOpen, `width ${w}`).toBe(open);
+      unmount();
+    }
   });
 });

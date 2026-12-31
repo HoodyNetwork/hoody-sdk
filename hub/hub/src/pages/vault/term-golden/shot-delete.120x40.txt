@@ -10,7 +10,7 @@
 ▌Vault                 │  Abou│ ! Delete deploy.notes?                             Esc × │
                        │  Belo│ ──────────────────────────────────────────────────────── │ays ago
 On atlas ▾             │  Size│ The entry deploy.notes is removed from Personal. Tools   │ays ago
- Programs              │      │ that read it stop finding it. This cannot be undone.     │
+ Programs & apps       │      │ that read it stop finding it. This cannot be undone.     │
  Schedules             │  Encr│                                                          │pted                Encrypt…
  Scripts               │      │                                       [Cancel]  [Delete] │
  Logs                  │      └──────────────────────────────────────────────────────────┘

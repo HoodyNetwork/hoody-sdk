@@ -1,0 +1,16 @@
+{
+  "back": "Retour à {{name}}",
+  "forward": "Avancer vers {{name}}",
+  "hint": "Retour à {{name}}. Maintenez pour afficher les derniers emplacements.",
+  "list": "Où vous étiez",
+  "open": "Afficher les derniers emplacements",
+  "program.terminal": "Terminal de {{computer}}",
+  "program.display": "Bureau de {{computer}}",
+  "program.other": "Un programme de {{computer}}",
+  "said.computer": "De retour sur {{computer}}.",
+  "said.realm": "De retour dans {{realm}}.",
+  "said.both": "De retour sur {{computer}}, dans {{realm}}.",
+  "realm.all": "tous les espaces",
+  "realm.every": "Tous les espaces",
+  "computer.every": "Tous les ordinateurs"
+}

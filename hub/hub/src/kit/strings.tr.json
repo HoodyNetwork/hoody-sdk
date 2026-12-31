@@ -1,5 +1,6 @@
 {
   "action.cancel": "İptal",
+  "mark.unread": "Okunmadı",
   "action.close": "Kapat",
   "action.back": "Geri",
   "action.next": "Sonraki",
@@ -59,7 +60,7 @@
   "breadcrumbs": "Gezinme yolu",
   "page.notFound.title": "Sayfa bulunamadı",
   "page.notFound.body": "Bu adres Hub'daki hiçbir sayfayla eşleşmiyor.",
-  "page.notFound.home": "Ana sayfaya git",
+  "page.notFound.home": "Yapay zeka ve Bot'lar sayfasına git",
   "page.loadError": "Bu sayfa yüklenemedi. Biraz sonra tekrar deneyin.",
   "page.framed.title": "Bu sayfayı ayrı bir sekmede açın",
   "page.framed.body": "Hub bu sayfayı başka bir sayfanın içinde göstermez.",
@@ -122,6 +123,10 @@
   "select.more_one": "{{count}} eşleşme daha var. Listeyi daraltmak için yazın.",
   "select.more_other": "{{count}} eşleşme daha var. Listeyi daraltmak için yazın.",
   "faq.title": "Sorular",
+  "faq.search": "Yanıtlarda ara",
+  "faq.none": "Hiçbir yanıtta bu kelimeler yok.",
+  "faq.noneAsk": "Hiçbir yanıtta bu kelimeler yok. Ajanınız yanıtlayabilir.",
+  "faq.ask": "Ajanınıza sorun",
   "faq.peek": "Yanıt",
   "upgrade.near": "Sınıra yaklaştınız: {{label}}",
   "upgrade.full": "Dolu: {{label}}",
@@ -132,6 +137,5 @@
   "held.elsewhere": "İstek başka bir sekmeden veya sayfadan gönderildi. Takibi yalnızca oradan bırakabilirsiniz.",
   "held.inFlight": "Yanıt hâlâ bekleniyor.",
   "rule.met": "Tamam",
-  "rule.unmet": "Henüz değil",
-  "mark.unread": "Okunmadı"
+  "rule.unmet": "Henüz değil"
 }

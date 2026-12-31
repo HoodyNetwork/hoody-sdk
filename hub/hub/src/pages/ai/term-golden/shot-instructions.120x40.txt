@@ -10,7 +10,7 @@
  Vault                 │  ──────────────────────────────────────────────────────────────────────────────────────────
                        │
 On atlas ▾             │  Give agents these instructions                                                    [■ on ]
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │  Instructions text

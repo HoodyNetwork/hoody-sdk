@@ -13,12 +13,12 @@
 //   - How many files there is room for is asked before anything is read.
 import { onBump } from '@core';
 import { Band, Button, ConfirmDialog, OutcomeBanner, formatBytes, showToast, useShellData, useStrings, type MenuAction } from '@kit';
-import { attach } from '@ask/io';
+import { attach, picture } from '@ask/io';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { attachStrings, useAttachSources, type AttachDialogsShown, type AttachHost } from '../../attach/links';
 import { FILE_READ_MAX } from '../../files/links';
 import { botReach, rereadFileCap, restartTarget, type BotView, type Computer } from '../data';
-import { FILE_COUNT, FILE_MAX, allowedFile, type LeadFiles } from '../files.logic';
+import { FILE_COUNT, FILE_MAX, allowedFile, kindCap, type LeadFiles } from '../files.logic';
 import type { DraftFile, FileRefusal } from '../files.read';
 import { parseBotKey } from '../logic';
 import { TooOldLine } from '../parts/AgentTooOld';
@@ -30,7 +30,7 @@ import { readingsOf, useConversation } from './conversation';
 import { forBox, type BoxItem } from './forBox';
 import { newPress, pickNamed, pickOf, placeOn, settles, type Pick } from './pick';
 import { outOfReach } from './reach';
-import { addOffOf, messageRoom, readCap, rulesOf, type AddOff, type FileCap } from './whyOff';
+import { addOffOf, messageRoom, noteOf, readCap, rulesOf, type AddOff, type FileCap } from './whyOff';
 
 /** What only the Bot's page knows (BotPane). */
 export interface AddPage {
@@ -115,7 +115,7 @@ export function useAdd({ bot, botKey, cap, lead, held, box, page, onFiles }: Add
   const textOf = (x: OpenChoice): string => {
     const names = namesOf(x);
     switch (x.k) {
-      case 'refused': return t(`files.refuse.${x.reason}`, { name: names });
+      case 'refused': return t(`files.refuse.${x.reason}`, { name: names, max: formatBytes(policy ? kindCap('text', policy) : 0) });
       case 'off': return to('add.left', { names, why: whyOf(x.off) });
       case 'path': return x.text;
       case 'large': {
@@ -223,14 +223,21 @@ export function useAdd({ bot, botKey, cap, lead, held, box, page, onFiles }: Add
   // The chooser lists the computers of the realm the top bar shows: said, so that one of another realm is not missed without a word.
   const oneRealm = useShellData().realmId !== 'all';
   const host = useMemo<AttachHost>(() => {
-    const note = to('add.note', { max: formatBytes(policy ? readCap('', policy, 0) : 0) });
+    const note = to(noteOf(policy), { max: formatBytes(policy ? readCap('', policy, 0) : 0) });
     return {
       folder: t('files.add.folder'),
       reach: (c) => { const no = c ? outOfReach(c, reaches) : 'unknown'; return no === null ? null : to(`add.reach.${no}`); },
       maxBytes: (name) => (policy ? readCap(name, policy, FILE_READ_MAX) : 0),
       note: oneRealm ? `${note} ${t('files.add.shownRealm')}` : note,
       notTaken: (name, because) => to('add.left', { names: safe(name), why: because }),
-      onTooLarge: (all) => { for (const x of all) keep.current({ k: 'large', picks: [{ ...pickNamed(safe(x.name), newPress(), placeOn(x.computer.id, x.path)), read: x.read, size: x.size }], computer: x.computer.name, rules: rulesOf(policy) }); },
+      onTooLarge: (all) => {
+        for (const x of all) {
+          const picks = [{ ...pickNamed(safe(x.name), newPress(), placeOn(x.computer.id, x.path)), read: x.read, size: x.size }];
+          // The setting that lifts the size would not help: the Bot gets nothing from such a file.
+          const unread = policy?.any_type_owner ? null : picture.unreadNamed(x.name);
+          keep.current(unread ? { k: 'refused', picks, reason: unread, rules: rulesOf(policy) } : { k: 'large', picks, computer: x.computer.name, rules: rulesOf(policy) });
+        }
+      },
       onReading: (names, places) => {
         const press = newPress();
         const picks = names.map((name, i) => pickNamed(safe(name), press, places?.[i]));
@@ -382,6 +389,8 @@ export function useAdd({ bot, botKey, cap, lead, held, box, page, onFiles }: Add
     sessionNow: (): string => live.current.session,
     /** Something is being read for the box, also in a window: Send waits. */
     reading,
+    /** The same, at this moment. */
+    readsNow: (): boolean => readsNow.current,
     sendWhy, sendWay, rulesWay,
     /** What a file's chip says under its name: `size`, and the computer it came from. */
     metaOf: (f: DraftFile, size: string): string => (f.at ? to('add.from', { size, computer: f.at.computer.name }) : size),

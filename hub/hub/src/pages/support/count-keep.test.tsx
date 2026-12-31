@@ -86,6 +86,8 @@ describe('the Support menu count between reads', () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
     const { result } = renderHook(() => useUnreadCount(), { wrapper: CoreQueryProvider });
     await waitReal(() => expect(result.current).toBe(2));
+    // The count can show from the page's own read while the hook's is still out; a timer that fires then joins that read.
+    await waitReal(() => expect(countQueries().every((q) => q.state.fetchStatus === 'idle')).toBe(true));
     const before = w.reads;
     await act(async () => { vi.advanceTimersByTime(REREAD_MS); });
     await waitReal(() => expect(w.reads).toBeGreaterThan(before));

@@ -11,8 +11,8 @@
 │  (•) A atlas               SG Singapore · Swift Otter  █ Personal  ● Running │
 │  ( ) C cedar               SG Singapore · Swift Otter  █ Personal  ● Stopped │
 │  ( ) F fjord               US Ashburn · Vivid Hawk     █ Personal  ● Paused  │
+│ New computer                                                                 │
 └──────────────────────────────────────────────────────────────────────────────┘
-   [ ] Folder home                                 Oct 20, 2025, 6:13 AM      ⋯
    [ ] Folder root                                 Oct 19, 2025, 6:13 AM      ⋯
    [ ] Folder srv                                  Oct 18, 2025, 6:13 AM      ⋯
    [ ] Folder tmp                                  Oct 17, 2025, 6:13 AM      ⋯

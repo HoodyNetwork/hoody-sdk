@@ -103,13 +103,9 @@ describe('instructions: read', () => {
     expect(btn.textContent ?? '').not.toContain(strings.refresh);
   });
 
-  it('when a change takes effect is a fold under the text, closed until it is asked for', async () => {
+  it('when a change takes effect stands with the text, nothing to open first', async () => {
     await show(() => answers.ok(body()));
     await shown();
-    const fold = screen.getByRole('button', { name: strings['when.title'] });
-    expect(fold).toHaveAttribute('aria-expanded', 'false');
-    await userEvent.click(fold);
-    expect(fold).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByText(strings['when.body'])).toBeVisible();
   });
 
@@ -366,9 +362,9 @@ describe('instructions: the edit follows its computer and realm', () => {
     await userEvent.click(await screen.findByRole('button', { name: strings['reload.confirm'] }));
     const failed = await screen.findByText(strings.refreshFailed.replace('{{code}}', 'forbidden'));
     const refusal = screen.getByText(strings['overridden.enabled']);
-    // The page's notices area (DetailPage .noticeStack / .paneNotice) holds the two bands as separate children, the
-    // refusal first: a page-local wrapper around both (the old Stack) would make them one child.
-    const area = refusal.closest('.noticeStack, .paneNotice')!;
+    // The page's notices area (Place's .notes) holds the two bands as separate children, the refusal first: a wrapper
+    // around both would make them one child.
+    const area = refusal.closest('.notes')!;
     expect(area).not.toBeNull();
     expect(area.contains(failed)).toBe(true);
     const kids = Array.from(area.children);

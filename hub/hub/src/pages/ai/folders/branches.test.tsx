@@ -69,6 +69,7 @@ afterEach(() => {
   cleanup();
   queryClient.clear();
   forgetMessages();
+  sessionStorage.clear();
 });
 
 describe('branchAnswer: positive evidence only', () => {
@@ -144,6 +145,27 @@ describe('New branch, Switch to it, Delete', () => {
     await user.clear(within(dialog).getByRole('textbox', { name: strings['branches.new.name'] }));
     expect(within(dialog).getByRole('button', { name: strings['branches.new.create'] })).toBeDisabled();
     expect(writes()).toHaveLength(0);
+  });
+  it('New branch: refused, the name stands there again when it is opened anew', async () => {
+    const user = userEvent.setup();
+    await open({ branchCreate: agentError(502, 'git_command_failed', { output: 'fatal: cannot lock ref', timed_out: false }) });
+    await user.click(within(await create(user, 'my-long-name')).getByRole('button', { name: strings['branches.new.create'] }));
+    await settle();
+    await user.click(button(strings['branches.new']));
+    const again = await screen.findByRole('alertdialog', { name: strings['branches.new.title'] });
+    expect(within(again).getByRole('textbox', { name: strings['branches.new.name'] })).toHaveValue('my-long-name');
+  });
+  it('New branch: made, the next one starts empty', async () => {
+    const user = userEvent.setup();
+    await open();
+    await user.click(within(await create(user, 'fresh')).getByRole('button', { name: strings['branches.new.create'] }));
+    await settle();
+    await user.click(button(strings['branches.new']));
+    const again = await screen.findByRole('alertdialog', { name: strings['branches.new.title'] });
+    expect(within(again).getByRole('textbox', { name: strings['branches.new.name'] })).toHaveValue('');
+    // The window says where: the computer and the folder.
+    expect(within(again).getByText('borealis')).toBeInTheDocument();
+    expect(within(again).getByTitle(SHOP)).toBeInTheDocument();
   });
   it('Switch to it: sent once for that branch; the current branch offers neither Switch nor Delete', async () => {
     const user = userEvent.setup();
@@ -387,7 +409,8 @@ describe('a held branch change', () => {
     await open({ commit: answers.lost(10) });
     await user.click(screen.getByRole('radio', { name: new RegExp(strings['repo.changes']) }));
     await user.type(screen.getByRole('textbox', { name: strings['write.message'] }), 'Read the port');
-    await user.click(button(strings['write.commit']));
+    await user.click(button(strings['write.commitMore']));
+    await user.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['write.commit']}`) }));
     await screen.findByText(fill(strings['write.title.unknown'], { op: strings['write.op.commit'] }));
     await user.click(screen.getByRole('radio', { name: new RegExp(strings['repo.branches']) }));
     await screen.findByRole('cell', { name: /try-port/ });

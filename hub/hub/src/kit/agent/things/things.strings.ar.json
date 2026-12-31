@@ -1,0 +1,21 @@
+{
+  "thing.open": "افتح {{name}}",
+  "thing.kind.note": "ملاحظة",
+  "thing.kind.file": "ملف",
+  "thing.kind.computer": "جهاز كمبيوتر",
+  "thing.kind.program": "برنامج",
+  "thing.what": "ما هو",
+  "thing.on": "على",
+  "thing.press": "عند الضغط",
+  "thing.pressBeside": "يُفتح بجانب الدردشة",
+  "thing.pressPage": "يفتح صفحته",
+  "thing.openWord": "افتح",
+  "thing.what.show": "ما تغيّر",
+  "thing.what.hide": "أخف",
+  "thing.added": "أُضيف إلى {{name}}",
+  "thing.nameless": "تم تغيير ملاحظة",
+  "thing.more": "المزيد لـ {{name}}",
+  "thing.page": "افتح في صفحة مستقلة",
+  "thing.copy": "انسخ الرابط",
+  "thing.below": "المذكورة هنا:"
+}

@@ -15,7 +15,7 @@ const about = ({ kind, topic }: Tale): string => (kind === 'idea' ? 'idea' : top
 const lower = (v: string): string => v.charAt(0).toLowerCase() + v.slice(1);
 
 export class Chief {
-  private page: Page = { top: 'none', line: LINES[0], install: [NPM], copy: false, price: '9 €', demo: 'dark', words: '', look: 0 };
+  private page: Page = { top: 'none', line: LINES[0], install: [NPM], copy: false, price: '$9', demo: 'dark', words: '', look: 0 };
   /** The chapters that were told, and what was answered to them. */
   private readonly told = new Set<string>();
   private readonly answers = new Map<string, { question: string; reply: Reply }>();

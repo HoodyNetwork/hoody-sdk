@@ -103,17 +103,25 @@ describe('Board: a double-click counts once', () => {
   it('New Board makes one Board, also when the second press comes after it; a moment later the next press makes another', async () => {
     await renderPage(page);
     await screen.findByRole('tab', { name: /Main/ });
+    // With one Board it is a row of the + beside the title; from two Boards on the + itself.
+    fireEvent.click(screen.getByRole('button', { name: 'Add a tile or a Board' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: /^New Board/ }));
     const press = () => fireEvent.click(screen.getByRole('button', { name: 'New Board' }));
-    press();
-    press();
     await screen.findByRole('tab', { name: /Board 2/ });
+    // The second press of a double-click lands on the + that came in the menu's place.
     press();
     await act(cryptIdleForTests);
     expect(screen.getAllByRole('tab')).toHaveLength(2);
+    // Two presses on the + itself, the second while the first is still making its Board.
     now += GATE_ARM.ms;
-    await waitFor(() => { press(); expect(screen.getAllByRole('tab')).toHaveLength(3); });
+    press();
+    press();
+    await waitFor(() => expect(screen.getAllByRole('tab')).toHaveLength(3));
     await act(cryptIdleForTests);
     expect(screen.getAllByRole('tab')).toHaveLength(3);
+    now += GATE_ARM.ms;
+    press();
+    await waitFor(() => expect(screen.getAllByRole('tab')).toHaveLength(4));
   });
 
   it('Add to Board adds one tile; a moment later the same program can be added again', async () => {

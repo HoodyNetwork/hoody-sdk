@@ -17,6 +17,8 @@ for (const [cols, rows] of [[120, 40], [80, 24]] as const) {
     const input = (s.renderer as unknown as { stdin: { emit(event: 'data', data: Buffer): void } }).stdin;
     const wheel = Buffer.from(`\x1b[<64;${Math.floor(cols / 2)};${Math.floor(rows / 2)}M`);
     for (let i = 0; i < 16 && !whole(); i++) { input.emit('data', wheel); f = await s.settle(); }
+    // Its label can stand right under the tabs then: once more, so that what is above it is in sight too.
+    if (/━━/.test(f.split('\n').slice(Math.max(0, at('Task report') - 2), at('Task report')).join())) { input.emit('data', wheel); f = await s.settle(); }
     const lines = f.split('\n');
     const label = at('Task report');
     const body = at('The deploy failed because the build step');

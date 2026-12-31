@@ -10,7 +10,7 @@
  Vault                 │  ──────────────────────────────────────────────────────────────────────────━━━━━━━━━──────────
                        │  ── Connected storage ──────────────────────────────────────────────────────  + Add storage  ─
 On atlas ▾             │  Connect storage you have elsewhere, then open it as a folder on this
- Programs              │  computer.
+ Programs & apps       │  computer.
  Schedules             │  · No storage connected yet.
  Scripts               │    Works with Amazon S3, Google Drive, Dropbox,
  Logs                  │    Microsoft OneDrive, Box, MEGA and 98 more

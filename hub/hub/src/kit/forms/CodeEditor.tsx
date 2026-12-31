@@ -15,6 +15,7 @@ import { forwardRef, useCallback, useEffect, useId, useImperativeHandle, useLayo
 import { Button, IconButton, cx } from '../controls/Button';
 import { highlight, type HlLang, type HlToken } from '../data/highlight';
 import hl from '../data/Ids.module.css';
+import idStrings from '../data/Ids.strings.en.json';
 import { Icon } from '../icons';
 import { usePerf } from '../perf';
 import { useStrings } from '../strings';
@@ -81,7 +82,7 @@ function findHits(text: string, query: string, matchCase: boolean): { at: number
   return out;
 }
 
-/** Above this many characters the colours are off and the textarea shows its own text. */
+/** Above this many characters the colours are off: the textarea shows its own text and the button row says so. */
 export const EDITOR_COLOUR_MAX = 64 * 1024;
 
 /** One coloured piece of the mirror: React text in a span, the CodeBlock's rule (data/Ids.tsx HlTok). */
@@ -111,6 +112,7 @@ export const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(function
   ref,
 ) {
   const t = useStrings(strings);
+  const ti = useStrings(idStrings);
   const id = useId();
   const ta = useRef<HTMLTextAreaElement>(null);
   const gutter = useRef<HTMLDivElement>(null);
@@ -308,11 +310,12 @@ export const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(function
         <Button size="sm" variant="ghost" icon="search" shortcut="Mod+F" onPress={() => openFind()}>
           {t('editor.find')}
         </Button>
-        <Button size="sm" variant="ghost" aria-pressed={tabIndents} shortcut="Ctrl+M" onPress={() => setTabIndents((v) => !v)}>
+        <Button size="sm" variant="ghost" className={s.tabWay} aria-pressed={tabIndents} shortcut="Ctrl+M" onPress={() => setTabIndents((v) => !v)}>
           {tabIndents ? t('editor.tabIndents') : t('editor.tabMoves')}
         </Button>
         {tools}
         <span className={s.spacer} />
+        {lang !== undefined && value.length > EDITOR_COLOUR_MAX && <span className={s.status}>{ti('code.tooLarge')}</span>}
         {ro && <span className={s.status}>{t('editor.readOnly')}</span>}
         <span className={s.status} aria-live="off">
           {t('editor.lineCol', { line: caret.line, col: caret.col })}

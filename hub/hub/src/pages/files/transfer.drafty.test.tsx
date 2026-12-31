@@ -1,4 +1,4 @@
-// The Copy / Move dialogs (one item and several) show From and To as a spec sheet (kit Facts, one column),
+// The Copy / Move dialogs (one item and several) show From as a place line (kit PlaceLine) and To as a choice (places/WherePick),
 // the one-item dialog's refusal as one table-size warn Band, and a folder copy's link caveats behind a Disclosure while
 // what it leaves out stays in view (it decides whether to press Copy).
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -14,14 +14,17 @@ const two = (ap: string, bp: string, state?: string) => ({ path: `/files?a=atlas
 const paneA = () => screen.findByRole('region', { name: strings['pane.a'] });
 const table = async () => within(await paneA()).findByRole('table', { name: fill(strings['table.label'], { name: 'atlas' }) });
 const row = async (name: RegExp) => within(await table()).findByRole('row', { name });
-const where = (path: string) => fill(ts.where, { computer: 'atlas', path });
 async function copyOf(name: RegExp) {
   await userEvent.click(within(await row(name)).getByRole('button', { name: /actions|more/i }));
-  await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${ts['action.copy']}`) }));
+  await userEvent.click(await screen.findByRole('menuitem', { name: /^Copy to / }));
   return screen.findByRole('dialog');
 }
-/** The spec sheet a path sits in: the kit Facts list named "Where it goes". */
-const sheetOf = (d: HTMLElement, text: string) => within(d).getByText(text).closest('dl');
+/** What one place line (kit PlaceLine) says: its label, the computer, the whole path (its drawn pieces are the same path once more). */
+const end = (d: HTMLElement, name: string) => {
+  const copy = within(d).getByRole('group', { name }).cloneNode(true) as HTMLElement;
+  copy.querySelectorAll('[aria-hidden="true"]').forEach((x) => x.remove());
+  return copy.textContent;
+};
 
 beforeAll(async () => {
   await import('./view');
@@ -29,25 +32,23 @@ beforeAll(async () => {
 beforeEach(() => resetFiles());
 
 describe('copy / move dialogs', () => {
-  it('one item: From and To are one spec sheet, both paths in it', async () => {
+  it('one item: From is a place line, To its folder as a choice, each with the whole path', async () => {
     await renderPage(page, two('/home/ada', '/tmp'));
     const d = await copyOf(/notes\.txt/);
-    await within(d).findByText(where('/tmp/notes.txt'));
-    const sheet = sheetOf(d, where('/home/ada/notes.txt'));
-    expect(sheet?.getAttribute('aria-label')).toBe(ts.ends);
-    expect(sheetOf(d, where('/tmp/notes.txt'))).toBe(sheet);
-    expect(within(sheet!).getByText(ts.from)).toBeInTheDocument();
-    expect(within(sheet!).getByText(ts.to)).toBeInTheDocument();
+    await within(d).findByTitle('/tmp/notes.txt');
+    expect(end(d, ts.from)).toBe(`${ts.from} atlas /home/ada/notes.txt`);
+    const to = within(within(d).getByRole('group', { name: ts.to }));
+    expect(to.getByRole('button')).toHaveTextContent('/tmp');
+    expect(to.getByTitle('/tmp/notes.txt')).toBeInTheDocument();
   });
 
-  it('several items: From and To are the same spec sheet', async () => {
+  it('several items: the same, and To is the folder alone', async () => {
     await renderPage(page, two('/home/ada', '/tmp'));
     for (const n of [/notes\.txt/, /report\.pdf/]) await userEvent.click(within(await row(n)).getByRole('checkbox'));
-    await userEvent.click(within(await paneA()).getByRole('button', { name: ts['action.copySelected'] }));
+    await userEvent.click(within(await paneA()).getByRole('button', { name: /^Copy to / }));
     const d = await screen.findByRole('dialog');
-    const sheet = sheetOf(d, where('/home/ada'));
-    expect(sheet?.getAttribute('aria-label')).toBe(ts.ends);
-    expect(sheetOf(d, where('/tmp'))).toBe(sheet);
+    expect(end(d, ts.from)).toBe(`${ts.from} atlas /home/ada`);
+    expect(within(within(d).getByRole('group', { name: ts.to })).getByRole('button')).toHaveTextContent('/tmp');
   });
 
   it('a refusal is one warn Band of table size, and the press stays off', async () => {

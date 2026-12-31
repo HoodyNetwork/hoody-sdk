@@ -15,6 +15,10 @@
 //   fork.signOutAction   a page's own SignOutAction
 //   fork.protectedPath   a copy of core protectedPath
 //   fork.computerState   a page's own folding of computer status words
+//   look.number          a page stylesheet that sets a counter's type (--t-stat, --t-readout)
+//   look.headSign        an icon put before a page's title (the head's `leading` place is for a drawn object)
+//   look.agentHint       "Use with your agent" anywhere but among a head's actions
+// Plain buttons, raw headings and a title's type in page CSS are checked by the anatomy scan.
 import ts from 'typescript';
 import type { Table } from './ratchet';
 
@@ -32,6 +36,9 @@ export const KITWAYS_RULES = [
   'fork.signOutAction',
   'fork.protectedPath',
   'fork.computerState',
+  'look.number',
+  'look.headSign',
+  'look.agentHint',
 ] as const;
 export type KitWaysRule = (typeof KITWAYS_RULES)[number];
 export interface KitWaysHit { rule: KitWaysRule; file: string; line: number; what: string }
@@ -52,11 +59,15 @@ export const KITWAYS_FIX: Record<KitWaysRule, string> = {
   'fork.signOutAction': 'NoAccessState takes `signOut` (kit/states/Recipes.tsx and its terminal sibling): drop the page copy',
   'fork.protectedPath': 'call core protectedPath (core/files-path.ts)',
   'fork.computerState': 'use core computerState / computerDisplayState (core/computer.ts)',
+  'look.number': 'counters are the kit StatStrip, or CountTiles when a press filters the list; one figure is a Stat',
+  'look.headSign': 'every page head is alike: title, one line, actions; the menu already shows the page\'s sign, so drop the icon (a drawn object or the thing\'s own mark may stand in `leading`)',
+  'look.agentHint': 'put <AgentHint> into the header\'s `actions`; a sentence that belongs to it is its `note`',
 };
 
 /** Files the rules read: app source only (no tests, specs, scenarios, fixtures, shots, gallery, e2e helpers, goldens,
- *  or the test infrastructure under core/test, term/test and term/scenario). */
+ *  or the test infrastructure under core/test, term/test and term/scenario), and the pages' stylesheets. */
 export function kitWaysScope(rel: string): boolean {
+  if (/^pages\/.+\.module\.css$/.test(rel)) return true;
   if (!/\.tsx?$/.test(rel) || rel.endsWith('.d.ts')) return false;
   if (/\.(?:test|spec|scenario)\.tsx?$/.test(rel)) return false;
   if (/(?:^|\/)(?:fixtures?|gallery|e2e[^/]*|term-golden)\//.test(rel)) return false;
@@ -75,6 +86,8 @@ const HOMES: Partial<Record<KitWaysRule, RegExp>> = {
   'fork.signOutAction': /^kit\/states\/Recipes(?:\.term)?\.tsx$/,
   'fork.protectedPath': /^core\/files-path\.ts$/,
   'fork.computerState': /^core\/computer\.ts$/,
+  'look.headSign': /^kit\//,
+  'look.agentHint': /^kit\//,
 };
 
 /** Hooks that run a function they are given only once per change of their deps (useMemo) or once at mount (a lazy
@@ -303,10 +316,33 @@ const LIFECYCLE_REGEX = (text: string) => /\bstarting\b/.test(text) && /\bprovis
 /** DataTable, which measures and plans its columns again on each new list (StaticTable and the like do not). */
 const isTableTag = (tag: ts.JsxTagNameExpression) => tag.getText() === 'DataTable';
 
-const MAY_HIT = /useDataView|DataTable|setInterval|Intl\.|localeCompare|toLocale|navigator|SignOutAction|protectedPath|computerState|computerDisplayState|starting/;
+const MAY_HIT = /useDataView|DataTable|setInterval|Intl\.|localeCompare|toLocale|navigator|SignOutAction|protectedPath|computerState|computerDisplayState|starting|leading|<AgentHint/;
+
+/** The look rule's hits in a page stylesheet: a counter's type, which only the kit's own parts set. A comment is
+ *  blanked, line breaks kept, so a line number stays true. */
+function lookScanCss(rel: string, text: string): KitWaysHit[] {
+  const css = text.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' '));
+  return [...css.matchAll(/var\(--t-(?:stat|readout)\)/g)].map((m) => ({ rule: 'look.number', file: rel, line: css.slice(0, m.index).split('\n').length, what: `a page's own ${m[0]}` }));
+}
+
+/** Whether a JSX element stands inside another part (a band, a card, a host element) rather than among a head's
+ *  actions: the walk outwards ends at `actions` (a header's option or the kit PageHeader's prop) or at the name or
+ *  function that hands the element on; a fragment only groups. */
+function insideAnotherPart(node: ts.Node): boolean {
+  for (let p = node.parent; p; p = p.parent) {
+    if (ts.isJsxAttribute(p) && ts.isIdentifier(p.name) && p.name.text === 'actions') {
+      const owner = p.parent.parent;
+      return (ts.isJsxOpeningElement(owner) || ts.isJsxSelfClosingElement(owner)) && owner.tagName.getText() !== 'PageHeader';
+    }
+    if (ts.isJsxElement(p) || ts.isJsxSelfClosingElement(p)) return true;
+    if (ts.isPropertyAssignment(p) || ts.isVariableDeclaration(p) || ts.isFunctionLike(p)) return false;
+  }
+  return false;
+}
 
 /** Every hit of every rule in one file (`rel`: its path under src/, forward slashes). */
 export function kitWaysScanFile(rel: string, text: string): KitWaysHit[] {
+  if (rel.endsWith('.css')) return kitWaysScope(rel) ? lookScanCss(rel, text) : [];
   // Every rule needs one of these words in the text: a file without any is not parsed.
   if (!kitWaysScope(rel) || !MAY_HIT.test(text)) return [];
   const sf = ts.createSourceFile(rel, text, ts.ScriptTarget.Latest, true, rel.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
@@ -397,6 +433,16 @@ export function kitWaysScanFile(rel: string, text: string): KitWaysHit[] {
       const el = node.parent.parent;
       const value = node.initializer && ts.isJsxExpression(node.initializer) ? node.initializer.expression : undefined;
       if ((ts.isJsxOpeningElement(el) || ts.isJsxSelfClosingElement(el)) && isTableTag(el.tagName) && value) columnList(value, false);
+    } else if (ts.isJsxAttribute(node) && ts.isIdentifier(node.name) && node.name.text === 'leading') {
+      const el = node.parent.parent;
+      const value = node.initializer && ts.isJsxExpression(node.initializer) && node.initializer.expression ? unwrap(node.initializer.expression) : undefined;
+      if (el.tagName.getText(sf) === 'PageHeader' && value && ts.isJsxSelfClosingElement(value) && value.tagName.getText(sf) === 'Icon') add('look.headSign', node, 'an icon before the title');
+    } else if (ts.isJsxSelfClosingElement(node) && node.tagName.getText(sf) === 'AgentHint') {
+      // With isOpen the page opens the drawer itself. AgentHint draws no button or line of its own anywhere.
+      const byPage = node.attributes.properties.some((p) => ts.isJsxAttribute(p) && ts.isIdentifier(p.name) && p.name.text === 'isOpen');
+      if (!byPage && insideAnotherPart(node)) add('look.agentHint', node, 'AgentHint inside another part');
+    } else if (ts.isPropertyAssignment(node) && keyOf(node) === 'leading' && ts.isJsxSelfClosingElement(unwrap(node.initializer)) && (unwrap(node.initializer) as ts.JsxSelfClosingElement).tagName.getText(sf) === 'Icon') {
+      add('look.headSign', node, 'an icon before the title');
     } else if (ts.isRegularExpressionLiteral(node) && LIFECYCLE_REGEX(node.text)) {
       add('fork.computerState', node, 'a lifecycle-word regex');
     } else {

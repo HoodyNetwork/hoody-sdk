@@ -1,7 +1,7 @@
 // The program edit never names a port range or a terminal (parts/edit.ts, sandbox/data.ts). The daemon's edit keeps
 // a stored field when the body leaves it out; a null there may clear it (the port range with its port parameter, the
-// terminal with its shell settings). The Hub's two senders of the edit (Edit: name and command; the sandbox panel:
-// sandbox) can never carry either key: the route declares only theirs, and core refuses any other key unsent. And
+// terminal with its shell settings). The Hub's two senders of the edit (Edit: name and command, and for a Docker image the
+// other fields of its form; the sandbox panel: sandbox) can never carry either key: the route declares only theirs, and core refuses any other key unsent. And
 // whether an edit applies during the call is read from the program as stored before the edit (a port range there:
 // at once), never from what the edit sends.
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -37,8 +37,8 @@ beforeEach(() => {
 });
 
 describe('the edit body never names a port range or a terminal', () => {
-  it('the edit route takes only the sandbox, the name and the command', () => {
-    expect([...((sandboxRoutes.edit as unknown as Loose).body as string[])].sort()).toEqual(['command', 'name', 'sandbox']);
+  it('the edit route takes only the sandbox, the name, the command and what a Docker image’s form has', () => {
+    expect([...((sandboxRoutes.edit as unknown as Loose).body as string[])].sort()).toEqual(['autorestart', 'boot', 'command', 'environment', 'name', 'ready_port', 'sandbox', 'stop_wait_seconds']);
   });
 
   it('an untouched field is absent from what is sent: a name-only Save sends the name alone', async () => {

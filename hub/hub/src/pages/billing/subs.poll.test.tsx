@@ -57,7 +57,7 @@ afterEach(() => {
 describe('subscriptions: polling a change in flight', () => {
   it('stops after 40 beats, and a later change in the same visit is polled again', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true });
-    await renderPage(page, { path: '/billing?view=wallet' });
+    await renderPage(page, { state: 'many', path: '/billing?view=wallet' });
     await screen.findByRole('heading', { name: strings['subs.heading'] });
     await screen.findAllByText('Bright Lynx');
     ctl.c.reads = 0;

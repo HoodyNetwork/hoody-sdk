@@ -75,9 +75,43 @@ import accountMyThemes from '../../pages/account/parts/myThemes.strings.en.json'
 import agentSignIn from '../../app/agentSignIn.strings.en.json';
 import botsPartsFiles from '../../pages/bots/parts/Files.strings.en.json';
 import botsPartsWorkAlone from '../../pages/bots/parts/WorkAlone.strings.en.json';
+import kitAgentChatExport from '../../kit/agent/ChatExport.strings.en.json';
+import kitChatSide from '../../kit/chat/side/side.strings.en.json';
+import kitLiveView from '../../kit/live/LiveView.strings.en.json';
+import kitPath from '../../kit/path/path.strings.en.json';
+import appsShelf from '../../pages/apps/shelf/strings.en.json';
+import billingFree from '../../pages/billing/free/strings.en.json';
+import billingIncluded from '../../pages/billing/parts/included/strings.en.json';
+import botsNewBot from '../../pages/bots/parts/newbot2/strings.en.json';
+import computersInsideKit from '../../pages/computers/parts/inside/kit/strings.en.json';
+import computersQuick from '../../pages/computers/quick/strings.en.json';
+import filesOneFile from '../../pages/files/oneFile/oneFile.strings.en.json';
+import filesPlacesFrame from '../../pages/files/places/frame.strings.en.json';
+import filesPlacesWhere from '../../pages/files/places/where.strings.en.json';
+import mail from '../../pages/mail/strings.en.json';
+import programsRun from '../../pages/programs/run/strings.en.json';
+import programsDocker from '../../pages/programs/runwin/docker/strings.en.json';
+import shellBar from '../../shell/bar/strings.en.json';
 import words from './termWords.json';
 
 export const TERM_WORD_TABLES: Readonly<Record<string, Record<string, string>>> = {
+  'kit/agent/ChatExport.strings.en.json': kitAgentChatExport,
+  'kit/chat/side/side.strings.en.json': kitChatSide,
+  'kit/live/LiveView.strings.en.json': kitLiveView,
+  'kit/path/path.strings.en.json': kitPath,
+  'pages/apps/shelf/strings.en.json': appsShelf,
+  'pages/billing/free/strings.en.json': billingFree,
+  'pages/billing/parts/included/strings.en.json': billingIncluded,
+  'pages/bots/parts/newbot2/strings.en.json': botsNewBot,
+  'pages/computers/parts/inside/kit/strings.en.json': computersInsideKit,
+  'pages/computers/quick/strings.en.json': computersQuick,
+  'pages/files/oneFile/oneFile.strings.en.json': filesOneFile,
+  'pages/files/places/frame.strings.en.json': filesPlacesFrame,
+  'pages/files/places/where.strings.en.json': filesPlacesWhere,
+  'pages/mail/strings.en.json': mail,
+  'pages/programs/run/strings.en.json': programsRun,
+  'pages/programs/runwin/docker/strings.en.json': programsDocker,
+  'shell/bar/strings.en.json': shellBar,
   'kit/tiles/Tile.strings.en.json': kitTilesTile,
   'pages/account/parts/myThemes.strings.en.json': accountMyThemes,
   'ask/strings.en.json': ask,

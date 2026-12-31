@@ -22,8 +22,6 @@ import { blockedPath, parentOf, problemOf, type PaneKey } from './logic';
 /** How long the agent is waited for before the pane goes on without its answer; and how long an opening runs before the pane
  *  names the folder it is waiting for. */
 export const HOME_WAIT_MS = 3000;
-/** The agent's head start. After it STANDARD_HOME is read too, so a slow agent costs no second wait. */
-export const HOME_HEAD_MS = 150;
 /** The home folder of the user (`user`) every Hoody computer comes with. */
 export const STANDARD_HOME = '/home/user';
 
@@ -66,20 +64,28 @@ function usePassed(key: string | null, ms: number): boolean {
   return key !== null && passed === key;
 }
 
+/** The home folder for a chooser: null while the computer's agent is asked for it, HOME_WAIT_MS at most. */
+export function useHomeOrWait(c: FilesComputer | undefined, on: boolean): string | null {
+  const { can, read } = useHomeRead(c, on);
+  const asked = on && !!c && can && read.isPending;
+  const late = usePassed(asked ? c.id : null, HOME_WAIT_MS);
+  if (!on || !c) return null;
+  return homeNamed(read.data) ?? (asked && !late ? null : STANDARD_HOME);
+}
+
 /** What a read of a folder said. `down`: something that says nothing about this folder, so no other one would do better. */
 export type Listed = 'wait' | 'yes' | 'gone' | 'refused' | 'down';
 /** Where a pane goes (chosen.ts Chosen, without its computer). */
 export interface Opening { readonly path: string; readonly why: Why | null; readonly own: boolean; readonly failed: 'down' | 'none' | null }
 /** What is known in one opening. `told`: the agent answered, or can't be asked; `named`: the home folder it named, if any.
  *  `old`: that answer is from before this opening; `again`: the agent is being asked once more (`on`), or was (`done`).
- *  `soon`, `late`: HOME_HEAD_MS, HOME_WAIT_MS went by. `at`: what a folder's read said, undefined when it was not read. */
+ *  `late`: HOME_WAIT_MS went by. `at`: what a folder's read said, undefined when it was not read. */
 export interface Known {
   readonly last: string | null;
   readonly named: string | null;
   readonly told: boolean;
   readonly old: boolean;
   readonly again: 'no' | 'on' | 'done';
-  readonly soon: boolean;
   readonly late: boolean;
   readonly at: (path: string) => Listed | undefined;
 }
@@ -94,7 +100,7 @@ export function waysFrom(named: string | null): readonly string[] {
   return [...new Set([...out, STANDARD_HOME, '/'])];
 }
 
-export function nextStep({ last, named, told, old, again, soon, late, at }: Known): Step {
+export function nextStep({ last, named, told, old, again, late, at }: Known): Step {
   let lost: Why | null = null;
   if (last !== null) {
     const l = at(last);
@@ -103,7 +109,7 @@ export function nextStep({ last, named, told, old, again, soon, late, at }: Know
     if (l === 'yes' || l === 'down') return { go: { path: last, why: null, own: true, failed: l === 'down' ? 'down' : null } };
     lost = { kind: l === 'gone' ? 'lastGone' : 'lastRefused', folder: last };
   }
-  if (!told && !late) return soon && at(STANDARD_HOME) === undefined ? { read: STANDARD_HOME } : { wait: null };
+  if (!told && !late) return at(STANDARD_HOME) === undefined ? { read: STANDARD_HOME } : { wait: null };
   // With no home folder named there is none to miss: only what the person was in, or the agent's silence, is said.
   const plain: Why | null = lost ?? (told ? null : { kind: 'silent' });
   let missed: Why | null = null;
@@ -156,13 +162,12 @@ export function useOpeningFolder(c: FilesComputer | undefined, ask: true | 'itse
   const homeward = on && (lastSays === null || lastSays === 'gone' || lastSays === 'refused');
   const { can, read } = useHomeRead(c, homeward);
   const wait = homeward ? key : null;
-  const soon = usePassed(wait, HOME_HEAD_MS);
   const late = usePassed(wait, HOME_WAIT_MS);
   const slow = usePassed(key, HOME_WAIT_MS);
   const lateAgain = usePassed(run.again === 'on' ? key : null, HOME_WAIT_MS);
   const step = !on ? null : nextStep({
     last, named: homeNamed(read.data), told: !can || read.isError || read.data !== undefined,
-    old: read.data !== undefined && read.dataUpdatedAt < run.begun, again: run.again === 'on' && lateAgain ? 'done' : run.again, soon, late, at,
+    old: read.data !== undefined && read.dataUpdatedAt < run.begun, again: run.again === 'on' && lateAgain ? 'done' : run.again, late, at,
   });
   const more = step !== null && 'read' in step ? step.read : null;
   useEffect(() => {

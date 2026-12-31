@@ -64,8 +64,8 @@ async function mount(fresh = true): Promise<() => void> {
   return () => r.unmount();
 }
 
-/** The "from" fact's text, or null when the band shows no facts. */
-const from = (): string | null => screen.queryByText('bare.from')?.parentElement?.textContent ?? null;
+/** The lowest price with its label, or null when the band shows no facts. */
+const from = (): string | null => screen.queryByText('bare.n.lowest')?.parentElement?.textContent ?? null;
 /** The cores range of the last rendered whole read, or null when the band shows no facts. */
 const cores = (): string | null => {
   const last = seen.at(-1);

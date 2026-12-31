@@ -51,6 +51,23 @@ describe('the first frame of Ask the Agent', () => {
     expect(within(d).getByText('Read just now.')).toBeVisible();
   });
 
+  it('more than three parts stand behind one line that counts them, the note before it; opened, all are there', async () => {
+    const more = [...PARTS, { id: 'dune', title: 'dune: access rules', text: 'Computer "dune": Private' }];
+    render(<Ask reads={more} />);
+    const d = await open();
+    const fold = within(d).getByRole('button', { name: strings['aa.readsAll_other'].replace('{{count}}', '4') });
+    expect(fold).toHaveAttribute('aria-expanded', 'false');
+    const note = within(d).getByText('Read just now.');
+    expect(note).toBeVisible();
+    expect(!!(note.compareDocumentPosition(fold) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+    expect(within(d).queryByRole('list', { name: strings['aa.reads'] })).toBeNull();
+    await userEvent.click(fold);
+    const list = within(d).getByRole('list', { name: strings['aa.reads'] });
+    expect(within(list).getAllByRole('listitem')).toHaveLength(4);
+    await userEvent.click(within(list).getByRole('button', { name: 'dune: access rules' }));
+    expect(within(d).getByRole('figure', { name: 'dune: access rules' }).querySelector('pre')?.textContent).toBe('Computer "dune": Private');
+  });
+
   it('each part opens to its exact text; the instructions open to theirs', async () => {
     render(<Ask reads={PARTS} />);
     const d = await open();

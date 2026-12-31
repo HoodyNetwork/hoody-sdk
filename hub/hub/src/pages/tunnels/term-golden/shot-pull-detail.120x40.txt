@@ -10,7 +10,7 @@
  Vault                 │  127.0.0.1:6379 [copy]
                        │
 On atlas ▾             │
- Programs              │  Session
+ Programs & apps       │  Session
  Schedules             │  Streams   0
  Scripts               │  Protocol  v2
  Logs                  │

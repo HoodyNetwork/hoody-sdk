@@ -1,7 +1,1 @@
-/* The time field sits beside its schedule when both fit. */
-.when { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: var(--sp-2); }
-.when:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }
-
-@container (width < 480px) {
-  .when { grid-template-columns: minmax(0, 1fr); }
-}
+/* No longer used. */

@@ -7,11 +7,12 @@
 // Save sends one change per variable, new values first, removals last, each once. It stops at the first send
 // that is refused or whose answer is lost, and then says exactly which names were saved, which were removed, which
 // one was refused or is not known, and which were not sent. A lost send is never sent again by the page.
-import { alive, capture, isFramed, refusal, useRunner, type Ctx } from '@core';
+import { alive, capture, hostEnv, isFramed, refusal, useRunner, type Ctx } from '@core';
 import {
-  AnatomySection, Band, Button, Drawer, EnvRows, ErrorState, FormFooter, HeldBand, IconButton, Notice, SecretInput, SettingGroup, SettingRow, Skeleton, Stack,
-  useStrings, useWipeOn, type EnvRow, type SectionState,
+  Band, Button, Drawer, EnvRows, ErrorState, FormFooter, HeldBand, IconButton, Notice, SecretInput, SettingGroup, SettingRow, Skeleton, Stack,
+  useStrings, useWindow, useWipeOn, type EnvRow,
 } from '@kit';
+import { Area } from '@kit/look';
 import { useRef, useState } from 'react';
 import { useCaps } from '../data';
 import { expiredOf, toggleBlock } from '../features-logic';
@@ -19,9 +20,10 @@ import pageStrings from '../strings.en.json';
 import type { Computer } from '../types';
 import strings from './Env.strings.en.json';
 import layout from './EnvInputs.module.css';
+import { Ask } from './inside/settings/Line';
+import { Part } from './wall/Part';
 import { ENV_LOCK, envHeldBy, nameTooLong, planOf, runSteps, useEnv, useEnvRemove, useEnvSet, type EnvEdit, type EnvReport, type EnvStepVars } from './Env.pure';
 
-const READY: SectionState = { kind: 'ready' };
 const noEdits = (): Record<string, EnvEdit> => Object.create(null) as Record<string, EnvEdit>;
 
 /** Open the variable editor when the selected computer allows changes. */
@@ -29,19 +31,27 @@ export function Environment({ c }: { c: Computer }) {
   const t = useStrings(strings);
   const tp = useStrings(pageStrings);
   const caps = useCaps();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useWindow('environment');
   const block = toggleBlock({ expired: expiredOf(c), canWrite: caps === 'all' || caps.has('computers.update'), framed: isFramed() });
+  const edit = (
+    <Button size="sm" {...(block ? { isDisabled: true, disabledReason: tp(`feat.why.${block}`) } : {})} onPress={() => setOpen(true)}>
+      {t('env.edit')}
+    </Button>
+  );
+  const drawer = <EnvDrawer key={open && block === null ? 'open' : 'closed'} c={c} open={open && block === null} onClose={() => setOpen(false)} />;
+  // In the browser the whole part is its head: the name, the "?" and the one button.
+  if (hostEnv().browserPage === true) {
+    return (
+      <Area id="environment" title={t('env.title')} count={<Ask about={t('env.title')} text={t('env.rowHelp')} />} action={edit} flush>{drawer}</Area>
+    );
+  }
   return (
-    <AnatomySection headingStyle="group" id="environment" title={t('env.title')} state={READY}>
+    <Part id="environment" title={t('env.title')}>
       <SettingGroup label={t('env.title')}>
-        <SettingRow label={t('env.row')} help={t('env.rowHelp')}>
-          <Button size="sm" {...(block ? { isDisabled: true, disabledReason: tp(`feat.why.${block}`) } : {})} onPress={() => setOpen(true)}>
-            {t('env.edit')}
-          </Button>
-        </SettingRow>
+        <SettingRow label={t('env.row', { name: c.name || tp('computer.this') })} help={t('env.rowHelp')}>{edit}</SettingRow>
       </SettingGroup>
-      <EnvDrawer c={c} open={open && block === null} onClose={() => setOpen(false)} />
-    </AnatomySection>
+      {drawer}
+    </Part>
   );
 }
 
@@ -126,17 +136,17 @@ function EnvDrawer({ c, open, onClose }: { c: Computer; open: boolean; onClose: 
   const ownWords = report?.stop?.kind === 'refused' ? (report.stop.code === 'COMPUTER_EXPIRED' ? t('env.why.expired') : last?.outcome?.facts?.status === 403 ? t('env.why.lostServer') : undefined) : undefined;
   const waitName = typeof waiting?.name === 'string' ? waiting.name : '';
   return (
-    <Drawer overlayId="computers-env" resizeKey="computers-env"
+    <Drawer sign="terminal" overlayId="computers-env" resizeKey="computers-env"
       isOpen={open}
       onOpenChange={(o) => !o && close()}
-      title={t('env.drawer', { name: c.name })}
+      title={t('env.drawer', { name: c.name || tp('computer.this') })}
       subtitle={t('env.lede')}
       size="md"
       // While a lost answer waits too: what was sent has left the form, so anything still in it was never sent.
       // An added row left empty holds nothing to lose.
       dirty={plan.steps.length > 0 || rows.some((r) => r.key !== '' || r.value !== '') || Object.keys(edits).length > 0}
       busy={running}
-      {...(running ? {} : { guardParams: ['sel', 'tab'] })}
+      {...(running ? {} : { guardParams: ['sel', 'tab', 'win'] })}
       footer={
         <FormFooter
           dirty={plan.steps.length > 0 && !waiting}

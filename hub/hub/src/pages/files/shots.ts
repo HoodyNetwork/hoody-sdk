@@ -4,7 +4,9 @@ import type { ActStep, Shots } from '@app/shots.types';
 const A = '?a=atlas.00a1';
 const ADA = `${A}&ap=%2Fhome%2Fada`;
 // Steps scoped to the left pane and to one row.
-const NEW = { click: 'role=region[name="Left pane"] >> role=button[name="New folder"]' } as const;
+// The only folder shown has its buttons in the page's header, so they are looked for in the whole page.
+const MAIN = 'css=#hub-main';
+const NEW = { click: `${MAIN} >> role=button[name="New folder"s]` } as const;
 const menu = (row: string, item: string) => [
   { click: `role=region[name="Left pane"] >> role=row[name=/${row}/] >> role=button[name=/Row actions/]` },
   { click: `role=menuitem[name="${item}"]` },
@@ -14,7 +16,11 @@ const DIALOG = { waitFor: 'css=[role=dialog], [role=alertdialog]' } as const;
 const roMenu = (row: string) => [
   { click: `role=region[name="Left pane"] >> tr:has-text("${row}") >> role=button[name=/Row actions/]` },
 ] as const;
-const FIND = { click: 'role=region[name="Left pane"] >> role=button[name="Find"]' } as const;
+// Finding below a folder: words in the folder's own search, then the line that looks in the folders below too.
+const find = (words: string) => [
+  { fill: 'role=region[name="Left pane"] >> role=searchbox', text: words },
+  { click: `role=button[name=/^Look for ${words} in the folders below too/]` },
+] as const;
 // Pane A's Show switch set to Icons at every width: in its toolbar, or in its View options menu when the toolbar is
 // tight (390). Each step clicks whichever of two targets is there (`internal:or`, what locator.or() compiles to); at
 // a width with the switch in the toolbar the second step clicks the already-checked Icons radio again, a no-op.
@@ -24,16 +30,29 @@ const ICONS = [
   { click: either(`${LEFT} >> role=radio[name="Icons"]`, `${LEFT} >> role=button[name="View options"]`) },
   { click: either('role=menuitemradio[name="Icons"]', `${LEFT} >> role=radio[name="Icons"]`) },
 ] as const;
-const FIND_GO = { click: 'role=dialog >> role=button[name="Find"]' } as const;
 // Both panes on atlas, the left on the item's folder, the right on the destination.
 const TWO = (ap: string, bp: string) => `${A}&ap=${encodeURIComponent(ap)}&b=atlas.00a1&bp=${encodeURIComponent(bp)}`;
+// The header's buttons are placed once more when the folder has been read.
+const READY = { waitFor: either(`${LEFT} >> role=button[name=/Row actions/] >> nth=0`, 'text=This folder is empty.') } as const;
 // Download from link is in the pane bar's More menu.
-const MORE = { click: `${LEFT} >> role=button[name="More"s]` } as const;
+const MORE = { click: `${MAIN} >> role=button[name="More"s] >> visible=true` } as const;
+// A list shows its boxes after Select rows, in its view menu.
+const SELECT = [READY, { click: `${LEFT} >> role=button[name="View options"]` }, { click: either('role=menuitem[name=/^Select/]', 'role=menuitem[name="Comfortable"]') }] as const;
+// Copy to / Move to with one folder shown: the row's menu, then the folder, from the one above the item's own (/home) up to / and into tmp.
+const USE = { click: 'role=dialog >> role=button[name="Use this folder"]' } as const;
+const TO_TMP = [{ click: 'role=dialog >> role=button[name="Up one folder"]' }, { click: 'role=dialog >> text="tmp"' }, { waitFor: 'role=dialog >> role=group[name="Folders"] >> text="tmp"' }, USE] as const;
+const COPY = { click: 'role=menuitem[name=/^Copy to…/]' } as const;
+const MOVE = { click: 'role=menuitem[name=/^Move to…/]' } as const;
+const COPY_GO = { click: 'role=dialog >> role=button[name="Copy"s]' } as const;
+const MOVE_GO = { click: 'role=dialog >> role=button[name="Move"s]' } as const;
+const HOME = `${A}&ap=%2Fhome%2Fada`;
+// Several picked with their own boxes.
+const box = (row: string) => ({ click: `role=region[name="Left pane"] >> tr:has-text("${row}") >> css=label:has(input[type=checkbox])` }) as const;
 // A Download from a link shot on atlas's tmp: open the dialog, type the link, then the shot's own steps. A
 // helper call, not a .map() over tuples: shell/tabInset.spec reads shots.ts with a small evaluator that has no methods.
 const link = (name: string, state: string, rest: readonly ActStep[]) => ({
   name, state, path: `${A}&ap=%2Ftmp`,
-  act: [MORE, { click: 'role=menuitem[name=/^Download from link/]' }, DIALOG, { fill: 'role=dialog >> role=textbox[name="Link"]', text: 'https://downloads.example/big.iso' }, ...rest],
+  act: [READY, MORE, { click: 'role=menuitem[name=/^Download from link/]' }, DIALOG, { fill: 'role=dialog >> role=textbox[name="Link"]', text: 'https://downloads.example/big.iso' }, ...rest],
 });
 // The page with the places list, on atlas.
 const PLACES = `?a=atlas.00a1&ap=${encodeURIComponent('/home/ada')}`;
@@ -51,14 +70,14 @@ export default [
   { name: 'new-photos', state: 'placesFive', path: `?a=atlas.00a1&ap=${encodeURIComponent('/hoody/shares/photos-7e5d9c1b')}`, waitForText: 'harbour.jpg' },
   { name: 'new-cedar', state: 'placesFive', path: '?a=cedar.00c3', waitForText: 'atlas' },
   { name: 'new-one', state: 'placesMega', path: inMega, waitForText: 'budget.xlsx' },
-  { name: 'new-uploads', state: 'placesUploads', path: PLACES, waitForText: 'could not be uploaded', extra: ['390-dark'] },
-  { name: 'new-menu', state: 'placesFive', path: inMega, extra: ['390-dark'], act: [{ click: 'role=region[name="Left pane"] >> role=button[name="More"]' }, { waitFor: 'role=menuitem[name=/Open in a tab of its own/]' }] },
+  { name: 'new-uploads', state: 'placesUploads', path: PLACES, extra: ['390-dark'], act: [{ waitFor: 'text=/could not be uploaded|not uploaded yet/' }] },
+  { name: 'new-menu', state: 'placesFive', path: inMega, extra: ['390-dark'], act: [READY, MORE, { waitFor: 'role=menuitem[name=/Open in a tab of its own/]' }] },
   { name: 'new-search', state: 'placesFive', path: PLACES, extra: ['390-dark'], act: [{ fill: `role=region[name="Left pane"] >> role=searchbox`, text: 'README' }, { waitFor: 'text=in the folders below too' }] },
   { name: 'new-empty', state: 'placesFive', path: '?a=atlas.00a1&ap=%2Ftmp', extra: ['390-dark'] },
   { name: 'new-folded', state: 'placesUploads', path: PLACES, act: [{ click: 'role=button[name="Fold the list"]' }, { waitFor: 'role=button[name="Unfold the list"]' }] },
   { name: 'new-list', state: 'placesFive', path: `${PLACES}&place=list`, waitForText: 'My other computers', extra: ['390-dark'] },
   // A computer that doesn't run, and what could not be checked under Transfers.
-  { name: 'new-off', state: 'megaOpen', path: '?a=cedar.00c3', waitForText: 'can only be checked while it runs', extra: ['390-dark'] },
+  { name: 'new-off', state: 'megaOpen', path: '?a=cedar.00c3', waitForText: 'show up here once cedar runs again', extra: ['390-dark'] },
   { name: 'new-transfers', state: 'placesFive', path: '?a=atlas.00a1&tab=transfers', waitForText: 'Not running, so not checked', extra: ['390-dark'] },
   { name: 'new-two-panes', state: 'placesFive', path: `${inMega}&b=atlas.00a1&bp=%2Fsrv%2Fapp`, waitForText: 'budget.xlsx' },
   { name: 'new-broken', state: 'placesBroken', path: place(`m:mount_${'9a'.repeat(16)}`), waitForText: 'About this place', extra: ['390-dark'] },
@@ -74,7 +93,7 @@ export default [
   { name: 'top', path: A },
   { name: 'two-panes', extra: ['1024-light', '1440-dock'], path: `${A}&ap=%2Fsrv%2Fapp&b=atlas.00a1&bp=%2Fsrv` },
   // One pane is the default; the One pane / Two panes toggle with Two panes picked, then pane B kept while one shows.
-  { name: 'view-toggle', path: `${A}&ap=%2Fsrv%2Fapp`, act: [{ click: 'role=radio[name="Two panes"]' }, { waitFor: 'role=region[name="Right pane"]' }] },
+  { name: 'view-toggle', path: `${A}&ap=%2Fsrv%2Fapp`, act: [READY, { click: either(`${MAIN} >> role=button[name="Two panes"]`, `${MAIN} >> role=button[name="More"s] >> visible=true`) }, { click: either('role=menuitemcheckbox[name=/Two panes/]', 'role=region[name="Right pane"] >> role=button[name="Refresh"]') }, { waitFor: either('role=radio[name="To"]', 'role=region[name="Right pane"]') }] },
   { name: 'view-one', path: `${A}&ap=%2Fsrv%2Fapp&b=atlas.00a1&bp=%2Fsrv&panes=one` },
   { name: 'view-two', path: `${A}&ap=%2Fhome%2Fada&panes=two` },
   // The pane's Show switch set to Icons (the folder grid); a tile picked with its row menu open
@@ -101,7 +120,7 @@ export default [
   // The right pane before a computer is picked; side=b shows it on a phone (panes=two: one pane is the default).
   { name: 'pick', path: `${A}&ap=%2Fsrv&panes=two&side=b` },
   // The right pane's computer picker open (the kit ComputerPicker; a sheet on a phone).
-  { name: 'pick-open', path: `${A}&ap=%2Fsrv&b=atlas.00a1&side=b`, act: [{ click: 'role=button[name=/^atlas .* (Right pane|To): computer$/]' }, { waitFor: 'role=dialog' }] },
+  { name: 'pick-open', path: `${A}&ap=%2Fsrv&b=atlas.00a1&side=b&panes=two`, act: [{ click: 'role=button[name=/^atlas .* (Right pane|To): computer$/]' }, { waitFor: 'role=dialog' }] },
   { name: 'error', state: 'error', path: A },
   { name: 'unreadable', state: 'notJson', path: A },
   { name: 'loading', state: 'loading', path: A },
@@ -130,94 +149,67 @@ export default [
   { name: 'rename', path: ADA, act: [...menu('notes\\.txt', 'Rename'), DIALOG] },
   { name: 'rename-protected', path: ADA, act: [...menu('hosts-link', 'Rename'), { fill: 'role=textbox[name="Name"]', text: 'hosts-old' }, { waitFor: 'text=Type hosts-link to rename it' }] },
   // The Mount on your device panel (opened from Use from your PC).
-  { name: 'mount', extra: ['768-dark'], path: `${A}&tab=pc`, act: [{ click: 'role=tabpanel[name="Use from your PC"] >> role=button[name="Mount"s]' }, { waitFor: 'role=dialog' }] },
+  { name: 'mount', extra: ['768-dark'], path: `${A}&tab=pc`, act: [{ click: `${MAIN} >> role=button[name="Mount"s]` }, { waitFor: 'role=dialog' }] },
   { name: 'delete-file', path: ADA, act: [...menu('notes\\.txt', 'Delete'), { waitFor: 'text=There is no trash: this can\'t be undone.' }] },
   { name: 'delete-folder', path: ADA, act: [...menu('projects', 'Delete'), { waitFor: 'text=Type projects to confirm' }] },
   { name: 'delete-protected', path: ADA, act: [...menu('hosts-link', 'Delete'), { waitFor: 'text=Type hosts-link to confirm' }] },
   { name: 'delete-holds-storage', path: A, act: [...menu('\\bsrv\\b', 'Delete'), { waitFor: 'text=Stop showing that storage here first' }] },
   { name: 'delete-no-storage-list', state: 'mountsDown', path: ADA, act: [...menu('projects', 'Delete'), { waitFor: 'text=folders can\'t be deleted now' }] },
-  { name: 'delete-selected', path: ADA, act: [
-    // Picked from the keyboard, the one way that works at every width (list rows show no checkboxes until selecting).
-    // A click on notes.txt opens its preview and leaves the row focused; Escape closes the preview, Space picks the
-    // row, three rows up is the projects folder (folders first), Space picks it too.
-    { click: 'role=region[name="Left pane"] >> tr:has-text("notes.txt") >> text=notes.txt' },
-    DIALOG,
-    { press: 'Escape' },
-    { waitFor: 'role=region[name="Left pane"] >> css=tr:focus' },
-    { press: 'Space' },
-    { press: 'ArrowUp' },
-    { press: 'ArrowUp' },
-    { press: 'ArrowUp' },
-    { press: 'Space' },
-    { click: 'role=region[name="Left pane"] >> role=button[name="Delete selected"]' },
-    { waitFor: 'text=Type 2 items to confirm' },
-  ] },
+  { name: 'delete-selected', path: ADA, act: [...SELECT, box('notes.txt'), box('projects'), { click: either(`${LEFT} >> role=button[name="Delete selected"]`, `${LEFT} >> role=button[name="More"s] >> visible=true`) }, { click: either('role=menuitem[name=/^Delete selected/]', 'role=dialog >> role=textbox') }, { waitFor: 'text=Type 2 items to confirm' }] },
   { name: 'create-pending', path: ADA, act: [NEW, { fill: 'role=textbox[name="Name"]', text: 'lost' }, { click: 'role=button[name="Create"]' }, { waitFor: 'text=This may have gone through >> nth=0' }] },
   { name: 'held-pending', state: 'heldSlow', path: ADA, act: [NEW, { fill: 'role=textbox[name="Name"]', text: 'lost' }, { click: 'role=button[name="Create"]' }, { waitFor: 'text=This may have gone through >> nth=0' }, { press: 'Escape' }, { waitFor: 'text=Making the folder “lost” may have gone through.' }] },
-  { name: 'changes-off', state: 'tokenRead', path: ADA, act: [{ waitFor: 'role=region[name="Left pane"] >> text=Read only' }] },
+  { name: 'changes-off', state: 'tokenRead', path: ADA, act: [{ waitFor: `${MAIN} >> role=button[name="Read only"]` }] },
   // Read-only actions (preview, find, the row menu's links).
-  { name: 'ro-menu-file', extra: ['1024-light'], path: `${A}&ap=%2Fsrv%2Fapp`, act: [...roMenu('server.js'), { waitFor: 'role=menuitem[name=/Open in editor/]' }] },
+  { name: 'ro-menu-file', extra: ['1024-light'], path: `${A}&ap=%2Fsrv%2Fapp`, act: [...roMenu('server.js'), { waitFor: 'role=menuitem[name="Edit"]' }] },
   { name: 'ro-menu-folder', path: `${A}&ap=%2Fsrv`, act: [...roMenu('media'), { waitFor: 'role=menuitem[name=/Download as .zip/]' }] },
-  { name: 'ro-preview-text', extra: ['1024-light'], path: `${A}&ap=%2Fsrv%2Fapp`, act: [...roMenu('package.json'), { click: 'role=menuitem[name=/Preview/]' }, { waitFor: 'text=1.4.2' }] },
+  { name: 'ro-preview-text', extra: ['1024-light'], path: `${A}&ap=%2Fsrv%2Fapp`, act: [...roMenu('package.json'), { click: 'role=menuitem[name="Open"]' }, { waitFor: 'text=1.4.2' }] },
   // A JavaScript file and a shell script in colour (package.json above shows JSON's).
-  { name: 'ro-preview-js', extra: ['768-dark'], path: `${A}&ap=%2Fsrv%2Fapp`, act: [...roMenu('server.js'), { click: 'role=menuitem[name=/Preview/]' }, { waitFor: 'text=createServer' }] },
-  { name: 'ro-preview-sh', extra: ['768-dark'], path: `${A}&ap=%2Fhome%2Fada%2Fprojects%2Fsite`, act: [...roMenu('deploy.sh'), { click: 'role=menuitem[name=/Preview/]' }, { waitFor: 'text=rsync' }] },
-  { name: 'ro-preview-off', path: `${A}&ap=%2Fsrv%2Fmedia`, act: [...roMenu('photo-001.jpg'), { click: 'role=menuitem[name=/Preview/]' }, { waitFor: 'text=Pictures can\'t be previewed on this computer' }] },
-  { name: 'ro-preview-why', state: 'apiFolder', path: `${A}&ap=%2Fapi%2Fv1`, act: [...roMenu('readme.txt'), { click: 'role=menuitem[name=/Preview/]' }, { waitFor: 'text=Open in viewer and Open in editor are off' }] },
-  { name: 'ro-find', extra: ['1024-light'], path: `${A}&ap=%2Fhome`, act: [FIND, { fill: 'role=searchbox[name="Name or part of a path"]', text: 'a' }, FIND_GO, { waitFor: 'text=ada/projects/README.md' }] },
-  { name: 'ro-find-top', path: A, act: [FIND, { waitFor: 'role=dialog >> role=list[name="Folders to find in"]' }] },
-  { name: 'ro-find-top-in', path: A, act: [FIND, { click: 'role=dialog >> role=button[name="Find in /home"]' }, { fill: 'role=searchbox[name="Name or part of a path"]', text: 'a' }, FIND_GO, { waitFor: 'text=ada/projects/README.md' }] },
-  { name: 'ro-find-off', state: 'findOff', path: `${A}&ap=%2Fsrv`, act: [FIND, { fill: 'role=searchbox[name="Name or part of a path"]', text: 'app' }, FIND_GO, { waitFor: 'text=Search is turned off' }] },
+  { name: 'ro-preview-js', extra: ['768-dark'], path: `${A}&ap=%2Fsrv%2Fapp`, act: [...roMenu('server.js'), { click: 'role=menuitem[name="Open"]' }, { waitFor: 'text=createServer' }] },
+  { name: 'ro-preview-sh', extra: ['768-dark'], path: `${A}&ap=%2Fhome%2Fada%2Fprojects%2Fsite`, act: [...roMenu('deploy.sh'), { click: 'role=menuitem[name="Open"]' }, { waitFor: 'text=rsync' }] },
+  { name: 'ro-preview-off', path: `${A}&ap=%2Fsrv%2Fmedia`, act: [...roMenu('photo-001.jpg'), { click: 'role=menuitem[name="Open"]' }, { waitFor: 'text=Pictures can\'t be previewed on this computer' }] },
+  { name: 'ro-preview-why', state: 'apiFolder', path: `${A}&ap=%2Fapi%2Fv1`, act: [...roMenu('readme.txt'), { click: 'role=menuitem[name="Open"]' }, { waitFor: 'role=dialog[name="readme.txt"]' }, { click: either('role=dialog >> role=button[name="More ways to open it"]', 'text=Open in a new tab and Edit are off') }] },
+  { name: 'ro-find', extra: ['1024-light'], path: `${A}&ap=%2Fhome`, act: [...find('a'), { waitFor: 'text=ada/projects/README.md' }] },
+  { name: 'ro-find-top', path: A, act: [...find('zz'), { waitFor: 'role=dialog >> role=list[name="Folders to find in"]' }] },
+  { name: 'ro-find-top-in', path: A, act: [...find('README'), { click: 'role=dialog >> role=button[name="Find in /home"]' }, { waitFor: 'text=ada/projects/README.md' }] },
+  { name: 'ro-find-off', state: 'findOff', path: `${A}&ap=%2Fsrv`, act: [...find('zz'), { waitFor: 'text=Search is turned off' }] },
   // Copy / Move to the other side, both panes on atlas (left: the item's folder, right: the destination).
-  { name: 'transfer-menu', path: TWO('/home/ada', '/home/ada'), act: [...roMenu('notes.txt'), { waitFor: 'text=The other side shows this same folder. >> nth=0' }] },
-  { name: 'copy-file', extra: ['1024-light'], path: TWO('/home/ada', '/tmp'), act: [...roMenu('notes.txt'), { click: 'role=menuitem[name=/^Copy to the other side/]' }, DIALOG] },
-  { name: 'copy-taken', state: 'copyTaken', path: TWO('/home/ada', '/tmp'), act: [
-    ...roMenu('notes.txt'), { click: 'role=menuitem[name=/^Copy to the other side/]' }, { waitFor: 'text=nothing is replaced' },
-  ] },
+  { name: 'transfer-menu', path: HOME, act: [...roMenu('notes.txt'), COPY, { click: 'role=dialog >> text="ada"' }, { waitFor: 'role=dialog >> text="projects"' }, USE, { waitFor: 'text=This is the folder it is in now.' }] },
+  { name: 'copy-file', extra: ['1024-light'], path: HOME, act: [...roMenu('notes.txt'), COPY, ...TO_TMP, { waitFor: 'role=dialog >> role=button[name="Copy"s]' }] },
+  { name: 'copy-taken', state: 'copyTaken', path: HOME, act: [...roMenu('notes.txt'), COPY, ...TO_TMP, { waitFor: 'text=nothing is replaced' }] },
   // Nothing at the destination yet proves nothing: the copy may still be running there, so it stays "may have gone through".
-  { name: 'copy-not-there-yet', state: 'transferNone', path: TWO('/home/ada', '/tmp'), act: [...roMenu('notes.txt'), { click: 'role=menuitem[name=/^Copy to the other side/]' }, { click: 'role=dialog >> role=button[name="Copy"]' }, { waitFor: 'text=This may have gone through >> nth=0' }] },
-  { name: 'copy-left-out', state: 'copyBecameFolder', path: TWO('/home/ada', '/tmp'), act: [...roMenu('notes.txt'), { click: 'role=menuitem[name=/^Copy to the other side/]' }, { click: 'role=dialog >> role=button[name="Copy"]' }, { waitFor: 'text=had become a folder' }] },
+  { name: 'copy-not-there-yet', state: 'transferNone', path: HOME, act: [...roMenu('notes.txt'), COPY, ...TO_TMP, COPY_GO, { waitFor: 'text=This may have gone through >> nth=0' }] },
+  { name: 'copy-left-out', state: 'copyBecameFolder', path: HOME, act: [...roMenu('notes.txt'), COPY, ...TO_TMP, COPY_GO, { waitFor: 'text=had become a folder' }] },
   // The source still there proves no move: it may still be waiting on the computer, so Check again keeps it held.
-  { name: 'held-move-still-there', state: 'transferNoneFlaky', path: TWO('/home/ada', '/tmp'), act: [...roMenu('report.pdf'), { click: 'role=menuitem[name=/^Move to the other side/]' }, { click: 'role=dialog >> role=button[name="Move"]' }, { waitFor: 'text=This may have gone through >> nth=0' }, { press: 'Escape' }, { click: 'role=button[name=/Check again/] >> nth=0' }, { waitFor: 'text=Moving “report.pdf” to /tmp/report.pdf may have gone through. >> nth=0' }] },
-  { name: 'copy-held', state: 'transferLost', path: TWO('/home/ada', '/tmp'), act: [...roMenu('notes.txt'), { click: 'role=menuitem[name=/^Copy to the other side/]' }, { click: 'role=dialog >> role=button[name="Copy"]' }, { waitFor: 'text=This may have gone through >> nth=0' }, { press: 'Escape' }, { waitFor: 'text=Copying “notes.txt” to /tmp/notes.txt may have gone through. >> nth=0' }] },
+  { name: 'held-move-still-there', state: 'transferNoneFlaky', path: HOME, act: [...roMenu('report.pdf'), MOVE, ...TO_TMP, MOVE_GO, { waitFor: 'text=This may have gone through >> nth=0' }, { press: 'Escape' }, { click: 'role=button[name=/Check again/] >> nth=0' }, { waitFor: 'text=Moving “report.pdf” to /tmp/report.pdf may have gone through. >> nth=0' }] },
+  { name: 'copy-held', state: 'transferLost', path: HOME, act: [...roMenu('notes.txt'), COPY, ...TO_TMP, COPY_GO, { waitFor: 'text=This may have gone through >> nth=0' }, { press: 'Escape' }, { waitFor: 'text=Copying “notes.txt” to /tmp/notes.txt may have gone through. >> nth=0' }] },
   // A folder copy walks the folder first; a cut copy says what is missing. An older files program (no skipped
   // list) is not read at all.
-  { name: 'copy-folder', path: TWO('/home/ada', '/tmp'), act: [...roMenu('projects'), { click: 'role=menuitem[name=/^Copy to the other side/]' }, { waitFor: 'text=projects holds 4 items' }] },
+  { name: 'copy-folder', path: HOME, act: [...roMenu('projects'), COPY, ...TO_TMP, { waitFor: 'text=projects holds 4 items' }] },
   { name: 'folder-old-program', state: 'oldFiles', path: TWO('/home/ada', '/tmp'), act: [{ waitFor: 'text=The files program sent an answer the Hub can\'t read >> nth=0' }] },
-  { name: 'copy-folder-part', state: 'folderCut', path: TWO('/home/ada', '/tmp'), act: [...roMenu('projects'), { click: 'role=menuitem[name=/^Copy to the other side/]' }, { waitFor: 'text=projects holds 4 items' }, { click: 'role=dialog >> role=button[name="Copy"]' }, { waitFor: 'role=dialog >> text=When checked, 3 items' }] },
-  { name: 'move-places', path: TWO('/srv/media', '/tmp'), act: [...roMenu('photo-001.jpg'), { click: 'role=menuitem[name=/^Move to the other side/]' }, { waitFor: 'text=can\'t be done in one step' }] },
-  { name: 'move-protected', path: TWO('/home/ada', '/tmp'), act: [...roMenu('hosts-link'), { click: 'role=menuitem[name=/^Move to the other side/]' }, { waitFor: 'text=Type hosts-link to move it' }] },
+  { name: 'copy-folder-part', state: 'folderCut', path: HOME, act: [...roMenu('projects'), COPY, ...TO_TMP, { waitFor: 'text=projects holds 4 items' }, COPY_GO, { waitFor: 'role=dialog >> text=When checked, 3 items' }] },
+  { name: 'move-places', path: `${A}&ap=%2Fsrv%2Fmedia`, act: [...roMenu('photo-001.jpg'), MOVE, ...TO_TMP, { waitFor: "text=can't be done in one step" }] },
+  { name: 'move-protected', path: HOME, act: [...roMenu('hosts-link'), MOVE, ...TO_TMP, { waitFor: 'text=Type hosts-link to move it' }] },
   // Several selected items copied to the other side (picked from the keyboard, as delete-selected): the
   // plan with a Keep-both name, and a run stopped at the item whose answer was lost.
-  { name: 'several-plan', state: 'copyTaken', path: TWO('/home/ada', '/tmp'), act: [
-    { click: 'role=region[name="Left pane"] >> tr:has-text("notes.txt") >> text=notes.txt' }, DIALOG, { press: 'Escape' },
-    { waitFor: 'role=region[name="Left pane"] >> css=tr:focus' },
-    { press: 'Space' }, { press: 'ArrowDown' }, { press: 'Space' },
-    { click: 'role=region[name="Left pane"] >> role=button[name="Copy to the other side"]' }, { waitFor: 'text=notes.txt → notes-1.txt' },
-  ] },
-  { name: 'several-held', state: 'secondLost', path: TWO('/home/ada', '/tmp'), act: [
-    { click: 'role=region[name="Left pane"] >> tr:has-text("notes.txt") >> text=notes.txt' }, DIALOG, { press: 'Escape' },
-    { waitFor: 'role=region[name="Left pane"] >> css=tr:focus' },
-    { press: 'Space' }, { press: 'ArrowUp' }, { press: 'Space' }, { press: 'ArrowDown' }, { press: 'ArrowDown' }, { press: 'Space' },
-    { click: 'role=region[name="Left pane"] >> role=button[name="Copy to the other side"]' }, DIALOG,
-    { click: 'role=dialog >> role=button[name="Copy"]' }, { waitFor: 'text=may have gone through, so nothing after it was sent' },
-  ] },
+  { name: 'several-plan', state: 'copyTaken', path: HOME, act: [...SELECT, box('notes.txt'), box('report.pdf'), { click: `${LEFT} >> role=button[name="Copy to…"]` }, ...TO_TMP, { waitFor: 'text=notes.txt → notes-1.txt' }] },
+  { name: 'several-held', state: 'secondLost', path: HOME, act: [...SELECT, box('notes.txt'), box('projects'), box('report.pdf'), { click: `${LEFT} >> role=button[name="Copy to…"]` }, ...TO_TMP, COPY_GO, { waitFor: 'text=may have gone through, so nothing after it was sent' }] },
   // A realm with more than 100 computers (atlas is on page 2 of the list).
-  { name: 'list-page-two', state: 'pages', path: `${A}&ap=%2Fsrv`, act: [{ waitFor: 'text=app' }] },
+  { name: 'list-page-two', state: 'pages', path: `${A}&ap=%2Fsrv`, act: [{ waitFor: `${LEFT} >> tr:has-text("app")` }] },
   { name: 'list-still-reading', state: 'pagesSlow', path: `${A}&ap=%2Fsrv`, act: [{ waitFor: "text=Still reading this realm's computers." }] },
   { name: 'list-page-unread', state: 'pagesFailed', path: `${A}&ap=%2Fsrv`, act: [{ waitFor: "text=Part of the list of computers couldn't be read." }] },
   { name: 'list-capped', state: 'pagesCapped', path: `${A}&ap=%2Fsrv`, act: [{ waitFor: 'text=Files reads the first 1,000 computers' }] },
   { name: 'list-read-in-parts', state: 'pages', path: '/files?a=nowhere.0000', act: [{ waitFor: 'text=is read in parts' }] },
   // Download from a link: the dialog, a running download, one whose answer was lost, one that failed.
   link('link-dialog', 'many', [{ waitFor: 'role=dialog' }]),
-  link('link-running', 'linkRunning', [{ click: 'role=dialog >> role=button[name="Download"]' }, { waitFor: 'text=Downloading big.iso into tmp' }]),
-  link('link-held', 'linkLost', [{ click: 'role=dialog >> role=button[name="Download"]' }, { waitFor: 'text=may have been accepted' }]),
-  link('link-ended', 'linkFails', [{ click: 'role=dialog >> role=button[name="Download"]' }, { waitFor: 'text=The download of big.iso into tmp failed.' }]),
+  link('link-running', 'linkRunning', [{ click: 'role=dialog >> role=button[name="Download"]' }, { waitFor: 'role=dialog >> role=button[name="Cancel big.iso"]' }]),
+  link('link-held', 'linkLost', [{ click: 'role=dialog >> role=button[name="Download"]' }, { waitFor: 'role=dialog >> text=Not sure' }]),
+  link('link-ended', 'linkFails', [{ click: 'role=dialog >> role=button[name="Download"]' }, { waitFor: 'role=dialog >> text=Failed' }]),
   // The Transfers tab, quiet and with a link download running.
   { name: 'transfers-quiet', path: `${A}&ap=%2Ftmp&tab=transfers`, act: [{ waitFor: 'text=Nothing is moving' }] },
   { name: 'transfers-running', state: 'linkRunning', path: `${A}&ap=%2Ftmp`, act: [
-    MORE, { click: 'role=menuitem[name=/^Download from link/]' }, DIALOG, { fill: 'role=dialog >> role=textbox[name="Link"]', text: 'https://downloads.example/big.iso' },
-    { click: 'role=dialog >> role=button[name="Download"]' }, { click: 'role=tab[name="Transfers"]' }, { waitFor: 'text=big.iso → tmp' },
+    READY, MORE, { click: 'role=menuitem[name=/^Download from link/]' }, DIALOG, { fill: 'role=dialog >> role=textbox[name="Link"]', text: 'https://downloads.example/big.iso' },
+    { click: 'role=dialog >> role=button[name="Download"]' }, { waitFor: 'role=dialog >> role=button[name="Cancel big.iso"]' },
+    { click: 'role=dialog >> role=button[name="All transfers"]' }, { waitFor: 'text=big.iso → tmp' },
   ] },
   // Use from your PC: the choice of a way, then that way's steps. The folder on the PC (the default) from the top and
   // scrolled to its mount lines; the network drive; a PC folder into the computer; from code.
@@ -230,29 +222,26 @@ export default [
   { name: 'pc-readonly', state: 'tokenRead', path: `${A}&ap=%2Fsrv%2Fapp&tab=pc`, act: [{ waitFor: 'text=Put atlas\'s files on your PC' }, { hover: 'text=More lines: background' }] },
   // Shared folders under the Storage tab, behind the sharesUi flag (?fxshares=1, fixture builds only). The
   // shares state joins atlas and cedar (shares/fixtures.ts shareRules): one share in each state, and one the other way.
-  // Add storage: the key form, a sign-in storage's open step (Drive: the retiring shared app as its warning),
-  // and OneDrive's steps through an rclone config.
-  { name: 'storage-connect-keys', path: `${A}&tab=storage&fxshares=1`, act: [{ click: 'role=button[name="Add storage"]' }, { waitFor: 'role=dialog >> text=Keys, passwords and tokens' }] },
+  // Add storage: which service, and the second step of two that take a token (Drive, and OneDrive with its one paste).
+  { name: 'storage-connect-keys', path: place('add'), act: [{ click: 'role=button[name=/^Another service/]' }, { waitFor: 'role=dialog >> text=Where are your files?' }] },
   ...(['Google Drive', 'Microsoft OneDrive'] as const).map((prov) => ({
     name: `storage-connect-${prov === 'Google Drive' ? 'drive' : 'onedrive'}`,
-    path: `${A}&tab=storage&fxshares=1`,
+    path: place('add'),
     act: [
-      { click: 'role=button[name="Add storage"]' },
-      { fill: 'role=dialog >> role=combobox[name="Storage"]', text: prov },
-      { click: `role=option[name="${prov}"]` },
-      { waitFor: 'role=dialog >> text=Get a token with rclone' },
+      { click: `${MAIN} >> role=button[name=/${prov === 'Google Drive' ? 'Drive' : 'OneDrive'}/]` },
+      { waitFor: 'role=dialog >> text=Get rclone first' },
     ],
   })),
-  { name: 'storage-shares-rows', state: 'shares', path: `${A}&tab=storage&fxshares=1`, act: [{ waitFor: 'text=This computer shares' }] },
-  { name: 'storage-shares-all', state: 'shares', path: `${A}&tab=storage&fxshares=1`, act: [{ waitFor: 'text=This computer shares' }, { click: 'role=radio[name="All my computers"]' }, { waitFor: 'text=Every shared folder' }] },
-  { name: 'storage-shares-stopped', state: 'shares', path: '?a=cedar.00c3&tab=storage&fxshares=1', act: [{ waitFor: 'text=Shared with this computer' }] },
+  { name: 'storage-shares-rows', state: 'shares', path: place('shared'), act: [{ waitFor: 'text=This computer shares' }] },
+  { name: 'storage-shares-all', state: 'shares', path: place('shared'), act: [{ waitFor: 'text=This computer shares' }, { click: 'role=radio[name="All my computers"]' }, { waitFor: 'text=Every shared folder' }] },
+  { name: 'storage-shares-stopped', state: 'shares', path: '?a=cedar.00c3&place=shared', act: [{ waitFor: 'text=Shared with this computer' }] },
   // Shared folders, the changes: Share a folder (the folder given by a row's "Share with another computer…"; read and write with its
   // warning), the question before Stop sharing, and a change whose answer was lost (sharesHeld: held, Check again).
   { name: 'storage-shares-new', state: 'shares', path: `${A}&tab=storage&fxshares=1&share=%2Fsrv%2Fapp`, act: [{ waitFor: 'role=dialog[name="Share a folder"] >> text=Share with' }] },
   { name: 'storage-shares-new-rw', state: 'shares', path: `${A}&tab=storage&fxshares=1&share=%2Fsrv%2Fapp`, act: [{ waitFor: 'role=dialog[name="Share a folder"] >> text=Share with' }, { click: 'role=dialog >> role=radio[name="Read and write"]' }, { waitFor: 'text=can change and delete' }] },
-  { name: 'storage-shares-stop', state: 'shares', path: `${A}&tab=storage&fxshares=1`, act: [{ waitFor: 'text=This computer shares' }, { click: 'li:has-text("/srv/data") >> role=button[name="More actions"]' }, { click: 'role=menuitem[name="Stop sharing…"]' }, { waitFor: 'text=Stop sharing /srv/data?' }] },
+  { name: 'storage-shares-stop', state: 'shares', path: place('shared'), act: [{ waitFor: 'text=This computer shares' }, { click: 'li:has-text("/srv/data") >> role=button[name="Stop sharing"]' }, { waitFor: 'text=Stop sharing /srv/data?' }] },
   // The same question where somebody restarts: atlas runs, and so do atlas and fjord of the project (cedar shares both).
-  { name: 'storage-shares-stop-restart', state: 'shares', path: '?a=cedar.00c3&tab=storage&fxshares=1', act: [{ waitFor: 'text=This computer shares' }, { click: 'li:has-text("/data/photos") >> role=button[name="More actions"]' }, { click: 'role=menuitem[name="Stop sharing…"]' }, { waitFor: 'text=atlas restarts' }] },
-  { name: 'storage-shares-stop-project', state: 'shares', path: '?a=cedar.00c3&tab=storage&fxshares=1', act: [{ waitFor: 'text=This computer shares' }, { click: 'li:has-text("/srv/site") >> role=button[name="More actions"]' }, { click: 'role=menuitem[name="Stop sharing…"]' }, { waitFor: 'text=Stop sharing /srv/site?' }] },
-  { name: 'storage-shares-held', state: 'sharesHeld', path: `${A}&tab=storage&fxshares=1`, act: [{ waitFor: 'text=This computer shares' }, { click: 'li:has-text("/srv/data") >> role=button[name="More actions"]' }, { click: 'role=menuitem[name="Stop sharing…"]' }, { click: 'role=button[name="Stop sharing"]' }, { waitFor: 'text=may have gone through' }] },
+  { name: 'storage-shares-stop-restart', state: 'shares', path: '?a=cedar.00c3&place=shared', act: [{ waitFor: 'text=This computer shares' }, { click: 'li:has-text("/data/photos") >> role=button[name="Stop sharing"]' }, { waitFor: 'text=atlas restarts' }] },
+  { name: 'storage-shares-stop-project', state: 'shares', path: '?a=cedar.00c3&place=shared', act: [{ waitFor: 'text=This computer shares' }, { click: 'li:has-text("/srv/site") >> role=button[name="Stop sharing"]' }, { waitFor: 'text=Stop sharing /srv/site?' }] },
+  { name: 'storage-shares-held', state: 'sharesHeld', path: place('shared'), act: [{ waitFor: 'text=This computer shares' }, { click: 'li:has-text("/srv/data") >> role=button[name="Stop sharing"]' }, { click: 'role=button[name="Stop sharing"s]' }, { waitFor: 'text=may have gone through' }] },
 ] satisfies Shots;

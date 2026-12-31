@@ -30,8 +30,11 @@ test('the counts beside an open Agent pane: each count with its state, the label
   const pane = s.frame.split('\n').map((l) => (l.split('│')[1] ?? '').replace(/[█░▀▄]/g, ' ').trimEnd());
   // The pane is the narrow one this is about, or the test proves nothing.
   expect(Math.max(...pane.map((l) => l.length)), s.frame).toBeLessThan(60);
-  const at = pane.findIndex((l) => l.includes('4 running'));
-  expect(pane[at], s.frame).toMatch(/^ *Computers 8 · 4 running/);
-  const said = pane.slice(at, pane.findIndex((l) => l.includes(`${strings['strip.servers']} 3`))).map((l) => l.trim()).join(' ');
-  expect(said, s.frame).toBe('Computers 8 · 4 running · 2 stopped · 1 failed · 1 starting');
+  const at = pane.findIndex((l) => l.includes('5 running'));
+  expect(pane[at], s.frame).toMatch(/^ *Computers 10 · 5 running/);
+  // The next stat ends the counts. Not found, slice() would take -1 as "up to the last line".
+  const end = pane.findIndex((l) => l.includes(`${strings['strip.servers']} 4`));
+  expect(end, s.frame).toBeGreaterThan(at);
+  const said = pane.slice(at, end).map((l) => l.trim()).join(' ');
+  expect(said, s.frame).toBe('Computers 10 · 5 running · 2 stopped · 1 failed · 1 starting · 1 other');
 }, 240_000);

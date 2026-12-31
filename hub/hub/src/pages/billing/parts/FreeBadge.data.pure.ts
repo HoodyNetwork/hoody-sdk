@@ -3,13 +3,15 @@
 // useFreeVerdict (window/document listeners). The privates exported here (source, store, subscribe, version, cutoff,
 // pendingNow, syncPending) are for FreeBadge.data.ts only: one instance each, never copied.
 import { useEffect, useState } from 'react';
-import { capture, commerce, commerceRules, coreSource, defineRoute, useCan, type SourceTable } from '@core';
+import { capture, commerce, commerceRules, coreSource, defineRoute, hearServerSizes, useCan, type SourceTable } from '@core';
 import { freeNetworkMbps } from './FreeBadge.logic';
 
 const routes = {
   servers: defineRoute({ method: 'GET', path: '/servers', scope: 'base' }),
   subs: defineRoute({ method: 'GET', path: '/subserver-subscriptions', scope: 'base', query: ['limit', 'offset'] }),
 } as const;
+// Often the first read of the servers: with it, every card and list says a server's own size.
+hearServerSizes(routes.servers);
 
 // The badge must not outlive a purchase. Its answers count only while they are fresh (FRESH_MS) and were read after the
 // last cutoff: a purchase of this browser starting or ending (billing's checkout reports it through usePurchaseActivity),

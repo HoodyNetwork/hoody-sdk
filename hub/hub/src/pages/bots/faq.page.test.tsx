@@ -1,9 +1,13 @@
-// Vitest: where the Bots questions show up. The empty list holds all ten in one closed row, "Questions", under three headings; the
+// Vitest: where the Bots questions show up. The list of all Bots holds all ten behind the help button of its head, under three headings; the
 // empty list opens its question in the list; the link drawers (an address's How to use it among them), the chat-app setup and
 // Settings open single answers over the drawer (an overlay, so they peek).
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { answerLines } from '@kit/layouts/faq.testing';
 import kitStrings from '@kit/strings.en.json';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { openPart } from './chatApp.testing';
+import { openLinkRow } from './link.testkit';
+import { linkCard, openUsageOf } from './linkUse.testing';
 import page from './page';
 import strings from './strings.en.json';
 
@@ -23,35 +27,30 @@ const peekOf = async () => {
 /** The peek holds the whole answer: every paragraph and list line, without the marks of the list and of the bold words. */
 const peeksAnswer = async (id: (typeof IDS)[number]) => {
   const peek = await peekOf();
-  for (const line of a(id).split('\n').filter(Boolean)) expect(peek).toHaveTextContent(line.replace(/^(- |\d\. )/, '').replace(/\*\*/g, ''));
+  for (const line of answerLines(a(id))) expect(peek).toHaveTextContent(line);
 };
 const listed = async () => {
-  await screen.findByRole('heading', { name: kitStrings['faq.title'] });
-  // One closed row; opened, the questions stand closed under their headings.
-  const row = screen.getByRole('button', { name: kitStrings['faq.title'] });
-  expect(row).toHaveAttribute('aria-expanded', 'false');
-  await userEvent.click(row);
+  // One help button in the page's head; pressed, the questions stand closed in its window.
+  const help = await waitFor(() => { const el = document.querySelector<HTMLElement>('[data-faq-folded]'); if (!el) throw new Error('no questions button yet'); return el; }, { timeout: 5000 });
+  expect(help).toHaveAccessibleName(kitStrings['faq.title']);
+  await userEvent.click(help);
+  // All of them stand there at once, under their headings.
   for (const g of ['faq.group.bot', 'faq.group.link', 'faq.group.apps'] as const) expect(await screen.findByRole('heading', { name: strings[g] })).toBeVisible();
-  for (const id of IDS) expect(await screen.findByRole('button', { name: q(id) })).toHaveAttribute('aria-expanded', 'false');
+  for (const id of IDS) expect(await screen.findByRole('button', { name: q(id) })).toHaveAttribute('aria-expanded', String(id === IDS[0]));
 };
 
 describe('bots questions in the list pane', () => {
-  it('the empty list lists the ten questions, and its line opens what a Bot is', async () => {
-    await renderPage(page, { state: 'empty' });
-    await listed();
-    await userEvent.click(screen.getByRole('link', { name: strings['empty.more'] }));
-    await waitFor(() => expect(screen.getByRole('button', { name: q('whatIsBot') })).toHaveAttribute('aria-expanded', 'true'));
-    expect(screen.getByRole('button', { name: q('linkKeys') })).toHaveAttribute('aria-expanded', 'false');
+  it('the empty list\'s line opens the answer of what a Bot is', async () => {
+    await renderPage(page, { state: 'empty', path: '/bots?view=all' });
+    await userEvent.click(await screen.findByRole('link', { name: strings['empty.more'] }));
+    await peeksAnswer('whatIsBot');
   });
 
   it('beside a Bot the rail holds no questions until a link targets them; the Link tab\'s address drawer peeks the links question', async () => {
     await renderPage(page, { path: at('&tab=link') });
-    const head = await screen.findByRole('heading', { name: strings['addr.title'] });
+    await linkCard();
     expect(screen.queryByRole('heading', { name: 'Questions' })).toBeNull();
-    const row = within(head.closest('section') as HTMLElement).getByRole('row', { name: new RegExp(strings['addr.kind.mcp']) });
-    await userEvent.click(within(row).getByRole('button', { name: 'Row actions' }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['addr.howName'].replace('{{kind}}', strings['addr.kind.mcp'])}`) }));
-    const d = await screen.findByRole('dialog', { name: `${strings['addr.kind.mcp']} address` });
+    const d = await openUsageOf('mcp');
     await userEvent.click(within(d).getByRole('button', { name: strings['door.why'] })); // the drawer's one closed Why
     await userEvent.click(within(d).getByRole('link', { name: strings['link.any.more'] }));
     await peeksAnswer('linkKeys');
@@ -62,6 +61,7 @@ describe('bots questions over a drawer (a peek)', () => {
   it('Give it a link: the CORS line peeks the CORS and limits answer', async () => {
     await renderPage(page, { state: 'noKeys', path: at('&drawer=link') });
     const dlg = await screen.findByRole('dialog', { name: strings['giveLink.title'] });
+    await openLinkRow(dlg, 'sites');
     await userEvent.click(within(dlg).getByRole('button', { name: strings['giveLink.corsWhy'] })); // the drawer's one closed Why
     await userEvent.click(within(dlg).getByRole('link', { name: strings['limits.more'] }));
     await peeksAnswer('corsLimits');
@@ -85,7 +85,7 @@ describe('bots questions over a drawer (a peek)', () => {
 
   it("chat-app setup with Telegram privacy on: the privacy step's why peeks why groups need privacy off", async () => {
     await renderPage(page, { state: 'channelGroupAsks', path: at('&tab=apps&app=ch-tg') });
-    const dlg = await screen.findByRole('dialog');
+    const dlg = await openPart('reads');
     await userEvent.click(within(dlg).getByRole('button', { name: new RegExp(strings['setup.privacy.why']) }));
     await userEvent.click(within(dlg).getByRole('link', { name: strings['flow.privacy.more'] }));
     await peeksAnswer('telegramPrivacy');

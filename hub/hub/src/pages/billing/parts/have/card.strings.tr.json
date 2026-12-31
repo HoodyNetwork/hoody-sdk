@@ -1,0 +1,9 @@
+{
+  "cores_one": "{{n}} çekirdek",
+  "cores_other": "{{n}} çekirdek",
+  "vcpu": "{{n}} vCPU",
+  "memory": "{{size}} RAM",
+  "disk": "{{size}} depolama",
+  "net": "{{speed}} ağ, garantili",
+  "open": "Sunucuyu aç"
+}

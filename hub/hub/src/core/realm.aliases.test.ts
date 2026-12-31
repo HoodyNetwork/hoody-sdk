@@ -92,7 +92,8 @@ describe('what a load may commit', () => {
     expect(await load()).toEqual([R2, R3]);
     slow.res();
     await older;
-    expect([list(), count(R2), count(R1), count('all')]).toEqual([[R2, R3], 7, null, 7]);
+    // R3 is only named: nothing stands in it, so it has 0 computers. R1 is in no list any more: not known.
+    expect([list(), count(R2), count(R3), count(R1), count('all')]).toEqual([[R2, R3], 7, 0, null, 7]);
   });
   it('an older load whose GET /realms finishes last never replaces the newer list or its counts', async () => {
     boot({ realm: 'all' });

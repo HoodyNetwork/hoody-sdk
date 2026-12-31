@@ -9,6 +9,7 @@ import path from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import page from './page';
 import strings from './strings.en.json';
+import chatWords from '@kit/chat/chat.strings.en.json';
 import K from '@kit/strings.en.json';
 
 beforeAll(async () => {
@@ -34,27 +35,26 @@ describe('the Details panel', () => {
     await screen.findByRole('textbox', { name: strings['say.label'] });
     await waitFor(() => expect(toggle()).not.toBeNull());
     expect(toggle()).toHaveAttribute('aria-pressed', 'false');
-    expect(toggle()).toHaveAccessibleName(strings['details.open']);
+    expect(toggle()).toHaveAccessibleName(chatWords['chat.panel']);
     expect(panel()).toBeNull();
-    // The old inline disclosure is gone: the one Details button is the header's (and not also in its ⋯).
-    expect(screen.getAllByRole('button', { name: strings['details.open'] })).toEqual([toggle()]);
+    // The old inline disclosure is gone: the one way in is the header's button (and not also in its ⋯).
+    expect(screen.queryByRole('button', { name: strings['details.open'] })).toBeNull();
     expect(screen.queryByText(strings['rail.lastActive'])).toBeNull();
     const menu = await openMenu(await header());
     expect(within(menu).queryByRole('menuitem', { name: strings['details.open'] })).toBeNull();
   });
 
-  it('the header button opens it, says so, keeps it in the address and puts the keyboard in it; Close brings the keyboard back', async () => {
+  it('the header button opens it, says so, keeps it in the address and puts the keyboard in it; Escape closes it and brings the keyboard back', async () => {
     const { router } = await open();
     await waitFor(() => expect(toggle()).not.toBeNull());
     await userEvent.click(toggle()!);
     const side = await screen.findByRole('complementary', { name: strings['rail.details'] });
     expect((router.state.location.search as Record<string, unknown>).details).toBe('1');
     expect(toggle()).toHaveAttribute('aria-pressed', 'true');
-    expect(toggle()).toHaveAccessibleName(strings['details.close']);
     await waitFor(() => expect(side).toHaveFocus());
-    expect(within(side).getByRole('heading', { name: strings['rail.details'] })).toBeInTheDocument();
+    expect(within(side).getByRole('tab', { name: strings['rail.details'], selected: true })).toBeInTheDocument();
     expect(within(side).getByText(strings['rail.lastActive'])).toBeInTheDocument();
-    await userEvent.click(within(side).getByRole('button', { name: strings['details.close'] }));
+    await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(panel()).toBeNull());
     expect((router.state.location.search as Record<string, unknown>).details).toBeUndefined();
     await waitFor(() => expect(toggle()).toHaveFocus());
@@ -80,13 +80,15 @@ describe('the Details panel', () => {
     expect((router.state.location.search as Record<string, unknown>).msg).toBe('sess-a1');
   });
 
-  it('the header button is the Activity tab\'s only: another tab has none, in the header or its ⋯', async () => {
-    await open('&tab=work');
+  it('on another place of the Bot the header button leads to Messages, with the panel beside it', async () => {
+    const { router } = await open('&tab=work');
     await screen.findByRole('tab', { name: new RegExp(`^${strings['tab.work']}`), selected: true });
-    expect(toggle()).toBeNull();
-    const menu = await openMenu(await header());
-    expect(within(menu).queryByRole('menuitem', { name: strings['details.open'] })).toBeNull();
-    expect(within(menu).queryByRole('menuitem', { name: strings['details.close'] })).toBeNull();
+    expect(toggle()).toHaveAttribute('aria-pressed', 'false');
+    await userEvent.click(toggle()!);
+    expect(await screen.findByRole('complementary', { name: strings['rail.details'] })).toBeInTheDocument();
+    expect(router.state.location.search as Record<string, unknown>).toMatchObject({ details: '1' });
+    expect((router.state.location.search as Record<string, unknown>).tab).toBeUndefined();
+    expect(toggle()).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('the stylesheet: inspector beside the log in column 2 when inspecting', () => {

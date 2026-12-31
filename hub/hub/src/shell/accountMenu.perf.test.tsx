@@ -10,7 +10,7 @@ import { ShellDataProvider } from './context';
 import { PagesProvider } from './pageLinks';
 import { AccountMenu } from './Switchers';
 
-vi.mock('@core', () => ({ useCan: () => true }));
+vi.mock('@core', async (load) => ({ ...(await load<object>()), useCan: () => true }));
 
 function mount() {
   render(

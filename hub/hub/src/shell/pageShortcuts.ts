@@ -24,6 +24,7 @@
 // the shell's on a fresh mount). Outside the shell (page unit tests) the page listener handles keys.
 import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { isApplePlatform } from '@kit/controls/Kbd';
+import { useInPageBox } from '@kit/pageBox';
 import { isLocked } from '@core/shell';
 import { frameOwnsKeys, overlayOpen, typing } from './keygate';
 import {
@@ -72,7 +73,9 @@ export function runPageKeys(e: KeyboardEvent): boolean {
   // Locked: no page key runs.
   if (isLocked()) return false;
   if (e.defaultPrevented || e.isComposing || overlayOpen()) return false;
-  const hit = findPageShortcut(e, { typing: typing(e.target), frame: frameOwnsKeys(e.target), controlKeeps: controlKeeps(e) });
+  // A page in a tile keeps the keys pressed in it, as a program in a frame does; the shell's own keys go on working.
+  const inTile = e.target instanceof Element && e.target.closest('[data-page-tile]') !== null;
+  const hit = findPageShortcut(e, { typing: typing(e.target), frame: inTile || frameOwnsKeys(e.target),controlKeeps: controlKeeps(e) });
   if (!hit) return false;
   e.preventDefault();
   if (!(hit.once && e.repeat)) hit.run();
@@ -107,15 +110,18 @@ export function usePageShortcuts(list: readonly PageShortcut[]): void {
   const latest = useRef(list);
   latest.current = list;
   const sig = pageShortcutSignature(list);
+  // A page in a tile declares none: the keys are those of the page that holds the tiles.
+  const boxed = useInPageBox();
 
   useEffect(() => {
+    if (boxed) return;
     if (pageShortcutListCount() === 0) window.addEventListener('keydown', standalone);
     const remove = addPageShortcutList(latest);
     return () => {
       remove();
       if (pageShortcutListCount() === 0) window.removeEventListener('keydown', standalone);
     };
-  }, []);
+  }, [boxed]);
 
   // A changed list (a key turned on or off, a new label) is listed again.
   const first = useRef(true);

@@ -10,7 +10,7 @@
  Vault                 │  │ Hoody AI                            │
                        │  │ Call AI from your computers, no key │
 On atlas ▾             │  └─────────────────────────────────────┘
- Programs              │  ── Set up the Hoody skill ───────────────────────────────────────────────── [Skills guide] ─
+ Programs & apps       │  ── Set up the Hoody skill ───────────────────────────────────────────────── [Skills guide] ─
  Schedules             │  For Claude Code, Codex, Grok Build or Antigravity.
  Scripts               │   1  Install in your project with Node.js 22.20+
  Logs                  │
@@ -32,7 +32,7 @@ Account                │   3  Ask your agent                                  
  Notifications      26 │
  Account               │
                        │  ── API reference ───────────────────────────────────────────────────────────────────────────
- + Rent servers        │  [Browse all 1578 endpoints →]
+ + Rent servers        │  [Browse all 1604 endpoints →]
  Guide                 │
  Support             2 │  Ways to connect  Keys and tokens  Documentation ⇗  SDK on GitHub ⇗  SDK changelog ⇗
                        │  ▸ About the API

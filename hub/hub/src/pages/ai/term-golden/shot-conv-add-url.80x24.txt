@@ -3,19 +3,19 @@
  atlas · Personal  /home/ada
  [Hoody Free ▂▄___]
 ─────┌────────────────────────────────────────────────────────────────────┐─────
- │ Ru│ Attach a web page                                            Esc × │
+ [Cop│ Attach a web page                                            Esc × │
      │ ────────────────────────────────────────────────────────────────── │
- ✦ Ag│ This chat’s computer reads the page, not the Hub. Nothing is sent  │
- ▸ 3 │ yet.                                                               │
-     │                                                                    │
- This│ Web address                                                        │
- mode│ ┃  https://example.com/article                                     │
-     │                                                                    │    ▄
- Open│ Attach it as a file                                                │    █
-     │ (•) As Markdown  ( ) As it is                                      │    █
- ▸ Or│ The main text, cleaned up by a hidden browser. Best for articles   │    █
-     │ and docs.                                                          │    █
- [Cop│                                                                    │    █
+     │ This chat’s computer reads the page, not the Hub. Nothing is sent  │
+ │ Yo│ yet.                                                               │
+ │ Ru│                                                                    │
+     │ Web address                                                        │
+ ✦ Ag│ ┃  https://example.com/article                                     │    ▄
+ ▸ 3 │                                                                    │    █
+     │ Attach it as a file                                                │    █
+ ✗ Th│ (•) As Markdown  ( ) As it is                                      │    █
+ mode│ The main text, cleaned up by a hidden browser. Best for articles   │    █
+ [Ope│ and docs.                                                          │    █
+ [⋯] │                                                                    │    █
      │                                                 [Cancel]   Attach  │    █
  ┌───└────────────────────────────────────────────────────────────────────┘───┐
  │ Message your agent on atlas…                                               │

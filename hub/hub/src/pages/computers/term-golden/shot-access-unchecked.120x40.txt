@@ -10,7 +10,7 @@
  Vault                 │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
                        │  ── Open on atlas ───────────────────────────────────────────────────────────────────────────█
 On atlas ▾             │    Terminal ⇗ [⋯]   Desktop ⇗ [⋯]   Files ⇗ [⋯]   Browser ⇗ [⋯]                              █
- Programs              │    Agent: New conversation ›   Website: Set up ›   SSH: Connect ›                            █
+ Programs & apps       │    Agent: New conversation ›   Website: Set up ›   SSH: Connect ›                            █
  Schedules             │                                                                                              █
  Scripts               │                                                                                              █
  Logs                  │  ── Status and usage ─────────────────────────────────────────────────── [□ off] Show usage ─█
@@ -21,20 +21,20 @@ On atlas ▾             │    Terminal ⇗ [⋯]   Desktop ⇗ [⋯]   Files �
                        │    SSH key      Set [Manage key]                                                             █
                        │                                                                                              █
                        │    Turn on Show usage to read CPU, memory and disk.                                          █
-                       │    Your computers on this server share its cores, memory and disk.                           ▀
-                       │
-                       │
-Account                │  ── On atlas ─────────────────────────────────  ── Access ───────────────────────────────────
- Plans & Billing       │   Programs                                      [Access of atlas: Couldn't check]
- Referrals             │   1 of 3 running ›                       ┌─ Access ─────────────────────────────┐
- Keys and tokens       │   Addresses                              │ Couldn't check                       │
- API                   │   1 of your own ›                        │ We couldn't check who can reach      │
- Notifications      26 │  atlas in the Hub                        │ atlas just now. Open the page again  │
- Account               │   Files   Schedules   Logs   Bots   Board│ to try again.                        │ep 13, 2026
-                       │   SSH keys                               │ How access works                     │
- + Rent servers        │                                          │ [View access rules]                  │
- Guide                 │                                          │ [Learn more ⇗]                       │
- Support             2 │  ── Features ────────────────────────────└──────────────────────────────────────┘────────────
-                       │  What this computer has, on or off. Hoody Kit   Server      SG Swift Otter [copy]
-hub.example.test       │  and Developer kit can only be chosen when it   Kind        Bare metal
+                       │    New version ready. Restart atlas Later
+                       │    Running since Oct 21, 6:00 AM (21 days)
+                       │    Your computers on this server share its cores, memory and disk.
+Account                │
+ Plans & Billing       │
+ Referrals             │  ── On atlas ─────────────────────────────────  ── Access ───────────────────────────────────
+ Keys and tokens       │   Programs                                      [Access of atlas: Couldn't check]
+ API                   │   1 of 3 running ›                       ┌─ Access ─────────────────────────────┐
+ Notifications      26 │   Addresses                              │ Couldn't check                       │
+ Account               │   1 of your own ›                        │ We couldn't check who can reach      │
+                       │  atlas in the Hub                        │ atlas just now. Open the page again  │
+ + Rent servers        │   Files   Schedules   Logs   Bots   Board│ to try again.                        │ep 13, 2026
+ Guide                 │   SSH keys                               │ How access works                     │
+ Support             2 │                                          │ [View access rules]                  │
+                       │                                          │ [Learn more ⇗]                       │
+hub.example.test       │  ── Features ────────────────────────────└──────────────────────────────────────┘────────────
  Page shortcuts paused

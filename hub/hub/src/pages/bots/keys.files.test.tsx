@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { IDENTITIES, PROVES, editKeyBody, keyFilesCapOf, keyOf, linkMap, linkOf, mintKeyBody, type Change, type EditKeyFields, type LinkKey } from './data';
 import { KeyDrawer } from './parts/LinkDrawers';
 import words from './parts/link/Access.strings.en.json';
+import calm from './parts/link/calm.strings.en.json';
 import strings from './strings.en.json';
 
 const ID = 'bk_0123456789abcdef01234567';
@@ -62,10 +63,20 @@ function form(editing: LinkKey | null, offered: boolean) {
 }
 const box = () => screen.queryByRole('switch', { name: words.files }) as HTMLInputElement | null;
 const press = (name: string) => userEvent.click(screen.getByRole('button', { name }));
+/** The closed row that holds the switch: under More on a new key, in sight on a key being changed. */
+const filesRow = () => screen.queryByRole('button', { name: new RegExp(`^${words['files.title']}`) });
+const openMore = () => userEvent.click(screen.getByRole('button', { name: new RegExp(`^${calm.more}`) }));
+const openFiles = async (isNew = false) => {
+  if (isNew) await openMore();
+  await userEvent.click(filesRow()!);
+};
 
 describe('the key form', () => {
   it('a new key: off, says who can ask about a file, and sends nothing of it unless it is turned on', async () => {
     const { mint } = form(null, true);
+    await openMore();
+    expect(filesRow()).toHaveTextContent(calm['files.no']);
+    await userEvent.click(filesRow()!);
     expect(box()!.checked).toBe(false);
     expect(screen.getByText(words['files.line'])).toBeTruthy();
     await press(strings['keyForm.create']);
@@ -74,14 +85,17 @@ describe('the key form', () => {
   });
   it('a new key with files on', async () => {
     const { mint } = form(null, true);
+    await openFiles(true);
     await userEvent.click(box()!);
+    expect(filesRow()).toHaveTextContent(calm['files.yes']);
     await press(strings['keyForm.create']);
     await waitFor(() => expect(mint).toHaveBeenCalledTimes(1));
     expect(mint.mock.calls[0]![0]).toMatchObject({ files: true, access: 'chat' });
   });
   it('an API or an agent that does not know it: no switch, nothing sent', async () => {
     const { mint } = form(null, false);
-    expect(box()).toBeNull();
+    await openMore();
+    expect(filesRow()).toBeNull();
     await press(strings['keyForm.create']);
     await waitFor(() => expect(mint).toHaveBeenCalledTimes(1));
     expect('files' in (mint.mock.calls[0]![0] as object)).toBe(false);
@@ -89,6 +103,7 @@ describe('the key form', () => {
   it('an edit sends only the switch, on or off', async () => {
     for (const was of [false, true]) {
       const { edit } = form(key({ files: was }), true);
+      await openFiles();
       expect(box()!.checked).toBe(was);
       await userEvent.click(box()!);
       await press(strings['ui.save']);
@@ -99,6 +114,7 @@ describe('the key form', () => {
   });
   it('a key that has files on can always be turned off, also where the agent does not take them now', async () => {
     const { edit } = form(key({ files: true }), false);
+    await openFiles();
     await userEvent.click(box()!);
     await press(strings['ui.save']);
     await waitFor(() => expect(edit).toHaveBeenCalledTimes(1));
@@ -107,10 +123,11 @@ describe('the key form', () => {
   it('a key whose answer does not say it gets no switch', () => {
     const { files: _, ...rest } = key();
     form(rest, true);
-    expect(box()).toBeNull();
+    expect(filesRow()).toBeNull();
   });
   it('turned off elsewhere while the form is open: the switch follows, and an edit of the name does not turn it on again', async () => {
     const { edit, now } = form(key({ files: true }), true);
+    await openFiles();
     now(true, key({ files: false }));
     await waitFor(() => expect(box()!.checked).toBe(false));
     await userEvent.type(screen.getByLabelText(strings['keyForm.name']), '2');

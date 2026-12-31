@@ -21,15 +21,16 @@ import strings from '../strings.en.json';
 import { useRedeemInvite, useRetrySetup, type Overview, type SetupKind } from '../data';
 import { links as billing } from '../../billing/links';
 import { links as computers } from '../../computers/links';
-import { Arrival, Offers, Opportunities, OrInvite, WaitDetails, sceneFor, useFirstOffer, useOfferWays, useOfferWords, useOnSale, type Stage } from '../../onboarding/links';
+import { Arrival, DetailLine, Offers, Opportunities, OrInvite, WaitDetails, sceneFor, useFirstOffer, useOfferWays, useOfferWords, useOnSale, type Stage } from '../../onboarding/links';
 import { links as guide } from '../../guide/links';
 import { CheckElsewhere } from './CheckElsewhere';
 import { policyChanged } from '@core';
-import { FreePlanAvailability } from '@kit';
+import { FreePlanAvailability, useWipeOn } from '@kit';
 import { links as support } from '../../support/links';
 import { pageFaq } from '../faq';
 import { calmSetup, POLL_MS } from '../logic';
 import { HeldSetup } from './HeldSetup';
+import { Picture } from './Picture';
 import { startHidden } from './start';
 import { StartHere } from './StartHere';
 import { usePageTarget } from './usePageTarget';
@@ -105,6 +106,8 @@ export function SetupPanel({ ov, onRedeemed, canStart, inviteAllowed, kind: show
   const offers = reinstalledOffers(room, ov.reserved, ov.reservedUnread);
   const toMarket = () => marketLink && (marketLink.kind === 'hub' ? go(billing.servers()) : followPageLink(marketLink, go));
   const [code, setCode] = useState('');
+  // The page stays loaded behind the next one: a code typed and not taken goes as the person leaves.
+  useWipeOn(() => { setCode(''); setEmptyTried(false); });
   const afterAction = useCallback(() => {
     setCode('');
     void onReread();
@@ -220,8 +223,8 @@ export function SetupPanel({ ov, onRedeemed, canStart, inviteAllowed, kind: show
           }
           setEmptyTried(false);
           setEditedAfterFail(false);
+          // It stays in the field until it was taken (afterAction): refused or unanswered, it can be corrected or sent again.
           redeem.mutate({ code: trimmed });
-          setCode('');
         }}>
         {t('setup.invite.redeem')}
       </Button>
@@ -243,6 +246,62 @@ export function SetupPanel({ ov, onRedeemed, canStart, inviteAllowed, kind: show
         {offers.rent && marketLink && <Button variant="secondary" onPress={toMarket}>{t('setup.rentFirst')}</Button>}
       </>
     ) : null;
+  // The state's one next step. On a web page it stands beside the card's words (Arrival), in a terminal under them.
+  const again = (variant: 'primary' | 'secondary' = 'secondary') => <Button variant={variant} busy={checking} onPress={checkNow}>{t('setup.capacity.again')}</Button>;
+  const step = kind === 'provisioning' ? stopped && <Row>{again()}</Row>
+    : kind === 'stalled' ? (
+      <Row>
+        <Button variant="primary" busy={retry.isPending} isDisabled={retry.locked} onPress={() => retry.mutate()}>
+          {t('setup.retry')}
+        </Button>
+      </Row>
+    )
+    // Waiting: the Guide to spend the wait with; the paid servers stand below, as in every state without a server.
+    : inLine ? (web || kind === 'waiting') && guideTarget && (
+      <Row>
+        <LinkButton variant={sells ? 'secondary' : 'primary'} icon="guide" href={guideTarget.href}>{t('setup.waiting.guide')}</LinkButton>
+      </Row>
+    )
+    // Refused: questions go to Support.
+    : kind === 'checkRefused' ? supportTarget && (
+      <WidgetActions>
+        <LinkButton variant="secondary" href={supportTarget.href}>{t('setup.review.openSupport')}</LinkButton>
+      </WidgetActions>
+    )
+    : kind === 'review' ? (
+      <Row gap={3} wrap>
+        {again()}
+        {supportTarget && <LinkButton variant="ghost" href={supportTarget.href}>{t('setup.review.openSupport')}</LinkButton>}
+      </Row>
+    )
+    // The hold has ended: the claim (the same send as Retry setup; one a minute, never resent blind).
+    : kind === 'heldClaim' ? (
+      <WidgetActions>
+        {/* With the Start here card above, its first step holds this very press. */}
+        {!start && (
+          <Button variant="primary" busy={claim.busy} isDisabled={claim.isDisabled} onPress={claim.press}>
+            {t('setup.heldClaim.claim')}
+          </Button>
+        )}
+        <Button variant="secondary" onPress={reread}>{t('setup.capacity.again')}</Button>
+      </WidgetActions>
+    )
+    : kind === 'paidSetup' || kind === 'capacity' || kind === 'held' || kind === 'heldEnded' || kind === 'emailChange' ? <Row>{again(kind === 'capacity' && !sells ? 'primary' : 'secondary')}</Row>
+    : null;
+  // How long it has run; once the page stopped checking by itself the line says so, beside the press that checks now.
+  const ran = kind === 'provisioning' && <RowNote>{stopped ? t('setup.provisioning.stopped') : seconds < 10 ? t('setup.provisioning.justNow') : t('setup.provisioning.elapsed', { time })}</RowNote>;
+  // The short facts of the state, beside its words on a web page.
+  const mail = inLine ? t(kind === 'checkWaiting' ? 'setup.checkWaiting.email' : 'setup.waiting.email') : undefined;
+  const when = until ?? (noEstimate ? t('setup.waiting.when') : undefined);
+  const facts = ran || (mail || when ? (
+    <>
+      <WaitDetails mail={mail} time={when} />
+      {/* Under review: details for it go to Support, said before the button that leads there. */}
+      {kind === 'review' && <DetailLine icon="info">{t('setup.review.support')}</DetailLine>}
+    </>
+  ) : undefined);
+  // Refused, with a message for the person: they read it first, so the way to Support stands under it.
+  const stepUnder = !web || (kind === 'checkRefused' && !!refusedMessage);
   const body = (
       <div className={sells ? `${s.setup} ${s.selling}` : s.setup} data-setup={webSetup ? undefined : kind} data-setup-unknown={unknown ? '' : undefined}>
         {unknown ? (
@@ -260,9 +319,9 @@ export function SetupPanel({ ov, onRedeemed, canStart, inviteAllowed, kind: show
         )}
         {!unknown && <>
         {toCode && <Row><TextButton literal onPress={() => codeField.current?.focus()}>{offerWords.haveCode}</TextButton></Row>}
-        {progress && (
+        {progress && !web && (
           <>
-            {!web && <ol className={s.stepper}>
+            <ol className={s.stepper}>
               {/* What setup does, in order. No stage's progress is read, so none is marked done, in progress or next. */}
               {(['reserve', 'create', 'start'] as const).map((id) => (
                 <li key={id} className={s.stepperItem}>
@@ -271,37 +330,19 @@ export function SetupPanel({ ov, onRedeemed, canStart, inviteAllowed, kind: show
                   <span>{t(`setup.step.${id}`)}</span>
                 </li>
               ))}
-            </ol>}
-            {/* The page stopped checking by itself: the hint says so in place of the time, with the press that checks
-                now (and starts the checks again when it answers). */}
-            {kind === 'provisioning' && <RowNote>{stopped ? t('setup.provisioning.stopped') : seconds < 10 ? t('setup.provisioning.justNow') : t('setup.provisioning.elapsed', { time })}</RowNote>}
-            {kind === 'provisioning' && stopped && <Row><Button variant="secondary" busy={checking} onPress={checkNow}>{t('setup.capacity.again')}</Button></Row>}
+            </ol>
+            {ran}
+            {kind === 'provisioning' && step}
           </>
         )}
         {/* A declined review: the team's reason for the person, as plain text (never markup). */}
         {kind === 'reviewDenied' && deniedReason && <div className={s.words}><RowNote>{t('setup.reviewDenied.reason', { reason: deniedReason })}</RowNote></div>}
-        {web ? <WaitDetails
-          mail={inLine ? t(kind === 'checkWaiting' ? 'setup.checkWaiting.email' : 'setup.waiting.email') : undefined}
-          time={until ?? (noEstimate ? t('setup.waiting.when') : undefined)}
-        /> : until && <Band>{until}</Band>}
-        {!web && (kind === 'checkWaiting' || kind === 'checkPassed') && <Band icon="mail">{t(kind === 'checkWaiting' ? 'setup.checkWaiting.email' : 'setup.waiting.email')}</Band>}
+        {!web && until && <Band>{until}</Band>}
+        {!web && (kind === 'checkWaiting' || kind === 'checkPassed') && <Band icon="mail">{mail}</Band>}
         {!sells && inviteRow}
-        {kind === 'stalled' && (
-          <Row>
-            <Button variant="primary" busy={retry.isPending} isDisabled={retry.locked} onPress={() => retry.mutate()}>
-              {t('setup.retry')}
-            </Button>
-          </Row>
-        )}
-        {/* Waiting: how long it can take (the one line that stands out), the email that ends the wait, then the Guide to
-            spend it with; the paid servers stand below, as in every state without a server. */}
+        {/* Waiting: how long it can take (the one line that stands out), then the email that ends the wait. */}
         {!web && kind === 'waiting' && <Band tone="accent" icon="hourglass">{t('setup.waiting.when')}</Band>}
-        {!web && kind === 'waiting' && <Band icon="mail">{t('setup.waiting.email')}</Band>}
-        {inLine && (web || kind === 'waiting') && guideTarget && (
-          <Row>
-            <LinkButton variant={sells ? 'secondary' : 'primary'} icon="guide" href={guideTarget.href}>{t('setup.waiting.guide')}</LinkButton>
-          </Row>
-        )}
+        {!web && kind === 'waiting' && <Band icon="mail">{mail}</Band>}
         {/* The check: the press that helps for the line shown (or the line that says where to do it), and on the phone
             step the way to say there is no phone. */}
         {startable && checkWhere === 'framed' && <Band icon="info">{t('setup.check.framed')}</Band>}
@@ -322,38 +363,10 @@ export function SetupPanel({ ov, onRedeemed, canStart, inviteAllowed, kind: show
             {t('setup.check.whyPhone.short')}
           </Why>
         )}
-        {/* Refused: the message written for the person, as plain text (never markup); questions go to Support. */}
+        {/* Refused: the message written for the person, as plain text (never markup). */}
         {kind === 'checkRefused' && refusedMessage && <div className={s.words}><RowNote>{refusedMessage}</RowNote></div>}
-        {kind === 'checkRefused' && supportTarget && (
-          <WidgetActions>
-            <LinkButton variant="secondary" href={supportTarget.href}>{t('setup.review.openSupport')}</LinkButton>
-          </WidgetActions>
-        )}
-        {/* Under review: details for it go to Support. */}
-        {kind === 'review' && <RowNote>{t('setup.review.support')}</RowNote>}
-        {kind === 'review' && (
-          <Row gap={3} wrap>
-            <Button variant="secondary" busy={checking} onPress={checkNow}>{t('setup.capacity.again')}</Button>
-            {supportTarget && <LinkButton variant="ghost" href={supportTarget.href}>{t('setup.review.openSupport')}</LinkButton>}
-          </Row>
-        )}
-        {/* The hold has ended: the claim (the same send as Retry setup; one a minute, never resent blind). */}
-        {kind === 'heldClaim' && (
-          <WidgetActions>
-            {/* With the Start here card above, its first step holds this very press. */}
-            {!start && (
-              <Button variant="primary" busy={claim.busy} isDisabled={claim.isDisabled} onPress={claim.press}>
-                {t('setup.heldClaim.claim')}
-              </Button>
-            )}
-            <Button variant="secondary" onPress={reread}>{t('setup.capacity.again')}</Button>
-          </WidgetActions>
-        )}
-        {(kind === 'paidSetup' || kind === 'capacity' || kind === 'held' || kind === 'heldEnded' || kind === 'emailChange') && (
-          <Row>
-            <Button variant={kind === 'capacity' && !sells ? 'primary' : 'secondary'} busy={checking} onPress={checkNow}>{t('setup.capacity.again')}</Button>
-          </Row>
-        )}
+        {!web && kind === 'review' && <RowNote>{t('setup.review.support')}</RowNote>}
+        {stepUnder && kind !== 'provisioning' && step}
         {/* The paid servers: the card's one accent while the state has no next step of its own. */}
         {sells && (
           <Offers accent={paid && (web || !start)}
@@ -370,7 +383,7 @@ export function SetupPanel({ ov, onRedeemed, canStart, inviteAllowed, kind: show
         )}
         {/* While a new machine is reserved (or could not be read) the kit's block says so, over these buttons when there are any,
             with the way to it and a read again. */}
-        {coming ? <FreePlanAvailability compact mode={coming} action={gone ?? undefined} onRefresh={onReread} /> : gone && <Row gap={2} wrap>{gone}</Row>}
+        {coming ? <FreePlanAvailability compact mode={coming} action={gone ?? undefined} onRefresh={onReread} /> : !web && gone && <Row gap={2} wrap>{gone}</Row>}
         </>}
         {unsent && !pending && !unknown && (
           <OutcomeBanner kind="not_sent" error={unsent.data} actions={unsent === retry ? <TextButton onPress={() => retry.mutate()}>{t('setup.unsent.again')}</TextButton> : undefined} />
@@ -393,15 +406,22 @@ export function SetupPanel({ ov, onRedeemed, canStart, inviteAllowed, kind: show
     const title = claimProblem ? t('setup.heldClaim.result')
       : checkLine && kind !== 'checkPhone' ? t(check.phase === 'running' ? 'setup.check.inProgress' : 'setup.check.result')
       : cardTitle;
+    // Start here, right above, already says "Claim it to start …" beside the button that does it.
+    const saidAbove = kind === 'heldClaim' && !!start;
     // Adapt Home's more specific display states to the existing stage vocabulary.
     const stage: Stage = kind === 'paidSetup' ? { kind: 'planSetup' }
       : kind === 'provisioning' || kind === 'stalled' ? { kind: 'looking' }
       : { kind: 'blocked', why: kind === 'inviteFailed' ? 'invite' : kind === 'heldClaim' ? 'unclaimed' : kind === 'heldEnded' ? 'held' : kind };
+    // A refusal with servers on sale right under its few lines: the switched-off computer would lie over the last of them.
+    // On a web page the Start here card right above has the picture of the server already.
+    const scene = offered || ((start || web) && sells && onSale && sceneFor(stage) === 'muted') ? 'offers' : web && start ? undefined : sceneFor(stage);
     return (
       <>
         {start}
         {/* One row of steps on the page: the Start here card's, or the panel's own once that card is hidden. */}
-        <Arrival setupKind={kind} milestones={!start} title={title} description={claimProblem ? null : description} stage={stage} scene={offered ? 'offers' : sceneFor(stage)}>
+        {/* A refusal has no way ahead that steps could show. */}
+        <Arrival setupKind={kind} milestones={!start && !(web && kind === 'checkRefused')} shot={web && <Picture name="server" />} title={title} description={claimProblem || saidAbove ? null : description} stage={stage} scene={scene}
+          facts={facts} action={(!stepUnder && step) || (gone && !coming && <Row gap={2} wrap>{gone}</Row>) || undefined}>
           {body}
         </Arrival>
       </>

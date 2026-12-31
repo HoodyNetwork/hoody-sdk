@@ -2,6 +2,7 @@
 // its own word on what became of its start. And the band's icon for a wait is the hourglass, as everywhere else in the Hub.
 import { render, screen, userEvent, waitFor } from '@app/testing';
 import { answers, bootFixtureCore, computerLifecycleRoute, fixtureWorld, reply } from '@core';
+import { Icon } from '@kit';
 import { beforeEach, expect, it } from 'vitest';
 import { ComputerNotice } from './ComputerBand';
 import conv from './Conversation.strings.en.json';
@@ -43,6 +44,9 @@ it('its Start is sent at once, and the first one\'s late answer changes nothing 
 it.each([
   { k: 'finding' }, { k: 'starting', computer: 'atlas', handle: 'atlas.tlas' }, { k: 'provisioning', computer: 'atlas', handle: 'atlas.tlas' },
 ] as const)('a wait ($k) has the hourglass', (state) => {
+  // The notice's own mark (its buttons have theirs) is the kit's hourglass, whatever it is drawn like.
+  const hourglass = render(<Icon name="hourglass" size="sm" />).container.querySelector('svg')!.innerHTML;
+  expect(hourglass).not.toBe('');
   const { container } = render(<ComputerNotice state={state} />);
-  expect(container.querySelector('path[d^="M5 3h14M5 21h14"]')).not.toBeNull();
+  expect([...container.querySelectorAll('[data-notice] > svg')].map((x) => x.innerHTML)).toEqual([hourglass]);
 });

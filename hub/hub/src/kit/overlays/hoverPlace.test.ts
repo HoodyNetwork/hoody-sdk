@@ -12,6 +12,12 @@ describe('placeCard', () => {
     expect(placeCard(NAME, CARD, AREA, [], false)).toEqual({ left: 160 + GAP, top: 300 });
   });
 
+  it('`under`: under the words first, over them at the foot of the box, beside them only where neither has room', () => {
+    expect(placeCard(NAME, CARD, AREA, [], false, true)).toEqual({ left: 100, top: 320 + GAP });
+    expect(placeCard(box(100, 560, 60, 20), CARD, AREA, [], false, true)).toEqual({ left: 100, top: 560 - GAP - 80 });
+    expect(placeCard(NAME, CARD, { ...AREA, top: 280, bottom: 390 }, [], false, true)).toEqual({ left: 160 + GAP, top: 300 });
+  });
+
   it('stands on the other side where the line runs to the left', () => {
     const name = box(600, 300, 60, 20);
     expect(placeCard(name, CARD, AREA, [], true)).toEqual({ left: 600 - GAP - 200, top: 300 });
@@ -51,8 +57,8 @@ describe('placeCard', () => {
     // A time at the end of the line with its message's Copy button before it: the button reaches a little under the line.
     const time = box(735, 166, 60, 17);
     const copy = box(563, 157, 32, 32.5);
-    expect(placeCard(time, { width: 300, height: 70 }, AREA, [copy], false)).toEqual({ left: 500, top: 189.5 });
-    expect(placeCard(NAME, CARD, AREA, [box(160, 290, 40, 40), box(100, 330, 60, 200)], false), 'over the words').toEqual({ left: 100, top: 210 });
+    expect(placeCard(time, { width: 300, height: 70 }, AREA, [copy], false)).toEqual({ left: 500, top: 183 + GAP });
+    expect(placeCard(NAME, CARD, AREA, [box(160, 290, 40, 40), box(100, 330, 60, 200)], false), 'over the words').toEqual({ left: 100, top: 300 - GAP - 80 });
     expect(placeCard(time, { width: 300, height: 70 }, AREA, [box(563, 157, 32, 80)], false), 'a high one is not stepped past').toBeNull();
   });
 

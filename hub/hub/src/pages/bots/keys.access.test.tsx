@@ -6,8 +6,10 @@ import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { IDENTITIES, PROVES, editKeyBody, keyAccessCapOf, keyOf, linkMap, linkOf, mintKeyBody, type Change, type EditKeyFields, type KeyAccessCap, type LinkKey } from './data';
 import { undecidedKeys } from './logic';
+import openWords from './parts/ChatOpen.strings.en.json';
 import { KeyDrawer } from './parts/LinkDrawers';
 import words from './parts/link/Access.strings.en.json';
+import calm from './parts/link/calm.strings.en.json';
 import { MadeAccess, OldKeys } from './parts/link/KeyAccess';
 import strings from './strings.en.json';
 import kit from '@kit/strings.en.json';
@@ -87,7 +89,12 @@ describe('the key form', () => {
   it('a new key can only chat until the person picks full access', async () => {
     const { mint } = form(null);
     expect(card(words.chat).checked).toBe(true);
-    expect(screen.getByText(words['chat.note'])).toBeTruthy();
+    // What else the right means has a row of its own, under More.
+    await userEvent.click(screen.getByRole('button', { name: new RegExp(`^${calm.more}`) }));
+    await userEvent.click(screen.getByRole('button', { name: new RegExp(`^${calm.means}`) }));
+    for (const says of ['chat.not', 'chat.web', 'chat.note'] as const) expect(screen.getByText(words[says])).toBeTruthy();
+    // Even such a key lets people ask for what is on the Bot's computer.
+    expect(screen.getByText(openWords.warn)).toBeTruthy();
     await press(strings['keyForm.create']);
     await waitFor(() => expect(mint).toHaveBeenCalledTimes(1));
     expect(mint.mock.calls[0]![0]).toMatchObject({ access: 'chat' });
@@ -103,7 +110,8 @@ describe('the key form', () => {
   it('an API that knows no rights: no choice is shown and none is sent, and the form says what the key opens', async () => {
     const { mint } = form(null, { rights: false });
     expect(screen.queryByRole('radio', { name: words.chat })).toBeNull();
-    expect(screen.getAllByText(words.opens)).toHaveLength(1);
+    // What the key opens, and before it is made also what whoever holds it can ask the Bot for.
+    expect(screen.getAllByText(`${words.opens} ${openWords.warn}`)).toHaveLength(1);
     await press(strings['keyForm.create']);
     await waitFor(() => expect(mint).toHaveBeenCalledTimes(1));
     expect('access' in (mint.mock.calls[0]![0] as object)).toBe(false);
@@ -111,7 +119,7 @@ describe('the key form', () => {
   it('limiting a full key says what stops, and sends only the right', async () => {
     const { edit } = form(key());
     expect(card(words.full).checked).toBe(true);
-    expect(screen.queryByText(words.opens), 'the two cards say what each right opens').toBeNull();
+    expect(screen.queryByText((text) => text.includes(words.opens)), 'the two cards say what each right opens').toBeNull();
     await userEvent.click(card(words.chat));
     expect(screen.getByText(words['chat.stops'])).toBeTruthy();
     await press(strings['ui.save']);

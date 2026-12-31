@@ -10,7 +10,7 @@
  Vault                 │     Reads your contracts and warns you before the last day to cancel.
                        │      · Uses AI when you give it work or it has news
 On atlas ▾             │
- Programs              │     Paper Clerk                                                                Not tested yet
+ Programs & apps       │     Paper Clerk                                                                Not tested yet
  Schedules             │     Turns photos and PDFs of receipts and invoices into a table with sums.
  Scripts               │      · Uses AI when you give it work or it has news
  Logs                  │

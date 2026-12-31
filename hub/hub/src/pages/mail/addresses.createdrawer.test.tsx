@@ -58,9 +58,11 @@ const account = (o: Record<string, unknown> = {}) => reply(routes.account, () =>
 }));
 const domainsFail = reply(routes.platformDomains, () => answers.refused(500, 'SERVER_ERROR'));
 
-async function rowAction(rowText: string, action: string): Promise<void> {
-  await waitFor(() => expect(screen.getAllByRole('row').some((r) => (r.textContent ?? '').includes(rowText))).toBe(true), WAIT);
-  const row = screen.getAllByRole('row').find((r) => (r.textContent ?? '').includes(rowText))!;
+/** An address begins its line: a mailbox in the list of its own, an alias or a throwaway in the table under it. */
+async function rowAction(address: string, action: string): Promise<void> {
+  const find = () => [...screen.queryAllByRole('listitem'), ...screen.queryAllByRole('row')].find((r) => (r.textContent ?? '').startsWith(address));
+  await waitFor(() => expect(find()).toBeTruthy(), WAIT);
+  const row = find()!;
   const inline = within(row).queryByRole('button', { name: action });
   if (inline) return void (await userEvent.click(inline));
   await userEvent.click(within(row).getAllByRole('button', { name: /more|actions|⋯/i })[0]!);
@@ -107,7 +109,7 @@ describe('a create that answers late', () => {
       const r = await renderPage(page, { path: `/mail/addresses?new=${kind}`, rules: [slow] });
       const d = await screen.findByRole('dialog', { name: new RegExp(strings[title]) }, WAIT);
       await userEvent.type(within(d).getByRole('textbox', { name: strings['addr.local'] }), 'desk');
-      const create = within(d).getByRole('button', { name: strings['addr.create'] });
+      const create = within(d).getByRole('button', { name: strings[kind === 'alias' ? 'addr.createAlias' : 'addr.create'] });
       await waitFor(() => expect(isOff(create)).toBe(false), WAIT);
       await userEvent.click(create);
       await waitFor(() => expect(sent).toHaveLength(1), WAIT);
@@ -194,11 +196,11 @@ describe('the domain picker says when a custom domain\'s setup is not done', () 
     shell.realmId = 'all';
     await renderPage(page, { path: '/mail/addresses?new=alias', realm: 'all' });
     const d = await screen.findByRole('dialog', { name: new RegExp(strings['addr.newAlias']) }, WAIT);
-    const verified = await within(d).findByRole('radio', { name: /@mail\.example\.test/ }, WAIT);
+    await userEvent.click(await within(d).findByRole('button', { name: new RegExp(`${strings['pdomain.label']}$`) }, WAIT));
     // The warning is said once, under @mail.example.test (the working @ada.example.test has none).
-    const said = within(d).getAllByText(strings['pdomain.state.verified']);
-    expect(said).toHaveLength(1);
-    expect(said[0]!.closest('label')).toBe(verified.closest('label'));
+    const verified = await screen.findByRole('option', { name: /@mail\.example\.test/ }, WAIT);
+    const said = screen.getAllByRole('option').filter((o) => (o.textContent ?? '').includes(strings['pdomain.state.verified']));
+    expect(said).toEqual([verified]);
     cleanup();
   });
 
@@ -206,14 +208,14 @@ describe('the domain picker says when a custom domain\'s setup is not done', () 
     shell.realmId = 'all';
     await renderPage(page, { state: 'domainFailing', path: '/mail/addresses?new=alias', realm: 'all' });
     const d = await screen.findByRole('dialog', { name: new RegExp(strings['addr.newAlias']) }, WAIT);
-    const failing = await within(d).findByRole('radio', { name: /@ada\.example\.test/ }, WAIT);
-    expect(within(d).getByText(strings['pdomain.state.failing']).closest('label')).toBe(failing.closest('label'));
+    await userEvent.click(await within(d).findByRole('button', { name: new RegExp(`${strings['pdomain.label']}$`) }, WAIT));
+    expect(await screen.findByRole('option', { name: /@ada\.example\.test/ }, WAIT)).toHaveTextContent(strings['pdomain.state.failing']);
     cleanup();
   });
 });
 
 describe('retiring an address and deleting a mailbox ask with a plain danger confirm', () => {
-  it.each([['shop@ada.hoody.email', 'addr.burn'], ['work@ada.hoody.email', 'addr.delete']] as const)('%s: no name to type, the confirm button is on', async (row, action) => {
+  it.each([['signups@ada.hoody.email', 'addr.burn'], ['work@ada.hoody.email', 'addr.delete']] as const)('%s: no name to type, the confirm button is on', async (row, action) => {
     await renderPage(page, { path: '/mail/addresses' });
     await rowAction(row, strings[action]);
     const dlg = await screen.findByRole('alertdialog', undefined, WAIT);
@@ -260,7 +262,7 @@ describe('the offered domains failed to load', () => {
     expect(within(d).getByRole('button', { name: /try again/i })).toBeInTheDocument();
     // Said nowhere on screen (the band and the Create button's reason name the failed read instead).
     expect(within(d).queryByText(strings['pdomain.none'])).toBeNull();
-    expect(within(d).getByRole('button', { name: strings['addr.create'] })).toHaveAccessibleDescription(strings['domains.failed']);
+    expect(within(d).getByRole('button', { name: strings['addr.createAlias'] })).toHaveAccessibleDescription(strings['domains.failed']);
     cleanup();
   });
 
@@ -293,7 +295,7 @@ describe('after a create', () => {
   it('a throwaway\'s receipt has Done and no Cancel', async () => {
     await renderPage(page, { path: '/mail/addresses?new=throwaway' });
     const d = await screen.findByRole('dialog', { name: new RegExp(strings['addr.newThrowaway']) }, WAIT);
-    const create = within(d).getByRole('button', { name: strings['addr.create'] });
+    const create = within(d).getByRole('button', { name: strings['addr.createThrowaway'] });
     await waitFor(() => expect(create.getAttribute('aria-disabled')).not.toBe('true'), WAIT);
     await userEvent.click(create);
     await within(d).findByRole('button', { name: strings['addr.done'] }, WAIT);
@@ -392,7 +394,7 @@ describe('small flow fixes', () => {
     await renderPage(page, { path: '/mail/domains?new=1' });
     const d = await screen.findByRole('dialog', { name: new RegExp(strings['domain.add']) }, WAIT);
     expect(within(d).getByText(strings['domain.subtitle'])).toBeTruthy();
-    await waitFor(() => expect(within(d).getByRole('button', { name: strings['domain.addGo'] })).toHaveAccessibleDescription(strings['domain.reason.empty']), WAIT);
+    await waitFor(() => expect(within(d).getByRole('button', { name: strings['domain.add'] })).toHaveAccessibleDescription(strings['domain.reason.empty']), WAIT);
     cleanup();
   });
 });

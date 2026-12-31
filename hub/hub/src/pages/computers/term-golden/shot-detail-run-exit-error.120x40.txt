@@ -10,7 +10,7 @@
  Vault                 │  ─────────────────────────────────────────────━━━━━───────────────────────────────────────────
                        │  ── Run a command ────────────────────────────────────────────────────────────────────────────
 On atlas ▾             │  One line on atlas. For more, use a terminal.
- Programs              │  Folder                                        Command
+ Programs & apps       │  Folder                                        Command
  Schedules             │  │ /                                           ┃ nope       [History]  ▷ Run
  Scripts               │  ⇗ Browsing a folder tree is in the web Hub;
  Logs                  │  here, type the path and pick from the

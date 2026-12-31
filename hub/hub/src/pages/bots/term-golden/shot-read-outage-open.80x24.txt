@@ -1,6 +1,7 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Bots                                                    [Use with your agent] █
- Answer requests, follow tasks and choose who can reach your Bots.             █
+ Bots control Agents. Write to a Bot, and its agents do the work on your       █
+ computer.                                                                     █
  !  ▾ 7 computers didn’t answer.                         Retry failed requests █
       sunny-panda: No reply. Check your connection and                         █
       that the computer is on.                                                 █
@@ -14,11 +15,10 @@
       warm-hare: No reply. Check your connection and                           █
       that the computer is on.                                                 █
       Open computer  Try again  Details                                        █
-      bold-weasel: No reply. Check your connection and                         █
-      that the computer is on.                                                 █
+      bold-weasel: No reply. Check your connection and                         ▀
+      that the computer is on.
       Open computer  Try again  Details
       eager-cobra: No reply. Check your connection and
       that the computer is on.
       Open computer  Try again  Details
-      proud-beaver: No reply. Check your connection and
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

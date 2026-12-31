@@ -10,7 +10,7 @@
  Vault                 │    off until it does. Open the page again to try again.                                      █
                        │                                                                                              █
 On atlas ▾             │                                                                                              █
- Programs              │  Magic comments                                                                              █
+ Programs & apps       │  Magic comments                                                                              █
  Schedules             │  Settings written at the top of the script. The list comes from this computer.               █
 ▌Scripts               │                                                                                              █
  Logs                  │  ▸ Where do these settings live?                                                             █

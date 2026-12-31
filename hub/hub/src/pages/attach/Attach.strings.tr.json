@@ -1,7 +1,7 @@
 {
   "conv.add.attach": "Ekle",
   "conv.add.computer.title": "Bilgisayardan dosya ekleme",
-  "conv.add.computer.note": "Her dosya bir kez okunup bu mesaja eklenir. Henüz hiçbir şey gönderilmez. Boyutu {{img}} sınırını aşmayan görüntüler ve her biri en fazla {{text}} boyutunda olmak üzere en çok {{texts}} metin dosyası eklenebilir.",
+  "conv.add.computer.note": "Henüz hiçbir şey gönderilmez. Boyutu {{img}} sınırını aşmayan görüntüler ve her biri en fazla {{text}} boyutunda olmak üzere en çok {{texts}} metin dosyası.",
   "conv.add.computer.chatFolder": "Sohbetin klasörü",
   "conv.add.computer.why.folder": "{{name}} artık bir klasör. İçinden bir dosya seçin.",
   "conv.add.computer.why.missing": "{{name}} artık o klasörde yok.",
@@ -31,6 +31,7 @@
   "conv.add.notes.over_other": "Bu mesaja {{count}} metin dosyası daha sığar.",
   "conv.add.notes.unread_one": "Çalışan {{count}} bilgisayardaki notlar okunamadı.",
   "conv.add.notes.unread_other": "Çalışan {{count}} bilgisayardaki notlar okunamadı.",
+  "conv.add.notes.unreadOn": "{{computer}} bilgisayarındaki notlar okunamadı.",
   "conv.add.notes.retry": "Tekrar dene",
   "conv.add.notes.failed": "Bir not okunamadığı için hiçbir şey eklenmedi.",
   "conv.add.url.title": "Web sayfası ekleme",

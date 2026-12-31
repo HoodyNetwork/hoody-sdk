@@ -8,6 +8,7 @@ import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { answers, reply } from '@core';
 import type * as coreModule from '@core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { pickOption } from './create.testkit';
 import { networkSettingRoute } from './firewall.data';
 import { computers, copySends } from './fixtures';
 import { handleOf } from './logic';
@@ -115,7 +116,7 @@ describe('computers: what a copy takes over', () => {
     await userEvent.click((await screen.findAllByRole('button', { name: strings['action.get'] }, { timeout: 30000 }))[0]!);
     const d = await screen.findByRole('dialog', { name: strings['create.title'] }, { timeout: 8000 });
     await userEvent.click(within(d).getByRole('radio', { name: new RegExp(`^${strings['create.fromCopy']}`) }));
-    await userEvent.click(within(within(d).getByRole('radiogroup', { name: strings['create.copyFrom'] })).getByRole('radio', { name: new RegExp(`^${c.name}`) }));
+    await pickOption(d, strings['create.copyFrom'], c.name);
     await waitFor(() => expect(box(d, 'firewall')).toBeChecked());
     await userEvent.click(await boxSoon(d, 'network'));
     expect(line(d, 'network.off')).toBeInTheDocument();

@@ -1,0 +1,47 @@
+/* The corner of the main button on everything that floats, in a look that cuts it (--action-cut). A second class beside the
+   window's own. --cut-out is the corner of the outer line, --cut-in that of the ground inside it, so the line keeps its width
+   along the cut. Both are measured across the corner. */
+.cut,
+.outer,
+.inner {
+  --cut-out: calc(var(--btn-cut) * var(--action-cut) * 0.7071);
+  --cut-in: max(0px, calc((var(--btn-cut) * 0.7071 - 0.414 * var(--bw)) * var(--action-cut)));
+  --cut-from: 315deg;
+}
+
+:is(.cut, .outer, .inner):dir(rtl) {
+  --cut-from: 45deg;
+}
+
+/* A hover card, a chart's read-out (a window with data-window-frame has its corner in kit/skins.css). It gives that corner no radius itself:
+   border-end-end-radius: calc(var(--r-2) * (1 - var(--action-cut))). Its line and its ground are drawn here with the corner
+   left out, and its depth is that of the menus: a filter follows the corner, a box-shadow would stand behind it as a square.
+   Named twice, so it holds whichever of the two style files comes first. */
+.cut.cut {
+  border-color: transparent;
+  background:
+    linear-gradient(var(--cut-from), transparent var(--cut-in), var(--pop-bg) var(--cut-in)) padding-box,
+    linear-gradient(var(--cut-from), transparent var(--cut-out), var(--pop-line) var(--cut-out)) border-box;
+  box-shadow: none;
+  filter: var(--menu-depth);
+}
+
+:root[data-hx-perf='on'] .cut.cut {
+  filter: none;
+}
+
+@media (forced-colors: active) {
+  .cut.cut {
+    border-color: CanvasText;
+    background: Canvas;
+  }
+}
+
+/* A menu, whose line is the outer box showing around the inner one (Menu.module.css .frame, .inside). */
+.outer {
+  mask-image: linear-gradient(var(--cut-from), transparent var(--cut-out), #000 var(--cut-out));
+}
+
+.inner {
+  mask-image: linear-gradient(var(--cut-from), transparent var(--cut-in), #000 var(--cut-in));
+}

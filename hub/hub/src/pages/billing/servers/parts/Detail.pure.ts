@@ -2,13 +2,14 @@
 // them): the delivery sentence, the line under the title, the four-fact summary and the grouped detail.
 import { countryFlag, flagged, formatNumber, keepUnits, type Stat } from '@kit';
 import { listingRules } from '@core';
-import { type Listing, buyable, delivery, factsOf } from '../logic';
+import { type Listing, buyable, deliveryOf, factsOf } from '../logic';
 import type { T } from './words';
 
 export function deliveryLine(t: T, l: Listing): string {
-  const d = delivery(l.deliveryHours);
+  const d = deliveryOf(l);
   const base = d.k === 'now' ? listingRules.instantPromise.review : d.k === 'hours' ? t('delivery.line.hours', { n: d.n, count: d.n }) : d.k === 'days' ? t('delivery.line.days', { n: d.n }) : t('delivery.line.unknown');
-  return l.setupMinutes !== null && d.k !== 'unknown' ? `${base} ${t('delivery.line.setup', { n: l.setupMinutes })}` : base;
+  // One in stock is ready within the time it promises: no setup comes after it.
+  return l.setupMinutes !== null && d.k !== 'unknown' && d.k !== 'now' ? `${base} ${t('delivery.line.setup', { n: l.setupMinutes })}` : base;
 }
 
 /** "🇩🇪 Falkenstein, Saxony, Germany · instant delivery*": the line under the inspector title. The place is said once
@@ -23,7 +24,7 @@ export function placeLine(t: T, l: Listing): string {
  *  the whole line; without the region; then the place alone without the delivery (the order block says it). A place
  *  that is only its region keeps the region: dropping it would leave no place at all. */
 export function placeLines(t: T, l: Listing): string[] {
-  const d = delivery(l.deliveryHours);
+  const d = deliveryOf(l);
   const when = d.k === 'now' ? t('header.delivery.now') : d.k === 'hours' ? t('header.delivery.hours', { n: d.n, count: d.n }) : d.k === 'days' ? t('header.delivery.days', { n: d.n }) : t('header.delivery.unknown');
   // The terminal's flag is the bare code: left out there, the country's name follows.
   const mark = /^[A-Za-z]{2}$/.test(countryFlag(l.country)) ? '' : l.country;
@@ -49,7 +50,7 @@ function known(l: Listing): Map<listingRules.ListingFact['key'], { label: string
 
 const text = (v: Value | undefined): string => (v === undefined ? '' : typeof v === 'string' ? v : v.join(' + '));
 
-/** The four facts that decide, at the top of the inspector: CPU, memory, storage, bandwidth. The place is the line
+/** The three facts that decide, at the top of the inspector: CPU, memory, storage. The place is the line
  *  under the title, so it is not a box here. A fact the listing does not give has no box. */
 export function summaryStats(t: T, l: Listing): Stat[] {
   const f = known(l);
@@ -61,10 +62,6 @@ export function summaryStats(t: T, l: Listing): Stat[] {
   if (f.has('ram')) out.push({ label: t('stat.memory'), value: text(f.get('ram')?.value), detail: l.ramType || undefined });
   const { value, caption } = storageOf(l);
   if (value) out.push({ label: t('stat.storage'), value, detail: caption || undefined });
-  if (l.bandwidthMbps !== null) {
-    const traffic = l.trafficUnlimited ? t('stat.traffic.unlimited') : l.trafficTb !== null ? keepUnits(t('stat.traffic.tb', { n: formatNumber(l.trafficTb) })) : undefined;
-    out.push({ label: t('stat.bandwidth'), value: listingRules.bandwidthLine(l.bandwidthMbps), detail: traffic });
-  }
   return out;
 }
 
@@ -138,7 +135,7 @@ export function specGroups(t: T, l: Listing): SpecGroup[] {
     {
       id: 'network',
       title: t('group.network'),
-      items: keep([row(f.get('bandwidth')?.label ?? '', text(f.get('bandwidth')?.value)), row(f.get('traffic')?.label ?? '', text(f.get('traffic')?.value)), row(f.get('ipv4')?.label ?? '', text(f.get('ipv4')?.value))]),
+      items: keep([l.bandwidthMbps ? row(listingRules.listingFactWords['fact.bandwidth'], listingRules.bandwidthLine(l.bandwidthMbps)) : null, row(f.get('traffic')?.label ?? '', text(f.get('traffic')?.value)), row(f.get('ipv4')?.label ?? '', text(f.get('ipv4')?.value))]),
     },
     // The machine, what it is built for, then what a whole machine adds over a plan (wholeMachineRows).
     { id: 'machine', title: t('group.machine'), items: [...keep([row(f.get('machine')?.label ?? '', text(f.get('machine')?.value)), row(f.get('category')?.label ?? '', text(f.get('category')?.value))]), ...wholeMachineRows(t)] },

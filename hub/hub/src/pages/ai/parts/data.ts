@@ -33,7 +33,7 @@ export { chatRoutes, SESSION_PAGE, GATE_PAGE, BOTS_MAX, STATE_MS, FEED_MS, SLOW_
 export type { ChatsAt } from './data.pure';
 import type { ChatsAt } from './data.pure';
 import { chatListRealm, chatPlace, chatTickedPlace, markPinned, onPinned, pinnedRev, useChatAttentionRev, useChatNotes, type SourceError } from '@core';
-import { useNow } from '@kit';
+import { useNow, useShellData } from '@kit';
 import { agentSignedOut } from '@kit/pure';
 import { useVisible, useOnline } from './data.web';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
@@ -98,6 +98,10 @@ export interface ChatsFeed {
   live: boolean;
 }
 
+const begunHeard = new Set<() => void>();
+/** A chat was begun in this window: every open list of chats reads again at once, not at its next turn. */
+export const chatBegun = (): void => begunHeard.forEach((f) => f());
+
 /** `off`: reads nothing (the AI layout while the top bar shows no computer: `at` then names none, and its rows are not shown). */
 export function useChats(at: ChatsAt, o: { feed?: ChatsFeed; off?: boolean } = {}): ChatsRead {
   const visible = useVisible() && !o.off;
@@ -105,6 +109,9 @@ export function useChats(at: ChatsAt, o: { feed?: ChatsFeed; off?: boolean } = {
   // A clock that ticks with the state reads, so day groups and the 30-minute window follow time.
   const now = useNow(true, STATE_MS);
   const one = at.realm !== 'all';
+  // A chat that is open here knows its question before these lists do (the shell's own reading: one for every list and number).
+  const { openGates } = useShellData();
+  const asks = (key: string) => !!openGates?.has(`${at.target.container.id}|${key}`);
 
   // A pinned agent refuses `all`: read its plain listings then (no realm on the wire: its own realm). The rule and its
   // memory are core's (chatListRealm), shared with the shell's observer, so both ask the same reads.
@@ -265,7 +272,7 @@ export function useChats(at: ChatsAt, o: { feed?: ChatsFeed; off?: boolean } = {
   const gatesFail = gq.find((q) => q.isError)?.error ?? mq.find(unanswered)?.error ?? null;
 
   // Rows first without states (to choose whom to read), then with the answers.
-  const base = chatRows({ sessions, extra, gates, bots, delegates, states: new Map(), now });
+  const base = chatRows({ sessions, extra, gates, bots, delegates, states: new Map(), now, asks });
   const reads = visible ? stateReads(base, now) : [];
   const tq = source.useQueries<string, OneIn>('chats.state', reads.map((r) => ({ at, realm: r.realm, id: r.sid })), { refetchInterval: visible ? STATE_MS : false });
   const states = new Map<string, string>();
@@ -273,7 +280,7 @@ export function useChats(at: ChatsAt, o: { feed?: ChatsFeed; off?: boolean } = {
     const q = tq[i];
     if (q?.isSuccess && q.data) states.set(keyOf(r.realm, r.sid), q.data);
   });
-  const rows = first?.isSuccess || sessionPages.length ? chatRows({ sessions, extra, gates, bots, delegates, states, now, noted }) : undefined;
+  const rows = first?.isSuccess || sessionPages.length ? chatRows({ sessions, extra, gates, bots, delegates, states, now, noted, asks }) : undefined;
 
   const cq = source.useQuery<string[], { at: ChatsAt; realm: string }>('chats.cwds', { at, realm: at.realm }, { enabled: one && visible });
   // Keyed by the loaded rows' folders themselves: a refresh that swaps a row for one in another folder at the same
@@ -307,6 +314,14 @@ export function useChats(at: ChatsAt, o: { feed?: ChatsFeed; off?: boolean } = {
     for (const q of mqRef.current) void q.refetch();
     moreGates?.();
   };
+  useEffect(() => {
+    if (!visible) return undefined;
+    const waits = new Set<ReturnType<typeof setTimeout>>();
+    // A chat without its first message is a draft and is not listed: asked again until the message is in.
+    const again = () => [0, 1200, 3500].forEach((ms) => { const id = setTimeout(() => { waits.delete(id); void sqRef.current[0]?.refetch(); }, ms); waits.add(id); });
+    begunHeard.add(again);
+    return () => { begunHeard.delete(again); waits.forEach(clearTimeout); };
+  }, [visible]);
   const reread = useCallback(async () => {
     const q = sqRef.current[0];
     if (!q) return false;

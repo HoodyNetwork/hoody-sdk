@@ -31,12 +31,12 @@ const UNSURE = fs.unsure.slice(0, 28);
 test('a save with no answer: back on the agent, More settings is open and says it, with Check again', async () => {
   let puts = 0;
   s = await renderPage({
-    page: 'ai', path: '/ai/agents/shop-support', cols: 160, rows: 90, settleMs: 5000,
+    page: 'ai', path: '/ai/agents/my-app-support', cols: 160, rows: 90, settleMs: 5000,
     afterBoot: () => {
       bootFixtureCore({
         keepStorage: true,
         rules: [
-          reply(sourceRoutes.get, answers.ok({ path: '/a/shop-support.md', content: '---\nname: shop-support\ntemperature: 0.4\n---\nYou help.\n', revision: 'r1' })),
+          reply(sourceRoutes.get, answers.ok({ path: '/a/my-app-support.md', content: '---\nname: my-app-support\ntemperature: 0.4\n---\nYou help.\n', revision: 'r1' })),
           reply(sourceRoutes.put, () => { puts += 1; return answers.pending5xx(503); }),
           ...agentRules(),
         ],
@@ -53,14 +53,14 @@ test('a save with no answer: back on the agent, More settings is open and says i
   expect(flat(), s.frame).toContain(UNSURE);
   expect(puts).toBe(1);
 
-  // Another agent, whose settings are opened (the page remembers one open fold: now that one), then back.
-  await s.keys.press('escape');
+  // Back to the list, then another agent, whose settings are opened (the page remembers one open fold: now that one), then back.
+  await press('button', 'Back to Agent roles');
   await press('row', 'reviewer');
   await press('button', strings['more.open']);
   await find('button', fs.edit);
   expect(flat(), s.frame).not.toContain(UNSURE);
-  await s.keys.press('escape');
-  await press('row', 'shop-support');
+  await press('button', 'Back to Agent roles');
+  await press('row', 'my-app-support');
   await find('button', strings['more.open']);
   for (let i = 0; i < 30 && !flat().includes(UNSURE); i++) await s.settle();
   expect(flat(), s.frame).toContain(UNSURE);

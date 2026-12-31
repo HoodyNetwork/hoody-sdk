@@ -129,11 +129,11 @@ export interface KnownComputer { readonly id: string; readonly name: string }
  *    number or `new`. Both or neither.
  *  - /notifications/learn, alone or with one of its four section anchors (#kinds, #where, #browser, #phone): a view
  *    and a section of the page by their fixed names; it needs no list.
- *  - /home?setup=1: Home's setup panel (the free-server check, Home's links.setup). Only that fixed key and value, no
- *    free text: any other key or value, or setup given twice, leaves /home alone.
+ *  - /overview?setup=1: the setup of the first computer on the first page (its links.setup). Only that fixed key and
+ *    value, no free text: any other key or value, or setup given twice, leaves /overview alone.
  *  - /mail with its folder, the open email and one compose drawer (mailRoute below): fixed words and 24-hex ids only; it
  *    needs no list.
- *  No list (outside a shell, or not loaded yet) = the declared page only (Home's setup=1 and Get notified need no list).
+ *  No list (outside a shell, or not loaded yet) = the declared page only (the overview's setup=1 and Get notified need no list).
  *  Script views (free route text), any other key and any other page carry nothing extra. Kept here, not taken from the
  *  page, so the whole surface is reviewed in one place. Regex literals only: loading this module builds no RegExp or
  *  table (kitpure). */
@@ -143,10 +143,11 @@ const handleOf = (c: KnownComputer): string => `${c.name}.${c.id.slice(-4)}`;
 /** Get notified and its four sections (/notifications/learn, #kinds, #where, #browser, #phone): fixed words, nothing a
  *  person typed. The route must be exactly that view, with no search; any other text below /notifications is dropped. */
 const NOTIFY_LEARN = /^\/notifications\/learn(?:#(kinds|where|browser|phone))?$/;
-// Home's own path (no sub-path) with setup=1 given once in its search; other keys ride along unread and never travel.
-const homeSetup = (to: string): boolean => {
+// The overview's own path (no sub-path) with setup=1 given once in its search; other keys ride along unread and never travel.
+const FIRST = '/overview';
+const firstSetup = (to: string): boolean => {
   const [pathPart = '', rest = ''] = to.split('?', 2);
-  if (pathPart.toLowerCase() !== '/home') return false;
+  if (pathPart.toLowerCase() !== FIRST) return false;
   const setup = new URLSearchParams(rest.split('#', 1)[0] ?? '').getAll('setup');
   return setup.length === 1 && setup[0] === '1';
 };
@@ -184,7 +185,7 @@ const mailRoute = (to: string): string => {
 };
 
 /** The route a hand-off carries for page `base` (a declaredRoute result): `base`, plus the Board extras that name a
- *  verified target, Home's setup=1, Get notified or Email's view (see above); for any other page, or with no `known` list on the
+ *  verified target, the overview's setup=1, Get notified or Email's view (see above); for any other page, or with no `known` list on the
  *  Board, `base` alone. */
 export function pageRoute(to: string, base: string, known?: readonly KnownComputer[]): string {
   if (base === '/billing') {
@@ -193,7 +194,7 @@ export function pageRoute(to: string, base: string, known?: readonly KnownComput
     }
     return base;
   }
-  if (base === '/home') return isHubRoute(to) && homeSetup(to) ? '/home?setup=1' : base;
+  if (base === FIRST) return isHubRoute(to) && firstSetup(to) ? `${FIRST}?setup=1` : base;
   if (base === '/mail') return isHubRoute(to) ? mailRoute(to) : base;
   if (base === '/notifications') {
     // What travels is rebuilt from the fixed words, never copied from the route.
@@ -243,8 +244,8 @@ export function declaredPaths(router: unknown): string[] {
 export function hubWebAddress(to: string, origin: string | null, place: HandoffPlace | undefined, declared: readonly string[], known?: readonly KnownComputer[]): string {
   const base = declaredRoute(to, declared);
   const route = pageRoute(to, base, known);
-  // Billing is account-wide. Its hand-off must never carry a computer or realm id.
-  const context = base === '/billing' ? '' : placeQuery(place, known);
+  // Billing and Plans are account-wide. Their hand-off must never carry a computer or realm id.
+  const context = base === '/billing' || base === '/plans' ? '' : placeQuery(place, known);
   const o = origin && /^https?:\/\/[^/\s]+$/i.test(origin) ? origin : '';
   return `${o}${HUB_WEB_PATH}${context}#${route}`;
 }

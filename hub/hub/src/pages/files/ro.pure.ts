@@ -7,7 +7,7 @@ export type LinkKind = 'download' | 'zip' | 'view' | 'edit' | 'open';
 const QUERY: Record<LinkKind, string> = { download: '?download=1', zip: '?zip&download=1', view: '?view', edit: '?edit', open: '' };
 const LOSSY = '�';
 /** Names of the pictures, PDFs, videos and sounds a browser shows in a tab of its own. An SVG is text: it is not here. */
-const BROWSER_SHOWS = /.\.(?:png|jpe?g|gif|webp|avif|bmp|ico|pdf|mp4|webm|mp3|ogg|flac)$/i;
+const BROWSER_SHOWS = /.\.(?:png|jpe?g|gif|webp|avif|bmp|ico|pdf|mp4|webm|ogv|mp3|ogg|oga|opus|wav|flac)$/i;
 
 /** Enough of a computer to build its files-program address. */
 export interface LinkComputer { readonly id: string; readonly project_id: string; readonly server_name: string }
@@ -153,4 +153,62 @@ export function foundOf(raw: unknown, base: string): { items: Found[]; capped: b
     items.push({ path, name: path.slice(prefix.length), dir: x.is_dir, size: x.is_dir ? null : count(x.size), modified: secs === null ? null : secs * 1000, lossy: path.includes(LOSSY) });
   }
   return { items, capped: d.entries.length >= FIND_CAP };
+}
+
+/** One line of a file that holds the text looked for. `size` is not in the answer. */
+export interface TextHit extends Found { readonly line: number; readonly text: string }
+/** At most this many lines are asked for, and of one file. */
+export const TEXT_HITS = 300;
+export const TEXT_HITS_FILE = 20;
+/** The lines a search inside files found, or null when the answer is not one for `base`. `cut`: it stopped before the end, so
+ *  "nothing" then only means that it ran out of time. */
+export function textHitsOf(raw: unknown, base: string): { items: TextHit[]; cut: boolean } | null {
+  const d = obj(raw);
+  const norm = (p: string) => '/' + partsOf(p).join('/');
+  if (!d || !Array.isArray(d.matches) || typeof d.path !== 'string' || typeof d.truncated !== 'boolean' || norm(d.path) !== norm(base)) return null;
+  const prefix = `${norm(base)}/`;
+  const items: TextHit[] = [];
+  for (const m of d.matches) {
+    const x = obj(m);
+    const line = count(x?.line_number);
+    if (!x || typeof x.path !== 'string' || typeof x.line !== 'string' || line === null) return null;
+    const path = norm(x.path);
+    if (!path.startsWith(prefix) || path.length === prefix.length || partsOf(path).some((p) => p === '.' || p === '..')) return null;
+    items.push({ path, name: path.slice(prefix.length), dir: false, size: null, modified: null, lossy: path.includes(LOSSY), line, text: x.line });
+  }
+  return { items, cut: d.truncated || items.length >= TEXT_HITS };
+}
+/** Files that keep secrets, by their name: a line found in one stands covered until the person asks for it. */
+const KEY_FILE = /(?:^|[._-])id_(?:rsa|dsa|ecdsa|ed25519).*$|(?:(?:^|[._-])(?:rsa|dsa|ecdsa|ed25519)|\.(?:pem|key|p8|ppk|ovpn|jwk))(?:[ ._-](?:bak|backup|old|orig|save|copy|txt|\(?\d+\)?))*~?$/i;
+const SECRET_FILE = /^\.env(?:rc|~)$|\.env\d*(?:[ ._-].*)?$|^env\.(?:local|dev|development|test|stage|staging|prod|production|txt)$|(?:^|[._-])kubeconfig(?:[^a-z].*)?$|(?:^|[._-])vault\.(?:ya?ml|json|txt)$|^\.(?:npmrc|netrc|pgpass|pypirc|dockerconfigjson|my\.cnf|s3cfg|yarnrc|boto|authinfo)(?:[^a-z].*)?$|^(?:my\.cnf|pgpass\.conf|rclone\.conf)$|^auth(?: copy| ?\(\d+\))?\.(?:json|ya?ml|toml|ini|txt)$|\.tf(?:vars|state)(?:\..*)?$/i;
+/** A name that says it itself, with any ending: "passwords.txt", "credentials (1).json", "serviceAccountKey.json". */
+const SECRET_WORD = /(?:secret|credential|passwd|passwo?rd|(?:api|access|private|secret|ssh|deploy|signing|master|encryption|recovery)[ _-]?key|(?:recovery|backup)[ _-]?code|service[ _-]?account(?:[ _-]?key)?|(?:auth|access|refresh|api|bearer|my)token|(?:^|[^a-z])(?:token|cred))s?(?:[ _-]?(?:list|config|cache))?(?:[^a-z].*)?$|(?:^|[^a-z])(?:pass|pwds?)(?:\.[a-z]+)?$/i;
+/** Loose notes and tables: what stands before a colon may be the value as well, so no name is left standing. */
+const LOOSE_FILE = /\.(?:txt|csv|tsv|md|log|sql)(?:[^a-z].*)?$/i;
+const SECRET_PATH = /(?:^|\/)(?:\.docker\/config\.json|\.kube\/config|\.aws\/config|\.ssh\/identity|\.?config\/gh\/hosts\.yml)(?:[^a-z/][^/]*)?$|(?:^|\/)\.?secrets?\//i;
+/** Code, pages and examples may carry such a name and keep nothing. Not .py, .h, .php and the like: small projects keep their passwords there. */
+const PLAIN_FILE = /\.(?:[cm]?[jt]sx?|go|rs|java|kt|swift|c|cpp|vue|svelte|html|s?css|example|sample|template|dist|pub)$/i;
+/** A line that clearly gives a name its value: `NAME=value`, `"name": value`, `name: value`. */
+const NAMED = /^\s*((?:export\s+)?[A-Za-z_]\w*\s*=|"[\w.-]+"\s*:|[A-Za-z_][\w-]*:(?=\s))\s*(\S.*)$/;
+const COVER = '••••••';
+/** The line of such a file with its value covered: a clear name stays, any other line is covered whole. null: no such file. */
+export function covered(path: string, line: string): string | null {
+  const file = path.slice(path.lastIndexOf('/') + 1);
+  if (PLAIN_FILE.test(file)) return null;
+  if (KEY_FILE.test(file)) return COVER;
+  if (!SECRET_FILE.test(file) && !SECRET_WORD.test(file) && !SECRET_PATH.test(path)) return null;
+  if (LOOSE_FILE.test(file)) return COVER;
+  const [, name, value = ''] = NAMED.exec(line) ?? [];
+  // The last line of a value over several lines: what stands before its "=" is part of the value, no name.
+  const end = value.trimEnd().replace(/[,;]$/, '').trimEnd();
+  const tail = /^["'=]+$/.test(end) || (/["']$/.test(end) && !/["']/.test(end.slice(0, -1)));
+  return name && !tail ? `${name}${COVER}` : COVER;
+}
+
+/** The part of a long line around the text looked for. */
+export function around(line: string, q: string, most = 90): string {
+  const at = Math.max(0, line.toLowerCase().indexOf(q.toLowerCase()));
+  const from = line.length <= most || at < most / 2 ? 0 : Math.min(at - 30, line.length - most);
+  const cut = line.slice(from, from + most).trim();
+  return `${from > 0 ? '…' : ''}${cut}${from + most < line.length ? '…' : ''}`;
 }

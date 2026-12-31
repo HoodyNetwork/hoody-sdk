@@ -71,6 +71,9 @@ export type DocsFx = {
   /** Four more documents (EXTRA_IDS): an older number with a lowercase hex ending, an older void duplicate that records
    *  its keeper, a sale paid from three balances with item details and a headquartered seller, and its credit note. */
   extra?: boolean;
+  /** Three more invoices (SHEET_IDS) for the window of one document: a server with its days, one not paid yet, one with a
+   *  long sentence about tax. */
+  sheets?: boolean;
 };
 
 interface Store {
@@ -102,7 +105,7 @@ function seed(o: DocsFx): Store {
     docs.push({ id: docId(4), number: `INV-${ymd(at(-5))}-000004`, kind: 'invoice', status: 'paid', legacy: false, amount: 12, issue: at(-5), voidedAt: null, tx: txId(3), label: 'Plan', buyer: profile, buyerVersion: 1, replaces: docId(3), replacedBy: null, original: null });
     // A wallet top-up receipt and a credit note against the rental.
     docs.push({ id: docId(5), number: `RCPT-${ymd(at(-1))}-000001`, kind: 'wallet_receipt', status: 'paid', legacy: false, amount: 50, issue: at(-1), voidedAt: null, tx: txId(5), label: 'Wallet top-up', buyer: null, buyerVersion: null, replaces: null, replacedBy: null, original: null });
-    docs.push({ id: docId(6), number: `CN-${ymd(at(-2))}-000001`, kind: 'credit_note', status: 'issued', legacy: false, amount: -5, issue: at(-2), voidedAt: null, tx: null, label: 'Credit', buyer: profile, buyerVersion: 1, replaces: null, replacedBy: null, original: docId(1) });
+    docs.push({ id: docId(6), number: `CN-${ymd(at(0))}-000001`, kind: 'credit_note', status: 'issued', legacy: false, amount: -5, issue: at(0.05), voidedAt: null, tx: null, label: 'Credit', buyer: profile, buyerVersion: 1, replaces: null, replacedBy: null, original: docId(1) });
     // An older document from before these rules (its number's ending is masked in the list).
     docs.push({ id: docId(7), number: 'INV-1734400000000-A1B2C3D4', kind: 'legacy', status: 'paid', legacy: true, amount: 9, issue: at(-200), voidedAt: null, tx: null, label: 'Plan', buyer: null, buyerVersion: null, replaces: null, replacedBy: null, original: null });
     // More receipts, so the list runs past one page.
@@ -114,6 +117,7 @@ function seed(o: DocsFx): Store {
     txs.push({ id: txId(40), label: 'Dedicated server rental', amount: 34.9, at: at(-4), doc: null });
     txs.push({ id: txId(41), label: 'AI balance', amount: 15, at: at(-6), doc: null });
     if (o.extra) docs.push(...extraDocs(profile));
+    if (o.sheets) docs.push(...sheetDocs(profile));
   }
   return { version: o.noProfile ? 0 : 1, profile: o.noProfile ? null : { ...ADA_PROFILE }, changeRef: o.noProfile ? null : 'a'.repeat(32), updatedAt: o.noProfile ? null : at(-30), docs, txs, seq: 100 };
 }
@@ -145,6 +149,24 @@ function extraDocs(profile: Record<string, unknown>): Doc[] {
     {
       ...base, id: docId(53), number: 'CN-20261217-000002', kind: 'credit_note', status: 'issued', legacy: false, amount: -4.9, issue: '2026-12-17T09:00:00.000Z', label: 'Credit', buyer: profile, buyerVersion: 1, original: docId(52),
       over: { settlement: { ...settle, method: 'refund', direction: 'credit', total: 4.9, paid: 2, reward_restored: 2.9, settled_at: null, effective_at: '2026-12-15T12:00:00.000Z' } },
+    },
+  ];
+}
+
+/** The servers are those of the page's own samples (billing/fixtures.ts: Swift Otter, Bright Lynx). */
+function sheetDocs(profile: Record<string, unknown>): Doc[] {
+  const base = { kind: 'invoice', legacy: false, voidedAt: null, buyer: profile, buyerVersion: 1, replaces: null, replacedBy: null, original: null } as const;
+  const from = at(0), to = at(30);
+  const service = (id: string, name: string, location: string) => ({ product: 'plan', quantity: 1, unit: 'month', period_start: from, period_end: to, automatic: true, subject: { name, location, hardware: null }, reference: { type: 'subscription', id } });
+  const item = (name: string, location: string, amount: number) => ({ type: 'charge', description: 'Plus plan, 1 month', details: [`Server ${name}, ${location}`], period_start: from, period_end: to, quantity: 1, unit: 'month', amount });
+  const singapore = { service: service('a1b2c3d4e5f60718293a4b01', 'Swift Otter', 'Singapore'), items: [item('Swift Otter', 'Singapore', 10)] };
+  return [
+    { ...base, id: docId(60), number: `INV-${ymd(at(0))}-000060`, status: 'paid', amount: 10, issue: at(0), tx: txId(60), label: 'Plus plan', over: singapore },
+    // Not settled yet: the API names no payment and no settlement.
+    { ...base, id: docId(61), number: `INV-${ymd(at(0))}-000061`, status: 'sent', amount: 25, issue: at(0), tx: null, label: 'Pro plan', over: { settlement: null, service: service('a1b2c3d4e5f60718293a4b02', 'Bright Lynx', 'Frankfurt'), items: [{ ...item('Bright Lynx', 'Frankfurt', 25), description: 'Pro plan, 1 month' }] } },
+    {
+      ...base, id: docId(62), number: `INV-${ymd(at(0))}-000062`, status: 'paid', amount: 10, issue: at(0), tx: txId(62), label: 'Plus plan',
+      over: { ...singapore, seller: { ...SELLER, tax_label: 'VAT no.', tax_number: 'EX 000 000 000', tax_statement: 'Example statement: VAT is not charged on this document. The customer accounts for the tax in their own country under the reverse charge rules that apply to services supplied to a business.' } },
     },
   ];
 }
@@ -370,4 +392,5 @@ export function docRules(o: DocsFx = {}): FixtureRule[] {
 
 export const DOC_IDS = { rental: docId(1), noBuyer: docId(2), replaced: docId(3), successor: docId(4), receipt: docId(5), credit: docId(6), legacy: docId(7) } as const;
 export const EXTRA_IDS = { legacyHex: docId(50), legacyDuplicate: docId(51), splitSale: docId(52), splitCredit: docId(53) } as const;
-export const TX_IDS ={ missingRental: txId(40), missingAi: txId(41) } as const;
+export const SHEET_IDS = { server: docId(60), unpaid: docId(61), longTax: docId(62) } as const;
+export const TX_IDS={ missingRental: txId(40), missingAi: txId(41) } as const;

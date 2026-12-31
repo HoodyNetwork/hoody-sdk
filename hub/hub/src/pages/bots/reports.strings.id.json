@@ -1,0 +1,10 @@
+{
+  "new": "Laporan baru",
+  "failed": "Proses gagal",
+  "title": "Kabar baru dari Bot Anda",
+  "one": "{{name}} punya laporan baru.",
+  "oneFailed": "Proses terjadwal {{name}} gagal.",
+  "many_other": "{{count}} Bot punya laporan baru.",
+  "manyFailed_other": "{{count}} proses gagal.",
+  "open": "Buka {{name}}"
+}

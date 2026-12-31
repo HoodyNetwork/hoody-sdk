@@ -5,6 +5,7 @@ import { bootFixtureCore } from '@core';
 import { renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { startHref } from '../logic';
+import { interpolate } from '@kit';
 import strings from './strings.en.json';
 
 const go = vi.fn();
@@ -46,6 +47,8 @@ describe('the Share entry of a folder', () => {
     expect(top).toMatchObject({ isDisabled: true, disabledReason: strings['why.root'] });
     const [got] = entries('/hoody/shares/x-0123abcd');
     expect(got).toMatchObject({ isDisabled: true, disabledReason: strings['why.received'] });
+    const [connected] = renderHook(() => useShareEntry()).result.current(OTHER, '/srv/data', 'row', [ATLAS, OTHER], [{ path: '/srv/data', label: 'Photos' }]);
+    expect(connected).toMatchObject({ isDisabled: true, disabledReason: interpolate(strings['why.connected'], { name: OTHER.name }) });
   });
   it('names the computer by its id too when another listed computer has the same handle, as the panes do', () => {
     expect(linkOf('/srv/data')).not.toContain('cid=');

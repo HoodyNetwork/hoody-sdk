@@ -1,35 +1,35 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Plans & Billing                          ! Wallet $250.00  Low · 1 unpaid server   Add funds
+ Home                  │  Billing                                                           Wallet $250.00   Add funds
  Computers             │  Open a reservation for delivery details and a receipt.
  Files                 │
- Bots                  │   Plans   Bare metal   Wallet & usage   Documents
- Email               3 │  ────────━━━━━━━━━━━━─────────────────────────────────────────────────────────────────────────
- Domains               │
- Board                 │  │ ✗ Bright Lynx: On hold — deleted in 6 days (Nov 17, 2026 UTC)                    [Pay now]
- Demo                  │  ( ) Rent a server  (•) Your reservations  Manage servers and renewals
- Vault                 │
-                       │  / Find an order            (•) All  ( ) Pending 2  ( ) Delivered 2  ( ) Refunded 1
-On atlas ▾             │  5 reservations  [↻ Refresh]
+ Bots                2 │   Wallet & usage   Plans   Bare metal   Documents
+ Email               3 │  ─────────────────────────━━━━━━━━━━━━────────────────────────────────────────────────────────
+ Addresses             │
+ Apps                  │  ( ) Rent a server  (•) Your reservations  Manage servers and renewals
+ Board                 │
+ Browsers              │  · No reservations yet
+ Demo                  │    When you reserve a server, its delivery status
+ Vault                 │    and receipt will appear here.
+                       │    [Rent a server]
+On atlas ▾             │
  Programs              │
- Schedules             │    Server                     State        Delivery ↓
- Scripts               │  ▌ Frankfurt XL               · Pending    Arrives in 3 days (Nov 14,…          [View details]
- Logs                  │    DE Frankfurt, Germany
- Tunnels               │    Ashburn XL                 ! 2 days l…  Due Nov 9, 2026                 [What happens next]
- Notes                 │    US Ashburn, United States
- AI    Waiting for you │    Singapore XL               ✓ Delivered  Promised by Nov 6, 2026            [View computers]
- VMs                   │    SG Singapore
-                       │    Frankfurt XL               · Refunded   —                                    [View details]
-                       │    DE Frankfurt, Germany
-                       │    Tokyo L                    ✓ Delivered  —                                  [View computers]
-                       │    JP Tokyo, Japan
+ Schedules             │
+ Scripts               │
+ Logs                  │
+ Tunnels               │
+ Notes                 │
+ AI    Waiting for you │
+ VMs                   │
+                       │
+                       │
                        │
                        │
 Account                │
-▌Plans & Billing       │
+▌Billing               │
  Referrals             │
  Keys and tokens       │
  API                   │
- Notifications      26 │
+ Notifications      17 │
  Account               │
                        │
  + Rent servers        │

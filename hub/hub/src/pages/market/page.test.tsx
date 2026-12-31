@@ -48,12 +48,12 @@ describe('the redirect table', () => {
     [{ tab: 'reservations', rsel: 'r02' }, '', '/billing?view=servers&tab=reservations&rsel=r02'],
     [{ tab: 'listings' }, '', '/billing?view=servers'],
     [{ country: 'DE', cores: '8..', sort: 'from', q: 'ryzen' }, '', '/billing?view=servers&country=DE&cores=8..&sort=from&q=ryzen'],
-    [{}, '#/market#plans', '/billing?view=plans'],
-    [{ plan: 'fam-pro' }, '', '/billing?view=plans&plan=fam-pro'],
+    [{}, '#/market#plans', '/plans'],
+    [{ plan: 'fam-pro' }, '', '/plans?plan=fam-pro'],
     // The plans hand-off keeps its known parameters together (plan, sub), nothing else (`why` is read by no view).
-    [{ plan: 'p', why: 'ai', sub: 's' }, '', '/billing?view=plans&plan=p&sub=s'],
-    [{ sub: 's' }, '#/market#plans', '/billing?view=plans&sub=s'],
-    [{ plan: 'p', sheet: 'funds', checkout: 'buy' }, '', '/billing?view=plans&plan=p'],
+    [{ plan: 'p', why: 'ai', sub: 's' }, '', '/plans?plan=p&sub=s'],
+    [{ sub: 's' }, '#/market#plans', '/plans?sub=s'],
+    [{ plan: 'p', sheet: 'funds', checkout: 'buy' }, '', '/plans?plan=p'],
     // Only the Bare metal view's own keys travel: a Billing drawer (funds, checkout) or anything else is dropped.
     [{ sel: 'l01', sheet: 'funds', from: '/x', checkout: 'rent', item: 'l02', days: '90', check: 'true', plan: '' }, '', '/billing?view=servers&sel=l01&days=90'],
     [{ tab: 'reservations', rsel: 'r01', rq: 'xl', rsort: '-ready', rpage: '2', rstate: 'pending' }, '', '/billing?view=servers&tab=reservations&rsel=r01&rq=xl&rsort=-ready&rpage=2&rstate=pending'],

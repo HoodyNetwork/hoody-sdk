@@ -6,7 +6,7 @@
 // /auth/tokens: found -> its text is lost (Stop it); absent from a complete list -> nothing was made; a
 // truncated list or a failed read settles nothing, and Create stays off until a complete read does.
 import { attemptFor, capsOf, heldAttempts, minimumHeld, parseAllowlist } from "@core";
-import type { Catalogue, RawToken, Tree } from "./types";
+import type { Catalogue, Key, RawToken, Tree } from "./types";
 
 /** Most addresses the API stores on one key, a share included (its ip_whitelist). Realm rules and Bot links take fewer. */
 export const KEY_IPS_MAX = 1000;
@@ -566,6 +566,7 @@ export const SHARE_NEVER: readonly { right: string; reason: NeverReason }[] = Ob
       ["event_access", "history"],
       ["resources.read_account", "account"],
       ["resources.addresses", "account"],
+      ["mail", "account"],
       ["resources.realms", "realms"],
       ["resources.auth_token_public_profile", "realms"],
       ["projects.members", "members"],
@@ -769,6 +770,16 @@ function readLeaves(tree: unknown, prefix = "", out: Array<[string, boolean]> = 
     else if (!readLeaves(v, p, out)) return null;
   }
   return out;
+}
+
+/** The starting point a key made by a share still holds exactly, by which every page names its rights. Null for any other
+ *  key, and for a share that holds anything else: its rights are counted then, never named less than they are. */
+export function shareStartOf(k: Partial<Pick<Key, "name" | "perms" | "vault" | "events">>): Exclude<ShareStart, "custom"> | null {
+  if (!k.name?.startsWith(PREFIX) || k.vault || k.events) return null;
+  const held = readLeaves(k.perms)?.filter(([, v]) => v).map(([p]) => p);
+  if (!held || !SHARE_BASE.every((b) => held.includes(b)) || held.some((p) => areaOf(p) === undefined)) return null;
+  const start = startOf(held.filter((p) => OFFER_BY.has(p)));
+  return start === "custom" ? null : start;
 }
 
 /** The offered rights a stored share holds (the base left out), or null when its permissions can't be read. */

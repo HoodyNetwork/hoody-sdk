@@ -10,7 +10,7 @@
  Vault                 │
                        │
 On atlas ▾             │
- Programs              │ Ready to use [Search models and providers]
+ Programs & apps       │ Ready to use [Search models and providers]
  Schedules             │  H Hoody AI                                                                           Included
  Scripts               │  (•) Hoody Free ▂▄___ Current · Recommended                                              Free.
 ▌Logs                  │ More models

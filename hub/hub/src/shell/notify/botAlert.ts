@@ -109,11 +109,19 @@ export function useBotWaitingAlert(waits: readonly BotWaits[] | undefined, scope
   useEffect(() => {
     if (seen.current.scope !== scope) seen.current = { scope, by: new Map(), off: new Set() };
     const mine = seen.current;
-    if (!uid) return;
+    if (!uid || !waits?.length) return;
+    // Every draw brings all answers, also of hundreds of computers. One that was dealt with, with alerts on or off as they are now, is
+    // left out here: asking whether they are on makes the browser look at the page's styles again, so it is asked once for all.
+    const on = currentStatus(uid).state === 'on';
+    const settled = (now: BotWaits): boolean => {
+      const was = mine.by.get(now.computer);
+      return !!was && (on ? was.at >= now.at && !mine.off.has(now.computer) : was.at === now.at && mine.off.has(now.computer));
+    };
     const visible = hostEnv().visible();
     const front = !isAway();
     const still = (): boolean => seen.current === mine && currentStatus(uid).state === 'on';
     const step = async (now: BotWaits): Promise<void> => {
+      if (settled(now)) return;
       if (!still()) { mine.by.set(now.computer, now); mine.off.add(now.computer); return; }
       const was = mine.by.get(now.computer);
       // Seen while alerts were off: written down now, as seen (and a chat app's old higher number goes).
@@ -127,7 +135,7 @@ export function useBotWaitingAlert(waits: readonly BotWaits[] | undefined, scope
       const quiet = was ? was.at < shownAt.current && (front || !isAway()) : visible || hostEnv().visible();
       if (await tell(uid, watch, now, newWaits(was, now), quiet, still, { title: t('alert.botTitle'), body: t('alert.botBody') })) mine.by.set(now.computer, now);
     };
-    for (const now of waits ?? []) line.current = line.current.then(() => step(now)).catch(() => undefined);
+    for (const now of waits) if (!settled(now)) line.current = line.current.then(() => step(now)).catch(() => undefined);
   }, [waits, scope, uid, watch, t]);
 }
 

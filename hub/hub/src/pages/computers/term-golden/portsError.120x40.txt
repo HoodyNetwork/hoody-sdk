@@ -10,7 +10,7 @@
  Vault                 │  ─────━━━━━━━━━━━━━━━━━━━─────────────────────────────────────────────────────────────────────
                        │  ── At a glance ────────────────────────────────────────────────────── [View access rules ›] ─
 On atlas ▾             │    ✓ Who can open  Access rules apply
- Programs              │      Ports         Can't tell
+ Programs & apps       │      Ports         Can't tell
  Schedules             │      Aliases       1
  Scripts               │
  Logs                  │    The access rule of atlas decides who can open its web addresses and aliases, the same for
@@ -29,8 +29,8 @@ Account                │
  Referrals             │  ── Aliases ─────────────────────────────────────────────────────────────────  Create alias  ─
  Keys and tokens       │  Short addresses that point to a web port, under the same access rule as
  API                   │  the computer.
- Notifications      26 │        shop                                                 Port 3000  [Use your own domain] ⋯
- Account               │        https://shop.example.test  [copy]
+ Notifications      26 │        my-app                                               Port 3000  [Use your own domain] ⋯
+ Account               │        https://my-app.example.test  [copy]
                        │
  + Rent servers        │
  Guide                 │

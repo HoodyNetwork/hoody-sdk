@@ -22,7 +22,7 @@ describe('notes: the computer list keeps the API colour', () => {
 describe('notes: the Computer filter shows each computer’s colour', () => {
   it('option rows and the picked chip draw the mark; names and chip text stay the computer name', async () => {
     const user = userEvent.setup();
-    await renderPage(page, { state: 'colours', path: '/notes' });
+    await renderPage(page, { state: 'colours', path: '/notes?all=1' });
     // The toolbar's Computer chip (a column header may share its name).
     const chip = () => document.querySelector<HTMLElement>('[data-chip="computer"] button')!;
     await waitFor(() => expect(chip()).not.toBeNull());

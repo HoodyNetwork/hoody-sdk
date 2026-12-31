@@ -1,0 +1,8 @@
+{
+  "skills_other": "{{count}}件のスキル",
+  "skills.none": "まだありません",
+  "instructions.one": "全エージェント共通のテキスト1件",
+  "memory.kept_other": "{{n}}件を記憶",
+  "memory.none": "まだありません",
+  "memory.off": "オフ"
+}

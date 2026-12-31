@@ -75,7 +75,7 @@ describe('Board: a new terminal goes on the Board it was asked from', () => {
     await cryptIdleForTests();
     await twoBoards();
     const slot = await screen.findByRole('group', { name: S['empty.chip'] });
-    await user.click(await within(slot).findByRole('button', { name: new RegExp(S['empty.terminal']!) }));
+    await user.click(await within(slot).findByRole('button', { name: S['program.terminal'] }));
     await waitFor(() => expect(H.reads).toHaveLength(1));
     await user.click(screen.getByRole('tab', { name: 'Two' }));
     await waitFor(() => expect(screen.getByRole('tab', { name: 'Two' })).toHaveAttribute('aria-selected', 'true'));

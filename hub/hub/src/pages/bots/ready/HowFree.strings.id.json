@@ -1,0 +1,14 @@
+{
+  "title": "Seberapa bebas Bot ini?",
+  "tools": "Hanya alatnya sendiri",
+  "tools.line": "Bot ini hanya memakai alat bawaannya. Bot ini bertanya sebelum membuat sesuatu yang baru.",
+  "build": "Buat apa saja",
+  "build.line": "Bot ini dapat menambahkan kode dan jadwal. Bot ini bertanya sebelum menerbitkan apa pun yang tidak Anda minta.",
+  "all": "Tanpa batas",
+  "all.line": "Bot ini memutuskan dan menerbitkan sendiri. Bot hanya bertanya sebelum membeli sesuatu atau mengizinkan lebih banyak orang masuk, dan saat hanya Anda yang dapat melakukan suatu langkah.",
+  "note": "Bot selalu bertanya sebelum membeli sesuatu atau mengizinkan lebih banyak orang masuk. Kunci dan kata sandi tetap tersembunyi kecuali Anda memintanya.",
+  "confirm.title": "Biarkan {{name}} bekerja tanpa batas?",
+  "confirm.body": "Bot ini dapat memutuskan dan menerbitkan sendiri. Bot hanya bertanya sebelum membeli sesuatu atau mengizinkan lebih banyak orang masuk, dan saat hanya Anda yang dapat melakukan suatu langkah.",
+  "confirm.yes": "Gunakan Tanpa batas",
+  "cancel": "Batal"
+}

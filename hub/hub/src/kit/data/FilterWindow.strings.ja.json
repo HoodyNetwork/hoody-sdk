@@ -1,0 +1,13 @@
+{
+  "chosen": "選択したフィルター",
+  "remove": "{{name}}を解除：{{value}}",
+  "shows": "{{total}}件中{{shown}}件を表示中",
+  "lead": "表示したいものを選んでください",
+  "kinds": "フィルターの種類",
+  "clearKind": "クリア",
+  "find": "{{name}}内を検索",
+  "none": "その名前のものはありません。",
+  "chosenCount": "{{count}}件選択",
+  "done": "完了",
+  "showResults": "{{total}}件中{{shown}}件を表示"
+}

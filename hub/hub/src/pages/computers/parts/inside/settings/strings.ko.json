@@ -1,0 +1,11 @@
+{
+  "has": "사양",
+  "made": "만들 때 선택한 사양이에요.",
+  "colour.pick": "{{name}} 색상을 {{colour}}(으)로 변경",
+  "colour.other": "다른 색상",
+  "name.save": "저장",
+  "name.cancel": "취소",
+  "up.tip": "실행 시작:",
+  "up.for": "{{duration}} 동안",
+  "up.about": "실행된 시간"
+}

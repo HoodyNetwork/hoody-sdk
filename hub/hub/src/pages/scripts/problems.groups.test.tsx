@@ -3,13 +3,19 @@
 // program) sits directly in that computer's group header meta (never a grey slab row wedged under the header, and
 // never a list above the table). A computer with nothing to list still gets its group header with its reason; the
 // note does not name the computer again (its group header does).
-import { renderPage, screen, within } from '@app/testing';
+import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import stateStrings from '@kit/states/strings.en.json';
 import { describe, expect, it } from 'vitest';
 import page from './page';
 import strings from './strings.en.json';
 
 const table = () => screen.findByRole('table', { name: strings.title }, { timeout: 5000 });
-const rowsText = () => [...document.querySelectorAll('table tbody tr')].map((tr) => tr.textContent?.replace(/\s+/g, ' ').trim() ?? '').filter(Boolean);
+// As a screen reader gets them: the letter in a computer's square and its flag are drawings (aria-hidden).
+const rowsText = () => [...document.querySelectorAll('table tbody tr')].map((tr) => {
+  const read = tr.cloneNode(true) as HTMLElement;
+  read.querySelectorAll('[aria-hidden="true"]').forEach((x) => x.remove());
+  return read.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+}).filter(Boolean);
 const S = strings as Record<string, string>;
 
 describe('the scripts list: each computer\'s problem in its own group header', () => {
@@ -39,6 +45,17 @@ describe('the scripts list: each computer\'s problem in its own group header', (
     const harbor = texts.findIndex((x) => x.startsWith('harbor'));
     // cedar (off) then harbor (private): each group header carries its own reason directly with no slab row in between.
     expect(harbor - cedar).toBe(1);
+  });
+
+  it('a computer that keeps its scripts private has the place where that is changed behind the words', async () => {
+    const { router } = await renderPage(page);
+    const row = within(await table());
+    await row.findAllByRole('row', { name: /Weather lookup/ });
+    const way = row.getByRole('button', { name: stateStrings['computer.openAccess'] });
+    expect(way.closest('tr')).toHaveTextContent(S['group.problem.private']!);
+    await userEvent.click(way);
+    await waitFor(() => expect(router.state.location.pathname).toBe('/computers'));
+    expect(router.state.location.search).toMatchObject({ sel: expect.stringMatching(/^harbor/), tab: 'permissions' });
   });
 
   // With no script at all the table draws its empty state and no group, so the notes name their computer

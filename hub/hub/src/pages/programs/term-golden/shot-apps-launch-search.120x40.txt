@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]
- Home                  │ Launch an app                                                                        [× Close]
- Computers             │ Start a program on atlas.
+ Home                  │ Open an app                                                                          [× Close]
+ Computers             │ On atlas. Choose an app and it opens.
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │
- Email               3 │ ┃ / jupyter                                 ×   [All categories ▾]
+ Email               3 │ A website, an API or a script of yours?                               [Keep a program running]
  Domains               │
- Board                 │ 6 apps                                                    [Search sources ▾] [Refresh results]
+ Board                 │ │ / jupyter                                 ×   [All categories ▾]
  Demo                  │
- Vault                 │ ▾ On this computer · 1
-                       │   ( )    jupyter-notebook                                                                    ⋯
-On atlas ▾             │          Terminal · Jupyter notebook server, a terminal-based tool
-▌Programs              │
- Schedules             │ ▾ Ready to install · 1
- Scripts               │   ( )    JupyterLab                                                                          ⋯
- Logs                  │          Web · Notebooks in the browser
- Tunnels               │
- Notes                 │ ▾ Other sources · 4
- AI    Waiting for you │   ( )    jupyter                                                                             ⋯
- VMs                   │          Nix · Terminal · Multi-user version of the Jupyter notebook, a command-line tool
+ Vault                 │ 6 apps                                                    [Search sources ▾] [Refresh results]
+                       │
+On atlas ▾             │ ▾ On this computer · 1
+▌Programs & apps       │   ( )    jupyter-notebook                                                                    ⋯
+ Schedules             │          Terminal · Jupyter notebook server, a terminal-based tool
+ Scripts               │
+ Logs                  │ ▾ Ready to install · 1
+ Tunnels               │   ( )    JupyterLab                                                                          ⋯
+ Notes                 │          Web · Notebooks in the browser
+ AI    Waiting for you │
+ VMs                   │ ▾ Other sources · 4
+                       │   ( )    jupyter                                                                             ⋯
+                       │          Nix · Terminal · Multi-user version of the Jupyter notebook, a command-line tool
                        │
                        │   ( )    jupyter                                                                             ⋯
                        │          pkgx · Terminal · Jupyter notebooks, a command-line tool
                        │
-                       │   ( )    jupyterlab                                                        · Might be a tool
-                       │          Nix · Choose in Options · Jupyter lab environment notebook server extension
-Account                │
- Plans & Billing       │   ( )    jupyter/base-notebook                                                               ⋯
- Referrals             │          Docker · Terminal · Base image for Jupyter notebooks
- Keys and tokens       │
- API                   │
- Notifications      26 │ [Show 2 hidden] Install from GitHub
+Account                │   ( )    jupyterlab                                                        · Might be a tool
+ Plans & Billing       │          Nix · Choose in Options · Jupyter lab environment notebook server extension
+ Referrals             │
+ Keys and tokens       │   ( )    jupyter/base-notebook                                                               ⋯
+ API                   │          Docker · Terminal · Base image for Jupyter notebooks
+ Notifications      26 │
  Account               │
-                       │
+                       │ [Show 2 hidden] Install from GitHub
  + Rent servers        │
  Guide                 │
  Support             2 │
                        │
 hub.example.test       │
- Typing · page shortcuts paused
+ Page shortcuts paused

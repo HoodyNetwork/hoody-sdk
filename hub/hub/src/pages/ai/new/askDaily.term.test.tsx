@@ -1,7 +1,6 @@
-// AI → New chat → "Ask the agent" (the "Do it every day" ask) calls
-// requestAnimationFrame in askDaily (src/pages/ai/new/NewChat.tsx) must not raise TERM_GLOBAL inside the key handler, which would leave the prompt
-// in the box with the focus and caret never moved to it, and a trap in the session's receipt (exit non-zero).
-// Keys (120x40, fixtures): Tab to "New chat", Enter, Tab to "Ask the agent", Enter.
+// New → Agent → "Start from an example": the example's words go into the message box. The page asks for an animation frame then, which must
+// not raise TERM_GLOBAL inside the key handler (a trap in the session's receipt, and an exit code other than zero).
+// Keys (120x40, sample data): Tab to "Start from an example", Enter, Enter on the first one.
 import { afterEach, expect, test } from 'bun:test';
 // Page-driving helpers for the terminal Hub.
 import { renderPage, type PageSession } from '../../../../scripts/term/render';
@@ -33,10 +32,25 @@ function clean(s: PageSession): void {
 let s: PageSession | null = null;
 afterEach(() => { s?.close(); s = null; });
 
-test('AI new chat: "Ask the agent" puts the prompt in the box with no trap and focuses the message box', async () => {
-  s = await open('ai');
-  await tabTo(s, /^New chat$/, 'link');
+test('New, an example: its words stand in the message box, with no trap', async () => {
+  s = await open('ai', { path: '/ai/new?kind=agent' });
+  await tabTo(s, /^Start from an example$/, 'button');
   await s.keys.press('enter');
+  await s.settle();
+  const words = focused(s)!.name;
+  expect(focused(s)!.role).toBe('menuitem');
+  await s.keys.press('enter');
+  await s.settle();
+  clean(s);
+  expect(s.errors.filter((e) => e.includes('TERM_GLOBAL'))).toEqual([]);
+  expect(s.frame).toContain(`│ ${words}`);
+}, 240_000);
+
+test('New, "Do it every day": Ask the agent puts the words into the message box, and the keyboard goes there', async () => {
+  s = await open('ai', { path: '/ai/new?kind=agent' });
+  await tabTo(s, /^More options$/, 'button');
+  await s.keys.press('enter');
+  await s.settle();
   await tabTo(s, /^Ask the agent$/);
   await s.keys.press('enter');
   await s.settle();

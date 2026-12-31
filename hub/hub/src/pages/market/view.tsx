@@ -3,7 +3,8 @@
 // (sel, days), the reservations (tab=reservations, rsel), and the lists' search, sort, page and filters: the Bare metal
 // view's own keys and nothing else. An old hand-off to the plans (#plans or ?plan=) opens the Plans view with its plan,
 // why and sub. A Billing this load does not serve: its own link.
-import { DetailPage, followPageLink, useGo, useLocationHash, usePageLink, useSearch, useStrings } from '@kit';
+import { DetailPage, RowNote, followPageLink, useGo, useLocationHash, usePageLink, useSearch, useStrings } from '@kit';
+import { PLANS_PATH } from '@kit/plansAddress';
 import { useEffect, useRef } from 'react';
 import { plansKeys, serversKeys } from '../billing/links';
 import strings from './strings.en.json';
@@ -14,13 +15,15 @@ export function redirectFor(search: Readonly<Record<string, unknown>>, hash: str
   const str = (v: unknown): string => (v === undefined || v === null ? '' : String(v));
   const plans = hash.endsWith('#plans') || !!str(search.plan);
   const known: readonly string[] = plans ? plansKeys : serversKeys;
-  const q = new URLSearchParams({ view: plans ? 'plans' : 'servers' });
+  const q = new URLSearchParams(plans ? {} : { view: 'servers' });
   for (const [k, v] of Object.entries(search)) {
     const s = str(v);
     if (!s || !known.includes(k) || (k === 'tab' && s !== 'reservations')) continue;
     q.set(k, s);
   }
-  return `/billing?${q.toString()}`;
+  const rest = q.toString();
+  // The machines' own address of Billing leads on to the plans on the web, and stays there in the terminal (@kit/plansAddress).
+  return (plans ? PLANS_PATH : '/billing') + (rest ? `?${rest}` : '');
 }
 
 /** Legacy /market route that redirects once to Plans & billing (Bare metal or Plans). */
@@ -43,5 +46,6 @@ export default function MarketRedirect() {
   }, [go, to, link]);
   // Shown only until the move: the page's name and where it goes. A load that serves no Plans & billing moves nowhere,
   // so it says that instead of promising an opening.
-  return <DetailPage header={{ title: t('title'), subtitle: link ? t('opening') : t('unavailable') }} />;
+  // It stands in the page: a sentence under the title goes behind the head's "?".
+  return <DetailPage header={{ title: t('title') }}><RowNote>{link ? t('opening') : t('unavailable')}</RowNote></DetailPage>;
 }

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { SourceError } from '@core';
 import { computerOf } from './data';
 import {
-  MAX_DEPTH, blockedPath, cleanPath, crumbsOf, displayName, entryOk, findByHandle, handleShared, handleUnique, joinPath, listingOf, paneComputer, paneHref, paneTarget, panesOf, parentOf, partsOf, problemOf, rootListingOf, startHref,
+  MAX_DEPTH, blockedPath, cleanPath, crumbsOf, displayName, entryOk, findByHandle, handleShared, handleUnique, joinPath, keepWindow, listingOf, openLineOf, paneComputer, paneHref, paneOpenOf, paneTarget, panesOf, parentOf, partsOf, problemOf, rootListingOf, startHref,
 } from './logic';
 
 const C = [
@@ -166,6 +166,11 @@ describe('the URL', () => {
     expect(startHref({ computer: 'atlas.00a1', path: '/srv/app', open: 'here' })).toBe('/files?a=atlas.00a1&ap=%2Fsrv%2Fapp&aopen=here');
     expect(startHref({ computer: 'atlas.00a1', path: '/srv', select: 'app' })).toBe('/files?a=atlas.00a1&ap=%2Fsrv&asel=app');
     expect(startHref({ computer: 'atlas.00a1', path: '/srv/app', open: 'preview' })).toBe('/files?a=atlas.00a1&ap=%2Fsrv%2Fapp');
+    // A line goes with the preview it is for, and only as a line number.
+    expect(startHref({ computer: 'atlas.00a1', path: '/srv/app', select: 'a.js', open: 'preview', line: '42' })).toBe('/files?a=atlas.00a1&ap=%2Fsrv%2Fapp&asel=a.js&aopen=preview%3A42');
+    expect([paneOpenOf('preview:42'), openLineOf('preview:42'), openLineOf('preview'), paneOpenOf('preview:0'), paneOpenOf('preview:x')]).toEqual(['preview', 42, undefined, null, null]);
+    expect(startHref({ computer: 'atlas.00a1', path: '/srv/app', select: 'a.js', open: 'preview', line: '1;x' })).toBe('/files?a=atlas.00a1&ap=%2Fsrv%2Fapp&asel=a.js&aopen=preview');
+    expect(startHref({ computer: 'atlas.00a1', path: '/srv/app', open: 'here', line: '42' })).toBe('/files?a=atlas.00a1&ap=%2Fsrv%2Fapp&aopen=here');
     // An ask the page does not know, and a select that is not one name, are dropped, never carried.
     expect(startHref({ computer: 'atlas.00a1', path: '/srv', open: 'run' })).toBe('/files?a=atlas.00a1&ap=%2Fsrv');
     for (const bad of ['', '.', '..', 'a/b', '/etc/passwd', 'a\0b']) {
@@ -288,5 +293,13 @@ describe('rootListingOf (listRootDirectory, GET /?json)', () => {
     expect(rootListingOf({ path: '/', entries: [] })).toBeNull();
     expect(rootListingOf({ kind: 'Index', paths: 'x' })).toBeNull();
     expect(rootListingOf(null)).toBeNull();
+  });
+});
+
+describe('keepWindow', () => {
+  it('takes a window of the page along, and leaves one about a folder of a pane behind', () => {
+    expect(keepWindow({ win: 'storage' }, '/files?a=atlas.00a1&ap=~')).toBe('/files?a=atlas.00a1&ap=~&win=storage');
+    expect(keepWindow({ win: 'files-a-mkdir' }, '/files?a=atlas.00a1')).toBe('/files?a=atlas.00a1');
+    expect(keepWindow({}, '/files')).toBe('/files');
   });
 });

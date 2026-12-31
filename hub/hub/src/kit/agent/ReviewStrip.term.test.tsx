@@ -7,6 +7,7 @@ import { Box, FocusRoot } from '../../term/prim';
 import { agent } from '@core';
 import { can, type Action, type CapFacts } from './capability';
 import { ReviewReports } from './ReviewReports';
+import { ReviewDoors } from './reviewDoors';
 import { ReviewStrip } from './ReviewStrip';
 import { SessionView } from './SessionView';
 import type { ActiveSource, ConvBlock, ConvSnapshot, ReviewReportsRead } from './source';
@@ -46,7 +47,23 @@ test('running: what it does, the round with its maximum when sent, the reviewer'
   expect(f).toContain("Reviewing the agent's work");
   expect(f).toContain('Round 2 of 3');
   expect(f).toContain('Reviewer: Hoody Pro');
+  expect(f).toContain('The answer may still change.');
   expect(f).not.toContain('Stop review');
+}, 60_000);
+
+test('a used-up allowance: the model, until when, and another model first', async () => {
+  const other = mock(() => {});
+  const f = await draw(
+    <ReviewDoors.Provider value={{ turnId: 'T1', again: () => {}, settings: () => {}, other }}>
+      <ReviewStrip b={block({ turn_id: 'T1', state: 'done', round: 1, answer: 'final', status: 'incomplete', reason: 'auto_review_failed', cause: 'rate_limit', reviewer: 'Hoody Free',
+        retry_at: new Date(Date.now() + 3_600_000).toISOString(), counts: zero, spent: { usd: 0, tokens: 10, wall_ms: 1000 }, ended_at: '2026-12-16T12:00:00Z' })} />
+    </ReviewDoors.Provider>, 14);
+  expect(f).toContain('Hoody Free is used up until');
+  expect(f).toContain('Review with another model');
+  term!.mockInput.pressTab();
+  term!.mockInput.pressEnter();
+  await term!.settle();
+  expect(other).toHaveBeenCalledTimes(1);
 }, 60_000);
 
 test('requested: Stop review sends the cancel of its task once', async () => {
@@ -94,19 +111,12 @@ test('report: headline, counts, and the findings behind ▸', async () => {
   expect(f).toContain('src/run.sh, line 12');
 }, 60_000);
 
-test('an answer under review says so on one line above it; an answer that stands does not', async () => {
-  const view = (more: object) => {
-    const s: ConvSnapshot = { facts, title: 'T', gates: [], blocks: [{ k: 'reply', key: 'r1', text: 'Done.', streaming: false, final: true, cost: null, at: 2, ...more } as ConvBlock] };
-    const src = { kind: 'session', ref: { computer: 'atlas.1234', realm: 'global', sid: 's' }, snapshot: () => s, subscribe: () => () => {}, watch: () => {}, can: (a: Action) => can(a, s.facts) } as unknown as ActiveSource;
-    return <SessionView source={src} size="l" typing={false} />;
-  };
-  let f = await draw(view({ underReview: true }), 12);
-  expect(f).toContain('Under review: the automatic review is checking this answer');
+test('an answer under review carries no line of its own: the running card says that it may still change', async () => {
+  const s: ConvSnapshot = { facts, title: 'T', gates: [], blocks: [{ k: 'reply', key: 'r1', text: 'Done.', streaming: false, final: true, cost: null, at: 2, underReview: true } as ConvBlock] };
+  const src = { kind: 'session', ref: { computer: 'atlas.1234', realm: 'global', sid: 's' }, snapshot: () => s, subscribe: () => () => {}, watch: () => {}, can: (a: Action) => can(a, s.facts) } as unknown as ActiveSource;
+  const f = await draw(<SessionView source={src} size="l" typing={false} />, 12);
   expect(f).toContain('Done.');
-  term?.renderer.destroy(); term = null;
-  f = await draw(view({}), 12);
-  expect(f).not.toContain('Under review');
-  expect(f).toContain('Done.');
+  expect(f).not.toContain('may still change');
 }, 60_000);
 
 test('Details > Reviews: each report under when it ended and who asked; a failed read offers Try again', async () => {

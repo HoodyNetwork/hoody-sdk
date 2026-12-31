@@ -3,7 +3,7 @@
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { bootFixtureCore, chooseComputer, fixtureWorld } from '@core';
+import { bootFixtureCore, chooseComputer, CoreQueryProvider, fixtureWorld } from '@core';
 import { resetApproversForTests } from '@kit/agent/approver-live';
 import { ShellDataProvider, type ShellData } from '../shell/context';
 import { AskPanel } from './AskPanel';
@@ -27,7 +27,7 @@ it.each([
   act(() => { chooseComputer(atlas); });
   const router = createRouter({ routeTree: createRootRoute({ component: AskPanel }), history: createMemoryHistory({ initialEntries: ['/home'] }) });
   await act(async () => {
-    render(<ShellDataProvider value={shell}><main id="hub-main"><RouterProvider router={router} /></main></ShellDataProvider>);
+    render(<ShellDataProvider value={shell}><main id="hub-main"><CoreQueryProvider><RouterProvider router={router} /></CoreQueryProvider></main></ShellDataProvider>);
     await router.load();
   });
   const eng = allEngines().find((e) => e.slot.computer === atlas.id)!;

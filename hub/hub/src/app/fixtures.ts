@@ -11,14 +11,25 @@
 // formats work.
 import { useMutation, useQuery, type UseMutationResult, type UseQueryResult } from '@tanstack/react-query';
 import { useSyncExternalStore } from 'react';
-import type { FixtureRule } from '@core';
+import type { FixtureAnswer, FixtureRule } from '@core';
 import type { OutcomeKind } from '@kit/outcome';
 import { hostEnv } from '@core/host-env';
 import { installFixtureSeam } from '@core/fixture-seam';
+import { SAMPLE_START } from '@core/sampleStart';
 import type { FallbackSource } from '@core/source';
 import kitGallery from '@kit/gallery/page';
 import demoPage from '../pages/demo/page';
 import { installDevPages } from './pages';
+import { samplePower } from './samplePower';
+import { configureAppLock, LOCK_CHANNEL } from '@core/applock';
+import { shared } from '@core/session';
+
+// "Lock now" locks the other open tabs too, as the live shared.js does (postHubLock); the sample's shared.js has no such call.
+configureAppLock({ post: (uid) => {
+  const live = shared().postHubLock;
+  if (live) return live(uid);
+  const ch = new BroadcastChannel(LOCK_CHANNEL); ch.postMessage({ t: 'lock', uid }); ch.close();
+} });
 
 export type FixtureErrorKind = 'server' | 'network' | 'forbidden' | 'not_found' | 'bad_request';
 
@@ -27,7 +38,8 @@ export type QueryAnswer =
   | { error: FixtureErrorKind; delayMs?: number }
   | { pending: true };
 
-export type MutationAnswer = { outcome: OutcomeKind; data?: unknown; code?: string; delayMs?: number };
+/** `details`: a refusal's own reason (the agent's error details), as a live change gives it. */
+export type MutationAnswer = { outcome: OutcomeKind; data?: unknown; code?: string; details?: Readonly<Record<string, unknown>>; delayMs?: number };
 
 /**
  * An old-format state: keyed answers for fixtureSource. `rules` (optional) adds core-format rules
@@ -124,12 +136,19 @@ const loaders: Record<string, () => Promise<{ default: Fixtures }>> = __HUB_FIXT
  *  loader. A load that fails is not kept, so the next call tries again. */
 const loaded = new Map<string, Promise<Fixtures | null>>();
 
+/** The state a page starts in when none is named: its own first one, or in the joined sample the one that tells of the shared world. */
+function firstState(pageId: string, fx: Fixtures): string {
+  if (!SAMPLE_START.joined) return fx.default;
+  if (pageId === 'ai' && 'allComputers' in fx.states) return 'allComputers'; // every computer has chats of its own there
+  return 'world' in fx.states ? 'world' : fx.default;
+}
+
 /** Loads the requested fixture modules for the app. */
 export async function loadFixtures(pageId: string): Promise<Fixtures | null> {
   let fx = loaded.get(pageId);
   if (!fx) {
     const load = loaders[`../pages/${pageId}/fixtures.ts`];
-    const p: Promise<Fixtures | null> = load ? load().then((m) => m.default) : Promise.resolve(null);
+    const p: Promise<Fixtures | null> = load ? load().then((m) => ({ ...m.default, default: firstState(pageId, m.default) })) : Promise.resolve(null);
     p.catch(() => { if (loaded.get(pageId) === p) loaded.delete(pageId); });
     loaded.set(pageId, p);
     fx = p;
@@ -154,12 +173,20 @@ export async function resetFixtureServers(pageIds: readonly string[]): Promise<v
  * Page ids in the order their rules load: the page the URL hash names first, the rest as given. The
  * whole-Hub run shows every page and core takes the first matching rule, so another page's default
  * (Home's and Guide's answer GET /computers for one realm) must not shadow the page being opened.
- * Decided once at boot: a later in-app move to another page keeps the order it booted with.
+ * Decided once at boot: a later in-app move to another page keeps the order it booted with. The joined
+ * sample has one order for all (JOINED_ORDER), so a thing reads the same whichever page was opened first.
  */
 export function bootPageOrder(pageIds: readonly string[], hash: string): string[] {
+  if (SAMPLE_START.joined) return [...JOINED_ORDER.filter((id) => pageIds.includes(id)), ...pageIds.filter((id) => !JOINED_ORDER.includes(id))];
   const here = hash.replace(/^#\/?/, '').split(/[/?]/)[0] ?? '';
   return pageIds.includes(here) ? [here, ...pageIds.filter((id) => id !== here)] : [...pageIds];
 }
+
+/** The page a thing belongs to answers for it first; pages that only show others' things come last. */
+const JOINED_ORDER: readonly string[] = [
+  'computers', 'bots', 'files', 'ai', 'notifications', 'mail', 'billing', 'notes', 'domains', 'programs', 'browsers', 'schedules',
+  'scripts', 'keys', 'vault', 'vms', 'account', 'api', 'referrals', 'support', 'logs', 'tunnels', 'feed', 'board',
+];
 
 /**
  * The core-format rules (core's defineFixtures: a state is a list of reply() rules) of these pages
@@ -178,7 +205,72 @@ export async function loadCoreRules(pageIds: readonly string[], state: string | 
     const has = state !== null && state in fx.states;
     (has ? named : rest).push(...stateRules(has ? fx.states[state] : fx.states[fx.default]));
   }
-  return [...named, ...rest];
+  const all = state === null ? [...abilities(rest), ...withTunnel(rest), ...anyFolder(rest), ...rest] : [...named, ...rest];
+  return samplePower([...all, ...await alsoForAway(all)]);
+}
+// A sample rule answers only its own route object. "While you were away" reads schedules and Bot logs by routes of its own: the same answers for them.
+async function alsoForAway(rules: readonly FixtureRule[]): Promise<FixtureRule[]> {
+  const { awayRoutes } = await import('../pages/home/away/routes');
+  return [awayRoutes.entries, awayRoutes.log].flatMap((route) => {
+    const twins = rules.filter((r) => (r.route as unknown) !== route && r.route.method === route.method && r.route.path === route.path && r.route.scope === route.scope && !r.times && !r.socket);
+    if (!twins.length) return [];
+    return [{ ...twins[0]!, route, when: undefined, answer: async (req) => {
+      const r = twins.find((x) => !x.when || x.when(req));
+      return !r ? { status: 404, body: { error: 'NOT_FOUND' } } : typeof r.answer === 'function' ? await r.answer(req) : r.answer;
+    } } as FixtureRule];
+  });
+}
+function abilities(rules: readonly FixtureRule[]): FixtureRule[] {
+  const all = rules.filter((r) => r.route.path === '/version' && r.route.scope === 'agent' && !r.times && !r.socket);
+  if (all.length < 2) return [];
+  return [{ ...all[0]!, when: undefined, answer: async (req) => {
+    const said = [];
+    for (const r of all) if (!r.when || r.when(req)) said.push(typeof r.answer === 'function' ? await r.answer(req) : r.answer);
+    const good = said.filter((a) => (a.status ?? 200) === 200).map((a) => a.body as { capabilities?: { name: string }[] });
+    if (!good.length) return said[0] ?? { status: 404, body: {} };
+    const can = new Map(good.flatMap((b) => b.capabilities ?? []).reverse().map((c) => [c.name, c]));
+    // the real agent offers it, and the shell counts "working" from it on every page
+    if (!can.has('chat_card_status')) can.set('chat_card_status', { name: 'chat_card_status', supported: true, available: true } as { name: string });
+    return { status: 200, body: { ...Object.assign({}, ...[...good].reverse()), capabilities: [...can.values()] } };
+  } } as FixtureRule];
+}
+// The computer's programs as the Computers page tells them, and the tunnel program with them: only the Tunnels page's sample has it.
+function withTunnel(rules: readonly FixtureRule[]): FixtureRule[] {
+  type Body = { programs?: { name: string }[] };
+  const all = rules.filter((r) => r.route.path.endsWith('/programs/overview') && r.route.scope === 'kit' && !r.times && !r.socket);
+  if (all.length < 2) return [];
+  return [{ ...all[0]!, when: undefined, answer: async (req) => {
+    const said = [];
+    for (const r of all) if (!r.when || r.when(req)) said.push(typeof r.answer === 'function' ? await r.answer(req) : r.answer);
+    const told = said[0] ?? { status: 404, body: {} }, on = req.target?.container.id;
+    if ((told.status ?? 200) !== 200 || !(told.body as Body | undefined)?.programs) return told;
+    // A program that was added in this visit stands in the list whichever page tells it.
+    const { withAdded } = await import('../pages/programs/fixtures.links');
+    const first = on ? { ...told, body: withAdded(told.body as Parameters<typeof withAdded>[0], on) } : told, own = (first.body as Body).programs ?? [];
+    if (own.some((p) => p.name === 'hoody-tunnel')) return first;
+    const tunnel = said.flatMap((a) => (a.body as Body | undefined)?.programs ?? []).find((p) => p.name === 'hoody-tunnel');
+    return tunnel ? { ...first, body: { ...(first.body as Body), programs: [...own, tunnel] } } : first;
+  } } as FixtureRule];
+}
+
+// Several pages hold sample folders and files of the same computers. A path one of them does not have is asked of the next: the first
+// one's "not there" hid every file of the others (a chat's file beside the talk said it can't be read).
+function anyFolder(rules: readonly FixtureRule[]): FixtureRule[] {
+  const all = rules.filter((r) => r.route.path === '/api/v1/files/*parts' && r.route.method === 'GET' && r.route.scope === 'kit' && !r.times && !r.socket);
+  return [...new Set(all.map((r) => r.route))].flatMap((route) => {
+    const same = all.filter((r) => r.route === route);
+    if (same.length < 2) return [];
+    return [{ ...same[0]!, when: undefined, answer: async (req) => {
+      let none: FixtureAnswer = { status: 404, body: { error: 'NOT_FOUND' } };
+      for (const r of same) {
+        if (r.when && !r.when(req)) continue;
+        const said = typeof r.answer === 'function' ? await r.answer(req) : r.answer;
+        if (!('status' in said) || said.status !== 404) return said;
+        none = said;
+      }
+      return none;
+    } } as FixtureRule];
+  });
 }
 
 /** The core-format rules of one state: a core-format state is its rules; a table state's are its `rules` key. */
@@ -230,6 +322,7 @@ export interface FixtureMutationResult<T> {
   outcome: OutcomeKind;
   data?: T;
   code?: string;
+  details?: Readonly<Record<string, unknown>>;
 }
 
 /**
@@ -264,6 +357,7 @@ export function fixtureSource(pageId: string) {
           const result: FixtureMutationResult<T> = { outcome: ans.outcome };
           if (ans.data !== undefined) result.data = ans.data as T;
           if (ans.code !== undefined) result.code = ans.code;
+          if (ans.details !== undefined) result.details = ans.details;
           return result;
         },
       });

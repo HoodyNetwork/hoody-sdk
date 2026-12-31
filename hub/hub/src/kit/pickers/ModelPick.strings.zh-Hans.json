@@ -48,11 +48,11 @@
   "f.clear": "清除筛选",
   "none.title": "没有匹配的模型。",
   "none.all": "搜索所有服务商",
-  "star.add": "收藏：{{model}}",
-  "star.remove": "取消收藏：{{model}}",
+  "star.add": "将 {{model}} 添加到收藏",
+  "star.remove": "将 {{model}} 从收藏中移除",
   "star.addShort": "收藏",
   "star.removeShort": "取消收藏",
-  "stale_other": "有 {{count}} 个收藏的模型未在这台电脑上列出。",
+  "stale_other": "有 {{count}} 个收藏的模型不在这台电脑上。",
   "stale.remove": "取消这些收藏",
   "th.label": "推理",
   "th.off": "已关闭",
@@ -76,6 +76,7 @@
   "row.claude": "你的 Claude 方案",
   "row.signClaude": "在 Claude 登录",
   "row.antigravity": "你的 Google 方案",
+  "row.signGoogle": "使用 Google 登录",
   "row.chatgpt": "你的 ChatGPT 方案",
   "row.key": "你的密钥",
   "row.more": "更多模型",
@@ -93,5 +94,5 @@
   "row.look": "再次查看",
   "row.why.unread": "这台电脑没有说明能否使用 {{name}}。按一下即可重新检查。",
   "row.why.missing": "这台电脑上尚未安装 {{name}} 所需的程序。",
-  "row.why.none":"这台电脑上的智能体尚未提供 {{name}}。"
+  "row.why.none": "这台电脑上的智能体尚未提供 {{name}}。"
 }

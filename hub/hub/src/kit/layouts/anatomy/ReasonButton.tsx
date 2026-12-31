@@ -6,6 +6,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Button, type ButtonSize } from '../../controls/Button';
+import { hubFrame } from '../../hubFrame';
 import type { PxIconName } from '../../icons';
 import s from './anatomy.module.css';
 
@@ -60,7 +61,8 @@ export function ReasonButton({ reason, children, name, variant = 'secondary', si
       setPressed(false);
     }, REASON_HOVER_GRACE_MS);
   };
-  useEffect(() => () => clearTimeout(leaveTimer.current), []);
+  // Left while it was shown: the page comes back without it.
+  useEffect(() => () => { clearTimeout(leaveTimer.current); setFocused(false); setHovered(false); setPressed(false); }, []);
   const wrapRef = useRef<HTMLSpanElement>(null);
   const tipRef = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
@@ -72,7 +74,8 @@ export function ReasonButton({ reason, children, name, variant = 'secondary', si
       const r = wrap.getBoundingClientRect();
       const gap = 4;
       const edge = 8;
-      const left = Math.max(edge, Math.min(r.left, window.innerWidth - tip.offsetWidth - edge));
+      const hub = hubFrame();
+      const left = Math.max(hub.left + edge, Math.min(r.left, hub.right - tip.offsetWidth - edge));
       const below = r.bottom + gap;
       const top = below + tip.offsetHeight > window.innerHeight - edge ? Math.max(edge, r.top - gap - tip.offsetHeight) : below;
       tip.style.left = `${left}px`;

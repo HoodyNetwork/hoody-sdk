@@ -27,7 +27,7 @@ const plural = (key: 'w.held' | 'w.asks', count: number, page = '') =>
 
 describe('remove all local data', () => {
   it('the This browser row opens the confirm, kept in the URL', async () => {
-    const { router } = await renderPage(page);
+    const { router } = await renderPage(page, { path: '/account?section=browser' });
     await userEvent.click(await screen.findByRole('button', { name: strings['w.open'] }, { timeout: 8000 }));
     const d = await dialog();
     expect(router.state.location.search).toMatchObject({ sheet: 'wipe' });

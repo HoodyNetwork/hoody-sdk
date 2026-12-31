@@ -1,0 +1,215 @@
+/* The bar's two windows: rows of one form, the open question in its row, room between the groups. */
+.body {
+  display: grid;
+  gap: var(--sp-4);
+  padding: var(--sp-2) var(--sp-2) var(--sp-4);
+}
+
+/* The list scrolls under the window's head, never the whole window: the kit cuts a window to its stepped shape at one screen's
+   height. On a phone (kit/overlays/shared.ts PHONE_QUERY) it is a sheet, which scrolls by itself; a second scroll box in it would hold the finger. */
+@media (width >= 600px) {
+  .body {
+    flex: 1 1 auto;
+    min-block-size: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+/* The room its rows will take, from the start (NowBody roomOf): a phone's window stands at the foot of the screen and grows upwards. */
+@media (width < 600px) {
+  .body {
+    align-content: start;
+    min-block-size: var(--now-room, 0);
+  }
+}
+
+.group h3 {
+  display: flex;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: var(--sp-2);
+  color: var(--hx-muted);
+  font: 500 13px/20px var(--font-text);
+}
+
+/* The two lists under a coloured head (kit/look/Lit): as high as a plain one, 34 px and its edge. */
+.lit { min-inline-size: 0; }
+
+.group ul,
+.lit ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+.who {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--sp-3);
+  box-sizing: border-box;
+  min-inline-size: 0;
+  min-block-size: 52px;
+  padding: 6px var(--sp-2);
+  border: 0;
+  background: transparent;
+  color: var(--hx-ink);
+  font: var(--t-body);
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+  outline: none;
+}
+
+.who[data-hovered] { background: var(--menu-hover); text-decoration: none; }
+.face {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 32px;
+}
+
+/* Where a face has its own: at the upper corner of the 32 px. */
+.lamp {
+  position: absolute;
+  inset-block-start: -4px;
+  inset-inline-end: -1px;
+}
+
+.words {
+  display: grid;
+  flex: 1;
+  gap: var(--sp-half);
+  min-inline-size: 0;
+}
+
+.words > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.words bdi { font: var(--t-body-strong); }
+
+/* On a phone nothing is cut because a button stands beside it: it takes a second line. */
+@media (width < 600px) {
+  .words > * {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+}
+
+.words small {
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+.when {
+  flex: none;
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+.words small[data-bad] { color: var(--hx-ink); }
+
+/* A button of the kit at the edge of the others. */
+.end { padding-inline: var(--sp-3); }
+
+/* What became of it, under the names. */
+.below {
+  flex: 1 0 100%;
+  padding: 0 var(--sp-2) var(--sp-2) 52px;
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+.act {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 36px;
+  min-block-size: 36px;
+  padding-inline: var(--sp-3);
+  border: 0;
+  background: transparent;
+  color: var(--hx-link);
+  font: var(--t-body-strong);
+  text-decoration: none;
+  cursor: pointer;
+  outline: none;
+}
+
+.act[data-quiet] { color: var(--hx-ink); }
+.act[data-hovered] { background: var(--hx-hover); text-decoration: none; }
+
+.who[data-focus-visible],
+.act[data-focus-visible] {
+  outline: 2px solid var(--hx-focus);
+  outline-offset: -2px;
+}
+
+/* The question under its row, on the words' edge. */
+.card { padding: var(--sp-1) var(--sp-2) var(--sp-3); }
+
+.stopLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-1) var(--sp-2) var(--sp-3) 52px;
+  font: var(--t-body);
+}
+
+.stopLine > span:first-child { flex: 1 1 100%; }
+
+/* The rest of a list, under its rows' names. */
+.rest {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 var(--sp-2) 0 52px;
+  border: 0;
+  background: none;
+  color: var(--hx-link);
+  font: var(--t-small);
+  cursor: pointer;
+}
+.rest[data-focus-visible] { outline: 2px solid var(--hx-focus); outline-offset: -2px; }
+
+.said {
+  margin: 0;
+  padding: var(--sp-2);
+  color: var(--hx-muted);
+  font: var(--t-small);
+}
+
+/* Pause and Stop everything: their line is there before they are. */
+.control {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  min-block-size: 32px;
+}
+
+/* What became of the answer stands under the name. */
+.card > .said { padding: 0 0 0 44px; }
+
+@media (pointer: coarse) {
+  .act {
+    min-inline-size: 44px;
+    min-block-size: 44px;
+  }
+
+  .control { min-block-size: 44px; }
+}

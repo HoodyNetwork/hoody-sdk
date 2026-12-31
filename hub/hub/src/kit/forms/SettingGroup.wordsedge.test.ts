@@ -100,9 +100,9 @@ describe('a borderless button at the edge of a line', () => {
     expect(body).toContain('calc(-1 * var(--words-end, 0) * var(--words-out, 1) * var(--words-pad))');
   });
 
-  it('is asked for by both ends of a setting row and by the start of a line in a Stack', () => {
+  it('is asked for by both ends of a setting row and by the start of a line in a Stack or in a form section', () => {
     expect(rule(group, '.actions > [data-variant=ghost][data-words]:first-child')).toMatch(/--words-start: 1;/);
     expect(rule(group, '.actions > [data-variant=ghost][data-words]:last-child')).toMatch(/--words-end: 1;/);
-    expect(rule(stack, '.stack.a_start > [data-variant=ghost][data-words],\n.stack > .row.j_start > [data-variant=ghost][data-words]:first-child')).toMatch(/--words-start: 1;/);
+    expect(rule(stack, '.stack.a_start > [data-variant=ghost][data-words],\n.stack > .row.j_start > [data-variant=ghost][data-words]:first-child,\n[data-form-section] > div > .row.j_start > [data-variant=ghost][data-words]:first-child')).toMatch(/--words-start: 1;/);
   });
 });

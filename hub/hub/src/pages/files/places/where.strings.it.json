@@ -1,0 +1,8 @@
+{
+  "folder": "Cartella",
+  "unread": "Al momento non è possibile leggere questa cartella, quindi non ci si può mettere nulla.",
+  "made": "{{name}}: creazione completata in {{folder}} su {{computer}}",
+  "going": "{{name}} va in {{folder}} su {{computer}}",
+  "waits": "{{name}} è in attesa: su {{computer}} ci sono troppi download in corso. Questa scheda lo invia di nuovo da sola.",
+  "unsure": "{{name}} potrebbe essere già in arrivo in {{folder}} su {{computer}}. Controlla lì prima di inviarlo di nuovo."
+}

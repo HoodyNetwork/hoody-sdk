@@ -1,0 +1,61 @@
+/* The panel's faces from the AI page: a head line, then the list or the chat, as tall as the panel. */
+.face {
+  --rail-region-h: 100%;
+  --shell-main-pad-end: 0px;
+  --shell-fab-room: 0px;
+  /* The menu's list reads these from the menu's frame. */
+  --paper: var(--hx-bg);
+  --here: color-mix(in srgb, var(--hx-link) 14%, transparent);
+
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  block-size: 100%;
+  min-block-size: 0;
+}
+
+.face > :only-child { flex: 1; }
+
+.head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-1);
+  box-sizing: border-box;
+  min-block-size: 56px;
+  padding: 6px var(--sp-2) 6px var(--sp-4);
+  border-block-end: var(--bw) solid var(--hx-line);
+}
+
+.opening { padding: var(--sp-4); }
+.name { flex: none; margin: 0; font: 600 15px/20px var(--font-text); }
+.end { display: inline-flex; flex: none; margin-inline-start: auto; }
+
+/* The menu clears its own buttons; the panel does it for the same list. */
+:where(.shows, .list) :where(button) { border: 0; background: none; }
+
+.find { display: grid; flex: none; gap: var(--sp-2); padding: var(--sp-3) 14px var(--sp-1); }
+.shows { display: flex; gap: var(--sp-1); }
+.shows button { block-size: 28px; padding-inline: var(--sp-3); border-radius: var(--r-btn-small); color: var(--hx-muted); font: 500 13px/20px var(--font-text); }
+.shows button[data-hovered] { color: var(--hx-ink); }
+.shows button[aria-pressed='true'] { background: var(--nav-hover, var(--hx-hover)); color: var(--hx-ink); }
+
+@media (pointer: coarse) {
+  .shows button { block-size: 44px; }
+}
+
+.list { padding-inline: var(--sp-2); flex: 1; overflow: hidden auto; min-block-size: 0; overscroll-behavior: contain; }
+
+/* A Bot here is its page in a phone's form: the page asks this box for its width, and the talk is as tall as the panel. */
+.face[data-panel-bot] > [data-own-address] {
+  --pad-page: var(--sp-4);
+
+  container: content / size;
+  position: relative;
+  overflow: hidden auto;
+  min-block-size: 0;
+  block-size: 100%;
+}
+
+/* The talk scrolls in its own box between the head and the message box: the panel's height, not the window's. */
+.face[data-panel-bot] [data-bot-pane][data-screen] { block-size: 100cqb; }

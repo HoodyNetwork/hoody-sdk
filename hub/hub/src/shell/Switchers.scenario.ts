@@ -12,6 +12,7 @@ const account = scenarios('AccountMenu', AccountMenu, {
     skills: 'web only: the row stands in for the Skills / SDK button a phone\'s top bar has no room for; the terminal bar draws no such button',
     context: 'web only: the switchers as rows, for a design whose top bar has none; no design draws in a terminal, whose bar always keeps them',
     onSearch: 'web only: a row for a design whose top bar has no search; the terminal bar always keeps its search',
+    parts: 'web only: what a design\'s top bar leaves out; no design draws in a terminal',
     ask: 'web only: a row for a design whose top bar has no button to the AI; the terminal bar always keeps it',
   },
   unsupported: {

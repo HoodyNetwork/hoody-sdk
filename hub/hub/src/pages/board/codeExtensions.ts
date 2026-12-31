@@ -50,6 +50,17 @@ export function extensionParams(id: string): Record<string, EmbedValue> | null {
   return kept.extension === id ? kept : null;
 }
 
+/** The id in what a person pastes: the extension's page in the Marketplace or on Open VSX, else the text as it is. */
+export function extensionIdOf(text: string): string {
+  const s = text.trim();
+  if (!URL.canParse(s)) return s;
+  const u = new URL(s);
+  const item = u.searchParams.get('itemName');
+  if (item) return item;
+  const [kind, publisher, name] = u.pathname.split('/').filter(Boolean);
+  return kind === 'extension' && publisher && name ? `${publisher}.${name}` : s;
+}
+
 export function extensionsOf(body: unknown): CodeExtension[] {
   const o = rec(body);
   const seen = new Map<string, CodeExtension>();

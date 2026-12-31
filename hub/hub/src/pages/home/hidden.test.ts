@@ -9,8 +9,10 @@ import page from './page';
 import start from './parts/start.strings.en.json';
 import strings from './strings.en.json';
 import kitStates from '@kit/states/strings.en.json';
-import { onboardingStrings } from '../onboarding/fixtures.links';
+import { OFFER } from '../onboarding/fixtures.links';
 import './testWaits';
+
+vi.mock('./door', () => ({ withoutServer: () => false })); // the setup itself, behind the closed door (door.ts)
 
 const hidden = vi.hoisted(() => new Set<string>());
 const setRealm = vi.hoisted(() => vi.fn());
@@ -72,7 +74,7 @@ describe('empty realm', () => {
 });
 
 describe('redeem hold', () => {
-  it('survives a remount, and a press with a different code sends nothing again', async () => {
+  it('survives leaving the page and coming back, and a press with a different code sends nothing again', async () => {
     sent.redeem = 0;
     const first = await renderPage(page, { state: 'inviteRedeemLost', realm: 'all' });
     await userEvent.type(await screen.findByLabelText(strings['setup.invite.field'], undefined, { timeout: 5000 }), 'abc123');
@@ -81,12 +83,19 @@ describe('redeem hold', () => {
     await waitFor(() => expect(sent.redeem).toBe(1), { timeout: 10_000 });
     await waitFor(() => expect(document.querySelector('[data-outcome="pending"]')).not.toBeNull(), { timeout: 10_000 });
     expect(screen.getByRole('button', { name: strings['setup.invite.redeem'] })).toBeDisabled();
-    // Same boot, same account: the page unmounts and mounts again (a tab change), the lock is core's.
+    // Same boot, same account: the person leaves the page and comes back. It stays loaded, out of sight (shell/recentPages.ts), and the
+    // code goes from its field; the lock is core's.
+    const field = screen.getByLabelText(strings['setup.invite.field']);
+    expect(field).toHaveValue('abc123');
     first.router.history.push('/nowhere');
-    await waitFor(() => expect(screen.queryByLabelText(strings['setup.invite.field'])).toBeNull(), { timeout: 5000 });
-    first.router.history.push('/home');
+    await waitFor(() => expect(screen.queryByRole('textbox', { name: strings['setup.invite.field'] })).toBeNull(), { timeout: 5000 });
+    await waitFor(() => expect(field).toHaveValue(''), { timeout: 5000 });
+    first.router.history.push('/overview');
+    const again = await screen.findByRole('textbox', { name: strings['setup.invite.field'] }, { timeout: 5000 });
+    expect(again).toHaveValue('');
+    expect(sent.redeem).toBe(1);
     // Another code is the same account's redeem: one at a time while an answer is unknown.
-    await userEvent.type(await screen.findByLabelText(strings['setup.invite.field'], undefined, { timeout: 5000 }), 'zzz999');
+    await userEvent.type(again, 'zzz999');
     // The hold is core's, so the remounted page shows it before anything is typed or pressed.
     await waitFor(() => expect(document.querySelector('[data-outcome="pending"]')).not.toBeNull(), { timeout: 10_000 });
     expect(screen.getByRole('button', { name: strings['setup.invite.redeem'] })).toBeDisabled();
@@ -101,15 +110,15 @@ describe('redeem hold', () => {
   // The mailbox case offers the two paid servers (as every state without a server), never a lone Rent button.
   it('offers the paid servers and drops them when Billing is hidden', async () => {
     const shown = await renderPage(page, { state: 'mailbox', realm: 'all' });
-    expect(await screen.findByRole('link', { name: onboardingStrings['offer.metal.go'] })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: onboardingStrings['offer.shared.go'] })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: OFFER.metal }, { timeout: 10_000 })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: OFFER.plus })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: strings['setup.rentFirst'] })).toBeNull();
     shown.unmount();
     hidden.add('billing');
     await renderPage(page, { state: 'mailbox', realm: 'all' });
     await screen.findByText(strings['setup.mailbox.title'] ?? /./);
-    expect(screen.queryByRole('link', { name: onboardingStrings['offer.metal.go'] })).toBeNull();
-    expect(screen.queryByRole('link', { name: onboardingStrings['offer.shared.go'] })).toBeNull();
+    expect(document.querySelector('[data-offers]')).toBeNull();
+    expect(screen.queryByRole('button', { name: OFFER.metal })).toBeNull();
     expect(screen.queryByRole('link', { name: kitStates['availability.get'] })).toBeNull();
   });
 

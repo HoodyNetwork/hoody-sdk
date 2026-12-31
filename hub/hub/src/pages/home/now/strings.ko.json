@@ -1,0 +1,18 @@
+{
+  "say.calm": "나를 기다리는 일이 없어요.",
+  "works": "작업 중",
+  "works.none": "지금은 작업 중인 항목이 없어요",
+  "works.tasks_other": "에이전트 {{count}}개와 함께",
+  "done": "완료",
+  "done.none": "아직 새로운 항목이 없어요",
+  "done.since": "{{time}} 이후",
+  "computers": "컴퓨터",
+  "computers.all": "모두 ({{count}})",
+  "computers.run": "{{total}}대 중 {{running}}대 실행 중",
+  "on": "{{name}}에서",
+  "more_other": "{{count}}개 더 보기",
+  "less": "접기",
+  "acts": "{{name}} 추가 작업",
+  "stop": "중지",
+  "stop.of": "{{name}} 중지"
+}

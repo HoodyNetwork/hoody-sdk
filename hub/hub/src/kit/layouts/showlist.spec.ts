@@ -56,7 +56,7 @@ test('at 1440 the title starts at the same inset with the list hidden as with it
 test('a loaded note (actions and menu): the header holds its own buttons only, the ⋯ menu last, with the list and without', async ({ page }) => {
   await page.setViewportSize({ width: 1100, height: 900 });
   await gotoHub(page, '/notes');
-  await page.getByRole('row').filter({ hasText: 'Meeting notes: storefront review' }).click();
+  await page.getByRole('row').filter({ hasText: 'Meeting notes on the start page' }).click();
   await titled(page);
   const shown = await header(page);
   expect(shown.grips).toEqual(['Hide list']);

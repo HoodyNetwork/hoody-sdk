@@ -10,7 +10,7 @@
  Vault                 │ Price
                        │
 On atlas ▾             │ Due now                 $16.99                   Expires after renewing  Dec 30, 2027
- Programs              │ Expires now             Dec 30, 2026             Your wallet             Covers this price
+ Programs & apps       │ Expires now             Dec 30, 2026             Your wallet             Covers this price
  Schedules             │
  Scripts               │
  Logs                  │

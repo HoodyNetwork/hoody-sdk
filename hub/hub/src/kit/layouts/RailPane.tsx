@@ -12,6 +12,7 @@ import { EmptyRail } from '../states/emptyScope';
 import { arrangedVariant, keepSlot, type ArrangedSlots } from './annotate';
 import { ListPaneContext, type ListPane } from './pane';
 import { SectionMenuItem, SectionMenuList } from './SectionMenu';
+import lay from './Layouts.module.css';
 import s from './RailPane.module.css';
 
 const RAIL_LIST: ListPane = { presentation: 'list', rail: true, flush: true };
@@ -45,8 +46,10 @@ export interface RailPaneProps {
   /** What the page is for, in one sentence above everything else: for a rail that is the whole screen, where no page header
    *  with its subtitle is drawn. */
   intro?: ReactNode;
-  /** The page's one primary action, above the nav. */
+  /** A ColumnHead across the full rail, or the page's one primary action above the nav. */
   head?: ReactNode;
+  /** While the rail is folded to signs, keep its page title for screen readers. */
+  foldedTitle?: string;
   /** A RailNav. */
   nav?: ReactNode;
   /** The list or the strip; it takes the height left and scrolls itself. */
@@ -70,7 +73,7 @@ export interface RailPaneProps {
 const RAIL_NAV_AT = { 'nav-top': 'top', 'nav-bottom': 'bottom' } as const;
 
 /** Arrange a collapsible rail beside its active pane. */
-export function RailPane({ label, intro, head: givenHead, nav: givenNav, children: givenChildren, foot: givenFoot, handle, strip, navAt: givenNavAt = 'top', arrangement, blocks }: RailPaneProps) {
+export function RailPane({ label, intro, head: givenHead, foldedTitle, nav: givenNav, children: givenChildren, foot: givenFoot, handle, strip, navAt: givenNavAt = 'top', arrangement, blocks }: RailPaneProps) {
   // A theme's arrangement picks where the nav sits and leaves slots out (annotate.ts); the strip is the page's (by width).
   const themed = arrangedVariant(arrangement, ['nav-top', 'nav-bottom'] as const);
   const navAt = themed ? RAIL_NAV_AT[themed] : givenNavAt;
@@ -81,6 +84,7 @@ export function RailPane({ label, intro, head: givenHead, nav: givenNav, childre
   const low = navAt === 'bottom' && !strip;
   return (
     <nav className={cx(s.rail, strip && s.strip)} aria-label={label}>
+      {!head && foldedTitle && <h1 className={lay.srOnly} data-hub-title="" tabIndex={-1}>{foldedTitle}</h1>}
       {intro && <p className={s.lead}>{intro}</p>}
       {head && <div className={s.head}>{head}</div>}
       {!low && nav}

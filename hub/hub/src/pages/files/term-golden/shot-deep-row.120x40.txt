@@ -10,7 +10,7 @@
  Vault                 │
                        │    [ ] Name                                   Size  Modified                 Kind ↑
 On atlas ▾             │  ▌ [ ] Folder h · Can't open here yet               Oct 23, 2025, 6:13 AM    Folder          ⋯
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

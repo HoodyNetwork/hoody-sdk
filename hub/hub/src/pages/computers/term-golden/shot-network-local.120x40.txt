@@ -10,7 +10,7 @@
  Vault                 │  ───────────────────────────────────━━━━━━━━━─────────────────────────────────────────────────
                        │  ✓ Internet access      Allowed                                                              █
 On atlas ▾             │    Traffic leaves from  socks5h://127.0.0.1:40001                                            █
- Programs              │    Firewall             4 of 500 █░░░░░░░░░                                                  █
+ Programs & apps       │    Firewall             4 of 500 █░░░░░░░░░                                                  █
  Schedules             │                                                                                              █
  Scripts               │                                                                                              █
  Logs                  │  ── Internet access ⓘ ───────────────────────────────────────────── [Block internet access] ─█

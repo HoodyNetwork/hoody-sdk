@@ -18,9 +18,9 @@ const WEB = 'renewed in the web Hub';
 
 test('live terminal, a domain in its grace period: renew it (in the web Hub), never "Contact support"', async () => {
   setLiveGate(GATE);
-  s = await renderPage({ page: 'domains', path: '/domains/borealis.shop', cols: 120, rows: 120 });
+  s = await renderPage({ page: 'domains', path: '/domains/borealis.dev', cols: 120, rows: 120 });
   const frame = flat(await s.settle());
-  expect(frame).toContain('borealis.shop expired on');
+  expect(frame).toContain('borealis.dev expired on');
   expect(frame).toContain('Renew it soon to keep it.');
   expect(frame).not.toContain("Contact support soon if you'd like to keep it.");
   expect(frame).not.toContain('Renew now');
@@ -28,7 +28,7 @@ test('live terminal, a domain in its grace period: renew it (in the web Hub), ne
 }, 180_000);
 
 test('no live gate, a domain in its grace period: drawn as before (Renew now)', async () => {
-  s = await renderPage({ page: 'domains', path: '/domains/borealis.shop', cols: 120, rows: 120 });
+  s = await renderPage({ page: 'domains', path: '/domains/borealis.dev', cols: 120, rows: 120 });
   const frame = flat(await s.settle());
   expect(frame).toContain('Renew it soon to keep it.');
   expect(frame).toContain('Renew now');

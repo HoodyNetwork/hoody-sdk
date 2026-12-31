@@ -1,0 +1,50 @@
+/* The palette of the Hub's signs (kit/tokens.css and the dark theme hold the values): 1 the lines, 2 the bright mark, 3 the dark core
+   behind it, 4 the dots, 5 a light side, 6 what is cut out of a solid part, c the color of the text. */
+.sign {
+  flex: none;
+  shape-rendering: geometricprecision; /* also inside a pixel scene */
+}
+
+/* Over the edge of its place by this much (placeOf), without weight: a place's own gap wins. */
+:where(.sign) {
+  margin: var(--hand-over, 0);
+}
+
+/* A part has only the paint it names: the svg around it (an icon of the kit) draws its own paths with a line. */
+.parts {
+  fill: none;
+  stroke: none;
+}
+
+/* Beside words, in a button or a row: the lines follow the text, and the dots with them. */
+.inText {
+  --hand-line: currentcolor;
+  --hand-dots: currentcolor;
+}
+
+.f1 { fill: var(--hand-line); }
+.f2 { fill: var(--hand-mark); }
+.f3 { fill: var(--hand-core); }
+.f4 { fill: var(--hand-dots); }
+.f5 { fill: var(--hand-side); }
+.f6 { fill: var(--hand-cut); }
+.fc { fill: currentcolor; }
+.s1 { stroke: var(--hand-line); }
+.s2 { stroke: var(--hand-mark); }
+.s3 { stroke: var(--hand-core); }
+.s4 { stroke: var(--hand-dots); }
+.s5 { stroke: var(--hand-side); }
+.s6 { stroke: var(--hand-cut); }
+.sc { stroke: currentcolor; }
+
+@media (forced-colors: active) {
+  .sign,
+  .inText {
+    --hand-line: CanvasText;
+    --hand-mark: Highlight;
+    --hand-core: Canvas;
+    --hand-dots: CanvasText;
+    --hand-side: CanvasText;
+    --hand-cut: Canvas;
+  }
+}

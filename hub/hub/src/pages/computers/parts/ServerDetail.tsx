@@ -4,9 +4,10 @@
 // Payment status takes precedence in the summary. Keep any failed read visible (detail unreadable, not listed,
 // full, or the room left); every block is the one Section kind (AnatomySection, as Server control is); the loose
 // fallback lines became Facts rows, a Section note or a Section state.
+import { useState, type ReactNode } from 'react';
 import { RenameServer } from './RenameServer';
-import { serverDisplay, useCore, commerceRules, listingRules, useCan, hostEnv } from '@core';
-import { CardScope, CopyButton, IdChip, maskId, Row, hubLocale, usePageLink, AnatomySection, Button, Drawer, Facts, InfoTip, Meter, NotifyHint, Stack, formatMemory, formatStorage, keepUnits, StatusPill, UpgradeLink, useStrings, PanelSummary, Verdict, VerdictMark, type Fact, type SectionState } from '@kit';
+import { serverDisplay, useCore, commerceRules, listingRules, paidPlaceable, useCan, hostEnv } from '@core';
+import { CardScope, CopyButton, IdChip, maskId, Row, hubLocale, usePageLink, AnatomySection, Button, Drawer, Facts, GaugeRows, InfoTip, ItemList, Link, Meter, NotifyHint, Stack, formatMemory, formatStorage, keepUnits, StatusPill, UpgradeLink, useStrings, useWindowTitleDetail, PanelSummary, Verdict, VerdictMark, type Fact, type SectionState } from '@kit';
 import { links as billingLinks } from '../../billing/links';
 import { links as support, putPrefill } from '../../support/links';
 import { serverPresentation, coresText, cpuKind, nextRenewalFact, pctText, scheduledTerm, serverFull, stopSoon, subOf, subView, unpaidSince } from '../logic';
@@ -14,11 +15,19 @@ import { links } from '../links';
 import pageStrings from '../strings.en.json';
 import type { Computer, Server, Subscription } from '../types';
 import { Flag } from './Bits';
-import { ServerComputers } from './ServerComputers';
+import type { ComputersListProps } from './ComputersList';
+import { ServerRoomLine } from './room/Room';
+import { RoomHere, ServerComputers } from './ServerComputers';
+import { ServerAiInside, useAiBrief, type AiRead } from './ServerAi';
+import { ServerFold } from './ServerFold';
+import { ServerHardware, useHardwareWords } from './ServerHardware';
+import { ServerStop } from './ServerStop';
+import folded from './ServerFold.module.css';
 import { ServerControl } from './ServerDetail.commands';
 import { useServerFacts, useServerRuntime } from './ServerDetail.data';
 import { capFull, planLimits, sizedByPlan, type PlanLimits, type ServerFacts, type ServerRuntime } from './ServerDetail.logic';
 import detailStrings from './ServerDetail.strings.en.json';
+import serversStrings from './servers/Servers.strings.en.json';
 import { roomUpgrade, type Upgrade } from './upgrade';
 import { useOut } from './useOut';
 import s from './parts.module.css';
@@ -61,6 +70,13 @@ export interface ServerDetailProps {
   sure?: boolean;
   /** The page's paid subscriptions. undefined: not known, as for computers. */
   subs: readonly Subscription[] | undefined;
+  review?: string | undefined;
+  /** The page's list: each computer here gets its state, its button and its menu, and a new one can be made here. */
+  list?: ComputersListProps | undefined;
+  /** The servers' AI use, as the Servers view reads it; absent: the window says nothing of it. */
+  ai?: AiRead | undefined;
+  /** Every rental of this server, this one among them, and the way to another one's window. */
+  rentals?: { all: readonly Server[]; onOpen: (rental: Server) => void } | undefined;
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
 }
@@ -72,7 +88,20 @@ function detailName(server: Server, f: ServerFacts | null, sub: Subscription | n
     city: f?.city || server.place, cpu: f?.cores ?? server.cpu, ram: f?.ramGb ?? server.ram });
 }
 
-export function ServerDetailDrawer({ server, rentalId, computers, whole = false, everyone, sure = false, subs, isOpen, onOpenChange }: ServerDetailProps) {
+/** Whether the window says in one line of its own that this server was not renewed and when it stops (ServerStop). */
+function stopInLine(sub: Subscription | null, failed: boolean, list: ComputersListProps | undefined): boolean {
+  const stop = commerceRules.stopAhead(sub);
+  return hostEnv().browserPage === true && !!list && !!stop && !stop.deletes && !failed;
+}
+
+/** The one button that keeps a server that was not renewed: auto-renew where it is off, else the funds it lacks. */
+function KeepServer({ sub, serverId, t, out }: { sub: Subscription; serverId: string; t: T; out: ReturnType<typeof useOut> }) {
+  return sub.auto_renew === false
+    ? <Button variant="primary" onPress={() => out.renewal(sub.id)}>{t('sd.stop.renew')}</Button>
+    : <Button variant="primary" onPress={() => out.funds(serverId ? links.server(serverId) : links.servers)}>{t('sd.stop.funds')}</Button>;
+}
+
+export function ServerDetailDrawer({ server, review, rentalId, computers, whole = false, everyone, sure = false, subs, list, ai, rentals, isOpen, onOpenChange }: ServerDetailProps) {
   const t = useStrings(strings);
   const out = useOut();
   // The same read the body makes (one query): the header line says where the server is, what kind and its rental state.
@@ -91,6 +120,8 @@ export function ServerDetailDrawer({ server, rentalId, computers, whole = false,
   // Since when it is unpaid, only with a date to say (a held subscription may have none): never "Unpaid since " alone.
   const pt = date(sub?.paid_through);
   const unpaid = pay && sub && pt ? unpaidSince(sub, pt) : null;
+  // Not renewed, still running for a day: nothing takes a payment by hand that day; the way out is what renews it by itself.
+  const stop = commerceRules.stopAhead(sub);
   const place = shown.includesCity ? '' : f?.city || server.place;
   // The kind from the facts once read, else from the list row (a slice or a whole machine); unknown says nothing.
   // A free server is on shared hardware whatever else its answer says or leaves out.
@@ -122,6 +153,7 @@ export function ServerDetailDrawer({ server, rentalId, computers, whole = false,
   );
   return (
     <Drawer
+      sign="server"
       overlayId="computers-server-detail-drawer"
       resizeKey="computers-server-detail"
       isOpen={isOpen}
@@ -129,6 +161,7 @@ export function ServerDetailDrawer({ server, rentalId, computers, whole = false,
       title={shown.label}
       {...(subtitle ? { subtitle } : {})}
       cancel={false}
+      place="middle"
       {...(pay && sub
         ? {
             primary: (
@@ -140,10 +173,13 @@ export function ServerDetailDrawer({ server, rentalId, computers, whole = false,
               ? { reason: unpaid.price === null ? t('sub.unpaidSince', { date: unpaid.date }) : t('sub.unpaidSincePrice', { date: unpaid.date, price: unpaid.price }) }
               : {}),
           }
-        : {})}
+        // In the browser's window the line that says when it stops carries the button.
+        : stop && sub && out.has.buy && !stopInLine(sub, facts.isError, list)
+          ? { primary: <KeepServer sub={sub} serverId={server.id} t={t} out={out} /> }
+          : {})}
       size="md"
     >
-      {isOpen ? <ServerDetailBody server={server} {...(rentalId ? { rentalId } : {})} computers={computers} whole={whole} everyone={everyone} sure={sure} subs={subs} unpaidInFooter={!!unpaid} /> : null}
+      {isOpen ? <ServerDetailBody review={review} server={server} {...(rentalId ? { rentalId } : {})} computers={computers} whole={whole} everyone={everyone} sure={sure} subs={subs} unpaidInFooter={!!unpaid} list={list} ai={ai} rentals={rentals} onLeave={() => onOpenChange(false)} /> : null}
     </Drawer>
   );
 }
@@ -176,12 +212,20 @@ export function ServerDetailBody({
   everyone,
   sure = false,
   subs,
+  review,
   unpaidInFooter = false,
-}: Pick<ServerDetailProps, 'server' | 'rentalId' | 'computers' | 'whole' | 'everyone' | 'sure' | 'subs'> & {
+  list,
+  ai,
+  rentals,
+  onLeave,
+}: Pick<ServerDetailProps, 'review' | 'server' | 'rentalId' | 'computers' | 'whole' | 'everyone' | 'sure' | 'subs' | 'list' | 'ai' | 'rentals'> & {
+  /** Closes the window: New computer here opens its own. */
+  onLeave?: () => void;
   /** The drawer's footer already says since when the server is unpaid (beside Pay now): the billing facts do not say it again. */
   unpaidInFooter?: boolean;
 }) {
   const t = useStrings(strings);
+  const words = useStrings(serversStrings);
   const out = useOut();
   // The commands are for the person's own account (the API refuses an access token): 'account' is never part of a token's access.
   const account = useCan('account');
@@ -235,7 +279,7 @@ export function ServerDetailBody({
     disk !== null ? t('srv.disk', { size: formatStorage(disk) }) : null,
   ].filter(Boolean);
   const network = [
-    f?.bandwidth || null,
+    f?.bandwidthMbps ? listingRules.bandwidthLine(f.bandwidthMbps) : null,
     f?.trafficUnlimited ? t('sd.trafficUnlimited') : f?.trafficTb != null ? keepUnits(t('sd.traffic', { tb: f.trafficTb })) : null,
   ].filter(Boolean);
   const addresses = [f?.ipv4Count != null ? t('sd.ipv4', { count: f.ipv4Count }) : null].filter(Boolean);
@@ -259,7 +303,7 @@ export function ServerDetailBody({
   ) : soon ? (
     // Not renewed, its computers still running: when they stop comes before the room left (it takes no new computer now).
     soon.k === 'sub.stopSoonDelete' ? t('sub.stopSoonDelete', soon.v) : soon.k === 'sub.stopSoonOff' ? t('sub.stopSoonOff', soon.v) : t('sub.stopSoon', soon.v)
-  ) : full && !settingUp ? (
+  ) : list ? null /* the line under its computers says the room */ : full && !settingUp ? (
     <VerdictMark tone="warn">{t('srv.capFull')}</VerdictMark>
   ) : cap && !settingUp ? (
     t('sd.verdict.room', { count: Math.max(0, cap.max - cap.used) })
@@ -267,10 +311,26 @@ export function ServerDetailBody({
   // Nothing of that to say: no plate. About's Plan and Kind rows say what the server is.
   const technical = facts.fresh?.name || f?.name || server.name;
   const masked = technical.replace(/[a-f0-9]{24}/gi, maskId);
+  useWindowTitleDetail(shown.label);
   // What a person asks first (its plan, place and state, then its hardware); its technical name and id are the last rows.
+  // The window's own head says the place, the kind and the state (`list`: the page's window): they are not said again below it.
+  const headSays = !!list;
+  // On the web the window shows the readings and the computers; the rest is folded, each part with its main fact in sight.
+  const folds = web && !!list;
+  // The hardware stands open in the window (ServerHardware), so its About part does not say it again.
+  const spot = place ? (
+    <span className={s.serverLabel}>
+      <Flag cc={cc}>
+        <span>{[place, f?.datacenter].filter(Boolean).join(' · ')}</span>
+      </Flag>
+    </span>
+  ) : null;
+  const ticket = { server: [shown.label, masked, maskId(server.id)].filter(Boolean).join(' · '), machine: [f?.cpuModel, diskLine, place].filter(Boolean).join(' · ') };
+  const inShare = new Set(['cores', 'ram', 'disk', 'net']);
+  const netLimit = limits?.facts.find((x) => x.id === 'net');
   const about: Fact[] = [
-    { label: t('sd.plan'), value: t(free ? 'srv.free' : 'srv.paid') },
-    {
+    ...(folds || (headSays && !free && f?.isVm === false) ? [] : [{ label: t('sd.plan'), value: headSays && !free && sub?.plan?.title ? <Link href={billingLinks.walletOf(sub.id)}>{sub.plan.title}</Link> : t(free ? 'srv.free' : 'srv.paid') }]),
+    ...(folds || (headSays && !f?.datacenter) ? [] : [{
       label: t('sd.place'),
       value: (
         <span className={s.serverLabel}>
@@ -279,21 +339,21 @@ export function ServerDetailBody({
           </Flag>
         </span>
       ),
-    },
-    ...(commerceRules.owesPayment(sub)
+    }]),
+    ...(headSays ? [] : commerceRules.owesPayment(sub)
       ? [{ label: t('sd.status'), value: <StatusPill tone="danger" dot>{t('sub.stPastDue')}</StatusPill> }]
       : commerceRules.stopAhead(sub)
       ? [{ label: t('sd.status'), value: <StatusPill tone="warn" dot>{t('sub.stPastDue')}</StatusPill> }]
       : stKey
         ? [{ label: t('sd.status'), value: <StatusPill tone={stKey === 'sd.status.active' ? 'ok' : stKey === 'sd.status.hold' ? 'warn' : 'danger'} dot>{t(stKey)}</StatusPill> }]
         : []),
-    ...(free || (f && f.isVm !== null) ? [{ label: t('sd.kind'), value: free || f?.isVm ? t('sd.kindSlice') : t('sd.kindMetal') }] : []),
+    ...(!headSays && (free || (f && f.isVm !== null)) ? [{ label: t('sd.kind'), value: free || f?.isVm ? t('sd.kindSlice') : t('sd.kindMetal') }] : []),
     // The machine's own hardware (model, cores, memory, disks, processor, network, addresses) only for a server sized by
     // it: a shared plan's server says its plan's limits instead (the Plan limits section), never the host's hardware.
     ...(!byPlan && f?.model ? [{ label: t('sd.model'), value: f.model }] : []),
-    ...(!byPlan && hardware.length ? [{ label: t('sd.hardware'), value: hardware.join(' · ') }] : []),
-    ...(!byPlan && diskLine ? [{ label: t('sd.disks'), value: layout ? <RaidNote t={t} layout={layout} disks={diskLine} server={[shown.label, masked, maskId(server.id)].filter(Boolean).join(' · ')} machine={[f?.cpuModel, diskLine, place].filter(Boolean).join(' · ')} /> : diskLine }] : []),
-    ...(!byPlan && f?.cpuModel
+    ...(!folds && !byPlan && hardware.length ? [{ label: t('sd.hardware'), value: hardware.join(' · ') }] : []),
+    ...(!folds && !byPlan && diskLine ? [{ label: t('sd.disks'), value: layout ? <RaidNote t={t} layout={layout} disks={diskLine} {...ticket} /> : diskLine }] : []),
+    ...(!folds && !byPlan && f?.cpuModel
       ? [
           {
             label: t('sd.cpuModel'),
@@ -301,8 +361,8 @@ export function ServerDetailBody({
           },
         ]
       : []),
-    ...(!byPlan && network.length ? [{ label: t('sd.network'), value: network.join(' · ') }] : []),
-    ...(!byPlan && addresses.length ? [{ label: t('sd.addresses'), value: addresses.join(' · ') }] : []),
+    ...(!folds && !byPlan && network.length ? [{ label: t('sd.network'), value: network.join(' · ') }] : []),
+    ...(!folds && !byPlan && addresses.length ? [{ label: t('sd.addresses'), value: addresses.join(' · ') }] : []),
     // A capability with a plain answer. kvm_supported is false for every free-tier server (the API
     // refuses free and paid subserver tiers), so that is the one No reason the data proves; any other
     // No (host checks, size, rental state) shows no reason. null (not known) shows no row.
@@ -331,6 +391,10 @@ export function ServerDetailBody({
   const usageState: SectionState = !!f && rt.isPending ? { kind: 'loading', rows: 3 } : { kind: 'ready' };
   const usageNote = !usageRows.length ? t('sd.usageNone') : run?.stale ? t('sd.usageStale') : null;
 
+  const aiBrief = useAiBrief(server.id, ai);
+  const [opened, setOpened] = useState<Partial<Record<Part, boolean>>>({});
+  const part = (key: Part, loud = false) => ({ isOpen: opened[key] ?? loud, onOpenChange: (open: boolean) => setOpened((all) => ({ ...all, [key]: open })) });
+
   // What the list below leaves out, in words. "None of yours" only when no realm holds one: a realm picked lists its own.
   const listNote = (): string | null => {
     if (computers === undefined) return t('sd.computersUnknown');
@@ -341,22 +405,30 @@ export function ServerDetailBody({
     return here.length ? t('sd.computersRealmPart', { count: total }) : t('sd.computersRealmElse', { count: total });
   };
   const note = listNote();
+  // The room: its places, none fixed (a whole machine), or nothing to say (not known, being set up, ended).
+  const gone = stKey !== null && stKey !== 'sd.status.active';
+  // A plan whose paid time is over takes no new computer (the API refuses it): no room is said and none is offered.
+  const room = gone || settingUp || (sub && !paidPlaceable(sub)) ? undefined : cap ?? (f?.isVm === false ? null : undefined);
+  const getOn = list?.onGetOn;
   const computersHere = (
     <AnatomySection
       id="server-computers"
       title={t('sd.computers')}
+      headless={folds}
       // The body is the room meter (from the server's facts) and the list: both drawn as read, so ready; computers
       // not known yet are said in the note, never as none.
       state={{ kind: 'ready' }}
       {...(note ? { note } : {})}
     >
-      {cap ? (
+      {cap && !list ? (
         <div className={s.roomBar}>
           <Meter value={(cap.used / Math.max(1, cap.max)) * 100} label={t('sd.capacityOf', { used: cap.used, max: cap.max })} size="fill" />
           <span className={`${s.mono} ${full ? s.warnText : ''}`}>{t('srv.capOf', { used: cap.used, max: cap.max })}</span>
         </div>
       ) : null}
-      {here.length ? <ServerComputers computers={here} /> : null}
+      <ServerRoomLine computers={here} />
+      {here.length ? <ServerComputers computers={here} list={list} /> : null}
+      {list && room !== undefined ? <RoomHere cap={room} server={shown.label} onNew={getOn && server.id ? () => { onLeave?.(); getOn(server.id); } : undefined} /> : null}
     </AnatomySection>
   );
   // Only a dedicated bare-metal server (not a slice, not a server whose kind the row does not say) with a current
@@ -364,11 +436,19 @@ export function ServerDetailBody({
   // computers of every realm: its question states the account's number ("at least" from a list of several pages), or none
   // while that is not known.
   const control = f && account && f.status === 'active' && !f.free && f.isVm === false ? (
-    <ServerControl serverId={f.serverId} rentalId={f.rentalId} serverName={shown.label} computerCount={total} sure={sure} />
+    <ServerControl review={review} serverId={f.serverId} rentalId={f.rentalId} serverName={shown.label} computerCount={total} sure={sure}
+      {...(folds ? { fold: (block: ReactNode, loud: boolean) => <ServerFold id="server-control-fold" title={t('sd.control')} {...part('control', loud)}>{block}</ServerFold> } : {})} />
   ) : null;
 
-  // On the web the plate stands in About, which begins the panel; a terminal says it first, on its own line.
-  const plate = overdue ? (
+  // The payment verdict precedes the computers a server change would affect.
+  // With the page's list the head says Unpaid and the foot since when, beside Pay now: not a third time. A detail that could
+  // not be read has no other place, so it is still said here.
+  const stop = commerceRules.stopAhead(sub);
+  const stopShown = stopInLine(sub, facts.isError, list);
+  const plate = stopShown && sub && stop ? (
+    <ServerStop sub={sub} at={stop.at} count={total ?? (whole && core.realm === 'all' ? here.length : undefined)} deleted={date(sub.delete_at)}
+      action={out.has.buy ? <KeepServer sub={sub} serverId={server.id} t={t} out={out} /> : undefined} />
+  ) : overdue && !(list && unpaidInFooter) ? (
     <PanelSummary label={t('sd.verdictLabel')} icon="clock" value={t('sub.stPastDue')}>
       {verdict}
     </PanelSummary>
@@ -376,17 +456,110 @@ export function ServerDetailBody({
     <Verdict tone="state" label={t('sd.verdictLabel')}>{verdict}</Verdict>
   ) : null;
 
+  // With the page's list it stands right under the computers that share it, three readings side by side.
+  const usage = (
+    <AnatomySection
+      id="server-usage"
+      title={t('sd.usage')}
+      // The server's own sentence (the computer's Usage tab has another): true of a plan's server, a free one and a whole machine.
+      {...(list ? {} : { description: t('sd.usageShared') })}
+      state={usageState}
+      {...(usageNote && usageState.kind === 'ready' ? { note: usageNote } : {})}
+    >
+      <Usage rows={usageRows} t={t} />
+    </AnatomySection>
+  );
+
+  const rename = (
+    <RenameServer key={JSON.stringify([core.account, core.realm, server.id, rentalId, sub?.id, facts.fresh?.rentalId, account])}
+      id={server.id} detail={account && !facts.isError ? facts.fresh : null} reading={facts.reading} refresh={facts.refreshName}
+      {...(folds ? { onHeld: () => setOpened((all) => ({ ...all, about: true })) } : {})} />
+  );
+  const billing = (
+    <Billing free={free} f={f} days={days} sub={sub} subsKnown={subs !== undefined} up={up} out={out} t={t} unpaidInFooter={unpaidInFooter} stopAbove={stopShown}
+      {...(folds && !free && sub?.plan?.title ? { plan: { label: t('sd.plan'), value: <Link href={billingLinks.walletOf(sub.id)}>{sub.plan.title}</Link> } } : {})} />
+  );
+  if (folds) {
+    const view = sub ? subView(sub) : null;
+    const until = sub?.paid_through ? new Date(sub.paid_through) : f?.rentalEnd ? new Date(f.rentalEnd) : null;
+    const day = until && !isNaN(until.getTime()) ? until.toLocaleDateString(hubLocale(), { day: 'numeric', month: 'short' }) : null;
+    const paid = view && view.tone !== 'ok' ? t(`sub.${view.key}`, { date: date(sub?.delete_at) ?? '' })
+      : day ? t(sub && sub.auto_renew !== false ? 'sub.renews' : 'sub.stops', { date: day }) : null;
+    // What the person has to do stands in sight: held (it may be deleted), paid but not started, or a rental that ends within a week.
+    // A percent is of the plan's share only when the reading is of that share, and of the machine only when it is of the machine.
+    const sizes = (run?.scope === 'subserver') !== byPlan ? {} : {
+      ...(cores !== null ? { 'usage.cpu': coresText(cores, hwKind, t) } : {}),
+      ...(ram !== null ? { 'usage.mem': formatMemory(ram) } : {}),
+      ...(disk !== null ? { 'usage.disk': formatStorage(disk) } : {}),
+    };
+    const act = sub?.state === 'held' ||(!sub && !free && days !== null && days <= 7);
+    return (
+      <CardScope panelSections>
+        <div className={s.stack}>
+          {plate}
+          {usageState.kind === 'loading' ? usage : usageRows.length ? (
+            <div aria-label={t('sd.usage')} role="group" id="server-usage">
+              <Usage rows={usageRows} t={t} sizes={sizes} />
+              {usageNote ? <p className={s.help}>{usageNote}</p> : null}
+            </div>
+          ) : null}
+          {computersHere}
+          {usageState.kind !== 'loading' && !usageRows.length ? <p className={s.help}>{usageNote}</p> : null}
+          {/* A whole machine: all of its hardware once its own row is read, and until then (or without it) what the list knows. */}
+          <ServerHardware
+            place={spot}
+            {...(byPlan
+              ? { share: { cores: cores !== null ? coresText(cores, 'shared', t) : '', ramGb: ram, diskGb: disk, netMbps: netLimit && typeof netLimit.value === 'number' ? netLimit.value : null, plan: free ? t('srv.free') : sub?.plan?.title ?? '' } }
+              : {
+                  machine: {
+                    cpuModel: f?.cpuModel ?? '', cores, threads: f?.threads ?? null, ramGb: ram, ramType: f?.ramType ?? '', ramMhz: f?.ramMhz ?? null,
+                    disks: f?.disks ?? [], diskSummary: f?.diskSummary ?? '', diskGb: disk,
+                    bandwidthMbps: f?.bandwidthMbps ?? null, trafficTb: f?.trafficTb ?? null, trafficUnlimited: f?.trafficUnlimited ?? false, ipv4Count: f?.ipv4Count ?? null,
+                  },
+                  raid: layout ? <RaidNote t={t} layout={layout} disks="" {...ticket} /> : null,
+                })}
+          />
+          <div className={folded.folds}>
+            <ServerFold id="server-billing" title={t('sd.billing')} brief={free ? t('srv.free') : [sub?.plan?.title, paid].filter(Boolean).join(' · ')} {...part('billing', act)}>{billing}</ServerFold>
+            {rentals && rentals.all.length > 1 ? (
+              <ServerFold id="server-rentals" title={words('history')} brief={String(rentals.all.length)} {...part('rentals')}>
+                <ItemList label={words('history')} items={rentals.all.map((r, i) => {
+                  const state = statusKey(r.status);
+                  return {
+                    id: r.rentalId ?? String(i), title: words('rental', { number: i + 1 }), ...(state ? { meta: [t(state)] as const } : {}),
+                    ...(r.rentalId === rentalId ? {} : { onOpen: () => rentals.onOpen(r) }),
+                  };
+                })} />
+              </ServerFold>
+            ) : null}
+            {byPlan ? (
+              <ServerFold id="server-plan" title={t('sd.limits')} {...part('limits')}>
+                {limits ? <Facts items={limitRows({ ...limits, facts: limits.facts.filter((x) => !inShare.has(x.id)) }, t)} label={t('sd.limits')} layout="spec" columns={1} /> : <p className={s.help}>{t('sd.limitsUnknown')}</p>}
+              </ServerFold>
+            ) : null}
+            {ai ? <ServerFold id="server-ai" title={t('srv.col.ai')} brief={aiBrief} {...part('ai')}><div className={folded.edge}><ServerAiInside id={server.id} read={ai} /></div></ServerFold> : null}
+            {control}
+            <ServerFold id="server-about" title={t('sd.about')} {...part('about')}>
+              {rename}
+              <Facts items={about} label={t('sd.about')} layout="spec" columns={1} />
+            </ServerFold>
+          </div>
+        </div>
+      </CardScope>
+    );
+  }
+
   // The drawer is the one frame: its sections are bands of it, not cards of their own.
   return (
     <CardScope panelSections>
     <div className={s.stack}>
       {/* No frame, and nothing where the panel says it already (a payment overdue: its header; the plan: About). */}
       {!web && verdict !== null ? <Verdict framed={false} label={t('sd.verdictLabel')}>{verdict}</Verdict> : null}
-      {web ? null : computersHere}
+      {web ? plate : null}
+      {computersHere}
+      {list ? usage : null}
       <AnatomySection id="server-about" title={t('sd.about')}>
-        {web ? plate : null}
-        <RenameServer key={JSON.stringify([core.account, core.realm, server.id, rentalId, sub?.id, facts.fresh?.rentalId, account])}
-          id={server.id} detail={account && !facts.isError ? facts.fresh : null} reading={facts.reading} refresh={facts.refreshName} />
+        {rename}
         <Facts items={about} label={t('sd.about')} layout="spec" columns={1} />
       </AnatomySection>
       {web ? null : control}
@@ -405,27 +578,19 @@ export function ServerDetailBody({
         </AnatomySection>
       ) : null}
 
-      <AnatomySection
-        id="server-usage"
-        title={t('sd.usage')}
-        // The server's own sentence (the computer's Usage tab has another): true of a plan's server, a free one and a whole machine.
-        description={t('sd.usageShared')}
-        state={usageState}
-        {...(usageNote && usageState.kind === 'ready' ? { note: usageNote } : {})}
-      >
-        <Usage rows={usageRows} t={t} />
-      </AnatomySection>
+      {list ? null : usage}
 
-      {web ? computersHere : null}
       {web ? control : null}
 
       <AnatomySection id="server-billing" title={t('sd.billing')}>
-        <Billing free={free} f={f} days={days} sub={sub} subsKnown={subs !== undefined} up={up} out={out} t={t} unpaidInFooter={unpaidInFooter} />
+        {billing}
       </AnatomySection>
     </div>
     </CardScope>
   );
 }
+
+type Part = 'billing' | 'rentals' |'limits' | 'ai' | 'control' | 'about';
 
 const LIMIT_LABEL = {
   computers: 'sd.limit.computers',
@@ -482,20 +647,26 @@ function usageOf(rt: ServerRuntime): (readonly [UsageKey, number])[] {
   ).filter((r): r is readonly [UsageKey, number] => r[1] !== null);
 }
 
-function Usage({ rows, t }: { rows: readonly (readonly [UsageKey, number])[]; t: T }) {
-  return (
-    <Stack gap={3}>
-      {rows.map(([key, v]) => {
-        const label = t(key, { pct: pctText(v) });
-        return (
-          <Stack key={key} gap={1}>
-            <span>{label}</span>
-            <Meter value={v} label={label} size="fill" />
-          </Stack>
-        );
-      })}
-    </Stack>
+const USAGE_NAME = { 'usage.cpu': 'processor', 'usage.mem': 'memory', 'usage.disk': 'disk' } as const;
+/** How much of the server is in use. `sizes` (the web's window): what each percent is of, where that is known; its three
+ *  readings are rows with the names the hardware under them has. */
+function Usage({ rows, t, sizes }: { rows: readonly (readonly [UsageKey, number])[]; t: T; sizes?: Partial<Record<UsageKey, string>> | undefined }) {
+  const words = useHardwareWords();
+  if (sizes) return (
+    <GaugeRows label={t('sd.usage')} items={rows.map(([key, v]) => {
+      const what = USAGE_NAME[key], pct = t('card.use.pct', { pct: pctText(v) }), size = sizes[key];
+      return { id: key, name: what === 'disk' ? t('sd.limit.disk') : words(what), amount: size ? t('usage.of', { used: pct, total: size }) : pct, bar: { share: v, says: t(key, { pct: pctText(v) }) } };
+    })} />
   );
+  return <Stack gap={3}>{rows.map(([key, v]) => {
+    const label = t(key, { pct: pctText(v) });
+    return (
+      <Stack key={key} gap={1}>
+        <span>{label}</span>
+        <Meter value={v} label={label} size="fill" />
+      </Stack>
+    );
+  })}</Stack>;
 }
 
 function Billing({
@@ -508,6 +679,8 @@ function Billing({
   out,
   t,
   unpaidInFooter,
+  stopAbove = false,
+  plan,
 }: {
   free: boolean;
   f: ServerFacts | null;
@@ -518,6 +691,10 @@ function Billing({
   out: ReturnType<typeof useOut>;
   t: T;
   unpaidInFooter: boolean;
+  /** The top of the window says when its computers stop (ServerStop): not said again here. */
+  stopAbove?: boolean;
+  /** The plan's name, first in the list, where no other part of the window says it. */
+  plan?: Fact;
 }) {
   const v = sub ? subView(sub) : null;
   const scheduled = sub ? scheduledTerm(sub) : null;
@@ -528,6 +705,7 @@ function Billing({
   // Where Change billing term closes back to: this server's panel (this page's own link; no router read, so the panel
   // renders outside one too).
   const back = sub?.server_id ? links.server(sub.server_id) : links.servers;
+  const gone = sub && (commerceRules.owesPayment(sub) || soon) ? date(sub.delete_at) : null;
   const end = date(f?.rentalEnd);
   // Extend rental: a whole bare-metal machine of the account's (never free, never a slice), active or on hold, whose list
   // row names its own rental (a row without one has the server's id as its rentalId: nothing to extend by). The dialog
@@ -535,8 +713,11 @@ function Billing({
   const extendable = !!f && !free && f.isVm === false && (f.status === 'active' || f.status === 'hold') && /^[0-9a-f]{24}$/i.test(f.rentalId) && f.rentalId !== f.serverId && out.has.extend;
   const payShown = !!v?.pay && out.has.buy;
   const items: Fact[] = [
+    ...(plan ? [plan] : []),
     ...(end ? [{ label: t('sd.paidUntil'), value: end }] : []),
-    ...(days !== null && !free ? [{ label: t('sd.left'), value: t('srv.days', { count: days }) }] : []),
+    // Unpaid: the day it is deleted, as Billing says it. The time left of a paid period that is over says nothing.
+    ...(gone ? [{ label: t('sd.deleted'), value: t('sd.deletedValue', { date: gone }) }]
+      : days !== null && !free ? [{ label: t('sd.left'), value: t('srv.days', { count: days }) }] : []),
     ...(f?.amount ? [{ label: t('sd.amount'), value: commerceRules.usdText(f.amount) }] : []),
     ...(sub && v
       ? [
@@ -564,7 +745,7 @@ function Billing({
                 ? []
                 : [{ label: t('sub.fact.unpaidSince'), value: unpaid.price === null ? unpaid.date : t('sub.fact.unpaidSinceValue', { date: unpaid.date, price: unpaid.price }) }]
               : soon
-              ? [{ label: t('sub.fact.nextRenewal'), value: t(soon.k, soon.v) }]
+              ? stopAbove ? [] : [{ label: t('sub.fact.nextRenewal'), value: t(soon.k, soon.v) }]
               : nextRenewal
               ? [{ label: t('sub.fact.nextRenewal'), value: t(nextRenewal.k, nextRenewal.v) }]
               : [{ label: t(sub.auto_renew === false ? 'sub.fact.ends' : 'sub.fact.renews'), value: date(sub.paid_through) ?? '' }]

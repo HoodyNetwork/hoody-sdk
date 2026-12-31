@@ -90,6 +90,7 @@ afterEach(() => {
   cleanup();
   queryClient.clear();
   forgetMessages();
+  sessionStorage.clear();
 });
 
 describe('Push anyway', () => {

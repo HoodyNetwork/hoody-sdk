@@ -30,9 +30,12 @@ export interface RowProps extends StackProps {
   justify?: 'start' | 'center' | 'end' | 'between';
   /** Allow content to continue on another line. */
   wrap?: boolean;
+  /** For a wrapping row of rows of very short choices, such as the days of a week: on a phone they all stand in one line
+   *  and share its width. */
+  oneLine?: boolean;
 }
 
-export interface FieldRowProps extends Omit<RowProps, 'align'> {
+export interface FieldRowProps extends Omit<RowProps, 'align' | 'oneLine'> {
   /** Choose the component size for the available space. */
   size?: ToolbarSize;
 }
@@ -47,10 +50,11 @@ export function FieldRow({ gap = 2, size = 'default', padding = 'none', justify 
 }
 
 /** Align related content horizontally with a shared gap. */
-export function Row({ gap = 2, padding = 'none', align = 'center', justify = 'start', wrap, className, children }: RowProps) {
-  return (
-    <div className={cx(s.row, s[`g${gap}`], s[`p_${padding}`], s[`a_${align}`], s[`j_${justify}`], wrap && s.wrap, className)}>
+export function Row({ gap = 2, padding = 'none', align = 'center', justify = 'start', wrap, oneLine, className, children }: RowProps) {
+  const row = (
+    <div className={cx(s.row, s[`g${gap}`], s[`p_${padding}`], s[`a_${align}`], s[`j_${justify}`], wrap && s.wrap, oneLine && s.oneLine, className)}>
       {children}
     </div>
   );
+  return oneLine ? <div className={s.lineRoom}>{row}</div> : row;
 }

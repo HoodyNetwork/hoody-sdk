@@ -1,0 +1,8 @@
+{
+  "folder": "Folder {{folder}} tidak bisa dibaca, jadi pertanyaan mungkin melewatkan isinya.",
+  "folder.do": "Periksa folder",
+  "level": "“{{level}}” tidak berlaku: {{model}} tidak berpikir pada tingkat itu.",
+  "level.do": "Pilih tingkat",
+  "level.model": "Pilih model lain",
+  "ok": "OK"
+}

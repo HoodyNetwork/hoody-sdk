@@ -45,7 +45,7 @@ const BAND = /^Setting up for New Bot on atlas\.$/;
 
 async function open() {
   const r = await renderPage(page, { path: '/ai/models' });
-  await screen.findByText(strings['def.helper'], undefined, SLOW);
+  await screen.findAllByText(strings['def.helper'], undefined, SLOW);
   const c = capture();
   const computer = c.target?.container.id ?? '';
   // A trip an earlier test left for this computer goes (session storage outlives a render).
@@ -152,7 +152,7 @@ describe('the AI page on a model chooser trip', () => {
     p.r.unmount();
     // Reads held 2.5 s, so the other computer is still loading when the person switches back.
     const r = await renderPage(page, { path: '/ai/models', latency: 'slow' });
-    await screen.findByText(strings['def.helper'], undefined, { timeout: 10000 });
+    await screen.findAllByText(strings['def.helper'], undefined, { timeout: 10000 });
     expect(handoff.writeHandoff(p.trip())).toBe(true);
     const search = () => r.router.state.location.search as Record<string, unknown>;
     await act(async () => {
@@ -170,7 +170,7 @@ describe('the AI page on a model chooser trip', () => {
     await act(async () => {
       chooseComputer(home);
     });
-    await screen.findByText(strings['def.helper'], undefined, { timeout: 10000 });
+    await screen.findAllByText(strings['def.helper'], undefined, { timeout: 10000 });
     await tick(500);
     expect(screen.queryByText(BAND)).toBeNull();
     expect(search().handoff).toBeUndefined();
@@ -246,10 +246,10 @@ describe('the AI page on a model chooser trip', () => {
     await act(async () => {
       await new Promise((ok) => setTimeout(ok, 300));
     });
-    expect(screen.queryByText(strings['def.helper']), 'still loading').toBeNull();
+    expect(screen.queryAllByText(strings['def.helper']), 'still loading').toHaveLength(0);
     expect(screen.queryByText(BAND)).toBeNull();
     expect((r.router.state.location.search as Record<string, unknown>).handoff).toBe(ID);
-    await screen.findByText(strings['def.helper'], undefined, { timeout: 10000 });
+    await screen.findAllByText(strings['def.helper'], undefined, { timeout: 10000 });
     expect(await screen.findByText(BAND, undefined, SLOW)).toBeInTheDocument();
   }, 20000);
 

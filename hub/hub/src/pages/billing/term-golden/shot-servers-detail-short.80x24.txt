@@ -1,6 +1,6 @@
- ≡  ▐━┓ HOODY  Plans & Billing  !          ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- │ ✗ Bright Lynx: On hold — deleted in 6 days (Nov 17, 2026 UTC)     [Pay now]
- ‹ Plans & Billing  Esc
+ ≡  ▐━┓ HOODY  Billing  ! AI needs you     ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ │ ! Bright Lynx is on hold. Deleted after Nov 17, 2026 if not paid.  Pay now
+ ‹ Billing  Esc
  AMD EPYC 7502P                                                               █
  Tokyo, Japan · instant delivery*                                             █
                                                                               █
@@ -15,10 +15,10 @@
  Billed every 30 days.
  The setup fee is paid once. Renewals cost the rental only.
  Left in stock  1
- Delivery       Instant delivery*: Usually ready in 5 seconds to 60 minutes.
-                If it takes longer than 60 minutes, you get a voucher. Then
-                about 15 minutes of setup.
+ Delivery       Instant delivery*: Usually ready in under 15 seconds. If it
+                takes longer than 60 minutes, you get a voucher.
+
  ──────────────────────────────────────────────────────────────────────────────
  $228 for 30 days                                           ! You're $213 short
-                                                [Add funds]   Rent this server
+                                              [+ Add funds]   Rent this server
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

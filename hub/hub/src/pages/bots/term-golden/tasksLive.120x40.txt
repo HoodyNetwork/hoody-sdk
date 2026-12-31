@@ -3,19 +3,19 @@
  Computers             │  Chief  ● Waiting for you                                                         [■ Stop] [⋯]
  Files                 │  SG atlas [Where this Bot lives]  Hoody Free ▂▄___ · Allow everything · Off
 ▌Bots                  │
- Email               3 │   Messages 2 waiting   Tasks · 3   Chat apps !Telegram !Slack ‖Discord   Link and keys
+ Email               3 │   Messages 2 waiting   Tasks · 3   Files   Chat apps !!‖   Link and keys
  Domains               │  ─────────────────────━━━━━━━━━━━─────────────────────────────────────────────────────────────
  Board                 │    │ ◆ Chief waits for your OK: npm install && npm run build                  1 more [Show]
  Demo                  │
  Vault                 │    ── Open tasks · 3 ───────────────────────────────────────────────────────────────────────
                        │    / Search tasks                                                       3 tasks  [↻ Refresh]
 On atlas ▾             │
- Programs              │        Task                            Computer   State            Started ↓
+ Programs & apps       │        Task                            Computer   State            Started ↓
  Schedules             │    ▾ Waiting for you · 1
  Scripts               │        ◷ Deploy the staging site · Wa… atlas      ! Needs approval 19 days ago   [Message] ⋯
  Logs                  │
  Tunnels               │    ▾ Other open tasks · 2
- Notes                 │          Fix the failing checkout tes… cinder     ● Working        19 days ago   [Message] ⋯
+ Notes                 │          Fix the failing sign-up test… cinder     ● Working        19 days ago   [Message] ⋯
  AI    Waiting for you │          Plan the backup job · Last r… atlas      ● Idle           19 days ago   [Message] ⋯
  VMs                   │
                        │

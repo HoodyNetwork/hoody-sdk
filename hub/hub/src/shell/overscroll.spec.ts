@@ -140,4 +140,16 @@ test.describe('no page scrolls past its end', () => {
         }
       }
     });
+
+  // A list shorter than the screen, with the page's action button drawn: a tall phone makes any list short, so this state
+  // does not hang on when the rows arrive.
+  test('a short list on a phone, with its action button', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 1800 });
+    await page.goto(hubUrl('/programs?tab=apps'));
+    await expect(page.locator('[data-hub-fab]')).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('[data-skeleton]')).toHaveCount(0, { timeout: 20_000 });
+    await judge(page, '/programs?tab=apps at 390x1800');
+    const m = await measure(page);
+    expect(m?.mainScroll, 'the list is shorter than the screen, and nothing scrolls').toBe(m?.mainClient);
+  });
 });

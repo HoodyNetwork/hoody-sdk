@@ -9,7 +9,7 @@ import strings from './strings.en.json';
 const t = makeT(strings);
 const rows = [{ k1: 'a', title: 'Tidy the folder', at: 0, ph: 'completed', current: false }];
 const show = (ph: Record<string, string> | null, by: Record<string, 'running' | 'idle'> | null) =>
-  render(<Recent rows={rows} act={by ? { running: 0, waiting: 0, by } : null} ph={ph} onPick={() => {}} t={t} />);
+  render(<Recent rows={rows} act={by ? { running: 0, waiting: 0, by, now: [] } : null} ph={ph} onPick={() => {}} t={t} />);
 
 afterEach(cleanup);
 

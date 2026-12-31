@@ -9,16 +9,16 @@
  Personal realm.                                                              █
  ─────────────────────────────────────────────────────────────────────────────█
  Which model answers you?                                                     █
-                                                                              █
- (•) Hoody Free  Included                                                     ▀
+
+ (•) Hoody Free  Included
  ( ) Claude  Your Claude plan
  ( ) Gemini  Your Google account
  ( ) ChatGPT  Your ChatGPT account
+ More models
    Checking which models atlas can run. Your Bot is created as soon as that's
  … done.
 
  [x] Use Hoody Free for its helpers too
-     Helpers do the longer work for this Bot.
-
  ──────────────────────────────────────────────────────────────────────────────
+ ! Allow everything is on
                                                         [Cancel]  … Create Bot

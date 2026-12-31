@@ -22,15 +22,25 @@ const sel = (key: string) => `/schedules?sel=${encodeURIComponent(key)}`;
 const fill = (k: keyof typeof strings, v: Record<string, unknown>) => strings[k].replace(/\{\{(\w+)\}\}/g, (_m, n: string) => String(v[n]));
 
 describe('an unread source', () => {
-  it('the toolbar count says "At least" while a source is unread', async () => {
-    await renderPage(page, { state: 'partial' });
+  // The count stands at the head of the list, under its title, and once more over the table; the page's own head has none.
+  const line = () => screen.getByRole('heading', { name: strings['ah.allView'] }).closest('section')!.querySelector('p');
+  const pageHead = () => screen.getByRole('heading', { name: strings.title }).closest('header');
+
+  it('both counts say "At least" while a source is unread', async () => {
+    await renderPage(page, { state: 'partial', path: '/schedules?view=all' });
     expect(await screen.findByText(fill('sum.atLeast_other', { count: 8 }))).toBeInTheDocument();
     expect(screen.queryByText(fill('count_other', { count: 8 }))).toBeNull();
+    expect(line()).toHaveTextContent(/^At least 8 schedules/);
+    expect(pageHead()).not.toHaveTextContent(/\d+ schedules/);
   });
 
-  it('a complete list keeps the plain count', async () => {
-    await renderPage(page);
-    expect(await screen.findByText(fill('count_other', { count: 15 }))).toBeInTheDocument();
+  it('a complete list keeps the plain counts', async () => {
+    await renderPage(page, { path: '/schedules?view=all' });
+    // The count over the table first: while loading there is no line yet.
+    expect(await screen.findByText(/^\d+ schedules$/)).toBeInTheDocument();
+    expect(line()).toHaveTextContent(/^\d+ schedules/);
+    expect(pageHead()).not.toHaveTextContent(/\d+ schedules/);
+    expect(screen.queryByText(/At least/)).toBeNull();
   });
 
   it('a read that failed offers Check again on its line', async () => {
@@ -125,10 +135,9 @@ describe('the editor', () => {
     await renderPage(page, { path: `/schedules?edit=${encodeURIComponent('cron:user/a1')}` });
     const dialog = await screen.findByRole('dialog');
     await within(dialog).findByText(strings['pv.runs']);
-    // The computer (UTC+8) is named after the hour, unless this machine's clock shows the same one.
-    expect((await within(dialog).findByText(/^Every day at /)).textContent?.replace(' UTC+8', '')).toBe(fill('p.daily', { at: '02:00' }));
-    expect(within(dialog).queryByText(strings['pv.runsLead'])).toBeNull();
-    expect(within(dialog).getByText(strings['tip.zoneSystem'])).toBeInTheDocument();
+    // The computer (UTC+8) is named after the hour, unless this machine's clock shows the same one. Whose clock it is ends the line.
+    expect((await within(dialog).findByText(/^Every day at /)).textContent?.replace(' UTC+8', '')).toBe(`${fill('p.daily', { at: '02:00' })} · ${strings['tip.zoneSystem']}`);
+    expect(within(dialog).queryByText(strings['pv.runsLead'], { exact: false })).toBeNull();
   });
 
   it('an invalid expression is said once, by its field, without a duplicate preview band', async () => {
@@ -141,7 +150,7 @@ describe('the editor', () => {
 
 describe('the list', () => {
   it('a hand-written line’s On cell says it is read-only here', async () => {
-    await renderPage(page);
+    await renderPage(page, { path: '/schedules?view=all' });
     const name = await screen.findByText('poll.sh');
     const row = name.closest('tr') as HTMLElement;
     expect(row).toBeTruthy();
@@ -149,7 +158,7 @@ describe('the list', () => {
   });
 
   it('a line that can never run is marked and says so', async () => {
-    await renderPage(page, { state: 'preview-error' });
+    await renderPage(page, { state: 'preview-error', path: '/schedules?view=all' });
     const name = await screen.findByText('night-sweep');
     const row = name.closest('tr') as HTMLElement;
     expect(within(row).getByText(strings['next.invalid'])).toBeInTheDocument();
@@ -167,7 +176,9 @@ describe('the detail and the editor, more', () => {
   it('a script says it is changed in Scripts', async () => {
     await renderPage(page, { path: sel('exec:default/1/queue-drain.ts') });
     const inspector = await screen.findByRole('region', { name: 'Details' });
-    expect(await within(inspector).findByText(new RegExp(strings['d.scriptShort']))).toBeInTheDocument();
+    // Once: the button itself, with no line that repeats it.
+    expect(await within(inspector).findByRole('button', { name: strings['action.scripts'] })).toBeInTheDocument();
+    expect(within(inspector).getAllByText(new RegExp(strings['d.scriptShort']))).toHaveLength(1);
   });
 
   it('an empty History is a note, not a titled empty state; the switch keeps its word on the web', async () => {
